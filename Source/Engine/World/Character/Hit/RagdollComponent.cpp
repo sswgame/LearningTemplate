@@ -21,6 +21,7 @@
 #include "Engine/World/Physics/Component/CharacterControllerComponent.h"
 #include "Engine/World/Physics/IPhysicsScene.h"
 #include "Engine/World/Physics/Scene/ScenePhysicsSubsystem.h"
+#include "Engine/World/Significance/Component/SignificanceComponent.h"
 
 namespace sw
 {
@@ -28,12 +29,12 @@ namespace sw
     {
         struct RagdollComponentInternal
         {
-            static constexpr FormatDesc kStateFormat{ "RAGD" };
+            static constexpr StateFormatDesc kStateFormat{ "RAGD" };
             /** @brief 기상 클립이 끝나 나갈 상태로 넘어가는 섞기 길이입니다. */
             static constexpr Duration kGetUpExitBlendSeconds = Duration::fromMilliseconds( 200 );
 
             /** @brief XZ 평면 방향의 요(라디안)입니다. 길이가 거의 0 이면 false 입니다. */
-            static bool computePlanarYaw( const float3& direction, float32& outYaw )
+            static bool tryComputePlanarYaw( const float3& direction, float32& outYaw )
             {
                 if ( direction._x * direction._x + direction._z * direction._z <= 1.0e-8f )
                     return false;
@@ -42,16 +43,19 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     bool RagdollComponent::isAnimationActive() const
     {
         if ( _state != RagdollState::Animated || _flinchLayer.has_value() )
             return true;
         return ContainerUtil::containsIf( _listReactionTime, []( const Countdown& reactionTime )
         { return reactionTime.isActive(); } );
+    }
+
+    bool RagdollComponent::isHitZoneActive() const
+    {
+        const bool bAwake = isAnimationActive() || _bGettingUp || _listPendingImpulse.empty() == false;
+        return bAwake || SignificanceComponent::isSimplifiedObject( getOwner() ) == false;
     }
 
     void RagdollComponent::runAnimationPhase( AnimationPhase phase, SkeletalMeshComponent& unit, const AnimationFrameContext& context )
@@ -131,11 +135,10 @@ namespace sw
         PhysicsComponent::onEndPlay();
     }
 
-    void RagdollComponent::onPropertyChanged( hashed_string propertyName )
+    void RagdollComponent::onPropertyChanged( PropertyName propertyName )
     {
         PhysicsComponent::onPropertyChanged( propertyName );
-        static const hashed_string s_pathName( "_physicsAssetPath" );
-        if ( propertyName == s_pathName )
+        if ( propertyName == SW_PROPERTY_NAME( RagdollComponent, _physicsAssetPath ) )
             loadAsset();
     }
 
@@ -223,7 +226,7 @@ namespace sw
         const size_t bodyCount = _ragdoll._listBody.size();
         const bool   bTooMany  = bodyCount != 0 && ( listReactionTime.size() > bodyCount || listPartialMask.size() > bodyCount || listBlendStart.size() > bodyCount );
         bValid                 = bValid && bTooMany == false;
-        if ( io.check( bValid ) == false )
+        if ( io.validate( bValid ) == false )
             return;
         // 쓰러진 몸은 래그돌 들머리(캐릭터 컨트롤러 멈춤)를 다시 지난 뒤 가라앉음 경과를 되돌린다. 일어선 몸이면 멈춤을 놓는다(`startGetUp` 과 같다).
         if ( state == RagdollState::Ragdoll && _state != RagdollState::Ragdoll )
@@ -381,7 +384,7 @@ namespace sw
         {
             (void)VectorUtil::addUnique( _listDetachedBone, bone );
         }
-        ScenePhysicsSubsystem* pPhysics = getScenePhysics();
+        ScenePhysicsSubsystem* pPhysics = findScenePhysics();
         IPhysicsScene3D*       pScene   = pPhysics != nullptr ? pPhysics->findScene3D() : nullptr;
         if ( pScene != nullptr )
             applyDetachedBones( *pScene );
@@ -715,8 +718,8 @@ namespace sw
         float32      clipYaw    = 0.0f;
         float32      ragdollYaw = 0.0f;
         const bool   bClipDirection =
-            RagdollComponentInternal::computePlanarYaw( listStartModel[*upperBone].getTranslation() - clipPelvis, clipYaw );
-        const bool       bRagdollDirection = RagdollComponentInternal::computePlanarYaw( upperWorld.getTranslation() - pelvisWorld.getTranslation(), ragdollYaw );
+            RagdollComponentInternal::tryComputePlanarYaw( listStartModel[*upperBone].getTranslation() - clipPelvis, clipYaw );
+        const bool       bRagdollDirection = RagdollComponentInternal::tryComputePlanarYaw( upperWorld.getTranslation() - pelvisWorld.getTranslation(), ragdollYaw );
         const float32    yaw               = ( bClipDirection && bRagdollDirection ) ? ragdollYaw - clipYaw : 0.0f;
         const quaternion rotation          = quaternion::makeFromAxisAngle( float3{ 0.0f, 1.0f, 0.0f }, yaw );
         const float3     offset            = float3::transform( float3{ clipPelvis._x, 0.0f, clipPelvis._z }, rotation );
@@ -748,6 +751,13 @@ namespace sw
         {
             releasePhysics( physics );
             _listPendingImpulse.clear(); // 줄 바디가 생기지 않는다 — 쌓아 두면 계속 자란다
+            return;
+        }
+        // 쉬는 먼 몸은 히트 존을 쥐지 않는다. 다시 지으라는 표시 · 낡은 에셋은 그대로 남아 깨어나는 프레임이 처리한다.
+        if ( isHitZoneActive() == false )
+        {
+            if ( _ragdoll.isEmpty() == false )
+                releasePhysics( physics );
             return;
         }
         IPhysicsScene3D* pScene = physics.getScene3D();

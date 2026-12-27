@@ -40,12 +40,12 @@ namespace sw
     public:
         static constexpr uint32                   kCapacity        = 64;
         static constexpr SubsystemSimulationState kSimulationState = SubsystemSimulationState::presentation(); ///< 키에 싣지 않는다: 진단 추적
-        SW_SUBSYSTEM_NAME( "ActionTraceSubsystem" );
+        SW_SUBSYSTEM_NAME( "ActionTraceSubsystem", MemoryTag::EngineMisc );
 
         ActionTraceSubsystem();
 
         void        resetGameInstanceState( GameInstanceBoundary boundary ) override;
-        const utf8* findGameInstanceState() const override;
+        const utf8* findGameInstanceStateName() const override;
 
         void setEnabled( bool bEnabled );
         bool isEnabled() const;

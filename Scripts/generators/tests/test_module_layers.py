@@ -1,5 +1,5 @@
 """
-모듈 층 표 회귀 검사 — 실제 `Config/Rules/Layers/EngineLayers.toml` 로 층을 매긴다. 포괄 키가 없는 `Engine/Diagnostics/Automation` 뿌리에 더한 파일은
+모듈 층 표 회귀 검사 — 실제 `Config/Build/Layers/EngineLayers.toml` 로 층을 매긴다. 포괄 키가 없는 `Engine/Diagnostics/Automation` 뿌리에 더한 파일은
 표에 없는 파일이라 configure 오류이고(기능의 감시 값 · 조건은 주인 폴더에서 등록한다), 가장 긴 키가 이긴다.
 없는 파일을 가리키는 [layer] 줄도 configure 오류다(옮긴 파일의 줄이 남아 통합 구성이 선 자리). 실제 표 셋(Engine · GameFramework · Editor)을
 configure 와 같은 생성기로 돌려 지금 저장소에서 서는지도 본다.
@@ -19,7 +19,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))   # Scripts
 from generators.generator_output import GeneratorError  # noqa: E402
 from common.project_paths import get_project_root  # noqa: E402
 from generators.editor_layers import generate_editor_layers  # noqa: E402
-from common.layer_table import EDITOR_ROOT_LAYER, MODULE_ROOT_FOLDER, find_core_layer, find_layer, get_editor_layer_name, read_layer_table  # noqa: E402
+from common.layer_rules import EDITOR_ROOT_LAYER, MODULE_ROOT_FOLDER, find_core_layer, find_layer, get_editor_layer_name, read_layer_table  # noqa: E402
 from generators.module_layers import LIST_LAYER_TABLE, assign_layers, generate_core_layers, require_no_stale_keys, generate_module_layers  # noqa: E402
 
 
@@ -69,7 +69,7 @@ class EngineLayerTableTest(unittest.TestCase):
 
 
 class LayerLookupTest(unittest.TestCase):
-    """생성기와 린트(`layers`)가 함께 쓰는 판정(`common/layer_table.py`)."""
+    """생성기와 린트(`layers`)가 함께 쓰는 판정(`common/layer_rules.py`)."""
 
     def test_longest_key_and_folder_boundary(self) -> None:
         map_layer = {"A": 1, "A/Low": 0, "A/Low/x.h": 3}

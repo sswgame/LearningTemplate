@@ -29,22 +29,22 @@ namespace
         {
             StringBuilder<constant::buffer::kMax2048> text;
             text.append( R"(<HousingPartCatalog currency="Gold" cellSize="1" levelHeight="3" socketSnapRadius="0.6">
-                <Part id="floor" name="Floor" prefab="dev/prefabs/housing/floor.prefab.xml" layer="Floor" height="0.1" cost="5" refundRatio="0.5"/>
-                <Part id="wall" name="Wall" prefab="dev/prefabs/housing/wall.prefab.xml" layer="Structure" height="2.8" cost="10" snapTo="wallEnd">
+                <Part id="floor" name="Floor" prefab="dev/editor/prefabs/housing/floor.prefab.xml" layer="Floor" height="0.1" cost="5" refundRatio="0.5"/>
+                <Part id="wall" name="Wall" prefab="dev/editor/prefabs/housing/wall.prefab.xml" layer="Structure" height="2.8" cost="10" snapTo="wallEnd">
                     <Socket kind="wallEnd" position="-0.5,0,0"/><Socket kind="wallEnd" position="0.5,0,0"/>
                 </Part>
-                <Part id="door" name="Door" prefab="dev/prefabs/housing/door.prefab.xml" layer="Structure" height="2.2" cost="20" snapTo="wallEnd">
+                <Part id="door" name="Door" prefab="dev/editor/prefabs/housing/door.prefab.xml" layer="Structure" height="2.2" cost="20" snapTo="wallEnd">
                     <Socket kind="wallEnd" position="-0.5,0,0"/><Socket kind="wallEnd" position="0.5,0,0"/>
                 </Part>)" );
             if ( bWithTable )
-                text.append( R"(<Part id="table" name="Table" prefab="dev/prefabs/housing/table.prefab.xml" sizeX="2" sizeZ="1" height="0.8" cost="30" freePlacement="true"/>)" );
+                text.append( R"(<Part id="table" name="Table" prefab="dev/editor/prefabs/housing/table.prefab.xml" sizeX="2" sizeZ="1" height="0.8" cost="30" freePlacement="true"/>)" );
             if ( bOldCot )
             {
-                text.append( R"(<Part id="cot" name="Cot" prefab="dev/prefabs/housing/bed.prefab.xml" sizeX="2" sizeZ="2" height="0.6" cost="40"/>)" );
+                text.append( R"(<Part id="cot" name="Cot" prefab="dev/editor/prefabs/housing/bed.prefab.xml" sizeX="2" sizeZ="2" height="0.6" cost="40"/>)" );
             }
             else
             {
-                text.appendFormat( R"(<Part id="bed" name="Bed" prefab="dev/prefabs/housing/bed.prefab.xml" sizeX="2" sizeZ="2" height="0.6" cost="60" version="%#" minLoadVersion="%#" replaces="cot" function="Bed"/>)",
+                text.appendFormat( R"(<Part id="bed" name="Bed" prefab="dev/editor/prefabs/housing/bed.prefab.xml" sizeX="2" sizeZ="2" height="0.6" cost="60" version="%#" minLoadVersion="%#" replaces="cot" function="Bed"/>)",
                                    bedVersion, bedMinLoadVersion );
             }
             text.append( "</HousingPartCatalog>" );
@@ -160,13 +160,13 @@ SW_TEST_CASE( HousingPartCatalogTest, RefusesBadSnapPointsAndVersions )
 SW_TEST_CASE( HousingLayoutTest, GridSnapRoundsCellsAndQuarterTurns )
 {
     HousingFixture          rig;
-    const HousingPlaceCheck flat = rig._layout.evaluate( HousingFixture::makeCandidate( "table", 2.3f, 1.2f, 0, 10.0f ) );
+    const HousingPlacementValidation flat = rig._layout.evaluate( HousingFixture::makeCandidate( "table", 2.3f, 1.2f, 0, 10.0f ) );
     SW_EXPECT_NEAR( 2.0f, flat._transform._position._x, 1.0e-5f );
     SW_EXPECT_NEAR( 1.5f, flat._transform._position._y, 1.0e-5f );
     SW_EXPECT_NEAR( 0.0f, flat._transform._yaw, 1.0e-5f );
     SW_EXPECT_TRUE( flat._result == HousingPlaceResult::NoSupport ); // 바닥이 없다
 
-    const HousingPlaceCheck turned = rig._layout.evaluate( HousingFixture::makeCandidate( "table", 2.3f, 1.2f, 0, 80.0f ) );
+    const HousingPlacementValidation turned = rig._layout.evaluate( HousingFixture::makeCandidate( "table", 2.3f, 1.2f, 0, 80.0f ) );
     SW_EXPECT_NEAR( 2.5f, turned._transform._position._x, 1.0e-5f );
     SW_EXPECT_NEAR( 1.0f, turned._transform._position._y, 1.0e-5f );
     SW_EXPECT_NEAR( MathUtil::kHalfPi, turned._transform._yaw, 1.0e-5f );
@@ -184,13 +184,13 @@ SW_TEST_CASE( HousingLayoutTest, DoorSnapsToWallEndSocket )
     uint32 wallID = 0;
     SW_REQUIRE_TRUE( rig._layout.place( HousingFixture::makeCandidate( "wall", 0.5f, 0.5f, 0, 0.0f ), wallID ) == HousingPlaceResult::Ok );
 
-    const HousingPlaceCheck snapped = rig._layout.evaluate( HousingFixture::makeCandidate( "door", 1.3f, 0.6f, 0, 0.0f ) );
+    const HousingPlacementValidation snapped = rig._layout.evaluate( HousingFixture::makeCandidate( "door", 1.3f, 0.6f, 0, 0.0f ) );
     SW_EXPECT_TRUE( snapped._result == HousingPlaceResult::Ok );
     SW_EXPECT_EQUAL( wallID, snapped._socketPlacementID );
     SW_EXPECT_NEAR( 1.5f, snapped._transform._position._x, 1.0e-5f );
     SW_EXPECT_NEAR( 0.5f, snapped._transform._position._y, 1.0e-5f );
 
-    const HousingPlaceCheck far = rig._layout.evaluate( HousingFixture::makeCandidate( "door", 3.4f, 2.6f, 0, 0.0f ) );
+    const HousingPlacementValidation far = rig._layout.evaluate( HousingFixture::makeCandidate( "door", 3.4f, 2.6f, 0, 0.0f ) );
     SW_EXPECT_EQUAL( 0u, far._socketPlacementID );
     SW_EXPECT_NEAR( 3.5f, far._transform._position._x, 1.0e-5f );
 }
@@ -206,7 +206,7 @@ SW_TEST_CASE( HousingLayoutTest, FreePlacementNeedsPlotAndPart )
     open.layFloors( 4 );
     SW_EXPECT_TRUE( open._layout.evaluate( HousingFixture::makeCandidate( "floor", 4.2f, 4.2f, 0, 0.0f, HousingPlacementMode::Free ) )._result ==
                     HousingPlaceResult::FreePlacementNotAllowed ); // 바닥은 자유 배치를 허락하지 않는다
-    const HousingPlaceCheck free = open._layout.evaluate( HousingFixture::makeCandidate( "table", 2.0f, 2.0f, 0, 45.0f, HousingPlacementMode::Free ) );
+    const HousingPlacementValidation free = open._layout.evaluate( HousingFixture::makeCandidate( "table", 2.0f, 2.0f, 0, 45.0f, HousingPlacementMode::Free ) );
     SW_EXPECT_TRUE( free._result == HousingPlaceResult::Ok );
     SW_EXPECT_NEAR( MathUtil::kPi * 0.25f, free._transform._yaw, 1.0e-5f );
     SW_EXPECT_EQUAL( 0, free._cellMin._x );
@@ -225,12 +225,12 @@ SW_TEST_CASE( HousingLayoutTest, HugeRawTransformIsRefusedOrFolded )
 
     HousingCandidate freeCandidate = HousingFixture::makeCandidate( "table", 2.0f, 2.0f, 0, 0.0f, HousingPlacementMode::Free );
     freeCandidate._transform._yaw  = 1.5213715e7f;
-    const HousingPlaceCheck free   = rig._layout.evaluate( freeCandidate );
+    const HousingPlacementValidation free   = rig._layout.evaluate( freeCandidate );
     SW_EXPECT_TRUE( 0.0f <= free._transform._yaw && free._transform._yaw < MathUtil::kTwoPi );
 
     HousingCandidate gridCandidate = HousingFixture::makeCandidate( "table", 2.0f, 2.0f, 0, 0.0f );
     gridCandidate._transform._yaw  = 1.0e30f;
-    const HousingPlaceCheck grid   = rig._layout.evaluate( gridCandidate );
+    const HousingPlacementValidation grid   = rig._layout.evaluate( gridCandidate );
     SW_EXPECT_TRUE( 0.0f <= grid._transform._yaw && grid._transform._yaw < MathUtil::kTwoPi );
 }
 
@@ -281,6 +281,28 @@ SW_TEST_CASE( HousingLayoutTest, CostRefundAndSupport )
                                       HousingPlacementMode::Grid ) == HousingPlaceResult::SupportsOthers );
 }
 
+// 받침은 제 발자국 칸에 걸친 것만 본다: 위층 바닥을 받치는 벽 · 벽을 받치는 바닥은 못 치우고, 얹힌 것이 없는 벽과 맨 위층 벽은 치운다.
+SW_TEST_CASE( HousingLayoutTest, SupportIsJudgedOnThePartsOwnCells )
+{
+    HousingFixture rig;
+    rig.layFloors( 3 );
+    uint32 heldWall   = 0;
+    uint32 freeWall   = 0;
+    uint32 upperFloor = 0;
+    uint32 topWall    = 0;
+    SW_REQUIRE_TRUE( rig._layout.place( HousingFixture::makeCandidate( "wall", 0.5f, 0.5f, 0, 0.0f ), heldWall ) == HousingPlaceResult::Ok );
+    SW_REQUIRE_TRUE( rig._layout.place( HousingFixture::makeCandidate( "wall", 2.5f, 2.5f, 0, 0.0f ), freeWall ) == HousingPlaceResult::Ok );
+    SW_REQUIRE_TRUE( rig._layout.place( HousingFixture::makeCandidate( "floor", 0.5f, 0.5f, 1, 0.0f ), upperFloor ) == HousingPlaceResult::Ok );
+    SW_REQUIRE_TRUE( rig._layout.place( HousingFixture::makeCandidate( "wall", 0.5f, 0.5f, 1, 0.0f ), topWall ) == HousingPlaceResult::Ok );
+
+    SW_EXPECT_TRUE( rig._layout.remove( heldWall ) == HousingPlaceResult::SupportsOthers );
+    SW_EXPECT_TRUE( rig._layout.remove( upperFloor ) == HousingPlaceResult::SupportsOthers );
+    SW_EXPECT_TRUE( rig._layout.remove( freeWall ) == HousingPlaceResult::Ok );
+    SW_EXPECT_TRUE( rig._layout.remove( topWall ) == HousingPlaceResult::Ok ); // 맨 위층 구조물 위에는 층이 없다
+    SW_EXPECT_TRUE( rig._layout.remove( upperFloor ) == HousingPlaceResult::Ok );
+    SW_EXPECT_TRUE( rig._layout.remove( heldWall ) == HousingPlaceResult::Ok );
+}
+
 // 꾸밈 점수는 지금 놓인 부품의 합이다 — 치우면 빠지고 되돌리면 돌아온다.
 SW_TEST_CASE( HousingLayoutTest, DecorScoreFollowsPlacements )
 {
@@ -310,7 +332,7 @@ SW_TEST_CASE( HousingLayoutTest, BuyingAndExpandingThePlot )
     SW_REQUIRE_TRUE( rig._layout.claimLand( land, int2{ 0, 0 } ) );
     LandBinding neighbor;
     neighbor.link( land, int2{ 0, 0 }, hashed_string( "neighbor" ) );
-    SW_REQUIRE_TRUE( neighbor.claimRect( 7, 0, 7, 0, LandClaim::Walkable ) );
+    SW_REQUIRE_TRUE( neighbor.claimRect( 7, 0, 7, 0, LandTraversal::Walkable ) );
 
     SW_EXPECT_TRUE( rig._layout.buyPlot() == HousingPlaceResult::Ok );
     SW_EXPECT_EQUAL( 900, static_cast<int32>( rig.getFunds() ) );
@@ -324,7 +346,7 @@ SW_TEST_CASE( HousingLayoutTest, BuyingAndExpandingThePlot )
     SW_EXPECT_EQUAL( 600, static_cast<int32>( rig.getFunds() ) );
     SW_EXPECT_EQUAL( 8, rig._layout.getSizeX() );
     SW_EXPECT_TRUE( rig.place( "floor", 6.5f, 0.5f ) == HousingPlaceResult::Ok );
-    SW_EXPECT_FALSE( neighbor.claimRect( 7, 0, 7, 0, LandClaim::Walkable ) ); // 새 칸은 부지의 것이다
+    SW_EXPECT_FALSE( neighbor.claimRect( 7, 0, 7, 0, LandTraversal::Walkable ) ); // 새 칸은 부지의 것이다
     SW_EXPECT_TRUE( rig._layout.expand() == HousingPlaceResult::NotEnoughFunds );
 
     const vector<uint8> bytes = HousingFixture::save( rig._layout );
@@ -338,7 +360,7 @@ SW_TEST_CASE( HousingLayoutTest, BuyingAndExpandingThePlot )
     SW_EXPECT_TRUE( rig._layout.expand() == HousingPlaceResult::Ok );
     SW_EXPECT_TRUE( rig._layout.expand() == HousingPlaceResult::MaxExpansion );
     rig._layout.releaseLand();
-    SW_EXPECT_TRUE( neighbor.claimRect( 7, 6, 7, 6, LandClaim::Walkable ) ); // 넓힌 칸까지 돌려놓았다
+    SW_EXPECT_TRUE( neighbor.claimRect( 7, 6, 7, 6, LandTraversal::Walkable ) ); // 넓힌 칸까지 돌려놓았다
 }
 
 // ---- 되돌리기 ----

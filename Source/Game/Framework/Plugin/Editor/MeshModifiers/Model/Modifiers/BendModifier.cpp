@@ -7,7 +7,7 @@
 #include "Game/Framework/Plugin/Editor/MeshModifiers/Model/Stack/MeshModifier.h"
 #include "Game/Framework/Plugin/Editor/MeshModifiers/Model/Stack/MeshModifierRegistry.h"
 
-#include "mesh/mesh_modifier_math.hlsli" // 점 변형 식(GPU mesh_modifier.hlsli 와 한 벌)
+#include "shared/mesh/mesh_modifier_math.hlsli" // 점 변형 식(GPU mesh_modifier.hlsli 와 한 벌)
 
 namespace sw::editor
 {
@@ -43,11 +43,8 @@ namespace sw::editor
         uint32 _upperParam;
     };
 
-    SW_MESH_MODIFIER( BendModifier, "bend", "Bend", "Deform", SW_MODIFIER_BEND );
-} // namespace sw::editor
+    SW_GAME_MESH_MODIFIER( BendModifier, "bend", "Bend", "Deform", SW_MODIFIER_BEND );
 
-namespace sw::editor
-{
     /**
      * @brief 주축을 중심으로 비트는 모디파이어입니다. 회전각 = 각 · (주축 좌표 / 주축 길이)이고 범위 밖은 끝의 각을 그대로 씁니다.
      */
@@ -77,20 +74,17 @@ namespace sw::editor
         uint32 _upperParam;
     };
 
-    SW_MESH_MODIFIER( TwistModifier, "twist", "Twist", "Deform", SW_MODIFIER_TWIST );
-} // namespace sw::editor
+    SW_GAME_MESH_MODIFIER( TwistModifier, "twist", "Twist", "Deform", SW_MODIFIER_TWIST );
 
-namespace sw::editor
-{
     /**
      * @brief 주축의 시작 위치 위쪽을 반경 r 의 원통에 두루마리처럼 말아 올리는 모디파이어입니다. 말리는 길이 = 회전수 · 2πr 이고 그 너머는 끝 접선을 따라 곧게 이어집니다.
      * @details 시작 위치 아래는 그대로다. 말리는 쪽은 주축을 도는 각(도)으로 정한다. 회전수 0 이거나 반경 0 이면 항등이다.
      *          한 바퀴를 넘으면 겹이 같은 원통에 겹친다(두께로 반경을 줄이지 않는다).
      */
-    class RolledModifier final : public MeshModifier
+    class RollModifier final : public MeshModifier
     {
     public:
-        RolledModifier()
+        RollModifier()
             : MeshModifier()
             , _radiusParam{
                   addParam( MeshModifierParamDef{ "Radius", MeshModifierParamKind::Float, kAmountRange, float3{ 1.0f, 0.0f, 0.0f } }
@@ -118,11 +112,8 @@ namespace sw::editor
         uint32 _directionParam;
     };
 
-    SW_MESH_MODIFIER( RolledModifier, "rolled", "Rolled", "Deform", SW_MODIFIER_ROLLED );
-} // namespace sw::editor
+    SW_GAME_MESH_MODIFIER( RollModifier, "rolled", "Rolled", "Deform", SW_MODIFIER_ROLLED );
 
-namespace sw::editor
-{
     /**
      * @brief 종이를 넘기듯 한쪽 끝부터 원통에 감아 뒤집는 모디파이어입니다.
      * @details 종이 면의 법선 = 주축(기즈모 축), 넘기는 방향 = `Flip Axis`(주축과 같으면 다음 축). u = 넘기는 축 좌표, h = 주축 좌표.
@@ -168,5 +159,5 @@ namespace sw::editor
         uint32 _flipAxisParam;
     };
 
-    SW_MESH_MODIFIER( PageFlipModifier, "pageflip", "Page Flip", "Deform", SW_MODIFIER_PAGEFLIP );
+    SW_GAME_MESH_MODIFIER( PageFlipModifier, "pageflip", "Page Flip", "Deform", SW_MODIFIER_PAGEFLIP );
 } // namespace sw::editor

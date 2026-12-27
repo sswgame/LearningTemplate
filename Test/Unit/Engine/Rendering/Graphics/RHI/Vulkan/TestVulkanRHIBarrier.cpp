@@ -108,7 +108,7 @@ SW_TEST_CASE( VulkanRHIBarrierTest, TextureStatesMapToTableLayouts )
 /** @brief [VulkanRHIBarrierTest] 추적하지 않는 버퍼 복사의 쓰임은 Common 밖 모든 상태를 덮고, 뒤 쪽에 TOP_OF_PIPE(모든 단계를 세운다)를 넣지 않는다 */
 SW_TEST_CASE( VulkanRHIBarrierTest, AnyBufferUseCoversEveryStateButCommon )
 {
-    constexpr Barrier::Use kAny = Barrier::anyBufferUse();
+    constexpr Barrier::Use kAny = Barrier::makeAnyBufferUse();
     for ( const RHIBufferState state : EnumRange<RHIBufferState>{} )
     {
         if ( state == RHIBufferState::Common )

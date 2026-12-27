@@ -76,16 +76,13 @@ namespace sw
             static void restoreOnNavMesh( INavCrowd& crowd, NavCrowdAgentID agentID, bool bWasVirtual, const float3& start )
             {
                 NavCrowdAgentState state;
-                const bool         bOffNavMesh = bWasVirtual == false && crowd.findAgentState( agentID, state ) && state._bOnNavMesh == false;
+                const bool         bOffNavMesh = bWasVirtual == false && crowd.tryGetAgentState( agentID, state ) && state._bOnNavMesh == false;
                 if ( bWasVirtual || bOffNavMesh )
                     crowd.teleportAgent( agentID, start );
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     bool NavStreamRoute::usesRoutes( const NavMeshState& runtime )
     {
         return runtime._listStreamTile.empty() == false && runtime._clusterGraph.isEmpty() == false;
@@ -151,7 +148,7 @@ namespace sw
             exit = MathUtil::min( exit, ( bounds._min._z + Internal::kFrontierInset - frontier._center._z ) / delta._z );
         const float3 wanted = frontier._center + delta * MathUtil::clamp( exit, 0.0f, 1.0f );
         NavLocation  location{};
-        if ( runtime._pNavMesh->findNearestPoint( wanted, searchExtent * Internal::kSnapExtentScale, filter, location ) )
+        if ( runtime._pNavMesh->tryGetNearestPoint( wanted, searchExtent * Internal::kSnapExtentScale, filter, location ) )
             return location._position;
         return frontier._center;
     }
@@ -342,10 +339,7 @@ namespace sw
         }
         NavAgentCrowdSync::writeAgentPosition( agent, position, inoutWrite );
     }
-} // namespace sw
 
-namespace sw
-{
     void NavStreamRoute::enterVirtualMove( NavMeshAgentComponent& agent, NavMeshState& runtime, const NavRoutePlan& route, uint32 firstIndex, const float3& currentPosition )
     {
         if ( agent._bVirtualMove == SW_FALSE )

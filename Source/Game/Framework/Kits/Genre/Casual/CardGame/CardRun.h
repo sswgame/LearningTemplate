@@ -23,7 +23,7 @@ namespace sw
 {
     /** @brief 판이 지금 기다리는 일입니다. */
     ENUM()
-    enum class CardRunStep : uint8
+    enum class CardRunPhase : uint8
     {
         Map = 0,  ///< 다음 노드를 고른다
         Battle,   ///< 전투 중(`makeBattle` 로 열고 `finishBattle` 로 닫는다)
@@ -31,7 +31,7 @@ namespace sw
         Rest,     ///< 회복하거나 카드 하나를 던다
         Altar,    ///< 카드 하나를 바쳐 그 효과를 다른 카드에 새긴다
         Finished, ///< 보스를 이겼거나 쓰러졌다
-        Room      ///< 자리에서 일어나 방을 뒤진다(카드판 밖 퍼즐)
+        Room,     ///< 자리에서 일어나 방을 뒤진다(카드판 밖 퍼즐)
     };
 
     /** @brief 방의 뒤질 자리입니다(`Room` 단계의 자리 번호). `Cartridge` 는 금고를 연 뒤에만 있습니다. */
@@ -43,7 +43,7 @@ namespace sw
         Drawer,    ///< 시계가 맞으면 열려 열쇠를 준다
         Safe,      ///< 열쇠로 열면 판의 `secret` 카드를 덱에 넣는다
         Cartridge, ///< 금고에서 나온 게임 카트리지. 꽂으면 다른 장르로 넘어간다
-        Count
+        Count,
     };
 
     /** @brief 한 판의 상태와 규칙입니다. 명령은 그 단계가 아니면 false 를 돌려주고 아무것도 바꾸지 않습니다. */
@@ -61,6 +61,8 @@ namespace sw
 
         /** @brief 지금 갈 수 있는 노드입니다(지도 단계). */
         void collectChoices( vector<int32>& outListNode ) const { _map.collectChoices( outListNode ); }
+        /** @brief 판 정의 @p def 의 노드 종류 @p kind 로 가면 열리는 단계입니다(쉼터 · 제단 · 전투). */
+        static CardRunPhase getNodePhase( const CardRunDef& def, const hashed_string& kind );
         /** @brief 노드로 가서 그 종류의 단계를 엽니다. */
         [[nodiscard]] bool chooseNode( const CardBattleCatalog& catalog, int32 nodeIndex );
         /** @brief 이번 노드의 전투를 지금 덱 · 각인 · 체력으로 만듭니다(전투 단계). */
@@ -92,12 +94,15 @@ namespace sw
         /** @brief 카트리지를 꽂은 횟수입니다. 넘어갈 장르는 부르는 쪽이 이 수로 차례를 돌려 고릅니다. */
         int32 getCartridgeCount() const { return _cartridgeCount; }
 
-        CardRunStep                      getStep() const { return _step; }
-        MatchResult                      getResult() const { return _result; }
-        int32                            getPlayerHP() const { return _playerHP; }
-        int32                            getDeckSize() const { return static_cast<int32>( _listDeck.size() ); }
-        int32                            getImprintCount() const { return static_cast<int32>( _listImprint.size() ); }
-        int32                            getFloor() const;
+        CardRunPhase getStep() const { return _step; }
+        MatchResult  getResult() const { return _result; }
+        int32        getPlayerHP() const { return _playerHP; }
+        int32        getDeckSize() const { return static_cast<int32>( _listDeck.size() ); }
+        int32        getImprintCount() const { return static_cast<int32>( _listImprint.size() ); }
+        int32        getFloor() const;
+        /** @brief 지금 노드의 열입니다(0 = 맨 왼쪽). 첫 노드를 고르기 전이면 -1 입니다. */
+        int32                            getColumn() const;
+        const hashed_string&             getRunID() const { return _runID; }
         const vector<hashed_string>&     getDeck() const { return _listDeck; }
         const vector<CardBattleImprint>& getImprints() const { return _listImprint; }
         const vector<hashed_string>&     getRewards() const { return _listReward; }
@@ -131,7 +136,7 @@ namespace sw
         PROPERTY( RuntimeState, Min = 0 )
         int32 _playerHP{ 0 };
         PROPERTY( RuntimeState )
-        CardRunStep _step{ CardRunStep::Finished };
+        CardRunPhase _step{ CardRunPhase::Finished };
         PROPERTY( RuntimeState )
         MatchResult _result{ MatchResult::Ongoing };
         PROPERTY( RuntimeState, Min = 0 )

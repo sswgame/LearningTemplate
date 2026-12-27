@@ -26,10 +26,7 @@ namespace sw
     class RetargetProfile;
     class SkeletalMeshComponent;
     class Skeleton;
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class PoseRetargetComponent
      * @brief 원본 유닛을 의존으로 걸고, 기본 포즈 단계에서 그 유닛의 기본 포즈(그 유닛의 후처리 리그 앞)를 이 유닛 스켈레톤으로 옮깁니다.
@@ -48,7 +45,7 @@ namespace sw
 
         void onBeginPlay() override;
         void onEndPlay() override;
-        void onPropertyChanged( hashed_string propertyName ) override;
+        void onPropertyChanged( PropertyName propertyName ) override;
 
         /** @brief 프로필 경로(`*.retarget.xml`)를 바꾸고 읽습니다. */
         void setProfilePath( string_view path );

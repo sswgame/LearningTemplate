@@ -57,20 +57,8 @@ namespace sw
         static constexpr Element kArrElement[] = {
             Element::of<&TamingCatalog::loadSpecies>( "Species" ).uncounted(),
         };
-        const bool bRead = XMLCatalogLoader::readInDocumentOrder( *this, root, context, kArrElement ).isClean();
-        // 진화 대상은 뒤에 적힌 종일 수 있어 다 읽은 뒤에 본다.
-        bool bTargetsKnown = true;
-        for ( const TamingSpeciesDef& species : _speciesCatalog.getAll() )
-        {
-            for ( const EvolutionDef& evolution : species._listEvolution )
-            {
-                if ( _speciesCatalog.find( evolution._targetID ) != nullptr )
-                    continue;
-                context.addError( "TamingCatalog.EvolutionTargetUnknown", "species '%#' evolves into unknown species '%#'", species._id.c_str(), evolution._targetID.c_str() );
-                bTargetsKnown = false;
-            }
-        }
-        return bRead && bTargetsKnown;
+        // 진화 대상 종의 존재는 카탈로그 공용 참조 검사(XMLCatalog.UnknownReference)가 본다
+        return XMLCatalogLoader::readInDocumentOrder( *this, root, context, kArrElement ).isClean();
     }
 
     bool TamingCatalog::loadSpecies( const XMLNode& node, ValidationContext& context )
@@ -92,6 +80,6 @@ namespace sw
                               evolution._targetID.c_str(), pUnsupported );
             bValid = false;
         }
-        return GameDataXML::isAdded( _speciesCatalog.tryAdd( read._value ), context ) && bValid;
+        return GameDataXML::validateAdded( _speciesCatalog.tryAdd( read._value ), context ) && bValid;
     }
 } // namespace sw

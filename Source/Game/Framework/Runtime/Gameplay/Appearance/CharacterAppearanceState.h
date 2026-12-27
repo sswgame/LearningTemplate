@@ -22,10 +22,7 @@ namespace sw
     {
         ResolvedDetachedPart _part{};
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class CharacterAppearanceState
      * @brief 외형 컴포넌트가 보관하는 상태입니다. `update` 는 장비의 `getRevision`, 데이터의 `getRevision`, 입력 버전이 그대로이면 아무것도 하지 않습니다.

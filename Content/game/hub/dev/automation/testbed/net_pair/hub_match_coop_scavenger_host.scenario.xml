@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  협동 수집 음성의 리슨 호스트(승무원 0) — `py -3 -m Scripts hub-match-session coopscavenger` 가 클라이언트(`hub_match_coop_scavenger_client`)와 함께 띄운다.
+  둘 다 자동 플레이를 끄고 궤도의 우주선에 머문다(같은 곳이라 무전기 없이 들린다). 클라이언트의 말이 들리면 호스트가 답하고,
+  클라이언트가 다 듣고 나갈 때(로그 id `NetSessionSubsystem.NetSessionClientDisconnected`)까지 판을 이어 준다.
+-->
+<Scenario name="game.testbed.netpair.hub_match_coop_scavenger_host" fixedDelta="0.0166667" timeoutFrames="120000" startAfter="ScenePlaying" startTimeoutFrames="900">
+	<WaitUntil watch="Seat.VoiceHeard" atLeast="1" timeout="180"/>
+	<DevCommand line="seat.voicetone Expedition 0"/>
+	<WaitUntil watch="Log.SimulationCount" key="NetSessionSubsystem.NetSessionClientDisconnected" atLeast="1" timeout="120"/>
+	<Expect watch="Seat.VoiceHeard" equals="1"/>
+	<Pass/>
+</Scenario>

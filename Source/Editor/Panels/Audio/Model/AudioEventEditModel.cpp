@@ -59,10 +59,7 @@ namespace sw::editor
             }
         };
     } // namespace
-} // namespace sw::editor
 
-namespace sw::editor
-{
     AudioEventEditModel::AudioEventEditModel( const DocumentEditRecorder& recorder )
         : _pRecorder{ &recorder }
         , _library{}

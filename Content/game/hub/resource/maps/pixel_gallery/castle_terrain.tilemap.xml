@@ -1,0 +1,115 @@
+<TileMap name="castle_terrain" width="19" height="13">
+	<tiles />
+	<warps />
+	<tileLayer tileSet="guid:70e1f51873844967b5bc981142eb5d91">
+		<palette>
+			<b name="t20" />
+			<b name="t21" />
+			<b name="t22" />
+			<b name="t24" />
+			<b name="t26" />
+			<b name="t27" />
+			<b name="t29" />
+			<b name="t30" />
+			<b name="t32" />
+			<b name="t33" />
+			<b name="t35" />
+			<b name="t39" />
+			<b name="t40" />
+			<b name="t41" />
+			<b name="t43" />
+			<b name="t45" />
+			<b name="t46" />
+			<b name="t48" />
+			<b name="t49" />
+			<b name="t51" />
+			<b name="t52" />
+			<b name="t54" />
+			<b name="t55" />
+			<b name="t58" />
+			<b name="t59" />
+			<b name="t60" />
+			<b name="t62" />
+			<b name="t83" />
+			<b name="t84" />
+			<b name="t86" />
+			<b name="t87" />
+			<b name="t89" />
+			<b name="t90" />
+			<b name="t92" />
+			<b name="t93" />
+			<b name="t96" />
+			<b name="t97" />
+			<b name="t98" />
+			<b name="t100" />
+			<b name="t102" />
+			<b name="t103" />
+			<b name="t105" />
+			<b name="t106" />
+			<b name="t108" />
+			<b name="t109" />
+			<b name="t111" />
+			<b name="t112" />
+			<b name="t134" />
+			<b name="t135" />
+			<b name="t136" />
+			<b name="t138" />
+			<b name="t140" />
+			<b name="t141" />
+			<b name="t143" />
+			<b name="t144" />
+			<b name="t146" />
+			<b name="t147" />
+			<b name="t149" />
+			<b name="t153" />
+			<b name="t154" />
+			<b name="t155" />
+			<b name="t157" />
+			<b name="t159" />
+			<b name="t160" />
+			<b name="t162" />
+			<b name="t163" />
+			<b name="t165" />
+			<b name="t166" />
+			<b name="t168" />
+			<b name="t169" />
+			<b name="t172" />
+			<b name="t173" />
+			<b name="t174" />
+			<b name="t176" />
+			<b name="t197" />
+			<b name="t198" />
+			<b name="t200" />
+			<b name="t201" />
+			<b name="t203" />
+			<b name="t204" />
+			<b name="t206" />
+			<b name="t207" />
+			<b name="t210" />
+			<b name="t211" />
+			<b name="t212" />
+			<b name="t214" />
+			<b name="t216" />
+			<b name="t217" />
+			<b name="t219" />
+			<b name="t220" />
+			<b name="t222" />
+			<b name="t223" />
+			<b name="t225" />
+			<b name="t226" />
+		</palette>
+		<cells>0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+0 1 2 3 0 4 0 5 6 0 7 8 0 9 10 0 11 0 0
+0 12 13 14 0 15 0 16 17 0 18 19 0 20 21 0 22 23 0
+0 24 25 26 0 27 0 0 0 0 0 0 0 0 0 0 0 0 0
+0 0 0 0 0 0 0 28 29 0 30 31 0 32 33 0 34 35 0
+0 36 37 38 0 39 0 40 41 0 42 43 0 44 45 0 46 47 0
+0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+0 48 49 50 0 51 0 52 53 0 54 55 0 56 57 0 58 0 0
+0 59 60 61 0 62 0 63 64 0 65 66 0 67 68 0 69 70 0
+0 71 72 73 0 74 0 0 0 0 0 0 0 0 0 0 0 0 0
+0 0 0 0 0 0 0 75 76 0 77 78 0 79 80 0 81 82 0
+0 83 84 85 0 86 0 87 88 0 89 90 0 91 92 0 93 94 0
+0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0</cells>
+	</tileLayer>
+</TileMap>

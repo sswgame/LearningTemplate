@@ -58,7 +58,7 @@ namespace sw
         void               removeCacheObstacle( NavObstacleRef obstacle ) override;
         bool               updateCacheObstacles( float32 deltaSeconds ) override;
 
-        [[nodiscard]] bool findNearestPoint( const float3& position, const float3& searchExtent, const NavQueryFilter& filter, NavLocation& outLocation ) const override;
+        [[nodiscard]] bool tryGetNearestPoint( const float3& position, const float3& searchExtent, const NavQueryFilter& filter, NavLocation& outLocation ) const override;
         NavPathStatus      findPath( const float3& start, const float3& end, const float3& searchExtent, const NavQueryFilter& filter, NavPath& outPath ) const override;
         [[nodiscard]] bool raycast( const float3& start, const float3& end, const float3& searchExtent, const NavQueryFilter& filter, NavRaycastHit& outHit ) const override;
 

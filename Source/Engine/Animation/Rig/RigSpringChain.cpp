@@ -67,8 +67,8 @@ namespace sw
                 const float32 length = offset.getLength();
                 if ( length < kSwingMinLength || animatedOffset.getLength() < kSwingMinLength )
                     return next;
-                const float3     animatedDirection = animatedOffset.normalize();
-                const quaternion swing             = quaternion::fromToRotation( animatedDirection, offset.normalize() );
+                const float3     animatedDirection = animatedOffset.normalized();
+                const quaternion swing             = quaternion::fromToRotation( animatedDirection, offset.normalized() );
                 const quaternion limited           = quaternion::rotateTowards( quaternion::Identity, swing, maxRadians );
                 return parent + float3::transform( animatedDirection, limited ) * length;
             }
@@ -87,10 +87,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     RigSpringChain::RigSpringChain()
         : _listPosition{}
         , _listPreviousPosition{}
@@ -193,7 +190,7 @@ namespace sw
         const float32 step      = MathUtil::max( settings._fixedStep.toSecondsFloat32(), MathUtil::kLooseEpsilon );
         const uint32  stepCount = RigSpringChainInternal::consumeSubSteps( _stepAccumulator, deltaSeconds, step, settings._maxSubStep );
 
-        const float3 planeNormal = ( space._bPlanar == SW_TRUE ) ? float3::transformVector( space._planeNormal, worldFromModel ).normalize() : float3::Zero;
+        const float3 planeNormal = ( space._bPlanar == SW_TRUE ) ? float3::transformVector( space._planeNormal, worldFromModel ).normalized() : float3::Zero;
         // 입자마다 물성 — "joints" 가 있으면 그 값, 없으면 사슬 값 하나. 길이가 맞지 않는 데이터는 노드가 읽을 때 거른다(RigSpringChainNode::parse).
         const bool   bPerParticle = settings._listParticle.size() + 1 == count;
         const float3 chainGravity = ( settings._bUseGravityOverride == SW_TRUE ) ? settings._gravityOverride : worldGravity * settings._gravityScale;

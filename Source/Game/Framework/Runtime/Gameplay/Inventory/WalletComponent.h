@@ -7,6 +7,7 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/expected.h"
 #include "Core/Container/vector.h"
+#include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Base/FormatDesc.h"
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
@@ -25,7 +26,7 @@ namespace sw
      * @class WalletComponent
      * @brief 플레이어 한 명의 지갑입니다. 조종자 오브젝트에 다른 플레이어 상태 컴포넌트(`InventoryComponent` · `QuestLogComponent` · `ReputationComponent`)와 함께 둡니다.
      * @details - 열기: 카탈로그가 없어 만들 때부터 열려 있다. 새 판인지(`isFreshGame`)는 복원 바이트를 받았는지로 정한다 — 디렉터가 시작 돈을 넣을지 볼 때 묻는다.
-     *          - 찾기 · 세이브: `PlayerComponentUtil` · `DeferredStateRestore`. 정의한 .cpp 가 `StatefulComponentRegistrar` 로 모든 게임의 스냅샷에 올린다.
+     *          - 찾기 · 세이브: `PlayerComponentUtil` · `DeferredStateRestore`. 정의한 .cpp 가 `StatefulComponentAutoRegister` 로 모든 게임의 스냅샷에 올린다.
      */
     REFLECT( Category = "Framework", DisplayName = "Wallet", Tooltip = "One player's wallet, on the controller object (or the director object in a scene without a controller)" )
     class SW_GAME_API WalletComponent : public Component
@@ -50,13 +51,17 @@ namespace sw
         bool          isFreshGame() const { return _restore.isFreshGame(); }
         Wallet&       getWallet() { return _wallet; }
         const Wallet& getWallet() const { return _wallet; }
-        /** @brief 이 지갑이 있는 씬의 하나뿐인 열린 지갑(`PlayerComponentUtil::findOpen`)의 기본 화폐 잔액입니다. 없거나 둘 이상이면(오류) 값이 없다. */
-        FUNCTION( Watch = "Session.Money", Tooltip = "Default-currency balance of the active scene's player wallet (WalletComponent)" )
+        /** @brief 이 플레이어가 값을 치르고 보상을 받는 게임 안 통화입니다. 통화를 따로 적지 않는 비용(강화 · 스킬 초기화 · 수련)과 보상이 모두 이것을 쓴다. */
+        const hashed_string& getCurrency() const { return _currency; }
+        /** @brief 이 지갑이 있는 씬의 하나뿐인 열린 지갑(`PlayerComponentUtil::findOpen`)이 쓰는 통화(`getCurrency`)의 잔액입니다. 없거나 둘 이상이면(오류) 값이 없다. */
+        FUNCTION( Watch = "Session.Money", Tooltip = "Balance in the wallet's own currency of the active scene's player wallet (WalletComponent)" )
         optional<int64> findSoleDefaultBalance() const;
         /** @brief @p object 가 값을 치를 지갑입니다. 폰을 쥔 조종자 오브젝트의 것이고, 조종자가 없으면(NPC · 무대) 자기 것입니다. 없으면 nullptr 입니다. */
         [[nodiscard]] static WalletComponent* findForObject( const GameObjectManager* pManager, GameObject& object );
 
     private:
+        PROPERTY( Required, Category = "Wallet", DisplayName = "Currency", Tooltip = "Currency the player pays costs and receives rewards in when the cost or reward names none" )
+        hashed_string _currency{};
         PROPERTY( RuntimeState )
         Wallet _wallet{};
         PROPERTY( CustomState )

@@ -20,7 +20,7 @@
 #include "Dev/Tools/Client/Automation/Scenario/AutomationScratchWorkspace.h"
 #include "Dev/Tools/Client/Automation/Scenario/AutomationUserDataRoot.h"
 #include "Dev/Tools/Client/Capture/OverdrawMeasureSubsystem.h"
-#include "Dev/Tools/Client/Capture/PortraitStudio.h"
+#include "Dev/Tools/Client/Capture/PortraitRenderer.h"
 #include "Dev/Tools/Client/Capture/StartupCaptureSubsystem.h"
 #include "Dev/Tools/Client/DebugHUD/DebugHUDSubsystem.h"
 #include "Dev/Tools/Client/DevOverlay/DevOverlayScreensSubsystem.h"
@@ -203,7 +203,7 @@ namespace sw
 
     /** @brief `-gv_meshLodForce=N` — 메시 LOD 를 화면 오차와 상관없이 단계 N 으로 그립니다(-1 이면 화면 오차로 고른다). 활성 씬에만 건다(에디터 미리보기 씬은 자기 고정을 쓴다). 언리얼 `r.ForceLOD` 자리. */
     SW_TEST_GLOBAL_VARIABLE( int32, gv_meshLodForce, MeshLODSubsystem::kPickByScreenError, "Draw every LOD mesh of the active scene at this LOD level regardless of screen error (-1 = pick by screen error)" );
-    /** @brief `-gv_autoRenderScaleForce=S` — 자동 렌더 배율을 S(0 초과 1 이하)로 고정합니다. 0 이면 끔(조정기 경로). 시나리오 dev/automation/testbed/render_scale_step 이 쓴다. 언리얼 `r.DynamicRes.TestScreenPercentage` 자리. */
+    /** @brief `-gv_autoRenderScaleForce=S` — 자동 렌더 배율을 S(0 초과 1 이하)로 고정합니다. 0 이면 끔(조정기 경로). 시나리오 dev/game/automation/effects/render_scale_step 이 쓴다. 언리얼 `r.DynamicRes.TestScreenPercentage` 자리. */
     SW_TEST_GLOBAL_VARIABLE( float32, gv_autoRenderScaleForce, 0.0f,
                              "Pin the auto render scale of the main view to this value (0..1] regardless of GPU time - deterministic scale steps for scenarios and measurement, 0 = off" );
     /** @brief `-gv_thermalStatusForce=<이름>` — 자동 렌더 배율이 볼 열 상태를 고정합니다(`ThermalStatus`, Unknown 이면 플랫폼 질의). 열 상태를 알려 주지 않는 데스크톱에서 열 반응을 시험한다. */
@@ -223,10 +223,10 @@ namespace sw
     namespace
     {
         /** @brief 감시 값 `App.AssertDialogInstalled` 입니다. 단언 대화상자가 설치돼 있으면 1 입니다. */
-        [[nodiscard]] bool readAssertDialogInstalled( const GameObjectManager* /*pManager*/, float64& outValue )
+        [[nodiscard]] bool tryGetAssertDialogInstalled( const GameObjectManager* /*pManager*/, float64& outValue )
         {
 #if defined( SW_DO_CHECKS )
-            outValue = internal::hasAssertDialog() ? 1.0 : 0.0;
+            outValue = internal::AssertUtil::hasAssertDialog() ? 1.0 : 0.0;
 #else
             outValue = 0.0;
 #endif
@@ -240,7 +240,7 @@ namespace sw
     } // namespace
 
     SW_AUTOMATION_WATCH( appAssertDialogInstalled, "App.AssertDialogInstalled", "1 when the interactive assert dialog is installed (editor runs a person watches; never in automated runs)",
-                         &readAssertDialogInstalled, Simulation );
+                         &tryGetAssertDialogInstalled, Simulation );
 
     namespace
     {
@@ -253,8 +253,7 @@ namespace sw
         class StartupFaultSwitchSubsystem final : public Subsystem
         {
         public:
-            SW_SUBSYSTEM_NAME( "StartupFaultSwitch" );
-            static constexpr MemoryTag kSubsystemMemoryTag = MemoryTag::EngineMisc;
+            SW_SUBSYSTEM_NAME( "StartupFaultSwitch", MemoryTag::EngineMisc );
 
             explicit StartupFaultSwitchSubsystem( IEngineRenderer& engineRenderer )
                 : _engineRenderer{ engineRenderer }
@@ -294,7 +293,7 @@ namespace sw
             static void applyMeshLODForce()
             {
                 const int32              forcedLOD = gv_meshLodForce;
-                GameObjectManager* const pManager  = engine::findActiveObjectManager();
+                GameObjectManager* const pManager  = engine::ActiveSceneUtil::findActiveObjectManager();
                 if ( pManager == nullptr )
                     return;
                 MeshLODSubsystem& lodSystem = pManager->getSubsystem<MeshLODSubsystem>();
@@ -304,7 +303,7 @@ namespace sw
             }
 
             /**
-             * @brief `-gv_autoRenderScaleForce` · `-gv_thermalStatusForce` 를 주 렌더러의 패킷 빌더에 겁니다(`RenderPacketBuilder::setForcedAutoRenderScale` · `setForcedThermalStatus`).
+             * @brief `-gv_autoRenderScaleForce` · `-gv_thermalStatusForce` 를 주 렌더러의 패킷 빌더에 겁니다(`RenderPacketBuilder::setForcedDynamicResolutionScale` · `setForcedThermalStatus`).
              *        0 · Unknown 으로 돌아오면 고정을 풀고, 렌더러가 없는 실행은 아무것도 하지 않는다.
              */
             static void applyAutoRenderScaleForce()
@@ -313,7 +312,7 @@ namespace sw
                 if ( pSubsystem == nullptr )
                     return;
                 const float32 forced = static_cast<float32>( gv_autoRenderScaleForce );
-                pSubsystem->getPacketBuilder().getViewSetup().setForcedAutoRenderScale( forced > 0.0f ? forced : 0.0f );
+                pSubsystem->getPacketBuilder().getViewSetup().setForcedDynamicResolutionScale( forced > 0.0f ? forced : 0.0f );
                 pSubsystem->getPacketBuilder().getViewSetup().setForcedThermalStatus( gv_thermalStatusForce );
             }
 
@@ -339,14 +338,14 @@ namespace sw
              * @brief 단언을 사용자에게 묻습니다(대화형 에디터 실행의 단언 대화상자, 언리얼의 ensure 대화상자에 해당한다). 디버거가 붙어 있으면 묻지 않고 멈춥니다. 개발자가 그 위치를 직접 보려는 것이기 때문입니다.
              * @details 단언 한 번에 저장하지 않은 편집을 잃지 않게 사람이 지켜보는 실행에서만 건다. 무인 실행(`CommandLine::isAutomatedRun`)과 테스트는 기존처럼 멈춘다.
              */
-            static internal::AssertAction showAssertDialog( const utf8* pExpression, const utf8* pMessage, const utf8* pFile, int32 line )
+            static internal::AssertAction showAssertDialog( const utf8* pExpression, const utf8* pMessage, source_location location )
             {
                 if ( IsDebuggerPresent() != FALSE )
                     return internal::AssertAction::Break;
                 StringBuilder<constant::buffer::kMax8192> text;
                 text.appendFormat( "Assertion failed: %#\n%#\n\n%#(%#)\n\n"
                                    "Continue  - ignore this time\nTry Again - break into the debugger (or write a crash report)\nCancel    - ignore this assert for the rest of the run",
-                                   pExpression, pMessage != nullptr ? pMessage : "", pFile, line );
+                                   pExpression, pMessage != nullptr ? pMessage : "", location.file_name(), location.line() );
                 const wstring wideText = StringUtil::utf8ToUTF16( text.c_str() );
                 const int32   result   = MessageBoxW( nullptr, wideText.c_str(), L"SW Engine - Assertion", MB_CANCELTRYCONTINUE | MB_ICONERROR | MB_TOPMOST | MB_SETFOREGROUND );
                 switch ( result )
@@ -373,7 +372,7 @@ namespace sw
 #if defined( SW_DO_CHECKS ) && defined( SW_PLATFORM_WINDOWS )
                 // 다시 불려도(호스트 모듈을 다시 세움) 이미 건 주인이면 다시 걸지 않는다 — 대화상자 칸은 하나라 둘째 등록은 단언이다.
                 if ( s_assertDialogRegistration.isActive() == false && isInteractiveEditorRun( commandLine ) )
-                    s_assertDialogRegistration = internal::registerAssertDialog( &DevToolsClientSubsystem::showAssertDialog );
+                    s_assertDialogRegistration = internal::LowLevelObserverUtil::registerAssertDialog( &DevToolsClientSubsystem::showAssertDialog );
 #endif
             }
 
@@ -387,7 +386,7 @@ namespace sw
                 if ( bInteractive == false || pShaderCache == nullptr )
                     return {};
 #if defined( SW_PLATFORM_WINDOWS )
-                return pShaderCache->registerCompileRetryDialog( &showShaderCompileRetryDialog );
+                return pShaderCache->subscribeCompileRetryDialog( &showShaderCompileRetryDialog );
 #elif defined( SW_PLATFORM_LINUX ) || defined( SW_PLATFORM_ANDROID ) || defined( SW_PLATFORM_WEB )
                 return {}; // 단언 창처럼 OS 창이 없다 — 실패를 그대로 받는다
 #else
@@ -483,21 +482,21 @@ namespace sw
                 // 굽기 판 · 스탬프가 없는 출력이라 버전 관리 트리에 쓰지 않는다(쓰면 원본처럼 커밋되고 원본이 바뀌어도 아무도 다시 굽지 않는다).
                 if ( portraitDir.empty() == false && AssetPaths::isUnderSourceControl( portraitDir.str() ) )
                 {
-                    SW_LOG_ERROR_ID( "DevToolsModule.PortraitDirInContent", "-portrait-dir '%#' is inside the versioned content tree - portraits have no import stamp, write them under Saved/ or a build folder", portraitDir.c_str() );
+                    SW_LOG_ERROR_ID( "DevToolsModule.PortraitDirInContent", "-portrait-dir '%#' is inside the versioned content tree - portraits have no import stamp, write them under the Portraits output folder or a build folder", portraitDir.c_str() );
                     return HostTaskResult::Failed;
                 }
                 // 굽는 동안 스플래시를 남기지 않는다. 렌더러 없는 구성은 스플래시 단계가 없다.
                 if ( SplashSubsystem* const pSplashHost = engine::findSubsystem<SplashSubsystem>() )
                     pSplashHost->getSplash().dismiss();
-                // 스튜디오 씬 · 패킷은 이 스레드가, 그리기 · 읽기는 렌더 스레드가 명령으로 한다(`PortraitStudio`). 하나라도 실패하면 실패다.
+                // 스튜디오 씬 · 패킷은 이 스레드가, 그리기 · 읽기는 렌더 스레드가 명령으로 한다(`PortraitRenderer`). 하나라도 실패하면 실패다.
                 RenderThread* const pRenderThread = engine.getRenderThread();
                 if ( pRenderThread == nullptr || pRenderThread->getDevice() == nullptr )
                 {
                     SW_LOG_ERROR_ID( "DevToolsModule.PortraitBakeNeedsRender", "Portrait bake needs a render thread with a device (--render-portraits)" );
                     return HostTaskResult::Failed;
                 }
-                const bool bBaked = PortraitStudio::renderPrefabList( *pRenderThread, engine::getSubsystem<SceneSubsystem>().getSceneEngineSubsystems(), portraitList, portraitDir,
-                                                                      static_cast<uint32>( portraitSize ) ); // 범위 밖은 명령줄 범위 표가 거절했다
+                const bool bBaked = PortraitRenderer::renderPrefabList( *pRenderThread, engine::getSubsystem<SceneSubsystem>().getSceneEngineSubsystems(), portraitList, portraitDir,
+                                                                        static_cast<uint32>( portraitSize ) ); // 범위 밖은 명령줄 범위 표가 거절했다
                 return bBaked ? HostTaskResult::Finished : HostTaskResult::Failed;
             }
 
@@ -516,7 +515,7 @@ namespace sw
             [[maybe_unused]] uint8 _reserved             : 7;
         };
 
-        DevToolsClientSubsystem                   s_devToolsClient;
-        const IDevToolsClientSubsystem::Registrar s_devToolsClientRegistrar{ &s_devToolsClient };
+        DevToolsClientSubsystem                      s_devToolsClient;
+        const IDevToolsClientSubsystem::AutoRegister s_devToolsClientAutoRegister{ &s_devToolsClient };
     } // namespace
 } // namespace sw

@@ -2,6 +2,7 @@
 
 #include "Game/Framework/Runtime/Character/Movement/CharacterTraversalDef.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Math/OrientationUtil.h"
 
@@ -11,7 +12,7 @@ namespace sw
 {
     namespace
     {
-        struct CharacterTraversalInternal
+        struct CharacterTraversalDefInternal
         {
             /** @brief 벽으로 보는 법선의 위 성분 상한 · 디딜 면으로 보는 하한입니다. */
             static constexpr float32 kMaxWallNormalY  = 0.3f;
@@ -95,6 +96,8 @@ namespace sw
             static float3 makeRight( float32 yaw ) { return float3{ MathUtil::cos( yaw ), 0.0f, -MathUtil::sin( yaw ) }; }
             static float3 makeUp( float32 height ) { return float3{ 0.0f, height, 0.0f }; }
             static float3 flatten( const float3& value ) { return float3{ value._x, 0.0f, value._z }; }
+            /** @brief 벽 · 모서리를 더듬는 광선이 나가는 가슴 자리(손 높이의 절반)입니다. */
+            static float3 makeChest( const Context& context ) { return context._body._position + makeUp( context._tuning._handHeight * kHalf ); }
 
             static void drive( Context& context, const float3& velocity )
             {
@@ -151,7 +154,7 @@ namespace sw
                 if ( speed <= MathUtil::kEpsilon )
                     return velocity;
                 TraversalHit  hit;
-                const float3  chest = context._body._position + makeUp( context._tuning._handHeight * kHalf );
+                const float3  chest = makeChest( context );
                 const float32 reach = context._body._radius + speed * context._deltaTime;
                 if ( tryWall( context, chest, flat * ( 1.0f / speed ), reach, hit ) == false )
                     return velocity;
@@ -320,7 +323,12 @@ namespace sw
                 }
                 if ( distance <= kZipStopDistance )
                 {
-                    leave( context, state._velocity * kZipExitRatio, tuning._releaseCooldown );
+                    // 세키로의 갈고리: 고정점 바로 위가 설 수 있는 턱(지붕 · 들보 · 가지)이면 그 위로 올라선다. 아니면(높은 벽 · 두꺼운 천장) 절반 속도로 놓는다
+                    float3 ledge{};
+                    if ( tryZipLedge( context, to, ledge ) )
+                        startMantle( context, TraversalMode::Mantle, ledge );
+                    else
+                        leave( context, state._velocity * kZipExitRatio, tuning._releaseCooldown );
                     return;
                 }
                 const float3 velocity = to * ( MathUtil::min( tuning._zipSpeed, distance / context._deltaTime ) / distance );
@@ -332,6 +340,23 @@ namespace sw
             {
                 context._state.enter( mode );
                 context._state._anchor = target;
+            }
+
+            /** @brief 당겨 붙기가 닿은 고정점 위 `_zipLedgeReach` 안에 설 수 있는 윗면이 있으면 그 자리입니다. 광선은 고정점에서 가던 쪽으로 조금 들어간 곳을 위에서 내려 쏩니다. */
+            static bool tryZipLedge( const Context& context, const float3& toAnchor, float3& outLedge )
+            {
+                const float32 reach = context._tuning._zipLedgeReach;
+                if ( reach <= 0.0f )
+                    return false;
+                const float3  flat   = flatten( toAnchor );
+                const float32 length = flat.getLength();
+                const float3  inward = length > MathUtil::kEpsilon ? flat * ( kLedgeMargin / length ) : float3{};
+                const float3  above  = context._state._anchor + inward + makeUp( reach );
+                TraversalHit  top;
+                if ( tryGround( context, above, reach + kLedgeMargin, top ) == false )
+                    return false;
+                outLedge = top._point;
+                return true;
             }
 
             static void stepMantle( Context& context )
@@ -383,7 +408,7 @@ namespace sw
             {
                 const CharacterTraversalDef& tuning = context._tuning;
                 CharacterTraversalState&     state  = context._state;
-                const float3                 chest  = context._body._position + makeUp( tuning._handHeight * kHalf );
+                const float3                 chest  = makeChest( context );
                 TraversalHit                 wall;
                 const bool                   bWall   = tryWall( context, chest, state._normal * -1.0f, context._body._radius + kWallReach, wall );
                 const float3                 flat    = flatten( state._velocity );
@@ -417,7 +442,7 @@ namespace sw
                 const CharacterTraversalDef& tuning = context._tuning;
                 CharacterTraversalState&     state  = context._state;
                 const float32                yaw    = OrientationUtil::computeYaw( state._normal * -1.0f );
-                const float3                 chest  = context._body._position + makeUp( tuning._handHeight * kHalf );
+                const float3                 chest  = makeChest( context );
                 TraversalHit                 wall;
                 const bool                   bWall = tryWall( context, chest, state._normal * -1.0f, context._body._radius + kWallReach, wall );
                 if ( context._input._bJumpPressed )
@@ -473,6 +498,22 @@ namespace sw
                 return ground._normal;
             }
 
+            /** @brief 딛은 땅이 미끄럼 재질이고 충분히 가파르면 그 마찰 배율을 냅니다. */
+            [[nodiscard]] static bool tryGetSlipFriction( const CharacterTraversalDef& tuning, const float3& normal, const hashed_string& surface, float32& outScale )
+            {
+                if ( normal._y > MathUtil::cos( tuning._slipSlopeAngle ) )
+                    return false;
+                for ( const SurfaceGripDef& grip : tuning._listSlipSurface )
+                {
+                    if ( grip._surface == surface )
+                    {
+                        outScale = grip._frictionScale;
+                        return true;
+                    }
+                }
+                return false;
+            }
+
             static float3 slowDown( const float3& velocity, float32 amount )
             {
                 const float32 speed = velocity.getLength();
@@ -485,8 +526,11 @@ namespace sw
             {
                 const CharacterTraversalDef& tuning = context._tuning;
                 hashed_string                surface{};
-                const float3                 normal   = readGroundNormal( context, surface );
-                const float3                 slowed   = slowDown( flatten( context._state._velocity ), tuning._slideFriction * context._body._friction * context._deltaTime );
+                const float3                 normal = readGroundNormal( context, surface );
+                float32                      slipScale{ 1.0f };
+                const bool                   bOnSlip  = tryGetSlipFriction( tuning, normal, surface, slipScale );
+                const float32                drag     = tuning._slideFriction * slipScale * context._body._friction * context._deltaTime;
+                const float3                 slowed   = slowDown( flatten( context._state._velocity ), drag );
                 float3                       velocity = applySlope( context, slowed, normal, 1.0f );
                 velocity                              = clipAgainstWall( context, velocity );
                 if ( context._input._bJumpPressed )
@@ -497,7 +541,8 @@ namespace sw
                     leave( context, velocity, Duration::zero() );
                     return;
                 }
-                const bool bStopped = context._input._bSlideHeld == false || velocity.getLength() < kSlideExitSpeed;
+                // 비탈 위의 미끄럼 재질은 단추를 놓거나 느려도 이어진다(막 시작해 속도가 0 일 때도)
+                const bool bStopped = bOnSlip == false && ( context._input._bSlideHeld == false || velocity.getLength() < kSlideExitSpeed );
                 if ( bStopped || context._body._bGrounded == false )
                 {
                     leave( context, velocity, Duration::zero() );
@@ -600,7 +645,7 @@ namespace sw
                 if ( planar > gear._maxSpeed )
                     velocity = velocity * ( gear._maxSpeed / planar );
                 TraversalHit wall;
-                const float3 chest = context._body._position + makeUp( context._tuning._handHeight * kHalf );
+                const float3 chest = makeChest( context );
                 if ( planar > gear._fallImpactSpeed && tryWall( context, chest, heading, context._body._radius + planar * context._deltaTime, wall ) )
                 {
                     fall( context, float3{} );
@@ -703,7 +748,7 @@ namespace sw
                     return;
                 }
                 const float2 steer{ context._input._worldMove._x, context._input._worldMove._z };
-                const float3 target   = SkydiveBody::computeVelocity( tuning._skydive, steer, bFreeFall ? SkydiveStage::FreeFall : SkydiveStage::Parachute );
+                const float3 target   = SkydiveBody::computeVelocity( tuning._skydive, steer, bFreeFall ? SkydivePhase::FreeFall : SkydivePhase::Parachute );
                 float3       velocity = float3::lerp( state._velocity, target + context._body._wind, MathUtil::saturate( kSkydiveResponse * context._deltaTime ) );
                 velocity              = clipAgainstWall( context, velocity );
                 drive( context, velocity );
@@ -745,7 +790,7 @@ namespace sw
                 CharacterTraversalState&     state    = context._state;
                 const float3&                velocity = context._body._velocity;
                 const float32                yaw      = context._body._facingYaw;
-                const float3                 chest    = context._body._position + makeUp( tuning._handHeight * kHalf );
+                const float3                 chest    = makeChest( context );
                 const bool                   bGrab    = tuning._bParkour && state._releaseLeft <= 0.0f && state._staminaSpent < tuning._stamina;
                 TraversalHit                 wall;
                 if ( bGrab && tryWall( context, chest, makeForward( yaw ), context._body._radius + kWallReach, wall ) )
@@ -817,6 +862,18 @@ namespace sw
                     drive( context, flat );
                     return;
                 }
+                if ( tuning._listSlipSurface.empty() == false )
+                {
+                    hashed_string surface{};
+                    const float3  normal = readGroundNormal( context, surface );
+                    float32       slipScale{ 1.0f };
+                    if ( tryGetSlipFriction( tuning, normal, surface, slipScale ) )
+                    {
+                        state.enter( TraversalMode::Slide );
+                        drive( context, flat );
+                        return;
+                    }
+                }
                 if ( tuning._bParkour == false )
                     return;
                 if ( input._bSlideHeld && speed >= tuning._slideEnterSpeed )
@@ -843,10 +900,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     float3 AeroDef::computeAcceleration( const float3& airVelocity, float32 liftScale, float32 gravity ) const
     {
         float3        acceleration{ 0.0f, -gravity, 0.0f };
@@ -865,7 +919,7 @@ namespace sw
     float32 AeroDef::computeLiftAcceleration( float32 speed, float32 liftScale, float32 gravity ) const
     {
         const float32 stall = _stallSpeed > 0.0f ? MathUtil::saturate( speed / _stallSpeed ) : 1.0f;
-        return MathUtil::min( _liftCoefficient * speed * speed * liftScale * stall, gravity * CharacterTraversalInternal::kMaxLiftGravityRatio );
+        return MathUtil::min( _liftCoefficient * speed * speed * liftScale * stall, gravity * CharacterTraversalDefInternal::kMaxLiftGravityRatio );
     }
 
     const hashed_string& TraversalContacts::getLeftHandTarget()
@@ -887,12 +941,8 @@ namespace sw
 
     float32 RideGearDef::computeSurfaceFriction( const hashed_string& surface ) const
     {
-        for ( const SurfaceGripDef& grip : _listSurfaceGrip )
-        {
-            if ( grip._surface == surface )
-                return grip._frictionScale;
-        }
-        return 1.0f;
+        const SurfaceGripDef* const pGrip = VectorUtil::findBy<&SurfaceGripDef::_surface>( _listSurfaceGrip, surface );
+        return pGrip != nullptr ? pGrip->_frictionScale : 1.0f;
     }
 
     void CharacterTraversalState::enter( TraversalMode mode )
@@ -910,6 +960,19 @@ namespace sw
         _airTime     = 0.0f;
     }
 
+    bool CharacterTraversalState::isHolding() const
+    {
+        switch ( _mode )
+        {
+#define SW_TRAVERSAL_MODE_HOLDING( id, bHolding ) \
+    case TraversalMode::id:                       \
+        return bHolding;
+            SW_TRAVERSAL_MODE_LIST( SW_TRAVERSAL_MODE_HOLDING )
+#undef SW_TRAVERSAL_MODE_HOLDING
+        }
+        return false; // 열거 밖 값
+    }
+
     const RideGearDef& CharacterTraversalDef::getRideGear( int32 index ) const
     {
         const bool bListed = 0 < index && index < getRideGearCount();
@@ -919,7 +982,7 @@ namespace sw
     TraversalOutput CharacterTraversalDef::step( const ITraversalWorld& world, const TraversalInput& input, const TraversalBody& body, CharacterTraversalState& inoutState,
                                                  float32 deltaTime ) const
     {
-        using Internal = CharacterTraversalInternal;
+        using Internal = CharacterTraversalDefInternal;
         TraversalOutput output;
         output._facingYaw = body._facingYaw;
         if ( deltaTime <= 0.0f )
@@ -1033,7 +1096,7 @@ namespace sw
 
     TraversalContacts CharacterTraversalDef::computeContacts( const CharacterTraversalState& state, const float3& feet, float32 facingYaw ) const
     {
-        using Internal = CharacterTraversalInternal;
+        using Internal = CharacterTraversalDefInternal;
         TraversalContacts contacts;
         const float3      right    = Internal::makeRight( facingYaw );
         const float3      forward  = Internal::makeForward( facingYaw );
@@ -1079,7 +1142,7 @@ namespace sw
             {
                 // 두 발은 딛은 경사를 따라 놓는다. 높이는 발 디딤이 올린 만큼이라 IK 가 다시 내리지 않는다.
                 const float3       slope     = forward - state._normal * forward.dot( state._normal );
-                const float3       along     = slope.getLengthSquared() > MathUtil::kEpsilon ? slope.normalize() : forward;
+                const float3       along     = slope.getLengthSquared() > MathUtil::kEpsilon ? slope.normalized() : forward;
                 const RideGearDef& gear      = getRideGear( state._gearIndex );
                 const float3       footShift = along * gear._stanceLength + right * gear._stanceWidth;
                 setFeet( feet + Internal::makeUp( gear._footLift ), footShift );
@@ -1096,12 +1159,7 @@ namespace sw
                 setHands( state._anchor, Internal::kRopeHandSpread );
                 break;
             }
-            case TraversalMode::None:
-            case TraversalMode::ZoneClimb:
-            case TraversalMode::FreeFall:
-            case TraversalMode::Vault:
-            case TraversalMode::Slide:
-            case TraversalMode::Fallen:
+            default: // 나머지 방식은 손 · 발 접점이 없다
             {
                 break;
             }

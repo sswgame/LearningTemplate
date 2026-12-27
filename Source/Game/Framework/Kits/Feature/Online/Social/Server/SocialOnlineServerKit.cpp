@@ -3,7 +3,8 @@
 #include "Core/Registry/RegistrationList.h"
 
 #include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/AccountPresence.h"
-#include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/IExperienceRate.h"
+#include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/IBalanceChangedListener.h"
+#include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/IExperienceRateSource.h"
 #include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/IGroupChannelMembership.h"
 #include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/ServiceIdempotency.h"
 #include "Game/Framework/Kits/Feature/Online/Social/Server/GuildLogic.h"
@@ -60,7 +61,7 @@ namespace sw
             {
             }
 
-            [[nodiscard]] ServiceStoreResult accountDeletionHook( IServiceStoreConnection& connection, AccountID accountID, UnixMilliseconds now ) const override
+            [[nodiscard]] ServiceStoreResult onAccountDeleted( IServiceStoreConnection& connection, AccountID accountID, UnixMilliseconds now ) const override
             {
                 vector<AccountID>        listCounterpart;
                 const ServiceStoreResult links = SocialLogic::deleteAccount( connection, accountID, now, &listCounterpart );
@@ -78,7 +79,7 @@ namespace sw
          * @brief 친구 키트의 서버 조립입니다.
          */
         // 원장 정책은 필수다 — 길드 창고가 이전 불가 자산을 가르는 기준이라 경제 키트 없이 서면 유료 재화가 공용 창고로 간다.
-        class SocialOnlineServerKit final : public OnlineServerKit<OnlineKitRequired<const ILedgerPolicy>, OnlineKitOptional<const IAccountNameIndex, AccountPresence>, OnlineKitUnordered<IGroupChannelMembership, const IExperienceRate>>
+        class SocialOnlineServerKit final : public OnlineServerKit<OnlineKitRequired<const ILedgerPolicy>, OnlineKitOptional<const IAccountNameIndex, AccountPresence, IBalanceChangedListener>, OnlineKitUnordered<IGroupChannelMembership, const IExperienceRateSource>>
         {
         public:
             SocialOnlineServerKit()
@@ -88,7 +89,7 @@ namespace sw
                 , _blockList{ &_socialLogic }
                 , _accountDeletionHook{ &_socialLogic }
                 , _linkPolicy{}
-                , _guildPolicy{}
+                , _guildSettings{}
                 , _pGroupChannels{ nullptr }
                 , _pHost{ nullptr }
             {
@@ -104,8 +105,8 @@ namespace sw
                 if ( kitConfig._links.isWithinWireLimits() == false )
                     return unexpected( Error{ ErrorKind::InvalidArgument, "the social kit setting _links adds up to more than one link page can carry (SocialLimit::kMaxLinkPage)" } );
                 _linkPolicy             = kitConfig._links;
-                _guildPolicy            = kitConfig._guild;
-                expected<void> activity = _guildPolicy._activity.validate();
+                _guildSettings          = kitConfig._guild;
+                expected<void> activity = _guildSettings._activity.validate();
                 if ( activity.has_value() == false )
                 {
                     Error error = activity.error();
@@ -137,14 +138,15 @@ namespace sw
                 dependencies._pNameIndex = interfaces.find<const IAccountNameIndex>();
                 dependencies._linkPolicy = _linkPolicy;
                 _socialLogic.initialize( dependencies );
-                _guildLogic.initialize( context._pStore, _guildPolicy, interfaces.get<const ILedgerPolicy>(), dependencies._pNameIndex );
+                _guildLogic.initialize( context._pStore, _guildSettings, interfaces.get<const ILedgerPolicy>(), dependencies._pNameIndex );
                 // 채팅 키트는 순서 없는 목록(`OnlineKitUnordered`)에 적는다 — 채팅이 이 키트의 차단 목록에 의존해 순환이 된다. 채팅의 멤버 창은 채팅 서비스가 서기 전과 내린 뒤의 호출을 무시하므로
                 // 순서가 없어도 되고, 찾기는 모든 키트의 `initialize` 뒤인 여기서 한다.
                 _pGroupChannels = unordered.find<IGroupChannelMembership>();
                 if ( _pGroupChannels != nullptr )
                     _guildEventSubscription = _guildLogic.registerEventDelegate( SW_DELEGATE_METHOD( GuildEventDelegate, &SocialOnlineServerKit::onGuildEvent, this ) );
                 _socialService.initialize( &_socialLogic, &_guildLogic, interfaces.find<AccountPresence>(), context._metricRegistry );
-                _socialService.setExperienceRate( unordered.find<const IExperienceRate>() );
+                _socialService.setExperienceRate( unordered.find<const IExperienceRateSource>() );
+                _socialService.setBalanceNotification( interfaces.find<IBalanceChangedListener>() ); // 경제 키트(길드 창고 · 납품의 잔액 변경 알림)
                 // 다른 키트의 초대 알림(파티 초대)도 받는 계정의 차단을 지키게 호스트에 건다. 알림을 낸 키트는 받는 계정의 관계를 모르므로 받는 계정이 붙은 서버가 거른다.
                 _pHost = context._pHost;
                 if ( _pHost != nullptr )
@@ -195,16 +197,13 @@ namespace sw
             SocialService             _socialService;
             SocialBlockList           _blockList;
             SocialAccountDeletionHook _accountDeletionHook;
-            SocialLinkPolicy          _linkPolicy;             ///< 관계 수 상한(`initialize` 가 설정에서 읽어 `start` 가 서비스에 넘긴다)
-            GuildPolicy               _guildPolicy;            ///< 길드 운영 값(같다)
+            SocialLinkSettings        _linkPolicy;             ///< 관계 수 상한(`initialize` 가 설정에서 읽어 `start` 가 서비스에 넘긴다)
+            GuildSettings             _guildSettings;          ///< 길드 운영 값(같다)
             IGroupChannelMembership*  _pGroupChannels;         ///< 채팅 키트가 없으면 null 이고 길드 이벤트를 받지 않는다
             OnlineServiceHost*        _pHost;                  ///< 차단 목록을 건 호스트(`start` 가 걸고 `stop` 이 뗀다)
             Subscription              _guildEventSubscription; ///< 길드 이벤트 칸 구독(`start` 가 걸고 `shutdown` 이 놓는다)
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
-    SW_REGISTER_ONLINE_SERVER_KIT( SocialOnlineServerKit, OnlineServerKitName::kSocial );
+    SW_GAME_REGISTER_ONLINE_SERVER_KIT( SocialOnlineServerKit, OnlineServerKitName::kSocial );
 } // namespace sw

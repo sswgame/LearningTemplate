@@ -3,7 +3,6 @@
 #include "Editor/Common/Asset/ModelImport/ToonMaterialDef.h"
 
 #include "Core/Algorithm/VectorUtil.h"
-#include "Core/Log/Logger.h"
 #include "Core/Math/Color.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/String/StringBuilder.h"
@@ -18,17 +17,21 @@
 #include "Engine/Data/Serialization/JSON/JSONDocument.h"
 #include "Engine/Data/Serialization/Reference/DataPath.h"
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
+#include "Engine/Data/Serialization/XML/XMLFields.h"
 #include "Engine/Rendering/Graphics/Material/MaterialStandardProperty.h"
+#include "Engine/Rendering/Graphics/Material/MaterialXML.h"
+
+#include "Foundation/Reflection/EnumNameCache.h"
 
 namespace sw::editor
 {
     namespace
     {
         /**
-         * @struct VrmMaterialImporterInternal
+         * @struct ToonMaterialDefInternal
          * @brief 키 테이블, 값 읽기, 머티리얼 XML 채우기를 담당합니다.
          */
-        struct VrmMaterialImporterInternal
+        struct ToonMaterialDefInternal
         {
             /** @brief 화면 외곽선이 아닐 때의 외곽선 최대 거리입니다(`ToonMaterialDef::_outlineMaxDistance` 의 초기값과 같은 "제한 없음"). */
             static constexpr float32 kUnlimitedOutlineDistance = 1000.0f;
@@ -75,6 +78,37 @@ namespace sw::editor
                 {&VrmMtoon1Params::_uvAnimationRotationSpeedFactor, &ToonMaterialDef::_uvAnimationRotationSpeed},
             };
 
+            /** @brief 텍스처 칸 하나를 원본 어디에서 읽는지입니다. */
+            struct TextureSource
+            {
+                string_view _mtoon1Key;                        ///< `VRMC_materials_mtoon` 의 키입니다. 비면 glTF 기본 머티리얼의 칸이다(`readGltfBase`)
+                int32 Vrm0MtoonTextureParams::* _pVrm0Texture; ///< 0.x `textureProperties` 의 칸입니다. 0.x 에 없는 칸은 nullptr
+            };
+            static constexpr EnumArray<ToonTextureSlot, TextureSource> kArrTextureSource = EnumArray<ToonTextureSlot, TextureSource>::makeKeyed( {
+                {      ToonTextureSlot::BaseColor,                                    { {}, &Vrm0MtoonTextureParams::_mainTexture }},
+                {          ToonTextureSlot::Shade,               { "shadeMultiplyTexture", &Vrm0MtoonTextureParams::_shadeTexture }},
+                {       ToonTextureSlot::Emissive,                                    { {}, &Vrm0MtoonTextureParams::_emissionMap }},
+                {         ToonTextureSlot::Matcap,                         { "matcapTexture", &Vrm0MtoonTextureParams::_sphereAdd }},
+                {         ToonTextureSlot::Normal,                                        { {}, &Vrm0MtoonTextureParams::_bumpMap }},
+                {    ToonTextureSlot::RimMultiply,                   { "rimMultiplyTexture", &Vrm0MtoonTextureParams::_rimTexture }},
+                {   ToonTextureSlot::ShadingShift,                                               { "shadingShiftTexture", nullptr }},
+                {   ToonTextureSlot::OutlineWidth, { "outlineWidthMultiplyTexture", &Vrm0MtoonTextureParams::_outlineWidthTexture }},
+                {ToonTextureSlot::UVAnimationMask,        { "uvAnimationMaskTexture", &Vrm0MtoonTextureParams::_uvAnimMaskTexture }},
+            } );
+
+            /** @brief 텍스처 칸을 툰 견본에 담는 표입니다(`ToonTextureSlotInfo::get`). 마스크는 압축하지 않는 선형 데이터다 — 서로 무관한 채널 셋을 BC1 로 묶으면 번진다. */
+            static constexpr EnumArray<ToonTextureSlot, ToonTextureSlotInfo> kArrSlotInfo = EnumArray<ToonTextureSlot, ToonTextureSlotInfo>::makeKeyed( {
+                {      ToonTextureSlot::BaseColor, { MaterialStandardPropertyInfo::getName( MaterialStandardProperty::BaseColorMap ), TextureKind::Color, {}, 0 }},
+                {          ToonTextureSlot::Shade,                                                                     { "_shadeMap", TextureKind::Color, {}, 0 }},
+                {       ToonTextureSlot::Emissive,  { MaterialStandardPropertyInfo::getName( MaterialStandardProperty::EmissiveMap ), TextureKind::Color, {}, 0 }},
+                {         ToonTextureSlot::Matcap,                                                                    { "_matcapMap", TextureKind::Color, {}, 0 }},
+                {         ToonTextureSlot::Normal,   { MaterialStandardPropertyInfo::getName( MaterialStandardProperty::NormalMap ), TextureKind::Normal, {}, 0 }},
+                {    ToonTextureSlot::RimMultiply,                                                               { "_rimMultiplyMap", TextureKind::Color, {}, 0 }},
+                {   ToonTextureSlot::ShadingShift,                                              { "_maskMap", TextureKind::Data, "_shadingShiftTextureScale", 0 }},
+                {   ToonTextureSlot::OutlineWidth,                                              { "_maskMap", TextureKind::Data, "_outlineWidthMaskStrength", 1 }},
+                {ToonTextureSlot::UVAnimationMask,                                               { "_maskMap", TextureKind::Data, "_uvAnimationMaskStrength", 2 }},
+            } );
+
             /** @brief 칸 @p pField(@p params 안)의 키를 `<source>.<키><suffix>` 로 무시 목록에 올립니다. 읽었지만 옮기지 않는 값이 효과를 낼 때 부른다. */
             template <typename TParams>
             static void appendFieldKey( const TParams& params, const void* pField, string_view source, string_view suffix, vector<string>* pOutListIgnored )
@@ -85,7 +119,7 @@ namespace sw::editor
             }
 
             /**
-             * @brief glTF textureInfo 의 텍스처 번호를 @p inoutTexture 에 읽습니다. textureInfo 가 없으면 그대로 둡니다(-1, 텍스처 없음).
+             * @brief glTF textureInfo 의 텍스처 번호를 @p inoutTexture 에 읽습니다. textureInfo 가 없으면 그대로 둡니다(텍스처 없음).
              *        지원하지 않는 텍스처 확장(KHR_texture_transform)이나 0 이 아닌 textureCoord 는 무시 목록에 남깁니다.
              * @return index 가 0 이상의 정수가 아니거나 textureCoord 가 정수가 아니면 그 칸이 대상인 오류입니다.
              */
@@ -145,13 +179,13 @@ namespace sw::editor
                 const expected<void> read =
                     ModelImportJSON::overlayExternal( gltfMaterial, "material", "glTF material", materialParams, pOutListIgnored,
                                                       { "name", "pbrMetallicRoughness", "normalTexture", "occlusionTexture", "emissiveTexture" } )
-                        .and_then( [&]()
+                        .and_then( [&]
                 {
                     return ModelImportJSON::overlayExternal( pbr, "material.pbrMetallicRoughness", "glTF material", pbrParams, pOutListIgnored,
                                                              { "baseColorTexture", "metallicFactor", "roughnessFactor", "metallicRoughnessTexture" } );
-                } ).and_then( [&]()
+                } ).and_then( [&]
                 { return ModelImportJSON::overlayExternal( normalTexture, "material.normalTexture", "glTF material", normalParams, pOutListIgnored, { "index", "texCoord" } ); } )
-                        .and_then( [&]()
+                        .and_then( [&]
                 { return ModelImportJSON::overlayExternal( strength, "KHR_materials_emissive_strength", "glTF material", strengthParams, pOutListIgnored ); } );
                 if ( read.has_value() == false )
                     return read;
@@ -170,20 +204,20 @@ namespace sw::editor
                     inoutDesc._alphaMode = ToonAlphaMode::Transparent;
                 else
                     return unexpected( Error{ ErrorKind::InvalidArgument, "unknown alphaMode", alphaMode } );
-                return readTextureIndex( pbr.get( "baseColorTexture" ), "baseColorTexture", inoutDesc._baseColorTexture, pOutListIgnored )
-                    .and_then( [&]()
-                { return readTextureIndex( gltfMaterial.get( "emissiveTexture" ), "emissiveTexture", inoutDesc._emissiveTexture, pOutListIgnored ); } )
-                    .and_then( [&]()
-                { return readTextureIndex( normalTexture, "normalTexture", inoutDesc._normalTexture, pOutListIgnored ); } );
+                return readTextureIndex( pbr.get( "baseColorTexture" ), "baseColorTexture", inoutDesc._arrTexture[ToonTextureSlot::BaseColor], pOutListIgnored )
+                    .and_then( [&]
+                { return readTextureIndex( gltfMaterial.get( "emissiveTexture" ), "emissiveTexture", inoutDesc._arrTexture[ToonTextureSlot::Emissive], pOutListIgnored ); } )
+                    .and_then( [&]
+                { return readTextureIndex( normalTexture, "normalTexture", inoutDesc._arrTexture[ToonTextureSlot::Normal], pOutListIgnored ); } );
             }
 
             /** @brief 그림자 없이 기본색 하나로 칠하는 평면 툰입니다. 언릿과 glTF 셰이더가 해당합니다. */
             static void makeFlat( ToonMaterialDef& inoutDesc )
             {
-                inoutDesc._shadeColor   = inoutDesc._baseColor;
-                inoutDesc._shadeTexture = inoutDesc._baseColorTexture;
-                inoutDesc._shadingToony = 1.0f;
-                inoutDesc._outlineMode  = ToonOutlineMode::None;
+                inoutDesc._shadeColor                         = inoutDesc._baseColor;
+                inoutDesc._arrTexture[ToonTextureSlot::Shade] = inoutDesc._arrTexture[ToonTextureSlot::BaseColor];
+                inoutDesc._shadingToony                       = 1.0f;
+                inoutDesc._outlineMode                        = ToonOutlineMode::None;
             }
 
             /**
@@ -199,9 +233,9 @@ namespace sw::editor
                     ModelImportJSON::overlayExternal( materialProperty.get( "floatProperties" ), kFloatSource, context, outProperties._float, pOutListIgnored,
                                                       // 늘 조용히 넘기는 키: 블렌드 상태는 `_BlendMode` 가 정하고 디버그 · 판 번호는 렌더링과 무관하다. 셰이딩 그레이드는 텍스처가 없으면, 간접광 세기는 환경광이 균일해 효과가 없다
                                                       { "_SrcBlend", "_DstBlend", "_ZWrite", "_AlphaToMask", "_DebugMode", "_MToonVersion", "_ShadingGradeRate", "_IndirectLightIntensity" } )
-                        .and_then( [&]()
+                        .and_then( [&]
                 { return ModelImportJSON::overlayExternal( materialProperty.get( "vectorProperties" ), kVectorSource, context, outProperties._vector, pOutListIgnored ); } )
-                        .and_then( [&]()
+                        .and_then( [&]
                 { return ModelImportJSON::overlayExternal( materialProperty.get( "textureProperties" ), kTextureSource, context, outProperties._texture, pOutListIgnored ); } );
                 if ( read.has_value() == false )
                     return read;
@@ -286,15 +320,15 @@ namespace sw::editor
                 inoutDesc._emissiveColor               = Color::decodeSRGB( vectors._emissionColor );
                 inoutDesc._rimColor                    = Color::decodeSRGB( vectors._rimColor );
                 inoutDesc._outlineColor                = Color::decodeSRGB( vectors._outlineColor );
-                inoutDesc._baseColorTexture            = toTexture( textures._mainTexture );
-                inoutDesc._shadeTexture                = toTexture( textures._shadeTexture );
-                inoutDesc._emissiveTexture             = toTexture( textures._emissionMap );
-                inoutDesc._matcapTexture               = toTexture( textures._sphereAdd );
-                inoutDesc._normalTexture               = toTexture( textures._bumpMap );
-                inoutDesc._rimMultiplyTexture          = toTexture( textures._rimTexture );
-                inoutDesc._outlineWidthTexture         = toTexture( textures._outlineWidthTexture );
-                inoutDesc._uvAnimationMaskTexture      = toTexture( textures._uvAnimMaskTexture );
-                inoutDesc._normalScale                 = floats._bumpScale;
+                for ( const ToonTextureSlot slot : EnumRange<ToonTextureSlot>{} )
+                {
+                    int32 Vrm0MtoonTextureParams::* const pTexture = kArrTextureSource[slot]._pVrm0Texture;
+                    inoutDesc._arrTexture[slot]                    = pTexture != nullptr ? toTexture( textures.*pTexture ) : nullopt;
+                }
+                // 0.x 셰이더는 두께 · UV 마스크를 모두 r 에서 읽는다(1.0 은 g · b).
+                // 출처: https://github.com/Santarh/MToon/blob/master/MToon/Resources/Shaders/MToonCore.cginc
+                inoutDesc._bMaskInRed  = SW_TRUE;
+                inoutDesc._normalScale = floats._bumpScale;
                 // UV 애니메이션 — UniVRM 의 0.x → 1.0 이관(VRM10 MigrationMToonMaterial)과 같다: 스크롤 y 는 부호를 뒤집고, 회전은 초당 바퀴 수 × 2π(라디안)이며
                 // 방향은 그대로다. three-vrm 의 VRMMaterialsV0CompatPlugin 도 스크롤 y 만 뒤집는다(회전 배율은 UniVRM 을 따른다).
                 inoutDesc._uvAnimationScrollXSpeed  = floats._uvAnimScrollX;
@@ -329,13 +363,10 @@ namespace sw::editor
             }
         };
     } // namespace
-} // namespace sw::editor
 
-namespace sw::editor
-{
     expected<ToonMaterialDef> ToonMaterialDef::readVrm0Material( const JSONValue& materialProperty, const JSONValue& gltfMaterial, vector<string>* pOutListIgnored )
     {
-        using Internal = VrmMaterialImporterInternal;
+        using Internal = ToonMaterialDefInternal;
         if ( materialProperty.isObject() == false )
             return unexpected( Error{ ErrorKind::InvalidArgument, "materialProperties element is not an object" } );
         Vrm0MaterialPropertyParams propertyParams;
@@ -374,7 +405,7 @@ namespace sw::editor
 
     expected<ToonMaterialDef> ToonMaterialDef::readMtoon1Material( const JSONValue& gltfMaterial, vector<string>* pOutListIgnored )
     {
-        using Internal = VrmMaterialImporterInternal;
+        using Internal = ToonMaterialDefInternal;
         ToonMaterialDef desc;
         desc._name = gltfMaterial.get( "name" ).asString();
         StringBuilder<constant::buffer::kMax256> contextBuilder;
@@ -417,18 +448,13 @@ namespace sw::editor
             desc.*link._pDef = params.*link._pParam;
         }
         // 셰이딩 시프트 텍스처는 shadingShiftTextureInfo(index · textureCoord · scale)다.
-        const JSONValue                            shiftTexture = mtoon.get( "shadingShiftTexture" );
-        const pair<string_view, optional<uint32>*> arrTexture[] = {
-            {       "shadeMultiplyTexture",           &desc._shadeTexture},
-            {              "matcapTexture",          &desc._matcapTexture},
-            {         "rimMultiplyTexture",     &desc._rimMultiplyTexture},
-            {"outlineWidthMultiplyTexture",    &desc._outlineWidthTexture},
-            {     "uvAnimationMaskTexture", &desc._uvAnimationMaskTexture},
-            {        "shadingShiftTexture",    &desc._shadingShiftTexture},
-        };
-        for ( const pair<string_view, optional<uint32>*>& texture : arrTexture )
+        const JSONValue shiftTexture = mtoon.get( "shadingShiftTexture" );
+        for ( const ToonTextureSlot slot : EnumRange<ToonTextureSlot>{} )
         {
-            const expected<void> textureRead = Internal::readTextureIndex( mtoon.get( texture.first ), texture.first, *texture.second, pOutListIgnored );
+            const string_view key = Internal::kArrTextureSource[slot]._mtoon1Key;
+            if ( key.empty() )
+                continue; // glTF 기본 머티리얼의 칸은 위 readGltfBase 가 읽었다
+            const expected<void> textureRead = Internal::readTextureIndex( mtoon.get( key ), key, desc._arrTexture[slot], pOutListIgnored );
             if ( textureRead.has_value() == false )
                 return unexpected( Internal::withContext( textureRead.error(), context ) );
         }
@@ -452,52 +478,74 @@ namespace sw::editor
         return desc;
     }
 
-    bool MaterialTemplateEditor::parse( XMLDocument& document, string_view templateText )
+    const ToonTextureSlotInfo& ToonTextureSlotInfo::get( ToonTextureSlot slot )
     {
+        return ToonMaterialDefInternal::kArrSlotInfo[slot];
+    }
+
+    bool MaterialTemplateWriter::parse( XMLDocument& document, string_view templateText )
+    {
+        const MaterialRootParams rootShape{};
         _root       = document.parse( templateText ) ? document.getRoot( "MaterialDef" ) : XMLNode{};
-        _properties = _root.isValid() ? _root.findChild( "_properties" ) : XMLNode{};
+        _properties = _root.isValid() ? XMLFields::findFieldChild( _root, rootShape, rootShape._listProperty ) : XMLNode{};
         return _properties.isValid();
     }
 
-    void MaterialTemplateEditor::setProperty( string_view name, const utf8* pAttribute, string_view value )
+    void MaterialTemplateWriter::setDefaultValue( string_view name, string_view value )
     {
+        const MaterialPropertyParams shape{};
+        setProperty( name, XMLFields::getFieldAttributeName( shape, shape._defaultValue ), value );
+    }
+
+    void MaterialTemplateWriter::setAssetPath( string_view name, string_view path )
+    {
+        const MaterialPropertyParams shape{};
+        setProperty( name, XMLFields::getFieldAttributeName( shape, shape._assetPath ), path );
+    }
+
+    void MaterialTemplateWriter::setProperty( string_view name, const string& attributeName, string_view value )
+    {
+        const MaterialPropertyParams shape{};
+        const string                 nameAttribute = XMLFields::getFieldAttributeName( shape, shape._name );
         for ( const XMLNode item : _properties.children( kXMLItemTag ) )
         {
-            if ( item.getAttributeText( "name" ) != name )
+            if ( item.getAttributeText( nameAttribute.c_str() ) != name )
                 continue;
             if ( value.empty() == false )
-                item.setAttribute( pAttribute, value );
+                item.setAttribute( attributeName.c_str(), value );
             return;
         }
         _bMissingProperty = true;
     }
 
-    void MaterialTemplateEditor::setRenderState( const utf8* pAlphaMode, bool bTwoSided ) const
+    void MaterialTemplateWriter::setRenderState( MaterialAlphaMode alphaMode, bool bTwoSided ) const
     {
-        _root.setAttribute( "alphaMode", pAlphaMode );
+        const MaterialRootParams rootShape{};
+        const FixedRenderState   stateShape{};
+        XMLFields::writeFieldText( _root, rootShape, rootShape._alphaMode, getEnumName( alphaMode ) );
         if ( bTwoSided == false )
             return;
-        _root.setAttribute( "cullMode", "None" );
-        _root.setAttribute( "twoSidedLighting", "true" );
+        XMLFields::writeFieldText( _root, stateShape, stateShape._cullMode, getEnumName( CullMode::None ) );
+        XMLFields::writeFieldText( _root, rootShape, rootShape._bTwoSidedLighting, "true" );
     }
 
-    string ToonMaterialDef::makeMaterialXML( const ToonMaterialDef& desc, const vector<string>& listTexturePath, string_view templateText )
+    string ToonMaterialDef::makeMaterialXML( const ToonMaterialDef& desc, const EnumArray<ToonTextureSlot, string>& arrTexturePath, string_view templateText )
     {
         XMLDocument            document;
-        MaterialTemplateEditor editor;
+        MaterialTemplateWriter editor;
         if ( editor.parse( document, templateText ) == false )
             return {};
         const XMLNode root = editor._root;
-        root.setAttribute( "name", string_view( desc._name.empty() ? "Toon" : desc._name.c_str() ) );
-        editor.setRenderState( desc._alphaMode == ToonAlphaMode::Transparent ? "Blend" : ( desc._alphaMode == ToonAlphaMode::Cutout ? "Mask" : "Opaque" ), desc._bTwoSided == SW_TRUE );
+        MaterialXML::writeName( root, desc._name.empty() ? string_view{ "Toon" } : string_view{ desc._name } );
+        MaterialAlphaMode alphaMode = MaterialAlphaMode::Opaque;
+        if ( desc._alphaMode == ToonAlphaMode::Transparent )
+            alphaMode = MaterialAlphaMode::Blend;
+        else if ( desc._alphaMode == ToonAlphaMode::Cutout )
+            alphaMode = MaterialAlphaMode::Mask;
+        editor.setRenderState( alphaMode, desc._bTwoSided == SW_TRUE );
 
         auto setValue = [&]( string_view name, const string& value )
-        { editor.setProperty( name, "defaultValue", value ); };
-        auto setTexture = [&]( string_view name, optional<uint32> textureIndex )
-        {
-            const bool bInRange = textureIndex.has_value() && *textureIndex < listTexturePath.size();
-            editor.setProperty( name, "assetPath", bInRange ? string_view( listTexturePath[*textureIndex] ) : string_view{} );
-        };
+        { editor.setDefaultValue( name, value ); };
         // 다른 머티리얼과 같은 이름의 칸(발광 · 노멀 · 알파 컷)은 표준 칸 표에서 이름을 얻는다 — 복셀러 · 미리보기가 같은 이름으로 읽는다.
         setValue( MaterialStandardPropertyInfo::getName( MaterialStandardProperty::BaseColor ), ModelImportUtil::formatMaterialColor( desc._baseColor ) );
         setValue( "_shadeColor", ModelImportUtil::formatMaterialColor( desc._shadeColor ) );
@@ -518,36 +566,42 @@ namespace sw::editor
         setValue( "_outlineMaxDistance", ModelImportUtil::formatMaterialNumber( desc._outlineMaxDistance ) );
         setValue( MaterialStandardPropertyInfo::getName( MaterialStandardProperty::AlphaCutoff ), ModelImportUtil::formatMaterialNumber( desc._alphaCutoff ) );
         setValue( MaterialStandardPropertyInfo::getName( MaterialStandardProperty::NormalScale ), ModelImportUtil::formatMaterialNumber( desc._normalScale ) );
-        setValue( "_shadingShiftTextureScale", ModelImportUtil::formatMaterialNumber( desc._shadingShiftTextureScale ) );
         setValue( "_uvAnimationScrollSpeedX", ModelImportUtil::formatMaterialNumber( desc._uvAnimationScrollXSpeed ) );
         setValue( "_uvAnimationScrollSpeedY", ModelImportUtil::formatMaterialNumber( desc._uvAnimationScrollYSpeed ) );
         setValue( "_uvAnimationRotationSpeed", ModelImportUtil::formatMaterialNumber( desc._uvAnimationRotationSpeed ) );
-        setTexture( "_baseColorMap", desc._baseColorTexture );
-        setTexture( "_shadeMap", desc._shadeTexture );
-        setTexture( "_emissiveMap", desc._emissiveTexture );
-        setTexture( "_matcapMap", desc._matcapTexture );
-        setTexture( MaterialStandardPropertyInfo::getName( MaterialStandardProperty::NormalMap ), desc._normalTexture );
-        setTexture( "_shadingShiftMap", desc._shadingShiftTexture );
-        setTexture( "_rimMultiplyMap", desc._rimMultiplyTexture );
-        setTexture( "_outlineWidthMap", desc._outlineWidthTexture );
-        setTexture( "_uvAnimationMaskMap", desc._uvAnimationMaskTexture );
+        for ( const ToonTextureSlot slot : EnumRange<ToonTextureSlot>{} )
+        {
+            const ToonTextureSlotInfo& info = ToonTextureSlotInfo::get( slot );
+            const string&              path = arrTexturePath[slot];
+            editor.setAssetPath( info._propertyName, path );
+            if ( info.isMask() == false )
+                continue;
+            // 텍스처가 없는 채널은 세기 0 이다(묶은 그림의 그 채널 값은 뜻이 없다). MToon 에서 배율이 있는 마스크는 시프트뿐이다.
+            const float32 strength = slot == ToonTextureSlot::ShadingShift ? desc._shadingShiftTextureScale : 1.0f;
+            setValue( info._maskStrengthName, ModelImportUtil::formatMaterialNumber( path.empty() ? 0.0f : strength ) );
+        }
         if ( editor._bMissingProperty )
             return {};
 
-        const XMLNode permutations = root.findChild( "_permutations" );
-        const XMLNode switches     = permutations.findChild( "_staticSwitches" );
-        for ( const XMLNode item : switches.children( kXMLItemTag ) )
+        const MaterialRootParams         rootShape{};
+        const MaterialPermutationParams& permutationShape = rootShape._permutations;
+        const MaterialStaticSwitch       switchShape{};
+        const string                     nameAttribute          = XMLFields::getFieldAttributeName( switchShape, switchShape._name );
+        const string                     enabledAttribute       = XMLFields::getFieldAttributeName( switchShape, switchShape._bEnabled );
+        const string                     shaderFeatureAttribute = XMLFields::getFieldAttributeName( switchShape, switchShape._bShaderFeature );
+        const XMLNode                    permutations           = XMLFields::findFieldChild( root, rootShape, permutationShape );
+        for ( const XMLNode item : XMLFields::findFieldChild( permutations, permutationShape, permutationShape._listStaticSwitch ).children( kXMLItemTag ) )
         {
-            const string_view name     = item.getAttributeText( "name" );
+            const string_view name     = item.getAttributeText( nameAttribute.c_str() );
             bool              bEnabled = false;
             if ( name == "Outline" )
                 bEnabled = desc._outlineMode != ToonOutlineMode::None && desc._outlineWidth > 0.0f && desc._alphaMode != ToonAlphaMode::Transparent;
-            item.setAttribute( "bEnabled", bEnabled ? "1" : "0" );
+            item.setAttribute( enabledAttribute.c_str(), bEnabled ? "1" : "0" );
             // 임포트한 머티리얼의 스위치는 에셋이 정한 값이다. 템플릿(engine toon)이 런타임 스위치로 둔 것도 그 상태만 쿠킹한다.
-            item.setAttribute( "bShaderFeature", "1" );
+            item.setAttribute( shaderFeatureAttribute.c_str(), "1" );
         }
         if ( desc._alphaMode == ToonAlphaMode::Transparent )
-            permutations.findChild( "_alwaysDefines" ).appendChild( kXMLItemTag ).setValue( "MATERIAL_BLEND_TRANSLUCENT" );
+            XMLFields::findFieldChild( permutations, permutationShape, permutationShape._listAlwaysDefine ).appendChild( kXMLItemTag ).setValue( kMaterialTranslucentDefine );
         return document.saveToString();
     }
 } // namespace sw::editor

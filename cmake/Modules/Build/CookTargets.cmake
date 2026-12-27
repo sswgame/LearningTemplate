@@ -28,16 +28,16 @@ else()
 	set(cook_host_name App)
 endif()
 # 쿠킹은 Dev/Tools/Cook 한 곳이다(`App --cook-all`: 씬 · 프리팹 · 레지스트리 · VAT · 내비메시를 스테이징하고 팩을 굽는다 — `PackCooker`).
-# 빌드 타깃이 빼는 에셋 종류(Config/Engine/CookContract.json 의 target_excluded_asset_kinds — 서버: 텍스처 · 셰이더 바이너리 · 오디오)는
+# 빌드 타깃이 빼는 에셋 종류(Config/Build/CookContract.json 의 target_excluded_asset_kinds — 서버: 텍스처 · 셰이더 바이너리 · 오디오)는
 # 쿠킹하는 호스트가 정한다(Server 가 구우면 서버 팩이다). 팩 설정은 Config/Engine/PackConfig.json 이다.
 # 셰이더도 같은 스테이징에 굽고(바뀐 것만) 소스와 맞는지 본 뒤 팩에 담는다(`cookShadersForPack`) — 따로 주는 인자가 없다.
 # 쿠킹 로그는 고정 자리(`<빌드>/Testing/Logs/Cook.log`)에 남긴다 — 빌드 출력에 섞이면 첫 굽기만 틀린 일(팩에 빠진 셰이더 바이너리)을 나중에 볼 수 없었다.
-# `Scripts/verify/platform/shipping_check.py` 가 실패할 때 이 로그의 오류 · 경고를 함께 찍는다(같은 자리 이름 `COOK_LOG_NAME`).
-# 꾸미기 스키마와 상태 배치(굽는 실행 파일이 쓴다)를 출시 스냅숏과 먼저 견준다(Scripts/build_checks/serialization_compat_check.py) — 출시 뒤에는 옛 세이브 · 공유 코드를 올릴 단계가 빠진 바뀜을 굽지 않는다.
+# `Scripts/verify/shipping_check.py` 가 실패할 때 이 로그의 오류 · 경고를 함께 찍는다(같은 자리 이름 `COOK_LOG_NAME`).
+# 꾸미기 스키마와 상태 배치(굽는 실행 파일이 쓴다)를 출시 스냅숏과 먼저 견준다(Scripts/packaging/serialization_compat_check.py) — 출시 뒤에는 옛 세이브 · 공유 코드를 올릴 단계가 빠진 바뀜을 굽지 않는다.
 # 빌드는 검사만 한다 — 소스 트리에 쓰지 않는다(빌드 뒤 작업 트리가 깨끗해야 검증한 커밋이 곧 지은 것이다). 추론할 수 있는 것(매개변수 제거)은
 # 오류가 `py -3 -m Scripts serialization-compat-check --fix` 를 안내하고(그 명령이 Remove 단계 · 판 올림을 적는다), 이름 · 종류 바꾸기는 적을 줄을 안내하고 멈춘다.
-set(format_release_check "${Python3_EXECUTABLE}" -X utf8 "${CMAKE_SOURCE_DIR}/Scripts" serialization-compat-check check --layouts "${CMAKE_BINARY_DIR}/StateLayouts.json")
-set(cook_args --cook-all "--cooked-dir=${CMAKE_BINARY_DIR}/Cooked" "--pack-dir=${pack_output_dir}" "-log-file=${CMAKE_BINARY_DIR}/Testing/Logs/Cook.log")
+set(format_release_check "${Python3_EXECUTABLE}" -X utf8 "${CMAKE_SOURCE_DIR}/Scripts" serialization-compat-check check --layouts "${SW_COOK_DIR}/StateLayouts.json")
+set(cook_args --cook-all "--cooked-dir=${SW_COOK_DIR}/Cooked" "--pack-dir=${pack_output_dir}" "-log-file=${CMAKE_BINARY_DIR}/Testing/Logs/Cook.log")
 # 배포 팩은 시나리오를 담지 않는다. 정적 개발 구성(웹 · Android)은 담는다 — 그 빌드의 자동화 실행기가 `-scenario` 로 돌린다(감사 P-9).
 if(SW_SHIPPING_BUILD)
 	list(APPEND cook_args --pack-for-shipping)
@@ -57,14 +57,16 @@ function(sw_cook_command_prefix_internal COOKER_DIR OUT_VAR)
 		list(APPEND list_binary_argument --binaries "${COOKER_DIR}/${SW_MODULE_FOLDER_NAME}/${group}")
 	endforeach()
 	set(${OUT_VAR} "${Python3_EXECUTABLE}" -X utf8 "${CMAKE_SOURCE_DIR}/Scripts" cook-if-inputs-changed
-		--stamp "${CMAKE_BINARY_DIR}/CookAssets.inputs"
-		--input "${CMAKE_SOURCE_DIR}/Content" --input "${CMAKE_SOURCE_DIR}/Content_Dev" --input "${CMAKE_SOURCE_DIR}/Config"
+		--stamp "${SW_COOK_DIR}/CookAssets.inputs"
+		--input "${CMAKE_SOURCE_DIR}/Content" --input "${CMAKE_SOURCE_DIR}/Config"
 		${list_binary_argument}
-		--output "${CMAKE_BINARY_DIR}/Cooked" --output "${pack_output_dir}"
+		--output "${SW_COOK_DIR}/Cooked" --output "${pack_output_dir}"
 		-- PARENT_SCOPE)
 endfunction()
 
-if(CMAKE_CROSSCOMPILING OR SW_SHIPPING_BUILD)
+if(SW_SHIPPING_BUILD AND NOT SW_COOK_PACKS)
+	sw_log(Cook STATUS "Packs are not cooked by this build (SW_COOK_PACKS=OFF) - build-package --packs brings them")
+elseif(CMAKE_CROSSCOMPILING OR SW_SHIPPING_BUILD)
 	# 교차 빌드(Android · 웹)의 App 은 이 기계에서 돌지 않고 배포 구성에는 쿠커가 없다 — 호스트 개발 빌드의 App(서버 타깃은 Server)이 굽는다(cmake/Modules/Build/HostTools.cmake).
 	# 팩 내용은 다른 배포 대상과 같다. 대상마다 다른 것은 셋뿐이다:
 	#   - 셰이더 바이너리: 이 빌드의 배포 백엔드(SW_SHIPPING_RHI_BACKEND — Android Vulkan, 웹 WebGPU)를 명령줄 이름(CookContract.json command_line_name)으로 넘긴다.
@@ -72,21 +74,13 @@ if(CMAKE_CROSSCOMPILING OR SW_SHIPPING_BUILD)
 	#   - 텍스처(교차 빌드만): 모든 배포 대상의 형식 변형(ASTC · ETC2 — EngineConfig.json _textureFormats)을 먼저 굽는다(--cook-texture-variants, 에디터 모듈이 있는 개발 빌드의 일).
 	#     팩은 곁 파일 규칙으로 변형을 함께 담고, 실행이 플랫폼의 대상(_listPlatform)에서 장치가 지원하는 첫 묶음을 고른다.
 	# shortcut: 같은 작업 트리의 데스크톱 팩도 구워 둔 변형을 곁 파일로 담는다(배포 크기), 크기가 문제가 되면 PackCooker 가 굽는 대상의 묶음 변형만 담게 한다.
-	if(CMAKE_HOST_WIN32)
-		set(host_exe_suffix ".exe")
-	elseif(CMAKE_HOST_UNIX)
-		set(host_exe_suffix "")
-	else()
-		sw_log(Cook FATAL_ERROR "unsupported host (Windows or Unix)")
-	endif()
 	# 굽는 실행 파일은 호스트 빌드(SW_HOST_BUILD_DIR — HostTools.cmake)의 것이고, 굽기 앞에 그 빌드를 다시 짓는다 — 형식(EngineConfig 스키마 등)이 바뀐 소스로
 	# 낡은 쿠커가 돌면 설정 읽기부터 멈췄다. 게임 모듈 · 에디터 모듈(텍스처 변형 굽기)도 함께라 대상 하나가 아니라 빌드 전체를 짓는다.
-	# 같은 호스트 빌드 폴더를 다른 빌드가 동시에 짓지 않게 하는 것은 부르는 쪽(Scripts/verify/preflight/preflight_stages.py `ShippingBuildJob`)이다 — ninja 는 폴더 잠금이 없다.
+	# 같은 호스트 빌드 폴더를 다른 빌드가 동시에 짓지 않게 하는 것은 부르는 쪽(Scripts/verify/preflight_stages.py `ShippingBuildJob`)이다 — ninja 는 폴더 잠금이 없다.
 	if(NOT SW_HOST_BUILD_DIR)
 		sw_log(Cook FATAL_ERROR "SW_HOST_BUILD_DIR is empty - include cmake/Modules/Build/HostTools.cmake before this file (CMakeLists.txt)")
 	endif()
-	set(host_cooker "${SW_HOST_BUILD_DIR}/Bin/${cook_host_name}${host_exe_suffix}")
-	unset(host_exe_suffix)
+	set(host_cooker "${SW_HOST_BUILD_DIR}/Bin/${cook_host_name}${CMAKE_HOST_EXECUTABLE_SUFFIX}")
 	sw_require_rhi_backend_name("${SW_SHIPPING_RHI_BACKEND}")
 	set(shipping_backend_flag "-${SW_RHI_BACKEND_${SW_SHIPPING_RHI_BACKEND}_COMMAND_LINE_NAME}")
 	# 에셋 조건(`_when`)의 platform 축은 굽는 App 이 아니라 이 빌드의 플랫폼이다 — 호스트 App 이 구운 Android 팩이 Windows 조건을 푼 채 나가지 않게.
@@ -98,13 +92,13 @@ if(CMAKE_CROSSCOMPILING OR SW_SHIPPING_BUILD)
 	endif()
 	set(import_steps "")
 	if(CMAKE_CROSSCOMPILING)
-		# 원본(`Content_Raw/…/textures/`)을 `textures/*.dds` 로 먼저 임포트한다(바뀐 것만 — 내용 해시). 임포트 산출물은 저장소에 없어(.gitignore) 깨끗한 트리에서는 팩이 참조를 못 찾고 멈춘다.
+		# 원본(`Content/<도메인>/raw/…/textures/`)을 `textures/*.dds` 로 먼저 임포트한다(바뀐 것만 — 내용 해시). 임포트 산출물은 저장소에 없어(.gitignore) 깨끗한 트리에서는 팩이 참조를 못 찾고 멈춘다.
 		set(import_steps "${host_cooker}" --import-textures --then "${host_cooker}" --cook-texture-variants --then)
 	endif()
 	sw_cook_command_prefix_internal("${SW_HOST_BUILD_DIR}/Bin" cook_prefix)
 	add_custom_target(CookAssets
 		COMMAND "${CMAKE_COMMAND}" --build "${SW_HOST_BUILD_DIR}"
-		COMMAND "${host_cooker}" "--write-state-layouts=${CMAKE_BINARY_DIR}/StateLayouts.json"
+		COMMAND "${host_cooker}" "--write-state-layouts=${SW_COOK_DIR}/StateLayouts.json"
 		COMMAND ${format_release_check}
 		COMMAND ${cook_prefix} ${import_steps} "${host_cooker}" ${cook_args} ${shipping_backend_flag}
 		WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}"
@@ -120,7 +114,7 @@ else()
 	set(SW_COOK_HOST_TARGET ${cook_host_name})
 	sw_cook_command_prefix_internal("$<TARGET_FILE_DIR:${SW_COOK_HOST_TARGET}>" cook_prefix)
 	add_custom_target(CookAssets
-		COMMAND "$<TARGET_FILE:${SW_COOK_HOST_TARGET}>" "--write-state-layouts=${CMAKE_BINARY_DIR}/StateLayouts.json"
+		COMMAND "$<TARGET_FILE:${SW_COOK_HOST_TARGET}>" "--write-state-layouts=${SW_COOK_DIR}/StateLayouts.json"
 		COMMAND ${format_release_check}
 		COMMAND ${cook_prefix} "$<TARGET_FILE:${SW_COOK_HOST_TARGET}>" ${cook_args}
 		WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}"
@@ -131,14 +125,17 @@ endif()
 unset(cook_host_name)
 unset(format_release_check)
 unset(cook_prefix)
-set_target_properties(CookAssets PROPERTIES FOLDER "Engine/Scripts")
+if(TARGET CookAssets)
+	set_target_properties(CookAssets PROPERTIES FOLDER "Engine/Scripts")
+endif()
 
 # 서드파티 고지 — 배포물(Bin · Shipping 패키지)에 함께 놓는다. vcpkg 설치 트리의 `share/<포트>/copyright` 를 이 매니페스트가
 # 끌어오는 포트만 모아 쓴다(소스 트리 밖 설치 트리를 읽기 전용으로 빌려 쓸 수 있어 트리 전체가 아니다 — VcpkgInstallPolicy.cmake). 포트가 바뀌면 status 가 바뀌어 다시 만든다.
-# 저장소에 원문 그대로 둔 코드(`ThirdParty/<이름>/LICENSE.md`)의 라이선스도 뒤에 붙인다.
+# 저장소에 원문 그대로 둔 코드(`ThirdParty/<이름>/LICENSE.md`)의 라이선스와 배포 콘텐츠의 출처 문서(`resource/credits.md` — 글꼴 · 에셋의 라이선스 전문)도 뒤에 붙인다.
 if(DEFINED VCPKG_INSTALLED_DIR AND DEFINED VCPKG_TARGET_TRIPLET AND EXISTS "${VCPKG_INSTALLED_DIR}/vcpkg/status")
 	set(third_party_notices "${CMAKE_BINARY_DIR}/Bin/THIRD_PARTY_NOTICES.txt")
 	file(GLOB vendored_licenses CONFIGURE_DEPENDS "${CMAKE_SOURCE_DIR}/ThirdParty/*/LICENSE.md")
+	file(GLOB content_credits CONFIGURE_DEPENDS "${CMAKE_SOURCE_DIR}/Content/*/resource/credits.md" "${CMAKE_SOURCE_DIR}/Content/*/*/resource/credits.md")
 	# 켠 매니페스트 기능(복합 문자)의 포트도 배포물에 들어간다 — 고지에 넣게 넘긴다.
 	string(JOIN "," manifest_features ${VCPKG_MANIFEST_FEATURES})
 	add_custom_command(
@@ -146,9 +143,9 @@ if(DEFINED VCPKG_INSTALLED_DIR AND DEFINED VCPKG_TARGET_TRIPLET AND EXISTS "${VC
 		COMMAND "${Python3_EXECUTABLE}" -X utf8 "${CMAKE_SOURCE_DIR}/Scripts" third-party-notices
 			--manifest "${CMAKE_SOURCE_DIR}/vcpkg.json" --installed "${VCPKG_INSTALLED_DIR}"
 			--triplet "${VCPKG_TARGET_TRIPLET}" --out "${third_party_notices}" --vendored-root "${CMAKE_SOURCE_DIR}/ThirdParty"
-			"--features=${manifest_features}"
+			--content-root "${CMAKE_SOURCE_DIR}/Content" "--features=${manifest_features}"
 		DEPENDS "${CMAKE_SOURCE_DIR}/vcpkg.json" "${VCPKG_INSTALLED_DIR}/vcpkg/status"
-			"${CMAKE_SOURCE_DIR}/Scripts/generators/third_party_notices.py" "${CMAKE_SOURCE_DIR}/Scripts/generators/vcpkg_status.py" ${vendored_licenses}
+			"${CMAKE_SOURCE_DIR}/Scripts/generators/third_party_notices.py" "${CMAKE_SOURCE_DIR}/Scripts/generators/vcpkg_status.py" "${CMAKE_SOURCE_DIR}/Scripts/generators/vcpkg_manifest.py" ${vendored_licenses} ${content_credits}
 		COMMENT "Collecting third-party license notices..."
 		VERBATIM
 	)

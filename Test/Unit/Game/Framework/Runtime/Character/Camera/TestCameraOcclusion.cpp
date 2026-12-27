@@ -161,15 +161,15 @@ SW_TEST_CASE( CameraOcclusionTest, ScreenPointInvertsTheScreenRay )
     const float2 mouse{ 0.3f, 0.7f };
     const Ray    ray = CameraPose::computeScreenRay( pose, 16.0f / 9.0f, mouse );
     float2       screen{};
-    SW_REQUIRE_TRUE( CameraPose::computeScreenPoint( pose, 16.0f / 9.0f, ray.getPoint( 5.0f ), screen ) );
+    SW_REQUIRE_TRUE( CameraPose::tryComputeScreenPoint( pose, 16.0f / 9.0f, ray.getPoint( 5.0f ), screen ) );
     SW_EXPECT_NEAR( mouse._x, screen._x, 1.0e-4f );
     SW_EXPECT_NEAR( mouse._y, screen._y, 1.0e-4f );
-    SW_EXPECT_FALSE( CameraPose::computeScreenPoint( pose, 16.0f / 9.0f, pose._position - ray._direction, screen ) );
+    SW_EXPECT_FALSE( CameraPose::tryComputeScreenPoint( pose, 16.0f / 9.0f, pose._position - ray._direction, screen ) );
 
     pose._bOrthographic = SW_TRUE;
     pose._orthoHeight   = 6.0f;
     const Ray orthoRay  = CameraPose::computeScreenRay( pose, 2.0f, mouse );
-    SW_REQUIRE_TRUE( CameraPose::computeScreenPoint( pose, 2.0f, orthoRay.getPoint( 3.0f ), screen ) );
+    SW_REQUIRE_TRUE( CameraPose::tryComputeScreenPoint( pose, 2.0f, orthoRay.getPoint( 3.0f ), screen ) );
     SW_EXPECT_NEAR( mouse._x, screen._x, 1.0e-4f );
     SW_EXPECT_NEAR( mouse._y, screen._y, 1.0e-4f );
 }

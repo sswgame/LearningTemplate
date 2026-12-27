@@ -11,7 +11,7 @@
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Data/Asset/AssetRef.h"
-#include "Engine/Data/Asset/PrefabAssetKind.h"
+#include "Engine/Data/Asset/PrefabAssetType.h"
 #include "Engine/Rendering/Graphics/Material/Material.h"
 #include "Engine/Rendering/Graphics/Mesh/MeshAssetFormat.h"
 #include "Engine/World/Object/Component/TagContainer.h"
@@ -39,7 +39,7 @@ namespace sw
         Skinned = 0,      ///< 캐릭터 스켈레톤을 따르는 메시(피팅과 병합을 거친다)
         SocketPrefab,     ///< 소켓에 붙이는 프리팹(견갑, 칼집, 총)
         BodyModification, ///< 몸 수정. 모프, 머티리얼 값, 숨김 영역을 바꾸며 직접 그려지는 것은 없다
-        Sprite            ///< 2D 종이 인형 조각. `sprite` 는 스프라이트 클립(`.sprite.xml`)이고, 소켓에 붙어 `layer` 순서로 그린다(유니티 2D 종이 인형의 Sprite Renderer 묶음 자리)
+        Sprite,           ///< 2D 종이 인형 조각. `sprite` 는 스프라이트 클립(`.sprite.xml`)이고, 소켓에 붙어 `layer` 순서로 그린다(유니티 2D 종이 인형의 Sprite Renderer 묶음 자리)
     };
 
     /**
@@ -51,7 +51,8 @@ namespace sw
     {
         REFLECT_BODY();
 
-        PROPERTY( Required )
+        /** @brief 메시 구간 이름입니다. 비우면 메시 전체다 — 머티리얼이 하나라 임포터가 구간을 나누지 않은 메시에 별칭(`alias`)을 달 때 쓴다. 그때 부품의 구간은 이것 하나다. */
+        PROPERTY()
         hashed_string _name{};
         /** @brief 구간 머티리얼입니다 — 저장 꼴은 GUID 참조(`AssetRefBase`). 해석한 부품(`ResolvedPart::_listSection`)도 이 형식이라 변형 · 규칙이 바꾼 머티리얼이 여기 든다. */
         PROPERTY( Required )
@@ -68,8 +69,8 @@ namespace sw
          */
         PROPERTY()
         hashed_string _alias{};
-        PROPERTY( HandRead, Name = "groups" )
-        vector<hashed_string> _listGroup{}; ///< 별칭 묶음(`groups="cloth,metal"` — 손으로 읽는다)
+        PROPERTY( Name = "groups" )
+        vector<hashed_string> _listGroup{}; ///< 별칭 묶음(`groups="cloth,metal"`)
         /** @brief 염색(`DyeChannel` 드라이브)이 이 구간을 건너뛰는지입니다(`dyeable="false"` — 버클 · 금속 장식). */
         PROPERTY( Name = "dyeable" )
         bool _bDyeable{ true };
@@ -80,18 +81,33 @@ namespace sw
 
     /** @brief 머티리얼 값 하나입니다. 스칼라이면 x 만 씁니다. */
     REFLECT()
-    struct AppearanceMaterialValueDef
+    struct SW_GAME_API AppearanceMaterialValueDef
     {
         REFLECT_BODY();
 
-        PROPERTY( HandRead )
-        float4 _value{}; ///< 스칼라 · 벡터 네 모양 글이라 외형 카탈로그가 손으로 푼다
+        float4 _value{}; ///< 읽기가 `value` 글의 성분에서 채운다(`makeValue`). 데이터 칸이 아니다
         PROPERTY()
         hashed_string _part{}; ///< 피해 단계의 대상 부품(비어 있으면 아이템의 모든 부품)
         PROPERTY()
         hashed_string _section{}; ///< 대상 메시 구간 이름(비어 있으면 부품의 모든 구간). 구간마다 셰이더 효과를 달리할 때 쓴다
         PROPERTY( Required )
         hashed_string _name{};
+
+        /**
+         * @brief 성분 1~4 개(`value="x [y [z [w]]]"`)를 값으로 묶습니다. 모자란 성분은 0 이고, 개수가 다르면 비었습니다.
+         * @details 매개변수가 스칼라인지 색인지는 읽을 때 모른다. 규칙의 `<MaterialValue>` 도 이것으로 묶는다.
+         */
+        [[nodiscard]] static optional<float4> makeValue( const vector<float32>& listComponent );
+    };
+
+    /** @brief `<Material name value part section>` 의 칸입니다. 값의 성분은 1~4 개다(`AppearanceMaterialValueDef::makeValue`). */
+    REFLECT()
+    struct SW_GAME_API AppearanceMaterialValueParams : public AppearanceMaterialValueDef
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Required, Name = "value" )
+        vector<float32> _listValue{};
     };
 
     /**
@@ -161,19 +177,11 @@ namespace sw
         float32 _weight{ 1.0f }; ///< `weight` 를 적지 않으면 모프를 다 건다
     };
 
-    /** @brief 부품 하나입니다. */
+    /** @brief 부품 하나입니다. 기반의 배치 칸은 소켓 부착과 스프라이트의 기본 배치입니다. */
     REFLECT()
-    struct SW_GAME_API AppearancePartDef
+    struct SW_GAME_API AppearancePartDef : public AppearancePlacementParams
     {
         REFLECT_BODY();
-
-        // 배치 · 변형 · 부서짐 글은 외형 카탈로그(`ItemVisualCatalog`)가 단위 · 목록 규칙으로 손으로 푼다.
-        PROPERTY( HandRead )
-        string _socket{};
-        PROPERTY( HandRead )
-        string _offset{};
-        PROPERTY( HandRead )
-        string _rotation{};
 
         vector<AppearancePartVariantDef> _listVariant{};         ///< 메시 변형(기본, 짧은 소매, 모자 밑 머리, 망토 구멍)
         vector<AppearancePartVariantDef> _listMaterialVariant{}; ///< 머티리얼 변형(위장, 사막)
@@ -188,8 +196,7 @@ namespace sw
         vector<AppearanceMaterialValueDef>   _listMaterialValue{};   ///< 몸 수정: 몸 머티리얼 값
         vector<AppearanceChannelMaterialDef> _listChannelMaterial{}; ///< 몸 채널이 이 부품 머티리얼에 거는 스칼라(`<ChannelMaterial>` — 머리카락 길이)
         vector<hashed_string>                _listHiddenRegion{};    ///< 몸 수정: 숨길 몸 영역
-        AppearancePlacement                  _placement{};           ///< 소켓 부착과 스프라이트의 기본 배치
-        PROPERTY( HandRead, Name = "impulse" )
+        PROPERTY( Name = "impulse" )
         float3 _breakImpulse{}; ///< 떨어져 나갈 때의 충격 힌트(부품 로컬)
         PROPERTY( Required )
         hashed_string _name{};
@@ -225,10 +232,15 @@ namespace sw
         uint32 _lodDropLevel{ 0 }; ///< 병합하는 스킨드 부품: 이 LOD 단계(1 부터)부터 그리지 않는다(눈썹 · 장식). 0 이면 빼지 않는다
         PROPERTY( Required )
         AppearancePartKind _kind{ AppearancePartKind::Skinned };
-        PROPERTY( HandRead )
-        uint8 _bDeforms{ SW_TRUE }; ///< 스킨드로 휘는지 여부. 스킨드만 휘며, `deforms="false"` 인 스킨드는 소켓(본 이름 포함) 하나를 따르는 단단한 메시 조각이다(소켓 필수)
-        PROPERTY( HandRead )
-        uint8 _bBreakable{ SW_FALSE }; ///< 떨어져 나갈 수 있는지 여부(맞아서, 또는 피해 단계로)
+        PROPERTY()
+        optional<bool> _bDeforms{}; ///< 적은 `deforms`. 판정은 `canDeform()` 다
+        PROPERTY()
+        optional<bool> _bBreakable{}; ///< 적은 `breakable`. 판정은 `isBreakable()` 이다
+
+        /** @brief 스킨드로 휘는지입니다(적지 않으면 스킨드만 휜다). `deforms="false"` 인 스킨드는 소켓(본 이름 포함) 하나를 따르는 단단한 메시 조각이다(소켓 필수). */
+        bool canDeform() const { return _bDeforms.value_or( _kind == AppearancePartKind::Skinned ); }
+        /** @brief 떨어져 나갈 수 있는지입니다(맞아서, 또는 피해 단계로). 적지 않으면 부서지는 단계를 적은 부품만 떨어진다. */
+        bool isBreakable() const { return _bBreakable.value_or( _breakStage.empty() == false ); }
 
         const AppearancePartVariantDef* findVariant( const hashed_string& name ) const;
         const AppearancePartVariantDef* findMaterialVariant( const hashed_string& name ) const;
@@ -237,33 +249,47 @@ namespace sw
         AppearancePartDef(); // 에셋 종류가 완전한 자리(.cpp)에서 짓는다
     };
 
-    /** @brief 외형 상태 하나입니다(뽑음, 꽂음, 켬, 끔). 부품을 다른 소켓으로 옮기거나 숨깁니다. 같은 인스턴스를 옮기므로 다시 스폰하지 않습니다. */
-    struct AppearanceStateDef
+    /** @brief 상태가 부품 하나를 옮기는 배치(`<Place part socket offset rotation>`)입니다. */
+    REFLECT()
+    struct SW_GAME_API AppearanceStatePlacementDef : public AppearancePlacementParams
     {
-        struct Placement
-        {
-            AppearancePlacement _placement{};
-            hashed_string       _part{};
-        };
+        REFLECT_BODY();
 
-        vector<Placement>     _listPlacement{};
-        vector<hashed_string> _listHiddenPart{};
-        hashed_string         _name{};
+        PROPERTY( Required )
+        hashed_string _part{};
+    };
+
+    /** @brief 외형 상태 하나입니다(뽑음, 꽂음, 켬, 끔). 부품을 다른 소켓으로 옮기거나 숨깁니다. 같은 인스턴스를 옮기므로 다시 스폰하지 않습니다. */
+    REFLECT()
+    struct SW_GAME_API AppearanceStateDef
+    {
+        REFLECT_BODY();
+
+        vector<AppearanceStatePlacementDef> _listPlacement{};
+        vector<hashed_string>               _listHiddenPart{};
+        PROPERTY( Required )
+        hashed_string _name{};
+    };
+
+    /** @brief 피해 단계가 부품 하나의 메시 변형을 고르는 짝(`<Variant part name>`)입니다. */
+    REFLECT()
+    struct SW_GAME_API AppearanceStageVariantDef
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Required )
+        hashed_string _part{};
+        PROPERTY( Required, Name = "name" )
+        hashed_string _variant{};
     };
 
     /** @brief 피해 단계 하나입니다(멀쩡, 상함, 부서짐). 피해가 임계값 이상이면 이 단계입니다. 부품마다 메시 변형과 머티리얼 값(먼지, 녹, 찢김)을 고릅니다. */
     REFLECT()
-    struct AppearanceDamageStageDef
+    struct AppearanceDamageLevelDef
     {
         REFLECT_BODY();
 
-        struct PartVariant
-        {
-            hashed_string _part{};
-            hashed_string _variant{};
-        };
-
-        vector<PartVariant>                _listVariant{};
+        vector<AppearanceStageVariantDef>  _listVariant{};
         vector<AppearanceMaterialValueDef> _listMaterialValue{};
         PROPERTY( Required )
         hashed_string _name{};

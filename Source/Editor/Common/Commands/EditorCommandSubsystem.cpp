@@ -19,7 +19,7 @@
 #include "Editor/Common/Commands/EditorCommandInfo.h"
 #include "Editor/Common/Commands/EditorCommandTarget.h"
 #include "Editor/Common/Config/EditorIconGlyphTable.h"
-#include "Editor/Common/EditorProfileScope.h"
+#include "Editor/Common/ScopedEditorProfile.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Common/Workspace/Play/EditorPlaySessionSubsystem.h"
 #include "Editor/Common/Workspace/Selection/EditorDragPayload.h"
@@ -70,10 +70,7 @@ namespace sw::editor
             }
         };
     } // namespace
-} // namespace sw::editor
 
-namespace sw::editor
-{
     void EditorCommandSubsystem::clear()
     {
         _listCommand.clear();
@@ -278,7 +275,7 @@ namespace sw::editor
         const EditorCommandDesc* pDesc = find( commandID );
         if ( pDesc == nullptr || isEnabled( *pDesc, target ) == false )
             return false;
-        if ( EditorCommandSubsystem::isRequested( pDesc->_edit ) == false )
+        if ( EditorCommandSubsystem::isDeferredToGameStep( pDesc->_edit ) == false )
             return executeDesc( *pDesc, target ); // 씬을 바꾸지 않는 명령(창 · 저장 · 플레이 요청)은 UI 쪽에서 바로 — 씬은 명령 안에서 다시 명령으로 넘긴다
         _requestedQueue.push( RequestedCommand{ string( commandID ), target, {}, {} } );
         return true;
@@ -301,6 +298,13 @@ namespace sw::editor
     void EditorCommandSubsystem::resetToFreshEditor()
     {
         _requestedQueue.clear(); // 앞 단계가 넘긴 편집이 다음 단계의 씬에 돌지 않게 한다
+        markSynced( constant::invalid_index::kUint32, constant::invalid_index::kUint32 );
+    }
+
+    void EditorCommandSubsystem::markSynced( uint32 generation, uint32 textRevision )
+    {
+        _syncedGeneration   = generation;
+        _syncedTextRevision = textRevision;
     }
 
     void EditorCommandSubsystem::runRequestedSceneCommands()
@@ -442,10 +446,6 @@ namespace sw::editor
         outLabel.append( desc._label.c_str() );
     }
 
-} // namespace sw::editor
-
-namespace sw::editor
-{
     void EditorCommandSubsystem::appendRegistrations( EditorCommandSubsystem& registry, EditorCommandInfoSet& texts )
     {
         using CommandRegistry = NamedEntryRegistry<EditorCommandRegistration>;
@@ -474,10 +474,7 @@ namespace sw::editor
 
     // 에디터 코어의 명령 표시 파일. 코어 파일들의 등록 줄이 쓰고, 확장 모듈은 자기 파일을 등록한다.
     SW_EDITOR_COMMAND_INFO( EditorCore, "editor.commands", "editor/commands/editor.commands.xml" );
-} // namespace sw::editor
 
-namespace sw::editor
-{
     // 콘솔 명령 — 시나리오 · 콘솔 입력 줄이 부른다(`DevCommandRegistrySubsystem`). 그 기능 옆에 둔다(언리얼 Exec 명령이 그 시스템 파일에 있는 것과 같다).
     namespace
     {
@@ -488,22 +485,27 @@ namespace sw::editor
                 EditorCommandSubsystem* const pCommands = editor::findSubsystem<EditorCommandSubsystem>();
                 if ( pCommands == nullptr )
                     return DevCommandFailure::invalidArguments();
-                if ( pCommands->execute( listArgument[0], EditorCommandTarget::none() ) == false )
+                EditorCommandTarget target = EditorCommandTarget::none();
+                if ( listArgument.size() > 1 )
+                {
+                    const expected<string, DevCommandFailure> assetID = DevCommandRegistrySubsystem::readAssetArgument( listArgument[1] );
+                    if ( assetID.has_value() == false )
+                        return DevCommandFailure::make( assetID.error() );
+                    target = EditorCommandSubsystem::makeAssetTarget( *assetID );
+                }
+                if ( pCommands->execute( listArgument[0], target ) == false )
                     return DevCommandFailure::makeFormat( "no enabled editor command '%#'", listArgument[0] );
                 return DevCommandReply::okFormat( "ran %#", listArgument[0] );
             }
         };
     } // namespace
 
-    SW_DEV_COMMAND( EditorCommand, "editor", "editor <commandID>", "Run an editor command by id (the command palette ids, e.g. scene.saveScene)",
+    SW_DEV_COMMAND( EditorCommand, "editor", "editor <commandID> [assetID]", "Run an editor command by id (the command palette ids, e.g. scene.saveScene), on an asset when one is given",
                     &EditorCommandConsoleInternal::runEditorCommand );
 
     // 이 종류의 등록 목록 — EditorModule 이미지에 하나(확장 DLL 의 등록자도 내보낸 이 함수로 오른다).
     SW_DEFINE_EDITOR_EXTENSION_KIND( EditorCommandRegistration )
-} // namespace sw::editor
 
-namespace sw::editor
-{
     namespace
     {
         struct EditorSceneCommandStepInternal

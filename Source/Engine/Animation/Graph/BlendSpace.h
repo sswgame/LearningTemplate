@@ -31,10 +31,7 @@ namespace sw
         uint32 _sampleB{ 0 }; /**< 둘째 꼭짓점 표본 번호입니다. */
         uint32 _sampleC{ 0 }; /**< 셋째 꼭짓점 표본 번호입니다. */
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class BlendSpace
      * @brief 표본 목록 · 축 수(1 또는 2) · 축 범위를 가지고, 파라미터에서 표본마다의 가중치를 구합니다. 포즈는 표본 클립을 샘플한 쪽이 가중치로 섞습니다(`Pose::blendWeighted`).

@@ -2,7 +2,7 @@
  * @file MaterialGraphCompileResult.h
  * @brief 머티리얼 그래프를 HLSL 과 머티리얼 칸으로 바꾸는 컴파일러입니다: 위상 정렬 → 형식 검사 → HLSL 조각 펼치기. 개발 전용(`Dev/`)이며 로그를 남기지 않고 문제를 값으로 돌려줍니다.
  * @details 낸 HLSL 은 손으로 쓴 머티리얼 셰이더와 같은 길(순열 · `SW_MATERIAL` · 리플렉션 · 네 백엔드 교차 컴파일)을 지난다. 언리얼도 그래프를 HLSL 로 번역해 셰이더 컴파일러에 넘긴다(기억에 의존).
- *          편집기는 고칠 때마다 부르므로 문제를 로그로 내지 않고 노드에 붙인다 — 로그는 쿠킹 · 저장(`MaterialGraphGeneratedPaths`)이 남긴다.
+ *          편집기는 고칠 때마다 부르므로 문제를 로그로 내지 않고 노드에 붙인다 — 로그는 쿠킹 · 저장(`MaterialGraphCooker`)이 남긴다.
  */
 #pragma once
 #include "Core/Base/Macros.h"
@@ -62,6 +62,7 @@ namespace sw
     {
         string                 _name;
         MaterialGraphValueKind _type{ MaterialGraphValueKind::Invalid };
+        string                 _default; ///< 잇지 않았을 때의 선언 기본값(입력 핀만). 비면 없다
     };
 
     /** @brief 컴파일 결과입니다. `_listIssue` 가 비어야 `_hlsl` 을 쓸 수 있습니다. */

@@ -8,9 +8,9 @@
  */
 #pragma once
 #include "Core/Base/Constants.h"
+#include "Core/Base/atomic.h"
 #include "Core/Base/expected.h"
 #include "Core/Concurrency/Queue/SharedVectorPool.h"
-#include "Core/Concurrency/atomic.h"
 #include "Core/Container/IdentityToken.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/unordered_set.h"
@@ -61,14 +61,15 @@ namespace sw
         /** @brief 팔레트 하나의 원본입니다. 가리키는 배열은 `finishPublish` 까지 바뀌지 않아야 합니다. */
         struct PaletteSource
         {
-            shared_ptr<Mesh>        _mesh{};
-            const vector<float4x4>* _pPalette{ nullptr };
-            const vector<float32>*  _pMorphWeight{ nullptr };
-            const Component*        _pOwner{ nullptr }; ///< 팔레트의 유닛(군중 묶음이면 nullptr) — NaN 을 알릴 때 이름만 읽는다
-            AnimationSkinSlotKey    _skinSlot{};
-            uint32                  _lodIndex{ 0 };
-            SkinningMethod          _method{};
-            size_t                  _nonFiniteRow{ 0 }; ///< 행 채우기가 적는 첫 NaN 행(없으면 행 수). 검사 구성에서만 쓴다
+            shared_ptr<Mesh>           _mesh{};
+            const vector<float4x4>*    _pPalette{ nullptr };
+            const vector<float32>*     _pMorphWeight{ nullptr };
+            const Component*           _pOwner{ nullptr }; ///< 팔레트의 유닛(군중 묶음이면 nullptr) — NaN 을 알릴 때 이름만 읽는다
+            AnimationSkinAllocationKey _skinSlot{};
+            uint32                     _lodIndex{ 0 };
+            SkinningMethod             _method{};
+            uint8                      _bOptional{ SW_FALSE }; ///< 결과가 없어도 되는 칸(`GPUSkinPalette::_bOptional`). 군중 묶음은 늘 거짓이다
+            size_t                     _nonFiniteRow{ 0 };     ///< 행 채우기가 적는 첫 NaN 행(없으면 행 수). 검사 구성에서만 쓴다
         };
 
     private:
@@ -97,10 +98,7 @@ namespace sw
         float32*                  _pJobWeight{ nullptr };            ///< 채우는 중인 가중치 배열
         FrameJob                  _job{ "GPUSkinPaletteCollector" }; ///< 위 멤버를 읽고 쓴다 — 마지막에 선언해 먼저 소멸(대기)한다
     };
-} // namespace sw
 
-namespace sw
-{
     struct PrimitiveInstanceEntry;
     struct PrimitiveRenderFlags;
     struct RenderViewRequest;
@@ -305,7 +303,7 @@ namespace sw
             uint32 _skinSlot{ constant::invalid_index::kUint32 };
             /**
              * @brief 등장 비율(0 ~ 1)입니다. MeshComponent 가 주고 `GPUInstance::_appearance` 로 전달됩니다(내용). 1 보다 작으면 디더 변형이라 퍼뮤테이션 해시가 달라진다.
-             * @details 배치 키에는 따로 넣지 않는다 — 디더인지는 퍼뮤테이션 해시에 들어 있다(`usesAppearanceDither`, `assignPermutationHash`).
+             * @details 배치 키에는 따로 넣지 않는다 — 디더인지는 퍼뮤테이션 해시에 들어 있다(`usesFadeDither`, `assignPermutationHash`).
              */
             float32 _appearance{ 1.0f };
             /**
@@ -340,7 +338,7 @@ namespace sw
             /** @brief 정적 메시(`MeshComponent::isStatic`)의 후보인지 나타냅니다. 배치 키이며 `GPUMeshBatch::_bStaticShadowCaster` 로 전달됩니다(그림자 캐시가 배치를 가른다). */
             uint8 _bStaticShadowCaster{ SW_FALSE };
             /**
-             * @brief LOD 그룹 후보를 디더 변형으로 그리는지입니다(`usesAppearanceDither`) — 크로스페이드가 켜져 있으면 그룹의 모든 인스턴스가 그 변형이다(전환 중에만 픽셀을 버리고 평소에는 하나도 버리지 않는다).
+             * @brief LOD 그룹 후보를 디더 변형으로 그리는지입니다(`usesFadeDither`) — 크로스페이드가 켜져 있으면 그룹의 모든 인스턴스가 그 변형이다(전환 중에만 픽셀을 버리고 평소에는 하나도 버리지 않는다).
              * @details 퍼뮤테이션 해시가 달라지므로 배치 키에 이미 들어 있다.
              */
             uint8 _bLODDither{ SW_FALSE };
@@ -352,10 +350,10 @@ namespace sw
             /// @brief 카메라 가림(`MeshComponent::getCameraFade` 를 담은 값)입니다. MeshComponent 가 주고 GPUInstance::_cameraFade 로 전달됩니다(내용). 0 이 아니면 디더 변형이다. 끝의 정렬 빈 자리에 둔다.
             uint32 _cameraFade{ 0 };
 
-            /** @brief 디더 변형으로 그리는지 반환합니다 — 등장 중(1 미만) · LOD 크로스페이드 · 카메라 가림이고 불투명일 때입니다. 투명은 정렬 · 블렌드가 있어 디더하지 않는다. */
-            bool usesAppearanceDither() const
+            /** @brief 디더 변형으로 그리는지 반환합니다 — 등장 중(1 미만) · LOD 크로스페이드 · 카메라 가림이고 디더 변형이 있는 분류(`supportsFadeDither`)일 때입니다. */
+            bool usesFadeDither() const
             {
-                return ( _appearance < 1.0f || _bLODDither != SW_FALSE || _cameraFade != 0u ) && _blendMode != static_cast<uint32>( BlendMode::Transparent );
+                return ( _appearance < 1.0f || _bLODDither != SW_FALSE || _cameraFade != 0u ) && supportsFadeDither( static_cast<BlendMode>( _blendMode ) );
             }
 
             /**
@@ -365,7 +363,7 @@ namespace sw
              *          (2) 해시가 충돌하면 바뀐 씬을 "그대로" 로 보고 화면이 멈추는데, 재현이 사실상 불가능한 버그가 된다.
              *          어차피 같은 바이트를 다 읽어야 한다면 지문을 만들지 말고
              *          그냥 비교하는 것이 더 싸고 정확하다. 다르면 즉시 빠져나올 수도 있다.
-             * @note 부동소수는 float3 와 float4x4 의 `operator==` (nearEqual, 엡실론 비교)가 아니라
+             * @note 부동소수는 float3 와 float4x4 의 `operator==` (isNearlyEqual, 엡실론 비교)가 아니라
              *       비트 단위로 비교한다. 엡실론 비교는 매 프레임 엡실론 미만으로 움직이는 물체를
              *       영원히 "안 바뀜" 으로 보고 화면에 오차를 누적시킨다. 반대로 비트 비교가 틀리는
              *       경우(-0.0 과 0.0 을 다르게 봄)는 불필요한 재구축일 뿐이라 안전하다.
@@ -464,8 +462,8 @@ namespace sw
             uint8 _bStaticShadowCaster{ SW_FALSE };
             /** @brief 그리기 순서입니다. 불투명 정렬의 첫 키이고(스텐실 마스크는 받는 쪽보다 먼저 그려야 한다), 값이 같은 퍼뮤테이션 안에서 하나라 비교에는 넣지 않는다. */
             int32 _renderQueue{ 0 };
-            /** @brief 불투명 그리기 띠입니다(`Material::getOpaqueDrawBand`). 차례보다 앞선 첫 키이고, 차례와 같이 머티리얼마다 하나라 비교에는 넣지 않는다. */
-            OpaqueDrawBand _drawBand{ OpaqueDrawBand::Ordinary };
+            /** @brief 불투명 그리기 띠입니다(`Material::getOpaqueDrawOrder`). 차례보다 앞선 첫 키이고, 차례와 같이 머티리얼마다 하나라 비교에는 넣지 않는다. */
+            OpaqueDrawOrder _drawBand{ OpaqueDrawOrder::Ordinary };
             /** @brief 머티리얼의 에셋 id 해시입니다(`Material::getAssetIDHash`). 머티리얼 포인터에서 나온 값이라 비교 · 해시에는 넣지 않는다. */
             uint64 _materialOrder{ 0 };
             /** @brief 메시의 에셋 id 해시입니다(`Mesh::getSourceAssetHash`). 메시 포인터에서 나온 값이라 비교 · 해시에는 넣지 않는다. */
@@ -900,10 +898,10 @@ namespace sw
         FUNCTION( DevOnly )
         void updateStaticShadowGeneration( const PrimitiveRegistry& primitives );
         /**
-         * @brief 지난 빌드 뒤 텍스처가 도착했고(`TextureCache::getArrivalCount`) 그림자의 모양을 텍스처가 정하는 머티리얼이 있으면 정적 그림자 세대를 올립니다.
+         * @brief 지난 빌드 뒤 텍스처가 도착했고(`TextureCache::getLoadedCount`) 그림자의 모양을 텍스처가 정하는 머티리얼이 있으면 정적 그림자 세대를 올립니다.
          * @details 도착 전에 그린 캐시 층은 자리 텍스처의 알파로 오려졌다. 도착은 SRV 번호를 바꾸지 않아 프리미티브 더티가 없다 — 정지한 씬에서는 영영 그대로였다.
          */
-        void updateTextureArrivals();
+        void updateTextureLoadCompletion();
         /**
          * @brief 월드 행렬만 바뀐 항목 가운데 지난 프레임 후보에 없는 것(메시가 아직 없었거나 인스턴스 항목)을 렌더 상태 목록으로 넘깁니다.
          * @details 그런 항목은 다시 모아야 후보에 실릴지 알 수 있다. 남은 것만 `copyCandidateTransforms` 가 행렬을 옮긴다. 부분 수집 안에서만 부른다.
@@ -1104,7 +1102,7 @@ namespace sw
         /** @brief 메시 칸마다 지난번에 본 정적 메시입니다(정적이 아니거나 빈 칸은 nullptr). 견주기만 하고 따라가지 않는다. `updateStaticShadowGeneration` */
         vector<const MeshComponent*> _listStaticPrimitive;
         uint64                       _staticShadowLayoutGeneration{ 0 }; ///< `_listStaticPrimitive` 를 맞춘 칸 배치 세대
-        uint64                       _textureArrivalCount{ 0 };          ///< 마지막으로 본 텍스처 도착 수. `updateTextureArrivals`
+        uint64                       _textureLoadedCount{ 0 };           ///< 마지막으로 본 텍스처 도착 수. `updateTextureLoadCompletion`
         float3                       _lastCameraPosition{};
         /** @brief 마지막 빌드가 쓴 깊이 축입니다(`GPUTransparentSorter::getAxis`). 다르면 정렬을 다시 합니다. */
         float3 _lastTransparentSortAxis{};

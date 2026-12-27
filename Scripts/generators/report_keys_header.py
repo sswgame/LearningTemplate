@@ -2,7 +2,7 @@
 Scripts/generators/report_keys_header.py
 
 Config/Dev/AutomationReportKeys.json(자동화 시나리오 보고 JSON 키의 정본)을 C++ 상수 헤더(sw/config/AutomationReportKeys.gen.h)로 옮긴다.
-보고를 쓰는 C++(AutomationReportParams · 행 감시 보고)과 읽는 C++(AutomationPerBackend)이 이 상수를 쓰고, 파이썬(`common/automation_report_keys.py`)도
+보고를 쓰는 C++(AutomationReportParams · 행 감시 보고)과 읽는 C++(AutomationPerBackend)이 이 상수를 쓰고, 파이썬(`common/key_tables.py`)도
 같은 파일을 읽는다. 키 이름을 두 언어에 따로 적지 않는다.
 """
 
@@ -10,7 +10,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from common.automation_report_keys import REPORT_KEYS_PATH, read_report_keys
+from common.key_tables import REPORT_KEYS_PATH, read_report_keys
 from generators.generator_output import CodeGenerator, make_generated_header, to_constant_name, write_generated_file
 
 TAG = "AutomationReportKeys"
@@ -26,10 +26,10 @@ namespace sw::AutomationReportKey
 """)
 
 
-def generate_automation_report_keys(header_path: Path) -> None:
+def _generate_automation_report_keys(header_path: Path) -> None:
     write_generated_file(header_path, make_header_text(read_report_keys()), tag=TAG)
 
 
 class AutomationReportKeysGenerator(CodeGenerator):
     def generate(self, header_dir: Path, table_dir: Path) -> None:
-        generate_automation_report_keys(header_dir / "AutomationReportKeys.gen.h")
+        _generate_automation_report_keys(header_dir / "AutomationReportKeys.gen.h")

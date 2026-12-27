@@ -11,7 +11,7 @@
 #include "Engine/Base/Module/ModuleRegistrationHostSubsystem.h"
 #include "Engine/Data/Serialization/Serializer/Archive.h"
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
-#include "Engine/World/Character/Hit/CharacterRayHit.h"
+#include "Engine/World/Character/Hit/CharacterHitResult.h"
 #include "Engine/World/Object/Component/SceneComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectEvents.h"
@@ -21,7 +21,7 @@
 #include "Engine/World/Object/GameObject/Registry/ComponentRegistry.h"
 #include "Engine/World/Object/GameObject/Tick/TickContext.h"
 
-#include "Game/Framework/Runtime/Base/Save/StatefulComponentRegistrar.h"
+#include "Game/Framework/Runtime/Base/Save/StatefulComponentAutoRegister.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Character/Combat/Damage/Interface/IDamageNumberSink.h"
 #include "Game/Framework/Runtime/Character/Movement/MovementConstraint.h"
@@ -91,6 +91,7 @@ namespace sw
         , _healthAttribute{ CombatAttributes::health() } // 프레임워크 공용 어트리뷰트 세트의 이름(엔진 상수) — 다른 세트를 쓰는 데이터가 덮는다
         , _maxHealthAttribute{ CombatAttributes::maxHealth() }
         , _bShowDamageNumbers{ SW_FALSE }
+        , _bTimeCatchUp{ SW_TRUE }
     {
         // 결정: 태그가 바뀌는 길(이펙트 · 어빌리티 · 이펙트 없이 붙인 태그)은 여럿이지만 알림은 집합 하나에서 나온다 — 걸린 동안의 조건과
         // 태그로 발동하는 어빌리티는 그 알림 하나에 건다. 소멸자의 `unregisterAllChanged` 가 함께 푼다.
@@ -123,6 +124,8 @@ namespace sw
         if ( _abilitySetID.empty() == false )
             (void)giveAbilitySet( _abilitySetID.key() ); // 실패는 안에서 알린다
         (void)_restore.open( *this );                    // 세트가 어트리뷰트 · 시작 이펙트를 만든 뒤에 덮는다. 없으면 새 판이다
+        advanceTime( _pendingCatchUp );
+        _pendingCatchUp = GameSeconds{};
         IHealthSource::notifyHealthChanged( _healthSourcePort, &getOwner(), true );
     }
 
@@ -138,7 +141,7 @@ namespace sw
         {
             const ScopedListLock lock{ *this };
             clearAllAbilities();
-            (void)removeActiveEffectsIf( AbilityEffectLogKind::RemovedExplicitly, []( const ActiveGameplayEffect& )
+            (void)removeActiveEffectsIf( AbilityEffectLogKind::RemovedExplicitly, []( const ActiveEffect& )
             { return true; } );
         }
         // 이펙트 · 어빌리티가 준 몫을 걷은 뒤 남은 태그는 코드가 붙인 것(쓰러짐 표시)이다 — 개수째 거둔다(사라짐 알림은 보낸다).
@@ -146,7 +149,8 @@ namespace sw
         _blockedAbilityTagCounts.removeAll();
         _listAttributeSet.clear();
         _restore.reset();
-        _time = 0.0f;
+        _pendingCatchUp = GameSeconds{};
+        _time           = 0.0f;
         _listEffectLog.clear();
         _blockedHealthDecreaseCount = 0;
         if ( hasBegunPlay() && _abilitySetID.empty() == false )
@@ -165,7 +169,7 @@ namespace sw
         _bHasPendingRemoval = SW_FALSE;
 
         // 지울 것을 목록 밖으로 먼저 옮긴다. 소멸자(어빌리티의 작업 정리)가 이 컴포넌트를 불러도 목록은 이미 정리된 상태이다.
-        vector<unique_ptr<ActiveGameplayEffect>> listRemovedEffect;
+        vector<unique_ptr<ActiveEffect>> listRemovedEffect;
         _activeEffects.takePendingRemovals( listRemovedEffect );
         vector<unique_ptr<AbilitySpec>> listRemovedSpec;
         _abilitySpecs.takePendingRemovals( listRemovedSpec );
@@ -193,9 +197,9 @@ namespace sw
         const size_t effectCount = _activeEffects.size();
         for ( size_t effectIndex = 0; effectIndex < effectCount; ++effectIndex )
         {
-            const ActiveGameplayEffect& activeEffect = *_activeEffects[effectIndex];
-            const AbilityEffectDef&     def          = *activeEffect._spec._pDef;
-            const bool                  bTimed       = def.isPeriodic() || def._durationPolicy == EffectDurationPolicy::HasDuration;
+            const ActiveEffect&     activeEffect = *_activeEffects[effectIndex];
+            const AbilityEffectDef& def          = *activeEffect._spec._pDef;
+            const bool              bTimed       = def.isPeriodic() || def._durationPolicy == EffectDurationPolicy::HasDuration;
             if ( activeEffect._bPendingRemove == SW_FALSE && bTimed )
                 return true;
         }
@@ -229,6 +233,16 @@ namespace sw
         _time += deltaTime;
         updateActiveEffects( deltaTime );
         updateActiveAbilities( frameTime );
+    }
+
+    void AbilitySystemComponent::catchUpTime( GameSeconds away )
+    {
+        if ( _bTimeCatchUp == SW_FALSE )
+            return;
+        if ( hasBegunPlay() )
+            advanceTime( away );
+        else
+            _pendingCatchUp = away;
     }
 
     const AbilityCatalog* AbilitySystemComponent::findCatalog() const
@@ -339,7 +353,7 @@ namespace sw
         }
         for ( const AbilitySetEffectEntry& effectEntry : pSet->_listEffect )
         {
-            (void)applyGameplayEffectToSelf( effectEntry._effectID, effectEntry._level ); // 태그 조건에 막힌 시작 이펙트는 걸리지 않는다
+            (void)applyEffectToSelf( effectEntry._effectID, effectEntry._level ); // 태그 조건에 막힌 시작 이펙트는 걸리지 않는다
         }
         return true;
     }
@@ -403,7 +417,7 @@ namespace sw
                 const size_t effectCount = _activeEffects.size();
                 for ( size_t effectIndex = 0; effectIndex < effectCount && effectIndex < _activeEffects.size(); ++effectIndex )
                 {
-                    ActiveGameplayEffect& activeEffect = *_activeEffects[effectIndex];
+                    ActiveEffect& activeEffect = *_activeEffects[effectIndex];
                     if ( activeEffect._bPendingRemove == SW_TRUE )
                         continue;
                     const TagContainer& requiredTags = activeEffect._spec._pDef->_ongoingRequiredTags;
@@ -483,10 +497,10 @@ namespace sw
             const size_t effectCount = _activeEffects.size();
             for ( size_t effectIndex = 0; effectIndex < effectCount && effectIndex < _activeEffects.size(); ++effectIndex )
             {
-                ActiveGameplayEffect& activeEffect = *_activeEffects[effectIndex];
+                ActiveEffect& activeEffect = *_activeEffects[effectIndex];
                 if ( activeEffect._bPendingRemove == SW_TRUE )
                     continue;
-                for ( const shared_ptr<const IGameplayEffectExecution>& pExecution : activeEffect._spec._pDef->_listExecution )
+                for ( const shared_ptr<const IAbilityEffectExecution>& pExecution : activeEffect._spec._pDef->_listExecution )
                 {
                     if ( isOfModule( pExecution->getTypeInfo() ) )
                     {
@@ -516,7 +530,7 @@ namespace sw
         Component::onUnregister( manager );
     }
 
-    MovementConstraint AbilitySystemComponent::readMovementConstraint() const
+    MovementConstraint AbilitySystemComponent::getMovementConstraint() const
     {
         const TagCountContainer& tags = getOwnedTagCounts();
         MovementConstraint       constraint;
@@ -528,10 +542,7 @@ namespace sw
             constraint._speedScale = MathUtil::max( *scale, 0.0f );
         return constraint;
     }
-} // namespace sw
 
-namespace sw
-{
     // ------------------------------------------------------------------------------
     // 5) 어빌리티
     // ------------------------------------------------------------------------------
@@ -587,7 +598,7 @@ namespace sw
         // 같은 어빌리티가 더 없으면 그것이 자기에게 건 끝없는 이펙트(패시브)를 뗀다 — 남으면 뗄 주인이 없다.
         if ( abilityID.empty() == false && findAbilitySpecHandle( abilityID ).isValid() == false )
         {
-            (void)removeActiveEffectsIf( AbilityEffectLogKind::RemovedExplicitly, [&abilityID]( const ActiveGameplayEffect& activeEffect )
+            (void)removeActiveEffectsIf( AbilityEffectLogKind::RemovedExplicitly, [&abilityID]( const ActiveEffect& activeEffect )
             { return activeEffect._spec._context._sourceAbility == abilityID && activeEffect._spec._pDef->_durationPolicy == EffectDurationPolicy::Infinite; } );
         }
         return true;
@@ -595,7 +606,7 @@ namespace sw
 
     bool AbilitySystemComponent::isEffectGrantedSpec( AbilitySpecHandle handle ) const
     {
-        for ( const unique_ptr<ActiveGameplayEffect>& pActiveEffect : _activeEffects )
+        for ( const unique_ptr<ActiveEffect>& pActiveEffect : _activeEffects )
         {
             if ( pActiveEffect->_bPendingRemove == SW_FALSE && VectorUtil::contains( pActiveEffect->_listGrantedAbilityHandle, handle ) )
                 return true;
@@ -652,7 +663,7 @@ namespace sw
         const size_t effectCount = _activeEffects.size();
         for ( size_t effectIndex = 0; effectIndex < effectCount && effectIndex < _activeEffects.size(); ++effectIndex )
         {
-            const ActiveGameplayEffect& activeEffect = *_activeEffects[effectIndex];
+            const ActiveEffect& activeEffect = *_activeEffects[effectIndex];
             if ( activeEffect._bPendingRemove == SW_FALSE && activeEffect._spec._context._sourceAbility == abilityID )
                 (void)setActiveEffectLevel( activeEffect._handle, level );
         }
@@ -667,8 +678,8 @@ namespace sw
 
     bool AbilitySystemComponent::setActiveEffectLevel( ActiveEffectHandle handle, int32 level )
     {
-        const ScopedListLock        lock{ *this };
-        ActiveGameplayEffect* const pActiveEffect = findActiveEffectMutable( handle );
+        const ScopedListLock lock{ *this };
+        ActiveEffect* const  pActiveEffect = findActiveEffectMutable( handle );
         if ( pActiveEffect == nullptr || level < 1 )
             return false;
         if ( pActiveEffect->_spec._level == level )
@@ -776,6 +787,18 @@ namespace sw
         for ( const unique_ptr<AbilitySpec>& pSpec : _abilitySpecs )
         {
             if ( pSpec->_bPendingRemove == SW_FALSE && pSpec->_pAbility->getDef()._id == abilityID )
+                return pSpec->_handle;
+        }
+        return AbilitySpecHandle{};
+    }
+
+    AbilitySpecHandle AbilitySystemComponent::findAbilitySpecHandleByInput( int32 inputID ) const
+    {
+        if ( inputID == AbilitySpecHandle::kNoInputID )
+            return AbilitySpecHandle{};
+        for ( const unique_ptr<AbilitySpec>& pSpec : _abilitySpecs )
+        {
+            if ( pSpec->_bPendingRemove == SW_FALSE && pSpec->_inputID == inputID )
                 return pSpec->_handle;
         }
         return AbilitySpecHandle{};
@@ -969,7 +992,7 @@ namespace sw
         return pMulticast->add( delegate );
     }
 
-    Subscription AbilitySystemComponent::registerGameplayCue( const AbilityPresentationDelegate& delegate )
+    Subscription AbilitySystemComponent::registerAbilityCue( const AbilityCueDelegate& delegate )
     {
         return _gameplayCueMulticast.add( delegate );
     }
@@ -1062,10 +1085,6 @@ namespace sw
         _bHasPendingRemoval  = SW_TRUE;
     }
 
-} // namespace sw
-
-namespace sw
-{
     namespace
     {
         /** @brief 지속 이펙트의 집계 결과입니다(언리얼의 `FAggregatorModChannel` 에 해당). */
@@ -1120,10 +1139,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     // ------------------------------------------------------------------------------
     // 2) 어트리뷰트
     // ------------------------------------------------------------------------------
@@ -1280,7 +1296,7 @@ namespace sw
     float32 AbilitySystemComponent::computeAggregatedValue( const hashed_string& name, float32 baseValue ) const
     {
         AttributeAggregation aggregation;
-        for ( const unique_ptr<ActiveGameplayEffect>& pActiveEffect : _activeEffects )
+        for ( const unique_ptr<ActiveEffect>& pActiveEffect : _activeEffects )
         {
             const bool bContributes = pActiveEffect->_bPendingRemove == SW_FALSE && pActiveEffect->_bInhibited == SW_FALSE;
             if ( bContributes == false )
@@ -1334,7 +1350,7 @@ namespace sw
         const bool bHealth = name == _healthAttribute;
         if ( bHealth || name == _maxHealthAttribute )
             IHealthSource::notifyHealthChanged( _healthSourcePort, &getOwner(), false );
-        // 쓰러졌다 — 래그돌 · 절단에 치명 사건을 낸다(`CharacterRayHit::deliverFatalHit`). 맞힌 자리는 즉시 이펙트의 컨텍스트가 실은 것이고, 없으면(주기 피해 · 코드가 깎음) 바디 없는 신호다.
+        // 쓰러졌다 — 래그돌 · 절단에 치명 사건을 낸다(`CharacterHitResult::deliverFatalHit`). 맞힌 자리는 즉시 이펙트의 컨텍스트가 실은 것이고, 없으면(주기 피해 · 코드가 깎음) 바디 없는 신호다.
         // 이 길은 틱 안(주기 이펙트 · 자기 틱의 어빌리티)에서도 온다. 받는 쪽(절단)이 씬을 바꾸고 때린 쪽은 쓰기 가능한 포인터라, 사건은 const 매니저의
         // 명령 버퍼로 건다(틱 밖이면 바로, 틱 중이면 틱 뒤). 언리얼 Mass 의 `Defer()` 자리다.
         const bool               bDied    = bHealth && oldValue > 0.0f && newValue <= 0.0f;
@@ -1354,28 +1370,24 @@ namespace sw
                     return;
                 HitInfo fatalHit      = *pHit;
                 fatalHit._pInstigator = sceneManager.resolveGameObject( instigator );
-                CharacterRayHit::deliverFatalHit( *pTarget, fatalHit );
+                CharacterHitResult::deliverFatalHit( *pTarget, fatalHit );
             } );
         }
         else if ( bDied )
         {
-            CharacterRayHit::deliverFatalHit( owner, HitInfo{} ); // 씬 없는 오브젝트 — 미룰 큐가 없다
+            CharacterHitResult::deliverFatalHit( owner, HitInfo{} ); // 씬 없는 오브젝트 — 미룰 큐가 없다
         }
         const bool bDamageTaken = bHealth && newValue < oldValue && _bShowDamageNumbers && _bRestoringState == SW_FALSE; // 불러온 체력은 맞은 것이 아니다
         if ( bDamageTaken )
             spawnDamageNumber( oldValue - newValue );
     }
 
-} // namespace sw
-
-namespace sw
-{
     namespace
     {
         /** @brief 맞음마다 쓰는 이름을 한 번에 intern 해 두는 표입니다(`hashed_string` 은 intern 표 번호라 constexpr 이 못 된다. 초기화 가드는 `get` 하나). */
         struct HitEffectNames
         {
-            hashed_string _damage{ "Damage" };
+            hashed_string _damage{ DamageExecution::kDamageName };
             hashed_string _hitDamageID{ "HitDamage" };
 
             static const HitEffectNames& get()
@@ -1421,7 +1433,7 @@ namespace sw
         spec._context._sourceName   = hit._kind;
         spec.setSetByCallerMagnitude( names._damage, damage );
         spec.setHit( hit ); // 이 맞음으로 쓰러지면 치명 신호가 맞은 바디 · 방향을 쓴다(`notifyAttributeChanged`)
-        (void)applyGameplayEffectSpecToTarget( spec, this );
+        (void)applyEffectSpecToTarget( spec, this );
     }
 
     AbilityEffectSpec AbilitySystemComponent::makeOutgoingSpec( const shared_ptr<const AbilityEffectDef>& pDef, int32 level ) const
@@ -1463,7 +1475,7 @@ namespace sw
         return makeOutgoingSpec( pDef, level );
     }
 
-    ActiveEffectHandle AbilitySystemComponent::applyGameplayEffectSpecToSelf( const AbilityEffectSpec& spec )
+    ActiveEffectHandle AbilitySystemComponent::applyEffectSpecToSelf( const AbilityEffectSpec& spec )
     {
         if ( spec.isValid() == false )
             return ActiveEffectHandle{};
@@ -1488,12 +1500,12 @@ namespace sw
         return applyDurationSpec( spec );
     }
 
-    ActiveEffectHandle AbilitySystemComponent::applyGameplayEffectSpecToTarget( const AbilityEffectSpec& spec, const AbilitySystemComponent* pTarget )
+    ActiveEffectHandle AbilitySystemComponent::applyEffectSpecToTarget( const AbilityEffectSpec& spec, const AbilitySystemComponent* pTarget )
     {
         if ( pTarget == nullptr || spec.isValid() == false )
             return ActiveEffectHandle{};
         if ( pTarget->canMutateNow() )
-            return const_cast<AbilitySystemComponent*>( pTarget )->applyGameplayEffectSpecToSelf( spec ); // 틱 밖이거나 대상이 지금 틱하는 자신이다 — 쓸 수 있는 때다
+            return const_cast<AbilitySystemComponent*>( pTarget )->applyEffectSpecToSelf( spec ); // 틱 밖이거나 대상이 지금 틱하는 자신이다 — 쓸 수 있는 때다
 
         // 다른 워커가 대상을 틱하고 있을 수 있으므로 틱 직후 게임 스레드에서 건다. 그 사이 대상이 사라질 수 있어서 핸들로 다시 찾는다.
         // 읽기 매니저의 명령 버퍼로 넘긴다 — 틱 중에 쓰기 매니저를 꺼내지 않는다(`GameObject::getMutableManager` 단언).
@@ -1506,12 +1518,12 @@ namespace sw
         {
             AbilitySystemComponent* pResolved = sceneManager.resolveComponent( targetHandle );
             if ( pResolved != nullptr )
-                (void)pResolved->applyGameplayEffectSpecToSelf( *pSpec ); // 미룬 적용은 핸들을 돌려줄 곳이 없다
+                (void)pResolved->applyEffectSpecToSelf( *pSpec ); // 미룬 적용은 핸들을 돌려줄 곳이 없다
         } );
         return ActiveEffectHandle{};
     }
 
-    void AbilitySystemComponent::applyGameplayEffectSpecToTarget( const AbilityEffectSpec& spec, GameObjectHandle target )
+    void AbilitySystemComponent::applyEffectSpecToTarget( const AbilityEffectSpec& spec, GameObjectHandle target )
     {
         const GameObjectManager* pManager      = findManager();
         const bool               bValidRequest = target.isValid() && spec.isValid();
@@ -1522,23 +1534,23 @@ namespace sw
             GameObject*             pTargetObject = sceneManager.resolveGameObject( target );
             AbilitySystemComponent* pResolved     = pTargetObject != nullptr ? pTargetObject->getComponent<AbilitySystemComponent>() : nullptr;
             if ( pResolved != nullptr )
-                (void)pResolved->applyGameplayEffectSpecToSelf( *pSpec );
+                (void)pResolved->applyEffectSpecToSelf( *pSpec );
             else
                 SW_LOG_TRACE_ID( "AbilitySystemComponent.EffectTargetMissing", "effect target %# has no AbilitySystemComponent (gone or a plain object) - not applied", target.objectID() );
         } );
     }
 
-    ActiveEffectHandle AbilitySystemComponent::applyGameplayEffectToSelf( const hashed_string& effectID, int32 level )
+    ActiveEffectHandle AbilitySystemComponent::applyEffectToSelf( const hashed_string& effectID, int32 level )
     {
         const AbilityEffectSpec spec = makeOutgoingSpecByID( effectID, level );
         if ( spec.isValid() == false )
             return ActiveEffectHandle{};
-        return applyGameplayEffectSpecToSelf( spec );
+        return applyEffectSpecToSelf( spec );
     }
 
     ActiveEffectHandle AbilitySystemComponent::findActiveEffectByID( const hashed_string& effectID ) const
     {
-        for ( const unique_ptr<ActiveGameplayEffect>& pActive : _activeEffects )
+        for ( const unique_ptr<ActiveEffect>& pActive : _activeEffects )
         {
             const bool bMatch = pActive != nullptr && pActive->_bPendingRemove == SW_FALSE && pActive->_spec.isValid() && pActive->_spec._pDef->_id == effectID;
             if ( bMatch )
@@ -1549,8 +1561,8 @@ namespace sw
 
     bool AbilitySystemComponent::removeActiveEffect( ActiveEffectHandle handle, int32 stacksToRemove )
     {
-        const ScopedListLock  lock{ *this };
-        ActiveGameplayEffect* pActiveEffect = findActiveEffectMutable( handle );
+        const ScopedListLock lock{ *this };
+        ActiveEffect*        pActiveEffect = findActiveEffectMutable( handle );
         if ( pActiveEffect == nullptr )
             return false;
 
@@ -1569,8 +1581,8 @@ namespace sw
         // 목록은 적용 순서다(복원도 그 순서로 다시 건다). 뒤에서 찾아 같은 출처의 옛 이펙트보다 방금 발동이 건 것을 고른다.
         for ( size_t effectIndex = _activeEffects.size(); effectIndex > 0; --effectIndex )
         {
-            const ActiveGameplayEffect& activeEffect = *_activeEffects[effectIndex - 1];
-            const bool                  bSame        = activeEffect._bPendingRemove == SW_FALSE && activeEffect._spec._context._sourceName == sourceName && activeEffect._spec._pDef->_id == effectID;
+            const ActiveEffect& activeEffect = *_activeEffects[effectIndex - 1];
+            const bool          bSame        = activeEffect._bPendingRemove == SW_FALSE && activeEffect._spec._context._sourceName == sourceName && activeEffect._spec._pDef->_id == effectID;
             if ( bSame )
                 return activeEffect._handle;
         }
@@ -1581,7 +1593,7 @@ namespace sw
     {
         if ( sourceName.empty() )
             return 0;
-        return removeActiveEffectsIf( AbilityEffectLogKind::RemovedExplicitly, [&sourceName]( const ActiveGameplayEffect& activeEffect )
+        return removeActiveEffectsIf( AbilityEffectLogKind::RemovedExplicitly, [&sourceName]( const ActiveEffect& activeEffect )
         { return activeEffect._spec._context._sourceName == sourceName; } );
     }
 
@@ -1589,15 +1601,15 @@ namespace sw
     {
         if ( tags.getTagCount() == 0 )
             return 0;
-        return removeActiveEffectsIf( AbilityEffectLogKind::RemovedByTag, [&tags]( const ActiveGameplayEffect& activeEffect )
+        return removeActiveEffectsIf( AbilityEffectLogKind::RemovedByTag, [&tags]( const ActiveEffect& activeEffect )
         { return activeEffect._spec._pDef->_assetTags.hasAnyTag( tags ) || activeEffect._grantedTags.hasAnyTag( tags ); } );
     }
 
-    const ActiveGameplayEffect* AbilitySystemComponent::findActiveEffect( ActiveEffectHandle handle ) const
+    const ActiveEffect* AbilitySystemComponent::findActiveEffect( ActiveEffectHandle handle ) const
     {
         if ( handle.isValid() == false )
             return nullptr;
-        for ( const unique_ptr<ActiveGameplayEffect>& pActiveEffect : _activeEffects )
+        for ( const unique_ptr<ActiveEffect>& pActiveEffect : _activeEffects )
         {
             if ( pActiveEffect->_handle == handle && pActiveEffect->_bPendingRemove == SW_FALSE )
                 return pActiveEffect.get();
@@ -1608,13 +1620,13 @@ namespace sw
     uint32 AbilitySystemComponent::getActiveEffectCount() const
     {
         return static_cast<uint32>(
-            ContainerUtil::countIf( _activeEffects, []( const unique_ptr<ActiveGameplayEffect>& pActiveEffect )
+            ContainerUtil::countIf( _activeEffects, []( const unique_ptr<ActiveEffect>& pActiveEffect )
         { return pActiveEffect->_bPendingRemove == SW_FALSE; } ) );
     }
 
     float32 AbilitySystemComponent::getActiveEffectRemainingTime( ActiveEffectHandle handle ) const
     {
-        const ActiveGameplayEffect* pActiveEffect = findActiveEffect( handle );
+        const ActiveEffect* pActiveEffect = findActiveEffect( handle );
         if ( pActiveEffect == nullptr || pActiveEffect->_spec._pDef->_durationPolicy != EffectDurationPolicy::HasDuration )
             return 0.0f;
         return pActiveEffect->_remaining.getRemaining();
@@ -1622,14 +1634,14 @@ namespace sw
 
     int32 AbilitySystemComponent::getActiveEffectStackCount( ActiveEffectHandle handle ) const
     {
-        const ActiveGameplayEffect* pActiveEffect = findActiveEffect( handle );
+        const ActiveEffect* pActiveEffect = findActiveEffect( handle );
         return pActiveEffect != nullptr ? pActiveEffect->_stackCount : 0;
     }
 
     float32 AbilitySystemComponent::findLongestRemainingTimeWithGrantedTags( const TagContainer& tags ) const
     {
         float32 longestTime = 0.0f;
-        for ( const unique_ptr<ActiveGameplayEffect>& pActiveEffect : _activeEffects )
+        for ( const unique_ptr<ActiveEffect>& pActiveEffect : _activeEffects )
         {
             const bool bTimed = pActiveEffect->_bPendingRemove == SW_FALSE && pActiveEffect->_spec._pDef->_durationPolicy == EffectDurationPolicy::HasDuration;
             if ( bTimed && pActiveEffect->_grantedTags.hasAnyTag( tags ) )
@@ -1650,7 +1662,7 @@ namespace sw
             if ( current.has_value() == false )
                 return false;
             float32 magnitude = 0.0f;
-            if ( computeModifierMagnitude( modifier, spec, magnitude ) == false )
+            if ( tryComputeModifierMagnitude( modifier, spec, magnitude ) == false )
                 return false;
             // 같은 어트리뷰트의 변경은 합으로 본다. 하나씩 보면 각각 통과한 뒤 합쳐서 음수가 된다.
             float32 total = magnitude;
@@ -1660,7 +1672,7 @@ namespace sw
                     break;
                 float32    earlierMagnitude = 0.0f;
                 const bool bSameCost        = earlier._op == AttributeModOp::Add && earlier._attribute == modifier._attribute;
-                if ( bSameCost && computeModifierMagnitude( earlier, spec, earlierMagnitude ) )
+                if ( bSameCost && tryComputeModifierMagnitude( earlier, spec, earlierMagnitude ) )
                     total += earlierMagnitude;
             }
             if ( *current + total < 0.0f )
@@ -1711,7 +1723,7 @@ namespace sw
         }
     }
 
-    bool AbilitySystemComponent::computeModifierMagnitude( const AbilityEffectModifier& modifier, const AbilityEffectSpec& spec, float32& outMagnitude ) const
+    bool AbilitySystemComponent::tryComputeModifierMagnitude( const AbilityEffectModifier& modifier, const AbilityEffectSpec& spec, float32& outMagnitude ) const
     {
         switch ( modifier._magnitudeSource )
         {
@@ -1725,7 +1737,7 @@ namespace sw
                 float32 attributeValue = 0.0f;
                 if ( modifier._bFromSource == SW_TRUE )
                 {
-                    if ( spec.findSourceAttribute( modifier._backingAttribute, attributeValue ) == false )
+                    if ( spec.tryGetSourceAttribute( modifier._backingAttribute, attributeValue ) == false )
                         return false;
                 }
                 else
@@ -1761,7 +1773,7 @@ namespace sw
             EvaluatedModifier evaluated;
             evaluated._attribute = modifier._attribute;
             evaluated._op        = modifier._op;
-            if ( computeModifierMagnitude( modifier, spec, evaluated._magnitude ) )
+            if ( tryComputeModifierMagnitude( modifier, spec, evaluated._magnitude ) )
                 outListModifier.push_back( evaluated );
         }
     }
@@ -1773,7 +1785,7 @@ namespace sw
         params._pSpec      = &spec;
         params._pTarget    = this;
         params._stackCount = stackCount;
-        for ( const shared_ptr<const IGameplayEffectExecution>& pExecution : spec._pDef->_listExecution )
+        for ( const shared_ptr<const IAbilityEffectExecution>& pExecution : spec._pDef->_listExecution )
         {
             if ( pExecution != nullptr )
                 pExecution->execute( params, outListModifier );
@@ -1804,7 +1816,7 @@ namespace sw
         // 결정: 무적이 체력 내림을 막은 피격은 맞은 것이 아니므로 즉시 큐(피격 섬광 · 소리)를 내지 않는다 — 언리얼 Lyra 의 `Gameplay.DamageImmunity` 가 이펙트를 막아 큐도 안 나가는 것과 같은 결과다.
         if ( _blockedHealthDecreaseCount != blockedBefore )
             return;
-        dispatchCues( spec, AbilityPresentationPhase::Executed, totalMagnitude );
+        dispatchCues( spec, AbilityCuePhase::Executed, totalMagnitude );
     }
 
     void AbilitySystemComponent::applyModifierToBase( const EvaluatedModifier& modifier, float32 stackScale, const AbilityEffectSpec& spec )
@@ -1838,7 +1850,7 @@ namespace sw
         callbackData._magnitude = modifier._op == AttributeModOp::Add ? modifier._magnitude * stackScale : modifier._magnitude;
         callbackData._deltaBase = newBase - oldBase;
         callbackData._op        = modifier._op;
-        pAttributeSet->postGameplayEffectExecute( callbackData );
+        pAttributeSet->postEffectExecute( callbackData );
     }
 
     ActiveEffectHandle AbilitySystemComponent::applyDurationSpec( const AbilityEffectSpec& spec )
@@ -1848,7 +1860,7 @@ namespace sw
         // 스택: 대상에 하나만 두고 스택 수를 올린다.
         if ( def._stackingPolicy == EffectStackingPolicy::AggregateByTarget )
         {
-            ActiveGameplayEffect* pExisting = findStackableEffect( def );
+            ActiveEffect* pExisting = findStackableEffect( def );
             if ( pExisting != nullptr )
             {
                 // 더 높은 레벨로 다시 걸면 걸린 것이 그 레벨이 된다(낮은 레벨은 내리지 않는다).
@@ -1864,15 +1876,15 @@ namespace sw
                     pExisting->_duration = spec.computeDuration();
                     pExisting->_remaining.start( pExisting->_duration );
                 }
-                dispatchCues( pExisting->_spec, AbilityPresentationPhase::Added, static_cast<float32>( pExisting->_stackCount ) );
+                dispatchCues( pExisting->_spec, AbilityCuePhase::Added, static_cast<float32>( pExisting->_stackCount ) );
                 _effectAppliedMulticast.broadcast( *pExisting );
                 return pExisting->_handle;
             }
         }
 
-        unique_ptr<ActiveGameplayEffect> pNewEffect = make_unique<ActiveGameplayEffect>();
-        pNewEffect->_handle                         = ActiveEffectHandle{ _handleIDAllocator.allocate() };
-        pNewEffect->_spec                           = spec;
+        unique_ptr<ActiveEffect> pNewEffect = make_unique<ActiveEffect>();
+        pNewEffect->_handle                 = ActiveEffectHandle{ _handleIDAllocator.allocate() };
+        pNewEffect->_spec                   = spec;
         if ( spec._context._instigator != getOwner().getHandle() )
             pNewEffect->_spec._context._sourceAbility = hashed_string{}; // 남이 건 것의 레벨은 내 어빌리티를 따라가지 않는다
         pNewEffect->_duration = spec.computeDuration();
@@ -1889,13 +1901,13 @@ namespace sw
         // 걸린 동안의 태그 조건을 지금 못 맞추면 멈춘 채로 건다 — 태그가 생기면 `refreshOngoingTagRequirements` 가 붙인다.
         pNewEffect->_bInhibited = _ownedTagCounts.hasAllMatchingTags( def._ongoingRequiredTags ) ? SW_FALSE : SW_TRUE;
 
-        ActiveGameplayEffect* pActiveEffect = pNewEffect.get();
+        ActiveEffect* pActiveEffect = pNewEffect.get();
         _activeEffects.add( std::move( pNewEffect ) );
         refreshTickEnabled();
 
         if ( pActiveEffect->_bInhibited == SW_FALSE )
             addActiveEffectGrants( *pActiveEffect );
-        dispatchCues( pActiveEffect->_spec, AbilityPresentationPhase::Added, 1.0f );
+        dispatchCues( pActiveEffect->_spec, AbilityCuePhase::Added, 1.0f );
         _effectAppliedMulticast.broadcast( *pActiveEffect );
 
         const bool bExecuteNow = def.isPeriodic() && def._bExecutePeriodicOnApplication == SW_TRUE && pActiveEffect->_bPendingRemove == SW_FALSE &&
@@ -1905,7 +1917,7 @@ namespace sw
         return pActiveEffect->_handle;
     }
 
-    void AbilitySystemComponent::removeActiveEffectInternal( ActiveGameplayEffect& activeEffect, AbilityEffectLogKind cause )
+    void AbilitySystemComponent::removeActiveEffectInternal( ActiveEffect& activeEffect, AbilityEffectLogKind cause )
     {
         if ( activeEffect._bPendingRemove == SW_TRUE )
             return;
@@ -1916,12 +1928,12 @@ namespace sw
         // 멈춘 이펙트는 이미 뗐다.
         if ( activeEffect._bInhibited == SW_FALSE )
             removeActiveEffectGrants( activeEffect );
-        dispatchCues( activeEffect._spec, AbilityPresentationPhase::Removed, 0.0f );
+        dispatchCues( activeEffect._spec, AbilityCuePhase::Removed, 0.0f );
         refreshTickEnabled();
         _effectRemovedMulticast.broadcast( activeEffect );
     }
 
-    void AbilitySystemComponent::addActiveEffectGrants( ActiveGameplayEffect& activeEffect )
+    void AbilitySystemComponent::addActiveEffectGrants( ActiveEffect& activeEffect )
     {
         _ownedTagCounts.updateCounts( activeEffect._grantedTags, TagCountContainer::kGrantDelta );
         for ( const hashed_string& abilityID : activeEffect._spec._pDef->_listGrantedAbility )
@@ -1933,7 +1945,7 @@ namespace sw
         computeModifiedAttributes( activeEffect );
     }
 
-    void AbilitySystemComponent::removeActiveEffectGrants( ActiveGameplayEffect& activeEffect )
+    void AbilitySystemComponent::removeActiveEffectGrants( ActiveEffect& activeEffect )
     {
         _ownedTagCounts.updateCounts( activeEffect._grantedTags, TagCountContainer::kRevokeDelta );
         for ( const AbilitySpecHandle& handle : activeEffect._listGrantedAbilityHandle )
@@ -1944,7 +1956,7 @@ namespace sw
         computeModifiedAttributes( activeEffect );
     }
 
-    void AbilitySystemComponent::computeModifiedAttributes( const ActiveGameplayEffect& activeEffect )
+    void AbilitySystemComponent::computeModifiedAttributes( const ActiveEffect& activeEffect )
     {
         for ( const EvaluatedModifier& modifier : activeEffect._listEvaluatedModifier )
         {
@@ -1952,14 +1964,14 @@ namespace sw
         }
     }
 
-    ActiveGameplayEffect* AbilitySystemComponent::findActiveEffectMutable( ActiveEffectHandle handle )
+    ActiveEffect* AbilitySystemComponent::findActiveEffectMutable( ActiveEffectHandle handle )
     {
-        return const_cast<ActiveGameplayEffect*>( findActiveEffect( handle ) );
+        return const_cast<ActiveEffect*>( findActiveEffect( handle ) );
     }
 
-    ActiveGameplayEffect* AbilitySystemComponent::findStackableEffect( const AbilityEffectDef& def )
+    ActiveEffect* AbilitySystemComponent::findStackableEffect( const AbilityEffectDef& def )
     {
-        for ( const unique_ptr<ActiveGameplayEffect>& pActiveEffect : _activeEffects )
+        for ( const unique_ptr<ActiveEffect>& pActiveEffect : _activeEffects )
         {
             if ( pActiveEffect->_bPendingRemove == SW_TRUE )
                 continue;
@@ -1978,7 +1990,7 @@ namespace sw
         for ( size_t effectIndex = 0; effectIndex < effectCount && effectIndex < _activeEffects.size(); ++effectIndex )
         {
             // 원소가 `unique_ptr` 이고 잠금 중에는 지우지 않으므로, 콜백이 목록을 늘려도 이 포인터는 유효하다.
-            ActiveGameplayEffect* pActiveEffect = _activeEffects[effectIndex].get();
+            ActiveEffect* pActiveEffect = _activeEffects[effectIndex].get();
             if ( pActiveEffect->_bPendingRemove == SW_TRUE )
                 continue;
 
@@ -2033,7 +2045,7 @@ namespace sw
         }
     }
 
-    void AbilitySystemComponent::dispatchCues( const AbilityEffectSpec& spec, AbilityPresentationPhase phase, float32 magnitude )
+    void AbilitySystemComponent::dispatchCues( const AbilityEffectSpec& spec, AbilityCuePhase phase, float32 magnitude )
     {
         const TagContainer& cueTags = spec._pDef->_cueTags;
         if ( cueTags.getTagCount() == 0 )
@@ -2042,7 +2054,7 @@ namespace sw
         const GameObject& owner = getOwner();
         for ( const TagID& cueTag : cueTags.getTags() )
         {
-            AbilityPresentationEvent cueEvent;
+            AbilityCueEvent cueEvent;
             cueEvent._cueTag     = cueTag;
             cueEvent._target     = owner.getHandle();
             cueEvent._instigator = spec._context._instigator;
@@ -2053,16 +2065,16 @@ namespace sw
         }
     }
 
-    void AbilitySystemComponent::playCueDef( TagID cueTag, AbilityPresentationPhase phase ) const
+    void AbilitySystemComponent::playCueDef( TagID cueTag, AbilityCuePhase phase ) const
     {
         // 연출은 클라이언트 전용 창구가 낸다 — 전용 서버는 창구가 없어 큐를 내기만 하고 그리지 · 소리 내지 않는다.
         IAbilityCueSink* const pCueSink = game::findSubsystem<IAbilityCueSink>();
         if ( pCueSink == nullptr )
             return;
-        // 결정: 큐 태그 → 연출은 데이터(카탈로그의 `<AbilityPresentation>`)가 정한다. 큐를 내는 길은 이 함수 하나라 즉시 · 주기 · 걸림 · 해제가 모두 같은 표를 본다.
-        const AbilityCatalog*         pCatalog = findCatalog();
-        const AbilityPresentationDef* pCueDef  = pCatalog != nullptr ? pCatalog->findCue( cueTag ) : nullptr;
-        const bool                    bShows   = pCueDef != nullptr && ( phase != AbilityPresentationPhase::Removed || pCueDef->_bOnRemoved == SW_TRUE );
+        // 결정: 큐 태그 → 연출은 데이터(카탈로그의 `<AbilityCue>`)가 정한다. 큐를 내는 길은 이 함수 하나라 즉시 · 주기 · 걸림 · 해제가 모두 같은 표를 본다.
+        const AbilityCatalog* pCatalog = findCatalog();
+        const AbilityCueDef*  pCueDef  = pCatalog != nullptr ? pCatalog->findCue( cueTag ) : nullptr;
+        const bool            bShows   = pCueDef != nullptr && ( phase != AbilityCuePhase::Removed || pCueDef->_bOnRemoved == SW_TRUE );
         if ( bShows == false )
             return;
         const GameObject&        owner    = getOwner();
@@ -2074,16 +2086,13 @@ namespace sw
         const float3          position = ( pRoot != nullptr ? pRoot->getWorldPosition() : float3{} ) + pCueDef->_offset;
         pCueSink->presentCue( *pManager, *pCueDef, position );
     }
-} // namespace sw
 
-namespace sw
-{
     namespace
     {
         /** @brief 어트리뷰트를 바꾸는 이펙트 · 어빌리티 세트를 모든 게임의 상태 스냅샷에 싣습니다(게임마다 올리지 않는다 — 빠뜨린 게임만 불러오기로 회복된다). */
-        const StatefulComponentRegistrar<AbilitySystemComponent> s_abilitySystemComponentStateRegistration{ "AbilitySystemComponent" };
+        const StatefulComponentAutoRegister<AbilitySystemComponent> s_abilitySystemComponentStateRegistration{ "AbilitySystemComponent" };
 
-        struct AbilityComponentSaveInternal
+        struct AbilitySystemComponentInternal
         {
             /** @brief 상태를 적용하기 전의 current 하나입니다 — 적용 뒤 바뀐 것만 알린다. */
             struct PreviousValue
@@ -2094,10 +2103,7 @@ namespace sw
             };
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     void AbilitySystemComponent::serializeState( StateIO& io )
     {
         AbilitySaveState state;
@@ -2134,9 +2140,9 @@ namespace sw
             looseTagCounts.updateCount( tag, _ownedTagCounts.getCount( tag ) );
         }
 
-        for ( const unique_ptr<ActiveGameplayEffect>& pActiveEffect : _activeEffects )
+        for ( const unique_ptr<ActiveEffect>& pActiveEffect : _activeEffects )
         {
-            const ActiveGameplayEffect& activeEffect = *pActiveEffect;
+            const ActiveEffect& activeEffect = *pActiveEffect;
             if ( activeEffect._bPendingRemove == SW_TRUE )
                 continue;
             if ( activeEffect._bInhibited == SW_FALSE )
@@ -2288,14 +2294,14 @@ namespace sw
 
         // 2) 쓰기 — 실행 중 어빌리티를 끝내고(그 태그가 빠진다), 지금 이펙트를 뗀 뒤 태그 · base · 이펙트를 훅 없이 쓴다.
         cancelAllAbilities();
-        vector<AbilityComponentSaveInternal::PreviousValue> listPrevious;
+        vector<AbilitySystemComponentInternal::PreviousValue> listPrevious;
         for ( const unique_ptr<AttributeSet>& pAttributeSet : _listAttributeSet )
         {
             for ( const hashed_string& name : pAttributeSet->getAttributeNames() )
             {
                 const AttributeData* pData = pAttributeSet->findAttribute( name );
                 if ( pData != nullptr )
-                    listPrevious.push_back( AbilityComponentSaveInternal::PreviousValue{ pAttributeSet.get(), name, pData->_currentValue } );
+                    listPrevious.push_back( AbilitySystemComponentInternal::PreviousValue{ pAttributeSet.get(), name, pData->_currentValue } );
             }
         }
 
@@ -2303,7 +2309,7 @@ namespace sw
         {
             const ScopedListLock lock{ *this };
             // 해제 큐 · 알림을 낸다 — 버프 아이콘 · 걸린 동안의 연출이 지금 상태를 따라가야 한다.
-            (void)removeActiveEffectsIf( AbilityEffectLogKind::RemovedExplicitly, []( const ActiveGameplayEffect& )
+            (void)removeActiveEffectsIf( AbilityEffectLogKind::RemovedExplicitly, []( const ActiveEffect& )
             { return true; } );
 
             // 배운 어빌리티를 세이브에 맞춘다: 없는 것은 거두고, 모자란 것은 주고, 레벨은 세이브의 것으로 둔다(이펙트를 걷은 뒤라 남은 스펙은 모두 자기 것이다).
@@ -2347,12 +2353,12 @@ namespace sw
 
             for ( size_t savedIndex = 0; savedIndex < state._listEffect.size(); ++savedIndex )
             {
-                const SavedAbilityEffect&        saved      = state._listEffect[savedIndex];
-                const AbilityEffectDef&          def        = *listDef[savedIndex];
-                unique_ptr<ActiveGameplayEffect> pNewEffect = make_unique<ActiveGameplayEffect>();
-                pNewEffect->_handle                         = ActiveEffectHandle{ _handleIDAllocator.allocate() };
-                pNewEffect->_spec                           = saved._spec.makeSpec( listDef[savedIndex] );
-                pNewEffect->_spec._context._sourceAbility   = saved._sourceAbility;
+                const SavedAbilityEffect& saved           = state._listEffect[savedIndex];
+                const AbilityEffectDef&   def             = *listDef[savedIndex];
+                unique_ptr<ActiveEffect>  pNewEffect      = make_unique<ActiveEffect>();
+                pNewEffect->_handle                       = ActiveEffectHandle{ _handleIDAllocator.allocate() };
+                pNewEffect->_spec                         = saved._spec.makeSpec( listDef[savedIndex] );
+                pNewEffect->_spec._context._sourceAbility = saved._sourceAbility;
                 pNewEffect->assignGrantedTags();
                 pNewEffect->_listEvaluatedModifier.insert( pNewEffect->_listEvaluatedModifier.end(), saved._listModifier.begin(), saved._listModifier.end() );
                 pNewEffect->_duration             = saved._duration;
@@ -2363,12 +2369,12 @@ namespace sw
                 // 걸린 동안의 조건이 있는 이펙트는 멈춘 채 넣고 아래 `refreshOngoingTagRequirements` 가 모든 태그가 선 뒤에 붙인다.
                 pNewEffect->_bInhibited = def._ongoingRequiredTags.getTagCount() > 0 ? SW_TRUE : SW_FALSE;
 
-                ActiveGameplayEffect* pActiveEffect = pNewEffect.get();
+                ActiveEffect* pActiveEffect = pNewEffect.get();
                 _activeEffects.add( std::move( pNewEffect ) );
                 refreshTickEnabled();
                 if ( pActiveEffect->_bInhibited == SW_FALSE )
                     addActiveEffectGrants( *pActiveEffect );
-                dispatchCues( pActiveEffect->_spec, AbilityPresentationPhase::Added, static_cast<float32>( pActiveEffect->_stackCount ) );
+                dispatchCues( pActiveEffect->_spec, AbilityCuePhase::Added, static_cast<float32>( pActiveEffect->_stackCount ) );
                 _effectAppliedMulticast.broadcast( *pActiveEffect );
             }
             refreshOngoingTagRequirements();
@@ -2407,7 +2413,7 @@ namespace sw
             }
         }
         // 알림은 값이 다 선 뒤에 낸다. 훅이 다시 쓰는 값(최대 체력이 줄어 체력을 다시 씀)은 이미 맞아 집계를 미뤄도 잃는 것이 없다.
-        for ( const AbilityComponentSaveInternal::PreviousValue& previous : listPrevious )
+        for ( const AbilitySystemComponentInternal::PreviousValue& previous : listPrevious )
         {
             const AttributeData* pData = previous._pSet->findAttribute( previous._attribute );
             if ( pData->_currentValue != previous._value )

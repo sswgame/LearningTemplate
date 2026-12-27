@@ -7,7 +7,7 @@
  *             공용 속성 테스트가 등록된 모든 모디파이어에 대해 확인한다).
  *          3) 정점 하나씩 옮기는 모디파이어는 `deformPoint` 만 구현한다. UV · 색 · 선택 가중치를 바꾸거나 정점 전체를 봐야 하는 모디파이어는
  *             `applyToMesh` 를 재정의한다. 어느 쪽이든 결정적이어야 한다(같은 입력 · 같은 시간 → 같은 출력, 전역 상태 · 시계 · 난수 금지).
- *          4) 파일 끝에 `SW_MESH_MODIFIER( 클래스, "id", "표시 이름", "카테고리", GPU 종류 번호 );` 한 줄을 둔다(CPU 전용이면 마지막 인자는 `nullopt`). 패널의 추가 메뉴 · 저장 문서 · 테스트가 자동으로 본다.
+ *          4) 파일 끝에 `SW_GAME_MESH_MODIFIER( 클래스, "id", "표시 이름", "카테고리", GPU 종류 번호 );` 한 줄을 둔다(CPU 전용이면 마지막 인자는 `nullopt`). 패널의 추가 메뉴 · 저장 문서 · 테스트가 자동으로 본다.
  *
  *          정점은 먼저 모디파이어 공간(기즈모 중심이 원점, 기즈모 회전을 뺀 공간)으로 옮겨 변형하고 다시 메시 로컬 공간으로 돌려놓는다.
  *          `_bWorldSpace` 면 모디파이어 공간의 기준이 메시 로컬이 아니라 월드(또는 기준 오브젝트의 월드 변환)다 — 월드 공간 워프의 자리.
@@ -29,7 +29,7 @@
 
 #include "Engine/Data/Curve/FloatCurve.h"
 
-#include "binding/binding_slots.hlsli" // GPU 프로그램 배치 수(SW_MODIFIER_*)는 셰이더 mesh_modifier.hlsli 와 같은 정의를 쓴다
+#include "shared/binding/binding_slots.hlsli" // GPU 프로그램 배치 수(SW_MODIFIER_*)는 셰이더 mesh_modifier.hlsli 와 같은 정의를 쓴다
 
 namespace sw
 {
@@ -45,14 +45,11 @@ namespace sw::shadermath
 
 namespace sw::editor
 {
-    class DeformableModifier;
+    class GroupModifier;
     class LatticeModifier;
     class MeshModifierStack;
     class MeshModifierTexture;
-} // namespace sw::editor
 
-namespace sw::editor
-{
     /**
      * @struct MeshModifierMesh
      * @brief 모디파이어가 변형하는 메시 정점입니다(메시 로컬 공간, 인덱스 없는 삼각형 목록 — 정점 3 개가 삼각형 하나).
@@ -74,10 +71,7 @@ namespace sw::editor
         /** @brief 정점의 선택 가중치입니다. 가중치 채널이 없으면 1 입니다. */
         float32 getWeight( size_t vertexIndex ) const { return hasWeight() ? _listWeight[vertexIndex] : 1.0f; }
     };
-} // namespace sw::editor
 
-namespace sw::editor
-{
     /** @brief 모디파이어가 놓이는 자리(중심 · 회전 · 주축)입니다. 기준 공간은 메시 로컬 또는 월드입니다(`MeshModifier::isWorldSpace`). */
     struct MeshModifierGizmo
     {
@@ -94,10 +88,7 @@ namespace sw::editor
         /** @brief 모디파이어 공간 방향을 기준 공간으로 돌려놓습니다. */
         float3 toBaseDirection( const float3& modifierDirection ) const;
     };
-} // namespace sw::editor
 
-namespace sw::editor
-{
     /** @brief 매개변수 값의 종류입니다. 패널 입력칸과 저장 문서의 모양을 정합니다. */
     enum class MeshModifierParamKind : uint8
     {
@@ -113,10 +104,7 @@ namespace sw::editor
         CurveList,     ///< 곡선 목록(예: 층마다 곡선). 항목은 `Curve` 와 같은 모양이고 `_max` 가 항목 수 상한이다. 기본은 빈 목록
         ReferenceList, ///< 참조 목록(예: 대상 N 개). 항목은 `Reference` 와 같은 모양이고 `_max` 가 항목 수 상한이다. 기본은 빈 목록
     };
-} // namespace sw::editor
 
-namespace sw::editor
-{
     /** @brief NumberList 표의 열 하나가 차지하는 원소와 입력칸 모양입니다. */
     enum class MeshModifierListColumnKind : uint8
     {
@@ -154,10 +142,7 @@ namespace sw::editor
             return stride;
         }
     };
-} // namespace sw::editor
 
-namespace sw::editor
-{
     /**
      * @struct MeshModifierParamRange
      * @brief 수 매개변수의 [하한, 상한]입니다. 여러 모디파이어가 함께 쓰는 범위는 `MeshModifier::k*Range` 에 이름을 두고 가져다 씁니다.
@@ -179,10 +164,7 @@ namespace sw::editor
         {
         }
     };
-} // namespace sw::editor
 
-namespace sw::editor
-{
     /** @brief 매개변수 하나가 뷰포트에서 무엇으로 그려지는지입니다. 선언이 `MeshModifierParamDef::withRange` 로 적는다(이름 · 힌트 글로 짐작하지 않는다). */
     enum class ModifierRangeKind : uint8
     {
@@ -193,10 +175,7 @@ namespace sw::editor
         Center,     ///< 모디파이어 공간 점(Vector3)
         Direction,  ///< 주축 둘레 각도(Float, 도) 또는 방향 벡터(Vector3)
     };
-} // namespace sw::editor
 
-namespace sw::editor
-{
     /**
      * @brief 매개변수 하나의 선언입니다. 모디파이어 생성자가 `addParam` 으로 냅니다.
      * @details `_pHint` 뒤의 칸은 모두 패널 표시용 선택 칸이다(기본값이 있어 기존 선언은 고치지 않는다). 저장 문서 · 값 구조에는 영향이 없다.
@@ -246,10 +225,7 @@ namespace sw::editor
         /** @brief AssetPath 슬롯의 확장자 걸러 받기를 넣은 사본을 냅니다. */
         MeshModifierParamDef withAssetFilter( string_view extensionList ) const;
     };
-} // namespace sw::editor
 
-namespace sw::editor
-{
     /** @brief 매개변수 하나의 현재 값입니다. 종류마다 쓰는 칸이 다릅니다. */
     struct MeshModifierParamValue
     {
@@ -260,20 +236,14 @@ namespace sw::editor
         string             _text;                      ///< Reference · AssetPath
         vector<string>     _listText;                  ///< ReferenceList
     };
-} // namespace sw::editor
 
-namespace sw::editor
-{
     /** @brief 이름으로 찾은 곡선과 그 오브젝트의 월드 변환입니다. 곡선은 적용 한 번(게임 스레드가 씬을 안 바꾸는 동안)만 빌려 쓴다. */
     struct MeshModifierCurve
     {
         const SplinePath* _pPath{ nullptr }; ///< 곡선 오브젝트 로컬 좌표의 경로
         float4x4          _world{};
     };
-} // namespace sw::editor
 
-namespace sw::editor
-{
     /**
      * @class IMeshModifierInputs
      * @brief 모디파이어가 다른 자원(스플라인 · 다른 메시 · 오브젝트 변환 · 텍스처)을 읽는 창구입니다. 에디터 세션이 씬과 에셋으로 구현하고, 테스트는 가짜를 넘깁니다.
@@ -296,10 +266,7 @@ namespace sw::editor
          */
         [[nodiscard]] virtual shared_ptr<const MeshModifierTexture> acquireTexture( string_view assetPath ) const = 0;
     };
-} // namespace sw::editor
 
-namespace sw::editor
-{
     /** @brief 스택 한 번 거는 동안 모든 모디파이어가 함께 보는 값입니다. */
     struct MeshModifierEvaluation
     {
@@ -327,10 +294,7 @@ namespace sw::editor
         /** @brief 묶음(Deformable · World Warp) 하위 스택의 깊이입니다(최상위 0). `MeshModifier::kGroupDepthLimits` 를 넘으면 하위를 걸지 않는다 - 제 파일을 가리키는 워프가 끝없이 돌지 않게 한다. */
         uint32 _groupDepth{ 0 };
     };
-} // namespace sw::editor
 
-namespace sw::editor
-{
     /** @brief `deformPoint` 한 번의 입력 정점입니다(모디파이어 공간). */
     struct MeshModifierPoint
     {
@@ -343,10 +307,7 @@ namespace sw::editor
         float3 _originalPosition{ 0.0f, 0.0f, 0.0f };
         bool   _bHasOriginalPosition{ false }; ///< `needsOriginalPosition` 이 true 인 모디파이어에만 모디파이어 스택이 채운다
     };
-} // namespace sw::editor
 
-namespace sw::editor
-{
     /** @brief 모디파이어 하나를 거는 동안의 문맥입니다. 경계 상자는 모디파이어 공간에서 측정한 입력 정점의 상자입니다. */
     struct MeshModifierContext
     {
@@ -383,10 +344,7 @@ namespace sw::editor
          */
         [[nodiscard]] optional<MeshModifierEvaluation> makeChildEvaluation() const;
     };
-} // namespace sw::editor
 
-namespace sw::editor
-{
     /** @brief 뷰포트 손잡이로 끄는 제어점 격자입니다(Lattice · FFD 2D 가 채운다 - `MeshModifier::collectControlGrid`). */
     struct MeshModifierControlGrid
     {
@@ -468,14 +426,14 @@ namespace sw::editor
         virtual bool needsGPUVertexUV() const { return false; }
         /**
          * @brief 켜진 하위 스택을 이 자리에서 건 것과 같은 묶음 모디파이어(Deformable · World Warp)면 그 하위 스택을, 아니면 nullptr 입니다.
-         * @details GPU 프로그램은 묶음을 따로 싣지 않고 하위 모디파이어의 기록을 이어 붙인다(`MeshModifierGPUProgram::make`) - 묶음의 공간 변환과 되돌림이 이웃 기록의 행렬에서
+         * @details GPU 프로그램은 묶음을 따로 싣지 않고 하위 모디파이어의 기록을 이어 붙인다(`MeshModifierGPUProgram::tryMake`) - 묶음의 공간 변환과 되돌림이 이웃 기록의 행렬에서
          *          정확히 약분되므로 하위 기록의 행렬에 묶음의 로컬 → 묶음 행렬을 곱하기만 하면 된다. 하위 스택이 없는 묶음(빈 경로 · 못 읽은 파일)은 nullptr 이고 CPU 도 항등이다.
          */
         virtual const MeshModifierStack* getGPUChildStack() const { return nullptr; }
         /** @brief 격자 모디파이어(Lattice · FFD 2/3/4)면 그 포인터, 아니면 nullptr 입니다. RTTI 없이 패널 · 손잡이가 제어점을 다룬다 - id 글을 등록과 따로 적지 않는다. */
         virtual LatticeModifier* asLattice() { return nullptr; }
         /** @brief 하위 스택을 품는 묶음(Deformable)이면 그 포인터, 아니면 nullptr 입니다. */
-        virtual DeformableModifier* asDeformable() { return nullptr; }
+        virtual GroupModifier* asGroup() { return nullptr; }
         /** @brief 손잡이로 끄는 제어점을 @p outGrid 에 채웁니다. @p inputBox 는 입력 정점 상자(모디파이어 공간)입니다. 기본은 제어점이 없어 빈 격자입니다. */
         virtual void collectControlGrid( const AABB& /*inputBox*/, MeshModifierControlGrid& outGrid ) const { outGrid = MeshModifierControlGrid{}; }
         /** @brief 제어점 @p index 를 정규 좌표 @p delta 만큼 옮깁니다. @p bMirror 면 축 @p mirrorAxis 로 뒤집은 짝 점도 옮긴다. 기본은 아무것도 하지 않는다. */
@@ -544,14 +502,14 @@ namespace sw::editor
          */
         void setParamValue( uint32 paramIndex, const MeshModifierParamValue& value );
 
-        /** @brief 레지스트리 id 입니다(`SW_MESH_MODIFIER` 의 둘째 인자 — 레지스트리가 만들 때 채웁니다). */
+        /** @brief 레지스트리 id 입니다(`SW_GAME_MESH_MODIFIER` 의 둘째 인자 — 레지스트리가 만들 때 채웁니다). */
         const string& getTypeID() const { return _typeID; }
         void          setTypeID( string_view typeID ) { _typeID = string( typeID ); }
         const string& getName() const { return _name; }
         void          setName( string_view name ) { _name = string( name ); }
         /**
          * @brief GPU 프로그램에서 이 모디파이어를 가르는 종류 번호(셰이더 `SW_MODIFIER_*`)입니다. 없으면 CPU 전용(또는 하위 스택을 잇는 묶음)입니다.
-         * @details 번호는 등록(`SW_MESH_MODIFIER` 의 마지막 인자)이 정하고 레지스트리가 만들 때 채운다 - id 와 번호를 잇는 표를 따로 두지 않는다.
+         * @details 번호는 등록(`SW_GAME_MESH_MODIFIER` 의 마지막 인자)이 정하고 레지스트리가 만들 때 채운다 - id 와 번호를 잇는 표를 따로 두지 않는다.
          */
         optional<uint32> getGPUKind() const { return _gpuKind; }
         void             setGPUKind( optional<uint32> gpuKind ) { _gpuKind = gpuKind; }

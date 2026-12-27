@@ -58,10 +58,10 @@ namespace
 {
     struct SceneSubLevelTestUtil
     {
-        static string makeSceneObject( const utf8* pID, const utf8* pName, const utf8* pPosition, const utf8* pAttach = "" )
+        static string makeGameObject( const utf8* pID, const utf8* pName, const utf8* pPosition, const utf8* pAttach = "" )
         {
             StringBuilder<constant::buffer::kMax1024> builder;
-            builder.appendFormat( "<entity id=\"%#\" name=\"%#\"><GameObject _schemaVersion=\"0\" _name=\"%#\" _bActive=\"true\"><_listComponent><SceneComponent _localID=\"1\" _localPosition=\"%#\" %# /></_listComponent></GameObject></entity>",
+            builder.appendFormat( "<node id=\"%#\" name=\"%#\"><GameObject _schemaVersion=\"0\" _name=\"%#\" _bActive=\"true\"><_listComponent><SceneComponent _localID=\"1\" _localPosition=\"%#\" %# /></_listComponent></GameObject></node>",
                                   pID, pName, pName, pPosition, pAttach );
             return string( builder.view() );
         }
@@ -69,7 +69,7 @@ namespace
         /** @brief 하위 레벨로 넣을 씬 — Box(파일 id 1)와 Box 에 붙은 Lid(2). 바깥 씬의 씬 오브젝트 1 과 id 가 같다. */
         static string makeShopScene()
         {
-            return test::makeSceneObjectsXML( "Shop", { makeSceneObject( "1", "Box", "0,1,0" ), makeSceneObject( "2", "Lid", "0,2,0", "_attachOwner=\"Box\" _attachOwnerID=\"1\" _attachComponent=\"#0000000000000001\"" ) } );
+            return test::SceneXMLTestUtil::makeGameObjectsXML( "Shop", { makeGameObject( "1", "Box", "0,1,0" ), makeGameObject( "2", "Lid", "0,2,0", "_attachOwner=\"Box\" _attachOwnerID=\"1\" _attachComponent=\"#0000000000000001\"" ) } );
         }
 
         /** @brief 바깥 씬 — 씬 오브젝트 1 하나(Ground). */
@@ -78,7 +78,7 @@ namespace
             SceneDocument doc{};
             doc._name   = "Hub";
             doc._bValid = true;
-            doc._listSceneObjectNode.push_back( test::SceneTestNode::make( 1, "Ground", "0,0,0" ) );
+            doc._listGameObjectNode.push_back( test::SceneTestNode::make( 1, "Ground", "0,0,0" ) );
             return doc;
         }
 
@@ -97,12 +97,13 @@ namespace
             doc._sceneSettings._cellGrid._cellSize      = 10.0f;
             doc._sceneSettings._cellGrid._loadingRadius = 6.0f;
             doc._sceneSettings._maxCellLoadsPerFrame    = 4;
+            doc._sceneSettings._addToWorldBudgetMicroseconds = 1000'000'000u; // 예산에 걸리지 않게 크게 둔다
             doc._bValid                                 = true;
             for ( int32 index = 0; index < 2; ++index )
             {
                 SceneDocument::StreamingCell cell{};
                 cell._cell = StreamingCellCoord{ index * 3, 0 };
-                cell._listSceneObjectNode.push_back( test::SceneTestNode::make( static_cast<uint64>( index + 1 ), index == 0 ? "Near" : "Far", index == 0 ? "2,0,5" : "32,0,5" ) );
+                cell._listGameObjectNode.push_back( test::SceneTestNode::make( static_cast<uint64>( index ) + 1, index == 0 ? "Near" : "Far", index == 0 ? "2,0,5" : "32,0,5" ) );
                 doc._listStreamingCell.push_back( std::move( cell ) );
             }
             return doc;
@@ -273,17 +274,17 @@ SW_TEST_CASE( SceneSubLevelTest, SameSceneTwiceDoesNotShareIds )
 SW_TEST_CASE( SceneSubLevelTest, MemberNodesUseTheAnchorScope )
 {
     SceneDocument                  doc{};
-    SceneDocument::SceneObjectNode node{};
+    SceneDocument::GameObjectNode node{};
     node._fileID = 3;
     node._name   = "Crate";
-    doc._listSceneObjectNode.push_back( node );
+    doc._listGameObjectNode.push_back( node );
     node._fileID               = 4;
     node._instanceAnchorFileID = 3; // 안쪽 인스턴스의 멤버
-    doc._listSceneObjectNode.push_back( node );
+    doc._listGameObjectNode.push_back( node );
 
     const uint64                           anchorFileID = SceneSubLevelSubsystem::computeAnchorFileID( "Yard" );
     const uint64                           scope        = SceneDocument::computeInstanceIDScope( anchorFileID );
-    vector<SceneDocument::SceneObjectNode> listNode;
+    vector<SceneDocument::GameObjectNode> listNode;
     SceneSubLevelSubsystem::makeMemberNodes( doc, "Yard", anchorFileID, listNode );
     SW_REQUIRE_EQUAL( size_t{ 2 }, listNode.size() );
     SW_EXPECT_EQUAL( uint64{ 3 } ^ scope, listNode[0]._fileID );
@@ -385,7 +386,7 @@ SW_TEST_CASE( SceneSubLevelTest, SaveWhileReadingReadsAgainOnRestore )
 }
 
 /**
- * @brief [SceneSubLevelTest] 복원 자리에서 짓기(`buildRestoredSubLevels`)는 읽는 중에 찍힌 하위 레벨도 그 읽기를 기다려 갱신 없이 세운다 — 앵커를 파일 id 로 찾는다
+ * @brief [SceneSubLevelTest] 복원 자리에서 짓기(`instantiateRestoredSubLevels`)는 읽는 중에 찍힌 하위 레벨도 그 읽기를 기다려 갱신 없이 세운다 — 앵커를 파일 id 로 찾는다
  * @details 결정적 실행 정책을 걸지 않는다. 기다림은 정책이 아니라 복원 자리가 정한다.
  */
 SW_TEST_CASE( SceneSubLevelTest, RestoredSubLevelBuildsWithoutUpdate )
@@ -412,7 +413,7 @@ SW_TEST_CASE( SceneSubLevelTest, RestoredSubLevelBuildsWithoutUpdate )
     objects.clear();
     scene.rebindRestoredFileIDs( {} );
     subLevels.applySaveState( scene, std::move( state ) );
-    subLevels.buildRestoredSubLevels();
+    subLevels.instantiateRestoredSubLevels();
     SW_REQUIRE_EQUAL( 1u, subLevels.getLoadedSubLevelCount() );
     SW_EXPECT_TRUE( scene.findObjectIDByFileID( SceneSubLevelSubsystem::computeAnchorFileID( "Shop" ) ) != 0 );
     objects.mergePendingAdds();
@@ -543,7 +544,7 @@ SW_TEST_CASE( SceneSubLevelTest, NonFinitePlacementIsRefused )
     const auto readWithPlacement = [&scene, &subLevels, &shopPath]( const SceneSubLevelSubsystem::Placement& placement ) -> bool
     {
         SceneSubLevelSubsystem::State captured{};
-        captured._listSubLevel.push_back( CapturedSubLevel{ "Shop", shopPath, placement, 0, {} } );
+        captured._listSubLevel.push_back( SubLevelSnapshotEntry{ "Shop", shopPath, placement, 0, {} } );
         subLevels.restoreState( scene, std::move( captured ) );
         vector<uint8> bytes;
         SceneSubLevelSubsystem::SaveState written;
@@ -603,7 +604,7 @@ SW_TEST_CASE( SceneSubLevelTest, HoldKeepsStateAndCatchesUpScaledTime )
     SW_REQUIRE_NOT_NULL( pBox->addComponent<CatchUpProbeTestComponent>() );
     pBox->getPrimarySceneComponent()->setLocalPosition( float3{ 5.0f, 1.0f, 0.0f } );
 
-    SW_REQUIRE_TRUE( subLevels.holdSubLevel( "Shop", 0.5f ) );
+    SW_REQUIRE_TRUE( subLevels.stashSubLevel( "Shop", 0.5f ) );
     subLevels.update( GameSeconds{ 0.0f } );
     SW_EXPECT_EQUAL( 0u, Util::countNamed( objects, "Shop/Box" ) );
     objects.getTimeClocks().beginFrame( GameSeconds{ 8.0f } );
@@ -629,7 +630,7 @@ SW_TEST_CASE( SceneSubLevelTest, HoldKeepsStateAndCatchesUpScaledTime )
 
     // 내리기 요청 뒤 갱신 전에 다시 더해도 상태를 잃지 않고, 떠 둔 것이 따로 남지 않는다
     pBox->getPrimarySceneComponent()->setLocalPosition( float3{ 7.0f, 1.0f, 0.0f } );
-    SW_REQUIRE_TRUE( subLevels.holdSubLevel( "Shop", 1.0f ) );
+    SW_REQUIRE_TRUE( subLevels.stashSubLevel( "Shop", 1.0f ) );
     stand();
     SW_EXPECT_EQUAL( 7.0f, Util::worldPosition( objects, "Shop/Box" )._x );
     SW_REQUIRE_TRUE( subLevels.captureSaveState( written ) );
@@ -698,7 +699,7 @@ SW_TEST_CASE( SceneSubLevelTest, CellSubLevelKeepsCellState )
     SW_REQUIRE_NOT_NULL( pNear );
     pNear->getPrimarySceneComponent()->setLocalPosition( float3{ 4.0f, 0.0f, 5.0f } );
 
-    SW_REQUIRE_TRUE( subLevels.holdSubLevel( "Annex", 1.0f ) );
+    SW_REQUIRE_TRUE( subLevels.stashSubLevel( "Annex", 1.0f ) );
     subLevels.update( GameSeconds{ 0.0f } );
     SW_EXPECT_EQUAL( 0u, Util::countNamed( objects, "Annex/Near" ) );
     Util::addCellSubLevel( domain, scene );
@@ -714,7 +715,7 @@ SW_TEST_CASE( SceneSubLevelTest, CellSubLevelKeepsCellState )
     objects.clear();
     scene.rebindRestoredFileIDs( {} );
     subLevels.applySaveState( scene, std::move( state ) );
-    subLevels.buildRestoredSubLevels();
+    subLevels.instantiateRestoredSubLevels();
     Util::stream( scene, viewer );
     SW_EXPECT_EQUAL( 1u, Util::countNamed( objects, "Annex/Near" ) );
     SW_EXPECT_NEAR( 104.0f, Util::worldPosition( objects, "Annex/Near" )._x, 0.01f );

@@ -37,10 +37,7 @@ namespace sw
         static constexpr uint32 kCancel           = 8;
         static constexpr uint32 kCompressionError = 9;
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief HPACK 으로 쓴 요청 하나(헤더 블록 + 본문)입니다. `HTTP2Connection::encodeRequest` 가 만듭니다.
      * @details 헤더 블록에는 `authorization` 의 토큰이, 본문에는 키 · 토큰이 평문으로 실리므로 둘 다 지우는 버퍼다. 연결이 서기를 기다리는 요청도 이 꼴로 들어 `HTTPClientRequest` 사본을 두지 않는다.
@@ -72,10 +69,7 @@ namespace sw
         uint32 _maxHeaderListBytes{ static_cast<uint32>( HTTPConstant::kMaxHeaderBytes ) }; ///< 푼 헤더 목록의 상한(SETTINGS_MAX_HEADER_LIST_SIZE 로 알린다). 넘으면 연결 오류
         int32  _maxControlRepliesPerSecond{ 0 };                                            ///< 필수(1 이상. 서버는 온라인 서버 설정, 게임 클라이언트는 `kGameClientControlRepliesPerSecond`). 1 초 동안 답하는 PING · SETTINGS 수. 넘으면 연결 오류(제어 프레임 홍수, CVE-2019-9512 · 9515)
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class HTTP2Connection
      * @brief 클라이언트 쪽 HTTP/2 연결입니다.

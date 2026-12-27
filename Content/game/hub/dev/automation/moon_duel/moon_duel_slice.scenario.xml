@@ -1,0 +1,163 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  달빛 결투 미니게임(moonduel — Game_Fighting 키트의 평면 2D 대전)의 이기는 판과 지는 판.
+  이기는 판: 2 단 점프 → 공중 대시 → 실드 → 연쇄 제한 → 투사체 → 훈련 켜고 끄기 → 두 라운드를 얻어 이긴다. 지는 판: 다시 들어가 두 라운드를 내준다.
+  플레이어(selka, 체력 100)는 입력 맵 액션(Move · MoonDuel.*)으로만 움직인다. 상대(bram, 체력 130)의 손은 개발 명령 fighting.dummy 로 쥔다(5 = 서서 막기, 1 = 막지 않고 앉기, 버튼 비트 2 = 하단 · 4 = 강).
+  라운드를 끝내는 한 방은 fighting.health 로 체력을 낮춘 뒤 실제 기술로 넣는다 — 손놀림 시드에 기대지 않는다.
+  감시 값: Fighting.PlayerHeight · .Distance · .ComboHits · .PlayerProjectile · .Training · .PlayerRounds · .Round · Match.Result. 사건은 로그 Fighting.Event 의 글로 본다.
+  실행: App -scenario=dev/game/automation/moon_duel/moon_duel_slice.scenario.xml -unattended (체인: ctest -R Scenario.game.moon_duel)
+-->
+<Scenario name="game.moon_duel.moon_duel_slice" fixedDelta="0.0166667" timeoutFrames="7200" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+	<Launch variable="gv_firstMinigame" value="moonduel"/>
+	<Variable name="gv_hubAutoPlay" value="0"/>
+	<WaitUntil watch="Minigame.Active" is="moonduel" timeoutWall="60"/>
+	<WaitUntil watch="Fighting.Round" atLeast="1" timeoutFrames="120"/>
+	<DevCommand line="fighting.dummy MoonDuelGameMode 5 0"/>
+	<Expect watch="Save.Blocked" equals="1"/>
+	<Expect watch="Match.Result" is="Ongoing"/>
+	<Expect watch="Fighting.Drafting" equals="0"/>
+	<Expect watch="Fighting.Training" equals="0"/>
+	<Expect watch="Fighting.PlayerHealth" equals="100"/>
+	<Expect watch="Fighting.OpponentHealth" equals="130"/>
+
+	<!-- ① 2 단 점프: 한 번 뛰면 1.16 m 까지다. 공중에서 위를 새로 넣으면 그 높이를 넘는다 -->
+	<DevCommand line="fighting.place MoonDuelGameMode 3 3"/>
+	<Press slot="Key.W"/>
+	<WaitUntil watch="Fighting.PlayerState" is="Jump" timeoutFrames="10"/>
+	<Release slot="Key.W"/>
+	<WaitUntil watch="Fighting.PlayerHeight" atLeast="0.9" timeoutFrames="30"/>
+	<Press slot="Key.W"/>
+	<WaitUntil watch="Fighting.PlayerHeight" atLeast="1.6" timeoutFrames="30"/>
+	<Release slot="Key.W"/>
+	<WaitUntil watch="Fighting.PlayerState" is="Neutral" timeoutFrames="120"/>
+
+	<!-- ② 공중 대시: 제자리 점프는 거리를 바꾸지 않는다. 공중에서 앞(D)을 두 번 넣으면 1.4 m 를 간다 -->
+	<Press slot="Key.W"/>
+	<WaitUntil watch="Fighting.PlayerState" is="Jump" timeoutFrames="10"/>
+	<Release slot="Key.W"/>
+	<WaitUntil watch="Fighting.PlayerHeight" atLeast="0.5" timeoutFrames="30"/>
+	<Expect watch="Fighting.Distance" near="3" tolerance="0.05"/>
+	<Press slot="Key.D"/>
+	<AdvanceSimulation frames="2"/>
+	<Release slot="Key.D"/>
+	<AdvanceSimulation frames="2"/>
+	<Press slot="Key.D"/>
+	<WaitUntil watch="Fighting.Distance" atMost="1.7" timeoutFrames="20"/>
+	<Release slot="Key.D"/>
+	<WaitUntil watch="Fighting.PlayerState" is="Neutral" timeoutFrames="120"/>
+
+	<!-- ③ 실드: 상대의 강(중단, 16 프레임 발생)을 실드의 지속 프레임(3 .. 14)으로 받아내면 가드 피해(4)도 없다 -->
+	<DevCommand line="fighting.place MoonDuelGameMode 1 0"/>
+	<Store watch="Fighting.PlayerHealth" as="beforeShield"/>
+	<DevCommand line="fighting.dummy MoonDuelGameMode 5 4"/>
+	<WaitUntil watch="Fighting.OpponentState" is="Attacking" timeoutFrames="10"/>
+	<AdvanceSimulation frames="6"/>
+	<Action name="MoonDuel.Shield"/>
+	<WaitUntil watch="Fighting.OpponentState" is="Neutral" timeoutFrames="80"/>
+	<Expect watch="Fighting.PlayerHealth" sameAs="beforeShield"/>
+	<ExpectLog id="Fighting.Event" contains="Blocked - fighter 1, move 'maul', value 0" count="1"/>
+	<WaitUntil watch="Fighting.PlayerState" is="Neutral" timeoutFrames="60"/>
+
+	<!-- ④ 연쇄 제한: 맞은 중(하단, 10)에서 같은 중으로는 캔슬하지 못하고 강(16)으로는 잇는다. 제한이 없으면 중이 두 번 나가 110 에서 멈춘다 -->
+	<DevCommand line="fighting.dummy MoonDuelGameMode 1 0"/>
+	<DevCommand line="fighting.place MoonDuelGameMode 1 0"/>
+	<AdvanceSimulation frames="2"/>
+	<Action name="MoonDuel.Medium"/>
+	<WaitUntil watch="Fighting.ComboHits" atLeast="1" timeoutFrames="30"/>
+	<Expect watch="Fighting.OpponentHealth" equals="120"/>
+	<Action name="MoonDuel.Medium"/>
+	<AdvanceSimulation frames="5"/>
+	<Action name="MoonDuel.Heavy"/>
+	<WaitUntil watch="Fighting.OpponentHealth" equals="104" timeoutFrames="60"/>
+	<WaitUntil watch="Fighting.PlayerState" is="Neutral" timeoutFrames="120"/>
+	<WaitUntil watch="Fighting.OpponentState" is="Neutral" timeoutFrames="120"/>
+
+	<!-- ⑤ 투사체: 뒤(A)+강. 쏜 뒤 날아가는 동안은 체력이 그대로이고, 닿으면 9 를 주고 사라진다 -->
+	<DevCommand line="fighting.place MoonDuelGameMode 3.5 3.5"/>
+	<Expect watch="Fighting.PlayerProjectile" equals="0"/>
+	<Press slot="Key.A"/>
+	<AdvanceSimulation frames="2"/>
+	<Action name="MoonDuel.Heavy"/>
+	<WaitUntil watch="Fighting.PlayerProjectile" atLeast="1" timeoutFrames="30"/>
+	<Release slot="Key.A"/>
+	<Expect watch="Fighting.OpponentHealth" equals="104"/>
+	<WaitUntil watch="Fighting.OpponentHealth" equals="95" timeoutFrames="90"/>
+	<Expect watch="Fighting.PlayerProjectile" equals="0"/>
+	<ExpectLog id="Fighting.Event" contains="Hit - fighter 0, move 'shard', value 9" count="1"/>
+	<WaitUntil watch="Fighting.PlayerState" is="Neutral" timeoutFrames="120"/>
+
+	<!-- ⑥ 훈련: 켜면 대전이 새로 열리고(체력 130), 쓰러질 피해에도 1 이 남았다가 콤보가 끝나면 다시 찬다. 끄면 보통 대전이 새로 열린다 -->
+	<Action name="MoonDuel.Training"/>
+	<WaitUntil watch="Fighting.Training" equals="1" timeoutFrames="10"/>
+	<ExpectLog id="Fighting.TrainingSwitched" count="1"/>
+	<Expect watch="Fighting.OpponentHealth" equals="130"/>
+	<DevCommand line="fighting.place MoonDuelGameMode 1 0"/>
+	<DevCommand line="fighting.health MoonDuelGameMode 1 5"/>
+	<AdvanceSimulation frames="2"/>
+	<Action name="MoonDuel.Medium"/>
+	<WaitUntil watch="Fighting.OpponentHealth" equals="1" timeoutFrames="30"/>
+	<WaitUntil watch="Fighting.OpponentHealth" equals="130" timeoutFrames="60"/>
+	<Expect watch="Fighting.PlayerRounds" equals="0"/>
+	<Expect watch="Match.Result" is="Ongoing"/>
+	<WaitUntil watch="Fighting.PlayerState" is="Neutral" timeoutFrames="60"/>
+	<Action name="MoonDuel.Training"/>
+	<WaitUntil watch="Fighting.Training" equals="0" timeoutFrames="10"/>
+	<ExpectLog id="Fighting.TrainingSwitched" count="2"/>
+	<Expect watch="Fighting.Round" equals="1"/>
+
+	<!-- ⑦ 이기는 판: 두 라운드를 먼저 얻는다 -->
+	<DevCommand line="fighting.place MoonDuelGameMode 1 0"/>
+	<DevCommand line="fighting.health MoonDuelGameMode 1 8"/>
+	<AdvanceSimulation frames="2"/>
+	<Action name="MoonDuel.Medium"/>
+	<WaitUntil watch="Fighting.PlayerRounds" equals="1" timeoutFrames="40"/>
+	<Expect watch="Match.Result" is="Ongoing"/>
+	<ExpectLog id="Fighting.Event" contains="Knockout - fighter 0" count="1"/>
+	<WaitUntil watch="Fighting.Round" equals="2" timeoutFrames="180"/>
+	<Expect watch="Fighting.OpponentHealth" equals="130"/>
+	<DevCommand line="fighting.place MoonDuelGameMode 1 0"/>
+	<DevCommand line="fighting.health MoonDuelGameMode 1 8"/>
+	<AdvanceSimulation frames="2"/>
+	<Action name="MoonDuel.Medium"/>
+	<WaitUntil watch="Match.Result" is="Win" timeoutFrames="60"/>
+	<Expect watch="Fighting.PlayerRounds" equals="2"/>
+	<ExpectLog id="Fighting.Event" contains="Knockout - fighter 0" count="2"/>
+	<ExpectLog id="Fighting.MatchEnd" count="1"/>
+	<!-- 결과를 3 초 보인 뒤 스스로 끝나 허브(입구 씬)로 간다 -->
+	<WaitUntil watch="Minigame.Active" is="none" timeoutFrames="600"/>
+	<WaitUntil watch="Minigame.LastResult" is="win" timeoutWall="60"/>
+	<WaitUntil watch="Scene.Transitioning" equals="0" timeoutWall="60"/>
+	<Expect watch="Scene.ActivePath" isAsset="guid:57d6125ff94a46bfb947271e54e65b52"/>
+	<ExpectLog id="MinigameSubsystem.Finished" contains="'moonduel' finished" count="1"/>
+
+	<!-- ⑧ 지는 판: 다시 들어가, 서서는 막지 못하는 상대의 하단(13)에 두 라운드를 내준다 -->
+	<DevCommand line="minigame.enter moonduel"/>
+	<WaitUntil watch="Minigame.Active" is="moonduel" timeoutWall="60"/>
+	<WaitUntil watch="Fighting.Round" equals="1" timeoutFrames="120"/>
+	<DevCommand line="fighting.dummy MoonDuelGameMode 5 0"/>
+	<Expect watch="Match.Result" is="Ongoing"/>
+	<Expect watch="Fighting.Training" equals="0"/>
+	<Expect watch="Fighting.PlayerRounds" equals="0"/>
+	<DevCommand line="fighting.place MoonDuelGameMode 1 0"/>
+	<DevCommand line="fighting.health MoonDuelGameMode 0 8"/>
+	<AdvanceSimulation frames="2"/>
+	<DevCommand line="fighting.dummy MoonDuelGameMode 5 2"/>
+	<WaitUntil watch="Fighting.Round" equals="2" timeoutFrames="240"/>
+	<Expect watch="Match.Result" is="Ongoing"/>
+	<ExpectLog id="Fighting.Event" contains="Knockout - fighter 1" count="1"/>
+	<DevCommand line="fighting.place MoonDuelGameMode 1 0"/>
+	<DevCommand line="fighting.health MoonDuelGameMode 0 8"/>
+	<AdvanceSimulation frames="2"/>
+	<DevCommand line="fighting.dummy MoonDuelGameMode 5 2"/>
+	<WaitUntil watch="Match.Result" is="Lose" timeoutFrames="60"/>
+	<Expect watch="Fighting.PlayerRounds" equals="0"/>
+	<ExpectLog id="Fighting.Event" contains="Knockout - fighter 1" count="2"/>
+	<ExpectLog id="Fighting.MatchEnd" count="2"/>
+	<WaitUntil watch="Minigame.Active" is="none" timeoutFrames="600"/>
+	<WaitUntil watch="Minigame.LastResult" is="lose" timeoutWall="60"/>
+	<WaitUntil watch="Scene.Transitioning" equals="0" timeoutWall="60"/>
+	<Expect watch="Scene.ActivePath" isAsset="guid:57d6125ff94a46bfb947271e54e65b52"/>
+	<Expect watch="Minigame.LeakCount" equals="0"/>
+	<Variable name="gv_hubAutoPlay" value="0"/>
+	<Pass/>
+</Scenario>

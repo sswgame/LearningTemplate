@@ -33,8 +33,8 @@ namespace sw
     void AccountService::initialize( LoginLogic* pLoginLogic, const AccountServiceDesc& settings )
     {
         // 앞이 틀려도 뒤를 함께 보고 알린다.
-        const bool bPolicyOk   = ConfigRangeUtil::acceptRanges( settings, "AccountService (account kit _server)" );
-        const bool bPresenceOk = ConfigRangeUtil::acceptRanges( settings._presence, "AccountService (account kit _server._presence)" );
+        const bool bPolicyOk   = ConfigRangeUtil::validateRanges( settings, "AccountService (account kit _server)" );
+        const bool bPresenceOk = ConfigRangeUtil::validateRanges( settings._presence, "AccountService (account kit _server._presence)" );
         if ( bPolicyOk == false || bPresenceOk == false )
             return; // 준비되지 않은 서비스로 남는다
         _pLoginLogic = pLoginLogic;
@@ -73,14 +73,14 @@ namespace sw
     bool AccountService::beginLogin( OnlineServerCall<TMethod> call, const OnlineCallContext& context )
     {
         // 한 연결에는 계정 하나만 쓴다. 겹쳐 보낸 로그인은 둘째 완료에서 묶지 못한 채 Ok 를 답해 응답의 세션과 연결의 주체가 갈린다.
-        if ( context._accountID != kInvalidAccountID || _mapLoginConnectionToCall.count( context._connection.packed() ) != 0 )
+        if ( context._accountID != kInvalidAccountID || _mapLoginConnectionToCall.count( context._connection.getPacked() ) != 0 )
         {
             (void)fail( call, OnlineError::kInvalidRequest );
             return false;
         }
-        _mapConnectionToAppeal.erase( context._connection.packed() ); // 새 로그인 시도는 앞 계정의 이의 신청 자격을 거둔다
+        _mapConnectionToAppeal.erase( context._connection.getPacked() ); // 새 로그인 시도는 앞 계정의 이의 신청 자격을 거둔다
         trackLogin( call._callID, PendingCall{ context._connection, SW_TRUE } );
-        _mapLoginConnectionToCall.emplace( context._connection.packed(), call._callID );
+        _mapLoginConnectionToCall.emplace( context._connection.getPacked(), call._callID );
         return true;
     }
 
@@ -198,7 +198,7 @@ namespace sw
     {
         if ( context._accountID != kInvalidAccountID )
             return context._accountID; // 로그인한 계정(채팅 금지 · 매칭 제한)은 제 계정이다
-        const auto appealIt = _mapConnectionToAppeal.find( context._connection.packed() );
+        const auto appealIt = _mapConnectionToAppeal.find( context._connection.getPacked() );
         const bool bGranted = appealIt != _mapConnectionToAppeal.end() && context._now < appealIt->second._expiry;
         return bGranted ? appealIt->second._accountID : kInvalidAccountID;
     }
@@ -274,8 +274,8 @@ namespace sw
 
     void AccountService::onConnectionClosed( OnlineServiceHost& /*host*/, StreamConnectionHandle connection )
     {
-        _mapConnectionToAppeal.erase( connection.packed() );
-        const auto loginIt = _mapLoginConnectionToCall.find( connection.packed() );
+        _mapConnectionToAppeal.erase( connection.getPacked() );
+        const auto loginIt = _mapLoginConnectionToCall.find( connection.getPacked() );
         if ( loginIt == _mapLoginConnectionToCall.end() )
             return;
         if ( _pLoginLogic != nullptr )
@@ -323,9 +323,9 @@ namespace sw
     void AccountService::handleCompletion( OnlineServiceHost& host, const PendingCall& call, const LoginCompletion& completion )
     {
         const uint64 callID          = completion._requestTag;
-        const bool   bConnectionOpen = call._bLogin == SW_TRUE && _mapLoginConnectionToCall.erase( call._connection.packed() ) > 0;
+        const bool   bConnectionOpen = call._bLogin == SW_TRUE && _mapLoginConnectionToCall.erase( call._connection.getPacked() ) > 0;
         if ( bConnectionOpen && completion._suspendedAccountID != kInvalidAccountID )
-            _mapConnectionToAppeal[call._connection.packed()] = AppealGrant{ completion._suspendedAccountID, completion._appealExpiry };
+            _mapConnectionToAppeal[call._connection.getPacked()] = AppealGrant{ completion._suspendedAccountID, completion._appealExpiry };
         if ( respondCommonError( callID, completion._result, completion._grant ) )
             return;
 
@@ -440,7 +440,7 @@ namespace sw
         {
             case OnlineError::kRateLimited:
             {
-                detail.writeVarUint( static_cast<uint64>( grant._retryAfter < Duration::zero() ? 0 : grant._retryAfter.toMilliseconds() ) ); // 손으로 쓰는 자세한 몸은 정수 밀리초다
+                OnlineError::writeRetryAfter( detail, grant._retryAfter );
                 (void)_calls.fail( callID, OnlineError::kRateLimited, &detail );
                 return true;
             }

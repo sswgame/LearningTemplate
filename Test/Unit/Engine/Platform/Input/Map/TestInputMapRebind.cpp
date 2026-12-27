@@ -19,7 +19,7 @@ namespace
         static bool hasChord( const InputMap& map, const utf8* pAction, uint32 bindIndex, Key key, uint8 modifierMask )
         {
             const ActionBinding* pBinding = map.getBinding( hashed_string( pAction ), bindIndex );
-            return pBinding != nullptr && pBinding->_arrSlot[0] == InputSlot::fromKey( key ) && pBinding->_modifierMask == modifierMask;
+            return pBinding != nullptr && pBinding->_arrSlot[0] == InputKey::fromKey( key ) && pBinding->_modifierMask == modifierMask;
         }
     };
     using Util = InputMapRebindTestUtil;
@@ -64,7 +64,7 @@ SW_TEST_CASE( InputMapRebindTest, SwapChangesNothingWhenOneSideCannotChange )
     SW_EXPECT_LOG( "InputMap.RebindBindingNotKeyboard" );
     InputMap    map;
     const uint8 ctrl = static_cast<uint8>( ModifierKey::Ctrl );
-    map.bind( hashed_string( "Pad" ), InputSlot::fromGamepadButton( GamepadButton::RightShoulder, 0 ), ActionTrigger::Pressed, hashed_string( "Gameplay" ) );
+    map.bind( hashed_string( "Pad" ), InputKey::fromGamepadButton( GamepadButton::RightShoulder, 0 ), ActionTrigger::Pressed, hashed_string( "Gameplay" ) );
     map.bindShortcut( hashed_string( "B" ), Key::B, ctrl, ActionTrigger::Pressed, hashed_string( "Gameplay" ) );
 
     SW_EXPECT_FALSE( map.swapKeyShortcut( hashed_string( "Pad" ), 0, hashed_string( "B" ), Key::B, ctrl ) );
@@ -91,7 +91,7 @@ SW_TEST_CASE( InputMapRebindTest, RemoveBindingKeepsTheListsAligned )
     SW_EXPECT_TRUE( Util::hasChord( map, "Jump", 1, Key::C, 0 ) );
     const ActionBinding* pDefault = map.getDefaultBinding( action, 1 );
     SW_REQUIRE_NOT_NULL( pDefault );
-    SW_EXPECT_TRUE( pDefault->_arrSlot[0] == InputSlot::fromKey( Key::C ) );
+    SW_EXPECT_TRUE( pDefault->_arrSlot[0] == InputKey::fromKey( Key::C ) );
 }
 
 // 지운 액션의 핸들은 무효이고, 같은 이름을 다시 만들면 비어 있는 새 액션이다. 남은 액션의 순서(저장 순서)는 그대로다.
@@ -140,7 +140,7 @@ SW_TEST_CASE( InputMapRebindTest, OverrideRemovesTheConflictingBinding )
     map.bind( hashed_string( "Jump" ), Key::A, ActionTrigger::Pressed, hashed_string( "Gameplay" ) );
     map.bind( hashed_string( "Fire" ), Key::B, ActionTrigger::Pressed, hashed_string( "Gameplay" ) );
 
-    SW_REQUIRE_TRUE( map.rebindWithResolution( hashed_string( "Jump" ), InputSlot::fromKey( Key::B ), ConflictResolution::Override ) );
+    SW_REQUIRE_TRUE( map.rebindWithResolution( hashed_string( "Jump" ), InputKey::fromKey( Key::B ), ConflictResolution::Override ) );
 
     SW_EXPECT_TRUE( Util::hasChord( map, "Jump", 0, Key::B, 0 ) );
     SW_EXPECT_EQUAL( uint32{ 0 }, map.getBindingCount( hashed_string( "Fire" ) ) );
@@ -154,13 +154,13 @@ SW_TEST_CASE( InputMapRebindTest, AddSecondaryKeepsTheListsAligned )
     map.bind( hashed_string( "Jump" ), Key::A, ActionTrigger::Pressed, hashed_string( "Gameplay" ) );
     map.bind( hashed_string( "Fire" ), Key::B, ActionTrigger::Pressed, hashed_string( "Gameplay" ) );
 
-    SW_REQUIRE_TRUE( map.rebindWithResolution( hashed_string( "Jump" ), InputSlot::fromKey( Key::B ), ConflictResolution::AddSecondary ) );
+    SW_REQUIRE_TRUE( map.rebindWithResolution( hashed_string( "Jump" ), InputKey::fromKey( Key::B ), ConflictResolution::AddSecondary ) );
 
     SW_REQUIRE_EQUAL( uint32{ 2 }, map.getBindingCount( hashed_string( "Jump" ) ) );
     SW_EXPECT_TRUE( Util::hasChord( map, "Jump", 1, Key::B, 0 ) );
     const ActionBinding* pDefault = map.getDefaultBinding( hashed_string( "Jump" ), 1 );
     SW_REQUIRE_NOT_NULL( pDefault );
-    SW_EXPECT_TRUE( pDefault->_arrSlot[0] == InputSlot::fromKey( Key::B ) );
+    SW_EXPECT_TRUE( pDefault->_arrSlot[0] == InputKey::fromKey( Key::B ) );
 }
 
 // 트리거 바꾸기도 다른 속성 편집처럼 기본 목록에 쓴다. 쓰지 않으면 되돌리기가 트리거만 옛 값으로 돌린다.
@@ -182,7 +182,7 @@ SW_TEST_CASE( InputMapRebindTest, CallbackRemovingAnotherActionSkipsIt )
     InputSubsystem input;
     SW_REQUIRE_TRUE( input.initialize( sw::test::InputTestUtil::makeSettings() ) );
     InputMap map;
-    map.setInputManager( &input );
+    map.setInputSubsystem( &input );
     map.bind( hashed_string( "First" ), Key::Z, ActionTrigger::Pressed, hashed_string( "Gameplay" ) );
     map.bind( hashed_string( "Second" ), Key::Z, ActionTrigger::Pressed, hashed_string( "Gameplay" ) );
 
@@ -211,11 +211,11 @@ SW_TEST_CASE( InputMapRebindTest, FindFirstBindingFollowsOrderAndDevice )
     InputMap            map;
     const hashed_string action( "Jump" );
     map.bind( action, Key::A, ActionTrigger::Pressed, hashed_string( "Gameplay" ) );
-    map.bind( action, InputSlot::fromGamepadButton( GamepadButton::RightShoulder, 0 ), ActionTrigger::Pressed, hashed_string( "Gameplay" ) );
+    map.bind( action, InputKey::fromGamepadButton( GamepadButton::RightShoulder, 0 ), ActionTrigger::Pressed, hashed_string( "Gameplay" ) );
 
     const ActionBinding* pAny = map.findFirstBinding( action, &ActionBinding::isButton, nullopt );
     SW_REQUIRE_NOT_NULL( pAny );
-    SW_EXPECT_TRUE( pAny->_arrSlot[0] == InputSlot::fromKey( Key::A ) );
+    SW_EXPECT_TRUE( pAny->_arrSlot[0] == InputKey::fromKey( Key::A ) );
     const ActionBinding* pPad = map.findFirstBinding( action, &ActionBinding::isButton, InputDeviceKind::Gamepad );
     SW_REQUIRE_NOT_NULL( pPad );
     SW_EXPECT_TRUE( pPad->_arrSlot[0]._deviceKind == InputDeviceKind::Gamepad );

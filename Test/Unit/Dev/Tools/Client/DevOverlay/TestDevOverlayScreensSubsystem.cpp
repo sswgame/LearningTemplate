@@ -102,7 +102,7 @@ SW_TEST_CASE( DevOverlayScreensSubsystemTest, OpenTickPaintClose )
     DevOverlayOwnedScreen owned = harness._overlay.open( sw::make_unique<TrackedDevScreen>( tickCount, bDestroyed ) );
     SW_EXPECT_TRUE( owned.isHeld() );
     SW_REQUIRE_NOT_NULL( owned.find() );
-    SW_EXPECT_TRUE( owned.find()->getUISystem() == nullptr ); // 게임 UI 스택에 들지 않는다
+    SW_EXPECT_TRUE( owned.find()->getUISubsystem() == nullptr ); // 게임 UI 스택에 들지 않는다
 
     harness.tickFrame();
     SW_EXPECT_EQUAL( uint32( 1 ), tickCount );

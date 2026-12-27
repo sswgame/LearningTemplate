@@ -12,6 +12,7 @@
 #include "Core/Container/vector.h"
 #include "Core/Time/TimePoint.h"
 
+#include "Game/Framework/Runtime/Gameplay/Inventory/ItemWorkshop.h"
 #include "Game/Framework/Runtime/Online/Ledger/LedgerTransferRequest.h"
 #include "Game/Framework/Runtime/Online/Service/OnlineLimit.h"
 #include "Game/Framework/Runtime/Online/Service/OnlineMethodTable.h"
@@ -23,7 +24,7 @@ namespace sw
 {
     /** @brief 경제 서비스 메서드 이름입니다. 열거자 순서가 와이어 번호(`OnlineMethodTable`)이고, 이름의 snake_case 가 지표 라벨입니다. 새 메서드는 `Count` 앞에만 더합니다. */
     ENUM()
-    enum class EconomyMethodName : uint8
+    enum class EconomyMethodID : uint8
     {
         GetWallet,
         GetHistory,
@@ -40,20 +41,18 @@ namespace sw
         BuyFromMarket,
         CancelListing,
         BrowseMarket,
+        UseWorkshop,
         Count,
     };
 
     /** @brief 경제 알림 이름입니다. 열거자 순서가 와이어 번호(`OnlineMethodTable`)입니다. 새 알림은 `Count` 앞에만 더합니다. */
     ENUM()
-    enum class EconomyPushName : uint8
+    enum class EconomyPushID : uint8
     {
         BalanceChanged,
         Count,
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 경제 요청의 결과입니다. 와이어 값이므로 순서를 바꾸지 않고 새 값은 끝에만 추가합니다. */
     ENUM()
     enum class EconomyResult : uint8
@@ -67,7 +66,7 @@ namespace sw
         ReceiptInvalid,    ///< 서명, 형식, 상품이 맞지 않거나 모르는 스토어이거나 허락하지 않은 샌드박스이다
         ReceiptRefunded,   ///< 환불되었거나 취소된 거래이다
         ReceiptPending,    ///< 스토어에 닿지 못했다. 같은 영수증으로 다시 시도한다
-        AlreadyRedeemed,   ///< 이미 지급한 영수증이다(다른 계정이 받았거나, 분개가 보존 정리로 지워졌거나, 지급 전 부분 환불로 내용이 달라진 재전송). 다시 내도 더 받지 못한다
+        AlreadyRedeemed,   ///< 이미 지급한 영수증이다(다른 계정이 받았거나, 분개가 보존 정리로 지워졌거나, 지급한 뒤 상품 카탈로그가 바뀌었거나, 지급 전 부분 환불로 내용이 달라진 재전송). 다시 내도 더 받지 못한다
         AlreadyRefunded,   ///< 이미 환불되었거나 청약철회한 거래이다
         WithdrawalExpired, ///< 청약철회 기한(구매 뒤 7일)이 지났다
         NotPurchaser,      ///< 다른 계정이 받은 거래이거나 받은 적이 없는 거래이다. 영수증의 구매자가 이 계정이 아닐 때도 쓴다
@@ -87,7 +86,11 @@ namespace sw
         OwnListing,        ///< 자기 등록은 살 수 없다
         NotListable,       ///< 거래소에 올릴 수 없는 자산(화폐 · 양도 불가)이다
         MarketClosed,      ///< 이 서버는 거래소를 열지 않았다(설정 `_market`)
-        Count
+        WorkshopClosed,    ///< 이 서버는 작업장을 열지 않았다(설정 `_workshop`)
+        ItemNotOwned,      ///< 이 계정이 가진 장비 개체가 아니다. 없는 id 와 남의 것을 가르지 않는다
+        ActionNotAllowed,  ///< 그 장비에 할 수 없는 일이다(마지막 강화 단계 · 조건이 안 맞는 진화 · 되돌릴 형태 없음 · 닳지 않는 장비 · 이미 온전함)
+        ItemUsed,          ///< 환불할 장비를 이미 썼거나(강화 · 마모 · 진화 · 양도) 지금 가방에 없다
+        Count,
     };
 
     /**
@@ -107,20 +110,14 @@ namespace sw
     {
         [[nodiscard]] static constexpr bool isRetryable( EconomyResult result ) { return result == EconomyResult::ReceiptPending; }
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 거래소 메시지의 상한입니다. 메시지 형식이 `EconomyProtocol` 보다 먼저 선언돼 따로 둡니다. */
     struct EconomyListingLimit
     {
         static constexpr int32 kMaxListingIDSize = 48; ///< 등록 id 는 판 사람 id 와 멱등 키 128 비트의 16 진이다
         static constexpr int32 kMaxPageCount     = 100;
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 구매 요청입니다. */
     REFLECT()
     struct EconomyPurchaseRequest
@@ -131,10 +128,7 @@ namespace sw
         PROPERTY( Min = 1, Max = 1000 )
         int32 _count{ 1 };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 영수증 지급 요청입니다. */
     REFLECT()
     struct EconomyRedeemRequest
@@ -145,10 +139,7 @@ namespace sw
         PROPERTY( MaxCount = EconomyProtocol::kMaxReceiptPayloadSize )
         string _payload{}; ///< 스토어가 준 영수증이다. 서명된 JWS, 구매 토큰, 주문 id 가 해당하며 그 뜻은 제공자가 안다. Apple JWS 는 수 KB 이다
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 청약철회 요청입니다. 지급 응답의 스토어와 거래 id 를 그대로 보냅니다. */
     REFLECT()
     struct EconomyWithdrawRequest
@@ -159,10 +150,7 @@ namespace sw
         PROPERTY( MaxCount = LedgerConstant::kMaxTokenBytes )
         string _transactionID{}; ///< 상한은 `LedgerConstant::kMaxTokenBytes` 와 같다
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 내역 요청입니다. */
     REFLECT()
     struct EconomyHistoryRequest
@@ -173,10 +161,7 @@ namespace sw
         PROPERTY( Min = 1, Max = EconomyProtocol::kMaxHistoryCount )
         int32 _maxCount{ 20 };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 상점 구매 환불 요청입니다. 내역 항목의 `_purchaseKey` 를 그대로 보냅니다. */
     REFLECT()
     struct EconomyRefundRequest
@@ -266,10 +251,34 @@ namespace sw
         PROPERTY( Min = 1 )
         int64 _amount{ 1 };
     };
-} // namespace sw
 
-namespace sw
-{
+    /** @brief 작업장이 장비 개체에 하는 일입니다. 와이어 값이라 순서를 바꾸지 않고 새 값은 `Count` 앞에만 더합니다. */
+    ENUM()
+    enum class EconomyWorkshopAction : uint8
+    {
+        Enhance = 0, ///< 강화. 재료 · 값은 아이템 카탈로그의 강화 표가, 성패는 서버 난수가 정한다
+        Evolve,      ///< `_targetID` 로 진화. 조건은 서버의 강화 단계로 본다
+        Devolve,     ///< 앞 형태로 되돌리기. 재료는 돌려주지 않는다
+        Wear,        ///< `_wear` 만큼 닳았다는 보고. 내구도를 줄이기만 한다
+        Repair,      ///< 값을 치르고 내구도를 끝까지 채운다
+        Count,
+    };
+
+    /** @brief 작업장 요청입니다. 클라이언트는 개체와 할 일만 고르고 결과 상태 · 값 · 확률은 서버가 정합니다. */
+    REFLECT()
+    struct EconomyWorkshopRequest
+    {
+        REFLECT_BODY();
+        PROPERTY()
+        LedgerAssetID _assetID{}; ///< 장비 개체 `item.<정의>-<16 진 16>`
+        PROPERTY()
+        LedgerAssetID _targetID{}; ///< Evolve 만. 고른 분기의 아이템 정의 `item.<정의>`
+        PROPERTY( Min = 0.0 )
+        float32 _wear{ 0.0f }; ///< Wear 만. 한 번의 상한은 서버 설정(`_maxWearPerReport`)이다
+        PROPERTY()
+        EconomyWorkshopAction _action{ EconomyWorkshopAction::Enhance };
+    };
+
     /** @brief 내역 한 줄입니다. 이 계정 쪽의 자산별 순변화이며 `_amount` 가 음수이면 나간 것입니다. */
     REFLECT()
     struct EconomyHistoryEntry
@@ -286,10 +295,7 @@ namespace sw
         PROPERTY( MaxCount = LedgerConstant::kMaxJournalKeySize )
         string _purchaseKey{}; ///< 환불 요청에 보낼 키. 상점 구매(`shop.buy`) 줄만 채운다
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 한도 있는 상품 하나를 이번 주기에 산 수입니다. */
     REFLECT()
     struct EconomyPurchaseUse
@@ -312,6 +318,10 @@ namespace sw
         int64 _monthPaid{ 0 }; ///< 이번 달(UTC)에 결제한 금액(상품 `payAmount` 의 합). 미성년 월 한도는 클라이언트가 이 값으로 판정한다
         PROPERTY( MaxCount = OnlineLimit::kMaxBalanceCount )
         vector<EconomyPurchaseUse> _listPurchaseUse{}; ///< 한도 있는 상품 가운데 이번 주기에 산 것만. 남은 수는 화면이 상품 표의 `limit` 에서 뺀다
+        PROPERTY( MaxCount = OnlineLimit::kMaxBalanceCount )
+        vector<LedgerItem> _listItem{}; ///< 가진 장비 개체(`ItemInstance` 잔액)의 상태
+        PROPERTY( Min = 0.0 )
+        float32 _maxWearPerReport{ 0.0f }; ///< 마모 보고(`EconomyWorkshopAction::Wear`) 한 번의 상한. 0 이면 작업장이 닫혀 보고하지 않는다
     };
 
     /** @brief 내역(`GetHistory`)의 응답입니다. */
@@ -399,10 +409,24 @@ namespace sw
         PROPERTY( Min = 0, Max = 1 )
         uint8 _bReplayed{ SW_FALSE }; ///< 같은 멱등 키의 지난 결과이다
     };
-} // namespace sw
 
-namespace sw
-{
+    /** @brief 작업장(`UseWorkshop`)의 응답입니다. */
+    REFLECT()
+    struct EconomyWorkshopReply
+    {
+        REFLECT_BODY();
+        PROPERTY( MaxCount = OnlineLimit::kMaxBalanceCount )
+        vector<LedgerBalance> _listBalance{}; ///< 바뀐 잔액만 담는다(값 · 재료 · 사라지거나 새로 생긴 개체)
+        PROPERTY()
+        LedgerItem _item{}; ///< 일이 끝난 뒤의 개체. 진화 · 되돌리기는 새 id 이고, 강화가 장비를 파괴했으면 빈 id 다
+        PROPERTY()
+        EconomyResult _result{ EconomyResult::Ok };
+        PROPERTY()
+        EnhanceResult _enhance{ EnhanceResult::None }; ///< 강화의 결과
+        PROPERTY( Min = 0, Max = 1 )
+        uint8 _bReplayed{ SW_FALSE }; ///< 같은 멱등 키의 지난 결과이다
+    };
+
     /** @brief 잔액 변경 알림의 본문입니다. 바뀐 자산의 잔액 절댓값을 싣습니다. 서버 간 push 중계에도 실립니다. */
     REFLECT()
     struct SW_KIT_API EconomyBalanceChanged
@@ -412,43 +436,38 @@ namespace sw
         PROPERTY( MaxCount = OnlineLimit::kMaxBalanceCount )
         vector<LedgerBalance> _listBalance{}; ///< 상한은 `OnlineLimit::kMaxBalanceCount` 와 같다
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief Economy 메서드 표입니다. 번호는 열거자 순서에서 나오고, 요청 · 응답의 짝과 호출 규칙은 서술자가 정합니다. */
-    struct EconomyMethod : OnlineMethodTable<EconomyMethodName, OnlineMethodRange::kEconomy, EconomyPushName>
+    struct EconomyMethod : OnlineMethodTable<EconomyMethodID, OnlineMethodRange::kEconomy, EconomyPushID>
     {
-        using GetWallet        = Method<MethodName::GetWallet, OnlineNoBody, EconomyWalletReply, OnlineMethodFlag::ReadOnly>;
-        using GetHistory       = Method<MethodName::GetHistory, EconomyHistoryRequest, EconomyHistoryReply, OnlineMethodFlag::ReadOnly>;
-        using Purchase         = Method<MethodName::Purchase, EconomyPurchaseRequest, EconomyPurchaseReply, OnlineMethodFlag::RequiresIdempotencyKey>;
-        using RedeemReceipt    = Method<MethodName::RedeemReceipt, EconomyRedeemRequest, EconomyRedeemReply, OnlineMethodFlag::RequiresIdempotencyKey>;
-        using WithdrawPurchase = Method<MethodName::WithdrawPurchase, EconomyWithdrawRequest, EconomyWithdrawReply, OnlineMethodFlag::RequiresIdempotencyKey>; ///< 유상 구매 청약철회이다. 기한 안에 쓰지 않은 만큼 회수한다. 분개 키가 거래 id 라 다시 보내도 한 번만 적용된다
-        using BalanceChanged   = Push<PushName::BalanceChanged, EconomyBalanceChanged>;                                                                        ///< 이 키트의 요청 밖에서 잔액이 바뀌었다(우편 수령, 거래 정산, GM 지급 · 회수, 환불 회수). 클라이언트는 캐시를 그 값으로 덮는다
+        using GetWallet        = Method<MethodID::GetWallet, OnlineNoBody, EconomyWalletReply, OnlineMethodFlag::ReadOnly>;
+        using GetHistory       = Method<MethodID::GetHistory, EconomyHistoryRequest, EconomyHistoryReply, OnlineMethodFlag::ReadOnly>;
+        using Purchase         = Method<MethodID::Purchase, EconomyPurchaseRequest, EconomyPurchaseReply, OnlineMethodFlag::RequiresIdempotencyKey>;
+        using RedeemReceipt    = Method<MethodID::RedeemReceipt, EconomyRedeemRequest, EconomyRedeemReply, OnlineMethodFlag::RequiresIdempotencyKey>;
+        using WithdrawPurchase = Method<MethodID::WithdrawPurchase, EconomyWithdrawRequest, EconomyWithdrawReply, OnlineMethodFlag::RequiresIdempotencyKey>; ///< 유상 구매 청약철회이다. 기한 안에 쓰지 않은 만큼 회수한다. 분개 키가 거래 id 라 다시 보내도 한 번만 적용된다
+        using BalanceChanged   = Push<PushID::BalanceChanged, EconomyBalanceChanged>;                                                                        ///< 이 키트의 요청 밖에서 잔액이 바뀌었다(우편 수령, 거래 정산, GM 지급 · 회수, 환불 회수). 클라이언트는 캐시를 그 값으로 덮는다
         // 계정 공유 창고 — 저장 단위는 서버 원장의 맡김 보유자라 캐릭터 세이브를 되돌려도 늘지 않는다
-        using GetStash      = Method<MethodName::GetStash, OnlineNoBody, EconomyStashReply, OnlineMethodFlag::ReadOnly>;
-        using StashDeposit  = Method<MethodName::StashDeposit, EconomyStashMoveRequest, EconomyStashReply, OnlineMethodFlag::RequiresIdempotencyKey>;
-        using StashWithdraw = Method<MethodName::StashWithdraw, EconomyStashMoveRequest, EconomyStashReply, OnlineMethodFlag::RequiresIdempotencyKey>;
-        using StashExpand   = Method<MethodName::StashExpand, OnlineNoBody, EconomyStashReply, OnlineMethodFlag::RequiresIdempotencyKey>; ///< 값은 서버 설정이 정한다
+        using GetStash      = Method<MethodID::GetStash, OnlineNoBody, EconomyStashReply, OnlineMethodFlag::ReadOnly>;
+        using StashDeposit  = Method<MethodID::StashDeposit, EconomyStashMoveRequest, EconomyStashReply, OnlineMethodFlag::RequiresIdempotencyKey>;
+        using StashWithdraw = Method<MethodID::StashWithdraw, EconomyStashMoveRequest, EconomyStashReply, OnlineMethodFlag::RequiresIdempotencyKey>;
+        using StashExpand   = Method<MethodID::StashExpand, OnlineNoBody, EconomyStashReply, OnlineMethodFlag::RequiresIdempotencyKey>; ///< 값은 서버 설정이 정한다
         // 상점 환불 · 선물, 거래소(위탁 판매) — 결과와 바뀐 잔액은 구매와 같은 응답이다
-        using RefundPurchase = Method<MethodName::RefundPurchase, EconomyRefundRequest, EconomyPurchaseReply, OnlineMethodFlag::RequiresIdempotencyKey>;
-        using GiftPurchase   = Method<MethodName::GiftPurchase, EconomyGiftRequest, EconomyPurchaseReply, OnlineMethodFlag::RequiresIdempotencyKey>;
-        using SellOnMarket   = Method<MethodName::SellOnMarket, EconomySellRequest, EconomyPurchaseReply, OnlineMethodFlag::RequiresIdempotencyKey>;
-        using BuyFromMarket  = Method<MethodName::BuyFromMarket, EconomyListingRequest, EconomyPurchaseReply, OnlineMethodFlag::RequiresIdempotencyKey>;
-        using CancelListing  = Method<MethodName::CancelListing, EconomyListingRequest, EconomyPurchaseReply, OnlineMethodFlag::RequiresIdempotencyKey>;
-        using BrowseMarket   = Method<MethodName::BrowseMarket, EconomyMarketRequest, EconomyMarketReply, OnlineMethodFlag::ReadOnly>;
+        using RefundPurchase = Method<MethodID::RefundPurchase, EconomyRefundRequest, EconomyPurchaseReply, OnlineMethodFlag::RequiresIdempotencyKey>;
+        using GiftPurchase   = Method<MethodID::GiftPurchase, EconomyGiftRequest, EconomyPurchaseReply, OnlineMethodFlag::RequiresIdempotencyKey>;
+        using SellOnMarket   = Method<MethodID::SellOnMarket, EconomySellRequest, EconomyPurchaseReply, OnlineMethodFlag::RequiresIdempotencyKey>;
+        using BuyFromMarket  = Method<MethodID::BuyFromMarket, EconomyListingRequest, EconomyPurchaseReply, OnlineMethodFlag::RequiresIdempotencyKey>;
+        using CancelListing  = Method<MethodID::CancelListing, EconomyListingRequest, EconomyPurchaseReply, OnlineMethodFlag::RequiresIdempotencyKey>;
+        using BrowseMarket   = Method<MethodID::BrowseMarket, EconomyMarketRequest, EconomyMarketReply, OnlineMethodFlag::ReadOnly>;
+        using UseWorkshop    = Method<MethodID::UseWorkshop, EconomyWorkshopRequest, EconomyWorkshopReply, OnlineMethodFlag::RequiresIdempotencyKey>; ///< 장비 강화 · 진화 · 내구도. 재시도는 저장된 응답을 받아 다시 굴리지 않는다
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 경제 분개 키 범위(`<접두><스토어 이름>`)의 종류입니다. 접두 표는 `EconomyProtocol.cpp` 하나이고, 저장된 분개 키의 글 꼴이라 접두는 바꾸지 않는다. */
     enum class EconomyJournalScope : uint8
     {
         Receipt = 0, ///< `rcpt.`. 영수증 지급
         Refund,      ///< `refund.`. 스토어 환불 회수
         Withdraw,    ///< `withdraw.`. 청약철회
-        Count
+        Count,
     };
 
     /**
@@ -458,7 +477,7 @@ namespace sw
      */
     struct SW_KIT_API EconomyProtocol
     {
-        using Table        = OnlineProtocolTable<EconomyMethod, OnlineMethodList<EconomyMethod::GetWallet, EconomyMethod::GetHistory, EconomyMethod::Purchase, EconomyMethod::RedeemReceipt, EconomyMethod::WithdrawPurchase, EconomyMethod::GetStash, EconomyMethod::StashDeposit, EconomyMethod::StashWithdraw, EconomyMethod::StashExpand, EconomyMethod::RefundPurchase, EconomyMethod::GiftPurchase, EconomyMethod::SellOnMarket, EconomyMethod::BuyFromMarket, EconomyMethod::CancelListing, EconomyMethod::BrowseMarket>, OnlinePushList<EconomyMethod::BalanceChanged>>;
+        using Table        = OnlineProtocolTable<EconomyMethod, OnlineMethodList<EconomyMethod::GetWallet, EconomyMethod::GetHistory, EconomyMethod::Purchase, EconomyMethod::RedeemReceipt, EconomyMethod::WithdrawPurchase, EconomyMethod::GetStash, EconomyMethod::StashDeposit, EconomyMethod::StashWithdraw, EconomyMethod::StashExpand, EconomyMethod::RefundPurchase, EconomyMethod::GiftPurchase, EconomyMethod::SellOnMarket, EconomyMethod::BuyFromMarket, EconomyMethod::CancelListing, EconomyMethod::BrowseMarket, EconomyMethod::UseWorkshop>, OnlinePushList<EconomyMethod::BalanceChanged>>;
         using MessageTypes = Table::MessageTypes;
         using ResultName   = EconomyResult;
 

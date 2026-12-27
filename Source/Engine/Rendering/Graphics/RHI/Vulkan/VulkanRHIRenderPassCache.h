@@ -11,6 +11,7 @@
 #include "Core/Concurrency/mutex.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
+#include "Core/Memory/MemoryTag.h"
 
 #include "Engine/Base/EngineMinimal.h"
 #include "Engine/Rendering/Graphics/Core/RenderState.h"
@@ -29,16 +30,20 @@ namespace sw
     class VulkanRHIRenderPassCache
     {
     public:
+        /** @brief 두 표의 칸을 세는 용도입니다. PSO 를 만든 쪽(렌더러 · 에디터 UI 백엔드)의 태그로 세지 않는다. */
+        static constexpr MemoryTag kMemoryTag = MemoryTag::RenderCPU;
+
         /**
          * @brief VkRenderPass 하나의 디스크립터입니다. 렌더패스를 만드는 모든 곳이 이것을 채워 `createFromKey` 에 넘깁니다.
          * @details 스왑체인(CLEAR/LOAD), 공용 오프스크린, 포맷별 오프스크린, PSO 호환용, 합성 프레임버퍼, desc 기반 생성이
          *          모두 이것으로 `VkAttachmentDescription` 과 서브패스 의존성을 만듭니다(곳마다 손으로 적으면 의존성 마스크가
-         *          조금씩 달라지고 한 곳을 고칠 때 나머지를 빠뜨립니다). 단일 서브패스, 샘플 1,
-         *          곳마다 다른 것(포맷, loadOp, storeOp, 레이아웃)만 필드입니다. 깊이 첨부의 스텐실은 깊이와 같은 loadOp · storeOp 입니다.
+         *          조금씩 달라지고 한 곳을 고칠 때 나머지를 빠뜨립니다). 단일 서브패스이고,
+         *          곳마다 다른 것(포맷, 샘플 수, loadOp, storeOp, 레이아웃)만 필드입니다. 모든 첨부의 샘플 수가 같습니다. 깊이 첨부의 스텐실은 깊이와 같은 loadOp · storeOp 입니다.
          */
         struct VulkanRenderPassKey
         {
             uint32 _colorCount{ 0 };
+            uint32 _sampleCount{ 1 };                              ///< 첨부의 샘플 수(`RHITextureDesc::_sampleCount`)
             uint32 _arrColorFormat[kMaxColorAttachments]{};        ///< VkFormat
             uint32 _arrColorLoadOp[kMaxColorAttachments]{};        ///< VkAttachmentLoadOp
             uint32 _arrColorStoreOp[kMaxColorAttachments]{};       ///< VkAttachmentStoreOp
@@ -142,9 +147,10 @@ namespace sw
             uint32 _colorCount{ 1 };
             uint32 _arrColorFormat[kMaxColorAttachments]{}; ///< VkFormat
             uint32 _depthFormat{ 0 };                       ///< VkFormat; 0 = 깊이 없음
+            uint32 _sampleCount{ 1 };                       ///< 샘플 수가 다른 렌더패스는 호환되지 않는다
 
             /** @brief 해시와 비교가 함께 쓰는 칸 나열입니다(색 형식 밖). 칸을 더하면 여기만 고친다. */
-            auto getHeadKey() const { return std::make_tuple( _depthFormat, _colorCount ); }
+            auto getHeadKey() const { return std::make_tuple( _depthFormat, _colorCount, _sampleCount ); }
             /** @brief 키가 같으면 true 를 반환합니다. */
             bool operator==( const PipelineKey& other ) const;
             /** @brief 키의 해시를 반환합니다(`DefaultHash` 가 부른다). */
@@ -164,7 +170,7 @@ namespace sw
         VkRenderPass ensurePipelineRenderPass( VkDevice device, const PipelineKey& key, const VulkanRenderPassKey& passKey );
 
         /** @brief 캐시된 합성 프레임버퍼를 키로만 찾습니다(첨부 뷰를 풀지 않는다). 없으면 false 입니다. */
-        [[nodiscard]] bool tryFindComposite( const CompositeKey& key, CompositeRecord& outRecord ) const;
+        [[nodiscard]] bool tryGetComposite( const CompositeKey& key, CompositeRecord& outRecord ) const;
         /**
          * @brief 합성 프레임버퍼를 키로 찾고, 없으면 passKey 와 첨부 뷰로 렌더패스와 프레임버퍼를 만들어 넣습니다.
          * @details 조회와 생성이 한 임계 구역입니다. RenderGraph::executeParallel 이 여러 스레드에서 동시에 beginRenderPass 를

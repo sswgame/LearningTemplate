@@ -9,9 +9,11 @@
 #include "Game/Framework/Kits/Feature/Online/Economy/Server/EconomyMarketLogic.h"
 #include "Game/Framework/Kits/Feature/Online/Economy/Server/EconomyStoreLogic.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/ItemCatalog.h"
-#include "Game/Framework/Runtime/Online/Ledger/Server/Ledger.h"
+#include "Game/Framework/Runtime/Online/Ledger/Server/LedgerStore.h"
 #include "Game/Framework/Runtime/Online/Store/Server/MemoryServiceStore.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceRecordCodec.h"
+#include "Game/Framework/Runtime/Online/Store/Server/ServiceTTLRule.h"
+#include "Game/Framework/Runtime/Online/Store/ServiceKey.h"
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Game/Framework/Runtime/Online/Ledger/OpenLedgerPolicy.h"
@@ -169,6 +171,16 @@ SW_TEST_CASE( EconomyPurchaseTest, RefusalsChangeNothing )
     SW_EXPECT_EQUAL( fixture.database.computeContentHash(), hashBefore );
 }
 
+/** @brief [EconomyPurchaseTest] 장비 개체 id 를 지급에 적은 상품은 읽는 자리에서 거절한다. 개체는 상태를 적는 발행으로만 생긴다 */
+SW_TEST_CASE( EconomyPurchaseTest, CatalogRejectsItemInstances )
+{
+    SW_EXPECT_LOG( "OfferCatalog.OfferMalformedNeedsGrants" );
+    OfferCatalog offers;
+    SW_EXPECT_FALSE( offers.loadFromDetachedText(
+        R"(<OfferCatalog><Offer id="blade"><Price asset="cur.gold" amount="1"/><Grant asset="item.blade_rune-0000000000000001" amount="1"/></Offer></OfferCatalog>)", "test" ) );
+    SW_EXPECT_TRUE( offers.getOffers().empty() );
+}
+
 /**
  * @brief [EconomyPurchaseTest] 상품 · 화폐 카탈로그는 원장 형식이 아닌 자산 id(대문자 · 빈 글 · 빠진 속성)를 읽는 자리에서 거절하고, 그런 행이 하나라도 있으면 파일째 받지 않는다
  * @details 틀린 행만 빼고 뜨면 가격표의 상품이 소리 없이 사라진다.
@@ -252,9 +264,9 @@ namespace
     constexpr uint64 kOtherAccount = 43;
 
     /** @brief 칸 1 개에서 시작해 100 골드로 한 번(1 칸) 늘리는 창고 정책입니다. */
-    EconomyStashPolicy makeStashPolicy()
+    EconomyStashSettings makeStashPolicy()
     {
-        EconomyStashPolicy policy;
+        EconomyStashSettings policy;
         policy._baseSlotCount     = 1;
         policy._slotsPerExpansion = 1;
         policy._maxExpansionCount = 1;
@@ -327,6 +339,173 @@ SW_TEST_CASE( EconomyPurchaseTest, StashRefusesOtherAccountsAndPaidCurrency )
     SW_EXPECT_EQUAL( fixture.database.computeContentHash(), hashDeposited );
 }
 
+/** @brief [EconomyPurchaseTest] 귀속 장비는 본인 창고에는 맡기고 되찾지만 다른 계정으로는 옮기지 못한다. 지갑은 가진 장비의 상태를 함께 싣는다 */
+SW_TEST_CASE( EconomyPurchaseTest, BoundEquipmentUsesOwnStashOnly )
+{
+    Fixture             fixture;
+    const LedgerAssetID blade = LedgerAssetID::parseOrEmpty( "item.blade_rune-0000000000000001" );
+    LedgerItemState     state;
+    state._enhanceLevel                = 3;
+    state._bBound                      = SW_TRUE;
+    LedgerTransferRequest mint         = LedgerTransferRequest::makeWithoutPolicy();
+    mint._journalKey                   = "test/mint/blade";
+    mint._reason                       = "test.mint";
+    mint.addPosting( LedgerHolder::makeMint(), LedgerHolder::makeAccount( kBuyer ), blade, 1 );
+    mint._listMintItem.push_back( LedgerItem{ blade, state } );
+    LedgerTransferResult result;
+    SW_REQUIRE_TRUE( LedgerStore::executeTransfer( fixture.database, mint, result ) == LedgerResult::Ok );
+
+    EconomyWalletReply wallet;
+    SW_REQUIRE_TRUE( EconomyStoreLogic::readWallet( fixture.database, kBuyer, wallet ) == EconomyResult::Ok );
+    SW_REQUIRE_EQUAL( size_t( 1 ), wallet._listItem.size() );
+    SW_EXPECT_EQUAL( int32( 3 ), wallet._listItem[0]._state._enhanceLevel );
+
+    EconomyStashReply reply;
+    SW_REQUIRE_TRUE( moveStash( fixture, kBuyer, blade.getText(), 1, true, 1, reply ) == EconomyResult::Ok );
+    SW_EXPECT_EQUAL( getBalanceOf( fixture.database, blade.getText() ), int64( 0 ) );
+    SW_REQUIRE_TRUE( moveStash( fixture, kBuyer, blade.getText(), 1, false, 2, reply ) == EconomyResult::Ok );
+    SW_EXPECT_EQUAL( getBalanceOf( fixture.database, blade.getText() ), int64( 1 ) );
+
+    LedgerTransferRequest handOver = LedgerTransferRequest::makeWithoutPolicy();
+    handOver._journalKey           = "test/hand/blade";
+    handOver._reason               = "test.hand";
+    handOver.addPosting( LedgerHolder::makeAccount( kBuyer ), LedgerHolder::makeAccount( kOtherAccount ), blade, 1 );
+    SW_EXPECT_TRUE( LedgerStore::executeTransfer( fixture.database, handOver, result ) == LedgerResult::Invalid );
+    SW_EXPECT_EQUAL( getBalanceOf( fixture.database, blade.getText() ), int64( 1 ) );
+}
+
+/** @brief [EconomyPurchaseTest] 이전 횟수가 정해진 장비는 다른 계정에 들어갈 때만 줄고(창고 왕복은 안 센다), 0 이면 내보내지 못한다 */
+SW_TEST_CASE( EconomyPurchaseTest, EquipmentTransferLimit )
+{
+    Fixture             fixture;
+    const LedgerAssetID blade = LedgerAssetID::parseOrEmpty( "item.blade_rune-0000000000000003" );
+    LedgerItemState     state;
+    state._transferLeft        = 1;
+    LedgerTransferRequest mint = LedgerTransferRequest::makeWithoutPolicy();
+    mint._journalKey           = "test/mint/limited";
+    mint._reason               = "test.mint";
+    mint.addPosting( LedgerHolder::makeMint(), LedgerHolder::makeAccount( kBuyer ), blade, 1 );
+    mint._listMintItem.push_back( LedgerItem{ blade, state } );
+    LedgerTransferResult result;
+    SW_REQUIRE_TRUE( LedgerStore::executeTransfer( fixture.database, mint, result ) == LedgerResult::Ok );
+
+    EconomyStashReply reply;
+    SW_REQUIRE_TRUE( moveStash( fixture, kBuyer, blade.getText(), 1, true, 1, reply ) == EconomyResult::Ok );
+    SW_REQUIRE_TRUE( moveStash( fixture, kBuyer, blade.getText(), 1, false, 2, reply ) == EconomyResult::Ok );
+
+    const auto handOver = [&fixture, &blade]( uint64 from, uint64 to, const utf8* pKey )
+    {
+        LedgerTransferRequest request = LedgerTransferRequest::makeWithoutPolicy();
+        request._journalKey           = pKey;
+        request._reason               = "test.hand";
+        request.addPosting( LedgerHolder::makeAccount( from ), LedgerHolder::makeAccount( to ), blade, 1 );
+        LedgerTransferResult moved;
+        return LedgerStore::executeTransfer( fixture.database, request, moved );
+    };
+    SW_REQUIRE_TRUE( handOver( kBuyer, kOtherAccount, "test/hand/1" ) == LedgerResult::Ok );
+    LedgerItemState stored;
+    SW_REQUIRE_TRUE( LedgerStore::readItem( fixture.database, blade, stored ) == ServiceStoreResult::Ok );
+    SW_EXPECT_EQUAL( int32( 0 ), stored._transferLeft );
+    SW_EXPECT_TRUE( handOver( kOtherAccount, kBuyer, "test/hand/2" ) == LedgerResult::Invalid );
+}
+
+/** @brief [EconomyPurchaseTest] 다른 키트에 내놓는 정책으로는 장비를 수량으로 발행하지 못한다(우편 · GM 지급). 상태 없는 아이템은 그대로 받는다 */
+SW_TEST_CASE( EconomyPurchaseTest, EquipmentIsNeverIssuedAsStack )
+{
+    Fixture     fixture;
+    ItemCatalog items;
+    SW_REQUIRE_TRUE( items.loadFromDetachedText(
+        R"(<ItemCatalog><Item id="core" category="Armor" slot="Head" transferLimit="1"/><Item id="ore" category="Material" maxStack="99"/></ItemCatalog>)", "test" ) );
+    const EconomyLedgerPolicy policy{ fixture.currencies.getLedgerPolicy(), &items };
+
+    const auto grant = [&]( string_view assetID, uint64 sequence )
+    {
+        LedgerTransferRequest request{ policy };
+        request._journalKey = LedgerJournalKey::makeFromIdempotency( LedgerJournalKey::makeAccountScope( kBuyer ), 9, sequence );
+        request._reason     = "test.grant";
+        request.addPosting( LedgerHolder::makeMint(), LedgerHolder::makeAccount( kBuyer ), LedgerAssetID::parseOrEmpty( assetID ), 1 );
+        ServiceTransaction   transaction;
+        LedgerTransferResult result;
+        return LedgerStore::stageTransfer( fixture.database, request, transaction, result );
+    };
+    SW_EXPECT_TRUE( grant( "item.core", 1 ) == LedgerResult::Invalid );
+    SW_EXPECT_TRUE( grant( "item.ore", 2 ) == LedgerResult::Ok );
+}
+
+/** @brief [EconomyPurchaseTest] 장비를 주는 상품은 서버가 개체를 발행한다 — 카탈로그의 상태를 싣고, 같은 멱등 키의 재시도는 둘째 개체를 만들지 않는다 */
+SW_TEST_CASE( EconomyPurchaseTest, PurchaseIssuesEquipmentInstance )
+{
+    Fixture     fixture;
+    ItemCatalog items;
+    SW_REQUIRE_TRUE( items.loadFromDetachedText(
+        R"(<ItemCatalog><Item id="core" category="Armor" slot="Head" options="1" transferLimit="2"><Option id="power" min="7" max="7"/></Item></ItemCatalog>)", "test" ) );
+    OfferCatalog offers;
+    SW_REQUIRE_TRUE( offers.loadFromDetachedText( R"(<OfferCatalog><Offer id="core"><Price asset="cur.gem_paid" amount="1"/><Grant asset="item.core" amount="1"/></Offer></OfferCatalog>)", "test" ) );
+
+    EconomyPurchaseInput input;
+    input._offerID      = "core";
+    input._journalKey   = LedgerJournalKey::makeFromIdempotency( LedgerJournalKey::makeAccountScope( kBuyer ), 7, 1 );
+    input._accountID    = kBuyer;
+    input._now          = kNow;
+    input._pItemCatalog = &items;
+    input._randomRoll   = 0x1234;
+    input._bRandomReady = SW_TRUE;
+    EconomyPurchaseReply reply;
+    SW_REQUIRE_TRUE( EconomyStoreLogic::purchase( fixture.database, fixture.currencies, offers, input, reply ) == EconomyResult::Ok );
+    SW_EXPECT_EQUAL( getBalanceOf( fixture.database, "item.core" ), int64( 0 ) ); // 수량이 아니라 개체로 들어간다
+    const LedgerBalance* pInstance = nullptr;
+    for ( const LedgerBalance& balance : reply._listBalance )
+    {
+        if ( balance._assetID.getKind() == LedgerAssetKind::ItemInstance )
+            pInstance = &balance;
+    }
+    SW_REQUIRE_TRUE( pInstance != nullptr );
+    LedgerItemState state;
+    SW_REQUIRE_TRUE( LedgerStore::readItem( fixture.database, pInstance->_assetID, state ) == ServiceStoreResult::Ok );
+    SW_EXPECT_EQUAL( int32( 2 ), state._transferLeft );
+    SW_REQUIRE_EQUAL( size_t( 1 ), state._listOption.size() );
+    SW_EXPECT_EQUAL( int32( 7 ), state._listOption[0]._value );
+
+    const uint64 hashAfterFirst = fixture.database.computeContentHash();
+    input._randomRoll           = 0x5678; // 재시도는 새 난수를 뽑는다
+    SW_EXPECT_TRUE( EconomyStoreLogic::purchase( fixture.database, fixture.currencies, offers, input, reply ) == EconomyResult::Ok );
+    SW_EXPECT_EQUAL( fixture.database.computeContentHash(), hashAfterFirst );
+
+}
+
+/** @brief [EconomyPurchaseTest] 장비 상품은 선물 · 환불 · 결제 상품이어도 기동 검사를 지난다. 한 번에 발행할 개체 수나 분개의 다리 수를 넘는 상품은 거절한다 */
+SW_TEST_CASE( EconomyPurchaseTest, EquipmentOffersMustFitOneJournal )
+{
+    Fixture     fixture;
+    ItemCatalog items;
+    SW_REQUIRE_TRUE( items.loadFromDetachedText( R"(<ItemCatalog><Item id="core" category="Armor" slot="Head" durability="40"/><Item id="ore" category="Material" maxStack="99"/></ItemCatalog>)", "test" ) );
+    const auto isAccepted = [&fixture, &items]( const string& offerXML )
+    {
+        string catalogXML{ "<OfferCatalog>" };
+        catalogXML.append( offerXML ).append( "</OfferCatalog>" );
+        OfferCatalog offers;
+        SW_EXPECT_TRUE( offers.loadFromDetachedText( catalogXML, "test" ) );
+        return offers.findUndefinedAsset( fixture.currencies, &items ).has_value() == false;
+    };
+    SW_EXPECT_TRUE( isAccepted( R"(<Offer id="a" giftable="true" refundDays="7"><Price asset="cur.gold" amount="1"/><Grant asset="item.core" amount="8"/></Offer>)" ) );
+    SW_EXPECT_TRUE( isAccepted( R"(<Offer id="a" payAmount="1200"><Product store="fake" id="p"/><Grant asset="item.core" amount="1"/></Offer>)" ) );
+    SW_EXPECT_FALSE( isAccepted( R"(<Offer id="a"><Price asset="cur.gold" amount="1"/><Grant asset="item.core" amount="9"/></Offer>)" ) );
+
+    // 가상 화폐 값은 재원마다 한 다리(둘)라 장비 8 + 값 2 에 다른 지급은 여섯까지 든다
+    const auto makeOfferXML = []( int32 oreGrantCount )
+    {
+        string offerXML{ R"(<Offer id="a"><Price asset="cur.gem" amount="1"/><Grant asset="item.core" amount="8"/>)" };
+        for ( int32 index = 0; index < oreGrantCount; ++index )
+        {
+            offerXML.append( R"(<Grant asset="item.ore" amount="1"/>)" );
+        }
+        offerXML.append( "</Offer>" );
+        return offerXML;
+    };
+    SW_EXPECT_TRUE( isAccepted( makeOfferXML( 6 ) ) );
+    SW_EXPECT_FALSE( isAccepted( makeOfferXML( 7 ) ) );
+}
+
 /** @brief [EconomyPurchaseTest] 칸은 자산 종류 수다. 가득 차면 새 종류를 거절하고, 확장은 값을 한 번만 치르며 상한에서 거절한다 */
 SW_TEST_CASE( EconomyPurchaseTest, StashSlotsAndExpansion )
 {
@@ -362,7 +541,7 @@ SW_TEST_CASE( EconomyPurchaseTest, AccountDeletionBurnsTheStash )
     SW_REQUIRE_TRUE( EconomyStoreLogic::deleteAccount( fixture.database, kBuyer, kNow ) == ServiceStoreResult::Ok );
     SW_EXPECT_EQUAL( 0, fixture.database.countRecords( EconomyStoreLogic::getStashTable() ) );
     vector<LedgerBalance> listLeft;
-    SW_REQUIRE_TRUE( Ledger::listBalances( fixture.database, EconomyStoreLogic::makeStashHolder( kBuyer ), listLeft ) == ServiceStoreResult::Ok );
+    SW_REQUIRE_TRUE( LedgerStore::listBalances( fixture.database, EconomyStoreLogic::makeStashHolder( kBuyer ), listLeft ) == ServiceStoreResult::Ok );
     SW_EXPECT_TRUE( listLeft.empty() );
 }
 
@@ -419,6 +598,7 @@ SW_TEST_CASE( EconomyPurchaseTest, RandomOfferRollsOnceAndDisclosesTheSameTable 
 /** @brief [EconomyPurchaseTest] 확률 항목은 화폐 상품 · 한 번에 하나만이고, `period` 는 `limit` 이 있어야 한다 */
 SW_TEST_CASE( EconomyPurchaseTest, BadRandomAndPeriodOffersAreRefused )
 {
+    SW_EXPECT_LOG( "OfferCatalog.OfferMalformedNeedsGrants" );
     OfferCatalog offers;
     SW_EXPECT_FALSE( offers.loadFromDetachedText( R"(<OfferCatalog><Offer id="box" maxCount="5"><Price asset="cur.gold" amount="1"/><Drop asset="item.hat" amount="1" weight="1"/></Offer></OfferCatalog>)", "test" ) );
     OfferCatalog store;
@@ -430,6 +610,7 @@ SW_TEST_CASE( EconomyPurchaseTest, BadRandomAndPeriodOffersAreRefused )
 /** @brief [EconomyPurchaseTest] 환불 기한 · 선물은 화폐를 주는 상품과 확률 상품에 붙지 못한다(선물이 현금 거래가 되고, 확률 결과를 되물린다) */
 SW_TEST_CASE( EconomyPurchaseTest, ShopOnlyAttributesAreRefusedWhereTheyWouldBeAbused )
 {
+    SW_EXPECT_LOG( "OfferCatalog.OfferMalformedNeedsGrants" );
     OfferCatalog currencyGift;
     SW_EXPECT_FALSE( currencyGift.loadFromDetachedText( R"(<OfferCatalog><Offer id="a" giftable="true"><Price asset="cur.gem_paid" amount="1"/><Grant asset="cur.gold" amount="1"/></Offer></OfferCatalog>)", "test" ) );
     OfferCatalog randomRefund;
@@ -441,6 +622,7 @@ namespace
     const utf8* const kShopOfferXML = R"(<OfferCatalog>
   <Offer id="hat" refundDays="7" giftable="true"><Price asset="cur.gold" amount="30"/><Grant asset="item.hat" amount="1"/></Offer>
   <Offer id="kept"><Price asset="cur.gold" amount="1"/><Grant asset="item.stone" amount="1"/></Offer>
+  <Offer id="core" refundDays="7"><Price asset="cur.gold" amount="10"/><Grant asset="item.core" amount="1"/></Offer>
 </OfferCatalog>)";
 
     struct ShopFixture : Fixture
@@ -481,19 +663,44 @@ namespace
         return EconomyStoreLogic::giftPurchase( fixture.database, fixture.currencies, fixture.shop, input, reply );
     }
 
-    /** @brief 수수료 5%, 값 1..1000, 계정당 1 건, 1 시간 동안 파는 거래소입니다. */
-    EconomyMarketPolicy makeMarketPolicy( EconomyMarketScope scope, string_view world, string_view channel )
+    /** @brief 장비 `core` 를 사고 받은 개체 id 를 돌려줍니다. 구매 키는 `makeKey( kBuyer, idempotencyLow )` 입니다. */
+    LedgerAssetID buyCore( ShopFixture& fixture, uint64 idempotencyLow )
     {
-        EconomyMarketPolicy policy;
-        policy._scope           = scope;
-        policy._worldName       = string( world );
-        policy._channelName     = string( channel );
-        policy._priceCurrency   = "cur.gold";
-        policy._feePercent      = 5;
-        policy._minPrice        = 1;
-        policy._maxPrice        = 1000;
-        policy._maxListingCount = 1;
-        policy._listingDuration = Duration::fromHours( 1 );
+        ItemCatalog items;
+        SW_EXPECT_TRUE( items.loadFromDetachedText( R"(<ItemCatalog><Item id="core" category="Armor" slot="Head" durability="40"/></ItemCatalog>)", "test" ) );
+        EconomyPurchaseInput input;
+        input._offerID      = "core";
+        input._journalKey   = makeKey( kBuyer, idempotencyLow );
+        input._accountID    = kBuyer;
+        input._now          = kNow;
+        input._pItemCatalog = &items;
+        input._randomRoll   = 0x1000 + idempotencyLow;
+        input._bRandomReady = SW_TRUE;
+        EconomyPurchaseReply reply;
+        SW_EXPECT_TRUE( EconomyStoreLogic::purchase( fixture.database, fixture.currencies, fixture.shop, input, reply ) == EconomyResult::Ok );
+        for ( const LedgerBalance& balance : reply._listBalance )
+        {
+            if ( balance._assetID.getKind() == LedgerAssetKind::ItemInstance )
+                return balance._assetID;
+        }
+        return LedgerAssetID{};
+    }
+
+    /** @brief 수수료 5%, 값 1..1000, 계정당 1 건, 1 시간 동안 파는 거래소입니다. */
+    EconomyMarketSettings makeMarketPolicy( EconomyMarketScope scope, string_view world, string_view channel )
+    {
+        EconomyMarketSettings policy;
+        policy._scope               = scope;
+        policy._worldName           = string( world );
+        policy._channelName         = string( channel );
+        policy._priceCurrency       = "cur.gold";
+        policy._feePercent          = 5;
+        policy._minPrice            = 1;
+        policy._maxPrice            = 1000;
+        policy._maxListingCount     = 1;
+        policy._listingDuration     = Duration::fromHours( 1 );
+        policy._expirySweepInterval = Duration::fromSeconds( 60 );
+        policy._expirySweepMaxCount = 64;
         return policy;
     }
 
@@ -508,7 +715,7 @@ namespace
         return input;
     }
 
-    EconomyServiceResult sellHat( ShopFixture& fixture, const EconomyMarketPolicy& policy, string_view listingID, int64 price, uint64 idempotencyLow )
+    EconomyServiceResult sellHat( ShopFixture& fixture, const EconomyMarketSettings& policy, string_view listingID, int64 price, uint64 idempotencyLow )
     {
         EconomyMarketInput input = makeMarketInput( kBuyer, listingID, idempotencyLow );
         input._assetID           = LedgerAssetID::parseOrEmpty( "item.hat" );
@@ -518,7 +725,7 @@ namespace
         return EconomyMarketLogic::sell( fixture.database, fixture.currencies, policy, input, reply );
     }
 
-    EconomyServiceResult buyListing( ShopFixture& fixture, const EconomyMarketPolicy& policy, uint64 accountID, string_view listingID, uint64 idempotencyLow )
+    EconomyServiceResult buyListing( ShopFixture& fixture, const EconomyMarketSettings& policy, uint64 accountID, string_view listingID, uint64 idempotencyLow )
     {
         const EconomyMarketInput input = makeMarketInput( accountID, listingID, idempotencyLow );
         EconomyPurchaseReply     reply;
@@ -527,7 +734,16 @@ namespace
         return EconomyMarketLogic::buy( fixture.database, fixture.currencies, policy, input, reply, sellerID, listSellerChange );
     }
 
-    size_t countListings( ShopFixture& fixture, const EconomyMarketPolicy& policy, uint64 accountID )
+    EconomyMarketSweepStats sweepListings( ShopFixture& fixture, UnixMilliseconds now, int32 maxCount = 64, const ServiceTTLDuePass& pass = {} )
+    {
+        EconomyMarketSweepStats stats;
+        EconomyMarketLogic::sweepExpired( fixture.database, fixture.currencies, now, maxCount, pass, stats );
+        return stats;
+    }
+
+    int32 countExpiryRows( ShopFixture& fixture ) { return fixture.database.countRecords( EconomyMarketLogic::getExpiryTable() ); }
+
+    size_t countListings( ShopFixture& fixture, const EconomyMarketSettings& policy, uint64 accountID )
     {
         EconomyMarketReply reply;
         SW_EXPECT_TRUE( EconomyMarketLogic::browse( fixture.database, policy, accountID, EconomyMarketRequest{}, kNow, reply ) == EconomyResult::Ok );
@@ -556,6 +772,56 @@ SW_TEST_CASE( EconomyPurchaseTest, RefundReversesOnceWithinTheWindow )
     const uint64 hashRefunded = fixture.database.computeContentHash();
     SW_EXPECT_TRUE( refund( fixture, kBuyer, hatKey, tooLate ) == EconomyResult::Ok ); // 재시도는 기한이 지나도 지난 결과다
     SW_EXPECT_EQUAL( fixture.database.computeContentHash(), hashRefunded );
+}
+
+/**
+ * @brief [EconomyPurchaseTest] 산 장비는 손대지 않았을 때만 환불한다. 닳거나 창고에 있거나 남에게 넘긴 적이 있으면 ItemUsed 이고 아무것도 바뀌지 않는다
+ * @details 변이: 손댄 표시를 보지 않으면 쓰던 검을 고쳐 되팔고, 넘겼다 돌려받은 장비도 환불된다.
+ */
+SW_TEST_CASE( EconomyPurchaseTest, OnlyUntouchedEquipmentIsRefunded )
+{
+    ShopFixture         fixture;
+    const LedgerAssetID fresh = buyCore( fixture, 1 );
+    SW_REQUIRE_EQUAL( int64( 1 ), getBalanceOf( fixture.database, fresh.getText() ) );
+    SW_REQUIRE_TRUE( refund( fixture, kBuyer, makeKey( kBuyer, 1 ), kNow ) == EconomyResult::Ok );
+    SW_EXPECT_EQUAL( int64( 0 ), getBalanceOf( fixture.database, fresh.getText() ) );
+    SW_EXPECT_EQUAL( int64( 100 ), getBalanceOf( fixture.database, "cur.gold" ) );
+    SW_EXPECT_TRUE( refund( fixture, kBuyer, makeKey( kBuyer, 1 ), kNow ) == EconomyResult::Ok ); // 재시도는 개체가 없어도 지난 결과다
+    SW_EXPECT_EQUAL( int64( 100 ), getBalanceOf( fixture.database, "cur.gold" ) );
+
+    const LedgerAssetID worn = buyCore( fixture, 2 );
+    LedgerItemState     state;
+    SW_REQUIRE_TRUE( LedgerStore::readItem( fixture.database, worn, state ) == ServiceStoreResult::Ok );
+    ServiceTransaction wear;
+    SW_REQUIRE_TRUE( LedgerStore::stageItemState( fixture.database, kBuyer, worn, state, wear ) == ServiceStoreResult::Ok ); // 닳은 뒤 새것처럼 고쳐도 쓴 것이다
+    SW_REQUIRE_TRUE( fixture.database.commit( wear ) == ServiceStoreResult::Ok );
+
+    const LedgerAssetID stored = buyCore( fixture, 3 );
+    EconomyStashReply   stash;
+    SW_REQUIRE_TRUE( moveStash( fixture, kBuyer, stored.getText(), 1, true, 1, stash ) == EconomyResult::Ok );
+
+    const LedgerAssetID handed   = buyCore( fixture, 4 );
+    const auto          handOver = [&fixture, &handed]( uint64 from, uint64 to, const utf8* pKey )
+    {
+        LedgerTransferRequest request = LedgerTransferRequest::makeWithoutPolicy();
+        request._journalKey           = pKey;
+        request._reason               = "test.hand";
+        request.addPosting( LedgerHolder::makeAccount( from ), LedgerHolder::makeAccount( to ), handed, 1 );
+        LedgerTransferResult moved;
+        return LedgerStore::executeTransfer( fixture.database, request, moved );
+    };
+    SW_REQUIRE_TRUE( handOver( kBuyer, kOtherAccount, "test/hand/1" ) == LedgerResult::Ok );
+    SW_REQUIRE_TRUE( handOver( kOtherAccount, kBuyer, "test/hand/2" ) == LedgerResult::Ok );
+
+    const uint64 hashUsed = fixture.database.computeContentHash();
+    for ( uint64 idempotencyLow = 2; idempotencyLow <= 4; ++idempotencyLow )
+    {
+        SW_EXPECT_TRUE( refund( fixture, kBuyer, makeKey( kBuyer, idempotencyLow ), kNow ) == EconomyResult::ItemUsed );
+    }
+    SW_EXPECT_EQUAL( hashUsed, fixture.database.computeContentHash() );
+
+    SW_REQUIRE_TRUE( moveStash( fixture, kBuyer, stored.getText(), 1, false, 2, stash ) == EconomyResult::Ok );
+    SW_EXPECT_TRUE( refund( fixture, kBuyer, makeKey( kBuyer, 3 ), kNow ) == EconomyResult::Ok ); // 본인 창고 왕복은 쓴 것이 아니다
 }
 
 /** @brief [EconomyPurchaseTest] 이번 주기에 산 수는 한도 있는 상품만 싣고, 다음 주기에는 비어 있다 */
@@ -600,7 +866,7 @@ SW_TEST_CASE( EconomyPurchaseTest, GiftPaysOnceAndRefusesBadRecipients )
 SW_TEST_CASE( EconomyPurchaseTest, MarketSellsOnceAndPaysTheSellerLessTheFee )
 {
     ShopFixture                fixture;
-    const EconomyMarketPolicy policy = makeMarketPolicy( EconomyMarketScope::Server, "alpha", "" );
+    const EconomyMarketSettings policy = makeMarketPolicy( EconomyMarketScope::Server, "alpha", "" );
     grant( fixture.database, "item.hat", 1 );
     grant( fixture.database, "cur.gem_free", 1000 );
     test::LedgerTestUtil::grant( fixture.database, test::OpenLedgerPolicy::get(), kOtherAccount, "cur.gold", 100, "test/other/gold" );
@@ -623,10 +889,10 @@ SW_TEST_CASE( EconomyPurchaseTest, MarketScopesAreSeparate )
 {
     ShopFixture fixture;
     grant( fixture.database, "item.hat", 1 );
-    const EconomyMarketPolicy channelOne = makeMarketPolicy( EconomyMarketScope::Channel, "alpha", "1" );
-    const EconomyMarketPolicy channelTwo = makeMarketPolicy( EconomyMarketScope::Channel, "alpha", "2" );
-    const EconomyMarketPolicy server     = makeMarketPolicy( EconomyMarketScope::Server, "alpha", "" );
-    const EconomyMarketPolicy global     = makeMarketPolicy( EconomyMarketScope::Global, "beta", "" );
+    const EconomyMarketSettings channelOne = makeMarketPolicy( EconomyMarketScope::Channel, "alpha", "1" );
+    const EconomyMarketSettings channelTwo = makeMarketPolicy( EconomyMarketScope::Channel, "alpha", "2" );
+    const EconomyMarketSettings server     = makeMarketPolicy( EconomyMarketScope::Server, "alpha", "" );
+    const EconomyMarketSettings global     = makeMarketPolicy( EconomyMarketScope::Global, "beta", "" );
     SW_REQUIRE_TRUE( sellHat( fixture, channelOne, "l1", 10, 1 ) == EconomyResult::Ok );
     SW_EXPECT_EQUAL( countListings( fixture, channelOne, kOtherAccount ), size_t( 1 ) );
     SW_EXPECT_EQUAL( countListings( fixture, channelTwo, kOtherAccount ), size_t( 0 ) );
@@ -652,7 +918,7 @@ SW_TEST_CASE( EconomyPurchaseTest, MarketScopesAreSeparate )
 SW_TEST_CASE( EconomyPurchaseTest, MarketCancelReturnsAndDeletionBurns )
 {
     ShopFixture                fixture;
-    const EconomyMarketPolicy policy = makeMarketPolicy( EconomyMarketScope::Server, "alpha", "" );
+    const EconomyMarketSettings policy = makeMarketPolicy( EconomyMarketScope::Server, "alpha", "" );
     grant( fixture.database, "item.hat", 2 );
     SW_REQUIRE_TRUE( sellHat( fixture, policy, "l1", 10, 1 ) == EconomyResult::Ok );
     SW_EXPECT_TRUE( sellHat( fixture, policy, "l2", 10, 2 ) == EconomyResult::ListingLimit );
@@ -666,8 +932,188 @@ SW_TEST_CASE( EconomyPurchaseTest, MarketCancelReturnsAndDeletionBurns )
     SW_REQUIRE_TRUE( EconomyMarketLogic::deleteAccount( fixture.database, kBuyer, kNow ) == ServiceStoreResult::Ok );
     SW_EXPECT_EQUAL( countListings( fixture, policy, kOtherAccount ), size_t( 0 ) );
     vector<LedgerBalance> listLeft;
-    SW_REQUIRE_TRUE( Ledger::listBalances( fixture.database, EconomyMarketLogic::makeEscrowHolder( "l3" ), listLeft ) == ServiceStoreResult::Ok );
+    SW_REQUIRE_TRUE( LedgerStore::listBalances( fixture.database, EconomyMarketLogic::makeEscrowHolder( "l3" ), listLeft ) == ServiceStoreResult::Ok );
     SW_EXPECT_TRUE( listLeft.empty() );
+}
+
+/** @brief [EconomyPurchaseTest] 판 사람 레코드의 등록 키가 깨졌으면 탈퇴 정리는 실패를 돌려주고 레코드를 남긴다. 다른 이름의 맡긴 자산도 소각하지 않는다 */
+SW_TEST_CASE( EconomyPurchaseTest, MarketDeletionKeepsMalformedListingKey )
+{
+    SW_EXPECT_LOG( "EconomyMarketLogic.ListingKeyMalformed" );
+    ShopFixture         fixture;
+    EconomySellerRecord seller;
+    seller._listKey.push_back( "l1" );
+    ServiceTransaction broken;
+    broken.put( EconomyMarketLogic::getSellerTable(), ServiceKeyUtil::makeHex64( kBuyer ), seller, ServiceRecord::kAbsentVersion );
+    SW_REQUIRE_TRUE( fixture.database.commit( broken ) == ServiceStoreResult::Ok );
+    const uint64 hashBroken = fixture.database.computeContentHash();
+    SW_EXPECT_TRUE( EconomyMarketLogic::deleteAccount( fixture.database, kBuyer, kNow ) == ServiceStoreResult::Corrupt );
+    SW_EXPECT_EQUAL( fixture.database.computeContentHash(), hashBroken );
+}
+
+/** @brief [EconomyPurchaseTest] 기간이 끝난 등록은 정리가 판 사람에게 한 번만 돌려주고 등록 상한을 푼다. 끝나기 전에는 건드리지 않고, 다시 돌려도 바뀌지 않는다 */
+SW_TEST_CASE( EconomyPurchaseTest, MarketExpiryReturnsTheAssetOnce )
+{
+    ShopFixture                 fixture;
+    const EconomyMarketSettings policy  = makeMarketPolicy( EconomyMarketScope::Server, "alpha", "" );
+    const UnixMilliseconds      expires = kNow + policy._listingDuration;
+    grant( fixture.database, "item.hat", 1 );
+    SW_REQUIRE_TRUE( sellHat( fixture, policy, "l1", 10, 1 ) == EconomyResult::Ok );
+    const uint64 hashListed = fixture.database.computeContentHash();
+    SW_EXPECT_EQUAL( sweepListings( fixture, expires - Duration::fromMilliseconds( 1 ) )._returnedCount, 0 );
+    SW_EXPECT_EQUAL( fixture.database.computeContentHash(), hashListed );
+
+    const EconomyMarketSweepStats stats = sweepListings( fixture, expires );
+    SW_EXPECT_EQUAL( stats._returnedCount, 1 );
+    SW_EXPECT_EQUAL( stats._pass._failedCount, 0 );
+    SW_REQUIRE_EQUAL( stats._listChange.size(), size_t( 1 ) );
+    SW_EXPECT_EQUAL( stats._listChange[0]._accountID, kBuyer );
+    SW_EXPECT_EQUAL( getBalanceOf( fixture.database, "item.hat" ), int64( 1 ) );
+    SW_EXPECT_EQUAL( countListings( fixture, policy, kOtherAccount ), size_t( 0 ) );
+    SW_EXPECT_EQUAL( countExpiryRows( fixture ), 0 );
+    const uint64 hashReturned = fixture.database.computeContentHash();
+    SW_EXPECT_EQUAL( sweepListings( fixture, expires )._returnedCount, 0 );
+    SW_EXPECT_EQUAL( fixture.database.computeContentHash(), hashReturned );
+    SW_EXPECT_TRUE( sellHat( fixture, policy, "l2", 10, 2 ) == EconomyResult::Ok ); // 등록 상한(1)이 풀렸다
+}
+
+/** @brief [EconomyPurchaseTest] 팔리거나 거두거나 탈퇴로 지운 등록은 만료 색인도 함께 지운다. 색인만 남은 등록(이미 사라졌다)은 정리가 색인만 지우고 아무것도 돌려주지 않는다 */
+SW_TEST_CASE( EconomyPurchaseTest, MarketRemovalsClearTheExpiryIndex )
+{
+    ShopFixture                 fixture;
+    const EconomyMarketSettings policy = makeMarketPolicy( EconomyMarketScope::Server, "alpha", "" );
+    grant( fixture.database, "item.hat", 3 );
+    test::LedgerTestUtil::grant( fixture.database, test::OpenLedgerPolicy::get(), kOtherAccount, "cur.gold", 100, "test/other/gold" );
+    SW_REQUIRE_TRUE( sellHat( fixture, policy, "l1", 10, 1 ) == EconomyResult::Ok );
+    SW_EXPECT_EQUAL( countExpiryRows( fixture ), 1 );
+    SW_REQUIRE_TRUE( buyListing( fixture, policy, kOtherAccount, "l1", 1 ) == EconomyResult::Ok );
+    SW_EXPECT_EQUAL( countExpiryRows( fixture ), 0 );
+
+    SW_REQUIRE_TRUE( sellHat( fixture, policy, "l2", 10, 2 ) == EconomyResult::Ok );
+    EconomyPurchaseReply reply;
+    SW_REQUIRE_TRUE( EconomyMarketLogic::cancel( fixture.database, fixture.currencies, policy, makeMarketInput( kBuyer, "l2", 3 ), reply ) == EconomyResult::Ok );
+    SW_EXPECT_EQUAL( countExpiryRows( fixture ), 0 );
+
+    ServiceTransaction stale;
+    stale.put( EconomyMarketLogic::getExpiryTable(), ServiceTTLRule::makeTTLIndexKey( kNow, "s-alpha/l2" ), ServiceRecord::kAbsentVersion );
+    SW_REQUIRE_TRUE( fixture.database.commit( stale ) == ServiceStoreResult::Ok );
+    const EconomyMarketSweepStats stats = sweepListings( fixture, kNow );
+    SW_EXPECT_EQUAL( stats._returnedCount, 0 );
+    SW_EXPECT_EQUAL( stats._pass._failedCount, 0 );
+    SW_EXPECT_EQUAL( countExpiryRows( fixture ), 0 );
+
+    SW_REQUIRE_TRUE( sellHat( fixture, policy, "l3", 10, 4 ) == EconomyResult::Ok );
+    SW_REQUIRE_TRUE( EconomyMarketLogic::deleteAccount( fixture.database, kBuyer, kNow ) == ServiceStoreResult::Ok );
+    SW_EXPECT_EQUAL( countExpiryRows( fixture ), 0 );
+}
+
+/** @brief [EconomyPurchaseTest] 정리는 상한만큼만 돌려주고 남았다고 알린다. 다음 정리가 나머지를 돌려준다 */
+SW_TEST_CASE( EconomyPurchaseTest, MarketExpiryStopsAtTheBatchLimit )
+{
+    ShopFixture           fixture;
+    EconomyMarketSettings policy = makeMarketPolicy( EconomyMarketScope::Server, "alpha", "" );
+    policy._maxListingCount      = 3;
+    grant( fixture.database, "item.hat", 3 );
+    SW_REQUIRE_TRUE( sellHat( fixture, policy, "l1", 10, 1 ) == EconomyResult::Ok );
+    SW_REQUIRE_TRUE( sellHat( fixture, policy, "l2", 10, 2 ) == EconomyResult::Ok );
+    SW_REQUIRE_TRUE( sellHat( fixture, policy, "l3", 10, 3 ) == EconomyResult::Ok );
+    const UnixMilliseconds        expires = kNow + policy._listingDuration;
+    const EconomyMarketSweepStats first   = sweepListings( fixture, expires, 2 );
+    SW_EXPECT_EQUAL( first._returnedCount, 2 );
+    SW_EXPECT_TRUE( first._pass.hasMore() );
+    const EconomyMarketSweepStats second = sweepListings( fixture, expires, 2, first._pass );
+    SW_EXPECT_EQUAL( second._returnedCount, 1 );
+    SW_EXPECT_FALSE( second._pass.hasMore() );
+    SW_EXPECT_EQUAL( getBalanceOf( fixture.database, "item.hat" ), int64( 3 ) );
+}
+
+/**
+ * @brief [EconomyPurchaseTest] 같은 등록 id 로 다시 올린 등록도 만료되면 한 번 돌려받는다. 앞 등록의 반환 분개를 재생해 돌려준 것으로 세지 않는다
+ * @details 변이: 만료 분개 키를 등록 id 로만 만들면(옛 코드) 두 번째 반환이 재생이 되어 돌려준 수만 오르고 모자는 맡김에 남는다.
+ */
+SW_TEST_CASE( EconomyPurchaseTest, MarketExpiryReturnsARelistedID )
+{
+    ShopFixture           fixture;
+    EconomyMarketSettings policy = makeMarketPolicy( EconomyMarketScope::Server, "alpha", "" );
+    grant( fixture.database, "item.hat", 1 );
+    SW_REQUIRE_TRUE( sellHat( fixture, policy, "l1", 10, 1 ) == EconomyResult::Ok );
+    SW_REQUIRE_EQUAL( 1, sweepListings( fixture, kNow + policy._listingDuration )._returnedCount );
+
+    policy._listingDuration = Duration::fromHours( 3 );
+    SW_REQUIRE_TRUE( sellHat( fixture, policy, "l1", 10, 2 ) == EconomyResult::Ok );
+    ServiceTransaction stale; // 다시 올린 등록보다 이른 색인 줄이 남아 있어도 파는 중인 등록을 거두지 않는다
+    stale.put( EconomyMarketLogic::getExpiryTable(), ServiceTTLRule::makeTTLIndexKey( kNow, "s-alpha/l1" ), ServiceRecord::kAbsentVersion );
+    SW_REQUIRE_TRUE( fixture.database.commit( stale ) == ServiceStoreResult::Ok );
+    SW_EXPECT_EQUAL( 0, sweepListings( fixture, kNow + Duration::fromHours( 2 ) )._returnedCount );
+    SW_EXPECT_EQUAL( 1, countExpiryRows( fixture ) );
+    SW_EXPECT_EQUAL( int64( 0 ), getBalanceOf( fixture.database, "item.hat" ) );
+
+    const EconomyMarketSweepStats stats = sweepListings( fixture, kNow + policy._listingDuration );
+    SW_EXPECT_EQUAL( 1, stats._returnedCount );
+    SW_EXPECT_EQUAL( 0, stats._pass._failedCount );
+    SW_EXPECT_EQUAL( int64( 1 ), getBalanceOf( fixture.database, "item.hat" ) );
+    SW_EXPECT_EQUAL( 0, countExpiryRows( fixture ) );
+}
+
+/**
+ * @brief [EconomyPurchaseTest] 반환 분개가 이미 있는데 등록이 남아 있으면 돌려준 것으로 세지 않고 남긴다. 옛 분개의 절대 잔액도 알리지 않는다
+ * @details 변이: 재생을 성공으로 받으면(옛 코드) 등록 · 색인은 그대로인데 `_returnedCount` 와 `_listChange` 가 오른다.
+ */
+SW_TEST_CASE( EconomyPurchaseTest, MarketExpiryDoesNotCountAReplay )
+{
+    SW_EXPECT_LOG( "ServiceStore.ConflictRetriesExhausted" );
+    ShopFixture                 fixture;
+    const EconomyMarketSettings policy  = makeMarketPolicy( EconomyMarketScope::Server, "alpha", "" );
+    const UnixMilliseconds      expires = kNow + policy._listingDuration;
+    grant( fixture.database, "item.hat", 1 );
+    SW_REQUIRE_TRUE( sellHat( fixture, policy, "l1", 10, 1 ) == EconomyResult::Ok );
+    SW_REQUIRE_EQUAL( 1, sweepListings( fixture, expires )._returnedCount );
+    SW_REQUIRE_TRUE( sellHat( fixture, policy, "l1", 10, 2 ) == EconomyResult::Ok ); // 만료 시각까지 같은 등록이라 분개 키가 같다
+
+    const EconomyMarketSweepStats stats = sweepListings( fixture, expires );
+    SW_EXPECT_EQUAL( 0, stats._returnedCount );
+    SW_EXPECT_TRUE( stats._listChange.empty() );
+    SW_EXPECT_EQUAL( 1, stats._pass._failedCount );
+    SW_EXPECT_EQUAL( 1, countExpiryRows( fixture ) );
+}
+
+/** @brief [EconomyPurchaseTest] 판 사람이 탈퇴로 지워진 등록의 만료는 소각하고 색인을 지운다 — 돌려주기가 AccountDeleted 로 져 만료 줄이 영영 남지 않는다. 키 형식이 틀린 줄도 지운다 */
+SW_TEST_CASE( EconomyPurchaseTest, MarketExpiryBurnsForADeletedSeller )
+{
+    ShopFixture                 fixture;
+    const EconomyMarketSettings policy = makeMarketPolicy( EconomyMarketScope::Server, "alpha", "" );
+    grant( fixture.database, "item.hat", 1 );
+    SW_REQUIRE_TRUE( sellHat( fixture, policy, "l1", 10, 1 ) == EconomyResult::Ok );
+    ServiceTransaction deletion;
+    LedgerStore::stageAccountDeletion( kBuyer, kNow.count(), deletion );
+    deletion.put( EconomyMarketLogic::getExpiryTable(), "-malformed" );
+    SW_REQUIRE_TRUE( fixture.database.commit( deletion ) == ServiceStoreResult::Ok );
+
+    const EconomyMarketSweepStats stats = sweepListings( fixture, kNow + policy._listingDuration );
+    SW_EXPECT_EQUAL( 0, stats._pass._failedCount );
+    SW_EXPECT_EQUAL( 0, stats._returnedCount );
+    SW_EXPECT_TRUE( stats._listChange.empty() );
+    SW_EXPECT_EQUAL( 0, countExpiryRows( fixture ) );
+    vector<LedgerBalance> listLeft;
+    SW_REQUIRE_TRUE( LedgerStore::listBalances( fixture.database, EconomyMarketLogic::makeEscrowHolder( "l1" ), listLeft ) == ServiceStoreResult::Ok );
+    SW_EXPECT_TRUE( listLeft.empty() );
+}
+
+/** @brief [EconomyPurchaseTest] 내 등록 하나라도 읽지 못하면 그 등록을 빼고 Ok 로 답하지 않는다. 맡긴 자산이 사라진 것으로 보인다 */
+SW_TEST_CASE( EconomyPurchaseTest, MarketMineFailsWhenAListingCannotBeRead )
+{
+    ShopFixture                 fixture;
+    const EconomyMarketSettings policy = makeMarketPolicy( EconomyMarketScope::Server, "alpha", "" );
+    grant( fixture.database, "item.hat", 1 );
+    SW_REQUIRE_TRUE( sellHat( fixture, policy, "l1", 10, 1 ) == EconomyResult::Ok );
+    EconomyMarketRequest request;
+    request._bMineOnly = SW_TRUE;
+    EconomyMarketReply reply;
+    SW_REQUIRE_TRUE( EconomyMarketLogic::browse( fixture.database, policy, kBuyer, request, kNow, reply ) == EconomyResult::Ok );
+    SW_EXPECT_EQUAL( reply._listListing.size(), size_t( 1 ) );
+    fixture.database.armFault( ServiceStoreFault::RejectRead, 1 ); // 판 사람 레코드는 읽고 등록에서 진다
+    SW_EXPECT_TRUE( EconomyMarketLogic::browse( fixture.database, policy, kBuyer, request, kNow, reply ).hasError( OnlineError::kUnavailable ) );
+    SW_EXPECT_TRUE( reply._listListing.empty() );
 }
 
 SW_TEST_FILE_END()

@@ -41,10 +41,7 @@ namespace sw
         PROPERTY( Name = "damage", Min = 0.0 )
         float32 _damagePerSecond{ 1.0f }; ///< 이 단계 동안 원 밖에서 받는 초당 피해(방어구를 무시한다)
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 자기장 설정입니다. */
     REFLECT()
     struct BattleRoyaleZoneDef
@@ -57,10 +54,7 @@ namespace sw
         PROPERTY( Min = 1 )
         int32 _centerAttempts{ 32 }; ///< 다음 원 중심을 고르는 시도 횟수(모두 실패하면 지금 중심을 쓴다)
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 비행기 설정입니다. 거리는 m, 속도는 m/s 입니다. */
     REFLECT()
     struct BattleRoyaleFlightDef
@@ -78,10 +72,7 @@ namespace sw
         PROPERTY( Name = "offset", Min = 0.0, Max = 0.95 )
         float32 _offsetRatio{ 0.6f }; ///< 경로가 맵 중심에서 비켜나는 최대 비율(반 변 기준)
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 체력, 기절, 부활 설정입니다. */
     REFLECT()
     struct BattleRoyalePlayerDef
@@ -105,16 +96,13 @@ namespace sw
         PROPERTY( Name = "revivers", Min = 1 )
         int32 _maxRevivers{ 2 }; ///< 한 사람을 함께 살릴 수 있는 인원 수
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 방어구를 입는 자리입니다. 열거라서 슬롯 오타는 읽기 오류가 되고 말없이 조끼로 입히지 않습니다. */
     ENUM()
     enum class BattleRoyaleArmorKind : uint8
     {
         Helmet = 0, ///< 머리
-        Vest        ///< 몸
+        Vest,       ///< 몸
     };
 
     /** @brief 방어구(헬멧, 조끼)의 아이템 조각입니다(`<Item id="helmet_knight"><BattleRoyaleArmor slot="Helmet" tier="1" reduction="0.3" durability="60"/></Item>`, 공통 `ItemCatalog`). */
@@ -134,10 +122,7 @@ namespace sw
         PROPERTY( Min = 1, Max = 9 )
         int32 _tier{ 1 };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 가방의 아이템 조각입니다(`<Item id="cape_rogue"><BattleRoyaleBackpack tier="1" capacity="50"/></Item>`, 공통 `ItemCatalog`). */
     REFLECT()
     struct BattleRoyaleBackpackFragment
@@ -151,13 +136,10 @@ namespace sw
         PROPERTY( Min = 1, Max = 9 )
         int32 _tier{ 1 };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 지점 종류(건물, 창고, 군 기지)마다의 전리품 규칙입니다. */
     REFLECT()
-    struct BattleRoyaleLootSpotDef
+    struct BattleRoyaleLootSpawnPointDef
     {
         REFLECT_BODY();
 
@@ -172,10 +154,7 @@ namespace sw
         PROPERTY( Name = "rollsMax", Min = "_minRolls" )
         int32 _maxRolls{ 1 }; ///< `rolls` 보다 크게 굴리려면 함께 적는다(빠지면 1 이라 `rolls` 가 1 보다 크면 범위 오류다)
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 보급 상자 설정입니다. */
     REFLECT()
     struct BattleRoyaleSupplyDropDef
@@ -187,10 +166,7 @@ namespace sw
         PROPERTY( Name = "table", Required )
         CatalogKey<LootTableDef> _tableID{};
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 루트 `<BattleRoyaleCatalog>` 의 속성입니다. */
     REFLECT()
     struct BattleRoyaleCatalogRootDef
@@ -200,10 +176,7 @@ namespace sw
         PROPERTY( Min = 1.0 )
         float32 _mapSize{ 1000.0f };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 자세(엎드리기 · 기울여 보기)와 1인칭 조종 설정입니다. */
     REFLECT()
     struct BattleRoyaleStanceDef
@@ -213,7 +186,7 @@ namespace sw
         PROPERTY( Min = 0.0, Units = "m/s" )
         float32 _proneSpeed{ 1.5f };
         PROPERTY( Min = 0.0, Max = 1.0 )
-        float32 _proneHitScale{ 0.5f }; ///< 엎드린 사람이 맞을 확률의 배율
+        float32 _proneHitScale{ 0.5f }; ///< 엎드린 사람이 맞을 확률 배율의 상한(조준이 정확해도 이만큼만 맞는다)
         PROPERTY( Min = 0.0, Units = m )
         float32 _proneSightRange{ 20.0f }; ///< 이 거리 밖의 엎드린 사람은 보이지 않는다
         PROPERTY( Min = 0.0, Units = m )
@@ -221,10 +194,7 @@ namespace sw
         PROPERTY( Min = 0.0 )
         float32 _turnRate{ 2.5f }; ///< 1인칭에서 좌우 축이 도는 속도(라디안/초)
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 발소리 · 총성 감지 설정입니다. */
     REFLECT()
     struct BattleRoyaleSenseDef
@@ -238,10 +208,7 @@ namespace sw
         PROPERTY( Min = 0.0, Units = m )
         float32 _farShot{ 20.0f }; ///< 이보다 먼 총성은 먼 소리 이벤트로 낸다
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 위험 지대 종류입니다. `Bombing` 은 카탈로그 `<Bombing>` 의 것이고 투척물 정의는 쓰지 않습니다. */
     ENUM()
     enum class BattleRoyaleHazardKind : uint8
@@ -250,12 +217,9 @@ namespace sw
         Smoke,    ///< 연막(시야를 가린다)
         Flash,    ///< 섬광(눈이 멀어 쏘지 못한다)
         Fire,     ///< 화염(남아 있는 동안 초당 피해)
-        Bombing   ///< 폭격 구역
+        Bombing,  ///< 폭격 구역
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 투척물 하나입니다. id 는 인벤토리 아이템 id 입니다(`<Throwable id="br_frag" kind="Frag" .../>`). */
     REFLECT()
     struct BattleRoyaleThrowableDef
@@ -277,10 +241,7 @@ namespace sw
         PROPERTY( Min = 1.0, Units = m )
         float32 _range{ 15.0f }; ///< 던지는 거리
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 폭격 구역(PUBG 레드 존)입니다. */
     REFLECT()
     struct BattleRoyaleBombingDef
@@ -302,10 +263,7 @@ namespace sw
         PROPERTY( Min = 0.0 )
         float32 _damage{ 40.0f };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 차량 설정입니다. */
     REFLECT()
     struct BattleRoyaleVehicleDef
@@ -333,22 +291,16 @@ namespace sw
         PROPERTY( Min = 0.0, Max = 1.0 )
         float32 _coverChance{ 0.5f }; ///< 탄 사람을 맞힌 탄이 차체에 박힐 확률
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 소모품 종류입니다. */
     ENUM()
     enum class BattleRoyaleConsumableKind : uint8
     {
         Flare = 0, ///< 조명탄 — 그 자리에 보급 상자를 부른다(PUBG 플레어 건)
         Boost,     ///< 에너지 음료 — `_amount` 초 동안 빨라진다(PUBG 부스트)
-        Fuel       ///< 연료통 — 곁의 차에 `_amount` 를 넣는다
+        Fuel,      ///< 연료통 — 곁의 차에 `_amount` 를 넣는다
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 소모품 하나입니다. id 는 아이템 id 입니다. */
     REFLECT()
     struct BattleRoyaleConsumableDef
@@ -366,16 +318,47 @@ namespace sw
         PROPERTY( Min = 0.0 )
         float32 _healPerSecond{ 2.0f }; ///< 음료가 도는 동안 초당 차는 체력
     };
-} // namespace sw
 
-namespace sw
-{
-    /** @brief 배틀 패스(시즌) 경험치 설정입니다. */
+    /** @brief 시즌 단계 `_firstTier`..`_lastTier` 에 오를 때마다 받는 보상 한 줄(`<Reward firstTier lastTier value amount/>`)입니다. 값 이름의 뜻(지갑 · 평판 · 퀘스트)은 결과를 받는 쪽의 보상 표가 정한다(`MinigameResultValue`). */
+    REFLECT()
+    struct BattleRoyaleSeasonRewardDef
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Required, Min = 1 )
+        int32 _firstTier{ 1 };
+        PROPERTY( Required, Min = "_firstTier" )
+        int32 _lastTier{ 1 };
+        PROPERTY( Required )
+        hashed_string _value{};
+        PROPERTY( Min = 1 )
+        int32 _amount{ 1 };
+
+        /** @brief 단계 @p tier 까지 오르며 이 줄이 준 수의 합입니다(오른 단계 가운데 이 줄의 범위에 든 수 × `_amount`). */
+        int64 computeTotalAmount( int32 tier ) const
+        {
+            const int32 last = _lastTier < tier ? _lastTier : tier;
+            return last >= _firstTier ? static_cast<int64>( last - _firstTier + 1 ) * _amount : 0;
+        }
+    };
+
+    /** @brief 배틀 패스(시즌) 경험치와 단계 보상 설정입니다. */
     REFLECT()
     struct BattleRoyaleSeasonDef
     {
         REFLECT_BODY();
 
+        vector<BattleRoyaleSeasonRewardDef> _listReward{};
+        PROPERTY( Required )
+        hashed_string _matchesStat{}; ///< 마친 판을 세는 통계 id(`StatCatalog`)
+        PROPERTY( Required )
+        hashed_string _winsStat{};
+        PROPERTY( Required )
+        hashed_string _killsStat{};
+        PROPERTY( Required )
+        hashed_string _xpStat{}; ///< 시즌 경험치 통계. 이 경험치에서 나온 보상의 받기 이름이기도 하다
+        PROPERTY( Required )
+        hashed_string _tierStat{}; ///< 가장 높이 오른 단계를 적는 통계
         PROPERTY( Min = 0 )
         int32 _xpPerMatch{ 100 };
         PROPERTY( Min = 0 )
@@ -387,6 +370,8 @@ namespace sw
         PROPERTY( Min = 1 )
         int32 _maxTier{ 50 };
 
+        /** @brief 카탈로그가 `<Season>` 을 적었으면 true 입니다. 적지 않은 판은 시즌 통계를 남기지 않는다. */
+        bool isDeclared() const { return _xpStat.empty() == false; }
         /** @brief 누적 경험치 @p xp 의 시즌 단계(0.._maxTier)입니다. */
         int32 computeTier( int64 xp ) const
         {
@@ -399,10 +384,7 @@ namespace sw
             return static_cast<int64>( _xpPerMatch ) + static_cast<int64>( _xpPerKill ) * kills + ( bWon ? _xpPerWin : 0 );
         }
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class BattleRoyaleCatalog
      * @brief 다음 형식의 XML 을 읽는 카탈로그입니다. `<BattleRoyaleCatalog mapSize="1000"><Player health="100" .../><Flight .../><Fall .../><Zone startRadius="0"><Phase wait="60" shrink="30" ratio="0.5" damage="1"/></Zone>
@@ -415,32 +397,32 @@ namespace sw
         friend class XMLCatalog<BattleRoyaleCatalog>;
 
     public:
-        /** @brief 데이터 종류 이름입니다. 게임 기능이 팩의 `*.battleroyale.xml` 을 게임 범위에 건다(`GameFeatureScope::registerCatalog`). */
-        static constexpr const utf8* kDataKind = "BattleRoyaleCatalog";
+        /** @brief 데이터 종류 이름입니다. 게임 기능이 팩의 `*.battleroyale.xml` 을 게임 범위에 건다(`ScopedGameFeature::registerCatalog`). */
+        static constexpr const utf8* kDataKind = "battleroyale";
         /** @brief 이 에셋 종류의 접미사입니다(종류 표 `AssetTypeRegistry`). 타입 있는 참조 `AssetRef<BattleRoyaleCatalog>` 가 접미사로 가른다. */
         static constexpr AssetSuffix kArrAssetSuffix[] = {
             { ".battleroyale.xml", AssetSuffixRole::Plain },
         };
         /** @brief 이 에셋 종류입니다(등록은 `BattleRoyaleCatalog.cpp` 의 줄이 로더를 더한다). 팩의 `*.battleroyale.xml` 은 경로 규칙으로 가른다. */
-        static constexpr AssetTypeDef kAssetType =
-            AssetTypeDef{ kDataKind, kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} }.withPackDeclaration();
+        static constexpr AssetTypeDesc kAssetType =
+            AssetTypeDesc{ kDataKind, kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} }.withPackDeclaration();
 
         BattleRoyaleCatalog();
 
-        const BattleRoyaleLootSpotDef*   findLootSpot( const hashed_string& id ) const { return _lootSpotCatalog.find( id ); }
-        const BattleRoyaleZoneDef&       getZoneSettings() const { return _zone; }
-        const BattleRoyaleFlightDef&     getFlightSettings() const { return _flight; }
-        const SkydiveDef&                getFallSettings() const { return _fall; }
-        const BattleRoyalePlayerDef&     getPlayerSettings() const { return _player; }
-        const BattleRoyaleSupplyDropDef& getSupplyDropSettings() const { return _supplyDrop; }
-        float32                          getMapSize() const { return _mapSize; }
-        const BattleRoyaleStanceDef&     getStanceSettings() const { return _stance; }
-        const BattleRoyaleSenseDef&      getSenseSettings() const { return _sense; }
-        const BattleRoyaleBombingDef&    getBombingSettings() const { return _bombing; }
-        const BattleRoyaleVehicleDef&    getVehicleSettings() const { return _vehicle; }
-        const BattleRoyaleSeasonDef&     getSeasonSettings() const { return _season; }
-        const BattleRoyaleThrowableDef*  findThrowable( const hashed_string& id ) const { return _throwableCatalog.find( id ); }
-        const BattleRoyaleConsumableDef* findConsumable( const hashed_string& id ) const { return _consumableCatalog.find( id ); }
+        const BattleRoyaleLootSpawnPointDef* findLootSpot( const hashed_string& id ) const { return _lootSpotCatalog.find( id ); }
+        const BattleRoyaleZoneDef&           getZoneSettings() const { return _zone; }
+        const BattleRoyaleFlightDef&         getFlightSettings() const { return _flight; }
+        const SkydiveDef&                    getFallSettings() const { return _fall; }
+        const BattleRoyalePlayerDef&         getPlayerSettings() const { return _player; }
+        const BattleRoyaleSupplyDropDef&     getSupplyDropSettings() const { return _supplyDrop; }
+        float32                              getMapSize() const { return _mapSize; }
+        const BattleRoyaleStanceDef&         getStanceSettings() const { return _stance; }
+        const BattleRoyaleSenseDef&          getSenseSettings() const { return _sense; }
+        const BattleRoyaleBombingDef&        getBombingSettings() const { return _bombing; }
+        const BattleRoyaleVehicleDef&        getVehicleSettings() const { return _vehicle; }
+        const BattleRoyaleSeasonDef&         getSeasonSettings() const { return _season; }
+        const BattleRoyaleThrowableDef*      findThrowable( const hashed_string& id ) const { return _throwableCatalog.find( id ); }
+        const BattleRoyaleConsumableDef*     findConsumable( const hashed_string& id ) const { return _consumableCatalog.find( id ); }
         /** @brief 투척물 · 소모품의 적은 차례입니다(가진 것 가운데 앞의 것부터 쓴다). */
         const vector<BattleRoyaleThrowableDef>&  getThrowables() const { return _throwableCatalog.getAll(); }
         const vector<BattleRoyaleConsumableDef>& getConsumables() const { return _consumableCatalog.getAll(); }
@@ -451,22 +433,23 @@ namespace sw
         [[nodiscard]] bool           loadZone( const XMLNode& node, ValidationContext& context );
         [[nodiscard]] bool           loadSupplyDrop( const XMLNode& node, ValidationContext& context );
         [[nodiscard]] bool           loadBombing( const XMLNode& node, ValidationContext& context );
+        [[nodiscard]] bool           loadSeason( const XMLNode& node, ValidationContext& context );
 
     private:
-        GameCatalog<BattleRoyaleThrowableDef>  _throwableCatalog;
-        GameCatalog<BattleRoyaleConsumableDef> _consumableCatalog;
-        BattleRoyaleStanceDef                  _stance;
-        BattleRoyaleSenseDef                   _sense;
-        BattleRoyaleBombingDef                 _bombing;
-        BattleRoyaleVehicleDef                 _vehicle;
-        BattleRoyaleSeasonDef                  _season;
-        GameCatalog<BattleRoyaleLootSpotDef>   _lootSpotCatalog;
-        BattleRoyaleZoneDef                    _zone;
-        BattleRoyaleFlightDef                  _flight;
-        SkydiveDef                             _fall;
-        BattleRoyalePlayerDef                  _player;
-        BattleRoyaleSupplyDropDef              _supplyDrop;
-        float32                                _mapSize;
+        GameCatalog<BattleRoyaleThrowableDef>      _throwableCatalog;
+        GameCatalog<BattleRoyaleConsumableDef>     _consumableCatalog;
+        BattleRoyaleStanceDef                      _stance;
+        BattleRoyaleSenseDef                       _sense;
+        BattleRoyaleBombingDef                     _bombing;
+        BattleRoyaleVehicleDef                     _vehicle;
+        BattleRoyaleSeasonDef                      _season;
+        GameCatalog<BattleRoyaleLootSpawnPointDef> _lootSpotCatalog;
+        BattleRoyaleZoneDef                        _zone;
+        BattleRoyaleFlightDef                      _flight;
+        SkydiveDef                                 _fall;
+        BattleRoyalePlayerDef                      _player;
+        BattleRoyaleSupplyDropDef                  _supplyDrop;
+        float32                                    _mapSize;
     };
 
     /** @brief 공유 캐시는 이 카탈로그의 .cpp 가 인스턴스화합니다. 쓰는 쪽은 사본을 읽지 않고 `SharedAssetCache<BattleRoyaleCatalog>::acquire` 로 한 벌을 받습니다. */

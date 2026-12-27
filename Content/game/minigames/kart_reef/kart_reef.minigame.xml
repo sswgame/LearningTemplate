@@ -1,5 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<!--
-  카트 경기의 둘째 코스(맵 maps/kart_racing/reef) — 반중력 구간(차가 뜨고 맞닿으면 함께 가속)과 수중 구간(낙하가 느리고 느려진다).
--->
-<Minigame name="kartreef" map="guid:69ee6aa334a94c29afc3d18e780f239e" entry="SceneSwitch" portalSlot="39" saveAllowed="false" features="KartRacing" inputContexts="Movement,KartRacing" catalogs="KartTrackCatalog"/>

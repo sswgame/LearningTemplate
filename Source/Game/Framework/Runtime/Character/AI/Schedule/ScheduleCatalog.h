@@ -56,11 +56,8 @@ namespace sw
 
         ScheduleLocation getLocation() const;
     };
-} // namespace sw
 
-namespace sw
-{
-    /** @brief 활동 슬롯 하나입니다. 벤치나 작업대 같은 위치이며, 스마트 오브젝트가 없을 때 `ScheduleSpotLocator` 가 나눠 줍니다. */
+    /** @brief 활동 슬롯 하나입니다. 벤치나 작업대 같은 위치이며, 스마트 오브젝트가 없을 때 `ScheduleSpotSlotProvider` 가 나눠 줍니다. */
     REFLECT()
     struct SW_GAME_API ScheduleSpotDef
     {
@@ -79,10 +76,7 @@ namespace sw
 
         ScheduleLocation getLocation() const;
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 끼어들기 종류(말 걸기, 전투, 경보)입니다. 우선순위가 높은 것이 위에 쌓입니다. */
     REFLECT()
     struct SW_GAME_API ScheduleInterruptDef
@@ -96,10 +90,25 @@ namespace sw
         PROPERTY( Name = "timeout", Min = 0 )
         int32 _timeoutMinutes{ 0 }; ///< 이만큼 지나면 저절로 끝난다. 0 이면 게임이 끝낼 때까지 간다
     };
-} // namespace sw
 
-namespace sw
-{
+    /** @brief 원소의 `id` 글만 읽는 칸입니다(항목 읽기가 실패해도 오류 문장에 이름을 적는다). */
+    REFLECT()
+    struct ScheduleElementIDParams
+    {
+        REFLECT_BODY();
+        PROPERTY()
+        string _id{};
+    };
+
+    /** @brief `<Block>` 의 활동 이름만 읽는 칸입니다(로드 실패 판정이 모든 깊이를 다시 본다). */
+    REFLECT()
+    struct ScheduleBlockActivityParams
+    {
+        REFLECT_BODY();
+        PROPERTY()
+        string _activity{};
+    };
+
     /** @brief 일정 블록 하나입니다. 그 시간에 할 활동을 담습니다. */
     REFLECT()
     struct ScheduleBlockDef
@@ -109,12 +118,12 @@ namespace sw
         ScheduleCondition _condition{};
         GameActionCall    _onStart{}; ///< 도착해 활동을 시작할 때 부르는 동작(`onStart="flag.set(open)"`)
         GameActionCall    _onEnd{};   ///< 활동을 끝낼 때 부르는 동작(`onEnd`)
-        // 동작 호출 글(`GameActionCall` 은 반사 형식이 아니다)과 시각 · 밤샘은 카탈로그가 손으로 읽는다. 아래 칸은 그 속성 이름의 선언이다.
-        PROPERTY( HandRead, Name = "onStart" )
-        string _onStartText{};
-        PROPERTY( HandRead, Name = "onEnd" )
-        string _onEndText{};
-        PROPERTY( HandRead )
+        // 동작 호출 글 · 시각 글은 읽기가 `_onStart` · `_startMinute` 로 옮긴다.
+        PROPERTY( Name = "onStart" )
+        optional<string> _onStartText{};
+        PROPERTY( Name = "onEnd" )
+        optional<string> _onEndText{};
+        PROPERTY()
         bool _bOvernight{ false };
         PROPERTY()
         hashed_string _activity{};
@@ -126,19 +135,18 @@ namespace sw
         hashed_string _appointment{}; ///< `Meet` 가 쓰는 약속. 시간과 장소는 약속의 것을 쓴다
         PROPERTY()
         hashed_string _animation{}; ///< 비면 활동 종류의 기본 애니메이션
-        PROPERTY( HandRead, Name = "start" )
-        int32 _startMinute{ 0 }; ///< `HH:MM` 글이라 손으로 읽는다
-        PROPERTY( HandRead, Name = "end" )
-        int32 _endMinute{ 0 };
+        PROPERTY( Name = "start" )
+        optional<string> _startText{}; ///< `HH:MM`
+        PROPERTY( Name = "end" )
+        optional<string> _endText{};
+        int32            _startMinute{ 0 }; ///< 읽을 때 `_startText` 에서 만든다
+        int32            _endMinute{ 0 };
         PROPERTY( Name = "every", Min = 1 )
         int32 _wanderMinutes{ 20 }; ///< `Wander` 가 한 위치에 머무는 분
         PROPERTY( Min = 0 )
         optional<float32> _radius{}; ///< `Wander` 의 범위. 비면 장소의 반지름
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 루틴입니다. 조건이 맞는 날 쓰는 일정 블록의 목록입니다. */
     REFLECT()
     struct SW_GAME_API ScheduleRoutineDef
@@ -152,10 +160,7 @@ namespace sw
         PROPERTY()
         int32 _priority{ 0 };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 아키타입입니다. 여러 NPC 가 함께 쓰는 루틴이며, 부모 아키타입의 루틴을 이어받습니다. */
     REFLECT()
     struct SW_GAME_API ScheduleArchetypeDef
@@ -168,10 +173,7 @@ namespace sw
         hashed_string              _parent{};
         vector<ScheduleRoutineDef> _listRoutine{};
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief NPC 하나입니다. 읽을 때 자기 루틴과 아키타입 체인의 루틴을 모아 둡니다. 같은 id 면 자기 것이 덮어씁니다. */
     REFLECT()
     struct SW_GAME_API NPCScheduleDef
@@ -194,10 +196,7 @@ namespace sw
         PROPERTY( Name = "speed", Min = 0.01 )
         float32 _unitsPerMinute{ 60.0f };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 축제나 행사입니다. 조건이 맞는 날 참가자의 그 시간을 덮는 블록입니다. */
     REFLECT()
     struct SW_GAME_API ScheduleEventDef
@@ -215,10 +214,7 @@ namespace sw
         PROPERTY()
         int32 _priority{ 100 };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 약속입니다. 두 NPC 이상의 일정이 함께 가리키는 만남(시간과 장소)이며, 참가자는 `Meet` 블록이 이 약속을 가리키는 NPC 입니다. */
     REFLECT()
     struct SW_GAME_API ScheduleAppointmentDef
@@ -231,19 +227,18 @@ namespace sw
         hashed_string         _place{};
         ScheduleCondition     _condition{};
         vector<hashed_string> _listAttendee{}; ///< 읽을 때 채운다(읽은 순서)
-        PROPERTY( HandRead, Name = "start" )
-        int32 _startMinute{ 0 }; ///< `HH:MM` 글이라 손으로 읽는다
-        PROPERTY( HandRead, Name = "end" )
-        int32 _endMinute{ 0 };
+        PROPERTY( Name = "start" )
+        optional<string> _startText{}; ///< `HH:MM`
+        PROPERTY( Name = "end" )
+        optional<string> _endText{};
+        int32            _startMinute{ 0 }; ///< 읽을 때 `_startText` 에서 만든다
+        int32            _endMinute{ 0 };
         PROPERTY( Name = "wait", Min = 0 )
         int32 _waitMinutes{ 30 }; ///< 시작 뒤 이만큼 기다려도 모두 오지 않으면 그날 약속은 깨진다
         PROPERTY()
         int32 _priority{ 50 };
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class ScheduleCatalog
      * @brief `<Schedules>` XML 을 읽습니다.
@@ -270,7 +265,7 @@ namespace sw
      * @details 시각은 `H:MM`(0:00..24:00)으로 적는다. 자정을 넘는 블록은 `overnight="true"` 를 적고(`22:00` 부터 `6:00` 까지) 두 블록으로 나눠 읽는다.
      *          엄격도(카탈로그 공통 계약 — docs/agents/AssetLoading.md "데이터 파일 읽기"):
      *          - 같은 파일의 id 연결(장소 · 약속 · 아키타입 · NPC — 약속 장소, NPC 집 · 아키타입, 아키타입 부모, 행사 참가자, 블록의 장소 · 약속)은 참조 표
-     *            (`engine/settings/datacatalogreferences.xml` 의 `Schedules`)가 보고, 깨지면 로드 · 쿠킹 실패다.
+     *            (`engine/settings/data_catalog_references.xml` 의 `Schedules`)가 보고, 깨지면 로드 · 쿠킹 실패다.
      *          - 코드 등록 이름(활동 — 블록 `activity` · NPC `idle`)은 표로 적을 수 없어 이 카탈로그가 본다(`validateActivityNames`). 모르면 오류이고 로드 실패다.
      *          - 원소 자기 칸의 오류(모르는 속성 · 원소, 요일 · 계절 · 날씨, 시각, 시작 ≥ 끝, 겹치는 블록)는 경고하고 그 항목을 뺀다. 아키타입 순환은 부모를 끊는다.
      */
@@ -280,7 +275,7 @@ namespace sw
 
     public:
         /** @brief 이 데이터 종류입니다(등록은 `ScheduleCatalog.cpp` 의 공유 캐시 줄이 로더를 더한다). 접미사가 없어 타입 있는 참조 `AssetRef<ScheduleCatalog>` 는 경로 규칙으로 가른다. */
-        static constexpr AssetTypeDef kAssetType = AssetTypeDef::makeDataFile( "schedules", AssetPathRule{ {}, {}, ".schedules.xml" }, {} );
+        static constexpr AssetTypeDesc kAssetType = AssetTypeDesc::makeDataFile( "schedules", AssetPathRule{ {}, {}, ".schedules.xml" }, {} );
         ScheduleCatalog();
 
         void clear();

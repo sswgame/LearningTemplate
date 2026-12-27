@@ -5,7 +5,7 @@
  *          쓰는 곳이 VFX(층 6)와 렌더러(층 7) 둘이라 렌더러 폴더에 두면 VFX 가 위층을 보게 됩니다.
  */
 #pragma once
-#include "Core/Concurrency/atomic.h"
+#include "Core/Base/atomic.h"
 #include "Core/Container/vector.h"
 #include "Core/Memory/Memory.h"
 

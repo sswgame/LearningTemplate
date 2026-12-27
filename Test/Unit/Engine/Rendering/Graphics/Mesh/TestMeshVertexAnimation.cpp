@@ -1,5 +1,6 @@
 #include "pch.h"
 
+#include "Core/Math/MathUtil.h"
 #include "Core/Memory/Memory.h"
 
 #include "Engine/Rendering/Graphics/Mesh/MeshVertexAnimation.h"
@@ -20,7 +21,7 @@ namespace
         static constexpr size_t  kOffsetVersion     = 4;
         static constexpr size_t  kOffsetFrameRate   = 16;
         static constexpr size_t  kHeaderSize        = 52;
-        static constexpr float32 kPositionTolerance = 1.0e-3f;
+        static constexpr float32 kPositionTolerance = MathUtil::kCoarseEpsilon;
 
         /** @brief 프레임 4 개, 정점 1 개, 초당 2 프레임입니다. 프레임 f 의 위치는 (f, 3, -1) 입니다. */
         static MeshVertexAnimation makeRamp( LoopMode loopMode )
@@ -150,20 +151,22 @@ SW_TEST_CASE( MeshVertexAnimationTest, NormalRoundTripsThroughOctahedral )
     for ( uint32 index = 0; index < directionCount; ++index )
     {
         float3 expected = arrDirection[index];
-        expected        = expected.normalize();
+        expected        = expected.normalized();
         Util::expectNear( expected, MeshVertexAnimation::unpackNormal( animation._listFrameVertex[index] ), 0.03f );
     }
 }
 
 /**
- * @brief [MeshVertexAnimationTest] 반복 클립은 마지막 프레임 뒤에 첫 프레임으로 보간해 감기고, 음수 시각은 0 이다
+ * @brief [MeshVertexAnimationTest] 반복 클립은 마지막 프레임 뒤에 첫 프레임으로 보간해 감기고, 음수 시각은 끝에서부터 감긴다(셰이더와 같은 식)
  */
 SW_TEST_CASE( MeshVertexAnimationTest, SampleLoopWrapsToFirstFrame )
 {
     using Util                          = MeshVertexAnimationTestUtil;
     const MeshVertexAnimation animation = Util::makeRamp( LoopMode::Loop );
-    SW_EXPECT_NEAR( 0.0f, animation.samplePosition( -1.0f, 0 )._x, Util::kPositionTolerance );
-    SW_EXPECT_NEAR( 0.5f, animation.samplePosition( 0.25f, 0 )._x, Util::kPositionTolerance ); // 프레임 0.5
+    SW_EXPECT_NEAR( 2.0f, animation.samplePosition( -1.0f, 0 )._x, Util::kPositionTolerance );  // 프레임 -2 = 프레임 2
+    SW_EXPECT_NEAR( 1.5f, animation.samplePosition( -0.25f, 0 )._x, Util::kPositionTolerance ); // 프레임 -0.5 = 프레임 3.5
+    SW_EXPECT_NEAR( 0.0f, animation.samplePosition( -2.0f, 0 )._x, Util::kPositionTolerance );  // 프레임 -4 = 프레임 0
+    SW_EXPECT_NEAR( 0.5f, animation.samplePosition( 0.25f, 0 )._x, Util::kPositionTolerance );  // 프레임 0.5
     SW_EXPECT_NEAR( 3.0f, animation.samplePosition( 1.5f, 0 )._x, Util::kPositionTolerance );  // 프레임 3
     SW_EXPECT_NEAR( 1.5f, animation.samplePosition( 1.75f, 0 )._x, Util::kPositionTolerance ); // 프레임 3.5: 3 과 첫 프레임 0 의 가운데
     SW_EXPECT_NEAR( 0.0f, animation.samplePosition( 2.0f, 0 )._x, Util::kPositionTolerance );  // 프레임 4 = 프레임 0
@@ -181,6 +184,7 @@ SW_TEST_CASE( MeshVertexAnimationTest, SampleClampsWithoutLoop )
     SW_EXPECT_NEAR( 2.5f, animation.samplePosition( 1.25f, 0 )._x, Util::kPositionTolerance );
     SW_EXPECT_NEAR( 3.0f, animation.samplePosition( 1.75f, 0 )._x, Util::kPositionTolerance );
     SW_EXPECT_NEAR( 3.0f, animation.samplePosition( 100.0f, 0 )._x, Util::kPositionTolerance );
+    SW_EXPECT_NEAR( 3.0f, animation.samplePosition( -1.0f, 0 )._x, Util::kPositionTolerance ); // 시계가 접힌 뒤의 음수는 이미 지난 시간이다
 
     MeshVertexAnimation single;
     single._frameCount      = 1;

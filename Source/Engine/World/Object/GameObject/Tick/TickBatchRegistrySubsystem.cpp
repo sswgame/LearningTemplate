@@ -23,13 +23,13 @@ namespace sw
             return {};
         const auto isComplete = []( const Entry& candidate )
         { return candidate._pStaticType != nullptr && ( candidate._mode != TickMode::Batch || candidate._pFunction != nullptr ); };
-        if ( validateUnnamedRegistration( &entry, "Tick batch entry", isComplete ) == false )
+        if ( RegistrationUtil::validateUnnamed( &entry, "Tick batch entry", isComplete ) == false )
             return {};
         Subscription subscription;
         {
             const ScopedDeferredLog deferredLog;
             ScopedLock<mutex>       lock{ _mutex };
-            subscription = _listEntry.addSubscribed( &entry, "Tick batch entry" ); // 같은 줄을 다시 올리면 `AlreadyPresent` 라 빈 구독이다(먼저 받은 구독이 쥔다)
+            subscription = _listEntry.subscribe( &entry, "Tick batch entry" ); // 같은 줄을 다시 올리면 `AlreadyPresent` 라 빈 구독이다(먼저 받은 구독이 쥔다)
         }
         if ( subscription.isActive() )
             _generation.fetch_add( 1, std::memory_order_acq_rel );
@@ -69,7 +69,7 @@ namespace sw
         return dispatch;
     }
 
-    void tickBatchVirtual( TickThreadState& threadState, const TickBatchElement* pElement, uint32 count, const TickBatchCall& call )
+    void TickBatchUtil::tickVirtual( TickThreadState& threadState, const TickBatchElement* pElement, uint32 count, const TickBatchCall& call )
     {
         SW_PROFILE_SCOPE( "GT.Scene.tickBatch.virtual" );
         uint32 tickCount = 0;
@@ -78,15 +78,12 @@ namespace sw
             const TickBatchElement& element = pElement[index];
             threadState._pTickingObject     = element._pObject;
             threadState._pTickWriter        = element._pObject;
-            if ( tickElement<ReflectAccess<ComponentTickAccessTag>>( *element._pComponent, *element._pObject, call ) )
+            if ( TickBatchUtil::tickElement<ReflectAccess<ComponentTickAccessTag>>( *element._pComponent, *element._pObject, element._clock, call ) )
                 ++tickCount;
         }
         SW_PROFILE_COUNT_VERBOSE( "GT.Scene.tick.virtualTicks", tickCount );
     }
-} // namespace sw
 
-namespace sw
-{
     // 일괄 틱 함수 표 — 데이터 종류와 같이 모듈을 올리는 길이 정적 등록자를 붙인다.
     SW_ENGINE_SUBSYSTEM_SLOT( TickBatchRegistrySubsystem );
     SW_ENGINE_SUBSYSTEM( TickBatchRegistrySubsystem, Shared, engine::kDefaultSubsystemFactory );

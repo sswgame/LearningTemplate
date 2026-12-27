@@ -9,6 +9,7 @@
 #include "Core/String/StringUtil.h"
 #include "Core/String/fixed_string.h"
 
+#include "Engine/Data/Content/AssetPaths.h"
 #include "Engine/System/Config/ConfigFileID.h"
 #include "Engine/System/Config/ConfigSubsystem.h"
 #include "Engine/System/Config/GameConfig.h"
@@ -44,7 +45,7 @@ namespace sw
     {
         REFLECT_BODY();
 
-        static constexpr ConfigFileID<PackEntryIDFieldExemptionTable> kConfigFile{ "Config/Dev/EntryIDFieldExemptions.json" };
+        static constexpr ConfigFileID<PackEntryIDFieldExemptionTable> kConfigFile{ "Test/Unit/Dev/Tools/Cook/EntryIDFieldExemptions.json" };
 
         PROPERTY( Required )
         vector<PackEntryIDFieldExemption> _listExempt;
@@ -66,7 +67,7 @@ namespace
             unordered_set<string> _uniqueID;
         };
 
-        /** @brief 쿠킹하지 않거나 항목을 부르지 않는 자리입니다. 시나리오(자동화 구성은 통째로 담는다)와 에디터 전용 도메인이다. 임포트 원본은 콘텐츠 트리 밖(`Content_Raw/`)이라 훑지 않는다. */
+        /** @brief 쿠킹하지 않거나 항목을 부르지 않는 자리입니다. 시나리오(자동화 구성은 통째로 담는다)와 에디터 전용 도메인이다. 임포트 원본은 도메인의 `raw` 폴더라 훑기에 들지 않는다. */
         static bool isSkipped( string_view relativePath )
         {
             return StringUtil::contains( relativePath, "/automation/" ) || StringUtil::startsWith( relativePath, "editor/" );
@@ -117,7 +118,7 @@ namespace
             string                           _relativePath;
             const PackEntryCatalog*          _pRule;
 
-            /** @brief 문서 @p root 의 `CatalogKey` 칸을 모읍니다. 쿠커(`PackReachGraph`)와 같은 함수로 찾는다. */
+            /** @brief 문서 @p root 의 `CatalogKey` 칸을 모읍니다. 쿠커(`PackDependencyGraph`)와 같은 함수로 찾는다. */
             void collectCatalogKeys( const XMLNode& root )
             {
                 _uniqueKeyField.clear();

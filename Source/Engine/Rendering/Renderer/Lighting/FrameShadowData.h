@@ -32,10 +32,7 @@ namespace sw
         uint32 _y{ 0 };
         uint32 _size{ 0 };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 그림자 패스가 그리는 타일 하나입니다. 슬롯과, 그 슬롯 안의 NDC 로 그리는 뷰-투영을 담습니다. */
     struct ShadowTileDraw
     {
@@ -65,10 +62,7 @@ namespace sw
         uint32 _faceCount{ 1 };   ///< 칸 수(점광 6, 스폿 1). 면은 모두 같은 크기다
         uint32 _desiredSize{ 0 }; ///< 화면 크기로 고른 칸 한 변(텍셀, `FrameShadowData::computeLocalShadowDesiredSize`). 0 이면 가장 작은 칸이다
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class ShadowAtlasLayout
      * @brief 방향광 아틀라스(`ShadowMap`)를 캐스케이드 슬롯으로 나눈 배치입니다. 한 프레임의 모든 뷰가 같은 배치를 씁니다.
@@ -101,10 +95,7 @@ namespace sw
         uint32 _atlasResolution{ 1 };
         uint32 _cascadeCount{ 1 };
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class LocalShadowAtlas
      * @brief 점광 · 스폿 아틀라스(`LocalShadowMap`)의 칸 할당기입니다. 게임 스레드의 패킷 수집기가 하나를 갖고 프레임마다 `build` 합니다.
@@ -139,7 +130,7 @@ namespace sw
         };
 
         /** @brief `populateLocalShadows` 가 쓰는 임시 목록입니다. */
-        PlanScratch& editPlanScratch() { return _planScratch; }
+        PlanScratch& getMutablePlanScratch() { return _planScratch; }
 
         /**
          * @brief 이번 프레임의 칸을 나눕니다.
@@ -171,16 +162,13 @@ namespace sw
         vector<uint32>                         _listOffset;    ///< 요청마다 `_listCell` 안의 자리(칸을 못 받아도 잡힌다)
         vector<uint32>                         _listSize;      ///< 요청마다 이번 칸 한 변
         vector<uint8>                          _listOccupied;  ///< 격자(한 칸 = 이번 가장 작은 칸)마다 찼는지
-        PlanScratch                            _planScratch;   ///< `editPlanScratch`
+        PlanScratch                            _planScratch;   ///< `getMutablePlanScratch`
         uint32                                 _atlasResolution{ 0 };
         uint32                                 _minTileResolution{ 0 };
         uint32                                 _unit{ 1 };     ///< 격자 한 칸의 텍셀 수
         uint32                                 _gridSize{ 0 }; ///< 격자 한 변의 칸 수
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @struct ViewShadowData
      * @brief 뷰 하나의 방향광 그림자입니다. 셰이더 상수, 그림자 컬링 절두체, 그릴 캐스케이드 타일을 담습니다. 값 타입이라 게임 스레드에서 렌더 스레드로 넘어갑니다.
@@ -194,14 +182,11 @@ namespace sw
         float4         _cascadeLayout{};                                 ///< `g_ShadowCascadeLayout`: x 캐스케이드 수, y 슬롯 배율, z 경계 섞기 폭(캐스케이드 깊이 구간의 비율), w 거리 끝에서 옅어지기 시작하는 깊이(m, `DirectionalShadowProjection::_fadeStartDepth`)
         float4         _arrCascade[shaderslot::kShadowCascadeMax]{};     ///< `g_ShadowCascade0..3` — (배율, 이동 x, 이동 y, 깊이 끝)
         ShadowTileDraw _arrCascadeTile[shaderslot::kShadowCascadeMax]{}; ///< 캐스케이드마다 그릴 행렬과 슬롯
-        float32        _directionalPenumbraScale{ 0.0f };                ///< PCSS 반그림자 배율(`ShadowFilter::computeDirectionalPenumbraScale`) — `g_ShadowFilter.y`
+        float32        _directionalPenumbraScale{ 0.0f };                ///< PCSS 반그림자 배율(`ShadowFilter::computeDirectionalPenumbraScale`) — PCSS 일 때 `g_ShadowFilter.y`
         uint32         _cascadeCount{ 0 };
         uint8          _bValid{ SW_FALSE };
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @struct FrameShadowData
      * @brief 한 프레임에 모든 뷰가 같이 쓰는 그림자 값입니다. 아틀라스 배치, 주 시점의 방향광 그림자, 점광과 스폿 타일을 담습니다.
@@ -264,7 +249,7 @@ namespace sw
          * @param pShadowLight          그림자 맵의 방향광(`DirectionalLightComponent::findShadowCasting`). 없으면 주 시점은 그림자 없는 뷰(`makeUnshadowedView`)입니다.
          * @param pMainViewProj         주 시점 카메라의 뷰-투영. 없으면 고정 볼륨입니다.
          * @param renderConfig          렌더 정책(캐스케이드 분할 · 점광 · 스폿 깊이 바이어스 — `EngineConfig::_render`)
-         * @param listShadowLight       `collectSceneLights` 가 준 그림자를 드리우는 점광과 스폿(원소 번호 · 정체)
+         * @param listShadowLight       `GPULightBuffer::collectSceneLights` 가 준 그림자를 드리우는 점광과 스폿(원소 번호 · 정체)
          * @param inoutLocalAtlas       점광 · 스폿 아틀라스 할당기(부르는 쪽이 프레임 사이에 들고 있다 — 서 있는 빛의 칸을 지킨다)
          * @details 주 시점 그림자(`outFrame._mainView`)는 늘 유효합니다. 그림자 빛이 없을 때 키 라이트로 볼륨을 대신 만들지 않습니다.
          */

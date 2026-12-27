@@ -1,0 +1,1847 @@
+<Scene formatVersion="0" name="HarvestValley">
+	<SceneSettings _bStreaming="false" _unloadMargin="0" _maxCellLoadsPerFrame="0" _addToWorldBudgetMicroseconds="0">
+		<_cellGrid _cellSize="0" _loadingRadius="0" />
+	</SceneSettings>
+	<gameObjects>
+		<node id="1" name="GameCamera">
+			<GameObject _schemaVersion="0" _name="GameCamera" _bActive="true">
+				<_listComponent>
+					<CameraComponent _localID="17709685451340727998" _componentName="CameraComponent"
+					                 _bActive="true"
+					                 _localPosition="6,16,-10.08"
+					                 _localRotation="0.9272952,0,0"
+					                 _localScale="1,1,1"
+					                 _attachOwner="None"
+					                 _attachOwnerID="0"
+					                 _attachComponent="None"
+					                 _fovY="40.107045"
+					                 _nearZ="0.1"
+					                 _farZ="80"
+					                 _orthoHeight="15"
+					                 _priority="0"
+					                 _role="Game"
+					                 _bOrthographic="true" />
+					<CameraDirectorComponent _localID="17954231826208681790" _componentName="CameraDirectorComponent"
+					                         _bActive="true"
+					                         _catalogPath="guid:8fa8833332da472864fe9c4d82d8a315"
+					                         _initialPreset="farm"
+					                         _focusPoint="6,0,1.92"
+					                         _bReadInput="false">
+						<_listGroupTarget />
+					</CameraDirectorComponent>
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="2" name="Sun">
+			<GameObject _schemaVersion="0" _name="Sun" _bActive="true">
+				<_listComponent>
+					<DirectionalLightComponent _localID="51927904365891271" _componentName="DirectionalLightComponent"
+					                           _bActive="true"
+					                           _localPosition="0,0,0"
+					                           _localRotation="0.356582,-2.138715,0"
+					                           _localScale="1,1,1"
+					                           _attachOwner="None"
+					                           _attachOwnerID="0"
+					                           _attachComponent="None"
+					                           _color="1,0.82,0.62,1"
+					                           _intensity="1.4"
+					                           _ambient="0.28"
+					                           _shadowExtent="20"
+					                           _shadowDistance="40"
+					                           _shadowViewDistance="1000"
+					                           _shadowReceiverMinHeight="-1"
+					                           _shadowReceiverMaxHeight="8"
+					                           _bCastShadow="true" />
+					<DaylightComponent _localID="2725634274623067929" _componentName="DaylightComponent"
+					                  _bActive="true"
+					                  _gameMode="35"
+					                  _nightIntensity="0.2"
+					                  _sunriseHour="6"
+					                  _sunsetHour="20"
+					                  _nightEndHour="5"
+					                  _horizonIntensity="0.25"
+					                  _noonIntensity="1.5"
+					                  _horizonPitch="14.323945"
+					                  _noonPitch="77.349304"
+					                  _morningYaw="-68.75494"
+					                  _eveningYaw="68.75494" />
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="3" name="Meadow">
+			<GameObject _schemaVersion="0" _name="Meadow" _bActive="true">
+				<_listComponent>
+					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
+					               _bActive="true"
+					               _localPosition="6,-0.01,3"
+					               _localRotation="0,0,0"
+					               _localScale="34,1,26"
+					               _attachOwner="None"
+					               _attachOwnerID="0"
+					               _attachComponent="None"
+					               _meshID="Plane"
+					               _materialPath="guid:621a911d75c1763a6f5529fd097e1c19"
+					               _boundsRadius="0.866"
+					               _gpuSpinSeed="0"
+					               _bVisible="true" />
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="4" name="FarmHouse">
+			<GameObject _schemaVersion="0" _name="FarmHouse" _bActive="true">
+				<_listComponent>
+					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
+					               _bActive="true"
+					               _localPosition="6,0,-3.5"
+					               _localRotation="0,0,0"
+					               _localScale="5.5,5.5,5.5"
+					               _attachOwner="None"
+					               _attachOwnerID="0"
+					               _attachComponent="None"
+					               _meshID="guid:c55868e54b7a7b0b7c13361fe323f06f"
+					               _materialPath="guid:0e23c2ee4018be638b51655cf03239d2"
+					               _boundsRadius="0.866"
+					               _gpuSpinSeed="0"
+					               _bVisible="true" />
+					<RigidBodyComponent _localID="7198733165449302788" _componentName="RigidBodyComponent"
+					                    _bActive="true"
+					                    _localPosition="0,0,0"
+					                    _localRotation="0,0,0"
+					                    _localScale="1,1,1"
+					                    _attachOwner="None"
+					                    _attachOwnerID="0"
+					                    _attachComponent="#0244d8c8807cd288"
+					                    _bodyType="Static"
+					                    _layer="Static"
+					                    _material="None"
+					                    _mass="0">
+						<_listShape>
+							<PhysicsShapeDesc3D _type="Box" _halfExtents="0.274,0.28,0.318" _radius="0.5" _halfHeight="0.5" _localPosition="0,0.23,0" _localRotation="0,0,0" _material="None">
+								<_listPoint />
+								<_listIndex />
+							</PhysicsShapeDesc3D>
+						</_listShape>
+					</RigidBodyComponent>
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="5" name="ShippingBin">
+			<GameObject _schemaVersion="0" _name="ShippingBin" _bActive="true">
+				<_listComponent>
+					<SceneComponent _localID="12574257654564749349" _localPosition="13.4,0.4,1" _localRotation="0,0,0" _localScale="1.2,0.8,1" _attachOwner="None" _attachComponent="None" />
+					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
+					               _bActive="true"
+					               _localPosition="-0,-0.5,0"
+					               _localRotation="0,0,0"
+					               _localScale="1.481,2.065,1.714"
+					               _attachOwner="None"
+					               _attachOwnerID="0"
+					               _attachComponent="#ae80bcb72e918025"
+					               _meshID="guid:435a04dd99c124bff6bd531a837d1dc0"
+					               _materialPath="guid:2beb61c1485660ca589cdbd85874fcfc"
+					               _boundsRadius="0.659"
+					               _gpuSpinSeed="0"
+					               _bVisible="true" />
+					<RigidBodyComponent _localID="7198733165449302788" _componentName="RigidBodyComponent"
+					                    _bActive="true"
+					                    _localPosition="0,0,0"
+					                    _localRotation="0,0,0"
+					                    _localScale="1,1,1"
+					                    _attachOwner="None"
+					                    _attachOwnerID="0"
+					                    _attachComponent="#ae80bcb72e918025"
+					                    _bodyType="Static"
+					                    _layer="Static"
+					                    _material="None"
+					                    _mass="0">
+						<_listShape>
+							<PhysicsShapeDesc3D _type="Box" _halfExtents="0.5,0.5,0.5" _radius="0.5" _halfHeight="0.5" _localPosition="0,0,0" _localRotation="0,0,0" _material="None">
+								<_listPoint />
+								<_listIndex />
+							</PhysicsShapeDesc3D>
+						</_listShape>
+					</RigidBodyComponent>
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="6" name="SeedShop">
+			<GameObject _schemaVersion="0" _name="SeedShop" _bActive="true">
+				<_listComponent>
+					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
+					               _bActive="true"
+					               _localPosition="-1.6,0,5"
+					               _localRotation="0,1.5707964,0"
+					               _localScale="4,4,4"
+					               _attachOwner="None"
+					               _attachOwnerID="0"
+					               _attachComponent="None"
+					               _meshID="guid:1e7cda011fb4f3c51b6c42669856b36a"
+					               _materialPath="guid:0e23c2ee4018be638b51655cf03239d2"
+					               _boundsRadius="0.866"
+					               _gpuSpinSeed="0"
+					               _bVisible="true" />
+					<RigidBodyComponent _localID="7198733165449302788" _componentName="RigidBodyComponent"
+					                    _bActive="true"
+					                    _localPosition="0,0,0"
+					                    _localRotation="0,0,0"
+					                    _localScale="1,1,1"
+					                    _attachOwner="None"
+					                    _attachOwnerID="0"
+					                    _attachComponent="#0244d8c8807cd288"
+					                    _bodyType="Static"
+					                    _layer="Static"
+					                    _material="None"
+					                    _mass="0">
+						<_listShape>
+							<PhysicsShapeDesc3D _type="Box" _halfExtents="0.437,0.28,0.333" _radius="0.5" _halfHeight="0.5" _localPosition="0,0.23,-0.015" _localRotation="0,0,0" _material="None">
+								<_listPoint />
+								<_listIndex />
+							</PhysicsShapeDesc3D>
+						</_listShape>
+					</RigidBodyComponent>
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="7" name="Fence">
+			<GameObject _schemaVersion="0" _name="Fence" _bActive="true">
+				<_listComponent>
+					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
+					               _bActive="true"
+					               _localPosition="-0.19999999,0,9.400001"
+					               _localRotation="0,0,0"
+					               _localScale="0.7752,0.7752,0.7752"
+					               _attachOwner="None"
+					               _attachOwnerID="0"
+					               _attachComponent="None"
+					               _meshID="guid:9e61849eeb528eebde1f3a2303a5a5ed"
+					               _materialPath="guid:78643eaab3020bfd68700d3e94922b1c"
+					               _boundsRadius="0.866"
+					               _gpuSpinSeed="0"
+					               _bVisible="true" />
+					<RigidBodyComponent _localID="7198733165449302788" _componentName="RigidBodyComponent"
+					                    _bActive="true"
+					                    _localPosition="0,0,0"
+					                    _localRotation="0,0,0"
+					                    _localScale="1,1,1"
+					                    _attachOwner="None"
+					                    _attachOwnerID="0"
+					                    _attachComponent="#0244d8c8807cd288"
+					                    _bodyType="Static"
+					                    _layer="Static"
+					                    _material="None"
+					                    _mass="0">
+						<_listShape>
+							<PhysicsShapeDesc3D _type="Box" _halfExtents="1.032,0.42,0.06" _radius="0.5" _halfHeight="0.5" _localPosition="0,0.39,0" _localRotation="0,0,0" _material="None">
+								<_listPoint />
+								<_listIndex />
+							</PhysicsShapeDesc3D>
+						</_listShape>
+					</RigidBodyComponent>
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="8" name="Fence_2">
+			<GameObject _schemaVersion="0" _name="Fence_2" _bActive="true">
+				<_listComponent>
+					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
+					               _bActive="true"
+					               _localPosition="1.4000001,0,9.400001"
+					               _localRotation="0,0,0"
+					               _localScale="0.7752,0.7752,0.7752"
+					               _attachOwner="None"
+					               _attachOwnerID="0"
+					               _attachComponent="None"
+					               _meshID="guid:9e61849eeb528eebde1f3a2303a5a5ed"
+					               _materialPath="guid:78643eaab3020bfd68700d3e94922b1c"
+					               _boundsRadius="0.866"
+					               _gpuSpinSeed="0"
+					               _bVisible="true" />
+					<RigidBodyComponent _localID="7198733165449302788" _componentName="RigidBodyComponent"
+					                    _bActive="true"
+					                    _localPosition="0,0,0"
+					                    _localRotation="0,0,0"
+					                    _localScale="1,1,1"
+					                    _attachOwner="None"
+					                    _attachOwnerID="0"
+					                    _attachComponent="#0244d8c8807cd288"
+					                    _bodyType="Static"
+					                    _layer="Static"
+					                    _material="None"
+					                    _mass="0">
+						<_listShape>
+							<PhysicsShapeDesc3D _type="Box" _halfExtents="1.032,0.42,0.06" _radius="0.5" _halfHeight="0.5" _localPosition="0,0.39,0" _localRotation="0,0,0" _material="None">
+								<_listPoint />
+								<_listIndex />
+							</PhysicsShapeDesc3D>
+						</_listShape>
+					</RigidBodyComponent>
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="9" name="Fence_3">
+			<GameObject _schemaVersion="0" _name="Fence_3" _bActive="true">
+				<_listComponent>
+					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
+					               _bActive="true"
+					               _localPosition="3,0,9.400001"
+					               _localRotation="0,0,0"
+					               _localScale="0.7752,0.7752,0.7752"
+					               _attachOwner="None"
+					               _attachOwnerID="0"
+					               _attachComponent="None"
+					               _meshID="guid:9e61849eeb528eebde1f3a2303a5a5ed"
+					               _materialPath="guid:78643eaab3020bfd68700d3e94922b1c"
+					               _boundsRadius="0.866"
+					               _gpuSpinSeed="0"
+					               _bVisible="true" />
+					<RigidBodyComponent _localID="7198733165449302788" _componentName="RigidBodyComponent"
+					                    _bActive="true"
+					                    _localPosition="0,0,0"
+					                    _localRotation="0,0,0"
+					                    _localScale="1,1,1"
+					                    _attachOwner="None"
+					                    _attachOwnerID="0"
+					                    _attachComponent="#0244d8c8807cd288"
+					                    _bodyType="Static"
+					                    _layer="Static"
+					                    _material="None"
+					                    _mass="0">
+						<_listShape>
+							<PhysicsShapeDesc3D _type="Box" _halfExtents="1.032,0.42,0.06" _radius="0.5" _halfHeight="0.5" _localPosition="0,0.39,0" _localRotation="0,0,0" _material="None">
+								<_listPoint />
+								<_listIndex />
+							</PhysicsShapeDesc3D>
+						</_listShape>
+					</RigidBodyComponent>
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="10" name="Fence_4">
+			<GameObject _schemaVersion="0" _name="Fence_4" _bActive="true">
+				<_listComponent>
+					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
+					               _bActive="true"
+					               _localPosition="4.6,0,9.400001"
+					               _localRotation="0,0,0"
+					               _localScale="0.7752,0.7752,0.7752"
+					               _attachOwner="None"
+					               _attachOwnerID="0"
+					               _attachComponent="None"
+					               _meshID="guid:9e61849eeb528eebde1f3a2303a5a5ed"
+					               _materialPath="guid:78643eaab3020bfd68700d3e94922b1c"
+					               _boundsRadius="0.866"
+					               _gpuSpinSeed="0"
+					               _bVisible="true" />
+					<RigidBodyComponent _localID="7198733165449302788" _componentName="RigidBodyComponent"
+					                    _bActive="true"
+					                    _localPosition="0,0,0"
+					                    _localRotation="0,0,0"
+					                    _localScale="1,1,1"
+					                    _attachOwner="None"
+					                    _attachOwnerID="0"
+					                    _attachComponent="#0244d8c8807cd288"
+					                    _bodyType="Static"
+					                    _layer="Static"
+					                    _material="None"
+					                    _mass="0">
+						<_listShape>
+							<PhysicsShapeDesc3D _type="Box" _halfExtents="1.032,0.42,0.06" _radius="0.5" _halfHeight="0.5" _localPosition="0,0.39,0" _localRotation="0,0,0" _material="None">
+								<_listPoint />
+								<_listIndex />
+							</PhysicsShapeDesc3D>
+						</_listShape>
+					</RigidBodyComponent>
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="11" name="Fence_5">
+			<GameObject _schemaVersion="0" _name="Fence_5" _bActive="true">
+				<_listComponent>
+					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
+					               _bActive="true"
+					               _localPosition="6.2000003,0,9.400001"
+					               _localRotation="0,0,0"
+					               _localScale="0.7752,0.7752,0.7752"
+					               _attachOwner="None"
+					               _attachOwnerID="0"
+					               _attachComponent="None"
+					               _meshID="guid:9e61849eeb528eebde1f3a2303a5a5ed"
+					               _materialPath="guid:78643eaab3020bfd68700d3e94922b1c"
+					               _boundsRadius="0.866"
+					               _gpuSpinSeed="0"
+					               _bVisible="true" />
+					<RigidBodyComponent _localID="7198733165449302788" _componentName="RigidBodyComponent"
+					                    _bActive="true"
+					                    _localPosition="0,0,0"
+					                    _localRotation="0,0,0"
+					                    _localScale="1,1,1"
+					                    _attachOwner="None"
+					                    _attachOwnerID="0"
+					                    _attachComponent="#0244d8c8807cd288"
+					                    _bodyType="Static"
+					                    _layer="Static"
+					                    _material="None"
+					                    _mass="0">
+						<_listShape>
+							<PhysicsShapeDesc3D _type="Box" _halfExtents="1.032,0.42,0.06" _radius="0.5" _halfHeight="0.5" _localPosition="0,0.39,0" _localRotation="0,0,0" _material="None">
+								<_listPoint />
+								<_listIndex />
+							</PhysicsShapeDesc3D>
+						</_listShape>
+					</RigidBodyComponent>
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="12" name="Fence_6">
+			<GameObject _schemaVersion="0" _name="Fence_6" _bActive="true">
+				<_listComponent>
+					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
+					               _bActive="true"
+					               _localPosition="7.8,0,9.400001"
+					               _localRotation="0,0,0"
+					               _localScale="0.7752,0.7752,0.7752"
+					               _attachOwner="None"
+					               _attachOwnerID="0"
+					               _attachComponent="None"
+					               _meshID="guid:9e61849eeb528eebde1f3a2303a5a5ed"
+					               _materialPath="guid:78643eaab3020bfd68700d3e94922b1c"
+					               _boundsRadius="0.866"
+					               _gpuSpinSeed="0"
+					               _bVisible="true" />
+					<RigidBodyComponent _localID="7198733165449302788" _componentName="RigidBodyComponent"
+					                    _bActive="true"
+					                    _localPosition="0,0,0"
+					                    _localRotation="0,0,0"
+					                    _localScale="1,1,1"
+					                    _attachOwner="None"
+					                    _attachOwnerID="0"
+					                    _attachComponent="#0244d8c8807cd288"
+					                    _bodyType="Static"
+					                    _layer="Static"
+					                    _material="None"
+					                    _mass="0">
+						<_listShape>
+							<PhysicsShapeDesc3D _type="Box" _halfExtents="1.032,0.42,0.06" _radius="0.5" _halfHeight="0.5" _localPosition="0,0.39,0" _localRotation="0,0,0" _material="None">
+								<_listPoint />
+								<_listIndex />
+							</PhysicsShapeDesc3D>
+						</_listShape>
+					</RigidBodyComponent>
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="13" name="Fence_7">
+			<GameObject _schemaVersion="0" _name="Fence_7" _bActive="true">
+				<_listComponent>
+					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
+					               _bActive="true"
+					               _localPosition="9.400001,0,9.400001"
+					               _localRotation="0,0,0"
+					               _localScale="0.7752,0.7752,0.7752"
+					               _attachOwner="None"
+					               _attachOwnerID="0"
+					               _attachComponent="None"
+					               _meshID="guid:9e61849eeb528eebde1f3a2303a5a5ed"
+					               _materialPath="guid:78643eaab3020bfd68700d3e94922b1c"
+					               _boundsRadius="0.866"
+					               _gpuSpinSeed="0"
+					               _bVisible="true" />
+					<RigidBodyComponent _localID="7198733165449302788" _componentName="RigidBodyComponent"
+					                    _bActive="true"
+					                    _localPosition="0,0,0"
+					                    _localRotation="0,0,0"
+					                    _localScale="1,1,1"
+					                    _attachOwner="None"
+					                    _attachOwnerID="0"
+					                    _attachComponent="#0244d8c8807cd288"
+					                    _bodyType="Static"
+					                    _layer="Static"
+					                    _material="None"
+					                    _mass="0">
+						<_listShape>
+							<PhysicsShapeDesc3D _type="Box" _halfExtents="1.032,0.42,0.06" _radius="0.5" _halfHeight="0.5" _localPosition="0,0.39,0" _localRotation="0,0,0" _material="None">
+								<_listPoint />
+								<_listIndex />
+							</PhysicsShapeDesc3D>
+						</_listShape>
+					</RigidBodyComponent>
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="14" name="Fence_8">
+			<GameObject _schemaVersion="0" _name="Fence_8" _bActive="true">
+				<_listComponent>
+					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
+					               _bActive="true"
+					               _localPosition="11,0,9.400001"
+					               _localRotation="0,0,0"
+					               _localScale="0.7752,0.7752,0.7752"
+					               _attachOwner="None"
+					               _attachOwnerID="0"
+					               _attachComponent="None"
+					               _meshID="guid:9e61849eeb528eebde1f3a2303a5a5ed"
+					               _materialPath="guid:78643eaab3020bfd68700d3e94922b1c"
+					               _boundsRadius="0.866"
+					               _gpuSpinSeed="0"
+					               _bVisible="true" />
+					<RigidBodyComponent _localID="7198733165449302788" _componentName="RigidBodyComponent"
+					                    _bActive="true"
+					                    _localPosition="0,0,0"
+					                    _localRotation="0,0,0"
+					                    _localScale="1,1,1"
+					                    _attachOwner="None"
+					                    _attachOwnerID="0"
+					                    _attachComponent="#0244d8c8807cd288"
+					                    _bodyType="Static"
+					                    _layer="Static"
+					                    _material="None"
+					                    _mass="0">
+						<_listShape>
+							<PhysicsShapeDesc3D _type="Box" _halfExtents="1.032,0.42,0.06" _radius="0.5" _halfHeight="0.5" _localPosition="0,0.39,0" _localRotation="0,0,0" _material="None">
+								<_listPoint />
+								<_listIndex />
+							</PhysicsShapeDesc3D>
+						</_listShape>
+					</RigidBodyComponent>
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="15" name="Fence_9">
+			<GameObject _schemaVersion="0" _name="Fence_9" _bActive="true">
+				<_listComponent>
+					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
+					               _bActive="true"
+					               _localPosition="12.6,0,9.400001"
+					               _localRotation="0,0,0"
+					               _localScale="0.7752,0.7752,0.7752"
+					               _attachOwner="None"
+					               _attachOwnerID="0"
+					               _attachComponent="None"
+					               _meshID="guid:9e61849eeb528eebde1f3a2303a5a5ed"
+					               _materialPath="guid:78643eaab3020bfd68700d3e94922b1c"
+					               _boundsRadius="0.866"
+					               _gpuSpinSeed="0"
+					               _bVisible="true" />
+					<RigidBodyComponent _localID="7198733165449302788" _componentName="RigidBodyComponent"
+					                    _bActive="true"
+					                    _localPosition="0,0,0"
+					                    _localRotation="0,0,0"
+					                    _localScale="1,1,1"
+					                    _attachOwner="None"
+					                    _attachOwnerID="0"
+					                    _attachComponent="#0244d8c8807cd288"
+					                    _bodyType="Static"
+					                    _layer="Static"
+					                    _material="None"
+					                    _mass="0">
+						<_listShape>
+							<PhysicsShapeDesc3D _type="Box" _halfExtents="1.032,0.42,0.06" _radius="0.5" _halfHeight="0.5" _localPosition="0,0.39,0" _localRotation="0,0,0" _material="None">
+								<_listPoint />
+								<_listIndex />
+							</PhysicsShapeDesc3D>
+						</_listShape>
+					</RigidBodyComponent>
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="16" name="Tree">
+			<GameObject _schemaVersion="0" _name="Tree" _bActive="true">
+				<_listComponent>
+					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
+					               _bActive="true"
+					               _localPosition="-6.5,0,-1"
+					               _localRotation="0,0,0"
+					               _localScale="0.5642,0.5642,0.5642"
+					               _attachOwner="None"
+					               _attachOwnerID="0"
+					               _attachComponent="None"
+					               _meshID="guid:82be2f79f149f6c94f6e16d4ae33e5f4"
+					               _materialPath="guid:beb58ac46c138dca55b739fe9d9a5c0a"
+					               _boundsRadius="0.866"
+					               _gpuSpinSeed="0"
+					               _bVisible="true"
+					               _sectionName="bark_normaltree" />
+					<MeshSectionComponent _localID="2542659449416077965" _componentName="MeshSectionComponent"
+					                      _bActive="true"
+					                      _attachComponent="#0244d8c8807cd288"
+					                      _materialPath="guid:a264702a01d2c2818f2d87debc3aee04"
+					                      _sectionName="leaves_normaltree" />
+					<RigidBodyComponent _localID="7198733165449302788" _componentName="RigidBodyComponent"
+					                    _bActive="true"
+					                    _localPosition="0,0,0"
+					                    _localRotation="0,0,0"
+					                    _localScale="1,1,1"
+					                    _attachOwner="None"
+					                    _attachOwnerID="0"
+					                    _attachComponent="#0244d8c8807cd288"
+					                    _bodyType="Static"
+					                    _layer="Static"
+					                    _material="None"
+					                    _mass="0">
+						<_listShape>
+							<PhysicsShapeDesc3D _type="Box" _halfExtents="0.45,1.5,0.45" _radius="0.5" _halfHeight="0.5" _localPosition="0,1.5,0" _localRotation="0,0,0" _material="None">
+								<_listPoint />
+								<_listIndex />
+							</PhysicsShapeDesc3D>
+						</_listShape>
+					</RigidBodyComponent>
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="17" name="Tree_2">
+			<GameObject _schemaVersion="0" _name="Tree_2" _bActive="true">
+				<_listComponent>
+					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
+					               _bActive="true"
+					               _localPosition="-7.5,0,3.5"
+					               _localRotation="0,0.9,0"
+					               _localScale="0.4343,0.4343,0.4343"
+					               _attachOwner="None"
+					               _attachOwnerID="0"
+					               _attachComponent="None"
+					               _meshID="guid:0195bd9f5e82039d6394cc4e6dbbc4ca"
+					               _materialPath="guid:dcd4e2f1d4fe99a854ba0bf40f87146e"
+					               _boundsRadius="0.866"
+					               _gpuSpinSeed="0"
+					               _bVisible="true"
+					               _sectionName="bark_normaltree" />
+					<MeshSectionComponent _localID="2542659449416077965" _componentName="MeshSectionComponent"
+					                      _bActive="true"
+					                      _attachComponent="#0244d8c8807cd288"
+					                      _materialPath="guid:8c33dfa2a77da54af0bb8b64fd6683a6"
+					                      _sectionName="leaves_normaltree" />
+					<RigidBodyComponent _localID="7198733165449302788" _componentName="RigidBodyComponent"
+					                    _bActive="true"
+					                    _localPosition="0,0,0"
+					                    _localRotation="0,0,0"
+					                    _localScale="1,1,1"
+					                    _attachOwner="None"
+					                    _attachOwnerID="0"
+					                    _attachComponent="#0244d8c8807cd288"
+					                    _bodyType="Static"
+					                    _layer="Static"
+					                    _material="None"
+					                    _mass="0">
+						<_listShape>
+							<PhysicsShapeDesc3D _type="Box" _halfExtents="0.45,1.5,0.45" _radius="0.5" _halfHeight="0.5" _localPosition="0,1.5,0" _localRotation="0,0,0" _material="None">
+								<_listPoint />
+								<_listIndex />
+							</PhysicsShapeDesc3D>
+						</_listShape>
+					</RigidBodyComponent>
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="18" name="Tree_3">
+			<GameObject _schemaVersion="0" _name="Tree_3" _bActive="true">
+				<_listComponent>
+					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
+					               _bActive="true"
+					               _localPosition="-6,0,8"
+					               _localRotation="0,1.8,0"
+					               _localScale="0.5363,0.5363,0.5363"
+					               _attachOwner="None"
+					               _attachOwnerID="0"
+					               _attachComponent="None"
+					               _meshID="guid:ae149e071f6ac062c3df46adab584c11"
+					               _materialPath="guid:033e0e56e282fe539fc8009e94f288b2"
+					               _boundsRadius="0.866"
+					               _gpuSpinSeed="0"
+					               _bVisible="true"
+					               _sectionName="bark_normaltree" />
+					<MeshSectionComponent _localID="2542659449416077965" _componentName="MeshSectionComponent"
+					                      _bActive="true"
+					                      _attachComponent="#0244d8c8807cd288"
+					                      _materialPath="guid:9b2bd000096b5fffacca672cf9174791"
+					                      _sectionName="leaves_normaltree" />
+					<RigidBodyComponent _localID="7198733165449302788" _componentName="RigidBodyComponent"
+					                    _bActive="true"
+					                    _localPosition="0,0,0"
+					                    _localRotation="0,0,0"
+					                    _localScale="1,1,1"
+					                    _attachOwner="None"
+					                    _attachOwnerID="0"
+					                    _attachComponent="#0244d8c8807cd288"
+					                    _bodyType="Static"
+					                    _layer="Static"
+					                    _material="None"
+					                    _mass="0">
+						<_listShape>
+							<PhysicsShapeDesc3D _type="Box" _halfExtents="0.45,1.5,0.45" _radius="0.5" _halfHeight="0.5" _localPosition="0,1.5,0" _localRotation="0,0,0" _material="None">
+								<_listPoint />
+								<_listIndex />
+							</PhysicsShapeDesc3D>
+						</_listShape>
+					</RigidBodyComponent>
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="19" name="Tree_4">
+			<GameObject _schemaVersion="0" _name="Tree_4" _bActive="true">
+				<_listComponent>
+					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
+					               _bActive="true"
+					               _localPosition="-1.5,0,10.8"
+					               _localRotation="0,2.7,0"
+					               _localScale="0.4349,0.4349,0.4349"
+					               _attachOwner="None"
+					               _attachOwnerID="0"
+					               _attachComponent="None"
+					               _meshID="guid:c8e78b6dbaab847f61641a64b813e2d6"
+					               _materialPath="guid:cdee5cc11aa6a9b8ba3e820bbba376dd"
+					               _boundsRadius="0.866"
+					               _gpuSpinSeed="0"
+					               _bVisible="true"
+					               _sectionName="bark_normaltree" />
+					<MeshSectionComponent _localID="2542659449416077965" _componentName="MeshSectionComponent"
+					                      _bActive="true"
+					                      _attachComponent="#0244d8c8807cd288"
+					                      _materialPath="guid:7b822b495adac687b1e094fbd999ca91"
+					                      _sectionName="leaves_normaltree" />
+					<RigidBodyComponent _localID="7198733165449302788" _componentName="RigidBodyComponent"
+					                    _bActive="true"
+					                    _localPosition="0,0,0"
+					                    _localRotation="0,0,0"
+					                    _localScale="1,1,1"
+					                    _attachOwner="None"
+					                    _attachOwnerID="0"
+					                    _attachComponent="#0244d8c8807cd288"
+					                    _bodyType="Static"
+					                    _layer="Static"
+					                    _material="None"
+					                    _mass="0">
+						<_listShape>
+							<PhysicsShapeDesc3D _type="Box" _halfExtents="0.45,1.5,0.45" _radius="0.5" _halfHeight="0.5" _localPosition="0,1.5,0" _localRotation="0,0,0" _material="None">
+								<_listPoint />
+								<_listIndex />
+							</PhysicsShapeDesc3D>
+						</_listShape>
+					</RigidBodyComponent>
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="20" name="Tree_5">
+			<GameObject _schemaVersion="0" _name="Tree_5" _bActive="true">
+				<_listComponent>
+					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
+					               _bActive="true"
+					               _localPosition="14.5,0,10.5"
+					               _localRotation="0,3.6,0"
+					               _localScale="0.585,0.585,0.585"
+					               _attachOwner="None"
+					               _attachOwnerID="0"
+					               _attachComponent="None"
+					               _meshID="guid:418dac8941392d1e746f7db119a8cb81"
+					               _materialPath="guid:8d2b33a04d428c72ff997621f7d97521"
+					               _boundsRadius="0.866"
+					               _gpuSpinSeed="0"
+					               _bVisible="true"
+					               _sectionName="bark_normaltree" />
+					<MeshSectionComponent _localID="2542659449416077965" _componentName="MeshSectionComponent"
+					                      _bActive="true"
+					                      _attachComponent="#0244d8c8807cd288"
+					                      _materialPath="guid:7a29955d26486f9bbd635f68a82ec787"
+					                      _sectionName="leaves_normaltree" />
+					<RigidBodyComponent _localID="7198733165449302788" _componentName="RigidBodyComponent"
+					                    _bActive="true"
+					                    _localPosition="0,0,0"
+					                    _localRotation="0,0,0"
+					                    _localScale="1,1,1"
+					                    _attachOwner="None"
+					                    _attachOwnerID="0"
+					                    _attachComponent="#0244d8c8807cd288"
+					                    _bodyType="Static"
+					                    _layer="Static"
+					                    _material="None"
+					                    _mass="0">
+						<_listShape>
+							<PhysicsShapeDesc3D _type="Box" _halfExtents="0.45,1.5,0.45" _radius="0.5" _halfHeight="0.5" _localPosition="0,1.5,0" _localRotation="0,0,0" _material="None">
+								<_listPoint />
+								<_listIndex />
+							</PhysicsShapeDesc3D>
+						</_listShape>
+					</RigidBodyComponent>
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="21" name="Tree_6">
+			<GameObject _schemaVersion="0" _name="Tree_6" _bActive="true">
+				<_listComponent>
+					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
+					               _bActive="true"
+					               _localPosition="18,0,7"
+					               _localRotation="0,4.5,0"
+					               _localScale="0.5642,0.5642,0.5642"
+					               _attachOwner="None"
+					               _attachOwnerID="0"
+					               _attachComponent="None"
+					               _meshID="guid:82be2f79f149f6c94f6e16d4ae33e5f4"
+					               _materialPath="guid:beb58ac46c138dca55b739fe9d9a5c0a"
+					               _boundsRadius="0.866"
+					               _gpuSpinSeed="0"
+					               _bVisible="true"
+					               _sectionName="bark_normaltree" />
+					<MeshSectionComponent _localID="2542659449416077965" _componentName="MeshSectionComponent"
+					                      _bActive="true"
+					                      _attachComponent="#0244d8c8807cd288"
+					                      _materialPath="guid:a264702a01d2c2818f2d87debc3aee04"
+					                      _sectionName="leaves_normaltree" />
+					<RigidBodyComponent _localID="7198733165449302788" _componentName="RigidBodyComponent"
+					                    _bActive="true"
+					                    _localPosition="0,0,0"
+					                    _localRotation="0,0,0"
+					                    _localScale="1,1,1"
+					                    _attachOwner="None"
+					                    _attachOwnerID="0"
+					                    _attachComponent="#0244d8c8807cd288"
+					                    _bodyType="Static"
+					                    _layer="Static"
+					                    _material="None"
+					                    _mass="0">
+						<_listShape>
+							<PhysicsShapeDesc3D _type="Box" _halfExtents="0.45,1.5,0.45" _radius="0.5" _halfHeight="0.5" _localPosition="0,1.5,0" _localRotation="0,0,0" _material="None">
+								<_listPoint />
+								<_listIndex />
+							</PhysicsShapeDesc3D>
+						</_listShape>
+					</RigidBodyComponent>
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="22" name="Tree_7">
+			<GameObject _schemaVersion="0" _name="Tree_7" _bActive="true">
+				<_listComponent>
+					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
+					               _bActive="true"
+					               _localPosition="19,0,2"
+					               _localRotation="0,5.4,0"
+					               _localScale="0.5363,0.5363,0.5363"
+					               _attachOwner="None"
+					               _attachOwnerID="0"
+					               _attachComponent="None"
+					               _meshID="guid:ae149e071f6ac062c3df46adab584c11"
+					               _materialPath="guid:033e0e56e282fe539fc8009e94f288b2"
+					               _boundsRadius="0.866"
+					               _gpuSpinSeed="0"
+					               _bVisible="true"
+					               _sectionName="bark_normaltree" />
+					<MeshSectionComponent _localID="2542659449416077965" _componentName="MeshSectionComponent"
+					                      _bActive="true"
+					                      _attachComponent="#0244d8c8807cd288"
+					                      _materialPath="guid:9b2bd000096b5fffacca672cf9174791"
+					                      _sectionName="leaves_normaltree" />
+					<RigidBodyComponent _localID="7198733165449302788" _componentName="RigidBodyComponent"
+					                    _bActive="true"
+					                    _localPosition="0,0,0"
+					                    _localRotation="0,0,0"
+					                    _localScale="1,1,1"
+					                    _attachOwner="None"
+					                    _attachOwnerID="0"
+					                    _attachComponent="#0244d8c8807cd288"
+					                    _bodyType="Static"
+					                    _layer="Static"
+					                    _material="None"
+					                    _mass="0">
+						<_listShape>
+							<PhysicsShapeDesc3D _type="Box" _halfExtents="0.45,1.5,0.45" _radius="0.5" _halfHeight="0.5" _localPosition="0,1.5,0" _localRotation="0,0,0" _material="None">
+								<_listPoint />
+								<_listIndex />
+							</PhysicsShapeDesc3D>
+						</_listShape>
+					</RigidBodyComponent>
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="23" name="Tree_8">
+			<GameObject _schemaVersion="0" _name="Tree_8" _bActive="true">
+				<_listComponent>
+					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
+					               _bActive="true"
+					               _localPosition="18,0,-3"
+					               _localRotation="0,6.3,0"
+					               _localScale="0.4343,0.4343,0.4343"
+					               _attachOwner="None"
+					               _attachOwnerID="0"
+					               _attachComponent="None"
+					               _meshID="guid:0195bd9f5e82039d6394cc4e6dbbc4ca"
+					               _materialPath="guid:dcd4e2f1d4fe99a854ba0bf40f87146e"
+					               _boundsRadius="0.866"
+					               _gpuSpinSeed="0"
+					               _bVisible="true"
+					               _sectionName="bark_normaltree" />
+					<MeshSectionComponent _localID="2542659449416077965" _componentName="MeshSectionComponent"
+					                      _bActive="true"
+					                      _attachComponent="#0244d8c8807cd288"
+					                      _materialPath="guid:8c33dfa2a77da54af0bb8b64fd6683a6"
+					                      _sectionName="leaves_normaltree" />
+					<RigidBodyComponent _localID="7198733165449302788" _componentName="RigidBodyComponent"
+					                    _bActive="true"
+					                    _localPosition="0,0,0"
+					                    _localRotation="0,0,0"
+					                    _localScale="1,1,1"
+					                    _attachOwner="None"
+					                    _attachOwnerID="0"
+					                    _attachComponent="#0244d8c8807cd288"
+					                    _bodyType="Static"
+					                    _layer="Static"
+					                    _material="None"
+					                    _mass="0">
+						<_listShape>
+							<PhysicsShapeDesc3D _type="Box" _halfExtents="0.45,1.5,0.45" _radius="0.5" _halfHeight="0.5" _localPosition="0,1.5,0" _localRotation="0,0,0" _material="None">
+								<_listPoint />
+								<_listIndex />
+							</PhysicsShapeDesc3D>
+						</_listShape>
+					</RigidBodyComponent>
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="24" name="Log">
+			<GameObject _schemaVersion="0" _name="Log" _bActive="true">
+				<_listComponent>
+					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
+					               _bActive="true"
+					               _localPosition="9.2,0,-3.1"
+					               _localRotation="0,0.3,0"
+					               _localScale="2.5,2.5,2.5"
+					               _attachOwner="None"
+					               _attachOwnerID="0"
+					               _attachComponent="None"
+					               _meshID="guid:3ac4f48463c44a01cef0a08bb1db4111"
+					               _materialPath="guid:0e23c2ee4018be638b51655cf03239d2"
+					               _boundsRadius="0.866"
+					               _gpuSpinSeed="0"
+					               _bVisible="true" />
+					<RigidBodyComponent _localID="7198733165449302788" _componentName="RigidBodyComponent"
+					                    _bActive="true"
+					                    _localPosition="0,0,0"
+					                    _localRotation="0,0,0"
+					                    _localScale="1,1,1"
+					                    _attachOwner="None"
+					                    _attachOwnerID="0"
+					                    _attachComponent="#0244d8c8807cd288"
+					                    _bodyType="Static"
+					                    _layer="Static"
+					                    _material="None"
+					                    _mass="0">
+						<_listShape>
+							<PhysicsShapeDesc3D _type="Box" _halfExtents="0.117,0.087,0.355" _radius="0.5" _halfHeight="0.5" _localPosition="0.008,0.036,0" _localRotation="0,0,0" _material="None">
+								<_listPoint />
+								<_listIndex />
+							</PhysicsShapeDesc3D>
+						</_listShape>
+					</RigidBodyComponent>
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="25" name="Stump">
+			<GameObject _schemaVersion="0" _name="Stump" _bActive="true">
+				<_listComponent>
+					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
+					               _bActive="true"
+					               _localPosition="9.6,0,-4.6"
+					               _localRotation="0,0,0"
+					               _localScale="2.5,2.5,2.5"
+					               _attachOwner="None"
+					               _attachOwnerID="0"
+					               _attachComponent="None"
+					               _meshID="guid:06f1e19b321553a4c144f4b9590cf742"
+					               _materialPath="guid:0e23c2ee4018be638b51655cf03239d2"
+					               _boundsRadius="0.866"
+					               _gpuSpinSeed="0"
+					               _bVisible="true" />
+					<RigidBodyComponent _localID="7198733165449302788" _componentName="RigidBodyComponent"
+					                    _bActive="true"
+					                    _localPosition="0,0,0"
+					                    _localRotation="0,0,0"
+					                    _localScale="1,1,1"
+					                    _attachOwner="None"
+					                    _attachOwnerID="0"
+					                    _attachComponent="#0244d8c8807cd288"
+					                    _bodyType="Static"
+					                    _layer="Static"
+					                    _material="None"
+					                    _mass="0">
+						<_listShape>
+							<PhysicsShapeDesc3D _type="Box" _halfExtents="0.161,0.103,0.185" _radius="0.5" _halfHeight="0.5" _localPosition="0,0.053,0" _localRotation="0,0,0" _material="None">
+								<_listPoint />
+								<_listIndex />
+							</PhysicsShapeDesc3D>
+						</_listShape>
+					</RigidBodyComponent>
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="26" name="Plant">
+			<GameObject _schemaVersion="0" _name="Plant" _bActive="true">
+				<_listComponent>
+					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
+					               _bActive="true"
+					               _localPosition="-4,0,-2"
+					               _localRotation="0,0,0"
+					               _localScale="0.4636,0.4636,0.4636"
+					               _attachOwner="None"
+					               _attachOwnerID="0"
+					               _attachComponent="None"
+					               _meshID="guid:b34f4e586a11b4e6738529a9c60faeb9"
+					               _materialPath="guid:284b35ec9a775d35485612fbd25fbfe7"
+					               _boundsRadius="0.866"
+					               _gpuSpinSeed="0"
+					               _bVisible="true"
+					               _sectionName="leaves_normaltree" />
+					<MeshSectionComponent _localID="2542659449416077965" _componentName="MeshSectionComponent"
+					                      _bActive="true"
+					                      _attachComponent="#0244d8c8807cd288"
+					                      _materialPath="guid:451183a49602986f9f64d40f9589ee1b"
+					                      _sectionName="flowers" />
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="27" name="Plant_2">
+			<GameObject _schemaVersion="0" _name="Plant_2" _bActive="true">
+				<_listComponent>
+					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
+					               _bActive="true"
+					               _localPosition="-3.2,0,-1.2"
+					               _localRotation="0,0,0"
+					               _localScale="0.3529,0.3529,0.3529"
+					               _attachOwner="None"
+					               _attachOwnerID="0"
+					               _attachComponent="None"
+					               _meshID="guid:0e5fb9ab48b8041b172fe5127ba3ea93"
+					               _materialPath="guid:8ef90c7ea84948491d573d870c976936"
+					               _boundsRadius="0.866"
+					               _gpuSpinSeed="0"
+					               _bVisible="true"
+					               _sectionName="leaves" />
+					<MeshSectionComponent _localID="2542659449416077965" _componentName="MeshSectionComponent"
+					                      _bActive="true"
+					                      _attachComponent="#0244d8c8807cd288"
+					                      _materialPath="guid:218f5aa27a71b06717376361a6263cd7"
+					                      _sectionName="flowers" />
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="28" name="Plant_3">
+			<GameObject _schemaVersion="0" _name="Plant_3" _bActive="true">
+				<_listComponent>
+					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
+					               _bActive="true"
+					               _localPosition="2.5,0,-4.5"
+					               _localRotation="0,0,0"
+					               _localScale="0.281,0.281,0.281"
+					               _attachOwner="None"
+					               _attachOwnerID="0"
+					               _attachComponent="None"
+					               _meshID="guid:47047aa75c27ff63c8fba34c99db5404"
+					               _materialPath="guid:c3411517713bd095fbfe7d567c34b149"
+					               _boundsRadius="0.866"
+					               _gpuSpinSeed="0"
+					               _bVisible="true"
+					               _sectionName="leaves" />
+					<MeshSectionComponent _localID="2542659449416077965" _componentName="MeshSectionComponent"
+					                      _bActive="true"
+					                      _attachComponent="#0244d8c8807cd288"
+					                      _materialPath="guid:d6a0bbd2b515dc869c57993d6b3251b7"
+					                      _sectionName="flowers" />
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="29" name="Plant_4">
+			<GameObject _schemaVersion="0" _name="Plant_4" _bActive="true">
+				<_listComponent>
+					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
+					               _bActive="true"
+					               _localPosition="16,0,4"
+					               _localRotation="0,0,0"
+					               _localScale="0.7235,0.7235,0.7235"
+					               _attachOwner="None"
+					               _attachOwnerID="0"
+					               _attachComponent="None"
+					               _meshID="guid:0720b9e2842585db45ac0fa443e26118"
+					               _materialPath="guid:29f421a3e751b7acb64802c13136672c"
+					               _boundsRadius="0.866"
+					               _gpuSpinSeed="0"
+					               _bVisible="true" />
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="30" name="Plant_5">
+			<GameObject _schemaVersion="0" _name="Plant_5" _bActive="true">
+				<_listComponent>
+					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
+					               _bActive="true"
+					               _localPosition="15.5,0,6"
+					               _localRotation="0,0,0"
+					               _localScale="0.3529,0.3529,0.3529"
+					               _attachOwner="None"
+					               _attachOwnerID="0"
+					               _attachComponent="None"
+					               _meshID="guid:0e5fb9ab48b8041b172fe5127ba3ea93"
+					               _materialPath="guid:8ef90c7ea84948491d573d870c976936"
+					               _boundsRadius="0.866"
+					               _gpuSpinSeed="0"
+					               _bVisible="true"
+					               _sectionName="leaves" />
+					<MeshSectionComponent _localID="2542659449416077965" _componentName="MeshSectionComponent"
+					                      _bActive="true"
+					                      _attachComponent="#0244d8c8807cd288"
+					                      _materialPath="guid:218f5aa27a71b06717376361a6263cd7"
+					                      _sectionName="flowers" />
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="31" name="Plant_6">
+			<GameObject _schemaVersion="0" _name="Plant_6" _bActive="true">
+				<_listComponent>
+					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
+					               _bActive="true"
+					               _localPosition="9.5,0,-4"
+					               _localRotation="0,0,0"
+					               _localScale="0.281,0.281,0.281"
+					               _attachOwner="None"
+					               _attachOwnerID="0"
+					               _attachComponent="None"
+					               _meshID="guid:47047aa75c27ff63c8fba34c99db5404"
+					               _materialPath="guid:c3411517713bd095fbfe7d567c34b149"
+					               _boundsRadius="0.866"
+					               _gpuSpinSeed="0"
+					               _bVisible="true"
+					               _sectionName="leaves" />
+					<MeshSectionComponent _localID="2542659449416077965" _componentName="MeshSectionComponent"
+					                      _bActive="true"
+					                      _attachComponent="#0244d8c8807cd288"
+					                      _materialPath="guid:d6a0bbd2b515dc869c57993d6b3251b7"
+					                      _sectionName="flowers" />
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="32" name="Plant_7">
+			<GameObject _schemaVersion="0" _name="Plant_7" _bActive="true">
+				<_listComponent>
+					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
+					               _bActive="true"
+					               _localPosition="-3.5,0,9.5"
+					               _localRotation="0,0,0"
+					               _localScale="0.4636,0.4636,0.4636"
+					               _attachOwner="None"
+					               _attachOwnerID="0"
+					               _attachComponent="None"
+					               _meshID="guid:b34f4e586a11b4e6738529a9c60faeb9"
+					               _materialPath="guid:284b35ec9a775d35485612fbd25fbfe7"
+					               _boundsRadius="0.866"
+					               _gpuSpinSeed="0"
+					               _bVisible="true"
+					               _sectionName="leaves_normaltree" />
+					<MeshSectionComponent _localID="2542659449416077965" _componentName="MeshSectionComponent"
+					                      _bActive="true"
+					                      _attachComponent="#0244d8c8807cd288"
+					                      _materialPath="guid:451183a49602986f9f64d40f9589ee1b"
+					                      _sectionName="flowers" />
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="33" name="Farmer">
+			<GameObject _schemaVersion="0" _name="Farmer" _bActive="true">
+				<_listComponent>
+					<SignificanceSourceComponent _localID="6102934471825590317" _componentName="SignificanceSourceComponent" _bActive="true" />
+					<SkeletalMeshComponent _localID="15127961318995883145" _componentName="SkeletalMeshComponent"
+					                       _bActive="true"
+					                       _localPosition="6,0,-1.2"
+					                       _localRotation="0,0,0"
+					                       _localScale="0.6,0.6,0.6"
+					                       _attachOwner="None"
+					                       _attachOwnerID="0"
+					                       _attachComponent="None"
+					                       _meshID=""
+					                       _materialPath=""
+					                       _boundsRadius="2"
+					                       _gpuSpinSeed="0"
+					                       _bVisible="true"
+					                       _skeletonPath=""
+					                       _updateRateDivisor="1"
+					                       _bFollowParentPose="false"
+					                       _visibilityBasedTickOption="AlwaysTickPose" />
+					<SkeletalAnimatorComponent _localID="6157124105282015569" _componentName="SkeletalAnimatorComponent"
+					                           _bActive="true"
+					                           _animationGraphPath="guid:2c00238087cb49febe13f8e381298e10"
+					                           _animationSetPath="guid:081f0aee05c6f64e9b4f3c5a56cb3fc1"
+					                           _initialState="Locomotion"
+					                           _playRate="1"
+					                           _blend="0.2"
+					                           _syncGroup=""
+					                           _syncWeight="1"
+					                           _bExtractRootMotion="false"
+					                           _bPlayOnBegin="true" />
+					<CharacterAppearanceComponent _localID="13827364293183997314" _componentName="CharacterAppearanceComponent"
+					                              _bActive="true"
+					                              _presetID="Farmer"
+					                              _seed="0"
+					                              _bMergeParts="true" />
+					<MoveAnimationComponent _localID="16603661262427416962" _componentName="MoveAnimationComponent"
+					                        _bActive="true"
+					                        _speedParameter="Speed" />
+					<FarmerViewComponent _localID="12882560504431958162" _componentName="FarmerViewComponent"
+					                 _bActive="true"
+					                 _gameMode="35"
+					                 _heightOffset="0"
+					                 _kind="Farmer" />
+					<PawnComponent _localID="11149290121538025405" _componentName="PawnComponent"
+					               _bActive="true"
+					               _moveAction="Move"
+					               _lookAction="None"
+					               _upAction="None"
+					               _aiControllerPrefab=""
+					               _maxPitch="80.21409"
+					               _autoPossess="Player0">
+						<_listButton>
+							<item>Farm.Tool1</item>
+							<item>Farm.Tool2</item>
+							<item>Farm.Tool3</item>
+							<item>Farm.Tool4</item>
+							<item>Farm.SeedPrevious</item>
+							<item>Farm.SeedNext</item>
+							<item>Farm.Use</item>
+							<item>Farm.Ship</item>
+							<item>Farm.Buy</item>
+							<item>Farm.Sleep</item>
+							<item>Farm.Talk</item>
+							<item>Status</item>
+							<item>Farm.Interact</item>
+							<item>Farm.Gift</item>
+							<item>Farm.ItemNext</item>
+							<item>Estate.Open</item>
+						</_listButton>
+						<_listAnalog />
+					</PawnComponent>
+					<EstateKioskComponent _localID="7240193845561209377" _componentName="EstateKioskComponent"
+					                        _bActive="true"
+					                        _panelDocument="guid:b4c8e1f2907a4d6c8e31a5f07b29d4c6"
+					                        _openButton="Estate.Open"
+					                        _gameMode="35" />
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="39" name="FirstFieldHint">
+			<GameObject _schemaVersion="0" _name="FirstFieldHint" _bActive="true">
+				<_listComponent>
+					<SceneComponent _localID="12574257654564749349" _componentName="SceneComponent"
+					                _bActive="true"
+					                _localPosition="10,0,-1.2"
+					                _localRotation="0,0,0"
+					                _localScale="1,1,1"
+					                _attachOwner="None"
+					                _attachOwnerID="0"
+					                _attachComponent="None" />
+					<TriggerComponent _localID="11197792962895791182" _componentName="TriggerComponent"
+					                  _bActive="true"
+					                  _onEnter="tutorial.hint(text=&quot;Press [action=Farm.Use] to work the soil with your tool&quot;)"
+					                  _activator="33"
+					                  _radius="2"
+					                  _bOnce="true" />
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="34" name="FarmTarget">
+			<GameObject _schemaVersion="0" _name="FarmTarget" _bActive="true">
+				<_listComponent>
+					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
+					               _bActive="true"
+					               _localPosition="0,0.1,0"
+					               _localRotation="0,0,0"
+					               _localScale="1,0.04,1"
+					               _attachOwner="None"
+					               _attachOwnerID="0"
+					               _attachComponent="None"
+					               _meshID="Cube"
+					               _materialPath="guid:64825eb98054a320e25cd136f8a257c6"
+					               _boundsRadius="0.866"
+					               _gpuSpinSeed="0"
+					               _bVisible="true" />
+					<FarmerViewComponent _localID="12882560504431958162" _componentName="FarmerViewComponent"
+					                 _bActive="true"
+					                 _gameMode="35"
+					                 _heightOffset="0.1"
+					                 _kind="Target" />
+				</_listComponent>
+			</GameObject>
+		</node>
+		<!-- 플레이어 상태 — 조종자 오브젝트가 지갑을 쥔다(디렉터의 _playerState). -->
+		<node id="40" name="PlayerController">
+			<GameObject _schemaVersion="0" _name="PlayerController" _bActive="true">
+				<_listComponent>
+					<PlayerControllerComponent _localID="4811566279812111972" _playerIndex="0" />
+					<WalletComponent _localID="7202751467146875245" _componentName="WalletComponent" _bActive="true" _currency="Gold" />
+					<InventoryComponent _localID="6041785841110900339" _componentName="InventoryComponent" _bActive="true" />
+					<ReputationComponent _localID="5830174926618450237" _componentName="ReputationComponent" _bActive="true" _bOpenAtBeginPlay="true" _catalogPath="guid:3f9c2a7b51d84e06a1c4b8d27e5f90a3" />
+					<LifeSkillComponent _localID="5830174926618450238" _componentName="LifeSkillComponent" _bActive="true" />
+					<NeedsComponent _localID="5830174926618450240" _catalog="guid:ea876f123a294ca79202b584f8fecc20" _secondsPerUnit="6" />
+						<LifeCareerComponent _localID="5830174926618450239" _componentName="LifeCareerComponent" _bActive="true" _joinAction="Farm.Career" _shiftAction="Farm.Shift" _shiftNeedAction="work.shift" _dawnNeedAction="day.rest">
+						<_listStage>
+							<LifeStageDef _id="YoungAdult" _days="3" />
+							<LifeStageDef _id="Adult" _days="56" />
+							<LifeStageDef _id="Elder" _days="28" _bEmployable="false" />
+						</_listStage>
+						<_listCareer>
+							<LifeCareerDef _id="forager">
+								<levels>
+									<LifeCareerLevelDef _pay="40" />
+									<LifeCareerLevelDef _pay="70" />
+									<LifeCareerLevelDef _pay="120" _skillLevel="3" />
+								</levels>
+							</LifeCareerDef>
+							<LifeCareerDef _id="angler">
+								<levels>
+									<LifeCareerLevelDef _pay="50" _skill="Fishing" />
+									<LifeCareerLevelDef _pay="90" _skill="Fishing" _skillLevel="2" />
+								</levels>
+							</LifeCareerDef>
+						</_listCareer>
+					</LifeCareerComponent>
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="35" name="FarmGameMode">
+			<GameObject _schemaVersion="0" _name="FarmGameMode" _bActive="true">
+				<_listComponent>
+					<GameStateComponent _localID="6673597520240684436" _componentName="GameStateComponent" _bActive="true" />
+					<FarmGameModeComponent _localID="12488349250694271848" _componentName="FarmGameModeComponent"
+					                       _bActive="true"
+					                       _playerState="40"
+					                       _cropDataPath="guid:9c2564bf5a22995137a67e7208dcda89"
+					                       _goodsDataPath="guid:6b1f4c2d9a7e4f35b8c0d12e3a94f761"
+					                       _weatherPath="guid:12f4e84e144fb052f53afb7c899c79ae"
+					                       _fieldWidth="12"
+					                       _fieldHeight="8"
+					                       _shippingBin="5"
+					                       _shop="6"
+					                       _farmer="33"
+					                       _autoFarmerPrefab="guid:d364a28c2d0555ef306c1a5c42fbae52"
+					                       _playerStart="6,0,-1.2"
+					                       _wideWateringFlag="harvestWateringCanUpgraded"
+					                       _bAutoPlay="false" _toolSelectSound="FarmToolSelect" _plantSound="FarmPlant" _harvestSound="FarmHarvest" _shipSound="FarmShip">
+						<_stateSettings>
+							<_clock _dayLength="144" _startHour="6" _daysPerSeason="28">
+								<_listSeason>
+									<item>Spring</item>
+									<item>Summer</item>
+									<item>Fall</item>
+									<item>Winter</item>
+								</_listSeason>
+							</_clock>
+						</_stateSettings>
+					</FarmGameModeComponent>
+					<FarmFieldViewComponent _localID="362370289443144604" _componentName="FarmFieldViewComponent"
+					                        _bActive="true"
+					                        _soilPrefab="guid:b8ad9e5a7b9f3e0046a12bf228c4fda4"
+					                        _cropPrefab="guid:cf42249762124e01c35eb8fd4a5d0254"
+					                        _grassSoilColor="0.4,0.62,0.28,1"
+					                        _tilledSoilColor="0.58,0.4,0.24,1"
+					                        _wateredSoilColor="0.33,0.22,0.13,1"
+					                        _witheredCropColor="0.55,0.4,0.22,1"
+					                        _cameraRig="1">
+						<_listCropModel>
+							<FarmCropModel _cropID="turnip" _readyModel="guid:de14c8a83ab18919fd2a4f3ba3f758cb" />
+							<FarmCropModel _cropID="onion" _readyModel="guid:de14c8a83ab18919fd2a4f3ba3f758cb" />
+							<FarmCropModel _cropID="carrot" _readyModel="guid:ecb6be71d2c788b70c4a4d5d2e7414b9" />
+							<FarmCropModel _cropID="pumpkin" _readyModel="guid:fea2c8c7f627888b8a490bc52434a597" />
+							<FarmCropModel _cropID="corn" _readyModel="guid:651e5d557727b26cf46d08c55cc3e88c">
+								<_listGrowingModel>
+									<item>guid:1119bc802bf29d57726ac7dc1590365a</item>
+									<item>guid:1e5a3592bc1770f496d66214dfc8b8d0</item>
+									<item>guid:ab56eb7cdb133844265c796a613abb9f</item>
+								</_listGrowingModel>
+							</FarmCropModel>
+						</_listCropModel>
+						<_listDefaultGrowingModel>
+							<item>guid:5837a347d86e0ccf4f26819276b80bf9</item>
+							<item>guid:b12627123e55388688bd548f22de15f9</item>
+						</_listDefaultGrowingModel>
+					</FarmFieldViewComponent>
+					<FarmVillageGameModeComponent _localID="1365981938186610330" _componentName="FarmVillageGameModeComponent"
+					                              _bActive="true"
+					                              _playerState="40"
+					                              _scheduleDataPath="guid:0162c80cab265d0b9e1b61ff3c4d2cd9"
+					                              _villagerPrefab="guid:a9e8a957e56c90ae636299fce2a53cf5"
+					                              _navOrigin="-10,0,-8"
+					                              _navWidth="48"
+					                              _navHeight="42"
+					                              _navCellSize="1"
+					                              _navObstacleNames="FarmHouse, ShippingBin, SeedShop, Fence, Tree, Log, Stump"
+					                              _navObstacleClearance="0.4"
+					                              _bodyCatchUpScale="1.5"
+					                              _bodySnapDistance="3"
+					                              _bAutoPlay="false">
+						<_listVillagerPreset>
+							<item>TownsfolkMale</item>
+							<item>TownsfolkFemale</item>
+						</_listVillagerPreset>
+						<_villagerSignificance _hysteresis="3">
+							<_listTier>
+								<SignificanceTier _maxDistance="40" _framePeriod="1" />
+								<SignificanceTier _maxDistance="80" _framePeriod="4" />
+								<SignificanceTier _framePeriod="15" />
+							</_listTier>
+						</_villagerSignificance>
+					</FarmVillageGameModeComponent>
+					<FarmLifeGameModeComponent _localID="1365981938186610501" _componentName="FarmLifeGameModeComponent"
+					                           _bActive="true"
+					                           _playerState="40"
+					                           _lifeDataPath="guid:9e4b7c1a2f5d4860b3a7c9d0e1f26b85"
+					                           _recipeDataPath="guid:2d8a6e1f4b3c4d97a5e02f7b1c6d8a43"
+					                           _sharpPickaxeFlag="harvestPickaxeUpgraded"
+					                           _bAutoPlay="false">
+						<_listSpot>
+							<item>41</item>
+							<item>42</item>
+							<item>43</item>
+							<item>44</item>
+							<item>45</item>
+							<item>46</item>
+							<item>47</item>
+							<item>48</item>
+							<item>49</item>
+							<item>50</item>
+							<item>51</item>
+							<item>52</item>
+							<item>53</item>
+							<item>54</item>
+							<item>55</item>
+							<item>56</item>
+						</_listSpot>
+					</FarmLifeGameModeComponent>
+					<EstateGameModeComponent _localID="9031557264418830562" _componentName="EstateGameModeComponent"
+					                         _bActive="true"
+					                         _playerState="40"
+					                         _estateDataPath="guid:f4aedeab23ba4512882d4dfb9495f963" />
+					<HUDControllerComponent _localID="17122754535480611078" _componentName="HUDControllerComponent"
+					                        _bActive="true"
+					                        _documentPath="guid:8d4e1b7a25c94f03a6b9e2c5071fd384" />
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="41" name="ForageBush">
+			<GameObject _schemaVersion="0" _name="ForageBush" _bActive="true">
+				<_listComponent>
+					<SceneComponent _localID="12574257654564749349" _localPosition="-4,0.2,1" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
+					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
+					               _bActive="true"
+					               _localPosition="0,-0.2,0"
+					               _localRotation="0,0,0"
+					               _localScale="0.4,0.4,0.4"
+					               _attachOwner="None"
+					               _attachOwnerID="0"
+					               _attachComponent="#ae80bcb72e918025"
+					               _meshID="common/models/quaternius/nature/bush_common.mesh"
+					               _materialPath="common/materials/quaternius/nature/bush_common/leaves_twistedtree.material"
+					               _boundsRadius="1.9"
+					               _gpuSpinSeed="0"
+					               _bVisible="true" />
+					<FarmInteractionPointComponent _localID="7400000000000000041" _componentName="FarmInteractionPointComponent"
+					                   _bActive="true" _kind="Forage" _spotID="bush" />
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="42" name="ForageWoods">
+			<GameObject _schemaVersion="0" _name="ForageWoods" _bActive="true">
+				<_listComponent>
+					<SceneComponent _localID="12574257654564749349" _localPosition="-4,0.2,6" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
+					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
+					               _bActive="true"
+					               _localPosition="0,-0.2,0"
+					               _localRotation="0,0,0"
+					               _localScale="0.09,0.09,0.09"
+					               _attachOwner="None"
+					               _attachOwnerID="0"
+					               _attachComponent="#ae80bcb72e918025"
+					               _meshID="common/models/quaternius/nature/fern_1.mesh"
+					               _materialPath="common/materials/quaternius/nature/fern_1/leaves.material"
+					               _boundsRadius="6.8"
+					               _gpuSpinSeed="0"
+					               _bVisible="true" />
+					<FarmInteractionPointComponent _localID="7400000000000000042" _componentName="FarmInteractionPointComponent"
+					                   _bActive="true" _kind="Forage" _spotID="woods" />
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="43" name="FishingPond">
+			<GameObject _schemaVersion="0" _name="FishingPond" _bActive="true">
+				<_listComponent>
+					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
+					               _bActive="true"
+					               _localPosition="15,0.25,-3"
+					               _localRotation="0,0,0"
+					               _localScale="0.6,0.5,0.8"
+					               _attachOwner="None"
+					               _attachOwnerID="0"
+					               _attachComponent="None"
+					               _meshID="guid:8b810e76a4244571a476d3e1b56b1b2d"
+					               _materialPath="guid:0e23c2ee4018be638b51655cf03239d2"
+					               _boundsRadius="0.866"
+					               _gpuSpinSeed="0"
+					               _bVisible="true" />
+					<FarmInteractionPointComponent _localID="7400000000000000043" _componentName="FarmInteractionPointComponent"
+					                   _bActive="true" _kind="Fishing" _spotID="pond" />
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="44" name="MineEntrance">
+			<GameObject _schemaVersion="0" _name="MineEntrance" _bActive="true">
+				<_listComponent>
+					<SceneComponent _localID="12574257654564749349" _localPosition="15.5,0.2,8.5" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
+					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
+					               _bActive="true"
+					               _localPosition="0.015,-0.2,0.062"
+					               _localRotation="0,0,0"
+					               _localScale="1.042,1.042,1.042"
+					               _attachOwner="None"
+					               _attachOwnerID="0"
+					               _attachComponent="#ae80bcb72e918025"
+					               _meshID="guid:009bb4a52efed7875c8acbf9b4e1be2b"
+					               _materialPath="guid:407602a47206e37eafa06b574ff724fa"
+					               _boundsRadius="1.732"
+					               _gpuSpinSeed="0"
+					               _bVisible="true" />
+					<FarmInteractionPointComponent _localID="7400000000000000044" _componentName="FarmInteractionPointComponent"
+					                   _bActive="true" _kind="Mine" _spotID="mine" _requiredFlag="harvestBridgeRepaired" />
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="45" name="Furnace">
+			<GameObject _schemaVersion="0" _name="Furnace" _bActive="true">
+				<_listComponent>
+					<SceneComponent _localID="12574257654564749349" _localPosition="12.8,0.2,-3" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
+					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
+					               _bActive="true"
+					               _localPosition="0,-0.2,-0.045"
+					               _localRotation="0,0,0"
+					               _localScale="0.393,0.393,0.393"
+					               _attachOwner="None"
+					               _attachOwnerID="0"
+					               _attachComponent="#ae80bcb72e918025"
+					               _meshID="guid:798e3b67728fe9d00afe549e786db1e1"
+					               _materialPath="guid:33d4f2fc072ce8277b58c8a812a63f05"
+					               _boundsRadius="2.01"
+					               _gpuSpinSeed="0"
+					               _bVisible="true" />
+					<FarmInteractionPointComponent _localID="7400000000000000045" _componentName="FarmInteractionPointComponent"
+					                   _bActive="true" _kind="Machine" _spotID="furnace" />
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="46" name="PreserveJar">
+			<GameObject _schemaVersion="0" _name="PreserveJar" _bActive="true">
+				<_listComponent>
+					<SceneComponent _localID="12574257654564749349" _localPosition="11,0.2,-3" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
+					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
+					               _bActive="true"
+					               _localPosition="0,-0.2,0"
+					               _localRotation="0,0,0"
+					               _localScale="1.067,1.067,1.067"
+					               _attachOwner="None"
+					               _attachOwnerID="0"
+					               _attachComponent="#ae80bcb72e918025"
+					               _meshID="guid:6c074abe5221b087e99b954bf87d1685"
+					               _materialPath="guid:33d4f2fc072ce8277b58c8a812a63f05"
+					               _boundsRadius="0.829"
+					               _gpuSpinSeed="0"
+					               _bVisible="true" />
+					<FarmInteractionPointComponent _localID="7400000000000000046" _componentName="FarmInteractionPointComponent"
+					                   _bActive="true" _kind="Machine" _spotID="preserves" />
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="47" name="MayonnaiseMachine">
+			<GameObject _schemaVersion="0" _name="MayonnaiseMachine" _bActive="true">
+				<_listComponent>
+					<SceneComponent _localID="12574257654564749349" _localPosition="-2,0.2,-4" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
+					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
+					               _bActive="true"
+					               _localPosition="0,-0.2,0"
+					               _localRotation="0,0,0"
+					               _localScale="1.067,1.067,1.067"
+					               _attachOwner="None"
+					               _attachOwnerID="0"
+					               _attachComponent="#ae80bcb72e918025"
+					               _meshID="guid:5d9874204c2871780e7ba708c50acf37"
+					               _materialPath="guid:33d4f2fc072ce8277b58c8a812a63f05"
+					               _boundsRadius="0.829"
+					               _gpuSpinSeed="0"
+					               _bVisible="true" />
+					<FarmInteractionPointComponent _localID="7400000000000000047" _componentName="FarmInteractionPointComponent"
+					                   _bActive="true" _kind="Machine" _spotID="mayonnaise_machine" />
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="48" name="Chicken">
+			<GameObject _schemaVersion="0" _name="Chicken" _bActive="true">
+				<_listComponent>
+					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
+					               _bActive="true"
+					               _localPosition="-4,0.2,-4"
+					               _localRotation="0,0,0"
+					               _localScale="0.7,0.4,0.7"
+					               _attachOwner="None"
+					               _attachOwnerID="0"
+					               _attachComponent="None"
+					               _meshID="guid:d0ced433faf8150365a92fab04aba1a9"
+					               _materialPath="guid:0e23c2ee4018be638b51655cf03239d2"
+					               _boundsRadius="0.866"
+					               _gpuSpinSeed="0"
+					               _bVisible="true" />
+					<FarmInteractionPointComponent _localID="7400000000000000048" _componentName="FarmInteractionPointComponent"
+					                   _bActive="true" _kind="Animal" _spotID="chicken" />
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="49" name="Cow">
+			<GameObject _schemaVersion="0" _name="Cow" _bActive="true">
+				<_listComponent>
+					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
+					               _bActive="true"
+					               _localPosition="-4,0.2,3.5"
+					               _localRotation="0,0,0"
+					               _localScale="0.7,0.4,0.7"
+					               _attachOwner="None"
+					               _attachOwnerID="0"
+					               _attachComponent="None"
+					               _meshID="guid:31264f595389286011d459ca846c2af8"
+					               _materialPath="guid:0e23c2ee4018be638b51655cf03239d2"
+					               _boundsRadius="0.866"
+					               _gpuSpinSeed="0"
+					               _bVisible="true" />
+					<FarmInteractionPointComponent _localID="7400000000000000049" _componentName="FarmInteractionPointComponent"
+					                   _bActive="true" _kind="Animal" _spotID="cow" />
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="50" name="BridgeBoard">
+			<GameObject _schemaVersion="0" _name="BridgeBoard" _bActive="true">
+				<_listComponent>
+					<SceneComponent _localID="12574257654564749349" _localPosition="14,0.2,4.5" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
+					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
+					               _bActive="true"
+					               _localPosition="0,0.067,0"
+					               _localRotation="0,0,0"
+					               _localScale="0.35,2.667,0.35"
+					               _attachOwner="None"
+					               _attachOwnerID="0"
+					               _attachComponent="#ae80bcb72e918025"
+					               _meshID="guid:4dd56cce4fa791ec0a930af3c5443a29"
+					               _materialPath="guid:2beb61c1485660ca589cdbd85874fcfc"
+					               _boundsRadius="1.418"
+					               _gpuSpinSeed="0"
+					               _bVisible="true" />
+					<FarmInteractionPointComponent _localID="7400000000000000050" _componentName="FarmInteractionPointComponent"
+					                   _bActive="true" _kind="Project" _spotID="bridge" />
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="51" name="HayStall">
+			<GameObject _schemaVersion="0" _name="HayStall" _bActive="true">
+				<_listComponent>
+					<SceneComponent _localID="12574257654564749349" _localPosition="3.5,0.2,-4.5" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
+					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
+					               _bActive="true"
+					               _localPosition="0.002,-0.195,0.051"
+					               _localRotation="0,0,0"
+					               _localScale="0.889,0.889,0.889"
+					               _attachOwner="None"
+					               _attachOwnerID="0"
+					               _attachComponent="#ae80bcb72e918025"
+					               _meshID="guid:e40ab2f62fdcaa897bee6c2236a4f4e1"
+					               _materialPath="guid:407602a47206e37eafa06b574ff724fa"
+					               _boundsRadius="1.509"
+					               _gpuSpinSeed="0"
+					               _bVisible="true" />
+					<FarmInteractionPointComponent _localID="7400000000000000051" _componentName="FarmInteractionPointComponent"
+					                   _bActive="true" _kind="Stall" _spotID="hay" />
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="52" name="FlowerStall">
+			<GameObject _schemaVersion="0" _name="FlowerStall" _bActive="true">
+				<_listComponent>
+					<SceneComponent _localID="12574257654564749349" _localPosition="1.5,0.2,-4.5" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
+					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
+					               _bActive="true"
+					               _localPosition="0.002,-0.195,0.051"
+					               _localRotation="0,0,0"
+					               _localScale="0.889,0.889,0.889"
+					               _attachOwner="None"
+					               _attachOwnerID="0"
+					               _attachComponent="#ae80bcb72e918025"
+					               _meshID="guid:cd5224efcbfdded5866c9a90978aad57"
+					               _materialPath="guid:407602a47206e37eafa06b574ff724fa"
+					               _boundsRadius="1.509"
+					               _gpuSpinSeed="0"
+					               _bVisible="true" />
+					<FarmInteractionPointComponent _localID="7400000000000000052" _componentName="FarmInteractionPointComponent"
+					                   _bActive="true" _kind="Stall" _spotID="bouquet" />
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="53" name="RingStall">
+			<GameObject _schemaVersion="0" _name="RingStall" _bActive="true">
+				<_listComponent>
+					<SceneComponent _localID="12574257654564749349" _localPosition="-0.5,0.2,-4.5" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
+					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
+					               _bActive="true"
+					               _localPosition="0.002,-0.195,0.051"
+					               _localRotation="0,0,0"
+					               _localScale="0.889,0.889,0.889"
+					               _attachOwner="None"
+					               _attachOwnerID="0"
+					               _attachComponent="#ae80bcb72e918025"
+					               _meshID="guid:0088c30ceac7ccf20746cbc84d1757a0"
+					               _materialPath="guid:407602a47206e37eafa06b574ff724fa"
+					               _boundsRadius="1.509"
+					               _gpuSpinSeed="0"
+					               _bVisible="true" />
+					<FarmInteractionPointComponent _localID="7400000000000000053" _componentName="FarmInteractionPointComponent"
+					                   _bActive="true" _kind="Stall" _spotID="ring" />
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="54" name="Kitchen">
+			<GameObject _schemaVersion="0" _name="Kitchen" _bActive="true">
+				<_listComponent>
+					<SceneComponent _localID="12574257654564749349" _localPosition="8.4,0.2,-4.5" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
+					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
+					               _bActive="true"
+					               _localPosition="0,-0.2,-0.05"
+					               _localRotation="0,0,0"
+					               _localScale="0.437,0.437,0.437"
+					               _attachOwner="None"
+					               _attachOwnerID="0"
+					               _attachComponent="#ae80bcb72e918025"
+					               _meshID="guid:80506f1d128a1ac7a4f01b9686ccbdf8"
+					               _materialPath="guid:33d4f2fc072ce8277b58c8a812a63f05"
+					               _boundsRadius="2.006"
+					               _gpuSpinSeed="0"
+					               _bVisible="true" />
+					<FarmInteractionPointComponent _localID="7400000000000000054" _componentName="FarmInteractionPointComponent"
+					                   _bActive="true" _kind="Kitchen" _spotID="kitchen" />
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="55" name="SmithyWateringCan">
+			<GameObject _schemaVersion="0" _name="SmithyWateringCan" _bActive="true">
+				<_listComponent>
+					<SceneComponent _localID="12574257654564749349" _localPosition="10.5,0.2,-4.5" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
+					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
+					               _bActive="true"
+					               _localPosition="-0,-0.2,0"
+					               _localRotation="0,0,0"
+					               _localScale="4.286,4.286,4.286"
+					               _attachOwner="None"
+					               _attachOwnerID="0"
+					               _attachComponent="#ae80bcb72e918025"
+					               _meshID="guid:b0ee6834343265eadf2b71108bbc62db"
+					               _materialPath="guid:407602a47206e37eafa06b574ff724fa"
+					               _boundsRadius="0.144"
+					               _gpuSpinSeed="0"
+					               _bVisible="true" />
+					<FarmInteractionPointComponent _localID="7400000000000000055" _componentName="FarmInteractionPointComponent"
+					                   _bActive="true" _kind="Project" _spotID="watering_can_upgrade" />
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="56" name="SmithyPickaxe">
+			<GameObject _schemaVersion="0" _name="SmithyPickaxe" _bActive="true">
+				<_listComponent>
+					<SceneComponent _localID="12574257654564749349" _localPosition="12.6,0.2,-4.5" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
+					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
+					               _bActive="true"
+					               _localPosition="-0,-0.2,0.021"
+					               _localRotation="0,0,0"
+					               _localScale="4.167,4.167,4.167"
+					               _attachOwner="None"
+					               _attachOwnerID="0"
+					               _attachComponent="#ae80bcb72e918025"
+					               _meshID="guid:32085c2ba74a19ef4243a73b420fc4b5"
+					               _materialPath="guid:407602a47206e37eafa06b574ff724fa"
+					               _boundsRadius="0.269"
+					               _gpuSpinSeed="0"
+					               _bVisible="true" />
+					<FarmInteractionPointComponent _localID="7400000000000000056" _componentName="FarmInteractionPointComponent"
+					                   _bActive="true" _kind="Project" _spotID="pickaxe_upgrade" />
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="900" name="Neighbor">
+			<GameObject _schemaVersion="0" _name="Neighbor" _bActive="true">
+				<_listComponent>
+					<!-- 체중(욕구 "weight")이 체형을 바꾸는 것을 보이는 이웃. 몸은 villager.prefab.xml 과 같은 구성이다 -->
+					<SkeletalMeshComponent _localID="7310452964017823002" _componentName="SkeletalMeshComponent" _bActive="true"
+					                       _localPosition="-16,0,-20" _localRotation="0,0,0" _localScale="0.6,0.6,0.6"
+					                       _boundsRadius="2" _bVisible="true" _visibilityBasedTickOption="AlwaysTickPose" />
+					<SkeletalAnimatorComponent _localID="7310452964017823003" _componentName="SkeletalAnimatorComponent" _bActive="true"
+					                           _animationGraphPath="guid:afc8082939b10b841fc07700d309fd09" _animationSetPath="guid:594f05e80f63e6d0d710fedaa21bc48e"
+					                           _initialState="Locomotion" _bPlayOnBegin="true" />
+					<CharacterAppearanceComponent _localID="7310452964017823004" _componentName="CharacterAppearanceComponent" _bActive="true"
+					                              _presetID="TownsfolkMale" _bMergeParts="true" />
+					<NeedsComponent _localID="7310452964017823001" _componentName="NeedsComponent" _bActive="true"
+					                _catalog="guid:c8a1974153cc4aa1ab600a3ba368587c" _secondsPerUnit="6" _bAutonomy="1" />
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="36" name="Cc0.cart">
+			<GameObject _schemaVersion="0" _name="Cc0.cart" _bActive="true">
+				<_listComponent>
+					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
+					               _bActive="true"
+					               _localPosition="-20,0,-20"
+					               _localRotation="0,0,0"
+					               _localScale="0.3502,0.3502,0.3502"
+					               _attachOwner="None"
+					               _attachOwnerID="0"
+					               _attachComponent="None"
+					               _meshID="guid:fcf5995a170542fcb13dfef77727314c"
+					               _materialPath="guid:7caceebf921424288a4e865bf2246012"
+					               _boundsRadius="0.866"
+					               _gpuSpinSeed="0"
+					               _bVisible="true" />
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="37" name="Cc0.crops_dirt_row">
+			<GameObject _schemaVersion="0" _name="Cc0.crops_dirt_row" _bActive="true">
+				<_listComponent>
+					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
+					               _bActive="true"
+					               _localPosition="-17,0,-20"
+					               _localRotation="0,0,0"
+					               _localScale="1,1,1"
+					               _attachOwner="None"
+					               _attachOwnerID="0"
+					               _attachComponent="None"
+					               _meshID="guid:7cb5552e291b37173b5b8c894fda3ea6"
+					               _materialPath="guid:0e23c2ee4018be638b51655cf03239d2"
+					               _boundsRadius="0.866"
+					               _gpuSpinSeed="0"
+					               _bVisible="true" />
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="38" name="Cc0.crops_dirt_single">
+			<GameObject _schemaVersion="0" _name="Cc0.crops_dirt_single" _bActive="true">
+				<_listComponent>
+					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
+					               _bActive="true"
+					               _localPosition="-14,0,-20"
+					               _localRotation="0,0,0"
+					               _localScale="1,1,1"
+					               _attachOwner="None"
+					               _attachOwnerID="0"
+					               _attachComponent="None"
+					               _meshID="guid:d9ea7b4532d71f5600b5548c74c88afc"
+					               _materialPath="guid:0e23c2ee4018be638b51655cf03239d2"
+					               _boundsRadius="0.866"
+					               _gpuSpinSeed="0"
+					               _bVisible="true" />
+				</_listComponent>
+			</GameObject>
+		</node>
+	</gameObjects>
+</Scene>

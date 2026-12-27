@@ -4,6 +4,8 @@
 
 #include "Core/Base/Constants.h"
 
+#include "sw/config/ScriptReadMembers/ServerConfig.gen.h" // 스크립트가 쓰는 멤버 이름을 바꾸면 여기서 컴파일이 멈춘다
+
 #include "Foundation/Network/NetAddress.h"
 #include "Foundation/Network/Transport/PlatformSocketUtil.h"
 #include "Foundation/Network/Transport/ProxyProtocolAcceptTransport.h"
@@ -30,6 +32,10 @@ namespace sw
         const bool bAdminAddressValid = NetAddress::parse( _adminListenAddress, 0, adminAddress ) && adminAddress.isLoopbackOrPrivate();
         if ( _adminServicePort > 0 && bAdminAddressValid == false )
             context.addError( "ServerConfig.AdminListenAddressPublic", "_adminListenAddress '%#' must be a loopback or private IP address (the GM port is never public)", _adminListenAddress );
+
+        // 파일 읽기는 필수 · 범위 규칙(`PROPERTY`)이 먼저 거절한다. 코드로 만든 설정(테스트 · 도구)은 여기서 멈춘다.
+        if ( _maxGameConnectionsPerShard < 1 )
+            context.addError( "ServerConfig.GameConnectionLimitMissing", "_maxGameConnectionsPerShard %# - 게임 포트 샤드의 연결 상한은 1 이상이어야 한다", _maxGameConnectionsPerShard );
 
         const utf8* pShardError = validateShardLayout( _gamePort, _gamePortShardCount, _bGamePortReuse, _gameStreamPort, _maxGameStreamConnectionsPerRemote, _gameStreamHandshakeTimeout );
         if ( pShardError != nullptr )

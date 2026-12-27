@@ -19,7 +19,6 @@
 #include "Unit/Engine/Data/Serialization/Serializer/StateBytesTestUtil.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 
-#include <cstring>
 #include <limits>
 
 SW_TEST_FILE_BEGIN( TestKartRules )
@@ -59,7 +58,7 @@ namespace
   <Projectile id="blue_shell" speed="45" lifetime="3" range="0" radius="1.2" homingRate="171.8873" blastRadius="4" gravityScale="0"/>
 </ProjectileCatalog>)";
 
-    constexpr float32 kKartTolerance = 1.0e-3f;
+    constexpr float32 kKartTolerance = sw::MathUtil::kCoarseEpsilon;
 
     // KartRace 의 PROPERTY( RuntimeState ) 칸 이름
     constexpr const char* kFieldRaceStep    = "_raceStep";
@@ -1897,13 +1896,13 @@ SW_TEST_CASE_F( KartRaceTest, ReadStateRefusesBrokenTimes )
     sw::Archive written;
     _race.writeState( written );
     const sw::vector<uint8> bytes( written.getData(), written.getData() + written.getSize() );
-    // 리플렉션 머리 뒤: 경기 걸음(8) 들어온 수(4), 이어서 최고 기록 · 첫 결승의 원소 수(uint32, 아직 둘 다 0)
-    const size_t bestLapCountAt     = sw::StateIO::kReflectedHeaderBytes + sizeof( uint64 ) + sizeof( int32 );
+    // 리플렉션 머리 뒤: 경기 걸음(8) 들어온 수 · 탈락 수 · 탈락 인원 · 탈락 단계(4 씩), 이어서 최고 기록 · 첫 결승의 원소 수(uint32, 아직 둘 다 0)
+    const size_t bestLapCountAt     = sw::StateIO::kReflectedHeaderBytes + sizeof( uint64 ) + 4 * sizeof( int32 );
     const size_t firstFinishCountAt = bestLapCountAt + sizeof( uint32 );
     const auto   readCount          = [&bytes]( size_t countAt )
     {
         uint32 count = 0;
-        std::memcpy( &count, bytes.data() + countAt, sizeof( count ) );
+        sw::Memory::copy( &count, bytes.data() + countAt, sizeof( count ) );
         return count;
     };
     SW_REQUIRE_EQUAL( uint32{ 0 }, readCount( bestLapCountAt ) );
@@ -1923,7 +1922,7 @@ SW_TEST_CASE_F( KartRaceTest, ReadStateRefusesBrokenTimes )
         return _race.readState( reading );
     };
     const float32 raceTime  = _race.getRaceTime();
-    const uint64  raceTicks = sw::test::ReflectedFieldRead::readReference<sw::KartStep>( _race, kFieldRaceStep ).getTicks();
+    const uint64  raceTicks = sw::test::ReflectedFieldRead::readReference<sw::KartStepCount>( _race, kFieldRaceStep ).getTicks();
     const float32 nan       = std::numeric_limits<float32>::quiet_NaN();
     const float32 goodLap   = 1.0f;
     const float32 negative  = -1.0f;

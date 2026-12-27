@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  숨은 역할의 역할 가림과 함께 여는 회의의 리슨 호스트(자리 0) — `py -3 -m Scripts hub-match-session hiddenrole` 이 클라이언트(`hub_match_hidden_role_client`, 자리 1)와 함께 띄운다.
+  클라이언트가 시민으로 판을 열면 호스트는 온 판을 안다(시민이 아닌 역할 셋: 임포스터 · 보안관 · 독수리). 회의는 클라이언트가 열고, 둘이 건너뛰면 같은 판으로 돌아간다.
+  클라이언트가 다 보고 나갈 때(로그 id `NetSessionSubsystem.NetSessionClientDisconnected`)까지 판을 이어 준다.
+-->
+<Scenario name="game.testbed.netpair.hub_match_hidden_role_host" fixedDelta="0.0166667" timeoutFrames="120000" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+	<WaitUntil watch="HiddenRole.Phase" is="Playing" timeout="180"/>
+	<DevCommand line="hiddenrole.freeze Director 1"/>
+	<Expect watch="HiddenRole.KnownSpecialRoles" equals="3"/>
+	<WaitUntil watch="HiddenRole.Phase" is="Meeting" timeout="120"/>
+	<Expect watch="HiddenRole.Meetings" equals="1"/>
+	<WaitUntil watch="HiddenRole.Voting" equals="1" timeout="60"/>
+	<Action name="Role.Use"/>
+	<WaitUntil watch="HiddenRole.LastEvent" is="NobodyEjected" timeout="60"/>
+	<Expect watch="HiddenRole.Phase" is="Playing"/>
+	<WaitUntil watch="Log.SimulationCount" key="NetSessionSubsystem.NetSessionClientDisconnected" atLeast="1" timeout="120"/>
+	<Pass/>
+</Scenario>

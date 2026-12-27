@@ -13,7 +13,7 @@
 #include "Core/String/StringUtil.h"
 
 #include "Editor/Common/Asset/AssetWriter.h"
-#include "Editor/Common/Commands/Asset/EditorDataTableCommands.h"
+#include "Editor/Common/Commands/Asset/EditorLocalizationCommands.h"
 #include "Editor/Common/Config/EditorPaths.h"
 #include "Editor/Common/Job/EditorExternalToolJob.h"
 #include "Editor/Common/Localization/LocalizationTools.h"
@@ -147,7 +147,7 @@ namespace sw::editor
         vector<LocalizationRecord>& listRecord = _localizationSheet._listRecord;
         const optional<size_t>      existing   = findRecordIndex( key );
         _bLocalizationDirty                    = SW_TRUE;
-        touchSheet();
+        markSheetChanged();
         if ( pRecord == nullptr )
         {
             if ( existing.has_value() == false )
@@ -276,18 +276,18 @@ namespace sw::editor
             SW_LOG_INFO_ID( "DataTablePanel.LocalizationToolDone", "Localization tool finished: %#", _localizationToolStatus );
         else
             SW_LOG_WARNING_ID( "DataTablePanel.LocalizationToolFailed", "Localization tool failed: %#", _localizationToolStatus );
-        switch ( decideToolFinish( _runningTool, _bLocalizationDirty != SW_FALSE ) )
+        switch ( computeReloadResult( _runningTool, _bLocalizationDirty != SW_FALSE ) )
         {
-            case LocalizationToolFinish::Keep:
+            case LocalizationReloadResult::Keep:
             {
                 break;
             }
-            case LocalizationToolFinish::Reload:
+            case LocalizationReloadResult::Reload:
             {
                 reloadLocalization();
                 break;
             }
-            case LocalizationToolFinish::Conflict:
+            case LocalizationReloadResult::Conflict:
             {
                 // 그대로 두면 다음 저장이 도구 결과를 덮고, 다시 읽으면 편집을 잃는다 — 고르는 것은 사용자다(언리얼 · 유니티의 "디스크에서 바뀜" 알림과 같다).
                 SW_LOG_WARNING_ID( "DataTablePanel.LocalizationToolConflict", "Localization tool rewrote the tables while the table had unsaved edits - Revert loads the tool's result, Save overwrites it" );
@@ -297,15 +297,15 @@ namespace sw::editor
         }
     }
 
-    DataTableViewModel::LocalizationToolFinish DataTableViewModel::decideToolFinish( LocalizationTool tool, bool bDirty )
+    DataTableViewModel::LocalizationReloadResult DataTableViewModel::computeReloadResult( LocalizationTool tool, bool bDirty )
     {
         const bool bWritesTables = tool == LocalizationTool::GatherText || tool == LocalizationTool::ImportPo;
         if ( bWritesTables == false )
-            return LocalizationToolFinish::Keep;
-        return bDirty ? LocalizationToolFinish::Conflict : LocalizationToolFinish::Reload;
+            return LocalizationReloadResult::Keep;
+        return bDirty ? LocalizationReloadResult::Conflict : LocalizationReloadResult::Reload;
     }
 
-    void DataTableViewModel::pollBackgroundJobs()
+    void DataTableViewModel::pollBackgroundJobs( AssetWriter& writer )
     {
         collectLocalizationToolResult();
         LocalizationSheet   loadedSheet;
@@ -325,8 +325,10 @@ namespace sw::editor
             }
             else
             {
-                _requestedProjectIndex = _selectedProjectIndex.get();
-                _localizationJob.start<&EditorDataTableCommands::loadLocalizationJob>( "EditorLocalizationLoad", _listLocalizationProject[static_cast<size_t>( _selectedProjectIndex.get() )] );
+                _requestedProjectIndex    = _selectedProjectIndex.get();
+                const string& projectPath = _listLocalizationProject[static_cast<size_t>( _selectedProjectIndex.get() )];
+                EditorLocalizationCommands::captureLocalizationBaseline( writer, projectPath ); // 워커가 읽기 바로 앞이다
+                _localizationJob.start<&EditorLocalizationCommands::loadLocalizationJob>( "EditorLocalizationLoad", projectPath );
             }
         }
 
@@ -348,22 +350,23 @@ namespace sw::editor
     void DataTableViewModel::collectFilesToSave( vector<DiskPath>& outListPath ) const
     {
         if ( _bLocalizationDirty )
-            EditorDataTableCommands::collectLocalizationFiles( _localizationSheet, outListPath );
+            EditorLocalizationCommands::collectLocalizationFiles( _localizationSheet, outListPath );
         if ( _gameDataPath.empty() == false )
             outListPath.push_back( _gameDataPath );
     }
 
-    void DataTableViewModel::revertLocalization()
+    void DataTableViewModel::revertLocalization( AssetWriter& writer )
     {
         if ( _bLocalizationDirty == false )
             return;
         clearLocalizationHistory();
+        EditorLocalizationCommands::captureLocalizationBaseline( writer, _localizationSheet._projectPath.str() );
         // 읽지 못한 테이블은 비어 보이고, 저장은 그 파일을 덮지 않는다(`saveLocalization`).
-        if ( EditorDataTableCommands::loadLocalizationProject( _localizationSheet._projectPath.str(), _localizationSheet ) == false )
+        if ( EditorLocalizationCommands::loadLocalizationProject( _localizationSheet._projectPath.str(), _localizationSheet ) == false )
             SW_LOG_WARNING_ID( "DataTablePanel.SomeLocalizationFilesCould", "Some localization files could not be read - see the warnings above" );
         _bLocalizationLoaded = SW_TRUE;
         _bLocalizationDirty  = SW_FALSE;
-        touchSheet();
+        markSheetChanged();
     }
 
     void DataTableViewModel::setLocalizationProjects( vector<string> listProject )
@@ -387,7 +390,7 @@ namespace sw::editor
             return false;
         _localizationSheet   = std::move( sheet );
         _bLocalizationLoaded = SW_TRUE;
-        touchSheet();
+        markSheetChanged();
         return true;
     }
 
@@ -402,7 +405,7 @@ namespace sw::editor
         record._bModified   = true;
         _bLocalizationDirty = SW_TRUE;
         _pendingRecordLabel = "Edit Source Text";
-        touchSheet();
+        markSheetChanged();
     }
 
     void DataTableViewModel::markTranslationEdited( LocalizationRecord& record, size_t cultureIndex )
@@ -411,7 +414,7 @@ namespace sw::editor
         record._bModified               = true;
         _bLocalizationDirty             = SW_TRUE;
         _pendingRecordLabel             = "Edit Translation";
-        touchSheet();
+        markSheetChanged();
     }
 
     void DataTableViewModel::confirmTranslation( LocalizationRecord& record, size_t cultureIndex )
@@ -423,7 +426,7 @@ namespace sw::editor
         record._listState[cultureIndex] = TranslationState::Current;
         record._bModified               = true;
         _bLocalizationDirty             = SW_TRUE;
-        touchSheet();
+        markSheetChanged();
         pushRecordStep( "Confirm Translation", before, record, findRecordIndex( record._key ).value_or( 0 ) );
     }
 
@@ -439,7 +442,7 @@ namespace sw::editor
         newRecord._listState.resize( _localizationSheet._listCulture.size(), TranslationState::Missing );
         _localizationSheet._listRecord.push_back( std::move( newRecord ) );
         _bLocalizationDirty = SW_TRUE;
-        touchSheet();
+        markSheetChanged();
         pushRecordStep( "Add Key", nullopt, _localizationSheet._listRecord.back(), _localizationSheet._listRecord.size() - 1 );
         return true;
     }
@@ -452,7 +455,7 @@ namespace sw::editor
         _localizationSheet._listRemovedKey.push_back( _localizationSheet._listRecord[recordIndex]._key );
         VectorUtil::removeAt( _localizationSheet._listRecord, recordIndex );
         _bLocalizationDirty = SW_TRUE;
-        touchSheet();
+        markSheetChanged();
     }
 
     void DataTableViewModel::collectVisibleRecords( const EditorListFilter& filter, vector<size_t>& outListVisibleIndex, LocalizationRowFilter rowFilter ) const
@@ -487,7 +490,7 @@ namespace sw::editor
         _localizationSheet   = LocalizationSheet{}; // 읽는 동안 앞 표에 키를 더하면 dirty 가 되어 읽은 결과를 영영 받지 못한다
         _bLocalizationDirty  = SW_FALSE;
         _bLocalizationLoaded = SW_FALSE;
-        touchSheet();
+        markSheetChanged();
     }
 
     void DataTableViewModel::saveLocalization( AssetWriter& writer )
@@ -501,10 +504,10 @@ namespace sw::editor
             return;
         }
         // 하나라도 쓰지 못했으면 dirty 를 지우지 않는다 — 저장 확인이 다시 묻는다.
-        if ( EditorDataTableCommands::saveLocalizationProject( writer, _localizationSheet ) == false )
+        if ( EditorLocalizationCommands::saveLocalizationProject( writer, _localizationSheet ) == false )
             return;
         _bLocalizationDirty = SW_FALSE;
-        touchSheet(); // 저장이 레코드의 수정 표시를 걷는다
+        markSheetChanged(); // 저장이 레코드의 수정 표시를 걷는다
     }
 
     void DataTableViewModel::setGameDataFiles( vector<GameDataFileEntry> listFile )
@@ -576,7 +579,7 @@ namespace sw::editor
     {
         _bGameDataLoaded = SW_FALSE;
         // data 폴더(활성 게임이 싣는 팩마다)는 여기(에디터 스레드)서 찾아 넘긴다 — 에디터 상태는 워커가 읽지 않는다.
-        _gameDataJob.start<&EditorDataTableCommands::collectGameDataJob>( "EditorGameDataScan", EditorDataTableCommands::collectGameDataFolderPaths() );
+        _gameDataJob.start<&EditorLocalizationCommands::collectGameDataJob>( "EditorGameDataScan", EditorLocalizationCommands::collectGameDataFolders() );
     }
 
     void DataTableViewModel::replaceGameDataRawText( string_view text )

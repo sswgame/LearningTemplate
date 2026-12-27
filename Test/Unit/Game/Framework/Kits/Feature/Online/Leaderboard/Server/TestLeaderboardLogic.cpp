@@ -14,7 +14,7 @@
 #include "Game/Framework/Runtime/Online/Cache/Server/CacheStoreRouter.h"
 #include "Game/Framework/Runtime/Online/Cache/Server/ICacheStore.h"
 #include "Game/Framework/Runtime/Online/Cache/Server/MemoryCacheStore.h"
-#include "Game/Framework/Runtime/Online/Mail/Server/ServiceMail.h"
+#include "Game/Framework/Runtime/Online/Mail/Server/ServiceMailStore.h"
 #include "Game/Framework/Runtime/Online/Scheduler/Server/ServiceScheduler.h"
 #include "Game/Framework/Runtime/Online/Store/Server/MemoryServiceStore.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceTTLRule.h"
@@ -148,7 +148,7 @@ namespace
             return take( tag );
         }
 
-        LeaderboardCompletion stat( AccountID accountID, string_view statName, int64 value, LeaderboardUpdate update )
+        LeaderboardCompletion stat( AccountID accountID, string_view statName, int64 value, LeaderboardScoreUpdateMode update )
         {
             const uint64 tag = _nextTag++;
             _service.changeStat( accountID, "name", statName, value, update, NetIdempotencyKey::create(), kNow, tag );
@@ -170,7 +170,7 @@ namespace
             return sink;
         }
 
-        void addBoard( string_view boardID, LeaderboardOrder order = LeaderboardOrder::Descending, LeaderboardUpdate update = LeaderboardUpdate::Best, LeaderboardReset reset = LeaderboardReset::None )
+        void addBoard( string_view boardID, LeaderboardSortOrder order = LeaderboardSortOrder::Descending, LeaderboardScoreUpdateMode update = LeaderboardScoreUpdateMode::Best, LeaderboardResetPeriod reset = LeaderboardResetPeriod::None )
         {
             LeaderboardDef board;
             board._boardID = string( boardID );
@@ -181,7 +181,7 @@ namespace
         }
 
         /** @brief 시즌 하나짜리 보드입니다. 1 ~ @p rewardedRankTo 등은 젬 10, 1 등은 따로 100 입니다. */
-        void addSeasonBoard( string_view boardID, int32 rewardedRankTo, LeaderboardOrder order = LeaderboardOrder::Descending )
+        void addSeasonBoard( string_view boardID, int32 rewardedRankTo, LeaderboardSortOrder order = LeaderboardSortOrder::Descending )
         {
             LeaderboardRewardTier first;
             first._assetID      = LedgerAssetID::parseOrEmpty( "cur.gem" );
@@ -205,7 +205,7 @@ namespace
             LeaderboardDef board;
             board._boardID = string( boardID );
             board._order   = order;
-            board._reset   = LeaderboardReset::Season;
+            board._reset   = LeaderboardResetPeriod::Season;
             board._listSeason.push_back( season );
             SW_REQUIRE_TRUE( _service.registerBoard( board ) );
         }
@@ -241,7 +241,7 @@ namespace
         {
         }
 
-        int32 countMail() const { return _database.countRecords( ServiceMail::getMailTable() ); }
+        int32 countMail() const { return _database.countRecords( ServiceMailStore::getMailTable() ); }
     };
 } // namespace
 
@@ -251,7 +251,7 @@ SW_TEST_CASE( LeaderboardLogicTest, PastScoresExpireAfterPeriodAndSettlementWind
     constexpr Duration  kSettlementSpan = 7 * kDay;
     LeaderboardWorld    world;
     LeaderboardFixture& rig = world._rig;
-    rig.addBoard( "daily", LeaderboardOrder::Descending, LeaderboardUpdate::Best, LeaderboardReset::Daily );
+    rig.addBoard( "daily", LeaderboardSortOrder::Descending, LeaderboardScoreUpdateMode::Best, LeaderboardResetPeriod::Daily );
     rig.addBoard( "best" );
     rig.addSeasonBoard( "season", 2 );
     SW_REQUIRE_TRUE( rig.submit( "daily", 1, 10 )._result == LeaderboardResult::Ok );
@@ -288,7 +288,7 @@ SW_TEST_CASE( LeaderboardLogicTest, LegacyScoresAreBackfilledFromTheBoardCatalog
     constexpr Duration  kSettlementSpan = 7 * kDay; // 서비스의 정산 창과 같다(LeaderboardLogic.cpp)
     LeaderboardWorld    world;
     LeaderboardFixture& rig = world._rig;
-    rig.addBoard( "daily", LeaderboardOrder::Descending, LeaderboardUpdate::Best, LeaderboardReset::Daily );
+    rig.addBoard( "daily", LeaderboardSortOrder::Descending, LeaderboardScoreUpdateMode::Best, LeaderboardResetPeriod::Daily );
     rig.addBoard( "best" );
     rig.addSeasonBoard( "season", 2 );
     SW_REQUIRE_TRUE( rig.submit( "daily", 1, 10 )._result == LeaderboardResult::Ok );
@@ -334,6 +334,8 @@ SW_TEST_CASE( LeaderboardLogicTest, LegacyScoresAreBackfilledFromTheBoardCatalog
 /** @brief [LeaderboardLogicTest] 규칙에 맞지 않는 보드 · 업적은 등록하지 않는다 — 통계에 연결된 Sum 보드는 누적값을 또 더하므로 거절한다 */
 SW_TEST_CASE( LeaderboardLogicTest, RegistrationRefusesBrokenDefinitions )
 {
+    SW_EXPECT_LOG( "LeaderboardLogic.BoardRefused" );
+    SW_EXPECT_LOG( "LeaderboardLogic.AchievementRefused" );
     LeaderboardWorld  world;
     LeaderboardLogic& service = world._rig._service;
 
@@ -343,10 +345,13 @@ SW_TEST_CASE( LeaderboardLogicTest, RegistrationRefusesBrokenDefinitions )
 
     board._boardID    = "linked";
     board._sourceStat = "kills";
-    board._update     = LeaderboardUpdate::Sum;
+    board._update     = LeaderboardScoreUpdateMode::Sum;
     SW_EXPECT_FALSE( service.registerBoard( board ) );
-    board._update = LeaderboardUpdate::Best;
+    board._update = LeaderboardScoreUpdateMode::Best;
     SW_EXPECT_TRUE( service.registerBoard( board ) );
+
+    board._resetMinuteOfDay = 1440;
+    SW_EXPECT_FALSE( service.registerBoard( board ) ); // 칸의 범위(0~1439) 밖이다
 
     LeaderboardDef seasons;
     seasons._boardID = "seasons";
@@ -356,7 +361,7 @@ SW_TEST_CASE( LeaderboardLogicTest, RegistrationRefusesBrokenDefinitions )
     season._end      = UnixMilliseconds{ 20 };
     seasons._listSeason.push_back( season );
     SW_EXPECT_FALSE( service.registerBoard( seasons ) ); // Season 보드가 아닌데 시즌이 있다
-    seasons._reset = LeaderboardReset::Season;
+    seasons._reset = LeaderboardResetPeriod::Season;
     SW_EXPECT_TRUE( service.registerBoard( seasons ) );
     seasons._listSeason.push_back( season );
     SW_EXPECT_FALSE( service.registerBoard( seasons ) ); // 시즌 id 가 겹친다
@@ -381,8 +386,8 @@ SW_TEST_CASE( LeaderboardLogicTest, RetriedSumWithSameKeyCountsOnce )
 {
     LeaderboardWorld    world;
     LeaderboardFixture& rig = world._rig;
-    rig.addBoard( "sum", LeaderboardOrder::Descending, LeaderboardUpdate::Sum );
-    rig.addBoard( "latest", LeaderboardOrder::Descending, LeaderboardUpdate::Latest );
+    rig.addBoard( "sum", LeaderboardSortOrder::Descending, LeaderboardScoreUpdateMode::Sum );
+    rig.addBoard( "latest", LeaderboardSortOrder::Descending, LeaderboardScoreUpdateMode::Latest );
     const NetIdempotencyKey key = NetIdempotencyKey::create();
 
     SW_EXPECT_EQUAL( int64( 10 ), rig.submit( "sum", 1, 10, kNow, "name", key )._score );
@@ -403,7 +408,7 @@ SW_TEST_CASE( LeaderboardLogicTest, GameServerScoresCarryTheAccountName )
     MemoryServiceDatabase database;
     LeaderboardTestNames  names;
     LeaderboardFixture    rig{ clock, database, &names };
-    rig.addBoard( "sum", LeaderboardOrder::Descending, LeaderboardUpdate::Sum );
+    rig.addBoard( "sum", LeaderboardSortOrder::Descending, LeaderboardScoreUpdateMode::Sum );
     LeaderboardScoreSink    sender{ rig._service };
     const NetIdempotencyKey key = NetIdempotencyKey::create();
 
@@ -422,15 +427,35 @@ SW_TEST_CASE( LeaderboardLogicTest, GameServerScoresCarryTheAccountName )
     SW_EXPECT_EQUAL( string( "stored name" ), top._listEntry[0]._displayName );
 }
 
+/** @brief [LeaderboardLogicTest] 게임 서버의 누적 통계: 빈 계정 · 빈 키 · 규칙 밖 이름은 맡기지 않고, 맡긴 값은 판마다 더해지며 같은 키의 재시도는 두 번 세지 않는다 */
+SW_TEST_CASE( LeaderboardLogicTest, GameServerStatsAddUp )
+{
+    LeaderboardWorld        world;
+    LeaderboardFixture&     rig = world._rig;
+    LeaderboardScoreSink    sender{ rig._service };
+    const NetIdempotencyKey key = NetIdempotencyKey::create();
+
+    SW_EXPECT_TRUE( sender.addStat( "Bad Stat", 7, 3, key, kNow ) == LeaderboardResult::NotAllowed );
+    SW_EXPECT_TRUE( sender.addStat( "kills", kInvalidAccountID, 3, key, kNow ) == LeaderboardResult::NotAllowed );
+    SW_EXPECT_TRUE( sender.addStat( "kills", 7, 3, NetIdempotencyKey{}, kNow ) == LeaderboardResult::NotAllowed );
+
+    SW_REQUIRE_TRUE( sender.addStat( "kills", 7, 3, key, kNow ) == LeaderboardResult::Ok );
+    SW_EXPECT_EQUAL( int64( 3 ), rig.take( LeaderboardScoreSink::kRequestTag )._score );
+    SW_REQUIRE_TRUE( sender.addStat( "kills", 7, 3, key, kNow ) == LeaderboardResult::Ok );
+    SW_EXPECT_EQUAL( int64( 3 ), rig.take( LeaderboardScoreSink::kRequestTag )._score );
+    SW_REQUIRE_TRUE( sender.addStat( "kills", 7, 4, NetIdempotencyKey::create(), kNow ) == LeaderboardResult::Ok );
+    SW_EXPECT_EQUAL( int64( 7 ), rig.take( LeaderboardScoreSink::kRequestTag )._score );
+}
+
 /** @brief [LeaderboardLogicTest] 갱신 방식: Best 는 정렬 방향으로 더 좋을 때만, Latest 는 덮어쓰기, Sum 은 더하되 상한에서 멈춘다 */
 SW_TEST_CASE( LeaderboardLogicTest, UpdateModesApply )
 {
     LeaderboardWorld    world;
     LeaderboardFixture& rig = world._rig;
     rig.addBoard( "best" );
-    rig.addBoard( "fastest", LeaderboardOrder::Ascending );
-    rig.addBoard( "latest", LeaderboardOrder::Descending, LeaderboardUpdate::Latest );
-    rig.addBoard( "sum", LeaderboardOrder::Descending, LeaderboardUpdate::Sum );
+    rig.addBoard( "fastest", LeaderboardSortOrder::Ascending );
+    rig.addBoard( "latest", LeaderboardSortOrder::Descending, LeaderboardScoreUpdateMode::Latest );
+    rig.addBoard( "sum", LeaderboardSortOrder::Descending, LeaderboardScoreUpdateMode::Sum );
 
     SW_EXPECT_EQUAL( int64( 10 ), rig.submit( "best", 1, 10 )._score );
     SW_EXPECT_EQUAL( int64( 10 ), rig.submit( "best", 1, 5 )._score );
@@ -481,7 +506,7 @@ SW_TEST_CASE( LeaderboardLogicTest, TopReadsRanksScoresAndNames )
     LeaderboardWorld    world;
     LeaderboardFixture& rig = world._rig;
     rig.addBoard( "best" );
-    rig.addBoard( "fastest", LeaderboardOrder::Ascending );
+    rig.addBoard( "fastest", LeaderboardSortOrder::Ascending );
     (void)rig.submit( "best", 1, 10, kNow, "one" );
     (void)rig.submit( "best", 2, 30, kNow, "two" );
     (void)rig.submit( "best", 3, 20, kNow, "three" );
@@ -544,7 +569,7 @@ SW_TEST_CASE( LeaderboardLogicTest, AroundReadsNeighbours )
 /** @brief [LeaderboardLogicTest] 같은 점수의 순서는 상위 · 주변 · 친구 조회 · 정산 모두 계정 id 오름차순이다 — 순위표의 2 등이 정산에서 1 등 보상을 받으면 안 된다 */
 SW_TEST_CASE( LeaderboardLogicTest, TiesRankTheSameEverywhere )
 {
-    for ( const LeaderboardOrder order : { LeaderboardOrder::Descending, LeaderboardOrder::Ascending } )
+    for ( const LeaderboardSortOrder order : { LeaderboardSortOrder::Descending, LeaderboardSortOrder::Ascending } )
     {
         LeaderboardWorld    world;
         LeaderboardFixture& rig = world._rig;
@@ -583,12 +608,12 @@ SW_TEST_CASE( LeaderboardLogicTest, TiesRankTheSameEverywhere )
 SW_TEST_CASE( LeaderboardLogicTest, RebuildsRanksAfterCacheLoss )
 {
     LeaderboardWorld world;
-    world._rig.addBoard( "fastest", LeaderboardOrder::Ascending );
+    world._rig.addBoard( "fastest", LeaderboardSortOrder::Ascending );
     (void)world._rig.submit( "fastest", 1, 30 );
     (void)world._rig.submit( "fastest", 2, 10 );
 
     LeaderboardFixture restarted{ world._clock, world._database };
-    restarted.addBoard( "fastest", LeaderboardOrder::Ascending );
+    restarted.addBoard( "fastest", LeaderboardSortOrder::Ascending );
     restarted._service.submitScore( "fastest", 3, "late", 20, NetIdempotencyKey::create(), kNow, 0 ); // 완료는 다시 채우는 동안 온다
     restarted._service.readTop( "fastest", 0, 10, kNow, 1 );
     restarted._router.poll();                                   // 준비 표시가 없어 다시 채우기를 맡긴다
@@ -640,7 +665,7 @@ SW_TEST_CASE( LeaderboardLogicTest, DailyBoardsResetAtTheirMinute )
 {
     LeaderboardWorld    world;
     LeaderboardFixture& rig = world._rig;
-    rig.addBoard( "daily", LeaderboardOrder::Descending, LeaderboardUpdate::Best, LeaderboardReset::Daily );
+    rig.addBoard( "daily", LeaderboardSortOrder::Descending, LeaderboardScoreUpdateMode::Best, LeaderboardResetPeriod::Daily );
     const LeaderboardDef* pBoard = rig._service.findBoard( "daily" );
     SW_REQUIRE_TRUE( pBoard != nullptr );
 
@@ -676,21 +701,21 @@ SW_TEST_CASE( LeaderboardLogicTest, StatsFeedLinkedBoards )
     LeaderboardDef      linked;
     linked._boardID    = "kills_board";
     linked._sourceStat = "kills";
-    linked._update     = LeaderboardUpdate::Latest;
+    linked._update     = LeaderboardScoreUpdateMode::Latest;
     SW_REQUIRE_TRUE( rig._service.registerBoard( linked ) );
 
-    SW_EXPECT_EQUAL( int64( 3 ), rig.stat( 1, "kills", 3, LeaderboardUpdate::Sum )._score );
-    SW_EXPECT_EQUAL( int64( 5 ), rig.stat( 1, "kills", 2, LeaderboardUpdate::Sum )._score );
+    SW_EXPECT_EQUAL( int64( 3 ), rig.stat( 1, "kills", 3, LeaderboardScoreUpdateMode::Sum )._score );
+    SW_EXPECT_EQUAL( int64( 5 ), rig.stat( 1, "kills", 2, LeaderboardScoreUpdateMode::Sum )._score );
     LeaderboardCompletion top = rig.top( "kills_board" );
     SW_REQUIRE_EQUAL( size_t( 1 ), top._listEntry.size() );
     SW_EXPECT_EQUAL( int64( 5 ), top._listEntry[0]._score ); // 3 + 5 로 부풀지 않는다
 
-    SW_EXPECT_EQUAL( int64( 9 ), rig.stat( 1, "max_hit", 9, LeaderboardUpdate::Best )._score );
-    SW_EXPECT_EQUAL( int64( 9 ), rig.stat( 1, "max_hit", 4, LeaderboardUpdate::Best )._score ); // 통계의 Best 는 큰 값이다
+    SW_EXPECT_EQUAL( int64( 9 ), rig.stat( 1, "max_hit", 9, LeaderboardScoreUpdateMode::Best )._score );
+    SW_EXPECT_EQUAL( int64( 9 ), rig.stat( 1, "max_hit", 4, LeaderboardScoreUpdateMode::Best )._score ); // 통계의 Best 는 큰 값이다
 
-    SW_EXPECT_TRUE( rig.stat( 1, "Bad Name", 1, LeaderboardUpdate::Sum )._result.hasError( OnlineError::kInvalidRequest ) );
-    SW_EXPECT_TRUE( rig.stat( kInvalidAccountID, "kills", 1, LeaderboardUpdate::Sum )._result.hasError( OnlineError::kInvalidRequest ) );
-    SW_EXPECT_TRUE( rig.stat( 1, "kills", LeaderboardLimit::kMaxAbsScore + 1, LeaderboardUpdate::Sum )._result.hasError( OnlineError::kInvalidRequest ) );
+    SW_EXPECT_TRUE( rig.stat( 1, "Bad Name", 1, LeaderboardScoreUpdateMode::Sum )._result.hasError( OnlineError::kInvalidRequest ) );
+    SW_EXPECT_TRUE( rig.stat( kInvalidAccountID, "kills", 1, LeaderboardScoreUpdateMode::Sum )._result.hasError( OnlineError::kInvalidRequest ) );
+    SW_EXPECT_TRUE( rig.stat( 1, "kills", LeaderboardLimit::kMaxAbsScore + 1, LeaderboardScoreUpdateMode::Sum )._result.hasError( OnlineError::kInvalidRequest ) );
 
     rig._service.readStats( 1, "", LeaderboardLimit::kMaxStatCount, 77 );
     const LeaderboardCompletion stats = rig.take( 77 );
@@ -704,16 +729,16 @@ SW_TEST_CASE( LeaderboardLogicTest, ReplayedStatWriteFeedsLinkedBoards )
 {
     LeaderboardWorld        world;
     const NetIdempotencyKey key = NetIdempotencyKey::create();
-    world._rig._service.changeStat( 1, "name", "kills", 3, LeaderboardUpdate::Sum, key, kNow, 1 );
+    world._rig._service.changeStat( 1, "name", "kills", 3, LeaderboardScoreUpdateMode::Sum, key, kNow, 1 );
     SW_EXPECT_EQUAL( int64( 3 ), world._rig.take( 1 )._score ); // 연결 보드가 없는 서버다 — 커밋 뒤 처리를 못 한 첫 시도의 자리다
 
     LeaderboardFixture retry( world._clock, world._database );
     LeaderboardDef     linked;
     linked._boardID    = "kills_board";
     linked._sourceStat = "kills";
-    linked._update     = LeaderboardUpdate::Latest;
+    linked._update     = LeaderboardScoreUpdateMode::Latest;
     SW_REQUIRE_TRUE( retry._service.registerBoard( linked ) );
-    retry._service.changeStat( 1, "name", "kills", 3, LeaderboardUpdate::Sum, key, kNow, 2 );
+    retry._service.changeStat( 1, "name", "kills", 3, LeaderboardScoreUpdateMode::Sum, key, kNow, 2 );
     SW_EXPECT_EQUAL( int64( 3 ), retry.take( 2 )._score ); // 다시 더하지 않는다
     const LeaderboardCompletion top = retry.top( "kills_board" );
     SW_REQUIRE_EQUAL( size_t( 1 ), top._listEntry.size() );
@@ -726,34 +751,34 @@ SW_TEST_CASE( LeaderboardLogicTest, AccountStatCacheFollowsConnection )
     SW_EXPECT_LOG( "LeaderboardLogic.LeaderboardStatsAccountCould" );
     LeaderboardWorld    world;
     LeaderboardFixture& rig = world._rig;
-    (void)rig.stat( 1, "rating", 1500, LeaderboardUpdate::Latest );
+    (void)rig.stat( 1, "rating", 1500, LeaderboardScoreUpdateMode::Latest );
 
     int64 value = 0;
-    SW_EXPECT_TRUE( rig._service.findStat( 1, "rating", value ) == AccountStatLookup::NotLoaded );
+    SW_EXPECT_TRUE( rig._service.findStat( 1, "rating", value ) == AccountStatLookupResult::NotLoaded );
     rig._service.retainStats( 1 );
-    SW_EXPECT_TRUE( rig._service.findStat( 1, "rating", value ) == AccountStatLookup::NotLoaded ); // 완료 전
+    SW_EXPECT_TRUE( rig._service.findStat( 1, "rating", value ) == AccountStatLookupResult::NotLoaded ); // 완료 전
     rig.poll();
-    SW_EXPECT_TRUE( rig._service.findStat( 1, "rating", value ) == AccountStatLookup::Found );
+    SW_EXPECT_TRUE( rig._service.findStat( 1, "rating", value ) == AccountStatLookupResult::Found );
     SW_EXPECT_EQUAL( int64( 1500 ), value );
-    SW_EXPECT_TRUE( rig._service.findStat( 1, "other", value ) == AccountStatLookup::Missing );
+    SW_EXPECT_TRUE( rig._service.findStat( 1, "other", value ) == AccountStatLookupResult::Missing );
 
-    (void)rig.stat( 1, "rating", 1600, LeaderboardUpdate::Latest );
-    SW_EXPECT_TRUE( rig._service.findStat( 1, "rating", value ) == AccountStatLookup::Found );
+    (void)rig.stat( 1, "rating", 1600, LeaderboardScoreUpdateMode::Latest );
+    SW_EXPECT_TRUE( rig._service.findStat( 1, "rating", value ) == AccountStatLookupResult::Found );
     SW_EXPECT_EQUAL( int64( 1600 ), value );
 
     rig._service.retainStats( 1 ); // 줄 서는 쪽이 같이 잡는다 — 접속이 끊겨도 남는다
     rig._service.releaseStats( 1 );
-    SW_EXPECT_TRUE( rig._service.findStat( 1, "rating", value ) == AccountStatLookup::Found );
+    SW_EXPECT_TRUE( rig._service.findStat( 1, "rating", value ) == AccountStatLookupResult::Found );
     rig._service.releaseStats( 1 );
-    SW_EXPECT_TRUE( rig._service.findStat( 1, "rating", value ) == AccountStatLookup::NotLoaded );
+    SW_EXPECT_TRUE( rig._service.findStat( 1, "rating", value ) == AccountStatLookupResult::NotLoaded );
 
     world._database.armFault( ServiceStoreFault::RejectRead );
     rig._service.retainStats( 1 );
     rig.poll();
-    SW_EXPECT_TRUE( rig._service.findStat( 1, "rating", value ) == AccountStatLookup::NotLoaded );
+    SW_EXPECT_TRUE( rig._service.findStat( 1, "rating", value ) == AccountStatLookupResult::NotLoaded );
     rig._service.retainStats( 1 ); // 실패한 읽기를 다시 한다
     rig.poll();
-    SW_EXPECT_TRUE( rig._service.findStat( 1, "rating", value ) == AccountStatLookup::Found );
+    SW_EXPECT_TRUE( rig._service.findStat( 1, "rating", value ) == AccountStatLookupResult::Found );
     rig._service.releaseStats( 1 );
     rig._service.releaseStats( 1 );
 }
@@ -765,13 +790,13 @@ SW_TEST_CASE( LeaderboardLogicTest, AchievementUnlocksOnce )
     LeaderboardFixture& rig = world._rig;
     rig.addAchievement( "ten_kills", "kills", 10 );
 
-    (void)rig.stat( 1, "kills", 9, LeaderboardUpdate::Latest );
+    (void)rig.stat( 1, "kills", 9, LeaderboardScoreUpdateMode::Latest );
     vector<AchievementUnlock> listUnlock;
     rig._service.pollAchievementUnlocks( listUnlock );
     SW_EXPECT_TRUE( listUnlock.empty() );
     SW_EXPECT_EQUAL( 0, world.countMail() );
 
-    (void)rig.stat( 1, "kills", 10, LeaderboardUpdate::Latest );
+    (void)rig.stat( 1, "kills", 10, LeaderboardScoreUpdateMode::Latest );
     rig._service.pollAchievementUnlocks( listUnlock );
     SW_REQUIRE_EQUAL( size_t( 1 ), listUnlock.size() );
     SW_EXPECT_EQUAL( uint64( 1 ), listUnlock[0]._accountID );
@@ -779,7 +804,7 @@ SW_TEST_CASE( LeaderboardLogicTest, AchievementUnlocksOnce )
     SW_EXPECT_EQUAL( 1, world.countMail() );
 
     listUnlock.clear();
-    (void)rig.stat( 1, "kills", 20, LeaderboardUpdate::Latest );
+    (void)rig.stat( 1, "kills", 20, LeaderboardScoreUpdateMode::Latest );
     rig._service.pollAchievementUnlocks( listUnlock );
     SW_EXPECT_TRUE( listUnlock.empty() );
     SW_EXPECT_EQUAL( 1, world.countMail() );
@@ -797,10 +822,10 @@ SW_TEST_CASE( LeaderboardLogicTest, AchievementRetriesAfterFailedCommit )
     LeaderboardFixture& rig = world._rig;
     rig.addAchievement( "ten_kills", "kills", 10 );
     world._database.armFault( ServiceStoreFault::RejectCommit, 1 ); // 통계 쓰기는 지나가고 업적 쓰기가 진다
-    (void)rig.stat( 1, "kills", 10, LeaderboardUpdate::Latest );
+    (void)rig.stat( 1, "kills", 10, LeaderboardScoreUpdateMode::Latest );
     SW_EXPECT_EQUAL( 0, world.countMail() );
 
-    (void)rig.stat( 1, "kills", 11, LeaderboardUpdate::Latest );
+    (void)rig.stat( 1, "kills", 11, LeaderboardScoreUpdateMode::Latest );
     vector<AchievementUnlock> listUnlock;
     rig._service.pollAchievementUnlocks( listUnlock );
     SW_EXPECT_EQUAL( size_t( 1 ), listUnlock.size() );
@@ -814,7 +839,7 @@ SW_TEST_CASE( LeaderboardLogicTest, ProgressMasksHiddenAchievements )
     LeaderboardFixture& rig = world._rig;
     rig.addAchievement( "b_open", "kills", 10 );
     rig.addAchievement( "a_hidden", "kills", 20, true, 0 );
-    (void)rig.stat( 1, "kills", 5, LeaderboardUpdate::Latest );
+    (void)rig.stat( 1, "kills", 5, LeaderboardScoreUpdateMode::Latest );
 
     rig._service.readAchievementProgress( 1, 77 );
     const LeaderboardCompletion before = rig.take( 77 );
@@ -828,7 +853,7 @@ SW_TEST_CASE( LeaderboardLogicTest, ProgressMasksHiddenAchievements )
     SW_EXPECT_EQUAL( int64( 10 ), before._listProgress[1]._threshold );
     SW_EXPECT_TRUE( before._listProgress[1]._unlockedMs == UnixMilliseconds{} );
 
-    (void)rig.stat( 1, "kills", 25, LeaderboardUpdate::Latest );
+    (void)rig.stat( 1, "kills", 25, LeaderboardScoreUpdateMode::Latest );
     rig._service.readAchievementProgress( 1, 78 );
     const LeaderboardCompletion after = rig.take( 78 );
     SW_REQUIRE_EQUAL( size_t( 2 ), after._listProgress.size() );
@@ -992,6 +1017,7 @@ SW_TEST_CASE( LeaderboardLogicTest, SettlementJobIDRejectsDottedBoardID )
     SW_EXPECT_FALSE( ServiceKeySegment::tryMake( "a/b" ).has_value() );
     SW_EXPECT_FALSE( ServiceKeySegment::tryMake( "" ).has_value() );
     SW_EXPECT_TRUE( ServiceKeySegment::tryMake( "a_b" ).has_value() );
+    SW_EXPECT_LOG( "LeaderboardLogic.BoardRefused" );
     LeaderboardLogic logic;
     LeaderboardDef   dotted;
     dotted._boardID = "a.b";
@@ -1040,7 +1066,7 @@ SW_TEST_CASE( LeaderboardLogicTest, AccountDeletionErasesScoresAndStats )
     LeaderboardWorld    world;
     LeaderboardFixture& rig = world._rig;
     rig._service.setPastScoreRetention( 3 * kDay );
-    rig.addBoard( "daily", LeaderboardOrder::Descending, LeaderboardUpdate::Best, LeaderboardReset::Daily );
+    rig.addBoard( "daily", LeaderboardSortOrder::Descending, LeaderboardScoreUpdateMode::Best, LeaderboardResetPeriod::Daily );
     rig.addBoard( "best" );
     rig.addSeasonBoard( "season", 2 );
     for ( const AccountID accountID : { AccountID{ 1 }, AccountID{ 2 } } )
@@ -1049,7 +1075,7 @@ SW_TEST_CASE( LeaderboardLogicTest, AccountDeletionErasesScoresAndStats )
         SW_REQUIRE_TRUE( rig.submit( "daily", accountID, 10, kNow - kDay )._result == LeaderboardResult::Ok ); // 어제 기간
         SW_REQUIRE_TRUE( rig.submit( "best", accountID, 10 )._result == LeaderboardResult::Ok );
         SW_REQUIRE_TRUE( rig.submit( "season", accountID, 10, kInSeason )._result == LeaderboardResult::Ok );
-        SW_REQUIRE_TRUE( rig.stat( accountID, "kills", 3, LeaderboardUpdate::Sum )._result == LeaderboardResult::Ok );
+        SW_REQUIRE_TRUE( rig.stat( accountID, "kills", 3, LeaderboardScoreUpdateMode::Sum )._result == LeaderboardResult::Ok );
     }
     SW_REQUIRE_EQUAL( 1, rig.settle( "season", 1 )._succeededCount );
 
@@ -1076,7 +1102,7 @@ SW_TEST_CASE( LeaderboardLogicTest, AccountDeletionErasesWriteIdempotency )
 {
     LeaderboardWorld    world;
     LeaderboardFixture& rig = world._rig;
-    rig.addBoard( "sum", LeaderboardOrder::Descending, LeaderboardUpdate::Sum );
+    rig.addBoard( "sum", LeaderboardSortOrder::Descending, LeaderboardScoreUpdateMode::Sum );
     for ( const AccountID accountID : { AccountID{ 1 }, AccountID{ 2 } } )
     {
         SW_REQUIRE_TRUE( rig.submit( "sum", accountID, 10, kNow, "name", NetIdempotencyKey::create() )._result == LeaderboardResult::Ok );
@@ -1121,7 +1147,7 @@ SW_TEST_CASE( LeaderboardLogicTest, DeletedAccountLeavesThePreviousPeriodCachedR
 {
     LeaderboardWorld    world;
     LeaderboardFixture& rig = world._rig;
-    rig.addBoard( "daily", LeaderboardOrder::Descending, LeaderboardUpdate::Best, LeaderboardReset::Daily );
+    rig.addBoard( "daily", LeaderboardSortOrder::Descending, LeaderboardScoreUpdateMode::Best, LeaderboardResetPeriod::Daily );
     const UnixMilliseconds previousDay = kNow - kDay;
     SW_REQUIRE_TRUE( rig.submit( "daily", 1, 10, previousDay )._result == LeaderboardResult::Ok );
     SW_REQUIRE_TRUE( rig.submit( "daily", 2, 20, previousDay )._result == LeaderboardResult::Ok );
@@ -1147,9 +1173,9 @@ SW_TEST_CASE( LeaderboardLogicTest, ProgressReadsStatsPastOnePage )
     {
         fixed_string<constant::buffer::kMax16> statName;
         formatstring( statName, "s%#", 1000 + index );
-        (void)rig.stat( 1, statName.view(), 1, LeaderboardUpdate::Latest );
+        (void)rig.stat( 1, statName.view(), 1, LeaderboardScoreUpdateMode::Latest );
     }
-    (void)rig.stat( 1, "zz_kills", 42, LeaderboardUpdate::Latest ); // 키 순서로 맨 뒤다
+    (void)rig.stat( 1, "zz_kills", 42, LeaderboardScoreUpdateMode::Latest ); // 키 순서로 맨 뒤다
 
     rig._service.readAchievementProgress( 1, 77 );
     const LeaderboardCompletion progress = rig.take( 77 );
@@ -1170,7 +1196,7 @@ SW_TEST_CASE( LeaderboardLogicTest, StatsPageWithACursorToTheEnd )
     {
         fixed_string<constant::buffer::kMax16> statName;
         formatstring( statName, "s%#", 1000 + index );
-        (void)rig.stat( 1, statName.view(), index, LeaderboardUpdate::Latest );
+        (void)rig.stat( 1, statName.view(), index, LeaderboardScoreUpdateMode::Latest );
     }
 
     vector<LeaderboardStat> listAll;
@@ -1217,7 +1243,7 @@ SW_TEST_CASE( LeaderboardLogicTest, AchievementsPageWithACursor )
     LeaderboardFixture& rig = world._rig;
     rig.addAchievement( "a_first", "kills", 1 );
     rig.addAchievement( "b_second", "kills", 2 );
-    (void)rig.stat( 1, "kills", 5, LeaderboardUpdate::Latest );
+    (void)rig.stat( 1, "kills", 5, LeaderboardScoreUpdateMode::Latest );
 
     rig._service.readAchievements( 1, "", 1, 77 );
     const LeaderboardCompletion first = rig.take( 77 );
@@ -1270,11 +1296,11 @@ SW_TEST_CASE( LeaderboardLogicTest, ClientSubmitBoardCannotPaySeasonRewards )
     season._listRewardTier.push_back( tier );
     LeaderboardDef board;
     board._boardID       = "casual";
-    board._reset         = LeaderboardReset::Season;
+    board._reset         = LeaderboardResetPeriod::Season;
     board._bClientSubmit = true;
     board._listSeason.push_back( season );
     {
-        SW_EXPECT_LOG( "LeaderboardLogic.ClientSubmitBoardHasReward" );
+        SW_EXPECT_LOG( "LeaderboardLogic.BoardRefused" );
         SW_EXPECT_FALSE( rig._service.registerBoard( board ) );
     }
 

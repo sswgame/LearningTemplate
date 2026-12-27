@@ -9,8 +9,6 @@
 #include "Foundation/Reflection/ReflectionValidation.h"
 #include "Framework/TestCaseRegistration.h"
 
-#include <algorithm>
-
 SW_TEST_FILE_BEGIN( TestCustomizationMigration )
 
 using namespace sw;
@@ -129,8 +127,8 @@ SW_TEST_CASE_F( CustomizationMigrationTest, StepsRunOnlyAboveStoredVersion )
     vector<hashed_string> listDropped;
     SW_REQUIRE_TRUE( _pSchema->migrate( versionTwo, upgraded, &listDropped ).has_value() );
     SW_EXPECT_NULL( upgraded.findValue( hashed_string( "Tint" ) ) );
-    SW_EXPECT_TRUE( std::find( listDropped.begin(), listDropped.end(), hashed_string( "Tint" ) ) != listDropped.end() );
-    SW_EXPECT_TRUE( std::find( listDropped.begin(), listDropped.end(), hashed_string( "Dye" ) ) != listDropped.end() );
+    SW_EXPECT_TRUE( VectorUtil::contains( listDropped, hashed_string( "Tint" ) ) );
+    SW_EXPECT_TRUE( VectorUtil::contains( listDropped, hashed_string( "Dye" ) ) );
     SW_EXPECT_NULL( upgraded.findValue( hashed_string( "Primary" ) ) );
     SW_EXPECT_NULL( upgraded.findValue( hashed_string( "Outer" ) ) );
     expectColor( upgraded, "Clasp", float4{ 1.0f, 0.8f, 0.2f, 1.0f } ); // 판 3 단계는 걸린다

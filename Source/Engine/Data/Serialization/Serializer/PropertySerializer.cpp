@@ -153,10 +153,7 @@ namespace sw
         }
         return true;
     }
-} // namespace sw
 
-namespace sw
-{
     void PropertySerializer::reportForbiddenProperty( const TypeInfo& owner, const PropertyInfo& prop )
     {
         SW_LOG_ERROR_ID( "Serialization.RuntimeStateInAuthoring", "%#::%# is PROPERTY( RuntimeState ) but the authoring file writes it - the read fails. Rewrite the file without the field "
@@ -207,7 +204,7 @@ namespace sw
         (void)propertyVisitor.visitProperties( type, sourceInstance.get(), [&]( const ReflectVisitConstField& field )
         {
             const PropertyMetadata& metadata = *field._property._metadata;
-            if ( metadata.isAuthored() && metadata.hasFlag( PropertyMetadataFlag::kHandRead ) == false ) // 손 읽기 칸은 이름만 선언하고 값이 없다
+            if ( metadata.isAuthored() )
                 bCopied = copyPropertyValue( field._property, sourceInstance, destinationInstance, context ) && bCopied;
             return ReflectVisitFlow::Continue;
         } );
@@ -266,7 +263,7 @@ namespace sw
                 if ( pContainer == nullptr )
                     return false;
                 pOptional->clear( pContainer );
-                pOptional->addElementDefault( pContainer );
+                pOptional->addDefaultElement( pContainer );
                 void* const pElement = pOptional->getElement( pContainer, 0 );
                 const bool  bRead    = prop.getDurationKeyUnit() != 0
                                          ? readKeyUnitDuration( prop, MutableValueAddress{ pElement }, text )
@@ -359,7 +356,7 @@ namespace sw
             // 비트필드는 주소를 가질 수 없어 값으로 읽고 setter 로 넣는다. bool 은 객체째 실패를 알 수 없으므로 실패는 이 필드의 것이다.
             bool       bValue = false;
             const bool bRead  = ValueSerializer::deserializeValueBinary( MutableValueAddress{ &bValue }, hashed_string( "bool" ), pPayload, payloadSize, offset, context, wireVersion ) ==
-                               FieldReadResult::Read;
+                                FieldReadResult::Read;
             if ( bRead == false || offset != payloadSize )
                 return FieldReadResult::FieldFailed;
             prop.setValue<bool>( pInstance, bValue );

@@ -2,7 +2,7 @@
 
 #include "Foundation/Reflection/TypeInfo.h"
 
-#include "Core/Concurrency/atomic.h"
+#include "Core/Base/atomic.h"
 #include "Core/Hash/Hash.h"
 #include "Core/ReflectionSchema/ReflectionConstants.h"
 #include "Core/String/Name/hashed_string.h"
@@ -38,7 +38,7 @@ namespace sw
             }
 
             /** @brief 조상 테이블에 적는 이름입니다. FQN 의 intern 인덱스이고, 없으면 짧은 이름의 인덱스입니다. 둘 다 없으면 None 입니다. */
-            static uint32 canonicalNameIndex( const TypeInfo& type )
+            static uint32 getCanonicalNameIndex( const TypeInfo& type )
             {
                 constexpr PredefinedNameType kNone = PredefinedNameType::NameType_None;
                 return type._fullyQualifiedName.isPredefinedType( kNone ) ? type._name.getIndex() : type._fullyQualifiedName.getIndex();
@@ -332,6 +332,7 @@ namespace sw
     void TypeInfo::assignDeclared( TSource&& source )
     {
         // 목록 · 메타데이터만 값 범주를 따른다(이동 대입이면 옮긴다). 나머지는 복사해도 값이 같다.
+        // NOLINTBEGIN(bugprone-use-after-move): `forward( source )._칸` 은 그 칸 하나만 옮긴다. 칸마다 한 번씩이라 옮긴 칸을 다시 읽지 않는다
         const TypeInfo& other = source;
         _size                 = other._size;
         _alignment            = other._alignment;
@@ -353,6 +354,7 @@ namespace sw
         _metadata             = std::forward<TSource>( source )._metadata;
         _typeID               = other._typeID;
         _flags                = other._flags;
+        // NOLINTEND(bugprone-use-after-move)
         invalidateDerivedCaches();
     }
 
@@ -370,6 +372,7 @@ namespace sw
 
         assignDeclared( std::move( other ) );
 
+        // NOLINTNEXTLINE(bugprone-use-after-move): `assignDeclared` 는 목록 · 메타데이터만 옮긴다. 복사해 간 값 칸은 여기서 비운다
         other._typeID          = 0;
         other._size            = 0;
         other._destroyInstance = nullptr;
@@ -454,7 +457,7 @@ namespace sw
         const bool   bValidator     = ReflectionValidation::computeHasValidator( *this, resolver );
         const bool   bReadValidator = ReflectionValidation::computeHasReadValidator( *this, resolver );
         const uint32 flags          = kDerivedFlagsBuilt | ( bPOD ? kDerivedPODFastPath : 0u ) | ( bSaveGame ? kDerivedHasSaveGameProperty : 0u ) | ( bValidator ? kDerivedHasValidator : 0u ) |
-                             ( bRequired ? kDerivedHasRequiredProperty : 0u ) | ( bReadValidator ? kDerivedHasReadValidator : 0u );
+                                      ( bRequired ? kDerivedHasRequiredProperty : 0u ) | ( bReadValidator ? kDerivedHasReadValidator : 0u );
         _derived._derivedFlags.store( static_cast<uint8>( flags ), std::memory_order_release ); // 한 번에 바꾼다 — 읽기는 옛 판정이나 새 판정 하나를 본다
     }
 
@@ -520,7 +523,10 @@ namespace sw
         if ( _derived._parentMissGeneration.load( std::memory_order_acquire ) == generation )
             return nullptr;
 
-        pParent = TypeRegistry::getBound().findType( _parentFQN );
+        const TypeRegistry* const pRegistry = TypeRegistry::findBound();
+        if ( pRegistry == nullptr )
+            return nullptr; // 표가 묶이기 전이다. 못 찾음으로 적지 않아 묶인 뒤 다시 찾는다
+        pParent = pRegistry->findType( _parentFQN );
         if ( pParent == this )
             pParent = nullptr;
         if ( pParent != nullptr )
@@ -552,7 +558,7 @@ namespace sw
     // 부모 링크는 칸 접근이 아니라 형식 접근으로 막는다 — 칸 접근을 섞지 않아야 표준 배치가 남는다(위 offsetof).
     static_assert( std::is_standard_layout_v<TypeParentLink> && sizeof( TypeParentLink ) == sizeof( atomic<const TypeInfo*> ), "TypeParentLink must stay a bare atomic pointer" );
 
-    bool isTypeDerivedFromSlow( const TypeInfo* pType, const TypeInfo* pTarget )
+    bool TypeCastUtil::isTypeDerivedFromSlow( const TypeInfo* pType, const TypeInfo* pTarget )
     {
         return pType->isDerivedFromSlow( pTarget );
     }
@@ -618,7 +624,7 @@ namespace sw
         bool bTableable = chain.isLoop() == false && chain._bCapped == SW_FALSE;
         for ( uint32 level = 0; level < chain.size() && bTableable; ++level )
         {
-            const uint32 nameIndex = TypeInfoInternal::canonicalNameIndex( *chain[level] );
+            const uint32 nameIndex = TypeInfoInternal::getCanonicalNameIndex( *chain[level] );
             bTableable             = chainCount < constant::reflection::kAncestorDisplayDepth && nameIndex != kNone;
             if ( bTableable )
                 arrChain[chainCount++] = nameIndex;

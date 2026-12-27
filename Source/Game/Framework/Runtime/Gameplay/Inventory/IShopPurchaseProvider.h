@@ -24,10 +24,7 @@ namespace sw
     class ShopCatalog;
     class ShopManager;
     class Wallet;
-} // namespace sw
 
-namespace sw
-{
     /** @brief 상점 목록의 상품 한 줄입니다. 공급자가 채우고 화면은 읽기만 합니다. */
     struct SW_GAME_API ShopOffer
     {
@@ -45,7 +42,7 @@ namespace sw
          * @brief @p count 개를 살 때의 합계를 @p outTotal 에 씁니다. 수량이 1 ~ `_maxCount` 밖이거나, 단가가 음수이거나, 곱이 int64 를 넘으면 false 입니다.
          * @details 화면 · 서버 응답 어느 쪽의 값도 믿기 전에 이 검사를 거친다 — 넘친 곱이 음수 값이 되어 재화가 느는 결함을 형식 한 곳에서 막는다.
          */
-        [[nodiscard]] bool computeTotal( int32 count, int64& outTotal ) const;
+        [[nodiscard]] bool tryComputeTotal( int32 count, int64& outTotal ) const;
     };
 
     /** @brief 구매 하나의 끝입니다. 로그 · 감시 값의 이름은 `getEnumName`, 상점 화면의 상태 줄은 `DisplayName` 입니다. */
@@ -63,7 +60,7 @@ namespace sw
         /// 서버는 성공이라 했지만 답이 요청과 맞지 않았다(가격 · 자산 · 범위). 지갑을 서버에서 다시 받는다
         Unverified    ENUMERATOR( DisplayName = "The purchase reply did not match; your wallet was refreshed." ),
         Busy          ENUMERATOR( DisplayName = "A purchase is still in progress." ), ///< 앞 구매의 답을 기다리는 중이다(중복 누름)
-        AgeRestricted ENUMERATOR( DisplayName = "Not available for your age." )       ///< 아이템의 연령 규칙(`ItemDef::_contentRule`)이 꺼져 있다
+        AgeRestricted ENUMERATOR( DisplayName = "Not available for your age." ),      ///< 아이템의 연령 규칙(`ItemDef::_contentRule`)이 꺼져 있다
     };
 
     /** @brief 구매 하나의 결과(영수증)입니다. */
@@ -78,10 +75,6 @@ namespace sw
 
     using ShopPurchaseDelegate = Delegate<void( const ShopPurchaseReceipt& receipt )>;
 
-} // namespace sw
-
-namespace sw
-{
     /**
      * @class IShopPurchaseProvider
      * @brief 상점 화면이 부르는 구매 공급자입니다. 게임 스레드에서만 씁니다.
@@ -111,7 +104,7 @@ namespace sw
         /**
          * @brief @p offer 를 @p count 개 삽니다. 답은 @p onFinished 로 정확히 한 번 옵니다(오프라인은 이 안에서 바로).
          * @details 모든 공급자의 입구다. 리플레이를 트는 중이면 공급자에 넘기지 않고 `Rejected` 로 답한다(재생 중 상점은 읽기 전용 — 온라인 구매는 기록에 실리지 않아 화면마다 막으면 새 화면이 빠뜨린다).
-         *          그 밖에는 `startPurchase` 로 넘긴다. 기다리는 구매가 있으면 공급자가 `Busy` 로 바로 답한다(중복 누름). 수량 · 합계 검사(`ShopOffer::computeTotal`)를 먼저 한다.
+         *          그 밖에는 `startPurchase` 로 넘긴다. 기다리는 구매가 있으면 공급자가 `Busy` 로 바로 답한다(중복 누름). 수량 · 합계 검사(`ShopOffer::tryComputeTotal`)를 먼저 한다.
          */
         void beginPurchase( const ShopOffer& offer, int32 count, const ShopPurchaseDelegate& onFinished );
 
@@ -130,10 +123,7 @@ namespace sw
     private:
         Delegate<void()> _onReleased{}; ///< 묶인 화면에 공급자가 사라짐을 알린다
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class LocalShopPurchaseProvider
      * @brief 오프라인 상점의 공급자입니다. 가게(`ShopManager` — 재고 · 가격 배율 · 잠금)에서 지갑으로 사서 캐릭터 가방에 넣습니다.

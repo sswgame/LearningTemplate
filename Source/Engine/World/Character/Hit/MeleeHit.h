@@ -17,7 +17,7 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/String/Name/hashed_string.h"
 
-#include "Engine/World/Character/Hit/CharacterRayHit.h"
+#include "Engine/World/Character/Hit/CharacterHitResult.h"
 #include "Engine/World/Object/Component/Component.h"
 
 #include "Foundation/Object/GameObjectHandle.h"
@@ -34,10 +34,7 @@ namespace sw
         Authority = 0, ///< 혼자 하는 게임이나 서버다. 맞음을 전달한다
         Predicted,     ///< 클라이언트다. 맞음을 찾아 돌려주기만 하고 전달하지 않는다(서버가 정한다)
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 스윕 한 번의 인자입니다. 칼날 모양(반지름)과 맞음의 값(피해, 충격량, 이름)을 담습니다. */
     struct MeleeHitParams
     {
@@ -49,10 +46,7 @@ namespace sw
         uint32        _step{ 0 };                         ///< 때린 쪽의 걸음 번호다(네트 조종이면 입력 틱) — 장부가 주장을 이 번호로 맞춘다. 네트가 아니면 0
         bool          _bIs2D{ false };                    ///< 2D 물리 씬을 쓸면 true 다
     };
-} // namespace sw
 
-namespace sw
-{
     struct MeleeSweepScratch;
 
     /** @brief 스윕이 찾은 맞음 하나입니다. */
@@ -89,7 +83,7 @@ namespace sw
         }
         /**
          * @brief 칼날을 쓸어 새로 맞은 오브젝트를 @p inoutScratch 의 `_listHit` 에 채우고(먼저 지운다), @p authority 가 `Authority` 면 맞음을 전달합니다.
-         * @details `forEachBladeSegment` 의 토막마다 `CharacterRayHit::sweepAll` 로 쓴다. 공격자와 그 아래 오브젝트, @p inoutListHitTarget 에 이미 있는 오브젝트는 건너뛰고, 새로 맞은 것은
+         * @details `forEachBladeSegment` 의 토막마다 `CharacterHitResult::sweepAll` 로 쓴다. 공격자와 그 아래 오브젝트, @p inoutListHitTarget 에 이미 있는 오브젝트는 건너뛰고, 새로 맞은 것은
          *          거기에 더한다(창 하나에 오브젝트 하나는 한 번). 맞음의 때린 쪽은 @p attacker 이다. 전달은 모든 토막을 쓴 뒤에 한다 — 받는 쪽이 오브젝트를
          *          만들고 지워도 스윕이 보던 목록이 흔들리지 않는다.
          * @return 새로 맞은 오브젝트 수입니다.
@@ -105,8 +99,8 @@ namespace sw
      */
     struct MeleeSweepScratch
     {
-        CharacterSweepScratch   _cast{};
-        vector<CharacterRayHit> _listRayHit{};
-        vector<MeleeHit>        _listHit{};
+        CharacterSweepScratch      _cast{};
+        vector<CharacterHitResult> _listRayHit{};
+        vector<MeleeHit>           _listHit{};
     };
 } // namespace sw

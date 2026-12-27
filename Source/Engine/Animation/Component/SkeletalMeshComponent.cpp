@@ -15,6 +15,7 @@
 #include "Engine/Animation/Skeletal/SkeletonBoneLOD.h"
 #include "Engine/Animation/Skeletal/SkeletonMirrorTable.h"
 #include "Engine/Base/EngineSubsystems.h"
+#include "Engine/Data/Asset/EngineDefaultAssetsSubsystem.h"
 #include "Engine/Data/Content/AssetIO.h"
 #include "Engine/Diagnostics/Profiling/FrameProfilerSubsystem.h"
 #include "Engine/Rendering/Graphics/Mesh/Mesh.h"
@@ -25,7 +26,7 @@
 #include "Engine/World/Object/GameObject/GameObjectEvents.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.inl"
 #include "Engine/World/Object/GameObject/GameObjectManagerResolve.inl"
-#include "Engine/World/Object/GameObject/Tick/TickTurn.h"
+#include "Engine/World/Object/GameObject/Tick/TickSchedule.h"
 #include "Engine/World/Significance/Component/SignificanceComponent.h"
 
 namespace sw
@@ -106,24 +107,18 @@ namespace sw
 #endif
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief `-gv_animationBoneLOD=0` — 본 LOD 마스크(손 표 · 메시 LOD 자동)를 끕니다. 시나리오가 켜고 끈 두 장 · 풀어낸 본 수(`Animation.EvaluatedBones`)를 견줍니다.
      */
     SW_GLOBAL_VARIABLE( int32, gv_animationBoneLOD, 1, "Bone LOD masks: skip bones the drawn mesh LOD does not use (0 = evaluate every bone)" );
-} // namespace sw
 
-namespace sw
-{
     SkeletalMeshLODClient::SkeletalMeshLODClient( SkeletalMeshComponent& owner )
         : _owner{ owner }
     {
     }
 
-    bool SkeletalMeshLODClient::findAnimationLODBounds( float3& outCenter, float32& outRadius ) const
+    bool SkeletalMeshLODClient::tryGetAnimationLODBounds( float3& outCenter, float32& outRadius ) const
     {
         return _owner.getWorldBounds( outCenter, outRadius );
     }
@@ -177,7 +172,7 @@ namespace sw
         , _listDependency{}
         , _listTask{}
         , _phaseTaskIDAllocator{}
-        , _phaseTaskSubscriptions{ SW_DELEGATE_METHOD( SubscriptionList<>::ReleaseFunction, &SkeletalMeshComponent::detachAnimationPhaseTask, this ) }
+        , _phaseTaskSubscriptions{ SW_DELEGATE_METHOD( SubscriptionList<>::ReleaseFunction, &SkeletalMeshComponent::unregisterAnimationPhaseTask, this ) }
         , _listLeaderBone{}
         , _leader{}
         , _leaderMapSkeletonID{}
@@ -198,14 +193,16 @@ namespace sw
         , _boneRequirementIDAllocator{}
         , _interpolationFrom{}
         , _interpolationTarget{}
+        , _listInterpolationTargetModel{}
         , _updatePhase{ 0 }
         , _framesSinceEvaluation{ 0 }
         , _effectiveDivisor{ 1 }
+        , _modelSpaceRevision{ 0 }
         , _listMorphWeight{}
         , _pCrowdBucket{ nullptr }
         , _pVertexAnimationClip{ nullptr }
         , _crowdMode{ AnimationCrowdMode::Own }
-        , _drawnSkinSlot{ AnimationSkinSlot::kNone }
+        , _drawnSkinSlot{ AnimationSkinAllocation::kNone }
         , _bFollowParentPose{ SW_FALSE }
         , _bVisibleHint{ SW_TRUE }
         , _bPoseDirty{ SW_TRUE }
@@ -261,17 +258,14 @@ namespace sw
         MeshComponent::onUnregister( manager );
     }
 
-    void SkeletalMeshComponent::onPropertyChanged( hashed_string propertyName )
+    void SkeletalMeshComponent::onPropertyChanged( PropertyName propertyName )
     {
         MeshComponent::onPropertyChanged( propertyName );
-        static const hashed_string s_skeletonPathName( "_skeletonPath" );
-        static const hashed_string s_divisorName( "_updateRateDivisor" );
-        static const hashed_string s_shareCrowdName( "_bShareCrowdPose" );
-        if ( propertyName == s_skeletonPathName )
+        if ( propertyName == SW_PROPERTY_NAME( SkeletalMeshComponent, _skeletonPath ) )
             resolveSkeleton();
-        else if ( propertyName == s_divisorName )
+        else if ( propertyName == SW_PROPERTY_NAME( SkeletalMeshComponent, _updateRateDivisor ) )
             setUpdateRateDivisor( _updateRateDivisor );
-        else if ( propertyName == s_shareCrowdName )
+        else if ( propertyName == SW_PROPERTY_NAME( SkeletalMeshComponent, _bShareCrowdPose ) )
             setShareCrowdPose( _bShareCrowdPose == SW_TRUE );
     }
 
@@ -310,6 +304,7 @@ namespace sw
     void SkeletalMeshComponent::applyExternalPose()
     {
         _localPose.computeModelSpace( _skeleton->getParentIndices(), _listModelSpace );
+        ++_modelSpaceRevision;
         refreshSkinPalette();
         _bPoseDirty = SW_FALSE;
     }
@@ -318,6 +313,7 @@ namespace sw
     {
         _skeleton = SharedAssetRef<Skeleton>{ ( skeleton != nullptr ) ? std::move( skeleton ) : SkeletalMeshComponentInternal::getImplicitSkeleton() };
         resetPoseBuffers();
+        refreshSkinnedBounds();
     }
 
     const Skeleton& SkeletalMeshComponent::getSkeleton() const
@@ -469,7 +465,7 @@ namespace sw
 
     bool SkeletalMeshComponent::validateBonesWhenNotRendered( string_view userName ) const
     {
-        if ( hasBonesWhenNotRendered() )
+        if ( shouldUpdateBonesWhenNotRendered() )
             return true;
         // 화면 밖에서 본을 갱신하지 않으면 판정이 마지막으로 보이던 포즈의 소켓 · 본으로 맞힌다(루트만 따라가고 팔다리는 얼어 있다). 조용히 올리지 않는다 — 비용이 드는 선택은 데이터에 보이게 둔다.
         SW_LOG_ERROR_ID( "SkeletalMeshComponent.HitDetectionNeedsBonesWhenNotRendered",
@@ -495,7 +491,7 @@ namespace sw
     {
         const bool bHasSkin = getRawMesh() != nullptr && getRawMesh()->hasSkin();
         if ( _crowdMode == AnimationCrowdMode::VertexAnimation || bHasSkin == false )
-            return AnimationSkinSlot::kNone;
+            return AnimationSkinAllocation::kNone;
         const bool bShared = _crowdMode == AnimationCrowdMode::Shared && _pCrowdBucket != nullptr;
         return bShared ? _pCrowdBucket->getSkinSlot() : _skinSlot.get();
     }
@@ -533,7 +529,7 @@ namespace sw
         // 스킨 없는 모프 메시 — 본 하나의 스킨 원본으로 바꿔 GPU 스키닝 컴퓨트(모프 가중치를 거는 곳)에 들게 한다.
         if ( bVertexAnimationMesh == false && assigned->hasSkin() == false )
             setMesh( Mesh::acquireRigidSkinSource( *assigned ) );
-        // 사본을 두지 않는다 — 스킨 결과는 칸마다라(AnimationSkinSlot) 원본 메시를 그대로 그린다(군중 묶음도 원본을 그린다).
+        // 사본을 두지 않는다 — 스킨 결과는 칸마다라(AnimationSkinAllocation) 원본 메시를 그대로 그린다(군중 묶음도 원본을 그린다).
         // 지금 메시가 원본이거나 VAT 메시이고 원본이 그대로면 둔다. 원본이 바뀌었으면(핫 리로드 · 다른 id) 군중을 놓고 새 원본을 그린다 — 다음 평가가 다시 묶는다.
         const shared_ptr<Mesh>& current      = getMesh();
         const bool              bSourceFresh = _skinSourceMesh != nullptr && _skinSourceMesh->getContentID() == _skinSourceContentID;
@@ -545,10 +541,26 @@ namespace sw
         leaveCrowd();
         _skinSourceMesh      = source;
         _skinSourceContentID = source->getContentID();
-        setBoundsRadius( source->getBoundingRadius() * MeshLODSettings::getDefault()._skinnedBoundsScale ); // 포즈가 바인드 포즈 밖으로 정점을 옮겨도 컬링에 잘리지 않게
+        refreshSkinnedBounds();
         if ( current != source )
             setMesh( std::move( source ) );
         refreshDrawnSkinSlot();
+    }
+
+    void SkeletalMeshComponent::refreshSkinnedBounds()
+    {
+        if ( _skinSourceMesh == nullptr )
+            return;
+        float32 radius = _skinSourceMesh->getBoundingRadius();
+        if ( hasDataSkeleton() )
+        {
+            const float3 center = _skinSourceMesh->getLocalBoundsCenter();
+            for ( const float4x4& bone : _skeleton->getReferenceModel() )
+            {
+                radius = MathUtil::max( radius, ( float3{ bone._41, bone._42, bone._43 } - center ).getLength() );
+            }
+        }
+        setBoundsRadius( radius * MeshLODSettings::getLoaded( engine::getSubsystem<EngineDefaultAssetsSubsystem>() )._skinnedBoundsScale ); // 포즈가 레퍼런스 밖으로 정점을 옮겨도 컬링에 잘리지 않게
     }
 
     void SkeletalMeshComponent::refreshDrawnSkinSlot()
@@ -566,6 +578,7 @@ namespace sw
     {
         _localPose.setToReference( *_skeleton );
         _localPose.computeModelSpace( _skeleton->getParentIndices(), _listModelSpace );
+        ++_modelSpaceRevision;
         refreshSkinPalette();
         _leaderMapSkeletonID.reset();
         _bPoseDirty          = SW_TRUE;
@@ -674,7 +687,7 @@ namespace sw
         return _phaseTaskSubscriptions.issue( registrationID );
     }
 
-    void SkeletalMeshComponent::detachAnimationPhaseTask( uint64 registrationID )
+    void SkeletalMeshComponent::unregisterAnimationPhaseTask( uint64 registrationID )
     {
         const optional<AnimationPhaseTask> task = VectorUtil::extractBy<&AnimationPhaseTask::getRegistrationID>( _listTask, registrationID );
         if ( task.has_value() == false )
@@ -802,6 +815,7 @@ namespace sw
             leaveCrowd();
             AnimationCrowd::addReference( &bucket );
             _pCrowdBucket = &bucket;
+            ++_modelSpaceRevision; // 본의 출처가 바뀌었다(`getModelSpaceRevision`)
         }
         _crowdMode = AnimationCrowdMode::Shared;
         AnimationCrowd::countMember( bucket, bVisible );
@@ -817,6 +831,7 @@ namespace sw
         {
             AnimationCrowd::releaseReference( _pCrowdBucket );
             _pCrowdBucket = nullptr;
+            ++_modelSpaceRevision; // 본의 출처가 바뀌었다(`getModelSpaceRevision`)
         }
         _pVertexAnimationClip = nullptr;
         _crowdMode            = AnimationCrowdMode::Own;
@@ -840,7 +855,7 @@ namespace sw
                 returnToOwnSkinSlot();
             return;
         }
-        const bool bVisible = _bVisibleHint == SW_TRUE || hasBonesWhenNotRendered();
+        const bool bVisible = _bVisibleHint == SW_TRUE || shouldUpdateBonesWhenNotRendered();
         if ( _leader.isValid() && joinLeaderCrowdBucket( crowd, bVisible ) )
             return;
         AnimationSharedPoseRequest      request{};
@@ -872,7 +887,7 @@ namespace sw
             // 듀얼 쿼터니언 유닛은 군중이 VAT 를 주지 않아 묶음으로 남는다(VAT 는 선형으로 굽는다).
             // 본을 판정에 쓰는 유닛(`AlwaysTickPoseAndRefreshBones`)은 VAT 로 가지 않는다 — VAT 는 본을 갱신하지 않아 히트 존 · 소켓이 굳는다(묶음은 모델 공간을 준다).
             const bool bUseVertexAnimation =
-                _lodState._bVertexAnimation == SW_TRUE && _bHasDependents == SW_FALSE && hasBonesWhenNotRendered() == false && request._playRate == 1.0f;
+                _lodState._bVertexAnimation == SW_TRUE && _bHasDependents == SW_FALSE && shouldUpdateBonesWhenNotRendered() == false && request._playRate == 1.0f;
             if ( bUseVertexAnimation )
             {
                 shared_ptr<Mesh> vertexMesh =
@@ -913,6 +928,7 @@ namespace sw
             _localPose = _pCrowdBucket->getLocalPose();
             AnimationCrowd::releaseReference( _pCrowdBucket );
             _pCrowdBucket = nullptr;
+            ++_modelSpaceRevision; // 본의 출처가 바뀌었다(`getModelSpaceRevision`)
         }
         _pVertexAnimationClip = nullptr;
         if ( getMesh() != _skinSourceMesh )
@@ -959,8 +975,8 @@ namespace sw
         // 주기는 PROPERTY(하한)와 LOD 판정 중 큰 쪽이고, 위상을 더해 같은 주기의 유닛이 한 프레임에 몰리지 않게 한다.
         const uint32 previousDivisor = _effectiveDivisor;
         _effectiveDivisor            = MathUtil::max( _updateRateDivisor, MathUtil::max( _lodState._updateRateDivisor, 1u ) );
-        const bool bOnRate           = TickTurn::isOnFrame( updateFrame, _updatePhase, _effectiveDivisor );
-        const bool bOnScreen         = _bVisibleHint == SW_TRUE || hasBonesWhenNotRendered();
+        const bool bOnRate           = TickSchedule::isOnFrame( updateFrame, _updatePhase, _effectiveDivisor );
+        const bool bOnScreen         = _bVisibleHint == SW_TRUE || shouldUpdateBonesWhenNotRendered();
         const bool bPoseDirty        = _bPoseDirty == SW_TRUE;
         // 화면에 다시 들어왔거나 주기가 짧아진(컷 · 빠른 접근) 프레임은 차례를 기다리지 않는다 — 기다리면 옛 포즈로 보이다가 튄다.
         const bool bEnteredView     = bOnScreen && _frameContext._bOnScreen == SW_FALSE;
@@ -1007,8 +1023,9 @@ namespace sw
                 _bInterpolationReady = SW_FALSE;
                 return;
             }
-            _interpolationTarget = _localPose;
-            _bInterpolationReady = SW_TRUE;
+            _interpolationTarget          = _localPose;
+            _listInterpolationTargetModel = _listModelSpace; // 포즈 단계가 방금 이 포즈로 구한 것이다(보간하지 않는 유닛은 이것으로 팔레트를 만든다)
+            _bInterpolationReady          = SW_TRUE;
         }
         else
         {
@@ -1016,9 +1033,20 @@ namespace sw
                 return;
             ++_framesSinceEvaluation;
         }
-        const float32 alpha = MathUtil::min( static_cast<float32>( _framesSinceEvaluation + 1 ) / static_cast<float32>( _effectiveDivisor ), 1.0f );
+        // 주기의 마지막 건너뛴 프레임은 가중치가 1 이라 답이 평가한 포즈 그대로다 — 섞지도 본마다 행렬을 다시 짓지도 않고 평가 때 구한 것을 옮긴다.
+        // 주기 2 는 건너뛴 프레임이 모두 여기다. 평가한 프레임은 주기가 2 이상이라 여기 오지 않는다.
+        const bool bReachedTarget = _framesSinceEvaluation + 1 >= _effectiveDivisor;
+        if ( bReachedTarget )
+        {
+            _localPose      = _interpolationTarget;
+            _listModelSpace = _listInterpolationTargetModel;
+            ++_modelSpaceRevision;
+            return;
+        }
+        const float32 alpha = static_cast<float32>( _framesSinceEvaluation + 1 ) / static_cast<float32>( _effectiveDivisor );
         Pose::blend( _interpolationFrom, _interpolationTarget, alpha, _localPose );
         _localPose.computeModelSpace( _skeleton->getParentIndices(), _listModelSpace );
+        ++_modelSpaceRevision;
     }
 
     void SkeletalMeshComponent::runTasks( AnimationPhase phase )
@@ -1086,6 +1114,17 @@ namespace sw
         }
     }
 
+    bool SkeletalMeshComponent::copyWholeLeaderPose( const SkeletalMeshComponent& leader )
+    {
+        // 내용 토큰이 같으면 본 · 부모 · 기준 포즈가 같다(`Skeleton::getContentID`). 리더가 스켈레톤을 막 바꿔 포즈 버퍼를 아직 맞추지 않았으면 본 수가 달라 받지 않는다.
+        const Pose& leaderPose    = leader.getLocalPose();
+        const bool  bSameSkeleton = leader.getSkeleton().getContentID() == _skeleton->getContentID() && leaderPose.getBoneCount() == _skeleton->getBoneCount();
+        if ( bSameSkeleton == false )
+            return false;
+        _localPose = leaderPose;
+        return true;
+    }
+
     void SkeletalMeshComponent::runAnimationPhase( AnimationPhase phase )
     {
         const bool bPoseNeeded = _frameContext._bPoseNeeded == SW_TRUE;
@@ -1105,21 +1144,33 @@ namespace sw
                     _interpolationFrom = _localPose;
                 // 리더는 의존이라 이 유닛보다 먼저 모든 단계를 마쳤다(`AnimationDependencyEdge`) — 부착 · 후처리(체형 비율 · IK)까지 적용된 최종 로컬 포즈를 읽는다.
                 const SkeletalMeshComponent* pLeader = findLeaderPose();
+                // 리더와 스켈레톤이 같으면 모든 본을 리더에서 받으므로 레퍼런스로 먼저 채우지 않는다.
+                const bool bWholeLeaderPose = pLeader != nullptr && copyWholeLeaderPose( *pLeader );
                 // 포즈를 만드는 쪽(작업 · 리더)이 없으면 들고 있는 포즈(외부 · 되감기 · 잔상 고정 포즈)가 답이다 — 더러움은 모델 공간 · 팔레트를 다시 구하라는 뜻일 뿐
                 // 레퍼런스로 덮으라는 뜻이 아니다(덮으면 잔상 사본이 바인드 포즈로 보였다). 리셋 직후의 포즈는 이미 레퍼런스다(resetPoseBuffers).
                 if ( pLeader != nullptr || _listTask.empty() == false )
                 {
-                    _localPose.setToReference( *_skeleton );
+                    if ( bWholeLeaderPose == false )
+                        _localPose.setToReference( *_skeleton );
                     // 모프 가중치도 포즈와 같이 새로 만든다 — 일들(커브 · 얼굴)이 이 단계와 후처리 단계에서 더한다.
                     std::fill( _listMorphWeight.begin(), _listMorphWeight.end(), 0.0f );
                 }
-                if ( pLeader != nullptr )
+                if ( pLeader != nullptr && bWholeLeaderPose == false )
                     copyLeaderPose( *pLeader );
+                _bModelSpaceStale = SW_FALSE; // 아래 작업이 포즈를 쓰기로 꺼냈는지 본다
                 runTasks( phase );
 #if defined( SW_DO_CHECKS )
                 SkeletalMeshComponentInternal::reportNonFinitePose( *this, _localPose, "base pose" );
 #endif
-                _localPose.computeModelSpace( _skeleton->getParentIndices(), _listModelSpace );
+                // 받은 포즈를 아무 작업도 꺼내지 않았으면 모델 공간은 리더가 같은 포즈 · 같은 부모 표로 구한 것과 같다 — 본마다 행렬을 다시 짓지 않고 받는다.
+                // 리더가 모델 공간을 구한 뒤 포즈를 다시 꺼냈으면(`_bModelSpaceStale`) 리더의 것은 그 포즈의 것이 아닐 수 있어 직접 구한다.
+                const bool bLeaderModelSpace = bWholeLeaderPose && _bModelSpaceStale == SW_FALSE && pLeader->_bModelSpaceStale == SW_FALSE &&
+                                               pLeader->getModelSpaceTransforms().size() == _localPose.getBoneCount();
+                if ( bLeaderModelSpace )
+                    _listModelSpace = pLeader->getModelSpaceTransforms();
+                else
+                    _localPose.computeModelSpace( _skeleton->getParentIndices(), _listModelSpace );
+                ++_modelSpaceRevision;
                 _bModelSpaceStale = SW_FALSE;
                 break;
             }
@@ -1141,6 +1192,8 @@ namespace sw
                 SkeletalMeshComponentInternal::reportNonFinitePose( *this, _localPose, "post-process pose" );
 #endif
                 _localPose.computeModelSpace( _skeleton->getParentIndices(), _listModelSpace );
+                ++_modelSpaceRevision;
+                _bModelSpaceStale = SW_FALSE; // 다시 구했다 — 이 유닛을 따르는 같은 스켈레톤의 유닛이 이 모델 공간을 받는다
                 break;
             }
             case AnimationPhase::SkinPalette:
@@ -1166,6 +1219,7 @@ namespace sw
             return false;
         _localPose = pose;
         _localPose.computeModelSpace( _skeleton->getParentIndices(), _listModelSpace );
+        ++_modelSpaceRevision;
         refreshSkinPalette();
         return true;
     }
@@ -1184,6 +1238,12 @@ namespace sw
         {
             task.captureAnimationResult( *this );
         }
+    }
+
+    bool SkeletalMeshComponent::isFinishNeeded() const
+    {
+        return ContainerUtil::containsIf( _listTask, [this]( const AnimationPhaseTask& task )
+        { return task.isFinishNeeded( *this ); } );
     }
 
     void SkeletalMeshComponent::finishAnimationFrame()

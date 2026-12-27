@@ -13,6 +13,7 @@
 
 #include "Game/Framework/Runtime/Character/AI/AIPerception.h"
 #include "Game/Framework/Runtime/Character/Combat/TargetFilter.h"
+#include "Game/Framework/Runtime/World/Query/SpatialLayerUtil.h"
 
 namespace sw
 {
@@ -30,6 +31,7 @@ namespace sw
     AIStimulusSourceComponent::AIStimulusSourceComponent( GameObject& owner )
         : Component{ owner }
         , _bVisible{ SW_TRUE }
+        , _bClearPending{ SW_FALSE }
         , _noiseRadius{ 0.0f }
         , _arrEntry{}
     {
@@ -46,7 +48,36 @@ namespace sw
     {
         if ( team == _team )
             return;
-        _team                             = team;
+        _team = team;
+        refreshIndex();
+    }
+
+    void AIStimulusSourceComponent::onPostLoad()
+    {
+        Component::onPostLoad();
+        refreshIndex(); // 세이브를 읽어 다시 만든 원천은 기본값으로 먼저 등록된다. 읽은 팀 · 보임으로 층을 다시 고른다
+    }
+
+    void AIStimulusSourceComponent::onPropertyChanged( PropertyName propertyName )
+    {
+        Component::onPropertyChanged( propertyName );
+        refreshIndex();
+    }
+
+    void AIStimulusSourceComponent::onRegister( GameObjectManager& manager )
+    {
+        Component::onRegister( manager );
+        addToIndex();
+    }
+
+    void AIStimulusSourceComponent::onUnregister( GameObjectManager& manager )
+    {
+        removeFromIndex( manager );
+        Component::onUnregister( manager );
+    }
+
+    void AIStimulusSourceComponent::refreshIndex()
+    {
         const GameObjectManager* pManager = findManager();
         if ( pManager == nullptr || isRegistered() == false )
             return;
@@ -56,27 +87,14 @@ namespace sw
             if ( pTarget == nullptr )
                 return;
             component.removeFromIndex( *pTarget );
-            component.addToIndex( *pTarget );
+            component.addToIndex();
         } );
     }
 
-    void AIStimulusSourceComponent::onRegister( GameObjectManager& manager )
-    {
-        Component::onRegister( manager );
-        addToIndex( manager );
-    }
-
-    void AIStimulusSourceComponent::onUnregister( GameObjectManager& manager )
-    {
-        removeFromIndex( manager );
-        Component::onUnregister( manager );
-    }
-
-    void AIStimulusSourceComponent::addToIndex( GameObjectManager& manager )
+    void AIStimulusSourceComponent::addToIndex()
     {
         // 위치가 없는 원천(씬 컴포넌트 없음)은 색인에 오르지 않는다.
-        const SceneComponent* pScene = findOwnerScene();
-        if ( pScene == nullptr )
+        if ( findOwnerScene() == nullptr )
             return;
         if ( _team >= kTeamCount )
         {
@@ -84,30 +102,45 @@ namespace sw
                              static_cast<int32>( _team ), static_cast<int32>( kTeamCount ) );
             return;
         }
-        SceneSpatialGridSubsystem& grid = manager.getSubsystem<SceneSpatialGridSubsystem>();
         if ( _bVisible )
-        {
-            const SpatialGridLayerDesc& sightLayer = getLayer( _team, AIStimulusKind::Sight );
-            grid.requireCellSize( sightLayer, kCellSize );
-            _arrEntry[static_cast<size_t>( AIStimulusKind::Sight )] = grid.add( sightLayer, *this, *pScene, 0.0f );
-        }
-        const SpatialGridLayerDesc& hearingLayer = getLayer( _team, AIStimulusKind::Hearing );
-        grid.requireCellSize( hearingLayer, kCellSize );
-        _arrEntry[static_cast<size_t>( AIStimulusKind::Hearing )] = grid.add( hearingLayer, *this, *pScene, _noiseRadius );
+            SpatialLayerUtil::syncEntry( *this, getLayer( _team, AIStimulusKind::Sight ), 0.0f, _arrEntry[static_cast<size_t>( AIStimulusKind::Sight )] );
+        SpatialLayerUtil::syncEntry( *this, getLayer( _team, AIStimulusKind::Hearing ), _noiseRadius, _arrEntry[static_cast<size_t>( AIStimulusKind::Hearing )] );
     }
 
     void AIStimulusSourceComponent::removeFromIndex( GameObjectManager& manager )
     {
-        SceneSpatialGridSubsystem& grid = manager.getSubsystem<SceneSpatialGridSubsystem>();
         for ( SlotHandle& entry : _arrEntry )
         {
-            grid.remove( entry );
+            SpatialLayerUtil::removeEntry( manager, entry );
         }
     }
 
     void AIStimulusSourceComponent::reportNoise( float32 radius )
     {
-        _noiseRadius                      = MathUtil::max( radius, 0.0f );
+        _bClearPending = SW_FALSE; // 거두기를 미룬 뒤에 새로 낸 소리는 남는다
+        _noiseRadius   = MathUtil::max( radius, 0.0f );
+        applyHearingExtent();
+    }
+
+    void AIStimulusSourceComponent::clearNoise()
+    {
+        _bClearPending                    = SW_TRUE;
+        const GameObjectManager* pManager = findManager();
+        if ( pManager == nullptr )
+        {
+            reportNoise( 0.0f );
+            return;
+        }
+        // 틱 안에서 바로 0 으로 만들면, 색인 반 크기는 틱 뒤에야 서므로 틱 뒤 큐의 프레임 시스템(`InfectedSystem`)이 한 번도 듣지 못한다. 미룬 일은 그 뒤에 돈다.
+        pManager->executeOrDeferPostTickOnComponent( *this, []( AIStimulusSourceComponent& component )
+        {
+            if ( component._bClearPending == SW_TRUE )
+                component.reportNoise( 0.0f );
+        } );
+    }
+
+    void AIStimulusSourceComponent::applyHearingExtent()
+    {
         const GameObjectManager* pManager = findManager();
         if ( pManager == nullptr || _arrEntry[static_cast<size_t>( AIStimulusKind::Hearing )].isValid() == false )
             return;
@@ -121,7 +154,7 @@ namespace sw
         } );
     }
 
-    void AIStimulusSourceComponent::gatherStimuli( const GameObjectManager& manager, uint8 ownTeam, const float3& eye, float32 range, float32 hearingScale, vector<AIStimulus>& outListStimulus, vector<Component*>& inoutListKey )
+    void AIStimulusSourceComponent::collectStimuli( const GameObjectManager& manager, uint8 ownTeam, const float3& eye, float32 range, float32 hearingScale, vector<AIStimulus>& outListStimulus, vector<Component*>& inoutListKey )
     {
         outListStimulus.clear();
         const SceneSpatialGridSubsystem& grid = manager.getSubsystem<SceneSpatialGridSubsystem>();
@@ -134,13 +167,10 @@ namespace sw
                 const SpatialGridLayerDesc& layer = kArrStimulusLayer[team][kindIndex];
                 if ( grid.isActive( layer ) == false )
                     continue;
-                float32 planeX{ 0.0f };
-                float32 planeY{ 0.0f };
-                SceneSpatialGridSubsystem::projectToPlane( layer, eye, planeX, planeY );
                 // 소리 층은 항목 반 크기가 소리 반경이라 같은 상자로 "상자 + 반경 안" 이 걸린다. 밝은 귀는 반경 × 배율까지 들으므로 넘는 몫만큼 상자를 넓힌다.
                 const bool    bHearing = kindIndex == static_cast<size_t>( AIStimulusKind::Hearing );
                 const float32 half     = bHearing && hearingScale > 1.0f ? range + ( hearingScale - 1.0f ) * grid.getMaxExtent( layer ) : range;
-                grid.query( layer, planeX - half, planeY - half, planeX + half, planeY + half, inoutListKey );
+                grid.queryAround( layer, eye, half, inoutListKey );
                 for ( Component* pKey : inoutListKey )
                 {
                     // 이 층들의 열쇠는 원천 자신이다(`onRegister`). 해제가 항목을 빼므로 살아 있다.

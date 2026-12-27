@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  낯선 플레이어 동행(둘째 사람) — stranger_first 의 짝. 첫 사람의 신호를 받은 뒤 답하고 먼저 나온다.
+-->
+<Scenario name="game.testbed.netpair.stranger_second" fixedDelta="0.0166667" timeoutFrames="120000" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+	<Variable name="gv_hubAutoPlay" value="0"/>
+	<DevCommand line="online.connect"/>
+	<WaitUntil watch="Online.SessionState" isOneOf="Ready,VersionMismatch,HandshakeFailed" timeoutWall="30"/>
+	<DevCommand line="hub.online.login 2"/>
+	<WaitUntil watch="Hub.OnlineLoggedIn" equals="1" timeout="30"/>
+	<DevCommand line="minigame.enter shooter3d_stranger_road"/>
+	<WaitUntil watch="Hub.OnlineMatchFound" equals="1" timeout="120"/>
+	<WaitUntil watch="Minigame.Active" is="shooter3d_stranger_road" timeout="60"/>
+	<WaitUntil watch="StrangerRoad.Paired" equals="1" timeout="120"/>
+	<WaitUntil watch="StrangerRoad.MyEnergy" equals="100" timeout="60"/>
+	<Expect watch="StrangerRoad.PartnerEnergy" equals="100"/>
+	<WaitUntil watch="StrangerRoad.PingCount" atLeast="1" timeout="60"/>
+	<Tap slot="Gamepad.Y" hold="1"/>
+	<WaitUntil watch="StrangerRoad.PingCount" equals="2" timeout="60"/>
+	<DevCommand line="minigame.quit"/>
+	<WaitUntil watch="Minigame.RestoreCount" equals="1" timeout="60"/>
+	<DevCommand line="online.disconnect"/>
+	<Pass/>
+</Scenario>

@@ -40,7 +40,7 @@ namespace
 
     struct XTestUtil
     {
-        static float64 readName( const GameplayContext& context, const ConditionNameArgument& args )
+        static float64 readName( const GameplayContext& context, const ConditionNameParams& args )
         {
             const TestValues* pValues = context.find<TestValuesSlot>();
             if ( pValues == nullptr )
@@ -48,7 +48,7 @@ namespace
             return args._name == hashed_string( "x" ) ? pValues->_x : ( args._name == hashed_string( "y" ) ? pValues->_y : 0.0 );
         }
 
-        static bool readAny( const GameplayContext& /*context*/, const ConditionNameListArgs& args )
+        static bool readAny( const GameplayContext& /*context*/, const ConditionNameListParams& args )
         {
             return args._listName.empty() == false;
         }
@@ -74,7 +74,7 @@ namespace
             return ActionResult::Succeeded;
         }
 
-        static ActionResult runName( ActionContext& /*context*/, const ConditionNameArgument& /*params*/ )
+        static ActionResult runName( ActionContext& /*context*/, const ConditionNameParams& /*params*/ )
         {
             return ActionResult::Succeeded;
         }
@@ -92,12 +92,12 @@ namespace
         }
     };
 
-    SW_CONDITION( testName, ConditionNameArgument, &XTestUtil::readName );
-    SW_CONDITION( testAny, ConditionNameListArgs, &XTestUtil::readAny );
+    SW_CONDITION( testName, ConditionNameParams, &XTestUtil::readName );
+    SW_CONDITION( testAny, ConditionNameListParams, &XTestUtil::readAny );
     SW_CONDITION( testFixed, EmptyParams, &XTestUtil::readFixed );
     SW_CONDITION( testSeed, EmptyParams, &XTestUtil::readSeed );
     SW_GAME_ACTION( TestCount, "test.count", EmptyParams, &XTestUtil::runCount );
-    SW_GAME_ACTION( TestName, "test.name", ConditionNameArgument, &XTestUtil::runName );
+    SW_GAME_ACTION( TestName, "test.name", ConditionNameParams, &XTestUtil::runName );
 } // namespace
 
 /** @brief [ConditionExprTest] 우선순위 · 괄호 · 부정 · 비교 · 음수 · 소수. 빈 식은 참이다 */
@@ -210,7 +210,7 @@ SW_TEST_CASE( ConditionExprTest, BareNamesNeedTheResolver )
     SW_REQUIRE_TRUE( ConditionExpr::tryCompile( "anything || testFixed || testName(other)", expr, onlyName ).has_value() );
     vector<hashed_string> listArgument;
     expr.forEachCall( [&]( ConditionFunction /*function*/, const void* pArgs )
-    { listArgument.push_back( static_cast<const ConditionNameArgument*>( pArgs )->_name ); } );
+    { listArgument.push_back( static_cast<const ConditionNameParams*>( pArgs )->_name ); } );
     SW_REQUIRE_EQUAL( size_t( 3 ), listArgument.size() );
     SW_EXPECT_TRUE( listArgument[0] == hashed_string( "anything" ) );
     SW_EXPECT_TRUE( listArgument[1] == hashed_string( "testFixed" ) );
@@ -252,11 +252,11 @@ SW_TEST_CASE( ConditionExprTest, QuotedArgumentsKeepSeparators )
     const ActionEntry* pEntry = nullptr;
     InstancedStruct    params;
     SW_REQUIRE_TRUE( GameActionCall::tryReadProperties( listCall[1], pEntry, params ).has_value() );
-    SW_EXPECT_TRUE( static_cast<const ConditionNameArgument*>( params.getInstance() )->_name == hashed_string( R"(a, b; c=(d) "e")" ) );
+    SW_EXPECT_TRUE( static_cast<const ConditionNameParams*>( params.getInstance() )->_name == hashed_string( R"(a, b; c=(d) "e")" ) );
     SW_EXPECT_EQUAL( string( R"(test.name(name="a, b; c=(d) \"e\""))" ), GameActionCall::formatText( *pEntry, params ) );
 
     SW_REQUIRE_TRUE( GameActionCall::tryReadProperties( R"(test.name("x=y"))", pEntry, params ).has_value() ); // 따옴표 앞에 `=` 가 없으면 차례 인자다
-    SW_EXPECT_TRUE( static_cast<const ConditionNameArgument*>( params.getInstance() )->_name == hashed_string( "x=y" ) );
+    SW_EXPECT_TRUE( static_cast<const ConditionNameParams*>( params.getInstance() )->_name == hashed_string( "x=y" ) );
     SW_EXPECT_FALSE( GameActionCall::tryReadProperties( R"(test.name("open))", pEntry, params ).has_value() );
 }
 
@@ -317,8 +317,8 @@ SW_TEST_CASE( ConditionExprTest, CallsToAnUnregisteredEntryFailClosed )
     // 모듈 하나가 올린 줄을 흉내 낸다 — 등록자가 사라지면 줄이 빠진다.
     static const ActionEntry       s_moduleAction{ "test.moduleCount", &InstancedStructOps::of<EmptyParams>(), &ActionThunk<EmptyParams, &XTestUtil::runCount>::call };
     static const ConditionEntry    s_moduleCondition{ "testModuleFixed", &InstancedStructOps::of<EmptyParams>(), &ConditionThunk<EmptyParams, &XTestUtil::readFixed>::call };
-    unique_ptr<ActionRegistrar>    pActionRegistrar    = make_unique<ActionRegistrar>( &s_moduleAction );
-    unique_ptr<ConditionRegistrar> pConditionRegistrar = make_unique<ConditionRegistrar>( &s_moduleCondition );
+    unique_ptr<ActionAutoRegister>    pActionAutoRegister    = make_unique<ActionAutoRegister>( &s_moduleAction );
+    unique_ptr<ConditionAutoRegister> pConditionAutoRegister = make_unique<ConditionAutoRegister>( &s_moduleCondition );
 
     GameActionCall moduleCall;
     GameActionCall engineCall;
@@ -331,8 +331,8 @@ SW_TEST_CASE( ConditionExprTest, CallsToAnUnregisteredEntryFailClosed )
     SW_EXPECT_TRUE( moduleCall.invoke( context ) == ActionResult::Succeeded );
     SW_EXPECT_TRUE( moduleExpr.evaluate( context._world ) );
 
-    pActionRegistrar.reset();
-    pConditionRegistrar.reset();
+    pActionAutoRegister.reset();
+    pConditionAutoRegister.reset();
     values._actionCount = 0;
     SW_EXPECT_TRUE( moduleCall.invoke( context ) == ActionResult::Failed );
     SW_EXPECT_EQUAL( 0, values._actionCount );
@@ -366,7 +366,7 @@ namespace
         {
         }
         template <typename U>
-        BufferAllocator( const BufferAllocator<U>& other ) // NOLINT(google-explicit-constructor): 할당기 되묶기 규칙이다
+        BufferAllocator( const BufferAllocator<U>& other ) // NOLINT(misc-explicit-constructor): 할당기 되묶기 규칙이다
             : _pBuffer{ other._pBuffer }
             , _size{ other._size }
         {
@@ -409,7 +409,7 @@ SW_TEST_CASE( ConditionExprTest, ParamsOfAnUnregisteredEntryAreNotReleased )
     int32                             value       = 0;
     int32                             deleteCount = 0;
     {
-        unique_ptr<ActionRegistrar>  pRegistrar = make_unique<ActionRegistrar>( &s_heldAction );
+        unique_ptr<ActionAutoRegister>  pAutoRegister = make_unique<ActionAutoRegister>( &s_heldAction );
         const uint32                 generation = ActionRegistry::getRemovalGeneration();
         const shared_ptr<const void> pAlive( &value, CountingDeleter{ &deleteCount }, BufferAllocator<uint8>( arrAliveBlock, kBlockSize ) );
         const shared_ptr<const void> pStale( &value, CountingDeleter{ &deleteCount }, BufferAllocator<uint8>( arrStaleBlock, kBlockSize ) );
@@ -422,7 +422,7 @@ SW_TEST_CASE( ConditionExprTest, ParamsOfAnUnregisteredEntryAreNotReleased )
         aliveCopy = RegisteredParams{};
         SW_EXPECT_EQUAL( 1, static_cast<int32>( pAlive.use_count() ) ); // 줄이 살아 있으면 놓는다
 
-        pRegistrar.reset(); // 모듈을 내렸다
+        pAutoRegister.reset(); // 모듈을 내렸다
         SW_EXPECT_FALSE( stale.isEntryRegistered() );
         SW_EXPECT_EQUAL( 2, static_cast<int32>( pStale.use_count() ) );
     } // 원본 둘(살아 있는 줄의 것)은 놓이고, 빠진 줄의 보관자는 놓지 않는다
@@ -437,7 +437,7 @@ SW_TEST_CASE( ConditionExprTest, DuplicateEntryNameKeepsTheFirst )
     SW_EXPECT_LOG( "Registration.DuplicateName" );
     static const ActionEntry s_firstAction{ "test.duplicate", &InstancedStructOps::of<EmptyParams>(), &ActionThunk<EmptyParams, &XTestUtil::runCount>::call };
     static const ActionEntry s_secondAction{ "TEST.Duplicate", &InstancedStructOps::of<EmptyParams>(), &ActionThunk<EmptyParams, &XTestUtil::runCount>::call };
-    const ActionRegistrar    firstAction{ &s_firstAction };
+    const ActionAutoRegister    firstAction{ &s_firstAction };
     {
         // 등록자로 올리면 정적 등록 거절로 세어 시작 검사를 흔든다. 손으로 올린다
         const Subscription secondBinding = ActionRegistry::subscribeEntry( &s_secondAction );
@@ -449,8 +449,8 @@ SW_TEST_CASE( ConditionExprTest, DuplicateEntryNameKeepsTheFirst )
 
     static const ConditionEntry s_lowerCondition{ "testDuplicate", &InstancedStructOps::of<EmptyParams>(), &ConditionThunk<EmptyParams, &XTestUtil::readFixed>::call };
     static const ConditionEntry s_upperCondition{ "TestDuplicate", &InstancedStructOps::of<EmptyParams>(), &ConditionThunk<EmptyParams, &XTestUtil::readFixed>::call };
-    const ConditionRegistrar    lowerCondition{ &s_lowerCondition };
-    const ConditionRegistrar    upperCondition{ &s_upperCondition };
+    const ConditionAutoRegister    lowerCondition{ &s_lowerCondition };
+    const ConditionAutoRegister    upperCondition{ &s_upperCondition };
     SW_EXPECT_TRUE( ConditionRegistry::find( "testDuplicate" ) == &s_lowerCondition );
     SW_EXPECT_TRUE( ConditionRegistry::find( "TestDuplicate" ) == &s_upperCondition );
 }

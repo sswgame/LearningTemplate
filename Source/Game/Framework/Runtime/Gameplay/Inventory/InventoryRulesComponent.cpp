@@ -8,7 +8,7 @@
 #include "Engine/World/Object/GameObject/Tick/TickContext.h"
 
 #include "Game/Framework/Runtime/Base/ContentRule/ContentRulesComponent.h"
-#include "Game/Framework/Runtime/Base/Save/StatefulComponentRegistrar.h"
+#include "Game/Framework/Runtime/Base/Save/StatefulComponentAutoRegister.h"
 #include "Game/Framework/Runtime/Gameplay/Ability/AbilityEffectDef.h"
 #include "Game/Framework/Runtime/Gameplay/Ability/AbilitySystemComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/CharacterEquipmentComponent.h"
@@ -23,7 +23,7 @@ namespace sw
 {
     namespace
     {
-        const StatefulComponentRegistrar<InventoryRulesComponent> s_inventoryRulesStateRegistration{ "InventoryRulesComponent" };
+        const StatefulComponentAutoRegister<InventoryRulesComponent> s_inventoryRulesStateRegistration{ "InventoryRulesComponent" };
     } // namespace
 
     InventoryRulesComponent::InventoryRulesComponent( GameObject& owner )
@@ -66,11 +66,11 @@ namespace sw
     {
         InventoryRules                 rules    = _rules;
         const GameObjectManager* const pManager = getOwner().getManager();
-        const auto                     apply    = [pManager]( const utf8* pOptionID, bool& inoutRule )
+        const auto                     apply    = [pManager]( const utf8* pOptionID, bool& inoutbRule )
         {
             const optional<int32> value = ContentRulesComponent::readRule( pManager, hashed_string( pOptionID ) );
             if ( value.has_value() )
-                inoutRule = *value != 0;
+                inoutbRule = *value != 0;
         };
         apply( kSlotLimitOption, rules._bSlotLimit );
         apply( kWeightLimitOption, rules._bWeightLimit );
@@ -78,9 +78,8 @@ namespace sw
         return rules;
     }
 
-    void InventoryRulesComponent::applyBag()
+    void InventoryRulesComponent::applyBag( const InventoryRules& rules )
     {
-        const InventoryRules               rules      = makeAppliedRules();
         CharacterEquipmentComponent* const pEquipment = getOwner().getComponent<CharacterEquipmentComponent>();
         if ( pEquipment != nullptr )
         {
@@ -101,7 +100,8 @@ namespace sw
 
     void InventoryRulesComponent::applyNow()
     {
-        applyBag();
+        const InventoryRules rules = makeAppliedRules();
+        applyBag( rules );
         const Inventory* const pBag = findBag();
         if ( pBag == nullptr )
             return;
@@ -116,7 +116,7 @@ namespace sw
             }
         }
         const float32 maxWeight      = pBag->getMaxWeight();
-        const bool    bWeightCounted = makeAppliedRules()._bWeightLimit && maxWeight > 0.0f;
+        const bool    bWeightCounted = rules._bWeightLimit && maxWeight > 0.0f;
         _tier                        = bWeightCounted ? _rules.findTier( carried / maxWeight ) : 0;
         syncEffect();
     }
@@ -145,7 +145,7 @@ namespace sw
             return;
         }
         outgoing._context._sourceName = source;
-        (void)pAbility->applyGameplayEffectSpecToSelf( outgoing );
+        (void)pAbility->applyEffectSpecToSelf( outgoing );
     }
 
     bool InventoryRulesComponent::addBagSlots( int32 delta )
@@ -154,7 +154,7 @@ namespace sw
         if ( pBag == nullptr || pBag->getSlotCount() + delta < 0 )
             return false;
         _bonusSlots += delta;
-        applyBag();
+        applyBag( makeAppliedRules() );
         return true;
     }
 

@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 흙 · 낙엽 바닥 — 월드 좌표 반복, ORM 맵(R 가림 · G 거칠기 · B 금속도)을 그대로 쓴다(Poly Haven brown_mud_leaves_01). -->
+<MaterialDef formatVersion="0" name="GroundDirt" _base="guid:fccdbe62f6e4804ccde68cd398d3273f">
+	<_properties>
+		<item name="_worldTileSize" defaultValue="3.0" />
+		<item name="_albedoMap" assetPath="guid:20cc95e626b349e0b9b4351086746987" />
+		<item name="_normalMap" assetPath="guid:1c4cac7858aa42d2837fe8a8265eaad5" />
+		<item name="_ormMap" assetPath="guid:792ccf0bb7974792a3c5fea05df81a6a" />
+		<item name="_color" defaultValue="1.0 1.0 1.0 1.0" />
+	</_properties>
+</MaterialDef>

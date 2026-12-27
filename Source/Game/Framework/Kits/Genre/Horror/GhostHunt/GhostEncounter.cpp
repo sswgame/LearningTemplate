@@ -11,7 +11,7 @@
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
 
 #include "Game/Framework/Kits/Genre/Horror/GhostHunt/GhostCatalog.h"
-#include "Game/Framework/Runtime/Base/GameData/DepletingValue.h"
+#include "Game/Framework/Runtime/Base/GameData/DepletionUtil.h"
 
 #include "Foundation/Reflection/TypeFqn.h"
 
@@ -24,13 +24,10 @@ namespace sw
             static constexpr int32 kFleeDirectionCount = 8;
 
             /** @brief XZ 평면으로 눕혀 길이를 1 로 만듭니다. 너무 짧으면 0 벡터를 반환합니다. */
-            static float3 flatten( const float3& direction ) { return direction.getHorizontal().normalizeOr( float3::Zero, MathUtil::kEpsilon ); }
+            static float3 flatten( const float3& direction ) { return direction.getHorizontal().normalizedOr( float3::Zero, MathUtil::kEpsilon ); }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     GhostEncounter::GhostEncounter( const GhostCatalog& catalog, uint32 seed )
         : _pCatalog{ &catalog }
         , _listGhost{}
@@ -186,12 +183,8 @@ namespace sw
         }
         // 도망 방향 바꾸기는 흡입이 이 타이머를 가지고 있다(update 는 흡입 중인 유령을 건너뛴다).
         GhostInstance* pStill = findGhostMutable( ghostID );
-        pStill->_timer.update( frameTime );
-        if ( pStill->_timer.isActive() == false )
-        {
-            pStill->_timer.restart( pStill->_pDef->_fleeInterval );
+        if ( pStill->_timer.updateRepeat( frameTime, pStill->_pDef->_fleeInterval, true ) )
             chooseFleeDirection( *pStill );
-        }
         return result;
     }
 
@@ -266,7 +259,7 @@ namespace sw
 
     void GhostEncounter::pollEvents( vector<GhostEvent>& outListEvent )
     {
-        _eventBuffer.moveAllTo( outListEvent );
+        _eventBuffer.takeAll( outListEvent );
     }
 
     const GhostInstance* GhostEncounter::findGhost( uint32 ghostID ) const
@@ -336,15 +329,15 @@ namespace sw
 
     void GhostEncounter::chooseFleeDirection( GhostInstance& ghost )
     {
-        const int32   index = _random.nextInt( 0, GhostEncounterInternal::kFleeDirectionCount - 1 );
-        const float32 angle = static_cast<float32>( index ) * ( 360.0f / static_cast<float32>( GhostEncounterInternal::kFleeDirectionCount ) ) *
-                              MathUtil::kDegreeToRadian;
+        const int32   index  = _random.nextInt( 0, GhostEncounterInternal::kFleeDirectionCount - 1 );
+        const float32 angle  = static_cast<float32>( index ) * ( 360.0f / static_cast<float32>( GhostEncounterInternal::kFleeDirectionCount ) ) *
+                               MathUtil::kDegreeToRadian;
         ghost._fleeDirection = OrientationUtil::computeLookDirection( angle, 0.0f );
     }
 
     void GhostEncounter::applySuctionDamage( GhostInstance& ghost, float32 damage )
     {
-        if ( DepletingValue::take( ghost._hp, damage )._bDepleted == SW_FALSE )
+        if ( DepletionUtil::take( ghost._hp, damage )._bDepleted == SW_FALSE )
             return;
         enterState( ghost, GhostState::Caught );
         _suctionTarget = 0;
@@ -376,28 +369,28 @@ namespace sw
             io.value( ghost._timer );
             io.value( ghost._id );
             io.enumValue( ghost._state, GhostState::Caught );
-            if ( io.isReading() && io.check( ghost._pDef != nullptr ) )
+            if ( io.isReading() && io.validate( ghost._pDef != nullptr ) )
             {
                 // 잡힌 유령의 체력은 0 이고, 체력이 0 이면 잡힌 것이다. 도망 방향은 단위 벡터이거나 0 이다.
                 const bool bHpValid = ghost._state == GhostState::Caught ? ghost._hp == 0.0f : ( 0.0f < ghost._hp && ghost._hp <= ghost._pDef->_hp );
-                io.check( bHpValid && ghost._fleeDirection.getLengthSquared() <= 1.01f && ghost._id != 0 );
+                io.validate( bHpValid && ghost._fleeDirection.getLengthSquared() <= 1.01f && ghost._id != 0 );
             }
         } );
         if ( io.isWriting() || io.isOk() == false )
             return;
         // 상한은 카탈로그가 정한다(칸 사이 검사)
         const int32 lastStage = static_cast<int32>( _pCatalog->getVacuum()._listStagePower.size() ) - 1;
-        io.check( _vacuumStage <= MathUtil::max( 0, lastStage ) && _strobeCharge <= _pCatalog->getFlashlight()._strobeChargeTime.toSecondsFloat32() );
-        io.check( VectorUtil::findDuplicateBy<&GhostInstance::_id>( _listGhost ) == nullptr );
+        io.validate( _vacuumStage <= MathUtil::max( 0, lastStage ) && _strobeCharge <= _pCatalog->getFlashlight()._strobeChargeTime.toSecondsFloat32() );
+        io.validate( VectorUtil::findDuplicateBy<&GhostInstance::_id>( _listGhost ) == nullptr );
         // 흡입 대상은 흡입 중인 유령 하나이고, 흡입 중인 유령은 대상뿐이다(짝이 없으면 `update` 가 건너뛰어 영영 멈춘다). 다음 번호는 있는 번호와 겹치지 않는다.
         bool bTargetFound = _suctionTarget == 0;
         for ( const GhostInstance& ghost : _listGhost )
         {
             const bool bTarget = ghost._id == _suctionTarget;
-            io.check( bTarget == ( ghost._state == GhostState::Sucking ) && ghost._id < _ghostIDAllocator.getNextValue() );
+            io.validate( bTarget == ( ghost._state == GhostState::Sucking ) && ghost._id < _ghostIDAllocator.getNextValue() );
             bTargetFound = bTargetFound || bTarget;
         }
-        io.check( bTargetFound );
+        io.validate( bTargetFound );
         _eventBuffer.clear();
     }
 

@@ -17,12 +17,14 @@ namespace sw
     ScavengerCatalog::ScavengerCatalog()
         : _moonCatalog{}
         , _scrapCatalog{}
+        , _threatCatalog{}
         , _listBuyRate{}
         , _quota{}
         , _day{}
         , _carry{}
         , _penalty{}
         , _facility{}
+        , _senses{}
         , _terminalShopID{ ScavengerRootDef{}._terminalShopID }
         , _currency{ ScavengerRootDef{}._currency }
         , _crewHealth{ ScavengerRootDef{}._crewHealth }
@@ -68,6 +70,8 @@ namespace sw
             Element::of<&ScavengerCatalog::_facility>( "Facility" ),
             Element::of<&ScavengerCatalog::_scrapCatalog>( "Scrap" ),
             Element::of<&ScavengerCatalog::_moonCatalog>( "Moon" ),
+            Element::of<&ScavengerCatalog::_threatCatalog>( "Threat" ),
+            Element::of<&ScavengerCatalog::_senses>( "Senses" ),
         };
         const XMLElementReadResult result = XMLCatalogLoader::readInDocumentOrder( *this, root, context, kArrElement );
 
@@ -90,10 +94,7 @@ namespace sw
         }
         return result;
     }
-} // namespace sw
 
-namespace sw
-{
-    /** 쓰는 쪽은 공유 캐시의 한 벌을 받는다(`SharedAssetCache<ScavengerCatalog>::acquire`). 경로 규칙 없이 접미사로 가르는 종류라 카탈로그 편집기에는 나오지 않는다. */
+    /** 쓰는 쪽은 공유 캐시의 한 벌을 받는다(`SharedAssetCache<ScavengerCatalog>::acquire`). */
     SW_MODULE_SHARED_ASSET_CACHE( ScavengerCatalog, ScavengerCatalog, SW_KIT_API, ScavengerCatalog::kAssetType.withLoader( AssetTypeLoader::of<ScavengerCatalog>( MemoryTag::Game ) ) );
 } // namespace sw

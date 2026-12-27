@@ -29,7 +29,7 @@ SW_TEST_CASE( MarkComponentTest, TaggedTargetIsOutlinedUntilTheMarkExpires )
     manager.mergePendingAdds();
     manager.beginPlay();
 
-    SW_REQUIRE_TRUE( pMarks->markAt( MarkKind::Enemy, float3{}, pTarget->getHandle() ) );
+    SW_REQUIRE_TRUE( pMarks->markAt( PingKind::Enemy, float3{}, pTarget->getHandle() ) );
     SW_EXPECT_TRUE( pMesh->getHighlight()._style == InstanceHighlightStyle::OccludedOutline );
 
     // 수명(기본 10 초)이 지나면 윤곽도 걷힌다
@@ -53,11 +53,11 @@ SW_TEST_CASE( MarkComponentTest, CoopClientAsksTheServerAndDrawsTeamMarks )
     manager.mergePendingAdds();
     manager.beginPlay();
 
-    SW_REQUIRE_TRUE( pMarks->markAt( MarkKind::Danger, float3{ 1.0f, 0.0f, 0.0f } ) );
+    SW_REQUIRE_TRUE( pMarks->markAt( PingKind::Danger, float3{ 1.0f, 0.0f, 0.0f } ) );
     SW_EXPECT_EQUAL( 0, pMarks->countMarks() );
-    vector<CoopMark> listSent;
+    vector<CoopPing> listSent;
     pGroup->takeOutgoingMarks( listSent );
-    SW_EXPECT_TRUE( listSent.size() == 1 && listSent[0]._kind == MarkKind::Danger );
+    SW_EXPECT_TRUE( listSent.size() == 1 && listSent[0]._kind == PingKind::Danger );
 
     pGroup->setReplicatedMarks( listSent );
     manager.update( GameSeconds{ 1.0f / 60.0f } );
@@ -80,12 +80,57 @@ SW_TEST_CASE( MarkComponentTest, CoopClientRemembersWhatItAskedFor )
     manager.mergePendingAdds();
     manager.beginPlay();
 
-    SW_REQUIRE_TRUE( pMarks->markAt( MarkKind::Enemy, float3{}, pTarget->getHandle() ) );
+    SW_REQUIRE_TRUE( pMarks->markAt( PingKind::Enemy, float3{}, pTarget->getHandle() ) );
     SW_EXPECT_TRUE( pMarks->hasTargetMark( pTarget->getHandle() ) );
-    SW_EXPECT_TRUE( pMarks->markAt( MarkKind::Danger, float3{} ) == false );
-    vector<CoopMark> listSent;
+    SW_EXPECT_TRUE( pMarks->markAt( PingKind::Danger, float3{} ) == false );
+    vector<CoopPing> listSent;
     pGroup->takeOutgoingMarks( listSent );
     SW_EXPECT_TRUE( listSent.size() == 1 );
+}
+
+/** @brief [MarkComponentTest] 리슨 서버 호스트의 표식은 협동 파티의 목록에 오르고, 호스트 화면에는 한 번만 그린다 */
+SW_TEST_CASE( MarkComponentTest, CoopHostPublishesItsMarks )
+{
+    GameObjectManager         manager;
+    CoopGroupComponent* const pGroup = manager.createGameObject( hashed_string( "Group" ) )->addComponent<CoopGroupComponent>();
+    MarkComponent* const      pMarks = manager.createGameObject( hashed_string( "Owner" ) )->addComponent<MarkComponent>();
+    SW_REQUIRE_NOT_NULL( pGroup );
+    SW_REQUIRE_NOT_NULL( pMarks );
+    manager.mergePendingAdds();
+    manager.beginPlay();
+
+    SW_REQUIRE_TRUE( pMarks->markAt( PingKind::Danger, float3{ 1.0f, 0.0f, 0.0f } ) );
+    manager.update( GameSeconds{ 1.0f / 60.0f } );
+    manager.update( GameSeconds{ 1.0f / 60.0f } );
+    SW_EXPECT_EQUAL( 1, pMarks->countMarks() );
+    SW_EXPECT_EQUAL( 0, pMarks->countTeamMarks() );
+    SW_EXPECT_TRUE( pGroup->collectMarks().size() == 1 );
+}
+
+/** @brief [MarkComponentTest] 대상이 실린 팀 표식은 동료 화면에서도 윤곽을 걸고, 거두면 지운다 */
+SW_TEST_CASE( MarkComponentTest, TeamMarkOutlinesItsTarget )
+{
+    GameObjectManager             manager;
+    const SceneNetLinkTestBinding clientLink{ manager, NetPeerRole::Client };
+    CoopGroupComponent* const     pGroup  = manager.createGameObject( hashed_string( "Group" ) )->addComponent<CoopGroupComponent>();
+    MarkComponent* const          pMarks  = manager.createGameObject( hashed_string( "Owner" ) )->addComponent<MarkComponent>();
+    GameObject* const             pTarget = manager.createGameObject( hashed_string( "Target" ) );
+    MeshComponent* const          pMesh   = pTarget->addComponent<MeshComponent>();
+    SW_REQUIRE_NOT_NULL( pGroup );
+    SW_REQUIRE_NOT_NULL( pMarks );
+    SW_REQUIRE_NOT_NULL( pMesh );
+    manager.mergePendingAdds();
+    manager.beginPlay();
+
+    pGroup->setReplicatedMarks( { CoopPing{ float3{}, PingKind::Enemy, pTarget->getHandle() } } );
+    manager.update( GameSeconds{ 1.0f / 60.0f } );
+    SW_EXPECT_EQUAL( 1, pMarks->countOutlined() );
+    SW_EXPECT_TRUE( pMesh->getHighlight()._style == InstanceHighlightStyle::OccludedOutline );
+
+    pGroup->setReplicatedMarks( {} );
+    manager.update( GameSeconds{ 1.0f / 60.0f } );
+    SW_EXPECT_EQUAL( 0, pMarks->countOutlined() );
+    SW_EXPECT_TRUE( pMesh->getHighlight() == InstanceHighlight{} );
 }
 
 SW_TEST_FILE_END()

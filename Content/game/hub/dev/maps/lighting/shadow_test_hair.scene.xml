@@ -1,0 +1,24 @@
+<Scene formatVersion="0" _base="guid:921ab96a899c233cc3795e7d73dd2f90" name="ShadowTestHair">
+	<!-- 시나리오 testbed.strand_hair 의 무대 — shadow_test 에 반지름 0.4 m 머리 구의 가닥 머리카락을 카메라 가운데 위에 둔다. 머리 구 메시는 없다(가닥만 본다).
+	     720p 에서 한 화소가 약 8 mm 라 가닥 굵기를 15 mm 로 크게 잡았다. -->
+	<gameObjects>
+		<node id="7" name="Hair">
+			<GameObject _schemaVersion="0" _name="Hair" _bActive="true">
+				<_listComponent>
+					<StrandHairComponent _localID="7311045880263145901" _localPosition="0,1.6,0"
+					                     _localRotation="0,0,0"
+					                     _localScale="1,1,1"
+					                     _attachOwner="None"
+					                     _attachComponent="None"
+					                     _strandCount="4000"
+					                     _pointCount="12"
+					                     _length="0.9"
+					                     _rootRadius="0.4"
+					                     _capAngle="95"
+					                     _droop="0.8"
+					                     _width="0.015" />
+				</_listComponent>
+			</GameObject>
+		</node>
+	</gameObjects>
+</Scene>

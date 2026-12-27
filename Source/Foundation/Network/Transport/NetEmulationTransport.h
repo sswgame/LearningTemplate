@@ -10,6 +10,7 @@
 #include "Core/Base/expected.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/Container/string.h"
+#include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
 #include "Core/Math/DeterministicRandom32.h"
 #include "Core/Time/TimePoint.h"
@@ -24,10 +25,7 @@ namespace sw
      *        위조 주소로 가는 응답 전부)에 씁니다. 에뮬레이션의 잠금 안에서 호출되므로 전송을 다시 부르지 않습니다.
      */
     using NetEmulationDropFilter = bool ( * )( const NetAddress& to, const uint8* pData, int32 size, void* pContext );
-} // namespace sw
 
-namespace sw
-{
     /**
      * @struct NetEmulationConditions
      * @brief 한 방향(보내는 쪽) 회선의 나쁜 정도를 정합니다. 양쪽에 씌우면 왕복이 됩니다.
@@ -62,10 +60,7 @@ namespace sw
          */
         string makeOverrideText() const;
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @struct NetEmulationReport
      * @brief 프로세스 하나의 회선 흉내 · 연결 수치를 한 줄로 주고받는 형식입니다(개발 명령 `net.emulation stats` 의 답).
@@ -88,10 +83,7 @@ namespace sw
         /** @brief @p line 에서 `kLinePrefix` 를 찾아 뒤의 값을 읽습니다. 머리가 없거나, 모르는 키가 있거나, 값이 숫자가 아니면 false 이고 @p outReport 를 바꾸지 않습니다(다른 형식의 줄을 이 형식으로 읽지 않는다). `key=value` 꼴이 아닌 뒤 글(로그 꼬리)은 건너뜁니다. */
         [[nodiscard]] static bool tryParseLine( string_view line, NetEmulationReport& outReport );
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 에뮬레이션이 처리한 패킷 수입니다. */
     struct NetEmulationStats
     {
@@ -106,10 +98,7 @@ namespace sw
         uint64 _incomingDroppedCount{ 0 }; ///< 받는 쪽 조건의 손실로 버린 패킷.
         uint64 _incomingDelayedCount{ 0 }; ///< 받는 쪽 조건으로 늦춰 넘긴 패킷.
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class NetEmulationTransport
      * @brief 다른 전송을 감싸 보내는 쪽에서 회선을 흉내 냅니다. `NetEndpoint` 는 이것을 일반 전송으로 받습니다.
@@ -161,6 +150,9 @@ namespace sw
         size_t getQueuedCount() const;
 
     private:
+        friend struct NetEmulationTransportTestAccess; ///< 테스트만 회선 상태 칸 수를 본다
+
+    private:
         /** @brief 조건으로 늦춘 패킷 하나입니다(보내기 · 받기 같은 꼴). 늦춘 데이터그램은 지우는 버퍼에 둔다(로그인 토큰 · 비밀번호가 실린 프레임이 지나간다). */
         struct Delayed
         {
@@ -170,18 +162,26 @@ namespace sw
             uint64               _order{ 0 };
         };
 
+        /** @brief 목적지 하나의 회선 상태입니다. 덮어쓴 조건이나 줄 선 패킷이 있는 동안만 표에 있다. */
         struct LinkState
         {
             NetEmulationConditions _conditions{};
-            NetAddress             _to{};
             MonotonicNanoseconds   _busyUntil{}; ///< 대역폭 회선이 비는 시각.
             uint64                 _queuedBytes{ 0 };
             uint8                  _bOverride{ SW_FALSE };
         };
 
-        LinkState& getOrCreateLink( const NetAddress& to );
-        /** @brief 지연 + 흔들림, 순서 뒤바꿈이면 그 지연을 더한 값입니다(음수일 수 있다 — 부르는 쪽이 0 으로 자른다). 뒤바꿨으면 @p outReordered 가 참이다. */
-        Duration drawDelayLocked( const NetEmulationConditions& conditions, bool& outReordered ) SW_REQUIRES_LOCK( _mutex );
+        /** @brief 목적지의 회선 상태입니다. 없으면(덮어쓴 조건도 줄 선 패킷도 없다) nullptr 이고 기본 조건을 씁니다. */
+        LinkState*       findLink( const NetAddress& to );
+        const LinkState* findLink( const NetAddress& to ) const;
+        LinkState&       getOrCreateLink( const NetAddress& to );
+        /**
+         * @brief 덮어쓴 조건도 줄 선 패킷도 없고 회선도 빈 목적지를 표에서 지웁니다 — 새로 만든 것과 같은 상태라 들고 있을 것이 없다.
+         * @details 지우지 않으면 한 번이라도 보낸 주소가 모두 남는다(위조 주소로 가는 답마다 하나씩).
+         */
+        void removeIdleLinkLocked( const NetAddress& to ) SW_REQUIRES_LOCK( _mutex );
+        /** @brief 지연 + 흔들림, 순서 뒤바꿈이면 그 지연을 더한 값입니다(음수일 수 있다 — 부르는 쪽이 0 으로 자른다). 뒤바꿨으면 @p outbReordered 가 참이다. */
+        Duration drawDelayLocked( const NetEmulationConditions& conditions, bool& outbReordered ) SW_REQUIRES_LOCK( _mutex );
         /** @brief 잠금 안에서 부릅니다. 안쪽 전송에서 받은 것을 받는 쪽 조건으로 큐에 넣습니다. */
         void pullIncomingLocked() SW_REQUIRES_LOCK( _mutex );
 
@@ -191,7 +191,7 @@ namespace sw
         vector<Delayed> _listPending               SW_GUARDED_BY( _mutex ); ///< 보내는 쪽 조건으로 늦춘 패킷
         vector<Delayed> _listIncoming              SW_GUARDED_BY( _mutex ); ///< 받는 쪽 조건으로 늦춘 패킷((전할 때, 도착 순서) 최소 힙)
         SecretBuffer                               _receivedBytes;
-        vector<LinkState>                          _listLink;
+        unordered_map<NetAddress, LinkState>       _mapLink; ///< 목적지 → 회선 상태. 보낼 때마다 찾으므로 사전이다(목록이면 목적지 수만큼 훑는다)
         NetEmulationConditions                     _defaultConditions;
         NetEmulationConditions _incomingConditions SW_GUARDED_BY( _mutex );
         NetEmulationStats _stats                   SW_GUARDED_BY( _mutex );

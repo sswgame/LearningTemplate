@@ -19,21 +19,26 @@ namespace sw
     bool ArenaEnemyAIComponent::writeTargetSense( Blackboard& blackboard, const ArenaGameModeComponent& gameMode, GameObjectHandle self )
     {
         float3 selfPosition{};
-        if ( gameMode.findUnitPosition( self, selfPosition ) == false )
+        if ( gameMode.tryGetUnitPosition( self, selfPosition ) == false )
             return false;
         blackboard.set( kSelfPositionKey, selfPosition );
         float3 targetPosition{};
-        if ( gameMode.findNearestHostilePosition( self, targetPosition ) )
+        if ( gameMode.tryGetNearestHostilePosition( self, targetPosition ) )
         {
             blackboard.set( kTargetPositionKey, targetPosition );
             blackboard.set( kTargetDistanceKey, float3::getDistance( selfPosition, targetPosition ) );
         }
         else
         {
-            blackboard.clearValue( kTargetPositionKey );
-            blackboard.clearValue( kTargetDistanceKey );
+            clearTargetSense( blackboard );
         }
         return true;
+    }
+
+    void ArenaEnemyAIComponent::clearTargetSense( Blackboard& blackboard )
+    {
+        blackboard.clearValue( kTargetPositionKey );
+        blackboard.clearValue( kTargetDistanceKey );
     }
 
     void ArenaEnemyAIComponent::updateBlackboard( const ControlFrameContext& /*context*/, const PawnComponent& pawn )
@@ -45,8 +50,7 @@ namespace sw
         if ( bWritten == false )
         {
             blackboard.clearValue( kSelfPositionKey );
-            blackboard.clearValue( kTargetPositionKey );
-            blackboard.clearValue( kTargetDistanceKey );
+            clearTargetSense( blackboard );
         }
     }
 } // namespace sw

@@ -11,27 +11,15 @@
 
 #include "Editor/Common/Asset/AssetSourceLocator.h"
 
+#include <stb_image.h>
+
 namespace sw::editor
 {
     namespace
     {
-        /** @brief stb_image 의 재할당 훅(`STBI_REALLOC_SIZED`)과 색 팽창 표입니다. 할당 훅은 `Memory` 를 바로 가리켜 디코드 버퍼가 sw 할당자를 지나 메모리 태그에 세입니다. */
+        /** @brief 색 팽창 표입니다. */
         struct RawImageDataInternal
         {
-            /** @brief 새 블록을 잡아 앞쪽 `min( oldSize, newSize )` 바이트를 옮기고 옛 블록을 풉니다. 실패하면 옛 블록을 그대로 두고 nullptr 입니다. */
-            static void* reallocate( void* pOld, size_t oldSize, size_t newSize )
-            {
-                void* pNew = Memory::allocate( newSize );
-                if ( pNew == nullptr )
-                    return nullptr;
-                if ( pOld != nullptr )
-                {
-                    Memory::copy( pNew, pOld, oldSize < newSize ? oldSize : newSize );
-                    Memory::free( pOld );
-                }
-                return pNew;
-            }
-
             /** @brief 색 팽창이 보는 8 이웃의 (x, y) 차이입니다. */
             static constexpr int32 kArrNeighborOffset[8][2] = {
                 {-1, -1},
@@ -43,18 +31,22 @@ namespace sw::editor
                 { 0,  1},
                 { 1,  1},
             };
+
+            static constexpr float32 kByteToUnit = 1.0f / 255.0f; ///< 8 비트 채널 값을 0..1 로
+
+            // 노멀 맵 판별(`RawImageData::classifyContent`)의 표본 격자와 문턱입니다.
+            // 절차와 문턱 값은 Primal 엔진(MIT, Copyright (c) Arash Khatami)의 `ContentTools/NormalMapIdentification.cpp` 를 따랐다(코드는 새로 썼다).
+            static constexpr int32   kNormalGridSide         = 64;    ///< 한 변에서 뽑는 텍셀 수(64 × 64 = 4096 표본)
+            static constexpr uint32  kNormalMinUsedDivisor   = 4;     ///< 빈 칸을 뺀 표본이 전체의 1 / 4 에 못 미치면 판정하지 않는다
+            static constexpr float32 kNormalMinLength        = 0.7f;  ///< 텍셀 벡터 · 평균 벡터의 최소 길이(회색은 0)
+            static constexpr float32 kNormalMaxLength        = 1.1f;  ///< 평균 벡터의 최대 길이(흰색은 1.73)
+            static constexpr float32 kNormalMinAverageZ      = 0.8f;  ///< 평균 벡터를 정규화한 Z 의 최소값
+            static constexpr float32 kNormalMaxRejectedRatio = 0.33f; ///< 받은 표본에 대한 버린 표본(-Z · 짧은 벡터)의 최대 비율
+
+            /** @brief 0..255 채널 값(평균이면 소수)을 노멀 벡터 성분 -1..1 로 풉니다. */
+            static float32 decodeNormalComponent( float32 channelValue ) { return channelValue * kByteToUnit * 2.0f - 1.0f; }
         };
     } // namespace
-} // namespace sw::editor
-
-#define STBI_MALLOC( size )                          sw::Memory::allocate( size )
-#define STBI_REALLOC_SIZED( pOld, oldSize, newSize ) sw::editor::RawImageDataInternal::reallocate( pOld, oldSize, newSize )
-#define STBI_FREE( pAddress )                        sw::Memory::free( pAddress )
-#define STB_IMAGE_IMPLEMENTATION
-#include <stb_image.h>
-
-namespace sw::editor
-{
     bool RawImageData::tryReadImageSize( const uint8* pBuffer, size_t bufferSize, int32& outWidth, int32& outHeight )
     {
         const bool bReadable = pBuffer != nullptr && 0 < bufferSize && bufferSize <= static_cast<size_t>( MathUtil::kMaxInt32 ); // stb 는 길이를 int 로 받는다
@@ -193,15 +185,14 @@ namespace sw::editor
                 SW_LOG_ERROR_ID( "RawImageData.StbiLoadMemoryFailed", "stbi_load_from_memory failed: %#", stbi_failure_reason() );
                 return false;
             }
-            constexpr float32 kByteToUnit = 1.0f / 255.0f;
-            const size_t      texelCount  = static_cast<size_t>( width ) * static_cast<size_t>( height );
+            const size_t texelCount = static_cast<size_t>( width ) * static_cast<size_t>( height );
             outListTexel.resize( texelCount );
             for ( size_t texelIndex = 0; texelIndex < texelCount; ++texelIndex )
             {
-                outListTexel[texelIndex] = float4{ static_cast<float32>( pDecoded[texelIndex * 4 + 0] ) * kByteToUnit,
-                                                   static_cast<float32>( pDecoded[texelIndex * 4 + 1] ) * kByteToUnit,
-                                                   static_cast<float32>( pDecoded[texelIndex * 4 + 2] ) * kByteToUnit,
-                                                   static_cast<float32>( pDecoded[texelIndex * 4 + 3] ) * kByteToUnit };
+                outListTexel[texelIndex] = float4{ static_cast<float32>( pDecoded[texelIndex * 4 + 0] ) * RawImageDataInternal::kByteToUnit,
+                                                   static_cast<float32>( pDecoded[texelIndex * 4 + 1] ) * RawImageDataInternal::kByteToUnit,
+                                                   static_cast<float32>( pDecoded[texelIndex * 4 + 2] ) * RawImageDataInternal::kByteToUnit,
+                                                   static_cast<float32>( pDecoded[texelIndex * 4 + 3] ) * RawImageDataInternal::kByteToUnit };
             }
             stbi_image_free( pDecoded );
         }
@@ -294,18 +285,129 @@ namespace sw::editor
         }
     }
 
-    bool RawImageData::copyChannelFrom( const RawImageData& source, uint32 targetChannel )
+    bool RawImageData::copyChannelFrom( const RawImageData& source, uint32 sourceChannel, uint32 targetChannel )
     {
         const size_t pixelCount = static_cast<size_t>( _width ) * static_cast<size_t>( _height );
         const bool   bSameSize  = source._width == _width && source._height == _height;
         const bool   bHasPixels = source._bytes.size() >= pixelCount * kChannelCount && _bytes.size() >= pixelCount * kChannelCount;
-        const bool   bCanCopy   = targetChannel < static_cast<uint32>( kChannelCount ) && bSameSize && bHasPixels;
+        const bool   bChannels  = sourceChannel < static_cast<uint32>( kChannelCount ) && targetChannel < static_cast<uint32>( kChannelCount );
+        const bool   bCanCopy   = bChannels && bSameSize && bHasPixels;
         if ( bCanCopy == false )
             return false;
         for ( size_t index = 0; index < pixelCount; ++index )
         {
-            _bytes[index * kChannelCount + targetChannel] = source._bytes[index * kChannelCount];
+            _bytes[index * kChannelCount + targetChannel] = source._bytes[index * kChannelCount + sourceChannel];
         }
         return true;
     }
+
+    RawImageData RawImageData::makeResized( int32 width, int32 height ) const
+    {
+        const bool bSameSize  = width == _width && height == _height;
+        const bool bEmptySize = width <= 0 || height <= 0;
+        SW_ASSERT( bEmptySize == false );
+        const bool bNothingToResize = bSameSize || bEmptySize;
+        if ( isValid() == false || bNothingToResize )
+            return *this;
+        constexpr int32 kMaxChannelValue = 255;
+        RawImageData    resized;
+        resized._width              = width;
+        resized._height             = height;
+        resized._sourceChannelCount = _sourceChannelCount;
+        resized._bytes.resize( static_cast<size_t>( width ) * static_cast<size_t>( height ) * kChannelCount );
+        size_t writeIndex = 0;
+        for ( int32 row = 0; row < height; ++row )
+        {
+            // 텍셀 중심끼리 맞춘다 — (row + 0.5) / height 가 원본의 같은 비율 자리다.
+            const float32 sourceRow = ( static_cast<float32>( row ) + 0.5f ) * static_cast<float32>( _height ) / static_cast<float32>( height ) - 0.5f;
+            const int32   top       = MathUtil::floorToIntClamped<int32>( sourceRow, 0, _height - 1 );
+            const int32   bottom    = MathUtil::min( top + 1, _height - 1 );
+            const float32 rowBlend  = MathUtil::clamp( sourceRow - static_cast<float32>( top ), 0.0f, 1.0f );
+            for ( int32 column = 0; column < width; ++column )
+            {
+                const float32 sourceColumn = ( static_cast<float32>( column ) + 0.5f ) * static_cast<float32>( _width ) / static_cast<float32>( width ) - 0.5f;
+                const int32   left         = MathUtil::floorToIntClamped<int32>( sourceColumn, 0, _width - 1 );
+                const int32   right        = MathUtil::min( left + 1, _width - 1 );
+                const float32 columnBlend  = MathUtil::clamp( sourceColumn - static_cast<float32>( left ), 0.0f, 1.0f );
+                const size_t  topOffset    = static_cast<size_t>( top ) * static_cast<size_t>( _width );
+                const size_t  bottomOffset = static_cast<size_t>( bottom ) * static_cast<size_t>( _width );
+                for ( int32 channel = 0; channel < kChannelCount; ++channel )
+                {
+                    const auto readTexel = [this, channel]( size_t rowOffset, int32 texelColumn )
+                    { return static_cast<float32>( _bytes[( rowOffset + static_cast<size_t>( texelColumn ) ) * kChannelCount + static_cast<size_t>( channel )] ); };
+                    const float32 topValue       = MathUtil::lerp( readTexel( topOffset, left ), readTexel( topOffset, right ), columnBlend );
+                    const float32 bottomValue    = MathUtil::lerp( readTexel( bottomOffset, left ), readTexel( bottomOffset, right ), columnBlend );
+                    resized._bytes[writeIndex++] = static_cast<uint8>( MathUtil::roundToIntClamped<int32>( MathUtil::lerp( topValue, bottomValue, rowBlend ), 0, kMaxChannelValue ) );
+                }
+            }
+        }
+        return resized;
+    }
+
+    ImageContentKind RawImageData::classifyContent() const
+    {
+        const size_t pixelCount = static_cast<size_t>( _width ) * static_cast<size_t>( _height );
+        if ( isValid() == false || _bytes.size() < pixelCount * kChannelCount )
+            return ImageContentKind::Unknown;
+
+        const int32   gridWidth        = MathUtil::min( _width, RawImageDataInternal::kNormalGridSide );
+        const int32   gridHeight       = MathUtil::min( _height, RawImageDataInternal::kNormalGridSide );
+        const float32 minLengthSquared = RawImageDataInternal::kNormalMinLength * RawImageDataInternal::kNormalMinLength;
+        uint32        acceptedCount    = 0;
+        uint32        rejectedCount    = 0;
+        uint32        arrSum[3]        = { 0, 0, 0 };
+        for ( int32 gridRow = 0; gridRow < gridHeight; ++gridRow )
+        {
+            // 격자 칸의 가운데 텍셀을 본다 — 큰 이미지도 표본이 전체에 고르게 놓인다.
+            const size_t row = static_cast<size_t>( ( gridRow * 2 + 1 ) * _height / ( gridHeight * 2 ) );
+            for ( int32 gridColumn = 0; gridColumn < gridWidth; ++gridColumn )
+            {
+                const size_t column = static_cast<size_t>( ( gridColumn * 2 + 1 ) * _width / ( gridWidth * 2 ) );
+                const uint8* pTexel = _bytes.data() + ( row * static_cast<size_t>( _width ) + column ) * kChannelCount;
+                const bool   bBlack = pTexel[0] == 0 && pTexel[1] == 0 && pTexel[2] == 0;
+                if ( pTexel[3] == 0 || bBlack )
+                    continue; // 아틀라스 여백은 어느 쪽 증거도 아니다
+                const float32 x             = RawImageDataInternal::decodeNormalComponent( static_cast<float32>( pTexel[0] ) );
+                const float32 y             = RawImageDataInternal::decodeNormalComponent( static_cast<float32>( pTexel[1] ) );
+                const float32 z             = RawImageDataInternal::decodeNormalComponent( static_cast<float32>( pTexel[2] ) );
+                const float32 lengthSquared = x * x + y * y + z * z;
+                const bool    bOutward      = z >= 0.0f && lengthSquared >= minLengthSquared;
+                if ( bOutward == false )
+                {
+                    ++rejectedCount;
+                    continue;
+                }
+                ++acceptedCount;
+                for ( size_t channel = 0; channel < 3; ++channel )
+                {
+                    arrSum[channel] += pTexel[channel];
+                }
+            }
+        }
+
+        const uint32 sampleCount = static_cast<uint32>( gridWidth ) * static_cast<uint32>( gridHeight );
+        if ( ( acceptedCount + rejectedCount ) * RawImageDataInternal::kNormalMinUsedDivisor < sampleCount )
+            return ImageContentKind::Unknown;
+        // 받은 표본이 없으면 버린 표본이 하나 이상이라 여기서 끝난다 — 아래 평균은 0 으로 나누지 않는다.
+        if ( static_cast<float32>( rejectedCount ) > static_cast<float32>( acceptedCount ) * RawImageDataInternal::kNormalMaxRejectedRatio )
+            return ImageContentKind::Other;
+
+        const float32 averageScale     = 1.0f / static_cast<float32>( acceptedCount );
+        const float32 x                = RawImageDataInternal::decodeNormalComponent( static_cast<float32>( arrSum[0] ) * averageScale );
+        const float32 y                = RawImageDataInternal::decodeNormalComponent( static_cast<float32>( arrSum[1] ) * averageScale );
+        const float32 z                = RawImageDataInternal::decodeNormalComponent( static_cast<float32>( arrSum[2] ) * averageScale );
+        const float32 lengthSquared    = x * x + y * y + z * z;
+        const float32 maxLengthSquared = RawImageDataInternal::kNormalMaxLength * RawImageDataInternal::kNormalMaxLength;
+        const bool    bUnitLength      = minLengthSquared <= lengthSquared && lengthSquared <= maxLengthSquared;
+        // 정규화한 Z 가 문턱 이상인지를 제곱으로 본다(z ≥ 0 이라 부호가 남는다).
+        const bool bFacesOut = z >= 0.0f && z * z >= RawImageDataInternal::kNormalMinAverageZ * RawImageDataInternal::kNormalMinAverageZ * lengthSquared;
+        return bUnitLength && bFacesOut ? ImageContentKind::NormalMap : ImageContentKind::Other;
+    }
 } // namespace sw::editor
+
+// stb_image 의 구현이다(위 include 는 선언만). 할당 훅은 `Memory` 를 바로 가리켜 디코드 버퍼가 메모리 태그에 세인다.
+#define STBI_MALLOC( size )           sw::Memory::allocate( size )
+#define STBI_REALLOC( pOld, newSize ) sw::Memory::reallocate( pOld, newSize )
+#define STBI_FREE( pAddress )         sw::Memory::free( pAddress )
+#define STB_IMAGE_IMPLEMENTATION
+#include <stb_image.h>

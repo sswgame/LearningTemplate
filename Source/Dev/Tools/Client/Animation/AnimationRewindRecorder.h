@@ -52,10 +52,7 @@ namespace sw
         uint32              _boneCount{ 0 };
         bool                _bHasScale{ false }; ///< 본마다 스케일 셋을 실었다(1 이 아닌 스케일이 있었다). 해석기가 본 하나의 바이트 수를 이것으로 정한다
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @struct AnimationRewindTrack
      * @brief 기록 대상 하나의 고리 버퍼입니다. 대상이 사라져도 창을 벗어날 때까지 남습니다(죽기 직전을 되감아 볼 수 있다).
@@ -75,10 +72,7 @@ namespace sw
         /** @brief @p time 이하의 마지막 프레임입니다(그 앞이면 첫 프레임). 비었으면 nullptr 입니다. */
         const AnimationRewindFrame* findFrame( float64 time ) const;
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class AnimationRewindRecorder
      * @brief `AnimationSubsystem` 하나에 하나입니다. 게임 스레드에서만 씁니다.

@@ -25,14 +25,14 @@ namespace sw
         LeaderboardClient();
 
         /** @brief 쌓인 업적 달성 알림을 꺼내는 창구입니다. 표는 클라이언트마다 한 곳만 받을 수 있습니다. */
-        NotificationPoller<AchievementState> acquireUnlockPoller() { return NotificationPoller<AchievementState>{ _unlockBuffer }; }
+        NotificationPoller<UnlockedAchievement> makeUnlockPoller() { return NotificationPoller<UnlockedAchievement>{ _unlockBuffer }; }
 
         // OnlineProtocolClient 의 훅
-        void onPush( LeaderboardMethod::Achievement, const AchievementState& body ) { _unlockBuffer.push( body ); }
+        void onPush( LeaderboardMethod::Achievement, const UnlockedAchievement& body ) { _unlockBuffer.push( body ); }
         // OnlineClientService
         void onClientAccountChanged( OnlineServiceClient& /*client*/ ) override { _unlockBuffer.clear(); }
 
     private:
-        NotificationBuffer<AchievementState> _unlockBuffer; ///< 서버 푸시라 게임이 꺼내지 않으면 최근 것만 남긴다
+        NotificationBuffer<UnlockedAchievement> _unlockBuffer; ///< 서버 푸시라 게임이 꺼내지 않으면 최근 것만 남긴다
     };
 } // namespace sw

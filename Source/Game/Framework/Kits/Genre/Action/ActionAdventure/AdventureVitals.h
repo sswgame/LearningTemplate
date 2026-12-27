@@ -2,7 +2,7 @@
  * @file AdventureVitals.h
  * @brief 젤다의 몸 상태입니다. 하트(4분의 1 단위), 하트 조각(모으면 그릇 하나), 하트 그릇, 마법 게이지(두 배 마법), 스태미나 그릇을 다룹니다.
  *        오르기, 질주, 활공, 수영은 스태미나를 쓰고, 스태미나가 바닥나면 각각 떨어지거나 멈추거나 물에 빠집니다.
- * @details 하트는 기반 `HealthStateMachine`(체력 = 하트 × 4)가, 마법과 스태미나는 기반 `RegenGauge` 가 맡는다. 스태미나를 0까지 쓰면 탈진 상태가 되어 `_staminaRecoverLevel` 까지 다시 찰 때까지 어떤 행동도 스태미나를 쓰지 못한다(야생의 숨결의 붉은 바퀴).
+ * @details 하트는 기반 `HealthStateMachine`(체력 = 하트 × 4)가, 마법과 스태미나는 욕구 수치(`NeedSet`)가 맡는다. 스태미나를 0까지 쓰면 탈진 상태가 되어 `_staminaRecoverLevel` 까지 다시 찰 때까지 어떤 행동도 스태미나를 쓰지 못한다(야생의 숨결의 붉은 바퀴).
  */
 #pragma once
 #include "Core/Base/Duration.h"
@@ -14,7 +14,8 @@
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
 
 #include "Game/Framework/Runtime/Character/Combat/Health/HealthStateMachine.h"
-#include "Game/Framework/Runtime/Character/Combat/Health/RegenGauge.h"
+#include "Game/Framework/Runtime/Gameplay/Needs/NeedCatalog.h"
+#include "Game/Framework/Runtime/Gameplay/Needs/NeedSet.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 
@@ -61,10 +62,7 @@ namespace sw
         PROPERTY( Min = 0 )
         int32 _drownDamage{ 4 }; ///< 수영 중 스태미나가 바닥나 빠졌을 때 받는 피해(4분의 1 하트)
     };
-} // namespace sw
 
-namespace sw
-{
     class Archive;
     class ValidationContext;
 
@@ -75,7 +73,7 @@ namespace sw
         Climb,
         Sprint,
         Glide,
-        Swim
+        Swim,
     };
 
     /** @brief 스태미나 한 틱의 결과입니다. 게임이 그 행동을 어떻게 끝낼지 알려 줍니다. */
@@ -83,9 +81,9 @@ namespace sw
     enum class AdventureStaminaResult : uint8
     {
         Continue = 0,
-        Stop, ///< 질주가 걷기로 바뀐다
-        Fall, ///< 오르기나 활공 중 바닥나서 떨어진다
-        Drown ///< 수영 중 바닥나서 피해를 입고 물가로 돌아간다(게임이 옮긴다)
+        Stop,  ///< 질주가 걷기로 바뀐다
+        Fall,  ///< 오르기나 활공 중 바닥나서 떨어진다
+        Drown, ///< 수영 중 바닥나서 피해를 입고 물가로 돌아간다(게임이 옮긴다)
     };
 
     /**
@@ -130,13 +128,20 @@ namespace sw
         /** @brief 쌓인 체력 알림(맞음, 찬 양, 죽음)을 @p outListEvent 뒤에 붙이고 비웁니다. 부르지 않으면 알림이 끝없이 쌓입니다. */
         void pollHealthEvents( vector<HealthEvent>& outListEvent ) { _health.pollEvents( outListEvent ); }
 
+        float32 getStamina() const;
+        float32 getStaminaMax() const;
+        /** @brief 지구력을 다 써 다시 찰 때까지 어떤 행동도 못 하면 true 입니다. */
+        bool isStaminaExhausted() const;
+        /** @brief 쓰러져 `revive` 를 기다리면 true 입니다. */
+        bool isDowned() const { return computeHealthQuarters() <= 0; }
+
         int32 getHeartCount() const { return _heartCount; }
         /** @brief 남은 체력(4분의 1 하트 단위)입니다. */
         int32 computeHealthQuarters() const;
         int32 getMaxHealthQuarters() const { return _heartCount * kQuartersPerHeart; }
 
         /**
-         * @brief 하트 수, 조각 수, 두 배 마법, 체력(`HealthStateMachine`), 마력과 지구력(`RegenGauge`)을 씁니다. 설정은 `initialize` 에서 받은 것이라 싣지 않습니다. 체력 최대값은 하트 수로 다시 계산합니다.
+         * @brief 하트 수, 조각 수, 두 배 마법, 체력(`HealthStateMachine`), 마력과 지구력(`NeedSet`)을 씁니다. 설정은 `initialize` 에서 받은 것이라 싣지 않습니다. 체력 최대값은 하트 수로 다시 계산합니다.
          *        `writeState` 가 쓴 바이트로 상태를 바꿉니다. 하트 수가 설정 범위 밖이거나, 체력 · 마력 · 지구력이 그 최대를 넘거나, 바이트가 깨졌으면 상태를 바꾸지 않고 false 를 반환합니다.
          */
         SW_DECLARE_REFLECTED_STATE_IO()
@@ -159,9 +164,9 @@ namespace sw
         uint8 _bMagicUpgraded{ SW_FALSE };
         PROPERTY( RuntimeState )
         HealthStateMachine _health{}; ///< 최대값은 읽은 하트 수로 읽은 뒤 처리가 다시 세운다(`finishStateRead`)
+        PROPERTY( Transient )
+        NeedCatalog _needCatalog; ///< 설정에서 만든 마력 · 지구력 표다(`initialize`)
         PROPERTY( RuntimeState )
-        RegenGauge _magic{};
-        PROPERTY( RuntimeState )
-        RegenGauge _stamina{};
+        NeedSet _needs{};
     };
 } // namespace sw

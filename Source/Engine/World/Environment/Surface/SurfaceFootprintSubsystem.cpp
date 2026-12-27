@@ -8,7 +8,7 @@
 
 #include "Engine/Audio/Interface/ISoundPlayer.h"
 #include "Engine/World/Environment/Surface/SurfaceDeformSubsystem.h"
-#include "Engine/World/Environment/Surface/SurfaceKindTable.h"
+#include "Engine/World/Environment/Surface/SurfaceKindCatalog.h"
 #include "Engine/World/Environment/Surface/SurfaceSample.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
@@ -29,7 +29,7 @@ namespace sw
         return found != _mapKind.end() ? &found->second : nullptr;
     }
 
-    void SurfaceFootstepRecord::note( const hashed_string& kind, const SurfaceReactionDef& step, bool bWet )
+    void SurfaceFootstepRecord::record( const hashed_string& kind, const SurfaceReactionDef& step, bool bWet )
     {
         SurfaceFootstepKindStats& note = _mapKind[kind];
         ++note._count;
@@ -69,7 +69,7 @@ namespace sw
         }
     }
 
-    const SurfaceReactionDef& SurfaceFootprintSubsystem::addFootstep( const SurfaceSample& sample, const SurfaceKindTable& table, float32 yaw, uint64 ownerObjectID )
+    const SurfaceReactionDef& SurfaceFootprintSubsystem::addFootstep( const SurfaceSample& sample, const SurfaceKindCatalog& table, float32 yaw, uint64 ownerObjectID )
     {
         SW_ASSERT( sample._pKind != nullptr ); // 질의가 성공한 표본만 온다(`SurfaceSample::resolveHit`)
         const SurfaceKindDef&           kind = *sample._pKind;
@@ -79,9 +79,9 @@ namespace sw
         const SurfaceReactionDef*       pFound     = kind.findReaction( SurfaceEvent::Footstep, bGroundWet, kNoTags, SurfaceContact{} );
         const SurfaceReactionDef&       step       = pFound != nullptr ? *pFound : kNoReaction;
         const bool                      bWet       = step._bWet;
-        _sceneRecord.note( kind._name, step, bWet );
+        _sceneRecord.record( kind._name, step, bWet );
         if ( ownerObjectID != 0 )
-            _mapObjectRecord[ownerObjectID].note( kind._name, step, bWet );
+            _mapObjectRecord[ownerObjectID].record( kind._name, step, bWet );
 
         SurfaceDeformSubsystem& deform    = _pManager->getSubsystem<SurfaceDeformSubsystem>();
         const uint32            stampedBy = deform.getStampCount();
@@ -89,11 +89,13 @@ namespace sw
         // 찍지 못한 발걸음(전용 서버 · 빈 도장)은 세지 않는다 — 감시 값이 보이는 자국 수와 같다.
         if ( deform.getStampCount() != stampedBy )
             ++_placedCount;
+        // 물을 디딘 발은 수면에 고리를 낸다(물 종류의 반응 줄 — 맞은 점은 바닥이지만 물결은 x · z 만 본다). 빈 물결이면 아무것도 하지 않는다.
+        deform.applyRipple( step._ripple, sample._point );
         // 젖은 땅(비)에서는 젖은 자국이 보이지 않는다 — 젖은 발은 마른 땅에서만 자국을 남긴다.
         updateWetFeet( table, step, bGroundWet, sample._point, yaw, ownerObjectID );
         if ( build::kWithClientCode && step._sound.empty() == false )
-            playSound( step._sound, sample._point ); // 소리는 들리는 것뿐이다
-        return step;                                 // 반응은 표 안에 있다 — 부르는 쪽이 표를 쥔 동안만 쓴다
+            playSound( step._sound, sample._point, ownerObjectID != 0 ? _pManager->findGameObjectByID( ownerObjectID ) : nullptr ); // 소리는 들리는 것뿐이다
+        return step;                                                                                                                // 반응은 표 안에 있다 — 부르는 쪽이 표를 쥔 동안만 쓴다
     }
 
     const SurfaceFootstepRecord* SurfaceFootprintSubsystem::findObjectRecord( uint64 objectID ) const
@@ -102,7 +104,7 @@ namespace sw
         return found != _mapObjectRecord.end() ? &found->second : nullptr;
     }
 
-    void SurfaceFootprintSubsystem::updateWetFeet( const SurfaceKindTable& table, const SurfaceReactionDef& step, bool bGroundWet, const float3& point, float32 yaw, uint64 ownerObjectID )
+    void SurfaceFootprintSubsystem::updateWetFeet( const SurfaceKindCatalog& table, const SurfaceReactionDef& step, bool bGroundWet, const float3& point, float32 yaw, uint64 ownerObjectID )
     {
         if ( ownerObjectID == 0 )
             return;
@@ -127,10 +129,10 @@ namespace sw
             --feet._remainingSteps;
     }
 
-    void SurfaceFootprintSubsystem::playSound( const hashed_string& sound, const float3& point ) const
+    void SurfaceFootprintSubsystem::playSound( const hashed_string& sound, const float3& point, const GameObject* pSource ) const
     {
         ISoundPlayer* pSound = findSubsystemFrom<ISoundPlayer>( _pManager->getSceneEngineSubsystems()._pEngineSubsystems );
         if ( pSound != nullptr )
-            (void)pSound->postEvent( PostEventDesc{ sound, point } );
+            (void)pSound->postEvent( PostEventDesc{ sound, point, nullptr, pSource } );
     }
 } // namespace sw

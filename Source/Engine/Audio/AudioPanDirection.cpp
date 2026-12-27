@@ -8,7 +8,7 @@ namespace sw
 {
     namespace
     {
-        struct AudioPannerInternal
+        struct AudioPanDirectionInternal
         {
             /** @brief 링 위의 스피커 하나입니다. 방위는 앞 0, 오른쪽 +(도)입니다. */
             struct Speaker
@@ -77,10 +77,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     AudioPanDirection AudioPanDirection::makeStereoPan( float32 pan )
     {
         AudioPanDirection direction;
@@ -108,7 +105,7 @@ namespace sw
         const bool bFrontStereo = bTwoChannel || direction._mode == AudioPanMode::FrontStereo;
         if ( bFrontStereo )
         {
-            AudioPannerInternal::computeFrontStereo( direction._right, outArrGain );
+            AudioPanDirectionInternal::computeFrontStereo( direction._right, outArrGain );
             return;
         }
 
@@ -124,12 +121,12 @@ namespace sw
             }
             case AudioChannelLayout::Surround51:
             {
-                AudioPannerInternal::computeRing( AudioPannerInternal::kArr51Ring, azimuth, arrPoint );
+                AudioPanDirectionInternal::computeRing( AudioPanDirectionInternal::kArr51Ring, azimuth, arrPoint );
                 break;
             }
             case AudioChannelLayout::Surround71:
             {
-                AudioPannerInternal::computeRing( AudioPannerInternal::kArr71Ring, azimuth, arrPoint );
+                AudioPanDirectionInternal::computeRing( AudioPanDirectionInternal::kArr71Ring, azimuth, arrPoint );
                 break;
             }
         }

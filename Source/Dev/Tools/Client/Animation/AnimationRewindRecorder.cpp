@@ -70,7 +70,7 @@ namespace sw
             static constexpr int32 kSectionOrder = 295;
 
             /** @brief 활성 씬의 애니메이션 시스템입니다(없으면 nullptr). */
-            static AnimationSubsystem* findActiveAnimationSystem() { return findSceneSubsystem<AnimationSubsystem>( engine::findActiveObjectManager() ); }
+            static AnimationSubsystem* findActiveAnimationSystem() { return findSceneSubsystem<AnimationSubsystem>( engine::ActiveSceneUtil::findActiveObjectManager() ); }
 
             /** @brief 활성 씬 애니메이션 시스템의 되감기 기록기입니다(씬 · 관찰자가 없으면 nullptr). */
             static AnimationRewindRecorder* findActiveRewind()
@@ -196,7 +196,7 @@ namespace sw
 
             const utf8* getHookName() const override { return kHookName; }
 
-            bool replaceEvaluation( AnimationSubsystem& system ) override
+            bool tryReplaceEvaluation( AnimationSubsystem& system ) override
             {
                 // 요청(콘솔 · 패널 · -gv_animationRewind)을 따르고, 되감는 동안에는 평가 대신 기록된 포즈를 건다.
                 _recorder.syncWithRequest();
@@ -540,7 +540,7 @@ namespace sw
             translationRange          = MathUtil::max( translationRange, MathUtil::max( MathUtil::abs( translation._x ), MathUtil::max( MathUtil::abs( translation._y ), MathUtil::abs( translation._z ) ) ) );
             scaleRange                = MathUtil::max( scaleRange, MathUtil::max( MathUtil::abs( scale._x ), MathUtil::max( MathUtil::abs( scale._y ), MathUtil::abs( scale._z ) ) ) );
             bScaled                   = bScaled || MathUtil::abs( scale._x - 1.0f ) > MathUtil::kLooseEpsilon || MathUtil::abs( scale._y - 1.0f ) > MathUtil::kLooseEpsilon ||
-                      MathUtil::abs( scale._z - 1.0f ) > MathUtil::kLooseEpsilon;
+                                        MathUtil::abs( scale._z - 1.0f ) > MathUtil::kLooseEpsilon;
         }
         outFrame._boneCount        = boneCount;
         outFrame._translationRange = translationRange;
@@ -553,7 +553,7 @@ namespace sw
         {
             // 회전은 w ≥ 0 쪽으로 맞춰(같은 회전) 성분마다 [-1, 1] 을 int16 으로.
             quaternion rotation          = pose.getRotations()[boneIndex];
-            rotation                     = rotation.normalize();
+            rotation                     = rotation.normalized();
             const float32 sign           = rotation._w < 0.0f ? -1.0f : 1.0f;
             const float32 arrRotation[4] = { rotation._x * sign, rotation._y * sign, rotation._z * sign, rotation._w * sign };
             for ( const float32 component : arrRotation )
@@ -586,11 +586,11 @@ namespace sw
         for ( uint32 boneIndex = 0; boneIndex < frame._boneCount; ++boneIndex )
         {
             BoneTransform transform{};
-            transform._rotation = quaternion{ AnimationRewindRecorderInternal::dequantize( reader.readInt16(), 1.0f ),
-                                              AnimationRewindRecorderInternal::dequantize( reader.readInt16(), 1.0f ),
-                                              AnimationRewindRecorderInternal::dequantize( reader.readInt16(), 1.0f ),
-                                              AnimationRewindRecorderInternal::dequantize( reader.readInt16(), 1.0f ) }
-                                      .normalize();
+            transform._rotation    = quaternion{ AnimationRewindRecorderInternal::dequantize( reader.readInt16(), 1.0f ),
+                                                 AnimationRewindRecorderInternal::dequantize( reader.readInt16(), 1.0f ),
+                                                 AnimationRewindRecorderInternal::dequantize( reader.readInt16(), 1.0f ),
+                                                 AnimationRewindRecorderInternal::dequantize( reader.readInt16(), 1.0f ) }
+                                         .normalized();
             transform._translation = float3{ AnimationRewindRecorderInternal::dequantize( reader.readInt16(), frame._translationRange ),
                                              AnimationRewindRecorderInternal::dequantize( reader.readInt16(), frame._translationRange ),
                                              AnimationRewindRecorderInternal::dequantize( reader.readInt16(), frame._translationRange ) };

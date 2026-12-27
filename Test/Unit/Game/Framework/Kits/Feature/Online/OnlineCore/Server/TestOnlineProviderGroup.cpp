@@ -9,7 +9,23 @@
 #include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/OnlineProviderGroup.h"
 #include "Game/Framework/Runtime/Online/HTTP/OwnedHTTPClient.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
 #include "Framework/TestCaseRegistration.h"
+
+namespace sw
+{
+    /** @brief 가짜 제공자 항목의 설정입니다. `mode` 가 만들기의 결과를 고른다. */
+    REFLECT()
+    struct ProviderGroupTestSettings
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Required )
+        string _name{};
+        PROPERTY()
+        string _mode{};
+    };
+} // namespace sw
 
 SW_TEST_FILE_BEGIN( TestOnlineProviderGroup )
 
@@ -34,10 +50,13 @@ namespace
         sw::string _name;
         sw::string _mode;
 
-        static sw::expected<void> readEntry( const sw::JSONValue& entry, FakeGroupConfig& outConfig )
+        static sw::expected<void> readEntry( const sw::OnlineProviderEntry& entry, FakeGroupConfig& outConfig )
         {
-            outConfig._name = sw::OnlineProviderFile::readText( entry, "name" );
-            outConfig._mode = sw::OnlineProviderFile::readText( entry, "mode" );
+            const auto [settings, bRead] = entry.readSettings<sw::ProviderGroupTestSettings>( "fake provider" );
+            if ( bRead == false )
+                return sw::unexpected( sw::Error{ sw::ErrorKind::InvalidArgument, "the fake provider entry is not readable" } );
+            outConfig._name = settings._name;
+            outConfig._mode = settings._mode;
             return {};
         }
 
@@ -176,3 +195,5 @@ SW_TEST_CASE( OnlineProviderGroupTest, RequireHTTP2ClientNeedsControlReplyLimit 
 }
 
 SW_TEST_FILE_END()
+
+#include "TestOnlineProviderGroup.cpp.gen.inl"

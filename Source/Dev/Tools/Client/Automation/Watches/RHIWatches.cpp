@@ -14,6 +14,7 @@
 #include "Engine/Rendering/Graphics/RHI/RHICapabilities.h"
 #include "Engine/Rendering/Graphics/Texture/TextureCache.h"
 #include "Engine/Rendering/Renderer/EngineRenderer.h"
+#include "Engine/Rendering/Renderer/Frame/Resource/FrameVirtualShadow.h"
 #include "Engine/Rendering/Renderer/RHISubsystem.h"
 
 namespace sw
@@ -51,7 +52,7 @@ namespace sw
                 return true;
             }
 
-            /** @brief 감시 값 `RHI.GeometryStage` · `RHI.TessellationStages` · `RHI.MaterialTessellation` · `RHI.CopyQueue` 입니다. 패스 XML 의 선택 스테이지를 붙일 수 있는 장치면 1 입니다(`RHICapabilities` 의 같은 이름 칸). */
+            /** @brief 감시 값 `RHI.GeometryStage` · `RHI.TessellationStages` · `RHI.MaterialTessellation` · `RHI.CopyQueue` · `RHI.VertexPipelineShaderWrites` 입니다. 그 능력이 있는 장치면 1 입니다(`RHICapabilities` 의 같은 이름 칸). */
             template <uint8 RHICapabilities::* kField>
             [[nodiscard]] static bool tryGetCapability( const GameObjectManager* /*pManager*/, float64& outValue )
             {
@@ -89,6 +90,13 @@ namespace sw
             {
                 return readFromDevice( outValue, []( const IRHIDevice& device )
                 { return ( device.*kQuery )() ? 1.0 : 0.0; } );
+            }
+
+            /** @brief 감시 값 `RHI.VirtualShadowPool` 입니다(`FrameVirtualShadow::isSupported`). */
+            [[nodiscard]] static bool tryGetVirtualShadowPool( const GameObjectManager* /*pManager*/, float64& outValue )
+            {
+                return readFromDevice( outValue, []( const IRHIDevice& device )
+                { return FrameVirtualShadow::isSupported( device.getBackendType() ) ? 1.0 : 0.0; } );
             }
 
             /** @brief 감시 값 `RHI.SupportsBC7` 입니다. 네 데스크톱 백엔드가 모두 1 이어야 합니다(`IRHIDevice::supportsTextureFormat` 의 실제 장치 답). */
@@ -138,6 +146,12 @@ namespace sw
                          &RHIWatchesInternal::tryGetCopyQueueSubmitCount, Render );
     SW_AUTOMATION_WATCH( rhiTessellationStages, "RHI.TessellationStages", "1 when pipeline passes can add hull and domain stages - 0 on WebGPU and on Vulkan devices without tessellationShader (dzn)",
                          &RHIWatchesInternal::tryGetCapability<&RHICapabilities::_bTessellationStages>, Render );
+    SW_AUTOMATION_WATCH( rhiVertexPipelineShaderWrites, "RHI.VertexPipelineShaderWrites", "1 when vertex, hull, domain and geometry shaders can write buffers (shader messages from those stages) - 0 on WebGPU",
+                         &RHIWatchesInternal::tryGetCapability<&RHICapabilities::_bVertexPipelineShaderWrites>, Render );
+    SW_AUTOMATION_WATCH( rhiDrawIndirectCount, "RHI.DrawIndirectCount", "1 when indirect multi-draw reads its draw count from a GPU buffer (meshlet culling needs it) - 0 on DX11, WebGPU and devices without drawIndirectCount",
+                         &RHIWatchesInternal::tryGetCapability<&RHICapabilities::_bDrawIndirectCount>, Render );
+    SW_AUTOMATION_WATCH( rhiVirtualShadowPool, "RHI.VirtualShadowPool", "1 when the lighting shaders of this backend can read the virtual shadow page pool - 0 on WebGPU (16 textures per stage)",
+                         &RHIWatchesInternal::tryGetVirtualShadowPool, Render );
     SW_AUTOMATION_WATCH( rhiBindlessValidatorLayers, "RHI.BindlessValidatorLayers", "Decorators wrapped around the RHI bindless index validator slot (rebuilt at the next frame start after a change)",
                          &RHIWatchesInternal::tryGetBindlessValidatorLayers, Render );
     SW_AUTOMATION_WATCH( textureFormatVariantActive, "Texture.FormatVariantActive", "1 when textures read a cooked format variant instead of the imported DDS (0 on the desktop target)", &RHIWatchesInternal::tryGetFormatVariantActive, Render );

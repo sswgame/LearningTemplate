@@ -15,7 +15,7 @@
 
 #include "Game/Framework/Plugin/Editor/MeshModifiers/Model/Stack/MeshModifierTextureSampler.h"
 
-#include "mesh/mesh_modifier_math.hlsli" // 모디파이어 점 변형 식(GPU 실행기 mesh_modifier.hlsli 와 한 벌)
+#include "shared/mesh/mesh_modifier_math.hlsli" // 모디파이어 점 변형 식(GPU 실행기 mesh_modifier.hlsli 와 한 벌)
 
 namespace sw::editor
 {
@@ -45,7 +45,7 @@ namespace sw::editor
                     {
                         inoutListPosition[local] = float3::transform( inoutListPosition[local], _pointMatrix );
                         if ( inoutListNormal.empty() == false )
-                            inoutListNormal[local] = ( float3::transformVector( inoutListNormal[local], _normalMatrix ) ).normalizeOr( float3::UnitY, MathUtil::kEpsilon );
+                            inoutListNormal[local] = ( float3::transformVector( inoutListNormal[local], _normalMatrix ) ).normalizedOr( float3::UnitY, MathUtil::kEpsilon );
                     }
                 }
             };
@@ -94,14 +94,14 @@ namespace sw::editor
                         // 법선에 수직인 접선 둘을 조금 밀어 변형된 접선을 얻고, 그 외적이 새 법선이다(t1 × t2 = n 이 되게 고른다)
                         const float3      normal   = point._normal;
                         const float3      helper   = MathUtil::abs( normal._x ) < 0.9f ? float3::UnitX : float3::UnitY;
-                        const float3      tangent1 = ( normal.cross( helper ) ).normalizeOr( float3::UnitZ, MathUtil::kEpsilon );
+                        const float3      tangent1 = ( normal.cross( helper ) ).normalizedOr( float3::UnitZ, MathUtil::kEpsilon );
                         const float3      tangent2 = normal.cross( tangent1 );
                         MeshModifierPoint shifted  = point;
                         shifted._position          = point._position + tangent1 * _step;
                         const float3 edge1         = float3::lerpDelta( shifted._position, _pModifier->deformPoint( shifted, *_pContext ), weight ) - moved;
                         shifted._position          = point._position + tangent2 * _step;
                         const float3 edge2         = float3::lerpDelta( shifted._position, _pModifier->deformPoint( shifted, *_pContext ), weight ) - moved;
-                        inoutListNormal[local]     = ( edge1.cross( edge2 ) ).normalizeOr( normal, MathUtil::kEpsilon );
+                        inoutListNormal[local]     = ( edge1.cross( edge2 ) ).normalizedOr( normal, MathUtil::kEpsilon );
                     }
                 }
             };
@@ -171,10 +171,7 @@ namespace sw::editor
             }
         };
     } // namespace
-} // namespace sw::editor
 
-namespace sw::editor
-{
     float3 MeshModifierGizmo::toModifierSpace( const float3& point ) const
     {
         return toModifierDirection( point - _center );
@@ -195,10 +192,7 @@ namespace sw::editor
     {
         return float3::transformVector( modifierDirection, MeshModifierInternal::makeGizmoRotation( _rotationDegree ) );
     }
-} // namespace sw::editor
 
-namespace sw::editor
-{
     bool MeshModifierParamDef::hasAcceptedRangeKind() const
     {
         switch ( _rangeKind )
@@ -246,10 +240,7 @@ namespace sw::editor
         def._assetFilter         = string{ extensionList };
         return def;
     }
-} // namespace sw::editor
 
-namespace sw::editor
-{
     optional<MeshModifierEvaluation> MeshModifierContext::makeChildEvaluation() const
     {
         const uint32 childDepth = _pEvaluation != nullptr ? _pEvaluation->_groupDepth + 1 : 1;
@@ -269,10 +260,7 @@ namespace sw::editor
         child._pListInputWeight = _pEvaluation != nullptr ? _pEvaluation->_pListInputWeight : nullptr;
         return child;
     }
-} // namespace sw::editor
 
-namespace sw::editor
-{
     MeshModifier::MeshModifier()
         : _listParamDef{}
         , _listParamValue{}
@@ -650,10 +638,7 @@ namespace sw::editor
         _listParamValue.push_back( std::move( value ) );
         return static_cast<uint32>( _listParamDef.size() - 1 );
     }
-} // namespace sw::editor
 
-namespace sw::editor
-{
     uint32 MeshModifier::computeChunkCount( size_t vertexCount )
     {
         return static_cast<uint32>( ( vertexCount + kChunkVertexCount - 1 ) / kChunkVertexCount );

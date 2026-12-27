@@ -1,11 +1,11 @@
 #include "pch.h"
 
-#include "Engine/Data/Serialization/Serializer/Archive.h"
-
 #include "Game/Framework/Kits/Genre/Action/Survivors/SurvivorsRun.h"
+#include "Game/Framework/Runtime/Gameplay/Progression/RunAccountProgress.h"
 #include "Game/Framework/Runtime/Gameplay/Progression/RunUpgradeCatalog.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Data/Serialization/Serializer/StateBytesTestUtil.h"
 
 // SurvivorsRun — 적 수천의 걸음은 같은 씨앗이면 같고, 처치한 적의 보석을 빨아들이면 레벨이 올라 선택지가 나오며,
 // 접촉 피해는 최대 체력도 깎고, 죽어서 번 금화로 산 영구 강화는 다음 판에 남는다.
@@ -88,20 +88,98 @@ SW_TEST_CASE( SurvivorsRunTest, GemsAreAbsorbedAndLevelUpOffersChoices )
 
     SW_EXPECT_EQUAL( 1, run.getKillCount() );
     SW_EXPECT_EQUAL( 0, run.getGemCount() );
+    SW_EXPECT_EQUAL( 1, run.getCollectedGemCount() );
     SW_EXPECT_EQUAL( 2, run.getLevel() );
     SW_REQUIRE_TRUE( run.getPhase() == SurvivorsPhase::LevelUp );
 
-    Archive written;
-    run.writeState( written );
     SurvivorsRun restored;
-    Archive      reading( written.getData(), written.getSize() );
-    SW_REQUIRE_TRUE( restored.readState( reading ) );
+    SW_REQUIRE_TRUE( StateBytesTestUtil::roundTrips( run, restored ) );
+    SW_EXPECT_EQUAL( 0, restored.getCollectedGemCount() ); // 그림용 값이라 상태에 싣지 않는다 — 뷰는 늘어난 만큼만 읽는다
     SW_EXPECT_TRUE( restored.getPhase() == SurvivorsPhase::LevelUp );
     SW_EXPECT_EQUAL( 2, restored.getLevel() );
     SW_EXPECT_EQUAL( run.getChoices().size(), restored.getChoices().size() );
 
     SW_REQUIRE_TRUE( restored.choose( catalog, rules, 0 ) );
     SW_EXPECT_TRUE( restored.getPhase() == SurvivorsPhase::Playing );
+}
+
+/**
+ * @brief [SurvivorsRunTest] 보석 상한을 넘겨도 경험치 합이 줄지 않는다
+ */
+SW_TEST_CASE( SurvivorsRunTest, OverflowingGemsKeepTheirExperience )
+{
+    RunUpgradeCatalog catalog;
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kSurvivorsCatalogXML, "SurvivorsRunTest" ) );
+    SurvivorsRules rules = makeRules();
+    rules._maxEnemyCount = 2;
+    rules._magnetRadius  = 0.0f;
+    rules._xpBase        = 1000.0f;
+
+    SurvivorsRun run;
+    SW_REQUIRE_TRUE( run.initialize( catalog, rules, 3 ) );
+    SW_REQUIRE_TRUE( run.choose( catalog, rules, SurvivorsRun::kStartSlot ) );
+    for ( int32 kill = 1; kill <= 4; ++kill )
+    {
+        SW_REQUIRE_TRUE( run.spawnEnemy( rules, float2{ 2.0f, 0.0f }, false ) );
+        run.update( catalog, rules, 0.6f, float2{} );
+        SW_REQUIRE_EQUAL( kill, run.getKillCount() );
+    }
+    SW_EXPECT_EQUAL( 2, run.getGemCount() );
+    int32 totalXP = 0;
+    for ( const SurvivorsGem& gem : run.getGems() )
+    {
+        totalXP += gem._xp;
+    }
+    SW_EXPECT_EQUAL( 4 * rules._gemXP, totalXP );
+}
+
+/**
+ * @brief [SurvivorsRunTest] `nearest` 무기는 가까운 적부터 `count` 마리를 친다
+ */
+SW_TEST_CASE( SurvivorsRunTest, NearestWeaponHitsTheClosestFew )
+{
+    constexpr const utf8* kFanXML = R"(<RunUpgradeCatalog>
+        <Upgrade id="knife" kind="Weapon" behavior="nearest"><Stats damage="10" cooldown="5" range="6" count="2"/></Upgrade>
+    </RunUpgradeCatalog>)";
+    RunUpgradeCatalog catalog;
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kFanXML, "SurvivorsRunTest" ) );
+    SurvivorsRules rules = makeRules();
+    rules._magnetRadius  = 0.0f;
+
+    SurvivorsRun run;
+    SW_REQUIRE_TRUE( run.initialize( catalog, rules, 3 ) );
+    SW_REQUIRE_TRUE( run.choose( catalog, rules, SurvivorsRun::kStartSlot ) );
+    for ( const float32 x : { 5.0f, 2.0f, 4.0f, 3.0f } )
+    {
+        SW_REQUIRE_TRUE( run.spawnEnemy( rules, float2{ x, 0.0f }, false ) );
+    }
+    run.update( catalog, rules, SurvivorsRun::kStepSeconds, float2{} );
+    SW_REQUIRE_EQUAL( 2, run.getEnemyCount() );
+    for ( const SurvivorsEnemy& enemy : run.getEnemies() )
+    {
+        SW_EXPECT_TRUE( enemy._position._x > 3.5f );
+    }
+}
+
+/**
+ * @brief [SurvivorsRunTest] 지도를 긋지 못하면 판이 열리지 않고 준비 단계에서 다시 고를 수 있다
+ */
+SW_TEST_CASE( SurvivorsRunTest, RefusedMapLeavesThePreparationOpen )
+{
+    RunUpgradeCatalog catalog;
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kSurvivorsCatalogXML, "SurvivorsRunTest" ) );
+    const SurvivorsRules rules  = makeRules();
+    SurvivorsRules       broken = rules;
+    broken._columnCount         = 0;
+
+    SurvivorsRun run;
+    SW_REQUIRE_TRUE( run.initialize( catalog, rules, 3 ) );
+    const size_t choiceCount = run.getChoices().size();
+    SW_EXPECT_LOG( "ConfigRange.SettingsRefused" );
+    SW_EXPECT_FALSE( run.choose( catalog, broken, SurvivorsRun::kStartSlot ) );
+    SW_EXPECT_TRUE( run.getPhase() == SurvivorsPhase::Prepare );
+    SW_EXPECT_EQUAL( choiceCount, run.getChoices().size() );
+    SW_EXPECT_TRUE( run.choose( catalog, rules, SurvivorsRun::kStartSlot ) );
 }
 
 SW_TEST_CASE( SurvivorsRunTest, WoundDeathAndPermanentUpgrade )
@@ -231,6 +309,91 @@ SW_TEST_CASE( SurvivorsRunTest, KeepsakeGrowsWithEachRunCarried )
         SW_REQUIRE_TRUE( run.choose( catalog, rules, 0 ) );
     }
     SW_EXPECT_EQUAL( 2, run.getKeepsakeRank() );
+}
+
+/** @brief [SurvivorsRunTest] 판이 읽지 않는 능력치를 적은 카탈로그로는 판을 열지 않는다. 고르고도 아무 일이 없던 선택지다 */
+SW_TEST_CASE( SurvivorsRunTest, UpgradeStatNothingReadsRefusesTheRun )
+{
+    SW_EXPECT_LOG( "StatBlock.UnknownName" );
+    RunUpgradeCatalog catalog;
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( R"(<RunUpgradeCatalog>
+        <Upgrade id="knife" kind="Weapon" behavior="nearest"><Stats damage="10" cooldown="0.2" range="3" count="1"/></Upgrade>
+        <Upgrade id="horde" kind="Condition" heat="2"><Stats spawn="1"/></Upgrade>
+    </RunUpgradeCatalog>)",
+                                                   "SurvivorsRunTest" ) );
+    SurvivorsRun run;
+    SW_EXPECT_FALSE( run.initialize( catalog, makeRules(), 2 ) );
+}
+
+SW_TEST_CASE( SurvivorsRunTest, AccountProgressRoundTripAndRefusal )
+{
+    constexpr const utf8* kProgressXML = R"(<RunUpgradeCatalog>
+        <Upgrade id="knife" kind="Weapon" behavior="nearest"><Stats damage="10" cooldown="0.2" range="3" count="1"/></Upgrade>
+        <Upgrade id="lamp" kind="Permanent" maxRank="3" price="1"><Stats maxHP="30"/></Upgrade>
+        <Upgrade id="horde" kind="Condition" heat="2"><Stats spawnRate="1"/></Upgrade>
+        <Upgrade id="bell" kind="Keepsake" maxRank="2"><Stats maxHP="10"/></Upgrade>
+    </RunUpgradeCatalog>)";
+    RunUpgradeCatalog catalog;
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kProgressXML, "SurvivorsRunTest" ) );
+    const SurvivorsRules rules = makeRules();
+
+    SurvivorsRun run;
+    SW_REQUIRE_TRUE( run.initialize( catalog, rules, 2 ) );
+    SW_REQUIRE_TRUE( run.choose( catalog, rules, 1 ) ); // [시작, bell, horde, lamp]
+    SW_REQUIRE_TRUE( run.choose( catalog, rules, 2 ) );
+    SW_EXPECT_EQUAL( 2, run.getHeat( catalog ) );
+
+    RunAccountProgress saved = run.captureProgress();
+    saved._gold              = 4;
+    Archive written;
+    saved.writeState( written );
+    RunAccountProgress read;
+    Archive            reading( written.getData(), written.getSize() );
+    SW_REQUIRE_TRUE( read.readState( reading ) );
+    SW_REQUIRE_TRUE( read.isAllowed( catalog ) );
+    SurvivorsRun reopened;
+    SW_REQUIRE_TRUE( reopened.initialize( catalog, rules, 2 ) );
+    reopened.applyProgress( catalog, read );
+    SW_EXPECT_EQUAL( 4, reopened.getGold() );
+    SW_EXPECT_EQUAL( 2, reopened.getHeat( catalog ) );
+    SW_EXPECT_EQUAL( 1, reopened.getKeepsakeRank() );
+    SW_REQUIRE_TRUE( reopened.choose( catalog, rules, 2 ) ); // 최대 랭크에서 다시 고르면 끈다
+    SW_EXPECT_EQUAL( 0, reopened.getHeat( catalog ) );
+
+    // 영구 강화는 값 그대로 물린다: 4 금화에서 1 을 내고 샀다가 돌려받는다
+    SW_REQUIRE_TRUE( reopened.choose( catalog, rules, 3 ) );
+    SW_EXPECT_EQUAL( 3, reopened.getGold() );
+    SW_REQUIRE_TRUE( reopened.getChoices().size() == 5 ); // [시작, bell, horde, lamp, 환불]
+    SW_REQUIRE_TRUE( reopened.choose( catalog, rules, 4 ) );
+    SW_EXPECT_EQUAL( 4, reopened.getGold() );
+    SW_EXPECT_EQUAL( 0, reopened.getPermanent().getRank( hashed_string( "lamp" ) ) );
+    SW_EXPECT_EQUAL( static_cast<size_t>( 4 ), reopened.getChoices().size() );
+
+    // 카탈로그로 닿을 수 없는 값: 최대 초과, 0 랭크, 다른 종류, 모르는 id, 중복, 인연에 없는 장신구
+    const hashed_string lamp( "lamp" );
+    const hashed_string keepsake( "bell" );
+    for ( const vector<SkillRank>& listBad : { vector<SkillRank>{ { lamp, 4 } }, vector<SkillRank>{ { lamp, 0 } }, vector<SkillRank>{ { hashed_string( "horde" ), 1 } },
+                                               vector<SkillRank>{ { hashed_string( "ghost" ), 1 } }, vector<SkillRank>{ { lamp, 1 }, { lamp, 1 } } } )
+    {
+        RunAccountProgress refused;
+        refused._permanent._listRank = listBad;
+        SW_EXPECT_FALSE( refused.isAllowed( catalog ) );
+    }
+    RunAccountProgress emptyBond;
+    emptyBond._keepsakeID = keepsake;
+    SW_EXPECT_FALSE( emptyBond.isAllowed( catalog ) );
+
+    // 바이트가 틀리면 상태는 그대로다: 잘린 바이트, 음수 금화
+    RunAccountProgress kept;
+    kept._gold = 7;
+    Archive truncated( written.getData(), written.getSize() - 1 );
+    SW_EXPECT_FALSE( kept.readState( truncated ) );
+    saved._gold = -1;
+    Archive negative;
+    saved.writeState( negative );
+    Archive negativeReading( negative.getData(), negative.getSize() );
+    SW_EXPECT_FALSE( kept.readState( negativeReading ) );
+    SW_EXPECT_EQUAL( 7, kept._gold );
 }
 
 SW_TEST_FILE_END()

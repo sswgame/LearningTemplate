@@ -47,10 +47,7 @@ namespace sw
         PROPERTY( Min = 4 )
         int32 _historySize{ 64 }; ///< 받아 두는 스냅샷 수. 델타의 기준과 보간 구간을 이 안에서 찾는다
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 복제 객체 하나의 화면 시각 표본입니다 — 앞뒤 상태와 그 사이의 자리. */
     template <typename TState>
     struct NetStateSample
@@ -59,10 +56,7 @@ namespace sw
         TState         _to;
         NetSampleRatio _ratio; ///< 기본 생성자가 없다(`make` · `makeHeld` 로만 만든다) — 집합 초기화로만 채운다
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class ReplicationClient
      * @brief 받은 스냅샷을 틱 순서로 보관하고, `sampleState` 로 화면 시각의 복제 객체 표본을 돌려줍니다.
@@ -78,11 +72,11 @@ namespace sw
         explicit ReplicationClient( const NetObjectTypeSet& acceptedTypes );
 
         /**
-         * @brief 호스트와 월드의 서버 시계(`SceneNetLinkSubsystem::getServerClock`)와 설정을 받아 시작합니다. 설정이 범위 밖이거나 틱 간격이 서버 틱의 정수 배수가 아니면 오류를 남기고 false 를 반환합니다.
+         * @brief 호스트와 월드의 서버 시계(`SceneNetContextSubsystem::getServerClock`)와 설정을 받아 시작합니다. 설정이 범위 밖이거나 틱 간격이 서버 틱의 정수 배수가 아니면 오류를 남기고 false 를 반환합니다.
          * @details 거절된 클라이언트는 호스트가 없는 클라이언트와 같다. 입력을 보내지 않는다.
          */
         [[nodiscard]] bool initialize( INetPeers* pHost, NetClock& worldClock, const ReplicationClientDesc& settings );
-        NetHandleResult    receive( NetClientServerMessage::Snapshot, const NetMessageContext& context, BitReader& body );
+        NetHandleResult    receive( NetClientServerMessage::Snapshot, const NetMessageContext& context, const NetSnapshotBody& body );
         /** @brief 서버의 새 월드(새 연결 포함)에 들어왔습니다. 받은 스냅샷과 화면 시각을 처음부터 다시 합니다 — 새 월드의 틱은 앞 월드보다 작다. */
         void onWorldOpened( uint32 generation ) override;
         /**
@@ -117,13 +111,13 @@ namespace sw
             const NetObjectState* pFrom = nullptr;
             const NetObjectState* pTo   = nullptr;
             NetSampleRatio        ratio = NetSampleRatio::makeHeld();
-            if ( findSample( netObjectID, typeID, pFrom, pTo, ratio ) == false )
+            if ( tryGetSample( netObjectID, typeID, pFrom, pTo, ratio ) == false )
                 return nullopt;
             NetStateSample<TState> sample{ TState{}, TState{}, ratio };
             BitReader              fromReader( pFrom->_buffer.data(), static_cast<int32>( pFrom->_buffer.size() ) );
             BitReader              toReader( pTo->_buffer.data(), static_cast<int32>( pTo->_buffer.size() ) );
             const bool             bRead = ReplicatedLayout::readFull( fromReader, sample._from, nullptr ) == LayoutReadResult::Ok &&
-                               ReplicatedLayout::readFull( toReader, sample._to, nullptr ) == LayoutReadResult::Ok;
+                                           ReplicatedLayout::readFull( toReader, sample._to, nullptr ) == LayoutReadResult::Ok;
             if ( bRead == false )
                 return nullopt;
             sample._ratio.breakAt( sample._from._teleportCount, sample._to._teleportCount );
@@ -155,7 +149,7 @@ namespace sw
         /** @brief 링 버퍼를 뒤에서부터 훑어 구간을 찾습니다(보관한 스냅샷 수만큼). */
         Bracket computeBracket() const;
         /** @brief 화면 시각을 사이에 둔 두 스냅샷에서 그 복제 객체를 찾습니다. 그 시각에 없으면 false 입니다. */
-        [[nodiscard]] bool findSample( uint32 netObjectID, NetObjectTypeID typeID, const NetObjectState*& pOutFrom, const NetObjectState*& pOutTo, NetSampleRatio& outRatio ) const;
+        [[nodiscard]] bool tryGetSample( uint32 netObjectID, NetObjectTypeID typeID, const NetObjectState*& pOutFrom, const NetObjectState*& pOutTo, NetSampleRatio& outRatio ) const;
 
     private:
         PROPERTY( Transient )

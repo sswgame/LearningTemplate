@@ -9,9 +9,9 @@
 #include "Core/Base/Macros.h"
 #include "Core/Base/StdHeaders.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Base/atomic.h"
 #include "Core/Concurrency/Queue/ConcurrentQueue.h"
 #include "Core/Concurrency/SpinLock.h"
-#include "Core/Concurrency/atomic.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
@@ -42,10 +42,7 @@ namespace sw
         TaskArgsDelegate _delegate;
         TaskArgs         _args;
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 병렬 그룹의 부모가 시작 조건(제출 + 선행)을 채웠을 때 띄울 그룹입니다.
      * @details 부모의 의존 수가 0 이 되는 순간 티켓을 올립니다(`TaskSubsystem::resolveDependency` → `launchParallelGroup`) — README 의
@@ -57,10 +54,7 @@ namespace sw
         ParallelGroup* _pGroup{ nullptr };
         uint32         _ticketCount{ 0 };
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 타입을 지운 태스크 호출 대상 variant 입니다. 병렬 본문은 여기 없고 그룹이 가집니다.
      */
@@ -86,7 +80,7 @@ namespace sw
         {
             Registered,  ///< 이 스레드가 대기자로 등록됐다(또는 이미 등록돼 있었다)
             AlreadyDone, ///< 남은 것이 없다. 잠들 필요가 없다
-            Busy         ///< 다른 스레드가 대기자 슬롯을 잡고 있다. 브로드캐스트로 깨우는 방식으로 넘어간다
+            Busy,        ///< 다른 스레드가 대기자 슬롯을 잡고 있다. 브로드캐스트로 깨우는 방식으로 넘어간다
         };
 
         atomic<uint64> _packed{ 0 };
@@ -102,7 +96,7 @@ namespace sw
 
         /**
          * @brief @p count 개를 끝냅니다. 마지막이면 대기자 칸까지 비우고, 이전 워드를 반환합니다.
-         * @details 반환값이 같은 @p count 로 `isLastFinish` 를 만족하면 이 호출이 마지막이고, `waiterSlotPlusOne` 이 깨울 대기자(+1)입니다.
+         * @details 반환값이 같은 @p count 로 `isLastFinish` 를 만족하면 이 호출이 마지막이고, `getWaiterSlotPlusOne` 이 깨울 대기자(+1)입니다.
          */
         uint64 finish( uint32 count )
         {
@@ -120,7 +114,7 @@ namespace sw
         /** @brief @p count 개를 끝낸 `finish` 가 반환한 워드가 "마지막을 끝냈다" 를 뜻하는지 확인합니다. */
         static bool isLastFinish( uint64 packedBeforeFinish, uint32 count ) { return ( packedBeforeFinish & kCountMask ) == count; }
         /** @brief `finish` 가 반환한 워드에 적힌 대기자 슬롯 + 1 입니다(0 이면 없음). */
-        static uint32 waiterSlotPlusOne( uint64 packedBeforeFinish ) { return static_cast<uint32>( packedBeforeFinish >> kWaiterShift ); }
+        static uint32 getWaiterSlotPlusOne( uint64 packedBeforeFinish ) { return static_cast<uint32>( packedBeforeFinish >> kWaiterShift ); }
 
         /** @brief 이 스레드(슬롯 + 1)를 대기자로 등록합니다. 남은 것이 없거나 다른 대기자가 있으면 그렇다고 알려 줍니다. */
         RegistrationResult tryRegisterWaiter( uint32 slotPlusOne )
@@ -141,10 +135,7 @@ namespace sw
             }
         }
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 동시에 살아 있는 병렬 그룹 수의 상한입니다(청크 수가 아닙니다). 넘치면 힙을 씁니다. */
     constexpr uint32 kParallelGroupPoolCapacity = 512;
     using ParallelGroupPool                     = LockFreeObjectPool<ParallelGroup, kParallelGroupPoolCapacity>;
@@ -184,10 +175,7 @@ namespace sw
         alignas( 64 ) atomic<uint64> _nextChunkStart{ 0 };
         alignas( 64 ) JoinCounter _join; ///< 아직 끝나지 않은 청크 수 + 기다리는 스레드
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class TaskDebugName
      * @brief 태스크 · 스테이지의 디버그 · 프로파일 이름 칸입니다. 배포는 칸이 없고 빈 글을 돌려준다 — 두 노드가 `#if` 를 따로 두지 않게 한 곳에 모았다.
@@ -217,10 +205,7 @@ namespace sw
         fixed_string<TaskProfileHook::kNameCapacity> _text;
 #endif
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 스테이지입니다. 태스크 그룹의 완료를 기다리는 단위로, 매니저의 풀에서 오고 침입형 참조 계수로 수명을 관리합니다.
      * @details 스테이지는 남은 수만 셉니다. 태스크를 붙들지 않습니다. 태스크의 수명은 핸들과 큐가 잡은 참조가 정하고,
@@ -231,21 +216,18 @@ namespace sw
      *          그동안은 스테이지가 스스로를 잡고 있으므로 안전합니다. 대기는 `_join` 에 적힌 대기자 하나를 마지막 태스크가 직접
      *          깨웁니다. 뮤텍스도 조건 변수도 없습니다.
      */
-    struct StageNode
+    struct TaskGroup
     {
         JoinCounter   _join;
         atomic<int32> _refCount{ 0 };
         TaskNodePool* _pPool{ nullptr };
-        TaskDebugName _name; ///< 디버그 · 프로파일 이름(`createStage( name )`). 비어 있으면 대기 구간을 내지 않는다
+        TaskDebugName _name; ///< 디버그 · 프로파일 이름(`createTaskGroup( name )`). 비어 있으면 대기 구간을 내지 않는다
 
         void retain() { _refCount.fetch_add( 1, std::memory_order_relaxed ); }
         /** @brief 마지막 참조가 놓이면 풀로 돌아갑니다. */
         void release();
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @struct InlineSuccessorList
      * @brief 후속 태스크 목록입니다. 넷까지는 노드 안 인라인 버퍼(`small_vector`)라 힙 할당이 없다. 닫힘 표시와 잠금을 함께 든다.
@@ -315,10 +297,7 @@ namespace sw
         /** @brief 목록의 모든 참조를 놓고 비웁니다. */
         void clearAndRelease();
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @struct TaskNode
      * @brief 사용자에게 보이는 태스크 하나입니다. 핸들 · 스테이지 · 후속 태스크 · 활성 수가 모두 여기에 연결됩니다.
@@ -334,7 +313,7 @@ namespace sw
          */
         TaskNode*    _pAnyOfSuccessor{ nullptr };
         TaskCallable _callable;
-        StageNode*   _parentStage{ nullptr }; ///< 남은 태스크가 있는 동안만 유효하다. 그동안 스테이지가 스스로를 잡고 있다
+        TaskGroup*   _parentStage{ nullptr }; ///< 남은 태스크가 있는 동안만 유효하다. 그동안 스테이지가 스스로를 잡고 있다
 
         atomic<int32> _unresolvedDependencies{ 1 }; ///< 1 = 빌더 의존성(`submit` 이 해제한다) + 선행 태스크 수 + 병렬 그룹 1
 
@@ -399,10 +378,7 @@ namespace sw
         /** @brief 선행 하나가 채워졌음을 알립니다. 마지막이었으면 소유 매니저가 큐에 넣습니다. */
         void resolveOneDependency();
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class TaskNodePool
      * @brief 태스크 노드는 64개 슬랩으로, 스테이지는 소유 목록 + 자유 목록으로, 병렬 그룹은 lock-free 풀로 재사용합니다.
@@ -431,9 +407,9 @@ namespace sw
         void free( TaskNode* pNode );
 
         /** @brief 스테이지 노드를 꺼냅니다. 풀에 남은 것이 없을 때만 새로 만듭니다(늘어난 용량은 그 뒤로도 남습니다). */
-        StageNode* allocateStage();
+        TaskGroup* allocateStage();
         /** @brief 마지막 참조가 놓인 스테이지를 돌려줍니다. */
-        void freeStage( StageNode* pStage );
+        void freeStage( TaskGroup* pStage );
         /** @brief 강제 정리(`clear`)용입니다. 남은 태스크가 있는 스테이지의 수를 비우고 그 참조를 놓습니다(핸들의 참조는 둔다). 아무것도 돌고 있지 않을 때만 부르십시오. */
         void resetAllStages();
 
@@ -448,7 +424,7 @@ namespace sw
          *          이름은 노드의 참조를 하나 잡은 뒤(`TaskNode::tryRetain`)에 읽는다 — 참조가 있는 동안 노드는 풀로 돌아가 이름이 지워지거나 새 태스크로 쓰이지 않고,
          *          제출 뒤에는 이름이 바뀌지 않으므로 이름 읽기에 데이터 레이스가 없다. 오류 경로에서만 부른다.
          */
-        [[nodiscard]] string describeFirstUnfinished( const StageNode* pStage );
+        [[nodiscard]] string describeFirstUnfinished( const TaskGroup* pStage );
 
         /** @brief 노드를 낸 매니저입니다. 매니저가 사라졌으면(`detachOwner` 뒤) nullptr 입니다. */
         TaskSubsystem* getOwner() const { return _pOwner.load( std::memory_order_acquire ); }
@@ -481,13 +457,13 @@ namespace sw
         vector<TaskNode*> _listOverflowFree            SW_GUARDED_BY( _slabMutex );
         vector<MemoryBlock> _listSlab                  SW_GUARDED_BY( _slabMutex ); ///< 64개 슬랩의 바이트 블록. 소유한다(노드의 소멸은 `~TaskNodePool`)
         mutex                                          _slabMutex;
-        vector<StageNode*> _listStageFree              SW_GUARDED_BY( _stageMutex ); ///< 돌아온 스테이지. 다음 createStage 가 먼저 꺼내 쓴다. 빌려 쓰는 것이라 소유하지 않는다
+        vector<TaskGroup*> _listStageFree              SW_GUARDED_BY( _stageMutex ); ///< 돌아온 스테이지. 다음 createTaskGroup 가 먼저 꺼내 쓴다. 빌려 쓰는 것이라 소유하지 않는다
         /**
          * @brief 지금까지 만든 스테이지 전부입니다. 소유합니다.
          * @details 소유를 타입으로 적어 풀 소멸자에서 지우기를 빠뜨릴 수 없게 합니다(raw 포인터 목록이면 그 누락은 LeakSanitizer 만
          *          잡습니다). 꺼내 쓰는 쪽(`_listStageFree`)은 raw 포인터라 할당 경로에 간접 참조가 늘지 않습니다.
          */
-        vector<unique_ptr<StageNode>> _listStageAll SW_GUARDED_BY( _stageMutex );
+        vector<unique_ptr<TaskGroup>> _listStageAll SW_GUARDED_BY( _stageMutex );
         mutex                                       _stageMutex;
         ParallelGroupPool                           _groupPool;
         atomic<uint32>                              _liveCount;       ///< 나가 있는 노드 · 스테이지 수 + 떼기 표시(`kDetachedBit`)

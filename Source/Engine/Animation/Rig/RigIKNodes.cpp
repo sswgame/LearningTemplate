@@ -15,8 +15,7 @@
 #include "Engine/Animation/Rig/RigPoseBuffer.h"
 #include "Engine/Animation/Rig/RigSpringChain.h"
 #include "Engine/Animation/Skeletal/Skeleton.h"
-#include "Engine/Data/Serialization/XML/XMLDocument.h"
-#include "Engine/Data/Serialization/XML/XMLReadUtil.h"
+#include "Engine/Data/Serialization/XML/XMLFields.h"
 
 #include "Foundation/Reflection/ReflectionEnumMacros.h"
 #include "Foundation/Reflection/ReflectionMacros.h"
@@ -41,78 +40,49 @@ namespace sw
                 return node;
             }
 
-            [[nodiscard]] bool parse( RigXMLReader& reader ) override
+            [[nodiscard]] bool parse( const XMLNode& element, ValidationContext& issues ) override
             {
-
-                auto [settings, bOk]       = reader.readProperties<RigSpringSettings>(); // 범위(비율 0..1, 스텝 > 0 등)는 PROPERTY 가 본다
-                auto [params, bParamsRead] = reader.readProperties<RigSpringChainParams>();
-                _settings                  = settings;
-                _params                    = params;
-                bOk                        = reader.readNameList( "bones", Requirement::Required, _listBoneName ) && bParamsRead && bOk;
-                // "gravity" 는 적었는지가 뜻이다 — 적으면 월드 중력 대신 그 값(덮어쓰기), 없으면 월드 중력 × gravity_scale.
-                _settings._gravityOverride     = float3{ MathUtil::kMaxFloat, 0.0f, 0.0f }; // 표식이다. "gravity" 를 읽었는지 구분한다.
-                bOk                            = reader.readAttribute( "gravity", Requirement::Optional, _settings._gravityOverride ) && bOk;
-                _settings._bUseGravityOverride = ( _settings._gravityOverride._x != MathUtil::kMaxFloat ) ? SW_TRUE : SW_FALSE;
-                if ( _settings._bUseGravityOverride == SW_FALSE )
-                    _settings._gravityOverride = float3{};
-                const RigXMLList colliders = reader.readArray( "colliders", Requirement::Optional );
-                for ( size_t index = 0; bOk && colliders.isValid() && index < colliders.size(); ++index )
+                if ( readParams( element, issues, _params, _settings ) == false )
+                    return false;
+                _settings._bUseGravityOverride = _params._gravity.has_value() ? SW_TRUE : SW_FALSE;
+                _settings._gravityOverride     = _params._gravity.value_or( float3{} );
+                for ( const RigSpringColliderParams& collider : _params._listCollider )
                 {
-                    RigXMLReader colliderReader( colliders.at( index ), reader.getIssues() );
-                    auto [colliderParams, bColliderRead] = colliderReader.readProperties<RigSpringColliderParams>();
-                    auto [collider, bShapeRead]          = colliderReader.readProperties<RigSpringCollider>();
-                    bOk                                  = colliderReader.finish() && bColliderRead && bShapeRead;
-                    const NamedCollider namedCollider{ collider, colliderParams._bone, colliderParams._target };
-                    if ( bOk && namedCollider._boneName.empty() == namedCollider._targetName.empty() )
-                    {
-                        reader.fail( "a spring collider needs exactly one of 'bone' or 'target'" );
-                        return false;
-                    }
-                    _listNamedCollider.push_back( namedCollider );
+                    if ( collider._boneName.empty() == collider._targetName.empty() )
+                        return failParse( issues, "a spring collider needs exactly one of 'bone' or 'target'" );
                 }
                 // 입자마다의 물성(VRM 관절마다 값) — 적지 않은 키는 사슬 값이다. 길이는 본 수 − 1 이어야 한다(입자 하나에 하나).
-                const RigXMLList joints = reader.readArray( "joints", Requirement::Optional );
                 _settings._listParticle.clear();
-                for ( size_t index = 0; bOk && joints.isValid() && index < joints.size(); ++index )
+                for ( const RigSpringJointParams& joint : _params._listJoint )
                 {
-                    RigXMLReader jointReader( joints.at( index ), reader.getIssues() );
                     // 덮어쓰기 사슬은 관절 중력이 사슬 중력을 갈아 끼우므로 적지 않은 관절은 사슬 값에서 시작한다. 덮어쓰지 않는 사슬은 더하는 값이라 0 이 사슬 값이다.
-                    RigSpringParticleSettings particle{ _settings._gravityOverride, _settings._stiffness, _settings._axisPull, _settings._damping, _settings._particleRadius };
-                    bOk = jointReader.overlayProperties( particle );
-                    bOk = jointReader.finish() && bOk;
-                    _settings._listParticle.push_back( particle );
+                    _settings._listParticle.push_back( RigSpringParticleSettings{ joint._gravity.value_or( _settings._gravityOverride ), joint._stiffness.value_or( _settings._stiffness ),
+                                                                                  joint._axisPull.value_or( _settings._axisPull ), joint._damping.value_or( _settings._damping ),
+                                                                                  joint._radius.value_or( _settings._particleRadius ) } );
                 }
-                if ( bOk && _listBoneName.size() < 2 )
-                {
-                    reader.fail( "'bones' needs at least two bones" );
-                    return false;
-                }
-                const bool bJointCountMismatch = _settings._listParticle.empty() == false && _settings._listParticle.size() + 1 != _listBoneName.size();
-                if ( bOk && bJointCountMismatch )
-                {
-                    reader.fail( "'joints' needs one entry per bone after the first" );
-                    return false;
-                }
-                return bOk && reader.isOk();
+                if ( _params._listBone.size() < 2 )
+                    return failParse( issues, "'bones' needs at least two bones" );
+                const bool bJointCountMismatch = _settings._listParticle.empty() == false && _settings._listParticle.size() + 1 != _params._listBone.size();
+                return bJointCountMismatch == false || failParse( issues, "'joints' needs one entry per bone after the first" );
             }
 
             [[nodiscard]] bool bind( const RigBindContext& context ) override
             {
-                if ( context.findBones( _listBoneName, _listBone, true ) == false )
+                if ( context.findBones( _params._listBone, _listBone, true ) == false )
                     return false;
                 _listCollider.clear();
                 _listTargetCollider.clear();
-                for ( const NamedCollider& namedCollider : _listNamedCollider )
+                for ( const RigSpringColliderParams& namedCollider : _params._listCollider )
                 {
                     if ( namedCollider._targetName.empty() == false )
                     {
-                        TargetCollider targetCollider{ namedCollider._collider, 0 };
-                        if ( context.findTarget( namedCollider._targetName, targetCollider._target ) == false )
+                        TargetCollider targetCollider{ namedCollider, 0 };
+                        if ( context.tryGetTarget( namedCollider._targetName, targetCollider._target ) == false )
                             return false;
                         _listTargetCollider.push_back( targetCollider );
                         continue;
                     }
-                    RigSpringCollider collider = namedCollider._collider;
+                    RigSpringCollider collider = namedCollider;
                     if ( context.findBone( namedCollider._boneName, collider._bone ) == false )
                         return false;
                     _listCollider.push_back( collider );
@@ -137,11 +107,11 @@ namespace sw
                 for ( const TargetCollider& targetCollider : _listTargetCollider )
                 {
                     RigidTransform target{};
-                    if ( context._pInstance->resolveTarget( targetCollider._target, *context._pPose, target ) == false )
+                    if ( context._pInstance->tryResolveTarget( targetCollider._target, *context._pPose, target ) == false )
                         continue;
                     RigSpringCollider collider = targetCollider._collider;
-                    collider._pointA           = target.apply( collider._pointA );
-                    collider._pointB           = target.apply( collider._pointB );
+                    collider._pointA           = target.transformPosition( collider._pointA );
+                    collider._pointB           = target.transformPosition( collider._pointB );
                     collider._bone             = RigSpringCollider::kModelSpaceBone;
                     _listScratchCollider.push_back( collider );
                 }
@@ -196,12 +166,6 @@ namespace sw
 
         private:
             RigSpringChainParams _params{}; ///< 물성 밖의 파일 칸(RigNodeParams.h). 물성은 `_settings`(RigSpringSettings 의 PROPERTY)다
-            struct NamedCollider
-            {
-                RigSpringCollider _collider{};
-                hashed_string     _boneName{};
-                hashed_string     _targetName{};
-            };
             /** @brief 리그 목표에 붙은 충돌체입니다. 점은 목표 공간이다. */
             struct TargetCollider
             {
@@ -209,9 +173,7 @@ namespace sw
                 uint32            _target{ 0 };
             };
 
-            vector<hashed_string>     _listBoneName{};
             vector<uint32>            _listBone{};
-            vector<NamedCollider>     _listNamedCollider{};
             vector<RigSpringCollider> _listCollider{};
             vector<TargetCollider>    _listTargetCollider{}; ///< 리그 목표(다른 유닛의 본)에 붙은 충돌체
             vector<RigSpringCollider> _listScratchCollider{};
@@ -295,53 +257,32 @@ namespace sw
         public:
             unique_ptr<RigNode> clone() const override { return make_unique<RigPoseDriverNode>( *this ); }
 
-            [[nodiscard]] bool parse( RigXMLReader& reader ) override
+            [[nodiscard]] bool parse( const XMLNode& element, ValidationContext& issues ) override
             {
-
-                auto [params, bOk]     = reader.readProperties<RigPoseDriverParams>(); // 1..180 도는 PROPERTY 가 본다
-                _params                = params;
-                _radius                = _params._radius.radians();
-                const RigXMLList poses = reader.readArray( "poses", Requirement::Required );
-                for ( size_t index = 0; bOk && poses.isValid() && index < poses.size(); ++index )
+                if ( readParams( element, issues, _params ) == false )
+                    return false;
+                _radius = _params._radius.radians();
+                for ( const RigDriverPoseParams& poseParams : _params._listPose )
                 {
-                    RigXMLReader poseReader( poses.at( index ), reader.getIssues() );
-                    auto [poseParams, bPoseRead] = poseReader.readProperties<RigDriverPoseParams>();
-                    bOk                          = bPoseRead;
-                    DriverPose pose{};
-                    pose._name              = poseParams._name;
-                    pose._rotation          = quaternion::makeFromYawPitchRoll( poseParams._rotation.radians() );
-                    const RigXMLList morphs = poseReader.readArray( "morphs", Requirement::Optional );
-                    for ( size_t morphIndex = 0; bOk && morphs.isValid() && morphIndex < morphs.size(); ++morphIndex )
+                    DriverPose& pose = _listPose.emplace_back();
+                    pose._name       = poseParams._name;
+                    pose._rotation   = quaternion::makeFromYawPitchRoll( poseParams._rotation.radians() );
+                    for ( const RigDriverMorphParams& morphParams : poseParams._listMorph )
                     {
-                        RigXMLReader morphReader( morphs.at( morphIndex ), reader.getIssues() );
-                        auto [morphProperties, bMorphRead] = morphReader.readProperties<RigDriverMorphParams>();
-                        bOk                                = morphReader.finish() && bMorphRead;
                         RigNamedWeight morph{};
-                        morph._name   = morphProperties._morph;
-                        morph._weight = morphProperties._weight;
+                        morph._name   = morphParams._morph;
+                        morph._weight = morphParams._weight;
                         pose._listMorph.push_back( morph );
                     }
-                    const RigXMLList bones = poseReader.readArray( "bones", Requirement::Optional );
-                    for ( size_t boneIndex = 0; bOk && bones.isValid() && boneIndex < bones.size(); ++boneIndex )
+                    for ( const RigCorrectiveBoneParams& boneParams : poseParams._listBone )
                     {
-                        RigXMLReader boneReader( bones.at( boneIndex ), reader.getIssues() );
-                        auto [boneProperties, bBoneRead] = boneReader.readProperties<RigCorrectiveBoneParams>();
-                        bOk                              = boneReader.finish() && bBoneRead;
-                        CorrectiveBone corrective{};
-                        corrective._name        = boneProperties._bone;
-                        corrective._rotation    = quaternion::makeFromYawPitchRoll( boneProperties._rotation.radians() );
-                        corrective._translation = boneProperties._translation;
-                        pose._listBone.push_back( corrective );
+                        CorrectiveBone& corrective = pose._listBone.emplace_back();
+                        corrective._name           = boneParams._bone;
+                        corrective._rotation       = quaternion::makeFromYawPitchRoll( boneParams._rotation.radians() );
+                        corrective._translation    = boneParams._translation;
                     }
-                    bOk = poseReader.finish() && bOk;
-                    _listPose.push_back( pose );
                 }
-                if ( bOk && _listPose.empty() )
-                {
-                    reader.fail( "'poses' must not be empty" );
-                    return false;
-                }
-                return bOk && reader.isOk();
+                return true;
             }
 
             [[nodiscard]] bool bind( const RigBindContext& context ) override
@@ -380,7 +321,7 @@ namespace sw
             void evaluate( RigEvaluateContext& context ) override
             {
                 RigPoseBuffer&   pose      = *context._pPose;
-                const quaternion current   = ( _driverReference.inverse() * pose.getLocalRotation( _driver ) ).normalize();
+                const quaternion current   = ( _driverReference.inverse() * pose.getLocalRotation( _driver ) ).normalized();
                 const uint32     poseCount = static_cast<uint32>( _listPose.size() );
                 for ( uint32 index = 0; index < poseCount; ++index )
                 {
@@ -409,7 +350,7 @@ namespace sw
                     for ( const CorrectiveBone& corrective : driverPose._listBone )
                     {
                         BoneTransform local = pose.getLocal( corrective._bone );
-                        local._rotation     = ( local._rotation * quaternion::slerp( quaternion::Identity, corrective._rotation, weight ) ).normalize();
+                        local._rotation     = ( local._rotation * quaternion::slerp( quaternion::Identity, corrective._rotation, weight ) ).normalized();
                         local._translation  = local._translation + corrective._translation * weight;
                         pose.setLocal( corrective._bone, local );
                     }
@@ -460,8 +401,7 @@ namespace sw
             static constexpr float32 kMaxLegExtension = 0.995f;
 
             /**
-             * @brief 사슬의 관절 제한을 읽습니다. 형식은 `[{ "bone", "type": "Cone"|"Hinge", "swing_degrees", "twist_degrees", "axis", "min_degrees", "max_degrees" }]` 입니다.
-             * @details 본 이름은 바인딩할 때 사슬 인덱스로 바꾼다(여기서는 이름과 값만 읽는다).
+             * @brief 본 이름이 붙은 관절 제한입니다. 이름은 바인딩할 때 사슬 인덱스로 바꾼다.
              */
             struct NamedJointLimit
             {
@@ -469,26 +409,15 @@ namespace sw
                 RigJointLimit _limit{};
             };
 
-            [[nodiscard]] static bool parseLimits( RigXMLReader& reader, vector<NamedJointLimit>& outListNamedLimit )
+            /** @brief 읽은 관절 제한 칸을 실행 값으로 옮깁니다. */
+            [[nodiscard]] static bool parseLimits( const vector<RigJointLimitParams>& listLimit, ValidationContext& issues, vector<NamedJointLimit>& outListNamedLimit )
             {
-                const RigXMLList limits = reader.readArray( "limits", Requirement::Optional );
-                if ( reader.isOk() == false )
-                    return false;
-                for ( size_t index = 0; limits.isValid() && index < limits.size(); ++index )
+                for ( const RigJointLimitParams& params : listLimit )
                 {
-                    RigXMLReader limitReader( limits.at( index ), reader.getIssues() );
-                    auto [params, bOk] = limitReader.readProperties<RigJointLimitParams>();
-                    bOk                = limitReader.finish() && bOk;
-                    if ( bOk == false || params._type == RigJointLimitKind::None )
-                    {
-                        reader.fail( "malformed limit (type is Cone or Hinge)" );
-                        return false;
-                    }
+                    if ( params._type == RigJointLimitKind::None )
+                        return RigNode::failParse( issues, "malformed limit (type is Cone or Hinge)" );
                     if ( params._maxAngle < params._minAngle )
-                    {
-                        reader.fail( "limit 'min_degrees' must not be above 'max_degrees'" );
-                        return false;
-                    }
+                        return RigNode::failParse( issues, "limit 'min_degrees' must not be above 'max_degrees'" );
                     NamedJointLimit namedLimit{};
                     namedLimit._bone              = params._bone;
                     namedLimit._limit._type       = params._type;
@@ -496,7 +425,7 @@ namespace sw
                     namedLimit._limit._twistLimit = params._twistLimit.radians();
                     namedLimit._limit._minAngle   = params._minAngle.radians();
                     namedLimit._limit._maxAngle   = params._maxAngle.radians();
-                    namedLimit._limit._hingeAxis  = params._axis.normalize();
+                    namedLimit._limit._hingeAxis  = params._axis.normalized();
                     if ( namedLimit._limit._hingeAxis.getLengthSquared() < 0.5f )
                         namedLimit._limit._hingeAxis = float3::UnitX;
                     outListNamedLimit.push_back( namedLimit );
@@ -507,12 +436,13 @@ namespace sw
             /** @brief 두 마디 사슬의 본 셋(어깨 → 팔꿈치 → 손목, 엉덩 → 무릎 → 발목)입니다. 이름은 노드의 `parse` 가, 본 번호는 `bind` 가 채운다. */
             struct LimbBones
             {
-                hashed_string _rootName{};
-                hashed_string _midName{};
-                hashed_string _endName{};
-                uint32        _root{ 0 };
-                uint32        _mid{ 0 };
-                uint32        _end{ 0 };
+                hashed_string      _rootName{};
+                hashed_string      _midName{};
+                hashed_string      _endName{};
+                RigTwoBoneSettings _solve{}; ///< 2 본 IK 의 선택 값(굽는 쪽은 가운데 본 로컬). `bindSolve` 가 채우고, 부르지 않은 노드는 기본값이다
+                uint32             _root{ 0 };
+                uint32             _mid{ 0 };
+                uint32             _end{ 0 };
 
                 [[nodiscard]] bool bind( const RigBindContext& context )
                 {
@@ -525,6 +455,21 @@ namespace sw
                     return true;
                 }
 
+                /**
+                 * @brief 파일의 풀이 칸(`RigLimbSolveParams`)을 2 본 IK 설정으로 옮깁니다(`bind` 뒤에 부른다).
+                 * @details 굽는 쪽은 파일에 레퍼런스 포즈의 모델 공간 방향으로 적는다(무릎은 앞, 팔꿈치는 뒤 — 본 로컬 축을 모르는 임포트 리그도 같은 데이터로 쓴다).
+                 *          가운데 본 로컬로 바꿔 두면 풀 때마다 그 본의 지금 회전을 따라간다(허벅지가 틀어지면 무릎 방향도 함께 돈다).
+                 */
+                void bindSolve( const RigBindContext& context, const RigLimbSolveParams& params )
+                {
+                    _solve            = RigTwoBoneSettings{};
+                    _solve._softRatio = params._softRatio;
+                    if ( params._bendDirection.getLengthSquared() <= MathUtil::kEpsilon )
+                        return;
+                    const vector<float4x4>& listReference = context._pSkeleton->getReferenceModel();
+                    _solve._bendDirection                 = float3::transform( params._bendDirection.normalized(), listReference[_mid].getRotationLossy().inverse() ).normalized();
+                }
+
                 /** @brief 본 셋을 @p inoutListBone 에 더합니다(`collectWrittenBones`). */
                 void appendBones( vector<uint32>& inoutListBone ) const
                 {
@@ -534,29 +479,17 @@ namespace sw
                 }
             };
 
-            /** @brief 다리 목록(`feet`)을 읽습니다 — 발 디딤 · 보폭 워핑이 함께 쓴다. 비면 실패입니다. */
+            /** @brief 다리 목록(`feet`)의 본 이름을 옮깁니다 — 발 디딤 · 보폭 워핑이 함께 쓴다. */
             template <typename TFoot>
-            [[nodiscard]] static bool parseLegs( RigXMLReader& reader, vector<TFoot>& outListFoot )
+            static void appendLegs( const vector<RigLegParams>& listLeg, vector<TFoot>& outListFoot )
             {
-                const RigXMLList feet = reader.readArray( "feet", Requirement::Required );
-                bool             bOk  = reader.isOk();
-                for ( size_t index = 0; bOk && feet.isValid() && index < feet.size(); ++index )
+                for ( const RigLegParams& leg : listLeg )
                 {
-                    RigXMLReader footReader( feet.at( index ), reader.getIssues() );
-                    auto [leg, bLegRead] = footReader.readProperties<RigLegParams>();
-                    bOk                  = footReader.finish() && bLegRead;
-                    TFoot foot{};
+                    TFoot& foot    = outListFoot.emplace_back();
                     foot._rootName = leg._root;
                     foot._midName  = leg._mid;
                     foot._endName  = leg._end;
-                    outListFoot.push_back( foot );
                 }
-                if ( bOk && outListFoot.empty() )
-                {
-                    reader.fail( "'feet' must not be empty" );
-                    return false;
-                }
-                return bOk;
             }
 
             /** @brief 제한 이름을 사슬 인덱스로 옮기고, 레퍼런스 회전과 본 축(본에서 다음 사슬 본으로 가는 방향, 본 자기 공간)을 채웁니다. */
@@ -588,7 +521,7 @@ namespace sw
                     if ( chainIndex + 1 < listChainBone.size() )
                     {
                         const float3 toNext   = listReference[listChainBone[chainIndex + 1]].getTranslation() - listReference[bone].getTranslation();
-                        const float3 boneAxis = float3::transform( toNext, listReference[bone].getRotationLossy().inverse() ).normalize();
+                        const float3 boneAxis = float3::transform( toNext, listReference[bone].getRotationLossy().inverse() ).normalized();
                         limit._boneAxis       = ( boneAxis.getLengthSquared() > 0.5f ) ? boneAxis : float3::UnitY;
                     }
                 }
@@ -596,6 +529,40 @@ namespace sw
             }
 
             static RigidTransform readBone( RigPoseBuffer& pose, uint32 bone ) { return RigidTransform{ pose.getModelPosition( bone ), pose.getModelRotation( bone ) }; }
+        };
+
+        /**
+         * @brief 출력 `reach_error`(지난 평가에서 풀이 뒤 끝 본과 목표 사이 거리, 미터 · 닿지 않으면 0 보다 크다)를 내는 IK 노드의 밑입니다.
+         * @details 손이 총 손잡이 · 받침에 닿는지를 사진 대신 값으로 본다(시나리오 감시). 언리얼 Two Bone IK 의 닿음 디버그 자리다.
+         */
+        class RigReachIKNode : public RigNode
+        {
+        public:
+            void prepare( const RigPrepareContext& /*context*/ ) override
+            {
+                _outputReachError = _reachError; // 게임 스레드 사본 — 지난 평가의 값(`getOutputValue`)
+            }
+
+        protected:
+            span<const RigOutputPin> getOutputPins() const override
+            {
+                static constexpr RigOutputPin kArrPin[] = {
+                    { "reach_error" },
+                };
+                return kArrPin;
+            }
+            bool readOutput( const RigOutputPinRef& /*ref*/, float32& outValue ) const override
+            {
+                // 핀이 하나다
+                outValue = _outputReachError;
+                return true;
+            }
+
+        protected:
+            float32 _reachError{ 0.0f }; ///< 지난 평가의 끝 본 ↔ 목표 거리(워커가 쓴다)
+
+        private:
+            float32 _outputReachError{ 0.0f }; ///< 게임 스레드 사본(`prepare` 가 옮긴다)
         };
 
         /**
@@ -629,32 +596,25 @@ namespace sw
                 return node;
             }
 
-            [[nodiscard]] bool parse( RigXMLReader& reader ) override
+            [[nodiscard]] bool parse( const XMLNode& element, ValidationContext& issues ) override
             {
-
                 // 위치 · 회전 고르기는 변환 복사만 받는다 — 위치 · 회전 제약은 공통 칸만 읽는다(그 키를 적으면 모르는 키다).
                 if ( _mode != Mode::CopyTransform )
-                {
-                    auto [params, bOk]                           = reader.readProperties<RigConstraintParams>();
-                    static_cast<RigConstraintParams&>( _params ) = params;
-                    return bOk;
-                }
-                auto [params, bOk] = reader.readProperties<RigCopyTransformParams>();
-                _params            = params;
-                if ( bOk == false )
+                    return readParams( element, issues, static_cast<RigConstraintParams&>( _params ) );
+                if ( readParams( element, issues, _params ) == false )
                     return false;
                 _bPosition = _params._bPosition ? SW_TRUE : SW_FALSE;
                 _bRotation = _params._bRotation ? SW_TRUE : SW_FALSE;
                 return true;
             }
 
-            [[nodiscard]] bool bind( const RigBindContext& context ) override { return context.findBone( _params._bone, _bone ) && context.findTarget( _params._target, _target ); }
+            [[nodiscard]] bool bind( const RigBindContext& context ) override { return context.findBone( _params._bone, _bone ) && context.tryGetTarget( _params._target, _target ); }
 
             void evaluate( RigEvaluateContext& context ) override
             {
                 RigPoseBuffer& pose = *context._pPose;
                 RigidTransform target{};
-                if ( context._pInstance->resolveTarget( _target, pose, target ) == false )
+                if ( context._pInstance->tryResolveTarget( _target, pose, target ) == false )
                     return;
                 if ( _params._bMaintainOffset && _bCaptured == SW_FALSE )
                 {
@@ -699,19 +659,12 @@ namespace sw
                 return node;
             }
 
-            [[nodiscard]] bool parse( RigXMLReader& reader ) override
+            [[nodiscard]] bool parse( const XMLNode& element, ValidationContext& issues ) override
             {
-
-                auto [params, bRead] = reader.readProperties<RigParentSwitchParams>();
-                _params              = params;
-                const bool bOk       = bRead && reader.readNameList( "parents", Requirement::Required, _listParentName );
-                if ( bOk && _params._initial >= _listParentName.size() )
-                {
-                    reader.fail( "'initial' is out of range of 'parents'" );
+                if ( readParams( element, issues, _params ) == false )
                     return false;
-                }
                 _activeParent = _params._initial;
-                return bOk;
+                return _params._initial < _params._listParent.size() || failParse( issues, "'initial' is out of range of 'parents'" );
             }
 
             [[nodiscard]] bool bind( const RigBindContext& context ) override
@@ -719,10 +672,10 @@ namespace sw
                 if ( context.findBone( _params._bone, _bone ) == false )
                     return false;
                 _listParent.clear();
-                for ( const hashed_string& name : _listParentName )
+                for ( const hashed_string& name : _params._listParent )
                 {
                     uint32 target = 0;
-                    if ( context.findTarget( name, target ) == false )
+                    if ( context.tryGetTarget( name, target ) == false )
                         return false;
                     _listParent.push_back( target );
                 }
@@ -733,7 +686,7 @@ namespace sw
             {
                 RigPoseBuffer& pose = *context._pPose;
                 RigidTransform parent{};
-                if ( context._pInstance->resolveTarget( _listParent[_activeParent], pose, parent ) == false )
+                if ( context._pInstance->tryResolveTarget( _listParent[_activeParent], pose, parent ) == false )
                     return;
                 if ( _bCaptured == SW_FALSE || _bSwitchPending == SW_TRUE )
                 {
@@ -787,7 +740,6 @@ namespace sw
 
         private:
             RigParentSwitchParams _params{}; ///< 파일 키 · 기본값 · 범위(RigNodeParams.h)
-            vector<hashed_string> _listParentName{};
             vector<uint32>        _listParent{};
             RigidTransform        _offset{};
             RigidTransform        _lastOutput{};
@@ -804,26 +756,20 @@ namespace sw
         public:
             unique_ptr<RigNode> clone() const override { return make_unique<RigDistanceNode>( *this ); }
 
-            [[nodiscard]] bool parse( RigXMLReader& reader ) override
+            [[nodiscard]] bool parse( const XMLNode& element, ValidationContext& issues ) override
             {
-
-                const auto [params, bOk] = reader.readProperties<RigDistanceParams>(); // 음수 아님은 PROPERTY( Min ) 가 본다
-                _params                  = params;
-                if ( bOk && _params._max < _params._min )
-                {
-                    reader.fail( "'min' must not be above 'max'" );
+                if ( readParams( element, issues, _params ) == false )
                     return false;
-                }
-                return bOk;
+                return _params._min <= _params._max || failParse( issues, "'min' must not be above 'max'" );
             }
 
-            [[nodiscard]] bool bind( const RigBindContext& context ) override { return context.findBone( _params._bone, _bone ) && context.findTarget( _params._target, _target ); }
+            [[nodiscard]] bool bind( const RigBindContext& context ) override { return context.findBone( _params._bone, _bone ) && context.tryGetTarget( _params._target, _target ); }
 
             void evaluate( RigEvaluateContext& context ) override
             {
                 RigPoseBuffer& pose = *context._pPose;
                 RigidTransform target{};
-                if ( context._pInstance->resolveTarget( _target, pose, target ) == false )
+                if ( context._pInstance->tryResolveTarget( _target, pose, target ) == false )
                     return;
                 const float3  targetPosition = target._position;
                 const float3  offset         = pose.getModelPosition( _bone ) - targetPosition;
@@ -849,21 +795,15 @@ namespace sw
         public:
             unique_ptr<RigNode> clone() const override { return make_unique<RigLimitRotationNode>( *this ); }
 
-            [[nodiscard]] bool parse( RigXMLReader& reader ) override
+            [[nodiscard]] bool parse( const XMLNode& element, ValidationContext& issues ) override
             {
-
-                auto [params, bOk] = reader.readProperties<RigLimitRotationParams>();
-                _params            = params;
+                if ( readParams( element, issues, _params ) == false )
+                    return false;
                 // 축마다 [min, max] 로 자른다 — 거꾸로 적은 축은 MathUtil::clamp 가 한쪽 끝으로 붙여 본이 그 각에 굳는다.
                 const float3 low            = _params._min.radians();
                 const float3 high           = _params._max.radians();
                 const bool   bInvertedRange = high._x < low._x || high._y < low._y || high._z < low._z;
-                if ( bOk && bInvertedRange )
-                {
-                    reader.fail( "'min_degrees' must not be above 'max_degrees' on any axis" );
-                    return false;
-                }
-                return bOk;
+                return bInvertedRange == false || failParse( issues, "'min_degrees' must not be above 'max_degrees' on any axis" );
             }
 
             [[nodiscard]] bool bind( const RigBindContext& context ) override
@@ -877,14 +817,14 @@ namespace sw
             void evaluate( RigEvaluateContext& context ) override
             {
                 RigPoseBuffer&   pose  = *context._pPose;
-                const quaternion delta = ( _reference.inverse() * pose.getLocalRotation( _bone ) ).normalize();
+                const quaternion delta = ( _reference.inverse() * pose.getLocalRotation( _bone ) ).normalized();
                 const float3     euler = delta.getEulerAngles();
                 const float3     low   = _params._min.radians();
                 const float3     high  = _params._max.radians();
                 const float3     clamped{ MathUtil::clamp( euler._x, low._x, high._x ), MathUtil::clamp( euler._y, low._y, high._y ), MathUtil::clamp( euler._z, low._z, high._z ) };
                 if ( clamped == euler )
                     return;
-                pose.setLocalRotation( _bone, ( _reference * quaternion::makeFromYawPitchRoll( clamped ) ).normalize() );
+                pose.setLocalRotation( _bone, ( _reference * quaternion::makeFromYawPitchRoll( clamped ) ).normalized() );
             }
 
             void collectWrittenBones( vector<uint32>& inoutListBone ) const override { inoutListBone.push_back( _bone ); }
@@ -905,30 +845,18 @@ namespace sw
         public:
             unique_ptr<RigNode> clone() const override { return make_unique<RigTwistDistributionNode>( *this ); }
 
-            [[nodiscard]] bool parse( RigXMLReader& reader ) override
+            [[nodiscard]] bool parse( const XMLNode& element, ValidationContext& issues ) override
             {
-
-                auto [params, bOk]     = reader.readProperties<RigTwistDistributionParams>();
-                _params                = params;
-                _axis                  = _params._axis.normalize();
-                const RigXMLList bones = reader.readArray( "bones", Requirement::Required );
-                for ( size_t index = 0; bOk && bones.isValid() && index < bones.size(); ++index )
-                {
-                    RigXMLReader entryReader( bones.at( index ), reader.getIssues() );
-                    auto [entryParams, bEntryRead] = entryReader.readProperties<RigBoneWeightParams>();
-                    bOk                            = entryReader.finish() && bEntryRead;
-                    TwistBone entry{};
-                    entry._name   = entryParams._bone;
-                    entry._weight = entryParams._weight;
-                    _listTwist.push_back( entry );
-                }
-                const bool bTwistMissing = _listTwist.empty() || _axis.getLengthSquared() < 0.5f;
-                if ( bOk && bTwistMissing )
-                {
-                    reader.fail( "'bones' must not be empty and 'axis' must not be zero" );
+                if ( readParams( element, issues, _params ) == false )
                     return false;
+                _axis = _params._axis.normalized();
+                for ( const RigBoneWeightParams& entryParams : _params._listBone )
+                {
+                    TwistBone& entry = _listTwist.emplace_back();
+                    entry._name      = entryParams._bone;
+                    entry._weight    = entryParams._weight;
                 }
-                return bOk && reader.isOk();
+                return _axis.getLengthSquared() >= 0.5f || failParse( issues, "'axis' must not be zero" );
             }
 
             [[nodiscard]] bool bind( const RigBindContext& context ) override
@@ -951,7 +879,7 @@ namespace sw
             void evaluate( RigEvaluateContext& context ) override
             {
                 RigPoseBuffer&   pose  = *context._pPose;
-                const quaternion delta = ( _sourceReference.inverse() * pose.getLocalRotation( _source ) ).normalize();
+                const quaternion delta = ( _sourceReference.inverse() * pose.getLocalRotation( _source ) ).normalized();
                 quaternion       swing{};
                 quaternion       twist{};
                 delta.toSwingTwist( _axis, swing, twist );
@@ -959,11 +887,11 @@ namespace sw
                 for ( const TwistBone& entry : _listTwist )
                 {
                     const quaternion share = quaternion::makeFromAxisAngle( _axis, angle * entry._weight );
-                    pose.setLocalRotation( entry._bone, ( pose.getLocalRotation( entry._bone ) * share ).normalize() );
+                    pose.setLocalRotation( entry._bone, ( pose.getLocalRotation( entry._bone ) * share ).normalized() );
                 }
                 // 조상이 더 돈 만큼 소스의 로컬 앞(부모 쪽)에서 되돌린다. 손의 모델 방향이 그대로 남는다.
                 const quaternion ancestorShare = quaternion::makeFromAxisAngle( _axis, -angle * _ancestorWeight );
-                pose.setLocalRotation( _source, ( ancestorShare * pose.getLocalRotation( _source ) ).normalize() );
+                pose.setLocalRotation( _source, ( ancestorShare * pose.getLocalRotation( _source ) ).normalized() );
             }
 
             void collectWrittenBones( vector<uint32>& inoutListBone ) const override
@@ -1002,18 +930,12 @@ namespace sw
         public:
             unique_ptr<RigNode> clone() const override { return make_unique<RigScaleBoneNode>( *this ); }
 
-            [[nodiscard]] bool parse( RigXMLReader& reader ) override
+            [[nodiscard]] bool parse( const XMLNode& element, ValidationContext& issues ) override
             {
-
-                const auto [params, bOk]  = reader.readProperties<RigScaleBoneParams>();
-                _params                   = params;
-                const bool bNegativeScale = _params._scale._x < 0.0f || _params._scale._y < 0.0f || _params._scale._z < 0.0f;
-                if ( bOk && bNegativeScale )
-                {
-                    reader.fail( "'scale' must not be negative" );
+                if ( readParams( element, issues, _params ) == false )
                     return false;
-                }
-                return bOk;
+                const bool bNegativeScale = _params._scale._x < 0.0f || _params._scale._y < 0.0f || _params._scale._z < 0.0f;
+                return bNegativeScale == false || failParse( issues, "'scale' must not be negative" );
             }
 
             [[nodiscard]] bool bind( const RigBindContext& context ) override { return context.findBone( _params._bone, _bone ); }
@@ -1034,33 +956,32 @@ namespace sw
         };
         /**
          * @brief 2 본 IK(팔, 다리, 손 IK)입니다. 키는 `root`, `mid`, `end`, `target`, `pole`(대상, 선택), `match_rotation`(끝 본 회전을 대상 회전으로 맞춤),
-         *        `keep_end_rotation`(기본 true, 끝 본의 모델 회전을 애니메이션 값으로 유지)입니다.
+         *        `keep_end_rotation`(기본 true, 끝 본의 모델 회전을 애니메이션 값으로 유지), `bend_direction` · `soft_ratio`(`RigLimbSolveParams`)입니다.
          * @details 왼손을 무기 손잡이 소켓에 붙이려면 `target` 을 무기 유닛의 `Grip` 소켓(space = 오른손)으로 두고 `match_rotation` 을 켠다. 그러면 손이 손잡이 방향으로 돈다.
          *          손을 벽 · 난간에 짚게 하려면 `target` 을 접촉 대상(`trace_from` — `RigTargetKind::Trace`)으로 둔다. 대상 가중치(닿고 놓을 때 `blend_speed` 로 오르내린다)만큼
          *          목표가 애니메이션 손 자리에서 접촉점으로 옮겨 가므로 손이 튀지 않는다.
          */
-        class RigTwoBoneIKNode final : public RigNode
+        class RigTwoBoneIKNode final : public RigReachIKNode
         {
         public:
             unique_ptr<RigNode> clone() const override { return make_unique<RigTwoBoneIKNode>( *this ); }
 
-            [[nodiscard]] bool parse( RigXMLReader& reader ) override
+            [[nodiscard]] bool parse( const XMLNode& element, ValidationContext& issues ) override
             {
-
-                auto [params, bOk] = reader.readProperties<RigTwoBoneIKParams>();
-                _params            = params;
-                _limb._rootName    = _params._root;
-                _limb._midName     = _params._mid;
-                _limb._endName     = _params._end;
-                return bOk;
+                const bool bRead = readParams( element, issues, _params, _solveParams );
+                _limb._rootName  = _params._root;
+                _limb._midName   = _params._mid;
+                _limb._endName   = _params._end;
+                return bRead;
             }
 
             [[nodiscard]] bool bind( const RigBindContext& context ) override
             {
-                if ( _limb.bind( context ) == false || context.findTarget( _params._target, _target ) == false )
+                if ( _limb.bind( context ) == false || context.tryGetTarget( _params._target, _target ) == false )
                     return false;
+                _limb.bindSolve( context, _solveParams );
                 _pole = MathUtil::kMaxUInt32;
-                if ( _params._pole.empty() == false && context.findTarget( _params._pole, _pole ) == false )
+                if ( _params._pole.empty() == false && context.tryGetTarget( _params._pole, _pole ) == false )
                     return false;
                 return true;
             }
@@ -1069,7 +990,7 @@ namespace sw
             {
                 RigPoseBuffer& pose = *context._pPose;
                 RigidTransform target{};
-                if ( context._pInstance->resolveTarget( _target, pose, target ) == false )
+                if ( context._pInstance->tryResolveTarget( _target, pose, target ) == false )
                     return;
                 const float32 targetWeight = context._pInstance->getTargetWeight( _target );
                 if ( targetWeight < 1.0f )
@@ -1079,9 +1000,9 @@ namespace sw
                     target._rotation             = quaternion::slerp( endAnimated, target._rotation, targetWeight );
                 }
                 RigidTransform   pole{};
-                const bool       bPole     = _pole != MathUtil::kMaxUInt32 && context._pInstance->resolveTarget( _pole, pose, pole );
+                const bool       bPole     = _pole != MathUtil::kMaxUInt32 && context._pInstance->tryResolveTarget( _pole, pose, pole );
                 const quaternion endBefore = pose.getModelRotation( _limb._end );
-                (void)RigIKSolver::solveTwoBone( pose, _limb._root, _limb._mid, _limb._end, target._position, bPole ? &pole._position : nullptr, *context._pSpace );
+                (void)RigIKSolver::solveTwoBone( pose, _limb._root, _limb._mid, _limb._end, target._position, bPole ? &pole._position : nullptr, _limb._solve, *context._pSpace );
                 _reachError = ( pose.getModelPosition( _limb._end ) - target._position ).getLength();
                 if ( _params._bMatchRotation )
                     pose.setModelRotation( _limb._end, target._rotation );
@@ -1091,93 +1012,47 @@ namespace sw
 
             void collectWrittenBones( vector<uint32>& inoutListBone ) const override { _limb.appendBones( inoutListBone ); }
 
-            void prepare( const RigPrepareContext& /*context*/ ) override
-            {
-                _outputReachError = _reachError; // 게임 스레드 사본 — 지난 평가의 값(`getOutputValue`)
-            }
-
-        protected:
-            /**
-             * @brief 출력: `reach_error`(지난 평가에서 풀이 뒤 끝 본과 목표 사이 거리, 미터 · 팔이 닿지 않으면 0 보다 크다).
-             * @details 손이 총 손잡이 · 받침에 닿는지를 사진 대신 값으로 본다(시나리오 감시). 언리얼 Two Bone IK 의 닿음 디버그 자리다.
-             */
-            span<const RigOutputPin> getOutputPins() const override
-            {
-                static constexpr RigOutputPin kArrPin[] = {
-                    { "reach_error" },
-                };
-                return kArrPin;
-            }
-            bool readOutput( const RigOutputPinRef& /*ref*/, float32& outValue ) const override
-            {
-                // 핀이 하나다
-                outValue = _outputReachError;
-                return true;
-            }
-
         private:
-            RigTwoBoneIKParams            _params{}; ///< 파일 키 · 기본값 · 범위(RigNodeParams.h)
+            RigTwoBoneIKParams            _params{};      ///< 파일 키 · 기본값 · 범위(RigNodeParams.h)
+            RigLimbSolveParams            _solveParams{}; ///< 같은 요소의 풀이 칸(묶을 때 `_limb._solve` 로 옮긴다)
             RigIKNodesInternal::LimbBones _limb{};
             uint32                        _target{ 0 };
             uint32                        _pole{ MathUtil::kMaxUInt32 };
-            float32                       _reachError{ 0.0f };       ///< 지난 평가의 끝 본 ↔ 목표 거리(워커가 쓴다)
-            float32                       _outputReachError{ 0.0f }; ///< 게임 스레드 사본(`prepare` 가 옮긴다)
         };
 
         /**
          * @brief 사슬 IK(FABRIK 또는 CCD)입니다. 키는 `bones`(루트에서 끝으로), `target`, `iterations`, `tolerance`, `max_step_degrees`(CCD), `limits`, `match_rotation` 입니다.
          */
-        class RigChainIKNode final : public RigNode
+        class RigChainIKNode final : public RigReachIKNode
         {
         public:
             /** @brief FABRIK 인지 CCD 인지는 만들 때 정한다(종류 표 `RigNodeType::create<RigChainIKNode, true>` 가 FABRIK). */
             explicit RigChainIKNode( bool bFABRIK )
-                : RigNode{}
+                : RigReachIKNode{}
                 , _bFABRIK{ bFABRIK ? SW_TRUE : SW_FALSE }
             {
             }
 
             unique_ptr<RigNode> clone() const override { return make_unique<RigChainIKNode>( *this ); }
 
-            [[nodiscard]] bool parse( RigXMLReader& reader ) override
+            [[nodiscard]] bool parse( const XMLNode& element, ValidationContext& issues ) override
             {
-
                 // 한 관절의 회전 상한은 CCD 만 받는다 — FABRIK 은 사슬 공통 칸만 읽는다(그 키를 적으면 모르는 키다).
-                bool bOk = false;
-                if ( _bFABRIK == SW_TRUE )
-                {
-                    auto [params, bRead]                      = reader.readProperties<RigChainIKParams>();
-                    static_cast<RigChainIKParams&>( _params ) = params;
-                    bOk                                       = bRead;
-                }
-                else
-                {
-                    auto [params, bRead] = reader.readProperties<RigCCDChainParams>();
-                    _params              = params;
-                    bOk                  = bRead;
-                }
+                const bool bRead = _bFABRIK == SW_TRUE ? readParams( element, issues, static_cast<RigChainIKParams&>( _params ) ) : readParams( element, issues, _params );
+                if ( bRead == false || RigIKNodesInternal::parseLimits( _params._listLimit, issues, _listNamedLimit ) == false )
+                    return false;
                 _settings._iterationCount = _params._iterations;
                 _settings._tolerance      = _params._tolerance;
                 _settings._maxStepAngle   = _params._maxStep.radians();
-                bOk                       = reader.readNameList( "bones", Requirement::Required, _listBoneName ) && bOk;
-                bOk                       = bOk && RigIKNodesInternal::parseLimits( reader, _listNamedLimit );
-                if ( bOk && _listBoneName.size() < 2 )
-                {
-                    reader.fail( "'bones' needs at least two bones" );
-                    return false;
-                }
-                const bool bFABRIKTooLong = _bFABRIK == SW_TRUE && _listBoneName.size() > RigIKSolver::kMaxChainBone;
-                if ( bOk && bFABRIKTooLong )
-                {
-                    reader.fail( "'bones' has more bones than a FABRIK chain holds (RigIKSolver::kMaxChainBone)" );
-                    return false;
-                }
-                return bOk;
+                if ( _params._listBone.size() < 2 )
+                    return failParse( issues, "'bones' needs at least two bones" );
+                const bool bFABRIKTooLong = _bFABRIK == SW_TRUE && _params._listBone.size() > RigIKSolver::kMaxChainBone;
+                return bFABRIKTooLong == false || failParse( issues, "'bones' has more bones than a FABRIK chain holds (RigIKSolver::kMaxChainBone)" );
             }
 
             [[nodiscard]] bool bind( const RigBindContext& context ) override
             {
-                return context.findBones( _listBoneName, _listBone, true ) && context.findTarget( _params._target, _target ) &&
+                return context.findBones( _params._listBone, _listBone, true ) && context.tryGetTarget( _params._target, _target ) &&
                        RigIKNodesInternal::bindLimits( context, _listNamedLimit, _listBone, _listLimit );
             }
 
@@ -1185,12 +1060,13 @@ namespace sw
             {
                 RigPoseBuffer& pose = *context._pPose;
                 RigidTransform target{};
-                if ( context._pInstance->resolveTarget( _target, pose, target ) == false )
+                if ( context._pInstance->tryResolveTarget( _target, pose, target ) == false )
                     return;
                 if ( _bFABRIK == SW_TRUE )
                     (void)RigIKSolver::solveFABRIK( pose, _listBone, target._position, _listLimit, _settings, *context._pSpace );
                 else
                     (void)RigIKSolver::solveCCD( pose, _listBone, target._position, _listLimit, _settings, *context._pSpace );
+                _reachError = ( pose.getModelPosition( _listBone.back() ) - target._position ).getLength();
                 if ( _params._bMatchRotation )
                     pose.setModelRotation( _listBone.back(), target._rotation );
             }
@@ -1199,7 +1075,6 @@ namespace sw
 
         private:
             RigCCDChainParams                           _params{}; ///< 파일 키 · 기본값 · 범위(RigNodeParams.h)
-            vector<hashed_string>                       _listBoneName{};
             vector<RigIKNodesInternal::NamedJointLimit> _listNamedLimit{};
             vector<uint32>                              _listBone{};
             vector<RigJointLimit>                       _listLimit{};
@@ -1210,51 +1085,51 @@ namespace sw
 
         /**
          * @brief 조준과 시선(Aim, LookAt)입니다. 키는 `bone`, `target`, `aim_axis`(본 로컬, 기본 +Z), `max_degrees`(애니메이션 방향에서 벗어날 수 있는 상한),
-         *        `chain`(`[{ "bone", "weight", "max_degrees" }]`, 조준 본의 조상들이 루트 쪽부터 회전을 나눠 받음 — 본마다 상한이 따로다)입니다.
+         *        `chain`(`[{ "bone", "weight", "max_degrees" }]`, 조준 본의 조상들이 루트 쪽부터 회전을 나눠 받음 — 본마다 상한이 따로다),
+         *        `offset`(겨누는 선이 나가는 점 — 눈 · 총구), `up_axis`(조준 뒤 모델의 위를 향하게 둘 축)입니다.
          * @details 등뼈 → 목 → 머리 순으로 남은 회전의 몫을 받고, 본 하나가 상한에 막히면 남은 몫은 다음 본이 받는다(마지막 조준 본이 나머지를 맡는다).
-         *          언리얼 Look At · Control Rig Aim 체인과 같은 분배다.
+         *          언리얼 Look At · Control Rig Aim 체인과 같은 분배다. `offset` · `up_axis` 는 ozz `IKAimJob` 의 offset · up 과 같은 풀이다(`RigIKSolver::computeOffsetAimAxis` · `alignUpAxis`).
          */
         class RigAimNode final : public RigNode
         {
         public:
             unique_ptr<RigNode> clone() const override { return make_unique<RigAimNode>( *this ); }
 
-            [[nodiscard]] bool parse( RigXMLReader& reader ) override
+            [[nodiscard]] bool parse( const XMLNode& element, ValidationContext& issues ) override
             {
-
-                auto [params, bOk]     = reader.readProperties<RigAimParams>(); // 0..180 도는 PROPERTY 가 본다
-                _params                = params;
-                _maxAngle              = _params._maxAngle.radians();
-                _aimAxis               = _params._aimAxis.normalize();
-                const RigXMLList chain = reader.readArray( "chain", Requirement::Optional );
-                for ( size_t index = 0; bOk && chain.isValid() && index < chain.size(); ++index )
-                {
-                    RigXMLReader entryReader( chain.at( index ), reader.getIssues() );
-                    auto [entryParams, bEntryRead] = entryReader.readProperties<RigAimChainParams>();
-                    bOk                            = entryReader.finish() && bEntryRead;
-                    ChainEntry entry{};
-                    entry._name     = entryParams._bone;
-                    entry._weight   = entryParams._weight;
-                    entry._maxAngle = entryParams._maxAngle.radians();
-                    _listChain.push_back( entry );
-                }
-                if ( bOk && _aimAxis.getLengthSquared() < 0.5f )
-                {
-                    reader.fail( "'aim_axis' must not be zero" );
+                if ( readParams( element, issues, _params ) == false )
                     return false;
+                _maxAngle = _params._maxAngle.radians();
+                _aimAxis  = _params._aimAxis.normalized();
+                for ( const RigAimChainParams& entryParams : _params._listChain )
+                {
+                    ChainEntry& entry = _listChain.emplace_back();
+                    entry._name       = entryParams._bone;
+                    entry._weight     = entryParams._weight;
+                    entry._maxAngle   = entryParams._maxAngle.radians();
                 }
-                return bOk && reader.isOk();
+                if ( _aimAxis.getLengthSquared() < 0.5f )
+                    return failParse( issues, "'aim_axis' must not be zero" );
+                // 나란한 위 축은 조준 방향 둘레로 돌려도 움직이지 않아 정렬이 말없이 꺼진다.
+                const float3 upAxis      = _params._upAxis.normalized();
+                const bool   bUpAlongAim = upAxis.getLengthSquared() > 0.0f && upAxis.cross( _aimAxis ).getLengthSquared() < MathUtil::kEpsilon;
+                return bUpAlongAim == false || failParse( issues, "'up_axis' must not be parallel to 'aim_axis'" );
             }
 
             [[nodiscard]] bool bind( const RigBindContext& context ) override
             {
-                if ( context.findBone( _params._bone, _bone ) == false || context.findTarget( _params._target, _target ) == false )
+                if ( context.findBone( _params._bone, _bone ) == false || context.tryGetTarget( _params._target, _target ) == false )
                     return false;
+                _offset = _params._offset;
+                _upAxis = _params._upAxis.normalized(); // 0 벡터는 0 으로 남는다(위 축 없음)
                 if ( _params._bAimAxisInModel )
                 {
-                    // 모델 공간 축을 레퍼런스 포즈의 본 로컬 축으로 바꾼다. 원형(`_params`)의 축은 그대로 두어 다시 묶어도 같은 값이다.
+                    // 모델 공간 축 · 오프셋을 레퍼런스 포즈의 본 로컬 값으로 바꾼다. 원형(`_params`)의 값은 그대로 두어 다시 묶어도 같은 값이다.
                     const vector<float4x4>& listReference = context._pSkeleton->getReferenceModel();
-                    _aimAxis                              = float3::transform( _params._aimAxis.normalize(), listReference[_bone].getRotationLossy().inverse() ).normalize();
+                    const quaternion        boneFromModel = listReference[_bone].getRotationLossy().inverse();
+                    _aimAxis                              = float3::transform( _params._aimAxis.normalized(), boneFromModel ).normalized();
+                    _offset                               = float3::transform( _offset, boneFromModel );
+                    _upAxis                               = float3::transform( _upAxis, boneFromModel );
                 }
                 for ( ChainEntry& entry : _listChain )
                 {
@@ -1269,12 +1144,21 @@ namespace sw
                 RigPoseBuffer&       pose  = *context._pPose;
                 const RigSolveSpace& space = *context._pSpace;
                 RigidTransform       target{};
-                if ( context._pInstance->resolveTarget( _target, pose, target ) == false )
+                if ( context._pInstance->tryResolveTarget( _target, pose, target ) == false )
                     return;
                 // 상한은 애니메이션 방향 기준이다. 목표 방향을 그 원뿔 안으로 먼저 잘라 둔다.
                 const float3 bonePosition = pose.getModelPosition( _bone );
-                const float3 animated     = space.projectVector( float3::transform( _aimAxis, pose.getModelRotation( _bone ) ) ).normalize();
                 const float3 toTarget     = space.projectVector( target._position - bonePosition );
+                // 오프셋(눈 · 총구)이 있으면 본 원점에서 겨눌 방향이 목표 거리에 따라 달라진다 — 그 방향을 조준 축으로 쓴다. 오프셋이 없으면 `_aimAxis` 그대로다.
+                float3 offset = float3::multiply( _offset, pose.getModelScale( _bone ) );
+                if ( space._bPlanar == SW_TRUE )
+                {
+                    // 평면 밖 성분은 목표 거리(평면에 내린 값)와 견줄 수 없다. 사슬도 평면 법선 둘레로만 돌아 아래에서 다시 구할 때도 이 값이 맞다.
+                    const quaternion boneRotation = pose.getModelRotation( _bone );
+                    offset                        = float3::transform( space.projectVector( float3::transform( offset, boneRotation ) ), boneRotation.inverse() );
+                }
+                const float3 aimAxis  = RigIKSolver::computeOffsetAimAxis( _aimAxis, offset, toTarget.getLength() );
+                const float3 animated = space.projectVector( float3::transform( aimAxis, pose.getModelRotation( _bone ) ) ).normalized();
                 if ( animated.getLengthSquared() < 0.5f || toTarget.getLengthSquared() < 1e-8f )
                     return;
                 const float32    distance = toTarget.getLength();
@@ -1283,7 +1167,7 @@ namespace sw
 
                 for ( const ChainEntry& entry : _listChain )
                 {
-                    const float3 currentAim = space.projectVector( float3::transform( _aimAxis, pose.getModelRotation( _bone ) ) );
+                    const float3 currentAim = space.projectVector( float3::transform( aimAxis, pose.getModelRotation( _bone ) ) );
                     const float3 desired    = space.projectVector( aimPoint - pose.getModelPosition( _bone ) );
                     if ( currentAim.getLengthSquared() < 1e-8f || desired.getLengthSquared() < 1e-8f )
                         continue;
@@ -1291,7 +1175,12 @@ namespace sw
                     pose.rotateModel( entry._bone,
                                       quaternion::rotateTowards( quaternion::Identity, quaternion::slerp( quaternion::Identity, delta, entry._weight ), entry._maxAngle ) );
                 }
-                (void)RigIKSolver::aimBone( pose, _bone, _aimAxis, aimPoint, MathUtil::kPi, 1.0f, space );
+                // 사슬이 조준 본을 옮겼으면 목표까지의 거리가 달라졌다 — 오프셋 조준 축을 지금 거리로 다시 구한다.
+                const float3 finalAxis = RigIKSolver::computeOffsetAimAxis( _aimAxis, offset, ( aimPoint - pose.getModelPosition( _bone ) ).getLength() );
+                (void)RigIKSolver::aimBone( pose, _bone, finalAxis, aimPoint, MathUtil::kPi, 1.0f, space );
+                const bool bAlignUp = _upAxis.getLengthSquared() > MathUtil::kEpsilon && space._bPlanar == SW_FALSE;
+                if ( bAlignUp )
+                    (void)RigIKSolver::alignUpAxis( pose, _bone, finalAxis, _upAxis, float3::UnitY );
             }
 
             void collectWrittenBones( vector<uint32>& inoutListBone ) const override
@@ -1315,6 +1204,8 @@ namespace sw
 
             vector<ChainEntry> _listChain{};
             float3             _aimAxis{ 0.0f, 0.0f, 1.0f };
+            float3             _offset{}; ///< 겨누는 선이 나가는 점(본 로컬). `bind` 가 채운다
+            float3             _upAxis{}; ///< 모델의 위를 향하게 둘 본 로컬 축(0 이면 없음). `bind` 가 채운다
             float32            _maxAngle{ MathUtil::kPi };
             uint32             _bone{ 0 };
             uint32             _target{ 0 };
@@ -1322,7 +1213,8 @@ namespace sw
 
         /**
          * @brief 발 디딤(Foot Placement)입니다. 키는 `pelvis`, `feet`(`[{ "root", "mid", "end" }]`), `trace_up`, `trace_down`, `max_pelvis_drop`, `max_raise`,
-         *        `interp_speed`(초당 따라잡는 비율), `align_to_normal`, `max_align_degrees` 입니다.
+         *        `interp_speed`(초당 따라잡는 비율), `align_to_normal`, `max_align_degrees`, `high_step_gain`, `bend_direction` · `soft_ratio`(`RigLimbSolveParams`)입니다.
+         *        몸 입력의 눌린 깊이만큼 발 기준면이 낮아집니다.
          * @details 게임 스레드 준비 단계에서 발마다(지난 평가의 애니메이션 발 위치) 위에서 아래로 땅 광선을 쏜다. 평가에서는 발마다 땅 높이(유닛 바닥 기준)를
          *          부드럽게 따라가고, 낮은 쪽만큼 골반을 내린 뒤, 2 본 IK 로 발을 땅에 올리고 법선에 맞춰 돌린다. 언리얼의 Foot Placement 와 Leg IK 에 해당한다.
          *          체형(본 비율)이 다리 길이를 바꾸면 애니메이션의 디딘 발이 그만큼 땅 아래 · 위에 온다 — 다리 길이 비(지금 포즈의 마디 길이 ÷ 레퍼런스)만큼
@@ -1333,14 +1225,12 @@ namespace sw
         public:
             unique_ptr<RigNode> clone() const override { return make_unique<RigFootPlacementNode>( *this ); }
 
-            [[nodiscard]] bool parse( RigXMLReader& reader ) override
+            [[nodiscard]] bool parse( const XMLNode& element, ValidationContext& issues ) override
             {
-
-                auto [params, bOk] = reader.readProperties<RigFootPlacementParams>();
-                _params            = params;
-                _maxAlignAngle     = _params._maxAlignAngle.radians();
-                bOk                = RigIKNodesInternal::parseLegs( reader, _listFoot ) && bOk;
-                return bOk && reader.isOk();
+                const bool bRead = readParams( element, issues, _params, _solveParams );
+                _maxAlignAngle   = _params._maxAlignAngle.radians();
+                RigIKNodesInternal::appendLegs( _params._listFoot, _listFoot );
+                return bRead;
             }
 
             [[nodiscard]] bool bind( const RigBindContext& context ) override
@@ -1352,6 +1242,7 @@ namespace sw
                 {
                     if ( foot.bind( context ) == false )
                         return false;
+                    foot.bindSolve( context, _solveParams );
                     foot._animatedModel = listReference[foot._end].getTranslation();
                     // 디딘 발의 발목 높이 — 발바닥 틈(`sole_gap`)의 기준이다. 엉덩 관절 높이는 쉬는 자세의 다리 길이 보정(`rest_leg_lift`)의 기준이다.
                     foot._referenceAnkleY = foot._animatedModel._y;
@@ -1362,22 +1253,25 @@ namespace sw
 
             void prepare( const RigPrepareContext& context ) override
             {
-                const float3 up = float3::transformVector( float3::UnitY, context._worldFromModel ).normalize();
-                float4x4     modelFromWorld{};
-                bool         bInverted = false; // 땅 질의가 없거나 닿는 발이 없는 프레임은 4x4 역행렬을 풀지 않는다
+                float3        up      = float3::transformVector( float3::UnitY, context._worldFromModel );
+                const float32 upScale = up.getLength();
+                _modelPerWorld        = upScale > MathUtil::kEpsilon ? 1.0f / upScale : 1.0f; // 눌린 깊이(월드 m)를 모델 공간으로
+                up                    = up.normalized();
+                float4x4 modelFromWorld{};
+                bool     bInverted = false; // 땅 질의가 없거나 닿는 발이 없는 프레임은 4x4 역행렬을 풀지 않는다
                 // 출력 사본은 게임 스레드에서만 쓴다 — 지난 평가의 골반 · 발 높이(`getOutputValue`).
-                output( OutputPin::PelvisOffset ) = _pelvisOffset;
-                output( OutputPin::FootLift )     = _footLift;
-                output( OutputPin::LegLift )      = _legLift;
-                output( OutputPin::RestLegLift )  = _restLegLift;
-                output( OutputPin::SoleGap )      = _soleGap;
-                output( OutputPin::SoleGapPeak )  = MathUtil::max( _soleGapPeak, _soleGapPeakPrevious );
-                uint32 hitCount                   = 0;
+                getOutputValue( OutputPin::PelvisOffset ) = _pelvisOffset;
+                getOutputValue( OutputPin::FootLift )     = _footLift;
+                getOutputValue( OutputPin::LegLift )      = _legLift;
+                getOutputValue( OutputPin::RestLegLift )  = _restLegLift;
+                getOutputValue( OutputPin::SoleGap )      = _soleGap;
+                getOutputValue( OutputPin::SoleGapPeak )  = MathUtil::max( _soleGapPeak, _soleGapPeakPrevious );
+                uint32 hitCount                           = 0;
                 for ( const Foot& foot : _listFoot )
                 {
                     hitCount += foot._bHit == SW_TRUE ? 1u : 0u;
                 }
-                output( OutputPin::GroundHits ) = static_cast<float32>( hitCount );
+                getOutputValue( OutputPin::GroundHits ) = static_cast<float32>( hitCount );
                 for ( Foot& foot : _listFoot )
                 {
                     foot._outputOffset = foot._offset;
@@ -1402,7 +1296,7 @@ namespace sw
                         bInverted      = true;
                     }
                     foot._hitModel    = float3::transform( hit._position, modelFromWorld );
-                    foot._normalModel = float3::transformVector( hit._normal, modelFromWorld ).normalize();
+                    foot._normalModel = float3::transformVector( hit._normal, modelFromWorld ).normalized();
                     foot._bHit        = SW_TRUE;
                 }
             }
@@ -1436,13 +1330,16 @@ namespace sw
                 }
                 _legLift     = _listFoot.empty() ? 0.0f : legLiftSum / static_cast<float32>( _listFoot.size() );
                 _restLegLift = _listFoot.empty() ? 0.0f : restLiftSum / static_cast<float32>( _listFoot.size() );
+                // 눌린 눈 · 모래는 땅 광선이 맞히는 바닥보다 낮게 그려진다 — 발 기준면을 그만큼 낮춘다(광선이 없어도).
+                const float32 sink = context._pInstance->getBodyInput().getGroundSink() * _modelPerWorld;
                 for ( Foot& foot : _listFoot )
                 {
-                    foot._animatedModel = pose.getModelPosition( foot._end ) + float3{ 0.0f, foot._legLift, 0.0f };
-                    const float32 goal  = ( foot._bHit == SW_TRUE ) ? MathUtil::clamp( foot._hitModel._y, -_params._maxPelvisDrop, _params._maxRaise ) : 0.0f;
-                    foot._offset        = foot._bInitialized == SW_TRUE ? MathUtil::lerp( foot._offset, goal, blend ) : goal;
-                    foot._bInitialized  = SW_TRUE;
-                    lowest              = MathUtil::min( lowest, foot._offset );
+                    foot._animatedModel  = pose.getModelPosition( foot._end ) + float3{ 0.0f, foot._legLift, 0.0f };
+                    const float32 ground = ( foot._bHit == SW_TRUE ? foot._hitModel._y : 0.0f ) - sink;
+                    const float32 goal   = MathUtil::clamp( ground, -_params._maxPelvisDrop, _params._maxRaise );
+                    foot._offset         = foot._bInitialized == SW_TRUE ? MathUtil::lerp( foot._offset, goal, blend ) : goal;
+                    foot._bInitialized   = SW_TRUE;
+                    lowest               = MathUtil::min( lowest, foot._offset );
                 }
                 // 골반은 가장 낮은 발만큼 내린다. 높은 쪽 발은 무릎을 굽혀 올린다.
                 const float32 pelvisGoal = MathUtil::max( lowest, -_params._maxPelvisDrop );
@@ -1454,20 +1351,24 @@ namespace sw
                 _footLift          = lift;
                 pose.setModelPosition( _pelvis, pose.getModelPosition( _pelvis ) + float3{ 0.0f, _pelvisOffset + lift + _legLift, 0.0f } );
 
+                const float32 stepGain = context._pInstance->getBodyInput().getHighStep() * _params._highStepGain;
                 for ( const Foot& foot : _listFoot )
                 {
                     const quaternion footRotation = pose.getModelRotation( foot._end );
-                    const float3     goal         = foot._animatedModel + float3{ 0.0f, foot._offset + lift, 0.0f };
-                    (void)RigIKSolver::solveTwoBone( pose, foot._root, foot._mid, foot._end, goal, nullptr, *context._pSpace );
+                    // 든 발(애니메이션 발목이 디딘 높이보다 위)만 헤치는 정도만큼 더 든다 — 디딘 발은 그대로라 걸음 위상을 따로 읽지 않는다.
+                    const float32 swing = MathUtil::max( foot._animatedModel._y - ( foot._referenceAnkleY + foot._legLift ), 0.0f );
+                    const float32 raise = MathUtil::min( swing * stepGain, _params._maxRaise );
+                    const float3  goal  = foot._animatedModel + float3{ 0.0f, foot._offset + lift + raise, 0.0f };
+                    (void)RigIKSolver::solveTwoBone( pose, foot._root, foot._mid, foot._end, goal, nullptr, foot._solve, *context._pSpace );
                     quaternion aligned = footRotation;
                     if ( _params._bAlignToNormal && foot._bHit == SW_TRUE )
                     {
                         const quaternion tilt = quaternion::rotateTowards( quaternion::Identity, quaternion::fromToRotation( float3::UnitY, foot._normalModel ), _maxAlignAngle );
-                        aligned               = ( tilt * footRotation ).normalize();
+                        aligned               = ( tilt * footRotation ).normalized();
                     }
                     pose.setModelRotation( foot._end, aligned );
                 }
-                updateSoleGap( pose, lift, context._deltaSeconds );
+                updateSoleGap( pose, lift - sink, context._deltaSeconds ); // 눌린 기준면에서 잰다
             }
 
             void collectWrittenBones( vector<uint32>& inoutListBone ) const override
@@ -1554,10 +1455,10 @@ namespace sw
             };
 
             /** @brief 원소 없는 출력 핀의 게임 스레드 사본입니다(준비 단계가 지난 평가 값을 옮긴다). */
-            float32& output( OutputPin pin ) { return _arrOutput[static_cast<uint32>( pin )]; }
+            float32& getOutputValue( OutputPin pin ) { return _arrOutput[static_cast<uint32>( pin )]; }
 
         private:
-            static constexpr auto kArrOutputPin = makeKeyedEnumTable<OutputPin, RigOutputPin>( {
+            static constexpr auto kArrOutputPin = EnumArray<OutputPin, RigOutputPin>::makeKeyed( {
                 {OutputPin::PelvisOffset,     { "pelvis_offset" }},
                 {    OutputPin::FootLift,         { "foot_lift" }},
                 {  OutputPin::GroundHits,       { "ground_hits" }},
@@ -1568,7 +1469,8 @@ namespace sw
                 {  OutputPin::FootOffset, { "foot_offset", true }},
             } );
 
-            RigFootPlacementParams _params{}; ///< 파일 키 · 기본값 · 범위(RigNodeParams.h)
+            RigFootPlacementParams _params{};      ///< 파일 키 · 기본값 · 범위(RigNodeParams.h)
+            RigLimbSolveParams     _solveParams{}; ///< 같은 요소의 풀이 칸(묶을 때 발마다 `_solve` 로 옮긴다)
             struct Foot : RigIKNodesInternal::LimbBones
             {
                 float3  _animatedModel{};
@@ -1587,6 +1489,7 @@ namespace sw
             /// 원소 없는 핀(`FootOffset` 앞 줄)의 게임 스레드 사본. `ground_hits` 는 땅에 닿은 발 수, `sole_gap_peak` 는 두 칸의 최댓값이다
             float32 _arrOutput[static_cast<uint32>( OutputPin::FootOffset )]{};
             float32 _maxAlignAngle{ 0.5f };
+            float32 _modelPerWorld{ 1.0f }; ///< 월드 1 m 가 모델 공간에서 몇인지(준비 단계)
             float32 _pelvisOffset{ 0.0f };
             float32 _footLift{ 0.0f }; ///< 지난 평가가 건 굽 높이(몸 입력의 발 들림)
             float32 _legLift{ 0.0f };  ///< 지난 평가가 체형의 다리 길이로 골반에 더한 높이(발 평균)
@@ -1613,19 +1516,13 @@ namespace sw
         public:
             unique_ptr<RigNode> clone() const override { return make_unique<RigStrideWarpingNode>( *this ); }
 
-            [[nodiscard]] bool parse( RigXMLReader& reader ) override
+            [[nodiscard]] bool parse( const XMLNode& element, ValidationContext& issues ) override
             {
-
-                auto [params, bOk]          = reader.readProperties<RigStrideWarpingParams>(); // 골반 내림 >= 0 은 PROPERTY 가 본다
-                _params                     = params;
-                bOk                         = RigIKNodesInternal::parseLegs( reader, _listFoot ) && bOk;
-                const bool bScaleRangeValid = 0.0f < _params._minScale && _params._minScale <= _params._maxScale;
-                if ( bOk && bScaleRangeValid == false )
-                {
-                    reader.fail( "'min_scale' must be above 0 and not above 'max_scale'" );
+                if ( readParams( element, issues, _params ) == false )
                     return false;
-                }
-                return bOk && reader.isOk();
+                RigIKNodesInternal::appendLegs( _params._listFoot, _listFoot );
+                const bool bScaleRangeValid = 0.0f < _params._minScale && _params._minScale <= _params._maxScale;
+                return bScaleRangeValid || failParse( issues, "'min_scale' must be above 0 and not above 'max_scale'" );
             }
 
             [[nodiscard]] bool bind( const RigBindContext& context ) override
@@ -1685,7 +1582,7 @@ namespace sw
                 // 3) 발 — 2 본 IK 로 목표에 두고 애니메이션 발 회전을 지킨다.
                 for ( const Foot& foot : _listFoot )
                 {
-                    (void)RigIKSolver::solveTwoBone( pose, foot._root, foot._mid, foot._end, foot._goal, nullptr, *context._pSpace );
+                    (void)RigIKSolver::solveTwoBone( pose, foot._root, foot._mid, foot._end, foot._goal, nullptr, foot._solve, *context._pSpace );
                     pose.setModelRotation( foot._end, foot._rotation );
                 }
             }
@@ -1703,9 +1600,9 @@ namespace sw
             bool applyControl( const hashed_string& control, float32 value ) override
             {
                 // 게임이 프레임마다 넣으므로 이름은 한 번만 intern 한다.
-                static const hashed_string kStrideScale( "stride_scale" );
-                static const hashed_string kDirectionX( "direction_x" );
-                static const hashed_string kDirectionZ( "direction_z" );
+                static const hashed_string kStrideScale( RigStrideWarpingParams::kStrideScaleControl );
+                static const hashed_string kDirectionX( RigStrideWarpingParams::kDirectionXControl );
+                static const hashed_string kDirectionZ( RigStrideWarpingParams::kDirectionZControl );
                 if ( control == kStrideScale )
                     _strideScale = value;
                 else if ( control == kDirectionX )
@@ -1738,49 +1635,32 @@ namespace sw
          *          `pelvis_iterations`(기본 4), `max_pelvis_offset`(애니메이션 골반에서 옮길 수 있는 거리, 미터, 필수), `iterations` · `tolerance`(사슬 FABRIK)입니다.
          *          골반 풀이: 반복마다 사슬 루트에서 목표까지가 사슬 길이를 넘는 만큼(닿지 않는 거리)을 목표 쪽 벡터로 모아 가중 평균만큼 골반을 옮긴다.
          *          발 가중치를 크게 두면 발이 골반을 붙잡고, 손이 멀리 닿으려 하면 그만큼 몸이 기운다(언리얼 Full Body IK 의 골반 효과기 · 사슬 강성 자리).
-         *          회전 제한 · 척추 굽힘은 하지 않는다(필요하면 사슬에 척추 본을 넣는다).
+         *          회전 제한 · 척추 굽힘은 하지 않는다(필요하면 사슬에 척추 본을 넣는다). 출력 `reach_error` 는 사슬 가운데 가장 먼 것이다.
          */
-        class RigFullBodyIKNode final : public RigNode
+        class RigFullBodyIKNode final : public RigReachIKNode
         {
         public:
             unique_ptr<RigNode> clone() const override { return make_unique<RigFullBodyIKNode>( *this ); }
 
-            [[nodiscard]] bool parse( RigXMLReader& reader ) override
+            [[nodiscard]] bool parse( const XMLNode& element, ValidationContext& issues ) override
             {
-
-                auto [params, bOk]        = reader.readProperties<RigFullBodyIKParams>(); // 골반 오프셋 >= 0 은 PROPERTY 가 본다
-                _params                   = params;
+                if ( readParams( element, issues, _params ) == false )
+                    return false;
                 _settings._iterationCount = _params._iterations;
                 _settings._tolerance      = _params._tolerance;
-                const RigXMLList chains   = reader.readArray( "chains", Requirement::Required );
-                for ( size_t index = 0; bOk && chains.isValid() && index < chains.size(); ++index )
+                for ( const RigFullBodyChainParams& chainParams : _params._listChain )
                 {
-                    RigXMLReader chainReader( chains.at( index ), reader.getIssues() );
-                    auto [chainParams, bChainRead] = chainReader.readProperties<RigFullBodyChainParams>();
-                    Chain chain{};
-                    bOk                   = chainReader.readNameList( "bones", Requirement::Required, chain._listBoneName ) && bChainRead;
-                    bOk                   = chainReader.finish() && bOk;
+                    if ( chainParams._listBone.size() < 2 )
+                        return failParse( issues, "each chain needs at least two 'bones'" );
+                    if ( chainParams._listBone.size() > RigIKSolver::kMaxChainBone )
+                        return failParse( issues, "a chain has more 'bones' than a FABRIK chain holds (RigIKSolver::kMaxChainBone)" );
+                    Chain& chain          = _listChain.emplace_back();
+                    chain._listBoneName   = chainParams._listBone;
                     chain._targetName     = chainParams._target;
                     chain._pelvisWeight   = chainParams._weight;
                     chain._bMatchRotation = chainParams._bMatchRotation ? SW_TRUE : SW_FALSE;
-                    if ( bOk && chain._listBoneName.size() < 2 )
-                    {
-                        reader.fail( "each chain needs at least two 'bones'" );
-                        return false;
-                    }
-                    if ( bOk && chain._listBoneName.size() > RigIKSolver::kMaxChainBone )
-                    {
-                        reader.fail( "a chain has more 'bones' than a FABRIK chain holds (RigIKSolver::kMaxChainBone)" );
-                        return false;
-                    }
-                    _listChain.push_back( std::move( chain ) );
                 }
-                if ( bOk && _listChain.empty() )
-                {
-                    reader.fail( "'chains' must not be empty" );
-                    return false;
-                }
-                return bOk && reader.isOk();
+                return true;
             }
 
             [[nodiscard]] bool bind( const RigBindContext& context ) override
@@ -1789,7 +1669,7 @@ namespace sw
                     return false;
                 for ( Chain& chain : _listChain )
                 {
-                    if ( context.findBones( chain._listBoneName, chain._listBone, true ) == false || context.findTarget( chain._targetName, chain._target ) == false )
+                    if ( context.findBones( chain._listBoneName, chain._listBone, true ) == false || context.tryGetTarget( chain._targetName, chain._target ) == false )
                         return false;
                     // 골반을 옮겨 사슬 루트가 따라와야 한다 — 루트가 골반의 자손이 아니면 골반 풀이가 그 사슬에 닿지 않는다.
                     if ( context._pSkeleton->hasAncestor( chain._listBone[0], _pelvis ) == false )
@@ -1820,7 +1700,7 @@ namespace sw
                     float32 weightSum = 0.0f;
                     for ( Chain& chain : _listChain )
                     {
-                        chain._bHasTarget = context._pInstance->resolveTarget( chain._target, pose, chain._targetPose ) ? SW_TRUE : SW_FALSE;
+                        chain._bHasTarget = context._pInstance->tryResolveTarget( chain._target, pose, chain._targetPose ) ? SW_TRUE : SW_FALSE;
                         if ( chain._bHasTarget == SW_FALSE )
                             continue;
                         const float3  toTarget = context._pSpace->projectVector( chain._targetPose._position - pose.getModelPosition( chain._listBone[0] ) );
@@ -1841,11 +1721,13 @@ namespace sw
                         offset = offset * ( _params._maxPelvisOffset / offsetLength );
                     pose.setModelPosition( _pelvis, animatedPelvis + offset );
                 }
+                _reachError = 0.0f;
                 for ( Chain& chain : _listChain )
                 {
-                    if ( context._pInstance->resolveTarget( chain._target, pose, chain._targetPose ) == false )
+                    if ( context._pInstance->tryResolveTarget( chain._target, pose, chain._targetPose ) == false )
                         continue;
                     (void)RigIKSolver::solveFABRIK( pose, chain._listBone, chain._targetPose._position, span<const RigJointLimit>{}, _settings, *context._pSpace );
+                    _reachError = MathUtil::max( _reachError, ( pose.getModelPosition( chain._listBone.back() ) - chain._targetPose._position ).getLength() );
                     if ( chain._bMatchRotation == SW_TRUE )
                         pose.setModelRotation( chain._listBone.back(), chain._targetPose._rotation );
                 }
@@ -1880,50 +1762,41 @@ namespace sw
             uint32           _pelvis{ 0 };
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     bool RigIKNodes::registerNodes( RigNodeRegistrySubsystem& registry )
     {
         static constexpr RigNodeType kArrType[] = {
-            { "TwoBoneIK", &RigNodeType::create<RigTwoBoneIKNode> },
-            { "FABRIKChain", &RigNodeType::create<RigChainIKNode, true> },
-            { "CCDChain", &RigNodeType::create<RigChainIKNode, false> },
-            { "Aim", &RigNodeType::create<RigAimNode> },
-            { "FootPlacement", &RigNodeType::create<RigFootPlacementNode> },
-            { "StrideWarping", &RigNodeType::create<RigStrideWarpingNode> },
-            { "FullBodyIK", &RigNodeType::create<RigFullBodyIKNode> },
+            { "TwoBoneIK", &RigNodeType::create<RigTwoBoneIKNode>, R"(<item root="{bone2}" mid="{bone1}" end="{bone}" target="{target}" />)" },
+            { "FABRIKChain", &RigNodeType::create<RigChainIKNode, true>, R"(<item target="{target}"><bones><item>{bone2}</item><item>{bone1}</item><item>{bone}</item></bones></item>)" },
+            { "CCDChain", &RigNodeType::create<RigChainIKNode, false>, R"(<item target="{target}"><bones><item>{bone2}</item><item>{bone1}</item><item>{bone}</item></bones></item>)" },
+            { "Aim", &RigNodeType::create<RigAimNode>, R"(<item bone="{bone}" target="{target}" />)" },
+            { "FootPlacement", &RigNodeType::create<RigFootPlacementNode>, R"(<item pelvis="{bone3}"><feet><item root="{bone2}" mid="{bone1}" end="{bone}" /></feet></item>)" },
+            { "StrideWarping", &RigNodeType::create<RigStrideWarpingNode>, R"(<item pelvis="{bone3}" min_scale="0.5" max_scale="1.5" max_pelvis_drop="0.2"><feet><item root="{bone2}" mid="{bone1}" end="{bone}" /></feet></item>)" },
+            { "FullBodyIK", &RigNodeType::create<RigFullBodyIKNode>, R"(<item pelvis="{bone3}" max_pelvis_offset="0.2"><chains><item target="{target}"><bones><item>{bone2}</item><item>{bone1}</item><item>{bone}</item></bones></item></chains></item>)" },
         };
         return registry.registerNodes( kArrType );
     }
-} // namespace sw
 
-namespace sw
-{
     bool RigConstraintNodes::registerNodes( RigNodeRegistrySubsystem& registry )
     {
         static constexpr RigNodeType kArrType[] = {
-            { "CopyTransform", &RigNodeType::create<RigCopyTransformNode, RigCopyTransformNode::Mode::CopyTransform> },
-            { "Position", &RigNodeType::create<RigCopyTransformNode, RigCopyTransformNode::Mode::Position> },
-            { "Rotation", &RigNodeType::create<RigCopyTransformNode, RigCopyTransformNode::Mode::Rotation> },
-            { "ParentSwitch", &RigNodeType::create<RigParentSwitchNode> },
-            { "Distance", &RigNodeType::create<RigDistanceNode> },
-            { "LimitRotation", &RigNodeType::create<RigLimitRotationNode> },
-            { "TwistDistribution", &RigNodeType::create<RigTwistDistributionNode> },
-            { "ScaleBone", &RigNodeType::create<RigScaleBoneNode> },
+            { "CopyTransform", &RigNodeType::create<RigCopyTransformNode, RigCopyTransformNode::Mode::CopyTransform>, R"(<item bone="{bone}" target="{target}" />)" },
+            { "Position", &RigNodeType::create<RigCopyTransformNode, RigCopyTransformNode::Mode::Position>, R"(<item bone="{bone}" target="{target}" />)" },
+            { "Rotation", &RigNodeType::create<RigCopyTransformNode, RigCopyTransformNode::Mode::Rotation>, R"(<item bone="{bone}" target="{target}" />)" },
+            { "ParentSwitch", &RigNodeType::create<RigParentSwitchNode>, R"(<item bone="{bone}"><parents><item>{target}</item></parents></item>)" },
+            { "Distance", &RigNodeType::create<RigDistanceNode>, R"(<item bone="{bone}" target="{target}" max="1" />)" },
+            { "LimitRotation", &RigNodeType::create<RigLimitRotationNode>, R"(<item bone="{bone}" min_degrees="-45,-45,-45" max_degrees="45,45,45" />)" },
+            { "TwistDistribution", &RigNodeType::create<RigTwistDistributionNode>, R"(<item source="{bone}"><bones><item bone="{bone1}" weight="0.5" /></bones></item>)" },
+            { "ScaleBone", &RigNodeType::create<RigScaleBoneNode>, R"(<item bone="{bone}" scale="1,1,1" />)" },
         };
         return registry.registerNodes( kArrType );
     }
-} // namespace sw
 
-namespace sw
-{
     bool RigSecondaryNodes::registerNodes( RigNodeRegistrySubsystem& registry )
     {
         static constexpr RigNodeType kArrType[] = {
-            {"SpringChain", &RigNodeType::create<RigSpringChainNode>},
-            { "PoseDriver",  &RigNodeType::create<RigPoseDriverNode>},
+            {"SpringChain", &RigNodeType::create<RigSpringChainNode>,               R"(<item><bones><item>{bone1}</item><item>{bone}</item></bones></item>)"},
+            { "PoseDriver",  &RigNodeType::create<RigPoseDriverNode>, R"(<item driver="{bone}"><poses><item name="Pose" rotation="0,0,0" /></poses></item>)"},
         };
         return registry.registerNodes( kArrType );
     }

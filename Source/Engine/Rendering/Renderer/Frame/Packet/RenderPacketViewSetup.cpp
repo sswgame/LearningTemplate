@@ -4,6 +4,7 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/GlobalVariable/GlobalVariableManager.h"
+#include "Core/Log/LogOnce.h"
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
 
@@ -11,7 +12,8 @@
 #include "Engine/Platform/Window/PlatformThermal.h"
 #include "Engine/Rendering/Renderer/Frame/FrameRenderer.h"
 #include "Engine/Rendering/Renderer/Frame/Packet/RenderFramePacket.h"
-#include "Engine/Rendering/Renderer/Frame/View/RenderScaleAdjuster.h"
+#include "Engine/Rendering/Renderer/Frame/View/DynamicResolutionController.h"
+#include "Engine/Rendering/Renderer/Frame/View/RealtimeReflectionCapture.h"
 #include "Engine/Rendering/Renderer/Frame/View/RenderView.h"
 #include "Engine/Rendering/Renderer/Frame/View/RenderViewCollector.h"
 #include "Engine/Rendering/Renderer/Frame/View/RenderViewScheduler.h"
@@ -25,17 +27,16 @@ namespace sw
 {
     SW_GLOBAL_VARIABLE( bool, gv_autoRenderScale, false,
                         "자동 렌더 배율 — GPU 프레임 시간이 예산을 깨면 주 시점 렌더 배율을 한 단계씩 내리고 여유가 오래 가면 올린다 (gv_renderScale 에 곱해진다, 값은 EngineConfig _render._autoRenderScale)" );
-} // namespace sw
 
-namespace sw
-{
     RenderPacketViewSetup::RenderPacketViewSetup()
         : _renderViewScheduler{ nullptr }
+        , _reflectionCapture{ nullptr }
         , _renderViewClock{ 0.0 }
         , _lastHiddenViewCount{ 0 }
         , _lastOverflowViewCount{ 0 }
+        , _lastDrawnViewCount{ 0 }
         , _postProcessMaterials{}
-        , _renderScaleAdjuster{ nullptr }
+        , _dynamicResolutionController{ nullptr }
         , _lastAutoRenderScale{ 1.0f }
         , _forcedAutoRenderScale{ 0.0f }
         , _forcedThermalStatus{ ThermalStatus::Unknown }
@@ -55,11 +56,14 @@ namespace sw
     {
         if ( _renderViewScheduler == nullptr )
             _renderViewScheduler = make_unique<RenderViewScheduler>();
+        if ( _reflectionCapture == nullptr )
+            _reflectionCapture = make_unique<RealtimeReflectionCapture>();
     }
 
     void RenderPacketViewSetup::destroy()
     {
         _renderViewScheduler.reset();
+        _reflectionCapture.reset();
         _postProcessMaterials.releaseAll();
     }
 
@@ -73,7 +77,7 @@ namespace sw
         _postProcessMaterials.endFrame();
     }
 
-    float32 RenderPacketViewSetup::updateAutoRenderScale( const FrameRenderer* pFrameRenderer )
+    float32 RenderPacketViewSetup::updateDynamicResolution( const FrameRenderer* pFrameRenderer )
     {
         // 고정 값은 GPU 시간과 무관하게 단계를 만든다(언리얼 r.DynamicRes.TestScreenPercentage 자리 — 개발 도구가 건다). 조정기는 건드리지 않는다.
         if ( _forcedAutoRenderScale > 0.0f )
@@ -81,17 +85,17 @@ namespace sw
             _lastAutoRenderScale = MathUtil::min( 1.0f, _forcedAutoRenderScale );
             return _lastAutoRenderScale;
         }
-        _lastAutoRenderScale = computeAutoRenderScale( pFrameRenderer );
+        _lastAutoRenderScale = computeDynamicResolutionScale( pFrameRenderer );
         return _lastAutoRenderScale;
     }
 
-    float32 RenderPacketViewSetup::computeAutoRenderScale( const FrameRenderer* pFrameRenderer )
+    float32 RenderPacketViewSetup::computeDynamicResolutionScale( const FrameRenderer* pFrameRenderer )
     {
         if ( gv_autoRenderScale == false )
         {
             if ( _bAutoRenderScaleActive )
             {
-                _renderScaleAdjuster->reset();
+                _dynamicResolutionController->reset();
                 _bAutoRenderScaleActive = SW_FALSE;
             }
             return 1.0f;
@@ -99,34 +103,34 @@ namespace sw
         if ( _bAutoRenderScaleActive == false )
         {
             // 켤 때마다 엔진 설정의 지금 값(품질 단계 · 다시 읽기 반영)을 받는다. 값은 엔진 설정을 읽을 때 검사했다.
-            if ( _renderScaleAdjuster == nullptr )
-                _renderScaleAdjuster = make_unique<RenderScaleAdjuster>();
-            if ( _renderScaleAdjuster->configure( engine::getSubsystem<EngineConfig>()._render._autoRenderScale ) == false )
+            if ( _dynamicResolutionController == nullptr )
+                _dynamicResolutionController = make_unique<DynamicResolutionController>();
+            if ( _dynamicResolutionController->configure( engine::getSubsystem<EngineConfig>()._render._autoRenderScale ) == false )
                 return 1.0f; // 읽기가 검사했으니 오지 않는 길
             _bAutoRenderScaleActive = SW_TRUE;
         }
         // 열 제한은 GPU 시간보다 먼저 온다. 제한이 걸린 뒤 GPU 시간이 늘기를 기다리지 않고 예산과 상한을 바로 낮춘다.
-        const ThermalStatus thermalBefore = _renderScaleAdjuster->getThermalStatus();
+        const ThermalStatus thermalBefore = _dynamicResolutionController->getThermalStatus();
         const ThermalStatus thermal       = pollThermalStatus();
         if ( thermal != thermalBefore )
         {
-            _renderScaleAdjuster->setThermalStatus( thermal );
+            _dynamicResolutionController->setThermalStatus( thermal );
             SW_LOG_INFO_ID( "RenderPacketBuilder.ThermalStatus", "Thermal status %# -> %# (auto render scale cap %#)", getEnumName( thermalBefore ), getEnumName( thermal ),
-                            _renderScaleAdjuster->getMaxScale() );
+                            _dynamicResolutionController->getMaxScale() );
         }
         // 입력은 GPU 프레임 시간이다(벽시계는 vsync 에 묶여 여유가 서지 않는다). 시계가 없는 렌더러(테스트)는 표본이 없어 배율이 그대로다.
         if ( pFrameRenderer == nullptr )
-            return _renderScaleAdjuster->getScale();
-        const GPUFrameClock& clock = pFrameRenderer->getGPUFrameClock();
-        if ( _renderScaleAdjuster->applyClockState( clock.getState() ) == false )
+            return _dynamicResolutionController->getScale();
+        const GPUFrameTimer& clock = pFrameRenderer->getGPUFrameTimer();
+        if ( _dynamicResolutionController->applyTimerState( clock.getState() ) == false )
         {
             SW_LOG_ERROR_ID( "RenderPacketBuilder.AutoRenderScaleNoGPUTimestamps", "gv_autoRenderScale is on but the device has no GPU timestamps - auto render scale is turned off" );
             _bAutoRenderScaleActive = SW_FALSE;
             gv_autoRenderScale      = false;
             return 1.0f;
         }
-        const float32 before = _renderScaleAdjuster->getScale();
-        const float32 scale  = _renderScaleAdjuster->update( clock.getLatest() );
+        const float32 before = _dynamicResolutionController->getScale();
+        const float32 scale  = _dynamicResolutionController->update( clock.getLatest() );
         if ( scale != before )
             SW_LOG_INFO_ID( "RenderPacketBuilder.AutoRenderScale", "Auto render scale %# -> %#", before, scale );
         return scale;
@@ -150,13 +154,18 @@ namespace sw
         return previousCameraID != cameraID || previousOrigin != origin;
     }
 
+    uint32 RenderPacketViewSetup::computeMaxCameraViewCount( uint32 maxExtraViewCount, bool bCaptureView )
+    {
+        return bCaptureView && maxExtraViewCount > 1 ? maxExtraViewCount - 1 : maxExtraViewCount;
+    }
+
     RenderPacketMainView RenderPacketViewSetup::populateMainView( RenderFramePacket& packet, const FrameViewports& views, const ViewCameraProviderDelegate& sceneViewCameraProvider,
                                                                   Scene& activeScene, const FrameRenderer* pFrameRenderer )
     {
         const bool           bSceneMain = views.isSceneViewMain();
         RenderPacketMainView mainView;
         // 고르지 못하면 아래 게임 카메라 조회가 nullptr 이고, 주 시점 없는 프레임으로 한 번 알린다(`_bMissingCameraReported`).
-        activeScene.pickActiveGameCamera();
+        activeScene.resolveActiveGameCamera();
         // 핫 리로드 · 씬 전환 · 씬 틱이 GameObject 를 파괴했을 수 있으므로 여기서 조회한다. 씬 뷰 카메라는 씬 뷰가 있을 때만 묻는다.
         CameraComponent* pSceneViewCamera = ( views._scene.isValid() && sceneViewCameraProvider.isBound() ) ? sceneViewCameraProvider() : nullptr;
         if ( pSceneViewCamera != nullptr && pSceneViewCamera->isActiveInHierarchy() == false )
@@ -168,7 +177,7 @@ namespace sw
         const uint32 outputWidth  = packet._viewportWidth;
         const uint32 outputHeight = packet._viewportHeight;
         // 화면에 나가는 뷰(주 시점 · 화면 사각형)가 같은 값을 쓴다. 주 시점이 없는 프레임에도 화면 사각형 뷰는 실리므로 카메라와 상관없이 프레임마다 한 번 갱신한다.
-        const float32 autoRenderScale = updateAutoRenderScale( pFrameRenderer );
+        const float32 autoRenderScale = updateDynamicResolution( pFrameRenderer );
         packet._bWantsGPUFrameTime    = _bAutoRenderScaleActive;
         if ( pCam != nullptr )
         {
@@ -210,21 +219,40 @@ namespace sw
             _renderViewScheduler->clear();
     }
 
+    uint32 RenderPacketViewSetup::getRealtimeReflectionUpdateCount() const
+    {
+        return _reflectionCapture != nullptr ? _reflectionCapture->getUpdateCount() : 0u;
+    }
+
+    bool RenderPacketViewSetup::updateReflectionCapture( Scene& activeScene, const FrameRenderer* pFrameRenderer, RenderViewRequest& outRequest )
+    {
+        const bool bCanCapture = _reflectionCapture != nullptr && pFrameRenderer != nullptr;
+        if ( bCanCapture == false || activeScene.getObjectManager() == nullptr )
+            return false;
+        const uint32 mipCount = engine::getSubsystem<EngineConfig>()._render._reflectionProbeFilterMipCount;
+        return _reflectionCapture->update( *activeScene.getObjectManager(), *pFrameRenderer->getViewCaptureMailbox(), mipCount, outRequest );
+    }
+
     bool RenderPacketViewSetup::collectExtraViews( RenderFramePacket& packet, const FrameViewports& views, Scene& activeScene, const RenderPacketMainView& mainView,
                                                    RealSeconds renderDeltaTime, const FrameRenderer* pFrameRenderer )
     {
         // 추가 뷰(캡처 카메라 · 화면 사각형) — 갱신 주기 · 보이는가 · 예산으로 이번 프레임에 그릴 것을 고른다. 쉬는 뷰도 실린다.
         _renderViewClock += static_cast<float64>( MathUtil::max( 0.0f, renderDeltaTime.count() ) );
         const uint32 maxExtraViewCount = RenderViewCollector::getMaxExtraViewCount();
+        // 찍는 뷰가 있는지 먼저 물어 그 자리를 남긴다. 싣는 것은 아래 카메라 컷 판정 뒤다.
+        RenderViewRequest captureRequest;
+        const bool        bCaptureView       = updateReflectionCapture( activeScene, pFrameRenderer, captureRequest );
+        const uint32      maxCameraViewCount = computeMaxCameraViewCount( maxExtraViewCount, bCaptureView );
         if ( _renderViewScheduler != nullptr && activeScene.getObjectManager() != nullptr )
         {
             // 주 시점 가림 타일 사본 — 렌더러가 몇 프레임 늦게 되읽은 것이다(가림 컬링이 꺼졌으면 nullptr).
             const shared_ptr<const OcclusionTileSnapshot> pOcclusion = pFrameRenderer != nullptr ? pFrameRenderer->getOcclusionSnapshot() : nullptr;
             const RenderViewCollectResult                 result     = RenderViewCollector::collectExtraViews( *activeScene.getObjectManager(), mainView._pCamera, packet._viewProj, packet._cameraPosition, mainView._outputWidth, mainView._outputHeight,
-                                                                                                               mainView._autoRenderScale, _renderViewClock, maxExtraViewCount, RenderViewCollector::getDefaultBudget(), *_renderViewScheduler, pOcclusion.get(),
+                                                                                                               mainView._autoRenderScale, _renderViewClock, maxCameraViewCount, RenderViewCollector::getDefaultBudget(), *_renderViewScheduler, pOcclusion.get(),
                                                                                                                packet._listView );
             _lastHiddenViewCount                                     = result._hiddenCount;
             _lastOverflowViewCount                                   = result._overflowCount;
+            _lastDrawnViewCount                                      = result._drawnCount;
         }
         // 씬 뷰 — 주 출력이면 게임 화면의 일부(화면 사각형 뷰)를 빼고, 게임 뷰와 함께면 자기 RT 에 그리는 추가 뷰로 싣는다.
         auto isScreenRectView = []( const RenderViewRequest& request )
@@ -232,7 +260,7 @@ namespace sw
         if ( views.isSceneViewMain() )
             VectorUtil::removeIf( packet._listView, isScreenRectView );
         else if ( mainView._pSceneViewCamera != nullptr && mainView._pSceneViewCamera != mainView._pCamera )
-            RenderViewCollector::appendViewportView( *mainView._pSceneViewCamera, views._scene, mainView._sceneViewMode, maxExtraViewCount, packet._listView );
+            RenderViewCollector::appendViewportView( *mainView._pSceneViewCamera, views._scene, mainView._sceneViewMode, maxCameraViewCount, packet._listView );
         bool bExtraCameraCut = false;
         for ( const RenderViewRequest& request : packet._listView )
         {
@@ -245,6 +273,16 @@ namespace sw
                 request._settings._bCut = SW_TRUE;
             }
             _bOriginShifted = SW_FALSE;
+        }
+        // 찍는 뷰는 늘 컷이라(면마다 다른 곳을 본다) 위의 카메라 컷 판정 뒤에 싣는다.
+        if ( bCaptureView && packet._listView.size() < maxExtraViewCount )
+        {
+            packet._listView.push_back( std::move( captureRequest ) );
+        }
+        else if ( bCaptureView )
+        {
+            ++_lastOverflowViewCount;
+            SW_LOG_WARNING_ONCE_ID( "RenderPacketViewSetup.ReflectionCaptureNoSlot", "추가 뷰 자리(_render._maxExtraViewCount %#)가 하나뿐이고 카메라 뷰가 쓰고 있어 실시간 반사 프로브를 갱신하지 못합니다", maxExtraViewCount );
         }
         // 뷰가 다 정해졌다 — 블렌더블을 머티리얼로 푼다(뷰마다 볼륨을 섞은 값이 다르다).
         resolvePostProcessMaterials( packet );

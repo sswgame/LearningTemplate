@@ -43,7 +43,7 @@ namespace sw
         // 빼거나 씬을 내려 놓은 읽기도 스테이지에 남아 있을 수 있다 — 낸 적이 있으면 기다린다(이미 끝났으면 바로 돌아온다).
         TaskSubsystem* const pTaskManager = _readStage.isValid() ? engine::findSubsystem<TaskSubsystem>() : nullptr;
         if ( pTaskManager != nullptr )
-            pTaskManager->waitStage( _readStage, "SceneSubLevelSubsystem" );
+            pTaskManager->waitTaskGroup( _readStage, "SceneSubLevelSubsystem" );
     }
 
     uint64 SceneSubLevelSubsystem::computeAnchorFileID( string_view name )
@@ -52,16 +52,16 @@ namespace sw
         return SceneDocument::computeInstanceIDScope( Hash::compute( name.data(), name.size(), TextCase::Exact ) );
     }
 
-    void SceneSubLevelSubsystem::makeMemberNodes( const SceneDocument& doc, string_view name, const uint64 anchorFileID, vector<SceneDocument::SceneObjectNode>& outListNode )
+    void SceneSubLevelSubsystem::makeMemberNodes( const SceneDocument& doc, string_view name, const uint64 anchorFileID, vector<SceneDocument::GameObjectNode>& outListNode )
     {
-        outListNode = doc._listSceneObjectNode;
+        outListNode = doc._listGameObjectNode;
         rebaseMembers( outListNode, name, anchorFileID );
     }
 
-    void SceneSubLevelSubsystem::rebaseMembers( vector<SceneDocument::SceneObjectNode>& inoutListNode, string_view name, const uint64 anchorFileID )
+    void SceneSubLevelSubsystem::rebaseMembers( vector<SceneDocument::GameObjectNode>& inoutListNode, string_view name, const uint64 anchorFileID )
     {
         const uint64 scope = SceneDocument::computeInstanceIDScope( anchorFileID );
-        for ( SceneDocument::SceneObjectNode& member : inoutListNode )
+        for ( SceneDocument::GameObjectNode& member : inoutListNode )
         {
             SceneDocument::rebaseMember( member, anchorFileID, name );
             member._cookedStateIDScope ^= scope; // 쿠킹된 바이너리 상태의 참조(쿠킹본 안에서 이미 평평한 id → 이 하위 레벨의 id)
@@ -131,11 +131,11 @@ namespace sw
         return true;
     }
 
-    bool SceneSubLevelSubsystem::holdSubLevel( string_view name, const float32 timeScale )
+    bool SceneSubLevelSubsystem::stashSubLevel( string_view name, const float32 timeScale )
     {
         SubLevel* const pSubLevel = findSubLevel( name );
         const bool      bFailed   = pSubLevel != nullptr && pSubLevel->_state == SubLevelState::Failed;
-        if ( removeSubLevel( name ) == false )
+        if ( removeSubLevel( name ) == false || pSubLevel == nullptr ) // 없는 이름은 `removeSubLevel` 이 알리고 거절했다
             return false;
         pSubLevel->_bHold     = bFailed == false;
         pSubLevel->_timeScale = timeScale;
@@ -186,7 +186,7 @@ namespace sw
         return bSame && bNeedsRead == false;
     }
 
-    void SceneSubLevelSubsystem::holdState( SubLevel& subLevel )
+    void SceneSubLevelSubsystem::stashState( SubLevel& subLevel )
     {
         HeldSubLevel held{ subLevel._name, subLevel._scenePath, subLevel._placement, {}, {}, subLevel._timeScale, {}, false };
         held._bHasCells = subLevel._listCell.empty() == false || subLevel._cellState._listCell.empty() == false || subLevel._bKeepNodes;
@@ -277,7 +277,7 @@ namespace sw
         return pRemoving;
     }
 
-    SceneSubLevelSubsystem::SubLevel& SceneSubLevelSubsystem::pushSubLevel( string_view name, string_view scenePath, const Placement& placement, vector<SceneDocument::SceneObjectNode> listNode )
+    SceneSubLevelSubsystem::SubLevel& SceneSubLevelSubsystem::pushSubLevel( string_view name, string_view scenePath, const Placement& placement, vector<SceneDocument::GameObjectNode> listNode )
     {
         unique_ptr<SubLevel> pSubLevel = make_unique<SubLevel>();
         pSubLevel->_name               = name;
@@ -296,7 +296,7 @@ namespace sw
         subLevel._loadStart = MonotonicClock::now();
 #endif
         subLevel._pRead                   = sw::make_shared<DocumentRead>();
-        TaskArgs             args         = MakeTaskArgs( subLevel._pRead, subLevel._name, subLevel._scenePath, subLevel._anchorFileID );
+        TaskArgs             args         = TaskArgs::make( subLevel._pRead, subLevel._name, subLevel._scenePath, subLevel._anchorFileID );
         TaskSubsystem* const pTaskManager = engine::findSubsystem<TaskSubsystem>();
         if ( pTaskManager == nullptr )
         {
@@ -304,7 +304,7 @@ namespace sw
             return;
         }
         TaskHandle task = pTaskManager->emplaceTask( "SubLevelRead", SW_DELEGATE_FUNCTION( TaskArgsDelegate, SceneSubLevelSubsystem::readDocumentJob ), std::move( args ) );
-        pTaskManager->addToStage( _readStage, task, "SubLevelRead" ); // 제출 전에 넣는다
+        pTaskManager->addToTaskGroup( _readStage, task, "SubLevelRead" ); // 제출 전에 넣는다
         task.submit();
     }
 
@@ -320,7 +320,7 @@ namespace sw
             SW_LOG_ERROR_ID( "SceneSubLevels.SceneNotLoaded", "Sub-level '%#' could not load scene '%#' - it is not added", name, scenePath );
         // 데이터 레이어를 쓰는 씬은 받지 않는다(레이어 상태를 들 곳이 없다). 셀은 세계마다의 격자가 든다(`addCellWorld`).
         bool bSplit = doc._sceneSettings._listDataLayer.empty() == false;
-        for ( const SceneDocument::SceneObjectNode& node : doc._listSceneObjectNode )
+        for ( const SceneDocument::GameObjectNode& node : doc._listGameObjectNode )
         {
             bSplit = bSplit || node._listDataLayer.empty() == false;
         }
@@ -378,7 +378,7 @@ namespace sw
             if ( subLevel._state != SubLevelState::Removing )
                 continue;
             if ( subLevel._bHold )
-                holdState( subLevel );
+                stashState( subLevel );
             subLevel._pBuild.reset();
             unloadSubLevel( subLevel );
         }
@@ -387,20 +387,20 @@ namespace sw
 
         // 2. 짓기 — 더한 순서대로, 셀과 같은 시간 예산. 결정적 실행은 읽기를 그 프레임에 기다리고 예산(`FrameTimeBudget`)도 무제한이라 다 짓는다.
         FrameTimeBudget budget = FrameTimeBudget::fromMicroseconds( _pScene->getSceneSettings()._addToWorldBudgetMicroseconds );
-        buildSubLevels( budget, engine::getRunPolicy().shouldFinishAssetJobsEachFrame() );
+        instantiateSubLevels( budget, DeterministicRunUtil::getRunPolicy().shouldFinishAssetJobsEachFrame() );
     }
 
-    void SceneSubLevelSubsystem::buildRestoredSubLevels()
+    void SceneSubLevelSubsystem::instantiateRestoredSubLevels()
     {
         if ( _pScene == nullptr )
             return;
         FrameTimeBudget unlimited{};
-        buildSubLevels( unlimited, true ); // 예산이 없어 한 번에 끝난다
+        instantiateSubLevels( unlimited, true ); // 예산이 없어 한 번에 끝난다
         SceneStreamingSubsystem& streaming = _pManager->getSubsystem<SceneStreamingSubsystem>();
         for ( const unique_ptr<SubLevel>& pSubLevel : _listSubLevel )
         {
             if ( SceneStreamingSubsystem* const pWorld = streaming.findWorld( pSubLevel->_name ) )
-                pWorld->buildRestoredCells();
+                pWorld->instantiateRestoredCells();
         }
     }
 
@@ -410,9 +410,9 @@ namespace sw
             return;
         SceneStreamingSubsystem& streaming = _pManager->getSubsystem<SceneStreamingSubsystem>();
         // shortcut: 셀의 따라잡기 배속은 떠 둔 적이 있는 세계만 안다(처음 연 세계는 1). 링크가 연 배속 세계의 셀에 따라잡는 컴포넌트가 생기면 세계 시계의 배속을 넘긴다
-        SceneStreamingSubsystem::WorldDesc desc{ subLevel._name, subLevel._contentPath, subLevel._cellSettings, subLevel._listCell, subLevel._placement._position,
-                                                 subLevel._anchorFileID, subLevel._anchorObjectID, subLevel._timeScale };
-        if ( streaming.addWorld( *_pScene, std::move( desc ) ) == false )
+        SceneStreamingSubsystem::SubLevelDesc desc{ subLevel._name, subLevel._contentPath, subLevel._cellSettings, subLevel._listCell, subLevel._placement._position,
+                                                    subLevel._anchorFileID, subLevel._anchorObjectID, subLevel._timeScale };
+        if ( streaming.addSubLevel( *_pScene, std::move( desc ) ) == false )
             return; // 까닭은 격자가 남겼다
         streaming.findWorld( subLevel._name )->applySaveState( std::move( subLevel._cellState ) );
         subLevel._cellState = {};
@@ -430,7 +430,7 @@ namespace sw
         return pWorld->captureSaveState( outState );
     }
 
-    void SceneSubLevelSubsystem::buildSubLevels( FrameTimeBudget& budget, const bool bWaitRead )
+    void SceneSubLevelSubsystem::instantiateSubLevels( FrameTimeBudget& budget, const bool bWaitRead )
     {
         budget.start();
         bool bProgressed{ false };
@@ -440,7 +440,7 @@ namespace sw
             if ( subLevel._state == SubLevelState::Loading && takeHeldState( subLevel ) == false )
             {
                 if ( bWaitRead && _readStage.isValid() )
-                    engine::getSubsystem<TaskSubsystem>().waitStage( _readStage, "SceneSubLevelSubsystem (wait for document read)" );
+                    engine::getSubsystem<TaskSubsystem>().waitTaskGroup( _readStage, "SceneSubLevelSubsystem (wait for document read)" );
                 collectDocument( subLevel );
             }
             if ( subLevel._state == SubLevelState::Queued && subLevel._start == SubLevelBuildStart::WhenRead )
@@ -484,9 +484,9 @@ namespace sw
     {
         // 떠 둔 상태(세이브)에는 앵커가 씬 오브젝트로 들어 있다 — 그때는 짓기가 앵커를 함께 세운다.
         _pScene->recordWideFileID( subLevel._anchorFileID ); // 떠 둔 상태의 앵커는 인스턴스 멤버가 아니라 짓기가 넓은 id 인 줄 모른다
-        _pScene->eraseLiveNodes( subLevel._listNode, subLevel._anchorFileID );
+        _pScene->removeLiveNodes( subLevel._listNode, subLevel._anchorFileID );
         bool bAnchorInNodes{ false };
-        for ( const SceneDocument::SceneObjectNode& node : subLevel._listNode )
+        for ( const SceneDocument::GameObjectNode& node : subLevel._listNode )
         {
             bAnchorInNodes = bAnchorInNodes || node._fileID == subLevel._anchorFileID;
         }
@@ -524,7 +524,7 @@ namespace sw
     void SceneSubLevelSubsystem::unloadSubLevel( SubLevel& subLevel )
     {
         // 셀 오브젝트는 앵커의 자손이지만 묶음이 따로라 먼저 내린다
-        _pManager->getSubsystem<SceneStreamingSubsystem>().removeWorld( subLevel._name );
+        _pManager->getSubsystem<SceneStreamingSubsystem>().removeSubLevel( subLevel._name );
         includeAnchorObject( subLevel ); // 짓는 중에 빼도 앵커가 남지 않게
         for ( const uint64 objectID : subLevel._listObjectID )
         {
@@ -630,7 +630,7 @@ namespace sw
         io.value( _placement._position );
         io.value( _placement._rotation );
         // NaN 자리는 앵커를 NaN 에 세워 멤버의 월드 자리 · 셀 판정 · 물리가 모두 뒤틀린다. 깨진 세이브로 보고 쓰지 않는다.
-        if ( io.check( _name.empty() == false && _placement.isFinite() ) == false )
+        if ( io.validate( _name.empty() == false && _placement.isFinite() ) == false )
             return;
         SceneDocument::serializeSavedNodes( io, _listNode, "save game (sub-levels)", computeAnchorFileID( _name ) );
         io.flag( _bRead );
@@ -783,7 +783,7 @@ namespace sw
         {
             if ( pSubLevel->_state != SubLevelState::Loaded )
                 continue;
-            state._listSubLevel.push_back( CapturedSubLevel{ pSubLevel->_name, pSubLevel->_scenePath, pSubLevel->_placement, pSubLevel->_anchorObjectID, pSubLevel->_listObjectID } );
+            state._listSubLevel.push_back( SubLevelSnapshotEntry{ pSubLevel->_name, pSubLevel->_scenePath, pSubLevel->_placement, pSubLevel->_anchorObjectID, pSubLevel->_listObjectID } );
         }
         return state;
     }
@@ -794,7 +794,7 @@ namespace sw
         _listSubLevel.clear();
         _listHeldSubLevel.clear(); // 캡처가 싣지 않는다 — 플레이 중에 생긴 것이 다음 플레이로 넘어가지 않는다
         _pScene = state._listSubLevel.empty() ? nullptr : &scene;
-        for ( CapturedSubLevel& captured : state._listSubLevel )
+        for ( SubLevelSnapshotEntry& captured : state._listSubLevel )
         {
             SubLevel& subLevel       = pushSubLevel( captured._name, captured._scenePath, captured._placement, {} );
             subLevel._anchorObjectID = captured._anchorObjectID;

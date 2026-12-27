@@ -5,7 +5,7 @@
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/ObserverSlot.h"
-#include "Core/Concurrency/atomic.h"
+#include "Core/Base/atomic.h"
 
 namespace sw
 {
@@ -20,10 +20,7 @@ namespace sw
     using DataRaceReportSignature = void( const utf8* pMessage, const void* pContext, uint32 readerCount, uint32 writerCount );
     /** @brief 보고 함수 포인터입니다(`DataRaceReportSignature`). */
     using DataRaceReportFunction = DataRaceReportSignature*;
-} // namespace sw
 
-namespace sw
-{
     // ------------------------------------------------------------------------------
     // 1) RaceDetectContext — 읽기 · 쓰기 수를 센다. 쓰기끼리 겹치거나 읽기와 쓰기가 겹치면 Fatal
     //    컨테이너 멤버(_raceContext)는 Debug 전용이라 Release 에서는 공간을 차지하지 않는다
@@ -136,10 +133,7 @@ namespace sw
         atomic<uint64> _readerThreadID{ 0 };
 #endif
     };
-} // namespace sw
 
-namespace sw
-{
     // ------------------------------------------------------------------------------
     // 2) ScopedRaceRead / ScopedRaceWrite — RAII 로 enter/exit
     // ------------------------------------------------------------------------------

@@ -18,15 +18,12 @@ namespace sw
     {
         struct RigidBody2DComponentInternal
         {
-            static constexpr FormatDesc kStateFormat{ "RB2S" };
+            static constexpr StateFormatDesc kStateFormat{ "RB2S" };
             /** @brief 감쇠 기본값입니다(Box2D `b2DefaultBodyDef` 의 기본 감쇠). */
             static constexpr float32 kDefaultDamping = 0.0f;
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     RigidBody2DComponent::RigidBody2DComponent( GameObject& owner )
         : RigidBodyBaseComponent{ owner, RigidBody2DComponentInternal::kDefaultDamping }
         , _motion{ *this }
@@ -50,10 +47,10 @@ namespace sw
         _motion.serializeState( io, RigidBody2DComponentInternal::kStateFormat );
     }
 
-    void RigidBody2DComponent::foldStateHash( Hasher& inoutBuilder ) const
+    void RigidBody2DComponent::hashCombineState( Hasher& inoutBuilder ) const
     {
-        RigidBodyBaseComponent::foldStateHash( inoutBuilder );
-        _motion.foldStateHash( inoutBuilder );
+        RigidBodyBaseComponent::hashCombineState( inoutBuilder );
+        _motion.hashCombineState( inoutBuilder );
     }
 
     void RigidBody2DComponent::onLinkTraversed( const GameObject& traveler, const SceneLinkTransform& link )
@@ -61,10 +58,10 @@ namespace sw
         if ( &traveler != &getOwner() || getBodyType() != PhysicsBodyType::Dynamic )
             return;
         const float2 velocity = _motion.getLinearVelocity();
-        const float3 linear   = link.mapDirection( float3{ velocity._x, velocity._y, 0.0f } );
+        const float3 linear   = link.transformDirection( float3{ velocity._x, velocity._y, 0.0f } );
         _motion.setLinearVelocity( float2{ linear._x, linear._y } );
         // Z 축 둘레 각속도 — 앞뒤를 뒤집는 링크에서는 부호가 바뀐다
-        _motion.setAngularVelocity( link.mapDirection( float3{ 0.0f, 0.0f, _motion.getAngularVelocity() } )._z );
+        _motion.setAngularVelocity( link.transformDirection( float3{ 0.0f, 0.0f, _motion.getAngularVelocity() } )._z );
     }
 
     void RigidBody2DComponent::onRegister( GameObjectManager& manager )
@@ -88,9 +85,6 @@ namespace sw
         if ( pScene != nullptr )
             _motion.pushDynamic( *pScene, nullptr );
     }
-} // namespace sw
 
-namespace sw
-{
     SW_COMPONENT_STATE_CODEC( RigidBody2DComponent )
 } // namespace sw

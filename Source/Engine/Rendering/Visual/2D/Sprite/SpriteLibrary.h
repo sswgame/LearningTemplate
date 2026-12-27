@@ -55,10 +55,7 @@ namespace sw
         PROPERTY( Tooltip = "Labels of this category" )
         vector<SpriteLibraryLabel> _listLabel;
     };
-} // namespace sw
 
-namespace sw
-{
     /** @class SpriteLibrary @brief 파일 머리말을 참고하세요. 쓰는 쪽은 `SharedAssetCache<SpriteLibrary>` 로 받아 나눠 씁니다. */
     REFLECT()
     class SW_API SpriteLibrary : public ReflectedXMLAsset<SpriteLibrary>
@@ -75,7 +72,7 @@ namespace sw
             { kExtension, AssetSuffixRole::Plain },
         };
         /** @brief 이 에셋 종류입니다(등록은 `SpriteLibrary.cpp` 의 `SW_ASSET_TYPE`). */
-        static constexpr AssetTypeDef kAssetType{ "SpriteLibrary", kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} };
+        static constexpr AssetTypeDesc kAssetType{ "SpriteLibrary", kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} };
 
         PROPERTY( Tooltip = "Atlas texture every label's frame is cut from" )
         AssetRef<Texture2D> _atlasPath;

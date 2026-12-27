@@ -367,7 +367,7 @@ SW_TEST_CASE( BehaviorTreeTest, BlackboardComparisonsNeedAValue )
     Blackboard      blackboard;
     GameplayContext world;
     blackboard.declare( kHpKey );
-    world.set<BlackboardSlot>( &blackboard );
+    world.set<BlackboardContextKey>( &blackboard );
 
     const auto check = [&]( CompareOp compare )
     {
@@ -794,7 +794,7 @@ SW_TEST_CASE( BlackboardTest, TreeKeysAreCheckedAgainstTheDeclaration )
     (void)wrongKind.addMoveTo( nullopt, hashed_string( "Hp" ) ); // 이동은 위치 키를 읽는다
     SW_EXPECT_FALSE( wrongKind.validateBlackboard( blackboard, "wrongKind" ) );
 
-    // 동작 칸의 키는 그 동작이 올린 키 칸 목록(`SW_BLACKBOARD_ACTION_KEYS`)으로 본다.
+    // 동작 칸의 키는 그 동작이 올린 키 칸 목록(`SW_GAME_BLACKBOARD_ACTION_KEYS`)으로 본다.
     const auto validateAction = [&]( string_view text )
     {
         GameActionCall call;
@@ -859,6 +859,29 @@ SW_TEST_CASE( BehaviorTreeTest, RunnerIsNeitherCopiedNorMoved )
     runner.setSlotTree( hashed_string( "Combat" ), &tree );
     runner.setSlotTree( hashed_string( "Combat" ), nullptr ); // 슬롯을 비우면 소유한 슬롯 러너가 지워진다(ASan 이 이중 해제 · 누수를 잡는다)
     SW_EXPECT_TRUE( runner.getActiveLeaf().has_value() == false );
+}
+
+/**
+ * @brief [BehaviorTreeTest] 종류의 분류는 종류 목록의 칸에서 오고 자식 수 규칙이 그 분류를 따른다 — 합성 하나 이상, 데코레이터 정확히 하나, 잎 0 개
+ * @details 변이: 목록(`SW_BEHAVIOR_NODE_KIND_LIST`)의 분류 칸이 바뀌면 아래 값이 달라진다.
+ */
+SW_TEST_CASE( BehaviorTreeTest, CategoryFollowsTheKindList )
+{
+    SW_EXPECT_TRUE( BehaviorTree::getCategory( BehaviorNodeKind::Selector ) == BehaviorNodeCategory::Composite );
+    SW_EXPECT_TRUE( BehaviorTree::getCategory( BehaviorNodeKind::Sequence ) == BehaviorNodeCategory::Composite );
+    SW_EXPECT_TRUE( BehaviorTree::getCategory( BehaviorNodeKind::Inverter ) == BehaviorNodeCategory::Decorator );
+    SW_EXPECT_TRUE( BehaviorTree::getCategory( BehaviorNodeKind::Cooldown ) == BehaviorNodeCategory::Decorator );
+    SW_EXPECT_TRUE( BehaviorTree::getCategory( BehaviorNodeKind::BlackboardCondition ) == BehaviorNodeCategory::Decorator );
+    SW_EXPECT_TRUE( BehaviorTree::getCategory( BehaviorNodeKind::Action ) == BehaviorNodeCategory::Leaf );
+    SW_EXPECT_TRUE( BehaviorTree::getCategory( BehaviorNodeKind::Wait ) == BehaviorNodeCategory::Leaf );
+    SW_EXPECT_TRUE( BehaviorTree::getCategory( BehaviorNodeKind::SubTree ) == BehaviorNodeCategory::Leaf );
+
+    SW_EXPECT_TRUE( BehaviorTree::isChildCountValid( BehaviorNodeKind::Selector, 2 ) );
+    SW_EXPECT_FALSE( BehaviorTree::isChildCountValid( BehaviorNodeKind::Sequence, 0 ) );
+    SW_EXPECT_TRUE( BehaviorTree::isChildCountValid( BehaviorNodeKind::Repeat, 1 ) );
+    SW_EXPECT_FALSE( BehaviorTree::isChildCountValid( BehaviorNodeKind::TimeLimit, 2 ) );
+    SW_EXPECT_TRUE( BehaviorTree::isChildCountValid( BehaviorNodeKind::MoveTo, 0 ) );
+    SW_EXPECT_FALSE( BehaviorTree::isChildCountValid( BehaviorNodeKind::Condition, 1 ) );
 }
 
 SW_TEST_FILE_END()

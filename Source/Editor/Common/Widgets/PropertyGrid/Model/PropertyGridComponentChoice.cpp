@@ -71,7 +71,7 @@ namespace sw::editor
         const Component* pComp = manager.resolveComponent( handle );
         if ( pComp == nullptr || pComp->isPendingDestroy() )
             return PropertyGridHandleState::Missing;
-        const TypeInfo* pType = pComp->findCachedTypeInfo();
+        const TypeInfo* pType = pComp->getCachedTypeInfo();
         if ( pType == nullptr || pType->isDerivedFrom( &targetType ) == false )
             return PropertyGridHandleState::WrongType;
         return PropertyGridHandleState::Valid;
@@ -88,7 +88,7 @@ namespace sw::editor
             }
             case PropertyGridHandleState::Missing:
             {
-                formatstring( preview, "(missing) object %# / component %#", value.objectID(), value.componentID() );
+                formatstring( preview, "(missing) object %# / component %#", value.objectID(), value.getComponentID() );
                 return string( preview.c_str() );
             }
             case PropertyGridHandleState::Valid:

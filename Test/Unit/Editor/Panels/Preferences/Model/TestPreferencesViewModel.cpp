@@ -61,7 +61,7 @@ namespace
             SW_EXPECT_TRUE( _pageSubscription.isActive() );
         }
 
-        static void onChanged() { ++s_changedCount; }
+        static void onChanged( const EditorPreferencesRegistration& /*registration*/ ) { ++s_changedCount; }
         static void drawPage() {}
 
         static bool contains( const vector<const EditorPreferencesRegistration*>& listSection, const EditorPreferencesRegistration& section )
@@ -83,7 +83,7 @@ SW_TEST_CASE_F( PreferencesViewModelTest, EmptyFilterShowsEverySectionAndSelects
     SW_EXPECT_EQUAL( NamedEntryRegistry<EditorPreferencesRegistration>::getCount(), _model.getVisibleSectionCount() );
     SW_EXPECT_TRUE( contains( listVisible, _section ) );
     SW_EXPECT_TRUE( contains( listVisible, _page ) );
-    SW_EXPECT_TRUE( _model.getSelected() == listVisible.front() );
+    SW_EXPECT_TRUE( _model.findSelected() == listVisible.front() );
 }
 
 SW_TEST_CASE_F( PreferencesViewModelTest, FilterMatchesLabelCaseInsensitively )
@@ -92,7 +92,7 @@ SW_TEST_CASE_F( PreferencesViewModelTest, FilterMatchesLabelCaseInsensitively )
 
     SW_REQUIRE_EQUAL( 1u, _model.getVisibleSectionCount() );
     SW_EXPECT_TRUE( listVisible.front() == &_section );
-    SW_EXPECT_TRUE( _model.getSelected() == &_section );
+    SW_EXPECT_TRUE( _model.findSelected() == &_section );
 }
 
 SW_TEST_CASE_F( PreferencesViewModelTest, FilterMatchesPropertyNameOfValueSectionOnly )
@@ -106,12 +106,12 @@ SW_TEST_CASE_F( PreferencesViewModelTest, FilterMatchesPropertyNameOfValueSectio
 SW_TEST_CASE_F( PreferencesViewModelTest, NoMatchSelectsNothing )
 {
     (void)_model.refreshVisibleSections( "" );
-    SW_EXPECT_NOT_NULL( _model.getSelected() );
+    SW_EXPECT_NOT_NULL( _model.findSelected() );
 
     (void)_model.refreshVisibleSections( "no section is named this" );
 
     SW_EXPECT_EQUAL( 0u, _model.getVisibleSectionCount() );
-    SW_EXPECT_NULL( _model.getSelected() );
+    SW_EXPECT_NULL( _model.findSelected() );
 }
 
 SW_TEST_CASE_F( PreferencesViewModelTest, SelectionStaysWhileVisibleAndMovesWhenFilteredOut )
@@ -119,21 +119,21 @@ SW_TEST_CASE_F( PreferencesViewModelTest, SelectionStaysWhileVisibleAndMovesWhen
     (void)_model.refreshVisibleSections( "zztest" );
     _model.selectSection( _page );
     (void)_model.refreshVisibleSections( "ZZTEST/" );
-    SW_EXPECT_TRUE( _model.getSelected() == &_page );
+    SW_EXPECT_TRUE( _model.findSelected() == &_page );
 
     (void)_model.refreshVisibleSections( "zztest/section" );
-    SW_EXPECT_TRUE( _model.getSelected() == &_section );
+    SW_EXPECT_TRUE( _model.findSelected() == &_section );
 }
 
 SW_TEST_CASE_F( PreferencesViewModelTest, SectionRemovedByModuleUnloadIsNotHeld )
 {
     (void)_model.refreshVisibleSections( "zztest/section" );
-    SW_EXPECT_TRUE( _model.getSelected() == &_section );
+    SW_EXPECT_TRUE( _model.findSelected() == &_section );
 
     _sectionSubscription.reset();
     (void)_model.refreshVisibleSections( "zztest/section" ); // 검색 글은 같고 등록 세대만 바뀌었다
 
-    SW_EXPECT_NULL( _model.getSelected() );
+    SW_EXPECT_NULL( _model.findSelected() );
     SW_EXPECT_EQUAL( 0u, _model.getVisibleSectionCount() );
 }
 

@@ -31,7 +31,7 @@ namespace sw::test
     {
     }
 
-    bool FakePlatformLoginProvider::findServerNonce( const SecretBytes& ticketBytes, string& outNonce ) const
+    bool FakePlatformLoginProvider::tryGetServerNonce( const SecretBytes& ticketBytes, string& outNonce ) const
     {
         if ( _bRequireServerNonce == SW_FALSE )
             return false;
@@ -54,7 +54,7 @@ namespace sw::test
 
     int32 FakePlatformLoginProvider::pollVerifications( vector<PlatformLoginVerification>& outListVerification )
     {
-        return static_cast<int32>( _verificationBuffer.moveAllTo( outListVerification ) );
+        return static_cast<int32>( _verificationBuffer.takeAll( outListVerification ) );
     }
 
     void FakePlatformLoginProvider::update( UnixMilliseconds now )

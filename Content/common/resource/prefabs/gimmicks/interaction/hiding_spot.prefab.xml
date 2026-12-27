@@ -1,0 +1,50 @@
+<Prefab formatVersion="0" name="HidingSpot">
+	<GameObject _schemaVersion="0" _name="HidingSpot" _bActive="true">
+		<_listComponent>
+			<SceneComponent _localID="12574257654564749349" _componentName="SceneComponent"
+			                _bActive="true"
+			                _localPosition="0,0,0"
+			                _localRotation="0,0,0"
+			                _localScale="1,1,1"
+			                _attachOwner="None"
+			                _attachOwnerID="0"
+			                _attachComponent="None" />
+			<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
+			               _bActive="true"
+			               _localPosition="0,-1,-0.001"
+			               _localRotation="0,0,0"
+			               _localScale="0.5,2,0.799"
+			               _attachOwner="None"
+			               _attachOwnerID="0"
+			               _attachComponent="#ae80bcb72e918025"
+			               _meshID="guid:f0a224db204f7e8b4b757f5ebd86d5db"
+			               _materialPath="guid:013d461677af91548a619d5234951063"
+			               _boundsRadius="1.501"
+			               _gpuSpinSeed="0"
+			               _bVisible="true" />
+			<InteractableComponent _localID="10644522701805113517" _componentName="InteractableComponent"
+			                       _bActive="true"
+			                       _interactionID="Hide"
+			                       _catalogPath="guid:cdbf334b25664cdc5567e078412c810f"
+			                       _lastInteractor="0"
+			                       _priority="0"
+			                       _bEnabled="true" />
+			<GimmickTriggerComponent _localID="5906677949702648734" _componentName="GimmickTriggerComponent"
+			                        _bActive="true"
+			                        _defaultWeight="1"
+			                        _bCountTriggers="false">
+				<_requiredTags>
+					<_listTag />
+				</_requiredTags>
+				<_listOccupant />
+			</GimmickTriggerComponent>
+			<SmartObjectComponent _localID="5375787612174973679" _componentName="SmartObjectComponent"
+			                      _bActive="true"
+			                      _smartObjectID="HidingSpot"
+			                      _catalogPath="guid:cdbf334b25664cdc5567e078412c810f">
+				<_listClaimant />
+			</SmartObjectComponent>
+			<HidingSpotComponent _localID="16525640875737534310" _componentName="HidingSpotComponent" _bActive="true" />
+		</_listComponent>
+	</GameObject>
+</Prefab>

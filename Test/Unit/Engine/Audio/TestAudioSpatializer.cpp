@@ -11,7 +11,7 @@ SW_TEST_FILE_BEGIN( TestAudioSpatializer )
 
 namespace
 {
-    struct AudioSpatialTestInternal
+    struct AudioSpatializerTestInternal
     {
         /** @brief +Z 를 보는 3D 리스너(원점)입니다. */
         static sw::AudioListenerState makeListener( const sw::float3& position = sw::float3( 0.0f, 0.0f, 0.0f ) )
@@ -74,7 +74,7 @@ SW_TEST_CASE( AudioSpatialTest, AttenuationCurvesAtDistances )
  */
 SW_TEST_CASE( AudioSpatialTest, PanFollowsListenerAxes )
 {
-    sw::AudioListenerState listener = AudioSpatialTestInternal::makeListener();
+    sw::AudioListenerState listener = AudioSpatializerTestInternal::makeListener();
     SW_EXPECT_NEAR( 1.0f, sw::AudioSpatializer::computeDirection( listener, sw::float3( 10.0f, 0.0f, 0.0f ), 0.5f )._right, 1e-5f );
     SW_EXPECT_NEAR( -1.0f, sw::AudioSpatializer::computeDirection( listener, sw::float3( -10.0f, 0.0f, 0.0f ), 0.5f )._right, 1e-5f );
     SW_EXPECT_NEAR( 0.0f, sw::AudioSpatializer::computeDirection( listener, sw::float3( 0.0f, 0.0f, 10.0f ), 0.5f )._right, 1e-5f );
@@ -92,7 +92,7 @@ SW_TEST_CASE( AudioSpatialTest, PanFollowsListenerAxes )
  */
 SW_TEST_CASE( AudioSpatialTest, DopplerRatio )
 {
-    const sw::AudioListenerState listener = AudioSpatialTestInternal::makeListener();
+    const sw::AudioListenerState listener = AudioSpatializerTestInternal::makeListener();
     sw::AudioEmitterState        emitter;
     emitter._position = sw::float3( 0.0f, 0.0f, 50.0f );
     emitter._velocity = sw::float3( 0.0f, 0.0f, -34.3f ); // 리스너 쪽으로 34.3 m/s
@@ -113,7 +113,7 @@ SW_TEST_CASE( AudioSpatialTest, DopplerRatio )
  */
 SW_TEST_CASE( AudioSpatialTest, Screen2DPansOnTheScreenPlane )
 {
-    sw::AudioListenerState listener = AudioSpatialTestInternal::makeListener();
+    sw::AudioListenerState listener = AudioSpatializerTestInternal::makeListener();
     listener._mode                  = sw::AudioSpatialMode::Screen2D;
     listener._screenHalfWidth       = 10.0f;
     SW_EXPECT_NEAR( 0.5f, sw::AudioSpatializer::computeDirection( listener, sw::float3( 5.0f, 7.0f, 0.0f ), 0.5f )._right, 1e-6f );

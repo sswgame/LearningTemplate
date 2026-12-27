@@ -12,7 +12,7 @@
 namespace sw
 {
     struct SaveBody;
-    class SaveLock;
+    class SaveBlockList;
 
     /**
      * @class IGameStateHost
@@ -34,6 +34,6 @@ namespace sw
         /** @brief 활성 씬이 서버의 월드이면 true 입니다. */
         [[nodiscard]] virtual bool isInServerWorld() const = 0;
         /** @brief 세이브 막기 문입니다. */
-        virtual SaveLock& getSaveLock() = 0;
+        virtual SaveBlockList& getSaveBlockList() = 0;
     };
 } // namespace sw

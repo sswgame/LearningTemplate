@@ -30,10 +30,7 @@ namespace sw
     class INetAEAD;
     class INetSecurityProvider;
     class SecretBuffer;
-} // namespace sw
 
-namespace sw
-{
     class SW_API NetReplayWindow
     {
     public:
@@ -63,20 +60,14 @@ namespace sw
         uint64 _highest;
         uint8  _bHasReceived;
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 한 방향(보내는 쪽 기준)의 키와 IV 입니다. */
     struct NetDirectionKeys
     {
         uint8 _arrKey[NetSecurityConstant::kAEADKeySize]{};
         uint8 _arrIv[NetSecurityConstant::kAEADNonceSize]{};
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 한 연결의 두 방향 키입니다. 연결이 끝나면 `secureZero`. */
     struct SW_API NetSessionKeys
     {
@@ -96,10 +87,7 @@ namespace sw
         /** @brief nonce = IV XOR (패킷 번호를 빅엔디언 8 바이트로 IV 뒤 8 바이트에)입니다. */
         static void makeNonce( const uint8* pIv, uint64 packetNumber, uint8* pOutNonce );
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 연결 하나의 받는 방향 암호 상태입니다 — 받는 키로 초기화한 AEAD, 받는 방향 IV, 재전송 방지 윈도우.
      * @details 보내는 방향과 나눈 까닭: 복호를 엔드포인트 잠금 밖에서 하려면 받는 쪽 상태를 `update` 스레드 하나가 쥐어야 한다(`NetEndpoint` 가 키 유도 뒤 옮겨 간다).
@@ -127,14 +115,10 @@ namespace sw
         unique_ptr<INetAEAD>   _sendAEAD{}; ///< 보내는 방향 키로 초기화한 AEAD.
         NetReceiveCryptContext _receive{};  ///< 받는 방향 상태. 키를 만든 뒤 `NetEndpoint` 가 `update` 스레드 소유로 옮겨 가므로 그 뒤에는 비어 있다.
         uint64                 _sendPacketNumber{ 0 };
-        uint64                 _principalID{ 0 };                                      ///< 서버 전용. 인증기가 지정한 주체.
         uint8                  _arrKeyConfirmTag[NetSecurityConstant::kAEADTagSize]{}; ///< 서버 전용. 수락을 다시 보낼 때 같은 태그를 쓰기 위해 보관한다.
         uint8                  _bKeysReady{ SW_FALSE };
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class NetPacketSealer
      * @brief 암호화 방식의 패킷 본문을 봉인하고 엽니다. 봉인은 스크래치 버퍼를 다시 쓰는 멤버이고, 열기는 부른 쪽 버퍼에 평문을 덧붙이는 static 입니다.
@@ -151,10 +135,10 @@ namespace sw
         ENUM()
         enum class [[nodiscard]] OpenResult : uint8
         {
-            Opened = 0,          ///< 열었다. 평문은 `getOpened`.
-            Malformed,           ///< 본문이 헤더와 태그보다 짧다.
-            Replayed,            ///< 재전송 방지 윈도우가 거절했거나 예약 번호(`kKeyConfirmPacketNumber`)다.
-            AuthenticationFailed ///< 태그가 맞지 않는다(변조나 다른 키).
+            Opened = 0,           ///< 열었다. 평문은 `getOpened`.
+            Malformed,            ///< 본문이 헤더와 태그보다 짧다.
+            Replayed,             ///< 재전송 방지 윈도우가 거절했거나 예약 번호(`kKeyConfirmPacketNumber`)다.
+            AuthenticationFailed, ///< 태그가 맞지 않는다(변조나 다른 키).
         };
 
         NetPacketSealer();

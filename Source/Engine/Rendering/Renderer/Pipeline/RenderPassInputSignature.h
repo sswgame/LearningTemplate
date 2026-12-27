@@ -8,18 +8,15 @@
 #pragma once
 #include "Core/Base/EnumUtil.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/String/Name/hashed_string.h"
 
-#include "Engine/Base/EngineSharedPch.h"
+#include "Engine/Base/EngineSharedPCH.h"
 
 namespace sw
 {
-    enum class RenderPassKind : uint32; // 정의는 RenderGraphPassDesc.h — 패스 종류를 값으로만 받으므로 에셋 헤더(파이프라인 XML 구조)를 끌지 않는다
     // 정의는 ShaderBindingSlots.h(셰이더 칸 계약). 렌더 확장 계약(IRenderExtension.h)이 이 헤더를 거쳐 게임 타깃에 닿으므로 셰이더 칸 헤더를 끌지 않는다(게임 타깃 가드).
     enum class EngineTextureRole : uint8;
-} // namespace sw
 
-namespace sw
-{
     // 첨부가 패스 안에서 맡는 역할은 엔진 텍스처 칸 역할(`EngineTextureRole`, ShaderBindingSlots.h)이다. 첨부 이름은 파이프라인이 정하고(LitColor, BloomColor …)
     // 역할은 패스가 정한다 — 같은 첨부가 Bloom 에서는 SourceColor 이고 Transparent 에서는 렌더 타깃이다. 칸 역할 가운데 프레임이 스스로 거는 것
     // (LightCookieAtlas · AutoExposure · ColorGradingLUT · ColorGradingLUTBlend · BloomDirtMask · SurfaceDeform · RainOcclusion)은 첨부 역할이 아니다(`tryParseAttachmentRole` 이 받지 않는다).
@@ -33,7 +30,7 @@ namespace sw
     /** @brief 첨부가 맡을 수 있는 역할(`tryParseAttachmentRole` 이 받는 역할)이면 true 입니다. 칸 밖 값은 false 입니다. */
     [[nodiscard]] SW_API bool isAttachmentRole( EngineTextureRole role );
     /**
-     * @brief 셰이더 상수가 엔진 텍스처의 bindless 번호 칸(`shaderslot::tryParseBindlessIndexField`)이고 첨부가 그 역할을 맡을 수 있으면 역할을 읽습니다. 아니면 false 입니다.
+     * @brief 셰이더 상수가 엔진 텍스처의 bindless 번호 칸(`shaderslot::BindlessIndexField::tryParse`)이고 첨부가 그 역할을 맡을 수 있으면 역할을 읽습니다. 아니면 false 입니다.
      * @details 런타임 PSO 검사(`FramePSOManager`)와 쿠커(`ShaderBatchCooker`)가 같은 선언으로 셰이더 리플렉션을 읽는다.
      */
     [[nodiscard]] SW_API bool tryParseRoleIndexVariable( string_view variableName, EngineTextureRole& outRole );
@@ -45,7 +42,7 @@ namespace sw
      */
     struct SW_API RenderPassInputSignature
     {
-        static constexpr uint32 kMaxRole = 8; ///< 디퍼드 조명이 G버퍼 넷(알베도 · 노멀 · 머티리얼 · 사용자 칸) + 깊이를 필수로 읽고, 포워드 불투명이 선택 입력 여덟(그림자 둘 · 접촉 그림자 · DBuffer 셋 · 구름 그림자 · AO)을 읽는다
+        static constexpr uint32 kMaxRole = 9; ///< 디퍼드 조명이 G버퍼 넷(알베도 · 노멀 · 머티리얼 · 사용자 칸) + 깊이를 필수로 읽고, 포워드 불투명이 선택 입력 아홉(그림자 둘 · 모멘트 · 접촉 그림자 · DBuffer 셋 · 구름 그림자 · AO)을 읽는다
 
         EngineTextureRole _arrRequired[kMaxRole]{};
         uint32            _requiredCount{ 0 };
@@ -76,6 +73,6 @@ namespace sw
          * @brief 풀스크린 패스 타입의 입력 계약을 반환합니다(`RenderPassKindInfo` 의 항목). 메시 패스(Shadow, GBuffer, ForwardOpaque, Transparent …)는 nullptr 입니다.
          * @details 메시 패스의 입력은 지오메트리 드로우가 정하고(그림자, 인스턴스, 머티리얼), 선언은 그래프 순서용입니다.
          */
-        [[nodiscard]] static const RenderPassInputSignature* find( RenderPassKind type );
+        [[nodiscard]] static const RenderPassInputSignature* find( hashed_string type );
     };
 } // namespace sw

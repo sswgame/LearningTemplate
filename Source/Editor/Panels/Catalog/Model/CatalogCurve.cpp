@@ -24,7 +24,7 @@ namespace sw::editor
 {
     namespace
     {
-        struct CatalogCurveModelInternal
+        struct CatalogCurveInternal
         {
             static constexpr float32 kNewKeyTimeStep   = 0.1f;
             static constexpr float32 kNewKeyFirstValue = 1.0f;
@@ -83,7 +83,7 @@ namespace sw::editor
             }
 
             /** @brief 곡선 원소 아래 `_listKey` 원소의 번호입니다. 없으면 더합니다. 실패 이유는 초안이 남긴다. */
-            [[nodiscard]] static optional<int32> ensureKeyList( CatalogChildDraft& draft, int32 curveElementIndex )
+            [[nodiscard]] static optional<int32> getOrCreateKeyList( CatalogChildDraft& draft, int32 curveElementIndex )
             {
                 const optional<int32> written = draft.getParsed().findChildIndex( draft.get( curveElementIndex ), CatalogCurve::kKeyListName );
                 if ( written.has_value() )
@@ -218,16 +218,13 @@ namespace sw::editor
             }
         };
     } // namespace
-} // namespace sw::editor
 
-namespace sw::editor
-{
     void CatalogCurve::collectCurves( const CatalogXMLText& parsed, int32 ownerElement, vector<CatalogCurve>& outListCurve )
     {
         outListCurve.clear();
         if ( parsed.hasElement( ownerElement ) == false )
             return;
-        CatalogCurveModelInternal::visit( parsed, ownerElement, CatalogCurveModelInternal::findElementType( parsed, ownerElement ), string{}, outListCurve );
+        CatalogCurveInternal::visit( parsed, ownerElement, CatalogCurveInternal::findElementType( parsed, ownerElement ), string{}, outListCurve );
     }
 
     const CatalogCurve* CatalogCurve::findByLabel( const vector<CatalogCurve>& listCurve, string_view label )
@@ -300,7 +297,7 @@ namespace sw::editor
         return endTime;
     }
 
-    bool CatalogCurve::sample( const CatalogCurve& curve, float32 endTime, uint32 sampleCount, vector<float32>& outListValue )
+    bool CatalogCurve::trySample( const CatalogCurve& curve, float32 endTime, uint32 sampleCount, vector<float32>& outListValue )
     {
         outListValue.clear();
         if ( sampleCount < 2 )
@@ -329,7 +326,7 @@ namespace sw::editor
         vector<float32>     listGreen;
         vector<float32>     listBlue;
         vector<float32>     listAlpha;
-        const bool          bSampled = sample( red, endTime, sampleCount, listRed ) && sample( green, endTime, sampleCount, listGreen ) && sample( blue, endTime, sampleCount, listBlue ) && sample( alpha, endTime, sampleCount, listAlpha );
+        const bool          bSampled = trySample( red, endTime, sampleCount, listRed ) && trySample( green, endTime, sampleCount, listGreen ) && trySample( blue, endTime, sampleCount, listBlue ) && trySample( alpha, endTime, sampleCount, listAlpha );
         if ( bSampled == false )
             return false;
         for ( uint32 index = 0; index < sampleCount; ++index )
@@ -341,7 +338,7 @@ namespace sw::editor
 
     bool CatalogCurve::addKey( CatalogDocument& inoutDocument, int32 curveElementIndex )
     {
-        using Internal = CatalogCurveModelInternal;
+        using Internal = CatalogCurveInternal;
         if ( inoutDocument.getParsed().hasElement( curveElementIndex ) == false )
         {
             inoutDocument.setError( "the curve element does not exist" );
@@ -349,7 +346,7 @@ namespace sw::editor
         }
         // 초안이 실패 이유를 문서의 상태 글에 남긴다.
         CatalogChildDraft     draft{ inoutDocument.getText(), curveElementIndex, inoutDocument };
-        const optional<int32> listKeyIndex = Internal::ensureKeyList( draft, curveElementIndex );
+        const optional<int32> listKeyIndex = Internal::getOrCreateKeyList( draft, curveElementIndex );
         if ( listKeyIndex.has_value() == false )
             return false;
 
@@ -376,7 +373,7 @@ namespace sw::editor
 
     bool CatalogCurve::applyEditedCurve( CatalogDocument& inoutDocument, int32 curveElementIndex, const FloatCurve& edited )
     {
-        using Internal               = CatalogCurveModelInternal;
+        using Internal               = CatalogCurveInternal;
         const CatalogXMLText& parsed = inoutDocument.getParsed();
         if ( parsed.hasElement( curveElementIndex ) == false )
         {
@@ -418,13 +415,13 @@ namespace sw::editor
             const FloatCurveKey& key     = edited._listKey[keyIndex];
             const int32          element = listReadKey[keyIndex]->_elementIndex;
             const bool           bSet    = draft.setAttribute( element, "_time", Internal::writeNumber( key._time ) ) && draft.setAttribute( element, "_value", Internal::writeNumber( key._value ) ) &&
-                              draft.setAttribute( element, "_interpolation", Internal::getInterpolationName( key._interpolation ) );
+                                           draft.setAttribute( element, "_interpolation", Internal::getInterpolationName( key._interpolation ) );
             if ( bSet == false )
                 return false;
         }
         if ( edited._listKey.size() > listReadKey.size() )
         {
-            const optional<int32> listKeyIndex = Internal::ensureKeyList( draft, curve._elementIndex );
+            const optional<int32> listKeyIndex = Internal::getOrCreateKeyList( draft, curve._elementIndex );
             if ( listKeyIndex.has_value() == false )
                 return false;
             for ( size_t keyIndex = sharedCount; keyIndex < edited._listKey.size(); ++keyIndex )

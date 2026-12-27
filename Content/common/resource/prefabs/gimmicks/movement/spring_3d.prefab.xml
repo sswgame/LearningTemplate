@@ -1,0 +1,52 @@
+<Prefab formatVersion="0" name="Spring3D">
+	<GameObject _schemaVersion="0" _name="Spring3D" _bActive="true">
+		<_listComponent>
+			<RigidBodyComponent _localID="7198733165449302788" _componentName="RigidBodyComponent"
+			                    _bActive="true"
+			                    _localPosition="0,0,0"
+			                    _localRotation="0,0,0"
+			                    _localScale="1,1,1"
+			                    _attachOwner="None"
+			                    _attachOwnerID="0"
+			                    _attachComponent="None"
+			                    _bodyType="Static"
+			                    _layer="Default"
+			                    _material="None"
+			                    _mass="0"
+			                    _linearDamping="0.05"
+			                    _angularDamping="0.05"
+			                    _gravityFactor="1"
+			                    _bTrigger="true"
+			                    _bContinuous="false"
+			                    _bLockRotation="false"
+			                    _bInterpolate="true">
+				<_listShape>
+					<PhysicsShapeDesc3D _type="Box"
+					                    _halfExtents="0.5,0.25,0.5"
+					                    _radius="0.5"
+					                    _halfHeight="0.5"
+					                    _localPosition="0,0,0"
+					                    _localRotation="0,0,0"
+					                    _material="None">
+						<_listPoint />
+						<_listIndex />
+					</PhysicsShapeDesc3D>
+				</_listShape>
+			</RigidBodyComponent>
+			<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
+			               _bActive="true"
+			               _localPosition="0,0,0"
+			               _localRotation="0,0,0"
+			               _localScale="1,0.3,1"
+			               _attachOwner="None"
+			               _attachOwnerID="0"
+			               _attachComponent="#63e709ac676dd304"
+			               _meshID="guid:22ddde75448565c7267446eb0bc54c4f"
+			               _materialPath="guid:0e23c2ee4018be638b51655cf03239d2"
+			               _boundsRadius="0.866"
+			               _gpuSpinSeed="0"
+			               _bVisible="true" />
+			<TriggerComponent _localID="11362723681073614297" _componentName="TriggerComponent" _bActive="true" _bOnce="false" _onEnter="movement.launch(0, 14, 0)" />
+		</_listComponent>
+	</GameObject>
+</Prefab>

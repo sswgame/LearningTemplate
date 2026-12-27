@@ -38,7 +38,7 @@ namespace sw
             static ServiceStoreResult toStoreResult( SQLResult result )
             {
                 // 줄 순서는 `SQLResult` 열거자 순서다. 열거자를 더하면 항목 수가 어긋나 컴파일이 멈춘다.
-                static constexpr auto kArrResult = makeKeyedEnumTable<SQLResult, ServiceStoreResult>( {
+                static constexpr auto kArrResult = EnumArray<SQLResult, ServiceStoreResult>::makeKeyed( {
                     {                  SQLResult::Ok,          ServiceStoreResult::Ok},
                     // Ok
                     {          SQLResult::Constraint,    ServiceStoreResult::Conflict},
@@ -64,7 +64,7 @@ namespace sw
             {
                 ReadWrite = 0, ///< 호출마다 그때를 읽고, 커밋은 쓰기 트랜잭션이다
                 SnapshotRead,  ///< 연 읽기 전용 트랜잭션 안에서 읽는다 — 커밋은 Invalid
-                Unusable       ///< 스냅샷 트랜잭션을 열지 못했다 — 모든 호출이 Unavailable(시점이 섞인 읽기로 대신하지 않는다)
+                Unusable,      ///< 스냅샷 트랜잭션을 열지 못했다 — 모든 호출이 Unavailable(시점이 섞인 읽기로 대신하지 않는다)
             };
 
             /** @brief 워커의 SQL 연결을 일 하나가 도는 동안 `IServiceStoreConnection` 으로 보이게 합니다. */
@@ -107,9 +107,9 @@ namespace sw
                         return ServiceStoreResult::Unavailable; // 읽기에 Conflict 는 없다(`readRecord` 와 같다)
                     return ServiceStoreResult::Ok;
                 }
-                ServiceStoreResult commit( const ServiceTransaction& transaction, ServiceCommitResponse* pOutInfo ) override
+                ServiceStoreResult commit( const ServiceTransaction& transaction, ServiceCommitResult* pOutInfo ) override
                 {
-                    ServiceCommitResponse info;
+                    ServiceCommitResult info;
                     if ( _mode == ConnectionMode::Unusable )
                         return ServiceStoreResult::Unavailable;
                     if ( _mode == ConnectionMode::SnapshotRead || transaction.isWellFormed() == false )
@@ -166,12 +166,12 @@ namespace sw
                     }
                     if ( result != SQLResult::Ok )
                         return result;
-                    for ( vector<SQLValue>& row : _rowSet._listRow )
+                    for ( vector<SQLValue>& listRow : _rowSet._listRow )
                     {
                         ServiceRecord& record = outListRecord.emplace_back();
-                        record._key           = string( row[0].getText() );
-                        accessBytes( record ) = std::move( row[1]._bytes );
-                        record._version       = static_cast<uint64>( row[2]._integer );
+                        record._key           = string( listRow[0].getText() );
+                        accessBytes( record ) = std::move( listRow[1]._bytes );
+                        record._version       = static_cast<uint64>( listRow[2]._integer );
                     }
                     return SQLResult::Ok;
                 }
@@ -181,7 +181,7 @@ namespace sw
                  * @details PostgreSQL 은 직렬화 가능 격리(SSI)라 이 재검증이 술어 읽기로 잡혀, 재검증 뒤 커밋 전에 끼는 삽입과 서로 어긋나면 한쪽이 직렬화 실패(Conflict)다.
                  *          SQLite 는 `BEGIN IMMEDIATE` 로 쓰기 트랜잭션이 하나씩 돈다.
                  */
-                ServiceStoreResult validateRanges( const vector<ServiceWrite>& listWrite, ServiceCommitResponse& outInfo )
+                ServiceStoreResult validateRanges( const vector<ServiceWrite>& listWrite, ServiceCommitResult& outInfo )
                 {
                     for ( size_t writeIndex = 0; writeIndex < listWrite.size(); ++writeIndex )
                     {
@@ -206,7 +206,7 @@ namespace sw
                     return ServiceStoreResult::Ok;
                 }
 
-                ServiceStoreResult applyWrites( const ServiceTransaction& transaction, ServiceCommitResponse& outInfo )
+                ServiceStoreResult applyWrites( const ServiceTransaction& transaction, ServiceCommitResult& outInfo )
                 {
                     const ServiceStoreResult ranged = validateRanges( transaction.getWrites(), outInfo );
                     if ( ranged != ServiceStoreResult::Ok )
@@ -324,10 +324,7 @@ namespace sw
             };
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     SQLServiceStore::SQLServiceStore()
         : _pool{}
     {

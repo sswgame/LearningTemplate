@@ -28,10 +28,7 @@ namespace sw
             static constexpr const utf8* kRootName = "Gimmick";
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     void GimmickNodeDef::setParam( const hashed_string& name, string_view text )
     {
         GimmickParamDef* pParam = VectorUtil::findBy<&GimmickParamDef::_name>( _listParam, name );
@@ -120,20 +117,14 @@ namespace sw
 
     bool GimmickDef::loadNode( const XMLNode& element, ValidationContext& context )
     {
-        const utf8* pID   = element.findAttribute( "id" );
-        const utf8* pKind = element.findAttribute( "kind" );
-        if ( pID == nullptr || pKind == nullptr )
+        auto [params, bRead] = XMLFields::readProperties<GimmickNodeParams>( element, context );
+        const bool bUnnamed  = params._id.empty() || params._kind.empty();
+        if ( bRead == false || bUnnamed )
         {
             context.addWarning( "GimmickDef.NodeNeedsBothId", "<Node> needs both id and kind" );
             return false;
         }
-        GimmickNodeDef& node = addNode( hashed_string( pID ), hashed_string( pKind ) );
-        for ( XMLAttribute attribute = element.getFirstAttribute(); attribute; attribute = attribute.getNext() )
-        {
-            const bool bReserved = attribute.isNamed( "id" ) || attribute.isNamed( "kind" );
-            if ( bReserved == false )
-                node.setParam( hashed_string( attribute.getName() ), string_view( attribute.getValue() ) );
-        }
+        addNode( params._id, params._kind )._listParam = std::move( params._listParam );
         return true;
     }
 
@@ -192,10 +183,7 @@ namespace sw
     {
         return VectorUtil::findBy<&GimmickNodeDef::_id>( _listNode, id );
     }
-} // namespace sw
 
-namespace sw
-{
     /** 쓰는 쪽은 공유 캐시의 한 벌을 받는다(`SharedAssetCache<GimmickDef>::acquire`). 접미사(`.circuit.xml`)로 가르는 종류라 타입 있는 참조(`AssetRef`)가 가리킬 수 있다. */
     SW_MODULE_SHARED_ASSET_CACHE( GimmickDef, GimmickDef, SW_GAME_API, GimmickDef::kAssetType.withLoader( AssetTypeLoader::of<GimmickDef>( MemoryTag::Game ) ) );
 } // namespace sw

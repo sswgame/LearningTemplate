@@ -16,10 +16,10 @@ namespace sw
     /** @brief 탐지기 안을 보는 테스트 창구입니다(`friend`). */
     struct DeadlockDetectorTestAccess
     {
-        static bool hasThreadState( DeadlockDetector& detector, std::thread::id threadID )
+        static bool hasThreadState( DeadlockDetector& detector, thread::id threadID )
         {
             // 탐지기 자신에게 이 잠금을 알리지 않는다 — 알리면 얻은 뒤의 기록이 같은 잠금을 다시 잡는다(탐지기의 훅과 같은 가드).
-            const MutexReentryGuard hookGuard;
+            const ScopedMutexHookReentry hookGuard;
             ScopedLock<mutex>       lock{ detector._mutex };
             return detector._mapThreadState.find( threadID ) != detector._mapThreadState.end();
         }
@@ -40,19 +40,19 @@ namespace
      *        실제 잠금이 아니라 기록이라 멈추지 않는다. 걸린 단언 수를 돌려준다.
      * @details 다른 스레드가 먼저 적고 끝난다. 이 스레드가 락을 쥔 채 합류하면 그 자체가 "쥔 채 join, 그 스레드는 그 락을 기다림" 사이클이다.
      */
-    uint32 recordWaitOnSharedOwner( LockAccess access )
+    uint32 recordWaitOnSharedOwner( LockMode access )
     {
         int32  sharedLock     = 0;
         int32  lockHeldByMain = 0;
         thread reader{ ThreadTestAccess::getKey(), "TestWorker", [&]
         {
-            s_deadlockDetectorUnderTest.recordLockAttempt( &sharedLock, LockAccess::Shared );
-            s_deadlockDetectorUnderTest.recordLockAcquired( &sharedLock, LockAccess::Shared );
-            s_deadlockDetectorUnderTest.recordLockAttempt( &lockHeldByMain, LockAccess::Exclusive );
+            s_deadlockDetectorUnderTest.recordLockAttempt( &sharedLock, LockMode::Shared );
+            s_deadlockDetectorUnderTest.recordLockAcquired( &sharedLock, LockMode::Shared );
+            s_deadlockDetectorUnderTest.recordLockAttempt( &lockHeldByMain, LockMode::Exclusive );
         } };
         reader.join();
-        s_deadlockDetectorUnderTest.recordLockAttempt( &lockHeldByMain, LockAccess::Exclusive );
-        s_deadlockDetectorUnderTest.recordLockAcquired( &lockHeldByMain, LockAccess::Exclusive );
+        s_deadlockDetectorUnderTest.recordLockAttempt( &lockHeldByMain, LockMode::Exclusive );
+        s_deadlockDetectorUnderTest.recordLockAcquired( &lockHeldByMain, LockMode::Exclusive );
 
         const test::ScopedAssertCapture capture;
         s_deadlockDetectorUnderTest.recordLockAttempt( &sharedLock, access );
@@ -68,16 +68,16 @@ namespace
 SW_TEST_CASE( DeadlockDetectorTest, HierarchicalAcquisitionIsNotADeadlock )
 {
     const mutex::LockObserverSuspension hostSuspension = mutex::suspendLockObserver();
-    const LockObserver* const           pBefore        = mutex::getLockObserver();
+    const LockHook* const           pBefore        = mutex::getLockHook();
     SW_EXPECT_NULL( pBefore );
     s_deadlockDetectorUnderTest.initialize();
-    SW_EXPECT_TRUE( mutex::getLockObserver() == &s_deadlockDetectorUnderTest.getLockObserver() );
+    SW_EXPECT_TRUE( mutex::getLockHook() == &s_deadlockDetectorUnderTest.getLockHook() );
 
     int32 arrLock[3]{};
     for ( int32& lock : arrLock )
     {
-        s_deadlockDetectorUnderTest.recordLockAttempt( &lock, LockAccess::Exclusive );
-        s_deadlockDetectorUnderTest.recordLockAcquired( &lock, LockAccess::Exclusive );
+        s_deadlockDetectorUnderTest.recordLockAttempt( &lock, LockMode::Exclusive );
+        s_deadlockDetectorUnderTest.recordLockAcquired( &lock, LockMode::Exclusive );
     }
     for ( int32 index = 2; index >= 0; --index )
     {
@@ -85,7 +85,7 @@ SW_TEST_CASE( DeadlockDetectorTest, HierarchicalAcquisitionIsNotADeadlock )
     }
 
     s_deadlockDetectorUnderTest.shutdown();
-    SW_EXPECT_TRUE( mutex::getLockObserver() == pBefore );
+    SW_EXPECT_TRUE( mutex::getLockHook() == pBefore );
 }
 
 /**
@@ -100,14 +100,14 @@ SW_TEST_CASE( DeadlockDetectorTest, SecondLockObserverBindAsserts )
         SW_EXPECT_LOG( SW_ASSERT_LOG_ID ); // 이중 등록 단언은 이 테스트가 보려는 대상이다
         DeadlockDetector second;
         second.initialize();
-        SW_EXPECT_TRUE( mutex::getLockObserver() == &s_deadlockDetectorUnderTest.getLockObserver() );
+        SW_EXPECT_TRUE( mutex::getLockHook() == &s_deadlockDetectorUnderTest.getLockHook() );
         if ( test::ScopedAssertCapture::kAssertsAreActive )
             SW_EXPECT_EQUAL( 1u, capture.getCount() );
         second.shutdown(); // 빈 토큰이라 앞 관찰자를 떼지 않는다
-        SW_EXPECT_TRUE( mutex::getLockObserver() == &s_deadlockDetectorUnderTest.getLockObserver() );
+        SW_EXPECT_TRUE( mutex::getLockHook() == &s_deadlockDetectorUnderTest.getLockHook() );
     }
     s_deadlockDetectorUnderTest.shutdown();
-    SW_EXPECT_NULL( mutex::getLockObserver() );
+    SW_EXPECT_NULL( mutex::getLockHook() );
 }
 
 /**
@@ -118,7 +118,7 @@ SW_TEST_CASE( DeadlockDetectorTest, ExclusiveWaitOnASharedOwnerIsACycle )
     const mutex::LockObserverSuspension hostSuspension = mutex::suspendLockObserver();
     s_deadlockDetectorUnderTest.initialize();
     SW_EXPECT_LOG( "Deadlock.Detected" ); // 찾은 사이클의 보고가 이 테스트가 보려는 대상이다
-    SW_EXPECT_EQUAL( 1u, recordWaitOnSharedOwner( LockAccess::Exclusive ) );
+    SW_EXPECT_EQUAL( 1u, recordWaitOnSharedOwner( LockMode::Exclusive ) );
     s_deadlockDetectorUnderTest.shutdown();
 }
 
@@ -130,13 +130,13 @@ SW_TEST_CASE( DeadlockDetectorTest, ThreadWithoutHeldLocksLeavesNoState )
     const mutex::LockObserverSuspension hostSuspension = mutex::suspendLockObserver();
     s_deadlockDetectorUnderTest.initialize();
     int32           probeLock = 0;
-    std::thread::id workerID{};
+    thread::id workerID{};
     bool            bTrackedWhileHeld = false;
     thread          worker{ ThreadTestAccess::getKey(), "TestWorker", [&]
     {
-        workerID = std::this_thread::get_id();
-        s_deadlockDetectorUnderTest.recordLockAttempt( &probeLock, LockAccess::Exclusive );
-        s_deadlockDetectorUnderTest.recordLockAcquired( &probeLock, LockAccess::Exclusive );
+        workerID = ThreadUtil::getCurrentThreadID();
+        s_deadlockDetectorUnderTest.recordLockAttempt( &probeLock, LockMode::Exclusive );
+        s_deadlockDetectorUnderTest.recordLockAcquired( &probeLock, LockMode::Exclusive );
         bTrackedWhileHeld = DeadlockDetectorTestAccess::hasThreadState( s_deadlockDetectorUnderTest, workerID );
         s_deadlockDetectorUnderTest.recordLockReleased( &probeLock );
     } };
@@ -153,7 +153,7 @@ SW_TEST_CASE( DeadlockDetectorTest, SharedWaitOnASharedOwnerIsNotACycle )
 {
     const mutex::LockObserverSuspension hostSuspension = mutex::suspendLockObserver();
     s_deadlockDetectorUnderTest.initialize();
-    SW_EXPECT_EQUAL( 0u, recordWaitOnSharedOwner( LockAccess::Shared ) );
+    SW_EXPECT_EQUAL( 0u, recordWaitOnSharedOwner( LockMode::Shared ) );
     s_deadlockDetectorUnderTest.shutdown();
 }
 

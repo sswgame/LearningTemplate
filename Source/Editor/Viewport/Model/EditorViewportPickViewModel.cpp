@@ -7,7 +7,7 @@
 
 #include "Dev/Engine/World/Scene/DevSceneIterationAccess.h"
 
-#include "Editor/Common/EditorProfileScope.h"
+#include "Editor/Common/ScopedEditorProfile.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Common/Workspace/EditorWorkspaceSubsystem.h"
 #include "Editor/Common/Workspace/Selection/EditorSelectionSubsystem.h"
@@ -69,7 +69,7 @@ namespace sw::editor
     {
         SW_EDITOR_PROFILE_SCOPE( "GT.Editor.viewportPick" );
         outHit                      = EditorViewportPickHit{};
-        GameObjectManager* pManager = editor::getActiveObjectManager();
+        GameObjectManager* pManager = editor::EditorSceneUtil::getActiveObjectManager();
         if ( pManager == nullptr || pRay == nullptr )
             return false;
         pManager->flushSceneTransforms();
@@ -92,7 +92,7 @@ namespace sw::editor
         // 어떤 컴포넌트 종류를 집을 수 있는지는 EditorViewportRayPick 의 테이블이 정한다.
         EditorPickResult pickResult{};
         const bool       bNothingPicked = EditorViewportRayPick::pick( pManager, *pRay, input._viewDimension, pickResult ) == false || pickResult._pObject == nullptr ||
-                                    workspace.isObjectLocked( pickResult._pObject->getObjectID() ) || pickResult._pObject->isRenderHidden();
+                                          workspace.isObjectLocked( pickResult._pObject->getObjectID() ) || pickResult._pObject->isRenderHidden();
         if ( bNothingPicked )
             return false;
         outHit._objectID    = pickResult._pObject->getObjectID();
@@ -103,7 +103,7 @@ namespace sw::editor
     void EditorViewportPickViewModel::applyClick( const EditorViewportPickHit& hit, SelectionMode mode )
     {
         EditorWorkspaceSubsystem& workspace = editor::getSubsystem<EditorWorkspaceSubsystem>();
-        GameObject*               pObject   = editor::findActiveObject( hit._objectID );
+        GameObject*               pObject   = editor::EditorSceneUtil::findActiveObject( hit._objectID );
         if ( pObject == nullptr )
         {
             if ( mode == SelectionMode::Replace )
@@ -118,7 +118,7 @@ namespace sw::editor
 
     void EditorViewportPickViewModel::selectInRect( const EditorViewportPickInput& input, const float2& minPosition, const float2& maxPosition, SelectionMode mode )
     {
-        GameObjectManager* pManager = editor::getActiveObjectManager();
+        GameObjectManager* pManager = editor::EditorSceneUtil::getActiveObjectManager();
         if ( pManager == nullptr )
             return;
         pManager->flushSceneTransforms();
@@ -135,24 +135,24 @@ namespace sw::editor
                 listInside.push_back( pCandidate );
         } );
         if ( listInside.empty() == false )
-            editor::getMainSceneSelection().selectObjects( listInside, mode );
+            editor::EditorFocusUtil::getMainSceneSelection().selectObjects( listInside, mode );
     }
 
     bool EditorViewportPickViewModel::isSelected( uint64 objectID )
     {
-        GameObject* pObject = editor::findActiveObject( objectID );
-        return pObject != nullptr && editor::getMainSceneSelection().hasObject( pObject );
+        GameObject* pObject = editor::EditorSceneUtil::findActiveObject( objectID );
+        return pObject != nullptr && editor::EditorFocusUtil::getMainSceneSelection().hasObject( pObject );
     }
 
     void EditorViewportPickViewModel::getSelectedIDs( vector<uint64>& outListID )
     {
-        editor::getMainSceneSelection().getSelectedObjectIDs( outListID );
+        editor::EditorFocusUtil::getMainSceneSelection().getSelectedObjectIDs( outListID );
     }
 
     void EditorViewportPickViewModel::selectOnly( uint64 objectID )
     {
-        GameObject* pObject = editor::findActiveObject( objectID );
+        GameObject* pObject = editor::EditorSceneUtil::findActiveObject( objectID );
         if ( pObject != nullptr )
-            editor::getMainSceneSelection().selectObject( pObject, SelectionMode::Replace );
+            editor::EditorFocusUtil::getMainSceneSelection().selectObject( pObject, SelectionMode::Replace );
     }
 } // namespace sw::editor

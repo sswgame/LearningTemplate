@@ -4,11 +4,11 @@
 #include "Core/File/FileUtil.h"
 
 #include "Engine/Rendering/Graphics/Mesh/Mesh.h"
+#include "Engine/Rendering/Visual/Component/MeshComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.inl"
 #include "Engine/World/Scene/Scene.h"
 #include "Engine/World/Scene/SceneDocument.h"
-#include "Engine/Rendering/Visual/Component/MeshComponent.h"
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Data/Content/ScopedScratchDomain.h"
@@ -25,16 +25,16 @@ using namespace sw;
 SW_TEST_CASE( MeshComponentSectionTest, SectionWaitsForTheAssignedMesh )
 {
     const test::ScopedScratchDomain domain;
-    const string                    sceneXML = test::makeMinimalSceneXML( "Section",
-                                                                          "<entities>"
-                                                                                             "<entity id=\"1\" name=\"Slot\"><GameObject _schemaVersion=\"0\" _name=\"Slot\" _bActive=\"true\"><_listComponent><MeshComponent _localPosition=\"0,0,0\" "
-                                                                                             "_localRotation=\"0,0,0\" _localScale=\"1,1,1\" _attachOwner=\"None\" _attachComponent=\"None\" _sectionName=\"slot1\" _bVisible=\"true\" /></_listComponent></GameObject></entity>"
-                                                                                             "<entity id=\"2\" name=\"Plain\"><GameObject _schemaVersion=\"0\" _name=\"Plain\" _bActive=\"true\"><_listComponent><MeshComponent _localPosition=\"0,0,0\" "
-                                                                                             "_localRotation=\"0,0,0\" _localScale=\"1,1,1\" _attachOwner=\"None\" _attachComponent=\"None\" _bVisible=\"true\" /></_listComponent></GameObject></entity>"
-                                                                                             "</entities>" );
+    const string                    sceneXML = test::SceneXMLTestUtil::makeMinimal( "Section",
+                                                                                            "<gameObjects>"
+                                                                                            "<node id=\"1\" name=\"Slot\"><GameObject _schemaVersion=\"0\" _name=\"Slot\" _bActive=\"true\"><_listComponent><MeshComponent _localPosition=\"0,0,0\" "
+                                                                                            "_localRotation=\"0,0,0\" _localScale=\"1,1,1\" _attachOwner=\"None\" _attachComponent=\"None\" _sectionName=\"slot1\" _bVisible=\"true\" /></_listComponent></GameObject></node>"
+                                                                                            "<node id=\"2\" name=\"Plain\"><GameObject _schemaVersion=\"0\" _name=\"Plain\" _bActive=\"true\"><_listComponent><MeshComponent _localPosition=\"0,0,0\" "
+                                                                                            "_localRotation=\"0,0,0\" _localScale=\"1,1,1\" _attachOwner=\"None\" _attachComponent=\"None\" _bVisible=\"true\" /></_listComponent></GameObject></node>"
+                                                                                            "</gameObjects>" );
     SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "section.scene.xml" ), sceneXML ).has_value() );
     SceneDocument doc{};
-    SW_REQUIRE_TRUE( doc.loadFromDiskFile( domain.makeDiskPath( "section.scene.xml" ) ) );
+    SW_REQUIRE_TRUE( doc.loadFromFile( domain.makeDiskPath( "section.scene.xml" ) ) );
     Scene scene{ "Section" };
     SW_REQUIRE_TRUE( scene.instantiate( doc ) );
     GameObjectManager& objects = *scene.getObjectManager();

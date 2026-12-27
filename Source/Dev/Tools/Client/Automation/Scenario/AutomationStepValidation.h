@@ -1,6 +1,6 @@
 /**
  * @file AutomationStepValidation.h
- * @brief 시나리오 단계를 실행기 없이 검사할 때, 검사 함수(`AutomationStepRegistration::_pValidate`)가 답할 수 있는 단계인지 가립니다.
+ * @brief 시나리오 단계를 실행기 없이 검사할 때, 검사(`AutomationStepRegistration::_schema`)가 답할 수 있는 단계인지 가립니다.
  * @details 검사 함수는 순수 함수(단계 → 참 · 거짓과 이유)라 실행기 없이 부를 수 있다. 다만 두 가지가 이 프로세스에 모듈이 올라와 있어야 답이 나온다.
  *          (1) 단계 종류 자체 — 단계는 그것을 등록하는 모듈(에디터 · DevTools)이 올라와야 등록되고, 검사 함수는 그 등록(`SW_AUTOMATION_STEP`)에만 적는다.
  *              검사만 따로 올리는 길은 두지 않는다. 같은 종류를 두 목록에 적으면 한쪽만 고치게 된다(언리얼 Automation 도 등록 매크로 하나다).
@@ -29,11 +29,11 @@ namespace sw
         Watch,          ///< `watch` 속성의 감시 값이 등록돼 있지 않습니다.
         GlobalVariable, ///< `Variable` 의 `name` 이 등록된 전역 변수가 아닙니다(엔진 서비스가 묶이지 않은 경우 포함).
         DevCommand,     ///< `DevCommand` 의 첫 낱말이 등록된 개발 명령이 아닙니다(Shipping 처럼 개발 명령이 없는 구성 포함).
-        InputSlot,      ///< 입력 단계의 `slot` 이름(키 · 마우스 버튼)을 풀 리플렉션 enum 표가 없습니다(엔진 서비스가 묶이지 않았다).
+        InputKey,       ///< 입력 단계의 `slot` 이름(키 · 마우스 버튼)을 풀 리플렉션 enum 표가 없습니다(엔진 서비스가 묶이지 않았다).
         Count,          ///< 종류 수(이름 표 크기)
     };
 
-    /** @struct AutomationStepValidation @brief 단계를 실행 없이 검사하기 전의 확인 모음입니다. 검사 함수는 `AutomationStepRegistry::find( kind )->_pValidate` 다. */
+    /** @struct AutomationStepValidation @brief 단계를 실행 없이 검사하기 전의 확인 모음입니다. 검사는 `AutomationStepRegistry::find( kind )->_schema.validate( step )` 이다. */
     struct SW_DEV_TOOLS_API AutomationStepValidation
     {
         /**

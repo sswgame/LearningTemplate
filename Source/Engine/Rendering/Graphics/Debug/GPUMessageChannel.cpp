@@ -4,167 +4,39 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Log/LogOnce.h"
-#include "Core/Math/BitUtil.h"
 #include "Core/Memory/Memory.h"
-#include "Core/Registry/RegistrationList.h"
 #include "Core/String/formatString.h"
+#include "Core/Task/TaskSubsystem.h"
 
+#include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Rendering/Graphics/Debug/RenderDiagnostics.h"
 #include "Engine/Rendering/Graphics/RHI/IRHICommandList.h"
 #include "Engine/Rendering/Graphics/RHI/IRHIDevice.h"
+#include "Engine/Rendering/Graphics/Shader/Compile/ShaderCompiler.h"
 
 namespace sw
 {
     namespace
     {
-        struct GPUMessageInternal
+        struct GPUMessageChannelInternal
         {
             /// 한 번 읽을 때 구별해 모으는 id 수의 상한입니다(넘는 id 의 기록은 버려진 수로 센다).
             static constexpr uint32 kMaxDistinctPerPoll = 64;
-            /// 서식이 인자 하나를 글로 바꿀 때 쓰는 임시 칸입니다(float 의 가장 긴 표기도 들어간다).
-            static constexpr uint32 kArgumentTextCapacity = 48;
-
-            /// 등록 이름은 id 의 10 진 글이다 — 이름 중복 거절이 곧 id 중복 거절이다.
-            static void makeIDName( uint32 id, utf8* pOut, uint32 capacity )
-            {
-                if ( formatInto( pOut, capacity, "%#", id ).isTruncated() )
-                    SW_LOW_LEVEL_FATAL( "GPU message id %u does not fit a %u byte name", id, capacity );
-            }
-
-            /** @brief 인자 칸 하나를 종류대로 글로 씁니다. */
-            static void formatArgument( GPUMessageArgument kind, uint32 bits, utf8* pOut, uint32 capacity )
-            {
-                switch ( kind )
-                {
-                    case GPUMessageArgument::Uint:
-                    {
-                        formatTruncated( pOut, capacity, "%#", bits );
-                        return;
-                    }
-                    case GPUMessageArgument::Int:
-                    {
-                        formatTruncated( pOut, capacity, "%#", static_cast<int32>( bits ) );
-                        return;
-                    }
-                    case GPUMessageArgument::Float:
-                    {
-                        formatTruncated( pOut, capacity, "%#", BitUtil::bitsToFloat( bits ) );
-                        return;
-                    }
-                    case GPUMessageArgument::Hex:
-                    {
-                        formatTruncated( pOut, capacity, "0x%x", bits );
-                        return;
-                    }
-                    case GPUMessageArgument::None:
-                    {
-                        break;
-                    }
-                }
-                pOut[0] = '\0';
-            }
-        };
-
-        /// @brief 한 번의 읽기에서 메시지 id 하나로 묶은 기록입니다.
-        struct GPUMessageGroup
-        {
-            GPUMessageRecord _first;
-            uint32           _count;
         };
     } // namespace
 
-    // ------------------------------------------------------------------------------
-    // 엔진 서식 표 — 번호는 gpu_message_ids.hlsli. 게임 · 키트는 자기 .cpp 에서 같은 매크로로 더한다.
-    // ------------------------------------------------------------------------------
-    SW_GPU_MESSAGE_FORMAT( cullLODLevel, SW_GPU_ASSERT_ID_CULL_LOD_LEVEL, LogLevel::Error, "LOD level %# is not below the group level count", "gpu_cull.hlsl", GPUMessageArgument::Uint );
-    SW_GPU_MESSAGE_FORMAT( cullLODPrevious, SW_GPU_ASSERT_ID_CULL_LOD_PREVIOUS, LogLevel::Error, "previous LOD level %# is not below the group level count", "gpu_cull.hlsl", GPUMessageArgument::Uint );
-    SW_GPU_MESSAGE_FORMAT( cullLODLevelBits, SW_GPU_ASSERT_ID_CULL_LOD_LEVEL_BITS, LogLevel::Error, "LOD level %# does not fit the 3 bit field of a visible entry", "gpu_cull.hlsl", GPUMessageArgument::Uint );
-    SW_GPU_MESSAGE_FORMAT( cullFadeLevel, SW_GPU_ASSERT_ID_CULL_FADE_LEVEL, LogLevel::Error, "crossfade progress %# does not fit the 4 bit field of an entry", "gpu_cull.hlsl", GPUMessageArgument::Uint );
-    SW_GPU_MESSAGE_FORMAT( cullBatchRange, SW_GPU_ASSERT_ID_CULL_BATCH_RANGE, LogLevel::Error, "visible entry batch index %# is outside the batch table", "gpu_cull.hlsl", GPUMessageArgument::Uint );
-    SW_GPU_MESSAGE_FORMAT( cullVisibleRange, SW_GPU_ASSERT_ID_CULL_VISIBLE_RANGE, LogLevel::Error, "visible list write slot %# is outside the visible range (entry dropped)", "gpu_cull.hlsl", GPUMessageArgument::Uint );
-    SW_GPU_MESSAGE_FORMAT( cullInstanceID, SW_GPU_ASSERT_ID_CULL_INSTANCE_ID, LogLevel::Error, "instance id %# does not fit the 24 bit field of a visible entry", "gpu_cull.hlsl", GPUMessageArgument::Uint );
-    SW_GPU_MESSAGE_FORMAT( markerClipNaN, SW_GPU_ASSERT_ID_MARKER_CLIP_NAN, LogLevel::Warning, "marker projection produced a NaN or infinite clip position (w %#)", "canvas_marker.hlsl", GPUMessageArgument::Float );
-    SW_GPU_MESSAGE_FORMAT( markerInstanceRange, SW_GPU_ASSERT_ID_MARKER_INSTANCE_RANGE, LogLevel::Error, "marker instance slot %# is outside the GPUScene instance buffer", "canvas_marker.hlsl", GPUMessageArgument::Uint );
-    SW_GPU_MESSAGE_FORMAT( markerRowRange, SW_GPU_ASSERT_ID_MARKER_ROW_RANGE, LogLevel::Error, "marker input row %# is outside the row buffer", "canvas_marker.hlsl", GPUMessageArgument::Uint );
-    SW_GPU_MESSAGE_FORMAT( markerWorldNaN, SW_GPU_ASSERT_ID_MARKER_WORLD_NAN, LogLevel::Warning, "marker world point is NaN or infinite (x %#)", "canvas_marker.hlsl", GPUMessageArgument::Float );
-    SW_GPU_MESSAGE_FORMAT( morphVertexRange, SW_GPU_ASSERT_ID_MORPH_VERTEX_RANGE, LogLevel::Error, "rest vertex element %# is outside the rest buffer", "mesh_morph.hlsl", GPUMessageArgument::Uint );
-    SW_GPU_MESSAGE_FORMAT( morphProgramSlot, SW_GPU_ASSERT_ID_MORPH_PROGRAM_SLOT, LogLevel::Error, "deform program slot %# is outside the program table", "mesh_morph.hlsl", GPUMessageArgument::Uint );
-    SW_GPU_MESSAGE_FORMAT( modifierProgramRange, SW_GPU_ASSERT_ID_MODIFIER_PROGRAM_RANGE, LogLevel::Error, "modifier program start %# is outside the program table", "mesh_modifier.hlsli", GPUMessageArgument::Uint );
-    SW_GPU_MESSAGE_FORMAT( modifierRecordRange, SW_GPU_ASSERT_ID_MODIFIER_RECORD_RANGE, LogLevel::Error, "modifier record %# is outside the program table", "mesh_modifier.hlsli", GPUMessageArgument::Uint );
-    SW_GPU_MESSAGE_FORMAT( modifierRawRange, SW_GPU_ASSERT_ID_MODIFIER_RAW_RANGE, LogLevel::Error, "raw program table read %# is outside the table", "mesh_modifier.hlsli", GPUMessageArgument::Uint );
-    SW_GPU_MESSAGE_FORMAT( modifierNodeRange, SW_GPU_ASSERT_ID_MODIFIER_NODE_RANGE, LogLevel::Error, "conform BVH node index %# is not below the node count", "mesh_modifier.hlsli", GPUMessageArgument::Uint );
-    SW_GPU_MESSAGE_FORMAT( modifierTriangleRange, SW_GPU_ASSERT_ID_MODIFIER_TRIANGLE_RANGE, LogLevel::Error, "conform BVH leaf triangle %# is outside the triangle table", "mesh_modifier.hlsli", GPUMessageArgument::Uint );
-    SW_GPU_MESSAGE_FORMAT( modifierStackOverflow, SW_GPU_ASSERT_ID_MODIFIER_STACK_OVERFLOW, LogLevel::Error, "conform BVH traversal stack would overflow (depth %#)", "mesh_modifier.hlsli", GPUMessageArgument::Uint );
-    SW_GPU_MESSAGE_FORMAT( modifierUVTableRange, SW_GPU_ASSERT_ID_MODIFIER_UV_TABLE_RANGE, LogLevel::Error, "modifier vertex UV table read %# is outside the program table", "mesh_modifier.hlsli", GPUMessageArgument::Uint );
-    SW_GPU_MESSAGE_FORMAT( presentPixel, SW_GPU_MESSAGE_ID_PRESENT_PIXEL, LogLevel::Info, "present pixel color %# %# %#", "present_output.hlsli", GPUMessageArgument::Float, GPUMessageArgument::Float, GPUMessageArgument::Float );
-
-    bool GPUMessageFormat::isConsistent() const
+    void GPUMessageRecord::formatLocation( utf8* pOut, uint32 capacity ) const
     {
-        if ( _pFormat == nullptr )
-            return false;
-        uint32 placeholderCount = 0;
-        for ( const utf8* pCursor = _pFormat; pCursor[0] != '\0'; ++pCursor )
-        {
-            if ( pCursor[0] == '%' && pCursor[1] == '#' )
-                ++placeholderCount;
-        }
-        uint32 usedArgumentCount = 0;
-        for ( const GPUMessageArgument kind : _arrArgument )
-        {
-            if ( kind != GPUMessageArgument::None )
-                ++usedArgumentCount;
-        }
-        return placeholderCount == usedArgumentCount;
-    }
-
-    void GPUMessageFormat::formatArgs( const GPUMessageRecord& record, utf8* pOut, uint32 capacity ) const
-    {
-        if ( pOut == nullptr || capacity == 0 )
-            return;
-        uint32 written      = 0;
-        uint32 argumentSlot = 0;
-        for ( const utf8* pCursor = _pFormat; pCursor != nullptr && pCursor[0] != '\0' && written + 1 < capacity; ++pCursor )
-        {
-            const bool bPlaceholder = pCursor[0] == '%' && pCursor[1] == '#';
-            if ( bPlaceholder == false )
-            {
-                pOut[written++] = pCursor[0];
-                continue;
-            }
-            ++pCursor; // '#' 를 건너뛴다
-            // 다음 쓰는 칸 — `isConsistent` 가 `%#` 수와 쓰는 칸 수를 맞춰 두었다.
-            while ( argumentSlot < SW_GPU_MESSAGE_ARG_COUNT && _arrArgument[argumentSlot] == GPUMessageArgument::None )
-            {
-                ++argumentSlot;
-            }
-            if ( argumentSlot >= SW_GPU_MESSAGE_ARG_COUNT )
-                continue;
-            utf8 arrArgumentText[GPUMessageInternal::kArgumentTextCapacity];
-            GPUMessageInternal::formatArgument( _arrArgument[argumentSlot], record._arrArgument[argumentSlot], arrArgumentText, sizeof( arrArgumentText ) );
-            ++argumentSlot;
-            for ( const utf8* pArgument = arrArgumentText; pArgument[0] != '\0' && written + 1 < capacity; ++pArgument )
-            {
-                pOut[written++] = pArgument[0];
-            }
-        }
-        pOut[written] = '\0';
-    }
-
-    // Reject(기본 정책): 겹친 id 의 기록은 먼저 서식으로 읽힌다. 개발 진단이라 멈추지 않고, 정적 등록 중의 겹침은 시작 로드 오류로 잡힌다.
-    SW_DEFINE_LOCKED_REGISTRATION_LIST( GPUMessageFormat::getEntries, const GPUMessageFormat, "GPUMessageFormat", RegistrationOrder::Insertion )
-
-    string GPUMessageFormat::getEntryName() const
-    {
-        utf8 arrName[constant::buffer::kMax16];
-        GPUMessageInternal::makeIDName( _id, arrName, sizeof( arrName ) );
-        return string{ arrName };
-    }
-
-    const GPUMessageFormat* GPUMessageFormat::find( uint32 id )
-    {
-        utf8 arrName[constant::buffer::kMax16];
-        GPUMessageInternal::makeIDName( id, arrName, sizeof( arrName ) ); // 렌더 스레드가 읽을 때마다 불러 할당 없는 칸으로 짓는다
-        return getEntries().findByName( arrName );
+        if ( isPixel() )
+            formatTruncated( pOut, capacity, "pixel %#,%#", _x, _y );
+        else if ( _y == SW_GPU_MESSAGE_Y_VERTEX )
+            formatTruncated( pOut, capacity, "vertex %#", _x );
+        else if ( _y == SW_GPU_MESSAGE_Y_PRIMITIVE )
+            formatTruncated( pOut, capacity, "primitive %#", _x );
+        else if ( _x != SW_GPU_MESSAGE_NO_COORD )
+            formatTruncated( pOut, capacity, "thread %#", _x );
+        else
+            formatTruncated( pOut, capacity, "no thread" );
     }
 
     GPUMessageRingRead GPUMessageRingRead::read( const uint32* pWords, uint32 wordCount, uint32 processedCounter )
@@ -214,6 +86,9 @@ namespace sw
         , _frameSerial{ 0 }
         , _processedCounter{ 0 }
         , _droppedCount{ 0 }
+        , _mapText{}
+        , _listPending{}
+        , _pfnRingBarrier{ nullptr }
     {
     }
 
@@ -245,6 +120,11 @@ namespace sw
                              static_cast<uint32>( caps._bCompute ), static_cast<uint32>( caps._bGraphicsShaderWrites ) );
             return false;
         }
+        if ( caps._bVertexPipelineShaderWrites == SW_FALSE )
+        {
+            SW_LOG_WARNING_ID( "GPUMessage.VertexStagesUnsupported", "%# 장치는 정점 · 헐 · 도메인 · 지오메트리 셰이더에서 버퍼에 쓰지 못한다 - 그 단계의 셰이더 메시지는 나오지 않는다(픽셀 · 컴퓨트는 나온다)",
+                               pDevice->getBackendName() );
+        }
 
         // 0 으로 채워 만든다 — 순번 + 1 이 0 인 칸이 "빈 칸" 이고 선택 칸은 updateControl 이 첫 프레임 앞에 채운다. Vulkan 은 새 버퍼를 지우지 않는다.
         const vector<uint32> zeroed( SW_GPU_MESSAGE_BUFFER_UINTS, 0u );
@@ -273,7 +153,11 @@ namespace sw
     {
         _readback.shutdown();
         if ( _pDevice != nullptr )
+        {
+            if ( isActive() && _pDevice->getGPUMessageUAV() == _buffer._uav )
+                _pDevice->setGPUMessageUAV( RHIUnorderedAccessIndex{} ); // 다른 렌더러가 제 링으로 바꿔 두었으면 그대로 둔다
             _buffer.release( _pDevice );
+        }
         _pDevice = nullptr;
     }
 
@@ -283,31 +167,31 @@ namespace sw
             return;
         // 머리 [1..7] 과 예산 칸 — 예산 칸은 0 으로 되돌려 이번 프레임의 SW_GPU_LOG 가 다시 센다.
         uint32 arrControl[SW_GPU_MESSAGE_CONTROL_UINTS]{};
-        arrControl[SW_GPU_MESSAGE_HEADER_SELECT_X - 1]      = selection._pixelX;
-        arrControl[SW_GPU_MESSAGE_HEADER_SELECT_Y - 1]      = selection._pixelY;
-        arrControl[SW_GPU_MESSAGE_HEADER_SELECT_THREAD - 1] = selection._thread;
-        arrControl[SW_GPU_MESSAGE_HEADER_LOG_BUDGET - 1]    = logBudget;
+        arrControl[SW_GPU_MESSAGE_HEADER_SELECT_X - 1]         = selection._pixelX;
+        arrControl[SW_GPU_MESSAGE_HEADER_SELECT_Y - 1]         = selection._pixelY;
+        arrControl[SW_GPU_MESSAGE_HEADER_SELECT_THREAD - 1]    = selection._thread;
+        arrControl[SW_GPU_MESSAGE_HEADER_LOG_BUDGET - 1]       = logBudget;
+        arrControl[SW_GPU_MESSAGE_HEADER_SELECT_VERTEX - 1]    = selection._vertex;
+        arrControl[SW_GPU_MESSAGE_HEADER_SELECT_PRIMITIVE - 1] = selection._primitive;
         (void)_buffer.upload( phase, arrControl, sizeof( arrControl ), sizeof( uint32 ) * SW_GPU_MESSAGE_HEADER_SELECT_X ); // 프레임마다 다시 쓴다
     }
 
-    void GPUMessageChannel::transitionForWrite( IRHICommandList& commands ) const
+    void GPUMessageChannel::transitionForWrite( IRHIDevice& device, IRHICommandList& commands ) const
     {
-        if ( isActive() )
-            commands.transitionBuffer( _buffer._buffer, RHIBufferState::UnorderedAccess );
-    }
-
-    void GPUMessageChannel::bindGraphics( IRHIPassCommandList& commands ) const
-    {
+        device.setGPUMessageUAV( isActive() ? _buffer._uav : RHIUnorderedAccessIndex{} );
         if ( isActive() == false )
             return;
-        // 상태 전이는 렌더 패스 밖에서 한다 — 링은 프레임 시작(`transitionForWrite`)이 UAV 상태로 두었고 되읽기 복사도 UAV 상태로 돌려 둔다(`requestReadback`).
-        commands.bindGraphicsUAV( _buffer._uav, SW_SLOT_GPU_MESSAGE_UAV );
+        commands.transitionBuffer( _buffer._buffer, RHIBufferState::UnorderedAccess );
+        if ( _pfnRingBarrier != nullptr )
+            _pfnRingBarrier( commands );
     }
 
     void GPUMessageChannel::requestReadback( IRHICommandList& commands )
     {
         if ( isActive() == false )
             return;
+        if ( _pfnRingBarrier != nullptr )
+            _pfnRingBarrier( commands );
         const uint64 next = _frameSerial + 1;
         // 읽기 버퍼가 모두 GPU 가 쓰는 중이면 이 프레임의 사본은 건너뛴다 — 링은 지우지 않는 누적 카운터라 다음 사본이 이번 기록까지 담는다.
         if ( _readback.request( commands, _buffer._buffer, RHIBufferState::UnorderedAccess, next ) )
@@ -318,6 +202,12 @@ namespace sw
     {
         if ( isActive() == false )
             return;
+        collectArrived();
+        reportPending(); // 새 사본이 없는 프레임에도 앞서 맡긴 글이 와 있을 수 있다
+    }
+
+    void GPUMessageChannel::collectArrived()
+    {
         vector<uint8>& bytes = _listPollByte;
         uint64         frame = 0;
         if ( _readback.takeLatest( bytes, frame ) == false )
@@ -334,68 +224,96 @@ namespace sw
         _processedCounter             = ring._counter;
         uint64 dropped                = ring._dropped;
 
-        vector<GPUMessageGroup> listGroup;
+        vector<Group> listGroup;
         for ( const GPUMessageRecord& record : ring._listRecord )
         {
-            GPUMessageGroup* pGroup = VectorUtil::findIf( listGroup, [&record]( const GPUMessageGroup& group )
+            Group* pGroup = VectorUtil::findIf( listGroup, [&record]( const Group& group )
             { return group._first._id == record._id; } );
             if ( pGroup == nullptr )
             {
-                if ( listGroup.size() >= GPUMessageInternal::kMaxDistinctPerPoll )
+                if ( listGroup.size() >= GPUMessageChannelInternal::kMaxDistinctPerPoll )
                 {
                     ++dropped;
                     continue;
                 }
-                listGroup.push_back( GPUMessageGroup{ record, 0 } );
+                listGroup.push_back( Group{ record, frame, 0 } );
                 pGroup = &listGroup.back();
             }
             ++pGroup->_count;
         }
-
-        for ( const GPUMessageGroup& group : listGroup )
+        for ( const Group& group : listGroup )
         {
-            const GPUMessageFormat* pFormat = GPUMessageFormat::find( group._first._id );
-            if ( pFormat == nullptr )
-            {
-                SW_LOG_ERROR_ID( "GPUMessage.UnknownID", "GPU message id %# (x%#, frame %#) is not in the format table - the shader and SW_GPU_MESSAGE_FORMAT disagree", group._first._id, group._count,
-                                 frame );
-                continue;
-            }
-            utf8 arrText[constant::buffer::kMax256];
-            pFormat->formatArgs( group._first, arrText, sizeof( arrText ) );
-            utf8 arrWhere[constant::buffer::kMax64];
-            if ( group._first.isPixel() )
-                formatTruncated( arrWhere, sizeof( arrWhere ), "pixel %#,%#", group._first._x, group._first._y );
-            else if ( group._first._x != SW_GPU_MESSAGE_NO_COORD )
-                formatTruncated( arrWhere, sizeof( arrWhere ), "thread %#", group._first._x );
-            else
-                formatTruncated( arrWhere, sizeof( arrWhere ), "no thread" );
-            switch ( pFormat->_severity )
-            {
-                case LogLevel::Info:
-                case LogLevel::Trace:
-                case LogLevel::Count:
-                {
-                    SW_LOG_INFO_ID( "GPUMessage.Print", "GPU message %# in %# (x%#, frame %#, first at %#): %#", group._first._id, pFormat->_pSource, group._count, frame, arrWhere, arrText );
-                    break;
-                }
-                case LogLevel::Warning:
-                {
-                    SW_LOG_WARNING_ID( "GPUMessage.Warning", "GPU assert %# in %# (x%#, frame %#, first at %#): %#", group._first._id, pFormat->_pSource, group._count, frame, arrWhere, arrText );
-                    break;
-                }
-                case LogLevel::Error:
-                {
-                    SW_LOG_ERROR_ID( "GPUMessage.Error", "GPU assert %# in %# (x%#, frame %#, first at %#): %#", group._first._id, pFormat->_pSource, group._count, frame, arrWhere, arrText );
-                    break;
-                }
-            }
+            const auto [iter, bFirst] = _mapText.try_emplace( group._first._id );
+            if ( bFirst )
+                iter->second = launchTextRead( group._first._id );
+            _listPending.push_back( group );
         }
         if ( dropped > 0 )
         {
             _droppedCount += dropped;
             SW_LOG_WARNING_ID( "GPUMessage.RingDropped", "GPU message ring dropped %# records (frame %#) - the ring holds %# records between reads", dropped, frame,
                                static_cast<uint32>( SW_GPU_MESSAGE_RING_CAPACITY ) );
+        }
+    }
+
+    shared_ptr<GPUMessageChannel::TextRead> GPUMessageChannel::launchTextRead( uint32 id )
+    {
+        shared_ptr<TextRead> pRead = sw::make_shared<TextRead>();
+        TaskHandle           task  = engine::getSubsystem<TaskSubsystem>().emplaceTask( "GPUMessageText", SW_DELEGATE_LAMBDA( TaskDelegate, [pRead, id]()
+        {
+            optional<ShaderMessageText> text = ShaderCompiler::findMessageText( id );
+            if ( text.has_value() )
+                pRead->getValueToFill() = std::move( *text );
+            pRead->publish( text.has_value() ? AsyncLoadState::Ready : AsyncLoadState::Failed );
+        } ) );
+        task.submit(); // 종료 중이라 태스크를 받지 않으면 글은 오지 않고 묶음도 내지 않는다
+        return pRead;
+    }
+
+    void GPUMessageChannel::reportPending()
+    {
+        VectorUtil::removeIf( _listPending, [this]( const Group& group )
+        {
+            const TextRead& text = *_mapText.find( group._first._id )->second; // 묶음을 넣을 때 함께 넣었다
+            if ( text.getState() == AsyncLoadState::Pending )
+                return false;
+            reportGroup( group, text );
+            return true;
+        } );
+    }
+
+    void GPUMessageChannel::reportGroup( const Group& group, const TextRead& textRead )
+    {
+        const uint32 id = group._first._id;
+        if ( textRead.getState() == AsyncLoadState::Failed )
+        {
+            SW_LOG_ERROR_ID( "GPUMessage.UnknownID", "셰이더 메시지 번호 %# (x%#, 프레임 %#)의 글이 셰이더 DDC 에 없다 - 셰이더 DDC 를 비우면 다시 컴파일하며 적는다", id, group._count, group._frame );
+            return;
+        }
+        const ShaderMessageText& text = textRead.getValue();
+        utf8                     arrText[constant::buffer::kMax256];
+        text.format( group._first._arrArgument, arrText, sizeof( arrText ) );
+        utf8 arrWhere[constant::buffer::kMax64];
+        group._first.formatLocation( arrWhere, sizeof( arrWhere ) );
+        switch ( ShaderMessageText::getSeverity( id ) )
+        {
+            case LogLevel::Info:
+            case LogLevel::Trace:
+            case LogLevel::Count:
+            {
+                SW_LOG_INFO_ID( "GPUMessage.Print", "GPU message %# in %# (x%#, frame %#, first at %#): %#", id, text._source, group._count, group._frame, arrWhere, arrText );
+                break;
+            }
+            case LogLevel::Warning:
+            {
+                SW_LOG_WARNING_ID( "GPUMessage.Warning", "GPU assert %# in %# (x%#, frame %#, first at %#): %#", id, text._source, group._count, group._frame, arrWhere, arrText );
+                break;
+            }
+            case LogLevel::Error:
+            {
+                SW_LOG_ERROR_ID( "GPUMessage.Error", "GPU assert %# in %# (x%#, frame %#, first at %#): %#", id, text._source, group._count, group._frame, arrWhere, arrText );
+                break;
+            }
         }
     }
 } // namespace sw

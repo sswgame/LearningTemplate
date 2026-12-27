@@ -33,8 +33,8 @@ SW_TEST_CASE( PendingRequestTableTest, CancelOwnedByEndsOnlyThatOwner )
     PendingRequestTable<uint64, int32> table;
     int32                              cancelledCount = 0;
     int32                              answeredCount  = 0;
-    const auto                         countEnd       = [&]( const int32&, PendingRequestEnd end )
-    { ( end == PendingRequestEnd::Cancelled ? cancelledCount : answeredCount )++; };
+    const auto                         countEnd       = [&]( const int32&, PendingRequestEndReason end )
+    { ( end == PendingRequestEndReason::Cancelled ? cancelledCount : answeredCount )++; };
     SW_REQUIRE_TRUE( table.track( 1, 100, countEnd ) );
     SW_REQUIRE_TRUE( table.track( 2, 200, countEnd ) );
     SW_REQUIRE_TRUE( table.track( 3, 100, [&answeredCount]( const int32& )
@@ -64,17 +64,17 @@ SW_TEST_CASE( PendingRequestTableTest, DiscardIsSilentAndAnswerAllReachesEveryRe
     PendingRequestTable<uint64, int32> table;
     int32                              answeredSum    = 0;
     int32                              cancelledCount = 0;
-    const auto                         complete       = [&answeredSum, &cancelledCount]( const int32& result, PendingRequestEnd end )
+    const auto                         complete       = [&answeredSum, &cancelledCount]( const int32& result, PendingRequestEndReason end )
     {
         answeredSum += result;
-        cancelledCount += end == PendingRequestEnd::Cancelled ? 1 : 0;
+        cancelledCount += end == PendingRequestEndReason::Cancelled ? 1 : 0;
     };
     SW_EXPECT_TRUE( table.track( 1, 7, complete ) );
     SW_EXPECT_TRUE( table.track( 2, 8, complete ) );
     SW_EXPECT_TRUE( table.track( 3, 8, complete ) );
     SW_EXPECT_EQUAL( 2, table.getOpenCountOf( 8 ) );
     table.discardOwnedBy( 7 );
-    SW_EXPECT_FALSE( table.hasOwnedBy( 7 ) );
+    SW_EXPECT_EQUAL( 0, table.getOpenCountOf( 7 ) );
     SW_EXPECT_EQUAL( 2, table.getOpenCount() );
     table.answerAll( 5 );
     SW_EXPECT_EQUAL( 10, answeredSum );

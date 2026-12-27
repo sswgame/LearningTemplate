@@ -7,7 +7,7 @@
 #include "Core/Base/StdHeaders.h"
 #include "Core/Base/expected.h"
 #include "Core/File/FileUtil.h"
-#include "Core/File/PathText.h"
+#include "Core/File/PathUtil.h"
 #include "Core/Hash/Hash.h"
 #include "Core/Log/Logger.h"
 #include "Core/Memory/Memory.h"
@@ -17,6 +17,7 @@
 #include "Engine/Data/Content/AssetIO.h"
 #include "Engine/Data/Content/AssetPaths.h"
 #include "Engine/Data/Content/AssetReadOrigin.h"
+#include "Engine/Data/Content/AssetSearchOrder.h"
 #include "Engine/Data/Content/Pack/PackPatchManifest.h"
 
 #include "Foundation/File/AsyncFileIOSubsystem.h"
@@ -29,8 +30,6 @@ namespace sw
     {
         struct PackManagerInternal
         {
-            static constexpr int32 kPriorityStep = 1000; ///< 패치 하나가 올라서는 칸(팩 매니페스트 `mountPriority` 의 도메인 칸과 같은 폭)
-
             /**
              * @brief 팩 @p mounted 가 도메인 팩이고 @p relativePath 가 그 마운트 도메인 아래(`<도메인>/…`)면 도메인을 뗀 나머지, 아니면 빈 글입니다.
              * @details 도메인은 팩이 적은 마운트 도메인 그대로 맞춘다(이름 목록이 필요 없다).
@@ -43,7 +42,7 @@ namespace sw
             /** @brief @p relativePath 를 전체 키 그대로 찾아야 하면 true 입니다 — 마운트된 도메인 팩 아래의 키다. */
             [[nodiscard]] static bool isFullKey( const vector<MountedPack>& listMountedPack, string_view relativePath )
             {
-                return std::any_of( listMountedPack.begin(), listMountedPack.end(), [relativePath]( const MountedPack& mounted )
+                return ContainerUtil::containsIf( listMountedPack, [relativePath]( const MountedPack& mounted )
                 { return findPathInDomainPack( mounted, relativePath ).empty() == false; } );
             }
 
@@ -58,7 +57,7 @@ namespace sw
             }
 
             /** @brief @p pathHash 를 줄 수 있는 팩의 끝(그 앞 팩만 줄 수 있다)입니다. 지운 패치가 없으면 모든 팩이 줄 수 있다. */
-            static size_t findProvidingPackLimit( const vector<MountedPack>& listMountedPack, uint64 pathHash )
+            static size_t computeProvidingPackLimit( const vector<MountedPack>& listMountedPack, uint64 pathHash )
             {
                 const optional<size_t> removingIndex = findRemovingPackIndex( listMountedPack, pathHash );
                 return removingIndex.has_value() ? *removingIndex : listMountedPack.size();
@@ -67,7 +66,7 @@ namespace sw
             /** @brief @p packIndex 번째 팩의 @p pathHash 를 더 높은 패치가 지우지 않았으면 true 입니다. */
             static bool isPathVisibleInPack( const vector<MountedPack>& listMountedPack, uint64 pathHash, size_t packIndex )
             {
-                return packIndex < findProvidingPackLimit( listMountedPack, pathHash );
+                return packIndex < computeProvidingPackLimit( listMountedPack, pathHash );
             }
 
             /**
@@ -78,7 +77,7 @@ namespace sw
             static bool visitFullKeyEntries( const vector<MountedPack>& listMountedPack, string_view relativePath, const FAcceptPack& acceptPack, VisitFn&& visit )
             {
                 const uint64 pathHash  = PackReader::makePathHash( relativePath );
-                const size_t packLimit = findProvidingPackLimit( listMountedPack, pathHash );
+                const size_t packLimit = computeProvidingPackLimit( listMountedPack, pathHash );
                 for ( size_t packIndex = 0; packIndex < packLimit; ++packIndex )
                 {
                     const MountedPack& mounted  = listMountedPack[packIndex];
@@ -102,7 +101,7 @@ namespace sw
                 { return true; }, visit ) )
                     return true;
 
-                const size_t packLimit = findProvidingPackLimit( listMountedPack, PackReader::makePathHash( relativePath ) );
+                const size_t packLimit = computeProvidingPackLimit( listMountedPack, PackReader::makePathHash( relativePath ) );
                 for ( size_t packIndex = 0; packIndex < packLimit; ++packIndex )
                 {
                     const MountedPack& mounted = listMountedPack[packIndex];
@@ -139,7 +138,7 @@ namespace sw
             }
 
             /** @brief 항목 끝까지가 아닌 범위 읽기가 4 GB 를 넘지 않으면 true 입니다. 넘으면 오류를 남깁니다(항목 원본 크기는 32 비트라 끝까지 읽기는 넘을 수 없다). */
-            static bool isRangeSizeReadable( string_view relativePath, const ByteRange& range )
+            static bool validateRangeSize( string_view relativePath, const ByteRange& range )
             {
                 if ( range._size == ByteRange::kToEnd || range._size <= UINT32_MAX )
                     return true;
@@ -176,7 +175,7 @@ namespace sw
                     { return earlier._pReader != nullptr && earlier._domainName == domain; } );
                     if ( bTried )
                         continue;
-                    const string fullKey = PathText::joinPath( domain, relativePath );
+                    const string fullKey = PathUtil::joinPath( domain, relativePath );
                     if ( visitPacksWithFullKey( listMountedPack, fullKey, visit ) )
                         return true;
                 }
@@ -184,23 +183,19 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
-    bool PackFolderScan::readFolder( const AbsolutePath& packsFolder, PackFolderScan& outScan )
+    bool PackFolderScan::readFolder( const IContentFileSource& source, const AbsolutePath& packsFolder, PackFolderScan& outScan )
     {
-        outScan                          = PackFolderScan{};
-        const IContentFileSource& source = IContentFileSource::getCurrent();
+        outScan = PackFolderScan{};
         if ( packsFolder.empty() || source.isFolder( packsFolder ) == false )
             return false;
 
         // 일부 팩만 마운트하면 빠진 팩의 파일이 아래 팩 판으로 조용히 바뀐다. 다 훑지 못하면 아무것도 마운트하지 않는다.
         vector<DiskPath> listRootFile;
         bool             bListed = source.collectFiles( packsFolder, listRootFile );
-        for ( const utf8* pFolder : PackFolderLayout::kArrDomainFolder )
+        for ( const string& folder : AssetPaths::collectReferenceDomains() )
         {
-            const AbsolutePath domainFolder = packsFolder.join( pFolder );
+            const AbsolutePath domainFolder = packsFolder.join( folder );
             if ( bListed && source.isFolder( domainFolder ) )
                 bListed = source.collectFiles( domainFolder, outScan._listDomainFile );
         }
@@ -246,8 +241,9 @@ namespace sw
         return true;
     }
 
-    PackManager::PackManager()
-        : _vfsMutex{}
+    PackManager::PackManager( const IContentFileSource& fileSource )
+        : _fileSource{ fileSource }
+        , _vfsMutex{}
         , _listMountedPack{}
         , _dlcValidator{}
         , _contentSource{ kBuildContentSource }
@@ -298,8 +294,9 @@ namespace sw
         const DiskPath folder = packPath.getParent();
         if ( folder.isSamePath( _packsFolder ) || folder.isSamePath( _packsFolder.join( PackFolderLayout::kChunkFolder ) ) )
             return true;
-        return std::any_of( std::begin( PackFolderLayout::kArrDomainFolder ), std::end( PackFolderLayout::kArrDomainFolder ), [this, &folder]( const utf8* pDomainFolder )
-        { return folder.isSamePath( _packsFolder.join( pDomainFolder ) ); } );
+        const vector<string> listDomainFolder = AssetPaths::collectReferenceDomains();
+        return ContainerUtil::containsIf( listDomainFolder, [this, &folder]( const string& domainFolder )
+        { return folder.isSamePath( _packsFolder.join( domainFolder ) ); } );
     }
 
     bool PackManager::mountChunkPack( string_view packFileName )
@@ -349,7 +346,7 @@ namespace sw
         if ( pTrust != nullptr && followTrustProvider( pTrust->getProvider() ) == false )
             return false;
         shared_ptr<PackReader> pReader = sw::make_shared<PackReader>();
-        if ( pReader->open( packFilePath, pTrust ) == false )
+        if ( pReader->open( _fileSource, packFilePath, pTrust ) == false )
         {
             SW_LOG_ERROR_ID( "PackManager.FailedOpenMountPack", "Failed to open and mount pack: %#", packFilePath.str() );
             return false;
@@ -369,11 +366,11 @@ namespace sw
             SW_LOG_ERROR_ID( "Pack.PatchNoPriority", "Patch pack %# needs an explicit priority above the packs it covers (its file name does not set one) - not mounted", packFilePath.str() );
             return false;
         }
-        // 도메인 팩의 기본 차례는 팩 헤더 칸이다(쿠커가 팩 매니페스트 `mountPriority` 를 적는다). 파일 이름 · 도메인 이름으로 짐작하지 않는다.
+        // 도메인 팩의 기본 차례는 팩 헤더 칸이다(쿠커가 설정의 검색 차례로 적는다 — `AssetSearchOrder`). 파일 이름 · 도메인 이름으로 짐작하지 않는다.
         const int32 effectivePriority = priority > 0 ? priority : pReader->getHeader()._mountPriority;
         if ( effectivePriority <= 0 )
         {
-            SW_LOG_ERROR_ID( "Pack.NoPriority", "Pack %# (domain '%#') has no mount priority - set mountPriority in its pack manifest and cook it again, or mount it with a priority",
+            SW_LOG_ERROR_ID( "Pack.NoPriority", "Pack %# (domain '%#') has no mount priority - list the domain in EngineConfig.json _listAssetSearchPriority and cook it again, or mount it with a priority",
                              packFilePath.str(), mountDomain );
             return false;
         }
@@ -394,7 +391,7 @@ namespace sw
             }
             if ( dlcValidator( dlcAppID ) == false )
             {
-                SW_LOG_WARNING_ID( "PackManager.AccessDeniedDLCPack", "Access denied for DLC pack %# (DLC AppID %# not owned)", packFilePath.str(), dlcAppID );
+                SW_LOG_INFO_ID( "PackManager.DLCPackNotOwned", "DLC 팩 %# 은 붙이지 않는다 - 이 플레이어는 DLC AppID %# 을 사지 않았다", packFilePath.str(), dlcAppID ); // 본편만 산 플레이어의 정상 상태다
                 return false;
             }
         }
@@ -535,7 +532,7 @@ namespace sw
             mounted._pReader->collectFolderEntries( subFolder, listPathInPack );
             for ( const string& pathInPack : listPathInPack )
             {
-                string fullPath = PathText::joinPath( mounted._domainName, pathInPack );
+                string fullPath = PathUtil::joinPath( mounted._domainName, pathInPack );
                 if ( PackManagerInternal::isPathVisibleInPack( _listMountedPack, PackReader::makePathHash( fullPath ), packIndex ) )
                     outListPath.push_back( std::move( fullPath ) );
             }
@@ -557,7 +554,7 @@ namespace sw
         return pFound;
     }
 
-    bool PackManager::readFile( string_view relativePath, ByteRange range, vector<uint8>& outBytes ) const
+    bool PackManager::readFile( string_view relativePath, ByteRange range, vector<uint8>& outBytes, AssetReadOrigin* pOutOrigin ) const
     {
         if ( relativePath.empty() )
             return false;
@@ -565,24 +562,24 @@ namespace sw
         uint64                       pathHash{ 0 };
         string                       pathInPack;
         const shared_ptr<PackReader> pReader = findReaderWithFile( relativePath, pathHash, pathInPack );
-        if ( pReader == nullptr || PackManagerInternal::isRangeSizeReadable( relativePath, range ) == false )
+        if ( pReader == nullptr || PackManagerInternal::validateRangeSize( relativePath, range ) == false )
             return false;
-        return pReader->readFile( pathHash, range, outBytes );
-    }
-
-    bool PackManager::readTextFile( string_view relativePath, string& outText, AssetReadOrigin* pOutOrigin ) const
-    {
-        if ( relativePath.empty() )
-            return false;
-
-        uint64                       pathHash{ 0 };
-        string                       pathInPack;
-        const shared_ptr<PackReader> pReader = findReaderWithFile( relativePath, pathHash, pathInPack );
-        if ( pReader == nullptr || pReader->readTextFile( pathInPack, outText ) == false )
+        if ( pReader->readFile( pathHash, range, outBytes ) == false )
             return false;
         if ( pOutOrigin != nullptr )
             *pOutOrigin = AssetReadOrigin::makePackEntry( pReader->getPackPath(), relativePath );
         return true;
+    }
+
+    bool PackManager::readTextFile( string_view relativePath, string& outText ) const
+    {
+        if ( relativePath.empty() )
+            return false;
+
+        uint64                       pathHash{ 0 };
+        string                       pathInPack;
+        const shared_ptr<PackReader> pReader = findReaderWithFile( relativePath, pathHash, pathInPack );
+        return pReader != nullptr && pReader->readTextFile( pathInPack, outText );
     }
 
     optional<uint64> PackManager::findFileSize( string_view relativePath ) const
@@ -603,7 +600,7 @@ namespace sw
         uint64                       pathHash{ 0 };
         string                       pathInPack;
         const shared_ptr<PackReader> pReader = findReaderWithFile( relativePath, pathHash, pathInPack );
-        if ( pReader == nullptr || PackManagerInternal::isRangeSizeReadable( relativePath, range ) == false )
+        if ( pReader == nullptr || PackManagerInternal::validateRangeSize( relativePath, range ) == false )
             return AsyncReadHandle{};
         return pReader->readAsync( io, pathHash, range, priority, onComplete ); // 걸친 블록만 읽어 푼다(Blocks) · 저장 구간 그대로(Stored)
     }
@@ -612,6 +609,19 @@ namespace sw
     {
         ScopedLock<mutex> lock{ _vfsMutex };
         _dlcValidator = std::move( validator );
+    }
+
+    DLCEntitlementDelegate PackManager::makeStartupDLCValidator( BuildTarget hostTarget, vector<uint32> listOwnedAppID )
+    {
+        if ( hostTarget == BuildTarget::Server )
+        {
+            return SW_DELEGATE_LAMBDA( DLCEntitlementDelegate, []( uint32 /*appID*/ )
+            { return true; } );
+        }
+        // 목록은 델리게이트 인라인 버퍼(40 B)에 들지 않으므로 공유 상태로 붙잡는다.
+        const shared_ptr<const vector<uint32>> pListOwnedAppID = sw::make_shared<const vector<uint32>>( std::move( listOwnedAppID ) );
+        return SW_DELEGATE_LAMBDA( DLCEntitlementDelegate, [pListOwnedAppID]( uint32 appID )
+        { return VectorUtil::contains( *pListOwnedAppID, appID ); } );
     }
 
     void PackManager::setContentSource( ContentSource source )
@@ -696,7 +706,7 @@ namespace sw
         vector<DiskPath>                 listMountedPath;
         for ( const DiskPath& candidatePath : scan._listDomainFile )
         {
-            if ( PathText::hasAnyExtension( candidatePath.str(), { ".pack", ".swpk" } ) == false )
+            if ( PathUtil::hasAnyExtension( candidatePath.str(), { ".pack", ".swpk" } ) == false )
                 continue;
 
             if ( mountPack( candidatePath ) ) // 우선순위는 팩의 마운트 도메인으로 정한다(`mountReader`)
@@ -747,7 +757,7 @@ namespace sw
             state = _patchTrust;
             for ( const MountedPack& mounted : _listMountedPack )
             {
-                const bool bMountedHere = mounted._pReader != nullptr && std::any_of( listMountedPath.begin(), listMountedPath.end(), [&mounted]( const DiskPath& path )
+                const bool bMountedHere = mounted._pReader != nullptr && ContainerUtil::containsIf( listMountedPath, [&mounted]( const DiskPath& path )
                 { return mounted._pReader->isPackPath( path ); } );
                 if ( bMountedHere )
                     listReader.push_back( mounted._pReader );
@@ -779,11 +789,11 @@ namespace sw
                     SW_LOG_ERROR_ID( "PackManager.ChunkManifestUnsigned", "Pack chunk manifest in '%#' has no signature '%#' but this build accepts only signed pack lists", packPath, PackChunkManifest::kSignatureEntryName );
                     return false;
                 }
-                const string_view        payload{ reinterpret_cast<const utf8*>( bytes.data() ), bytes.size() };
-                const PackSignatureCheck check = PackSignature::verify( state._trust->getProvider(), state._trust->getPublicKey(), payload, signatureHex );
-                if ( check != PackSignatureCheck::Verified )
+                const string_view         payload{ reinterpret_cast<const utf8*>( bytes.data() ), bytes.size() };
+                const PackSignatureResult check = PackSignature::verify( state._trust->getProvider(), state._trust->getPublicKey(), payload, signatureHex );
+                if ( check != PackSignatureResult::Verified )
                 {
-                    const utf8* pReason = check == PackSignatureCheck::Malformed ? "is not 128 lowercase hex digits" : ( check == PackSignatureCheck::WrongKey ? "cannot be checked - the trusted key is not ES256" : "does not verify with the trusted key" );
+                    const utf8* pReason = check == PackSignatureResult::Malformed ? "is not 128 lowercase hex digits" : ( check == PackSignatureResult::WrongKey ? "cannot be checked - the trusted key is not ES256" : "does not verify with the trusted key" );
                     SW_LOG_ERROR_ID( "PackManager.ChunkManifestSignature", "Pack chunk manifest in '%#' signature %#", packPath, pReason );
                     return false;
                 }
@@ -884,7 +894,7 @@ namespace sw
         }
         const vector<PackPatchManifest>& listManifest = scan._listPatchManifest;
         const PackBuildRecord&           record       = *scan._installedBuild;
-        if ( record._patching == PackPatching::None )
+        if ( record._patching == PackPatchKind::None )
         {
             SW_LOG_ERROR_ID( "PackManager.PackPatchesExistBut2", "Pack patches exist in %# but %# says patching none - a build that takes no patches must not ship patch lists", scan._packsFolder.str(),
                              PackBuildRecord::kFileName );
@@ -907,17 +917,17 @@ namespace sw
                 priority = mounted._priority > priority ? mounted._priority : priority;
             }
         }
-        priority = ( priority / PackManagerInternal::kPriorityStep + 1 ) * PackManagerInternal::kPriorityStep; // 기본 팩 어느 것보다 높다
+        priority = ( priority / AssetSearchOrder::kStep + 1 ) * AssetSearchOrder::kStep; // 기본 팩 어느 것보다 높다
         for ( size_t orderIndex = 0; orderIndex < listOrder.size(); ++orderIndex )
         {
             const PackPatchManifest& manifest = listManifest[listOrder[orderIndex]];
             const DiskPath           packPath = scan._packsFolder.join( manifest._packFileName );
-            if ( IContentFileSource::getCurrent().isFile( packPath ) == false )
+            if ( _fileSource.isFile( packPath ) == false )
             {
                 SW_LOG_ERROR_ID( "PackManager.PackPatchNamesBut", "Pack patch %# -> %# names %# but the file is missing from %#", manifest._fromBuild, manifest._toBuild, manifest._packFileName, scan._packsFolder.str() );
                 return false;
             }
-            priority += PackManagerInternal::kPriorityStep; // 뒤 패치가 앞 패치를 덮는다
+            priority += AssetSearchOrder::kStep; // 뒤 패치가 앞 패치를 덮는다
             const PackIndexTrust* pTrust = listTrust.empty() ? nullptr : &listTrust[orderIndex];
             if ( mountPatchPack( packPath, priority, manifest._listRemovedPath, pTrust ) == false )
                 return false;

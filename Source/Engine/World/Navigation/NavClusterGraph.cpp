@@ -27,10 +27,7 @@ namespace sw
             static bool isTileBefore( const NavCluster& lhs, const NavCluster& rhs ) { return lhs._tileZ != rhs._tileZ ? lhs._tileZ < rhs._tileZ : lhs._tileX < rhs._tileX; }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     void NavClusterGraph::clear()
     {
         _listCluster.clear();
@@ -53,15 +50,10 @@ namespace sw
             if ( link._from != link._to )
                 listSorted.push_back( link );
         }
-        VectorUtil::sort( listSorted, []( const NavClusterLink& lhs, const NavClusterLink& rhs )
+        VectorUtil::sortUnique( listSorted, []( const NavClusterLink& lhs, const NavClusterLink& rhs )
         {
             return lhs._from != rhs._from ? lhs._from < rhs._from : lhs._to < rhs._to;
         } );
-        listSorted.erase( std::unique( listSorted.begin(), listSorted.end(), []( const NavClusterLink& lhs, const NavClusterLink& rhs )
-        {
-            return lhs._from == rhs._from && lhs._to == rhs._to;
-        } ),
-                          listSorted.end() );
         _listCluster = std::move( listCluster );
         _listEdge.reserve( listSorted.size() );
         size_t linkIndex = 0;
@@ -155,7 +147,7 @@ namespace sw
         {
             outListRoute.push_back( cluster );
         }
-        std::reverse( outListRoute.begin(), outListRoute.end() );
+        VectorUtil::reverse( outListRoute );
         return true;
     }
 
@@ -199,7 +191,7 @@ namespace sw
         {
             const NavCluster& cluster = _listCluster[clusterIndex];
             const bool        bOrder  = clusterIndex == 0 || Internal::isTileBefore( _listCluster[clusterIndex - 1], cluster ) ||
-                                ( _listCluster[clusterIndex - 1]._tileX == cluster._tileX && _listCluster[clusterIndex - 1]._tileZ == cluster._tileZ );
+                                        ( _listCluster[clusterIndex - 1]._tileX == cluster._tileX && _listCluster[clusterIndex - 1]._tileZ == cluster._tileZ );
             // 간선 묶음은 클러스터 순으로 빈틈없이 잇는다.
             const bool bEdges   = cluster._firstEdge == nextEdge && static_cast<uint64>( cluster._edgeCount ) <= edgeCount - nextEdge;
             const bool bInOrder = bOrder && bEdges;

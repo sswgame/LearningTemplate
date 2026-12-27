@@ -61,10 +61,7 @@ namespace sw
         /** @brief 살아 있는 수 @p aliveCount 에서 하나를 더 낼 수 있는지입니다(상한이 없으면 늘 된다). */
         bool canSpawnMore( int32 aliveCount ) const { return _max == kUnlimitedAlive || aliveCount < _max; }
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 스폰 감독이 언제 낼지 정하는 방식입니다.
      * @details 언리얼 Lyra 의 무기 받침대(`ALyraWeaponSpawner`, 주운 뒤 `CoolDownTime` 이 지나면 다시 낸다)는 간격 방식이고, L4D 감독 식 몬스터 · 웨이브는 예산 방식이다.
@@ -74,7 +71,7 @@ namespace sw
     enum class SpawnPacing : uint8
     {
         Budget = 0, ///< 예산을 쌓다가 골라 둔 것의 비용에 닿으면 낸다
-        Interval    ///< [`minInterval`, `maxInterval`] 초마다 하나를 비용 없이 낸다
+        Interval,   ///< [`minInterval`, `maxInterval`] 초마다 하나를 비용 없이 낸다
     };
 
     /**
@@ -110,7 +107,7 @@ namespace sw
      * @code
      *     <SpawnTable budgetPerMinute="4" maxBudget="12" startBudget="0" refund="false">
      *         <Entry id="bracken" cost="3" weight="2" max="1" minTime="60" tags="Indoor"/>
-     *         <Curve time="0" scale="0.5"/><Curve time="600" scale="2"/></SpawnTable>
+     *         <Curve><Key time="0" value="0.5"/><Key time="600" value="2"/></Curve></SpawnTable>
      *     <SpawnTable pacing="Interval" minInterval="4" maxInterval="8" maxAlive="2"><Entry id="spring" weight="3"/></SpawnTable>
      * @endcode
      */
@@ -120,7 +117,7 @@ namespace sw
 
     public:
         /** @brief 이 데이터 종류입니다(등록은 `SpawnDirector.cpp` 의 공유 캐시 줄이 로더를 더한다). 접미사가 없어 타입 있는 참조 `AssetRef<SpawnTable>` 는 경로 규칙으로 가른다. */
-        static constexpr AssetTypeDef kAssetType = AssetTypeDef::makeDataFile( "spawntable", AssetPathRule{ {}, {}, ".spawns.xml" }, {} );
+        static constexpr AssetTypeDesc kAssetType = AssetTypeDesc::makeDataFile( "spawntable", AssetPathRule{ {}, {}, ".spawns.xml" }, {} );
         SpawnTable();
 
         /** @brief @p time 의 예산 배율입니다. 곡선 점 사이는 선형으로 잇고, 끝 밖은 끝 값을 쓰며, 곡선이 없으면 1 입니다. */
@@ -168,10 +165,7 @@ namespace sw
 
     /** @brief 공유 캐시는 이 카탈로그의 .cpp 가 인스턴스화합니다. 쓰는 쪽은 사본을 읽지 않고 `SharedAssetCache<SpawnTable>::acquire` 로 한 벌을 받습니다. */
     SW_DECLARE_SHARED_ASSET_CACHE( SW_GAME_API_EXTERN_TEMPLATE, SpawnTable );
-} // namespace sw
 
-namespace sw
-{
     /** @brief 감독이 낸 이벤트입니다. */
     struct SpawnEvent
     {
@@ -179,7 +173,7 @@ namespace sw
         enum class Kind : uint8
         {
             Spawned = 0, ///< 게임이 `_entryID` 를 실제로 만든다. 죽으면 `_spawnID` 로 `notifyDespawned` 를 부른다
-            Despawned
+            Despawned,
         };
         hashed_string _entryID{};
         float32       _time{ 0.0f };
@@ -187,13 +181,10 @@ namespace sw
         uint32        _spawnID{ 0 };
         Kind          _kind{ Kind::Spawned };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief `SpawnDirector` 의 살아 있는 개체 하나입니다. 리플렉션 구조체 — 감독의 상태 칸(`vector`)이 원소로 싣는다. */
     REFLECT()
-    struct SpawnAlive
+    struct ActiveSpawn
     {
         REFLECT_BODY();
 
@@ -278,7 +269,7 @@ namespace sw
 
     private:
         PROPERTY( RuntimeState )
-        vector<SpawnAlive> _listAlive{};
+        vector<ActiveSpawn> _listAlive{};
         PROPERTY( RuntimeState )
         vector<int32> _listAliveCount{}; ///< 항목마다
         PROPERTY( RuntimeState )

@@ -24,7 +24,7 @@ namespace sw
         // 가리키는데 그대로 믿으면 조용히 미등록으로 남는다(컴포넌트 이동은 막혀 있지만 인덱스를 그대로 믿지 않는다).
         const uint32 existing           = pComp->getPrimitiveIndex();
         const bool   bAlreadyRegistered = existing != PrimitiveComponent::kInvalidPrimitiveIndex && existing < _listPrimitive.size() &&
-                                        _listPrimitive[existing] == mesh._pMesh;
+                                          _listPrimitive[existing] == mesh._pMesh;
         if ( bAlreadyRegistered )
             return;
 

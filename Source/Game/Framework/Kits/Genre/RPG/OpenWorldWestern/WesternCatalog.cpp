@@ -3,12 +3,11 @@
 #include "Game/Framework/Kits/Genre/RPG/OpenWorldWestern/WesternCatalog.h"
 
 #include "Core/Algorithm/VectorUtil.h"
-#include "Core/Base/EnumUtil.h"
 #include "Core/Math/MathUtil.h"
 
 #include "Engine/Data/Content/AssetTypeRegistry.h"
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
-#include "Engine/Data/Serialization/XML/XMLReadUtil.h"
+#include "Engine/Data/Serialization/XML/XMLFields.h"
 #include "Engine/System/Module/ModuleSharedAssetCache.h"
 
 #include "Game/Framework/Kits/Genre/RPG/OpenWorldWestern/WesternSurvival.h"
@@ -47,19 +46,23 @@ namespace sw
             /** @brief `<PeltGrade scales="0,0.3,0.6,1">` — 0..3 성 네 값이 모두 있고 음수가 아니어야 합니다(음수면 가죽 값이 음수다). 아니면 오류이고 표를 바꾸지 않습니다. */
             [[nodiscard]] static bool readGradeScales( const XMLNode& node, ValidationContext& context, vector<float32>& outListScale )
             {
-                float4 scales{};
-                if ( XMLReadUtil::parseFloat4( node.getAttributeText( "scales" ), scales ) == false )
+                auto [params, bRead] = XMLFields::readProperties<WesternPeltGradeParams>( node, context );
+                if ( bRead == false )
+                    return false;
+                if ( params._listScale.size() != 4 )
                 {
                     context.addError( "WesternCatalog.PeltGradeScalesNeedsExactly", "<PeltGrade scales> needs exactly four numbers (0..3 stars)" );
                     return false;
                 }
-                const bool bAnyNegative = scales._x < 0.0f || scales._y < 0.0f || scales._z < 0.0f || scales._w < 0.0f;
-                if ( bAnyNegative )
+                for ( const float32 scale : params._listScale )
                 {
-                    context.addError( "WesternCatalog.PeltGradeScalesNegative", "<PeltGrade scales> must not be negative" );
-                    return false;
+                    if ( scale < 0.0f )
+                    {
+                        context.addError( "WesternCatalog.PeltGradeScalesNegative", "<PeltGrade scales> must not be negative" );
+                        return false;
+                    }
                 }
-                outListScale.assign( { scales._x, scales._y, scales._z, scales._w } );
+                outListScale = std::move( params._listScale );
                 return true;
             }
         };
@@ -70,15 +73,20 @@ namespace sw
         , _animalCatalog{}
         , _hitZoneCatalog{}
         , _honorActionCatalog{}
+        , _businessCatalog{}
+        , _raiderCatalog{}
         , _listHonorTier{}
         , _listBondLevel{}
-        , _listDeadEyeLevel{}
+        , _listSlowAimLevel{}
         , _listGradeScale{}
         , _honorReputation{}
         , _bondExperience{}
         , _breeding{}
         , _bondCurve{}
         , _survival{}
+        , _weaponCare{}
+        , _store{}
+        , _haul{}
         , _law{} // 화폐는 루트 `currency` 가 필수다(WesternCatalogRootDef)
         , _extraHitPenalty{ 1 }
     {
@@ -90,15 +98,15 @@ namespace sw
         return VectorUtil::findBy<&WesternHonorTierDef::_name>( _listHonorTier, name );
     }
 
-    const WesternDeadEyeLevelDef* WesternCatalog::findDeadEyeLevel( int32 level ) const
+    const WesternSlowAimLevelDef* WesternCatalog::findSlowAimLevel( int32 level ) const
     {
-        return WesternCatalogInternal::findHighestAtOrBelow( _listDeadEyeLevel, level );
+        return WesternCatalogInternal::findHighestAtOrBelow( _listSlowAimLevel, level );
     }
 
-    int32 WesternCatalog::findDeadEyeLevelForHuntCount( int32 huntCount ) const
+    int32 WesternCatalog::findSlowAimLevelForHuntCount( int32 huntCount ) const
     {
         int32 level = 0;
-        for ( const WesternDeadEyeLevelDef& def : _listDeadEyeLevel )
+        for ( const WesternSlowAimLevelDef& def : _listSlowAimLevel )
         {
             if ( def._huntCount <= huntCount )
                 level = def._level; // 단계 순서로 정렬돼 있고 사냥 수는 단계가 오를수록 같거나 크다(`loadRoot` 가 검사한다)
@@ -109,11 +117,6 @@ namespace sw
     const WesternBondLevelDef* WesternCatalog::findBondLevel( int32 level ) const
     {
         return WesternCatalogInternal::findHighestAtOrBelow( _listBondLevel, level );
-    }
-
-    float32 WesternSurvivalDef::clampCore( float32 value )
-    {
-        return MathUtil::clamp( value, 0.0f, WesternSurvival::kCoreMax );
     }
 
     float32 WesternSurvivalDef::computeRegenScale( float32 core ) const
@@ -138,20 +141,10 @@ namespace sw
     {
         auto [fragment, bFragmentRead] = XMLFields::readProperties<WesternHuntWeaponFragment>( node, context );
         *this                          = std::move( fragment );
-        const bool bSizesWritten       = node.findAttribute( XMLFields::getFieldAttributeName( *this, _listSize ).c_str() ) != nullptr;
-        const bool bSizesEmpty         = bSizesWritten && _listSize.empty(); // 구분자만 적으면 맞는 크기가 하나도 없는 무기가 된다
-        if ( bFragmentRead && bSizesEmpty )
+        if ( bFragmentRead && _listSize.empty() ) // 구분자만 적으면 맞는 크기가 하나도 없는 무기가 된다
         {
             context.addError( "WesternCatalog.HuntWeaponSizesEmpty", "<HuntWeapon sizes> is empty (Small, Medium, Large)" );
             return false;
-        }
-        if ( _listSize.empty() == false )
-        {
-            _sizeMask = 0;
-            for ( const WesternAnimalSize size : _listSize )
-            {
-                _sizeMask = static_cast<uint8>( _sizeMask | EnumUtil::bit<uint32>( size ) );
-            }
         }
         return bFragmentRead;
     }
@@ -173,23 +166,28 @@ namespace sw
             Element::of<&WesternCatalog::_bondExperience>( "BondExperience" ),
             Element::of<&WesternCatalog::_breeding>( "Breeding" ),
             Element::of<&WesternCatalog::_survival>( "Survival" ),
-            Element::of<&WesternCatalog::_listDeadEyeLevel>( "DeadEye" ),
+            Element::of<&WesternCatalog::_listSlowAimLevel>( "SlowAim" ),
             Element::of<&WesternCatalog::loadPeltGrade>( "PeltGrade" ),
             Element::of<&WesternCatalog::loadCrime>( "Crime" ),
             Element::of<&WesternCatalog::loadRegion>( "Region" ),
             Element::of<&WesternCatalog::_horseCatalog>( "Horse" ),
             Element::of<&WesternCatalog::_animalCatalog>( "Animal" ),
             Element::of<&WesternCatalog::_hitZoneCatalog>( "HitZone" ),
+            Element::of<&WesternCatalog::_weaponCare>( "WeaponCare" ),
+            Element::of<&WesternCatalog::_store>( "Store" ),
+            Element::of<&WesternCatalog::_businessCatalog>( "Business" ),
+            Element::of<&WesternCatalog::_haul>( "Haul" ),
+            Element::of<&WesternCatalog::_raiderCatalog>( "Raider" ),
         };
         const XMLElementReadResult result = XMLCatalogLoader::readInDocumentOrder( *this, root, context, kArrElement );
 
         _law.finishLoad( context );
         VectorUtil::sort<SortStability::Stable>( _listBondLevel, WesternCatalogInternal::isLowerLevel<WesternBondLevelDef> );
-        VectorUtil::sort<SortStability::Stable>( _listDeadEyeLevel, WesternCatalogInternal::isLowerLevel<WesternDeadEyeLevelDef> );
-        for ( size_t deadEyeIndex = 1; deadEyeIndex < _listDeadEyeLevel.size(); ++deadEyeIndex )
+        VectorUtil::sort<SortStability::Stable>( _listSlowAimLevel, WesternCatalogInternal::isLowerLevel<WesternSlowAimLevelDef> );
+        for ( size_t deadEyeIndex = 1; deadEyeIndex < _listSlowAimLevel.size(); ++deadEyeIndex )
         {
-            if ( _listDeadEyeLevel[deadEyeIndex]._huntCount < _listDeadEyeLevel[deadEyeIndex - 1]._huntCount )
-                context.addError( "WesternCatalog.DeadEyeHuntsFalling", "<DeadEye level=\"%#\"> hunts must not be below the previous level's", _listDeadEyeLevel[deadEyeIndex]._level );
+            if ( _listSlowAimLevel[deadEyeIndex]._huntCount < _listSlowAimLevel[deadEyeIndex - 1]._huntCount )
+                context.addError( "WesternCatalog.SlowAimHuntsFalling", "<SlowAim level=\"%#\"> hunts must not be below the previous level's", _listSlowAimLevel[deadEyeIndex]._level );
         }
         // 유대 단계는 기반 레벨 진행으로 센다. 단계 사이의 임계값 차이가 경험치 테이블이 된다(첫 단계가 시작점이다).
         vector<int64> listXPToNext;
@@ -245,13 +243,10 @@ namespace sw
         }
         return GameDataXML::addUnique( faction, context, _honorReputation ) && bValid;
     }
-} // namespace sw
 
-namespace sw
-{
-    SW_ITEM_FRAGMENT( WesternFood, WesternFoodFragment );
-    SW_ITEM_FRAGMENT( WesternClothing, WesternClothingFragment );
-    SW_ITEM_FRAGMENT( WesternHuntWeapon, WesternHuntWeaponFragment );
+    SW_GAME_ITEM_FRAGMENT( WesternFood, WesternFoodFragment );
+    SW_GAME_ITEM_FRAGMENT( WesternClothing, WesternClothingFragment );
+    SW_GAME_ITEM_FRAGMENT( WesternHuntWeapon, WesternHuntWeaponFragment );
 
     /** @brief `WesternCatalog` 의 데이터 파일 종류입니다(스키마 테스트와 카탈로그 편집기가 이 줄로 어떤 파일을 어떻게 읽는지 압니다). */
     SW_MODULE_SHARED_ASSET_CACHE( Western, WesternCatalog, SW_KIT_API, WesternCatalog::kAssetType.withLoader( AssetTypeLoader::of<WesternCatalog>( MemoryTag::Game ) ) );

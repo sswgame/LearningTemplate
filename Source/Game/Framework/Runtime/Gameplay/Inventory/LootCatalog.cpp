@@ -20,12 +20,12 @@ namespace sw
     namespace
     {
         /**
-         * @brief `<Entry>` · `<Always>` 하나를 스키마(`LootEntryRowDef`)로 읽어 @p outEntry 를 채웁니다.
+         * @brief `<Entry>` · `<Always>` 하나를 스키마(`LootEntryParams`)로 읽어 @p outEntry 를 채웁니다.
          * @return 모르는 속성 · 범위 밖 값 · `max` < `min` 이면 false 입니다(오류는 이름과 함께 남긴다).
          */
         [[nodiscard]] bool readLootEntry( const XMLNode& node, ValidationContext& context, LootEntry& outEntry )
         {
-            auto [row, bRowRead] = XMLFields::readProperties<LootEntryRowDef>( node, context );
+            auto [row, bRowRead] = XMLFields::readProperties<LootEntryParams>( node, context );
             if ( bRowRead == false )
                 return false;
             if ( row._max.has_value() && *row._max < row._min )
@@ -55,10 +55,7 @@ namespace sw
             return entry._weight > 0.0f ? entry._weight : 0.0f;
         }
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     XMLElementReadResult LootCatalog::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
     {
         using Element                          = XMLCatalogElement<LootCatalog>;
@@ -79,21 +76,17 @@ namespace sw
 
     bool LootCatalog::loadTable( const XMLNode& node, ValidationContext& context )
     {
-        // 테이블 판정은 문맥에 적는다.
-        const utf8* pID = XMLReadUtil::findRequiredID( node, context );
-        if ( pID == nullptr )
-            return false;
-        // 기본값 · 범위는 스키마(LootTableRowDef · LootEntryRowDef)가 정한다. 오류가 있는 테이블 · 항목은 넣지 않는다(오류는 readProperties 가 남긴다).
-        auto [row, bRowRead] = XMLFields::readProperties<LootTableRowDef>( node, context );
+        // 기본값 · 범위는 스키마(LootTableParams · LootEntryParams)가 정한다. 오류가 있는 테이블 · 항목은 넣지 않는다(오류는 readProperties 가 남긴다).
+        auto [row, bRowRead] = XMLFields::readProperties<LootTableParams>( node, context );
         if ( bRowRead == false )
             return false;
         if ( row._rollsMax.has_value() && *row._rollsMax < row._rolls )
         {
-            context.addError( "LootTable.TableRollsMaxLessRolls", "table '%#' rollsMax=\"%#\" is less than rolls=\"%#\"", pID, *row._rollsMax, row._rolls );
+            context.addError( "LootTable.TableRollsMaxLessRolls", "table '%#' rollsMax=\"%#\" is less than rolls=\"%#\"", row._id.c_str(), *row._rollsMax, row._rolls );
             return false;
         }
         LootTableDef table;
-        table._id            = hashed_string( pID );
+        table._id            = row._id;
         table._minRolls      = row._rolls;
         table._maxRolls      = row._rollsMax.value_or( row._rolls );
         table._noneWeight    = row._none;
@@ -198,10 +191,15 @@ namespace sw
             {
                 pickChance += getEntryWeight( entry ) / totalWeight * computeEntryChance( entry, itemID, depth, inoutSteps );
             }
-            const float32 rolls = 0.5f * static_cast<float32>( table._minRolls + table._maxRolls );
-            missChance *= MathUtil::pow( 1.0f - MathUtil::saturate( pickChance ), rolls );
+            missChance *= computeMissChance( table, pickChance );
         }
         return 1.0f - missChance;
+    }
+
+    float32 LootCatalog::computeMissChance( const LootTableDef& table, float32 share )
+    {
+        const float32 rolls = 0.5f * static_cast<float32>( table._minRolls + table._maxRolls );
+        return MathUtil::pow( 1.0f - MathUtil::saturate( share ), rolls );
     }
 
     float32 LootCatalog::computeDropChance( const hashed_string& tableID, const hashed_string& itemID ) const
@@ -218,10 +216,7 @@ namespace sw
         }
         return chance;
     }
-} // namespace sw
 
-namespace sw
-{
-    /** 쓰는 쪽은 공유 캐시의 한 벌을 받는다(`SharedAssetCache<LootCatalog>::acquire`). 경로 규칙 없이 접미사로 가르는 종류라 카탈로그 편집기에는 나오지 않는다. */
-    SW_MODULE_SHARED_ASSET_CACHE( LootCatalog, LootCatalog, SW_GAME_API, LootCatalog::kAssetType.withLoader( AssetTypeLoader::of<LootCatalog>( MemoryTag::Game ) ) );
+    /** 쓰는 쪽은 공유 캐시의 한 벌을 받는다(`SharedAssetCache<LootCatalog>::acquire`). */
+    SW_MODULE_SHARED_ASSET_CACHE( LootCatalog, LootCatalog, SW_GAME_API, LootCatalog::kAssetType.withSuffixPathRule().withLoader( AssetTypeLoader::of<LootCatalog>( MemoryTag::Game ) ) );
 } // namespace sw

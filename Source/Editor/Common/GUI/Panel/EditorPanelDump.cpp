@@ -6,8 +6,6 @@
 #include "Core/GlobalVariable/GlobalVariableManager.h"
 #include "Core/Log/Logger.h"
 
-#include "Editor/Common/Workspace/Layout/EditorStateSubsystem.h"
-
 #include <imgui.h>
 #include <imgui_internal.h>
 
@@ -18,12 +16,6 @@ namespace sw
         /** @brief 이 TU 전용 도우미 모음입니다(유니티 빌드에서 이름이 충돌하지 않도록 TU 이름을 붙입니다). */
         struct EditorPanelDumpInternal
         {
-            /** @brief 덤프 기록입니다. 한 번만 찍고 이후 프레임에서 다시 찍지 않도록 기억한다. 에디터 범위의 상태 저장소가 소유한다. */
-            struct DumpState
-            {
-                bool _bDumped{ false };
-            };
-
             /**
              * @brief 덤프할 의미가 있는 창인지 판별합니다.
              * @details ImGui 는 툴팁, 드래그 페이로드, 디버그 창도 같은 목록에 담는다. `##` 로 시작하는 내부 창은 뺀다.
@@ -104,7 +96,7 @@ namespace sw::editor
     void EditorPanelDump::dumpIfRequested()
     {
         const int32 targetFrame = gv_editorPanelDump;
-        if ( targetFrame <= 0 || getEditorState<EditorPanelDumpInternal::DumpState>()._bDumped )
+        if ( targetFrame <= 0 || _bDumped )
             return;
 
         ImGuiContext* pContext = ImGui::GetCurrentContext();
@@ -114,7 +106,7 @@ namespace sw::editor
         const int32 frameCount = static_cast<int32>( pContext->FrameCount );
         if ( frameCount < targetFrame )
             return;
-        getEditorState<EditorPanelDumpInternal::DumpState>()._bDumped = true;
+        _bDumped = true;
 
         uint32 windowCount = 0;
         uint32 blankCount  = 0;

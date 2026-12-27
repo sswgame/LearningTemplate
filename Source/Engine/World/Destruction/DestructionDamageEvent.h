@@ -29,10 +29,7 @@ namespace sw
         Impact,    ///< 충돌이다. 물리 접촉 충격량에서 만든다(`DestructionDamageEvent::makeImpactEvent`).
         Count,
     };
-} // namespace sw
 
-namespace sw
-{
     struct DestructionLeafStrain;
 
     /** @brief 피해 사건 하나입니다. */
@@ -67,20 +64,14 @@ namespace sw
          */
         static DestructionDamageEvent makeImpactEvent( const DestructionProfile& profile, const float3& position, const float3& normal, float32 impulse );
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 잎 하나가 받은 변형입니다. */
     struct DestructionLeafStrain
     {
         uint32  _leaf{ 0 };
         float32 _strain{ 0.0f };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 적용한 파괴 기록입니다. 시드와 사건열로 이루어지며, 받는 쪽은 같은 순서로 `applyDamage` 합니다. */
     struct DestructionEventLog
     {

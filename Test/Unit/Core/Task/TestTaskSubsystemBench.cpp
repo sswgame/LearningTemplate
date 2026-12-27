@@ -2,7 +2,8 @@
 #include "pch.h"
 
 #include "Core/Base/StdHeaders.h"
-#include "Core/Concurrency/atomic.h"
+#include "Core/Base/atomic.h"
+#include "Core/Concurrency/thread.h"
 #include "Core/Container/vector.h"
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
@@ -56,7 +57,7 @@ namespace
             const MonotonicNanoseconds start = MonotonicClock::now();
             while ( MonotonicClock::now() - start < length )
             {
-                sw::cpuPause();
+                ThreadUtil::pauseCPU();
             }
         }
 
@@ -112,7 +113,7 @@ namespace
             return totalNanos;
         }
 
-        /** @brief 바깥 태스크마다 안쪽 스테이지를 만들고 그 안에서 `waitStage` 로 기다리는 일을 끝까지 돈 시간(ns)입니다. */
+        /** @brief 바깥 태스크마다 안쪽 스테이지를 만들고 그 안에서 `waitTaskGroup` 로 기다리는 일을 끝까지 돈 시간(ns)입니다. */
         static int64 measureNestedWait( TaskSubsystem& manager, ExecutionCounter& counter )
         {
             ExecutionCounter* pCounter = &counter;
@@ -122,7 +123,7 @@ namespace
             {
                 TaskHandle outer = manager.emplaceTask( "BenchNestedOuter", SW_DELEGATE_LAMBDA( TaskDelegate, [pManager, pCounter]()
                 {
-                    TaskStageHandle innerStage = pManager->createStage();
+                    TaskGroupHandle innerStage = pManager->createTaskGroup();
                     for ( uint32 innerIndex = 0; innerIndex < kNestedInnerCount; ++innerIndex )
                     {
                         TaskHandle inner = pManager->emplaceTask( "BenchNestedInner", SW_DELEGATE_LAMBDA( TaskDelegate, [pManager, pCounter]()
@@ -133,7 +134,7 @@ namespace
                         innerStage.addTask( inner );
                         inner.submit();
                     }
-                    pManager->waitStage( innerStage );
+                    pManager->waitTaskGroup( innerStage );
                     pCounter->record( *pManager );
                 } ) );
                 outer.submit();
@@ -155,7 +156,7 @@ namespace
         {
             listNanosPerTask.push_back( pMeasure( manager, counter ) / static_cast<int64>( taskCountPerRun ) );
         }
-        std::sort( listNanosPerTask.begin(), listNanosPerTask.end() );
+        VectorUtil::sort( listNanosPerTask );
 
         const uint32 workerCount = manager.getWorkerCount();
         uint32       minCount    = 0xFFFFFFFFu;
@@ -179,7 +180,7 @@ namespace
 using namespace sw;
 
 /**
- * @brief [TaskSubsystemBenchTest] 사슬(빈 본문 2 만 개) · 팬아웃(뿌리 1 → 1 us 후속 256 개 × 64 회) · 중첩 대기(바깥 512 개가 안쪽 1 us 태스크 8 개를 waitStage)의 태스크당 ns 입니다.
+ * @brief [TaskSubsystemBenchTest] 사슬(빈 본문 2 만 개) · 팬아웃(뿌리 1 → 1 us 후속 256 개 × 64 회) · 중첩 대기(바깥 512 개가 안쪽 1 us 태스크 8 개를 waitTaskGroup)의 태스크당 ns 입니다.
  * @details 워커 수는 기본(코어 수 - 2)이다. 메인 스레드는 `waitAll` 로 기다리며 돕는다(helper runs).
  */
 SW_TEST_CASE( TaskSubsystemBenchTest, Shape, ._tags = "bench", ._disabledReason = "bench - Release 에서 --test-run-disabled 로 돌린다", ._timeout = Duration::fromSeconds( 600 ) )

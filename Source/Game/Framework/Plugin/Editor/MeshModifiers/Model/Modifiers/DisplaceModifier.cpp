@@ -9,7 +9,7 @@
 #include "Game/Framework/Plugin/Editor/MeshModifiers/Model/Stack/MeshModifier.h"
 #include "Game/Framework/Plugin/Editor/MeshModifiers/Model/Stack/MeshModifierRegistry.h"
 
-#include "mesh/mesh_modifier_math.hlsli" // 점 변형 식(GPU mesh_modifier.hlsli 와 한 벌)
+#include "shared/mesh/mesh_modifier_math.hlsli" // 점 변형 식(GPU mesh_modifier.hlsli 와 한 벌)
 
 namespace sw::editor
 {
@@ -46,11 +46,8 @@ namespace sw::editor
         uint32 _phaseParam;
     };
 
-    SW_MESH_MODIFIER( DisplaceModifier, "displace", "Displace", "Surface", SW_MODIFIER_DISPLACE );
-} // namespace sw::editor
+    SW_GAME_MESH_MODIFIER( DisplaceModifier, "displace", "Displace", "Surface", SW_MODIFIER_DISPLACE );
 
-namespace sw::editor
-{
     /**
      * @brief 앞선 변위 모디파이어가 낸 정점을 상자나 구 안으로 잘라 넣는 모디파이어입니다.
      * @details 모드 0 = 끔(항등), 1 = 상자(성분마다 [최소, 최대] 로 자름), 2 = 구(기즈모 중심에서 반경 밖이면 반경 위로 당김).
@@ -59,10 +56,10 @@ namespace sw::editor
      *          상자 모드는 변위 성분마다 [최소, 최대], 구 모드는 변위 길이를 반경 이하로. 원본 위치는 모디파이어 스택이 `needsOriginalPosition` 을 보고 채운다.
      *          GPU 미리보기에는 원본 위치가 없으므로 변위 자르기를 켜면 CPU 로만 돈다.
      */
-    class DisplaceLimitsModifier final : public MeshModifier
+    class DisplaceClampModifier final : public MeshModifier
     {
     public:
-        DisplaceLimitsModifier()
+        DisplaceClampModifier()
             : MeshModifier()
             , _modeParam{
                   addParam( MeshModifierParamDef{ "Mode", MeshModifierParamKind::Int, { 0.0f, 2.0f }, float3{ 0.0f, 0.0f, 0.0f } }
@@ -110,11 +107,8 @@ namespace sw::editor
         uint32 _clampDisplacementParam;
     };
 
-    SW_MESH_MODIFIER( DisplaceLimitsModifier, "displacelimits", "Displace Limits", "Surface", SW_MODIFIER_DISPLACELIMITS );
-} // namespace sw::editor
+    SW_GAME_MESH_MODIFIER( DisplaceClampModifier, "displacelimits", "Displace Limits", "Surface", SW_MODIFIER_DISPLACELIMITS );
 
-namespace sw::editor
-{
     /**
      * @brief 기즈모 중심 둘레를 주축 방향으로 볼록(양수)하거나 오목(음수)하게 찌르는 모디파이어입니다.
      * @details 무게 = (1 - (d / 반지름)²)^감쇠 (d < 반지름), d 는 중심까지의 거리. 양이 0 이면 항등이다. 상자에 맞추면 반지름이 상자 반폭이 된다.
@@ -157,11 +151,8 @@ namespace sw::editor
         uint32 _falloffParam;
     };
 
-    SW_MESH_MODIFIER( PokeModifier, "poke", "Poke", "Surface", SW_MODIFIER_POKE );
-} // namespace sw::editor
+    SW_GAME_MESH_MODIFIER( PokeModifier, "poke", "Poke", "Surface", SW_MODIFIER_POKE );
 
-namespace sw::editor
-{
     /**
      * @brief 법선 방향으로 밀어내는(Inflate) 모디파이어입니다. 음수는 안으로 줄입니다. 양이 0 이면 항등입니다.
      */
@@ -188,5 +179,5 @@ namespace sw::editor
         uint32 _amountParam;
     };
 
-    SW_MESH_MODIFIER( PushModifier, "push", "Push", "Surface", SW_MODIFIER_PUSH );
+    SW_GAME_MESH_MODIFIER( PushModifier, "push", "Push", "Surface", SW_MODIFIER_PUSH );
 } // namespace sw::editor

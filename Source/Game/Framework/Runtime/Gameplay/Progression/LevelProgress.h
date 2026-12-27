@@ -76,10 +76,7 @@ namespace sw
         vector<int64>         _listXPToNext;
         ExperienceCurveParams _params;
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 캐릭터, 직업, 무기 숙련 중 하나의 레벨입니다. 상태는 리플렉션 상태 칸이고(`StateIO::reflected`) 범위는 칸의 `PROPERTY( Min )` 입니다. */
     REFLECT()
     class SW_GAME_API LevelProgress

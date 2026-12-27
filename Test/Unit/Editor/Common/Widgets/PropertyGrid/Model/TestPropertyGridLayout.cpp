@@ -7,7 +7,7 @@
 #include "Editor/Common/Widgets/PropertyGrid/Model/PropertyGridLayout.h"
 
 #include "Foundation/Reflection/PropertyMetadata.h"
-#include "Foundation/Reflection/TextAddress.h"
+#include "Foundation/Reflection/TypedAddress.h"
 #include "Foundation/Reflection/TypeInfo.h"
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Data/Reflection/ReflectionTestSamples.h"

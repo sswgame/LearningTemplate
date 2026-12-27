@@ -2,7 +2,7 @@
  * @file GuardDemoComponent.h
  * @brief AI 감각(`AIPerception`)과 록온(`LockOnSelector`)의 시연입니다 — 경비 하나가 자극 원천을 보고 듣고 기억하며, 보이는 것 가운데 하나를 쥡니다.
  * @details 자극은 씬의 공간 색인(`AIStimulusSourceComponent`)에서 직접 받고, 시야는 격자(`NavGrid`)의 벽이 가린다. 록온 후보는 지금 기억하는 대상이다 — 보이지 않게 되면 유예 뒤에,
- *          잊거나 멀어지면 바로 풀린다. 시나리오: `dev/automation/testbed/perception.scenario.xml` · `lock_on.scenario.xml`(무대 maps/guard_demo).
+ *          잊거나 멀어지면 바로 풀린다. 시나리오: `dev/game/automation/gameplay/perception.scenario.xml` · `lock_on.scenario.xml`(무대 maps/gameplay/guard_demo).
  */
 #pragma once
 #include "Core/Base/Duration.h"
@@ -34,11 +34,11 @@ namespace sw
         ~GuardDemoComponent() override;
 
         /** @brief 보이는 대상 가운데 가장 좋은 것을 쥡니다. 없으면 풀리고 false 입니다. */
-        bool lockBest();
+        bool lockOnBestTarget();
         /** @brief 지금 대상에서 오른쪽(@p direction 1)이나 왼쪽(-1)의 다음 대상으로 넘깁니다. */
-        void cycleLock( int32 direction );
+        void cycleLockOnTarget( int32 direction );
         /** @brief 록온을 놓습니다. */
-        void releaseLock();
+        void clearLockOn();
 
         const hashed_string& getLockedTarget() const { return _lockedTarget; }
 
@@ -49,11 +49,11 @@ namespace sw
 
     private:
         /** @brief 이 오브젝트의 눈 자리와 앞 방향(로컬 +Z)입니다. 씬 컴포넌트가 없으면 false 입니다. */
-        [[nodiscard]] bool readEye( float3& outEye, float3& outForward ) const;
+        [[nodiscard]] bool tryGetEye( float3& outEye, float3& outForward ) const;
         /** @brief 기억하는 대상을 록온 후보로 옮깁니다(지금 보이는 것만 `_bVisible`). */
-        void gatherLockCandidates( vector<LockOnCandidate>& outListCandidate ) const;
+        void collectLockOnCandidates( vector<LockOnCandidate>& outListCandidate ) const;
         /** @brief 눈 자리와 록온 후보를 함께 읽습니다. 눈을 읽지 못하면 false 입니다(후보는 모으지 않는다). */
-        [[nodiscard]] bool readEyeAndCandidates( float3& outEye, float3& outForward, vector<LockOnCandidate>& outListCandidate ) const;
+        [[nodiscard]] bool tryGetEyeAndCandidates( float3& outEye, float3& outForward, vector<LockOnCandidate>& outListCandidate ) const;
         /** @brief 오브젝트 id 의 이름입니다. 0 이거나 사라졌으면 빈 이름입니다. */
         [[nodiscard]] hashed_string findName( uint64 objectID ) const;
         /** @brief 록온 대상 이름을 상태 칸에 적습니다. */

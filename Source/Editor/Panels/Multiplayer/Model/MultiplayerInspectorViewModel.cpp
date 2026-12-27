@@ -8,7 +8,6 @@
 #include "Dev/Engine/Diagnostics/Automation/AutomationWatchRegistration.h"
 #include "Dev/Engine/System/Console/DevCommandRegistrySubsystem.h"
 
-#include "Editor/Common/Workspace/Layout/EditorStateSubsystem.h"
 #include "Editor/Common/Workspace/NetPlay/EditorNetPlaySessionSubsystem.h"
 #include "Editor/Common/Workspace/NetPlay/EditorRemoteInspector.h"
 #include "Editor/Panels/Multiplayer/Model/MultiplayerSessionViewModel.h"
@@ -25,13 +24,13 @@ namespace sw::editor
             static constexpr const utf8* kUnnamedLabel  = "<unnamed>";
             static constexpr const utf8* kNoParentLabel = "-";
 
-            /** @brief 탭과 `netplay.inspect` 가 같이 쓰는 검사기입니다(창을 닫았다 열어도 연결이 남는다 — 에디터 범위가 사라지면 끊긴다). 에디터 범위의 상태 저장소가 소유한다. */
-            static EditorRemoteInspector& getInspector() { return getEditorState<EditorRemoteInspector>(); }
+            /** @brief 탭과 `netplay.inspect` 가 같이 쓰는 검사기입니다. 세션이 소유해 창을 닫았다 열어도 연결이 남습니다. */
+            static EditorRemoteInspector& getInspector() { return MultiplayerSessionViewModel::getSession().getRemoteInspector(); }
 
             /** @brief 세션이 띄운 전용 서버의 채널에 붙어 있으면 true 입니다. */
             static bool isAttachedToSession( const EditorNetPlaySessionSubsystem& session )
             {
-                const EditorRemoteInspector& inspector = getInspector();
+                const EditorRemoteInspector& inspector = session.getRemoteInspector();
                 return session.getDebugChannelPort() != 0 && inspector.isConnected() &&
                        inspector.getRemoteAddress() == NetAddress::makeLoopback( session.getDebugChannelPort() );
             }
@@ -46,7 +45,7 @@ namespace sw::editor
                     return {};
                 if ( session.isRunning() == false || session.getDebugChannelPort() == 0 )
                     return unexpected( Error{ ErrorKind::NotFound, "no dedicated server session with a debug channel is running" } );
-                EditorRemoteInspector& inspector = getInspector();
+                EditorRemoteInspector& inspector = session.getRemoteInspector();
                 if ( inspector.connect( NetAddress::makeLoopback( session.getDebugChannelPort() ), session.getDebugChannelToken() ) == false )
                     return unexpected( Error{ ErrorKind::ExternalFailure, "the inspector could not attach to the session server", inspector.getLastError() } );
                 return {};
@@ -66,11 +65,7 @@ namespace sw::editor
             }
 
             /** @brief 감시 값 `Editor.NetPlayInspectorObjects` — 검사기가 마지막으로 읽은 하이어라키의 오브젝트 수입니다. */
-            [[nodiscard]] static bool tryGetObjectCount( const GameObjectManager* /*pManager*/, float64& outValue )
-            {
-                outValue = static_cast<float64>( getInspector().getObjectRows().size() );
-                return true;
-            }
+            [[nodiscard]] static size_t getObjectCount( const EditorNetPlaySessionSubsystem& session ) { return session.getRemoteInspector().getObjectRows().size(); }
 
             /**
              * @brief `netplay.inspect [<명령 줄>]` — 세션의 전용 서버 디버그 채널에 붙어, 인자가 없으면 하이어라키를 새로 읽고 있으면 그 줄을 채널로 보냅니다.
@@ -84,7 +79,7 @@ namespace sw::editor
                 const expected<void> attached = attachToSession( *pSession );
                 if ( attached.has_value() == false )
                     return DevCommandFailure::make( describeAttachFailure( attached.error() ) );
-                EditorRemoteInspector& inspector = getInspector();
+                EditorRemoteInspector& inspector = pSession->getRemoteInspector();
                 if ( listArgument.empty() )
                 {
                     if ( inspector.refreshTree() == false )
@@ -104,14 +99,11 @@ namespace sw::editor
 
     SW_AUTOMATION_WATCH( editorNetPlayInspectorObjects, "Editor.NetPlayInspectorObjects",
                          "Objects the multiplayer Inspector tab last read from the server hierarchy (scene.tree over the debug channel)",
-                         &MultiplayerInspectorViewModelInternal::tryGetObjectCount, Simulation );
+                         &MultiplayerSessionViewModel::tryGetSessionWatch<&MultiplayerInspectorViewModelInternal::getObjectCount>, Simulation );
     SW_DEV_COMMAND( NetPlayInspect, "netplay.inspect", "netplay.inspect [<command line...>]",
                     "Attach the multiplayer Inspector to the session's dedicated server and read its hierarchy, or send that line over the debug channel",
                     &MultiplayerInspectorViewModelInternal::runInspect );
-} // namespace sw::editor
 
-namespace sw::editor
-{
     void MultiplayerInspectorViewModel::gather( MultiplayerInspectorViewState& outState ) const
     {
         const EditorRemoteInspector& inspector = MultiplayerInspectorViewModelInternal::getInspector();

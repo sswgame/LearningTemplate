@@ -33,13 +33,15 @@ namespace sw
                 context.addError( "DomainCatalog.EntryInvalid", "domain '%#' opens a new world but names no scene", def._id.c_str() );
                 bAllValid = false;
             }
+            if ( def._mode == DomainMode::InPlace && def._bPreload )
+            {
+                context.addError( "DomainCatalog.EntryInvalid", "영역 '%#' 은 제자리 영역이라 미리 읽을 씬이 없습니다(preload 를 지우십시오)", def._id.c_str() );
+                bAllValid = false;
+            }
         }
         return bAllValid ? result : XMLElementReadResult::makeFailed();
     }
-} // namespace sw
 
-namespace sw
-{
     /** @brief `DomainCatalog` 의 데이터 파일 종류입니다(스키마 테스트와 카탈로그 편집기가 이 줄로 어떤 파일을 어떻게 읽는지 압니다). */
     SW_MODULE_SHARED_ASSET_CACHE( Domain, DomainCatalog, SW_KIT_API, DomainCatalog::kAssetType.withLoader( AssetTypeLoader::of<DomainCatalog>( MemoryTag::Game ) ) );
 } // namespace sw

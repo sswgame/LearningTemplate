@@ -24,9 +24,51 @@
 
 namespace sw
 {
+    inline constexpr auto kArrDXGIColorSpace = EnumArray<RHIColorSpace, DXGI_COLOR_SPACE_TYPE>::makeKeyed( {
+        {     RHIColorSpace::SRGBNonLinear,    DXGI_COLOR_SPACE_RGB_FULL_G22_NONE_P709},
+        {       RHIColorSpace::HDR10ST2084, DXGI_COLOR_SPACE_RGB_FULL_G2084_NONE_P2020},
+        {RHIColorSpace::ExtendedSRGBLinear,    DXGI_COLOR_SPACE_RGB_FULL_G10_NONE_P709},
+    } );
+
+    /** @brief 색 공간의 DXGI 값입니다. */
+    constexpr DXGI_COLOR_SPACE_TYPE toDXGIColorSpace( RHIColorSpace colorSpace )
+    {
+        return kArrDXGIColorSpace[colorSpace];
+    }
+
     /** @brief 모니터가 받는 출력(`RHICapabilities::_displayOutputSupport` 비트)과 알린 최대 휘도(nits, 모르면 0)입니다. */
     struct DXGIDisplayOutputSupport
     {
+
+        /**
+         * @brief @p pSwapChain 이 놓인 모니터가 받는 출력을 묻습니다. 묻지 못하면(출력 없음 · DXGI 1.6 없음 · WARP) SDR 만입니다 — 능력 표가 정한 길이지 실패가 아니다.
+         * @details 스왑체인을 만들거나 크기 · 색 공간을 바꿀 때, 창이 다른 모니터로 옮겨졌을 때(`IRHIDevice::refreshDisplayOutputSupport`) 묻는다.
+         */
+        static DXGIDisplayOutputSupport query( IDXGISwapChain* pSwapChain )
+        {
+            DXGIDisplayOutputSupport                support{};
+            Microsoft::WRL::ComPtr<IDXGIOutput>     output;
+            Microsoft::WRL::ComPtr<IDXGIOutput6>    output6;
+            Microsoft::WRL::ComPtr<IDXGISwapChain3> swapChain3;
+            DXGI_OUTPUT_DESC1                       outputDesc{};
+            const bool                              bQueried = pSwapChain != nullptr && SUCCEEDED( pSwapChain->GetContainingOutput( output.GetAddressOf() ) ) &&
+                                                               SUCCEEDED( output.As( &output6 ) ) && SUCCEEDED( output6->GetDesc1( &outputDesc ) ) &&
+                                                               SUCCEEDED( pSwapChain->QueryInterface( IID_PPV_ARGS( swapChain3.GetAddressOf() ) ) );
+            if ( bQueried == false )
+                return support;
+            support._maxLuminanceNits = outputDesc.MaxLuminance;
+            // OS 의 HDR 이 꺼진 모니터(출력 색 공간이 G22)는 HDR 스왑체인을 받아도 SDR 로 눌러 보인다 — 받지 않는 것으로 친다.
+            if ( outputDesc.ColorSpace != DXGI_COLOR_SPACE_RGB_FULL_G2084_NONE_P2020 )
+                return support;
+            for ( const RHIColorSpace colorSpace : { RHIColorSpace::HDR10ST2084, RHIColorSpace::ExtendedSRGBLinear } )
+            {
+                UINT flags{ 0 };
+                if ( SUCCEEDED( swapChain3->CheckColorSpaceSupport( toDXGIColorSpace( colorSpace ), &flags ) ) && ( flags & DXGI_SWAP_CHAIN_COLOR_SPACE_SUPPORT_FLAG_PRESENT ) != 0 )
+                    support._mask = static_cast<uint8>( support._mask | makeColorSpaceBit( colorSpace ) );
+            }
+            return support;
+        }
+
         uint8   _mask{ makeColorSpaceBit( RHIColorSpace::SRGBNonLinear ) };
         float32 _maxLuminanceNits{ 0.0f };
 
@@ -39,47 +81,6 @@ namespace sw
             return support;
         }
     };
-
-    inline constexpr auto kArrDXGIColorSpace = makeKeyedEnumTable<RHIColorSpace, DXGI_COLOR_SPACE_TYPE>( {
-        {     RHIColorSpace::SRGBNonLinear,    DXGI_COLOR_SPACE_RGB_FULL_G22_NONE_P709},
-        {       RHIColorSpace::HDR10ST2084, DXGI_COLOR_SPACE_RGB_FULL_G2084_NONE_P2020},
-        {RHIColorSpace::ExtendedSRGBLinear,    DXGI_COLOR_SPACE_RGB_FULL_G10_NONE_P709},
-    } );
-
-    /** @brief 색 공간의 DXGI 값입니다. */
-    constexpr DXGI_COLOR_SPACE_TYPE toDXGIColorSpace( RHIColorSpace colorSpace )
-    {
-        return kArrDXGIColorSpace[colorSpace];
-    }
-
-    /**
-     * @brief @p pSwapChain 이 놓인 모니터가 받는 출력을 묻습니다. 묻지 못하면(출력 없음 · DXGI 1.6 없음 · WARP) SDR 만입니다 — 능력 표가 정한 길이지 실패가 아니다.
-     * @details 스왑체인을 만들거나 크기 · 색 공간을 바꿀 때, 창이 다른 모니터로 옮겨졌을 때(`IRHIDevice::refreshDisplayOutputSupport`) 묻는다.
-     */
-    inline DXGIDisplayOutputSupport queryDXGIDisplayOutputSupport( IDXGISwapChain* pSwapChain )
-    {
-        DXGIDisplayOutputSupport                support{};
-        Microsoft::WRL::ComPtr<IDXGIOutput>     output;
-        Microsoft::WRL::ComPtr<IDXGIOutput6>    output6;
-        Microsoft::WRL::ComPtr<IDXGISwapChain3> swapChain3;
-        DXGI_OUTPUT_DESC1                       outputDesc{};
-        const bool                              bQueried = pSwapChain != nullptr && SUCCEEDED( pSwapChain->GetContainingOutput( output.GetAddressOf() ) ) &&
-                              SUCCEEDED( output.As( &output6 ) ) && SUCCEEDED( output6->GetDesc1( &outputDesc ) ) &&
-                              SUCCEEDED( pSwapChain->QueryInterface( IID_PPV_ARGS( swapChain3.GetAddressOf() ) ) );
-        if ( bQueried == false )
-            return support;
-        support._maxLuminanceNits = outputDesc.MaxLuminance;
-        // OS 의 HDR 이 꺼진 모니터(출력 색 공간이 G22)는 HDR 스왑체인을 받아도 SDR 로 눌러 보인다 — 받지 않는 것으로 친다.
-        if ( outputDesc.ColorSpace != DXGI_COLOR_SPACE_RGB_FULL_G2084_NONE_P2020 )
-            return support;
-        for ( const RHIColorSpace colorSpace : { RHIColorSpace::HDR10ST2084, RHIColorSpace::ExtendedSRGBLinear } )
-        {
-            UINT flags{ 0 };
-            if ( SUCCEEDED( swapChain3->CheckColorSpaceSupport( toDXGIColorSpace( colorSpace ), &flags ) ) && ( flags & DXGI_SWAP_CHAIN_COLOR_SPACE_SUPPORT_FLAG_PRESENT ) != 0 )
-                support._mask = static_cast<uint8>( support._mask | makeColorSpaceBit( colorSpace ) );
-        }
-        return support;
-    }
 
     /**
      * @brief @p pSwapChain(이미 그 색 공간의 포맷으로 `ResizeBuffers` 했다)에 색 공간을 알리고, HDR10 이면 마스터링 값을, 아니면 메타데이터 없음을 알립니다. 실패하면 오류 로그와 false 입니다.
@@ -224,13 +225,13 @@ namespace sw
          * @brief 화면에 표시합니다. 네이티브 스왑체인이 없으면 S_OK 로 아무것도 하지 않습니다.
          * @details VSync 를 끈 경우 티어링 플래그를 함께 넘깁니다. 스왑체인 생성 플래그와 짝이어야 합니다(DXGITearing.h). 짝이 맞지 않으면 DXGI 가 INVALID_CALL 을 반환합니다.
          */
-        HRESULT present( bool vsync )
+        HRESULT present( bool bVsync )
         {
             if ( _swapChain == nullptr )
                 return S_OK;
             const bool bAllowTearing = ( _swapChainFlags & DXGI_SWAP_CHAIN_FLAG_ALLOW_TEARING ) != 0;
-            const UINT presentFlags  = ( vsync == false && bAllowTearing ) ? DXGI_PRESENT_ALLOW_TEARING : 0u;
-            return _swapChain->Present( vsync ? 1 : 0, presentFlags );
+            const UINT presentFlags  = ( bVsync == false && bAllowTearing ) ? DXGI_PRESENT_ALLOW_TEARING : 0u;
+            return _swapChain->Present( bVsync ? 1 : 0, presentFlags );
         }
 
         /** @brief 네이티브 스왑체인이 있는지 확인합니다(창 없는 오프스크린 디바이스면 false). */
@@ -244,7 +245,7 @@ namespace sw
         /** @brief 창이 놓인 모니터가 받는 출력입니다(붙일 때 · 크기 · 색 공간을 바꿀 때 묻는다). 개발 강제 HDR 출력이면 HDR 도 받는다. */
         DXGIDisplayOutputSupport getDisplayOutputSupport() const { return _displayOutputSupport.withForcedHDR( isForcedHDROutput() ); }
         /** @brief 창이 놓인 모니터가 받는 출력을 다시 묻습니다(창이 다른 모니터로 옮겨졌을 때). */
-        void refreshDisplayOutputSupport() { _displayOutputSupport = queryDXGIDisplayOutputSupport( _swapChain.Get() ); }
+        void refreshDisplayOutputSupport() { _displayOutputSupport = DXGIDisplayOutputSupport::query( _swapChain.Get() ); }
 
     protected:
         DXGISwapChain()           = default;

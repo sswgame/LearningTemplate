@@ -11,13 +11,11 @@
 #include "Foundation/Compression/ICompressionCodec.h"
 #include "Foundation/Network/Security/INetSecurityProvider.h"
 
-#include <cstring>
-
 namespace sw
 {
     namespace
     {
-        struct LocalSlotEnvelopeInternal
+        struct LocalSealContextInternal
         {
             static constexpr uint8  kArrMagic[4] = { 'S', 'W', 'L', 'S' };
             static constexpr size_t kCRCSize     = 4;
@@ -37,7 +35,7 @@ namespace sw
 
             static void writeHeader( const Header& header, uint8* pOut )
             {
-                std::memcpy( pOut, kArrMagic, 4 );
+                Memory::copy( pOut, kArrMagic, 4 );
                 pOut[4] = LocalSealContext::kEnvelopeVersion;
                 pOut[5] = static_cast<uint8>( header._seal );
                 pOut[6] = header._codec;
@@ -57,12 +55,12 @@ namespace sw
                 if ( context._pKeyProvider->tryGetSealKey( arrDeviceKey ) == false )
                     return LocalStoreResult::IOError;
                 uint8      arrKeyID[kKeyIDSize] = {};
-                const bool bDerived             = context._pSecurityProvider->computeHKDFSHA256( arrDeviceKey, ILocalStoreKeyProvider::kKeySize, nullptr, 0,
-                                                                                                 reinterpret_cast<const uint8*>( kSealInfo ), sizeof( kSealInfo ) - 1, outSealKey,
-                                                                                                 NetSecurityConstant::kAEADKeySize ) &&
-                                      context._pSecurityProvider->computeHKDFSHA256( arrDeviceKey, ILocalStoreKeyProvider::kKeySize, nullptr, 0,
-                                                                                     reinterpret_cast<const uint8*>( kKeyIDInfo ), sizeof( kKeyIDInfo ) - 1, arrKeyID,
-                                                                                     static_cast<int32>( kKeyIDSize ) );
+                const bool bDerived             = context._pSecurityProvider->tryComputeHKDFSHA256( arrDeviceKey, ILocalStoreKeyProvider::kKeySize, nullptr, 0,
+                                                                                                    reinterpret_cast<const uint8*>( kSealInfo ), sizeof( kSealInfo ) - 1, outSealKey,
+                                                                                                    NetSecurityConstant::kAEADKeySize ) &&
+                                                  context._pSecurityProvider->tryComputeHKDFSHA256( arrDeviceKey, ILocalStoreKeyProvider::kKeySize, nullptr, 0,
+                                                                                                    reinterpret_cast<const uint8*>( kKeyIDInfo ), sizeof( kKeyIDInfo ) - 1, arrKeyID,
+                                                                                                    static_cast<int32>( kKeyIDSize ) );
                 Memory::secureZero( arrDeviceKey, sizeof( arrDeviceKey ) );
                 if ( bDerived == false )
                 {
@@ -120,10 +118,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     static_assert( LocalSealContext::kMaxEnvelopeSize ==
                        LocalSealContext::kHeaderSize + static_cast<size_t>( ILocalStore::kMaxSlotSize ) + NetSecurityConstant::kAEADNonceSize + NetSecurityConstant::kAEADTagSize,
                    "the envelope bound is the largest sealed body plus its nonce and tag" );
@@ -131,7 +126,7 @@ namespace sw
     LocalStoreResult LocalSealContext::seal( const LocalSealContext& context, const uint8* pBody, size_t bodySize, const LocalStoreWriteParams& params,
                                              vector<uint8>& outEnvelopeBytes )
     {
-        using Internal = LocalSlotEnvelopeInternal;
+        using Internal = LocalSealContextInternal;
         outEnvelopeBytes.clear();
         if ( static_cast<int64>( bodySize ) > ILocalStore::kMaxSlotSize )
             return LocalStoreResult::Invalid;
@@ -198,11 +193,11 @@ namespace sw
     LocalStoreResult LocalSealContext::open( const LocalSealContext& context, LocalStoreSeal expectedSeal, const uint8* pEnvelopeBytes, size_t envelopeByteCount,
                                              vector<uint8>& outBodyBytes, uint32& outFormatVersion )
     {
-        using Internal = LocalSlotEnvelopeInternal;
+        using Internal = LocalSealContextInternal;
         outBodyBytes.clear();
         if ( static_cast<uint8>( expectedSeal ) > static_cast<uint8>( LocalStoreSeal::Encrypted ) )
             return LocalStoreResult::Invalid;
-        const bool bBadEnvelopeHeader = envelopeByteCount < kHeaderSize || std::memcmp( pEnvelopeBytes, Internal::kArrMagic, 4 ) != 0 || pEnvelopeBytes[4] != kEnvelopeVersion;
+        const bool bBadEnvelopeHeader = envelopeByteCount < kHeaderSize || Memory::compare( pEnvelopeBytes, Internal::kArrMagic, 4 ) != 0 || pEnvelopeBytes[4] != kEnvelopeVersion;
         if ( bBadEnvelopeHeader )
             return LocalStoreResult::Corrupt;
         if ( pEnvelopeBytes[5] != static_cast<uint8>( expectedSeal ) )

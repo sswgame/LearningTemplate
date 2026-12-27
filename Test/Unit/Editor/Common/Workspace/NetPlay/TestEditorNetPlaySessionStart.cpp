@@ -27,7 +27,7 @@ namespace
             params._clientCount          = 1;
             params._bRecordTraces        = false;
             params._bArrangeWindows      = false;
-            params._serverExecutablePath = ProcessRoots::get()._saved.join( "NetPlayMissing" ).join( "Server.exe" ).str();
+            params._serverExecutablePath = ProcessRoots::get()._output.join( "NetPlayMissing" ).join( "Server.exe" ).str();
             params._clientExecutablePath = params._serverExecutablePath;
             return params;
         }

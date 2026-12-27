@@ -1,6 +1,6 @@
 /**
  * @file NetEmulationPresetTable.h
- * @brief 회선 흉내 프리셋 표(`engine/settings/netemulation.presets.xml`)입니다. 개발 명령 · 에디터 회선 조절 · 부하 시나리오가 이 표 하나를 읽습니다.
+ * @brief 회선 흉내 프리셋 표(`engine/settings/net_emulation.presets.xml`)입니다. 개발 명령 · 에디터 회선 조절 · 부하 시나리오가 이 표 하나를 읽습니다.
  * @details 언리얼 `DefaultEngine.ini` 의 `[PacketSimulationProfile.*]`, 유니티 Network Simulator 프리셋 자산과 같은 자리입니다. 값은 한 방향(보내는 쪽)이고,
  *          표는 이름 · 표시 이름 · 여섯 값만 듭니다. 흉내 자체(`NetEmulationConditions`)는 Core 가 하고 이 표는 그 조건을 만듭니다(Core 는 리플렉션 아래 티어라 표를 읽지 못합니다).
  */
@@ -53,10 +53,7 @@ namespace sw
         /** @brief 이 프리셋의 조건입니다(나머지 칸은 `NetEmulationConditions` 기본값). */
         NetEmulationConditions makeConditions() const;
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 회선 프리셋 표입니다. 쓰는 쪽이 필요할 때 읽어 들고 있습니다(파일이 작고 개발 도구만 씁니다).
      * @details 읽을 때 모르는 이름 · 범위 밖 값 · 빈 표 · 이름 중복을 오류로 알립니다(`ReflectedXMLFile`). 코드에 내장 프리셋이 없습니다.
@@ -70,7 +67,7 @@ namespace sw
         vector<NetEmulationPresetDef> _listPreset;
 
         /**
-         * @brief 읽은 표를 검사합니다(빈 표 · 이름 없음 · 겹친 이름). 읽기는 `loadFromAsset` · `loadFromDiskFile` 이고, 틀리면 false 이고 표는 부르기 전 값 그대로다.
+         * @brief 읽은 표를 검사합니다(빈 표 · 이름 없음 · 겹친 이름). 읽기는 `loadFromAsset` · `loadFromFile` 이고, 틀리면 false 이고 표는 부르기 전 값 그대로다.
          * @details 엔진 팩의 표 경로는 엔진 기본 에셋 표(`EngineDefaultAssets::_netEmulationPresets`)가 기준이다. 코드에 경로를 두지 않는다.
          */
         void validate( ValidationContext& context ) const;

@@ -35,7 +35,7 @@ namespace sw
         Move,   ///< `_index` 는 기술 슬롯
         Switch, ///< `_index` 는 파티 인덱스
         Ball,   ///< 야생전에서만 쓸 수 있고 `_ballMultiplier` 가 볼 배율이다
-        Run     ///< 야생전에서만 쓸 수 있다
+        Run,    ///< 야생전에서만 쓸 수 있다
     };
 
     /** @brief 한 라운드의 행동입니다. 전투 자리의 상태 칸(`MonsterBattle::PositionState::_action`)으로 실린다. */
@@ -58,10 +58,7 @@ namespace sw
         static MonsterAction makeBall( float32 ballMultiplier ) { return MonsterAction{ ballMultiplier, 0, MonsterActionKind::Ball, 0 }; }
         static MonsterAction makeRun() { return MonsterAction{ 1.0f, 0, MonsterActionKind::Run, 0 }; }
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 피해 공식의 입력 하나입니다(능력 변화와 성격은 이미 반영한 실수치입니다). */
     struct MonsterDamageInput
     {
@@ -76,10 +73,7 @@ namespace sw
         bool    _bCritical{ false };
         bool    _bBurned{ false }; ///< 화상이고 물리 기술이면 절반이 된다
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 포획 판정 결과입니다. */
     struct MonsterCaptureResult
     {
@@ -88,10 +82,7 @@ namespace sw
         int32 _shakes{ 0 };      ///< 흔들린 횟수(0..3, 화면 연출에 쓴다)
         bool  _bCaught{ false };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief `MonsterBattleEvent` 의 종류입니다(`MonsterBattleEvent::Kind`). 사건별 소리 표(`EnumArray`)의 키라 리플렉션합니다. */
     ENUM()
     enum class MonsterBattleEventKind : uint8
@@ -125,7 +116,7 @@ namespace sw
         Escaped,
         EscapeFailed,
         TraitTriggered, ///< `_id` 는 특성 · 지닌 물건, `_value` 는 회복량
-        Count
+        Count,
     };
 
     /** @brief 전투에서 일어난 일입니다. */
@@ -139,10 +130,7 @@ namespace sw
         int32         _partyIndex{ 0 }; ///< 성장 사건(`LevelUp` · `LearnedMove` · `MoveLearnBlocked`)의 개체. 자리는 같은 라운드에 빌 수 있다
         Kind          _kind{ Kind::MoveUsed };
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class MonsterBattle
      * @brief 두 편(0은 플레이어, 1은 상대)의 파티를 복사해서 가지고 싸웁니다. 전투가 끝나면 `getParty` 로 HP, PP, 경험치를 돌려받습니다.

@@ -6,7 +6,7 @@
 #include "Core/String/Name/TagID.h"
 #include "Core/String/Name/TagRegistry.h"
 
-#include "Engine/World/Character/Hit/CharacterRayHit.h"
+#include "Engine/World/Character/Hit/CharacterHitResult.h"
 #include "Engine/World/Destruction/Fracture/FractureAsset.h"
 #include "Engine/World/Destruction/Fracture/FractureBaseComponent.h"
 #include "Engine/World/Object/Component/Component.h"
@@ -18,7 +18,7 @@
 #include "Engine/World/Physics/Component/RigidBodyComponent.h"
 #include "Engine/World/Physics/Field/ForceFieldSubsystem.h"
 #include "Engine/World/Physics/Lattice/LatticeDeformComponent.h"
-#include "Engine/World/Physics/Smoke/SmokeHoleSubsystem.h"
+#include "Engine/World/Physics/Smoke/SmokeHoleQueueSubsystem.h"
 
 #include "Game/Framework/Runtime/Base/Flow/GameEventUtil.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
@@ -138,8 +138,8 @@ namespace sw
             if ( pCatalog == nullptr )
                 return;
             // 큐 이름은 데이터가 적은 태그다 — 선언되지 않았으면 오류 로그를 남기고 연출 없이 끝난다(이벤트는 위에서 이미 냈다).
-            const expected<TagID>         cueTag  = TagRegistry::resolve( cue.view(), "gimmick cue" );
-            const AbilityPresentationDef* pCueDef = cueTag.has_value() ? pCatalog->findCue( *cueTag ) : nullptr;
+            const expected<TagID> cueTag  = TagRegistry::resolve( cue.view(), "gimmick cue" );
+            const AbilityCueDef*  pCueDef = cueTag.has_value() ? pCatalog->findCue( *cueTag ) : nullptr;
             if ( pCueDef != nullptr )
                 pCueSink->presentCue( sceneManager, *pCueDef, position + pCueDef->_offset );
         } );
@@ -173,7 +173,7 @@ namespace sw
             hit._pInstigator = sceneManager.resolveGameObject( sourceHandle );
             hit._kind        = kind;
             hit._damage      = amount;
-            CharacterRayHit::deliverHit( *pTarget, hit );
+            CharacterHitResult::deliverHit( *pTarget, hit );
             // 맞은 쪽에 격자 변형이 있으면 때린 쪽에서 눌린다(그림만)
             LatticeDeformComponent* pLattice = pTarget->getComponent<LatticeDeformComponent>();
             const SceneComponent*   pSource  = hit._pInstigator != nullptr ? hit._pInstigator->getPrimarySceneComponent() : nullptr;
@@ -186,7 +186,7 @@ namespace sw
     {
         // 폭풍은 힘장 하나다 — 이펙트 · 천 · 바디 · 캐릭터가 같은 충격을 읽는다(언리얼 `RadialForceComponent`). 속도 0 이면 게시하지 않는다.
         manager.getSubsystem<ForceFieldSubsystem>().addRadialImpulse( center, radius, windSpeed );
-        SmokeHoleSubsystem::addHole( manager, SmokeHole::makeBlast( center, radius ) );
+        SmokeHoleQueueSubsystem::addHole( manager, SmokeHole::makeBlast( center, radius ) );
     }
 
     void GimmickUtil::breakAtCenter( FractureBaseComponent& fracture, const float3& center, float32 strain, float32 impulse )

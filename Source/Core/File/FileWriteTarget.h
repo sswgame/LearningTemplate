@@ -8,7 +8,7 @@
 #include "Core/Base/expected.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/File/PathText.h"
+#include "Core/File/PathUtil.h"
 #include "Core/File/PlatformFileUtil.h"
 #include "Core/Path/AbsolutePath.h"
 
@@ -23,6 +23,20 @@ namespace sw
     {
         NativeFileHandle _handle{ kInvalidNativeFileHandle }; ///< Windows `HANDLE` · POSIX 서술자
         string           _realPath{};                         ///< 연 핸들에서 읽은 실제 자리(`/` 구분, 링크 없음)
+    };
+
+    /**
+     * @brief 판정에 쓰는 폴더 하나의 글과, 한 번 푼 실제 자리입니다. 쓰기마다 같은 폴더를 견주는 쪽(지킬 뿌리를 든 쓰기 게이트)이 세울 때 한 번 만든다.
+     * @details `FileWriteTarget::isUnder` · `canReach` 의 경로 판은 부를 때마다 폴더를 푼다(폴더 열기 + 실제 자리 읽기) — 쓰기마다 같은 폴더 여럿을 견주면 쓰기 하나에 그 수만큼 더 든다.
+     *          푼 자리는 만든 때의 것이라 그 뒤 폴더의 링크를 바꾸면 다시 만든다. 대상 쪽 실제 자리는 늘 쓰기 때 연 핸들에서 읽으므로 판정과 쓰기가 갈라지지 않는 것은 그대로다.
+     */
+    struct SW_API ResolvedFolder
+    {
+        AbsolutePath _path{};     ///< 폴더 글
+        AbsolutePath _realPath{}; ///< 링크를 푼 자리(`FileUtil::resolveRealPath`). 풀 수 없으면 비었다
+
+        /** @brief @p folder 를 지금 한 번 풉니다. */
+        [[nodiscard]] static ResolvedFolder resolve( const AbsolutePath& folder );
     };
 
     /**
@@ -58,6 +72,10 @@ namespace sw
         [[nodiscard]] bool isUnder( const AbsolutePath& folder, RootInclusion inclusion ) const;
         /** @brief 막는 판정입니다. 글이나 실제 자리가 @p folder 의 글이나 링크를 푼 자리 아래면 true 입니다(지킬 폴더 자체가 정션인 개발 기계의 `Content/` 도 잡는다). */
         [[nodiscard]] bool canReach( const AbsolutePath& folder, RootInclusion inclusion ) const;
+        /** @brief `isUnder` 의 미리 푼 폴더 판입니다. 폴더를 다시 풀지 않아 디스크를 읽지 않는다. */
+        [[nodiscard]] bool isUnder( const ResolvedFolder& folder, RootInclusion inclusion ) const;
+        /** @brief `canReach` 의 미리 푼 폴더 판입니다. 폴더를 다시 풀지 않아 디스크를 읽지 않는다. */
+        [[nodiscard]] bool canReach( const ResolvedFolder& folder, RootInclusion inclusion ) const;
 
         /** @brief 부모 폴더가 있어 연 폴더가 곧 부모면 true 입니다. 거짓이면 `createMissingParents` 전에는 그 안에 쓸 수 없다. */
         [[nodiscard]] bool hasParent() const { return _listMissing.empty(); }

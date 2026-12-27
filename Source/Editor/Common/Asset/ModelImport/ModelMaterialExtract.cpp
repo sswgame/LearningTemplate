@@ -4,23 +4,25 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/File/FileUtil.h"
-#include "Core/File/PathText.h"
+#include "Core/File/PathUtil.h"
 #include "Core/String/StringBuilder.h"
 
-#include "Editor/Common/Asset/AssetImportDigestUtil.h"
 #include "Editor/Common/Asset/AssetImportPathFilter.h"
+#include "Editor/Common/Asset/AssetImportPipeline.h"
 #include "Editor/Common/Asset/AssetWriter.h"
 #include "Editor/Common/Asset/EditorContentScan.h"
 #include "Editor/Common/Asset/EditorFileTransaction.h"
-#include "Editor/Common/Asset/ImportedAssetStore.h"
 #include "Editor/Common/Asset/ModelImport/ModelImportMaterial.h"
 #include "Editor/Common/Asset/ModelImport/ModelImportUtil.h"
 #include "Editor/Common/Asset/ModelImport/ModelImporter.h"
+#include "Editor/Common/Workspace/EditorSubsystems.h"
 
+#include "Engine/Data/Asset/EngineDefaultAssetsSubsystem.h"
 #include "Engine/Data/Content/AssetIndex.h"
 #include "Engine/Data/Content/AssetPaths.h"
 #include "Engine/Data/Serialization/Reference/AssetDatabase.h"
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
+#include "Engine/Rendering/Graphics/Material/MaterialXML.h"
 
 namespace sw::editor
 {
@@ -65,17 +67,17 @@ namespace sw::editor
                 return {};
             }
 
-            /** @brief 공유 저장소 머티리얼 @p sharedID 의 글에서 이름만 @p name 으로 바꾼 손 머티리얼 글입니다. 값 · 부모(견본)는 그대로 둔다. */
-            static expected<string> makeExtractedText( const AbsolutePath& contentRoot, string_view sharedID, string_view name )
+            /** @brief 슬롯 머티리얼 @p slotPath 의 글에서 이름만 @p name 으로 바꾼 손 머티리얼 글입니다. 값 · 부모(견본)는 그대로 둔다. */
+            static expected<string> makeExtractedText( const AbsolutePath& slotPath, string_view name )
             {
                 string      text;
                 XMLDocument document;
-                if ( FileUtil::readTextFile( AssetPaths::joinContentPath( contentRoot, sharedID ), text ).has_value() == false || document.parse( text ) == false )
-                    return unexpected( Error{ ErrorKind::NotFound, "the generated material of a slot cannot be read - reimport the model first", sharedID } );
+                if ( FileUtil::readTextFile( slotPath, text ).has_value() == false || document.parse( text ) == false )
+                    return unexpected( Error{ ErrorKind::NotFound, "the generated material of a slot cannot be read - reimport the model first", slotPath.str() } );
                 const XMLNode root = document.getRoot( "MaterialDef" );
                 if ( root.isValid() == false )
-                    return unexpected( Error{ ErrorKind::InvalidArgument, "the generated material of a slot is not a MaterialDef", sharedID } );
-                root.setAttribute( "name", name );
+                    return unexpected( Error{ ErrorKind::InvalidArgument, "the generated material of a slot is not a MaterialDef", slotPath.str() } );
+                MaterialXML::writeName( root, name );
                 return document.saveToString();
             }
         };
@@ -92,17 +94,17 @@ namespace sw::editor
         if ( AssetImportPathFilter::readSourceMeta( sourcePath, meta ) == false )
             return unexpected( Error{ ErrorKind::InvalidArgument, "the .meta of the model source cannot be read", sourcePath.str() } );
 
-        const AbsolutePath   slotFolder = ModelImporter::makeImportedMaterialFolder( sideFolder );
+        const AbsolutePath   slotFolder = ModelImporter::makeImportedFormatFolder( sideFolder, ".material" );
         vector<AbsolutePath> listSlotPath;
         if ( FileUtil::isFolder( slotFolder ) && EditorContentScan::collectFiles( slotFolder, ".material", listSlotPath, ScanDepth::TopOnly ) == false )
             return unexpected( Error{ ErrorKind::ExternalFailure, "the material folder of the model could not be listed", slotFolder.str() } );
         vector<ModelMaterialSlot> listSlot;
         for ( const AbsolutePath& slotPath : listSlotPath )
         {
-            const string              slot{ PathText::removeExtension( PathText::getFileNamePart( slotPath.str() ) ) };
+            const string              slot{ PathUtil::removeExtension( PathUtil::getFileNamePart( slotPath.str() ) ) };
             const AssetMaterialRemap* pRemap = Internal::findRemap( meta, slot );
-            if ( pRemap == nullptr && ImportedAssetStore::isStoreID( ModelImportMaterial::findSharedMaterial( sideFolder, slot ) ) == false )
-                continue; // 값을 슬롯 파일에 바로 적은 머티리얼(VRM 툰)은 임포트가 리맵을 보지 않는다
+            if ( getSubsystemFrom<EngineDefaultAssetsSubsystem>( editor::findHostSubsystems() ).getIdentityRules().hasOwnIdentity( slotPath, AssetPaths::toContentAssetID( *contentRoot, slotPath.str() ) ) )
+                continue; // 사람이 둔 머티리얼이다
             listSlot.push_back( ModelMaterialSlot{ slot, pRemap != nullptr ? pRemap->_material : string{} } );
         }
         // 모델에서 사라진 슬롯의 리맵도 보인다 — 남은 줄을 지울 수 있게.
@@ -117,16 +119,16 @@ namespace sw::editor
 
     AbsolutePath ModelMaterialExtract::makeExtractPath( const AbsolutePath& sourcePath, string_view slot )
     {
-        const optional<AbsolutePath>                      contentRoot = AssetPaths::findContentRootOf( sourcePath );
-        const optional<AssetImportDigestUtil::SourceSite> site        = contentRoot.has_value() ? AssetImportDigestUtil::findSourceSite( *contentRoot, sourcePath, ModelImporter::kImportFolder ) : nullopt;
+        const optional<AbsolutePath>                         contentRoot = AssetPaths::findContentRootOf( sourcePath );
+        const optional<AssetImportPipeline::AssetSourcePath> site        = contentRoot.has_value() ? AssetImportPipeline::findSourcePath( *contentRoot, sourcePath, ModelImporter::kImportFolder ) : nullopt;
         if ( site.has_value() == false || slot.empty() )
             return {};
         // 주인 폴더 하나에 모으므로 모델 상대 경로를 이름에 넣어 다른 모델의 같은 슬롯과 갈린다(유니티는 모델 곁 Materials 폴더에 슬롯 이름으로 꺼낸다).
         StringBuilder<constant::buffer::kMax256> stem;
-        stem.appendFormat( "%#_%#", PathText::removeExtension( site->_relativePath ), slot );
+        stem.appendFormat( "%#_%#", PathUtil::removeExtension( site->_relativePath ), slot );
         StringBuilder<constant::buffer::kMax256> fileName;
         fileName.appendFormat( "%#.material", ModelImportUtil::makeFileStem( stem.view() ) );
-        return AssetPaths::joinContentPath( site->_contentRoot, site->_domainFolder ).join( ModelImportUtil::kMaterialFolder ).join( fileName.view() );
+        return ModelImporter::makeImportedFormatFolder( site->makeOutputDomainFolder().join( ModelImporter::kImportFolder ), ".material" ).join( fileName.view() );
     }
 
     expected<uint32> ModelMaterialExtract::extract( const AbsolutePath& sourcePath )
@@ -158,8 +160,8 @@ namespace sw::editor
             { return other._path == pending._path; } );
             if ( bTaken )
                 return unexpected( Error{ ErrorKind::AlreadyExists, "an extracted material is already there - move or rename it first", pending._path.str() } );
-            const string_view      name = PathText::removeExtension( PathText::getFileNamePart( pending._path.str() ) );
-            const expected<string> text = Internal::makeExtractedText( contentRoot, ModelImportMaterial::findSharedMaterial( sideFolder, slot._slot ), name );
+            const string_view      name = PathUtil::removeExtension( PathUtil::getFileNamePart( pending._path.str() ) );
+            const expected<string> text = Internal::makeExtractedText( ModelImportMaterial::makeSlotPath( sideFolder, slot._slot ), name );
             if ( text.has_value() == false )
                 return unexpected( text.error() );
             pending._text = *text;
@@ -172,16 +174,16 @@ namespace sw::editor
         EditorFileTransaction transaction{ EditorFileTransaction::getDefaultJournalRoot(), "extract materials" };
         if ( transaction.begin() == false )
             return unexpected( Error{ ErrorKind::ExternalFailure, "the file journal for extracting materials could not be opened", sourcePath.str() } );
-        const AssetIdentityRules& rules    = AssetIdentityRules::getProjectRules();
+        const AssetIdentityRules& rules    = getSubsystemFrom<EngineDefaultAssetsSubsystem>( editor::findHostSubsystems() ).getIdentityRules();
         bool                      bWritten = true;
         for ( size_t index = 0; bWritten && index < listPending.size(); ++index )
         {
             const Internal::PendingMaterial& pending = listPending[index];
             const string                     assetID = AssetPaths::toContentAssetID( contentRoot, pending._path.str() );
             bWritten                                 = transaction.setAside( pending._path ) && transaction.setAside( AssetMeta::makePath( pending._path ) ) &&
-                       FileUtil::ensureParentFolderExists( pending._path ).has_value() && rules.writeAssetText( pending._path, assetID, pending._text );
-            const optional<AssetGUID> guid = bWritten ? rules.readIdentity( pending._path, assetID ) : nullopt;
-            bWritten                       = guid.has_value();
+                                                       FileUtil::ensureParentFolderExists( pending._path ).has_value() && rules.writeAssetText( pending._path, assetID, pending._text );
+            const optional<AssetGUID> guid           = bWritten ? rules.readIdentity( pending._path, assetID ) : nullopt;
+            bWritten                                 = guid.has_value();
             if ( bWritten )
             {
                 AssetMaterialRemap remap;

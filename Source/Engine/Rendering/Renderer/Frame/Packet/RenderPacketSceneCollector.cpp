@@ -16,6 +16,7 @@
 #include "Engine/Rendering/Renderer/Frame/FrameRenderer.h"
 #include "Engine/Rendering/Renderer/Frame/Packet/RenderFramePacket.h"
 #include "Engine/Rendering/Renderer/Frame/View/RenderView.h"
+#include "Engine/Rendering/Renderer/Hair/StrandHairColliderUtil.h"
 #include "Engine/Rendering/Renderer/Lighting/FrameShadowData.h"
 #include "Engine/Rendering/Renderer/Lighting/GPULightBuffer.h"
 #include "Engine/Rendering/Renderer/Scene/GPUSceneBuilder.h"
@@ -88,10 +89,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     RenderPacketSceneCollector::RenderPacketSceneCollector()
         : _gpuSceneBuilder{ nullptr }
         , _listLODView{}
@@ -168,7 +166,7 @@ namespace sw
 
         // 씬의 모든 라이트다. 방향광 · 점광 · 스폿이 한 목록으로 간다. 위의 키라이트는 앰비언트의 출처이고, 목록이 비면
         // 그 씬은 환경광만 받는다(키라이트로 대신 비추지 않는다). 그림자를 켠 점광 · 스폿은 번호 · 정체를 따로 받아 아래에서 아틀라스 칸을 준다.
-        collectSceneLights( &activeScene, packet._listLight, &_listShadowLight, &_lightProbeElement, &packet._listLightCookie, &packet._listRealtimeProbe, pSkyLight );
+        GPULightBuffer::collectSceneLights( &activeScene, packet._listLight, &_listShadowLight, &_lightProbeElement, &packet._listLightCookie, &packet._listRealtimeProbe, pSkyLight );
         packet._pLightProbe = _lightProbeElement.getElements();
         packet._skyLight    = _lightProbeElement.getSkyLight();
         collectLensFlares( packet, activeScene );
@@ -179,18 +177,25 @@ namespace sw
         // 지역 안개 볼륨은 등록 순서다. 상한 · 화면 거르기는 렌더 스레드가 한다(`FrameRenderer::uploadLocalFogVolumes`).
         RenderPacketSceneCollectorInternal::collectDrawData<LocalFogVolumeComponent>( activeScene, packet._listLocalFogVolume );
         RenderPacketSceneCollectorInternal::collectSmokeHoles( activeScene, packet._listSmokeHole );
+        StrandHairColliderUtil::collectDrawData( activeScene, packet._listStrandHair );
         // 마스크 볼륨 — 라이트 버퍼 꼬리로 가서 효과의 픽셀이 읽는다(water.hlsl 등).
         if ( pActiveObjects != nullptr )
             MaskVolumeComponent::collectGPUElements( *pActiveObjects, packet._listMaskVolume );
         else
             packet._listMaskVolume.clear();
+        // 항적 원천 — 물 수면 가까이에 있는 것만 싣는다(수면 질의는 게임 스레드의 것이다).
+        if ( pActiveObjects != nullptr )
+            WaterWakeComponent::collectDrawData( *pActiveObjects, packet._listWaterWake );
+        else
+            packet._listWaterWake.clear();
         // 표면 변형 층도 씬이 갖는다 — 없으면 빈 값이라 셰이더가 정점을 옮기지 않는다.
         if ( pEnvironment == nullptr || pEnvironment->findSurfaceDeform( packet._surfaceDeform ) == false )
             packet._surfaceDeform = SurfaceDeformBinding{};
         // 비 가림 맵 — 씬이 켜고 품질이 크기를 정한다(0 이면 없다).
         if ( pEnvironment != nullptr && pEnvironment->findRainOcclusion( packet._rainOcclusion ) )
             packet._rainOcclusion._resolution = engine::getSubsystem<EngineConfig>()._render._rainOcclusionResolution;
-        packet._materialGlobals = pEnvironment != nullptr ? pEnvironment->collectMaterialGlobals() : MaterialGlobals{};
+        packet._materialGlobals     = pEnvironment != nullptr ? pEnvironment->collectMaterialGlobals() : MaterialGlobals{};
+        packet._environmentIdentity = pEnvironment != nullptr ? pEnvironment->getIdentity() : IdentityToken{};
         return lights;
     }
 
@@ -204,7 +209,7 @@ namespace sw
         // 플레어를 그리는 종류는 처리 표가 정한다(2D 빛은 화면 평면에 있어 렌즈를 지나지 않고, 면광원은 플레어 모양이 아직 없다).
         for ( const LightKind kind : EnumRange<LightKind>{} )
         {
-            if ( LightKindTable::hasAbility( kind, LightAbility::LensFlare ) == false )
+            if ( LightKindTable::hasFeature( kind, LightFeatureFlags::LensFlare ) == false )
                 continue;
             for ( const LightComponent* pLight : registry.getAll<LightComponent>( LightComponent::getRegistryIndex( kind ) ) )
             {
@@ -213,7 +218,7 @@ namespace sw
                     continue;
                 const string& path    = pLight->getLensFlarePath();
                 auto*         pCached = VectorUtil::findIf( _listLensFlareAsset, [&path]( const pair<string, SharedAssetRef<LensFlareAsset>>& entry )
-                        { return entry.first == path; } );
+                { return entry.first == path; } );
                 if ( pCached == nullptr )
                 {
                     _listLensFlareAsset.emplace_back( path, SharedAssetCache<LensFlareAsset>::acquire( path ) );
@@ -345,7 +350,7 @@ namespace sw
                 continue;
             const auto requestSource = [&queue]( const SceneVoxelSource& source )
             {
-                if ( source.isPainted() && source._mesh->isDynamic() == false )
+                if ( source.hasMesh() && source._mesh->isDynamic() == false )
                     queue.requestMesh( source._mesh );
             };
             // 정적 층을 나눠 든 장면(움직이는 것만 바뀐 프레임)은 움직이는 목록만 본다.

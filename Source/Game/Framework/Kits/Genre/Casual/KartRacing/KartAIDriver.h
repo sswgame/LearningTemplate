@@ -63,10 +63,7 @@ namespace sw
             return bLook && bDrift && _itemMaxHold > Duration::zero() && _shellRange > 0.0f && _bananaRange > 0.0f;
         }
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 아이템 판단에 쓰는 경기 상황입니다. 거리가 0 보다 작으면 "없음" 입니다. */
     struct KartAIContext
     {
@@ -77,10 +74,7 @@ namespace sw
         uint8        _bHasItem{ SW_FALSE };
         uint8        _bShielded{ SW_FALSE };
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class KartAIDriver
      * @brief 차 하나의 운전수입니다. 상태로는 드리프트 중인 쪽만 가집니다.

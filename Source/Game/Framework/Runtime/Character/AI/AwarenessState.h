@@ -16,12 +16,12 @@ namespace sw
 {
     /** @brief 들킴 단계입니다. */
     ENUM()
-    enum class AwarenessStage : uint8
+    enum class AwarenessLevel : uint8
     {
         Unaware = 0, ///< 모른다(순찰)
         Suspicious,  ///< 무언가를 느꼈다(그쪽을 본다)
         Searching,   ///< 마지막으로 감지한 곳을 뒤진다
-        Alerted      ///< 발각했다
+        Alerted,     ///< 발각했다
     };
 
     /** @brief 들킴 단계의 조절 값입니다. */
@@ -78,7 +78,7 @@ namespace sw
         PROPERTY( RuntimeState, Min = 0.0 )
         float32 _searchTime{ 0.0f };
         PROPERTY( RuntimeState )
-        AwarenessStage _stage{ AwarenessStage::Unaware };
+        AwarenessLevel _stage{ AwarenessLevel::Unaware };
         PROPERTY( RuntimeState, Min = 0, Max = 1 )
         uint8 _bCautious{ SW_FALSE }; ///< 한 번 발각한 뒤에는 더 빨리 알아챈다(경계 태세)
 

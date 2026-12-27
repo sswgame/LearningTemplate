@@ -4,6 +4,7 @@
 
 #include "Core/CommandLine/CommandLine.h"
 #include "Core/File/FileUtil.h"
+#include "Core/File/ProcessRoots.h"
 #include "Core/GlobalVariable/GlobalVariableManager.h"
 
 #include "Engine/Base/EngineSubsystemRegistration.h"
@@ -30,7 +31,7 @@ namespace sw
     {
         _commandLine->initialize();
         // 호스트 이미지(Engine · App · 배포의 정적 링크 전부)의 변수 — 여러 대상의 것이 섞여 있어 각자 찍힌 모듈 이름으로 오른다.
-        _globalVariables->registerPendingVariables( GlobalVariableRegistrar::getChain().takeAll() );
+        _globalVariables->registerPendingVariables( GlobalVariableAutoRegister::getChain().takeAll() );
         _globalVariables->registerToCommandLine( _commandLine.get() );
         // 경로 인자의 상대 경로 기준은 기동 때 이 프로세스가 받은 작업 폴더다(그 셸에서 적은 상대 경로의 뜻) - 여기서 한 번 읽고 다시 읽지 않는다.
         const optional<AbsolutePath> baseFolder = AbsolutePath::tryMake( FileUtil::getCurrentPath().str() );
@@ -40,7 +41,10 @@ namespace sw
             return SubsystemInitResult::Failed;
         }
         GlobalVariableManager::setPathBaseFolder( *baseFolder ); // 경로 전역 변수(콘솔 · 에디터 · 보류 값)도 같은 기준으로 푼다
-        _commandLine->parse( _argc, _ppArgv, *baseFolder );
+        // 시나리오 체인의 목록은 Windows 명령줄 한도(32,767 글자)를 넘어 `@파일` 로 온다.
+        _commandLine->setResponseFileReader( []( const AbsolutePath& filePath, string& outText )
+        { return FileUtil::readTextFile( filePath, outText ).has_value(); } );
+        _commandLine->parse( _argc, _ppArgv, *baseFolder, ProcessRoots::get()._output );
         // 인자는 부른 쪽의 것이다(테스트 하네스는 지역 목록을 넘긴다) — 초기화 뒤로는 들지 않는다.
         _argc   = 0;
         _ppArgv = nullptr;
@@ -70,10 +74,7 @@ namespace sw
         static constexpr const utf8* kArrDependency[] = { HashedStringPoolSubsystem::kSubsystemName };
         return kArrDependency;
     }
-} // namespace sw
 
-namespace sw
-{
     // 이 서브시스템이 든 명령줄 · 전역 변수 표의 서브시스템 칸 — 엔진 범위의 코어 범위에 건다(`Engine::initialize`). 게임은 전역 변수만 본다.
     SW_ENGINE_SUBSYSTEM_SLOT( CommandLine );
     SW_ENGINE_SUBSYSTEM_SLOT( GlobalVariableManager );

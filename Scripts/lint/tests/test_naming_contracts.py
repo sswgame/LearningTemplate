@@ -1,7 +1,7 @@
 """
 naming-contracts 회귀 검사: 함수 선언 읽기(반환 형식 · 인자 · const · 정적)와 기준선 판정(그대로면 통과, 늘면 이름을 짚고, 줄면 래칫).
 
-실행: python -X utf8 Scripts/lint/tests/test_naming_contracts.py (CTest `Scripts.NamingContracts`). 저장소 파일을 읽지 않는다.
+실행: python -X utf8 Scripts/lint/tests/test_naming_contracts.py (CTest `Scripts.NamingContracts`). 임시 폴더에 빈 git 저장소를 짓는다(저장소 파일은 읽지 않는다).
 """
 
 from __future__ import annotations
@@ -15,10 +15,11 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))   # Scripts
 
 from common.cpp_text import strip_code  # noqa: E402
+from common.fixture_files import run_fixture_git  # noqa: E402
 from lint.class_members import collect_functions  # noqa: E402
 from lint.lint_rule import SourceFile  # noqa: E402
-from lint.lint_scope import LintScope  # noqa: E402
-from lint.rules.naming_contracts.naming_contracts import NamingContractsRule  # noqa: E402
+from common.repo_index import LintScope  # noqa: E402
+from lint.rules.naming_contracts import NamingContractsRule  # noqa: E402
 
 HEADER = """namespace sw
 {
@@ -52,6 +53,7 @@ class BaselineTest(unittest.TestCase):
 
     def find_problems(self, code: str, limits: dict[str, int]) -> list[str]:
         with tempfile.TemporaryDirectory() as folder:
+            run_fixture_git(Path(folder), "init", "-q")   # 형식 표 겹침 검사가 저장소의 파일 목록을 읽는다
             rule = NamingContractsRule(Path(folder))
             table = Path(folder) / rule.get_table("Baseline")
             table.parent.mkdir(parents=True)

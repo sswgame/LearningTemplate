@@ -89,12 +89,12 @@ SW_TEST_CASE( RemoteConfigTest, ReloadReadsValuesAndTheSnapshotHash )
     (void)front.pollCompletions();
     SW_EXPECT_EQUAL( 0, RemoteConfigTestAccess::getPendingJobCount( reader ) );
     int64 minimumBuild = 0;
-    SW_EXPECT_TRUE( reader.findInteger( "account.minimum_build.windows", minimumBuild ) );
+    SW_EXPECT_TRUE( reader.tryGetInteger( "account.minimum_build.windows", minimumBuild ) );
     SW_EXPECT_EQUAL( int64( 42 ), minimumBuild );
     string banner;
-    SW_EXPECT_TRUE( reader.findText( "notice.banner", banner ) );
+    SW_EXPECT_TRUE( reader.tryGetText( "notice.banner", banner ) );
     SW_EXPECT_EQUAL( banner, string( "maintenance at 10:00" ) );
-    SW_EXPECT_FALSE( reader.findInteger( "notice.banner", minimumBuild ) ); // 종류가 다르면 없는 것
+    SW_EXPECT_FALSE( reader.tryGetInteger( "notice.banner", minimumBuild ) ); // 종류가 다르면 없는 것
     SW_EXPECT_EQUAL( writer.getSnapshotHash(), reader.getSnapshotHash() );
     front.shutdown();
 }

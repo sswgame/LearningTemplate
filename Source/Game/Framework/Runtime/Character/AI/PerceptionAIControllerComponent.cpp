@@ -11,7 +11,7 @@
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 
-#include "Game/Framework/Runtime/Base/Save/StatefulComponentRegistrar.h"
+#include "Game/Framework/Runtime/Base/Save/StatefulComponentAutoRegister.h"
 #include "Game/Framework/Runtime/Character/AI/AIPerception.h"
 #include "Game/Framework/Runtime/Character/Combat/FlashReactionComponent.h"
 #include "Game/Framework/Runtime/Character/Control/Controller/AIControllerComponent.h"
@@ -32,7 +32,7 @@ namespace sw
     class PerceptionAIControllerComponent : public AIControllerComponent
     {
     private:
-        static constexpr FormatDesc             kStateFormat{ "AIPC" };
+        static constexpr StateFormatDesc        kStateFormat{ "AIPC" };
         static constexpr BlackboardKey<float3>  kSelfPositionKey{ "SelfPosition" };
         static constexpr BlackboardKey<float3>  kSeenPositionKey{ "SeenPosition" };
         static constexpr BlackboardKey<float32> kSeenDistanceKey{ "SeenDistance" };
@@ -67,7 +67,7 @@ namespace sw
 
     namespace
     {
-        const StatefulComponentRegistrar<PerceptionAIControllerComponent> s_perceptionAIControllerComponentStateRegistration{ "PerceptionAIControllerComponent" };
+        const StatefulComponentAutoRegister<PerceptionAIControllerComponent> s_perceptionAIControllerComponentStateRegistration{ "PerceptionAIControllerComponent" };
     } // namespace
 
     PerceptionAIControllerComponent::PerceptionAIControllerComponent( GameObject& owner )

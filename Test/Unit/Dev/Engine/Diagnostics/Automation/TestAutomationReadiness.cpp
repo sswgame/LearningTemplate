@@ -32,7 +32,7 @@ SW_TEST_CASE( AutomationReadinessTest, StallClockCountsUnchangedProgress )
 {
     static constexpr const utf8* kTemporal = "RenderTemporalAccumulation";
     static constexpr const utf8* kExposure = "RenderAutoExposure";
-    AutomationStallClock         clock;
+    AutomationStallDetector         clock;
     SW_EXPECT_EQUAL( 0u, clock.advance( kTemporal, 0 ) );
     SW_EXPECT_EQUAL( 1u, clock.advance( kTemporal, 0 ) );
     SW_EXPECT_EQUAL( 2u, clock.advance( kTemporal, 0 ) ); // 카메라가 계속 움직인다 — 정지 프레임이 0 에 머문다
@@ -64,7 +64,7 @@ SW_TEST_CASE( AutomationReadinessTest, WallStallClockFollowsWatchActivity )
     static constexpr const utf8*          kAssets    = "Assets.Pending";
     static constexpr Duration             kStallWall = Duration::fromSeconds( 60 );
     const AutomationWatchRegistration     registration{ kPackaging, "test", nullptr, nullptr, false, false, true, nullptr, &readTestActivity, false, AutomationReadSource::Simulation };
-    AutomationWallStallClock              clock;
+    AutomationStallWatchdog              clock;
     const AutomationWatchActivityFunction pActivity = registration._pActivityFunction;
     const auto                            at        = []( int64 seconds )
     { return MonotonicNanoseconds{} + Duration::fromSeconds( seconds ); };

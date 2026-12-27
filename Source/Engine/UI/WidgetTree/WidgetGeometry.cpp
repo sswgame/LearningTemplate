@@ -8,18 +8,15 @@ namespace sw
 {
     namespace
     {
-        struct WidgetTypesInternal
+        struct WidgetGeometryInternal
         {
             /** @brief 축이 퇴화했다고 보는 행렬식 크기입니다(UI 단위 제곱이며 1e-6 은 0.001 × 0.001 사각형입니다). */
-            static constexpr float32 kDegenerateDeterminant = 1.0e-6f;
+            static constexpr float32 kDegenerateDeterminant = MathUtil::kEpsilon;
 
-            static bool isNear( const float2& lhs, const float2& rhs ) { return MathUtil::nearEqual( lhs._x, rhs._x ) && MathUtil::nearEqual( lhs._y, rhs._y ); }
+            static bool isNear( const float2& lhs, const float2& rhs ) { return MathUtil::isNearlyEqual( lhs._x, rhs._x ) && MathUtil::isNearlyEqual( lhs._y, rhs._y ); }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     float32 UIRect::computeRangeGap( float32 aMin, float32 aMax, float32 bMin, float32 bMax )
     {
         if ( bMin > aMax )
@@ -28,10 +25,7 @@ namespace sw
             return aMin - bMax;
         return 0.0f;
     }
-} // namespace sw
 
-namespace sw
-{
     WidgetGeometry WidgetGeometry::makeAxisAligned( const float2& position, const float2& size )
     {
         WidgetGeometry geometry{};
@@ -50,7 +44,7 @@ namespace sw
     {
         // [axisX axisY] · local = screen - translation 을 2×2 역행렬로 계산한다.
         const float32 determinant = _axisX._x * _axisY._y - _axisY._x * _axisX._y;
-        if ( MathUtil::abs( determinant ) < WidgetTypesInternal::kDegenerateDeterminant )
+        if ( MathUtil::abs( determinant ) < WidgetGeometryInternal::kDegenerateDeterminant )
             return false;
         const float32 deltaX = screen._x - _translation._x;
         const float32 deltaY = screen._y - _translation._y;
@@ -81,14 +75,11 @@ namespace sw
 
     bool WidgetGeometry::operator==( const WidgetGeometry& other ) const
     {
-        return WidgetTypesInternal::isNear( _position, other._position ) && WidgetTypesInternal::isNear( _size, other._size ) &&
-               WidgetTypesInternal::isNear( _axisX, other._axisX ) && WidgetTypesInternal::isNear( _axisY, other._axisY ) &&
-               WidgetTypesInternal::isNear( _translation, other._translation );
+        return WidgetGeometryInternal::isNear( _position, other._position ) && WidgetGeometryInternal::isNear( _size, other._size ) &&
+               WidgetGeometryInternal::isNear( _axisX, other._axisX ) && WidgetGeometryInternal::isNear( _axisY, other._axisY ) &&
+               WidgetGeometryInternal::isNear( _translation, other._translation );
     }
-} // namespace sw
 
-namespace sw
-{
     bool WidgetRenderTransform::isIdentity() const
     {
         return _translation._x == 0.0f && _translation._y == 0.0f && _scale._x == 1.0f && _scale._y == 1.0f && _shear._x == 0.0f && _shear._y == 0.0f &&

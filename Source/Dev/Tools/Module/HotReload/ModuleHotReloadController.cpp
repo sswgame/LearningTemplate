@@ -10,6 +10,8 @@
 #include "Dev/Engine/Diagnostics/Automation/AutomationWatchRegistration.h"
 #include "Dev/Engine/System/Console/DevCommandRegistrySubsystem.h"
 #include "Dev/Tools/DevToolsArguments.h"
+#include "Dev/Tools/Module/HotReload/BuiltModuleImageSource.h"
+#include "Dev/Tools/Module/HotReload/ModuleCompiler.h"
 #include "Dev/Tools/Module/HotReload/ModuleHotReloadManager.h"
 #include "Dev/Tools/Module/ModuleCatalogLoader.h"
 
@@ -67,7 +69,7 @@ namespace sw
             }
 
             /** @brief 감시 값 `Module.ReloadPending` — `module.reload` 로 예약한 리로드가 아직 끝나지 않았으면 1 입니다(`WaitUntil … equals="0"` 으로 기다린다). */
-            [[nodiscard]] static bool readReloadPending( const GameObjectManager* /*pManager*/, float64& outValue )
+            [[nodiscard]] static bool tryGetReloadPending( const GameObjectManager* /*pManager*/, float64& outValue )
             {
                 const ModuleHotReloadController* pController = findController();
                 if ( pController == nullptr )
@@ -77,7 +79,7 @@ namespace sw
             }
 
             /** @brief 예약한 리로드가 끝나지 않은 동안 시나리오 시계를 잡는다 — 리로드는 벽시계 디바운스(300 ms)와 빌드 · 복사를 거쳐 끝나 프레임 수로는 기다릴 수 없다(빠른 Release 는 600 프레임이 300 ms 안에 지나갔다). */
-            static AutomationReadiness readReloadReadiness()
+            static AutomationReadiness getReloadReadiness()
             {
                 const ModuleHotReloadController* pController = findController();
                 const bool                       bPending    = pController != nullptr && pController->isReloadPending();
@@ -110,16 +112,13 @@ namespace sw
     SW_AUTOMATION_WALL_WATCH( moduleReloadCount, "Module.ReloadCount", "Hot reload cascades that finished successfully since the process started",
                               &ModuleHotReloadControllerInternal::readReloadCount, nullptr, Simulation );
     SW_AUTOMATION_WALL_WATCH( moduleReloadPending, "Module.ReloadPending", "1 while a reload queued by module.reload has not finished (0 once it succeeded or failed, or the graph broke - Module.ReloadCount rises only on success)",
-                              &ModuleHotReloadControllerInternal::readReloadPending, nullptr, Simulation );
-    SW_AUTOMATION_BLOCKER( moduleReloadPending, "ModuleReload", &ModuleHotReloadControllerInternal::readReloadReadiness, Clock );
+                              &ModuleHotReloadControllerInternal::tryGetReloadPending, nullptr, Simulation );
+    SW_AUTOMATION_BLOCKER( moduleReloadPending, "ModuleReload", &ModuleHotReloadControllerInternal::getReloadReadiness, Clock );
     SW_AUTOMATION_WATCH( moduleGraphBroken, "Module.GraphBroken", "1 when a failed reload blocked the module graph (restart needed), else 0",
                          &ModuleHotReloadControllerInternal::readGraphBroken, Simulation );
     SW_AUTOMATION_WATCH( moduleBindingsOk, "Module.BindingsOk", "1 when every loaded module is bound to the dependency images the manager holds now, else 0",
                          &ModuleHotReloadControllerInternal::readBindingsOk, Simulation );
-} // namespace sw
 
-namespace sw
-{
     namespace
     {
         /** @brief `ModuleHotReloadController` 가 예약한 일의 종류입니다(교체만 · 다시 지은 뒤 교체). */
@@ -142,7 +141,7 @@ namespace sw
         uint32 _reloadTargetCount = 0;
         /** @brief 모듈 라이브러리 창구에 건 "씬이 사라졌다" 훅의 구독입니다(창구가 먼저 사라지면 무효가 된다). */
         Subscription _scenesReleasedHook;
-        /** @brief `queueRebuild` 가 처음 부를 때 매니저에게서 받는 컴파일러입니다(빌드 시작 · 끝을 매니저에 알린다). 매니저보다 먼저 놓는다(소멸이 도는 빌드를 기다린다). */
+        /** @brief `queueRebuild` 가 처음 부를 때 만드는 컴파일러입니다(빌드 시작 · 끝을 매니저의 빌드 감시에 알린다). 매니저보다 먼저 놓는다(소멸이 도는 빌드를 기다린다). */
         unique_ptr<IModuleCompiler> _rebuildCompiler;
         /** @brief 마지막 예약의 종류입니다 — 다시 짓기(`queueRebuild`)면 컴파일러의 빌드 상태가 끝을 정한다. */
         ReloadRequestKind _requestKind = ReloadRequestKind::Reload;
@@ -180,7 +179,7 @@ namespace sw
         // 여는 방법은 청해진 헤드리스 작업의 등록 줄이 정한다. 대개 리로드할 프레임이 없어 원본을 바로 열고, 자식 App 을 띄워 기다리는 작업은 자식의 다시 짓기를 막지 않게 복사본으로 연다.
         // 도구 프로그램은 언리얼 Program 타깃처럼 라이브 코딩이 없다 — 원본을 연다(프로그램 모듈이 이름으로 링크한 의존과 같은 이미지).
         const ModuleOpenMode openMode      = pProgram != nullptr ? ModuleOpenMode::Direct : CommandletRegistration::findModuleOpenMode( commandLine );
-        _pState->_moduleHotReloadManager   = make_unique<ModuleHotReloadManager>( fileWatch, openMode );
+        _pState->_moduleHotReloadManager   = make_unique<ModuleHotReloadManager>( fileWatch, openMode, make_unique<BuiltModuleImageSource>() );
         _pState->_pHostScope               = &hostScope;
         [[maybe_unused]] const bool bBound = hostScope.registerBorrowed( this ); // 개발 명령 `module.reload` · 감시 값 `Module.*` 가 엔진 범위에서 올라가 찾는다
         SW_ASSERT( bBound );
@@ -197,7 +196,7 @@ namespace sw
         return true;
     }
 
-    Subscription ModuleHotReloadController::addOnBeforeReloadBatch( BeforeReloadBatchDelegate onBeforeBatch )
+    Subscription ModuleHotReloadController::subscribeBeforeReloadBatch( BeforeReloadBatchDelegate onBeforeBatch )
     {
         if ( _pState->_moduleHotReloadManager == nullptr )
             return Subscription{};
@@ -253,7 +252,7 @@ namespace sw
         if ( pManager == nullptr || pManager->getModuleHandle( pModuleName ).isValid() == false )
             return false;
         if ( _pState->_rebuildCompiler == nullptr )
-            _pState->_rebuildCompiler = pManager->createModuleCompiler();
+            _pState->_rebuildCompiler = make_unique<ModuleCompiler>( pManager->getBuildWatch() );
         // 빌드 성공은 다음 `update` 에서 교체로 이어진다(매니저가 빌드 끝을 받아 그 모듈을 다시 올린다) — 끝을 볼 끝난 연쇄 수는 빌드를 시작한 때의 수 + 1 이다.
         const uint32 targetCount = pManager->getFinishedReloadCount() + 1;
         if ( _pState->_rebuildCompiler->compileModule( pModuleName ) == false )

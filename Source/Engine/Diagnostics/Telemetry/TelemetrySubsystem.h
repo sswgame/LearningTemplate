@@ -23,7 +23,7 @@
 #include "Engine/Base/EngineFrameHooks.h"
 #include "Engine/Base/EngineFwd.h"
 #include "Engine/Base/EngineSubsystemHost.h"
-#include "Engine/Diagnostics/Telemetry/ConsentLink.h"
+#include "Engine/Diagnostics/Telemetry/ConsentSettingListener.h"
 #include "Engine/Diagnostics/Telemetry/IUploader.h"
 #include "Engine/Diagnostics/Telemetry/TelemetrySchema.h"
 #include "Engine/Diagnostics/Telemetry/TelemetrySpool.h"
@@ -34,10 +34,7 @@ namespace sw
 {
     class TelemetryEvent;
     class UserSettingsSubsystem;
-} // namespace sw
 
-namespace sw
-{
     /** @brief `record` 의 결과입니다. */
     ENUM()
     enum class TelemetryRecordResult : uint8
@@ -47,12 +44,9 @@ namespace sw
         SampledOut,     ///< 표본에서 빠졌다(세션 · 사건)
         NotInitialized, ///< 서비스가 서지 않았다
         UnknownEvent,   ///< 스키마에 없는 사건
-        InvalidField    ///< 모르는 필드 · 타입이 다름 · 필수 필드 빠짐
+        InvalidField,   ///< 모르는 필드 · 타입이 다름 · 필수 필드 빠짐
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class TelemetryFrameHistogram
      * @brief 프레임 시간 히스토그램입니다(0.1 ms 칸 2500 개 — 250 ms 넘는 것은 넘침 칸). 백분위는 칸 가운데 값이라 오차가 0.05 ms 안입니다.
@@ -70,7 +64,7 @@ namespace sw
         uint32  getCount() const { return _count; }
         float32 getMaxMs() const { return _maxMs; }
         float64 getTotalMs() const { return _totalMs; }
-        /** @brief @p percent 백분위(최근접 순위 — `SampleStatistics`)의 프레임 시간(ms)입니다. 표본이 없으면 0 입니다. */
+        /** @brief @p percent 백분위(최근접 순위 — `SampleStats`)의 프레임 시간(ms)입니다. 표본이 없으면 0 입니다. */
         float32 computePercentileMs( uint32 percent ) const;
 
     private:
@@ -79,10 +73,7 @@ namespace sw
         float32        _maxMs;
         uint32         _count;
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class TelemetrySubsystem
      * @brief 엔진 서비스입니다(`engine::getTelemetrySubsystem`, 게임은 `game::findSubsystem<TelemetrySubsystem>()`). `record` 는 아무 스레드에서나 부릅니다(잠금 하나).
@@ -109,7 +100,7 @@ namespace sw
 
         // Subsystem — 기동 단계 `Telemetry`. 스키마가 틀려도 기동은 멈추지 않는다(스키마에 없는 사건은 기록되지 않을 뿐이다).
         /** @brief 서브시스템 이름입니다(다른 선언의 의존 칸이 이 상수를 가리킨다). */
-        SW_SUBSYSTEM_NAME( "Telemetry" );
+        SW_SUBSYSTEM_NAME( "Telemetry", MemoryTag::EngineMisc );
 
         TelemetrySubsystem();
         ~TelemetrySubsystem() override;
@@ -124,7 +115,7 @@ namespace sw
         void shutdown();
         /**
          * @brief 문맥 줄의 `buildID` 를 지금 올라온 모듈까지 접은 값(`ModuleRegistrationHostSubsystem::findThisBuildIDText`)으로 다시 적습니다.
-         * @details 기동과 모듈 등록 · 내림(`engine::registerModuleTypes` · `unregisterModuleTypes`)이 부른다. 크래시 문맥(`CrashHandlerSubsystem::refreshBuildID`)과 같은 때라
+         * @details 기동과 모듈 등록 · 내림(`engine::ModuleRegistrationUtil::registerModuleTypes` · `ModuleRegistrationUtil::unregisterModuleTypes`)이 부른다. 크래시 문맥(`CrashHandlerSubsystem::refreshBuildID`)과 같은 때라
          *          두 값과 리플레이 머리가 같다. 이미 연 스풀 파일의 문맥 줄은 그대로이고, 새로 여는 파일부터 새 값이다.
          */
         void refreshBuildID();
@@ -145,7 +136,7 @@ namespace sw
          */
         void setConsent( bool bEnabled );
         /** @brief 사용자 설정 `kConsentSettingID` 를 동의로 씁니다 — 지금 값을 읽고, 적용 · 되돌리기 · 로드 통보마다 다시 읽습니다. */
-        void linkConsentSetting( UserSettingsSubsystem& settings ) { _consentLink.link( settings ); }
+        void linkConsentSetting( UserSettingsSubsystem& settings ) { _consentSettingListener.link( settings ); }
         /**
          * @brief 업로더(빌림)를 바꿉니다. 처음에는 서비스가 값으로 든 `NullTelemetryUploader`(보내지 않는다)가 꽂혀 있어 포인터가 비는 때가 없습니다.
          * @details 참조로 받아 "없음" 을 넘길 수 없습니다 — 업로더는 항상 하나이고, 호출부는 따로 널 검사 · 기본값 처리를 하지 않습니다.
@@ -197,7 +188,7 @@ namespace sw
         OnceInit<TelemetryContext>          _context;                ///< initialize 가 한 번 정한다(shutdown 이 비운다). 스풀은 `begin` 이 받은 사본을 쓴다
         TelemetryStats _stats               SW_GUARDED_BY( _mutex ); ///< 기록 쪽 계수(recorded)
         TelemetryFrameHistogram _frames     SW_GUARDED_BY( _mutex );
-        ConsentLink<bool>                   _consentLink;              ///< 동의 설정 `kConsentSettingID` → `setConsent`(`linkConsentSetting` ~ `shutdown`)
+        ConsentSettingListener<bool>        _consentSettingListener;   ///< 동의 설정 `kConsentSettingID` → `setConsent`(`linkConsentSetting` ~ `shutdown`)
         Subscription                        _moduleImagesSubscription; ///< 모듈 이미지 변경 구독(`ModulePhase::ImagesChanged` → `onModuleBuildChanged`)
         vector<string> _listPendingLine     SW_GUARDED_BY( _mutex );
         vector<uint32> _listEventOccurrence SW_GUARDED_BY( _mutex ); ///< 스키마 사건마다 기록을 시도한 수(사건 표본의 열쇠)

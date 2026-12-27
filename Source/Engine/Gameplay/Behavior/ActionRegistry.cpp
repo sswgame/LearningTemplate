@@ -34,15 +34,9 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     SW_DEFINE_LOCKED_REGISTRATION_LIST( ActionEntry::getEntries, const ActionEntry, "ActionRegistry", RegistrationOrder::Insertion, TextCase::IgnoreCase )
-} // namespace sw
 
-namespace sw
-{
     GameActionCall::GameActionCall()
         : _pEntry{ nullptr }
         , _params{}
@@ -145,9 +139,6 @@ namespace sw
             pListener->onActionCalled( *_pEntry, context, result );
         return result;
     }
-} // namespace sw
 
-namespace sw
-{
     SW_ENGINE_SUBSYSTEM_SLOT( IActionCallListener );
 } // namespace sw

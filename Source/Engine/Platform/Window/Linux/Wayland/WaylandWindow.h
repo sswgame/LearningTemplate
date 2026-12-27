@@ -107,9 +107,9 @@ namespace sw
         [[nodiscard]] bool setCursorVisible( bool bVisible ) override;
 
     protected:
-        // 핸들 읽기는 기반의 보호 구역이다 — 바깥은 `getSurfaceHandle` · `getSurfaceDisplay` 를 종류(`getSurfaceKind`)와 함께 읽는다(여기서 다시 public 으로 열지 않는다).
+        // 핸들 읽기는 기반의 보호 구역이다 — 바깥은 `getSurfaceHandle` · `findSurfaceDisplay` 를 종류(`getSurfaceKind`)와 함께 읽는다(여기서 다시 public 으로 열지 않는다).
         void* getNativeHandle() const override;
-        void* getNativeDisplay() const override;
+        void* findNativeDisplay() const override;
 
         /** @brief `xdg_toplevel_set_min_size` 입니다. */
         void applyMinimumClientSize() override;
@@ -119,6 +119,8 @@ namespace sw
         void applyTextInputWanted( bool bWanted ) override;
         /** @brief `zwp_text_input_v3.set_cursor_rectangle` 입니다. */
         void applyTextInputArea( const WindowTextInputArea& area ) override;
+        /** @brief 켤 것이 없다 — 데스크톱의 자이로는 패드의 것이고 패드 길(HID)이 읽는다. */
+        void applyMotionSensorWanted( bool /*bWanted*/ ) override {}
 
         /** @brief 보이기는 첫 그림이 붙을 때 컴포지터가 한다 — 할 일이 없다. 숨기기는 Wayland 에 없어 오류를 남긴다. */
         void applyWindowVisibility( bool bShow ) override;

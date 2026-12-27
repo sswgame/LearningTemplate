@@ -1,6 +1,7 @@
 // ScreenTransitionTest — 화면 페이드와 전환 차례: 어둡기 곡선, 액션은 까만 화면에서 한 번, 액션 안의 새 전환, 초기화, 고정 프레임 시간에서 페이드가 걷히는 프레임 수(nogpu).
 #include "pch.h"
 
+#include "Core/Math/MathUtil.h"
 #include "Core/Time/FrameClock.h"
 #include "Core/Time/IClock.h"
 
@@ -14,7 +15,7 @@ using namespace sw;
 
 namespace
 {
-    constexpr float32 kTolerance = 1.0e-4f;
+    constexpr float32 kTolerance = MathUtil::kLooseEpsilon;
 
     struct TransitionProbe
     {
@@ -27,7 +28,7 @@ namespace
         void onAction()
         {
             ++_actionCount;
-            _alphaAtAction = _pManager->fade().getOverlayAlpha();
+            _alphaAtAction = _pManager->getFade().getOverlayAlpha();
         }
 
         void onChainedAction() { ++_chainedCount; }
@@ -47,14 +48,14 @@ namespace
     {
         ManualClock clock{ MonotonicMilliseconds{ 1000 } };
         FrameClock  frameClock{
-            FrameClockParams{ 0.1f, 1.0f / 60.0f, 6 },
+            FrameClockParams{ 0.1f, 1.0f / 60.0f, 6, 8 },
             clock
         };
         frameClock.start();
         ScreenTransitionSubsystem transition;
         transition.fadeInFromBlack( Duration::fromSeconds( 0.35 ) );
         uint32 frameCount = 0;
-        while ( transition.fade().getOverlayAlpha() > 0.0f && frameCount < 1000 )
+        while ( transition.getFade().getOverlayAlpha() > 0.0f && frameCount < 1000 )
         {
             clock.advance( sw::Duration::fromMilliseconds( wallStepMilliseconds + static_cast<int64>( frameCount % 3 ) * 7 ) );
             const FrameTime frame = frameClock.advance( timeScale, RealSeconds{ fixedFrameDelta } );
@@ -148,7 +149,7 @@ SW_TEST_CASE( ScreenTransitionTest, ActionMayStartAnotherTransition )
     SW_EXPECT_EQUAL( 1, probe._actionCount );
     SW_EXPECT_EQUAL( 1, probe._chainedAcceptedCount );
     SW_EXPECT_TRUE( manager.getPhase() == ScreenTransitionSubsystem::Phase::FadeOut );
-    SW_EXPECT_NEAR( 1.0f, manager.fade().getOverlayAlpha(), kTolerance ); // 번쩍이지 않는다
+    SW_EXPECT_NEAR( 1.0f, manager.getFade().getOverlayAlpha(), kTolerance ); // 번쩍이지 않는다
 
     manager.update( 0.01f );
     SW_EXPECT_EQUAL( 1, probe._chainedCount );
@@ -167,7 +168,7 @@ SW_TEST_CASE( ScreenTransitionTest, ResetDropsPendingAction )
     SW_EXPECT_FALSE( manager.isBusy() );
     manager.update( 5.0f );
     SW_EXPECT_EQUAL( 0, probe._actionCount );
-    SW_EXPECT_NEAR( 0.0f, manager.fade().getOverlayAlpha(), kTolerance );
+    SW_EXPECT_NEAR( 0.0f, manager.getFade().getOverlayAlpha(), kTolerance );
 }
 
 /** @brief [ScreenTransitionTest] 어두워지는 중에 건 새 전환은 거절되고 앞 액션은 까만 화면에서 그대로 불린다 — 받으면 앞 액션을 덮어 잃는다(G-13) */
@@ -204,7 +205,7 @@ SW_TEST_CASE( ScreenTransitionTest, FadeInRequestDoesNotStallAFadeOut )
     manager.update( 1.01f );
     SW_EXPECT_FALSE( manager.isBusy() );
     manager.fadeInFromBlack( Duration::fromSeconds( 1.0 ) ); // 전환이 없으면 검은 화면에서 밝힌다
-    SW_EXPECT_NEAR( 1.0f, manager.fade().getOverlayAlpha(), kTolerance );
+    SW_EXPECT_NEAR( 1.0f, manager.getFade().getOverlayAlpha(), kTolerance );
 }
 
 /**

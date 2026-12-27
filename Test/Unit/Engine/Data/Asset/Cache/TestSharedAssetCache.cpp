@@ -24,7 +24,7 @@ namespace
     /** @brief 글 한 줄을 그대로 드는 테스트 에셋입니다. */
     struct SharedAssetCacheTestAsset
     {
-        static constexpr AssetTypeDef kAssetType = AssetTypeDef::makeCacheOnly( "SharedAssetCacheTestAsset", {} );
+        static constexpr AssetTypeDesc kAssetType = AssetTypeDesc::makeCacheOnly( "SharedAssetCacheTestAsset", {} );
 
         string _text;
 
@@ -34,7 +34,7 @@ namespace
     /** @brief 다른 모듈이 올린 종류 자리입니다 — 한 모듈을 내려도 다른 모듈 캐시가 그대로인지 본다. */
     struct SharedAssetCacheOtherTestAsset
     {
-        static constexpr AssetTypeDef kAssetType = AssetTypeDef::makeCacheOnly( "SharedAssetCacheOtherTestAsset", {} );
+        static constexpr AssetTypeDesc kAssetType = AssetTypeDesc::makeCacheOnly( "SharedAssetCacheOtherTestAsset", {} );
 
         string _text;
 
@@ -52,7 +52,7 @@ namespace sw
     {
         using Asset = sw_testFile_TestSharedAssetCache::SharedAssetCacheTestAsset;
 
-        static constexpr AssetTypeDef kType = Asset::kAssetType.withLoader( AssetTypeLoader::with<Asset, &Asset::load>( MemoryTag::Game ) );
+        static constexpr AssetTypeDesc kType = Asset::kAssetType.withLoader( AssetTypeLoader::with<Asset, &Asset::load>( MemoryTag::Game ) );
     };
 
     template class SharedAssetCache<sw_testFile_TestSharedAssetCache::SharedAssetCacheTestAsset>;
@@ -62,7 +62,7 @@ namespace sw
     {
         using Asset = sw_testFile_TestSharedAssetCache::SharedAssetCacheOtherTestAsset;
 
-        static constexpr AssetTypeDef kType = Asset::kAssetType.withLoader( AssetTypeLoader::with<Asset, &Asset::load>( MemoryTag::Game ) );
+        static constexpr AssetTypeDesc kType = Asset::kAssetType.withLoader( AssetTypeLoader::with<Asset, &Asset::load>( MemoryTag::Game ) );
     };
 
     template class SharedAssetCache<sw_testFile_TestSharedAssetCache::SharedAssetCacheOtherTestAsset>;
@@ -76,13 +76,13 @@ namespace
     class SharedAssetCacheTestSubsystem final : public SharedAssetCacheSubsystem<SharedAssetCacheTestAsset>
     {
     public:
-        SW_SUBSYSTEM_NAME( "SharedAssetCache.Test" );
+        SW_SUBSYSTEM_NAME( "SharedAssetCache.Test", SharedAssetCacheType<SharedAssetCacheTestAsset>::kMemoryTag );
     };
 
     class SharedAssetCacheOtherTestSubsystem final : public SharedAssetCacheSubsystem<SharedAssetCacheOtherTestAsset>
     {
     public:
-        SW_SUBSYSTEM_NAME( "SharedAssetCache.OtherTest" );
+        SW_SUBSYSTEM_NAME( "SharedAssetCache.OtherTest", SharedAssetCacheType<SharedAssetCacheOtherTestAsset>::kMemoryTag );
     };
 
     struct SharedAssetCacheTestUtil

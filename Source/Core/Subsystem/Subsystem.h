@@ -32,10 +32,7 @@ namespace sw
     {
         return ( static_cast<uint8>( lhs ) & static_cast<uint8>( rhs ) ) != 0;
     }
-} // namespace sw
 
-namespace sw
-{
     class Subsystem;
     struct SubsystemSimulationRestoreContext;
 
@@ -89,7 +86,7 @@ namespace sw
     /** @brief 서브시스템이 키에 상태를 싣는지와 그 까닭입니다(`SubsystemSimulationState`). */
     enum class SubsystemSimulationStateKind : uint8
     {
-        Carried,      ///< 다음 틱을 바꾸는 상태를 들고 있어 키에 싣는다(형식이 `writeSimulationState` · `restoreSimulationState` 를 public 멤버로 둔다)
+        Snapshotted,  ///< 다음 틱을 바꾸는 상태를 들고 있어 키에 싣는다(형식이 `writeSimulationState` · `restoreSimulationState` 를 public 멤버로 둔다)
         Derived,      ///< 오브젝트 · 컴포넌트 · 설정에서 다시 짓는 파생(등록 목록 · 색인 · 캐시 · 구독)이라 스냅숏 복원으로 같아진다
         Presentation, ///< 그리기 · 소리 · 화면 · 진단 · 플랫폼 전용이라 다음 틱의 시뮬레이션 상태에 닿지 않는다
         Process,      ///< 선언하지 않은 프로세스 수명 서브시스템이다. 키에 들 수 없고, 고를 수도 없다(컬렉션이 선언을 붙이기 전의 값)
@@ -97,20 +94,20 @@ namespace sw
 
     /**
      * @class SubsystemSimulationState
-     * @brief 리플레이 · 되감기 키에 싣는지의 선언입니다. `carried( 판 )` · `derived()` · `presentation()` 으로 만든다.
+     * @brief 리플레이 · 되감기 키에 싣는지의 선언입니다. `snapshotted( 판 )` · `derived()` · `presentation()` 으로 만든다.
      * @details 씬 서브시스템(`SW_SCENE_SUBSYSTEM`)과 게임 인스턴스 수명 서브시스템(엔진 · 모듈 등록 줄의 `GameInstance`, `GameInstanceSubsystem` 파생)은
      *          형식 상수 `static constexpr SubsystemSimulationState kSimulationState` 로 고르고, 빠뜨리면 컴파일 오류다. 컬렉션이 넣을 때 그 값을 서브시스템에 붙인다.
      */
     class SubsystemSimulationState
     {
     public:
-        static constexpr SubsystemSimulationState carried( uint32 version ) { return SubsystemSimulationState{ SubsystemSimulationStateKind::Carried, version }; }
+        static constexpr SubsystemSimulationState snapshotted( uint32 version ) { return SubsystemSimulationState{ SubsystemSimulationStateKind::Snapshotted, version }; }
         static constexpr SubsystemSimulationState derived() { return SubsystemSimulationState{ SubsystemSimulationStateKind::Derived, 0 }; }
         static constexpr SubsystemSimulationState presentation() { return SubsystemSimulationState{ SubsystemSimulationStateKind::Presentation, 0 }; }
 
         constexpr SubsystemSimulationStateKind getKind() const { return _kind; }
-        constexpr bool                         isCarried() const { return _kind == SubsystemSimulationStateKind::Carried; }
-        /** @brief 덩이 판 번호입니다(`Carried` 만). 바이트 모양을 바꾸면 올린다. 다른 판의 키는 복원이 거절한다. */
+        constexpr bool                         isCarried() const { return _kind == SubsystemSimulationStateKind::Snapshotted; }
+        /** @brief 덩이 판 번호입니다(`Snapshotted` 만). 바이트 모양을 바꾸면 올린다. 다른 판의 키는 복원이 거절한다. */
         constexpr uint32 getVersion() const { return _version; }
 
         /**
@@ -121,7 +118,7 @@ namespace sw
         template <typename TService>
         static constexpr bool isDeclaredBy();
 
-        /** @brief 선언이 @p TService 의 멤버와 맞으면 true 입니다(`carried` 면 두 함수가 있고, 아니면 없다). 등록 줄과 컬렉션이 static_assert 로 본다. */
+        /** @brief 선언이 @p TService 의 멤버와 맞으면 true 입니다(`snapshotted` 면 두 함수가 있고, 아니면 없다). 등록 줄과 컬렉션이 static_assert 로 본다. */
         template <typename TService>
         constexpr bool matches() const
         {
@@ -162,8 +159,8 @@ namespace sw
     private:
         SubsystemSimulationStateKind _kind;
         uint32                       _version;
-        WriteFunction                _pfnWrite;   ///< `linkTo` 가 찍은 형식의 `writeSimulationState`(`Carried` 만)
-        RestoreFunction              _pfnRestore; ///< `linkTo` 가 찍은 형식의 `restoreSimulationState`(`Carried` 만)
+        WriteFunction                _pfnWrite;   ///< `linkTo` 가 찍은 형식의 `writeSimulationState`(`Snapshotted` 만)
+        RestoreFunction              _pfnRestore; ///< `linkTo` 가 찍은 형식의 `restoreSimulationState`(`Snapshotted` 만)
     };
 
     /**
@@ -173,10 +170,7 @@ namespace sw
     struct SubsystemSimulationStateRequired
     {
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 도구 상태 칸(`ToolState<T>`, `Core/Subsystem/ToolState.h`)의 형식 없는 바탕입니다. 주인 서브시스템 목록에 걸려 `Subsystem::resetToolState` 가 시작 값으로 되돌린다.
      * @details 칸은 주인의 멤버라 주인보다 먼저 사라진다. 목록은 살아 있는 주인의 `resetToolState` 만 걷는다.
@@ -250,7 +244,7 @@ namespace sw
          */
         virtual void resetGameInstanceState( GameInstanceBoundary /*boundary*/ ) {}
         /** @brief 지금 든 게임 인스턴스 상태의 이름입니다(`"queued subtitles"`). 비었으면 nullptr 입니다. `resetGameInstanceState` 가 비우는 것과 같은 것을 본다(개발의 누수 검사가 이름을 댄다). */
-        virtual const utf8* findGameInstanceState() const { return nullptr; }
+        virtual const utf8* findGameInstanceStateName() const { return nullptr; }
         /**
          * @brief 디버그 도구(에디터 창 · 콘솔 명령)가 바꾼 프로세스 수명 값을 시작 값으로 되돌립니다. 이 서브시스템의 `ToolState` 칸을 모두 걷는다.
          * @details 게임을 다시 시작해도 남는 값이라 `resetGameInstanceState` 는 건드리지 않는다. 자동화 체인이 단계 사이에 모든 서브시스템에 부른다.
@@ -279,12 +273,10 @@ namespace sw
         virtual SubsystemHostMask getSubsystemHost() const { return SubsystemHostMask::All; }
         /**
          * @brief 이 서브시스템이 할당하는 메모리의 용도입니다. 만드는 동안(`SubsystemCollection::emplaceSubsystem`) · 초기화 · 재시작을 부르는 동안 이 태그가 걸립니다.
-         * @details 값은 형식 상수 `kSubsystemMemoryTag` 하나다(파생이 같은 이름으로 가린다) — 컬렉션에 넣을 때 그 형식의 값을 붙인다(`SubsystemCollection::add`).
-         *          예전에는 가상 함수와 별개로 만드는 쪽이 메모리 태그를 손으로 다시 걸었다(같은 값을 두 곳에 적었다).
+         * @details 값은 형식 상수 `kSubsystemMemoryTag` 하나고 `SW_SUBSYSTEM_NAME` 의 둘째 인자가 정한다 — 컬렉션에 넣을 때 그 형식의 값을 붙인다(`SubsystemCollection::add`).
+         *          기반에는 기본값이 없다. 용도를 적지 않은 형식이 조용히 EngineMisc 로 세지 않고 컴파일 오류가 되게 한다.
          */
         MemoryTag getSubsystemMemoryTag() const { return _memoryTag; }
-        /** @brief 기본 용도입니다. 파생이 `static constexpr MemoryTag kSubsystemMemoryTag = MemoryTag::…;` 로 가립니다. */
-        static constexpr MemoryTag kSubsystemMemoryTag = MemoryTag::EngineMisc;
         /** @brief 기본은 제 범위에만 보인다. 에디터가 찾는 호스트 서브시스템이 `static constexpr SubsystemModuleVisibility kModuleVisibility = SubsystemModuleVisibility::HostModules;` 로 가린다. */
         static constexpr SubsystemModuleVisibility kModuleVisibility = SubsystemModuleVisibility::ScopeOnly;
         /** @brief 컬렉션이 넣을 때 붙인 형식의 `kSimulationState` 입니다. 선언하지 않은 형식(프로세스 수명)은 `Process` 종류다. 키가 엔진 · 게임 범위를 걸을 때 읽는다. */
@@ -300,21 +292,23 @@ namespace sw
     private:
         friend class SubsystemCollection;
         friend class ToolStateSlot;
-        MemoryTag                _memoryTag{ MemoryTag::EngineMisc };                          ///< 컬렉션이 넣을 때 붙인 형식의 `kSubsystemMemoryTag`
+        MemoryTag                _memoryTag{ MemoryTag::Unknown };                             ///< 컬렉션이 넣을 때 붙인 형식의 `kSubsystemMemoryTag`(붙이기 전에는 Unknown)
         ToolStateSlot*           _pFirstToolState{ nullptr };                                  ///< 도구 상태 칸 목록(`ToolStateSlot::registerOwner`)
         SubsystemSimulationState _simulationState{ SubsystemSimulationStateKind::Process, 0 }; ///< 컬렉션이 넣을 때 붙인 형식의 `kSimulationState`
     };
 
 /**
- * @brief 서브시스템 이름 상수 `kSubsystemName`(의존 칸이 가리킨다)과 그것을 돌려주는 `getSubsystemName` 재정의를 한 줄로 적습니다. 클래스의 public 구역에 둔다.
- * @details 이름을 상수와 접근자로 두 번 적던 것을 하나로 모은다. 실행 중에 이름을 받는 형식(`DelegateSubsystem`)은 접근자를 손으로 재정의한다.
+ * @brief 서브시스템 이름 상수 `kSubsystemName`(의존 칸이 가리킨다)과 그것을 돌려주는 `getSubsystemName` 재정의, 할당 용도 `kSubsystemMemoryTag` 를 한 줄로 적습니다. 클래스의 public 구역에 둔다.
+ * @details 이름을 상수와 접근자로 두 번 적던 것을 하나로 모은다. 실행 중에 이름을 받는 형식(`DelegateSubsystem`)은 접근자를 손으로 재정의하고 용도 상수를 따로 적는다.
+ * @param Tag 만들기 · 초기화 · 재시작이 할당하는 용도(`MemoryTag::…`)입니다(`Subsystem::getSubsystemMemoryTag`).
  */
-#define SW_SUBSYSTEM_NAME( Name )                                    \
-    static constexpr const ::utf8* kSubsystemName = Name;            \
-    const ::utf8*                  getSubsystemName() const override \
-    {                                                                \
-        return kSubsystemName;                                       \
-    }                                                                \
+#define SW_SUBSYSTEM_NAME( Name, Tag )                                 \
+    static constexpr const ::utf8*   kSubsystemName      = Name;       \
+    static constexpr ::sw::MemoryTag kSubsystemMemoryTag = Tag;        \
+    const ::utf8*                    getSubsystemName() const override \
+    {                                                                  \
+        return kSubsystemName;                                         \
+    }                                                                  \
     static_assert( true, "SW_SUBSYSTEM_NAME 뒤에는 세미콜론을 둔다" )
 
     inline void ToolStateSlot::registerOwner( Subsystem& owner )
@@ -396,7 +390,7 @@ namespace sw
     template <typename T>
     inline constexpr uint32 kGameInstanceStateOverrideCount<T, std::enable_if_t<std::is_base_of_v<Subsystem, T>>> =
         ( std::is_same_v<decltype( &T::resetGameInstanceState ), decltype( &Subsystem::resetGameInstanceState )> ? 0u : 1u ) +
-        ( std::is_same_v<decltype( &T::findGameInstanceState ), decltype( &Subsystem::findGameInstanceState )> ? 0u : 1u );
+        ( std::is_same_v<decltype( &T::findGameInstanceStateName ), decltype( &Subsystem::findGameInstanceStateName )> ? 0u : 1u );
 
     /**
      * @brief 등록 줄이 고른 수명과 형식이 맞으면 true 입니다. `GameInstance` 는 두 함수를 재정의하고 `kSimulationState` 를 선언한다.

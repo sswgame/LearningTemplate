@@ -56,7 +56,7 @@ namespace sw
         const utf8* _pString{ nullptr }; ///< 표가 든 철자(이름 풀의 글자, 프로세스가 끝날 때까지 산다)
     };
 
-    /** @brief 선언 한 번의 결과입니다. 세션 중에 붙는 팩이 내릴 때 뺄 이름은 `_bAdded` 인 것뿐이다(`DeclarationTableSubsystem::removeNames`). */
+    /** @brief 선언 한 번의 결과입니다. 세션 중에 붙는 팩이 내릴 때 뺄 이름은 `_bAdded` 인 것뿐이다(`DeclarationCatalogSubsystem::removeNames`). */
     template <typename TName>
     struct DeclaredNameResult
     {

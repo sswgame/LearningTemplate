@@ -79,20 +79,14 @@ namespace sw
         ParticipantDeactivated, ///< 필수 역할의 참가자가 계층에서 꺼졌다(풀 반환 — 정상 흐름. 언리얼 Contextual Anim 장면이 배우를 잃으면 끝나는 것과 같다)
         TimeMismatch,           ///< 앵커 · 역할 시각이 세션 밖에서 바뀌었다(재생 속도 · 시각 조작 — 오용)
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 역할 하나에 묶을 참가자입니다. 애니메이터의 타입 핸들입니다. */
     struct PairedAnimationBinding
     {
         hashed_string                               _role{};
         TComponentHandle<SkeletalAnimatorComponent> _animator{};
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class PairedAnimationSession
      * @brief 세션 하나입니다. 파일 머리말 참고.
@@ -158,7 +152,7 @@ namespace sw
             Duration                                    _clipLength{};
             float32                                     _entryAnchorTime{ 0.0f };
             float32                                     _previousPlayRate{ 1.0f };
-            PairedAnimationRoleStage                    _stage{ PairedAnimationRoleStage::Unbound };
+            PairedAnimationRolePhase                    _phase{ PairedAnimationRolePhase::Unbound };
             bool                                        _bWarpOpen{ false };
         };
 

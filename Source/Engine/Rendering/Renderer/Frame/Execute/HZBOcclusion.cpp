@@ -52,8 +52,8 @@ namespace sw
         if ( target._hzb.isValid() == false || target._occlusionTiles.isValid() == false )
             return;
         // 프레임 시작의 상태는 셰이더 읽기다(지난 프레임 컬링 · 반사가 읽었다) — 아니어도 첫 사용(짓기, UAV)이 달라 전이는 늘 나간다.
-        table.registerBuffer( ViewGraphResource::hzb()._name, viewSlot, target._hzb, RenderGraphAccess::ShaderRead );
-        table.registerBuffer( ViewGraphResource::occlusionTiles()._name, viewSlot, target._occlusionTiles, RenderGraphAccess::ShaderRead );
+        table.registerBuffer( ViewGraphResource::getHZB()._name, viewSlot, target._hzb, RenderGraphAccess::ShaderRead );
+        table.registerBuffer( ViewGraphResource::getOcclusionTiles()._name, viewSlot, target._occlusionTiles, RenderGraphAccess::ShaderRead );
     }
 
     bool HZBOcclusion::record( const RenderGraphPassContext& graphContext, uint32 viewSlot, const ComputePipeline& pipeline, uint32 depthWidth, uint32 depthHeight,
@@ -62,9 +62,9 @@ namespace sw
         target._bHZBValid = SW_FALSE;
         // 버퍼가 없는 뷰는 등록하지 않았다(`registerFrameResources`) 짓지 않는다. 있는데 선언 · 등록이 없으면 그래프가 전이를 내지 않았으므로 짓지 않는다(오류는 문맥이 남겼다).
         // 프레임 패스는 파이프라인 XML 의 `HZBBuild` 가, 뷰 패스는 부르는 패스 종류가 두 이름을 UAV 로 선언한다.
-        const RenderGraphBufferUAV pyramid     = ViewGraphResource::hzb();
+        const RenderGraphBufferUAV pyramid     = ViewGraphResource::getHZB();
         const bool                 bHasBuffers = target._hzb.isValid() && target._occlusionTiles.isValid();
-        const bool                 bDeclared   = bHasBuffers && graphContext.getBuffer( pyramid, viewSlot ) != nullptr && graphContext.getBuffer( ViewGraphResource::occlusionTiles(), viewSlot ) != nullptr;
+        const bool                 bDeclared   = bHasBuffers && graphContext.getBuffer( pyramid, viewSlot ) != nullptr && graphContext.getBuffer( ViewGraphResource::getOcclusionTiles(), viewSlot ) != nullptr;
         if ( graphContext.getCommandList() == nullptr || bDeclared == false )
             return false;
         IRHIPassCommandList& cmd    = *graphContext.getCommandList();
@@ -159,8 +159,17 @@ namespace sw
                 pSnapshot->_depthWidth                      = meta._depthWidth;
                 pSnapshot->_depthHeight                     = meta._depthHeight;
                 pSnapshot->_serial                          = serial;
-                pSnapshot->_listTileDepth.resize( bytes.size() / sizeof( float32 ) );
-                Memory::copy( pSnapshot->_listTileDepth.data(), bytes.data(), pSnapshot->_listTileDepth.size() * sizeof( float32 ) );
+                // 타일마다 (최소, 최대) 깊이다(hzb_build.hlsl).
+                const size_t tileCount = bytes.size() / sizeof( float2 );
+                pSnapshot->_listTileDepth.resize( tileCount );
+                pSnapshot->_listTileMinDepth.resize( tileCount );
+                for ( size_t tile = 0; tile < tileCount; ++tile )
+                {
+                    float2 minMax{};
+                    Memory::copy( &minMax, bytes.data() + tile * sizeof( float2 ), sizeof( float2 ) );
+                    pSnapshot->_listTileMinDepth[tile] = minMax._x;
+                    pSnapshot->_listTileDepth[tile]    = minMax._y;
+                }
                 if ( pSnapshot->isValid() )
                     _mailbox.publish( std::move( pSnapshot ) );
                 else
@@ -178,7 +187,7 @@ namespace sw
             _readback.shutdown();
             _mailbox.clear();
         }
-        if ( _readback.isInitialized() == false && _readback.initialize( pDevice, sizeof( float32 ), elementCount ) == false )
+        if ( _readback.isInitialized() == false && _readback.initialize( pDevice, sizeof( float2 ), elementCount ) == false )
             return; // 만들지 못했다 — 이유는 initialize 가 남겼다. 가림을 보지 않는 채로 둔다.
 
         ReadbackMeta meta{};

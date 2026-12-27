@@ -12,19 +12,17 @@
 #include "Core/Subsystem/Subsystem.h"
 #include "Core/Subsystem/SubsystemSlot.h"
 
-#include "Engine/Data/Content/AssetID.h"
 #include "Engine/World/Physics/IPhysicsScene.h"
 #include "Engine/World/Physics/PhysicsSettings.h"
 
 namespace sw
 {
+    class AssetID;
+
     /** @class PhysicsSubsystem @brief 물리 서비스입니다. 파일 머리말 참고. */
     class SW_API PhysicsSubsystem : public Subsystem
     {
     public:
-        /** @brief 설정 테이블의 기본값입니다. */
-        static constexpr const utf8* kSettingsPath = "engine/physics/physicssettings.xml";
-
         PhysicsSubsystem();
         ~PhysicsSubsystem() override;
 
@@ -35,22 +33,21 @@ namespace sw
          * @brief 설정 테이블을 읽고 백엔드를 초기화합니다. 테이블이 없거나 틀리면(모르는 이름, 빈 레이어 · 재질 표 등) 오류를 남기고 false 를 반환하며,
          *        백엔드를 초기화하지 못해도 false 를 반환합니다. 코드의 기본 표로 대신하지 않습니다.
          */
-        [[nodiscard]] bool initialize( const AssetID& assetID = AssetID{ kSettingsPath } );
+        [[nodiscard]] bool initialize( const AssetID& assetID );
         /** @brief 백엔드를 내립니다. 이 서비스로 만든 씬은 먼저 모두 사라져 있어야 합니다. */
         void shutdown();
 
-        // Subsystem — 기동 단계 `Physics`. 기본 설정 표로 선다.
+        // Subsystem — 기동 단계 `Physics`. 엔진 기본 에셋 표의 설정(`EngineDefaultAssets::_physicsSettings`)으로 선다.
         /** @brief 서브시스템 이름입니다(다른 선언의 의존 칸이 이 상수를 가리킨다). */
-        SW_SUBSYSTEM_NAME( "Physics" );
+        SW_SUBSYSTEM_NAME( "Physics", MemoryTag::Physics );
 
-        SubsystemInitResult initializeSubsystem() override { return initialize() ? SubsystemInitResult::Succeeded : SubsystemInitResult::Failed; }
+        SubsystemInitResult initializeSubsystem() override;
         void                shutdownSubsystem() override { shutdown(); }
         /** @brief 병렬 스텝이 태스크를 쓰고, 에셋(메시 셰이프 캐시)을 읽으므로 에셋 매니저 뒤에 선다. */
         span<const utf8* const> getSubsystemDependencies() const override;
         /** @brief 씬 매니저는 물리 뒤에 선다 — 낮은 층인 씬이 기능 이름을 적지 않게 기능 쪽이 적는다. */
-        span<const utf8* const>    getSubsystemDependents() const override;
-        SubsystemHostMask          getSubsystemHost() const override { return SubsystemHostMask::All; }
-        static constexpr MemoryTag kSubsystemMemoryTag = MemoryTag::Physics;
+        span<const utf8* const> getSubsystemDependents() const override;
+        SubsystemHostMask       getSubsystemHost() const override { return SubsystemHostMask::All; }
 
         /** @brief 올라와 있으면 true 입니다. */
         bool isInitialized() const { return _bInitialized; }
@@ -70,7 +67,7 @@ namespace sw
         [[nodiscard]] bool setSettings( const PhysicsSettings& settings );
 
         /**
-         * @brief 설정된 3D 중력(m/s²)을 반환합니다. 엔진 서비스가 묶여 있으면 이 서비스의 설정 테이블(`physicssettings.xml`)을, 없으면(도구나 서비스 없는 테스트) 설정 테이블 기본값을 씁니다.
+         * @brief 설정된 3D 중력(m/s²)을 반환합니다. 엔진 서비스가 묶여 있으면 이 서비스의 설정 테이블(`physics_settings.xml`)을, 없으면(도구나 서비스 없는 테스트) 설정 테이블 기본값을 씁니다.
          * @details 물리 바깥에서 중력을 쓰는 계산(탄도, 파괴 하중, 코스터, 파도 분산, 스프링 체인)은 값을 따로 적지 않고 이 함수 하나를 읽는다
          *          (언리얼의 `UWorld::GetGravityZ` 가 프로젝트 물리 설정 한 곳을 읽는 것과 같다).
          */

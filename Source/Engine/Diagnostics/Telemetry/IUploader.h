@@ -25,7 +25,7 @@ namespace sw
     {
         Sent = 0, ///< 받는 쪽이 받았다. 서비스가 파일 · 묶음을 지운다
         Kept,     ///< 보내지 않고 둔다(기본 업로더). 파일은 상한 안에서 남는다
-        Failed    ///< 보내다 실패. 다음 flush 에 다시
+        Failed,   ///< 보내다 실패. 다음 flush 에 다시
     };
 
     /** @brief 올릴 묶음 하나 — 닫힌 스풀 파일 하나입니다. 첫 줄이 문맥 줄(세션 · 빌드 · 플랫폼)입니다. */
@@ -36,14 +36,11 @@ namespace sw
         string       _sessionID{};
         uint32       _eventCount{ 0 };
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class IUploader
      * @brief 묶음 하나를 보냅니다. 텔레메트리 스풀 파일(`TelemetryUploadBatch`)과 크래시 보고 묶음(`CrashReportPayload`)이 같은 꼴을 씁니다.
-     * @details 업로더는 동의를 모릅니다. 동의는 서비스가 지키고(`ConsentLink`), 업로더는 보내기로 정해진 것에만 불립니다. 텔레메트리는 스풀 워커 스레드
+     * @details 업로더는 동의를 모릅니다. 동의는 서비스가 지키고(`ConsentSettingListener`), 업로더는 보내기로 정해진 것에만 불립니다. 텔레메트리는 스풀 워커 스레드
      *          (`TelemetrySpool`)에서 어느 서비스 잠금도 쥐지 않은 채, 크래시 보고는 보고 프로세스 · 전용 스레드에서 막고 돕니다.
      * @tparam TPayload 올릴 묶음 형식
      */
@@ -77,10 +74,7 @@ namespace sw
     extern template class SW_API_EXTERN_TEMPLATE IUploader<TelemetryUploadBatch>;
     using ITelemetryUploader    = IUploader<TelemetryUploadBatch>;
     using NullTelemetryUploader = NullUploader<TelemetryUploadBatch>;
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class HTTPTelemetryUploader
      * @brief 묶음을 `POST <endpoint>` 한 번으로 보냅니다 — 본문은 파일 그대로(`application/x-ndjson`), 헤더에 세션 · 사건 수 · API 키.

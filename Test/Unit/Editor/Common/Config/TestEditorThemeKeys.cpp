@@ -1,6 +1,6 @@
 // EditorThemeKeys — 코드가 키로 가리키는 테마 토큰(`SW_THEME_COLOR` · `SW_THEME_COLOR_KEY` · `SW_THEME_METRIC`)과 데이터가 이름으로 가리키는 색(컴포넌트 아이콘 `Component.<이름>`)이
 // 모든 토큰 벌에 있고, 벌에 있는 키는 코드나 데이터 어딘가가 쓴다.
-// 코드의 오타 · 빠진 줄은 컴파일(`EditorThemeColorKey.h` 의 목록)과 벌 읽기(`EditorThemeTokens::loadTheme`)가 먼저 막는다 — 여기서는 데이터가 드는 색과 남은 줄을 본다.
+// 코드의 오타는 컴파일(바탕 벌에서 만든 목록 `EditorThemeColorKeyList`)이, 바탕과 어긋난 벌은 벌 읽기(`EditorThemeTokens::loadTheme`)가 먼저 막는다 — 여기서는 데이터가 드는 색과 남은 줄을 본다.
 #include "pch.h"
 
 #include "Core/Base/CharUtil.h"
@@ -42,7 +42,7 @@ namespace
     /** @brief @p text 의 @p position 에서 공백을 건너뛰고 문자열 리터럴 하나를 읽습니다. 리터럴이 아니면 false 입니다. */
     bool readLiteral( string_view text, size_t& inoutPosition, string& outValue )
     {
-        while ( inoutPosition < text.size() && CharUtil::isSpace( text[inoutPosition] ) )
+        while ( inoutPosition < text.size() && CharUtil::isJSONSpace( text[inoutPosition] ) )
         {
             ++inoutPosition;
         }
@@ -57,7 +57,7 @@ namespace
     }
 
     /** @brief @p text 에서 매크로 호출(리터럴 둘)의 키를 모읍니다. 매크로 정의 · 주석처럼 리터럴 둘이 오지 않는 자리는 건너뛴다. */
-    void collectMacroKeys( string_view text, string_view macro, unordered_set<string>& outSetKey )
+    void collectMacroKeys( string_view text, string_view macro, unordered_set<string>& outUniqueKey )
     {
         for ( size_t position = text.find( macro ); position != string_view::npos; position = text.find( macro, position + 1 ) )
         {
@@ -84,7 +84,7 @@ namespace
             {
                 StringBuilder<constant::buffer::kMax128> keyBuilder;
                 keyBuilder.appendFormat( "%#.%#", ns, key );
-                outSetKey.insert( string( keyBuilder.view() ) );
+                outUniqueKey.insert( string( keyBuilder.view() ) );
             }
         }
     }
@@ -98,7 +98,7 @@ namespace
         SW_EXPECT_TRUE( bCollected );
         for ( const AbsolutePath& filePath : listFile )
         {
-            const bool bCode = PathText::hasExtension( filePath.str(), ".cpp" ) || PathText::hasExtension( filePath.str(), ".h" ) || PathText::hasExtension( filePath.str(), ".inl" );
+            const bool bCode = PathUtil::hasExtension( filePath.str(), ".cpp" ) || PathUtil::hasExtension( filePath.str(), ".h" ) || PathUtil::hasExtension( filePath.str(), ".inl" );
             string     text;
             const bool bSkipped = bCode == false || StringUtil::contains( filePath.str(), "graphify-out" );
             if ( bSkipped || FileUtil::readTextFile( filePath, text ).has_value() == false )
@@ -107,8 +107,7 @@ namespace
             collectMacroKeys( text, "SW_THEME_COLOR", scan._uniqueColorKey );
             collectMacroKeys( text, "SW_THEME_METRIC_KEY", scan._uniqueMetricKey );
             collectMacroKeys( text, "SW_THEME_METRIC", scan._uniqueMetricKey );
-            if ( StringUtil::endsWith( filePath.str(), "EditorThemeColorKey.h" ) == false ) // 목록에 적힌 것은 쓰임이 아니다
-                scan._allText += text;
+            scan._allText += text; // 키 목록은 생성 헤더(빌드 폴더)라 Source 에 없다. 여기 모이는 글은 모두 쓰임이다
         }
         // 데이터가 이름으로 드는 색: 컴포넌트 아이콘 표의 색과 컴포넌트 선언의 `IconColor=` 메타(키는 `Component.<이름>`).
         EditorComponentIconTable componentTable;

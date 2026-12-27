@@ -7,7 +7,7 @@
 #include "Core/Serialization/ByteReader.h"
 #include "Core/String/StringUtil.h"
 
-#include "Engine/Data/Content/AssetTypeRegistrar.h"
+#include "Engine/Data/Content/AssetTypeAutoRegister.h"
 
 namespace sw
 {
@@ -26,10 +26,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     void LocalizationBinaryTable::setCulture( string_view culture )
     {
         _culture = string( culture );
@@ -121,9 +118,6 @@ namespace sw
         _keyIndex.clear(); // 읽은 표에는 키 글이 없다
         return {};
     }
-} // namespace sw
 
-namespace sw
-{
     SW_ASSET_TYPE( LocalizationBinaryTable, LocalizationBinaryTable::kAssetType );
 } // namespace sw

@@ -30,7 +30,7 @@ namespace sw
         FastAttack = 0,
         StrongAttack,
         Dodge,
-        Roll
+        Roll,
     };
 
     /** @brief 동작과 표식의 결과입니다. */
@@ -40,7 +40,7 @@ namespace sw
         Ok = 0,
         UnknownSign,
         NotEnoughStamina,
-        AlternateLocked ///< 대체 시전 스킬을 배우지 않았다
+        AlternateLocked, ///< 대체 시전 스킬을 배우지 않았다
     };
 
     /** @brief 표식 한 번의 결과입니다. */
@@ -53,10 +53,7 @@ namespace sw
         uint8                   _bAlternate{ SW_FALSE };
         MonsterHuntCombatResult _result{ MonsterHuntCombatResult::Ok };
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class MonsterHuntCombat
      * @brief 위쳐 한 명의 전투 자원입니다. 표식과 몸 동작이 같은 스태미나(기력)를 씁니다. 표식 위력 = 기본 위력 × (1 + 위력 능력치 / 100)
@@ -79,9 +76,9 @@ namespace sw
          */
         MonsterHuntSignCast castSign( const hashed_string& signID, bool bAlternate, const SkillTreeState* pSkill, const StatBlock& stats, const ElementChart* pChart );
         /** @brief 공격이 맞았음을 알립니다. 아드레날린이 쌓입니다. */
-        void registerHitLanded();
+        void recordHitLanded();
         /** @brief 맞았음을 알립니다. 아드레날린이 줄어듭니다. */
-        void registerHitTaken();
+        void recordHitTaken();
         /** @brief 아드레날린 포인트를 모두 씁니다(아드레날린 기술). 쓴 포인트를 반환합니다. */
         int32 consumeAdrenalinePoints();
 

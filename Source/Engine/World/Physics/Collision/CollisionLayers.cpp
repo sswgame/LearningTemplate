@@ -13,9 +13,9 @@ namespace sw
         resetDefaults();
     }
 
-    void CollisionLayers::setLayerCollision( uint8 layerA, uint8 layerB, bool shouldCollide )
+    void CollisionLayers::setLayerCollision( uint8 layerA, uint8 layerB, bool bShouldCollide )
     {
-        setResponse( layerA, layerB, shouldCollide ? CollisionResponse::Block : CollisionResponse::Ignore );
+        setResponse( layerA, layerB, bShouldCollide ? CollisionResponse::Block : CollisionResponse::Ignore );
     }
 
     void CollisionLayers::setResponse( uint8 layerA, uint8 layerB, CollisionResponse response )

@@ -28,7 +28,7 @@ namespace sw
     /** @brief 컴포넌트 하나의 월드 기하를 @p outGeometry 에 영역 @p area 로 더합니다. @p component 는 등록한 종류(또는 파생)입니다. */
     using NavGeometryContributeFunction = void ( * )( const Component& component, uint8 area, NavMeshGeometry& outGeometry );
     /** @brief 등록한 컴포넌트 종류의 타입 정보입니다(정적 초기화 순서를 피하려고 쓸 때 묻는다). */
-    using NavGeometryTypeFunction = const TypeInfo* (*)();
+    using NavGeometryTypeFunction = const TypeInfo* ( * )();
 
     /** @struct NavGeometryContribution @brief 등록 줄 하나입니다. 등록한 .cpp 의 정적 저장소에 있습니다. */
     struct NavGeometryContribution
@@ -44,10 +44,7 @@ namespace sw
         /** @brief 등록 목록입니다(등록 순서). Engine 이미지의 함수 정적입니다. */
         SW_API static RegistrationList<const NavGeometryContribution>& getEntries();
     };
-} // namespace sw
 
-namespace sw
-{
     /** @class NavGeometryContributorRegistry @brief 파일 머리말 참고. 정적 초기화에서 채우고 기하 모으기가 읽습니다. */
     class NavGeometryContributorRegistry : public NamedEntryRegistry<NavGeometryContribution>
     {
@@ -57,12 +54,12 @@ namespace sw
     };
 
     /** @brief `SW_NAV_GEOMETRY_CONTRIBUTOR` 가 두는 정적 등록자입니다(모듈이 내려가면 뺀다). */
-    SW_DEFINE_NAMED_ENTRY_REGISTRAR( NavGeometryContributorRegistrar, NavGeometryContribution );
+    SW_DEFINE_NAMED_ENTRY_AUTO_REGISTER( NavGeometryContributorAutoRegister, NavGeometryContribution );
 } // namespace sw
 
 /**
  * @brief 컴포넌트 종류 @p Type 의 베이크 기하 함수 @p function(`NavGeometryContributeFunction`)을 등록합니다(그 기능의 .cpp, 파일 범위, `namespace sw` 안).
- *        @p Type 은 리플렉션 타입이어야 합니다(`findStaticType<Type>()`).
+ *        @p Type 은 리플렉션 타입이어야 합니다(`TypeCastUtil::findStaticType<Type>()`).
  */
 #define SW_NAV_GEOMETRY_CONTRIBUTOR( Type, function ) \
-    SW_STATIC_REGISTRATION( navGeometryContribution, ::sw::NavGeometryContribution, ::sw::NavGeometryContributorRegistrar, Type, #Type, []() { return ::sw::findStaticType<Type>(); }, function );
+    SW_STATIC_REGISTRATION( navGeometryContribution, ::sw::NavGeometryContribution, ::sw::NavGeometryContributorAutoRegister, Type, #Type, []() { return ::sw::TypeCastUtil::findStaticType<Type>(); }, function );

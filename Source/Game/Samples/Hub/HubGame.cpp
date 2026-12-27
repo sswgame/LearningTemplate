@@ -5,13 +5,13 @@
  * @details 측정용 벤치 하네스(`Client/Dev/StressTestScene`)는 `-gv_stressTestMeshes=N` 이 주어졌을 때만 깨운다.
  *          벤치 · 렌더 확장 시연 · UI 시연은 그리는 개발 장치라 클라이언트 전용 · 개발 전용 소스(`Client/Dev/`)다 — 게임은 그 부분을 `IGameClientSubsystem` 로만 들고,
  *          전용 서버와 배포 구성은 그 소스를 짓지 않아(공장이 없다) 첫 씬을 연다.
- *          장르 키트 시연(`KitDemo/`)은 씬 하나씩이고 미니게임(`minigames` 의 `.minigame.xml`, `MinigameSubsystem`)으로 들어간다 — 키트가 범위에 걸 것(액션 룸의 몬스터 정의)은
+ *          장르 키트 시연(`KitDemo/`)은 씬 하나씩이고 미니게임(`hub.minigames.xml`, `MinigameSubsystem`)으로 들어간다 — 키트가 범위에 걸 것(액션 룸의 몬스터 정의)은
  *          미니게임이 게임 기능으로 켜고 끈다(`SW_GAME_FEATURE`, 들어갈 때 걸고 나올 때 거둔다).
  *          도시 건설 미니게임(`FrontierTown/` — 키트 둘의 디렉터를 한 씬에 섞는다)의 도시 쪽은 키트, RTS 쪽(일꾼 · 순찰)은 이 게임의 디렉터다.
  *          나일 도시 미니게임(`NileCity/`)의 디렉터는 도시 건설 키트 디렉터 바탕에 자기 땅 · 자동 계획 · 나일 달력 · 금고를 더한 파생이다.
  *          RTS 매치 미니게임(`StarSkirmish/`)의 디렉터는 RTS 키트의 1 대 1 디렉터에 락스텝 키트를 섞은 파생이다(키트끼리는 서로 모른다).
  *          액션 어드벤처 미니게임(`Velmora/` — 지역을 걷는 키트와 룸 전투 키트를 한 씬에 섞는다)도 지역 전투만 이 게임의 디렉터다.
- *          초원 마을 미니게임(`MeadowVillage/`)은 하우징 · 생물 · 농장 키트를 한 씬에 섞는다 — 집 자동 짓기 디렉터와 한 프로세스 재생(`MeadowNetSimGame`)이 이 게임의 몫이다.
+ *          초원 마을 미니게임(`MeadowVillage/`)은 하우징 · 생물 · 농장 키트를 한 씬에 섞는다 — 집 자동 짓기 디렉터와 한 프로세스 재생(`MeadowNetSimulationGame`)이 이 게임의 몫이다.
  *          마을(`maps/hub`)은 팩의 시작 맵이다. 전용 서버가 띄우면 허브 서버(`Hub/`: 계정마다 진행을 저장하는 공유 월드, NetMMO 복제)가 서고, 클라이언트는
  *          `net.ticketconnect <로그인 주소> <계정> <비밀번호> <서버 이름> <게임 주소>` 로 붙는다(`py -3 -m Scripts login-connect-session mmo`). 지역 효과 시연 · 마을의 이펙트 · 세트(`*.abilities.xml`)와 기본 어빌리티 클래스는 gamesettings `gameFeatures` 의
  *          게임 기능(`HubAbilitiesGameFeature.cpp`)이 게임 범위에 건다.
@@ -57,7 +57,7 @@ namespace sw
         ~HubGame() override;
 
     protected:
-        bool onPrepareContent( const ContentPreparationToken& token ) override;
+        bool onPrepareContent( const ContentPreparationKey& token ) override;
         bool onInitialize() override;
         /** @brief 클라이언트 부분(벤치)이 자기 장면을 띄웠으면 첫 씬을 열지 않습니다. */
         void startFirstScene() override;
@@ -79,10 +79,7 @@ namespace sw
         unique_ptr<IGameClientSubsystem> _clientSubsystem;
         HubOnlineFlow                    _onlineFlow; ///< 온라인 흐름(게임 범위 서비스 — 매치형 미니게임의 매칭 창구이기도 하다). 연결은 세션(`OnlineSessionSubsystem`)이 맡는다
     };
-} // namespace sw
 
-namespace sw
-{
     HubGame::HubGame()
         : _mods{ nullptr }
         , _clientSubsystem{ nullptr }
@@ -95,13 +92,13 @@ namespace sw
         getStateSnapshot().registerStatefulComponent<ShooterEnemyComponent>();
         // 사격장 플레이어의 무기 · 체력 상태다. 시작에서 첫 값을 둔 뒤 이 바이트를 연다.
         getStateSnapshot().registerStatefulComponent<ShooterPlayerComponent>();
-        // 병동 무대 규칙(동료 · 수호자 · 문 · 이면 세계)의 상태다.
+        // 병동 무대 규칙(체력 · 단말 · 경직 · 동료 · 수호자 · 문 · 이면 세계)의 상태다. 올리지 않으면 game.load 가 병동 판을 새로 연다.
         getStateSnapshot().registerStatefulComponent<ShooterWardComponent>();
     }
 
     HubGame::~HubGame() = default;
 
-    bool HubGame::onPrepareContent( const ContentPreparationToken& token )
+    bool HubGame::onPrepareContent( const ContentPreparationKey& token )
     {
         // 모드는 시작 때 한 번 고정한다 — 넷 세션을 열기 전(구성 해시가 와이어 버전에 섞인다) · 첫 씬과 그 에셋을 읽기 전이라 덮어쓴 에셋을 쥔 캐시가 없다.
         // 확장 팩의 층을 카탈로그가 읽기 전이기도 하다(카탈로그는 미니게임에 들어갈 때 읽는다). 켠 모드가 없으면 아무것도 하지 않는다. 요청한 모드를 적용하지 못하면 게임을 띄우지 않는다(요청과 다른 구성으로 조용히 돌지 않는다).

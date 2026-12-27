@@ -1,8 +1,7 @@
 /**
  * @file EditorScenarioRecordCommands.h
  * @brief 시나리오 녹화(실행 중 입력을 `.scenario.xml` 로)의 주인 서브시스템입니다. 개발 명령 `scenario.record` · Edit 메뉴 커맨드 · 프레임 단계가 이것을 부릅니다.
- * @details 녹화 상태는 에디터 상태 저장소가 아니라 서브시스템이 든다. 저장소 값은 에디터가 내려가거나 자동화가 되돌릴 때 말없이 사라져, 녹화 중이던 입력이 파일 없이 버려졌다.
- *          서브시스템은 내려갈 때(`shutdownSubsystem`) · 되돌릴 때(`resetToFreshEditor`) 녹화 중이면 써서 끝낸다.
+ * @details 서브시스템은 내려갈 때(`shutdownSubsystem`) · 되돌릴 때(`resetToFreshEditor`) 녹화 중이면 써서 끝낸다. 값만 지우면 녹화 중이던 입력이 파일 없이 버려진다.
  */
 #pragma once
 #include "Core/Base/TypeAliases.h"
@@ -25,12 +24,12 @@ namespace sw::editor
 {
     /**
      * @class EditorScenarioRecordSubsystem
-     * @brief 녹화 하나(녹화기와 쓸 경로)입니다. 출력 경로는 `Saved/Automation/` 아래의 상대 경로(`.scenario.xml`)다(`ScenarioRecorder::isAllowedOutputPath`).
+     * @brief 녹화 하나(녹화기와 쓸 경로)입니다. 출력 경로는 `Automation/` 아래의 상대 경로(`.scenario.xml`)다(`ScenarioRecorder::isAllowedOutputPath`).
      */
     class EditorScenarioRecordSubsystem final : public EditorSubsystem
     {
     public:
-        SW_SUBSYSTEM_NAME( "EditorScenarioRecordSubsystem" );
+        SW_SUBSYSTEM_NAME( "EditorScenarioRecordSubsystem", MemoryTag::Editor );
 
         EditorScenarioRecordSubsystem();
         ~EditorScenarioRecordSubsystem() override;
@@ -53,7 +52,7 @@ namespace sw::editor
         const string& getOutputPath() const { return _outputPath; }
 
         /**
-         * @brief 메뉴 커맨드가 쓰는 출력 경로 `Saved/Automation/Recorded/recorded-<번호>.scenario.xml` 입니다. 번호는 아직 파일이 없는 가장 작은 것이다.
+         * @brief 메뉴 커맨드가 쓰는 출력 경로 `Automation/Recorded/recorded-<번호>.scenario.xml` 입니다. 번호는 아직 파일이 없는 가장 작은 것이다.
          * @details 고정 이름이면 앞 녹화를 덮었다. 언리얼 스크린숏(`ScreenShot00000`)처럼 번호를 붙인다. 번호가 다 찼으면 빈 글이다.
          */
         [[nodiscard]] static string makeDefaultOutputPath();
@@ -63,6 +62,6 @@ namespace sw::editor
 
     private:
         unique_ptr<ScenarioRecorder> _pRecorder;
-        string                       _outputPath; ///< 녹화가 끝나면 쓸 경로(`Saved/Automation/…` 글)
+        string                       _outputPath; ///< 녹화가 끝나면 쓸 경로(`Automation/…` 글)
     };
 } // namespace sw::editor

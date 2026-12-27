@@ -2,7 +2,8 @@
 // 풀의 주인 매니저는 nullptr 로 둔다 - 노드는 그때 매니저 없이 곧바로 풀로 돌아간다(`TaskNode::release`). 풀은 큐와 그룹 저장소를 품어 크므로 힙에 둔다.
 #include "pch.h"
 
-#include "Core/Concurrency/atomic.h"
+#include "Core/Base/ScopedRollback.h"
+#include "Core/Base/atomic.h"
 #include "Core/Concurrency/thread.h"
 #include "Core/Container/vector.h"
 #include "Core/Diagnostics/MemoryProfiler.h"
@@ -22,27 +23,8 @@ namespace
     {
         static constexpr uint32 kSlabSize = 64; ///< 풀의 슬랩 크기(`TaskNodePool::kSlabSize`, 비공개)
 
-        /** @brief 범위 동안 할당 추적을 켜고, 끝나면 앞 상태로 되돌립니다(진단 구성이 아니면 꺼져 있다). */
-        struct ScopedTracking
-        {
-            explicit ScopedTracking( MemoryProfiler& profiler )
-                : _profiler{ profiler }
-                , _bWasTracking{ profiler.isTrackingEnabled() ? SW_TRUE : SW_FALSE }
-            {
-                _profiler.setTrackingEnabled( true );
-            }
-            ~ScopedTracking() { _profiler.setTrackingEnabled( _bWasTracking == SW_TRUE ); }
-
-            ScopedTracking( const ScopedTracking& )            = delete;
-            ScopedTracking& operator=( const ScopedTracking& ) = delete;
-
-        private:
-            MemoryProfiler& _profiler;
-            uint8           _bWasTracking : 1;
-        };
-
         /** @brief 제출된(`_bScheduled`) 이름 있는 노드를 꺼냅니다. */
-        static TaskNode* allocateSubmitted( TaskNodePool& pool, string_view name, StageNode* pStage = nullptr )
+        static TaskNode* allocateSubmitted( TaskNodePool& pool, string_view name, TaskGroup* pStage = nullptr )
         {
             TaskNode* pNode = pool.allocate();
             pNode->_name.assign( name );
@@ -231,19 +213,19 @@ SW_TEST_CASE( TaskNodePoolTest, StageIsReusedWithFreshState )
 {
     unique_ptr<TaskNodePool> pPool  = make_unique<TaskNodePool>( nullptr );
     TaskNodePool&            pool   = *pPool;
-    StageNode*               pStage = pool.allocateStage();
+    TaskGroup*               pStage = pool.allocateStage();
     SW_REQUIRE_NOT_NULL( pStage );
     SW_EXPECT_TRUE( pStage->_pPool == &pool );
     SW_EXPECT_EQUAL( 1, pStage->_refCount.load() );
     (void)pStage->_join.addPending( 3 );
 
-    StageNode* pOther = pool.allocateStage();
+    TaskGroup* pOther = pool.allocateStage();
     SW_EXPECT_TRUE( pOther != pStage );
     pOther->release();
 
     pStage->release();
     SW_EXPECT_EQUAL( 0, pStage->_refCount.load() );
-    StageNode* pReused = pool.allocateStage();
+    TaskGroup* pReused = pool.allocateStage();
     SW_EXPECT_TRUE( pReused == pStage ); // 자유 목록은 나중에 돌아온 것부터 내준다
     SW_EXPECT_EQUAL( 0u, pReused->_join.getPending() );
     SW_EXPECT_EQUAL( 1, pReused->_refCount.load() );
@@ -257,8 +239,8 @@ SW_TEST_CASE( TaskNodePoolTest, ResetAllStagesReleasesOnlyPendingSelfReference )
 {
     unique_ptr<TaskNodePool> pPool    = make_unique<TaskNodePool>( nullptr );
     TaskNodePool&            pool     = *pPool;
-    StageNode*               pPending = pool.allocateStage();
-    StageNode*               pIdle    = pool.allocateStage();
+    TaskGroup*               pPending = pool.allocateStage();
+    TaskGroup*               pIdle    = pool.allocateStage();
     pPending->retain(); // 남은 태스크가 있는 동안 스테이지가 스스로 잡는 참조
     (void)pPending->_join.addPending( 2 );
 
@@ -293,7 +275,7 @@ SW_TEST_CASE( TaskNodePoolTest, DetachWithReferencesHandsPoolToLastReference )
     unique_ptr<TaskNodePool> pPool      = make_unique<TaskNodePool>( nullptr );
     TaskNode*                pNode      = pPool->allocate();
     TaskNode*                pSuccessor = pPool->allocate();
-    StageNode*               pStage     = pPool->allocateStage();
+    TaskGroup*               pStage     = pPool->allocateStage();
     pPool->allocate()->release(); // 돌아온 노드는 세지 않는다
 
     pSuccessor->retain();
@@ -320,9 +302,11 @@ SW_TEST_CASE( TaskNodePoolTest, DetachWhileNodesAreReleasedConcurrentlyDeletesPo
     constexpr uint32 kThreadCount = 4;
     constexpr int32  kRounds      = 50;
     // 풀과 슬랩만 Task 태그로 잡아, 바퀴마다 그 태그의 살아 있는 할당 수가 제자리로 돌아오는지 본다. 남으면 누수, 모자라면 두 번 해제다.
-    MemoryProfiler* pMemory = MemoryProfiler::getActive();
+    MemoryProfiler* pMemory = test::findRunMemoryProfiler();
     SW_REQUIRE_NOT_NULL( pMemory );
-    const TaskNodePoolTestUtil::ScopedTracking tracking{ *pMemory };
+    const bool bWasTracking = pMemory->isTrackingEnabled();
+    pMemory->setTrackingEnabled( true ); // 진단 구성이 아니면 꺼져 있다
+    const ScopeExit restoreTracking{ [pMemory, bWasTracking]() { pMemory->setTrackingEnabled( bWasTracking ); } };
     int32                                      mismatchedRoundCount = 0;
     int32                                      missingNodeCount     = 0;
     for ( int32 round = 0; round < kRounds; ++round )
@@ -370,7 +354,7 @@ SW_TEST_CASE( TaskNodePoolTest, DetachWhileNodesAreReleasedConcurrentlyDeletesPo
             worker.join();
         }
         if ( bNoneLeft )
-            sw_delete( pDetached ); // 뗄 때 이미 모두 돌아왔다
+            Memory::destroy( pDetached ); // 뗄 때 이미 모두 돌아왔다
         mismatchedRoundCount += pMemory->getStats( MemoryTag::Task )._currentAllocationCount != before ? 1 : 0;
     }
     SW_EXPECT_EQUAL( 0, missingNodeCount );
@@ -409,8 +393,8 @@ SW_TEST_CASE( TaskNodePoolTest, DescribeFirstUnfinishedFindsOnlySubmittedNamedNo
 {
     unique_ptr<TaskNodePool> pPool  = make_unique<TaskNodePool>( nullptr );
     TaskNodePool&            pool   = *pPool;
-    StageNode*               pStage = pool.allocateStage();
-    StageNode*               pOther = pool.allocateStage();
+    TaskGroup*               pStage = pool.allocateStage();
+    TaskGroup*               pOther = pool.allocateStage();
     SW_EXPECT_TRUE( pool.describeFirstUnfinished( nullptr ).empty() ); // 노드가 없다
 
     TaskNode* pNotSubmitted = pool.allocate();

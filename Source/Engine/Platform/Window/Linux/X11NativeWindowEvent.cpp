@@ -10,10 +10,10 @@
 
 namespace sw
 {
-    // Wayland 창은 `PlatformInputEvent` 로 싣는다(`tryGetPlatformInput`), X11 창은 `XEvent` 를 그대로 싣는다.
+    // Wayland 창은 `PlatformInputEvent` 로 싣는다(`findPlatformInput`), X11 창은 `XEvent` 를 그대로 싣는다.
     bool NativeWindowEvent::isMouseInput() const
     {
-        if ( const PlatformInputEvent* pInput = tryGetPlatformInput() )
+        if ( const PlatformInputEvent* pInput = findPlatformInput() )
             return pInput->isMouse();
         if ( _message != kMessageX11 || _lParam == 0 )
             return false;
@@ -25,7 +25,7 @@ namespace sw
     {
         if ( _message == kMessageTextInput )
             return true;
-        if ( const PlatformInputEvent* pInput = tryGetPlatformInput() )
+        if ( const PlatformInputEvent* pInput = findPlatformInput() )
             return pInput->isKeyboard();
         if ( _message != kMessageX11 || _lParam == 0 )
             return false;
@@ -35,7 +35,7 @@ namespace sw
 
     bool NativeWindowEvent::isInputRelease() const
     {
-        if ( const PlatformInputEvent* pInput = tryGetPlatformInput() )
+        if ( const PlatformInputEvent* pInput = findPlatformInput() )
             return pInput->isRelease();
         if ( _message != kMessageX11 || _lParam == 0 )
             return false;

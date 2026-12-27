@@ -1,0 +1,77 @@
+<Scene formatVersion="0" name="animvariant_base">
+	<!-- 시나리오 automation/animvariant 의 무대 — 바탕 그래프 · 원래 셋 · 비어 있는 슬롯. -->
+	<SceneSettings _bStreaming="false" _unloadMargin="0" _maxCellLoadsPerFrame="0" _addToWorldBudgetMicroseconds="0">
+		<_cellGrid _cellSize="0" _loadingRadius="0" />
+	</SceneSettings>
+	<gameObjects>
+		<node id="1" name="GameCamera">
+			<GameObject _schemaVersion="0" _name="GameCamera" _bActive="true">
+				<_listComponent>
+					<CameraComponent _localID="17709685451340727998" _localPosition="0,1.0,-3.4"
+					                 _localRotation="0.05,0,0"
+					                 _localScale="1,1,1"
+					                 _attachOwner="None"
+					                 _attachComponent="None"
+					                 _fovY="40.107045"
+					                 _nearZ="0.1"
+					                 _farZ="100"
+					                 _orthoHeight="10"
+					                 _priority="0"
+					                 _role="Game"
+					                 _bOrthographic="false" />
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="2" name="Sun">
+			<GameObject _schemaVersion="0" _name="Sun" _bActive="true">
+				<_listComponent>
+					<DirectionalLightComponent _localID="51927904365891271" _localPosition="0,0,0"
+					                           _localRotation="0.628882,0.93002,0"
+					                           _localScale="1,1,1"
+					                           _attachOwner="None"
+					                           _attachComponent="None"
+					                           _color="1,0.96,0.9,1"
+					                           _intensity="1.2"
+					                           _ambient="0.3"
+					                           _shadowExtent="8"
+					                           _shadowDistance="20"
+					                           _bCastShadow="true" />
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="3" name="Knight">
+			<GameObject _schemaVersion="0" _name="Knight" _bActive="true">
+				<_listComponent>
+					<SkeletalMeshComponent _localID="15127961318995883145" _componentName="SkeletalMeshComponent"
+					                       _bActive="true"
+					                       _localPosition="0,0,0"
+					                       _localRotation="0,3.1415927,0"
+					                       _localScale="1,1,1"
+					                       _attachOwner="None"
+					                       _attachOwnerID="0"
+					                       _attachComponent="None"
+					                       _meshID="guid:0a55fa69f6f749e88ca135bc3d803483"
+					                       _materialPath="guid:0b440989e7fbcb53768a75149e9b6bdb"
+					                       _boundsRadius="2"
+					                       _gpuSpinSeed="0"
+					                       _bVisible="true"
+					                       _skeletonPath="guid:03273c012fee9c977aa7fb87663429b1"
+					                       _updateRateDivisor="1"
+					                       _bFollowParentPose="false"
+					                       _visibilityBasedTickOption="AlwaysTickPose" />
+					<SkeletalAnimatorComponent _localID="6157124105282015569" _componentName="SkeletalAnimatorComponent"
+					                           _bActive="true"
+					                           _animationGraphPath="guid:3324774a823d44dee2697c279310ee2f"
+					                           _animationSetPath="guid:5cdc50168836caff61298efe87d056fc"
+					                           _initialState="Idle"
+					                           _playRate="1"
+					                           _blend="0.2"
+					                           _syncGroup=""
+					                           _syncWeight="1"
+					                           _bExtractRootMotion="false"
+					                           _bPlayOnBegin="true" />
+				</_listComponent>
+			</GameObject>
+		</node>
+	</gameObjects>
+</Scene>

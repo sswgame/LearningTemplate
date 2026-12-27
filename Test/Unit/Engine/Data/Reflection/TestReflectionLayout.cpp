@@ -23,6 +23,7 @@
 #include "Foundation/Reflection/TypeRegistry.h"
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Data/Reflection/ReflectionTestSamples.h"
+#include "Unit/Foundation/Reflection/ValidationContextTestAccess.h"
 
 // 접근자 프로퍼티 샘플의 바깥 저장소(헤더의 inline 정의는 모듈마다 사본이 생긴다 — 정의는 여기 한 곳). `sw` 의 정의라 감싸개 밖이다.
 sw::float3 sw::ExternalStorageTestSubject::s_arrExternalPosition[4]{};
@@ -36,19 +37,19 @@ SW_TEST_FILE_BEGIN( TestReflectionLayout )
  */
 SW_TEST_CASE( ReflectionContainersTest, VectorWrapper )
 {
-    sw::vector<int32>                    vec = { 10, 20, 30 };
+    sw::vector<int32>                    listVec = { 10, 20, 30 };
     sw::VectorWrapper<sw::vector<int32>> wrapper;
 
-    SW_EXPECT_EQUAL( 3u, wrapper.getSize( &vec ) );
-    SW_EXPECT_EQUAL( 10, *static_cast<int32*>( wrapper.getElement( &vec, 0 ) ) );
-    SW_EXPECT_EQUAL( 30, *static_cast<int32*>( wrapper.getElement( &vec, 2 ) ) );
+    SW_EXPECT_EQUAL( 3u, wrapper.getSize( &listVec ) );
+    SW_EXPECT_EQUAL( 10, *static_cast<int32*>( wrapper.getElement( &listVec, 0 ) ) );
+    SW_EXPECT_EQUAL( 30, *static_cast<int32*>( wrapper.getElement( &listVec, 2 ) ) );
 
-    wrapper.addElementDefault( &vec );
-    SW_EXPECT_EQUAL( 4u, wrapper.getSize( &vec ) );
-    SW_EXPECT_EQUAL( 0, *static_cast<int32*>( wrapper.getElement( &vec, 3 ) ) );
+    wrapper.addDefaultElement( &listVec );
+    SW_EXPECT_EQUAL( 4u, wrapper.getSize( &listVec ) );
+    SW_EXPECT_EQUAL( 0, *static_cast<int32*>( wrapper.getElement( &listVec, 3 ) ) );
 
-    wrapper.clear( &vec );
-    SW_EXPECT_EQUAL( 0u, wrapper.getSize( &vec ) );
+    wrapper.clear( &listVec );
+    SW_EXPECT_EQUAL( 0u, wrapper.getSize( &listVec ) );
 }
 
 /**
@@ -56,11 +57,11 @@ SW_TEST_CASE( ReflectionContainersTest, VectorWrapper )
  */
 SW_TEST_CASE( ReflectionContainersTest, DequeWrapper )
 {
-    sw::deque<float32>                   dq = { 1.5f, 2.5f, 3.5f };
+    sw::deque<float32>                   listDq = { 1.5f, 2.5f, 3.5f };
     sw::DequeWrapper<sw::deque<float32>> wrapper;
 
-    SW_EXPECT_EQUAL( 3u, wrapper.getSize( &dq ) );
-    SW_EXPECT_NEAR( 2.5f, *static_cast<float32*>( wrapper.getElement( &dq, 1 ) ), 0.001f );
+    SW_EXPECT_EQUAL( 3u, wrapper.getSize( &listDq ) );
+    SW_EXPECT_NEAR( 2.5f, *static_cast<float32*>( wrapper.getElement( &listDq, 1 ) ), 0.001f );
 }
 
 /**
@@ -80,8 +81,8 @@ SW_TEST_CASE( ReflectionContainersTest, RingBufferWrapper )
     SW_EXPECT_EQUAL( 5, *static_cast<int32*>( wrapper.getElement( &ring, 3 ) ) );
 
     // 읽어 넣은 값은 새것 쪽에 붙고, 가득 차면 거절한다(읽은 원소를 조용히 밀어내지 않는다).
-    SW_EXPECT_TRUE( wrapper.eraseAt( &ring, 0 ) );
-    SW_EXPECT_FALSE( wrapper.eraseAt( &ring, 1 ) );
+    SW_EXPECT_TRUE( wrapper.removeAt( &ring, 0 ) );
+    SW_EXPECT_FALSE( wrapper.removeAt( &ring, 1 ) );
     SW_EXPECT_TRUE( wrapper.appendElement( &ring, 0, [&]( void* pElement ) -> bool
     {
         *static_cast<int32*>( pElement ) = 9;
@@ -93,7 +94,7 @@ SW_TEST_CASE( ReflectionContainersTest, RingBufferWrapper )
 
     wrapper.clear( &ring );
     SW_EXPECT_EQUAL( 0u, wrapper.getSize( &ring ) );
-    SW_EXPECT_FALSE( wrapper.eraseAt( &ring, 0 ) );
+    SW_EXPECT_FALSE( wrapper.removeAt( &ring, 0 ) );
 }
 
 /**
@@ -101,11 +102,11 @@ SW_TEST_CASE( ReflectionContainersTest, RingBufferWrapper )
  */
 SW_TEST_CASE( ReflectionContainersTest, SetWrapper )
 {
-    sw::set<int32>                 st = { 100, 200, 300 };
+    sw::set<int32>                 uniqueSt = { 100, 200, 300 };
     sw::SetWrapper<sw::set<int32>> wrapper;
 
-    SW_EXPECT_EQUAL( 3u, wrapper.getSize( &st ) );
-    SW_EXPECT_EQUAL( 100, *static_cast<const int32*>( wrapper.getElementConst( &st, 0 ) ) );
+    SW_EXPECT_EQUAL( 3u, wrapper.getSize( &uniqueSt ) );
+    SW_EXPECT_EQUAL( 100, *static_cast<const int32*>( wrapper.getElementConst( &uniqueSt, 0 ) ) );
 }
 
 /**
@@ -113,23 +114,23 @@ SW_TEST_CASE( ReflectionContainersTest, SetWrapper )
  */
 SW_TEST_CASE( ReflectionContainersTest, MapWrapper )
 {
-    sw::map<sw::string, int32> mp = {
+    sw::map<sw::string, int32> mapMp = {
         {"Atk", 50},
         {"Def", 20}
     };
     sw::MapWrapper<sw::map<sw::string, int32>> wrapper;
 
-    SW_EXPECT_EQUAL( 2u, wrapper.getSize( &mp ) );
+    SW_EXPECT_EQUAL( 2u, wrapper.getSize( &mapMp ) );
 
     int32 elementCount{ 0 };
-    wrapper.forEach( &mp, [&]( const void* pKPtr, const void* pVPtr )
+    wrapper.forEach( &mapMp, [&]( const void* pKPtr, const void* pVPtr )
     {
         elementCount++;
-        const sw::string* key         = static_cast<const sw::string*>( pKPtr );
+        const sw::string* pKey         = static_cast<const sw::string*>( pKPtr );
         const int32*      pFieldValue = static_cast<const int32*>( pVPtr );
-        if ( *key == "Atk" )
+        if ( *pKey == "Atk" )
             SW_EXPECT_EQUAL( 50, *pFieldValue );
-        if ( *key == "Def" )
+        if ( *pKey == "Def" )
             SW_EXPECT_EQUAL( 20, *pFieldValue );
     } );
 
@@ -137,9 +138,9 @@ SW_TEST_CASE( ReflectionContainersTest, MapWrapper )
 
     sw::string newKey   = "Speed";
     int32      newValue = 10;
-    wrapper.insertKeyValue( &mp, &newKey, &newValue );
-    SW_EXPECT_EQUAL( 3u, wrapper.getSize( &mp ) );
-    SW_EXPECT_EQUAL( 10, mp["Speed"] );
+    wrapper.insertKeyValue( &mapMp, &newKey, &newValue );
+    SW_EXPECT_EQUAL( 3u, wrapper.getSize( &mapMp ) );
+    SW_EXPECT_EQUAL( 10, mapMp["Speed"] );
 }
 
 /**
@@ -148,33 +149,33 @@ SW_TEST_CASE( ReflectionContainersTest, MapWrapper )
  */
 SW_TEST_CASE( ReflectionContainersTest, MapValuesAreEditableAndEntriesErasable )
 {
-    sw::map<sw::string, int32> sortedMap = {
+    sw::map<sw::string, int32> mapSortedMap = {
         {"a", 1},
         {"b", 2},
         {"c", 3}
     };
     sw::MapWrapper<sw::map<sw::string, int32>> sortedWrapper;
-    sortedWrapper.forEachMutable( &sortedMap, [&]( const void*, void* pValue )
+    sortedWrapper.forEachMutable( &mapSortedMap, [&]( const void*, void* pValue )
     { *static_cast<int32*>( pValue ) += 10; } );
-    SW_EXPECT_TRUE( sortedMap["a"] == 11 && sortedMap["b"] == 12 && sortedMap["c"] == 13 );
-    SW_EXPECT_TRUE( sortedWrapper.eraseAt( &sortedMap, 1 ) ); // 순회 순서 두 번째 = "b"
-    SW_EXPECT_EQUAL( size_t( 2 ), sortedMap.size() );
-    SW_EXPECT_TRUE( sortedMap.find( sw::string( "b" ) ) == sortedMap.end() );
-    SW_EXPECT_FALSE( sortedWrapper.eraseAt( &sortedMap, 2 ) );
+    SW_EXPECT_TRUE( mapSortedMap["a"] == 11 && mapSortedMap["b"] == 12 && mapSortedMap["c"] == 13 );
+    SW_EXPECT_TRUE( sortedWrapper.removeAt( &mapSortedMap, 1 ) ); // 순회 순서 두 번째 = "b"
+    SW_EXPECT_EQUAL( size_t( 2 ), mapSortedMap.size() );
+    SW_EXPECT_TRUE( mapSortedMap.find( sw::string( "b" ) ) == mapSortedMap.end() );
+    SW_EXPECT_FALSE( sortedWrapper.removeAt( &mapSortedMap, 2 ) );
 
-    sw::unordered_map<int32, sw::string> hashMap = {
+    sw::unordered_map<int32, sw::string> mapHashMap = {
         {7, "seven"},
         {8, "eight"}
     };
     sw::UnorderedMapWrapper<sw::unordered_map<int32, sw::string>> hashWrapper;
-    hashWrapper.forEachMutable( &hashMap, [&]( const void* pKey, void* pValue )
+    hashWrapper.forEachMutable( &mapHashMap, [&]( const void* pKey, void* pValue )
     {
         if ( *static_cast<const int32*>( pKey ) == 8 )
             *static_cast<sw::string*>( pValue ) = "EIGHT";
     } );
-    SW_EXPECT_TRUE( hashMap[8] == "EIGHT" && hashMap[7] == "seven" );
-    SW_EXPECT_TRUE( hashWrapper.eraseAt( &hashMap, 0 ) );
-    SW_EXPECT_EQUAL( size_t( 1 ), hashMap.size() );
+    SW_EXPECT_TRUE( mapHashMap[8] == "EIGHT" && mapHashMap[7] == "seven" );
+    SW_EXPECT_TRUE( hashWrapper.removeAt( &mapHashMap, 0 ) );
+    SW_EXPECT_EQUAL( size_t( 1 ), mapHashMap.size() );
 }
 
 /**
@@ -183,30 +184,30 @@ SW_TEST_CASE( ReflectionContainersTest, MapValuesAreEditableAndEntriesErasable )
  */
 SW_TEST_CASE( ReflectionContainersTest, SetElementIsReplacedByEraseAndReinsert )
 {
-    sw::set<int32>                 sortedSet = { 1, 5, 9 };
+    sw::set<int32>                 uniqueSortedSet = { 1, 5, 9 };
     sw::SetWrapper<sw::set<int32>> wrapper;
-    SW_EXPECT_TRUE( wrapper.replaceElement( &sortedSet, 0, [&]( void* pElement ) -> bool
+    SW_EXPECT_TRUE( wrapper.replaceElement( &uniqueSortedSet, 0, [&]( void* pElement ) -> bool
     {
         *static_cast<int32*>( pElement ) = 7;
         return true;
     } ) );
-    SW_REQUIRE_EQUAL( size_t( 3 ), sortedSet.size() );
-    SW_EXPECT_TRUE( *static_cast<const int32*>( wrapper.getElementConst( &sortedSet, 0 ) ) == 5 &&
-                    *static_cast<const int32*>( wrapper.getElementConst( &sortedSet, 1 ) ) == 7 &&
-                    *static_cast<const int32*>( wrapper.getElementConst( &sortedSet, 2 ) ) == 9 );
+    SW_REQUIRE_EQUAL( size_t( 3 ), uniqueSortedSet.size() );
+    SW_EXPECT_TRUE( *static_cast<const int32*>( wrapper.getElementConst( &uniqueSortedSet, 0 ) ) == 5 &&
+                    *static_cast<const int32*>( wrapper.getElementConst( &uniqueSortedSet, 1 ) ) == 7 &&
+                    *static_cast<const int32*>( wrapper.getElementConst( &uniqueSortedSet, 2 ) ) == 9 );
     // 이미 있는 값으로 고치면 하나로 합쳐진다(set 의 계약).
-    SW_EXPECT_TRUE( wrapper.replaceElement( &sortedSet, 0, [&]( void* pElement ) -> bool
+    SW_EXPECT_TRUE( wrapper.replaceElement( &uniqueSortedSet, 0, [&]( void* pElement ) -> bool
     {
         *static_cast<int32*>( pElement ) = 9;
         return true;
     } ) );
-    SW_EXPECT_EQUAL( size_t( 2 ), sortedSet.size() );
+    SW_EXPECT_EQUAL( size_t( 2 ), uniqueSortedSet.size() );
     // 채우기가 실패하면 그대로다.
-    SW_EXPECT_FALSE( wrapper.replaceElement( &sortedSet, 0, [&]( void* ) -> bool
+    SW_EXPECT_FALSE( wrapper.replaceElement( &uniqueSortedSet, 0, [&]( void* ) -> bool
     { return false; } ) );
-    SW_EXPECT_EQUAL( size_t( 2 ), sortedSet.size() );
-    SW_EXPECT_TRUE( wrapper.eraseAt( &sortedSet, 0 ) );
-    SW_EXPECT_TRUE( sortedSet.size() == 1 && *sortedSet.begin() == 9 );
+    SW_EXPECT_EQUAL( size_t( 2 ), uniqueSortedSet.size() );
+    SW_EXPECT_TRUE( wrapper.removeAt( &uniqueSortedSet, 0 ) );
+    SW_EXPECT_TRUE( uniqueSortedSet.size() == 1 && *uniqueSortedSet.begin() == 9 );
 
     // 순서 컨테이너는 제자리 쓰기 · 순번 지우기, 고정 배열은 지우지 못한다.
     sw::vector<int32>                    listValue = { 3, 4, 5 };
@@ -216,11 +217,11 @@ SW_TEST_CASE( ReflectionContainersTest, SetElementIsReplacedByEraseAndReinsert )
         *static_cast<int32*>( pElement ) = 40;
         return true;
     } ) );
-    SW_EXPECT_TRUE( vectorWrapper.eraseAt( &listValue, 0 ) );
+    SW_EXPECT_TRUE( vectorWrapper.removeAt( &listValue, 0 ) );
     SW_EXPECT_TRUE( listValue.size() == 2 && listValue[0] == 40 && listValue[1] == 5 );
     sw::array<int32, 2>                   arrValue = { 1, 2 };
     sw::ArrayWrapper<sw::array<int32, 2>> arrayWrapper;
-    SW_EXPECT_FALSE( arrayWrapper.eraseAt( &arrValue, 0 ) );
+    SW_EXPECT_FALSE( arrayWrapper.removeAt( &arrValue, 0 ) );
 }
 
 /**
@@ -234,15 +235,15 @@ SW_TEST_CASE( ReflectionContainersTest, AdditionalContainerWrappers )
     SW_EXPECT_EQUAL( 4u, arrWrapper.getSize( &arr ) );
     SW_EXPECT_EQUAL( 3, *static_cast<int32*>( arrWrapper.getElement( &arr, 2 ) ) );
 
-    sw::unordered_set<sw::string>                          uSet = { "alpha", "beta" };
+    sw::unordered_set<sw::string>                          uniqueUSet = { "alpha", "beta" };
     sw::UnorderedSetWrapper<sw::unordered_set<sw::string>> uSetWrapper;
-    SW_EXPECT_EQUAL( 2u, uSetWrapper.getSize( &uSet ) );
+    SW_EXPECT_EQUAL( 2u, uSetWrapper.getSize( &uniqueUSet ) );
 
-    sw::unordered_map<sw::string, int32> uMap = {
+    sw::unordered_map<sw::string, int32> mapUMap = {
         { "Hp", 100 }
     };
     sw::UnorderedMapWrapper<sw::unordered_map<sw::string, int32>> uMapWrapper;
-    SW_EXPECT_EQUAL( 1u, uMapWrapper.getSize( &uMap ) );
+    SW_EXPECT_EQUAL( 1u, uMapWrapper.getSize( &mapUMap ) );
     SW_EXPECT_EQUAL( sizeof( sw::string ), uMapWrapper.getKeySize() );
     SW_EXPECT_EQUAL( sizeof( int32 ), uMapWrapper.getValueSize() );
 }
@@ -252,24 +253,24 @@ SW_TEST_CASE( ReflectionContainersTest, AdditionalContainerWrappers )
  */
 SW_TEST_CASE( ReflectionInnerTypesTest, FindOuterStruct )
 {
-    const sw::TypeInfo* typeInfoFqn =
+    const sw::TypeInfo* pTypeInfoFqn =
         sw::engine::getSubsystem<sw::TypeRegistry>().findType( sw::hashed_string( "sw::InnerNamespaceForTest::OuterStruct" ) );
-    SW_EXPECT_TRUE( typeInfoFqn != nullptr );
+    SW_EXPECT_TRUE( pTypeInfoFqn != nullptr );
 
-    const sw::TypeInfo* typeInfoShort =
+    const sw::TypeInfo* pTypeInfoShort =
         sw::engine::getSubsystem<sw::TypeRegistry>().findType( sw::hashed_string( "OuterStruct" ) );
-    SW_EXPECT_TRUE( typeInfoShort != nullptr );
+    SW_EXPECT_TRUE( pTypeInfoShort != nullptr );
 
-    if ( typeInfoFqn == nullptr )
+    if ( pTypeInfoFqn == nullptr )
         return;
 
     sw::InnerNamespaceForTest::OuterStruct instance;
     instance._outerValue = 123;
 
-    const sw::PropertyInfo* prop = typeInfoFqn->findProperty( sw::hashed_string( "_outerValue" ) );
-    SW_EXPECT_TRUE( prop != nullptr );
-    if ( prop != nullptr )
-        SW_EXPECT_EQUAL( 123, *prop->getValuePointer<int32>( &instance ) );
+    const sw::PropertyInfo* pProp = pTypeInfoFqn->findProperty( sw::hashed_string( "_outerValue" ) );
+    SW_EXPECT_TRUE( pProp != nullptr );
+    if ( pProp != nullptr )
+        SW_EXPECT_EQUAL( 123, *pProp->getValuePointer<int32>( &instance ) );
 }
 
 /**
@@ -277,30 +278,30 @@ SW_TEST_CASE( ReflectionInnerTypesTest, FindOuterStruct )
  */
 SW_TEST_CASE( ReflectionInnerTypesTest, FindInnerStruct )
 {
-    const sw::TypeInfo* typeInfoFqn =
+    const sw::TypeInfo* pTypeInfoFqn =
         sw::engine::getSubsystem<sw::TypeRegistry>().findType( sw::hashed_string( "sw::InnerNamespaceForTest::OuterStruct::InnerStruct" ) );
-    SW_EXPECT_TRUE( typeInfoFqn != nullptr );
+    SW_EXPECT_TRUE( pTypeInfoFqn != nullptr );
 
-    const sw::TypeInfo* typeInfoShort =
+    const sw::TypeInfo* pTypeInfoShort =
         sw::engine::getSubsystem<sw::TypeRegistry>().findType( sw::hashed_string( "InnerStruct" ) );
-    SW_EXPECT_TRUE( typeInfoShort != nullptr );
+    SW_EXPECT_TRUE( pTypeInfoShort != nullptr );
 
-    if ( typeInfoFqn == nullptr )
+    if ( pTypeInfoFqn == nullptr )
         return;
 
     sw::InnerNamespaceForTest::OuterStruct::InnerStruct instance;
     instance._innerData = "TestNested";
     instance._score     = 9.5f;
 
-    const sw::PropertyInfo* propData  = typeInfoFqn->findProperty( sw::hashed_string( "_innerData" ) );
-    const sw::PropertyInfo* propScore = typeInfoFqn->findProperty( sw::hashed_string( "_score" ) );
-    SW_EXPECT_TRUE( propData != nullptr );
-    SW_EXPECT_TRUE( propScore != nullptr );
+    const sw::PropertyInfo* pPropData  = pTypeInfoFqn->findProperty( sw::hashed_string( "_innerData" ) );
+    const sw::PropertyInfo* pPropScore = pTypeInfoFqn->findProperty( sw::hashed_string( "_score" ) );
+    SW_EXPECT_TRUE( pPropData != nullptr );
+    SW_EXPECT_TRUE( pPropScore != nullptr );
 
-    if ( propData && propScore )
+    if ( pPropData && pPropScore )
     {
-        SW_EXPECT_EQUAL( sw::string( "TestNested" ), *propData->getValuePointer<sw::string>( &instance ) );
-        SW_EXPECT_NEAR( 9.5f, *propScore->getValuePointer<float32>( &instance ), 0.001f );
+        SW_EXPECT_EQUAL( sw::string( "TestNested" ), *pPropData->getValuePointer<sw::string>( &instance ) );
+        SW_EXPECT_NEAR( 9.5f, *pPropScore->getValuePointer<float32>( &instance ), 0.001f );
     }
 }
 
@@ -309,25 +310,25 @@ SW_TEST_CASE( ReflectionInnerTypesTest, FindInnerStruct )
  */
 SW_TEST_CASE( ReflectionInnerTypesTest, FindInnerClass )
 {
-    const sw::TypeInfo* typeInfoFqn =
+    const sw::TypeInfo* pTypeInfoFqn =
         sw::engine::getSubsystem<sw::TypeRegistry>().findType( sw::hashed_string( "sw::InnerNamespaceForTest::OuterStruct::InnerClass" ) );
-    SW_EXPECT_TRUE( typeInfoFqn != nullptr );
+    SW_EXPECT_TRUE( pTypeInfoFqn != nullptr );
 
-    const sw::TypeInfo* typeInfoShort =
+    const sw::TypeInfo* pTypeInfoShort =
         sw::engine::getSubsystem<sw::TypeRegistry>().findType( sw::hashed_string( "InnerClass" ) );
-    SW_EXPECT_TRUE( typeInfoShort != nullptr );
+    SW_EXPECT_TRUE( pTypeInfoShort != nullptr );
 
-    if ( typeInfoFqn == nullptr )
+    if ( pTypeInfoFqn == nullptr )
         return;
 
     sw::InnerNamespaceForTest::OuterStruct::InnerClass instance;
-    const sw::PropertyInfo*                            propID = typeInfoFqn->findProperty( sw::hashed_string( "_id" ) );
-    SW_EXPECT_TRUE( propID != nullptr );
-    if ( propID != nullptr )
+    const sw::PropertyInfo*                            pPropID = pTypeInfoFqn->findProperty( sw::hashed_string( "_id" ) );
+    SW_EXPECT_TRUE( pPropID != nullptr );
+    if ( pPropID != nullptr )
     {
         int64 newID = 8888;
-        propID->setValue( &instance, newID );
-        SW_EXPECT_EQUAL( 8888, *propID->getValuePointer<int64>( &instance ) );
+        pPropID->setValue( &instance, newID );
+        SW_EXPECT_EQUAL( 8888, *pPropID->getValuePointer<int64>( &instance ) );
     }
 }
 
@@ -342,7 +343,7 @@ SW_TEST_CASE( ReflectionInnerTypesTest, FindHiddenNestedTypes )
     SW_EXPECT_TRUE( pRecord->findProperty( sw::hashed_string( "_count" ) ) != nullptr );
     const sw::EnumInfo* pMode = registry.findEnum( sw::hashed_string( "sw::InnerNamespaceForTest::HiddenNestedOwner::HiddenNestedMode" ) );
     SW_REQUIRE_TRUE( pMode != nullptr );
-    SW_EXPECT_EQUAL( sw::string( "Busy" ), sw::string( pMode->valueToCString( 1 ) ) );
+    SW_EXPECT_EQUAL( sw::string( "Busy" ), sw::string( pMode->getCStringByValue( 1 ) ) );
 
     const sw::TypeInfo* pOwner = registry.findType( sw::hashed_string( "sw::InnerNamespaceForTest::HiddenNestedOwner" ) );
     SW_REQUIRE_TRUE( pOwner != nullptr );
@@ -360,22 +361,22 @@ SW_TEST_CASE( ReflectionInnerTypesTest, FindHiddenNestedTypes )
  */
 SW_TEST_CASE( ReflectionInnerTypesTest, FindInnerEnum )
 {
-    const sw::EnumInfo* enumInfoFqn =
+    const sw::EnumInfo* pEnumInfoFqn =
         sw::engine::getSubsystem<sw::TypeRegistry>().findEnum( sw::hashed_string( "sw::InnerNamespaceForTest::OuterStruct::InnerEnum" ) );
-    SW_EXPECT_TRUE( enumInfoFqn != nullptr );
+    SW_EXPECT_TRUE( pEnumInfoFqn != nullptr );
 
     // 중첩 열거의 등록 이름은 바깥 형식을 포함한다(잎 이름만으로는 다른 형식의 같은 이름과 겹친다).
-    const sw::EnumInfo* enumInfoScoped =
+    const sw::EnumInfo* pEnumInfoScoped =
         sw::engine::getSubsystem<sw::TypeRegistry>().findEnum( sw::hashed_string( "OuterStruct::InnerEnum" ) );
-    SW_EXPECT_TRUE( enumInfoScoped == enumInfoFqn );
+    SW_EXPECT_TRUE( pEnumInfoScoped == pEnumInfoFqn );
     SW_EXPECT_TRUE( sw::engine::getSubsystem<sw::TypeRegistry>().findEnum( sw::hashed_string( "InnerEnum" ) ) == nullptr );
 
-    if ( enumInfoFqn == nullptr )
+    if ( pEnumInfoFqn == nullptr )
         return;
 
-    SW_EXPECT_TRUE( enumInfoFqn->_bIsBitFlag );
+    SW_EXPECT_TRUE( pEnumInfoFqn->_bIsBitFlag );
     uint32     combined = 1 | 4;
-    sw::string flagString{ enumInfoFqn->toStringFlags( combined ) };
+    sw::string flagString{ pEnumInfoFqn->getFlagsStringByValue( combined ) };
     SW_EXPECT_TRUE( flagString.find( "OptionA" ) != sw::string::npos );
     SW_EXPECT_TRUE( flagString.find( "OptionC" ) != sw::string::npos );
 }
@@ -385,31 +386,31 @@ SW_TEST_CASE( ReflectionInnerTypesTest, FindInnerEnum )
  */
 SW_TEST_CASE( ReflectionInnerTypesTest, InnerStructSerializationRoundtrip )
 {
-    const sw::TypeInfo* typeInfo =
+    const sw::TypeInfo* pTypeInfo =
         sw::engine::getSubsystem<sw::TypeRegistry>().findType( sw::hashed_string( "sw::InnerNamespaceForTest::OuterStruct::InnerStruct" ) );
-    SW_EXPECT_TRUE( typeInfo != nullptr );
-    if ( typeInfo == nullptr )
+    SW_EXPECT_TRUE( pTypeInfo != nullptr );
+    if ( pTypeInfo == nullptr )
         return;
 
     sw::InnerNamespaceForTest::OuterStruct::InnerStruct sourceInner;
     sourceInner._innerData = "SerializationTest";
     sourceInner._score     = 12.34f;
 
-    sw::string json = sw::JSONSerializer::serialize( &sourceInner, *typeInfo ).value();
+    sw::string json = sw::JSONSerializer::serialize( &sourceInner, *pTypeInfo ).value();
     SW_EXPECT_TRUE( json.empty() == false );
 
     sw::InnerNamespaceForTest::OuterStruct::InnerStruct destinationJSON;
-    bool                                                jsonOk = sw::JSONSerializer::deserialize( &destinationJSON, *typeInfo, json ).isRead();
-    SW_EXPECT_TRUE( jsonOk );
+    bool                                                bJSONOk = sw::JSONSerializer::deserialize( &destinationJSON, *pTypeInfo, json ).isRead();
+    SW_EXPECT_TRUE( bJSONOk );
     SW_EXPECT_EQUAL( sw::string( "SerializationTest" ), destinationJSON._innerData );
     SW_EXPECT_NEAR( 12.34f, destinationJSON._score, 0.01f );
 
-    sw::string xml = sw::XMLSerializer::serialize( &sourceInner, *typeInfo );
+    sw::string xml = sw::XMLSerializer::serialize( &sourceInner, *pTypeInfo );
     SW_EXPECT_TRUE( xml.empty() == false );
 
     sw::InnerNamespaceForTest::OuterStruct::InnerStruct destinationXML;
-    bool                                                xmlOk = sw::XMLSerializer::deserialize( &destinationXML, *typeInfo, xml ).isRead();
-    SW_EXPECT_TRUE( xmlOk );
+    bool                                                bXMLOk = sw::XMLSerializer::deserialize( &destinationXML, *pTypeInfo, xml ).isRead();
+    SW_EXPECT_TRUE( bXMLOk );
     SW_EXPECT_EQUAL( sw::string( "SerializationTest" ), destinationXML._innerData );
     SW_EXPECT_NEAR( 12.34f, destinationXML._score, 0.01f );
 }
@@ -501,7 +502,7 @@ SW_TEST_CASE( ReflectionBitfieldTest, BitfieldReadsAsObjectNumber )
     SW_REQUIRE_NOT_NULL( pPropScore );
 
     sw::BitfieldTestSubject       subject;
-    const sw::ReflectBuiltinIndex flagIndex = sw::ReflectBuiltinInfo::findBuiltinIndex( pPropCanJump->_typeName );
+    const sw::ReflectBuiltinIndex flagIndex = sw::ReflectBuiltinInfo::findBuiltinIndex( pPropCanJump->_typeName, sw::engine::getSubsystem<sw::TypeRegistry>() );
     float64                       number    = -1.0;
     SW_EXPECT_TRUE( pPropCanJump->readObjectNumber( flagIndex, &subject, number ) );
     SW_EXPECT_NEAR( 0.0, number, 1e-9 );
@@ -511,7 +512,7 @@ SW_TEST_CASE( ReflectionBitfieldTest, BitfieldReadsAsObjectNumber )
     SW_EXPECT_NEAR( 1.0, number, 1e-9 );
 
     // 비트필드가 아닌 수 칸은 그대로 수다.
-    SW_EXPECT_TRUE( pPropScore->readObjectNumber( sw::ReflectBuiltinInfo::findBuiltinIndex( pPropScore->_typeName ), &subject, number ) );
+    SW_EXPECT_TRUE( pPropScore->readObjectNumber( sw::ReflectBuiltinInfo::findBuiltinIndex( pPropScore->_typeName, sw::engine::getSubsystem<sw::TypeRegistry>() ), &subject, number ) );
     SW_EXPECT_NEAR( 100.0, number, 1e-9 );
 }
 
@@ -529,7 +530,7 @@ SW_TEST_CASE( ReflectionBitfieldTest, BitfieldWritesAsObjectNumber )
 
     sw::BitfieldTestSubject subject;
     subject._bActive                        = SW_TRUE;
-    const sw::ReflectBuiltinIndex flagIndex = sw::ReflectBuiltinInfo::findBuiltinIndex( pPropCanJump->_typeName );
+    const sw::ReflectBuiltinIndex flagIndex = sw::ReflectBuiltinInfo::findBuiltinIndex( pPropCanJump->_typeName, sw::engine::getSubsystem<sw::TypeRegistry>() );
     SW_EXPECT_TRUE( pPropCanJump->writeObjectNumber( flagIndex, &subject, 1.0 ) );
     SW_EXPECT_EQUAL( SW_TRUE, subject._bCanJump );
     SW_EXPECT_EQUAL( SW_TRUE, subject._bActive ); // 같은 바이트의 이웃 비트는 그대로다
@@ -539,8 +540,8 @@ SW_TEST_CASE( ReflectionBitfieldTest, BitfieldWritesAsObjectNumber )
     SW_EXPECT_TRUE( pPropCanJump->readObjectNumber( flagIndex, &subject, number ) );
     SW_EXPECT_NEAR( 0.0, number, 1e-9 );
 
-    SW_EXPECT_TRUE( pPropScore->writeObjectNumber( sw::ReflectBuiltinInfo::findBuiltinIndex( pPropScore->_typeName ), &subject, 42.0 ) );
-    SW_EXPECT_TRUE( pPropScore->readObjectNumber( sw::ReflectBuiltinInfo::findBuiltinIndex( pPropScore->_typeName ), &subject, number ) );
+    SW_EXPECT_TRUE( pPropScore->writeObjectNumber( sw::ReflectBuiltinInfo::findBuiltinIndex( pPropScore->_typeName, sw::engine::getSubsystem<sw::TypeRegistry>() ), &subject, 42.0 ) );
+    SW_EXPECT_TRUE( pPropScore->readObjectNumber( sw::ReflectBuiltinInfo::findBuiltinIndex( pPropScore->_typeName, sw::engine::getSubsystem<sw::TypeRegistry>() ), &subject, number ) );
     SW_EXPECT_NEAR( 42.0, number, 1e-9 );
 }
 
@@ -708,7 +709,7 @@ SW_TEST_CASE( ReflectionBitfieldTest, WideBitfieldSerializationRoundtrip )
 
 /**
  * @brief 고정 배열 래퍼는 순번의 칸을 채우고, 칸이 없으면 거절한다 — 마지막 칸에 덮어쓰지 않는다.
- * @details `ISequenceContainerWrapper::appendElement` 의 기본 구현은 `addElementDefault` 로 자리를 만들고 마지막 칸에 쓴다. 고정 배열은
+ * @details `ISequenceContainerWrapper::appendElement` 의 기본 구현은 `addDefaultElement` 로 자리를 만들고 마지막 칸에 쓴다. 고정 배열은
  *          자라지 않으므로 그것을 물려받으면 들어오는 원소가 전부 한 칸에 덮어써진다. 칸보다 많은 원소는 거절하고 읽기 콜백도 부르지 않는다.
  */
 SW_TEST_CASE( ReflectionContainersTest, FixedArrayFillsTheSlotOfEachElement )
@@ -763,7 +764,7 @@ SW_TEST_CASE( ReflectionContainersTest, EnumArrayRoundTripsAsEnumeratorMap )
     source._arrScore[sw::TestTrailingCountEnum::Gamma] = 900;
     source._after                                      = 42;
     SW_EXPECT_EQUAL( size_t( 3 ), pMap->getSize( &source._arrScore ) );
-    SW_EXPECT_FALSE( pMap->eraseAt( &source._arrScore, 0 ) );
+    SW_EXPECT_FALSE( pMap->removeAt( &source._arrScore, 0 ) );
 
     const auto isSame = []( const sw::EnumArraySubject& subject )
     {
@@ -888,7 +889,7 @@ SW_TEST_CASE( ReflectionContainersTest, OptionalFieldIsRegisteredAsOptionalSeque
     SW_EXPECT_FALSE( pSequence->appendElement( &subject._delay, 1, [&]( void* ) -> bool
     { return true; } ) );
     SW_EXPECT_TRUE( subject._delay == sw::Duration::fromSeconds( 2 ) );
-    SW_EXPECT_TRUE( pSequence->eraseAt( &subject._delay, 0 ) );
+    SW_EXPECT_TRUE( pSequence->removeAt( &subject._delay, 0 ) );
     SW_EXPECT_FALSE( subject._delay.has_value() );
 }
 
@@ -901,16 +902,16 @@ SW_TEST_CASE( ReflectionContainersTest, OptionalFieldRoundTripsEmptyZeroAndValue
     const sw::TypeInfo* pType = sw::OptionalFieldSubject::StaticType();
     SW_REQUIRE_NOT_NULL( pType );
 
-    sw::OptionalFieldSubject listCase[3];
-    listCase[1]._delay = sw::Duration::zero();
-    listCase[2]._delay = sw::Duration::fromMilliseconds( 250 );
-    listCase[2]._pick  = sw::TestTrailingCountEnum::Gamma;
-    for ( sw::OptionalFieldSubject& subject : listCase )
+    sw::OptionalFieldSubject arrListCase[3];
+    arrListCase[1]._delay = sw::Duration::zero();
+    arrListCase[2]._delay = sw::Duration::fromMilliseconds( 250 );
+    arrListCase[2]._pick  = sw::TestTrailingCountEnum::Gamma;
+    for ( sw::OptionalFieldSubject& subject : arrListCase )
     {
         subject._after = 42;
     }
 
-    for ( const sw::OptionalFieldSubject& source : listCase )
+    for ( const sw::OptionalFieldSubject& source : arrListCase )
     {
         const auto isSame = [&source]( const sw::OptionalFieldSubject& subject )
         { return subject._delay == source._delay && subject._pick == source._pick && subject._after == 42; };
@@ -1007,39 +1008,112 @@ SW_TEST_CASE( ReflectionContainersTest, SchemaReadRestoresUnwrittenValuesAndOver
 }
 
 /**
- * @brief [ReflectionContainersTest] `PROPERTY( HandRead )` 칸은 스키마 읽기가 이름만 받고 값 · 기본값 되돌리기를 건너뛰며, 스키마 쓰기도 쓰지 않는다
- * @details 결함이면 손 꼴 글(`layout="grid 3x2"`)이 읽지 못한 값 오류가 되거나, 손 코드가 먼저 넣은 값이 기본값으로 지워지거나, 쓰기가 손 읽기가 못 읽는 반사 글을 낸다.
+ * @brief [ReflectionContainersTest] 공용 머리(`XMLFields::isCommonHeaderName` — 판 · 부모 · id · kind)는 어느 형식의 칸이 아니어도 받고, 그 밖의 모르는 이름은 오류다
+ * @details 주인이 손으로 읽는 칸을 이름만 선언하는 지정자는 없다 — 선언하지 않은 이름은 오타로 본다.
  */
-SW_TEST_CASE( ReflectionContainersTest, HandReadFieldIsAcceptedButLeftToTheOwner )
+SW_TEST_CASE( ReflectionContainersTest, CommonHeaderNamesAreAcceptedAndOtherNamesAreNot )
 {
     sw::XMLDocument   document;
     const sw::XMLNode root = document.appendRoot( "Row" );
-    root.setAttribute( "layout", "grid 3x2" );
     root.setAttribute( "count", "3" );
-    root.setAttribute( "formatVersion", "0" ); // 공용 머리(`XMLFields::isCommonHeaderName`)는 어느 형식의 칸이 아니어도 받는다
-
-    const sw::HandReadSubject defaults{};
-    const sw::TypeInfo&       typeInfo = *sw::HandReadSubject::StaticType();
-    sw::ValidationContext     context( "Row" );
-    sw::HandReadSubject       read{};
-    read._layout = 7;
-    SW_REQUIRE_TRUE( sw::XMLFields::readProperties( root, &read, &defaults, typeInfo, context ) );
-    SW_EXPECT_EQUAL( 7, read._layout );
+    root.setAttribute( "formatVersion", "0" );
+    sw::ValidationContext context( "Row" );
+    const auto [read, bRead] = sw::XMLFields::readProperties<sw::SingleCountSubject>( root, context );
+    SW_REQUIRE_TRUE_MSG( bRead, context.joinMessages().c_str() );
     SW_EXPECT_EQUAL( 3, read._count );
 
+    root.setAttribute( "layout", "grid 3x2" );
+    sw::ValidationContext unknownContext( "Row" );
+    SW_EXPECT_FALSE( sw::XMLFields::readProperties<sw::SingleCountSubject>( root, unknownContext )._bValid );
+    SW_EXPECT_EQUAL( 1u, sw::ValidationContextTestAccess::countWithLogID( unknownContext, "XMLFields.UnknownField" ) );
+}
+
+/**
+ * @brief [ReflectionContainersTest] 속성 하나에 적는 목록이 구조체 원소(`이름:수`) · 벡터 원소 · 고정 배열 · 목록 하나뿐인 구조체를 읽는다
+ * @details 결함이면 데이터마다 손 파서가 다시 생긴다. 틀린 글(값이 넘침 · 빈 이름 · 성분이나 칸 수가 안 맞음 · 범위 밖)은 기본값으로 메우지 않고 오류다.
+ */
+SW_TEST_CASE( ReflectionContainersTest, AttributeTextListReadsStructsVectorsAndFixedArrays )
+{
+    sw::XMLDocument   document;
+    const sw::XMLNode root = document.appendRoot( "Row" );
+    root.setAttribute( "units", "spearman:3, archer" );
+    root.setAttribute( "points", "0,1; 2 3" );
+    root.setAttribute( "slots", "4 5 6" );
+    root.setAttribute( "names", "red, blue" );
+    root.setAttribute( "waits", "1.5 2" );
+    sw::ValidationContext context( "Row" );
+    const auto [read, bRead] = sw::XMLFields::readProperties<sw::TextListSubject>( root, context );
+    SW_REQUIRE_TRUE( bRead );
+    SW_REQUIRE_EQUAL( size_t( 2 ), read._listUnit.size() );
+    SW_EXPECT_TRUE( read._listUnit[0]._id == sw::hashed_string( "spearman" ) && read._listUnit[0]._count == 3 );
+    SW_EXPECT_TRUE( read._listUnit[1]._id == sw::hashed_string( "archer" ) && read._listUnit[1]._count == 1 );
+    SW_REQUIRE_EQUAL( size_t( 2 ), read._listPoint.size() );
+    SW_EXPECT_NEAR( 2.0f, read._listPoint[1]._x, 1e-6f );
+    SW_EXPECT_NEAR( 3.0f, read._listPoint[1]._y, 1e-6f );
+    SW_EXPECT_TRUE( read._arrSlot[0] == 4 && read._arrSlot[1] == 5 && read._arrSlot[2] == 6 );
+    SW_REQUIRE_EQUAL( size_t( 2 ), read._names._listName.size() );
+    SW_EXPECT_TRUE( read._names._listName[1] == sw::hashed_string( "blue" ) );
+    SW_REQUIRE_EQUAL( size_t( 2 ), read._listWait.size() );
+    SW_EXPECT_TRUE( read._listWait[0] == sw::Duration::fromMilliseconds( 1500 ) );
+
+    struct BadCase
+    {
+        const utf8* _pName;
+        const utf8* _pText;
+    };
+    static constexpr BadCase kArrBad[] = {
+        {  "units",   "archer:x" },
+        {  "units", "archer:1:2" },
+        {  "units",         ":2" },
+        {  "units",     "none:2" },
+        {  "units",  "archer:-1" },
+        { "points",      "0,1 2" },
+        { "points", "0; 1 2 3" },
+        {  "slots",        "4 5" },
+        {  "slots",    "4 5 6 7" },
+        {  "slots",     "4 5 -6" },
+    };
+    for ( const BadCase& bad : kArrBad )
+    {
+        sw::XMLDocument   badDocument;
+        const sw::XMLNode badRoot = badDocument.appendRoot( "Row" );
+        badRoot.setAttribute( bad._pName, bad._pText );
+        sw::ValidationContext badContext( "Row" );
+        SW_EXPECT_FALSE_MSG( sw::XMLFields::readProperties<sw::TextListSubject>( badRoot, badContext )._bValid, bad._pText );
+    }
+}
+
+/**
+ * @brief [ReflectionContainersTest] 선언하지 않은 이름의 속성은 `PROPERTY( ExtraAttributes )` 목록이 적은 차례대로 받는다
+ * @details 선언한 칸이 먼저다. 못 읽은 값은 오류이고 목록에 남지 않으며, 다른 스키마가 맡은 이름은 들지 않는다.
+ */
+SW_TEST_CASE( ReflectionContainersTest, ExtraAttributesCollectUndeclaredNames )
+{
+    sw::XMLDocument   document;
+    const sw::XMLNode root = document.appendRoot( "Row" );
+    root.setAttribute( "wood", "2" );
+    root.setAttribute( "limit", "7" );
+    root.setAttribute( "stone", "many" );
+    root.setAttribute( "kind", "4" );
+    root.setAttribute( "other", "text" );
+    const auto            claimsOther = []( const utf8* pName ) { return sw::XMLNode::isSameName( pName, "other" ); };
+    sw::ValidationContext context( "Row" );
+    const auto [read, bRead] = sw::XMLFields::readProperties<sw::ExtraAttributesSubject>( root, context, +claimsOther );
+    SW_EXPECT_FALSE( bRead );
+    SW_EXPECT_EQUAL( 1u, sw::ValidationContextTestAccess::countWithLogID( context, "XMLFields.ValueUnreadable" ) );
+    SW_EXPECT_EQUAL( 7, read._limit );
+    SW_REQUIRE_EQUAL( size_t( 2 ), read._listEntry.size() );
+    SW_EXPECT_TRUE( read._listEntry[0]._id == sw::hashed_string( "wood" ) && read._listEntry[0]._count == 2 );
+    SW_EXPECT_TRUE( read._listEntry[1]._id == sw::hashed_string( "kind" ) && read._listEntry[1]._count == 4 );
+
+    // 쓰기는 원소마다 제 이름의 속성이다. 결함이면 열린 이름을 읽은 형식이 저장에서 그 값을 말없이 잃는다.
     sw::XMLDocument   written;
     const sw::XMLNode writtenRoot = written.appendRoot( "Row" );
     sw::XMLFields::writeProperties( writtenRoot, read );
-    SW_EXPECT_TRUE( writtenRoot.findAttribute( "layout" ) == nullptr );
-    SW_EXPECT_TRUE( writtenRoot.findAttribute( "count" ) != nullptr );
-
-    sw::JSONDocument json;
-    SW_REQUIRE_TRUE( json.parse( R"({ "layout": "grid 3x2", "count": 4 })" ) );
-    sw::HandReadSubject jsonRead{};
-    jsonRead._layout = 7;
-    SW_REQUIRE_TRUE( sw::JSONFields::readProperties( json.getRoot(), &jsonRead, &defaults, typeInfo, "Row" ) );
-    SW_EXPECT_EQUAL( 7, jsonRead._layout );
-    SW_EXPECT_EQUAL( 4, jsonRead._count );
+    SW_EXPECT_TRUE( writtenRoot.getAttributeText( "limit" ) == "7" );
+    SW_EXPECT_TRUE( writtenRoot.getAttributeText( "wood" ) == "2" );
+    SW_EXPECT_TRUE( writtenRoot.getAttributeText( "kind" ) == "4" );
+    SW_EXPECT_FALSE( writtenRoot.hasAttribute( "stone" ) );
 }
 
 /**
@@ -1054,37 +1128,372 @@ SW_TEST_CASE( ReflectionContainersTest, FieldNameWinsOverOtherReaderPredicate )
     root.setAttribute( "weathers", "sunny" );
     const auto claimsCountAndWeathers = []( const utf8* pName ) { return sw::XMLNode::isSameName( pName, "count" ) || sw::XMLNode::isSameName( pName, "weathers" ); };
     sw::ValidationContext context( "Row" );
-    auto [read, bRead] = sw::XMLFields::readProperties<sw::HandReadSubject>( root, context, +claimsCountAndWeathers );
+    auto [read, bRead] = sw::XMLFields::readProperties<sw::SingleCountSubject>( root, context, +claimsCountAndWeathers );
     SW_EXPECT_TRUE( bRead );
     SW_EXPECT_EQUAL( 5, read._count );
 
     sw::JSONDocument json;
     SW_REQUIRE_TRUE( json.parse( R"({ "count": 6, "weathers": "sunny" })" ) );
-    const sw::PropertyReadResult<sw::HandReadSubject> jsonRead = sw::JSONFields::readProperties<sw::HandReadSubject>( json.getRoot(), "Row", +claimsCountAndWeathers );
+    const sw::PropertyReadResult<sw::SingleCountSubject> jsonRead = sw::JSONFields::readProperties<sw::SingleCountSubject>( json.getRoot(), "Row", +claimsCountAndWeathers );
     SW_EXPECT_TRUE( jsonRead._bValid );
     SW_EXPECT_EQUAL( 6, jsonRead._value._count );
 }
 
 /**
- * @brief [ReflectionContainersTest] 손 XML 형식의 자식 원소는 형식의 칸 이름만 받는다(`XMLFields::hasOnlyFieldChildren`)
- * @details 결함이면 철자가 틀린 자식 원소가 읽히지 않은 채 지나가 그 내용이 조용히 빠진다.
+ * @brief [ReflectionContainersTest] 자식 원소는 자식 원소 칸(`ChildElement` · `RepeatedElement`)의 이름만 받는다(`XMLFields::hasOnlyFieldChildren`)
+ * @details 결함이면 철자가 틀린 자식 원소나 자식으로 적은 속성 칸이 읽히지 않은 채 지나가 그 내용이 조용히 빠진다.
  */
 SW_TEST_CASE( ReflectionContainersTest, FieldChildrenAcceptOnlyDeclaredNames )
 {
     SW_EXPECT_LOG( "Xml.UnknownElement" );
+    sw::XMLDocument               document;
+    const sw::XMLNode             root = document.appendRoot( "Row" );
+    const sw::ElementFieldSubject subject{};
+    SW_EXPECT_FALSE( sw::XMLFields::findFieldChild( root, subject, subject._source ).isValid() );
+    const sw::XMLNode source = sw::XMLFields::appendFieldChild( root, subject, subject._source );
+    SW_EXPECT_TRUE( source.isNamed( "source" ) );
+    SW_EXPECT_TRUE( sw::XMLFields::findFieldChild( root, subject, subject._source ).isValid() );
+    sw::ValidationContext context( "Row" );
+    SW_EXPECT_TRUE( sw::XMLFields::hasOnlyFieldChildren<sw::ElementFieldSubject>( root, context ) );
+    SW_EXPECT_TRUE( sw::XMLFields::isFieldName<sw::ElementFieldSubject>( "source" ) );
+    SW_EXPECT_FALSE( sw::XMLFields::isFieldName<sw::ElementFieldSubject>( "suorce" ) );
+
+    // `limit` 은 속성 칸이라 자식 원소로 적으면 아무도 읽지 않는다.
+    const sw::XMLNode attributeAsChild = root.appendChild( "clip" );
+    (void)attributeAsChild.appendChild( "limit" );
+    sw::ValidationContext attributeContext( "Row" );
+    SW_EXPECT_FALSE( sw::XMLFields::hasOnlyFieldChildren<sw::ElementFieldSubject>( attributeAsChild, attributeContext ) );
+    (void)attributeContext.report();
+
+    (void)root.appendChild( "suorce" );
+    sw::ValidationContext typoContext( "Row" );
+    SW_EXPECT_FALSE( sw::XMLFields::hasOnlyFieldChildren<sw::ElementFieldSubject>( root, typoContext ) );
+    (void)typoContext.report();
+}
+
+/**
+ * @brief [ReflectionContainersTest] 자식 원소 칸(`ChildElement` · `ItemElement` · `RepeatedElement`)은 구조체 · 선택 구조체 · 감싼 목록 · 글 줄 · 되풀이하는 원소를 읽고, 쓴 글을 다시 읽으면 같다
+ * @details 빈 단일 원소(`<target/>`)는 안 적은 것이다 — 부모와의 차이 파일이 물려받은 원소를 그렇게 비운다. 결함이면 원소마다 손 파서가 다시 생긴다.
+ */
+SW_TEST_CASE( ReflectionContainersTest, ChildElementsRoundTrip )
+{
+    const auto expectSample = []( const sw::ElementFieldSubject& read )
+    {
+        SW_EXPECT_EQUAL( 3, read._limit );
+        SW_EXPECT_TRUE( read._source._name == sw::hashed_string( "hips" ) && read._source._count == 1 );
+        SW_EXPECT_FALSE( read._target.has_value() );
+        SW_REQUIRE_EQUAL( size_t( 2 ), read._listNode.size() );
+        SW_EXPECT_TRUE( read._listNode[0]._name == sw::hashed_string( "a" ) && read._listNode[0]._count == 2 );
+        SW_REQUIRE_EQUAL( size_t( 2 ), read._listNode[1]._listTag.size() );
+        SW_EXPECT_TRUE( read._listNode[1]._listTag[1] == sw::hashed_string( "blue" ) );
+        SW_REQUIRE_EQUAL( size_t( 1 ), read._listFrame.size() );
+        SW_REQUIRE_EQUAL( size_t( 2 ), read._listFrame[0]._listWeight.size() );
+        SW_EXPECT_NEAR( 0.25f, read._listFrame[0]._listWeight[1], 1e-6f );
+        SW_REQUIRE_EQUAL( size_t( 2 ), read._listClip.size() );
+        SW_EXPECT_TRUE( read._listClip[1]._name == sw::hashed_string( "run" ) );
+    };
+    sw::XMLDocument document;
+    SW_REQUIRE_TRUE( document.parse( R"(<Row limit="3"><source name="hips"/><target/>
+        <nodes><node name="a" count="2"/><node name="b"><tags><item>red</item><item>blue</item></tags></node></nodes>
+        <frames><Frame>0.5,0.25</Frame></frames><clip name="walk"/><clip name="run"/></Row>)" ) );
+    sw::ValidationContext context( "Row" );
+    const auto [read, bRead] = sw::XMLFields::readProperties<sw::ElementFieldSubject>( document.getRoot(), context );
+    SW_REQUIRE_TRUE_MSG( bRead, context.joinMessages().c_str() );
+    expectSample( read );
+
+    sw::XMLDocument   written;
+    const sw::XMLNode writtenRoot = written.appendRoot( "Row" );
+    sw::XMLFields::writeProperties( writtenRoot, read );
+    SW_EXPECT_FALSE( writtenRoot.findChild( "target" ).isValid() );
+    const auto [reread, bReread] = sw::XMLFields::readProperties<sw::ElementFieldSubject>( writtenRoot, context );
+    SW_REQUIRE_TRUE_MSG( bReread, written.saveToString().c_str() );
+    expectSample( reread );
+}
+
+/**
+ * @brief [ReflectionContainersTest] 자식 원소 칸은 모르는 자식 · 두 번 적은 감싼 원소 · 모르는 줄 · 빈 이름 줄 · 줄의 필수 칸 누락 · 속성으로 적은 자식 칸을 오류로 알린다
+ */
+SW_TEST_CASE( ReflectionContainersTest, ChildElementsRejectUnknownAndRepeated )
+{
+    struct BadCase
+    {
+        const utf8* _pXML;
+        const utf8* _pLogID;
+    };
+    static constexpr BadCase kArrBad[] = {
+        {                                          R"(<Row><nodse/></Row>)",               "Xml.UnknownElement" },
+        {                                 R"(<Row><nodes/><nodes/></Row>)",              "Xml.RepeatedElement" },
+        {                R"(<Row><nodes><item name="a"/></nodes></Row>)",               "Xml.UnknownElement" },
+        {                  R"(<Row><nodes><node count="2"/></nodes></Row>)", "XMLFields.RequiredFieldMissing" },
+        { R"(<Row><clip name="a"><tags><item>none</item></tags></clip></Row>)",     "XMLFields.ValueUnreadable" },
+        {                R"(<Row><source name="a"><extra/></source></Row>)",               "Xml.UnknownElement" },
+        {                                       R"(<Row nodes="a"></Row>)",         "XMLFields.UnknownField" },
+        {           R"(<Row><source name="a" count="-1"/></Row>)",      "XMLFields.ValueOutOfRange" },
+        {                                 R"(<Row><level>11</level></Row>)",      "XMLFields.ValueOutOfRange" }, // 글로 적은 값도 범위를 본다
+        {                       R"(<Row><source name="a">extra</source></Row>)",      "XMLFields.ValueUnreadable" }, // 읽는 칸이 없는 글
+        {                                             R"(<Row><marks/></Row>)",          "XMLFields.EmptyList" },
+    };
+    for ( const BadCase& bad : kArrBad )
+    {
+        sw::XMLDocument document;
+        SW_REQUIRE_TRUE( document.parse( bad._pXML ) );
+        sw::ValidationContext context( "Row" );
+        SW_EXPECT_FALSE_MSG( sw::XMLFields::readProperties<sw::ElementFieldSubject>( document.getRoot(), context )._bValid, bad._pXML );
+        SW_EXPECT_TRUE_MSG( sw::ValidationContextTestAccess::countWithLogID( context, bad._pLogID ) == 1u, bad._pXML );
+    }
+}
+
+/**
+ * @brief [ReflectionContainersTest] 적힌 칸 표(`PropertyWrittenSet`)는 파일이 적은 속성 칸 · 자식 원소 칸만 적혔다고 답한다
+ * @details 결함이면 적었는지가 뜻인 판정(숫자 설정의 범위 · 가상 커서)이 원소를 다시 엿보는 손 읽기로 돌아간다.
+ */
+SW_TEST_CASE( ReflectionContainersTest, WrittenSetTellsWhichPropertiesTheFileWrote )
+{
+    sw::XMLDocument document;
+    SW_REQUIRE_TRUE( document.parse( R"(<Row limit="1"><source name="hips"/><clip name="walk"/></Row>)" ) );
+    sw::ValidationContext   context( "Row" );
+    sw::PropertyWrittenSet  written;
+    const auto [read, bRead] = sw::XMLFields::readProperties<sw::ElementFieldSubject>( document.getRoot(), context, written );
+    SW_REQUIRE_TRUE_MSG( bRead, context.joinMessages().c_str() );
+    SW_EXPECT_TRUE( written.isWritten( read, read._limit ) ); // 기본값과 같은 값을 적어도 적은 것이다
+    SW_EXPECT_TRUE( written.isWritten( read, read._source ) );
+    SW_EXPECT_TRUE( written.isWritten( read, read._listClip ) );
+    SW_EXPECT_FALSE( written.isWritten( read, read._target ) );
+    SW_EXPECT_FALSE( written.isWritten( read, read._listNode ) );
+}
+
+/**
+ * @brief [ReflectionContainersTest] 값 글 읽기(`readValueText`)는 칸 읽기와 같은 글 코덱으로 수 · 불리언 · 세 수 · 이름을 읽고, 틀린 글은 값을 그대로 둔다
+ * @details 결함이면 종류를 등록 표가 정하는 인자(알림 처리기 인자)가 속성 손 읽기로 돌아간다.
+ */
+SW_TEST_CASE( ReflectionContainersTest, ValueTextReadsBuiltinsAndKeepsTheValueOnFailure )
+{
+    float number = 1.0f;
+    SW_EXPECT_TRUE( sw::XMLFields::readValueText( " 2.5 ", number ) );
+    SW_EXPECT_NEAR( 2.5f, number, 1e-6f );
+    SW_EXPECT_FALSE( sw::XMLFields::readValueText( "fast", number ) );
+    SW_EXPECT_NEAR( 2.5f, number, 1e-6f );
+    bool bFlag = false;
+    SW_EXPECT_TRUE( sw::XMLFields::readValueText( "true", bFlag ) && bFlag );
+    sw::float3 vector{};
+    SW_EXPECT_TRUE( sw::XMLFields::readValueText( "0 0.1 2", vector ) && sw::XMLFields::readValueText( "0,0.1,2", vector ) );
+    SW_EXPECT_NEAR( 0.1f, vector._y, 1e-6f );
+    SW_EXPECT_FALSE( sw::XMLFields::readValueText( "0 1", vector ) );
+    sw::hashed_string name( "old" );
+    SW_EXPECT_TRUE( sw::XMLFields::readValueText( "hips", name ) && name == sw::hashed_string( "hips" ) );
+    SW_EXPECT_FALSE( sw::XMLFields::readValueText( "none", name ) );
+    SW_EXPECT_FALSE( sw::XMLFields::readValueText( "", name ) );
+    SW_EXPECT_TRUE( name == sw::hashed_string( "hips" ) );
+}
+
+/**
+ * @brief [ReflectionContainersTest] 자식 원소 없이 쓰기(`writeEveryAttribute`)는 속성 칸만 쓰고, 그렇게 쓴 원소에 자식을 따로 더한 글도 칸 읽기로 읽힌다
+ */
+SW_TEST_CASE( ReflectionContainersTest, WriteEveryAttributeLeavesChildElementsToTheOwner )
+{
+    sw::ElementFieldSubject subject;
+    subject._limit        = 4;
+    subject._source._name = sw::hashed_string( "hips" );
+    subject._listClip.push_back( sw::ElementRowSubject{} );
     sw::XMLDocument   document;
     const sw::XMLNode root = document.appendRoot( "Row" );
-    (void)root.appendChild( "layout" );
-    (void)root.appendChild( "count" );
+    sw::XMLFields::writeEveryAttribute( root, subject );
+    SW_EXPECT_FALSE( root.findChild().isValid() );
+    const sw::XMLNode source = sw::XMLFields::appendFieldChild( root, subject, subject._source );
+    sw::XMLFields::writeEveryField( source, subject._source );
     sw::ValidationContext context( "Row" );
-    SW_EXPECT_TRUE( sw::XMLFields::hasOnlyFieldChildren<sw::HandReadSubject>( root, context ) );
-    SW_EXPECT_TRUE( sw::XMLFields::isFieldName<sw::HandReadSubject>( "layout" ) );
-    SW_EXPECT_FALSE( sw::XMLFields::isFieldName<sw::HandReadSubject>( "layuot" ) );
+    const auto [read, bRead] = sw::XMLFields::readProperties<sw::ElementFieldSubject>( root, context );
+    SW_REQUIRE_TRUE_MSG( bRead, document.saveToString().c_str() );
+    SW_EXPECT_EQUAL( 4, read._limit );
+    SW_EXPECT_TRUE( read._source._name == sw::hashed_string( "hips" ) );
+    SW_EXPECT_TRUE( read._listClip.empty() );
+}
 
-    (void)root.appendChild( "layuot" );
-    sw::ValidationContext typoContext( "Row" );
-    SW_EXPECT_FALSE( sw::XMLFields::hasOnlyFieldChildren<sw::HandReadSubject>( root, typoContext ) );
-    (void)typoContext.report();
+/**
+ * @brief [ReflectionContainersTest] 본문 칸(`PROPERTY( ElementText )`)은 원소의 글을 읽고 쓴다. 빈 본문은 적지 않은 것이고, 본문 칸 이름의 속성은 모르는 이름이다
+ * @details 결함이면 속성과 본문을 함께 가진 원소(타일맵 셀 · 데이터 레이어)가 본문만 손 읽기로 돌아간다.
+ */
+SW_TEST_CASE( ReflectionContainersTest, ElementTextReadsAndWritesTheBody )
+{
+    sw::XMLDocument document;
+    SW_REQUIRE_TRUE( document.parse( "<Row name=\"cost\">\n\t1 2\n\t-3\n</Row>" ) );
+    sw::ValidationContext  context( "Row" );
+    sw::PropertyWrittenSet written;
+    const auto [read, bRead] = sw::XMLFields::readProperties<sw::ElementTextSubject>( document.getRoot(), context, written );
+    SW_REQUIRE_TRUE_MSG( bRead, context.joinMessages().c_str() );
+    SW_REQUIRE_EQUAL( size_t{ 3 }, read._listValue.size() );
+    SW_EXPECT_EQUAL( -3, read._listValue[2] );
+    SW_EXPECT_TRUE( written.isWritten( read, read._listValue ) );
+
+    // 쓴 글을 다시 읽으면 같다. 빈 목록은 본문을 쓰지 않는다.
+    sw::XMLDocument   writtenDocument;
+    const sw::XMLNode root = writtenDocument.appendRoot( "Row" );
+    sw::XMLFields::writeProperties( root, read );
+    sw::ValidationContext rereadContext( "Row" );
+    const auto [reread, bReread] = sw::XMLFields::readProperties<sw::ElementTextSubject>( root, rereadContext );
+    SW_REQUIRE_TRUE_MSG( bReread, writtenDocument.saveToString().c_str() );
+    SW_EXPECT_TRUE( reread._name == sw::hashed_string( "cost" ) && reread._listValue == read._listValue );
+    sw::XMLDocument   emptyDocument;
+    const sw::XMLNode emptyRoot = emptyDocument.appendRoot( "Row" );
+    sw::XMLFields::writeProperties( emptyRoot, sw::ElementTextSubject{} );
+    SW_EXPECT_TRUE( sw::string_view( emptyRoot.getText() ).empty() );
+
+    /** @brief 틀린 원소 하나와 그 읽기가 남길 오류 id 입니다. */
+    struct BadRow
+    {
+        const utf8* _pXML;
+        const utf8* _pLogID;
+    };
+    const BadRow arrBadRow[] = {
+        {           "<Row>1 x</Row>", "XMLFields.ValueUnreadable" }, // 숫자가 아닌 낱말
+        { "<Row listValue=\"1 2\"/>",    "XMLFields.UnknownField" }, // 본문 칸은 속성으로 적지 않는다
+    };
+    for ( const BadRow& bad : arrBadRow )
+    {
+        sw::XMLDocument badDocument;
+        SW_REQUIRE_TRUE( badDocument.parse( bad._pXML ) );
+        sw::ValidationContext badContext( "Row" );
+        SW_EXPECT_FALSE_MSG( sw::XMLFields::readProperties<sw::ElementTextSubject>( badDocument.getRoot(), badContext )._bValid, bad._pXML );
+        SW_EXPECT_EQUAL( 1u, sw::ValidationContextTestAccess::countWithLogID( badContext, bad._pLogID ) );
+    }
+
+    // 필수 본문 칸의 빈 본문은 빠진 칸이다.
+    sw::XMLDocument blankDocument;
+    SW_REQUIRE_TRUE( blankDocument.parse( "<Row>  </Row>" ) );
+    sw::ValidationContext blankContext( "Row" );
+    SW_EXPECT_FALSE( sw::XMLFields::readProperties<sw::RequiredElementTextSubject>( blankDocument.getRoot(), blankContext )._bValid );
+    SW_EXPECT_EQUAL( 1u, sw::ValidationContextTestAccess::countWithLogID( blankContext, "XMLFields.RequiredFieldMissing" ) );
+}
+
+/**
+ * @brief [ReflectionContainersTest] 종류 키가 형식을 고르는 줄은 머리 칸과 열린 이름 목록으로 읽고, 열린 이름을 고른 구조체로 다시 읽는다. 품은 줄 목록은 배열 글로 와 같은 입구로 읽힌다
+ * @details JSON 의 열린 이름은 글 · 수 · 불리언은 그 글, 배열 · 객체는 한 줄 JSON 글이다. 결함이면 부하 시나리오 단계처럼 종류마다 칸이 다른 목록이 손 읽기로 돌아간다.
+ */
+SW_TEST_CASE( ReflectionContainersTest, KindKeyedRowReadsItsOpenNamesAsAStruct )
+{
+    const auto [row, bRowRead] = sw::JSONFields::readText<sw::KindKeyedRowSubject>( R"({ "kind": "bone", "name": "hips", "count": 5, "rows": [ { "kind": "leaf", "name": "toe" }, { "kind": "leaf" } ] })", "Row" );
+    SW_REQUIRE_TRUE( bRowRead );
+    SW_EXPECT_TRUE( row._kind == "bone" );
+    SW_REQUIRE_EQUAL( size_t{ 3 }, row._listArgument.size() );
+    SW_EXPECT_TRUE( row._listArgument[0]._name == "name" && row._listArgument[0]._value == "hips" );
+    SW_EXPECT_TRUE( row._listArgument[1]._name == "count" && row._listArgument[1]._value == "5" );
+    SW_EXPECT_TRUE( row._listArgument[2]._name == "rows" );
+
+    // 품은 줄 목록은 배열 글이다 — 같은 줄 형식으로 다시 읽는다.
+    sw::vector<sw::KindKeyedRowSubject> listChild;
+    SW_REQUIRE_TRUE( sw::JSONFields::readListText( row._listArgument[2]._value, "Row.rows", listChild ) );
+    SW_REQUIRE_EQUAL( size_t{ 2 }, listChild.size() );
+    SW_EXPECT_TRUE( listChild[0]._kind == "leaf" && listChild[0]._listArgument.size() == 1 && listChild[1]._listArgument.empty() );
+
+    // 나머지 열린 이름은 종류가 고른 구조체의 칸이다 — 필수 · 범위 · 모르는 이름은 속성 읽기와 같은 오류다.
+    sw::vector<sw::NamedText> listField;
+    listField.push_back( row._listArgument[0] );
+    listField.push_back( row._listArgument[1] );
+    sw::ValidationContext context( "Row" );
+    const auto [params, bParamsRead] = sw::XMLFields::readNamedValues<sw::ElementRowSubject>( "bone", listField, context );
+    SW_REQUIRE_TRUE_MSG( bParamsRead, context.joinMessages().c_str() );
+    SW_EXPECT_TRUE( params._name == sw::hashed_string( "hips" ) && params._count == 5 );
+
+    sw::ValidationContext unknownContext( "Row" );
+    SW_EXPECT_FALSE( sw::XMLFields::readNamedValues<sw::ElementRowSubject>( "bone", row._listArgument, unknownContext )._bValid );
+    SW_EXPECT_EQUAL( 1u, sw::ValidationContextTestAccess::countWithLogID( unknownContext, "XMLFields.UnknownField" ) );
+
+    SW_EXPECT_LOG( "JSONFields.ExpectedArray" );
+    SW_EXPECT_FALSE( sw::JSONFields::readListText( R"({ "kind": "leaf" })", "Row.rows", listChild ) );
+    SW_EXPECT_EQUAL( size_t{ 2 }, listChild.size() );
+}
+
+/**
+ * @brief [ReflectionContainersTest] 원문 칸(`PROPERTY( RawJSON )`)은 JSON 값을 적힌 형식 그대로 받고 그 값으로 다시 쓴다 — 글의 따옴표 · 불리언 · 배열 · null 이 글로 뭉개지지 않는다
+ * @details 결함이면 이 빌드가 모르는 설정 값(`"true"` 와 `true`)을 다시 쓸 때 형식이 바뀐다.
+ */
+SW_TEST_CASE( ReflectionContainersTest, RawJSONKeepsTheWrittenValue )
+{
+    const auto [read, bRead] = sw::JSONFields::readText<sw::RawJSONSubject>( R"({ "body": { "a": [ 1, "2" ] }, "text": "true", "flag": true, "none": null, "list": [ 1, 2 ] })", "Row" );
+    SW_REQUIRE_TRUE( bRead );
+    SW_EXPECT_EQUAL( sw::string( R"({"a":[1,"2"]})" ), read._body );
+    SW_REQUIRE_EQUAL( size_t{ 4 }, read._listRest.size() );
+    const sw::string arrExpected[] = { R"("true")", "true", "null", "[1,2]" };
+    for ( size_t index = 0; index < SW_COUNT_OF( arrExpected ); ++index )
+    {
+        SW_EXPECT_EQUAL( arrExpected[index], read._listRest[index]._rawJSON );
+    }
+
+    // 배열은 글 처리기의 `1,2` 꼴로 읽히지 않는다. 쓰기는 원문의 값을 싣고, 빈 원문은 키를 쓰지 않는다.
+    for ( const utf8* pRaw : { "[1,2]", R"("true")", "7" } )
+    {
+        sw::RawJSONSubject written;
+        written._body                  = pRaw;
+        const sw::expected<sw::string> text = sw::JSONSerializer::serialize( &written, *sw::RawJSONSubject::StaticType() );
+        SW_REQUIRE_TRUE( text.has_value() );
+        sw::JSONDocument document;
+        SW_REQUIRE_TRUE( document.parse( *text ) );
+        SW_EXPECT_EQUAL( sw::string( pRaw ), document.getRoot().get( "body" ).describe() );
+        const auto [reread, bReread] = sw::JSONFields::readProperties<sw::RawJSONSubject>( document.getRoot(), "Row" );
+        SW_EXPECT_TRUE( bReread && reread._body == written._body );
+    }
+    const sw::RawJSONSubject       blank;
+    const sw::expected<sw::string> blankText = sw::JSONSerializer::serialize( &blank, *sw::RawJSONSubject::StaticType() );
+    SW_REQUIRE_TRUE( blankText.has_value() );
+    SW_EXPECT_TRUE( blankText->find( "body" ) == sw::string::npos );
+
+    SW_EXPECT_LOG( "JSONSerializer.RawTextInvalid" );
+    sw::RawJSONSubject broken;
+    broken._body = "{ x";
+    SW_EXPECT_TRUE( sw::JSONSerializer::serialize( &broken, *sw::RawJSONSubject::StaticType() ).has_value() );
+}
+
+/**
+ * @brief [ReflectionContainersTest] 구조체를 담은 맵 · optional 칸의 값도 같은 키 규칙으로 읽는다 — 멤버 이름이 키(열거자 · 글)이고, 틀린 키 · 모르는 칸 · 빠진 필수 칸은 오류다
+ * @details null 은 값 없음이고, 덮어쓰기 읽기는 이미 있는 optional 값 위에 적은 칸만 얹는다. 새로 읽으면 옛 값이 남지 않는다.
+ */
+SW_TEST_CASE( ReflectionContainersTest, JSONStructMapAndOptionalFollowTheKeyRules )
+{
+    const auto [read, bRead] =
+        sw::JSONFields::readText<sw::StructMapSubject>( R"({ "states": { "Moving": { "count": 2 }, "Idle": { "count": 1, "label": "rest" } }, "names": { "a b": { "count": 7 } }, "choice": { "count": 3, "label": "x" } })", "Row" );
+    SW_REQUIRE_TRUE( bRead );
+    SW_REQUIRE_EQUAL( size_t{ 2 }, read._mapState.size() );
+    const auto idle = read._mapState.find( sw::SampleStatus::Idle );
+    SW_REQUIRE_TRUE( idle != read._mapState.end() );
+    SW_EXPECT_EQUAL( sw::string( "rest" ), idle->second._label );
+    const auto moving = read._mapState.find( sw::SampleStatus::Moving );
+    SW_REQUIRE_TRUE( moving != read._mapState.end() );
+    SW_EXPECT_EQUAL( 2, moving->second._count );
+    SW_EXPECT_EQUAL( sw::string( "none" ), moving->second._label );
+    const auto named = read._mapName.find( sw::string( "a b" ) );
+    SW_REQUIRE_TRUE( named != read._mapName.end() );
+    SW_EXPECT_EQUAL( 7, named->second._count );
+    SW_REQUIRE_TRUE( read._choice.has_value() );
+    SW_EXPECT_EQUAL( 3, read._choice->_count );
+
+    sw::JSONDocument document;
+    SW_REQUIRE_TRUE( document.parse( R"({ "choice": { "count": 5 } })" ) );
+    sw::StructMapSubject overlay = read;
+    SW_REQUIRE_TRUE( sw::JSONFields::overlayProperties( document.getRoot(), overlay, "Row" ) );
+    SW_REQUIRE_TRUE( overlay._choice.has_value() );
+    SW_EXPECT_EQUAL( 5, overlay._choice->_count );
+    SW_EXPECT_EQUAL( sw::string( "x" ), overlay._choice->_label );
+    SW_EXPECT_EQUAL( size_t{ 2 }, overlay._mapState.size() );
+    const sw::StructMapSubject defaults{};
+    sw::StructMapSubject       replaced = read;
+    SW_REQUIRE_TRUE( sw::JSONFields::readProperties( document.getRoot(), &replaced, &defaults, *sw::StructMapSubject::StaticType(), "Row" ) );
+    SW_REQUIRE_TRUE( replaced._choice.has_value() );
+    SW_EXPECT_EQUAL( sw::string( "none" ), replaced._choice->_label );
+    SW_EXPECT_TRUE( replaced._mapState.empty() );
+    SW_REQUIRE_TRUE( document.parse( R"({ "choice": null })" ) );
+    SW_REQUIRE_TRUE( sw::JSONFields::overlayProperties( document.getRoot(), overlay, "Row" ) );
+    SW_EXPECT_FALSE( overlay._choice.has_value() );
+
+    SW_EXPECT_LOG( "Serialization.UnknownEnumerator" );
+    SW_EXPECT_LOG( "JSONFields.ValueUnreadable" );
+    SW_EXPECT_FALSE( sw::JSONFields::readText<sw::StructMapSubject>( R"({ "states": { "Flying": { "count": 1 } } })", "Row" )._bValid );
+    SW_EXPECT_FALSE( sw::JSONFields::readText<sw::StructMapSubject>( R"({ "names": [ { "count": 1 } ] })", "Row" )._bValid );
+    SW_EXPECT_LOG( "JSONFields.UnknownField" );
+    SW_EXPECT_FALSE( sw::JSONFields::readText<sw::StructMapSubject>( R"({ "names": { "a": { "count": 1, "lable": "x" } } })", "Row" )._bValid );
+    SW_EXPECT_LOG( "JSONFields.RequiredFieldMissing" );
+    SW_EXPECT_FALSE( sw::JSONFields::readText<sw::StructMapSubject>( R"({ "choice": { "label": "x" } })", "Row" )._bValid );
+    SW_EXPECT_LOG( "JSONFields.ExpectedObject" );
+    SW_EXPECT_FALSE( sw::JSONFields::readText<sw::StructMapSubject>( R"({ "choice": 3 })", "Row" )._bValid );
 }
 
 /**

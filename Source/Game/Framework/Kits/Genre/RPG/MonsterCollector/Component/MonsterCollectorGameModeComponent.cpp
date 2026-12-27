@@ -2,6 +2,7 @@
 
 #include "Game/Framework/Kits/Genre/RPG/MonsterCollector/Component/MonsterCollectorGameModeComponent.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Math/AABB2D.h"
 #include "Core/Math/DeterministicRandom32.h"
 #include "Core/Math/MathUtil.h"
@@ -19,8 +20,8 @@ namespace sw
     {
         struct MonsterCollectorGameModeComponentInternal
         {
-            static constexpr FormatDesc kStateFormat{ "MCGM", 4 };
-            static constexpr uint32     kFieldMonsterStream = 0x46494c44u; ///< 들판 야생의 난수를 걸음 조우의 수열과 가른다
+            static constexpr StateFormatDesc kStateFormat{ "MCGM" };
+            static constexpr uint32          kFieldMonsterStream = 0x46494c44u; ///< 들판 야생의 난수를 걸음 조우의 수열과 가른다
         };
     } // namespace
 
@@ -118,7 +119,7 @@ namespace sw
         _givenItemCount      = 0;
         _tradeCount          = 0;
         _eggCount            = 0;
-        _pendingMove         = hashed_string{};
+        _listPendingMove.clear();
         _pendingEvolution.cancel();
         _evolutionMember = 0;
         spawnFieldMonster();
@@ -135,8 +136,24 @@ namespace sw
     {
         if ( isStarted() == false )
             return nullptr;
-        const MonsterCollectorRun& run = requireRun();
+        const MonsterCollectorGameState& run = requireRun();
         return _phase == MonsterCollectorPhase::Battle ? &run._battle.getActive( getCommandPosition() ) : &run._storage.getParty().front(); // 열린 판의 파티는 비지 않는다
+    }
+
+    optional<int32> MonsterCollectorGameModeComponent::findLeadPP() const
+    {
+        const MonsterInstance* const pLead = findLead();
+        if ( pLead == nullptr )
+            return nullopt;
+        return pLead->_arrMove[0]._pp;
+    }
+
+    optional<string> MonsterCollectorGameModeComponent::findLeadSpecies() const
+    {
+        const MonsterInstance* const pLead = findLead();
+        if ( pLead == nullptr )
+            return nullopt;
+        return string( pLead->_speciesID.c_str() );
     }
 
     int32 MonsterCollectorGameModeComponent::getFoeHP() const
@@ -164,9 +181,9 @@ namespace sw
         return isNear( _restPosition );
     }
 
-    bool MonsterCollectorGameModeComponent::readCameraFocus( GameObjectHandle& outFocusObject, float3& outFocusPosition ) const
+    bool MonsterCollectorGameModeComponent::tryGetCameraFocus( GameObjectHandle& outFocusObject, float3& outFocusPosition ) const
     {
-        return answerCameraFocus( getPlayerPosition()._value, outFocusObject, outFocusPosition );
+        return tryMakeCameraFocus( getPlayerPosition()._value, outFocusObject, outFocusPosition );
     }
 
     bool MonsterCollectorGameModeComponent::submitMove( float2 move )
@@ -193,7 +210,12 @@ namespace sw
     bool MonsterCollectorGameModeComponent::submitSwitch( int32 partyIndex )
     {
         if ( isAwaitingSwitch() )
-            return requireRun()._battle.switchFainted( getCommandPosition(), partyIndex );
+        {
+            if ( requireRun()._battle.switchFainted( getCommandPosition(), partyIndex ) == false )
+                return false;
+            settleBattle(); // 교체 · 등장 특성의 알림을 다음 라운드로 미루지 않는다
+            return true;
+        }
         return playRound( MonsterAction::makeSwitch( partyIndex ) );
     }
 
@@ -232,9 +254,10 @@ namespace sw
         if ( isCampUsable() == false )
             return false;
         MonsterStorage& storage    = requireRun()._storage;
-        const bool      bDeposited = storage.depositToBox( static_cast<int32>( storage.getParty().size() ) - 1 );
+        const int32     lastMember = static_cast<int32>( storage.getParty().size() ) - 1;
+        const bool      bDeposited = storage.depositToBox( lastMember );
         if ( bDeposited )
-            _pendingMove = hashed_string{}; // 파티 순서가 바뀌면 기다리던 개체 순서가 다른 개체를 가리킨다
+            removePendingMoves( lastMember );
         SW_LOG_INFO_ID( "MonsterCollector.Deposited", "[MonsterCollector] deposit %#: %# in the party, %# in the box", bDeposited ? "done" : "refused", storage.getParty().size(), storage.getBox().size() );
         return bDeposited;
     }
@@ -255,8 +278,11 @@ namespace sw
             return false;
         MonsterStorage& storage  = requireRun()._storage;
         const bool      bSwapped = storage.swapPartyOrder( 0, 1 );
-        if ( bSwapped )
-            _pendingMove = hashed_string{};
+        for ( MonsterPendingMove& pending : _listPendingMove )
+        {
+            if ( bSwapped && pending._member <= 1 )
+                pending._member = 1 - pending._member; // 기다리던 기술은 개체를 따라간다
+        }
         SW_LOG_INFO_ID( "MonsterCollector.SwappedLead", "[MonsterCollector] swap lead %#: '%#' leads", bSwapped ? "done" : "refused", storage.getParty().front()._speciesID.c_str() );
         return bSwapped;
     }
@@ -342,7 +368,7 @@ namespace sw
             return false;
         MonsterInstance&              lead   = requireRun()._storage.getParty().front();
         const optional<hashed_string> formID = lead._evolution.revert();
-        if ( formID.has_value() == false || MonsterInstance::evolve( *_pCatalog, lead, *formID ) == false )
+        if ( formID.has_value() == false || evolveMember( 0, *formID ) == false )
             return false;
         lead._evolution.decline( lead._level );
         SW_LOG_INFO_ID( "MonsterCollector.Devolved", "[MonsterCollector] the lead went back to '%#'", formID->c_str() );
@@ -360,7 +386,7 @@ namespace sw
         return true;
     }
 
-    bool MonsterCollectorGameModeComponent::completeEvolution( const hashed_string& targetID )
+    bool MonsterCollectorGameModeComponent::completeEvolution( const hashed_string targetID )
     {
         MonsterInstance&               monster  = requireRun()._storage.getParty()[static_cast<size_t>( _evolutionMember )];
         const MonsterSpeciesDef* const pSpecies = _pCatalog->findSpecies( monster._speciesID );
@@ -372,7 +398,7 @@ namespace sw
         _pendingEvolution.cancel();
         if ( pChoice == nullptr || monster._evolution.commit( *pChoice, monster._speciesID, nullptr, false ) == false )
             return false;
-        if ( MonsterInstance::evolve( *_pCatalog, monster, targetID ) == false )
+        if ( evolveMember( _evolutionMember, targetID ) == false )
             return false;
         monster._evolution.decline( monster._level ); // 같은 레벨에서 잇따라 진화하지 않는다
         requireRun()._storage.markCaught( targetID );
@@ -439,11 +465,13 @@ namespace sw
     {
         if ( isTradeReady() == false )
             return false;
-        MonsterStorage&  storage = requireRun()._storage;
-        MonsterInstance& lead    = storage.getParty().front(); // 열린 판의 파티는 비지 않는다
-        lead                     = MonsterInstance::createMonster( *_pCatalog, _tradeGive.key(), lead._level, _random );
+        MonsterStorage&  storage  = requireRun()._storage;
+        MonsterInstance& lead     = storage.getParty().front(); // 열린 판의 파티는 비지 않는다
+        MonsterInstance  received = MonsterInstance::createMonster( *_pCatalog, _tradeGive.key(), lead._level, _random );
+        received._heldItemID      = lead._heldItemID; // 가방도 물건을 떼는 명령도 없어, 함께 보내면 되찾을 길이 없다
+        lead                      = std::move( received );
         storage.markCaught( lead._speciesID );
-        _pendingMove = hashed_string{}; // 기다리던 개체가 파티를 떠났다
+        removePendingMoves( 0 ); // 기다리던 개체가 파티를 떠났다
         ++_tradeCount;
         SW_LOG_INFO_ID( "MonsterCollector.Traded", "[MonsterCollector] traded '%#' for '%#'", _tradeWant.c_str(), _tradeGive.c_str() );
 
@@ -458,11 +486,52 @@ namespace sw
         const bool bCanReplace = isMatchInProgress() && _phase == MonsterCollectorPhase::Explore && hasPendingMove();
         if ( bCanReplace == false )
             return false;
-        vector<MonsterInstance>& listParty = requireRun()._storage.getParty();
-        if ( _pendingMonster >= static_cast<int32>( listParty.size() ) || MonsterInstance::learnMove( *_pCatalog, listParty[static_cast<size_t>( _pendingMonster )], _pendingMove, moveSlot ) == false )
+        const MonsterPendingMove pending = _listPendingMove.front();
+        MonsterInstance&         monster = requireRun()._storage.getParty()[static_cast<size_t>( pending._member )]; // 파티를 떠난 개체의 기다림은 지운다
+        if ( MonsterInstance::learnMove( *_pCatalog, monster, pending._moveID, moveSlot ) == false )
             return false;
-        SW_LOG_INFO_ID( "MonsterCollector.MoveReplaced", "[MonsterCollector] '%#' forgot slot %# and learned '%#'", listParty[static_cast<size_t>( _pendingMonster )]._speciesID.c_str(), moveSlot, _pendingMove.c_str() );
-        _pendingMove = hashed_string{};
+        SW_LOG_INFO_ID( "MonsterCollector.MoveReplaced", "[MonsterCollector] '%#' forgot slot %# and learned '%#'", monster._speciesID.c_str(), moveSlot, pending._moveID.c_str() );
+        VectorUtil::removeAt( _listPendingMove, 0 );
+        return true;
+    }
+
+    bool MonsterCollectorGameModeComponent::submitSkipMove()
+    {
+        const bool bCanSkip = isMatchInProgress() && _phase == MonsterCollectorPhase::Explore && hasPendingMove();
+        if ( bCanSkip == false )
+            return false;
+        SW_LOG_INFO_ID( "MonsterCollector.MoveSkipped", "[MonsterCollector] 기술 '%#' 을(를) 배우지 않는다", _listPendingMove.front()._moveID.c_str() );
+        VectorUtil::removeAt( _listPendingMove, 0 );
+        return true;
+    }
+
+    void MonsterCollectorGameModeComponent::addPendingMove( int32 member, const hashed_string& moveID )
+    {
+        for ( const MonsterPendingMove& pending : _listPendingMove )
+        {
+            if ( pending._member == member && pending._moveID == moveID )
+                return;
+        }
+        _listPendingMove.push_back( MonsterPendingMove{ moveID, member } );
+        SW_LOG_INFO_ID( "MonsterCollector.MoveLearnBlocked", "[MonsterCollector] the moves are full - '%#' waits for a slot to forget", moveID.c_str() );
+    }
+
+    void MonsterCollectorGameModeComponent::removePendingMoves( int32 member )
+    {
+        (void)VectorUtil::removeIf( _listPendingMove, [member]( const MonsterPendingMove& pending )
+        { return pending._member == member; } );
+    }
+
+    bool MonsterCollectorGameModeComponent::evolveMember( int32 member, const hashed_string& speciesID )
+    {
+        vector<MonsterGrowthEvent> listGrowth;
+        if ( MonsterInstance::evolve( *_pCatalog, requireRun()._storage.getParty()[static_cast<size_t>( member )], speciesID, listGrowth ) == false )
+            return false;
+        for ( const MonsterGrowthEvent& growth : listGrowth )
+        {
+            if ( growth._kind == MonsterGrowthEvent::Kind::MoveLearnBlocked )
+                addPendingMove( member, growth._id );
+        }
         return true;
     }
 
@@ -561,8 +630,8 @@ namespace sw
         _commandMove = float2{ 0.0f, 0.0f };
         _stride.reset();
         ++_battleCount;
-        MonsterCollectorRun& run = requireRun();
-        run._battle              = MonsterBattle{ *_pCatalog, *_pChart, DeterministicRandom32::deriveSeed( _seed, static_cast<uint32>( _battleCount ) ) };
+        MonsterCollectorGameState& run = requireRun();
+        run._battle                    = MonsterBattle{ *_pCatalog, *_pChart, DeterministicRandom32::deriveSeed( _seed, static_cast<uint32>( _battleCount ) ) };
         run._battle.start( run._storage.getParty(), listFoe, bWild, slotCount );
         for ( const MonsterInstance& foe : listFoe )
         {
@@ -604,6 +673,8 @@ namespace sw
                 best       = MonsterAction::makeMove( slot, targetSlot );
                 bestDamage = damage;
             }
+            if ( best.has_value() == false )
+                best = MonsterAction::makeMove( 0, targetSlot ); // 쓸 기술이 없으면 발버둥이다
         }
         return best;
     }
@@ -653,34 +724,22 @@ namespace sw
 
     void MonsterCollectorGameModeComponent::settleBattle()
     {
-        MonsterCollectorRun& run = requireRun();
+        MonsterCollectorGameState& run = requireRun();
         _listBattleEvent.clear();
         run._battle.pollEvents( _listBattleEvent );
         for ( const MonsterBattleEvent& event : _listBattleEvent )
         {
             queueBattleSound( event );
             if ( event._kind == MonsterBattleEvent::Kind::Fainted )
-            {
                 SW_LOG_INFO_ID( "MonsterCollector.Fainted", "[MonsterCollector] '%#' of team %# fainted", event._id.c_str(), MonsterBattle::computeTeam( event._position ) );
-            }
             else if ( event._kind == MonsterBattleEvent::Kind::TraitTriggered )
-            {
                 SW_LOG_INFO_ID( "MonsterCollector.TraitTriggered", "[MonsterCollector] '%#' took effect at position %#", event._id.c_str(), event._position );
-            }
             else if ( event._kind == MonsterBattleEvent::Kind::LevelUp )
-            {
                 SW_LOG_INFO_ID( "MonsterCollector.LevelUp", "[MonsterCollector] a party monster reached level %#", event._value );
-            }
             else if ( event._kind == MonsterBattleEvent::Kind::BrokeFree )
-            {
                 SW_LOG_INFO_ID( "MonsterCollector.BrokeFree", "[MonsterCollector] '%#' broke free after %# shakes", event._id.c_str(), event._value );
-            }
             else if ( event._kind == MonsterBattleEvent::Kind::MoveLearnBlocked )
-            {
-                _pendingMove    = event._id; // 경험치를 받은 개체는 그 자리에 선 개체다
-                _pendingMonster = event._partyIndex;
-                SW_LOG_INFO_ID( "MonsterCollector.MoveLearnBlocked", "[MonsterCollector] the moves are full - '%#' waits for a slot to forget", event._id.c_str() );
-            }
+                addPendingMove( event._partyIndex, event._id );
         }
         const MatchResult result = run._battle.getResult();
         if ( result == MatchResult::Ongoing )
@@ -781,9 +840,9 @@ namespace sw
         {
             // 규칙 상태는 같은 카탈로그로 새로 만들어 읽고 끝까지 맞을 때만 갈아 끼운다(`StateIO::valueInitialized` 는 기본 생성을 요구해 못 쓴다).
             optional<MonsterStorage> storage = MonsterStorage::make( *_pCatalog, _boxCapacity );
-            if ( io.check( storage.has_value() ) == false )
+            if ( io.validate( storage.has_value() ) == false )
                 return;
-            optional<MonsterCollectorRun> made;
+            optional<MonsterCollectorGameState> made;
             made.emplace( std::move( *storage ), MonsterBattle{ *_pCatalog, *_pChart, _seed } );
             io.value( made->_storage );
             if ( bInBattle )
@@ -795,15 +854,16 @@ namespace sw
         io.end();
         if ( io.isWriting() || io.isOk() == false )
             return;
-        const MonsterCollectorRun& run         = *_run;
-        const bool                 bBattleOpen = run._battle.getResult() == MatchResult::Ongoing && run._battle.getParty( MonsterBattle::kPlayerTeam ).empty() == false &&
-                                 run._battle.getParty( MonsterBattle::kFoeTeam ).empty() == false;
+        const MonsterCollectorGameState& run         = *_run;
+        const bool                       bBattleOpen = run._battle.getResult() == MatchResult::Ongoing && run._battle.getParty( MonsterBattle::kPlayerTeam ).empty() == false &&
+                                                       run._battle.getParty( MonsterBattle::kFoeTeam ).empty() == false;
         // 자리는 상태 칸이라 앞에서 읽혔다. 들판 밖 · NaN 은 들판 자르기를 망치니 고쳐 받지 않고 거절한다(걸음 몫은 그 칸의 코덱이 거절한다).
         const bool bInField        = AABB2D{ _walkSettings._min, _walkSettings._max }.contains( _playerPosition );
-        const bool bPendingKnown   = _pendingMove.empty() || _pendingMonster < static_cast<int32>( run._storage.getParty().size() );
+        const bool bPendingUnknown = ContainerUtil::containsIf( _listPendingMove, [&]( const MonsterPendingMove& pending )
+        { return pending._member >= static_cast<int32>( run._storage.getParty().size() ) || _pCatalog->findMove( pending._moveID ) == nullptr; } );
         const bool bEvolutionKnown = _pendingEvolution.isActive() == false || _evolutionMember < static_cast<int32>( run._storage.getParty().size() );
         const bool bFieldKnown     = _fieldMonster._speciesID.empty() || _fieldMonster.isKnownTo( *_pCatalog );
-        io.check( run._storage.getParty().empty() == false && ( bInBattle == false || bBattleOpen ) );
-        io.check( bInField && bPendingKnown && bEvolutionKnown && bFieldKnown );
+        io.validate( run._storage.getParty().empty() == false && ( bInBattle == false || bBattleOpen ) );
+        io.validate( bInField && bPendingUnknown == false && bEvolutionKnown && bFieldKnown );
     }
 } // namespace sw

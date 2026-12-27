@@ -22,11 +22,11 @@ SW_TEST_CASE( RHIComputeBindingLogTest, DispatchRecordsTheBindingsMadeForItsPipe
     log.setEnabled( true );
 
     context.setComputePipelineState( RHIPipelineStateHandle{ 100 } );
-    RHICommandListTestAccess::bindComputeShaderResource( context, RHIBufferSRVIndex{ 11 }, 0 );
+    RHICommandListTestAccess::bindComputeStructuredBuffer( context, RHIBufferSRVIndex{ 11 }, 0 );
     RHICommandListTestAccess::bindComputeUAV( context, RHIUnorderedAccessIndex{ 11 }, 2 );
     context.dispatchCompute( 1, 1, 1 );
     context.setComputePipelineState( RHIPipelineStateHandle{ 200 } );
-    RHICommandListTestAccess::bindComputeShaderResource( context, RHIBufferSRVIndex{ 12 }, 1 );
+    RHICommandListTestAccess::bindComputeStructuredBuffer( context, RHIBufferSRVIndex{ 12 }, 1 );
     context.dispatchCompute( 1, 1, 1 );
 
     const optional<RHIComputeBindingLog::Binding> srv = log.find( RHIDescriptorIndex{ 11 }, false );

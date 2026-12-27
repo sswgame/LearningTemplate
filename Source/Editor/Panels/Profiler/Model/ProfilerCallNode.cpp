@@ -75,7 +75,7 @@ namespace sw::editor
                 const uint32 parent   = listPath.empty() ? kNoParent : listPath.back();
                 const uint32 node     = getOrCreateNode( parent, threadIndex, event._slot, static_cast<uint16>( listPath.size() ) );
                 const uint32 share    = getOrCreateContribution( listContribution, node );
-                const uint64 duration = event.getDurationNanos();
+                const uint64 duration = event.getDurationNanoseconds();
                 listContribution[share]._totalNanos += duration;
                 listContribution[share]._selfNanos += duration;
                 ++listContribution[share]._callCount;

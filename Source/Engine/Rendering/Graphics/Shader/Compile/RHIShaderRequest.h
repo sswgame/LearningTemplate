@@ -44,10 +44,7 @@ namespace sw
         {
         }
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @struct RHIGraphicsShaderRequest
      * @brief 그래픽스 파이프라인 하나가 컴파일해야 할 스테이지와, 그 판정에 쓴 사실들(기반 `RHIGraphicsStageShape`)입니다.
@@ -61,12 +58,9 @@ namespace sw
         ShaderCompileDesc _domain;   /**< 도메인 스테이지 요청 */
 
         /** @brief 붙는 스테이지 요청을 VS · PS · GS · HS · DS 차례로 줍니다. 붙는지 판정은 여기 하나라 define 붙이기 · 셰이더 데우기가 PSO 생성과 같은 스테이지를 본다. */
-        [[nodiscard]] vector<ShaderCompileDesc*> listStages();
+        [[nodiscard]] vector<ShaderCompileDesc*> collectStages();
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 디스크립터를 컴파일 요청으로 해석하고, 캐시에 없으면 컴파일합니다. 백엔드는 이 둘만 부릅니다. */
     struct SW_API RHIShaderRequest
     {
@@ -75,8 +69,10 @@ namespace sw
          * @details 규칙: 진입점이 비면 스테이지 기본값(VSMain/PSMain)을 쓰고, `_listShaderDefine` 은 붙는 스테이지 모두에 같이 붙고,
          *          RT 0 개 + 뎁스 테스트면 뎁스 전용이라 픽셀 스테이지가 없고(경로가 있어도), RT 수는 뎁스 전용이면 0
          *          아니면 1 이상으로 정규화합니다.
+         *          셰이더 메시지 define(`kGPUMessagesDefine`)만은 @p capabilities 의 `_bVertexPipelineShaderWrites` 가 거짓이면 픽셀 스테이지에만 남는다.
+         *          참인 D3D11 장치면 링의 레지스터를 렌더 타깃 뒤로 옮기는 define(`kGPUMessagesBehindTargetsDefine`)이 함께 붙는다.
          */
-        static RHIGraphicsShaderRequest resolveGraphics( const RHIPipelineStateDesc& desc, RHIBackend targetFormat );
+        static RHIGraphicsShaderRequest resolveGraphics( const RHIPipelineStateDesc& desc, RHIBackend targetFormat, const RHICapabilities& capabilities );
 
         /**
          * @brief 컴퓨트 셰이더 하나의 컴파일 요청을 짓습니다(진입점이 비면 CSMain, define 은 `ShaderMacroDefine::appendParsed`).
@@ -84,21 +80,21 @@ namespace sw
          */
         static ShaderCompileDesc resolveCompute( string_view shaderPath, string_view entryPoint, const vector<string>& listDefine, RHIBackend targetFormat );
         /**
-         * @brief 그래픽스 서술 @p desc 의 붙는 스테이지 요청(`RHIGraphicsShaderRequest::listStages`)을 @p inoutListShader 뒤에 더합니다. 셰이더 데우기 · 미리 요청이 쓴다.
-         * @details 백엔드 팩토리와 같은 해석(`resolveGraphics`)이라 캐시 키가 같아 뒤의 PSO 생성이 적중한다.
+         * @brief 그래픽스 서술 @p desc 의 붙는 스테이지 요청(`RHIGraphicsShaderRequest::collectStages`)을 @p inoutListShader 뒤에 더합니다. 셰이더 데우기 · 미리 요청이 쓴다.
+         * @details 백엔드 팩토리와 같은 해석(`resolveGraphics`)이라 캐시 키가 같아 뒤의 PSO 생성이 적중한다. @p capabilities 도 그 장치의 것이어야 한다.
          */
-        static void appendGraphicsStages( RHIBackend targetFormat, const RHIPipelineStateDesc& desc, vector<ShaderCompileDesc>& inoutListShader );
+        static void appendGraphicsStages( RHIBackend targetFormat, const RHICapabilities& capabilities, const RHIPipelineStateDesc& desc, vector<ShaderCompileDesc>& inoutListShader );
 
         /**
          * @brief PSO 앞단의 본문입니다 — 서술체를 해석하고, 기동 능력(@p capabilities)에 없는 선택 스테이지면 거절하고, 모든 스테이지를 컴파일하고, 정점 리플렉션으로 속성 마스크를 채웁니다.
          * @return 하나라도 실패하면(능력 없음 · 컴파일 · 리플렉션) 오류 로그를 남기고 false 입니다. 백엔드는 이 결과만 받는다(`IRHIDevice::createPipelineStateNative`).
          */
-        [[nodiscard]] static bool buildGraphicsStages( const RHIPipelineStateDesc& desc, RHIBackend targetFormat, const RHICapabilities& capabilities, RHICompiledGraphicsStages& outStages );
+        [[nodiscard]] static bool populateGraphicsStages( const RHIPipelineStateDesc& desc, RHIBackend targetFormat, const RHICapabilities& capabilities, RHICompiledGraphicsStages& outStages );
         /** @brief 컴퓨트 PSO 앞단의 본문입니다(`resolveCompute` → 컴파일). 실패면 오류 로그와 false 입니다. */
-        [[nodiscard]] static bool buildComputeStage( string_view shaderPath, string_view entryPoint, const vector<string>& listDefine, RHIBackend targetFormat, RHICompiledShaderStage& outStage );
+        [[nodiscard]] static bool populateComputeStage( string_view shaderPath, string_view entryPoint, const vector<string>& listDefine, RHIBackend targetFormat, RHICompiledShaderStage& outStage );
 
         /**
-         * @brief 정점 셰이더가 실제로 읽는 정점 속성을 `constant::render::getMeshVertexAttributes` 의 인덱스 비트로 반환합니다(리플렉션의 시맨틱 이름으로 대조합니다).
+         * @brief 정점 셰이더가 실제로 읽는 정점 속성을 `constant::render::MeshVertexTable::getAttributes` 의 인덱스 비트로 반환합니다(리플렉션의 시맨틱 이름으로 대조합니다).
          * @details 셰이더는 모두 `VertexInput` 을 선언하지만 컴파일러가 쓰지 않는 입력을 제거하므로(풀스크린 셰이더의 노멀, UV), PSO 가 테이블 전체를
          *          바인딩하면 Vulkan 검증 레이어가 "Vertex attribute at location N not consumed" 를 낸다. 셰이더가 읽는데 PSO 가 빼면 미정의라
          *          빼는 쪽만 이 마스크로 한다. 리플렉션은 SPIR-V, DXIL, DXBC 모두 된다.

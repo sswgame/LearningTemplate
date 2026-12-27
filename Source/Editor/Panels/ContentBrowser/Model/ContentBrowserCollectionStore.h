@@ -62,10 +62,7 @@ namespace sw::editor
         unordered_set<string> _uniqueAssetReference; ///< `_listAssetReference` 와 같은 원소의 색인 — 더할 때마다 목록을 훑지 않는다(파일 읽기가 에셋 수의 제곱이었다)
         uint8                 _bShared;              ///< 프로젝트와 함께 커밋하는 공유 목록이다
     };
-} // namespace sw::editor
 
-namespace sw::editor
-{
     /**
      * @class ContentBrowserCollectionStore
      * @brief 저장 검색 · 컬렉션 목록과 두 파일(로컬 · 공유)의 읽기 · 쓰기입니다. 이름은 범위(로컬 · 공유) 안에서 겹치지 않습니다.

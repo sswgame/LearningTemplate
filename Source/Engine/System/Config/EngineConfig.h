@@ -8,6 +8,7 @@
 #include "Core/Subsystem/SubsystemSlot.h"
 
 #include "Engine/Data/Serialization/Reference/DataPath.h"
+#include "Engine/System/Config/DynamicResolutionSettings.h"
 #include "Engine/System/Config/IConfig.h"
 #include "Engine/System/Config/InputSettings.h"
 #include "Engine/System/Config/MaterialQualityLevel.h"
@@ -15,7 +16,6 @@
 #include "Engine/System/Config/OcclusionCullingSettings.h"
 #include "Engine/System/Config/PackEngineSettings.h"
 #include "Engine/System/Config/RHIBackend.h"
-#include "Engine/System/Config/RenderScaleAdjusterSettings.h"
 
 #include "sw/config/CookContract.gen.h"
 
@@ -46,10 +46,7 @@ namespace sw
         PROPERTY()
         bool _bVSync{}; ///< 수직 동기화 여부
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @struct TextureFormatFamilySettings
      * @brief 압축 형식 묶음 하나입니다(BC · ASTC · ETC2). 용도마다 쓸 RHIFormat 이름을 적습니다 — 이 층은 RHI 를 모르므로 글이고 `TextureFormatFamily` 이 풀며, 모르는 이름은 오류입니다.
@@ -99,10 +96,7 @@ namespace sw
         PROPERTY()
         map<string, TextureFormatFamilySettings> _mapFamily{}; ///< 키는 묶음 이름(대상의 `_listFamily` 가 가리킨다)
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @struct AudioSettings
      * @brief 오디오 서비스(`AudioSubsystem::initialize`)가 읽는 설정입니다 — 출력 장치 다시 열기 간격과 클립 캐시 예산.
@@ -150,10 +144,7 @@ namespace sw
                               _reopenMaxDelay.toMilliseconds() );
         }
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @struct RigidBodyReactionSettings
      * @brief 강체 접촉 반응(`SurfaceReactionSubsystem`)의 정책 값입니다 — 충돌 · 끌림 · 구름을 내는 문턱, 같은 짝의 반복 억제, 동시 반복 소리 수, 데칼 수.
@@ -166,6 +157,9 @@ namespace sw
 
         PROPERTY( Required, Min = 0.0, Tooltip = "Contact start impulse (N s) at or above which an Impact reaction plays" )
         float32 _impactMinImpulse{};
+        /** @brief 충격량 문턱만으로는 무거운 배 · 상자가 물결에 까딱일 때마다 입수가 난다. */
+        PROPERTY( Required, Min = 0.0, Units = "m/s", Tooltip = "Fall speed at the water surface from which a body entering the water plays the Impact reaction of the water kind" )
+        float32 _waterEntryMinSpeed{};
         PROPERTY( Required, Min = 0.0, Units = "m/s", Tooltip = "Slip speed at the contact point from which a Slide reaction plays" )
         float32 _slideMinSpeed{};
         PROPERTY( Required, Min = 0.0, Units = "m/s", Tooltip = "Body speed along the surface from which a Roll reaction plays" )
@@ -185,10 +179,7 @@ namespace sw
         PROPERTY( Required, Min = 0.01, Units = m, Tooltip = "Projection depth of a reaction decal" )
         float32 _decalDepth{};
     };
-} // namespace sw
 
-namespace sw
-{
     /** @struct TerrainSettings @brief 지형(`TerrainComponent`)의 정책 값입니다. */
     REFLECT()
     struct SW_API TerrainSettings
@@ -218,10 +209,7 @@ namespace sw
         PROPERTY( Min = 1.0 )
         float32 _fastForwardRate{};
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @struct SubtitleSettings
      * @brief 자막 서비스(`UISubtitleSubsystem::configure`)의 표시 규칙입니다 — 동시에 보이는 줄 수, 최소 표시 시간, 읽기 속도, 크기 설정 배율.
@@ -252,10 +240,7 @@ namespace sw
         PROPERTY( Min = 0.01 )
         float32 _arrSizeScale[kSizeSettingCount]{};
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @struct CharacterMeshCacheSettings
      * @brief 캐릭터 외형이 구운 · 합친 메시 캐시(`AppearanceBakedMeshCache`)의 설정입니다. 넘으면 그리는 쪽이 없는 차림을 가장 오래 안 쓴 것부터 뺀다.
@@ -272,10 +257,7 @@ namespace sw
 
         SW_SUBSYSTEM_SLOT_CONST( CharacterMeshCacheSettings, Required, GameVisible );
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @struct MinigameSettings
      * @brief 미니게임 흐름(`MinigameSubsystem`)의 정책 값입니다 — 미니게임 안에서 또 미니게임으로 들어가는 쌓기의 깊이 한도.
@@ -294,10 +276,7 @@ namespace sw
 
         SW_SUBSYSTEM_SLOT_CONST( MinigameSettings, Required, GameVisible );
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @struct FileServeSettings
      * @brief 장치가 PC 의 팩 폴더를 받는 개발 전용 전송(`-fileserve=<주소>` — `FileServeContentSource` + 평문 HTTP 클라이언트 `PlainHTTPClient`)의 한도입니다.
@@ -316,10 +295,7 @@ namespace sw
         PROPERTY( Min = 1, Max = 600000, Units = ms )
         Duration _requestTimeout{}; ///< 잇기부터 응답 끝까지의 시한(요청 하나, 10 분까지 — 기다림 함수의 int32 ms 안)
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @struct TextureStreamingSettings
      * @brief 텍스처 밉 스트리밍의 정책 값입니다 — 렌더 스레드의 프레임당 제출 수, 위쪽 밉 풀 예산, 올리고 내리는 판단(`TextureStreamingPolicy`)의 값이 한 곳에 있다.
@@ -367,10 +343,7 @@ namespace sw
         PROPERTY( Min = 0, Max = 50, Meta = "Units=%" )
         uint32 _promoteBudgetMarginPercent{};
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @struct SkyLightSettings
      * @brief 스카이 라이트(하늘을 거칠기 단계마다 걸러 프로브 밖 환경광으로 쓰는 것 — `SkyLightCache`)의 정책 값입니다.
@@ -416,10 +389,7 @@ namespace sw
         PROPERTY( Min = 0.0, Max = 45.0 )
         Radians _captureSunAngle;
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @struct SkyCloudSettings
      * @brief 볼륨 구름(`SkyCloudMode::Volumetric`)의 품질 값입니다. 품질 단계(RenderQuality.json)와 플랫폼 층(Config/Platform)이 덮습니다.
@@ -454,10 +424,7 @@ namespace sw
         PROPERTY( Min = 1, Max = 4 )
         uint32 _resolutionDivisor{};
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @struct VolumetricFogSettings
      * @brief 볼륨 안개(froxel, `FogComponent` 의 Volumetric)의 품질 값입니다. 품질 단계(RenderQuality.json)와 플랫폼 층(Config/Platform)이 덮습니다.
@@ -487,10 +454,7 @@ namespace sw
         PROPERTY( Required, Min = 0, Max = 64 )
         uint32 _maxLocalVolumeCount{};
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @struct ProbeVisibilitySettings
      * @brief 프로브 GI 의 빛샘 막기 계수입니다 — 소비 셰이더(lighting.hlsli `LightData::sampleProbeVolume`)가 이웃 프로브 여덟의 가중에 쓴다. 쿠킹 define `SW_PROBE_*` 로 간다.
@@ -519,10 +483,7 @@ namespace sw
         PROPERTY( Min = 1.0, Max = 8.0 )
         float32 _chebyshevExponent{};
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 메모리 태그 예산 한 줄입니다(`MemoryBudgetSettings::_mapBudget` 의 값, 키가 태그 이름). 모르는 태그 · 대소문자만 다른 같은 태그 · 0 이하 크기는 `MemoryBudgetSettings::validate` 가 거절한다. */
     REFLECT()
     struct SW_API MemoryBudgetEntry
@@ -549,10 +510,7 @@ namespace sw
         /** @brief 모르는 태그 이름 · 같은 태그 두 번 · 0 이하 크기를 거절합니다. 까닭의 대상은 항목이다. */
         void validate( ValidationContext& context ) const;
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @struct RenderSettings
      * @brief 렌더러 정책 값입니다(감사 RN-16 — C++ 상수에 흩어졌던 렌더 정책을 이 한 자리로 옮긴다. 언리얼 `r.*` 콘솔 변수의 바탕 층 · 유니티 SRP 에셋 자리).
@@ -663,7 +621,10 @@ namespace sw
         PROPERTY( Required, Min = 65536, Max = 268435456 )
         uint32 _meshPoolMaxVertices{};
 
-        /** @brief 변형 메시 풀(`GPUMeshMorphPool`)의 결과 정점 상한입니다. 넘친 메시는 그리지 않는다(오류) — 언리얼 `r.SkinCache.SceneMemoryLimitInMB` 자리다. */
+        /**
+         * @brief 변형 메시 풀(`GPUDeformPool`)의 결과 정점 상한입니다. 넘친 메시는 그리지 않는다(오류) — 언리얼 `r.SkinCache.SceneMemoryLimitInMB` 자리다.
+         * @details 모자라면 어느 뷰의 절두체에도 없는 스킨 칸이 먼저 빠지고 그것은 오류가 아니다. 상한은 화면에 든 스킨 칸의 정점 합에 걸린다.
+         */
         PROPERTY( Required, Min = 65536, Max = 268435456 )
         uint32 _meshDeformPoolMaxVertices{};
 
@@ -760,9 +721,9 @@ namespace sw
         PROPERTY()
         OcclusionCullingSettings _occlusionCulling{};
 
-        /** @brief 자동 렌더 배율 조정기의 예산 · 단계 · 연속 횟수입니다(`gv_autoRenderScale` 이 켜질 때 게임 스레드가 읽는다 — `RenderScaleAdjusterSettings`). */
+        /** @brief 자동 렌더 배율 조정기의 예산 · 단계 · 연속 횟수입니다(`gv_autoRenderScale` 이 켜질 때 게임 스레드가 읽는다 — `DynamicResolutionSettings`). */
         PROPERTY()
-        RenderScaleAdjusterSettings _autoRenderScale{};
+        DynamicResolutionSettings _autoRenderScale{};
 
         /**
          * @brief 칸 사이 규칙을 봅니다(`EngineConfig::validate` 가 부른다). 기본 파이프라인이 계열 안에 있는지, 짝을 이루는 하한 · 상한의 순서.
@@ -817,19 +778,17 @@ namespace sw
                 case RenderPipelineFeature::ScreenSpaceReflection:
                 case RenderPipelineFeature::ScreenSpaceGI:
                 case RenderPipelineFeature::TAA:
+                case RenderPipelineFeature::PostProcessMaterial:
                 case RenderPipelineFeature::Count:
                     return nullptr;
             }
             return nullptr;
         }
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @enum RHIDiagnosticSwitch
-     * @brief 장치를 만들 때 켜는 GPU 진단(검증 층 · DRED · GPU 브레드크럼)의 기본값입니다. 진단마다 시작 인자(`-rhi-validation` · `-rhi-dred` · `-rhi-breadcrumbs`, `=0` 은 끔)가 이긴다(`resolveRHIDiagnosticSwitch`).
+     * @brief 장치를 만들 때 켜는 GPU 진단(검증 층 · DRED · GPU 브레드크럼)의 기본값입니다. 진단마다 시작 인자(`-rhi-validation` · `-rhi-dred` · `-rhi-breadcrumbs`, `=0` 은 끔)가 이긴다(`RHIDiagnosticSwitches::resolveSwitch`).
      * @details 진단은 장치를 만들기 전에만 걸 수 있어 시작할 때 한 번 정한다 — 실행 중에 바꾸는 개발 변수가 아니다. 언리얼 Development 빌드의 `-d3ddebug` · `-gpucrashdebugging` 과 같다.
      *          게임은 Release 에서만 지어지므로 게임 결함은 Release 에서 인자로 켜서 본다.
      */
@@ -879,14 +838,14 @@ namespace sw
         uint32 _uploadStagingIdleFrames{};
 
         /**
-         * @brief 프레임당 업로드 바이트 예산(MB)입니다. 텍스처 전송과 버퍼 갱신이 같은 예산을 센다(`IRHIDevice::chargeUploadBytes`). 유니티 `asyncUploadTimeSlice` 자리를 바이트로 잰다.
+         * @brief 프레임당 업로드 바이트 예산(MB)입니다. 텍스처 전송과 버퍼 갱신이 같은 예산을 센다(`IRHIDevice::addUploadBytes`). 유니티 `asyncUploadTimeSlice` 자리를 바이트로 잰다.
          * @details 버퍼 갱신은 그 프레임이 그릴 내용이라 세기만 하고, 비동기 텍스처 로드 · 밉 스트리밍이 예산을 다 쓴 프레임에서 나머지를 다음 프레임으로 미룬다. 넘친 몫은 다음 프레임 몫에서 뺀다.
          *          32 는 측정값이 아니라 60 fps 에서 약 2 GB/s(PCIe 3.0 x16 실효의 몇 분의 일)로, 4096² BC7 밉 체인 한 장(약 21 MiB)이 한 프레임에 드는 추정이다.
          */
         PROPERTY( Min = 1, Meta = "Units=MB" )
         uint32 _uploadMegabytesPerFrame{};
 
-        /** @brief 파이프라인 캐시(Vulkan `VkPipelineCache` · D3D12 `ID3D12PipelineLibrary`)를 디스크에 저장하는 주기(초)입니다. 종료 전에 죽어도 그 주기 앞까지의 컴파일이 남는다(R-13). */
+        /** @brief 파이프라인 캐시(Vulkan `VkPipelineCache` · D3D12 `ID3D12PipelineLibrary` · OpenGL 프로그램 바이너리)를 디스크에 저장하는 주기(초)입니다. 종료 전에 죽어도 그 주기 앞까지의 컴파일이 남는다(R-13). */
         PROPERTY( Min = 1, Units = s )
         Duration _pipelineCacheSaveInterval{};
 
@@ -1006,6 +965,19 @@ namespace sw
     };
 
     /**
+     * @struct AssetSearchSettings
+     * @brief 에셋을 찾는 도메인의 순서입니다. 설정 표가 서기 전에 구운 사본에서 이 섹션만 읽으므로(`BakedEngineConfig`) 내장 형식 칸만 둔다.
+     */
+    REFLECT()
+    struct SW_API AssetSearchSettings
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Required )
+        vector<string> _listAssetSearchPriority; ///< 에셋 검색 우선순위(앞이 먼저)
+    };
+
+    /**
      * @struct EngineConfig
      * @brief `Config/Engine/EngineConfig.json` 이 담는 엔진 기동 설정입니다.
      * @details 이 헤더는 형식(타입 · 범위)만 정하고 값은 모두 그 파일에 있습니다(언리얼 `BaseEngine.ini` 와 같은 바탕 층). 그래서 파일은 모든 키를 적고
@@ -1035,15 +1007,23 @@ namespace sw
         float32 _fixedDeltaTime{};
 
         /**
-         * @brief 한 프레임이 돌릴 수 있는 고정 스텝 수의 상한입니다.
+         * @brief 게임 걸음 하나가 돌릴 수 있는 고정 스텝 수의 상한입니다(1 배속은 걸음 하나가 프레임 하나).
          * @details 상한을 넘긴 남은 시간은 버립니다. 남기면 느린 프레임이 더 많은 스텝을 불러
          *          더 느려지는 악순환이 됩니다. FrameClock 이 이 값을 적용합니다.
          */
         PROPERTY( Min = 1 )
         uint32 _maxFixedStepPerFrame{};
 
+        /**
+         * @brief 배속이 벽시계 실행의 한 프레임에 돌릴 수 있는 게임 걸음 수의 상한입니다. 넘는 배속은 실제로 이 배수까지만 빨라집니다.
+         * @details 걸음마다 게임 · 씬 시뮬레이션을 통째로 돌므로 상한이 없으면 무거운 장면에서 프레임이 끝없이 길어진다(언리얼 `MaxSubsteps` · 유니티 `maximumDeltaTime` 자리).
+         *          고정 프레임 시간(자동화 · 리플레이)은 결과가 같아야 하므로 자르지 않습니다. 설정값 16 은 시계 최대 배속과 같고, 잘리면 App 이 한 번 로그를 남깁니다.
+         */
+        PROPERTY( Min = 1, Max = 1024 )
+        uint32 _maxGameStepPerFrame{};
+
         PROPERTY()
-        vector<string> _listAssetSearchPriority{}; ///< 에셋 검색 우선순위(앞이 먼저)
+        AssetSearchSettings _assetSearch; ///< 에셋 검색 순서(기동은 설정 표보다 먼저 구운 사본에서 읽는다)
 
         /**
          * @brief 기동 스플래시 이미지(압축 없는 32bpp `.dds`, 도메인을 포함한 에셋 경로)입니다.
@@ -1128,7 +1108,7 @@ namespace sw
         MemoryBudgetSettings _memoryBudget{}; ///< 메모리 태그 예산 표(배포본은 프로파일러가 없어 듣지 않는다)
 
         /**
-         * @brief 셰이더로 보내는 시간(머티리얼 시간 · VAT 시계 · 시간 구동 컴퓨트)을 접는 주기(초)입니다(`Duration::foldInto`).
+         * @brief 셰이더로 보내는 시간(머티리얼 시간 · VAT 시계 · 시간 구동 컴퓨트)을 접는 주기(초)입니다(`Duration::wrap`).
          * @details 셰이더 칸이 float32 라 접지 않으면 긴 실행에서 시간이 끊긴다(감사 C-12). 주기마다 한 번 시간이 0 으로 돌아간다 — Godot `time_rollover_secs` 와 같은 값이다.
          */
         PROPERTY( Min = 1, Units = s )

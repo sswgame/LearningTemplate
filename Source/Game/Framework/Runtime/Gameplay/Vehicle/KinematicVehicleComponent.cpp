@@ -8,7 +8,7 @@
 
 #include "Engine/Base/FormatDesc.h"
 #include "Engine/Base/WorldOrigin.h"
-#include "Engine/World/Environment/Surface/SurfaceKindTable.h"
+#include "Engine/World/Environment/Surface/SurfaceKindCatalog.h"
 #include "Engine/World/Environment/Surface/SurfaceSample.h"
 #include "Engine/World/Object/Component/SceneComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
@@ -19,7 +19,7 @@
 #include "Engine/World/Physics/IPhysicsScene.h"
 #include "Engine/World/Physics/Scene/ScenePhysicsSubsystem.h"
 
-#include "Game/Framework/Runtime/Base/Save/StatefulComponentRegistrar.h"
+#include "Game/Framework/Runtime/Base/Save/StatefulComponentAutoRegister.h"
 #include "Game/Framework/Runtime/Character/Control/Intent/ControlIntent.h"
 #include "Game/Framework/Runtime/Character/Control/Pawn/PawnComponent.h"
 #include "Game/Framework/Runtime/World/Spline/SplineComponent.h"
@@ -35,16 +35,13 @@ namespace sw
             /** @brief 땅 광선을 차 위 몇 미터에서 쏘는지 나타냅니다. */
             static constexpr float32 kProbeAbove = 2.0f;
             /** @brief 땅 광선의 길이입니다(미터). */
-            static constexpr float32    kProbeLength = 50.0f;
-            static constexpr FormatDesc kStateFormat{ "KVEH" };
+            static constexpr float32         kProbeLength = 50.0f;
+            static constexpr StateFormatDesc kStateFormat{ "KVEH" };
         };
 
-        const StatefulComponentRegistrar<KinematicVehicleComponent> s_kinematicVehicleComponentStateRegistration{ "KinematicVehicleComponent" };
+        const StatefulComponentAutoRegister<KinematicVehicleComponent> s_kinematicVehicleComponentStateRegistration{ "KinematicVehicleComponent" };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     KinematicVehicleComponent::PhysicsGround::PhysicsGround()
         : _pManager{ nullptr }
         , _pSurfaceTable{}
@@ -130,7 +127,7 @@ namespace sw
         _ground._probeTop       = start._y + KinematicVehicleComponentInternal::kProbeAbove;
         if ( _bUsePhysicsGround )
         {
-            _ground._pSurfaceTable = SurfaceKindTable::findDefault();
+            _ground._pSurfaceTable = SurfaceKindCatalog::findDefault();
             if ( _ground._pSurfaceTable == nullptr )
                 return; // 표를 읽지 못했다 — `findDefault` 가 오류를 남겼다. 표면 없이 달리지 않는다
         }

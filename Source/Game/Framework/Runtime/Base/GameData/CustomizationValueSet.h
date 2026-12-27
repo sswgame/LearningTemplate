@@ -34,10 +34,7 @@ namespace sw
             return _parameter == other._parameter && _option == other._option && _number == other._number;
         }
     };
-} // namespace sw
 
-namespace sw
-{
     class ValidationContext;
 
     /**

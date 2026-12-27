@@ -17,7 +17,7 @@ namespace sw::editor
             /** @brief 맡김 칸의 키입니다. */
             static constexpr string_view kStoreKey = "editor.objectCopyBuffer";
             /** @brief 맡긴 형식의 판입니다. 항목 모양이 바뀌면 올린다(옛 판은 버린다). */
-            static constexpr FormatDesc kFormat{ "EDCP" };
+            static constexpr FormatDesc kFormat{ "EDCP", 1 };
         };
     } // namespace
 
@@ -30,9 +30,9 @@ namespace sw::editor
             return SubsystemInitResult::Succeeded;
         Archive archive( bytes.data(), bytes.size() );
         uint32  count{ 0 };
-        // 항목 하나는 적어도 글 셋의 길이 · id · 뿌리 표시다.
-        constexpr uint32 kMinEntryBytes = sizeof( uint32 ) * 3 + sizeof( uint64 ) + sizeof( uint8 );
-        if ( archive.validateFormatHead( ObjectClipboardSubsystemInternal::kFormat ).has_value() == false )
+        // 항목 하나는 적어도 글 셋의 길이 · id · 프리팹의 판 · 뿌리 표시다.
+        constexpr uint32 kMinEntryBytes = sizeof( uint32 ) * 3 + sizeof( uint64 ) * 2 + sizeof( uint8 );
+        if ( archive.validateFormatHeader( ObjectClipboardSubsystemInternal::kFormat ).has_value() == false )
             return SubsystemInitResult::Succeeded;
         count = archive.readCount( kMinEntryBytes );
         if ( archive.isError() )
@@ -41,7 +41,7 @@ namespace sw::editor
         for ( ObjectClipboardEntry& entry : listEntry )
         {
             string name;
-            archive >> name >> entry._savedID >> entry._stateBytes >> entry._prefabPath >> entry._bRoot;
+            archive >> name >> entry._savedID >> entry._stateBytes >> entry._prefabPath >> entry._prefabSourceHash >> entry._bRoot;
             entry._name = hashed_string( name.c_str() );
         }
         if ( archive.isOk() )
@@ -56,11 +56,11 @@ namespace sw::editor
         if ( pStore == nullptr || _listEntry.empty() )
             return;
         Archive archive;
-        archive.writeFormatHead( ObjectClipboardSubsystemInternal::kFormat );
+        archive.writeFormatHeader( ObjectClipboardSubsystemInternal::kFormat );
         archive << static_cast<uint32>( _listEntry.size() );
         for ( const ObjectClipboardEntry& entry : _listEntry )
         {
-            archive << string_view{ entry._name.c_str() } << entry._savedID << entry._stateBytes << string_view{ entry._prefabPath } << entry._bRoot;
+            archive << string_view{ entry._name.c_str() } << entry._savedID << entry._stateBytes << string_view{ entry._prefabPath } << entry._prefabSourceHash << entry._bRoot;
         }
         pStore->store( ObjectClipboardSubsystemInternal::kStoreKey, vector<uint8>( archive.getData(), archive.getData() + archive.getSize() ) );
     }

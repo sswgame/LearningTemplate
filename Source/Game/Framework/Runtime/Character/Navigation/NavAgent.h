@@ -31,10 +31,7 @@ namespace sw
         float32  _separationWeight{ 1.6f };              ///< 이웃과 떨어지려는 힘(0 이면 끔)
         Duration _stuck{ Duration::fromSeconds( 1.5 ) }; ///< 이만큼 거의 못 움직이면 끼었다
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 행위자의 상태입니다. */
     enum class NavAgentState : uint8
     {
@@ -42,7 +39,7 @@ namespace sw
         FollowingPath,
         FollowingFlow,
         Arrived,
-        Stuck ///< 오래 못 움직였다. 게임이 다시 경로를 구하거나 포기한다
+        Stuck, ///< 오래 못 움직였다. 게임이 다시 경로를 구하거나 포기한다
     };
 
     /**
@@ -63,10 +60,7 @@ namespace sw
         /** @brief 속도를 원하는 속도로 바꿉니다. 가속 한계 안에서만 바꿉니다. */
         static float3 accelerate( const float3& velocity, const float3& desiredVelocity, float32 maxAcceleration, float32 deltaTime );
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class NavAgent
      * @brief 한 행위자입니다. 경로(A*)나 흐름장을 받아 매 틱 조향합니다.

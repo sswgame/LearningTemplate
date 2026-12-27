@@ -52,14 +52,14 @@ namespace sw
                     outValue.setText( pPhysics == nullptr ? "the scene has no 3D physics" : "the decal has no up axis" );
                     return false;
                 }
-                const float3     upUnit = float3{ up }.normalize();
+                const float3     upUnit = float3{ up }.normalized();
                 PhysicsCastHit3D hit;
                 if ( pPhysics->raycast( origin + upUnit * kProbeLength, upUnit * -1.0f, kProbeLength * 2.0f, PhysicsQueryFilter{}, hit ) == false )
                 {
                     outValue.setText( "no surface under the last decal" );
                     return false;
                 }
-                outValue.setNumber( MathUtil::toDegree( MathUtil::acos( upUnit.dot( float3{ hit._normal }.normalize() ) ) ) );
+                outValue.setNumber( MathUtil::toDegree( MathUtil::acos( upUnit.dot( float3{ hit._normal }.normalized() ) ) ) );
                 return true;
             }
 
@@ -76,11 +76,11 @@ namespace sw
         };
     } // namespace
 
-    SW_AUTOMATION_WATCH( decalHitSpawned, "Decal.HitSpawned", "Reaction decals (bullet holes, impact scuffs) spawned in the scene so far", &tryGetSceneSubsystemValue<&SurfaceReactionSubsystem::getDecalSpawnedCount>, Render );
-    SW_AUTOMATION_WATCH( decalHitActive, "Decal.HitActive", "Reaction decals alive now (lifetime and the cap remove them)", &tryGetSceneSubsystemValue<&SurfaceReactionSubsystem::countActiveDecals>, Render );
+    SW_AUTOMATION_WATCH( decalHitSpawned, "Decal.HitSpawned", "Reaction decals (bullet holes, impact scuffs) spawned in the scene so far", &AutomationWatchUtil::tryGetSceneSubsystemValue<&SurfaceReactionSubsystem::getDecalSpawnedCount>, Render );
+    SW_AUTOMATION_WATCH( decalHitActive, "Decal.HitActive", "Reaction decals alive now (lifetime and the cap remove them)", &AutomationWatchUtil::tryGetSceneSubsystemValue<&SurfaceReactionSubsystem::countActiveDecals>, Render );
     SW_AUTOMATION_QUERY_WATCH( decalHitAngleError, "Decal.HitAngleError", "Angle (degrees) between the last reaction decal's up axis and the normal a physics ray finds on the surface under it",
                                &SurfaceReactionWatchesInternal::tryGetDecalAngleError, false, false, Render );
-    SW_AUTOMATION_WATCH( surfaceReactionLoops, "Surface.ReactionLoops", "Slide and roll loop voices held now", &tryGetSceneSubsystemValue<&SurfaceReactionSubsystem::getLoopCount>, Simulation );
+    SW_AUTOMATION_WATCH( surfaceReactionLoops, "Surface.ReactionLoops", "Slide and roll loop voices held now", &AutomationWatchUtil::tryGetSceneSubsystemValue<&SurfaceReactionSubsystem::getLoopCount>, Simulation );
     SW_AUTOMATION_QUERY_WATCH( surfaceLastReaction, "Surface.LastReaction", "Audio event of the last impact or loop start the surface reactions played (none before the first)",
                                &SurfaceReactionWatchesInternal::tryGetLastReaction, false, false, Simulation );
 } // namespace sw

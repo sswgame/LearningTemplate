@@ -79,10 +79,7 @@ namespace sw::editor
             }
         };
     } // namespace
-} // namespace sw::editor
 
-namespace sw::editor
-{
     string EditorDisplayNameUtil::makeDisplayName( string_view name )
     {
         using Internal         = EditorDisplayNameUtilInternal;

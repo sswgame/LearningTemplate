@@ -30,41 +30,10 @@ namespace sw
         [[nodiscard]] static RHIFormat fromNative( DXGI_FORMAT format );
     };
 
-    inline constexpr auto kArrDXGIFormatRow = makeKeyedEnumTable<RHIFormat, DXGIFormatRow>( {
-        {       RHIFormat::R8G8B8A8_UNORM,      { DXGI_FORMAT_R8G8B8A8_UNORM }},
-        {       RHIFormat::B8G8R8A8_UNORM,      { DXGI_FORMAT_B8G8R8A8_UNORM }},
-        {   RHIFormat::R16G16B16A16_FLOAT,  { DXGI_FORMAT_R16G16B16A16_FLOAT }},
-        {    RHIFormat::D24_UNORM_S8_UINT,   { DXGI_FORMAT_D24_UNORM_S8_UINT }},
-        {      RHIFormat::R32G32B32_FLOAT,     { DXGI_FORMAT_R32G32B32_FLOAT }},
-        {         RHIFormat::R32G32_FLOAT,        { DXGI_FORMAT_R32G32_FLOAT }},
-        {            RHIFormat::R32_FLOAT,           { DXGI_FORMAT_R32_FLOAT }},
-        {              RHIFormat::Unknown,             { DXGI_FORMAT_UNKNOWN }},
-        {            RHIFormat::BC1_UNORM,           { DXGI_FORMAT_BC1_UNORM }},
-        {            RHIFormat::BC2_UNORM,           { DXGI_FORMAT_BC2_UNORM }},
-        {            RHIFormat::BC3_UNORM,           { DXGI_FORMAT_BC3_UNORM }},
-        {            RHIFormat::BC4_UNORM,           { DXGI_FORMAT_BC4_UNORM }},
-        {            RHIFormat::BC5_UNORM,           { DXGI_FORMAT_BC5_UNORM }},
-        {            RHIFormat::BC7_UNORM,           { DXGI_FORMAT_BC7_UNORM }},
-        {            RHIFormat::BC6H_UF16,           { DXGI_FORMAT_BC6H_UF16 }},
-        {             RHIFormat::R8_UNORM,            { DXGI_FORMAT_R8_UNORM }},
-        {         RHIFormat::R16G16_SNORM,        { DXGI_FORMAT_R16G16_SNORM }},
-        {       RHIFormat::ASTC_4x4_UNORM,             { DXGI_FORMAT_UNKNOWN }},
-        {     RHIFormat::ETC2_RGBA8_UNORM,             { DXGI_FORMAT_UNKNOWN }},
-        {        RHIFormat::EAC_R11_UNORM,             { DXGI_FORMAT_UNKNOWN }},
-        {       RHIFormat::EAC_RG11_UNORM,             { DXGI_FORMAT_UNKNOWN }},
-        {   RHIFormat::R32G32B32A32_FLOAT,  { DXGI_FORMAT_R32G32B32A32_FLOAT }},
-        {         RHIFormat::R16G16_FLOAT,        { DXGI_FORMAT_R16G16_FLOAT }},
-        {    RHIFormat::R10G10B10A2_UNORM,   { DXGI_FORMAT_R10G10B10A2_UNORM }},
-        // sRGB 짝은 자원과 SRV 를 같은 _SRGB 형식으로 만든다(typeless 를 거치지 않는다). 렌더 타깃 · UAV 로 만들지 않는 형식이라 뷰 형식을 따로 고를 일이 없다.
-        {  RHIFormat::R8G8B8A8_UNORM_SRGB, { DXGI_FORMAT_R8G8B8A8_UNORM_SRGB }},
-        {  RHIFormat::B8G8R8A8_UNORM_SRGB, { DXGI_FORMAT_B8G8R8A8_UNORM_SRGB }},
-        {       RHIFormat::BC1_UNORM_SRGB,      { DXGI_FORMAT_BC1_UNORM_SRGB }},
-        {       RHIFormat::BC2_UNORM_SRGB,      { DXGI_FORMAT_BC2_UNORM_SRGB }},
-        {       RHIFormat::BC3_UNORM_SRGB,      { DXGI_FORMAT_BC3_UNORM_SRGB }},
-        {       RHIFormat::BC7_UNORM_SRGB,      { DXGI_FORMAT_BC7_UNORM_SRGB }},
-        {  RHIFormat::ASTC_4x4_UNORM_SRGB,             { DXGI_FORMAT_UNKNOWN }},
-        {RHIFormat::ETC2_RGBA8_UNORM_SRGB,             { DXGI_FORMAT_UNKNOWN }},
-    } );
+    // 줄은 `SW_RHI_FORMAT_LIST` 의 DXGI 칸이다. sRGB 짝은 자원과 SRV 를 같은 _SRGB 형식으로 만든다(typeless 를 거치지 않는다) — 렌더 타깃 · UAV 로 만들지 않는 형식이라 뷰 형식을 따로 고를 일이 없다.
+    #define SW_RHI_FORMAT_DXGI_ROW( id, info, dxgi, gl, vulkan, wgpu ) { RHIFormat::id, { dxgi } },
+    inline constexpr auto kArrDXGIFormatRow = EnumArray<RHIFormat, DXGIFormatRow>::makeKeyed( { SW_RHI_FORMAT_LIST( SW_RHI_FORMAT_DXGI_ROW ) } );
+    #undef SW_RHI_FORMAT_DXGI_ROW
     static_assert( RHIFormatInfo::isEverySRGBRowDistinct( kArrDXGIFormatRow, &DXGIFormatRow::_dxgiFormat, DXGI_FORMAT_UNKNOWN ), "kArrDXGIFormatRow: an sRGB row reuses its linear DXGI format" );
 
     // 표가 줄 형식 뒤에 있어 정적 함수 몸통은 표 뒤에 둔다.
@@ -78,10 +47,10 @@ namespace sw
 
     /**
      * @brief 정점 속성 하나가 쓸 DXGI 포맷을 정합니다(DX11, DX12 공유).
-     * @details 입력 레이아웃은 공용 테이블(`constant::render::getMeshVertexAttributes`)에서 만들고, 그 테이블의 한 항목을
-     *          DXGI 포맷으로 옮기는 판단은 두 백엔드가 이 표 하나를 씁니다. 형식을 더하고 줄을 잊으면 `makeKeyedEnumTable` 이 컴파일을 멈춘다.
+     * @details 입력 레이아웃은 공용 테이블(`constant::render::MeshVertexTable::getAttributes`)에서 만들고, 그 테이블의 한 항목을
+     *          DXGI 포맷으로 옮기는 판단은 두 백엔드가 이 표 하나를 씁니다. 형식을 더하고 줄을 잊으면 `EnumArray::makeKeyed` 가 컴파일을 멈춘다.
      */
-    inline constexpr auto kArrDXGIVertexFormat = makeKeyedEnumTable<RHIVertexAttributeFormat, DXGI_FORMAT>( {
+    inline constexpr auto kArrDXGIVertexFormat = EnumArray<RHIVertexAttributeFormat, DXGI_FORMAT>::makeKeyed( {
         {  RHIVertexAttributeFormat::Float2,       DXGI_FORMAT_R32G32_FLOAT},
         {  RHIVertexAttributeFormat::Float3,    DXGI_FORMAT_R32G32B32_FLOAT},
         {  RHIVertexAttributeFormat::Float4, DXGI_FORMAT_R32G32B32A32_FLOAT},
@@ -102,7 +71,7 @@ namespace sw
     template <auto kPerVertexClass, auto kPerInstanceClass, typename TElement>
     uint32 fillDXGIInputElements( MeshVertexFormat format, uint32 consumedMask, TElement ( &outArrElement )[constant::render::kVertexAttributeCount] )
     {
-        const RHIVertexAttribute* const pAttributeTable = constant::render::getMeshVertexAttributes( format );
+        const RHIVertexAttribute* const pAttributeTable = constant::render::MeshVertexTable::getAttributes( format );
         uint32                          elementCount{ 0 };
         for ( uint32 attributeIndex = 0; attributeIndex < constant::render::kVertexAttributeCount; ++attributeIndex )
         {

@@ -83,6 +83,6 @@ namespace sw::editor
     };
 } // namespace sw::editor
 
-/** @brief 아이콘 이름 @p NameLiteral(문자열 리터럴 — `EditorIconNameList` 에 없으면 컴파일되지 않는다)의 글리프입니다. 이름 키는 이름마다 한 번만 intern 한다(`EditorListedName::internAt`). */
+/** @brief 아이콘 이름 @p NameLiteral(문자열 리터럴 — `EditorIconNameList` 에 없으면 컴파일되지 않는다)의 글리프입니다. 이름 키는 이름마다 한 번만 intern 한다(`EditorCheckedName::internAt`). */
 #define SW_EDITOR_ICON( NameLiteral ) \
     ::sw::editor::EditorIconGlyphTable::findPublishedGlyph( ::sw::editor::EditorIconName::internAt<::sw::editor::EditorIconName::findIndex( NameLiteral )>() )

@@ -28,7 +28,7 @@ namespace sw
     inline constexpr const utf8* kSecretRedactedText = "[redacted]";
 
     /** @brief 반사 칸이 비밀 형식을 품었는지 가립니다. 글 읽기의 거절(`JSONFields`)과 못 읽은 칸 원문 가리기(`SchemaOrphanValue::makeUnreadableText`)가 이 판정 하나를 쓴다. */
-    struct SW_API SecretShape
+    struct SW_API SecretTypeUtil
     {
         /** @brief @p typeName 이 비밀 형식(`SecretText` · `SecretBytes` · `Secret32`)이면 true 입니다. */
         [[nodiscard]] static bool isSecretType( const hashed_string& typeName );
@@ -42,7 +42,9 @@ namespace sw
     {
     public:
         REFLECT_BODY();
-        static constexpr int32 kSize = 32;
+        static constexpr const utf8* kTypeName = "Secret32"; ///< 리플렉션 형식 이름. 타입 표가 서기 전에도 비밀 칸을 가르므로 `StaticType()` 으로 찾지 않는다
+        static constexpr int32       kSize     = 32;
+        using Bytes                            = uint8[kSize];
 
         /** @brief 글 처리기(쓰기는 `kSecretRedactedText`, 읽기는 실패)를 직렬화 문맥에 등록합니다. 기본 문맥이 만들어질 때 한 번 부른다. */
         static void registerSerializeHandler( SerializeContext& context );
@@ -54,8 +56,8 @@ namespace sw
         Secret32& operator=( const Secret32& ) = default;
 
         /** @brief 값을 꺼냅니다(암호 연산 · 전송에 넘길 때만). */
-        uint8 ( &reveal() )[kSize] { return _arrByte; }
-        const uint8 ( &reveal() const )[kSize] { return _arrByte; }
+        Bytes&       reveal() { return _arrByte; }
+        const Bytes& reveal() const { return _arrByte; }
         /** @brief 걸리는 시간이 값에 매이지 않는 비교입니다. */
         [[nodiscard]] bool isEqual( const Secret32& other ) const;
         void               secureZero();
@@ -71,7 +73,8 @@ namespace sw
     {
     public:
         REFLECT_BODY();
-        static constexpr int32 kMaxWireSize = 128;
+        static constexpr const utf8* kTypeName    = "SecretText"; ///< 리플렉션 형식 이름(`Secret32::kTypeName` 과 같은 까닭)
+        static constexpr int32       kMaxWireSize = 128;
 
         /** @brief 글 처리기(쓰기는 `kSecretRedactedText`, 읽기는 실패)를 직렬화 문맥에 등록합니다. 기본 문맥이 만들어질 때 한 번 부른다. */
         static void registerSerializeHandler( SerializeContext& context );
@@ -123,7 +126,8 @@ namespace sw
     {
     public:
         REFLECT_BODY();
-        static constexpr int32 kMaxWireSize = 8192;
+        static constexpr const utf8* kTypeName    = "SecretBytes"; ///< 리플렉션 형식 이름(`Secret32::kTypeName` 과 같은 까닭)
+        static constexpr int32       kMaxWireSize = 8192;
 
         /** @brief 글 처리기(쓰기는 `kSecretRedactedText`, 읽기는 실패)를 직렬화 문맥에 등록합니다. 기본 문맥이 만들어질 때 한 번 부른다. */
         static void registerSerializeHandler( SerializeContext& context );

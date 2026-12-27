@@ -62,6 +62,8 @@ namespace sw
         }
         /** @brief 이름 · 경로 형식(hashed_string · TagID · FlagName · AttributeName · AssetTagName · DataPath · AssetID · CatalogKey · AssetRef<…>)인지 봅니다 — 빈 값이 "없음" 인 형식이다. 글(`string`)은 빈 값도 값이라 넣지 않는다. */
         SW_API static bool isNameValueType( const hashed_string& typeName );
+        /** @brief @p prop 이 비면 안 되는 목록(`PROPERTY( NonEmpty )`)인데 @p instance 의 값이 비었는지 봅니다. 파일에 적힌 칸만 본다 — 적지 않은 칸은 `Required` 가 정한다. */
+        SW_API static bool isDeclaredNonEmptyButEmpty( const PropertyInfo& prop, ObjectAddress instance );
         /** @brief @p prop 이 열거자마다 키가 하나씩 고정된 맵(`EnumArray<E, T>`)이고 `Required` 이면 true 입니다(`collectMissingEnumKeys` 가 볼 칸). */
         SW_API static bool isRequiredEnumTable( const PropertyInfo& prop );
         /**
@@ -78,7 +80,7 @@ namespace sw
         /**
          * @brief `PROPERTY( Required )` 칸 가운데 원문 @p node 에 적히지 않은 것을 경로(`_listBone[2]._parentIndex`)로 모읍니다. 구조체 칸과 목록 원소 안까지 본다.
          * @details 걷기는 이 함수 하나이고 XML · JSON 은 원문 읽기 @p TSource 만 준다(한쪽만 바뀌면 두 포맷이 같은 데이터를 다르게 통과시킨다). TSource 의 정적 함수:
-         *          `tryFindField( node, prop, outChild, outText, outbText )` 는 칸이 적혔으면 true 이고 글 하나로 적혔으면 @p outbText 를 켠다.
+         *          `tryGetField( node, prop, outChild, outText, outbText )` 는 칸이 적혔으면 true 이고 글 하나로 적혔으면 @p outbText 를 켠다.
          *          `hasBody( child )` 는 안을 볼 원문이 있는지, `isObject( child )` 는 구조체 칸으로 들어갈지, `collectKeys( child, outListKey )` 는 맵 키 글을 모은다.
          *          `forEachElement( child, prop, fn )` 는 목록 원소마다 `fn( index, element, pRuntimeType )` 를 부르고, 소유 포인터 원소는 런타임 형식을 함께 준다.
          */
@@ -98,7 +100,7 @@ namespace sw
                 TNode             child = {};
                 string            text;
                 bool              bText    = false;
-                const bool        bWritten = TSource::tryFindField( node, prop, child, text, bText );
+                const bool        bWritten = TSource::tryGetField( node, prop, child, text, bText );
                 const string_view textView( text );
                 if ( isRequiredValueMissing( prop, bWritten, bText ? &textView : nullptr, RequiredScope::Root ) )
                 {
@@ -140,7 +142,7 @@ namespace sw
          * @details 구조체 칸과 시퀀스(vector, 고정 배열) 원소는 늘 들어가 본다(구조체 원소는 그 칸, 숫자 원소는 그 프로퍼티의 범위). 비트필드 · 접근자 칸은 보지 않는다.
          *          맵과 중첩 컨테이너는 원소 경로를 하나로 정할 수 없어 보지 않는다.
          *          범위를 어디까지 보는지 부르는 쪽이 고르지 않는다. 고르게 하면 읽기 경로마다 계약이 달라진다(설정 JSON · 데이터 XML · 세이브가 같은 `Min` · `Max` 를 다르게 지켰다).
-         *          경계는 인스펙터와 같은 함수로 푼다(`PropertyMetadata::computeAllowedRange`) — 숫자 경계와 필드 경계(`Min = "-_halfSize"`)를 함께 지킨다.
+         *          경계는 인스펙터와 같은 함수로 푼다(`PropertyInfo::computeAllowedRange`) — 숫자 경계와 필드 경계(`Min = "-_halfSize"`)를 함께 지킨다.
          *          @p instance 는 @p typeInfo 객체의 주소다(필드 경계를 이 객체에서 읽는다).
          */
         SW_API static void collectRangeErrors( const TypeInfo& typeInfo, ObjectAddress instance, const string& prefix, vector<string>& outListError,

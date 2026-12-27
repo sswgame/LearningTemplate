@@ -2,6 +2,7 @@
 
 #include "Game/Framework/Kits/Feature/World/Estate/Component/EstateGameModeComponent.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Log/Logger.h"
 
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
@@ -41,7 +42,7 @@ namespace sw
         const GameStateComponent* const pState = GameStateComponent::findOnOwner( *this );
         if ( pState == nullptr )
             return;
-        const int32 hour = pState->getClock().getDay() * kHoursPerDay + pState->getClock().getHourInt();
+        const int32 hour = pState->getClock().getDay() * kHoursPerDay + pState->getClock().getWholeHour();
         if ( _lastHour >= 0 && hour > _lastHour )
             _state.advanceHours( *_pCatalog, hour - _lastHour );
         _lastHour = hour;
@@ -89,12 +90,10 @@ namespace sw
 
     optional<int32> EstateGameModeComponent::findWorkerStamina( const hashed_string& worker ) const
     {
-        for ( const EstateHire& hired : _state._listHire )
-        {
-            if ( hired._worker == worker )
-                return hired._stamina;
-        }
-        return nullopt;
+        const EstateHiredWorker* const pHired = VectorUtil::findBy<&EstateHiredWorker::_worker>( _state._listHire, worker );
+        if ( pHired == nullptr )
+            return nullopt;
+        return pHired->_stamina;
     }
 
     bool EstateGameModeComponent::connectNode( const hashed_string& node )

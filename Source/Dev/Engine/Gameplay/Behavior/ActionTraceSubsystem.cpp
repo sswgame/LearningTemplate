@@ -35,7 +35,7 @@ namespace sw
             clear(); // 기록은 게임이 끝난 뒤에 읽는다
     }
 
-    const utf8* ActionTraceSubsystem::findGameInstanceState() const
+    const utf8* ActionTraceSubsystem::findGameInstanceStateName() const
     {
         ScopedLock<mutex> lock{ _mutex };
         return _listEntry.empty() ? nullptr : "action trace entries";
@@ -79,10 +79,7 @@ namespace sw
         _listEntry.clear();
         _recordedCount = 0;
     }
-} // namespace sw
 
-namespace sw
-{
     namespace
     {
         struct ActionTraceSubsystemInternal
@@ -139,13 +136,10 @@ namespace sw
     SW_DEV_COMMAND( ActionTraceCommand, "action.trace", "action.trace on|off|clear",
                     "Record every game action call (dialogue, schedule, reward, behavior tree) for the action debugger (hud.print action)", &ActionTraceSubsystemInternal::runTrace );
     SW_DEBUG_HUD_SECTION( action, "action", "Action calls", ActionTraceSubsystemInternal::kSectionOrder, DebugHUDSectionFlag::kNone, &ActionTraceSubsystemInternal::writeSection );
-} // namespace sw
 
-namespace sw
-{
     // 추적은 개발 도구가 들고, 엔진 창구 칸(`IActionCallListener` — 정의는 ActionRegistry.cpp)에 엔진이 보는 면을 건다. 배포 구성은 이 줄이 없어 칸이 빈다.
     SW_ENGINE_SUBSYSTEM_SLOT( ActionTraceSubsystem );
-    SW_ENGINE_SUBSYSTEM( ActionTraceSubsystem, Shared, []( engine::EngineSubsystemFactoryScope& scope, engine::EngineSubsystemBuild& /*build*/ )
+    SW_ENGINE_SUBSYSTEM( ActionTraceSubsystem, Shared, []( engine::ScopedEngineSubsystemFactory& scope, engine::EngineSubsystemFactoryContext& /*build*/ )
     {
         ActionTraceSubsystem&       trace    = scope.emplaceSubsystem<ActionTraceSubsystem>();
         [[maybe_unused]] const bool bExposed = scope.exposeMember<IActionCallListener>( trace, trace.getActionCallListener() );

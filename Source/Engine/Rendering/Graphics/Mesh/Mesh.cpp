@@ -3,8 +3,8 @@
 #include "Engine/Rendering/Graphics/Mesh/Mesh.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Base/atomic.h"
 #include "Core/Concurrency/ScopedLock.h"
-#include "Core/Concurrency/atomic.h"
 #include "Core/File/FileUtil.h"
 #include "Core/Hash/Hash.h"
 #include "Core/Log/Logger.h"
@@ -20,7 +20,7 @@
 
 #include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Data/Asset/AssetManager.h"
-#include "Engine/Data/Asset/BakeStageList.h"
+#include "Engine/Data/Asset/BakeStepList.h"
 #include "Engine/Data/Asset/Cache/AssetCache.h"
 #include "Engine/Data/Asset/Cache/BuiltInAssetCacheRegistration.h"
 #include "Engine/Data/Asset/Cook/AssetCompanionRule.h"
@@ -33,7 +33,7 @@
 #include "Engine/Rendering/Graphics/Mesh/MeshVertexAnimation.h"
 #include "Engine/Rendering/Graphics/RHI/RHIMeshVertexStreams.h"
 
-#include "impostor_math.hlsli"
+#include "shared/surface/impostor_math.hlsli"
 
 namespace sw
 {
@@ -46,14 +46,12 @@ namespace sw
             using ValueType                                  = Mesh;
             static constexpr const utf8*      kAssetKindName = "RigidSkinMesh";
             static constexpr AssetCacheSource kSource        = AssetCacheSource::Built;
+            static constexpr MemoryTag        kMemoryTag     = MemoryTag::Mesh;
         };
     } // namespace
 
     SW_BUILT_IN_ASSET_CACHE( RigidSkinMeshCache, AssetCache<RigidSkinMeshCachePolicy> );
-} // namespace sw
 
-namespace sw
-{
     namespace
     {
         /**
@@ -209,7 +207,7 @@ namespace sw
             }
 
             /** @brief 뼈 번호가 모두 @p boneCount 안인가입니다(스킨 · 낮은 단계 스킨). */
-            static bool areJointsInside( const vector<MeshSkinVertex>& listSkin, const uint32 boneCount )
+            static bool areBoneIndicesInRange( const vector<MeshSkinVertex>& listSkin, const uint32 boneCount )
             {
                 for ( const MeshSkinVertex& skin : listSkin )
                 {
@@ -222,8 +220,8 @@ namespace sw
                 return true;
             }
 
-            /** @brief 가중치를 준 관절 번호를 오름차순으로 모읍니다. 번호는 `areJointsInside` 를 통과한 값이다. */
-            static vector<uint16> collectWeightedJoints( const vector<MeshSkinVertex>& listSkin, const uint32 boneCount )
+            /** @brief 가중치를 준 관절 번호를 오름차순으로 모읍니다. 번호는 `areBoneIndicesInRange` 를 통과한 값이다. */
+            static vector<uint16> collectWeightedBones( const vector<MeshSkinVertex>& listSkin, const uint32 boneCount )
             {
                 vector<uint8> listUsed( boneCount, SW_FALSE );
                 for ( const MeshSkinVertex& skin : listSkin )
@@ -406,12 +404,12 @@ namespace sw
                             const float2      uv      = v0.getUV() * w0 + v1.getUV() * w1 + v2.getUV() * w2;
                             const float4      texture = sampleSurface( surface, uv._x, uv._y );
                             float4            color   = float4{ v0._arrColor[0] * w0 + v1._arrColor[0] * w1 + v2._arrColor[0] * w2, v0._arrColor[1] * w0 + v1._arrColor[1] * w1 + v2._arrColor[1] * w2,
-                                                   v0._arrColor[2] * w0 + v1._arrColor[2] * w1 + v2._arrColor[2] * w2, v0._arrColor[3] * w0 + v1._arrColor[3] * w1 + v2._arrColor[3] * w2 };
+                                                                v0._arrColor[2] * w0 + v1._arrColor[2] * w1 + v2._arrColor[2] * w2, v0._arrColor[3] * w0 + v1._arrColor[3] * w1 + v2._arrColor[3] * w2 };
                             color                     = float4{ color._x * texture._x * surface._baseColor._x, color._y * texture._y * surface._baseColor._y, color._z * texture._z * surface._baseColor._z,
-                                            color._w * texture._w * surface._baseColor._w };
+                                                                color._w * texture._w * surface._baseColor._w };
                             if ( surface._alphaCutoff > 0.0f && color._w < surface._alphaCutoff )
                                 continue;
-                            float3 normal = ( v0.getNormal() * w0 + v1.getNormal() * w1 + v2.getNormal() * w2 ).normalizeOr( direction, MathUtil::kEpsilon );
+                            float3 normal = ( v0.getNormal() * w0 + v1.getNormal() * w1 + v2.getNormal() * w2 ).normalizedOr( direction, MathUtil::kEpsilon );
                             if ( bBackFace )
                                 normal = normal * -1.0f;
                             texel._albedo   = float4{ color._x, color._y, color._z, 1.0f };
@@ -442,7 +440,7 @@ namespace sw
                         pNormal[0]           = unorm8::fromFloat( texel._normal._x * 0.5f + 0.5f ).getRaw();
                         pNormal[1]           = unorm8::fromFloat( texel._normal._y * 0.5f + 0.5f ).getRaw();
                         pNormal[2]           = unorm8::fromFloat( texel._normal._z * 0.5f + 0.5f ).getRaw();
-                        pNormal[3]           = unorm8::fromFloat( 0.5f - texel._depth * 0.5f ).getRaw(); // 카메라 쪽 구 끝 0 · 먼 끝 1
+                        pNormal[3]           = unorm8::fromFloat( shadermath::ImpostorMath::encodeDepth( texel._depth ) ).getRaw(); // 카메라 쪽 구 끝 0 · 먼 끝 1
                     }
                 }
             }
@@ -489,7 +487,7 @@ namespace sw
                                 continue;
                             // 채운 텍셀은 알베도 w 를 작은 양수로 둬 다음 회차의 원본이 된다(덮임 `_bCovered` 는 거짓 그대로).
                             inoutListTexel[index]._albedo = float4{ albedoSum._x / count, albedoSum._y / count, albedoSum._z / count, kEmptyTexelWeight };
-                            inoutListTexel[index]._normal = normalSum.normalizeOr( float3{ 0.0f, 1.0f, 0.0f }, MathUtil::kEpsilon );
+                            inoutListTexel[index]._normal = normalSum.normalizedOr( float3{ 0.0f, 1.0f, 0.0f }, MathUtil::kEpsilon );
                         }
                     }
                 }
@@ -564,8 +562,8 @@ namespace sw
             /** @brief 메시 경로의 옆 폴더 안 `<이름><접미사>` 경로입니다(`ModelImporter::makeImportedSideFolder` 와 같은 폴더). */
             static string makeSidePath( string_view meshPath, string_view suffix )
             {
-                const string                             folder{ PathText::removeExtension( meshPath ) };
-                const string                             stem{ PathText::removeExtension( PathText::getFileNamePart( meshPath ) ) };
+                const string                             folder{ PathUtil::removeExtension( meshPath ) };
+                const string                             stem{ PathUtil::removeExtension( PathUtil::getFileNamePart( meshPath ) ) };
                 StringBuilder<constant::buffer::kMax512> path;
                 path.appendFormat( "%#/%#%#", folder, stem, suffix );
                 return path.toString();
@@ -994,7 +992,7 @@ namespace sw
             const bool bThreshold = MathUtil::isFinite( level._error ) && previousError <= level._error;
             // 스킨드 메시의 단계는 정점마다 스킨이 있고 뼈 번호가 스켈레톤 안이어야 하며, 스킨 없는 메시의 단계는 스킨이 없어야 한다.
             const bool bSkinMatches = ( bSkinned ? level._listSkinVertex.size() == level._listVertex.size() : level._listSkinVertex.empty() ) &&
-                                      MeshInternal::areJointsInside( level._listSkinVertex, getSkinBoneCount() );
+                                      MeshInternal::areBoneIndicesInRange( level._listSkinVertex, getSkinBoneCount() );
             // 구간 있는 메시의 단계는 구간마다 범위가 하나씩(LOD 0 구간 순서) 이 단계 인덱스 안의 온전한 삼각형이다.
             bool bSectionsMatch = level._listSectionRange.size() == _listSection.size();
             for ( size_t sectionIndex = 0; bSectionsMatch && sectionIndex < level._listSectionRange.size(); ++sectionIndex )
@@ -1018,7 +1016,7 @@ namespace sw
                 clearLODs();
                 return false;
             }
-            MeshLOD lod{ firstIndex, indexCount, firstVertex, vertexCount, level._error, {}, MeshInternal::collectWeightedJoints( level._listSkinVertex, getSkinBoneCount() ) };
+            MeshLOD lod{ firstIndex, indexCount, firstVertex, vertexCount, level._error, {}, MeshInternal::collectWeightedBones( level._listSkinVertex, getSkinBoneCount() ) };
             for ( const MeshLODSectionRange& range : level._listSectionRange )
             {
                 lod._listSectionRange.push_back( MeshLODSectionRange{ firstIndex + range._firstIndex, range._indexCount } );
@@ -1096,7 +1094,7 @@ namespace sw
                 const float3 faceTangent   = ( edge1 * dv2 - edge2 * dv1 ) / determinant;
                 const float3 faceBitangent = ( edge1 * du2 - edge2 * du1 ) / determinant;
                 const bool   bUsable       = MathUtil::isFinite( faceTangent.getLengthSquared() ) && faceTangent.getLengthSquared() > 0.0f &&
-                                     MathUtil::isFinite( faceBitangent.getLengthSquared() ) && faceBitangent.getLengthSquared() > 0.0f;
+                                             MathUtil::isFinite( faceBitangent.getLengthSquared() ) && faceBitangent.getLengthSquared() > 0.0f;
                 if ( bUsable == false )
                     continue;
                 const float3 unitTangent   = faceTangent / faceTangent.getLength();
@@ -1302,7 +1300,7 @@ namespace sw
     {
         for ( uint32 element = 0; element < 16; ++element )
         {
-            if ( MathUtil::abs( ( &_listInverseBind[boneIndex]._11 )[element] - ( &other._listInverseBind[boneIndex]._11 )[element] ) > MathUtil::kCoarseEpsilon )
+            if ( MathUtil::abs( _listInverseBind[boneIndex].data()[element] - other._listInverseBind[boneIndex].data()[element] ) > MathUtil::kCoarseEpsilon )
                 return false;
         }
         return true;
@@ -1346,7 +1344,7 @@ namespace sw
         if ( weightSum <= 0.0f )
             return;
         movedPosition = movedPosition * ( 1.0f / weightSum );
-        movedNormal   = movedNormal.normalizeOr( normal, MathUtil::kEpsilon );
+        movedNormal   = movedNormal.normalizedOr( normal, MathUtil::kEpsilon );
         inoutVertex.setPosition( movedPosition );
         inoutVertex.setNormal( movedNormal );
     }
@@ -1396,7 +1394,7 @@ namespace sw
         if ( listSkinVertex.empty() )
             return true;
         const uint32 boneCount = skinBinding.getBoneCount();
-        const bool   bMatches  = boneCount > 0 && listSkinVertex.size() == _vertexCount && MeshInternal::areJointsInside( listSkinVertex, boneCount );
+        const bool   bMatches  = boneCount > 0 && listSkinVertex.size() == _vertexCount && MeshInternal::areBoneIndicesInRange( listSkinVertex, boneCount );
         if ( bMatches == false )
         {
             SW_LOG_ERROR_ID( "Mesh.MeshSkinMismatch", "Mesh '%#': skin has %# vertices for %# mesh vertices and %# bones, or a joint past the bones - the mesh has no skin", _sourceAsset.str(),
@@ -1429,7 +1427,7 @@ namespace sw
         for ( size_t index = 0; index < listSection.size(); ++index )
         {
             const MeshSection& section = listSection[index];
-            bool               bUnique = section._name.empty() == false && section._personVisibility < MeshPersonVisibility::Count;
+            bool               bUnique = section._name.empty() == false && section._personVisibility < MeshViewVisibility::Count;
             for ( size_t other = 0; bUnique && other < index; ++other )
             {
                 bUnique = listSection[other]._name != section._name;
@@ -1562,10 +1560,7 @@ namespace sw
     {
         return RHIMeshVertexStreams::computeAttributeOffset( getDrawVertexCount() );
     }
-} // namespace sw
 
-namespace sw
-{
     bool MeshImpostor::isValid() const
     {
         const bool bFrames     = kMinFramesPerAxis <= _framesPerAxis && _framesPerAxis <= kMaxFramesPerAxis && _framesPerAxis % 2u == 0u;
@@ -1620,7 +1615,7 @@ namespace sw
         };
     }
 
-    bool MeshImpostor::bake( const BakeStageKey<MeshImpostor>& /*key*/, const MeshAssetData& data, const vector<MeshImpostorSurface>& listSurface, uint32 framesPerAxis, uint32 frameResolution, MeshImpostor& outImpostor,
+    bool MeshImpostor::bake( const BakeStepKey<MeshImpostor>& /*key*/, const MeshAssetData& data, const vector<MeshImpostorSurface>& listSurface, uint32 framesPerAxis, uint32 frameResolution, MeshImpostor& outImpostor,
                              MeshImpostorAtlas& outAtlas )
     {
         using Internal                    = MeshInternal;
@@ -1724,7 +1719,7 @@ namespace sw
 
     void MeshImpostor::applyMaterialParameters( MaterialInstance& material, string_view meshPath, const float4& linearTint ) const
     {
-        material.setVectorParameter( hashed_string( "_tint" ), linearTint );
+        material.setVectorParameter( MaterialStandardPropertyInfo::makeName( MaterialStandardProperty::Tint ), linearTint );
         material.setVectorParameter( hashed_string( "_impostorSphere" ), float4{ _center._x, _center._y, _center._z, _radius } );
         material.setVectorParameter( hashed_string( "_impostorGrid" ),
                                      float4{ static_cast<float32>( _framesPerAxis ), MathUtil::log2( static_cast<float32>( _frameResolution ) ), 0.0f, 0.0f } );

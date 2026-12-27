@@ -227,8 +227,8 @@ namespace sw
             _transport->close( handle, StreamCloseMode::Abort ); // TLS 세션을 만들지 못했다
             return false;
         }
-        session._state                       = SessionState::Connecting;
-        _mapHandleToSession[handle.packed()] = session._sessionID;
+        session._state                          = SessionState::Connecting;
+        _mapHandleToSession[handle.getPacked()] = session._sessionID;
         return true;
     }
 
@@ -331,7 +331,8 @@ namespace sw
             {
                 session._http1RequestID = requestID;
                 session._parser.reset( HTTPMessageKind::Response, _settings->_maxResponseBodyBytes );
-                bSent = session._link->writePlain( *_transport.get(), pending._http1Bytes.data(), pending._http1Bytes.size() );
+                session._outBytes = std::move( pending._http1Bytes );
+                bSent             = flushOutLocked( session );
                 continue;
             }
             // 같은 협상을 기다리던 나머지 요청이다. 이미 푼 주소로 요청마다 연결을 맺는다.
@@ -375,6 +376,7 @@ namespace sw
         const uint64 requestID = session._http1RequestID;
         session._mapDeadline.erase( requestID );
         session._http1RequestID = 0; // 한 번만 — 닫힘 콜백이 다시 끝내지 않게
+        clearOut( session );         // 서버가 본문을 다 받기 전에 거절하면(413) 남은 본문은 보내지 않는다
         if ( pFailure != nullptr )
         {
             failImmediately( requestID, pFailure );
@@ -400,12 +402,36 @@ namespace sw
 
     bool HTTPClient::pollLocked( Session& session )
     {
-        bool bWritten = true;
-        if ( session._outBytes.empty() == false )
-            bWritten = session._link->writePlain( *_transport.get(), session._outBytes.data(), session._outBytes.size() );
-        session._outBytes.secureZero();
+        const bool bWritten = flushOutLocked( session );
         collectLocked( session );
         return bWritten;
+    }
+
+    bool HTTPClient::flushOutLocked( Session& session )
+    {
+        // 한 조각은 낮은 물금(64 KiB) 크기다. 줄이 빈 채로 실어도 높은 물금을 넘지 않아, 넘었다는 답 뒤에는 `onStreamWritable` 이 꼭 온다.
+        constexpr size_t kSliceBytes = static_cast<size_t>( 64 * constant::memory::kBytesPerKilobyte );
+        while ( session._bAwaitingWritable == SW_FALSE && session._outOffset < session._outBytes.size() )
+        {
+            const size_t           size   = MathUtil::min( session._outBytes.size() - session._outOffset, kSliceBytes );
+            const StreamSendResult result = session._link->writePlain( *_transport.get(), session._outBytes.data() + session._outOffset, size );
+            if ( isQueued( result ) == false )
+            {
+                clearOut( session );
+                return false;
+            }
+            session._outOffset += size;
+            session._bAwaitingWritable = result == StreamSendResult::QueuedAboveHighWatermark ? SW_TRUE : SW_FALSE;
+        }
+        if ( session._outOffset == session._outBytes.size() )
+            clearOut( session );
+        return true;
+    }
+
+    void HTTPClient::clearOut( Session& session )
+    {
+        session._outBytes.secureZero();
+        session._outOffset = 0;
     }
 
     void HTTPClient::collectLocked( Session& session )
@@ -446,7 +472,7 @@ namespace sw
         if ( keyIt != _mapKeyToSession.end() && keyIt->second == sessionID )
             _mapKeyToSession.erase( keyIt );
         if ( session.getHandle().isValid() )
-            _mapHandleToSession.erase( session.getHandle().packed() );
+            _mapHandleToSession.erase( session.getHandle().getPacked() );
         _mapSession.erase( sessionIt );
     }
 
@@ -463,7 +489,7 @@ namespace sw
 
     HTTPClient::Session* HTTPClient::findByHandleLocked( StreamConnectionHandle handle )
     {
-        const auto handleIt = _mapHandleToSession.find( handle.packed() );
+        const auto handleIt = _mapHandleToSession.find( handle.getPacked() );
         if ( handleIt == _mapHandleToSession.end() )
             return nullptr;
         const auto sessionIt = _mapSession.find( handleIt->second );
@@ -599,7 +625,7 @@ namespace sw
     int32 HTTPClient::pollResponses( vector<HTTPClientResponse>& outListResponse )
     {
         ScopedLock<mutex> lock{ _mutex };
-        return static_cast<int32>( _doneBuffer.moveAllTo( outListResponse ) );
+        return static_cast<int32>( _doneBuffer.takeAll( outListResponse ) );
     }
 
     int32 HTTPClient::countPendingLocked() const
@@ -672,6 +698,19 @@ namespace sw
             if ( session._connection->getActiveCount() == 0 )
                 _transport->close( handle, StreamCloseMode::Graceful );
         }
+    }
+
+    void HTTPClient::onStreamWritable( StreamConnectionHandle handle )
+    {
+        ScopedLock<mutex> lock{ _mutex };
+        Session*          pSession = findByHandleLocked( handle );
+        if ( pSession == nullptr )
+            return;
+        pSession->_bAwaitingWritable = SW_FALSE;
+        if ( flushOutLocked( *pSession ) )
+            return;
+        failSessionLocked( *pSession, "could not send the request" );
+        _transport->close( handle, StreamCloseMode::Abort );
     }
 
     void HTTPClient::onStreamClosed( StreamConnectionHandle handle, StreamCloseReason reason )

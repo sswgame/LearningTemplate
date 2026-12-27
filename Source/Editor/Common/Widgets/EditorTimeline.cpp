@@ -374,12 +374,25 @@ namespace sw::editor
         return EditorTimelineInternal::mapTimeToX( _viewBegin, _viewEnd, _left, _right - _left, time );
     }
 
+    void EditorTimelineRowArea::recordSectionMarks( float64 begin, float64 end, const utf8* pName ) const
+    {
+        if ( EditorAutomationTags::isEnabled() == false )
+            return;
+        const float32 beginX = computeX( begin );
+        const float32 endX   = computeX( end );
+        // 가장자리 띠는 구간의 절반을 넘지 않는다(좁은 구간에서 두 띠가 서로를 덮지 않게)
+        const float32 grip = MathUtil::min( EditorTimelineInternal::kKeyRadius.toScreen(), ( endX - beginX ) * 0.5f );
+        EditorAutomationTags::recordRect( pName, float2{ beginX, _top }, float2{ endX, _bottom } );
+        EditorAutomationTags::recordRectFormat( float2{ beginX, _top }, float2{ beginX + grip, _bottom }, "%#.begin", pName );
+        EditorAutomationTags::recordRectFormat( float2{ endX - grip, _top }, float2{ endX, _bottom }, "%#.end", pName );
+    }
+
     EditorTimelineResult EditorTimeline::drawRuler( EditorTimelineState& state ) const
     {
         using Internal = EditorTimelineInternal;
         EditorTimelineResult result;
         {
-            const EditorIDScope   idScope( _pID );
+            const ScopedEditorID  idScope( _pID );
             const ImVec2          origin    = ImGui::GetCursorScreenPos();
             const Internal::Strip strip     = Internal::layoutStrip( *this, origin.x );
             const float32         height    = ImGui::GetFrameHeight();
@@ -419,7 +432,7 @@ namespace sw::editor
                 pDrawList->PopClipRect();
             }
             if ( _pMark != nullptr ) // 입력 칸을 연 동안에도 같은 자리에 찍는다
-                EditorAutomationMarks::recordRect( _pMark, float2{ strip._left, origin.y }, float2{ strip._left + strip._width, bottom } );
+                EditorAutomationTags::recordRect( _pMark, float2{ strip._left, origin.y }, float2{ strip._left + strip._width, bottom } );
         }
         return result;
     }
@@ -431,7 +444,7 @@ namespace sw::editor
         vector<EditorTimelineKey>&     listKey     = state._listRowKey; // 상태가 저장 공간을 쥐어 프레임마다 다시 할당하지 않는다
         vector<EditorTimelineSection>& listSection = state._listRowSection;
         {
-            const EditorIDScope   idScope( _pID );
+            const ScopedEditorID  idScope( _pID );
             const ImVec2          groupOrigin = ImGui::GetCursorScreenPos();
             const Internal::Strip strip       = Internal::layoutStrip( *this, groupOrigin.x );
             const float32         radius      = Internal::kKeyRadius.toScreen();
@@ -442,11 +455,11 @@ namespace sw::editor
             const int32           rowCount    = source.getRowCount();
             for ( int32 row = 0; row < rowCount; ++row )
             {
-                const EditorIDScope idScope2( row );
-                const ImVec2        rowOrigin = ImGui::GetCursorScreenPos();
-                const float32       height    = MathUtil::max( source.getRowHeightLines( row ), 1.0f ) * ImGui::GetTextLineHeight();
-                const float32       top       = rowOrigin.y;
-                const float32       bottom    = top + height;
+                const ScopedEditorID idScope2( row );
+                const ImVec2         rowOrigin = ImGui::GetCursorScreenPos();
+                const float32        height    = MathUtil::max( source.getRowHeightLines( row ), 1.0f ) * ImGui::GetTextLineHeight();
+                const float32        top       = rowOrigin.y;
+                const float32        bottom    = top + height;
                 // 화면 밖 행은 자리만 차지한다(이름 열 · 키 수집 · 그리기를 하지 않는다). 끄는 중인 행은 스크롤돼 나가도 끝까지 처리한다
                 const ImGuiID rowItemID = ImGui::GetID( "##row" );
                 const bool    bVisible  = ImGui::IsRectVisible( ImVec2( rowOrigin.x, top ), ImVec2( strip._left + strip._width, bottom ) );
@@ -480,10 +493,13 @@ namespace sw::editor
                     ImGui::SetMouseCursor( ImGuiMouseCursor_ResizeEW ); // 가장자리를 끌면 길이가 바뀐다
                 if ( ImGui::IsItemActivated() )
                 {
+                    // 누른 구간은 포인터가 가리킨 자리로 고른다(위의 가장자리 커서와 같은 판정). 맞춘 시각으로 고르면 구간 끝 쪽 반 걸음이 구간 끝으로 맞춰져
+                    // 구간 밖이 되고([시작, 끝) 이다), 맞춤 걸음이 잡는 반지름의 두 배보다 넓은 행에서는 끝 가장자리를 잡을 수 없다.
+                    const float64       pointerTime = Internal::findTimeAtX( *this, strip, pointer._position._x );
                     EditorTimelinePress press;
-                    press._time          = Internal::snapTime( *this, Internal::findTimeAtX( *this, strip, pointer._position._x ) );
+                    press._time          = Internal::snapTime( *this, pointerTime );
                     press._keyIndex      = Internal::findKeyUnderPointer( listKey, *this, strip, radius, pointer._position._x );
-                    press._sectionIndex  = Internal::findSectionAt( listSection, press._time );
+                    press._sectionIndex  = Internal::findSectionAt( listSection, pointerTime );
                     press._selectionMode = SelectionModeInfo::fromModifiers( pointer._modifierMask );
                     if ( press._keyIndex >= 0 )
                         press._keyTime = listKey[static_cast<size_t>( press._keyIndex )]._time;

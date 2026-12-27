@@ -26,9 +26,9 @@ namespace sw
         if ( through.has_value() == false )
             return nullopt;
         const float4x4 world   = link.getWorldMatrix();
-        const float3   right   = float3{ world._11, world._12, world._13 }.normalize();
-        const float3   up      = float3{ world._21, world._22, world._23 }.normalize();
-        const float3   front   = float3{ world._31, world._32, world._33 }.normalize();
+        const float3   right   = float3{ world._11, world._12, world._13 }.normalized();
+        const float3   up      = float3{ world._21, world._22, world._23 }.normalized();
+        const float3   front   = float3{ world._31, world._32, world._33 }.normalized();
         const float3&  extents = link.getHalfExtents(); // 링크 경계는 배율을 따르지 않는다
         // 창의 바깥 법선 · 반 폭. 사각형은 앞면이 링크 자리에 있고, 상자의 옆면은 가운데에서 반 깊이만큼 나가 있다
         float3  normal    = front;
@@ -43,8 +43,8 @@ namespace sw
             offset              = bSide ? extents._x : extents._z;
         }
         // 눈은 창 앞에서 뒤(-normal)를 본다 — 그 눈 · 사각형 · 방향을 넘기 변환으로 옮기면 건너편의 창이다
-        return CameraWindowView::make( through->mapPoint( viewerEye ), through->mapPoint( link.getWorldPosition() + normal * offset ),
-                                       through->mapDirection( normal * -1.0f ), through->mapDirection( up ), 2.0f * halfWidth, 2.0f * extents._y );
+        return CameraWindowView::make( through->transformPoint( viewerEye ), through->transformPoint( link.getWorldPosition() + normal * offset ),
+                                       through->transformDirection( normal * -1.0f ), through->transformDirection( up ), 2.0f * halfWidth, 2.0f * extents._y );
     }
 
     void SceneLinkViewComponent::onTick( TickContext& context )

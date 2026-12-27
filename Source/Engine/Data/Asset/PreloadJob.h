@@ -70,10 +70,7 @@ namespace sw
         uint64                  _budgetBytes;
         uint64                  _pinnedBytes;
     };
-} // namespace sw
 
-namespace sw
-{
     class AssetManager;
 
     /**

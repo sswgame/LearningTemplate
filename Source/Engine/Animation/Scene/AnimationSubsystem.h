@@ -8,8 +8,8 @@
 #include "Core/Base/Constants.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Base/atomic.h"
 #include "Core/Base/expected.h"
-#include "Core/Concurrency/atomic.h"
 #include "Core/Container/UnionFind.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/unordered_set.h"
@@ -28,8 +28,6 @@
 
 #include "Foundation/Reflection/ReflectionEnumMacros.h"
 #include "Foundation/Reflection/ReflectionMacros.h"
-
-#include <atomic>
 
 namespace sw
 {
@@ -56,10 +54,7 @@ namespace sw
         SkinPalette, ///< 스킨 팔레트(역 바인드 × 모델 공간)
         Count,
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @struct AnimationFrameContext
      * @brief 단계 하나에 넘기는 프레임 값입니다.
@@ -76,10 +71,7 @@ namespace sw
          */
         uint8 _bOnScreen{ SW_TRUE };
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @enum AnimationPoseAccess
      * @brief 단계 작업이 유닛 포즈에 하는 일입니다. 군중 공유가 "포즈를 만드는 작업이 하나뿐인가" 를 이 값으로 셉니다(`SkeletalMeshComponent::describeSharedPose`).
@@ -90,10 +82,7 @@ namespace sw
         Writes = 0, ///< 포즈 · 모프 가중치 · 본 회전을 쓴다(애니메이터, IK, 래그돌, 리타깃). 둘 이상이면 유닛마다 포즈가 달라 나눌 수 없다
         ReadsOnly,  ///< 포즈를 읽기만 한다(소켓 부착 · 외형 부품 위치). 묶음을 나눌 때는 묶음의 포즈를 읽는다
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 단계 작업 메서드 형식에서 그 클래스를 꺼냅니다(`AnimationPhaseTaskTable`). 멤버 포인터가 아니면 정의가 없어 컴파일이 멈춘다. */
     template <typename TMethod>
     struct AnimationPhaseMethodClass;
@@ -145,7 +134,7 @@ namespace sw
          */
         using PrepareFunction = void ( * )( void* pOwner, SkeletalMeshComponent& skeletalMesh, const AnimationFrameContext& context );
         /** @brief 동기 그룹에 속하면 그룹 이름과 가중치, 맞출 플레이어를 반환합니다(`AnimationPlayer* ( hashed_string&, float32& )`). 아니면 nullptr 입니다(게임 스레드 · 성분 작업의 워커가 자기 유닛에 부른다). */
-        using SyncPlayerFunction = AnimationPlayer* (*)( void* pOwner, hashed_string& outGroupName, float32& outWeight );
+        using SyncPlayerFunction = AnimationPlayer* ( * )( void* pOwner, hashed_string& outGroupName, float32& outWeight );
         /** @brief 모든 단계 뒤 게임 스레드에서 불립니다(`void ( SkeletalMeshComponent& )`, 루트 모션 적용 등). 유닛 해제 알림도 같은 서명입니다(`withMeshDetached`). */
         using MeshFunction = void ( * )( void* pOwner, SkeletalMeshComponent& skeletalMesh );
         /**
@@ -163,6 +152,12 @@ namespace sw
          * @details 마무리는 직렬이라 유닛 수만큼의 복사가 게임 스레드 꼬리가 된다. 마무리는 캡처 없이 불려도(평가 밖) 동작해야 한다.
          */
         using CaptureFunction = void ( * )( void* pOwner, const SkeletalMeshComponent& skeletalMesh );
+        /**
+         * @brief 이번 프레임에 마무리 훅(`withFinish`)이 할 일이 있는지 묻습니다(`bool ( const SkeletalMeshComponent& ) const`, 그 유닛의 캡처 뒤 워커에서). 칸이 비면 늘 있음입니다.
+         * @details 마무리는 게임 스레드 직렬이라 일하는 유닛 수만큼의 순회가 꼬리가 된다. 마무리 훅이 없거나 모두 없음이라 답한 유닛은 그 순회가 건드리지 않는다
+         *          (워커가 유닛 칸에 적어 둔 답만 본다). 주인 상태만 읽는다. 답한 뒤 같은 프레임의 다른 유닛 마무리가 이 주인의 조건을 바꿔도 그 프레임의 마무리는 불리지 않는다.
+         */
+        using FinishNeededFunction = bool ( * )( const void* pOwner, const SkeletalMeshComponent& skeletalMesh );
 
         IsActiveFunction       _pIsActive{ nullptr };
         PoseAccessFunction     _pPoseAccess{ nullptr };
@@ -176,6 +171,7 @@ namespace sw
         MeshFunction           _pMeshDetached{ nullptr };
         DebugStateFunction     _pDebugState{ nullptr };
         CaptureFunction        _pCapture{ nullptr };
+        FinishNeededFunction   _pFinishNeeded{ nullptr };
 
         /**
          * @brief 단계에서 할 일이 없는 작업(마무리 · 캡처만 하는 작업)의 표입니다. 접근은 `ReadsOnly` 이고 유닛이 단계마다 건너뜁니다.
@@ -254,6 +250,16 @@ namespace sw
             { ( static_cast<TClass*>( pOwner )->*TMethod )( skeletalMesh ); };
             return table;
         }
+        /** @brief 마무리 훅을, 이번 프레임에 할 일이 있는지 답하는 훅(`FinishNeededFunction`)과 함께 잇습니다. 묻는 훅만 따로 이을 수는 없다. */
+        template <auto TMethod, auto TNeeded>
+        constexpr AnimationPhaseTaskTable withFinish() const
+        {
+            using TClass                  = typename AnimationPhaseMethodClass<decltype( TNeeded )>::Type;
+            AnimationPhaseTaskTable table = withFinish<TMethod>();
+            table._pFinishNeeded          = []( const void* pOwner, const SkeletalMeshComponent& skeletalMesh ) -> bool
+            { return ( static_cast<const TClass*>( pOwner )->*TNeeded )( skeletalMesh ); };
+            return table;
+        }
         /** @brief 군중 공유의 두 훅(`describeSharedPose` · `findSharedPoseClip`)을 함께 잇습니다. 하나만 있으면 묶음이 클립을 쥘 수 없다. */
         template <auto TDescribe, auto TFindClip>
         constexpr AnimationPhaseTaskTable withSharedPose() const
@@ -328,6 +334,13 @@ namespace sw
             if ( _pTable->_pFinish != nullptr )
                 _pTable->_pFinish( _pOwner, skeletalMesh );
         }
+        /** @brief 마무리 훅이 있고 이번 프레임에 할 일이 있으면 true 입니다. 묻는 칸(`withFinish` 의 둘째 인자)이 비면 마무리 훅이 있는 한 늘 true 입니다. */
+        bool isFinishNeeded( const SkeletalMeshComponent& skeletalMesh ) const
+        {
+            if ( _pTable->_pFinish == nullptr )
+                return false;
+            return _pTable->_pFinishNeeded == nullptr || _pTable->_pFinishNeeded( _pOwner, skeletalMesh );
+        }
         bool                            describeSharedPose( AnimationSharedPoseRequest& outRequest ) const { return _pTable->_pSharedPose != nullptr && _pTable->_pSharedPose( _pOwner, outRequest ); }
         shared_ptr<const AnimationClip> findSharedPoseClip( const AnimationClip* pClip ) const
         {
@@ -351,10 +364,7 @@ namespace sw
         void*                          _pOwner;
         uint64                         _registrationID;
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class IAnimationLODClient
      * @brief LOD 판정을 받는 대상(스켈레탈 유닛, 스프라이트 애니메이터)입니다. `AnimationSubsystem::registerLODClient` 로 등록합니다.
@@ -371,7 +381,7 @@ namespace sw
         IAnimationLODClient& operator=( const IAnimationLODClient& ) = delete;
 
         /** @brief 월드 경계 구를 반환합니다. 없으면 false 이며, 이 경우 항상 보이고 가장 중요한 것으로 취급합니다. */
-        [[nodiscard]] virtual bool findAnimationLODBounds( float3& outCenter, float32& outRadius ) const = 0;
+        [[nodiscard]] virtual bool tryGetAnimationLODBounds( float3& outCenter, float32& outRadius ) const = 0;
         /**
          * @brief 그려지는지 반환합니다. false 면 뷰에 들어도 화면 밖과 같게 판정합니다(시간만 돌고 포즈를 만들지 않는다 — 언리얼 `AlwaysTickPose`).
          * @details 1인칭에서 숨긴 몸처럼 그리지 않는 유닛이 포즈 비용을 내지 않게 한다. 숨긴 채 본이 필요한 유닛은 `VisibilityBasedAnimationTickOption::AlwaysTickPoseAndRefreshBones` 를 고른다(화면 밖과 같은 규칙).
@@ -395,10 +405,6 @@ namespace sw
         virtual void applyAnimationLOD( const AnimationLODState& state ) = 0;
     };
 
-} // namespace sw
-
-namespace sw
-{
     /**
      * @class AnimationOrderedList
      * @brief 포인터를 등록 순서대로 들고, 등록 · 해제 · 위치 찾기를 O(1) 로 받는 목록입니다(`AnimationSubsystem` 전용 — 유닛 · LOD 클라이언트).
@@ -528,10 +534,7 @@ namespace sw
 
     /** @brief 등록된 애니메이션 유닛(등록 순서). */
     using AnimationMeshList = AnimationOrderedList<SkeletalMeshComponent>;
-} // namespace sw
 
-namespace sw
-{
     /**
      * @struct AnimationDependencyEdge
      * @brief 의존 간선 하나입니다. 위 유닛의 모든 단계가 끝난 뒤에야 아래 유닛이 시작합니다(리더 포즈 · 부착 대상 · 리그 대상 모두 위 유닛의 최종 포즈를 읽는다).
@@ -553,10 +556,7 @@ namespace sw
         float32 _radius;        ///< 빛이 닿는 거리 — 그림자도 여기까지다
         float32 _coneHalfAngle; ///< 스포트 바깥 원뿔 반각(라디안). 점광은 π 라 모든 방향이다
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class AnimationComponentPartition
      * @brief 의존으로 이어진 유닛 묶음(연결 성분)의 목록입니다. 성분 하나가 유닛 구간 하나이고, 구간 안은 위상 순서(위 유닛이 먼저)입니다.
@@ -637,10 +637,7 @@ namespace sw
         uint32                         _maxComponentSize{ 0 }; ///< 가장 큰 성분의 유닛 수다
         uint8                          _bCycle{ SW_FALSE };    ///< 의존 고리가 있었다
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class AnimationSubsystem
      * @brief 등록된 유닛을 의존(위 유닛 → 아래 유닛)으로 이어진 묶음(연결 성분)으로 나눠 평가합니다. 언리얼의 애니메이션 평가, 유니티의 Playable 그래프 평가에 해당합니다.
@@ -654,11 +651,11 @@ namespace sw
     class SW_API AnimationSubsystem final : public ISceneSubsystem
     {
     public:
-        static constexpr SubsystemSimulationState kSimulationState = SubsystemSimulationState::carried( 0 );
+        static constexpr SubsystemSimulationState kSimulationState = SubsystemSimulationState::snapshotted( 0 );
         /** @brief 씬 서브시스템 등록 줄입니다(`SW_SCENE_SUBSYSTEM` 가 정의한다). */
         static const SceneSubsystemRegistration& getSceneSubsystemRegistration();
         /** @brief 서브시스템 이름입니다. */
-        SW_SUBSYSTEM_NAME( "AnimationSubsystem" );
+        SW_SUBSYSTEM_NAME( "AnimationSubsystem", MemoryTag::Animation );
 
         /** @brief @p manager 의 유닛을 평가하는 시스템을 만듭니다(서비스 레지스트리가 매니저마다 부른다). 의존 핸들은 이 매니저로 해석합니다. */
         explicit AnimationSubsystem( GameObjectManager& manager );
@@ -748,7 +745,7 @@ namespace sw
         const AnimationComponentPartition& getActiveComponents() const { return _componentActive; }
         /** @brief 평가한 프레임 수입니다. */
         uint64 getFrameIndex() const { return _frameIndex; }
-        /** @brief 시간이 흐른 프레임만 센 수입니다 — 갱신 주기(`TickTurn::isOnFrame`)의 기준이다. 일시 정지한 프레임을 세면 로딩 길이에 따라 먼 캐릭터의 갱신 시점이 갈린다. */
+        /** @brief 시간이 흐른 프레임만 센 수입니다 — 갱신 주기(`TickSchedule::isOnFrame`)의 기준이다. 일시 정지한 프레임을 세면 로딩 길이에 따라 먼 캐릭터의 갱신 시점이 갈린다. */
         uint64 getUpdateFrame() const { return _updateFrame; }
         /** @brief 갱신 주기의 위상을 등록한 순서로 하나 냅니다 — 같은 주기의 유닛이 프레임마다 고르게 나뉘고, 같은 씬이면 늘 같은 값이다(핸들 번호는 앞서 돈 씬에 달렸다). */
         uint32 takeUpdatePhase() { return _nextUpdatePhase++; }
@@ -844,6 +841,7 @@ namespace sw
         AnimationComponentPartition                 _componentAll;               ///< 모든 유닛의 성분이다(평가 순서 — 외톨이 해제는 지름길로 뺀다)
         AnimationComponentPartition                 _componentActive;            ///< 이번 프레임에 일하는 유닛의 성분별 구간이다(`collectActiveMeshes` 가 채운다). 단계를 처리하는 유닛 전부다
         vector<uint8>                               _listScratchActive;          ///< `_componentAll` 칸마다 이번 프레임에 일하는지다(`collectActiveMeshes`, 재사용)
+        vector<uint8>                               _listScratchFinish;          ///< `_componentActive` 칸마다 마무리할 일이 있는지다(포즈 잡의 워커가 캡처 뒤에 적는다, 재사용)
         unique_ptr<SkeletonBoneLODMaskCache>        _pBoneLODMaskCache;          ///< 유닛이 함께 쓰는 본 LOD 마스크
         AnimationOrderedList<IAnimationLODClient>   _lodClientList;              ///< LOD 클라이언트(등록 순서 — 판정 · 예산 순서)
         LODViewSet                                  _lodViews;                   ///< 판정에 쓰는 뷰들과 대기 뷰(`setLODViews` · `setPendingLODView`)
@@ -883,7 +881,7 @@ namespace sw
         uint8                                       _bCrowdInUse;         ///< 이번 프레임의 일하는 유닛 중 군중을 켰거나 쓰는 것이 있다(`collectActiveMeshes`)
 
     private:
-        /** @brief LOD 클라이언트 등록의 구독입니다(목록이 O(1) 순서 보존 목록이라 `RegistrationList::addSubscribed` 가 아니다). 풀리면 `releaseLODClient` 가 불린다. 맨 끝 멤버라 먼저 사라져 남은 구독을 무효화한다. */
+        /** @brief LOD 클라이언트 등록의 구독입니다(목록이 O(1) 순서 보존 목록이라 `RegistrationList::subscribe` 가 아니다). 풀리면 `releaseLODClient` 가 불린다. 맨 끝 멤버라 먼저 사라져 남은 구독을 무효화한다. */
         SubscriptionList<IAnimationLODClient*> _lodClientSubscriptions{ SW_DELEGATE_METHOD( SubscriptionList<IAnimationLODClient*>::ReleaseFunction, &AnimationSubsystem::releaseLODClient, this ) };
     };
 } // namespace sw

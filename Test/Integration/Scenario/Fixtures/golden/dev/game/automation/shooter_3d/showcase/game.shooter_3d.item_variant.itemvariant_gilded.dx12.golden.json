@@ -1,0 +1,16 @@
+{
+    "scenario": "dev/game/automation/shooter_3d/showcase/item_variant.scenario.xml",
+    "backend": "dx12",
+    "platform": "windows",
+    "commit": "fb441d8eb542f65a1d25586fc97b861ac03a4647-dirty",
+    "recordedUnixMs": 1798303441632,
+    "reason": "missing",
+    "width": 160,
+    "height": 168,
+    "previousDifference": null,
+    "limits": {
+        "maxDifferingFraction": 0.01,
+        "maxMeanDistance": 0.005,
+        "maxDeepRegionPixels": 16
+    }
+}

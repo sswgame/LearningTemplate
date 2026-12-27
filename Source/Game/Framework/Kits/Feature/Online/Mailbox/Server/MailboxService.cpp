@@ -15,7 +15,7 @@
 #include "Game/Framework/Runtime/Online/Identity/AccountIdentity.h"
 #include "Game/Framework/Runtime/Online/Identity/Server/IOfflinePushSink.h"
 #include "Game/Framework/Runtime/Online/Ledger/LedgerTransferRequest.h"
-#include "Game/Framework/Runtime/Online/Mail/Server/ServiceMail.h"
+#include "Game/Framework/Runtime/Online/Mail/Server/ServiceMailStore.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceStore.h"
 
 namespace sw
@@ -37,8 +37,9 @@ namespace sw
             Duration                    _claimedRetention{};
             int32                       _maxClaimAllCount{ 0 };
             int32                       _maxClaimAllScanCount{ 0 };
+            uint64                      _issueSeed{ 0 }; ///< 받기가 발행하는 장비 개체의 보안 난수. 저장소 재시도 바깥에서 한 번 뽑는다
             // 아래는 소포가 쓴다. 정책은 복사본이고 포인터는 서버 조립보다 오래 사는 포트다
-            MailboxParcelPolicy      _parcel{};
+            MailboxParcelSettings    _parcel{};
             const IAccountNameIndex* _pNameIndex{ nullptr };
             const IAccountBlockList* _pBlockList{ nullptr };
             uint64                   _keyHigh{ 0 };
@@ -47,7 +48,7 @@ namespace sw
         };
 
         /** @brief 메서드마다의 저장 함수입니다. 오버로드라 표에 메서드를 더하고 줄을 빠뜨리면 컴파일되지 않습니다. */
-        struct MailboxStoreCall
+        struct MailboxStoreJobs
         {
             static MailboxServiceResult run( MailboxMethod::List, IServiceStoreConnection& connection, const MailboxListRequest& request, const MailboxCallInput& input, MailboxListReply& outReply )
             {
@@ -69,6 +70,7 @@ namespace sw
                 claimInput._now                          = input._now;
                 claimInput._claimedRetention             = input._claimedRetention;
                 claimInput._kind                         = request._kind;
+                claimInput._issueSeed                    = input._issueSeed;
                 const MailboxServiceResult serviceResult = MailboxStoreLogic::claim( connection, claimInput, input._policy, outReply );
                 outReply._result                         = serviceResult._result;
                 return serviceResult;
@@ -76,7 +78,8 @@ namespace sw
 
             static MailboxServiceResult run( MailboxMethod::ClaimAll, IServiceStoreConnection& connection, const OnlineNoBody& /*request*/, const MailboxCallInput& input, MailboxClaimReply& outReply )
             {
-                return MailboxStoreLogic::claimAll( connection, input._accountID, input._now, input._claimedRetention, input._maxClaimAllCount, input._maxClaimAllScanCount, input._policy, outReply );
+                return MailboxStoreLogic::claimAll( connection, input._accountID, input._now, input._claimedRetention, input._issueSeed, input._maxClaimAllCount, input._maxClaimAllScanCount,
+                                                    input._policy, outReply );
             }
 
             static MailboxServiceResult run( MailboxMethod::Delete, IServiceStoreConnection& connection, const MailboxMailRequest& request, const MailboxCallInput& input, MailboxResultReply& outReply )
@@ -110,10 +113,7 @@ namespace sw
         };
 
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     MailboxService::MailboxService()
         : _listCampaign{}
         , _settings{}
@@ -121,6 +121,7 @@ namespace sw
         , _presenceFinds{}
         , _arrExpiredCounter{}
         , _now{ 0 }
+        , _sweepPass{}
         , _sweepJob{}
         , _campaignJob{}
         , _notificationJob{}
@@ -134,7 +135,7 @@ namespace sw
 
     bool MailboxService::initialize( ServiceStore& store, const ILedgerPolicy& ledgerPolicy, const MailboxServiceDesc& settings, MetricRegistry& metricRegistry )
     {
-        if ( ConfigRangeUtil::acceptRanges( static_cast<const MailboxDeliveryPolicy&>( settings ), "MailboxService (mailbox kit _delivery)" ) == false )
+        if ( ConfigRangeUtil::validateRanges( static_cast<const MailboxDeliverySettings&>( settings ), "MailboxService (mailbox kit _delivery)" ) == false )
             return false;
         if ( settings._claimedRetention <= Duration::zero() )
         {
@@ -147,7 +148,7 @@ namespace sw
                              settings._maxClaimAllCount, settings._maxClaimAllScanCount );
             return false;
         }
-        if ( ConfigRangeUtil::acceptRanges( settings._parcel, "MailboxService (mailbox kit _parcel)" ) == false )
+        if ( ConfigRangeUtil::validateRanges( settings._parcel, "MailboxService (mailbox kit _parcel)" ) == false )
             return false;
         const bool bTimingValid = settings._parcel._retention > Duration::zero() && settings._parcel._deliveryDelay >= Duration::zero();
         if ( bTimingValid == false || LedgerAssetID::isValid( settings._parcel._feeCurrency ) == false )
@@ -188,7 +189,7 @@ namespace sw
 
     void MailboxService::shutdown()
     {
-        _store.flushUntilIdle( [this]()
+        _store.flushUntilIdle( [this]
         { return isIdle(); } );
         _calls.abandonAll();
         setReady( false );       // 저장소를 놓은 뒤 온 요청이 빈 저장소로 가지 않게 한다
@@ -215,10 +216,10 @@ namespace sw
         if ( _sweepJob.tryStart( now ) )
         {
             const int32 batchCount = _settings._sweepBatchCount;
-            _store.submit( [now, batchCount]( IServiceStoreConnection& connection )
+            _store.submit( [now, batchCount, pass = _sweepPass]( IServiceStoreConnection& connection )
             {
                 MailboxSweepStats stats;
-                MailboxStoreLogic::sweepExpired( connection, now, batchCount, stats );
+                MailboxStoreLogic::sweepExpired( connection, now, batchCount, pass, stats );
                 return stats;
             }, [this]( const MailboxSweepStats& stats, ServiceStoreCompletion completion )
             { completeSweep( stats, completion ); } );
@@ -229,7 +230,7 @@ namespace sw
             _store.submit( [now, batchCount]( IServiceStoreConnection& connection )
             {
                 ServiceStoreRead<vector<ServiceMailNotification>> read;
-                read._result = ServiceMail::claimNotifications( connection, now, batchCount, read._value );
+                read._result = ServiceMailStore::claimNotifications( connection, now, batchCount, read._value );
                 return read;
             }, [this]( ServiceStoreRead<vector<ServiceMailNotification>>& read )
             { completeNotifications( read._result, read._value ); } );
@@ -274,7 +275,7 @@ namespace sw
     {
         // 계정은 찾기 결과가 아니라 맡길 때 잡은 값이다. 결과의 계정 id 는 접속해 있지 않으면 0 이라 기기 푸시가 나가지 않았다
         const bool bOnOtherServer = result.isOnline() && _presenceFinds.hasPresence();
-        if ( bOnOtherServer && _presenceFinds.getPresence()->sendRemotePush( accountID, MailboxPushName::NewMail, newMail ) )
+        if ( bOnOtherServer && _presenceFinds.getPresence()->sendRemotePush( accountID, MailboxPushID::NewMail, newMail ) )
             return; // 다른 서버에 붙어 있다
         // 찾기 실패(접속 여부를 모름)도 기기 푸시로 알린다. 접속해 있었다면 한 번 더 받을 뿐이고, 알림 기록은 이미 가져와 다시 돌지 않는다
         sendOfflinePush( accountID );
@@ -321,6 +322,8 @@ namespace sw
         input._claimedRetention     = _settings._claimedRetention;
         input._maxClaimAllCount     = _settings._maxClaimAllCount;
         input._maxClaimAllScanCount = _settings._maxClaimAllScanCount;
+        if constexpr ( std::is_same_v<TMethod, MailboxMethod::Claim> || std::is_same_v<TMethod, MailboxMethod::ClaimAll> )
+            input._issueSeed = SecureRandom::nextUint64();
         if constexpr ( std::is_same_v<TMethod, MailboxMethod::List> )
         {
             if ( request._cursor.empty() ) // 캠페인은 첫 페이지 앞에 끼운다
@@ -340,9 +343,9 @@ namespace sw
         {
             MailboxCallDone<typename TMethod::Reply> done;
             if constexpr ( std::is_same_v<TMethod, MailboxMethod::ReturnParcel> )
-                done._serviceResult = MailboxStoreCall::run( TMethod{}, connection, request, input, done._reply, done._listChange );
+                done._serviceResult = MailboxStoreJobs::run( TMethod{}, connection, request, input, done._reply, done._listChange );
             else
-                done._serviceResult = MailboxStoreCall::run( TMethod{}, connection, request, input, done._reply );
+                done._serviceResult = MailboxStoreJobs::run( TMethod{}, connection, request, input, done._reply );
             return done;
         }, [this, call, accountID = context._accountID]( const MailboxCallDone<typename TMethod::Reply>& done )
         {
@@ -368,6 +371,7 @@ namespace sw
     void MailboxService::completeSweep( const MailboxSweepStats& stats, ServiceStoreCompletion completion )
     {
         _sweepJob.finish();
+        _sweepPass             = stats._pass;
         const int32 arrCount[] = { stats._discardedCount, stats._returnedCount, stats._removedCount };
         for ( int32 actionIndex = 0; actionIndex < static_cast<int32>( SW_COUNT_OF( arrCount ) ); ++actionIndex )
         {
@@ -376,16 +380,16 @@ namespace sw
         }
         if ( _settings._pBalanceNotification != nullptr )
             _settings._pBalanceNotification->notifyChanges( stats._listChange ); // 돌려받은 계정이 접속해 있으면 지갑이 바로 맞는다
-        if ( stats._failedCount > 0 && completion.isCancelled() == false )       // 종료 때문에 취소된 정리는 경고하지 않는다
-            SW_LOG_WARNING_ID( "MailboxService.MailSweepLeftExpired", "Mail sweep left %# expired mails for the next pass", stats._failedCount );
-        if ( stats._bMore == SW_TRUE )
+        if ( _sweepPass.hasMore() )
         {
-            _sweepJob.request(); // 상한까지 채웠으므로 다음 틱에 바로 다시 정리한다
+            _sweepJob.request(); // 바퀴가 남았으므로 다음 틱에 바로 잇는다
             return;
         }
+        if ( _sweepPass._failedCount > 0 && completion.isCancelled() == false ) // 종료 때문에 취소된 정리는 경고하지 않는다
+            SW_LOG_WARNING_ID( "MailboxService.MailSweepLeftExpired", "Mail sweep left %# expired mails for the next pass", _sweepPass._failedCount );
         ScheduledRun run;
         if ( _sweepJob.takeHeldRun( run ) )
-            _settings._pScheduler->completeRun( run, stats._failedCount == 0 ); // 남은 것이 있으면 실패로 적어 다음 회차가 다시 본다
+            _settings._pScheduler->completeRun( run, _sweepPass._failedCount == 0 ); // 남은 것이 있으면 실패로 적어 다음 회차가 다시 본다
     }
 
     void MailboxService::completeCampaignRefresh( ServiceStoreResult result, vector<ServiceMailCampaign>& inoutListCampaign, ServiceStoreCompletion completion )
@@ -405,9 +409,5 @@ namespace sw
         }
     }
 
-} // namespace sw
-
-namespace sw
-{
     const OnlinePushRelayEntry kMailboxNewMailRelay{ "Mailbox.NewMail", MailboxMethod::NewMail{}, MailboxProtocol::MessageTypes{} };
 } // namespace sw

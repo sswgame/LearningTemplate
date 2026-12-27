@@ -71,7 +71,7 @@ SW_TEST_CASE( LawCustodyTest, SurrenderServeEscapeAndBail )
     SW_EXPECT_EQUAL( 2, custody.serveDays( kPrisonerID, 1 ) );
 
     SW_REQUIRE_TRUE( custody.escape( kPrisonerID, law ) );
-    SW_EXPECT_TRUE( custody.findStage( kPrisonerID ) == CustodyStage::Free );
+    SW_EXPECT_TRUE( custody.findStage( kPrisonerID ) == CustodyPhase::Free );
     SW_EXPECT_EQUAL( 30, law.getBounty( region ) );
 
     SW_EXPECT_EQUAL( 2, custody.arrest( kPrisonerID, region, law ) );
@@ -81,7 +81,7 @@ SW_TEST_CASE( LawCustodyTest, SurrenderServeEscapeAndBail )
     wallet.setBalance( catalog.getCurrency(), 100 );
     SW_EXPECT_TRUE( custody.payBail( kPrisonerID, wallet ) == CustodyBailResult::Ok );
     SW_EXPECT_EQUAL( 25, static_cast<int32>( wallet.getBalance( catalog.getCurrency() ) ) );
-    SW_EXPECT_TRUE( custody.findStage( kPrisonerID ) == CustodyStage::Free );
+    SW_EXPECT_TRUE( custody.findStage( kPrisonerID ) == CustodyPhase::Free );
 }
 
 SW_TEST_CASE( LawCustodyTest, OnlySentLawmenWatch )
@@ -103,6 +103,20 @@ SW_TEST_CASE( LawCustodyTest, OnlySentLawmenWatch )
     listWitness[1]._bLawman = SW_FALSE;
     law.updateSeenByLaw( region, float3{}, listWitness, AlwaysSight{} );
     SW_EXPECT_FALSE( law.isSeenByLaw( region ) ); // 시민은 쫓지 않는다
+
+    // 번호가 앞선 순찰이 멀리 있어도, 가까이 온 보안관이 보면 법이 본 것이다
+    const LawPerceptionSight sight{ AIPerceptionSettings{}, nullptr };
+    listWitness[0]._id       = 1;
+    listWitness[0]._bLawman  = SW_TRUE;
+    listWitness[0]._position = float3{ 100.0f, 0.0f, 0.0f };
+    listWitness[1]._id       = 2;
+    listWitness[1]._bLawman  = SW_TRUE;
+    listWitness[1]._position = float3{ 0.0f, 0.0f, -5.0f };
+    law.updateSeenByLaw( region, float3{}, listWitness, sight );
+    SW_EXPECT_TRUE( law.isSeenByLaw( region ) );
+    listWitness[1]._forward = float3{ 0.0f, 0.0f, -1.0f };
+    law.updateSeenByLaw( region, float3{}, listWitness, sight );
+    SW_EXPECT_FALSE( law.isSeenByLaw( region ) );
 }
 
 SW_TEST_CASE( LawCustodyTest, IndefiniteCaptivity )
@@ -113,9 +127,9 @@ SW_TEST_CASE( LawCustodyTest, IndefiniteCaptivity )
     Wallet       wallet;
     wallet.setBalance( catalog.getCurrency(), 1000 );
     SW_REQUIRE_TRUE( custody.capture( kPrisonerID, hashed_string{ "keep" } ) ); // 동료 · 몬스터처럼 형기 없이 가둔다
-    SW_EXPECT_TRUE( custody.findStage( kPrisonerID ) == CustodyStage::Jailed );
+    SW_EXPECT_TRUE( custody.findStage( kPrisonerID ) == CustodyPhase::Jailed );
     custody.serveDays( kPrisonerID, 100 );
-    SW_EXPECT_TRUE( custody.findStage( kPrisonerID ) == CustodyStage::Jailed );
+    SW_EXPECT_TRUE( custody.findStage( kPrisonerID ) == CustodyPhase::Jailed );
     SW_EXPECT_TRUE( custody.payBail( kPrisonerID, wallet ) == CustodyBailResult::NoBail );
     SW_EXPECT_TRUE( custody.release( kPrisonerID ) );
 }
@@ -151,7 +165,7 @@ SW_TEST_CASE( LawCustodyTest, StateRemapsObjectIDs )
     LawState     loadedLaw{ catalog };
     SW_REQUIRE_TRUE( loadedCustody.readState( reading ) );
     SW_REQUIRE_TRUE( loadedLaw.readState( reading ) );
-    SW_EXPECT_TRUE( loadedCustody.findStage( 107 ) == CustodyStage::Jailed );
+    SW_EXPECT_TRUE( loadedCustody.findStage( 107 ) == CustodyPhase::Jailed );
 
     vector<uint64> listAfter;
     Archive        again;

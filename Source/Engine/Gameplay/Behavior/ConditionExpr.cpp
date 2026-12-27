@@ -16,8 +16,6 @@
 #include "Foundation/Reflection/ReflectionValidation.h"
 #include "Foundation/Reflection/TypeInfo.h"
 
-#include <cmath>
-
 namespace sw
 {
     namespace
@@ -346,7 +344,7 @@ namespace sw
 
             static bool isTrue( float64 value )
             {
-                return value != 0.0 && std::isnan( value ) == false;
+                return value != 0.0 && MathUtil::isNan( value ) == false;
             }
 
             static float64 toNumber( bool bValue )
@@ -379,15 +377,9 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     SW_DEFINE_LOCKED_REGISTRATION_LIST( ConditionEntry::getEntries, const ConditionEntry, "ConditionRegistry", RegistrationOrder::Insertion )
-} // namespace sw
 
-namespace sw
-{
     ConditionExpr::ConditionExpr()
         : _listInstruction{}
         , _listArgs{}
@@ -457,6 +449,7 @@ namespace sw
         // 명령열은 파서가 만들어 연산마다 피연산자가 먼저 쌓이고 깊이는 `canFitStack` 이 봤다. 분석기는 그 불변을 몰라 빈 칸 읽기를 보므로 칸을 0 으로 시작한다.
         float64 arrStack[kMaxStack]{};
         int32   top = 0;
+        // NOLINTBEGIN(clang-analyzer-security.ArrayBound): 같은 불변이다. 명령열을 짓는 셋(`tryCompile` · `appendCompare` · `appendCall`)이 연산 앞에 피연산자를 쌓아 스택 밑을 읽는 명령열은 생기지 않는다
         for ( const ConditionInstruction& instruction : _listInstruction )
         {
             switch ( instruction._opCode )
@@ -517,6 +510,7 @@ namespace sw
             }
         }
         return arrStack[top - 1];
+        // NOLINTEND(clang-analyzer-security.ArrayBound)
     }
 
     bool ConditionExpr::evaluate( const GameplayContext& context ) const

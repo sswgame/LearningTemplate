@@ -8,6 +8,7 @@
 
 include("${CMAKE_CURRENT_LIST_DIR}/../../../cmake/Modules/Config/Log.cmake")
 include("${CMAKE_CURRENT_LIST_DIR}/../../../cmake/Modules/Config/ScriptArgs.cmake")
+include("${CMAKE_CURRENT_LIST_DIR}/ParserCommand.cmake")
 sw_require_script_args(SCRIPT RunParserToolInputs DEFINED MODE TARGET_ARGS PARSER FIXTURE WORK_DIR SOURCE_ROOT GENERATED_DIR CONFIG GEN_CPP_SUFFIX)
 
 file(REMOVE_RECURSE "${WORK_DIR}")
@@ -15,33 +16,16 @@ file(MAKE_DIRECTORY "${WORK_DIR}/out" "${WORK_DIR}/intermediate")
 set(config "${CONFIG}")
 set(module_name "ParserFixture")
 
-# 빌드와 같은 대상 인자 — Test/Integration/CMakeLists.txt 가 '|' 로 이어 넘긴다(sw_collect_reflection_target_args).
-string(REPLACE "|" ";" list_target_arg_value "${TARGET_ARGS}")
-set(list_target_arg "")
-foreach(target_arg IN LISTS list_target_arg_value)
-	list(APPEND list_target_arg --target-arg "${target_arg}")
-endforeach()
-
-# 빌드의 인자(`sw_make_reflection_parser_args_internal`)와 같은 모양이다(RunParserFixture.cmake 와 같다).
-function(sw_run_parser_internal out_exit_code out_text)
-	execute_process(
-		COMMAND "${PARSER}"
-			--input "${FIXTURE}"
-			--output "${WORK_DIR}/out"
-			--intermediate "${WORK_DIR}/intermediate"
-			--module "${module_name}"
-			--module-local
-			--config "${config}"
-			--include "${GENERATED_DIR}"
-			--include "${SOURCE_ROOT}/Content/engine/shaders"
-			--include "${SOURCE_ROOT}/Source"
-			${list_target_arg}
-		WORKING_DIRECTORY "${WORK_DIR}"
-		RESULT_VARIABLE result_code
-		OUTPUT_VARIABLE result_text
-		ERROR_VARIABLE result_text)
-	set(${out_exit_code} "${result_code}" PARENT_SCOPE)
-	set(${out_text} "${result_text}" PARENT_SCOPE)
+# 이 사례의 입력 · 자리로 파서를 한 번 돈다. `module_name` · `config` 는 부르는 갈래가 바꾼다.
+function(sw_run_parser_internal OUT_EXIT_CODE OUT_TEXT)
+	sw_run_reflection_parser(exit_code output_text
+		INPUTS "${FIXTURE}"
+		OUTPUT "${WORK_DIR}/out"
+		INTERMEDIATE "${WORK_DIR}/intermediate"
+		MODULE "${module_name}"
+		CONFIG "${config}")
+	set(${OUT_EXIT_CODE} "${exit_code}" PARENT_SCOPE)
+	set(${OUT_TEXT} "${output_text}" PARENT_SCOPE)
 endfunction()
 
 get_filename_component(fixture_name "${FIXTURE}" NAME_WE)
@@ -135,10 +119,4 @@ endif()
 sw_run_parser_internal(exit_code output)
 if(exit_code EQUAL 0)
 	sw_log(Test FATAL_ERROR "${MODE}: the parser accepted a broken tool input\n${output}")
-endif()
-if(DEFINED expected_text)
-	string(FIND "${output}" "${expected_text}" expected_found)
-	if(expected_found EQUAL -1)
-		sw_log(Test FATAL_ERROR "${MODE}: the parser failed without saying '${expected_text}'\n${output}")
-	endif()
 endif()

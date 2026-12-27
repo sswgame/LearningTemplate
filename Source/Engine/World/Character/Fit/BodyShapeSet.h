@@ -67,10 +67,7 @@ namespace sw
 
         bool operator==( const BoneProportionEntry& other ) const { return _bone == other._bone && _scale == other._scale && _offset == other._offset && _rotation == other._rotation; }
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 본 비율 보정 모음입니다(본별 스케일과 오프셋이며, 애니메이션 위의 가산 층입니다). */
     class SW_API BoneProportion
     {
@@ -106,10 +103,7 @@ namespace sw
     private:
         vector<BoneProportionEntry> _listEntry;
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 축의 한쪽(양쪽 또는 음쪽) 끝에서 적용하는 모프와 본 비율입니다. */
     REFLECT()
     struct SW_API BodyShapeAxisSide
@@ -120,10 +114,7 @@ namespace sw
         hashed_string               _morph{};
         vector<BoneProportionEntry> _listBone{};
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 체형 축 하나(슬라이더)입니다. 값이 `_max` 면 양쪽이 1, `_min` 이면 음쪽이 1 입니다(0 은 기본 체형). */
     REFLECT()
     struct SW_API BodyShapeAxis
@@ -144,10 +135,7 @@ namespace sw
         PROPERTY( Min = 0.01 )
         float32 _response{ 1.0f };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 체형 축 데이터 루트(`<BodyShapeSet>`)의 칸입니다. */
     REFLECT()
     struct SW_API BodyShapeSetParams
@@ -158,30 +146,31 @@ namespace sw
         PROPERTY()
         hashed_string _footLiftAxis{};
     };
-} // namespace sw
 
-namespace sw
-{
+    /** @brief 이 스켈레톤이 받지 않는 채널(`<Unsupported>`) 한 줄의 칸입니다. */
+    REFLECT()
+    struct SW_API BodyShapeUnsupportedDef
+    {
+        REFLECT_BODY();
+
+        PROPERTY()
+        hashed_string _name{};
+    };
+
     /** @brief 축 하나의 값입니다(외형 프리셋이나 슬라이더가 줍니다). */
     struct BodyShapeValue
     {
         hashed_string _axis{};
         float32       _value{ 0.0f };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 모프 대상 하나의 가중치입니다. */
     struct BodyMorphWeight
     {
         hashed_string _morph{};
         float32       _weight{ 0.0f };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 체형 축 데이터 에셋입니다. */
     class SW_API BodyShapeSet
     {
@@ -189,7 +178,7 @@ namespace sw
 
     public:
         /** @brief 이 데이터 종류입니다(등록은 `CharacterDataCache.cpp` 의 캐시 등록 줄이 로더를 더한다). 타입 있는 참조 `AssetRef<BodyShapeSet>` 는 경로 규칙으로 가른다. */
-        static constexpr AssetTypeDef kAssetType = AssetTypeDef::makeDataFile( "bodyshape", AssetPathRule{ {}, {}, ".bodyshape.xml" }, {} );
+        static constexpr AssetTypeDesc kAssetType = AssetTypeDesc::makeDataFile( "bodyshape", AssetPathRule{ {}, {}, ".bodyshape.xml" }, {} );
 
         /** @brief XML 텍스트에서 읽습니다. 모르는 속성이나 원소, 겹친 축은 오류입니다. */
         [[nodiscard]] bool loadFromDetachedText( string_view xmlText, string_view sourceName );

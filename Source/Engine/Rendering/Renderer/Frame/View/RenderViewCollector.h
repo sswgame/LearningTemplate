@@ -20,11 +20,12 @@ namespace sw
     class CameraComponent;
     class GameObjectManager;
 
-    /** @brief `RenderViewCollector::collectExtraViews` 의 진단 값입니다(감시 값 `RenderView.HiddenCount` · `RenderView.OverflowCount`). */
+    /** @brief `RenderViewCollector::collectExtraViews` 의 진단 값입니다(감시 값 `RenderView.HiddenCount` · `RenderView.OverflowCount` · `RenderView.DrawnCount`). */
     struct RenderViewCollectResult
     {
         uint32 _hiddenCount{ 0 };   ///< 보임 판정으로 쉰(화면 밖 · 가려짐 · 너무 작음) 추가 뷰 수
         uint32 _overflowCount{ 0 }; ///< 자리(`RenderSettings::_maxExtraViewCount`)를 얻지 못해 이번 프레임 목록에서 빠진 추가 뷰 수
+        uint32 _drawnCount{ 0 };    ///< 갱신 주기 · 예산까지 지나 이번 프레임에 그리는 추가 뷰 수
     };
 
     /**
@@ -43,7 +44,7 @@ namespace sw
         /// 자동 렌더 배율을 쓰지 않는 경로(캡처: 초상화 · 반사 프로브 굽기)가 넘기는 값입니다. 프레임 시계가 없고 출력이 결정적이어야 해 배율을 곱하지 않는다.
         static constexpr float32 kCaptureAutoScale = 1.0f;
 
-        /** @brief 주 시점 카메라의 출력 설정입니다(사각형, 배율, 끌 기능). @p autoScale 은 자동 렌더 배율(`RenderScaleAdjuster`, 꺼졌거나 쓰지 않는 경로는 1)이다. 컷 표시는 여기서 읽고 지웁니다(`CameraComponent::consumeCut`). nullptr 이면 기본값입니다. */
+        /** @brief 주 시점 카메라의 출력 설정입니다(사각형, 배율, 끌 기능). @p autoScale 은 자동 렌더 배율(`DynamicResolutionController`, 꺼졌거나 쓰지 않는 경로는 1)이다. 컷 표시는 여기서 읽고 지웁니다(`CameraComponent::consumeCut`). nullptr 이면 기본값입니다. */
         static RenderViewSettings makeMainSettings( CameraComponent* pMainCamera, float32 autoScale );
         /** @brief 출력 크기와 사각형의 화면 비율입니다(크기를 모르면 16:9). */
         static float32 computeAspect( const RenderViewSettings& settings, uint32 outputWidth, uint32 outputHeight );

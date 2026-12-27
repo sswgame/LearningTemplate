@@ -4,7 +4,7 @@
  * @details 여러 스레드가 겹쳐 일해도 겹친 구간은 한 번만 센다(구간의 합집합). 일의 시간 합을 세면 병렬 컴파일 넷이 1 초를 4 초로 센다.
  *          자동화의 시나리오 시한이 셰이더 컴파일 시간을 빼는 데 쓴다 — 빈 캐시의 첫 실행이 일하는 중에 시한으로 지지 않게
  *          (언리얼 자동화도 셰이더 컴파일을 기다리는 동안을 테스트 시간으로 보지 않는다: `FShaderCompilingManager::FinishAllCompilation`).
- *          시각은 부르는 쪽이 넘긴다(`SystemMonotonicClock::get().now()`). 테스트가 시각을 고정한다.
+ *          시각은 부르는 쪽이 넘긴다(`MonotonicClock::now()`). 테스트가 시각을 고정한다.
  */
 #pragma once
 #include "Core/Base/Constants.h"
@@ -62,20 +62,20 @@ namespace sw
     };
 
     /**
-     * @class BusyScope
+     * @class ScopedBusyTime
      * @brief 범위 동안 일 하나를 `BusyTimeAccumulator` 에 셉니다(지금 시각은 `SystemMonotonicClock`). 끝을 잊는 길이 없게 begin · end 를 짝짓는다.
      */
-    class BusyScope
+    class ScopedBusyTime
     {
     public:
-        explicit BusyScope( BusyTimeAccumulator& clock )
+        explicit ScopedBusyTime( BusyTimeAccumulator& clock )
             : _clock{ clock }
         {
-            _clock.begin( SystemMonotonicClock::get().now() );
+            _clock.begin( SystemMonotonicClock{}.now() );
         }
-        ~BusyScope() { _clock.end( SystemMonotonicClock::get().now() ); }
-        BusyScope( const BusyScope& )            = delete;
-        BusyScope& operator=( const BusyScope& ) = delete;
+        ~ScopedBusyTime() { _clock.end( SystemMonotonicClock{}.now() ); }
+        ScopedBusyTime( const ScopedBusyTime& )            = delete;
+        ScopedBusyTime& operator=( const ScopedBusyTime& ) = delete;
 
     private:
         BusyTimeAccumulator& _clock;

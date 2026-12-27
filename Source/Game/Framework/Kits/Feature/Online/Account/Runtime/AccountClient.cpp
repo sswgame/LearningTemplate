@@ -17,10 +17,10 @@ namespace sw
     {
         struct AccountClientInternal
         {
-            static bool isGrantOperation( AccountMethodName operation )
+            static bool isGrantOperation( AccountMethodID operation )
             {
-                return operation == AccountMethodName::Login || operation == AccountMethodName::GuestLogin ||
-                       operation == AccountMethodName::PlatformLogin || operation == AccountMethodName::Resume;
+                return operation == AccountMethodID::Login || operation == AccountMethodID::GuestLogin ||
+                       operation == AccountMethodID::PlatformLogin || operation == AccountMethodID::Resume;
             }
 
             /** @brief 계정 클라이언트는 로그인에 빌드 글 · 플랫폼을 싣는다. */
@@ -35,10 +35,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     string AccountClientReply::describeFailure() const
     {
         StringBuilder<constant::buffer::kMax256> builder;
@@ -96,7 +93,7 @@ namespace sw
             _replyBuffer.push( AccountClientReply{} );
             AccountClientReply& reply = _replyBuffer.getLast();
             reply._requestID          = allocateRequestID();
-            reply._operation          = AccountMethodName::Resume;
+            reply._operation          = AccountMethodID::Resume;
             reply._result             = LoginResult::InvalidToken;
             return reply._requestID;
         }
@@ -162,12 +159,12 @@ namespace sw
 
     int32 AccountClient::pollReplies( vector<AccountClientReply>& outListReply )
     {
-        return static_cast<int32>( _replyBuffer.moveAllTo( outListReply ) );
+        return static_cast<int32>( _replyBuffer.takeAll( outListReply ) );
     }
 
     int32 AccountClient::pollEvents( vector<AccountRevokedPush>& outListEvent )
     {
-        return static_cast<int32>( _eventBuffer.moveAllTo( outListEvent ) );
+        return static_cast<int32>( _eventBuffer.takeAll( outListEvent ) );
     }
 
     void AccountClient::makeConnectCredentials( const NetGameTicket& ticket, NetConnectCredentials& outCredentials )
@@ -223,16 +220,16 @@ namespace sw
             return reply;
         }
         reply._result = LoginServiceResult::fail( errorCode );
-        BitReader detail( errorDetail.data(), static_cast<int32>( errorDetail.size() ) );
         if ( errorCode == OnlineError::kUpdateRequired )
         {
+            BitReader           detail( errorDetail.data(), static_cast<int32>( errorDetail.size() ) );
             AccountUpdateDetail updateDetail;
             if ( errorDetail.empty() == false && AccountProtocol::MessageTypes::read( detail, updateDetail ) == LayoutReadResult::Ok )
                 reply._grant._storeURL = std::move( updateDetail._storeURL ); // 상세가 없거나 깨졌으면 상점 주소만 빈다(스키마 해시가 다를 때도 그렇다)
         }
-        else if ( errorCode == OnlineError::kRateLimited && errorDetail.empty() == false )
+        else if ( errorCode == OnlineError::kRateLimited )
         {
-            reply._grant._retryAfter = Duration::fromMilliseconds( detail.readVarUint<int64>() );
+            reply._grant._retryAfter = OnlineError::readRetryAfter( errorDetail.data(), static_cast<int32>( errorDetail.size() ) );
         }
         return reply;
     }
@@ -254,16 +251,16 @@ namespace sw
             if ( bAccountChanged && pServiceClient != nullptr )
                 pServiceClient->notifyAccountChanged();
         }
-        const bool bLinkOperation = reply._operation == AccountMethodName::LinkCredential || reply._operation == AccountMethodName::LinkPlatform;
+        const bool bLinkOperation = reply._operation == AccountMethodID::LinkCredential || reply._operation == AccountMethodID::LinkPlatform;
         if ( bOk && bLinkOperation )
             _identity = reply._grant._identity;
-        const bool bSessionEnding = reply._operation == AccountMethodName::Logout || reply._operation == AccountMethodName::RequestDeletion;
+        const bool bSessionEnding = reply._operation == AccountMethodID::Logout || reply._operation == AccountMethodID::RequestDeletion;
         if ( bOk && bSessionEnding )
         {
             _bLoggedIn = SW_FALSE;
             _token     = LoginSessionToken{};
         }
-        if ( reply._operation != AccountMethodName::Resume )
+        if ( reply._operation != AccountMethodID::Resume )
         {
             _replyBuffer.push( std::move( reply ) );
             return;
@@ -327,5 +324,5 @@ namespace sw
         pServiceClient->releaseSessionRequests( failureCode );
     }
 
-    SW_REGISTER_ONLINE_CLIENT_WITH( AccountClient, &AccountClientInternal::create );
+    SW_GAME_REGISTER_ONLINE_CLIENT_WITH( AccountClient, &AccountClientInternal::create );
 } // namespace sw

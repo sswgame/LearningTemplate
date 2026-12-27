@@ -6,6 +6,7 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/String/Name/hashed_string.h"
 
+#include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Rendering/Graphics/Canvas/CanvasPainter.h"
 #include "Engine/UI/Accessibility/AccessibleInfo.h"
 #include "Engine/UI/Style/UIWidgetSkin.h"
@@ -25,17 +26,14 @@ namespace sw
             static constexpr float32 kArrowBaseWidth = 6.0f;
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     RotatorWidget::RotatorWidget()
         : ChoiceButtonWidget{ TextAlignment::Center, AccessibleRole::SpinButton }
         , _releaseLocalX{ 0.0f }
         , _bHasReleasePoint{ SW_FALSE }
-        , _arrowColor{ UIWidgetSkin::get()._rotator._arrow._color }
+        , _arrowColor{ engine::getSubsystem<UIWidgetSkinSubsystem>().acquireSkin()._rotator._arrow._color }
     {
-        setContentPadding( UIWidgetSkin::get()._rotator._padding );
+        setContentPadding( engine::getSubsystem<UIWidgetSkinSubsystem>().acquireSkin()._rotator._padding );
     }
 
     RotatorWidget::~RotatorWidget() = default;
@@ -92,8 +90,8 @@ namespace sw
         bool bPrevious = false;
         if ( _bHasReleasePoint )
         {
-            const bool bOnLeftArrow = _releaseLocalX < UIWidgetSkin::get()._rotator._arrow._areaWidth;
-            bPrevious               = isRightToLeft() ? ( _releaseLocalX > getGeometry()._size._x - UIWidgetSkin::get()._rotator._arrow._areaWidth ) : bOnLeftArrow;
+            const bool bOnLeftArrow = _releaseLocalX < engine::getSubsystem<UIWidgetSkinSubsystem>().acquireSkin()._rotator._arrow._areaWidth;
+            bPrevious               = isRightToLeft() ? ( _releaseLocalX > getGeometry()._size._x - engine::getSubsystem<UIWidgetSkinSubsystem>().acquireSkin()._rotator._arrow._areaWidth ) : bOnLeftArrow;
         }
         (void)stepSelection( bPrevious ? -1 : 1 );
     }
@@ -102,7 +100,7 @@ namespace sw
     {
         // 양옆 화살표: 가로 막대를 줄여 쌓은 삼각형이다. 항목이 둘보다 적거나 꺼져 있으면 흐리게 그린다.
         using Internal                     = RotatorWidgetInternal;
-        const UIWidgetSkin::Arrow& skin    = UIWidgetSkin::get()._rotator._arrow;
+        const UIWidgetSkin::Arrow& skin    = engine::getSubsystem<UIWidgetSkinSubsystem>().acquireSkin()._rotator._arrow;
         const float2&              size    = getGeometry()._size;
         const bool                 bActive = getChoices().size() >= 2 && isEnabledInHierarchy();
         CanvasBrush                arrow{};

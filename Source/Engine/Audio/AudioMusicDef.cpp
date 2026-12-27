@@ -11,7 +11,7 @@
 #include "Engine/Audio/AudioMixerDef.h"
 #include "Engine/Audio/Interface/AudioPlayableAsset.h"
 #include "Engine/Data/Content/AssetID.h"
-#include "Engine/Data/Content/AssetTypeRegistrar.h"
+#include "Engine/Data/Content/AssetTypeAutoRegister.h"
 #include "Engine/Data/Content/AssetTypeRegistry.h"
 #include "Engine/Data/Serialization/XML/ReflectedXMLFile.h"
 
@@ -104,5 +104,5 @@ namespace sw
     }
 
     /** @brief 오디오 음악 데이터 파일 종류입니다(스키마 테스트가 이 줄로 파일을 읽어 본다). */
-    SW_ASSET_TYPE( AudioMusic, AssetTypeDef::makeDataFile( "audiomusic", AssetPathRule{ {}, {}, AudioMusicAsset::kExtension }, AssetTypeLoader::of<AudioMusicDef>() ) );
+    SW_ASSET_TYPE( AudioMusic, AssetTypeDesc::makeDataFile( "audiomusic", AssetPathRule{ {}, {}, AudioMusicAsset::kExtension }, AssetTypeLoader::of<AudioMusicDef>() ) );
 } // namespace sw

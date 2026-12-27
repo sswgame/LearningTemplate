@@ -7,6 +7,14 @@
 
 namespace sw::editor
 {
+    /** @brief 픽셀 값으로 본 이미지 내용의 종류입니다(`RawImageData::classifyContent`). 선언한 쓰임(`TextureKind`)과 대조한다. */
+    enum class ImageContentKind : uint8
+    {
+        Unknown,   ///< 볼 텍셀이 모자라 가르지 못했다(대부분 투명하거나 검다)
+        NormalMap, ///< 탄젠트 공간 노멀 맵 — 텍셀 벡터가 +Z 쪽 단위 길이 둘레에 모인다
+        Other,     ///< 노멀 맵이 아니다(색 · 마스크 · 데이터)
+    };
+
     /**
      * @struct RawImageData
      * @brief 소스 이미지 파일(PNG/JPG/TGA/BMP 등)에서 디코딩한 4채널(RGBA) 픽셀 버퍼와 원본의 채널 수입니다.
@@ -41,8 +49,19 @@ namespace sw::editor
          */
         void dilateTransparentColor();
 
-        /** @brief @p source 의 R 채널을 이 이미지의 @p targetChannel(0..3) 에 넣습니다. 크기가 다르면 false 이고 아무것도 바꾸지 않습니다(채널 팩). */
-        [[nodiscard]] bool copyChannelFrom( const RawImageData& source, uint32 targetChannel );
+        /** @brief @p source 의 @p sourceChannel(0..3) 을 이 이미지의 @p targetChannel(0..3) 에 넣습니다. 크기가 다르면 false 이고 아무것도 바꾸지 않습니다(채널 팩). */
+        [[nodiscard]] bool copyChannelFrom( const RawImageData& source, uint32 sourceChannel, uint32 targetChannel );
+
+        /** @brief 이중 선형으로 @p width × @p height 크기로 바꾼 사본입니다. 채널마다 따로 섞으며(선형 데이터용) 가장자리는 끝 텍셀을 씁니다. 크기가 같으면 그대로 베낍니다. */
+        [[nodiscard]] RawImageData makeResized( int32 width, int32 height ) const;
+
+        /**
+         * @brief 이 이미지가 탄젠트 공간 노멀 맵인지 픽셀 값으로 가릅니다. 채널 순서는 디코드한 그대로(RGBA)여야 합니다 — 스위즐 · G 반전 앞에 부른다.
+         * @details 이미지 전체에 고르게 놓은 격자(한 변 최대 64 칸)의 텍셀을 벡터(색 × 2 - 1)로 푼다. 투명(알파 0) · 검정 텍셀은 아틀라스 여백이라 빼고, 남은 표본이 4 분의 1 에 못 미치면 `Unknown` 이다.
+         *          -Z 를 보거나 짧은 벡터가 받은 표본의 3 분의 1 을 넘으면 노멀 맵이 아니고, 아니면 받은 표본의 평균 벡터가 +Z 쪽 단위 길이 둘레일 때 노멀 맵이다.
+         *          픽셀 값만 보는 휴리스틱이라 연보라 단색 그림도 노멀 맵으로 본다. 부른 쪽은 결과를 오류가 아니라 알림에 쓴다(`TextureImportRule::isMismatchedContent`).
+         */
+        [[nodiscard]] ImageContentKind classifyContent() const;
 
         /**
          * @brief 이미지 머리만 읽어 크기를 봅니다(디코드하지 않는다). 아래 디코드 셋이 먼저 부른다.

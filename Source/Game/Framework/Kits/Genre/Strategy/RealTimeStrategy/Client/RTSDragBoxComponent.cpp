@@ -49,7 +49,7 @@ namespace sw
         const RTSCommandInputComponent* const pCommandInput   = pDirectorObject != nullptr ? pDirectorObject->getTickSafeComponent<RTSCommandInputComponent>() : nullptr;
         float3                                center{};
         float3                                scale{};
-        const bool                            bShown = pCommandInput != nullptr && pCommandInput->findDragBox( center, scale );
+        const bool                            bShown = pCommandInput != nullptr && pCommandInput->tryGetDragBox( center, scale );
         pMesh->setVisible( bShown );
         if ( bShown == false )
             return;

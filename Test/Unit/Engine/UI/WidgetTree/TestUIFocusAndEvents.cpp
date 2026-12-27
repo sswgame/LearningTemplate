@@ -179,9 +179,9 @@ namespace
     class UIDestroyFlagButton final : public ButtonWidget
     {
     public:
-        explicit UIDestroyFlagButton( bool& outDestroyed )
+        explicit UIDestroyFlagButton( bool& outbDestroyed )
             : ButtonWidget{}
-            , _pDestroyed{ &outDestroyed }
+            , _pDestroyed{ &outbDestroyed }
         {
         }
         ~UIDestroyFlagButton() override { *_pDestroyed = true; }
@@ -294,6 +294,17 @@ SW_TEST_CASE( UINavigationTest, RestoreFocusClimbsThenUsesTheDefaultThenTheScree
     SW_EXPECT_TRUE( UINavigationSolver::findRestoreFocus( grid._tree, grid._pB->getID(), grid._pC->getID() ) == kInvalidWidgetID );
 }
 
+/** @brief [UINavigationTest] 기본 포커스가 자기는 받지 못하는 컨테이너(목록)면 문서에서 앞선 단추가 아니라 그 안의 첫 위젯이다. 빈 컨테이너면 문서 순서의 첫 위젯이다 */
+SW_TEST_CASE( UINavigationTest, RestoreFocusEntersADefaultContainer )
+{
+    UIFocusGrid  grid;
+    CanvasPanel& rows = UITestUtil::addPanel<CanvasPanel>( *grid._pCanvas, UITestUtil::makeCanvasSlot( 0.0f, 150.0f, 200.0f, 50.0f ) );
+    SW_EXPECT_TRUE( UINavigationSolver::findRestoreFocus( grid._tree, kInvalidWidgetID, rows.getID() ) == grid._pA->getID() );
+    const UITestLeaf& row = UITestUtil::addFocusable( rows, "row", 0.0f, 0.0f );
+    grid.layout();
+    SW_EXPECT_TRUE( UINavigationSolver::findRestoreFocus( grid._tree, kInvalidWidgetID, rows.getID() ) == row.getID() );
+}
+
 // 자르는 패널 밖으로 나간 위젯은 후보가 아니다. 스크롤 패널이 자른 것은 옮겨 보이게 하므로 후보다.
 SW_TEST_CASE( UINavigationTest, ClippedOutWidgetsAreNotCandidates )
 {
@@ -309,6 +320,25 @@ SW_TEST_CASE( UINavigationTest, ClippedOutWidgetsAreNotCandidates )
     hidden.setLayoutSlot( UITestUtil::makeCanvasSlot( 0.0f, 0.0f, 50.0f, 50.0f ) );
     (void)UITestUtil::layout( tree, float2{ 500.0f, 200.0f } );
     SW_EXPECT_TRUE( UINavigationSolver::findNextWidget( tree, from.getID(), UINavigationDirection::Right ) == hidden.getID() );
+}
+
+// 스크롤 내용의 다음 줄이 멀어도(꺼진 줄의 틈) 패널 밖 단추보다 먼저다. 내용 끝에서는 밖으로 나간다.
+SW_TEST_CASE( UINavigationTest, ScrollContentComesBeforeWhatIsOutsideTheScrollPanel )
+{
+    WidgetTree       tree;
+    CanvasPanel&     canvas = UITestUtil::setRoot<CanvasPanel>( tree );
+    ScrollPanel&     scroll = UITestUtil::addPanel<ScrollPanel>( canvas, UITestUtil::makeCanvasSlot( 0.0f, 0.0f, 100.0f, 100.0f ) );
+    WidgetLayoutSlot contentSlot;
+    contentSlot._heightOverride = 500.0f;
+    CanvasPanel& content        = UITestUtil::addPanel<CanvasPanel>( scroll, contentSlot );
+    UITestLeaf&  top            = UITestUtil::addFocusable( content, "top", 0.0f, 0.0f );
+    UITestLeaf&  farRow         = UITestUtil::addFocusable( content, "far", 0.0f, 400.0f );
+    UITestLeaf&  apply          = UITestUtil::addFocusable( canvas, "apply", 0.0f, 110.0f );
+    (void)UITestUtil::layout( tree, float2{ 200.0f, 200.0f } );
+    SW_EXPECT_TRUE( UINavigationSolver::findNextWidget( tree, top.getID(), UINavigationDirection::Down ) == farRow.getID() );
+    SW_EXPECT_TRUE( UINavigationSolver::findNextWidget( tree, farRow.getID(), UINavigationDirection::Up ) == top.getID() );
+    farRow.setEnabled( false );
+    SW_EXPECT_TRUE( UINavigationSolver::findNextWidget( tree, top.getID(), UINavigationDirection::Down ) == apply.getID() );
 }
 
 // ---------------------------------------------------------------------- 포커스
@@ -566,7 +596,7 @@ SW_TEST_CASE( UIPointerStateTest, HoverEntersFromTheRootLeavesFromTheLeaf )
     SW_EXPECT_TRUE( scene._log.take() == "leaf:-,root:T,root:B" );
 
     (void)pointer.process( scene._tree, UIEventScene::makeEvent( UIPointerEventKind::Move, 500.0f, 10.0f ) );
-    SW_EXPECT_TRUE( pointer.getHoverTree() == nullptr );
+    SW_EXPECT_TRUE( pointer.findHoverTree() == nullptr );
     SW_EXPECT_TRUE( scene._log.take() == "root:-" );
 }
 
@@ -740,7 +770,7 @@ SW_TEST_CASE( UIPointerStateTest, ClearHoverAndForgetTree )
     (void)scene._log.take();
     pointer.removeTree( scene._tree );
     SW_EXPECT_TRUE( pointer.getCaptureTree() == nullptr );
-    SW_EXPECT_TRUE( pointer.getHoverTree() == nullptr );
+    SW_EXPECT_TRUE( pointer.findHoverTree() == nullptr );
     SW_EXPECT_TRUE( scene._log.take().empty() ); // 알리지 않고 버린다
 }
 
@@ -752,15 +782,15 @@ SW_TEST_CASE( UIPointerStateTest, TreeDestructionReleasesPointerState )
     pScene->_pLeaf->setCaptureOnDown();
     (void)pointer.process( pScene->_tree, UIEventScene::makeEvent( UIPointerEventKind::Down, 10.0f, 10.0f ) );
     SW_REQUIRE_TRUE( pointer.getCaptureTree() == &pScene->_tree );
-    SW_REQUIRE_TRUE( pointer.getHoverTree() == &pScene->_tree );
+    SW_REQUIRE_TRUE( pointer.findHoverTree() == &pScene->_tree );
     pScene.reset();
     SW_EXPECT_TRUE( pointer.getCaptureTree() == nullptr );
-    SW_EXPECT_TRUE( pointer.getHoverTree() == nullptr );
+    SW_EXPECT_TRUE( pointer.findHoverTree() == nullptr );
 
     UIEventScene               scene;
     unique_ptr<UIPointerState> pPointer = make_unique<UIPointerState>();
     (void)pPointer->process( scene._tree, UIEventScene::makeEvent( UIPointerEventKind::Move, 10.0f, 10.0f ) );
-    SW_REQUIRE_TRUE( pPointer->getHoverTree() == &scene._tree );
+    SW_REQUIRE_TRUE( pPointer->findHoverTree() == &scene._tree );
     pPointer.reset(); // 이어서 scene 이 지워질 때 지운 상태를 부르지 않는다
 }
 

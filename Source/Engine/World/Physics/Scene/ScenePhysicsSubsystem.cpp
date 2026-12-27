@@ -20,7 +20,8 @@
 #include "Engine/Diagnostics/Profiling/FrameProfilerSubsystem.h"
 #include "Engine/System/Config/EngineConfig.h"
 #include "Engine/World/Object/Component/Component.h"
-#include "Engine/World/Object/Component/SceneMoveDispatch.h"
+#include "Engine/World/Object/Component/ComponentStableKey.h"
+#include "Engine/World/Object/Component/SceneMoveQueue.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectEvents.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
@@ -28,6 +29,7 @@
 #include "Engine/World/Object/GameObject/Subsystem/ScenePreviewPolicy.h"
 #include "Engine/World/Object/GameObject/Subsystem/SceneSubsystemRegistry.h"
 #include "Engine/World/Object/GameObject/Tick/FixedStepContext.h"
+#include "Engine/World/Object/GameObject/Tick/SceneTimeClocks.h"
 #include "Engine/World/Physics/Collision/PhysicsCastHit.h"
 #include "Engine/World/Physics/Component/BoxCollider2DComponent.h"
 #include "Engine/World/Physics/Component/PhysicsComponent.h"
@@ -43,7 +45,7 @@ namespace sw
 {
     namespace
     {
-        struct ScenePhysicsInternal
+        struct ScenePhysicsSubsystemInternal
         {
             static constexpr uint32 kPhaseCount = static_cast<uint32>( PhysicsComponentPhase::Count );
 
@@ -167,17 +169,14 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     SW_SCENE_SUBSYSTEM( ScenePhysicsSubsystem, Physics, SceneFrameAccess::make( SceneDataKindSet{ SceneDataKind::Transform }, SceneDataKindSet{}, SceneDataKindSet{ SceneDataKind::Structure } ) )
     // 나눠 줄 이벤트는 `ScenePhysicsSubsystem` 가 든다 — 이 서브시스템은 들고 있는 것이 없다.
     SW_SCENE_SUBSYSTEM( ScenePhysicsEventsSubsystem, FlushPostPhysics, SceneFrameAccess::make( SceneDataKindSet{ SceneDataKind::Structure, SceneDataKind::Transform, SceneDataKind::AnimatorState, SceneDataKind::Navigation }, SceneDataKindSet{}, SceneDataKindSet{} ) )
 
     struct ScenePhysicsSubsystem::FloorTracking
     {
-        SceneMoveConsumer         _moves;         ///< 바닥을 물을 바디 · 캐릭터의 움직임(스트리밍하는 동안만 듣는다)
+        SceneMoveListener         _moves;         ///< 바닥을 물을 바디 · 캐릭터의 움직임(스트리밍하는 동안만 듣는다)
         vector<SceneComponent*>   _listMoved{};   ///< 이번 프레임에 움직인 것(재사용)
         vector<PhysicsComponent*> _listMissing{}; ///< 바닥 없는 자리에 있는 것 — 컴포넌트가 자기 자리(`_floorMissingIndex`)를 든다
         uint64                    _serial{ 0 };   ///< 마지막으로 본 바닥 번호(`SceneStreamingSubsystem::getFloorSerial`)
@@ -230,7 +229,13 @@ namespace sw
         , _listStayTarget{}
         , _pContactLog{ make_unique<ContactLog>() }
         , _stepCount{ 0 }
+        , _stepSerial{ 0 }
+        , _worldStepSerial{ 0 }
+        , _listClockTimer{}
+        , _listStepGroup{}
+        , _listFastClock{}
         , _pendingSimulationState3D{}
+        , _pendingComponentSteps{}
         , _mapPendingObjectID{}
         , _pFloor{ make_unique<FloorTracking>( manager ) }
         , _openReadScopeCount{ 0 }
@@ -242,7 +247,6 @@ namespace sw
         , _lastStayListenerID{ 0 }
         , _stayListenerSubscriptions{ make_unique<SubscriptionList<>>( SW_DELEGATE_METHOD( SubscriptionList<>::ReleaseFunction, &ScenePhysicsSubsystem::releaseContactStayListener, this ) ) }
     {
-        static_assert( SW_COUNT_OF( _arrListComponent ) == ScenePhysicsInternal::kPhaseCount, "one component list per PhysicsComponentPhase" );
     }
 
     ScenePhysicsSubsystem::~ScenePhysicsSubsystem()
@@ -324,8 +328,8 @@ namespace sw
                 {
                     _listFloorShape.clear();
                     pComponent->collectStreamingFloorShapes( bodyScale, _listFloorShape );
-                    bSupported = ScenePhysicsInternal::hasFloorBelow( *pComponent, _listFloorShape, bodyPosition, bodyRotation, *pQuery, pSettings->makeGroundQueryLayerMask(),
-                                                                      pSettings->_streamingFloorProbeDistance, _listCastScratch3D );
+                    bSupported = ScenePhysicsSubsystemInternal::hasFloorBelow( *pComponent, _listFloorShape, bodyPosition, bodyRotation, *pQuery, pSettings->makeGroundQueryLayerMask(),
+                                                                               pSettings->_streamingFloorProbeDistance, _listCastScratch3D );
                 }
             }
             pComponent->_bStreamingHeld = bCandidate && bSupported == false;
@@ -376,15 +380,15 @@ namespace sw
     void ScenePhysicsSubsystem::onWorldOriginShifted( const float3& delta )
     {
         if ( _pScene3D != nullptr )
-            _pScene3D->shiftOrigin( delta );
+            _pScene3D->applyWorldOffset( delta );
         if ( _pScene2D != nullptr )
-            _pScene2D->shiftOrigin( float2{ delta._x, delta._y } );
+            _pScene2D->applyWorldOffset( float2{ delta._x, delta._y } );
     }
 
     void ScenePhysicsSubsystem::onSceneCleared()
     {
         // 남은 컴포넌트가 들고 있는 핸들은 씬과 함께 무효가 된다 — 먼저 놓게 한다.
-        for ( uint32 phase = 0; phase < ScenePhysicsInternal::kPhaseCount; ++phase )
+        for ( uint32 phase = 0; phase < ScenePhysicsSubsystemInternal::kPhaseCount; ++phase )
         {
             for ( PhysicsComponent* pComponent : _arrListComponent[phase] )
             {
@@ -405,7 +409,9 @@ namespace sw
         _listCharacterMove3D.clear();
         _bFrameEventsPending = SW_FALSE;
         _stepTimer.reset();
+        _listClockTimer.clear();
         _pendingSimulationState3D.clear(); // 맡긴 상태는 비우기 전의 바디 것이다
+        _pendingComponentSteps.clear();
         _mapPendingObjectID.clear();
     }
 
@@ -414,9 +420,13 @@ namespace sw
         /** @brief 리플레이 키의 물리 몫입니다(`ScenePhysicsSubsystem::writeSimulationState`). 3D 씬 바이트는 백엔드가 쓴 그대로 싣습니다. */
         struct PhysicsSimulationState
         {
-            float32       _accumulator{ 0.0f };
-            uint64        _stepCount{ 0 };
-            vector<uint8> _bytes3D;
+            float32         _accumulator{ 0.0f };
+            uint64          _stepCount{ 0 };
+            vector<uint16>  _listClock; ///< 빠른 객체 시계와 그 누적기의 남은 시간(같은 자리끼리 짝)
+            vector<float32> _listClockAccumulator;
+            vector<uint8>   _bytes3D;
+            vector<uint8>   _componentSteps;  ///< 컴포넌트 스텝 상태(`PhysicsComponentStates` 의 바이트, `PhysicsComponent::serializeStepState`)
+            vector<uint8>   _componentInputs; ///< 컴포넌트 입력 상태(같은 형식, `PhysicsComponent::serializeInputState`)
 
             SW_DECLARE_STATE_IO();
         };
@@ -425,10 +435,136 @@ namespace sw
         {
             io.value( _accumulator );
             io.value( _stepCount );
+            io.list( _listClock );
+            io.list( _listClockAccumulator );
             io.value( _bytes3D );
+            io.value( _componentSteps );
+            io.value( _componentInputs );
+            io.end();
+        }
+
+        /**
+         * @brief 리플레이 키에 싣는 물리 컴포넌트들의 상태 한 갈래입니다(스텝 상태나 입력 상태, `ScenePhysicsSubsystem::writeComponentStates`).
+         * @details 컴포넌트는 (주인 오브젝트 id, 주인 안의 지역 id `ComponentStableKey::getLocalID`)로 짝짓는다 — 스냅숏 복원 뒤에도 같은 열쇠다.
+         *          같은 상태면 같은 바이트여야 키끼리 견줄 수 있어 등록 차례 대신 그 열쇠 차례로 적는다.
+         */
+        struct PhysicsComponentStates
+        {
+            struct Entry
+            {
+                uint64        _objectID{ 0 };
+                uint64        _componentID{ 0 };
+                vector<uint8> _bytes;
+            };
+            vector<Entry> _listEntry;
+
+            SW_DECLARE_STATE_IO();
+        };
+
+        void PhysicsComponentStates::serializeState( StateIO& io )
+        {
+            io.list( _listEntry, []( StateIO& entryIO, Entry& entry )
+            {
+                entryIO.value( entry._objectID );
+                entryIO.value( entry._componentID );
+                entryIO.value( entry._bytes );
+            } );
             io.end();
         }
     } // namespace
+
+    uint64 ScenePhysicsSubsystem::getLastStepSerial( uint16 clock ) const
+    {
+        for ( const ClockStepTimer& clockTimer : _listClockTimer )
+        {
+            if ( clockTimer._clock == clock )
+                return clockTimer._lastStepSerial;
+        }
+        return _worldStepSerial; // 세계보다 빠르지 않은 시계는 모두 세계 묶음이다
+    }
+
+    void ScenePhysicsSubsystem::serializeComponentState( PhysicsComponent& component, bool bInputState, StateIO& io )
+    {
+        if ( bInputState )
+            component.serializeInputState( io );
+        else
+            component.serializeStepState( io );
+    }
+
+    bool ScenePhysicsSubsystem::writeComponentStates( bool bInputState, vector<uint8>& outBytes ) const
+    {
+        PhysicsComponentStates states;
+        Archive                archive; // 컴포넌트마다 새로 만들지 않고 하나에 이어 쓴 뒤 그 컴포넌트가 쓴 구간만 떼어 낸다(정적 바디가 대부분인 씬)
+        for ( const vector<PhysicsComponent*>& listComponent : _arrListComponent )
+        {
+            for ( PhysicsComponent* pComponent : listComponent )
+            {
+                const uint64 begin = archive.getSize();
+                {
+                    StateIO io( archive );
+                    serializeComponentState( *pComponent, bInputState, io );
+                }
+                if ( archive.isOk() == false )
+                    return false;
+                if ( archive.getSize() == begin )
+                    continue; // 실을 것이 없다(정적 · 잠든 바디, 관절)
+                states._listEntry.push_back( PhysicsComponentStates::Entry{ pComponent->getOwner().getObjectID(), ComponentStableKey::getLocalID( pComponent ),
+                                                                            vector<uint8>( archive.getData() + begin, archive.getData() + archive.getSize() ) } );
+            }
+        }
+        VectorUtil::sort( states._listEntry, []( const PhysicsComponentStates::Entry& lhs, const PhysicsComponentStates::Entry& rhs )
+        { return lhs._objectID != rhs._objectID ? lhs._objectID < rhs._objectID : lhs._componentID < rhs._componentID; } );
+        return StateIO::writeBytes( states, outBytes );
+    }
+
+    bool ScenePhysicsSubsystem::restoreComponentStates( bool bInputState, span<const uint8> bytes, const unordered_map<uint64, uint64>& mapObjectID, bool bReport )
+    {
+        PhysicsComponentStates states;
+        if ( StateIO::readBytes( bytes.data(), bytes.size(), states ) == false )
+            return false;
+        // 지금 컴포넌트를 주인 id 로 묶는다. 키의 주인 id 는 복원 표로 옮긴 뒤 짝짓는다(`AnimationSubsystem::restoreSimulationState` 와 같은 길).
+        unordered_map<uint64, vector<PhysicsComponent*>> mapOwnerComponent;
+        for ( const vector<PhysicsComponent*>& listComponent : _arrListComponent )
+        {
+            for ( PhysicsComponent* pComponent : listComponent )
+            {
+                mapOwnerComponent[pComponent->getOwner().getObjectID()].push_back( pComponent );
+            }
+        }
+        for ( const PhysicsComponentStates::Entry& entry : states._listEntry )
+        {
+            const auto mappedIt = mapObjectID.find( entry._objectID );
+            if ( mappedIt == mapObjectID.end() )
+                continue; // 스냅숏이 싣지 않는 오브젝트(일시 오브젝트)라 다시 서지 않았다
+            PhysicsComponent* pFound  = nullptr;
+            const auto        ownerIt = mapOwnerComponent.find( mappedIt->second );
+            if ( ownerIt != mapOwnerComponent.end() )
+            {
+                for ( PhysicsComponent* pComponent : ownerIt->second )
+                {
+                    if ( ComponentStableKey::getLocalID( pComponent ) == entry._componentID )
+                        pFound = pComponent;
+                }
+            }
+            bool bRestored = false;
+            if ( pFound != nullptr )
+            {
+                Archive archive( entry._bytes.data(), entry._bytes.size() );
+                {
+                    StateIO io( archive );
+                    serializeComponentState( *pFound, bInputState, io );
+                }
+                bRestored = archive.isOk() && archive.getRemainingBytes() == 0;
+            }
+            if ( bReport && bRestored == false )
+            {
+                SW_LOG_ERROR_ID( "ScenePhysicsSubsystem.ComponentStateNotRestored",
+                                 "리플레이 키의 물리 컴포넌트 %# 상태(오브젝트 %#, 컴포넌트 %#)를 입히지 못했다 - 그 컴포넌트가 없거나 백엔드 객체가 서지 않았거나 바이트가 맞지 않는다. 재생이 기록과 갈린다",
+                                 bInputState ? "입력" : "스텝", mappedIt->second, entry._componentID );
+            }
+        }
+        return true;
+    }
 
     bool ScenePhysicsSubsystem::writeSimulationState( vector<uint8>& outBytes ) const
     {
@@ -436,8 +572,16 @@ namespace sw
         PhysicsSimulationState state;
         if ( _pScene3D != nullptr && _pScene3D->saveSimulationState( state._bytes3D ) == false )
             return false;
+        const bool bComponentsWritten = writeComponentStates( false, state._componentSteps ) && writeComponentStates( true, state._componentInputs );
+        if ( bComponentsWritten == false )
+            return false;
         state._accumulator = _stepTimer.getAccumulator();
         state._stepCount   = _stepCount;
+        for ( const ClockStepTimer& clockTimer : _listClockTimer )
+        {
+            state._listClock.push_back( clockTimer._clock );
+            state._listClockAccumulator.push_back( clockTimer._timer.getAccumulator() );
+        }
         return StateIO::writeBytes( state, outBytes );
     }
 
@@ -445,41 +589,64 @@ namespace sw
     {
         PhysicsSimulationState state;
         Archive                arch( bytes.data(), bytes.size() );
-        if ( state.readState( arch ) == false || _stepTimer.restoreAccumulator( state._accumulator ) == false )
+        bool                   bRead = state.readState( arch ) && state._listClock.size() == state._listClockAccumulator.size() &&
+                                       _stepTimer.restoreAccumulator( state._accumulator );
+        vector<ClockStepTimer> listClockTimer;
+        for ( size_t index = 0; bRead && index < state._listClock.size(); ++index )
+        {
+            listClockTimer.push_back( ClockStepTimer{ _stepTimer, state._stepCount, state._listClock[index] } );
+            bRead = listClockTimer.back()._timer.restoreAccumulator( state._listClockAccumulator[index] );
+        }
+        // 컴포넌트의 스텝 상태는 여기서 한 번 입힌다 — 첫 물리 프레임 앞의 틱과 상태 해시가 마지막 걸음의 결과(캐릭터 속도)를 읽는다. 바디가 다시 선 뒤 한 번 더 입힌다(`applyPendingSimulationState`).
+        // 입력 상태는 여기서만 입힌다 — 이 뒤의 틱이 쌓는 입력을 덮지 않는다.
+        bRead = bRead && restoreComponentStates( false, span<const uint8>{ state._componentSteps.data(), state._componentSteps.size() }, context._mapObjectID, false );
+        bRead = bRead && restoreComponentStates( true, span<const uint8>{ state._componentInputs.data(), state._componentInputs.size() }, context._mapObjectID, true );
+        if ( bRead == false )
         {
             SW_LOG_ERROR_ID( "ScenePhysicsSubsystem.SimulationStateUnread", "The physics state of the replay key could not be read - the physics is not restored" );
             return false;
         }
         _stepCount                = state._stepCount;
+        _stepSerial               = state._stepCount;
+        _worldStepSerial          = state._stepCount;
+        _listClockTimer           = std::move( listClockTimer );
         _pendingSimulationState3D = std::move( state._bytes3D );
+        _pendingComponentSteps    = std::move( state._componentSteps );
         _mapPendingObjectID       = context._mapObjectID;
         return true;
     }
 
     void ScenePhysicsSubsystem::applyPendingSimulationState()
     {
-        if ( _pendingSimulationState3D.empty() )
+        if ( _pendingSimulationState3D.empty() && _pendingComponentSteps.empty() )
             return;
         vector<uint8> bytes;
         bytes.swap( _pendingSimulationState3D );
+        vector<uint8> componentSteps;
+        componentSteps.swap( _pendingComponentSteps );
         unordered_map<uint64, uint64> mapObjectID = std::move( _mapPendingObjectID );
         _mapPendingObjectID.clear();
-        IPhysicsScene3D* const pScene = getScene3D();
-        if ( pScene == nullptr )
+        if ( bytes.empty() == false )
         {
-            SW_LOG_ERROR_ID( "ScenePhysicsSubsystem.SimulationStateNoScene", "The replay key carries a 3D physics state but there is no 3D physics scene to restore it into" );
-            return;
-        }
-        // 바디의 사용자 값은 주인 오브젝트 id 라 씬 스냅숏의 id 표가 곧 사용자 값 표다.
-        if ( pScene->restoreSimulationState( span<const uint8>{ bytes.data(), bytes.size() }, mapObjectID ) == false )
-            return; // 씬이 까닭을 남겼다. 재생 해시 대조가 갈린 틱에서 멈춘다
-        for ( const vector<PhysicsComponent*>& listComponent : _arrListComponent )
-        {
-            for ( PhysicsComponent* pComponent : listComponent )
+            IPhysicsScene3D* const pScene = getScene3D();
+            if ( pScene == nullptr )
             {
-                pComponent->onSimulationStateRestored( *this );
+                SW_LOG_ERROR_ID( "ScenePhysicsSubsystem.SimulationStateNoScene", "The replay key carries a 3D physics state but there is no 3D physics scene to restore it into" );
+                return;
+            }
+            // 바디의 사용자 값은 주인 오브젝트 id 라 씬 스냅숏의 id 표가 곧 사용자 값 표다.
+            if ( pScene->restoreSimulationState( span<const uint8>{ bytes.data(), bytes.size() }, mapObjectID ) == false )
+                return; // 씬이 까닭을 남겼다. 재생 해시 대조가 갈린 틱에서 멈춘다
+            for ( const vector<PhysicsComponent*>& listComponent : _arrListComponent )
+            {
+                for ( PhysicsComponent* pComponent : listComponent )
+                {
+                    pComponent->onSimulationStateRestored( *this );
+                }
             }
         }
+        // 컴포넌트는 백엔드 객체를 다시 지을 때 스텝 자세를 트랜스폼(두 스텝 사이를 그린 값)에서 잡았다 — 키의 것으로 되돌린다. 바이트는 `restoreSimulationState` 가 이미 읽어 봤다.
+        (void)restoreComponentStates( false, span<const uint8>{ componentSteps.data(), componentSteps.size() }, mapObjectID, true );
     }
 
     void ScenePhysicsSubsystem::registerCollider2D( BoxCollider2DComponent* pCollider )
@@ -586,7 +753,7 @@ namespace sw
             if ( pSystem != nullptr )
                 _pScene3D = pSystem->createScene3D();
             if ( _pScene3D != nullptr )
-                ScenePhysicsInternal::applyStayListeners( *_pScene3D, _mapStayListener );
+                ScenePhysicsSubsystemInternal::applyStayListeners( *_pScene3D, _mapStayListener );
         }
         return _pScene3D.get();
     }
@@ -622,7 +789,7 @@ namespace sw
             if ( pSystem != nullptr )
                 _pScene2D = pSystem->createScene2D();
             if ( _pScene2D != nullptr )
-                ScenePhysicsInternal::applyStayListeners( *_pScene2D, _mapStayListener );
+                ScenePhysicsSubsystemInternal::applyStayListeners( *_pScene2D, _mapStayListener );
         }
         return _pScene2D.get();
     }
@@ -714,22 +881,22 @@ namespace sw
 
     void ScenePhysicsSubsystem::registerBodyOwner( const RigidBodyMotion<PhysicsDimension3D>& owner )
     {
-        ScenePhysicsInternal::registerOwner( _listBodyPoseSlot3D, owner );
+        ScenePhysicsSubsystemInternal::registerOwner( _listBodyPoseSlot3D, owner );
     }
 
     void ScenePhysicsSubsystem::registerBodyOwner( const RigidBodyMotion<PhysicsDimension2D>& owner )
     {
-        ScenePhysicsInternal::registerOwner( _listBodyPoseSlot2D, owner );
+        ScenePhysicsSubsystemInternal::registerOwner( _listBodyPoseSlot2D, owner );
     }
 
     void ScenePhysicsSubsystem::unregisterBodyOwner( const RigidBodyMotion<PhysicsDimension3D>& owner )
     {
-        ScenePhysicsInternal::unregisterOwner( _listBodyPoseSlot3D, owner );
+        ScenePhysicsSubsystemInternal::unregisterOwner( _listBodyPoseSlot3D, owner );
     }
 
     void ScenePhysicsSubsystem::unregisterBodyOwner( const RigidBodyMotion<PhysicsDimension2D>& owner )
     {
-        ScenePhysicsInternal::unregisterOwner( _listBodyPoseSlot2D, owner );
+        ScenePhysicsSubsystemInternal::unregisterOwner( _listBodyPoseSlot2D, owner );
     }
 
     template <typename TDimension>
@@ -784,7 +951,7 @@ namespace sw
         job._pPool     = &pool;
         job._pBody     = buffer._listBody.data();
         job._pPoseSlot = buffer._listPoseSlot.data();
-        job._stepCount = _stepCount;
+        job._stepCount = _stepSerial;
         engine::parallelFor( count, ParallelSchedule::byCost(), job, span<PhysicsBodyState<TDimension>>( buffer._listState ) );
     }
 
@@ -810,7 +977,7 @@ namespace sw
         _listCharacterMove3D.clear();
     }
 
-    void ScenePhysicsSubsystem::applyPoseWrites( const StructuralFreezeScope& /*freeze*/ )
+    void ScenePhysicsSubsystem::applyPoseWrites( const ScopedStructuralFreeze& /*freeze*/ )
     {
         if ( _listPoseWrite.empty() )
             return;
@@ -844,21 +1011,21 @@ namespace sw
     uint32 ScenePhysicsSubsystem::getComponentCount() const
     {
         uint32 count = 0;
-        for ( uint32 phase = 0; phase < ScenePhysicsInternal::kPhaseCount; ++phase )
+        for ( uint32 phase = 0; phase < ScenePhysicsSubsystemInternal::kPhaseCount; ++phase )
         {
             count += static_cast<uint32>( _arrListComponent[phase].size() );
         }
         return count;
     }
 
-    PhysicsReadScope::PhysicsReadScope( ScenePhysicsSubsystem& owner, const IPhysicsScene3D* pQuery3D, const IPhysicsScene2D* pQuery2D )
+    ScopedPhysicsRead::ScopedPhysicsRead( ScenePhysicsSubsystem& owner, const IPhysicsScene3D* pQuery3D, const IPhysicsScene2D* pQuery2D )
         : _pOwner{ &owner }
         , _pQuery3D{ pQuery3D }
         , _pQuery2D{ pQuery2D }
     {
     }
 
-    PhysicsReadScope::PhysicsReadScope( PhysicsReadScope&& other ) noexcept
+    ScopedPhysicsRead::ScopedPhysicsRead( ScopedPhysicsRead&& other ) noexcept
         : _pOwner{ other._pOwner }
         , _pQuery3D{ other._pQuery3D }
         , _pQuery2D{ other._pQuery2D }
@@ -868,18 +1035,18 @@ namespace sw
         other._pQuery2D = nullptr;
     }
 
-    PhysicsReadScope::~PhysicsReadScope()
+    ScopedPhysicsRead::~ScopedPhysicsRead()
     {
         SW_ASSERT( _pOwner == nullptr ); // 워커를 기다린 뒤 `ScenePhysicsSubsystem::closeReadScope` 로 닫는다 — 버리면 스텝이 영영 막힌다
     }
 
-    PhysicsReadScope ScenePhysicsSubsystem::openReadScope()
+    ScopedPhysicsRead ScenePhysicsSubsystem::openReadScope()
     {
         ++_openReadScopeCount;
-        return PhysicsReadScope{ *this, _pScene3D.get(), _pScene2D.get() };
+        return ScopedPhysicsRead{ *this, _pScene3D.get(), _pScene2D.get() };
     }
 
-    WorkerReadFence<ScenePhysicsSubsystem> ScenePhysicsSubsystem::closeReadScope( PhysicsReadScope&& scope )
+    WorkerIdleKey<ScenePhysicsSubsystem> ScenePhysicsSubsystem::closeReadScope( ScopedPhysicsRead&& scope )
     {
         const bool bOwned = scope._pOwner == this && _openReadScopeCount > 0;
         SW_ASSERT( bOwned ); // 다른 씬의 표이거나 이미 닫았다
@@ -888,16 +1055,16 @@ namespace sw
         scope._pOwner   = nullptr;
         scope._pQuery3D = nullptr;
         scope._pQuery2D = nullptr;
-        return WorkerReadFence<ScenePhysicsSubsystem>{};
+        return WorkerIdleKey<ScenePhysicsSubsystem>{};
     }
 
-    WorkerReadFence<ScenePhysicsSubsystem> ScenePhysicsSubsystem::makeWriteFence() const
+    WorkerIdleKey<ScenePhysicsSubsystem> ScenePhysicsSubsystem::makeWriteFence() const
     {
         SW_ASSERT( _openReadScopeCount == 0 ); // 워커가 질의 창으로 읽는 동안 스텝을 돌리려 했다 — 구간을 먼저 닫는다
-        return WorkerReadFence<ScenePhysicsSubsystem>{};
+        return WorkerIdleKey<ScenePhysicsSubsystem>{};
     }
 
-    void ScenePhysicsSubsystem::stepWorlds( const WorkerReadFence<ScenePhysicsSubsystem>& /*fence*/, float32 fixedStep )
+    void ScenePhysicsSubsystem::stepWorlds( const WorkerIdleKey<ScenePhysicsSubsystem>& /*fence*/, float32 fixedStep )
     {
         if ( _pScene3D != nullptr )
         {
@@ -915,9 +1082,104 @@ namespace sw
         _listStepEventEnd2D.push_back( _listFrameEvent2D.size() );
     }
 
+    class ScenePhysicsSubsystem::ClockStepFilter final : public IPhysicsStepFilter
+    {
+    public:
+        ClockStepFilter( const ScenePhysicsSubsystem& physics, uint32 stepIndex )
+            : _physics{ physics }
+            , _stepIndex{ stepIndex }
+        {
+        }
+
+        bool isStepped( uint64 userData ) const override
+        {
+            const GameObject* const pObject = _physics._manager.findGameObjectByID( userData );
+            const uint16            clock   = pObject != nullptr ? pObject->getTimeClock() : SceneTimeClocks::kWorldClock;
+            for ( const StepGroup& group : _physics._listStepGroup )
+            {
+                if ( _physics.makeClockGroup( group ).contains( clock ) )
+                    return _stepIndex < group._stepCount;
+            }
+            return false;
+        }
+
+    private:
+        const ScenePhysicsSubsystem& _physics;
+        uint32                       _stepIndex;
+    };
+
+    bool ScenePhysicsSubsystem::hasPhysicsComponentOnClock( uint16 clock ) const
+    {
+        for ( const vector<PhysicsComponent*>& listComponent : _arrListComponent )
+        {
+            for ( const PhysicsComponent* pComponent : listComponent )
+            {
+                if ( pComponent->getOwner().getTimeClock() == clock )
+                    return true;
+            }
+        }
+        return false;
+    }
+
+    void ScenePhysicsSubsystem::prepareStepGroups( GameSeconds frameTime )
+    {
+        const SceneTimeClocks& clocks = _manager.getTimeClocks();
+        clocks.collectFasterClocks( _listFastClock );
+        VectorUtil::removeIf( _listFastClock, [this]( uint16 clock )
+        { return hasPhysicsComponentOnClock( clock ) == false; } );
+        VectorUtil::removeIf( _listClockTimer, [this]( const ClockStepTimer& clockTimer )
+        { return VectorUtil::contains( _listFastClock, clockTimer._clock ) == false; } );
+        // 새로 빨라진 시계는 세계 누적기를 이어받는다 — 1 배속으로 돌던 바디의 스텝 차례가 그대로다.
+        for ( const uint16 clock : _listFastClock )
+        {
+            bool bFound = false;
+            for ( const ClockStepTimer& clockTimer : _listClockTimer )
+            {
+                if ( clockTimer._clock == clock )
+                    bFound = true;
+            }
+            if ( bFound == false )
+                _listClockTimer.push_back( ClockStepTimer{ _stepTimer, _worldStepSerial, clock } );
+        }
+
+        _listStepGroup.clear();
+        // 세계 바디는 세계 걸음에만 돈다. 빠른 시계에 물리가 없으면 그 추가 걸음에는 아무 묶음도 돌지 않는다.
+        const bool bWorldRunning = clocks.isSteppedOut( SceneTimeClocks::kWorldClock ) == false;
+        _listStepGroup.push_back( StepGroup{ &_stepTimer, &_worldStepSerial, frameTime.count(), 0, SceneTimeClocks::kWorldClock, bWorldRunning } );
+        for ( ClockStepTimer& clockTimer : _listClockTimer )
+        {
+            _listStepGroup.push_back( StepGroup{ &clockTimer._timer, &clockTimer._lastStepSerial, clocks.computeStepDelta( clockTimer._clock, frameTime ).count(), 0,
+                                                 clockTimer._clock, clocks.isSteppedOut( clockTimer._clock ) == false } );
+        }
+    }
+
+    FixedStepClockGroup ScenePhysicsSubsystem::makeClockGroup( const StepGroup& group ) const
+    {
+        return FixedStepClockGroup{
+            span<const uint16>{ _listFastClock.data(), _listFastClock.size() },
+            *group._pLastStepSerial, group._clock
+        };
+    }
+
+    FixedStepContext ScenePhysicsSubsystem::makeStepContext( const StepGroup& group, float32 fixedStep, uint32 stepIndex, float32 alpha )
+    {
+        return FixedStepContext{ *this, makeClockGroup( group ), group._deltaTime, fixedStep, stepIndex, group._stepCount, alpha };
+    }
+
+    bool ScenePhysicsSubsystem::isOverlapPairSteppedOut( uint64 objectA, uint64 objectB ) const
+    {
+        const SceneTimeClocks& clocks = _manager.getTimeClocks();
+        if ( _listFastClock.empty() && clocks.isSteppedOut( SceneTimeClocks::kWorldClock ) == false )
+            return false;
+        const GameObject* const pObjectA = _manager.findGameObjectByID( objectA );
+        const GameObject* const pObjectB = _manager.findGameObjectByID( objectB );
+        const bool              bOutA    = pObjectA == nullptr || clocks.isSteppedOut( pObjectA->getTimeClock() );
+        const bool              bOutB    = pObjectB == nullptr || clocks.isSteppedOut( pObjectB->getTimeClock() );
+        return bOutA && bOutB;
+    }
+
     void ScenePhysicsSubsystem::step( GameSeconds frameTime )
     {
-        const float32 deltaTime = frameTime.count();
         _listFrameEvent3D.clear();
         _listFrameEvent2D.clear();
         _listStepEventEnd3D.clear();
@@ -931,34 +1193,85 @@ namespace sw
 
         // 고정 스텝 훅은 틱 시스템의 고정 스텝 그룹이 부른다(`SceneTickScheduler::tickFixedStepGroup` — 컴포넌트가 onRegister 에서 등록한 메서드만 메서드별 일괄 함수, 차례는 단계 바디 → 관절 → 캐릭터).
         // 그룹 구간과 자세 쓰기 줄(`_listPoseWrite`)이 컴포넌트 날 포인터를 들고 있으므로 프레임 전체를 콜백 동결로 감싼다. 훅이 지운 컴포넌트는 파괴 단계에서 해체된다.
-        const StructuralFreezeScope freeze = _manager.freezeComponentDestroy();
-        (void)_manager.tickFixedStepGroup( FixedStepGroup::FrameBegin, FixedStepContext{ *this, deltaTime, 0.0f, 0, 0, 0.0f }, freeze );
+        const ScopedStructuralFreeze freeze = _manager.freezeComponentDestroy();
+        // 세계보다 빠른 객체 시계는 고정 스텝을 따로 센다 — 그 오브젝트만 추가 걸음을 받고 나머지 바디는 그동안 선다(`IPhysicsScene::beginPartialStep`).
+        prepareStepGroups( frameTime );
+        for ( const StepGroup& group : _listStepGroup )
+        {
+            if ( group._bRunning )
+                (void)_manager.tickFixedStepGroup( FixedStepGroup::FrameBegin, makeStepContext( group, 0.0f, 0, 0.0f ), freeze );
+        }
         // 키로 되돌린 상태는 바디를 다시 지은(FrameBegin) 뒤, 첫 스텝 앞에 얹는다 — 차례가 바뀌면 바디가 없거나 한 스텝을 상태 없이 돈다.
         applyPendingSimulationState();
         sweepContinuousColliders2D();
 
-        const uint32  stepCount = static_cast<uint32>( _stepTimer.consume( frameTime ) );
-        const float32 fixedStep = _stepTimer.getStep().count();
-        for ( uint32 stepIndex = 0; stepIndex < stepCount; ++stepIndex )
+        const float32 fixedStep    = _stepTimer.getStep().count();
+        uint32        subStepCount = 0;
+        for ( StepGroup& group : _listStepGroup )
         {
-            const FixedStepContext stepContext{ *this, deltaTime, fixedStep, stepIndex, stepCount, 0.0f };
-            (void)_manager.tickFixedStepGroup( FixedStepGroup::PreStep, stepContext, freeze );
+            if ( group._bRunning )
+                group._stepCount = static_cast<uint32>( group._pTimer->consume( GameSeconds{ group._deltaTime } ).getCount() );
+            subStepCount = MathUtil::max( subStepCount, group._stepCount );
+        }
+        for ( uint32 stepIndex = 0; stepIndex < subStepCount; ++stepIndex )
+        {
+            const ClockStepFilter filter{ *this, stepIndex };
+            bool                  bPartial = false;
+            for ( const StepGroup& group : _listStepGroup )
+            {
+                if ( group._stepCount <= stepIndex )
+                    bPartial = true;
+            }
+            // 바디에 힘 · 충격을 거는 훅보다 먼저 세운다 — 흐르는 오브젝트가 선 바디에 건 것은 끝에 버려진다.
+            if ( bPartial && _pScene3D != nullptr )
+                _pScene3D->beginPartialStep( filter );
+            if ( bPartial && _pScene2D != nullptr )
+                _pScene2D->beginPartialStep( filter );
+            for ( const StepGroup& group : _listStepGroup )
+            {
+                if ( stepIndex < group._stepCount )
+                    (void)_manager.tickFixedStepGroup( FixedStepGroup::PreStep, makeStepContext( group, fixedStep, stepIndex, 0.0f ), freeze );
+            }
             flushCharacterMoves( fixedStep ); // 캐릭터는 바디 · 관절이 이번 스텝 목표를 정한 뒤, 월드 스텝 앞에 움직인다(예전 차례 그대로)
+            ++_stepSerial;
             stepWorlds( makeWriteFence(), fixedStep );
-            ++_stepCount;
             // 자세는 이 스텝에 깨어 있던 바디의 주인만 읽는다 — 정적 · 잠든 바디마다 백엔드 세 번(자세 · 두 속도)을 부르지 않는다.
             if ( _pScene3D != nullptr )
                 readMovedBodies( _listBodyPoseSlot3D, *_pScene3D, _poseRead3D );
             if ( _pScene2D != nullptr )
                 readMovedBodies( _listBodyPoseSlot2D, *_pScene2D, _poseRead2D );
-            (void)_manager.tickFixedStepGroup( FixedStepGroup::PostStep, stepContext, freeze );
+            for ( StepGroup& group : _listStepGroup )
+            {
+                if ( stepIndex >= group._stepCount )
+                    continue;
+                *group._pLastStepSerial = _stepSerial;
+                if ( group._clock == SceneTimeClocks::kWorldClock )
+                    ++_stepCount;
+                (void)_manager.tickFixedStepGroup( FixedStepGroup::PostStep, makeStepContext( group, fixedStep, stepIndex, 0.0f ), freeze );
+            }
+            if ( bPartial == false )
+                continue;
+            if ( _pScene3D != nullptr )
+                _pScene3D->endPartialStep();
+            if ( _pScene2D != nullptr )
+                _pScene2D->endPartialStep();
+            // "안에서 생김" 은 그 바디가 처음 든 스텝이다 — 서 있던 스텝은 세지 않는다.
+            for ( SpawnedObject& spawned : _listSpawnedObject )
+            {
+                if ( filter.isStepped( spawned._objectID ) == false )
+                    ++spawned._stepSerial;
+            }
         }
 
         // 파편 예산은 씬 전체에서 한 번 고른다 — 프레임 끝 훅에서 주인마다 자기 몫만 지운다(먼저 틱한 오브젝트가 값을 치르지 않는다, 감사 S-11).
         const PhysicsSettings* pSettings = findSettings();
         if ( pSettings != nullptr )
             _debrisBudget.planRemovals( pSettings->_maxDebrisBodyCount );
-        (void)_manager.tickFixedStepGroup( FixedStepGroup::FrameEnd, FixedStepContext{ *this, deltaTime, fixedStep, 0, stepCount, _stepTimer.getAlpha() }, freeze );
+        for ( const StepGroup& group : _listStepGroup )
+        {
+            if ( group._bRunning )
+                (void)_manager.tickFixedStepGroup( FixedStepGroup::FrameEnd, makeStepContext( group, fixedStep, 0, group._pTimer->getAlpha() ), freeze );
+        }
         applyPoseWrites( freeze );
         // 이벤트는 여기서 나눠 주지 않는다 — `FlushPostPhysics` 단계의 `ScenePhysicsEventsSubsystem` 가 부른다(파일 머리말).
         _bFrameEventsPending = SW_TRUE;
@@ -971,12 +1284,12 @@ namespace sw
         _bFrameEventsPending = SW_FALSE;
         {
             // 유지 사본(`_listStayTarget`)이 듣는 컴포넌트 날 포인터를 든다 — 처리가 지운 컴포넌트는 파괴 단계까지 삭제 대기로 남는다.
-            const StructuralFreezeScope freeze = _manager.freezeComponentDestroy();
+            const ScopedStructuralFreeze freeze = _manager.freezeComponentDestroy();
             dispatchEvents( _manager, freeze );
         }
         // 첫 스텝을 지난 오브젝트의 나타남 표시는 이 나눠 주기로 끝났다 — 스텝이 없던 프레임(높은 프레임률)은 표시를 그대로 둔다.
         VectorUtil::removeIf( _listSpawnedObject, [this]( const SpawnedObject& spawned )
-        { return spawned._stepCount < _stepCount; } );
+        { return spawned._stepSerial < _stepSerial; } );
         // 처리가 옮긴 트랜스폼을 PostPhysics 틱 전에 펼친다 — 병렬 틱은 더티 월드를 합성하지 않는다.
         if ( _manager.hasDirtySceneTransforms() )
             _manager.flushSceneTransforms();
@@ -1011,7 +1324,7 @@ namespace sw
         listMovedBody.clear();
         for ( const BoxCollider2DComponent* pCollider : _listMovedCollider2D )
         {
-            listMovedBody.push_back( pCollider->_body.packed() );
+            listMovedBody.push_back( pCollider->_body.getPacked() );
         }
         VectorUtil::sort( listMovedBody );
         // 쓸기는 겹침을 목록에 더할 뿐 콜라이더를 더하거나 빼지 않는다 — 움직인 목록을 그대로 돈다.
@@ -1022,7 +1335,7 @@ namespace sw
         }
     }
 
-    void ScenePhysicsSubsystem::dispatchEvents( GameObjectManager& manager, const StructuralFreezeScope& /*freeze*/ )
+    void ScenePhysicsSubsystem::dispatchEvents( GameObjectManager& manager, const ScopedStructuralFreeze& /*freeze*/ )
     {
         const bool bNoEvent  = _listFrameEvent3D.empty() && _listFrameEvent2D.empty() && _listSweptOverlap2D.empty();
         const bool bWantStay = _mapStayListener.empty() == false; // 겹침 유지는 이벤트가 없는 프레임에도 안에 있는 쌍마다 난다
@@ -1042,14 +1355,14 @@ namespace sw
             if ( phase == PhysicsContactPhase::Stay )
                 return;
             _pContactLog->_listEntry.push(
-                PhysicsContactLogEntry{ _stepCount, objectA, objectB, point, normal, impulse, phase, static_cast<uint8>( bOverlap ? SW_TRUE : SW_FALSE ), static_cast<uint8>( bIs2D ? SW_TRUE : SW_FALSE ) } );
+                PhysicsContactLogEntry{ _stepSerial, objectA, objectB, point, normal, impulse, phase, static_cast<uint8>( bOverlap ? SW_TRUE : SW_FALSE ), static_cast<uint8>( bIs2D ? SW_TRUE : SW_FALSE ) } );
         };
         // 겹침은 바디 쌍으로 나누지 않는다 — 추적기가 오브젝트 쌍으로 세어 아래에서 한 번에 낸다(트리거 계약: 몸이 여럿이어도 한 번, 이탈 먼저).
         const auto recordOverlap = [this]( uint64 objectA, uint64 objectB, PhysicsBodyHandle bodyA, PhysicsBodyHandle bodyB, bool bTriggerA, bool bTriggerB, bool bIs2D,
                                            float32 hitFraction, PhysicsContactPhase phase, uint64 step )
         { _overlapTracker.record( PhysicsOverlapEvent{ objectA, objectB, bodyA, bodyB, hitFraction, phase, bTriggerA, bTriggerB, bIs2D, step } ); };
         // 알림이 온 스텝 — 쌓은 차례가 스텝 차례라 경계 목록으로 가른다.
-        const uint64 firstStep = _stepCount + 1u - static_cast<uint64>( _listStepEventEnd3D.size() );
+        const uint64 firstStep = _stepSerial + 1u - static_cast<uint64>( _listStepEventEnd3D.size() );
         // 3D · 2D 접촉 이벤트는 같은 길로 간다 — 2D 의 점 · 법선만 Z 0 으로 넓힌다.
         const auto dispatchContacts = [&]( const auto& listEvent, const vector<size_t>& listStepEventEnd, bool bIs2D )
         {
@@ -1113,20 +1426,22 @@ namespace sw
         }
         for ( const PhysicsOverlapEvent& event : _listOverlapStay )
         {
-            deliverOverlap( event );
+            // 유지는 씬 걸음마다 낸다 — 두 오브젝트 모두 이 걸음에 돌지 않으면 내지 않는다.
+            if ( isOverlapPairSteppedOut( event._objectA, event._objectB ) == false )
+                deliverOverlap( event );
         }
     }
 
     void ScenePhysicsSubsystem::markObjectSpawned( uint64 objectID )
     {
-        _listSpawnedObject.push_back( SpawnedObject{ objectID, _stepCount } );
+        _listSpawnedObject.push_back( SpawnedObject{ objectID, _stepSerial } );
     }
 
     bool ScenePhysicsSubsystem::isSpawnedInStep( uint64 objectID, uint64 step ) const
     {
         for ( const SpawnedObject& spawned : _listSpawnedObject )
         {
-            const bool bStepMatches = spawned._stepCount + 1u == step && step <= _stepCount;
+            const bool bStepMatches = spawned._stepSerial + 1u == step && step <= _stepSerial;
             if ( spawned._objectID == objectID && bStepMatches )
                 return true;
         }
@@ -1159,13 +1474,13 @@ namespace sw
         const bool bBegin = phase == PhysicsContactPhase::Begin;
         if ( bOverlap )
         {
-            OverlapInfo overlap          = ScenePhysicsInternal::makeOverlapInfo( pOther, selfBody, otherBody, bSelfTrigger, bOtherTrigger );
+            OverlapInfo overlap          = ScenePhysicsSubsystemInternal::makeOverlapInfo( pOther, selfBody, otherBody, bSelfTrigger, bOtherTrigger );
             overlap._hitFraction         = hitFraction;
             overlap._bOtherSpawnedInside = bOtherSpawnedInside ? SW_TRUE : SW_FALSE;
             GameObjectEvents::broadcastOverlap( *pSelf, bBegin, overlap );
             return;
         }
-        const CollisionInfo collision = ScenePhysicsInternal::makeCollisionInfo( pOther, selfBody, otherBody, point, normal, otherSurface, impulse, bIs2D );
+        const CollisionInfo collision = ScenePhysicsSubsystemInternal::makeCollisionInfo( pOther, selfBody, otherBody, point, normal, otherSurface, impulse, bIs2D );
         GameObjectEvents::broadcast( *pSelf, bBegin ? &GameObjectEvents::_collisionBegin : &GameObjectEvents::_collisionEnd, collision );
     }
 
@@ -1177,8 +1492,8 @@ namespace sw
         if ( iter == _mapStayListener.end() )
             return;
         _listStayTarget               = iter->second; // 처리가 듣는 쪽을 올리고 내릴 수 있다
-        const OverlapInfo   overlap   = ScenePhysicsInternal::makeOverlapInfo( pOther, selfBody, otherBody, bSelfTrigger, bOtherTrigger );
-        const CollisionInfo collision = ScenePhysicsInternal::makeCollisionInfo( pOther, selfBody, otherBody, point, normal, otherSurface, impulse, bIs2D );
+        const OverlapInfo   overlap   = ScenePhysicsSubsystemInternal::makeOverlapInfo( pOther, selfBody, otherBody, bSelfTrigger, bOtherTrigger );
+        const CollisionInfo collision = ScenePhysicsSubsystemInternal::makeCollisionInfo( pOther, selfBody, otherBody, point, normal, otherSurface, impulse, bIs2D );
         for ( const ContactStayListenerEntry& entry : _listStayTarget )
         {
             const bool bInactive = entry._pComponent->isPendingDestroy() || entry._pComponent->isActiveSelf() == false;

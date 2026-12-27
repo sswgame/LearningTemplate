@@ -3,15 +3,14 @@
 #include "Core/File/FileUtil.h"
 #include "Core/GlobalVariable/GlobalVariableManager.h"
 
-#include "Editor/Common/Config/EditorToolDefaults.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Common/Workspace/Undo/CommandStack.h"
 #include "Editor/Common/Workspace/Undo/EditorStateTextHistory.h"
-#include "Editor/Common/Workspace/Undo/EditorUndoHistorySubsystem.h"
 #include "Editor/Panels/GlobalVariables/Model/GlobalVariablesViewModel.h"
 
 #include "Framework/TestCaseRegistration.h"
 #include "Framework/TestWait.h"
+#include "Unit/Editor/Common/Workspace/EditorTestWorkspace.h"
 
 SW_TEST_FILE_BEGIN( TestGlobalVariablesViewModel )
 
@@ -39,7 +38,7 @@ namespace
 
         GlobalVariablesViewModelTest()
             : _manager{}
-            , _stack{ EditorUndoHistorySubsystem::makeConfiguredLimit( editor::getSubsystem<EditorToolDefaults>() ) }
+            , _stack{ test::EditorTestWorkspace::makeUndoLimit() }
             , _interaction{ EditInteraction::Commit }
             , _history{ _stack, readInteraction( _interaction ) }
             , _model{ _history }
@@ -129,14 +128,14 @@ SW_TEST_CASE_F( GlobalVariablesViewModelTest, PinToggleAppliesOnNextRefreshOnly 
 
 SW_TEST_CASE( GlobalVariablesViewModelPresetTest, DisplayNameDropsFolderAndSuffix )
 {
-    SW_EXPECT_TRUE( GlobalVariablesViewModel::makePresetDisplayName( "D:/Saved/Presets/fast.gvpreset.xml" ) == "fast" );
+    SW_EXPECT_TRUE( GlobalVariablesViewModel::makePresetDisplayName( "D:/Presets/fast.gvpreset.xml" ) == "fast" );
     SW_EXPECT_TRUE( GlobalVariablesViewModel::makePresetDisplayName( "FAST.GVPRESET.XML" ) == "FAST" );
-    SW_EXPECT_TRUE( GlobalVariablesViewModel::makePresetDisplayName( "D:/Saved/other.xml" ) == "other.xml" );
+    SW_EXPECT_TRUE( GlobalVariablesViewModel::makePresetDisplayName( "D:/other.xml" ) == "other.xml" );
 }
 
 SW_TEST_CASE( GlobalVariablesViewModelPresetTest, EmptyNameIsNotSaved )
 {
-    CommandStack             stack{ EditorUndoHistorySubsystem::makeConfiguredLimit( editor::getSubsystem<EditorToolDefaults>() ) };
+    CommandStack             stack{ test::EditorTestWorkspace::makeUndoLimit() };
     const EditInteraction    interaction = EditInteraction::Commit;
     EditorStateTextHistory   history{ stack, readInteraction( interaction ) };
     GlobalVariablesViewModel model{ history };
@@ -147,14 +146,14 @@ SW_TEST_CASE( GlobalVariablesViewModelPresetTest, EmptyNameIsNotSaved )
 SW_TEST_CASE( GlobalVariablesViewModelPresetTest, NameWithPathCharacterIsRejected )
 {
     SW_EXPECT_LOG( "GlobalVariablesPanel.PresetNameHasPathCharacter" );
-    CommandStack             stack{ EditorUndoHistorySubsystem::makeConfiguredLimit( editor::getSubsystem<EditorToolDefaults>() ) };
+    CommandStack             stack{ test::EditorTestWorkspace::makeUndoLimit() };
     const EditInteraction    interaction = EditInteraction::Commit;
     EditorStateTextHistory   history{ stack, readInteraction( interaction ) };
     GlobalVariablesViewModel model{ history };
     SW_EXPECT_FALSE( model.savePreset( "../outside" ) );
     SW_EXPECT_FALSE( model.savePreset( "sub\\inside" ) );
     SW_EXPECT_FALSE( model.savePreset( "C:rooted" ) );
-    SW_EXPECT_FALSE( model.savePreset( ".." ) ); // 파일 이름 판정(`PathText::isPlainFileName`)은 컴포넌트 프리셋과 같다
+    SW_EXPECT_FALSE( model.savePreset( ".." ) ); // 파일 이름 판정(`PathUtil::isPlainFileName`)은 컴포넌트 프리셋과 같다
 }
 
 SW_TEST_CASE_F( GlobalVariablesViewModelTest, ScanListsOnlyPresetFiles )
@@ -206,7 +205,7 @@ SW_TEST_CASE_F( GlobalVariablesViewModelTest, PresetSavedDuringScanIsListed )
  */
 SW_TEST_CASE( GlobalVariablesViewModelUndoTest, EditsPresetAndResetAllUndoAsOneStepEach )
 {
-    CommandStack             stack{ EditorUndoHistorySubsystem::makeConfiguredLimit( editor::getSubsystem<EditorToolDefaults>() ) };
+    CommandStack             stack{ test::EditorTestWorkspace::makeUndoLimit() };
     EditInteraction          interaction = EditInteraction::Commit;
     EditorStateTextHistory   history{ stack, readInteraction( interaction ) };
     GlobalVariablesViewModel model{ history };

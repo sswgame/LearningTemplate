@@ -12,13 +12,14 @@
 
 #include <emscripten/emscripten.h>
 
-// 숨은 글 칸의 본문은 WebTextInput.js, 프레임 기다림은 WebFrame.js(Emscripten JS 라이브러리)다.
+// 숨은 글 칸의 본문은 WebTextInput.js, 모션 센서 권한은 WebMotion.js, 프레임 기다림은 WebFrame.js(Emscripten JS 라이브러리)다.
 extern "C"
 {
     int  swWebTextInputInstall( void ( *pCallback )( void*, int, const char* ), void* pUserData );
     void swWebTextInputSetWanted( int bWanted );
     void swWebTextInputSetArea( const char* pCanvasSelector, double x, double y, double lineHeight );
     void swWebCursorSet( const char* pCanvasSelector, const char* pCSSName );
+    void swWebMotionSetWanted( int bWanted );
     void swWebFrameSetInterval( int milliseconds );
     int  swWebFrameIsWaiting();
 }
@@ -46,7 +47,7 @@ namespace sw
         { return make_unique<WebWindow>(); },
             []() -> unique_ptr<ISplashBackend>
         { return nullptr; } }; // 스플래시는 페이지(셸 HTML)가 그린다 — 엔진이 띄울 창이 없다
-        const WindowPlatform::Registrar s_webWindowRegistrar{ &s_webWindowFactory };
+        const WindowPlatform::AutoRegister s_webWindowAutoRegister{ &s_webWindowFactory };
     } // namespace
 
     WebWindow::WebWindow()
@@ -82,7 +83,11 @@ namespace sw
             return false;
         }
         applyTextInputWanted( isTextInputWanted() );
-        applyPlatformFocus( true );
+        applyMotionSensorWanted( isMotionSensorWanted() );
+        // 처음 포커스는 페이지에 묻는다 — 이미 포커스를 쥔 채 뜬 페이지에는 `focus` 이벤트가 다시 오지 않고, 포커스 없이 뜬 페이지(다른 창을 쓰는 중 · 누르지 않은 iframe)를 쥔 것으로 두면
+        // `blur` 도 오지 않아 배경 프레임 상한이 걸리지 않는다(Win32 의 전경 창 질의와 같은 규칙 — `GenericWindow::hasFocus`).
+        // 출처: https://html.spec.whatwg.org/multipage/interaction.html#dom-document-hasfocus-dev
+        applyPlatformFocus( emscripten_run_script_int( "document.hasFocus()?1:0" ) != 0 );
         return true;
     }
 
@@ -109,6 +114,11 @@ namespace sw
     {
         const double ratio = _devicePixelRatio > 0.0f ? static_cast<double>( _devicePixelRatio ) : 1.0;
         swWebTextInputSetArea( kCanvasSelector, area._position._x / ratio, area._position._y / ratio, area._lineHeight / ratio );
+    }
+
+    void WebWindow::applyMotionSensorWanted( bool bWanted )
+    {
+        swWebMotionSetWanted( bWanted ? 1 : 0 );
     }
 
     void WebWindow::waitForNextFrame( MonotonicNanoseconds frameStart, MonotonicNanoseconds deadline )
@@ -199,6 +209,9 @@ namespace sw
         (void)emscripten_set_focus_callback( EMSCRIPTEN_EVENT_TARGET_WINDOW, this, EM_TRUE, &WebWindow::onFocus );
         (void)emscripten_set_blur_callback( EMSCRIPTEN_EVENT_TARGET_WINDOW, this, EM_TRUE, &WebWindow::onFocus );
         (void)emscripten_set_pointerlockchange_callback( EMSCRIPTEN_EVENT_TARGET_DOCUMENT, this, EM_TRUE, &WebWindow::onPointerLockChange );
+        // 기기 자이로. 권한이 필요한 브라우저의 요청은 사용자 입력 안에서만 되므로 `applyMotionSensorWanted`(WebMotion.js)가 맡고, 받지 못하면 이벤트가 오지 않는다.
+        // 보안 컨텍스트(https · localhost)가 아니면 이벤트가 오지 않는다 — https://w3c.github.io/deviceorientation/
+        (void)emscripten_set_devicemotion_callback( this, EM_TRUE, &WebWindow::onDeviceMotion );
         _bCallbacksBound = SW_TRUE;
     }
 
@@ -343,6 +356,31 @@ namespace sw
     EM_BOOL WebWindow::onFocus( int eventType, const EmscriptenFocusEvent* /*pEvent*/, void* pUserData )
     {
         static_cast<WebWindow*>( pUserData )->applyPlatformFocus( eventType == EMSCRIPTEN_EVENT_FOCUS );
+        return EM_FALSE;
+    }
+
+    EM_BOOL WebWindow::onDeviceMotion( int /*eventType*/, const EmscriptenDeviceMotionEvent* pEvent, void* pUserData )
+    {
+        // 자이로가 없는 기기(데스크톱)는 회전율을 지원하지 않는다고 알린다.
+        if ( ( pEvent->supportedFields & EMSCRIPTEN_DEVICE_MOTION_EVENT_SUPPORTS_ROTATION_RATE ) == 0 )
+            return EM_FALSE;
+        WebWindow* const pWindow = static_cast<WebWindow*>( pUserData );
+        // 포커스를 잃은 동안의 이벤트는 버린다 — 입력 층이 비운 각속도가 되살아나 남는다.
+        if ( pWindow->hasFocus() == false )
+            return EM_FALSE;
+        // 화면이 기기 기본 방향에서 돌아간 각(0 · 90 · 180 · -90 = 270). 못 읽으면 기본 방향으로 둔다.
+        EmscriptenOrientationChangeEvent orientation{};
+        const bool                       bOriented = emscripten_get_orientation_status( &orientation ) == EMSCRIPTEN_RESULT_SUCCESS;
+        const int32                      angle     = bOriented ? orientation.orientationAngle : 0;
+        PlatformInputEvent               input{};
+        input._kind                         = PlatformInputKind::DeviceGyro;
+        constexpr int32 kQuarterTurnDegrees = 90;
+        input._button                       = static_cast<uint8>( ( ( angle / kQuarterTurnDegrees ) % 4 + 4 ) % 4 );
+        // 회전율은 도/초이고 alpha · beta · gamma 가 차례로 기기의 X · Y · Z 축이다(방향 각의 이름과 축이 다르다) — https://w3c.github.io/deviceorientation/#devicemotion
+        input._relativeX = static_cast<float32>( pEvent->rotationRateAlpha );
+        input._relativeY = static_cast<float32>( pEvent->rotationRateBeta );
+        input._wheel     = static_cast<float32>( pEvent->rotationRateGamma );
+        pWindow->queueInput( input );
         return EM_FALSE;
     }
 } // namespace sw

@@ -3,21 +3,10 @@
 #include "Game/Framework/Runtime/Base/Network/SeatSessionMessage.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Log/LogOnce.h"
 #include "Core/Math/MathUtil.h"
-#include "Core/Serialization/BitWriter.h"
 
 #include "Foundation/Network/Connection/NetEndpoint.h"
-
-namespace sw
-{
-    namespace
-    {
-        struct SeatSessionInternal
-        {
-            static void writeBytes( BitWriter& writer, const vector<uint8>& bytes ) { writer.writeBlob( bytes.data(), static_cast<int32>( bytes.size() ) ); }
-        };
-    } // namespace
-} // namespace sw
 
 namespace sw
 {
@@ -30,6 +19,7 @@ namespace sw
         , _pPeers{ nullptr }
         , _seatCount{ 0 }
         , _firstRemoteSeat{ 0 }
+        , _lastVoiceEpoch{ 0 }
     {
     }
 
@@ -64,6 +54,7 @@ namespace sw
         onPeerLeftWorld( connectionID );
         Peer peer;
         peer._connectionID = connectionID;
+        peer._voiceEpoch   = ++_lastVoiceEpoch;
         for ( int32 seat = _firstRemoteSeat; seat < _seatCount; ++seat )
         {
             if ( findPeerBySeat( seat ) != nullptr )
@@ -96,9 +87,8 @@ namespace sw
             if ( peer._bNeedsWelcome == SW_FALSE )
                 continue;
             peer._bNeedsWelcome = SW_FALSE;
-            BitWriter& writer   = _writer.beginMessage<SeatSessionMessage::Table, SeatSessionMessage::Welcome>();
-            writer.writeVarUint( static_cast<uint32>( peer._seat - SeatSessionMessage::kNoSeat ) );
-            (void)_writer.send( *_pPeers, NetSendTarget::connection( peer._connectionID ) );
+            if ( _writer.writeMessage<SeatSessionMessage::Table, SeatSessionMessage::Welcome>( SeatWelcomeBody{ peer._seat } ) )
+                (void)_writer.send( *_pPeers, NetSendTarget::connection( peer._connectionID ) );
             for ( const SeatRecord& record : _listRecord )
             {
                 sendRecord( peer._connectionID, record );
@@ -106,66 +96,46 @@ namespace sw
         }
     }
 
-    NetHandleResult SeatSessionServer::receive( SeatSessionMessage::Input, const NetMessageContext& context, BitReader& body )
+    NetHandleResult SeatSessionServer::receive( SeatSessionMessage::Input, const NetMessageContext& context, const SeatInput& body )
     {
-        SeatInput input;
-        input._move._x    = body.readFiniteFloat();
-        input._move._y    = body.readFiniteFloat();
-        input._yaw        = body.readFiniteFloat();
-        input._pitch      = body.readFiniteFloat();
-        input._buttonMask = body.readVarUint<uint32>();
-        if ( body.readEnd() == false )
-            return NetHandleResult::Malformed;
-        const bool bSaneAim = MathUtil::abs( input._yaw ) <= SeatSessionMessage::kMaxAimAngle && MathUtil::abs( input._pitch ) <= SeatSessionMessage::kMaxAimAngle;
-        if ( bSaneAim == false )
-            return NetHandleResult::Malformed;
+        SeatInput input = body;
         // 걸음은 규칙이 방향으로 곱하므로 서버가 길이 1 로 자른다(빠르게 걷는 조작을 막는다)
-        input._move._x       = MathUtil::clamp( input._move._x, -1.0f, 1.0f );
-        input._move._y       = MathUtil::clamp( input._move._y, -1.0f, 1.0f );
-        const float32 length = MathUtil::sqrt( input._move._x * input._move._x + input._move._y * input._move._y );
-        if ( length > 1.0f )
-        {
-            input._move._x /= length;
-            input._move._y /= length;
-        }
-        Peer* pPeer = findPeerByConnection( context._connectionID );
-        if ( pPeer != nullptr )
+        input._move._x = MathUtil::clamp( input._move._x, -1.0f, 1.0f );
+        input._move._y = MathUtil::clamp( input._move._y, -1.0f, 1.0f );
+        input._move    = input._move.clampedToLength( 1.0f );
+        Peer* pPeer    = findPeerByConnection( context._connectionID );
+        // 비신뢰 채널은 순서를 바꾼다 — 낡은 입력이 새 것을 덮지 않고, 적용 확인(`_sequence`)이 되돌아가지 않는다
+        if ( pPeer != nullptr && input._sequence > pPeer->_input._sequence )
             pPeer->_input = input;
         return NetHandleResult::Handled;
     }
 
-    NetHandleResult SeatSessionServer::receive( SeatSessionMessage::Action, const NetMessageContext& context, BitReader& body )
+    NetHandleResult SeatSessionServer::receive( SeatSessionMessage::Action, const NetMessageContext& context, const SeatActionBody& body )
     {
-        const uint32 action   = body.readVarUint<uint32>();
-        const uint32 argument = body.readVarUint<uint32>();
-        if ( body.readEnd() == false )
-            return NetHandleResult::Malformed;
         const Peer* pPeer   = findPeerByConnection( context._connectionID );
         const bool  bRoom   = _listAction.size() < SeatSessionMessage::kMaxQueuedActions;
         const bool  bSeated = pPeer != nullptr && pPeer->_seat != SeatSessionMessage::kNoSeat;
         if ( bSeated == false || bRoom == false )
             return NetHandleResult::Handled;
-        _listAction.push_back( SeatAction{ pPeer->_seat, static_cast<int32>( argument ), action } );
+        _listAction.push_back( SeatAction{ pPeer->_seat, body._argument, body._action } );
         return NetHandleResult::Handled;
     }
 
-    NetHandleResult SeatSessionServer::receive( SeatSessionMessage::Voice, const NetMessageContext& context, BitReader& body )
+    NetHandleResult SeatSessionServer::receive( SeatSessionMessage::Voice, const NetMessageContext& context, const SeatVoiceBody& body )
     {
-        SeatVoiceBlock block;
-        if ( body.readBlob( block._bytes, static_cast<int32>( SeatSessionMessage::kVoiceBlockSamples ) ) == false )
-            return NetHandleResult::Malformed;
-        const bool bWhole = body.readEnd() && block._bytes.size() == SeatSessionMessage::kVoiceBlockSamples;
-        if ( bWhole == false )
+        if ( body._bytes.empty() )
             return NetHandleResult::Malformed;
         Peer* pPeer = findPeerByConnection( context._connectionID );
         if ( pPeer == nullptr || pPeer->_seat == SeatSessionMessage::kNoSeat )
             return NetHandleResult::Handled;
+        if ( body._sequence <= pPeer->_voiceSequence )
+            return NetHandleResult::Handled; // 중복 · 뒤바뀐 낡은 패킷
         const bool bRoom = pPeer->_voiceBudget >= 1.0f && _listVoice.size() < SeatSessionMessage::kMaxQueuedVoice;
         if ( bRoom == false )
             return NetHandleResult::Handled;
         pPeer->_voiceBudget -= 1.0f;
-        block._seat = pPeer->_seat;
-        _listVoice.push_back( std::move( block ) );
+        pPeer->_voiceSequence = body._sequence;
+        _listVoice.push_back( SeatVoiceBlock{ body._bytes, 1.0f, pPeer->_seat, pPeer->_voiceEpoch, body._sequence } );
         return NetHandleResult::Handled;
     }
 
@@ -214,47 +184,53 @@ namespace sw
         if ( _pPeers == nullptr || size > SeatSessionMessage::kMaxStateBytes )
             return false;
         const NetChannelKind channel = size > SeatSessionMessage::kMaxUnreliableState ? NetChannelKind::ReliableOrdered : NetChannelKind::Unreliable;
+        SeatStateBody        body{ 0, bytes };
         for ( Peer& peer : _listPeer )
         {
             if ( peer._seat != seat )
                 continue;
-            BitWriter& writer = _writer.beginMessage<SeatSessionMessage::Table, SeatSessionMessage::State>( channel );
-            writer.writeVarUint( ++peer._stateSequence );
-            SeatSessionInternal::writeBytes( writer, bytes );
-            (void)_writer.send( *_pPeers, NetSendTarget::connection( peer._connectionID ) );
+            body._sequence = ++peer._stateSequence;
+            if ( _writer.writeMessage<SeatSessionMessage::Table, SeatSessionMessage::State>( body, channel ) )
+                (void)_writer.send( *_pPeers, NetSendTarget::connection( peer._connectionID ) );
         }
         return true;
     }
 
-    void SeatSessionServer::sendHeard( int32 listenerSeat, int32 speakerSeat, float32 gain, const vector<uint8>& bytes )
+    void SeatSessionServer::sendHeard( int32 listenerSeat, const SeatVoiceBlock& block )
     {
         const Peer* pPeer = findPeerBySeat( listenerSeat );
         if ( _pPeers == nullptr || pPeer == nullptr )
             return;
-        BitWriter& writer = _writer.beginMessage<SeatSessionMessage::Table, SeatSessionMessage::Heard>();
-        writer.writeVarUint( static_cast<uint32>( speakerSeat ) );
-        writer.writeVarUint( static_cast<uint32>( MathUtil::clamp( gain, 0.0f, 1.0f ) * static_cast<float32>( SeatSessionMessage::kFullGainByte ) ) );
-        SeatSessionInternal::writeBytes( writer, bytes );
-        (void)_writer.send( *_pPeers, NetSendTarget::connection( pPeer->_connectionID ) );
+        const SeatHeardBody body{ block._seat, block._epoch, block._sequence, block._gain, block._bytes };
+        if ( _writer.writeMessage<SeatSessionMessage::Table, SeatSessionMessage::Heard>( body ) )
+            (void)_writer.send( *_pPeers, NetSendTarget::connection( pPeer->_connectionID ) );
     }
 
     void SeatSessionServer::sendRecord( int32 connectionID, const SeatRecord& record )
     {
-        BitWriter& writer = _writer.beginMessage<SeatSessionMessage::Table, SeatSessionMessage::Record>();
-        writer.writeVarUint( record._key );
-        SeatSessionInternal::writeBytes( writer, record._bytes );
-        (void)_writer.send( *_pPeers, NetSendTarget::connection( connectionID ) );
+        if ( _writer.writeMessage<SeatSessionMessage::Table, SeatSessionMessage::Record>( record ) )
+            (void)_writer.send( *_pPeers, NetSendTarget::connection( connectionID ) );
     }
 
     void SeatSessionServer::publishRecord( uint32 key, const vector<uint8>& bytes )
     {
-        if ( _pPeers == nullptr || bytes.size() > static_cast<size_t>( SeatSessionMessage::kMaxRecordBytes ) )
+        if ( _pPeers == nullptr )
             return;
+        // 부르는 쪽은 프레임마다 내므로 한 번만 알린다
+        if ( bytes.size() > static_cast<size_t>( SeatSessionMessage::kMaxRecordBytes ) )
+        {
+            SW_LOG_ERROR_ONCE_ID( "SeatSession.RecordTooLarge", "[SeatSession] 레코드 %# 의 %# 바이트가 상한 %# 를 넘어 보내지 않는다 - 클라이언트는 앞 값을 본다", key, bytes.size(),
+                                  SeatSessionMessage::kMaxRecordBytes );
+            return;
+        }
         SeatRecord* pRecord = VectorUtil::findBy<&SeatRecord::_key>( _listRecord, key );
         if ( pRecord == nullptr )
         {
             if ( _listRecord.size() >= SeatSessionMessage::kMaxRecordKeys )
+            {
+                SW_LOG_ERROR_ONCE_ID( "SeatSession.TooManyRecords", "[SeatSession] 레코드 종류가 상한 %# 개라 레코드 %# 를 보내지 않는다", SeatSessionMessage::kMaxRecordKeys, key );
                 return;
+            }
             _listRecord.push_back( SeatRecord{ {}, key } );
             pRecord = &_listRecord.back();
         }
@@ -269,10 +245,7 @@ namespace sw
                 sendRecord( peer._connectionID, *pRecord ); // 아직 인사 전인 연결은 `flush` 가 전부 보낸다
         }
     }
-} // namespace sw
 
-namespace sw
-{
     SeatSessionClient::SeatSessionClient()
         : _state{}
         , _listRecord{}
@@ -281,6 +254,8 @@ namespace sw
         , _pPeers{ nullptr }
         , _seat{ SeatSessionMessage::kNoSeat }
         , _stateSequence{ 0 }
+        , _inputSequence{ 0 }
+        , _voiceSequence{ 0 }
         , _bHasState{ SW_FALSE }
     {
     }
@@ -298,6 +273,8 @@ namespace sw
         _listHeard.clear();
         _seat          = SeatSessionMessage::kNoSeat;
         _stateSequence = 0;
+        _inputSequence = 0;
+        _voiceSequence = 0;
         _bHasState     = SW_FALSE;
     }
 
@@ -306,91 +283,68 @@ namespace sw
         reset();
     }
 
-    NetHandleResult SeatSessionClient::receive( SeatSessionMessage::Welcome, const NetMessageContext& /*context*/, BitReader& body )
+    NetHandleResult SeatSessionClient::receive( SeatSessionMessage::Welcome, const NetMessageContext& /*context*/, const SeatWelcomeBody& body )
     {
-        const uint32 biasedSeat = body.readVarUint<uint32>();
-        if ( body.readEnd() == false || biasedSeat > static_cast<uint32>( SeatSessionMessage::kMaxSeatCount ) )
-            return NetHandleResult::Malformed;
-        _seat = static_cast<int32>( biasedSeat ) + SeatSessionMessage::kNoSeat;
+        _seat = body._seat;
         return NetHandleResult::Handled;
     }
 
-    NetHandleResult SeatSessionClient::receive( SeatSessionMessage::State, const NetMessageContext& /*context*/, BitReader& body )
+    NetHandleResult SeatSessionClient::receive( SeatSessionMessage::State, const NetMessageContext& /*context*/, const SeatStateBody& body )
     {
-        const uint32  sequence = body.readVarUint<uint32>();
-        vector<uint8> bytes;
-        if ( body.readBlob( bytes, SeatSessionMessage::kMaxStateBytes ) == false || body.readEnd() == false )
-            return NetHandleResult::Malformed;
-        if ( sequence <= _stateSequence )
+        if ( body._sequence <= _stateSequence )
             return NetHandleResult::Handled; // 순서가 뒤바뀐 낡은 스냅샷
-        _stateSequence = sequence;
-        _state         = std::move( bytes );
+        _stateSequence = body._sequence;
+        _state         = body._bytes;
         _bHasState     = SW_TRUE;
         return NetHandleResult::Handled;
     }
 
-    NetHandleResult SeatSessionClient::receive( SeatSessionMessage::Record, const NetMessageContext& /*context*/, BitReader& body )
+    NetHandleResult SeatSessionClient::receive( SeatSessionMessage::Record, const NetMessageContext& /*context*/, const SeatRecord& body )
     {
-        SeatRecord record;
-        record._key = body.readVarUint<uint32>();
-        if ( body.readBlob( record._bytes, SeatSessionMessage::kMaxRecordBytes ) == false || body.readEnd() == false )
-            return NetHandleResult::Malformed;
-        SeatRecord* pRecord = VectorUtil::findBy<&SeatRecord::_key>( _listRecord, record._key );
+        SeatRecord* pRecord = VectorUtil::findBy<&SeatRecord::_key>( _listRecord, body._key );
         if ( pRecord != nullptr )
-            *pRecord = std::move( record );
+            *pRecord = body;
         else if ( _listRecord.size() < SeatSessionMessage::kMaxRecordKeys )
-            _listRecord.push_back( std::move( record ) );
+            _listRecord.push_back( body );
         return NetHandleResult::Handled;
     }
 
-    NetHandleResult SeatSessionClient::receive( SeatSessionMessage::Heard, const NetMessageContext& /*context*/, BitReader& body )
+    NetHandleResult SeatSessionClient::receive( SeatSessionMessage::Heard, const NetMessageContext& /*context*/, const SeatHeardBody& body )
     {
-        SeatVoiceBlock block;
-        const uint32   seat = body.readVarUint<uint32>();
-        const uint32   gain = body.readVarUint<uint32>();
-        if ( body.readBlob( block._bytes, static_cast<int32>( SeatSessionMessage::kVoiceBlockSamples ) ) == false || body.readEnd() == false )
+        if ( body._bytes.empty() )
             return NetHandleResult::Malformed;
-        const bool bInRange = seat < static_cast<uint32>( SeatSessionMessage::kMaxSeatCount ) && gain <= SeatSessionMessage::kFullGainByte;
-        if ( bInRange == false || block._bytes.size() != SeatSessionMessage::kVoiceBlockSamples )
-            return NetHandleResult::Malformed;
-        block._seat = static_cast<int32>( seat );
-        block._gain = static_cast<float32>( gain ) / static_cast<float32>( SeatSessionMessage::kFullGainByte );
         if ( _listHeard.size() < SeatSessionMessage::kMaxQueuedVoice )
-            _listHeard.push_back( std::move( block ) );
+            _listHeard.push_back( SeatVoiceBlock{ body._bytes, body._gain, body._seat, body._epoch, body._sequence } );
         return NetHandleResult::Handled;
     }
 
-    void SeatSessionClient::sendInput( const SeatInput& input )
+    uint32 SeatSessionClient::sendInput( const SeatInput& input )
     {
         if ( _pPeers == nullptr || _seat == SeatSessionMessage::kNoSeat )
-            return;
-        BitWriter& writer = _writer.beginMessage<SeatSessionMessage::Table, SeatSessionMessage::Input>();
-        writer.writeFloat( input._move._x );
-        writer.writeFloat( input._move._y );
-        writer.writeFloat( input._yaw );
-        writer.writeFloat( input._pitch );
-        writer.writeVarUint( input._buttonMask );
-        (void)_writer.send( *_pPeers, NetSendTarget::connection( 0 ) ); // 비신뢰 최신 값 — 못 나가면 다음 틱 것이 덮는다
+            return 0;
+        SeatInput body = input;
+        body._sequence = ++_inputSequence;
+        if ( _writer.writeMessage<SeatSessionMessage::Table, SeatSessionMessage::Input>( body ) )
+            (void)_writer.send( *_pPeers, NetSendTarget::connection( 0 ) ); // 비신뢰 최신 값 — 못 나가면 다음 틱 것이 덮는다
+        return _inputSequence;
     }
 
     void SeatSessionClient::sendAction( uint32 action, int32 argument )
     {
         if ( _pPeers == nullptr || _seat == SeatSessionMessage::kNoSeat )
             return;
-        BitWriter& writer = _writer.beginMessage<SeatSessionMessage::Table, SeatSessionMessage::Action>();
-        writer.writeVarUint( action );
-        writer.writeVarUint( static_cast<uint32>( argument ) );
-        (void)_writer.send( *_pPeers, NetSendTarget::connection( 0 ) ); // 끊겼으면 보낼 곳이 없다
+        if ( _writer.writeMessage<SeatSessionMessage::Table, SeatSessionMessage::Action>( SeatActionBody{ action, argument } ) )
+            (void)_writer.send( *_pPeers, NetSendTarget::connection( 0 ) ); // 끊겼으면 보낼 곳이 없다
     }
 
     void SeatSessionClient::sendVoice( const vector<uint8>& bytes )
     {
         const bool bSeated = _pPeers != nullptr && _seat != SeatSessionMessage::kNoSeat;
-        if ( bSeated == false || bytes.size() != SeatSessionMessage::kVoiceBlockSamples )
+        const bool bSized  = bytes.empty() == false && bytes.size() <= VoiceChatFormat::kMaxPacketBytes;
+        if ( bSeated == false || bSized == false )
             return;
-        BitWriter& writer = _writer.beginMessage<SeatSessionMessage::Table, SeatSessionMessage::Voice>();
-        SeatSessionInternal::writeBytes( writer, bytes );
-        (void)_writer.send( *_pPeers, NetSendTarget::connection( 0 ) ); // 늦은 음성은 버리는 편이 낫다
+        if ( _writer.writeMessage<SeatSessionMessage::Table, SeatSessionMessage::Voice>( SeatVoiceBody{ ++_voiceSequence, bytes } ) )
+            (void)_writer.send( *_pPeers, NetSendTarget::connection( 0 ) ); // 늦은 음성은 버리는 편이 낫다
     }
 
     bool SeatSessionClient::takeState( vector<uint8>& outBytes )

@@ -33,7 +33,7 @@ namespace sw
         ReloadShaders = 0, ///< `InputMapDefaults::kReloadShadersAction`
         ReloadGame,        ///< `InputMapDefaults::kReloadGameAction`
         ReloadEditor,      ///< `InputMapDefaults::kReloadEditorAction`(에디터 모드만)
-        Count
+        Count,
     };
 
     /**
@@ -45,7 +45,7 @@ namespace sw
     class SW_API DebugKeyActionsSubsystem final : public Subsystem
     {
     public:
-        SW_SUBSYSTEM_NAME( "DebugKeyActionsSubsystem" );
+        SW_SUBSYSTEM_NAME( "DebugKeyActionsSubsystem", MemoryTag::EngineMisc );
 
         DebugKeyActionsSubsystem();
         ~DebugKeyActionsSubsystem() override;

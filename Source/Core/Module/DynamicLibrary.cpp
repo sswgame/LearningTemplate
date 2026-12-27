@@ -113,7 +113,7 @@ namespace sw
         // `LOAD_LIBRARY_SEARCH_DLL_LOAD_DIR` 은 경로의 폴더를 `\` 로 자른다 - `/` 경로면 그 폴더를 못 찾아 의존 DLL 이 ERROR_MOD_NOT_FOUND(126) 가 된다.
         // 경로는 UTF-8 이라 W 판에 넘긴다(A 판은 ANSI 코드 페이지로 읽어 한글 경로가 깨진다).
         // 기본 폴더(`LOAD_LIBRARY_SEARCH_DEFAULT_DIRS`)의 사용자 폴더 `Bin/ThirdParty` · `Bin/Modules` 는 실행 파일(부트스트랩)이 엔진을 올리기 전에 등록했다(cmake/Templates/WindowsHostBootstrap.cpp.in).
-        const wstring widePath = StringUtil::utf8ToUTF16( PathText::toNativeSeparators( libraryPath.str() ).c_str() );
+        const wstring widePath = StringUtil::utf8ToUTF16( PathUtil::toNativeSeparators( libraryPath.str() ).c_str() );
         const HMODULE hModule  = LoadLibraryExW( widePath.c_str(), nullptr, LOAD_LIBRARY_SEARCH_DLL_LOAD_DIR | LOAD_LIBRARY_SEARCH_DEFAULT_DIRS );
         if ( hModule == nullptr )
             SW_LOG_WARNING_ID( "DynamicLibrary.LoadLibraryFailedWin32Error", "LoadLibrary failed for %# (Win32 error %#)", libraryPath.c_str(), static_cast<uint32>( GetLastError() ) ); // 126 의존 DLL 없음, 1114 DllMain 실패 등
@@ -254,7 +254,7 @@ namespace sw
 #else
     #error "Unsupported platform"
 #endif
-        string            stem{ PathText::removeExtension( PathText::getFileNamePart( path ) ) };
+        string            stem{ PathUtil::removeExtension( PathUtil::getFileNamePart( path ) ) };
         const string_view prefix = getSharedLibraryPrefix();
         if ( prefix.empty() == false && StringUtil::startsWith( stem, prefix ) )
             stem.erase( 0, prefix.size() );

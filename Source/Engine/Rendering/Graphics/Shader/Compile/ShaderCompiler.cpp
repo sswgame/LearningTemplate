@@ -2,11 +2,14 @@
 
 #include "Engine/Rendering/Graphics/Shader/Compile/ShaderCompiler.h"
 
+#include "Core/Base/atomic.h"
 #include "Core/Container/EnumArray.h"
 #include "Core/Container/span.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/Diagnostics/ScopedProgressReport.h"
 #include "Core/Hash/Hash.h"
+#include "Core/Module/DynamicLibrary.h"
+#include "Core/Path/AbsolutePath.h"
 #include "Core/Serialization/ByteReader.h"
 #include "Core/String/StringUtil.h"
 #include "Core/Time/MonotonicClock.h"
@@ -15,6 +18,7 @@
 #include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Base/EngineThreadAccess.h"
 #include "Engine/Data/Asset/Cook/CookRecord.h"
+#include "Engine/Data/Asset/EngineDefaultAssetsSubsystem.h"
 #include "Engine/Data/Content/AssetPaths.h"
 #include "Engine/Data/Content/ContentHash.h"
 #include "Engine/Data/Content/CookCodeDigest.h"
@@ -22,21 +26,22 @@
 #include "Engine/Rendering/Graphics/RHI/RHIConstants.h"
 #include "Engine/Rendering/Graphics/Shader/Binding/GPULight.h"
 #include "Engine/Rendering/Graphics/Shader/Binding/ShaderBindingSlots.h"
-#include "Engine/Rendering/Graphics/Shader/Binding/ShaderBindingValidatorIssue.h"
+#include "Engine/Rendering/Graphics/Shader/Binding/ShaderBindingValidator.h"
 #include "Engine/Rendering/Graphics/Shader/Compile/ShaderBackendRunResult.h"
 #include "Engine/Rendering/Graphics/Shader/Compile/ShaderCompileClaims.h"
 #include "Engine/Rendering/Graphics/Shader/Compile/ShaderCompileSession.h"
 #include "Engine/Rendering/Graphics/Shader/Compile/ShaderCooker.h"
-#include "Engine/Rendering/Graphics/Shader/Compile/ShaderReachableText.h"
+#include "Engine/Rendering/Graphics/Shader/Compile/ShaderDeadCodeStripper.h"
+#include "Engine/Rendering/Graphics/Shader/Compile/ShaderMessageText.h"
 #include "Engine/Rendering/Graphics/Shader/Compile/ShaderSourceRecord.h"
 #include "Engine/System/Config/ConfigSubsystem.h"
 #include "Engine/System/Config/EngineConfig.h"
 #include "Engine/System/Config/EngineDefaultSettings.h"
 
+#include "sw/config/ScriptReadMembers/ShaderCompiler.gen.h" // 스크립트가 쓰는 멤버 이름을 바꾸면 여기서 컴파일이 멈춘다
+
 #include "Foundation/Reflection/EnumNameCache.h"
 #include "Foundation/Reflection/ReflectionValidation.h"
-
-#include <algorithm>
 
 namespace sw
 {
@@ -55,7 +60,7 @@ namespace sw
             static const PolicyRow& getPolicyRow( ShaderEnginePolicy::Value value )
             {
                 using Value                      = ShaderEnginePolicy::Value;
-                static constexpr auto kArrPolicy = makeKeyedEnumTable<Value, PolicyRow>( {
+                static constexpr auto kArrPolicy = EnumArray<Value, PolicyRow>::makeKeyed( {
                     {           Value::TaaHistoryWeight,                   { "SW_TAA_HISTORY_WEIGHT", []( const RenderSettings& render )
                    { return render._taaHistoryWeight; } }},
                     {            Value::ProbeNormalBias,        { "SW_PROBE_NORMAL_BIAS", []( const RenderSettings& render )
@@ -91,7 +96,7 @@ namespace sw
              */
             static shared_ptr<const expected<DerivedDataCache>> openDerivedDataCache()
             {
-                if ( EngineDefaultSettingsRegistrar::isSourceTree() == false )
+                if ( EngineDefaultSettingsAutoRegister::isSourceTree() == false )
                     return make_shared<expected<DerivedDataCache>>( unexpected( Error{ ErrorKind::Unsupported, "a package does not compile shaders", "DerivedDataCache" } ) );
                 return make_shared<expected<DerivedDataCache>>( DerivedDataCache::open( DerivedDataBucket::Shader ) );
             }
@@ -102,7 +107,7 @@ namespace sw
              */
             static shared_ptr<const expected<ShaderWarningPolicy>> readWarningPolicy()
             {
-                if ( EngineDefaultSettingsRegistrar::isSourceTree() == false )
+                if ( EngineDefaultSettingsAutoRegister::isSourceTree() == false )
                     return make_shared<expected<ShaderWarningPolicy>>( unexpected( Error{ ErrorKind::Unsupported, "a package does not compile shaders", "ShaderWarningPolicy" } ) );
                 return make_shared<expected<ShaderWarningPolicy>>( ConfigSubsystem::readConfig( ShaderWarningPolicy::kConfigFile ) );
             }
@@ -110,13 +115,13 @@ namespace sw
             /** @brief 기동이 열어 둔 DDC 입니다(컴파일 워커에서 부른다). */
             static const expected<DerivedDataCache>& getDerivedDataCache()
             {
-                return EngineStartupSettings<expected<DerivedDataCache>, &ShaderCompilerInternal::openDerivedDataCache>::get();
+                return engine::getSubsystem<EngineDefaultAssetsSubsystem>().getSettings<EngineStartupSettings<expected<DerivedDataCache>, &ShaderCompilerInternal::openDerivedDataCache>>();
             }
 
             /** @brief 기동이 읽어 둔 경고 목록입니다(컴파일 워커에서 부른다). */
             static const expected<ShaderWarningPolicy>& getWarningPolicy()
             {
-                return EngineStartupSettings<expected<ShaderWarningPolicy>, &ShaderCompilerInternal::readWarningPolicy>::get();
+                return engine::getSubsystem<EngineDefaultAssetsSubsystem>().getSettings<EngineStartupSettings<expected<ShaderWarningPolicy>, &ShaderCompilerInternal::readWarningPolicy>>();
             }
 
             /** @brief 컴파일 한 건의 동작 — 작업 키의 쿠커 쪽 값과 기록을 찾는 동작 키입니다. */
@@ -140,7 +145,7 @@ namespace sw
             struct CompileSetup
             {
                 shared_ptr<const ShaderSourceResolver> _pResolver;
-                ShaderBackendCall                      _call; ///< 엔진 define · 단계 매크로를 더한 요청(`makeFullDesc`)과 풀린 소스. include 규칙은 `_pResolver` 의 것이다
+                ShaderBackendParams                    _call; ///< 엔진 define · 단계 매크로를 더한 요청(`makeFullDesc`)과 풀린 소스. include 규칙은 `_pResolver` 의 것이다
                 const DerivedDataCache*                _pCache;
                 uint64                                 _sourceHash; ///< 주 소스의 내용 해시 — 못 읽으면 0(컴파일도 같은 파일을 읽다 실패한다)
                 CompileAction                          _action;
@@ -171,7 +176,7 @@ namespace sw
                 // 컴파일하고 나서야 알아(키는 컴파일 전에 필요하다) 작업의 입력으로 기록하고, 맞출 때 그 기록의 입력이 지금도 같은지 본다(`CookRecord::isFresh`).
                 string text;
                 text.append( "source=" ).append( desc._source.str() ).append( "\nentry=" ).append( desc._entryPoint );
-                text.append( "\nstage=" ).append( to_string( static_cast<uint32>( desc._stage ) ) ).append( "\nprofile=" ).append( ShaderBackendCall::getTargetProfile( desc._stage, desc._targetFormat ) );
+                text.append( "\nstage=" ).append( to_string( static_cast<uint32>( desc._stage ) ) ).append( "\nprofile=" ).append( ShaderBackendParams::getTargetProfile( desc._stage, desc._targetFormat ) );
                 for ( const string& define : ShaderCooker::makeCanonicalDefines( desc._listDefine ) )
                 {
                     text.append( "\ndefine=" ).append( define );
@@ -183,7 +188,7 @@ namespace sw
                 const ShaderTargetFormatInfo* const pTargetInfo = ShaderTargetFormatTable::find( desc._targetFormat );
                 if ( pTargetInfo != nullptr && pTargetInfo->_tool == ShaderCompilerTool::Fxc )
                 {
-                    fxcHash   = ShaderBackendCall::getFxcLibraryHash();
+                    fxcHash   = ShaderBackendParams::getFxcLibraryHash();
                     bUseCache = fxcHash != 0;
                     text.append( "fxc=" ).append( to_string( fxcHash ) ).append( "\n" );
                 }
@@ -256,21 +261,21 @@ namespace sw
                     return unexpected( sourceHash.error() );
                 }
                 CompileAction action  = makeCompileAction( desc, *sourceHash );
-                string        profile = ShaderBackendCall::getTargetProfile( desc._stage, desc._targetFormat );
+                string        profile = ShaderBackendParams::getTargetProfile( desc._stage, desc._targetFormat );
                 return CompileSetup{
-                    pResolver, ShaderBackendCall{ std::move( desc ), *input, &pResolver->getIncludeResolver(), std::move( profile ) },
+                    pResolver, ShaderBackendParams{ std::move( desc ), *input, &pResolver->getIncludeResolver(), std::move( profile ) },
                     &*cache, *sourceHash, std::move( action )
                 };
             }
 
             /**
-             * @brief 전처리한 글 @p text 를 컴파일한 바이트코드의 DDC 키입니다. 진입점이 닿는 글(`ShaderReachableText`)이 같으면 같은 셰이더다 — 어느 변형(define 조합)이 그 글을 냈는지는 들지 않는다.
+             * @brief 전처리한 글 @p text 를 컴파일한 바이트코드의 DDC 키입니다. 진입점이 닿는 글(`ShaderDeadCodeStripper`)이 같으면 같은 셰이더다 — 어느 변형(define 조합)이 그 글을 냈는지는 들지 않는다.
              * @details 변형마다 컴파일하지 않고 닿는 글마다 컴파일한다 — 언리얼이 셰이더 작업을 걷어 낸(`ShaderMinifier`) 전처리 소스의 해시로 겹쳐 합치는 것(`r.ShaderCompiler.PreprocessedCache`)과 같다.
              *          닿는 글이 같은 두 글의 바이트코드는 명령이 같다. 드물게 쓰지 않는 선언이 DXC 안의 번호 차례(DXIL 의 내장 함수 선언 순서, SPIR-V 의 id)만 바꾼다.
              */
             static SourceKey makeSourceKey( const CompileSetup& setup, const vector<uint8>& text )
             {
-                const string reachable = ShaderReachableText::make( string_view( reinterpret_cast<const utf8*>( text.data() ), text.size() ), setup._call._desc._entryPoint );
+                const string reachable = ShaderDeadCodeStripper::make( string_view( reinterpret_cast<const utf8*>( text.data() ), text.size() ), setup._call._desc._entryPoint );
                 SourceKey    sourceKey;
                 sourceKey._description.append( "Shader preprocessed text\ntarget=" ).append( setup._action._jobDesc._target ).append( "\nprofile=" ).append( setup._call._profile );
                 sourceKey._description.append( "\nentry=" ).append( setup._call._desc._entryPoint ).append( "\ntoolchain=" ).append( to_string( setup._action._jobDesc.getCodeDigest() ) );
@@ -289,25 +294,25 @@ namespace sw
             }
 
             /** @brief 내용 해시가 @p bytecodeHash 인 바이트코드를 DDC 에서 읽습니다. */
-            [[nodiscard]] static bool findBytecode( const DerivedDataCache& cache, uint64 bytecodeHash, vector<uint8>& outBytecode )
+            [[nodiscard]] static bool tryLoadBytecode( const DerivedDataCache& cache, uint64 bytecodeHash, vector<uint8>& outBytecode )
             {
                 const string description = makeBytecodeDescription( bytecodeHash );
                 const uint64 key         = Hash::compute( description, TextCase::Exact );
-                const bool   bFound      = cache.find( key, description, outBytecode ) && outBytecode.empty() == false && ContentHash::computeBytes( outBytecode ) == bytecodeHash;
+                const bool   bFound      = cache.find( key, description, outBytecode ) && outBytecode.empty() == false && ContentHash::computeBytesHash( outBytecode ) == bytecodeHash;
                 if ( bFound == false )
                     outBytecode.clear();
                 return bFound;
             }
 
             /** @brief 글 키의 항목(바이트코드의 내용 해시)을 찾아 바이트코드까지 읽습니다. */
-            [[nodiscard]] static bool findBytecodeOfText( const DerivedDataCache& cache, const SourceKey& sourceKey, vector<uint8>& outBytecode )
+            [[nodiscard]] static bool tryLoadBytecodeByText( const DerivedDataCache& cache, const SourceKey& sourceKey, vector<uint8>& outBytecode )
             {
                 vector<uint8> bytes;
                 if ( cache.find( sourceKey._key, sourceKey._description, bytes ) == false )
                     return false;
                 ByteReader   reader{ bytes.data(), bytes.size() };
                 const uint64 bytecodeHash = reader.readUint64();
-                return reader.hasFailed() == false && reader.isFullyRead() && findBytecode( cache, bytecodeHash, outBytecode );
+                return reader.hasFailed() == false && reader.isFullyRead() && tryLoadBytecode( cache, bytecodeHash, outBytecode );
             }
 
             /** @brief 글 키의 항목과 바이트코드를 DDC 에 씁니다. 글이 없는 동작(디버그 코드젠)은 바이트코드만 쓴다. */
@@ -323,13 +328,13 @@ namespace sw
             }
 
             /** @brief DDC 에서 동작의 기록을 찾아 새것이면 바이트코드까지 읽습니다. 둘 다 맞을 때만 true 입니다. */
-            [[nodiscard]] static bool findCached( const CompileSetup& setup, ShaderCompileSession* pSession, ShaderCompileResult& outResult )
+            [[nodiscard]] static bool tryLoadCached( const CompileSetup& setup, ShaderCompileSession* pSession, ShaderCompileResult& outResult )
             {
                 // 기록의 입력 중 하나라도 달라졌으면 맞은 것이 아니다 — 그 셰이더만 다시 컴파일한다(다른 헤더를 쓰는 셰이더는 그대로다).
                 if ( setup._action._bUseCache == false || setup._pCache->readRecord( setup._action._actionKey, outResult._record ) == false )
                     return false;
                 const bool bFresh = pSession != nullptr ? pSession->isRecordFresh( outResult._record, setup._action._jobDesc ) : outResult._record.isFresh( setup._action._jobDesc );
-                return bFresh && findBytecode( *setup._pCache, outResult._record._outputHash, outResult._bytecode );
+                return bFresh && tryLoadBytecode( *setup._pCache, outResult._record._outputHash, outResult._bytecode );
             }
 
             /** @brief 결과에 작업의 기록을 달고, 동작을 캐시할 수 있으면 기록을 DDC 에 씁니다(바이트코드 항목을 쓴 뒤다 — 기록이 있으면 항목이 있다). 못 쓰면 경고하고 넘어갑니다(다음에 다시 컴파일한다). */
@@ -347,7 +352,7 @@ namespace sw
                 CompileSetup      _setup;
                 vector<CookInput> _listInput; ///< 주 소스와 전처리가 연 것(없던 후보 포함)
                 SourceKey         _sourceKey; ///< 글 키. 0 이면 글로 겹치지 않는 요청(디버그 코드젠)이다
-                vector<uint8>     _text;      ///< 전처리한 글
+                vector<uint8>     _text;      ///< 전처리한 글. 비면 원본 소스를 바로 컴파일하는 요청(디버그 코드젠)이다
 
                 /** @brief 준비가 모은 입력을 이 요청의 작업 @p job 에 다시 적습니다. 작업은 스레드 사슬에 걸리는 RAII 라 부르는 쪽 스택에 둔다. */
                 void recordInputsTo( CookJob& job ) const
@@ -361,7 +366,7 @@ namespace sw
                 /** @brief 컴파일하지 않을 요청(같은 글을 다른 요청이 컴파일한다)의 컴파일 재료를 놓습니다. 기록에 쓸 것만 남는다. */
                 void releaseCompileInput()
                 {
-                    _setup._call = ShaderBackendCall{};
+                    _setup._call = ShaderBackendParams{};
                     _text        = {};
                 }
             };
@@ -390,7 +395,7 @@ namespace sw
              * @brief 성공한 컴파일러 호출이 남긴 글(@p inoutResult 의 `_errorMessage`)을 경고 목록으로 가릅니다. 목록 밖 경고가 있으면 실패로 바꾸고 false 입니다.
              * @details 실패면 바이트코드를 비워 DDC 에 들지 않게 한다. 받아 준 경고는 Trace 로만 남기고, 성공한 결과의 `_errorMessage` 는 비운다(그 칸은 실패의 글이다).
              */
-            [[nodiscard]] static bool acceptWarnings( const CompileSetup& setup, ShaderCompileResult& inoutResult )
+            [[nodiscard]] static bool applyWarningPolicy( const CompileSetup& setup, ShaderCompileResult& inoutResult )
             {
                 const expected<ShaderWarningPolicy>& policy = getWarningPolicy();
                 if ( policy.has_value() == false )
@@ -417,13 +422,48 @@ namespace sw
                 return false;
             }
 
+            /** @brief 메시지 변형인지입니다. 디버그 코드젠도 이 변형은 전처리한 글로 컴파일한다(셰이더에 적은 글을 번호로 바꾸는 자리가 전처리한 글이다). */
+            static bool isMessageVariant( const ShaderCompileDesc& desc ) { return VectorUtil::findBy<&ShaderMacroDefine::_name>( desc._listDefine, string_view( kGPUMessagesDefine ) ) != nullptr; }
+
+            /**
+             * @brief 전처리한 글 @p inoutText 의 메시지 글을 번호로 바꾸고 글을 DDC 에 적습니다. 못 하면 오류입니다.
+             * @details 적지 못해도 컴파일을 실패로 끝낸다 — 바이트코드의 기록만 남으면 다음 실행이 이 자리를 지나지 않아 그 번호는 끝까지 글을 찾지 못한다.
+             */
+            [[nodiscard]] static expected<void> resolveMessageTexts( const DerivedDataCache& cache, vector<uint8>& inoutText )
+            {
+                string                                    resolved;
+                const expected<vector<ShaderMessageText>> listText = ShaderMessageText::resolveAll( string_view( reinterpret_cast<const utf8*>( inoutText.data() ), inoutText.size() ), resolved );
+                if ( listText.has_value() == false )
+                    return unexpected( listText.error() );
+                if ( listText->empty() )
+                    return {};
+                for ( const ShaderMessageText& message : *listText )
+                {
+                    const string                      description = ShaderMessageText::makeCacheDescription( message._id );
+                    const uint64                      key         = Hash::compute( description, TextCase::Exact );
+                    vector<uint8>                     bytes;
+                    const bool                        bFound = cache.find( key, description, bytes );
+                    const optional<ShaderMessageText> old    = bFound ? ShaderMessageText::decode( message._id, bytes ) : nullopt;
+                    const bool                        bSame  = old.has_value() && old->_source == message._source && old->_format == message._format;
+                    if ( bSame )
+                        continue;
+                    if ( old.has_value() )
+                        return unexpected( Error{ ErrorKind::InvalidArgument, "다른 셰이더 파일의 메시지 글과 번호가 겹친다. 글을 조금 바꾼다", message._format } );
+                    if ( cache.store( key, description, message.encode() ) == false )
+                        return unexpected( Error{ ErrorKind::ExternalFailure, "셰이더 메시지 글을 셰이더 DDC 에 적지 못했다", message._format } );
+                }
+                const uint8* const pResolved = reinterpret_cast<const uint8*>( resolved.data() );
+                inoutText.assign( pResolved, pResolved + resolved.size() );
+                return {};
+            }
+
             /** @brief DDC 적중이면 @p outResult 를 채우고, 컴파일해야 하면 그 재료를 돌려줍니다. 빈 값인데 성공이 아니면 실패다(오류 글을 담았다). */
             [[nodiscard]] static optional<PendingCompile> prepare( CompileSetup opened, ShaderCompileSession* pSession, ShaderCompileResult& outResult )
             {
                 outResult = ShaderCompileResult{};
                 PendingCompile      pending{ std::move( opened ), {}, {}, {} };
                 const CompileSetup& setup = pending._setup;
-                if ( findCached( setup, pSession, outResult ) )
+                if ( tryLoadCached( setup, pSession, outResult ) )
                 {
                     outResult._bSuccess = true;
                     return nullopt;
@@ -443,7 +483,7 @@ namespace sw
                 // 언리얼도 셰이더 맵 DDC 조회가 컴파일 준비(include 검사)보다 먼저다.
                 vector<string>  listShadowed;
                 const DiskPath& shadersFolder = setup._call._input._shadersFolder;
-                const bool      bClean        = pSession != nullptr ? pSession->findShadowedHeaders( shadersFolder, listShadowed ) : setup._call._pIncludeResolver->findShadowedHeaders( shadersFolder, listShadowed );
+                const bool      bClean        = pSession != nullptr ? pSession->validateNoShadowedHeaders( shadersFolder, listShadowed ) : setup._call._pIncludeResolver->validateNoShadowedHeaders( shadersFolder, listShadowed );
                 if ( bClean == false )
                 {
                     for ( const string& problem : listShadowed )
@@ -459,8 +499,9 @@ namespace sw
                 }
 
                 // 전처리한 글로 한 번 더 찾는다 — 이 글을 낸 다른 변형이 이미 컴파일했으면 그 바이트코드다(`makeSourceKey`). include 처리기가 이 스레드의 작업에 입력을 적으므로
-                // 적중이어도 이 변형의 기록이 온전하다. 디버그 코드젠은 원본 소스를 바로 컴파일한다.
-                if ( setup._call._desc._bDebugCodegen == SW_FALSE )
+                // 적중이어도 이 변형의 기록이 온전하다. 디버그 코드젠은 원본 소스를 바로 컴파일한다(메시지 변형만 전처리를 거친다).
+                const bool bDebugCodegen = setup._call._desc._bDebugCodegen != SW_FALSE;
+                if ( bDebugCodegen == false || isMessageVariant( setup._call._desc ) )
                 {
                     const ShaderBackendRunResult runResult = setup._call.run( ShaderBackendStep::Preprocess, pending._text, outResult );
                     if ( runResult != ShaderBackendRunResult::Succeeded )
@@ -469,16 +510,28 @@ namespace sw
                         outResult._record = CookRecord::make( job, 0 ); // 전처리가 #error 에서 멈춰도 그때까지 연 include 가 입력이다
                         return nullopt;
                     }
-                    if ( acceptWarnings( setup, outResult ) == false ) // 전처리 경고(매크로 다시 정의 등)는 전처리한 글을 컴파일할 때 다시 나오지 않는다
+                    if ( applyWarningPolicy( setup, outResult ) == false ) // 전처리 경고(매크로 다시 정의 등)는 전처리한 글을 컴파일할 때 다시 나오지 않는다
                     {
                         outResult._record = CookRecord::make( job, 0 );
                         return nullopt;
                     }
+                    const expected<void> messages = resolveMessageTexts( *setup._pCache, pending._text );
+                    if ( messages.has_value() == false )
+                    {
+                        setError( messages.error(), outResult );
+                        SW_LOG_ERROR_ID( "ShaderCompiler.MessageText", "%# (Path: %#)", outResult._errorMessage, setup._call._desc._source.c_str() );
+                        outResult._record = CookRecord::make( job, 0 );
+                        return nullopt;
+                    }
+                }
+                // 글 키는 최적화한 바이트코드의 것이다. 디버그 코드젠은 글로 겹치지 않는다(키 0).
+                if ( bDebugCodegen == false )
+                {
                     pending._sourceKey = makeSourceKey( setup, pending._text );
-                    if ( setup._action._bUseCache && findBytecodeOfText( *setup._pCache, pending._sourceKey, outResult._bytecode ) )
+                    if ( setup._action._bUseCache && tryLoadBytecodeByText( *setup._pCache, pending._sourceKey, outResult._bytecode ) )
                     {
                         outResult._bSuccess = true;
-                        writeRecord( setup, job, ContentHash::computeBytes( outResult._bytecode ), outResult );
+                        writeRecord( setup, job, ContentHash::computeBytesHash( outResult._bytecode ), outResult );
                         return nullopt;
                     }
                 }
@@ -517,7 +570,7 @@ namespace sw
                 StringBuilder<constant::buffer::kMax256> progressBuilder;
                 progressBuilder.appendFormat( "%# %# (%#) compile", desc._source.c_str(), desc._entryPoint, setup._call._profile );
                 const ScopedProgressReport   progress{ progressBuilder.toString() };
-                const ShaderBackendStep      step      = desc._bDebugCodegen != SW_FALSE ? ShaderBackendStep::CompileSource : ShaderBackendStep::CompilePreprocessed;
+                const ShaderBackendStep      step      = pending._text.empty() ? ShaderBackendStep::CompileSource : ShaderBackendStep::CompilePreprocessed; // 전처리하지 않은 요청(디버그 코드젠)은 원본을 컴파일한다
                 const ShaderBackendRunResult runResult = setup._call.run( step, pending._text, outResult );
                 if ( runResult != ShaderBackendRunResult::Succeeded )
                 {
@@ -525,12 +578,12 @@ namespace sw
                     outResult._record = CookRecord::make( job, 0 );
                     return;
                 }
-                if ( acceptWarnings( setup, outResult ) == false )
+                if ( applyWarningPolicy( setup, outResult ) == false )
                 {
                     outResult._record = CookRecord::make( job, 0 );
                     return;
                 }
-                const uint64 bytecodeHash = ContentHash::computeBytes( outResult._bytecode );
+                const uint64 bytecodeHash = ContentHash::computeBytesHash( outResult._bytecode );
                 const bool   bStored      = setup._action._bUseCache && outResult._bytecode.empty() == false && storeBytecode( *setup._pCache, pending._sourceKey, outResult._bytecode, bytecodeHash );
                 if ( setup._action._bUseCache && bStored == false )
                     SW_LOG_WARNING_ID( "ShaderCompiler.CouldNotWriteShader", "Could not write the shader DDC entry or record of key %#", setup._action._actionKey );
@@ -550,7 +603,7 @@ namespace sw
                 {
                     listOrder[index] = index;
                 }
-                std::stable_sort( listOrder.begin(), listOrder.end(), [&listDesc]( uint32 left, uint32 right )
+                VectorUtil::sort<SortStability::Stable>( listOrder, [&listDesc]( uint32 left, uint32 right )
                 {
                     if ( listDesc[left]._targetFormat != listDesc[right]._targetFormat )
                         return listDesc[left]._targetFormat < listDesc[right]._targetFormat;
@@ -607,6 +660,19 @@ namespace sw
                 return source;
             }
 
+            /** @brief 소스 기록 @p source 에 요청 @p setup 의 지금 맞는 결과가 있으면 바이트코드와 기록을 @p outResult 에 채웁니다. */
+            [[nodiscard]] static bool tryLoadFromSourceRecord( const CompileSetup& setup, const LoadedRecord& source, ShaderCompileResult& outResult )
+            {
+                const ShaderSourceRecord::Entry* const pEntry = source.findFresh( setup._action._actionKey );
+                if ( pEntry == nullptr || tryLoadBytecode( *setup._pCache, pEntry->_bytecodeHash, outResult._bytecode ) == false )
+                    return false;
+                outResult._record._listInput  = source._record.getInputLists()[pEntry->_inputListIndex];
+                outResult._record._outputHash = pEntry->_bytecodeHash;
+                outResult._record._key        = CookJob::computeKey( setup._action._jobDesc, outResult._record._listInput );
+                outResult._bSuccess           = true;
+                return true;
+            }
+
             /** @brief 동작의 지금 맞는 바이트코드 해시입니다 — 소스 기록, 없으면 요청마다의 기록(실행 중 컴파일 · 데우기가 쓴 것). */
             static optional<uint64> findCurrentHash( const DerivedDataCache& cache, const LoadedRecord& source, const CompileAction& action, ShaderCompileSession& session )
             {
@@ -646,7 +712,7 @@ namespace sw
             class BatchChunk
             {
             public:
-                static constexpr size_t kChunkSize = 4096;
+                static constexpr size_t kChunkSize = 16384; ///< 글을 쥐는 것은 컴파일할 요청뿐이라(개발 굽기 5 만 7 천 요청에 3,548) 토막 하나가 200 MB 를 넘지 않는다. 작으면 토막 끝마다 워커가 논다
 
                 /** @param listOrder 세운 요청 번호 가운데 이 토막의 [@p begin, @p end) */
                 BatchChunk( const vector<ShaderCompileDesc>& listDesc, const vector<uint32>& listOrder, size_t begin, size_t end, ShaderRecordScope recordScope, ShaderCompileSession& session,
@@ -663,6 +729,7 @@ namespace sw
                     , _listGroupIndex( end - begin, 0 )
                     , _listWinner{}
                     , _listFollower{}
+                    , _listCompileOrder{}
                     , _listResult{}
                     , _mapWinner{}
                     , _mutex{}
@@ -673,7 +740,7 @@ namespace sw
                 void run()
                 {
                     bindSlots();
-                    runStage( _listRequest.size(), SW_DELEGATE_METHOD( ParallelBlockDelegate, &BatchChunk::openRange, this ) );
+                    runStage( _listRequest.size(), SW_DELEGATE_METHOD( ParallelBlockDelegate, &BatchChunk::resolveRange, this ) );
                     if ( _recordScope == ShaderRecordScope::Source )
                         findSourceRecords();
                     bindSlots();
@@ -690,16 +757,17 @@ namespace sw
                 /** @brief 병렬 단계의 칸 창을 지금 칸으로 다시 잡습니다(한 스레드 — 단계 사이). */
                 void bindSlots()
                 {
-                    _slotSetup      = span<optional<CompileSetup>>( _listSetup.data(), _listSetup.size() );
-                    _slotActionKey  = span<uint64>( _listActionKey.data(), _listActionKey.size() );
-                    _slotPending    = span<optional<PendingCompile>>( _listPending.data(), _listPending.size() );
-                    _slotWritten    = span<WrittenResult>( _listWritten.data(), _listWritten.size() );
-                    _slotResult     = span<ShaderCompileResult>( _listResult.data(), _listResult.size() );
-                    _slotRequest    = span<const uint32>( _listRequest.data(), _listRequest.size() );
-                    _slotGroupIndex = span<const uint32>( _listGroupIndex.data(), _listGroupIndex.size() );
-                    _slotGroup      = span<const Group>( _listGroup.data(), _listGroup.size() );
-                    _slotWinner     = span<const uint32>( _listWinner.data(), _listWinner.size() );
-                    _slotFollower   = span<const Follower>( _listFollower.data(), _listFollower.size() );
+                    _slotSetup        = span<optional<CompileSetup>>( _listSetup.data(), _listSetup.size() );
+                    _slotActionKey    = span<uint64>( _listActionKey.data(), _listActionKey.size() );
+                    _slotPending      = span<optional<PendingCompile>>( _listPending.data(), _listPending.size() );
+                    _slotWritten      = span<WrittenResult>( _listWritten.data(), _listWritten.size() );
+                    _slotResult       = span<ShaderCompileResult>( _listResult.data(), _listResult.size() );
+                    _slotRequest      = span<const uint32>( _listRequest.data(), _listRequest.size() );
+                    _slotGroupIndex   = span<const uint32>( _listGroupIndex.data(), _listGroupIndex.size() );
+                    _slotGroup        = span<const Group>( _listGroup.data(), _listGroup.size() );
+                    _slotWinner       = span<const uint32>( _listWinner.data(), _listWinner.size() );
+                    _slotFollower     = span<const Follower>( _listFollower.data(), _listFollower.size() );
+                    _slotCompileOrder = span<const uint32>( _listCompileOrder.data(), _listCompileOrder.size() );
                 }
 
                 /** @brief 같은 글을 다른 요청이 컴파일하는 요청 하나입니다. */
@@ -727,7 +795,7 @@ namespace sw
                 static void runStage( size_t count, const ParallelBlockDelegate& body ) { engine::parallelFor( static_cast<uint32>( count ), ParallelSchedule::serialBelow( 1 ), body ); }
 
                 /** @brief 요청을 풉니다. 풀지 못한 요청은 여기서 끝난다. */
-                void openRange( uint32 start, uint32 end )
+                void resolveRange( uint32 start, uint32 end )
                 {
                     for ( uint32 index = start; index < end; ++index )
                     {
@@ -765,19 +833,13 @@ namespace sw
                 }
 
                 /** @brief 요청 @p index 의 결과를 소스 기록에서 찾습니다. */
-                [[nodiscard]] bool findInSourceRecord( uint32 index, ShaderCompileResult& outResult )
+                [[nodiscard]] bool tryGetInSourceRecord( uint32 index, ShaderCompileResult& outResult )
                 {
                     if ( _recordScope != ShaderRecordScope::Source || _slotSetup[index]->_action._bUseCache == false )
                         return false;
-                    const LoadedRecord&                    source = _slotGroup[_slotGroupIndex[index]]._source;
-                    const ShaderSourceRecord::Entry* const pEntry = source.findFresh( _slotSetup[index]->_action._actionKey );
-                    if ( pEntry == nullptr || findBytecode( *_slotSetup[index]->_pCache, pEntry->_bytecodeHash, outResult._bytecode ) == false )
+                    if ( tryLoadFromSourceRecord( *_slotSetup[index], _slotGroup[_slotGroupIndex[index]]._source, outResult ) == false )
                         return false;
-                    outResult._record._listInput  = source._record.getInputLists()[pEntry->_inputListIndex];
-                    outResult._record._outputHash = pEntry->_bytecodeHash;
-                    outResult._record._key        = CookJob::computeKey( _slotSetup[index]->_action._jobDesc, outResult._record._listInput );
-                    outResult._bSuccess           = true;
-                    _slotWritten[index]           = WrittenResult{ outResult._record._listInput, _slotSetup[index]->_action._actionKey, pEntry->_bytecodeHash, true };
+                    _slotWritten[index] = WrittenResult{ outResult._record._listInput, _slotSetup[index]->_action._actionKey, outResult._record._outputHash, true };
                     return true;
                 }
 
@@ -798,7 +860,7 @@ namespace sw
                         if ( _slotSetup[index].has_value() == false )
                             continue;
                         ShaderCompileResult result;
-                        if ( findInSourceRecord( index, result ) )
+                        if ( tryGetInSourceRecord( index, result ) )
                         {
                             _writeSlot( _slotRequest[index], result );
                             continue;
@@ -825,8 +887,8 @@ namespace sw
                     const auto [iter, bFirst] = _mapWinner.emplace( _slotPending[index]->_sourceKey._key, index );
                     if ( bFirst )
                         return;
-                    const uint32 loser = std::max( iter->second, index );
-                    iter->second       = std::min( iter->second, index );
+                    const uint32 loser = MathUtil::max( iter->second, index );
+                    iter->second       = MathUtil::min( iter->second, index );
                     _slotPending[loser]->releaseCompileInput(); // 앞서 넣은 쪽도 자기 준비를 마친 뒤다
                 }
 
@@ -845,12 +907,25 @@ namespace sw
                             _listFollower.push_back( Follower{ index, iter->second } );
                     }
                     _listResult.resize( _listWinner.size() );
+                    _listCompileOrder.resize( _listWinner.size() );
+                    for ( uint32 winner = 0; winner < static_cast<uint32>( _listWinner.size() ); ++winner )
+                    {
+                        _listCompileOrder[winner] = winner;
+                    }
+                    VectorUtil::sort<SortStability::Stable>( _listCompileOrder, [this]( uint32 left, uint32 right )
+                    { return _listPending[_listWinner[left]]->_text.size() > _listPending[_listWinner[right]]->_text.size(); } );
                 }
 
-                void compileRange( uint32 start, uint32 end )
+                /**
+                 * @brief 컴파일할 글을 하나씩 가져다 다 떨어질 때까지 컴파일합니다. 받은 구간은 쓰지 않는다.
+                 * @details FXC 픽셀 셰이더 하나가 40 초까지 걸리고 무거운 것끼리 이웃한다. 이웃한 여럿을 한 워커에 묶어 주면 나머지가 1 분씩 놀았다. 긴 글부터 하나씩 가져간다.
+                 */
+                void compileRange( uint32 /*start*/, uint32 /*end*/ )
                 {
-                    for ( uint32 winner = start; winner < end; ++winner )
+                    for ( uint32 next = _nextCompile.fetch_add( 1, std::memory_order_relaxed ); next < static_cast<uint32>( _slotCompileOrder.size() );
+                          next        = _nextCompile.fetch_add( 1, std::memory_order_relaxed ) )
                     {
+                        const uint32    winner  = _slotCompileOrder[next];
                         PendingCompile& pending = *_slotPending[_slotWinner[winner]];
                         compilePending( pending, _slotResult[winner] );
                         pending.releaseCompileInput();
@@ -902,18 +977,20 @@ namespace sw
                 const vector<ShaderCompileDesc>&                            _listDesc;
                 vector<uint32>                                              _listRequest; ///< 토막 안 번호 → 요청 번호
                 ShaderCompileSession&                                       _session;
-                const Delegate<void( uint32, const ShaderCompileResult& )>& _writeSlot;      ///< 요청마다 꼭 한 번 — 결과 칸은 `ShaderCompiler::compileBatch` 가 쥔다
-                vector<optional<CompileSetup>>                              _listSetup;      ///< 요청마다 한 칸. 준비에 들어가면 비운다
-                vector<uint64>                                              _listActionKey;  ///< 요청마다 동작 키
-                vector<optional<PendingCompile>>                            _listPending;    ///< 요청마다 한 칸. 적중 · 실패 · 바로 컴파일한 요청은 비어 있다
-                vector<WrittenResult>                                       _listWritten;    ///< 요청마다 한 칸(소스 기록을 쓰는 묶음만)
-                vector<Group>                                               _listGroup;      ///< 소스 무리(소스 기록을 쓰는 묶음만)
-                vector<uint32>                                              _listGroupIndex; ///< 요청마다 `_listGroup` 자리
-                vector<uint32>                                              _listWinner;     ///< 컴파일하는 요청(토막 안 번호)
-                vector<Follower>                                            _listFollower;   ///< 같은 글의 나머지 요청
-                vector<ShaderCompileResult>                                 _listResult;     ///< `_listWinner` 와 짝
-                unordered_map<uint64, uint32>                               _mapWinner;      ///< 글 키 → 컴파일하는 요청
-                mutex                                                       _mutex;          ///< `_mapWinner` 와 진 요청의 글
+                const Delegate<void( uint32, const ShaderCompileResult& )>& _writeSlot;        ///< 요청마다 꼭 한 번 — 결과 칸은 `ShaderCompiler::compileBatch` 가 쥔다
+                vector<optional<CompileSetup>>                              _listSetup;        ///< 요청마다 한 칸. 준비에 들어가면 비운다
+                vector<uint64>                                              _listActionKey;    ///< 요청마다 동작 키
+                vector<optional<PendingCompile>>                            _listPending;      ///< 요청마다 한 칸. 적중 · 실패 · 바로 컴파일한 요청은 비어 있다
+                vector<WrittenResult>                                       _listWritten;      ///< 요청마다 한 칸(소스 기록을 쓰는 묶음만)
+                vector<Group>                                               _listGroup;        ///< 소스 무리(소스 기록을 쓰는 묶음만)
+                vector<uint32>                                              _listGroupIndex;   ///< 요청마다 `_listGroup` 자리
+                vector<uint32>                                              _listWinner;       ///< 컴파일하는 요청(토막 안 번호)
+                vector<Follower>                                            _listFollower;     ///< 같은 글의 나머지 요청
+                vector<uint32>                                              _listCompileOrder; ///< `_listWinner` 자리를 긴 글부터 세운 차례
+                atomic<uint32>                                              _nextCompile{ 0 }; ///< 다음에 컴파일할 `_listCompileOrder` 자리
+                vector<ShaderCompileResult>                                 _listResult;       ///< `_listWinner` 와 짝
+                unordered_map<uint64, uint32>                               _mapWinner;        ///< 글 키 → 컴파일하는 요청
+                mutex                                                       _mutex;            ///< `_mapWinner` 와 진 요청의 글
                 ShaderRecordScope                                           _recordScope;
                 // 병렬 단계가 칸을 읽고 쓰는 창 — 워커마다 제 칸만 쓴다. `vector::operator[]` 를 워커에서 부르면 겹친 쓰기로 잡힌다(`RaceDetectContext`). 단계 앞에서(한 스레드) 다시 잡는다.
                 span<optional<CompileSetup>>   _slotSetup{};
@@ -925,14 +1002,31 @@ namespace sw
                 span<const uint32>             _slotGroupIndex{};
                 span<const Group>              _slotGroup{};
                 span<const uint32>             _slotWinner{};
+                span<const uint32>             _slotCompileOrder{};
                 span<const Follower>           _slotFollower{};
             };
+
+#if defined( SW_HAS_DXC_API )
+            /** @brief DXC 라이브러리의 `DxcCreateInstance` 주소를 찾습니다(`ShaderCompiler::findDXCCreateInstance` 가 한 번 부른다). 빌드가 DXC 를 `Bin/ThirdParty` 에 둔다(`sw_copy_dxc_dlls`) - 다른 곳을 찾아다니지 않는다. */
+            static void* loadDXCCreateInstance()
+            {
+                const AbsolutePath libraryPath = DynamicLibrary::findThirdPartyLibraryPath( "dxcompiler" );
+                DynamicLibrary     library     = DynamicLibrary::loadAt( libraryPath );
+                if ( library.isValid() == false )
+                    return nullptr;
+                // `DxcCreateInstance2( IMalloc )` 로 엔진 할당기를 넘기지 않는다 — DXC 가 컴파일 중에 처음 만드는 전역(ManagedStatic)이 프로세스 끝까지 남아 종료 누수로 세인다.
+                void* const pCreateInstance = library.findSymbol( "DxcCreateInstance" );
+                if ( pCreateInstance == nullptr )
+                {
+                    SW_LOG_WARNING_ID( "ShaderCompiler.LoadedButDxcCreateInstanceNot", "%# loaded but DxcCreateInstance not found", libraryPath.c_str() );
+                    return nullptr;
+                }
+                (void)library.leakForProcessLifetime(); // 함수 정적(`findDXCCreateInstance`)이 주소를 프로세스 끝까지 쥔다
+                return pCreateInstance;
+            }
+#endif
         };
     } // namespace
-} // namespace sw
-
-namespace sw
-{
 
     ShaderEnginePolicy ShaderEnginePolicy::capture()
     {
@@ -947,55 +1041,13 @@ namespace sw
 
     void ShaderCompiler::appendEngineDefines( vector<ShaderMacroDefine>& inoutList, const ShaderEnginePolicy& enginePolicy )
     {
-        // bindless 번호 칸의 필드 이름은 바인더가 대조하는 선언(shaderslot::tryParseBindlessIndexField)과 같은 앞말 · 뒷말로 짓는다.
-        const auto makeIndexFieldName = []( string_view key )
-        {
-            StringBuilder<constant::buffer::kMax64> fieldBuilder;
-            fieldBuilder.append( shaderslot::kBindlessIndexFieldPrefix );
-            fieldBuilder.append( key );
-            fieldBuilder.append( shaderslot::kBindlessIndexFieldSuffix );
-            return fieldBuilder.toString();
-        };
-        // 엔진 텍스처 칸 표(shaderslot::emulated) — binding.hlsli 가 PassCB 의 번호 칸과 Bindless::emulatedSlot 을 이 매크로로 펼친다.
-        for ( const EngineTextureRole role : EnumRange<EngineTextureRole>{} )
-        {
-            const uint32                            ordinal = static_cast<uint32>( role );
-            const utf8*                             pName   = getEnumName( role );
-            ShaderMacroDefine                       slotDefine;
-            StringBuilder<constant::buffer::kMax64> slotNameBuilder;
-            slotNameBuilder.appendFormat( "%#%#", shaderslot::emulated::kSlotMacroPrefix, pName );
-            slotDefine._name  = slotNameBuilder.toString();
-            slotDefine._value = to_string( ordinal );
-            inoutList.push_back( std::move( slotDefine ) );
-            ShaderMacroDefine                       indexDefine;
-            StringBuilder<constant::buffer::kMax64> indexNameBuilder;
-            indexNameBuilder.appendFormat( "%#%#", shaderslot::emulated::kIndexMacroPrefix, ordinal );
-            indexDefine._name  = indexNameBuilder.toString();
-            indexDefine._value = makeIndexFieldName( pName );
-            inoutList.push_back( std::move( indexDefine ) );
-        }
-        // 엔진 구조 버퍼의 번호 칸 — binding.hlsli PassCB 가 SW_ENGINE_BUFFER_INDEX_<선언 이름> 으로 선언한다. 매크로 이름도 필드 이름도 선언 이름을 다듬지 않고 붙인다.
-        for ( const EngineStructuredBuffer buffer : EnumRange<EngineStructuredBuffer>{} )
-        {
-            const string_view                       declaredName( shaderslot::kEngineStructuredBufferNames[buffer] );
-            ShaderMacroDefine                       bufferIndexDefine;
-            StringBuilder<constant::buffer::kMax64> bufferIndexNameBuilder;
-            bufferIndexNameBuilder.append( shaderslot::kBufferIndexMacroPrefix );
-            bufferIndexNameBuilder.append( declaredName );
-            StringBuilder<constant::buffer::kMax64> bufferIndexFieldBuilder;
-            bufferIndexFieldBuilder.append( declaredName );
-            bufferIndexFieldBuilder.append( shaderslot::kBindlessIndexFieldSuffix );
-            bufferIndexDefine._name  = bufferIndexNameBuilder.toString();
-            bufferIndexDefine._value = bufferIndexFieldBuilder.toString();
-            inoutList.push_back( std::move( bufferIndexDefine ) );
-        }
         // 머티리얼 원소의 채움 칸 앞말 — binding.hlsli 의 SW_MATERIAL_PADDING 이 여기에 번호를 붙이고, 머티리얼은 같은 값으로 채움 칸을 가린다(shaderslot::isMaterialPaddingField).
         ShaderMacroDefine paddingDefine;
         paddingDefine._name  = shaderslot::kMaterialPaddingMacro;
         paddingDefine._value = string( shaderslot::kMaterialPaddingFieldPrefix );
         inoutList.push_back( std::move( paddingDefine ) );
         // 빛 종류마다의 처리(LightKindTable) — 셰이더가 종류로 거르는 곳(light_data.hlsli LightKindMask)이 C++ 와 같은 표를 읽는다. 표가 바뀌면 매크로 값이 바뀌어 다시 컴파일한다.
-        for ( const LightAbility ability : EnumRange<LightAbility>{} )
+        for ( const LightFeatureFlags ability : EnumRange<LightFeatureFlags>{} )
         {
             ShaderMacroDefine                       maskDefine;
             StringBuilder<constant::buffer::kMax32> maskValueBuilder;
@@ -1026,8 +1078,20 @@ namespace sw
             limitDefine._value = to_string( *limit );
             inoutList.push_back( std::move( limitDefine ) );
         };
-        appendLimitDefine( "SW_STAGE_TEXTURE_UNIT_LIMIT", ShaderBindingValidatorIssue::findStageTextureUnitLimit( targetFormat ) );
-        appendLimitDefine( "SW_STAGE_STORAGE_BUFFER_LIMIT", ShaderBindingValidatorIssue::findStageStorageBufferLimit( targetFormat ) );
+        appendLimitDefine( "SW_STAGE_TEXTURE_UNIT_LIMIT", ShaderBindingValidator::findStageTextureUnitLimit( targetFormat ) );
+        appendLimitDefine( "SW_STAGE_STORAGE_BUFFER_LIMIT", ShaderBindingValidator::findStageStorageBufferLimit( targetFormat ) );
+    }
+
+    optional<ShaderMessageText> ShaderCompiler::findMessageText( uint32 id )
+    {
+        const expected<DerivedDataCache>& cache = ShaderCompilerInternal::getDerivedDataCache();
+        if ( cache.has_value() == false )
+            return nullopt;
+        const string  description = ShaderMessageText::makeCacheDescription( id );
+        vector<uint8> bytes;
+        if ( cache->find( Hash::compute( description, TextCase::Exact ), description, bytes ) == false )
+            return nullopt;
+        return ShaderMessageText::decode( id, bytes );
     }
 
     uint64 ShaderCompiler::getToolchainDigest()
@@ -1036,7 +1100,14 @@ namespace sw
         {
             // SPIR-V 타깃 환경(-fspv-target-env)은 Vulkan 요구 판이다.
             constexpr uint32 kVulkanTargetVersion = constant::render::kVulkanRequiredMajor * 1000 + constant::render::kVulkanRequiredMinor;
-            const uint64     digest               = makeToolchainDigest( CookCodeDigest::find( CookerID::Shader ), kVulkanTargetVersion, CookCodeDigest::getShaderCompilerVersion() );
+            // WebGPU 의 바인딩 시프트는 DXC 인자인데 코드 지문이 보는 파일 밖(ShaderBindingSlots.h)에 있어 따로 섞는다. Vulkan · GL 의 시프트는 binding_slots.hlsli 라 소스 해시가 본다.
+            namespace wgpu      = shaderslot::wgpu;
+            const uint64 digest = Hasher{}
+                                      .add( makeToolchainDigest( CookCodeDigest::find( CookerID::Shader ), kVulkanTargetVersion, CookCodeDigest::getShaderCompilerVersion() ) )
+                                      .add( wgpu::kTShift )
+                                      .add( wgpu::kSShift )
+                                      .add( wgpu::kUShift )
+                                      .finish();
             // 경고 목록을 좁히면 받아 준 경고로 캐시에 든 바이트코드도 다시 컴파일해야 한다. 목록을 못 읽으면 컴파일이 모두 실패하므로 섞을 값이 없어도 된다.
             const expected<ShaderWarningPolicy>& policy = ShaderCompilerInternal::getWarningPolicy();
             return policy.has_value() ? Hasher{}.add( digest ).add( policy->computeHash() ).finish() : digest;
@@ -1053,7 +1124,7 @@ namespace sw
             const bool bWarning = line.find( ": warning" ) != string_view::npos || line.find( " warning:" ) != string_view::npos || StringUtil::startsWith( line, "warning:" );
             if ( bWarning == false )
                 continue;
-            const bool bAllowed = std::any_of( _listAllowed.begin(), _listAllowed.end(), [line]( const ShaderAllowedWarning& allowed )
+            const bool bAllowed = ContainerUtil::containsIf( _listAllowed, [line]( const ShaderAllowedWarning& allowed )
             {
                 return line.find( allowed._pattern ) != string_view::npos;
             } );
@@ -1139,7 +1210,39 @@ namespace sw
         return session.isRecordFresh( result._record, Internal::makeCompileAction( Internal::makeFullDesc( requestDesc ), 0 )._jobDesc );
     }
 
-    ShaderCompileResult ShaderCompiler::compileHLSL( const ShaderCompileDesc& requestDesc, ShaderCompileClaims* pClaims, ShaderCompileSession* pSession )
+    ShaderCompileResult ShaderCompiler::loadCompiled( const ShaderCompileDesc& requestDesc, ShaderCompileSession& session )
+    {
+        using Internal = ShaderCompilerInternal;
+        ShaderCompileResult              result{};
+        expected<Internal::CompileSetup> opened = Internal::makeCompileSetup( requestDesc, &session, Internal::SetupLog::Report );
+        if ( opened.has_value() == false )
+        {
+            Internal::setError( opened.error(), result );
+            return result;
+        }
+        if ( Internal::tryLoadCached( *opened, &session, result ) )
+        {
+            result._bSuccess = true;
+            return result;
+        }
+        result = ShaderCompileResult{};
+        if ( opened->_action._bUseCache )
+        {
+            const Internal::LoadedRecord source = Internal::findSourceRecord( *opened->_pCache, opened->_call._desc, opened->_action, session );
+            if ( Internal::tryLoadFromSourceRecord( *opened, source, result ) )
+            {
+                if ( opened->_pCache->writeRecord( opened->_action._actionKey, result._record ) == false )
+                    SW_LOG_WARNING_ID( "ShaderCompiler.CouldNotWriteShader", "Could not write the shader DDC entry or record of key %#", opened->_action._actionKey );
+                return result;
+            }
+        }
+        result               = ShaderCompileResult{};
+        result._bNotBaked    = true;
+        result._errorMessage = "The shader is not baked for its current source - a run does not compile. Bake it: App --cook-shaders -shader-request-dir=build/Cache/ShaderRequests, or press Ctrl+F8 in the editor";
+        return result;
+    }
+
+    ShaderCompileResult ShaderCompiler::compileHLSL( const ShaderCompileKey& /*key*/, const ShaderCompileDesc& requestDesc, ShaderCompileClaims* pClaims, ShaderCompileSession* pSession )
     {
         using Internal = ShaderCompilerInternal;
         ShaderCompileResult result{};
@@ -1148,7 +1251,7 @@ namespace sw
         if ( pSession != nullptr )
         {
             expected<Internal::CompileSetup> quick = Internal::makeCompileSetup( requestDesc, pSession, Internal::SetupLog::Quiet );
-            if ( quick.has_value() && Internal::findCached( *quick, pSession, result ) )
+            if ( quick.has_value() && Internal::tryLoadCached( *quick, pSession, result ) )
             {
                 result._bSuccess = true;
                 return result;
@@ -1171,21 +1274,21 @@ namespace sw
             return result;
         }
         // 맡은 뒤 한 번 더 찾는다 — 앞서 맡은 스레드가 이 글을 막 컴파일했을 수 있다.
-        const ShaderCompileClaims::Scope claim{ *pClaims, pending->_sourceKey._key };
-        if ( Internal::findBytecodeOfText( *pending->_setup._pCache, pending->_sourceKey, result._bytecode ) )
+        const ShaderCompileClaims::ScopedShaderCompileClaim claim{ *pClaims, pending->_sourceKey._key };
+        if ( Internal::tryLoadBytecodeByText( *pending->_setup._pCache, pending->_sourceKey, result._bytecode ) )
         {
             result._bSuccess = true;
-            Internal::writeSharedRecord( *pending, ContentHash::computeBytes( result._bytecode ), result );
+            Internal::writeSharedRecord( *pending, ContentHash::computeBytesHash( result._bytecode ), result );
             return result;
         }
         Internal::compilePending( *pending, result );
         return result;
     }
 
-    vector<ShaderCompileResult> ShaderCompiler::compileBatch( const vector<ShaderCompileDesc>& listDesc, ShaderRecordScope recordScope )
+    vector<ShaderCompileResult> ShaderCompiler::compileBatch( const ShaderCompileKey& key, const vector<ShaderCompileDesc>& listDesc, ShaderRecordScope recordScope )
     {
         // 결과를 그대로 두는 변환이다 — 칸 쓰기는 값을 바꿔 두는 `compileBatch<TValue>` 하나가 맡는다.
-        return compileBatch<ShaderCompileResult>( listDesc, recordScope, SW_DELEGATE_FUNCTION( ShaderCompileTransform<ShaderCompileResult>, &ShaderCompilerInternal::copyResult ) );
+        return compileBatch<ShaderCompileResult>( key, listDesc, recordScope, SW_DELEGATE_FUNCTION( ShaderCompileTransform<ShaderCompileResult>, &ShaderCompilerInternal::copyResult ) );
     }
 
     void ShaderCompiler::runBatch( const vector<ShaderCompileDesc>& listDesc, ShaderRecordScope recordScope, const SlotWriteDelegate& writeSlot )
@@ -1204,5 +1307,15 @@ namespace sw
             chunk.run();
             begin = end;
         }
+    }
+
+    void* ShaderCompiler::findDXCCreateInstance()
+    {
+#if defined( SW_HAS_DXC_API )
+        static void* const s_pCreateInstance = ShaderCompilerInternal::loadDXCCreateInstance();
+        return s_pCreateInstance;
+#else
+        return nullptr;
+#endif
     }
 } // namespace sw

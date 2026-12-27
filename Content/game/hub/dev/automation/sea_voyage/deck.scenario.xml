@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  항해 갑판. 갑판을 걷고(W) 두 발이 갑판에 닿는지 보고(발 IK), 닻을 내리고, 낚싯줄을 던져 입질에 챈 뒤, 시작 자리의 난파선에 잠수해 보물을 건진다. 폭풍을 걸면 파도 진폭이 커진다.
+  실행: App -scenario=dev/game/automation/sea_voyage/deck.scenario.xml -unattended
+-->
+<Scenario name="game.sea_voyage.deck" fixedDelta="0.0166667" timeoutFrames="3000" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+	<Launch variable="gv_firstMinigame" value="seavoyage"/>
+	<Launch variable="gv_hubAutoPlay" value="0"/>
+	<WaitUntil watch="SeaVoyage.Charted" atLeast="1" timeoutFrames="120"/>
+	<Press slot="Key.W"/>
+	<WaitUntil watch="SeaVoyage.DeckForward" atLeast="1.5" timeoutFrames="240"/>
+	<Release slot="Key.W"/>
+	<Expect watch="SeaVoyage.Depth" atMost="10"/>
+	<WaitUntil watch="SeaVoyage.GroundedFeet" atLeast="2" timeoutFrames="240"/>
+	<!-- 닻을 내리기 전(배가 가는 중)에도 몸은 이번 프레임의 배 갑판에 얹혀 있다 — 몸을 배가 움직이기 전(애니메이션 앞)에 얹으면 배가 한 프레임에 간 만큼 벗어난다 -->
+	<Expect watch="SeaVoyage.DeckBodyDrift" atMost="0.005"/>
+	<Action name="SeaVoyage.Anchor"/>
+	<WaitUntil watch="Boat.ForwardSpeed" target="PlayerShip" near="0" tolerance="0.7" timeoutFrames="600"/>
+	<Action name="SeaVoyage.Fish"/>
+	<WaitUntil watch="SeaVoyage.Biting" atLeast="1" timeoutFrames="360"/>
+	<Action name="SeaVoyage.Fish"/>
+	<WaitUntil watch="SeaVoyage.Fish" atLeast="1" timeoutFrames="30"/>
+	<Action name="SeaVoyage.Dive"/>
+	<WaitUntil watch="SeaVoyage.Gold" atLeast="120" timeoutFrames="900"/>
+	<Expect watch="Water.WaveScale" target="Sea" atMost="1.1"/>
+	<DevCommand line="cheat.weather storm"/>
+	<WaitUntil watch="Water.WaveScale" target="Sea" atLeast="2" timeoutFrames="600"/>
+	<Pass/>
+</Scenario>

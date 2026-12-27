@@ -4,9 +4,11 @@
 #include "Core/Time/TimeSeconds.h"
 
 #include "Engine/World/Environment/Fog/SmokeCloudComponent.h"
-#include "Engine/World/Environment/Fog/SmokeSubsystem.h"
+#include "Engine/World/Environment/Fog/SmokeCloudSubsystem.h"
+#include "Engine/World/Link/SceneLinkSubsystem.h"
 #include "Engine/World/Object/Component/ComponentStateCodec.h"
 #include "Engine/World/Object/Component/SceneComponent.h"
+#include "Engine/World/Object/Component/SubLevelMemberComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 
@@ -17,15 +19,15 @@
 #include "Game/Framework/Runtime/Gameplay/Gimmick/GimmickUtil.h"
 #include "Game/Framework/Runtime/World/Query/ScenePhysicsRaycastQuery.h"
 
-#include "Foundation/Reflection/TypeInfo.h"
 #include "Framework/TestCaseRegistration.h"
 #include "Framework/TestTags.h"
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 #include "Unit/Game/Framework/Runtime/Gameplay/Ability/CombatAttributeTestUtil.h"
 
 SW_TEST_FILE_BEGIN( TestTurret )
 
 // TurretTest — 포탑이 탄도 계산(`Ballistics`)을 묶어 쓰는 길(`TurretComponent::computeAim`)과 쏜 탄의 세계 질의. 물리 씬 없이 설정된 중력만 읽는다(nogpu).
-// 탄도 계산 자체는 Character 층의 `BallisticsTest` 가 본다 — 포탑(Gameplay 층)은 아래층 테스트가 include 하지 못한다(Config/Rules/Layers/GameFrameworkLayers.toml).
+// 탄도 계산 자체는 Character 층의 `BallisticsTest` 가 본다 — 포탑(Gameplay 층)은 아래층 테스트가 include 하지 못한다(Config/Build/Layers/GameFrameworkLayers.toml).
 
 using namespace sw;
 
@@ -161,10 +163,8 @@ SW_TEST_CASE( TurretTest, HiddenTargetIsNotPicked )
     (void)pTurretObject->addComponent<SceneComponent>();
     pPlayer->addComponent<SceneComponent>()->setLocalPosition( float3{ 0.0f, 0.0f, 5.0f } );
     pPlayer->addTag( "Player"_tag );
-    TurretComponent* const    pTurret     = pTurretObject->addComponent<TurretComponent>();
-    const PropertyInfo* const pTargetTags = TurretComponent::StaticType()->findProperty( hashed_string( "_targetTags" ) );
-    SW_REQUIRE_NOT_NULL( pTargetTags );
-    static_cast<TagContainer*>( pTargetTags->getRawPointer( static_cast<void*>( pTurret ) ) )->addTag( "Player"_tag );
+    TurretComponent* const pTurret = pTurretObject->addComponent<TurretComponent>();
+    test::ReflectedFieldRead::edit<TagContainer>( *pTurret, "_targetTags" ).addTag( "Player"_tag );
     manager.beginPlay();
 
     pTurret->stepOnce();
@@ -173,6 +173,31 @@ SW_TEST_CASE( TurretTest, HiddenTargetIsNotPicked )
     pTurret->stepOnce();
     SW_EXPECT_FALSE( pTurret->getTarget().isValid() );
     pPlayer->removeTag( TargetFilter::getHiddenTag() );
+    pTurret->stepOnce();
+    SW_EXPECT_TRUE( pTurret->getTarget() == pPlayer->getHandle() );
+}
+
+/** @brief [TurretTest] 다른 세계(영역 선포의 새 세계)로 간 대상은 사거리 안이어도 놓고, 돌아오면 다시 고른다 */
+SW_TEST_CASE( TurretTest, TargetInAnotherWorldIsDropped )
+{
+    GameObjectManager manager;
+    GameObject* const pTurretObject = manager.createGameObject( hashed_string( "Turret" ) );
+    GameObject* const pPlayer       = manager.createGameObject( hashed_string( "Player" ) );
+    (void)pTurretObject->addComponent<SceneComponent>();
+    pPlayer->addComponent<SceneComponent>()->setLocalPosition( float3{ 0.0f, 0.0f, 5.0f } );
+    pPlayer->addTag( "Player"_tag );
+    TurretComponent* const pTurret = pTurretObject->addComponent<TurretComponent>();
+    test::ReflectedFieldRead::edit<TagContainer>( *pTurret, "_targetTags" ).addTag( "Player"_tag );
+    manager.beginPlay();
+
+    pTurret->stepOnce();
+    SW_EXPECT_TRUE( pTurret->getTarget() == pPlayer->getHandle() );
+    SubLevelMemberComponent::assign( *pPlayer, "Domain_1" );
+    manager.mergePendingAdds();
+    pTurret->stepOnce();
+    SW_EXPECT_FALSE( pTurret->getTarget().isValid() );
+    SW_EXPECT_FALSE( manager.getSubsystem<SceneLinkSubsystem>().areInSameWorld( *pTurretObject, *pPlayer ) );
+    SubLevelMemberComponent::assign( *pPlayer, "" );
     pTurret->stepOnce();
     SW_EXPECT_TRUE( pTurret->getTarget() == pPlayer->getHandle() );
 }
@@ -186,10 +211,8 @@ SW_TEST_CASE( TurretTest, TickedHitscanShotPunchesSmoke )
     (void)pTurretObject->addComponent<SceneComponent>();
     pPlayer->addComponent<SceneComponent>()->setLocalPosition( float3{ 0.0f, 0.0f, 5.0f } );
     pPlayer->addTag( "Player"_tag );
-    TurretComponent* const    pTurret     = pTurretObject->addComponent<TurretComponent>();
-    const PropertyInfo* const pTargetTags = TurretComponent::StaticType()->findProperty( hashed_string( "_targetTags" ) );
-    SW_REQUIRE_NOT_NULL( pTargetTags );
-    static_cast<TagContainer*>( pTargetTags->getRawPointer( static_cast<void*>( pTurret ) ) )->addTag( "Player"_tag );
+    TurretComponent* const pTurret = pTurretObject->addComponent<TurretComponent>();
+    test::ReflectedFieldRead::edit<TagContainer>( *pTurret, "_targetTags" ).addTag( "Player"_tag );
     // 신관이 남은 연막: 시야는 막지 않고 구멍은 받는다.
     SmokeCloudComponent* const pCloud = manager.createGameObject( hashed_string( "Smoke" ) )->addComponent<SmokeCloudComponent>();
     pCloud->setLocalPosition( float3{ 0.0f, 0.0f, 2.5f } );
@@ -230,11 +253,11 @@ SW_TEST_CASE( TurretTest, FlyingShotAndItsBlastClearSmoke )
     SW_REQUIRE_EQUAL( size_t{ 1 }, listEvent.size() );
 
     TurretShotWorld::publishSmokeHoles( manager, simulation, listEvent );
-    manager.getSubsystem<SmokeSubsystem>().update( GameSeconds{ 0.01f } );
+    manager.getSubsystem<SmokeCloudSubsystem>().update( GameSeconds{ 0.01f } );
     SW_EXPECT_EQUAL( 1u, pCloud->getHoleCount() );
 
     (void)world.applyEvent( manager, *pTurretObject, listEvent.front(), hashed_string( "Turret" ) );
-    manager.getSubsystem<SmokeSubsystem>().update( GameSeconds{ 0.01f } );
+    manager.getSubsystem<SmokeCloudSubsystem>().update( GameSeconds{ 0.01f } );
     SW_EXPECT_EQUAL( 2u, pCloud->getHoleCount() );
 }
 
@@ -250,10 +273,8 @@ SW_TEST_CASE( TurretTest, DeadTargetIsNotPicked )
     AbilitySystemComponent* const pStats = pPlayer->addComponent<AbilitySystemComponent>();
     SW_REQUIRE_NOT_NULL( pStats->addAttributeSet( test::CombatAttributeTestUtil::makeCombatAttributeSet() ) );
     SW_REQUIRE_TRUE( pStats->setAttributeBaseValue( CombatAttributes::health(), 10.0f ) );
-    TurretComponent* const    pTurret     = pTurretObject->addComponent<TurretComponent>();
-    const PropertyInfo* const pTargetTags = TurretComponent::StaticType()->findProperty( hashed_string( "_targetTags" ) );
-    SW_REQUIRE_NOT_NULL( pTargetTags );
-    static_cast<TagContainer*>( pTargetTags->getRawPointer( static_cast<void*>( pTurret ) ) )->addTag( "Player"_tag );
+    TurretComponent* const pTurret = pTurretObject->addComponent<TurretComponent>();
+    test::ReflectedFieldRead::edit<TagContainer>( *pTurret, "_targetTags" ).addTag( "Player"_tag );
     manager.beginPlay();
 
     pTurret->stepOnce();
@@ -280,11 +301,8 @@ SW_TEST_CASE( TurretTest, StateCarriesTrackedTargetWithoutProjectiles )
     (void)pTurretObject->addComponent<SceneComponent>();
     pPlayer->addComponent<SceneComponent>()->setLocalPosition( float3{ 0.0f, 0.0f, 5.0f } );
     pPlayer->addTag( "Player"_tag );
-    TurretComponent* const    pTurret     = pTurretObject->addComponent<TurretComponent>();
-    const PropertyInfo* const pTargetTags = TurretComponent::StaticType()->findProperty( hashed_string( "_targetTags" ) );
-    const PropertyInfo&       previous    = TurretComponent::StaticType()->requireCodeProperty( hashed_string( "_previousTargetPosition" ) ); // CustomState 칸은 개발 목록이라 findProperty 가 못 본다
-    SW_REQUIRE_NOT_NULL( pTargetTags );
-    static_cast<TagContainer*>( pTargetTags->getRawPointer( static_cast<void*>( pTurret ) ) )->addTag( "Player"_tag );
+    TurretComponent* const pTurret = pTurretObject->addComponent<TurretComponent>();
+    test::ReflectedFieldRead::edit<TagContainer>( *pTurret, "_targetTags" ).addTag( "Player"_tag );
     manager.beginPlay();
     pTurret->stepOnce();
 
@@ -295,8 +313,8 @@ SW_TEST_CASE( TurretTest, StateCarriesTrackedTargetWithoutProjectiles )
     TurretComponent* const pRestored = pRestoredObject->addComponent<TurretComponent>();
     ComponentStateCodec::restoreObject( *pRestoredObject, bytes );
 
-    const float3* const pPosition = static_cast<const float3*>( previous.getRawPointer( static_cast<void*>( pRestored ) ) );
-    SW_EXPECT_NEAR( 5.0f, pPosition->_z, 1.0e-4f );
+    const float3& position = test::ReflectedFieldRead::readReference<float3>( *pRestored, "_previousTargetPosition" );
+    SW_EXPECT_NEAR( 5.0f, position._z, 1.0e-4f );
 }
 
 SW_TEST_FILE_END()

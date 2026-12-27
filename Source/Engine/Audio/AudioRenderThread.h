@@ -9,9 +9,9 @@
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
-#include "Core/Concurrency/RealtimeSection.h"
+#include "Core/Base/atomic.h"
+#include "Core/Concurrency/ScopedRealtimeSection.h"
 #include "Core/Concurrency/StopToken.h"
-#include "Core/Concurrency/atomic.h"
 #include "Core/Concurrency/thread.h"
 #include "Core/Container/RingBuffer.h"
 #include "Core/Container/vector.h"

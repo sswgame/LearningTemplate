@@ -10,6 +10,7 @@
 #include "Dev/Engine/Diagnostics/Automation/AutomationScenario.h"
 #include "Dev/Tools/Client/Automation/Runner/TestRunOutputParser.h"
 
+#include "Editor/Common/Asset/EditorContentScan.h"
 #include "Editor/Common/Widgets/Model/EditorListFilter.h"
 
 #include "Engine/Data/Content/AssetPaths.h"
@@ -20,9 +21,6 @@ namespace sw::editor
     {
         struct EditorTestSelectionInternal
         {
-            /** @brief 시나리오가 있는 폴더 이름입니다(`dev/automation/<묶음>/`). */
-            static constexpr string_view kAutomationFolder = "/automation/";
-
             /** @brief 패턴에 이름 하나를 잇습니다. 자체 테스트 패턴과 `--test-filter` 가 모두 쉼표로 가른다. */
             static void appendToPattern( string& inoutPattern, const string& name )
             {
@@ -32,10 +30,7 @@ namespace sw::editor
             }
         };
     } // namespace
-} // namespace sw::editor
 
-namespace sw::editor
-{
     void EditorTestSelection::setCases( vector<string> listCase )
     {
         _listCase = std::move( listCase );
@@ -109,18 +104,14 @@ namespace sw::editor
             }
         }
     }
-} // namespace sw::editor
 
-namespace sw::editor
-{
     void EditorScenarioList::setFromFiles( const vector<AbsolutePath>& listFilePath, const AbsolutePath& root )
     {
         _listPath.clear();
         for ( const AbsolutePath& filePath : listFilePath )
         {
             string     assetID   = AssetPaths::toContentAssetID( root, filePath.str() ); // 뿌리 밖 파일은 빈 글이다
-            const bool bScenario = StringUtil::endsWith( assetID, AutomationScenario::kExtension ) &&
-                                   string_view( assetID ).find( EditorTestSelectionInternal::kAutomationFolder ) != string_view::npos;
+            const bool bScenario = StringUtil::endsWith( assetID, AutomationScenario::kExtension ) && EditorContentScan::isAutomationAsset( assetID );
             if ( bScenario )
                 _listPath.push_back( std::move( assetID ) );
         }

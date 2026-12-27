@@ -5,8 +5,8 @@
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Base/atomic.h"
 #include "Core/Concurrency/DevCounter.h"
-#include "Core/Concurrency/atomic.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/Container/string.h"
 #include "Core/Container/unordered_map.h"
@@ -17,7 +17,7 @@
 
 #include "Engine/Rendering/Renderer/Canvas/CanvasRenderer.h"
 #include "Engine/Rendering/Renderer/Capture/IFrameCapture.h"
-#include "Engine/Rendering/Renderer/Extension/FrameExtensionHost.h"
+#include "Engine/Rendering/Renderer/Extension/FrameExtensionPasses.h"
 #include "Engine/Rendering/Renderer/Frame/Execute/FrameRecorder.h"
 #include "Engine/Rendering/Renderer/Frame/FrameRenderState.h"
 #include "Engine/Rendering/Renderer/Frame/PostProcess/FrameAutoExposure.h"
@@ -69,7 +69,7 @@ namespace sw
     class RenderTargetRegistrySubsystem;
     class Scene;
     class ShaderBindingLayout;
-    class SimulationOnlyFrameCounterSubsystem;
+    class FrameSkipSubsystem;
     class TaskArgs;
     class TaskSubsystem;
     class Texture2D;
@@ -80,14 +80,14 @@ namespace sw
     {
         Uninitialized = 0, ///< initialize 를 아직 부르지 않았다.
         Ready,             ///< 파이프라인을 로드했고 그래프가 준비되었다.
-        Failed             ///< initialize 나 selectPipeline 이 실패했다(getStatusMessage 참고).
+        Failed,            ///< initialize 나 selectPipeline 이 실패했다(getStatusMessage 참고).
     };
 
     /**
      * @enum FrameFeaturePhase
      * @brief 렌더러 기능 표(`FrameRenderer::FeatureHooks`, FrameRenderer.cpp)가 도는 단계입니다. 렌더러는 단계마다 표를 차례대로 돈다.
      * @details 단계 이름은 언리얼 `FSceneViewExtension` 의 단계(BeginRenderViewFamily · PreRenderViewFamily_RenderThread)와 Godot RenderingServer 의 frame_pre_draw 자리를 따른다.
-     *          모듈 확장(`IRenderExtension` · `FrameExtensionHost`)은 모듈이 내려갈 수 있는 상자 안 계약(커맨드 리스트를 주지 않는다)이라 엔진 기능은 이 표를 쓴다.
+     *          모듈 확장(`IRenderExtension` · `FrameExtensionPasses`)은 모듈이 내려갈 수 있는 상자 안 계약(커맨드 리스트를 주지 않는다)이라 엔진 기능은 이 표를 쓴다.
      */
     ENUM()
     enum class FrameFeaturePhase : uint8
@@ -97,13 +97,9 @@ namespace sw
         BeginRenderFrame,       ///< 프레임 — GPU 씬을 올린 뒤, PSO 준비 앞(라이트 버퍼 · 볼륨 안개 · 실시간 프로브)
         PreRenderFrame,         ///< 프레임 — 이번 프레임의 PSO 가 정해진 뒤, 기록 앞(캔버스 · 입자)
         ReleaseDeviceResources, ///< 디바이스 자원 해제(백엔드 교체 · 종료)
-        DiscardHistory,         ///< 뷰 기록 버리기(`FrameRenderer::discardViewTargets`). 뷰 밖에서 프레임을 넘어 쌓는 시간 누적(실시간 GI)을 처음으로 되돌린다
+        DiscardHistory,         ///< 뷰 기록 버리기(`FrameRenderer::resetViewTargets`). 뷰 밖에서 프레임을 넘어 쌓는 시간 누적(실시간 GI)을 처음으로 되돌린다
     };
 
-} // namespace sw
-
-namespace sw
-{
     /**
      * @struct RenderPipelineRequest
      * @brief 다 읽은 파이프라인 하나입니다. 게임 스레드의 엔진 코드가 골라 읽어(`FrameRendererSubsystem` · `SceneCapture`) 렌더러에 넘깁니다.
@@ -140,20 +136,20 @@ namespace sw
     };
 
     /**
-     * @struct FrameRendererHost
-     * @brief 주 렌더러만 하는 일의 상대입니다 — 호스트(`FrameRendererSubsystem`)가 엔진 서비스로 채워 `FrameRenderer::linkHost` 로 넘긴다.
+     * @struct FrameRendererDependencies
+     * @brief 주 렌더러만 하는 일의 상대입니다 — 호스트(`FrameRendererSubsystem`)가 엔진 서비스로 채워 `FrameRenderer::linkDependencies` 로 넘긴다.
      * @details 화면 밖 씬 렌더러(`OffscreenSceneRenderers`) · 도구 · 테스트의 렌더러는 비어 있다. 예전에는 렌더러가 스스로 전역에서 찾고 역할 표시 깃발로
      *          다섯 곳을 갈랐다 — 표시를 빠뜨린 자리(트랜지언트를 놓을 때 렌더 타깃 목록 비우기)는 화면 밖 렌더러가 내려갈 때 주 렌더러의 목록을 지웠다.
      */
-    struct FrameRendererHost
+    struct FrameRendererDependencies
     {
-        FrameProfilerSubsystem*              _pProfiler{ nullptr };        ///< 패스별 GPU 시간 보고(타임스탬프 슬롯은 디바이스에 하나 — 렌더러 하나만 계측한다)
-        RenderExtensionRegistrySubsystem*    _pExtensions{ nullptr };      ///< 모듈 렌더 확장(주 파이프라인에 붙는다)
-        RenderTargetRegistrySubsystem*       _pRenderTargets{ nullptr };   ///< 렌더 타깃 패널의 목록(주 시점의 첨부)
-        MaterialCache*                       _pPinnedMaterials{ nullptr }; ///< 고정 머티리얼의 PSO 미리 만들기 줄(줄은 하나 — 렌더러 하나만 꺼낸다)
-        GPUPixelInspectorSubsystem*          _pPixelInspector{ nullptr };  ///< 개발 명령 `gpu.inspect` · `gpu.thread` · `gpu.show` 의 선택(주 화면의 픽셀 — 미리보기 · 캡처는 고르지 않는다)
-        SimulationOnlyFrameCounterSubsystem* _pSimulationOnly{ nullptr };  ///< 건너뛴 프레임의 따라잡기 보고(번호는 주 패킷이 싣는다)
-        RenderDebugRegistrySubsystem*        _pRenderDebug{ nullptr };     ///< 렌더링 런타임 디버그 우편함(프레임 디버거 · 통계 · 그래프 사본 · 버퍼 보기 — 주 시점만)
+        FrameProfilerSubsystem*           _pProfiler{ nullptr };        ///< 패스별 GPU 시간 보고(타임스탬프 슬롯은 디바이스에 하나 — 렌더러 하나만 계측한다)
+        RenderExtensionRegistrySubsystem* _pExtensions{ nullptr };      ///< 모듈 렌더 확장(주 파이프라인에 붙는다)
+        RenderTargetRegistrySubsystem*    _pRenderTargets{ nullptr };   ///< 렌더 타깃 패널의 목록(주 시점의 첨부)
+        MaterialCache*                    _pPinnedMaterials{ nullptr }; ///< 고정 머티리얼의 PSO 미리 만들기 줄(줄은 하나 — 렌더러 하나만 꺼낸다)
+        GPUPixelInspectorSubsystem*       _pPixelInspector{ nullptr };  ///< 개발 명령 `gpu.inspect` · `gpu.thread` · `gpu.vertex` · `gpu.primitive` · `gpu.show` 의 선택(주 화면의 픽셀 — 미리보기 · 캡처는 고르지 않는다)
+        FrameSkipSubsystem*               _pSimulationOnly{ nullptr };  ///< 건너뛴 프레임의 따라잡기 보고(번호는 주 패킷이 싣는다)
+        RenderDebugRegistrySubsystem*     _pRenderDebug{ nullptr };     ///< 렌더링 런타임 디버그 우편함(프레임 디버거 · 통계 · 그래프 사본 · 버퍼 보기 — 주 시점만)
     };
 
     /**
@@ -168,7 +164,7 @@ namespace sw
      *
      *          얇은 지휘자. 렌더러는 프레임 순서(스냅샷 받기 · 라이트 · 그림자 · 하늘 · 뷰 준비 · 업로드 · PSO 준비 · 제출)를 정하고 프레임 데이터(`FrameRenderState`)를 소유한다.
      *          혼자 서는 일은 소유한 협력 객체가 한다 — 기록과 제출(`FrameRecorder`), PSO 만들기 · 찾기(`FramePSOManager`), 후처리 효과 셋(`FrameAutoExposure` · `FrameUpscale` · `FrameFog`),
-     *          모듈 확장 받아들이기(`FrameExtensionHost`), 뷰 GPU 자원 수명(`FrameViewResources`), 캡처(`IFrameCapture`, 개발 도구가 건다).
+     *          모듈 확장 받아들이기(`FrameExtensionPasses`), 뷰 GPU 자원 수명(`FrameViewResources`), 캡처(`IFrameCapture`, 개발 도구가 건다).
      *          협력 객체는 지금 그리는 뷰를 인자로 받고 렌더러의 `_pDevice` 변수를 참조한다. 언리얼 `FSceneRenderer` 의 셋업(InitViews)과 패스 기록(RDG 패스 실행)을 나눈 것과 같다.
      */
     REFLECT( DevOnly )
@@ -196,8 +192,8 @@ namespace sw
          */
         [[nodiscard]] bool initialize( IRHIDevice* pDevice, TaskSubsystem* pTaskManager, const RenderFrameSettings& settings, const RenderPipelineRequest& pipeline,
                                        const OcclusionCullingSettings& occlusionConfig );
-        /** @brief 주 렌더러만 하는 일의 상대를 겁니다(`FrameRendererHost`). `initialize` 앞에 부릅니다(파이프라인 로드가 렌더 타깃을 공개한다). */
-        void linkHost( const FrameRendererHost& host )
+        /** @brief 주 렌더러만 하는 일의 상대를 겁니다(`FrameRendererDependencies`). `initialize` 앞에 부릅니다(파이프라인 로드가 렌더 타깃을 공개한다). */
+        void linkDependencies( const FrameRendererDependencies& host )
         {
             _host                   = host;
             _state._pRenderDebug    = host._pRenderDebug;
@@ -206,7 +202,7 @@ namespace sw
         /**
          * @brief 화면 밖 씬(미리보기 · 캡처) 하나를 그리는 렌더러로 초기화합니다(`OffscreenSceneRenderers` 가 만든다).
          * @details @p mainRenderer 의 TaskSubsystem 를 쓰고, @p pipeline 의 경로가 비면 그 파이프라인과 PSO 저장소를 함께 쓴다(같은 파이프라인이면 PSO 가 같다).
-         *          호스트(`FrameRendererHost`)는 걸지 않는다 — 프로파일러 보고 · 렌더 타깃 목록 · 모듈 확장 · 고정 PSO 미리 만들기는 주 렌더러의 일이다.
+         *          호스트(`FrameRendererDependencies`)는 걸지 않는다 — 프로파일러 보고 · 렌더 타깃 목록 · 모듈 확장 · 고정 PSO 미리 만들기는 주 렌더러의 일이다.
          */
         [[nodiscard]] bool initializeOffscreen( IRHIDevice* pDevice, FrameRenderer& mainRenderer, const RenderPipelineRequest& pipeline );
         /** @brief 핫패스에서 쓰는 TaskSubsystem 를 연결합니다. */
@@ -246,6 +242,10 @@ namespace sw
 
         /** @brief 마지막 프레임에서 머티리얼 PSO 가 아직 만드는 중이라 그리지 못한 배치 묶음 수입니다. 캡처는 0 인 프레임만 읽는다(`SceneCapture`). */
         uint32 getLastPendingPSOBatchCount() const { return _lastPendingPSOBatchCount; }
+        /** @brief 마지막 프레임에서 머티리얼 PSO 를 아직 만드는 중이던 배치 묶음 수입니다(`FrameRecorder::getBuildingPSOBatchCount` — 직전 변형으로 대신 그린 것도 센다). */
+        uint32 getLastBuildingPSOBatchCount() const { return _lastBuildingPSOBatchCount; }
+        /** @brief 마지막 프레임이 그리지 못하고 버린 배치 묶음 수입니다(`FrameRecorder::getFailedBatchCount`). 0 이 아니면 기다려도 대상이 빠진 그림이다. */
+        uint32 getLastFailedBatchCount() const { return _lastFailedBatchCount; }
         /** @brief 마지막 프레임의 볼륨 안개 상태(켜졌거나 왜 꺼졌는지)입니다. 렌더 스레드가 주 렌더러의 값을 올린다(`FrameFog::publishMainVolumeState`). */
         FogVolumeState getFogVolumeState() const { return _fog.getVolumeState(); }
         /**
@@ -272,7 +272,7 @@ namespace sw
         /** @brief GPUScene 을 반환합니다. */
         const GPUScene& getGPUScene() const { return _state._gpuScene; }
         GPUScene&       getGPUScene() { return _state._gpuScene; }
-        /** @brief 셰이더 핫 리로드를 알립니다(렌더 스레드, 프레임 기록 전 — `ShaderHotReloadSubsystem::onShaderRecompiled`). 그 셰이더를 쓰는 PSO 만 놓고 빠진 패스 PSO 를 한 번 다시 만듭니다(패스 자원은 그대로). */
+        /** @brief 셰이더 핫 리로드를 알립니다(렌더 스레드, 프레임 기록 전 — `ShaderHotReloadSubsystem::onShaderRecompiled`). 그 셰이더를 쓰는 PSO 만 빼고 빠진 패스 PSO 를 한 번 다시 만듭니다(패스 자원은 그대로). 다시 만들지 못한 칸은 리로드 앞의 PSO 로 계속 그립니다. */
         void onShaderRecompiled( const vector<string>& listShaderPath );
         /**
          * @brief 이 렌더러의 캡처 · 되읽기입니다(Present 결과 캡처, 트랜지언트 첨부와 임의 텍스처 읽기). 개발 도구가 없는 구성(배포 · 전용 서버)은 nullptr 입니다.
@@ -316,8 +316,8 @@ namespace sw
          *          매 프레임 부를 필요는 없다.
          */
         void publishRenderTargets() const;
-        /** @brief 개발 검사 셋입니다(렌더 스레드 프레임 끝 `IRenderDebugChecks::serviceAfterFrameEnd`). 개발 도구가 없는 구성은 nullptr 입니다. */
-        [[nodiscard]] IRenderDebugChecks* findDebugChecks() const { return _passExecutor.findDebugChecks(); }
+        /** @brief 개발 검사 셋입니다(렌더 스레드 프레임 끝 `IRenderDebugHook::serviceAfterFrameEnd`). 개발 도구가 없는 구성은 nullptr 입니다. */
+        [[nodiscard]] IRenderDebugHook* findDebugChecks() const { return _passExecutor.findDebugChecks(); }
         /** @brief 주 시점 첨부마다의 크기(KB)를 Info 로그(`[RenderTargets]`)로 남깁니다. GPU 메모리가 늘었을 때 어느 첨부인지 나눈다. 풀을 다시 만들거나 첨부를 더 만들 때만 부릅니다. */
         void reportRenderTargetMemory() const;
 
@@ -352,6 +352,8 @@ namespace sw
          *          `RenderViewCollector` 가 모니터의 "지난 프레임에 그려졌나" 판정에 쓴다(`OcclusionTileSnapshot::isSphereOccluded`).
          */
         shared_ptr<const OcclusionTileSnapshot> getOcclusionSnapshot() const { return _passExecutor.getOcclusionSnapshot(); }
+        /** @brief 찍는 뷰(`RenderViewRequest::_captureSerial`)의 그림을 받는 우편함입니다. 게임 스레드가 읽습니다. */
+        const shared_ptr<FrameViewCaptureMailbox>& getViewCaptureMailbox() const { return _viewResources.getViewCapture().getMailbox(); }
         /** @brief 주 시점의 마지막 프레임 사각형 너비 · 높이와 풀 너비(px)입니다. 어느 스레드에서 불러도 됩니다(감시 값 `Render.ViewRect*`). */
         uint32 getPublishedViewRectWidth() const { return _publishedViewRectWidth.load(); }
         uint32 getPublishedViewRectHeight() const { return _publishedViewRectHeight.load(); }
@@ -364,6 +366,22 @@ namespace sw
         uint32 getPublishedOcclusionTwoPhase() const { return _publishedOcclusionTwoPhase.load(); }
         /** @brief 마지막 프레임에 2 단계 가림의 뒤 단계 컬링을 기록했으면 1 입니다(감시 값 `Render.OcclusionLatePhase`). */
         uint32 getPublishedOcclusionLatePhase() const { return _publishedOcclusionLatePhase.load(); }
+        /** @brief 마지막 프레임에 주 시점이 meshlet 인자로 낸 간접 드로우 수입니다(감시 값 `Render.MeshletDraws`, 패스마다 셉니다). */
+        uint32 getPublishedMeshletDraws() const { return _publishedMeshletDraws.load(); }
+        /** @brief 마지막 프레임에 그림자 캐스케이드가 meshlet 인자로 낸 간접 드로우 수입니다(감시 값 `Render.MeshletShadowDraws`). */
+        uint32 getPublishedMeshletShadowDraws() const { return _publishedMeshletShadowDraws.load(); }
+        /** @brief 마지막 프레임에 풀에 있던 가상 그림자 페이지 수입니다(감시 값 `Render.VirtualShadowPages`). 꺼져 있거나 지원하지 않으면 0 입니다. */
+        uint32 getPublishedVirtualShadowPages() const { return _publishedVirtualShadowPages.load(); }
+        /** @brief 마지막 프레임에 새로 그린 가상 그림자 페이지 수입니다(감시 값 `Render.VirtualShadowPagesDrawn`). 카메라와 씬이 서 있으면 0 으로 가라앉습니다. */
+        uint32 getPublishedVirtualShadowPagesDrawn() const { return _publishedVirtualShadowPagesDrawn.load(); }
+        /** @brief 마지막 프레임에 시뮬레이션해 그린 가닥 머리카락 수입니다(감시 값 `Render.StrandHairStrands`). 끄거나 컴퓨트가 없으면 0 입니다. */
+        uint32 getPublishedStrandHairStrands() const { return _publishedStrandHairStrands.load(); }
+        /** @brief 마지막 프레임에 가닥 머리카락을 그린 그림자 타일 수입니다(감시 값 `Render.StrandHairShadowDraws`). */
+        uint32 getPublishedStrandHairShadowDraws() const { return _publishedStrandHairShadowDraws.load(); }
+        /** @brief 마지막 프레임에 물을 누른 항적 원천 수입니다(감시 값 `Render.WaterRippleSources`). 끄거나 장치에 컴퓨트가 없으면 0 입니다. */
+        uint32 getPublishedWaterRippleSources() const { return _publishedWaterRippleSources.load(); }
+        /** @brief 이번 게임 인스턴스에서 디스패치한 물 잔물결 걸음 수입니다(감시 값 `Render.WaterRippleSteps`). */
+        const DevCounter& getWaterRippleSteps() const { return _state._waterRipple.getStepCount(); }
         /** @brief 마지막 프레임에 머티리얼 변형 PSO 가 준비 전이라 기본 변형으로 대신 그린 배치 묶음 수와 그 누적입니다(감시 값 `Render.PSOBaseFallbackBatches*`). */
         uint32            getPublishedPSOBaseFallbackBatches() const { return _publishedPSOBaseFallbackBatches.load(); }
         const DevCounter& getPublishedPSOBaseFallbackBatchesTotal() const { return _publishedPSOBaseFallbackBatchesTotal; }
@@ -372,19 +390,23 @@ namespace sw
         uint32 getPublishedUnreadCulledPasses() const { return _publishedUnreadCulledPasses.load(); }
         /** @brief 마지막 프레임 주 시점에서 구운 대기 LUT 패스 수입니다(0..4, 감시 값 `Render.SkyLUTBakedPasses`). 대기 값 · 해 · 카메라가 그대로면 0 이다. */
         uint32 getPublishedSkyLUTBakedPasses() const { return _publishedSkyLUTBakedPasses.load(); }
+        /** @brief 주 시점이 먼 구름 맵을 구운 횟수의 누적입니다(감시 값 `Render.CloudFarBakes`). 구름 · 빛 값이 그대로면 늘지 않는다. */
+        uint32 getPublishedCloudFarBakes() const { return _publishedCloudFarBakes.load(); }
         /** @brief GPU 메시 입자의 되읽기입니다(감시 값 `VFX.GPUMesh*`). 게임 스레드는 원자값만 읽습니다(`hasValue` · `getEmitterCount` · `readCounts`). */
         const VFXGPUMeshReadback& getVFXGPUMeshReadback() const { return _state._vfxMeshReadback; }
         /** @brief 주 시점 GPU 컬링 통계(그린 · 후보 인스턴스 수, 몇 프레임 늦게 되읽은 값)입니다. 어느 스레드에서 불러도 됩니다(렌더 디버거). */
         RenderCullStats getCullStats() const { return _state._passVisibility.getCullStats(); }
+        /** @brief 시점(주 시점 · 추가 뷰 · 그림자 · 비 가림)마다의 컬링 수를 복사합니다. `requestCullReasons` 를 부르는 동안만 채워진다. 어느 스레드에서 불러도 됩니다. */
+        void copyViewCullStats( vector<RenderViewCullStats>& outListView ) const { _state._passVisibility.copyViewCullStats( outListView ); }
         /** @brief 컬링 통계의 빠진 수를 절두체 밖 · 가림으로 나눠 세 달라고 합니다(렌더 디버거 · 감시 값). 어느 스레드에서 불러도 됩니다. */
         void requestCullReasons() { _state._passVisibility.requestCullReasons(); }
         /** @brief 패스 빼기 판정의 누적 수를 읽는 자리입니다(감시 값 `Render.VisibilityFrustumOverrides` · `Render.VisibilityHiddenDrawnFrames`). 누적 칸은 원자라 어느 스레드에서 읽어도 됩니다. */
         const PassVisibilityReadback& getPassVisibility() const { return _state._passVisibility; }
         /** @brief GPU 프레임 시계입니다. 게임 스레드는 `getState` · `getLatest` 만 읽습니다(원자값, 락 없음). 원하는지는 패킷이 렌더 스레드로 나릅니다. */
-        const GPUFrameClock& getGPUFrameClock() const { return _state._gpuFrameClock; }
+        const GPUFrameTimer& getGPUFrameTimer() const { return _state._gpuFrameClock; }
 
         /** @brief 패스 타입에 해당하는 엔진 PSO 입니다. 없으면 0 입니다. */
-        RHIPipelineStateHandle getEnginePSO( RenderPassKind passType ) const;
+        RHIPipelineStateHandle getEnginePSO( hashed_string passType ) const;
         /**
          * @brief 거르기 @p filter 의 패스가 이 배치를 그리는지 반환합니다. 패스가 머티리얼 define 으로 배치를 거르면(메시 외곽선) 퍼뮤테이션에 그 define 이 있어야 합니다.
          * @details 판정은 `MaterialPassFilter::shouldDraw` 하나로 한다. 머티리얼 PSO 변형과 셰이더 쿠커도 같은 판정을 쓴다. 드로우 루프(`FrameRecorder`)와 같은 함수다.
@@ -395,14 +417,14 @@ namespace sw
         }
         /**
          * @brief 뷰 대상(주 시점 · 추가 뷰)을 모두 버리고 주 시점을 새로 만듭니다 — 다음 프레임은 새 프로세스의 첫 프레임처럼 풀 · 시간 누적 기록(TAA · 노출 · 깊이 · 지터 순번)이 없다.
-         * @details 시나리오 시작 프레임이 부른다(`IEngineRenderer::discardViewTargets`, 렌더 스레드). 프레임을 넘는 뷰 상태는 `FrameViewTarget` 멤버로만 두므로 새 멤버를 더해도 여기를 고치지 않는다
+         * @details 시나리오 시작 프레임이 부른다(`IEngineRenderer::resetViewTargets`, 렌더 스레드). 프레임을 넘는 뷰 상태는 `FrameViewTarget` 멤버로만 두므로 새 멤버를 더해도 여기를 고치지 않는다
          *          (언리얼 `FSceneViewState` 를 버리는 자리). 디바이스 해제는 그 자원을 쓴 프레임의 GPU 완료 뒤로 미뤄진다(백엔드 해제 큐).
          */
-        void discardViewTargets();
+        void resetViewTargets();
         /**
-         * @brief 감시 값이 읽는 누적 카운터(대신 그린 묶음 · 풀 다시 만들기 · 패스 빼기 판정)를 0 으로 돌립니다. 게임 인스턴스 경계의 렌더러 몫입니다(`EngineRenderer::resetGameInstanceState`).
+         * @brief 감시 값이 읽는 누적 카운터(대신 그린 묶음 · 풀 다시 만들기 · 패스 빼기 판정 · 물 잔물결 걸음)를 0 으로 돌립니다. 게임 인스턴스 경계의 렌더러 몫입니다(`EngineRenderer::resetGameInstanceState`).
          * @details 카운터는 원자라 게임 스레드에서 부릅니다. 부르는 쪽이 받은 패킷을 먼저 끝내 앞 인스턴스의 프레임이 뒤에 더하지 않게 합니다.
-         *          시나리오 중간에도 불리는 `discardViewTargets` 와 나눈 까닭은, 그 자리에서 비우면 `atLeast` 로 기다리는 누적 감시 값이 처음부터 다시 세기 때문입니다.
+         *          시나리오 중간에도 불리는 `resetViewTargets` 와 나눈 까닭은, 그 자리에서 비우면 `atLeast` 로 기다리는 누적 감시 값이 처음부터 다시 세기 때문입니다.
          */
         void resetGameInstanceCounters();
         /** @brief 소유한 저장소의 머티리얼 변형 PSO 를 모두 놓고 그리기 캐시를 비웁니다(렌더 스레드). 다음 셋업이 쓰는 변형만 다시 만듭니다. 빌린 저장소는 소유자가 놓습니다. */
@@ -459,6 +481,10 @@ namespace sw
         /** @brief 이번 프레임의 비 가림 맵을 준비합니다(`FrameRainOcclusion::beginFrame`) — 읽는 것(날씨 값 · 맵을 읽는 강수)이 있을 때만 그린다. 엔진 상수를 채우기 전에 부른다. */
         void prepareRainOcclusion( const RenderFramePacket& packet );
         /**
+         * @brief 이번 프레임의 가상 그림자 페이지를 정합니다(`FrameVirtualShadow::beginFrame`) — 셰이더가 읽는 원소를 타일 원소 뒤에 붙인다. 그림자 배치 뒤, 라이트 버퍼를 채우기 전에 부른다.
+         */
+        void prepareVirtualShadow( const RenderFramePacket& packet );
+        /**
          * @brief 점광 · 스폿 그림자 타일(점광은 큐브 면)마다의 컬링 슬롯을 맞춥니다(상수 버퍼 · 절두체 = 그 타일의 뷰-투영). 상한은 `RenderSettings::_shadowLocalCullSlotLimit`(감사 RN-5).
          * @return 이번 프레임에 자기 슬롯을 가진 타일 수(앞에서부터. 0 이면 모든 타일이 합친 칸)
          */
@@ -492,7 +518,7 @@ namespace sw
          * @brief 뷰 패스 고르기가 보는 이번 프레임의 씬 상태를 준비해 값으로 냅니다 — 주 시점과 추가 뷰가 같은 값을 쓴다. 프레임에 한 번, 스냅샷을 적용한 뒤 부른다.
          * @details 고르기는 이 값만 받는다 — 상태를 만드는 일(데칼 목록)이 이 안에 있어 고르기보다 늦게 준비한 상태(지난 프레임 값)를 읽을 수 없다.
          */
-        [[nodiscard]] FrameViewResources::ViewPassSceneState prepareViewPassSceneState( const RHIUploadPhase& phase );
+        [[nodiscard]] FrameViewResources::ViewPassSceneState prepareViewPassSceneState( const RHIUploadPhase& phase, const RenderFramePacket& packet );
         /**
          * @brief 프레임 공통 씬 상태(@p sceneState)를 뷰 하나의 절두체(@p frustum) · 렌더 레이어(@p viewLayerMask)로 좁힙니다 — CPU 가 그 프레임에 아는 것만 쓴다.
          * @details 데칼은 뷰 레이어에 들고 상자(`GPUDecal::overlaps`)가 닿는 것이 없으면, 접촉 그림자는 채널을 받은 빛이 닿는 구(`FrameShadowData::hasContactShadowsIn`)가 이 뷰의 절두체에 닿지 않으면 끈다.
@@ -537,8 +563,10 @@ namespace sw
         /**
          * @brief (셋업) 이번 프레임 데칼의 텍스처를 풀어(`_pathTextures` — 읽는 중이면 그 데칼은 빠진다) 그리기 목록(`_listFrameDecalDraw`)을 만들고, 원소를 데칼 구조 버퍼(`FrameRenderState::_decalBuffer`)에 한 번 올립니다.
          * @details 데칼이 있는데 파이프라인에 Decal 패스가 없으면(포워드) 한 번 경고한다 — 덮을 G버퍼가 없다. 버퍼를 못 만들거나 못 올리면 그리기 목록을 비운다.
+         *          @p packet 의 주 시점과 그리는 추가 뷰 어디에도 닿지 않는 데칼(`GPUDecal::overlapsAny`)은 목록에 넣지 않는다 — 올리는 바이트와 그리는 인스턴스가 씬의 데칼 수가 아니라
+         *          보이는 수를 따른다(언리얼이 뷰마다 보이는 데칼 목록을 만드는 자리). 텍스처는 거르기 전에 청해, 카메라가 돌 때 다시 읽느라 데칼이 늦게 뜨지 않는다.
          */
-        void prepareFrameDecals( const RHIUploadPhase& phase );
+        void prepareFrameDecals( const RHIUploadPhase& phase, const RenderFramePacket& packet );
         /**
          * @brief (셋업) 이번 프레임 지역 안개 볼륨 가운데 주 시점 화면에 걸린 것을 상한(`VolumetricFogSettings::_maxLocalVolumeCount`)까지 구조 버퍼(`FrameRenderState::_localFogVolumeBuffer`)에 올립니다.
          * @details 볼륨 안개가 돌지 않는 프레임은 올리지 않는다. 올린 수는 froxel 주입 상수(`FrameFog::setLocalVolumeCount`)로 간다 — 0 이면 셰이더가 버퍼를 읽지 않는다.
@@ -583,7 +611,7 @@ namespace sw
          * @brief 모듈 렌더 확장의 프레임 받아들이기(확장 훅 · 프록시 요소 · 패스 선언 검사 · 프로그램 PSO · 임시 텍스처 · 요소 메시)입니다. 그래프에 묶고 기록하는 일은 패스 실행(`_passExecutor`)이 한다.
          * @details `_psoManager` 를 참조로 쓰므로 그 뒤에 선언한다. 언리얼 `FSceneViewExtensions` 가 확장을 모으고 장면 렌더러가 훅 자리마다 부르는 나눔과 같다.
          */
-        FrameExtensionHost _extensionHost;
+        FrameExtensionPasses _extensionHost;
         /**
          * @brief 뷰(`FrameViewTarget`)의 GPU 자원 수명 — 트랜지언트 풀, TAA · 깊이 히스토리, 가림 타일, 프레임마다의 패스 고르기입니다.
          * @details `_autoExposure` · `_upscale` 을 참조로 쓰므로(뷰의 노출 기록 · 업스케일 중간 RT 를 함께 놓는다) 그 뒤에 선언한다.
@@ -591,9 +619,11 @@ namespace sw
         FrameViewResources    _viewResources;
         RenderPipelineRequest _pipeline; ///< 마지막으로 받은 파이프라인 — 화면 밖 렌더러가 이어받는다
 
-        uint32           _lastPendingPSOBatchCount; ///< 마지막 프레임의 값입니다(getLastPendingPSOBatchCount).
-        uint8            _bOffscreenRenderer;       ///< 화면이 없는 미리보기 렌더러다(`initializeOffscreen`) — 화면 출력(HDR 의 두 RT)을 짓지 않는다
-        vector<float4x4> _listScratchGridViewProj;  ///< 라이트 그리드를 만들 뷰의 뷰-투영(프레임마다 다시 쓴다)
+        uint32           _lastPendingPSOBatchCount;  ///< 마지막 프레임의 값입니다(getLastPendingPSOBatchCount).
+        uint32           _lastBuildingPSOBatchCount; ///< 마지막 프레임의 값입니다(getLastBuildingPSOBatchCount).
+        uint32           _lastFailedBatchCount;      ///< 마지막 프레임의 값입니다(getLastFailedBatchCount).
+        uint8            _bOffscreenRenderer;        ///< 화면이 없는 미리보기 렌더러다(`initializeOffscreen`) — 화면 출력(HDR 의 두 RT)을 짓지 않는다
+        vector<float4x4> _listScratchGridViewProj;   ///< 라이트 그리드를 만들 뷰의 뷰-투영(프레임마다 다시 쓴다)
         /// @brief GPU 방출기의 파티클 라이트 슬롯 범위입니다. 라이트 버퍼의 GPU 구간 크기를 정하는 데만 쓴다(범위는 시뮬레이션이 같은 함수로 다시 얻는다).
         vector<VFXGPULightRange> _listScratchGPULightRange;
         /// @brief 컬링이 없는 백엔드에서 추가 뷰의 꼬리 슬롯을 만드는 임시 배열입니다(`applyViewTransparentOrder`, 뷰마다 다시 쓴다).
@@ -609,16 +639,17 @@ namespace sw
          * @details 프레임 데이터(`_state`)와 협력 객체(`_psoManager` · `_autoExposure` · `_upscale` · `_fog` · `_extensionHost` · `_pCapture` · `_displayEncode`)를 참조로 쓰므로 그들보다 뒤에 선언한다.
          *          언리얼 `FSceneRenderer::Render` 가 뷰마다 RDG 패스를 더하고 실행하는 자리다.
          */
-        FrameRecorder     _passExecutor;
-        FrameRendererHost _host; ///< 주 렌더러만 하는 일의 상대(`linkHost`). 화면 밖 렌더러는 비어 있다
-        string            _statusMessage;
-        RHITextureHandle  _publishedDisplaySceneTarget; ///< 렌더 타깃 목록에 마지막으로 실은 HDR 장면 출력 RT — 바뀌면 목록을 다시 공개한다(그 RT 는 풀과 따로 만든다)
+        FrameRecorder             _passExecutor;
+        FrameRendererDependencies _host; ///< 주 렌더러만 하는 일의 상대(`linkDependencies`). 화면 밖 렌더러는 비어 있다
+        string                    _statusMessage;
+        RHITextureHandle          _publishedDisplaySceneTarget; ///< 렌더 타깃 목록에 마지막으로 실은 HDR 장면 출력 RT — 바뀌면 목록을 다시 공개한다(그 RT 는 풀과 따로 만든다)
 
         // 아래는 8바이트보다 작은 필드다. 사이에 끼면 패딩이 생기므로 큰 것부터 두고 작은 것을 끝에 모은다.
         atomic<FrameRendererStatus> _status;                                              ///< 렌더 스레드가 파이프라인을 고칠 때 쓰고, 게임 스레드의 화면 출력 적용(`EngineRenderer::applyDisplayOutput`)이 읽는다
         RHIFormat                   _passResourcesBackBufferFormat{ RHIFormat::Unknown }; ///< 출력 패스 PSO 를 만든 백버퍼 형식 — 바뀌면 `ensurePassResources` 가 빠진 변형을 더한다
-        uint8                       _bCallbacksBound     : 1;
-        uint8                       _bPassResourcesReady : 1;
+        uint8                       _bCallbacksBound        : 1;
+        uint8                       _bPassResourcesReady    : 1;
+        uint8                       _bPassResourcesNanCheck : 1; ///< 패스 자원을 맞춘 NaN 감시 정책 — 바뀌면 `ensurePassResources` 가 카운터와 진단 PSO 를 다시 맞춘다
         /**
          * @brief 주 출력의 보기 모드입니다.
          * @details 게임 스레드(패킷)와 직접 경로가 프레임 시작에 읽어 뷰 설정에 싣고, 드로우는 뷰 설정만 본다. 쓰는 쪽이 다른 스레드이므로 atomic 이다.
@@ -636,11 +667,19 @@ namespace sw
         atomic<uint32> _publishedVisibilitySkippedPasses; ///< 마지막 프레임 주 시점에서 화면에 없는 배치 종류 때문에 뺀 패스 수(`Render.VisibilitySkippedPasses`)
         atomic<uint32> _publishedUnreadCulledPasses;      ///< 마지막 프레임 주 시점에서 출력을 읽는 쪽이 없어 뺀 패스 수(`Render.UnreadCulledPasses`)
         atomic<uint32> _publishedSkyLUTBakedPasses;       ///< 마지막 프레임 주 시점에서 구운 대기 LUT 패스 수(`Render.SkyLUTBakedPasses`)
+        atomic<uint32> _publishedCloudFarBakes;           ///< 주 시점이 먼 구름 맵을 구운 횟수의 누적(`Render.CloudFarBakes`)
+        atomic<uint32> _publishedMeshletDraws;            ///< 마지막 프레임 주 시점에서 meshlet 인자로 낸 간접 드로우 수(`Render.MeshletDraws`)
+        atomic<uint32> _publishedMeshletShadowDraws;      ///< 그림자 캐스케이드 몫(`Render.MeshletShadowDraws`)
+        atomic<uint32> _publishedVirtualShadowPages;      ///< 마지막 프레임에 풀에 있던 가상 그림자 페이지 수(`Render.VirtualShadowPages`)
+        atomic<uint32> _publishedVirtualShadowPagesDrawn; ///< 마지막 프레임에 그린 가상 그림자 페이지 수(`Render.VirtualShadowPagesDrawn`)
+        atomic<uint32> _publishedStrandHairStrands;       ///< 마지막 프레임에 시뮬레이션한 가닥 머리카락 수(`Render.StrandHairStrands`)
         DevCounter     _publishedViewTransientRebuildCount;
         DevCounter     _publishedPSOBaseFallbackBatchesTotal; ///< 기동 뒤 기본 변형으로 대신 그린 묶음의 누적 수(`Render.PSOBaseFallbackBatchesTotal`)
         atomic<uint8>  _publishedOcclusionTilesBuilt;
         atomic<uint8>  _publishedOcclusionTwoPhase;
         atomic<uint8>  _publishedOcclusionLatePhase;
+        atomic<uint32> _publishedStrandHairShadowDraws; ///< 마지막 프레임에 가닥 머리카락을 그린 그림자 타일 수(`Render.StrandHairShadowDraws`)
+        atomic<uint32> _publishedWaterRippleSources;    ///< 마지막 프레임의 잔물결 걸음이 받은 항적 원천 수(`Render.WaterRippleSources`)
 
         SW_SUBSYSTEM_SLOT( FrameRenderer, Optional, HostOnly );
     };

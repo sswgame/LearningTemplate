@@ -11,7 +11,7 @@
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
 
 #include "Game/Framework/Kits/Genre/Strategy/TacticsSRPG/SRPGCombatResult.h"
-#include "Game/Framework/Runtime/Base/GameData/DepletingValue.h"
+#include "Game/Framework/Runtime/Base/GameData/DepletionUtil.h"
 #include "Game/Framework/Runtime/Character/Navigation/GridReachability.h"
 #include "Game/Framework/Runtime/Gameplay/Match/TeamAttitude.h"
 
@@ -23,7 +23,7 @@ namespace sw
     {
         struct SRPGBattlefieldInternal
         {
-            static constexpr int32 kUnitStateBytes = 88; ///< 유닛 하나의 저장 크기이다(아래 칸 설명의 합)
+            static constexpr int32 kUnitStateBytes = 90; ///< 유닛 하나의 저장 크기이다(아래 칸 설명의 합)
 
             /** @brief 동쪽(+x)을 보는 패턴 셀을 @p direction 쪽으로 돌립니다. */
             static int2 rotateOffset( const int2& offset, const int2& direction )
@@ -50,10 +50,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     SRPGBattlefield::SRPGBattlefield( const SRPGCatalog& catalog, int32 width, int32 height, const hashed_string& defaultTerrain, uint32 seed )
         : _listTerrain{}
         , _listUnit{}
@@ -132,14 +129,14 @@ namespace sw
 
     void SRPGBattlefield::setCommander( int32 unitIndex, bool bCommander )
     {
-        SRPGUnit* pUnit = editUnit( unitIndex );
+        SRPGUnit* pUnit = getMutableUnit( unitIndex );
         if ( pUnit != nullptr )
             pUnit->_bCommander = bCommander ? SW_TRUE : SW_FALSE;
     }
 
     bool SRPGBattlefield::claimLand( LandRegistry& land, const int2& origin )
     {
-        return _land.tryClaimAll( land, origin, hashed_string( "TacticsSRPG" ), _topology._width, _topology._height, LandClaim::Walkable );
+        return _land.tryClaimAll( land, origin, hashed_string( "TacticsSRPG" ), _topology._width, _topology._height, LandTraversal::Walkable );
     }
 
     void SRPGBattlefield::releaseLand()
@@ -196,8 +193,14 @@ namespace sw
             return;
         if ( canAct( unitIndex ) )
         {
-            _listUnit[static_cast<size_t>( unitIndex )]._bActed = SW_TRUE;
+            SRPGUnit& unit = _listUnit[static_cast<size_t>( unitIndex )];
             ++_revision;
+            if ( unit._bExtraActionReady == SW_TRUE )
+            {
+                unit._bExtraActionReady = SW_FALSE; // 격파로 얻은 추가 행동이다. 그 공격을 맺는 이 호출은 차례를 넘기지 않는다
+                return;
+            }
+            unit._bActed = SW_TRUE;
         }
         // 반격에 격파된 유닛도 차례는 넘긴다. 죽은 유닛은 canAct 가 false 라 위에서 걸러진다.
         if ( _settings._turnMode == SRPGTurnMode::Individual )
@@ -237,6 +240,37 @@ namespace sw
                 resetUnitTurn( unit );
         }
         pushEvent( SRPGEvent{ nullopt, nullopt, _turn, SRPGEvent::Kind::PhaseStarted, team } );
+        // 지원 유닛은 제 팀의 페이즈가 시작될 때 이웃을 고친다(유닛 번호 순서라 결과가 같다).
+        for ( int32 index = 0; index < static_cast<int32>( _listUnit.size() ); ++index )
+        {
+            const SRPGUnit& unit = _listUnit[static_cast<size_t>( index )];
+            if ( unit._team == team && unit._bAlive == SW_TRUE )
+                applyUnitSupport( index );
+        }
+    }
+
+    void SRPGBattlefield::applyUnitSupport( int32 unitIndex )
+    {
+        const SRPGUnit&    source = _listUnit[static_cast<size_t>( unitIndex )];
+        const SRPGUnitDef& def    = *source._pDef;
+        if ( def._supportRepair <= 0 && def._supportSupply <= 0 )
+            return;
+        for ( int32 index = 0; index < static_cast<int32>( _listUnit.size() ); ++index )
+        {
+            SRPGUnit&  ally     = _listUnit[static_cast<size_t>( index )];
+            const bool bInReach = index != unitIndex && ally._bAlive == SW_TRUE && ally._team == source._team && GridTopology::getManhattanDistance( ally._cell, source._cell ) == 1;
+            if ( bInReach == false )
+                continue;
+            // 정의의 상한까지만 채운다. 이미 가득 찬 아군은 건드리지 않고 알리지도 않는다.
+            const int32 repairAmount = MathUtil::max( 0, MathUtil::min( def._supportRepair, ally._pDef->_hp - ally._hp ) );
+            const int32 supplyAmount = MathUtil::max( 0, MathUtil::min( def._supportSupply, ally._pDef->_en - ally._en ) );
+            if ( repairAmount == 0 && supplyAmount == 0 )
+                continue;
+            ally._hp += repairAmount;
+            ally._en += supplyAmount;
+            ++_revision;
+            pushEvent( SRPGEvent{ unitIndex, index, repairAmount, SRPGEvent::Kind::Supported, source._team } );
+        }
     }
 
     void SRPGBattlefield::advancePhase()
@@ -282,7 +316,7 @@ namespace sw
         while ( _turnOrder.getCombatantCount() > 0 )
         {
             const int32 unitIndex = _turnOrder.next().value(); // 행위자가 있는 동안만 돈다
-            SRPGUnit*   pUnit     = editUnit( unitIndex );
+            SRPGUnit*   pUnit     = getMutableUnit( unitIndex );
             if ( _turnOrder.getRound() > _turn )
             {
                 const bool bNewRound = _turn > 0; // 첫 라운드는 전투 시작이라 표면이 돌지 않는다
@@ -291,7 +325,7 @@ namespace sw
                     stepSurfaces();
                 if ( isBattleDecided() )
                     return;
-                pUnit = editUnit( unitIndex );
+                pUnit = getMutableUnit( unitIndex );
             }
             if ( pUnit == nullptr || pUnit->_bAlive == SW_FALSE )
             {
@@ -302,18 +336,21 @@ namespace sw
             _activeUnit = unitIndex;
             _phaseTeam  = pUnit->_team;
             pushEvent( SRPGEvent{ unitIndex, nullopt, _turn, SRPGEvent::Kind::UnitTurnStarted, pUnit->_team } );
+            applyUnitSupport( unitIndex );
             return;
         }
     }
 
     void SRPGBattlefield::resetUnitTurn( SRPGUnit& unit )
     {
-        unit._bMoved       = SW_FALSE;
-        unit._bAttacked    = SW_FALSE;
-        unit._bActed       = SW_FALSE;
-        unit._bSupportUsed = SW_FALSE;
-        unit._bShoveUsed   = SW_FALSE;
-        unit._dodge        = 0;
+        unit._bMoved            = SW_FALSE;
+        unit._bAttacked         = SW_FALSE;
+        unit._bActed            = SW_FALSE;
+        unit._bSupportUsed      = SW_FALSE;
+        unit._bShoveUsed        = SW_FALSE;
+        unit._dodge             = 0;
+        unit._extraActions      = 0;
+        unit._bExtraActionReady = SW_FALSE;
     }
 
     void SRPGBattlefield::refillUnit( SRPGUnit& unit )
@@ -350,17 +387,6 @@ namespace sw
         return cost;
     }
 
-    bool SRPGBattlefield::isInEnemyZone( const SRPGUnit& unit, const int2& cell ) const
-    {
-        for ( const SRPGUnit& other : _listUnit )
-        {
-            const bool bHostileAdjacent = other._bAlive == SW_TRUE && isHostileTeam( other._team, unit._team ) && GridTopology::getManhattanDistance( other._cell, cell ) == 1;
-            if ( bHostileAdjacent )
-                return true;
-        }
-        return false;
-    }
-
     void SRPGBattlefield::computeMoveRange( int32 unitIndex, GridReachability& outReach ) const
     {
         const SRPGUnit* pUnit = findUnit( unitIndex );
@@ -374,14 +400,43 @@ namespace sw
         const SRPGUnit& unit  = *pUnit;
         const int2      start = unit._cell;
         const bool      bZoc  = _settings._bZoneOfControl;
+        // 범위 계산은 칸과 이웃마다 "누가 섰나 · 적 옆인가" 를 묻는다. 그때마다 유닛 목록을 훑으면 칸 × 유닛이라, 칸 표를 한 번 만들어 읽는다.
+        const size_t  cellCount = static_cast<size_t>( _topology.getCellCount() );
+        vector<int32> listOccupant( cellCount, constant::invalid_index::kInt32 );
+        vector<uint8> listEnemyZone( bZoc ? cellCount : 0, SW_FALSE );
+        for ( size_t index = 0; index < _listUnit.size(); ++index )
+        {
+            const SRPGUnit&        other  = _listUnit[index];
+            const optional<size_t> offset = other._bAlive == SW_TRUE ? _topology.findOffset( other._cell ) : nullopt;
+            if ( offset.has_value() == false )
+                continue;
+            if ( listOccupant[*offset] == constant::invalid_index::kInt32 ) // 한 칸에 둘이면 앞 번호다(`findUnitAt`)
+                listOccupant[*offset] = static_cast<int32>( index );
+            if ( bZoc == false || TeamAttitudeInfo::isHostileTeam( other._team, unit._team ) == false )
+                continue;
+            for ( int32 direction = 0; direction < GridTopology::kOrthogonalCount; ++direction ) // 맨해튼 거리 1 인 네 이웃
+            {
+                const optional<size_t> neighbor = _topology.findOffset( GridTopology::getNeighbor( other._cell, direction ) );
+                if ( neighbor.has_value() )
+                    listEnemyZone[*neighbor] = SW_TRUE;
+            }
+        }
+        const auto findOccupant = [this, &listOccupant]( const int2& cell ) -> optional<int32>
+        {
+            const optional<size_t> offset    = _topology.findOffset( cell );
+            const bool             bOccupied = offset.has_value() && listOccupant[*offset] != constant::invalid_index::kInt32;
+            return bOccupied ? optional<int32>{ listOccupant[*offset] } : nullopt;
+        };
         outReach.compute(
             _topology._width, _topology._height, start, unit._pDef->_move,
             [&]( const int2& fromCell, const int2& toCell )
         {
-            const optional<int32> occupant = findUnitAt( toCell );
-            if ( occupant.has_value() && isHostileTeam( _listUnit[static_cast<size_t>( *occupant )]._team, unit._team ) )
+            const optional<int32> occupant = findOccupant( toCell );
+            if ( occupant.has_value() && TeamAttitudeInfo::isHostileTeam( _listUnit[static_cast<size_t>( *occupant )]._team, unit._team ) )
                 return kSRPGBlockedCost; // 적이 선 셀은 막는다
-            const bool bZocStop = bZoc && fromCell != start && isInEnemyZone( unit, fromCell );
+            const optional<size_t> fromOffset = _topology.findOffset( fromCell );
+            const bool             bInZone    = bZoc && fromOffset.has_value() && listEnemyZone[*fromOffset] == SW_TRUE;
+            const bool             bZocStop   = bInZone && fromCell != start;
             if ( bZocStop )
                 return kSRPGBlockedCost; // 적과 이웃한 셀에 들어오면 거기서 멈춘다
             const bool bOverClimbLimit = unit._pDef->_moveType != SRPGMoveKind::Air && MathUtil::abs( computeHeight( toCell ) - computeHeight( fromCell ) ) > _settings._climbLimit;
@@ -391,7 +446,7 @@ namespace sw
         },
             [&]( const int2& cell )
         {
-            const optional<int32> occupant = findUnitAt( cell );
+            const optional<int32> occupant = findOccupant( cell );
             return occupant.has_value() == false || occupant == unitIndex; // 아군이 선 셀은 지나가기만 한다
         } );
     }
@@ -408,7 +463,7 @@ namespace sw
         GridReachability reach;
         computeMoveRange( unitIndex, reach );
         vector<int2> listPath;
-        if ( reach.isReachable( cell ) == false || reach.makePath( cell, listPath ) == false )
+        if ( reach.isReachable( cell ) == false || reach.tryMakePath( cell, listPath ) == false )
             return false;
         const int32 steps = static_cast<int32>( listPath.size() ) - 1;
         unit._cell        = cell;
@@ -435,11 +490,11 @@ namespace sw
         const bool bBlocked = isInside( to ) == false || findUnitAt( to ).has_value() || computeTerrainCost( *pTarget, to ) < 0 || computeHeight( to ) > computeHeight( from );
         if ( bBlocked )
             return false;
-        const bool  bFlying                = pTarget->_pDef->_moveType == SRPGMoveKind::Air;
-        const int32 drop                   = bFlying ? 0 : computeHeight( from ) - computeHeight( to );
-        const int32 team                   = pTarget->_team;
-        editUnit( unitIndex )->_bShoveUsed = SW_TRUE;
-        editUnit( targetIndex )->_cell     = to;
+        const bool  bFlying                      = pTarget->_pDef->_moveType == SRPGMoveKind::Air;
+        const int32 drop                         = bFlying ? 0 : computeHeight( from ) - computeHeight( to );
+        const int32 team                         = pTarget->_team;
+        getMutableUnit( unitIndex )->_bShoveUsed = SW_TRUE;
+        getMutableUnit( targetIndex )->_cell     = to;
         pushEvent( SRPGEvent{ unitIndex, targetIndex, 1, SRPGEvent::Kind::Shoved, pPusher->_team } );
         if ( drop > 0 )
         {
@@ -456,20 +511,28 @@ namespace sw
         return pTerrain != nullptr ? pTerrain->_height : 0;
     }
 
+    optional<int32> SRPGBattlefield::findBurningStatus() const
+    {
+        // 이름의 글자 해시는 한 번만 한다 — 타일을 그리는 쪽이 프레임마다 칸마다 묻는다.
+        static const hashed_string kBurning( ElementRuleCatalog::kBurningStatus );
+        return _surfaces.has_value() ? _surfaces->getTable().findStatus( kBurning ) : nullopt;
+    }
+
     bool SRPGBattlefield::isBurning( const int2& cell ) const
     {
-        if ( _surfaces.has_value() == false )
-            return false;
-        const optional<int32> burning = _surfaces->getTable().findStatus( hashed_string( SRPGCatalog::kBurningStatus ) );
+        const optional<int32> burning = findBurningStatus();
         return burning.has_value() && _surfaces->hasStatus( cell, *burning );
     }
 
     int32 SRPGBattlefield::countBurningCells() const
     {
+        const optional<int32> burning = findBurningStatus();
+        if ( burning.has_value() == false )
+            return 0;
         int32 count = 0;
         for ( int32 index = 0; index < _topology.getCellCount(); ++index )
         {
-            count += isBurning( _topology.toCell( index ) ) ? 1 : 0;
+            count += _surfaces->hasStatus( _topology.toCell( index ), *burning ) ? 1 : 0;
         }
         return count;
     }
@@ -571,7 +634,7 @@ namespace sw
 
     void SRPGBattlefield::consumeWeapon( int32 unitIndex, int32 weaponIndex )
     {
-        SRPGUnit* pUnit = editUnit( unitIndex );
+        SRPGUnit* pUnit = getMutableUnit( unitIndex );
         if ( pUnit == nullptr )
             return;
         const SRPGWeaponDef* pWeapon = findWeapon( *pUnit, weaponIndex );
@@ -618,28 +681,52 @@ namespace sw
 
     bool SRPGBattlefield::applyDamage( int32 unitIndex, int32 amount, optional<int32> attackerIndex )
     {
-        SRPGUnit* pUnit = editUnit( unitIndex );
+        SRPGUnit* pUnit = getMutableUnit( unitIndex );
         if ( pUnit == nullptr || pUnit->_bAlive == SW_FALSE )
             return false;
-        if ( DepletingValue::take( pUnit->_hp, amount )._bDepleted == SW_FALSE )
+        if ( DepletionUtil::take( pUnit->_hp, amount )._bDepleted == SW_FALSE )
             return false;
         pUnit->_bAlive = SW_FALSE;
         if ( _settings._turnMode == SRPGTurnMode::Individual )
             _turnOrder.removeCombatant( unitIndex );
         pushEvent( SRPGEvent{ unitIndex, attackerIndex, 0, SRPGEvent::Kind::Destroyed, pUnit->_team } );
+        if ( attackerIndex.has_value() )
+            grantExtraAction( *attackerIndex );
         return true;
+    }
+
+    void SRPGBattlefield::grantExtraAction( int32 unitIndex )
+    {
+        // 제 차례에 공격을 건 유닛만 받는다. 반격 · 지원 · 동기 타격과 밀어 떨어뜨린 격파는 공격 표시(`_bAttacked`)가 없거나 제 차례가 아니다.
+        // 받으면 공격 표시가 풀려, MAP 병기 한 번에 여럿을 격파해도 한 번만 받는다.
+        const SRPGUnit* pUnit   = findUnit( unitIndex );
+        const bool      bEarned = pUnit != nullptr && canAct( unitIndex ) && pUnit->_bAttacked == SW_TRUE && pUnit->_extraActions < _settings._extraActionLimit;
+        if ( bEarned == false )
+            return;
+        SRPGUnit& unit = _listUnit[static_cast<size_t>( unitIndex )];
+        ++unit._extraActions;
+        unit._bMoved            = SW_FALSE;
+        unit._bAttacked         = SW_FALSE;
+        unit._bExtraActionReady = SW_TRUE;
+        ++_revision;
+        pushEvent( SRPGEvent{ unitIndex, nullopt, unit._extraActions, SRPGEvent::Kind::ExtraAction, unit._team } );
     }
 
     void SRPGBattlefield::addMorale( int32 unitIndex, int32 delta )
     {
-        SRPGUnit* pUnit = editUnit( unitIndex );
-        if ( pUnit != nullptr )
-            pUnit->_morale = MathUtil::clamp( pUnit->_morale + delta, _settings._moraleMin, _settings._moraleMax );
+        SRPGUnit* pUnit = getMutableUnit( unitIndex );
+        if ( pUnit == nullptr )
+            return;
+        const int32 tierBefore = _settings.countMoraleTier( pUnit->_morale );
+        pUnit->_morale         = MathUtil::clamp( pUnit->_morale + delta, _settings._moraleMin, _settings._moraleMax );
+        const int32 tier       = _settings.countMoraleTier( pUnit->_morale );
+        if ( tier != tierBefore )
+            pushEvent( SRPGEvent{ unitIndex, nullopt, tier, SRPGEvent::Kind::MoraleTier, pUnit->_team } );
     }
 
     void SRPGBattlefield::addXP( int32 unitIndex, int64 amount )
     {
-        SRPGUnit*  pUnit          = editUnit( unitIndex );
+        SRPGUnit*  pUnit          = getMutableUnit( unitIndex );
         const bool bCannotGrantXP = pUnit == nullptr || amount <= 0;
         if ( bCannotGrantXP )
             return;
@@ -662,7 +749,7 @@ namespace sw
             io.reference( pTerrain, [this]( const hashed_string& terrainID )
             { return _pCatalog->findTerrain( terrainID ); } );
         }
-        // 유닛마다 이름 둘(8) + 탄 수(4) + 레벨 둘(40) + 셀(8) + HP, EN, 기력, 회피, 명단(20) + 팀, 비트 여섯(7)
+        // 유닛마다 이름 둘(8) + 탄 수(4) + 레벨 둘(40) + 셀(8) + HP, EN, 기력, 회피, 명단(20) + 팀, 깃발 일곱(8) + 추가 행동 수와 깃발(2)
         io.list( _listUnit, SRPGBattlefieldInternal::kUnitStateBytes, [&]( SRPGUnit& unit )
         {
             hashed_string unitID    = unit._pDef != nullptr ? unit._pDef->_id : hashed_string{};
@@ -675,11 +762,11 @@ namespace sw
             {
                 unit._pDef   = _pCatalog->findUnit( unitID );
                 unit._pPilot = _pCatalog->findPilot( pilotID );
-                if ( io.check( unit._pDef != nullptr && unit._pPilot != nullptr ) == false )
+                if ( io.validate( unit._pDef != nullptr && unit._pPilot != nullptr ) == false )
                     return;
                 // 무기는 기체 정의의 순서로 다시 만든다. 탄 수가 그 무기 수와 같아야 한다.
                 refillUnit( unit );
-                if ( io.check( ammoCount == unit._listAmmo.size() ) == false )
+                if ( io.validate( ammoCount == unit._listAmmo.size() ) == false )
                     return;
             }
             for ( int32& ammo : unit._listAmmo )
@@ -702,9 +789,11 @@ namespace sw
             io.flag( unit._bCommander );
             io.flag( unit._bSupportUsed );
             io.flag( unit._bShoveUsed );
-            io.check( 0 <= unit._hp && 0 <= unit._en && 0 <= unit._morale && 0 <= unit._dodge && constant::invalid_index::kInt32 <= unit._rosterIndex && isInside( unit._cell ) && 0 <= unit._team && unit._team < kSRPGTeamCount );
+            io.valueAs<uint8>( unit._extraActions );
+            io.flag( unit._bExtraActionReady );
+            io.validate( 0 <= unit._hp && 0 <= unit._en && 0 <= unit._morale && 0 <= unit._dodge && constant::invalid_index::kInt32 <= unit._rosterIndex && isInside( unit._cell ) && 0 <= unit._team && unit._team < kSRPGTeamCount );
         } );
-        io.check( _activeUnit < static_cast<int32>( _listUnit.size() ) ); // 칸 사이 검사만 손으로
+        io.validate( _activeUnit < static_cast<int32>( _listUnit.size() ) ); // 칸 사이 검사만 손으로
         if ( io.isReading() )
             _eventBuffer.clear();
     }
@@ -716,14 +805,14 @@ namespace sw
         // 격파된 유닛을 개발하면 HP 가 가득 찬 채 죽어 있는 유닛이 된다.
         if ( pUnit == nullptr || pUnit->_bAlive == SW_FALSE )
             return;
-        for ( const SRPGDevelopTarget& target : pUnit->_pDef->_listDevelop )
+        for ( const SRPGUpgradePath& target : pUnit->_pDef->_listDevelop )
         {
             if ( pUnit->_unitLevel.getLevel() >= target._requiredLevel && _pCatalog->findUnit( target._unitID ) != nullptr )
                 outListUnitID.push_back( target._unitID );
         }
     }
 
-    bool SRPGBattlefield::developUnit( int32 unitIndex, const hashed_string& targetUnitID )
+    bool SRPGBattlefield::upgradeUnit( int32 unitIndex, const hashed_string& targetUnitID )
     {
         vector<hashed_string> listOption;
         collectDevelopChoices( unitIndex, listOption );
@@ -763,7 +852,7 @@ namespace sw
         const bool   bFlyingAbove = unit._pDef->_moveType == SRPGMoveKind::Air && ( domain == SRPGMoveKind::Ground || domain == SRPGMoveKind::Water );
         if ( bFlyingAbove )
             domain = SRPGMoveKind::Air; // 땅이나 물 위를 나는 유닛은 공중 적성으로 싸운다
-        return unit._pDef->_arrAptitude[static_cast<size_t>( domain )];
+        return static_cast<int32>( unit._pDef->_arrAptitude[static_cast<size_t>( domain )] );
     }
 
     int32 SRPGBattlefield::countAlive( int32 team ) const
@@ -772,7 +861,7 @@ namespace sw
         { return unit._team == team && unit._bAlive == SW_TRUE; } );
     }
 
-    SRPGUnit* SRPGBattlefield::editUnit( int32 unitIndex )
+    SRPGUnit* SRPGBattlefield::getMutableUnit( int32 unitIndex )
     {
         ++_revision; // 고치려고 받는 포인터다 — 고치는 쪽마다 올리지 않고 여기서 한 번에 올린다
         return VectorUtil::findAt( _listUnit, unitIndex );
@@ -788,7 +877,7 @@ namespace sw
         int32 nearest = constant::invalid_index::kInt32;
         for ( const SRPGUnit& other : getUnits() )
         {
-            if ( other._bAlive == SW_FALSE || isHostileTeam( unit._team, other._team ) == false )
+            if ( other._bAlive == SW_FALSE || TeamAttitudeInfo::isHostileTeam( unit._team, other._team ) == false )
                 continue;
             const int32 distance = GridTopology::getManhattanDistance( other._cell, cell );
             if ( nearest < 0 || distance < nearest )
@@ -796,10 +885,7 @@ namespace sw
         }
         return nearest;
     }
-} // namespace sw
 
-namespace sw
-{
     namespace
     {
         struct SRPGCombatInternal
@@ -807,7 +893,7 @@ namespace sw
             static constexpr int32 kLastPercentRoll = constant::ratio::kPercent<int32> - 1; ///< 백분율 굴림(0 ~ 99)의 끝 값
 
             /** @brief 기대 피해(명중률 x 피해)를 반환합니다. 무기와 지원자를 고르는 점수로 씁니다. */
-            static int32 computeExpected( const SRPGStrikePreview& preview ) { return preview._hit * preview._damage; }
+            static int32 computeExpectedDamage( const SRPGStrikePreview& preview ) { return preview._hit * preview._damage; }
 
             static SRPGPilotStat findWeaponStat( SRPGWeaponKind kind )
             {
@@ -840,7 +926,7 @@ namespace sw
                         continue;
                     const SRPGStrikePreview preview =
                         field.computeStrike( unitIndex, pUnit->_cell, weaponIndex, targetIndex, pTarget->_cell, damagePercent );
-                    if ( best.isValid() == false || computeExpected( preview ) > computeExpected( best ) )
+                    if ( best.isValid() == false || computeExpectedDamage( preview ) > computeExpectedDamage( best ) )
                         best = preview;
                 }
                 return best;
@@ -864,7 +950,7 @@ namespace sw
             static void commitAttack( SRPGBattlefield& field, int32 attackerIndex, int32 weaponIndex )
             {
                 field.consumeWeapon( attackerIndex, weaponIndex );
-                SRPGUnit* pAttacker   = field.editUnit( attackerIndex );
+                SRPGUnit* pAttacker   = field.getMutableUnit( attackerIndex );
                 pAttacker->_bAttacked = SW_TRUE;
                 pAttacker->_bMoved    = SW_TRUE;
             }
@@ -911,7 +997,7 @@ namespace sw
                     const SRPGStrikePreview preview = findBestStrike( field, index, defenderIndex, constant::ratio::kPercent<int32> );
                     if ( preview.isValid() == false )
                         continue;
-                    if ( best.isValid() == false || computeExpected( preview ) > computeExpected( best ) )
+                    if ( best.isValid() == false || computeExpectedDamage( preview ) > computeExpectedDamage( best ) )
                         best = preview;
                 }
                 return best;
@@ -979,10 +1065,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     SRPGStrikePreview SRPGBattlefield::computeStrike( int32 attackerIndex, const int2& attackerCell, int32 weaponIndex, int32 defenderIndex,
                                                       const int2& defenderCell, int32 damagePercent ) const
     {
@@ -1011,6 +1094,10 @@ namespace sw
         int32 hit = settings._baseHit + pWeapon->_hitBonus + attacker.computeStat( SRPGPilotStat::Reaction ) - defender.computeStat( SRPGPilotStat::Reaction ) +
                     ( static_cast<int32>( defender._pDef->_size ) - static_cast<int32>( attacker._pDef->_size ) ) * settings._sizeHitStep - ( pTerrain != nullptr ? pTerrain->_evasionBonus : 0 ) -
                     defender._pDef->_mobility - defender._dodge;
+        // 사기 단계: 공격자의 기력이 닿은 가장 높은 단계의 보정을 받는다(단계가 없으면 0).
+        const int32                 tier  = settings.countMoraleTier( attacker._morale );
+        const SRPGMoraleTier* const pTier = tier > 0 ? &settings._listMoraleTier[static_cast<size_t>( tier - 1 )] : nullptr;
+        hit += pTier != nullptr ? pTier->_hitBonus : 0;
         const int32 rise = computeHeight( attackerCell ) - computeHeight( defenderCell );
         if ( rise > 0 )
             hit += settings._heightHitBonus;
@@ -1018,7 +1105,8 @@ namespace sw
             hit -= settings._heightHitBonus;
         hit = hit * aptitude / kPercent<int32>;
         const int32 crit =
-            settings._baseCrit + pWeapon->_critBonus + MathUtil::max( 0, attacker.computeStat( SRPGPilotStat::Awaken ) - defender.computeStat( SRPGPilotStat::Awaken ) ) / 2;
+            settings._baseCrit + pWeapon->_critBonus + MathUtil::max( 0, attacker.computeStat( SRPGPilotStat::Awaken ) - defender.computeStat( SRPGPilotStat::Awaken ) ) / 2 +
+            ( pTier != nullptr ? pTier->_critBonus : 0 );
 
         preview._attacker   = attackerIndex;
         preview._weapon     = weaponIndex;
@@ -1049,7 +1137,7 @@ namespace sw
         const SRPGUnit* pAttacker = findUnit( attackerIndex );
         const SRPGUnit* pDefender = findUnit( defenderIndex );
         const bool      bTargetOk = pAttacker != nullptr && pDefender != nullptr && pAttacker->_bAlive == SW_TRUE && pDefender->_bAlive == SW_TRUE &&
-                               isHostileTeam( pAttacker->_team, pDefender->_team );
+                                    TeamAttitudeInfo::isHostileTeam( pAttacker->_team, pDefender->_team );
         if ( bTargetOk == false )
             return outForecast._status = SRPGWeaponStatus::InvalidTarget;
         outForecast._status = computeWeaponStatus( *pAttacker, weaponIndex, bAfterMove );
@@ -1091,11 +1179,11 @@ namespace sw
         {
             const SRPGWeaponDef& weapon  = *pDefender->_listWeapon[static_cast<size_t>( weaponIndex )];
             const bool           bUsable = weapon._bCounter == SW_TRUE && weapon.isMap() == false &&
-                                 computeWeaponStatus( *pDefender, weaponIndex, false ) == SRPGWeaponStatus::Ok;
+                                           computeWeaponStatus( *pDefender, weaponIndex, false ) == SRPGWeaponStatus::Ok;
             if ( bUsable == false || SRPGBattlefield::isInWeaponRange( weapon, pDefender->_cell, attackerCell ) == false )
                 continue;
             const int32 expected =
-                SRPGCombatInternal::computeExpected( computeStrike( defenderIndex, pDefender->_cell, weaponIndex, attackerIndex, attackerCell ) );
+                SRPGCombatInternal::computeExpectedDamage( computeStrike( defenderIndex, pDefender->_cell, weaponIndex, attackerIndex, attackerCell ) );
             if ( expected > bestExpected )
             {
                 bestExpected = expected;
@@ -1119,7 +1207,7 @@ namespace sw
         SRPGCombatInternal::commitAttack( *this, attackerIndex, weaponIndex );
         applyElement( *findWeapon( *findUnit( attackerIndex ), weaponIndex ), listTargetCell );
         if ( forecast._supportDefender.has_value() )
-            editUnit( *forecast._supportDefender )->_bSupportUsed = SW_TRUE;
+            getMutableUnit( *forecast._supportDefender )->_bSupportUsed = SW_TRUE;
 
         SRPGCombatInternal::resolveStrike( *this, forecast._attack, SRPGStrikeRole::Main, outResult );
         for ( const SRPGStrikePreview& sync : forecast._listSync )
@@ -1129,7 +1217,7 @@ namespace sw
         if ( forecast._supportAttack.isValid() && findUnit( defenderIndex )->_bAlive == SW_TRUE )
         {
             consumeWeapon( forecast._supportAttack._attacker, forecast._supportAttack._weapon );
-            editUnit( forecast._supportAttack._attacker )->_bSupportUsed = SW_TRUE;
+            getMutableUnit( forecast._supportAttack._attacker )->_bSupportUsed = SW_TRUE;
             SRPGCombatInternal::resolveStrike( *this, forecast._supportAttack, SRPGStrikeRole::Support, outResult );
         }
         const bool bCounterPossible = forecast._counter.isValid() && findUnit( defenderIndex )->_bAlive == SW_TRUE && findUnit( attackerIndex )->_bAlive == SW_TRUE;
@@ -1160,7 +1248,7 @@ namespace sw
             const optional<int32> targetIndex = findUnitAt( cell );
             if ( targetIndex.has_value() == false || targetIndex == attackerIndex )
                 continue;
-            if ( bFriendlyFire == false && isHostileTeam( pAttacker->_team, findUnit( *targetIndex )->_team ) == false )
+            if ( bFriendlyFire == false && TeamAttitudeInfo::isHostileTeam( pAttacker->_team, findUnit( *targetIndex )->_team ) == false )
                 continue;
             listStrike.push_back( computeStrike( attackerIndex, pAttacker->_cell, weaponIndex, *targetIndex, cell ) );
         }

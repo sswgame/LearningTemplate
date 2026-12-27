@@ -25,7 +25,7 @@ namespace
             outSample                    = PlacementSurfaceSample{};
             const bool bSloped           = planePosition._x < 50.0f;
             outSample._height            = bSloped ? planePosition._x * 0.5f : 25.0f;
-            outSample._normal            = bSloped ? float3{ -0.5f, 1.0f, 0.0f }.normalize() : float3{ 0.0f, 1.0f, 0.0f };
+            outSample._normal            = bSloped ? float3{ -0.5f, 1.0f, 0.0f }.normalized() : float3{ 0.0f, 1.0f, 0.0f };
             const float32 upperWeight    = planePosition._y > 50.0f ? 1.0f : 0.0f;
             outSample._layerWeight._low  = float4{ 1.0f - upperWeight, upperWeight, 0.0f, 0.0f };
             outSample._layerWeight._high = float4{ 0.0f, 0.0f, planePosition._x > 50.0f ? 1.0f : 0.0f, 0.0f }; // 레이어 6 은 x > 50
@@ -78,19 +78,19 @@ SW_TEST_CASE( PlacementRuleTest, SameSeedGivesTheSameInstances )
     SW_REQUIRE_EQUAL( listFirst.size(), listSecond.size() );
     bool   bSame    = true;
     bool   bInRange = true;
-    uint32 entryCount[2]{};
+    uint32 arrEntryCount[2]{};
     for ( size_t index = 0; index < listFirst.size(); ++index )
     {
         const PlacementInstance& instance = listFirst[index];
         bSame                             = bSame && PlacementRuleTestUtil::isSameInstance( instance, listSecond[index] );
         bInRange                          = bInRange && 0.8f <= instance._scale && instance._scale <= 1.2f && 0.0f <= instance._yaw && instance._yaw <= 6.2831853f;
         bInRange                          = bInRange && 0.0f <= instance._planePosition._x && instance._planePosition._x <= 40.0f && 0.0f <= instance._planePosition._y && instance._planePosition._y <= 40.0f;
-        ++entryCount[instance._entryIndex];
+        ++arrEntryCount[instance._entryIndex];
     }
     SW_EXPECT_TRUE( bSame );
     SW_EXPECT_TRUE( bInRange );
     // 비중 1 : 2 — 넉넉한 표본이라 두 번째가 첫째보다 많다.
-    SW_EXPECT_TRUE( entryCount[1] > entryCount[0] );
+    SW_EXPECT_TRUE( arrEntryCount[1] > arrEntryCount[0] );
 
     PlacementRule otherRule = rule;
     otherRule._seed         = 4321u;

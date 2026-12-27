@@ -6,7 +6,7 @@
  *          API(`createGameObject`, `resolveComponent`, `destroyGameObject` 등)는 매니저가 같은 이름으로 전달한다. 프레임 순서와 틱 중 규칙은 모르고,
  *          틱 중인지는 `StructuralChangeBuffer::isFrozen` 으로만 읽는다.
  *
- *          스레드별 상태와 정적 상태(`IterationScope` 의 깊이, id 발급 카운터)는 Engine 의 TU 에 있다. 헤더의
+ *          스레드별 상태와 정적 상태(`ScopedIteration` 의 깊이, id 발급 카운터)는 Engine 의 TU 에 있다. 헤더의
  *          `inline thread_local` 로 옮기면 모듈마다 별도 변수가 생겨 모듈의 순회를 세지 못한다.
  *
  *          잠금 순서: `_mutex` → `ComponentBeginPlayQueue` 의 잠금 · `TickRegistry` 의 잠금(둘 다 가장 안쪽).
@@ -15,7 +15,7 @@
 #include "Core/Base/Macros.h"
 #include "Core/Base/StdHeaders.h"
 #include "Core/Base/TypeAliases.h"
-#include "Core/Concurrency/atomic.h"
+#include "Core/Base/atomic.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/Container/IDAllocator.h"
 #include "Core/Container/SlotHandleTable.h"
@@ -55,13 +55,15 @@ namespace sw
      */
     struct ComponentPoolEntry
     {
+        /** @brief 오브젝트 · 컴포넌트 풀의 청크를 세는 용도입니다(`GameObjectRegistry` 의 오브젝트 풀도 이 값). 청크는 스폰한 쪽(게임 · 에디터 · 씬 로드)이 함께 쓴다. */
+        static constexpr MemoryTag kMemoryTag = MemoryTag::Scene;
 
         PoolAllocator      _pool;          ///< 그 타입의 블록 풀이다. 자체 잠금이 있어 반납은 저장소 잠금 밖에서 한다
         vector<Component*> _listComponent; ///< 버킷이다. 저장소 `_mutex` 아래에서만 바뀐다. 순서는 약속하지 않는다(제거가 마지막 원소를 빈 자리로 옮긴다)
         const TypeInfo*    _pType;         ///< 버킷의 타입이다. 버킷이 비면 nullptr 이다
         /** @brief 블록 크기 @p typeSize · 정렬 @p alignment 의 풀로 만듭니다(`alignas( 32 )` 컴포넌트가 어긋난 주소에 지어지지 않게). 버킷은 비어 있습니다. */
         ComponentPoolEntry( size_t typeSize, size_t alignment )
-            : _pool{ typeSize, 64u, alignment }
+            : _pool{ typeSize, kMemoryTag, 64u, alignment }
             , _listComponent{}
             , _pType{ nullptr }
         {
@@ -110,10 +112,7 @@ namespace sw
         unordered_map<hashed_string, unique_ptr<ComponentPoolEntry>> _mapEntry;  ///< 키는 타입 FQN 이다(`getOrCreate` 설명 참고)
         vector<ComponentPoolEntry*>                                  _listEntry; ///< 항목을 처음 나온 순서로 둔다
     };
-} // namespace sw
 
-namespace sw
-{
     class GameObjectRegistry;
 
     /**
@@ -147,10 +146,7 @@ namespace sw
         vector<ComponentHandle> _listPending SW_GUARDED_BY( _mutex );
         vector<ComponentHandle>              _listProcessing; ///< `dispatch` 가 도는 목록이다(게임 스레드만, 할당 재사용)
     };
-} // namespace sw
 
-namespace sw
-{
     /** @class GameObjectRegistry @brief 씬 하나의 오브젝트 레지스트리입니다. 자세한 내용은 파일 머리말을 참고하십시오. */
     class SW_API GameObjectRegistry
     {
@@ -159,19 +155,19 @@ namespace sw
         static constexpr size_t kMaxBaseNameBytes = 96;
 
         /**
-         * @struct IterationScope
+         * @struct ScopedIteration
          * @brief 순회(`visitGameObjects` · `visitComponentsOfType`)가 공유 잠금을 쥔 동안을 표시합니다(스레드별 범위 사슬). 그 안에서 구조를 바꾸는 호출은 Debug 에서 단언합니다.
          * @details `_mutex` 는 재진입하지 않는다. 순회 콜백이 오브젝트를 만들거나(배타 잠금) 컴포넌트를 붙이면(풀 맵의 배타 잠금) 같은
          *          스레드가 자기 공유 잠금을 기다리며 멈춘다. 예를 들어 beginPlay → onBeginPlay → addTag → addComponent 경로에서 에디터 Play 가 멈춘다.
          *          멈추는 대신 단언으로 알린다. 범위 사슬은 엔진 쪽 변수 하나라서 모듈이 순회를 인스턴스화해도 같은 변수를 본다.
          *          범위가 도는 저장소를 들고 있어서, 콜백 안의 찾기(`findGameObjectByName`, 넘침 맵을 보는 `findGameObjectByID`)는 이미 쥔 공유 잠금을 다시 잡지 않는다.
          */
-        struct SW_API IterationScope
+        struct SW_API ScopedIteration
         {
-            explicit IterationScope( const GameObjectRegistry& registry );
-            ~IterationScope();
-            IterationScope( const IterationScope& )            = delete;
-            IterationScope& operator=( const IterationScope& ) = delete;
+            explicit ScopedIteration( const GameObjectRegistry& registry );
+            ~ScopedIteration();
+            ScopedIteration( const ScopedIteration& )            = delete;
+            ScopedIteration& operator=( const ScopedIteration& ) = delete;
             /** @brief 지금 스레드가 순회 콜백 안에 있으면 true 입니다. */
             static bool isIterating();
             /** @brief 지금 스레드가 @p registry 를 도는 중이라 그 `_mutex` 공유 잠금을 이미 쥐었으면 true 입니다. */
@@ -179,7 +175,7 @@ namespace sw
 
         private:
             const GameObjectRegistry* _pRegistry;
-            const IterationScope*     _pOuter; ///< 이 스레드에서 바깥에 열린 범위(다른 저장소를 도는 콜백 안에서 또 돌 때)
+            const ScopedIteration*    _pOuter; ///< 이 스레드에서 바깥에 열린 범위(다른 저장소를 도는 콜백 안에서 또 돌 때)
         };
         /**
          * @struct ObjectIDKey
@@ -312,7 +308,7 @@ namespace sw
         // 매니저 순회(`GameObjectManager::visitGameObjects`)도 이 둘을 부른다. 매니저 .inl 이 이 헤더를 읽지 않게 하려고 공개한다.
         /**
          * @brief 힙 할당 없이 병합 여부와 무관하게 삭제 대기가 아닌 모든 GameObject 를 방문합니다.
-         * @note 공유 잠금을 쥔 채 콜백을 부릅니다(콜백이 남긴 로그는 잠금을 놓은 뒤에 쓴다 — 잎 잠금). 콜백 안에서 오브젝트를 만들거나 지우거나 컴포넌트를 붙이면 안 됩니다(`IterationScope`).
+         * @note 공유 잠금을 쥔 채 콜백을 부릅니다(콜백이 남긴 로그는 잠금을 놓은 뒤에 쓴다 — 잎 잠금). 콜백 안에서 오브젝트를 만들거나 지우거나 컴포넌트를 붙이면 안 됩니다(`ScopedIteration`).
          */
         void visitGameObjects( void ( *pVisit )( void* pContext, GameObject* pTarget ), void* pContext ) const;
         /**
@@ -390,10 +386,10 @@ namespace sw
         /** @brief 잠금 안에서 @p pTarget 를 이름 @p name 의 밑 이름 색인에서 뺍니다. 없으면 할 일이 없습니다. */
         void removeBaseNameLocked( hashed_string name, GameObject* pTarget ) SW_REQUIRES_LOCK( _mutex );
         /**
-         * @brief 잠금 안에서 @p listObjectID 의 오브젝트 중 @p inoutFrom 에 있는 것을 @p inoutTo 끝으로 옮기고 옮긴 것을 id 차례로 @p outListMoved 에 담습니다(비우고 채운다).
+         * @brief 잠금 안에서 @p listObjectID 의 오브젝트 중 @p inoutListFrom 에 있는 것을 @p inoutListTo 끝으로 옮기고 옮긴 것을 id 차례로 @p outListMoved 에 담습니다(비우고 채운다).
          *        옮긴 오브젝트의 컴포넌트는 대기 표시(`Component::_bStaged`)를 @p bStaged 로 둡니다.
          */
-        void moveListedLocked( span<const uint64> listObjectID, vector<GameObject*>& inoutFrom, vector<GameObject*>& inoutTo, bool bStaged, vector<GameObject*>& outListMoved )
+        void moveListedLocked( span<const uint64> listObjectID, vector<GameObject*>& inoutListFrom, vector<GameObject*>& inoutListTo, bool bStaged, vector<GameObject*>& outListMoved )
             SW_REQUIRES_LOCK( _mutex );
 
     private:

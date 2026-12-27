@@ -13,6 +13,7 @@
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 
+#include "Game/Framework/Kits/Genre/Action/ActionAdventure/AdventureCampaign.h"
 #include "Game/Framework/Kits/Genre/Action/ActionAdventure/Component/AdventureGameModeComponent.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Gameplay/GameState/GameStateComponent.h"
@@ -27,6 +28,16 @@ namespace sw
     {
         struct VelmoraHeroGameModeComponentInternal
         {
+            static const hashed_string& getGoldID()
+            {
+                static const hashed_string kGold{ AdventureCampaign::kRewardGold };
+                return kGold;
+            }
+            static constexpr const utf8* kArrBarkEvent[] = { ActionBarkEvent::kEnemyAlert, ActionBarkEvent::kEnemyBody, ActionBarkEvent::kEnemyCall, ActionBarkEvent::kEnraged, ActionBarkEvent::kFinisher,
+                                                             ActionBarkEvent::kAssist, ActionBarkEvent::kPerfectCatch, ActionBarkEvent::kPuzzleSolved, ActionBarkEvent::kCollectible };
+
+            static float3 makeHandPosition( const float2& player, float32 jumpHeight ) { return float3{ player._x, kHandHeight + jumpHeight, player._y }; }
+
             static constexpr float32  kHandHeight     = 1.0f;
             static constexpr float32  kBarrelRadius   = 0.6f;
             static constexpr float32  kBarrelDamage   = 100.0f;
@@ -61,8 +72,8 @@ namespace sw
         , _pWoodHaptic{}
         , _pCrafter{}
         , _weapon{}
-        , _barkBoard{}
-        , _listenSense{}
+        , _barkState{}
+        , _listenMode{}
         , _gadget{}
         , _command{}
         , _listEnemy{}
@@ -86,16 +97,18 @@ namespace sw
             SW_LOG_ERROR_ID( "VelmoraHero.DirectorsNotOpen", "Velmora hero: no started Adventure and Velmora Encounter Game Modes in front of it on this object" );
             return false;
         }
+        if ( BarkState::validateEvents( _listBarkLine, VelmoraHeroGameModeComponentInternal::kArrBarkEvent, getOwner().getName().c_str() ) == false )
+            return false;
         if ( acquireBoundCatalog( _pRecipes ) == false || acquireRequired( _hitHaptic, _pHitHaptic ) == false )
             return false;
         if ( acquireRequired( _metalHaptic, _pMetalHaptic ) == false || acquireRequired( _woodHaptic, _pWoodHaptic ) == false )
             return false;
-        _pCrafter    = make_unique<Crafter>( *_pRecipes );
-        _weapon      = ReturningWeapon{};
-        _barkBoard   = BarkBoard{};
-        _listenSense = ListenSense{};
-        _gadget      = GadgetSlot{};
-        _command     = VelmoraHeroCommand{};
+        _pCrafter   = make_unique<Crafter>( *_pRecipes );
+        _weapon     = ReturningWeapon{};
+        _barkState  = BarkState{};
+        _listenMode = ListenMode{};
+        _gadget     = GadgetSlot{};
+        _command    = VelmoraHeroCommand{};
         _listEnemy.clear();
         _listHeardPosition.clear();
         _listNewlyAwake.clear();
@@ -137,9 +150,9 @@ namespace sw
         if ( bBound == false || _pCrafter == nullptr )
             return;
         const float2 player = pDirector->getPlayerPosition();
-        pDirector->setMoveSpeedScale( command._bListenHeld ? _listenRules._moveSpeedScale : 1.0f ); // 다음 걸음의 걷기가 쓴다
+        pDirector->setMoveSpeedScale( command._bListenHeld ? _listenModeRules._moveSpeedScale : 1.0f ); // 다음 걸음의 걷기가 쓴다
         _rage.update( frameTime );
-        _barkBoard.advance( frameTime );
+        _barkState.advance( frameTime );
         (void)_finisherShot.update( frameTime );
 
         _listEnemy.clear();
@@ -149,12 +162,12 @@ namespace sw
 
         if ( command._bRage && _rage.tryActivate( _rageRules ) )
         {
-            speak( "enraged" );
+            speak( ActionBarkEvent::kEnraged );
             playHaptic( _pMetalHaptic );
         }
         if ( command._bThrow && _upgrading.isActive() == false )
         {
-            const float3 hand{ player._x, VelmoraHeroGameModeComponentInternal::kHandHeight + _height, player._y };
+            const float3 hand = VelmoraHeroGameModeComponentInternal::makeHandPosition( player, _height );
             if ( _weapon.getPhase() == ReturningWeaponPhase::Held )
             {
                 const ActionCombatRoomEnemy* const pTarget = findNearestEnemy( player );
@@ -235,17 +248,17 @@ namespace sw
                 }
                 if ( float2::getDistanceSquared( enemy._position, player ) <= _sightRadius * _sightRadius )
                 {
-                    wake( enemy, "enemy_alert" );
+                    wake( enemy, ActionBarkEvent::kEnemyAlert );
                 }
                 else if ( bBody )
                 {
                     ++_bodyFoundCount;
-                    wake( enemy, "enemy_body" );
+                    wake( enemy, ActionBarkEvent::kEnemyBody );
                 }
                 else if ( bCalled )
                 {
                     ++_callCount;
-                    wake( enemy, "enemy_call" );
+                    wake( enemy, ActionBarkEvent::kEnemyCall );
                 }
             }
             if ( enemy._bDormant == false )
@@ -288,7 +301,7 @@ namespace sw
     void VelmoraHeroGameModeComponent::updateWeapon( GameSeconds frameTime, const AdventureGameModeComponent& director, VelmoraEncounterGameModeComponent& encounter )
     {
         const float2                  player = director.getPlayerPosition();
-        const float3                  hand{ player._x, VelmoraHeroGameModeComponentInternal::kHandHeight + _height, player._y };
+        const float3                  hand   = VelmoraHeroGameModeComponentInternal::makeHandPosition( player, _height );
         vector<ReturningWeaponTarget> listTarget;
         for ( const ActionCombatRoomEnemy& enemy : _listEnemy )
         {
@@ -320,7 +333,7 @@ namespace sw
             const bool bBarrel = hit._targetID == VelmoraHeroGameModeComponentInternal::kBarrelID;
             if ( bBarrel )
             {
-                static const hashed_string kDamageSource{ "Weapon" };
+                static const hashed_string kDamageSource{ ReturningWeapon::kDamageKind };
                 GimmickUtil::applyDamage( *pBarrel, &getOwner(), kDamageSource, VelmoraHeroGameModeComponentInternal::kBarrelDamage );
                 playHaptic( _pMetalHaptic );
             }
@@ -330,7 +343,7 @@ namespace sw
             }
         }
         if ( bWasCharged == false && _weapon.isCharged() )
-            speak( "perfect_catch" );
+            speak( ActionBarkEvent::kPerfectCatch );
     }
 
     void VelmoraHeroGameModeComponent::assist( const float2& player, VelmoraEncounterGameModeComponent& encounter )
@@ -340,7 +353,7 @@ namespace sw
         {
             encounter.holdEnemy( pTarget->_index, _assistStagger );
             encounter.getRoom().collectEnemies( _listEnemy );
-            speak( "assist" );
+            speak( ActionBarkEvent::kAssist );
             return;
         }
         // 싸울 상대가 없으면 곁의 장치를 맡는다.
@@ -364,7 +377,7 @@ namespace sw
             if ( bEnraged )
                 director.healPlayer( static_cast<int32>( _finisherRule._enragedHeal ) );
             _finisherShot.start( VelmoraHeroGameModeComponentInternal::kFinisherShot );
-            speak( "finisher" );
+            speak( ActionBarkEvent::kFinisher );
             return;
         }
     }
@@ -396,21 +409,21 @@ namespace sw
 
     void VelmoraHeroGameModeComponent::updateListen( GameSeconds frameTime, const float2& player, bool bHeld )
     {
-        vector<ListenSource> listSource;
+        vector<ListenModeSource> listSource;
         for ( const ActionCombatRoomEnemy& enemy : _listEnemy )
         {
             if ( enemy._bAlive == false )
                 continue;
             const float32 noiseRadius = enemy._bDormant ? _dormantNoiseRadius : _awakeNoiseRadius;
-            listSource.push_back( ListenSource{
+            listSource.push_back( ListenModeSource{
                 float3{ enemy._position._x, 0.0f, enemy._position._y },
                 noiseRadius, enemy._index
             } );
         }
         vector<uint32> listHeard;
-        _listenSense.update( _listenRules, frameTime, bHeld, float3{ player._x, 0.0f, player._y }, listSource, listHeard );
+        _listenMode.update( _listenModeRules, frameTime, bHeld, float3{ player._x, 0.0f, player._y }, listSource, listHeard );
         _listHeardPosition.clear();
-        for ( const ListenSource& source : listSource )
+        for ( const ListenModeSource& source : listSource )
         {
             for ( const uint32 id : listHeard )
             {
@@ -432,9 +445,8 @@ namespace sw
                 return;
             pState->getFlags().setFlag( _leverFlag );
             _bLeverOrdered = SW_FALSE;
-            static const hashed_string kGold{ "gold" };
-            director.grantReward( kGold, _leverGold, _leverFlag.getName() );
-            speak( "puzzle_solved" );
+            director.grantReward( VelmoraHeroGameModeComponentInternal::getGoldID(), _leverGold, _leverFlag.getName() );
+            speak( ActionBarkEvent::kPuzzleSolved );
             return;
         }
         if ( ( player - _companionPosition ).getLength() > VelmoraHeroGameModeComponentInternal::kFollowGap )
@@ -448,14 +460,13 @@ namespace sw
         {
             if ( float2::getDistanceSquared( item._position, player ) > kRangeSquared || _collected.add( item._id ) == false )
                 continue;
-            speak( "collectible" );
+            speak( ActionBarkEvent::kCollectible );
             playHaptic( _pMetalHaptic );
             if ( _collected.getCount() != _listCollectible.size() )
                 continue;
             // 마지막 하나를 찾은 때 한 번만 준다(`add` 가 다시 받지 않는다)
-            static const hashed_string kGold{ "gold" };
             static const hashed_string kSource{ "Collection" };
-            director.grantReward( kGold, _collectionGold, kSource );
+            director.grantReward( VelmoraHeroGameModeComponentInternal::getGoldID(), _collectionGold, kSource );
         }
     }
 
@@ -465,12 +476,11 @@ namespace sw
         const bool                bUsable = pBag != nullptr && pBag->isOpen();
         if ( bUsable == false || _upgrading.isActive() )
             return;
-        constexpr float32          kRangeSquared = VelmoraHeroGameModeComponentInternal::kBenchRange * VelmoraHeroGameModeComponentInternal::kBenchRange;
-        const bool                 bAtBench      = float2::getDistanceSquared( player, _workbenchPosition ) <= kRangeSquared;
-        static const hashed_string kStation{ "Workbench" };
-        const bool                 bModOpen  = bAtBench && _modCount == 0;
-        const bool                 bModReady = bModOpen && _weapon.getPhase() == ReturningWeaponPhase::Held;
-        if ( bModReady && _pCrafter->evaluate( _modRecipe, pBag->requireInventory(), kStation, 1 ) == CraftResult::Ok )
+        constexpr float32 kRangeSquared = VelmoraHeroGameModeComponentInternal::kBenchRange * VelmoraHeroGameModeComponentInternal::kBenchRange;
+        const bool        bAtBench      = float2::getDistanceSquared( player, _workbenchPosition ) <= kRangeSquared;
+        const bool        bModOpen      = bAtBench && _modCount == 0;
+        const bool        bModReady     = bModOpen && _weapon.getPhase() == ReturningWeaponPhase::Held;
+        if ( bModReady && _pCrafter->evaluate( _modRecipe, pBag->requireInventory(), _workbenchStation, 1 ) == CraftResult::Ok )
         {
             _upgrading.start( _upgradeTime ); // 손질하는 동안 뷰가 무기를 작업대 위에서 돌린다
             return;
@@ -485,9 +495,8 @@ namespace sw
     {
         if ( _upgrading.isActive() == false || _upgrading.update( frameTime ) == false )
             return;
-        InventoryComponent* const  pBag = findOnPlayerState<InventoryComponent>();
-        static const hashed_string kStation{ "Workbench" };
-        if ( pBag == nullptr || _pCrafter->craft( _modRecipe, pBag->requireInventory(), kStation, 1 ) != CraftResult::Ok )
+        InventoryComponent* const pBag = findOnPlayerState<InventoryComponent>();
+        if ( pBag == nullptr || _pCrafter->craft( _modRecipe, pBag->requireInventory(), _workbenchStation, 1 ) != CraftResult::Ok )
             return;
         ++_modCount;
         playHaptic( _pMetalHaptic );
@@ -495,7 +504,7 @@ namespace sw
 
     void VelmoraHeroGameModeComponent::speak( const utf8* pEventName )
     {
-        const BarkLineDef* const pLine = _barkBoard.request( _listBarkLine, hashed_string{ pEventName } );
+        const BarkLineDef* const pLine = _barkState.request( _listBarkLine, hashed_string{ pEventName } );
         if ( pLine == nullptr )
             return;
         _lineID = pLine->_lineID;

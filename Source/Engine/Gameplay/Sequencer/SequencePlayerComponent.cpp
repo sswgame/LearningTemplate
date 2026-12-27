@@ -35,7 +35,7 @@ namespace sw
     {
         struct SequencePlayerComponentInternal
         {
-            static constexpr FormatDesc kStateFormat{ "SEQP", 2 }; ///< 1: 진행에 넘긴 틱 몫(`SequencePlayer::serializeState`). 2: 되돌릴 값이 float64
+            static constexpr StateFormatDesc kStateFormat{ "SEQP" };
             /** @brief 컷씬 입력 맵(`EngineDefaultAssets::_cutsceneInputMap`)의 레이어 · 액션 이름입니다. 맵 파일과 이 표가 계약이다(포토 모드 맵과 같은 꼴). */
             static constexpr const utf8* kCutsceneLayer     = "Cutscene";
             static constexpr const utf8* kSkipAction        = "Cutscene.Skip";
@@ -44,10 +44,7 @@ namespace sw
     } // namespace
 
     SW_COMPONENT_STATE_CODEC( SequencePlayerComponent )
-} // namespace sw
 
-namespace sw
-{
     SequencePlayerComponent::SequencePlayerComponent( GameObject& owner )
         : Component{ owner }
         , _bAutoPlay{ SW_TRUE }
@@ -154,11 +151,10 @@ namespace sw
         loadSequenceFromPath();
     }
 
-    void SequencePlayerComponent::onPropertyChanged( hashed_string propertyName )
+    void SequencePlayerComponent::onPropertyChanged( PropertyName propertyName )
     {
         Component::onPropertyChanged( propertyName );
-        static const hashed_string s_sequencePathName( "_sequencePath" );
-        if ( propertyName == s_sequencePathName )
+        if ( propertyName == SW_PROPERTY_NAME( SequencePlayerComponent, _sequencePath ) )
             loadSequenceFromPath();
     }
 
@@ -475,7 +471,7 @@ namespace sw
         const bool bWasPlaying = _player.isPlaying() || kind == SequenceHistoryKind::Finished;
         const bool bHoldsState = _state._listSpawned.empty() == false || _state._listSpan.empty() == false || _state._bRestoreCaptured == SW_TRUE || _cutsceneLayer.isActive() ||
                                  _hudHide.isActive() || _state._cameraCut.isActive();
-        _bSkipRequested = SW_FALSE; // 끝난 재생의 요청은 다음 재생에 넘기지 않는다
+        _bSkipRequested        = SW_FALSE; // 끝난 재생의 요청은 다음 재생에 넘기지 않는다
         // 원격 표지도 끝난 재생의 것이다. 서버의 끝보다 로컬 끝(끝 프레임 · 다시 틀기)이 먼저 오면 다음 로컬 재생의 건너뛰기가 서버 요청으로만 남았다.
         if ( bWasPlaying )
             _bRemoteDriven = SW_FALSE;

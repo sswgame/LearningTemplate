@@ -12,6 +12,7 @@
 #include "Engine/World/Physics/Wind/WindComponent.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/World/Physics/Component/PhysicsTestBodies.h"
 
 SW_TEST_FILE_BEGIN( TestBoat )
 
@@ -23,8 +24,6 @@ namespace
 {
     struct TestBoatInternal
     {
-        static constexpr float32 kFrame = 1.0f / 60.0f;
-
         /** @brief 잔잔한 물 하나를 세웁니다(수면 y = 0). 강이면 +x 로 흐르는 넓은 띠입니다. */
         static WaterBodyComponent* spawnWater( GameObjectManager& manager, bool bRiver, float32 flowSpeed )
         {
@@ -88,14 +87,6 @@ namespace
             return pBoat;
         }
 
-        static void step( GameObjectManager& manager, uint32 frameCount )
-        {
-            for ( uint32 frame = 0; frame < frameCount; ++frame )
-            {
-                manager.update( GameSeconds{ kFrame } );
-            }
-        }
-
         /** @brief 순풍 1, 옆바람 0.8, 비스듬한 역풍 0.3, 정면 0 의 돛 곡선입니다. */
         static FloatCurve makeSailCurve()
         {
@@ -153,7 +144,7 @@ SW_TEST_CASE( BoatTest, OarsDriveForwardAndRudderTurnsRight )
     SW_REQUIRE_NOT_NULL( pBoat );
     pBoat->setEngineThrust( 1500.0f );
     manager.beginPlay();
-    Internal::step( manager, 120 ); // 내려앉는다
+    test::PhysicsTestBodies::runFrames( manager,120 ); // 내려앉는다
 
     SW_EXPECT_TRUE( pBoat->getState()._submergedRatio > 0.5f );
     SW_EXPECT_NEAR( 0.0f, pBoat->getState()._forwardSpeed, 0.1f );
@@ -161,7 +152,7 @@ SW_TEST_CASE( BoatTest, OarsDriveForwardAndRudderTurnsRight )
     for ( uint32 frame = 0; frame < 600; ++frame )
     {
         pBoat->setHelmInput( BoatHelmInput{ 1.0f, 0.0f } );
-        manager.update( GameSeconds{ Internal::kFrame } );
+        manager.update( GameSeconds{ test::PhysicsTestBodies::kFrame } );
     }
     const float32 straightSpeed = pBoat->getState()._forwardSpeed;
     SW_EXPECT_TRUE( straightSpeed > 2.0f );
@@ -173,7 +164,7 @@ SW_TEST_CASE( BoatTest, OarsDriveForwardAndRudderTurnsRight )
     for ( uint32 frame = 0; frame < 120; ++frame )
     {
         pBoat->setHelmInput( BoatHelmInput{ 1.0f, 1.0f } );
-        manager.update( GameSeconds{ Internal::kFrame } );
+        manager.update( GameSeconds{ test::PhysicsTestBodies::kFrame } );
     }
     const BoatState& state = pBoat->getState();
     SW_EXPECT_TRUE( state._yawRate > 0.05f );
@@ -194,7 +185,7 @@ SW_TEST_CASE( BoatTest, CurrentPushesTheBoatDownstream )
     BoatComponent* pBoat = Internal::spawnBoat( manager, "Drifter", float3{ -100.0f, 0.3f, 0.0f }, 0.5f * MathUtil::kPi );
     SW_REQUIRE_NOT_NULL( pBoat );
     manager.beginPlay();
-    Internal::step( manager, 600 );
+    test::PhysicsTestBodies::runFrames( manager,600 );
 
     const float3 position = pBoat->getOwner().getPrimarySceneComponent()->getWorldPosition();
     SW_EXPECT_TRUE( position._x > -100.0f + 8.0f ); // 10 초 × 1.5 m/s = 15 m 에서 처음 가속 몫을 뺀 만큼
@@ -202,7 +193,7 @@ SW_TEST_CASE( BoatTest, CurrentPushesTheBoatDownstream )
     SW_EXPECT_NEAR( 0.0f, position._z, 1.0f );
 }
 
-/** @brief [BoatTest] 닻을 내린 배는 흐르는 물에서 닻줄 길이 곁에 머물고, 올리면 떠내려간다 */
+/** @brief [BoatTest] 닻을 내린 배는 흐르는 물에서 닻줄 길이 곁에 머물고(매 프레임 같은 값을 넣어도), 올리면 떠내려간다 */
 SW_TEST_CASE( BoatTest, AnchorHoldsTheBoatInACurrent )
 {
     using Internal = TestBoatInternal;
@@ -210,14 +201,17 @@ SW_TEST_CASE( BoatTest, AnchorHoldsTheBoatInACurrent )
     SW_REQUIRE_NOT_NULL( Internal::spawnWater( manager, true, 1.5f ) );
     BoatComponent* pBoat = Internal::spawnBoat( manager, "Anchored", float3{ -100.0f, 0.3f, 0.0f }, 0.5f * MathUtil::kPi );
     SW_REQUIRE_NOT_NULL( pBoat );
-    pBoat->setAnchorDown( true );
     manager.beginPlay();
-    Internal::step( manager, 600 );
+    for ( uint32 frame = 0; frame < 600; ++frame )
+    {
+        pBoat->setAnchorDown( true );
+        test::PhysicsTestBodies::runFrames( manager, 1 );
+    }
     const float3 anchored = pBoat->getOwner().getPrimarySceneComponent()->getWorldPosition();
     SW_EXPECT_NEAR( -100.0f, anchored._x, 5.0f );
 
     pBoat->setAnchorDown( false );
-    Internal::step( manager, 600 );
+    test::PhysicsTestBodies::runFrames( manager,600 );
     SW_EXPECT_TRUE( pBoat->getOwner().getPrimarySceneComponent()->getWorldPosition()._x > anchored._x + 8.0f );
 }
 
@@ -243,17 +237,37 @@ SW_TEST_CASE( BoatTest, SailRunsBeforeTheWindButNotIntoIt )
     pDownwind->setSail( 30.0f, Internal::makeSailCurve() );
     pUpwind->setSail( 30.0f, Internal::makeSailCurve() );
     manager.beginPlay();
-    Internal::step( manager, 120 );
+    test::PhysicsTestBodies::runFrames( manager,120 );
     for ( uint32 frame = 0; frame < 900; ++frame )
     {
         pDownwind->setHelmInput( BoatHelmInput{ 1.0f, 0.0f } );
         pUpwind->setHelmInput( BoatHelmInput{ 1.0f, 0.0f } );
-        manager.update( GameSeconds{ Internal::kFrame } );
+        manager.update( GameSeconds{ test::PhysicsTestBodies::kFrame } );
     }
     SW_EXPECT_TRUE( pDownwind->getState()._sailForce > 100.0f );
     SW_EXPECT_TRUE( pDownwind->getState()._forwardSpeed > 1.5f );
     SW_EXPECT_NEAR( 0.0f, pUpwind->getState()._sailForce, 1.0f );
     SW_EXPECT_TRUE( pUpwind->getState()._forwardSpeed < 0.3f );
+}
+
+/** @brief [BoatTest] 바람 컴포넌트가 없는 씬에서는 돛을 펴도 나아가지 않는다(천과 같은 규칙 — 엔진 기본 바람을 쓰지 않는다) */
+SW_TEST_CASE( BoatTest, SailWithoutWindComponentGivesNoForce )
+{
+    using Internal = TestBoatInternal;
+    GameObjectManager manager;
+    SW_REQUIRE_NOT_NULL( Internal::spawnWater( manager, false, 0.0f ) );
+    BoatComponent* pBoat = Internal::spawnBoat( manager, "Becalmed", float3{ 0.0f, 0.3f, 0.0f }, 0.5f * MathUtil::kPi );
+    SW_REQUIRE_NOT_NULL( pBoat );
+    pBoat->setSail( 30.0f, Internal::makeSailCurve() );
+    manager.beginPlay();
+    test::PhysicsTestBodies::runFrames( manager, 120 ); // 내려앉는다
+    for ( uint32 frame = 0; frame < 120; ++frame )
+    {
+        pBoat->setHelmInput( BoatHelmInput{ 1.0f, 0.0f } );
+        manager.update( GameSeconds{ test::PhysicsTestBodies::kFrame } );
+        SW_EXPECT_NEAR( 0.0f, pBoat->getState()._sailForce, 1.0f ); // 기본 바람(2 m/s)이면 70 N 쯤이다
+    }
+    SW_EXPECT_NEAR( 0.0f, pBoat->getState()._forwardSpeed, 0.1f );
 }
 
 SW_TEST_FILE_END()

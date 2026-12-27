@@ -2,7 +2,7 @@
  * @file InteractionCatalog.h
  * @brief 상호작용 정의(데이터)입니다. 종류마다 안내 문구 키, 입력 방식(누름, 누르고 있기, 연타, 반응), 단계, 거리, 시야각, 시야, 쿨다운, 태그 조건,
  *        맞춤 지점(모션 워핑 마커), 강조, 권한을 정의하고, 스마트 오브젝트의 슬롯 목록도 담습니다.
- * @details XML 형식은 다음과 같다(`Content/common/data/interactions/default.interactions.xml`).
+ * @details XML 형식은 다음과 같다(`Content/common/resource/definitions/interactions/default.interactions.xml`).
  * @code
  *     <Interactions>
  *       <Interaction id="Open" prompt="ui.interact.open" mode="Press" maxDistance="2" maxAngle="69.99825" lineOfSight="true" cooldown="0.5"
@@ -55,12 +55,9 @@ namespace sw
         Press = 0, ///< 한 번 누르면 끝
         Hold,      ///< 누르고 있는 동안 차오른다. 떼면 처음부터 다시 시작한다(`InteractionProgress`)
         Mash,      ///< 누를 때마다 차오르고, 쉬면 줄어든다
-        Reaction   ///< 정해지지 않은 때(`_delayMin` ~ `_delayMax`)를 기다렸다가 열린 동안(`_window`) 누른다 — 먼저 누르거나 놓치면 취소(낚시의 입질, 제때 누르기)
+        Reaction,  ///< 정해지지 않은 때(`_delayMin` ~ `_delayMax`)를 기다렸다가 열린 동안(`_window`) 누른다 — 먼저 누르거나 놓치면 취소(낚시의 입질, 제때 누르기)
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 단계 하나입니다. */
     REFLECT()
     struct SW_GAME_API InteractionStepDef
@@ -71,8 +68,8 @@ namespace sw
         hashed_string _prompt{}; ///< 안내 문구 키(지역화 테이블의 키)
         PROPERTY()
         hashed_string _montage{}; ///< 이 단계가 시작될 때 하는 쪽의 애니메이터(`SkeletalAnimatorComponent`)가 한 번 재생하는 상태 · 클립 이름. 비면 재생하지 않는다
-        PROPERTY( HandRead, Name = "pairedAnimation" )
-        vector<string> _listPairedAnimationPath{}; ///< 이 단계가 시작될 때 배치에 맞는 첫 세트로 시작할 페어드 애니메이션(`*.pairedanim.xml`). 비면 시작하지 않는다. `;` 목록이라 카탈로그가 손으로 푼다
+        PROPERTY( Name = "pairedAnimation" )
+        vector<string> _listPairedAnimationPath{}; ///< 이 단계가 시작될 때 배치에 맞는 첫 세트로 시작할 페어드 애니메이션(`*.pairedanim.xml`) `;` 목록. 비면 시작하지 않는다
         PROPERTY()
         hashed_string _interactorRole{}; ///< 페어드 애니메이션에서 하는 쪽의 애니메이터가 맡는 역할
         PROPERTY()
@@ -94,10 +91,7 @@ namespace sw
         PROPERTY()
         InteractionInputMode _mode{ InteractionInputMode::Press };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 상호작용 종류 하나입니다. */
     REFLECT()
     struct SW_GAME_API InteractionDef
@@ -107,10 +101,9 @@ namespace sw
         PROPERTY( Required )
         hashed_string              _id{};
         vector<InteractionStepDef> _listStep;
-        // 태그 목록은 계층 이름 검사와 함께 카탈로그가 손으로 읽는다(`readTags`).
-        PROPERTY( HandRead )
+        PROPERTY()
         TagContainer _requiredTags{}; ///< 하는 쪽이 모두 가져야 하는 태그(열쇠, 능력)
-        PROPERTY( HandRead )
+        PROPERTY()
         TagContainer _forbiddenTags{}; ///< 하는 쪽이 하나라도 가지면 안 되는 태그(기절)
         PROPERTY( Name = "alignment" )
         hashed_string _alignmentMarker{}; ///< 하는 쪽이 맞춰 설 마커 이름. 모션 워핑에 쓰며 소켓과 마커 에셋의 이름이다
@@ -139,10 +132,7 @@ namespace sw
 
         InteractionDef();
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 스마트 오브젝트의 슬롯 하나입니다(벤치 좌석, 엄폐 지점, 작업대 앞). */
     REFLECT()
     struct SW_GAME_API SmartObjectSlotDef
@@ -151,17 +141,14 @@ namespace sw
 
         PROPERTY( Required )
         hashed_string _id{};
-        PROPERTY( HandRead )
-        TagContainer _tags{}; ///< 슬롯이 하는 일(Activity.Sit, Cover.Low). 카탈로그가 손으로 읽는다(`readTags`)
+        PROPERTY()
+        TagContainer _tags{}; ///< 슬롯이 하는 일(Activity.Sit, Cover.Low)
         PROPERTY( Units = m )
         float3 _offset{}; ///< 오브젝트 로컬 위치
         PROPERTY( Min = -360.0, Max = 360.0 )
         Radians _yaw{}; ///< 오브젝트 로컬 방향(데이터는 도)
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 스마트 오브젝트 하나입니다. 슬롯 목록을 담으며, 플레이어와 AI 가 같은 정의로 슬롯을 차지합니다. */
     REFLECT()
     struct SW_GAME_API SmartObjectDef
@@ -172,10 +159,7 @@ namespace sw
         hashed_string              _id{};
         vector<SmartObjectSlotDef> _listSlot{};
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class InteractionCatalog
      * @brief `<Interactions>` 의 상호작용과 스마트 오브젝트 정의입니다. `acquire` 는 경로마다 한 번 읽어서 공유하므로, 컴포넌트들이 같은 테이블을 봅니다.
@@ -186,7 +170,7 @@ namespace sw
 
     public:
         /** @brief 이 데이터 종류입니다(등록은 `InteractionCatalog.cpp` 의 줄이 로더를 더한다). 접미사가 없어 타입 있는 참조 `AssetRef<InteractionCatalog>` 는 경로 규칙으로 가른다. */
-        static constexpr AssetTypeDef kAssetType = AssetTypeDef::makeDataFile( "interactions", AssetPathRule{ {}, {}, ".interactions.xml" }, {} );
+        static constexpr AssetTypeDesc kAssetType = AssetTypeDesc::makeDataFile( "interactions", AssetPathRule{ {}, {}, ".interactions.xml" }, {} );
 
         const InteractionDef*         findInteraction( const hashed_string& id ) const { return _interactionCatalog.find( id ); }
         const SmartObjectDef*         findSmartObject( const hashed_string& id ) const { return _smartObjectCatalog.find( id ); }

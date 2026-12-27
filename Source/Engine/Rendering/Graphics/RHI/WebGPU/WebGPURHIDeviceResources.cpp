@@ -307,7 +307,7 @@ namespace sw
         };
         constexpr uint32                kRootBinding = shaderslot::wgpu::kBShift + shaderslot::kRootConstantEmulationSlot;
         WGPUBindGroupLayoutEntry* const pRoot        = VectorUtil::findIf( listLayoutEntry, []( const WGPUBindGroupLayoutEntry& entry )
-               { return entry.binding == kRootBinding; } );
+        { return entry.binding == kRootBinding; } );
         if ( pRoot != nullptr )
             markDynamic( *pRoot );
         for ( WGPUBindGroupLayoutEntry& entry : listLayoutEntry )
@@ -359,7 +359,7 @@ namespace sw
 
         // 정점 입력: 셰이더가 읽는 속성만, 슬롯마다 한 레이아웃(슬롯 번호 = 버퍼 자리). 원소 크기는 슬롯이 정한다 — WebGPU 는 보폭이 파이프라인에 박힌다.
         const uint32              attributeMask = stages._consumedAttributeMask;
-        const RHIVertexAttribute* pAttribute    = constant::render::getMeshVertexAttributes( desc._meshVertexFormat );
+        const RHIVertexAttribute* pAttribute    = constant::render::MeshVertexTable::getAttributes( desc._meshVertexFormat );
         WGPUVertexAttribute       arrAttribute[constant::render::kVertexBufferSlotCount][constant::render::kVertexAttributeCount]{};
         uint32                    arrAttributeCount[constant::render::kVertexBufferSlotCount]{};
         WGPUVertexBufferLayout    arrBufferLayout[constant::render::kVertexBufferSlotCount]{};
@@ -384,7 +384,7 @@ namespace sw
             }
             const bool bInstance  = pAttribute[0]._inputSlot == slot ? false : constant::render::kInstanceSlotStreamSlot == slot;
             layout.stepMode       = bInstance ? WGPUVertexStepMode_Instance : WGPUVertexStepMode_Vertex;
-            layout.arrayStride    = constant::render::getVertexSlotStride( desc._meshVertexFormat, slot );
+            layout.arrayStride    = constant::render::MeshVertexTable::getVertexSlotStride( desc._meshVertexFormat, slot );
             layout.attributeCount = arrAttributeCount[slot];
             layout.attributes     = arrAttribute[slot];
             bufferLayoutCount     = slot + 1;
@@ -408,7 +408,7 @@ namespace sw
         pipelineDesc.primitive.unclippedDepth = state._bEnableDepthClip == SW_FALSE && _bDepthClipControl != SW_FALSE;
         if ( state._bEnableDepthClip == SW_FALSE && _bDepthClipControl == SW_FALSE )
             SW_LOG_WARNING_ONCE_ID( "WebGPU.DepthClipControlMissing", "WebGPU: depth-clip-control is missing - PSOs that disable depth clip draw clipped" );
-        pipelineDesc.multisample.count = 1;
+        pipelineDesc.multisample.count = desc._sampleCount;
         pipelineDesc.multisample.mask  = MathUtil::kMaxUInt32;
 
         WGPUDepthStencilState depthStencil{};
@@ -507,13 +507,13 @@ namespace sw
     // ------------------------------------------------------------------------------
     // 버퍼
     // ------------------------------------------------------------------------------
-    RHIBufferHandle WebGPURHIDevice::createBufferOfKind( uint64 sizeBytes, uint32 elementSize, RHIBufferKind kind, const void* pData, const utf8* pLabel )
+    RHIBufferHandle WebGPURHIDevice::createBufferOfKind( uint64 sizeBytes, uint32 elementSize, RHIBufferKind kind, WGPUBufferUsage usage, const void* pData, const utf8* pLabel )
     {
         using Internal                   = WebGPURHIDeviceResourcesInternal;
         const uint64         alignedSize = MathUtil::align( MathUtil::max<uint64>( sizeBytes, Internal::kCopyAlignment ), Internal::kCopyAlignment );
         WGPUBufferDescriptor desc{};
         desc.label = WebGPURHIUtil::toStringView( pLabel );
-        desc.usage = WebGPUBufferRecord::findUsage( kind );
+        desc.usage = usage;
         desc.size  = alignedSize;
         WebGPUOwned<WGPUBuffer> buffer{ wgpuDeviceCreateBuffer( _device.get(), &desc ) };
         if ( buffer == nullptr )
@@ -526,6 +526,7 @@ namespace sw
         WebGPUBufferRecord record{};
         record._buffer      = std::move( buffer );
         record._sizeBytes   = alignedSize;
+        record._usage       = usage;
         record._elementSize = elementSize;
         record._kind        = kind;
         return _buffers.insert( std::move( record ) );
@@ -533,35 +534,39 @@ namespace sw
 
     RHIBufferHandle WebGPURHIDevice::createBufferNative( const RHIBufferDesc& desc )
     {
+        // 종류마다의 용도 비트도 여기서 정한다(레코드 `_usage` 에 남는다). 컬링 컴퓨트가 간접 인자를 구조 버퍼로 쓰고 간접 그리기로 읽는다(Storage | Indirect).
+        // 정점 버퍼는 프록시 → 정점 풀 복사의 원본이다(CopySrc, R-15). GPU 정점 버퍼는 복사의 도착 · 원본이고, 동적 메시는 구조 버퍼 갱신(큐 쓰기)으로 채운다(GPUMeshVertexPool).
+        constexpr WGPUBufferUsage kVertexUsage = WGPUBufferUsage_Vertex | WGPUBufferUsage_Storage | WGPUBufferUsage_CopyDst | WGPUBufferUsage_CopySrc;
         switch ( desc._kind )
         {
             case RHIBufferKind::Constant:
             case RHIBufferKind::ConstantPage: // 균일 버퍼 하나를 구간이 나눠 쓴다(감사 R-4). 구간은 새로 받았을 때 한 번만 쓴다(`writeConstantBufferSlice`).
             {
                 const uint64 aligned = MathUtil::align( static_cast<uint64>( desc._sizeBytes ), WebGPURHIDeviceResourcesInternal::kUniformSizeAlignment );
-                return createBufferOfKind( aligned, 0, RHIBufferKind::Constant, nullptr, "SW Constant Buffer" );
+                return createBufferOfKind( aligned, 0, RHIBufferKind::Constant, WGPUBufferUsage_Uniform | WGPUBufferUsage_CopyDst, nullptr, "SW Constant Buffer" );
             }
             case RHIBufferKind::Structured:
             {
+                constexpr WGPUBufferUsage kStructuredUsage = WGPUBufferUsage_Storage | WGPUBufferUsage_CopyDst | WGPUBufferUsage_CopySrc | WGPUBufferUsage_Indirect;
                 return uploadInitialContent(
-                    createBufferOfKind( desc._sizeBytes, desc._elementSize, RHIBufferKind::Structured, nullptr, "SW Structured Buffer" ), desc );
+                    createBufferOfKind( desc._sizeBytes, desc._elementSize, RHIBufferKind::Structured, kStructuredUsage, nullptr, "SW Structured Buffer" ), desc );
             }
             case RHIBufferKind::Vertex:
             {
-                return createBufferOfKind( desc._sizeBytes, 0, RHIBufferKind::Vertex, desc._pInitialData, "SW Vertex Buffer" );
+                return createBufferOfKind( desc._sizeBytes, 0, RHIBufferKind::Vertex, kVertexUsage, desc._pInitialData, "SW Vertex Buffer" );
             }
             case RHIBufferKind::GPUVertex:
             {
                 // 내용 없이 만든 버퍼는 0 으로 시작한다(명세). 복사의 도착 · 원본(다시 꾸릴 때 옛 풀이 원본이다).
-                return createBufferOfKind( desc._sizeBytes, 0, RHIBufferKind::GPUVertex, nullptr, "SW GPU Vertex Buffer" );
+                return createBufferOfKind( desc._sizeBytes, 0, RHIBufferKind::GPUVertex, kVertexUsage, nullptr, "SW GPU Vertex Buffer" );
             }
             case RHIBufferKind::Index:
             {
-                return createBufferOfKind( desc._sizeBytes, 0, RHIBufferKind::Index, desc._pInitialData, "SW Index Buffer" );
+                return createBufferOfKind( desc._sizeBytes, 0, RHIBufferKind::Index, WGPUBufferUsage_Index | WGPUBufferUsage_CopyDst, desc._pInitialData, "SW Index Buffer" );
             }
             case RHIBufferKind::Readback:
             {
-                return createBufferOfKind( desc._sizeBytes, desc._elementSize, RHIBufferKind::Readback, nullptr, "SW Readback Buffer" );
+                return createBufferOfKind( desc._sizeBytes, desc._elementSize, RHIBufferKind::Readback, WGPUBufferUsage_MapRead | WGPUBufferUsage_CopyDst, nullptr, "SW Readback Buffer" );
             }
         }
         return nullptr;
@@ -610,12 +615,12 @@ namespace sw
         WebGPUBufferRecord record{};
         if ( _buffers.take( buffer, record ) == false )
             return false;
-        _bindless.releaseOwnedBy( buffer, [this]()
+        _bindless.releaseOwnedBy( buffer, [this]
         { ++_resourceDestroySerial; } ); // 빌린 번호가 이 버퍼를 가리켰을 수 있다(`findBindlessChangeSerial`)
         // 소유자는 날 핸들로 꺼내 람다 안에서 다시 감싼다(델리게이트는 복사되는 함수 객체만 받는다). Destroy 는 명시한다 — 놓기만으로는 GPU 메모리가 바로 돌아오지 않는다.
         const WGPUBuffer native = record._buffer.release();
         outReleased._release    = SW_DELEGATE_LAMBDA( RHIResourceReleaseDelegate, [native]()
-           {
+        {
             const WebGPUOwned<WGPUBuffer> owned{ native };
             wgpuBufferDestroy( native );
         } );
@@ -671,7 +676,7 @@ namespace sw
         textureDesc.size          = WGPUExtent3D{ desc._width, desc._height, layers };
         textureDesc.format        = format;
         textureDesc.mipLevelCount = mipLevels;
-        textureDesc.sampleCount   = 1;
+        textureDesc.sampleCount   = desc._sampleCount;
         WebGPUTextureRecord record{};
         record._texture.reset( wgpuDeviceCreateTexture( _device.get(), &textureDesc ) );
         if ( record._texture == nullptr )
@@ -719,12 +724,12 @@ namespace sw
         WebGPUTextureRecord record{};
         if ( _textures.take( texture, record ) == false )
             return false;
-        _bindless.releaseOwnedBy( texture, [this]()
+        _bindless.releaseOwnedBy( texture, [this]
         { ++_resourceDestroySerial; } ); // 빌린 번호가 이 텍스처를 가리켰을 수 있다(`findBindlessChangeSerial`)
         // 레코드 하나를 공유 상태로 감싸 델리게이트(복사되는 함수 객체만 받는다 · 인라인 40 B)에 싣는다. 놓는 차례는 `destroyObjects` 가 정한다(뷰 → 텍스처 · 사본).
         const shared_ptr<WebGPUTextureRecord> pRecord = make_shared<WebGPUTextureRecord>( std::move( record ) );
         outReleased._release                          = SW_DELEGATE_LAMBDA( RHIResourceReleaseDelegate, [pRecord]()
-                                 { pRecord->destroyObjects(); } );
+        { pRecord->destroyObjects(); } );
         return true;
     }
 
@@ -748,7 +753,7 @@ namespace sw
     {
         WebGPUTextureRecord* const pRecord = findTexture( upload.getTexture() );
         if ( pRecord == nullptr )
-            return RHITransferSubmit::rejected();
+            return RHITransferSubmit::makeRejected();
         // 형식 · 면 · 밉 · 바이트는 공용 입구가 봤다(RHICheckedTextureUpload).
         const RHIFormatBlockInfo block = RHIFormatInfo::getBlockInfo( upload.getInfo()._format );
         for ( uint32 spanIndex = 0; spanIndex < upload.getMipCount(); ++spanIndex )
@@ -776,7 +781,7 @@ namespace sw
     {
         WebGPUTextureRecord* const pRecord = findTexture( upload.getTexture() );
         if ( pRecord == nullptr )
-            return RHITransferSubmit::rejected();
+            return RHITransferSubmit::makeRejected();
         // 형식 · 범위 · 바이트는 공용 입구가 봤다(RHICheckedTextureRegionUpload).
         const RHITextureRegionUploadDesc& desc = upload.getRegion();
         WGPUTexelCopyTextureInfo          target{};
@@ -801,7 +806,7 @@ namespace sw
         const RHITextureMipSpan&   outLayout = checked.getLayout();
         WebGPUTextureRecord* const pRecord   = findTexture( checked.getTexture() );
         if ( pRecord == nullptr )
-            return RHITransferSubmit::rejected();
+            return RHITransferSubmit::makeRejected();
         // 밉 · 면 · 배치는 공용 입구가 봤다(RHICheckedTextureReadback). 깊이 형식이 복사 원본이 되는지는 이 백엔드의 제약이라 여기서 본다.
         const RHITextureDesc& textureDesc    = pRecord->_desc;
         const bool            bDepth         = checked.isDepth();
@@ -810,7 +815,7 @@ namespace sw
         {
             // depth24plus 는 복사 원본이 될 수 없다(명세) — 이 장치는 depth32float-stencil8 이 없다(docs/agents/Platform.md).
             SW_LOG_ERROR_ID( "WebGPU.DepthReadbackUnsupported", "WebGPU: depth readback needs depth32float-stencil8, which this device lacks" );
-            return RHITransferSubmit::rejected();
+            return RHITransferSubmit::makeRejected();
         }
         const uint32 rowCount       = outLayout._sizeBytes / MathUtil::max( outLayout._rowBytes, 1u );
         const uint32 paddedRowBytes = static_cast<uint32>( MathUtil::align( static_cast<uint64>( outLayout._rowBytes ), Internal::kRowPitchAlignment ) );
@@ -821,7 +826,7 @@ namespace sw
         bufferDesc.size  = static_cast<uint64>( paddedRowBytes ) * rowCount;
         WebGPUOwned<WGPUBuffer> buffer{ wgpuDeviceCreateBuffer( _device.get(), &bufferDesc ) };
         if ( buffer == nullptr )
-            return RHITransferSubmit::rejected();
+            return RHITransferSubmit::makeRejected();
 
         WGPUCommandEncoderDescriptor          encoderDesc{};
         const WebGPUOwned<WGPUCommandEncoder> encoder{ wgpuDeviceCreateCommandEncoder( _device.get(), &encoderDesc ) };
@@ -913,7 +918,7 @@ namespace sw
 
     AsyncLoadState WebGPURHIDevice::pollTransfer( RHITransferTicket ticket )
     {
-        return RHITextureTransferUtil::pollTransfer( _transferSerials, ticket, [this]()
+        return RHITextureTransferUtil::pollTransfer( _transferSerials, ticket, [this]
         {
             processCompletions();
             return true;
@@ -980,7 +985,7 @@ namespace sw
 
     bool WebGPURHIDevice::unregisterBindlessTextureNative( RHITextureSRVIndex index )
     {
-        return _bindless.releaseTexture( index );
+        return _bindless.unregisterTexture( index );
     }
 
     RHIBufferSRVIndex WebGPURHIDevice::registerBindlessBufferSRVNative( RHIBufferHandle buffer )
@@ -1001,7 +1006,7 @@ namespace sw
 
     bool WebGPURHIDevice::unregisterBindlessResourceNative( RHIBufferSRVIndex index )
     {
-        return _bindless.releaseBuffer( index );
+        return _bindless.unregisterBuffer( index );
     }
 
     RHIUnorderedAccessIndex WebGPURHIDevice::registerBindlessBufferUAVNative( RHIBufferHandle buffer )
@@ -1018,6 +1023,6 @@ namespace sw
 
     bool WebGPURHIDevice::unregisterBindlessUAVNative( RHIUnorderedAccessIndex index )
     {
-        return _bindless.releaseUAV( index );
+        return _bindless.unregisterUAV( index );
     }
 } // namespace sw

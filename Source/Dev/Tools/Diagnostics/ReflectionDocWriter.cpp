@@ -61,18 +61,18 @@ namespace sw
                 return anchor;
             }
 
-            static void appendParameterList( MarkdownBuilder& out, const vector<FunctionParameterInfo>& listParameter )
+            static void appendParameterList( MarkdownBuilder& outValue, const vector<FunctionParameterInfo>& listParameter )
             {
                 for ( size_t paramIndex = 0; paramIndex < listParameter.size(); ++paramIndex )
                 {
                     const FunctionParameterInfo& parameter = listParameter[paramIndex];
                     if ( paramIndex > 0 )
-                        out.append( ", " );
-                    out.append( parameter._typeName );
+                        outValue.append( ", " );
+                    outValue.append( parameter._typeName );
                     if ( parameter._name.empty() == false )
-                        out.appendFormat( " %#", parameter._name );
+                        outValue.appendFormat( " %#", parameter._name );
                     if ( parameter.hasDefaultValue() )
-                        out.appendFormat( " = %#", parameter._defaultValue );
+                        outValue.appendFormat( " = %#", parameter._defaultValue );
                 }
             }
 
@@ -151,10 +151,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     string ReflectionDocWriter::makeModuleFileName( const hashed_string& moduleName )
     {
         StringBuilder<constant::buffer::kMax128> fileName;

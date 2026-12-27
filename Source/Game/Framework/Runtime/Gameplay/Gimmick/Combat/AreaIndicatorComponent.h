@@ -47,6 +47,8 @@ namespace sw
 
         /** @brief 로컬 점 (@p x 오른쪽, @p z 앞)이 범위 안이면 true 입니다. */
         [[nodiscard]] bool contains( float32 x, float32 z ) const;
+        /** @brief 평면의 점 @p point 가, 원점 @p origin 에서 단위 방향 @p forward 를 보는 범위 안이면 true 입니다. 오른쪽은 (forward.y, -forward.x) 입니다. */
+        [[nodiscard]] bool containsAt( const float2& origin, const float2& forward, const float2& point ) const;
         /** @brief 격자 좌표의 로컬 점 (x, z) 입니다. @p u 는 가로 0..1, @p v 는 원점 쪽에서 바깥 0..1 입니다. */
         [[nodiscard]] float2 computePoint( float32 u, float32 v ) const;
     };
@@ -68,6 +70,7 @@ namespace sw
         static constexpr uint32 kMaxGroundAttempts = 4;  ///< 바닥을 찾으며 겹쳐 선 대상을 건너뛰는 횟수
         static constexpr uint32 kVerticesPerCell   = 12; ///< 삼각형 둘, 양면
         static constexpr uint32 kVerticesPerRow    = kColumnCount * kVerticesPerCell;
+        static constexpr uint32 kNotShown          = kRowCount + 1; ///< 아직 띠를 쓰지 않았다(`_shownFillRow`)
 
         explicit AreaIndicatorComponent( GameObject& owner );
         ~AreaIndicatorComponent() override = default;
@@ -92,13 +95,15 @@ namespace sw
         /**
          * @brief 격자 점(`kPointCount` 개, 행 우선)으로 앞 @p rowCount 행을 삼각형 목록(양면, `kRowCount * kVerticesPerRow` 개)으로 만듭니다. 남는 행은 첫 점에 접습니다.
          */
-        static void buildVertices( const vector<float3>& listPoint, uint32 rowCount, vector<MeshVertex>& outListVertex );
+        static void rebuildVertices( const vector<float3>& listPoint, uint32 rowCount, vector<MeshVertex>& outListVertex );
 
     private:
-        /** @brief 켠 자리의 격자 점(월드)을 구합니다. 바닥을 아래로 광선으로 찾고, 없으면 오브젝트 높이를 씁니다. */
+        /** @brief 모양이 놓이는 자리와 오른쪽 · 위 · 앞 단위 축(월드)입니다. 주인의 배율은 빼므로 반지름 · 폭은 늘 m 입니다. 씬 컴포넌트가 없으면 false 입니다. */
+        bool tryComputeShapeAxes( float3& outOrigin, float3& outRight, float3& outUp, float3& outAhead ) const;
+        /** @brief 켠 자리의 격자 점(월드)을 구합니다.바닥을 아래로 광선으로 찾고, 없으면 오브젝트 높이를 씁니다. */
         void computeGroundPoints( const GameObjectManager& manager );
         /** @brief @p from 에서 @p to 로 쏘아 대상이 아닌 첫 바닥의 높이를 구합니다. */
-        bool tryFindGround( const GameObjectManager& manager, const IRaycastQuery& query, const float3& from, const float3& to, float32& outHeight ) const;
+        bool tryGetGround( const GameObjectManager& manager, const IRaycastQuery& query, const float3& from, const float3& to, float32& outHeight ) const;
         /** @brief 띠 메시를 쓰고, 다 찼으면 범위 안 대상에 피해를 줍니다(틱 뒤 게임 스레드). */
         void applyProgress( GameObjectManager& manager );
         void applyHits( GameObjectManager& manager );
@@ -135,8 +140,8 @@ namespace sw
         uint8 _bHostile : 1;
         PROPERTY( Category = "Area", DisplayName = "Activate On Begin Play" )
         uint8 _bActivateOnBeginPlay : 1;
-        PROPERTY( RuntimeState, Category = "Area", DisplayName = "Active", Tooltip = "Runtime" )
-        uint8                  _bActive  : 1;
+        PROPERTY( RuntimeState, Category = "Area", DisplayName = "Playing", Tooltip = "Runtime: the area is filling and hits when full" )
+        uint8                  _bPlaying : 1;
         [[maybe_unused]] uint8 _reserved : 5;
 
         PROPERTY( RuntimeState, Category = "Area", DisplayName = "Elapsed", Tooltip = "Runtime", Units = s )
@@ -154,5 +159,7 @@ namespace sw
         float3 _previewOrigin{}; ///< 미리보기 바닥 점을 찾은 때의 자리와 앞 점
         PROPERTY( Transient )
         float3 _previewAhead{};
+        PROPERTY( Transient )
+        uint32 _shownFillRow{ kNotShown }; ///< 띠 메시에 마지막으로 쓴 차오름 행 수. 켜져 있지 않으면 `kNotShown`
     };
 } // namespace sw

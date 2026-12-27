@@ -36,8 +36,8 @@ namespace sw
     /** @brief 봉투 읽기(`GameStateSnapshot::readEnvelope`)가 진 까닭입니다 — 부르는 쪽은 씬이 그대로인지에 따라 세이브를 막을지 정한다. */
     enum class SnapshotRestoreFailure : uint8
     {
-        Rejected,   ///< 검증에서 졌다 — 씬 · 상태 인스턴스는 건드리지 않았다
-        SceneBroken ///< 검증을 지난 뒤 교체에서 졌다 — 씬은 비워졌고 일부만 섰다(세이브를 막는다)
+        Rejected,    ///< 검증에서 졌다 — 씬 · 상태 인스턴스는 건드리지 않았다
+        SceneBroken, ///< 검증을 지난 뒤 교체에서 졌다 — 씬은 비워졌고 일부만 섰다(세이브를 막는다)
     };
 
     /**
@@ -69,7 +69,7 @@ namespace sw
         }
         /**
          * @brief 쓰기 1 단계: 코덱이 있는 컴포넌트의 상태를 오브젝트마다 모두 뜹니다. 부르는 쪽은 그 뒤 쓰기 훅을 부르고 `writeEnvelope` 로 잇는다.
-         * @details 상태에서 다시 세운 오브젝트는 걷지 않는다. 파생으로 적혀 씬 섹션에 실리지 않고, 씬 몫이 (주인, 세운 컴포넌트 차례, 차례 열쇠)를 실어 복원이 짝짓는다(`Component::recordDerived`).
+         * @details 상태에서 다시 세운 오브젝트는 걷지 않는다. 파생으로 적혀 씬 섹션에 실리지 않고, 씬 몫이 (주인, 세운 컴포넌트 차례, 차례 열쇠)를 실어 복원이 짝짓는다(`Component::recordSpawnedChild`).
          * @return 오브젝트마다 상태를 떴으면 true 입니다. 하나라도 못 떴으면(`ComponentStateCodec::captureObject` 가 false) 뜬 것을 모두 버리고 false 이다 — 부르는 쪽은 쓰기 훅 · `writeEnvelope` 로 잇지 않고 찍기를 거절한다.
          */
         [[nodiscard]] bool beginCapture();
@@ -98,7 +98,7 @@ namespace sw
         [[nodiscard]] expected<void, SnapshotRestoreFailure> readEnvelope( SerializePurpose purpose, const TypeInfo* pStateType, void* pStateInstance, const void* pInBuffer,
                                                                            uint32 size, unordered_map<uint64, uint64>* pOutMapObjectID = nullptr );
         /**
-         * @brief 옛 판 봉투 @p inoutBytes 를 이 빌드의 판까지 제자리에서 올립니다(형식의 단계 `FormatDesc`) — 슬롯에서 읽은 바이트를 풀기 전에 한 번 부른다. 이 판이면 할 일이 없다.
+         * @brief 옛 판 봉투 @p inoutBytes 를 이 빌드의 판까지 제자리에서 올립니다(형식의 단계 `StateFormatDesc`) — 슬롯에서 읽은 바이트를 풀기 전에 한 번 부른다. 이 판이면 할 일이 없다.
          * @return 빠진 단계 · 단계 실패면 오류를 남기고 false 입니다. 머리가 없거나 새 판인 바이트는 true 다(읽기가 까닭을 남기고 거절한다).
          */
         [[nodiscard]] static bool upgradeEnvelope( vector<uint8>& inoutBytes );
@@ -143,21 +143,21 @@ namespace sw
             vector<uint8> _bytes;
         };
 
-        /** @brief `deserializeSceneObjects` 가 읽는 씬 오브젝트 데이터의 형식입니다. */
+        /** @brief `deserializeGameObjects` 가 읽는 씬 오브젝트 데이터의 형식입니다. */
         ENUM()
-        enum class SceneObjectFormat : uint8
+        enum class GameObjectFormat : uint8
         {
-            WithIdentity,   ///< 오브젝트마다 id + 상태. 다른 실행에서 찍은 것이라 id 는 읽고 버립니다(새 id).
-            RestoreIdentity ///< 오브젝트마다 id + 상태. 같은 프로세스에서 찍었으므로 원래 id 를 복원합니다(핫 리로드).
+            WithIdentity,    ///< 오브젝트마다 id + 상태. 다른 실행에서 찍은 것이라 id 는 읽고 버립니다(새 id).
+            RestoreIdentity, ///< 오브젝트마다 id + 상태. 같은 프로세스에서 찍었으므로 원래 id 를 복원합니다(핫 리로드).
         };
 
-        /** @brief `serializeSceneObjects` 의 결과입니다. 씬이 없는 것과 오브젝트를 못 쓴 것을 가른다(앞의 것은 지원하는 사용법, 뒤의 것은 세이브 실패). */
+        /** @brief `serializeGameObjects` 의 결과입니다. 씬이 없는 것과 오브젝트를 못 쓴 것을 가른다(앞의 것은 지원하는 사용법, 뒤의 것은 세이브 실패). */
         ENUM()
-        enum class SceneObjectWrite : uint8
+        enum class GameObjectWrite : uint8
         {
-            Written,     ///< 씬 섹션을 썼다
-            NoScene,     ///< 활성 씬이나 게임 창구가 없다. 섹션은 비었다
-            ObjectFailed ///< 오브젝트 하나를 못 썼다(이유는 로그에 있다). 섹션은 비었다
+            Written,      ///< 씬 섹션을 썼다
+            NoScene,      ///< 활성 씬이나 게임 창구가 없다. 섹션은 비었다
+            ObjectFailed, ///< 오브젝트 하나를 못 썼다(이유는 로그에 있다). 섹션은 비었다
         };
 
         /**
@@ -165,15 +165,15 @@ namespace sw
          * @details 오브젝트마다 상태 앞에 런타임 id(`ObjectIdentity`)를 싣습니다. 같은 프로세스에서 복원하면(핫 리로드)
          *          `GameObjectHandle` · `ComponentHandle` 이 그 너머로도 이어집니다.
          */
-        [[nodiscard]] SceneObjectWrite serializeSceneObjects( SerializePurpose purpose, vector<uint8>& outBytes ) const;
+        [[nodiscard]] GameObjectWrite serializeGameObjects( SerializePurpose purpose, vector<uint8>& outBytes ) const;
         /**
          * @brief 바이너리 데이터로부터 씬 GameObject 들을 @p manager 에 만듭니다. @p format 은 id 가 실렸는지, 복원할지를 알려 줍니다.
          * @details @p manager 를 비우지 않는다 — 검증은 분리된 매니저에, 교체는 부르는 쪽이 비운 활성 매니저에 푼다. 하나라도 못 읽으면 false 다.
          * @param outListState 오브젝트마다 실린 컴포넌트 상태를 채웁니다 — 모두 선 뒤 부르는 쪽이 돌려준다(`ComponentStateCodec::restoreObject`).
          * @param outMapObjectID 저장된 오브젝트 id → 다시 만든 오브젝트 id 표를 채웁니다(복원하면 같은 값 — 씬 몫의 파일 id 를 다시 붙인다).
          */
-        [[nodiscard]] static bool deserializeSceneObjects( SerializePurpose purpose, const uint8* pData, size_t size, SceneObjectFormat format, GameObjectManager& manager,
-                                                           vector<RestoredState>& outListState, unordered_map<uint64, uint64>& outMapObjectID );
+        [[nodiscard]] static bool deserializeGameObjects( SerializePurpose purpose, const uint8* pData, size_t size, GameObjectFormat format, GameObjectManager& manager,
+                                                          vector<RestoredState>& outListState, unordered_map<uint64, uint64>& outMapObjectID );
         /**
          * @brief 봉투 머리 뒤의 섹션 셋(씬 오브젝트 · 파생의 리플렉션 상태 · 씬 몫)을 @p arch 에 덧붙입니다. `writeEnvelope` 와 `writeSaveBody` 가 같은 몸통을 쓴다.
          * @details 쓰고 나면 `beginCapture` 가 뜬 상태를 비운다. 씬 오브젝트나 리플렉션 상태를 하나라도 싣지 못하면 false 입니다.
@@ -188,7 +188,7 @@ namespace sw
             size_t _offset{ 0 };
             size_t _size{ 0 };
         };
-        /** @brief 뜬 상태를 오브젝트 id 차례로 찾습니다(`serializeSceneObjects`). 뜨지 않은 오브젝트면 nullptr 입니다. */
+        /** @brief 뜬 상태를 오브젝트 id 차례로 찾습니다(`serializeGameObjects`). 뜨지 않은 오브젝트면 nullptr 입니다. */
         const CapturedState* findCapturedState( uint64 objectID ) const;
 
     private:

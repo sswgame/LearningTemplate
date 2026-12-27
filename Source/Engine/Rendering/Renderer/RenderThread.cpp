@@ -2,7 +2,7 @@
 
 #include "Engine/Rendering/Renderer/RenderThread.h"
 
-#include "Core/Concurrency/DiskIOForbiddenScope.h"
+#include "Core/Concurrency/ThreadRole.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/Concurrency/thread.h"
 #include "Core/File/FileUtil.h"
@@ -41,7 +41,7 @@ namespace sw
             static constexpr int32 kWorkerFromEngineConfig = -1;
 
             /** @brief 전용 워커를 띄울지입니다. @p requested(`gv_useRenderThread`)가 음수면 @p bConfigured(엔진 설정), 0 이면 끔, 양수면 켬입니다. */
-            static bool resolveWorker( int32 requested, bool bConfigured ) { return requested < 0 ? bConfigured : requested != 0; }
+            static bool shouldUseDedicatedThread( int32 requested, bool bConfigured ) { return requested < 0 ? bConfigured : requested != 0; }
 
             /** @brief Present 캡처를 켠 뒤 쓰기 전에 더 그릴 프레임 수입니다. 켠 프레임의 캡처 텍스처는 아직 비어 있을 수 있습니다. */
             static constexpr uint32 kPresentCaptureWaitFrames = 1;
@@ -114,7 +114,7 @@ namespace sw
             /** @brief 사진 한 장의 쓰기를 워커 잡 @p pTaskName 으로 냅니다(패킷 사진 · 실행 중 요청). */
             static void submitWrite( const utf8* pTaskName, const shared_ptr<ScreenshotFileWrite>& pWrite )
             {
-                engine::getSubsystem<TaskSubsystem>().emplaceTask( pTaskName, SW_DELEGATE_FUNCTION( TaskArgsDelegate, runScreenshotFileWrite ), MakeTaskArgs( pWrite ) ).submit();
+                engine::getSubsystem<TaskSubsystem>().emplaceTask( pTaskName, SW_DELEGATE_FUNCTION( TaskArgsDelegate, runScreenshotFileWrite ), TaskArgs::make( pWrite ) ).submit();
             }
 
             /** @brief 컨텍스트가 스레드에 묶이는 디바이스(DX11, GL)면 이 스레드에서 컨텍스트를 뗍니다. 묶이지 않는 디바이스는 할 일이 없습니다. */
@@ -151,9 +151,9 @@ namespace sw
         , _bScenarioCaptureEnabled{ false }
         , _presentInterval{ 1u }
         , _presentFrameCounter{ 0 }
-        , _scenePendingMutex{}
-        , _arrScenePending{}
-        , _scenePendingCount{ 0 }
+        , _sceneReadinessMutex{}
+        , _arrSceneReadiness{}
+        , _sceneReadinessCount{ 0 }
         , _requestedScreenshot{}
         , _requestedScreenshotWaitFrames{ 0 }
         , _pRequestedScreenshotWritesInFlight{ make_shared<atomic<uint32>>( 0u ) }
@@ -194,7 +194,7 @@ namespace sw
     {
         // 기동 값이다. 품질 단계를 바꿔 엔진 설정을 다시 읽어도 스레드 모드는 그대로다(언리얼 `r.RHIThread.Enable` 도 기동 때 정한다).
         _bConfiguredWorker = engine::getSubsystem<EngineConfig>()._render._bRenderThread ? SW_TRUE : SW_FALSE;
-        const bool bWorker = RenderThreadInternal::resolveWorker( gv_useRenderThread, _bConfiguredWorker != SW_FALSE );
+        const bool bWorker = RenderThreadInternal::shouldUseDedicatedThread( gv_useRenderThread, _bConfiguredWorker != SW_FALSE );
         return bWorker ? start( pDevice, pFrameRenderer, pOffscreenRenderers ) : linkInline( pDevice, pFrameRenderer, pOffscreenRenderers );
     }
 
@@ -246,11 +246,11 @@ namespace sw
         _cvIdle.notify_all();
         if ( _thread.joinable() )
         {
-            if ( std::this_thread::get_id() != _thread.get_id() )
+            if ( ThreadUtil::getCurrentThreadID() != _thread.get_id() )
                 _thread.join();
         }
         if ( _pDevice != nullptr )
-            _pDevice->setRenderThreadFlush( nullptr, nullptr, std::thread::id{} ); // 스레드가 끝났다 — 장치 대기가 기다릴 렌더 스레드가 없다
+            _pDevice->setRenderThreadFlush( nullptr, nullptr, thread::id{} ); // 스레드가 끝났다 — 장치 대기가 기다릴 렌더 스레드가 없다
         releaseBoundObjects();
         SW_LOG_TRACE_ID( "RenderThread.Stopped", "Stopped" );
     }
@@ -276,7 +276,7 @@ namespace sw
         }
 
         // 런타임에 gv_useRenderThread 가 바뀌면 스레드 모드를 그 자리에서 바꾼다.
-        const bool bShouldRunWorker = RenderThreadInternal::resolveWorker( gv_useRenderThread, _bConfiguredWorker != SW_FALSE );
+        const bool bShouldRunWorker = RenderThreadInternal::shouldUseDedicatedThread( gv_useRenderThread, _bConfiguredWorker != SW_FALSE );
         if ( _bRunning.load( std::memory_order_acquire ) != bShouldRunWorker )
         {
             IRHIDevice*              pSavedDevice             = _pDevice;
@@ -347,7 +347,7 @@ namespace sw
 
     void RenderThread::pollPackets()
     {
-        if ( _bRunning.load( std::memory_order_acquire ) == false || std::this_thread::get_id() == _thread.get_id() )
+        if ( _bRunning.load( std::memory_order_acquire ) == false || ThreadUtil::getCurrentThreadID() == _thread.get_id() )
             return;
         UniqueLock<mutex> lock{ _mutex };
         _cvIdle.wait( lock, [this]() SW_REQUIRES_LOCK( _mutex )
@@ -395,6 +395,7 @@ namespace sw
     {
         // 게임 스레드(워커 없음) 경로다. 이 프레임 동안 이 스레드가 그래픽스 컨텍스트를 가진다.
         // 못 잡으면 기록 단계가 다시 확인해 그 프레임을 기록하지 않는다(실패 로그는 디바이스가 남긴다).
+        const ScopedMemoryTag memoryScope{ kMemoryTag }; // 워커의 `threadMain` 과 같은 용도 — 렌더 쪽 풀이 스레드 모드 · 낸 쪽에 따라 다른 줄에 잡히지 않는다
         (void)ensureContextOnCurrentThread();
         executePacket( packet );
     }
@@ -441,7 +442,7 @@ namespace sw
             // tail 이 앞으로 갈 때까지 이 슬롯을 덮어쓰지 않는다.
             // 패킷을 실행하는 동안 이 스레드는 디스크를 만지지 않는다(단언) — 파일은 로드 워커 · IO 스레드 · 셰이더 캐시의 로드 스레드가 읽고 쓴다.
             {
-                const DiskIOForbiddenScope forbidDiskIO;
+                const ScopedDisallowDiskIO forbidDiskIO;
                 executePacket( _arrRingBuffer[currentTail] );
             }
             // 기록과 제출이 끝났다(병렬 기록 밖). 이 프레임까지 기다리던 핸들을 해제한다 — 뒤 패킷이 읽을 수 있는 것은 남는다.
@@ -473,7 +474,7 @@ namespace sw
 
     void RenderThread::executePacket( RenderFramePacket& packet )
     {
-        _packetThread.assumeHeld();
+        _packetThread.assertHeld();
         // 차분은 첫 줄에서 통째로 옮긴다 — 이 패킷을 그리지 않고 끝내는 길(시점 없음 · 컨텍스트 실패 · 그래프 준비 전)이 있어도 잃지 않는다(`RenderFramePacketDeltas`).
         // 글리프 업로드는 곧바로 거울에 옮기고(첫 프레임에 만든 글리프가 HUD 에서 빠졌던 결함), 사라진 씬 키는 렌더러를 내릴 수 있는 프레임(`drawScenePreviews`)이 꺼낸다.
         _pendingDeltas.appendFrom( packet._deltas );
@@ -529,6 +530,8 @@ namespace sw
 
     bool RenderThread::runCommand( const RenderCommandDelegate& command )
     {
+        // 워커가 없으면 명령을 맡긴 스레드(`executeAndWait` — 캡처 · 개발 도구)가 여기를 돈다. 그 태그가 아니라 렌더 쪽 용도로 센다.
+        const ScopedMemoryTag memoryScope{ kMemoryTag };
         if ( _pDevice == nullptr || ensureContextOnCurrentThread() == false )
             return false;
         command( *_pDevice );
@@ -544,7 +547,7 @@ namespace sw
             return false;
         }
         // 워커가 없으면 부른 스레드가 패킷을 실행하는 스레드다(`executeInline`). 렌더 스레드 자신이 부르면 기다릴 상대가 없다.
-        if ( _bRunning.load( std::memory_order_acquire ) == false || std::this_thread::get_id() == _thread.get_id() )
+        if ( _bRunning.load( std::memory_order_acquire ) == false || ThreadUtil::getCurrentThreadID() == _thread.get_id() )
             return runCommand( command );
         UniqueLock<mutex> lock{ _mutex };
         SW_ASSERT( _pPendingCommand == nullptr ); // 맡기는 쪽은 게임 스레드 하나이고 끝날 때까지 기다린다
@@ -597,7 +600,7 @@ namespace sw
         {
             const bool bRequestedPresent = _requestedScreenshot._ticket != 0 && _requestedScreenshot._texture == nullptr;
             const bool bPacketScreenshot = screenshot.empty() == false;
-            pCapture->setPresentEnabled( _bScenarioCaptureEnabled.load( std::memory_order_acquire ) || bRequestedPresent || bPacketScreenshot );
+            pCapture->setPresentCaptureEnabled( _bScenarioCaptureEnabled.load( std::memory_order_acquire ) || bRequestedPresent || bPacketScreenshot );
         }
 
         // 렌더 스레드 전체다. `GT.Packet.submit` 이 크면 GT 가 여기를 기다린다는 뜻이다.
@@ -668,7 +671,7 @@ namespace sw
         }
 
         // 게임 뷰 렌더 타깃을 잡는다. 오프스크린도 프레임 스트림과 같은 스트림, 같은 제출이고, 순서는 큐 순서와
-        // 아래 prepareTextureForShaderRead 의 배리어가 보장한다(별도 스트림이나 블로킹 제출을 두지 않는다).
+        // 아래 transitionTextureToShaderRead 의 배리어가 보장한다(별도 스트림이나 블로킹 제출을 두지 않는다).
         if ( bOffscreen )
             pFrameStream->clearRenderTargets( RHIRenderPassBeginInfo::color( packet._outputRenderTarget, RHIRenderPassLoadOp::Clear, packet._clearColor ) );
 
@@ -684,7 +687,7 @@ namespace sw
 
         // 에디터가 게임 뷰 텍스처를 샘플링한다. 읽기 상태로 바꾼다(열려 있는 렌더 패스도 여기서 닫힌다).
         if ( bOffscreen )
-            pFrameStream->prepareTextureForShaderRead( packet._outputRenderTarget );
+            pFrameStream->transitionTextureToShaderRead( packet._outputRenderTarget );
 
         drawScenePreviews( packet, pFrameStream, bGraphDrew );
 
@@ -782,7 +785,7 @@ namespace sw
         // 실행 중 요청(`requestScreenshot`: 개발 명령 screenshot, 에디터 버튼)을 처리한다.
         writeRequestedScreenshot( bGraphDrew );
         // 에디터 렌더 타깃 창의 CPU 읽기와 `gpu.inspect x y` 의 첨부 값 읽기(개발 도구 — 배포는 검사 셋이 없다). 스크린샷과 같은 위치라 endFrame 뒤, 이 프레임이 그린 내용이 들어 있다.
-        IRenderDebugChecks* const pChecks = findDebugChecks();
+        IRenderDebugHook* const pChecks = findDebugChecks();
         if ( pChecks != nullptr && _pDevice != nullptr )
             pChecks->serviceAfterFrameEnd( *_pDevice );
 
@@ -791,11 +794,11 @@ namespace sw
 
     void RenderThread::drawScenePreviews( RenderFramePacket& packet, IRHICommandContext* pFrameStream, bool bMainDrew )
     {
-        // 씬마다 빠뜨린 배치 수를 이 프레임 것으로 다시 쓴다(캡처 준비 판정 `CaptureReadiness`). 주 화면이 그리지 않은 프레임은 줄이 없다 — 그려진 그림이 없으니 준비가 아니다(`CaptureReadiness::countPendingRenderJobs` 의 계약).
-        array<ScenePendingJob, 1 + kMaxPreviewSceneView> arrPending{};
-        uint32                                           pendingCount = 0;
+        // 씬마다 그리지 못한 배치 수를 이 프레임 것으로 다시 쓴다(캡처 준비 판정 `CaptureReadiness`). 주 화면이 그리지 않은 프레임은 줄이 없다 — 그려진 그림이 없으니 준비가 아니다(`CaptureReadiness::countPendingRenderJobs` 의 계약).
+        array<SceneReadiness, 1 + kMaxPreviewSceneView> arrReadiness{};
+        uint32                                          sceneCount = 0;
         if ( bMainDrew )
-            arrPending[pendingCount++] = ScenePendingJob{ SceneKey::makeActive(), _pFrameRenderer->getLastPendingPSOBatchCount() };
+            arrReadiness[sceneCount++] = SceneReadiness{ SceneKey::makeActive(), _pFrameRenderer->getLastPendingPSOBatchCount(), _pFrameRenderer->getLastBuildingPSOBatchCount(), _pFrameRenderer->getLastFailedBatchCount() };
         // 볼륨 안개의 상태는 주 화면의 것만 올린다(미리보기 렌더러는 쓰지 않는다 — 에디터 창이 보이는 이유가 주 화면의 이유다).
         if ( bMainDrew )
         {
@@ -808,12 +811,13 @@ namespace sw
         if ( bCanDrawPreviews )
         {
             SW_PROFILE_SCOPE( "RT.ScenePreviews" );
-            for ( uint32 previewIndex = 0; previewIndex < packet._scenePreviewCount && pendingCount < arrPending.size(); ++previewIndex )
+            for ( uint32 previewIndex = 0; previewIndex < packet._scenePreviewCount && sceneCount < arrReadiness.size(); ++previewIndex )
             {
                 RenderFramePacket&   preview   = *packet._listScenePreview[previewIndex];
                 FrameRenderer* const pRenderer = _pOffscreenRenderers->execute( *_pFrameRenderer, _pDevice, preview, preview._clearColor );
-                // 실패는 렌더러가 로그로 남기고 타깃은 클리어 색으로 남는다 — 기다려도 나아지지 않으니 남은 일로 세지 않는다
-                arrPending[pendingCount++] = ScenePendingJob{ preview._sceneKey, pRenderer != nullptr ? pRenderer->getLastPendingPSOBatchCount() : 0u };
+                // 실패는 렌더러가 로그로 남기고 타깃은 클리어 색으로 남는다 — 기다려도 나아지지 않으니 남은 일이 아니라 실패로 센다
+                arrReadiness[sceneCount++] = pRenderer != nullptr ? SceneReadiness{ preview._sceneKey, pRenderer->getLastPendingPSOBatchCount(), pRenderer->getLastBuildingPSOBatchCount(), pRenderer->getLastFailedBatchCount() }
+                                                                  : SceneReadiness{ preview._sceneKey, 0u, 0u, 1u };
             }
             for ( const SceneKey sceneKey : _pendingDeltas._listRetiredSceneKey )
             {
@@ -821,23 +825,20 @@ namespace sw
             }
             _pendingDeltas._listRetiredSceneKey.clear();
         }
-        ScopedLock<mutex> lock{ _scenePendingMutex };
-        _arrScenePending   = arrPending;
-        _scenePendingCount = pendingCount;
+        ScopedLock<mutex> lock{ _sceneReadinessMutex };
+        _arrSceneReadiness   = arrReadiness;
+        _sceneReadinessCount = sceneCount;
     }
 
-    bool RenderThread::findPendingMaterialPSOBatchCount( SceneKey sceneKey, uint32& outCount ) const
+    optional<RenderThread::SceneReadiness> RenderThread::findSceneReadiness( SceneKey sceneKey ) const
     {
-        ScopedLock<mutex> lock{ _scenePendingMutex };
-        for ( uint32 index = 0; index < _scenePendingCount; ++index )
+        ScopedLock<mutex> lock{ _sceneReadinessMutex };
+        for ( uint32 index = 0; index < _sceneReadinessCount; ++index )
         {
-            if ( _arrScenePending[index]._sceneKey == sceneKey )
-            {
-                outCount = _arrScenePending[index]._pendingBatchCount;
-                return true;
-            }
+            if ( _arrSceneReadiness[index]._sceneKey == sceneKey )
+                return _arrSceneReadiness[index];
         }
-        return false;
+        return nullopt;
     }
 
     bool RenderThread::readPresentedBytes( const string& path, bool bFromBackBuffer, vector<uint8>& outBytes, RHITextureMipSpan& outLayout, RHIFormat& outFormat )
@@ -851,7 +852,7 @@ namespace sw
             SW_LOG_ERROR_ID( "Screenshot.NoBackBufferCopy", "Screenshot '%#': this frame has no swap chain image copy to read", path ); // 개발 변수 이름은 런타임 글에 적지 않는다(배포 바이너리 검사 NoTestVariables)
             return false;
         }
-        if ( pCapture != nullptr && pCapture->readbackPresent( outBytes, outLayout ) )
+        if ( pCapture != nullptr && pCapture->readbackPresentCapture( outBytes, outLayout ) )
             return true;
         SW_LOG_ERROR_ID( "Screenshot.NoPresentCapture", "Screenshot '%#': this frame has no Present capture to read", path );
         return false;
@@ -911,11 +912,11 @@ namespace sw
 
     void RenderThread::discardPendingRenderTargetRead()
     {
-        if ( IRenderDebugChecks* const pChecks = findDebugChecks() )
+        if ( IRenderDebugHook* const pChecks = findDebugChecks() )
             pChecks->discardRenderTargetRead();
     }
 
-    IRenderDebugChecks* RenderThread::findDebugChecks() const
+    IRenderDebugHook* RenderThread::findDebugChecks() const
     {
         return _pFrameRenderer != nullptr ? _pFrameRenderer->findDebugChecks() : nullptr;
     }

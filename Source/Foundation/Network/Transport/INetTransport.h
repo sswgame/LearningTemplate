@@ -7,7 +7,7 @@
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
-#include "Core/Concurrency/atomic.h"
+#include "Core/Base/atomic.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/Container/PagedArray.h"
 #include "Core/Container/SecretBuffer.h"
@@ -26,10 +26,7 @@ namespace sw
         SecretBuffer _buffer{}; ///< 로그인 토큰 · 비밀번호가 실린 프레임이 지나간다 — 다시 쓸 때 · 사라질 때 받은 바이트를 지운다
         NetAddress   _from{};
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class INetTransport
      * @brief 데이터그램 한 개를 보내고 받습니다. 받기는 막히지 않습니다(없으면 바로 false) — 기다리려면 `waitForReceive`.
@@ -92,10 +89,7 @@ namespace sw
     private:
         atomic<uint32> _wakeWord; ///< 기본 `waitForReceive` 가 잠드는 워드 — 기본 `wake` 가 1 로 올리고 깨운다
     };
-} // namespace sw
 
-namespace sw
-{
     class LoopbackNetwork;
 
     /** @brief 루프백 망의 엔드포인트 하나입니다. */
@@ -126,10 +120,7 @@ namespace sw
         atomic<bool>               _bWakeRequested; ///< `wake` 가 켜고 `waitForReceive` 가 끈다(아무 스레드)
         atomic<uint32>             _activityEpoch;  ///< `notifyActivity` 가 올리는 세대 — `waitForReceive` 가 이 워드에서 잠든다
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class LoopbackNetwork
      * @brief 엔드포인트들을 들고 보낸 패킷을 보낸 순서대로 배달합니다 — 회선을 나쁘게 하지 않습니다(나쁜 회선은 엔드포인트에 씌운 `NetEmulationTransport`).

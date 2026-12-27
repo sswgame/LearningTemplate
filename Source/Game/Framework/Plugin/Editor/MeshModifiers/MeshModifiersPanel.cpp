@@ -14,7 +14,7 @@
 
 #include "Editor/Common/Config/EditorIconGlyphTable.h"
 #include "Editor/Common/GUI/EditorChrome.h"
-#include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"
+#include "Editor/Common/GUI/Panel/EditorPanelCollectionSubsystem.h"
 #include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
 #include "Editor/Common/Input/EditorAutomationInput.h"
 #include "Editor/Common/Input/EditorInputGUI.h"
@@ -25,9 +25,9 @@
 #include "Engine/Text/Localization/LocalizedText.h"
 
 #include "Game/Framework/Plugin/Editor/MeshModifiers/Model/MeshModifierEditorSubsystem.h"
-#include "Game/Framework/Plugin/Editor/MeshModifiers/Model/Modifiers/DeformableModifier.h"
+#include "Game/Framework/Plugin/Editor/MeshModifiers/Model/Modifiers/GroupModifier.h"
 #include "Game/Framework/Plugin/Editor/MeshModifiers/Model/Modifiers/LatticeModifier.h"
-#include "Game/Framework/Plugin/Editor/MeshModifiers/Model/Stack/MeshModifierParamEdit.h"
+#include "Game/Framework/Plugin/Editor/MeshModifiers/Model/Stack/MeshModifierParamUtil.h"
 #include "Game/Framework/Plugin/Editor/MeshModifiers/Model/Stack/MeshModifierRegistry.h"
 
 #include <imgui.h>
@@ -53,7 +53,7 @@ namespace sw::editor
             static bool drawTextInput( const utf8* pLabel, string& inoutValue )
             {
                 EditorWidgets::drawPropertyRowLabel( pLabel ); // 이름표는 칸 앞에(칸에 주면 오른쪽에 붙는다)
-                const EditorIDScope idScope( pLabel );
+                const ScopedEditorID idScope( pLabel );
                 return EditorWidgets::inputText( SW_WIDGET_ID( "##text" ), inoutValue );
             }
 
@@ -64,12 +64,12 @@ namespace sw::editor
                 return column < static_cast<uint32>( sizeof( kArrName ) / sizeof( kArrName[0] ) ) ? kArrName[column] : "";
             }
 
-            /** @brief 고칠 수 있는 목록을 돌려줍니다. 아직 안 고쳤으면(@p bChanged 가 false) 읽는 목록 @p shown 을 @p inoutEdited 에 복사해 두고, 그 뒤로는 그 사본입니다. */
-            static vector<float32>& takeEditable( const vector<float32>& shown, vector<float32>& inoutEdited, bool bChanged )
+            /** @brief 고칠 수 있는 목록을 돌려줍니다. 아직 안 고쳤으면(@p bChanged 가 false) 읽는 목록 @p listShown 을 @p inoutListEdited 에 복사해 두고, 그 뒤로는 그 사본입니다. */
+            static vector<float32>& takeEditable( const vector<float32>& listShown, vector<float32>& inoutListEdited, bool bChanged )
             {
                 if ( bChanged == false )
-                    inoutEdited = shown;
-                return inoutEdited;
+                    inoutListEdited = listShown;
+                return inoutListEdited;
             }
 
             /** @brief 단위가 있으면 "%.3f deg" 처럼 값 서식 뒤에 붙입니다. 단위 글의 '%' 는 쓰지 않습니다(영문 단위 이름만). 그리기마다 매개변수마다 부르므로 힙 글을 만들지 않는다. */
@@ -86,27 +86,27 @@ namespace sw::editor
             /** @brief 자동화가 켜졌을 때만 `<접두>.<꼬리>` 키를 만들어 직전 위젯을 기록합니다(키 글 만드는 비용을 평소에는 내지 않는다). */
             static void recordMark( const utf8* pPrefix, string_view tail )
             {
-                EditorAutomationMarks::recordFormat( "%#.%#", pPrefix, tail );
+                EditorAutomationTags::recordFormat( "%#.%#", pPrefix, tail );
             }
 
             static void recordMark( const utf8* pPrefix, size_t index )
             {
-                EditorAutomationMarks::recordFormat( "%#.%#", pPrefix, static_cast<uint32>( index ) );
+                EditorAutomationTags::recordFormat( "%#.%#", pPrefix, static_cast<uint32>( index ) );
             }
 
             /** @brief 목록 항목 한 줄의 위 · 아래 · 복제 · 삭제 단추입니다. 눌린 것은 @p inoutAction 에 담고 목록은 그린 뒤에 고친다(그리는 도중에 바꾸면 항목 번호가 어긋난다). */
             static void drawItemButtons( size_t item, MeshModifierListAction& inoutAction )
             {
-                if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, "^" } ) )
+                if ( EditorWidgets::drawButton( { EditorButtonKind::SmallText, "^" } ) )
                     inoutAction = MeshModifierListAction{ MeshModifierListActionKind::MoveUp, item };
                 EditorWidgets::drawTooltip( SW_LOCKEY( "EdMeshModifiers", "MoveRowUp" ) );
-                if ( EditorWidgets::drawInlineButton( { EditorButtonShape::SmallText, "v" } ) )
+                if ( EditorWidgets::drawInlineButton( { EditorButtonKind::SmallText, "v" } ) )
                     inoutAction = MeshModifierListAction{ MeshModifierListActionKind::MoveDown, item };
                 EditorWidgets::drawTooltip( SW_LOCKEY( "EdMeshModifiers", "MoveRowDown" ) );
-                if ( EditorWidgets::drawInlineButton( { EditorButtonShape::SmallText, "+" } ) )
+                if ( EditorWidgets::drawInlineButton( { EditorButtonKind::SmallText, "+" } ) )
                     inoutAction = MeshModifierListAction{ MeshModifierListActionKind::Duplicate, item };
                 EditorWidgets::drawTooltip( SW_LOCKEY( "EdMeshModifiers", "DuplicateRow" ) );
-                if ( EditorWidgets::drawInlineButton( { EditorButtonShape::SmallText, "x" } ) )
+                if ( EditorWidgets::drawInlineButton( { EditorButtonKind::SmallText, "x" } ) )
                     inoutAction = MeshModifierListAction{ MeshModifierListActionKind::Remove, item };
                 EditorWidgets::drawTooltip( SW_LOCKEY( "EdMeshModifiers", "RemoveRow" ) );
             }
@@ -119,7 +119,7 @@ namespace sw::editor
             {
                 bool        bPicked  = false;
                 const utf8* pPreview = current.empty() ? SW_LOCKEY( "EdMeshModifiers", "ReferenceNone" ) : current.c_str();
-                if ( const EditorMenuScope combo = EditorWidgets::beginCombo( pLabel, pPreview ) )
+                if ( const ScopedEditorMenu combo = EditorWidgets::beginCombo( pLabel, pPreview ) )
                 {
                     if ( EditorWidgets::drawSelectable( { SW_LOCKEY( "EdMeshModifiers", "ReferenceNone" ), current.empty() } ) )
                     {
@@ -133,8 +133,8 @@ namespace sw::editor
                         ImGui::TextDisabled( "%s %s", SW_LOCKEY( "EdMeshModifiers", "ReferenceNoMatch" ), def._pRequiredComponentHint );
                     for ( size_t nameIndex = 0; nameIndex < listName.size(); ++nameIndex )
                     {
-                        const string&       name = listName[nameIndex];
-                        const EditorIDScope idScope( static_cast<int32>( nameIndex ) );
+                        const string&        name = listName[nameIndex];
+                        const ScopedEditorID idScope( static_cast<int32>( nameIndex ) );
                         if ( EditorWidgets::drawSelectable( { name.c_str(), string_view( current ) == string_view( name ) } ) )
                         {
                             outPicked = name;
@@ -144,7 +144,7 @@ namespace sw::editor
                 }
                 EditorWidgets::drawTooltip( def._pTooltip != nullptr ? def._pTooltip : def._pHint );
 
-                const bool bUseSelection = EditorWidgets::drawButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdMeshModifiers", "UseSelectionForParam" ) } );
+                const bool bUseSelection = EditorWidgets::drawButton( { EditorButtonKind::SmallText, SW_LOCKEY( "EdMeshModifiers", "UseSelectionForParam" ) } );
                 recordMark( pMarkKey, "useSelection" );
                 if ( bUseSelection )
                 {
@@ -161,10 +161,7 @@ namespace sw::editor
             }
         };
     } // namespace
-} // namespace sw::editor
 
-namespace sw::editor
-{
     MeshModifiersPanel::MeshModifiersPanel()
         : EditorStateDocumentPanel( MeshModifiersPanelInternal::kInitialSize )
         , _model{}
@@ -174,7 +171,7 @@ namespace sw::editor
 
     void MeshModifiersPanel::drawContent()
     {
-        MeshModifierEditorSubsystem* pSession = MeshModifierEditorSubsystem::find();
+        MeshModifierEditorSubsystem* pSession = findInEditorScope<MeshModifierEditorSubsystem>();
         if ( pSession == nullptr )
             return; // 이 확장의 서브시스템이 아직 걸리지 않았다(프레임 앞 sync 전)
         MeshModifierEditorSubsystem& session = *pSession;
@@ -183,12 +180,12 @@ namespace sw::editor
         drawTargetRow( session );
         if ( session.hasTarget() == false )
         {
-            EditorWidgets::drawEmptyHint( SW_LOCKEY( "EdMeshModifiers", "HintPickTarget" ) );
+            drawEmptyState( SW_LOCKEY( "EdMeshModifiers", "HintPickTarget" ) );
             return;
         }
         if ( session.findTarget() == nullptr )
         {
-            EditorWidgets::drawEmptyHint( SW_LOCKEY( "EdMeshModifiers", "HintTargetGone" ) );
+            drawEmptyState( SW_LOCKEY( "EdMeshModifiers", "HintTargetGone" ) );
             return;
         }
         ImGui::Separator();
@@ -203,27 +200,27 @@ namespace sw::editor
 
     bool MeshModifiersPanel::saveDocument( AssetWriter& writer )
     {
-        MeshModifierEditorSubsystem* pSession = MeshModifierEditorSubsystem::find();
+        MeshModifierEditorSubsystem* pSession = findInEditorScope<MeshModifierEditorSubsystem>();
         return pSession != nullptr && pSession->saveSidecar( writer ); // 실패는 saveSidecar 가 알린다
     }
 
     EditorDocument& MeshModifiersPanel::getEditorDocument() const
     {
-        MeshModifierEditorSubsystem* pSession = MeshModifierEditorSubsystem::find();
+        MeshModifierEditorSubsystem* pSession = findInEditorScope<MeshModifierEditorSubsystem>();
         return pSession != nullptr ? pSession->getDocument() : EditorStateDocumentPanel::getEditorDocument();
     }
 
     void MeshModifiersPanel::collectFilesToSave( vector<DiskPath>& outListPath ) const
     {
-        const MeshModifierEditorSubsystem* pSession = MeshModifierEditorSubsystem::find();
+        const MeshModifierEditorSubsystem* pSession = findInEditorScope<MeshModifierEditorSubsystem>();
         const optional<DiskPath>           sidecar  = pSession != nullptr ? pSession->findSidecarPath() : nullopt;
         if ( sidecar.has_value() )
             outListPath.push_back( *sidecar );
     }
 
-    expected<string> MeshModifiersPanel::tryMakeFileText( const DiskPath& /*absolutePath*/ ) const
+    expected<string> MeshModifiersPanel::makeFileText( const DiskPath& /*absolutePath*/ ) const
     {
-        const MeshModifierEditorSubsystem* pSession = MeshModifierEditorSubsystem::find(); // 저장할 파일은 고른 메시의 사이드카 하나다
+        const MeshModifierEditorSubsystem* pSession = findInEditorScope<MeshModifierEditorSubsystem>(); // 저장할 파일은 고른 메시의 사이드카 하나다
         if ( pSession == nullptr )
             return unexpected( Error{ ErrorKind::NotFound, "no mesh modifier session" } );
         return pSession->tryMakeSidecarText();
@@ -231,26 +228,26 @@ namespace sw::editor
 
     bool MeshModifiersPanel::isEditingFile( const DiskPath& absolutePath )
     {
-        const MeshModifierEditorSubsystem* pSession = MeshModifierEditorSubsystem::find();
+        const MeshModifierEditorSubsystem* pSession = findInEditorScope<MeshModifierEditorSubsystem>();
         const optional<DiskPath>           sidecar  = pSession != nullptr ? pSession->findSidecarPath() : nullopt;
         return sidecar.has_value() && sidecar->isSamePath( absolutePath );
     }
 
     bool MeshModifiersPanel::applyFileText( const DiskPath& /*absolutePath*/, const string& text )
     {
-        MeshModifierEditorSubsystem* pSession = MeshModifierEditorSubsystem::find();
+        MeshModifierEditorSubsystem* pSession = findInEditorScope<MeshModifierEditorSubsystem>();
         return pSession != nullptr && pSession->restoreSidecarText( text );
     }
 
     bool MeshModifiersPanel::canSaveDocument() const
     {
-        const MeshModifierEditorSubsystem* pSession = MeshModifierEditorSubsystem::find();
+        const MeshModifierEditorSubsystem* pSession = findInEditorScope<MeshModifierEditorSubsystem>();
         return pSession != nullptr && pSession->isStackUnsaved();
     }
 
     void MeshModifiersPanel::revertDocument()
     {
-        MeshModifierEditorSubsystem* pSession = MeshModifierEditorSubsystem::find();
+        MeshModifierEditorSubsystem* pSession = findInEditorScope<MeshModifierEditorSubsystem>();
         if ( pSession != nullptr )
             pSession->revertStackToSaved();
     }
@@ -261,12 +258,12 @@ namespace sw::editor
         const bool bUnsaved      = session.isStackUnsaved();
         bool       bUseSelection = false;
         {
-            const EditorChromeScope disabledScope = EditorChrome::beginDisabled( bUnsaved );
-            bUseSelection                         = EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdMeshModifiers", "UseSelection" ) } );
+            const ScopedEditorChrome disabledScope = EditorChrome::beginDisabled( bUnsaved );
+            bUseSelection                          = EditorWidgets::drawButton( { EditorButtonKind::Text, SW_LOCKEY( "EdMeshModifiers", "UseSelection" ) } );
         }
         if ( bUnsaved )
             EditorWidgets::drawTooltip( SW_LOCKEY( "EdPluginTip", "SaveStackBeforePickingMesh" ) );
-        EditorAutomationMarks::record( "meshmodifiers.useSelection" );
+        EditorAutomationTags::record( "meshmodifiers.useSelection" );
         if ( bUseSelection )
         {
             const expected<void> picked = session.setTargetFromSelection(); // 메인 씬의 선택(위 `UseSelectionForParam` 과 같다)
@@ -299,10 +296,10 @@ namespace sw::editor
         const float32 buttonWidth = pOutEnterIndex != nullptr ? 115.0f : 90.0f;
         for ( int32 index = 0; index < stack.getModifierCount(); ++index )
         {
-            MeshModifier*       pModifier = stack.findModifier( index );
-            const EditorIDScope idScope( index );
-            bool                bEnabled = pModifier->isEnabled();
-            if ( EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, "##Enabled", &bEnabled } ) )
+            MeshModifier*        pModifier = stack.findModifier( index );
+            const ScopedEditorID idScope( index );
+            bool                 bEnabled = pModifier->isEnabled();
+            if ( EditorWidgets::drawToggle( { EditorToggleKind::Checkbox, "##Enabled", &bEnabled } ) )
             {
                 session.applyEdit( [&]
                 { pModifier->setEnabled( bEnabled ); } );
@@ -311,15 +308,15 @@ namespace sw::editor
             if ( EditorWidgets::drawSelectable( { pModifier->getName().c_str(), selected == index, EditorSelectableFlags::None, EditorWidth::measured( ImGui::GetContentRegionAvail().x - buttonWidth ) } ) )
                 selected = index;
             MeshModifiersPanelInternal::recordMark( pMarkPrefix, static_cast<size_t>( index ) );
-            if ( EditorWidgets::drawInlineButton( { EditorButtonShape::SmallText, "^" } ) )
+            if ( EditorWidgets::drawInlineButton( { EditorButtonKind::SmallText, "^" } ) )
                 upIndex = index;
-            if ( EditorWidgets::drawInlineButton( { EditorButtonShape::SmallText, "v" } ) )
+            if ( EditorWidgets::drawInlineButton( { EditorButtonKind::SmallText, "v" } ) )
                 downIndex = index;
-            if ( EditorWidgets::drawInlineButton( { EditorButtonShape::SmallText, "x" } ) )
+            if ( EditorWidgets::drawInlineButton( { EditorButtonKind::SmallText, "x" } ) )
                 removeIndex = index;
-            if ( pOutEnterIndex != nullptr && pModifier->asDeformable() != nullptr )
+            if ( pOutEnterIndex != nullptr && pModifier->asGroup() != nullptr )
             {
-                if ( EditorWidgets::drawInlineButton( { EditorButtonShape::SmallText, ">" } ) )
+                if ( EditorWidgets::drawInlineButton( { EditorButtonKind::SmallText, ">" } ) )
                     *pOutEnterIndex = index;
                 MeshModifiersPanelInternal::recordMark( "meshmodifiers.enter", static_cast<size_t>( index ) );
                 EditorWidgets::drawTooltip( SW_LOCKEY( "EdMeshModifiers", "EnterNestedStack" ) );
@@ -356,19 +353,19 @@ namespace sw::editor
         return selected;
     }
 
-    void MeshModifiersPanel::drawNestedStack( MeshModifierEditorSubsystem& session, DeformableModifier& root )
+    void MeshModifiersPanel::drawNestedStack( MeshModifierEditorSubsystem& session, GroupModifier& root )
     {
         ImGui::SeparatorText( SW_LOCKEY( "EdMeshModifiers", "NestedStack" ) );
         // 보여 줄 스택은 모델이 정한다(다른 묶음 · 무효 경로면 처음으로). 들어가기 · 나오기는 이 스택을 다 그린 뒤 적용한다.
         MeshModifierStack& shown = _model.resolveNestedStack( root );
 
         {
-            const EditorIDScope idScope( "##NestedStack" );
-            const EditorIDScope idScope2( static_cast<int32>( _model.getNestedDepth() ) );
+            const ScopedEditorID idScope( "##NestedStack" );
+            const ScopedEditorID idScope2( static_cast<int32>( _model.getNestedDepth() ) );
             if ( _model.canLeaveNested() )
             {
-                const bool bUp = EditorWidgets::drawButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdMeshModifiers", "NestedUp" ) } );
-                EditorAutomationMarks::record( "meshmodifiers.nested.up" );
+                const bool bUp = EditorWidgets::drawButton( { EditorButtonKind::SmallText, SW_LOCKEY( "EdMeshModifiers", "NestedUp" ) } );
+                EditorAutomationTags::record( "meshmodifiers.nested.up" );
                 if ( bUp )
                     _model.requestLeaveNested();
                 ImGui::SameLine();
@@ -389,7 +386,7 @@ namespace sw::editor
             {
                 // 하위 모디파이어의 기즈모 · 매개변수 - 묶음의 기즈모 공간 기준이다. 편집은 바깥 스택 문서(extra.stack)째 되돌리기에 들어간다
                 ImGui::SeparatorText( pSelected->getName().c_str() );
-                const EditorIDScope idScope3( pSelected );
+                const ScopedEditorID idScope3( pSelected );
                 drawModifierBody( session, *pSelected );
             }
         }
@@ -399,15 +396,15 @@ namespace sw::editor
     void MeshModifiersPanel::drawWarpExport( const MeshModifierStack& shown )
     {
         // 보이는 하위 스택을 워프 정의 파일로 쓴다 — World Warp 모디파이어가 그 파일을 가리키면 여러 메시가 한 워프를 함께 받는다.
-        string& warpExportPath = _model.editWarpExportPath();
+        string& warpExportPath = _model.getMutableWarpExportPath();
         (void)MeshModifiersPanelInternal::drawTextInput( SW_LOCKEY( "EdMeshModifiers", "WarpExportPath" ), warpExportPath );
-        EditorAutomationMarks::record( "meshmodifiers.nested.warppath" );
+        EditorAutomationTags::record( "meshmodifiers.nested.warppath" );
         bool bExport = false;
         {
-            const EditorChromeScope disabledScope = EditorChrome::beginDisabled( _model.canExportWarp( shown ) == false );
-            bExport                               = EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdMeshModifiers", "ExportWarp" ) } );
+            const ScopedEditorChrome disabledScope = EditorChrome::beginDisabled( _model.canExportWarp( shown ) == false );
+            bExport                                = EditorWidgets::drawButton( { EditorButtonKind::Text, SW_LOCKEY( "EdMeshModifiers", "ExportWarp" ) } );
         }
-        EditorAutomationMarks::record( "meshmodifiers.nested.exportwarp" );
+        EditorAutomationTags::record( "meshmodifiers.nested.exportwarp" );
         if ( bExport )
             _model.exportWarp( shown );
     }
@@ -415,11 +412,11 @@ namespace sw::editor
     optional<int32> MeshModifiersPanel::drawAddMenu( MeshModifierEditorSubsystem& session, MeshModifierStack& stack, const utf8* pMarkPrefix )
     {
         optional<int32> addedIndex{};
-        const bool      bOpenMenu = EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdMeshModifiers", "AddModifier" ) } );
+        const bool      bOpenMenu = EditorWidgets::drawButton( { EditorButtonKind::Text, SW_LOCKEY( "EdMeshModifiers", "AddModifier" ) } );
         MeshModifiersPanelInternal::recordMark( pMarkPrefix, "add" );
         if ( bOpenMenu )
             EditorInputGUI::openPopup( "##AddModifier" );
-        const EditorPopupScope popupScope = EditorInputGUI::beginPopup( "##AddModifier" );
+        const ScopedEditorPopup popupScope = EditorInputGUI::beginPopup( "##AddModifier" );
         if ( popupScope.isOpen() == false )
             return addedIndex;
         vector<const MeshModifierRegistration*> listRegistration;
@@ -434,14 +431,14 @@ namespace sw::editor
             {
                 ++end;
             }
-            const EditorMenuScope categoryMenu = EditorWidgets::beginMenu( listRegistration[index]->_pCategory );
-            EditorAutomationMarks::recordFormat( "%#.category.%#", pMarkPrefix, category ); // BeginMenu 는 마지막 항목을 메뉴 머리로 되돌려 둔다
+            const ScopedEditorMenu categoryMenu = EditorWidgets::beginMenu( listRegistration[index]->_pCategory );
+            EditorAutomationTags::recordFormat( "%#.category.%#", pMarkPrefix, category ); // BeginMenu 는 마지막 항목을 메뉴 머리로 되돌려 둔다
             if ( categoryMenu.isOpen() )
             {
                 for ( size_t item = index; item < end; ++item )
                 {
                     const bool bClicked = EditorWidgets::drawMenuItem( { listRegistration[item]->_pDisplayName } );
-                    EditorAutomationMarks::recordFormat( "%#.item.%#", pMarkPrefix, listRegistration[item]->_pID );
+                    EditorAutomationTags::recordFormat( "%#.item.%#", pMarkPrefix, listRegistration[item]->_pID );
                     drawRegistrationTooltip( *listRegistration[item] );
                     if ( bClicked == false )
                         continue;
@@ -468,8 +465,8 @@ namespace sw::editor
             ImGui::TextDisabled( "%s", SW_LOCKEY( "EdMeshModifiers", "HintSelectModifier" ) );
             return;
         }
-        const EditorIDScope idScope( pModifier );
-        string              name = pModifier->getName();
+        const ScopedEditorID idScope( pModifier );
+        string               name = pModifier->getName();
         if ( MeshModifiersPanelInternal::drawTextInput( SW_LOCKEY( "EdMeshModifiers", "Name" ), name ) )
         {
             session.applyEdit( [&]
@@ -483,7 +480,7 @@ namespace sw::editor
         }
 
         drawModifierBody( session, *pModifier );
-        DeformableModifier* pDeformable = pModifier->asDeformable();
+        GroupModifier* pDeformable = pModifier->asGroup();
         if ( pDeformable != nullptr )
             drawNestedStack( session, *pDeformable );
     }
@@ -522,7 +519,7 @@ namespace sw::editor
             { gizmo._axisIndex = axis; } );
         }
         bool bWorldSpace = modifier.isWorldSpace();
-        if ( EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, SW_LOCKEY( "EdMeshModifiers", "WorldSpace" ), &bWorldSpace } ) )
+        if ( EditorWidgets::drawToggle( { EditorToggleKind::Checkbox, SW_LOCKEY( "EdMeshModifiers", "WorldSpace" ), &bWorldSpace } ) )
         {
             session.applyEdit( [&]
             { modifier.setWorldSpace( bWorldSpace ); } );
@@ -536,12 +533,12 @@ namespace sw::editor
                 { modifier.setSpaceReference( reference ); } );
             }
         }
-        if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdMeshModifiers", "FitBounds" ) } ) )
+        if ( EditorWidgets::drawButton( { EditorButtonKind::Text, SW_LOCKEY( "EdMeshModifiers", "FitBounds" ) } ) )
         {
             session.applyEdit( [&]
             { modifier.fitToBounds( session.getSourceBounds() ); } );
         }
-        if ( EditorWidgets::drawInlineButton( { EditorButtonShape::Text, SW_LOCKEY( "EdMeshModifiers", "ResetParams" ) } ) )
+        if ( EditorWidgets::drawInlineButton( { EditorButtonKind::Text, SW_LOCKEY( "EdMeshModifiers", "ResetParams" ) } ) )
         {
             session.applyEdit( [&]
             { modifier.resetParams(); } );
@@ -551,19 +548,19 @@ namespace sw::editor
     void MeshModifiersPanel::drawParams( MeshModifierEditorSubsystem& session, MeshModifier& modifier )
     {
         const vector<MeshModifierParamDef>& listDef = modifier.getParamDefs();
-        MeshModifierParamEdit::makeGroupOrder( listDef, _listParamGroup );
+        MeshModifierParamUtil::makeGroupOrder( listDef, _listParamGroup );
         for ( const string_view group : _listParamGroup )
         {
             // 구역 없는 매개변수는 머리 없이 맨 위에 둔다(구역을 하나도 선언하지 않은 모디파이어는 예전 모양 그대로다)
             if ( group.empty() == false )
             {
-                const EditorTreeNodeScope section = EditorWidgets::drawTreeNode( { EditorTreeNodeShape::Header, group.data(), EditorTreeNodeFlags::DefaultOpen } ); // 정적 글이라 끝이 '\0' 이다
+                const ScopedEditorTreeNode section = EditorWidgets::drawTreeNode( { EditorTreeNodeKind::Header, group.data(), EditorTreeNodeFlags::DefaultOpen } ); // 정적 글이라 끝이 '\0' 이다
                 if ( section.isOpen() == false )
                     continue;
             }
             for ( uint32 paramIndex = 0; paramIndex < modifier.getParamCount(); ++paramIndex )
             {
-                if ( MeshModifierParamEdit::isInGroup( listDef[paramIndex], group ) )
+                if ( MeshModifierParamUtil::isInGroup( listDef[paramIndex], group ) )
                     drawParam( session, modifier, paramIndex );
             }
         }
@@ -574,7 +571,7 @@ namespace sw::editor
     void MeshModifiersPanel::drawParam( MeshModifierEditorSubsystem& session, MeshModifier& modifier, uint32 paramIndex )
     {
         const MeshModifierParamDef& def = modifier.getParamDefs()[paramIndex];
-        const EditorIDScope         idScope( static_cast<int32>( paramIndex ) );
+        const ScopedEditorID        idScope( static_cast<int32>( paramIndex ) );
         switch ( def._kind )
         {
             case MeshModifierParamKind::Float:
@@ -613,7 +610,7 @@ namespace sw::editor
             case MeshModifierParamKind::Bool:
             {
                 bool bValue = modifier.getBool( paramIndex );
-                if ( EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, def._pName, &bValue } ) )
+                if ( EditorWidgets::drawToggle( { EditorToggleKind::Checkbox, def._pName, &bValue } ) )
                 {
                     session.applyEdit( [&]
                     {
@@ -713,7 +710,7 @@ namespace sw::editor
         // 매개변수의 곡선은 편집기와 같은 FloatCurve(보간 · 접선 포함)라 그대로 넘기고 그대로 받는다
         const bool bOpen = EditorCurveEditorState::drawPreview( "##CurvePreview", curve, EditorHeight::measured( ImGui::GetFrameHeight() * 2.0f ) );
         if ( itemIndex < 0 )
-            EditorAutomationMarks::record( "meshmodifiers.curve" );
+            EditorAutomationTags::record( "meshmodifiers.curve" );
         else
             MeshModifiersPanelInternal::recordMark( "meshmodifiers.curve", static_cast<size_t>( itemIndex ) );
         if ( bOpen )
@@ -726,7 +723,7 @@ namespace sw::editor
         EditorWidgets::drawTooltip( SW_LOCKEY( "EdMeshModifiers", "CurveEditHint" ) );
 
         EditorChrome::setNextWindowExtent( EditorTextExtent::ofText( 75.0f, 17.0f ), EditorSizeCond::Appearing );
-        const EditorPopupScope popupScope = EditorInputGUI::beginPopup( "##CurveEditor", ImGuiWindowFlags_NoScrollbar );
+        const ScopedEditorPopup popupScope = EditorInputGUI::beginPopup( "##CurveEditor", ImGuiWindowFlags_NoScrollbar );
         if ( popupScope.isOpen() == false )
             return;
         if ( _model.isCurvePopupFor( modifier, paramIndex, itemIndex ) )
@@ -773,7 +770,7 @@ namespace sw::editor
         MeshModifierListAction        action{};
         for ( size_t item = 0; item < shown._listCurve.size(); ++item )
         {
-            const EditorIDScope idScope( static_cast<int32>( item ) );
+            const ScopedEditorID idScope( static_cast<int32>( item ) );
             ImGui::Text( "#%d", static_cast<int32>( item ) );
             ImGui::SameLine();
             MeshModifiersPanelInternal::drawItemButtons( item, action );
@@ -782,8 +779,8 @@ namespace sw::editor
         bool bAddItem = false;
         if ( shown._listCurve.size() < limit )
         {
-            bAddItem = EditorWidgets::drawButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdMeshModifiers", "AddItem" ) } );
-            EditorAutomationMarks::record( "meshmodifiers.curveList.add" );
+            bAddItem = EditorWidgets::drawButton( { EditorButtonKind::SmallText, SW_LOCKEY( "EdMeshModifiers", "AddItem" ) } );
+            EditorAutomationTags::record( "meshmodifiers.curveList.add" );
         }
         if ( bAddItem == false && action._kind == MeshModifierListActionKind::None )
             return;
@@ -801,7 +798,7 @@ namespace sw::editor
             value._listCurve.push_back( curve );
             action._kind = MeshModifierListActionKind::Added;
         }
-        if ( MeshModifierParamEdit::applyListAction( action, value._listCurve, limit ) )
+        if ( MeshModifierParamUtil::applyListAction( action, value._listCurve, limit ) )
         {
             _model.closeCurvePopup(); // 항목 번호가 바뀌었으니 열린 곡선 팝업은 닫는다
             session.applyEdit( [&]
@@ -835,7 +832,7 @@ namespace sw::editor
             }
             case MeshModifierListColumnKind::Combo:
             {
-                const int32 itemCount = static_cast<int32>( MeshModifierParamEdit::getComboItemCount( def._pColumn[column]._pComboItems ) );
+                const int32 itemCount = static_cast<int32>( MeshModifierParamUtil::getComboItemCount( def._pColumn[column]._pComboItems ) );
                 int32       item      = MathUtil::clamp( MathUtil::roundToInt<int32>( *pValue ), 0, MathUtil::max( itemCount - 1, 0 ) );
                 if ( EditorWidgets::combo( SW_WIDGET_ID( "##Value" ), &item, def._pColumn[column]._pComboItems ) )
                 {
@@ -866,12 +863,12 @@ namespace sw::editor
         }
 
         // 그리기는 모디파이어의 값을 그대로 읽고, 고친 프레임에만 사본(`listEdited`)을 만든다(목록을 프레임마다 복사하지 않는다)
-        const vector<float32>& shown = modifier.getNumberList( paramIndex );
+        const vector<float32>& listShown = modifier.getNumberList( paramIndex );
         vector<float32>        listEdited;
         const uint32           stride      = def.getSafeStride();
-        const bool             bHasColumns = MeshModifierParamEdit::isColumnLayoutValid( def );
+        const bool             bHasColumns = MeshModifierParamUtil::isColumnLayoutValid( def );
         const uint32           columnCount = bHasColumns ? def._columnCount : stride;
-        const size_t           rowCount    = MeshModifierParamEdit::getRowCount( shown, def );
+        const size_t           rowCount    = MeshModifierParamUtil::getRowCount( listShown, def );
         bool                   bChanged    = false;
         MeshModifierListAction rowAction{};
         const ImGuiTableFlags  tableFlags = ImGuiTableFlags_Borders | ImGuiTableFlags_RowBg | ImGuiTableFlags_Resizable | ImGuiTableFlags_SizingStretchProp;
@@ -887,13 +884,13 @@ namespace sw::editor
                 listTableColumn.push_back( EditorTableColumn::stretch( pColumnName != nullptr ? pColumnName : "", bWide ? 3.0f : 1.0f ) );
             }
             listTableColumn.push_back( EditorTableColumn{ "##Actions", ImGuiTableColumnFlags_WidthFixed } );
-            if ( const EditorTableScope table = EditorWidgets::beginHeaderTable( "##Rows", listTableColumn, tableFlags, EditorSize::inherit() ) )
+            if ( const ScopedEditorTable table = EditorWidgets::beginHeaderTable( "##Rows", listTableColumn, tableFlags, EditorSize::inherit() ) )
             {
 
                 for ( size_t row = 0; row < rowCount; ++row )
                 {
                     ImGui::TableNextRow();
-                    const EditorIDScope idScope( static_cast<int32>( row ) );
+                    const ScopedEditorID idScope( static_cast<int32>( row ) );
                     ImGui::TableNextColumn();
                     ImGui::Text( "%d", static_cast<int32>( row ) );
                     size_t element = row * stride;
@@ -902,16 +899,16 @@ namespace sw::editor
                         ImGui::TableNextColumn();
                         const uint32 width = bHasColumns ? def._pColumn[column].getWidth() : 1;
                         float32      arrCell[MeshModifierListColumn::kMaxWidth]; // 칸 하나의 원소만 복사해 그린다(고쳤을 때만 사본에 쓴다)
-                        std::copy_n( &shown[element], width, arrCell );
+                        std::copy_n( &listShown[element], width, arrCell );
                         bool bCellChanged = false;
                         {
-                            const EditorIDScope idScope2( static_cast<int32>( column ) );
+                            const ScopedEditorID idScope2( static_cast<int32>( column ) );
                             EditorWidth::fill().applyToNextItem();
                             bCellChanged = drawNumberCell( def, bHasColumns, column, arrCell );
                         }
                         if ( bCellChanged )
                         {
-                            std::copy_n( arrCell, width, &Internal::takeEditable( shown, listEdited, bChanged )[element] );
+                            std::copy_n( arrCell, width, &Internal::takeEditable( listShown, listEdited, bChanged )[element] );
                             bChanged = true;
                         }
                         element += width;
@@ -922,15 +919,15 @@ namespace sw::editor
                 }
             }
         }
-        if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdMeshModifiers", "AddItem" ) } ) )
+        if ( EditorWidgets::drawButton( { EditorButtonKind::SmallText, SW_LOCKEY( "EdMeshModifiers", "AddItem" ) } ) )
         {
-            MeshModifierParamEdit::appendRow( Internal::takeEditable( shown, listEdited, bChanged ), def );
+            MeshModifierParamUtil::appendRow( Internal::takeEditable( listShown, listEdited, bChanged ), def );
             bChanged = true;
         }
 
         // 표를 다 그린 뒤 행을 옮긴다(그리는 도중에 바꾸면 행 번호와 입력칸이 어긋난다). 범위는 방금 그린 행이라 맞다
         if ( rowAction._kind != MeshModifierListActionKind::None )
-            bChanged |= MeshModifierParamEdit::applyListAction( rowAction, Internal::takeEditable( shown, listEdited, bChanged ), MeshModifierParamEdit::kUnlimitedCount, stride );
+            bChanged |= MeshModifierParamUtil::applyListAction( rowAction, Internal::takeEditable( listShown, listEdited, bChanged ), MeshModifierParamUtil::kUnlimitedCount, stride );
         if ( bChanged )
         {
             // 칸은 사본(`listEdited`)을 고쳤다 — 모디파이어에 넣는 이 한 번이 편집이다
@@ -976,7 +973,7 @@ namespace sw::editor
         string                        picked;
         for ( size_t item = 0; item < shown._listText.size(); ++item )
         {
-            const EditorIDScope idScope( static_cast<int32>( item ) );
+            const ScopedEditorID idScope( static_cast<int32>( item ) );
             ImGui::Text( "#%d", static_cast<int32>( item ) );
             ImGui::SameLine();
             MeshModifiersPanelInternal::drawItemButtons( item, action );
@@ -993,8 +990,8 @@ namespace sw::editor
         bool bAddItem = false;
         if ( shown._listText.size() < limit )
         {
-            bAddItem = EditorWidgets::drawButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdMeshModifiers", "AddItem" ) } );
-            EditorAutomationMarks::record( "meshmodifiers.referenceList.add" );
+            bAddItem = EditorWidgets::drawButton( { EditorButtonKind::SmallText, SW_LOCKEY( "EdMeshModifiers", "AddItem" ) } );
+            EditorAutomationTags::record( "meshmodifiers.referenceList.add" );
         }
         const bool bChange = pickedItem < shown._listText.size();
         const bool bAction = bAddItem || action._kind != MeshModifierListActionKind::None;
@@ -1008,7 +1005,7 @@ namespace sw::editor
             value._listText.push_back( string() ); // 빈 항목 - 고를 때까지 건너뛴다
             action._kind = MeshModifierListActionKind::Added;
         }
-        if ( MeshModifierParamEdit::applyListAction( action, value._listText, limit ) || bChange )
+        if ( MeshModifierParamUtil::applyListAction( action, value._listText, limit ) || bChange )
         {
             session.applyEdit( [&]
             {
@@ -1029,7 +1026,7 @@ namespace sw::editor
     {
         // 뷰포트에서 점을 끄는 도구 모드 대신 패널 입력칸으로 제어점을 옮긴다 — 시각화가 고른 점을 강조해 보인다
         ImGui::SeparatorText( SW_LOCKEY( "EdMeshModifiers", "ControlPoints" ) );
-        if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdMeshModifiers", "ResetLattice" ) } ) )
+        if ( EditorWidgets::drawButton( { EditorButtonKind::Text, SW_LOCKEY( "EdMeshModifiers", "ResetLattice" ) } ) )
         {
             session.applyEdit( [&]
             { lattice.resetToIdentity(); } );
@@ -1037,7 +1034,7 @@ namespace sw::editor
         // 고른 점 · 대칭은 세션 상태다 — 뷰포트에서 점을 고르면 이 칸이 따라가고, 대칭 설정은 뷰포트 끌기에도 걸린다
         bool bMirror = session.isMirrorEditing();
         EditorChrome::sameLineIfFits( EditorChrome::measureCheckbox( SW_LOCKEY( "EdMeshModifiers", "Mirror" ) ) );
-        if ( EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, SW_LOCKEY( "EdMeshModifiers", "Mirror" ), &bMirror } ) )
+        if ( EditorWidgets::drawToggle( { EditorToggleKind::Checkbox, SW_LOCKEY( "EdMeshModifiers", "Mirror" ), &bMirror } ) )
             session.setMirrorEditing( bMirror );
         if ( session.isMirrorEditing() )
         {
@@ -1077,16 +1074,16 @@ namespace sw::editor
     {
         MeshModifierStack& stack      = session.getStack();
         bool               bRecompute = stack.isRecomputingNormals();
-        if ( EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, SW_LOCKEY( "EdMeshModifiers", "RecomputeNormals" ), &bRecompute } ) )
+        if ( EditorWidgets::drawToggle( { EditorToggleKind::Checkbox, SW_LOCKEY( "EdMeshModifiers", "RecomputeNormals" ), &bRecompute } ) )
         {
             session.applyEdit( [&]
             { stack.setRecomputingNormals( bRecompute ); } );
         }
         // 셰이딩 미리보기 - 켜진 모디파이어가 모두 GPU 표에 있으면 GPU 모프로, 아니면 CPU 결과 정점으로 셰이딩해 보인다. CPU 로 내려가면 무엇 때문인지 알린다
         bool bShadedPreview = session.isShadedPreviewEnabled();
-        if ( EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, SW_LOCKEY( "EdMeshModifiers", "ShadedPreview" ), &bShadedPreview } ) )
+        if ( EditorWidgets::drawToggle( { EditorToggleKind::Checkbox, SW_LOCKEY( "EdMeshModifiers", "ShadedPreview" ), &bShadedPreview } ) )
             session.setShadedPreviewEnabled( bShadedPreview );
-        EditorAutomationMarks::record( "meshmodifiers.shadedPreview" );
+        EditorAutomationTags::record( "meshmodifiers.shadedPreview" );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EdMeshModifiers", "ShadedPreviewTooltip" ) );
         const bool bGPUPreviewBlocked = session.isShadedPreviewEnabled() && session.isGPUPreviewActive() == false && stack.getModifierCount() > 0;
         if ( bGPUPreviewBlocked )
@@ -1105,20 +1102,20 @@ namespace sw::editor
         // 재생하면 시간만 바뀌는 애니메이션 모디파이어(Waving · Ripple · Vertex Anim …)가 칸을 끌지 않아도 움직인다
         bool bPlaying = session.isPreviewPlaying();
         EditorChrome::sameLineIfFits( EditorChrome::measureCheckbox( SW_LOCKEY( "EdMeshModifiers", "PlayPreviewTime" ) ) );
-        if ( EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, SW_LOCKEY( "EdMeshModifiers", "PlayPreviewTime" ), &bPlaying } ) )
+        if ( EditorWidgets::drawToggle( { EditorToggleKind::Checkbox, SW_LOCKEY( "EdMeshModifiers", "PlayPreviewTime" ), &bPlaying } ) )
             session.setPreviewPlaying( bPlaying );
-        EditorAutomationMarks::record( "meshmodifiers.playPreviewTime" );
+        EditorAutomationTags::record( "meshmodifiers.playPreviewTime" );
 
         drawUndoRedoButtons( "meshmodifiers" );
 
-        if ( EditorWidgets::drawButton( { EditorButtonShape::Text, EditorThemeUtil::makeIconLabel( SW_EDITOR_ICON( "Save" ), SW_LOCKEY( "EdMeshModifiers", "SaveStack" ) ) } ) )
+        if ( EditorWidgets::drawButton( { EditorButtonKind::Text, EditorThemeUtil::makeIconLabel( SW_EDITOR_ICON( "Save" ), SW_LOCKEY( "EdMeshModifiers", "SaveStack" ) ) } ) )
             (void)saveDocumentAndClearDirty(); // 저장 경로는 하나다(`saveDocument` → `saveSidecar`) — 실패는 saveSidecar 가 알린다
-        if ( EditorWidgets::drawInlineButton( { EditorButtonShape::Text, SW_LOCKEY( "EdMeshModifiers", "ReloadStack" ) } ) )
+        if ( EditorWidgets::drawInlineButton( { EditorButtonKind::Text, SW_LOCKEY( "EdMeshModifiers", "ReloadStack" ) } ) )
         {
             if ( session.reloadSidecar() == false )
                 SW_LOG_WARNING_ID( "MeshModifiersPanel.NoMeshModifierStack", "No mesh modifier stack next to %#", session.getMeshPath().c_str() );
         }
-        if ( EditorWidgets::drawInlineButton( { EditorButtonShape::Text, SW_LOCKEY( "EdMeshModifiers", "Bake" ) } ) )
+        if ( EditorWidgets::drawInlineButton( { EditorButtonKind::Text, SW_LOCKEY( "EdMeshModifiers", "Bake" ) } ) )
         {
             string bakedPath;
             (void)session.bake( &bakedPath ); // 성공 · 실패 모두 bake 가 알린다

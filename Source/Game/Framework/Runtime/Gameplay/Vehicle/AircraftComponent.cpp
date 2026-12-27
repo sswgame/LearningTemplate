@@ -86,9 +86,9 @@ namespace sw
         }
         const float4x4 world = pRoot->getWorldMatrix();
         AircraftAxes   axes;
-        axes._right   = float3::transformVector( float3{ 1.0f, 0.0f, 0.0f }, world ).normalize();
-        axes._up      = float3::transformVector( float3{ 0.0f, 1.0f, 0.0f }, world ).normalize();
-        axes._forward = float3::transformVector( float3{ 0.0f, 0.0f, 1.0f }, world ).normalize();
+        axes._right   = float3::transformVector( float3{ 1.0f, 0.0f, 0.0f }, world ).normalized();
+        axes._up      = float3::transformVector( float3{ 0.0f, 1.0f, 0.0f }, world ).normalized();
+        axes._forward = float3::transformVector( float3{ 0.0f, 0.0f, 1.0f }, world ).normalized();
 
         AircraftInput input = toAircraftInput( pPawn->getIntent(), _rudderIndex );
         if ( _flight._kind == AircraftKind::Spacecraft )
@@ -97,7 +97,7 @@ namespace sw
             input._pitch = readAnalog( pPawn->getIntent(), _pitchIndex );
             input._roll  = readAnalog( pPawn->getIntent(), _rollIndex );
         }
-        const AircraftStep step =
+        const AircraftPhysicsOutput step =
             _flight.step( input, axes, pBody->getLinearVelocity(), PhysicsSubsystem::getConfiguredGravityMagnitude(), context.getDeltaTime().count(), _throttle );
         pBody->wake();
         pBody->addForce( step._acceleration * mass );

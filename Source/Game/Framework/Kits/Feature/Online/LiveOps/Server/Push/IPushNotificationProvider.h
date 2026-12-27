@@ -43,10 +43,7 @@ namespace sw
             return count;
         }
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 배달 하나의 결과입니다. */
     enum class PushDeliveryStatus : uint8
     {
@@ -54,12 +51,9 @@ namespace sw
         InvalidToken, ///< 앱이 지워졌거나 토큰이 바뀌었다. 기기를 지운다
         Transient,    ///< 네트워크나 제공자 5xx 오류이다. 백오프 뒤 다시 보낸다
         RateLimited,  ///< 제공자가 늦추라고 했다. 기다릴 시간은 `_retryAfter` 이다
-        Rejected      ///< 메시지가 틀렸거나 인증에 실패했다. 다시 보내지 않고 로그를 남긴다
+        Rejected,     ///< 메시지가 틀렸거나 인증에 실패했다. 다시 보내지 않고 로그를 남긴다
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 제공자가 돌려주는 결과 하나입니다. */
     struct PushDeliveryResult
     {
@@ -67,10 +61,7 @@ namespace sw
         Duration           _retryAfter{};
         PushDeliveryStatus _status{ PushDeliveryStatus::Delivered };
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class PushDeliveryQueue
      * @brief 제공자가 끝난 배달의 결과를 `pollResults` 까지 쌓고, HTTP 로 보낸 요청 id 를 배달 id 로 이어 두는 곳입니다. 제공자 기반(`IPushNotificationProvider`)이 든다(서비스 스레드 하나).
@@ -94,16 +85,13 @@ namespace sw
             return deliveryID;
         }
         /** @brief 쌓인 결과를 @p outListResult 뒤에 붙이고 붙인 개수를 돌려줍니다(`IPushNotificationProvider::pollResults` 의 몸통). */
-        int32 pollResults( vector<PushDeliveryResult>& outListResult ) { return static_cast<int32>( _resultBuffer.moveAllTo( outListResult ) ); }
+        int32 pollResults( vector<PushDeliveryResult>& outListResult ) { return static_cast<int32>( _resultBuffer.takeAll( outListResult ) ); }
 
     private:
         EventBuffer<PushDeliveryResult> _resultBuffer{};
         unordered_map<uint64, uint64>   _mapRequestToDelivery{}; ///< HTTP 요청 id → 배달 id
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class IPushNotificationProvider
      * @brief 푸시 제공자입니다. 서비스 스레드 하나에서 씁니다.

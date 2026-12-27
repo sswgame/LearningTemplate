@@ -20,7 +20,7 @@ namespace sw
     {
         Ignore  ENUMERATOR( DisplayName = "Ignore" ) = 0, ///< 서로 보지 않는다 — 막지도 겹침 이벤트도 없다
         Overlap ENUMERATOR( DisplayName = "Overlap" ),    ///< 막지 않고 겹침 이벤트만 낸다
-        Block   ENUMERATOR( DisplayName = "Block" )       ///< 막는다(접촉 이벤트)
+        Block   ENUMERATOR( DisplayName = "Block" ),      ///< 막는다(접촉 이벤트)
     };
 
     /** @brief 두 응답 중 약한 쪽입니다(무시 < 겹침 < 막음). */
@@ -42,7 +42,7 @@ namespace sw
         CollisionLayers();
 
         /** @brief 레이어 a 와 b 의 충돌을 막음(true) · 무시(false)로 둡니다(대칭). */
-        void setLayerCollision( uint8 layerA, uint8 layerB, bool shouldCollide );
+        void setLayerCollision( uint8 layerA, uint8 layerB, bool bShouldCollide );
         /** @brief 레이어 a 와 b 의 응답을 둡니다(대칭). 범위 밖 레이어는 무시합니다. */
         void setResponse( uint8 layerA, uint8 layerB, CollisionResponse response );
         /** @brief 두 레이어의 응답입니다. 범위 밖 레이어는 무시입니다. */
@@ -59,20 +59,18 @@ namespace sw
         /** @brief 모든 쌍을 다시 막음으로 되돌립니다. */
         void resetDefaults();
 
+        /** @brief AABB 가 겹치고 CollisionLayers 가 그 쌍을 허용하면 true 입니다. */
+        static bool isOverlapping( const AABB& a, uint8 layerA, const AABB& b, uint8 layerB,
+                                   const CollisionLayers& layers )
+        {
+            if ( layers.shouldCollide( layerA, layerB ) == false )
+                return false;
+            return a.intersects( b );
+        }
+
     private:
         uint32 _arrMatrix[kLayerCount];  ///< 무시가 아닌 쌍(막음 + 겹침)
         uint32 _arrOverlap[kLayerCount]; ///< 겹침 쌍 — 늘 `_arrMatrix` 의 부분집합
     };
-} // namespace sw
 
-namespace sw
-{
-    /** @brief AABB 가 겹치고 CollisionLayers 가 그 쌍을 허용하면 true 입니다. */
-    inline bool isOverlapping( const AABB& a, uint8 layerA, const AABB& b, uint8 layerB,
-                               const CollisionLayers& layers )
-    {
-        if ( layers.shouldCollide( layerA, layerB ) == false )
-            return false;
-        return a.intersects( b );
-    }
 } // namespace sw

@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  카드 탁자 재입장(`py -3 -m Scripts login-connect-session cards_return`) — 두던 판에서 회선이 끊긴 쪽. 짝은 hub_cards_partner 다.
+  번갈아 한 번씩 뽑아 다시 내 차례가 되면 회선을 30 초 막는다(net.emulation spike). 5 초 무응답으로 서버를 잃고 새 티켓으로 다시 붙는다(새 세션은 흉내가 없다).
+  받은 자리 토큰으로 같은 자리에 앉고 손패 · 행동 수가 그대로이며, 이어서 뽑은 행동을 서버가 받아들인다. 자리를 돌려받지 못했으면 그 행동은 닿지 않아 행동 수가 늘지 않는다.
+-->
+<Scenario name="game.testbed.netpair.hub_cards_return" fixedDelta="0.0166667" timeoutFrames="36000" startAfter="ScenePlaying" startTimeoutFrames="900">
+	<AllowLog id="NetSessionSubsystem.NetSessionLostServer" reason="회선을 막아 서버를 잃는 것이 이 시나리오의 조건이다"/>
+	<AllowLog id="Hub.ServerLost" reason="회선을 막아 서버를 잃는 것이 이 시나리오의 조건이다"/>
+	<DevCommand line="online.connect"/>
+	<WaitUntil watch="Online.SessionState" isOneOf="Ready,VersionMismatch,HandshakeFailed" timeoutWall="30"/>
+	<DevCommand line="hub.online.login hub_kick1 hub_kick1_pw_1"/>
+	<WaitUntil watch="Hub.OnlineLoggedIn" equals="1" timeout="30"/>
+	<DevCommand line="hub.online.joinhub {gv_gameServerAddress}"/>
+	<WaitUntil watch="Hub.PawnPredicted" equals="1" timeout="60"/>
+	<DevCommand line="hub.cards join"/>
+	<WaitUntil watch="Hub.CardsStarted" equals="1" timeout="90"/>
+	<Expect watch="Hub.CardsSeat" equals="0"/>
+	<WaitUntil watch="Hub.CardsHand" atLeast="7" timeout="20"/>
+	<WaitUntil watch="Hub.CardsMyTurn" equals="1" timeout="30"/>
+	<DevCommand line="hub.cards draw"/>
+	<WaitUntil watch="Hub.CardsMyTurn" equals="0" timeout="20"/>
+	<WaitUntil watch="Hub.CardsMyTurn" equals="1" timeout="30"/>
+	<Expect watch="Hub.CardsActions" atLeast="2"/>
+	<Store watch="Hub.CardsSeat" as="seat"/>
+	<Store watch="Hub.CardsHand" as="hand"/>
+	<Store watch="Hub.CardsActions" as="actions"/>
+	<DevCommand line="net.emulation spike 30"/>
+	<WaitUntil watch="Log.SimulationCount" key="Hub.ServerLost" atLeast="1" timeout="30"/>
+	<WaitUntil watch="Log.SimulationCount" key="Net.SessionConnected" atLeast="2" timeout="30"/>
+	<WaitUntil watch="Hub.PawnPredicted" equals="1" timeout="30"/>
+	<WaitUntil watch="Hub.CardsMyTurn" equals="1" timeout="20"/>
+	<Expect watch="Hub.CardsSeat" sameAs="seat"/>
+	<Expect watch="Hub.CardsHand" sameAs="hand"/>
+	<Expect watch="Hub.CardsActions" sameAs="actions"/>
+	<DevCommand line="hub.cards draw"/>
+	<WaitUntil watch="Hub.CardsActions" differsFrom="actions" timeout="20"/>
+	<WaitUntil watch="Hub.CardsHand" differsFrom="hand" timeout="20"/>
+	<Expect watch="Hub.CardsRejected" equals="0"/>
+	<!-- 짝이 이어서 뽑으면 다시 내 차례다. 둘 다 떠난 탁자를 서버가 닫는지는 실행기가 서버 로그로 본다 -->
+	<WaitUntil watch="Hub.CardsMyTurn" equals="1" timeout="60"/>
+	<DevCommand line="hub.cards leave"/>
+	<WaitUntil watch="Hub.CardsSeat" equals="-1" timeout="10"/>
+	<DevCommand line="online.disconnect"/>
+	<Pass/>
+</Scenario>

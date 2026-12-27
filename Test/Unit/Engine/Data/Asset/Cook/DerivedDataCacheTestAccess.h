@@ -8,8 +8,8 @@
 namespace sw
 {
     /** @struct DerivedDataCacheTestAccess @brief 파일 머리말 참고. */
-    struct DerivedDataCacheTestAccess : private KeyIssuer<DerivedDataCacheKey>
+    struct DerivedDataCacheTestAccess : private PassKeyAccess<DerivedDataCacheConstructKey>
     {
-        static DerivedDataCache make( vector<DerivedDataLayer> listLayer ) { return DerivedDataCache{ std::move( listLayer ), issueKey() }; }
+        static DerivedDataCache make( vector<DerivedDataLayer> listLayer ) { return DerivedDataCache{ std::move( listLayer ), makeKey() }; }
     };
 } // namespace sw

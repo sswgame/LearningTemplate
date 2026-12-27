@@ -49,10 +49,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     bool CanvasTextureRef::isEqual( const CanvasTextureRef& other ) const
     {
         return _texture == other._texture && _texturePath == other._texturePath && _atlasPage == other._atlasPage;
@@ -155,7 +152,7 @@ namespace sw
             const CanvasBatch& lhs            = _listBatch[index];
             const CanvasBatch& rhs            = other._listBatch[index];
             const bool         bBatchMismatch = lhs._firstQuad != rhs._firstQuad || lhs._quadCount != rhs._quadCount || lhs._textureCount != rhs._textureCount ||
-                                        lhs.hasSameScissor( rhs ) == false;
+                                                lhs.hasSameScissor( rhs ) == false;
             if ( bBatchMismatch )
                 return false;
             for ( uint32 slot = 0; slot < lhs._textureCount; ++slot )

@@ -24,8 +24,8 @@ namespace sw
         const float3 center{ mirrorWorld._41, mirrorWorld._42, mirrorWorld._43 };
         const float3 widthAxis{ mirrorWorld._11, mirrorWorld._12, mirrorWorld._13 };
         const float3 heightAxis{ mirrorWorld._21, mirrorWorld._22, mirrorWorld._23 };
-        const float3 up     = heightAxis.normalize();
-        float3       normal = widthAxis.cross( up ).normalize();
+        const float3 up     = heightAxis.normalized();
+        float3       normal = widthAxis.cross( up ).normalized();
         if ( ( viewerEye - center ).dot( normal ) < 0.0f )
             normal = normal * -1.0f; // 거울은 어느 면에서 보든 보는 쪽이 앞이다
         // 눈을 거울 평면에 비친 자리에서 거울을 창으로 본다

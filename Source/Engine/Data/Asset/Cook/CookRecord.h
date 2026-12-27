@@ -3,7 +3,7 @@
  * @brief 쿠킹 작업 하나의 기록(`<출력>.cookrec`)과 파생 데이터 캐시(DDC)입니다. 다음 쿠킹은 기록의 입력만 다시 해시해 같으면 DDC 의 출력을 그대로 씁니다.
  * @details 기록은 키, 출력 해시, 입력(에셋 id 와 내용 해시) 목록을 글로 적는다. 판정은 파일 시각이 아니라 내용 해시다(`ContentHash`).
  *          기록이 없거나 형식이 다르거나(머리 줄) 깨졌으면 다시 베이크한다 — 옛 형식을 읽지 않는다.
- *          DDC 는 버킷마다 키의 내용 주소 폴더(`<층 루트>/<버킷>/<키 앞 두 글자>/<키>`)의 층 목록이다(`Config/Dev/DevConfig.json:_derivedData` — 로컬 `<프로젝트>/build/DerivedData/DDC`, 공유는 환경 변수 `SW_SHARED_DDC`).
+ *          DDC 는 버킷마다 키의 내용 주소 폴더(`<층 루트>/<버킷>/<키 앞 두 글자>/<키>`)의 층 목록이다(`Config/Dev/DevConfig.json:_derivedData` — 로컬 `<프로젝트>/build/Cache/DDC`, 공유는 환경 변수 `SW_SHARED_DDC`).
  */
 #pragma once
 #include "Core/Base/Macros.h"
@@ -16,6 +16,8 @@
 
 #include "Engine/Data/Content/CookJob.h"
 #include "Engine/System/Config/ConfigFileID.h"
+
+#include "sw/config/ScriptReadKeys.gen.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 
@@ -58,10 +60,7 @@ namespace sw
         /** @brief @p desc 로 다시 구한 키가 기록의 키와 같으면 true 입니다(입력 파일은 읽지 않는다). `isFresh` = 바뀐 입력 없음 + 이것. */
         bool isKeyCurrent( const CookJobDesc& desc ) const;
     };
-} // namespace sw
 
-namespace sw
-{
     /** @enum DerivedDataBucket @brief DDC 를 여는 칸입니다(언리얼 `FCacheBucket`) — 칸마다 폴더와 크기 상한이 따로라 한 종류가 다른 종류의 자리를 밀어내지 않는다. 폴더 이름은 열거자 이름이다. */
     ENUM()
     enum class DerivedDataBucket : uint8
@@ -69,7 +68,7 @@ namespace sw
         Cook,   ///< 쿠킹 출력(`CookCache`)
         Import, ///< 원본 임포트 결과 묶음
         Shader, ///< 셰이더 바이트코드와 컴파일 기록
-        Count
+        Count,
     };
 
     /** @enum DerivedDataAccess @brief DDC 층에 이 머신이 쓸 수 있는지입니다. */
@@ -108,7 +107,7 @@ namespace sw
         PROPERTY( Required )
         string _name;
         PROPERTY( Required )
-        string _root; ///< 파생 데이터 루트(`ProcessRoots::_derivedData`) 기준 폴더
+        string _root; ///< 파생 데이터 루트(`ProcessRoots::_cache`) 기준 폴더
         PROPERTY( Required )
         string _rootEnvironment; ///< 머신마다 다른 절대 경로를 담은 환경 변수 — 비었으면 그 층은 없는 것이다
         PROPERTY( Required )
@@ -121,7 +120,7 @@ namespace sw
     {
         REFLECT_BODY();
 
-        static constexpr ConfigFileID<DerivedDataSettings> kConfigFile{ kDevConfigFile, "_derivedData" };
+        static constexpr ConfigFileID<DerivedDataSettings> kConfigFile{ kDevConfigFile, DevConfigSection::kDerivedData };
 
         PROPERTY( Required )
         vector<DerivedDataLayerSettings> _listLayer; ///< 앞이 먼저(로컬 · 공유)
@@ -131,14 +130,14 @@ namespace sw
     };
 
     /**
-     * @class DerivedDataCacheKey
-     * @brief 층 목록을 직접 받는 DDC 생성자의 열쇠입니다. 제품 코드는 `DerivedDataCache::open` 만 만들고, 테스트는 `KeyIssuer<DerivedDataCacheKey>` 를 물려받아 임시 폴더 층으로 만든다.
+     * @class DerivedDataCacheConstructKey
+     * @brief 층 목록을 직접 받는 DDC 생성자의 열쇠입니다. 제품 코드는 `DerivedDataCache::open` 만 만들고, 테스트는 `PassKeyAccess<DerivedDataCacheConstructKey>` 를 물려받아 임시 폴더 층으로 만든다.
      */
-    class DerivedDataCacheKey : public PassKey
+    class DerivedDataCacheConstructKey : public PassKey
     {
         friend class DerivedDataCache;
-        friend class KeyIssuer<DerivedDataCacheKey>; // 테스트의 접근 형식
-        explicit DerivedDataCacheKey() = default;
+        friend class PassKeyAccess<DerivedDataCacheConstructKey>; // 테스트의 접근 형식
+        explicit DerivedDataCacheConstructKey() = default;
     };
 
     /**
@@ -159,10 +158,10 @@ namespace sw
     public:
         /** @brief 항목 머리의 형식 글입니다. 형식을 바꾸면 올린다 — 옛 항목은 미스가 된다. */
         static constexpr string_view kEntryHeader{ "SWDDC 0" };
-        DerivedDataCache( vector<DerivedDataLayer> listLayer, const DerivedDataCacheKey& );
+        DerivedDataCache( vector<DerivedDataLayer> listLayer, const DerivedDataCacheConstructKey& );
         /**
          * @brief @p bucket 칸을 `Config/Dev/DevConfig.json:_derivedData` 의 층 목록으로 엽니다. 파일이 없거나 칸이 틀리면 오류입니다(폴백 없음).
-         * @details 층은 `_root`(파생 데이터 루트 `ProcessRoots::_derivedData` 기준 폴더)나 `_rootEnvironment`(머신마다 다른 절대 경로를 담은 환경 변수) 중 하나를 쓴다.
+         * @details 층은 `_root`(파생 데이터 루트 `ProcessRoots::_cache` 기준 폴더)나 `_rootEnvironment`(머신마다 다른 절대 경로를 담은 환경 변수) 중 하나를 쓴다.
          *          환경 변수가 없거나 비었으면 그 층은 없는 것이다(로그 `DDC.SharedLayerOff` — 층은 선택 항목이지 필수 값이 아니다).
          *          `-ddc-dir=<폴더>` 를 주면 층 목록 대신 그 폴더 하나(쓰기 가능)다. 빈 캐시에서 굽는 테스트가 함께 쓰는 캐시를 건드리지 않게 한다.
          */
@@ -186,7 +185,7 @@ namespace sw
         [[nodiscard]] bool readRecord( uint64 actionKey, CookRecord& outRecord ) const;
         /** @brief 동작 키의 기록을 쓰기 가능 층 모두에 씁니다. 하나라도 못 쓰면 false 입니다. */
         [[nodiscard]] bool writeRecord( uint64 actionKey, const CookRecord& record ) const;
-        /** @brief 항목 파일 @p path 를 검증합니다. Valid 면 @p outBytes 에 본문을, @p outPayloadHash 에 본문 해시(`ContentHash::computeBytes( outBytes )` 와 같은 값)를 담습니다. 로그를 남기지 않습니다. */
+        /** @brief 항목 파일 @p path 를 검증합니다. Valid 면 @p outBytes 에 본문을, @p outPayloadHash 에 본문 해시(`ContentHash::computeBytesHash( outBytes )` 와 같은 값)를 담습니다. 로그를 남기지 않습니다. */
         [[nodiscard]] static DerivedDataEntryState validateEntry( const AbsolutePath& path, string_view keyDescription, vector<uint8>& outBytes, uint64& outPayloadHash );
         /** @brief 층 @p layerIndex 의 키 파일 경로입니다. */
         [[nodiscard]] AbsolutePath      makePath( size_t layerIndex, uint64 key ) const;

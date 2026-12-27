@@ -21,7 +21,7 @@ namespace sw
 {
     namespace
     {
-        struct BuoyancyInternal
+        struct BuoyancyComponentInternal
         {
             /** @brief 폰툰 하나의 저항 충격량 상한(질량 / 폰툰 수에 대한 비)입니다. 병진은 1 이면 되지만 모서리 폰툰의 회전(관성 ≈ m·a²/3)이 먼저 뒤집혀 1/4 로 둔다. */
             static constexpr float32 kDragMassFraction = 0.25f;
@@ -42,7 +42,7 @@ namespace sw
     float32 BuoyancyPontoon::computeBuoyantForce( float32 submergedFraction, float32 waterDensity, float32 gravityMagnitude ) const
     {
         const float32 radius       = _radius;
-        const float32 sphereVolume = BuoyancyInternal::kSphereVolume * radius * radius * radius;
+        const float32 sphereVolume = BuoyancyComponentInternal::kSphereVolume * radius * radius * radius;
         return waterDensity * gravityMagnitude * sphereVolume * submergedFraction;
     }
 
@@ -56,16 +56,16 @@ namespace sw
         {
             case PhysicsShapeType3D::Sphere:
             {
-                volume = BuoyancyInternal::kSphereVolume * shape._radius * shape._radius * shape._radius;
+                volume = BuoyancyComponentInternal::kSphereVolume * shape._radius * shape._radius * shape._radius;
                 count  = 1;
                 break;
             }
             case PhysicsShapeType3D::Capsule:
             {
                 const float32 radius = shape._radius;
-                volume               = radius * radius * ( MathUtil::kPi * 2 * shape._halfHeight + BuoyancyInternal::kSphereVolume * radius );
+                volume               = radius * radius * ( MathUtil::kPi * 2 * shape._halfHeight + BuoyancyComponentInternal::kSphereVolume * radius );
                 count                = 2;
-                arrOffset[0]         = float3{ 0.0f, BuoyancyInternal::kHalf * shape._halfHeight, 0.0f };
+                arrOffset[0]         = float3{ 0.0f, BuoyancyComponentInternal::kHalf * shape._halfHeight, 0.0f };
                 arrOffset[1]         = -arrOffset[0];
                 break;
             }
@@ -81,7 +81,7 @@ namespace sw
                     high                = index == 0 ? point : float3{ MathUtil::max( high._x, point._x ), MathUtil::max( high._y, point._y ), MathUtil::max( high._z, point._z ) };
                 }
                 const float3 size = high - low;
-                halfExtents       = size * BuoyancyInternal::kHalf;
+                halfExtents       = size * BuoyancyComponentInternal::kHalf;
                 volume            = size._x * size._y * size._z / 2; // 점 상자 부피의 절반
                 count             = kMaxShapePontoonCount;
                 break;
@@ -106,8 +106,8 @@ namespace sw
             const bool bShortZ = bShortX == false && halfExtents._z < halfExtents._y;
             for ( uint32 index = 0; index < kMaxShapePontoonCount; ++index )
             {
-                const float32 signA = ( index & 1u ) != 0 ? BuoyancyInternal::kHalf : -BuoyancyInternal::kHalf;
-                const float32 signB = ( index & 2u ) != 0 ? BuoyancyInternal::kHalf : -BuoyancyInternal::kHalf;
+                const float32 signA = ( index & 1u ) != 0 ? BuoyancyComponentInternal::kHalf : -BuoyancyComponentInternal::kHalf;
+                const float32 signB = ( index & 2u ) != 0 ? BuoyancyComponentInternal::kHalf : -BuoyancyComponentInternal::kHalf;
                 if ( bShortX )
                     arrOffset[index] = float3{ 0.0f, signA * halfExtents._y, signB * halfExtents._z };
                 else if ( bShortZ )
@@ -116,7 +116,7 @@ namespace sw
                     arrOffset[index] = float3{ signA * halfExtents._x, 0.0f, signB * halfExtents._z };
             }
         }
-        const float32  radius     = MathUtil::pow( volume / ( BuoyancyInternal::kSphereVolume * static_cast<float32>( count ) ), 1.0f / 3 );
+        const float32  radius     = MathUtil::pow( volume / ( BuoyancyComponentInternal::kSphereVolume * static_cast<float32>( count ) ), 1.0f / 3 );
         const float4x4 shapeLocal = float4x4::makeTrs( shape._localPosition, shape._localRotation, float3{ 1, 1, 1 } );
         for ( uint32 index = 0; index < count; ++index )
         {
@@ -126,7 +126,7 @@ namespace sw
         return count;
     }
 
-    bool WaterForceStep::setup( const ScenePhysicsSubsystem& physics, float32 gravityFactor, size_t pontoonCount )
+    bool WaterForceStep::initialize( const ScenePhysicsSubsystem& physics, float32 gravityFactor, size_t pontoonCount )
     {
         const PhysicsSettings* pSettings = physics.findSettings();
         const float3           gravity   = pSettings != nullptr ? pSettings->_gravity : PhysicsSubsystem::getConfiguredGravity();
@@ -135,8 +135,8 @@ namespace sw
             return false;
         _up               = gravity * ( -1.0f / length );
         _gravityMagnitude = length * gravityFactor;
-        // 저항 충격량 상한(kg)이다. 넘으면 속도가 뒤집혀 걸음마다 커진다(`BuoyancyInternal::kDragMassFraction`).
-        _dragLimit = BuoyancyInternal::kDragMassFraction * _pScene->getBodyMass( _body ) / static_cast<float32>( pontoonCount );
+        // 저항 충격량 상한(kg)이다. 넘으면 속도가 뒤집혀 걸음마다 커진다(`BuoyancyComponentInternal::kDragMassFraction`).
+        _dragLimit = BuoyancyComponentInternal::kDragMassFraction * _pScene->getBodyMass( _body ) / static_cast<float32>( pontoonCount );
         return true;
     }
 
@@ -166,10 +166,7 @@ namespace sw
         }
         return submergedCount;
     }
-} // namespace sw
 
-namespace sw
-{
     BuoyancyComponent::BuoyancyComponent( GameObject& owner )
         : PhysicsComponent{ owner, PhysicsComponentPhase::Joint }
         , _submergedPontoonCount{ 0 }
@@ -205,7 +202,7 @@ namespace sw
             return;
         WaterForceStep step{ pScene, pManager, body, bodyPosition, bodyRotation };
         step._fixedDeltaTime = fixedDeltaTime;
-        if ( step.setup( physics, 1.0f, _listPontoon.size() ) == false )
+        if ( step.initialize( physics, 1.0f, _listPontoon.size() ) == false )
             return;
         const float32* pFlood  = _listFlood.size() == _listPontoon.size() ? _listFlood.data() : nullptr;
         _submergedPontoonCount = step.applyPontoons( _listPontoon.data(), _listPontoon.size(), _waterDensity, _linearDrag, pFlood );

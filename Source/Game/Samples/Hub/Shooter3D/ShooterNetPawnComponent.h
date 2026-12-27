@@ -1,7 +1,7 @@
 /**
  * @file ShooterNetPawnComponent.h
  * @brief 슈터 플레이어 몸의 네트워크 이동입니다 — 서버 권위 + 내 폰만 예측 · 재조정 + 보정 녹이기.
- * @details 이 컴포넌트의 월드에 넷 링크(`SceneNetLinkSubsystem` — 전역 세션 또는 가상 서버 하니스 월드가 올린다)가 올라 있을 때만 일한다. 혼자 하는 게임에서는 아무것도 하지 않아 몸 이동이 예전처럼 프레임마다 돈다.
+ * @details 이 컴포넌트의 월드에 넷 링크(`SceneNetContextSubsystem` — 전역 세션 또는 가상 서버 하니스 월드가 올린다)가 올라 있을 때만 일한다. 혼자 하는 게임에서는 아무것도 하지 않아 몸 이동이 예전처럼 프레임마다 돈다.
  *          고정 틱(`_netTickInterval`)으로 돈다 — 예측과 서버 시뮬레이션이 같은 걸음 크기여야 재조정이 맞는다. 켜지면 몸 이동을 네트워크 몫으로 돌린다(`setNetDriven`).
  *          선의 입력은 폰 의도(`ControlIntent`) 하나다(언리얼 `PlayerController` → 서버 RPC · 유니티 Netcode `ICommandData` 자리). 예전의 자기 입력 바이트(이동 · 달리기 · 점프)는 지웠다 —
  *          사격 · 무기 버튼과 시선이 몸 이동과 같은 길로 서버에 닿는다.
@@ -36,12 +36,12 @@
 #include "Engine/World/Object/Component/Component.h"
 #include "Engine/World/Physics/Collision/PhysicsCastHit.h"
 
+#include "Game/Framework/Kits/Feature/Network/NetClientServer/ClientPawnPrediction.h"
 #include "Game/Framework/Kits/Feature/Network/NetClientServer/LagCompensationHistory.h"
-#include "Game/Framework/Kits/Feature/Network/NetClientServer/PredictedPawnReplicator.h"
 #include "Game/Framework/Kits/Feature/Network/NetClientServer/RemotePawnTable.h"
 #include "Game/Framework/Kits/Feature/Network/NetClientServer/ServerPawnSlot.h"
 #include "Game/Framework/Runtime/Character/Control/Intent/ControlIntent.h"
-#include "Game/Framework/Runtime/Gameplay/Gimmick/Movement/TickedFloorStep.h"
+#include "Game/Framework/Runtime/Gameplay/Gimmick/Movement/ScopedMovingPlatformPose.h"
 #include "Game/Samples/Hub/HubNetIDs.h"
 #include "Game/Samples/Hub/HubPawnNetSession.h"
 #include "Game/Samples/Hub/Moderation/HubSessionKickServer.h"
@@ -54,8 +54,9 @@
 
 namespace sw
 {
-    struct CharacterRayHit;
+    struct CharacterHitResult;
     struct Ray;
+    struct ShooterAvatarPose;
 
     class GameObject;
     class GameObjectManager;
@@ -64,10 +65,7 @@ namespace sw
     class PawnComponent;
     class RemoteControllerComponent;
     class ShooterPlayerComponent;
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 적 하나의 복제 객체 상태입니다. 칸 선언(`Replicated` · 범위 · `Step`)이 곧 바이트다 — 쓰기 · 읽기 짝을 손으로 맞추지 않는다(`ReplicatedLayout`).
      * @details 양자화는 범위 + 간격(`Step`)이고 비트 수는 그 둘에서 나온다 — 언리얼 Iris 의 범위 양자화 실수 서술자(범위 + 비트 수)와 같은 자리이되, 간격을 적어 정밀도가 단위(m · 라디안)로 읽힌다.
@@ -95,6 +93,12 @@ namespace sw
 
         PROPERTY( Replicated )
         uint8 _teleportCount{ 0 }; ///< 순간 이동 번호 — 다른 두 표본은 잇지 않는다(`NetSampleRatio`)
+
+        PROPERTY( Replicated, Min = 0, Max = 100000, Step = 0.1 )
+        float32 _health{ 0.0f }; ///< 산 적만 싣는다 — HP 바와 감시 값이 읽는다(피해는 서버가 정한다)
+
+        PROPERTY( Replicated, Min = 1, Max = 100000, Step = 0.1 )
+        float32 _maxHealth{ 1.0f };
     };
 
     /** @brief 플레이어 몸 하나의 복제 객체 상태입니다(남에게 보이는 모습). 보간해 그리기만 하므로 양자화한다 — 판정은 서버의 랙 보정 기록이 한다. */
@@ -122,7 +126,12 @@ namespace sw
         uint8 _teleportCount{ 0 }; ///< 순간 이동 · 다시 태어남 번호 — 다른 두 표본은 잇지 않는다(`NetSampleRatio`)
 
         PROPERTY( Replicated, Min = 0, Max = 8 )
-        uint8 _floorNumber{ 0 }; ///< 디딘 움직이는 바닥의 번호(`ShooterGameModeComponent::computeFloorPose`, 0 이면 없다). 받는 쪽은 자기 화면의 바닥에 얹는다
+        uint8 _floorNumber{ 0 }; ///< 디딘 움직이는 바닥의 번호(`ShooterGameModeComponent::tryComputeFloorPose`, 0 이면 없다). 받는 쪽은 자기 화면의 바닥에 얹는다
+
+        // 발사 횟수 대신 시간을 싣는다 — 받는 쪽이 사건을 세는 상태 없이 자기 몸과 같은 식(`ShooterPlayerComponent::computeWeaponKick`)에 넣는다(`NetSampleRatio::interpolateElapsed`).
+        // 상한(1 초)은 사격 동작 · 반동이 끝나는 시간(0.2 초)보다 넉넉히 길다 — 그 뒤의 값은 읽는 곳이 없어 쓸 때 상한으로 잘린다(`Step` 칸).
+        PROPERTY( Replicated, Min = 0, Max = 1, Step = 0.005 )
+        float32 _timeSinceShot{ 1.0f }; ///< 마지막으로 쏜 뒤 지난 시간(초, 5 ms 간격). 기본값은 쏜 적 없음이다
     };
 
     /**
@@ -150,15 +159,12 @@ namespace sw
         uint8 _bOut{ SW_FALSE }; ///< 매치에서 정해진 횟수만큼 쓰러졌다 — 이 사람의 판이 끝났다
 
         PROPERTY( Replicated )
-        TickedFloorOffset _floorTickOffset{}; ///< 서버가 정한다
+        MovingPlatformTickOffset _floorTickOffset{}; ///< 서버가 정한다
 
         PROPERTY( Replicated, Min = -100000, Max = 100000 )
         float32 _health{ 0.0f }; ///< 범위는 NaN · 무한대를 읽기에서 거절하는 경계다
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class ShooterNetPawnComponent
      * @brief 플레이어 오브젝트에 두는 네트워크 이동입니다. 같은 오브젝트의 `ShooterBodyMovementComponent` · `ShooterPlayerComponent`(감독의 막는 상자)를 씁니다.
@@ -203,14 +209,14 @@ namespace sw
          * @param maxDistance 막는 상자 · 바닥까지의 거리입니다.
          * @return 맞았으면 true 이고 @p outHit 에 맞은 바디입니다(거리는 옮긴 광선 기준이며 옮긴 길이와 같은 방향의 값이다).
          */
-        [[nodiscard]] bool raycastRewound( const GameObjectManager& manager, const GameObject& shooter, const Ray& ray, float32 maxDistance, uint32 layerMask, uint64 ignoreObjectID, ControlViewTick viewTick, CharacterRayHit& outHit );
+        [[nodiscard]] bool raycastRewound( const GameObjectManager& manager, const GameObject& shooter, const Ray& ray, float32 maxDistance, uint32 layerMask, uint64 ignoreObjectID, ControlViewTick viewTick, CharacterHitResult& outHit );
         /** @brief 지금 서버 틱에서 @p viewTick 까지의 틱 수입니다(서버). 날아가는 탄은 쏠 때의 이 값을 비행 내내 쓴다. */
         float64 computeRewindTicks( ControlViewTick viewTick ) const;
         /**
          * @brief `raycastRewound` 의 판정만 합니다 — 지금에서 @p rewindTicks 앞의 몸에 묻고 감시 값은 세지 않습니다. 날아가는 탄이 걸음의 선분마다 부릅니다.
          * @details 쏜 사람의 화면은 남을 늘 같은 지연으로 보므로, 비행 중에도 지연을 고정해야 예측 탄도와 서버 판정이 같은 그림이 된다.
          */
-        [[nodiscard]] bool traceRewound( const GameObjectManager& manager, const GameObject& shooter, const Ray& ray, float32 maxDistance, uint32 layerMask, uint64 ignoreObjectID, float64 rewindTicks, CharacterRayHit& outHit );
+        [[nodiscard]] bool traceRewound( const GameObjectManager& manager, const GameObject& shooter, const Ray& ray, float32 maxDistance, uint32 layerMask, uint64 ignoreObjectID, float64 rewindTicks, CharacterHitResult& outHit );
         /**
          * @brief 서버의 근접 판정 가운데 다른 플레이어 몫입니다 — 이번 프레임의 칼날(@p listPrevious → @p listCurrent 의 점마다, 그리고 지금 칼날)이 닿은 몸을 모읍니다(씬 자리, 틱 뒤 · 게임 스레드).
          * @details 사격과 같은 되감은 캡슐이다(휘두른 클라이언트가 보던 틱). 적은 물리 히트박스(`MeleeHit::sweep`)가 맡으므로 들지 않는다. 같은 몸이 겹쳐 들 수 있다.
@@ -226,6 +232,16 @@ namespace sw
         bool hasController( const GameObject& pawnObject ) const;
         /** @brief 판을 두는 몸을 모읍니다 — 서버는 연결이 조종하는 몸들(하나도 없으면 씬의 몸), 그 밖에는 씬의 몸 하나입니다. */
         void collectPlayerObjects( vector<GameObjectHandle>& outListObject ) const;
+        /** @brief 서버 — 접속이 조종 중인 몸마다 `visit( 연결 번호, 몸 오브젝트 )` 를 부릅니다. 나간 자리는 빼고, 클라이언트에는 자리가 없습니다. */
+        template <typename TVisit>
+        void forEachConnectedPawn( TVisit&& visit ) const
+        {
+            for ( const ServerPawn& pawn : _listServerPawn )
+            {
+                if ( pawn.hasConnection() && pawn._bLeft == SW_FALSE )
+                    visit( pawn._connectionID, pawn._object );
+            }
+        }
         /** @brief 지금 보이는 남의 몸 수입니다(클라이언트). */
         FUNCTION( Watch = "Shooter.RemotePawnCount", Tooltip = "Other players' bodies this client sees" )
         uint32 getRemotePawnCount() const { return static_cast<uint32>( _remotePawnTable.getCount() ); }
@@ -246,6 +262,12 @@ namespace sw
         optional<float32> findRemoteFloorZ() const { return findRemoteFloor().findZ(); }
         /** @brief @p from 에서 가장 가까운 남의 몸의 발입니다(클라이언트). 보이는 남이 없으면 비어 있습니다. */
         optional<AbsolutePosition> findNearestRemotePawn( const AbsolutePosition& from ) const;
+        /**
+         * @brief 남의 몸 @p netObjectID 가 화면 시각에 따를 자세입니다(클라이언트) — 앞뒤 스냅샷을 보간하고, 바닥 위의 몸은 이 화면의 바닥에 얹습니다. 읽기만 해서 몸(`ShooterViewComponent`)이 제 틱에서 부릅니다.
+         * @details 사격은 복제받은 발사 뒤 시간을 이 화면 플레이어의 반동 식(`ShooterPlayerComponent::computeWeaponKick`)에 넣어 자기 몸과 같은 값을 낸다.
+         * @return 그 시각에 없거나, 내 몸이거나(내 몸을 알기 전 포함), 디딘 바닥을 이 화면에서 아직 찾지 못했으면 false 이고 @p outPose 는 그대로입니다.
+         */
+        [[nodiscard]] bool tryComputeRemotePose( uint32 netObjectID, ShooterAvatarPose& outPose ) const;
         /** @brief 입력 틱 @p commandTick 의 예측 스윕이 맞힌 적을 다음 입력에 실어 서버로 주장합니다(클라이언트, 틱 뒤). */
         void queueMeleeClaim( uint32 enemyNetObjectID, uint32 commandTick );
         /** @brief 입력에 실어 보낸 맞음 주장 수입니다(클라이언트). */
@@ -277,16 +299,16 @@ namespace sw
         /** @brief 서버 — 자리 하나입니다(몸 · 원격 조종자 · 연결 · 바닥 틱은 `ServerPawnSlot`). 자리 0 의 몸은 씬의 플레이어, 나머지는 접속이 앉을 때 세운 오브젝트다. */
         struct ServerPawn : ServerPawnSlot
         {
-            vector<MeleeHitClaim>      _listPendingClaim{};         ///< 확인을 기다리는 맞음 주장 — 그 걸음 안팎의 입력을 모두 처리한 뒤 본다
-            KeyedRingBuffer<float64>   _viewTickByInput{};          ///< 입력 틱마다 클라이언트가 보던 서버 틱(서버가 자른 값)
-            optional<uint32>           _lastInputTick{};            ///< 이번 서버 틱에 꺼낸 마지막 입력 틱
-            uint64                     _accountID{ 0 };             ///< 조종 연결의 주체(접속 티켓의 계정, 0 이면 없다)
-            uint64                     _leftAccountID{ 0 };         ///< 나간 계정 — `finishLeftPlayer` 가 점수 · 빈 자리를 처리한다
-            uint32                     _nextInputTick{ 0 };         ///< 마지막으로 꺼낸 입력 틱의 다음(`kInputTickUnknown` 이면 아직)
-            uint8                      _bLeft{ SW_FALSE };          ///< 연결이 떠났고 나감 처리를 기다린다(그 사이 새 연결을 앉히지 않는다)
-            uint8                      _bBodyRequested{ SW_FALSE }; ///< 이 연결의 몸 · 원격 조종자를 세워 봤다(실패해도 되풀이하지 않는다)
-            uint8                      _bScoreReported{ SW_FALSE }; ///< 이 계정의 매치 점수를 냈다(한 사람에 한 번)
-            optional<ShooterMatchSeat> _restore{};                  ///< 다시 들어온 사람의 저장 기록 — 몸이 서면 되돌린다
+            vector<MeleeHitClaim>            _listPendingClaim{};         ///< 확인을 기다리는 맞음 주장 — 그 걸음 안팎의 입력을 모두 처리한 뒤 본다
+            KeyedRingBuffer<float64>         _viewTickByInput{};          ///< 입력 틱마다 클라이언트가 보던 서버 틱(서버가 자른 값)
+            optional<uint32>                 _lastInputTick{};            ///< 이번 서버 틱에 꺼낸 마지막 입력 틱
+            uint64                           _accountID{ 0 };             ///< 조종 연결의 주체(접속 티켓의 계정, 0 이면 없다)
+            uint64                           _leftAccountID{ 0 };         ///< 나간 계정 — `finishLeftPlayer` 가 점수 · 빈 자리를 처리한다
+            uint32                           _nextInputTick{ 0 };         ///< 마지막으로 꺼낸 입력 틱의 다음(`kInputTickUnknown` 이면 아직)
+            uint8                            _bLeft{ SW_FALSE };          ///< 연결이 떠났고 나감 처리를 기다린다(그 사이 새 연결을 앉히지 않는다)
+            uint8                            _bBodyRequested{ SW_FALSE }; ///< 이 연결의 몸 · 원격 조종자를 세워 봤다(실패해도 되풀이하지 않는다)
+            uint8                            _bScoreReported{ SW_FALSE }; ///< 이 계정의 매치 점수를 냈다(한 사람에 한 번)
+            optional<ShooterMatchPlayerSlot> _restore{};                  ///< 다시 들어온 사람의 저장 기록 — 몸이 서면 되돌린다
 
             /** @brief 새 연결을 앉힐 수 있는 자리인가입니다(조종자가 없고 나감 처리를 기다리지 않는다). */
             bool isFreeSeat() const { return _connectionID < 0 && _bLeft == SW_FALSE; }
@@ -295,16 +317,16 @@ namespace sw
         /** @brief 클라이언트 — 남의 몸 모습 하나입니다. */
         struct RemotePawn
         {
-            GameObjectHandle   _object{};
-            AbsolutePosition   _position{};
-            PawnFloorPlacement _floor{}; ///< 그린 자리가 디딘 바닥과 그 바닥 기준 자리
-            uint32             _netObjectID{ 0 };
-            uint8              _weaponIndex{ 0 };
-            uint8              _bArmed{ SW_FALSE }; ///< 몸의 손에 무기 아이템을 쥐였다
+            GameObjectHandle  _object{};
+            AbsolutePosition  _position{};
+            PawnBasedPosition _floor{}; ///< 그린 자리가 디딘 바닥과 그 바닥 기준 자리
+            uint32            _netObjectID{ 0 };
+            uint8             _weaponIndex{ 0 };
+            uint8             _bArmed{ SW_FALSE }; ///< 몸의 손에 무기 아이템을 쥐였다
         };
 
         /** @brief 움직이는 바닥 위에 보이는 첫 남의 몸의 바닥 자리입니다. 없으면 바닥 밖입니다. */
-        PawnFloorPlacement findRemoteFloor() const { return PawnFloorPlacement::findFirstRider( _remotePawnTable.getEntries() ); }
+        PawnBasedPosition findRemoteFloor() const { return PawnBasedPosition::findFirstRider( _remotePawnTable.getEntries() ); }
 
         /** @brief 의도 하나로 몸을 한 걸음 옮깁니다(서버). 디딘 바닥은 @p fromFloorTick(앞 명령의 바닥 틱) 자세에서 @p floorTick 자세로 싣습니다. */
         void stepMovement( ShooterBodyMovementComponent& movement, const ShooterGameModeComponent& gameMode, int64 fromFloorTick, int64 floorTick, const ControlIntent& intent );
@@ -346,11 +368,15 @@ namespace sw
         /** @brief 판을 두는 자리입니다 — 연결이 조종하거나, 아무도 없는 서버의 씬 몸이다. */
         bool isPlaying( const ServerPawn& pawn ) const;
         /** @brief 바닥 틱 @p floorTick 의 바닥 시계 시각(초 — 시간 위치)입니다 — 서버 · 예측 · 랙 보정이 같은 식으로 바닥 자세를 묻는다. */
-        float64           computeFloorTime( int64 floorTick ) const { return TickedFloorOffset::toSeconds( static_cast<float64>( floorTick ), _stride ); }
+        float64           computeFloorTime( int64 floorTick ) const { return MovingPlatformTickOffset::toSeconds( static_cast<float64>( floorTick ), _stride ); }
         uint32            makePawnNetObjectID( const ServerPawn& pawn ) const { return kPawnNetObjectID + static_cast<uint32>( &pawn - _listServerPawn.data() ); }
         const ServerPawn* findServerPawn( GameObjectHandle object ) const;
         // 클라이언트
-        /** @brief 받은 남의 몸을 모습에 옮기고, 새로 보이는 것을 세우고, 사라진 것을 거둡니다(틱 뒤 · 게임 스레드). */
+        /** @brief 남의 몸 하나의 화면 시각 표본입니다(자세와 표가 적는 것). 몸의 자세 형식을 이 헤더에 들이지 않으려고 cpp 에 정의한다. */
+        struct RemotePawnSample;
+        /** @brief `tryComputeRemotePose` 의 몸통입니다 — 표(`syncRemotePawnList`)가 적는 무기 슬롯 · 바닥 자리까지 한 번에 냅니다. */
+        [[nodiscard]] bool trySampleRemotePawn( uint32 netObjectID, RemotePawnSample& outSample ) const;
+        /** @brief 새로 보이는 남의 몸을 세우고 사라진 것을 거두며, 표의 자리 · 무기를 맞춥니다(틱 뒤 · 게임 스레드). 자세는 몸이 제 틱에서 읽는다(`tryComputeRemotePose`). */
         void                            syncRemotePawnList( GameObjectManager& manager );
         void                            clearRemotePawnList( GameObjectManager& manager );
         const ShooterPlayerComponent*   findPlayer() const;
@@ -375,7 +401,7 @@ namespace sw
         static void collectBodyPoses( const GameObjectManager& manager, const GameObject& object, vector<RigidTransform>& outListBody );
         /** @brief 되감은 적 하나의 바디들에 광선을 물어 가장 가까운 맞음을 찾습니다. */
         [[nodiscard]] static bool         raycastRewoundBodies( const GameObjectManager& manager, const GameObject& object, const LagRecord& past, const Ray& ray, float32 maxDistance, uint32 layerMask,
-                                                                vector<PhysicsCastHit3D>& inoutCastScratch, CharacterRayHit& outHit );
+                                                                vector<PhysicsCastHit3D>& inoutListCastScratch, CharacterHitResult& outHit );
         static RemoteControllerComponent* findRemoteController( const GameObjectManager& manager, const ServerPawn& pawn );
         /** @brief 입력 틱이 없는 프레임의 발동까지 놓치지 않게 이번 프레임 폰 의도의 발동을 모읍니다(클라이언트, 프레임마다). */
         void collectPendingTriggers( const ShooterBodyMovementComponent& movement );
@@ -399,7 +425,7 @@ namespace sw
         PROPERTY( Transient )
         HubPawnNetSession _session;
         PROPERTY( Transient )
-        PredictedPawnReplicator<ShooterMoveState, ControlIntent> _predictedPawn; ///< 클라이언트 — 자기 몸의 고정 틱 · 발동 · 예측 · 보정
+        ClientPawnPrediction<ShooterMoveState, ControlIntent> _predictedPawn; ///< 클라이언트 — 자기 몸의 고정 틱 · 발동 · 예측 · 보정
         PROPERTY( Transient )
         vector<uint8> _bytesScratch;
         PROPERTY( Transient )
@@ -443,9 +469,9 @@ namespace sw
         PROPERTY( Transient )
         uint32 _rejectedClaimCount; ///< 서버 — 거절한 주장 수
         PROPERTY( Transient )
-        PawnFloorPlacement _floor; ///< 클라이언트 — 자기 몸이 디딘 바닥과 그 바닥 기준 자리
+        PawnBasedPosition _floor; ///< 클라이언트 — 자기 몸이 디딘 바닥과 그 바닥 기준 자리
         PROPERTY( Transient )
-        TickedFloorOffset _floorTickOffset; ///< 클라이언트 — 서버가 정해 준 바닥 틱 차이
+        MovingPlatformTickOffset _floorTickOffset; ///< 클라이언트 — 서버가 정해 준 바닥 틱 차이
         PROPERTY( Transient )
         int32 _pendingStepCount; ///< 클라이언트 — 이번 프레임 틱 뒤에 돌 입력 틱 수
         PROPERTY( Transient )

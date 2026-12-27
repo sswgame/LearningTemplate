@@ -11,7 +11,7 @@
 #include "Core/String/formatString.h"
 
 #include "Editor/Common/GUI/EditorChrome.h"
-#include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"
+#include "Editor/Common/GUI/Panel/EditorPanelCollectionSubsystem.h"
 #include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
 #include "Editor/Common/Input/EditorAutomationInput.h"
 #include "Editor/Common/Input/EditorInputGUI.h"
@@ -46,7 +46,7 @@ namespace sw::editor
              * @brief 변수 테이블의 틀을 엽니다. 핀, 이름, 타입, 값, 리셋 다섯 열은 고정 섹션과 본문(모듈별, 평면)이 같습니다.
              * @return 표 범위입니다. 열렸으면 범위 끝에서 닫힌다.
              */
-            static EditorTableScope beginVariableTable( const utf8* pID, ImGuiTableFlags flags, float32 outerHeight )
+            static ScopedEditorTable beginVariableTable( const utf8* pID, ImGuiTableFlags flags, float32 outerHeight )
             {
                 return EditorWidgets::beginHeaderTable( pID,
                                                         {
@@ -66,7 +66,7 @@ namespace sw::editor
             static bool drawBooleanWidget( GlobalVariablesViewModel& model, GlobalVariableInfo& info )
             {
                 bool bValue = info.getValue<bool>();
-                if ( EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, "##val", &bValue } ) == false )
+                if ( EditorWidgets::drawToggle( { EditorToggleKind::Checkbox, "##val", &bValue } ) == false )
                     return false;
                 model.beginEdit( info._name );
                 info.setValue<bool>( bValue );
@@ -136,7 +136,7 @@ namespace sw::editor
              * @brief 타입별 값 위젯 테이블입니다. 행 순서는 `GlobalVariableType` 열거자 순서이며, 새 타입은 여기 행 하나를 더합니다.
              * @details Core 는 에디터를 모르므로 위젯은 에디터가 자기 테이블로 가집니다(Core 의 처리 테이블과 같은 열거자로 고른다).
              */
-            static constexpr auto kArrWidgetRow = makeKeyedEnumTable<GlobalVariableType, WidgetRow>( {
+            static constexpr auto kArrWidgetRow = EnumArray<GlobalVariableType, WidgetRow>::makeKeyed( {
                 { GlobalVariableType::Boolean, { &drawBooleanWidget }},
                 {   GlobalVariableType::Int32,   { &drawInt32Widget }},
                 {   GlobalVariableType::Float,   { &drawFloatWidget }},
@@ -165,10 +165,6 @@ namespace sw::editor
     constexpr ImGuiTableFlags kGlobalVarTableFlags = ImGuiTableFlags_Borders | ImGuiTableFlags_RowBg |
                                                      ImGuiTableFlags_Resizable | ImGuiTableFlags_ScrollY;
 
-} // namespace sw::editor
-
-namespace sw::editor
-{
     SW_EDITOR_PANEL( GlobalVariablesPanel, GlobalVariablesPanel::kPanelID, EditorPanelCategory::Tool, GlobalVariables );
 
     GlobalVariablesPanel::GlobalVariablesPanel()
@@ -226,25 +222,25 @@ namespace sw::editor
     void GlobalVariablesPanel::drawVariableToolbar()
     {
         // 1) 상단 툴바. 검색, 모듈 그룹화, 기본값 리셋, 프리셋 메뉴가 있다
-        if ( const EditorChromeScope toolbar = EditorChrome::beginToolbar() )
+        if ( const ScopedEditorChrome toolbar = EditorChrome::beginToolbar() )
         {
             constexpr float32 kSearchColumns = 28.0f; ///< 검색 칸의 글자 칸 수
             EditorWidgets::drawSearchField( "##GvSearch", _searchFilter, SW_LOCKEY( "EditorSettings", "FilterVariablesHint" ), EditorWidth::columns( kSearchColumns ), true, "globalVariables.search" );
 
             EditorChrome::sameLineIfFits( EditorChrome::measureCheckbox( SW_LOCKEY( "EdLabel", "GroupByModule" ) ) );
-            (void)EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, SW_LOCKEY( "EdLabel", "GroupByModule" ) }, _bGroupByModule );
+            (void)EditorWidgets::drawToggle( { EditorToggleKind::Checkbox, SW_LOCKEY( "EdLabel", "GroupByModule" ) }, _bGroupByModule );
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorSettings", "GroupByModule" ) );
 
-            if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonShape::Text, SW_LOCKEY( "EdText", "ResetAll" ), SW_LOCKEY( "EditorSettings", "ResetAllVariables" ) ) ) )
+            if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonKind::Text, SW_LOCKEY( "EdText", "ResetAll" ), SW_LOCKEY( "EditorSettings", "ResetAllVariables" ) ) ) )
             {
                 _model.resetAllToDefault();
                 markDocumentDirty();
             }
 
-            if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonShape::Text, SW_LOCKEY( "EdText", "SaveSession" ), SW_LOCKEY( "EditorSettings", "SaveSession" ) ) ) )
+            if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonKind::Text, SW_LOCKEY( "EdText", "SaveSession" ), SW_LOCKEY( "EditorSettings", "SaveSession" ) ) ) )
                 (void)trySaveDirtyDocument(); // 실패는 저장이 알리고 dirty 가 남는다
 
-            if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonShape::Text, SW_LOCKEY( "EdText", "Presets" ), SW_LOCKEY( "EditorSettings", "Presets" ) ) ) )
+            if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonKind::Text, SW_LOCKEY( "EdText", "Presets" ), SW_LOCKEY( "EditorSettings", "Presets" ) ) ) )
                 EditorInputGUI::openPopup( "##GvPresetsPopup" );
 
             drawPresetsPopup();
@@ -255,7 +251,7 @@ namespace sw::editor
 
     void GlobalVariablesPanel::drawPresetsPopup()
     {
-        const EditorPopupScope popupScope = EditorInputGUI::beginPopup( "##GvPresetsPopup" );
+        const ScopedEditorPopup popupScope = EditorInputGUI::beginPopup( "##GvPresetsPopup" );
         if ( popupScope.isOpen() == false )
             return;
 
@@ -292,10 +288,10 @@ namespace sw::editor
         // 3) 핀으로 고정한 즐겨찾기 변수 섹션
         if ( _model.getPinnedVariables().empty() == false )
         {
-            if ( const EditorTreeNodeScope section = EditorWidgets::drawTreeNode( { EditorTreeNodeShape::Header, SW_LOCKEY( "EdSection", "PinnedFavorites" ), EditorTreeNodeFlags::DefaultOpen } ) )
+            if ( const ScopedEditorTreeNode section = EditorWidgets::drawTreeNode( { EditorTreeNodeKind::Header, SW_LOCKEY( "EdSection", "PinnedFavorites" ), EditorTreeNodeFlags::DefaultOpen } ) )
             {
                 // 고정 섹션은 스크롤하지 않는다. 본문 테이블 위에 통째로 보인다.
-                if ( const EditorTableScope table = GlobalVariablesPanelInternal::beginVariableTable(
+                if ( const ScopedEditorTable table = GlobalVariablesPanelInternal::beginVariableTable(
                          "PinnedGvTable", ImGuiTableFlags_Borders | ImGuiTableFlags_RowBg | ImGuiTableFlags_Resizable, 0.0f ) )
                 {
                     for ( const string& pinnedName : _model.getPinnedVariables() )
@@ -305,7 +301,7 @@ namespace sw::editor
                         {
                             StringBuilder<constant::buffer::kMax256> pinnedID;
                             pinnedID.appendFormat( "Pinned_%#", pInfo->_name );
-                            const EditorIDScope idScope( pinnedID.c_str() );
+                            const ScopedEditorID idScope( pinnedID.c_str() );
                             drawVariableRow( *pInfo, true );
                         }
                     }
@@ -322,20 +318,20 @@ namespace sw::editor
         {
             for ( const GlobalVariableModuleRange& range : _model.getModuleRanges() ) // 구간은 목록을 지은 때 함께 지었다
             {
-                const EditorTreeNodeScope moduleHeader = EditorWidgets::drawTreeNode( { EditorTreeNodeShape::Header, range._name.c_str(), EditorTreeNodeFlags::DefaultOpen } );
+                const ScopedEditorTreeNode moduleHeader = EditorWidgets::drawTreeNode( { EditorTreeNodeKind::Header, range._name.c_str(), EditorTreeNodeFlags::DefaultOpen } );
                 if ( moduleHeader.isOpen() == false )
                     continue;
                 StringBuilder<constant::buffer::kMax256> tableID;
                 tableID.appendFormat( "GvTable_%#", range._name );
-                if ( const EditorTableScope table = GlobalVariablesPanelInternal::beginVariableTable( tableID.c_str(), GlobalVariablesPanelInternal::kGroupedTableFlags, 0.0f ) )
+                if ( const ScopedEditorTable table = GlobalVariablesPanelInternal::beginVariableTable( tableID.c_str(), GlobalVariablesPanelInternal::kGroupedTableFlags, 0.0f ) )
                 {
                     EditorVirtualList virtualList( static_cast<int32>( range._end - range._begin ) ); // 모듈 하나의 변수 줄 — 보이는 줄만 그린다
                     while ( virtualList.step() )
                     {
                         for ( int32 rowOffset = virtualList.getBegin(); rowOffset < virtualList.getEnd(); ++rowOffset )
                         {
-                            GlobalVariableInfo& info = *listFiltered[range._begin + static_cast<uint32>( rowOffset )];
-                            const EditorIDScope idScope( info._name.c_str() );
+                            GlobalVariableInfo&  info = *listFiltered[range._begin + static_cast<uint32>( rowOffset )];
+                            const ScopedEditorID idScope( info._name.c_str() );
                             drawVariableRow( info, true );
                         }
                     }
@@ -344,15 +340,15 @@ namespace sw::editor
         }
         else
         {
-            if ( const EditorTableScope table = GlobalVariablesPanelInternal::beginVariableTable( "GlobalVarsTable", kGlobalVarTableFlags, -1.0f ) )
+            if ( const ScopedEditorTable table = GlobalVariablesPanelInternal::beginVariableTable( "GlobalVarsTable", kGlobalVarTableFlags, -1.0f ) )
             {
                 EditorVirtualList virtualList( static_cast<int32>( listFiltered.size() ) ); // 등록된 전역 변수 전부 — 보이는 줄만 그린다
                 while ( virtualList.step() )
                 {
                     for ( int32 rowIndex = virtualList.getBegin(); rowIndex < virtualList.getEnd(); ++rowIndex )
                     {
-                        GlobalVariableInfo& info = *listFiltered[static_cast<size_t>( rowIndex )];
-                        const EditorIDScope idScope( info._name.c_str() );
+                        GlobalVariableInfo&  info = *listFiltered[static_cast<size_t>( rowIndex )];
+                        const ScopedEditorID idScope( info._name.c_str() );
                         drawVariableRow( info, true );
                     }
                 }
@@ -370,10 +366,10 @@ namespace sw::editor
         {
             const bool bPinned = _model.isPinned( info._name );
             {
-                EditorStyleScope textColor;
+                ScopedEditorStyle textColor;
                 if ( bPinned )
                     textColor.push( EditorStyleColor{ ImGuiCol_Text, SW_THEME_COLOR( "Base", "Highlight" ) } );
-                if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, bPinned ? "*" : "-" } ) )
+                if ( EditorWidgets::drawButton( { EditorButtonKind::SmallText, bPinned ? "*" : "-" } ) )
                     _model.requestTogglePin( info._name ); // 핀 섹션이 핀 집합을 도는 중일 수 있어 다음 프레임에 적용한다
             }
 
@@ -389,7 +385,7 @@ namespace sw::editor
             const utf8*  pModuleName     = info._moduleName.empty() ? "Core" : info._moduleName.c_str();
             const string descriptionLine = SW_LOCKEYFORMAT( "EditorSettings", "VariableDescription", TextArgumentList().addText( "description", pDescription ) );
             const string moduleLine      = SW_LOCKEYFORMAT( "EditorSettings", "VariableModule", TextArgumentList().addText( "module", pModuleName ) );
-            if ( const EditorPopupScope tooltip = EditorInputGUI::beginTooltip() )
+            if ( const ScopedEditorPopup tooltip = EditorInputGUI::beginTooltip() )
             {
                 ImGui::TextUnformatted( descriptionLine.c_str() );
                 ImGui::TextUnformatted( moduleLine.c_str() );
@@ -403,23 +399,23 @@ namespace sw::editor
         // Value / Widget 컬럼
         ImGui::TableNextColumn();
         // 값 칸 휠클릭 = 기본값으로(R10) — 아래 Reset 단추와 같은 조건 · 같은 연산이다.
-        EditorChromeScope resetGroup    = EditorWidgets::beginResetToDefaultGroup();
-        const bool        bValueChanged = GlobalVariablesPanelInternal::drawVariableWidget( _model, info );
-        bool              bHovered      = false;
-        const bool        bAtDefault    = info.isAtDefault(); // 값 글 둘을 짓고 견주므로 줄마다 한 번만 묻는다(Reset 칸도 쓴다)
-        const bool        bResetByWheel = resetGroup.finishResetToDefaultGroup( bAtDefault == false, bHovered );
+        ScopedEditorChrome resetGroup    = EditorWidgets::beginResetToDefaultGroup();
+        const bool         bValueChanged = GlobalVariablesPanelInternal::drawVariableWidget( _model, info );
+        bool               bHovered      = false;
+        const bool         bAtDefault    = info.isAtDefault(); // 값 글 둘을 짓고 견주므로 줄마다 한 번만 묻는다(Reset 칸도 쓴다)
+        const bool         bResetByWheel = resetGroup.finishResetToDefaultGroup( bAtDefault == false, bHovered );
         if ( bValueChanged )
         {
             _model.recordEdited();
             markDocumentDirty();
         }
-        EditorAutomationMarks::recordFormat( "globalVariables.value.%#", info._name.c_str() ); // 시나리오가 그 변수의 값을 바꾼다
+        EditorAutomationTags::recordFormat( "globalVariables.value.%#", info._name.c_str() ); // 시나리오가 그 변수의 값을 바꾼다
 
         // Reset 컬럼 — 기본값과 다른 줄에만 단추를 둔다(언리얼 디테일의 "기본값으로" 화살표). 모든 줄의 단추는 바뀐 줄을 찾기 어렵게 했다(ui_audit 10).
         ImGui::TableNextColumn();
         if ( bAtDefault == false )
         {
-            const bool bResetPressed = EditorWidgets::drawButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdVerb", "Reset" ) } );
+            const bool bResetPressed = EditorWidgets::drawButton( { EditorButtonKind::SmallText, SW_LOCKEY( "EdVerb", "Reset" ) } );
             if ( bResetPressed || bResetByWheel )
             {
                 _model.beginEdit( info._name );
@@ -427,7 +423,7 @@ namespace sw::editor
                 _model.recordEdited();
                 markDocumentDirty();
             }
-            EditorAutomationMarks::recordFormat( "globalVariables.reset.%#", info._name.c_str() );
+            EditorAutomationTags::recordFormat( "globalVariables.reset.%#", info._name.c_str() );
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorSettings", "ResetVariable" ) );
         }
     }

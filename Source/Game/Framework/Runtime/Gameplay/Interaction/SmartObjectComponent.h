@@ -47,7 +47,7 @@ namespace sw
         /** @brief 상호작용 테이블을 다시 읽었으면(핫 리로드) 새 테이블에서 슬롯 정의를 다시 찾습니다. */
         void onTick( TickContext& context ) override;
         /** @brief 정의 id, 테이블 경로, 차지 목록을 고치면 다시 찾습니다. */
-        void onPropertyChanged( hashed_string propertyName ) override;
+        void onPropertyChanged( PropertyName propertyName ) override;
 
         /** @brief 정의를 코드로 넣습니다. 테이블보다 우선합니다. */
         void setDefinition( const SmartObjectDef& def );
@@ -68,7 +68,7 @@ namespace sw
         int32 countFreeSlots() const;
         int32 getSlotCount() const;
         /** @brief 슬롯의 월드 위치와 방향(요, 라디안)입니다. 앉거나 숨을 위치로 걸어가서 맞출 때 씁니다. */
-        bool computeSlotTransform( int32 slot, float3& outPosition, float32& outYaw ) const;
+        bool tryComputeSlotTransform( int32 slot, float3& outPosition, float32& outYaw ) const;
 
     private:
         void resolveDefinition();

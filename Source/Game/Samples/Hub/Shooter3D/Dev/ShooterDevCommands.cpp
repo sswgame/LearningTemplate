@@ -20,7 +20,7 @@
 #include "Engine/Diagnostics/Telemetry/TelemetryEvent.h"
 #include "Engine/Diagnostics/Telemetry/TelemetrySubsystem.h"
 #include "Engine/Rendering/Visual/Component/MeshComponent.h"
-#include "Engine/World/Character/Hit/CharacterRayHit.h"
+#include "Engine/World/Character/Hit/CharacterHitResult.h"
 #include "Engine/World/Character/Hit/MeleeHit.h"
 #include "Engine/World/Character/PoseModifier/PoseModifierComponent.h"
 #include "Engine/World/Object/Component/CameraComponent.h"
@@ -37,7 +37,7 @@
 #include "Game/Framework/Runtime/Base/Condition/GameConditions.h"
 #include "Game/Framework/Runtime/Base/GameMode/GameSound.h"
 #include "Game/Framework/Runtime/Base/GameMode/Interface/IHUDViewModelBinder.h"
-#include "Game/Framework/Runtime/Base/Save/StatefulComponentRegistrar.h"
+#include "Game/Framework/Runtime/Base/Save/StatefulComponentAutoRegister.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Character/Camera/CameraDirectorComponent.h"
 #include "Game/Framework/Runtime/Character/Camera/FirstPersonCameraComponent.h"
@@ -49,7 +49,6 @@
 #include "Game/Framework/Runtime/Gameplay/Appearance/CharacterAppearanceComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/ItemCatalog.h"
 #include "Game/Samples/Hub/Shooter3D/ShooterAutoAimControllerComponent.h"
-#include "Game/Samples/Hub/Shooter3D/ShooterAvatarComponent.h"
 #include "Game/Samples/Hub/Shooter3D/ShooterEffectComponent.h"
 #include "Game/Samples/Hub/Shooter3D/ShooterEnemyComponent.h"
 #include "Game/Samples/Hub/Shooter3D/ShooterGameModeComponent.h"
@@ -57,6 +56,7 @@
 #include "Game/Samples/Hub/Shooter3D/ShooterInvasionComponent.h"
 #include "Game/Samples/Hub/Shooter3D/ShooterNetPawnComponent.h"
 #include "Game/Samples/Hub/Shooter3D/ShooterPlayerComponent.h"
+#include "Game/Samples/Hub/Shooter3D/ShooterViewComponent.h"
 
 #include "Foundation/Reflection/TypeRegistry.h"
 
@@ -69,7 +69,7 @@ namespace sw
             /** @brief 활성 씬의 슈터 플레이어를 모읍니다. 씬이 없거나 하나도 없으면 그 까닭(문장이 명령 답이다)입니다. */
             [[nodiscard]] static expected<vector<ShooterPlayerComponent*>> collectPlayers()
             {
-                GameObjectManager* const pManager = game::findActiveObjectManager();
+                GameObjectManager* const pManager = game::ActiveSceneUtil::findActiveObjectManager();
                 if ( pManager == nullptr )
                     return unexpected( Error{ ErrorKind::NotFound, "cheat: no active scene" } );
                 vector<ShooterPlayerComponent*> listPlayer;
@@ -235,7 +235,7 @@ namespace sw
                         float32 best = MathUtil::kMaxFloat;
                         for ( const ShooterEnemyView& view : pGameMode->getEnemyViews() )
                         {
-                            const float3  chest    = view.computeAimPoint( ShooterAutoAimControllerComponent::kDefaultChestHeight ) + float3{ 0.0f, height, 0.0f };
+                            const float3  chest    = view.computeAimPoint() + float3{ 0.0f, height, 0.0f };
                             const float32 distance = float3::getDistance( eye, chest );
                             if ( distance < best )
                             {
@@ -246,7 +246,7 @@ namespace sw
                     }
                     else if ( bEnemy == false )
                     {
-                        const expected<GameObject*> found = AutomationTarget::find( engine::findActiveObjectManager(), listArgument.front() );
+                        const expected<GameObject*> found = AutomationTarget::find( engine::ActiveSceneUtil::findActiveObjectManager(), listArgument.front() );
                         if ( found.has_value() == false )
                             return DevCommandFailure::make( found.error() );
                         const SceneComponent* pScene = ( *found )->getPrimarySceneComponent();
@@ -318,7 +318,7 @@ namespace sw
                 float32      best = MathUtil::kMaxFloat;
                 for ( const ShooterEnemyView& view : pGameMode->getEnemyViews() )
                 {
-                    best = MathUtil::min( best, float3::getDistance( eye, view.computeAimPoint( ShooterAutoAimControllerComponent::kDefaultChestHeight ) ) );
+                    best = MathUtil::min( best, float3::getDistance( eye, view.computeAimPoint() ) );
                 }
                 outValue = static_cast<float64>( best );
                 return true;
@@ -353,7 +353,7 @@ namespace sw
              * @brief 첫 몸의 리그에서 지금 켜진(가중치 > 0) 2 본 IK 노드의 `reach_error` 중 가장 큰 값입니다(미터). 손이 총의 Grip · SupportHand 에 닿지 않으면 0 보다 크다.
              * @details 1인칭 · 3인칭 · 두 손 견착이 켜는 손 IK 를 노드 이름 없이 한 번에 본다 — 슬롯이 바뀌면 켜진 노드가 바뀐다. 리그가 묶이지 않았으면 프로브가 없는 것으로 보고한다.
              */
-            [[nodiscard]] static bool readHandReachError( const ShooterAvatarComponent& avatar, float64& outValue )
+            [[nodiscard]] static bool readHandReachError( const ShooterViewComponent& avatar, float64& outValue )
             {
                 const PoseModifierComponent* pRig = avatar.getOwner().getComponent<PoseModifierComponent>();
                 if ( pRig == nullptr || pRig->isRigReady() == false )
@@ -369,10 +369,36 @@ namespace sw
                 outValue = static_cast<float64>( largest );
                 return true;
             }
+
+            /// 손이 총을 쥐는 자리쯤의 몸 공간 점(발 위 높이 · 몸 앞 거리, m). 몸이 옮겨진 거리와 돈 각을 한 값으로 본다.
+            static constexpr float32 kHandProbeHeight = 1.3f;
+            static constexpr float32 kHandProbeAhead  = 0.4f;
+
+            /**
+             * @brief 첫 몸이 이번 프레임에 리그를 푼 뒤 옮겨진 거리(m)입니다 — 몸 앞의 한 점(`kHandProbeHeight` · `kHandProbeAhead`)을 리그가 받은 월드와 지금 월드로 옮겨 잰다.
+             * @details `Shooter.HandReachError` 는 리그 안(모델 공간)의 값이라 0 이어도, 리그를 푼 뒤 몸이 옮겨지면 그려진 손은 월드에 고정한 대상(1인칭 시점 총의 소켓)에서 그만큼 벗어난다.
+             *          0 이어야 그려진 손이 총에 닿아 있다. 리그가 묶이지 않았으면 프로브가 없는 것으로 보고한다.
+             */
+            [[nodiscard]] static bool readBodyPoseDrift( const ShooterViewComponent& avatar, float64& outValue )
+            {
+                const PoseModifierComponent* pRig      = avatar.getOwner().getComponent<PoseModifierComponent>();
+                const SceneComponent*        pScene    = avatar.getOwner().getPrimarySceneComponent();
+                const bool                   bRigBound = pRig != nullptr && pRig->isRigReady();
+                if ( bRigBound == false || pScene == nullptr )
+                    return false;
+                const float3 probe{ 0.0f, kHandProbeHeight, kHandProbeAhead };
+                const float3 solved = float3::transform( probe, pRig->getPreparedWorldMatrix() );
+                const float3 drawn  = float3::transform( probe, pScene->getWorldMatrix() );
+                outValue            = static_cast<float64>( float3::getDistance( solved, drawn ) );
+                return true;
+            }
         };
     } // namespace
 
     SW_AUTOMATION_COMPONENT_WATCH( shooterHandReachError, "Shooter.HandReachError",
                                    "Largest reach error of the first shooter body's active two-bone IK hand nodes (m; 0 = every hand reaches its gun grip or support), absent until the rig is bound",
-                                   ShooterAvatarComponent, &ShooterAvatarWatchInternal::readHandReachError, Simulation );
+                                   ShooterViewComponent, &ShooterAvatarWatchInternal::readHandReachError, Simulation );
+    SW_AUTOMATION_COMPONENT_WATCH( shooterBodyPoseDrift, "Shooter.BodyPoseDrift",
+                                   "Distance the first shooter body moved after its rig was solved this frame (m; 0 = the drawn hands sit where the rig put them on the view gun), absent until the rig is bound",
+                                   ShooterViewComponent, &ShooterAvatarWatchInternal::readBodyPoseDrift, Simulation );
 } // namespace sw

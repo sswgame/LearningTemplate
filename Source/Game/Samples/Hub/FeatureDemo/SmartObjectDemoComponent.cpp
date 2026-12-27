@@ -23,7 +23,7 @@ namespace sw
     {
         struct SmartObjectDemoComponentInternal
         {
-            static constexpr FormatDesc kStateFormat{ "FDSO" };
+            static constexpr StateFormatDesc kStateFormat{ "FDSO" };
         };
     } // namespace
 
@@ -42,13 +42,13 @@ namespace sw
     {
         if ( acquireRequired( _scheduleDataPath, _pCatalog ) == false )
             return false;
-        Scene* const pScene = game::findActiveScene();
+        Scene* const pScene = game::ActiveSceneUtil::findActiveScene();
         if ( pScene == nullptr || pScene->getObjectManager() != findManager() )
         {
             SW_LOG_ERROR_ID( "FeatureDemo.SmartObjectNotInActiveScene", "Smart object demo: it is not in the active scene - the reservations cannot name its objects" );
             return false;
         }
-        _pLocator = make_unique<SmartObjectScheduleLocator>( *pScene );
+        _pLocator = make_unique<SmartObjectScheduleSlotProvider>( *pScene );
         _schedule.setActivityLocator( _pLocator.get() );
         if ( restartSchedule() == false )
             return false; // 일정 시스템이 까닭을 남겼다
@@ -156,7 +156,7 @@ namespace sw
         if ( io.isWriting() || io.isOk() == false )
             return;
         // `skipTo` 는 앞으로만 간다. 돌던 판에 앞 시각을 읽으면(되감기) 시작 시각부터 다시 세운 뒤 건너뛴다.
-        if ( _schedule.getMinute() > _minute && io.check( restartSchedule() ) == false )
+        if ( _schedule.getMinute() > _minute && io.validate( restartSchedule() ) == false )
             return;
         _schedule.skipTo( _minute );
         vector<ScheduleEvent> listSkipped;

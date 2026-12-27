@@ -31,7 +31,7 @@ namespace sw
         Escrow,      ///< 에스크로(경매, 우편 첨부). 음수가 되지 않는다. 도메인과 토큰으로 이름을 정한다
         Mint,        ///< 발행. 잔액 레코드가 없다(분개의 합이 발행량)
         Sink,        ///< 소각. 잔액 레코드가 없다
-        Count
+        Count,
     };
 
     /**
@@ -45,12 +45,9 @@ namespace sw
         Item,         ///< `item.<이름>`. 개수로 쌓이는 아이템
         ItemInstance, ///< `item.<정의>-<16 진 16>`. 한 개마다 상태가 있는 아이템. 수량은 1 이다(`LedgerAssetID::isValidAmount`)
         Custom,       ///< 위 꼴이 아닌 게임 고유 자산. 지갑 · 인벤토리에 비추지 않는다. `getKind` 가 앞 종류부터 맞춰 보므로 끝에 둔다
-        Count
+        Count,
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 원장 보유자 하나입니다. 키는 `acct.<16 진 16>`, `esc.<도메인>.<토큰>`, `sys.mint`, `sys.sink` 중 하나이고, `tryMakeKey` 와 `tryParseKey` 가 같은 접두 표를 씁니다. 원장 키의 앞 칸이라 '/' 가 없다. */
     REFLECT()
     struct SW_GAME_API LedgerHolder
@@ -89,17 +86,14 @@ namespace sw
         bool                      operator==( const LedgerHolder& other ) const;
         bool                      operator!=( const LedgerHolder& other ) const { return ( *this == other ) == false; }
 
-        /** @brief 분개 내용 해시(`Ledger` 의 멱등 비교)의 재료를 씁니다. 저장된 해시와 맞아야 하므로 꼴을 바꾸지 않는다. 읽는 쪽은 없다. */
+        /** @brief 분개 내용 해시(`LedgerStore` 의 멱등 비교)의 재료를 씁니다. 저장된 해시와 맞아야 하므로 꼴을 바꾸지 않는다. 읽는 쪽은 없다. */
         static void write( BitWriter& outWriter, const LedgerHolder& holder );
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class LedgerAssetID
      * @brief 원장 글자 규칙(`[0-9a-z_.-]`, 1..`LedgerConstant::kMaxAssetIDSize`)을 지난 자산 id 이거나 빈 id 입니다. 규칙 밖 글로는 만들 수 없습니다(`tryParse`).
-     * @details 언리얼 `FUniqueNetIdRepl` · 유니티 Services `PlayerId` 처럼 식별자를 검증된 값 형식으로 둔다. 원장 잔액 질의(`Ledger::readBalance` · `listBalancePage`)와
+     * @details 언리얼 `FUniqueNetIdRepl` · 유니티 Services `PlayerId` 처럼 식별자를 검증된 값 형식으로 둔다. 원장 잔액 질의(`LedgerStore::readBalance` · `listBalancePage`)와
      *          이동 다리(`LedgerPosting`) · 거래 항목(`LedgerAssetAmount`) · 와이어 요청 칸(`GuildAssetRequest` · `GuildWithdrawalGrantRequest` · `AdminRequest`)이 이 형식이라,
      *          글을 넘기는 쪽이 검사를 빼먹으면 컴파일에서 멈춘다. 상점 카탈로그(가격 · 지급은 `LedgerAssetAmount`, 재원 목록)와 영수증 줄도 이 형식이다.
      *          와이어 · 저장소 읽기는 읽기 검사(`validateRead`)가 규칙 밖 글을 거절한다 — 스키마 결합형 읽기(`LayoutSerializer::read`)와 이진 · 글 읽기 공통 끝이
@@ -136,6 +130,8 @@ namespace sw
         [[nodiscard]] string_view getName() const;
         /** @brief 정의 id 입니다. 인스턴스 아이템은 `item.<정의>`, 그 밖은 자기 자신입니다. */
         [[nodiscard]] LedgerAssetID getDefinitionID() const;
+        /** @brief 인스턴스 아이템의 개체 id(`makeItemInstance` 의 @p instanceID)입니다. 그 밖의 종류는 비어 있습니다. */
+        [[nodiscard]] optional<uint64> getInstanceID() const;
         /** @brief @p amount 가 이 자산의 이동 수량으로 맞으면 true 입니다. 빈 id 는 false, 인스턴스 아이템은 1 만, 그 밖은 1..`LedgerConstant::kMaxAmount` 입니다. */
         [[nodiscard]] bool isValidAmount( int64 amount ) const;
 
@@ -151,10 +147,16 @@ namespace sw
         PROPERTY( MaxCount = LedgerConstant::kMaxAssetIDSize )
         string _text;
     };
-} // namespace sw
 
-namespace sw
-{
+    /** @brief 데이터 원소의 `asset` 속성 글입니다. 원장 자산 id 는 글에서 만드는 검사(`LedgerAssetID::tryParse`)가 있어 카탈로그가 글로 받아 넘깁니다. */
+    REFLECT()
+    struct SW_GAME_API LedgerAssetAttribute
+    {
+        REFLECT_BODY();
+        PROPERTY()
+        string _asset{};
+    };
+
     /** @brief 이동 한 다리입니다. @p _from 에서 @p _to 로 @p _assetID 를 @p _amount(1 이상)만큼 옮깁니다. */
     REFLECT()
     struct SW_GAME_API LedgerPosting
@@ -165,7 +167,7 @@ namespace sw
         PROPERTY()
         LedgerHolder _to{};
         PROPERTY()
-        LedgerAssetID _assetID{}; ///< 빈 id 는 원장이 이동 앞에서 거절한다(`Ledger::stageTransfer`)
+        LedgerAssetID _assetID{}; ///< 빈 id 는 원장이 이동 앞에서 거절한다(`LedgerStore::stageTransfer`)
         PROPERTY()
         int64 _amount{ 0 };
 
@@ -175,7 +177,7 @@ namespace sw
 
     /**
      * @brief 자산 하나와 그 수량(1 이상)입니다. 거래 항목 · 우편 첨부 · 상점 상품의 가격 · 지급(`<Price asset amount>` · `<Grant asset amount>`)이 이 형식이다. 온라인 메시지 · 레코드에 스키마 결합형으로 실린다.
-     * @details 규칙 밖 자산 id 는 읽기가 거절하고(`LedgerAssetID::validateRead`), 빈 id · 0 이하 수량은 쓰는 쪽 검사(거래 상태 기계 · `ServiceMail::isValidMessage` · 상품 카탈로그 읽기)가 거절한다.
+     * @details 규칙 밖 자산 id 는 읽기가 거절하고(`LedgerAssetID::validateRead`), 빈 id · 0 이하 수량은 쓰는 쪽 검사(거래 상태 기계 · `ServiceMailStore::isValidMessage` · 상품 카탈로그 읽기)가 거절한다.
      *          계정 잔액은 음수(빚)가 될 수 있고 레코드 판을 들어 따로 `LedgerBalance` 다.
      *          상품 카탈로그 읽기(`OfferCatalog`)가 `XMLFields::readProperties` 로 읽어 키트 DLL 이 `StaticType()` 을 부르므로 내보낸다.
      */
@@ -188,10 +190,77 @@ namespace sw
         PROPERTY()
         int64 _amount{ 0 };
     };
-} // namespace sw
 
-namespace sw
-{
+    /** @brief 장비 개체의 부옵션 하나입니다(`RolledOption` 과 뜻이 같다. Online 층은 Gameplay 를 include 하지 않는다). */
+    REFLECT()
+    struct SW_GAME_API LedgerItemOption
+    {
+        REFLECT_BODY();
+        static constexpr int32 kMaxIDSize = 48;
+
+        PROPERTY( MaxCount = LedgerItemOption::kMaxIDSize )
+        string _id{};
+        PROPERTY()
+        int32 _value{ 0 };
+    };
+
+    /**
+     * @brief 장비 개체 하나의 상태입니다(`InventorySlot` 의 같은 이름 칸과 뜻이 같다). 원장 레코드(`ledger_item`)와 거래 창이 함께 쓴다.
+     * @details 서버가 발행(Mint) 이동에 실어 만든다. 그 뒤로는 주인이 바뀔 때 `_transferLeft` 가 줄고, 주인의 작업장 명령(강화 · 마모 · 수리)을 서버가 판정해 고친다(`LedgerStore::stageItemState`).
+     *          클라이언트가 상태를 보내는 길은 없다. 거래 창은 제시한 뒤 상태가 바뀐 장비를 정산하지 않는다.
+     */
+    REFLECT()
+    struct SW_GAME_API LedgerItemState
+    {
+        REFLECT_BODY();
+        static constexpr int32   kMaxSockets         = 8; ///< `InventorySlot::kMaxSockets` 와 같다(Online 층은 Gameplay 를 include 하지 않는다)
+        static constexpr int32   kMaxEnhanceLevel    = 999;
+        static constexpr int32   kMaxOptionLines     = 8;
+        static constexpr int32   kDurabilityBitCount = 32; ///< 내용 해시에 넣는 `float32` 비트 수
+        static constexpr int32   kMaxPastForms       = 8;
+        static constexpr float32 kMaxDurability      = 1000000.0f;
+        static constexpr int32   kUnlimitedTransfer  = -1; ///< `_transferLeft` 의 "제한 없음"
+
+        PROPERTY( MaxCount = LedgerItemState::kMaxSockets )
+        vector<LedgerAssetID> _listSocketed{}; ///< 어빌리티 칸에 끼운 아이템 정의 `item.<정의>`(칸 번호 순서, 빈 칸은 빈 id)
+        PROPERTY( MaxCount = LedgerItemState::kMaxOptionLines )
+        vector<LedgerItemOption> _listOption{}; ///< 굴려 붙은 부옵션
+        PROPERTY( MaxCount = LedgerItemState::kMaxPastForms )
+        vector<LedgerAssetID> _listPastForm{}; ///< 진화를 되돌릴 앞 아이템 정의 `item.<정의>`
+        PROPERTY( Min = 0 )
+        int32 _declinedLevel{ 0 }; ///< `EvolutionRecord::_declinedLevel`
+        PROPERTY( Min = 0.0 )
+        float32 _durability{ 0.0f };
+        PROPERTY( Min = -1 )
+        int32 _transferLeft{ kUnlimitedTransfer }; ///< 다른 계정으로 더 넘어갈 수 있는 횟수(거래 · 우편 · 장터 · 창고 공통). -1 은 제한 없음
+        PROPERTY( Min = 0, Max = 999 )
+        int32 _enhanceLevel{ 0 };
+        PROPERTY( Min = 0 )
+        int32 _enhanceFailCount{ 0 };
+        PROPERTY( Min = 0, Max = 1 )
+        uint8 _bBound{ SW_FALSE }; ///< 귀속 장비다. 원장이 계정에서 소각이 아닌 곳으로 가는 이동을 거절한다(WoW soulbound)
+
+        /** @brief 칸 수 · 글 길이 · 단계가 범위 안이고 끼운 것 · 앞 형태가 아이템 정의이면 true 입니다. */
+        [[nodiscard]] bool isValid() const;
+        /** @brief 다른 계정으로 넘길 수 있으면 true 입니다(귀속이 아니고 이전 횟수가 남았다). 거래 제시와 원장 이동이 같은 규칙을 본다. */
+        [[nodiscard]] bool isTransferable() const { return _bBound != SW_TRUE && _transferLeft != 0; }
+        /** @brief 분개 내용 해시의 재료를 씁니다(`LedgerHolder::write`). */
+        static void write( BitWriter& outWriter, const LedgerItemState& state );
+        /** @brief 분개 내용 해시의 재료가 같으면 true 입니다. 거래가 제시한 상태와 지금 상태를 견준다. */
+        [[nodiscard]] static bool isSame( const LedgerItemState& left, const LedgerItemState& right );
+    };
+
+    /** @brief 인스턴스 아이템 하나와 그 상태입니다. 발행 요청과 거래 창의 항목이 이 형식이다. 거래 키트 DLL 이 `StaticType()` 을 부르므로 내보낸다. */
+    REFLECT()
+    struct SW_GAME_API LedgerItem
+    {
+        REFLECT_BODY();
+        PROPERTY()
+        LedgerAssetID _assetID{};
+        PROPERTY()
+        LedgerItemState _state{};
+    };
+
     /**
      * @brief 잔액 하나입니다. 계정 잔액은 환불 회수로 음수(빚)가 될 수 있습니다.
      * @details 온라인 메시지(경제, 관리자, 우편함 응답)에 스키마 결합형으로 실립니다. 규칙 밖 자산 id 는 와이어 읽기가 거절한다(`LedgerAssetID::validateRead`).
@@ -209,10 +278,7 @@ namespace sw
 
         bool isDebt() const { return _amount < 0; }
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 이동을 요청한 쪽입니다. 감사와 내역 표시에 쓰며, 저장 값이라 순서를 바꾸면 안 됩니다. */
     ENUM()
     enum class LedgerInstigatorKind : uint8
@@ -220,7 +286,7 @@ namespace sw
         System = 0, ///< 서버 로직(보상, 만료, 예약 작업)
         Player,     ///< 플레이어 요청(구매, 거래, 수령)
         Admin,      ///< GM 도구
-        Count
+        Count,
     };
 
     /** @brief 원장 호출의 결과입니다. */
@@ -235,12 +301,9 @@ namespace sw
         Invalid,           ///< 규칙 위반(레그 수, 금액, 같은 보유자끼리, 시스템끼리, 글자 규칙, 쓰기 상한)
         Unavailable,       ///< 저장소 오류로 적용됐는지 모른다(같은 키로 다시 하면 판명된다)
         AccountDeleted,    ///< 다리의 계정이 탈퇴로 지워졌다(묘비 `ledger_tombstone`). 받을 이도 거둘 잔액도 없다
-        Count
+        Count,
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 자산마다 계정 잔액 상한과 계정 사이 이전 가능 여부를 알려 주는 인터페이스입니다. 화폐 카탈로그가 구현합니다. */
     class ILedgerPolicy
     {
@@ -261,31 +324,33 @@ namespace sw
          *          같은 것을 본다(PlayFab Economy v2 · Steam Inventory).
          */
         virtual bool isTransferable( string_view assetID ) const = 0;
+        /** @brief 발행처(Mint)에서 수량으로 내보낼 수 없고 개체로만 발행하는 자산이면 true 입니다(장비). 원장이 그 수량 다리를 `Invalid` 로 거절한다. 아이템 정의를 모르는 정책은 false. */
+        virtual bool needsInstance( string_view /*assetID*/ ) const { return false; }
+        /**
+         * @brief `needsInstance` 인 정의 @p assetID 의 새 개체를 만듭니다. id 와 부옵션은 @p seed(서버 보안 난수)에서만 나온다. 만들 수 없으면 비어 있습니다.
+         * @details 모든 발행 통로(구매 · 우편 수령 · 캠페인 · GM 지급)가 `LedgerTransferRequest::issueInstances` 로 이것을 부른다. 저장소 스레드에서 불리므로 읽기만 해야 합니다.
+         */
+        [[nodiscard]] virtual optional<LedgerItem> issueItem( string_view /*assetID*/, uint64 /*seed*/ ) const { return nullopt; }
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 원장의 상한 값들입니다. */
     struct LedgerConstant
     {
-        static constexpr int32 kMaxPostingCount       = 16;                   ///< 한 이동의 다리 수
-        static constexpr int32 kMaxHolderBalanceCount = kMaxPostingCount * 2; ///< 분개 하나에 적는 보유자 잔액 수의 상한(다리 수의 두 배)
-        static constexpr int64 kMaxAmount             = 1000000000000000ll;   ///< 레그 하나와 잔액 하나의 상한(10^15). 레그 16 개의 합이 int64 안에 들어간다
-        static constexpr int64 kMaxBalance            = kMaxAmount;
-        static constexpr int32 kMaxAssetIDSize        = 48;
-        static constexpr int32 kMaxStoredTextSize     = 512; ///< 저장 레코드 안 글(메모 · 에스크로 표식) 하나의 최대 길이
-        static constexpr int32 kMaxReasonSize         = 32;
-        static constexpr int32 kMaxMemoSize           = 256;
-        static constexpr int32 kMaxJournalKeySize     = 200;
-        static constexpr int32 kMaxJournalScopeSize   = 32; ///< `makeFromToken` 의 범위(`rcpt.<스토어>` · `mail.claim`) 길이
-        /// `makeFromToken` 이 16 진으로 펴는 토큰 바이트(83). 범위 상한 + '/' + 16 진이 분개 키 상한에 들도록 키 상한에서 낸다 — 와이어(청약철회 거래 id)가 받은 토큰은 언제나 원장 키가 된다.
+        static constexpr int32 kMaxPostingCount            = 16;                   ///< 한 이동의 다리 수
+        static constexpr int32 kMaxHolderBalanceCount      = kMaxPostingCount * 2; ///< 분개 하나에 적는 보유자 잔액 수의 상한(다리 수의 두 배)
+        static constexpr int32 kMaxItemInstancesPerAccount = 512;                  ///< 계정이 가진 장비 개체 수의 상한. 지갑 응답 하나가 싣는 잔액 수(`OnlineLimit::kMaxBalanceCount`)의 반이다
+        static constexpr int64 kMaxAmount                  = 1000000000000000ll;   ///< 레그 하나와 잔액 하나의 상한(10^15). 레그 16 개의 합이 int64 안에 들어간다
+        static constexpr int64 kMaxBalance                 = kMaxAmount;
+        static constexpr int32 kMaxAssetIDSize             = 48;
+        static constexpr int32 kMaxStoredTextSize          = 512; ///< 저장 레코드 안 글(메모 · 에스크로 표식) 하나의 최대 길이
+        static constexpr int32 kMaxReasonSize              = 32;
+        static constexpr int32 kMaxMemoSize                = 256;
+        static constexpr int32 kMaxJournalKeySize          = 200;
+        static constexpr int32 kMaxJournalScopeSize        = 32; ///< `tryMakeFromToken` 의 범위(`rcpt.<스토어>` · `mail.claim`) 길이
+        /// `tryMakeFromToken` 이 16 진으로 펴는 토큰 바이트(83). 범위 상한 + '/' + 16 진이 분개 키 상한에 들도록 키 상한에서 낸다 — 와이어(청약철회 거래 id)가 받은 토큰은 언제나 원장 키가 된다.
         static constexpr int32 kMaxTokenBytes = ( kMaxJournalKeySize - 1 - kMaxJournalScopeSize ) / 2;
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 이동 요청 하나입니다. 다리 여럿이 모두 적용되거나 아무것도 적용되지 않습니다.
      * @details `_journalKey` 가 멱등 키이다. 같은 키로 다시 오면 다시 적용하지 않고 처음 결과를 돌려준다. 다리나 사유가 다르면 `JournalKeyReused` 이다.
@@ -304,6 +369,9 @@ namespace sw
         uint64                _instigatorID;
         LedgerInstigatorKind  _instigatorKind;
         uint8                 _bAllowDebt;
+        uint8                 _bOwnerStorage;  ///< 보낸 계정 본인의 보관함(개인 창고)에 맡기는 이동이다. 귀속 장비도 맡김(Escrow)으로 간다(WoW 은행). 창고 맡기기만 켠다
+        vector<LedgerItem>    _listMintItem;   ///< 발행(Mint)에서 나가는 인스턴스 아이템 다리마다 그 상태 하나. 상태 없는 발행은 원장이 `Invalid` 로 거절한다
+        LedgerAssetID         _previousFormID; ///< 진화 · 되돌리기만. 같은 이동이 소각하는 앞 개체이며, 원장이 발행하는 개체 하나를 그 처음 개체에 잇는다(`LedgerStore::readItemTrace`)
 
         /** @brief @p policy 로 계정 상한을 보는 요청을 만듭니다. */
         explicit LedgerTransferRequest( const ILedgerPolicy& policy );
@@ -319,6 +387,14 @@ namespace sw
          * @details 글을 받는 판은 두지 않는다. 틀린 글이 빈 id 로 바뀌어 원장 거절로만 드러났다. 글을 든 쪽은 읽는 경계에서 `LedgerAssetID::tryParse` 로 바꾸고 틀리면 오류로 멈춘다.
          */
         void addPosting( const LedgerHolder& from, const LedgerHolder& to, const LedgerAssetID& assetID, int64 amount );
+        /**
+         * @brief 발행 다리 중 @p policy 가 개체로만 발행하는 자산(장비)을 한 개마다 새 개체 다리로 바꾸고 그 상태를 `_listMintItem` 에 싣습니다.
+         * @details @p seed 는 서버 보안 난수이고 커밋 재시도 바깥에서 한 번 뽑는다(충돌 재시도가 같은 개체를 짠다). 0 은 뽑지 않은 것이라 발행할 장비가 있으면 거절한다 — 같은 id 를 다시 내지 않게. 같은 키의 다음 요청은 다른 개체를 뽑으므로 부르는 쪽이 저장된 답으로 재생한다.
+         * @return @p seed 가 0 이거나 정책이 개체를 만들지 못하거나 다리가 `LedgerConstant::kMaxPostingCount` 를 넘으면 false 입니다. 그때 요청은 바뀌지 않습니다.
+         */
+        [[nodiscard]] bool issueInstances( const ILedgerPolicy& policy, uint64 seed );
+        /** @brief 자산 목록을 발행할 때의 다리 수입니다. 장비는 한 개가 한 다리다. `LedgerConstant::kMaxPostingCount` 를 넘으면 그 상한 + 1 입니다 — 보내기 전에 받을 수 있는 양인지 본다. */
+        [[nodiscard]] static int32 computeIssuePostingCount( const ILedgerPolicy& policy, const vector<LedgerAssetAmount>& listAsset );
 
         /** @brief 계정 상한 정책입니다. `makeWithoutPolicy` 로 만든 요청만 null 입니다. */
         [[nodiscard]] const ILedgerPolicy* findPolicy() const { return _pPolicy; }
@@ -332,10 +408,7 @@ namespace sw
     private:
         const ILedgerPolicy* _pPolicy;
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 이동으로 잔액이 바뀐 계정 하나와 그 자산의 이동 뒤 잔액입니다. 키트 서비스가 이 계정에 잔액 바뀜을 알린다. */
     struct LedgerBalanceChange
     {
@@ -370,10 +443,7 @@ namespace sw
             }
         }
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 분개 한 건입니다. */
     struct LedgerJournalEntry
     {
@@ -404,20 +474,17 @@ namespace sw
             }
         }
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 분개 키를 만듭니다. 형식은 `<범위>/<꼬리>` 이며, 범위는 `[0-9a-z_.]` 32 자 이하입니다. */
     struct SW_GAME_API LedgerJournalKey
     {
         /** @brief 클라이언트 멱등 키(128 비트)로 `<범위>/<16 진 32>` 키를 만듭니다. */
         static string makeFromIdempotency( string_view scope, uint64 keyHigh, uint64 keyLow );
         /** @brief 바깥 토큰(영수증 거래 id, 우편 키, 거래 id)으로 `<범위>/<토큰 바이트의 16 진>` 키를 만듭니다. 범위가 틀리거나(`kMaxJournalScopeSize` 초과 포함) 토큰이 비거나 `kMaxTokenBytes` 를 넘으면 false 입니다. 만든 키는 늘 `kMaxJournalKeySize` 안입니다. */
-        [[nodiscard]] static bool makeFromToken( string_view scope, string_view token, string& outKey );
+        [[nodiscard]] static bool tryMakeFromToken( string_view scope, string_view token, string& outKey );
         static string             makeAccountScope( uint64 accountID );    ///< `acct.<16 진 16>`
         static string             makeAdminScope( uint64 adminAccountID ); ///< `gm.<16 진 16>`
-        /** @brief 범위 규칙(`[0-9a-z_.]`, 1..`LedgerConstant::kMaxJournalScopeSize`)에 맞으면 true 입니다. `makeFromToken` 이 같은 규칙으로 거른다. */
+        /** @brief 범위 규칙(`[0-9a-z_.]`, 1..`LedgerConstant::kMaxJournalScopeSize`)에 맞으면 true 입니다. `tryMakeFromToken` 이 같은 규칙으로 거른다. */
         [[nodiscard]] static bool isValidScope( string_view scope );
         /** @brief 분개 키 규칙(저장소 키 글자, 1..`LedgerConstant::kMaxJournalKeySize`, 앞뒤가 아닌 `/` 하나 이상)에 맞으면 true 입니다. */
         [[nodiscard]] static bool isValid( string_view journalKey );

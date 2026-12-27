@@ -26,10 +26,7 @@ namespace sw::editor
             static constexpr string_view kCommandLinePrefix = "  ";
         };
     } // namespace
-} // namespace sw::editor
 
-namespace sw::editor
-{
     EditorRemoteInspector::EditorRemoteInspector()
         : _client{ make_unique<DebugChannelClient>() }
         , _listObjectRow{}

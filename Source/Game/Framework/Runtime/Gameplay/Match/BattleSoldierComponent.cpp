@@ -2,12 +2,15 @@
 
 #include "Game/Framework/Runtime/Gameplay/Match/BattleSoldierComponent.h"
 
+#include "Core/Algorithm/NearestTracker.h"
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Time/TimeSeconds.h"
 
 #include "Engine/World/Object/Component/SceneComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
+#include "Engine/World/Object/GameObject/GameObjectManager.inl"
 #include "Engine/World/Object/GameObject/GameObjectManagerResolve.inl"
 #include "Engine/World/Object/GameObject/Tick/TickContext.h"
 #include "Engine/World/Object/Prefab/PrefabCache.h"
@@ -16,6 +19,7 @@
 #include "Game/Framework/Runtime/Gameplay/Inventory/InventoryComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Match/KillStreak.h"
 #include "Game/Framework/Runtime/Gameplay/Match/SquadSpawnMember.h"
+#include "Game/Framework/Runtime/World/Query/SpatialLayerUtil.h"
 
 namespace sw
 {
@@ -24,12 +28,32 @@ namespace sw
         constexpr const utf8* kBattleDamageKind = "bullet";
         /** @brief 분대원과 겹쳐 서지 않게 비켜서는 거리(m)입니다. */
         constexpr float32 kSquadSpawnOffset = 1.0f;
+
+        const SpatialGridLayerDesc kSoldierLayer{ "BattleSoldier", WorldPlane::XZ, 0 };
     } // namespace
 
     BattleSoldierComponent::BattleSoldierComponent( GameObject& owner )
         : Component{ owner }
         , _bHasOrder{ SW_FALSE }
     {
+    }
+
+    void BattleSoldierComponent::onRegister( GameObjectManager& manager )
+    {
+        Component::onRegister( manager );
+        SpatialLayerUtil::syncEntry( *this, kSoldierLayer, 0.0f, _spatialEntry );
+    }
+
+    void BattleSoldierComponent::onPostLoad()
+    {
+        Component::onPostLoad();
+        SpatialLayerUtil::syncEntry( *this, kSoldierLayer, 0.0f, _spatialEntry ); // 씬 컴포넌트가 뒤에 붙는 프리팹은 등록 때 자리가 없다
+    }
+
+    void BattleSoldierComponent::onUnregister( GameObjectManager& manager )
+    {
+        SpatialLayerUtil::removeEntry( manager, _spatialEntry );
+        Component::onUnregister( manager );
     }
 
     void BattleSoldierComponent::onBeginPlay()
@@ -94,23 +118,7 @@ namespace sw
         if ( pPreset == nullptr )
             return;
 
-        const float3            position = getPosition();
-        BattleSoldierComponent* pTarget  = nullptr;
-        float32                 nearest  = pPreset->_range;
-        manager.forEachActiveRegistered<BattleSoldierComponent>( _listSoldierScratch, [this, &position, &pTarget, &nearest]( BattleSoldierComponent& other )
-        {
-            if ( other._team == _team || other.isAlive() == false )
-                return;
-            float3 offset = other.getPosition() - position;
-            offset._y     = 0.0f;
-            if ( offset.getLength() <= nearest )
-            {
-                nearest = offset.getLength();
-                pTarget = &other;
-            }
-        } );
-
-        if ( pTarget != nullptr )
+        if ( BattleSoldierComponent* const pTarget = findNearest( manager, pPreset->_range, false ) )
         {
             if ( _fireWait.isActive() == false )
             {
@@ -121,7 +129,8 @@ namespace sw
         }
         if ( _bHasOrder == SW_FALSE )
             return;
-        float3 offset          = _orderPosition - position;
+        const float3 position  = getPosition();
+        float3       offset    = _orderPosition - position;
         offset._y              = 0.0f;
         const float32 distance = offset.getLength();
         if ( distance <= MathUtil::kCoarseEpsilon )
@@ -174,18 +183,7 @@ namespace sw
 
     void BattleSoldierComponent::advanceDowned( GameObjectManager& manager, GameSeconds stepTime )
     {
-        const float3 position = getPosition();
-        bool         bNear    = false;
-        manager.forEachActiveRegistered<BattleSoldierComponent>( _listSoldierScratch, [this, &position, &bNear]( BattleSoldierComponent& other )
-        {
-            const bool bAlly = &other != this && other._team == _team;
-            if ( bAlly == false || other.isAlive() == false )
-                return;
-            float3 offset = other.getPosition() - position;
-            offset._y     = 0.0f;
-            bNear         = bNear || offset.getLength() <= _reviveRadius;
-        } );
-        if ( bNear )
+        if ( findNearest( manager, _reviveRadius, true ) != nullptr )
             (void)_health.startRevive( 0 );
         else
             _health.stopRevive();
@@ -231,6 +229,12 @@ namespace sw
 
     void BattleSoldierComponent::respawn( GameObjectManager& manager )
     {
+        const GameSeconds stepTime{ kTickInterval.toSecondsFloat32() };
+        if ( _respawn.isWaitingAfter( stepTime ) )
+        {
+            (void)_respawn.update( stepTime, RespawnContext{} ); // 대기만 흐른다 — 분대 자리는 나올 걸음에만 모은다
+            return;
+        }
         vector<SquadSpawnMember> listSoldier;
         int32                    selfIndex = 0;
         manager.forEachActiveRegistered<BattleSoldierComponent>( _listSoldierScratch, [this, &listSoldier, &selfIndex]( BattleSoldierComponent& other )
@@ -266,10 +270,10 @@ namespace sw
         }
 
         RespawnContext context;
-        context._pSpawnPoints              = &listPoint;
-        context._pHealth                   = &_health;
-        context._team                      = _team;
-        const optional<RespawnSpawn> spawn = _respawn.update( GameSeconds{ kTickInterval.toSecondsFloat32() }, context );
+        context._pSpawnPoints               = &listPoint;
+        context._pHealth                    = &_health;
+        context._team                       = _team;
+        const optional<RespawnResult> spawn = _respawn.update( stepTime, context );
         if ( spawn.has_value() == false )
             return;
         setPosition( spawn->_position );
@@ -287,11 +291,7 @@ namespace sw
 
     HealthReading BattleSoldierComponent::getHealthReading() const
     {
-        HealthReading reading;
-        reading._health    = _health.getHealth();
-        reading._maxHealth = _health.getSettings()._maxHealth;
-        reading._bDead     = _health.isAlive() ? SW_FALSE : SW_TRUE;
-        return reading;
+        return HealthReading::fromState( _health );
     }
 
     bool BattleSoldierComponent::selectClass( const string& classID )
@@ -355,12 +355,23 @@ namespace sw
 
     const LoadoutPreset* BattleSoldierComponent::findPreset( const hashed_string& classID ) const
     {
-        for ( const LoadoutPreset& preset : _listPreset )
+        return VectorUtil::findBy<&LoadoutPreset::_id>( _listPreset, classID );
+    }
+
+    BattleSoldierComponent* BattleSoldierComponent::findNearest( const GameObjectManager& manager, float32 radius, bool bSameTeam )
+    {
+        const float3                                              position = getPosition();
+        NearestTracker<BattleSoldierComponent*, NearestTie::Last> nearest{ radius };
+        SpatialLayerUtil::collectNear( manager, kSoldierLayer, position, radius, _listNearScratch );
+        for ( Component* pKey : _listNearScratch )
         {
-            if ( preset._id == classID )
-                return &preset;
+            BattleSoldierComponent* pOther = static_cast<BattleSoldierComponent*>( pKey );
+            const bool              bPick  = pOther != this && ( pOther->_team == _team ) == bSameTeam && pOther->isAlive();
+            if ( bPick == false || pOther->isPendingDestroy() )
+                continue;
+            nearest.offer( float3::getHorizontalDistance( position, pOther->getPosition() ), pOther );
         }
-        return nullptr;
+        return nearest.getBest().value_or( nullptr );
     }
 
     float3 BattleSoldierComponent::getPosition() const

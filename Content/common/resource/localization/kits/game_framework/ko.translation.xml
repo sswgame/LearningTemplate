@@ -1,0 +1,173 @@
+<TranslationTable culture="ko">
+	<entries>
+		<entry key="Customization.Apply" text="적용" sourceHash="b8f855b49234b81b" />
+		<entry key="Customization.Cancel" text="취소" sourceHash="2ceb11be2290bb1b" />
+		<entry key="Customization.Channel" text="{name} ({channel})" sourceHash="500949dc60409416" />
+		<entry key="Customization.Mark.paint_war" text="전투 도색" sourceHash="126c726d3b32162d" />
+		<entry key="Customization.Mark.scar_cheek" text="흉터" sourceHash="21e9f224b686354c" />
+		<entry key="Customization.Mark.tattoo_rose" text="문신" sourceHash="ef9aab61e7cde7ec" />
+		<entry key="Customization.MarkField.Angle" text="각도" sourceHash="680f40383a02e993" />
+		<entry key="Customization.MarkField.Size" text="크기" sourceHash="3d7870c8fb427291" />
+		<entry key="Customization.MarkField.U" text="가로 위치" sourceHash="029be3195912d990" />
+		<entry key="Customization.MarkField.V" text="세로 위치" sourceHash="7415045a60252069" />
+		<entry key="Customization.Option.Bare" text="두건 없음" sourceHash="4134e923aaef0134" />
+		<entry key="Customization.Option.Bearded" text="수염" sourceHash="5c87309cd799a09c" />
+		<entry key="Customization.Option.Bright" text="밝은 목소리" sourceHash="9e34794bcfdc6665" />
+		<entry key="Customization.Option.Buns" text="쪽머리" sourceHash="2a5edca7e46bd6ab" />
+		<entry key="Customization.Option.Buzzed" text="삭발" sourceHash="4e8b4f9ff9eeb89d" />
+		<entry key="Customization.Option.Deep" text="낮은 목소리" sourceHash="d057077343d05c0f" />
+		<entry key="Customization.Option.Default" text="기본" sourceHash="11326fd2590f4e5e" />
+		<entry key="Customization.Option.Heterochromia" text="오드아이" sourceHash="a8b8ad6aa8499cff" />
+		<entry key="Customization.Option.Hooded" text="두건 착용" sourceHash="ad46e5507e2f8e6c" />
+		<entry key="Customization.Option.Long" text="긴 머리" sourceHash="4efbcab48a433013" />
+		<entry key="Customization.Option.Natural" text="원래 색" sourceHash="6be9a291653c4f76" />
+		<entry key="Customization.Option.None" text="없음" sourceHash="669b18c6d2d9c95b" />
+		<entry key="Customization.Option.Off" text="끔" sourceHash="302cbb19bf9a174a" />
+		<entry key="Customization.Option.On" text="켬" sourceHash="091d5807b5b33550" />
+		<entry key="Customization.Option.Peasant" text="평민 옷" sourceHash="10c46ff6c3d1885f" />
+		<entry key="Customization.Option.Pointed" text="뾰족한 귀" sourceHash="d1f46546395d7fe8" />
+		<entry key="Customization.Option.Ranger" text="레인저 장비" sourceHash="48f28765b9c4ebb3" />
+		<entry key="Customization.Option.Rough" text="거친 목소리" sourceHash="43d3f5a8262230ee" />
+		<entry key="Customization.Option.Round" text="둥근 귀" sourceHash="43f1ffa8263b3f7b" />
+		<entry key="Customization.Option.SimpleParted" text="가르마" sourceHash="9fced944308ef45b" />
+		<entry key="Customization.Option.Straight" text="곧은 뿔" sourceHash="3e7128a7a1d72507" />
+		<entry key="Customization.Option.Swept" text="뒤로 휜 뿔" sourceHash="848bc508cf5e39ba" />
+		<entry key="Customization.Option.Thick" text="굵은 꼬리" sourceHash="ce673bd8e450b5ae" />
+		<entry key="Customization.Option.Thin" text="가는 꼬리" sourceHash="5015a8fb33b98872" />
+		<entry key="Customization.Option.Tinted" text="색 바꿈" sourceHash="30750adbfe031e9d" />
+		<entry key="Customization.Param.ArmLength" text="팔 길이" sourceHash="306d9d9f5bc0c53f" />
+		<entry key="Customization.Param.DyeBoots" text="신발 염색" sourceHash="b4caf3d2f136c867" />
+		<entry key="Customization.Param.DyeCloth" text="천 염색" sourceHash="7e464ffcf235fb25" />
+		<entry key="Customization.Param.DyeLeather" text="가죽 염색" sourceHash="9e11ddbd8cc2a04c" />
+		<entry key="Customization.Param.DyeLegs" text="하의 염색" sourceHash="4cd5230fa73e8226" />
+		<entry key="Customization.Param.DyeMetal" text="금속 염색" sourceHash="cb383662df604a6a" />
+		<entry key="Customization.Param.DyeTop" text="상의 염색" sourceHash="afb110a848b3caea" />
+		<entry key="Customization.Param.DyeTrim" text="장식 염색" sourceHash="ff0f53e10c822a4b" />
+		<entry key="Customization.Param.Dyed" text="옷 염색" sourceHash="f5dfda859b0fa669" />
+		<entry key="Customization.Param.Ears" text="귀" sourceHash="4840986c1ccf4b40" />
+		<entry key="Customization.Param.EyeColor" text="눈 색 방식" sourceHash="4a5aba7d8bc2a6f1" />
+		<entry key="Customization.Param.Hair" text="머리 모양" sourceHash="e949dad5c58552ca" />
+		<entry key="Customization.Param.HairHighlight" text="하이라이트 색" sourceHash="18e43a0e607f8c18" />
+		<entry key="Customization.Param.HairHighlightAmount" text="하이라이트 세기" sourceHash="076db5ec52b0efc9" />
+		<entry key="Customization.Param.HairLength" text="머리 길이" sourceHash="58bd9509d6ebafb3" />
+		<entry key="Customization.Param.HairRoot" text="뿌리 색" sourceHash="621e2cf7f5a0d1ce" />
+		<entry key="Customization.Param.HairTip" text="끝 색" sourceHash="5176c4cfdd6e8201" />
+		<entry key="Customization.Param.Hood" text="두건" sourceHash="6ac1e9d87fe5d953" />
+		<entry key="Customization.Param.Horns" text="뿔" sourceHash="f01885e1af3937c9" />
+		<entry key="Customization.Param.IrisColor" text="눈동자 색" sourceHash="fc9928e57d247505" />
+		<entry key="Customization.Param.IrisColorRight" text="오른눈 색" sourceHash="548b6e169174191f" />
+		<entry key="Customization.Param.LegLength" text="다리 길이" sourceHash="cddd46cbe7ea4785" />
+		<entry key="Customization.Param.Outfit" text="옷" sourceHash="543eb50c70878166" />
+		<entry key="Customization.Param.ShoulderWidth" text="어깨 너비" sourceHash="b07ce10ab469c549" />
+		<entry key="Customization.Param.Tail" text="꼬리" sourceHash="03da57fb09094b03" />
+		<entry key="Customization.Param.Voice" text="목소리" sourceHash="47a9f592c61daa59" />
+		<entry key="Customization.Swatch" text="색 {index} / {count}" sourceHash="ad4622f48fd7ec08" />
+		<entry key="Customization.Title" text="옷장" sourceHash="f4205e28703caee5" />
+		<entry key="Enum.EnhanceResult.Destroyed" text="장비가 부서졌습니다." sourceHash="b6b85422a005ae61" />
+		<entry key="Enum.EnhanceResult.Downgraded"
+		       text="강화에 실패해 단계가 내려갔습니다."
+		       sourceHash="d1395029f0bad096" />
+		<entry key="Enum.EnhanceResult.Kept"
+		       text="강화에 실패했습니다. 단계는 그대로입니다."
+		       sourceHash="25e6fccce85d11f8" />
+		<entry key="Enum.EnhanceResult.None" text="강화한 적이 없습니다." sourceHash="5f2e05dab794c0e8" />
+		<entry key="Enum.EnhanceResult.Success" text="강화에 성공했습니다." sourceHash="de612b5bd2a0f0b2" />
+		<entry key="Enum.HeistHireResult.AlreadyHired" text="이미 고용했습니다." sourceHash="5512fdf913413725" />
+		<entry key="Enum.HeistHireResult.Hired" text="고용했습니다." sourceHash="a70a7c3a5f7fe5b5" />
+		<entry key="Enum.HeistHireResult.NotEnoughMoney"
+		       text="고용할 돈이 모자랍니다."
+		       sourceHash="5028365ad49c4107" />
+		<entry key="Enum.HeistHireResult.RoleTaken" text="그 역할은 이미 찼습니다." sourceHash="72624fedecbe4e72" />
+		<entry key="Enum.HeistHireResult.ShareOverLimit"
+		       text="일행의 몫이 상한을 넘습니다."
+		       sourceHash="cb1f694150c6be7a" />
+		<entry key="Enum.HeistHireResult.UnknownMember"
+		       text="이 일에 없는 동료입니다."
+		       sourceHash="49f7415d8076ce3e" />
+		<entry key="Enum.InventoryCommandResult.EmptySlot" text="빈 칸입니다." sourceHash="b56cc9d513099dfd" />
+		<entry key="Enum.InventoryCommandResult.InvalidCount"
+		       text="그 수량은 안 됩니다."
+		       sourceHash="e710ff918fd580da" />
+		<entry key="Enum.InventoryCommandResult.InvalidSlot"
+		       text="그 칸에는 넣을 수 없습니다."
+		       sourceHash="af46c51eb2b0ce83" />
+		<entry key="Enum.InventoryCommandResult.NoRoom" text="가방이 가득 찼습니다." sourceHash="3034de0a57eb2551" />
+		<entry key="Enum.InventoryCommandResult.NotUsable" text="사용할 수 없습니다." sourceHash="fee7c8ce0b060e74" />
+		<entry key="Enum.InventoryCommandResult.Ok" text="완료했습니다." sourceHash="7301570d0bb8fc6d" />
+		<entry key="Enum.InventoryCommandResult.Refused"
+		       text="그 자리에는 장착할 수 없습니다."
+		       sourceHash="e65da3e12aa85757" />
+		<entry key="Enum.MountGait.Canter" text="구보" sourceHash="8ddeb8be59f30f00" />
+		<entry key="Enum.MountGait.Gallop" text="질주" sourceHash="5080657618a7ac4a" />
+		<entry key="Enum.MountGait.Idle" text="서 있음" sourceHash="989261d5eefc4735" />
+		<entry key="Enum.MountGait.Trot" text="속보" sourceHash="85c8a4fb52a15fd0" />
+		<entry key="Enum.MountGait.Walk" text="평보" sourceHash="8904bd022d8e7e10" />
+		<entry key="Enum.ServerState.Draining" text="비우는 중" sourceHash="445341bdde0ebac7" />
+		<entry key="Enum.ServerState.Maintenance" text="점검 중" sourceHash="9e7f28b2e900e4a0" />
+		<entry key="Enum.ServerState.Open" text="열림" sourceHash="f84f97b4633670e9" />
+		<entry key="Enum.ServerState.Starting" text="시작 중" sourceHash="44c11cb1fc7fca39" />
+		<entry key="Enum.ShopPurchaseStatus.AgeRestricted"
+		       text="연령 제한으로 이용할 수 없습니다."
+		       sourceHash="04f14cd365c5c6bc" />
+		<entry key="Enum.ShopPurchaseStatus.Busy"
+		       text="구매가 아직 진행 중입니다."
+		       sourceHash="839e3be6e938c8ed" />
+		<entry key="Enum.ShopPurchaseStatus.LimitReached"
+		       text="더 이상 구매할 수 없습니다."
+		       sourceHash="90b45ac5c64d58fe" />
+		<entry key="Enum.ShopPurchaseStatus.NoRoom" text="가방이 가득 찼습니다." sourceHash="3034de0a57eb2551" />
+		<entry key="Enum.ShopPurchaseStatus.NotEnoughMoney" text="돈이 부족합니다." sourceHash="7d5f2b96ea36e02c" />
+		<entry key="Enum.ShopPurchaseStatus.OutOfStock" text="품절입니다." sourceHash="53429c9af9f7338b" />
+		<entry key="Enum.ShopPurchaseStatus.Rejected"
+		       text="지금은 구매할 수 없습니다."
+		       sourceHash="cc4a444b068922aa" />
+		<entry key="Enum.ShopPurchaseStatus.ServerError"
+		       text="상점에 연결하지 못했습니다. 지갑에는 서버가 가진 값이 보입니다."
+		       sourceHash="7894b59a4b718b86" />
+		<entry key="Enum.ShopPurchaseStatus.Succeeded" text="구매했습니다." sourceHash="7eba7cbbd2693250" />
+		<entry key="Enum.ShopPurchaseStatus.Unverified"
+		       text="구매 응답이 맞지 않아 지갑을 새로 고쳤습니다."
+		       sourceHash="ccfce3ecd112ddfe" />
+		<entry key="Heist.HireJobDone" text="이미 끝난 일입니다." sourceHash="525eb422cd972d75" />
+		<entry key="Inventory.DisassembleAccept" text="분해" sourceHash="5599ca84202a31af" />
+		<entry key="Inventory.DisassembleCancel" text="그대로 두기" sourceHash="d60a7dde73859828" />
+		<entry key="Inventory.DisassembleMessage"
+		       text="아이템이 재료가 됩니다. 되돌릴 수 없습니다."
+		       sourceHash="649398f90dfd46ac" />
+		<entry key="Inventory.DisassembleTitle" text="아이템을 분해할까요?" sourceHash="63bd45a14ee71a73" />
+		<entry key="Inventory.DropTitle" text="몇 개를 버릴까요?" sourceHash="5851b629b00886c2" />
+		<entry key="Inventory.EnhanceChance" text="강화 성공 확률: {percent}%" sourceHash="7360901011b40101" />
+		<entry key="Inventory.EquipLine" text="{slot}: {item}" sourceHash="49a515e2a7dc7316" />
+		<entry key="Inventory.ItemCount" text="{item} x{count}" sourceHash="35b4cb38ae71afeb" />
+		<entry key="Inventory.Picked" text="놓을 곳을 고르세요." sourceHash="76033ca89d70f4b0" />
+		<entry key="Inventory.RerollLock" text="앞의 {count} 줄을 잠금" sourceHash="42947127cec1f44d" />
+		<entry key="Inventory.SplitTitle" text="몇 개를 나눌까요?" sourceHash="009e2ff8de6bc491" />
+		<entry key="Inventory.StatLine" text="{stat} {value}" sourceHash="ed0016c573032a8a" />
+		<entry key="Notification.GameSaved" text="게임을 저장했습니다" sourceHash="820b2b70b4c9f0c4" />
+		<entry key="ReplayBar.Pause" text="일시정지" sourceHash="061cc20e3432dead" />
+		<entry key="ReplayBar.Play" text="재생" sourceHash="cd105819b5a10243" />
+		<entry key="SaveGame.LoadFailedMessage"
+		       text="저장한 게임을 불러오지 못했습니다. 다시 시도하거나 지금 자리에 머무르세요."
+		       sourceHash="1fb3e376c989cf8a" />
+		<entry key="SaveGame.LoadFailedTitle" text="불러오기 실패" sourceHash="6b42d98464d12106" />
+		<entry key="SaveGame.SaveFailedMessage"
+		       text="게임을 저장하지 못했습니다. 다시 시도하거나 저장하지 않고 계속하세요."
+		       sourceHash="f0f3bf3daa3561bd" />
+		<entry key="SaveGame.SaveFailedTitle" text="저장 실패" sourceHash="9d65377afdfb1d2d" />
+		<entry key="SceneLoad.FailedMessage"
+		       text="장면을 열지 못했습니다. 다시 시도하거나 지금 자리에 머무르세요."
+		       sourceHash="2422111a96377ee9" />
+		<entry key="SceneLoad.FailedTitle" text="불러오기 실패" sourceHash="3b0d43abf06f4ac4" />
+		<entry key="SceneLoad.Retry" text="다시 시도" sourceHash="8cdcbe65c5e46f7a" />
+		<entry key="Shop.BalanceLine" text="{amount} {currency}" sourceHash="cc7c013f5ab43d0a" />
+		<entry key="Shop.ConfirmAccept" text="구매" sourceHash="166a4319b11387ab" />
+		<entry key="Shop.ConfirmCancel" text="취소" sourceHash="2ceb11be2290bb1b" />
+		<entry key="Shop.ConfirmMessage"
+		       text="{item}을(를) {price} {currency}에 구매할까요?"
+		       sourceHash="ea9754ab6e1a7ebc" />
+		<entry key="Shop.ConfirmTitle" text="구매 확인" sourceHash="e3d3f829c35e7d0a" />
+		<entry key="Shop.OfferRow" text="{item}  {price} {currency}" sourceHash="fb8403757162871e" />
+		<entry key="Shop.OfferRowStock" text="{offer}  ({stock})" sourceHash="97981f7eb4dc983a" />
+		<entry key="Shop.Purchasing" text="구매 중..." sourceHash="4c1549e91d83c479" />
+	</entries>
+</TranslationTable>

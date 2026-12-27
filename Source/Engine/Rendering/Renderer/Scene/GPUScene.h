@@ -21,15 +21,16 @@
 #include "Engine/Rendering/Renderer/Scene/GPUInstanceMotionHistory.h"
 #include "Engine/Rendering/Renderer/Scene/GPUMeshBatchBinding.h"
 #include "Engine/Rendering/Renderer/Scene/GPUMeshVertexPool.h"
+#include "Engine/Rendering/Renderer/Scene/GPUMeshletCulling.h"
 #include "Engine/Rendering/Renderer/Scene/GPUSceneSlotBuffer.h"
 #include "Engine/Rendering/Renderer/Scene/GPUSceneSnapshot.h"
 
-#include "batch_data.hlsli"
-#include "binding/binding_slots.hlsli"
+#include "shared/binding/binding_slots.hlsli"
+#include "shared/common/batch_data.hlsli"
 
 namespace sw
 {
-    class GPUMeshMorphPool;
+    class GPUDeformPool;
     class GPUVertexAnimationPool;
     class IRHICommandList;
     class IRHIDevice;
@@ -151,10 +152,7 @@ namespace sw
             }
         }
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 배치의 가시 목록 정렬 방식입니다.
      * @details 컬링이 압축을 하면 슬롯 번호가 원자 연산의 완료 순서로 정해진다. 불투명은 상관없지만
@@ -177,7 +175,7 @@ namespace sw
 
     /** @brief 다단 정렬(instance_sort.hlsl 의 `SW_SORT_MULTI_PASS`)의 단계 종류입니다. 값은 셰이더의 kSortStage* 와 같은 정의(binding_slots.hlsli)다. */
     ENUM()
-    enum class GPUSortStageKind : uint32
+    enum class GPUSortStepKind : uint32
     {
         Block    = SW_SORT_STAGE_BLOCK,    ///< 블록(`kGPUSortMaxElements` 칸)마다 그룹공유 정렬
         Flip     = SW_SORT_STAGE_FLIP,     ///< 블록 합치기의 첫 비교(뒤 절반을 뒤집어 견준다)
@@ -187,11 +185,11 @@ namespace sw
     };
 
     /** @brief 다단 정렬의 디스패치 하나입니다. */
-    struct GPUSortStage
+    struct GPUSortStep
     {
-        GPUSortStageKind _kind{ GPUSortStageKind::Block };
-        uint32           _span{ 0 };        ///< 뒤집기의 블록 칸 수 · 펼치기의 거리
-        uint32           _threadCount{ 0 }; ///< 디스패치 스레드 수(그룹 크기의 배수가 아니면 올림한다 — 셰이더가 개수 밖을 건너뛴다)
+        GPUSortStepKind _kind{ GPUSortStepKind::Block };
+        uint32          _span{ 0 };        ///< 뒤집기의 블록 칸 수 · 펼치기의 거리
+        uint32          _threadCount{ 0 }; ///< 디스패치 스레드 수(그룹 크기의 배수가 아니면 올림한다 — 셰이더가 개수 밖을 건너뛴다)
     };
 
     /**
@@ -200,10 +198,7 @@ namespace sw
      *          칸은 셰이더와 함께 컴파일하는 `BatchData`(batch_data.hlsli) 하나에 적는다.
      */
     using GPUBatchInfo = shadermath::BatchData;
-} // namespace sw
 
-namespace sw
-{
     /// @brief 머티리얼 그룹의 GPU 버퍼입니다. RT 가 소유하며, 셰이더 경로를 키로 스냅샷을 넘어 재사용합니다.
     struct GPUMaterialGroupBuffer
     {
@@ -213,10 +208,7 @@ namespace sw
         /** @brief 원소마다 마지막으로 올린 사본입니다(`_lastBytes` 와 같은 번호). 사본은 바뀌면 새 객체라(`MaterialRenderBinding`) 포인터가 같으면 바이트도 같다 — 붙들어 두어 주소가 다시 쓰이지 않는다. */
         vector<shared_ptr<const MaterialRenderSnapshot>> _listUploadedData;
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class GPUScene
      * @brief 렌더 스레드가 영속적으로 소유하는 씬 GPU 상태입니다. 매 프레임 패킷의 스냅샷을 받아(`applyCPUSnapshot`) 올립니다(`upload`).
@@ -349,7 +341,7 @@ namespace sw
          * @details GT 는 GPU 풀을 모른다(스냅샷 소유 규칙). 그래서 RT 가 프레임마다 채운다.
          *          세 목록(불투명, 투명, 전체)이 같은 배치를 따로 가지고 있으므로 모두 채워야 한다.
          */
-        void assignMorphBases( const GPUMeshMorphPool& pool );
+        void assignMorphBases( const GPUDeformPool& pool );
         /** @brief 배치마다 정점 애니메이션(VAT) 테이블의 첫 원소를 기록합니다. `assignMorphBases` 와 같은 방식으로 세 목록 모두에 적용합니다. */
         void assignVertexAnimationBases( const GPUVertexAnimationPool& pool );
         /** @brief 이번 프레임 VAT 시계(초)입니다. 스냅샷에 실려 온 게임 스레드의 군중 시계입니다. */
@@ -430,7 +422,7 @@ namespace sw
          * @brief 인스턴스 @p count 개짜리 배치를 정렬하는 단계를 차례로 적습니다(블록 정렬 → 블록을 두 배씩 합치기 → 차례를 칸으로). 앞 내용은 지운다.
          * @details 비교가 모두 오름차순인 바이토닉이라 개수 뒤의 칸을 무한대로 보고 건너뛰면 된다. 단계 사이에는 가시 목록의 UAV 배리어가 필요하다.
          */
-        static void collectSortStages( uint32 count, vector<GPUSortStage>& outListStage );
+        static void collectSortStages( uint32 count, vector<GPUSortStep>& outListStage );
         /** @brief 인스턴스 슬롯 스트림 정점 버퍼(슬롯 1)를 반환합니다. 0이면 아직 없습니다. */
         RHIBufferHandle getInstanceSlotStream() const { return _instanceSlotStream._buffer; }
         /**
@@ -439,6 +431,14 @@ namespace sw
          *          처리하는 것이다(binding.hlsli MorphPool::computeElement 의 API 차이 참고).
          */
         void setVertexPoolEnabled( bool bEnabled );
+        /** @brief meshlet 컬링을 쓸지 정합니다(설정 `gv_meshletCulling`). 일은 GPU 가 개수를 만들고 개수 버퍼 간접 드로우가 있을 때만 생깁니다. */
+        void setMeshletCulling( bool bEnabled );
+        /** @brief 이번 배치 표의 meshlet 컬링 일입니다. 일이 있는 배치는 `GPUMeshBatchBinding::_meshletJob` 이 그 번호를 가리킨다. */
+        const GPUMeshletCulling& getMeshletCulling() const { return _meshletCulling; }
+        /** @brief 모은 meshlet 구조 버퍼입니다(`meshlet_cull.hlsl` `g_Meshlets`). */
+        const RHIStructuredBuffer& getMeshletBuffer() const { return _meshletBuffer; }
+        /** @brief 간접 인자 버퍼에서 meshlet 뷰 @p meshletView 의 인자 구간이 시작하는 원소입니다(모든 슬롯 구간 뒤에 뷰 차례로 붙는다 — `GPUMeshletCulling::kViewCount`). */
+        uint32 getMeshletArgsBase( uint32 meshletView ) const { return _cullLayout.getArgsCount() + meshletView * _meshletCulling.getArgsCount(); }
         /**
          * @brief 간접 인자의 인스턴스 개수를 CPU 가 채울지, 컴퓨트가 만들지 정합니다.
          * @details true 면 배치 표가 바뀐 업로드에서 개수를 0으로 올리고, 그 뒤 프레임마다의 0 되돌리기는 컬링 앞의 GPU 커널이 한다(CPU 는 올리지 않는다).
@@ -448,7 +448,7 @@ namespace sw
         void setIndirectCountsFilledByGPU( bool bByGPU );
         /**
          * @brief GPU 가 개수를 맡지 못하게 된 업로드(컬링 뷰 버퍼를 다 갖추지 못함)에서 인자를 CPU 개수로 다시 올립니다.
-         * @details GPU 가 개수를 맡는 동안의 프레임마다 되돌리기는 CPU 가 하지 않는다 — 컬링 앞의 GPU 커널(`RenderPassKind::IndirectArgsReset`)이 한다.
+         * @details GPU 가 개수를 맡는 동안의 프레임마다 되돌리기는 CPU 가 하지 않는다 — 컬링 앞의 GPU 커널(`IndirectArgsReset`)이 한다.
          * @return 올릴 것이 없으면 `Accepted`, 인자 버퍼가 없으면 `Rejected`, 그 밖에는 갱신 결과입니다. `Accepted` 가 아니면 `upload` 가 표를 더티로 남긴다.
          */
         [[nodiscard]] RHISubmitResult uploadCPUIndirectCounts( IRHIDevice* pDevice );
@@ -476,7 +476,7 @@ namespace sw
         /** @brief 인스턴스 버퍼가 GPU 에 올라갔는지 반환합니다. */
         bool isUploaded() const { return _instances._buffer != nullptr; }
         /**
-         * @brief 인스턴스마다의 지난 월드 행렬 버퍼(g_SwPrevInstanceWorlds, t15 — 인스턴스 번호 순서, 원소 `float4x4`)입니다. 화면 속도의 지난 위치를 만든다.
+         * @brief 인스턴스마다의 지난 월드 행렬 버퍼(g_SwPreviousInstanceWorlds, t15 — 인스턴스 번호 순서, 원소 `float4x4`)입니다. 화면 속도의 지난 위치를 만든다.
          * @details 기록이 없는 칸은 모두 0(`GPUInstanceMotionHistory::isNoHistory`)이고 셰이더가 이번 행렬로 읽는다. 버퍼가 없으면 0 입니다.
          */
         const RHIStructuredBuffer& getPreviousInstanceWorldBuffer() const { return _previousInstanceWorlds; }
@@ -491,6 +491,8 @@ namespace sw
         bool hasDistortionBatches() const { return _bDistortionBatches != SW_FALSE; }
         /** @brief 배치 가운데 굴절 머티리얼(`kMaterialRefractionDefine` — 물 · 유리)이 있으면 true 입니다. 없으면 반투명 패스가 장면 색 · 깊이 사본을 필요로 하지 않는다. `hasDistortionBatches` 와 같은 때 정한다. */
         bool hasRefractionBatches() const { return _bRefractionBatches != SW_FALSE; }
+        /** @brief 배치 가운데 순서 무관 반투명 머티리얼(`kMaterialOrderIndependentDefine`)이 있으면 true 입니다. 없으면 가중 누적 · 합성이 돌지 않는다. `hasDistortionBatches` 와 같은 때 정한다. */
+        bool hasOrderIndependentBatches() const { return _bOrderIndependentBatches != SW_FALSE; }
         /**
          * @brief 굴절 · 왜곡 머티리얼 배치의 번호(`getAllBatches` 순서 = 간접 인자 번호)와 종류입니다. `hasDistortionBatches` 와 같은 때 정한다.
          * @details 주 시점 컬링이 그 배치를 그렸는지 몇 프레임 늦게 되읽어 보이지 않는 동안 그 패스를 뺀다(`PassVisibilityReadback`).
@@ -534,7 +536,7 @@ namespace sw
          */
         void uploadMaterialGroups( const RHIUploadPhase& phase );
         /**
-         * @brief 그룹의 원소 stride 를 셰이더 리플렉션이 준 구조버퍼 원소 크기에서 구합니다. 같은 셰이더의 머티리얼은 같은 stride 를 가지고, 다르면 가장 큰 것을 씁니다.
+         * @brief 그룹의 원소 stride 를 셰이더 리플렉션이 준 구조버퍼 원소 크기에서 구합니다. 그룹은 stride 별로 나뉘며, 핫 리로드로 어긋나면 가장 큰 것을 씁니다.
          * @return 올릴 원소가 없으면 0 입니다.
          */
         static uint32 computeMaterialGroupStride( const GPUMaterialGroup& group );
@@ -576,6 +578,15 @@ namespace sw
          * @return 버퍼를 못 만들었으면 `Rejected`, 아니면 업로드 결과입니다. `Accepted` 가 아니면 `upload` 가 표를 더티로 남긴다.
          */
         [[nodiscard]] RHISubmitResult uploadIndirectArgs( const RHIUploadPhase& phase, uint32 argsCount );
+        /**
+         * @brief meshlet 컬링의 일을 지금 배치 표로 다시 정하고 meshlet 버퍼를 올립니다(배치 표를 올릴 때, 인자를 올리기 전).
+         * @return 버퍼를 못 만들었으면 `Rejected`(일을 비운다), 아니면 업로드 결과입니다.
+         */
+        [[nodiscard]] RHISubmitResult rebuildMeshletJobs( const RHIUploadPhase& phase );
+        /** @brief 배치 값에 일 번호를 다시 적습니다. 스냅샷마다 배치 값을 새로 깔므로 `upload` 마다 부른다. */
+        void applyMeshletJobs();
+        /** @brief 배치 @p batchIndex 를 meshlet 단위로 걸러도 되는지입니다(불투명 · 정적 · 머티리얼 define · 올라간 meshlet). */
+        bool isMeshletBatch( uint32 batchIndex ) const;
         /** @brief 한 슬롯의 인자(`_listScratchIndirectCommand`)를 슬롯 수만큼 이어 `_listScratchSlotArgs` 에 깝니다. GPU 가 개수를 채우면 시작 인스턴스에 슬롯의 가시 구간 시작을 더한다. */
         void fillSlotArgs();
         /** @brief 컬링이 없는 길이면 슬롯별 목록(`_cpuFiltered`)을 다시 거르고 올립니다. GPU 가 개수를 채우면 비운다(그 길은 컬링이 거른다). */
@@ -605,8 +616,8 @@ namespace sw
          * @details 예전에는 받은 배치 사본에 덧썼다 — 프레임마다 새 사본이 왔으므로 다시 까는 것이 같은 수명이다.
          */
         vector<GPUMeshBatchBinding> _listBatchBinding;
-        /// @brief 셰이더 경로에서 머티리얼 데이터 GPU 버퍼를 찾는 맵입니다(RT 영속, 스냅샷 교체와 무관).
-        unordered_map<string, GPUMaterialGroupBuffer> _mapMaterialGroupBuffer;
+        /// @brief 그룹 버퍼 열쇠(`GPUMaterialGroup::_bufferKey`)에서 머티리얼 데이터 GPU 버퍼를 찾는 맵입니다(RT 영속, 스냅샷 교체와 무관).
+        unordered_map<uint64, GPUMaterialGroupBuffer> _mapMaterialGroupBuffer;
         vector<uint8>                                 _listMaterialScratch;
         vector<RHIBufferCopyRegion>                   _listMaterialRegionScratch;
         vector<ResolvedGroup>                         _listResolvedGroupScratch;
@@ -663,6 +674,11 @@ namespace sw
         /// @brief 컬링이 없는 길에서 슬롯의 패스 · 레이어가 바뀌어 다음 업로드가 목록을 다시 걸러야 하면 1 입니다.
         uint8               _bCPUFilteredListsDirty{ SW_TRUE };
         RHIStructuredBuffer _batchInfo;
+        GPUMeshletCulling   _meshletCulling; ///< `rebuildMeshletJobs`
+        RHIStructuredBuffer _meshletBuffer;  ///< `_meshletCulling.getMeshlets` 를 올린 버퍼
+        uint8               _bMeshletCulling{ SW_FALSE };
+        /// @brief meshlet 을 아직 못 올린 대상 배치가 있으면 1 입니다(업로드 큐가 올리는 중). 다음 `upload` 가 배치 표를 다시 짓는다.
+        uint8 _bMeshletPending{ SW_FALSE };
         /**
          * @brief 씬 메시 정점을 모은 풀입니다(RT 소유) — 정점 형식마다 하나(속성 원소 크기가 다르다). 배치는 자기 형식의 풀 버퍼와 자기 시작 오프셋으로 그립니다.
          * @details 메시 집합이 바뀔 때만 다시 만든다. 풀에 들어가지 못한 메시는 자기 정점 버퍼로 그린다(멀티 드로우로는 묶이지 않는다).
@@ -704,5 +720,7 @@ namespace sw
         uint8 _bDistortionBatches{ SW_FALSE };
         /// @brief 배치에 굴절 머티리얼이 있는지입니다(`hasRefractionBatches`).
         uint8 _bRefractionBatches{ SW_FALSE };
+        /// @brief 배치에 순서 무관 반투명 머티리얼이 있는지입니다(`hasOrderIndependentBatches`).
+        uint8 _bOrderIndependentBatches{ SW_FALSE };
     };
 } // namespace sw

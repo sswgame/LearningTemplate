@@ -15,6 +15,7 @@
 #include "Core/Delegate/Delegate.h"
 #include "Core/Log/LogRecord.h"
 #include "Core/Serialization/BitWriter.h"
+#include "Core/Time/IClock.h"
 #include "Core/Time/TimePoint.h"
 
 #include "Foundation/Network/Message/StreamFrameDecoder.h"
@@ -23,13 +24,9 @@
 
 namespace sw
 {
-    class IClock;
     class NetRequestServer;
     class StreamMessageEndpoint;
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 멱등 키가 있는 요청의 응답을 서버가 기억할지입니다. 기억하면 같은 키의 재시도는 처리기를 거치지 않고 그 응답을 받는다.
      * @details 결과가 "같은 키로 다시 시도하라"(대기 · 충돌 · 일시 장애)면 기억하지 않는다 — 기억하면 재시도가 영원히 같은 답을 받는다. Stripe 멱등 키가 재시도할 오류를 저장하지 않는 것과 같다(기억에 의존).
@@ -54,22 +51,16 @@ namespace sw
         Malformed        = 6, ///< 요청 헤더가 깨졌다.
         Overloaded       = 7, ///< 서버의 진행 중 요청이 상한을 넘었다.
         TooLarge         = 8, ///< 요청이나 응답이 프레임 상한(`StreamEndpointDesc::_maxFrameBodySize`)을 넘어 보내지 못했다. 연결은 그대로다.
-        Count
+        Count,
     };
-} // namespace sw
 
-namespace sw
-{
     struct NetRequestParams
     {
         Duration          _timeout{ Duration::fromSeconds( 10 ) }; ///< 클라이언트 시한. 서버에도 남은 시간을 실어 보낸다(와이어는 밀리초).
         NetIdempotencyKey _idempotencyKey{};                       ///< 상태를 바꾸는 요청(거래, 구매)은 반드시 채운다.
         LogTraceID        _traceID{};                              ///< 요청 추적 ID. 비어 있으면 보내는 스레드의 로그 컨텍스트(`LogContext::getCurrent`) 값을 싣는다.
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 받은 응답입니다. 본문은 콜백이 도는 동안만 유효합니다. */
     struct NetResponse
     {
@@ -79,10 +70,7 @@ namespace sw
         uint16           _method{ 0 };
         NetRequestStatus _status{ NetRequestStatus::Ok };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 서버가 처리 중인 요청 하나를 가리키는 토큰입니다. 나중에(비동기 처리나 DB 호출 뒤) `respond` 할 때 씁니다. */
     struct NetRequestToken
     {
@@ -91,10 +79,7 @@ namespace sw
         uint32                 _serial{ 0 }; ///< 서버 안의 일련번호. 같은 요청 ID를 다시 쓴 연결과 섞이지 않게 한다.
         uint16                 _method{ 0 };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 서버 처리기에 넘기는 요청입니다. 본문은 콜백이 도는 동안만 유효합니다. */
     struct NetRequestContext
     {
@@ -106,10 +91,7 @@ namespace sw
         const uint8*         _pBody{ nullptr };
         int32                _bodySize{ 0 };
     };
-} // namespace sw
 
-namespace sw
-{
     struct NetRequestServerDesc
     {
         int32 _maxInFlightPerConnection{ 64 }; ///< 진행 중인 요청이 이 수를 넘으면 Overloaded 로 응답한다.
@@ -122,19 +104,13 @@ namespace sw
         Duration _idempotencyTTL{ Duration::fromSeconds( 600 ) };    ///< 응답을 기억하는 시간. 재접속과 재시도 윈도우보다 길게 잡는다.
         Duration _maxRequestTimeout{ Duration::fromSeconds( 300 ) }; ///< 클라이언트가 요청 머리에 적을 수 있는 시한 상한. 넘으면 Malformed 로 답한다(gRPC 서버의 deadline 상한 자리)
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 서버의 메서드 처리 함수입니다(`NetRequestServer::registerMethod`). 요청 하나를 처리한다 — 바로 `respond` 하거나, 토큰을 보관했다가 나중에
      *        한 번만 `respond` 한다. 어떤 잠금도 잡지 않은 채 불린다. 주인은 메서드를 등록한 동안 살아 있어야 한다.
      */
     using NetRequestFunction = Delegate<void( NetRequestServer& server, const NetRequestContext& context )>;
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class NetRequestClient
      * @brief 요청을 보내고, 응답, 시한, 취소, 연결 끊김, 과부하를 콜백 하나로 정확히 한 번 알립니다.
@@ -154,7 +130,7 @@ namespace sw
         /** @brief 요청 시한을 실제 단조 시계로 잽니다. */
         NetRequestClient();
         /** @brief 요청 시한을 @p clock 으로 잽니다(테스트는 `ManualClock` 을 밀어 잠들지 않고 시한을 넘긴다). 시계는 빌려 쓰므로 이 객체보다 오래 살아야 합니다. */
-        explicit NetRequestClient( const IClock& clock );
+        explicit NetRequestClient( ClockReference clock );
 
         void initialize( StreamMessageEndpoint* pEndpoint, int32 maxPendingRequests = 1024 );
         /** @brief 남은 요청을 Cancelled 로 끝냅니다. */
@@ -188,7 +164,7 @@ namespace sw
         void completeWhere( TPredicate shouldComplete, NetRequestStatus status );
 
     private:
-        const IClock*                              _pClock; ///< 요청 시한을 재는 시계. 빌려 쓴다
+        ClockReference                             _clock; ///< 요청 시한을 재는 시계
         mutable mutex                              _mutex;
         unordered_map<uint64, Pending> _mapPending SW_GUARDED_BY( _mutex );
         BitWriter _writer                          SW_GUARDED_BY( _mutex ); ///< 비밀 쓰개(`BitWriter::makeSecret`)다. 로그인 비밀번호 · 토큰 요청 본문이 지나가므로 다시 쓸 때 · 사라질 때 지운다.

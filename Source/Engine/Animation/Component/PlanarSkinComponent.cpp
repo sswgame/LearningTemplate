@@ -14,6 +14,7 @@
 #include "Engine/Animation/Skeletal/Skeleton.h"
 #include "Engine/Rendering/Graphics/Mesh/Mesh.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
+#include "Engine/World/Object/GameObject/Tick/TickContext.h"
 
 namespace sw
 {
@@ -24,6 +25,7 @@ namespace sw
             static constexpr float32 kSampleRate = 30.0f;
 
             static hashed_string getClipName() { return hashed_string( "Sway" ); }
+            static hashed_string getReactionClipName() { return hashed_string( "React" ); }
         };
     } // namespace
 
@@ -50,12 +52,40 @@ namespace sw
             SW_LOG_ERROR_ID( "PlanarSkin.BuildFailed", "'%#': planar skin needs a positive size, 2..32 bones and at least two keys ending after time 0", getOwnerName().c_str() );
             return;
         }
+        shared_ptr<AnimationClip> reactionClip = _listReactionKey.empty() ? nullptr : makeClip( *skeleton, _listReactionKey, _boneDelay );
+        if ( _listReactionKey.empty() == false && reactionClip == nullptr )
+            SW_LOG_ERROR_ID( "PlanarSkin.ReactionBuildFailed", "'%#': planar skin reaction needs at least two keys ending after time 0", getOwnerName().c_str() );
+        _reactionLength    = reactionClip != nullptr ? _listReactionKey.back()._time : 0.0f;
+        _reactionRemaining = 0.0f;
+        if ( reactionClip != nullptr )
+            pAnimator->setClip( PlanarSkinComponentInternal::getReactionClipName(), std::move( reactionClip ) );
         pMesh->resolveRenderAssets(); // 먼저 풀어 두어야 뒤의 해석이 지은 메시를 기본 도형으로 덮지 않는다
         pMesh->setSkeleton( std::move( skeleton ) );
         pMesh->setSkinSourceMesh( std::move( mesh ) );
         const hashed_string name = PlanarSkinComponentInternal::getClipName();
         pAnimator->setClip( name, std::move( clip ) );
-        (void)pAnimator->play( name, LoopMode::Loop ); // 못 틀면 애니메이터가 오류를 남긴다
+        if ( pAnimator->getCurrentStateName() != name )    // 되살린 애니메이터는 `setClip` 이 저장한 시각에서 이미 잇는다
+            (void)pAnimator->play( name, LoopMode::Loop ); // 못 틀면 애니메이터가 오류를 남긴다
+    }
+
+    void PlanarSkinComponent::onTick( TickContext& context )
+    {
+        Component::onTick( context );
+        if ( _reactionRemaining <= 0.0f )
+            return;
+        _reactionRemaining -= context.getDeltaTime().count();
+        SkeletalAnimatorComponent* const pAnimator = getOwner().getComponent<SkeletalAnimatorComponent>();
+        if ( _reactionRemaining <= 0.0f && pAnimator != nullptr )
+            (void)pAnimator->play( PlanarSkinComponentInternal::getClipName(), LoopMode::Loop ); // 못 틀면 애니메이터가 오류를 남긴다
+    }
+
+    void PlanarSkinComponent::playReaction()
+    {
+        SkeletalAnimatorComponent* const pAnimator = getOwner().getComponent<SkeletalAnimatorComponent>();
+        if ( _reactionLength <= 0.0f || pAnimator == nullptr )
+            return;
+        _reactionRemaining = _reactionLength;
+        (void)pAnimator->play( PlanarSkinComponentInternal::getReactionClipName(), LoopMode::Once ); // 못 틀면 애니메이터가 오류를 남긴다
     }
 
     float32 PlanarSkinComponent::computeTipOffsetX() const

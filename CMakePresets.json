@@ -81,7 +81,7 @@
     {
       "name": "Linux-Debug-ASan",
       "displayName": "Linux Ninja Debug + AddressSanitizer/UBSan (Clang)",
-      "description": "수명 · 경계 · 미정의 동작 그물 — `py -3 Scripts/verify/platform/linux_verify.py sanitize address` 가 단위 테스트를 돌린다(감사 P-8, Godot CI 의 ASan 빌드 · 언리얼 -EnableASan 자리)",
+      "description": "수명 · 경계 · 미정의 동작 그물 — `py -3 Scripts/verify/linux_verify.py sanitize address` 가 단위 테스트를 돌린다(감사 P-8, Godot CI 의 ASan 빌드 · 언리얼 -EnableASan 자리)",
       "inherits": "Linux-Debug",
       "cacheVariables": {
         "SW_ENABLE_SANITIZER": "ON",
@@ -91,7 +91,7 @@
     {
       "name": "Linux-Fuzz",
       "displayName": "Linux Ninja Debug + ASan + libFuzzer (Clang)",
-      "description": "퍼저 실행 파일(`Fuzz_<이름>`, cmake/Modules/Build/FuzzTargets.cmake)과 `Fuzz.<이름>.Smoke` — 엔진에 커버리지 계측(fuzzer-no-link)을 건다",
+      "description": "퍼저 실행 파일(`Fuzz_<이름>`, Test/Integration/Fuzz/FuzzTargets.cmake)과 `Fuzz.<이름>.Smoke` — 엔진에 커버리지 계측(fuzzer-no-link)을 건다",
       "inherits": "Linux-Debug-ASan",
       "cacheVariables": {
         "SW_ENABLE_FUZZING": "ON"
@@ -100,7 +100,7 @@
     {
       "name": "Linux-Debug-TSan",
       "displayName": "Linux Ninja Debug + ThreadSanitizer (Clang)",
-      "description": "데이터 경쟁 그물 — vcpkg 는 x64-linux-tsan 트리플릿(원자로 스스로 동기화하는 포트 계측). `py -3 Scripts/verify/platform/linux_verify.py sanitize thread`",
+      "description": "데이터 경쟁 그물 — vcpkg 는 x64-linux-tsan 트리플릿(원자로 스스로 동기화하는 포트 계측). `py -3 Scripts/verify/linux_verify.py sanitize thread`",
       "inherits": "Linux-Debug",
       "cacheVariables": {
         "SW_ENABLE_SANITIZER": "ON",
@@ -118,10 +118,23 @@
       ]
     },
     {
+      "name": "Linux-Release-Server",
+      "displayName": "Linux Ninja Release - Dedicated Server (Clang)",
+      "description": "Linux 전용 서버 타깃(SW_TARGET_TYPE=Server) Release — Ninja-Release-Server 의 Linux 짝(창 · GPU · RHI 백엔드 없음, Server 실행 파일만). x64 와 ARM64 장비가 함께 쓰고 ARM64 Linux 는 이 타깃만 짓는다(vcpkg 트리플릿은 호스트 CPU 가 정한다 — x64-linux · arm64-linux). 유니티 빌드는 켜지 않는다(Linux 는 TU 하나씩 짓는 구성만 검증했다). 장비에서 `python3 Scripts linux-verify server` 가 짓고 단위 · 기동을 돈다. 빌드 폴더 build/Linux-Release-Server",
+      "inherits": [
+        "base-linux",
+        "base-release"
+      ],
+      "cacheVariables": {
+        "SW_TARGET_TYPE": "Server"
+      }
+    },
+    {
       "name": "base-shipping",
       "hidden": true,
       "inherits": "base-release",
       "cacheVariables": {
+        "SW_COOK_PACKS": "ON",
         "SW_HOST_BUILD_DIR": "auto",
         "SW_SHIPPING_BUILD": "ON"
       }
@@ -173,6 +186,11 @@
         "base-windows",
         "base-shipping"
       ],
+      "condition": {
+        "type": "equals",
+        "lhs": "${hostSystemName}",
+        "rhs": "Windows"
+      },
       "cacheVariables": {
         "SW_TARGET_TYPE": "Client"
       }
@@ -185,6 +203,11 @@
         "base-windows",
         "base-release"
       ],
+      "condition": {
+        "type": "equals",
+        "lhs": "${hostSystemName}",
+        "rhs": "Windows"
+      },
       "cacheVariables": {
         "SW_TARGET_TYPE": "Server"
       }
@@ -194,6 +217,35 @@
       "displayName": "Windows Ninja Shipping - Dedicated Server (Clang-cl)",
       "description": "전용 서버 배포본(SW_TARGET_TYPE=Server, 정적 링크 한 실행 파일)",
       "inherits": "Ninja-Shipping",
+      "condition": {
+        "type": "equals",
+        "lhs": "${hostSystemName}",
+        "rhs": "Windows"
+      },
+      "cacheVariables": {
+        "SW_TARGET_TYPE": "Server"
+      }
+    },
+    {
+      "name": "Linux-Shipping",
+      "displayName": "Linux Ninja Shipping - Client (Clang)",
+      "description": "Linux 플레이어 배포본(SW_TARGET_TYPE=Client, 정적 링크 한 실행 파일) — Ninja-Shipping 의 Linux 짝(x64. ARM64 Linux 는 서버 타깃만 짓는다 — cmake/Toolchain/Platform/Linux.cmake). 팩은 호스트 개발 빌드 build/Linux-Release 의 App 이 굽는다(먼저 구성해 둔다 — HostTools.cmake). 유니티 빌드는 켜지 않는다(Linux 는 TU 하나씩 짓는 구성만 검증했다). `python3 Scripts build-package` 가 짓는다",
+      "inherits": [
+        "base-linux",
+        "base-shipping"
+      ],
+      "cacheVariables": {
+        "SW_TARGET_TYPE": "Client"
+      }
+    },
+    {
+      "name": "Linux-Shipping-Server",
+      "displayName": "Linux Ninja Shipping - Dedicated Server (Clang)",
+      "description": "Linux 전용 서버 배포본(SW_TARGET_TYPE=Server, 정적 링크 한 실행 파일) — Ninja-Shipping-Server 의 Linux 짝(x64 · ARM64 장비 공용). 팩은 호스트 개발 빌드 build/Linux-Release-Server 의 Server 가 굽는다(먼저 구성해 둔다 — 서버 팩은 텍스처 · 셰이더 · 오디오를 빼 GPU 도구가 들지 않는다). ARM64 장비는 x64 Linux 가 구운 팩을 `--packs` 로 받아 호스트 빌드 없이 짓는다. `python3 Scripts build-package --target Server` 가 짓고 `server-image` 가 묶는다",
+      "inherits": [
+        "base-linux",
+        "base-shipping"
+      ],
       "cacheVariables": {
         "SW_TARGET_TYPE": "Server"
       }
@@ -207,29 +259,29 @@
         "base-shipping"
       ],
       "cacheVariables": {
-        "VCPKG_CHAINLOAD_TOOLCHAIN_FILE": "${sourceDir}/Tools/emsdk/upstream/emscripten/cmake/Modules/Platform/Emscripten.cmake",
+        "VCPKG_CHAINLOAD_TOOLCHAIN_FILE": "$env{EMSDK}/upstream/emscripten/cmake/Modules/Platform/Emscripten.cmake",
         "VCPKG_TARGET_TRIPLET": "wasm32-emscripten-pthread",
         "VCPKG_INSTALLED_DIR": "${sourceDir}/build/vcpkg_installed_${presetName}"
       },
       "environment": {
         "EMSDK": "${sourceDir}/Tools/emsdk",
-        "EMSCRIPTEN_ROOT": "${sourceDir}/Tools/emsdk/upstream/emscripten",
-        "EM_CONFIG": "${sourceDir}/Tools/emsdk/.emscripten"
+        "EMSCRIPTEN_ROOT": "$env{EMSDK}/upstream/emscripten",
+        "EM_CONFIG": "$env{EMSDK}/.emscripten"
       }
     },
     {
       "name": "Android-Shipping",
       "displayName": "Android Shipping (NDK, Vulkan, arm64)",
-      "description": "Android 배포(API 29, arm64-v8a). NDK 는 저장소의 Tools/Android/ndk/<판>(설치 py -3 -m Scripts setup --platform android — 판은 Config/Environment/SearchPaths.defaults.json 의 android_ndk_version, 이 경로와 같은지 setup 이 본다) — APK 는 py -3 -m Scripts build-package --platform Android(서명한 디버그 APK, build/DerivedData/Packages/Hub-Android)",
+      "description": "Android 배포(API 29, arm64-v8a). NDK 는 저장소의 Tools/Android/ndk/<판>(설치 py -3 -m Scripts setup --platform android — 판은 Config/Environment/SearchPaths.defaults.json 의 android_ndk_version, 이 경로와 같은지 setup 이 본다) — APK 는 py -3 -m Scripts build-package --platform Android(서명한 디버그 APK, build/Cache/Packages/Hub-Android)",
       "inherits": [
         "base-vcpkg",
         "base-shipping"
       ],
       "environment": {
-        "ANDROID_NDK_HOME": "${sourceDir}/Tools/Android/ndk/29.0.14206865"
+        "ANDROID_NDK_HOME": "${sourceDir}/Tools/Android/ndk/30.0.16248370"
       },
       "cacheVariables": {
-        "VCPKG_CHAINLOAD_TOOLCHAIN_FILE": "${sourceDir}/Tools/Android/ndk/29.0.14206865/build/cmake/android.toolchain.cmake",
+        "VCPKG_CHAINLOAD_TOOLCHAIN_FILE": "$env{ANDROID_NDK_HOME}/build/cmake/android.toolchain.cmake",
         "VCPKG_TARGET_TRIPLET": "arm64-android",
         "VCPKG_INSTALLED_DIR": "${sourceDir}/build/vcpkg_installed_${presetName}",
         "ANDROID_ABI": "arm64-v8a",
@@ -295,6 +347,18 @@
     {
       "name": "Linux-Release",
       "configurePreset": "Linux-Release"
+    },
+    {
+      "name": "Linux-Release-Server",
+      "configurePreset": "Linux-Release-Server"
+    },
+    {
+      "name": "Linux-Shipping",
+      "configurePreset": "Linux-Shipping"
+    },
+    {
+      "name": "Linux-Shipping-Server",
+      "configurePreset": "Linux-Shipping-Server"
     },
     {
       "name": "Linux-Debug-ASan",

@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  클래식 JRPG 의 필드 커맨드와 파티 대화: 등불지기는 길가의 파수꾼에게 겨루기를 청하고, 심지술사로 바꿔 등지기에게 캐물어 돈을 받는다. 쉼터에서는 파티 대화를 본다.
+  감시 값: JRPG.FieldDone · JRPG.PartyChats · JRPG.Gold. 실행: ctest -R Scenario.hub
+-->
+<Scenario name="game.classic_jrpg.classic_jrpg_field" fixedDelta="0.0166667" timeoutFrames="2400" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+	<Launch variable="gv_firstMinigame" value="classicjrpg"/>
+	<Variable name="gv_hubAutoPlay" value="0"/>
+	<WaitUntil watch="JRPG.Gold" equals="10" timeoutFrames="120"/>
+	<DevCommand line="jrpg.resetStory Director"/> <!-- 앞 실행의 NPC · 대화 기록을 지운다 -->
+	<Expect watch="JRPG.FieldDone" equals="0"/>
+	<!-- 등불지기의 겨루기: 파수꾼의 상대(풀 정령)를 이겨야 끝난다 -->
+	<Action name="JRPG.FieldCommand"/>
+	<WaitUntil watch="JRPG.Phase" is="Battle" timeoutFrames="30"/>
+	<Expect watch="JRPG.EnemiesAlive" equals="1"/>
+	<Action name="JRPG.Attack"/>
+	<WaitUntil watch="JRPG.CommandMember" equals="1" timeoutFrames="30"/>
+	<Action name="JRPG.Attack"/>
+	<WaitUntil watch="JRPG.Phase" is="Explore" timeoutFrames="240"/>
+	<Expect watch="JRPG.FieldDone" equals="1"/>
+	<Expect watch="JRPG.Gold" equals="13"/>
+	<!-- 끝낸 사람은 다시 받지 않는다 -->
+	<Action name="JRPG.FieldCommand"/>
+	<AdvanceSimulation frames="5"/> <!-- 거절이 내용: 열렸다면 이 안에 단계가 바뀐다 -->
+	<Expect watch="JRPG.Phase" is="Explore"/>
+	<!-- 심지술사의 캐묻기 -->
+	<Action name="JRPG.Hero"/>
+	<WaitUntil watch="JRPG.StoryHero" equals="1" timeoutFrames="30"/>
+	<DevCommand line="jrpg.field Director"/>
+	<Expect watch="JRPG.FieldDone" equals="2"/>
+	<Expect watch="JRPG.Gold" equals="18"/>
+	<!-- 쉼터(8, 0.8)로 걸으며 두 번의 조우를 넘는다 -->
+	<ActionAxis name="Move" x="1" holdTime="1.2"/>
+	<WaitUntil watch="JRPG.Phase" is="Battle" timeoutFrames="120"/>
+	<AdvanceSimulation frames="30"/> <!-- 누른 이동이 끝나는 시간(시간이 내용) -->
+	<Action name="JRPG.Attack"/>
+	<WaitUntil watch="JRPG.CommandMember" equals="1" timeoutFrames="30"/>
+	<Action name="JRPG.Attack"/>
+	<WaitUntil watch="JRPG.Phase" is="Explore" timeoutFrames="240"/>
+	<ActionAxis name="Move" x="1" holdTime="1.2"/>
+	<WaitUntil watch="JRPG.Phase" is="Battle" timeoutFrames="120"/>
+	<AdvanceSimulation frames="30"/> <!-- 누른 이동이 끝나는 시간(시간이 내용) -->
+	<Action name="JRPG.Attack"/>
+	<WaitUntil watch="JRPG.CommandMember" equals="1" timeoutFrames="30"/>
+	<Action name="JRPG.Attack"/>
+	<WaitUntil watch="JRPG.Phase" is="Explore" timeoutFrames="240"/>
+	<DevCommand line="jrpg.partyChat Director"/>
+	<Expect watch="JRPG.PartyChats" equals="1"/>
+	<!-- 볼 대화가 더 없다(둘째는 장을 마쳐야 한다) -->
+	<Action name="JRPG.PartyChat"/>
+	<AdvanceSimulation frames="5"/> <!-- 거절이 내용: 열렸다면 이 안에 수가 는다 -->
+	<Expect watch="JRPG.PartyChats" equals="1"/>
+	<DevCommand line="jrpg.resetStory Director"/> <!-- 다음 실행에 기록을 남기지 않는다 -->
+	<Pass/>
+</Scenario>

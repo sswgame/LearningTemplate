@@ -55,7 +55,7 @@ SW_TEST_CASE( CameraDirectorTest, PostProcessOverlayBlendsByWeight )
     const CameraTarget target{};
     SW_EXPECT_NEAR( 0.0f, director.step( 1.0f / 60.0f, target )._postProcess._vignetteIntensity, 1.0e-6f ); // 프리셋은 중립
 
-    PostProcessValues look;
+    PostProcessSettings look;
     look._vignetteIntensity   = 0.8f;
     look._saturation          = 0.2f;
     const ComponentHandle gas = ComponentHandle::makeOwned( 7, 1 );
@@ -85,13 +85,13 @@ SW_TEST_CASE( CameraDirectorTest, PostProcessOverlayKeepsOtherBlendables )
     BlendCurveDef  cut;
     cut._curve = BlendCurve::Cut;
     director.activatePreset( CameraPresetDef{}, cut );
-    PostProcessValues    blood;
+    PostProcessSettings    blood;
     PostProcessBlendable entry;
     entry._materialPath = AssetRef<Material>( "engine/materials/post_process/lens_blood.material" );
     entry._weight       = 1.0f;
     blood._listBlendable.push_back( entry );
     director.setPostProcessOverlay( ComponentHandle::makeOwned( 1, 1 ), blood, 1.0f );
-    director.setPostProcessOverlay( ComponentHandle::makeOwned( 2, 1 ), PostProcessValues{}, 1.0f );
+    director.setPostProcessOverlay( ComponentHandle::makeOwned( 2, 1 ), PostProcessSettings{}, 1.0f );
 
     const CameraPose& pose = director.step( 1.0f / 60.0f, CameraTarget{} );
     SW_REQUIRE_EQUAL( size_t{ 1 }, pose._postProcess._listBlendable.size() );
@@ -211,7 +211,7 @@ SW_TEST_CASE( CameraDirectorTest, StateRoundTripKeepsTheFrozenPostProcess )
     SW_EXPECT_NEAR( expected._postProcess._bloomThreshold, actual._postProcess._bloomThreshold, 1.0e-5f );
     SW_EXPECT_NEAR( expected._postProcess._whiteTemperature, actual._postProcess._whiteTemperature, 1.0e-2f );
     SW_EXPECT_TRUE( expected._postProcess._toneCurve == actual._postProcess._toneCurve );
-    SW_EXPECT_TRUE( actual._postProcess._bloomThreshold > PostProcessValues{}._bloomThreshold ); // 출발점 쪽 값이 섞여 있다
+    SW_EXPECT_TRUE( actual._postProcess._bloomThreshold > PostProcessSettings{}._bloomThreshold ); // 출발점 쪽 값이 섞여 있다
 }
 
 /** @brief [CameraCollisionProbeTest] `<Collision>` 에 막는 레이어(layers)가 없으면 오류이고 카탈로그를 파일째 거절한다 — 코드가 레이어 이름을 짐작하면 없는 이름에서 암 충돌이 조용히 꺼진다(감사 G-11) */
@@ -421,10 +421,10 @@ SW_TEST_CASE( CameraDirectorTest, LinkTraversalMovesTheCameraWithTheTarget )
                                                               quaternion::makeFromYawPitchRoll( MathUtil::kHalfPi, 0.0f, 0.0f ), true );
     director.onTargetTraversedLink( link );
     CameraTarget arrived;
-    arrived._focus            = link.mapPoint( start._focus );
-    arrived._yaw              = link.mapYaw( start._yaw );
+    arrived._focus            = link.transformPoint( start._focus );
+    arrived._yaw              = link.transformYaw( start._yaw );
     const CameraPose after    = director.step( Util::kStep, arrived );
-    const float3     expected = link.mapPoint( before );
+    const float3     expected = link.transformPoint( before );
     SW_EXPECT_NEAR( expected._x, after._position._x, 0.01f );
     SW_EXPECT_NEAR( expected._y, after._position._y, 0.01f );
     SW_EXPECT_NEAR( expected._z, after._position._z, 0.01f );

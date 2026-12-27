@@ -30,7 +30,7 @@ namespace sw::test
         {
         }
 
-        int32 pollCompletions( vector<LocalStoreCompletion>& outListCompletion ) override { return static_cast<int32>( _completionBuffer.moveAllTo( outListCompletion ) ); }
+        int32 pollCompletions( vector<LocalStoreCompletion>& outListCompletion ) override { return static_cast<int32>( _completionBuffer.takeAll( outListCompletion ) ); }
         int32 getPendingCount() const override { return static_cast<int32>( _completionBuffer.getCount() ); }
         void  waitForCompletion( Duration /*timeout*/ ) override {} // 완료는 맡길 때 이미 쌓여 있어 기다릴 것이 없다
         void  shutdown() override { _bShutdown = SW_TRUE; }

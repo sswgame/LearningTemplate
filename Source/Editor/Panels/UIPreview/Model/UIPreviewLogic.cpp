@@ -11,7 +11,7 @@
 #include "Core/String/fixed_string.h"
 #include "Core/String/formatString.h"
 
-#include "Dev/Engine/Client/UI/Document/UIDocumentWriter.h"
+#include "Dev/Engine/Client/UI/Document/Serialization/UIDocumentWriter.h"
 #include "Dev/Engine/Client/UI/Layout/UIResolutionPresetTable.h"
 
 #include "Editor/Common/Widgets/Model/EditorListFilter.h"
@@ -55,7 +55,7 @@ namespace sw::editor
                 float32     _maxX;
                 float32     _maxY;
             };
-            static constexpr auto kArrAnchorPreset = makeKeyedEnumTable<UIPreviewAnchorPreset, AnchorPresetRow>( {
+            static constexpr auto kArrAnchorPreset = EnumArray<UIPreviewAnchorPreset, AnchorPresetRow>::makeKeyed( {
                 {          UIPreviewAnchorPreset::TopLeft,           { "topleft", 0.0f, 0.0f, 0.0f, 0.0f }},
                 {        UIPreviewAnchorPreset::TopCenter,         { "topcenter", 0.5f, 0.0f, 0.5f, 0.0f }},
                 {         UIPreviewAnchorPreset::TopRight,          { "topright", 1.0f, 0.0f, 1.0f, 0.0f }},
@@ -71,7 +71,7 @@ namespace sw::editor
             } );
 
             /** @brief 프리셋 @p preset 의 테이블 줄입니다. 범위 밖이면 첫 줄(좌상)입니다. */
-            static const AnchorPresetRow& findAnchorPresetRow( UIPreviewAnchorPreset preset )
+            static const AnchorPresetRow& getAnchorPresetRow( UIPreviewAnchorPreset preset )
             {
                 return kArrAnchorPreset[preset < UIPreviewAnchorPreset::Count ? preset : static_cast<UIPreviewAnchorPreset>( 0 )];
             }
@@ -354,10 +354,10 @@ namespace sw::editor
         return ordinal < listWidget.size() ? listWidget[ordinal]->getID() : kInvalidWidgetID;
     }
 
-    const PropertyInfo* UIPreviewLogic::findWidgetProperty( const Widget& widget, string_view name )
+    const PropertyInfo* UIPreviewLogic::findWidgetProperty( const Widget& widget, const hashed_string& name )
     {
         const TypeInfo* pType = widget.getTypeInfo();
-        return pType != nullptr ? pType->findProperty( hashed_string( name ) ) : nullptr;
+        return pType != nullptr ? pType->findProperty( name ) : nullptr;
     }
 
     string UIPreviewLogic::formatWidgetProperty( const Widget& widget, const PropertyInfo& prop )
@@ -616,7 +616,7 @@ namespace sw::editor
 
     UIPreviewAnchorValues UIPreviewLogic::getAnchorPreset( UIPreviewAnchorPreset preset )
     {
-        const UIPreviewLogicInternal::AnchorPresetRow& row = UIPreviewLogicInternal::findAnchorPresetRow( preset );
+        const UIPreviewLogicInternal::AnchorPresetRow& row = UIPreviewLogicInternal::getAnchorPresetRow( preset );
         UIPreviewAnchorValues                          values{};
         values._anchorMin = float2{ row._minX, row._minY };
         values._anchorMax = float2{ row._maxX, row._maxY };
@@ -625,7 +625,7 @@ namespace sw::editor
 
     const utf8* UIPreviewLogic::getAnchorPresetMark( UIPreviewAnchorPreset preset )
     {
-        return UIPreviewLogicInternal::findAnchorPresetRow( preset )._pMark;
+        return UIPreviewLogicInternal::getAnchorPresetRow( preset )._pMark;
     }
 
     bool UIPreviewLogic::applyAnchorPreset( WidgetLayoutSlot& inoutSlot, UIPreviewAnchorPreset preset, const UIRect& localRect, const float2& parentSize )

@@ -27,7 +27,7 @@ namespace sw
     {
         // 목록은 잠금 밖에서 짓고 바꿔 넣기만 잠근다 — 단계 읽기가 로그를 남겨도 이 잠금을 쥔 채 로거에 들어가지 않는다.
         vector<string> listAllowedID;
-        for ( const AutomationAttribute& allowed : scenario.getTestParams()._listAllowedLog )
+        for ( const NamedText& allowed : scenario.getTestParams()._listAllowedLog )
         {
             if ( allowed._name.empty() == false )
                 listAllowedID.push_back( allowed._name );
@@ -37,9 +37,9 @@ namespace sw
         {
             // 나올 로그를 선언하는 단계(`_pDeclaredLog`)가 그 id 를 준다.
             const AutomationStepRegistration* pRegistration = AutomationStepRegistry::find( step._kind );
-            const string*                     pID           = pRegistration != nullptr && pRegistration->_pDeclaredLog != nullptr ? pRegistration->_pDeclaredLog( step ) : nullptr;
-            if ( pID != nullptr )
-                listExpectedID.push_back( *pID );
+            optional<string>                  id            = pRegistration != nullptr && pRegistration->_pDeclaredLog != nullptr ? pRegistration->_pDeclaredLog( step ) : optional<string>{};
+            if ( id.has_value() )
+                listExpectedID.push_back( std::move( *id ) );
         }
         ScopedLock<mutex> lock{ _mutex };
         _listExpectedID = std::move( listExpectedID );

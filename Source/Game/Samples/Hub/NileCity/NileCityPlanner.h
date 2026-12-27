@@ -22,7 +22,7 @@ namespace sw
 {
     class Archive;
     class CitySimulation;
-    struct TileMapXMLData;
+    struct TileMapData;
     class Wallet;
 
     /**
@@ -43,10 +43,7 @@ namespace sw
         PROPERTY( DisplayName = "Third Block Population", Tooltip = "Population at which the auto plan starts the third block", Min = 0 )
         int32 _thirdBlockPeople{ 160 };
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @struct NileAutoPlanStepDef
      * @brief 자동 계획 파일(`*.autoplan.xml`)의 `<Road>` · `<Building>` 원소 하나의 칸입니다. 속성 이름은 칸 이름에서 `_` 를 뗀 것이다(`XMLFields::readProperties`).
@@ -67,20 +64,14 @@ namespace sw
         PROPERTY( Tooltip = "Building id - Building steps only" )
         string _id{};
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 자동 계획 파일의 한 단계 — 원소 이름(`Road` · `Building`)과 그 칸입니다. */
     struct NileAutoPlanStep
     {
         bool                _bRoad{ false };
         NileAutoPlanStepDef _def{};
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class NileCityPlanner
      * @brief 나일 강가 땅을 칠하고, 자동 플레이의 짓기 순서표를 한 단계씩 실행합니다. 진행은 리플렉션 상태 칸입니다(`StateIO::reflected`).
@@ -100,7 +91,7 @@ namespace sw
          * @brief 타일맵 @p tileMap 의 데이터 레이어 `kTerrainLayer` 대로 땅을 칠합니다. 칸 값은 @p listTerrain(도시 카탈로그의 `<Terrain>` id)의 번호입니다.
          * @return 레이어가 없거나 크기가 도시와 다르거나 목록의 땅이 카탈로그에 없거나 칸 값이 목록 밖이면 오류를 남기고 false 이며 칠하지 않습니다.
          */
-        [[nodiscard]] static bool paintTerrain( CitySimulation& city, const TileMapXMLData& tileMap, const vector<hashed_string>& listTerrain );
+        [[nodiscard]] static bool paintTerrain( CitySimulation& city, const TileMapData& tileMap, const vector<hashed_string>& listTerrain );
 
         /**
          * @brief 순서표를 데이터 @p assetID(자동 계획 XML)와 @p layout 으로 처음부터 다시 짓습니다. 만든 직후에는 순서표가 비어 있습니다.

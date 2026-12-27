@@ -5,7 +5,7 @@
 #include "Core/Log/Logger.h"
 
 #include "Engine/World/Object/GameObject/GameObject.h"
-#include "Engine/World/Object/GameObject/Subsystem/SceneNetLinkSubsystem.h"
+#include "Engine/World/Object/GameObject/Subsystem/SceneNetContextSubsystem.h"
 
 #include "Game/Framework/Runtime/Base/Minigame/IMinigameMatchmaking.h"
 #include "Game/Framework/Runtime/Base/Minigame/MinigameSubsystem.h"
@@ -20,7 +20,7 @@ namespace sw
 
     bool MinigameTriggerComponent::canEnterHere( const MinigameSubsystem& flow, const GameObject& activator ) const
     {
-        const NetLinkValue* const pLink = SceneNetLinkSubsystem::findBoundFor( *this );
+        const SceneNetContext* const pLink = SceneNetContextSubsystem::findBoundFor( *this );
         if ( pLink == nullptr )
             return true; // 혼자 하는 게임
         const bool bServer = pLink->_role == NetPeerRole::Server;

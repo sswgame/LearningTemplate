@@ -4,13 +4,14 @@
  */
 #include "pch.h"
 
+#include "Core/Base/BuildConfig.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 #include "Core/Time/IClock.h"
 
 #include "Dev/Engine/System/Console/DevCommandRegistrySubsystem.h"
 
-#include "Engine/Base/Module/ModuleSubsystemRegistrar.h"
+#include "Engine/Base/Module/ModuleSubsystemAutoRegister.h"
 #include "Engine/Net/Network/NetSessionSubsystem.h"
 #include "Engine/World/Scene/SceneSubsystem.h"
 
@@ -41,25 +42,15 @@ namespace sw
                 // 이름도 받는다(개발 명령이라 막는 해석이어도 된다) — 웹의 wss 는 이름으로 인증서를 확인한다.
                 if ( PlatformSocketUtil::resolveAddress( listArgument[4], 0, gameAddress ) == false || gameAddress.isValid() == false )
                     return DevCommandFailure::make( "ticketconnect: the game address needs host:port" );
-                AccountTicketRequest request;
+                AccountTicketParams request;
                 request._loginAddress = listArgument[0];
                 request._loginName    = listArgument[1];
                 request._password     = listArgument[2];
                 request._serverID     = listArgument[3];
                 request._gameBuild    = listArgument.size() >= 6 ? listArgument[5] : "1.0.0";
                 request._tlsTrustFile = listArgument.size() == 7 ? listArgument[6] : "";
-#if defined( SW_PLATFORM_WINDOWS )
-                request._platform = "windows";
-#elif defined( SW_PLATFORM_LINUX )
-                request._platform = "linux";
-#elif defined( SW_PLATFORM_ANDROID )
-                request._platform = "android";
-#elif defined( SW_PLATFORM_WEB )
-                request._platform = "web";
-#else
-    #error "Unsupported platform"
-#endif
-                request._timeout = kTimeout;
+                request._platform     = build::kPlatformID;
+                request._timeout      = kTimeout;
                 NetConnectCredentials credentials;
                 // 티켓이 계정 세션에 묶여 있어 로그인 연결을 쥔 도우미는 키트의 모듈 서브시스템이다(엔진 범위 — 명령은 한 번에 하나만 성공한다).
                 AccountTicketSubsystem& connector = game::getSubsystem<AccountTicketSubsystem>();
@@ -75,7 +66,7 @@ namespace sw
                 // 기동 때 연 세션처럼(`GameInstance::initialize`) 씬 매니저에 넷 링크를 건다 — 걸지 않으면 씬의 네트워크 컴포넌트가 늦게 연 세션을 찾지 못한다.
                 SceneSubsystem* pSceneManager = game::findSubsystem<SceneSubsystem>();
                 if ( pSceneManager != nullptr )
-                    pSceneManager->setNetLink( pSession->makeNetLink() );
+                    pSceneManager->setNetContext( pSession->makeNetLink() );
                 return DevCommandReply::okFormat( "ticketconnect: connecting to %# with the account ticket", listArgument[4] );
             }
         };

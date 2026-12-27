@@ -180,6 +180,8 @@ namespace sw
     {
         REFLECT_BODY();
 
+        PROPERTY( Required )
+        hashed_string _currency{}; ///< 품삯을 내고 판 값을 받는 통화
         PROPERTY( Min = 0 )
         int32 _contribution{ 0 }; ///< 거점에 나눠 쓰는 기여도
         PROPERTY( Min = 0.1 )
@@ -200,8 +202,8 @@ namespace sw
         friend class XMLCatalog<EstateCatalog>;
 
     public:
-        static constexpr const utf8*  kDataKind  = "estate";
-        static constexpr AssetTypeDef kAssetType = AssetTypeDef::makePackData( kDataKind, {} );
+        static constexpr const utf8*   kDataKind  = "estate";
+        static constexpr AssetTypeDesc kAssetType = AssetTypeDesc::makePackData( kDataKind, {} );
 
         const EstateRootDef&           getRoot() const { return _rootDef; }
         const EstateNodeDef*           findNode( const hashed_string& id ) const { return _nodeCatalog.find( id ); }

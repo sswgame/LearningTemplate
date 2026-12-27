@@ -2,6 +2,7 @@
 
 #include "Core/GlobalVariable/GlobalVariableManager.h"
 
+#include "Dev/Engine/Diagnostics/Automation/AutomationRunnerParams.h"
 #include "Dev/Engine/Diagnostics/Automation/AutomationWatchValue.h"
 #include "Dev/Tools/Client/Automation/Runner/AutomationStepArgsUtil.h"
 
@@ -78,15 +79,20 @@ SW_TEST_CASE( AutomationStepArgsTest, NumberComparisonReadsTheExpectedValueAsDou
     {
         AutomationStep step{};
         step._kind = "Expect";
-        step._listAttribute.push_back( AutomationAttribute{ "watch", "Test.Value" } );
-        step._listAttribute.push_back( AutomationAttribute{ pRule, "0.1" } );
-        const expected<AutomationStepArgsUtil::NumberComparison> comparison = AutomationStepArgsUtil::parseNumberComparison( step, 0.0f );
+        step.setAttribute( "watch", "Test.Value" );
+        step.setAttribute( pRule, "0.1" );
+        const AutomationExpectParams                             params     = step.readValidatedProperties<AutomationExpectParams>();
+        const expected<AutomationStepArgsUtil::NumberComparison> comparison = AutomationStepArgsUtil::parseNumberComparison( params, 0.0f );
         return comparison.has_value() && AutomationStepArgsUtil::matchesNumber( *comparison, value );
     };
     SW_EXPECT_TRUE( matches( "equals", 0.1 ) );
     SW_EXPECT_TRUE( matches( "atLeast", 0.1 ) );
     SW_EXPECT_TRUE( matches( "atMost", 0.1 ) );
     SW_EXPECT_FALSE( matches( "equals", 0.2 ) );
+    // float32 칸의 값(0.1f)도 적은 수와 같다. 이웃한 float32 값은 다르다.
+    SW_EXPECT_TRUE( matches( "equals", static_cast<float64>( 0.1f ) ) );
+    SW_EXPECT_TRUE( matches( "atMost", static_cast<float64>( 0.1f ) ) );
+    SW_EXPECT_FALSE( matches( "equals", static_cast<float64>( 0.1000001f ) ) );
 }
 
 /**
@@ -96,36 +102,62 @@ SW_TEST_CASE( AutomationStepArgsTest, NumberComparisonReadsTheExpectedValueAsDou
 SW_TEST_CASE( AutomationStepArgsTest, WatchComparisonIsExactlyOneTableAttribute )
 {
     using Rule      = AutomationStepArgsUtil::WatchRule;
-    const auto find = []( std::initializer_list<AutomationAttribute> listRule )
+    const auto find = []( std::initializer_list<NamedText> listRule )
     {
         AutomationStep step{};
         step._kind = "Expect";
-        step._listAttribute.push_back( AutomationAttribute{ "watch", "Test.Value" } );
-        for ( const AutomationAttribute& attribute : listRule )
+        step.setAttribute( "watch", "Test.Value" );
+        for ( const NamedText& attribute : listRule )
         {
-            step._listAttribute.push_back( attribute );
+            step.setAttribute( attribute._name, attribute._value );
         }
-        const expected<AutomationStepArgsUtil::WatchComparison> found = AutomationStepArgsUtil::findWatchComparison( step );
+        const AutomationExpectParams                            params = step.readValidatedProperties<AutomationExpectParams>();
+        const expected<AutomationStepArgsUtil::WatchComparison> found  = AutomationStepArgsUtil::findWatchComparison( params );
         return found.has_value() ? optional<pair<Rule, string>>{
                                        pair<Rule, string>{ found->_rule, *found->_pOperand }
         }
                                  : nullopt;
     };
     SW_EXPECT_TRUE( ( find( {
-                          AutomationAttribute{ "isOneOf", "A,B" }
+                          NamedText{ "isOneOf", "A,B" }
     } ) == pair<Rule, string>{ Rule::IsOneOf, "A,B" } ) );
     SW_EXPECT_TRUE( ( find( {
-                          AutomationAttribute{  "increaseBy",      "3"},
-                          AutomationAttribute{"increaseFrom", "frames"}
+                          NamedText{  "increaseBy",      "3"},
+                          NamedText{"increaseFrom", "frames"}
     } ) == pair<Rule, string>{ Rule::IncreaseBy, "3" } ) );
     SW_EXPECT_FALSE( find( {} ).has_value() );
     SW_EXPECT_FALSE( find( {
-                               AutomationAttribute{    "is", "A"},
-                               AutomationAttribute{"equals", "1"}
+                               NamedText{    "is", "A"},
+                               NamedText{"equals", "1"}
     } )
                          .has_value() );
     SW_EXPECT_TRUE( AutomationStepArgsUtil::isTextComparison( Rule::SameAs ) );
     SW_EXPECT_FALSE( AutomationStepArgsUtil::isTextComparison( Rule::OppositeOf ) );
+}
+
+/**
+ * @brief [AutomationStepArgsTest] 수 비교인지와 실패 글 머리는 비교 목록의 칸이다 — `atLeast` 의 글 머리는 `>=` 이고, `is` · `oppositeOf` 는 수 비교가 아니다
+ * @details 변이: 목록의 실패 글 머리 칸이 한 줄 밀리면 `atLeast` 의 실패 글이 `near 5` 로 나오고, 수 비교가 아닌 종류를 받으면 기억한 이름을 수로 읽다 "must be a number" 로 진다.
+ */
+SW_TEST_CASE( AutomationStepArgsTest, NumberComparisonKindsComeFromTheRuleList )
+{
+    const auto parse = []( const utf8* pRule )
+    {
+        AutomationStep step{};
+        step._kind = "Expect";
+        step.setAttribute( "watch", "Test.Value" );
+        step.setAttribute( pRule, "5" );
+        const AutomationExpectParams params = step.readValidatedProperties<AutomationExpectParams>();
+        return AutomationStepArgsUtil::parseNumberComparison( params, 0.0f );
+    };
+    const expected<AutomationStepArgsUtil::NumberComparison> atLeast = parse( "atLeast" );
+    SW_REQUIRE_TRUE( atLeast.has_value() );
+    string rule;
+    AutomationStepArgsUtil::writeNumberRule( *atLeast, rule );
+    SW_EXPECT_EQUAL( string( ">= 5" ), rule );
+    SW_EXPECT_TRUE( parse( "near" ).has_value() );
+    SW_EXPECT_FALSE( parse( "is" ).has_value() );
+    SW_EXPECT_FALSE( parse( "oppositeOf" ).has_value() );
 }
 
 SW_TEST_FILE_END()

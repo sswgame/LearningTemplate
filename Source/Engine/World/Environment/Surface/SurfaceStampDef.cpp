@@ -9,7 +9,7 @@ namespace sw
 {
     namespace
     {
-        struct SurfaceStampInternal
+        struct SurfaceStampDefInternal
         {
             /** @brief 바닥이 평평한 안쪽의 비율입니다 — 이 반경 비율까지는 가장 깊고, 바깥 가장자리까지 부드럽게 올라온다(발바닥 · 바퀴 자국의 평평한 바닥). */
             static constexpr float32 kFlatBottomRatio = 0.55f;
@@ -59,9 +59,17 @@ namespace sw
         return bOk;
     }
 
+    bool SurfaceRippleDef::validate( string_view path, string_view owner ) const
+    {
+        if ( ( _depth > 0.0f ) == ( _radius > 0.0f ) )
+            return true;
+        SW_LOG_ERROR_ID( "Surface.RippleHalf", "%#: '%#' 의 물결이 _depth 와 _radius 가운데 하나만 적었습니다", path, owner );
+        return false;
+    }
+
     float32 SurfaceStampDef::computeHeight( float32 right, float32 forward, float32 length, float32 phase ) const
     {
-        using Internal = SurfaceStampInternal;
+        using Internal = SurfaceStampDefInternal;
         switch ( _shape )
         {
             case SurfaceStampShape::Print:

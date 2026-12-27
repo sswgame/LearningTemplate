@@ -65,10 +65,10 @@ SW_TEST_CASE( PrefabEditorViewModelTest, WithoutASceneNothingIsGathered )
 {
     EditorSelectionSubsystem selection;
     PrefabEditorViewModel    model;
-    AssetWriter              writer;
-    SW_EXPECT_TRUE( model.exitFrame( writer, nullptr, selection, false ) == PrefabFrameExit::Failed );
+    AssetWriter              writer{ AssetWriteBaseline::Captured };
+    SW_EXPECT_TRUE( model.exitPrefabLevel( writer, nullptr, selection, false ) == PrefabExitResult::Failed );
     model.selectObject( nullptr, selection, 1 );
-    SW_EXPECT_FALSE( model.saveFrame( writer, nullptr ) );
+    SW_EXPECT_FALSE( model.savePrefabLevel( writer, nullptr ) );
     SW_EXPECT_FALSE( model.getStatus().empty() );
 
     PrefabEditorViewState state;
@@ -84,7 +84,7 @@ SW_TEST_CASE( PrefabEditorViewModelTest, WithoutASceneNothingIsGathered )
 
 /**
  * @brief [PrefabEditorViewModelTest] 단계 루트를 잃으면 저장하고 나가기가 진다 — 단계는 그대로이고 상태 줄에 까닭이 남는다
- * @details 나가면 편집한 프리팹 내용이 저장 없이 사라진다(`PrefabEditorViewModel::exitFrame`).
+ * @details 나가면 편집한 프리팹 내용이 저장 없이 사라진다(`PrefabEditorViewModel::exitPrefabLevel`).
  */
 SW_TEST_CASE( PrefabEditorViewModelTest, ExitWithALostRootFails )
 {
@@ -108,9 +108,9 @@ SW_TEST_CASE( PrefabEditorViewModelTest, ExitWithALostRootFails )
         SW_REQUIRE_NOT_NULL( pRoot );
 
         pScene->getObjectManager()->destroyGameObject( pRoot );
-        AssetWriter writer;
+        AssetWriter writer{ AssetWriteBaseline::Captured };
         SW_EXPECT_LOG( "PrefabEditorPanel.PrefabWindowCouldNot" );
-        SW_EXPECT_TRUE( model.exitFrame( writer, pScene, selection, true ) == PrefabFrameExit::Failed );
+        SW_EXPECT_TRUE( model.exitPrefabLevel( writer, pScene, selection, true ) == PrefabExitResult::Failed );
         SW_EXPECT_TRUE( model.isIsolating() );
         SW_EXPECT_TRUE( model.getPrefabPath() == prefabPath );
         SW_EXPECT_FALSE( model.getStatus().empty() );

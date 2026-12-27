@@ -6,8 +6,8 @@
 #include "Core/Base/Macros.h"
 #include "Core/Base/ObserverSlot.h"
 #include "Core/Base/TypeAliases.h"
-#include "Core/Concurrency/ShardedCounter.h"
-#include "Core/Concurrency/atomic.h"
+#include "Core/Base/atomic.h"
+#include "Core/Base/expected.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/Container/array.h"
 #include "Core/Container/string.h"
@@ -52,10 +52,7 @@ namespace sw
         /** @brief 지금 예산을 넘은 상태로 알렸으면 true 입니다(경고는 넘을 때 한 번, 90 % 아래로 내려가면 다시 켠다). */
         bool _bOverBudget{ false };
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 스레드 슬롯 하나 안의 태그 하나의 값입니다. 할당 · 해제 경로는 지금 스레드 슬롯의 이 값만 고칩니다.
      * @details 살아 있는 양은 부호 있는 값입니다 — 한 스레드가 할당하고 다른 스레드가 해제하면 슬롯 하나는 음수가 되지만 합은 맞습니다.
@@ -73,34 +70,62 @@ namespace sw
         /** @brief 같은 블록의 개수입니다. */
         atomic<int64> _windowLiveCount{ 0 };
     };
-} // namespace sw
 
-namespace sw
-{
+    /**
+     * @brief 스레드 슬롯 수입니다. 2 의 거듭제곱이어야 합니다.
+     * @details 16 하드웨어 스레드 PC 에서 워커 14 + 게임 · 렌더 스레드가 대부분 제 슬롯을 갖는 수입니다. 늘리면 합을 읽는 비용(슬롯마다 캐시
+     *          라인)과 메모리가 같이 늡니다. 스레드가 더 많으면 슬롯을 나눠 쓴다 — 원자 값이라 값은 맞고 그 슬롯에서만 경합이 생긴다.
+     */
+    inline constexpr uint32 kMemoryProfilerShardCount = 16;
+    /** @brief 슬롯 번호를 슬롯 수 안으로 접는 마스크입니다. */
+    inline constexpr uint32 kMemoryProfilerShardMask = kMemoryProfilerShardCount - 1;
+    static_assert( ( kMemoryProfilerShardCount & kMemoryProfilerShardMask ) == 0, "kMemoryProfilerShardCount must be a power of two" );
+    /** @brief 캐시 라인 크기(바이트)입니다. 다른 스레드가 쓰는 값끼리 한 줄을 나눠 쓰지 않게(false sharing) 이 경계에서 시작한다. */
+    inline constexpr size_t kMemoryProfilerCacheLineSize = 64;
+
+    /**
+     * @class ShardArray
+     * @brief 슬롯마다 @p TBlock 하나를 캐시 라인 경계에 둔 배열입니다. 쓰는 스레드는 제 슬롯에만 쓰고 드문 읽기가 슬롯을 모두 합칩니다.
+     * @details 할당은 모든 스레드가 쉼 없이 한다. 원자 변수 하나에 `fetch_add` 하면 그 캐시 라인이 코어 사이를 오가 연산마다 수십~수백 사이클이 든다
+     *          (언리얼 LLM 의 스레드별 추적 상태 · 리눅스 커널 `percpu_counter` 와 같은 구조). @p TBlock 의 필드는 원자 값이거나 제 잠금 아래에 둔다.
+     */
+    template <typename TBlock>
+    class ShardArray
+    {
+    public:
+        /** @brief 슬롯 @p shardIndex 의 블록입니다. 번호는 슬롯 수로 접습니다. */
+        TBlock& getShard( uint32 shardIndex ) { return _arrSlot[shardIndex & kMemoryProfilerShardMask]._block; }
+        /** @brief 슬롯 @p shardIndex 의 블록입니다(읽기). */
+        const TBlock& getShard( uint32 shardIndex ) const { return _arrSlot[shardIndex & kMemoryProfilerShardMask]._block; }
+
+    private:
+        /** @brief 슬롯 하나입니다. */
+        struct alignas( kMemoryProfilerCacheLineSize ) Slot
+        {
+            TBlock _block{};
+        };
+
+        Slot _arrSlot[kMemoryProfilerShardCount]{};
+    };
+
     /** @brief 스레드 슬롯 하나 — 모든 태그의 값입니다(`ShardArray` 가 슬롯마다 캐시 라인 경계에 둔다). */
     struct MemoryProfilerShard
     {
         MemoryTagShardCounter _arrTag[kMemoryTagCount]{};
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 태그마다 하나뿐인 값(최고치 · 예산)입니다. 할당 경로는 건드리지 않고, 합을 읽는 쪽이 고칩니다.
      * @details 태그마다 캐시 라인 경계에서 시작해, 합을 읽는 스레드(프레임 예산 확인 · 패널)끼리 이웃 태그 줄을 나눠 쓰지 않습니다.
      */
-    struct alignas( 64 ) MemoryTagSummary
+    struct alignas( kMemoryProfilerCacheLineSize ) MemoryTagSummary
     {
         atomic<uint64> _peakAllocatedBytes{ 0 };
         atomic<uint64> _peakAllocationCount{ 0 };
         atomic<uint64> _budgetBytes{ 0 };
         atomic<bool>   _bOverBudget{ false };
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 누수 측정 창이 블록을 얼마나 자세히 기록하는지입니다(`MemoryLeakSpan::open`).
      * @details 스택 캡처는 할당 하나에 수 마이크로초라 창이 길수록 비쌉니다. 그래서 창을 연 쪽이 값을 고릅니다 — 기본값은 없습니다.
@@ -129,10 +154,7 @@ namespace sw
         uint32    _bornRound{ 0 };  ///< 태어난 회차(1부터, `MemoryLeakSpan::beginRound` 로 넘어간다). `TagTotals` 창은 늘 1
         MemoryTag _tag{ MemoryTag::Unknown };
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief `MemoryLeakSpan::close` 가 돌려주는 보고서입니다. 줄은 늘어난 바이트가 큰 순서입니다.
      * @details 창 안에서 태어난 블록 가운데 창이 닫힐 때 살아 있는 것만 들어 있습니다. 창 밖에서 태어난 블록의 해제는 뺄 대상이 아니므로
@@ -154,26 +176,20 @@ namespace sw
         vector<LeakSpanEntry> _listEntry;
 
         /**
-         * @brief 보고서를 stderr 로 한 줄씩 남깁니다(로거가 종료된 뒤에도 보이게 — CRT 누수 보고와 같은 경로). 엔진 종료 끝에 Debug 에서 부릅니다.
+         * @brief 보고서를 stderr 로 한 줄씩 남깁니다(로거가 종료된 뒤에도 보이게 — CRT 누수 보고와 같은 경로). 엔진 종료 끝에 Debug 와 `-memory-tracking` 실행이 부릅니다.
          * @param maxPrintedEntry 남길 줄 수의 상한입니다(넘으면 줄인 수만 한 줄로 적는다).
          * @return 보고서의 줄 수입니다(상한으로 줄인 줄도 센다). 보고서가 `_bValid` 가 아니면 오류 한 줄을 남기고 0 입니다.
          */
         uint32 print( const utf8* pPhaseTag, uint32 maxPrintedEntry = kDefaultMaxPrintedEntry ) const;
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 반복 로드 곡선의 한 점 — 회차 하나의 창 보고서에서 뽑은 값입니다(`LeakSpanReport::_totalBytes` · `_totalBlockCount`). */
     struct LeakCurvePoint
     {
         uint64 _bytes{ 0 };
         uint64 _blockCount{ 0 };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief `LeakCurveCriteria::evaluate` 의 판정입니다. */
     struct LeakCurveResult
     {
@@ -183,10 +199,7 @@ namespace sw
         float64 _slopeBytesPerRound{ 0 };  ///< 회차에 대한 바이트의 최소제곱 기울기
         float64 _slopeBlocksPerRound{ 0 }; ///< 회차에 대한 블록 수의 최소제곱 기울기
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 반복 로드 곡선이 평평한지 가르는 기준입니다(`evaluate`).
      * @details 기본값은 L2 측정 전의 잠정 값이고 L2 뒤에 확정합니다. 로더 · 로그 워커가 섞이는 잡음을 견디도록
@@ -208,10 +221,7 @@ namespace sw
          */
         [[nodiscard]] LeakCurveResult evaluate( const vector<LeakCurvePoint>& listPoint ) const;
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief `FullStacks` 창이 블록 하나에 대해 남기는 기록입니다. 해제하면 지웁니다. */
     struct LeakSpanBlock
     {
@@ -221,10 +231,7 @@ namespace sw
         uint32    _allocationRound{ 0 }; ///< 낳은 회차의 스탬프
         MemoryTag _tag{ MemoryTag::Unknown };
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief `FullStacks` 창의 슬롯 하나 — 블록 테이블과 스택 테이블입니다. 블록의 주소로 슬롯을 고릅니다.
      * @details 해제하는 스레드는 낳은 스레드와 다를 수 있어 스레드 슬롯으로는 지울 슬롯을 알 수 없습니다. 주소로 고르면 같은 블록은 늘 같은 슬롯에서 만나고,
@@ -236,10 +243,7 @@ namespace sw
         unordered_map<void*, LeakSpanBlock> _mapBlock{};
         unordered_map<uint64, CallStack>    _mapStack{};
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 누수 측정 창 —open → (beginRound → …) → close. 창 안에서 태어나 닫힐 때 아직 살아 있는 블록만 셉니다.
      * @details 프로파일러가 하나를 들고(`MemoryProfiler::getLeakSpan`), 그 할당 · 해제 경로가 스탬프를 찍고 블록을 올리고 내린다(`MemoryProfiler` 만 부르는 비공개 창구).
@@ -305,11 +309,8 @@ namespace sw
         atomic<uint64>                   _ownerThreadKey; ///< 창을 연 스레드의 식별 값
         ShardArray<LeakSpanShard>        _blockShard;     ///< `FullStacks` 창의 블록 · 스택 테이블(블록 주소로 슬롯을 고른다)
     };
-} // namespace sw
 
-namespace sw
-{
-    /** @brief 콜 스택별 현재 할당량입니다. */
+    /** @brief 콜 스택과 태그의 짝마다 현재 할당량입니다. 같은 스택도 태그가 다르면 다른 줄이다(`Unknown` 이 어디서 나는지 가른다). */
     struct CallStackAllocationStats
     {
         CallStack _stack;
@@ -317,11 +318,9 @@ namespace sw
         uint64    _currentCount{ 0 };
         uint64    _totalBytes{ 0 }; ///< 이 위치에서 지금까지 할당한 바이트 누계(churn)
         uint64    _totalCount{ 0 }; ///< 이 위치에서 지금까지 할당한 횟수 누계(churn)
+        MemoryTag _tag{ MemoryTag::Unknown };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief `getTopCallStacks` 의 정렬 기준입니다. */
     enum class TopCallStackOrder : uint8
     {
@@ -357,11 +356,11 @@ namespace sw
         /** @brief 프로세스 시작 직후에 플랫폼 누수 추적을 켭니다. */
         static void enableMemoryLeakChecks();
         /**
-         * @brief 의도적인 수명 할당을 마친 뒤 힙 스냅샷을 저장하고, 활성 프로파일러의 누수 창을 엽니다(`MemoryLeakSpan::open`).
+         * @brief 의도적인 수명 할당을 마친 뒤 힙 스냅샷을 저장하고, @p pProfiler 의 누수 창을 엽니다(`MemoryLeakSpan::open`). 프로파일러가 없는 구성(배포본)은 nullptr 를 넘깁니다.
          * @details 기록 수준은 여기 한 곳이 정한다 — 걸린 질의(`registerLeakBaselineDetailQuery`, 개발 도구의 `-gv_leakWindowFullStacks`)가 답하고, 없으면 `TagTotals` 다
          *          (켜면 `FullStacks` — 종료 보고가 줄마다 첫 프레임을 적는다). 예전에는 수준을 부르는 쪽이 골라 헤드리스 작업(`--test` 등)이 그 옵션을 무시했다.
          */
-        static void captureMemoryLeakBaseline();
+        static void captureMemoryLeakBaseline( MemoryProfiler* pProfiler );
         /** @brief 누수 기준선 질의의 등록 토큰입니다. 토큰이 사라지면 질의를 걷고 기본 `TagTotals` 로 돌아갑니다. */
         using LeakBaselineDetailQuerySubscription = ObserverSlot<LeakBaselineDetailQuerySignature>::Subscription;
         /**
@@ -369,6 +368,13 @@ namespace sw
          * @details 스택 전수 캡처는 누수 출처를 찾는 개발 진단이라 그 스위치는 개발 도구가 든다 — 메모리 계층은 이 창구만 안다.
          */
         [[nodiscard]] static LeakBaselineDetailQuerySubscription registerLeakBaselineDetailQuery( LeakBaselineDetailQuery query );
+        /** @brief 종료 보고를 받을 칸의 등록 토큰입니다. */
+        using ShutdownLeakSubscription = ObserverSlot<optional<uint64>>::Subscription;
+        /**
+         * @brief 종료 보고(`reportShutdownLeaks`)가 남은 바이트를 적을 칸을 겁니다. 칸은 하나라 둘째 등록은 단언이고 빈 토큰입니다.
+         * @details 보고는 로거 · 서비스 범위가 다 내려간 뒤라 이벤트로 받을 수 없다 — 시나리오의 종료 감시가 제 값을 걸어 두고 엔진이 내려간 뒤 읽는다.
+         */
+        [[nodiscard]] static ShutdownLeakSubscription registerShutdownLeakReceiver( optional<uint64>* pOutLeakedBytes );
         /** @brief 종료 후 플랫폼 누수를 보고합니다. 힙이 늘었으면 0 이 아닌 값을 반환합니다. */
         static int32 reportMemoryLeaks( const utf8* pPhaseTag = "shutdown" );
         /** @brief 추적 플래그와 태그 통계를 0 으로 둡니다. */
@@ -381,16 +387,10 @@ namespace sw
         /** @brief 복사 대입을 금지합니다. */
         MemoryProfiler& operator=( const MemoryProfiler& ) = delete;
 
-        /** @brief 추적을 켜고 자신을 전역 활성 프로파일러로 등록합니다. */
+        /** @brief 콜 스택 심볼을 준비하고 할당기에 기록기로 겁니다. 이미 다른 기록기가 걸려 있으면(테스트의 지역 프로파일러) 걸리지 않습니다. */
         void initialize();
         /** @brief 추적을 끄고 콜스택 맵을 비웁니다. */
         void shutdown();
-
-        /**
-         * @brief 전역 operator new/delete 훅이 기록하는 대상 프로파일러입니다.
-         * @return 등록된 프로파일러(없으면 nullptr)
-         */
-        static MemoryProfiler* getActive();
 
         /** @brief 할당 추적을 켜거나 끕니다. */
         void setTrackingEnabled( bool bEnabled );
@@ -451,8 +451,10 @@ namespace sw
 
         /** @brief 누수 측정 창입니다(`MemoryLeakSpan` — 할당 · 해제 경로가 이 창에 스탬프를 찍는다). */
         MemoryLeakSpan& getLeakSpan() { return _leakSpan; }
+        /** @brief 기준선 뒤로 남은 블록을 태그마다 stderr 에 남기고, 걸린 칸(`registerShutdownLeakReceiver`)에 합계를 적습니다. 열린 창이 없으면 오류 줄을 남기고 칸은 비운다. */
+        void reportShutdownLeaks();
 
-        /** @brief 콜 스택별 집계를 @p order 기준 내림차순으로 정렬해 반환합니다(세부 추적이 켜져 있을 때만 채워집니다). */
+        /** @brief 콜 스택 · 태그별 집계를 @p order 기준 내림차순으로 정렬해 반환합니다(세부 추적이 켜져 있을 때만 채워집니다). */
         vector<CallStackAllocationStats> getTopCallStacks( TopCallStackOrder order = TopCallStackOrder::LiveBytes ) const;
 
     private:
@@ -478,10 +480,10 @@ namespace sw
 
         Memory::AllocationTrackerSubscription _trackerRegistration; ///< 할당기에 건 등록. 엔진 기록기가 먼저 걸린 뒤의 지역 프로파일러(테스트)는 빈 토큰이다
 
-        // 콜 스택 세부 추적용 — 할당 때 `_bDetailedTrackingEnabled` 가 true 였던 블록만 올라간다(해제는 블록 헤더의 해시로 내린다)
+        // 콜 스택 세부 추적용 — 할당 때 `_bDetailedTrackingEnabled` 가 true 였던 블록만 올라간다(해제는 블록 헤더의 해시로 내린다). 키는 스택과 태그를 함께 섞은 값이다
         mutable mutex                                                      _stackMapMutex;
         unordered_map<uint64, CallStackAllocationStats> _mapCallStackStats SW_GUARDED_BY( _stackMapMutex );
 
-        SW_SUBSYSTEM_SLOT( MemoryProfiler, Optional, HostOnly );
+        SW_SUBSYSTEM_SLOT( MemoryProfiler, Optional, GameVisible ); // 게임 층의 개발 측정 값(`MinigameSubsystemWatches.cpp`)도 이 칸에서 찾는다
     };
 } // namespace sw

@@ -25,7 +25,7 @@ namespace sw
         explicit NetSecurityLoginCrypto( INetSecurityProvider* pProvider );
 
         [[nodiscard]] bool fillRandom( uint8* pOut, int32 size ) override;
-        [[nodiscard]] bool computeKeyedHash( const uint8* pKey, int32 keySize, const uint8* pInfo, int32 infoSize, uint8* pOut, int32 outSize ) override;
+        [[nodiscard]] bool tryComputeKeyedHash( const uint8* pKey, int32 keySize, const uint8* pInfo, int32 infoSize, uint8* pOut, int32 outSize ) override;
 
     private:
         INetSecurityProvider* _pProvider;
@@ -41,8 +41,8 @@ namespace sw
         /** @brief @p pProvider 는 빌려 씁니다(`NetSecurityLoginCrypto` 와 같은 수명 규칙). */
         explicit NetSecurityPasswordHasher( INetSecurityProvider* pProvider );
 
-        [[nodiscard]] bool computePasswordHash( string_view password, const uint8* pSalt, int32 saltSize, const NetPasswordHashParams& params, uint8* pOut,
-                                                int32 outSize ) override;
+        [[nodiscard]] bool tryComputePasswordHash( string_view password, const uint8* pSalt, int32 saltSize, const NetPasswordHashParams& params, uint8* pOut,
+                                                   int32 outSize ) override;
 
         /** @brief @p params 로 Argon2id 를 한 번 실행해 봅니다. 제공자가 없어도 false 입니다. 서버가 기동할 때 부릅니다. */
         [[nodiscard]] bool isPasswordHashSupported( const NetPasswordHashParams& params );

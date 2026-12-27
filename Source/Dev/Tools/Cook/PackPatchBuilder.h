@@ -30,9 +30,9 @@ namespace sw
     class PackPatchSigner
     {
     public:
-        PackPatchSigner( INetSecurityProvider& provider, string_view privateKeyPem )
+        PackPatchSigner( INetSecurityProvider& provider, string_view privateKeyPEM )
             : _provider{ provider }
-            , _privateKeyPem{ privateKeyPem }
+            , _privateKeyPEM{ privateKeyPEM }
         {
         }
         PackPatchSigner( const PackPatchSigner& )            = delete;
@@ -42,16 +42,13 @@ namespace sw
 
         INetSecurityProvider& getProvider() const { return _provider; }
         /** @brief ES256(P-256) PKCS#8 PEM 입니다. */
-        const SecretText& getPrivateKeyPem() const { return _privateKeyPem; }
+        const SecretText& getPrivateKeyPEM() const { return _privateKeyPEM; }
 
     private:
         INetSecurityProvider& _provider;
-        SecretText            _privateKeyPem;
+        SecretText            _privateKeyPEM;
     };
-} // namespace sw
 
-namespace sw
-{
     /** @struct PackPatchBuildParams @brief 패치 하나를 만드는 입력입니다. `_signer` 만 선택이고 나머지는 필수입니다. */
     struct PackPatchBuildParams
     {
@@ -62,10 +59,7 @@ namespace sw
         AbsolutePath              _outputFolder{};       ///< 패치 팩 · 패치 목록 · 새 빌드의 내용 목록을 쓸 폴더
         PackWriterDesc            _writerDesc{};         ///< 패치 팩의 압축(팩 쿠킹 설정과 같은 값을 쓴다)
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 패치 만들기입니다. 상태가 없습니다. */
     struct PackPatchBuilder
     {
@@ -84,7 +78,7 @@ namespace sw
 
         /** @brief @p packsFolder 의 팩 내용 목록을 빌드 @p build 의 기록으로 @p recordPath 에 씁니다(기본 팩 폴더에는 `PackBuildRecord::kFileName`). */
         [[nodiscard]] static bool writeBuildRecord( const AbsolutePath& packsFolder, string_view build, const AbsolutePath& recordPath );
-        /** @brief 패치를 쓰지 않는 빌드의 기록(`PackPatching::None`, 번호 · 내용 목록 없음)을 @p recordPath 에 씁니다. 빌드 번호를 주지 않은 쿠킹이 쓴다 — 기록이 없는 것으로 대신하지 않는다. */
+        /** @brief 패치를 쓰지 않는 빌드의 기록(`PackPatchKind::None`, 번호 · 내용 목록 없음)을 @p recordPath 에 씁니다. 빌드 번호를 주지 않은 쿠킹이 쓴다 — 기록이 없는 것으로 대신하지 않는다. */
         [[nodiscard]] static bool writeNoPatchingRecord( const AbsolutePath& recordPath );
 
         /**

@@ -38,10 +38,8 @@ namespace sw
     class SparringAIControllerComponent : public AIControllerComponent
     {
     private:
-        static constexpr BlackboardKey<float3>  kSelfPositionKey{ "SelfPosition" };
-        static constexpr BlackboardKey<float3>  kHomePositionKey{ "HomePosition" };
-        static constexpr BlackboardKey<float3>  kTargetPositionKey{ "TargetPosition" };
-        static constexpr BlackboardKey<float32> kTargetDistanceKey{ "TargetDistance" };
+        static constexpr BlackboardKey<float3> kSelfPositionKey{ "SelfPosition" };
+        static constexpr BlackboardKey<float3> kHomePositionKey{ "HomePosition" };
 
     public:
         REFLECT_BODY();
@@ -66,7 +64,7 @@ namespace sw
 
     namespace
     {
-        struct SparringAIControllerInternal
+        struct SparringAIControllerComponentInternal
         {
             static ActionResult runStrike( ActionContext& context, const TrainingSparStrikeParams& params )
             {
@@ -78,7 +76,7 @@ namespace sw
         };
     } // namespace
 
-    SW_GAME_ACTION( TrainingSparStrike, "training.sparStrike", TrainingSparStrikeParams, &SparringAIControllerInternal::runStrike );
+    SW_GAME_ACTION( TrainingSparStrike, "training.sparStrike", TrainingSparStrikeParams, &SparringAIControllerComponentInternal::runStrike );
 
     SparringAIControllerComponent::SparringAIControllerComponent( GameObject& owner )
         : AIControllerComponent{ owner }

@@ -16,16 +16,13 @@ namespace sw
     {
         struct AchievementTrackerInternal
         {
-            static constexpr FormatDesc kStateFormat{ "ACHV" };
+            static constexpr StateFormatDesc kStateFormat{ "ACHV" };
 
             /** @brief @p value 가 그 통계 종류로 문턱에 닿았는가입니다. 최소 통계는 작을수록 좋은 기록이라 문턱 이하다. */
             static bool isPastThreshold( StatKind kind, float64 value, float64 threshold ) { return kind == StatKind::Min ? value <= threshold : value >= threshold; }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     AchievementTracker::AchievementTracker( const StatCatalog& catalog, PlayerStats& stats, IPlatformServices& platform )
         : _listUnlocked{}
         , _mapWatchers{}

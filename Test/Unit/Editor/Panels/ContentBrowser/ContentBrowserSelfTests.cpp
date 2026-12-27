@@ -6,15 +6,14 @@
 #include "Core/String/fixed_string.h"
 #include "Core/String/formatString.h"
 
-#include "Editor/Common/Commands/Asset/EditorFolderListing.h"
+#include "Editor/Common/Commands/Asset/EditorAssetSubsystem.h"
 #include "Editor/Common/Config/EditorPaths.h"
 #include "Editor/Common/EditorSelfTestCase.h"
-#include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"
+#include "Editor/Common/GUI/Panel/EditorPanelCollectionSubsystem.h"
 #include "Editor/Common/GUI/Panel/Model/EditorPanelTitles.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Common/Workspace/EditorWorkspaceSubsystem.h"
 #include "Editor/Common/Workspace/HotReload/AssetHotReloadSubsystem.h"
-#include "Editor/Common/Workspace/Layout/EditorStateSubsystem.h"
 #include "Editor/Panels/ContentBrowser/ContentBrowserPanel.h"
 
 #include "Engine/System/Config/GameConfig.h"
@@ -26,12 +25,6 @@
 
 namespace sw::editor
 {
-    /** @brief 폴더 트리가 디스크를 읽은 횟수를 돌려주는 도우미입니다(`ScanStats` 는 공개 형식이다). */
-    struct EditorFolderListingTestAccess
-    {
-        static uint64 getChildFolderScanCount() { return getEditorState<EditorFolderListing::ScanStats>()._scanCount.get(); }
-    };
-
     SW_TEST_FILE_BEGIN( ContentBrowserSelfTests )
 
     namespace
@@ -180,8 +173,8 @@ namespace sw::editor
             /** @brief 콘텐츠 브라우저를 열고 그 탭이 보이게 합니다. 도킹 탭이 가려져 있으면 그리기가 실행되지 않습니다. */
             static ContentBrowserPanel* findVisibleContentBrowser( test::TestStepContext& context )
             {
-                (void)editor::getSubsystem<EditorPanelRegistrySubsystem>().setPanelOpen( kContentBrowserPanelID, true );
-                ContentBrowserPanel* pPanel = editor::getSubsystem<EditorPanelRegistrySubsystem>().findPanel<ContentBrowserPanel>();
+                (void)editor::getSubsystem<EditorPanelCollectionSubsystem>().setPanelOpen( kContentBrowserPanelID, true );
+                ContentBrowserPanel* pPanel = editor::getSubsystem<EditorPanelCollectionSubsystem>().findPanel<ContentBrowserPanel>();
                 if ( context.expect( pPanel != nullptr, "no content browser panel" ) == false )
                     return nullptr;
                 ImGui::SetWindowFocus( EditorPanelTitles::makeWindowID( kContentBrowserPanelTitle ).c_str() );
@@ -236,14 +229,14 @@ namespace sw::editor
                             if ( phaseStepCount < kStabilityStepCount )
                                 return test::TestStep::Continue;
                             pPanel->clearFolderTreeCache();
-                            probe._scanCountAtStart = EditorFolderListingTestAccess::getChildFolderScanCount();
+                            probe._scanCountAtStart = editor::getSubsystem<EditorAssetSubsystem>().getFolderScanCount().get();
                             probe._phase            = kPhaseWarmUp;
                             probe._phaseStartStep   = stepIndex;
                             return test::TestStep::WaitStable;
                         }
                         case kPhaseWarmUp:
                         {
-                            probe._scanCountAfterWarmUp = EditorFolderListingTestAccess::getChildFolderScanCount();
+                            probe._scanCountAfterWarmUp = editor::getSubsystem<EditorAssetSubsystem>().getFolderScanCount().get();
                             if ( context.expect( probe._scanCountAfterWarmUp > probe._scanCountAtStart, "the content browser folder tree was not drawn" ) == false )
                                 return test::TestStep::Done;
                             probe._phase          = kPhaseSteady;
@@ -254,7 +247,7 @@ namespace sw::editor
                         {
                             if ( phaseStepCount < kSteadyStepCount )
                                 return test::TestStep::Continue;
-                            (void)context.expect( EditorFolderListingTestAccess::getChildFolderScanCount() == probe._scanCountAfterWarmUp,
+                            (void)context.expect( editor::getSubsystem<EditorAssetSubsystem>().getFolderScanCount().get() == probe._scanCountAfterWarmUp,
                                                   "the folder tree read the disk again on later frames" );
                             return test::TestStep::Done;
                         }
@@ -288,7 +281,7 @@ namespace sw::editor
                     uint32 gamePackCount = 0;
                     for ( const string& gamePackRoot : EditorPaths::collectGamePackRoots() )
                     {
-                        const string packName = PathText::normalizePath( gamePackRoot ).str();
+                        const string packName = PathUtil::normalizePath( gamePackRoot ).str();
                         if ( ContentPackList::isSharedPack( packName ) )
                             continue;
                         ++gamePackCount;
@@ -302,10 +295,7 @@ namespace sw::editor
     } // namespace
 
     SW_TEST_FILE_END()
-} // namespace sw::editor
 
-namespace sw::editor
-{
     SW_TEST_FILE_BEGIN( ContentBrowserSelfTests )
 
     SW_EDITOR_SELF_TEST( contentBrowser, deleteRefreshesTheList, &ContentBrowserSelfTestsInternal::ContentBrowserTestState::runDeleteRefreshesTheList )

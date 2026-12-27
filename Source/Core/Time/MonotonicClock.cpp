@@ -20,12 +20,6 @@ namespace sw
         return MonotonicClock::now();
     }
 
-    const SystemMonotonicClock& SystemMonotonicClock::get() noexcept
-    {
-        static const SystemMonotonicClock s_clock{};
-        return s_clock;
-    }
-
     void SystemMonotonicClock::sleep( Duration duration ) noexcept
     {
         MonotonicClock::sleepUntil( MonotonicClock::now() + duration );
@@ -49,7 +43,7 @@ namespace sw
     int64 MonotonicClock::getCountsPerSecond() noexcept
     {
 #if defined( SW_PLATFORM_WINDOWS )
-        static const int64 s_countsPerSecond = []()
+        static const int64 s_countsPerSecond = []
         {
             LARGE_INTEGER frequency{};
             QueryPerformanceFrequency( &frequency );

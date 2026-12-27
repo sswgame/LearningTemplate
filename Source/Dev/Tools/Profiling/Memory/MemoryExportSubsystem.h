@@ -24,7 +24,7 @@ namespace sw
     class SW_DEV_TOOLS_API MemoryExportSubsystem final : public Subsystem
     {
     public:
-        SW_SUBSYSTEM_NAME( "MemoryExportSubsystem" );
+        SW_SUBSYSTEM_NAME( "MemoryExportSubsystem", MemoryTag::EngineMisc );
 
         MemoryExportSubsystem();
 
@@ -45,6 +45,6 @@ namespace sw
         void exportOnLoopEnd();
 
     private:
-        TaskStageHandle _writeStage; ///< 낸 쓰기 태스크(게임 스레드가 넣는다)
+        TaskGroupHandle _writeStage; ///< 낸 쓰기 태스크(게임 스레드가 넣는다)
     };
 } // namespace sw

@@ -22,12 +22,9 @@ namespace sw
     enum class InteractionSpace : uint8
     {
         Space3D = 0, ///< 3 축 거리를 쓰고, 시선은 앞 방향이다
-        Space2D      ///< XY 평면이다. Z 는 그리기 순서이므로 거리와 각에서 Z 를 뺀다
+        Space2D,     ///< XY 평면이다. Z 는 그리기 순서이므로 거리와 각에서 Z 를 뺀다
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 고르는 쪽(눈)입니다. */
     struct SW_GAME_API InteractionView
     {
@@ -45,10 +42,7 @@ namespace sw
          */
         static optional<int32> selectBest( const InteractionView& viewer, const vector<InteractionCandidate>& listCandidate, const GameObjectManager* pLineOfSightScene );
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 후보 하나입니다. */
     struct InteractionCandidate
     {

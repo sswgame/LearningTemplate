@@ -3,10 +3,12 @@
 #include "Engine/UI/Widgets/TextWidget.h"
 
 #include "Core/Math/Color.h"
+#include "Core/String/StringUtil.h"
 
 #include "Engine/Rendering/Graphics/Canvas/CanvasPainter.h"
 #include "Engine/Text/Localization/LocalizationSubsystem.h"
 #include "Engine/Text/Localization/LocalizedText.h"
+#include "Engine/Text/TextItemizer.h"
 #include "Engine/UI/Accessibility/AccessibleInfo.h"
 #include "Engine/UI/Input/UIActionGlyphSource.h"
 #include "Engine/UI/Layout/UILayoutPass.h"
@@ -14,6 +16,7 @@
 #include "Engine/UI/Render/UIPaintContext.h"
 #include "Engine/UI/Style/WidgetStyle.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
 #include "Foundation/Reflection/TypeInfo.h"
 
 namespace sw
@@ -28,26 +31,39 @@ namespace sw
             /** @brief 리치 텍스트 색이 없음(위젯 색 그대로)을 뜻하는 값입니다(`LaidOutGlyph::_colorRGBA`). */
             static constexpr uint32 kWidgetColor = 0xFFFFFFFFu;
 
-            // 칸마다 무효화 한 줄 — 세터와 바인딩이 함께 읽는다. 글 칸은 이유 대신 `invalidateText`(표시 글 · 배치 캐시까지 비운다)를 부른다.
-            static constexpr uint32              kPaintDirty         = WidgetDirty::kPaint;
-            static constexpr WidgetPropertyDirty kArrPaintProperty[] = {
-                {       "_color", kPaintDirty},
-                {"_outlineColor", kPaintDirty},
-                {"_outlineWidth", kPaintDirty}
-            };
-            static constexpr uint32              kTextDirty         = WidgetDirty::kLayout | WidgetDirty::kPaint;
-            static constexpr WidgetPropertyDirty kArrTextProperty[] = {
-                {      "_text", kTextDirty},
-                {     "_style", kTextDirty},
-                { "_bRichText", kTextDirty},
-                {"_bLocalized", kTextDirty}
-            };
+            /** @brief 글이 아이콘 글자(사용자 정의 영역)로만 이루어졌으면 true 입니다. 빈 글은 false 입니다. */
+            static bool isIconOnly( string_view text )
+            {
+                size_t offset = 0;
+                while ( offset < text.size() )
+                {
+                    if ( TextItemizer::isPrivateUse( StringUtil::decodeUTF8( text, offset ) ) == false )
+                        return false;
+                }
+                return text.empty() == false;
+            }
+
+            /** @brief 색 · 외곽선은 그리기만, 글 칸은 배치까지 바뀝니다. 글 칸은 이유 대신 `invalidateText`(표시 글 · 배치 캐시까지 비운다)를 부릅니다. */
+            static constexpr uint32 kPaintDirty = WidgetDirty::kPaint;
+            static constexpr uint32 kTextDirty  = WidgetDirty::kLayout | WidgetDirty::kPaint;
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
+    struct TextWidget::BoundProperty
+    {
+        static constexpr WidgetPropertyDirty kArrPaintRow[] = {
+            {SW_PROPERTY_NAME_TEXT( TextWidget,        _color ), TextWidgetInternal::kPaintDirty},
+            {SW_PROPERTY_NAME_TEXT( TextWidget, _outlineColor ), TextWidgetInternal::kPaintDirty},
+            {SW_PROPERTY_NAME_TEXT( TextWidget, _outlineWidth ), TextWidgetInternal::kPaintDirty}
+        };
+        static constexpr WidgetPropertyDirty kArrTextRow[] = {
+            {SW_PROPERTY_NAME_TEXT( TextWidget,       _text ), TextWidgetInternal::kTextDirty},
+            {SW_PROPERTY_NAME_TEXT( TextWidget,      _style ), TextWidgetInternal::kTextDirty},
+            {SW_PROPERTY_NAME_TEXT( TextWidget,  _bRichText ), TextWidgetInternal::kTextDirty},
+            {SW_PROPERTY_NAME_TEXT( TextWidget, _bLocalized ), TextWidgetInternal::kTextDirty}
+        };
+    };
+
     TextWidget::TextWidget()
         : Widget{}
         , _displayText{}
@@ -120,13 +136,13 @@ namespace sw
 
     void TextWidget::onBoundPropertyChanged( const PropertyInfo& property )
     {
-        const WidgetPropertyDirty* pPaintRow = findBoundPropertyDirty( TextWidgetInternal::kArrPaintProperty, property );
+        const WidgetPropertyDirty* pPaintRow = findBoundPropertyDirty( BoundProperty::kArrPaintRow, property );
         if ( pPaintRow != nullptr )
         {
             invalidate( pPaintRow->_dirtyReason );
             return;
         }
-        if ( findBoundPropertyDirty( TextWidgetInternal::kArrTextProperty, property ) != nullptr )
+        if ( findBoundPropertyDirty( BoundProperty::kArrTextRow, property ) != nullptr )
         {
             invalidateText();
             return;
@@ -265,6 +281,17 @@ namespace sw
         return true;
     }
 
+    void TextWidget::prepareGlyphs( const UIPaintContext& context ) const
+    {
+        const bool bNothingToPaintText = context._pTextLayout == nullptr || context._pGlyphCache == nullptr || _text.empty();
+        if ( bNothingToPaintText )
+            return;
+        for ( const LaidOutGlyph& glyph : _layoutCache._listGlyph )
+        {
+            (void)context._pGlyphCache->getOrCreateGlyph( glyph._face, glyph._glyphIndex, context._frameIndex );
+        }
+    }
+
     void TextWidget::paint( CanvasPainter& painter, const UIPaintContext& context ) const
     {
         const bool bNothingToPaintText = context._pTextLayout == nullptr || context._pGlyphCache == nullptr || _text.empty();
@@ -288,17 +315,20 @@ namespace sw
             (void)painter.drawGlyph( glyph._origin, glyph._face, glyph._glyphIndex, glyphStyle, *context._pGlyphCache, context._frameIndex );
         }
     }
-} // namespace sw
 
-namespace sw
-{
     void TextWidget::describeAccessible( AccessibleInfo& outInfo )
     {
         outInfo._role = AccessibleRole::Text;
         if ( getAccessibleName().empty() == false )
+        {
             outInfo._name = getAccessibleName();
+        }
         else
+        {
             outInfo._name = _displayText.empty() ? _text : string( getPlainText() ); // 배치 전에는 해석한 글이 없어 원문(키일 수 있다)을 쓴다
+            if ( TextWidgetInternal::isIconOnly( outInfo._name ) )
+                outInfo._name.clear(); // 아이콘 글리프는 읽을 말이 없다 — 단추 이름(`collectLabel`)에서도 빠진다
+        }
         if ( outInfo._name.empty() )
             outInfo._role = AccessibleRole::None;
     }

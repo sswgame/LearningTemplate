@@ -81,12 +81,12 @@ namespace sw
         /** @brief 읽은 값으로 배치를 다시 짓습니다(워커에서 불리면 틱 뒤로 미룬다). */
         void onPostLoad() override;
         /** @brief 배치에 들어가는 칸(`isBatchProperty`)이 바뀌면 배치를 다시 짓습니다. 트랜스폼 같은 기반 칸은 `onWorldTransformUpdated` 가 항목 행렬만 다시 쓴다. */
-        void onPropertyChanged( hashed_string propertyName ) override;
+        void onPropertyChanged( PropertyName propertyName ) override;
         /**
          * @brief @p propertyName 이 이 형식이 밝힌 칸이면 true 입니다. 그 칸들(메시 · 머티리얼 · 구간 · 인스턴스 · 렌더 플래그 · 합칠 부품)이 배치를 정한다.
          * @details 리플렉션 등록으로 가른다. 칸을 더해도 목록을 따로 고치지 않는다.
          */
-        [[nodiscard]] bool isBatchProperty( hashed_string propertyName ) const;
+        [[nodiscard]] bool isBatchProperty( PropertyName propertyName ) const;
         /** @brief 컴포넌트가 움직이면(앵커 이동 · 원점 이동) 항목의 월드 행렬을 다시 씁니다. */
         void onWorldTransformUpdated() override;
 
@@ -116,7 +116,7 @@ namespace sw
         [[nodiscard]] static bool appendPart( const HLODMeshPart& part, const Mesh& mesh, vector<MeshVertex>& inoutListVertex, vector<uint32>& inoutListIndex );
 
         /** @brief 모든 인스턴스를 덮는 월드 상자입니다(메시를 그 자리에서 읽어 잰다). */
-        bool computeStreamingBounds( AABB& outBox ) const override;
+        bool tryComputeStreamingBounds( AABB& outBox ) const override;
         void collectDrawnTransforms( vector<float4x4>& inoutListWorld ) const override;
 
         /** @brief 인스턴스 자리 @p transform 의 컴포넌트 공간 행렬입니다(스케일 → 회전 → 이동, 행 벡터). */
@@ -137,14 +137,14 @@ namespace sw
         [[nodiscard]] AsyncLoadState acquireMergedMesh( shared_ptr<Mesh>& outMesh );
         /** @brief `acquireMesh` 가 건 읽기가 아직 끝나지 않았으면 true 입니다. */
         bool isMeshPending() const;
-        /** @brief 배치를 놓고 다시 짓습니다. 메시가 읽히는 중이면 도착을 기다린다(`updateMeshArrival`). */
+        /** @brief 배치를 놓고 다시 짓습니다. 메시가 읽히는 중이면 도착을 기다린다(`updateMeshLoadCompletion`). */
         void rebuildBatch();
         /** @brief 배치 · 잡은 머티리얼을 놓습니다. */
         void releaseBatch();
         /** @brief 항목마다 월드 행렬(인스턴스 행렬 × 컴포넌트 월드)을 씁니다. */
         void writeEntryWorlds();
         /** @brief 씬 프레임의 도착 단계가 부릅니다 — 메시가 오면 배치를 짓고 기다리기를 끝냅니다. */
-        static bool updateMeshArrival( Component& component, GameSeconds deltaTime );
+        static bool updateMeshLoadCompletion( Component& component, GameSeconds deltaTime );
 
     private:
         PROPERTY( Category = "Rendering", DisplayName = "Mesh Asset", Tooltip = "Mesh asset path or built-in shape name" )
@@ -160,7 +160,7 @@ namespace sw
         PROPERTY( ReadOnly, Category = "Cook", DisplayName = "Merged Parts", Tooltip = "Meshes merged into the one this component draws (written by the scene cell split, empty in source scenes)" )
         vector<HLODMeshPart> _listPart{};
 
-        MaterialCache::Lease _materialLease; ///< 배치가 그리는 머티리얼. 배치보다 먼저 선언해 배치가 먼저 사라진다
+        MaterialCache::Handle _materialHandle; ///< 배치가 그리는 머티리얼. 배치보다 먼저 선언해 배치가 먼저 사라진다
         PROPERTY( Transient )
         unique_ptr<MeshInstanceBatch> _pBatch;
         MeshHandle                    _meshLoad; ///< 읽는 중인 메시(`.mesh` 경로일 때)

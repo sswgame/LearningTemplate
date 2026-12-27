@@ -3,7 +3,6 @@
 #include "Core/Base/Duration.h"
 #include "Core/Math/DeterministicRandom32.h"
 #include "Core/Math/MathUtil.h"
-#include "Core/Serialization/BitWriter.h"
 
 #include "Engine/Data/Serialization/Serializer/Archive.h"
 
@@ -12,7 +11,6 @@
 #include "Game/Framework/Runtime/Character/Movement/SkydiveBody.h"
 
 #include "Framework/TestCaseRegistration.h"
-#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 #include "Unit/Game/Framework/Kits/Genre/Action/BattleRoyale/AllowAllTerrain.h"
 
 #include <limits>
@@ -27,12 +25,6 @@ namespace
 {
     constexpr float32 kZoneTolerance = 1.0e-2f;
     constexpr float32 kMapSize       = 1000.0f;
-
-    /** @brief 지금 단계 번호입니다(`_phaseIndex` 는 `PROPERTY( RuntimeState )` 칸). */
-    int32 getPhaseIndex( const sw::BattleRoyaleZone& zone )
-    {
-        return sw::test::ReflectedFieldRead::read<int32>( zone, "_phaseIndex" );
-    }
 
     const sw::AllowAllTerrain kOpenTerrain{};
 
@@ -66,26 +58,20 @@ namespace
             return settings;
         }
 
-        /** @brief 칸 선언(`Replicated`) 순서의 비트를 @p target 에 읽고 결과를 돌려줍니다. 선언이 쓰기를 거절하는 값을 넣으려고 손으로 짓습니다. */
-        static bool readCrafted( sw::BattleRoyaleZone& target, int32 phase, sw::BattleRoyaleZoneStage stage, float32 remaining, float32 centerX, float32 radius, float32 fromRadius, float32 nextRadius )
+        /** @brief 받은 원 상태를 @p target 에 덮고 결과를 돌려줍니다. 나머지 칸은 멀쩡한 값입니다. */
+        static bool applyCrafted( sw::BattleRoyaleZone& target, int32 phase, sw::BattleRoyaleZonePhase stage, float32 remaining, float32 centerX = 500.0f, float32 radius = 100.0f )
         {
-            sw::BitWriter writer;
-            const bool    bHead = writer.writeInt( phase, 0, 1024 ) && writer.writeInt( static_cast<int32>( stage ), 0, 2 );
-            if ( bHead == false )
-                return false;
-            writer.writeFloat( remaining );
-            writer.writeFloat( centerX );
-            writer.writeFloat( 500.0f );
-            writer.writeFloat( radius );
-            writer.writeFloat( 500.0f );
-            writer.writeFloat( 500.0f );
-            writer.writeFloat( fromRadius );
-            writer.writeFloat( 500.0f );
-            writer.writeFloat( 500.0f );
-            writer.writeFloat( nextRadius );
-            const sw::vector<uint8>& bytes = writer.getBytes();
-            sw::BitReader            reader( bytes.data(), static_cast<int32>( bytes.size() ) );
-            return target.readState( reader );
+            sw::BattleRoyaleZoneState state;
+            state._phaseIndex                = phase;
+            state._stage                     = stage;
+            state._stageRemaining._remaining = remaining;
+            state._center                    = sw::float2{ centerX, 500.0f };
+            state._radius                    = radius;
+            state._fromCenter                = sw::float2{ 500.0f, 500.0f };
+            state._fromRadius                = 100.0f;
+            state._nextCenter                = sw::float2{ 500.0f, 500.0f };
+            state._nextRadius                = 50.0f;
+            return target.applyState( state );
         }
     };
 } // namespace
@@ -100,11 +86,11 @@ SW_TEST_CASE( BattleRoyaleZoneTest, InitializeHandlesBadMapAndNoPhases )
     SW_EXPECT_FALSE( zone.initialize( sw::BattleRoyaleZoneDef{}, 0.5f, 1, kOpenTerrain ) );
 
     SW_REQUIRE_TRUE( zone.initialize( sw::BattleRoyaleZoneDef{}, kMapSize, 1, kOpenTerrain ) );
-    SW_EXPECT_TRUE( zone.getStage() == sw::BattleRoyaleZoneStage::Final );
+    SW_EXPECT_TRUE( zone.getPhase() == sw::BattleRoyaleZonePhase::Final );
     SW_EXPECT_NEAR( 500.0f * 1.41421356f, zone.getRadius(), kZoneTolerance );
     SW_EXPECT_NEAR( 0.0f, zone.computeDamagePerSecond( sw::float2{ -5000.0f, 0.0f } ), kZoneTolerance );
     zone.update( 100.0f );
-    SW_EXPECT_TRUE( zone.getStage() == sw::BattleRoyaleZoneStage::Final );
+    SW_EXPECT_TRUE( zone.getPhase() == sw::BattleRoyaleZonePhase::Final );
 }
 
 /**
@@ -114,7 +100,7 @@ SW_TEST_CASE( BattleRoyaleZoneTest, StagesFlowAndInterpolate )
 {
     sw::BattleRoyaleZone zone;
     SW_REQUIRE_TRUE( zone.initialize( BattleRoyaleZoneTestUtil::makeSettings( 1 ), kMapSize, 7, kOpenTerrain ) );
-    SW_EXPECT_TRUE( zone.getStage() == sw::BattleRoyaleZoneStage::Waiting );
+    SW_EXPECT_TRUE( zone.getPhase() == sw::BattleRoyaleZonePhase::Waiting );
     SW_EXPECT_NEAR( 500.0f, zone.getCenter()._x, kZoneTolerance );
     SW_EXPECT_NEAR( 400.0f, zone.getRadius(), kZoneTolerance );
     SW_EXPECT_NEAR( 200.0f, zone.getNextRadius(), kZoneTolerance );
@@ -122,13 +108,13 @@ SW_TEST_CASE( BattleRoyaleZoneTest, StagesFlowAndInterpolate )
 
     zone.update( 0.0f );
     zone.update( -5.0f );
-    SW_EXPECT_NEAR( 2.0f, zone.getStageRemaining(), kZoneTolerance );
+    SW_EXPECT_NEAR( 2.0f, zone.getPhaseRemaining(), kZoneTolerance );
 
     zone.update( 1.0f );
-    SW_EXPECT_NEAR( 1.0f, zone.getStageRemaining(), kZoneTolerance );
+    SW_EXPECT_NEAR( 1.0f, zone.getPhaseRemaining(), kZoneTolerance );
     zone.update( 1.0f );
-    SW_EXPECT_TRUE( zone.getStage() == sw::BattleRoyaleZoneStage::Shrinking );
-    SW_EXPECT_NEAR( 2.0f, zone.getStageRemaining(), kZoneTolerance );
+    SW_EXPECT_TRUE( zone.getPhase() == sw::BattleRoyaleZonePhase::Shrinking );
+    SW_EXPECT_NEAR( 2.0f, zone.getPhaseRemaining(), kZoneTolerance );
     SW_EXPECT_NEAR( 400.0f, zone.getRadius(), kZoneTolerance );
 
     zone.update( 1.0f );
@@ -136,10 +122,10 @@ SW_TEST_CASE( BattleRoyaleZoneTest, StagesFlowAndInterpolate )
     SW_EXPECT_NEAR( ( 500.0f + nextCenter._x ) * 0.5f, zone.getCenter()._x, kZoneTolerance );
 
     zone.update( 1.0f );
-    SW_EXPECT_TRUE( zone.getStage() == sw::BattleRoyaleZoneStage::Final );
+    SW_EXPECT_TRUE( zone.getPhase() == sw::BattleRoyaleZonePhase::Final );
     SW_EXPECT_NEAR( 200.0f, zone.getRadius(), kZoneTolerance );
     SW_EXPECT_NEAR( nextCenter._x, zone.getCenter()._x, kZoneTolerance );
-    SW_EXPECT_EQUAL( 1, getPhaseIndex( zone ) );
+    SW_EXPECT_EQUAL( 1, zone.getState()._phaseIndex );
 
     sw::vector<sw::BattleRoyaleZoneEvent> listEvent;
     zone.pollEvents( listEvent );
@@ -166,8 +152,8 @@ SW_TEST_CASE( BattleRoyaleZoneTest, LongStepsMatchShortSteps )
     {
         stepped.update( 1.0f );
     }
-    SW_EXPECT_TRUE( whole.getStage() == sw::BattleRoyaleZoneStage::Final );
-    SW_EXPECT_TRUE( stepped.getStage() == sw::BattleRoyaleZoneStage::Final );
+    SW_EXPECT_TRUE( whole.getPhase() == sw::BattleRoyaleZonePhase::Final );
+    SW_EXPECT_TRUE( stepped.getPhase() == sw::BattleRoyaleZonePhase::Final );
     SW_EXPECT_NEAR( 50.0f, whole.getRadius(), kZoneTolerance );
     SW_EXPECT_NEAR( whole.getRadius(), stepped.getRadius(), kZoneTolerance );
     SW_EXPECT_NEAR( whole.getCenter()._x, stepped.getCenter()._x, kZoneTolerance );
@@ -176,7 +162,7 @@ SW_TEST_CASE( BattleRoyaleZoneTest, LongStepsMatchShortSteps )
     sw::BattleRoyaleZone instant;
     SW_REQUIRE_TRUE( instant.initialize( BattleRoyaleZoneTestUtil::makeSettings( 2, 0.0f, 0.0f ), kMapSize, 3, kOpenTerrain ) );
     instant.update( 0.0625f );
-    SW_EXPECT_TRUE( instant.getStage() == sw::BattleRoyaleZoneStage::Final );
+    SW_EXPECT_TRUE( instant.getPhase() == sw::BattleRoyaleZonePhase::Final );
     SW_EXPECT_NEAR( 100.0f, instant.getRadius(), kZoneTolerance );
 }
 
@@ -254,7 +240,7 @@ SW_TEST_CASE( BattleRoyaleZoneTest, DamageAppliesOutsideOnly )
     const sw::float2 farAway{ -5000.0f, -5000.0f };
     SW_EXPECT_NEAR( 4.0f, zone.computeDamagePerSecond( farAway ), kZoneTolerance );
     zone.update( 100.0f );
-    SW_EXPECT_TRUE( zone.getStage() == sw::BattleRoyaleZoneStage::Final );
+    SW_EXPECT_TRUE( zone.getPhase() == sw::BattleRoyaleZonePhase::Final );
     SW_EXPECT_NEAR( 4.0f, zone.computeDamagePerSecond( farAway ), kZoneTolerance );
 }
 
@@ -277,7 +263,7 @@ SW_TEST_CASE( BattleRoyaleZoneTest, ArchiveRoundTripResumes )
     sw::vector<sw::BattleRoyaleZoneEvent> listEvent;
     restored.pollEvents( listEvent );
     SW_EXPECT_TRUE( listEvent.empty() );
-    SW_EXPECT_TRUE( restored.getStage() == sw::BattleRoyaleZoneStage::Shrinking );
+    SW_EXPECT_TRUE( restored.getPhase() == sw::BattleRoyaleZonePhase::Shrinking );
     SW_EXPECT_NEAR( original.getRadius(), restored.getRadius(), kZoneTolerance );
 
     for ( int32 step = 0; step < 12; ++step )
@@ -296,44 +282,35 @@ SW_TEST_CASE( BattleRoyaleZoneTest, ArchiveRoundTripResumes )
 }
 
 /**
- * @brief [BattleRoyaleZoneTest] 결함: 받은 음수 남은 시간(시간을 늘린다) · 음수 반지름(모두 원 밖) · 없는 단계를 받아들였다. 무한 · NaN 과 함께 거절하고 상태를 그대로 둔다
+ * @brief [BattleRoyaleZoneTest] 결함: 받은 음수 남은 시간(시간을 늘린다) · 없는 단계를 받아들였다. 무한 · NaN 과 함께 거절하고 상태를 그대로 둔다. 반지름 · 자리의 범위는 본문 선언이 본다(`HubMatchNetSessionTest`)
  */
-SW_TEST_CASE( BattleRoyaleZoneTest, CodecRejectsOutOfRangeValues )
+SW_TEST_CASE( BattleRoyaleZoneTest, AppliedStateMustFitTheSettings )
 {
     sw::BattleRoyaleZone zone;
     SW_REQUIRE_TRUE( zone.initialize( BattleRoyaleZoneTestUtil::makeSettings( 1 ), kMapSize, 2, kOpenTerrain ) );
-    using Stage        = sw::BattleRoyaleZoneStage;
+    using Stage        = sw::BattleRoyaleZonePhase;
     const float32 nan  = std::numeric_limits<float32>::quiet_NaN();
     const float32 huge = std::numeric_limits<float32>::infinity();
-    const auto    read = [&zone]( int32 phase, Stage stage, float32 remaining, float32 centerX, float32 radius, float32 fromRadius, float32 nextRadius )
-    { return BattleRoyaleZoneTestUtil::readCrafted( zone, phase, stage, remaining, centerX, radius, fromRadius, nextRadius ); };
+    using Util         = BattleRoyaleZoneTestUtil;
 
-    SW_EXPECT_FALSE( read( 0, Stage::Waiting, -1.0f, 500.0f, 100.0f, 100.0f, 50.0f ) );
-    SW_EXPECT_FALSE( read( 0, Stage::Waiting, 1.0f, 500.0f, -1.0f, 100.0f, 50.0f ) );
-    SW_EXPECT_FALSE( read( 0, Stage::Waiting, 1.0f, 500.0f, 100.0f, -1.0f, 50.0f ) );
-    SW_EXPECT_FALSE( read( 0, Stage::Waiting, 1.0f, 500.0f, 100.0f, 100.0f, -1.0f ) );
-    SW_EXPECT_FALSE( read( 1, Stage::Waiting, 1.0f, 500.0f, 100.0f, 100.0f, 50.0f ) ); // 정의가 없는 단계를 기다린다
-    SW_EXPECT_FALSE( read( 2, Stage::Final, 0.0f, 500.0f, 100.0f, 100.0f, 50.0f ) );
-    SW_EXPECT_FALSE( read( 0, Stage::Waiting, nan, 500.0f, 100.0f, 100.0f, 50.0f ) );
-    SW_EXPECT_FALSE( read( 0, Stage::Waiting, 1.0f, huge, 100.0f, 100.0f, 50.0f ) );
-    SW_EXPECT_FALSE( read( 2000, Stage::Final, 0.0f, 500.0f, 100.0f, 100.0f, 50.0f ) ); // 코덱 범위 밖
+    SW_EXPECT_FALSE( Util::applyCrafted( zone, 0, Stage::Waiting, -1.0f ) );
+    SW_EXPECT_FALSE( Util::applyCrafted( zone, 1, Stage::Waiting, 1.0f ) ); // 정의가 없는 단계를 기다린다
+    SW_EXPECT_FALSE( Util::applyCrafted( zone, 2, Stage::Final, 0.0f ) );
+    SW_EXPECT_FALSE( Util::applyCrafted( zone, 0, Stage::Waiting, nan ) );
+    SW_EXPECT_FALSE( Util::applyCrafted( zone, 0, Stage::Waiting, huge ) );
     SW_EXPECT_NEAR( 400.0f, zone.getRadius(), kZoneTolerance );
-    SW_EXPECT_EQUAL( 0, getPhaseIndex( zone ) );
+    SW_EXPECT_EQUAL( 0, zone.getState()._phaseIndex );
 
-    SW_EXPECT_TRUE( read( 1, Stage::Final, 0.0f, 450.0f, 100.0f, 100.0f, 100.0f ) ); // 다 줄어든 마지막 단계
+    SW_EXPECT_TRUE( Util::applyCrafted( zone, 1, Stage::Final, 0.0f, 450.0f, 100.0f ) ); // 다 줄어든 마지막 단계
     SW_EXPECT_NEAR( 100.0f, zone.getRadius(), kZoneTolerance );
     SW_EXPECT_NEAR( 450.0f, zone.getCenter()._x, kZoneTolerance );
 
-    // 넷으로 쓴 원 상태를 받은 쪽은 같은 원이다
-    sw::BitWriter writer;
-    SW_REQUIRE_TRUE( zone.writeState( writer ) );
+    // 원 상태를 받은 쪽은 같은 원이다
     sw::BattleRoyaleZone remote;
     SW_REQUIRE_TRUE( remote.initialize( BattleRoyaleZoneTestUtil::makeSettings( 1 ), kMapSize, 9, kOpenTerrain ) );
-    const sw::vector<uint8>& bytes = writer.getBytes();
-    sw::BitReader            reader( bytes.data(), static_cast<int32>( bytes.size() ) );
-    SW_REQUIRE_TRUE( remote.readState( reader ) );
-    SW_EXPECT_EQUAL( getPhaseIndex( zone ), getPhaseIndex( remote ) );
-    SW_EXPECT_TRUE( remote.getStage() == Stage::Final );
+    SW_REQUIRE_TRUE( remote.applyState( zone.getState() ) );
+    SW_EXPECT_EQUAL( zone.getState()._phaseIndex, remote.getState()._phaseIndex );
+    SW_EXPECT_TRUE( remote.getPhase() == Stage::Final );
     SW_EXPECT_NEAR( zone.getRadius(), remote.getRadius(), kZoneTolerance );
     SW_EXPECT_NEAR( zone.getNextRadius(), remote.getNextRadius(), kZoneTolerance );
 }
@@ -420,12 +397,12 @@ SW_TEST_CASE( BattleRoyaleDropTest, SkydiverStartsInTheRightStage )
     SW_EXPECT_TRUE( diver.isLanded() ); // 초기화 전
 
     diver.initialize( settings, sw::float3{ 0.0f, 149.0f, 0.0f }, 50.0f ); // 땅 위 99
-    SW_EXPECT_TRUE( diver.getStage() == sw::SkydiveStage::Parachute );
+    SW_EXPECT_TRUE( diver.getStage() == sw::SkydivePhase::Parachute );
     SW_EXPECT_FALSE( diver.tryOpenParachute() );
     diver.initialize( settings, sw::float3{ 0.0f, 150.0f, 0.0f }, 50.0f ); // 정확히 100
-    SW_EXPECT_TRUE( diver.getStage() == sw::SkydiveStage::Parachute );
+    SW_EXPECT_TRUE( diver.getStage() == sw::SkydivePhase::Parachute );
     diver.initialize( settings, sw::float3{ 0.0f, 151.0f, 0.0f }, 50.0f );
-    SW_EXPECT_TRUE( diver.getStage() == sw::SkydiveStage::FreeFall );
+    SW_EXPECT_TRUE( diver.getStage() == sw::SkydivePhase::FreeFall );
     SW_EXPECT_TRUE( diver.tryOpenParachute() );
     SW_EXPECT_FALSE( diver.tryOpenParachute() );
     diver.initialize( settings, sw::float3{ 0.0f, 50.0f, 0.0f }, 50.0f );
@@ -457,7 +434,7 @@ SW_TEST_CASE( BattleRoyaleDropTest, FallMatchesPrediction )
     SW_EXPECT_NEAR( 0.0f, diver.predictLanding( right )._y, kZoneTolerance );
 
     diver.update( 5.0f, right ); // 정확히 자동 펼침 높이
-    SW_EXPECT_TRUE( diver.getStage() == sw::SkydiveStage::Parachute );
+    SW_EXPECT_TRUE( diver.getStage() == sw::SkydivePhase::Parachute );
     diver.update( 1000.0f, right );
     SW_EXPECT_TRUE( diver.isLanded() );
     SW_EXPECT_NEAR( 360.0f, diver.getPosition()._x, kZoneTolerance );

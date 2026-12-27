@@ -1,0 +1,20 @@
+<!--
+	서부극 팩의 플래그 표 — 명예 단계와 도착 대화 진행이다.
+	DeclarationCatalogSubsystem 이 기동 때 이 팩 매니페스트의 flags 줄로 읽는다. 여기 없는 플래그는 조건식이 읽어도, flag.set · flag.add · 플래그 칸이 써도 로드 오류다.
+-->
+<Flags>
+	<Flag name="honor_high" />
+	<Flag name="honor_low" />
+	<Flag name="wildwest.arrivalSeen" />
+	<!-- 늦게 돌아오는 결과(DelayedResultComponent): 고른 일 · 잡은 날 · 돌려받음 -->
+	<Flag name="wildwest.fedTraveler" />
+	<Flag name="wildwest.travelerDue" />
+	<Flag name="wildwest.travelerRepaid" />
+	<!-- 강도 계획(HeistTargetComponent): 사전 작업 · 접근 방식 · 성공 · 고용한 동료 -->
+	<Flag name="wildwest.crewSafecracker" />
+	<Flag name="wildwest.crewApprentice" />
+	<Flag name="wildwest.crewLookout" />
+	<Flag name="wildwest.heistScouted" />
+	<Flag name="wildwest.heistQuiet" />
+	<Flag name="wildwest.heistDone" />
+</Flags>

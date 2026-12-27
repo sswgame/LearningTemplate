@@ -5,7 +5,7 @@
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 
-#include "Game/Framework/Runtime/Base/Save/StatefulComponentRegistrar.h"
+#include "Game/Framework/Runtime/Base/Save/StatefulComponentAutoRegister.h"
 #include "Game/Framework/Runtime/Base/Trigger/GameplayAuthority.h"
 #include "Game/Framework/Runtime/Character/AI/Blackboard.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/PickupComponent.h"
@@ -14,12 +14,9 @@ namespace sw
 {
     namespace
     {
-        const StatefulComponentRegistrar<AutoHuntComponent> s_autoHuntStateRegistration{ "AutoHuntComponent" };
+        const StatefulComponentAutoRegister<AutoHuntComponent> s_autoHuntStateRegistration{ "AutoHuntComponent" };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     AutoHuntComponent::AutoHuntComponent( GameObject& owner )
         : Component{ owner }
         , _bOn{ SW_FALSE }
@@ -36,7 +33,7 @@ namespace sw
             return;
         }
         const GameObjectManager* const pManager = findManager();
-        if ( pManager != nullptr && GameplayAuthorityRule::hasAuthority( GameplayAuthority::Server, *pManager ) == false )
+        if ( pManager != nullptr && GameplayAuthorityInfo::hasAuthority( GameplayAuthority::Server, *pManager ) == false )
             return;
         _bOn           = SW_TRUE;
         _bAnchored     = SW_FALSE;

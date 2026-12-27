@@ -90,7 +90,7 @@ namespace sw
         };
 
         /** @brief 층을 그대로 싣는 압축기입니다(파일 머리말 — 코덱을 더 들이지 않는다). */
-        struct RecastTileCacheStoreCompressor final : public dtTileCacheCompressor
+        struct RecastTileCacheNullCompressor final : public dtTileCacheCompressor
         {
             int32 maxCompressedSize( const int32 bufferSize ) override { return bufferSize; }
 
@@ -166,15 +166,12 @@ namespace sw
     struct RecastTileCache::Parts
     {
         RecastTileCacheLinearAllocator _allocator;
-        RecastTileCacheStoreCompressor _compressor;
+        RecastTileCacheNullCompressor  _compressor;
         RecastTileCacheMeshProcess     _meshProcess;
         uint32                         _pendingRequestCount{ 0 }; ///< 다음 `update` 가 처리할 장애물 요청 수
         bool                           _bUpToDate{ true };        ///< 지난 `update` 가 할 일을 다 끝냈다
     };
-} // namespace sw
 
-namespace sw
-{
     RecastTileCache::RecastTileCache()
         : _pParts{ make_unique<Parts>() }
         , _pTileCache{ nullptr }
@@ -252,7 +249,7 @@ namespace sw
             return true;
         }
 
-        RecastTileCacheStoreCompressor compressor;
+        RecastTileCacheNullCompressor compressor;
         Internal::kPackFormat.write( outBytes );
         ByteWriter writer{ outBytes };
         writer.writePod( static_cast<uint32>( layerCount ) );

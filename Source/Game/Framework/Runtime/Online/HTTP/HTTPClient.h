@@ -22,9 +22,9 @@
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Base/atomic.h"
 #include "Core/Concurrency/Futex.h"
 #include "Core/Concurrency/OnceInit.h"
-#include "Core/Concurrency/atomic.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/Container/IDAllocator.h"
 #include "Core/Container/SecretBuffer.h"
@@ -98,6 +98,7 @@ namespace sw
         // IStreamHandler: I/O 스레드
         void onStreamOpened( StreamConnectionHandle handle, const NetAddress& remote, StreamOpenOrigin origin ) override;
         void onStreamReceived( StreamConnectionHandle handle, const uint8* pData, int32 size ) override;
+        void onStreamWritable( StreamConnectionHandle handle ) override;
         void onStreamClosed( StreamConnectionHandle handle, StreamCloseReason reason ) override;
 
     private:
@@ -108,7 +109,7 @@ namespace sw
             Connecting,    ///< 연결을 맺는 중
             Handshaking,   ///< TLS 핸드셰이크 중
             HTTP1,         ///< HTTP/1.1 요청 하나를 싣는다(평문이거나 ALPN 이 `h2` 를 고르지 않았다)
-            HTTP2          ///< ALPN 이 `h2` 를 골라 HTTP/2 가 섰다
+            HTTP2,         ///< ALPN 이 `h2` 를 골라 HTTP/2 가 섰다
         };
 
         /**
@@ -134,14 +135,16 @@ namespace sw
             vector<Pending>                              _listWaiting{}; ///< 프로토콜이 정해질 때까지 기다리는 요청
             unordered_map<uint64, MonotonicMilliseconds> _mapDeadline{}; ///< 끝나지 않은 요청(기다리는 것 + 날아가는 것)의 시한
             SecretBuffer                                 _plainBytes{};  ///< TLS 가 푼 받은 바이트(토큰 응답). 파서 · 연결에 먹인 뒤 지운다
-            SecretBuffer                                 _outBytes{};    ///< 보낼 HTTP/2 프레임(토큰이 든 HEADERS · 본문 DATA). 쓸 때마다 지운다
+            SecretBuffer                                 _outBytes{};    ///< 보낼 바이트(HTTP/1.1 요청 하나 또는 HTTP/2 프레임 — 토큰이 든다). 전송이 다 받으면 지운다(`flushOutLocked`)
             string                                       _key{};         ///< 호스트:포트
             NetAddress                                   _address{};     ///< 연결할 주소. 해석이 끝나면 채운다
             uint64                                       _sessionID{ 0 };
             uint64                                       _http1RequestID{ 0 }; ///< 이 연결로 보낸 HTTP/1.1 요청. 끝났거나 없으면 0
+            size_t                                       _outOffset{ 0 };      ///< `_outBytes` 가운데 전송에 넘긴 앞부분
             SessionState                                 _state{ SessionState::Resolving };
             AsyncLoadState                               _resolveState{ AsyncLoadState::Pending };
-            uint8                                        _bAccepting{ SW_TRUE }; ///< 새 요청을 받는가 — HTTP/1.1 연결 · 실패 · GOAWAY 뒤에는 꺼진다
+            uint8                                        _bAccepting{ SW_TRUE };         ///< 새 요청을 받는가 — HTTP/1.1 연결 · 실패 · GOAWAY 뒤에는 꺼진다
+            uint8                                        _bAwaitingWritable{ SW_FALSE }; ///< 보낼 줄이 높은 물금을 넘어 `onStreamWritable` 을 기다린다
 
             /** @brief 연결 핸들입니다. 아직 연결하지 않았으면(이름 해석 중) 무효 핸들입니다. */
             StreamConnectionHandle getHandle() const { return _link != nullptr ? _link->getHandle() : StreamConnectionHandle{}; }
@@ -176,6 +179,12 @@ namespace sw
         [[nodiscard]] static bool isSpent( const Session& session );
         /** @brief 잠금 안에서 부릅니다. 쌓인 HTTP/2 프레임을 쓰고 끝난 응답을 회수합니다. false 면 쓰기가 실패했다. */
         [[nodiscard]] bool pollLocked( Session& session ) SW_REQUIRES_LOCK( _mutex );
+        /**
+         * @brief 잠금 안에서 부릅니다. `_outBytes` 를 보낼 줄이 높은 물금을 넘을 때까지 싣고, 남은 것은 `onStreamWritable` 이 잇습니다. false 면 쓰기가 실패했다.
+         * @details 한 번에 다 넘기면 보낼 줄 상한(기본 4 MiB)보다 큰 요청(크래시 덤프 묶음)은 늘 거절된다.
+         */
+        [[nodiscard]] bool flushOutLocked( Session& session ) SW_REQUIRES_LOCK( _mutex );
+        static void        clearOut( Session& session );
         /** @brief 잠금 안에서 부릅니다. 기다리던 요청을 HTTP/2 연결에 맡기고 `pollLocked` 합니다. */
         [[nodiscard]] bool sendWaitingLocked( Session& session ) SW_REQUIRES_LOCK( _mutex );
         void               collectLocked( Session& session ) SW_REQUIRES_LOCK( _mutex );
@@ -201,7 +210,7 @@ namespace sw
         unordered_map<string, ITLSContext*> _mapHostToTLSContext SW_GUARDED_BY( _mutex );
         unordered_set<string> _uniqueHTTP1Keys                   SW_GUARDED_BY( _mutex ); ///< ALPN 이 `h2` 를 고르지 않은 호스트:포트. 뒤 요청은 기다리지 않고 요청마다 연결을 맺는다
         EventBuffer<HTTPClientResponse> _doneBuffer              SW_GUARDED_BY( _mutex ); ///< 끝난 응답. `pollResponses` 가 넘긴 수를 그대로 돌려준다
-        FutexBroadcast                                           _progressBroadcast;      ///< 응답이 쌓이거나 해석이 끝나면 `waitForProgress` 를 깨운다
+        EventCount                                               _progressBroadcast;      ///< 응답이 쌓이거나 해석이 끝나면 `waitForProgress` 를 깨운다
         OnceInit<unique_ptr<IStreamTransport>>                   _transport;
         OnceInit<HTTPClientDesc>                                 _settings;
         OnceInit<HTTP2ConnectionDesc>                            _http2Settings; ///< HTTP/2 연결마다 복사해 넘긴다(본문 상한은 `_settings` 값으로 덮는다)

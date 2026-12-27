@@ -51,10 +51,7 @@ namespace sw
         Snap,     ///< 진입 때 한 번 자리 · 요를 맞춘다.
         Warp,     ///< `MotionWarpingComponent` 창이 `warpEnd` 까지 루트 모션을 휘어 맞춘다. 목표는 매 프레임 앵커에서 다시 구한다.
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @struct PairedAnimationRoleDef
      * @brief 역할 하나의 저작 데이터입니다. 정렬 오프셋은 정렬 시각(`Snap` 은 진입, `Warp` 는 `_warpEndSeconds`)의 앵커 루트 기준 이 역할 루트의 자리 · 요입니다.
@@ -89,17 +86,14 @@ namespace sw
         float32 _warpEndSeconds{ 0.0f }; ///< `Warp` 창 끝(역할 클립 시각)
         PROPERTY( Units = m )
         float32 _maxAlignDistance{ 0.0f }; ///< 진입 조건 — 시작 때 루트와 목표의 거리 상한(m)
-        PROPERTY( HandRead )
-        PairedAnimationAlign _align{ PairedAnimationAlign::None }; ///< 앵커는 적지 않고 나머지는 꼭 적는다 — `readRole` 이 손으로 읽는다
+        PROPERTY()
+        PairedAnimationAlign _align{ PairedAnimationAlign::None }; ///< 앵커는 적지 않고 나머지는 꼭 적는다(`readRole` 이 적었는지를 본다)
         PROPERTY( Required )
         bool _bRequired{ false }; ///< NOLINT(sw-bool-flag): 집합체다(중괄호 · 지정 초기화로 만든다) — C++17 비트필드는 기본값을 둘 수 없어 `T x;` 가 값을 남기지 않는다
         PROPERTY()
         bool _bAnchor{ false }; ///< NOLINT(sw-bool-flag): 집합체다(중괄호 · 지정 초기화로 만든다) — C++17 비트필드는 기본값을 둘 수 없어 `T x;` 가 값을 남기지 않는다
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 공유 타임라인 알림 하나입니다(`<Notify>` 의 칸도 이 형식이다). 그 역할 오브젝트의 알림 표(`AnimationNotifyComponent`)로 순간 알림을 보냅니다. */
     REFLECT()
     struct SW_API PairedAnimationNotifyDef
@@ -113,10 +107,7 @@ namespace sw
         PROPERTY( Required, Units = s )
         float32 _time{ 0.0f };
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 세트 고르기 조건입니다(`<Select>`). 여러 에셋 가운데 시작할 것을 고를 때(처형 · 잡기 세트), 그 역할 루트가 앵커 루트에서 보이는 자리가 맞아야 합니다.
      * @details 방위각은 앵커 앞(+Z)에서 측정한 수평 각(`atan2( x, z )`, 오른쪽 +X 가 양수)이고 거리는 수평 거리입니다. `_minBearing > _maxBearing` 면
@@ -136,10 +127,7 @@ namespace sw
         PROPERTY( Required, Units = m )
         float32 _maxDistance{ 0.0f };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 파일 루트(`<PairedAnimation duration>`)의 칸입니다. */
     REFLECT()
     struct SW_API PairedAnimationRootParams
@@ -163,10 +151,7 @@ namespace sw
         Duration                         _duration{};
         bool                             _bHasSelect{ false };
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class PairedAnimationDef
      * @brief 페어드 애니메이션 에셋 하나입니다. 파일 머리말 참고.
@@ -182,7 +167,7 @@ namespace sw
             { kExtension, AssetSuffixRole::Plain },
         };
         /** @brief 이 에셋 종류입니다(등록은 `PairedAnimationDef.cpp` 의 `SW_ASSET_TYPE`). */
-        static constexpr AssetTypeDef kAssetType{ "PairedAnimationDef", kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} };
+        static constexpr AssetTypeDesc kAssetType{ "PairedAnimationDef", kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} };
 
         PairedAnimationDef();
 

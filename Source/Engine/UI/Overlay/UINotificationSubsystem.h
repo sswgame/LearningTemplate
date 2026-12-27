@@ -26,10 +26,7 @@ namespace sw
 {
     class UIScreen;
     class UISubsystem;
-} // namespace sw
 
-namespace sw
-{
     /** @brief 알림 종류입니다. 겉모습(스타일 클래스 `info`, `achievement`, `warning`, `hint`)과 기본 길이가 다릅니다. */
     ENUM()
     enum class UINotificationKind : uint8
@@ -37,7 +34,7 @@ namespace sw
         Info,        ///< 저장이나 설정 적용 같은 알림입니다.
         Achievement, ///< 성취나 퀘스트 갱신입니다.
         Warning,     ///< 다시 시작이 필요하거나 연결이 끊긴 경우입니다.
-        Hint         ///< 튜토리얼 힌트입니다(`[action=이름]` 글리프를 가집니다).
+        Hint,        ///< 튜토리얼 힌트입니다(`[action=이름]` 글리프를 가집니다).
     };
 
     /** @brief 알림 하나입니다. 텍스트는 현지화 키이거나 텍스트 그대로이며(텍스트 위젯이 해석합니다), 리치 텍스트라서 `[action=Interact]` 가 지금 장치의 글리프가 됩니다. */
@@ -49,15 +46,12 @@ namespace sw
         UINotificationKind _kind{ UINotificationKind::Info };
         bool               _bMergeSameText{ true }; ///< 같은 텍스트가 보이거나 기다리는 중이면 새로 쌓지 않고 횟수를 셉니다("×2"). 시간은 다시 측정합니다.
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class UINotificationSubsystem
      * @brief `UISubsystem` 의 알림과 토스트입니다(`엔진 범위 서브시스템 `UINotifications``, 언리얼 Lyra 의 CommonUI 메시지 스택과 유니티 토스트에 해당).
-     * @details 보이는 알림은 `kMaxVisible` 개까지이고(오래된 것이 위), 나머지는 대기열(우선순위, 온 순서)에 둔다. 화면은 오버레이 레이어 문서 `engine/ui/notifications.ui.xml` 이며,
-     *          입력과 포커스를 받지 않으므로 게임과 메뉴를 막지 않는다. 보일 것이 없으면 화면을 닫는다. 항목은 조각 `engine/ui/parts/notification.ui.xml`
+     * @details 보이는 알림은 `kMaxVisible` 개까지이고(오래된 것이 위), 나머지는 대기열(우선순위, 온 순서)에 둔다. 화면은 오버레이 레이어 문서 `engine/ui/screens/notifications.ui.xml` 이며,
+     *          입력과 포커스를 받지 않으므로 게임과 메뉴를 막지 않는다. 보일 것이 없으면 화면을 닫는다. 항목은 조각 `engine/ui/parts/hud/notification.ui.xml`
      *          (`Message`, `Count`, 루트의 스타일 클래스 `notification <종류>`)로 만든다. 게임 스레드에서만 쓴다.
      *
      *          이름. 항목 조각의 위젯은 한 트리에 여럿 들어가므로 붙이기 전에 이름을 `<번호>`(루트), `<번호>.Message`, `<번호>.Count` 로 바꾼다. 번호는 올린 차례(`Entry::_order`)이고,
@@ -78,11 +72,11 @@ namespace sw
         // Subsystem — 엔진 범위의 서브시스템이다(`engine::getSubsystem<UINotificationSubsystem>()`, 게임은 `game::getSubsystem<UINotificationSubsystem>()`). 화면 스택(`UISubsystem`)에 의존하고,
         // 기동이 UI 갱신 칸(`UISubsystem::onUpdateAfterScreens`)에 걸고 종료가 줄을 비우고 푼다.
         /** @brief 서브시스템 이름입니다. */
-        SW_SUBSYSTEM_NAME( "UINotifications" );
+        SW_SUBSYSTEM_NAME( "UINotifications", MemoryTag::UI );
         SubsystemInitResult     initializeSubsystem() override;
         void                    shutdownSubsystem() override;
         void                    resetGameInstanceState( GameInstanceBoundary boundary ) override;
-        const utf8*             findGameInstanceState() const override;
+        const utf8*             findGameInstanceStateName() const override;
         span<const utf8* const> getSubsystemDependencies() const override;
         SubsystemHostMask       getSubsystemHost() const override { return EngineSubsystemHost::kClient; }
 

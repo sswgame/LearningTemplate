@@ -1,0 +1,187 @@
+<!--
+	공용 팩의 태그 표 — 게임 프레임워크 코드가 이름으로 아는 태그(TagRegistry::requireNative · 연출 신호 이름)와 공용 콘텐츠(아이템 · 외형 · 상호작용 · 프리팹 · 지역 · 어빌리티 · 탄 · 무기)가 쓰는 태그다.
+	DeclarationCatalogSubsystem 이 기동 때 읽는다. 게임 팩만 쓰는 태그는 *.tags.xml 에 적는다. 같은 이름은 어느 표든 같은 철자로 적는다.
+	계층은 <Tag> 를 겹쳐 적는다. name 에는 점을 쓰지 않는다.
+-->
+<Tags>
+	<Tag name="Ability">
+		<Tag name="Attack">
+			<Tag name="Melee" />
+		</Tag>
+		<Tag name="Bomb" />
+		<Tag name="Movement">
+			<Tag name="Dash" />
+		</Tag>
+		<Tag name="Passive">
+			<Tag name="Thorns" />
+			<Tag name="SquireGuard" />
+		</Tag>
+		<Tag name="Skill">
+			<Tag name="Fireball" />
+			<Tag name="Heal" />
+			<Tag name="Nova" />
+		</Tag>
+	</Tag>
+	<Tag name="AbilityCue">
+		<Tag name="Burning" />
+		<Tag name="Heal" />
+		<Tag name="Hit">
+			<Tag name="Fire" />
+			<Tag name="Physical" />
+		</Tag>
+	</Tag>
+	<Tag name="Activity">
+		<Tag name="Craft" />
+		<Tag name="Hide" />
+		<Tag name="Sit" />
+	</Tag>
+	<Tag name="Ammo">
+		<Tag name="Bolt" />
+		<Tag name="Fireball" />
+		<Tag name="Incendiary" />
+		<Tag name="Kart" />
+		<Tag name="MechBeam" />
+		<Tag name="MechMissile" />
+		<Tag name="Pistol" />
+		<Tag name="Rifle" />
+		<Tag name="RoyaleLight" />
+		<Tag name="RoyaleRifle" />
+		<Tag name="RoyaleShell" />
+		<Tag name="Shell" />
+		<Tag name="Thrown" />
+	</Tag>
+	<Tag name="Armor">
+		<Tag name="Heavy" />
+		<Tag name="Light" />
+	</Tag>
+	<Tag name="Build">
+		<Tag name="Slim" />
+	</Tag>
+	<Tag name="Cape">
+		<Tag name="Heraldic" />
+	</Tag>
+	<Tag name="Character" />
+	<Tag name="Cloth" />
+	<!-- 붕괴(무너지는 건물 · 추격 장면)의 조각 · 받침 · 달아나는 쪽 -->
+	<Tag name="Collapse">
+		<Tag name="Piece" />
+		<Tag name="Support" />
+		<Tag name="Runner" />
+	</Tag>
+	<Tag name="Cooldown">
+		<Tag name="Melee" />
+		<Tag name="Skill">
+			<Tag name="Dash" />
+			<Tag name="Fireball" />
+			<Tag name="Heal" />
+		</Tag>
+	</Tag>
+	<Tag name="Cover">
+		<Tag name="Low" />
+	</Tag>
+	<Tag name="Destroyed" />
+	<Tag name="Effect">
+		<Tag name="Damage">
+			<Tag name="Fire" />
+			<Tag name="Physical" />
+		</Tag>
+		<Tag name="Heal" />
+		<Tag name="Regen">
+			<Tag name="Mana" />
+		</Tag>
+	</Tag>
+	<!-- 각인 — 낀 장비 가운데 같은 각인을 단 것의 수로 단계 효과가 걸린다(appearance.equipmentsets.xml 의 TagSet). -->
+	<Tag name="Engraving">
+		<Tag name="Vigil" />
+	</Tag>
+	<Tag name="Event">
+		<Tag name="Death" />
+		<Tag name="Hit" />
+	</Tag>
+	<Tag name="Explosion" />
+	<Tag name="Faction">
+		<Tag name="Player" />
+	</Tag>
+	<Tag name="Flammable" />
+	<Tag name="Fragile" />
+	<Tag name="Helmet">
+		<Tag name="Full" />
+	</Tag>
+	<Tag name="Hood">
+		<Tag name="Ranger" />
+	</Tag>
+	<Tag name="Indoor" />
+	<Tag name="Item">
+		<Tag name="Key" />
+		<Tag name="Keycard" />
+	</Tag>
+	<!-- 지니면 폭풍의 벼락을 부르는 금속 장비(액션 어드벤처). -->
+	<Tag name="Metal" />
+	<Tag name="Noise" />
+	<Tag name="Outdoor" />
+	<Tag name="Outfit">
+		<Tag name="Peasant" />
+		<Tag name="Ranger" />
+	</Tag>
+	<Tag name="Player" />
+	<Tag name="Race">
+		<Tag name="Human" />
+		<Tag name="Machine" />
+		<Tag name="Undead" />
+		<Tag name="Horns" />
+		<Tag name="Ears" />
+		<Tag name="Tail" />
+	</Tag>
+	<Tag name="Scare" />
+	<Tag name="Set">
+		<Tag name="Knight" />
+	</Tag>
+	<Tag name="Shield" />
+	<Tag name="Showcase">
+		<Tag name="SectionGilded" />
+		<Tag name="Surface" />
+	</Tag>
+	<Tag name="Stage" />
+	<Tag name="State">
+		<Tag name="Burning" />
+		<Tag name="Combat">
+			<Tag name="Attack" />
+		</Tag>
+		<Tag name="Dashing" />
+		<Tag name="Dead" />
+		<Tag name="Downed" />
+		<Tag name="Dragged" />
+		<Tag name="Empowered" />
+		<Tag name="Engulfed" />
+		<Tag name="Fireproof" />
+		<Tag name="Hasted" />
+		<Tag name="Hidden" />
+		<Tag name="Invulnerable">
+			<Tag name="Cheat" />
+		</Tag>
+		<Tag name="JumpBlocked" />
+		<Tag name="SprintBlocked" />
+		<Tag name="Locomotion">
+			<Tag name="Run" />
+		</Tag>
+		<Tag name="MoveBlocked" />
+		<Tag name="Poisoned" />
+		<Tag name="Regenerating" />
+		<Tag name="Rest" />
+		<Tag name="Sinking" />
+		<Tag name="Slowed" />
+	</Tag>
+	<Tag name="Team">
+		<Tag name="Enemy" />
+		<Tag name="Player" />
+	</Tag>
+	<!-- 깊은 눈 · 모래(DeformableGroundComponent)를 헤치는 몸 -->
+	<Tag name="Tread">
+		<Tag name="Walker" />
+	</Tag>
+	<Tag name="Weapon">
+		<Tag name="Bow" />
+		<Tag name="Gun" />
+		<Tag name="Melee" />
+	</Tag>
+</Tags>

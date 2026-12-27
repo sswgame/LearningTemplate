@@ -3,11 +3,12 @@
 #include "pch.h"
 
 #include "Game/Framework/Kits/Feature/Online/Admin/Server/AdminStoreLogic.h"
+#include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/IUserContentModeration.h"
 #include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/ServiceIdempotency.h"
 #include "Game/Framework/Runtime/Online/Audit/Server/ServiceAuditLog.h"
 #include "Game/Framework/Runtime/Online/Identity/Server/IAccountNameIndex.h"
-#include "Game/Framework/Runtime/Online/Ledger/Server/Ledger.h"
-#include "Game/Framework/Runtime/Online/Sanction/Server/ServiceSanction.h"
+#include "Game/Framework/Runtime/Online/Ledger/Server/LedgerStore.h"
+#include "Game/Framework/Runtime/Online/Sanction/Server/ServiceSanctionStore.h"
 #include "Game/Framework/Runtime/Online/Store/Server/MemoryServiceStore.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceReadSetConnection.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceRecordCodec.h"
@@ -16,6 +17,7 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Game/Framework/Kits/Feature/Online/Admin/Server/AdminTestAudit.h"
 #include "Unit/Game/Framework/Runtime/Online/Ledger/OpenLedgerPolicy.h"
+#include "Unit/Game/Framework/Runtime/Online/Ledger/Server/LedgerTestUtil.h"
 #include "Unit/Game/Framework/Runtime/Online/Store/Server/ServiceStoreEntryTestUtil.h"
 
 SW_TEST_FILE_BEGIN( TestAdminStoreLogic )
@@ -30,8 +32,8 @@ namespace
     constexpr AccountID        kViewer      = 8;
     constexpr AccountID        kPlayer      = 99;
     constexpr UnixMilliseconds kNow{ 1700000000000ll };
-    constexpr int64            kOperatorMaxGrant = 1000; ///< 등급별 지급 최대 양(키트 설정 값)
-    constexpr int64            kSuperMaxGrant    = 100000;
+
+    using RoleLimit = test::AdminTestRoleLimit;
 
     /** @brief kPlayer 와 운영자 계정이 있는 계정 이름 색인입니다(대상 계정 확인). 운영자 자기 대상 명령이 계정 확인 전에 막히는지 보려고 운영자도 둔다. */
     class StoreLogicNameIndex final : public IAccountNameIndex
@@ -57,10 +59,7 @@ namespace
     AdminCommand makeAdjust( AccountID adminID, int64 amount, uint64 keyLow )
     {
         AdminCommand command{ test::OpenLedgerPolicy::get() };
-        command._roleLimit._operatorMaxGrant = kOperatorMaxGrant;
-        command._roleLimit._superMaxGrant    = kSuperMaxGrant;
-        command._roleLimit._rollbackRole     = AdminRole::Super;
-        command._roleLimit._rollbackMaxSpan  = Duration::fromDays( 30 );
+        command._roleLimit                  = RoleLimit::make();
         command._pNameIndex                 = &kStoreLogicNameIndex;
         command._method                      = AdminMethod::AdjustAsset::kID;
         command._adminID                     = adminID;
@@ -85,9 +84,7 @@ namespace
 
     int64 getGoldOf( MemoryServiceDatabase& database, AccountID accountID = kPlayer )
     {
-        LedgerBalance balance;
-        SW_EXPECT_TRUE( Ledger::readBalance( database, LedgerHolder::makeAccount( accountID ), *LedgerAssetID::tryParse( "cur.gold" ), balance ) == ServiceStoreResult::Ok );
-        return balance._amount;
+        return test::LedgerTestUtil::readAccountBalance( database, accountID, "cur.gold" );
     }
 
     AdminRole getRoleOf( MemoryServiceDatabase& database, AccountID accountID )
@@ -127,7 +124,7 @@ namespace
         {
             return ServiceStoreTestAccess::listRecords( _database, table, query, outListRecord );
         }
-        ServiceStoreResult commit( const ServiceTransaction& transaction, ServiceCommitResponse* pOutInfo ) override
+        ServiceStoreResult commit( const ServiceTransaction& transaction, ServiceCommitResult* pOutInfo ) override
         {
             if ( _cutCount == 0 )
             {
@@ -164,6 +161,42 @@ namespace
         command._now         = kNow + Duration::fromSeconds( secondsAfter );
         AdminReply reply;
         SW_EXPECT_TRUE( AdminStoreLogic::execute( database, command, reply ) == AdminResult::Ok );
+    }
+
+    constexpr const utf8* kContentKey = "voxel_island/1/2";
+
+    /** @brief kPlayer 가 올린 콘텐츠 `kContentKey` 하나를 아는 콘텐츠 키트입니다. 부른 수를 센다(지우는 규칙은 UserContentStoreLogicTest 가 본다). */
+    class FakeContentModeration final : public IUserContentModeration
+    {
+    public:
+        ServiceStoreResult _missResult{ ServiceStoreResult::NotFound };
+        mutable int32      _callCount{ 0 };
+
+        ServiceStoreResult stageTakeDown( IServiceStoreConnection& /*connection*/, string_view contentKey, ServiceTransaction& /*inoutTransaction*/, AccountID& outAuthorID ) const override
+        {
+            ++_callCount;
+            if ( contentKey != kContentKey )
+                return _missResult;
+            outAuthorID = kPlayer;
+            return ServiceStoreResult::Ok;
+        }
+    };
+
+    AdminCommand makeTakeDown( AccountID adminID, const FakeContentModeration& moderation, uint64 keyLow, string_view contentKey = kContentKey )
+    {
+        AdminCommand command         = makeAdjust( adminID, 0, keyLow );
+        command._method              = AdminMethod::TakeDownContent::kID;
+        command._pContentModeration  = &moderation;
+        command._request._accountID  = kInvalidAccountID;
+        command._request._assetID    = sw::LedgerAssetID{};
+        command._request._contentKey = string( contentKey );
+        return command;
+    }
+
+    /** @brief kPlayer 를 대상으로 남은 콘텐츠 내리기 감사 줄 수입니다. */
+    int32 countTakeDownAudit( MemoryServiceDatabase& database )
+    {
+        return test::ServiceAuditTestCount::countAction( database, ServiceAuditLog::makeAccountInstigator( kPlayer ), "admin.content" );
     }
 
     struct Fixture
@@ -316,12 +349,12 @@ SW_TEST_CASE( AdminStoreLogicTest, DemotedSuperIsHeldToTheOperatorLimit )
     Fixture                fixture;
     AdminReply             reply;
     InterleavingConnection connection( fixture.database, kSuper, AdminRole::Operator );
-    SW_EXPECT_TRUE( AdminStoreLogic::execute( connection, makeAdjust( kSuper, kOperatorMaxGrant + 1, 11 ), reply ).hasError( OnlineError::kForbidden ) );
+    SW_EXPECT_TRUE( AdminStoreLogic::execute( connection, makeAdjust( kSuper, RoleLimit::kOperatorMaxGrant + 1, 11 ), reply ).hasError( OnlineError::kForbidden ) );
     SW_EXPECT_EQUAL( int64( 0 ), getGoldOf( fixture.database ) );
     SW_EXPECT_EQUAL( 1, test::AdminTestAudit::countDenied( fixture.database, kSuper ) );
 
-    SW_EXPECT_TRUE( AdminStoreLogic::execute( fixture.database, makeAdjust( kOperator, kOperatorMaxGrant, 12 ), reply ) == AdminResult::Ok ); // 상한까지는 된다
-    SW_EXPECT_EQUAL( kOperatorMaxGrant, getGoldOf( fixture.database ) );
+    SW_EXPECT_TRUE( AdminStoreLogic::execute( fixture.database, makeAdjust( kOperator, RoleLimit::kOperatorMaxGrant, 12 ), reply ) == AdminResult::Ok ); // 상한까지는 된다
+    SW_EXPECT_EQUAL( RoleLimit::kOperatorMaxGrant, getGoldOf( fixture.database ) );
 }
 
 /**
@@ -387,18 +420,11 @@ SW_TEST_CASE( AdminStoreLogicTest, PermanentBanIsHeldToTheRoleCap )
     command._method                         = AdminMethod::SetSanction::kID;
     command._request._sanctionKind          = ServiceSanctionKind::Ban;
     command._request._until                 = UnixMilliseconds{ 1 };
-    command._roleLimit._supportMaxSanction  = Duration::fromDays( 1 );
-    command._roleLimit._operatorMaxSanction = Duration::fromDays( 30 );
-    command._roleLimit._operatorMaxMatchBan = Duration::fromDays( 1 );
-    command._roleLimit._sanctionRole        = makeKeyedEnumTable<ServiceSanctionKind, AdminRole>( {
+    command._roleLimit._sanctionRole        = EnumArray<ServiceSanctionKind, AdminRole>::makeKeyed( {
         {ServiceSanctionKind::ChatMute,  AdminRole::Support},
         { ServiceSanctionKind::Suspend, AdminRole::Operator},
         {     ServiceSanctionKind::Ban, AdminRole::Operator},
         {ServiceSanctionKind::MatchBan,  AdminRole::Support},
-    } );
-    command._roleLimit._scopedRole          = makeKeyedEnumTable<ServiceScopedSanctionKind, AdminRole>( {
-        {ServiceScopedSanctionKind::EntryBan, AdminRole::Support},
-        { ServiceScopedSanctionKind::ChatMute, AdminRole::Support},
     } );
     SW_EXPECT_TRUE( command._roleLimit.isSet() );
     SW_EXPECT_TRUE( command._roleLimit.getMaxSanction( AdminRole::Support, ServiceSanctionKind::MatchBan ) == Duration::fromDays( 1 ) );
@@ -421,13 +447,13 @@ SW_TEST_CASE( AdminStoreLogicTest, ChannelOperatorNeedsSuperAndScopedSanctionKee
 
     ServiceChannelOperatorRecord record;
     uint64                       version = 0;
-    SW_EXPECT_TRUE( ServiceSanction::readOperator( fixture.database, assign._request._accountID, record, version ) == ServiceStoreResult::Ok );
+    SW_EXPECT_TRUE( ServiceSanctionStore::readOperator( fixture.database, assign._request._accountID, record, version ) == ServiceStoreResult::Ok );
     SW_EXPECT_TRUE( record._listChannel.empty() );
 
     assign._adminID         = kSuper;
     assign._keyLow          = 62;
     SW_EXPECT_TRUE( AdminStoreLogic::execute( fixture.database, assign, reply ) == AdminResult::Ok );
-    SW_EXPECT_TRUE( ServiceSanction::readOperator( fixture.database, assign._request._accountID, record, version ) == ServiceStoreResult::Ok );
+    SW_EXPECT_TRUE( ServiceSanctionStore::readOperator( fixture.database, assign._request._accountID, record, version ) == ServiceStoreResult::Ok );
     SW_EXPECT_EQUAL( size_t( 1 ), record._listChannel.size() );
 
     // 범위 제재 — Operator 상한(픽스처) 안은 되고, Super 가 건 더 긴 제재는 Operator 가 못 줄인다
@@ -436,10 +462,6 @@ SW_TEST_CASE( AdminStoreLogicTest, ChannelOperatorNeedsSuperAndScopedSanctionKee
     ban._request._sanctionScope   = "channel.1";
     ban._request._scopedKind      = ServiceScopedSanctionKind::EntryBan;
     ban._request._until           = kNow + Duration::fromDays( 3650 );
-    ban._roleLimit._scopedRole    = makeKeyedEnumTable<ServiceScopedSanctionKind, AdminRole>( {
-        {ServiceScopedSanctionKind::EntryBan, AdminRole::Support},
-        { ServiceScopedSanctionKind::ChatMute, AdminRole::Support},
-    } );
     SW_EXPECT_TRUE( AdminStoreLogic::execute( fixture.database, ban, reply ) == AdminResult::Ok );
     AdminCommand lift          = ban;
     lift._adminID              = kOperator;
@@ -474,8 +496,8 @@ SW_TEST_CASE( AdminStoreLogicTest, RollbackRevertsOnce )
     SW_REQUIRE_TRUE( AdminStoreLogic::execute( fixture.database, makeRollback( kSuper, AdminMethod::ApplyRollback::kID, 43, preview._previewDigest ), applied ) == AdminResult::Ok );
     SW_EXPECT_EQUAL( int64( 0 ), getGoldOf( fixture.database ) );
     LedgerJournalEntry original;
-    SW_EXPECT_TRUE( Ledger::findJournal( fixture.database, preview._listRollback[0]._journalKey, original ) == ServiceStoreResult::Ok );
-    SW_EXPECT_TRUE( Ledger::findJournal( fixture.database, Ledger::makeRevertKey( original._journalKey ), original ) == ServiceStoreResult::Ok );
+    SW_EXPECT_TRUE( LedgerStore::findJournal( fixture.database, preview._listRollback[0]._journalKey, original ) == ServiceStoreResult::Ok );
+    SW_EXPECT_TRUE( LedgerStore::findJournal( fixture.database, LedgerStore::makeRevertKey( original._journalKey ), original ) == ServiceStoreResult::Ok );
 
     const uint64 hashAfterFirst = fixture.database.computeContentHash();
     AdminReply   again;
@@ -498,6 +520,60 @@ SW_TEST_CASE( AdminStoreLogicTest, RollbackNeedsTheConfiguredRole )
     unset._roleLimit._rollbackRole = AdminRole::None;
     SW_EXPECT_TRUE( AdminStoreLogic::execute( fixture.database, unset, reply ).hasError( OnlineError::kForbidden ) );
     SW_EXPECT_EQUAL( int64( 100 ), getGoldOf( fixture.database ) );
+}
+
+/** @brief [AdminStoreLogicTest] 콘텐츠 내리기는 설정한 등급부터 되고, 올린 계정에 감사 줄 하나를 남기며, 같은 멱등 키로는 한 번만 한다 */
+SW_TEST_CASE( AdminStoreLogicTest, TakeDownContentIsAuditedOnce )
+{
+    Fixture                     fixture;
+    const FakeContentModeration moderation{};
+    AdminReply                  reply;
+    SW_REQUIRE_TRUE( AdminStoreLogic::execute( fixture.database, makeTakeDown( kOperator, moderation, 70 ), reply ) == AdminResult::Ok );
+    SW_EXPECT_EQUAL( 1, countTakeDownAudit( fixture.database ) );
+    const uint64 hashAfterFirst = fixture.database.computeContentHash();
+    SW_EXPECT_TRUE( AdminStoreLogic::execute( fixture.database, makeTakeDown( kOperator, moderation, 70 ), reply ) == AdminResult::Ok );
+    SW_EXPECT_EQUAL( SW_TRUE, reply._bReplayed );
+    SW_EXPECT_EQUAL( 1, moderation._callCount );
+    SW_EXPECT_EQUAL( fixture.database.computeContentHash(), hashAfterFirst );
+}
+
+/** @brief [AdminStoreLogicTest] 콘텐츠 내리기: 등급이 모자라거나 설정이 비면 Forbidden 이고 콘텐츠 키트를 부르지 않는다 */
+SW_TEST_CASE( AdminStoreLogicTest, TakeDownContentNeedsTheConfiguredRole )
+{
+    Fixture               fixture;
+    FakeContentModeration moderation;
+    AdminReply            reply;
+    setRole( fixture.database, kViewer, AdminRole::Support );
+    SW_EXPECT_TRUE( AdminStoreLogic::execute( fixture.database, makeTakeDown( kViewer, moderation, 71 ), reply ).hasError( OnlineError::kForbidden ) );
+    SW_EXPECT_TRUE( AdminStoreLogic::execute( fixture.database, makeTakeDown( kPlayer, moderation, 72 ), reply ).hasError( OnlineError::kForbidden ) );
+    AdminCommand unset                    = makeTakeDown( kSuper, moderation, 73 );
+    unset._roleLimit._contentTakeDownRole = AdminRole::None;
+    SW_EXPECT_FALSE( unset._roleLimit.isSet() );
+    SW_EXPECT_TRUE( AdminStoreLogic::execute( fixture.database, unset, reply ).hasError( OnlineError::kForbidden ) );
+    SW_EXPECT_EQUAL( 0, moderation._callCount );
+
+    AdminCommand allowed                    = makeTakeDown( kViewer, moderation, 74 ); // 등급은 데이터다. 설정을 Support 로 낮추면 된다
+    allowed._roleLimit._contentTakeDownRole = AdminRole::Support;
+    SW_EXPECT_TRUE( AdminStoreLogic::execute( fixture.database, allowed, reply ) == AdminResult::Ok );
+}
+
+/** @brief [AdminStoreLogicTest] 콘텐츠 내리기: 없는 콘텐츠는 NotFound, 빈 키 · 틀린 키 · 빈 메모는 InvalidRequest, 콘텐츠 키트가 없으면 Unavailable 이고 감사 줄이 없다 */
+SW_TEST_CASE( AdminStoreLogicTest, TakeDownContentRefusals )
+{
+    Fixture               fixture;
+    FakeContentModeration moderation;
+    AdminReply            reply;
+    SW_EXPECT_TRUE( AdminStoreLogic::execute( fixture.database, makeTakeDown( kOperator, moderation, 75, "voxel_island/9/9" ), reply ).hasError( OnlineError::kNotFound ) );
+    SW_EXPECT_TRUE( AdminStoreLogic::execute( fixture.database, makeTakeDown( kOperator, moderation, 76, "" ), reply ).hasError( OnlineError::kInvalidRequest ) );
+    moderation._missResult = ServiceStoreResult::Invalid;
+    SW_EXPECT_TRUE( AdminStoreLogic::execute( fixture.database, makeTakeDown( kOperator, moderation, 77, "broken" ), reply ).hasError( OnlineError::kInvalidRequest ) );
+    AdminCommand noMemo   = makeTakeDown( kOperator, moderation, 78 );
+    noMemo._request._memo = "";
+    SW_EXPECT_TRUE( AdminStoreLogic::execute( fixture.database, noMemo, reply ).hasError( OnlineError::kInvalidRequest ) );
+    AdminCommand noKit        = makeTakeDown( kOperator, moderation, 79 );
+    noKit._pContentModeration = nullptr;
+    SW_EXPECT_TRUE( AdminStoreLogic::execute( fixture.database, noKit, reply ).hasError( OnlineError::kUnavailable ) );
+    SW_EXPECT_EQUAL( 0, countTakeDownAudit( fixture.database ) );
 }
 
 /** @brief [AdminStoreLogicTest] 미리 본 뒤 대상이 늘면 적용하지 않는다(PreviewChanged) */
@@ -535,16 +611,56 @@ SW_TEST_CASE( AdminStoreLogicTest, RollbackNeverCreatesDebt )
     SW_EXPECT_EQUAL( int64( 20 ), getGoldOf( fixture.database ) );
 }
 
-/** @brief [AdminStoreLogicTest] 맡김 다리와 롤백이 적은 분개는 거꾸로 적지 않는다 */
+/** @brief [AdminStoreLogicTest] 맡김 다리와 롤백이 적은 분개, 작업장 분개는 거꾸로 적지 않는다 */
 SW_TEST_CASE( AdminStoreLogicTest, EscrowAndRollbackJournalsAreNotReversible )
 {
     LedgerJournalEntry entry;
-    SW_EXPECT_TRUE( Ledger::findRevertBlock( entry ) == LedgerRevertBlock::None );
+    SW_EXPECT_TRUE( LedgerStore::findRevertBlock( entry ) == LedgerRevertBlockReason::None );
     LedgerPosting& posting = entry._listPosting.emplace_back();
     posting._to._kind      = LedgerHolderKind::Escrow;
-    SW_EXPECT_TRUE( Ledger::findRevertBlock( entry ) == LedgerRevertBlock::Escrow );
-    entry._reason = Ledger::kRevertReason;
-    SW_EXPECT_TRUE( Ledger::findRevertBlock( entry ) == LedgerRevertBlock::Rollback );
+    SW_EXPECT_TRUE( LedgerStore::findRevertBlock( entry ) == LedgerRevertBlockReason::Escrow );
+    entry._reason = LedgerStore::kRevertReason;
+    SW_EXPECT_TRUE( LedgerStore::findRevertBlock( entry ) == LedgerRevertBlockReason::Rollback );
+    LedgerJournalEntry workshop; // 강화 값만 돌려주면 올린 단계가 공짜로 남는다
+    workshop._reason = "item.enhance";
+    SW_EXPECT_TRUE( LedgerStore::findRevertBlock( workshop ) == LedgerRevertBlockReason::ItemInstance );
+}
+
+namespace
+{
+    AdminCommand makeEquipmentGrant( AccountID adminID, int64 amount, uint64 keyLow, uint64 issueSeed )
+    {
+        AdminCommand command      = makeAdjust( adminID, amount, keyLow );
+        command._request._assetID = LedgerAssetID::parseOrEmpty( test::OpenLedgerPolicy::kInstanceOnlyAsset );
+        command._issueSeed        = issueSeed;
+        return command;
+    }
+} // namespace
+
+/** @brief [AdminStoreLogicTest] GM 장비 지급은 개체를 발행한다. 새 난수를 뽑은 재전송은 같은 답이고 개체가 늘지 않는다 */
+SW_TEST_CASE( AdminStoreLogicTest, EquipmentGrantIssuesInstancesOnce )
+{
+    Fixture    fixture;
+    AdminReply reply;
+    SW_REQUIRE_TRUE( AdminStoreLogic::execute( fixture.database, makeEquipmentGrant( kOperator, RoleLimit::kOperatorMaxEquipment, 70, 5 ), reply ) == AdminResult::Ok );
+    SW_EXPECT_EQUAL( static_cast<int32>( RoleLimit::kOperatorMaxEquipment ), test::LedgerTestUtil::countAccountItems( fixture.database, kPlayer ) );
+    const uint64 hashAfterFirst = fixture.database.computeContentHash();
+    SW_EXPECT_TRUE( AdminStoreLogic::execute( fixture.database, makeEquipmentGrant( kOperator, RoleLimit::kOperatorMaxEquipment, 70, 6 ), reply ) == AdminResult::Ok );
+    SW_EXPECT_EQUAL( hashAfterFirst, fixture.database.computeContentHash() );
+}
+
+/** @brief [AdminStoreLogicTest] 장비 지급의 거절: 권한 없는 등급 · 등급의 장비 상한을 넘는 수량은 Forbidden, 난수 없는 명령은 InvalidRequest 이고 개체가 생기지 않는다 */
+SW_TEST_CASE( AdminStoreLogicTest, EquipmentGrantRefusals )
+{
+    Fixture    fixture;
+    AdminReply reply;
+    SW_EXPECT_TRUE( AdminStoreLogic::execute( fixture.database, makeEquipmentGrant( kViewer, 1, 71, 5 ), reply ).hasError( OnlineError::kForbidden ) );
+    SW_EXPECT_TRUE( AdminStoreLogic::execute( fixture.database, makeEquipmentGrant( kOperator, RoleLimit::kOperatorMaxEquipment + 1, 72, 5 ), reply ).hasError( OnlineError::kForbidden ) );
+    SW_EXPECT_TRUE( AdminStoreLogic::execute( fixture.database, makeEquipmentGrant( kSuper, RoleLimit::kSuperMaxEquipment + 1, 73, 5 ), reply ).hasError( OnlineError::kForbidden ) );
+    SW_EXPECT_TRUE( AdminStoreLogic::execute( fixture.database, makeEquipmentGrant( kOperator, 1, 74, 0 ), reply ).hasError( OnlineError::kInvalidRequest ) );
+    SW_EXPECT_EQUAL( 0, test::LedgerTestUtil::countAccountItems( fixture.database, kPlayer ) );
+    SW_EXPECT_TRUE( AdminStoreLogic::execute( fixture.database, makeEquipmentGrant( kSuper, RoleLimit::kSuperMaxEquipment, 75, 5 ), reply ) == AdminResult::Ok );
+    SW_EXPECT_EQUAL( static_cast<int32>( RoleLimit::kSuperMaxEquipment ), test::LedgerTestUtil::countAccountItems( fixture.database, kPlayer ) );
 }
 
 SW_TEST_FILE_END()

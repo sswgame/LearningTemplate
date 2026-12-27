@@ -38,15 +38,15 @@ namespace
             name.appendFormat( "Crate%#", static_cast<int64>( x ) );
             StringBuilder<constant::buffer::kMax32> position;
             position.appendFormat( "%#,0,5", static_cast<int64>( x * 10 + 5 ) );
-            cell._listSceneObjectNode.push_back( test::SceneTestNode::make( static_cast<uint64>( x ) + 1, name.view(), position.view() ) );
+            cell._listGameObjectNode.push_back( test::SceneTestNode::make( static_cast<uint64>( x ) + 1, name.view(), position.view() ) );
             if ( x == 0 )
             {
-                SceneDocument::SceneObjectNode proxy{};
+                SceneDocument::GameObjectNode proxy{};
                 proxy._fileID      = 100;
                 proxy._name        = "HLOD_0_0";
                 proxy._embeddedXML = "<GameObject _schemaVersion=\"0\" _name=\"HLOD_0_0\" _bActive=\"true\" _bAlwaysLoaded=\"true\"><_listComponent><SceneComponent /></_listComponent></GameObject>";
                 cell._hlodFileID   = proxy._fileID;
-                doc._listSceneObjectNode.push_back( std::move( proxy ) );
+                doc._listGameObjectNode.push_back( std::move( proxy ) );
             }
             doc._listStreamingCell.push_back( std::move( cell ) );
         }

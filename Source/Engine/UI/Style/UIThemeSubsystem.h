@@ -14,7 +14,7 @@
 #include "Engine/Base/EngineFwd.h"
 #include "Engine/Base/EngineSubsystemHost.h"
 #include "Engine/Data/Asset/AssetRef.h"
-#include "Engine/UI/Style/UIStyleSheetAssetKind.h"
+#include "Engine/UI/Style/UIStyleSheetAssetType.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 
@@ -26,18 +26,15 @@ namespace sw
     {
         REFLECT_BODY();
 
-        PROPERTY( DisplayName = "Name" )
+        PROPERTY( InheritKey, DisplayName = "Name" )
         hashed_string _name{};
         PROPERTY( DisplayName = "Style Sheets" )
         vector<AssetRef<UIStyleSheetAsset>> _listStyleSheet{};
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @struct UIThemeCatalog
-     * @brief 선택할 수 있는 테마들과 기본 테마입니다(언리얼 Slate 스타일 세트, Godot Theme 에 해당). `UIThemeSubsystem::setTheme` 이 이름으로 고릅니다.
+     * @brief 선택할 수 있는 테마들과 기본 테마입니다(언리얼 Slate 스타일 세트, Godot Theme 에 해당). `UIThemeSubsystem` 이 설정과 게임 내용에서 이름으로 고릅니다.
      */
     REFLECT()
     struct SW_API UIThemeCatalog
@@ -54,10 +51,7 @@ namespace sw
         /** @brief 이름의 테마입니다. 없으면 nullptr 입니다. */
         const UIThemeDef* findTheme( const hashed_string& name ) const;
     };
-} // namespace sw
 
-namespace sw
-{
     class UIDocumentCacheSubsystem;
     class UIScreen;
 
@@ -80,7 +74,7 @@ namespace sw
 
         // Subsystem — 기동이 테마 목록을 읽어 설정의 테마를 고른다.
         /** @brief 서브시스템 이름입니다. */
-        SW_SUBSYSTEM_NAME( "UIThemes" );
+        SW_SUBSYSTEM_NAME( "UIThemes", MemoryTag::UI );
         SubsystemInitResult initializeSubsystem() override;
         void                shutdownSubsystem() override;
         /** @brief 팩 설정의 목록 경로를 읽고, 테마 시트를 스타일 시트 캐시에서 읽는다. 설정의 테마 이름은 사용자 설정이다. */
@@ -96,11 +90,11 @@ namespace sw
         /** @brief 지금 테마입니다(없으면 빈 이름이며 문서 시트만 씁니다). */
         const hashed_string& getThemeName() const { return _themeName; }
         /**
-         * @brief 테마 @p name 을 지금 테마로 하고 `onThemeChanged` 로 알립니다(화면마다 테마 시트, 문서 시트 순서로 다시 적용한다). 목록에 없으면 경고하고 false 이며 지금 테마를 유지합니다.
-         * @details 읽지 못한 시트는 오류를 남기고 제외한다(나머지 시트로 그린다).
+         * @brief 게임 내용(미니게임 `MinigameDef::_uiTheme`)이 고른 테마를 겁니다. 빈 이름이면 풉니다. 목록에 없으면 오류를 남기고 false 이며 그대로 둡니다.
+         * @details 사용자가 기본이 아닌 테마(고대비)를 골랐으면 그것이 이기고, 설정을 기본으로 되돌리면 건 테마가 보인다 — 접근성 설정이 연출보다 앞선다.
          */
-        [[nodiscard]] bool setTheme( const hashed_string& name );
-        /** @brief 사용자 설정 `gv_uiTheme` 이 지난번과 다르면 그 테마로 바꿉니다(빈 값이거나 테마 목록이 없으면 그대로 둡니다). UI 갱신(`UISubsystem::update`)의 첫머리가 부릅니다. */
+        [[nodiscard]] bool setGameTheme( const hashed_string& name );
+        /** @brief 사용자 설정 `gv_uiTheme` 이 지난번과 다르면 지금 테마를 다시 고릅니다(빈 값이거나 테마 목록이 없으면 그대로 둡니다). UI 갱신(`UISubsystem::update`)의 첫머리가 부릅니다. */
         void syncSetting();
         /** @brief 지금 테마가 바뀔 때마다 부르는 칸입니다(`add` 가 돌려준 구독을 든다). */
         UIThemeChangedEvent& onThemeChanged() { return _onThemeChanged; }
@@ -110,12 +104,20 @@ namespace sw
         void rebuildStyleResolver( UIScreen& screen ) const;
 
     private:
+        /**
+         * @brief 테마 @p name 을 지금 테마로 하고 `onThemeChanged` 로 알립니다(화면마다 테마 시트, 문서 시트 순서로 다시 적용한다). 목록에 없으면 경고하고 false 이며 지금 테마를 유지합니다.
+         * @details 읽지 못한 시트는 오류를 남기고 제외한다(나머지 시트로 그린다). 고르는 차례(`findEffectiveTheme`)를 보지 않으므로 바깥에 열지 않는다 — 게임 내용은 `setGameTheme` 으로 건다.
+         */
+        [[nodiscard]] bool setTheme( const hashed_string& name );
         /** @brief 기억한 설정 값의 테마가 목록에 있으면 그 이름, 아니면 빈 이름입니다. */
         hashed_string findSettingTheme() const;
+        /** @brief 지금 보여야 할 테마입니다: 기본이 아닌 설정 테마 → 게임 테마 → 기본 테마(목록에 없는 게임 테마는 건너뛴다). */
+        hashed_string findEffectiveTheme() const;
 
     private:
         UIThemeCatalog            _catalog;
         hashed_string             _themeName;      ///< 지금 테마입니다(없으면 빈 이름이며 문서 시트만 씁니다).
+        hashed_string             _gameTheme;      ///< 게임 내용이 건 테마입니다(없으면 빈 이름, `setGameTheme`).
         string                    _setting;        ///< 마지막으로 본 `gv_uiTheme` 값입니다(바뀔 때만 테마를 고릅니다).
         UIDocumentCacheSubsystem* _pStyleSheets;   ///< 테마 · 문서 시트를 읽는 캐시(기동이 찾는다)
         UIThemeChangedEvent       _onThemeChanged; ///< 테마가 바뀐 알림(화면 스택 · 오프스크린 화면)

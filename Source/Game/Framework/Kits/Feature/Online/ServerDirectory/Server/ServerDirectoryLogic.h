@@ -8,7 +8,7 @@
  *            점검이 걸린 종류는 허용 계정만 배정받으며, 그들은 Maintenance 상태의 서버도 후보가 된다.
  *          - 게임 포트도 같은 점검을 본다. 로직이 든 받아들이기 정책(`MaintenanceConnectAdmission`)을 키트가 문맥에 내놓고, 계정 키트의 `gameConnect` 가 배정을 거치지 않고
  *            바로 붙는 연결을 그 정책으로 거절한다.
- *          - 변경 API 는 클라이언트 네트워크 메서드로 열지 않는다. GM 도구(Game_Admin)는 서버 조립 문맥의 `IServerDirectoryControl` 로 부르고 완료를 `takeControlCompletions` 로 받는다.
+ *          - 변경 API 는 클라이언트 네트워크 메서드로 열지 않는다. GM 도구(Game_Admin)는 서버 조립 문맥의 `IServerDirectoryControl` 로 부르고 완료를 `pollControlCompletions` 로 받는다.
  *            같은 프로세스의 다른 코드와 테스트는 `setMaintenance` 등을 직접 부르고 `takeCompletions` 로 받는다. 한 서비스의 완료를 두 쪽이 함께 거두지 않는다.
  *
  *          PlayFab Title News(공지)와 타이틀 점검, 국내 MMO 의 "서버 선택과 점검 화이트리스트" 와 같은 구조이다.
@@ -16,7 +16,7 @@
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
-#include "Core/Concurrency/atomic.h"
+#include "Core/Base/atomic.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
@@ -47,16 +47,13 @@ namespace sw
     class ServerBus;
 
     /** @brief 서버 디렉터리 설정입니다. */
-    struct ServerDirectoryLogicDesc : ServerDirectoryPolicy
+    struct ServerDirectoryLogicDesc : ServerDirectorySettings
     {
         vector<string> _listServerKind{};     ///< 배정과 목록을 받는 서버 종류이다(예: "game")
         string         _connectKind{};        ///< 이 서버의 종류(온라인 설정 `_serverKind`)이다. 게임 포트의 받아들이기 정책이 이 종류에 걸린 점검을 본다
         Duration       _seatReservationTTL{}; ///< 필수 — 서버 사이의 좌석 예약 창(서버 설정 `_seatReservation`)
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class MaintenanceConnectAdmission
      * @brief 게임 포트의 점검 받아들이기 정책입니다. 이 서버 종류에 걸린 점검 창이 기간 안이면 그 창의 허용 계정만 받습니다.
@@ -88,10 +85,7 @@ namespace sw
         atomic<UnixMilliseconds>            _now;
         uint8 _bLoaded                      SW_GUARDED_BY( _mutex ); ///< 점검 표를 한 번이라도 읽었다
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 빌려 쓰는 객체들입니다. 로직보다 오래 살아야 합니다. */
     struct ServerDirectoryDependencies
     {
@@ -99,10 +93,7 @@ namespace sw
         CacheStoreRouter* _pRouter{ nullptr }; ///< 필수이다. 서버 목록에 쓴다
         ServerBus*        _pBus{ nullptr };    ///< 서버가 한 대이면 null 이다. 바꾼 뒤 알리기만 하며 받기는 바인딩이 구독한다
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 점검이나 공지를 바꿨다는 버스 신호의 본문입니다. 필드가 없고 받는 서버가 다시 읽습니다. */
     REFLECT()
     struct SW_KIT_SERVER_API ServerDirectoryChanged
@@ -110,19 +101,13 @@ namespace sw
         REFLECT_BODY();
         static constexpr uint32 kBusVersion = 0; ///< 의미 버전
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 서버 간 버스 주제입니다. 다른 모듈이 값으로 읽으므로 내보내는 클래스 밖에 둡니다. */
     struct ServerDirectoryBus
     {
         static constexpr ServerBusTopic<ServerDirectoryChanged> kChangedTopic{ "sd.changed" }; ///< 점검이나 공지를 바꿨다는 알림이다. 받는 서버가 다시 읽는다
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class ServerDirectoryLogic
      * @brief 서버 디렉터리 로직 서비스입니다.
@@ -183,7 +168,7 @@ namespace sw
         // IServerDirectoryControl — GM 키트가 서버 조립 문맥으로 부른다
         void setMaintenance( const ServerDirectoryMaintenanceChange& change, const ServiceOperator& instigator, string_view memo, UnixMilliseconds now, uint64 requestTag ) override;
         void postAnnouncement( const ServerDirectoryAnnouncementChange& change, const ServiceOperator& instigator, UnixMilliseconds now, uint64 requestTag ) override;
-        void takeControlCompletions( vector<ServiceControlCompletion>& outListCompletion ) override { _writeQueue.takeControlCompletions( outListCompletion ); }
+        void pollControlCompletions( vector<ServiceControlCompletion>& outListCompletion ) override { _writeQueue.pollControlCompletions( outListCompletion ); }
 
         int32 getPendingCount() const { return _store.getOpenCount(); }
 

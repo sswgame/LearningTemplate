@@ -6,7 +6,7 @@
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 
-#include "Engine/Rendering/Graphics/Texture/Texture2DAssetKind.h"
+#include "Engine/Rendering/Graphics/Texture/Texture2DAssetType.h"
 #include "Engine/Rendering/Visual/Component/ShadowCastingLightComponent.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
@@ -32,7 +32,7 @@ namespace sw
          * @details 점광은 빛 로컬 방향의 옥타헤드럴 사상이다(가운데가 로컬 +Z, +U 가 로컬 +X 쪽, lighting.hlsli LightExtension::samplePointCookie). 큐브맵 쿠키는 옥타헤드럴로 바꿔 넣는다.
          *          스폿은 바깥 원뿔을 덮는 정사각 투영이고 +U 가 빛의 로컬 +X 다(LightExtension::sampleSpotCookie). 아틀라스 칸은 2D 빛 쿠키와 나눠 쓴다(`LightCookieAtlas`).
          */
-        hashed_string getCookieTexturePath() const override { return _cookieTexturePath.key(); }
+        hashed_string getCookieTexturePath() const override { return _cookieTexturePath.getKey(); }
         /** @brief 쿠키 텍스처 경로를 정합니다. 빈 경로는 쿠키를 끈다. */
         void setCookieTexturePath( string_view path );
 

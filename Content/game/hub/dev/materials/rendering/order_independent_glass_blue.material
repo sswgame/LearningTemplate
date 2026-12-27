@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 순서 무관 반투명 시나리오(automation/order_independent_transparency)의 교차 유리판. MATERIAL_ORDER_INDEPENDENT 가 WeightedTransparent 패스에 들게 한다. -->
+<MaterialDef formatVersion="0" name="OrderIndependentGlassBlue" _base="guid:d3a34da7fb773e70492bd5081b0acded">
+	<_properties>
+		<item name="_color" defaultValue="0.1 0.25 1.0 0.6" />
+	</_properties>
+	<_permutations>
+		<_alwaysDefines>
+			<item>MATERIAL_ORDER_INDEPENDENT</item>
+		</_alwaysDefines>
+	</_permutations>
+</MaterialDef>

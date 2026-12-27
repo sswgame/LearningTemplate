@@ -3,7 +3,7 @@
  * @brief 엔진 컴퓨트 셰이더의 매개변수 구조체입니다 — 셰이더 파일 하나(또는 커널 묶음)에 형식 하나, 이름은 셰이더의 선언 이름 그대로입니다.
  * @details PSO 저장소가 컴퓨트 PSO 를 만들 때 패스 종류의 표(`RenderPassKindInfo::getComputeParameterTable`)로 이 표를 리플렉션에 풀고, 패스 몸통은
  *          `ComputeShaderParameters<형식>` 에 서수로 값을 채워 건다. 셰이더에 자원을 더하면 여기 줄을 더한다 — 빠뜨리면 PSO 생성이 이름과 함께 오류로 멈춘다.
- *          셰이더 메시지 링(`g_GPUMessageRW`, gpu_message.hlsli)은 메시지 변형 PSO 에만 있다 — 변형이 아니면 걸지 않는다.
+ *          셰이더 메시지 링(`g_GPUMessageRW`, gpu_message.hlsli)은 표에 적지 않는다. 명령 컨텍스트가 PSO 를 걸 때 건다(`IRHICommandContext::bindGPUMessageRing`).
  */
 #pragma once
 #include "Engine/Rendering/Graphics/Shader/Binding/ComputeShaderParameters.h"
@@ -15,16 +15,8 @@ namespace sw
 {
     namespace computeshader
     {
-        // RW 텍스처 칸(에뮬 u5..u7 — g_SwRWSlot0..2)은 표에 적지 않는다. `IRHIPassCommandList::bindComputeRWTexture` 가 셰이더 형식의 칸 상수(`ComputeRWTextureSlot`)로 건다.
+        // RW 텍스처 칸(에뮬 u4..u6 — g_SwRWSlot0..2)은 표에 적지 않는다. `IRHIPassCommandList::bindComputeRWTexture` 가 셰이더 형식의 칸 상수(`ComputeRWTextureSlot`)로 건다.
         using Kind = ComputeShaderParameterKind;
-        /**
-         * @brief 셰이더가 RW 텍스처를 고르는 번호를 기록 전에 정합니다. 네이티브 bindless 는 RW 배열 번호 @p uav, 에뮬은 칸의 서수입니다(`Bindless::loadRwTexture2D`).
-         * @details `bindComputeRWTexture` 가 돌려주는 값과 같은 규칙이다. 번호를 매개변수 버퍼에 먼저 적는 자리(VFX 시뮬레이션)만 쓰고, 나머지는 거는 호출이 돌려준 값을 쓴다.
-         */
-        [[nodiscard]] inline uint32 rwTextureIndex( ComputeRWTextureSlot slot, bool bNativeBindless, RHIUnorderedAccessIndex uav )
-        {
-            return bNativeBindless ? static_cast<uint32>( uav ) : static_cast<uint32>( slot );
-        }
     } // namespace computeshader
 
     /** @brief gpu_cull.hlsl — 컬링과 같은 파일의 간접 인자 되돌리기 · 모으기 커널(`GPUCull` · `IndirectArgsReset` · `IndirectArgsCompact`)이 같은 표를 쓴다. */
@@ -42,11 +34,10 @@ namespace sw
             VisibleInstanceIDs,
             LODState,
             OccludedOrders,
-            GPUMessages,
-            Count
+            Count,
         };
-        static constexpr auto kParameters = makeKeyedEnumTable<Parameter, ComputeShaderParameterInfo>( {
-            {        CullParams,              { "CullParams", computeshader::Kind::ConstantBuffer }},
+        static constexpr auto kParameters = EnumArray<Parameter, ComputeShaderParameterInfo>::makeKeyed( {
+            {        CullParams, { shaderslot::cbname::kCull, computeshader::Kind::ConstantBuffer }},
             {         Instances,                     { "g_Instances", computeshader::Kind::Buffer }},
             {         BatchInfo,                     { "g_BatchInfo", computeshader::Kind::Buffer }},
             {               HZB,                           { "g_HZB", computeshader::Kind::Buffer }},
@@ -55,7 +46,30 @@ namespace sw
             {VisibleInstanceIDs,               { "g_VisibleInstanceIDs", computeshader::Kind::UAV }},
             {          LODState,                         { "g_LODState", computeshader::Kind::UAV }},
             {    OccludedOrders,                   { "g_OccludedOrders", computeshader::Kind::UAV }},
-            {       GPUMessages, { shaderslot::resname::kGPUMessageRing, computeshader::Kind::UAV }},
+        } );
+    };
+
+    /** @brief meshlet_cull.hlsl — 가시 인스턴스 ID 는 컬링이 방금 쓴 UAV 를 그대로 읽는다(전이 없음). */
+    struct MeshletCullShader
+    {
+        ENUM()
+        enum Parameter : uint8
+        {
+            MeshletCullParams,
+            Instances,
+            Meshlets,
+            HZB,
+            IndirectArgs,
+            VisibleInstanceIDs,
+            Count,
+        };
+        static constexpr auto kParameters = EnumArray<Parameter, ComputeShaderParameterInfo>::makeKeyed( {
+            { MeshletCullParams, { shaderslot::cbname::kMeshletCull, computeshader::Kind::ConstantBuffer }},
+            {         Instances,                            { "g_Instances", computeshader::Kind::Buffer }},
+            {          Meshlets,                             { "g_Meshlets", computeshader::Kind::Buffer }},
+            {               HZB,                                  { "g_HZB", computeshader::Kind::Buffer }},
+            {      IndirectArgs,                            { "g_IndirectArgs", computeshader::Kind::UAV }},
+            {VisibleInstanceIDs,                      { "g_VisibleInstanceIDs", computeshader::Kind::UAV }},
         } );
     };
 
@@ -72,16 +86,16 @@ namespace sw
             InstanceOrder,
             IndirectArgs,
             VisibleInstanceIDs,
-            Count
+            Count,
         };
-        static constexpr auto kParameters = makeKeyedEnumTable<Parameter, ComputeShaderParameterInfo>( {
-            {        SortParams, { "SortParams", computeshader::Kind::ConstantBuffer }},
-            {         Instances,        { "g_Instances", computeshader::Kind::Buffer }},
-            {         BatchInfo,        { "g_BatchInfo", computeshader::Kind::Buffer }},
-            {          ViewRank,         { "g_ViewRank", computeshader::Kind::Buffer }},
-            {     InstanceOrder,    { "g_InstanceOrder", computeshader::Kind::Buffer }},
-            {      IndirectArgs,        { "g_IndirectArgs", computeshader::Kind::UAV }},
-            {VisibleInstanceIDs,  { "g_VisibleInstanceIDs", computeshader::Kind::UAV }},
+        static constexpr auto kParameters = EnumArray<Parameter, ComputeShaderParameterInfo>::makeKeyed( {
+            {        SortParams, { shaderslot::cbname::kSort, computeshader::Kind::ConstantBuffer }},
+            {         Instances,                     { "g_Instances", computeshader::Kind::Buffer }},
+            {         BatchInfo,                     { "g_BatchInfo", computeshader::Kind::Buffer }},
+            {          ViewRank,                      { "g_ViewRank", computeshader::Kind::Buffer }},
+            {     InstanceOrder,                 { "g_InstanceOrder", computeshader::Kind::Buffer }},
+            {      IndirectArgs,                     { "g_IndirectArgs", computeshader::Kind::UAV }},
+            {VisibleInstanceIDs,               { "g_VisibleInstanceIDs", computeshader::Kind::UAV }},
         } );
     };
 
@@ -93,11 +107,11 @@ namespace sw
         {
             AnimationParams,
             Instances,
-            Count
+            Count,
         };
-        static constexpr auto kParameters = makeKeyedEnumTable<Parameter, ComputeShaderParameterInfo>( {
-            {AnimationParams, { "AnimationParams", computeshader::Kind::ConstantBuffer }},
-            {      Instances,              { "g_InstancesRW", computeshader::Kind::UAV }},
+        static constexpr auto kParameters = EnumArray<Parameter, ComputeShaderParameterInfo>::makeKeyed( {
+            {AnimationParams, { shaderslot::cbname::kAnimation, computeshader::Kind::ConstantBuffer }},
+            {      Instances,                           { "g_InstancesRW", computeshader::Kind::UAV }},
         } );
     };
 
@@ -111,15 +125,13 @@ namespace sw
             RestVertices,
             DeformPrograms,
             MorphVertices,
-            GPUMessages,
-            Count
+            Count,
         };
-        static constexpr auto kParameters = makeKeyedEnumTable<Parameter, ComputeShaderParameterInfo>( {
-            {   MorphParams,             { "MorphParams", computeshader::Kind::ConstantBuffer }},
-            {  RestVertices,                  { "g_RestVertices", computeshader::Kind::Buffer }},
-            {DeformPrograms,                { "g_DeformPrograms", computeshader::Kind::Buffer }},
-            { MorphVertices,                  { "g_MorphVerticesRW", computeshader::Kind::UAV }},
-            {   GPUMessages, { shaderslot::resname::kGPUMessageRing, computeshader::Kind::UAV }},
+        static constexpr auto kParameters = EnumArray<Parameter, ComputeShaderParameterInfo>::makeKeyed( {
+            {   MorphParams, { shaderslot::cbname::kMorph, computeshader::Kind::ConstantBuffer }},
+            {  RestVertices,                   { "g_RestVertices", computeshader::Kind::Buffer }},
+            {DeformPrograms,                 { "g_DeformPrograms", computeshader::Kind::Buffer }},
+            { MorphVertices,                   { "g_MorphVerticesRW", computeshader::Kind::UAV }},
         } );
     };
 
@@ -135,15 +147,54 @@ namespace sw
             SkinPalette,
             SkinInstances,
             MorphVertices,
-            Count
+            Count,
         };
-        static constexpr auto kParameters = makeKeyedEnumTable<Parameter, ComputeShaderParameterInfo>( {
-            {   SkinParams, { "SkinParams", computeshader::Kind::ConstantBuffer }},
-            { RestVertices,     { "g_RestVertices", computeshader::Kind::Buffer }},
-            {  SkinWeights,      { "g_SkinWeights", computeshader::Kind::Buffer }},
-            {  SkinPalette,      { "g_SkinPalette", computeshader::Kind::Buffer }},
-            {SkinInstances,    { "g_SkinInstances", computeshader::Kind::Buffer }},
-            {MorphVertices,     { "g_MorphVerticesRW", computeshader::Kind::UAV }},
+        static constexpr auto kParameters = EnumArray<Parameter, ComputeShaderParameterInfo>::makeKeyed( {
+            {   SkinParams, { shaderslot::cbname::kSkin, computeshader::Kind::ConstantBuffer }},
+            { RestVertices,                  { "g_RestVertices", computeshader::Kind::Buffer }},
+            {  SkinWeights,                   { "g_SkinWeights", computeshader::Kind::Buffer }},
+            {  SkinPalette,                   { "g_SkinPalette", computeshader::Kind::Buffer }},
+            {SkinInstances,                 { "g_SkinInstances", computeshader::Kind::Buffer }},
+            {MorphVertices,                  { "g_MorphVerticesRW", computeshader::Kind::UAV }},
+        } );
+    };
+
+    /** @brief strand_hair_simulate.hlsl */
+    struct StrandHairSimulateShader
+    {
+        ENUM()
+        enum Parameter : uint8
+        {
+            StrandHairParams,
+            RestPoints,
+            State,
+            Density,
+            Count,
+        };
+        static constexpr auto kParameters = EnumArray<Parameter, ComputeShaderParameterInfo>::makeKeyed( {
+            {StrandHairParams, { shaderslot::cbname::kStrandHair, computeshader::Kind::ConstantBuffer }},
+            {      RestPoints,                      { "g_StrandHairRest", computeshader::Kind::Buffer }},
+            {           State,                        { "g_StrandHairState", computeshader::Kind::UAV }},
+            {         Density,                      { "g_StrandHairDensity", computeshader::Kind::UAV }},
+        } );
+    };
+
+    /** @brief water/water_ripple_simulate.hlsl — 출력 텍스처는 RW 칸 0 이다(`bindComputeRWTexture` 가 건다. 표 밖). */
+    struct WaterRippleSimulateShader
+    {
+        ENUM()
+        enum Parameter : uint8
+        {
+            Sources,
+            Previous,
+            State,
+            Count,
+        };
+        static constexpr ComputeRWTextureSlot kOutputSlot = ComputeRWTextureSlot::Slot0;
+        static constexpr auto                 kParameters = EnumArray<Parameter, ComputeShaderParameterInfo>::makeKeyed( {
+            { Sources,  { "g_WaterRippleSources", computeshader::Kind::Buffer }},
+            {Previous, { "g_WaterRipplePrevious", computeshader::Kind::Buffer }},
+            {   State,     { "g_WaterRippleStateRW", computeshader::Kind::UAV }},
         } );
     };
 
@@ -156,9 +207,9 @@ namespace sw
             Lights,
             Views,
             Grid,
-            Count
+            Count,
         };
-        static constexpr auto kParameters = makeKeyedEnumTable<Parameter, ComputeShaderParameterInfo>( {
+        static constexpr auto kParameters = EnumArray<Parameter, ComputeShaderParameterInfo>::makeKeyed( {
             {Lights, { "g_LightGridLights", computeshader::Kind::Buffer }},
             { Views,  { "g_LightGridViews", computeshader::Kind::Buffer }},
             {  Grid,        { "g_LightGridRW", computeshader::Kind::UAV }},
@@ -173,10 +224,10 @@ namespace sw
         {
             HZB,
             TileDepths,
-            Count
+            Count,
         };
         static constexpr ComputeRWTextureSlot kDepthHistorySlot = ComputeRWTextureSlot::Slot0;
-        static constexpr auto                 kParameters       = makeKeyedEnumTable<Parameter, ComputeShaderParameterInfo>( {
+        static constexpr auto                 kParameters       = EnumArray<Parameter, ComputeShaderParameterInfo>::makeKeyed( {
             {       HZB,            { "g_HZBRW", computeshader::Kind::UAV }},
             {TileDepths, { "g_OcclusionTilesRW", computeshader::Kind::UAV }},
         } );
@@ -193,10 +244,10 @@ namespace sw
             Particles,
             Args,
             Lights,
-            Count
+            Count,
         };
         static constexpr ComputeRWTextureSlot kSceneDepthSlot = ComputeRWTextureSlot::Slot0;
-        static constexpr auto                 kParameters     = makeKeyedEnumTable<Parameter, ComputeShaderParameterInfo>( {
+        static constexpr auto                 kParameters     = EnumArray<Parameter, ComputeShaderParameterInfo>::makeKeyed( {
             {   Params,   { "g_VFXParams", computeshader::Kind::Buffer }},
             {    State,     { "g_VFXStateRW", computeshader::Kind::UAV }},
             {Particles, { "g_VFXParticlesRW", computeshader::Kind::UAV }},
@@ -215,9 +266,9 @@ namespace sw
             Particles,
             Args,
             Order,
-            Count
+            Count,
         };
-        static constexpr auto kParameters = makeKeyedEnumTable<Parameter, ComputeShaderParameterInfo>( {
+        static constexpr auto kParameters = EnumArray<Parameter, ComputeShaderParameterInfo>::makeKeyed( {
             {   Params,    { "g_VFXParams", computeshader::Kind::Buffer }},
             {Particles, { "g_VFXParticles", computeshader::Kind::Buffer }},
             {     Args,      { "g_VFXArgs", computeshader::Kind::Buffer }},
@@ -235,9 +286,9 @@ namespace sw
             Particles,
             Args,
             Instances,
-            Count
+            Count,
         };
-        static constexpr auto kParameters = makeKeyedEnumTable<Parameter, ComputeShaderParameterInfo>( {
+        static constexpr auto kParameters = EnumArray<Parameter, ComputeShaderParameterInfo>::makeKeyed( {
             {   Params,    { "g_VFXParams", computeshader::Kind::Buffer }},
             {Particles, { "g_VFXParticles", computeshader::Kind::Buffer }},
             {     Args,      { "g_VFXArgs", computeshader::Kind::Buffer }},
@@ -255,9 +306,9 @@ namespace sw
             Positions,
             Indices,
             VoxelGrid,
-            Count
+            Count,
         };
-        static constexpr auto kParameters = makeKeyedEnumTable<Parameter, ComputeShaderParameterInfo>( {
+        static constexpr auto kParameters = EnumArray<Parameter, ComputeShaderParameterInfo>::makeKeyed( {
             {     Jobs,      { "g_VoxelJobs", computeshader::Kind::Buffer }},
             {Positions, { "g_VoxelPositions", computeshader::Kind::Buffer }},
             {  Indices,   { "g_VoxelIndices", computeshader::Kind::Buffer }},
@@ -276,9 +327,9 @@ namespace sw
             VoxelGrid,
             History,
             Output,
-            Count
+            Count,
         };
-        static constexpr auto kParameters = makeKeyedEnumTable<Parameter, ComputeShaderParameterInfo>( {
+        static constexpr auto kParameters = EnumArray<Parameter, ComputeShaderParameterInfo>::makeKeyed( {
             {   Lights, { "g_ProbeLights", computeshader::Kind::Buffer }},
             {   Params, { "g_ProbeParams", computeshader::Kind::Buffer }},
             {VoxelGrid, { "g_ProbeVoxels", computeshader::Kind::Buffer }},
@@ -296,14 +347,12 @@ namespace sw
             MarkerRows,
             MarkerInstances,
             Quads,
-            GPUMessages,
-            Count
+            Count,
         };
-        static constexpr auto kParameters = makeKeyedEnumTable<Parameter, ComputeShaderParameterInfo>( {
-            {     MarkerRows,                    { "g_MarkerRows", computeshader::Kind::Buffer }},
-            {MarkerInstances,               { "g_MarkerInstances", computeshader::Kind::Buffer }},
-            {          Quads,                    { "g_MarkerQuadsRW", computeshader::Kind::UAV }},
-            {    GPUMessages, { shaderslot::resname::kGPUMessageRing, computeshader::Kind::UAV }},
+        static constexpr auto kParameters = EnumArray<Parameter, ComputeShaderParameterInfo>::makeKeyed( {
+            {     MarkerRows,      { "g_MarkerRows", computeshader::Kind::Buffer }},
+            {MarkerInstances, { "g_MarkerInstances", computeshader::Kind::Buffer }},
+            {          Quads,      { "g_MarkerQuadsRW", computeshader::Kind::UAV }},
         } );
     };
 
@@ -315,9 +364,9 @@ namespace sw
         {
             TileArgs,
             TileList,
-            Count
+            Count,
         };
-        static constexpr auto kParameters = makeKeyedEnumTable<Parameter, ComputeShaderParameterInfo>( {
+        static constexpr auto kParameters = EnumArray<Parameter, ComputeShaderParameterInfo>::makeKeyed( {
             {TileArgs, { "g_DeferredTileArgsRW", computeshader::Kind::UAV }},
             {TileList, { "g_DeferredTileListRW", computeshader::Kind::UAV }},
         } );
@@ -330,9 +379,9 @@ namespace sw
         enum Parameter : uint8
         {
             Counts,
-            Count
+            Count,
         };
-        static constexpr auto kParameters = makeKeyedEnumTable<Parameter, ComputeShaderParameterInfo>( {
+        static constexpr auto kParameters = EnumArray<Parameter, ComputeShaderParameterInfo>::makeKeyed( {
             { Counts, { "g_NanCountRW", computeshader::Kind::UAV } },
         } );
     };

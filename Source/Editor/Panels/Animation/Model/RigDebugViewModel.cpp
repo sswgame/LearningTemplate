@@ -4,14 +4,17 @@
 
 #include "Core/Delegate/Delegate.h"
 #include "Core/String/StringBuilder.h"
+#include "Core/String/formatString.h"
 
 #include "Dev/Engine/Diagnostics/Automation/AutomationWatchRegistration.h"
 #include "Dev/Tools/DebugDraw/DebugDrawQueueSubsystem.h"
 
 #include "Editor/Common/Commands/Asset/RigSaveParams.h"
+#include "Editor/Common/EditorNaming.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Common/Workspace/EditorWorkspaceSubsystem.h"
 #include "Editor/Common/Workspace/Undo/EditorTransaction.h"
+#include "Editor/Viewport/Model/EditorViewportToolSubsystem.h"
 #include "Editor/Viewport/Model/Gizmo/RigTargetGizmoViewModel.h"
 
 #include "Engine/Animation/Component/SkeletalMeshComponent.h"
@@ -79,6 +82,28 @@ namespace sw::editor
                 return text;
             }
 
+            /** @brief 칸이 가리키는 것 @p kind 를 고치는 위젯입니다. */
+            static RigDebugAttributeEditor findAttributeEditor( RigNodeAttributeKind kind )
+            {
+                if ( kind == RigNodeAttributeKind::Bone )
+                    return RigDebugAttributeEditor::BoneCombo;
+                return kind == RigNodeAttributeKind::Target ? RigDebugAttributeEditor::TargetCombo : RigDebugAttributeEditor::Text;
+            }
+
+            /** @brief 본 @p boneName 과 그 조상의 이름을 고른 본부터 뿌리까지 차례로 모읍니다(노드 틀의 `{bone}` · `{bone1}` …). 없는 본이면 빈 목록입니다. */
+            static vector<hashed_string> collectBoneChain( const Skeleton& skeleton, string_view boneName )
+            {
+                vector<hashed_string> listBone;
+                optional<uint32>      bone = skeleton.findBoneIndex( hashed_string( boneName ) );
+                while ( bone.has_value() )
+                {
+                    listBone.push_back( skeleton.getBone( *bone )._name );
+                    const int32 parent = skeleton.getBone( *bone )._parentIndex;
+                    bone               = parent >= 0 ? optional<uint32>{ static_cast<uint32>( parent ) } : nullopt;
+                }
+                return listBone;
+            }
+
             /** @brief 고른 오브젝트의 묶인 리그 인스턴스입니다. 고른 것이 없거나 리그가 아직 묶이지 않았으면 nullptr 입니다(감시 값이 읽는다). */
             [[nodiscard]] static const RigInstance* findSelectedInstance()
             {
@@ -133,11 +158,115 @@ namespace sw::editor
     SW_AUTOMATION_WATCH( editorRigDebugWeightSum, "Editor.RigDebugWeightSum", "Sum of the node weights of the selected object's bound rig",
                          &RigDebugViewModelInternal::tryGetWeightSum, Simulation );
 
+    /** @brief 플레이 밖에서 보이려고 창이 묶어 둔 리그입니다(`RigDebugViewModel::acquireShownInstance`). */
+    struct RigDebugEditRig
+    {
+        SharedAssetRef<RigAsset> _asset{};      ///< 리그 에셋(다시 읽힌 판을 따라간다)
+        string                   _path{};       ///< `_asset` 을 받은 경로
+        RigInstance              _instance{};   ///< 유닛 스켈레톤에 묶은 편집용 인스턴스
+        IdentityToken            _contentID{};  ///< `_instance` 를 묶으려 한 리그 판
+        IdentityToken            _skeletonID{}; ///< `_instance` 를 묶으려 한 스켈레톤 판
+    };
+
     RigDebugViewModel::RigDebugViewModel()
-        : _status{}
+        : _pEditRig{ make_unique<RigDebugEditRig>() }
+        , _status{}
+        , _listAttribute{}
+        , _listBoneName{}
+        , _listTargetName{}
+        , _listNodeType{}
+        , _listRigContentID{}
+        , _listSkeletonID{}
+        , _listAttributeNode{}
         , _selectedObjectID{ 0 }
         , _selectedNode{}
     {
+    }
+
+    RigDebugViewModel::~RigDebugViewModel() = default;
+
+    const RigInstance* RigDebugViewModel::acquireShownInstance( const PoseModifierComponent& modifier, bool& outbLive )
+    {
+        outbLive = modifier.getRigInstance().isInitialized();
+        if ( outbLive )
+            return &modifier.getRigInstance();
+        // 플레이 밖 — 리그 파일을 유닛의 데이터 스켈레톤에 묶어 본다. 스켈레톤이 아직 없으면(읽는 중) 묶지 않는다(암묵 스켈레톤에는 본이 하나뿐이라 모든 노드가 오류를 낸다).
+        const SkeletalMeshComponent* const pUnit   = RigDebugViewModelInternal::findUnit( modifier );
+        const string&                      rigPath = modifier.getRigPath();
+        const bool                         bNoUnit = pUnit == nullptr || pUnit->hasDataSkeleton() == false;
+        if ( bNoUnit || rigPath.empty() )
+            return nullptr;
+        RigDebugEditRig& editRig = *_pEditRig;
+        if ( editRig._path != rigPath )
+        {
+            editRig._asset = SharedAssetCache<RigAsset>::acquire( rigPath ); // 읽지 못하면 빈 참조다(읽기가 까닭을 남긴다) — 같은 경로를 프레임마다 다시 읽지 않는다
+            editRig._path  = rigPath;
+            editRig._contentID.reset();
+        }
+        const RigAsset* const pAsset = editRig._asset.get();
+        if ( pAsset == nullptr )
+            return nullptr;
+        const IdentityToken& skeletonID = pUnit->getSkeleton().getContentID();
+        const bool           bStale     = pAsset->getContentID() != editRig._contentID || skeletonID != editRig._skeletonID;
+        if ( bStale )
+        {
+            // 못 묶어도 판을 적어 둔다 — 같은 판을 프레임마다 다시 묶어 같은 오류를 되풀이하지 않는다.
+            editRig._contentID  = pAsset->getContentID();
+            editRig._skeletonID = skeletonID;
+            (void)RigSaveParams::bindEditInstance( editRig._instance, editRig._asset.snapshot(), pUnit->getSkeleton(), rigPath );
+        }
+        return editRig._instance.isInitialized() ? &editRig._instance : nullptr;
+    }
+
+    const RigInstance* RigDebugViewModel::findShownInstance( const PoseModifierComponent& modifier ) const
+    {
+        if ( modifier.getRigInstance().isInitialized() )
+            return &modifier.getRigInstance();
+        return _pEditRig->_instance.isInitialized() ? &_pEditRig->_instance : nullptr;
+    }
+
+    void RigDebugViewModel::refreshEditLists( const PoseModifierComponent& modifier, const RigInstance& instance )
+    {
+        using Internal                              = RigDebugViewModelInternal;
+        const SkeletalMeshComponent* const pUnit    = Internal::findUnit( modifier );
+        const IdentityToken                rigID    = instance.getAsset()->getContentID();
+        const IdentityToken                boneID   = pUnit != nullptr ? pUnit->getSkeleton().getContentID() : IdentityToken{};
+        const bool                         bRigSame = rigID == _listRigContentID && boneID == _listSkeletonID;
+        if ( bRigSame && _listAttributeNode == _selectedNode )
+            return;
+        if ( bRigSame == false )
+        {
+            _listBoneName.clear();
+            for ( uint32 boneIndex = 0; pUnit != nullptr && boneIndex < pUnit->getSkeleton().getBoneCount(); ++boneIndex )
+            {
+                _listBoneName.emplace_back( pUnit->getSkeleton().getBone( boneIndex )._name.c_str() );
+            }
+            _listTargetName.clear();
+            for ( uint32 targetIndex = 0; targetIndex < instance.getTargetCount(); ++targetIndex )
+            {
+                _listTargetName.emplace_back( instance.getTargetDef( targetIndex )._name.c_str() );
+            }
+            // 틀 없이 등록한 종류(`Jiggle`)는 창에서 더하지 못한다 — 목록에 넣지 않는다.
+            _listNodeType.clear();
+            const RigNodeRegistrySubsystem& registry = editor::getSubsystem<RigNodeRegistrySubsystem>();
+            for ( const hashed_string& typeName : registry.getTypeNames() )
+            {
+                if ( RigSaveParams::hasNodeTemplate( registry, typeName ) )
+                    _listNodeType.emplace_back( typeName.c_str() );
+            }
+        }
+        // 고른 노드의 칸은 리그 파일에서 읽는다 — 인스턴스의 노드는 이름을 번호로 푼 뒤라 칸 글을 들지 않는다.
+        _listAttribute.clear();
+        vector<RigNodeAttribute> listAttribute;
+        if ( _selectedNode.has_value() && *_selectedNode < instance.getNodeCount() )
+            RigSaveParams::readNodeAttributes( modifier, instance.getNode( *_selectedNode ).getName(), listAttribute );
+        for ( RigNodeAttribute& attribute : listAttribute )
+        {
+            _listAttribute.push_back( RigDebugAttributeRow{ std::move( attribute._key ), std::move( attribute._value ), Internal::findAttributeEditor( attribute._kind ) } );
+        }
+        _listRigContentID  = rigID;
+        _listSkeletonID    = boneID;
+        _listAttributeNode = _selectedNode;
     }
 
     void RigDebugViewModel::gather( RigDebugViewState& outState )
@@ -148,28 +277,38 @@ namespace sw::editor
         outState._content = RigDebugContent::NoRig;
 
         const uint64             objectID   = Internal::getSelectedObjectID();
-        RigTargetGizmoViewModel& targetEdit = RigTargetGizmoViewModel::get();
+        RigTargetGizmoViewModel& targetEdit = editor::getSubsystem<EditorViewportToolSubsystem>().getRigTargetGizmo();
         if ( objectID != _selectedObjectID )
         {
             _selectedObjectID = objectID;
             _selectedNode     = nullopt;
             targetEdit        = RigTargetGizmoViewModel{};
+            _pEditRig         = make_unique<RigDebugEditRig>(); // 다른 오브젝트의 리그 · 스켈레톤이다(같은 경로라도 다시 받아 읽지 못했던 파일을 다시 읽는다)
         }
         outState._status       = _status;
         outState._targetStatus = targetEdit._status;
         outState._selectedNode = _selectedNode;
+        outState._bLive        = SW_FALSE;
 
         const PoseModifierComponent* pModifier = RigTargetGizmoViewModel::findModifier( objectID );
         if ( pModifier == nullptr )
             return;
-        const RigInstance& instance = pModifier->getRigInstance();
-        if ( instance.isInitialized() == false )
+        bool                     bLive     = false;
+        const RigInstance* const pInstance = acquireShownInstance( *pModifier, bLive );
+        if ( pInstance == nullptr )
         {
             outState._content = RigDebugContent::RigNotReady;
             return;
         }
-        outState._content  = RigDebugContent::Rig;
-        outState._bCanSave = pModifier->getRigPath().empty() ? SW_FALSE : SW_TRUE;
+        const RigInstance& instance = *pInstance;
+        outState._content           = RigDebugContent::Rig;
+        outState._bLive             = bLive ? SW_TRUE : SW_FALSE;
+        outState._bCanSave          = pModifier->getRigPath().empty() ? SW_FALSE : SW_TRUE;
+        refreshEditLists( *pModifier, instance );
+        outState._listAttribute  = _listAttribute;
+        outState._listBoneName   = _listBoneName;
+        outState._listTargetName = _listTargetName;
+        outState._listNodeType   = _listNodeType;
 
         const SkeletalMeshComponent* pUnit = Internal::findUnit( *pModifier );
         outState._listNode.resize( instance.getNodeCount() );
@@ -184,9 +323,10 @@ namespace sw::editor
             row._bones      = pUnit != nullptr ? Internal::describeBones( pUnit->getSkeleton(), row._listBone ) : string{ "?" };
             row._weightSlot = node.getWeightSlot().empty() ? "" : node.getWeightSlot().c_str();
             row._weight     = node.getWeight();
-            // 커브 · 슬롯 · LOD 를 모두 곱한 이번 프레임 값 — 시퀀서 리그 슬롯 트랙이 움직이는 것이 여기 보인다.
-            row._effective = instance.computeNodeWeight( nodeIndex );
-            row._bEnabled  = node.isEnabled() ? SW_TRUE : SW_FALSE;
+            // 커브 · 슬롯 · LOD 를 모두 곱한 이번 프레임 값 — 시퀀서 리그 슬롯 트랙이 움직이는 것이 여기 보인다. 플레이 밖의 편집용 인스턴스는 평가하지 않으니 파일 값 그대로다.
+            const float32 restWeight = node.isEnabled() ? node.getWeight() : 0.0f;
+            row._effective           = bLive ? instance.computeNodeWeight( nodeIndex ) : restWeight;
+            row._bEnabled            = node.isEnabled() ? SW_TRUE : SW_FALSE;
         }
 
         // 대상 — 자기 유닛 대상(본 · 소켓)만 기즈모로 옮긴다. 바깥 대상(다른 유닛 · 오브젝트)은 부모 공간이 호스트 쪽에 있다.
@@ -223,8 +363,8 @@ namespace sw::editor
         const RigNode* pNode = Internal::findNode( _selectedObjectID, nodeIndex );
         if ( pNode == nullptr )
             return;
-        transaction.push( SW_UNDO_STEP( RigDebugViewModelInternal::applyWeight, _selectedObjectID, nodeIndex, weightBefore ),
-                          SW_UNDO_STEP( RigDebugViewModelInternal::applyWeight, _selectedObjectID, nodeIndex, pNode->getWeight() ), "Edit Rig Node Weight" );
+        transaction.pushSceneStep( SW_UNDO_STEP( RigDebugViewModelInternal::applyWeight, _selectedObjectID, nodeIndex, weightBefore ),
+                                   SW_UNDO_STEP( RigDebugViewModelInternal::applyWeight, _selectedObjectID, nodeIndex, pNode->getWeight() ), "Edit Rig Node Weight" );
     }
 
     void RigDebugViewModel::setNodeEnabled( uint32 nodeIndex, bool bEnabled ) const
@@ -234,8 +374,8 @@ namespace sw::editor
         if ( Internal::findNode( _selectedObjectID, nodeIndex ) == nullptr )
             return;
         Internal::applyEnabled( _selectedObjectID, nodeIndex, bEnabled );
-        transaction.push( SW_UNDO_STEP( RigDebugViewModelInternal::applyEnabled, _selectedObjectID, nodeIndex, bEnabled == false ),
-                          SW_UNDO_STEP( RigDebugViewModelInternal::applyEnabled, _selectedObjectID, nodeIndex, bEnabled ), "Toggle Rig Node" );
+        transaction.pushSceneStep( SW_UNDO_STEP( RigDebugViewModelInternal::applyEnabled, _selectedObjectID, nodeIndex, bEnabled == false ),
+                                   SW_UNDO_STEP( RigDebugViewModelInternal::applyEnabled, _selectedObjectID, nodeIndex, bEnabled ), "Toggle Rig Node" );
     }
 
     void RigDebugViewModel::saveToRig()
@@ -243,12 +383,68 @@ namespace sw::editor
         const PoseModifierComponent* pModifier = RigTargetGizmoViewModel::findModifier( _selectedObjectID );
         if ( pModifier == nullptr || pModifier->getRigPath().empty() )
             return;
-        _status = RigSaveParams::writeToRigFile( *pModifier, RigSaveParams::makeFromNodes( pModifier->getRigInstance() ), nullptr );
+        _status = RigSaveParams::writeToRigFile( *pModifier, RigSaveParams::makeFromNodes( pModifier->getRigInstance() ), "Save Rig Nodes" );
+    }
+
+    void RigDebugViewModel::addNode( string_view typeName, string_view boneName, string_view targetName )
+    {
+        using Internal                               = RigDebugViewModelInternal;
+        const PoseModifierComponent* const pModifier = RigTargetGizmoViewModel::findModifier( _selectedObjectID );
+        const SkeletalMeshComponent* const pUnit     = pModifier != nullptr ? Internal::findUnit( *pModifier ) : nullptr;
+        const RigInstance* const           pInstance = pModifier != nullptr ? findShownInstance( *pModifier ) : nullptr;
+        const bool                         bNoRig    = pUnit == nullptr || pInstance == nullptr || pModifier->getRigPath().empty();
+        if ( bNoRig )
+            return;
+        const RigInstance&    instance = *pInstance;
+        RigNodeTemplateParams templateParams;
+        templateParams._type           = hashed_string( typeName );
+        templateParams._target         = hashed_string( targetName );
+        templateParams._listBone       = Internal::collectBoneChain( pUnit->getSkeleton(), boneName );
+        templateParams._name           = EditorNaming::makeUniqueInterned( typeName, "", [&instance]( const hashed_string& name )
+        { return instance.findNode( name ) != nullptr; } );
+        const expected<string> itemXML = RigSaveParams::makeNodeXML( editor::getSubsystem<RigNodeRegistrySubsystem>(), templateParams );
+        if ( itemXML.has_value() == false )
+        {
+            _status = toString( itemXML.error() );
+            return;
+        }
+        RigSaveParams params;
+        params._listAddedNode.push_back( *itemXML );
+        _status = RigSaveParams::writeToRigFile( *pModifier, params, "Add Rig Node" );
+    }
+
+    void RigDebugViewModel::removeNode( uint32 nodeIndex )
+    {
+        const PoseModifierComponent* const pModifier = RigTargetGizmoViewModel::findModifier( _selectedObjectID );
+        const RigInstance* const           pInstance = pModifier != nullptr ? findShownInstance( *pModifier ) : nullptr;
+        if ( pInstance == nullptr || pModifier->getRigPath().empty() )
+            return;
+        // 노드가 하나도 없는 리그는 읽히지 않는다(`RigAsset.RigNodesMustNot`) — 마지막 하나는 남긴다.
+        if ( nodeIndex >= pInstance->getNodeCount() || pInstance->getNodeCount() < 2 )
+            return;
+        RigSaveParams params;
+        params._listRemovedNode.push_back( pInstance->getNode( nodeIndex ).getName() );
+        _status = RigSaveParams::writeToRigFile( *pModifier, params, "Remove Rig Node" );
+        if ( _status == RigSaveParams::kSavedStatus )
+            _selectedNode = nullopt; // 뒤 노드의 번호가 당겨진다
+    }
+
+    void RigDebugViewModel::setNodeAttribute( uint32 nodeIndex, string_view key, string_view value )
+    {
+        const PoseModifierComponent* const pModifier = RigTargetGizmoViewModel::findModifier( _selectedObjectID );
+        const RigInstance* const           pInstance = pModifier != nullptr ? findShownInstance( *pModifier ) : nullptr;
+        const bool                         bNoRig    = pInstance == nullptr || pModifier->getRigPath().empty() || nodeIndex >= pInstance->getNodeCount();
+        const bool                         bNoEdit   = key.empty() || value.empty(); // 빈 값은 읽기가 받지 않는다 — 칸을 지우는 편집은 없다
+        if ( bNoRig || bNoEdit )
+            return;
+        RigSaveParams params;
+        params._listNodeAttribute.push_back( RigNodeAttributeSaveParams{ pInstance->getNode( nodeIndex ).getName(), string{ key }, string{ value } } );
+        _status = RigSaveParams::writeToRigFile( *pModifier, params, "Edit Rig Node" );
     }
 
     void RigDebugViewModel::setTargetGizmo( uint32 targetIndex, bool bOn ) const
     {
-        RigTargetGizmoViewModel& targetEdit = RigTargetGizmoViewModel::get();
+        RigTargetGizmoViewModel& targetEdit = editor::getSubsystem<EditorViewportToolSubsystem>().getRigTargetGizmo();
         targetEdit                          = RigTargetGizmoViewModel{};
         targetEdit._objectID                = bOn ? _selectedObjectID : 0;
         targetEdit._targetIndex             = bOn ? optional<uint32>{ targetIndex } : nullopt;
@@ -259,11 +455,12 @@ namespace sw::editor
         using Internal                         = RigDebugViewModelInternal;
         const PoseModifierComponent* pModifier = RigTargetGizmoViewModel::findModifier( _selectedObjectID );
         const SkeletalMeshComponent* pUnit     = pModifier != nullptr ? Internal::findUnit( *pModifier ) : nullptr;
-        const bool                   bNoTarget = pUnit == nullptr || _selectedNode.has_value() == false || *_selectedNode >= pModifier->getRigInstance().getNodeCount();
+        const RigInstance*           pInstance = pModifier != nullptr ? findShownInstance( *pModifier ) : nullptr; // 플레이 밖에서도 고른 노드의 본을 보인다
+        const bool                   bNoTarget = pUnit == nullptr || pInstance == nullptr || _selectedNode.has_value() == false || *_selectedNode >= pInstance->getNodeCount();
         if ( bNoTarget )
             return;
         vector<uint32> listBone;
-        pModifier->getRigInstance().getNode( *_selectedNode ).collectWrittenBones( listBone );
+        pInstance->getNode( *_selectedNode ).collectWrittenBones( listBone );
         const vector<float4x4>&  listModel = pUnit->getModelSpaceTransforms();
         const Skeleton&          skeleton  = pUnit->getSkeleton();
         const float4x4           world     = pUnit->getWorldMatrix();

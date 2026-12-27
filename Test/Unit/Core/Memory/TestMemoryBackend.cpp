@@ -4,8 +4,7 @@
 #include "Core/Memory/MemoryBackend.h"
 
 #include "Framework/TestCaseRegistration.h"
-
-#include <thread>
+#include "Framework/ThreadTestAccess.h"
 
 SW_TEST_FILE_BEGIN( TestMemoryBackend )
 
@@ -159,15 +158,15 @@ SW_TEST_CASE( MemoryBackendTest, BlocksCanBeFreedOnAnotherThread )
     constexpr size_t kThreadCount    = 4;
     constexpr size_t kBlockPerThread = 256;
 
-    vector<vector<void*>> arrProducedBlock;
-    arrProducedBlock.resize( kThreadCount );
+    vector<vector<void*>> listProducedBlock;
+    listProducedBlock.resize( kThreadCount );
     {
-        vector<std::thread> arrThread;
+        vector<thread> listThread;
         for ( size_t threadIndex = 0; threadIndex < kThreadCount; ++threadIndex )
         {
             // 칸 참조는 스레드를 만들기 전에 얻는다 — 바깥 vector 의 non-const operator[] 를 여러 스레드가 동시에 부르면 경쟁 감지기(RaceDetectContext)가 쓰기 둘로 본다.
-            vector<void*>& arrBlock = arrProducedBlock[threadIndex];
-            arrThread.emplace_back( [&arrBlock]()
+            vector<void*>& listBlock = listProducedBlock[threadIndex];
+            listThread.emplace_back( ThreadTestAccess::getKey(), "TestWorker", [&listBlock]()
             {
                 for ( size_t blockIndex = 0; blockIndex < kBlockPerThread; ++blockIndex )
                 {
@@ -175,26 +174,26 @@ SW_TEST_CASE( MemoryBackendTest, BlocksCanBeFreedOnAnotherThread )
                     void*        pBlock = usesAlignedBlock( blockIndex ) ? MemoryBackend::allocateAligned( size, 64 ) : MemoryBackend::allocate( size );
                     if ( pBlock != nullptr )
                         fillPattern( pBlock, size );
-                    arrBlock.push_back( pBlock );
+                    listBlock.push_back( pBlock );
                 }
             } );
         }
         // 잡은 스레드가 모두 끝난 뒤에 푼다 — 주인 스레드가 사라진 블록이다.
-        for ( std::thread& thread : arrThread )
+        for ( thread& worker : listThread )
         {
-            thread.join();
+            worker.join();
         }
     }
 
     // 절반은 새 스레드가, 나머지 절반은 이 스레드가 푼다.
-    std::thread releaseThread{ [&arrProducedBlock]()
+    thread releaseThread{ ThreadTestAccess::getKey(), "TestWorker", [&listProducedBlock]()
     {
         for ( size_t threadIndex = 0; threadIndex < kThreadCount / 2; ++threadIndex )
         {
-            vector<void*>& arrBlock = arrProducedBlock[threadIndex];
-            for ( size_t blockIndex = 0; blockIndex < arrBlock.size(); ++blockIndex )
+            vector<void*>& listBlock = listProducedBlock[threadIndex];
+            for ( size_t blockIndex = 0; blockIndex < listBlock.size(); ++blockIndex )
             {
-                freeProducedBlock( arrBlock[blockIndex] );
+                freeProducedBlock( listBlock[blockIndex] );
             }
         }
     } };
@@ -202,12 +201,12 @@ SW_TEST_CASE( MemoryBackendTest, BlocksCanBeFreedOnAnotherThread )
 
     for ( size_t threadIndex = kThreadCount / 2; threadIndex < kThreadCount; ++threadIndex )
     {
-        const vector<void*>& arrBlock = arrProducedBlock[threadIndex];
-        for ( size_t blockIndex = 0; blockIndex < arrBlock.size(); ++blockIndex )
+        const vector<void*>& listBlock = listProducedBlock[threadIndex];
+        for ( size_t blockIndex = 0; blockIndex < listBlock.size(); ++blockIndex )
         {
-            SW_REQUIRE_NOT_NULL( arrBlock[blockIndex] );
-            SW_EXPECT_TRUE( hasPattern( arrBlock[blockIndex], getProducedBlockSize( blockIndex ) ) );
-            freeProducedBlock( arrBlock[blockIndex] );
+            SW_REQUIRE_NOT_NULL( listBlock[blockIndex] );
+            SW_EXPECT_TRUE( hasPattern( listBlock[blockIndex], getProducedBlockSize( blockIndex ) ) );
+            freeProducedBlock( listBlock[blockIndex] );
         }
     }
 }

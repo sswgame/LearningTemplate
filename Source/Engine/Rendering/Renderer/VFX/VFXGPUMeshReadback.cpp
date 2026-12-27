@@ -9,7 +9,7 @@
 #include "Engine/Rendering/Graphics/RHI/RHIDrawIndexedIndirectCommand.h"
 #include "Engine/Rendering/Renderer/Scene/GPUSceneSnapshot.h"
 
-#include "vfx/vfx_simulate.hlsli"
+#include "shared/effects/vfx_simulate.hlsli"
 
 #include <cstddef>
 
@@ -24,10 +24,7 @@ namespace sw
             static constexpr uint32 kInstanceCountOffset = static_cast<uint32>( offsetof( RHIDrawIndexedIndirectCommand, _instanceCount ) );
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     VFXGPUMeshReadback::VFXGPUMeshReadback()
         : _probeBuffer{}
         , _readback{}
@@ -111,7 +108,7 @@ namespace sw
         const uint32        needWord = meta._emitterCount * kWordsPerEmitter;
         if ( _listPollBytes.size() < static_cast<size_t>( needWord ) * Internal::kWordBytes )
             return;
-        array<uint32, kMaxEmitters * kWordsPerEmitter> arrWord{}; // requestReadback 이 방출기 수를 kMaxEmitters 로 자른다
+        array<uint32, size_t{ kMaxEmitters } * kWordsPerEmitter> arrWord{}; // requestReadback 이 방출기 수를 kMaxEmitters 로 자른다
         if ( needWord > arrWord.size() )
             return;
         Memory::copy( arrWord.data(), _listPollBytes.data(), static_cast<size_t>( needWord ) * Internal::kWordBytes );

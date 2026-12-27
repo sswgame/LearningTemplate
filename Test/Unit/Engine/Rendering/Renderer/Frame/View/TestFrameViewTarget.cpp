@@ -220,7 +220,7 @@ SW_TEST_CASE( FrameViewTargetTest, InstantExposureResetsOnlyExposureHistory )
 }
 
 /**
- * @brief [FrameViewTargetTest] 새로 세운 뷰 대상(시나리오 시작 프레임의 `FrameRenderer::discardViewTargets`)은 첫 프레임에 기록이 없고 정지 프레임도 0 부터 센다
+ * @brief [FrameViewTargetTest] 새로 세운 뷰 대상(시나리오 시작 프레임의 `FrameRenderer::resetViewTargets`)은 첫 프레임에 기록이 없고 정지 프레임도 0 부터 센다
  * @details 시작 전 프레임 수가 실행마다 달라도 사진이 같으려면 시작 프레임의 뷰 상태가 늘 같아야 한다. 변이: 새 뷰 대상의 `_bHasHistory` 를 세우면 첫 단언이 진다.
  */
 SW_TEST_CASE( FrameViewTargetTest, FreshViewTargetStartsWithoutHistory )

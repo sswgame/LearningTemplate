@@ -76,17 +76,14 @@ namespace sw
         PROPERTY( Min = 0, Max = 1 )
         uint8 _bKeepReviveProgress{ SW_FALSE }; ///< 끊겨도 진행을 남긴다(DBD 치료). 아니면 처음부터 다시 한다(배틀로얄)
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 체력 상태입니다. 리플렉션 열거(상태 칸 `HealthStateMachine::_state` 가 값으로 싣는다)입니다. */
     ENUM()
     enum class LifeState : uint8
     {
         Alive = 0,
         Downed, ///< 기절이나 빈사. 출혈 체력이 줄고 부활을 기다린다
-        Dead
+        Dead,
     };
 
     /** @brief 체력 알림(이벤트)의 종류입니다. */
@@ -103,7 +100,7 @@ namespace sw
         Died,              ///< `_instigatorID` = 마지막으로 때린 쪽(출혈사면 기절시킨 쪽)
         PoiseBroken,       ///< 경직 붕괴. 게임이 비틀거림이나 다운 애니메이션을 재생한다
         PoiseRecovered,    ///< 붕괴가 끝나 게이지가 가득 찼다
-        Count
+        Count,
     };
 
     /** @brief 체력 알림 하나입니다. */
@@ -113,10 +110,7 @@ namespace sw
         optional<int32> _instigatorID{}; ///< 없으면 환경(자기장 · 낙사)이나 회복
         HealthEventKind _type{ HealthEventKind::Damaged };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief `applyDamage` 한 번의 결과입니다. */
     struct HealthDamageResult
     {
@@ -128,10 +122,7 @@ namespace sw
         uint8   _bDied{ SW_FALSE };
         uint8   _bPoiseBroken{ SW_FALSE };
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class HealthStateMachine
      * @brief 한 개체의 체력입니다. 피해는 실드, 체력 순서로 깎이고, 체력이 0 이 되면 설정에 따라 기절하거나 죽습니다.
@@ -233,7 +224,10 @@ namespace sw
          *        `writeState` 의 바이트로 상태를 바꿉니다. 바이트가 깨졌으면 false 를 반환하고 상태는 그대로입니다.
          */
         SW_DECLARE_STATE_IO();
-        /** @brief 읽기 검사입니다(체력 · 실드 · 출혈 체력은 설정의 상한 이하). 체력을 칸으로 든 형식의 상태 읽기도 이 검사를 탄다. */
+        /**
+         * @brief 읽기 검사입니다(체력 · 실드 · 출혈 체력은 설정의 상한 이하). 체력을 칸으로 든 형식의 상태 읽기도 이 검사를 탄다.
+         * @details 설정을 받은 적 없는 개체(상태의 목록을 읽으며 새로 만든 원소)는 상한을 모르므로 통과시킨다. 주인은 읽은 뒤 `replaceSettings` 로 설정을 걸고, 상한은 거기서 본다.
+         */
         void validateRead( ValidationContext& context ) const;
 
     private:
@@ -283,5 +277,7 @@ namespace sw
         uint8 _bReviving{ SW_FALSE };
         PROPERTY( Transient )
         uint8 _bDamageImmune; ///< `setDamageImmune` — 상태 바이트에 싣지 않는다
+        PROPERTY( Transient )
+        uint8 _bSettingsGiven{ SW_FALSE }; ///< 주인이 설정을 줬다. 아니면(목록을 읽으며 새로 만든 원소) 상한을 몰라 읽기 검사를 `replaceSettings` 로 미룬다
     };
 } // namespace sw

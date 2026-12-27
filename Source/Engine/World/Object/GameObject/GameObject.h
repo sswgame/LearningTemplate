@@ -7,7 +7,8 @@
 #include "Core/Base/Macros.h"
 #include "Core/Base/StdHeaders.h"
 #include "Core/Base/TypeAliases.h"
-#include "Core/Concurrency/atomic.h"
+#include "Core/Base/atomic.h"
+#include "Core/Base/expected.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Delegate.h"
@@ -23,6 +24,7 @@
 namespace sw
 {
     struct AABB;
+    struct float3;
     struct GameObjectEvents;
     struct ObjectIdentity;
     struct ObjectSaveParams;
@@ -79,7 +81,7 @@ namespace sw
         const TypeInfo* getTypeInfo() const;
 
         /** @brief 에디터 · 직렬화가 프로퍼티를 바꿀 때 불리는 콜백입니다. */
-        void onPropertyChanged( hashed_string propertyName );
+        void onPropertyChanged( PropertyName propertyName );
 
         /**
          * @brief 프레임이 끝날 때 안전하게 파괴되도록 미룹니다(`GameObjectManager::destroyGameObject`).
@@ -101,11 +103,15 @@ namespace sw
         /** @brief 이 오브젝트의 틱 · 물리 · 애니메이션 · 소리가 읽는 시계입니다(`SceneTimeClocks`). 자기 것이 없으면 가장 가까운 부모의 것, 그것도 없으면 기본 묶음입니다. */
         uint16 getTimeClock() const;
         /** @brief 자기 시계를 정합니다(`SceneTimeClocks::kInheritClock` 이면 물려받습니다). 게임 스레드, 틱 밖에서 부릅니다. */
-        void setTimeClock( uint16 clock ) { _timeClock = clock; }
+        void setTimeClock( uint16 clock );
         /** @brief `setTimeClock` 으로 정한 자기 시계입니다(정하지 않았으면 `kInheritClock`) — 남의 것을 덮지 않으려는 쪽이 본다. */
         uint16 getOwnTimeClock() const { return _timeClock; }
-        /** @brief 세계 시계에 대한 이 오브젝트의 배속입니다(멈춘 · 되감는 시계면 0). 세계 시계의 고정 스텝을 나눠 쓰는 물리가 곱합니다. */
+        /** @brief 세계 시계에 대한 이 오브젝트의 배속입니다(멈춘 · 되감는 시계면 0). */
         float32 computeTimeScale() const;
+        /** @brief 고정 스텝 하나에 곱할 배속(0 ~ 1)입니다. 느린 것은 속도를 줄이고, 1 을 넘는 배속은 그 오브젝트의 스텝 수가 냅니다(`ScenePhysicsSubsystem`). */
+        float32 computePhysicsTimeScale() const;
+        /** @brief 지금 씬 걸음에 이 오브젝트의 시계가 들지 않는가입니다. 물리 프레임마다 쌓는 입력은 이때 거절합니다 — 다음 자기 스텝에 겹쳐 쌓이지 않게. */
+        bool isSteppedOut() const;
         /**
          * @brief 지금까지 받은 핸들이 이 오브젝트를 더는 가리키지 않게 합니다 — 풀이 돌려받을 때(앞 생이 끝날 때) 부릅니다. 파괴한 것처럼 앞 핸들은 nullptr 로 풀립니다.
          * @details 이 오브젝트의 `GameObjectHandle` 만 끊는다. 자식 오브젝트의 핸들과 `ComponentHandle` 은 프리팹 안의 참조(자식 · 형제 컴포넌트)라 생을 넘어 이어져야 하므로 그대로다.
@@ -148,6 +154,8 @@ namespace sw
          *          `pComp->isPendingDestroy()` 하나만 보면 되고, 소유 오브젝트(다른 메모리)를 다시 읽지 않는다.
          */
         bool isPendingDestroy() const { return _bIsPendingDestroy.load( std::memory_order_acquire ); }
+        /** @brief 게임플레이가 이미 파괴했으면 true 입니다. 삭제 대기이거나 `IDestroyHandler` 가 맡아 꺼 둔 채다 — 두 번 소비하면 안 되는 규칙이 본다. */
+        bool isDestroyed() const;
 
         /**
          * @brief 부모가 파괴될 때 함께 파괴되지 않고 루트로 남을지 정합니다.
@@ -189,8 +197,8 @@ namespace sw
 
         /**
          * @brief 다른 컴포넌트가 실행 중에 상태에서 세운 파생 오브젝트로 표시합니다(유니티 `HideFlags.DontSave` · 언리얼 `RF_Transient`). 저장되지 않는 실행 상태입니다.
-         * @details 상태 스냅샷(세이브 · 핫 리로드)과 씬 상태 해시(`SceneObjectHash`)가 건너뛴다 — 세운 쪽이 상태에서 다시 세우므로 상태가 아니다. 외형 조립의 부품이 쓴다:
-         *          조립은 워커에서 끝나 부품이 붙는 프레임이 실행마다 달라, 해시에 넣으면 같은 세이브를 두 번 불러온 직후의 해시가 달랐다(game.testbed.shooter_3d_slice).
+         * @details 상태 스냅샷(세이브 · 핫 리로드)과 씬 상태 해시(`GameObjectHash`)가 건너뛴다 — 세운 쪽이 상태에서 다시 세우므로 상태가 아니다. 외형 조립의 부품이 쓴다:
+         *          조립은 워커에서 끝나 부품이 붙는 프레임이 실행마다 달라, 해시에 넣으면 같은 세이브를 두 번 불러온 직후의 해시가 달랐다(game.shooter_3d.shooter_3d_slice).
          */
         void setTransient( bool bTransient ) { _bTransient = bTransient; }
         /** @brief 실행 중에 세운 파생 오브젝트면 true 입니다(`setTransient`). */
@@ -250,6 +258,9 @@ namespace sw
          */
         SceneComponent* getPrimarySceneComponent() const;
 
+        /** @brief primary SceneComponent 의 월드 위치입니다. 씬 컴포넌트가 없으면 비어 있습니다. */
+        [[nodiscard]] optional<float3> findWorldPosition() const;
+
         /** @brief 태그를 추가합니다. TagComponent 가 없으면 만듭니다. */
         void addTag( TagID tag );
         /** @brief 태그를 제거합니다. TagComponent 가 없으면 아무것도 하지 않습니다. */
@@ -301,7 +312,7 @@ namespace sw
         template <typename TComponent, typename Func>
         void forEachComponentOfType( Func&& func ) const
         {
-            forEachComponentOfType<TComponent>( findStaticType<TComponent>(), std::forward<Func>( func ) );
+            forEachComponentOfType<TComponent>( TypeCastUtil::findStaticType<TComponent>(), std::forward<Func>( func ) );
         }
 
         /**
@@ -408,7 +419,7 @@ namespace sw
             assertParallelTickRead();
 #endif
             static_assert( HasStaticType_v<I>, "I must be a REFLECT( Interface ) type with REFLECT_BODY()" );
-            const TypeInfo* pInterface = findStaticType<I>();
+            const TypeInfo* pInterface = TypeCastUtil::findStaticType<I>();
             for ( Component* pComp : _listComponent )
             {
                 if ( pComp == nullptr || pComp->isPendingDestroy() )
@@ -424,7 +435,7 @@ namespace sw
         I* findInterfacePortOf() const
         {
             static_assert( HasStaticType_v<I>, "I must be a REFLECT( Interface ) type with REFLECT_BODY()" );
-            const TypeInfo* pInterface = findStaticType<I>();
+            const TypeInfo* pInterface = TypeCastUtil::findStaticType<I>();
             for ( Component* pComp : _listComponent )
             {
                 if ( pComp == nullptr || pComp->isPendingDestroy() )
@@ -446,7 +457,7 @@ namespace sw
             if constexpr ( build::kVerboseProfileCounters )
                 countComponentLookup();
             // T 의 TypeInfo 는 루프 밖에서 한 번 구한다. 컴포넌트마다 캐시 조회를 치르지 않는다.
-            const TypeInfo* pToType = findStaticType<T>();
+            const TypeInfo* pToType = TypeCastUtil::findStaticType<T>();
             for ( Component* pComp : _listComponent )
             {
                 if ( pComp == nullptr || pComp->isPendingDestroy() )
@@ -565,7 +576,7 @@ namespace sw
         T* addComponentWithLocalID( bool bFreezeLocalID, Args&&... args );
         /**
          * @brief @p pOwner(`GameObject*`)에 T 를 기본 생성해 붙이고 그 `Component*` 를 돌려줍니다. @p pOwner 가 nullptr 이면 nullptr 입니다.
-         * @details 리플렉션 표의 생성 칸(`TypeInfo::_addComponent`, 불투명 형식)이 가리키는 함수라 코드젠의 등록기(`generated::Registrar`, `REFLECT_BODY()` 의 friend)만 부른다.
+         * @details 리플렉션 표의 생성 칸(`TypeInfo::_addComponent`, 불투명 형식)이 가리키는 함수라 코드젠의 서술자 공급자(`generated::DescProvider`, `REFLECT_BODY()` 의 friend)만 부른다.
          *          게임 코드는 `addComponent<T>`, 이름으로 붙이는 쪽은 `GameObjectManager::addComponentByName` 을 쓴다(언리얼 `UClass` 의 생성 칸도 엔진만 부른다).
          *          이름으로 만드는 길(직렬화 · 에디터)은 지역 id 를 주지 않는다. 읽을 상태가 id 를 적고, 없으면 이름과 순번에서 정한다(`ComponentStableKey`).
          */
@@ -608,9 +619,14 @@ namespace sw
          *          (`SceneComponent` 의 붙이기, 떼기, primary 교체)이 그 자리에서 이 함수를 부르는 것이 전제다.
          */
         void refreshActiveInHierarchy();
+        /**
+         * @brief 이 오브젝트와 시계를 물려받는 자손의 틱 항목을 다시 짓게 합니다. 틱 항목은 시계를 담아 두므로(`TickBatchElement::_clock`) 읽는 시계가 바뀌는 곳이
+         *        모두 부른다: `setTimeClock`, primary 의 붙이기 · 떼기, 씬 컴포넌트 제거. 틱 중(Main 모드)에 바뀌면 다음 틱 단계부터 반영된다.
+         */
+        void markTimeClockDirty();
 
         /**
-         * @class ComponentIDRestoreScope
+         * @class ScopedComponentIDRestore
          * @brief 이 구간 동안 대상 오브젝트에 새로 붙는 컴포넌트가 `ObjectIdentity` 에 적힌 원래 ID 를 받게 합니다.
          * @details `ObjectStateSerializer` 가 상태를 되돌리는 로드를 이 클래스로 감싼다. 로드는 컴포넌트를 모두 지우고 팩토리로
          *          다시 만들기 때문에, 감싸지 않으면 속성 하나를 되돌려도 컴포넌트마다 새 ID 가 나가 `ComponentHandle` 이 끊긴다.
@@ -618,16 +634,16 @@ namespace sw
          *          스레드의 생성과 섞이지 않고, 대상이 아닌 오브젝트에 붙는 컴포넌트는 건드리지 않는다.
          *          ID 목록과 타입이 맞는 것만 차례로 가져간다. 목록에 없는 컴포넌트는 새 ID 를 받는다.
          */
-        class ComponentIDRestoreScope
+        class ScopedComponentIDRestore
         {
         public:
             /** @brief @p pIdentity 가 nullptr 이면 아무것도 하지 않습니다(새 ID 를 발급합니다). */
-            ComponentIDRestoreScope( const GameObject* pTarget, const ObjectIdentity* pIdentity );
+            ScopedComponentIDRestore( const GameObject* pTarget, const ObjectIdentity* pIdentity );
             /** @brief 구간에 들어오기 전 상태로 되돌립니다. */
-            ~ComponentIDRestoreScope();
+            ~ScopedComponentIDRestore();
 
-            ComponentIDRestoreScope( const ComponentIDRestoreScope& )            = delete;
-            ComponentIDRestoreScope& operator=( const ComponentIDRestoreScope& ) = delete;
+            ScopedComponentIDRestore( const ScopedComponentIDRestore& )            = delete;
+            ScopedComponentIDRestore& operator=( const ScopedComponentIDRestore& ) = delete;
 
         private:
             const GameObject*     _pPreviousTarget;   ///< 바깥 구간의 대상(보통 nullptr)
@@ -680,6 +696,13 @@ namespace sw
         uint8 _bAlwaysLoaded : 1;
         /** @brief 핸들 세대입니다(`invalidateHandles`, 감긴다). 이 값을 담은 핸들만 이 오브젝트로 풀린다. 꼬리 패딩 자리다. */
         uint16 _handleGeneration;
+
+    public:
+        /// @brief 저작 글(씬 · 프리팹 XML)을 직접 쓰고 읽는 곳(씬 쿠킹 · 프리팹 덮어쓰기 · 모델 임포트)이 쓰는 칸 이름입니다. 멤버에서 나오므로 멤버 이름을 바꾸면 함께 따라온다.
+        static constexpr const utf8* kNameKey          = SW_PROPERTY_NAME_TEXT( GameObject, _name );
+        static constexpr const utf8* kActiveKey        = SW_PROPERTY_NAME_TEXT( GameObject, _bActive );
+        static constexpr const utf8* kAlwaysLoadedKey  = SW_PROPERTY_NAME_TEXT( GameObject, _bAlwaysLoaded );
+        static constexpr const utf8* kComponentListKey = SW_PROPERTY_NAME_TEXT( GameObject, _listComponent );
     };
 
     template <typename T, typename... Args>
@@ -725,7 +748,7 @@ namespace sw
         T* pComp = sw_placement_new( storage._pMemory ) T( *this, std::forward<Args>( args )... );
         // 반사 호출 · 칸 캐스트는 `Component*` 를 그대로 `void*` 로 넘긴다 — 기반이 객체 맨 앞이어야 맞다(`SubsystemCollection::add` 와 같은 검사, RTTI 가 없다)
         if ( static_cast<const void*>( static_cast<Component*>( pComp ) ) != static_cast<const void*>( pComp ) )
-            ::sw::internal::reportFatal( "GameObject::addComponent: the Component base is not at the start of the object (multiple inheritance) - keep one base chain" );
+            ::sw::internal::LowLevelReportUtil::reportFatal( "GameObject::addComponent: the Component base is not at the start of the object (multiple inheritance) - keep one base chain" );
         attachCreatedComponent( pComp, pTypeInfo, storage._pPoolEntry, HasOnTickOverride_v<T>, T::kTickGroup, T::kTickInterval );
         if ( bFreezeLocalID )
             freezeAddedLocalID( pComp );

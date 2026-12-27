@@ -12,7 +12,7 @@
 
 #include "Engine/World/Environment/Fog/SmokeCloudComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
-#include "Engine/World/Physics/Smoke/SmokeHoleSubsystem.h"
+#include "Engine/World/Physics/Smoke/SmokeHoleQueueSubsystem.h"
 
 #include "Game/Framework/Runtime/Character/AI/AIStimulusSourceComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Interaction/HidingSpotComponent.h"
@@ -21,9 +21,10 @@
 #include "Game/Framework/Runtime/Gameplay/Needs/NeedsComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Stealth/Component/StealthObserverComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Survival/Component/BarricadeComponent.h"
-#include "Game/Framework/Runtime/Gameplay/Survival/Component/ThreatComponent.h"
+#include "Game/Framework/Runtime/Gameplay/Survival/Component/InfectedComponent.h"
 #include "Game/Samples/Hub/FeatureDemo/CraftingDemoComponent.h"
 #include "Game/Samples/Hub/FeatureDemo/GuardDemoComponent.h"
+#include "Game/Samples/Hub/FeatureDemo/HeroShooterDemoComponent.h"
 #include "Game/Samples/Hub/FeatureDemo/SmartObjectDemoComponent.h"
 #include "Game/Samples/Hub/FeatureDemo/StealthDemoComponent.h"
 #include "Game/Samples/Hub/FeatureDemo/TurnOrderDemoComponent.h"
@@ -43,6 +44,75 @@ namespace sw
                 if ( demo.has_value() == false )
                     return DevCommandFailure::make( demo.error() );
                 return *demo;
+            }
+        };
+
+        /** @brief `hero.shooter <demo object> <verb> …` 하나가 시연의 모든 조작을 받습니다. */
+        struct HeroShooterDemoDevCommandsInternal
+        {
+            /** @brief `<verb>` 뒤의 인자를 정수로 읽습니다. 없거나 정수가 아니면 false 입니다. */
+            [[nodiscard]] static bool readInt( const vector<string>& listArgument, size_t index, int32& outValue )
+            {
+                return index < listArgument.size() && StringUtil::parseInt( listArgument[index], outValue );
+            }
+
+            static DevCommandResult run( const vector<string>& listArgument )
+            {
+                const expected<HeroShooterDemoComponent*, DevCommandFailure> demo = FeatureDemoCommandInternal::findStarted<HeroShooterDemoComponent>( listArgument[0] );
+                if ( demo.has_value() == false )
+                    return DevCommandFailure::make( demo.error() );
+                HeroShooterDemoComponent& target = **demo;
+                const string&             verb   = listArgument[1];
+                int32                     first  = 0;
+                int32                     third  = 0;
+                int32                     fourth = 0;
+                const bool                bFirst = readInt( listArgument, 2, first );
+                const bool                bThird = readInt( listArgument, 3, third );
+                const bool                bPair  = bFirst && bThird;
+                const bool                bFour  = readInt( listArgument, 4, fourth );
+                const bool                bNamed = bFirst && listArgument.size() > 3;
+                const bool                bThree = bPair && bFour;
+
+                if ( verb == "pick" )
+                {
+                    if ( bNamed == false || bFour == false )
+                        return DevCommandFailure::invalidArguments();
+                    const HeroPickResult result = target.pickHero( first, hashed_string( listArgument[3].c_str() ), fourth != 0 );
+                    return DevCommandReply::okFormat( "pick result %#, %#", static_cast<int32>( result ), target.getHeroText() );
+                }
+                if ( verb == "hit" && bPair )
+                    target.hitEnemy( first, third );
+                else if ( verb == "ultimate" && bFirst )
+                    return DevCommandReply::okFormat( "used %#, %#", target.useUltimate( first ) ? 1 : 0, target.getHeroText() );
+                else if ( verb == "event" )
+                    target.startEvent();
+                else if ( verb == "contribute" && bPair )
+                    target.contribute( first, third );
+                else if ( verb == "bonus" && bFirst )
+                    target.advanceBonus( first );
+                else if ( verb == "pause" )
+                    target.togglePause();
+                else if ( verb == "order" && bNamed )
+                    target.issueOrder( first, hashed_string( listArgument[3].c_str() ), bFour ? fourth : PauseOrder::kNoTarget );
+                else if ( verb == "stranger" && bFirst )
+                    target.moveStranger( static_cast<float32>( first ) );
+                else if ( verb == "ping" && bFirst )
+                    target.ping( first );
+                else if ( verb == "dash" && bFirst )
+                    return DevCommandReply::okFormat( "dash %#", target.dash( static_cast<float32>( first ) ) ? 1 : 0 );
+                else if ( verb == "claim" )
+                    return DevCommandReply::okFormat( "claim %#, %#", target.claimSeasonReward() ? 1 : 0, target.getSeasonText() );
+                else if ( verb == "strike" && bThree )
+                    target.strikeBoss( first, static_cast<float32>( third ), static_cast<float32>( fourth ) );
+                else if ( verb == "execute" && bFirst )
+                    return DevCommandReply::okFormat( "execute %#, %#", target.executeBoss( first ) ? 1 : 0, target.getBossText() );
+                else if ( verb == "down" && bFirst )
+                    target.downHero( first );
+                else if ( verb == "revive" && bPair )
+                    return DevCommandReply::okFormat( "revive %#, %#", target.reviveHero( first, third ) ? 1 : 0, target.getLifeText() );
+                else
+                    return DevCommandFailure::invalidArguments();
+                return DevCommandReply::okFormat( "%# / %#", target.getHeroText(), target.getEventText() );
             }
         };
 
@@ -117,7 +187,7 @@ namespace sw
                 const expected<GuardDemoComponent*, DevCommandFailure> guard = FeatureDemoCommandInternal::findStarted<GuardDemoComponent>( listArgument[0] );
                 if ( guard.has_value() == false )
                     return DevCommandFailure::make( guard.error() );
-                (void)( *guard )->lockBest(); // 잡을 것이 없으면 풀린 채다 — 답과 상태 칸이 알린다
+                (void)( *guard )->lockOnBestTarget(); // 잡을 것이 없으면 풀린 채다 — 답과 상태 칸이 알린다
                 return DevCommandReply::okFormat( "locked %#", ( *guard )->getLockedTarget() );
             }
 
@@ -130,7 +200,7 @@ namespace sw
                 const expected<GuardDemoComponent*, DevCommandFailure> guard = FeatureDemoCommandInternal::findStarted<GuardDemoComponent>( listArgument[0] );
                 if ( guard.has_value() == false )
                     return DevCommandFailure::make( guard.error() );
-                ( *guard )->cycleLock( bRight ? 1 : -1 );
+                ( *guard )->cycleLockOnTarget( bRight ? 1 : -1 );
                 return DevCommandReply::okFormat( "locked %#", ( *guard )->getLockedTarget() );
             }
 
@@ -139,7 +209,7 @@ namespace sw
                 const expected<GuardDemoComponent*, DevCommandFailure> guard = FeatureDemoCommandInternal::findStarted<GuardDemoComponent>( listArgument[0] );
                 if ( guard.has_value() == false )
                     return DevCommandFailure::make( guard.error() );
-                ( *guard )->releaseLock();
+                ( *guard )->clearLockOn();
                 return DevCommandReply::ok( "released" );
             }
 
@@ -166,7 +236,7 @@ namespace sw
                 if ( smoke.has_value() == false )
                     return DevCommandFailure::make( smoke.error() );
                 GameObjectManager* pManager = ( *smoke )->getOwner().getMutableManager();
-                SmokeHoleSubsystem::addHole( *pManager, SmokeHole::makeBlast( ( *smoke )->getWorldPosition(), radius ) );
+                SmokeHoleQueueSubsystem::addHole( *pManager, SmokeHole::makeBlast( ( *smoke )->getWorldPosition(), radius ) );
                 return DevCommandReply::okFormat( "opened a hole of radius %# in %#", radius, listArgument[0] );
             }
         };
@@ -253,8 +323,8 @@ namespace sw
                 return DevCommandReply::okFormat( "%# did %#", listArgument[0], listArgument[1] );
             }
 
-            /** @brief `survival.repair <object> <amount>` — 바리케이드를 고칩니다. */
-            static DevCommandResult runRepair( const vector<string>& listArgument )
+            /** @brief 인자의 바리케이드에 양을 @p apply 로 적용합니다. */
+            static DevCommandResult applyToBarricade( const vector<string>& listArgument, void ( BarricadeComponent::*apply )( float32 ), const utf8* pDone )
             {
                 int32 amount = 0;
                 if ( StringUtil::parseInt( listArgument[1], amount ) == false )
@@ -262,22 +332,15 @@ namespace sw
                 const expected<BarricadeComponent*> barricade = AutomationTarget::findComponentInActiveScene<BarricadeComponent>( listArgument[0] );
                 if ( barricade.has_value() == false )
                     return DevCommandFailure::make( barricade.error() );
-                ( *barricade )->repair( static_cast<float32>( amount ) );
-                return DevCommandReply::okFormat( "%# repaired", listArgument[0] );
+                ( ( *barricade )->*apply )( static_cast<float32>( amount ) );
+                return DevCommandReply::okFormat( "%# %#", listArgument[0], pDone );
             }
 
+            /** @brief `survival.repair <object> <amount>` — 바리케이드를 고칩니다. */
+            static DevCommandResult runRepair( const vector<string>& listArgument ) { return applyToBarricade( listArgument, &BarricadeComponent::repair, "repaired" ); }
+
             /** @brief `survival.damage <object> <amount>` — 바리케이드를 상하게 합니다(시나리오의 수리 준비). */
-            static DevCommandResult runDamage( const vector<string>& listArgument )
-            {
-                int32 amount = 0;
-                if ( StringUtil::parseInt( listArgument[1], amount ) == false )
-                    return DevCommandFailure::invalidArguments();
-                const expected<BarricadeComponent*> barricade = AutomationTarget::findComponentInActiveScene<BarricadeComponent>( listArgument[0] );
-                if ( barricade.has_value() == false )
-                    return DevCommandFailure::make( barricade.error() );
-                ( *barricade )->damage( static_cast<float32>( amount ) );
-                return DevCommandReply::okFormat( "%# damaged", listArgument[0] );
-            }
+            static DevCommandResult runDamage( const vector<string>& listArgument ) { return applyToBarricade( listArgument, &BarricadeComponent::damage, "damaged" ); }
 
             /** @brief `survival.hit <object> <damage> <legDamage>` — 위협을 때립니다(무기 판정이 없는 시연용). */
             static DevCommandResult runHit( const vector<string>& listArgument )
@@ -286,7 +349,7 @@ namespace sw
                 int32 legAmount = 0;
                 if ( StringUtil::parseInt( listArgument[1], amount ) == false || StringUtil::parseInt( listArgument[2], legAmount ) == false )
                     return DevCommandFailure::invalidArguments();
-                const expected<ThreatComponent*> threat = AutomationTarget::findComponentInActiveScene<ThreatComponent>( listArgument[0] );
+                const expected<InfectedComponent*> threat = AutomationTarget::findComponentInActiveScene<InfectedComponent>( listArgument[0] );
                 if ( threat.has_value() == false )
                     return DevCommandFailure::make( threat.error() );
                 GameObjectManager* pManager = ( *threat )->findMutableManager();
@@ -300,10 +363,10 @@ namespace sw
         struct StealthDemoDevCommandsInternal
         {
             /** @brief `stealth.crime <demo object> <crime>` 등 시연 하나를 고르는 명령이 함께 쓰는 답입니다. */
-            [[nodiscard]] static DevCommandResult reply( bool bDone, const char* refusal )
+            [[nodiscard]] static DevCommandResult reply( bool bDone, const char* pRefusal )
             {
                 if ( bDone == false )
-                    return DevCommandFailure::make( refusal );
+                    return DevCommandFailure::make( pRefusal );
                 return DevCommandReply::ok( "done" );
             }
 
@@ -419,6 +482,7 @@ namespace sw
     SW_DEV_COMMAND( SurvivalRepair, "survival.repair", "survival.repair <object> <amount>", "Repair a barricade", &SurvivalDemoDevCommandsInternal::runRepair );
     SW_DEV_COMMAND( SurvivalDamage, "survival.damage", "survival.damage <object> <amount>", "Damage a barricade", &SurvivalDemoDevCommandsInternal::runDamage );
     SW_DEV_COMMAND( SurvivalHit, "survival.hit", "survival.hit <object> <damage> <legDamage>", "Damage a threat and its legs", &SurvivalDemoDevCommandsInternal::runHit );
+    SW_DEV_COMMAND( HeroShooter, "hero.shooter", "hero.shooter <demo object> <verb> [args...]", "Drive the hero shooter demo (pick, hit, ultimate, event, contribute, bonus, pause, order, stranger, ping, dash, claim, strike, execute, down, revive)", &HeroShooterDemoDevCommandsInternal::run );
     SW_DEV_COMMAND( TurnNext, "turn.next", "turn.next <demo object>", "Give the turn to the next actor of a turn order demo", &TurnOrderDemoDevCommandsInternal::runNext );
     SW_DEV_COMMAND( TurnDelay, "turn.delay", "turn.delay <demo object> <actor> <turns>", "Delay an actor of a timeline turn order demo", &TurnOrderDemoDevCommandsInternal::runDelay );
     SW_DEV_COMMAND( TurnPriority, "turn.priority", "turn.priority <demo object> <actor> <priority>", "Set an actor's priority and restart the round of a turn order demo", &TurnOrderDemoDevCommandsInternal::runPriority );

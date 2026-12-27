@@ -33,10 +33,6 @@ namespace sw
     class Archive;
     class Wallet;
 
-} // namespace sw
-
-namespace sw
-{
     /** @brief 건설과 도로 놓기의 결과입니다. */
     ENUM()
     enum class CityPlaceResult : uint8
@@ -46,7 +42,7 @@ namespace sw
         Occupied,
         BadTerrain, ///< 물이나 바위이거나, 그 건물이 요구하는 땅이 아니다
         NotEnoughMoney,
-        UnknownBuilding
+        UnknownBuilding,
     };
 
     /** @brief 일꾼의 종류입니다. */
@@ -56,7 +52,7 @@ namespace sw
         Service = 0, ///< 서비스 일꾼과 세리이다. 도로를 돌아다니다 돌아간다
         Trader,      ///< 시장 상인이다. 지나는 집에 물자를 판다
         Cart,        ///< 생산한 물자를 창고로 나른다
-        Count
+        Count,
     };
 
     /** @brief 타일 하나입니다. */
@@ -67,42 +63,38 @@ namespace sw
         int16 _desirability{ 0 };
         uint8 _terrain{ 0 }; ///< 땅의 행 번호(`CityCatalog::getTerrainRows`)
         uint8 _bRoad{ SW_FALSE };
+        uint8 _zone{ 0 }; ///< 0 은 구역 없음, 그 밖은 `CityCatalog::getZones` 의 행 번호 + 1
     };
-} // namespace sw
 
-namespace sw
-{
     struct CityStepTag;
     /** @brief 도시 시뮬레이션의 고정 걸음 수입니다. */
-    using CityStep = StepCount<CityStepTag>;
+    using CityStepCount = StepCount<CityStepTag>;
 
     /** @brief 지은 건물 하나입니다(집 포함). */
     struct CityBuilding
     {
-        ItemStackList              _stock{};
-        const CityBuildingDef*     _pDef{ nullptr };
-        int2                       _origin{};
-        int2                       _accessTile{ constant::invalid_index::kInt32, constant::invalid_index::kInt32 }; ///< 붙어 있는 도로 타일이다(없으면 -1)
-        float32                    _efficiency{ 0.0f };                                                             ///< 배정된 일꾼 수 / 필요한 일꾼 수이다(일꾼이 필요 없는 건물은 길만 있으면 1)
-        Countdown                  _walkerTimer{};                                                                  ///< 다음 일꾼까지 남은 시간(일꾼 비율만큼 흐른다)
-        float32                    _productionProgress{ 0.0f };
-        vector<optional<CityStep>> _listLastServed{}; ///< 서비스 행마다 마지막으로 받은 걸음(받은 적 없으면 비어 있다)
-        float32                    _evolveTimer{ 0.0f };
-        float32                    _devolveTimer{ 0.0f };
-        Countdown                  _immigrationTimer{}; ///< 다음 이민까지 남은 시간(이민을 받을 수 있을 때만 흐른다)
-        int32                      _assignedWorkers{ 0 };
-        int32                      _activeWalkerCount{ 0 };
-        int32                      _level{ 0 }; ///< 집 단계
-        int32                      _population{ 0 };
-        uint8                      _bAlive{ SW_TRUE };
+        ItemStackList                   _stock{};
+        const CityBuildingDef*          _pDef{ nullptr };
+        int2                            _origin{};
+        int2                            _accessTile{ constant::invalid_index::kInt32, constant::invalid_index::kInt32 }; ///< 붙어 있는 도로 타일이다(없으면 -1)
+        float32                         _efficiency{ 0.0f };                                                             ///< 배정된 일꾼 수 / 필요한 일꾼 수이다(일꾼이 필요 없는 건물은 길만 있으면 1)
+        Countdown                       _walkerTimer{};                                                                  ///< 다음 일꾼까지 남은 시간(일꾼 비율만큼 흐른다)
+        float32                         _productionProgress{ 0.0f };
+        vector<optional<CityStepCount>> _listLastServed{}; ///< 서비스 행마다 마지막으로 받은 걸음(받은 적 없으면 비어 있다)
+        float32                         _evolveTimer{ 0.0f };
+        float32                         _devolveTimer{ 0.0f };
+        Countdown                       _immigrationTimer{}; ///< 다음 이민까지 남은 시간(이민을 받을 수 있을 때만 흐른다)
+        int32                           _assignedWorkers{ 0 };
+        int32                           _activeWalkerCount{ 0 };
+        int32                           _level{ 0 }; ///< 집 단계
+        int32                           _population{ 0 };
+        int32                           _incomingCargo{ 0 }; ///< 이 창고로 오는 수레의 짐 합. 수레에서 나오는 값이라 적지 않는다(`restoreDerivedCounts`)
+        uint8                           _bAlive{ SW_TRUE };
 
         bool hasRoadAccess() const { return _accessTile._x >= 0; }
         bool isHouse() const { return _pDef != nullptr && _pDef->_kind == CityBuildingKind::House; }
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 일꾼 하나입니다. 화면에 그리는 위치는 `_tile` 에서 `_nextTile` 사이의 `_progress` 지점입니다. */
     struct CityWalker
     {
@@ -122,10 +114,7 @@ namespace sw
         uint8          _bReturning{ SW_FALSE };
         uint8          _bAlive{ SW_TRUE };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 게임에 알리는 이벤트(로그와 알림)입니다. */
     struct CityEvent
     {
@@ -136,16 +125,15 @@ namespace sw
             HouseEvolved,
             HouseDevolved,
             Flood,
-            GoodsDelivered
+            GoodsDelivered,
+            ZoneDeveloped,
+            Disaster,
         };
-        int32           _value{ 0 }; ///< 달 끝은 번 돈, 진화는 새 단계, 범람은 비옥함(%)이다
+        int32           _value{ 0 }; ///< 달 끝은 번 돈, 진화는 새 단계, 범람은 비옥함(%), 재난은 잃은 사람이다
         optional<int32> _building{};
         Kind            _kind{ Kind::MonthEnded };
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class CitySimulation
      * @brief 파라오와 시저 3 의 규칙을 줄인 도시입니다.
@@ -166,7 +154,7 @@ namespace sw
     public:
         REFLECT_BODY();
 
-        static constexpr FormatDesc kStateFormat{ "CITY", 2 };
+        static constexpr StateFormatDesc kStateFormat{ "CITY" };
 
         /**
          * @brief 빈 도시를 엽니다. 돈은 빌린 지갑(@p wallet — 필수, 통화는 `CityRules::_currency`)에서 나가고 들어옵니다.
@@ -203,7 +191,24 @@ namespace sw
         int32 placeRoadLine( const int2& from, const int2& to );
         /** @brief 건물을 @p x, @p y(왼쪽 아래 셀)에 짓습니다. 건물 영역의 공유 땅이 한 셀이라도 남의 것이면 `Occupied` 를 반환합니다. */
         CityPlaceResult placeBuilding( const hashed_string& buildingID, int32 x, int32 y );
-        /** @brief 그 셀의 건물이나 도로를 허뭅니다. 허물었으면 true 를 반환합니다. */
+        /** @brief 빈 칸에 구역을 칠합니다(칸마다 구역의 `cost`). 도로 · 건물 · 같은 구역 · 모르는 구역은 거절합니다. 구역은 허물기로 지웁니다. */
+        CityPlaceResult placeZone( const hashed_string& zoneID, int32 x, int32 y );
+        /** @brief 구역 @p zoneIndex 의 지금 수요입니다. 0 보다 크면 달 결산에서 건물 하나가 섭니다. */
+        int32 computeZoneDemand( int32 zoneIndex ) const;
+        /** @brief 칠한 칸(구역 위에 건물이 섰어도 센다) 수입니다. */
+        int32 getZonedTileCount() const;
+        /** @brief 수요가 있는데 공급이 모자란 (도로망, 공급망) 쌍의 수입니다. */
+        int32 getUtilityShortageCount() const { return _utilityShortageCount; }
+        /** @brief 그 집의 도로망이 공급망 @p utilityIndex 를 받고 있는지 반환합니다. */
+        bool isHouseSupplied( const CityBuilding& house, int32 utilityIndex ) const;
+        /** @brief 재난 @p disasterIndex 를 지금 일으킵니다(심시티의 재난 메뉴). 건물이 없거나 없는 번호면 false 입니다. */
+        bool  strikeDisaster( int32 disasterIndex );
+        int32 getDisasterCount() const { return _disasterCount; }
+        /** @brief 마지막 달 결산의 순수입(세금 − 임금 + 거래)입니다. */
+        int32 getMonthIncome() const { return _monthIncome; }
+        int32 getCasualtyCount() const { return _casualtyCount; }
+
+        /** @brief 그 셀의 건물이나 도로(둘 다 없으면 구역 칠)를 허뭅니다. 허물었으면 true 를 반환합니다. */
         bool demolish( int32 x, int32 y );
 
         /**
@@ -212,7 +217,7 @@ namespace sw
          */
         float32 update( GameSeconds frameTime, float32 timeScale );
         /** @brief 쌓인 이벤트를 꺼내는 창구입니다. `claim` 으로 표를 받은 쪽만 꺼낼 수 있다 — 같은 월드를 붙인 화면 · 시스템이 서로의 이벤트를 가져가지 못한다. */
-        NotificationPoller<CityEvent> acquireEventPoller() { return NotificationPoller<CityEvent>{ _eventBuffer }; }
+        NotificationPoller<CityEvent> makeEventPoller() { return NotificationPoller<CityEvent>{ _eventBuffer }; }
 
         const CityTile*             findTile( int32 x, int32 y ) const;
         const vector<CityBuilding>& getBuildings() const { return _listBuilding; }
@@ -252,6 +257,14 @@ namespace sw
         void assignLabor();
         /** @brief 연 거래를 카탈로그 순서로 처리하고 지갑의 변화(번 돈 − 낸 돈)를 돌려줍니다. */
         int32 settleTrades();
+        /** @brief 건물 발밑을 지을 수 있는지 봅니다(돈 · 공유 땅 주장은 보지 않는다 — 땅은 `isUsable` 로만). */
+        CityPlaceResult validateFootprint( const CityBuildingDef& def, int32 x, int32 y ) const;
+        /** @brief 확인한 발밑에 건물을 세우고 번호를 돌려줍니다. */
+        int32 occupy( const CityBuildingDef& def, int32 x, int32 y );
+        void  developZones();
+        void  computeUtilities();
+        void  rollDisasters();
+        int32 computeJobCount() const;
         void  updateBuildings( float32 deltaTime );
         void  updateWalkers( float32 deltaTime );
         void  updateHouses( float32 deltaTime );
@@ -266,14 +279,16 @@ namespace sw
         void startReturn( CityWalker& walker );
         void removeWalker( CityWalker& walker );
         /** @brief 도로 타일 사이의 가장 짧은 경로(너비 우선)를 구합니다. 갈 수 없으면 false 를 반환합니다. */
-        [[nodiscard]] bool findRoadPath( const int2& from, const int2& to, vector<int2>& outListPath ) const;
+        [[nodiscard]] bool tryGetRoadPath( const int2& from, const int2& to, vector<int2>& outListPath ) const;
         /** @brief 그 물건을 @p amount 만큼 받을 수 있고 같은 도로망에 있는 가장 가까운 창고입니다. 없으면 비어 있습니다. */
         optional<int32> findStorageFor( const hashed_string& goodID, int32 roadComponent, const int2& from, int32 amount ) const;
-        int32           computeStorageFree( const CityBuilding& storage ) const;
-        bool            hasReachedHouseLevel( const CityBuilding& house, int32 level ) const;
-        bool            isTerrainBlocked( const CityTile& tile ) const;
-        bool            isRoad( int32 x, int32 y ) const;
-        int32           getRoadComponent( const int2& tile ) const;
+        static int32    computeStorageFree( const CityBuilding& storage );
+        /** @brief 읽은 타일 · 일꾼에서 도로 조각 수와 창고로 오는 짐을 다시 셉니다. */
+        void  restoreDerivedCounts();
+        bool  hasReachedHouseLevel( const CityBuilding& house, int32 level ) const;
+        bool  isTerrainBlocked( const CityTile& tile ) const;
+        bool  isRoad( int32 x, int32 y ) const;
+        int32 getRoadComponent( const int2& tile ) const;
 
     private:
         PROPERTY( CustomState )
@@ -285,7 +300,7 @@ namespace sw
         PROPERTY( Transient )
         NotificationBuffer<CityEvent> _eventBuffer;
         PROPERTY( Transient )
-        mutable GridSearchScratch _roadSearch; ///< 일꾼 길 찾기(`findRoadPath`)가 호출마다 재사용하는 스크래치이다
+        mutable GridSearchScratch _roadSearch; ///< 일꾼 길 찾기(`tryGetRoadPath`)가 호출마다 재사용하는 스크래치이다
         const CityCatalog*        _pCatalog;
         Wallet*                   _pWallet; ///< 빌린 지갑
         PROPERTY( Transient )
@@ -295,7 +310,7 @@ namespace sw
         PROPERTY( RuntimeState )
         DeterministicRandom32 _random{};
         PROPERTY( RuntimeState )
-        CityStep _stepCount{};
+        CityStepCount _stepCount{};
         PROPERTY( RuntimeState, Min = 0, Max = 1 )
         float32 _floodFertility{ 0.0f };
         PROPERTY( RuntimeState, Min = 0 )
@@ -310,6 +325,24 @@ namespace sw
         vector<hashed_string> _listOpenTrade{};
         PROPERTY( RuntimeState, Min = 0 )
         int32 _tradeUnitCount{ 0 };
+        PROPERTY( RuntimeState )
+        DeterministicRandom32 _disasterRandom{}; ///< 재난 전용 — 범람 · 갈림길의 난수열을 바꾸지 않는다
+        PROPERTY( RuntimeState, Min = 0 )
+        int32 _disasterCount{ 0 };
+        PROPERTY( RuntimeState, Min = 0 )
+        int32 _casualtyCount{ 0 };
+        PROPERTY( Transient )
+        vector<uint8> _listUtilityOk{}; ///< 도로 조각 × 공급망. 걸음마다 다시 센다
+        PROPERTY( Transient )
+        vector<float32> _listUtilitySupply{}; ///< `computeUtilities` 의 스크래치(도로 조각 × 공급망)
+        PROPERTY( Transient )
+        vector<float32> _listUtilityDemand{}; ///< `computeUtilities` 의 스크래치(도로 조각 × 공급망)
+        PROPERTY( Transient )
+        vector<int32> _listOpenStorage{}; ///< 이번 걸음에 일하는 창고의 건물 번호(오름차순, `assignLabor` 가 채운다). 걸음 안에서만 쓴다
+        PROPERTY( Transient )
+        int32 _roadComponentCount{ 0 };
+        PROPERTY( Transient )
+        int32 _utilityShortageCount{ 0 };
         PROPERTY( RuntimeState, Min = 0 )
         int32 _workforce{ 0 };
         PROPERTY( RuntimeState, Min = 0, Max = "_workforce" )

@@ -22,7 +22,7 @@ namespace sw
     {
         struct FrameDisplayEncodeInternal
         {
-            /// 장면 출력 RT 의 포맷 — `RenderPassKind::DisplayCompositeUI` · scRGB 인코딩의 고정 포맷과 같다(RenderPassKindInfo.cpp).
+            /// 장면 출력 RT 의 포맷 — `DisplayCompositeUI` · scRGB 인코딩의 고정 포맷과 같다(RenderPassKindInfo.cpp).
             static constexpr RHIFormat kSceneFormat = RHIFormat::R16G16B16A16_FLOAT;
             /// SDR 화면이 신호를 보이는 감마의 역 — display_encode.hlsli `kDisplaySignalGamma` 와 같은 정의다.
             static constexpr float32 kInverseSignalGamma = 1.0f / SW_DISPLAY_SIGNAL_GAMMA;
@@ -110,7 +110,7 @@ namespace sw
 
     void FrameDisplayEncode::clearTarget( IRHICommandList& cmd, const RHITextureSlot& target, float32 alpha ) const
     {
-        cmd.prepareTextureForRenderTarget( target._texture );
+        cmd.transitionTextureToRenderTarget( target._texture );
         cmd.clearRenderTargets( RHIRenderPassBeginInfo::color( target._texture, RHIRenderPassLoadOp::Clear, float4{ 0.0f, 0.0f, 0.0f, alpha } ).setExtent( RHIPhysicalExtent{ getWidth(), getHeight() } ) );
     }
 
@@ -141,30 +141,31 @@ namespace sw
         if ( isActive() == false )
             return;
         // 1) UI 합성 — UI 신호(1 = 종이 흰색)를 장면 신호(1 = 최대 휘도)로 옮겨 장면 출력 RT 위에 미리 곱한 알파로 섞는다.
-        const RHIPipelineStateHandle composePSO = _psoManager.getEnginePSO( RenderPassKind::DisplayCompositeUI );
+        const RHIPipelineStateHandle composePSO = _psoManager.getEnginePSO( "DisplayCompositeUI" );
         // 인코딩 PSO 의 대상 포맷(HDR10 은 R10G10B10A2, scRGB 는 R16F)은 지금 백버퍼의 색 공간으로 고른다. HDR10 ↔ scRGB 로 바뀐 그리지 않은 프레임도 맞는 PSO 를 받는다.
-        const RenderPassKind         encodeKind = _pDevice->getBackBufferColorSpace() == RHIColorSpace::HDR10ST2084 ? RenderPassKind::DisplayEncodeHDR10 : RenderPassKind::DisplayEncodeScRGB;
+        const bool                   bHDR10     = _pDevice->getBackBufferColorSpace() == RHIColorSpace::HDR10ST2084;
+        const hashed_string          encodeKind = bHDR10 ? hashed_string{ "DisplayEncodeHDR10" } : hashed_string{ "DisplayEncodeScRGB" };
         const RHIPipelineStateHandle encodePSO  = _psoManager.getEnginePSO( encodeKind );
         // 백버퍼가 HDR 이면 셋업이 이 PSO 를 만들었다(모니터 능력이 HDR 일 때 — `FramePSOManager::createPassPSOs`). 없으면 HDR 백버퍼에 낼 길이 없다.
         if ( composePSO == nullptr || encodePSO == nullptr )
-            reportFatalError( "HDR display output has no %# PSO - the HDR back buffer cannot be presented", composePSO == nullptr ? RenderPassKind::DisplayCompositeUI : encodeKind );
+            reportFatalError( "HDR display output has no %# PSO - the HDR back buffer cannot be presented", composePSO == nullptr ? hashed_string{ "DisplayCompositeUI" } : encodeKind );
         const float32 paperWhiteRatio = _output._paperWhiteNits / MathUtil::max( _output._maxLuminanceNits, 1.0f );
         const float32 uiScale         = MathUtil::pow( MathUtil::min( paperWhiteRatio, 1.0f ), FrameDisplayEncodeInternal::kInverseSignalGamma );
 
-        cmd.prepareTextureForShaderRead( _uiTarget._texture );
+        cmd.transitionTextureToShaderRead( _uiTarget._texture );
         cmd.beginRenderPass( RHIRenderPassBeginInfo::color( _sceneTarget._texture, RHIRenderPassLoadOp::Load ).setExtent( RHIPhysicalExtent{ getWidth(), getHeight() } ) );
         drawFullscreen( cmd, composePSO, _uiTarget._srv, uiScale, 0 );
         cmd.endRenderPass();
 
         // 2) 인코딩 — 장면 출력 RT 를 nits 로 풀어 백버퍼 값(HDR10 PQ · scRGB 선형)으로 쓴다.
-        cmd.prepareTextureForShaderRead( _sceneTarget._texture );
+        cmd.transitionTextureToShaderRead( _sceneTarget._texture );
         // 이 프레임에 아무도 쓰지 않은 스왑체인 이미지(Vulkan 레이아웃 UNDEFINED)는 Load 로 열 수 없다. 렌더 영역은 이미지 전체다.
         // HDR 이면 이 인코딩이 화면에 쓰는 마지막 그리기라 여기서만 돌린다. 두 RT 는 논리 방향이고(대상이 텍스처라 Identity), 클립 위치만 돌려 미리 돌린 이미지에 쓴다.
-        const RHISurfaceRotation rotation{ _pDevice->findTargetTransform( kRHIBackBufferTexture ), _pDevice->getBackBufferExtent() };
+        const RHISurfaceRotation rotation{ _pDevice->getTargetTransform( kRHIBackBufferTexture ), _pDevice->getBackBufferExtent() };
         cmd.beginRenderPass( RHIRenderPassBeginInfo::backBuffer( nullptr, RHIRenderPassLoadOp::Clear, float4{ 0.0f, 0.0f, 0.0f, 1.0f } ) );
         drawFullscreen( cmd, encodePSO, _sceneTarget._srv, _output._maxLuminanceNits, rotation.getQuarterTurns() );
         cmd.endRenderPass();
-        cmd.prepareTextureForRenderTarget( _sceneTarget._texture );
+        cmd.transitionTextureToRenderTarget( _sceneTarget._texture );
         // 3) UI RT 를 비운다 — 다음 프레임의 화면 쓰기(Canvas · 렌더 스레드 UI)는 Load 로 열고, 아무도 쓰지 않은 프레임은 투명한 UI 를 합성한다.
         clearTarget( cmd, _uiTarget, 0.0f );
     }

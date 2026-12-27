@@ -92,7 +92,7 @@ namespace sw::editor
             static CharacterBodyDynamicsComponent* findDynamics( GameObject* pBody ) { return pBody != nullptr ? pBody->getComponent<CharacterBodyDynamicsComponent>() : nullptr; }
 
             /** @brief 구간을 고르는 드라이브(include · exclude 를 적었거나 염색)를 모읍니다 — 강조 콤보의 항목이다. @p highlightDrive 번째 줄의 정의를 돌려줍니다(없으면 nullptr). */
-            static const CustomizationDriveDef* gatherDrives( const AppearanceDatabase& database, uint32 highlightDrive, BodyCustomizationViewState& outState )
+            static const CustomizationDriveDef* collectDrives( const AppearanceDatabase& database, uint32 highlightDrive, BodyCustomizationViewState& outState )
             {
                 const CustomizationDriveDef* pHighlight = nullptr;
                 for ( const CustomizationSchemaDef& schema : database.getSchemas().getSchemas() )
@@ -156,10 +156,7 @@ namespace sw::editor
             }
         };
     } // namespace
-} // namespace sw::editor
 
-namespace sw::editor
-{
     void BodyCustomizationViewModel::gather( const AppearanceEditModel& model, const AppearanceDatabase& database, const GameObject* pBody, uint32 highlightDrive,
                                              BodyCustomizationViewState& outState )
     {
@@ -198,7 +195,7 @@ namespace sw::editor
         outState._bodyProfile              = resolved._bodyProfile;
         BodyCustomizationViewModelInternal::gatherChannels( resolved, outState );
         BodyCustomizationViewModelInternal::gatherSections( database, resolved, outState );
-        const CustomizationDriveDef* pHighlight = BodyCustomizationViewModelInternal::gatherDrives( database, highlightDrive, outState );
+        const CustomizationDriveDef* pHighlight = BodyCustomizationViewModelInternal::collectDrives( database, highlightDrive, outState );
         if ( pHighlight != nullptr )
             BodyCustomizationViewModelInternal::markHighlighted( database, *pHighlight, outState );
         const CharacterBodyProfileDef* pProfile = database.getBodyProfiles().findProfile( resolved._bodyProfile );
@@ -274,9 +271,9 @@ namespace sw::editor
 
     bool BodyCustomizationViewModel::setJiggleValue( BodyDataEditModel& profiles, const hashed_string& profile, const hashed_string& group, const utf8* pAttribute, float32 value )
     {
-        vector<BodyDataElementKey> path = BodyCustomizationViewModelInternal::makeProfilePath( profile );
-        path.push_back( BodyDataElementKey{ "Jiggle", "group", string( group.c_str() ) } );
-        return profiles.setAttribute( path, pAttribute, BodyCustomizationViewModelInternal::formatFloat( value ) );
+        vector<BodyDataElementKey> listPath = BodyCustomizationViewModelInternal::makeProfilePath( profile );
+        listPath.push_back( BodyDataElementKey{ "Jiggle", "group", string( group.c_str() ) } );
+        return profiles.setAttribute( listPath, pAttribute, BodyCustomizationViewModelInternal::formatFloat( value ) );
     }
 
     bool BodyCustomizationViewModel::setWrinkleIntensity( BodyDataEditModel& profiles, const hashed_string& profile, float32 value )
@@ -286,17 +283,17 @@ namespace sw::editor
 
     bool BodyCustomizationViewModel::setWrinkleMask( BodyDataEditModel& profiles, const hashed_string& profile, const hashed_string& region, uint32 mask )
     {
-        vector<BodyDataElementKey> path = BodyCustomizationViewModelInternal::makeProfilePath( profile );
-        path.push_back( BodyDataElementKey{ "Wrinkle", "region", string( region.c_str() ) } );
-        return profiles.setAttribute( path, "mask", to_string( static_cast<int32>( mask ) ) );
+        vector<BodyDataElementKey> listPath = BodyCustomizationViewModelInternal::makeProfilePath( profile );
+        listPath.push_back( BodyDataElementKey{ "Wrinkle", "region", string( region.c_str() ) } );
+        return profiles.setAttribute( listPath, "mask", to_string( static_cast<int32>( mask ) ) );
     }
 
     bool BodyCustomizationViewModel::setWrinkleWeight( BodyDataEditModel& profiles, const hashed_string& profile, const hashed_string& region, const hashed_string& expression, float32 weight )
     {
-        vector<BodyDataElementKey> path = BodyCustomizationViewModelInternal::makeProfilePath( profile );
-        path.push_back( BodyDataElementKey{ "Wrinkle", "region", string( region.c_str() ) } );
-        path.push_back( BodyDataElementKey{ "Source", "expression", string( expression.c_str() ) } );
-        return profiles.setAttribute( path, "weight", BodyCustomizationViewModelInternal::formatFloat( weight ) );
+        vector<BodyDataElementKey> listPath = BodyCustomizationViewModelInternal::makeProfilePath( profile );
+        listPath.push_back( BodyDataElementKey{ "Wrinkle", "region", string( region.c_str() ) } );
+        listPath.push_back( BodyDataElementKey{ "Source", "expression", string( expression.c_str() ) } );
+        return profiles.setAttribute( listPath, "weight", BodyCustomizationViewModelInternal::formatFloat( weight ) );
     }
 
     bool BodyCustomizationViewModel::setFluidPath( BodyDataEditModel& profiles, const hashed_string& profile, const hashed_string& fluid, vector_reference<const float2> listPoint )
@@ -308,16 +305,16 @@ namespace sw::editor
         {
             text.appendFormat( "%#%# %#", text.size() == 0 ? "" : "; ", point._x, point._y );
         }
-        vector<BodyDataElementKey> path = BodyCustomizationViewModelInternal::makeProfilePath( profile );
-        path.push_back( BodyDataElementKey{ "Fluid", "name", string( fluid.c_str() ) } );
-        return profiles.setAttribute( path, "path", text.view() );
+        vector<BodyDataElementKey> listPath = BodyCustomizationViewModelInternal::makeProfilePath( profile );
+        listPath.push_back( BodyDataElementKey{ "Fluid", "name", string( fluid.c_str() ) } );
+        return profiles.setAttribute( listPath, "path", text.view() );
     }
 
     bool BodyCustomizationViewModel::setFluidValue( BodyDataEditModel& profiles, const hashed_string& profile, const hashed_string& fluid, const utf8* pAttribute, float32 value )
     {
-        vector<BodyDataElementKey> path = BodyCustomizationViewModelInternal::makeProfilePath( profile );
-        path.push_back( BodyDataElementKey{ "Fluid", "name", string( fluid.c_str() ) } );
-        return profiles.setAttribute( path, pAttribute, BodyCustomizationViewModelInternal::formatFloat( value ) );
+        vector<BodyDataElementKey> listPath = BodyCustomizationViewModelInternal::makeProfilePath( profile );
+        listPath.push_back( BodyDataElementKey{ "Fluid", "name", string( fluid.c_str() ) } );
+        return profiles.setAttribute( listPath, pAttribute, BodyCustomizationViewModelInternal::formatFloat( value ) );
     }
 
     bool BodyCustomizationViewModel::setSectionAlias( BodyDataEditModel& visuals, const BodyCustomizationViewState::SectionRow& row, string_view alias )

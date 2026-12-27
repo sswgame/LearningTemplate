@@ -34,8 +34,8 @@ namespace sw
         _listTeam.clear();
         _listParticipant.clear();
         _eventBuffer.clear();
-        _elapsedStep    = MatchStep{};
-        _phaseStartStep = MatchStep{};
+        _elapsedStep    = MatchStepCount{};
+        _phaseStartStep = MatchStepCount{};
         _winningTeam    = kNoTeam;
         _phase          = MatchPhase::Waiting;
     }
@@ -145,7 +145,7 @@ namespace sw
         ++dead._deaths;
         pushEvent( MatchEvent::Kind::Killed, victim, killer, dead._team, 0 );
 
-        const bool bEnemyKill = killer.has_value() && VectorUtil::isValidIndex( _listParticipant, *killer ) && isHostileTeam( _listParticipant[static_cast<size_t>( *killer )]._team, dead._team );
+        const bool bEnemyKill = killer.has_value() && VectorUtil::isValidIndex( _listParticipant, *killer ) && TeamAttitudeInfo::isHostileTeam( _listParticipant[static_cast<size_t>( *killer )]._team, dead._team );
         if ( bEnemyKill )
         {
             MatchParticipant& slayer = _listParticipant[static_cast<size_t>( *killer )];
@@ -158,7 +158,7 @@ namespace sw
             if ( killer == record._attacker || getElapsed() - record._time > _settings._assistSpan.toSecondsFloat32() )
                 continue;
             MatchParticipant& helper = _listParticipant[static_cast<size_t>( record._attacker )];
-            if ( isHostileTeam( helper._team, dead._team ) == false )
+            if ( TeamAttitudeInfo::isHostileTeam( helper._team, dead._team ) == false )
                 continue;
             ++helper._assists;
             pushEvent( MatchEvent::Kind::Assisted, record._attacker, victim, helper._team, 0 );
@@ -245,7 +245,7 @@ namespace sw
         }
         // 게이지가 바닥난 팀이 생기면 항상 끝난다(기체 대전). 섬멸 규칙이면 팀이 하나 남을 때 끝난다.
         const bool bAnyCostLoss      = ContainerUtil::containsIf( _listTeam, []( const MatchTeam& team )
-             { return team._bEliminated && team._bIgnoreCost == SW_FALSE && team._costPool <= 0; } );
+        { return team._bEliminated && team._bIgnoreCost == SW_FALSE && team._costPool <= 0; } );
         const bool bLastTeamStanding = standingCount == 1 && ( _settings._bLastTeamStandingWins || bAnyCostLoss ) && _listTeam.size() > 1;
         if ( standingCount == 0 )
             finishMatch( nullopt );
@@ -265,7 +265,7 @@ namespace sw
         },
             [this]( int32 index )
         { return _listTeam[static_cast<size_t>( index )]._bEliminated == SW_FALSE; } );
-        const int32 winner = best.getUniqueIndex();
+        const int32 winner = best.findUniqueIndex();
         finishMatch( winner < 0 ? optional<int32>{} : optional<int32>{ winner } );
     }
 

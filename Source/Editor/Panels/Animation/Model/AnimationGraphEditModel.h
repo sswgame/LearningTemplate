@@ -19,7 +19,7 @@ namespace sw
     enum class AnimationParameterKind : uint8;
 
     class AnimationGraphAsset;
-    struct AnimationGraphLink;
+    struct AnimationStateTransition;
     struct AnimationGraphPoseNodeDef;
     struct AnimationMontageSection;
     struct AnimationPoseNodeType;
@@ -37,6 +37,9 @@ namespace sw::editor
      */
     struct AnimationGraphEditModel
     {
+        /** @brief 새 상태의 이름입니다(유니티 Animator 의 New State 자리). 상태 이름이 곧 클립이라 실제 클립 이름을 지어내지 않고, 인스펙터에서 고쳐 쓴다. */
+        static constexpr const utf8* kNewStateName = "State";
+
         // ------------------------------------------------------------------------------
         // 편집 명령: 고친 뒤 이 명령이 정한 되돌리기 이름으로 @p recorder 에 알린다(감사 E-16, 창은 알림 · 이름을 모른다)
         // ------------------------------------------------------------------------------
@@ -45,7 +48,7 @@ namespace sw::editor
         /** @brief 창이 노드를 하나 더했습니다 — "Add Animation Graph Node". */
         static void commitNodeAdded( const DocumentEditRecorder& recorder );
         /** @brief 링크 @p link 를 더하고 "Link Animation Graph Nodes" 로 알립니다. */
-        static void addLink( AnimationGraphAsset& inoutGraph, const DocumentEditRecorder& recorder, const AnimationGraphLink& link );
+        static void addLink( AnimationGraphAsset& inoutGraph, const DocumentEditRecorder& recorder, const AnimationStateTransition& link );
         /**
          * @brief @p inoutGraph 의 상태 이름 @p inoutStateName 을 @p name 으로 바꾸고 "Rename Animation State" 로 알립니다. 진입 노드였으면 `entry` 도 따라간다.
          * @details 이름은 상태를 찾는 열쇠다(`AnimationGraphAsset::findNodeByName` 은 첫 일치를 준다). 비었거나 그대로거나 다른 상태가 쓰는 이름이면 바꾸지 않고 false 입니다.
@@ -53,7 +56,7 @@ namespace sw::editor
         [[nodiscard]] static bool renameState( AnimationGraphAsset& inoutGraph, string& inoutStateName, const DocumentEditRecorder& recorder, string_view name );
         /**
          * @brief 앞 상태와 이름이 겹치는 상태에 처음 비는 번호를 붙입니다(`Idle` → `Idle2`). 먼저 있던 상태가 이름을 지킨다.
-         * @details 노드를 더하거나 붙여 넣거나 복제한 뒤(`fitNodeRules`) 지난다. 겹친 이름은 `findNodeByName` 이 첫 상태만 찾아 진입 · 전이가 엉뚱한 상태로 간다.
+         * @details 노드를 더하거나 붙여 넣거나 복제한 뒤(`applyNodeRules`) 지난다. 겹친 이름은 `findNodeByName` 이 첫 상태만 찾아 진입 · 전이가 엉뚱한 상태로 간다.
          */
         static void fitStateNames( AnimationGraphAsset& inoutGraph );
         /**
@@ -61,6 +64,8 @@ namespace sw::editor
          * @details 빈 그래프에 처음 더한 노드, 진입 노드를 지운 뒤, 복사 조각이 여기를 지난다. 저장 · 되돌리기 글이 진입 검사(`AnimationGraphAsset::validateEntryNode`)를 지나게 한다.
          */
         static void fitEntryNode( AnimationGraphAsset& inoutGraph );
+        /** @brief 노드가 없는 그래프에 진입 상태 하나(`kNewStateName`)를 넣습니다. 노드가 있으면 그대로 둡니다. */
+        static void ensureDefaultState( AnimationGraphAsset& inoutGraph );
         /**
          * @brief 상태 @p stateName 을 그래프의 진입 노드(`entry`)로 정하고 "Set Entry Animation State" 로 알립니다(유니티 Animator 의 Set as Layer Default State).
          * @details 그래프에 없는 이름이거나 이미 진입 노드면 아무것도 하지 않고 false 입니다 — 저장한 글이 진입 검사를 지나는 값만 들인다.
@@ -88,8 +93,8 @@ namespace sw::editor
         static void removeParameter( AnimationGraphAsset& inoutGraph, const DocumentEditRecorder& recorder, const hashed_string& name );
         /** @brief 이름 @p name 을 쓰는 칸 수입니다. */
         [[nodiscard]] static uint32 countParameterUses( const AnimationGraphAsset& graph, const hashed_string& name );
-        /** @brief 이름마다 쓰는 칸 수를 한 번 훑어 @p outCounts 에 채웁니다(비어 있는 이름은 세지 않는다). 파라미터 줄마다 `countParameterUses` 로 그래프를 다시 훑지 않는 표 그리기용입니다. */
-        static void collectParameterUseCounts( const AnimationGraphAsset& graph, unordered_map<hashed_string, uint32>& outCounts );
+        /** @brief 이름마다 쓰는 칸 수를 한 번 훑어 @p outMapCount 에 채웁니다(비어 있는 이름은 세지 않는다). 파라미터 줄마다 `countParameterUses` 로 그래프를 다시 훑지 않는 표 그리기용입니다. */
+        static void collectParameterUseCounts( const AnimationGraphAsset& graph, unordered_map<hashed_string, uint32>& outMapCount );
         /** @brief 선언에 없거나 종류가 맞지 않는 이름을 쓰는 칸 수입니다. 0 이 아니면 저장한 글이 로드 오류다. */
         [[nodiscard]] static uint32 countUndeclaredParameterUses( const AnimationGraphAsset& graph );
         /**

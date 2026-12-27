@@ -8,9 +8,9 @@
 #include "Editor/Common/Commands/EditorCommandTarget.h"
 #include "Editor/Common/Config/EditorIconGlyphTable.h"
 #include "Editor/Common/GUI/EditorChrome.h"
-#include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"
-#include "Editor/Common/GUI/Theme/EditorComponentIconRow.h"
+#include "Editor/Common/GUI/Panel/EditorPanelCollectionSubsystem.h"
 #include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
+#include "Editor/Common/GUI/Theme/Model/EditorComponentIconRow.h"
 #include "Editor/Common/Input/EditorAutomationInput.h"
 #include "Editor/Common/Input/EditorInputGUI.h"
 #include "Editor/Common/Widgets/EditorComponentMenu.h"
@@ -38,23 +38,22 @@ namespace sw::editor
             /** @brief 프리셋 하위 메뉴는 인스펙터가 프리셋 목록 · 이름 칸을 들고 있어 그 창이 있을 때 켜진다. */
             static bool canShowPresets( const EditorCommandTarget& target )
             {
-                return EditorPanelRegistrySubsystem::findPanelInEditorScope<InspectorPanel>() != nullptr && InspectorViewModel::hasTargetComponent( target );
+                const EditorPanelCollectionSubsystem* const pPanels = findInEditorScope<EditorPanelCollectionSubsystem>();
+                return pPanels != nullptr && pPanels->findPanel<InspectorPanel>() != nullptr && InspectorViewModel::hasTargetComponent( target );
             }
 
             static void drawPresetsSubmenu( const EditorCommandTarget& target )
             {
-                InspectorPanel* pPanel = EditorPanelRegistrySubsystem::findPanelInEditorScope<InspectorPanel>();
+                const EditorPanelCollectionSubsystem* const pPanels = findInEditorScope<EditorPanelCollectionSubsystem>();
+                InspectorPanel* const                       pPanel  = pPanels != nullptr ? pPanels->findPanel<InspectorPanel>() : nullptr;
                 if ( pPanel != nullptr )
                     pPanel->drawComponentPresetItems( target );
             }
         };
     } // namespace
-} // namespace sw::editor
 
-namespace sw::editor
-{
     SW_EDITOR_PANEL( InspectorPanel, InspectorPanel::kPanelID, EditorPanelCategory::Core, Inspector );
-    // 컴포넌트 메뉴의 Presets 하위 메뉴(나머지 항목은 `EditorSceneObjectCommands.cpp`).
+    // 컴포넌트 메뉴의 Presets 하위 메뉴(나머지 항목은 `EditorGameObjectCommands.cpp`).
     SW_EDITOR_COMMAND( ComponentPresets, "inspector.component.presets", nullptr, &InspectorPanelInternal::canShowPresets, NoScene, &InspectorPanelInternal::drawPresetsSubmenu );
 
     InspectorPanel::InspectorPanel()
@@ -77,7 +76,7 @@ namespace sw::editor
         gatherViewState( _viewModel, _state );
         _propertyGrid.setFavorites( &_viewModel.editFavorites() );
         _propertyGrid.setActionFavorites( &_viewModel.editActionFavorites() );
-        const EditorStyleScope inspectorStyle = EditorWidgets::pushInspectorStyle();
+        const ScopedEditorStyle inspectorStyle = EditorWidgets::pushInspectorStyle();
         drawSelectionSection();
         _propertyGrid.endFrame(); // 모두 펼치기 · 접기 요청은 이번 프레임의 머리에만 적용하고, 닫힌 편집 구간을 되돌리기에 남긴다
 
@@ -94,10 +93,10 @@ namespace sw::editor
         // 잠그면 선택이 바뀌어도 현재 오브젝트를 계속 보여 준다. 유니티 Inspector 의 자물쇠에 해당하며, 언리얼에서는 Details 창을 여러 개 여는 것과 같은 용도다.
         ImGui::SameLine( ImGui::GetContentRegionAvail().x - ImGui::GetFrameHeight() );
         const bool bLocked = _state._lockedObjectID != 0;
-        if ( EditorWidgets::drawButton( { EditorButtonShape::StateIcon, "##inspectorLock", bLocked, SW_EDITOR_ICON( "Lock" ), SW_LOCKEY( "EditorInspector", "LockedToObject" ),
+        if ( EditorWidgets::drawButton( { EditorButtonKind::StateIcon, "##inspectorLock", bLocked, SW_EDITOR_ICON( "Lock" ), SW_LOCKEY( "EditorInspector", "LockedToObject" ),
                                           SW_EDITOR_ICON( "Unlock" ), SW_LOCKEY( "EditorInspector", "FollowingSelection" ) } ) )
             _viewModel.toggleLock();
-        EditorAutomationMarks::record( "inspector.lock" );
+        EditorAutomationTags::record( "inspector.lock" );
         ImGui::Separator();
 
         switch ( _state._content )
@@ -115,7 +114,8 @@ namespace sw::editor
             }
             case InspectorContent::NothingSelected:
             {
-                EditorWidgets::drawEmptyHint( SW_LOCKEY( "EdCommon", "NothingSelected" ) );
+                // 고른 것이 없다는 뜻이라 패널 아이콘 대신 고르기(포인터) 그림을 둔다
+                (void)EditorWidgets::drawEmptyState( SW_EDITOR_ICON( "Cursor" ), SW_LOCKEY( "EdCommon", "NothingSelected" ), nullptr );
                 return;
             }
             case InspectorContent::ImportParams:
@@ -125,12 +125,12 @@ namespace sw::editor
             }
             case InspectorContent::NoActiveScene:
             {
-                EditorWidgets::drawEmptyHint( SW_LOCKEY( "EdCommon", "NoActiveScene" ) );
+                drawEmptyState( SW_LOCKEY( "EdCommon", "NoActiveScene" ) );
                 return;
             }
             case InspectorContent::SelectionGone:
             {
-                EditorWidgets::drawEmptyHint( SW_LOCKEY( "EditorInspector", "SelectionGone" ) );
+                drawEmptyState( SW_LOCKEY( "EditorInspector", "SelectionGone" ) );
                 return;
             }
             case InspectorContent::Single:
@@ -161,7 +161,7 @@ namespace sw::editor
             _propertyGrid.drawMethodsAndEvents( objectTarget, PropertyGridMemberList::Methods );
         }
 
-        drawComponentCards( InspectorCardRules::forContent( _state._content ) );
+        drawComponentCards( InspectorCardPolicy::forContent( _state._content ) );
     }
 
     void InspectorPanel::drawPlayModeBanner() const
@@ -190,12 +190,12 @@ namespace sw::editor
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorInspector", "MultipleValues" ) );
             EditorChrome::sameLineIfFits( EditorChrome::measureCheckbox( SW_LOCKEY( "EdLabel", "Active" ) ) );
         }
-        if ( EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, SW_LOCKEY( "EdLabel", "Active" ), &bActive } ) )
+        if ( EditorWidgets::drawToggle( { EditorToggleKind::Checkbox, SW_LOCKEY( "EdLabel", "Active" ), &bActive } ) )
             _viewModel.setMultiActive( bActive );
 
         _propertyGrid.drawSearchBarWithOptions( SW_LOCKEY( "EditorInspector", "SearchTooltip" ) );
         drawFavoritesSection(); // 다중 선택의 즐겨찾기는 주 선택 오브젝트 기준이다
-        drawComponentCards( InspectorCardRules::forContent( _state._content ) );
+        drawComponentCards( InspectorCardPolicy::forContent( _state._content ) );
     }
 
     void InspectorPanel::drawFavoritesSection()
@@ -203,11 +203,11 @@ namespace sw::editor
         if ( _state._listFavorite.empty() )
             return;
         ImGui::SeparatorText( SW_LOCKEY( "EditorInspector", "FavoritesSection" ) );
-        EditorAutomationMarks::record( "inspector.favorites" );
+        EditorAutomationTags::record( "inspector.favorites" );
         for ( const EditorPropertyGridTarget& target : _state._listFavorite )
         {
             // 같은 타입의 컴포넌트가 둘이면 id 가 겹치므로 컴포넌트 id 로 나눈다(오브젝트 자신은 0).
-            const EditorIDScope idScope( target._componentID );
+            const ScopedEditorID idScope( target._componentID );
             _propertyGrid.drawFavoriteProperties( target );
         }
         ImGui::Spacing();
@@ -224,24 +224,24 @@ namespace sw::editor
         ImGui::TextUnformatted( importParams.getRuleName().empty() ? SW_LOCKEY( "EditorInspector", "ImportDefaultRule" ) : importParams.getRuleName().c_str() );
         if ( importParams.getError().empty() == false )
             ImGui::TextWrapped( "%s", importParams.getError().c_str() );
-        EditorAutomationMarks::record( "inspector.import" );
+        EditorAutomationTags::record( "inspector.import" );
 
         // 고치기는 행을 다 그린 뒤 한 번 — 쓰기가 서술을 다시 읽게 해 행 목록이 바뀐다.
         string pendingKey;
         string pendingValue;
         bool   bPendingRevert = false;
         // Source 열은 Revert 단추 너비다
-        if ( const EditorTableScope table = EditorWidgets::beginTable( "##importSettings",
-                                                                       {
-                                                                           {   "Key", ImGuiTableColumnFlags_WidthStretch},
-                                                                           { "Value", ImGuiTableColumnFlags_WidthStretch},
-                                                                           {"Source",   ImGuiTableColumnFlags_WidthFixed}
+        if ( const ScopedEditorTable table = EditorWidgets::beginTable( "##importSettings",
+                                                                        {
+                                                                            {   "Key", ImGuiTableColumnFlags_WidthStretch},
+                                                                            { "Value", ImGuiTableColumnFlags_WidthStretch},
+                                                                            {"Source",   ImGuiTableColumnFlags_WidthFixed}
         },
-                                                                       ImGuiTableFlags_SizingStretchProp | ImGuiTableFlags_RowBg ) )
+                                                                        ImGuiTableFlags_SizingStretchProp | ImGuiTableFlags_RowBg ) )
         {
             for ( const InspectorImportRow& row : importParams.getRows() )
             {
-                const EditorIDScope idScope( row._key.c_str() );
+                const ScopedEditorID idScope( row._key.c_str() );
                 ImGui::TableNextRow();
                 ImGui::TableNextColumn();
                 ImGui::AlignTextToFramePadding();
@@ -273,17 +273,17 @@ namespace sw::editor
                 {
                     _importEditKey.clear();
                 }
-                EditorAutomationMarks::recordFormat( "inspector.import.%#", row._key.c_str() );
+                EditorAutomationTags::recordFormat( "inspector.import.%#", row._key.c_str() );
                 ImGui::TableNextColumn();
                 if ( row._bOverride != SW_FALSE )
                 {
-                    if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EditorInspector", "RevertImportOverride" ) } ) )
+                    if ( EditorWidgets::drawButton( { EditorButtonKind::SmallText, SW_LOCKEY( "EditorInspector", "RevertImportOverride" ) } ) )
                     {
                         pendingKey     = row._key;
                         bPendingRevert = true;
                     }
                     EditorWidgets::drawTooltip( SW_LOCKEY( "EditorInspector", "RevertImportOverrideTooltip" ) );
-                    EditorAutomationMarks::recordFormat( "inspector.import.revert.%#", row._key.c_str() );
+                    EditorAutomationTags::recordFormat( "inspector.import.revert.%#", row._key.c_str() );
                 }
             }
         }
@@ -306,31 +306,31 @@ namespace sw::editor
         if ( listSlot.empty() )
             return;
         ImGui::SeparatorText( SW_LOCKEY( "EditorInspector", "MaterialRemap" ) );
-        EditorAutomationMarks::record( "inspector.materials" );
+        EditorAutomationTags::record( "inspector.materials" );
         // 고치기는 행을 다 그린 뒤 한 번 — 쓰기가 서술을 다시 읽게 해 슬롯 표가 바뀐다. 지면 모델이 이유를 `getError` 에 둔다.
         bool   bPendingExtract = false;
         bool   bPendingClear   = false;
         string pendingSlot; // 비면 모든 슬롯
-        if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EditorInspector", "ExtractMaterials" ) } ) )
+        if ( EditorWidgets::drawButton( { EditorButtonKind::Text, SW_LOCKEY( "EditorInspector", "ExtractMaterials" ) } ) )
             bPendingExtract = true;
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorInspector", "ExtractMaterialsTooltip" ) );
-        EditorAutomationMarks::record( "inspector.materials.extract" );
+        EditorAutomationTags::record( "inspector.materials.extract" );
         ImGui::SameLine();
-        if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EditorInspector", "ClearMaterialRemaps" ) } ) )
+        if ( EditorWidgets::drawButton( { EditorButtonKind::Text, SW_LOCKEY( "EditorInspector", "ClearMaterialRemaps" ) } ) )
             bPendingClear = true;
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorInspector", "ClearMaterialRemapTooltip" ) );
-        EditorAutomationMarks::record( "inspector.materials.clearAll" );
-        if ( const EditorTableScope table = EditorWidgets::beginTable( "##materialRemap",
-                                                                       {
-                                                                           {    "Slot", ImGuiTableColumnFlags_WidthStretch},
-                                                                           {"Material", ImGuiTableColumnFlags_WidthStretch},
-                                                                           {   "Remap",   ImGuiTableColumnFlags_WidthFixed}
+        EditorAutomationTags::record( "inspector.materials.clearAll" );
+        if ( const ScopedEditorTable table = EditorWidgets::beginTable( "##materialRemap",
+                                                                        {
+                                                                            {    "Slot", ImGuiTableColumnFlags_WidthStretch},
+                                                                            {"Material", ImGuiTableColumnFlags_WidthStretch},
+                                                                            {   "Remap",   ImGuiTableColumnFlags_WidthFixed}
         },
-                                                                       ImGuiTableFlags_SizingStretchProp | ImGuiTableFlags_RowBg ) )
+                                                                        ImGuiTableFlags_SizingStretchProp | ImGuiTableFlags_RowBg ) )
         {
             for ( const ModelMaterialSlot& slot : listSlot )
             {
-                const EditorIDScope idScope( slot._slot.c_str() );
+                const ScopedEditorID idScope( slot._slot.c_str() );
                 ImGui::TableNextRow();
                 ImGui::TableNextColumn();
                 ImGui::AlignTextToFramePadding();
@@ -346,17 +346,17 @@ namespace sw::editor
                     const expected<AssetReferenceTarget> target = AssetIndex::readReferenceText( slot._material );
                     ImGui::TextUnformatted( target.has_value() ? target->_path.c_str() : slot._material.c_str() );
                 }
-                EditorAutomationMarks::recordFormat( "inspector.materials.%#", slot._slot.c_str() );
+                EditorAutomationTags::recordFormat( "inspector.materials.%#", slot._slot.c_str() );
                 ImGui::TableNextColumn();
                 if ( slot._material.empty() == false )
                 {
-                    if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EditorInspector", "RevertImportOverride" ) } ) )
+                    if ( EditorWidgets::drawButton( { EditorButtonKind::SmallText, SW_LOCKEY( "EditorInspector", "RevertImportOverride" ) } ) )
                     {
                         pendingSlot   = slot._slot;
                         bPendingClear = true;
                     }
                     EditorWidgets::drawTooltip( SW_LOCKEY( "EditorInspector", "ClearMaterialRemapTooltip" ) );
-                    EditorAutomationMarks::recordFormat( "inspector.materials.clear.%#", slot._slot.c_str() );
+                    EditorAutomationTags::recordFormat( "inspector.materials.clear.%#", slot._slot.c_str() );
                 }
             }
         }
@@ -373,14 +373,14 @@ namespace sw::editor
         ImGui::TextDisabled( "%s", _state._previewSceneName.c_str() );
         if ( _state._content == InspectorContent::PreviewEmpty )
         {
-            EditorWidgets::drawEmptyHint( SW_LOCKEY( "EdCommon", "NothingSelected" ) );
+            (void)EditorWidgets::drawEmptyState( SW_EDITOR_ICON( "Cursor" ), SW_LOCKEY( "EdCommon", "NothingSelected" ), nullptr );
             return;
         }
         ImGui::TextUnformatted( _state._objectName.c_str() );
         ImGui::Separator();
         _propertyGrid.drawSearchBarWithOptions( SW_LOCKEY( "EditorInspector", "SearchTooltip" ) );
         // 구조 편집(추가 · 제거)도 메인과 같은 명령(`EditorSceneCommands`)이다 — 기록은 오브젝트가 사는 씬이 고른 창의 스택에 간다(`EditorTransaction`).
-        drawComponentCards( InspectorCardRules::forContent( _state._content ) );
+        drawComponentCards( InspectorCardPolicy::forContent( _state._content ) );
     }
 
     void InspectorPanel::drawSceneAssemblySection()
@@ -395,7 +395,7 @@ namespace sw::editor
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorInspector", "SceneInstance" ) );
             ImGui::SameLine();
             ImGui::TextDisabled( "%s", _state._instanceLabel.c_str() );
-            if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdText", "ApplyInstanceOverrides" ) } ) )
+            if ( EditorWidgets::drawButton( { EditorButtonKind::Text, SW_LOCKEY( "EdText", "ApplyInstanceOverrides" ) } ) )
                 _viewModel.applyInstanceOverrides();
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorInspector", "ApplyInstanceOverrides" ) );
         }
@@ -406,9 +406,9 @@ namespace sw::editor
             ImGui::TextDisabled( "%s", SW_LOCKEY( "EdText", "DataLayers" ) );
             for ( const InspectorDataLayerRow& layer : _state._listDataLayer )
             {
-                const EditorIDScope idScope( layer._name.c_str() );
-                bool                bOnLayer = layer._bOn == SW_TRUE;
-                if ( EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, layer._name.c_str(), &bOnLayer } ) )
+                const ScopedEditorID idScope( layer._name.c_str() );
+                bool                 bOnLayer = layer._bOn == SW_TRUE;
+                if ( EditorWidgets::drawToggle( { EditorToggleKind::Checkbox, layer._name.c_str(), &bOnLayer } ) )
                     _viewModel.setDataLayer( _state._objectID, layer._name, bOnLayer );
             }
         }
@@ -427,22 +427,22 @@ namespace sw::editor
             const utf8* const pKey = InspectorViewModel::getPrefabActionTooltipKey( action );
             EditorWidgets::drawTooltip( LocalizedText::find( pKey, pKey ) );
         };
-        if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdText", "ApplyToPrefab" ) } ) )
+        if ( EditorWidgets::drawButton( { EditorButtonKind::Text, SW_LOCKEY( "EdText", "ApplyToPrefab" ) } ) )
             _viewModel.applyToPrefab( _state._objectID );
         drawPrefabTooltip( InspectorPrefabAction::Apply );
 
-        if ( EditorWidgets::drawInlineButton( { EditorButtonShape::Text, SW_LOCKEY( "EdText", "RevertToPrefab" ) } ) )
+        if ( EditorWidgets::drawInlineButton( { EditorButtonKind::Text, SW_LOCKEY( "EdText", "RevertToPrefab" ) } ) )
             _viewModel.revertToPrefab( _state._objectID );
         drawPrefabTooltip( InspectorPrefabAction::Revert );
 
-        if ( EditorWidgets::drawInlineButton( { EditorButtonShape::Text, SW_LOCKEY( "EdText", "Unlink" ) } ) )
+        if ( EditorWidgets::drawInlineButton( { EditorButtonKind::Text, SW_LOCKEY( "EdText", "Unlink" ) } ) )
             _viewModel.unlinkPrefab( _state._objectID );
         drawPrefabTooltip( InspectorPrefabAction::Unlink );
 
         // 중첩 부품이면 바깥 인스턴스의 프리팹에도 적용할 수 있다 — 부품의 수정이 바깥 프리팹의 노드 오버라이드(`<Part>` 포함)가 된다.
         if ( _state._bHasOuter == SW_TRUE )
         {
-            if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdText", "ApplyToOuterPrefab" ) } ) )
+            if ( EditorWidgets::drawButton( { EditorButtonKind::Text, SW_LOCKEY( "EdText", "ApplyToOuterPrefab" ) } ) )
                 _viewModel.applyToOuterPrefab( _state._objectID );
             drawPrefabTooltip( InspectorPrefabAction::ApplyToOuter );
             ImGui::SameLine();
@@ -452,7 +452,7 @@ namespace sw::editor
         ImGui::Separator();
     }
 
-    void InspectorPanel::drawComponentCards( const InspectorCardRules& rules )
+    void InspectorPanel::drawComponentCards( const InspectorCardPolicy& rules )
     {
         ImGui::SeparatorText( SW_LOCKEY( "EdSection", "Components" ) );
         const TypeRegistry& registry      = PropertyGridViewModel::getTypeRegistry();
@@ -482,8 +482,8 @@ namespace sw::editor
             }
 
             // 다중 선택 카드는 주 선택의 컴포넌트라 활성 칸 · 제거 · 맥락 메뉴를 두지 않는다(선택 전부에 닿지 않는다).
-            if ( const EditorTreeNodeScope cardScope = EditorWidgets::beginComponentCard( cardTitle.c_str(), card._componentID, bSingleObject ? &bActive : nullptr,
-                                                                                          bSingleObject ? &bRemove : nullptr, card._bAccent == SW_TRUE ) )
+            if ( const ScopedEditorTreeNode cardScope = EditorWidgets::beginComponentCard( cardTitle.c_str(), card._componentID, bSingleObject ? &bActive : nullptr,
+                                                                                           bSingleObject ? &bRemove : nullptr, card._bAccent == SW_TRUE ) )
             {
                 if ( bScrollTo )
                     ImGui::SetScrollHereY( 0.25f );
@@ -525,13 +525,13 @@ namespace sw::editor
         const float32                buttonWidth       = MathUtil::min( ImGui::GetContentRegionAvail().x, EditorChrome::measureColumns( kMaxButtonColumns ) );
         ImGui::SetCursorPosX( ImGui::GetCursorPosX() + ( ImGui::GetContentRegionAvail().x - buttonWidth ) * 0.5f );
         const bool bOpen = EditorWidgets::drawButton( EditorButtonDesc::sizedText( label, EditorSize{ EditorWidth::measured( buttonWidth ), EditorHeight::inherit() } ) );
-        EditorAutomationMarks::record( kMarkPrefix );
+        EditorAutomationTags::record( kMarkPrefix );
         if ( bOpen )
         {
             _addComponentSearch.clear();
             EditorInputGUI::openPopup( kPopupID );
         }
-        if ( const EditorPopupScope popupScope = EditorInputGUI::beginPopup( kPopupID ) )
+        if ( const ScopedEditorPopup popupScope = EditorInputGUI::beginPopup( kPopupID ) )
         {
             // 목록은 고른 종류 이름만 돌려주고, 더하기는 ViewModel 명령이 한다(되돌리기 한 단계).
             const hashed_string typeName = EditorComponentMenu::drawComponentTypeList( _addComponentSearch, kMarkPrefix, ImGui::IsWindowAppearing() );
@@ -590,18 +590,18 @@ namespace sw::editor
         const bool bLeftAfterEdit = ImGui::IsItemDeactivatedAfterEdit();
         if ( bEnter || bLeftAfterEdit )
             _viewModel.renameObject( _nameEditObjectID, _nameEditBuffer.c_str() ); // 빈 이름 · 같은 이름은 ViewModel 이 거른다
-        EditorAutomationMarks::record( "inspector.name" );
+        EditorAutomationTags::record( "inspector.name" );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorInspector", "ObjectName" ) );
 
         bool bActive = _state._bActive == SW_TRUE;
-        if ( EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, SW_LOCKEY( "EdLabel", "Active" ), &bActive } ) )
+        if ( EditorWidgets::drawToggle( { EditorToggleKind::Checkbox, SW_LOCKEY( "EdLabel", "Active" ), &bActive } ) )
             _viewModel.setObjectActive( _state._objectID, bActive );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorInspector", "ObjectActive" ) );
 
         if ( _state._bHasParent == SW_TRUE )
         {
             ImGui::TextUnformatted( SW_LOCKEYFORMAT( "EdFormat", "Parent", TextArgumentList().addText( "parent", _state._parentName.c_str() ) ).c_str() );
-            if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonShape::SmallText, SW_LOCKEY( "EdText", "Unparent" ), SW_LOCKEY( "EditorInspector", "Unparent" ) ) ) )
+            if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonKind::SmallText, SW_LOCKEY( "EdText", "Unparent" ), SW_LOCKEY( "EditorInspector", "Unparent" ) ) ) )
                 _viewModel.detachObjectFromParent( _state._objectID );
         }
         else
@@ -616,7 +616,7 @@ namespace sw::editor
         }
     }
 
-    void InspectorPanel::drawComponentSection( const InspectorComponentCard& card, const InspectorCardRules& rules )
+    void InspectorPanel::drawComponentSection( const InspectorComponentCard& card, const InspectorCardPolicy& rules )
     {
         const bool bSingleObject = rules.isSingleObject();
         if ( bSingleObject )
@@ -636,25 +636,23 @@ namespace sw::editor
             componentTarget._collectEditTargets = SW_DELEGATE_METHOD( Delegate<void( vector<Component*>& )>, &InspectorViewModel::collectMultiEditTargets, &_viewModel );
         }
 
-        // 확장은 이 타입과 그 기반 타입들에 등록된 것 전부다(기반에서 파생 순서). 각자 자기 영역을 그리고 직접 그린 리플렉션 프로퍼티만 감춘다. 나머지 리플렉션
+        // 확장은 이 타입과 그 기반 타입들에 등록된 것 전부다(기반에서 파생 순서). 각자 자기 영역을 그리고 `InspectorExtension` 으로 선언한 프로퍼티만 감춘다. 나머지 리플렉션
         // 프로퍼티는 상속한 것까지 아래에서 그린다(언리얼 Details 의 `IDetailCustomization` 과 `HideProperty`). 확장은 대상을 값(씬 · 오브젝트 · 컴포넌트 id)으로 받는다.
         // 확장의 쓰기는 대상 하나에만 가므로 다중 선택 카드에는 걸지 않는다 — 그 프로퍼티는 반사 칸으로 그려 선택 전부에 입힌다.
-        static const vector<IComponentInspector*> s_listNoInspector{};
-        const vector<IComponentInspector*>&       listInspector = bSingleObject ? InspectorViewModel::getInspectorsForType( card._typeName ) : s_listNoInspector;
-        vector<hashed_string>                     listDrawnName;
-        for ( IComponentInspector* pInspector : listInspector )
+        static const ComponentInspectorSet s_noInspector{};
+        const ComponentInspectorSet&       inspectorSet = bSingleObject ? InspectorViewModel::getInspectorsForType( card._typeName ) : s_noInspector;
+        for ( IComponentInspector* pInspector : inspectorSet._listInspector )
         {
             // 확장 영역도 프로퍼티 위젯과 같은 규칙으로 되돌리기와 dirty 에 남긴다. 영역을 하나로 묶어 위젯 하나처럼 추적하므로
             // 영역이 위젯마다 추적하지 않아도 된다. 확장은 컴포넌트에 바로 쓰므로 처음 활성인 프레임에 그 컴포넌트의 값 글을 찍는다.
             {
-                const EditorChromeScope groupScope = EditorChrome::beginGroup();
+                const ScopedEditorChrome groupScope = EditorChrome::beginGroup();
                 pInspector->drawSection( componentTarget );
             }
             PropertyGridUndo::trackComponentRegion( _propertyGrid.editModel(), rules._scope, _state._objectID, card._componentID, card._typeDisplayName.c_str() );
-            pInspector->collectDrawnProperties( listDrawnName );
         }
 
-        _propertyGrid.drawProperties( componentTarget, "Properties", listDrawnName );
+        _propertyGrid.drawProperties( componentTarget, "Properties", inspectorSet._listDrawnProperty );
         if ( bSingleObject )
         {
             ImGui::SeparatorText( SW_LOCKEY( "EdSection", "Methods" ) );
@@ -666,7 +664,7 @@ namespace sw::editor
             _propertyGrid.drawListedMethods( componentTarget );
         }
 
-        for ( IComponentInspector* pInspector : listInspector )
+        for ( IComponentInspector* pInspector : inspectorSet._listInspector )
         {
             pInspector->drawFooter( componentTarget );
         }

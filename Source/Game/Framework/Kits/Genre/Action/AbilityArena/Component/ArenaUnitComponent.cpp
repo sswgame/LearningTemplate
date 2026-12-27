@@ -14,13 +14,17 @@
 #include "Engine/World/Object/GameObject/Tick/TickContext.h"
 
 #include "Game/Framework/Kits/Genre/Action/AbilityArena/Component/ArenaGameModeComponent.h"
-#include "Game/Framework/Runtime/Base/Save/StatefulComponentRegistrar.h"
+#include "Game/Framework/Runtime/Base/Save/StatefulComponentAutoRegister.h"
+#include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
+#include "Game/Framework/Runtime/Character/Combat/Projectile/ProjectileDef.h"
 #include "Game/Framework/Runtime/Character/Combat/TargetFilter.h"
 #include "Game/Framework/Runtime/Character/Control/Intent/ControlIntent.h"
 #include "Game/Framework/Runtime/Character/Control/Pawn/PawnComponent.h"
 #include "Game/Framework/Runtime/Character/Movement/MovementConstraint.h"
+#include "Game/Framework/Runtime/Gameplay/Ability/Ability.h"
 #include "Game/Framework/Runtime/Gameplay/Ability/AbilitySystemComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Ability/CombatAttributeSet.h"
+#include "Game/Framework/Runtime/Gameplay/Gimmick/Combat/AreaIndicatorComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Party/PartyComponent.h"
 
 #include "Foundation/Reflection/TypeFqn.h"
@@ -32,17 +36,15 @@ namespace sw
         struct ArenaUnitComponentInternal
         {
             static constexpr float32 kSendDistance = 5.0f; ///< 보내기 명령이 바라보는 쪽으로 짚는 거리(m)
+            static constexpr float32 kMinAimWidth  = 0.1f; ///< 탄 반지름 0(선분)도 보이는 최소 폭(m, `AreaIndicatorComponent` 의 Width 하한)
 
             /** @brief 모델의 앞(+Z)이 @p facing 을 보게 하는 로컬 회전입니다. */
             static float3 makeFacingRotation( const float3& facing ) { return float3{ 0.0f, OrientationUtil::computeYaw( facing ), 0.0f }; }
         };
 
-        const StatefulComponentRegistrar<ArenaUnitComponent> s_arenaUnitComponentStateRegistration{ "ArenaUnitComponent" };
+        const StatefulComponentAutoRegister<ArenaUnitComponent> s_arenaUnitComponentStateRegistration{ "ArenaUnitComponent" };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     ArenaUnitComponent::ArenaUnitComponent( GameObject& owner )
         : GameComponent{ owner }
         , _listButtonIndex{}
@@ -72,6 +74,7 @@ namespace sw
     {
         _deathRemainRatio   = 1.0f;
         _previousButtonDown = 0;
+        _aimingInputID      = 0;
         return SpawnStateReset::Reset;
     }
 
@@ -81,7 +84,7 @@ namespace sw
         return abilitySystem.getOwnedTagCounts().hasMatchingTag( TagRegistry::requireNative( kDashingTag ) );
     }
 
-    void ArenaUnitComponent::assignGameMode( GameObjectHandle gameMode, const float3& facing )
+    void ArenaUnitComponent::initializeUnit( GameObjectHandle gameMode, const float3& facing )
     {
         linkGameMode( gameMode );
         _facing = facing;
@@ -103,12 +106,17 @@ namespace sw
         if ( _deathRemainRatio < 1.0f || pAbilitySystem->getOwnedTagCounts().hasMatchingTag( TargetFilter::getDeadTag() ) )
         {
             _deathRemainRatio = MathUtil::max( 0.0f, _deathRemainRatio - context.getDeltaTime().count() / pGameMode->getDeathLifeSpan().toSecondsFloat32() ); // 같은 시간 뒤 디렉터가 걷는다
+            if ( _aimingInputID != 0 )
+            {
+                _aimingInputID = 0;
+                deferAimPreview( context );
+            }
             return;
         }
 
         // (1) 바라보는 쪽 — 어빌리티(투사체 방향)가 이번 틱의 쪽을 보게 버튼보다 먼저.
         const ControlIntent& intent = pPawn->getIntent();
-        const float3         move   = intent.computeWorldMove().getHorizontal().normalizeOr( float3{}, MathUtil::kLooseEpsilon );
+        const float3         move   = intent.computeWorldMove().getHorizontal().normalizedOr( float3{}, MathUtil::kLooseEpsilon );
         if ( _facingMode == PawnFacingMode::ControlYaw )
             _facing = float3{ MathUtil::sin( intent._controlYaw ), 0.0f, MathUtil::cos( intent._controlYaw ) };
         else if ( move.getLengthSquared() > 0.0f )
@@ -160,7 +168,10 @@ namespace sw
                 (void)pParty->submit( PartyCommand{ PartyCommandKind::SendTo, false, self._selectedMember, point } );
             } );
         }
+        const bool bWasAiming = _aimingInputID != 0;
         pressAbilityButtons( *pPawn, *pAbilitySystem );
+        if ( bWasAiming || _aimingInputID != 0 )
+            deferAimPreview( context );
 
         // (3) 이동 — 이동 속도는 어트리뷰트의 current 다(대시 ×3 · 둔화 이펙트가 그대로 반영된다).
         // 경계 · 유닛 스냅샷은 절대 자리다 — 월드 원점이 옮겨져도 아레나가 따라 밀리지 않는다.
@@ -221,6 +232,7 @@ namespace sw
         }
         // 발동은 누름, 지난 틱에 누르고 있던 버튼을 놓으면 뗌(차지 · 콤보 어빌리티가 뗌을 받는다). AI 의 한 번 누름은 다음 틱에 뗌이 된다.
         const ControlIntent& intent = pawn.getIntent();
+        _aimingInputID              = 0;
         for ( size_t buttonIndex = 0; buttonIndex < _listButtonIndex.size(); ++buttonIndex )
         {
             const optional<int32> slot    = _listButtonIndex[buttonIndex];
@@ -228,6 +240,20 @@ namespace sw
             if ( ControlIntent::isInRange( slot ) == false )
                 continue;
             const bool bWasDown = ( _previousButtonDown & ( 1u << *slot ) ) != 0;
+            if ( _listAbilityButton[buttonIndex]._bAimOnHold )
+            {
+                // 누르는 동안은 조준만 하고, 뗀 틱에 눌림 · 뗌을 함께 넘긴다
+                if ( intent.isDown( slot ) )
+                {
+                    _aimingInputID = inputID;
+                }
+                else if ( bWasDown || intent.wasTriggered( slot ) )
+                {
+                    abilitySystem.abilityInputPressed( inputID );
+                    abilitySystem.abilityInputReleased( inputID );
+                }
+                continue;
+            }
             if ( intent.wasTriggered( slot ) )
                 abilitySystem.abilityInputPressed( inputID );
             if ( bWasDown && intent.isDown( slot ) == false )
@@ -236,14 +262,55 @@ namespace sw
         _previousButtonDown = intent._buttonDown;
     }
 
+    bool ArenaUnitComponent::tryMakeAimShape( const Ability& ability, const ProjectileCatalog* pProjectiles, AreaShape& outShape )
+    {
+        const hashed_string projectileID = ability.getNameParameter( "projectile" );
+        if ( projectileID.empty() == false )
+        {
+            const ProjectileDef* pProjectile = pProjectiles != nullptr ? pProjectiles->find( projectileID ) : nullptr;
+            if ( pProjectile == nullptr || pProjectile->_range <= 0.0f )
+                return false;
+            outShape._kind   = AreaShapeKind::Line;
+            outShape._radius = pProjectile->_range;
+            outShape._width  = MathUtil::max( pProjectile->_radius * 2.0f, ArenaUnitComponentInternal::kMinAimWidth );
+            return true;
+        }
+        const optional<float32> range = ability.getParameter( "range" );
+        if ( range.has_value() == false )
+            return false;
+        outShape._kind   = AreaShapeKind::Circle;
+        outShape._radius = *range;
+        return true;
+    }
+
+    void ArenaUnitComponent::deferAimPreview( TickContext& context )
+    {
+        context.deferPostTickOnComponent( *this, []( ArenaUnitComponent& self, GameObjectManager& manager )
+        { self.updateAimPreview( manager ); } );
+    }
+
+    void ArenaUnitComponent::updateAimPreview( GameObjectManager& manager )
+    {
+        AreaIndicatorComponent* const       pIndicator     = getOwner().getComponent<AreaIndicatorComponent>();
+        const AbilitySystemComponent* const pAbilitySystem = getOwner().getComponent<AbilitySystemComponent>();
+        if ( pIndicator == nullptr || pAbilitySystem == nullptr )
+            return;
+        const Ability* const pAbility = pAbilitySystem->findAbility( pAbilitySystem->findAbilitySpecHandleByInput( _aimingInputID ) );
+        AreaShape            shape;
+        if ( pAbility != nullptr && tryMakeAimShape( *pAbility, game::findSubsystem<const ProjectileCatalog>(), shape ) )
+            pIndicator->showPreview( manager, shape );
+        else
+            pIndicator->hidePreview( manager );
+    }
+
     void ArenaUnitComponent::separateFromEnemies( const ArenaGameModeComponent& gameMode, float3& inoutPosition ) const
     {
-        const GameObjectHandle       self     = getOwner().getHandle();
-        const vector<ArenaUnitView>& listView = gameMode.getUnitViews();
-        const ArenaUnitView*         pView    = listView.data();
+        const GameObjectHandle           self     = getOwner().getHandle();
+        const vector<ArenaUnitSnapshot>& listView = gameMode.getUnitViews();
+        const ArenaUnitSnapshot*         pView    = listView.data();
         for ( size_t viewIndex = 0; viewIndex < listView.size(); ++viewIndex )
         {
-            const ArenaUnitView& other = pView[viewIndex];
+            const ArenaUnitSnapshot& other = pView[viewIndex];
             if ( other._object == self || isArenaEnemyKind( other._kind ) == false )
                 continue;
             const float3  apart    = inoutPosition - other._position._value;

@@ -25,10 +25,7 @@ namespace sw
             return ( bytes * 10 ) / constant::memory::kBytesPerKilobyte;
         }
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     MemoryBudgetMonitor::MemoryBudgetMonitor()
         : _arrTagCounterSlot{}
         , _liveCounterSlot{ FrameProfilerSubsystem::kInvalidSlot }
@@ -42,7 +39,7 @@ namespace sw
         for ( const auto& entry : budget._mapBudget )
         {
             MemoryTag tag{ MemoryTag::Unknown };
-            if ( tryFindMemoryTagByName( entry.first, tag ) )
+            if ( tryGetMemoryTagByName( entry.first, tag ) )
                 arrBudgetBytes[static_cast<uint32>( tag )] = static_cast<uint64>( entry.second._megabytes * static_cast<float64>( constant::memory::kBytesPerMegabyte ) );
         }
         for ( uint32 tagIndex = 0; tagIndex < kMemoryTagCount; ++tagIndex )
@@ -53,7 +50,7 @@ namespace sw
 
     void MemoryBudgetMonitor::applyEngineBudget()
     {
-        MemoryProfiler* pProfiler = MemoryProfiler::getActive();
+        MemoryProfiler* pProfiler = engine::findSubsystem<MemoryProfiler>();
         if ( pProfiler == nullptr )
             return;
         applyBudget( engine::getSubsystem<EngineConfig>()._memoryBudget, *pProfiler );
@@ -61,7 +58,7 @@ namespace sw
 
     void MemoryBudgetMonitor::onFrameEnd()
     {
-        MemoryProfiler* pProfiler = MemoryProfiler::getActive();
+        MemoryProfiler* pProfiler = engine::findSubsystem<MemoryProfiler>();
         if ( pProfiler == nullptr )
             return;
 

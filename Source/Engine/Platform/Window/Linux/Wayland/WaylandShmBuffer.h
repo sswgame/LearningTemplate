@@ -48,10 +48,7 @@ namespace sw
         uint32     _height;
         uint8      _bBusy : 1;
     };
-} // namespace sw
 
-namespace sw
-{
     /** @class WaylandShmBufferPool @brief 같은 크기의 버퍼 몇 개를 돌려 쓰는 묶음입니다. */
     class WaylandShmBufferPool
     {

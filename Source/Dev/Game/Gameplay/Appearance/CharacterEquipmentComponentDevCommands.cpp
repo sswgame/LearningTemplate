@@ -7,7 +7,7 @@
 #include "Core/Log/Logger.h"
 #include "Core/String/StringUtil.h"
 
-#include "Dev/Engine/Diagnostics/Automation/AutomationWatchRegistry.h"
+#include "Dev/Engine/Diagnostics/Automation/AutomationWatchComponent.h"
 #include "Dev/Engine/System/Console/DevCommandRegistrySubsystem.h"
 
 #include "Engine/Data/Serialization/Format/FormatUpgradeStep.h"
@@ -21,6 +21,7 @@
 #include "Game/Framework/Runtime/Gameplay/Appearance/AppearanceDatabase.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/CharacterEquipmentComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/CustomizationSchemaDef.h"
+#include "Game/Framework/Runtime/Gameplay/Inventory/PickupComponent.h"
 
 #include "Foundation/Reflection/EnumNameCache.h"
 
@@ -100,6 +101,25 @@ namespace sw
                 return DevCommandReply::okFormat( "picked up %#", listArgument[1] );
             }
 
+            /** @brief `item.spawn <prefab> <item> <count> <x> <y> <z>` — 플레이 중 떨군 것과 같은 길(`PickupComponent::spawn`)로 월드 아이템 하나를 세운다. 이름은 `PickupComponent::kSpawnedName` 이다. */
+            static DevCommandResult runSpawn( const vector<string>& listArgument )
+            {
+                InventorySlot item;
+                item._itemID = hashed_string( listArgument[1] );
+                float3     position;
+                const bool bCount    = StringUtil::parseInt( listArgument[2], item._count ) && item._count > 0;
+                const bool bPosition = StringUtil::parseFloat( listArgument[3], position._x ) && StringUtil::parseFloat( listArgument[4], position._y ) && StringUtil::parseFloat( listArgument[5], position._z );
+                if ( bCount == false || bPosition == false )
+                    return DevCommandFailure::invalidArguments();
+                const expected<string, DevCommandFailure> prefabPath = DevCommandRegistrySubsystem::readAssetArgument( listArgument[0] );
+                if ( prefabPath.has_value() == false )
+                    return DevCommandFailure::make( prefabPath.error() );
+                GameObjectManager* const pManager = game::getSubsystem<SceneSubsystem>().findActiveObjectManager();
+                if ( pManager == nullptr || PickupComponent::spawn( *pManager, *prefabPath, item, position ) == nullptr )
+                    return DevCommandFailure::makeFormat( "could not spawn a pickup of '%#' from '%#'", listArgument[1], listArgument[0] );
+                return DevCommandReply::okFormat( "spawned %# x%#", listArgument[1], item._count );
+            }
+
             /**
              * @brief `equipment.dye <object> <slot> <parameter> <value…>` — 낀 아이템 인스턴스의 꾸미기 값 하나를 바꾼다(염색). 값의 종류는 그 아이템 외형의 스키마가 정한다
              *        (슬라이더: 수 하나, 색: `r g b [a]`, 고르기: 항목 이름).
@@ -129,8 +149,8 @@ namespace sw
                 {
                     value._number._w = 1.0f;
                     bRead            = ( valueSize == 3 || valueSize == 4 ) && StringUtil::parseFloat( listArgument[3], value._number._x ) &&
-                            StringUtil::parseFloat( listArgument[4], value._number._y ) && StringUtil::parseFloat( listArgument[5], value._number._z ) &&
-                            ( valueSize == 3 || StringUtil::parseFloat( listArgument[6], value._number._w ) );
+                                       StringUtil::parseFloat( listArgument[4], value._number._y ) && StringUtil::parseFloat( listArgument[5], value._number._z ) &&
+                                       ( valueSize == 3 || StringUtil::parseFloat( listArgument[6], value._number._w ) );
                 }
                 else
                 {
@@ -190,31 +210,22 @@ namespace sw
                 return runAndReply( listArgument[0], command );
             }
 
-            /** @brief `equipment.unsocket <object> <slot|bagSlot> <socket>` */
-            static DevCommandResult runUnsocket( const vector<string>& listArgument )
+            /** @brief `equipment.enhance|devolve <object> <slot|bagSlot>` — 대상만 받는다. 강화 굴림의 결과는 감시 값 `Equipment.LastEnhance` 로 본다. */
+            template <InventoryCommandKind kKind>
+            static DevCommandResult runOnTarget( const vector<string>& listArgument )
             {
                 InventoryCommand command{};
-                command._kind = InventoryCommandKind::Unsocket;
-                setTarget( command, listArgument[1] );
-                if ( StringUtil::parseInt( listArgument[2], command._count ) == false )
-                    return DevCommandFailure::invalidArguments();
-                return runAndReply( listArgument[0], command );
-            }
-
-            /** @brief `equipment.enhance <object> <slot|bagSlot>` — 굴림의 결과는 감시 값 `Equipment.LastEnhance` 로 본다. */
-            static DevCommandResult runEnhance( const vector<string>& listArgument )
-            {
-                InventoryCommand command{};
-                command._kind = InventoryCommandKind::Enhance;
+                command._kind = kKind;
                 setTarget( command, listArgument[1] );
                 return runAndReply( listArgument[0], command );
             }
 
-            /** @brief `equipment.reroll <object> <slot|bagSlot> <lockedCount>` */
-            static DevCommandResult runReroll( const vector<string>& listArgument )
+            /** @brief `equipment.unsocket <object> <slot|bagSlot> <socket>` · `equipment.reroll <object> <slot|bagSlot> <lockedCount>` — 대상과 수 하나(`_count`)를 받는다. */
+            template <InventoryCommandKind kKind>
+            static DevCommandResult runOnTargetWithCount( const vector<string>& listArgument )
             {
                 InventoryCommand command{};
-                command._kind = InventoryCommandKind::Reroll;
+                command._kind = kKind;
                 setTarget( command, listArgument[1] );
                 if ( StringUtil::parseInt( listArgument[2], command._count ) == false )
                     return DevCommandFailure::invalidArguments();
@@ -227,15 +238,6 @@ namespace sw
                 InventoryCommand command{};
                 command._kind   = InventoryCommandKind::Evolve;
                 command._itemID = hashed_string( listArgument[2] );
-                setTarget( command, listArgument[1] );
-                return runAndReply( listArgument[0], command );
-            }
-
-            /** @brief `equipment.devolve <object> <slot|bagSlot>` */
-            static DevCommandResult runDevolve( const vector<string>& listArgument )
-            {
-                InventoryCommand command{};
-                command._kind = InventoryCommandKind::Devolve;
                 setTarget( command, listArgument[1] );
                 return runAndReply( listArgument[0], command );
             }
@@ -279,6 +281,8 @@ namespace sw
                     &CharacterEquipmentComponentDevCommandsInternal::runEquip );
     SW_DEV_COMMAND( ItemPickUp, "item.pickup", "item.pickup <character> <worldItem>", "Pick a world item stack up into a character's equipment bag (refused when it does not all fit)",
                     &CharacterEquipmentComponentDevCommandsInternal::runPickUp );
+    SW_DEV_COMMAND( ItemSpawn, "item.spawn", "item.spawn <prefab> <item> <count> <x> <y> <z>", "Drop a world item stack from a pickup prefab at a world position",
+                    &CharacterEquipmentComponentDevCommandsInternal::runSpawn );
     SW_DEV_COMMAND( EquipmentDye, "equipment.dye", "equipment.dye <object> <slot> <parameter> <number|option> | equipment.dye <object> <slot> <parameter> <r> <g> <b> [a]",
                     "Change one customization value (dye) of the item instance worn in a slot", &CharacterEquipmentComponentDevCommandsInternal::runDye );
     SW_DEV_COMMAND( EquipmentSort, "equipment.sort", "equipment.sort <object>", "Sort a character's equipment bag (stacks merge)", &CharacterEquipmentComponentDevCommandsInternal::runSort );
@@ -286,16 +290,16 @@ namespace sw
     SW_DEV_COMMAND( EquipmentSocket, "equipment.socket", "equipment.socket <object> <slot|bagSlot> <gemBagSlot> <socket>", "Put an ability item from the bag into a socket of the target equipment",
                     &CharacterEquipmentComponentDevCommandsInternal::runSocket );
     SW_DEV_COMMAND( EquipmentUnsocket, "equipment.unsocket", "equipment.unsocket <object> <slot|bagSlot> <socket>", "Take the ability item out of a socket into the bag",
-                    &CharacterEquipmentComponentDevCommandsInternal::runUnsocket );
+                    &CharacterEquipmentComponentDevCommandsInternal::runOnTargetWithCount<InventoryCommandKind::Unsocket> );
     SW_DEV_COMMAND( EquipmentEnhance, "equipment.enhance", "equipment.enhance <object> <slot|bagSlot>", "Try one enhancement step on the target equipment (materials, gold, roll)",
-                    &CharacterEquipmentComponentDevCommandsInternal::runEnhance );
+                    &CharacterEquipmentComponentDevCommandsInternal::runOnTarget<InventoryCommandKind::Enhance> );
     SW_DEV_COMMAND( EquipmentReroll, "equipment.reroll", "equipment.reroll <object> <slot|bagSlot> <lockedCount>", "Reroll the gear options of the target equipment, keeping the first locked lines (gold)",
-                    &CharacterEquipmentComponentDevCommandsInternal::runReroll );
+                    &CharacterEquipmentComponentDevCommandsInternal::runOnTargetWithCount<InventoryCommandKind::Reroll> );
     SW_DEV_COMMAND( EquipmentDisassemble, "equipment.disassemble", "equipment.disassemble <object> <bagSlot>", "Turn the equipment of a bag slot into its salvage materials",
                     &CharacterEquipmentComponentDevCommandsInternal::runDisassemble );
     SW_DEV_COMMAND( EquipmentEvolve, "equipment.evolve", "equipment.evolve <object> <slot|bagSlot> <item>", "Evolve the target equipment into an item (condition item and materials from the bag)",
                     &CharacterEquipmentComponentDevCommandsInternal::runEvolve );
     SW_DEV_COMMAND( EquipmentDevolve, "equipment.devolve", "equipment.devolve <object> <slot|bagSlot>", "Revert the target equipment to the item it evolved from",
-                    &CharacterEquipmentComponentDevCommandsInternal::runDevolve );
+                    &CharacterEquipmentComponentDevCommandsInternal::runOnTarget<InventoryCommandKind::Devolve> );
     SW_DEV_COMMAND( EquipmentDrop, "equipment.drop", "equipment.drop <object> <bagSlot>", "Drop one item of a bag slot into the world (refused for bound items)", &CharacterEquipmentComponentDevCommandsInternal::runDrop );
 } // namespace sw

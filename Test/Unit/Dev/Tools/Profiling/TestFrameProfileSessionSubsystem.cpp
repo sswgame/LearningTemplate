@@ -1,6 +1,15 @@
 #include "pch.h"
 
+#include "Core/File/FileUtil.h"
+#include "Core/Math/MathUtil.h"
+#include "Core/Time/MonotonicClock.h"
+
+#include "Dev/Tools/DevToolsVariables.h"
 #include "Dev/Tools/Profiling/FrameProfileSessionSubsystem.h"
+
+#include "Engine/Base/EngineSubsystems.h"
+#include "Engine/Data/Serialization/Serializer/JSONSerializer.h"
+#include "Engine/Diagnostics/Profiling/FrameProfilerSubsystem.h"
 
 #include "Framework/TestCaseRegistration.h"
 
@@ -58,7 +67,7 @@ SW_TEST_CASE( FrameProfileSessionSubsystemTest, PacingCountsFramesMissingVsyncPe
 }
 
 /**
- * @brief [FrameProfileSessionSubsystemTest] p95 는 최근접 순위(`SampleStatistics`)로 고른 칸의 가운데 값이다
+ * @brief [FrameProfileSessionSubsystemTest] p95 는 최근접 순위(`SampleStats`)로 고른 칸의 가운데 값이다
  * @details 부하 예산(`load-budget`)이 이 값을 본다. 105 프레임의 p95 는 100 번째라 제 주기 칸이고, 110 프레임이면 105 번째라 긴 프레임 칸이다.
  */
 SW_TEST_CASE( FrameProfileSessionSubsystemTest, PacingP95UsesNearestRank )
@@ -85,6 +94,124 @@ SW_TEST_CASE( FrameProfileSessionSubsystemTest, PacingP95AboveHundredMillisecond
     SW_EXPECT_EQUAL( FrameProfileSessionSubsystem::computePacing( arrBin, FrameProfileSessionSubsystem::kPacingBinCount )._p95Micro, static_cast<int64>( 145000 ) );
     SW_EXPECT_EQUAL( FrameProfileSessionSubsystem::findPacingBinIndex( 99999 ), FrameProfileSessionSubsystem::kPacingFineBinCount - 1 );
     SW_EXPECT_EQUAL( FrameProfileSessionSubsystem::findPacingBinIndex( 3600000000LL ), FrameProfileSessionSubsystem::kPacingBinCount - 1 );
+}
+
+/** @brief [FrameProfileSessionSubsystemTest] 메모리 회차는 측정 프레임을 열로 고르게 나눈다. 프레임 목표가 없거나 회차 수보다 적으면 회차가 없다 */
+SW_TEST_CASE( FrameProfileSessionSubsystemTest, MemoryRoundsSplitTheFrameTargetEvenly )
+{
+    using sw::FrameProfileSessionSubsystem;
+    SW_EXPECT_EQUAL( 0u, FrameProfileSessionSubsystem::findMemoryRound( 1, 600 ).value_or( 99u ) );
+    SW_EXPECT_EQUAL( 0u, FrameProfileSessionSubsystem::findMemoryRound( 60, 600 ).value_or( 99u ) );
+    SW_EXPECT_EQUAL( 1u, FrameProfileSessionSubsystem::findMemoryRound( 61, 600 ).value_or( 99u ) );
+    SW_EXPECT_EQUAL( 9u, FrameProfileSessionSubsystem::findMemoryRound( 600, 600 ).value_or( 99u ) );
+    SW_EXPECT_EQUAL( 9u, FrameProfileSessionSubsystem::findMemoryRound( 700, 600 ).value_or( 99u ) ); // 창이 닫히는 프레임이 밀려도 끝 회차다
+    SW_EXPECT_FALSE( FrameProfileSessionSubsystem::findMemoryRound( 5, 0 ).has_value() );
+    SW_EXPECT_FALSE( FrameProfileSessionSubsystem::findMemoryRound( 5, 9 ).has_value() );
+}
+
+/**
+ * @brief [FrameProfileSessionSubsystemTest] 회차마다 100 바이트 · 2 블록씩 새면 기울기가 그 값이고, 프레임 안에서 오르내리기만 하면 0 이다
+ * @details 회차의 최솟값을 보므로 프레임마다 잡았다 놓는 몫이 기울기에 들지 않는다. 첫 회차의 큰 준비 몫(캐시)도 버린다.
+ */
+SW_TEST_CASE( FrameProfileSessionSubsystemTest, MemoryCurveSeparatesLeaksFromChurn )
+{
+    using namespace sw;
+    FrameProfileSessionSubsystem::MemoryCurve leakCurve;
+    FrameProfileSessionSubsystem::MemoryCurve churnCurve;
+    FrameProfileSessionSubsystem::MemoryCurve fillCurve; // 앞 절반에서만 차는 풀
+    for ( uint32 round = 0; round < FrameProfileSessionSubsystem::kMemoryRoundCount; ++round )
+    {
+        fillCurve.record( round, LeakCurvePoint{ MathUtil::min( round, FrameProfileSessionSubsystem::kMemoryWarmupRoundCount ) * 1000u, 1u } );
+        const uint64 warmBytes = round == 0 ? 500u : 5000u; // 첫 회차에는 캐시가 아직 비어 있다
+        for ( uint64 frame = 0; frame < 4; ++frame )
+        {
+            leakCurve.record( round, LeakCurvePoint{ warmBytes + round * 100u + frame, 10u + round * 2u } );
+            churnCurve.record( round, LeakCurvePoint{ warmBytes + ( ( round + frame ) % 4 ) * 1000u, 10u + frame } );
+        }
+    }
+    FrameProfileMemoryTag leakRow;
+    leakCurve.writeTo( leakRow );
+    SW_EXPECT_EQUAL( int64( 100 ), leakRow._slopeBytesPerRound );
+    SW_EXPECT_EQUAL( int64( 2 ), leakRow._slopeBlocksPerRound );
+    SW_EXPECT_EQUAL( int64( 500 ), leakRow._liveBytesFirst );
+    SW_EXPECT_EQUAL( int64( 5900 ), leakRow._liveBytesLast );
+    SW_EXPECT_EQUAL( uint64( 5903 ), leakCurve._peakBytes );
+
+    FrameProfileMemoryTag churnRow;
+    churnCurve.writeTo( churnRow );
+    SW_EXPECT_EQUAL( int64( 0 ), churnRow._slopeBytesPerRound );
+    SW_EXPECT_EQUAL( int64( 0 ), churnRow._slopeBlocksPerRound );
+
+    FrameProfileMemoryTag fillRow;
+    fillCurve.writeTo( fillRow );
+    SW_EXPECT_EQUAL( int64( 0 ), fillRow._slopeBytesPerRound );
+    SW_EXPECT_EQUAL( int64( 5000 ), fillRow._liveBytesLast );
+
+    FrameProfileMemoryTag untouched;
+    FrameProfileSessionSubsystem::MemoryCurve{}.writeTo( untouched );
+    SW_EXPECT_EQUAL( int64( 0 ), untouched._slopeBytesPerRound );
+}
+
+namespace FrameProfileSessionTestUtil
+{
+    /** @brief 측정 창 하나(@p frameCount 프레임)를 @p path 의 보고까지 돌려 읽습니다. 프레임마다 시계가 2 us 넘게 가기를 기다려 간격이 0 이 아니다. */
+    void runWindow( sw::FrameProfileSessionSubsystem& session, int32 frameCount, const sw::AbsolutePath& path, sw::FrameProfileReport& outReport )
+    {
+        using namespace sw;
+        session.resetMeasureWindow();
+        SW_REQUIRE_TRUE( gv_profileFrames.trySet( frameCount ) );
+        gv_profileReportPath.set( path.str() );
+        const uint64 frameLimit = FrameProfileSessionSubsystem::kWarmupFrames + static_cast<uint64>( frameCount ) + 2; // 여는 프레임 · 워밍업을 버리는 프레임
+        for ( uint64 frame = 0; frame < frameLimit && session.isCompleted() == false; ++frame )
+        {
+            const MonotonicNanoseconds start = MonotonicClock::now();
+            while ( ( MonotonicClock::now() - start ).toMicroseconds() < 2 )
+            {
+            }
+            engine::getSubsystem<FrameProfilerSubsystem>().endFrame();
+            SW_EXPECT_FALSE( session.onFrameEnd( "" ).has_value() );
+        }
+        SW_EXPECT_TRUE( gv_profileFrames.trySet( 0 ) );
+        gv_profileReportPath.set( "" );
+        SW_REQUIRE_TRUE( session.isCompleted() );
+        string text;
+        SW_REQUIRE_TRUE( FileUtil::readTextFile( path, text ).has_value() );
+        SW_REQUIRE_TRUE( JSONSerializer::deserialize( &outReport, *FrameProfileReport::StaticType(), text ).isRead() );
+    }
+} // namespace FrameProfileSessionTestUtil
+
+/**
+ * @brief [FrameProfileSessionSubsystemTest] 한 프로세스가 부하 규모를 차례로 재면 뒤 창의 보고에 앞 창의 프레임이 섞이지 않는다
+ * @details 변이: `begin` 이 모은 값을 새로 만들지 않으면 한 프레임만 잰 둘째 창의 최악 프레임 목록에 앞 창의 간격이 남는다.
+ */
+SW_TEST_CASE( FrameProfileSessionSubsystemTest, SecondWindowStartsEmpty )
+{
+    using namespace sw;
+    FrameProfileSessionSubsystem session{ nullptr };
+    session.setExitOnCompletion( false );
+
+    session.setLoadScale( 50 );
+    FrameProfileReport first;
+    FrameProfileSessionTestUtil::runWindow( session, 8, test::makeScratchPath( "first.profile.json" ), first );
+    SW_EXPECT_EQUAL( 50u, first._scale );
+    SW_EXPECT_EQUAL( int64( 8 ), first._frames );
+    SW_REQUIRE_EQUAL( size_t( FrameProfileSessionSubsystem::kWorstFrameCount ), first._listWorstFrameMicro.size() );
+    SW_EXPECT_TRUE( first._listWorstFrameMicro.back() > 0 );
+    // 히치 줄은 임계값마다 하나이고 그 임계값을 함께 싣는다(임계값을 더해도 보고 칸을 따로 고치지 않는다).
+    SW_REQUIRE_EQUAL( SW_COUNT_OF( FrameProfileSessionSubsystem::kArrHitchThresholdMicro ), first._listHitchCount.size() );
+    for ( size_t index = 0; index < first._listHitchCount.size(); ++index )
+    {
+        SW_EXPECT_EQUAL( FrameProfileSessionSubsystem::kArrHitchThresholdMicro[index], first._listHitchCount[index]._thresholdMicro );
+    }
+
+    session.setLoadScale( 200 );
+    FrameProfileReport second;
+    FrameProfileSessionTestUtil::runWindow( session, 1, test::makeScratchPath( "second.profile.json" ), second );
+    SW_EXPECT_EQUAL( 200u, second._scale );
+    SW_EXPECT_EQUAL( int64( 1 ), second._frames );
+    SW_REQUIRE_EQUAL( size_t( FrameProfileSessionSubsystem::kWorstFrameCount ), second._listWorstFrameMicro.size() );
+    SW_EXPECT_TRUE( second._listWorstFrameMicro[0] > 0 );
+    SW_EXPECT_EQUAL( int64( 0 ), second._listWorstFrameMicro[1] );
 }
 
 SW_TEST_FILE_END()

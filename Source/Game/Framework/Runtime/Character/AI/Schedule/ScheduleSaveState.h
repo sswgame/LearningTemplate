@@ -13,7 +13,7 @@
 #include "Core/String/Name/TagID.h"
 #include "Core/String/Name/hashed_string.h"
 
-#include "Engine/World/Scene/SceneObjectReference.h"
+#include "Engine/World/Scene/GameObjectReference.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 
@@ -32,10 +32,7 @@ namespace sw
         PROPERTY()
         int32 _expireMinute{ -1 }; ///< -1 이면 게임이 끝낼 때까지
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief NPC 하나의 상태입니다. 오늘 계획을 세운 시각과 위치, 끼어들기, 태그를 담습니다. */
     REFLECT()
     struct SW_GAME_API NPCScheduleSaveState
@@ -61,12 +58,9 @@ namespace sw
         PROPERTY()
         int32 _affinity{ 0 }; ///< 호감도(관계 단계). 필드가 없는 옛 저장은 0 이다(PROPERTY 기본값)
     };
-} // namespace sw
 
-namespace sw
-{
     /**
-     * @brief 활동 슬롯 제공자(`IScheduleActivityLocator`)의 예약 하나입니다. 자리는 제공자가 정한다 — 일정 데이터의 자리면 `_spot`, 씬 오브젝트의 슬롯이면 `_object` · `_slot` 이다.
+     * @brief 활동 슬롯 제공자(`IScheduleSlotProvider`)의 예약 하나입니다. 자리는 제공자가 정한다 — 일정 데이터의 자리면 `_spot`, 씬 오브젝트의 슬롯이면 `_object` · `_slot` 이다.
      * @details 오브젝트는 런타임 id 가 아니라 (씬 경로, 파일 id)로 적는다 — 런타임 id 는 다른 실행에서 다른 오브젝트가 받는다. 게임 상태 봉투는 실은 오브젝트의 파일 id 를 되살린다
      *          (언리얼이 세이브에 액터 포인터 대신 `FSoftObjectPath` 를 싣는 자리).
      */
@@ -76,7 +70,7 @@ namespace sw
         REFLECT_BODY();
 
         PROPERTY()
-        SceneObjectReference _object{};
+        GameObjectReference _object{};
         PROPERTY()
         hashed_string _spot{};
         PROPERTY()
@@ -94,10 +88,7 @@ namespace sw
         PROPERTY()
         int32 _endMinute{ 0 };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 일정 시스템 전체입니다. */
     REFLECT()
     struct SW_GAME_API ScheduleSaveState

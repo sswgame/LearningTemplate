@@ -5,11 +5,13 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/String/Name/hashed_string.h"
 
+#include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Rendering/Graphics/Canvas/CanvasPainter.h"
 #include "Engine/UI/Accessibility/AccessibleInfo.h"
 #include "Engine/UI/Style/UIWidgetSkin.h"
 #include "Engine/UI/WidgetTree/UIReply.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
 #include "Foundation/Reflection/TypeInfo.h"
 
 namespace sw
@@ -21,35 +23,60 @@ namespace sw
             /** @brief 한 단계를 정하지 않았을 때의 범위 비율입니다. */
             static constexpr float32 kDefaultStepFraction = 0.05f;
 
-            // 칸마다 무효화 한 줄 — 세터와 바인딩이 함께 읽는다(값 · 범위 · 색은 그리기만 바뀐다).
-            static constexpr uint32              kPaintDirty               = WidgetDirty::kPaint;
-            static constexpr WidgetPropertyDirty kArrSliderBoundProperty[] = {
-                {   "_value", kPaintDirty},
-                {"_minValue", kPaintDirty},
-                {"_maxValue", kPaintDirty},
-                {    "_step", kPaintDirty}
-            };
-            static constexpr WidgetPropertyDirty kArrProgressBoundProperty[] = {
-                {        "_percent", kPaintDirty},
-                {      "_fillColor", kPaintDirty},
-                {"_backgroundColor", kPaintDirty}
-            };
+            /** @brief 값 · 범위 · 색은 그리기만 바뀝니다. 세터와 칸 표가 함께 읽는다. */
+            static constexpr uint32 kPaintDirty = WidgetDirty::kPaint;
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
+    struct SliderWidget::BoundProperty
+    {
+        static constexpr WidgetPropertyDirty kArrRow[] = {
+            {SW_PROPERTY_NAME_TEXT( SliderWidget,    _value ), SliderWidgetInternal::kPaintDirty},
+            {SW_PROPERTY_NAME_TEXT( SliderWidget, _minValue ), SliderWidgetInternal::kPaintDirty},
+            {SW_PROPERTY_NAME_TEXT( SliderWidget, _maxValue ), SliderWidgetInternal::kPaintDirty},
+            {SW_PROPERTY_NAME_TEXT( SliderWidget,     _step ), SliderWidgetInternal::kPaintDirty}
+        };
+    };
+
+    struct ProgressBarWidget::BoundProperty
+    {
+        static constexpr WidgetPropertyDirty kArrRow[] = {
+            {SW_PROPERTY_NAME_TEXT( ProgressBarWidget,         _percent ), SliderWidgetInternal::kPaintDirty},
+            {SW_PROPERTY_NAME_TEXT( ProgressBarWidget,       _fillColor ), SliderWidgetInternal::kPaintDirty},
+            {SW_PROPERTY_NAME_TEXT( ProgressBarWidget, _backgroundColor ), SliderWidgetInternal::kPaintDirty}
+        };
+    };
+
     SliderWidget::SliderWidget()
         : Widget{}
         , _onValueChanged{}
-        , _trackColor{ UIWidgetSkin::get()._slider._trackColor }
-        , _fillColor{ UIWidgetSkin::get()._slider._fillColor }
-        , _thumbColor{ UIWidgetSkin::get()._slider._thumbColor }
+        , _trackColor{ engine::getSubsystem<UIWidgetSkinSubsystem>().acquireSkin()._slider._trackColor }
+        , _fillColor{ engine::getSubsystem<UIWidgetSkinSubsystem>().acquireSkin()._slider._fillColor }
+        , _thumbColor{ engine::getSubsystem<UIWidgetSkinSubsystem>().acquireSkin()._slider._thumbColor }
     {
     }
 
     SliderWidget::~SliderWidget() = default;
+
+    const PropertyName& SliderWidget::getValuePropertyName()
+    {
+        return SW_PROPERTY_NAME( SliderWidget, _value );
+    }
+
+    const PropertyName& SliderWidget::getMinValuePropertyName()
+    {
+        return SW_PROPERTY_NAME( SliderWidget, _minValue );
+    }
+
+    const PropertyName& SliderWidget::getMaxValuePropertyName()
+    {
+        return SW_PROPERTY_NAME( SliderWidget, _maxValue );
+    }
+
+    const PropertyName& SliderWidget::getStepPropertyName()
+    {
+        return SW_PROPERTY_NAME( SliderWidget, _step );
+    }
 
     void SliderWidget::setRange( float32 minValue, float32 maxValue, float32 step )
     {
@@ -79,7 +106,7 @@ namespace sw
         const float32 previous = _value;
         setValue( value );
         if ( _value != previous )
-            notifyValueEdited( "_value" );
+            notifyValueEdited( getValuePropertyName() );
     }
 
     void SliderWidget::synchronizeProperties()
@@ -93,7 +120,7 @@ namespace sw
 
     void SliderWidget::onBoundPropertyChanged( const PropertyInfo& property )
     {
-        const WidgetPropertyDirty* pRow = findBoundPropertyDirty( SliderWidgetInternal::kArrSliderBoundProperty, property );
+        const WidgetPropertyDirty* pRow = findBoundPropertyDirty( BoundProperty::kArrRow, property );
         if ( pRow != nullptr )
         {
             invalidate( pRow->_dirtyReason );
@@ -118,7 +145,7 @@ namespace sw
         float2 local{};
         if ( getGeometry().inverseTransformPoint( screenPoint, local ) == false )
             return _value;
-        const float32 thumbSize = UIWidgetSkin::get()._slider._thumbSize;
+        const float32 thumbSize = engine::getSubsystem<UIWidgetSkinSubsystem>().acquireSkin()._slider._thumbSize;
         const float32 usable    = MathUtil::max( 1.0f, getGeometry()._size._x - thumbSize );
         float32       fraction  = MathUtil::saturate( ( local._x - thumbSize * 0.5f ) / usable );
         if ( isRightToLeft() )
@@ -178,12 +205,12 @@ namespace sw
 
     float2 SliderWidget::computeDesiredSize( const UILayoutContext& /*context*/, const float2& /*availableSize*/ ) const
     {
-        return UIWidgetSkin::get()._slider._size;
+        return engine::getSubsystem<UIWidgetSkinSubsystem>().acquireSkin()._slider._size;
     }
 
     void SliderWidget::paint( CanvasPainter& painter, const UIPaintContext& /*context*/ ) const
     {
-        const UIWidgetSkin::Slider& skin     = UIWidgetSkin::get()._slider;
+        const UIWidgetSkin::Slider& skin     = engine::getSubsystem<UIWidgetSkinSubsystem>().acquireSkin()._slider;
         const float2&               size     = getGeometry()._size;
         const bool                  bOn      = isEnabledInHierarchy();
         const float32               half     = skin._thumbSize * 0.5f;
@@ -213,8 +240,8 @@ namespace sw
 
     ProgressBarWidget::ProgressBarWidget()
         : Widget{}
-        , _fillColor{ UIWidgetSkin::get()._progressBar._fillColor }
-        , _backgroundColor{ UIWidgetSkin::get()._progressBar._backgroundColor }
+        , _fillColor{ engine::getSubsystem<UIWidgetSkinSubsystem>().acquireSkin()._progressBar._fillColor }
+        , _backgroundColor{ engine::getSubsystem<UIWidgetSkinSubsystem>().acquireSkin()._progressBar._backgroundColor }
     {
     }
 
@@ -237,7 +264,7 @@ namespace sw
 
     void ProgressBarWidget::onBoundPropertyChanged( const PropertyInfo& property )
     {
-        const WidgetPropertyDirty* pRow = findBoundPropertyDirty( SliderWidgetInternal::kArrProgressBoundProperty, property );
+        const WidgetPropertyDirty* pRow = findBoundPropertyDirty( BoundProperty::kArrRow, property );
         if ( pRow != nullptr )
         {
             invalidate( pRow->_dirtyReason );
@@ -264,13 +291,13 @@ namespace sw
 
     float2 ProgressBarWidget::computeDesiredSize( const UILayoutContext& /*context*/, const float2& /*availableSize*/ ) const
     {
-        return UIWidgetSkin::get()._progressBar._size;
+        return engine::getSubsystem<UIWidgetSkinSubsystem>().acquireSkin()._progressBar._size;
     }
 
     void ProgressBarWidget::paint( CanvasPainter& painter, const UIPaintContext& /*context*/ ) const
     {
         const float2& size   = getGeometry()._size;
-        const float32 radius = MathUtil::min( UIWidgetSkin::get()._progressBar._cornerRadius, size._y * 0.5f );
+        const float32 radius = MathUtil::min( engine::getSubsystem<UIWidgetSkinSubsystem>().acquireSkin()._progressBar._cornerRadius, size._y * 0.5f );
         CanvasBrush   background{};
         background._color        = _backgroundColor;
         background._cornerRadius = float4{ radius, radius, radius, radius };
@@ -283,10 +310,7 @@ namespace sw
         fill._color      = _fillColor;
         painter.fillRect( float2{ isRightToLeft() ? size._x - fillWidth : 0.0f, 0.0f }, float2{ fillWidth, size._y }, fill );
     }
-} // namespace sw
 
-namespace sw
-{
     void SliderWidget::describeAccessible( AccessibleInfo& outInfo )
     {
         outInfo._role       = AccessibleRole::Slider;

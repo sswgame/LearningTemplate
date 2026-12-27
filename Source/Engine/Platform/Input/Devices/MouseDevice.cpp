@@ -8,7 +8,8 @@
 namespace sw
 {
     MouseDevice::MouseDevice()
-        : _buttons{}
+        : _hiddenFrame{}
+        , _buttons{}
         , _mouse{}
         , _previousMouse{}
         , _delta{}
@@ -137,6 +138,33 @@ namespace sw
         _mouseWheelHorizontalDelta = 0.0f;
     }
 
+    void MouseDevice::hideFrameEdges()
+    {
+        _hiddenFrame = HiddenFrame{ _buttons, _delta, _rawDelta, _smoothDelta, _mouseWheelDelta, _mouseWheelHorizontalDelta, _bRawMotionThisFrame, _bPointerEntered, _bPointerLeft };
+        _buttons.clearEdges();
+        _delta                     = int2{};
+        _rawDelta                  = float2{};
+        _smoothDelta               = float2{};
+        _mouseWheelDelta           = 0.0f;
+        _mouseWheelHorizontalDelta = 0.0f;
+        _bRawMotionThisFrame       = SW_FALSE;
+        _bPointerEntered           = SW_FALSE;
+        _bPointerLeft              = SW_FALSE;
+    }
+
+    void MouseDevice::restoreFrameEdges()
+    {
+        _buttons                   = _hiddenFrame._buttons;
+        _delta                     = _hiddenFrame._delta;
+        _rawDelta                  = _hiddenFrame._rawDelta;
+        _smoothDelta               = _hiddenFrame._smoothDelta;
+        _mouseWheelDelta           = _hiddenFrame._wheel;
+        _mouseWheelHorizontalDelta = _hiddenFrame._wheelHorizontal;
+        _bRawMotionThisFrame       = _hiddenFrame._bRawMotionThisFrame;
+        _bPointerEntered           = _hiddenFrame._bPointerEntered;
+        _bPointerLeft              = _hiddenFrame._bPointerLeft;
+    }
+
     bool MouseDevice::isControlDown( uint16 controlIndex ) const
     {
         if ( controlIndex >= kButtonCount )
@@ -214,7 +242,14 @@ namespace sw
     TouchDevice::TouchDevice()
         : _arrPosition{}
         , _pointers{}
+        , _hiddenPointers{}
     {
+    }
+
+    void TouchDevice::hideFrameEdges()
+    {
+        _hiddenPointers = _pointers;
+        _pointers.clearEdges();
     }
 
     void TouchDevice::poll( [[maybe_unused]] float32 deltaTime )

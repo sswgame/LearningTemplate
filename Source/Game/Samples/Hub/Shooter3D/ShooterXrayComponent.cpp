@@ -29,10 +29,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     ShooterXrayComponent::ShooterXrayComponent( GameObject& owner )
         : GameComponent{ owner }
     {
@@ -73,10 +70,10 @@ namespace sw
         const size_t              index   = static_cast<size_t>( _wantedHit );
         if ( index >= listHit.size() || listHit[index]._listBoneSegment.empty() )
             return;
-        show( *pManager, listHit[index], pKillcam->getSettings()._hitHold );
+        show( *pManager, listHit[index], pKillcam->getPlayingShot().getDirection(), pKillcam->getSettings()._hitHold );
     }
 
-    void ShooterXrayComponent::show( GameObjectManager& manager, const KillcamHit& hit, Duration lifetime )
+    void ShooterXrayComponent::show( GameObjectManager& manager, const KillcamHit& hit, const float3& direction, Duration lifetime )
     {
         using Internal                      = ShooterXrayComponentInternal;
         ShooterGameModeComponent* pGameMode = findMutableGameMode<ShooterGameModeComponent>( manager );
@@ -89,13 +86,14 @@ namespace sw
             _hiddenBody = hit._target;
         }
         const vector<float3>& listPoint = hit._listBoneSegment;
+        const float3          exit      = hit._position + direction * _breakDepth;
         for ( size_t index = 0; index + 1 < listPoint.size(); index += 2 )
         {
             const float3& from = listPoint[index];
             const float3& to   = listPoint[index + 1];
             if ( float3::getDistance( from, to ) < Internal::kMinBoneLength )
                 continue;
-            const bool bBroken = isBroken( hit._position, from, to, _breakRadius );
+            const bool bBroken = isBroken( hit._position, exit, from, to, _breakRadius );
             pGameMode->spawnTracer( from, to, _boneWidth, bBroken ? _brokenColor : _boneColor, lifetime );
             ++_boneCount;
             _brokenCount += bBroken ? 1 : 0;

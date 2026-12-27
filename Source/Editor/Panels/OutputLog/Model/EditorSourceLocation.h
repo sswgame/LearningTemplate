@@ -56,10 +56,7 @@ namespace sw::editor
          */
         [[nodiscard]] static bool openInIDE( const EditorSourceLocation& location );
     };
-} // namespace sw::editor
 
-namespace sw::editor
-{
     /**
      * @class EditorLogTagFilter
      * @brief 출력 로그의 태그(로거 카테고리) 중 숨긴 것을 보관합니다. 태그는 대소문자를 구분하지 않습니다.

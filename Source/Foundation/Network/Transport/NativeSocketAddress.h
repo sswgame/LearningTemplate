@@ -18,8 +18,6 @@
     #error "Unsupported platform"
 #endif
 
-#include <cstring>
-
 namespace sw
 {
     /** @struct NativeSocketAddress @brief OS 소켓 주소 하나입니다(보낼 · 묶을 주소). 파일 머리말 참고. */
@@ -43,14 +41,14 @@ namespace sw
                 sockaddr_in6& ipv6 = reinterpret_cast<sockaddr_in6&>( native._storage );
                 ipv6.sin6_family   = AF_INET6;
                 ipv6.sin6_port     = htons( address._port );
-                std::memcpy( &ipv6.sin6_addr, address._arrByte, NetAddress::kByteCount );
+                Memory::copy( &ipv6.sin6_addr, address._arrByte, NetAddress::kByteCount );
                 native._length = static_cast<int32>( sizeof( sockaddr_in6 ) );
                 return native;
             }
             sockaddr_in& ipv4 = reinterpret_cast<sockaddr_in&>( native._storage );
             ipv4.sin_family   = AF_INET;
             ipv4.sin_port     = htons( address._port );
-            std::memcpy( &ipv4.sin_addr, address._arrByte, 4 ); // 바이트가 이미 네트워크 순서다
+            Memory::copy( &ipv4.sin_addr, address._arrByte, 4 ); // 바이트가 이미 네트워크 순서다
             native._length = static_cast<int32>( sizeof( sockaddr_in ) );
             return native;
         }
@@ -62,14 +60,14 @@ namespace sw
             {
                 const sockaddr_in6& ipv6 = reinterpret_cast<const sockaddr_in6&>( native );
                 uint8               arrByte[NetAddress::kByteCount];
-                std::memcpy( arrByte, &ipv6.sin6_addr, NetAddress::kByteCount );
+                Memory::copy( arrByte, &ipv6.sin6_addr, NetAddress::kByteCount );
                 return NetAddress::makeIpv6( arrByte, ntohs( ipv6.sin6_port ) ).toUnmapped();
             }
             if ( native.ss_family == AF_INET )
             {
                 const sockaddr_in& ipv4 = reinterpret_cast<const sockaddr_in&>( native );
                 uint8              arrOctet[4];
-                std::memcpy( arrOctet, &ipv4.sin_addr, 4 );
+                Memory::copy( arrOctet, &ipv4.sin_addr, 4 );
                 return NetAddress::make( arrOctet[0], arrOctet[1], arrOctet[2], arrOctet[3], ntohs( ipv4.sin_port ) );
             }
             return NetAddress{};

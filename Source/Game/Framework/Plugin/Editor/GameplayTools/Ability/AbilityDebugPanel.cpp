@@ -70,9 +70,9 @@ namespace sw::editor
     {
         if ( _state._bHasScene == SW_FALSE )
             return;
-        const utf8*           pPreview = _state._targetName.empty() == false ? _state._targetName.c_str() : SW_LOCKEY( "EdAbilityDebug", "PickTarget" );
-        const EditorMenuScope combo    = EditorWidgets::beginCombo( "##AbilityTarget", pPreview );
-        EditorAutomationMarks::record( "abilityDebug.target" );
+        const utf8*            pPreview = _state._targetName.empty() == false ? _state._targetName.c_str() : SW_LOCKEY( "EdAbilityDebug", "PickTarget" );
+        const ScopedEditorMenu combo    = EditorWidgets::beginCombo( "##AbilityTarget", pPreview );
+        EditorAutomationTags::record( "abilityDebug.target" );
         if ( combo.isOpen() == false )
             return;
 
@@ -82,11 +82,11 @@ namespace sw::editor
         for ( const AbilityDebugCandidate& candidate : _listCandidate )
         {
             {
-                const EditorIDScope idScope( static_cast<int32>( candidate._objectID ) );
+                const ScopedEditorID idScope( static_cast<int32>( candidate._objectID ) );
                 if ( EditorWidgets::drawSelectable( { candidate._name.c_str(), candidate._bCurrent != SW_FALSE } ) )
                     _viewModel.pickTarget( candidate._handle );
             }
-            EditorAutomationMarks::recordFormat( "abilityDebug.candidate.%#", candidate._name ); // 시나리오가 대상을 고른다(펼칠 때만 그려진다)
+            EditorAutomationTags::recordFormat( "abilityDebug.candidate.%#", candidate._name ); // 시나리오가 대상을 고른다(펼칠 때만 그려진다)
         }
     }
 
@@ -116,11 +116,11 @@ namespace sw::editor
     {
         constexpr ImGuiTableFlags kTableFlags = ImGuiTableFlags_Borders | ImGuiTableFlags_RowBg | ImGuiTableFlags_SizingStretchProp;
 
-        if ( const EditorTreeNodeScope section = EditorWidgets::drawTreeNode( { EditorTreeNodeShape::Header, SW_LOCKEY( "EdAbilityDebug", "SectionAttributes" ), EditorTreeNodeFlags::DefaultOpen } ) )
+        if ( const ScopedEditorTreeNode section = EditorWidgets::drawTreeNode( { EditorTreeNodeKind::Header, SW_LOCKEY( "EdAbilityDebug", "SectionAttributes" ), EditorTreeNodeFlags::DefaultOpen } ) )
         {
-            if ( const EditorTableScope table = EditorWidgets::beginHeaderTable( "##Attributes",
-                                                                                 { { SW_LOCKEY( "EdAbilityDebug", "ColumnName" ) }, { SW_LOCKEY( "EdAbilityDebug", "ColumnBase" ) }, { SW_LOCKEY( "EdAbilityDebug", "ColumnCurrent" ) } },
-                                                                                 kTableFlags ) )
+            if ( const ScopedEditorTable table = EditorWidgets::beginHeaderTable( "##Attributes",
+                                                                                  { { SW_LOCKEY( "EdAbilityDebug", "ColumnName" ) }, { SW_LOCKEY( "EdAbilityDebug", "ColumnBase" ) }, { SW_LOCKEY( "EdAbilityDebug", "ColumnCurrent" ) } },
+                                                                                  kTableFlags ) )
             {
                 for ( const AbilityDebugAttributeRow& row : _state._snapshot._listAttribute )
                 {
@@ -135,14 +135,14 @@ namespace sw::editor
             }
         }
 
-        if ( const EditorTreeNodeScope section = EditorWidgets::drawTreeNode( { EditorTreeNodeShape::Header, SW_LOCKEY( "EdAbilityDebug", "SectionEffects" ), EditorTreeNodeFlags::DefaultOpen } ) )
+        if ( const ScopedEditorTreeNode section = EditorWidgets::drawTreeNode( { EditorTreeNodeKind::Header, SW_LOCKEY( "EdAbilityDebug", "SectionEffects" ), EditorTreeNodeFlags::DefaultOpen } ) )
         {
-            if ( const EditorTableScope table = EditorWidgets::beginHeaderTable( "##Effects",
-                                                                                 { { SW_LOCKEY( "EdAbilityDebug", "ColumnName" ) },
-                                                                                   { SW_LOCKEY( "EdAbilityDebug", "ColumnRemaining" ) },
-                                                                                   { SW_LOCKEY( "EdAbilityDebug", "ColumnStacks" ) },
-                                                                                   { SW_LOCKEY( "EdAbilityDebug", "ColumnSource" ) } },
-                                                                                 kTableFlags ) )
+            if ( const ScopedEditorTable table = EditorWidgets::beginHeaderTable( "##Effects",
+                                                                                  { { SW_LOCKEY( "EdAbilityDebug", "ColumnName" ) },
+                                                                                    { SW_LOCKEY( "EdAbilityDebug", "ColumnRemaining" ) },
+                                                                                    { SW_LOCKEY( "EdAbilityDebug", "ColumnStacks" ) },
+                                                                                    { SW_LOCKEY( "EdAbilityDebug", "ColumnSource" ) } },
+                                                                                  kTableFlags ) )
             {
                 for ( const AbilityDebugEffectRow& row : _state._snapshot._listEffect )
                 {
@@ -162,9 +162,9 @@ namespace sw::editor
             }
         }
 
-        if ( const EditorTreeNodeScope section = EditorWidgets::drawTreeNode( { EditorTreeNodeShape::Header, SW_LOCKEY( "EdAbilityDebug", "SectionTags" ), EditorTreeNodeFlags::DefaultOpen } ) )
+        if ( const ScopedEditorTreeNode section = EditorWidgets::drawTreeNode( { EditorTreeNodeKind::Header, SW_LOCKEY( "EdAbilityDebug", "SectionTags" ), EditorTreeNodeFlags::DefaultOpen } ) )
         {
-            if ( const EditorTableScope table = EditorWidgets::beginHeaderTable( "##Tags", { { SW_LOCKEY( "EdAbilityDebug", "ColumnTag" ) }, { SW_LOCKEY( "EdAbilityDebug", "ColumnCount" ) } }, kTableFlags ) )
+            if ( const ScopedEditorTable table = EditorWidgets::beginHeaderTable( "##Tags", { { SW_LOCKEY( "EdAbilityDebug", "ColumnTag" ) }, { SW_LOCKEY( "EdAbilityDebug", "ColumnCount" ) } }, kTableFlags ) )
             {
                 for ( const AbilityDebugTagRow& row : _state._snapshot._listTag )
                 {
@@ -177,11 +177,11 @@ namespace sw::editor
             }
         }
 
-        if ( const EditorTreeNodeScope section = EditorWidgets::drawTreeNode( { EditorTreeNodeShape::Header, SW_LOCKEY( "EdAbilityDebug", "SectionAbilities" ), EditorTreeNodeFlags::DefaultOpen } ) )
+        if ( const ScopedEditorTreeNode section = EditorWidgets::drawTreeNode( { EditorTreeNodeKind::Header, SW_LOCKEY( "EdAbilityDebug", "SectionAbilities" ), EditorTreeNodeFlags::DefaultOpen } ) )
         {
-            if ( const EditorTableScope table = EditorWidgets::beginHeaderTable( "##Abilities",
-                                                                                 { { SW_LOCKEY( "EdAbilityDebug", "ColumnName" ) }, { SW_LOCKEY( "EdAbilityDebug", "ColumnActive" ) }, { SW_LOCKEY( "EdAbilityDebug", "ColumnCooldown" ) } },
-                                                                                 kTableFlags ) )
+            if ( const ScopedEditorTable table = EditorWidgets::beginHeaderTable( "##Abilities",
+                                                                                  { { SW_LOCKEY( "EdAbilityDebug", "ColumnName" ) }, { SW_LOCKEY( "EdAbilityDebug", "ColumnActive" ) }, { SW_LOCKEY( "EdAbilityDebug", "ColumnCooldown" ) } },
+                                                                                  kTableFlags ) )
             {
                 for ( const AbilityDebugAbilityRow& row : _state._snapshot._listAbility )
                 {
@@ -200,19 +200,19 @@ namespace sw::editor
         }
 
         // 최근 적용 · 거부(까닭) · 제거(원인) — 늦은 것부터. 거부만 상태 색이다(까닭이 글에 있어 색만으로 말하지 않는다).
-        if ( const EditorTreeNodeScope section = EditorWidgets::drawTreeNode( { EditorTreeNodeShape::Header, SW_LOCKEY( "EdAbilityDebug", "SectionLog" ), EditorTreeNodeFlags::DefaultOpen } ) )
+        if ( const ScopedEditorTreeNode section = EditorWidgets::drawTreeNode( { EditorTreeNodeKind::Header, SW_LOCKEY( "EdAbilityDebug", "SectionLog" ), EditorTreeNodeFlags::DefaultOpen } ) )
         {
-            EditorAutomationMarks::record( "abilityDebug.log" );
+            EditorAutomationTags::record( "abilityDebug.log" );
             if ( _state._snapshot._listLog.empty() )
             {
                 EditorWidgets::drawEmptyHint( SW_LOCKEY( "EdAbilityDebug", "HintNoLog" ) );
             }
-            else if ( const EditorTableScope table = EditorWidgets::beginHeaderTable( "##EffectLog",
-                                                                                      { { SW_LOCKEY( "EdAbilityDebug", "ColumnTime" ) },
-                                                                                        { SW_LOCKEY( "EdAbilityDebug", "ColumnEvent" ) },
-                                                                                        { SW_LOCKEY( "EdAbilityDebug", "ColumnName" ) },
-                                                                                        { SW_LOCKEY( "EdAbilityDebug", "ColumnSource" ) } },
-                                                                                      kTableFlags ) )
+            else if ( const ScopedEditorTable table = EditorWidgets::beginHeaderTable( "##EffectLog",
+                                                                                       { { SW_LOCKEY( "EdAbilityDebug", "ColumnTime" ) },
+                                                                                         { SW_LOCKEY( "EdAbilityDebug", "ColumnEvent" ) },
+                                                                                         { SW_LOCKEY( "EdAbilityDebug", "ColumnName" ) },
+                                                                                         { SW_LOCKEY( "EdAbilityDebug", "ColumnSource" ) } },
+                                                                                       kTableFlags ) )
             {
                 for ( const AbilityDebugLogRow& row : _state._snapshot._listLog )
                 {

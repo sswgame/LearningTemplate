@@ -4,22 +4,24 @@
  * @details XML 형식은 다음과 같다.
  * @code
  *     <MonsterCatalog>
- *       <Monster id="boss" name="Boss" archetype="RangedShooter" prefab="guid:...">
+ *       <Combatant abilitySet="ActionCombat.Combatant"/>
+ *       <Monster id="boss" name="Boss" archetype="RangedShooter" prefab="guid:..." drop="exp:10 gold:5">
  *         <Stats hp="220" maxHP="220" atk="12" def="16" speed="0.9" radius="0.7" invincibility="0"/>
  *         <AI coolTime="1.6" firstDelay="1.2"/>
  *         <Shot angle="0" projectile="boss_orb"/>
  *         <Shot angle="90" projectile="boss_orb_slow"/>
- *         <Drop exp="10" gold="5"/>
  *       </Monster>
+ *       <Monster id="warden" name="Warden" pattern="warden"> ... </Monster>
+ *       <Pattern id="warden" start="stalk"><State id="stalk" frames="90" next="lunge" moveX="0.5"/><State id="lunge" frames="20" next="stalk" moveX="1" attack="true"/></Pattern>
  *     </MonsterCatalog>
  * @endcode
+ *          `<Pattern>` 은 적 · 우두머리의 패턴(`AIPatternDef`)이고 `<Monster pattern>` 이 가리킨다. 패턴이 있는 종은 액션 룸이 걷기 · 쏘기 · 닿은 피해를 패턴으로 돌린다(`ActionCombatRoom`).
  */
 #pragma once
 #include "Core/Base/Duration.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
-#include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
 #include "Core/Math/Radians.h"
 #include "Core/String/Name/hashed_string.h"
@@ -34,12 +36,14 @@
 
 #include "Game/Framework/Runtime/Base/GameData/GameCatalog.h"
 #include "Game/Framework/Runtime/Base/GameData/XMLCatalog.h"
+#include "Game/Framework/Runtime/Character/AI/AIPatternDef.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {
     class AbilitySystemComponent;
+    struct AbilitySetDef;
     struct ProjectileDef;
     class XMLNode;
 
@@ -50,12 +54,9 @@ namespace sw
         MeleePatrol = 0,
         RangedShooter,
         FlyingPursuer,
-        ChargerRush
+        ChargerRush,
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 몬스터가 한 번 쏠 때 나가는 탄 하나입니다. 한 번에 여러 발을 쏘려면 `MonsterDef::_listShot` 에 여러 개를 적습니다(겨냥한 한 발과 옆으로 한 발 같은 패턴).
      * @details *.monsters.xml 의 `<Shot angle="90" projectile="boss_orb"/>` 한 줄에 해당한다. 쏘는 법(각도)만 여기 두고, 탄속 · 수명 · 반지름 · 피해는 탄 정의
@@ -71,10 +72,7 @@ namespace sw
         PROPERTY( Name = "projectile", Required )
         CatalogKey<ProjectileDef> _projectileID{}; ///< 탄 정의 id(`ProjectileCatalog`). 액션 룸은 수명이나 사거리가 있는 탄만 받는다(벽이 없는 방에서 영원히 남지 않게)
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 몬스터 한 종의 기본 스탯입니다(`<Stats>`). `applyTo` 가 오브젝트의 어빌리티 시스템(전투 세트)에 그대로 옮깁니다.
      * @details 단위는 월드 단위다. 거리는 m, 속도는 m/s, 시간은 s 이다. 이동 속도의 상한은 50 m/s 다 —
@@ -107,10 +105,7 @@ namespace sw
          */
         [[nodiscard]] bool applyTo( AbilitySystemComponent& abilities, const hashed_string& setID ) const;
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 몬스터 한 종의 사격 시간 수치입니다(`<AI>`). 시간은 s 입니다.
      * @details 순찰 · 감지 · 공격 거리와 탄 프리팹 칸은 읽기만 하고 액션 룸이 쓰지 않아 지웠다(적은 데이터도 없었다). 액션 룸의 적은 언제나 플레이어를 쫓는다 — 거리 판정이 생기면 그때 칸을 둔다.
@@ -125,10 +120,19 @@ namespace sw
         PROPERTY( Name = "firstDelay", Min = 0.0, Units = s )
         Duration _firstAttackDelay{}; ///< 나타나서 첫 공격까지의 시간
     };
-} // namespace sw
 
-namespace sw
-{
+    /** @brief 처치 보상 하나입니다(`<Monster drop="exp:10 gold:5">` 의 한 낱말). 보상 종류를 코드가 정하지 않는다 — 소울, 탄약, 파편을 주는 게임도 이 킷을 쓴다. */
+    REFLECT()
+    struct MonsterDropDef
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Required )
+        hashed_string _rewardID{};
+        PROPERTY( Required, Min = 0 )
+        int32 _amount{ 0 };
+    };
+
     /**
      * @brief 몬스터 한 종의 데이터 정의입니다(이름과 행동 유형, 스탯, AI, 사격, 드롭 보상).
      * @details 스탯(`_stats`)과 AI(`_ai`)는 각자의 스키마로 읽는다 — 원소 하나가 스키마 하나다(언리얼 DataTable 행의 하위 구조체 자리).
@@ -145,6 +149,9 @@ namespace sw
         string _name{};
         PROPERTY()
         MonsterArchetype _archetype{ MonsterArchetype::MeleePatrol };
+        /// @brief 같은 표의 `<Pattern>` id 입니다. 적으면 액션 룸이 걷기 · 쏘기 · 닿은 피해를 패턴으로 돌리고 `archetype` 과 `<AI>` 는 쓰지 않는다. 비면 `archetype` 대로다
+        PROPERTY( Name = "pattern" )
+        hashed_string _patternID{};
 
         MonsterStatsDef        _stats{};    ///< `<Stats>`
         MonsterAIDef           _ai{};       ///< `<AI>`
@@ -154,24 +161,32 @@ namespace sw
         PROPERTY( Name = "prefab" )
         AssetRef<PrefabAsset> _prefab{};
 
-        /**
-         * @brief 처치 보상입니다(보상 이름과 수량).
-         * @details 보상 종류를 코드가 정하지 않는다. 소울, 탄약, 파편을 주는 게임도 이 킷을 쓴다.
-         *          `<Drop exp="10" gold="5" souls="3"/>` 처럼 속성 이름이 곧 보상 이름이다.
-         */
-        unordered_map<hashed_string, int32> _mapDrop{};
+        /** @brief 처치 보상입니다. 적은 차례대로 줍니다. */
+        PROPERTY( Name = "drop" )
+        vector<MonsterDropDef> _listDrop{};
 
-        /** @brief 보상 수량을 찾습니다. 적지 않은 보상은 주지 않으므로 0 입니다. */
+        /** @brief 보상 수량의 합입니다. 적지 않은 보상은 주지 않으므로 0 입니다. */
         int32 getDrop( const hashed_string& rewardID ) const
         {
-            const auto mapIter = _mapDrop.find( rewardID );
-            return mapIter != _mapDrop.end() ? mapIter->second : 0;
+            int32 amount = 0;
+            for ( const MonsterDropDef& drop : _listDrop )
+            {
+                amount += drop._rewardID == rewardID ? drop._amount : 0;
+            }
+            return amount;
         }
     };
-} // namespace sw
 
-namespace sw
-{
+    /** @brief 게임 기능 ActionCombat 가 받는 이름 `Combatant` 의 오브젝트에 주는 것입니다(`<Combatant>`). 그 기능을 켜는 미니게임의 표는 반드시 적습니다. */
+    REFLECT()
+    struct MonsterCombatantDef
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Required )
+        CatalogKey<AbilitySetDef> _abilitySet{}; ///< 체력을 쥐는 어빌리티 세트(게임의 어빌리티 카탈로그)
+    };
+
     /** @brief *.monsters.xml 몬스터 데이터 카탈로그 서비스입니다. 순서는 읽은 순서다(`GameCatalog::getAll`). */
     class SW_KIT_API MonsterCatalog : public GameCatalog<MonsterDef, XMLCatalog<MonsterCatalog>>
     {
@@ -179,20 +194,25 @@ namespace sw
 
     public:
         /** @brief 데이터 종류 이름입니다. 액션 룸이 게임 서비스로 찾으므로 게임은 `GameInstance::loadRequiredCatalog` 로 팩의 `*.monsters.xml` 을 건다(탄 `ProjectileCatalog` 와 같은 길). */
-        static constexpr const utf8* kDataKind = "MonsterCatalog";
+        static constexpr const utf8* kDataKind = "monsters";
         /** @brief 이 에셋 종류의 접미사입니다(종류 표 `AssetTypeRegistry`). 타입 있는 참조 `AssetRef<MonsterCatalog>` 가 접미사로 가른다. */
         static constexpr AssetSuffix kArrAssetSuffix[] = {
             { ".monsters.xml", AssetSuffixRole::Plain },
         };
         /** @brief 이 에셋 종류입니다(등록은 `MonsterCatalog.cpp` 의 줄이 로더를 더한다). 팩의 `*.monsters.xml` 은 경로 규칙으로 가른다(게임의 필수 데이터). */
-        static constexpr AssetTypeDef kAssetType =
-            AssetTypeDef{ kDataKind, kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} }.withPackDeclaration();
+        static constexpr AssetTypeDesc kAssetType =
+            AssetTypeDesc{ kDataKind, kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} }.withPackDeclaration();
 
         MonsterCatalog() = default;
 
         MonsterCatalog( const MonsterCatalog& )            = delete;
         MonsterCatalog& operator=( const MonsterCatalog& ) = delete;
         MonsterCatalog& operator=( MonsterCatalog&& )      = default; ///< 카탈로그 읽기가 새 카탈로그에 읽어 옮긴다(`XMLCatalog`)
+
+        /** @brief 허수아비 · 부서지는 소품에 주는 것(`<Combatant>`)입니다. 적지 않았으면 nullptr 입니다. */
+        const MonsterCombatantDef* findCombatant() const { return _combatant._abilitySet.empty() ? nullptr : &_combatant; }
+        /** @brief 표의 패턴(`<Pattern>`) 전부입니다. 액션 룸이 싸움을 열 때 사본을 떠 두뇌(`AIPatternBrain`)에 빌려 준다. */
+        const GameCatalog<AIPatternDef>& getPatternCatalog() const { return _patternCatalog; }
 
     private:
         static constexpr const utf8* kXMLRootName = "MonsterCatalog"; ///< 루트 원소(`XMLCatalog`)
@@ -208,6 +228,13 @@ namespace sw
          * @return 오류가 없으면 true 이고 카탈로그에 더합니다. 오류면 더하지 않습니다(모르는 archetype · 범위 밖 속도 포함).
          */
         [[nodiscard]] bool loadMonster( const XMLNode& node, ValidationContext& context );
+        [[nodiscard]] bool loadPattern( const XMLNode& node, ValidationContext& context );
+        /** @brief 패턴이 쏘는데(`fire`) 그 패턴을 쓰는 종에 `<Shot>` 이 없으면 오류를 적고 false 입니다. 없는 패턴 id 는 참조 표(`data_catalog_references.xml`)가 본다. */
+        [[nodiscard]] bool validatePatternShots( ValidationContext& context ) const;
+
+    private:
+        MonsterCombatantDef       _combatant{};
+        GameCatalog<AIPatternDef> _patternCatalog{};
     };
 
     /** @brief 공유 캐시는 이 카탈로그의 .cpp 가 인스턴스화합니다. 쓰는 쪽은 사본을 읽지 않고 `SharedAssetCache<MonsterCatalog>::acquire` 로 한 벌을 받습니다. */

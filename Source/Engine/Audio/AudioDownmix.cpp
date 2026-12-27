@@ -52,10 +52,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     bool AudioDownmix::makeForSpeakers( const uint32* pSpeakerBit, uint32 channelCount, AudioDownmix& outDownmix )
     {
         if ( AudioDownmixInternal::validateChannelCount( channelCount ) == false || pSpeakerBit == nullptr )

@@ -1,0 +1,384 @@
+{
+    "_comment": "C++ 와 파이썬이 JSON · XML 로 주고받는 칸 이름의 정본(테스트 보고는 AutomationReportKeys.json). `_keys` 는 C++ 가 손으로 쓰는 키다(configure 가 sw/config/ScriptReadKeys.gen.h 의 상수로 옮긴다). `_members` 는 리플렉션 직렬화가 멤버 이름 그대로 쓰는 칸이다. 선언 헤더마다 sw/config/ScriptReadMembers/<헤더 줄기>.gen.h 를 내고 `source` 의 .cpp 가 그것을 include 해, C++ 에서 멤버 이름을 바꾸면 그 .cpp 의 컴파일이 멈춘다. 파이썬은 Scripts/common/key_tables.py 로 읽는다.",
+    "_keys": {
+        "StateLayoutKey": [
+            "states",
+            "records",
+            "version",
+            "layout"
+        ],
+        "DestructionHashLineKey": [
+            "side",
+            "netID",
+            "events",
+            "hash",
+            "name"
+        ],
+        "NetWireVersionLineKey": [
+            "wireVersion"
+        ],
+        "PairedAnimationEventLineKey": [
+            "session",
+            "anchor",
+            "distance"
+        ],
+        "ShaderPlanKey": [
+            "includeRoots",
+            "engineDefines",
+            "stages",
+            "macro",
+            "entry",
+            "formats",
+            "formatDefines",
+            "wgslFormat",
+            "pixelStage",
+            "tint",
+            "requests",
+            "source",
+            "stage",
+            "defines"
+        ],
+        "CrashReportsSentKey": [
+            "folder"
+        ],
+        "CrashReportManifestKey": [
+            "schema",
+            "session",
+            "crashTime",
+            "reason",
+            "files",
+            "name",
+            "bytes",
+            "breadcrumbCount",
+            "attempts",
+            "state"
+        ],
+        "GoldenMetaKey": [
+            "scenario"
+        ],
+        "DevConfigSection": [
+            "_derivedData",
+            "_shaderWarning"
+        ],
+        "GeneratedFileKey": [
+            "_generated"
+        ],
+        "ModuleManifestKey": [
+            "_listModuleOverride"
+        ],
+        "SchemaKey": [
+            "_schemaVersion"
+        ]
+    },
+    "_members": {
+        "Engine/Diagnostics/Profiling/FrameProfileReport.h": {
+            "source": "Engine/Diagnostics/Profiling/FrameProfileReport.cpp",
+            "types": {
+                "FrameProfileReport": [
+                    "_build",
+                    "_platform",
+                    "_rhiBackend",
+                    "_scale",
+                    "_microPerFrame",
+                    "_listWorstFrameMicro",
+                    "_pacingMedianMicro",
+                    "_p95FrameMicro",
+                    "_peakResidentBytes",
+                    "_allocationTracked",
+                    "_allocationsPerFrameX10",
+                    "_bMemoryBaseline",
+                    "_listMemoryTag",
+                    "_listScope"
+                ],
+                "FrameProfileMemoryTag": [
+                    "_name",
+                    "_peakBytes",
+                    "_budgetBytes",
+                    "_slopeBytesPerRound",
+                    "_slopeBlocksPerRound"
+                ],
+                "FrameProfileScopeSummary": [
+                    "_name",
+                    "_p50Micro",
+                    "_callsPerFrameX10"
+                ]
+            }
+        },
+        "Engine/System/Config/EngineConfig.h": {
+            "source": "Engine/System/Config/EngineConfig.cpp",
+            "types": {
+                "EngineConfig": [
+                    "_memoryBudget",
+                    "_render"
+                ],
+                "MemoryBudgetSettings": [
+                    "_mapBudget"
+                ]
+            }
+        },
+        "Engine/System/Config/GameConfig.h": {
+            "source": "Engine/System/Config/ConfigSubsystem.cpp",
+            "types": {
+                "GameConfig": [
+                    "_packRoot",
+                    "_gameName"
+                ]
+            }
+        },
+        "Engine/System/Config/ServerConfig.h": {
+            "source": "Engine/System/Config/ServerConfig.cpp",
+            "types": {
+                "ServerConfig": [
+                    "_gamePort",
+                    "_servicePort",
+                    "_adminServicePort",
+                    "_adminChannelPort",
+                    "_opsPort",
+                    "_drainWait",
+                    "_shutdownGrace",
+                    "_ops",
+                    "_mapStore",
+                    "_mapCache"
+                ],
+                "ServerOpsPolicy": [
+                    "_livenessTimeout"
+                ],
+                "ServerStoreEntry": [
+                    "_driver",
+                    "_connection"
+                ],
+                "ServerCacheEntry": [
+                    "_driver",
+                    "_endpoint"
+                ]
+            }
+        },
+        "Engine/System/Module/ModuleCatalog.h": {
+            "source": "Engine/System/Module/ModuleCatalog.cpp",
+            "types": {
+                "ModuleOverride": [
+                    "_name",
+                    "_bEnabled"
+                ]
+            }
+        },
+        "Engine/Data/Asset/Cook/CookRecord.h": {
+            "source": "Engine/Data/Asset/Cook/CookRecord.cpp",
+            "types": {
+                "DerivedDataSettings": [
+                    "_listLayer"
+                ],
+                "DerivedDataLayerSettings": [
+                    "_name",
+                    "_root",
+                    "_rootEnvironment",
+                    "_access"
+                ]
+            }
+        },
+        "Engine/Data/Serialization/Reference/AssetDatabase.h": {
+            "source": "Engine/Data/Serialization/Reference/AssetDatabase.cpp",
+            "types": {
+                "AssetIdentityRules": [
+                    "_listSkipPattern",
+                    "_listImportedFolder"
+                ],
+                "AssetImportedFolder": [
+                    "_folder",
+                    "_listSourceExtension",
+                    "_listOutputSuffix",
+                    "_bGeneratedReferrers",
+                    "_bPackedSource",
+                    "_listFormatFolder"
+                ],
+                "AssetFormatFolder": [
+                    "_suffix",
+                    "_folder"
+                ],
+                "AssetMeta": [
+                    "_guid",
+                    "_source",
+                    "_listImportOverride",
+                    "_listOutput",
+                    "_listMaterialRemap"
+                ],
+                "AssetImportOverride": [
+                    "_key",
+                    "_value"
+                ],
+                "AssetImportOutput": [
+                    "_name",
+                    "_guid"
+                ],
+                "AssetMaterialRemap": [
+                    "_slot",
+                    "_material"
+                ]
+            }
+        },
+        "Engine/Rendering/Graphics/Shader/Compile/ShaderCompiler.h": {
+            "source": "Engine/Rendering/Graphics/Shader/Compile/ShaderCompiler.cpp",
+            "types": {
+                "ShaderWarningPolicy": [
+                    "_listAllowed"
+                ],
+                "ShaderAllowedWarning": [
+                    "_pattern"
+                ]
+            }
+        },
+        "Engine/World/Object/GameObject/GameObject.h": {
+            "source": "Engine/World/Object/GameObject/GameObject.cpp",
+            "types": {
+                "GameObject": [
+                    "_name",
+                    "_bActive",
+                    "_listComponent"
+                ]
+            }
+        },
+        "Engine/World/Object/Component/Component.h": {
+            "source": "Engine/World/Object/Component/Component.cpp",
+            "types": {
+                "Component": [
+                    "_localID"
+                ]
+            }
+        },
+        "Engine/World/Environment/Sky/SkyComponent.h": {
+            "source": "Engine/World/Environment/Sky/SkyComponent.cpp",
+            "types": {
+                "SkyComponent": [
+                    "_intensity",
+                    "_mode",
+                    "_hdriTexture",
+                    "_hdriRotation",
+                    "_hdriRadianceMap",
+                    "_listHdriAmbient"
+                ]
+            }
+        },
+        "Dev/Engine/Data/Asset/Reference/AssetReferenceFields.h": {
+            "source": "Dev/Engine/Data/Asset/Reference/AssetReferenceFields.cpp",
+            "types": {
+                "AssetReferenceFieldsConfig": [
+                    "_listUncheckedDomain",
+                    "_listTextExtension",
+                    "_listCMakeFile",
+                    "_listCMakeArgument",
+                    "_listTagAttribute",
+                    "_listConfigFile",
+                    "_listConfigPattern"
+                ],
+                "AssetReferenceConfigPattern": [
+                    "_filePattern",
+                    "_keyPath",
+                    "_kind",
+                    "_withinKey",
+                    "_bMayMatchNothing"
+                ]
+            }
+        },
+        "Game/Framework/Runtime/Online/Server/OnlineServerConfig.h": {
+            "source": "Game/Framework/Runtime/Online/Server/OnlineServerConfig.cpp",
+            "types": {
+                "OnlineServerConfig": [
+                    "_topology",
+                    "_serverID",
+                    "_serverKind",
+                    "_publicAddress",
+                    "_backfillRolloutHours",
+                    "_maxConnectionsPerRemote",
+                    "_requestBurstPerRemote",
+                    "_mapKit"
+                ]
+            }
+        },
+        "Game/Framework/Kits/Feature/Online/Account/Server/AccountKitConfig.h": {
+            "source": "Game/Framework/Kits/Feature/Online/Account/Server/AccountGameConnectOnlineServerKit.cpp",
+            "types": {
+                "AccountKitConfig": [
+                    "_login",
+                    "_listSeedTestAccount",
+                    "_ticketKeySecretEnvironment"
+                ],
+                "LoginSettings": [
+                    "_attemptBurst",
+                    "_sharedAttemptLimit"
+                ],
+                "AccountSeedEntry": [
+                    "_loginName",
+                    "_password",
+                    "_accountID"
+                ],
+                "AccountGameConnectKitConfig": [
+                    "_ticketKeySecretEnvironment",
+                    "_serverName"
+                ]
+            }
+        },
+        "Game/Framework/Kits/Feature/Online/Admin/Server/AdminKitConfig.h": {
+            "source": "Game/Framework/Kits/Feature/Online/Admin/Server/AdminOnlineServerKit.cpp",
+            "types": {
+                "AdminKitConfig": [
+                    "_listSeedAdmin"
+                ],
+                "AdminSeedEntry": [
+                    "_accountID",
+                    "_role"
+                ]
+            }
+        },
+        "Game/Framework/Kits/Feature/Online/Chat/Server/ChatKitConfig.h": {
+            "source": "Game/Framework/Kits/Feature/Online/Chat/Server/ChatOnlineServerKit.cpp",
+            "types": {
+                "ChatKitConfig": [
+                    "_spam"
+                ]
+            }
+        },
+        "Game/Framework/Kits/Feature/Online/Chat/Server/ChatWordFilter.h": {
+            "source": "Game/Framework/Kits/Feature/Online/Chat/Server/ChatOnlineServerKit.cpp",
+            "types": {
+                "ChatSpamConfig": [
+                    "_burstCount"
+                ]
+            }
+        },
+        "Game/Framework/Kits/Feature/Online/Matchmaking/Server/MatchmakingKitConfig.h": {
+            "source": "Game/Framework/Kits/Feature/Online/Matchmaking/Server/MatchmakingOnlineServerKit.cpp",
+            "types": {
+                "MatchmakingKitConfig": [
+                    "_bGameServer"
+                ]
+            }
+        },
+        "Game/Framework/Kits/Feature/Online/ServerDirectory/Server/ServerDirectoryKitConfig.h": {
+            "source": "Game/Framework/Kits/Feature/Online/ServerDirectory/Server/ServerDirectoryOnlineServerKit.cpp",
+            "types": {
+                "ServerDirectoryKitConfig": [
+                    "_channel"
+                ]
+            }
+        },
+        "Programs/OnlineLoadBot/LoadBotMetrics.h": {
+            "source": "Programs/OnlineLoadBot/LoadBotMetrics.cpp",
+            "types": {
+                "LoadBotReport": [
+                    "_botCount",
+                    "_listAction",
+                    "_droppedArrivalCount",
+                    "_connection"
+                ],
+                "LoadBotConnectionReport": [
+                    "_failed"
+                ],
+                "LoadBotActionSummary": [
+                    "_actionName",
+                    "_p95Us",
+                    "_errorCount"
+                ]
+            }
+        }
+    }
+}

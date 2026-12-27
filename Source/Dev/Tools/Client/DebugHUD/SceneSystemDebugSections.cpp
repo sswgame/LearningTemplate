@@ -38,7 +38,7 @@ namespace sw
 
             static void writeCharacters( DebugHUDSectionWriter& writer )
             {
-                const GameObjectManager* const pManager = engine::findActiveObjectManager();
+                const GameObjectManager* const pManager = engine::ActiveSceneUtil::findActiveObjectManager();
                 if ( pManager == nullptr )
                 {
                     writer.addLine( "scene", "none" );
@@ -61,7 +61,7 @@ namespace sw
                     formatstring( key, "%#", pMesh->getLODIndex() );
                     tableLOD.add( key.view() );
                     tablePose.add( pMesh->isPoseNeededThisFrame() ? "updated" : "skipped" );
-                    tableSkinning.add( pMesh->getSkinSourceMesh() != nullptr ? "skinned" : "unskinned" );
+                    tableSkinning.add( pMesh->findSkinSourceMesh() != nullptr ? "skinned" : "unskinned" );
                 } );
                 pManager->forEachComponentOfType<RagdollComponent>( writer.getSceneIterationKey(), [&tableRagdoll]( const RagdollComponent* pRagdoll )
                 { tableRagdoll.add( getEnumName( pRagdoll->getState() ) ); } );
@@ -100,7 +100,7 @@ namespace sw
 
             static void writeWorld( DebugHUDSectionWriter& writer )
             {
-                const GameObjectManager* const pManager = engine::findActiveObjectManager();
+                const GameObjectManager* const pManager = engine::ActiveSceneUtil::findActiveObjectManager();
                 if ( pManager == nullptr )
                 {
                     writer.addLine( "scene", "none" );

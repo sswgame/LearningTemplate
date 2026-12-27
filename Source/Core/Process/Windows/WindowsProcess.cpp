@@ -334,8 +334,8 @@ namespace sw
         // 실행 파일은 늘 전체 경로로 넘긴다 — 명령줄만 주면 작업 폴더까지 뒤진다(`resolveApplicationName`). 못 찾았으면 띄우지 않은 것으로 간다.
         const wstring wsApplication = WindowsProcessInternal::resolveApplicationName( command );
         const BOOL    bCreated      = wsApplication.empty() ? FALSE : CreateProcessW( wsApplication.c_str(), wsCommandLine.data(), nullptr, nullptr, TRUE, creationFlags,
-                                                                              listEnvironmentBlock.empty() ? nullptr : listEnvironmentBlock.data(), // nullptr 이면 이 프로세스의 환경을 그대로 물려준다
-                                                                              params._workingFolder.empty() ? nullptr : wsBuildDir.c_str(), &startupInfo.StartupInfo, &pi );
+                                                                                      listEnvironmentBlock.empty() ? nullptr : listEnvironmentBlock.data(), // nullptr 이면 이 프로세스의 환경을 그대로 물려준다
+                                                                                      params._workingFolder.empty() ? nullptr : wsBuildDir.c_str(), &startupInfo.StartupInfo, &pi );
 
         pipes.closeChildEnds();
 
@@ -585,14 +585,11 @@ namespace sw
     {
         return IsDebuggerPresent() != FALSE;
     }
-} // namespace sw
 
-// ------------------------------------------------------------------------------
-// Process — 환경 변수
-// ------------------------------------------------------------------------------
+    // ------------------------------------------------------------------------------
+    // Process — 환경 변수
+    // ------------------------------------------------------------------------------
 
-namespace sw
-{
     namespace
     {
         /** @brief 읽는 동안 다른 스레드가 값을 바꿔 길이가 달라지면 다시 읽는 횟수의 상한입니다. */
@@ -648,14 +645,11 @@ namespace sw
         const bool bOSCleared = SetEnvironmentVariableW( wideName.c_str(), nullptr ) != FALSE || GetLastError() == ERROR_ENVVAR_NOT_FOUND;
         return bOSCleared && _wputenv_s( wideName.c_str(), L"" ) == 0;
     }
-} // namespace sw
 
-// ------------------------------------------------------------------------------
-// StandardInputReader
-// ------------------------------------------------------------------------------
+    // ------------------------------------------------------------------------------
+    // StandardInputReader
+    // ------------------------------------------------------------------------------
 
-namespace sw
-{
     namespace
     {
         struct WindowsStandardInputReaderInternal
@@ -708,7 +702,7 @@ namespace sw
                     const bool bLineHasCharacter = inoutLine.empty() == false && inoutLine.back() != '\n';
                     if ( bLineHasCharacter )
                     {
-                        inoutLine.resize( CharUtil::backOffToUTF8CharacterStart( inoutLine.data(), inoutLine.size() - 1 ) );
+                        inoutLine.resize( CharUtil::floorToUTF8Boundary( inoutLine.data(), inoutLine.size() - 1 ) );
                         echo( hOutput, L"\b \b", 3 );
                     }
                     return;

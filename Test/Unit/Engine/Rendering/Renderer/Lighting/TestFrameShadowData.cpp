@@ -24,7 +24,7 @@ using namespace sw;
 
 namespace
 {
-    struct ShadowSetupTestInternal
+    struct FrameShadowDataTestInternal
     {
         static constexpr uint32 kAtlasResolution = 2048;
 
@@ -111,7 +111,7 @@ namespace
             return pLight;
         }
 
-        /** @brief 원소 번호마다 그림자 빛(정체 = 1000 + 번호)을 만듭니다 — `collectSceneLights` 가 컴포넌트 id 를 싣는 자리. */
+        /** @brief 원소 번호마다 그림자 빛(정체 = 1000 + 번호)을 만듭니다 — `GPULightBuffer::collectSceneLights` 가 컴포넌트 id 를 싣는 자리. */
         static vector<LocalShadowLight> makeShadowLights( std::initializer_list<uint32> listIndex )
         {
             vector<LocalShadowLight> listShadowLight;
@@ -148,7 +148,7 @@ namespace
  */
 SW_TEST_CASE( ShadowSetupTest, SingleCascadeUsesTheWholeAtlas )
 {
-    using Internal                     = ShadowSetupTestInternal;
+    using Internal                     = FrameShadowDataTestInternal;
     const sw::ShadowAtlasLayout layout = sw::ShadowAtlasLayout::make( Internal::kAtlasResolution, 1 );
     SW_EXPECT_EQUAL( layout.getCascadeCount(), 1u );
     SW_EXPECT_NEAR( layout.getCascadeTileScale(), 1.0f, 1e-6f );
@@ -165,7 +165,7 @@ SW_TEST_CASE( ShadowSetupTest, SingleCascadeUsesTheWholeAtlas )
  */
 SW_TEST_CASE( ShadowSetupTest, CascadesTakeQuadrantsAndLocalCellsDoNotOverlap )
 {
-    using Internal                       = ShadowSetupTestInternal;
+    using Internal                       = FrameShadowDataTestInternal;
     const sw::ShadowAtlasLayout cascades = sw::ShadowAtlasLayout::make( Internal::kAtlasResolution, 4 );
     SW_EXPECT_EQUAL( cascades.getCascadeCount(), 4u );
     SW_EXPECT_NEAR( cascades.getCascadeTileScale(), 0.5f, 1e-6f );
@@ -206,7 +206,7 @@ SW_TEST_CASE( ShadowSetupTest, CascadesTakeQuadrantsAndLocalCellsDoNotOverlap )
  */
 SW_TEST_CASE( ShadowSetupTest, LocalLightsTakeCellsInOrderUntilTheAtlasIsFull )
 {
-    using Internal = ShadowSetupTestInternal;
+    using Internal = FrameShadowDataTestInternal;
     sw::vector<sw::GPULight> listLight;
     listLight.push_back( sw::GPULight{} ); // 방향광 자리 — 번호 목록에 없으므로 그대로다
     listLight.push_back( sw::test::GPUTestLight::makePoint( sw::float3{ 0.0f, 3.0f, 0.0f }, 8.0f ) );
@@ -248,7 +248,7 @@ SW_TEST_CASE( ShadowSetupTest, LocalLightsTakeCellsInOrderUntilTheAtlasIsFull )
  */
 SW_TEST_CASE( ShadowSetupTest, LocalLightsTakeCellsByScreenPriority )
 {
-    using Internal                    = ShadowSetupTestInternal;
+    using Internal                    = FrameShadowDataTestInternal;
     const sw::float4x4       viewProj = Internal::makePerspectiveViewProj( sw::float3{ 0.0f, 2.0f, 0.0f }, sw::float3{ 0.0f, 2.0f, 10.0f } );
     sw::vector<sw::GPULight> listLight;
     listLight.push_back( sw::test::GPUTestLight::makePoint( sw::float3{ 0.0f, 3.0f, 80.0f }, 8.0f ) );
@@ -284,7 +284,7 @@ SW_TEST_CASE( ShadowSetupTest, LocalLightsTakeCellsByScreenPriority )
  */
 SW_TEST_CASE( ShadowSetupTest, PointFacesProjectIntoTheirOwnCells )
 {
-    using Internal = ShadowSetupTestInternal;
+    using Internal = FrameShadowDataTestInternal;
     const sw::float3         lightPosition{ 1.0f, 3.0f, -2.0f };
     sw::vector<sw::GPULight> listLight{ sw::test::GPUTestLight::makePoint( lightPosition, 10.0f ) };
     sw::FrameShadowData      frame;
@@ -334,7 +334,7 @@ SW_TEST_CASE( ShadowSetupTest, PointFacesProjectIntoTheirOwnCells )
  */
 SW_TEST_CASE( ShadowSetupTest, SpotCellCoversTheOuterCone )
 {
-    using Internal = ShadowSetupTestInternal;
+    using Internal = FrameShadowDataTestInternal;
     const sw::float3         lightPosition{ 0.0f, 6.0f, 0.0f };
     constexpr float32        kOuterHalf = 0.7f;
     sw::vector<sw::GPULight> listLight{ Internal::makeSpotLight( lightPosition, 12.0f, sw::float3{ 0.0f, -1.0f, 0.0f }, kOuterHalf ) };
@@ -364,7 +364,7 @@ SW_TEST_CASE( ShadowSetupTest, SpotCellCoversTheOuterCone )
  */
 SW_TEST_CASE( ShadowSetupTest, PerspectiveCameraSplitsIntoNestedCascades )
 {
-    using Internal = ShadowSetupTestInternal;
+    using Internal = FrameShadowDataTestInternal;
     sw::Scene scene{ "ShadowCascade" };
     SW_REQUIRE_NOT_NULL( scene.getObjectManager() );
     sw::DirectionalLightComponent* pLight = Internal::addSun( scene, 120.0f, 4 );
@@ -391,7 +391,7 @@ SW_TEST_CASE( ShadowSetupTest, PerspectiveCameraSplitsIntoNestedCascades )
 
     // 시선 한가운데의 점 — 클립 w(뷰 깊이)가 곧 거리다. 그 깊이를 맡는 캐스케이드 볼륨 안에 있고, 그리는 행렬과 (배율, 이동)이 같은 NDC 를 낸다.
     sw::float3 forward = target - eye;
-    forward            = forward.normalize();
+    forward            = forward.normalized();
     for ( uint32 cascadeIndex = 0; cascadeIndex < projection._cascadeCount; ++cascadeIndex )
     {
         const float32    startDepth = cascadeIndex == 0 ? 0.1f : projection._arrCascade[cascadeIndex - 1]._splitDepth;
@@ -429,7 +429,7 @@ SW_TEST_CASE( ShadowSetupTest, DistanceFadeStartsAtFractionOfShadowRange )
  */
 SW_TEST_CASE( ShadowSetupTest, PerspectiveFadeEndsAtLastCascadeAndReachesShader )
 {
-    using Internal = ShadowSetupTestInternal;
+    using Internal = FrameShadowDataTestInternal;
     sw::Scene scene{ "ShadowFade" };
     SW_REQUIRE_NOT_NULL( scene.getObjectManager() );
     sw::DirectionalLightComponent* pLight = Internal::addSun( scene, 120.0f, 2 );
@@ -459,7 +459,7 @@ SW_TEST_CASE( ShadowSetupTest, PerspectiveFadeEndsAtLastCascadeAndReachesShader 
  */
 SW_TEST_CASE( ShadowSetupTest, SingleCascadeIsTheBaseVolume )
 {
-    using Internal = ShadowSetupTestInternal;
+    using Internal = FrameShadowDataTestInternal;
     sw::Scene scene{ "ShadowSingle" };
     SW_REQUIRE_NOT_NULL( scene.getObjectManager() );
     sw::DirectionalLightComponent* pLight = Internal::addSun( scene, 1000.0f, 4 );
@@ -489,7 +489,7 @@ SW_TEST_CASE( ShadowSetupTest, SingleCascadeIsTheBaseVolume )
  */
 SW_TEST_CASE( ShadowSetupTest, FittedVolumeSizeIgnoresCameraRotation )
 {
-    using Internal = ShadowSetupTestInternal;
+    using Internal = FrameShadowDataTestInternal;
     sw::Scene scene{ "ShadowStable" };
     SW_REQUIRE_NOT_NULL( scene.getObjectManager() );
     sw::DirectionalLightComponent* pLight = Internal::addSun( scene, 1000.0f, 1 );
@@ -527,7 +527,7 @@ SW_TEST_CASE( ShadowSetupTest, FittedVolumeSizeIgnoresCameraRotation )
  */
 SW_TEST_CASE( ShadowSetupTest, ExtraViewShadowFollowsItsOwnCamera )
 {
-    using Internal = ShadowSetupTestInternal;
+    using Internal = FrameShadowDataTestInternal;
     sw::Scene scene{ "ShadowExtraView" };
     SW_REQUIRE_NOT_NULL( scene.getObjectManager() );
     sw::DirectionalLightComponent* pLight = Internal::addSun( scene, 1000.0f, 1 );
@@ -563,7 +563,7 @@ SW_TEST_CASE( ShadowSetupTest, ExtraViewShadowFollowsItsOwnCamera )
  */
 SW_TEST_CASE( ShadowSetupTest, ShadowCullBoxCoversLocalLights )
 {
-    using Internal = ShadowSetupTestInternal;
+    using Internal = FrameShadowDataTestInternal;
     sw::Scene scene{ "ShadowCull" };
     SW_REQUIRE_NOT_NULL( scene.getObjectManager() );
     sw::DirectionalLightComponent* pLight = Internal::addSun( scene, 1000.0f, 1 );
@@ -674,7 +674,7 @@ SW_TEST_CASE( ShadowSetupTest, ContactShadowChannelsGoToLightsWithLengthDirectio
  */
 SW_TEST_CASE( ShadowSetupTest, LocalTileSizeFollowsScreenSizeAndFitsTheAtlas )
 {
-    using Internal                  = ShadowSetupTestInternal;
+    using Internal                  = FrameShadowDataTestInternal;
     const uint32         resolution = Internal::kAtlasResolution;
     sw::LocalShadowAtlas atlas;
 
@@ -727,7 +727,7 @@ SW_TEST_CASE( ShadowSetupTest, LocalTileSizeFollowsScreenSizeAndFitsTheAtlas )
  */
 SW_TEST_CASE( ShadowSetupTest, AddingSpotShadowKeepsCascades )
 {
-    using Internal = ShadowSetupTestInternal;
+    using Internal = FrameShadowDataTestInternal;
     sw::Scene scene{ "ShadowKeepCascades" };
     SW_REQUIRE_NOT_NULL( scene.getObjectManager() );
     sw::DirectionalLightComponent* pLight = Internal::addSun( scene, 120.0f, 3 );
@@ -761,7 +761,7 @@ SW_TEST_CASE( ShadowSetupTest, AddingSpotShadowKeepsCascades )
  */
 SW_TEST_CASE( ShadowSetupTest, PointFaceTilesCoverOnlyTheirOwnDirection )
 {
-    using Internal = ShadowSetupTestInternal;
+    using Internal = FrameShadowDataTestInternal;
     const sw::float3         pointPosition{ 10.0f, 3.0f, -4.0f };
     sw::vector<sw::GPULight> listLight;
     listLight.push_back( sw::test::GPUTestLight::makePoint( pointPosition, 6.0f ) );
@@ -799,7 +799,7 @@ SW_TEST_CASE( ShadowSetupTest, PointFaceTilesCoverOnlyTheirOwnDirection )
  */
 SW_TEST_CASE( ShadowSetupTest, TileViewTableKeepsLocalTilesThenCascadesPerView )
 {
-    using Internal = ShadowSetupTestInternal;
+    using Internal = FrameShadowDataTestInternal;
     sw::vector<sw::GPULight> listLight;
     listLight.push_back( sw::test::GPUTestLight::makePoint( sw::float3{ 10.0f, 3.0f, -4.0f }, 6.0f ) );
     listLight.push_back( Internal::makeSpotLight( sw::float3{ -5.0f, 4.0f, 2.0f }, 10.0f, sw::float3{ 0.0f, -1.0f, 0.0f }, 0.6f ) );
@@ -847,7 +847,7 @@ SW_TEST_CASE( ShadowSetupTest, TileViewTableKeepsLocalTilesThenCascadesPerView )
  */
 SW_TEST_CASE( ShadowSetupTest, PriorityFlipKeepsStandingLightReused )
 {
-    using Internal = ShadowSetupTestInternal;
+    using Internal = FrameShadowDataTestInternal;
     using Action   = sw::ShadowCacheTileAction;
     sw::vector<sw::GPULight> listLight;
     listLight.push_back( Internal::makeSpotLight( sw::float3{ 0.0f, 3.0f, 10.0f }, 10.0f, sw::float3{ 0.0f, -1.0f, 0.0f }, 0.6f ) );
@@ -893,7 +893,7 @@ SW_TEST_CASE( ShadowSetupTest, PriorityFlipKeepsStandingLightReused )
  */
 SW_TEST_CASE( ShadowSetupTest, VanishedLightReleasesItsCell )
 {
-    using Internal           = ShadowSetupTestInternal;
+    using Internal           = FrameShadowDataTestInternal;
     using Action             = sw::ShadowCacheTileAction;
     const sw::GPULight spotA = Internal::makeSpotLight( sw::float3{ -8.0f, 4.0f, 0.0f }, 10.0f, sw::float3{ 0.0f, -1.0f, 0.0f }, 0.6f );
     const sw::GPULight spotB = Internal::makeSpotLight( sw::float3{ 0.0f, 4.0f, 0.0f }, 10.0f, sw::float3{ 0.0f, -1.0f, 0.0f }, 0.6f );
@@ -945,7 +945,7 @@ SW_TEST_CASE( ShadowSetupTest, VanishedLightReleasesItsCell )
  */
 SW_TEST_CASE( ShadowSetupTest, DirectionalAndLocalShadowsUseSeparateTextures )
 {
-    using Internal = ShadowSetupTestInternal;
+    using Internal = FrameShadowDataTestInternal;
     sw::Scene scene{ "ShadowSeparateAtlas" };
     SW_REQUIRE_NOT_NULL( scene.getObjectManager() );
     sw::DirectionalLightComponent* pLight = Internal::addSun( scene, 120.0f, 4 );
@@ -979,7 +979,7 @@ SW_TEST_CASE( ShadowSetupTest, DirectionalAndLocalShadowsUseSeparateTextures )
  */
 SW_TEST_CASE( ShadowSetupTest, LocalTilesCarryTheLightingChannelsOfTheirLight )
 {
-    using Internal = ShadowSetupTestInternal;
+    using Internal = FrameShadowDataTestInternal;
     sw::vector<sw::GPULight> listLight;
     listLight.push_back( sw::test::GPUTestLight::makePoint( sw::float3{ 0.0f, 3.0f, 0.0f }, 8.0f ) );
     listLight.push_back( Internal::makeSpotLight( sw::float3{ 5.0f, 4.0f, 0.0f }, 10.0f, sw::float3{ 0.0f, -1.0f, 0.0f }, 0.6f ) );
@@ -1003,7 +1003,7 @@ SW_TEST_CASE( ShadowSetupTest, LocalTilesCarryTheLightingChannelsOfTheirLight )
  */
 SW_TEST_CASE( ShadowSetupTest, CascadeTilesCarryTheLightingChannelsOfTheShadowLight )
 {
-    using Internal = ShadowSetupTestInternal;
+    using Internal = FrameShadowDataTestInternal;
     sw::Scene scene{ "ShadowCascadeChannels" };
     SW_REQUIRE_NOT_NULL( scene.getObjectManager() );
     sw::DirectionalLightComponent* pLight = Internal::addSun( scene, 1000.0f, 2 );

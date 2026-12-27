@@ -17,8 +17,8 @@ namespace sw
          * @details 꼬리 한 단위는 쓸 수 있는 칸(@p capacityBytes, 오프셋부터 슬롯 끝까지) 안에 들어야 한다(단언). 칸이 정렬 단위의 배수이고 @p sizeBytes 이상이면 늘 든다 —
          *          WebGPU 버퍼 생성은 4 배수로 올린 크기, 상수 구간은 256 배수 칸(`ConstantBufferSlotAllocator`)이다.
          */
-        template <uint32 kAlignment, class WriteFn>
-        static void writeWithPaddedTail( const void* pData, uint64 sizeBytes, uint64 capacityBytes, WriteFn&& write )
+        template <uint32 kAlignment, class WriteFunction>
+        static void writeWithPaddedTail( const void* pData, uint64 sizeBytes, uint64 capacityBytes, WriteFunction&& write )
         {
             const uint64 bodyBytes = sizeBytes - sizeBytes % kAlignment;
             const uint32 tailBytes = static_cast<uint32>( sizeBytes - bodyBytes );

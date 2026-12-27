@@ -13,26 +13,27 @@ namespace sw
             static constexpr size_t kMaxFreeBuffers = 4;
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     StreamSendQueue::StreamSendQueue()
         : _listChunk{}
         , _listFreeBuffer{}
+        , _lastProgress{}
+        , _stallTimeout{ Duration::zero() }
         , _queuedBytes{ 0 }
         , _highWatermarkBytes{ 256 * 1024 }
         , _lowWatermarkBytes{ 64 * 1024 }
         , _maxQueuedBytes{ StreamLimit::kDefaultMaxQueuedSendBytes }
         , _bAboveHighWatermark{ SW_FALSE }
+        , _bIdleSinceSweep{ SW_FALSE }
     {
     }
 
-    void StreamSendQueue::configure( int32 highWatermarkBytes, int32 lowWatermarkBytes, int32 maxQueuedBytes )
+    void StreamSendQueue::configure( int32 highWatermarkBytes, int32 lowWatermarkBytes, int32 maxQueuedBytes, Duration stallTimeout )
     {
         _highWatermarkBytes = highWatermarkBytes;
         _lowWatermarkBytes  = lowWatermarkBytes < highWatermarkBytes ? lowWatermarkBytes : highWatermarkBytes / 2;
         _maxQueuedBytes     = MathUtil::max( maxQueuedBytes, highWatermarkBytes );
+        _stallTimeout       = stallTimeout;
     }
 
     StreamSendResult StreamSendQueue::append( const uint8* pData, int32 size )
@@ -41,7 +42,10 @@ namespace sw
             return _bAboveHighWatermark == SW_TRUE ? StreamSendResult::QueuedAboveHighWatermark : StreamSendResult::Queued;
         if ( static_cast<int64>( _queuedBytes ) + size > _maxQueuedBytes )
             return StreamSendResult::QueueFull;
-        int32 remaining = size;
+        if ( _queuedBytes == 0 )
+            _lastProgress = MonotonicClock::now(); // 멈춤은 빈 줄에 처음 쌓은 때부터 잰다
+        _bIdleSinceSweep = SW_FALSE;
+        int32 remaining  = size;
         while ( remaining > 0 )
         {
             if ( _listChunk.empty() || static_cast<int32>( _listChunk.back()._bytes.size() ) >= kChunkBytes )
@@ -91,6 +95,8 @@ namespace sw
     bool StreamSendQueue::consume( int32 byteCount )
     {
         int32 remaining = MathUtil::min<int32>( byteCount, _queuedBytes );
+        if ( remaining > 0 )
+            _lastProgress = MonotonicClock::now(); // 바이트가 나갔다 — 멈춤을 다시 잰다
         _queuedBytes -= remaining;
         while ( remaining > 0 && _listChunk.empty() == false )
         {
@@ -122,5 +128,20 @@ namespace sw
         _listChunk.clear();
         _queuedBytes         = 0;
         _bAboveHighWatermark = SW_FALSE;
+    }
+
+    bool StreamSendQueue::isStalled( MonotonicNanoseconds now ) const
+    {
+        const bool bTimed = _stallTimeout > Duration::zero() && _queuedBytes > 0;
+        return bTimed && now - _lastProgress > _stallTimeout;
+    }
+
+    void StreamSendQueue::releaseIdleBuffers()
+    {
+        if ( _queuedBytes > 0 )
+            return; // 줄이 돈다 — 쌓는 길(`append`)이 깃발을 내렸다
+        if ( _bIdleSinceSweep == SW_TRUE )
+            _listFreeBuffer.clear(); // 돌려놓을 때 지웠다. 블록만 놓는다
+        _bIdleSinceSweep = SW_TRUE;
     }
 } // namespace sw

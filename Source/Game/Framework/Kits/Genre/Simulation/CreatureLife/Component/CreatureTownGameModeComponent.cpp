@@ -38,24 +38,28 @@ namespace sw
             io.fail();
             return;
         }
-        GameStateComponent*  pState       = io.isReading() ? GameStateComponent::findOnOwner( *this ) : nullptr;
-        ReputationComponent* pReputation  = io.isReading() ? findOnPlayerState<ReputationComponent>() : nullptr;
-        QuestLogComponent*   pQuestLog    = io.isReading() ? findOnPlayerState<QuestLogComponent>() : nullptr;
+        const bool           bReading     = io.isReading();
+        GameStateComponent*  pState       = bReading ? GameStateComponent::findOnOwner( *this ) : nullptr;
+        ReputationComponent* pReputation  = bReading ? findOnPlayerState<ReputationComponent>() : nullptr;
+        QuestLogComponent*   pQuestLog    = bReading ? findOnPlayerState<QuestLogComponent>() : nullptr;
         const bool           bStatesFound = pState != nullptr && pReputation != nullptr && pQuestLog != nullptr;
-        if ( io.check( bStatesFound ) == false )
+        if ( bReading && bStatesFound == false )
+        {
+            io.fail();
             return;
+        }
         io.header( kStateFormat );
         if ( io.isOk() == false )
             return;
         io.section( CreatureTown::kStateFormat, [&]( StateIO& bodyIO )
         {
-            if ( bodyIO.isWriting() )
+            if ( bReading == false ) // 본문 입구는 바깥과 같은 방향이다 — 위에서 찾은 상태는 읽을 때만 있다
             {
                 bodyIO.value( *_town );
                 return;
             }
             optional<CreatureTown> read = makeTown( *pState, *pReputation, *pQuestLog );
-            if ( bodyIO.check( read.has_value() ) == false )
+            if ( bodyIO.validate( read.has_value() ) == false )
                 return; // 까닭은 마을이 남겼다
             bodyIO.value( *read );
             if ( bodyIO.isOk() )
@@ -218,7 +222,7 @@ namespace sw
         }
         startOfferedRequests( pQuestLog->requireQuestLog() );
         // 앞 디렉터가 이번 틱에 번 돈도 여기서 보인다 — 같은 오브젝트에서 먼저 돈다.
-        buyUpgrade( pWallet->getWallet(), clock.getDay() );
+        buyUpgrade( *pWallet, clock.getDay() );
         reportTownEvents( clock.getDay() );
     }
 
@@ -313,10 +317,10 @@ namespace sw
         }
     }
 
-    void CreatureTownGameModeComponent::buyUpgrade( Wallet& wallet, int32 day )
+    void CreatureTownGameModeComponent::buyUpgrade( WalletComponent& wallet, int32 day )
     {
         CreatureTown& town          = requireTown();
-        const bool    bWantsUpgrade = _upgradeHabitat.empty() == false && town.countHabitats( _upgradeHabitat.key() ) == 0 && wallet.canAfford( Wallet::getDefaultCurrency(), _upgradePrice );
+        const bool    bWantsUpgrade = _upgradeHabitat.empty() == false && town.countHabitats( _upgradeHabitat.key() ) == 0 && wallet.getWallet().canAfford( wallet.getCurrency(), _upgradePrice );
         if ( bWantsUpgrade == false )
             return;
         // 셀이 모두 받고 하나라도 바뀔 때만 산다. 남의 땅이거나 이미 같은 물건이 놓였는데 서식지가 서지 않으면(먼저 맞는 다른 서식지), 사도 서식지가 없어 틱마다 다시 치른다.
@@ -328,7 +332,7 @@ namespace sw
             const hashed_string* const pTileObject = town.findObject( placement._x, placement._y );
             bChangesTown                           = bChangesTown || ( pTileObject != nullptr && *pTileObject != placement._object.key() );
         }
-        if ( bChangesTown == false || wallet.trySpend( Wallet::getDefaultCurrency(), _upgradePrice ) == false )
+        if ( bChangesTown == false || wallet.getWallet().trySpend( wallet.getCurrency(), _upgradePrice ) == false )
             return;
         (void)placeObjects( _listUpgradeObject ); // 놓기 전에 모든 셀이 받는 것을 보았다
         ++_townRevision;

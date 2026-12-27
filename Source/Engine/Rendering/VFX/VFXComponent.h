@@ -100,7 +100,7 @@ namespace sw
         /** @brief 읽어 들인 `_effectPath` 로 효과를 다시 만듭니다. */
         void onPostLoad() override;
         /** @brief `_effectPath` · `_seed` 가 바뀌면 효과를 다시 만들고, `_listUserParameter` 가 바뀌면 값만 다시 풉니다. */
-        void onPropertyChanged( hashed_string propertyName ) override;
+        void onPropertyChanged( PropertyName propertyName ) override;
 
         /** @brief 처음부터 다시 재생합니다(입자를 지우고 방출기 시간을 0 으로). 효과가 없으면 재생하지 않습니다. */
         FUNCTION( Category = "Playback", DisplayName = "Play", CallInEditor )
@@ -132,6 +132,8 @@ namespace sw
          * @details 효과를 다시 읽으면(`setEffectPath` · 핫 리로드) 모두 켜진다. 에디터 미리보기의 방출기 격리(solo)도 이 길이다. 범위 밖이면 false 입니다.
          */
         bool setEmitterEnabled( uint32 emitterIndex, bool bEnabled );
+        /** @brief 되풀이하는 방출기가 하나라도 있으면 true 입니다 — 저절로 끝나지 않는 효과다. */
+        [[nodiscard]] bool isLooping() const;
         /** @brief 방출기 @p emitterIndex 가 켜져 있으면 true 입니다. 범위 밖이면 false 입니다. */
         bool isEmitterEnabled( uint32 emitterIndex ) const;
 
@@ -166,7 +168,7 @@ namespace sw
 
         /**
          * @brief 파티클 라이트(`VFXLightDef`)를 @p outList 끝에 점광으로 붙입니다(마지막 틱에 낸 입자로). 꺼져 있거나 입자가 없으면 붙이지 않습니다.
-         * @details 씬 라이트 수집(`collectSceneLights`)이 라이트 컴포넌트 뒤에 부른다. 방출기마다 낸 순서의 앞 `_maxLights` 개다.
+         * @details 씬 라이트 수집(`GPULightBuffer::collectSceneLights`)이 라이트 컴포넌트 뒤에 부른다. 방출기마다 낸 순서의 앞 `_maxLights` 개다.
          */
         void appendGPULights( vector<GPULight>& outList ) const;
 
@@ -205,6 +207,8 @@ namespace sw
         void publishParticles();
         /** @brief 방출기마다 시뮬레이션을 처음으로 되돌립니다(GPU 방출기는 새 재생 번호를 받는다). */
         void restartSimulations();
+        /** @brief 방출기 가운데 하나라도 처음부터 지난 단계가 있으면(되감을 것이 있으면) true 입니다. */
+        bool hasElapsedSteps() const;
         /**
          * @brief 메시 방출기마다 인스턴스 배치를 만들어 레지스트리에 올립니다. 등록 전(레지스트리 없음)이면 아무것도 하지 않습니다.
          * @details 방출기 메시를 워커가 아직 읽는 중이면 배치 없이 메시 도착을 기다리고(`PrimitiveRegistry::addAssetWaiter`), 다 오면 씬 프레임의 도착 단계가 다시 만든다.
@@ -216,7 +220,7 @@ namespace sw
          */
         [[nodiscard]] bool requestEmitterMeshes();
         /** @brief 메시 도착을 기다리는 동안 씬 프레임마다 불립니다(`PrimitiveRegistry::addAssetWaiter`). 다 왔으면 배치를 만들고, 아직 기다리면 true 입니다. */
-        static bool updateMeshArrival( Component& component, GameSeconds deltaTime );
+        static bool updateMeshLoadCompletion( Component& component, GameSeconds deltaTime );
         /** @brief 메시 방출기의 배치를 레지스트리에서 내리고 머티리얼을 놓습니다. */
         void releaseMeshEmitters();
         /**
@@ -242,6 +246,8 @@ namespace sw
         vector<MeshEmitter> _listMeshEmitter; ///< 방출기마다 하나(`_listSimulation` 과 길이가 같다)
         PROPERTY( Transient )
         vector<MeshHandle> _listMeshLoad; ///< 방출기마다 메시 로드(`_listSimulation` 과 길이가 같다, 메시 방출기가 아니거나 내장 도형이면 빈 핸들)
+        PROPERTY( Transient )
+        VFXForceEnvironment _forceEnvironment; ///< 이번 틱에 읽은 바람 · 힘장(방출기 모두가 나눠 받는다. 목록의 용량을 틱마다 다시 쓴다)
         PROPERTY( Transient )
         vector<uint8>                  _listEmitterEnabled; ///< 방출기마다 켜짐(1) · 꺼짐(0)(`_listSimulation` 과 길이가 같다, 효과를 읽으면 모두 1)
         shared_ptr<const VFXEffectDef> _pEffect;            ///< 읽은 효과(공유 캐시의 한 벌 — 사용자 파라미터의 기본값과 방출기 정의를 든다). 읽지 못했으면 nullptr

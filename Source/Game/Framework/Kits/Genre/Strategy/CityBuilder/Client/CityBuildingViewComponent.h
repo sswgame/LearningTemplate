@@ -43,8 +43,6 @@ namespace sw
         /** @brief 따라갈 도시(디렉터 · 도시 뷰의 오브젝트)와 건물 번호를 정합니다(도시 뷰가 세운 뒤 부른다). */
         void assignBuilding( GameObjectHandle gameMode, int32 buildingIndex );
 
-        /** @brief 이 건물 종류가 키트 모델로 그려지면 true(뷰 표에 줄이 없는 밭 · 조각상은 색 상자) 입니다. */
-        static bool hasModel( const RuleViewCatalog& views, const CityBuildingDef& def );
         /**
          * @brief 건물의 뷰(모델 · 폭)입니다. 줄이 없으면 nullptr 이고 색 상자로 남는다.
          * @details 집은 `<id>.empty`(빈 땅) · `<id>.<단계>`(사는 집) 줄을 찾고, 다른 건물은 건물 id 줄을 찾는다(감사 K-7 — 모델 표 · 경로를 코드가 들지 않는다).

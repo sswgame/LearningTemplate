@@ -14,7 +14,7 @@
 #include "Game/Framework/Runtime/Base/ContentRule/ContentRuleCatalog.h"
 #include "Game/Framework/Runtime/Online/Directory/ServerRecord.h"
 #include "Game/Framework/Runtime/Online/Identity/AccountIdentity.h"
-#include "Game/Framework/Runtime/Online/Moderation/KickBallot.h"
+#include "Game/Framework/Runtime/Online/Moderation/VoteKickState.h"
 #include "Game/Framework/Runtime/Online/Service/OnlineMethodTable.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
@@ -44,7 +44,7 @@ namespace sw
         BannedFromLobby,   ///< 그 로비에서 내보내져 다시 들어갈 수 없다
         MatchBanned,       ///< 나나 파티원에게 매칭 제한(`ServiceSanctionKind::MatchBan`)이 걸려 있다
         ModeClosed,        ///< 일정 모드(`MatchModeDef::_liveEvent`)인데 그 이벤트가 지금 닫혀 있다
-        Count
+        Count,
     };
 
     /**
@@ -52,10 +52,19 @@ namespace sw
      * @details 규칙 밖 값은 `kInvalidRequest`, 저장소 · 캐시 장애는 `kUnavailable`, 다시 해도 경합이면 `kBusy` 이다. 전용 서버 배정 결과는 `MatchQueueResult` 가 따로 든다(옛 `NoServer` 는 쓰는 곳이 없어 지웠다).
      */
     using MatchmakingServiceResult = OnlineServiceResult<MatchmakingResult>;
-} // namespace sw
 
-namespace sw
-{
+    /** @brief 매칭의 상한 값들입니다. */
+    struct MatchmakingLimit
+    {
+        static constexpr int32 kMaxTeamCount   = 16;
+        static constexpr int32 kMaxTeamSize    = 16;
+        static constexpr int32 kMaxIDSize      = 32;
+        static constexpr int32 kMaxMemberCount = kMaxTeamCount * kMaxTeamSize; ///< 경기 하나의 인원 상한이며 경기에 든 티켓 수의 상한이다
+
+        /** @brief 모드 id 규칙(`[0-9a-z_]`, 1~32바이트)에 맞으면 true 입니다. 캐시 키와 버스 주제에 그대로 들어가기 때문입니다. */
+        SW_KIT_API static bool isValidMatchModeID( string_view modeID );
+    };
+
     /** @brief 파티와 로비의 상한 값들입니다. */
     struct PartyLobbyLimit
     {
@@ -70,19 +79,16 @@ namespace sw
         static constexpr int32 kMaxLobbyNameSize    = 48;
         static constexpr int32 kMaxLobbyList        = 50;
     };
-} // namespace sw
 
-namespace sw
-{
     /**
-     * @brief 모드 하나의 규칙입니다. 게임이 등록하는 데이터입니다. 범위는 칸의 `PROPERTY( Min · Max )` 이고, 벗어난 모드는 `MatchMaker::initialize` 가 오류로 거절합니다(`ConfigRangeUtil`).
+     * @brief 모드 하나의 규칙입니다. 게임이 등록하는 데이터입니다. 범위는 칸의 `PROPERTY( Min · Max )` 이고, 벗어난 모드는 데이터 읽기와 `Matchmaker::initialize` 가 오류로 거절합니다(`describeRuleErrors`).
      * @details 예전에는 팀 수와 팀 인원을 조용히 1 ~ 16 으로 맞췄다(폴백 금지 원칙). `Max` 는 `MatchmakingLimit` 상수 이름이라 상한과 어긋나지 않는다.
      */
     REFLECT()
     struct SW_KIT_API MatchModeDef
     {
         REFLECT_BODY();
-        PROPERTY()
+        PROPERTY( Name = "id" )
         string _modeID{}; ///< `[0-9a-z_]` 형식이며 32바이트 이하이다. 버스 주제와 캐시 키에 들어간다
         PROPERTY()
         string _liveEvent{}; ///< 라이브 이벤트 id. 적으면 그 이벤트가 열린 동안에만 줄을 받는다(월드 보스 · 기간 한정 던전). 로비 경기는 받지 않는다
@@ -116,11 +122,18 @@ namespace sw
         PROPERTY()
         AssetRef<ContentRuleCatalog> _roomRules;      ///< 방 설정으로 받을 규칙 선언이다. 없으면 설정을 가진 로비를 거절한다
         vector<ContentRuleDef>       _listRoomRule{}; ///< `_roomRules` 의 선언이다. 모드 표를 읽을 때 채우고 로비 설정 검사가 읽는다
-    };
-} // namespace sw
 
-namespace sw
-{
+        /**
+         * @brief 모드가 어긴 규칙(id 형식, 선언된 범위, 정원을 넘는 시작 인원)을 "; " 로 이어 반환합니다. 모두 지키면 빈 문자열입니다.
+         * @details 데이터 읽기(`MatchModeCatalog`)와 대기열(`Matchmaker::initialize`)이 함께 부른다. 에디터 창은 데이터 읽기를 거쳐 같은 까닭을 보인다.
+         */
+        [[nodiscard]] string describeRuleErrors() const;
+        /** @brief 경기 하나의 정원(팀 수 × 팀 인원)입니다. */
+        int32 computeMatchCapacity() const { return _teamCount * _teamSize; }
+        /** @brief @p waited 만큼 기다린 티켓의 실력 허용 범위입니다. 온전한 초마다 넓어지고 `_maxRatingWindow` 에서 멈춥니다. */
+        int32 computeRatingWindow( Duration waited ) const;
+    };
+
     /** @brief 티켓에 포함된 한 사람입니다. */
     REFLECT()
     struct MatchMember
@@ -131,10 +144,7 @@ namespace sw
         PROPERTY()
         int32 _rating{ 1500 };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 대기열 티켓 하나입니다. 혼자이거나 파티이며, 파티는 같은 팀에 함께 배정합니다. 서버 버스(대기열 주제)의 본문입니다. */
     REFLECT()
     struct SW_KIT_API MatchTicket
@@ -157,10 +167,7 @@ namespace sw
         /** @brief 멤버 실력의 평균입니다. 멤버가 없으면 0입니다. */
         int32 computeAverageRating() const;
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 로비 설정 한 줄입니다. 맵이나 규칙을 담습니다. 상한은 `PartyLobbyLimit` 와 같은 값입니다. */
     REFLECT()
     struct LobbySetting
@@ -171,10 +178,7 @@ namespace sw
         PROPERTY( MaxCount = PartyLobbyLimit::kMaxSettingValueSize )
         string _value{}; ///< 64바이트 이하이다
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 만들어진 경기의 팀 하나입니다. */
     REFLECT()
     struct MatchFormedTeam
@@ -183,10 +187,7 @@ namespace sw
         PROPERTY( MaxCount = MatchmakingLimit::kMaxTeamSize )
         vector<MatchMember> _listMember{}; ///< 상한은 `MatchmakingLimit::kMaxTeamSize` 와 같다
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 만들어진 경기 하나입니다. 서버 버스(배정 주제)로 전용 서버에 보내는 본문입니다. */
     REFLECT()
     struct SW_KIT_API MatchFormed
@@ -212,10 +213,7 @@ namespace sw
         PROPERTY()
         AccountID _ownerID{ kInvalidAccountID }; ///< 로비 경기의 방장이다. 게임 서버가 방장 추방을 판정한다. 큐 경기 · 백필 명단은 0 이다
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 경기 중 빈 슬롯(백필) 요청입니다. 전용 게임 서버가 권한 매처에 보내는 서버 버스(`mm.backfill.<모드>`)의 본문입니다.
      * @details 팀마다 빈 슬롯 수를 싣습니다. 매처는 대기 티켓을 실력 허용 범위와 지역 규칙으로 골라 채우고, 채운 사람을 같은 경기 id 의 배정으로 게임 서버에 알립니다.
@@ -247,10 +245,7 @@ namespace sw
         PROPERTY( Min = 1, Max = ServerDescriptor::kMaxPortCount )
         uint8 _portCount{ 1 }; ///< 게임 포트 수(포트 샤딩, `ServerDescriptor::_portCount`). 채운 사람의 포트는 `ServerDescriptor::pickShardPort` 가 계정마다 고른다
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 백필로 채운 티켓 하나입니다. 매처가 내고 대기열 서비스가 배정으로 보냅니다. */
     struct MatchBackfilled
     {
@@ -258,28 +253,7 @@ namespace sw
         MatchTicket          _ticket{};
         int32                _team{ 0 };
     };
-} // namespace sw
 
-namespace sw
-{
-    /** @brief 매칭의 상한 값들입니다. */
-    struct MatchmakingLimit
-    {
-        static constexpr int32 kMaxTeamCount   = 16;
-        static constexpr int32 kMaxTeamSize    = 16;
-        static constexpr int32 kMaxIDSize      = 32;
-        static constexpr int32 kMaxMemberCount = kMaxTeamCount * kMaxTeamSize; ///< 경기 하나의 인원 상한이며 경기에 든 티켓 수의 상한이다
-    };
-} // namespace sw
-
-namespace sw
-{
-    /** @brief 모드 id 규칙(`[0-9a-z_]`, 1~32바이트)에 맞으면 true 입니다. 캐시 키와 버스 주제에 그대로 들어가기 때문입니다. */
-    SW_KIT_API bool isValidMatchModeID( string_view modeID );
-} // namespace sw
-
-namespace sw
-{
     /**
      * @brief 파티 하나의 스냅샷입니다. 캐시 기록, 알림, 응답이 같은 형식을 씁니다. 실력은 두지 않으며, 줄을 설 때 모드의 실력 통계(`_ratingStat`)를 `IAccountStatSource` 에서 읽습니다.
      * @details 알림과 응답은 스키마 결합형이고, 캐시 기록은 배포 중에 다른 빌드의 서버가 읽을 수 있으므로 자기 기술형(A, `CacheRecordTable<PartySnapshot>`)입니다.
@@ -302,10 +276,7 @@ namespace sw
         AccountID getLeaderID() const { return _listMemberID.empty() ? kInvalidAccountID : _listMemberID.front(); }
         bool      hasMember( AccountID accountID ) const;
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 로비 멤버 한 명입니다. */
     REFLECT()
     struct LobbyMember
@@ -318,22 +289,16 @@ namespace sw
         PROPERTY( Min = 0, Max = 1 )
         uint8 _bReady{ SW_FALSE };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 로비 상태입니다. 와이어 값입니다. */
     ENUM()
     enum class LobbyState : uint8
     {
         Open = 0,
         Starting, ///< 방장이 시작했고 전용 서버를 배정하는 중이다. 실패하면 Open 으로 돌아온다
-        Count
+        Count,
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 로비 하나의 스냅샷입니다. 알림, 응답, 만들기 요청은 스키마 결합형이고 캐시 기록은 자기 기술형입니다.
      * @details 상한은 `PartyLobbyLimit` 와 `MatchmakingLimit` 와 같은 값입니다.
@@ -361,7 +326,7 @@ namespace sw
         LobbyState _state{ LobbyState::Open };
         /** @brief 진행 중인 투표 추방의 표와 재입장 차단 목록입니다. 차단 목록은 캐시 기록에만 남는다(`clearServerData`). */
         PROPERTY()
-        KickBallot _kickBallot{};
+        VoteKickState _voteKickState{};
         /** @brief 빠진 계정에게 보내는 알림에만 적는 내보낸 사유입니다. */
         PROPERTY()
         KickReason _removedReason{ KickReason::None };
@@ -376,20 +341,17 @@ namespace sw
         bool isEveryoneReady() const;
         /** @brief 멤버를 빼고 그 사람이 던진 표 · 그 사람을 겨눈 표도 지웁니다. 멤버가 아니면 false 입니다. */
         [[nodiscard]] bool removeMember( AccountID accountID );
-        /** @brief 내보내고 다시 들어오지 못하게 적습니다(`KickBallot::ban`). 멤버가 아니면 false 입니다. */
+        /** @brief 내보내고 다시 들어오지 못하게 적습니다(`VoteKickState::ban`). 멤버가 아니면 false 입니다. */
         [[nodiscard]] bool kickMember( AccountID accountID, int32 maxBanCount );
         /**
-         * @brief @p voterID 의 표를 @p targetID 에게 둡니다. 통과 판정은 `KickBallot::cast`(대상을 뺀 멤버의 과반이고 @p minVoteCount 이상)입니다.
+         * @brief @p voterID 의 표를 @p targetID 에게 둡니다. 통과 판정은 `VoteKickState::cast`(대상을 뺀 멤버의 과반이고 @p minVoteCount 이상)입니다.
          * @details 두 명 로비에서는 한 표뿐이라 통과하지 않습니다. 방장은 호출하는 쪽이 대상에서 뺍니다.
          */
         [[nodiscard]] bool castKickVote( AccountID voterID, AccountID targetID, int32 minVoteCount );
         /** @brief 클라이언트에게 보내기 전에 서버만 아는 칸을 비웁니다. */
-        void clearServerData() { _kickBallot._listBannedID.clear(); }
+        void clearServerData() { _voteKickState._listBannedID.clear(); }
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 줄을 선 티켓이 끝난 이유입니다. 와이어 값입니다. */
     ENUM()
     enum class MatchQueueResult : uint8
@@ -398,12 +360,9 @@ namespace sw
         Timeout,   ///< 모드 시한을 넘었거나 권한 서버가 바뀌어 티켓을 잃었다. 다시 줄을 선다
         NoServer,  ///< 경기는 만들었지만 전용 서버에 끝내 배정할 슬롯이 없었거나 게임 서버가 읽을 명단 기록을 남기지 못했다. 다시 줄을 선다
         Cancelled, ///< 대기열에서 빠졌다. 본인이 뺐거나 파티가 바뀐 경우이다
-        Count
+        Count,
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 클라이언트가 받는 매칭 결과입니다. `Found` 이면 게임이 계정 클라이언트로 접속 티켓을 받아 그 서버에 UDP 로 접속합니다. 매칭 알림과 서버 버스(결과 주제)의 본문입니다. */
     REFLECT()
     struct SW_KIT_API MatchAssignment
@@ -428,5 +387,8 @@ namespace sw
         uint16 _port{ 0 };
         PROPERTY()
         MatchQueueResult _result{ MatchQueueResult::Found };
+
+        /** @brief 줄서기 응답으로 받은 티켓 @p ticketID 의 결과인가. 앞서 그만둔 줄의 결과가 늦게 올 수 있어 받는 쪽은 이것으로 가린다. 티켓이 없으면(0) 로비 경기의 배정과도 맞지 않습니다. */
+        bool isForTicket( uint64 ticketID ) const { return ticketID != 0 && _ticketID == ticketID; }
     };
 } // namespace sw

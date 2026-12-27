@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  등불 길 미니게임(maps/classic_jrpg/trail)의 직업 · 주문 · 적 · 조우 지역. 물리 피해는 (공격 / 2 - 방어 / 4) × 0.875..1.125 다.
+  수치가 시나리오(automation/classicjrpg_slice)의 바탕이다: 두 사람은 늘 먼저 움직이고(민첩) 풀숲의 적은 한 번에, 보스(HP 100)는 두 라운드째에 쓰러진다
+  (등불의 검을 낀 등불지기 43..56 — 타이밍 공격이면 64..84, 심지술사의 불씨 37..46 · 공격 26..33, 쉼터에서 잉걸현자로 전직하면 능력치가 절반이다). 보스의 보통 공격은 두 타(치기 · 바닥 쓸기)라 패리 · 점프로 다 받으면 첫 라운드에 반격으로 쓰러진다. 조우는 세 걸음 쉬고 네 걸음째마다다(rate 1 · grace 3).
+-->
+<JRPGCatalog currency="Gold">
+	<ExperienceCurve base="60" exponent="1.5" maxLevel="20"/>
+	<!-- 캐릭터별 전투 자원(resourceMax): 등불지기는 공격으로, 심지술사는 자원을 안 쓰는 주문으로 쌓고, resource 가 있는 주문이 쌓인 것을 모두 써 점마다 resourceBonus 만큼 세진다. -->
+	<Class id="lantern_guard" name="Lantern Guard" hp="100" mp="0" str="80" agi="50" vit="20" intellect="5" luck="5" attackSound="JRPGBlade" attackType="Sword" resourceMax="3" resourceOnAttack="1" fieldCommand="Challenge">
+		<Growth hp="12" mp="0" str="4" agi="2" vit="3" intellect="1" luck="1"/>
+		<Learn level="1" spell="lantern_overcharge"/>
+	</Class>
+	<Class id="wick_mage" name="Wick Mage" hp="80" mp="24" str="60" agi="40" vit="12" intellect="40" luck="5" attackSound="JRPGStaff" attackType="Blunt" resourceMax="3" resourceOnSpell="1" fieldCommand="Ask">
+		<Growth hp="7" mp="4" str="2" agi="2" vit="2" intellect="5" luck="1"/>
+		<Learn level="1" spell="spark"/>
+		<Learn level="3" spell="balm"/>
+		<Learn level="1" spell="wick_flare"/>
+	</Class>
+	<!-- 쉼터가 가르치는 직업 — 잉걸의 책(common/definitions/catalogs/common.items.xml)이 있어야 한다. 전직하면 능력치가 절반에서 다시 자란다. -->
+	<Class id="ember_sage" name="Ember Sage" hp="70" mp="30" str="30" agi="36" vit="10" intellect="50" luck="5" attackSound="JRPGStaff" attackType="Blunt" requires="tome_ember" manual="ember_lore">
+		<Growth hp="6" mp="6" str="1" agi="2" vit="2" intellect="7" luck="1"/>
+		<Learn level="1" spell="cinder_wave"/>
+		<Require job="wick_mage" level="1"/>
+	</Class>
+	<Spell id="spark" name="Spark" mp="4" power="30" type="Fire" castSound="JRPGSpark"/>
+	<Spell id="cinder_wave" name="Cinder Wave" mp="6" power="24" type="Fire" target="All" castSound="JRPGSpark"/>
+	<Spell id="balm" name="Balm" kind="Heal" mp="3" power="30" castSound="JRPGBalm"/>
+	<Spell id="gloom" name="Gloom" power="24" type="Dark" target="All"/>
+	<Spell id="lantern_overcharge" name="Lantern Overcharge" power="20" type="Sword" resource="1" resourceBonus="0.5" castSound="JRPGBlade"/>
+	<Spell id="wick_flare" name="Wick Flare" mp="2" power="20" type="Fire" resource="2" resourceBonus="0.5" castSound="JRPGSpark"/>
+	<!-- 패시브: 장신구(item)나 직업(class)이 주고, 단 채로(직업 것은 그 직업으로) battles 번 이기면 영구히 익혀 cost 만큼 예산(디렉터 _passiveBudget) 안에서 단다. -->
+	<Passive id="gale_chase" name="Gale Chase" effect="FollowUp" value="0.5" cost="3" battles="1" item="charm_gale"/>
+	<Passive id="kindled_start" name="Kindled Start" effect="BoostStart" value="1" cost="2" battles="2" class="wick_mage"/>
+	<!-- 잉걸현자가 되면 익히는 비급(JRPGParty::learnSkillBook) — 초식은 쓸 때마다 숙련이 3 씩 오르고, 숙련 6 이면 둘째 초식이 열린다. 위력 · MP 는 슬라이스 시나리오의 수치(보스 두 라운드째에 쓰러짐)에 들지 않는다 -->
+	<Manual id="ember_lore" name="Ember Lore">
+		<Stage proficiency="0" technique="ember_lash"/>
+		<Stage proficiency="6" technique="ember_burst"/>
+	</Manual>
+	<Spell id="ember_lash" name="Ember Lash" mp="2" power="28" type="Fire" manual="ember_lore" proficiency="3"/>
+	<Spell id="ember_burst" name="Ember Burst" mp="5" power="40" type="Fire" target="All" manual="ember_lore" proficiency="3"/>
+	<!-- 두 사람의 합동기 — 기본 공격 한 타마다 콤보 포인트가 1 오르고(최대 9) 이 기술은 2 를 쓴다. 두 사람의 이번 라운드 행동을 대신한다. -->
+	<Combo id="lantern_cinder" name="Lantern Cinder" members="lantern_guard,wick_mage" types="Sword,Fire" points="2" power="30"/>
+	<Enemy id="bramble_sprite" name="Bramble Sprite" hp="10" str="10" agi="4" vit="0" exp="10" gold="3"/>
+	<Enemy id="dusk_moth" name="Dusk Moth" hp="10" str="8" agi="6" vit="0" exp="14" gold="4" element="Gloom" shield="1"/>
+	<Enemy id="hollow_stag" name="Hollow Stag" hp="100" str="24" agi="2" vit="0" intellect="10" exp="60" gold="30" cast="gloom" castTurns="1" castEvery="2" locks="Sword" boss="true" element="Gloom" shield="1">
+		<Hit kind="Strike" scale="0.5"/>
+		<Hit kind="Sweep" scale="0.5"/>
+	</Enemy>
+	<Area id="lantern_trail" rate="1" grace="3">
+		<Group enemies="bramble_sprite,dusk_moth" weight="1"/>
+	</Area>
+</JRPGCatalog>

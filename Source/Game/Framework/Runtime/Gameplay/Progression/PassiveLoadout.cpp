@@ -8,12 +8,7 @@ namespace sw
 {
     const PassiveDef* PassiveRules::findPassive( const hashed_string& id ) const
     {
-        for ( const PassiveDef& def : _listPassive )
-        {
-            if ( def._id == id )
-                return &def;
-        }
-        return nullptr;
+        return VectorUtil::findBy<&PassiveDef::_id>( _listPassive, id );
     }
 
     void PassiveLoadout::finishBattle( const PassiveRules& rules, const vector<hashed_string>& listWorn )

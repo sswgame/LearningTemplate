@@ -3,7 +3,7 @@
  * @brief Core 를 쓰는 TU 가 먼저 포함하는 묶음입니다. 기본 타입 · 자주 쓰는 컨테이너 · 문자열 · 로그 · 메모리 · 수학을 담는다.
  * @details 쓰는 TU 가 적은 헤더(deque · map · set · unordered_set · fixed_string · FileUtil)는 쓰는 파일이 직접 include 한다. pch 닫힘이 줄어
  *          그 헤더가 바뀔 때 다시 컴파일되는 TU 도 준다(언리얼 CoreMinimal 도 파일 · 드문 컨테이너 헤더는 쓰는 곳이 include).
- *          엔진 pch 는 아직 `Engine/Base/EngineSharedPch.h` 가 여섯을 담는다(까닭은 그 파일 머리말).
+ *          엔진 pch 는 아직 `Engine/Base/EngineSharedPCH.h` 가 여섯을 담는다(까닭은 그 파일 머리말).
  */
 #pragma once
 #include "Core/Base/AsyncLoadState.h"

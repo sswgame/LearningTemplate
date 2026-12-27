@@ -19,53 +19,38 @@ namespace sw::editor
         const utf8* _pCategory{ nullptr }; ///< 그룹이다. 비어 있으면 "General" 이다
         uint32      _kindID{ 0 };          ///< 패널이 정한 값이다. 선택하면 그대로 반환한다
     };
-} // namespace sw::editor
 
-namespace sw::editor
-{
     /**
      * @brief 에셋을 캔버스에 놓으면 만드는 노드 종류 한 줄입니다(에셋 종류 → 노드 종류 — 언리얼 머티리얼 그래프에 텍스처를 놓으면 Texture Sample 이 생기는 것).
      * @details 그래프 패널이 제 종류 표로 줄을 채워 `EditorNodeGraph::acceptAssetNodeDrop` 에 넘긴다. 확장자 하나가 한 줄이다(여러 확장자는 여러 줄).
      */
     struct EditorGraphAssetNodeRule
     {
-        const utf8* _pExtension{ nullptr }; ///< 받는 에셋 확장자(`.png` — 대소문자 무시, `PathText::hasExtension`)
+        const utf8* _pExtension{ nullptr }; ///< 받는 에셋 확장자(`.png` — 대소문자 무시, `PathUtil::hasExtension`)
         uint32      _kindID{ 0 };           ///< 만들 노드 종류(노드 메뉴의 `EditorGraphNodeKind::_kindID` 와 같은 번호)
     };
-} // namespace sw::editor
 
-namespace sw::editor
-{
     /** @brief 핀 하나의 연결 정보입니다. 패널이 핀 번호로 알려 줍니다. */
     struct EditorGraphPinInfo
     {
         uint32 _type{ 0 };       ///< 핀 타입이다. 패널이 정한 번호이며 색 테이블의 인덱스다. `kWildcardPinType` 은 무엇과도 맞는다
         bool   _bInput{ false }; ///< 들어오는 핀이면 true
     };
-} // namespace sw::editor
 
-namespace sw::editor
-{
     /** @brief 노드 하나의 문제입니다. 빨간 테두리와 툴팁으로 보여 줍니다. 패널이 검증한 결과를 프레임워크에 넘깁니다. */
     struct EditorGraphNodeIssue
     {
         uint32 _nodeID{ 0 };
         string _message;
     };
-} // namespace sw::editor
 
-namespace sw::editor
-{
     /** @brief 그래프 링크 하나를 노드 사이의 연결로 본 것입니다. 도달하지 못하는 노드를 판정하는 데 씁니다. */
     struct EditorGraphEdge
     {
         uint32 _fromNode{ 0 };
         uint32 _toNode{ 0 };
     };
-} // namespace sw::editor
 
-namespace sw::editor
-{
     /** @brief 고른 노드를 맞추는 방식입니다(언리얼 그래프의 Alignment 메뉴와 같은 여섯). */
     enum class EditorGraphAlign : uint8
     {
@@ -84,7 +69,7 @@ namespace sw::editor
         Add,
         Rename,
         Move,
-        Delete
+        Delete,
     };
 
     /** @brief 캔버스 단축키가 낸 편집 명령입니다(`EditorNodeGraph::processEditCommands`). 조각 넣기(`insertFragment`)는 Paste · Duplicate 로 자리를 가른다. */
@@ -112,10 +97,7 @@ namespace sw::editor
         float2  _mapOffset{};
         float32 _scale{ 0.0f };
     };
-} // namespace sw::editor
 
-namespace sw::editor
-{
     /**
      * @class EditorGraphNodeIDTable
      * @brief 노드 번호(데이터 순서)와 캔버스 노드 id 의 대응입니다. id 는 노드가 있는 동안 바뀌지 않고 지운 id 는 다시 쓰지 않습니다(언리얼 `UEdGraphNode::NodeGuid` 자리).
@@ -141,10 +123,7 @@ namespace sw::editor
         vector<uint32> _listID{};   ///< 노드 번호 순의 id
         uint32         _nextID{ 1 };
     };
-} // namespace sw::editor
 
-namespace sw::editor
-{
     /**
      * @struct EditorNodeGraphRules
      * @brief 언리얼 SGraphEditor 와 유니티 GraphView 의 공통 판단입니다. 노드 검색, 핀 연결 허용 여부(방향과 타입), 도달하지 못하는 노드, 복사 · 붙여 넣기 · 복제의 차례를 다룹니다.

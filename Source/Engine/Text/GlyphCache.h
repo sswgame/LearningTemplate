@@ -15,6 +15,7 @@
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
 #include "Core/Math/VectorMath.h"
+#include "Core/Memory/MemoryTag.h"
 
 #include "Engine/Base/FrameTimeBudget.h"
 #include "Engine/Text/FontFaceMetrics.h"
@@ -36,17 +37,14 @@ namespace sw
         uint64         _lastUsedFrame{ 0 };   ///< 마지막으로 찾은 프레임입니다(압축 때 옮겨 살릴지의 근거).
         uint8          _bFailed{ SW_FALSE };  ///< 래스터화가 졌거나 페이지보다 커 사각형 없이 기억한 실패입니다. 조회는 `Failed` 를 돌려주고 다시 굽지 않는다.
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief `GlyphCache::getOrCreateGlyph` 의 결과 상태입니다. 실패와 미룸을 가르는 것이 이유입니다 — 미룬 글리프는 다음 프레임에 다시 부르면 만들어지지만 실패는 그렇지 않습니다. */
     ENUM()
     enum class GlyphLookupStatus : uint8
     {
         Ready,    ///< 글리프가 표에 있다(`_pGlyph` 가 있다)
         Deferred, ///< 이번 프레임의 래스터화 예산이 다 찼거나 아틀라스가 차 다음 프레임 첫머리에 압축한다. 글리프는 아직 없다 — 부른 쪽이 다음 프레임에 다시 그려야 한다
-        Failed    ///< 래스터화 실패나 글리프가 아틀라스 페이지보다 크다(다시 불러도 같은 결과다)
+        Failed,   ///< 래스터화 실패나 글리프가 아틀라스 페이지보다 크다(다시 불러도 같은 결과다)
     };
 
     /** @brief `GlyphCache::getOrCreateGlyph` 의 결과입니다. */
@@ -55,10 +53,7 @@ namespace sw
         const CachedGlyph* _pGlyph{ nullptr };                   ///< `Ready` 일 때만 있습니다.
         GlyphLookupStatus  _status{ GlyphLookupStatus::Failed }; ///< 결과 상태입니다.
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class GlyphCache
      * @brief 글리프 캐시입니다. `FontSubsystem` 이 하나 듭니다(`getGlyphCache()`).
@@ -66,6 +61,9 @@ namespace sw
     class SW_API GlyphCache
     {
     public:
+        /** @brief 글리프 표 · 아틀라스 페이지를 세는 용도입니다(`FontSubsystem` 과 같은 줄). 래스터화가 이 태그 구간에서 돈다 — 글자를 처음 그린 쪽(게임 · 에디터 · 디버그 글)의 용도로 잡히지 않는다. */
+        static constexpr MemoryTag kMemoryTag = MemoryTag::UI;
+
         /** @brief @p kind 의 거리장으로 글리프를 만들어 @p atlasLayout 모양의 아틀라스에 올립니다(종류 · 모양은 만들 때 정해 바뀌지 않는다). */
         GlyphCache( IFontRasterizer& rasterizer, GlyphFieldKind kind, const GlyphAtlasLayout& atlasLayout );
 
@@ -73,7 +71,7 @@ namespace sw
         GlyphCache& operator=( const GlyphCache& ) = delete;
 
         /**
-         * @brief 프레임 시계를 하나 올립니다. 엔진이 게임 프레임마다 정확히 한 번 부릅니다(`Engine::updateFrameSubsystems`).
+         * @brief 프레임 시계를 하나 올립니다. 엔진이 게임 프레임마다 정확히 한 번 부릅니다(`Engine::Frame::beginGlyphFrame`).
          * @details 래스터화 예산과 아틀라스 페이지 사용 표시가 쓰는 프레임 번호의 유일한 출처다. 프로파일러의 프레임 수는 프로파일러가 꺼지면 늘 0 이라
          *          예산이 되살아나지 않아 새 글리프가 영영 안 만들어졌다 — 켜고 끄는 시계에서 번호를 가져오지 않는다.
          *          지난 프레임에 아틀라스가 찼으면 여기서 압축한다(파일 머리 참고).
@@ -92,6 +90,11 @@ namespace sw
          *          돌려준 포인터는 다음 `getOrCreateGlyph` 까지만 유효하다(테이블이 늘어나면 위치가 옮겨진다).
          */
         [[nodiscard]] GlyphLookup getOrCreateGlyph( FontFaceID face, uint32 glyphIndex, uint64 frameIndex );
+        /**
+         * @brief 만들거나 사용 표시를 하지 않고 찾기만 합니다. 표에 없으면 `Deferred` 입니다.
+         * @details 캐시를 고치는 호출이 없는 동안 여러 스레드가 함께 부를 수 있다. 부르는 쪽은 앞서 `getOrCreateGlyph` 로 만들고 표시해 둔다.
+         */
+        [[nodiscard]] GlyphLookup findGlyph( FontFaceID face, uint32 glyphIndex ) const;
         /**
          * @brief 한 프레임에 새 글리프를 만드는 데 쓸 수 있는 시간(나노초)입니다. 0 이면 제한이 없습니다(테스트 · 벤치).
          * @details 프레임은 `getOrCreateGlyph` 의 `frameIndex` 로 가른다. 값의 정본은 데이터이며 부르는 쪽(`UISubsystem`)이 `gv_uiGlyphRasterBudgetMicros` 에서 넣는다.

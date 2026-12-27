@@ -92,7 +92,6 @@ namespace sw
         RHIShaderTextureRef bindTextureParameter( RHITextureParameter parameter, RHITextureSRVIndex srv ) final;
         RHIShaderTextureRef bindComputeTextureParameter( RHITextureParameter parameter, RHITextureSRVIndex srv ) final;
         RHIShaderTextureRef bindComputeRWTexture( ComputeRWTextureSlot rwSlot, RHIUnorderedAccessIndex uav ) final;
-        void                bindGraphicsUAV( RHIUnorderedAccessIndex index, uint32 slot ) final;
 
         // ------------------------------------------------------------------------------
         // 렌더 패스
@@ -105,7 +104,7 @@ namespace sw
         bool isRenderPassOpen() const { return _bRenderPassOpen; }
         /**
          * @brief 열린 패스의 회전과 논리 크기입니다. 첫 컬러 대상이 주 스왑체인 백버퍼면 장치의 서피스 회전, 그 밖(텍스처 · 보조 창 스왑체인)은 Identity 입니다.
-         * @details 남이 연 패스에 그리는 쪽(에디터 ImGui — 렌더 스레드가 화면 대상으로 연다)이 대상을 몰라도 같은 판정(`IRHIDevice::findTargetTransform`)으로 돌린다.
+         * @details 남이 연 패스에 그리는 쪽(에디터 ImGui — 렌더 스레드가 화면 대상으로 연다)이 대상을 몰라도 같은 판정(`IRHIDevice::getTargetTransform`)으로 돌린다.
          *          논리 크기는 열린 패스의 크기에서 구한다. 그리는 쪽이 따로 들고 있는 크기(UI 스레드가 뜬 화면 크기)는 창 크기가 바뀐 프레임에 대상과 어긋난다.
          *          열린 패스가 없으면 Identity · 크기 0 입니다.
          */
@@ -138,9 +137,9 @@ namespace sw
         void dispatchCompute( uint32 threadGroupCountX, uint32 threadGroupCountY, uint32 threadGroupCountZ ) final;
         void dispatchThreads( uint32 threadCountX, uint32 threadCountY, uint32 threadCountZ ) final;
         void dispatchIndirect( RHIBufferHandle argumentBuffer, uint32 argumentBufferOffset ) final;
-        void prepareTextureForShaderRead( RHITextureHandle texture ) final;
-        void prepareTextureForRenderTarget( RHITextureHandle texture ) final;
-        void prepareTextureForUnorderedAccess( RHITextureHandle texture ) final;
+        void transitionTextureToShaderRead( RHITextureHandle texture ) final;
+        void transitionTextureToRenderTarget( RHITextureHandle texture ) final;
+        void transitionTextureToUnorderedAccess( RHITextureHandle texture ) final;
         void transitionTextures( const RHITextureTransition* pTransition, uint32 count ) final;
         void blitTexture( RHITextureHandle sourceTexture, RHITextureHandle destinationTexture ) final;
         void transitionBuffer( RHIBufferHandle buffer, RHIBufferState newState ) final;
@@ -265,11 +264,13 @@ namespace sw
     private:
         // 컴퓨트 레지스터 번호 걸기 — 기반(`IRHIPassCommandList`)에서도 private 이다(`ComputeShaderBindings` 만 부른다)
         void bindComputeConstantBuffer( RHIBufferSRVIndex constantBufferIndex, uint32 slot ) final;
-        void bindComputeShaderResource( RHIBufferSRVIndex index, uint32 slot ) final;
+        void bindComputeStructuredBuffer( RHIBufferSRVIndex index, uint32 slot ) final;
         void bindComputeUAV( RHIUnorderedAccessIndex index, uint32 slot ) final;
 
         /** @brief 종류의 칸([@p firstSlot, @p endSlot) 안)에 겁니다. 칸이 범위 밖이면 @p pOperation 이름으로 알리고 버립니다. */
         void bindSlot( RHIBindPoint point, RHIShaderSlotKind kind, uint32 firstSlot, uint32 endSlot, RHIDescriptorIndex index, uint32 slot, const utf8* pOperation );
+        /** @brief 새 PSO 를 건 @p point 에 셰이더 메시지 링을 겁니다(`IRHIDevice::getGPUMessageUAV`). PSO 가 바뀌면 슬롯이 비므로 그때마다 건다. 링이 없으면 아무것도 하지 않습니다. */
+        void bindGPUMessageRing( RHIBindPoint point );
         /** @brief 루트 상수를 씁니다. 블록을 넘으면 @p pOperation 이름으로 알리고 버립니다. */
         void writeRootConstants( RHIBindPoint point, uint32 count, const void* pData, uint32 firstDword, const utf8* pOperation );
         /** @brief (개발 구성) 새로 건 PSO @p pso 의 셰이더가 읽는 루트 상수 칸 수를 @p point 의 대조에 적습니다. */

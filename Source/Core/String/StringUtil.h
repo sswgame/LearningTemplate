@@ -45,10 +45,7 @@ namespace sw
     SW_API string to_string( float32 value );
     /** @brief float64 를 십진 문자열로 바꿉니다. */
     SW_API string to_string( float64 value );
-} // namespace sw
 
-namespace sw
-{
     /** @brief `StringUtil::split` 의 선택입니다. 기본은 아무것도 바꾸지 않는다(빈 토큰도 남는다 — `"a,,b"` → `a` · 빈 글 · `b`). */
     struct StringSplitParams
     {
@@ -65,10 +62,7 @@ namespace sw
         SurrogatePair,  ///< 서로게이트 쌍 두 단위(UTF-16)
         BasicPlaneOnly, ///< U+FFFD 한 단위(UCS-2)
     };
-} // namespace sw
 
-namespace sw
-{
     // ------------------------------------------------------------------------------
     // 2) StringUtil — UTF 변환 · 해시 · 분할 · 트림(모두 static)
     // ------------------------------------------------------------------------------
@@ -144,7 +138,7 @@ namespace sw
         {
             if ( cut >= text.size() )
                 return text.size();
-            return CharUtil::backOffToUTF8CharacterStart( text.data(), cut );
+            return CharUtil::floorToUTF8Boundary( text.data(), cut );
         }
         /**
          * @brief `decodeUTF8` 와 같게 글자 하나를 읽되, 올바른 UTF-8 이었는지 돌려줍니다(false 면 @p outCodepoint 는 U+FFFD).
@@ -451,7 +445,7 @@ namespace sw
          * @brief 불리언 토큰(`true` · `false` · `1` · `0` · `yes` · `no` · `on` · `off`, 대소문자 무시)을 읽습니다. 아니면 false 이고 값은 그대로입니다.
          * @details 앞뒤 공백을 자른 뒤 비교합니다. 폴백 값을 받는 형식은 두지 않습니다 — "ture" 가 조용히 false 가 되지 않게 호출부가 실패를 다룹니다.
          */
-        [[nodiscard]] static bool tryParseBool( string_view token, bool& outValue );
+        [[nodiscard]] static bool tryParseBool( string_view token, bool& outbValue );
 
         /**
          * @brief `키=값` 한 토막을 첫 @p separator 에서 나누고 키와 값의 앞뒤 공백을 자릅니다(할당 없음).
@@ -523,6 +517,11 @@ namespace sw
          * @return 성공하면 true, 실패하면 false(outValue 는 바꾸지 않습니다)
          */
         [[nodiscard]] static bool parseDouble( string_view token, float64& outValue );
+        /**
+         * @brief 유한한 float32 를 사람이 적은 십진 값의 float64 로 넓힙니다(가장 짧은 왕복 글을 float64 로 읽은 값 — 0.27f 는 0.27).
+         * @details 그대로 넓히면 0.27f 가 0.27000001072883606 이다. 다른 float32 는 다른 값이 되고 float32 로 좁히면 원래 값이다(자릿수로 반올림하면 이웃 값이 합쳐진다).
+         */
+        [[nodiscard]] static float64 toWrittenDouble( float32 value );
 
         /**
          * @brief string_view 토큰을 32비트 정수로 파싱합니다(할당 없음).

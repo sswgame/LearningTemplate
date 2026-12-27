@@ -1,0 +1,8 @@
+<AssetMeta _guid="a2578a3f89bb453f98645cbd8497d7f7" _source="blood.png">
+	<_listImportOverride>
+		<AssetImportOverride _key="kind" _value="&quot;&quot;PixelArt&quot;&quot;" />
+	</_listImportOverride>
+	<_listOutput>
+		<AssetImportOutput _name=".dds" _guid="93612456492143598f9da1e026dfe896" />
+	</_listOutput>
+</AssetMeta>

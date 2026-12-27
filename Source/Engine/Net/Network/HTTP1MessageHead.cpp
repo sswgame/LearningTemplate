@@ -26,9 +26,9 @@ namespace sw
             static constexpr utf8        kFirstVisible   = 0x21;
             static constexpr utf8        kLastVisible    = 0x7E;
 
-            static bool reject( HTTP1MessageHead& out, const utf8* pReason )
+            static bool reject( HTTP1MessageHead& outValue, const utf8* pReason )
             {
-                out._pError = pReason;
+                outValue._pError = pReason;
                 return false;
             }
 
@@ -38,61 +38,61 @@ namespace sw
             static bool isVersion( string_view text ) { return text == kVersion10 || text == kVersion11; }
 
             /** @brief `방법 SP 대상 SP HTTP/1.x` 입니다. 대상은 origin-form(`/` 로 시작, 출력 가능한 ASCII)만 받는다. */
-            static bool parseRequestLine( string_view line, HTTP1MessageHead& out )
+            static bool parseRequestLine( string_view line, HTTP1MessageHead& outValue )
             {
                 const size_t firstSpace  = line.find( ' ' );
                 const size_t secondSpace = firstSpace == string_view::npos ? string_view::npos : line.find( ' ', firstSpace + 1 );
                 if ( secondSpace == string_view::npos )
-                    return reject( out, "malformed request line" );
+                    return reject( outValue, "malformed request line" );
                 const string_view method          = line.substr( 0, firstSpace );
                 const string_view target          = line.substr( firstSpace + 1, secondSpace - firstSpace - 1 );
                 const bool        bLineShapeValid = HTTP1MessageHead::isToken( method ) && isVersion( line.substr( secondSpace + 1 ) );
                 const bool        bOriginTarget   = target.empty() == false && target.front() == '/';
                 if ( bLineShapeValid == false || bOriginTarget == false )
-                    return reject( out, "malformed request line" );
+                    return reject( outValue, "malformed request line" );
                 for ( const utf8 ch : target )
                 {
                     if ( ch < kFirstVisible || ch > kLastVisible )
-                        return reject( out, "malformed request target" );
+                        return reject( outValue, "malformed request target" );
                 }
-                out._method = method;
-                out._target = target;
+                outValue._method = method;
+                outValue._target = target;
                 return true;
             }
 
             /** @brief `HTTP/1.x SP 3DIGIT[ SP 이유]` 입니다. */
-            static bool parseStatusLine( string_view line, HTTP1MessageHead& out )
+            static bool parseStatusLine( string_view line, HTTP1MessageHead& outValue )
             {
                 const size_t codeAt        = kVersion11.size() + 1;
                 const bool   bVersionFirst = line.size() >= codeAt + kStatusDigits && isVersion( line.substr( 0, kVersion11.size() ) ) && line[kVersion11.size()] == ' ';
                 const bool   bReasonJoined = bVersionFirst && line.size() > codeAt + kStatusDigits && line[codeAt + kStatusDigits] != ' ';
                 if ( bVersionFirst == false || bReasonJoined )
-                    return reject( out, "malformed status line" );
-                if ( HTTP1MessageHead::parseStatusCode( line.substr( codeAt, kStatusDigits ), out._statusCode ) == false )
-                    return reject( out, "malformed status code" );
+                    return reject( outValue, "malformed status line" );
+                if ( HTTP1MessageHead::parseStatusCode( line.substr( codeAt, kStatusDigits ), outValue._statusCode ) == false )
+                    return reject( outValue, "malformed status code" );
                 return true;
             }
 
             /** @brief Content-Length 값 하나를 읽고 앞서 본 값과 맞춥니다(같은 값의 반복만 받는다 — RFC 9110 8.6). 목록(`1, 1`)은 숫자가 아니라 거절된다. */
-            static bool readContentLength( string_view value, optional<uint64>& inOutLength, HTTP1MessageHead& out )
+            static bool readContentLength( string_view value, optional<uint64>& inOutLength, HTTP1MessageHead& outValue )
             {
                 uint64 length = 0;
                 if ( StringUtil::parseDecimalDigits( value, length ) == false ) // RFC 9110 `1*DIGIT` — 부호 · 공백 · 넘침은 거절
-                    return reject( out, "malformed Content-Length" );
+                    return reject( outValue, "malformed Content-Length" );
                 if ( inOutLength.has_value() && *inOutLength != length )
-                    return reject( out, "conflicting Content-Length" );
+                    return reject( outValue, "conflicting Content-Length" );
                 inOutLength = length;
                 return true;
             }
 
             /** @brief Transfer-Encoding 은 `chunked` 하나만 받는다. 겹친 코딩은 풀 수 없고, chunked 가 마지막이 아니면 길이를 정할 수 없다(RFC 9112 6.3). */
-            static bool readTransferEncoding( string_view value, HTTP1MessageHead& out )
+            static bool readTransferEncoding( string_view value, HTTP1MessageHead& outValue )
             {
                 if ( StringUtil::equals( value, "chunked", TextCase::IgnoreCase ) )
                     return true;
                 const size_t      lastComma = value.rfind( ',' );
                 const string_view last      = StringUtil::trim( lastComma == string_view::npos ? value : value.substr( lastComma + 1 ), kOptionalWhitespace );
-                return reject( out, StringUtil::equals( last, "chunked", TextCase::IgnoreCase ) ? "unsupported transfer coding before chunked" : "chunked is not the final transfer coding" );
+                return reject( outValue, StringUtil::equals( last, "chunked", TextCase::IgnoreCase ) ? "unsupported transfer coding before chunked" : "chunked is not the final transfer coding" );
             }
         };
     } // namespace
@@ -109,22 +109,22 @@ namespace sw
         return HTTPHeadScan::Found;
     }
 
-    bool HTTP1MessageHead::parse( string_view head, HTTPMessageKind kind, HTTP1MessageHead& out )
+    bool HTTP1MessageHead::parse( string_view head, HTTPMessageKind kind, HTTP1MessageHead& outValue )
     {
         using Internal = HTTP1MessageHeadInternal;
-        out._listField.clear();
-        out._method        = {};
-        out._target        = {};
-        out._contentLength = 0;
-        out._pError        = nullptr;
-        out._statusCode    = 0;
-        out._framing       = HTTPBodyFraming::None;
+        outValue._listField.clear();
+        outValue._method        = {};
+        outValue._target        = {};
+        outValue._contentLength = 0;
+        outValue._pError        = nullptr;
+        outValue._statusCode    = 0;
+        outValue._framing       = HTTPBodyFraming::None;
 
         const size_t      startEnd  = head.find( kLineEnd );
         const string_view startLine = head.substr( 0, startEnd );
         if ( hasLineBreakOrNul( startLine ) )
-            return Internal::reject( out, "malformed start line" );
-        const bool bStartLine = kind == HTTPMessageKind::Request ? Internal::parseRequestLine( startLine, out ) : Internal::parseStatusLine( startLine, out );
+            return Internal::reject( outValue, "malformed start line" );
+        const bool bStartLine = kind == HTTPMessageKind::Request ? Internal::parseRequestLine( startLine, outValue ) : Internal::parseStatusLine( startLine, outValue );
         if ( bStartLine == false )
             return false;
 
@@ -139,21 +139,21 @@ namespace sw
             lines                     = lineEnd == string_view::npos ? string_view{} : lines.substr( lineEnd + kLineEnd.size() );
             const size_t colon        = line.find( ':' );
             if ( colon == string_view::npos || hasLineBreakOrNul( line ) )
-                return Internal::reject( out, "malformed header line" );
+                return Internal::reject( outValue, "malformed header line" );
             const string_view name = line.substr( 0, colon );
             if ( isToken( name ) == false ) // 앞 공백(obs-fold) · 이름 뒤 공백 · 빈 이름이 여기서 걸린다
-                return Internal::reject( out, "malformed header name" );
+                return Internal::reject( outValue, "malformed header name" );
             const string_view value = StringUtil::trim( line.substr( colon + 1 ), Internal::kOptionalWhitespace );
             if ( StringUtil::equals( name, "Content-Length", TextCase::IgnoreCase ) )
             {
-                if ( Internal::readContentLength( value, contentLength, out ) == false )
+                if ( Internal::readContentLength( value, contentLength, outValue ) == false )
                     return false;
             }
             else if ( StringUtil::equals( name, "Transfer-Encoding", TextCase::IgnoreCase ) )
             {
                 if ( bChunked )
-                    return Internal::reject( out, "repeated Transfer-Encoding" ); // 두 줄은 한 목록(`chunked, chunked`)이다
-                if ( Internal::readTransferEncoding( value, out ) == false )
+                    return Internal::reject( outValue, "repeated Transfer-Encoding" ); // 두 줄은 한 목록(`chunked, chunked`)이다
+                if ( Internal::readTransferEncoding( value, outValue ) == false )
                     return false;
                 bChunked = true;
             }
@@ -161,39 +161,39 @@ namespace sw
             {
                 // 둘이면 앞단과 이 서버가 다른 Host 를 고를 수 있다. 값은 `호스트[:포트]` 여야 한다(RFC 9112 3.2 — 어기면 400).
                 if ( bHost )
-                    return Internal::reject( out, "repeated Host" );
+                    return Internal::reject( outValue, "repeated Host" );
                 HTTPAddress authority;
                 if ( HTTPAddress::parseAuthority( value, authority ) == false )
-                    return Internal::reject( out, "malformed Host" );
+                    return Internal::reject( outValue, "malformed Host" );
                 bHost = true;
             }
-            out._listField.push_back( HTTP1Field{ name, value } );
+            outValue._listField.push_back( HTTP1Field{ name, value } );
         }
         if ( bChunked && contentLength.has_value() )
-            return Internal::reject( out, "both Content-Length and Transfer-Encoding" ); // 앞단이 다른 쪽을 고르면 뒤 요청이 몸에 숨는다
+            return Internal::reject( outValue, "both Content-Length and Transfer-Encoding" ); // 앞단이 다른 쪽을 고르면 뒤 요청이 몸에 숨는다
         // HTTP/1.0 은 Host 가 없어도 된다(RFC 9112 3.2 는 HTTP/1.1 요청에만 요구한다).
         const bool bHostMissing = kind == HTTPMessageKind::Request && bHost == false && StringUtil::endsWith( startLine, Internal::kVersion11 );
         if ( bHostMissing )
-            return Internal::reject( out, "missing Host" );
+            return Internal::reject( outValue, "missing Host" );
 
         const bool bNoBodyStatus = kind == HTTPMessageKind::Response &&
-                                   ( out._statusCode < Internal::kFirstFinal || out._statusCode == Internal::kNoContent || out._statusCode == Internal::kNotModified );
+                                   ( outValue._statusCode < Internal::kFirstFinal || outValue._statusCode == Internal::kNoContent || outValue._statusCode == Internal::kNotModified );
         if ( bNoBodyStatus )
         {
-            out._framing = HTTPBodyFraming::None;
+            outValue._framing = HTTPBodyFraming::None;
         }
         else if ( bChunked )
         {
-            out._framing = HTTPBodyFraming::Chunked;
+            outValue._framing = HTTPBodyFraming::Chunked;
         }
         else if ( contentLength.has_value() )
         {
-            out._framing       = HTTPBodyFraming::ContentLength;
-            out._contentLength = *contentLength;
+            outValue._framing       = HTTPBodyFraming::ContentLength;
+            outValue._contentLength = *contentLength;
         }
         else
         {
-            out._framing = kind == HTTPMessageKind::Request ? HTTPBodyFraming::None : HTTPBodyFraming::UntilClose;
+            outValue._framing = kind == HTTPMessageKind::Request ? HTTPBodyFraming::None : HTTPBodyFraming::UntilClose;
         }
         return true;
     }

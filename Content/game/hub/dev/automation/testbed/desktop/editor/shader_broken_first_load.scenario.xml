@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  처음부터 틀린 셰이더 — shader_reload 의 사본 폴더를 다른 자리(scratch/shaderbroken)로 떠서, 장면을 열기 전에 셰이더를 깨뜨린다(성공 판이 한 번도 없다).
+  앱은 죽지 않고, 컴파일러 글(ShaderCompiler.DXCFailed)과 머티리얼 오류(Material.ShaderReflectionMaterialNot)가 남는다. 상자는 그려지지 않는다.
+  파일을 고치고 Ctrl+F8 을 누르면 상자가 나타난다(진 요청도 리로드 목록에 든다 — ShaderCacheSubsystem::collectCompiledDescs).
+  실행: App -EnableEditor -scenario=dev/game/automation/testbed/desktop/editor/shader_broken_first_load.scenario.xml -unattended
+-->
+<Scenario name="game.testbed.shader_broken_first_load" fixedDelta="0.0166667" timeoutFrames="3000" startAfter="Immediately" input="exclusive" compilesShaders="true">
+	<Launch variable="gv_shaderHotReload" value="1"/>
+	<Scratch from="dev/game/automation/testbed/desktop/editor/shader_reload" as="scratch/shaderbroken"/>
+	<AllowLog id="ShaderCacheSubsystem.RuntimeShaderReflectionFailed" reason="깨진 셰이더의 리플렉션 요청이 컴파일 실패를 경고로 남긴다"/>
+	<AllowLog id="RenderPSOCache.MaterialPSOVariantFailed" reason="레이아웃이 없는 머티리얼의 변형 PSO 를 짓는 자리에 닿으면 남긴다"/>
+	<AllowLog id="RHI.PipelineShaderCompileFailed" reason="그 변형 PSO 의 픽셀 셰이더가 진 까닭 줄이다(MaterialPSOVariantFailed 와 함께 나온다)"/>
+	<DevCommand line="asset.overwriteScratch scratch/shaderbroken/shaders/glow_broken.hlsl scratch/shaderbroken/shaders/glow.hlsl"/>
+	<EditorWaitStable/>
+	<DevCommand line="scene.open scratch/shaderbroken/shader_reload.scene.xml"/>
+	<EditorWaitStable/>
+	<WaitUntil watch="Scene.Transitioning" equals="0" timeoutWall="60"/>
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
+	<EditorWaitStable/>
+	<ExpectLog id="ShaderCompiler.DXCFailed" contains="deliberateUndeclaredName" atLeast="1"/>
+	<ExpectLog id="Material.ShaderReflectionMaterialNot" atLeast="1"/>
+	<Screenshot file="broken.ppm"/>
+
+	<!-- 고치고 리로드: 상자가 나타난다 -->
+	<DevCommand line="asset.overwriteScratch scratch/shaderbroken/shaders/glow_good.hlsl scratch/shaderbroken/shaders/glow.hlsl"/>
+	<EditorWaitStable/>
+	<Store watch="Shader.RecompilePassCount" as="passFixed"/>
+	<Press slot="Key.LeftControl"/>
+	<AdvanceSimulation frames="1"/>
+	<Tap slot="Key.F8"/>
+	<AdvanceSimulation frames="3"/>
+	<Release slot="Key.LeftControl"/>
+	<WaitUntil watch="Shader.RecompilePassCount" increaseFrom="passFixed" increaseBy="1" timeoutFrames="600"/>
+	<EditorWaitStable/>
+	<Screenshot file="fixed.ppm"/>
+	<ExpectImagesDiffer first="broken.ppm" second="fixed.ppm" minDiffering="0.005" maxDiffering="1"/>
+	<Pass/>
+</Scenario>

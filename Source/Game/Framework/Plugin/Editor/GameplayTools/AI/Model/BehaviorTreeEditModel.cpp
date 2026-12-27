@@ -41,16 +41,16 @@ namespace sw::editor
                 context.addError( "BehaviorTreeEdit.Issue", "%#", message );
             }
 
-            /** @brief 갈래 @p shape 의 자식 수 규칙을 어긴 노드에 보일 글입니다(`BehaviorTree::isChildCountValid`). */
-            static const utf8* describeChildRule( BehaviorNodeShape shape )
+            /** @brief 갈래 @p category 의 자식 수 규칙을 어긴 노드에 보일 글입니다(`BehaviorTree::isChildCountValid`). */
+            static const utf8* describeChildRule( BehaviorNodeCategory category )
             {
-                switch ( shape )
+                switch ( category )
                 {
-                    case BehaviorNodeShape::Composite:
+                    case BehaviorNodeCategory::Composite:
                         return "A composite needs at least one child";
-                    case BehaviorNodeShape::Decorator:
+                    case BehaviorNodeCategory::Decorator:
                         return "A decorator needs exactly one child";
-                    case BehaviorNodeShape::Leaf:
+                    case BehaviorNodeCategory::Leaf:
                         return "A leaf node cannot have child nodes";
                 }
                 return "";
@@ -63,10 +63,7 @@ namespace sw::editor
             }
         };
     } // namespace
-} // namespace sw::editor
 
-namespace sw::editor
-{
     void BehaviorTreeEditModel::clear()
     {
         _listNode.clear();
@@ -267,7 +264,7 @@ namespace sw::editor
         for ( const BehaviorTreeEditNode& node : _listNode )
         {
             if ( BehaviorTree::isChildCountValid( node._type, node._listChild.size() ) == false )
-                Internal::addIssue( context, node._id, Internal::describeChildRule( BehaviorTree::getShape( node._type ) ) );
+                Internal::addIssue( context, node._id, Internal::describeChildRule( BehaviorTree::getCategory( node._type ) ) );
             const auto addConditionIssue = [&]( const string& text )
             {
                 ConditionExpr expr;
@@ -340,10 +337,7 @@ namespace sw::editor
         }
         outListIssue = _listIssueCache;
     }
-} // namespace sw::editor
 
-namespace sw::editor
-{
     expected<uint32> BehaviorTreeEditModel::loadNode( const XMLNode& node, uint32 parentID, uint32 depth )
     {
         using Internal = BehaviorTreeEditModelInternal;
@@ -356,9 +350,9 @@ namespace sw::editor
         }
         if ( BehaviorTreeNames::kDepthLimits.allowsDepth( depth ) == false )
             return unexpected( Internal::makeNodeError( node, "The node is nested too deep" ) );
-        const bool bLeaf = BehaviorTree::getShape( type ) == BehaviorNodeShape::Leaf;
+        const bool bLeaf = BehaviorTree::getCategory( type ) == BehaviorNodeCategory::Leaf;
         if ( bLeaf && node.findChild().isValid() )
-            return unexpected( Internal::makeNodeError( node, Internal::describeChildRule( BehaviorNodeShape::Leaf ) ) );
+            return unexpected( Internal::makeNodeError( node, Internal::describeChildRule( BehaviorNodeCategory::Leaf ) ) );
 
         BehaviorTreeEditNode value{};
         ValidationContext    context( "BehaviorTreeEditModel" );
@@ -567,10 +561,17 @@ namespace sw::editor
         { return addNodeWithoutNotify( parentID, type ); } );
     }
 
-    bool BehaviorTreeEditModel::removeNode( uint32 id )
+    bool BehaviorTreeEditModel::removeNodes( const vector<uint32>& listID )
     {
         return getEditRecorder().edit( "Delete Behavior Node", [&]
-        { return removeNodeWithoutNotify( id ); } );
+        {
+            bool bRemoved = false;
+            for ( const uint32 id : listID )
+            {
+                bRemoved = removeNodeWithoutNotify( id ) || bRemoved;
+            }
+            return bRemoved;
+        } );
     }
 
     bool BehaviorTreeEditModel::moveChild( uint32 id, int32 delta )

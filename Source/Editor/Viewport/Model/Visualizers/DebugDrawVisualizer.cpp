@@ -11,9 +11,9 @@
 #include "Dev/Tools/DebugDraw/DebugDrawQueueSubsystem.h"
 
 #include "Editor/Common/Workspace/EditorSubsystems.h"
-#include "Editor/Common/Workspace/Layout/EditorStateSubsystem.h"
 #include "Editor/Common/Workspace/View/EditorCamera.h"
 #include "Editor/Viewport/EditorViewportVisualizer.h"
+#include "Editor/Viewport/Model/EditorViewportToolSubsystem.h"
 #include "Editor/Viewport/Model/Visualizers/EditorVisualizerDrawList.h"
 
 #include "Engine/System/Console/DebugOverlaySubsystem.h"
@@ -26,12 +26,6 @@ namespace sw::editor
     {
         struct DebugDrawVisualizerInternal
         {
-            /** @brief 선분을 펼치는 재사용 버퍼입니다(에디터 UI 는 게임 스레드 하나). 에디터 범위의 상태 저장소가 소유한다. */
-            struct Scratch
-            {
-                vector<DebugLine> _listLine;
-            };
-
             /**
              * @brief 디버그 큐가 확정한 도형을 모읍니다. 구는 대원 셋(2D 뷰는 XY 원 하나)입니다. 그린 수는 그리는 쪽이 센다.
              * @details 큐는 `Engine::endFrame` 이 지난 프레임에 넣은 것을 확정합니다 — 게임 업데이트든 씬 틱이든 넣은 것이 모두 보인다.
@@ -43,10 +37,10 @@ namespace sw::editor
                     return;
 
                 // 펼치는 규칙(구는 축마다 대원 하나, 2D 뷰는 XY 원 하나)은 큐 한 곳에 있다. 게임 뷰 겹치기(DebugDrawCanvasOverlay)와 같은 선분을 그린다.
-                Scratch& scratch = getEditorState<Scratch>();
-                scratch._listLine.clear();
-                args._pDebugDrawQueue->appendVisibleSegments( args._cameraDimension, scratch._listLine );
-                for ( const DebugLine& debugLine : scratch._listLine )
+                vector<DebugLine>& listDebugLine = args._pTools->getDebugLineScratch();
+                listDebugLine.clear();
+                args._pDebugDrawQueue->appendVisibleSegments( args._cameraDimension, listDebugLine );
+                for ( const DebugLine& debugLine : listDebugLine )
                 {
                     EditorVisualizerLine line{};
                     line._from     = debugLine._from;
@@ -65,10 +59,7 @@ namespace sw::editor
 
     SW_EDITOR_VISUALIZER_GATHER( DebugDraw, "debug_draw", 300, SW_EDITOR_ICON_NAME( "Bug" ), SW_LOCKEYREF( "EdVisualizer", "DebugDrawLabel" ), SW_LOCKEYREF( "EdVisualizer", "DebugDrawTip" ),
                                  true, &DebugDrawVisualizerInternal::gather );
-} // namespace sw::editor
 
-namespace sw::editor
-{
     // 콘솔 명령 — 시나리오 · 콘솔 입력 줄이 부른다(`DevCommandRegistrySubsystem`). 그 기능 옆에 둔다(언리얼 Exec 명령이 그 시스템 파일에 있는 것과 같다).
     namespace
     {
@@ -83,13 +74,13 @@ namespace sw::editor
                 const bool bSecondsRead = listArgument.empty() || DevCommandRegistrySubsystem::readCountArgument( listArgument[0], seconds );
                 if ( bSecondsRead == false )
                     return DevCommandFailure::invalidArguments();
-                const CameraComponent* pCamera = EditorCamera::ensure( editor::getActiveScene() );
+                const CameraComponent* pCamera = EditorCamera::ensure( editor::EditorSceneUtil::getActiveScene() );
                 if ( pCamera == nullptr )
                     return DevCommandFailure::invalidArguments();
                 DebugDrawQueueSubsystem* pQueue   = &editor::getSubsystem<DebugDrawQueueSubsystem>();
                 const float4x4           world    = pCamera->getWorldMatrix();
-                const float3             forward  = float3::transformVector( float3{ 0.0f, 0.0f, 1.0f }, world ).normalize();
-                const float3             right    = float3::transformVector( float3{ 1.0f, 0.0f, 0.0f }, world ).normalize();
+                const float3             forward  = float3::transformVector( float3{ 0.0f, 0.0f, 1.0f }, world ).normalized();
+                const float3             right    = float3::transformVector( float3{ 1.0f, 0.0f, 0.0f }, world ).normalized();
                 const float3             center   = pCamera->getWorldPosition() + forward * 6.0f;
                 const Duration           duration = Duration::fromSeconds( seconds );
                 pQueue->drawBox( center - right * 1.5f, float3{ 0.5f, 0.5f, 0.5f }, float4{ 1.0f, 0.4f, 0.1f, 1.0f }, duration, "Demo" );

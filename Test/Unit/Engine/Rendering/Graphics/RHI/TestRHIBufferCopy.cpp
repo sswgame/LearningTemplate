@@ -273,7 +273,7 @@ SW_TEST_CASE( RHIBufferCopyTest, UnknownHandlesAreRejected )
 
 /**
  * @brief [RHIBufferCopyTest] 버퍼 갱신은 상수 · 되읽기 버퍼를 빼고 받고, SRV 는 구조 · 상수 버퍼만, UAV 는 구조 버퍼만 받는다
- * @details 부르는 곳 전수: 갱신은 RHIStructuredBuffer · GPUMeshMorphPool · GPUScene(모두 구조 버퍼)과 GPUMeshVertexPool(GPU 정점 풀 · 인덱스 버퍼), SRV 는 RHIStructuredBuffer · RHIConstantBuffer, UAV 는 RHIStructuredBuffer 다.
+ * @details 부르는 곳 전수: 갱신은 RHIStructuredBuffer · GPUDeformPool · GPUScene(모두 구조 버퍼)과 GPUMeshVertexPool(GPU 정점 풀 · 인덱스 버퍼), SRV 는 RHIStructuredBuffer · RHIConstantBuffer, UAV 는 RHIStructuredBuffer 다.
  *          변이: 입구가 종류를 보지 않으면 백엔드 수가 올라 진다.
  */
 SW_TEST_CASE( RHIBufferCopyTest, BufferKindDecidesUpdateAndBindlessViews )

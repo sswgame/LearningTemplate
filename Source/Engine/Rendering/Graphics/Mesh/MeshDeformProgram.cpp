@@ -4,7 +4,7 @@
 
 #include "Core/Math/MathUtil.h"
 
-#include "binding/binding_slots.hlsli" // SW_MODIFIER_RECORD_FLOAT4(GPU 실행기와 한 벌)
+#include "shared/binding/binding_slots.hlsli" // SW_MODIFIER_RECORD_FLOAT4(GPU 실행기와 한 벌)
 
 namespace sw
 {
@@ -13,7 +13,7 @@ namespace sw
         struct MeshDeformProgramInternal
         {
             /** @brief 행렬의 행 0..@p rowCount-1 을 xyz 로 붙입니다(행 벡터 규약 v·M, 행 3 은 평행 이동). */
-            static void pushRows( const float4x4& matrix, uint32 rowCount, vector<float4>& outListProgram )
+            static void appendRows( const float4x4& matrix, uint32 rowCount, vector<float4>& outListProgram )
             {
                 const float32 arrRow[4][3] = {
                     {matrix._11, matrix._12, matrix._13},
@@ -41,10 +41,10 @@ namespace sw
         listProgram.push_back( float4{ static_cast<float32>( kind ), 0.0f, static_cast<float32>( axisIndex ), computeJacobianStep( bounds ) } );
         listProgram.push_back( float4{ bounds._min._x, bounds._min._y, bounds._min._z, bounds.isValid() ? 1.0f : 0.0f } );
         listProgram.push_back( float4{ bounds._max._x, bounds._max._y, bounds._max._z, 0.0f } );
-        MeshDeformProgramInternal::pushRows( localToModifier, 4, listProgram );
-        MeshDeformProgramInternal::pushRows( modifierToLocal, 4, listProgram );
-        MeshDeformProgramInternal::pushRows( modifierToLocal.transpose(), 3, listProgram ); // 법선은 역전치로 옮긴다
-        MeshDeformProgramInternal::pushRows( localToModifier.transpose(), 3, listProgram );
+        MeshDeformProgramInternal::appendRows( localToModifier, 4, listProgram );
+        MeshDeformProgramInternal::appendRows( modifierToLocal, 4, listProgram );
+        MeshDeformProgramInternal::appendRows( modifierToLocal.transpose(), 3, listProgram ); // 법선은 역전치로 옮긴다
+        MeshDeformProgramInternal::appendRows( localToModifier.transpose(), 3, listProgram );
         SW_ASSERT( listProgram.size() - recordStart == SW_MODIFIER_RECORD_FLOAT4 );
         return recordStart;
     }

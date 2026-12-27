@@ -20,18 +20,19 @@
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Gameplay/Progression/PlayerStatsSubsystem.h"
 
+#include "Foundation/Reflection/EnumNameCache.h"
+
 namespace sw
 {
     namespace
     {
         struct MechArenaGameModeComponentInternal
         {
-            static constexpr FormatDesc kStateFormat{ "MAGM", 1 };
+            static constexpr StateFormatDesc kStateFormat{ "MAGM" };
 
-            static constexpr uint32      kBotSalt      = 1; ///< 판 씨앗에서 컴퓨터 손놀림의 수열을 뽑는 소금
-            static constexpr float32     kEvenChance   = 0.5f;
-            static constexpr float32     kMinDirection = 1.0e-3f;
-            static constexpr const utf8* kHangarFile   = "mecharena.hangar"; ///< 플랫폼 클라우드 저장의 파일 이름
+            static constexpr uint32  kBotSalt      = 1; ///< 판 씨앗에서 컴퓨터 손놀림의 수열을 뽑는 소금
+            static constexpr float32 kEvenChance   = 0.5f;
+            static constexpr float32 kMinDirection = MathUtil::kCoarseEpsilon;
         };
     } // namespace
 
@@ -44,7 +45,8 @@ namespace sw
         , _pHangarCatalog{}
         , _hangar{}
         , _listSortie{}
-        , _world{}
+        , _simulation{}
+        , _bBotIdle{ SW_FALSE }
         , _listEvent{}
     {
     }
@@ -107,17 +109,17 @@ namespace sw
         const bool bCatalogsBound = acquireBoundCatalog( _pMechs ) && acquireBoundCatalog( _pWeapons ) && acquireBoundCatalog( _pProjectiles );
         if ( bCatalogsBound == false || acquireRequired( _moveDataPath, _pMoves ) == false )
             return false;
-        _world.reset(); // 못 연 판은 앞 판을 남기지 않는다
+        _simulation.reset(); // 못 연 판은 앞 판을 남기지 않는다
         if ( openHangar() == false )
             return false;
         optional<MechArenaSimulation> opened = makeWorld();
         if ( opened.has_value() == false )
             return false;
-        _world.emplace( std::move( *opened ) );
-        requireWorld().start();
+        _simulation.emplace( std::move( *opened ) );
+        requireSimulation().start();
         _timer  = FixedStepTimer{ _rules._fixedStep, constant::time::kDefaultMaxFrameSeconds };
         _random = DeterministicRandom32( DeterministicRandom32::deriveSeed( _rules._seed, MechArenaGameModeComponentInternal::kBotSalt ) );
-        _listAIState.assign( static_cast<size_t>( requireWorld().getPilotCount() ), MechArenaAIState{} );
+        _listAIState.assign( static_cast<size_t>( requireSimulation().getPilotCount() ), MechArenaAIState{} );
         _command = MechInput{};
         return true;
     }
@@ -137,14 +139,14 @@ namespace sw
                                  _hangarTreeID.c_str() );
                 return false;
             }
+            if ( PlayerStatsSubsystem::findProgressFileName( *this ).empty() )
+                return false; // 격납고를 남기는 판이라 진행 파일 이름 없이는 열지 않는다(까닭은 위 함수가 남겼다)
             _hangar.initialize( pTree );
             PlayerStatsSubsystem* const pStats = game::findSubsystem<PlayerStatsSubsystem>();
-            vector<uint8>               bytes;
-            const bool                  bSaved = pStats != nullptr && pStats->readProgressFile( MechArenaGameModeComponentInternal::kHangarFile, bytes );
-            if ( bSaved && _hangar.fromText( string_view( reinterpret_cast<const utf8*>( bytes.data() ), bytes.size() ) ) == false )
+            if ( pStats != nullptr && pStats->readProgress( *this, _hangar ) == false )
             {
                 SW_LOG_ERROR_ID( "MechArena.HangarSaveRefused", "Mech arena game mode: the saved hangar '%#' does not fit the development tree - it starts empty",
-                                 MechArenaGameModeComponentInternal::kHangarFile );
+                                 string( getProgressFile() ).c_str() );
             }
         }
         _listSortie.clear();
@@ -158,15 +160,14 @@ namespace sw
 
     void MechArenaGameModeComponent::saveHangar() const
     {
-        const string                text   = _hangar.toText();
         PlayerStatsSubsystem* const pStats = game::findSubsystem<PlayerStatsSubsystem>();
-        if ( pStats == nullptr || pStats->writeProgressFile( MechArenaGameModeComponentInternal::kHangarFile, vector<uint8>( text.begin(), text.end() ) ) == false )
+        if ( pStats == nullptr || pStats->writeProgress( *this, _hangar ) == false )
             SW_LOG_WARNING_ID( "MechArena.HangarNotSaved", "Mech arena game mode: the hangar could not be saved - it is lost when this game ends" );
     }
 
-    bool MechArenaGameModeComponent::developNextMech()
+    bool MechArenaGameModeComponent::unlockNextMech()
     {
-        const optional<hashed_string> developed = _hangar.developNext();
+        const optional<hashed_string> developed = _hangar.unlockNextMech();
         if ( developed.has_value() == false )
             return false;
         saveHangar();
@@ -174,9 +175,89 @@ namespace sw
         return true;
     }
 
+    bool MechArenaGameModeComponent::paintNextLivery()
+    {
+        if ( _pHangarCatalog == nullptr || isStarted() == false )
+            return false;
+        const MechPilot* const   pPilot     = requireSimulation().findPilot( kPlayer );
+        const vector<LiveryDef>& listLivery = _pMechs->getLiveries();
+        const bool               bNoMech    = pPilot == nullptr || pPilot->getMech() == nullptr;
+        if ( bNoMech || listLivery.empty() )
+            return false;
+        const hashed_string mechID  = pPilot->getMech()->_id;
+        const hashed_string current = _hangar.getLivery( mechID );
+        size_t              next    = 0;
+        for ( size_t index = 0; index < listLivery.size(); ++index )
+        {
+            if ( listLivery[index]._id == current )
+                next = ( index + 1 ) % listLivery.size();
+        }
+        _hangar.setLivery( mechID, listLivery[next]._id );
+        saveHangar();
+        SW_LOG_INFO_ID( "MechArena.Painted", "[MechArena] '%#' painted '%#'", mechID.c_str(), listLivery[next]._id.c_str() );
+        return true;
+    }
+
+    const LiveryDef* MechArenaGameModeComponent::findPlayerLivery() const
+    {
+        if ( isStarted() == false )
+            return nullptr;
+        const MechPilot* const pPilot = requireSimulation().findPilot( kPlayer );
+        if ( pPilot == nullptr || pPilot->getMech() == nullptr )
+            return nullptr;
+        return _pMechs->findLivery( _hangar.getLivery( pPilot->getMech()->_id ) );
+    }
+
+    string MechArenaGameModeComponent::describePlayerLivery() const
+    {
+        const LiveryDef* const pLivery = findPlayerLivery();
+        return pLivery != nullptr ? string( pLivery->_id.c_str() ) : string( "(none)" );
+    }
+
+    string MechArenaGameModeComponent::describePlayerMech() const
+    {
+        const MechPilot* const pPilot = _simulation.has_value() ? _simulation->findPilot( kPlayer ) : nullptr;
+        return pPilot != nullptr && pPilot->getMech() != nullptr ? string( pPilot->getMech()->_id.c_str() ) : string( "(none)" );
+    }
+
+    optional<int32> MechArenaGameModeComponent::findPlayerLockTarget() const
+    {
+        return _simulation.transform( []( const MechArenaSimulation& world )
+        { return world.findLockedPilot( kPlayer ).value_or( constant::invalid_index::kInt32 ); } );
+    }
+
+    optional<float32> MechArenaGameModeComponent::findPlayerBoostHeat() const
+    {
+        const MechPilot* const pPilot = _simulation.has_value() ? _simulation->findPilot( kPlayer ) : nullptr;
+        return pPilot != nullptr ? optional<float32>( pPilot->_boost.getRatio() ) : nullopt;
+    }
+
+    optional<int32> MechArenaGameModeComponent::findPlayerOverheated() const
+    {
+        const MechPilot* const pPilot = _simulation.has_value() ? _simulation->findPilot( kPlayer ) : nullptr;
+        return pPilot != nullptr ? optional<int32>( pPilot->_boost.isOverheated() ? 1 : 0 ) : nullopt;
+    }
+
+    bool MechArenaGameModeComponent::devHurt( int32 pilot, float32 damage )
+    {
+        const bool bPilotFound = isAcceptingInput() && requireSimulation().findPilot( pilot ) != nullptr;
+        if ( bPilotFound == false || damage <= 0.0f )
+            return false;
+        requireSimulation().applyDamage( constant::invalid_index::kInt32, pilot, damage, 0.0f, Duration::zero() );
+        return true;
+    }
+
+    bool MechArenaGameModeComponent::devPlace( int32 pilot, float32 x, float32 z )
+    {
+        if ( isAcceptingInput() == false || requireSimulation().findPilot( pilot ) == nullptr )
+            return false;
+        requireSimulation().teleport( pilot, float3{ x, 0.0f, z } );
+        return true;
+    }
+
     void MechArenaGameModeComponent::onGameStarted()
     {
-        SW_LOG_INFO_ID( "MechArena.Started", "[MechArena] %# pilots, gauge %# against %# - the player input arrives as commands", requireWorld().getPilotCount(), getPlayerGauge(), requireWorld().getTeamGauge( kEnemyTeam ) );
+        SW_LOG_INFO_ID( "MechArena.Started", "[MechArena] %# pilots, gauge %# against %# - the player input arrives as commands", requireSimulation().getPilotCount(), getPlayerGauge(), requireSimulation().getTeamGauge( kEnemyTeam ) );
     }
 
     bool MechArenaGameModeComponent::submitPlayerInput( const MechInput& input )
@@ -191,50 +272,50 @@ namespace sw
 
     bool MechArenaGameModeComponent::requestNextMech()
     {
-        const MechPilot* const pPilot = isAcceptingInput() ? requireWorld().findPilot( kPlayer ) : nullptr;
+        const MechPilot* const pPilot = isAcceptingInput() ? requireSimulation().findPilot( kPlayer ) : nullptr;
         if ( pPilot == nullptr || pPilot->_listDeckMech.size() <= 1 )
             return false;
         const int32 next = ( pPilot->_nextDeckIndex + 1 ) % static_cast<int32>( pPilot->_listDeckMech.size() );
-        return requireWorld().requestMechSwap( kPlayer, next ) == MechSwapResult::Ok;
+        return requireSimulation().requestMechSwap( kPlayer, next ) == MechSwapResult::Ok;
     }
 
     AbsolutePosition MechArenaGameModeComponent::getPilotPosition( int32 pilot ) const
     {
-        if ( _world.has_value() == false )
+        if ( _simulation.has_value() == false )
             return AbsolutePosition{}; // 카메라는 판이 열리기 전에도 초점을 묻는다
-        const MechPilot* const pPilot = _world->findPilot( pilot );
+        const MechPilot* const pPilot = _simulation->findPilot( pilot );
         return pPilot != nullptr ? AbsolutePosition{ pPilot->_position } : AbsolutePosition{};
     }
 
     float32 MechArenaGameModeComponent::computeHealthRatio( int32 pilot ) const
     {
-        const MechPilot* const pPilot        = requireWorld().findPilot( pilot );
+        const MechPilot* const pPilot        = requireSimulation().findPilot( pilot );
         const bool             bPilotOnField = pPilot != nullptr && ( pPilot->_state == MechPilotState::Active || pPilot->_state == MechPilotState::Down );
         if ( bPilotOnField == false )
             return 0.0f;
-        return pPilot->_healthMachine.getHealthRatio();
+        return pPilot->_healthStateMachine.getHealthRatio();
     }
 
     optional<int32> MechArenaGameModeComponent::findPlayerAmmo() const
     {
-        if ( _world.has_value() == false )
+        if ( _simulation.has_value() == false )
             return nullopt;
-        const MechPilot* const pPilot = _world->findPilot( kPlayer );
-        const optional<int32>  shot   = pPilot != nullptr ? _world->findSlot( *pPilot, MechWeaponKind::Shot ) : nullopt;
+        const MechPilot* const pPilot = _simulation->findPilot( kPlayer );
+        const optional<int32>  shot   = pPilot != nullptr ? _simulation->findSlot( *pPilot, MechWeaponKind::Shot ) : nullopt;
         return shot.has_value() ? pPilot->_listWeaponState[static_cast<size_t>( *shot )].getMagazineAmmo() : 0;
     }
 
     optional<MechPilotState> MechArenaGameModeComponent::findPlayerState() const
     {
-        if ( _world.has_value() == false )
+        if ( _simulation.has_value() == false )
             return nullopt;
-        const MechPilot* const pPilot = _world->findPilot( kPlayer );
+        const MechPilot* const pPilot = _simulation->findPilot( kPlayer );
         return pPilot != nullptr ? pPilot->_state : MechPilotState::Waiting;
     }
 
-    bool MechArenaGameModeComponent::readCameraFocus( GameObjectHandle& outFocusObject, float3& outFocusPosition ) const
+    bool MechArenaGameModeComponent::tryGetCameraFocus( GameObjectHandle& outFocusObject, float3& outFocusPosition ) const
     {
-        return answerCameraFocus( getPilotPosition( kPlayer )._value, outFocusObject, outFocusPosition );
+        return tryMakeCameraFocus( getPilotPosition( kPlayer )._value, outFocusObject, outFocusPosition );
     }
 
     MechInput MechArenaGameModeComponent::consumePlayerInput()
@@ -251,13 +332,13 @@ namespace sw
 
     optional<int32> MechArenaGameModeComponent::findNearestEnemy( int32 pilot ) const
     {
-        const MechPilot&                         self = *requireWorld().findPilot( pilot );
+        const MechPilot&                         self = *requireSimulation().findPilot( pilot );
         NearestTracker<int32, NearestTie::First> nearest; // 같은 거리면 번호가 작은 쪽
-        for ( int32 other = 0; other < requireWorld().getPilotCount(); ++other )
+        for ( int32 other = 0; other < requireSimulation().getPilotCount(); ++other )
         {
-            if ( requireWorld().isEnemyTarget( self._team, other ) == false )
+            if ( requireSimulation().isEnemyTarget( self._team, other ) == false )
                 continue;
-            nearest.offer( float3::getDistanceSquared( self._position, requireWorld().findPilot( other )->_position ), other );
+            nearest.offer( float3::getDistanceSquared( self._position, requireSimulation().findPilot( other )->_position ), other );
         }
         return nearest.getBest();
     }
@@ -267,17 +348,17 @@ namespace sw
         using Internal              = MechArenaGameModeComponentInternal;
         MechArenaAIState& hand      = _listAIState[static_cast<size_t>( pilot )];
         const bool        bDecision = hand._think.updateRepeat( step, _botThink, true );
-        const MechPilot&  self      = *requireWorld().findPilot( pilot );
+        const MechPilot&  self      = *requireSimulation().findPilot( pilot );
         MechInput         input;
-        if ( self._state != MechPilotState::Active ) // 못 뛰는 조종사는 가까운 적을 찾지 않는다
+        if ( self._state != MechPilotState::Active || _bBotIdle == SW_TRUE ) // 못 뛰는 조종사는 가까운 적을 찾지 않는다
             return input;
         const optional<int32> target = findNearestEnemy( pilot );
         if ( target.has_value() == false )
             return input;
-        const float3  offset   = requireWorld().findPilot( *target )->_position - self._position;
+        const float3  offset   = requireSimulation().findPilot( *target )->_position - self._position;
         const float3  toTarget = float3( offset._x, 0.0f, offset._z );
         const float32 distance = toTarget.getLength();
-        const float3  forward  = toTarget.normalizeOr( self._forward, Internal::kMinDirection );
+        const float3  forward  = toTarget.normalizedOr( self._forward, Internal::kMinDirection );
         if ( bDecision )
         {
             hand._strafeSign = _random.nextChance( Internal::kEvenChance ) ? 1.0f : -1.0f;
@@ -301,7 +382,7 @@ namespace sw
         if ( event._kind == MechArenaEvent::Kind::Fired )
         {
             // 주무기는 무기 표의 소리를 `queueWeaponSound` 가 낸다 — 여기는 특수기뿐이다.
-            const MechPilot* const         pPilot = event._pilot.has_value() ? requireWorld().findPilot( *event._pilot ) : nullptr;
+            const MechPilot* const         pPilot = event._pilot.has_value() ? requireSimulation().findPilot( *event._pilot ) : nullptr;
             const MechModeDef* const       pMode  = pPilot != nullptr ? pPilot->getMode() : nullptr;
             const MechWeaponSlotDef* const pSlot  = pMode != nullptr ? VectorUtil::findBy<&MechWeaponSlotDef::_id>( pMode->_listWeapon, event._id ) : nullptr;
             return pSlot != nullptr && pSlot->_kind == MechWeaponKind::Special ? pSlot->_fireSound : hashed_string{};
@@ -316,16 +397,18 @@ namespace sw
 
     void MechArenaGameModeComponent::settle()
     {
-        requireWorld().queueWeaponSound( getSoundQueue() );
+        requireSimulation().queueWeaponSound( getSoundQueue() );
         _listEvent.clear();
-        requireWorld().pollEvents( _listEvent );
+        requireSimulation().pollEvents( _listEvent );
         for ( const MechArenaEvent& event : _listEvent )
         {
             const hashed_string sound = findEventSound( event );
             getSoundQueue().queueEvent( sound );
+            if ( event._kind != MechArenaEvent::Kind::Fired && event._pilot.has_value() ) // 사격은 초마다 여러 번이라 남기지 않는다
+                SW_LOG_INFO_ID( "MechArena.Event", "[MechArena] %# - pilot %#, '%#', value %#", getEnumName( event._kind ), *event._pilot, event._id.c_str(), event._value );
             if ( event._kind == MechArenaEvent::Kind::Destroyed )
             {
-                SW_LOG_INFO_ID( "MechArena.Destroyed", "[MechArena] pilot %# destroyed, gauge %# against %#", event._pilot.value(), getPlayerGauge(), requireWorld().getTeamGauge( kEnemyTeam ) );
+                SW_LOG_INFO_ID( "MechArena.Destroyed", "[MechArena] pilot %# destroyed, gauge %# against %#", event._pilot.value(), getPlayerGauge(), requireSimulation().getTeamGauge( kEnemyTeam ) );
             }
             else if ( event._kind == MechArenaEvent::Kind::Respawned )
             {
@@ -334,9 +417,9 @@ namespace sw
             else if ( event._kind == MechArenaEvent::Kind::MatchEnded )
             {
                 MatchResult result = MatchResult::Draw;
-                if ( requireWorld().getMatch().getWinningTeam() == kPlayerTeam )
+                if ( requireSimulation().getMatch().getWinningTeam() == kPlayerTeam )
                     result = MatchResult::Win;
-                else if ( requireWorld().getMatch().getWinningTeam() == kEnemyTeam )
+                else if ( requireSimulation().getMatch().getWinningTeam() == kEnemyTeam )
                     result = MatchResult::Lose;
                 finishMatch( result );
                 if ( _pHangarCatalog != nullptr )
@@ -344,23 +427,24 @@ namespace sw
                     _hangar.earn( result == MatchResult::Win ? _developPointsWin : _developPointsLoss );
                     saveHangar();
                 }
-                SW_LOG_INFO_ID( "MechArena.MatchEnd", "[MechArena] the match ends - winning team %# (-1 = draw)", requireWorld().getMatch().getWinningTeam().value_or( constant::invalid_index::kInt32 ) );
+                SW_LOG_INFO_ID( "MechArena.MatchEnd", "[MechArena] the match ends - winning team %# (-1 = draw)", requireSimulation().getMatch().getWinningTeam().value_or( constant::invalid_index::kInt32 ) );
             }
         }
     }
 
     void MechArenaGameModeComponent::updateMatch( GameSeconds frameTime )
     {
-        const bool  bAutoPlay = isAutoPlayOn();
-        const int32 stepCount = _timer.consume( frameTime );
-        for ( int32 step = 0; step < stepCount && requireWorld().isMatchEnded() == false; ++step )
+        const bool bAutoPlay = isAutoPlayOn();
+        for ( const StepSeconds stepTime : _timer.consume( frameTime ) )
         {
-            for ( int32 pilot = 0; pilot < requireWorld().getPilotCount(); ++pilot )
+            if ( requireSimulation().isMatchEnded() )
+                break;
+            for ( int32 pilot = 0; pilot < requireSimulation().getPilotCount(); ++pilot )
             {
                 const bool bHuman = pilot == kPlayer && bAutoPlay == false;
-                requireWorld().setInput( pilot, bHuman ? consumePlayerInput() : makeBotInput( pilot, _timer.getStep() ) );
+                requireSimulation().setInput( pilot, bHuman ? consumePlayerInput() : makeBotInput( pilot, stepTime ) );
             }
-            requireWorld().update( _timer.getStep() );
+            requireSimulation().update( stepTime );
         }
         settle();
     }
@@ -371,13 +455,13 @@ namespace sw
         if ( io.isOk() == false )
             return;
         // 열린 판만 쓰고 읽는다. 열리지 않은 판은 카탈로그도 판도 없어 어느 쪽이든 거절이다.
-        if ( io.validateFilled( _world ) == false )
+        if ( io.validateFilled( _simulation ) == false )
             return;
         // 판은 같은 설정 · 카탈로그로 새로 열어 읽는다(키트 계약). 타이머 · 난수 · 컴퓨터 손놀림은 상태 칸이고, 손놀림 수는 판의 조종사 수와 견준다. 입력 명령은 싣지 않는다.
-        if ( io.valueMade( _world, [this]()
+        if ( io.optionalValue( _simulation, [this]
         { return makeWorld(); } ) == false )
             return;
-        io.check( io.isWriting() || static_cast<int32>( _listAIState.size() ) == requireWorld().getPilotCount() );
+        io.validate( io.isWriting() || static_cast<int32>( _listAIState.size() ) == requireSimulation().getPilotCount() );
         io.end();
     }
 } // namespace sw

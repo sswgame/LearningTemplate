@@ -84,7 +84,7 @@ namespace sw
         /** @brief @p spirv 와 @p wgsl 을 한 꾸러미로 묶어 @p outBytes 를 채웁니다. */
         static void pack( vector_reference<const uint8> spirv, string_view wgsl, vector<uint8>& outBytes );
         /** @brief 꾸러미 안의 SPIR-V 를 돌려줍니다(복사하지 않는다 — @p bytes 가 살아 있는 동안만 쓴다). 꾸러미가 아니거나 깨졌으면 false 입니다. */
-        [[nodiscard]] static bool findSpirv( vector_reference<const uint8> bytes, vector_reference<const uint8>& outSpirv );
+        [[nodiscard]] static bool findSPIRV( vector_reference<const uint8> bytes, vector_reference<const uint8>& outSPIRV );
         /** @brief 꾸러미 안의 WGSL 글을 돌려줍니다(@p bytes 를 가리킨다). 꾸러미가 아니거나 깨졌으면 false 입니다. */
         [[nodiscard]] static bool findWgsl( vector_reference<const uint8> bytes, string_view& outWgsl );
         /**

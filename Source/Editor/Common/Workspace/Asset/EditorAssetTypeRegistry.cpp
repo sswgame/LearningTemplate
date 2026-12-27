@@ -10,6 +10,7 @@
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Common/Workspace/EditorWorkspaceSubsystem.h"
 
+#include "Engine/Data/Asset/EngineDefaultAssetsSubsystem.h"
 #include "Engine/Data/Content/AssetCookPath.h"
 #include "Engine/Data/Serialization/Reference/AssetDatabase.h"
 
@@ -27,7 +28,7 @@ namespace sw::editor
             size_t                             _suffixLength{ 0 }; ///< 맞은 접미사의 길이. 같은 우선순위에서 긴 쪽이 이긴다
         };
 
-        struct EditorAssetTypeInternal
+        struct EditorAssetTypeRegistryInternal
         {
             /** @brief 에디터가 여는 접미사의 역할인지 반환합니다. 쿠킹본 이름(`Cooked` · `CookedAlias`)은 에셋으로 열지 않습니다. */
             static bool isOpenableRole( AssetSuffixRole role ) { return role == AssetSuffixRole::Plain || role == AssetSuffixRole::CookSource; }
@@ -51,7 +52,7 @@ namespace sw::editor
                 }
                 if ( rule._mode == EditorAssetMatchMode::EngineType )
                 {
-                    const AssetTypeDef& type = *rule._pEngineType;
+                    const AssetTypeDesc& type = *rule._pEngineType;
                     for ( uint32 suffixIndex = 0; suffixIndex < type._suffixCount; ++suffixIndex )
                     {
                         if ( isOpenableRole( type._pSuffix[suffixIndex]._role ) )
@@ -61,7 +62,7 @@ namespace sw::editor
                 }
                 if ( rule._mode == EditorAssetMatchMode::ImportSource )
                 {
-                    AssetIdentityRules::getProjectRules().forEachSourceExtension( rule._importSourceFolder, func );
+                    getSubsystemFrom<EngineDefaultAssetsSubsystem>( editor::findHostSubsystems() ).getIdentityRules().forEachSourceExtension( rule._importSourceFolder, func );
                     return;
                 }
                 for ( uint32 index = 0; index < rule._suffixCount; ++index )
@@ -80,7 +81,7 @@ namespace sw::editor
                 forEachRuleSuffix( rule, [&]( string_view suffix )
                 {
                     const bool bExtension = rule._mode == EditorAssetMatchMode::Extension || rule._mode == EditorAssetMatchMode::ImportSource;
-                    const bool bMatched   = bExtension ? PathText::hasExtension( path, suffix ) : StringUtil::endsWith( path, suffix, TextCase::IgnoreCase );
+                    const bool bMatched   = bExtension ? PathUtil::hasExtension( path, suffix ) : StringUtil::endsWith( path, suffix, TextCase::IgnoreCase );
                     if ( bMatched && suffix.size() > matchedLength )
                         matchedLength = suffix.size();
                 } );
@@ -152,11 +153,8 @@ namespace sw::editor
             static bool isReloadable( const EditorAssetMatchRule& rule ) { return rule._reload._pCacheKindName != nullptr || rule._reload._pfnImportSource != nullptr || rule._reload._pfnImportBatch != nullptr; }
         };
     } // namespace
-} // namespace sw::editor
 
-namespace sw::editor
-{
-    EditorAssetMatchRule EditorAssetMatchRule::engineType( const AssetTypeDef& def, const AssetReloadRoute& reload )
+    EditorAssetMatchRule EditorAssetMatchRule::engineType( const AssetTypeDesc& def, const AssetReloadRoute& reload )
     {
         EditorAssetMatchRule rule{};
         rule._mode        = EditorAssetMatchMode::EngineType;
@@ -166,7 +164,7 @@ namespace sw::editor
         return rule;
     }
 
-    EditorAssetMatchRule EditorAssetMatchRule::cookableSource( const AssetTypeDef& def, const AssetReloadRoute& reload )
+    EditorAssetMatchRule EditorAssetMatchRule::cookableSource( const AssetTypeDesc& def, const AssetReloadRoute& reload )
     {
         EditorAssetMatchRule rule{};
         rule._mode        = EditorAssetMatchMode::CookableSource;
@@ -204,7 +202,7 @@ namespace sw::editor
         if ( path.empty() )
             return false;
         const EditorAssetTypeRegistration* pRegistration = findKindInfo( kind );
-        return pRegistration != nullptr && EditorAssetTypeInternal::matchesAnyRule( *pRegistration, path );
+        return pRegistration != nullptr && EditorAssetTypeRegistryInternal::matchesAnyRule( *pRegistration, path );
     }
 
     bool EditorAssetTypeRegistry::matches( const EditorAssetType& kind, const utf8* pPath )
@@ -227,7 +225,7 @@ namespace sw::editor
         for ( uint32 typeIndex = 0; typeIndex < typeCount; ++typeIndex )
         {
             const EditorAssetTypeRegistration& registration = AssetTypeList::getAt( typeIndex );
-            if ( registration._bOtherExcluded && EditorAssetTypeInternal::matchesAnyRule( registration, path ) )
+            if ( registration._bOtherExcluded && EditorAssetTypeRegistryInternal::matchesAnyRule( registration, path ) )
                 return false;
         }
         return true;
@@ -235,7 +233,7 @@ namespace sw::editor
 
     const EditorAssetTypeRegistration* EditorAssetTypeRegistry::findKindInfoForPath( string_view path )
     {
-        return EditorAssetTypeInternal::findBestMatch( path )._pType;
+        return EditorAssetTypeRegistryInternal::findBestMatch( path )._pType;
     }
 
     EditorAssetType EditorAssetTypeRegistry::findKind( string_view path )
@@ -278,6 +276,12 @@ namespace sw::editor
         if ( assetPath.empty() )
             return EditorAssetType{};
 
+        // 자리로 정해진 종류(높이장 원본 `raw/<x>/heightfields/*.png`)에 창이 없으면 확장자만 같은 종류의 창을 열지 않는다. 그 창은 이 파일을 문서로 받지 않아 빈 채로 뜬다.
+        const RuleMatch owner               = EditorAssetTypeRegistryInternal::findBestMatch( assetPath );
+        const bool      bPlacedWithoutPanel = owner._pRule != nullptr && owner._pRule->_priority == EditorAssetMatchPriority::Path && owner._pType->_pPanelTitle == nullptr;
+        if ( bPlacedWithoutPanel )
+            return EditorAssetType{};
+
         // 가장 긴 접미사가 이긴다. `.animgraph.xml` 이 `.json` 보다 구체적이다. 전용 패널이 있는 종류의 접미사만 본다.
         size_t                             bestLength{ 0 };
         const EditorAssetTypeRegistration* pBest{ nullptr };
@@ -289,7 +293,7 @@ namespace sw::editor
                 continue;
             for ( const EditorAssetMatchRule& rule : registration._listRule )
             {
-                EditorAssetTypeInternal::forEachRuleSuffix( rule, [&]( string_view suffix )
+                EditorAssetTypeRegistryInternal::forEachRuleSuffix( rule, [&]( string_view suffix )
                 {
                     if ( suffix.size() <= bestLength || StringUtil::endsWith( assetPath, suffix, TextCase::IgnoreCase ) == false )
                         return;
@@ -335,7 +339,7 @@ namespace sw::editor
     AssetReloadRoute EditorAssetTypeRegistry::findReloadRoute( string_view path )
     {
         // 판정과 같은 규칙이 이긴다. 이미지는 SpriteClip 이미지 규칙보다 앞선 Texture 규칙으로 간다.
-        const RuleMatch best = EditorAssetTypeInternal::findBestMatch( path );
+        const RuleMatch best = EditorAssetTypeRegistryInternal::findBestMatch( path );
         return best._pRule != nullptr ? best._pRule->_reload : AssetReloadRoute{};
     }
 
@@ -347,8 +351,8 @@ namespace sw::editor
             const EditorAssetTypeRegistration& registration = AssetTypeList::getAt( typeIndex );
             for ( const EditorAssetMatchRule& rule : registration._listRule )
             {
-                if ( EditorAssetTypeInternal::isReloadable( rule ) )
-                    EditorAssetTypeInternal::appendUniqueRuleSuffixes( rule, outListSuffix );
+                if ( EditorAssetTypeRegistryInternal::isReloadable( rule ) )
+                    EditorAssetTypeRegistryInternal::appendUniqueRuleSuffixes( rule, outListSuffix );
             }
         }
     }
@@ -360,7 +364,7 @@ namespace sw::editor
             return;
         for ( const EditorAssetMatchRule& rule : pRegistration->_listRule )
         {
-            EditorAssetTypeInternal::appendUniqueRuleSuffixes( rule, outListSuffix );
+            EditorAssetTypeRegistryInternal::appendUniqueRuleSuffixes( rule, outListSuffix );
         }
     }
 
@@ -374,12 +378,12 @@ namespace sw::editor
                 continue;
             for ( const EditorAssetMatchRule& rule : registration._listRule )
             {
-                EditorAssetTypeInternal::appendUniqueRuleSuffixes( rule, outListExtension );
+                EditorAssetTypeRegistryInternal::appendUniqueRuleSuffixes( rule, outListExtension );
             }
         }
-        if ( EditorAssetTypeInternal::containsSuffix( outListExtension, ".json" ) == false )
+        if ( EditorAssetTypeRegistryInternal::containsSuffix( outListExtension, ".json" ) == false )
             outListExtension.push_back( ".json" );
-        if ( EditorAssetTypeInternal::containsSuffix( outListExtension, ".txt" ) == false )
+        if ( EditorAssetTypeRegistryInternal::containsSuffix( outListExtension, ".txt" ) == false )
             outListExtension.push_back( ".txt" );
     }
 

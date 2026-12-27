@@ -32,7 +32,7 @@ namespace
     {
         internal::LowLevelReportLevel _level{ internal::LowLevelReportLevel::Warning };
         string                        _file;
-        int32                         _line{ 0 };
+        uint32                        _line{ 0 };
         string                        _message;
         uint32                        _count{ 0 };
         bool                          _bStderrHadTextAtCall{ false };
@@ -44,12 +44,12 @@ namespace
         inline static std::FILE*       _s_pCapture{ nullptr };
         inline static bool             _s_bHandled{ true };
 
-        static bool reporter( internal::LowLevelReportLevel level, const utf8* pFile, int32 line, const utf8* pMessage, const utf8* pID ) noexcept
+        static bool reporter( internal::LowLevelReportLevel level, source_location location, const utf8* pMessage, const utf8* pID ) noexcept
         {
             (void)pID;
             _s_received._level                = level;
-            _s_received._file                 = pFile;
-            _s_received._line                 = line;
+            _s_received._file                 = location.file_name();
+            _s_received._line                 = location.line();
             _s_received._message              = pMessage;
             _s_received._bStderrHadTextAtCall = _s_pCapture != nullptr && std::ftell( _s_pCapture ) > 0;
             ++_s_received._count;
@@ -126,9 +126,9 @@ namespace
     class ScopedLowLevelCapture
     {
     public:
-        explicit ScopedLowLevelCapture( internal::LowLevelReporterFunc pfnReporter, bool bHandled = true )
+        explicit ScopedLowLevelCapture( internal::LowLevelReporterFunction pfnReporter, bool bHandled = true )
             : _savedStderr{ -1 }
-            , _suspension{ internal::suspendLowLevelReporter() } // 로그가 건 보고자를 범위 동안 떼어 둔다 — 보고자는 하나라 그대로 걸면 이중 등록 단언이다
+            , _suspension{ internal::LowLevelObserverUtil::suspendLowLevelReporter() } // 로그가 건 보고자를 범위 동안 떼어 둔다 — 보고자는 하나라 그대로 걸면 이중 등록 단언이다
             , _registration{}
         {
             LowLevelReportTestInternal::_s_received = {};
@@ -142,7 +142,7 @@ namespace
             _savedStderr = LowLevelReportTestInternal::duplicateDescriptor( LowLevelReportTestInternal::getDescriptorOf( stderr ) );
             LowLevelReportTestInternal::redirectDescriptor( LowLevelReportTestInternal::getDescriptorOf( LowLevelReportTestInternal::_s_pCapture ),
                                                             LowLevelReportTestInternal::getDescriptorOf( stderr ) );
-            _registration = internal::registerLowLevelReporter( pfnReporter ); // nullptr 이면 받는 쪽이 없는 상태 그대로다
+            _registration = internal::LowLevelObserverUtil::registerLowLevelReporter( pfnReporter ); // nullptr 이면 받는 쪽이 없는 상태 그대로다
         }
 
         ~ScopedLowLevelCapture()
@@ -198,7 +198,7 @@ SW_TEST_CASE( LowLevelReportTest, WarningReachesReporterWithSiteAndText )
 {
     const ScopedLowLevelCapture capture( &LowLevelReportTestInternal::reporter );
     SW_REQUIRE_TRUE( capture.isValid() );
-    const int32 expectedLine = __LINE__ + 1;
+    const uint32 expectedLine = source_location::current().line() + 1;
     SW_LOW_LEVEL_WARNING( "value %u of %s", 7u, "units" );
 
     const LowLevelReceived& received = LowLevelReportTestInternal::_s_received;
@@ -219,7 +219,7 @@ SW_TEST_CASE( LowLevelReportTest, ErrorIsWrittenToStderrBeforeReporter )
 {
     const ScopedLowLevelCapture capture( &LowLevelReportTestInternal::reporter );
     SW_REQUIRE_TRUE( capture.isValid() );
-    const int32 expectedLine = __LINE__ + 1;
+    const uint32 expectedLine = source_location::current().line() + 1;
     SW_LOW_LEVEL_ERROR( "failed to allocate %zu bytes", static_cast<size_t>( 4096 ) );
 
     const LowLevelReceived& received = LowLevelReportTestInternal::_s_received;
@@ -243,7 +243,7 @@ SW_TEST_CASE( LowLevelReportTest, FatalIsWrittenToStderrBeforeReporter )
 {
     const ScopedLowLevelCapture capture( &LowLevelReportTestInternal::reporter );
     SW_REQUIRE_TRUE( capture.isValid() );
-    internal::reportLowLevel( internal::LowLevelReportLevel::Fatal, sw::SourceLocation::current(), "fatal probe" );
+    internal::LowLevelReportUtil::reportLowLevel( internal::LowLevelReportLevel::Fatal, sw::source_location::current(), "fatal probe" );
 
     const LowLevelReceived& received = LowLevelReportTestInternal::_s_received;
     SW_EXPECT_EQUAL( 1u, received._count );
@@ -264,7 +264,7 @@ SW_TEST_CASE( LowLevelReportTest, AssertReportsExpressionMessageAndSite )
     SW_REQUIRE_TRUE( capture.isValid() );
     test::ScopedAssertCapture assertCapture;
     const int32               value        = 2;
-    const int32               expectedLine = __LINE__ + 1;
+    const uint32              expectedLine = source_location::current().line() + 1;
     SW_LOW_LEVEL_ASSERT( value == 3, "value was %d, %s", value, "not three" );
     if constexpr ( test::ScopedAssertCapture::kAssertsAreActive )
         SW_EXPECT_EQUAL( 1u, assertCapture.getCount() );
@@ -286,11 +286,11 @@ SW_TEST_CASE( LowLevelReportTest, WithoutReporterWarningGoesToStderr )
 {
     const ScopedLowLevelCapture capture( nullptr );
     SW_REQUIRE_TRUE( capture.isValid() );
-    const int32 expectedLine = __LINE__ + 1;
+    const uint32 expectedLine = source_location::current().line() + 1;
     SW_LOW_LEVEL_WARNING( "no reporter %d", 5 );
 
     utf8 arrExpectedSite[constant::buffer::kMax64];
-    (void)std::snprintf( arrExpectedSite, sizeof( arrExpectedSite ), "TestLowLevelReport.cpp:%d", expectedLine );
+    (void)std::snprintf( arrExpectedSite, sizeof( arrExpectedSite ), "TestLowLevelReport.cpp:%u", expectedLine );
     const string stderrText = capture.readStderr();
     SW_EXPECT_TRUE_MSG( LowLevelReportTestInternal::contains( stderrText, "[Warning] " ), stderrText );
     SW_EXPECT_TRUE_MSG( LowLevelReportTestInternal::contains( stderrText, arrExpectedSite ), stderrText );
@@ -345,7 +345,7 @@ SW_TEST_CASE( LowLevelReportTest, MissingRequiredServiceReportsOneErrorBeforeSto
     const ScopedLowLevelCapture capture( &LowLevelReportTestInternal::reporter );
     SW_REQUIRE_TRUE( capture.isValid() );
     test::ScopedAssertCapture assertCapture;
-    internal::reportContractViolation( "MissingProbeService" );
+    internal::LowLevelReportUtil::reportContractViolation( "MissingProbeService" );
     SW_EXPECT_EQUAL( 1u, assertCapture.getCount() );
 
     const LowLevelReceived& received = LowLevelReportTestInternal::_s_received;
@@ -361,7 +361,7 @@ SW_TEST_CASE( LowLevelReportTest, RequireNonNullReturnsTheReferenceWithoutReport
 {
     int32                     value = 7;
     test::ScopedAssertCapture assertCapture;
-    int32&                    found = internal::requireNonNull( &value, SW_FUNCTION_SIGNATURE );
+    int32&                    found = internal::LowLevelReportUtil::requireNonNull( &value, SW_FUNCTION_SIGNATURE );
     SW_EXPECT_TRUE( &found == &value );
     SW_EXPECT_EQUAL( 0u, assertCapture.getCount() );
 }
@@ -371,15 +371,15 @@ SW_TEST_CASE( LowLevelReportTest, RequireNonNullReturnsTheReferenceWithoutReport
  */
 SW_TEST_CASE( LowLevelReportTest, SecondReporterBindAsserts )
 {
-    const internal::LowLevelReporterSuspension   hostSuspension = internal::suspendLowLevelReporter();
-    const internal::LowLevelReporterSubscription first          = internal::registerLowLevelReporter( &LowLevelReportTestInternal::reporter );
+    const internal::LowLevelReporterSuspension   hostSuspension = internal::LowLevelObserverUtil::suspendLowLevelReporter();
+    const internal::LowLevelReporterSubscription first          = internal::LowLevelObserverUtil::registerLowLevelReporter( &LowLevelReportTestInternal::reporter );
     SW_EXPECT_TRUE( first.isActive() );
     LowLevelReportTestInternal::_s_received = {};
     LowLevelReportTestInternal::_s_bHandled = true;
     {
         test::ScopedAssertCapture capture;
         // 이중 등록 단언은 보고 통로로도 나가 첫 보고자가 받는다(로그에는 닿지 않는다 — 로그 보고자는 떼어 두었다)
-        const internal::LowLevelReporterSubscription second = internal::registerLowLevelReporter( &LowLevelReportTestInternal::reporter );
+        const internal::LowLevelReporterSubscription second = internal::LowLevelObserverUtil::registerLowLevelReporter( &LowLevelReportTestInternal::reporter );
         SW_EXPECT_FALSE( second.isActive() );
         if ( test::ScopedAssertCapture::kAssertsAreActive )
             SW_EXPECT_EQUAL( 1u, capture.getCount() );

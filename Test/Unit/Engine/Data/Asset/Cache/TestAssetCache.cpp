@@ -52,6 +52,7 @@ namespace
         using ValueType                                  = FakeValue;
         static constexpr const utf8*      kAssetKindName = "TestAssetCacheBuilt";
         static constexpr AssetCacheSource kSource        = AssetCacheSource::Built;
+        static constexpr MemoryTag        kMemoryTag     = MemoryTag::Mesh;
     };
 
     /** @brief 파일 대신 경로 길이로 값을 짓는 파일 표의 정책입니다. */
@@ -61,6 +62,7 @@ namespace
         using ValueType                                  = FakeValue;
         static constexpr const utf8*      kAssetKindName = "TestAssetCacheFile";
         static constexpr AssetCacheSource kSource        = AssetCacheSource::File;
+        static constexpr MemoryTag        kMemoryTag     = MemoryTag::Material;
     };
 
     static_assert( AssetCache<FakeBuiltPolicy>::kReloadable == false, "a built cache has no file to reload" );
@@ -99,7 +101,7 @@ SW_TEST_CASE( AssetCacheTest, BuiltCacheBuildsOncePerKey )
     cache.clear();
     SW_EXPECT_EQUAL( size_t( 0 ), cache.getCachedCount() );
     SW_EXPECT_EQUAL( 7, pFirst->_value ); // 쥔 쪽의 값은 산다
-    SW_EXPECT_TRUE( getAssetCacheReloadFunction<AssetCache<FakeBuiltPolicy>>() == nullptr );
+    SW_EXPECT_TRUE( AssetCacheRegistrationUtil::getReloadFunction<AssetCache<FakeBuiltPolicy>>() == nullptr );
 }
 
 /** @brief [AssetCacheTest] 파일 표는 경로로 한 번 읽고, 다시 읽기는 쥔 값을 제자리에서 바꾸며, 쥔 쪽이 없으면 NotTracked · 읽지 못하면 Failed 다 */
@@ -136,7 +138,36 @@ SW_TEST_CASE( AssetCacheTest, FileCacheReloadsHeldValueInPlace )
     cache.clear();
     SW_EXPECT_FALSE( cache.isCached( "probe.fake" ) );
     SW_EXPECT_TRUE( cache.reload( id ) == ReloadResult::NotTracked ); // 표에서 뗀 값은 다시 읽지 않는다
-    SW_EXPECT_TRUE( getAssetCacheReloadFunction<AssetCache<FakeFilePolicy>>() != nullptr || build::kShipping );
+    SW_EXPECT_TRUE( AssetCacheRegistrationUtil::getReloadFunction<AssetCache<FakeFilePolicy>>() != nullptr || build::kShipping );
+}
+
+/**
+ * @brief [AssetCacheTest] 짓거나 읽은 값과 표의 칸은 처음 놓친 호출자의 태그가 아니라 정책의 `kMemoryTag` 로 잡힌다(코드로 짓는 표 · 파일 표 모두)
+ * @details 변이: 캐시가 태그 구간을 열지 않으면 값이 부른 쪽(Game) 줄에 잡혀 두 단언이 모두 진다.
+ */
+SW_TEST_CASE( AssetCacheTest, ValuesUseThePolicyTagNotTheCallerTag )
+{
+    AssetCache<FakeBuiltPolicy> builtCache;
+    AssetCache<FakeFilePolicy>  fileCache;
+
+    const ScopedMemoryTag callerScope{ MemoryTag::Game };
+    const int64           gameBytes  = Memory::getThreadLiveBytes( MemoryTag::Game );
+    const int64           builtBytes = Memory::getThreadLiveBytes( FakeBuiltPolicy::kMemoryTag );
+    const int64           fileBytes  = Memory::getThreadLiveBytes( FakeFilePolicy::kMemoryTag );
+
+    const shared_ptr<FakeValue> pBuilt = builtCache.acquire( 3, []( int32 key )
+    { return sw::make_shared<FakeValue>( FakeValue{ key } ); } );
+    const shared_ptr<FakeValue> pRead  = fileCache.acquire( AssetID{ string_view( "tagged.fake" ) } );
+    SW_REQUIRE_NOT_NULL( pBuilt );
+    SW_REQUIRE_NOT_NULL( pRead );
+
+    if constexpr ( kMemoryTagScopesEnabled )
+    {
+        SW_EXPECT_TRUE( Memory::getThreadLiveBytes( FakeBuiltPolicy::kMemoryTag ) - builtBytes >= static_cast<int64>( sizeof( FakeValue ) ) );
+        SW_EXPECT_TRUE( Memory::getThreadLiveBytes( FakeFilePolicy::kMemoryTag ) - fileBytes >= static_cast<int64>( sizeof( FakeValue ) ) );
+        // 부른 쪽 줄에는 남은 것이 없다(키 문자열 같은 임시 버퍼는 구간 안에서 놓였다).
+        SW_EXPECT_EQUAL( gameBytes, Memory::getThreadLiveBytes( MemoryTag::Game ) );
+    }
 }
 
 /**
@@ -150,7 +181,7 @@ SW_TEST_CASE( AssetCacheTest, HitCost, ._tags = "bench", ._disabledReason = "ben
     static constexpr uint32 kIterations = 2'000'000;
 
     AssetCache<FakeBuiltPolicy>       cache;
-    WeakInternTable<int32, FakeValue> baseline;
+    WeakInternTable<int32, FakeValue> baseline{ FakeBuiltPolicy::kMemoryTag };
     vector<shared_ptr<FakeValue>>     listHeld;
     listHeld.reserve( static_cast<size_t>( kKeyCount ) * 2 );
     for ( int32 key = 0; key < kKeyCount; ++key )

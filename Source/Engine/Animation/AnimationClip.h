@@ -32,10 +32,7 @@ namespace sw
         float32 _time{ 0.0f };
         float32 _value{ 0.0f };
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @struct AnimationClipCurve
      * @brief 이름 붙은 실수 커브입니다(머티리얼 값, 발 고정 가중치, 속도 같은 게임 값). 키 사이는 선형이고, 바깥은 끝 키의 값을 씁니다.
@@ -47,11 +44,15 @@ namespace sw
 
         /** @brief @p time 의 값입니다. 키가 없으면 0 입니다. */
         float32 evaluate( float32 time ) const;
+        /**
+         * @brief 이웃 키의 선형 보간으로 @p tolerance 안에 되살아나는 키를 뺍니다(처음과 끝 키는 남습니다). 뺀 키 수를 반환합니다.
+         * @details 처음과 끝 키에서 시작해 구간마다 보간에서 가장 먼 키를 남기며 가른다(Ramer-Douglas-Peucker, 거리는 값 차이). `evaluate` 가 키 사이를 선형으로 잇기 때문에
+         *          줄인 곡선과 원래 곡선의 차이는 어느 시각에서도 @p tolerance 이하다. 시각이 같은 키(계단)는 값 차이가 @p tolerance 보다 크면 남는다. 임포트가 구운 곡선(모프 가중치)을 줄일 때 쓴다 —
+         *          본 트랙은 코덱(ACL)이 줄이고 실수 곡선은 코덱 밖이라 이 함수가 맡는다(Riot 의 오차 기준 키 줄이기, ozz TrackOptimizer, 언리얼 곡선 압축의 MaxCurveError 자리).
+         */
+        uint32 reduceKeys( float32 tolerance );
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class AnimationClip
      * @brief 클립 하나입니다. 트랙(본 이름 순서)은 코덱 블롭에 들어 있고, 샘플은 코덱이 트랙 순서의 포즈로 디코드합니다.
@@ -73,7 +74,7 @@ namespace sw
         static constexpr FormatDesc kFormat{ "SWAC" };
         static constexpr uint32     kVersion = kFormat._version; ///< 임포트 스탬프가 섞는다
         /** @brief 이 에셋 종류입니다(등록은 `AnimationClip.cpp` 의 `SW_ASSET_TYPE`). */
-        static constexpr AssetTypeDef kAssetType{ "AnimationClip", kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} };
+        static constexpr AssetTypeDesc kAssetType{ "AnimationClip", kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} };
 
         AnimationClip();
 

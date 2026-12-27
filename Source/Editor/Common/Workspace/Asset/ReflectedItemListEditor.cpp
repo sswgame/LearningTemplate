@@ -28,9 +28,9 @@ namespace sw::editor
         return opened;
     }
 
-    void ReflectedItemListEditor::registerDocumentEditRecorder( const DocumentEditRecorder& recorder )
+    void ReflectedItemListEditor::setDocumentEditRecorder( const DocumentEditRecorder& recorder )
     {
-        _pDocument->registerDocumentEditRecorder( recorder );
+        _pDocument->setDocumentEditRecorder( recorder );
     }
 
     string ReflectedItemListEditor::captureText() const

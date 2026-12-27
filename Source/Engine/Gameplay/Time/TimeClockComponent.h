@@ -23,7 +23,7 @@ namespace sw
      * @class TimeClockComponent
      * @brief 시작하면 씬 시계 트리에 자기 시계를 더하고 소유 오브젝트가 읽게 합니다. 끝나면 시계를 지우고 물려받기로 되돌립니다.
      * @details 시계의 부모는 가장 가까운 부모 오브젝트의 시계이고, `_bIgnoreGroup` 이면 세계 시계라 기본 묶음이 멈춰도 움직입니다.
-     *          `_bStopOthers` 는 기본 묶음에 정지 요청을 겁니다(시간 정지 스킬 — 이때 자신은 늘 세계 바로 아래입니다).
+     *          `_bPauseOthers` 는 기본 묶음에 정지 요청을 겁니다(시간 정지 스킬 — 이때 자신은 늘 세계 바로 아래입니다).
      */
     REFLECT( Category = "Gameplay", DisplayName = "Time Clock", Tooltip = "Gives this object and its children their own time scale, pause and time-stop", Meta = "Icon=Sequence" )
     class SW_API TimeClockComponent : public Component
@@ -40,7 +40,7 @@ namespace sw
         void onEndPlay() override;
         void onTick( TickContext& context ) override;
         void onStateApplied( bool bRestored ) override;
-        void onPropertyChanged( hashed_string propertyName ) override;
+        void onPropertyChanged( PropertyName propertyName ) override;
 
         /** @brief 배속을 바꿉니다(음수는 되감기 — `RewindComponent`). 범위 밖이면 그대로 두고 false 입니다. 게임 스레드, 틱 밖. */
         [[nodiscard]] FUNCTION( DevCommand = "time.scale", Tooltip = "Set an object's time scale (negative rewinds)" ) bool setTimeScale( float32 scale );
@@ -48,7 +48,7 @@ namespace sw
         void setPaused( bool bPaused );
         /** @brief 다른 모두(기본 묶음)를 멈추거나 풉니다. */
         FUNCTION( DevCommand = "time.stop", Tooltip = "Time stop: freeze everything except this object" )
-        void setStopOthers( bool bStopOthers );
+        void setPauseOthers( bool bStopOthers );
 
         /** @brief 이 오브젝트의 시계 번호입니다. 시작 전이면 `SceneTimeClocks::kInheritClock` 입니다. */
         uint16 getClock() const { return _clock; }
@@ -76,7 +76,7 @@ namespace sw
         PROPERTY( Category = "Time", Tooltip = "Keeps moving while the rest of the world is time-stopped" )
         uint8 _bIgnoreGroup{ SW_FALSE };
         PROPERTY( Category = "Time", Tooltip = "Time stop: freezes every object without its own clock outside the world" )
-        uint8 _bStopOthers{ SW_FALSE };
+        uint8 _bPauseOthers{ SW_FALSE };
 
         GameObjectManager* _pManager{ nullptr };
         Subscription       _selfPause;

@@ -4,7 +4,7 @@
 
 #include "Core/Base/Macros.h"
 
-#include "Engine/World/Character/Hit/CharacterRayHit.h"
+#include "Engine/World/Character/Hit/CharacterHitResult.h"
 
 namespace sw
 {
@@ -26,8 +26,8 @@ namespace sw
 
     bool WeatherShelter::isSheltered( const GameObjectManager& manager, const float3& position, float32 distance, uint64 ignoreObjectID )
     {
-        CharacterRayHit roof;
-        return CharacterRayHit::raycast3D( manager, position, float3{ 0.0f, 1.0f, 0.0f }, distance, CharacterRayHit::kAllLayers, ignoreObjectID, roof );
+        CharacterHitResult roof;
+        return CharacterHitResult::raycast3D( manager, position, float3{ 0.0f, 1.0f, 0.0f }, distance, CharacterHitResult::kAllLayers, ignoreObjectID, roof );
     }
 
     float32 WeatherShelter::computeSkyOpenness( const GameObjectManager& manager, const float3& position, float32 distance )
@@ -35,8 +35,8 @@ namespace sw
         uint32 openCount = 0;
         for ( const float32( &ray )[3] : WeatherShelterInternal::kArrSkyRay )
         {
-            CharacterRayHit hit;
-            if ( CharacterRayHit::raycast3D( manager, position, float3{ ray[0], ray[1], ray[2] }, distance, CharacterRayHit::kAllLayers, 0, hit ) == false )
+            CharacterHitResult hit;
+            if ( CharacterHitResult::raycast3D( manager, position, float3{ ray[0], ray[1], ray[2] }, distance, CharacterHitResult::kAllLayers, 0, hit ) == false )
                 ++openCount;
         }
         return static_cast<float32>( openCount ) / static_cast<float32>( SW_COUNT_OF( WeatherShelterInternal::kArrSkyRay ) );

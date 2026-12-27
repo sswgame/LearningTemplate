@@ -5,8 +5,9 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/File/FileUtil.h"
 #include "Core/Log/Logger.h"
+#include "Core/String/StringUtil.h"
 
-#include "Editor/Common/Asset/EditorAssetWriteAccess.h"
+#include "Editor/Common/Asset/EditorAssetWriteKey.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Common/Workspace/Notification/EditorNotificationSubsystem.h"
 
@@ -27,10 +28,30 @@ namespace sw::editor
                 if ( pNotification != nullptr )
                     pNotification->push( { pTitle, message, NotificationKind::Warning } );
             }
+
+            /** @brief @p path 의 지금 디스크 내용 해시입니다. 없거나 읽지 못하면 0(기준 없음)입니다. */
+            static uint64 computeBaselineHash( const DiskPath& path )
+            {
+                if ( FileUtil::isRegularFile( path ) == false )
+                    return 0;
+                const expected<uint64> hash = ContentHash::computeFile( path );
+                return hash.has_value() ? *hash : 0;
+            }
         };
     } // namespace
 
-    AssetWriter::AssetWriter()
+    AssetReadBaseline::AssetReadBaseline( const DiskPath& path )
+        : AssetReadBaseline{ path, AssetWriterInternal::computeBaselineHash( path ) }
+    {
+    }
+
+    AssetReadBaseline::AssetReadBaseline( const DiskPath& path, const uint64 storedHash )
+        : _path{ path }
+        , _hash{ storedHash }
+    {
+    }
+
+    AssetWriter::AssetWriter( AssetWriteBaseline /*baseline*/ )
         : _listEntry{}
     {
     }
@@ -47,7 +68,7 @@ namespace sw::editor
         for ( const DiskPath& filePath : listFile )
         {
             if ( FileUtil::isReadOnlyFile( filePath ) )
-                return PathText::normalizeSeparators( filePath.str() );
+                return PathUtil::normalizeSeparators( filePath.str() );
         }
         return nullopt;
     }
@@ -88,7 +109,7 @@ namespace sw::editor
 
     const AssetWriter::Entry* AssetWriter::find( string_view path ) const
     {
-        const ComparableDiskPath key = PathText::makeComparableDiskPath( path );
+        const ComparableDiskPath key = PathUtil::makeComparableDiskPath( path );
         for ( const Entry& entry : _listEntry )
         {
             if ( entry._key == key.view() )
@@ -113,25 +134,42 @@ namespace sw::editor
         }
         if ( pEntry == nullptr )
         {
-            _listEntry.push_back( Entry{ PathText::makeComparableDiskPath( path.str() ).str(), 0, 0 } );
+            _listEntry.push_back( Entry{ PathUtil::makeComparableDiskPath( path.str() ).str(), 0, 0 } );
             pEntry = &_listEntry.back();
         }
         pEntry->_hash        = hash;
         pEntry->_refusedHash = 0;
     }
 
-    void AssetWriter::capture( const DiskPath& path )
+    void AssetWriter::acceptRead( const AssetReadBaseline& baseline )
     {
-        // 기준 0 은 "기준 없음" 이다 — 읽지 못한 파일은 기준을 두지 않는다(그 뒤의 변경 검사가 읽지 못한 것을 바뀐 것으로 본다).
-        const expected<uint64> hash = FileUtil::isRegularFile( path ) ? ContentHash::computeFile( path ) : expected<uint64>{ uint64{ 0 } };
-        setBaseline( path, hash.has_value() ? *hash : 0 );
+        setBaseline( baseline.getPath(), baseline.getHash() );
+    }
+
+    void AssetWriter::captureWritten( const DiskPath& path )
+    {
+        setBaseline( path, AssetWriterInternal::computeBaselineHash( path ) );
+    }
+
+    uint64 AssetWriter::getBaselineHash( const DiskPath& path ) const
+    {
+        const Entry* const pEntry = find( path.str() );
+        return pEntry != nullptr ? pEntry->_hash : 0;
+    }
+
+    void AssetWriter::captureLoaded( const DiskPath& path, const uint64 contentHash )
+    {
+        const Entry* const pEntry = find( path.str() );
+        if ( pEntry == nullptr || pEntry->_hash != contentHash )
+            setBaseline( path, contentHash );
     }
 
     bool AssetWriter::readText( const DiskPath& path, string& outText )
     {
+        const AssetReadBaseline baseline{ path };
         if ( FileUtil::readTextFile( path, outText ).has_value() == false )
             return false;
-        capture( path );
+        acceptRead( baseline );
         return true;
     }
 
@@ -160,10 +198,18 @@ namespace sw::editor
                                bExists ? "exists where none was" : "is gone" );
             return AssetWriteResult::Refused;
         }
-        AssetWriter   writer;
-        const string& expectedText = expected.getText();
+        AssetWriter writer{ AssetWriteBaseline::Captured };
         if ( bExists )
-            writer.setBaseline( path, ContentHash::computeBytes( reinterpret_cast<const uint8*>( expectedText.data() ), expectedText.size() ) );
+        {
+            // 기대 글은 대개 `readTextFile` 이 BOM 을 뗀 글이다. 글이 같으면 디스크의 바이트를 기준으로 둔다 — BOM 만 다른 파일을 밖에서 바뀐 것으로 보지 않는다.
+            const string_view expectedText = expected.getText();
+            const string_view expectedBody = StringUtil::skipUTF8Bom( expectedText );
+            vector<uint8>     diskBytes;
+            const bool        bRead     = FileUtil::readFile( path, diskBytes ).has_value();
+            const string_view diskText  = string_view{ reinterpret_cast<const utf8*>( diskBytes.data() ), diskBytes.size() };
+            const bool        bSameText = bRead && StringUtil::skipUTF8Bom( diskText ) == expectedBody;
+            writer.setBaseline( path, bSameText ? ContentHash::computeBytesHash( diskBytes ) : ContentHash::computeBytesHash( reinterpret_cast<const uint8*>( expectedText.data() ), expectedText.size() ) );
+        }
         return writer.writeText( path, text );
     }
 
@@ -209,19 +255,19 @@ namespace sw::editor
     {
         if ( validateSave( path ) == false )
             return AssetWriteResult::Refused;
-        outWritable = EditorAssetWriteAccess::toWritablePath( path );
+        outWritable = EditorAssetWriteKey::toWritablePath( path );
         return FileUtil::ensureParentFolderExists( outWritable ).has_value() ? AssetWriteResult::Written : AssetWriteResult::Failed;
     }
 
     // 글 · 바이트를 쓰는 둘은 기준을 쓴 바이트의 해시로 적는다. 디스크 내용과 같은 값이고(`ContentHash::computeFile` 은 같은 FNV 걸음),
-    // 자기 쓰기는 해시 캐시에 남지 않아(`recordOwnWrite`) `capture` 가 방금 쓴 파일 전체를 다시 읽던 자리다.
+    // 자기 쓰기는 해시 캐시에 남지 않아(`recordOwnWrite`) `captureWritten` 이 방금 쓴 파일 전체를 다시 읽던 자리다.
     AssetWriteResult AssetWriter::writeText( const DiskPath& path, string_view text )
     {
         const auto writeTo = [text]( const AbsolutePath& writable )
         { return FileUtil::writeFile( writable, text ).has_value(); };
         const AssetWriteResult written = writeThrough( path, writeTo );
         if ( written == AssetWriteResult::Written )
-            setBaseline( path, ContentHash::computeBytes( reinterpret_cast<const uint8*>( text.data() ), text.size() ) );
+            setBaseline( path, ContentHash::computeBytesHash( reinterpret_cast<const uint8*>( text.data() ), text.size() ) );
         return written;
     }
 
@@ -231,7 +277,7 @@ namespace sw::editor
         { return FileUtil::writeFile( writable, bytes.data(), bytes.size() ).has_value(); };
         const AssetWriteResult written = writeThrough( path, writeTo );
         if ( written == AssetWriteResult::Written )
-            setBaseline( path, ContentHash::computeBytes( bytes.data(), bytes.size() ) );
+            setBaseline( path, ContentHash::computeBytesHash( bytes.data(), bytes.size() ) );
         return written;
     }
 } // namespace sw::editor

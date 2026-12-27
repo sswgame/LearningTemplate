@@ -54,7 +54,7 @@ namespace sw
             _data.clear();
             if ( path.empty() )
                 return {};
-            return _data.loadFromAsset( path.id() );
+            return _data.loadFromAsset( path.getAssetID() );
         }
 
     private:

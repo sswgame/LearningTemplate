@@ -32,7 +32,7 @@ namespace sw
 {
     namespace
     {
-        struct CharacterPawnMovementComponentInternal
+        struct CharacterMovementComponentInternal
         {
             /** @brief 이보다 느리면 "서 있다" 로 봅니다(움직이는 쪽을 볼 때 방향을 바꾸지 않는다). */
             static constexpr float32 kMinFacingSpeed = 0.05f;
@@ -41,13 +41,8 @@ namespace sw
             /** @brief @p current 를 @p target 으로 최대 @p maxDelta 만큼 옮긴 수평 속도입니다. */
             static float3 moveTowards( const float3& current, const float3& target, float32 maxDelta )
             {
-                const float32 deltaX = target._x - current._x;
-                const float32 deltaZ = target._z - current._z;
-                const float32 length = MathUtil::sqrt( deltaX * deltaX + deltaZ * deltaZ );
-                if ( length <= maxDelta || length <= 0.0f )
-                    return float3{ target._x, 0.0f, target._z };
-                const float32 scale = maxDelta / length;
-                return float3{ current._x + deltaX * scale, 0.0f, current._z + deltaZ * scale };
+                const float2 planar = float2::moveToward( float2{ current._x, current._z }, float2{ target._x, target._z }, maxDelta );
+                return float3{ planar._x, 0.0f, planar._y };
             }
 
             /** @brief 물리 씬의 광선을 이동 방식 계산의 세계로 보입니다. 제 오브젝트의 바디와 걷지 못하는 층은 보지 않는다. */
@@ -78,44 +73,9 @@ namespace sw
                 uint64                 _ownerObjectID;
                 uint32                 _layerMask;
             };
-
-            /** @brief 고정한 점(로프 · 벽 · 난간)에 기대는 방식인지입니다. 링크를 넘으면 놓는다. */
-            static bool isHolding( TraversalMode mode )
-            {
-                switch ( mode )
-                {
-                    case TraversalMode::ZoneClimb:
-                    case TraversalMode::Swing:
-                    case TraversalMode::Zip:
-                    case TraversalMode::WallRun:
-                    case TraversalMode::WallClimb:
-                    case TraversalMode::LedgeHang:
-                    case TraversalMode::Mantle:
-                    case TraversalMode::Vault:
-                    case TraversalMode::Skyline:
-                    {
-                        return true;
-                    }
-                    case TraversalMode::None:
-                    case TraversalMode::FreeFall:
-                    case TraversalMode::Parachute:
-                    case TraversalMode::Glide:
-                    case TraversalMode::Slide:
-                    case TraversalMode::Ride:
-                    case TraversalMode::Grind:
-                    case TraversalMode::Fallen:
-                    {
-                        break;
-                    }
-                }
-                return false;
-            }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     CharacterMovementComponent::CharacterMovementComponent( GameObject& owner )
         : Component{ owner }
         , _teleport{}
@@ -192,7 +152,7 @@ namespace sw
     CharacterMotionInput CharacterMovementComponent::advance( CharacterMoveState& inoutState, const ControlIntent& intent, const MovementConstraint& constraint,
                                                               const CharacterControllerComponent& controller, float32 deltaTime ) const
     {
-        using Internal = CharacterPawnMovementComponentInternal;
+        using Internal = CharacterMovementComponentInternal;
         CharacterMotionInput input;
         if ( advanceClimb( inoutState, intent, constraint, deltaTime, input ) )
             return input;
@@ -263,7 +223,7 @@ namespace sw
         {
             const float3 flatMove{ worldMove._x, 0.0f, worldMove._z };
             const bool   bAlongMove  = pZone->isSwing() && flatMove.getLengthSquared() > 0.0f;
-            const float3 away        = bAlongMove ? flatMove.normalize() : facing * -1.0f;
+            const float3 away        = bAlongMove ? flatMove.normalized() : facing * -1.0f;
             outInput._launchVelocity = away * _climbPushOffSpeed + float3{ 0.0f, _jumpSpeed, 0.0f };
             inoutState._climbReleaseLeft.start( _climbRelease );
             return true;
@@ -316,9 +276,9 @@ namespace sw
         body._walkSpeed = _walkSpeed;
         body._bGrounded = motion._bGrounded == SW_TRUE;
 
-        const ScenePhysicsSubsystem&                                      physics = pManager->getSubsystem<ScenePhysicsSubsystem>();
-        const CharacterPawnMovementComponentInternal::SceneTraversalWorld world{ physics.findScene3D(), getOwner().getObjectID() };
-        const TraversalOutput                                             output = _traversalDef.step( world, input, body, inoutState._traversal, deltaTime );
+        const ScenePhysicsSubsystem&                                  physics = pManager->getSubsystem<ScenePhysicsSubsystem>();
+        const CharacterMovementComponentInternal::SceneTraversalWorld world{ physics.findScene3D(), getOwner().getObjectID() };
+        const TraversalOutput                                         output = _traversalDef.step( world, input, body, inoutState._traversal, deltaTime );
         if ( output._bDrive == false )
             return false;
         outInput._bDrive        = SW_TRUE;
@@ -356,6 +316,11 @@ namespace sw
         }
     }
 
+    float32 CharacterMovementComponent::getSpeedScale() const
+    {
+        return MovementConstraint::read( getOwner() )._speedScale;
+    }
+
     float32 CharacterMovementComponent::getTraversalHandContact() const
     {
         const PoseModifierComponent* pModifier = getOwner().getComponent<PoseModifierComponent>();
@@ -390,17 +355,17 @@ namespace sw
     {
         if ( &traveler != &getOwner() )
             return;
-        const float3 velocity = link.mapDirection( _velocity );
+        const float3 velocity = link.transformDirection( _velocity );
         _velocity             = float3{ velocity._x, 0.0f, velocity._z };
-        _traversal._velocity  = link.mapDirection( _traversal._velocity );
-        if ( CharacterPawnMovementComponentInternal::isHolding( _traversal._mode ) )
+        _traversal._velocity  = link.transformDirection( _traversal._velocity );
+        if ( _traversal.isHolding() )
             _traversal.release( Duration::zero() );
-        setFacingYaw( link.mapYaw( _facingYaw ) );
+        setFacingYaw( link.transformYaw( _facingYaw ) );
     }
 
     float32 CharacterMovementComponent::turnToward( float32 facingYaw, float32 targetYaw, float32 deltaTime ) const
     {
-        using Internal       = CharacterPawnMovementComponentInternal;
+        using Internal       = CharacterMovementComponentInternal;
         const float32 newYaw = OrientationUtil::turnTowardAngle( facingYaw, targetYaw, _turnRate * deltaTime );
         return MathUtil::abs( MathUtil::wrapAngle( newYaw - facingYaw ) ) <= Internal::kMinYawChange ? facingYaw : MathUtil::wrapAngle( newYaw );
     }

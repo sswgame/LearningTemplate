@@ -25,12 +25,9 @@ namespace sw
         None = 0,
         RejectCommit,    ///< 적용하지 않고 Unavailable
         LoseCommitReply, ///< 적용하고 Unavailable 을 돌려준다. 응답을 잃은 것과 같다
-        RejectRead       ///< 읽기 · 목록이 Unavailable
+        RejectRead,      ///< 읽기 · 목록이 Unavailable
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class MemoryServiceDatabase
      * @brief 테이블마다 정렬 맵(키별 바이트와 버전)입니다. 잠금 하나로 모든 호출을 직렬화합니다(프런트 여럿이 같이 쓴다). 그 자체가 동기 연결입니다.
@@ -54,7 +51,7 @@ namespace sw
     protected:
         // 기반(`IServiceStoreConnection`)이 보호로 둔 쓰기 · 목록 경로라 접근을 맞춘다 — 밖에서는 `ServiceCommitRunner` · `ServiceRecordReader`(기반 참조)로만 부른다
         [[nodiscard]] ServiceStoreResult listRecords( const hashed_string& table, const ServiceListQuery& query, vector<ServiceRecord>& outListRecord ) override;
-        [[nodiscard]] ServiceStoreResult commit( const ServiceTransaction& transaction, ServiceCommitResponse* pOutInfo ) override;
+        [[nodiscard]] ServiceStoreResult commit( const ServiceTransaction& transaction, ServiceCommitResult* pOutInfo ) override;
 
     private:
         friend class MemoryServiceSnapshot; // 한 잠금 구간에서 표를 복사한다
@@ -74,11 +71,12 @@ namespace sw
         enum class ListContent : uint8
         {
             Full = 0,
-            KeyVersion
+            KeyVersion,
         };
         /** @brief 잠금 안에서 부르는 목록 읽기입니다(`listRecords` 와 커밋의 범위 조건 재검증이 함께 쓴다). */
-        void               listLocked( const hashed_string& table, const ServiceListQuery& query, ListContent content, vector<ServiceRecord>& outListRecord ) const;
-        ServiceStoreResult validate( const ServiceTransaction& transaction, ServiceCommitResponse& outInfo ) const;
+        void listLocked( const hashed_string& table, const ServiceListQuery& query, ListContent content, vector<ServiceRecord>& outListRecord ) const SW_REQUIRES_LOCK( _mutex );
+        /** @brief 잠금 안에서 부릅니다(범위 조건을 `listLocked` 로 다시 읽는다). */
+        ServiceStoreResult validate( const ServiceTransaction& transaction, ServiceCommitResult& outInfo ) const SW_REQUIRES_LOCK( _mutex );
 
     private:
         mutable mutex                       _mutex;
@@ -88,10 +86,7 @@ namespace sw
         int32 _faultSkipCount               SW_GUARDED_BY( _mutex );
         ServiceStoreFault _armedFault       SW_GUARDED_BY( _mutex );
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class MemoryServiceSnapshot
      * @brief 메모리 데이터의 한 시점 사본입니다. 원본의 잠금 하나 안에서 표를 복사해, 그 뒤 원본에 끼는 커밋을 보지 않습니다(스냅샷 읽기 일 — `ServiceStoreJobKind::SnapshotRead`).
@@ -108,15 +103,12 @@ namespace sw
         [[nodiscard]] ServiceStoreResult listRecords( const hashed_string& table, const ServiceListQuery& query, vector<ServiceRecord>& outListRecord ) override;
 
         /** @brief 스냅샷은 읽기 전용이다 — 늘 `Invalid` 이고 아무것도 쓰지 않는다. */
-        [[nodiscard]] ServiceStoreResult commit( const ServiceTransaction& transaction, ServiceCommitResponse* pOutInfo ) override;
+        [[nodiscard]] ServiceStoreResult commit( const ServiceTransaction& transaction, ServiceCommitResult* pOutInfo ) override;
 
     private:
         MemoryServiceDatabase _copy; ///< 원본 표의 사본 — 읽기는 이것의 잠금만 잡는다
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class MemoryServiceStore
      * @brief 메모리 데이터의 프런트입니다. `submit` 이 즉시 `run` 하고 완료는 `pollCompletions` 까지 쌓는다.

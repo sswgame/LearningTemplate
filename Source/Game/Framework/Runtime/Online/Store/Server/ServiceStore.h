@@ -20,7 +20,7 @@
 #include "Core/Base/Constants.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
-#include "Core/Concurrency/atomic.h"
+#include "Core/Base/atomic.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Log/LogRecord.h"
@@ -53,7 +53,7 @@ namespace sw
         Conflict,    ///< 커밋에서 기대 버전이 어긋났다(아무것도 쓰지 않았다). SQL 의 직렬화 실패도 이것이다(다시 읽고 다시 하면 된다 — `ServiceCommitRunner::run`)
         Unavailable, ///< 저장소에 닿지 못했다. 커밋이라면 적용됐는지 모른다
         Invalid,     ///< 빈 테이블이나 키, 키 규칙이나 상한 위반, 한 트랜잭션에 같은 키 둘, 표 형식으로 쓰지 못한 값
-        Corrupt      ///< 읽은 값이 표 형식으로 읽히지 않는다(`ServiceRecordTable::read` 가 오류 로그를 남겼다). 없는 것과 다르다 — 부르는 쪽은 요청을 실패로 돌려준다
+        Corrupt,     ///< 읽은 값이 표 형식으로 읽히지 않는다(`ServiceRecordTable::read` 가 오류 로그를 남겼다). 없는 것과 다르다 — 부르는 쪽은 요청을 실패로 돌려준다
     };
 
     /** @brief `ServiceStoreResult` 의 판정입니다. */
@@ -62,10 +62,7 @@ namespace sw
         /** @brief 읽기가 답을 받았으면 true 입니다. 없는 키(`NotFound`)도 답이고, 그 밖(장애 · 손상)은 요청을 실패로 돌려준다. */
         [[nodiscard]] static constexpr bool isReadAnswered( ServiceStoreResult result ) { return result == ServiceStoreResult::Ok || result == ServiceStoreResult::NotFound; }
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 레코드 하나입니다. 값 바이트는 표 형식(`ServiceRecordTable` 등)과 저장소 구현(`IServiceStoreConnection` 의 파생)만 만진다.
      * @details 서비스가 바이트를 손으로 짜고 읽으면 칸 배치 · 판 · 손상 처리가 레코드마다 달라졌다(판 공유 · 판 없음 · 모르는 칸 소실 · 깨진 값을 없음으로 읽기).
@@ -87,10 +84,7 @@ namespace sw
 
         SecretBytes _bytes{}; ///< 계정 레코드의 비밀번호 해시 · 세션 토큰 요약이 실린다. 복사본도 사라질 때 지운다
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 목록 읽기 하나의 질의 값입니다(`IServiceStoreConnection::listRecords`). 문자열은 보기라 부르는 동안만 유효하다. */
     struct ServiceListQuery
     {
@@ -122,8 +116,8 @@ namespace sw
         {
             Put = 0,
             Erase,
-            Require,     ///< 쓰지 않고 판만 본다
-            RequireRange ///< 쓰지 않고 목록 읽기 하나(`_key` 가 접두어, `_range`)가 지금도 같은 결과인지 본다 — 범위의 판이다
+            Require,      ///< 쓰지 않고 판만 본다
+            RequireRange, ///< 쓰지 않고 목록 읽기 하나(`_key` 가 접두어, `_range`)가 지금도 같은 결과인지 본다 — 범위의 판이다
         };
 
         /** @brief 범위 조건(`Kind::RequireRange`)의 목록 읽기 인자와 그때 본 결과의 지문입니다. */
@@ -151,10 +145,7 @@ namespace sw
         PROPERTY( Transient )
         SecretBytes _bytes{}; ///< `ServiceRecord::_bytes` 와 같다. 테스트만 개발 구성 칸으로 읽는다
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class ServiceTransaction
      * @brief 한 번에 적용할 쓰기와 조건의 그룹(트랜잭션)입니다.
@@ -234,10 +225,7 @@ namespace sw
         vector<ServiceWrite> _listWrite;
         uint8                _bMalformed{ SW_FALSE }; ///< 표 형식으로 쓰지 못한 값이 있었다 — 커밋은 `Invalid` 다
     };
-} // namespace sw
 
-namespace sw
-{
     /** @class ServiceIndexTable @brief 값 없는 줄의 표입니다(키가 곧 내용이다). */
     class SW_GAME_API ServiceIndexTable
     {
@@ -250,8 +238,8 @@ namespace sw
         }
 
         const hashed_string& getName() const { return _name; }
-        operator const hashed_string&() const { return _name; }
-        bool empty() const { return _name.empty(); }
+                             operator const hashed_string&() const { return _name; }
+        bool                 empty() const { return _name.empty(); }
 
     private:
         hashed_string _name{};
@@ -267,7 +255,7 @@ namespace sw
         }
 
         const hashed_string& getName() const { return _name; }
-        operator const hashed_string&() const { return _name; }
+                             operator const hashed_string&() const { return _name; }
 
         /**
          * @brief 받은 레코드의 id 를 읽습니다. 깨졌거나 0 이면 오류 로그를 남기고 false 이며 @p outID 는 그대로입니다.
@@ -293,7 +281,7 @@ namespace sw
         }
 
         const hashed_string& getName() const { return _name; }
-        operator const hashed_string&() const { return _name; }
+                             operator const hashed_string&() const { return _name; }
 
         /** @brief 받은 레코드의 바이트입니다. */
         static const SecretBytes& getBytes( const ServiceRecord& record ) { return record._bytes; }
@@ -304,20 +292,13 @@ namespace sw
         hashed_string _name;
     };
 
-} // namespace sw
-
-namespace sw
-{
     /** @brief 커밋 결과를 담는 구조체입니다. */
-    struct ServiceCommitResponse
+    struct ServiceCommitResult
     {
         uint64 _commitVersion{ 0 };                               ///< Ok 일 때 이 커밋이 쓴 레코드들의 새 버전
         int32  _conflictIndex{ constant::invalid_index::kInt32 }; ///< Conflict 일 때 어긋난 쓰기 번호(`getWrites` 순서). 알 수 없으면 -1 이다(SQL 직렬화 실패)
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class IServiceStoreConnection
      * @brief 저장소 스레드에서 `ServiceStoreJob::run` 이 받는 동기 연결입니다.
@@ -345,7 +326,7 @@ namespace sw
         friend struct ServiceCommitRunner;
 
         /** @brief 트랜잭션을 모두 적용하거나 아무것도 적용하지 않습니다. */
-        [[nodiscard]] virtual ServiceStoreResult commit( const ServiceTransaction& transaction, ServiceCommitResponse* pOutInfo ) = 0;
+        [[nodiscard]] virtual ServiceStoreResult commit( const ServiceTransaction& transaction, ServiceCommitResult* pOutInfo ) = 0;
 
         // 목록 읽기는 `ServiceRecordReader` 만 부른다 — 결과에 다음 쪽 · 잘림을 싣지 않는 한 쪽 읽기를 서비스 코드가 직접 부르지 못하게 한다(감사 O-18). 구현(메모리 · SQL)은 겹쳐 쓴다.
         friend struct ServiceRecordReader;
@@ -356,10 +337,7 @@ namespace sw
          */
         [[nodiscard]] virtual ServiceStoreResult listRecords( const hashed_string& table, const ServiceListQuery& query, vector<ServiceRecord>& outListRecord ) = 0;
     };
-} // namespace sw
 
-namespace sw
-{
     template <typename TRecord>
     struct ServiceRecordCodec; ///< `ServiceRecordCodec.h` 가 정의한다 — 레코드를 쓰고 읽는 TU 만 무거운 코덱을 읽는다
 
@@ -427,10 +405,7 @@ namespace sw
         putBytes( table.getName(), key, std::move( bytes ), expectedVersion );
         return true;
     }
-} // namespace sw
 
-namespace sw
-{
     /**
      * @struct ServiceStoreCompletion
      * @brief 서비스의 저장소 완료 함수(`complete` 가 부르는 `apply*` · `complete*`)가 일의 결과와 함께 받는 끝 상태입니다.
@@ -444,10 +419,7 @@ namespace sw
 
         bool isCancelled() const { return _bCancelled; }
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @struct ServiceStoreCommitStats
      * @brief 저장소 앞 하나가 받은 일들의 커밋 수와 그 가운데 버전 충돌(`Conflict`) 수입니다. 충돌은 서비스가 다시 읽고 다시 하므로 충돌 / 커밋이 재시도율이다.
@@ -459,10 +431,7 @@ namespace sw
         atomic<int64> _commitCount{ 0 };   ///< 커밋 시도 수
         atomic<int64> _conflictCount{ 0 }; ///< 그 가운데 `Conflict` 로 끝난 수
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 일의 종류입니다. 저장소 구현이 `run` 에 넘길 연결을 이것으로 고른다.
      * @details 스냅샷 읽기는 일 하나의 모든 읽기가 한 시점의 상태를 본다 — 테이블 전체를 여러 쪽으로 훑는 검사(원장 감사)가 그사이 끼는 다른 서버의 커밋 때문에
@@ -472,12 +441,9 @@ namespace sw
     enum class ServiceStoreJobKind : uint8
     {
         ReadWrite = 0, ///< 읽고 커밋한다 — 읽기는 호출마다 그때의 상태다(조건은 커밋이 본다)
-        SnapshotRead   ///< 읽기만 한다 — 모든 읽기가 일이 시작한 시점의 상태다
+        SnapshotRead,  ///< 읽기만 한다 — 모든 읽기가 일이 시작한 시점의 상태다
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class ServiceStoreJob
      * @brief 저장 왕복 하나입니다.
@@ -536,10 +502,7 @@ namespace sw
         ServiceStoreJobKind _kind{ ServiceStoreJobKind::ReadWrite };
         bool                _bCancelled{ false }; ///< NOLINT(sw-bool-flag): 집합체다(중괄호 · 지정 초기화로 만든다) — C++17 비트필드는 기본값을 둘 수 없어 `T x;` 가 값을 남기지 않는다
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class ServiceStore
      * @brief 저장소의 앞(front)입니다. 일을 맡고(`submit`, 아무 스레드) 끝난 일을 거둡니다(`pollCompletions`, 맡긴 서비스 스레드 하나).
@@ -595,7 +558,7 @@ namespace sw
         void flushUntilIdle( TIsIdle&& isIdle, TPoll&& onPoll )
         {
             // 저장소 스레드의 실제 완료를 기다린다. 가짜 시각(ManualClock)으로 재면 걸린 일이 끝나지 않을 때 영영 돈다.
-            const Deadline deadline = Deadline::after( SystemMonotonicClock::get(), kShutdownWait );
+            const Deadline deadline = Deadline::after( ClockReference::realTime(), kShutdownWait );
             while ( isIdle() == false && deadline.isExpired() == false )
             {
                 const int32 polledCount = onPoll();
@@ -610,7 +573,7 @@ namespace sw
         template <typename TIsIdle>
         void flushUntilIdle( TIsIdle&& isIdle )
         {
-            flushUntilIdle( isIdle, []()
+            flushUntilIdle( isIdle, []
             { return 0; } );
         }
 

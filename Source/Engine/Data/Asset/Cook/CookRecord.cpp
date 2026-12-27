@@ -19,6 +19,8 @@
 #include "Engine/System/Config/ConfigSubsystem.h"
 #include "Engine/System/Subsystem/EngineDevArguments.h"
 
+#include "sw/config/ScriptReadMembers/CookRecord.gen.h" // 스크립트가 쓰는 멤버 이름을 바꾸면 여기서 컴파일이 멈춘다
+
 #include "Foundation/Reflection/EnumNameCache.h"
 #include "Foundation/Reflection/ReflectionValidation.h"
 
@@ -81,8 +83,8 @@ namespace sw
                 const string_view header          = DerivedDataCache::kEntryHeader;
                 uint64            descriptionSize = 0;
                 const bool        bHeaderValid    = text.size() >= kEntryHeaderSize && text.substr( 0, header.size() ) == header && text[kEntryHeaderSize - 1] == '\n' &&
-                                          Hash::tryParseText( text.substr( header.size() + 1, CharUtil::kMaxHexDigitCount ), descriptionSize ) &&
-                                          Hash::tryParseText( text.substr( kEntryHeaderSize - 1 - CharUtil::kMaxHexDigitCount, CharUtil::kMaxHexDigitCount ), outPayloadHash );
+                                                    Hash::tryParseText( text.substr( header.size() + 1, CharUtil::kMaxHexDigitCount ), descriptionSize ) &&
+                                                    Hash::tryParseText( text.substr( kEntryHeaderSize - 1 - CharUtil::kMaxHexDigitCount, CharUtil::kMaxHexDigitCount ), outPayloadHash );
                 if ( bHeaderValid == false )
                     return DerivedDataEntryState::InvalidFormat;
                 if ( descriptionSize != keyDescription.size() )
@@ -177,7 +179,7 @@ namespace sw
             template <typename AppendPayloadFn>
             [[nodiscard]] static bool writeEntry( const AbsolutePath& path, string_view keyDescription, uint64 payloadHash, AppendPayloadFn&& appendPayload )
             {
-                const auto isSameEntry = [&]()
+                const auto isSameEntry = [&]
                 {
                     uint64 existingHash = 0;
                     return scanEntry( path, keyDescription, []( const uint8*, size_t )
@@ -186,10 +188,10 @@ namespace sw
                 };
                 if ( isSameEntry() )
                     return true;
-                const string     head = makeEntryHead( keyDescription, payloadHash );
-                AtomicFileWriter writer;
-                const bool       bStaged = writer.open( path ).has_value() &&
-                                     writer.append( reinterpret_cast<const uint8*>( head.data() ), head.size() ).has_value() && appendPayload( writer );
+                const string         head = makeEntryHead( keyDescription, payloadHash );
+                AtomicFileWriter     writer;
+                const bool           bStaged         = writer.open( path ).has_value() &&
+                                                       writer.append( reinterpret_cast<const uint8*>( head.data() ), head.size() ).has_value() && appendPayload( writer );
                 const expected<void> committed       = bStaged ? writer.commit( FileFailureLog::Quiet )
                                                                : expected<void>{ unexpected( Error{ ErrorKind::ExternalFailure, "DDC entry was not staged", path.str() } ) };
                 const bool           bLostRace       = committed.has_value() == false && committed.error().kind() == ErrorKind::Conflict;
@@ -219,10 +221,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     CookRecord CookRecord::make( const CookJob& job, uint64 outputHash )
     {
         CookRecord record;
@@ -376,7 +375,7 @@ namespace sw
         }
     }
 
-    DerivedDataCache::DerivedDataCache( vector<DerivedDataLayer> listLayer, const DerivedDataCacheKey& )
+    DerivedDataCache::DerivedDataCache( vector<DerivedDataLayer> listLayer, const DerivedDataCacheConstructKey& )
         : _listLayer{ std::move( listLayer ) }
     {
     }
@@ -386,7 +385,7 @@ namespace sw
         const string_view bucketName = getEnumName( bucket ); // 폴더 이름은 열거자 이름이다
         AbsolutePath      overrideRoot;
         if ( engine::isEveryEngineSubsystemBound() && engine::getSubsystem<CommandLine>().getArgument( EngineDevArguments::kDdcDir, overrideRoot ) )
-            return DerivedDataCache{ vector<DerivedDataLayer>{ DerivedDataLayer{ overrideRoot.join( bucketName ), DerivedDataAccess::ReadWrite } }, DerivedDataCacheKey{} };
+            return DerivedDataCache{ vector<DerivedDataLayer>{ DerivedDataLayer{ overrideRoot.join( bucketName ), DerivedDataAccess::ReadWrite } }, DerivedDataCacheConstructKey{} };
         const expected<DerivedDataSettings> config = ConfigSubsystem::readConfig( DerivedDataSettings::kConfigFile );
         if ( config.has_value() == false )
             return unexpected( config.error() );
@@ -400,10 +399,10 @@ namespace sw
                 continue;
             }
             // 환경 변수는 머신마다 다른 절대 경로다 — 상대 글이면 toDiskPath 가 오류를 남기고 빈 경로라 그 층의 I/O 가 실패한다(폴백 없음).
-            const AbsolutePath rootPath = entry._root.empty() ? FileUtil::toDiskPath( environmentRoot ) : ProcessRoots::get()._derivedData.join( entry._root );
+            const AbsolutePath rootPath = entry._root.empty() ? FileUtil::toDiskPath( environmentRoot ) : ProcessRoots::get()._cache.join( entry._root );
             listLayer.push_back( DerivedDataLayer{ rootPath.join( bucketName ), entry._access } );
         }
-        return DerivedDataCache{ std::move( listLayer ), DerivedDataCacheKey{} };
+        return DerivedDataCache{ std::move( listLayer ), DerivedDataCacheConstructKey{} };
     }
 
     AbsolutePath DerivedDataCache::makePath( size_t layerIndex, uint64 key ) const
@@ -495,7 +494,7 @@ namespace sw
 
     bool DerivedDataCache::store( uint64 key, string_view keyDescription, const vector<uint8>& bytes ) const
     {
-        return CookRecordInternal::writeWritableLayers( *this, _listLayer.size(), key, keyDescription, ContentHash::computeBytes( bytes ), [&]( AtomicFileWriter& writer )
+        return CookRecordInternal::writeWritableLayers( *this, _listLayer.size(), key, keyDescription, ContentHash::computeBytesHash( bytes ), [&]( AtomicFileWriter& writer )
         { return writer.append( bytes.data(), bytes.size() ).has_value(); } );
     }
 

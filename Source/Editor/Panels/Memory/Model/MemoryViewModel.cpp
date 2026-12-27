@@ -13,7 +13,7 @@
 
 #include "Editor/Common/Widgets/Model/EditorListFilter.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
-#include "Editor/Common/Workspace/Layout/EditorStateSubsystem.h"
+#include "Editor/Common/Workspace/NetPlay/EditorNetPlaySessionSubsystem.h"
 #include "Editor/Common/Workspace/NetPlay/EditorRemoteInspector.h"
 #include "Editor/Common/Workspace/View/EditorRenderViewSubsystem.h"
 
@@ -153,8 +153,8 @@ namespace sw::editor
         return deltaBuilder.toString();
     }
 
-    void MemoryViewModel::buildSheetTable( const MemorySnapshot& snapshot, MemorySheetKind sheet, uint32 sortColumn, SortOrder order, string_view nameFilter, string_view filterText,
-                                           vector<MemoryTableColumn>& outListColumn, vector<MemoryTableRow>& outListRow )
+    void MemoryViewModel::populateSheetTable( const MemorySnapshot& snapshot, MemorySheetKind sheet, uint32 sortColumn, SortOrder order, string_view nameFilter, string_view filterText,
+                                              vector<MemoryTableColumn>& outListColumn, vector<MemoryTableRow>& outListRow )
     {
         using Internal                  = MemoryViewModelInternal;
         const MemorySheetSchema& schema = MemorySheetSchema::find( sheet );
@@ -196,8 +196,8 @@ namespace sw::editor
         Internal::sortAndEmit( listRow, outListColumn, sortColumn, order, nameFilter, filterText, outListRow );
     }
 
-    void MemoryViewModel::buildDiffTable( const MemorySheetDiff& diff, uint32 sortColumn, SortOrder order, string_view nameFilter, string_view filterText,
-                                          vector<MemoryTableColumn>& outListColumn, vector<MemoryTableRow>& outListRow )
+    void MemoryViewModel::populateDiffTable( const MemorySheetDiff& diff, uint32 sortColumn, SortOrder order, string_view nameFilter, string_view filterText,
+                                             vector<MemoryTableColumn>& outListColumn, vector<MemoryTableRow>& outListRow )
     {
         using Internal                  = MemoryViewModelInternal;
         const MemorySheetSchema& schema = MemorySheetSchema::find( diff._kind );
@@ -297,7 +297,7 @@ namespace sw::editor
         outState._bExportPending = poll == EditorJobPoll::Running ? SW_TRUE : SW_FALSE;
 
         outState._statusLine       = _statusLine;
-        outState._bRemoteAvailable = getEditorState<EditorRemoteInspector>().isConnected() ? SW_TRUE : SW_FALSE;
+        outState._bRemoteAvailable = editor::getSubsystem<EditorNetPlaySessionSubsystem>().getRemoteInspector().isConnected() ? SW_TRUE : SW_FALSE;
         // 아래는 스냅숏 · 보기 설정이 바뀐 때만 짓는다. 안 바뀐 프레임에 시트 전체의 글 · 정렬 · 거르기(에셋 시트는 수천 줄)를 다시 짓지 않는다.
         if ( outState._builtGeneration == _mutationGeneration )
             return;
@@ -333,7 +333,7 @@ namespace sw::editor
         const optional<vector<RHIMemoryHeapStats>>& heaps = _listSnapshotHeap[static_cast<size_t>( _currentIndex.get() )];
         outState._listHeapRow.clear();
         if ( heaps.has_value() )
-            buildHeapRows( *heaps, outState._listHeapRow );
+            populateHeapRows( *heaps, outState._listHeapRow );
 
         // 태그 막대 — 살아 있는 바이트가 큰 태그부터(로그 보고 · Profiler 메모리 탭과 같은 순서).
         vector<const MemoryRow*> listTag;
@@ -361,12 +361,12 @@ namespace sw::editor
         {
             const MemorySheetDiff diff = MemorySheetDiff::compare( *_listSnapshot[static_cast<size_t>( _compareIndex.get() )], snapshot, _sheet );
             outState._sheetRowCount    = static_cast<uint32>( diff._listRow.size() );
-            buildDiffTable( diff, _sortColumn, _sortOrder, _nameFilter, filterText, outState._listColumn, outState._listRow );
+            populateDiffTable( diff, _sortColumn, _sortOrder, _nameFilter, filterText, outState._listColumn, outState._listRow );
         }
         else
         {
             outState._sheetRowCount = static_cast<uint32>( snapshot.getSheet( _sheet )._listRow.size() );
-            buildSheetTable( snapshot, _sheet, _sortColumn, _sortOrder, _nameFilter, filterText, outState._listColumn, outState._listRow );
+            populateSheetTable( snapshot, _sheet, _sortColumn, _sortOrder, _nameFilter, filterText, outState._listColumn, outState._listRow );
         }
         _visibleRowCount = static_cast<uint32>( outState._listRow.size() );
     }
@@ -403,7 +403,7 @@ namespace sw::editor
         }
     }
 
-    void MemoryViewModel::buildHeapRows( const vector<RHIMemoryHeapStats>& listHeap, vector<MemoryHeapRow>& outListRow )
+    void MemoryViewModel::populateHeapRows( const vector<RHIMemoryHeapStats>& listHeap, vector<MemoryHeapRow>& outListRow )
     {
         outListRow.clear();
         for ( const RHIMemoryHeapStats& heap : listHeap )
@@ -424,7 +424,7 @@ namespace sw::editor
 
     void MemoryViewModel::captureRemote()
     {
-        EditorRemoteInspector& inspector = getEditorState<EditorRemoteInspector>();
+        EditorRemoteInspector& inspector = editor::getSubsystem<EditorNetPlaySessionSubsystem>().getRemoteInspector();
         string                 body;
         MemorySnapshot         snapshot;
         // 요청은 루프백 채널에서 답을 기다리는 동기 방식이다 — 누를 때만 묻는다(Multiplayer 창 Inspector 와 같은 규칙).

@@ -51,7 +51,7 @@ namespace sw
             /** @brief `poll` 을 신호(EINTR)에 끊기면 남은 시한으로 다시 부릅니다. @p timeoutMilli 가 음수면 시한 없음이다. */
             static int32 pollUntilDeadline( pollfd* pEntries, nfds_t count, int32 timeoutMilli )
             {
-                const Deadline deadline = Deadline::after( SystemMonotonicClock::get(), Duration::fromMilliseconds( timeoutMilli ) );
+                const Deadline deadline = Deadline::after( ClockReference::realTime(), Duration::fromMilliseconds( timeoutMilli ) );
                 int32          wait     = timeoutMilli;
                 for ( ;; )
                 {
@@ -101,14 +101,11 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     bool PlatformSocketUtil::initialize()
     {
 #if defined( SW_PLATFORM_WINDOWS )
-        static const bool kbInitialized = []()
+        static const bool kbInitialized = []
         {
             WSADATA data{};
             return WSAStartup( MAKEWORD( 2, 2 ), &data ) == 0;
@@ -382,7 +379,7 @@ namespace sw
 #if defined( SW_PLATFORM_WINDOWS )
         u_long     nonBlocking = 1;
         const bool bOk         = ioctlsocket( native, static_cast<int32>( FIONBIO ), &nonBlocking ) == 0; // 물려주지 않기는 만들 때 정했다(`openNonInherited`)
-        const auto isPending   = []()
+        const auto isPending   = []
         { return WSAGetLastError() == WSAEWOULDBLOCK; };
 #elif defined( SW_PLATFORM_POSIX )
         const int32 flags     = fcntl( native, F_GETFL, 0 );
@@ -403,7 +400,7 @@ namespace sw
             int32                                    socketError = 0;
             PlatformSocketUtilInternal::SocketLength errorLength = sizeof( socketError );
             const bool                               bConnected  = isPending() && waitWritable( handle, timeoutMilli ) &&
-                                    getsockopt( native, SOL_SOCKET, SO_ERROR, reinterpret_cast<utf8*>( &socketError ), &errorLength ) == 0 && socketError == 0;
+                                                                   getsockopt( native, SOL_SOCKET, SO_ERROR, reinterpret_cast<utf8*>( &socketError ), &errorLength ) == 0 && socketError == 0;
             if ( bConnected == false )
             {
                 closeSocket( handle );
@@ -474,7 +471,7 @@ namespace sw
         }
         sockaddr_storage native{};
         if ( pChosen != nullptr )
-            std::memcpy( &native, pChosen->ai_addr, static_cast<size_t>( pChosen->ai_addrlen ) < sizeof( native ) ? static_cast<size_t>( pChosen->ai_addrlen ) : sizeof( native ) );
+            Memory::copy( &native, pChosen->ai_addr, static_cast<size_t>( pChosen->ai_addrlen ) < sizeof( native ) ? static_cast<size_t>( pChosen->ai_addrlen ) : sizeof( native ) );
         freeaddrinfo( pResult );
         if ( pChosen == nullptr )
             return false;

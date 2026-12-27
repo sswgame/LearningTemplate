@@ -37,4 +37,6 @@ namespace sw::editor
                               (&EditorPanelWatch::readGetter<RenderDebuggerPanel, &RenderDebuggerPanel::getBufferCount>), &getRenderDebuggerActivity, Render );
     SW_AUTOMATION_WALL_WATCH( editorRenderDebuggerBufferRows, "Editor.RenderDebuggerBufferRows", "Rows of the buffer the Render Debugger panel read back (0 before the read arrives)",
                               (&EditorPanelWatch::readGetter<RenderDebuggerPanel, &RenderDebuggerPanel::getBufferRowCount>), &getRenderDebuggerActivity, Render );
+    SW_AUTOMATION_WALL_WATCH( editorRenderDebuggerVisibleBatches, "Editor.RenderDebuggerVisibleBatches", "Mesh and material rows of the main view the Render Debugger panel lists",
+                              (&EditorPanelWatch::readGetter<RenderDebuggerPanel, &RenderDebuggerPanel::getVisibleBatchCount>), &getRenderDebuggerActivity, Render );
 } // namespace sw::editor

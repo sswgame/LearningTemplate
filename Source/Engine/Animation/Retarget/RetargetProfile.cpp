@@ -7,7 +7,6 @@
 #include "Core/Log/Logger.h"
 #include "Core/Registry/RegistrationList.h"
 
-#include "Engine/Animation/Rig/RigNode.h"
 #include "Engine/Animation/Skeletal/Skeleton.h"
 #include "Engine/Data/Asset/Cache/SharedAssetCacheSubsystem.h"
 #include "Engine/Data/Content/AssetIO.h"
@@ -26,21 +25,6 @@ namespace sw
     {
         struct RetargetProfileInternal
         {
-            /** @brief 이름 목록을 `<item>이름</item>` 목록으로 씁니다(`RigXMLReader::readNameList` 의 꼴). */
-            static void writeNames( const XMLNode& list, const vector<hashed_string>& listName )
-            {
-                for ( const hashed_string& name : listName )
-                {
-                    list.appendChild( kXMLItemTag ).setValue( string_view( name.c_str() ) );
-                }
-            }
-
-            /** @brief `source` · `target` 속성 쌍 하나를 씁니다. */
-            static void writePair( const XMLNode& element, const hashed_string& source, const hashed_string& target )
-            {
-                XMLFields::writeProperties( element, RetargetBonePair{ source, target } );
-            }
-
             /**
              * @brief 상속 규칙입니다. `root` · `pelvis` 는 구조체 칸, 사슬은 이름, 뼈 짝은 원본 뼈, 자세는 뼈가 열쇠입니다.
              * @details 사슬의 뼈 목록은 열쇠가 없어 통째로 바뀐다(순서가 뜻이다). 같은 원본에 대상 뼈 이름만 다른 스켈레톤의 프로필이 차이 파일 하나다.
@@ -58,10 +42,7 @@ namespace sw
         };
         SW_DATA_INHERITANCE_SCHEMA( RetargetProfile, &RetargetProfileInternal::makeInheritanceSchema ); // 팩 쿠커가 루트 이름으로 찾는다
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     RetargetProfileRootParams::RetargetProfileRootParams()
         : _bMapSameNames{ SW_FALSE }
     {
@@ -180,45 +161,22 @@ namespace sw
 
     string RetargetProfile::toXML() const
     {
-        using Internal = RetargetProfileInternal;
-        XMLDocument               document;
-        const XMLNode             root = document.appendRoot( "RetargetProfile" );
         RetargetProfileRootParams rootParams;
         rootParams._sourceSkeleton = _sourceSkeletonPath;
         rootParams._targetSkeleton = _targetSkeletonPath;
         rootParams._translation    = _translationMode;
         rootParams._bMapSameNames  = _bMapSameNames == SW_TRUE;
         rootParams._heightRatio    = _heightRatioOverride;
-        XMLFields::writeProperties( root, rootParams ); // 기본값과 같은 칸은 적지 않는다
+        rootParams._listChain      = _listChain;
+        rootParams._listBonePair   = _listBonePair;
+        rootParams._listTargetPose = _listTargetPose;
         // 아직 고르지 않은 쌍(새 문서)은 적지 않는다 — 적으면 빈 이름이 필수 칸 검사에 걸려 되돌리기 스냅샷이 다시 읽히지 않는다. 쓰는 쪽(`PoseRetargeter`)이 없는 뼈를 오류로 낸다.
         if ( _sourceRoot.empty() == false || _targetRoot.empty() == false )
-            Internal::writePair( root.appendChild( "root" ), _sourceRoot, _targetRoot );
+            rootParams._root = RetargetBonePair{ _sourceRoot, _targetRoot };
         if ( _sourcePelvis.empty() == false || _targetPelvis.empty() == false )
-            Internal::writePair( root.appendChild( "pelvis" ), _sourcePelvis, _targetPelvis );
-        const XMLNode chains = root.appendChild( "chains" );
-        for ( const RetargetChain& chain : _listChain )
-        {
-            const XMLNode entry = chains.appendChild( kXMLItemTag );
-            XMLFields::writeProperties( entry, chain );
-            Internal::writeNames( entry.appendChild( "source" ), chain._listSourceBone );
-            Internal::writeNames( entry.appendChild( "target" ), chain._listTargetBone );
-        }
-        if ( _listBonePair.empty() == false )
-        {
-            const XMLNode boneMap = root.appendChild( "bone_map" );
-            for ( const RetargetBonePair& pair : _listBonePair )
-            {
-                Internal::writePair( boneMap.appendChild( kXMLItemTag ), pair._source, pair._target );
-            }
-        }
-        if ( _listTargetPose.empty() == false )
-        {
-            const XMLNode targetPose = root.appendChild( "target_pose" );
-            for ( const RetargetPoseBone& poseBone : _listTargetPose )
-            {
-                XMLFields::writeProperties( targetPose.appendChild( kXMLItemTag ), poseBone );
-            }
-        }
+            rootParams._pelvis = RetargetBonePair{ _sourcePelvis, _targetPelvis };
+        XMLDocument document;
+        XMLFields::writeProperties( document.appendRoot( "RetargetProfile" ), rootParams ); // 기본값과 같은 칸은 적지 않는다
         return document.saveToString();
     }
 
@@ -230,81 +188,46 @@ namespace sw
 
     bool RetargetProfile::parseRoot( const XMLNode& root, ValidationContext& issues )
     {
-        RigXMLReader reader( root, issues );
-        auto [rootParams, bOk] = reader.readProperties<RetargetProfileRootParams>(); // 높이 비 > 0(적었을 때)은 PROPERTY( Min ) 가 본다
-        _sourceSkeletonPath    = rootParams._sourceSkeleton.path();
-        _targetSkeletonPath    = rootParams._targetSkeleton.path();
-        _translationMode       = rootParams._translation;
-
-        const XMLNode    arrPair[2] = { reader.readObject( "root", Requirement::Optional ), reader.readObject( "pelvis", Requirement::Optional ) }; // 없으면 아직 고르지 않은 쌍이다(새 문서)
-        const RigXMLList chains     = reader.readArray( "chains", Requirement::Required );
-        const RigXMLList boneMap    = reader.readArray( "bone_map", Requirement::Optional );
-        const RigXMLList targetPose = reader.readArray( "target_pose", Requirement::Optional );
-        bOk                         = reader.finish() && bOk;
-        if ( bOk == false )
+        auto [rootParams, bRead] = XMLFields::readProperties<RetargetProfileRootParams>( root, issues );
+        if ( bRead == false )
             return false;
+        _sourceSkeletonPath  = rootParams._sourceSkeleton.path();
+        _targetSkeletonPath  = rootParams._targetSkeleton.path();
+        _translationMode     = rootParams._translation;
         _bMapSameNames       = rootParams._bMapSameNames ? SW_TRUE : SW_FALSE;
         _heightRatioOverride = rootParams._heightRatio;
-
-        for ( size_t index = 0; boneMap.isValid() && index < boneMap.size(); ++index )
+        if ( rootParams._root.has_value() )
         {
-            RigXMLReader entryReader( boneMap.at( index ), issues );
-            const auto [pair, bPairRead] = entryReader.readProperties<RetargetBonePair>();
-            if ( ( entryReader.finish() && bPairRead ) == false )
-                return false;
-            _listBonePair.push_back( pair );
+            _sourceRoot = rootParams._root->_source;
+            _targetRoot = rootParams._root->_target;
+        }
+        if ( rootParams._pelvis.has_value() )
+        {
+            _sourcePelvis = rootParams._pelvis->_source;
+            _targetPelvis = rootParams._pelvis->_target;
         }
 
         unordered_set<hashed_string> uniquePoseBone; // 뼈 수만큼 늘 수 있어 목록을 다시 훑지 않고 집합으로 겹침을 본다
-        for ( size_t index = 0; targetPose.isValid() && index < targetPose.size(); ++index )
+        for ( const RetargetPoseBone& poseBone : rootParams._listTargetPose )
         {
-            RigXMLReader entryReader( targetPose.at( index ), issues );
-            const auto [poseBone, bPoseRead] = entryReader.readProperties<RetargetPoseBone>();
-            if ( ( entryReader.finish() && bPoseRead ) == false )
-                return false;
-            if ( uniquePoseBone.insert( poseBone._bone ).second == false )
-            {
-                issues.addError( "RetargetProfile.RetargetProfileDuplicateTarget", "duplicate target pose bone '%#'", poseBone._bone.c_str() );
-                return false;
-            }
-            _listTargetPose.push_back( poseBone );
-        }
-
-        hashed_string* arrSource[2] = { &_sourceRoot, &_sourcePelvis };
-        hashed_string* arrTarget[2] = { &_targetRoot, &_targetPelvis };
-        for ( uint32 pairIndex = 0; pairIndex < 2; ++pairIndex )
-        {
-            if ( arrPair[pairIndex].isValid() == false )
+            if ( uniquePoseBone.insert( poseBone._bone ).second )
                 continue;
-            RigXMLReader pairReader( arrPair[pairIndex], issues );
-            const auto [pair, bPairRead] = pairReader.readProperties<RetargetBonePair>();
-            if ( ( pairReader.finish() && bPairRead ) == false )
-                return false;
-            *arrSource[pairIndex] = pair._source;
-            *arrTarget[pairIndex] = pair._target;
+            issues.addError( "RetargetProfile.RetargetProfileDuplicateTarget", "duplicate target pose bone '%#'", poseBone._bone.c_str() );
+            return false;
         }
-
         unordered_set<hashed_string> uniqueChain;
-        for ( size_t index = 0; index < chains.size(); ++index )
+        for ( const RetargetChain& chain : rootParams._listChain )
         {
-            RigXMLReader chainReader( chains.at( index ), issues );
-            auto [chain, bChainRead] = chainReader.readProperties<RetargetChain>();
-            bOk                      = chainReader.readNameList( "source", Requirement::Required, chain._listSourceBone ) && bChainRead;
-            bOk                      = chainReader.readNameList( "target", Requirement::Required, chain._listTargetBone ) && bOk;
-            if ( ( chainReader.finish() && bOk ) == false )
-                return false;
-            if ( uniqueChain.insert( chain._name ).second == false )
-            {
-                issues.addError( "RetargetProfile.RetargetProfileDuplicateChain", "duplicate chain '%#'", chain._name.c_str() );
-                return false;
-            }
-            _listChain.push_back( chain );
+            if ( uniqueChain.insert( chain._name ).second )
+                continue;
+            issues.addError( "RetargetProfile.RetargetProfileDuplicateChain", "duplicate chain '%#'", chain._name.c_str() );
+            return false;
         }
+        _listChain      = std::move( rootParams._listChain );
+        _listBonePair   = std::move( rootParams._listBonePair );
+        _listTargetPose = std::move( rootParams._listTargetPose );
         return true;
     }
-} // namespace sw
 
-namespace sw
-{
     SW_SHARED_ASSET_CACHE( RetargetProfile, RetargetProfile, RetargetProfile::kAssetType.withLoader( AssetTypeLoader::of<RetargetProfile>( MemoryTag::Animation ) ) );
 } // namespace sw

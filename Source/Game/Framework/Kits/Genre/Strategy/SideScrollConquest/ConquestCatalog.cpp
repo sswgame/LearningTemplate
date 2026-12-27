@@ -3,7 +3,6 @@
 #include "Game/Framework/Kits/Genre/Strategy/SideScrollConquest/ConquestCatalog.h"
 
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
-#include "Engine/Data/Serialization/XML/XMLReadUtil.h"
 #include "Engine/System/Module/ModuleSharedAssetCache.h"
 
 #include "Game/Framework/Runtime/Base/GameData/GameDataXML.h"
@@ -40,28 +39,6 @@ namespace sw
                 const XMLNode child = node.findChild( pChildName );
                 return child ? readResources( child, context, outStats ) : true;
             }
-
-            /** @brief "spearman:3,archer:2" 를 읽습니다. 개수를 빼면 하나이고, 깨진 개수는 @p context 에 오류로 적고 false 입니다. */
-            [[nodiscard]] static bool readGarrison( string_view text, vector<ConquestGarrisonDef>& outListGarrison, ValidationContext& context, const hashed_string& siteID )
-            {
-                outListGarrison.clear();
-                bool bAllValid = true;
-                XMLReadUtil::forEachNamedNumber( text, ConquestGarrisonDef{}._count, XMLReadUtil::MissingValue::UseDefault,
-                                                 [&]( string_view token, string_view unitName, int32 count, bool bValid )
-                {
-                    if ( bValid == false || count < 0 )
-                    {
-                        context.addError( "ConquestCatalog.SiteBadGarrisonCount", "site '%#' has a bad garrison count '%#'", siteID.c_str(), token );
-                        bAllValid = false;
-                        return;
-                    }
-                    ConquestGarrisonDef garrison;
-                    garrison._unitID = hashed_string( unitName );
-                    garrison._count  = count;
-                    outListGarrison.push_back( garrison );
-                } );
-                return bAllValid;
-            }
         };
     } // namespace
 
@@ -86,7 +63,7 @@ namespace sw
         };
         const XMLElementReadResult result = XMLCatalogLoader::readInTableOrder( *this, root, context, kArrElement );
 
-        // 서로 가리키는 id 는 데이터 표(`engine/settings/datacatalogreferences.xml`)가 정하고 카탈로그 읽기가 이 뒤에 본다(반격 병종 `waveUnit` 포함) — 쿠커도 같은 표로 본다.
+        // 서로 가리키는 id 는 데이터 표(`engine/settings/data_catalog_references.xml`)가 정하고 카탈로그 읽기가 이 뒤에 본다(반격 병종 `waveUnit` 포함) — 쿠커도 같은 표로 본다.
         return result;
     }
 
@@ -113,9 +90,7 @@ namespace sw
 
     bool ConquestCatalog::loadSite( const XMLNode& node, ValidationContext& context )
     {
-        auto [site, bValid] = XMLFields::readProperties<ConquestSiteDef>( node, context );
-        bValid              = ConquestCatalogInternal::readGarrison( node.getAttributeText( "garrison" ), site._listGarrison, context, site._id ) && bValid;
-        // 판이 중립 병사를 만들지 않는다(`spawnUnit`) — 중립 거점의 주둔군은 말없이 사라진다.
+        auto [site, bValid] = XMLFields::readProperties<ConquestSiteDef>( node, context ); // 판이 중립 병사를 만들지 않는다(`spawnUnit`) — 중립 거점의 주둔군은 말없이 사라진다.
         if ( site._owner == kNoTeam && site._listGarrison.empty() == false )
         {
             context.addError( "ConquestCatalog.NeutralSiteGarrison", "neutral site '%#' cannot have a garrison", site._id.c_str() );
@@ -125,10 +100,7 @@ namespace sw
             return false;
         return ConquestCatalogInternal::readResourceChild( node, "Income", context, site._income ) && GameDataXML::addUnique( site, context, _siteCatalog );
     }
-} // namespace sw
 
-namespace sw
-{
-    /** 쓰는 쪽은 공유 캐시의 한 벌을 받는다(`SharedAssetCache<ConquestCatalog>::acquire`). 경로 규칙 없이 접미사로 가르는 종류라 카탈로그 편집기에는 나오지 않는다. */
+    /** 쓰는 쪽은 공유 캐시의 한 벌을 받는다(`SharedAssetCache<ConquestCatalog>::acquire`). */
     SW_MODULE_SHARED_ASSET_CACHE( ConquestCatalog, ConquestCatalog, SW_KIT_API, ConquestCatalog::kAssetType.withLoader( AssetTypeLoader::of<ConquestCatalog>( MemoryTag::Game ) ) );
 } // namespace sw

@@ -27,10 +27,7 @@ namespace sw::editor
         const utf8* _pLabel{ "" }; ///< 현지화한 필드 이름이다(정적 수명).
         string      _value{};      ///< 단위까지 붙인 값이다.
     };
-} // namespace sw::editor
 
-namespace sw::editor
-{
     /** @brief 보이스 가상화 프로파일러 한 장입니다(실제 · 가상 보이스 수와 상한). */
     struct AudioVoiceProfile
     {
@@ -48,10 +45,7 @@ namespace sw::editor
         bool    _bRealLimitReached{ false };
         bool    _bVoiceLimitReached{ false };
     };
-} // namespace sw::editor
 
-namespace sw::editor
-{
     class AssetWriter;
 
     class DocumentEditRecorder;

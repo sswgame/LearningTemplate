@@ -11,7 +11,7 @@
 #include "Engine/World/Object/GameObject/Serialization/ObjectStateSerializer.h"
 #include "Engine/World/Object/Prefab/PrefabAsset.h"
 #include "Engine/World/Object/Prefab/PrefabCache.h"
-#include "Engine/World/Object/Prefab/PrefabOverrides.h"
+#include "Engine/World/Object/Prefab/Serialization/PrefabOverrides.h"
 #include "Engine/Data/Serialization/Inherit/DataInheritance.h"
 #include "Engine/Data/Serialization/Serializer/ReloadResult.h"
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
@@ -92,7 +92,7 @@ SW_TEST_CASE( PrefabVariantTest, CookedBinaryMatchesTheMergedSource )
     const test::ScopedScratchDomain domain;
     Util::writePair( domain );
     PrefabAsset source;
-    SW_REQUIRE_TRUE( source.loadFromDiskFile( domain.makeDiskPath( "child.prefab.xml" ) ) );
+    SW_REQUIRE_TRUE( source.loadFromFile( domain.makeDiskPath( "child.prefab.xml" ) ) );
     SW_REQUIRE_TRUE( source.save( Util::makeAbsolute( domain.makeDiskPath( "child.prefab.bin" ).str() ), SerializeFormat::Binary ) );
     PrefabAsset cooked;
     SW_REQUIRE_TRUE( cooked.load( test::ScopedScratchDomain::makeID( "child.prefab.bin" ), SerializeFormat::Binary ) );
@@ -119,7 +119,7 @@ SW_TEST_CASE( PrefabVariantTest, SaveKeepsVariantAndRoundTrips )
     SW_EXPECT_TRUE( savedText.find( "_localScale" ) == string::npos ); // 부모와 같은 칸은 쓰지 않는다
 
     PrefabAsset reread;
-    SW_REQUIRE_TRUE( reread.loadFromDiskFile( savedPath ) );
+    SW_REQUIRE_TRUE( reread.loadFromFile( savedPath ) );
     string before;
     string after;
     SW_REQUIRE_TRUE( asset.makeBaseState( before ) );
@@ -133,7 +133,7 @@ SW_TEST_CASE( PrefabVariantTest, SaveOmitsDefaultValues )
     const test::ScopedScratchDomain domain;
     SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "base.prefab.xml" ), Util::makeBase( "1,2,3" ) ).has_value() );
     PrefabAsset asset;
-    SW_REQUIRE_TRUE( asset.loadFromDiskFile( domain.makeDiskPath( "base.prefab.xml" ) ) );
+    SW_REQUIRE_TRUE( asset.loadFromFile( domain.makeDiskPath( "base.prefab.xml" ) ) );
     const AbsolutePath savedPath = domain.makeDiskPath( "saved.prefab.xml" );
     SW_REQUIRE_TRUE( asset.saveToFile( Util::makeAbsolute( savedPath.str() ) ) );
 
@@ -143,7 +143,7 @@ SW_TEST_CASE( PrefabVariantTest, SaveOmitsDefaultValues )
     SW_EXPECT_TRUE( savedText.find( "_bActive" ) == string::npos ); // 기본값(켜짐)이다
 
     PrefabAsset reread;
-    SW_REQUIRE_TRUE( reread.loadFromDiskFile( savedPath ) );
+    SW_REQUIRE_TRUE( reread.loadFromFile( savedPath ) );
     string before;
     string after;
     SW_REQUIRE_TRUE( asset.makeBaseState( before ) );
@@ -174,7 +174,7 @@ SW_TEST_CASE( PrefabVariantTest, JSONStateSavedAsXMLDropsOutsideReference )
     SW_REQUIRE_TRUE( asset.saveToFile( Util::makeAbsolute( savedPath.str() ) ) );
 
     PrefabAsset reread;
-    SW_REQUIRE_TRUE( reread.loadFromDiskFile( savedPath ) );
+    SW_REQUIRE_TRUE( reread.loadFromFile( savedPath ) );
     GameObject* pSpawned = manager.createGameObject( hashed_string( "Spawned" ) );
     SW_REQUIRE_TRUE( reread.applyStateTo( pSpawned ) );
     const CameraComponent* pSpawnedCamera = pSpawned->getComponent<CameraComponent>();
@@ -193,26 +193,26 @@ SW_TEST_CASE( PrefabVariantTest, BadVariantsFailToLoad )
         PrefabAsset asset;
         SW_EXPECT_LOG( "PrefabAsset.PrefabNotLoaded" );
         SW_EXPECT_LOG( "DataInheritance.BaseNotFound" );
-        SW_EXPECT_FALSE( asset.loadFromDiskFile( domain.makeDiskPath( "orphan.prefab.xml" ) ) );
+        SW_EXPECT_FALSE( asset.loadFromFile( domain.makeDiskPath( "orphan.prefab.xml" ) ) );
     }
     {
         SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "a.prefab.xml" ), Util::makeVariant( idB, "" ) ).has_value() );
         SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "b.prefab.xml" ), Util::makeVariant( idA, "" ) ).has_value() );
         PrefabAsset asset;
         SW_EXPECT_LOG( "DataInheritance.Cycle" );
-        SW_EXPECT_FALSE( asset.loadFromDiskFile( domain.makeDiskPath( "a.prefab.xml" ) ) );
+        SW_EXPECT_FALSE( asset.loadFromFile( domain.makeDiskPath( "a.prefab.xml" ) ) );
     }
     {
         Util::writePair( domain, "<PrefabOverrides><Remove key=\"#00000000000000ff\" /></PrefabOverrides>" );
         PrefabAsset asset;
         SW_EXPECT_LOG( "PrefabOverrides.VariantTargetMissing" );
-        SW_EXPECT_FALSE( asset.loadFromDiskFile( domain.makeDiskPath( "child.prefab.xml" ) ) );
+        SW_EXPECT_FALSE( asset.loadFromFile( domain.makeDiskPath( "child.prefab.xml" ) ) );
     }
     {
         SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "both.prefab.xml" ), Util::makeVariant( test::ScopedScratchDomain::makeID( "base.prefab.xml" ).str(), "<GameObject _schemaVersion=\"0\" _name=\"X\" />" ) ).has_value() );
         PrefabAsset asset;
         SW_EXPECT_LOG( "PrefabAsset.VariantHasBody" );
-        SW_EXPECT_FALSE( asset.loadFromDiskFile( domain.makeDiskPath( "both.prefab.xml" ) ) );
+        SW_EXPECT_FALSE( asset.loadFromFile( domain.makeDiskPath( "both.prefab.xml" ) ) );
     }
 }
 
@@ -296,7 +296,7 @@ SW_TEST_CASE( PrefabVariantTest, NestedInstancesAreInherited )
     SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "child.prefab.xml" ), Util::makeVariant( baseID, ownNode.view() ) ).has_value() );
 
     PrefabAsset asset;
-    SW_REQUIRE_TRUE( asset.loadFromDiskFile( domain.makeDiskPath( "child.prefab.xml" ) ) );
+    SW_REQUIRE_TRUE( asset.loadFromFile( domain.makeDiskPath( "child.prefab.xml" ) ) );
     SW_REQUIRE_EQUAL( size_t{ 2 }, asset.getNestedInstances().size() );
     SW_EXPECT_EQUAL( string( "Inherited" ), asset.getNestedInstances()[0]._name );
     SW_EXPECT_EQUAL( string( "Own" ), asset.getNestedInstances()[1]._name );

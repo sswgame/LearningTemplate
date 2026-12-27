@@ -20,10 +20,7 @@ namespace sw
         string _key;
         string _value;
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 장르에 묶이지 않는 디버그 오버레이 상태입니다.
      * @details float32 게이지 · 짧은 문자열을 hashed_string 키로 기록합니다.
@@ -31,7 +28,7 @@ namespace sw
     struct SW_API DebugOverlaySubsystem : public Subsystem
     {
         /** @brief 서브시스템 이름입니다. 초기화 · 종료할 것이 없고 수명(서비스 범위 — 엔진 범위보다 먼저 서고 나중에 사라진다)만 컬렉션이 정한다. */
-        SW_SUBSYSTEM_NAME( "DebugOverlay" );
+        SW_SUBSYSTEM_NAME( "DebugOverlay", MemoryTag::EngineMisc );
         static constexpr SubsystemSimulationState kSimulationState = SubsystemSimulationState::presentation(); ///< 키에 싣지 않는다: 디버그 화면
 
         unordered_map<hashed_string, float32> _mapFloat;
@@ -40,7 +37,7 @@ namespace sw
         [[maybe_unused]] uint8                _reserved : 7;
 
         void        resetGameInstanceState( GameInstanceBoundary boundary ) override;
-        const utf8* findGameInstanceState() const override;
+        const utf8* findGameInstanceStateName() const override;
 
         DebugOverlaySubsystem()
             : _mapFloat{}

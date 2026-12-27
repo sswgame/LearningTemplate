@@ -33,15 +33,19 @@ namespace sw
         /** @brief 씨앗을 운영체제 난수로 정한 백오프입니다(실행 코드의 기본 — 프로세스마다 지터 수열이 다르다). */
         static ExponentialBackoff createWithRandomSeed( Duration firstDelay ) { return ExponentialBackoff{ firstDelay, static_cast<uint32>( SecureRandom::nextUint64() ) | kNonZeroSeedBit }; }
 
-        /** @brief 이번 실패의 대기를 지터를 섞어 돌려주고 다음 실패의 대기로 늘립니다(두 배, @p maxDelay 까지). */
+        /**
+         * @brief 이번 실패의 대기를 지터를 섞어 돌려주고 다음 실패의 대기로 늘립니다(두 배, @p maxDelay 까지).
+         * @details 첫 지연과 지난번에 늘린 값도 이번 @p maxDelay 로 자른다. 설정이 첫 지연을 상한보다 크게 주거나 상한이 호출 사이에 줄어도 돌려주는 값이 상한을 넘지 않는다.
+         */
         Duration takeDelay( Duration maxDelay )
         {
-            const Duration base    = _nextDelay;
-            const Duration doubled = _nextDelay * 2;
-            _nextDelay             = _nextDelay <= Duration::zero() ? _firstDelay : ( doubled < maxDelay ? doubled : maxDelay );
+            const Duration first   = _firstDelay < maxDelay ? _firstDelay : maxDelay;
+            const Duration base    = _nextDelay < maxDelay ? _nextDelay : maxDelay;
+            const Duration doubled = base * 2;
+            _nextDelay             = base <= Duration::zero() ? first : ( doubled < maxDelay ? doubled : maxDelay );
             const float64 unit     = static_cast<float64>( _random.nextFloat() );
             if ( base <= Duration::zero() )
-                return Duration::fromNanoseconds( static_cast<float64>( _firstDelay.toNanoseconds() ) * unit );
+                return Duration::fromNanoseconds( static_cast<float64>( first.toNanoseconds() ) * unit );
             const Duration half = base / 2;
             return half + Duration::fromNanoseconds( static_cast<float64>( ( base - half ).toNanoseconds() ) * unit );
         }

@@ -24,7 +24,7 @@
 
 #include "Engine/Data/Asset/AssetRef.h"
 #include "Engine/Data/Asset/Cache/SharedAssetCache.h"
-#include "Engine/Data/Asset/PrefabAssetKind.h"
+#include "Engine/Data/Asset/PrefabAssetType.h"
 #include "Engine/Data/Content/AssetTypeRegistry.h"
 #include "Engine/Data/Serialization/Reference/CatalogKey.h"
 
@@ -42,19 +42,19 @@ namespace sw
     ENUM()
     enum class TamingResult : uint8
     {
-        None = 0,     ///< 아직 시도한 적이 없다
-        Tamed,        ///< 길들였다
-        Fed,          ///< 길든 상대에게 먹이를 주어 충성도가 올랐다
-        RollFailed,   ///< 조건은 맞았지만 확률에 졌다(먹이는 썼고 호감이 오른다)
-        NotTameable,  ///< 종 정의 · 체력 · 시도하는 쪽의 가방이 없어 길들일 수 없다
-        AlreadyTamed, ///< 이미 길들였다
-        NotTamed,     ///< 길들이지 않은 상대에게 길든 쪽 명령을 했다
-        Dead,         ///< 쓰러졌다
-        TooHealthy,   ///< 아직 충분히 약해지지 않았다
-        NoTool,       ///< 도구가 없다
-        NoFood,       ///< 먹이가 없다
-        TooFar,       ///< 종의 `reach` 밖이다
-        NotAuthorized ///< 상태를 정하는 월드가 아니다(접속한 클라이언트는 의도만 보낸다)
+        None = 0,      ///< 아직 시도한 적이 없다
+        Tamed,         ///< 길들였다
+        Fed,           ///< 길든 상대에게 먹이를 주어 충성도가 올랐다
+        RollFailed,    ///< 조건은 맞았지만 확률에 졌다(먹이는 썼고 호감이 오른다)
+        NotTameable,   ///< 종 정의 · 체력 · 시도하는 쪽의 가방이 없어 길들일 수 없다
+        AlreadyTamed,  ///< 이미 길들였다
+        NotTamed,      ///< 길들이지 않은 상대에게 길든 쪽 명령을 했다
+        Dead,          ///< 쓰러졌다
+        TooHealthy,    ///< 아직 충분히 약해지지 않았다
+        NoTool,        ///< 도구가 없다
+        NoFood,        ///< 먹이가 없다
+        TooFar,        ///< 종의 `reach` 밖이다
+        NotAuthorized, ///< 상태를 정하는 월드가 아니다(접속한 클라이언트는 의도만 보낸다)
     };
 
     /** @brief 종 하나의 테이밍 규칙입니다. */
@@ -102,10 +102,7 @@ namespace sw
         /** @brief 난수를 쓰기 전의 조건 판정입니다. 모두 맞으면 비어 있습니다 — 거절은 난수와 먹이를 쓰지 않는다. */
         [[nodiscard]] optional<TamingResult> findRejection( float32 healthRatio, float32 distance, bool bHasTool, bool bHasFood ) const;
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class TamingCatalog
      * @brief `<Taming>` 의 종 규칙 목록입니다. `acquire` 는 경로마다 한 번 읽어 공유합니다.
@@ -116,7 +113,7 @@ namespace sw
 
     public:
         /** @brief 이 데이터 종류입니다(등록은 `TamingCatalog.cpp` 의 줄이 로더를 더한다). */
-        static constexpr AssetTypeDef kAssetType = AssetTypeDef::makeDataFile( "taming", AssetPathRule{ {}, {}, ".taming.xml" }, {} );
+        static constexpr AssetTypeDesc kAssetType = AssetTypeDesc::makeDataFile( "taming", AssetPathRule{ {}, {}, ".taming.xml" }, {} );
 
         const TamingSpeciesDef* findSpecies( const hashed_string& id ) const { return _speciesCatalog.find( id ); }
 

@@ -39,12 +39,7 @@
     #include "xdg-shell-client-protocol.h"
 
     #include <cerrno>
-    #include <cstring>
 #endif
-
-namespace sw
-{
-} // namespace sw
 
 #if defined( SW_WITH_WAYLAND )
 namespace sw
@@ -62,10 +57,7 @@ namespace sw
         bool         _bEntered{ SW_FALSE };
         bool         _bModesDone{ false }; ///< 지난 `done` 뒤로 모드가 아직 오지 않았다 — 다음 `mode` 가 새 묶음이라 목록을 비우고 받는다
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 라이브러리 객체와 리스너가 쌓은 것입니다. 연결 · 셸 객체는 `WaylandShell` 이다. 리스너는 C 콜백이라 이 값의 주소를 사용자 값으로 받는다. */
     struct WaylandWindow::State : WaylandShell
     {
@@ -171,7 +163,7 @@ namespace sw
                 return;
             const string_view text( arrText, static_cast<size_t>( byteCount ) );
             size_t            offset = 0;
-            if ( WindowTextInputEvent::isControlCodepoint( StringUtil::decodeUTF8( text, offset ) ) == false )
+            if ( WindowTextInputEvent::isControlCodePoint( StringUtil::decodeUTF8( text, offset ) ) == false )
                 pushText( WindowTextInputKind::Commit, text );
         }
 
@@ -352,10 +344,7 @@ namespace sw
             _bSelectionHasPlain = false;
         }
     };
-} // namespace sw
 
-namespace sw
-{
     namespace
     {
         /** @brief 리스너 묶음입니다(C 콜백 — 사용자 값이 `WaylandWindow::State*`). */
@@ -377,7 +366,7 @@ namespace sw
             static constexpr uint32 kCursorShapeVersion        = 1; ///< 판 1 의 모양 목록만 쓴다(`mapCursorShape`)
 
             /** @brief 엔진 커서 모양을 `wp_cursor_shape_device_v1` 의 모양 번호로 바꿉니다. */
-            static constexpr auto kArrCursorShape = makeKeyedEnumTable<CursorShape, uint32>( {
+            static constexpr auto kArrCursorShape = EnumArray<CursorShape, uint32>::makeKeyed( {
                 {           CursorShape::Arrow,     WP_CURSOR_SHAPE_DEVICE_V1_SHAPE_DEFAULT},
                 {            CursorShape::Hand,     WP_CURSOR_SHAPE_DEVICE_V1_SHAPE_POINTER},
                 {        CursorShape::TextBeam,        WP_CURSOR_SHAPE_DEVICE_V1_SHAPE_TEXT},
@@ -607,7 +596,7 @@ namespace sw
                 close( arrPipeEnd[1] ); // 보내기 요청이 쓰기 끝을 복제해 들고 있다
                 wl_display_flush( pDisplay );
                 bool           bCompleted = false;
-                const Deadline deadline   = Deadline::after( SystemMonotonicClock::get(), GenericWindow::kClipboardTransferTimeout );
+                const Deadline deadline   = Deadline::after( ClockReference::realTime(), GenericWindow::kClipboardTransferTimeout );
                 utf8           arrBuffer[4096];
                 while ( deadline.isExpired() == false )
                 {
@@ -667,7 +656,7 @@ namespace sw
                 const int32           flags = fcntl( fd, F_GETFL, 0 );
                 if ( flags != -1 )
                     fcntl( fd, F_SETFL, flags | O_NONBLOCK );
-                const Deadline deadline   = Deadline::after( SystemMonotonicClock::get(), GenericWindow::kClipboardTransferTimeout );
+                const Deadline deadline   = Deadline::after( ClockReference::realTime(), GenericWindow::kClipboardTransferTimeout );
                 const utf8*    pCursor    = state._clipboardText.data();
                 size_t         remaining  = state._clipboardText.size();
                 bool           bCompleted = true;
@@ -1171,10 +1160,7 @@ namespace sw
             }
         }
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     WaylandWindow::WaylandWindow()
         : _pState{ make_unique<State>() }
     {
@@ -1333,7 +1319,7 @@ namespace sw
             // 버린 줄(다른 호스트 · 스킴)은 받는 쪽에 경로로 가지 않는다. 못 받았을 때 찍는 시한은 한 번 기다림(`kClipboardWaitMs`)이 아니라 전체 시한이다.
             const int64 timeoutMs = GenericWindow::kClipboardTransferTimeout.toMilliseconds();
             if ( WaylandWindowInternal::receiveOfferText( state._pDisplay, state._pDragOffer, WaylandWindowInternal::kMimeURIList, listText ) )
-                (void)WindowFileDropEvent::parseURIList( listText, drop._listPath );
+                (void)WindowFileDropEvent::parseURIList( listText, drop._listPath ); // 버린 줄 수는 쓰지 않는다(위 주석)
             else
                 SW_LOG_WARNING_ID( "WaylandWindow.FileDropListIncomplete", "Wayland file drop: the source did not finish sending the file list within %# ms - nothing dropped", timeoutMs );
             state.dropDragOffer();
@@ -1439,7 +1425,7 @@ namespace sw
         return _pState->_pSurface;
     }
 
-    void* WaylandWindow::getNativeDisplay() const
+    void* WaylandWindow::findNativeDisplay() const
     {
         return _pState->_pDisplay;
     }

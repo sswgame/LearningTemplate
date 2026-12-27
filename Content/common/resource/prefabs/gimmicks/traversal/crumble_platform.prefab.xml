@@ -1,0 +1,96 @@
+<Prefab formatVersion="0" name="CrumblePlatform">
+	<GameObject _schemaVersion="0" _name="CrumblePlatform" _bActive="true">
+		<_listComponent>
+			<RigidBody2DComponent _localID="17134987369502387536" _componentName="RigidBody2DComponent"
+			                      _bActive="true"
+			                      _localPosition="0,0,0"
+			                      _localRotation="0,0,0"
+			                      _localScale="1,1,1"
+			                      _attachOwner="None"
+			                      _attachOwnerID="0"
+			                      _attachComponent="None"
+			                      _bodyType="Static"
+			                      _layer="Default"
+			                      _material="None"
+			                      _mass="0"
+			                      _linearDamping="0"
+			                      _angularDamping="0"
+			                      _gravityFactor="1"
+			                      _bTrigger="false"
+			                      _bContinuous="false"
+			                      _bLockRotation="false"
+			                      _bInterpolate="true">
+				<_listShape>
+					<PhysicsShapeDesc2D _type="Box"
+					                    _halfExtents="1,0.3"
+					                    _radius="0.5"
+					                    _halfHeight="0.5"
+					                    _localPosition="0,0"
+					                    _localAngle="0"
+					                    _material="None"
+					                    _bLoop="false">
+						<_listPoint />
+					</PhysicsShapeDesc2D>
+				</_listShape>
+			</RigidBody2DComponent>
+			<RigidBody2DComponent _localID="6446096756388971333" _componentName="StandTrigger"
+			                      _bActive="true"
+			                      _localPosition="0,0.55,0"
+			                      _localRotation="0,0,0"
+			                      _localScale="1,1,1"
+			                      _attachOwner="None"
+			                      _attachOwnerID="0"
+			                      _attachComponent="#edcbb43a3dfead50"
+			                      _bodyType="Static"
+			                      _layer="Default"
+			                      _material="None"
+			                      _mass="0"
+			                      _linearDamping="0"
+			                      _angularDamping="0"
+			                      _gravityFactor="1"
+			                      _bTrigger="true"
+			                      _bContinuous="false"
+			                      _bLockRotation="false"
+			                      _bInterpolate="true">
+				<_listShape>
+					<PhysicsShapeDesc2D _type="Box"
+					                    _halfExtents="1,0.25"
+					                    _radius="0.5"
+					                    _halfHeight="0.5"
+					                    _localPosition="0,0"
+					                    _localAngle="0"
+					                    _material="None"
+					                    _bLoop="false">
+						<_listPoint />
+					</PhysicsShapeDesc2D>
+				</_listShape>
+			</RigidBody2DComponent>
+			<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
+			               _bActive="true"
+			               _localPosition="0,0.067,0"
+			               _localRotation="0,0,0"
+			               _localScale="1,2.667,1"
+			               _attachOwner="None"
+			               _attachOwnerID="0"
+			               _attachComponent="#edcbb43a3dfead50"
+			               _meshID="guid:1ee37a3454b3683169f45252a29127c7"
+			               _materialPath="guid:2beb61c1485660ca589cdbd85874fcfc"
+			               _boundsRadius="1.418"
+			               _gpuSpinSeed="0"
+			               _bVisible="true" />
+			<GimmickTriggerComponent _localID="5906677949702648734" _componentName="GimmickTriggerComponent"
+			                        _bActive="true"
+			                        _defaultWeight="1"
+			                        _bCountTriggers="false">
+				<_requiredTags>
+					<_listTag />
+				</_requiredTags>
+				<_listOccupant />
+			</GimmickTriggerComponent>
+			<CrumblePlatformComponent _localID="17677550886606026876" _componentName="CrumblePlatformComponent"
+			                          _bActive="true"
+			                          _crumbleDelay="0.5"
+			                          _respawnDelay="3" />
+		</_listComponent>
+	</GameObject>
+</Prefab>

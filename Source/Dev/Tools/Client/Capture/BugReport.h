@@ -1,7 +1,7 @@
 /**
  * @file BugReport.h
  * @brief 버그 리포트를 한 번에 만듭니다. 개발 명령 `bugreport [메모]` 가 스크린샷, 로그, 씬, 카메라 위치, 재현 명령을 폴더 하나에 모으고, `bugreport.goto [폴더]` 가 그 위치로 돌아갑니다.
- * @details 언리얼의 개발 명령 `BugIt` / `BugItGo` 에 해당합니다(이름은 내용으로 — 언리얼 이름은 뜻이 보이지 않는다). 폴더는 `Saved/BugReports/<yyyyMMdd-HHmmss>/`(같은 초면 `-2` …)이고 zip 은 만들지 않습니다
+ * @details 언리얼의 개발 명령 `BugIt` / `BugItGo` 에 해당합니다(이름은 내용으로 — 언리얼 이름은 뜻이 보이지 않는다). 폴더는 `BugReports/<yyyyMMdd-HHmmss>/`(같은 초면 `-2` …)이고 zip 은 만들지 않습니다
  *          (폴더가 첨부하기 쉽고 의존이 늘지 않습니다). 게임 창(`~` 콘솔)과 에디터(Output Log 입력 줄, Report Bug 커맨드)가 같은 명령을 씁니다.
  */
 #pragma once
@@ -33,12 +33,10 @@ namespace sw
      */
     struct SW_DEV_TOOLS_API BugReport
     {
-        /** @brief 저장 폴더(`constant::path::kSavedFolder`) 아래 BugReport 폴더 이름입니다. */
-        static constexpr const utf8* kFolderName = "BugReports";
         /**
          * @brief BugReport 폴더들의 루트입니다 — 모으기 · `goTo` 의 "가장 최근" · 버그 리포트 창이 모두 이 한 곳을 읽는다.
-         * @details 혼자 뜬 실행은 `Saved/BugReports`, 부모가 실행 뿌리를 준 실행(백엔드별 체인의 자식)은 `<실행 뿌리>/BugReports` 다.
-         *          예전에는 네 백엔드 자식이 `Saved/BugReports` 하나를 같이 써서, 앞서 간 형제가 다음 단계에서 모은 폴더를 `bugreport.goto` 가 "가장 최근" 으로 집었다(editor.bug_report dx12 가 카메라 0 자리로 갔다).
+         * @details 혼자 뜬 실행은 `BugReports`, 부모가 실행 뿌리를 준 실행(백엔드별 체인의 자식)은 `<실행 뿌리>/BugReports` 다.
+         *          예전에는 네 백엔드 자식이 `BugReports` 하나를 같이 써서, 앞서 간 형제가 다음 단계에서 모은 폴더를 `bugreport.goto` 가 "가장 최근" 으로 집었다(editor.bug_report dx12 가 카메라 0 자리로 갔다).
          */
         [[nodiscard]] static AbsolutePath getRoot();
         /** @brief 정보 파일 이름입니다. */
@@ -107,7 +105,7 @@ namespace sw
          */
         [[nodiscard]] static bool capture( const BugReportInputs& inputs, AbsolutePath& outFolder );
         /**
-         * @brief @p folder(비면 `Saved/BugReports` 아래 가장 최근 폴더)의 info.txt 를 읽어 그 씬을 @p sceneManager 로 열고(활성 씬과 다를 때) 보이는 카메라를 그 위치와 각도로 옮깁니다.
+         * @brief @p folder(비면 `BugReports` 아래 가장 최근 폴더)의 info.txt 를 읽어 그 씬을 @p sceneManager 로 열고(활성 씬과 다를 때) 보이는 카메라를 그 위치와 각도로 옮깁니다.
          * @details 뷰포트 카메라를 옮기면 그 뷰포트를 그리는 도구가 옮긴 위치를 이어받습니다.
          * @return 옮긴 폴더와 카메라 위치를 적은 답. 폴더 · 씬 · 카메라가 없으면 까닭을 담은 실패입니다.
          */
@@ -118,10 +116,7 @@ namespace sw
          */
         static vector<string> findEnvironmentMismatches( const BugReport& recorded, const BugReport& current );
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @struct BugReportInputs
      * @brief `BugReport::capture` 가 쓰는 입력 전부입니다. 엔진에서는 `BugReport::makeInputs` 가 채우고, 테스트는 가짜 값을 넣습니다.
@@ -129,7 +124,7 @@ namespace sw
     struct BugReportInputs
     {
         BugReport                     _report;                      ///< info.txt 에 쓸 값(메모, 씬, 백엔드, 빌드, 게임, 카메라)
-        AbsolutePath                  _root;                        ///< BugReport 폴더들의 루트(엔진에서는 `Saved/BugReports`)
+        AbsolutePath                  _root;                        ///< BugReport 폴더들의 루트(엔진에서는 `BugReports`)
         LocalCalendarTime             _localTime{};                 ///< 폴더 이름의 시각
         AbsolutePath                  _logFilePath;                 ///< log.txt 로 복사할 이 프로세스의 로그 파일(`ILogBackend::getLogFilePath`). 비면 건너뛴다
         string                        _executableName;              ///< 재현 명령의 실행 파일 이름(이 프로세스의 `FileUtil::getExecutablePath` 파일 이름 — 타깃마다 다르다)

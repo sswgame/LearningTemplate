@@ -1,0 +1,19 @@
+<Prefab formatVersion="0" name="chest_wood">
+	<GameObject _schemaVersion="0" _name="chest_wood" _bActive="true">
+		<_listComponent>
+			<SkeletalMeshComponent _componentName="SkeletalMeshComponent"
+			                       _localID="1"
+			                       _bActive="true"
+			                       _meshID="guid:d1ddbc530969a4385914608582d8071d"
+			                       _materialPath="guid:7c6034caef28451de80f57fd3164644a"
+			                       _sectionName="mi_trim_furniture"
+			                       _skeletonPath="guid:413dcd50aaabc4ac3d6f64dd586525a2" />
+			<MeshSectionComponent _componentName="MeshSectionComponent"
+			                      _localID="2"
+			                      _bActive="true"
+			                      _attachComponent="#0000000000000001"
+			                      _materialPath="guid:c7d9c60004a1c28567bc3a5dff44a8ad"
+			                      _sectionName="mi_trim_metal" />
+		</_listComponent>
+	</GameObject>
+</Prefab>

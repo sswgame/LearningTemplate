@@ -24,7 +24,7 @@ namespace sw::editor
 {
     namespace
     {
-        struct EditorCurveEditorInternal
+        struct EditorCurveEditorStateInternal
         {
             static constexpr EditorPx kKeyRadius{ 4.5f };        ///< 키 점 반지름
             static constexpr EditorPx kPickRadius{ 8.0f };       ///< 키 · 손잡이를 맞히는 반경
@@ -32,6 +32,7 @@ namespace sw::editor
             static constexpr EditorPx kGridMinPixels{ 48.0f };   ///< 격자 줄 사이 최소 간격
             static constexpr float32  kPreviewSamples   = 64.0f; ///< 미리보기 꺾은선 점 수
             static constexpr float32  kWheelZoomPerStep = 1.15f;
+            static constexpr float32  kPreviewColumns   = 8.0f; ///< 키 속성 줄의 이징 미리보기 폭(글자 칸)
 
             static ImVec2 toImVec2( const float2& value ) { return ImVec2{ value._x, value._y }; }
 
@@ -96,6 +97,24 @@ namespace sw::editor
                 }
             }
 
+            /** @brief 방금 둔 아이템의 자리에 미리보기(배경 · 꺾은선)를 그립니다. */
+            static void paintPreview( const FloatCurve& curve, const ImVec2& size, ImU32 background )
+            {
+                const ImVec2 minPoint = ImGui::GetItemRectMin();
+                ImDrawList&  drawList = *ImGui::GetWindowDrawList();
+                drawList.AddRectFilled( minPoint, ImVec2{ minPoint.x + size.x, minPoint.y + size.y }, background, ImGui::GetStyle().FrameRounding );
+                if ( curve._listKey.empty() )
+                {
+                    drawList.AddText( ImVec2{ minPoint.x + 4.0f, minPoint.y + 2.0f }, ImGui::GetColorU32( ImGuiCol_TextDisabled ), SW_LOCKEY( "EdCommon", "CurveNoKeys" ) );
+                    return;
+                }
+                EditorCurveView view{};
+                view._frameMin  = float2{ minPoint.x + 2.0f, minPoint.y + 2.0f };
+                view._frameSize = float2{ size.x - 4.0f, size.y - 4.0f };
+                view.fitToCurve( curve, 0.0f );
+                drawCurveLine( drawList, view, curve, ImGui::GetColorU32( ImGuiCol_PlotLines ), 1.5f, MathUtil::max( view._frameSize._x / kPreviewSamples, 1.0f ) );
+            }
+
             /** @brief 고른 키의 시각 · 값 · 보간 칸입니다. 입력을 마쳤으면 true 입니다. */
             static bool drawSelectedKeyProperties( EditorCurveEditorState& state )
             {
@@ -140,6 +159,9 @@ namespace sw::editor
                     if ( EditorWidgets::comboEnum( SW_WIDGET_ID( "##easing" ), key._easing ) )
                         bFinished = true;
                     EditorWidgets::drawTooltip( SW_LOCKEY( "EditorTip", "CurveKeyEasing" ) );
+                    // 같은 줄에 둔다 — 줄을 더하면 키를 누른 다음 프레임에 캔버스가 내려가 끌기가 튄다.
+                    ImGui::SameLine();
+                    EditorCurveEditorState::drawReadOnlyPreview( EditorCurveView::makeEasingPreview( key._easing ), EditorWidth::columns( kPreviewColumns ), EditorHeight::measured( ImGui::GetFrameHeight() ) );
                 }
                 if ( bFinished )
                     curve.sortAndComputeAutoTangents();
@@ -149,7 +171,7 @@ namespace sw::editor
             /** @brief 오른쪽 클릭 메뉴입니다. 동작을 골랐으면 true 입니다. */
             static bool drawContextMenu( EditorCurveEditorState& state, const utf8* pMarkScope )
             {
-                const EditorPopupScope popupScope = EditorInputGUI::beginPopup( "CurveMenu" );
+                const ScopedEditorPopup popupScope = EditorInputGUI::beginPopup( "CurveMenu" );
                 if ( popupScope.isOpen() == false )
                     return false;
                 FloatCurve& curve   = state._working;
@@ -163,7 +185,7 @@ namespace sw::editor
                         state.selectKey( constant::invalid_index::kUint32 );
                         bEdited = true;
                     }
-                    const EnumInfo* pInterpolationInfo = findEnumInfo<CurveInterpolation>();
+                    const EnumInfo* pInterpolationInfo = EnumNameCache::findEnumInfo<CurveInterpolation>();
                     SW_ASSERT( pInterpolationInfo != nullptr ); // ENUM() 열거형이고 에디터는 엔진 서비스를 묶은 뒤에 그린다
                     for ( const EnumeratorInfo& enumerator : pInterpolationInfo->_listEnumerator )
                     {
@@ -177,9 +199,9 @@ namespace sw::editor
                     // 이징 곡선은 하위 메뉴다 — 고르면 그 키가 Eased 가 된다(언리얼 키 우클릭의 보간 메뉴와 같은 자리).
                     if ( bEdited == false )
                     {
-                        if ( const EditorMenuScope easingMenu = EditorWidgets::beginMenu( SW_LOCKEY( "EdText", "Easing" ) ) )
+                        if ( const ScopedEditorMenu easingMenu = EditorWidgets::beginMenu( SW_LOCKEY( "EdText", "Easing" ) ) )
                         {
-                            const EnumInfo* pEasingInfo = findEnumInfo<BlendCurve>();
+                            const EnumInfo* pEasingInfo = EnumNameCache::findEnumInfo<BlendCurve>();
                             SW_ASSERT( pEasingInfo != nullptr );
                             for ( const EnumeratorInfo& enumerator : pEasingInfo->_listEnumerator )
                             {
@@ -207,7 +229,7 @@ namespace sw::editor
                         state.selectKey( curve.addKey( state._menuTime, state._menuValue ) );
                         bEdited = true;
                     }
-                    EditorAutomationMarks::recordFormat( "%#.menu.addKey", pMarkScope );
+                    EditorAutomationTags::recordFormat( "%#.menu.addKey", pMarkScope );
                     if ( EditorWidgets::drawMenuItem( { SW_LOCKEY( "EdLabel", "FitView" ), false, nullptr, EditorButtonShortcut::ofText( "F" ) } ) )
                         state._bFitPending = true;
                 }
@@ -307,33 +329,27 @@ namespace sw::editor
         const float32 width = MathUtil::max( ImGui::GetContentRegionAvail().x, 32.0f );
         const ImVec2  size{ width, MathUtil::max( height.toImGui(), 8.0f ) };
         const bool    bClicked = ImGui::InvisibleButton( pID, size );
-        const ImVec2  minPoint = ImGui::GetItemRectMin();
-        ImDrawList&   drawList = *ImGui::GetWindowDrawList();
-        drawList.AddRectFilled( minPoint, ImVec2{ minPoint.x + size.x, minPoint.y + size.y }, ImGui::GetColorU32( ImGui::IsItemHovered() ? ImGuiCol_FrameBgHovered : ImGuiCol_FrameBg ),
-                                ImGui::GetStyle().FrameRounding );
-        if ( curve._listKey.empty() )
-        {
-            drawList.AddText( ImVec2{ minPoint.x + 4.0f, minPoint.y + 2.0f }, ImGui::GetColorU32( ImGuiCol_TextDisabled ), SW_LOCKEY( "EdCommon", "CurveNoKeys" ) );
-            return bClicked;
-        }
-        EditorCurveView view{};
-        view._frameMin  = float2{ minPoint.x + 2.0f, minPoint.y + 2.0f };
-        view._frameSize = float2{ size.x - 4.0f, size.y - 4.0f };
-        view.fitToCurve( curve, 0.0f );
-        EditorCurveEditorInternal::drawCurveLine( drawList, view, curve, ImGui::GetColorU32( ImGuiCol_PlotLines ), 1.5f,
-                                                  MathUtil::max( view._frameSize._x / EditorCurveEditorInternal::kPreviewSamples, 1.0f ) );
-        EditorWidgets::drawTooltip( SW_LOCKEY( "EdCommon", "CurvePreviewEdit" ) );
+        EditorCurveEditorStateInternal::paintPreview( curve, size, ImGui::GetColorU32( ImGui::IsItemHovered() ? ImGuiCol_FrameBgHovered : ImGuiCol_FrameBg ) );
+        if ( curve._listKey.empty() == false )
+            EditorWidgets::drawTooltip( SW_LOCKEY( "EdCommon", "CurvePreviewEdit" ) );
         return bClicked;
+    }
+
+    void EditorCurveEditorState::drawReadOnlyPreview( const FloatCurve& curve, const EditorWidth& width, const EditorHeight& height )
+    {
+        const ImVec2 size{ width.computeScreen(), height.toImGui() };
+        ImGui::Dummy( size );
+        EditorCurveEditorStateInternal::paintPreview( curve, size, ImGui::GetColorU32( ImGuiCol_FrameBg ) );
     }
 
     bool EditorCurveEditorState::drawEditor( EditorCurveEditorState& state, const utf8* pMarkScope )
     {
-        bool bFinished = EditorCurveEditorInternal::drawSelectedKeyProperties( state );
+        bool bFinished = EditorCurveEditorStateInternal::drawSelectedKeyProperties( state );
 
         const ImVec2 available = ImGui::GetContentRegionAvail();
         const ImVec2 size{ MathUtil::max( available.x, 64.0f ), MathUtil::max( available.y, 64.0f ) };
         ImGui::InvisibleButton( "##curveCanvas", size, ImGuiButtonFlags_MouseButtonLeft | ImGuiButtonFlags_MouseButtonRight | ImGuiButtonFlags_MouseButtonMiddle );
-        EditorAutomationMarks::recordFormat( "%#.canvas", pMarkScope );
+        EditorAutomationTags::recordFormat( "%#.canvas", pMarkScope );
         const bool   bHovered = ImGui::IsItemHovered();
         const bool   bActive  = ImGui::IsItemActive();
         const ImVec2 minPoint = ImGui::GetItemRectMin();
@@ -347,19 +363,19 @@ namespace sw::editor
             state._bFitPending = false;
         }
 
-        bFinished = EditorCurveEditorInternal::handleCanvasInput( state, bHovered, bActive ) || bFinished;
-        bFinished = EditorCurveEditorInternal::drawContextMenu( state, pMarkScope ) || bFinished;
+        bFinished = EditorCurveEditorStateInternal::handleCanvasInput( state, bHovered, bActive ) || bFinished;
+        bFinished = EditorCurveEditorStateInternal::drawContextMenu( state, pMarkScope ) || bFinished;
 
         ImDrawList& drawList = *ImGui::GetWindowDrawList();
         drawList.PushClipRect( minPoint, ImVec2{ minPoint.x + size.x, minPoint.y + size.y }, true );
         drawList.AddRectFilled( minPoint, ImVec2{ minPoint.x + size.x, minPoint.y + size.y }, ImGui::GetColorU32( ImGuiCol_FrameBg ) );
-        EditorCurveEditorInternal::drawGrid( drawList, view, state._listGridTick );
-        EditorCurveEditorInternal::drawCurveLine( drawList, view, state._working, ImGui::GetColorU32( ImGuiCol_PlotLines ), 2.0f, 2.0f );
+        EditorCurveEditorStateInternal::drawGrid( drawList, view, state._listGridTick );
+        EditorCurveEditorStateInternal::drawCurveLine( drawList, view, state._working, ImGui::GetColorU32( ImGuiCol_PlotLines ), 2.0f, 2.0f );
 
         const ImU32   keyColor     = ImGui::GetColorU32( ImGuiCol_Text );
         const ImU32   selectColor  = ImGui::GetColorU32( ImGuiCol_PlotLinesHovered );
-        const float32 keyRadius    = EditorCurveEditorInternal::kKeyRadius.toScreen();
-        const float32 handleLength = EditorCurveEditorInternal::kTangentLength.toScreen();
+        const float32 keyRadius    = EditorCurveEditorStateInternal::kKeyRadius.toScreen();
+        const float32 handleLength = EditorCurveEditorStateInternal::kTangentLength.toScreen();
         for ( size_t index = 0; index < state._working._listKey.size(); ++index )
         {
             const FloatCurveKey& key       = state._working._listKey[index];
@@ -370,13 +386,13 @@ namespace sw::editor
                 for ( const bool bLeave : { false, true } )
                 {
                     const float2 handle = view.computeTangentHandle( key, bLeave, handleLength );
-                    drawList.AddLine( EditorCurveEditorInternal::toImVec2( center ), EditorCurveEditorInternal::toImVec2( handle ), selectColor );
-                    drawList.AddCircleFilled( EditorCurveEditorInternal::toImVec2( handle ), keyRadius * 0.8f, selectColor );
+                    drawList.AddLine( EditorCurveEditorStateInternal::toImVec2( center ), EditorCurveEditorStateInternal::toImVec2( handle ), selectColor );
+                    drawList.AddCircleFilled( EditorCurveEditorStateInternal::toImVec2( handle ), keyRadius * 0.8f, selectColor );
                 }
             }
-            drawList.AddCircleFilled( EditorCurveEditorInternal::toImVec2( center ), keyRadius, bSelected ? selectColor : keyColor );
-            EditorAutomationMarks::recordRectFormat( float2{ center._x - keyRadius, center._y - keyRadius }, float2{ center._x + keyRadius, center._y + keyRadius }, "%#.key.%#", pMarkScope,
-                                                     static_cast<uint32>( index ) );
+            drawList.AddCircleFilled( EditorCurveEditorStateInternal::toImVec2( center ), keyRadius, bSelected ? selectColor : keyColor );
+            EditorAutomationTags::recordRectFormat( float2{ center._x - keyRadius, center._y - keyRadius }, float2{ center._x + keyRadius, center._y + keyRadius }, "%#.key.%#", pMarkScope,
+                                                    static_cast<uint32>( index ) );
         }
         drawList.PopClipRect();
         return bFinished;

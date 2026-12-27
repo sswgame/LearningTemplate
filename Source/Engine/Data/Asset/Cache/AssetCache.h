@@ -7,6 +7,7 @@
  *
  *          정책 계약입니다(`static_assert` 와 템플릿 인스턴스화가 빠진 칸을 컴파일 오류로 멈춘다).
  *          - `using KeyType` · `using ValueType`, `static constexpr const utf8* kAssetKindName`, `static constexpr AssetCacheSource kSource`. 키 해시는 `DefaultHash<KeyType>` 이다(여러 칸 키는 `computeHash` 를 둔다)
+ *          - `static constexpr MemoryTag kMemoryTag`: 값과 표를 세는 용도(`Unknown` 은 컴파일 오류). 캐시가 짓거나 읽는 동안 이 태그를 건다 — 처음 놓친 호출자의 용도로 잡히지 않는다
  *          - `kSource == AssetCacheSource::File` 이면 키는 에셋 경로(`string`)이고, 읽기 · 다시 읽기는 값 형식이 가진다(주인 우선):
  *            `static shared_ptr<ValueType> ValueType::loadFromAsset( const AssetID& )`(읽지 못하면 오류를 남기고 nullptr),
  *            `bool ValueType::reloadFromAsset( const AssetID& )`(쥔 값을 파일 값으로 바꾼다. 읽지 못하면 오류를 남기고 false, 값은 그대로),
@@ -57,14 +58,17 @@ namespace sw
         /** @brief 레지스트리의 종류 이름이자 계측 칸 이름입니다(`AssetManager::getAssetCache<T>()` 가 찾는다). */
         static constexpr const utf8*      kAssetKindName = TPolicy::kAssetKindName;
         static constexpr AssetCacheSource kSource        = TPolicy::kSource;
-        /** @brief 파일에서 읽는 캐시만 핫 리로드 함수를 등록한다(`getAssetCacheReloadFunction`). */
+        /** @brief 값과 표를 세는 용도입니다(정책의 필수 칸). 짓기 · 읽기 · 다시 읽기가 이 태그 구간에서 돈다. */
+        static constexpr MemoryTag kMemoryTag = TPolicy::kMemoryTag;
+        /** @brief 파일에서 읽는 캐시만 핫 리로드 함수를 등록한다(`AssetCacheRegistrationUtil::getReloadFunction`). */
         static constexpr bool kReloadable = kSource == AssetCacheSource::File;
         static_assert( kSource == AssetCacheSource::Built || std::is_same_v<KeyType, string>, "a file asset cache is keyed by the asset path (string)" );
+        static_assert( kMemoryTag != MemoryTag::Unknown, "an asset cache policy names the memory tag of its values (kMemoryTag)" );
 
         /** @brief 빈 표를 만들고 종류 이름의 계측 칸을 올립니다. 엔진을 다시 세워 캐시가 새로 서도 같은 칸을 이어 센다. */
         AssetCache()
             : AssetCacheBase{ CacheTracking::counted( kAssetKindName ) }
-            , _table{}
+            , _table{ kMemoryTag }
         {
         }
 
@@ -98,6 +102,7 @@ namespace sw
                 return live;
             }
             getCacheStats().recordMiss();
+            const ScopedMemoryTag memoryScope{ kMemoryTag };
             shared_ptr<ValueType> loaded = ValueType::loadFromAsset( assetID );
             if ( loaded == nullptr )
                 return nullptr;
@@ -117,6 +122,7 @@ namespace sw
             const shared_ptr<ValueType> live = findLive( assetID );
             if ( live == nullptr )
                 return ReloadResult::NotTracked;
+            const ScopedMemoryTag memoryScope{ kMemoryTag }; // 처음 읽을 때와 같은 태그 — 다시 읽은 값도 같은 줄에서 센다
             return live->reloadFromAsset( assetID ) ? ReloadResult::Reloaded : ReloadResult::Failed;
         }
 

@@ -7,7 +7,7 @@
 #include "Core/Subsystem/SubsystemCollection.h"
 
 #include "Engine/World/Object/Component/ComponentStateCodec.h"
-#include "Engine/World/Object/GameObject/DerivedKey.h"
+#include "Engine/World/Object/GameObject/SpawnedChildKey.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 #include "Engine/World/Physics/Component/RigidBodyComponent.h"
@@ -18,7 +18,7 @@
 #include "Game/Framework/Runtime/Base/Save/LocalStoreSubsystem.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Character/Control/ControlSystem.h"
-#include "Game/Framework/Runtime/Character/Control/Controller/ControlSceneRewindWorld.h"
+#include "Game/Framework/Runtime/Character/Control/Controller/ControlSceneRewindTarget.h"
 #include "Game/Framework/Runtime/Instance/GameInstance.h"
 
 #include "Framework/TestCaseRegistration.h"
@@ -31,7 +31,7 @@
 void sw::DerivedOwnerTestComponent::onBeginPlay()
 {
     Component::onBeginPlay();
-    GameObject* const pBody = spawnDerived( _bodyPrefab, DerivedKey::make( 0, 0 ), "OwnedBody" );
+    GameObject* const pBody = spawnChild( _bodyPrefab, SpawnedChildKey::make( 0, 0 ), "OwnedBody" );
     GameModeBodyCounterTestComponent::decorate( pBody );
     _body = pBody != nullptr ? pBody->getHandle() : GameObjectHandle{};
 }
@@ -131,7 +131,7 @@ SW_TEST_CASE( GameModeReplayKeyTest, SpawnedEnemyKeyReplaysExactly )
 
     MemoryLocalStoreBackend store;
     GameModeKeyTestGame     instance{ store };
-    ControlSceneRewindWorld world{ instance.getStateHost(), manager, kStep };
+    ControlSceneRewindTarget world{ instance.getStateHost(), manager, kStep };
     ControlSystem::getOrCreate( manager ).setTick( 0 );
     vector<uint8> key;
     SW_REQUIRE_TRUE( world.captureKey( key ) );
@@ -220,7 +220,7 @@ SW_TEST_CASE( GameModeReplayKeyTest, SpawnedBodyStateFollowsTheKey )
 
     MemoryLocalStoreBackend store;
     GameModeKeyTestGame     instance{ store };
-    ControlSceneRewindWorld world{ instance.getStateHost(), manager, kStep };
+    ControlSceneRewindTarget world{ instance.getStateHost(), manager, kStep };
     ControlSystem::getOrCreate( manager ).setTick( 0 );
     vector<uint8> key;
     SW_REQUIRE_TRUE( world.captureKey( key ) );
@@ -272,9 +272,9 @@ SW_TEST_CASE( GameModeReplayKeyTest, PooledBodyAndControllerStateFollowTheKey )
     constexpr float32               kStep      = 1.0f / 60.0f;
     const test::ScopedScratchDomain domain;
     const string                    bodyPrefab( "<Prefab formatVersion=\"0\" name=\"Body\"><GameObject _schemaVersion=\"0\" _name=\"Body\" _bActive=\"true\"><_listComponent>"
-                                                                   "<GameModeBodyCounterTestComponent _localID=\"7002\"/></_listComponent></GameObject></Prefab>" );
+                                                                   "<GameModeBodyCounterTestComponent _localID=\"7002\"/><PoolableComponent _localID=\"7010\"/></_listComponent></GameObject></Prefab>" );
     const string                    controllerPrefab( "<Prefab formatVersion=\"0\" name=\"Controller\"><GameObject _schemaVersion=\"0\" _name=\"Controller\" _bActive=\"true\"><_listComponent>"
-                                                                         "<GameModeBodyCounterTestComponent _localID=\"7003\"/></_listComponent></GameObject></Prefab>" );
+                                                                         "<GameModeBodyCounterTestComponent _localID=\"7003\"/><PoolableComponent _localID=\"7011\"/></_listComponent></GameObject></Prefab>" );
     SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "body.prefab.xml" ), bodyPrefab ).has_value() );
     SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "controller.prefab.xml" ), controllerPrefab ).has_value() );
 
@@ -306,7 +306,7 @@ SW_TEST_CASE( GameModeReplayKeyTest, PooledBodyAndControllerStateFollowTheKey )
 
     MemoryLocalStoreBackend store;
     GameModeKeyTestGame     instance{ store };
-    ControlSceneRewindWorld world{ instance.getStateHost(), manager, kStep };
+    ControlSceneRewindTarget world{ instance.getStateHost(), manager, kStep };
     ControlSystem::getOrCreate( manager ).setTick( 0 );
     vector<uint8> key;
     SW_REQUIRE_TRUE( world.captureKey( key ) );
@@ -387,7 +387,7 @@ SW_TEST_CASE( GameModeReplayKeyTest, DecoratedBodyKeepsTheKeyState )
 
     MemoryLocalStoreBackend store;
     GameModeKeyTestGame     instance{ store };
-    ControlSceneRewindWorld world{ instance.getStateHost(), manager, kStep };
+    ControlSceneRewindTarget world{ instance.getStateHost(), manager, kStep };
     ControlSystem::getOrCreate( manager ).setTick( 0 );
     vector<uint8> key;
     SW_REQUIRE_TRUE( world.captureKey( key ) );
@@ -438,9 +438,9 @@ SW_TEST_CASE( GameModeReplayKeyTest, DerivedWithoutBodyMapsToRespawnedObject )
 {
     const test::ScopedScratchDomain domain;
     const string                    bodyPrefab( "<Prefab formatVersion=\"0\" name=\"Body\"><GameObject _schemaVersion=\"0\" _name=\"Body\" _bActive=\"true\"><_listComponent>"
-                                                                   "<GameModeBodyCounterTestComponent _localID=\"7002\"/></_listComponent></GameObject></Prefab>" );
+                                                                   "<GameModeBodyCounterTestComponent _localID=\"7002\"/><PoolableComponent _localID=\"7010\"/></_listComponent></GameObject></Prefab>" );
     const string                    controllerPrefab( "<Prefab formatVersion=\"0\" name=\"Controller\"><GameObject _schemaVersion=\"0\" _name=\"Controller\" _bActive=\"true\"><_listComponent>"
-                                                                         "</_listComponent></GameObject></Prefab>" );
+                                                                         "<PoolableComponent _localID=\"7011\"/></_listComponent></GameObject></Prefab>" );
     const string                    effectPrefab( "<Prefab formatVersion=\"0\" name=\"Effect\"><GameObject _schemaVersion=\"0\" _name=\"Effect\" _bActive=\"true\"><_listComponent>"
                                                                      "</_listComponent></GameObject></Prefab>" );
     SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "body.prefab.xml" ), bodyPrefab ).has_value() );
@@ -540,7 +540,7 @@ SW_TEST_CASE( GameModeReplayKeyTest, NonDirectorOwnerBodyFollowsTheKey )
 
     MemoryLocalStoreBackend store;
     GameModeKeyTestGame     instance{ store };
-    ControlSceneRewindWorld world{ instance.getStateHost(), manager, kStep };
+    ControlSceneRewindTarget world{ instance.getStateHost(), manager, kStep };
     ControlSystem::getOrCreate( manager ).setTick( 0 );
     vector<uint8> key;
     SW_REQUIRE_TRUE( world.captureKey( key ) );

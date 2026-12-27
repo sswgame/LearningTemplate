@@ -23,7 +23,7 @@ namespace
     constexpr const utf8* kCatalogXML = "<AbilityCatalog>\n"
                                         "  <!-- 피해 -->\n"
                                         "  <AbilityEffect id=\"GE_Damage\" durationPolicy=\"Instant\">\n"
-                                        "    <Cue tag=\"AbilityPresentation.Hit.Fire\"/>\n"
+                                        "    <Cue tag=\"AbilityCue.Hit.Fire\"/>\n"
                                         "  </AbilityEffect>\n"
                                         "  <AbilityEffect id=\"GE_Cost\" durationPolicy=\"Instant\"/>\n"
                                         "  <AbilityEffect id=\"GE_Cooldown\" durationPolicy=\"HasDuration\" duration=\"1\"/>\n"
@@ -36,7 +36,7 @@ namespace
                                         "    <Ability id=\"GA_Bolt\" input=\"1\"/>\n"
                                         "    <Ability id=\"GA_Missing\" input=\"2\"/>\n"
                                         "  </AbilitySet>\n"
-                                        "  <AbilityPresentation tag=\"AbilityPresentation.Hit\" sound=\"Hit\"/>\n"
+                                        "  <AbilityCue tag=\"AbilityCue.Hit\" sound=\"Hit\"/>\n"
                                         "</AbilityCatalog>\n";
 
     struct AbilityCatalogEditModelTestUtil
@@ -60,10 +60,10 @@ namespace
 SW_TEST_CASE( AbilityCatalogEditModelTest, ReferencesFollowTheLoader )
 {
     // 큐는 태그 표의 부모 사슬을 오른다(런타임 `AbilityCatalog::findCue` 와 같다) - 단위 실행은 팩 tags.xml 을 읽지 않아 쓰는 태그를 선언한다.
-    (void)test::declareTestTag( "AbilityPresentation.Hit.Fire" );
+    (void)test::declareTestTag( "AbilityCue.Hit.Fire" );
     CommandStack            modelStack{ kTestLimit };
     AbilityCatalogEditModel model{ modelStack };
-    SW_REQUIRE_TRUE( model.load( kCatalogXML, nullptr ) );
+    SW_REQUIRE_TRUE( model.load( kCatalogXML ) );
     SW_REQUIRE_EQUAL( 7u, static_cast<uint32>( model.getEntries().size() ) );
     const int32 bolt = model.findEntry( AbilityEntryKind::Ability, "GA_Bolt" ).value();
 
@@ -78,9 +78,9 @@ SW_TEST_CASE( AbilityCatalogEditModelTest, ReferencesFollowTheLoader )
     model.collectReferencesFrom( model.findEntry( AbilityEntryKind::Ability, "GA_Free" ).value(), listFrom );
     SW_EXPECT_TRUE( listFrom.empty() );
 
-    const optional<int32> cue = Util::findReference( model, "cue", "AbilityPresentation.Hit.Fire" );
+    const optional<int32> cue = Util::findReference( model, "cue", "AbilityCue.Hit.Fire" );
     SW_REQUIRE_TRUE( cue.has_value() );
-    SW_EXPECT_TRUE( model.getReferences()[static_cast<size_t>( *cue )]._target == model.findEntry( AbilityEntryKind::Presentation, "AbilityPresentation.Hit" ) );
+    SW_EXPECT_TRUE( model.getReferences()[static_cast<size_t>( *cue )]._target == model.findEntry( AbilityEntryKind::Presentation, "AbilityCue.Hit" ) );
 
     // 쓰이는 곳: GE_Cost 는 GA_Bolt 하나가 쓴다.
     vector<int32> listTo;
@@ -94,7 +94,7 @@ SW_TEST_CASE( AbilityCatalogEditModelTest, UnresolvedReferenceIsAnIssueUntilFixe
 {
     CommandStack            modelStack{ kTestLimit };
     AbilityCatalogEditModel model{ modelStack };
-    SW_REQUIRE_TRUE( model.load( kCatalogXML, nullptr ) );
+    SW_REQUIRE_TRUE( model.load( kCatalogXML ) );
     SW_REQUIRE_EQUAL( 1u, static_cast<uint32>( model.getIssues().size() ) );
     SW_EXPECT_TRUE( model.findEntry( AbilityEntryKind::AbilitySet, "Player" ) == model.getIssues()[0]._entry );
 
@@ -116,11 +116,17 @@ SW_TEST_CASE( AbilityCatalogEditModelTest, UsedEntriesStayAndNewEntriesAreUnique
 {
     CommandStack            modelStack{ kTestLimit };
     AbilityCatalogEditModel model{ modelStack };
-    SW_REQUIRE_TRUE( model.load( kCatalogXML, nullptr ) );
+    SW_REQUIRE_TRUE( model.load( kCatalogXML ) );
     SW_EXPECT_FALSE( model.removeEntry( model.findEntry( AbilityEntryKind::Effect, "GE_Cost" ).value() ) );
     SW_EXPECT_FALSE( model.getDocument().getError().empty() );
+    // 거절 이유는 세션의 상태 줄로 옮겨져 한 번만 보고된다. 넣은 편집은 상태 줄을 비운다.
+    model.editSession().reportEdit( false );
+    SW_EXPECT_FALSE( model.getSession().getStatus().empty() );
+    SW_EXPECT_TRUE( model.getDocument().getError().empty() );
 
     const int32 added = model.addEntry( AbilityEntryKind::Effect ).value();
+    model.editSession().reportEdit( true );
+    SW_EXPECT_TRUE( model.getSession().getStatus().empty() );
     SW_EXPECT_TRUE( model.getEntries()[static_cast<size_t>( added )]._kind == AbilityEntryKind::Effect );
     SW_EXPECT_FALSE( model.findEntry( AbilityEntryKind::Effect, "" ).has_value() );
     SW_EXPECT_TRUE( model.removeEntry( added ) );
@@ -140,8 +146,7 @@ SW_TEST_CASE( AbilityCatalogEditModelTest, DuplicateIDResolvesToTheFirstEntry )
     SW_REQUIRE_TRUE( model.load( "<AbilityCatalog>\n"
                                  "  <AbilityEffect id=\"GE_Twice\"/>\n"
                                  "  <AbilityEffect id=\"GE_Twice\"/>\n"
-                                 "</AbilityCatalog>\n",
-                                 nullptr ) );
+                                 "</AbilityCatalog>\n" ) );
     SW_EXPECT_EQUAL( 0, model.findEntry( AbilityEntryKind::Effect, "GE_Twice" ).value() );
     SW_EXPECT_FALSE( model.findEntry( AbilityEntryKind::Ability, "GE_Twice" ).has_value() );
     SW_REQUIRE_EQUAL( 1u, static_cast<uint32>( model.getIssues().size() ) );

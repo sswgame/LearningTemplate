@@ -17,10 +17,12 @@ namespace sw
 {
     struct FrameViewports;
     struct RenderFramePacket;
+    struct RenderViewRequest;
 
     class CameraComponent;
     class FrameRenderer;
-    class RenderScaleAdjuster;
+    class DynamicResolutionController;
+    class RealtimeReflectionCapture;
     class RenderViewScheduler;
     class Scene;
 
@@ -74,7 +76,7 @@ namespace sw
                                               const FrameRenderer* pFrameRenderer );
         /**
          * @brief 추가 뷰 갱신 주기를 처음부터 셉니다 — 다음 수집에서 모든 뷰가 "한 번도 안 그림" 으로 먼저 그려진다.
-         * @details 렌더러가 뷰 대상을 버리는 때(`EngineRenderer::discardViewTargets` — 사진 앞 렌더 정착) 부른다. 남기면 버린 뷰를 다시 그리는 프레임이 앞 단계에서 흐른 시간에 따라 갈린다.
+         * @details 렌더러가 뷰 대상을 버리는 때(`EngineRenderer::resetViewTargets` — 사진 앞 렌더 정착) 부른다. 남기면 버린 뷰를 다시 그리는 프레임이 앞 단계에서 흐른 시간에 따라 갈린다.
          */
         void restartViewSchedule();
         /**
@@ -85,12 +87,12 @@ namespace sw
         /** @brief 마지막 `collectExtraViews` 에서 보임 판정으로 쉰 추가 뷰 수입니다. 진단 읽기입니다(감시 값 `RenderView.HiddenCount` — 게임 스레드). */
         uint32 getLastHiddenViewCount() const { return _lastHiddenViewCount; }
         /** @brief 마지막 프레임 주 시점에 곱한 자동 렌더 배율입니다(감시 값 `Render.AutoRenderScale` — 게임 스레드). */
-        float32 getLastAutoRenderScale() const { return _lastAutoRenderScale; }
+        float32 getLastDynamicResolutionScale() const { return _lastAutoRenderScale; }
         /**
          * @brief 자동 렌더 배율을 @p scale(0 초과 1 이하)로 고정합니다. 0 이면 풉니다(조정기 경로로 돌아간다).
          * @details 개발 도구(`-gv_autoRenderScaleForce`, Shipping 에 없다)만 부르는 창구다 — 런타임은 개발 변수를 읽지 않는다(`MeshLODSubsystem::setForcedLOD` 와 같은 모양).
          */
-        void setForcedAutoRenderScale( float32 scale ) { _forcedAutoRenderScale = scale; }
+        void setForcedDynamicResolutionScale( float32 scale ) { _forcedAutoRenderScale = scale; }
         /**
          * @brief 자동 렌더 배율이 볼 열 상태를 @p status 로 고정합니다. `ThermalStatus::Unknown` 이면 풉니다(플랫폼 질의로 돌아간다).
          * @details 개발 도구(`-gv_thermalStatusForce`, Shipping 에 없다)만 부르는 창구다. 열 상태를 알려 주지 않는 데스크톱에서 열 반응을 시험한다.
@@ -98,6 +100,10 @@ namespace sw
         void setForcedThermalStatus( ThermalStatus status ) { _forcedThermalStatus = status; }
         /** @brief 마지막 `collectExtraViews` 에서 자리(`RenderSettings::_maxExtraViewCount`)를 얻지 못한 추가 뷰 수입니다(감시 값 `RenderView.OverflowCount` — 게임 스레드). */
         uint32 getLastOverflowViewCount() const { return _lastOverflowViewCount; }
+        /** @brief 마지막 `collectExtraViews` 에서 갱신 주기 · 예산(`gv_renderViewBudget` · `gv_renderViewMegapixelBudget`)까지 지나 그린 추가 뷰 수입니다(감시 값 `RenderView.DrawnCount` — 게임 스레드). */
+        uint32 getLastDrawnViewCount() const { return _lastDrawnViewCount; }
+        /** @brief 실시간 반사 프로브의 데이터를 갈아 끼운 누계입니다(감시 값 `Render.RealtimeReflectionUpdates` — 게임 스레드). */
+        uint32 getRealtimeReflectionUpdateCount() const;
 
         /**
          * @brief 지난 프레임과 화면이 이어지지 않는 주 시점인지(컷) 답합니다 — 카메라가 바뀌었거나 월드 원점이 옮겨졌습니다.
@@ -106,17 +112,24 @@ namespace sw
          *          언리얼은 뷰 타깃 전환이 `bCameraCut` 을 세우고 원점 이동이 지난 뷰 행렬을 옮긴다(여기서는 한 프레임 버린다 — 드물고 한 길이다).
          */
         static bool isMainViewCut( uint64 previousCameraID, uint64 cameraID, const double3& previousOrigin, const double3& origin );
+        /**
+         * @brief 카메라 뷰(캡처 카메라 · 화면 사각형 · 씬 뷰)가 쓸 수 있는 자리 수입니다. 실시간 반사를 찍는 뷰가 있으면 한 자리를 남깁니다.
+         * @details 찍는 뷰는 맨 뒤에 실려, 자리를 남기지 않으면 카메라 뷰가 다 찬 장면에서 반사가 한 번도 갱신되지 않는다. 자리가 하나뿐이면 카메라 뷰가 갖는다.
+         */
+        static uint32 computeMaxCameraViewCount( uint32 maxExtraViewCount, bool bCaptureView );
 
     private:
         /**
-         * @brief 자동 렌더 배율(`gv_autoRenderScale`)에 렌더러의 GPU 프레임 표본(`GPUFrameClock`)을 넣고 주 시점 배율에 곱할 값을 돌려줍니다. 꺼져 있으면 1 입니다.
+         * @brief 자동 렌더 배율(`gv_autoRenderScale`)에 렌더러의 GPU 프레임 표본(`GPUFrameTimer`)을 넣고 주 시점 배율에 곱할 값을 돌려줍니다. 꺼져 있으면 1 입니다.
          * @details 장치에 타임스탬프가 없으면 오류를 한 번 남기고 끕니다(벽시계로 대신하지 않는다).
          */
-        float32 updateAutoRenderScale( const FrameRenderer* pFrameRenderer );
-        /** @brief 조정기 경로(`gv_autoRenderScale`)의 배율입니다. 고정 값(`setForcedAutoRenderScale`)이 없을 때 `updateAutoRenderScale` 이 부른다. */
-        float32 computeAutoRenderScale( const FrameRenderer* pFrameRenderer );
+        float32 updateDynamicResolution( const FrameRenderer* pFrameRenderer );
+        /** @brief 조정기 경로(`gv_autoRenderScale`)의 배율입니다. 고정 값(`setForcedDynamicResolutionScale`)이 없을 때 `updateDynamicResolution` 이 부른다. */
+        float32 computeDynamicResolutionScale( const FrameRenderer* pFrameRenderer );
         /** @brief 조정기에 넣을 열 상태입니다. 고정 값이 있으면 그것, 아니면 `kThermalQueryFrameInterval` 프레임마다 플랫폼에 묻고 그 사이는 지난 답입니다. */
         ThermalStatus pollThermalStatus();
+        /** @brief 켠 실시간 반사 프로브가 있으면 이번 프레임에 찍을 면을 @p outRequest 에 채우고 true 입니다. */
+        bool updateReflectionCapture( Scene& activeScene, const FrameRenderer* pFrameRenderer, RenderViewRequest& outRequest );
 
     private:
         /** @brief 열 상태를 묻는 프레임 간격입니다. 질의가 바인더 IPC(Android)이고 피부 온도 센서는 초 단위로 바뀌어 60 Hz 에서 1 초쯤이면 된다. */
@@ -125,18 +138,21 @@ namespace sw
     private:
         /** @brief 추가 뷰(CCTV, 백미러, PiP) 중 이번 프레임에 그릴 것을 고르는 스케줄러(갱신 주기, 예산)입니다. */
         unique_ptr<RenderViewScheduler> _renderViewScheduler;
+        /** @brief 실시간 반사 프로브를 찍는 뷰입니다. 갱신 주기 · 예산은 보지 않습니다(늘 한 면이다). */
+        unique_ptr<RealtimeReflectionCapture> _reflectionCapture;
         /** @brief 스케줄러의 시각(초)입니다. 실제 경과(`collectExtraViews` 의 renderDeltaTime)의 누적입니다. */
         float64 _renderViewClock;
         /** @brief 마지막 수집에서 보임 판정으로 쉰 추가 뷰 수입니다(`getLastHiddenViewCount`). */
         uint32 _lastHiddenViewCount;
         uint32 _lastOverflowViewCount; ///< 마지막 수집에서 자리를 얻지 못한 추가 뷰 수(`getLastOverflowViewCount`)
+        uint32 _lastDrawnViewCount;    ///< 마지막 수집에서 그린 추가 뷰 수(`getLastDrawnViewCount`)
         /** @brief 뷰의 후처리 블렌더블이 가리키는 머티리얼의 참조와 렌더 사본입니다(`resolvePostProcessMaterials`). */
         PostProcessMaterialManager _postProcessMaterials;
         /** @brief 주 시점 자동 렌더 배율 조정기입니다(`gv_autoRenderScale`). 처음 켤 때 만듭니다. */
-        unique_ptr<RenderScaleAdjuster> _renderScaleAdjuster;
-        /** @brief 마지막 프레임의 자동 렌더 배율입니다(`getLastAutoRenderScale`). */
+        unique_ptr<DynamicResolutionController> _dynamicResolutionController;
+        /** @brief 마지막 프레임의 자동 렌더 배율입니다(`getLastDynamicResolutionScale`). */
         float32 _lastAutoRenderScale;
-        /** @brief 개발 도구가 건 고정 배율입니다(0 = 없음, `setForcedAutoRenderScale`). */
+        /** @brief 개발 도구가 건 고정 배율입니다(0 = 없음, `setForcedDynamicResolutionScale`). */
         float32 _forcedAutoRenderScale;
         /** @brief 개발 도구가 건 열 상태입니다(Unknown = 없음, `setForcedThermalStatus`). */
         ThermalStatus _forcedThermalStatus;

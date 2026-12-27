@@ -18,25 +18,19 @@
 namespace sw
 {
     /** @brief 로그인 서비스 설정입니다. 운영 값은 키트 설정(`AccountKitConfig::_login`)을 그대로 품고, 해시 매개변수만 조립이 정한다(DevOnline 의 가벼운 해시). */
-    struct LoginLogicDesc : LoginPolicy
+    struct LoginLogicDesc : LoginSettings
     {
         string                _serverScope{};        ///< 이 서버의 범위 글(`server.<16진>`). 조립이 채운다. 그 범위의 입장 금지를 로그인이 거절한다
         NetPasswordHashParams _passwordHashParams{}; ///< Argon2id 해시 파라미터이다. 기본값은 OWASP 권장(19 MiB, 2회, 1레인)이며, 바꾸면 다음 로그인에서 다시 해시한다
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 가입과 로그인에 쓰는 자격입니다. 로그인 이름이 표시 이름이기도 합니다. 입력한 글자 그대로 보이며, 찾을 때는 대소문자를 무시합니다. */
     struct LoginCredential
     {
         string     _loginName{};
         SecretText _password{};
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 로그인 서비스에서 일어난 일을 알리는 이벤트입니다. 바인딩이 연결을 닫거나 다시 묶고, 채팅과 거래가 접속 여부를 바꿉니다. */
     struct LoginEvent
     {
@@ -47,17 +41,14 @@ namespace sw
             Resumed,      ///< 토큰으로 돌아왔다. 같은 세션이고 비밀은 새로 받았다
             Revoked,      ///< 세션이 밀려났다. 이유는 `_reason` 에 있으며, 이 서버에 접속해 있던 세션이면 바인딩이 그 연결을 닫는다
             LoggedOut,
-            Disconnected ///< 연결이 끊겨 재접속 유예에 들어갔다
+            Disconnected, ///< 연결이 끊겨 재접속 유예에 들어갔다
         };
         uint64            _accountID{ 0 };
         uint64            _sessionID{ 0 };
         LoginRevokeReason _reason{ LoginRevokeReason::None };
         Kind              _kind{ Kind::LoggedIn };
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class ILoginCrypto
      * @brief 로그인 키트가 쓰는 암호 연산의 인터페이스입니다. 실제 구현은 `INetSecurityProvider`(OpenSSL)를 감싼 `NetSecurityLoginCrypto` 이고, 테스트는 결과가 결정적인 가짜 구현을 씁니다.
@@ -76,22 +67,16 @@ namespace sw
         /** @brief 운영체제의 암호용 난수를 채웁니다. */
         [[nodiscard]] virtual bool fillRandom( uint8* pOut, int32 size ) = 0;
         /** @brief 키를 쓰는 해시(HKDF-SHA256, 추출과 확장, 정보는 @p pInfo)를 계산합니다. 토큰 다이제스트, 티켓 태그, 티켓 비밀, 장치와 외부 주체의 다이제스트에 씁니다. */
-        [[nodiscard]] virtual bool computeKeyedHash( const uint8* pKey, int32 keySize, const uint8* pInfo, int32 infoSize, uint8* pOut, int32 outSize ) = 0;
+        [[nodiscard]] virtual bool tryComputeKeyedHash( const uint8* pKey, int32 keySize, const uint8* pInfo, int32 infoSize, uint8* pOut, int32 outSize ) = 0;
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 해시 하나의 입력(솔트와 매개변수)입니다. 로그인 문제 · 새 비밀번호 기록 · 해시 줄의 일이 같은 묶음을 든다. */
     struct PasswordHashParams
     {
         NetPasswordHashParams _params{};
         uint8                 _arrSalt[LoginConstant::kSaltSize]{};
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class IPasswordHasher
      * @brief 느린 비밀번호 해시(Argon2id)입니다. 해시 줄(`PasswordHashQueue`)만 받고 작업 풀 워커에서 부른다 — 저장소 일(`LoginStoreLogic`)은 이것을 받지 않아 저장소
@@ -107,7 +92,7 @@ namespace sw
         IPasswordHasher( const IPasswordHasher& )            = delete;
         IPasswordHasher& operator=( const IPasswordHasher& ) = delete;
 
-        [[nodiscard]] virtual bool computePasswordHash( string_view password, const uint8* pSalt, int32 saltSize, const NetPasswordHashParams& params, uint8* pOut,
-                                                        int32 outSize ) = 0;
+        [[nodiscard]] virtual bool tryComputePasswordHash( string_view password, const uint8* pSalt, int32 saltSize, const NetPasswordHashParams& params, uint8* pOut,
+                                                           int32 outSize ) = 0;
     };
 } // namespace sw

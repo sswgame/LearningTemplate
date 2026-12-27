@@ -80,10 +80,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     const utf8* toString( HTTPMethod method )
     {
         switch ( method )

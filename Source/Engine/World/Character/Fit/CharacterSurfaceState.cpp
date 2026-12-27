@@ -23,12 +23,12 @@ namespace sw
 
     bool SurfaceChannelTable::loadFromDetachedText( string_view xmlText, string_view sourceName )
     {
-        return CharacterDataReader::loadStaged( CharacterDataSource::fromDetachedText( xmlText, sourceName ), "SurfaceChannels", *this, &SurfaceChannelTable::readRoot );
+        return CharacterDataReader::loadStaged( CharacterDataSource::loadFromDetachedText( xmlText, sourceName ), "SurfaceChannels", *this, &SurfaceChannelTable::readRoot );
     }
 
     bool SurfaceChannelTable::loadFromAsset( const AssetID& assetID )
     {
-        return CharacterDataReader::loadStaged( CharacterDataSource::fromAsset( assetID ), "SurfaceChannels", *this, &SurfaceChannelTable::readRoot );
+        return CharacterDataReader::loadStaged( CharacterDataSource::loadFromAsset( assetID ), "SurfaceChannels", *this, &SurfaceChannelTable::readRoot );
     }
 
     void SurfaceChannelTable::readRoot( const XMLNode& root, CharacterDataReader& reader )
@@ -76,10 +76,7 @@ namespace sw
     {
         return VectorUtil::findIndexBy<&SurfaceChannelDef::_name, uint32>( _listChannel, name );
     }
-} // namespace sw
 
-namespace sw
-{
     SurfaceMask::SurfaceMask()
         : _listTexel{}
         , _paintedMin{}
@@ -190,10 +187,7 @@ namespace sw
         _peakValue = MathUtil::max( 0.0f, _peakValue - amount );
         ++_revision;
     }
-} // namespace sw
 
-namespace sw
-{
     void CharacterSurfaceState::initialize( const SurfaceChannelTable& channels, uint32 regionCount, uint32 partCount )
     {
         ++_revision;
@@ -387,10 +381,7 @@ namespace sw
         }
         return floorValue;
     }
-} // namespace sw
 
-namespace sw
-{
     uint32 SurfaceMask::markTornTriangles( const AppearanceGeometry& geometry, float32 threshold, vector<uint8>& outListTorn ) const
     {
         outListTorn.assign( geometry.getTriangleCount(), SW_FALSE );

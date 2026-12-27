@@ -87,7 +87,7 @@ SW_TEST_CASE( RHIDeviceReleaseTest, UnconfirmedIdleAbandonsCompletions )
         device._bIdleConfirmed = bIdle;
         vector<RHIFrameCompletion> listResult;
         uint32                     releasedCount{ 0 };
-        device.notifyFrameCompletion( SW_DELEGATE_LAMBDA( RHIFrameCompletionDelegate, [&listResult]( RHIFrameCompletion result )
+        device.enqueueFrameCompletion( SW_DELEGATE_LAMBDA( RHIFrameCompletionDelegate, [&listResult]( RHIFrameCompletion result )
         { listResult.push_back( result ); } ) );
         device.enqueueGPURelease( SW_DELEGATE_LAMBDA( RHIResourceReleaseDelegate, [&releasedCount]()
         { ++releasedCount; } ) );

@@ -10,9 +10,12 @@
 #include "Engine/Net/Network/IHTTPClient.h"
 #include "Engine/Net/Network/SecureURL.h"
 #include "Engine/Data/Serialization/JSON/JSONDocument.h"
+#include "Engine/Data/Serialization/XML/XMLFields.h"
 #include "Engine/Diagnostics/Telemetry/CrashReportSubsystem.h"
 #include "Engine/Diagnostics/Telemetry/ICrashReportUploader.h"
 #include "Engine/Gameplay/UserSettings/UserSettingsSubsystem.h"
+
+#include "sw/config/ScriptReadKeys.gen.h"
 
 #include "Framework/TestCaseRegistration.h"
 
@@ -172,7 +175,7 @@ SW_TEST_CASE_F( CrashReportSubsystemTest, ClientStartupBundlesWithoutTelemetry )
     placeCrash( "old" );
     SW_EXPECT_EQUAL( CrashReportStartupSubsystem::start( _service, settings, AbsolutePath{}, AbsolutePath{} ), 0u ); // 크래시 파일을 쓰지 않는 실행은 할 일이 없다
     SW_REQUIRE_EQUAL( CrashReportStartupSubsystem::start( _service, settings, _crashFolder, AbsolutePath{} ), 1u );
-    SW_EXPECT_TRUE( _service.getReportsFolder() == _crashFolder.getParent().join( CrashReportSubsystem::kReportsFolderName ).join( {} ) );
+    SW_EXPECT_TRUE( _service.getReportsFolder() == _crashFolder.getParent().join( constant::path::kCrashesFolder ).join( {} ) );
     SW_EXPECT_TRUE( _service.getConsent() == CrashReportConsent::Ask );
     SW_EXPECT_TRUE( readOnlyReport()._state == CrashReportState::AwaitingDecision );
     _service.shutdown();
@@ -371,6 +374,82 @@ SW_TEST_CASE_F( CrashReportSubsystemTest, ReportThatVanishedIsNotAnError )
 
     FakeCrashReportUploader uploader( TelemetryUploadResult::Sent );
     SW_EXPECT_EQUAL( CrashReportSubsystem::runReporter( _reportsFolder, uploader ), 0u );
+}
+
+/**
+ * @brief [CrashReportSubsystemTest] 매니페스트의 키는 파이썬 도구가 읽고 쓰는 키(`ScriptReadKeys.json`)이고, 상태만 바꿔 다시 써도 다른 칸(원문 칸 포함)은 그대로다
+ * @details 결함이면 `telemetry_session.py` 가 놓은 묶음을 읽지 못하거나, 동의를 바꾼 뒤 컨텍스트 · 파일 목록이 사라진다.
+ */
+SW_TEST_CASE_F( CrashReportSubsystemTest, ManifestKeysMatchTheScriptsAndSurviveARewrite )
+{
+    const CrashReportManifest layout;
+    SW_EXPECT_EQUAL( string( CrashReportManifestKey::kSchema ), XMLFields::getFieldAttributeName( layout, layout._schema ) );
+    SW_EXPECT_EQUAL( string( CrashReportManifestKey::kSession ), XMLFields::getFieldAttributeName( layout, layout._session ) );
+    SW_EXPECT_EQUAL( string( CrashReportManifestKey::kCrashTime ), XMLFields::getFieldAttributeName( layout, layout._crashTime ) );
+    SW_EXPECT_EQUAL( string( CrashReportManifestKey::kReason ), XMLFields::getFieldAttributeName( layout, layout._reason ) );
+    SW_EXPECT_EQUAL( string( CrashReportManifestKey::kFiles ), XMLFields::getFieldAttributeName( layout, layout._files ) );
+    SW_EXPECT_EQUAL( string( CrashReportManifestKey::kBreadcrumbCount ), XMLFields::getFieldAttributeName( layout, layout._breadcrumbCount ) );
+    SW_EXPECT_EQUAL( string( CrashReportManifestKey::kAttempts ), XMLFields::getFieldAttributeName( layout, layout._attempts ) );
+    SW_EXPECT_EQUAL( string( CrashReportManifestKey::kState ), XMLFields::getFieldAttributeName( layout, layout._state ) );
+    const CrashReportFileEntry file;
+    SW_EXPECT_EQUAL( string( CrashReportManifestKey::kName ), XMLFields::getFieldAttributeName( file, file._name ) );
+    SW_EXPECT_EQUAL( string( CrashReportManifestKey::kBytes ), XMLFields::getFieldAttributeName( file, file._bytes ) );
+
+    _service.setConsent( CrashReportConsent::Ask );
+    placeCrash( "old" );
+    SW_REQUIRE_EQUAL( _service.collectNewCrashes(), 1u );
+    const AbsolutePath manifestPath = makeReportFile( "old", CrashReportSubsystem::kManifestFileName );
+    JSONDocument       before;
+    SW_REQUIRE_TRUE( before.loadFromFile( manifestPath ) );
+    SW_EXPECT_EQUAL( string( "boom" ), before.getRoot().get( "context" ).get( "reason" ).asString() );
+    SW_EXPECT_EQUAL( size_t{ 4 }, before.getRoot().get( "files" ).size() );
+    SW_EXPECT_TRUE( before.getRoot().get( "system" ).get( "logicalCores" ).isInteger() );
+
+    SW_REQUIRE_TRUE( _service.decide( "old", true ) );
+    JSONDocument after;
+    SW_REQUIRE_TRUE( after.loadFromFile( manifestPath ) );
+    SW_EXPECT_EQUAL( string( "queued" ), after.getRoot().get( CrashReportManifestKey::kState ).asString() );
+    after.getRoot().set( CrashReportManifestKey::kState ).setString( before.getRoot().get( CrashReportManifestKey::kState ).asString() );
+    SW_EXPECT_EQUAL( before.getRoot().describe(), after.getRoot().describe() );
+}
+
+/**
+ * @brief [CrashReportSubsystemTest] 새 판이 남긴 묶음의 모르는 키(매니페스트 · 파일 항목)는 넘기고 물음 · 답 · 보내기가 그대로 돈다
+ * @details 결함: 모르는 키 하나에 매니페스트 읽기가 실패해 그 묶음이 목록에서 빠지고 보내지지 않았다.
+ */
+SW_TEST_CASE_F( CrashReportSubsystemTest, UnknownManifestKeysDoNotDropTheReport )
+{
+    _service.setConsent( CrashReportConsent::Ask );
+    placeCrash( "old" );
+    SW_REQUIRE_EQUAL( _service.collectNewCrashes(), 1u );
+    const AbsolutePath manifestPath = makeReportFile( "old", CrashReportSubsystem::kManifestFileName );
+    JSONDocument       manifest;
+    SW_REQUIRE_TRUE( manifest.loadFromFile( manifestPath ) );
+    manifest.getRoot().set( "addedByNewerBuild" ).setString( "1" );
+    manifest.getRoot().get( CrashReportManifestKey::kFiles ).at( size_t{ 0 } ).set( "addedByNewerBuild" ).setString( "1" );
+    SW_REQUIRE_TRUE( manifest.saveToFile( manifestPath, 2 ) );
+
+    SW_EXPECT_EQUAL( readOnlyReport()._sessionID, string( "old" ) );
+    SW_EXPECT_TRUE( _service.decide( "old", true ) );
+    SW_EXPECT_TRUE( readOnlyReport()._state == CrashReportState::Queued );
+
+    FakeCrashReportUploader uploader( TelemetryUploadResult::Sent );
+    SW_EXPECT_EQUAL( CrashReportSubsystem::runReporter( _reportsFolder, uploader ), 1u );
+    SW_REQUIRE_EQUAL( uploader._listPayload.size(), size_t{ 1 } );
+    SW_EXPECT_EQUAL( uploader._listPayload[0]._listFilePath.size(), size_t{ 4 } );
+}
+
+/**
+ * @brief [CrashReportSubsystemTest] 필수 칸이 빠진 매니페스트는 알리고 건너뛴다
+ */
+SW_TEST_CASE_F( CrashReportSubsystemTest, BrokenManifestIsReportedAndSkipped )
+{
+    SW_EXPECT_LOG( "JSONFields.RequiredFieldMissing" );
+    SW_REQUIRE_TRUE( FileUtil::ensureFolderExists( _reportsFolder.join( "crash_broken" ) ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( makeReportFile( "broken", CrashReportSubsystem::kManifestFileName ), R"({ "session": "broken", "state": "queued" })" ).has_value() );
+    vector<CrashReportSummary> listReport;
+    _service.collectReports( listReport );
+    SW_EXPECT_TRUE( listReport.empty() );
 }
 
 SW_TEST_CASE( CrashReportSubsystemTest, ConsentTextParses )

@@ -18,7 +18,6 @@
 #include "Engine/World/Character/Fit/FitTables.h"
 
 #include "Game/Framework/Runtime/Base/GameData/XMLCatalogElement.h"
-#include "Game/Framework/Runtime/Gameplay/Appearance/AppearanceXMLUtil.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/ItemCatalog.h"
 
 #include "Foundation/Reflection/EnumNameCache.h"
@@ -68,10 +67,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     AppearanceDatabase::AppearanceDatabase()
         : _content{}
         , _reloadedMulticast{}
@@ -142,7 +138,7 @@ namespace sw
     {
         for ( const AppearanceDatabaseInternal::DataFile& file : AppearanceDatabaseInternal::kArrDataFile )
         {
-            const string    path = PathText::joinPath( folder, file._pFileName );
+            const string    path = PathUtil::joinPath( folder, file._pFileName );
             XMLDocument     doc;
             AssetReadOrigin origin;
             if ( doc.loadAsset( AssetID{ path }, &origin ) == false )
@@ -158,7 +154,7 @@ namespace sw
         }
         // 프리셋 에셋 — 폴더가 없으면 없는 것이다(선택). 나열은 팩을 아는 `AssetIO` 로 한다(디스크만 훑으면 팩 빌드에서 0개로 읽힌다).
         // 다른 파일(또는 *.characterpresets.xml)과 id 가 겹치면 오류로 남기고 먼저 읽은 것을 둔다. 폴더가 있는데 나열에 실패하면 오류다.
-        const string             presetFolder = PathText::joinPath( folder, kPresetFolder );
+        const string             presetFolder = PathUtil::joinPath( folder, kPresetFolder );
         vector<AssetID>          listPresetFile;
         bool                     bPresetsRead = true;
         const AssetFolderListing listing      = AssetIO::collectAssets( AssetID{ presetFolder }, kPresetExtension, listPresetFile );
@@ -184,8 +180,8 @@ namespace sw
         {
             for ( const AppearancePartDef& part : visual._listPart )
             {
-                if ( part._fitTables.empty() == false && uniqueSetTablesPath.insert( part._fitTables.key() ).second )
-                    listTablesPath.push_back( part._fitTables.key() );
+                if ( part._fitTables.empty() == false && uniqueSetTablesPath.insert( part._fitTables.getKey() ).second )
+                    listTablesPath.push_back( part._fitTables.getKey() );
             }
         }
         unordered_set<hashed_string> uniqueSetRegion;
@@ -289,7 +285,7 @@ namespace sw
     const ItemCatalog& AppearanceDatabase::requireItemCatalog() const
     {
         if ( _content._pItemCatalog == nullptr ) // 계약 검사다(선택 값이 아니다): 한 번도 읽지 않은 데이터베이스를 읽으면 멈춘다
-            ::sw::internal::reportContractViolation( SW_FUNCTION_SIGNATURE );
+            ::sw::internal::LowLevelReportUtil::reportContractViolation( SW_FUNCTION_SIGNATURE );
         return *_content._pItemCatalog;
     }
 
@@ -343,7 +339,7 @@ namespace sw
             }
         }
         vector<hashed_string> listCycle;
-        if ( EquipmentCondition::findConditionCycle( itemCatalog, &_content._sets, listCycle ) )
+        if ( EquipmentCondition::tryGetConditionCycle( itemCatalog, &_content._sets, listCycle ) )
         {
             StringBuilder<constant::buffer::kMax512> chain;
             StringUtil::appendJoined( chain, listCycle, " -> ", []( const hashed_string& itemID )
@@ -446,6 +442,19 @@ namespace sw
                 if ( requireItemCatalog().find( itemID ) == nullptr )
                     _content._loadIssues.addError( "Appearance.ItemUnknown", "<Exclusive> names unknown item '%#'", itemID.c_str() );
             }
+        }
+        // 태그 수 효과의 상한: 칸 하나에 하나만 끼니, 그 태그를 단 아이템을 받는 칸의 수가 낄 수 있는 최대다.
+        for ( const EquipmentTagSetDef& tagSet : _content._sets.getTagSets() )
+        {
+            const int32 maxWorn = ContainerUtil::countIf( _content._slotCatalog.getSlots(), [&]( const AppearanceSlotDef& slot )
+            {
+                return ContainerUtil::containsIf( requireItemCatalog().getAll(), [&]( const ItemDef& item )
+                { return item._equipSlot == slot._accept && item.hasTagUnder( tagSet._tag ); } );
+            } );
+            CountTierUtil::forEachProblem( tagSet._listBonus, maxWorn, [&]( const EquipmentSetBonusDef& bonus, const utf8* pReason )
+            {
+                _content._loadIssues.addError( "Appearance.TagSetBonusTier", "<TagSet tag=\"%#\"> 의 <Bonus count=\"%#\">(그 태그를 낄 수 있는 칸 %# 개): %#", tagSet._tag.c_str(), bonus._count, maxWorn, pReason );
+            } );
         }
         // 몸마다 다른 외형(`<ForBody>`)은 있는 외형을 가리키고 한 단계다 — 대응 외형이 다시 대응을 두면 어느 몸에서 멈출지 모른다.
         for ( const ItemVisualDef& visual : _content._visuals.getVisuals() )

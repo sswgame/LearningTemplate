@@ -36,7 +36,7 @@ namespace sw
     {
     public:
         CompressionCodecRegistrySubsystem();
-        /** @brief 슬롯(`getActive`)에 건 토큰은 이 레지스트리보다 먼저 풀려야 합니다(아니면 단언). */
+        /** @brief 슬롯에 건 토큰(`bindActive`)은 이 레지스트리보다 먼저 풀려야 합니다(아니면 단언). */
         ~CompressionCodecRegistrySubsystem() override;
 
         CompressionCodecRegistrySubsystem( const CompressionCodecRegistrySubsystem& )            = delete;
@@ -45,31 +45,25 @@ namespace sw
         /** @brief 활성 레지스트리 등록 토큰입니다. 토큰이 사라지면 슬롯이 아직 그 레지스트리일 때만 빕니다. */
         using ActiveSubscription = ObserverSlot<CompressionCodecRegistrySubsystem>::Subscription;
         /** @brief 걸린 활성 레지스트리를 범위 동안 떼어 두는 값입니다. */
-        using ActiveSuspension = ObserverSlot<CompressionCodecRegistrySubsystem>::Suspension;
+        using ScopedActiveSuspension = ObserverSlot<CompressionCodecRegistrySubsystem>::Suspension;
         /**
-         * @brief 이 프로세스에서 쓸 레지스트리를 슬롯에 겁니다. 소유는 거는 쪽에 있고 토큰을 레지스트리보다 먼저 놓는다.
+         * @brief 이 프로세스에서 쓸 레지스트리를 슬롯에 겁니다. 소유는 거는 쪽에 있고 토큰을 레지스트리보다 먼저 놓는다. 슬롯을 읽는 것은 `findCodec` 뿐입니다.
+         * @note 슬롯의 실체는 `Engine.dll`(Core · Foundation 오브젝트가 들어갑니다)에 하나뿐이라, 로드되는 모듈들도 같은 슬롯을 봅니다.
          * @details 슬롯은 하나라 이미 걸려 있으면 이중 등록 단언이고 빈 토큰입니다(예전 setter 는 앞 값을 말없이 덮고 nullptr 로 되돌리는 짝을 부르는 쪽이 맞췄다).
          */
         [[nodiscard]] static ActiveSubscription bindActive( CompressionCodecRegistrySubsystem* pRegistry );
         /** @brief 걸린 활성 레지스트리를 범위 동안 떼어 둡니다(테스트가 자기 레지스트리를 걸 때). 범위가 끝날 때 슬롯이 비어 있어야 한다. */
-        [[nodiscard]] static ActiveSuspension suspendActive();
+        [[nodiscard]] static ScopedActiveSuspension suspendActive();
 
         /**
-         * @brief 연결된 레지스트리를 반환합니다. 아직 없으면 `nullptr` 입니다.
-         * @details `CompressionStream` 이 레지스트리를 따로 받지 않았을 때 여기를 봅니다. `nullptr` 이면 코덱 조회(`findCodec`)가 오류로 실패합니다.
-         * @note 슬롯의 실체는 `Engine.dll`(Core · Foundation 오브젝트가 들어갑니다)에 하나뿐이라, 로드되는 모듈들도 같은 슬롯을 봅니다.
-         */
-        static CompressionCodecRegistrySubsystem* getActive();
-
-        /**
-         * @brief @p type 의 코덱을 찾습니다. @p pRegistry 가 없으면 활성 레지스트리(`getActive`)를 봅니다. 둘 다 없으면 오류를 남기고 nullptr, 레지스트리에 없는 종류도 nullptr 입니다.
+         * @brief @p type 의 코덱을 찾습니다. @p pRegistry 가 없으면 활성 레지스트리(`bindActive`)를 봅니다. 둘 다 없으면 오류를 남기고 nullptr, 레지스트리에 없는 종류도 nullptr 입니다.
          * @details 스트림 · 팩 · 망 봉투 · 세이브 봉투가 부른다. 내장 코덱(None · RLE)도 레지스트리가 든다. 레지스트리 없이 내장 코덱으로 대신하면 서비스 배선이 빠진 실행을 가린다.
          *          없는 코덱을 Null 로 대신하지 않는다. 그러면 헤더에는 Zstd 라 적고 압축하지 않은 페이로드를 쓰거나, 모르는 코덱 표식을 "해제" 해 체크섬에서야 걸린다.
          */
         [[nodiscard]] static shared_ptr<ICompressionCodec> findCodec( CompressionCodecKind type, const CompressionCodecRegistrySubsystem* pRegistry = nullptr );
 
         /** @brief 서브시스템 이름입니다(다른 선언의 의존 칸이 이 상수를 가리킨다). */
-        SW_SUBSYSTEM_NAME( "Compression" );
+        SW_SUBSYSTEM_NAME( "Compression", MemoryTag::Asset );
         /**
          * @brief 기동 순서의 자리 — 슬롯에 겁니다(`bindActive`, 토큰은 이 객체가 쥐고 종료 · 소멸이 놓는다. 내장 코덱은 생성자가 갖춘다).맨 먼저 서므로 맨 나중에 소멸한다(팩을 내리는 Resource 해제까지 코덱이 산다).
          * @details 종료는 코덱을 거두지 않는다 — 등록한 쪽이 든 구독이 거둔다(`registerCodec`). 외부 라이브러리 코덱은 호스트가 기동 전에 붙인다.

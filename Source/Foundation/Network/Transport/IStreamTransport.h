@@ -76,17 +76,17 @@ namespace sw
         /** @brief @p handle 의 상태입니다. 없으면 nullptr 입니다. */
         [[nodiscard]] shared_ptr<T> find( StreamConnectionHandle handle ) const
         {
-            const auto found = _mapState.find( handle.packed() );
+            const auto found = _mapState.find( handle.getPacked() );
             return found != _mapState.end() ? found->second : shared_ptr<T>{};
         }
 
         /** @brief @p handle 의 상태를 @p pState 로 둡니다(같은 핸들이 있으면 바꾼다). */
-        void insert( StreamConnectionHandle handle, shared_ptr<T> pState ) { _mapState[handle.packed()] = std::move( pState ); }
+        void insert( StreamConnectionHandle handle, shared_ptr<T> pState ) { _mapState[handle.getPacked()] = std::move( pState ); }
 
         /** @brief @p handle 의 상태를 표에서 빼 돌려줍니다. 없으면 nullptr 입니다. */
         shared_ptr<T> take( StreamConnectionHandle handle )
         {
-            const auto found = _mapState.find( handle.packed() );
+            const auto found = _mapState.find( handle.getPacked() );
             if ( found == _mapState.end() )
                 return shared_ptr<T>{};
             shared_ptr<T> pState = std::move( found->second );
@@ -109,15 +109,13 @@ namespace sw
     private:
         unordered_map<uint64, shared_ptr<T>> _mapState; ///< 키 `StreamConnectionHandle::packed`
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class IStreamTransport
      * @brief 스트림 전송 하나 — 리슨 하나와 여러 연결(받은 것 · 건 것)을 한 이벤트 루프(들)에서 돕니다.
      * @details `send` · `close` · `setReceivePaused` · `connect` 는 아무 스레드에서나. `initialize` · `listen` · `shutdown` 은 한 스레드(소유자)에서.
      *          `shutdown` 이 돌아오면 콜백은 더 오지 않는다(열린 연결은 모두 `Shutdown` 으로 닫히며 `onStreamClosed` 를 받는다).
+     *          `connect` 는 콜백 안이면 `shutdown` 과 겹쳐도 된다. 다른 스레드에서 부르는 쪽은 `shutdown` 을 부르기 전에 멈춘다 — 전송이 다 내려간 뒤에 올라온 연결은 닫을 스레드가 없다.
      */
     class IStreamTransport
     {
@@ -169,10 +167,7 @@ namespace sw
         virtual NetAddress           getRemoteAddress( StreamConnectionHandle handle ) const = 0;
         virtual StreamTransportStats getStats() const                                        = 0;
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 이 플랫폼의 실제 스트림 전송(Windows IOCP · 리눅스 · Android epoll · 웹 WebSocket)을 만듭니다.
      * @details 정의는 플랫폼 폴더의 전송 .cpp 끝에 하나씩 있다(`Windows/` · `LinuxKernel/` · `Web/` — 그 플랫폼에서만 지어진다). 구현이 없는 플랫폼은 링크에서 멈춘다.
@@ -181,15 +176,12 @@ namespace sw
     {
         static unique_ptr<IStreamTransport> createPlatformTransport();
     };
-} // namespace sw
 
-/*
- * StreamTransportDecorator: 기본 호출을 안쪽 전송에 위임하는 장식자 기반입니다.
- * 각 장식자는 바꿀 함수만 재정의합니다. `initialize`는 처리기 등록 방식이 장식자마다 달라 직접 구현합니다.
- * 안쪽 전송은 `unique_ptr`로 소유하며 장식자와 함께 수명을 관리합니다.
- */
-namespace sw
-{
+    /*
+     * StreamTransportDecorator: 기본 호출을 안쪽 전송에 위임하는 장식자 기반입니다.
+     * 각 장식자는 바꿀 함수만 재정의합니다. `initialize`는 처리기 등록 방식이 장식자마다 달라 직접 구현합니다.
+     * 안쪽 전송은 `unique_ptr`로 소유하며 장식자와 함께 수명을 관리합니다.
+     */
     class SW_API StreamTransportDecorator : public IStreamTransport
     {
     public:
@@ -216,23 +208,20 @@ namespace sw
     protected:
         unique_ptr<IStreamTransport> _pInner;
     };
-} // namespace sw
 
-/*
- * StreamReceiveHold: 읽기를 멈출 수 없는 전송(브라우저 WebSocket)의 받는 쪽 배압 — 멈춘 동안 받은 바이트를 들고 있다가 다시 열면 `pollIO` 가 넘긴다.
- * @details OS 소켓은 읽기를 멈추면 TCP 윈도우가 닫혀 상대가 멈추지만, 브라우저 WebSocket 에는 흐름 제어가 없다(WebSocketStream 은 Chromium 전용이다).
- *          그래서 전송이 위 층 대신 바이트를 들고, 위 층의 `setReceivePaused` 계약(멈춘 동안 `onStreamReceived` 가 오지 않는다)을 지킨다. 들고 있는 양이
- *          상한을 넘으면 `Overflow` 다 — 전송은 그 연결을 닫는다. 잠금은 소유자(연결 칸)가 잡는다.
- */
-namespace sw
-{
+    /*
+     * StreamReceiveHold: 읽기를 멈출 수 없는 전송(브라우저 WebSocket)의 받는 쪽 배압 — 멈춘 동안 받은 바이트를 들고 있다가 다시 열면 `pollIO` 가 넘긴다.
+     * @details OS 소켓은 읽기를 멈추면 TCP 윈도우가 닫혀 상대가 멈추지만, 브라우저 WebSocket 에는 흐름 제어가 없다(WebSocketStream 은 Chromium 전용이다).
+     *          그래서 전송이 위 층 대신 바이트를 들고, 위 층의 `setReceivePaused` 계약(멈춘 동안 `onStreamReceived` 가 오지 않는다)을 지킨다. 들고 있는 양이
+     *          상한을 넘으면 `Overflow` 다 — 전송은 그 연결을 닫는다. 잠금은 소유자(연결 칸)가 잡는다.
+     */
     /** @brief `StreamReceiveHold::accept` 의 결과입니다. */
     ENUM()
     enum class [[nodiscard]] StreamReceiveHoldResult : uint8
     {
         Deliver = 0, ///< 멈추지 않았고 든 것이 없다 — 받은 바이트를 바로 위 층에 넘긴다
         Held,        ///< 들었다(멈췄거나, 먼저 든 것이 아직 넘어가지 않아 순서를 지킨다)
-        Overflow     ///< 상한을 넘었다 — 들지 않았다, 연결을 닫는다
+        Overflow,    ///< 상한을 넘었다 — 들지 않았다, 연결을 닫는다
     };
 
     class SW_API StreamReceiveHold

@@ -13,14 +13,14 @@
 #include "Engine/World/Object/Component/SceneComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
+#include "Engine/World/Object/GameObject/Subsystem/SceneNetContextSubsystem.h"
 #include "Engine/World/Object/Prefab/PrefabCache.h"
 
 #include "Game/Framework/Runtime/Character/Control/ControlSystem.h"
 #include "Game/Framework/Runtime/Character/Control/Controller/RemoteControllerComponent.h"
-#include "Game/Framework/Runtime/Character/Control/Intent/ControlIntent.h"
 #include "Game/Framework/Runtime/Character/Control/Pawn/PawnComponent.h"
-#include "Game/Framework/Runtime/Gameplay/Match/HideSeekAvatarComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Match/HideSeekComponent.h"
+#include "Game/Framework/Runtime/Gameplay/Match/HideSeekViewComponent.h"
 
 namespace sw
 {
@@ -32,9 +32,8 @@ namespace sw
             static constexpr uint32 kCloneKeyBase        = HideSeekNetState::kMaxPlayers;                        ///< 키 0.. 은 참가자, 그 뒤는 복제
             static constexpr uint32 kPropKey             = kCloneKeyBase + kCloneKeyBase * kClonePerPlayerCount; ///< 놓은 소품 목록(`HideSeekUserMap`)
             static_assert( kPropKey < SeatSessionMessage::kMaxRecordKeys );
-            static constexpr float32     kLocalTolerance      = 0.5f;  ///< 내 폰은 이보다 어긋날 때만 서버 자리로 옮긴다(m)
-            static constexpr float32     kOtherTolerance      = 0.05f; ///< 남의 폰(m)
-            static constexpr const utf8* kArrHostOnlyButton[] = { "HS.SaveMap", "HS.LoadMap" };
+            static constexpr float32     kCloneTolerance      = 0.05f; ///< 놓인 복제(m)
+            static constexpr const utf8* kArrHostOnlyButton[] = { HideSeekComponent::kSaveMapButton, HideSeekComponent::kLoadMapButton };
 
             static bool isHostOnlyButton( const hashed_string& name )
             {
@@ -44,6 +43,20 @@ namespace sw
                         return true;
                 }
                 return false;
+            }
+
+            /** @brief 원격 입력에서 빼는 폰 버튼 비트입니다. */
+            static uint32 makeHostOnlyMask( const PawnComponent& pawn )
+            {
+                const vector<hashed_string>& listName = pawn.getButtonNames();
+                const int32                  count    = pawn.getButtonCount();
+                uint32                       mask     = 0;
+                for ( int32 button = 0; button < count; ++button )
+                {
+                    if ( isHostOnlyButton( listName[static_cast<size_t>( button )] ) )
+                        mask |= 1u << button;
+                }
+                return mask;
             }
 
             static void placeAt( GameObject& object, const HideSeekNetBody& body, float32 tolerance )
@@ -90,7 +103,7 @@ namespace sw
                         else
                             inoutListID.push_back( pObject->getObjectID() );
                     }
-                    placeAt( *pObject, body, kOtherTolerance );
+                    placeAt( *pObject, body, kCloneTolerance );
                     if ( MeshComponent* pMesh = pObject->getComponent<MeshComponent>() )
                         pMesh->setLocalScale( body._scale );
                     PaintColorComponent* pPaint = pObject->getComponent<PaintColorComponent>();
@@ -113,16 +126,9 @@ namespace sw
         if ( pGame == nullptr )
             return;
         updateRoster( *pGame );
-        _listPendingButton.resize( SeatSessionMessage::kMaxSeatCount, 0u );
-        _listIntentTick.resize( SeatSessionMessage::kMaxSeatCount, 0u );
         _listConnectionKey.resize( SeatSessionMessage::kMaxSeatCount, 0 );
         const int32 seatCount = MathUtil::min( _seatCount, SeatSessionMessage::kMaxSeatCount );
-        for ( const SeatAction& action : server.takeActions() )
-        {
-            const bool bKnownSeat = kHostSeat < action._seat && action._seat < seatCount;
-            if ( bKnownSeat && action._action < static_cast<uint32>( ControlIntent::kButtonCount ) )
-                _listPendingButton[static_cast<size_t>( action._seat )] |= 1u << action._action;
-        }
+        _replicationServer.beginUpdate( server.takeActions(), seatCount );
         // 접속한 사람이 있으면 호스트는 0 번 자리의 폰을 쥔다(원격 자리의 폰을 쥐고 있었어도 원격 조종자가 가져간다).
         GameObject*    pHost     = server.getRemoteMask() != 0 ? findSeatPlayer( manager, kHostSeat ) : nullptr;
         PawnComponent* pHostPawn = pHost != nullptr ? pHost->getComponent<PawnComponent>() : nullptr;
@@ -174,35 +180,13 @@ namespace sw
             _listConnectionKey[slot] = 0;
             return; // 새 조종자는 다음 프레임에 세운다(같은 이름의 오브젝트가 지워진 뒤)
         }
-        const uint32 pending     = _listPendingButton[slot];
-        _listPendingButton[slot] = 0; // 조종할 수 없는 자리의 행동은 버린다
-        if ( bReady == false )
-            return;
-        if ( pRemote == nullptr )
+        if ( bReady && pRemote == nullptr )
         {
             pRemote                  = RemoteControllerComponent::spawnForConnection( manager, name, *connectionID, *pPawn );
             _listConnectionKey[slot] = key;
         }
-        if ( pRemote == nullptr )
-            return;
-
-        ControlIntent intent{};
-        intent._move                            = pInput->_move;
-        intent._controlYaw                      = pInput->_yaw;
-        intent._controlPitch                    = pInput->_pitch;
-        const vector<hashed_string>& listButton = pPawn->getButtonNames();
-        const int32                  count      = MathUtil::min( static_cast<int32>( listButton.size() ), ControlIntent::kButtonCount );
-        for ( int32 button = 0; button < count; ++button )
-        {
-            const uint32 bit = 1u << button;
-            if ( Internal::isHostOnlyButton( listButton[static_cast<size_t>( button )] ) )
-                continue;
-            if ( ( pInput->_buttonMask & bit ) != 0 )
-                intent.setButton( button, true );
-            if ( ( pending & bit ) != 0 )
-                (void)intent.addTrigger( button, pInput->_yaw, pInput->_pitch, ControlViewTick::makePresent() ); // 한 프레임에 6 개를 넘는 행동은 버린다
-        }
-        pRemote->receiveIntent( ++_listIntentTick[slot], intent );
+        const uint32 blockedMask = pPawn != nullptr ? Internal::makeHostOnlyMask( *pPawn ) : 0u;
+        _replicationServer.driveSeat( seat, pRemote, pPawn, bReady ? pInput : nullptr, blockedMask );
     }
 
     void HideSeekNetSessionComponent::publishRecords( GameObjectManager& manager, const HideSeekComponent& game, SeatSessionServer& server )
@@ -249,18 +233,18 @@ namespace sw
             const GameObject* pPlayer = findSeatPlayer( manager, key );
             return pPlayer != nullptr ? pPlayer->getComponent<PaintColorComponent>() : nullptr;
         }
-        const uint32                   offset      = key - Internal::kCloneKeyBase;
-        const size_t                   playerIndex = offset / Internal::kClonePerPlayerCount;
-        const size_t                   cloneIndex  = offset % Internal::kClonePerPlayerCount;
-        const GameObject*              pPlayer     = findSeatPlayer( manager, playerIndex );
-        const HideSeekAvatarComponent* pAvatar     = pPlayer != nullptr ? pPlayer->getComponent<HideSeekAvatarComponent>() : nullptr;
+        const uint32                 offset      = key - Internal::kCloneKeyBase;
+        const size_t                 playerIndex = offset / Internal::kClonePerPlayerCount;
+        const size_t                 cloneIndex  = offset % Internal::kClonePerPlayerCount;
+        const GameObject*            pPlayer     = findSeatPlayer( manager, playerIndex );
+        const HideSeekViewComponent* pAvatar     = pPlayer != nullptr ? pPlayer->getComponent<HideSeekViewComponent>() : nullptr;
         if ( pAvatar == nullptr || cloneIndex >= pAvatar->_listClone.size() )
             return nullptr;
         const GameObject* pClone = manager.findGameObjectByID( pAvatar->_listClone[cloneIndex] );
         return pClone != nullptr ? pClone->getComponent<PaintColorComponent>() : nullptr;
     }
 
-    void HideSeekNetSessionComponent::writeSeatState( GameObjectManager& manager, int32 /*seat*/, vector<uint8>& outBytes )
+    void HideSeekNetSessionComponent::writeSeatState( GameObjectManager& manager, int32 seat, vector<uint8>& outBytes )
     {
         using Internal                 = HideSeekNetSessionComponentInternal;
         const HideSeekComponent* pGame = getOwner().getComponent<HideSeekComponent>();
@@ -271,6 +255,8 @@ namespace sw
         state._round          = pGame->_round;
         state._winner         = pGame->_winner;
         state._wrongPickCount = pGame->_wrongPickCount;
+        state._serverTick     = manager.getSubsystem<SceneNetContextSubsystem>().getServerTick();
+        state._inputAck       = _replicationServer.getAppliedInput( seat );
         for ( size_t index = 0; index < _listRoster.size(); ++index )
         {
             HideSeekNetBody   body;
@@ -283,7 +269,7 @@ namespace sw
             }
             Internal::readBody( *pPlayer, body );
             body._bSeeker = pGame->isSeeker( pPlayer->getObjectID() ) ? SW_TRUE : SW_FALSE;
-            if ( const HideSeekAvatarComponent* pAvatar = pPlayer->getComponent<HideSeekAvatarComponent>() )
+            if ( const HideSeekViewComponent* pAvatar = pPlayer->getComponent<HideSeekViewComponent>() )
             {
                 body._color     = pAvatar->_brush;
                 body._pose      = pAvatar->_pose;
@@ -320,29 +306,7 @@ namespace sw
         if ( pPawn != nullptr )
         {
             (void)ControlSystem::returnPawnToPlayer( manager, *pPawn, GameObjectHandle{} ); // 남이 쥔 폰이면 그대로 둔다
-            const ControlIntent& intent = pPawn->getIntent();
-            SeatInput            input;
-            input._move       = intent._move;
-            input._yaw        = intent._controlYaw;
-            input._pitch      = intent._controlPitch;
-            const int32 count = MathUtil::min( static_cast<int32>( pPawn->getButtonNames().size() ), ControlIntent::kButtonCount );
-            for ( int32 button = 0; button < count; ++button )
-            {
-                if ( intent.isDown( button ) )
-                    input._buttonMask |= 1u << button;
-            }
-            client.sendInput( input );
-            // 눌린 순간은 조종 틱마다 한 번만 신뢰 채널로 보낸다(입력은 잃거나 순서가 바뀔 수 있다).
-            const ControlSystem* pControl = manager.findFrameSystem<ControlSystem>();
-            if ( pControl != nullptr && pControl->getTick() != _inputTick )
-            {
-                _inputTick = pControl->getTick();
-                for ( int32 button = 0; button < count; ++button )
-                {
-                    if ( intent.wasTriggered( button ) )
-                        client.sendAction( static_cast<uint32>( button ), 0 );
-                }
-            }
+            _replicationClient.sendLocal( manager, client, *pLocal, *pPawn );
         }
 
         for ( SeatRecord& record : client.takeRecords() )
@@ -379,6 +343,13 @@ namespace sw
             if ( bSame == false )
                 pPaint->setPaint( paint._base, std::move( paint._listStroke ) );
         }
+        _replicationClient.advanceClock( manager );
+        for ( size_t index = 0; index < _listRoster.size(); ++index )
+        {
+            GameObject* pPlayer = findSeatPlayer( manager, index );
+            if ( static_cast<int32>( index ) != seat && pPlayer != nullptr )
+                _replicationClient.placeRemote( index, *pPlayer );
+        }
     }
 
     void HideSeekNetSessionComponent::applyState( GameObjectManager& manager, HideSeekComponent& game, const HideSeekNetState& state, int32 localSeat )
@@ -389,6 +360,7 @@ namespace sw
         game._winner         = state._winner;
         game._wrongPickCount = state._wrongPickCount;
         game._listSeeker.clear();
+        _replicationClient.observeState( state._serverTick );
         const size_t playerCount = MathUtil::min( state._listPlayer.size(), _listRoster.size() );
         for ( size_t index = 0; index < playerCount; ++index )
         {
@@ -397,18 +369,13 @@ namespace sw
             if ( pPlayer == nullptr || body._bAbsent == SW_TRUE )
                 continue;
             GameObject& player = *pPlayer;
-            const bool  bLocal = static_cast<int32>( index ) == localSeat;
-            Internal::placeAt( player, body, bLocal ? Internal::kLocalTolerance : Internal::kOtherTolerance );
-            SceneComponent* pScene = player.getPrimarySceneComponent();
-            if ( bLocal == false && pScene != nullptr )
-            {
-                float3 rotation = pScene->getLocalRotation();
-                rotation._y     = body._yaw;
-                pScene->setLocalRotation( rotation );
-            }
+            if ( static_cast<int32>( index ) == localSeat )
+                _replicationClient.reconcileLocal( player, body._position, state._inputAck );
+            else
+                _replicationClient.observeRemote( index, body._position, body._yaw );
             if ( body._bSeeker == SW_TRUE )
                 game._listSeeker.push_back( player.getObjectID() );
-            HideSeekAvatarComponent* pAvatar = player.getComponent<HideSeekAvatarComponent>();
+            HideSeekViewComponent* pAvatar = player.getComponent<HideSeekViewComponent>();
             if ( pAvatar == nullptr )
                 continue;
             pAvatar->_brush       = body._color;
@@ -421,7 +388,7 @@ namespace sw
                 if ( clone._owner == index )
                     listClone.push_back( clone );
             }
-            Internal::syncObjects( manager, game._clonePrefab, "HideSeekClone", listClone, pAvatar->_listClone );
+            Internal::syncObjects( manager, game._clonePrefab, HideSeekComponent::kCloneObjectName, listClone, pAvatar->_listClone );
         }
         game._seekerCount = static_cast<int32>( game._listSeeker.size() );
     }

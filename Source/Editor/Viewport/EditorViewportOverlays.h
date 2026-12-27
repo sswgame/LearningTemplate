@@ -25,10 +25,7 @@ namespace sw::editor
         float2 _dragPosition{}; ///< 끄는 중의 왼쪽 위
         bool   _bDragging{ SW_FALSE };
     };
-} // namespace sw::editor
 
-namespace sw::editor
-{
     /**
      * @class EditorViewportOverlays
      * @brief 씬 뷰의 오버레이 바 네 개(보기 · 표시 · 도구 · 트랜스폼)을 뷰포트 이미지 위에 그립니다.

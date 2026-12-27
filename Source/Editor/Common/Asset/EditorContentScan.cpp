@@ -9,7 +9,6 @@
 #include "Core/Log/Logger.h"
 #include "Core/String/StringUtil.h"
 
-#include "Engine/Data/Content/AssetPaths.h"
 #include "Engine/Data/Serialization/Reference/AssetDatabase.h"
 
 namespace sw::editor
@@ -66,6 +65,11 @@ namespace sw::editor
         return AssetMeta::isSidecarPath( assetID ) == false;
     }
 
+    bool EditorContentScan::isAutomationAsset( string_view assetID )
+    {
+        return assetID.find( "/automation/" ) != string_view::npos;
+    }
+
     bool EditorContentScan::collectFiles( const AbsolutePath& folder, string_view extension, vector<AbsolutePath>& outListFilePath, const ScanDepth depth, const StopToken& stopToken )
     {
         return EditorContentScanInternal::keepListed( FileUtil::collectFiles( folder, extension, outListFilePath, depth, stopToken ), outListFilePath );
@@ -92,15 +96,15 @@ namespace sw::editor
     {
         for ( const string_view extension : kArrDataXMLExtension )
         {
-            if ( PathText::hasExtension( path, extension ) )
+            if ( PathUtil::hasExtension( path, extension ) )
                 return true;
         }
         return false;
     }
 
-    bool EditorContentScan::collectSidecarFiles( const AbsolutePath& folder, vector<AbsolutePath>& outListFilePath )
+    bool EditorContentScan::collectSidecarFiles( const AbsolutePath& folder, vector<AbsolutePath>& outListFilePath, ScanDepth depth )
     {
-        return FileUtil::collectFiles( folder, AssetMeta::kExtension, outListFilePath, ScanDepth::Recursive );
+        return FileUtil::collectFiles( folder, AssetMeta::kExtension, outListFilePath, depth );
     }
 
     bool EditorContentScan::collectFolders( const AbsolutePath& folder, vector<AbsolutePath>& outListFolder, const ScanDepth depth )
@@ -119,20 +123,5 @@ namespace sw::editor
     bool EditorContentScan::collectListedFiles( const AbsolutePath& folder, const ScanDepth depth, vector<EditorContentFile>& outListFile, const StopToken& stopToken )
     {
         return EditorContentScanInternal::collectFolderFiles( folder, depth, outListFile, stopToken );
-    }
-
-    bool EditorContentScan::collectRootSetFiles( const AbsolutePath& contentRoot, const AbsolutePath& scratchFolder, vector<EditorContentFile>& outListFile, const StopToken& stopToken )
-    {
-        bool bListed = collectTreeFiles( contentRoot, scratchFolder, outListFile, stopToken );
-        if ( contentRoot.empty() )
-            return bListed;
-        vector<AbsolutePath> listRoot;
-        AssetPaths::collectSiblingRoots( contentRoot, listRoot );
-        for ( const AbsolutePath& root : listRoot )
-        {
-            if ( FileUtil::isFolder( root ) ) // 원본 트리를 빼고 받은 체크아웃에는 없다
-                bListed = EditorContentScanInternal::collectFolderFiles( root, ScanDepth::Recursive, outListFile, stopToken ) && bListed;
-        }
-        return bListed;
     }
 } // namespace sw::editor

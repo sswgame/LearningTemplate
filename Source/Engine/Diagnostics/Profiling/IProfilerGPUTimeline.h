@@ -28,10 +28,7 @@ namespace sw
         uint32      _line;      ///< 줄 번호
         uint32      _color;     ///< 0xRRGGBB, 0 이면 뷰어 기본색
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @enum ProfilerGraphicsAPI
      * @brief GPU 구간을 낸 그래픽스 API 입니다. 뷰어가 큐 이름 옆에 보여 줍니다.
@@ -45,10 +42,7 @@ namespace sw
         OpenGl,
         WebGPU,
     };
-} // namespace sw
 
-namespace sw
-{
     /** @class IProfilerGPUTimeline @brief GPU 큐의 타임라인을 냅니다. 파일 머리말 참고. */
     class IProfilerGPUTimeline
     {

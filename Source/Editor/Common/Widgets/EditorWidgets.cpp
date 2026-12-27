@@ -10,6 +10,7 @@
 #include "Core/Container/vector.h"
 #include "Core/File/FileUtil.h"
 #include "Core/Log/Logger.h"
+#include "Core/Math/MathUtil.h"
 #include "Core/Math/VectorMath.h"
 #include "Core/Memory/Memory.h"
 #include "Core/String/StringBuilder.h"
@@ -23,6 +24,8 @@
 #include "Editor/Common/Input/EditorInputGUI.h"
 #include "Editor/Common/Widgets/Model/EditableAssetPath.h"
 #include "Editor/Common/Widgets/Model/EditorTextFieldDraft.h"
+#include "Editor/Common/Widgets/Model/EditorWidgetStateSubsystem.h"
+#include "Editor/Common/Workspace/Asset/EditorAssetTypeRegistry.h"
 #include "Editor/Common/Workspace/Selection/EditorDragPayload.h"
 #include "Editor/Common/Workspace/Selection/ListSelection.h"
 #include "Editor/Common/Workspace/View/GizmoOperation.h"
@@ -60,7 +63,7 @@ namespace sw::editor
                 const ImVec2  max      = ImGui::GetItemRectMax();
                 const float32 buttons  = bStepButtons ? 2.0f * ( ImGui::GetFrameHeight() + ImGui::GetStyle().ItemInnerSpacing.x ) : 0.0f;
                 const float32 fieldMax = max.x - buttons > min.x ? max.x - buttons : max.x;
-                EditorAutomationMarks::recordRect( pMark, float2{ min.x, min.y }, float2{ fieldMax, max.y } );
+                EditorAutomationTags::recordRect( pMark, float2{ min.x, min.y }, float2{ fieldMax, max.y } );
             }
 
             /** @brief ImGui 글꼴로 글자열 너비를 측정합니다. */
@@ -201,7 +204,7 @@ namespace sw::editor
                 result._bChanged              = ImGui::IsItemEdited();
                 result._bDeactivatedAfterEdit = ImGui::IsItemDeactivatedAfterEdit();
                 if ( pMark != nullptr )
-                    EditorAutomationMarks::record( pMark );
+                    EditorAutomationTags::record( pMark );
                 return result;
             }
 
@@ -228,7 +231,7 @@ namespace sw::editor
                 ImGui::PopStyleColor( 3 );
                 ImGui::SameLine();
                 {
-                    const EditorIDScope axisID( pAxisLabel );
+                    const ScopedEditorID axisID( pAxisLabel );
                     if ( ImGui::DragFloat( "##v", &axisValue, speed, 0.0f, 0.0f, "%.2f" ) )
                         bChanged = true;
                     EditorWidgets::drawTooltip( SW_LOCKEY( "EdCommon", "Vec3AxisDrag" ) );
@@ -258,9 +261,9 @@ namespace sw::editor
                 const bool bHasLine = bHasText || bHasDetail;
                 if ( bHasLine == false && shortcutLabel.empty() )
                     return;
-                if ( const EditorPopupScope tooltip = EditorInputGUI::beginTooltip() )
+                if ( const ScopedEditorPopup tooltip = EditorInputGUI::beginTooltip() )
                 {
-                    const EditorStyleScope wrap( tooltipWrap() );
+                    const ScopedEditorStyle wrap( EditorWidgets::makeTooltipWrap() );
                     if ( bHasText )
                         ImGui::TextUnformatted( pText );
                     if ( bHasDetail )
@@ -269,6 +272,16 @@ namespace sw::editor
                         ImGui::TextDisabled( "%s", shortcutLabel.c_str() );
                 }
             }
+
+            /** @brief 빈 상태 안내의 큰 그림 한 변입니다(글 줄 높이의 배수 — 글꼴 크기 · UI 배율을 따른다). */
+            static constexpr float32 kEmptyStateIconLines = 3.0f;
+            /** @brief 큰 그림을 둘 수 있는 빈 영역의 최소 높이(글 줄 수)와 최소 폭(그림 한 변의 배수)입니다. 모자라면 글만 그린다. */
+            static constexpr float32 kEmptyStateMinLines        = 8.0f;
+            static constexpr float32 kEmptyStateMinWidthInIcons = 3.0f;
+            /** @brief 빈 상태 묶음(그림 · 글 · 단추) 위에 두는 여백이 남는 높이에서 차지하는 비율입니다. 0.5 면 한가운데다. */
+            static constexpr float32 kEmptyStateTopFraction = 0.35f;
+            /** @brief 잰 글 폭에 더하는 줄바꿈 여유(px)입니다. 반올림으로 마지막 낱말이 다음 줄로 넘어가지 않게 한다. */
+            static constexpr float32 kEmptyStateWrapSlack = 1.0f;
 
             static constexpr size_t kCountTextBytes = 64; ///< 건수 글 버퍼(수 둘과 단위)
 
@@ -298,18 +311,9 @@ namespace sw::editor
                 }
                 return true;
             }
-
-            /** @brief 툴팁 글이 줄을 바꾸는 폭입니다(테마 `Layout.TooltipWrapEm`). 모든 에디터 툴팁이 같은 폭이다. */
-            static EditorStyleTextWrap tooltipWrap()
-            {
-                return EditorStyleTextWrap{ EditorChrome::measureEm( SW_THEME_METRIC( "Layout", "TooltipWrapEm" ) ) };
-            }
         };
     } // namespace
-} // namespace sw::editor
 
-namespace sw::editor
-{
     EditInteraction EditorWidgets::getEditInteraction()
     {
         const bool bActive = ImGui::GetCurrentContext() != nullptr && ImGui::IsAnyItemActive();
@@ -318,7 +322,7 @@ namespace sw::editor
 
     bool EditorWidgets::drawVector3Control( const utf8* pLabel, float3& values, float32 resetValue, EditorWidth labelWidth, float32 speed )
     {
-        const EditorIDScope labelID( pLabel );
+        const ScopedEditorID labelID( pLabel );
 
         // 라벨 열은 열 API(`ImGui::Columns`, 낡은 API) 대신 고정 폭 들여쓰기로 둔다 — 열은 끌 수 있는 경계를 그려, 경계가 값 칸 위에 놓이면
         // 값을 끄는 입력이 열 크기를 바꿨다(editor.inspector_undo_scale 의 끌기가 값을 쓰지 못했다). 라벨 폭만 필요하니 열이 할 일이 없다.
@@ -335,7 +339,7 @@ namespace sw::editor
         bool              bChanged{ false };
         ImGuiLastItemData firstValueItem;
         {
-            const EditorStyleScope noSpacing{
+            const ScopedEditorStyle noSpacing{
                 { ImGuiStyleVar_ItemSpacing, EditorPx{ 0.0f }, EditorPx{ 0.0f } }
             };
 
@@ -354,7 +358,7 @@ namespace sw::editor
         return bChanged;
     }
 
-    EditorTreeNodeScope EditorWidgets::beginComponentCard( const utf8* pName, uint64 id, bool* pBActive, bool* pBRemoveRequested, bool bAccent )
+    ScopedEditorTreeNode EditorWidgets::beginComponentCard( const utf8* pName, uint64 id, bool* pBActive, bool* pBRemoveRequested, bool bAccent )
     {
         constexpr ImGuiTreeNodeFlags flags = ImGuiTreeNodeFlags_DefaultOpen | ImGuiTreeNodeFlags_Framed |
                                              ImGuiTreeNodeFlags_SpanAvailWidth | ImGuiTreeNodeFlags_AllowOverlap |
@@ -379,21 +383,21 @@ namespace sw::editor
 
         float32 lineHeight = 0.0f;
         float32 availX     = 0.0f;
-        bool    open       = false;
+        bool    bOpen      = false;
         {
-            const EditorStyleScope padding{
+            const ScopedEditorStyle padding{
                 { ImGuiStyleVar_FramePadding, EditorPx{ 4.0f }, EditorPx{ 4.0f } }
             };
             lineHeight = ImGui::GetFontSize() + ImGui::GetStyle().FramePadding.y * 2.0f;
             availX     = ImGui::GetContentRegionAvail().x;
-            open       = ImGui::TreeNodeEx( "hdr", flags, "%s", pName );
+            bOpen      = ImGui::TreeNodeEx( "hdr", flags, "%s", pName );
         }
         ImGui::PopStyleColor( 3 );
 
         if ( pBActive != nullptr )
         {
             ImGui::SameLine( availX - lineHeight * 2.2f );
-            EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, "##active", pBActive } );
+            EditorWidgets::drawToggle( { EditorToggleKind::Checkbox, "##active", pBActive } );
             drawTooltip( SW_LOCKEY( "EdCommon", "ComponentCardActive" ) );
         }
 
@@ -404,14 +408,14 @@ namespace sw::editor
                 EditorInputGUI::openPopup( "ComponentSettings" );
             drawTooltip( SW_LOCKEY( "EdCommon", "ComponentCardOptions" ) );
 
-            if ( const EditorPopupScope popup = EditorInputGUI::beginPopup( "ComponentSettings" ) )
+            if ( const ScopedEditorPopup popup = EditorInputGUI::beginPopup( "ComponentSettings" ) )
             {
                 if ( EditorWidgets::drawMenuItem( { SW_LOCKEY( "EdLabel", "RemoveComponent" ) } ) )
                     *pBRemoveRequested = true;
             }
         }
 
-        return EditorTreeNodeScope{ open, open, true }; // 머리의 id 는 닫힌 카드도 범위 끝까지 든다
+        return ScopedEditorTreeNode{ bOpen, bOpen, true }; // 머리의 id 는 닫힌 카드도 범위 끝까지 든다
     }
 
     void EditorWidgets::drawSectionHeader( const utf8* pTitle, const utf8* pSubtitle )
@@ -448,17 +452,17 @@ namespace sw::editor
         {
             const GizmoButton&   button          = kArrGizmoButton[index]; // 단추 표는 GizmoOperation 순서다
             const GizmoOperation buttonOperation = static_cast<GizmoOperation>( index );
-            if ( drawButton( { EditorButtonShape::Icon, button._pID, current._operation == buttonOperation, EditorIconGlyphTable::findGlyphByName( button._pIconName ), arrTooltip[index] } ) )
+            if ( drawButton( { EditorButtonKind::Icon, button._pID, current._operation == buttonOperation, EditorIconGlyphTable::findGlyphByName( button._pIconName ), arrTooltip[index] } ) )
                 changed = GizmoToolState{ buttonOperation, current._bLocalSpace };
-            EditorAutomationMarks::recordFormat( "%#%#", pMarkScope, button._pMarkSuffix );
+            EditorAutomationTags::recordFormat( "%#%#", pMarkScope, button._pMarkSuffix );
             if ( bVertical == false )
                 ImGui::SameLine();
         }
 
-        if ( drawButton( { EditorButtonShape::StateIcon, "##gizmoSpace", current._bLocalSpace, SW_EDITOR_ICON( "Axes" ), SW_LOCKEY( "EdCommon", "GizmoLocalSpace" ),
+        if ( drawButton( { EditorButtonKind::StateIcon, "##gizmoSpace", current._bLocalSpace, SW_EDITOR_ICON( "Axes" ), SW_LOCKEY( "EdCommon", "GizmoLocalSpace" ),
                            SW_EDITOR_ICON( "Globe" ), SW_LOCKEY( "EdCommon", "GizmoWorldSpace" ) } ) )
             changed = GizmoToolState{ current._operation, current._bLocalSpace == false };
-        EditorAutomationMarks::recordFormat( "%#.space", pMarkScope );
+        EditorAutomationTags::recordFormat( "%#.space", pMarkScope );
         return changed;
     }
 
@@ -472,17 +476,17 @@ namespace sw::editor
     bool EditorWidgets::drawButton( const EditorButtonDesc& desc )
     {
         const bool bDisabled  = desc._pDisabledReason != nullptr;
-        const bool bStateIcon = desc._shape == EditorButtonShape::StateIcon || desc._shape == EditorButtonShape::RowStateIcon;
-        const bool bMuted     = desc._shape == EditorButtonShape::RowStateIcon && desc._bOn == desc._bDefaultOn;
+        const bool bStateIcon = desc._shape == EditorButtonKind::StateIcon || desc._shape == EditorButtonKind::RowStateIcon;
+        const bool bMuted     = desc._shape == EditorButtonKind::RowStateIcon && desc._bOn == desc._bDefaultOn;
         bool       bPressed   = false;
         {
-            const EditorChromeScope disabledScope = EditorChrome::beginDisabled( bDisabled );
-            EditorStyleScope        mutedText;
+            const ScopedEditorChrome disabledScope = EditorChrome::beginDisabled( bDisabled );
+            ScopedEditorStyle        mutedText;
             if ( bMuted )
                 mutedText.push( EditorStyleColor{ ImGuiCol_Text, SW_THEME_COLOR( "Base", "TextMuted" ) } );
             switch ( desc._shape )
             {
-                case EditorButtonShape::Chip:
+                case EditorButtonKind::Chip:
                 {
                     const Color& color = desc._bOn ? SW_THEME_COLOR( "Base", "ToggleActive" ) : SW_THEME_COLOR( "Base", "ToggleInactive" );
                     ImGui::PushStyleColor( ImGuiCol_Button, EditorColorUtil::toImVec4( color ) );
@@ -490,42 +494,42 @@ namespace sw::editor
                     ImGui::PopStyleColor();
                     break;
                 }
-                case EditorButtonShape::Text:
+                case EditorButtonKind::Text:
                 {
                     bPressed = ImGui::Button( desc._pID, desc._size.toImGui() );
                     break;
                 }
-                case EditorButtonShape::SmallText:
+                case EditorButtonKind::SmallText:
                 {
                     bPressed = ImGui::SmallButton( desc._pID );
                     break;
                 }
-                case EditorButtonShape::Small:
+                case EditorButtonKind::Small:
                 {
                     EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( desc._pIcon ) );
-                    const EditorIDScope buttonID( desc._pID );
+                    const ScopedEditorID buttonID( desc._pID );
                     bPressed = ImGui::SmallButton( desc._pIcon );
                     break;
                 }
-                case EditorButtonShape::Icon:
-                case EditorButtonShape::StateIcon:
-                case EditorButtonShape::RowStateIcon:
+                case EditorButtonKind::Icon:
+                case EditorButtonKind::StateIcon:
+                case EditorButtonKind::RowStateIcon:
                 {
                     // 툴바 · 행 아이콘은 상자 없이 둔다(언리얼 · 유니티 뷰포트 툴바). 상태를 아이콘이 보이지 않는 Icon 만 켜졌을 때 중립 단계 바탕을 깐다.
                     const float32 side        = ImGui::GetFrameHeight();
-                    const bool    bActiveFill = desc._shape == EditorButtonShape::Icon && desc._bOn;
+                    const bool    bActiveFill = desc._shape == EditorButtonKind::Icon && desc._bOn;
                     ImGui::PushStyleColor( ImGuiCol_Button, bActiveFill ? EditorColorUtil::toImVec4( SW_THEME_COLOR( "Base", "ToggleActive" ) ) : ImVec4{ 0.0f, 0.0f, 0.0f, 0.0f } );
                     {
-                        const EditorStyleScope noBorder{
+                        const ScopedEditorStyle noBorder{
                             { ImGuiStyleVar_FrameBorderSize, EditorPx{ 0.0f } }
                         };
-                        const EditorIDScope buttonID( desc._pID );
+                        const ScopedEditorID buttonID( desc._pID );
                         bPressed = ImGui::Button( bStateIcon && desc._bOn == false ? desc._pIconOff : desc._pIcon, ImVec2{ side, side } );
                     }
                     ImGui::PopStyleColor();
                     break;
                 }
-                case EditorButtonShape::Arrow:
+                case EditorButtonKind::Arrow:
                 {
                     bPressed = ImGui::ArrowButton( desc._pID, desc._arrowDir );
                     break;
@@ -541,27 +545,27 @@ namespace sw::editor
         float32 width = 0.0f;
         switch ( desc._shape )
         {
-            case EditorButtonShape::Text:
+            case EditorButtonKind::Text:
             {
                 const float32 fixedWidth = desc._size.toImGui().x;
                 width                    = fixedWidth > 0.0f ? fixedWidth : EditorChrome::measureSmallButton( desc._pID );
                 break;
             }
-            case EditorButtonShape::Chip:
-            case EditorButtonShape::SmallText:
+            case EditorButtonKind::Chip:
+            case EditorButtonKind::SmallText:
             {
                 width = EditorChrome::measureSmallButton( desc._pID );
                 break;
             }
-            case EditorButtonShape::Small:
+            case EditorButtonKind::Small:
             {
                 width = EditorChrome::measureSmallButton( desc._pIcon );
                 break;
             }
-            case EditorButtonShape::Icon:
-            case EditorButtonShape::StateIcon:
-            case EditorButtonShape::RowStateIcon:
-            case EditorButtonShape::Arrow:
+            case EditorButtonKind::Icon:
+            case EditorButtonKind::StateIcon:
+            case EditorButtonKind::RowStateIcon:
+            case EditorButtonKind::Arrow:
             {
                 width = EditorChrome::measureArrowButton(); // 아이콘 · 화살표 단추는 한 변이 줄 높이인 정사각이다
                 break;
@@ -653,7 +657,7 @@ namespace sw::editor
     {
         SW_ASSERT( pID != nullptr && pBuffer != nullptr && bufferBytes > 0 ); // 버퍼 · id 는 필수다. 없으면 조용히 건너뛰지 않고 멈춘다
 
-        const EditorIDScope searchID( pID );
+        const ScopedEditorID searchID( pID );
         if ( width.isFill() == false )
         {
             width.applyToNextItem();
@@ -669,12 +673,12 @@ namespace sw::editor
         const utf8* pHintText = ( pHint != nullptr ) ? pHint : SW_LOCKEY( "EdCommon", "SearchHint" );
         bool        bChanged  = ImGui::InputTextWithHint( "##search", pHintText, pBuffer, bufferBytes );
         if ( pMark != nullptr )
-            EditorAutomationMarks::record( pMark );
+            EditorAutomationTags::record( pMark );
         if ( bShowClear )
         {
             ImGui::SameLine();
             // 글자 "X" 대신 닫기 아이콘을 상자 없이(아이콘 토글과 같은 모양) 둔다.
-            if ( drawButton( { EditorButtonShape::StateIcon, "##clear", true, SW_EDITOR_ICON( "Close" ), SW_LOCKEY( "EdCommon", "SearchClear" ) } ) &&
+            if ( drawButton( { EditorButtonKind::StateIcon, "##clear", true, SW_EDITOR_ICON( "Close" ), SW_LOCKEY( "EdCommon", "SearchClear" ) } ) &&
                  pBuffer[0] != '\0' )
             {
                 pBuffer[0] = '\0';
@@ -689,7 +693,7 @@ namespace sw::editor
         ImGui::PushStyleColor( ImGuiCol_Button, EditorColorUtil::toImVec4( color ) );
         ImGui::PushStyleColor( ImGuiCol_ButtonHovered, EditorColorUtil::toImVec4( color ) );
         ImGui::PushStyleColor( ImGuiCol_ButtonActive, EditorColorUtil::toImVec4( color ) );
-        EditorWidgets::drawButton( { EditorButtonShape::SmallText, pLabel } );
+        EditorWidgets::drawButton( { EditorButtonKind::SmallText, pLabel } );
         ImGui::PopStyleColor( 3 );
     }
 
@@ -721,9 +725,9 @@ namespace sw::editor
         const bool bHasTooltip = bClipped || StringUtil::isNullOrEmpty( pTooltip ) == false;
         if ( bHasTooltip && isTooltipHovered() )
         {
-            if ( const EditorPopupScope tooltip = EditorInputGUI::beginTooltip() )
+            if ( const ScopedEditorPopup tooltip = EditorInputGUI::beginTooltip() )
             {
-                const EditorStyleScope wrap( EditorWidgetsInternal::tooltipWrap() );
+                const ScopedEditorStyle wrap( makeTooltipWrap() );
                 if ( bClipped )
                     ImGui::TextUnformatted( pText );
                 if ( StringUtil::isNullOrEmpty( pTooltip ) == false )
@@ -742,12 +746,53 @@ namespace sw::editor
         ImGui::SameLine();
     }
 
-    bool EditorWidgets::drawEmptyState( const utf8* pText, const utf8* pActionLabel )
+    bool EditorWidgets::drawEmptyState( const utf8* pIcon, const utf8* pText, const utf8* pActionLabel )
     {
-        drawEmptyHint( pText );
-        if ( StringUtil::isNullOrEmpty( pActionLabel ) )
+        SW_ASSERT( pText != nullptr ); // 안내문은 부르는 쪽이 현지화 글로 준다
+        const bool    bHasAction = StringUtil::isNullOrEmpty( pActionLabel ) == false;
+        const ImVec2  avail      = ImGui::GetContentRegionAvail();
+        const float32 lineHeight = ImGui::GetTextLineHeightWithSpacing();
+        const float32 iconSide   = lineHeight * EditorWidgetsInternal::kEmptyStateIconLines;
+        // 큰 그림은 자리가 넉넉한 빈 영역에만 둔다 — 좁은 도크 · 목록 안의 한 줄 자리는 글만 남긴다.
+        const bool bTallEnough = avail.y >= lineHeight * EditorWidgetsInternal::kEmptyStateMinLines;
+        const bool bWideEnough = avail.x >= iconSide * EditorWidgetsInternal::kEmptyStateMinWidthInIcons;
+        const bool bShowsIcon  = StringUtil::isNullOrEmpty( pIcon ) == false && bTallEnough && bWideEnough;
+        if ( bShowsIcon == false )
+        {
+            drawEmptyHint( pText );
+            return bHasAction && drawButton( { EditorButtonKind::Text, pActionLabel } );
+        }
+        recordEmptyStateIcon( static_cast<uint32>( ImGui::GetCurrentWindow()->RootWindow->ID ), static_cast<uint32>( ImGui::GetFrameCount() ) ); // 안내가 자식 창 안에 있어도 패널 창으로 적는다
+
+        const float32 wrapWidth   = MathUtil::min( avail.x, EditorChrome::measureEm( SW_THEME_METRIC( "Layout", "TooltipWrapEm" ) ) );
+        const ImVec2  textSize    = ImGui::CalcTextSize( pText, nullptr, false, wrapWidth );
+        const float32 blockHeight = iconSide + textSize.y + ( bHasAction ? ImGui::GetFrameHeightWithSpacing() : 0.0f );
+        // 묶음(그림 · 글 · 단추)은 영역 가운데보다 조금 위에 둔다 — 눈이 먼저 가는 자리다(유니티 · Godot 의 빈 뷰 안내).
+        const float32 topOffset = MathUtil::max( 0.0f, ( avail.y - blockHeight ) * EditorWidgetsInternal::kEmptyStateTopFraction );
+        const ImVec2  origin    = ImGui::GetCursorScreenPos();
+        const ImVec4  muted     = ImGui::GetStyleColorVec4( ImGuiCol_TextDisabled );
+        EditorThemeUtil::drawCenteredGlyph( ImGui::GetWindowDrawList(), float2{ origin.x, origin.y + topOffset }, float2{ origin.x + avail.x, origin.y + topOffset + iconSide }, pIcon,
+                                            EditorColorUtil::fromImVec4( muted ), 1.0f );
+        ImGui::Dummy( ImVec2{ avail.x, topOffset + iconSide } );
+
+        // 글은 줄바꿈한 묶음을 가운데에 둔다(한 줄이면 그 줄이 가운데다). 줄바꿈 자리는 잰 폭에 건다 — 잴 때와 그릴 때 줄이 갈리지 않는다.
+        const float32 textStartX = ImGui::GetCursorPosX() + MathUtil::max( 0.0f, ( avail.x - textSize.x ) * 0.5f );
+        ImGui::SetCursorPosX( textStartX );
+        ImGui::PushTextWrapPos( textStartX + textSize.x + EditorWidgetsInternal::kEmptyStateWrapSlack );
+        ImGui::PushStyleColor( ImGuiCol_Text, muted );
+        ImGui::TextUnformatted( pText );
+        ImGui::PopStyleColor();
+        ImGui::PopTextWrapPos();
+        if ( bHasAction == false )
             return false;
-        return EditorWidgets::drawButton( { EditorButtonShape::Text, pActionLabel } );
+        ImGui::SetCursorPosX( ImGui::GetCursorPosX() + MathUtil::max( 0.0f, ( avail.x - EditorChrome::measureSmallButton( pActionLabel ) ) * 0.5f ) );
+        return drawButton( { EditorButtonKind::Text, pActionLabel } );
+    }
+
+    bool EditorWidgets::wasEmptyStateIconDrawnRecently( uint32 windowID )
+    {
+        const uint32 frame = getEmptyStateIconFrame( windowID );
+        return frame != 0 && isCurrentOrPreviousFrame( static_cast<int32>( frame ) );
     }
 
     bool EditorWidgets::beginAdvancedSection( const utf8* pID )
@@ -784,7 +829,7 @@ namespace sw::editor
         SW_ASSERT( pLabel != nullptr ); // id 가 되는 이름표는 필수다
         const utf8* pID = pLabel;
         EditorWidgetsInternal::drawLeadingLabel( pID );
-        const EditorIDScope fieldID( pID );
+        const ScopedEditorID fieldID( pID );
         return ImGui::InputText( "##value", text.data(), text.capacity() + 1, ImGuiInputTextFlags_CallbackResize, &EditorWidgetsInternal::resizeStringCallback, &text );
     }
 
@@ -834,10 +879,10 @@ namespace sw::editor
         SW_ASSERT( pLabel != nullptr ); // id 가 되는 이름표는 필수다
         const utf8* pID = pLabel;
         EditorWidgetsInternal::drawLeadingLabel( pID );
-        const EditorIDScope fieldID( pID );
-        const bool          bChanged     = ImGui::InputTextMultiline( "##value", text.data(), text.capacity() + 1, size, static_cast<ImGuiInputTextFlags>( flags ) | ImGuiInputTextFlags_CallbackResize,
-                                                                      &EditorWidgetsInternal::resizeStringCallback, &text );
-        const bool          bHintApplies = StringUtil::isNullOrEmpty( pHint ) == false && text.empty();
+        const ScopedEditorID fieldID( pID );
+        const bool           bChanged     = ImGui::InputTextMultiline( "##value", text.data(), text.capacity() + 1, size, static_cast<ImGuiInputTextFlags>( flags ) | ImGuiInputTextFlags_CallbackResize,
+                                                                       &EditorWidgetsInternal::resizeStringCallback, &text );
+        const bool           bHintApplies = StringUtil::isNullOrEmpty( pHint ) == false && text.empty();
         if ( bHintApplies && ImGui::IsItemActive() == false )
         {
             const ImVec2 hintPosition{ ImGui::GetItemRectMin().x + ImGui::GetStyle().FramePadding.x, ImGui::GetItemRectMin().y + ImGui::GetStyle().FramePadding.y };
@@ -846,13 +891,13 @@ namespace sw::editor
         return bChanged;
     }
 
-    EditorMenuScope EditorWidgets::beginCombo( const utf8* pLabel, const utf8* pPreview, int32 flags, const Color* pTextColor )
+    ScopedEditorMenu EditorWidgets::beginCombo( const utf8* pLabel, const utf8* pPreview, int32 flags, const Color* pTextColor )
     {
         // 글 색은 콤보 칸에만 입힌다. 펼친 목록이 닫히기 전에 색을 빼야 해서 범위가 엇갈린다(떼어 낸 넣기 · 빼기).
-        EditorStyleScope::Pushed textColor{};
+        ScopedEditorStyle::Pushed textColor{};
         if ( pTextColor != nullptr )
         {
-            textColor = EditorStyleScope::pushDetached( {
+            textColor = ScopedEditorStyle::pushDetached( {
                 EditorStyleColor{ ImGuiCol_Text, *pTextColor }
             } );
         }
@@ -871,17 +916,17 @@ namespace sw::editor
             hiddenLabel.append( pLabel );
             bOpen = ImGui::BeginCombo( hiddenLabel.c_str(), pPreview, static_cast<ImGuiComboFlags>( flags ) );
         }
-        EditorStyleScope::popDetached( textColor );
-        return EditorMenuScope{ bOpen, EditorMenuScope::Kind::Combo };
+        ScopedEditorStyle::popDetached( textColor );
+        return ScopedEditorMenu{ bOpen, ScopedEditorMenu::Kind::Combo };
     }
 
-    EditorTableScope::EditorTableScope( EditorTableScope&& other ) noexcept
+    ScopedEditorTable::ScopedEditorTable( ScopedEditorTable&& other ) noexcept
         : _bOpen( other._bOpen )
     {
         other._bOpen = SW_FALSE;
     }
 
-    EditorTableScope& EditorTableScope::operator=( EditorTableScope&& other ) noexcept
+    ScopedEditorTable& ScopedEditorTable::operator=( ScopedEditorTable&& other ) noexcept
     {
         if ( this != &other )
         {
@@ -893,7 +938,7 @@ namespace sw::editor
         return *this;
     }
 
-    EditorTableScope::~EditorTableScope()
+    ScopedEditorTable::~ScopedEditorTable()
     {
         if ( _bOpen != 0 )
             ImGui::EndTable();
@@ -913,12 +958,12 @@ namespace sw::editor
         return column;
     }
 
-    EditorTableScope EditorWidgets::beginHeaderTable( const utf8* pID, std::initializer_list<EditorTableColumn> listColumn, int32 flags, const EditorSize& outerSize )
+    ScopedEditorTable EditorWidgets::beginHeaderTable( const utf8* pID, std::initializer_list<EditorTableColumn> listColumn, int32 flags, const EditorSize& outerSize )
     {
         return beginHeaderTable( pID, span<const EditorTableColumn>{ listColumn.begin(), listColumn.size() }, flags, outerSize );
     }
 
-    EditorTableScope EditorWidgets::beginHeaderTable( const utf8* pID, span<const EditorTableColumn> listColumn, int32 flags, const EditorSize& outerSize )
+    ScopedEditorTable EditorWidgets::beginHeaderTable( const utf8* pID, span<const EditorTableColumn> listColumn, int32 flags, const EditorSize& outerSize )
     {
         const bool bOpen = EditorWidgetsInternal::openTable( pID, listColumn, flags, outerSize.toImGui() );
         if ( bOpen )
@@ -927,22 +972,22 @@ namespace sw::editor
                 ImGui::TableSetupScrollFreeze( 0, 1 );
             ImGui::TableHeadersRow();
         }
-        return EditorTableScope{ bOpen };
+        return ScopedEditorTable{ bOpen };
     }
 
-    EditorTableScope EditorWidgets::beginTable( const utf8* pID, std::initializer_list<EditorTableColumn> listColumn, int32 flags, const EditorSize& outerSize )
+    ScopedEditorTable EditorWidgets::beginTable( const utf8* pID, std::initializer_list<EditorTableColumn> listColumn, int32 flags, const EditorSize& outerSize )
     {
         return beginTable( pID, span<const EditorTableColumn>{ listColumn.begin(), listColumn.size() }, flags, outerSize );
     }
 
-    EditorTableScope EditorWidgets::beginTable( const utf8* pID, span<const EditorTableColumn> listColumn, int32 flags, const EditorSize& outerSize )
+    ScopedEditorTable EditorWidgets::beginTable( const utf8* pID, span<const EditorTableColumn> listColumn, int32 flags, const EditorSize& outerSize )
     {
-        return EditorTableScope{ EditorWidgetsInternal::openTable( pID, listColumn, flags, outerSize.toImGui() ) };
+        return ScopedEditorTable{ EditorWidgetsInternal::openTable( pID, listColumn, flags, outerSize.toImGui() ) };
     }
 
-    EditorTableScope EditorWidgets::beginTable( const utf8* pID, int32 columnCount, int32 flags, const EditorSize& outerSize )
+    ScopedEditorTable EditorWidgets::beginTable( const utf8* pID, int32 columnCount, int32 flags, const EditorSize& outerSize )
     {
-        return EditorTableScope{ ImGui::BeginTable( pID, columnCount, static_cast<ImGuiTableFlags>( flags ), outerSize.toImGui() ) };
+        return ScopedEditorTable{ ImGui::BeginTable( pID, columnCount, static_cast<ImGuiTableFlags>( flags ), outerSize.toImGui() ) };
     }
 
     EditorWidgets::HintFieldResult EditorWidgets::drawHintField( const utf8* pID, utf8* pBuffer, uint32 bufferBytes, const utf8* pHint, const utf8* pMark,
@@ -962,6 +1007,7 @@ namespace sw::editor
 
     EditorWidgets::HintFieldResult EditorWidgets::drawAssetPathField( const utf8* pID, string& text, const utf8* pHint, const utf8* pExpectedExt, const utf8* pMark, bool bSubmitOnEnter )
     {
+        drawAssetKindIcon( text );
         HintFieldResult  result = drawHintField( pID, text, pHint, nullptr, bSubmitOnEnter );
         EditorDropResult drop{};
         if ( EditorInputGUI::acceptDrop( EditorDropTargetDesc{ EditorPayloadKindSet{ EditorPayloadKind::Asset }, pExpectedExt }, drop ) )
@@ -972,8 +1018,35 @@ namespace sw::editor
             result._bSubmitted            = bSubmitOnEnter;
         }
         if ( pMark != nullptr )
-            EditorAutomationMarks::record( pMark );
+            EditorAutomationTags::record( pMark );
         return result;
+    }
+
+    EditorStyleTextWrap EditorWidgets::makeTooltipWrap()
+    {
+        return EditorStyleTextWrap{ EditorChrome::measureEm( SW_THEME_METRIC( "Layout", "TooltipWrapEm" ) ) };
+    }
+
+    void EditorWidgets::drawAssetKindIcon( string_view assetPath )
+    {
+        // 칸 폭은 아이콘을 그리기 전에 잰다 — 글 항목이 부르는 쪽이 건 다음 항목 폭을 쓰고 지운다.
+        const float32                            itemWidth = ImGui::CalcItemWidth();
+        const EditorAssetTypeRegistration* const pKind     = EditorAssetTypeRegistry::findKindInfoForPath( assetPath );
+        const utf8* const                        pKindIcon = EditorThemeUtil::getAssetTypeIcon( pKind );
+        ImGui::AlignTextToFramePadding();
+        ImGui::TextColored( EditorColorUtil::toImVec4( EditorThemeUtil::getAssetTypeColor( pKind ) ), "%s", pKindIcon );
+        ImGui::SameLine();
+        if ( pKind != nullptr )
+            recordAssetKindIcon( static_cast<uint32>( ImGui::GetFrameCount() ) ); // 빈 칸 · 모르는 종류의 파일 아이콘은 종류를 보인 것이 아니다
+        // 입력 칸은 아이콘 몫을 뺀 폭이다. 아이콘보다 좁은 칸이면 빼지 않는다.
+        const float32 fieldWidth = itemWidth - ImGui::CalcTextSize( pKindIcon ).x - ImGui::GetStyle().ItemSpacing.x;
+        ImGui::SetNextItemWidth( fieldWidth > 0.0f ? fieldWidth : itemWidth );
+    }
+
+    bool EditorWidgets::wasAssetKindIconDrawnRecently()
+    {
+        const uint32 frame = getAssetKindIconFrame();
+        return frame != 0 && isCurrentOrPreviousFrame( static_cast<int32>( frame ) );
     }
 
     bool EditorWidgets::drawAssetSlot( const utf8* pLabel, string& assetPath, const utf8* pExpectedExt )
@@ -981,7 +1054,7 @@ namespace sw::editor
         bool              bChanged{ false };
         ImGuiLastItemData slotItem{};
         {
-            const EditorIDScope slotID( pLabel );
+            const ScopedEditorID slotID( pLabel );
             if ( StringUtil::isNullOrEmpty( pLabel ) == false )
                 drawPropertyRowLabel( pLabel );
 
@@ -992,13 +1065,16 @@ namespace sw::editor
             const utf8* pDisplayPath = assetPath.empty() ? SW_LOCKEY( "EdCommon", "AssetSlotNone" ) : assetPath.c_str();
             // 단추 id 는 고정한다. 보이는 글(경로)을 id 로 쓰면 경로가 바뀔 때마다 다른 위젯이 되어 누름 · 끌어 놓기 상태가 끊긴다.
             // 긴 경로는 보이는 글만 잘라 `###` 뒤 id 를 남긴다(`makeStableLabel` 은 넘치면 멈춘다).
-            static constexpr string_view kSlotID = "###assetSlot";
-            utf8                         arrSlotLabel[constant::buffer::kMax256]{};
-            const uint32                 shownLength = formatTruncated( arrSlotLabel, constant::buffer::kMax256 - static_cast<uint32>( kSlotID.size() ), "%#", pDisplayPath );
-            (void)formatInto( arrSlotLabel + shownLength, constant::buffer::kMax256 - shownLength, "%#", kSlotID );
+            // 경로 앞에 그 에셋의 종류 아이콘을 둔다(빈 슬롯은 글만) — 경로를 읽지 않아도 무슨 에셋인지 보인다.
+            static constexpr utf8 kArrSlotID[] = "###assetSlot";
+            utf8                  arrSlotLabel[constant::buffer::kMax256]{};
+            const uint32          shownBytes  = constant::buffer::kMax256 - static_cast<uint32>( SW_COUNT_OF( kArrSlotID ) - 1 ); // id 글자 수만큼 남긴다. id 를 배열로 두어 칸 수가 상수 식이다(`string_view::size()` 로 빼면 정적 분석기가 칸 수를 모른다)
+            const uint32          shownLength = assetPath.empty() ? formatTruncated( arrSlotLabel, shownBytes, "%#", pDisplayPath )
+                                                                  : formatTruncated( arrSlotLabel, shownBytes, "%#  %#", EditorThemeUtil::getAssetIconForPath( assetPath ), pDisplayPath );
+            (void)formatInto( arrSlotLabel + shownLength, constant::buffer::kMax256 - shownLength, "%#", kArrSlotID );
             {
                 // 슬롯은 입력 칸처럼 보인다 — 바탕은 테마의 입력 칸 색(언리얼 에셋 피커 칸과 같은 자리)
-                const EditorStyleScope slotColors{
+                const ScopedEditorStyle slotColors{
                     EditorStyleColor{       ImGuiCol_Button,        EditorColorUtil::fromImVec4( ImGui::GetStyleColorVec4( ImGuiCol_FrameBg ) )},
                     EditorStyleColor{ImGuiCol_ButtonHovered, EditorColorUtil::fromImVec4( ImGui::GetStyleColorVec4( ImGuiCol_FrameBgHovered ) )}
                 };
@@ -1017,7 +1093,7 @@ namespace sw::editor
             if ( assetPath.empty() == false )
             {
                 ImGui::SameLine();
-                if ( drawButton( EditorButtonDesc::sizedText( "x", EditorSize{ EditorWidth::measured( clearBtnWidth ), EditorHeight::inherit() } ) ) )
+                if ( drawButton( EditorButtonDesc::sizedText( SW_EDITOR_ICON( "Close" ), EditorSize{ EditorWidth::measured( clearBtnWidth ), EditorHeight::inherit() } ) ) ) // 글자 "x" 대신 닫기 아이콘
                 {
                     assetPath.clear();
                     bChanged = true;
@@ -1032,7 +1108,7 @@ namespace sw::editor
 
     bool EditorWidgets::drawColorEdit( const utf8* pLabel, Color& color )
     {
-        const EditorIDScope colorID( pLabel );
+        const ScopedEditorID colorID( pLabel );
         if ( StringUtil::isNullOrEmpty( pLabel ) == false )
             drawPropertyRowLabel( pLabel );
         else
@@ -1050,9 +1126,9 @@ namespace sw::editor
         return bChanged;
     }
 
-    EditorStyleScope EditorWidgets::pushInspectorStyle()
+    ScopedEditorStyle EditorWidgets::pushInspectorStyle()
     {
-        return EditorStyleScope{
+        return ScopedEditorStyle{
             { ImGuiStyleVar_FrameRounding, EditorPx{ 1.0f } },
             { ImGuiStyleVar_FramePadding, EditorPx{ 2.0f }, EditorPx{ 2.0f } },
             { ImGuiStyleVar_WindowRounding, EditorPx{ 5.0f } }
@@ -1066,22 +1142,9 @@ namespace sw::editor
                EditorDragPayload::findAssetID( payload._id, outPath );
     }
 
-    EditorChromeScope EditorWidgets::beginResetToDefaultGroup()
+    ScopedEditorChrome EditorWidgets::beginResetToDefaultGroup()
     {
         return EditorChrome::beginGroup();
-    }
-
-    bool EditorChromeScope::finishResetToDefaultGroup( bool bDiffersFromDefault, bool& outbHovered )
-    {
-        SW_ASSERT( _kind == Kind::Group ); // `EditorWidgets::beginResetToDefaultGroup` 의 묶음만 닫는다
-        ImGuiContext&           context   = *ImGui::GetCurrentContext();
-        const ImGuiLastItemData innerItem = context.LastItemData;
-        ImGui::EndGroup();
-        _kind                      = Kind::None;
-        outbHovered                = ImGui::IsItemHovered();
-        const bool bResetRequested = bDiffersFromDefault && EditorInputGUI::wasItemResetRequested();
-        context.LastItemData       = innerItem;
-        return bResetRequested;
     }
 
     bool EditorWidgets::updateListSelection( ListSelection& selection, int32 itemCount, bool bRepeat )
@@ -1102,7 +1165,7 @@ namespace sw::editor
         return EditorInputGUI::wasEditKeyPressed( EditorEditKey::Enter, bRepeat );
     }
 
-    EditorPopupScope EditorWidgets::beginCenteredModal( const utf8* pPopupID )
+    ScopedEditorPopup EditorWidgets::beginCenteredModal( const utf8* pPopupID )
     {
         // 팝업이 닫혀 있으면 BeginPopupModal 이 이 위치 요청을 버린다.
         ImGui::SetNextWindowPos( ImGui::GetMainViewport()->GetCenter(), ImGuiCond_Appearing, ImVec2{ 0.5f, 0.5f } );
@@ -1117,24 +1180,24 @@ namespace sw::editor
         // 부르는 쪽이 이 모달을 그리는 동안은 늘 열려 있어야 한다 — 닫혀 있으면 연다(선택이 나오면 위젯이 닫고, 다음 프레임에 부르지 않는다).
         if ( ImGui::IsPopupOpen( pPopupID ) == false )
             EditorInputGUI::openPopup( pPopupID );
-        const EditorPopupScope modal = beginCenteredModal( pPopupID );
+        const ScopedEditorPopup modal = beginCenteredModal( pPopupID );
         if ( modal.isOpen() == false )
             return EditorUnsavedChoice::None;
 
         SW_ASSERT( pMessage != nullptr ); // 무엇을 묻는지는 부르는 쪽이 현지화 글로 준다 — 고정 영어 문장으로 대신하지 않는다
         ImGui::TextUnformatted( pMessage );
         EditorUnsavedChoice choice = EditorUnsavedChoice::None;
-        if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdVerb", "Save" ) } ) )
+        if ( EditorWidgets::drawButton( { EditorButtonKind::Text, SW_LOCKEY( "EdVerb", "Save" ) } ) )
             choice = EditorUnsavedChoice::Save;
-        EditorAutomationMarks::record( "unsaved.save" );
+        EditorAutomationTags::record( "unsaved.save" );
         ImGui::SameLine();
-        if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdText", "DonTSave" ) } ) )
+        if ( EditorWidgets::drawButton( { EditorButtonKind::Text, SW_LOCKEY( "EdText", "DonTSave" ) } ) )
             choice = EditorUnsavedChoice::Discard;
-        EditorAutomationMarks::record( "unsaved.discard" );
+        EditorAutomationTags::record( "unsaved.discard" );
         ImGui::SameLine();
-        if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdVerb", "Cancel" ) } ) )
+        if ( EditorWidgets::drawButton( { EditorButtonKind::Text, SW_LOCKEY( "EdVerb", "Cancel" ) } ) )
             choice = EditorUnsavedChoice::Cancel;
-        EditorAutomationMarks::record( "unsaved.cancel" );
+        EditorAutomationTags::record( "unsaved.cancel" );
         if ( choice != EditorUnsavedChoice::None )
             ImGui::CloseCurrentPopup();
         return choice;
@@ -1144,14 +1207,14 @@ namespace sw::editor
     {
         bool bConfirmPressed = false;
         {
-            const EditorChromeScope disabledScope = EditorChrome::beginDisabled( desc._bConfirmEnabled == false );
-            bConfirmPressed                       = drawButton( { EditorButtonShape::Text, desc._pConfirmLabel } );
+            const ScopedEditorChrome disabledScope = EditorChrome::beginDisabled( desc._bConfirmEnabled == false );
+            bConfirmPressed                        = drawButton( { EditorButtonKind::Text, desc._pConfirmLabel } );
         }
         if ( desc._pConfirmMark != nullptr )
-            EditorAutomationMarks::record( desc._pConfirmMark );
-        const bool bCancelPressed = drawInlineButton( { EditorButtonShape::Text, SW_LOCKEY( "EdVerb", "Cancel" ) } );
+            EditorAutomationTags::record( desc._pConfirmMark );
+        const bool bCancelPressed = drawInlineButton( { EditorButtonKind::Text, SW_LOCKEY( "EdVerb", "Cancel" ) } );
         if ( desc._pCancelMark != nullptr )
-            EditorAutomationMarks::record( desc._pCancelMark );
+            EditorAutomationTags::record( desc._pCancelMark );
         const bool    bConfirmInput = bConfirmPressed || desc._bConfirmByKey;
         ConfirmChoice choice        = ConfirmChoice::None;
         if ( desc._bConfirmEnabled && bConfirmInput )
@@ -1179,16 +1242,16 @@ namespace sw::editor
     {
         if ( text.empty() )
             return;
-        if ( const EditorPopupScope tooltip = EditorInputGUI::beginTooltip() )
+        if ( const ScopedEditorPopup tooltip = EditorInputGUI::beginTooltip() )
         {
-            const EditorStyleScope wrap( EditorWidgetsInternal::tooltipWrap() );
+            const ScopedEditorStyle wrap( makeTooltipWrap() );
             ImGui::TextUnformatted( text.data(), text.data() + text.size() );
         }
     }
 
     void EditorWidgets::drawHelpMarker( const utf8* pDesc )
     {
-        ImGui::TextDisabled( "(?)" );
+        ImGui::TextDisabled( "%s", SW_EDITOR_ICON( "Help" ) ); // 글자 "(?)" 대신 물음표 아이콘(언리얼 · 유니티의 도움말 표지)
         drawTooltip( pDesc );
     }
 
@@ -1197,16 +1260,13 @@ namespace sw::editor
         const bool bDisabled = desc._pDisabledReason != nullptr;
         bool       bChanged  = false;
         {
-            const EditorChromeScope disabledScope = EditorChrome::beginDisabled( bDisabled );
-            bChanged                              = desc._shape == EditorToggleShape::Checkbox ? ImGui::Checkbox( desc._pLabel, desc._pValue ) : ImGui::RadioButton( desc._pLabel, desc._bOn );
+            const ScopedEditorChrome disabledScope = EditorChrome::beginDisabled( bDisabled );
+            bChanged                               = desc._shape == EditorToggleKind::Checkbox ? ImGui::Checkbox( desc._pLabel, desc._pValue ) : ImGui::RadioButton( desc._pLabel, desc._bOn );
         }
         EditorWidgetsInternal::drawItemTooltip( desc._pDisabledReason, desc._pTooltip, nullptr, EditorButtonShortcut{} );
         return bChanged && bDisabled == false;
     }
-} // namespace sw::editor
 
-namespace sw::editor
-{
     EditorWidgetID EditorWidgetID::fromString( const utf8* pHiddenID )
     {
         const bool bHiddenID = pHiddenID != nullptr && pHiddenID[0] == '#' && pHiddenID[1] == '#';
@@ -1311,7 +1371,7 @@ namespace sw::editor
     bool EditorWidgets::drawNameSaveRow( EditorWidgetID id, const utf8* pHint, string& inoutName )
     {
         inputTextWithHint( id, pHint, inoutName );
-        return drawInlineButton( { EditorButtonShape::Text, SW_LOCKEY( "EdVerb", "Save" ) } ) && inoutName.empty() == false;
+        return drawInlineButton( { EditorButtonKind::Text, SW_LOCKEY( "EdVerb", "Save" ) } ) && inoutName.empty() == false;
     }
     bool EditorWidgets::dragFloat( EditorWidgetID id, float32* pValue, float32 speed, float32 minValue, float32 maxValue, const utf8* pFormat, int32 flags )
     {
@@ -1332,9 +1392,9 @@ namespace sw::editor
     }
     bool EditorWidgets::dragOptionalDuration( EditorWidgetID id, optional<Duration>& value, Duration minDuration, Duration maxDuration, const utf8* pUnsetText )
     {
-        const EditorIDScope idScope( id.c_str() );
-        bool                bSet     = value.has_value();
-        bool                bChanged = drawToggle( { EditorToggleShape::Checkbox, "##set", &bSet } );
+        const ScopedEditorID idScope( id.c_str() );
+        bool                 bSet     = value.has_value();
+        bool                 bChanged = drawToggle( { EditorToggleKind::Checkbox, "##set", &bSet } );
         if ( bChanged )
         {
             if ( bSet )
@@ -1412,7 +1472,7 @@ namespace sw::editor
             ImGui::TextDisabled( "%s", "<enum has no ENUM() registration>" ); // 정수 칸으로 대신 고치면 표에 없는 값이 들어간다
             return false;
         }
-        const EditorMenuScope combo = beginCombo( id.c_str(), findEnumLabel( pInfo, inoutValue ) );
+        const ScopedEditorMenu combo = beginCombo( id.c_str(), findEnumLabel( pInfo, inoutValue ) );
         if ( combo.isOpen() == false )
             return false;
         bool bChanged = false;
@@ -1434,11 +1494,11 @@ namespace sw::editor
     }
     const utf8* EditorWidgets::findEnumLabel( const EnumInfo* pInfo, int64 value )
     {
-        const utf8* pName = pInfo != nullptr ? pInfo->valueToCString( value ) : nullptr;
+        const utf8* pName = pInfo != nullptr ? pInfo->getCStringByValue( value ) : nullptr;
         if ( pName == nullptr )
             return EnumNameCache::kUnknownName;
         // 인스펙터 행(`PropertyGridViewModel::appendValueRow`)과 같은 규칙이다. 두 곳의 선택지 이름이 갈리면 같은 값이 패널마다 다른 글로 보인다.
-        return findEnumValueEditorMetadata( pInfo, value )._displayName.empty() ? pName : LocalizedText::findEnum( pInfo, value );
+        return EnumNameCache::findEnumValueEditorMetadata( pInfo, value )._displayName.empty() ? pName : LocalizedText::findEnum( pInfo, value );
     }
     bool EditorWidgets::colorEdit3( EditorWidgetID id, float32* arrColor, int32 flags )
     {
@@ -1448,9 +1508,9 @@ namespace sw::editor
     {
         return ImGui::ColorEdit4( id.c_str(), arrColor, flags );
     }
-    EditorMenuScope EditorWidgets::beginListBox( EditorWidgetID id, const EditorSize& size )
+    ScopedEditorMenu EditorWidgets::beginListBox( EditorWidgetID id, const EditorSize& size )
     {
-        return EditorMenuScope{ ImGui::BeginListBox( id.c_str(), size.toImGui() ), EditorMenuScope::Kind::ListBox };
+        return ScopedEditorMenu{ ImGui::BeginListBox( id.c_str(), size.toImGui() ), ScopedEditorMenu::Kind::ListBox };
     }
 
     void EditorWidgets::progressBar( float32 fraction, const EditorSize& size, const utf8* pOverlay )
@@ -1483,10 +1543,7 @@ namespace sw::editor
     {
         ImGui::Image( reinterpret_cast<ImTextureID>( pTextureID ), size.toImGui(), ImVec2{ uvRect._x, uvRect._y }, ImVec2{ uvRect._x + uvRect._z, uvRect._y + uvRect._w } );
     }
-} // namespace sw::editor
 
-namespace sw::editor
-{
     bool EditorWidgets::drawSelectable( const EditorSelectableDesc& desc )
     {
         const bool           bDisabled = desc._pDisabledReason != nullptr;
@@ -1514,7 +1571,7 @@ namespace sw::editor
         return bPressed && bDisabled == false;
     }
 
-    EditorTreeNodeScope::EditorTreeNodeScope( EditorTreeNodeScope&& other ) noexcept
+    ScopedEditorTreeNode::ScopedEditorTreeNode( ScopedEditorTreeNode&& other ) noexcept
         : _bOpen( other._bOpen )
         , _bPushed( other._bPushed )
         , _bPopID( other._bPopID )
@@ -1523,7 +1580,7 @@ namespace sw::editor
         other._bPopID  = SW_FALSE;
     }
 
-    EditorTreeNodeScope& EditorTreeNodeScope::operator=( EditorTreeNodeScope&& other ) noexcept
+    ScopedEditorTreeNode& ScopedEditorTreeNode::operator=( ScopedEditorTreeNode&& other ) noexcept
     {
         if ( this != &other )
         {
@@ -1540,7 +1597,7 @@ namespace sw::editor
         return *this;
     }
 
-    EditorTreeNodeScope::~EditorTreeNodeScope()
+    ScopedEditorTreeNode::~ScopedEditorTreeNode()
     {
         if ( _bPushed != 0 )
             ImGui::TreePop();
@@ -1548,9 +1605,9 @@ namespace sw::editor
             ImGui::PopID();
     }
 
-    EditorTreeNodeScope EditorWidgets::drawTreeNode( const EditorTreeNodeDesc& desc )
+    ScopedEditorTreeNode EditorWidgets::drawTreeNode( const EditorTreeNodeDesc& desc )
     {
-        ImGuiTreeNodeFlags flags = desc._shape == EditorTreeNodeShape::Header ? ImGuiTreeNodeFlags_CollapsingHeader : ImGuiTreeNodeFlags_None;
+        ImGuiTreeNodeFlags flags = desc._shape == EditorTreeNodeKind::Header ? ImGuiTreeNodeFlags_CollapsingHeader : ImGuiTreeNodeFlags_None;
         if ( EnumUtil::hasFlag( desc._flags, EditorTreeNodeFlags::DefaultOpen ) )
             flags |= ImGuiTreeNodeFlags_DefaultOpen;
         if ( EnumUtil::hasFlag( desc._flags, EditorTreeNodeFlags::OpenOnArrow ) )
@@ -1568,23 +1625,23 @@ namespace sw::editor
 
         bool bOpen = false;
         {
-            const EditorChromeScope disabledScope = EditorChrome::beginDisabled( desc._pDisabledReason != nullptr );
+            const ScopedEditorChrome disabledScope = EditorChrome::beginDisabled( desc._pDisabledReason != nullptr );
             if ( desc._setOpen.has_value() )
                 ImGui::SetNextItemOpen( *desc._setOpen, ImGuiCond_Always );
             // CollapsingHeader( label, flags ) 는 TreeNodeEx( label, flags | CollapsingHeader ) 와 같은 id · 동작이다.
             bOpen = desc._pID != nullptr ? ImGui::TreeNodeEx( desc._pID, flags, "%s", desc._pLabel ) : ImGui::TreeNodeEx( desc._pLabel, flags );
         }
         EditorWidgetsInternal::drawItemTooltip( desc._pDisabledReason, desc._pTooltip, nullptr, EditorButtonShortcut{} );
-        return EditorTreeNodeScope{ bOpen, bOpen && ( flags & ImGuiTreeNodeFlags_NoTreePushOnOpen ) == 0 };
+        return ScopedEditorTreeNode{ bOpen, bOpen && ( flags & ImGuiTreeNodeFlags_NoTreePushOnOpen ) == 0 };
     }
 
-    EditorTreeNodeScope EditorWidgets::pushHiddenTreeNode( const utf8* pLabel )
+    ScopedEditorTreeNode EditorWidgets::pushHiddenTreeNode( const utf8* pLabel )
     {
         ImGui::TreePushOverrideID( ImGui::GetID( pLabel ) );
-        return EditorTreeNodeScope{ true, true };
+        return ScopedEditorTreeNode{ true, true };
     }
 
-    EditorMenuScope::~EditorMenuScope()
+    ScopedEditorMenu::~ScopedEditorMenu()
     {
         if ( _bOpen == 0 )
             return;
@@ -1605,76 +1662,76 @@ namespace sw::editor
         }
     }
 
-    EditorMenuScope EditorWidgets::beginMainMenuBar()
+    ScopedEditorMenu EditorWidgets::beginMainMenuBar()
     {
-        return EditorMenuScope{ ImGui::BeginMainMenuBar(), EditorMenuScope::Kind::MainMenuBar };
+        return ScopedEditorMenu{ ImGui::BeginMainMenuBar(), ScopedEditorMenu::Kind::MainMenuBar };
     }
 
-    EditorMenuScope EditorWidgets::beginMenu( const utf8* pLabel, const utf8* pDisabledReason )
+    ScopedEditorMenu EditorWidgets::beginMenu( const utf8* pLabel, const utf8* pDisabledReason )
     {
         const bool bOpen = ImGui::BeginMenu( pLabel, pDisabledReason == nullptr );
         EditorWidgetsInternal::drawItemTooltip( pDisabledReason, nullptr, nullptr, EditorButtonShortcut{} );
-        return EditorMenuScope{ bOpen, EditorMenuScope::Kind::Menu };
+        return ScopedEditorMenu{ bOpen, ScopedEditorMenu::Kind::Menu };
     }
 
-    EditorIDScope::EditorIDScope( int32 id )
+    ScopedEditorID::ScopedEditorID( int32 id )
         : _bPushed( SW_TRUE )
     {
         ImGui::PushID( id );
     }
 
-    EditorIDScope::EditorIDScope( uint64 id )
+    ScopedEditorID::ScopedEditorID( uint64 id )
         : _bPushed( SW_TRUE )
     {
         EditorWidgetsInternal::pushID64( id );
     }
 
-    EditorIDScope::EditorIDScope( const void* pID )
+    ScopedEditorID::ScopedEditorID( const void* pID )
         : _bPushed( SW_TRUE )
     {
         ImGui::PushID( pID );
     }
 
-    EditorIDScope::EditorIDScope( const utf8* pID )
+    ScopedEditorID::ScopedEditorID( const utf8* pID )
         : _bPushed( SW_TRUE )
     {
         ImGui::PushID( pID );
     }
 
-    EditorIDScope::EditorIDScope( const utf8* pBegin, const utf8* pEnd )
+    ScopedEditorID::ScopedEditorID( const utf8* pBegin, const utf8* pEnd )
         : _bPushed( SW_TRUE )
     {
         ImGui::PushID( pBegin, pEnd );
     }
 
-    EditorIDScope::EditorIDScope( EditorIDScope&& other ) noexcept
+    ScopedEditorID::ScopedEditorID( ScopedEditorID&& other ) noexcept
         : _bPushed( other._bPushed )
     {
         other._bPushed = SW_FALSE;
     }
 
-    EditorIDScope::~EditorIDScope()
+    ScopedEditorID::~ScopedEditorID()
     {
         if ( _bPushed != 0 )
             ImGui::PopID();
     }
 
-    EditorChildScope::~EditorChildScope()
+    ScopedEditorChild::~ScopedEditorChild()
     {
         ImGui::EndChild(); // 보이지 않아도 부른다(ImGui 규칙)
     }
 
-    EditorChildScope EditorWidgets::beginChild( const utf8* pID, const EditorSize& size, int32 childFlags, int32 windowFlags )
+    ScopedEditorChild EditorWidgets::beginChild( const utf8* pID, const EditorSize& size, int32 childFlags, int32 windowFlags )
     {
-        return EditorChildScope{ ImGui::BeginChild( pID, size.toImGui(), childFlags, windowFlags ) };
+        return ScopedEditorChild{ ImGui::BeginChild( pID, size.toImGui(), childFlags, windowFlags ) };
     }
 
-    EditorChildScope EditorWidgets::beginChild( const utf8* pID )
+    ScopedEditorChild EditorWidgets::beginChild( const utf8* pID )
     {
-        return EditorChildScope{ ImGui::BeginChild( pID ) };
+        return ScopedEditorChild{ ImGui::BeginChild( pID ) };
     }
 
-    EditorTabScope::~EditorTabScope()
+    ScopedEditorTab::~ScopedEditorTab()
     {
         if ( _bOpen == 0 )
             return;
@@ -1684,17 +1741,17 @@ namespace sw::editor
             ImGui::EndTabBar();
     }
 
-    EditorTabScope EditorWidgets::beginTabBar( const utf8* pID, int32 flags )
+    ScopedEditorTab EditorWidgets::beginTabBar( const utf8* pID, int32 flags )
     {
-        return EditorTabScope{ ImGui::BeginTabBar( pID, flags ), false };
+        return ScopedEditorTab{ ImGui::BeginTabBar( pID, flags ), false };
     }
 
-    EditorTabScope EditorWidgets::beginTabItem( const utf8* pLabel, int32 flags )
+    ScopedEditorTab EditorWidgets::beginTabItem( const utf8* pLabel, int32 flags )
     {
-        return EditorTabScope{ ImGui::BeginTabItem( pLabel, nullptr, flags ), true };
+        return ScopedEditorTab{ ImGui::BeginTabItem( pLabel, nullptr, flags ), true };
     }
 
-    EditorStyleScope::EditorStyleScope( std::initializer_list<EditorStyleColor> listColor )
+    ScopedEditorStyle::ScopedEditorStyle( std::initializer_list<EditorStyleColor> listColor )
     {
         for ( const EditorStyleColor& color : listColor )
         {
@@ -1702,7 +1759,7 @@ namespace sw::editor
         }
     }
 
-    EditorStyleScope::EditorStyleScope( std::initializer_list<EditorStyleVar> listVar )
+    ScopedEditorStyle::ScopedEditorStyle( std::initializer_list<EditorStyleVar> listVar )
     {
         for ( const EditorStyleVar& var : listVar )
         {
@@ -1710,8 +1767,8 @@ namespace sw::editor
         }
     }
 
-    EditorStyleScope::EditorStyleScope( std::initializer_list<EditorStyleColor> listColor, std::initializer_list<EditorStyleVar> listVar )
-        : EditorStyleScope( listColor )
+    ScopedEditorStyle::ScopedEditorStyle( std::initializer_list<EditorStyleColor> listColor, std::initializer_list<EditorStyleVar> listVar )
+        : ScopedEditorStyle( listColor )
     {
         for ( const EditorStyleVar& var : listVar )
         {
@@ -1719,17 +1776,17 @@ namespace sw::editor
         }
     }
 
-    EditorStyleScope::EditorStyleScope( const EditorStyleFont& font )
+    ScopedEditorStyle::ScopedEditorStyle( const EditorStyleFont& font )
     {
         push( font );
     }
 
-    EditorStyleScope::EditorStyleScope( const EditorStyleTextWrap& wrap )
+    ScopedEditorStyle::ScopedEditorStyle( const EditorStyleTextWrap& wrap )
     {
         push( wrap );
     }
 
-    EditorStyleScope::~EditorStyleScope()
+    ScopedEditorStyle::~ScopedEditorStyle()
     {
         for ( uint8 index = 0; index < _wrapCount; ++index )
         {
@@ -1742,70 +1799,25 @@ namespace sw::editor
         popDetached( Pushed{ _colorCount, _varCount } );
     }
 
-    void EditorStyleScope::push( const EditorStyleFont& font )
+    void ScopedEditorStyle::push( const EditorStyleFont& font )
     {
         ImGui::PushFont( font._pFont, font._size );
         ++_fontCount;
     }
 
-    void EditorStyleScope::push( const EditorStyleTextWrap& wrap )
+    void ScopedEditorStyle::push( const EditorStyleTextWrap& wrap )
     {
         ImGui::PushTextWrapPos( wrap._wrapPositionX );
         ++_wrapCount;
     }
 
-    EditorChromeScope::~EditorChromeScope()
+    ScopedEditorStyle::Pushed ScopedEditorStyle::pushDetached( std::initializer_list<EditorStyleColor> listColor, std::initializer_list<EditorStyleVar> listVar )
     {
-        if ( _bDisabled != 0 )
-            ImGui::EndDisabled();
-        if ( _kind == Kind::Group )
-            ImGui::EndGroup();
-        if ( _kind == Kind::Window )
-            ImGui::End();
-        if ( _kind == Kind::Indent )
-            ImGui::Unindent( _indent );
-        EditorStyleScope::Pushed pushed{};
-        pushed._colorCount = _styleColorCount;
-        pushed._varCount   = _styleVarCount;
-        EditorStyleScope::popDetached( pushed );
-    }
-
-    void EditorChromeScope::disable()
-    {
-        ImGui::BeginDisabled();
-        _bDisabled = SW_TRUE;
-    }
-
-    EditorChromeScope EditorChrome::beginGroup()
-    {
-        ImGui::BeginGroup();
-        return EditorChromeScope{ EditorChromeScope::Kind::Group, true };
-    }
-
-    EditorChromeScope EditorChrome::beginIndent( const EditorPx& width )
-    {
-        const float32 screenWidth = width.toScreen();
-        ImGui::Indent( screenWidth );
-        EditorChromeScope scope{ EditorChromeScope::Kind::Indent, true };
-        scope._indent = screenWidth;
-        return scope;
-    }
-
-    EditorChromeScope EditorChrome::beginDisabled( bool bDisabled )
-    {
-        EditorChromeScope scope{ EditorChromeScope::Kind::None, true };
-        if ( bDisabled )
-            scope.disable();
-        return scope;
-    }
-
-    EditorStyleScope::Pushed EditorStyleScope::pushDetached( std::initializer_list<EditorStyleColor> listColor, std::initializer_list<EditorStyleVar> listVar )
-    {
-        EditorStyleScope scope( listColor, listVar );
+        ScopedEditorStyle scope( listColor, listVar );
         return scope.detach();
     }
 
-    EditorStyleScope::Pushed EditorStyleScope::detach()
+    ScopedEditorStyle::Pushed ScopedEditorStyle::detach()
     {
         SW_ASSERT( _fontCount == 0 && _wrapCount == 0 ); // `Pushed` 는 색 · 값 개수만 든다
         const Pushed pushed{ _colorCount, _varCount };
@@ -1814,7 +1826,7 @@ namespace sw::editor
         return pushed;
     }
 
-    void EditorStyleScope::popDetached( const Pushed& pushed )
+    void ScopedEditorStyle::popDetached( const Pushed& pushed )
     {
         if ( pushed._varCount != 0 )
             ImGui::PopStyleVar( pushed._varCount );
@@ -1822,18 +1834,58 @@ namespace sw::editor
             ImGui::PopStyleColor( pushed._colorCount );
     }
 
-    void EditorStyleScope::push( const EditorStyleColor& color )
+    void ScopedEditorStyle::push( const EditorStyleColor& color )
     {
         ImGui::PushStyleColor( color._index, EditorColorUtil::toImVec4( color._color ) );
         ++_colorCount;
     }
 
-    void EditorStyleScope::push( const EditorStyleVar& var )
+    void ScopedEditorStyle::push( const EditorStyleVar& var )
     {
         if ( var._bVec2 != 0 )
             ImGui::PushStyleVar( var._index, ImVec2{ var._x, var._y } );
         else
             ImGui::PushStyleVar( var._index, var._x );
         ++_varCount;
+    }
+
+    // 0건 안내 기록 — `EditorWidgetStateSubsystem` 이 든다
+    void EditorWidgets::recordNoSearchResultHint( uint32 filteredFrame )
+    {
+        getInEditorScope<EditorWidgetStateSubsystem>().getSearchHintRecord()._filteredHintFrame = filteredFrame;
+    }
+
+    uint32 EditorWidgets::getFilteredNoResultHintFrame()
+    {
+        return getInEditorScope<EditorWidgetStateSubsystem>().getSearchHintRecord()._filteredHintFrame;
+    }
+
+    void EditorWidgets::recordEmptyStateIcon( uint32 windowID, uint32 frame )
+    {
+        getInEditorScope<EditorWidgetStateSubsystem>().getSearchHintRecord()._mapEmptyStateIconFrame[windowID] = frame;
+    }
+
+    uint32 EditorWidgets::getEmptyStateIconFrame( uint32 windowID )
+    {
+        const unordered_map<uint32, uint32>& mapFrame = getInEditorScope<EditorWidgetStateSubsystem>().getSearchHintRecord()._mapEmptyStateIconFrame;
+        const auto                           itFrame  = mapFrame.find( windowID );
+        return itFrame != mapFrame.end() ? itFrame->second : 0;
+    }
+
+    void EditorWidgets::recordAssetKindIcon( uint32 frame )
+    {
+        getInEditorScope<EditorWidgetStateSubsystem>().getSearchHintRecord()._assetKindIconFrame = frame;
+    }
+
+    uint32 EditorWidgets::getAssetKindIconFrame()
+    {
+        return getInEditorScope<EditorWidgetStateSubsystem>().getSearchHintRecord()._assetKindIconFrame;
+    }
+
+    const string& EditorWidgets::findNoSearchResultText( string_view filter )
+    {
+        // 필터를 서식 인자로 넘긴다. 그래서 검색어에 '{' · '%' 가 들어와도 서식으로 해석되지 않는다.
+        return getInEditorScope<EditorWidgetStateSubsystem>().getSearchHintRecord()._text.acquireByText( filter, [filter]
+        { return SW_LOCKEYFORMAT( "EdCommon", "NoMatchesForFilter", TextArgumentList().addText( "filter", filter ) ); } );
     }
 } // namespace sw::editor

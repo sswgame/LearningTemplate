@@ -39,7 +39,7 @@ namespace sw
         SpecialAttack,
         SpecialDefense,
         Speed,
-        Count
+        Count,
     };
 
     /** @brief 능력치 수입니다. */
@@ -51,7 +51,7 @@ namespace sw
     {
         Fast = 0,
         Medium,
-        Slow
+        Slow,
     };
 
     /** @brief 기술 분류입니다. 물리는 공격과 방어, 특수는 특공과 특방을 쓰고, 변화는 피해가 없습니다. */
@@ -60,7 +60,7 @@ namespace sw
     {
         Physical = 0,
         Special,
-        Status
+        Status,
     };
 
     /** @brief 상태이상입니다(한 번에 하나만 걸립니다). */
@@ -73,7 +73,7 @@ namespace sw
         Burn,      ///< 턴 끝마다 1/16 을 잃고 물리 피해가 절반이 된다
         Paralysis, ///< 스피드가 절반이 되고 25% 확률로 행동하지 못한다
         Sleep,     ///< 1~3턴 동안 행동하지 못한다
-        Freeze     ///< 행동하지 못하고, 매 턴 20% 확률로 녹는다
+        Freeze,    ///< 행동하지 못하고, 매 턴 20% 확률로 녹는다
     };
 
     /** @brief 능력 변화가 누구에게 걸리는지 나타냅니다. */
@@ -81,7 +81,7 @@ namespace sw
     enum class MonsterEffectTarget : uint8
     {
         Foe = 0,
-        Self
+        Self,
     };
 
     /** @brief 레벨에 배우는 기술 하나입니다. */
@@ -95,10 +95,7 @@ namespace sw
         PROPERTY( Min = 1, Max = MonsterCollectorCatalog::kMaxLevel )
         int32 _level{ 1 };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 특성 · 지닌 물건의 효과입니다. 발동 시점은 효과가 정합니다. */
     ENUM()
     enum class MonsterTraitEffect : uint8
@@ -107,7 +104,7 @@ namespace sw
         TypeImmunity,    ///< `type` 기술을 받지 않는다
         EnterStatChange, ///< 나설 때 서 있는 상대의 `stat` 을 `stages` 만큼 바꾼다
         EndOfRoundHeal,  ///< 라운드 끝에 최대 HP 의 1/`value` 를 회복한다
-        LowHPHeal        ///< HP 가 절반 이하가 되면 최대 HP 의 1/`value` 를 회복하고 사라진다(지닌 물건만)
+        LowHPHeal,       ///< HP 가 절반 이하가 되면 최대 HP 의 1/`value` 를 회복하고 사라진다(지닌 물건만)
     };
 
     /** @brief 특성(종이 타고남) 또는 지닌 물건(`item="true"`, 개체가 듦) 하나입니다. 둘은 같은 효과 표를 씁니다(언리얼 GameplayEffect 처럼 출처만 다르다). */
@@ -131,10 +128,7 @@ namespace sw
         PROPERTY( Name = "item" )
         bool _bItem{ false }; ///< NOLINT(sw-bool-flag): XML 칸이라 주소를 쓴다
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 종 하나입니다. */
     REFLECT()
     struct SW_KIT_API MonsterSpeciesDef
@@ -151,10 +145,10 @@ namespace sw
         vector<hashed_string>     _listEggGroup{}; ///< 알 그룹(포켓몬). 하나라도 겹치는 둘이 알을 낳고, 없으면 낳지 못한다
         vector<MonsterLearnEntry> _listLearn{};    ///< 레벨 오름차순
         vector<EvolutionDef>      _listEvolution{};
-        // 능력치 여섯 칸은 `hp,atk,…` 순서 글이라 카탈로그가 손으로 읽는다.
-        PROPERTY( HandRead, Name = "stats" )
+        // 능력치 여섯 칸은 HP · 공격 · 방어 · 특공 · 특방 · 스피드 차례다(`MonsterStat`).
+        PROPERTY( Required, Name = "stats", Min = 1 )
         int32 _arrBaseStat[kMonsterStatCount]{ 50, 50, 50, 50, 50, 50 };
-        PROPERTY( HandRead, Name = "evYield" )
+        PROPERTY( Name = "evYield", Min = 0 )
         int32 _arrEvYield[kMonsterStatCount]{ 0, 0, 0, 0, 0, 0 }; ///< 쓰러뜨린 쪽이 받는 노력치
         PROPERTY( Min = 1, Max = 255 )
         int32 _catchRate{ 45 }; ///< 1..255
@@ -167,10 +161,7 @@ namespace sw
 
         bool hasType( const hashed_string& type ) const;
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 기술 하나입니다. */
     REFLECT()
     struct MonsterMoveDef
@@ -214,10 +205,7 @@ namespace sw
 
         bool isDamaging() const { return _category != MonsterMoveCategory::Status && _power > 0; }
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 성격 하나입니다. 올리는 능력치는 ×1.1, 내리는 능력치는 ×0.9이고, 같으면 보정이 없습니다. HP 는 받지 않습니다. */
     REFLECT()
     struct SW_KIT_API MonsterNatureDef
@@ -238,10 +226,7 @@ namespace sw
         /** @brief 이 능력치의 성격 보정(%)입니다. 올리는 값 · 100 · 내리는 값 중 하나입니다. */
         int32 computePercent( MonsterStat stat ) const;
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 날씨 하나입니다. */
     REFLECT()
     struct MonsterWeatherDef
@@ -261,10 +246,7 @@ namespace sw
         PROPERTY( Min = 1 )
         int32 _turns{ 5 }; ///< 기술로 부를 때의 지속 턴
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 전투 규칙의 수치(`<Rules>`)입니다. 적지 않은 칸은 초기값이다 — 초기값은 5 세대 피해 · 급소, 3 · 4 세대 포획 · 도망 공식이다.
      * @details 정수 나눗셈의 단계마다 내림하므로 배율은 백분율 · 나누는 수로 적는다.
@@ -336,11 +318,16 @@ namespace sw
         int32 _captureRollRange{ 65536 }; ///< 흔들림마다 0 부터 이 값 미만을 굴린다
         PROPERTY( Min = 1 )
         int32 _captureShakeCount{ 4 }; ///< 모두 넘어야 잡힌다(화면에는 하나 적게 흔들린다)
-    };
-} // namespace sw
+        PROPERTY( Min = 1 )
+        int32 _strugglePower{ 50 }; ///< 쓸 수 있는 기술이 하나도 없을 때 나가는 발버둥의 위력(타입 없음 · 반드시 맞음)
+        PROPERTY( Min = 1 )
+        int32 _struggleRecoilDivisor{ 4 }; ///< 발버둥을 맞히면 쓴 쪽이 최대 HP 를 이 값으로 나눈 만큼 잃는다
 
-namespace sw
-{
+        static constexpr const utf8* kStruggleMoveID = "struggle"; ///< 전투 사건에 적는 발버둥의 이름(카탈로그의 기술이 아니다)
+        /** @brief 발버둥을 기술 정의로 만듭니다. */
+        MonsterMoveDef makeStruggleMove() const;
+    };
+
     /** @brief 조우 슬롯 하나입니다. */
     REFLECT()
     struct MonsterEncounterSlot
@@ -356,10 +343,7 @@ namespace sw
         PROPERTY( Min = 0 )
         int32 _weight{ 1 };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 조우 테이블 하나(지역 하나와 시간대 그룹)입니다. 한 지역에 시간대별로 여러 개를 둘 수 있습니다. */
     REFLECT()
     struct MonsterEncounterDef
@@ -374,10 +358,7 @@ namespace sw
         vector<hashed_string>        _listTime{}; ///< 비어 있으면 아무 때나
         vector<MonsterEncounterSlot> _listSlot{};
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief `<StatusImmunity>` 한 줄입니다. 이 타입들은 이 상태에 걸리지 않습니다. */
     REFLECT()
     struct MonsterStatusImmunityDef
@@ -389,10 +370,7 @@ namespace sw
         PROPERTY( Name = "types" )
         vector<hashed_string> _listType{};
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class MonsterCollectorCatalog
      * @brief `<MonsterCollectorCatalog>` 아래의 `<Rules>`, `<Move>`, `<Nature>`, `<Weather>`, `<StatusImmunity>`, `<Species>`(`<Learn>`, `<Evolve>`), `<Encounter>`(`<Slot>`)를 읽는 카탈로그입니다.
@@ -415,15 +393,15 @@ namespace sw
     public:
         REFLECT_BODY( DevOnly );
 
-        /** @brief 데이터 종류 이름입니다. 게임 기능이 팩의 `*.monstercollector.xml` 을 게임 범위에 건다(`GameFeatureScope::registerCatalog`). */
-        static constexpr const utf8* kDataKind = "MonsterCollectorCatalog";
+        /** @brief 데이터 종류 이름입니다. 게임 기능이 팩의 `*.monstercollector.xml` 을 게임 범위에 건다(`ScopedGameFeature::registerCatalog`). */
+        static constexpr const utf8* kDataKind = "monstercollector";
         /** @brief 이 에셋 종류의 접미사입니다(종류 표 `AssetTypeRegistry`). 타입 있는 참조 `AssetRef<MonsterCollectorCatalog>` 가 접미사로 가른다. */
         static constexpr AssetSuffix kArrAssetSuffix[] = {
             { ".monstercollector.xml", AssetSuffixRole::Plain },
         };
         /** @brief 이 에셋 종류입니다(등록은 `MonsterCollectorCatalog.cpp` 의 줄이 로더를 더한다). 팩의 `*.monstercollector.xml` 은 경로 규칙으로 가른다. */
-        static constexpr AssetTypeDef kAssetType =
-            AssetTypeDef{ kDataKind, kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} }.withPackDeclaration();
+        static constexpr AssetTypeDesc kAssetType =
+            AssetTypeDesc{ kDataKind, kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} }.withPackDeclaration();
 
         static constexpr int32       kMaxLevel        = 100;
         static constexpr const utf8* kLevelUpActivity = "levelUp"; ///< 레벨업마다 적용하는 친밀도 활동(`<Friendship>` 의 `<Activity>`)

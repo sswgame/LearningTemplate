@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 야생 동물 — 흰 색이라 모델이 정점 색에 베이크한 색이 그대로 나온다. -->
+<MaterialDef formatVersion="0" name="WildWestAnimal" _base="guid:0e23c2ee4018be638b51655cf03239d2">
+	<_properties>
+		<item name="_color" defaultValue="1.0 1.0 1.0 1.0" />
+		<item name="_roughness" defaultValue="0.8" />
+	</_properties>
+</MaterialDef>

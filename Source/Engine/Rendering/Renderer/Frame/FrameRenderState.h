@@ -26,14 +26,16 @@
 #include "Engine/Rendering/Renderer/Frame/Packet/RenderFrameSettings.h"
 #include "Engine/Rendering/Renderer/Frame/Resource/EngineConstantRing.h"
 #include "Engine/Rendering/Renderer/Frame/Resource/FrameRainOcclusion.h"
+#include "Engine/Rendering/Renderer/Frame/Resource/FrameVirtualShadow.h"
 #include "Engine/Rendering/Renderer/Frame/Resource/PathTextureSet.h"
-#include "Engine/Rendering/Renderer/Frame/Timeline/GPUFrameClock.h"
+#include "Engine/Rendering/Renderer/Frame/Timeline/GPUFrameTimer.h"
 #include "Engine/Rendering/Renderer/Frame/Timeline/GPUPassTimeline.h"
 #include "Engine/Rendering/Renderer/Frame/View/FrameViewTarget.h"
 #include "Engine/Rendering/Renderer/Frame/View/PassVisibilityReadback.h"
 #include "Engine/Rendering/Renderer/Frame/View/RenderView.h"
 #include "Engine/Rendering/Renderer/Graph/RenderGraph.h"
 #include "Engine/Rendering/Renderer/Graph/RenderGraphAliasPlan.h"
+#include "Engine/Rendering/Renderer/Hair/StrandHairRenderer.h"
 #include "Engine/Rendering/Renderer/Lighting/DeferredTileLightingPSOTable.h"
 #include "Engine/Rendering/Renderer/Lighting/FrameShadowData.h"
 #include "Engine/Rendering/Renderer/Lighting/GPULightBuffer.h"
@@ -44,6 +46,7 @@
 #include "Engine/Rendering/Renderer/Scene/GPUScene.h"
 #include "Engine/Rendering/Renderer/VFX/VFXGPUMeshReadback.h"
 #include "Engine/Rendering/Renderer/VFX/VFXParticleRenderer.h"
+#include "Engine/Rendering/Renderer/Water/WaterRippleRenderer.h"
 #include "Engine/Rendering/Visual/Component/DecalComponent.h"
 #include "Engine/System/Config/OcclusionCullingSettings.h"
 #include "Engine/World/Environment/Fog/LocalFogVolumeComponent.h"
@@ -51,8 +54,8 @@
 #include "Engine/World/Environment/Surface/SurfaceDeformBinding.h"
 #include "Engine/World/Physics/Smoke/SmokeHole.h"
 
-#include "decal_data.hlsli"
-#include "local_fog_volume_data.hlsli"
+#include "shared/sky/local_fog_volume_data.hlsli"
+#include "shared/surface/decal_data.hlsli"
 
 namespace sw
 {
@@ -181,7 +184,7 @@ namespace sw
         vector<RenderView>            _listLocalShadowCullInput{};
         uint32                        _localShadowCullSlotBase{ 0 }; ///< 점광 · 스폿 컬링 슬롯의 첫 번호
         uint32                        _localShadowCullCount{ 0 };    ///< 이번 프레임에 자기 컬링 슬롯을 가진 타일 수
-        vector<GPUSortStage>          _listScratchSortStage{};       ///< 뷰마다의 다단 정렬 단계(`FramePassRecorder::dispatchMultiPassSort`, 프레임 그래프 패스 하나가 부른다). 용량이 남는다
+        vector<GPUSortStep>           _listScratchSortStage{};       ///< 뷰마다의 다단 정렬 단계(`FramePassRecorder::dispatchMultiPassSort`, 프레임 그래프 패스 하나가 부른다). 용량이 남는다
         vector<GPUCullSlotVisibility> _listScratchCullSlot{};        ///< 슬롯마다의 패스 · 레이어를 모으는 칸(`FrameRenderer::assignCullSlotVisibility` → `GPUScene::setCullSlots`). 프레임마다 다시 채워 용량이 남는다
         /**
          * @brief 프레임 단위 패스 상태입니다. 직렬 경로에서 쓰며 병렬 패스의 시드가 됩니다.
@@ -205,7 +208,7 @@ namespace sw
         ShadowCache _shadowCache{};
         /// @brief 이번 프레임 실시간 프로브 갱신 요청입니다(패킷 경로도 여기에 받는다). 기록은 읽기만 합니다.
         vector<RealtimeProbeRequest> _listFrameRealtimeProbe{};
-        RealtimeProbeUpdater         _probeUpdater{}; ///< 실시간 프로브 갱신의 버퍼와 컴퓨트 기록(`FrameRenderer::prepareRealtimeProbes` · `FrameRecorder::dispatchRealtimeProbes`)
+        RealtimeProbeUpdater         _probeUpdater{}; ///< 실시간 프로브 갱신의 버퍼와 컴퓨트 기록(`FrameRenderer::prepareRealtimeProbes` · `dispatchRealtimeProbes`(RealtimeProbePassExecutor.cpp))
         /// @brief 이번 프레임 렌즈 플레어를 단 빛들입니다(패킷 경로가 받는다). 기록은 읽기만 합니다.
         vector<LensFlareRequest> _listFrameLensFlare{};
         /** @brief 이번 프레임의 데칼입니다(패킷 `_listDecal` — 그리는 차례). 셋업(`FrameRenderer::prepareFrameDecals`)이 텍스처를 풀어 `_listFrameDecalDraw` 를 만든다. */
@@ -226,11 +229,21 @@ namespace sw
                                      0.5f * ( MathUtil::abs( _world._13 ) + MathUtil::abs( _world._23 ) + MathUtil::abs( _world._33 ) ) };
                 return frustum.overlapsBox( center - extent, center + extent );
             }
+            /** @brief @p listFrustum(이번 프레임에 그리는 뷰들) 가운데 하나라도 `overlaps` 면 true 입니다. 어느 뷰에도 닿지 않는 데칼은 올리지도 그리지도 않는다(`FrameRenderer::prepareFrameDecals`). */
+            bool overlapsAny( const vector<Frustum>& listFrustum ) const
+            {
+                for ( const Frustum& frustum : listFrustum )
+                {
+                    if ( overlaps( frustum ) )
+                        return true;
+                }
+                return false;
+            }
         };
         static_assert( sizeof( GPUDecal ) == sizeof( shadermath::DecalData ), "GPUDecal 은 칸을 더하지 않는다 — 칸은 decal_data.hlsli 에 적는다" );
         /**
          * @brief 이번 프레임에 그릴 데칼 하나입니다. 값은 데칼 구조 버퍼(`_decalBuffer`)의 같은 번호 원소이고, Decal 패스가 텍스처가 같은 이웃끼리 인스턴스 그리기 하나로 그린다
-         *        (`FrameRecorder::executeDecalPass` — 네이티브 bindless 는 모두 하나).
+         *        (`executeDecalPass`(DecalPassExecutor.cpp) — 네이티브 bindless 는 모두 하나).
          * @details `_arrTextureSRV` 는 에뮬 백엔드가 머티리얼 텍스처 칸에 거는 SRV 이고, 네이티브 bindless 는 검사에만 쓴다.
          *          렌더 레이어는 데칼 쪽에서 거른다(유니티 URP 데칼 프로젝터가 카메라 cullingMask 로 빠지는 자리). 받는 쪽 거르기(언리얼 bReceivesDecals)는 G버퍼에 칸이 없어 아직 없다.
          */
@@ -273,16 +286,25 @@ namespace sw
         };
         vector<FrameDecalDraw> _listFrameDecalDraw{};
         vector<GPUDecal>       _listDecalUploadScratch{}; ///< 데칼 원소를 이어 올리는 자리(`FrameRenderer::prepareFrameDecals`) — 프레임마다 다시 잡지 않는다
+        vector<Frustum>        _listDecalViewScratch{};   ///< 이번 프레임에 그리는 뷰의 절두체(`prepareFrameDecals` 가 데칼을 거른다) — 프레임마다 다시 잡지 않는다
         RHIStructuredBuffer    _decalBuffer{};            ///< 이번 프레임 데칼 원소(decal.hlsl `g_SwDecals`) — 셋업이 기록 전에 한 번 올리고 Decal 패스가 읽는다(객체 빈도 데이터를 패스 상수에서 뺐다)
         /** @brief 이번 프레임의 지역 안개 볼륨입니다(패킷 `_listLocalFogVolume`). 셋업(`FrameRenderer::uploadLocalFogVolumes`)이 상한 · 화면 사각형으로 걸러 `_localFogVolumeBuffer` 에 올린다. */
         vector<LocalFogVolumeDrawData> _listFrameLocalFogVolume{};
         /** @brief 이번 프레임의 연막 구멍입니다(패킷 `_listSmokeHole`). 올릴 때 볼륨 원소 뒤에 붙인다. */
         vector<SmokeHoleDrawData> _listFrameSmokeHole{};
+        /** @brief 이번 프레임의 가닥 머리카락 그룸입니다(패킷 `_listStrandHair`). `_strandHairRenderer` 가 기록 전에 읽습니다. */
+        vector<StrandHairDrawData> _listFrameStrandHair{};
+        /// @brief 가닥 머리카락의 GPU 상태 · 시뮬레이션 · 그리기입니다(`gv_strandHair`).
+        StrandHairRenderer _strandHairRenderer{};
+        /** @brief 이번 프레임의 항적 원천입니다(패킷 `_listWaterWake`). `_waterRipple` 이 엔진 상수 시드 앞에서 읽습니다. */
+        vector<WaterWakeDrawData> _listFrameWaterWake{};
+        /// @brief 물 잔물결 층(항적 · 물거품)의 GPU 상태 · 시뮬레이션입니다(`gv_waterRipple`).
+        WaterRippleRenderer _waterRipple{};
         /** @brief 지역 안개 볼륨 구조 버퍼(volumetric_fog.hlsl `g_SwLocalFogVolumes`)의 원소 하나입니다. 칸은 셰이더와 함께 컴파일하는 local_fog_volume_data.hlsli 에 있다. */
         using GPULocalFogVolume = shadermath::LocalFogVolumeData;
         vector<GPULocalFogVolume> _listLocalFogVolumeUploadScratch{}; ///< 이번 프레임 올릴 원소(화면에 걸린 것만, 상한까지)
-        RHIStructuredBuffer       _localFogVolumeBuffer{};            ///< froxel 주입이 읽는 지역 안개 볼륨(`FrameRecorder::executeVolumetricFogPass`)
-        LensFlareSpriteBuffer     _lensFlare{};                       ///< 주 시점 렌즈 플레어 스프라이트의 버퍼(`FrameRenderer` 가 기록 전에 채우고 `FrameRecorder::executeLensFlarePass` 가 그린다)
+        RHIStructuredBuffer       _localFogVolumeBuffer{};            ///< froxel 주입이 읽는 지역 안개 볼륨(`executeVolumetricFogPass`(FogPassExecutor.cpp))
+        LensFlareSpriteBuffer     _lensFlare{};                       ///< 주 시점 렌즈 플레어 스프라이트의 버퍼(`FrameRenderer` 가 기록 전에 채우고 `executeLensFlarePass`(LensFlarePassExecutor.cpp) 가 그린다)
         vector<float4x4>          _listShadowTileView{};              ///< 이번 프레임 그림자 타일 표의 원소(`FrameShadowData::collectLocalTileViews`). 비었으면 표를 못 올렸고 그림자 패스는 타일마다 따로 그린다
         RHIStructuredBuffer       _shadowTileViews{};                 ///< 그림자 패스가 타일을 한 묶음으로 그릴 때 정점 셰이더가 읽는 표(binding.hlsli g_SwShadowTiles, `FrameRecorder::drawShadowTiles`)
         SkyGradient               _frameSkySource{};                  ///< 이번 프레임 하늘의 원본 값입니다(실시간 프로브 갱신이 하늘 SH 를 투영한다). `_bHasFrameSky` 가 0 이면 기본값
@@ -290,8 +312,9 @@ namespace sw
         TextureHandle             _skyHdriLoad{};                     ///< HDRI 하늘 텍스처의 로드 핸들입니다(참조를 쥔다). 스카이 패스가 준비된 것만 읽는다
         SurfaceDeformBinding      _surfaceDeform{};                   ///< 이번 프레임의 표면 변형 층(패킷에서 — 핸들이 참조를 쥔다). 준비된 텍스처는 모든 패스가 건다(`FrameRecorder::registerSurfaceDeformLayer`), 창은 프레임 시드(`FrameRenderer::updateEngineConstants`)
         FrameRainOcclusion        _rainOcclusion{};                   ///< 비 가림 맵(깊이 · 컬링 입력 · 강수 사본) — 씬이 켜지 않으면 비어 있다
+        FrameVirtualShadow        _virtualShadow{};                   ///< 방향광의 가상 그림자 페이지(풀 · 컬링 입력) — `gv_virtualShadowMap` 이 꺼지면 비어 있다
         MaterialGlobals           _materialGlobals{};                 ///< 이번 프레임의 전역 머티리얼 값(패킷에서) — 프레임 시드가 PassCB `g_MaterialGlobal*` 에 쓴다(`FrameRenderer::updateEngineConstants`)
-        float32                   _previousEnvironmentTime{ 0.0f };   ///< 지난번 그린 프레임의 환경 시간(`MaterialGlobals::selectPreviousEnvironmentTime`) — PassCB `g_PrevEnvironmentTime`
+        float32                   _previousEnvironmentTime{ 0.0f };   ///< 지난번 그린 프레임의 환경 시간(`MaterialGlobals::selectPreviousEnvironmentTime`) — PassCB `g_PreviousEnvironmentTime`
         /** @brief 2D 빛 쿠키 아틀라스입니다(칸 나누기 · 쿠키 텍스처 수명 · 아틀라스 렌더 타깃). */
         LightCookieAtlas _cookieAtlas{};
         /// @brief 디퍼드 조명 타일 종류마다의 PSO 입니다(셋업이 짓는다 — `FrameRenderer::createFeaturePSOs`).
@@ -315,7 +338,7 @@ namespace sw
          * @brief 프레임 하나의 GPU 시간(Shipping 포함)이고 타임스탬프 계측 스위치의 주인입니다. 자동 렌더 배율이 게임 스레드에서 읽습니다(`getLatest`).
          * @details 읽은 프레임 한 벌을 `_gpuPassTimeline` 도 받는다(쿼리는 한 벌). 타임스탬프 슬롯은 디바이스에 하나라 주 렌더러만 읽는다.
          */
-        GPUFrameClock _gpuFrameClock{};
+        GPUFrameTimer _gpuFrameClock{};
         /** @brief 렌더러 시간입니다(`executePacket` 이 그리는 프레임마다 한 번 나아가게 한다). */
         RenderFrameClock _frameClock{};
         /**
@@ -324,7 +347,7 @@ namespace sw
          */
         TemporalJitterSequence _temporalJitter{};
         /**
-         * @brief 셰이더 메시지 링(`-gv_gpuMessages`)입니다. `FramePassRecorder` 의 컴퓨트(컬링 · 모프)와 그래프의 그래픽스 패스(`FrameRecorder::bindForDraw`)가 함께 u4 로 쓴다.
+         * @brief 셰이더 메시지 링(`-gv_gpuMessages`)입니다. 모든 패스의 셰이더가 u7 로 쓴다(명령 컨텍스트가 PSO 마다 건다).
          * @details 업로드 단계가 선택을 올리고(`prepareGPUMessageControl`) `FramePassRecorder::beginFrame` 이 앞 프레임들의 기록을 로그로 내며(`poll`), 컴퓨트 뒤에 되읽기를 요청한다(`requestReadback`) — 그래픽스 패스의 기록은 다음 프레임의 사본에 실린다(누적 카운터라 잃지 않는다).
          *          꺼져 있으면 비어 있다.
          */
@@ -352,7 +375,7 @@ namespace sw
          * @brief 시간으로 구동하는 컴퓨트가 읽을 시간(초)입니다. 렌더러 시계(`_frameClock`)의 누적 시간을 스냅샷의 주기로 접은 값입니다.
          * @details 셰이더 칸이 float 라 접지 않으면 긴 실행에서 끊긴다(감사 C-12). 이 함수를 부르는 디스패치는 업로드된 스냅샷이 있을 때만 돈다.
          */
-        float32 getAnimationTime() const { return Duration::fromSeconds( _frameClock.getElapsedSeconds() ).foldInto( Duration::fromSeconds( _gpuScene.getShaderTimeRolloverSeconds() ) ).toSecondsFloat32(); }
+        float32 getAnimationTime() const { return Duration::fromSeconds( _frameClock.getElapsedSeconds() ).wrap( Duration::fromSeconds( _gpuScene.getShaderTimeRolloverSeconds() ) ).toSecondsFloat32(); }
 
     private:
         /** @brief 주 시점 하나만 든 뷰 목록입니다(처음 값). */

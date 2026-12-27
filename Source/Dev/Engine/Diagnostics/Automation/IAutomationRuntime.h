@@ -37,10 +37,7 @@ namespace sw
         AutomationResult _result{ AutomationResult::Running };              ///< 이 단계의 결과(도는 중이면 Running)
         AutomationResult _previousStageResult{ AutomationResult::Running }; ///< 바로 앞 단계의 결과(첫 단계면 Running)
     };
-} // namespace sw
 
-namespace sw
-{
     class CommandLine;
     class Engine;
     class IAutomationShutdownWatch; // 정의는 호스트 창구 `Engine/Base/Module/IDevToolsModule.h`(배포 App 도 받는다)
@@ -76,7 +73,7 @@ namespace sw
         virtual const AutomationRunStatus* findRunStatus() const = 0;
         /**
          * @brief 프로세스 종료(엔진 · 모듈 내리기)를 감시하기 시작합니다. 시나리오를 돌린 실행만 감시를 돌려주고, 아니면 nullptr 입니다.
-         * @details 종료 대기(`TaskSubsystem::waitAll` · `waitStage`)는 기한 없이 기다린다 — 교착이면 시나리오의 행 감시가 이미 내려가 ctest 시한까지 아무 판정이 없었다.
+         * @details 종료 대기(`TaskSubsystem::waitAll` · `waitTaskGroup`)는 기한 없이 기다린다 — 교착이면 시나리오의 행 감시가 이미 내려가 ctest 시한까지 아무 판정이 없었다.
          *          감시는 실행기 · 세션과 따로 산다(세션은 엔진과 함께 내려간다). 시한(`AutomationTimeLimits::kShutdownWall` × `gv_scenarioWallScale`)을 넘기면 종료 코드 12 로 끝낸다.
          *          언리얼 `FThreadHeartBeat` 도 엔진 종료 끝까지 돈다.
          */

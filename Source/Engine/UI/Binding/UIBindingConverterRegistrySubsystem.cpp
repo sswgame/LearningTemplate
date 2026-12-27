@@ -14,7 +14,7 @@ namespace sw
 {
     namespace
     {
-        struct UIBindingConverterRegistryInternal
+        struct UIBindingConverterRegistrySubsystemInternal
         {
             /** @brief 비율 → 백분율 배수입니다(Percent 변환기). */
             static constexpr float64 kPercentScale = 100.0;
@@ -65,10 +65,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     UIBindingConverterRegistrySubsystem::UIBindingConverterRegistrySubsystem()
         : _registry{ kSubsystemName, RegistrationOrder::Insertion, TextCase::IgnoreCase }
     {
@@ -77,13 +74,13 @@ namespace sw
 
     void UIBindingConverterRegistrySubsystem::registerEngineConverters()
     {
-        using Internal                                = UIBindingConverterRegistryInternal;
+        using Internal                                = UIBindingConverterRegistrySubsystemInternal;
         const UIBindingConverter arrEngineConverter[] = {
-            UIBindingConverter{ "Percent",  &Internal::convertPercent, ReflectBuiltinClass::Number, ReflectBuiltinClass::Text},
-            UIBindingConverter{  "Invert",   &Internal::convertInvert,   ReflectBuiltinClass::Bool, ReflectBuiltinClass::Bool},
-            UIBindingConverter{"NotEmpty", &Internal::convertNotEmpty,   ReflectBuiltinClass::Text, ReflectBuiltinClass::Bool},
-            UIBindingConverter{  "IsZero",   &Internal::convertIsZero, ReflectBuiltinClass::Number, ReflectBuiltinClass::Bool},
-            UIBindingConverter{ "Seconds",  &Internal::convertSeconds, ReflectBuiltinClass::Number, ReflectBuiltinClass::Text},
+            UIBindingConverter{ "Percent",  &Internal::convertPercent, ReflectBuiltinKind::Number, ReflectBuiltinKind::Text},
+            UIBindingConverter{  "Invert",   &Internal::convertInvert,   ReflectBuiltinKind::Bool, ReflectBuiltinKind::Bool},
+            UIBindingConverter{"NotEmpty", &Internal::convertNotEmpty,   ReflectBuiltinKind::Text, ReflectBuiltinKind::Bool},
+            UIBindingConverter{  "IsZero",   &Internal::convertIsZero, ReflectBuiltinKind::Number, ReflectBuiltinKind::Bool},
+            UIBindingConverter{ "Seconds",  &Internal::convertSeconds, ReflectBuiltinKind::Number, ReflectBuiltinKind::Text},
         };
         for ( const UIBindingConverter& converter : arrEngineConverter )
         {
@@ -101,10 +98,7 @@ namespace sw
         const UIBindingConverter* pConverter = _registry.findByName( name.view() );
         return ( pConverter != nullptr && pConverter->_pConvert != nullptr ) ? pConverter : nullptr; // 함수 없이 올린 변환기는 없는 것으로 본다
     }
-} // namespace sw
 
-namespace sw
-{
     // 화면 스택(`UISubsystem`)이 변환기 표에 의존한다.
     SW_ENGINE_SUBSYSTEM_SLOT( UIBindingConverterRegistrySubsystem );
     SW_ENGINE_SUBSYSTEM( UIBindingConverterRegistrySubsystem, Startup, engine::kDefaultSubsystemFactory );

@@ -25,10 +25,7 @@ namespace sw
         Box = 0,  ///< `_halfExtents` 상자(오브젝트 회전을 따른다)
         Cylinder, ///< 반지름 `_halfExtents.x`, 반 높이 `_halfExtents.y` 의 세운 원기둥(팔각형으로 뚫는다)
     };
-} // namespace sw
 
-namespace sw
-{
     class SceneComponent;
     class SceneNavigationSubsystem;
 
@@ -42,7 +39,7 @@ namespace sw
         explicit NavMeshObstacleComponent( GameObject& owner );
         ~NavMeshObstacleComponent() override = default;
 
-        void onPropertyChanged( hashed_string propertyName ) override;
+        void onPropertyChanged( PropertyName propertyName ) override;
 
         /** @brief 지금 오브젝트 자세의 뚫는 부피입니다(로컬 월드). 오브젝트가 없으면 false 입니다. */
         [[nodiscard]] bool makeVolume( NavConvexVolume& outVolume ) const;

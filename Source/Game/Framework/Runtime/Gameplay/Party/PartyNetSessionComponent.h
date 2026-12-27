@@ -11,7 +11,9 @@
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Math/Math.h"
-#include "Core/Serialization/BitWriter.h"
+
+#include "Engine/Base/EngineConstants.h"
+#include "Engine/Net/Network/NetMessageBodyCodec.h"
 
 #include "Game/Framework/Runtime/Base/Network/NetSessionComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Party/CoopGroupComponent.h"
@@ -27,58 +29,112 @@ namespace sw
 {
     class INetPeers;
 
-    /** @brief 받은 편성 요청입니다. 일원 id 는 아직 글이다. */
-    struct SW_GAME_API PartyNetCommand
+    /** @brief 편성 본문의 상한입니다. 본문 칸 선언(`PROPERTY( MaxCount )`)이 씁니다. */
+    struct PartyNetLimit
     {
-        PartyCommandKind _kind{ PartyCommandKind::Count };
-        bool             _bValue{ false };
-        string           _memberName{};
-        float3           _point{};
+        static constexpr uint32 kMaxMark       = 64; ///< 상태 하나에 싣는 표식 수
+        static constexpr uint32 kMaxMember     = 32; ///< 자리 하나의 일원 수
+        static constexpr uint32 kMaxNameLength = 64; ///< 일원 id 글의 바이트
+    };
 
-        static void write( BitWriter& writer, const PartyCommand& command );
-        /** @brief 요청 본문을 읽습니다. 모르는 종류 · 긴 이름 · 유한하지 않은 좌표 · 남는 비트는 false 입니다. */
-        [[nodiscard]] static bool read( BitReader& reader, PartyNetCommand& outCommand );
+    /** @brief 편성 요청 본문입니다. 일원 id 는 아직 글이다. */
+    REFLECT()
+    struct PartyNetCommand
+    {
+        REFLECT_BODY();
+
+        PROPERTY()
+        PartyCommandKind _kind{ PartyCommandKind::Recruit };
+        PROPERTY()
+        bool _bValue{ false };
+        PROPERTY( MaxCount = PartyNetLimit::kMaxNameLength )
+        string _memberName{};
+        PROPERTY()
+        float3 _point{};
+    };
+
+    /** @brief 일원 하나(선 위의 꼴)입니다. */
+    REFLECT()
+    struct PartyNetMember
+    {
+        REFLECT_BODY();
+
+        PROPERTY( MaxCount = PartyNetLimit::kMaxNameLength )
+        string _name{};
+        PROPERTY()
+        PartyOrder _order{ PartyOrder::Follow };
+        PROPERTY()
+        bool _bActive{ false };
+        PROPERTY()
+        bool _bPosted{ false };
+        PROPERTY()
+        float3 _post{};
+
+        bool operator==( const PartyNetMember& other ) const
+        {
+            const bool bSameFlags = _order == other._order && _bActive == other._bActive && _bPosted == other._bPosted;
+            const bool bSamePost  = _post._x == other._post._x && _post._y == other._post._y && _post._z == other._post._z;
+            return bSameFlags && bSamePost && _name == other._name;
+        }
     };
 
     /** @brief 자리 하나의 일원 목록(선 위의 꼴)입니다. */
-    struct SW_GAME_API PartyNetSeat
+    REFLECT()
+    struct PartyNetSeat
     {
-        struct Member
-        {
-            string     _name{};
-            PartyOrder _order{ PartyOrder::Follow };
-            bool       _bActive{ false };
-            bool       _bPosted{ false };
-            float3     _post{};
+        REFLECT_BODY();
 
-            bool operator==( const Member& other ) const;
-        };
-
-        vector<Member> _listMember{};
+        PROPERTY( MaxCount = PartyNetLimit::kMaxMember )
+        vector<PartyNetMember> _listMember{};
 
         bool operator==( const PartyNetSeat& other ) const { return _listMember == other._listMember; }
-
-        /** @brief 상태 본문을 씁니다. @p ownSeat 는 받는 연결이 앉은 자리입니다. */
-        static void               write( BitWriter& writer, uint32 ownSeat, const vector<PartyNetSeat>& listSeat );
-        [[nodiscard]] static bool read( BitReader& reader, uint32& outOwnSeat, vector<PartyNetSeat>& outListSeat );
     };
 
-    /** @brief 편성 복제의 메시지 표 · 본문입니다. */
+    /** @brief 편성 상태 본문입니다. */
+    REFLECT()
+    struct PartyStateBody
+    {
+        REFLECT_BODY();
+
+        PROPERTY()
+        uint32 _ownSeat{ 0 }; ///< 받는 연결이 앉은 자리. 자리 수를 넘으면 받는 쪽이 거절한다
+        PROPERTY( MaxCount = CoopGroupComponent::kMaxSeat )
+        vector<PartyNetSeat> _listSeat{};
+    };
+
+    /** @brief 선 위의 표식 하나이고 표식 요청 본문입니다. 핸들은 월드마다 달라 대상은 복제 id(번호가 없으면 0 — 자리만 간다)로 싣습니다. */
+    REFLECT()
+    struct PartyNetMark
+    {
+        REFLECT_BODY();
+
+        PROPERTY()
+        float3 _position{}; ///< 절대 자리
+        PROPERTY()
+        NetObjectID _targetID{ 0 };
+        PROPERTY()
+        PingKind _kind{ PingKind::Enemy };
+    };
+
+    /** @brief 표식 상태 본문입니다. */
+    REFLECT()
+    struct PartyMarkStateBody
+    {
+        REFLECT_BODY();
+
+        PROPERTY( MaxCount = PartyNetLimit::kMaxMark )
+        vector<PartyNetMark> _listMark{};
+    };
+
+    /** @brief 편성 복제의 메시지 표입니다. */
     struct PartyNetMessage
     {
         static constexpr uint8 kRangeBase = NetMessageRange::kParty;
-        using Command                     = NetLimitedMessageDesc<NetMessageDesc<0, NetMessageDirection::ToServer, NetChannelKind::ReliableOrdered>, NetRequestLimit::kCommand>;
-        using State                       = NetMessageDesc<1, NetMessageDirection::ToClient, NetChannelKind::ReliableOrdered>;
-        using MarkRequest                 = NetLimitedMessageDesc<NetMessageDesc<2, NetMessageDirection::ToServer, NetChannelKind::ReliableOrdered>, NetRequestLimit::kCommand>;
-        using MarkState                   = NetMessageDesc<3, NetMessageDirection::ToClient, NetChannelKind::ReliableOrdered>; ///< 자리에 앉은 연결에만 보낸다(팀만 본다)
+        using Command                     = NetLimitedMessageDesc<NetMessageBodyDesc<0, NetMessageDirection::ToServer, NetChannelKind::ReliableOrdered, PartyNetCommand>, NetRequestLimit::kCommand>;
+        using State                       = NetMessageBodyDesc<1, NetMessageDirection::ToClient, NetChannelKind::ReliableOrdered, PartyStateBody>;
+        using MarkRequest                 = NetLimitedMessageDesc<NetMessageBodyDesc<2, NetMessageDirection::ToServer, NetChannelKind::ReliableOrdered, PartyNetMark>, NetRequestLimit::kCommand>;
+        using MarkState                   = NetMessageBodyDesc<3, NetMessageDirection::ToClient, NetChannelKind::ReliableOrdered, PartyMarkStateBody>; ///< 자리에 앉은 연결에만 보낸다(팀만 본다)
         using Table                       = NetWorldMessageTable<kRangeBase, Command, State, MarkRequest, MarkState>;
-
-        static constexpr uint32 kMaxMark       = 64; ///< 상태 하나에 싣는 표식 수
-        static constexpr int32  kMarkKindBits  = 3;
-        static constexpr uint32 kMaxMember     = 32;
-        static constexpr int32  kMaxNameLength = 64;
-        static constexpr int32  kKindBits      = 3;
-        static constexpr int32  kOrderBits     = 2;
     };
 
     /** @brief 서버 쪽 — 들어오고 나간 연결과 요청을 쌓고, `update` 가 협동 파티에 적용하고 상태를 보냅니다. */
@@ -93,8 +149,8 @@ namespace sw
         /** @brief 쌓인 사건을 @p group 에 적용하고, 바뀌었으면 월드의 모두에게, 새로 들어온 연결에는 늘 상태를 보냅니다(게임 스레드, 틱 밖). */
         void update( CoopGroupComponent& group );
 
-        NetHandleResult receive( PartyNetMessage::Command, const NetMessageContext& context, BitReader& body );
-        NetHandleResult receive( PartyNetMessage::MarkRequest, const NetMessageContext& context, BitReader& body );
+        NetHandleResult receive( PartyNetMessage::Command, const NetMessageContext& context, const PartyNetCommand& body );
+        NetHandleResult receive( PartyNetMessage::MarkRequest, const NetMessageContext& context, const PartyNetMark& body );
         void            onPeerEnteredWorld( int32 connectionID ) override;
         void            onPeerLeftWorld( int32 connectionID ) override;
 
@@ -104,12 +160,12 @@ namespace sw
             Entered = 0,
             Left,
             Command,
-            Mark
+            Mark,
         };
 
         struct Event
         {
-            CoopMark        _mark{};
+            PartyNetMark    _mark{};
             PartyNetCommand _command{};
             int32           _connectionID{ 0 };
             EventKind       _kind{ EventKind::Command };
@@ -121,7 +177,7 @@ namespace sw
         vector<Event>        _listEvent;
         vector<PartyNetSeat> _listSent; ///< 마지막으로 보낸 상태
         vector<int32>        _listJoining;
-        vector<CoopMark>     _listSentMark;
+        vector<CoopPing>     _listSentMark;
         NetMessageWriter     _writer;
         INetPeers*           _pPeers;
     };
@@ -136,15 +192,15 @@ namespace sw
         /** @brief 받은 상태를 @p group 의 자리 편성에 입히고, 자리 편성에 쌓인 요청을 보냅니다(게임 스레드, 틱 밖). 자리 0 의 플레이어 오브젝트가 이 기계의 플레이어라, 내 자리의 목록과 바꿔 입힙니다. */
         void update( CoopGroupComponent& group );
 
-        NetHandleResult receive( PartyNetMessage::State, const NetMessageContext& context, BitReader& body );
-        NetHandleResult receive( PartyNetMessage::MarkState, const NetMessageContext& context, BitReader& body );
+        NetHandleResult receive( PartyNetMessage::State, const NetMessageContext& context, const PartyStateBody& body );
+        NetHandleResult receive( PartyNetMessage::MarkState, const NetMessageContext& context, const PartyMarkStateBody& body );
         void            onWorldOpened( uint32 generation ) override;
 
     private:
         vector<PartyNetSeat> _listSeat;
         vector<PartyCommand> _listCommand;
-        vector<CoopMark>     _listMark;
-        vector<CoopMark>     _listOutgoingMark;
+        vector<PartyNetMark> _listMark;
+        vector<CoopPing>     _listOutgoingMark;
         NetMessageWriter     _writer;
         INetPeers*           _pPeers;
         uint32               _ownSeat;
@@ -168,7 +224,7 @@ namespace sw
         ~PartyNetSessionComponent() override = default;
 
     protected:
-        void onNetSessionBegin( const NetLinkValue& link, GameObjectManager& manager, const SceneIterationKey& key ) override;
+        void onNetSessionBegin( const SceneNetContext& link, GameObjectManager& manager, const SceneIterationKey& key ) override;
         void updateNetSession( GameObjectManager& manager ) override;
 
     private:

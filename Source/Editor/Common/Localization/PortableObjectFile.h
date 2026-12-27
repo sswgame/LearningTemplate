@@ -37,10 +37,7 @@ namespace sw
         vector<string> _listReference;        ///< `#:`
         bool           _bFuzzy{ false };
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class PortableObjectFile
      * @brief PO 파일 하나를 읽고 씁니다(UTF-8, msgid_plural 없음).

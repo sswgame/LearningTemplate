@@ -40,10 +40,7 @@ namespace sw
         const LocalizationSubsystem* _pLocalization{ nullptr };
         bool                         _bNavigationMode{ SW_FALSE }; ///< 탐색 방식이면 포커스 테두리(`:focus-visible`)를 보입니다(미리보기의 탐색 흉내).
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class UIOffscreenScreensSubsystem
      * @brief 오프스크린 화면 목록입니다(엔진 범위 서브시스템 `UIOffscreenScreensSubsystem`, 에디터는 `editor::findSubsystem<UIOffscreenScreensSubsystem>()`). 입력과 포커스가 없고,
@@ -63,7 +60,7 @@ namespace sw
 
         // Subsystem — 화면 스택(문서 생성 · 다시 맞추기 · 컨텍스트)에 의존한다. 종료는 화면을 모두 지운다.
         /** @brief 서브시스템 이름입니다. */
-        SW_SUBSYSTEM_NAME( "UIOffscreenScreensSubsystem" );
+        SW_SUBSYSTEM_NAME( "UIOffscreenScreensSubsystem", MemoryTag::UI );
         SubsystemInitResult     initializeSubsystem() override;
         void                    shutdownSubsystem() override;
         span<const utf8* const> getSubsystemDependencies() const override;

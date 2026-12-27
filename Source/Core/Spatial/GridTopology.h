@@ -159,17 +159,14 @@ namespace sw
             int32 height = _height;
             io.value( width );
             io.value( height );
-            if ( io.isReading() && io.check( isValidSize( width, height ) ) )
+            if ( io.isReading() && io.validate( isValidSize( width, height ) ) )
             {
                 _width  = width;
                 _height = height;
             }
         }
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class GridSearchScratch
      * @brief 셀 번호 위의 너비 우선 탐색과 "한 번만" 표시에 쓰는 스크래치입니다. 호출마다 W × H 를 새로 잡거나 지우지 않습니다.

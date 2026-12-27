@@ -9,7 +9,7 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/Math/VectorMath.h"
 
-#include "binding/binding_slots.hlsli"
+#include "shared/binding/binding_slots.hlsli"
 
 #include "Foundation/Reflection/ReflectionEnumMacros.h"
 
@@ -147,7 +147,7 @@ namespace sw
     ENUM()
     enum class MeshVertexFormat : uint8
     {
-        Packed,        ///< 노멀 · 탄젠트 snorm8x4, UV float2, 색 float4(32 B). 노멀 · 탄젠트가 단위 벡터인 일반 메시
+        Packed,        ///< 노멀 · 탄젠트 snorm8x4, UV float2, 색 half4(24 B). 노멀 · 탄젠트가 단위 벡터인 일반 메시
         HighPrecision, ///< 노멀 float3, UV float2, 색 float4, 탄젠트 float4(52 B). 색 · 탄젠트 칸에 단위 벡터가 아닌 데이터를 싣는 메시(지형 형태 변환) — 언리얼의 고정밀 탄젠트 옵션 자리
         Count,
     };

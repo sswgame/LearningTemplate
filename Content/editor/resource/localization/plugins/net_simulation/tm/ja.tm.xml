@@ -1,0 +1,14 @@
+<TranslationMemory culture="ja">
+	<entries>
+		<entry source="Clients" text="クライアント" />
+		<entry source="Game" text="ゲーム" />
+		<entry source="No in-process game is registered (NetSimulationGameRegistry) - only games with a kit session (INetSimulationSession) can run here."
+		       text="インプロセスゲームが登録されていません(NetSimulationGameRegistry) — キットセッション(INetSimulationSession)のあるゲームだけがここで動きます。" />
+		<entry source="Start in process" text="インプロセスで開始" />
+		<entry source="Stop" text="停止" />
+		<entry source="tick {tick}  input focus: world {inputFocus}"
+		       text="ティック {tick}  入力フォーカス: ワールド {inputFocus}" />
+		<entry source="{focused}Client {worldIndex}" text="{focused}クライアント {worldIndex}" />
+		<entry source="{focused}Server" text="{focused}サーバー" />
+	</entries>
+</TranslationMemory>

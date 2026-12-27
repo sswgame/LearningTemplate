@@ -8,8 +8,8 @@
 #include "Core/Base/Duration.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Base/atomic.h"
 #include "Core/Base/expected.h"
-#include "Core/Concurrency/atomic.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/Container/LRUCache.h"
 #include "Core/Container/string.h"
@@ -41,8 +41,8 @@ namespace sw
      */
     struct SW_API AudioClipData
     {
-        /** @brief 소리 에셋 종류입니다(정의는 `AudioClipAssetKind` — 오디오 헤더 없이 접미사 · 코덱을 읽는 곳이 있다. 등록은 `AudioClipData.cpp` 의 `SW_ASSET_TYPE`). */
-        static constexpr const AssetTypeDef& kAssetType = AudioClipAssetKind::kAssetType;
+        /** @brief 소리 에셋 종류입니다(정의는 `AudioClipAssetType` — 오디오 헤더 없이 접미사 · 코덱을 읽는 곳이 있다. 등록은 `AudioClipData.cpp` 의 `SW_ASSET_TYPE`). */
+        static constexpr const AssetTypeDesc& kAssetType = AudioClipAssetType::kAssetType;
 
         vector<float32>                     _listSample;        ///< 채널 교차 샘플([-1, 1]). 스트리밍 클립은 비어 있다.
         shared_ptr<const AudioStreamSource> _pStream{};         ///< 스트리밍 클립의 압축 바이트다(통째로 푼 클립은 nullptr).
@@ -70,10 +70,7 @@ namespace sw
         /** @brief 이 클립이 메모리에 든 바이트입니다(푼 샘플 · 스트리밍 압축 바이트 · 그래프 소스 샘플). 캐시 예산이 센다. */
         size_t getByteCount() const;
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 공통 디코더가 다루지 않는 형식(MP3 등)을 디코드하는 백엔드 함수입니다. @p path 는 에셋 상대 경로이거나 절대 경로입니다. */
     using AudioFallbackDecodeFunction = bool ( * )( const AssetID& assetID, AudioPCM& outPCM );
 
@@ -107,6 +104,8 @@ namespace sw
 
         /** @brief 스트리밍 기준의 기본값(초)입니다. 48 kHz 스테레오 float 로 풀면 약 7.7 MB 에 해당합니다. */
         static constexpr Duration kDefaultStreamMinSeconds = Duration::fromSeconds( 20 );
+        /** @brief 푼 클립과 엔트리를 세는 용도입니다. 요청 · 디코드 · 넣기가 이 태그 구간에서 돈다 — 소리를 처음 튼 쪽(게임 · 핫 리로드)의 용도로 잡히지 않는다. */
+        static constexpr MemoryTag kMemoryTag = MemoryTag::Audio;
 
         /** @brief 준비된 클립입니다. 아직 없거나 실패했으면 nullptr 입니다. 디코드하지 않습니다. */
         shared_ptr<const AudioClipData> findClip( const hashed_string& path ) const;

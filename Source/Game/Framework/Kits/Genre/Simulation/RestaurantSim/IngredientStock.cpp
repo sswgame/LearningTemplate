@@ -27,10 +27,7 @@ namespace sw
             static bool isEmptyBatch( const IngredientBatch& batch ) { return batch._count <= 0; }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     IngredientStock::IngredientStock()
         : _pInventory{ nullptr }
     {

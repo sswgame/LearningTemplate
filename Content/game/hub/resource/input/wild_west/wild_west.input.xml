@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  서부 평원(maps/prairie)의 입력 차이 — Hub 묶음(*.gamesettings.xml 의 <inputMap> 줄) 위에 얹힌다.
+  기수 폰과 말 폰이 같은 액션 이름을 의도 버튼으로 쓴다 — 걸을 때는 Interact 가 타기, 탔을 때는 내리기다. Sprint 는 말의 질주다. 기수 · 말 폰은 점프 버튼이 없다.
+-->
+<InputMap>
+	<action name="West.Whistle" layer="Gameplay" trigger="Pressed">
+		<bind source="Key" code="F"/>
+	</action>
+	<action name="West.Use" layer="Gameplay" trigger="Pressed">
+		<bind source="Key" code="G"/>
+	</action>
+	<!-- 데드아이: 한 번 누르면 켜고(월드 시간이 느려지고 행동 버튼이 사냥감을 표시한다) 다시 누르면 표시한 사냥감을 쏜다. 걸을 때만 쓴다(기수 폰의 버튼). -->
+	<action name="West.SlowAim" layer="Gameplay" trigger="Pressed">
+		<bind source="Key" code="Q"/>
+	</action>
+	<!-- 말 돌보기: 곁의 말(탔으면 탄 말)이 겁먹었으면 달래고, 아니면 솔질하고(손질 대기가 지난 뒤, 타지 않았을 때), 아니면 먹인다(코어가 비었을 때). 기수 폰과 말 폰의 버튼이라 타고 있어도 쓴다. -->
+	<action name="West.Care" layer="Gameplay" trigger="Pressed">
+		<bind source="Key" code="H"/>
+	</action>
+	<!-- 주인공 전환(GTA V 의 캐릭터 전환): 걸을 때만. 수배 · 갇힘 · 데드아이 중이거나 치르지 않은 장바구니가 있으면 안 된다. -->
+	<action name="West.Switch" layer="Gameplay" trigger="Pressed">
+		<bind source="Key" code="X"/>
+	</action>
+	<!-- 교배: 탄 말(또는 곁의 말)과 그 곁의 다른 말이 유대 단계와 교배 횟수를 갖추면 탄 말이 새끼가 된다. -->
+	<action name="West.Breed" layer="Gameplay" trigger="Pressed">
+		<bind source="Key" code="Z"/>
+	</action>
+	<!-- 들기 · 내려놓기(기수의 GrabberComponent). E 는 공통 Interact(타기)라 겹치지 않게 따로 둔다 — 하프라이프 2 처럼 한 키로 들고 다시 눌러 놓는다. -->
+	<action name="West.Carry" layer="Gameplay" trigger="Pressed">
+		<bind source="Key" code="R"/>
+	</action>
+	<!-- 말 걸기 · 놀리기 · 달래기 · 도발: 곁의 사람에게 한다(기수 폰의 버튼). -->
+	<action name="West.Greet" layer="Gameplay" trigger="Pressed">
+		<bind source="Key" code="N"/>
+	</action>
+	<action name="West.Taunt" layer="Gameplay" trigger="Pressed">
+		<bind source="Key" code="K"/>
+	</action>
+	<action name="West.Calm" layer="Gameplay" trigger="Pressed">
+		<bind source="Key" code="M"/>
+	</action>
+	<action name="West.Provoke" layer="Gameplay" trigger="Pressed">
+		<bind source="Key" code="B"/>
+	</action>
+</InputMap>

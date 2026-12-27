@@ -28,10 +28,7 @@ namespace sw
     public:
         void shape( const IFontRasterizer& rasterizer, const ShapingRun& run, vector<ShapedGlyph>& inoutListGlyph ) const override;
     };
-} // namespace sw
 
-namespace sw
-{
     unique_ptr<ITextShaper> ITextShaper::createDefault()
     {
 #if defined( SW_TEXT_COMPLEX_SHAPING )
@@ -67,7 +64,7 @@ namespace sw
             glyph._cluster                    = run._byteOffset + static_cast<uint32>( clusterOffset );
             glyph._codepoint                  = codepoint;
             GlyphMetrics metrics{};
-            if ( rasterizer.findGlyphMetrics( run._face, glyph._glyphIndex, metrics ) )
+            if ( rasterizer.tryGetGlyphMetrics( run._face, glyph._glyphIndex, metrics ) )
                 glyph._advance = metrics._advance;
             // 커닝 쌍은 눈에 보이는 (왼쪽, 오른쪽)이고 왼쪽 글리프의 전진에 더한다. RTL 런은 배치가 뒤집어 두므로 지금 글리프가 앞 글리프의 왼쪽에 선다.
             const bool bKerns = bHasPrevious && previousGlyph != 0 && glyph._glyphIndex != 0;

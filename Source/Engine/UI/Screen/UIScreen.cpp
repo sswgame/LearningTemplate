@@ -28,7 +28,7 @@ namespace sw
         , _styleResolver{}
         , _bindingManager{}
         , _animationPlayer{ _tree }
-        , _pUISystem{ nullptr }
+        , _pUISubsystem{ nullptr }
         , _handle{ kInvalidUIScreenHandle }
         , _lastFocused{ kInvalidWidgetID }
         , _pushOrder{ 0 }
@@ -54,16 +54,16 @@ namespace sw
 
     const Widget* UIScreen::findFocusedWidget() const
     {
-        if ( _pUISystem == nullptr )
+        if ( _pUISubsystem == nullptr )
             return nullptr;
-        const UIFocusManager& focus = _pUISystem->getInputRouter().getFocusManager();
-        return focus.getFocusedTree() == &_tree ? _tree.findWidgetByID( focus.getFocusedWidget() ) : nullptr;
+        const UIFocusManager& focus = _pUISubsystem->getInputRouter().getFocusManager();
+        return focus.findFocusedTree() == &_tree ? _tree.findWidgetByID( focus.getFocusedWidget() ) : nullptr;
     }
 
     void UIScreen::close()
     {
-        if ( _pUISystem != nullptr )
-            _pUISystem->closeScreen( _handle );
+        if ( _pUISubsystem != nullptr )
+            _pUISubsystem->closeScreen( _handle );
         else
             markClosing();
     }
@@ -151,11 +151,11 @@ namespace sw
     {
         if ( command.empty() )
             return;
-        const bool bHandled = onCommand( command, source ) || ( _pUISystem != nullptr && engine::getSubsystem<UIGlobalCommandRegistrySubsystem>().tryExecute( command, source ) );
+        const bool bHandled = onCommand( command, source ) || ( _pUISubsystem != nullptr && engine::getSubsystem<UIGlobalCommandRegistrySubsystem>().tryExecute( command, source ) );
         if ( bHandled )
             return;
         const utf8* pOrigin = _documentPath.empty() ? "built in code" : _documentPath.c_str();
-        if ( _pUISystem != nullptr ) // 스택 밖 화면(미리보기 · 개발 화면)은 명령을 받을 게임 코드가 없다
+        if ( _pUISubsystem != nullptr ) // 스택 밖 화면(미리보기 · 개발 화면)은 명령을 받을 게임 코드가 없다
             SW_LOG_WARNING_ID( "UIScreen.CommandWidgetNotHandled", "[UI] Command '%#' from widget '%#' is not handled by screen %# (%#)", command.c_str(), source.getName().c_str(), _handle.getValue(), pOrigin );
         else
             SW_LOG_INFO_ID( "UI.CommandNotWired", "[UI] Command '%#' from widget '%#' is not wired in this preview (%#)", command.c_str(), source.getName().c_str(), pOrigin );

@@ -21,25 +21,19 @@ namespace sw
         Right,
         Next,
         Previous,
-        Count ///< 방향 수(방향 표 크기)
+        Count, ///< 방향 수(방향 표 크기)
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 한 방향의 규칙입니다(언리얼 EUINavigationRule). */
     ENUM()
     enum class UINavigationRule : uint8
     {
-        Escape,  ///< 여기서 정하지 않고 조상에게 넘깁니다(기본).
-        Stop,    ///< 이 위젯(패널이면 그 안)에서만 찾고, 없으면 그 자리에 멈춥니다.
-        Wrap,    ///< 이 패널 안에서 찾고, 없으면 반대쪽 끝으로 돕니다.
-        Explicit ///< 이름으로 정한 위젯으로 갑니다(Godot 의 focus_neighbor). 받을 수 없으면 다음 규칙을 따릅니다.
+        Escape,   ///< 여기서 정하지 않고 조상에게 넘깁니다(기본).
+        Stop,     ///< 이 위젯(패널이면 그 안)에서만 찾고, 없으면 그 자리에 멈춥니다.
+        Wrap,     ///< 이 패널 안에서 찾고, 없으면 반대쪽 끝으로 돕니다.
+        Explicit, ///< 이름으로 정한 위젯으로 갑니다(Godot 의 focus_neighbor). 받을 수 없으면 다음 규칙을 따릅니다.
     };
-} // namespace sw
 
-namespace sw
-{
     /** @struct WidgetNavigationEntry @brief 한 방향의 규칙과 명시 이웃입니다. */
     REFLECT()
     struct SW_API WidgetNavigationEntry
@@ -51,10 +45,7 @@ namespace sw
         PROPERTY( DisplayName = "Target", Tooltip = "Widget name for the Explicit rule" )
         hashed_string _target{};
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @struct WidgetNavigation
      * @brief 이 위젯(패널이면 그 안)에서 방향마다 포커스가 어디로 가는지를 정한 규칙입니다. 모두 Escape 면 공간 탐색이 화면 전체에서 고릅니다.

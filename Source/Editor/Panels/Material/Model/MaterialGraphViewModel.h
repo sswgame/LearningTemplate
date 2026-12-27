@@ -2,7 +2,7 @@
  * @file MaterialGraphViewModel.h
  * @brief 머티리얼 그래프 창의 모델 — 고치는 그래프 사본, 고른 노드, 핀 표, 잇기 · 넣기 · 지우기 · 값 고치기, 컴파일 문제, 미리보기 생성물, 저장. ImGui 를 모릅니다.
  * @details 패널(`MaterialGraphPanel`)은 캔버스와 인스펙터를 그리고 캔버스가 낸 id 를 넘기기만 한다 — 소리 그래프 창(`AudioGraphViewModel`)과 같은 선이다. 연결의 기준은 받는 노드의 `_listLink` 이고 캔버스 링크는 그것을 그린 것이다.
- *          미리보기는 머티리얼 창의 미리보기 구(`MaterialViewModel`)를 그대로 쓴다. 저장 전 편집은 작업 도메인(`scratch`)에 생성해 콘텐츠를 건드리지 않는다(`MaterialGraphGeneratedPaths::makePreviewPaths`).
+ *          미리보기는 머티리얼 창의 미리보기 구(`MaterialViewModel`)를 그대로 쓴다. 저장 전 편집은 작업 도메인(`scratch`)에 생성해 콘텐츠를 건드리지 않는다(`MaterialGraphCooker::makePreviewPaths`).
  */
 #pragma once
 #include "Core/Base/TypeAliases.h"
@@ -124,9 +124,9 @@ namespace sw::editor
         // 3) 인스펙터
         // ------------------------------------------------------------------------------
         [[nodiscard]] int32 getSelectedNode() const { return _selectedNode.get(); }
-        /** @brief 값 글입니다. 적지 않았으면 @p defaultText 입니다. */
+        /** @brief 보일 값 글입니다. 적지 않았으면 @p defaultText 입니다. 에셋 설정(`MaterialGraphValueKind::Asset`)은 `guid:` 를 지금 경로로 풀어 보이고, 풀 수 없으면 적힌 글 그대로입니다(컴파일이 문제로 알린다). */
         [[nodiscard]] string readValue( uint32 nodeIndex, string_view name, string_view defaultText ) const;
-        /** @brief 노드의 값을 고칩니다. */
+        /** @brief 노드의 값을 고칩니다. 에셋 설정은 경로를 받아 정체성 참조(`guid:<32자>`)로 적습니다. */
         void setValue( uint32 nodeIndex, string_view name, string_view text );
         /** @brief 노드의 에셋을 고칩니다(텍스처 기본값 · 하위 그래프). 핀이 달라질 수 있어 핀 표를 다시 만든다. */
         void setAssetPath( uint32 nodeIndex, string_view path );
@@ -145,8 +145,13 @@ namespace sw::editor
         void refreshCompile( string_view documentPath );
         /** @brief 새 미리보기 씬에 구를 놓습니다. */
         void populatePreview( Scene& scene );
+        /** @brief 미리보기 도형입니다(`MaterialViewModel::getPreviewModel` · `setPreviewModel` — 머티리얼 창과 같은 일). */
+        const string& getPreviewModel() const { return _preview.getPreviewModel(); }
+        void          setPreviewModel( Scene* pScene, string_view meshID ) { _preview.setPreviewModel( pScene, meshID ); }
         /** @brief 컴파일이 통과한 새 내용을 미리보기 자리에 쓰고 구에 겁니다. 문제가 있으면 앞 그림을 그대로 둡니다. 간격(`kPreviewIntervalFrames`)마다 한 번입니다. */
         void refreshPreview( Scene* pScene, string_view documentPath );
+        /** @brief 구에 건 생성 셰이더가 컴파일에 졌으면 그 컴파일러 글입니다. 그래프 검사를 통과해도 HLSL 은 틀릴 수 있습니다(`Custom` 본문). */
+        [[nodiscard]] optional<string> findPreviewCompileFailure() const;
 
     private:
         struct NodePins
@@ -158,6 +163,11 @@ namespace sw::editor
         ToolAssetLoadResult readDocument( string_view path, MaterialGraphDocument& outStaged, string& outStatus ) const override;
         /** @brief 읽은 그래프를 사본으로 받고 고름 · 쌓인 편집 · 미리보기를 새 문서에 맞춥니다. */
         void applyDocument( string_view path, MaterialGraphDocument&& staged, ToolAssetLoadResult result ) noexcept override;
+
+        /** @brief 핫 리로드가 에셋을 다시 읽은 횟수입니다(`HotReloadTrackerSubsystem`, 없으면 0). */
+        [[nodiscard]] static uint32 getAssetReloadCount();
+        /** @brief 에셋이 다시 읽혔으면 팩 선언 · 붙여 넣는 파일을 새로 읽고 컴파일 · 미리보기 · 생성물을 다시 맞춥니다. */
+        void applyChangedSources( string_view documentPath );
 
         void recordEdit( const utf8* pLabel, bool bChangesShader );
         void rebuildPins();
@@ -182,8 +192,10 @@ namespace sw::editor
         vector<MaterialGraphCanvasLink> _listCanvasLink;        ///< 그릴 링크(`_bLinksDirty` 가 꺼져 있으면 사본의 링크와 같다)
         string                          _basePath;              ///< 파일의 `_base`(저장이 부모와 다른 칸만 적는다)
         string                          _previewPath;           ///< 구에 건 미리보기 머티리얼
+        string                          _previewShaderPath;     ///< 그 머티리얼이 가리키는 생성 셰이더
         MaterialGraphEdit               _pendingEdit;
         uint32                          _previewFramesLeft;
+        uint32                          _seenAssetReloadCount; ///< 마지막으로 선언을 읽을 때의 `getAssetReloadCount`
         ListSelection                   _selectedNode;
         int32                           _pendingPlacedNode;
         int32                           _placingNode;

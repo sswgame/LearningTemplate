@@ -5,36 +5,28 @@
 #include "Core/Algorithm/ContainerUtil.h"
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/File/FileUtil.h"
-#include "Core/Log/Logger.h"
-#include "Core/String/StringUtil.h"
 
 namespace sw
 {
     namespace
     {
-        /** @brief 지금 소스 칸입니다. 읽기 스레드가 압축 · 팩 읽기 중에 읽어 원자 칸이다(`CompressionCodecRegistrySubsystem` 의 활성 칸과 같은 형식). */
-        ObserverSlot<const IContentFileSource> s_currentSourceSlot{};
-
-        struct ContentFileSourceInternal
+        struct IContentFileSourceInternal
         {
             /** @brief 메모리 소스의 폴더 키입니다(끝 구분자를 떼고 `/` 로 맞춘다). */
             static string makeFolderKey( string_view folder )
             {
-                return PathText::trimTrailingSlashes( PathText::normalizeSeparators( folder ) );
+                return PathUtil::trimTrailingSlashes( PathUtil::normalizeSeparators( folder ) );
             }
 
             /** @brief @p key 가 @p folderKey 아래(자신은 빼고)에 있으면 그 뒤 글을 돌려줍니다. 아니면 빈 글입니다. */
             static string_view findUnderFolder( string_view key, string_view folderKey )
             {
                 string_view rest;
-                return PathText::tryStripFolderPrefix( key, folderKey, rest ) ? rest : string_view{};
+                return PathUtil::tryStripFolderPrefix( key, folderKey, rest ) ? rest : string_view{};
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     AsyncFileHandle DiskContentFileSource::open( const DiskPath& path ) const
     {
         return AsyncFileHandle::open( path );
@@ -67,10 +59,7 @@ namespace sw
     {
         return io.read( path, range, priority, std::move( onComplete ) ); // 파일 열기는 백엔드 스레드가 한다
     }
-} // namespace sw
 
-namespace sw
-{
     MemoryContentFileSource::MemoryContentFileSource()
         : _mapFile{}
     {
@@ -94,17 +83,17 @@ namespace sw
 
     bool MemoryContentFileSource::isFolder( const DiskPath& path ) const
     {
-        const string folderKey = ContentFileSourceInternal::makeFolderKey( path.str() );
+        const string folderKey = IContentFileSourceInternal::makeFolderKey( path.str() );
         return ContainerUtil::containsIf( _mapFile, [&folderKey]( const auto& entry )
-        { return ContentFileSourceInternal::findUnderFolder( entry.first.str(), folderKey ).empty() == false; } );
+        { return IContentFileSourceInternal::findUnderFolder( entry.first.str(), folderKey ).empty() == false; } );
     }
 
     bool MemoryContentFileSource::collectFiles( const DiskPath& folder, vector<DiskPath>& outListPath ) const
     {
-        const string folderKey = ContentFileSourceInternal::makeFolderKey( folder.str() );
+        const string folderKey = IContentFileSourceInternal::makeFolderKey( folder.str() );
         for ( const auto& [key, pBytes] : _mapFile )
         {
-            const string_view rest = ContentFileSourceInternal::findUnderFolder( key.str(), folderKey );
+            const string_view rest = IContentFileSourceInternal::findUnderFolder( key.str(), folderKey );
             if ( rest.empty() == false && rest.find( '/' ) == string_view::npos )
                 outListPath.push_back( key );
         }
@@ -125,38 +114,5 @@ namespace sw
     AsyncReadHandle MemoryContentFileSource::readAsync( AsyncFileIOSubsystem& io, const DiskPath& path, ByteRange range, Priority priority, AsyncReadCompleteDelegate onComplete ) const
     {
         return io.read( open( path ), range, priority, std::move( onComplete ) ); // 메모리 핸들의 구간 복사
-    }
-} // namespace sw
-
-namespace sw
-{
-    bool IContentFileSource::readTextFile( const DiskPath& path, string& outText ) const
-    {
-        vector<uint8> bytes;
-        if ( readFile( path, ByteRange::whole(), bytes ) == false )
-            return false;
-        StringUtil::assignTextWithoutBom( outText, bytes );
-        return true;
-    }
-
-    const IContentFileSource& IContentFileSource::getCurrent()
-    {
-        const IContentFileSource* const pSource = s_currentSourceSlot.get();
-        if ( pSource != nullptr )
-            return *pSource;
-#if defined( SW_PLATFORM_WINDOWS ) || defined( SW_PLATFORM_LINUX )
-        static const DiskContentFileSource s_diskSource;
-        return s_diskSource;
-#elif defined( SW_PLATFORM_ANDROID ) || defined( SW_PLATFORM_WEB )
-        // 파일 경로로 열리지 않는 플랫폼이다 — 기동이 소스(AAsset · 내려받은 메모리)를 걸어야 한다. 디스크로 조용히 가지 않는다.
-        reportFatalError( "No content file source is bound on this platform" );
-#else
-    #error "Unsupported platform"
-#endif
-    }
-
-    IContentFileSource::CurrentSubscription IContentFileSource::setCurrent( const IContentFileSource* pSource )
-    {
-        return s_currentSourceSlot.bind( pSource );
     }
 } // namespace sw

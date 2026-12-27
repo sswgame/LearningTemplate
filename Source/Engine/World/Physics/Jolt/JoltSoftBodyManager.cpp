@@ -326,7 +326,7 @@ namespace sw
         } );
     }
 
-    void JoltSoftBodyManager::shiftOrigin( const JPH::Vec3& delta )
+    void JoltSoftBodyManager::applyWorldOffset( const JPH::Vec3& delta )
     {
         JPH::BodyInterface& bodies = _system.GetBodyInterface();
         _softBodies.forEach( [&bodies, &delta]( Record& record )

@@ -1,10 +1,13 @@
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
+#include "Engine/Data/Serialization/Serializer/XMLSerializer.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 
 #include "Game/Framework/Kits/Feature/World/Estate/Component/EstateGameModeComponent.h"
 #include "Game/Framework/Kits/Feature/World/Estate/EstateCatalog.h"
 #include "Game/Framework/Kits/Feature/World/Estate/EstateState.h"
+#include "Game/Framework/Runtime/Gameplay/Inventory/Inventory.h"
+#include "Game/Framework/Runtime/Gameplay/Inventory/ItemCatalog.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Wallet.h"
 #include "Game/Framework/Runtime/Gameplay/Progression/LifeSkillComponent.h"
 
@@ -18,7 +21,7 @@ using namespace sw;
 
 namespace
 {
-    constexpr const utf8* kEstateXML = R"(<EstateCatalog contribution="3" transportSpeed="5" trader="pierre" affinityBonus="0" tradeXP="1" tradeBonus="0.5">
+    constexpr const utf8* kEstateXML = R"(<EstateCatalog currency="Silver" contribution="3" transportSpeed="5" trader="pierre" affinityBonus="0" tradeXP="1" tradeBonus="0.5">
         <Node id="village" town="village" x="0" y="0"/>
         <Node id="harbor" town="harbor" x="10" y="0"/>
         <Node id="herb_field" town="village" cost="1" x="0" y="2" product="wild_herb" amount="2" jobHours="4" knowledge="herbs"/>
@@ -70,7 +73,7 @@ SW_TEST_CASE( EstateStateTest, WorkerShipmentAndDistanceTrade )
     Wallet      wallet;
     SW_REQUIRE_TRUE( state.connect( catalog, kHerbField ) == EstateResult::Ok );
     SW_EXPECT_TRUE( state.hire( catalog, kWorker, kHerbField, wallet ) == EstateResult::NoMoney );
-    SW_REQUIRE_TRUE( wallet.add( Wallet::getDefaultCurrency(), 100 ) );
+    SW_REQUIRE_TRUE( wallet.add( hashed_string( "Silver" ), 100 ) );
     SW_REQUIRE_TRUE( state.hire( catalog, kWorker, kHerbField, wallet ) == EstateResult::Ok );
 
     state.advanceHours( catalog, 4 );
@@ -83,7 +86,7 @@ SW_TEST_CASE( EstateStateTest, WorkerShipmentAndDistanceTrade )
 
     SW_EXPECT_EQUAL( 20, state.computePrice( catalog, kHarbor, kHerb, nullptr ) );
     SW_REQUIRE_TRUE( state.sell( catalog, kHarbor, kHerb, 2, wallet, nullptr ) == EstateResult::Ok );
-    SW_EXPECT_EQUAL( int64( 38 ), wallet.getBalance( Wallet::getDefaultCurrency() ) );
+    SW_EXPECT_EQUAL( int64( 38 ), wallet.getBalance( hashed_string( "Silver" ) ) );
 }
 
 /** @brief [EstateStateTest] 무역 생활 산출 보너스는 파는 값을 올린다 */
@@ -105,7 +108,70 @@ SW_TEST_CASE( EstateStateTest, TradeLevelRaisesSalePrice )
     const int32 expected = 20 + 10 * bonus;
     SW_EXPECT_EQUAL( expected, state.computePrice( catalog, kHarbor, kHerb, pLife ) );
     SW_REQUIRE_TRUE( state.sell( catalog, kHarbor, kHerb, 1, wallet, pLife ) == EstateResult::Ok );
-    SW_EXPECT_EQUAL( int64( expected ), wallet.getBalance( Wallet::getDefaultCurrency() ) );
+    SW_EXPECT_EQUAL( int64( expected ), wallet.getBalance( hashed_string( "Silver" ) ) );
+}
+
+/** @brief [EstateStateTest] 결함: 산출이 둘인 작업은 하나만 담을 자리가 있어도 돌아 나머지가 사라졌다. 모두 담지 못하면 재료 · 기운을 쓰지 않는다 */
+SW_TEST_CASE( EstateStateTest, JobWithTwoOutputsNeedsRoomForBoth )
+{
+    EstateCatalog catalog;
+    ItemCatalog   items;
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( R"(<EstateCatalog currency="Silver" contribution="3" transportSpeed="5" affinityBonus="0" tradeXP="1" tradeBonus="0.5">
+        <Node id="village" town="village" x="0" y="0"/>
+        <Job id="saw" skill="Processing" energy="1" xp="1"><In item="wood" count="1"/><Out item="board"/><Out item="stone"/></Job>
+    </EstateCatalog>)",
+                                                   "estate" ) );
+    SW_REQUIRE_TRUE( items.loadFromDetachedText( R"(<ItemCatalog><Item id="wood" maxStack="9"/><Item id="board" maxStack="9"/><Item id="stone" maxStack="9"/></ItemCatalog>)", "estate" ) );
+    GameObjectManager         manager;
+    LifeSkillComponent* const pLife = manager.createGameObject( hashed_string( "Player" ) )->addComponent<LifeSkillComponent>();
+    SW_REQUIRE_TRUE( pLife != nullptr );
+    const int32         energy = pLife->getEnergy();
+    const hashed_string saw( "saw" );
+    const hashed_string wood( "wood" );
+    const hashed_string board( "board" );
+    const hashed_string stone( "stone" );
+    EstateState         state;
+    Inventory           bag( items, 2 );
+    SW_REQUIRE_EQUAL( 2, bag.addItem( wood, 2 ) ); // 나무가 하나 남아 빈 칸은 하나다
+
+    SW_EXPECT_TRUE( state.runJob( catalog, saw, bag, *pLife ) == EstateResult::NoRoom );
+    SW_EXPECT_EQUAL( 2, bag.getItemCount( wood ) );
+    SW_EXPECT_EQUAL( 0, bag.getItemCount( board ) );
+    SW_EXPECT_EQUAL( energy, pLife->getEnergy() );
+
+    SW_REQUIRE_TRUE( bag.consumeItem( wood, 1 ) );
+    SW_EXPECT_TRUE( state.runJob( catalog, saw, bag, *pLife ) == EstateResult::Ok ); // 나무를 쓴 칸까지 두 칸이 빈다
+    SW_EXPECT_EQUAL( 1, bag.getItemCount( board ) );
+    SW_EXPECT_EQUAL( 1, bag.getItemCount( stone ) );
+    SW_EXPECT_EQUAL( energy - 1, pLife->getEnergy() );
+}
+
+/**
+ * @brief [EstateStateTest] 결함: 창고에 맡기면 품질 묶음이 id · 수로 줄어 찾을 때 보통 묶음이 됐다. 창고는 보통 묶음만 받고 품질 묶음은 가방에 남는다
+ * @details 변이: `EstateState::deposit` 이 `Inventory::consumeItem` 으로 빼면 품질 2 약초 하나까지 맡겨져 첫 단언이 `Ok` 라 진다.
+ */
+SW_TEST_CASE( EstateStateTest, DepositTakesOnlyPlainStacks )
+{
+    EstateCatalog catalog;
+    ItemCatalog   items;
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kEstateXML, "estate" ) );
+    SW_REQUIRE_TRUE( items.loadFromDetachedText( R"(<ItemCatalog><Item id="wild_herb" maxStack="9"/></ItemCatalog>)", "estate" ) );
+    EstateState state;
+    Inventory   bag( items, 4 );
+    SW_REQUIRE_EQUAL( 2, bag.addItem( kHerb, 2 ) );    // 0 번 칸: 보통 둘
+    SW_REQUIRE_EQUAL( 2, bag.addItem( kHerb, 2, 2 ) ); // 1 번 칸: 품질 2 둘
+
+    SW_EXPECT_TRUE( state.deposit( catalog, kVillage, kHerb, 3, bag ) == EstateResult::NoItems ); // 보통 묶음은 둘뿐이다
+    SW_EXPECT_EQUAL( 4, bag.getItemCount( kHerb ) );
+    SW_REQUIRE_TRUE( state.deposit( catalog, kVillage, kHerb, 2, bag ) == EstateResult::Ok );
+    SW_EXPECT_EQUAL( 2, state.getStock( kVillage, kHerb ) );
+    SW_EXPECT_TRUE( bag.getSlot( 0 ).isEmpty() );
+    SW_EXPECT_EQUAL( 2, bag.getSlot( 1 )._count );
+    SW_EXPECT_EQUAL( 2, bag.getSlot( 1 )._quality );
+
+    SW_REQUIRE_TRUE( state.withdraw( kVillage, kHerb, 2, bag ) == EstateResult::Ok ); // 찾은 것은 맡긴 그대로 보통 묶음이다
+    SW_EXPECT_EQUAL( 2, bag.getSlot( 0 )._count );
+    SW_EXPECT_EQUAL( 0, bag.getSlot( 0 )._quality );
 }
 
 /** @brief [EstateStateTest] 화제는 대화 중에, 아는 것만, 한 번씩 꺼낸다. 흥미가 차야 친밀도가 오르고 같은 묶음이 이어지면 더 오른다 */
@@ -139,6 +205,29 @@ SW_TEST_CASE( EstateStateTest, TopicPickRulesAndCombo )
     SW_REQUIRE_TRUE( state.pickTopic( catalog, ores ) == EstateResult::Ok );
     SW_EXPECT_EQUAL( 7, state.getAffinity( person ) ); // 묶음이 바뀌면 덤이 없다
     SW_EXPECT_TRUE( state.pickTopic( catalog, ores ) == EstateResult::NotTalking ); // 차례를 다 썼다
+
+    // 차례가 남은 채 자리를 떠도 다음 대화가 열린다(옛 구현은 끝내는 길이 없어 모두 거절했다). 앞 대화에서 꺼낸 화제는 새 대화에서 다시 꺼낼 수 있다.
+    SW_REQUIRE_TRUE( state.startTalk( catalog, person, *pLife ) == EstateResult::Ok );
+    SW_REQUIRE_TRUE( state.pickTopic( catalog, herbs ) == EstateResult::Ok );
+    SW_EXPECT_EQUAL( 2, state._talkTurns );
+    SW_REQUIRE_TRUE( state.startTalk( catalog, hashed_string( "pierre" ), *pLife ) == EstateResult::Ok );
+    SW_EXPECT_EQUAL( 1, state._talkTurns );
+    SW_EXPECT_TRUE( state.pickTopic( catalog, herbs ) == EstateResult::Ok );
+}
+
+/** @brief [EstateStateTest] 지갑이 값을 받지 못해 팔리지 않으면 재고도 시세도 그대로다 */
+SW_TEST_CASE( EstateStateTest, RefusedSaleKeepsStockAndDemand )
+{
+    EstateCatalog catalog;
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kEstateXML, "estate" ) );
+    EstateState state;
+    Wallet      wallet;
+    state._listStock.push_back( EstateStock{ kHarbor, kHerb, 2 } );
+    wallet.setBalance( hashed_string( "Silver" ), MathUtil::kMaxInt64 );
+    SW_EXPECT_LOG( "Wallet.BalanceOverflow" );
+    SW_EXPECT_TRUE( state.sell( catalog, kHarbor, kHerb, 2, wallet, nullptr ) == EstateResult::NoRoom );
+    SW_EXPECT_EQUAL( 2, state.getStock( kHarbor, kHerb ) );
+    SW_EXPECT_EQUAL( 20, state.computePrice( catalog, kHarbor, kHerb, nullptr ) ); // 팔 때마다 10 % 씩 내리는 시세가 그대로다
 }
 
 /** @brief [EstateStateTest] 이은 거점 · 일꾼 · 창고 · 가는 짐 · 친밀도는 디렉터 상태 바이트를 거쳐 다른 오브젝트에 그대로 옮는다 */
@@ -152,17 +241,22 @@ SW_TEST_CASE( EstateStateTest, StateRoundTrip )
     EstateGameModeComponent* const pFrom   = pSource->addComponent<EstateGameModeComponent>();
     EstateGameModeComponent* const pTo     = pTarget->addComponent<EstateGameModeComponent>();
     SW_REQUIRE_TRUE( pFrom != nullptr && pTo != nullptr );
+    // 열리지 않은 판은 상태를 싣지 않는다. 거점 데이터는 여는 데만 쓰고, 상태는 위 카탈로그로 채운다.
+    constexpr const utf8* pDirectorXML = R"(<EstateGameModeComponent _estateDataPath="game/definitions/harvest_valley/harvest_valley.estate.xml"/>)";
+    SW_REQUIRE_TRUE( XMLSerializer::deserialize( pFrom, *EstateGameModeComponent::StaticType(), pDirectorXML ).isRead() );
+    SW_REQUIRE_TRUE( XMLSerializer::deserialize( pTo, *EstateGameModeComponent::StaticType(), pDirectorXML ).isRead() );
+    manager.beginPlay();
+    SW_REQUIRE_TRUE( pFrom->isStarted() && pTo->isStarted() );
 
     EstateState& state = test::ReflectedFieldRead::edit<EstateState>( *pFrom, "_state" );
     Wallet       wallet;
-    SW_REQUIRE_TRUE( wallet.add( Wallet::getDefaultCurrency(), 100 ) );
+    SW_REQUIRE_TRUE( wallet.add( hashed_string( "Silver" ), 100 ) );
     SW_REQUIRE_TRUE( state.connect( catalog, kHerbField ) == EstateResult::Ok );
     SW_REQUIRE_TRUE( state.hire( catalog, kWorker, kHerbField, wallet ) == EstateResult::Ok );
     state.advanceHours( catalog, 4 );
     SW_REQUIRE_TRUE( state.ship( catalog, kVillage, kHarbor, kHerb, 1 ) == EstateResult::Ok );
     state._listBond.push_back( EstateBond{ hashed_string( "pierre" ), 7 } );
 
-    // 판을 열지 않은 디렉터는 코덱이 받은 바이트를 들고만 있어, 상태 바이트를 직접 읽힌다.
     vector<uint8> bytes;
     SW_REQUIRE_TRUE( StateIO::writeBytes( *pFrom, bytes ) );
     Archive reading( bytes.data(), bytes.size() );

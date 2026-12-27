@@ -27,6 +27,7 @@
 
 namespace sw
 {
+    class AreaGraph;
     class GameFlags;
     class XMLNode;
 
@@ -76,10 +77,7 @@ namespace sw
         PROPERTY()
         string _requires{};
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 세이브에 싣는 방문 · 발견한 방 id(이름 순)입니다. 그래프 사본과 따로 읽고 끝까지 맞을 때만 `AreaGraph::restoreProgress` 로 되돌립니다. */
     struct AreaGraphProgress
     {
@@ -94,10 +92,7 @@ namespace sw
             io.list( _listDiscovered );
         }
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 방 사이의 연결입니다. 문, 통로, 일방통행 낭떠러지가 있습니다. */
     struct AreaLink
     {
@@ -110,21 +105,45 @@ namespace sw
         uint8         _bOneWay{ SW_FALSE };           ///< `_from` → `_to` 로만 지난다
         uint8         _bInvalidCondition{ SW_FALSE }; ///< 조건식을 컴파일하지 못했다. 늘 잠기며 읽기 오류다
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 방 사각형 걷기 한 번의 결과입니다(`AreaGraph::walk`). 포인터는 다음 읽기까지 유효합니다. */
-    struct AreaWalk
+    struct AreaWalkResult
     {
         float2          _position{ 0.0f, 0.0f };
         const AreaDef*  _pEntered{ nullptr }; ///< 이번에 넘어간 방(없으면 같은 방에 있다)
         const AreaLink* _pBlocked{ nullptr }; ///< 지날 수 없어 막은 연결(벽에 막혔거나 막히지 않았으면 nullptr)
     };
-} // namespace sw
 
-namespace sw
-{
+    /**
+     * @class AreaRoutes
+     * @brief 한 방에서 지금 지날 수 있는 연결로 닿는 모든 방까지의 가장 짧은 길입니다(`AreaGraph::computeRoutes`).
+     * @details 목표가 여럿이면 한 번 만들어 모두에 묻는다(목표마다 `tryGetPath` 를 부르면 그래프를 목표 수만큼 훑는다). 그래프를 빌리므로 지역 변수로만 쓴다.
+     */
+    class SW_GAME_API AreaRoutes
+    {
+        friend class AreaGraph;
+
+    public:
+        /** @brief @p toID 까지 지나는 연결 수입니다(출발한 방이면 0). 길이 없으면 값이 없습니다. */
+        [[nodiscard]] optional<int32> findStepCount( const hashed_string& toID ) const;
+        /** @brief @p toID 로 가는 길의 다음 방입니다. 길이 없거나 이미 그곳이면 빈 이름입니다. */
+        hashed_string findNextArea( const hashed_string& toID ) const;
+
+    private:
+        explicit AreaRoutes( const AreaGraph& graph )
+            : _pGraph{ &graph }
+        {
+        }
+
+        /** @brief 닿는 방의 번호입니다. 모르는 방이거나 길이 없으면 값이 없습니다. */
+        [[nodiscard]] optional<int32> findReachedIndex( const hashed_string& toID ) const;
+
+    private:
+        const AreaGraph* _pGraph;
+        vector<int32>    _listStep{};   ///< 방마다 지나는 연결 수(닿지 못하면 `constant::invalid_index::kInt32`)
+        vector<int32>    _listParent{}; ///< 방마다 길의 앞 방(출발한 방과 닿지 못한 방은 `constant::invalid_index::kInt32`)
+    };
+
     /**
      * @class AreaGraph
      * @brief `<AreaGraph>` 를 읽고 탐색 상태를 보관합니다.
@@ -139,6 +158,7 @@ namespace sw
     class SW_GAME_API AreaGraph : public XMLCatalog<AreaGraph>
     {
         friend class XMLCatalog<AreaGraph>;
+        friend class AreaRoutes;
 
     public:
         /** @brief 이 에셋 종류의 접미사입니다(종류 표 `AssetTypeRegistry`). 타입 있는 참조 `AssetRef<AreaGraph>` 가 접미사로 가른다. */
@@ -146,7 +166,7 @@ namespace sw
             { ".areas.xml", AssetSuffixRole::Plain },
         };
         /** @brief 이 에셋 종류입니다(등록은 `AreaGraph.cpp` 의 줄이 로더를 더한다). */
-        static constexpr AssetTypeDef kAssetType{ "AreaGraph", kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} };
+        static constexpr AssetTypeDesc kAssetType{ "AreaGraph", kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} };
 
         AreaGraph();
 
@@ -181,12 +201,14 @@ namespace sw
          * @brief 방 @p areaID 의 @p from 에서 @p delta 만큼 걷습니다. 사각형 밖의 자리가 지날 수 있는 이웃 방이면 넘어가고, 아니면 이 방 안에 멈춥니다(막은 연결이 있으면 답에 담는다).
          * @details 방은 변을 맞댄 사각형으로 놓는다. 넘어간 뒤의 탐색 상태(`enterArea`)는 부르는 쪽이 정한다.
          */
-        AreaWalk walk( const hashed_string& areaID, const float2& from, const float2& delta, const GameFlags& flags ) const;
+        AreaWalkResult walk( const hashed_string& areaID, const float2& from, const float2& delta, const GameFlags& flags ) const;
         /**
          * @brief 지금 지날 수 있는 연결만으로 가는 가장 짧은 길(지나는 연결 수)을 찾습니다.
          * @param outListArea 출발과 도착을 포함한 방 순서이다. 길이 없으면 비운다.
          */
-        [[nodiscard]] bool findPath( const hashed_string& fromID, const hashed_string& toID, const GameFlags& flags, vector<hashed_string>& outListArea ) const;
+        [[nodiscard]] bool tryGetPath( const hashed_string& fromID, const hashed_string& toID, const GameFlags& flags, vector<hashed_string>& outListArea ) const;
+        /** @brief @p fromID 에서 지금 지날 수 있는 연결로 닿는 모든 방까지의 길을 한 번에 찾습니다. 모르는 방이면 어디에도 닿지 않습니다. */
+        AreaRoutes computeRoutes( const hashed_string& fromID, const GameFlags& flags ) const;
         /** @brief 방문한 방을 모든 방으로 나눈 비율(0..1)입니다. */
         float32 computeExplorationRatio() const;
 

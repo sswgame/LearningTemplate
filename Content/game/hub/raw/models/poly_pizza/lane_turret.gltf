@@ -1,0 +1,114 @@
+{
+ "asset": {
+  "version": "2.0"
+ },
+ "scene": 0,
+ "scenes": [
+  {
+   "nodes": [
+    0
+   ]
+  }
+ ],
+ "nodes": [
+  {
+   "mesh": 0,
+   "name": "lane_turret"
+  }
+ ],
+ "meshes": [
+  {
+   "name": "lane_turret",
+   "primitives": [
+    {
+     "attributes": {
+      "POSITION": 0,
+      "NORMAL": 1,
+      "COLOR_0": 2
+     },
+     "indices": 3,
+     "material": 0
+    }
+   ]
+  }
+ ],
+ "materials": [
+  {
+   "name": "vertex_color",
+   "pbrMetallicRoughness": {
+    "baseColorFactor": [
+     1,
+     1,
+     1,
+     1
+    ],
+    "metallicFactor": 0,
+    "roughnessFactor": 0.8
+   }
+  }
+ ],
+ "buffers": [
+  {
+   "uri": "lane_turret.bin",
+   "byteLength": 164472
+  }
+ ],
+ "bufferViews": [
+  {
+   "buffer": 0,
+   "byteOffset": 0,
+   "byteLength": 43896
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 43896,
+   "byteLength": 43896
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 87792,
+   "byteLength": 43896
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 131688,
+   "byteLength": 32784
+  }
+ ],
+ "accessors": [
+  {
+   "bufferView": 0,
+   "componentType": 5126,
+   "count": 3658,
+   "type": "VEC3",
+   "min": [
+    -0.4848006807008417,
+    -0.5,
+    -0.4611518038897552
+   ],
+   "max": [
+    0.4848006807008417,
+    0.5,
+    0.4611518038897552
+   ]
+  },
+  {
+   "bufferView": 1,
+   "componentType": 5126,
+   "count": 3658,
+   "type": "VEC3"
+  },
+  {
+   "bufferView": 2,
+   "componentType": 5126,
+   "count": 3658,
+   "type": "VEC3"
+  },
+  {
+   "bufferView": 3,
+   "componentType": 5125,
+   "count": 8196,
+   "type": "SCALAR"
+  }
+ ]
+}

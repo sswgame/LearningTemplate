@@ -38,10 +38,10 @@ namespace sw
     enum class HubPlacementKind : uint8
     {
         Creature = 0, ///< 그림자 짐승 — 쳐서 쓰러뜨린다
-        Herb          ///< 빛버섯 — 곁에서 캔다
+        Herb,         ///< 빛버섯 — 곁에서 캔다
     };
 
-    /** @brief 행동 하나를 서버가 판정한 결과입니다. 클라이언트에 그대로 알린다(`HubAvatarAgent::receiveActionResult`). */
+    /** @brief 행동 하나를 서버가 판정한 결과입니다. 클라이언트에 그대로 알린다(`HubPlayerController::receiveActionResult`). */
     ENUM()
     enum class HubActionResult : uint8
     {
@@ -54,12 +54,9 @@ namespace sw
         PartyFull,      ///< 파티 인원이 찼다
         AlreadyInParty, ///< 초대받은 쪽이 이미 다른 파티에 있다
         NotInvited,     ///< 그 사람에게 받은 초대가 없다
-        NotInParty      ///< 파티에 있지 않다
+        NotInParty,     ///< 파티에 있지 않다
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 허브에 놓이는 것 하나입니다(씬 데이터). */
     REFLECT()
     struct HubPlacement
@@ -162,10 +159,7 @@ namespace sw
         PROPERTY( Transient )
         ServiceRecordUnknownFields _unknownProperties{}; ///< 게임 상태 복원 대상이 아니다. ServiceRecordTable 이 읽고 다시 쓸 때 따로 든다
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 허브에 접속한 아바타 하나입니다. */
     struct HubAvatar
     {
@@ -195,10 +189,7 @@ namespace sw
         vector<uint32> _listMember{};
         uint32         _partyID{ 0 };
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class HubSimulation
      * @brief 허브 하나의 서버 상태와 규칙입니다. 게임 스레드에서 씁니다.

@@ -29,10 +29,7 @@ namespace sw
         PROPERTY()
         int64 _amount{ 0 };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 지갑의 변화 하나입니다. 화면의 "+20 Gold" 같은 표시에 씁니다. */
     struct WalletEvent
     {
@@ -40,10 +37,7 @@ namespace sw
         int64         _delta{ 0 };   ///< 더한 값(쓰면 음수)
         int64         _balance{ 0 }; ///< 바뀐 뒤 잔액
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class Wallet
      * @brief 통화 여러 개(이름 → int64)를 담습니다. 통화 이름은 데이터이므로 장르마다 정합니다("Gold", "Credits", "Souls", "Tickets").
@@ -55,10 +49,7 @@ namespace sw
     public:
         REFLECT_BODY();
 
-        static constexpr FormatDesc kStateFormat{ "WALT" };
-
-        /** @brief 통화를 적지 않으면 쓰는 기본 통화 "Gold" 입니다. */
-        static hashed_string getDefaultCurrency();
+        static constexpr StateFormatDesc kStateFormat{ "WALT" };
 
         /** @brief @p amount 를 더하고 true 를 반환합니다. 0 이하이거나 통화가 비었거나 잔액이 int64 를 넘으면(오류 로그) 그대로 두고 false 입니다. */
         bool add( const hashed_string& currency, int64 amount );
@@ -82,7 +73,9 @@ namespace sw
         void finishStateRead();
 
         int64 getBalance( const hashed_string& currency ) const;
-        bool  canAfford( const hashed_string& currency, int64 amount ) const { return isCovered( getBalance( currency ), amount ); }
+        /** @brief @p amount 를 더해도 잔액이 int64 를 넘지 않으면 true 입니다. 거래가 `add` 의 넘침 오류 로그 없이 먼저 묻습니다. */
+        bool canAdd( const hashed_string& currency, int64 amount ) const;
+        bool canAfford( const hashed_string& currency, int64 amount ) const { return isCovered( getBalance( currency ), amount ); }
         /** @brief 잔액 @p balance 로 @p amount 를 낼 수 있는지입니다. 공짜는 빚(음수 잔액)이 있어도 됩니다. 지갑 없이 잔액만 받은 쪽(상점 화면)도 이 판정을 씁니다. */
         static bool                  isCovered( int64 balance, int64 amount ) { return amount == 0 || amount <= balance; }
         const vector<WalletBalance>& getBalances() const { return _listBalance; }

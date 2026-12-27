@@ -17,7 +17,7 @@
  *            `registerSpawnedWithID` 하면 다음 `update` 에서 등록된다 — 번호가 없는 오브젝트는 복제하지 않는다.
  *          - 권한: 서버만 피해를 만든다. 클라이언트는 컴포넌트 권한을 끄고(`DestructionReplicationClient::registerObject`) 서버의 사건을 받는다.
  *            폭발 드럼통(`ExplosiveBarrelComponent`)처럼 피해를 내는 장치는 서버의 게임플레이라 클라이언트에서 끈다.
- *          - 해시 로그: 오브젝트의 사건 수가 바뀔 때마다 id 가 `DestructionNetSession.HashLine` 인 로그 줄 하나를 JSON 본문(`side` · `id` · `events` · `hash` · `name`)으로 남긴다.
+ *          - 해시 로그: 오브젝트의 사건 수가 바뀔 때마다 id 가 `DestructionNetSession.HashLine` 인 로그 줄 하나를 JSON 본문(`side` · `netID` · `events` · `hash` · `name`)으로 남긴다.
  *            같은 그래프에 같은 사건을 같은 순서로 적용하면 같은 해시다(`DestructionState::computeStateHash`) — 다른 컴파일러 · 플랫폼의 서버와 클라이언트
  *            로그를 `py -3 -m Scripts destruction-session compare`(`Scripts/network_sessions/destruction_session.py`)가 (번호, 사건 수) 로 맞대어 본다. 클라이언트가 스냅숏으로 건너뛴 사건 수는 그 줄이 없다.
  *            검사가 켜진 구성에서만 남기고(Shipping 은 해시를 계산하지도 않는다, `kDoChecks`), 기록은 최근 `DestructionNetSession::kMaxHashRecordCount` 줄까지 둔다.
@@ -30,7 +30,7 @@
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
 
-#include "Engine/World/Scene/SceneObjectHash.h"
+#include "Engine/World/Scene/GameObjectHash.h"
 
 #include "Game/Framework/Kits/Feature/Network/NetDestruction/DestructionReplicationServer.h"
 #include "Game/Framework/Runtime/Base/Network/NetSessionComponent.h"
@@ -46,10 +46,6 @@ namespace sw
     class NetMessageRouter;
     class SceneIterationKey;
 
-} // namespace sw
-
-namespace sw
-{
     /**
      * @class DestructionNetSession
      * @brief 한 씬의 파괴 복제(서버 또는 클라이언트 한쪽)와 해시 기록입니다. 자세한 계약은 파일 머리말을 보세요.
@@ -94,7 +90,7 @@ namespace sw
         /** @brief 등록한 모든 오브젝트의 구조 해시(`DestructionState::computeStateHash`)를 번호 순으로 접은 값입니다. 해시 이력의 `destruction` 줄이 틱마다 남긴다. */
         uint64 computeStateHash() const;
         /** @brief 해시 이력의 `destruction` 줄 제공자입니다 — 세션이 멈춰 있으면 남기지 않고, 아니면 호스트 틱에 `computeStateHash` 를 남깁니다. */
-        [[nodiscard]] bool sampleStateHash( uint64 hostTick, StateHashSample& outSample ) const override;
+        [[nodiscard]] bool trySampleStateHash( uint64 hostTick, StateHashSample& outSample ) const override;
         /** @brief 번호의 오브젝트 이름입니다. 등록하지 않은 번호면 빈 문자열입니다. */
         string_view findObjectName( NetObjectID netID ) const;
 
@@ -106,6 +102,8 @@ namespace sw
         void recordChangedHashes();
         /** @brief 번호표에서 번호가 있고 아직 등록하지 않은 파괴 오브젝트를 등록합니다. */
         void registerNumberedObjects();
+        /** @brief 지워진 파괴 오브젝트의 항목을 뺍니다. 복제기(`_server` · `_client`)는 자기 `update` 에서 뺀다. */
+        void removeDestroyedObjects();
 
     private:
         /** @brief 등록한 파괴 오브젝트 하나입니다. */
@@ -120,7 +118,7 @@ namespace sw
         DestructionReplicationServer       _server;
         DestructionReplicationClient       _client;
         vector<Entry>                      _listEntry;
-        unordered_map<NetObjectID, uint32> _mapEntryIndex; ///< 번호 → `_listEntry` 위치. 항목은 더하기만 하므로 위치가 바뀌지 않는다(`_listEntry` 와 함께 고친다)
+        unordered_map<NetObjectID, uint32> _mapEntryIndex; ///< 번호 → `_listEntry` 위치(`_listEntry` 와 함께 고친다)
         vector<DestructionHashBody>        _listRecord;
         GameObjectManager*                 _pManager;           ///< 번호표가 있는 씬(빌린 것)
         Subscription                       _routerSubscription; ///< 라우터에 단 처리기(`_server` 또는 `_client`)의 등록. 처리기보다 뒤에 선언한다 — 먼저 풀린다
@@ -130,10 +128,7 @@ namespace sw
         uint32      _seenSpawnedRevision; ///< 마지막으로 훑은 번호표의 생성 번호 판
         NetPeerRole _side;
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class DestructionNetSessionComponent
      * @brief 씬 하나의 파괴 복제를 게임 네트워크 세션에 잇습니다. 자세한 계약은 파일 머리말을 보세요.
@@ -151,8 +146,15 @@ namespace sw
 
         void onEndPlay() override;
 
+        FUNCTION( Watch = "DestructionNet.HashMatches", Tooltip = "Times this client's structure hash equaled the server's" )
+        uint32 getHashMatchCount() const { return _session.getStats()._hashMatchCount; }
+        FUNCTION( Watch = "DestructionNet.HashMismatches", Tooltip = "Times this client's structure hash differed and it asked the server for a snapshot" )
+        uint32 getHashMismatchCount() const { return _session.getStats()._hashMismatchCount; }
+        FUNCTION( Watch = "DestructionNet.Snapshots", Tooltip = "Snapshots of the server's structure this client applied" )
+        uint32 getAppliedSnapshotCount() const { return _session.getStats()._snapshotAppliedCount; }
+
     protected:
-        void onNetSessionBegin( const NetLinkValue& link, GameObjectManager& manager, const SceneIterationKey& key ) override;
+        void onNetSessionBegin( const SceneNetContext& link, GameObjectManager& manager, const SceneIterationKey& key ) override;
 
         /** @brief 틱 뒤(게임 스레드): 복제를 한 번 돌린 뒤 누적 셈을 `destruction` 줄로 올립니다(`reportReplicaStats`). 파괴 컴포넌트는 남의 오브젝트라 틱 뒤에 돈다. */
         void updateNetSession( GameObjectManager& manager ) override;

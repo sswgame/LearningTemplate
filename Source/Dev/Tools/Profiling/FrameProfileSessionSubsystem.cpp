@@ -6,7 +6,7 @@
 
 #include "Dev/Tools/Profiling/FrameProfileSessionSubsystem.h"
 
-#include "Core/Algorithm/SampleStatistics.h"
+#include "Core/Algorithm/SampleStats.h"
 #include "Core/Base/BuildConfig.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
@@ -21,12 +21,15 @@
 #include "Core/Time/MonotonicClock.h"
 
 #include "Dev/Engine/System/Console/DevCommandRegistrySubsystem.h"
+#include "Dev/Tools/DevToolsVariables.h"
 #include "Dev/Tools/Profiling/Memory/MemorySnapshotSources.h"
-#include "Dev/Tools/Profiling/ProfilerTraceExport.h"
+#include "Dev/Tools/Profiling/ProfilerTraceFile.h"
 
 #include "Engine/Base/EngineSubsystems.h"
+#include "Engine/Diagnostics/Observability/ProcessMetrics.h"
 #include "Engine/Diagnostics/Profiling/FrameProfilerSubsystem.h"
 #include "Engine/Diagnostics/Profiling/MemoryBudgetMonitor.h"
+#include "Engine/Platform/Window/FramePacer.h"
 #include "Engine/Rendering/Graphics/RHI/Diagnostics/RHIMemoryTracker.h"
 #include "Engine/Rendering/Graphics/RHI/IRHIDevice.h"
 #include "Engine/Rendering/Graphics/RHI/RHI.h"
@@ -40,7 +43,7 @@ namespace sw
         struct FrameProfileSessionSubsystemInternal
         {
             /** @brief 프레임 간격 히스토그램(칸 폭은 `FrameProfileSessionSubsystem::getPacingBinLowerMicro`)에서 누적이 @p rank(1 부터)에 처음 닿는 칸의 가운데 값(마이크로초)입니다. */
-            static int64 findBinMiddleMicro( const uint32* pArrBin, uint32 binCount, uint64 rank )
+            static int64 computeBinMiddleMicroseconds( const uint32* pArrBin, uint32 binCount, uint64 rank )
             {
                 uint64 seen     = 0;
                 uint32 binIndex = 0;
@@ -68,7 +71,7 @@ namespace sw
              */
             static void logReport( const utf8* pTitle )
             {
-                const vector<MemoryCacheRow> listRow = MemorySnapshotSources::makeEngine( 0 ).collectCacheRows();
+                const vector<MemoryCacheRow> listRow = MemorySnapshotSources::collectEngineSources( 0 ).collectCacheRows();
 
                 SW_LOG_INFO_ID( "CacheStats.CachesHitMissClear", "[CacheStats] %# - %# caches (hit / miss / clear counted since the measure window started; 'no counters' = the cache has no lookup to count)", pTitle,
                                 listRow.size() );
@@ -98,13 +101,13 @@ namespace sw
     } // namespace
 
     /**
-     * @brief `-gv_profileFrames=N`: 워밍업 뒤 N 프레임을 재고 보고한 다음 종료합니다.
+     * @brief `-gv_profileFrames=N`: 워밍업 뒤 N 프레임을 재고 보고한 다음 종료합니다. 부하 시나리오(`<Load frames>`)는 실행기가 넣는다(`AutomationRunner::startLoadWindow`).
      * @details 선언이 여기 있는 이유: 이 스위치를 해석하고 판정하는 코드가 모두 이 파일에 있습니다.
      */
     SW_TEST_GLOBAL_VARIABLE_RANGE( int32, gv_profileFrames, 0, "프레임 프로파일 측정 프레임 수 (0=사용 안 함)", 0, MathUtil::kMaxInt32 );
     /**
      * @brief `-gv_profileSeconds=S`: 워밍업 뒤 S 초를 재고 보고한 다음 종료합니다. `-gv_profileFrames` 와 함께 주면 먼저 닿는 쪽이 끝냅니다.
-     * @details 장시간 실행(soak)이 쓴다. 프레임 상한이 없으면 같은 프레임 수가 장면마다 몇 초인지 모른다. 부하 시나리오(`<Load>`)는 이름으로 넣는다(`AutomationRunner`).
+     * @details 장시간 실행(soak)이 쓴다. 프레임 상한이 없으면 같은 프레임 수가 장면마다 몇 초인지 모른다. 부하 시나리오(`<Load>`)는 프레임 수로 끊는다.
      */
     SW_TEST_GLOBAL_VARIABLE_RANGE( int32, gv_profileSeconds, 0, "프레임 프로파일 측정 시간(초, 0=사용 안 함)", 0, MathUtil::kMaxInt32 );
     /**
@@ -128,22 +131,13 @@ namespace sw
         : _pEngineRenderer{ pEngineRenderer }
         , _frameTarget{ 0 }
         , _secondsTarget{ 0 }
-        , _allocationCountAtStart{ 0 }
-        , _measureStart{}
-        , _lastFrameEnd{}
-        , _arrWorstFrameMicro{}
-        , _arrHitchCount{}
-        , _arrPacingBin{}
+        , _window{}
         , _report{}
+        , _loadScale{ 0 }
         , _bActive{ SW_FALSE }
         , _bReported{ SW_FALSE }
-        , _bWarmedUp{ SW_FALSE }
-        , _bAllocationTrackingStarted{ SW_FALSE }
-        , _bTraceRecordingStarted{ SW_FALSE }
         , _bExitOnCompletion{ SW_TRUE }
         , _bPacingOverridden{ SW_FALSE }
-        , _bTrackingWasEnabled{ SW_FALSE }
-        , _bDetailedTrackingWasOn{ SW_FALSE }
         , _reserved{ 0 }
     {
     }
@@ -160,14 +154,16 @@ namespace sw
         _frameTarget                     = static_cast<uint64>( gv_profileFrames );
         _secondsTarget                   = static_cast<int64>( gv_profileSeconds );
         _bActive                         = SW_TRUE;
+        _window                          = MeasureWindow{}; // 앞 창(같은 프로세스가 앞서 잰 규모)의 히치 · 간격 · 회차가 이 창의 보고에 섞이지 않게 한다
         FrameProfilerSubsystem& profiler = engine::getSubsystem<FrameProfilerSubsystem>();
         _profilerRequest.set( profiler, true );
         profiler.reset(); // 워밍업을 지금부터 센다
         // 배경 창의 상한(`gv_backgroundFrameRate`)이 측정을 흐리지 않게 한다. 실행 인자가 고른 페이싱은 그대로 둔다.
-        GlobalVariableManager&    variables = engine::getSubsystem<GlobalVariableManager>();
-        const GlobalVariableInfo* pPacing   = variables.findVariable( "gv_framePacing" );
-        if ( pPacing != nullptr && pPacing->getValueAsString() == "Auto" )
-            _bPacingOverridden = variables.setValueFromString( "gv_framePacing", "FullSpeed" ) ? SW_TRUE : SW_FALSE;
+        if ( gv_framePacing == FramePacingRequest::Auto )
+        {
+            gv_framePacing     = FramePacingRequest::FullSpeed;
+            _bPacingOverridden = SW_TRUE;
+        }
         SW_LOG_INFO_ID( "FrameProfileSessionSubsystem.ProfilingEnabledWarmupMeasure", "[Profile] Profiling enabled - warmup %# + measure %# frames / %# seconds (0 = no such criterion)", kWarmupFrames, _frameTarget, _secondsTarget );
     }
 
@@ -177,7 +173,7 @@ namespace sw
             return kEngineFrameRunning;
         if ( _bActive == SW_FALSE )
         {
-            // 실행 인자로 준 목표는 첫 프레임 끝에, 부하 시나리오(`<Load duration>`)가 씬 플레이를 시작한 프레임에 넣은 목표는 그 프레임 끝에 연다.
+            // 실행 인자로 준 목표는 첫 프레임 끝에, 부하 시나리오의 `<BeginLoadWindow/>` 프레임에 넣은 목표는 그 프레임 끝에 연다.
             if ( gv_profileFrames > 0 || gv_profileSeconds > 0 )
                 begin();
             return kEngineFrameRunning;
@@ -195,81 +191,98 @@ namespace sw
 
         // 워밍업(셰이더 컴파일·PSO 생성·트랜지언트 할당)이 첫 프레임들을 크게 부풀린다.
         // 그 구간을 통계에 섞으면 평균이 의미를 잃으므로 버리고 다시 센다.
-        if ( _bWarmedUp == SW_FALSE )
+        if ( _window._bWarmedUp == false )
         {
             if ( frames < kWarmupFrames )
                 return false;
 
             // reset() 은 프레임 카운터도 0 으로 되돌린다. 플래그가 없으면 이 조건이 60
             // 프레임마다 다시 참이 되어 영원히 워밍업만 한다.
-            _bWarmedUp    = SW_TRUE;
-            _measureStart = MonotonicClock::now();
-            _lastFrameEnd = _measureStart;
+            _window._bWarmedUp    = true;
+            _window._measureStart = MonotonicClock::now();
+            _window._lastFrameEnd = _window._measureStart;
             profiler.reset();
             CacheStats::markWindowStart(); // 캐시 적중 · 실패는 워밍업(첫 로드가 모두 실패)을 빼고 센다
             SW_LOG_INFO_ID( "FrameProfileSessionSubsystem.DiscardedWarmupFramesMeasuring", "[Profile] Discarded %# warmup frames. Measuring %# frames from now.", kWarmupFrames,
                             _frameTarget );
             if ( gv_profileTracePath.get().empty() == false )
             {
-                const DevCommandResult started = ProfilerTraceExport::startRecording( profiler, Duration::zero(), gv_profileTracePath.getPath(), ProfilerTraceExport::getProcessName(), 0 );
-                _bTraceRecordingStarted        = started.has_value() ? SW_TRUE : SW_FALSE;
+                const DevCommandResult started  = ProfilerTraceFile::startRecording( profiler, Duration::zero(), gv_profileTracePath.getPath(), ProfilerTraceFile::getProcessName(), 0 );
+                _window._bTraceRecordingStarted = started.has_value();
                 if ( started.has_value() == false )
                     SW_LOG_WARNING_ID( "FrameProfileSessionSubsystem.TraceCaptureNotStarted", "[Profile] trace capture not started: %#", started.error()._reason );
             }
             // 할당 횟수도 같은 측정 구간에서 센다. 시간 표에는 보이지 않는 비용이다. 프로파일러가 없는 구성도 있다.
-            MemoryProfiler* pMemory = MemoryProfiler::getActive();
+            MemoryProfiler* pMemory = engine::findSubsystem<MemoryProfiler>();
             if ( pMemory != nullptr )
             {
-                _bTrackingWasEnabled    = pMemory->isTrackingEnabled() ? SW_TRUE : SW_FALSE;
-                _bDetailedTrackingWasOn = pMemory->isDetailedTrackingEnabled() ? SW_TRUE : SW_FALSE;
+                _window._bTrackingWasEnabled    = pMemory->isTrackingEnabled();
+                _window._bDetailedTrackingWasOn = pMemory->isDetailedTrackingEnabled();
                 pMemory->setTrackingEnabled( true );
                 pMemory->resetPeaks();
                 if ( gv_profileAllocSites > 0 )
                     pMemory->setDetailedTrackingEnabled( true );
-                _allocationCountAtStart     = pMemory->getTotalAllocationCount();
-                _bAllocationTrackingStarted = SW_TRUE;
+                // 회차 자리를 세기 전에 모두 잡는다 — 재는 쪽의 할당이 프레임당 할당 수와 기울기에 들지 않게.
+                _window._listTagCurve.assign( kMemoryTagCount, MemoryCurve{} );
+                for ( MemoryCurve& curve : _window._listTagCurve )
+                {
+                    curve._listRound.reserve( kMemoryRoundCount );
+                }
+                _window._gpuCurve._listRound.reserve( kMemoryRoundCount );
+                _window._allocationCountAtStart     = pMemory->getTotalAllocationCount();
+                _window._bAllocationTrackingStarted = true;
             }
             return false;
         }
 
         const MonotonicNanoseconds frameEnd = MonotonicClock::now();
-        recordFrameInterval( ( frameEnd - _lastFrameEnd ).toMicroseconds() );
-        _lastFrameEnd = frameEnd;
-        if ( isMeasureWindowDone( frames, _frameTarget, ( frameEnd - _measureStart ).toMicroseconds(), _secondsTarget ) == false )
+        recordFrameInterval( ( frameEnd - _window._lastFrameEnd ).toMicroseconds() );
+        _window._lastFrameEnd                      = frameEnd;
+        const MemoryProfiler* const pTrackedMemory = _window._bAllocationTrackingStarted ? engine::findSubsystem<MemoryProfiler>() : nullptr;
+        const optional<uint32>      memoryRound    = findMemoryRound( frames, _frameTarget );
+        if ( pTrackedMemory != nullptr && memoryRound.has_value() )
+            recordMemoryRound( *pTrackedMemory, *memoryRound );
+        if ( isMeasureWindowDone( frames, _frameTarget, ( frameEnd - _window._measureStart ).toMicroseconds(), _secondsTarget ) == false )
             return false;
 
         _bReported = SW_TRUE;
         profiler.report( "frame breakdown" );
         // 측정 구간의 벽시계 시간이다. 프레임이 실제로 몇 us 마다 나왔는지(처리량)를 본다. 구간 표만으로는 병목이 어디서 기다리는지 알 수 없다.
         // 보고를 먼저 채우고 로그 줄은 그 값을 찍는다(로그와 JSON 이 같은 수를 낸다).
-        fillReport( profiler, frames, ( frameEnd - _measureStart ).toMicroseconds() );
+        fillReport( profiler, frames, ( frameEnd - _window._measureStart ).toMicroseconds() );
         SW_LOG_INFO_ID( "FrameProfileSessionSubsystem.WallFramesMsUs", "[Profile] wall  %# frames in %# ms  = %# us/frame", frames, _report._elapsedMicro / constant::time::kMicrosecondsPerMillisecond, _report._microPerFrame );
         reportHitches();
         reportAllocations( frames );
-        // 제가 연 기록만 닫는다 — 시작이 실패했으면(이미 다른 `profile.trace record` 가 돈다) 그 기록을 일찍 끊지 않는다.
-        if ( _bTraceRecordingStarted == SW_TRUE )
-            (void)ProfilerTraceExport::finishRecording( profiler ); // 저장 경로 · 실패 이유는 finishRecording 이 로그로 남긴다
-        _profilerRequest.set( profiler, false );
-        restoreRunSettings();
+        closeMeasureWindow( profiler );
         return true;
     }
 
-    void FrameProfileSessionSubsystem::restoreRunSettings()
+    void FrameProfileSessionSubsystem::resetMeasureWindow()
     {
-        MemoryProfiler* const pMemory = MemoryProfiler::getActive();
-        if ( _bAllocationTrackingStarted == SW_TRUE && pMemory != nullptr )
+        if ( _bActive == SW_TRUE && _bReported == SW_FALSE )
+            closeMeasureWindow( engine::getSubsystem<FrameProfilerSubsystem>() ); // 앞 시나리오가 창을 다 채우기 전에 졌다
+        _bActive   = SW_FALSE;
+        _bReported = SW_FALSE;
+    }
+
+    void FrameProfileSessionSubsystem::closeMeasureWindow( FrameProfilerSubsystem& profiler )
+    {
+        // 제가 연 기록만 닫는다 — 시작이 실패했으면(이미 다른 `profile.trace record` 가 돈다) 그 기록을 일찍 끊지 않는다.
+        if ( _window._bTraceRecordingStarted )
+            (void)ProfilerTraceFile::finishRecording( profiler ); // 저장 경로 · 실패 이유는 finishRecording 이 로그로 남긴다
+        _profilerRequest.set( profiler, false );
+        MemoryProfiler* const pMemory = engine::findSubsystem<MemoryProfiler>();
+        if ( _window._bAllocationTrackingStarted && pMemory != nullptr )
         {
-            pMemory->setDetailedTrackingEnabled( _bDetailedTrackingWasOn == SW_TRUE );
-            pMemory->setTrackingEnabled( _bTrackingWasEnabled == SW_TRUE );
+            pMemory->setDetailedTrackingEnabled( _window._bDetailedTrackingWasOn );
+            pMemory->setTrackingEnabled( _window._bTrackingWasEnabled );
         }
         if ( _bPacingOverridden == SW_FALSE )
             return;
-        _bPacingOverridden                  = SW_FALSE;
-        GlobalVariableManager&    variables = engine::getSubsystem<GlobalVariableManager>();
-        const GlobalVariableInfo* pPacing   = variables.findVariable( "gv_framePacing" );
+        _bPacingOverridden = SW_FALSE;
         // 측정 중에 다른 쪽(콘솔 · 시나리오)이 고른 값이면 그 선택을 둔다 — 이 세션이 넣은 값일 때만 되돌린다.
-        if ( pPacing != nullptr && pPacing->getValueAsString() == "FullSpeed" )
-            (void)variables.setValueFromString( "gv_framePacing", "Auto" );
+        if ( gv_framePacing == FramePacingRequest::FullSpeed )
+            gv_framePacing = FramePacingRequest::Auto;
     }
 
     void FrameProfileSessionSubsystem::reportEngineTables( string_view activeSceneID )
@@ -297,28 +310,37 @@ namespace sw
         report._build              = build::kConfigName;
         report._platform           = build::kPlatformName;
         report._target             = build::kTargetName;
+        report._scale              = _loadScale;
         report._warmupFrames       = static_cast<int64>( kWarmupFrames );
         report._frames             = static_cast<int64>( frames );
         report._elapsedMicro       = elapsedMicro;
         report._microPerFrame      = elapsedMicro / static_cast<int64>( frames == 0 ? 1 : frames );
-        report._listWorstFrameMicro.assign( std::begin( _arrWorstFrameMicro ), std::end( _arrWorstFrameMicro ) );
-        static_assert( SW_COUNT_OF( kArrHitchThresholdMicro ) == 3, "보고 칸(_over16ms · _over33ms · _over100ms)은 임계값 셋에 맞춘다" );
-        report._over16ms                                = _arrHitchCount[0];
-        report._over33ms                                = _arrHitchCount[1];
-        report._over100ms                               = _arrHitchCount[2];
-        const FramePacing pacing                        = computePacing( _arrPacingBin, kPacingBinCount );
-        report._pacingMedianMicro                       = pacing._medianMicro;
-        report._pacingOverOneAndHalf                    = pacing._overOneAndHalfMedian;
-        report._pacingOverTwoAndHalf                    = pacing._overTwoAndHalfMedian;
-        report._p95FrameMicro                           = pacing._p95Micro;
-        const MemoryProfiler* const pMemory             = MemoryProfiler::getActive();
-        const bool                  bAllocationsTracked = _bAllocationTrackingStarted == SW_TRUE && pMemory != nullptr;
+        report._listWorstFrameMicro.assign( std::begin( _window._arrWorstFrameMicro ), std::end( _window._arrWorstFrameMicro ) );
+        for ( uint32 index = 0; index < static_cast<uint32>( SW_COUNT_OF( kArrHitchThresholdMicro ) ); ++index )
+        {
+            FrameProfileHitchCount hitch{};
+            hitch._thresholdMicro = kArrHitchThresholdMicro[index];
+            hitch._frameCount     = _window._arrHitchCount[index];
+            report._listHitchCount.push_back( hitch );
+        }
+        const FramePacing pacing     = computePacing( _window._arrPacingBin, kPacingBinCount );
+        report._pacingMedianMicro    = pacing._medianMicro;
+        report._pacingOverOneAndHalf = pacing._overOneAndHalfMedian;
+        report._pacingOverTwoAndHalf = pacing._overTwoAndHalfMedian;
+        report._p95FrameMicro        = pacing._p95Micro;
+        uint64 residentBytes         = 0;
+        uint64 peakResidentBytes     = 0;
+        if ( ProcessMetrics::tryGetResidentBytes( residentBytes, peakResidentBytes ) )
+            report._peakResidentBytes = static_cast<int64>( peakResidentBytes );
+        const MemoryProfiler* const pMemory             = engine::findSubsystem<MemoryProfiler>();
+        const bool                  bAllocationsTracked = _window._bAllocationTrackingStarted && pMemory != nullptr;
         if ( bAllocationsTracked && frames > 0 )
         {
-            const uint64 allocationCount   = pMemory->getTotalAllocationCount() - _allocationCountAtStart;
+            const uint64 allocationCount   = pMemory->getTotalAllocationCount() - _window._allocationCountAtStart;
             report._allocationCount        = static_cast<int64>( allocationCount );
             report._allocationsPerFrameX10 = static_cast<int64>( ( allocationCount * 10 ) / frames );
             report._allocationTracked      = 1;
+            report._bMemoryBaseline        = _window._bTrackingWasEnabled;
             // 모든 태그를 쓴다. 비교기(`load-budget`)는 엔진 설정 `_memoryBudget` 의 범주를 칸 이름으로 찾고, 행이 없으면 결함으로 진다.
             // 최고치 0 인 태그(편집기 시나리오의 Navigation 등)를 거르면 예산이 아직 걸리지 않은 호스트에서 그 행이 빠진다.
             for ( uint32 tagIndex = 0; tagIndex < kMemoryTagCount; ++tagIndex )
@@ -329,10 +351,64 @@ namespace sw
                 row._name        = getMemoryTagName( tag );
                 row._peakBytes   = static_cast<int64>( stats._peakAllocatedBytes );
                 row._budgetBytes = static_cast<int64>( stats._budgetBytes );
+                _window._listTagCurve[tagIndex].writeTo( row );
+                report._listMemoryTag.push_back( std::move( row ) );
+            }
+            if ( _window._gpuCurve._listRound.empty() == false )
+            {
+                FrameProfileMemoryTag row{};
+                row._name      = kGPUMemoryTagName;
+                row._peakBytes = static_cast<int64>( _window._gpuCurve._peakBytes );
+                _window._gpuCurve.writeTo( row );
                 report._listMemoryTag.push_back( std::move( row ) );
             }
         }
         profiler.collectScopeSummaries( report._listScope );
+    }
+
+    void FrameProfileSessionSubsystem::MemoryCurve::record( uint32 roundIndex, const LeakCurvePoint& live )
+    {
+        _peakBytes = MathUtil::max( _peakBytes, live._bytes );
+        if ( _listRound.size() <= roundIndex )
+            _listRound.resize( static_cast<size_t>( roundIndex ) + 1, live ); // 회차의 첫 프레임
+        LeakCurvePoint& lowest = _listRound[roundIndex];
+        lowest._bytes          = MathUtil::min( lowest._bytes, live._bytes );
+        lowest._blockCount     = MathUtil::min( lowest._blockCount, live._blockCount );
+    }
+
+    void FrameProfileSessionSubsystem::MemoryCurve::writeTo( FrameProfileMemoryTag& outRow ) const
+    {
+        if ( _listRound.empty() )
+            return;
+        LeakCurveCriteria criteria;
+        criteria._warmupRounds      = kMemoryWarmupRoundCount;
+        const LeakCurveResult slope = criteria.evaluate( _listRound ); // 평평한지의 판정은 읽는 쪽(예산 대조)이 제 문턱으로 한다
+        outRow._liveBytesFirst      = static_cast<int64>( _listRound.front()._bytes );
+        outRow._liveBytesLast       = static_cast<int64>( _listRound.back()._bytes );
+        outRow._slopeBytesPerRound  = MathUtil::roundToIntClamped<int64>( slope._slopeBytesPerRound );
+        outRow._slopeBlocksPerRound = MathUtil::roundToIntClamped<int64>( slope._slopeBlocksPerRound );
+    }
+
+    optional<uint32> FrameProfileSessionSubsystem::findMemoryRound( uint64 frameNumber, uint64 frameTarget )
+    {
+        const bool bRoundsKnown = frameTarget >= kMemoryRoundCount && frameNumber > 0;
+        if ( bRoundsKnown == false )
+            return nullopt;
+        return static_cast<uint32>( MathUtil::min<uint64>( ( frameNumber - 1 ) * kMemoryRoundCount / frameTarget, kMemoryRoundCount - 1 ) );
+    }
+
+    void FrameProfileSessionSubsystem::recordMemoryRound( const MemoryProfiler& memory, uint32 roundIndex )
+    {
+        for ( uint32 tagIndex = 0; tagIndex < kMemoryTagCount; ++tagIndex )
+        {
+            const MemoryProfileStats stats = memory.getStats( static_cast<MemoryTag>( tagIndex ) );
+            _window._listTagCurve[tagIndex].record( roundIndex, LeakCurvePoint{ stats._currentAllocatedBytes, stats._currentAllocationCount } );
+        }
+        RHI* const pRHI = _pEngineRenderer != nullptr ? _pEngineRenderer->findRHI() : nullptr;
+        if ( pRHI == nullptr || pRHI->hasDevice() == false )
+            return;
+        const RHIMemorySummary gpu = pRHI->getDevice().getMemoryTracker().makeSummary();
+        _window._gpuCurve.record( roundIndex, LeakCurvePoint{ gpu._trackedBytes, gpu._liveCount } );
     }
 
     void FrameProfileSessionSubsystem::recordFrameInterval( int64 intervalMicro )
@@ -340,19 +416,19 @@ namespace sw
         for ( uint32 index = 0; index < static_cast<uint32>( SW_COUNT_OF( kArrHitchThresholdMicro ) ); ++index )
         {
             if ( intervalMicro > kArrHitchThresholdMicro[index] )
-                ++_arrHitchCount[index];
+                ++_window._arrHitchCount[index];
         }
-        ++_arrPacingBin[findPacingBinIndex( intervalMicro )];
+        ++_window._arrPacingBin[findPacingBinIndex( intervalMicro )];
         // 큰 순으로 다섯 칸 — 들어갈 자리부터 뒤로 민다.
         for ( uint32 index = 0; index < kWorstFrameCount; ++index )
         {
-            if ( intervalMicro <= _arrWorstFrameMicro[index] )
+            if ( intervalMicro <= _window._arrWorstFrameMicro[index] )
                 continue;
             for ( uint32 moveIndex = kWorstFrameCount - 1; moveIndex > index; --moveIndex )
             {
-                _arrWorstFrameMicro[moveIndex] = _arrWorstFrameMicro[moveIndex - 1];
+                _window._arrWorstFrameMicro[moveIndex] = _window._arrWorstFrameMicro[moveIndex - 1];
             }
-            _arrWorstFrameMicro[index] = intervalMicro;
+            _window._arrWorstFrameMicro[index] = intervalMicro;
             return;
         }
     }
@@ -364,7 +440,12 @@ namespace sw
         {
             worst.appendFormat( "%# ", micro );
         }
-        SW_LOG_INFO_ID( "FrameProfileSessionSubsystem.HitchWorstUsOver16ms", "[Profile] hitch  worst %#us  over16ms %#  over33ms %#  over100ms %#", worst.view(), _report._over16ms, _report._over33ms, _report._over100ms );
+        StringBuilder<constant::buffer::kMax256> over;
+        for ( const FrameProfileHitchCount& hitch : _report._listHitchCount )
+        {
+            over.appendFormat( "  over%#us %#", hitch._thresholdMicro, hitch._frameCount );
+        }
+        SW_LOG_INFO_ID( "FrameProfileSessionSubsystem.HitchWorstUsOver", "[Profile] hitch  worst %#us%#", worst.view(), over.view() );
         // VSync 를 켠 실행이면 중앙 간격이 화면 주기라 over1.5x 가 주기를 하나 이상 놓친 프레임 수다.
         SW_LOG_INFO_ID( "FrameProfileSessionSubsystem.PacingMedianUsOver1", "[Profile] pacing  median %# us  over1.5x %#  over2.5x %#", _report._pacingMedianMicro, _report._pacingOverOneAndHalf, _report._pacingOverTwoAndHalf );
     }
@@ -394,9 +475,9 @@ namespace sw
         if ( total == 0 )
             return pacing;
 
-        // 순위는 다른 프레임 통계와 같은 최근접 순위다(`SampleStatistics`).
-        pacing._medianMicro = FrameProfileSessionSubsystemInternal::findBinMiddleMicro( pArrBin, binCount, SampleStatistics::getNearestRank( total, SampleStatistics::kPercentMedian ) );
-        pacing._p95Micro    = FrameProfileSessionSubsystemInternal::findBinMiddleMicro( pArrBin, binCount, SampleStatistics::getNearestRank( total, SampleStatistics::kPercentHigh ) );
+        // 순위는 다른 프레임 통계와 같은 최근접 순위다(`SampleStats`).
+        pacing._medianMicro = FrameProfileSessionSubsystemInternal::computeBinMiddleMicroseconds( pArrBin, binCount, SampleStats::getNearestRank( total, SampleStats::kPercentMedian ) );
+        pacing._p95Micro    = FrameProfileSessionSubsystemInternal::computeBinMiddleMicroseconds( pArrBin, binCount, SampleStats::getNearestRank( total, SampleStats::kPercentHigh ) );
 
         // 칸 아래 끝이 문턱 이상인 칸만 센다 — 문턱이 걸친 칸을 빼서 놓침을 부풀리지 않는다.
         const int64 oneAndHalf = pacing._medianMicro * 3 / 2;
@@ -415,7 +496,7 @@ namespace sw
     void FrameProfileSessionSubsystem::reportAllocations( uint64 frames ) const
     {
         // `fillReport` 가 추적 · 프로파일러 · 프레임 수를 보고 할당 칸을 채웠다.
-        MemoryProfiler* pMemory = MemoryProfiler::getActive();
+        MemoryProfiler* pMemory = engine::findSubsystem<MemoryProfiler>();
         if ( _report._allocationTracked == 0 || pMemory == nullptr )
             return;
 
@@ -435,8 +516,8 @@ namespace sw
                 const CallStackAllocationStats& site       = listSite[index];
                 const uint64                    countX10   = ( site._totalCount * 10 ) / frames;
                 const uint64                    bytesFrame = site._totalBytes / frames;
-                SW_LOG_INFO_ID( "FrameProfileSessionSubsystem.FrameBFrameTotal", "[Profile]  #%#  %#.%# /frame  %# B/frame  (total %#)", index + 1, countX10 / 10, countX10 % 10,
-                                bytesFrame, site._totalCount );
+                SW_LOG_INFO_ID( "FrameProfileSessionSubsystem.FrameBFrameTotal", "[Profile]  #%#  [%#]  %#.%# /frame  %# B/frame  (total %#)", index + 1, getMemoryTagName( site._tag ),
+                                countX10 / 10, countX10 % 10, bytesFrame, site._totalCount );
                 SW_LOG_INFO_ID( "FrameProfileSessionSubsystem.CallSite", "%#", CallStackCapture::symbolize( site._stack ).c_str() );
             }
         }

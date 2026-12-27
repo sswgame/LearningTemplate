@@ -20,10 +20,10 @@ namespace sw
     class Archive;
 
     /** @brief 차지한 셀을 다른 키트의 길찾기가 지나갈 수 있는지입니다. */
-    enum class LandClaim : uint8
+    enum class LandTraversal : uint8
     {
         Walkable = 0, ///< 밭 · 집 바닥처럼 남도 걸어 지나간다
-        Blocking      ///< 건물 · 놀이기구처럼 남의 길찾기가 피한다
+        Blocking,     ///< 건물 · 놀이기구처럼 남의 길찾기가 피한다
     };
 
     /**
@@ -34,13 +34,13 @@ namespace sw
      *          둘 이상의 격자 키트를 한 맵에 겹칠 때 남의 셀에 놓지 못하게 한다.
      *          - 주인 번호는 등록 순서이지만 상태 바이트에는 이름으로 싣는다. 다른 실행에서 등록 순서가 달라도 맞게 하려는 것이다.
      *          - 얻기는 사각 전체가 비었거나 내 것일 때만 된다. 반쯤 얻는 일은 없다.
-     *          - 막힌 셀(`LandClaim::Blocking`)은 다른 키트의 길찾기가 피한다. `getRevision` 이 바뀌면 다시 읽어야 한다.
+     *          - 막힌 셀(`LandTraversal::Blocking`)은 다른 키트의 길찾기가 피한다. `getRevision` 이 바뀌면 다시 읽어야 한다.
      */
     class SW_GAME_API LandRegistry
     {
     public:
-        static constexpr FormatDesc kStateFormat{ "LAND" };
-        static constexpr uint16     kNoOwner = 0;
+        static constexpr StateFormatDesc kStateFormat{ "LAND" };
+        static constexpr uint16          kNoOwner = 0;
         /**
          * @brief 등록할 수 있는 주인 수의 상한입니다. 주인은 땅을 나눠 쓰는 키트라 한 자리 수다.
          * @details 세이브의 주인 수는 바이트 길이만 묶어서, 상한이 없으면 번호(uint16)가 0 · 앞 번호로 돌아 남의 칸을 쥐고, 이름 찾기(앞에서부터)가 개수의 제곱으로 분다.
@@ -55,11 +55,11 @@ namespace sw
         uint16 registerOwner( const hashed_string& ownerName );
 
         /** @brief 사각(양 끝 포함)을 모두 차지합니다. 밖이거나 다른 주인의 셀이 하나라도 있으면 아무것도 바꾸지 않고 false 입니다. 내 셀은 막힘만 새로 씁니다. */
-        [[nodiscard]] bool claimRect( uint16 owner, int32 minX, int32 minY, int32 maxX, int32 maxY, LandClaim claim );
+        [[nodiscard]] bool claimRect( uint16 owner, int32 minX, int32 minY, int32 maxX, int32 maxY, LandTraversal claim );
         /** @brief 내 셀만 반납합니다. 다른 주인의 셀과 빈 셀은 그대로 두고, 밖은 잘라 냅니다. */
         void releaseRect( uint16 owner, int32 minX, int32 minY, int32 maxX, int32 maxY );
         /** @brief 월드 사각(가운데와 크기, XZ)을 덮는 셀을 차지합니다. 셀 격자가 없는 키트(공원 놀이기구)가 씁니다. */
-        [[nodiscard]] bool claimWorldRect( uint16 owner, const AbsolutePosition& center, const float3& size, LandClaim claim );
+        [[nodiscard]] bool claimWorldRect( uint16 owner, const AbsolutePosition& center, const float3& size, LandTraversal claim );
         /** @brief 월드 사각(가운데와 크기, XZ)을 덮는 내 셀을 반납합니다. */
         void releaseWorldRect( uint16 owner, const AbsolutePosition& center, const float3& size );
 
@@ -103,10 +103,7 @@ namespace sw
         float32               _cellSize;
         uint32                _revision;
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @struct LandBinding
      * @brief 키트 하나가 빌린 땅입니다. 땅, 키트 셀 (0, 0) 이 놓인 땅 셀, 주인 번호를 담습니다.
@@ -129,7 +126,7 @@ namespace sw
         }
         bool isBound() const { return _pLand != nullptr && _owner != LandRegistry::kNoOwner; }
         /** @brief 키트 셀 사각(양 끝 포함)을 차지합니다. 바인딩하지 않았으면 true 입니다. */
-        [[nodiscard]] bool claimRect( int32 minX, int32 minY, int32 maxX, int32 maxY, LandClaim claim ) const
+        [[nodiscard]] bool claimRect( int32 minX, int32 minY, int32 maxX, int32 maxY, LandTraversal claim ) const
         {
             return isBound() == false || _pLand->claimRect( _owner, _origin._x + minX, _origin._y + minY, _origin._x + maxX, _origin._y + maxY, claim );
         }
@@ -137,7 +134,7 @@ namespace sw
          * @brief @p land 에 바인딩하면서 키트 격자 전체(@p width x @p depth)를 차지합니다.
          * @return 그 위치에 남의 셀이 있으면 false 이고 이 바인딩은 바뀌지 않습니다(키트는 단독으로 동작한다).
          */
-        [[nodiscard]] bool tryClaimAll( LandRegistry& land, const int2& origin, const hashed_string& ownerName, int32 width, int32 depth, LandClaim claim )
+        [[nodiscard]] bool tryClaimAll( LandRegistry& land, const int2& origin, const hashed_string& ownerName, int32 width, int32 depth, LandTraversal claim )
         {
             LandBinding binding;
             binding.link( land, origin, ownerName );

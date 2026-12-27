@@ -4,6 +4,7 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Serialization/BitWriter.h"
+#include "Core/String/fixed_string.h"
 
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
@@ -77,7 +78,7 @@ namespace
         {
             float3     point{};
             const bool bPlace = input.wasActionTriggered( hashed_string( "Place" ) );
-            if ( input.tryFindCursorPoint( nullptr, point ) && bPlace )
+            if ( input.tryGetCursorPoint( nullptr, point ) && bPlace )
                 _pGameMode->_listScore.push_back( static_cast<int32>( MathUtil::floor( point._x ) ) * 1000 + static_cast<int32>( MathUtil::floor( point._z ) ) );
             _manager.update( GameSeconds{ 1.0f / 60.0f } );
         }
@@ -176,6 +177,62 @@ SW_TEST_CASE( GameModeViewTest, RecordedCursorCommandsReplayTheSameState )
     SW_EXPECT_TRUE( recordedWorld._pGameMode->_listScore == replayedWorld._pGameMode->_listScore );
     SW_EXPECT_EQUAL( ControlSystem::computeStateHash( recordedWorld._manager ), ControlSystem::computeStateHash( replayedWorld._manager ) );
     SW_EXPECT_TRUE( ControlSystem::computeStateHash( recordedWorld._manager ) != ControlSystem::computeStateHash( idleWorld._manager ) ); // 해시가 디렉터 상태를 덮는다
+}
+
+/** @brief [GameModeViewTest] 사용자가 장치를 쥐었는지는 누름 액션과 칸이 갈려 의도에 적히고, 파일을 거친 재생이 같은 답을 낸다 */
+SW_TEST_CASE( GameModeViewTest, UserPresenceIsRecordedNextToTheHeldActions )
+{
+    CursorCommandWorld  world;
+    const hashed_string use( "Use" );
+    for ( const bool bPresent : { true, false } )
+    {
+        ControlIntent source;
+        source.setButton( 0, bPresent ); // 처음 읽은 누름 = 칸 0
+        source.setButton( 1, bPresent == false );
+        ControlIntent       recorded;
+        const GameModeInput input( source, recorded, nullptr, world._manager, 1 );
+        SW_EXPECT_EQUAL( bPresent, input.isUserPresent() );
+        SW_EXPECT_EQUAL( bPresent == false, input.isActionDown( use ) );
+        SW_EXPECT_EQUAL( bPresent, input.isUserPresent() ); // 다시 물어도 같은 칸이다
+
+        BitWriter writer;
+        SW_REQUIRE_TRUE( recorded.write( writer ) );
+        BitReader     reader( writer.getBytes().data(), writer.getByteCount() );
+        ControlIntent replayed;
+        SW_REQUIRE_TRUE( replayed.read( reader ) );
+        ControlIntent       answered;
+        const GameModeInput playback( replayed, answered, nullptr, world._manager, 1 );
+        SW_EXPECT_EQUAL( bPresent, playback.isUserPresent() );
+        SW_EXPECT_EQUAL( bPresent == false, playback.isActionDown( use ) );
+    }
+}
+
+/** @brief [GameModeViewTest] 발동 액션이 누름 비트 수(32)보다 많아도(RTS 45) 칸을 받고, 그 칸의 발동이 파일을 거쳐 같은 답을 낸다 */
+SW_TEST_CASE( GameModeViewTest, MoreEventActionsThanButtonBitsKeepTheirSlots )
+{
+    static constexpr int32 kActionCount  = 45;
+    static constexpr int32 kPressedIndex = 40;
+    CursorCommandWorld     world;
+
+    ControlIntent source;
+    SW_REQUIRE_TRUE( source.addTrigger( kPressedIndex, 0.0f, 0.0f, ControlViewTick::makePresent() ) );
+    ControlIntent recorded;
+    {
+        const GameModeInput input( source, recorded, nullptr, world._manager, 0 );
+        for ( int32 actionIndex = 0; actionIndex < kActionCount; ++actionIndex )
+        {
+            fixed_string<32> name;
+            formatstring( name, "Action%#", actionIndex );
+            SW_EXPECT_EQUAL( actionIndex == kPressedIndex, input.wasActionTriggered( hashed_string( name.c_str() ) ) );
+        }
+    }
+
+    BitWriter writer;
+    SW_REQUIRE_TRUE( recorded.write( writer ) );
+    BitReader     reader( writer.getBytes().data(), writer.getByteCount() );
+    ControlIntent replayed;
+    SW_REQUIRE_TRUE( replayed.read( reader ) );
+    SW_EXPECT_TRUE( replayed.wasTriggered( kPressedIndex ) );
 }
 
 SW_TEST_FILE_END()

@@ -14,13 +14,14 @@
 #include "Engine/Data/Content/AssetTypeRegistry.h"
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
 #include "Engine/Data/Serialization/XML/XMLFields.h"
-#include "Engine/Data/Serialization/XML/XMLReadUtil.h"
 #include "Engine/System/Module/ModuleSharedAssetCache.h"
 
 #include "Game/Framework/Runtime/Base/Condition/GameFlags.h"
 #include "Game/Framework/Runtime/Base/GameData/GameDataXML.h"
 #include "Game/Framework/Runtime/Base/GameData/XMLCatalogElement.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Inventory.h"
+
+#include "Foundation/Reflection/ReflectionValidation.h"
 
 namespace sw
 {
@@ -34,8 +35,7 @@ namespace sw
                 auto [params, bParamsRead] = XMLFields::readProperties<EquipmentRequiresParams>( node, context );
                 if ( bParamsRead == false ) // 모르는 속성 · 깨진 pieces 는 오류다
                     return false;
-                const utf8* pBodyShape = node.findAttribute( "bodyShape" ); // 칸이 아니라 손으로 푸는 이름 목록이다
-                const int32 kindCount  = ( params._set.has_value() ? 1 : 0 ) + ( params._equippedTag.has_value() ? 1 : 0 ) + ( params._characterTag.has_value() ? 1 : 0 ) + ( pBodyShape != nullptr ? 1 : 0 );
+                const int32 kindCount = ( params._set.has_value() ? 1 : 0 ) + ( params._equippedTag.has_value() ? 1 : 0 ) + ( params._characterTag.has_value() ? 1 : 0 ) + ( params._listBodyShape.empty() ? 0 : 1 );
                 if ( kindCount != 1 )
                 {
                     context.addWarning( "ItemCatalog.ItemRequiresNeedsExactly", "item '%#' <Requires> needs exactly one of set / equippedTag / characterTag / bodyShape", pItemID );
@@ -72,15 +72,8 @@ namespace sw
                 {
                     outCondition._kind = EquipmentConditionKind::BodyShape;
                     text.append( "bodyShape(" );
-                    const uint32 openSize = text.size();
-                    StringUtil::forEachToken( string_view( pBodyShape ), XMLReadUtil::kListSeparators, [&]( string_view token )
-                    {
-                        if ( text.size() > openSize )
-                            text.append( ", " );
-                        text.append( token );
-                    } );
-                    if ( text.size() == openSize )
-                        return false;
+                    StringUtil::appendJoined( text, params._listBodyShape, ", ", []( const hashed_string& name )
+                    { return name.c_str(); } );
                     text.append( ')' );
                 }
                 return ConditionExpr::compile( text.view(), context.getSourceLabel(), outCondition._expr, GameFlags::makeNameResolver() );
@@ -106,7 +99,7 @@ namespace sw
                 "WesternHuntWeapon",    // Game_OpenWorldWestern
                 "KartItem",             // Game_KartRacing
                 "PartyItem",            // Game_PartyArena
-                "MetroidvaniaTrinket",  // Game_Metroidvania
+                "MetroidvaniaCharm",    // Game_Metroidvania
             };
 
             /** @brief 강화 한 단계(`<Level>`)를 읽습니다. 모르는 자식 원소는 오류입니다. */
@@ -150,7 +143,7 @@ namespace sw
                 }
                 if ( def._socketKind.empty() == false && def._maxDurability > 0.0f )
                 {
-                    // 끼운 것은 id 만 남아 내구도를 잃는다
+                    // 끼운 것은 겹침 키(id · 품질)만 남아 내구도를 잃는다(`SocketedItem`)
                     context.addError( "ItemCatalog.SocketableDurability", "item '%#' has socketKind and durability - a socketed item keeps no durability", pID );
                     bValid = false;
                 }
@@ -193,14 +186,9 @@ namespace sw
                     context.addError( "ItemCatalog.OptionCount", "item '%#' needs to be equipment with maxStack 1 and 1..%# options (options=%#)", pID, static_cast<uint32>( def._listOption.size() ), def._optionCount );
                     bValid = false;
                 }
-                for ( size_t index = 0; index < def._listOption.size(); ++index )
+                for ( const ItemOptionDef& option : def._listOption )
                 {
-                    const ItemOptionDef& option    = def._listOption[index];
-                    bool                 bRepeated = false;
-                    for ( size_t before = 0; before < index; ++before )
-                    {
-                        bRepeated = bRepeated || def._listOption[before]._id == option._id;
-                    }
+                    const bool bRepeated = VectorUtil::findBy<&ItemOptionDef::_id>( def._listOption, option._id ) != &option;
                     const bool bBadRange = option._id.empty() || option._min > option._max;
                     if ( bBadRange || bRepeated )
                     {
@@ -277,7 +265,7 @@ namespace sw
     SW_DEFINE_LOCKED_REGISTRATION_LIST( ItemFragmentRegistration::getEntries, const ItemFragmentRegistration, "ItemFragmentRegistry", RegistrationOrder::Insertion, TextCase::IgnoreCase )
 
     /** 격자 가방의 칸 수는 장르 키트(생존 공포)만 쓰지만 `GridInventory` 가 이 층에 있어 조각도 여기 둔다. */
-    SW_ITEM_FRAGMENT( GridShape, ItemGridShape );
+    SW_GAME_ITEM_FRAGMENT( GridShape, ItemGridShape );
 
     bool ItemDef::hasTagUnder( TagID parentTag ) const
     {
@@ -338,6 +326,23 @@ namespace sw
             return nullptr;
         const bool bKnownLevel = 1 <= level && level <= static_cast<int32>( pTable->_listLevel.size() );
         return bKnownLevel ? &pTable->_listLevel[static_cast<size_t>( level - 1 )] : nullptr;
+    }
+
+    bool ItemCatalog::validateStatNames( vector_reference<const utf8* const> listName ) const
+    {
+        ValidationContext context( kXMLRootName );
+        for ( const ItemDef& def : getAll() )
+        {
+            (void)def._stats.validateNames( listName, def._id.c_str(), context ); // 틀린 이름을 모두 적고 끝에서 판정한다
+        }
+        for ( const EnhanceTableDef& table : _enhanceCatalog.getAll() )
+        {
+            for ( const EnhanceLevelDef& level : table._listLevel )
+            {
+                (void)level._stats.validateNames( listName, table._id.c_str(), context );
+            }
+        }
+        return context.report();
     }
 
     int32 ItemCatalog::getMaxStack( const hashed_string& id ) const
@@ -438,10 +443,7 @@ namespace sw
         }
         return GameDataXML::addUnique( def, context, *this );
     }
-} // namespace sw
 
-namespace sw
-{
     /** @brief `ItemCatalog` 의 데이터 파일 종류입니다(스키마 테스트와 카탈로그 편집기가 이 줄로 어떤 파일을 어떻게 읽는지 압니다). */
     SW_MODULE_SHARED_ASSET_CACHE( Items, ItemCatalog, SW_GAME_API, ItemCatalog::kAssetType.withLoader( AssetTypeLoader::of<ItemCatalog>( MemoryTag::Game ) ) );
 } // namespace sw

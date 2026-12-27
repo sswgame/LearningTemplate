@@ -21,7 +21,8 @@
 #include "Dev/Engine/System/Console/DevCommandRegistrySubsystem.h"
 #include "Dev/Engine/World/Replay/ReplayRawInputTrack.h"
 #include "Dev/Tools/DevToolsHostSubsystem.h"
-#include "Dev/Tools/Profiling/ProfilerTraceExport.h"
+#include "Dev/Tools/DevToolsVariables.h"
+#include "Dev/Tools/Profiling/ProfilerTraceFile.h"
 
 #include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Data/Content/AssetIO.h"
@@ -97,7 +98,7 @@ namespace sw
                 if ( scenePath.empty() )
                     return string{};
                 vector<uint8> bytes;
-                const bool    bRead = PathText::isAbsolutePath( scenePath ) ? AssetIO::readBinaryFile( FileUtil::toDiskPath( scenePath ), bytes ) : AssetIO::readBinaryAsset( AssetID( scenePath ), ByteRange::whole(), bytes );
+                const bool    bRead = PathUtil::isAbsolutePath( scenePath ) ? AssetIO::readBinaryFile( FileUtil::toDiskPath( scenePath ), bytes ) : AssetIO::readBinaryAsset( AssetID( scenePath ), ByteRange::whole(), bytes );
                 if ( bRead == false )
                     return string{};
                 return HexUtil::encodeUint64( Hash::compute( bytes.data(), bytes.size() ) );
@@ -154,7 +155,7 @@ namespace sw
                 if ( bOtherScene )
                 {
                     // 다른 씬이면 원래 씬을 연다(사본은 그 순간의 기록일 뿐 — 열어서 저장하면 BugReport 폴더에 쓰게 된다). 로드는 워커가 하고 교체는 이 스레드가 한다.
-                    const TaskFuture<SceneHandle> future = sceneManager.requestLoadFuture( report._scenePath, SceneLoadKind::Tool );
+                    const TaskFuture<SceneHandle> future = sceneManager.loadSceneAsync( report._scenePath, SceneLoadKind::Tool );
                     if ( future.waitFor( kSceneLoadTimeout ) == false )
                         return DevCommandFailure::makeFormat( "bugreport.goto: the scene '%#' did not load in time", report._scenePath );
                     sceneManager.updateTransitions();
@@ -187,15 +188,15 @@ namespace sw
                 const bool bValid     = DevCommandRegistrySubsystem::readIntArgument( listArgument[0], 1, static_cast<int32>( BugReport::kMaxInputFrameCount ), frameCount );
                 if ( bValid == false )
                     return DevCommandFailure::makeFormat( "bugreport.input.start <frames 1..%#>", BugReport::kMaxInputFrameCount );
-                DevToolsHostSubsystem::getRunning().startSessionInput( static_cast<uint32>( frameCount ) );
+                getSubsystemFrom<DevToolsHostSubsystem>( engine::getEngineSubsystems() ).startSessionInputRecording( static_cast<uint32>( frameCount ) );
                 return DevCommandReply::okFormat( "bugreport.input.start -> recording up to %# frames", frameCount );
             }
 
             /** @brief `bugreport.input.stop` — 세션 입력 기록을 멈춘다. 담은 프레임은 다음 bugreport 가 담는다. */
             static DevCommandResult runInputStop( const vector<string>& /*listArgument*/ )
             {
-                DevToolsHostSubsystem& host = DevToolsHostSubsystem::getRunning();
-                host.stopSessionInput();
+                DevToolsHostSubsystem& host = getSubsystemFrom<DevToolsHostSubsystem>( engine::getEngineSubsystems() );
+                host.stopSessionInputRecording();
                 return DevCommandReply::okFormat( "bugreport.input.stop -> %# frames", host.getSessionInput().getFrameCount() );
             }
 
@@ -205,7 +206,7 @@ namespace sw
              */
             static DevCommandResult runReplay( const vector<string>& listArgument )
             {
-                DevToolsHostSubsystem& host   = DevToolsHostSubsystem::getRunning();
+                DevToolsHostSubsystem& host   = getSubsystemFrom<DevToolsHostSubsystem>( engine::getEngineSubsystems() );
                 const AbsolutePath     folder = listArgument.empty() ? BugReport::findLatestFolder( BugReport::getRoot() ) : FileUtil::toDiskPath( listArgument[0] );
                 BugReport              recorded;
                 if ( folder.empty() || BugReport::readInfo( folder, recorded ) == false )
@@ -231,10 +232,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     bool BugReport::writeInfo( const AbsolutePath& directory ) const
     {
         using Internal = BugReportInternal;
@@ -257,7 +255,7 @@ namespace sw
     bool BugReport::readInfo( const AbsolutePath& directory, BugReport& outReport )
     {
         string text;
-        // 폴더는 언제든 사라질 수 있다(다른 프로세스의 보관 개수 정리 `SavedCleanup`). 없는 것은 오류가 아니라 "그 리포트가 없다" 다. 못 읽은 것은 읽기가 오류를 남긴다.
+        // 폴더는 언제든 사라질 수 있다(다른 프로세스의 보관 개수 정리 `OutputCleanup`). 없는 것은 오류가 아니라 "그 리포트가 없다" 다. 못 읽은 것은 읽기가 오류를 남긴다.
         if ( FileUtil::readOptionalTextFile( directory.join( kInfoFileName ), text ) != ReadResult::Read )
             return false;
         outReport = BugReport{};
@@ -365,7 +363,7 @@ namespace sw
         inputs._report._platform           = build::kPlatformName;
         inputs._report._target             = build::kTargetName;
         inputs._report._configHash         = BugReportInternal::computeConfigHash();
-        inputs._executableName             = string( PathText::getFileNamePart( FileUtil::getExecutablePath().str() ) );
+        inputs._executableName             = string( PathUtil::getFileNamePart( FileUtil::getExecutablePath().str() ) );
         inputs._root                       = BugReport::getRoot();
         inputs._localTime                  = WallClock::getLocalCalendarNow();
         inputs._bRequestScreenshot         = true;
@@ -438,7 +436,7 @@ namespace sw
         if ( inputs._pFrameProfiler != nullptr )
         {
             // 타임라인 기록이 켜져 있었으면 최근 프레임의 시간축을 같이 담는다(꺼져 있으면 조용히 건너뛴다).
-            const DevCommandResult saved = ProfilerTraceExport::saveRecentFrames( *inputs._pFrameProfiler, ProfilerTimeline::kFrameCapacity - 1, directory.join( kTraceFileName ), ProfilerTraceExport::getProcessName() );
+            const DevCommandResult saved = ProfilerTraceFile::saveRecentFrames( *inputs._pFrameProfiler, ProfilerTimeline::kFrameCapacity - 1, directory.join( kTraceFileName ), ProfilerTraceFile::getProcessName() );
             if ( saved.has_value() )
                 SW_LOG_INFO_ID( "BugReport.BugreportTimelineTraceSaved", "bugreport: timeline trace saved (%#)", *saved );
         }
@@ -462,7 +460,7 @@ namespace sw
             repro.appendFormat( " -%#", inputs._backendFlag );
         if ( inputs._bEditor )
             repro.append( " -EnableEditor" );
-        repro.appendFormat( " -gv_devConsoleExec=\"bugreport.goto \\\"%#\\\"\"\n", directory.str() );
+        repro.appendFormat( " -%#=\"bugreport.goto \\\"%#\\\"\"\n", SW_GLOBAL_VARIABLE_NAME( gv_devConsoleExec ), directory.str() );
         if ( FileUtil::writeFile( directory.join( kReproFileName ), repro.view() ).has_value() == false )
             SW_LOG_WARNING_ID( "BugReport.BugreportCouldNotWrite2", "bugreport: could not write the repro command" );
 
@@ -474,7 +472,7 @@ namespace sw
     AbsolutePath BugReport::getRoot()
     {
         const ProcessRoots& roots = ProcessRoots::get();
-        return ( roots._bRunFromParent == 1 ? roots._run : roots._saved ).join( kFolderName );
+        return ( roots._bRunFromParent == 1 ? roots._run : roots._output ).join( constant::path::kBugReportsFolder );
     }
 
     DevCommandResult BugReport::goTo( SceneSubsystem& sceneManager, string_view directory )
@@ -486,7 +484,7 @@ namespace sw
         return BugReportInternal::moveTo( sceneManager, folder, report );
     }
 
-    SW_DEV_COMMAND( BugReport, "bugreport", "bugreport [note...]", "Collect a bug report (info, screenshot, log, scene copy, repro) under Saved/BugReports/<time>",
+    SW_DEV_COMMAND( BugReport, "bugreport", "bugreport [note...]", "Collect a bug report (info, screenshot, log, scene copy, repro) under BugReports/<time>",
                     &BugReportInternal::runBugReport );
     SW_DEV_COMMAND( BugReportInputStart, "bugreport.input.start", "bugreport.input.start <frames>",
                     "Start the session input recording that the next bugreport saves (fixed capacity; stops itself at <frames>)",

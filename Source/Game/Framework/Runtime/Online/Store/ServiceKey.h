@@ -55,11 +55,11 @@ namespace sw
         ENUM()
         enum class Kind : uint8
         {
-            Hex,    ///< 64 비트 부호 없는 정수. "%x" 칸(16진 16자)만 받는다
-            Hex32,  ///< 32 비트 이하 부호 없는 정수. "%x" 칸과 "%h" 칸(16진 8자)을 받는다
-            Time,   ///< "%t": 유닉스 시각. 음수는 0 으로 붙여 16진 16자(키 순서가 시각 순서다)
-            Text,   ///< "%s": 글 그대로. 뒤따르는 구분 글자를 담지 못한다(읽기가 거기서 칸을 끊는다). "%p": 구분 글자를 담는 경로 글. 뒤에는 폭이 정해진 칸과 글자만 온다(읽기가 뒤에서 센다)
-            Segment ///< "%s" · "%p" 에 넣는 `ServiceKeySegment`. 구분 글자가 없으니 만들기가 실패하지 않는다. 꺼낼 때는 `string_view` 로 받는다
+            Hex,     ///< 64 비트 부호 없는 정수. "%x" 칸(16진 16자)만 받는다
+            Hex32,   ///< 32 비트 이하 부호 없는 정수. "%x" 칸과 "%h" 칸(16진 8자)을 받는다
+            Time,    ///< "%t": 유닉스 시각. 음수는 0 으로 붙여 16진 16자(키 순서가 시각 순서다)
+            Text,    ///< "%s": 글 그대로. 뒤따르는 구분 글자를 담지 못한다(읽기가 거기서 칸을 끊는다). "%p": 구분 글자를 담는 경로 글. 뒤에는 폭이 정해진 칸과 글자만 온다(읽기가 뒤에서 센다)
+            Segment, ///< "%s" · "%p" 에 넣는 `ServiceKeySegment`. 구분 글자가 없으니 만들기가 실패하지 않는다. 꺼낼 때는 `string_view` 로 받는다
         };
 
         template <typename U>
@@ -334,8 +334,8 @@ namespace sw
      *          그 칸에 `ServiceKeySegment`(구분 글자 없음을 검사한 글)를 넘기면 생성자 · `makePrefix` 가 열린다.
      *          "%p" 는 구분 글자를 담는 계층 이름(감사 주체 `liveops/<id>`)이다. 뒤 칸이 모두 폭이 정해져 끝에서 세어 읽고, 그 접두는 아래 이름까지 고른다(운영자 접두 조회가 바라는 동작).
      * @code
-     *   struct SocialLinkKeyShape { static constexpr const utf8* kLayout = "%x/%x"; }; // <주인>/<상대>
-     *   using SocialLinkKey = ServiceKey<SocialLinkKeyShape>;
+     *   struct SocialLinkKeyLayout { static constexpr const utf8* kLayout = "%x/%x"; }; // <주인>/<상대>
+     *   using SocialLinkKey = ServiceKey<SocialLinkKeyLayout>;
      *   transaction.erase( table, SocialLinkKey{ ownerID, otherID }.view() );
      *   uint64 owner = 0;
      *   uint64 other = 0;

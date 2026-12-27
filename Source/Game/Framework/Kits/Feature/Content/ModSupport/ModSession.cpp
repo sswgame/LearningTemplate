@@ -15,16 +15,18 @@
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
-#include "Engine/Base/PathRemoval.h"
+#include "Engine/Base/PathRemovalKind.h"
 #include "Engine/Data/Asset/AssetManager.h"
 #include "Engine/Data/Asset/AssetPackIndex.h"
 #include "Engine/Data/Content/AssetIO.h"
 #include "Engine/Data/Content/AssetIndex.h"
 #include "Engine/Data/Content/AssetPaths.h"
-#include "Engine/Data/Content/IAssetKindSource.h"
+#include "Engine/Data/Content/AssetSearchOrder.h"
+#include "Engine/Data/Content/IAssetTypeSource.h"
 #include "Engine/Data/Content/Pack/PackManager.h"
 #include "Engine/Data/Content/Pack/PackReader.h"
 #include "Engine/Data/Serialization/Compose/AssetComposition.h"
+#include "Engine/Data/Serialization/Compose/AssetTags.h"
 #include "Engine/Data/Serialization/XML/XMLReadUtil.h"
 #include "Engine/Rendering/Graphics/Material/MaterialTagIndex.h"
 #include "Engine/System/Config/EngineDefaultAssets.h"
@@ -49,9 +51,9 @@ namespace sw
     {
         struct ModSessionInternal
         {
-            static constexpr const utf8* kInstallFolderName       = "Mods";      ///< 패키지(실행 파일 폴더) 아래 모드 설치 폴더. Saved 아래 소스 모드를 묶은 팩 폴더 이름이기도 하다
+            static constexpr const utf8* kInstallFolderName       = "Mods";      ///< 패키지(실행 파일 폴더) 아래 모드 설치 폴더. 캐시 아래 소스 모드를 묶은 팩 폴더 이름이기도 하다
             static constexpr const utf8* kSourceTreeInstallFolder = "Test/Mods"; ///< 저장소의 설치 폴더(프로젝트 루트 기준). 시연 모드는 시나리오 · 테스트 자료다
-            static constexpr const utf8* kExportFolderName        = "ModPacks";  ///< Saved 아래 배포용 묶은 모드 폴더(`mod.pack`)
+            static constexpr const utf8* kExportFolderName        = "ModPacks";  ///< 산출물 폴더 아래 배포용 묶은 모드 폴더(`mod.pack`)
 
             /**
              * @brief 팩 안 색인 파일 @p fileName 을 읽어 `TIndex::parseText` 로 풉니다. 못 읽거나 깨졌으면 이유를 남기고 빈 값이다.
@@ -168,14 +170,14 @@ namespace sw
                     const uint64 size = MathUtil::min( kDigestChunkBytes, fileSize - offset );
                     PackDigest   chunkDigest;
                     const bool   bHashed = FileUtil::readFile( packPath, chunk, ByteRange{ offset, size } ).has_value() && chunk.size() == size &&
-                                         pProvider->computeSHA256( chunk.data(), static_cast<int32>( chunk.size() ), chunkDigest._arrByte );
+                                           pProvider->tryComputeSHA256( chunk.data(), static_cast<int32>( chunk.size() ), chunkDigest._arrByte );
                     if ( bHashed == false )
                         return false;
                     listChunkDigest.insert( listChunkDigest.end(), chunkDigest._arrByte, chunkDigest._arrByte + kPackDigestSize );
                 }
                 // 조각 요약 목록은 1 MiB 마다 32 바이트라 int32 를 넘으려면 팩이 64 TiB 를 넘어야 한다(크기 상한 `_maxPackBytes` 가 먼저 막는다).
                 return listChunkDigest.size() <= static_cast<size_t>( MathUtil::kMaxInt32 ) &&
-                       pProvider->computeSHA256( listChunkDigest.data(), static_cast<int32>( listChunkDigest.size() ), outDigest._arrByte );
+                       pProvider->tryComputeSHA256( listChunkDigest.data(), static_cast<int32>( listChunkDigest.size() ), outDigest._arrByte );
             }
 
             /** @brief 게임 팩 @p packRoot 의 모드 지원 설정을 읽습니다. 설정 경로가 없거나 읽지 못하면 이유를 남기고 false 다. */
@@ -209,10 +211,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     ModSession::ModSession( AssetManager& assets )
         : _assets{ assets }
         , _listMountedPackPath{}
@@ -270,11 +269,11 @@ namespace sw
             SW_LOG_ERROR_ID( "ModSession.ExportNoSource", "mod.pack: '%#' has no %#/ source folder to pack", string( id ), ModPackBuilder::kSourceFolderName );
             return false;
         }
-        const AbsolutePath exportFolder = ProcessRoots::get()._saved.join( ModSessionInternal::kExportFolderName ).join( id ); // `<Saved>/ModPacks/<id>` — 배포 패키지 스크립트(`Scripts/packaging/build_package.py --mods`)가 여기서 베낀다
+        const AbsolutePath exportFolder = ProcessRoots::get()._output.join( ModSessionInternal::kExportFolderName ).join( id ); // `<Bin>/ModPacks/<id>` — 배포 패키지 스크립트(`Scripts/packaging/build_package.py --mods`)가 여기서 베낀다
         const AbsolutePath packPath     = exportFolder.join( ModPackBuilder::kPackFileName );
         const AbsolutePath manifestPath = exportFolder.join( ModManifest::kFileName );
         const bool         bExported    = FileUtil::ensureFolderExists( exportFolder ).has_value() && ModSessionInternal::buildPack( sourceFolder, packPath, settings ) &&
-                               FileUtil::copyFile( modFolder.join( ModManifest::kFileName ), manifestPath ).has_value();
+                                          FileUtil::copyFile( modFolder.join( ModManifest::kFileName ), manifestPath ).has_value();
         if ( bExported == false )
         {
             (void)FileUtil::removeFile( packPath ); // 반쯤 쓴 배포 형태를 남기지 않는다(패키지가 베끼지 않게)
@@ -287,7 +286,7 @@ namespace sw
         return true;
     }
 
-    bool ModSession::applyForGame( const ContentPreparationToken& token, string_view packRoot )
+    bool ModSession::applyForGame( const ContentPreparationKey& token, string_view packRoot )
     {
         ModSessionRequest request;
         request._listEnabledID = StringUtil::splitToStrings( gv_modList.get(), ",", StringUtil::kSplitTrimDropEmpty ); // 쉼표 목록을 id 로 가른다(형식 검사는 `loadManifests` 가 한다)
@@ -297,9 +296,9 @@ namespace sw
         if ( ModSessionInternal::loadSettings( packRoot, settings ) == false )
             return false;
         request._installFolder = getInstallFolder();
-        request._buildFolder   = ProcessRoots::get()._saved.join( ModSessionInternal::kInstallFolderName );
-        // 클라이언트 코드가 없는 빌드가 전용 서버다. 운영자가 설치 폴더에 둔 목록에 맞는 모드만 올린다.
-        request._role = build::kWithClientCode ? ModSessionRole::Local : ModSessionRole::DedicatedServer;
+        request._buildFolder   = ProcessRoots::get()._cache.join( ModSessionInternal::kInstallFolderName );
+        // 빌드가 아니라 이 프로세스가 선 역할로 가른다 — 클라이언트 코드를 함께 담은 개발 구성의 Server 도 운영자가 설치 폴더에 둔 목록에 맞는 모드만 올린다.
+        request._role = game::getSubsystem<AssetTags>().capture().contains( AssetTags::kTargetAxis, AssetTags::kServerTarget ) ? ModSessionRole::DedicatedServer : ModSessionRole::Local;
         ModAllowList allowList;
         if ( request._role == ModSessionRole::DedicatedServer )
         {
@@ -310,7 +309,7 @@ namespace sw
         return apply( token, request, settings );
     }
 
-    bool ModSession::apply( const ContentPreparationToken& /*token*/, const ModSessionRequest& request, const ModSupportSettings& settings )
+    bool ModSession::apply( const ContentPreparationKey& /*token*/, const ModSessionRequest& request, const ModSupportSettings& settings )
     {
         // 증표는 부를 수 있는 자리만 정한다
         if ( _bApplied != 0 )
@@ -373,7 +372,7 @@ namespace sw
         const int32  basePriority = packs.getTopPriority();
         for ( size_t orderIndex = 0; orderIndex < listPackPath.size(); ++orderIndex )
         {
-            const int32 priority = basePriority + kPriorityStep * static_cast<int32>( orderIndex + 1 );
+            const int32 priority = basePriority + AssetSearchOrder::kStep * static_cast<int32>( orderIndex + 1 );
             if ( packs.mountPatchPack( listPackPath[orderIndex], priority, {} ) == false )
             {
                 SW_LOG_ERROR_ID( "ModSession.MountFailed", "Mod pack '%#' could not be mounted", listPackPath[orderIndex].str() );
@@ -383,7 +382,7 @@ namespace sw
             _listMountedPackPath.push_back( listPackPath[orderIndex] );
         }
         // 모드 팩의 매니페스트도 종류 표에 든다 — 색인을 다시 지을 때 표가 그 팩까지 다시 짓는다.
-        IAssetKindSource& kinds = game::getSubsystem<IAssetKindSource>();
+        IAssetTypeSource& kinds = game::getSubsystem<IAssetTypeSource>();
         for ( const size_t manifestIndex : listOrder )
         {
             _listKindPackRoot.push_back( ModManifest::makePackRoot( listManifest[manifestIndex]._id ) );
@@ -399,7 +398,7 @@ namespace sw
         // 모드 팩의 선언 표를 게임 팩과 같은 이름(`*.tags.xml` · `*.flags.xml`)으로 올린다 — 층으로 얹는 표가 모드의 태그 · 플래그를 읽기 전에.
         for ( const size_t manifestIndex : listOrder )
         {
-            if ( DeclarationTableSubsystem::declarePack( ModManifest::makePackRoot( listManifest[manifestIndex]._id ), _declaredNames ) == false )
+            if ( DeclarationCatalogSubsystem::declarePack( ModManifest::makePackRoot( listManifest[manifestIndex]._id ), _declaredNames ) == false )
             {
                 release();
                 return false;
@@ -431,7 +430,7 @@ namespace sw
 
         // 덮어쓰거나 층을 얹은 에셋을 이미 쥔 캐시는 다시 읽힌다. 제자리로 다시 읽지 못하는 캐시가 쥐었으면 옛 내용을 계속 내주므로 거절한다(모드를 더 일찍 적용해야 한다).
         vector<string> listStale;
-        (void)_assets.reloadChangedPaths( makeChangedPaths(), listStale );
+        (void)_assets.reloadChangedPaths( makeChangedPaths(), listStale ); // 다시 읽은 수는 쓰지 않는다 — 못 읽은 것은 listStale 이 말한다
         if ( listStale.empty() == false )
         {
             for ( const string& path : listStale )
@@ -459,7 +458,7 @@ namespace sw
 
     void ModSession::release()
     {
-        DeclarationTableSubsystem::removeNames( _declaredNames );
+        DeclarationCatalogSubsystem::removeNames( _declaredNames );
         // 층을 먼저 되돌린다 — 팩을 내린 뒤의 다시 읽기가 사라진 층 뿌리를 보지 않게.
         if ( _bLayersSet != 0 && game::getSubsystem<AssetComposition>().setLayers( _listPreviousLayerRoot ) == false )
             SW_LOG_ERROR_ID( "ModSession.LayersNotRestored", "The asset layers before the mods could not be restored - the next session may still see mod layers" );
@@ -474,7 +473,7 @@ namespace sw
         const bool bHadMounts = _listMountedPackPath.empty() == false;
         _listMountedPackPath.clear();
         // 모드 팩 매니페스트를 종류 표에서 뺀다 — 아래 색인 다시 짓기가 표를 다시 짓게 한다.
-        if ( IAssetKindSource* const pKinds = game::findSubsystem<IAssetKindSource>() )
+        if ( IAssetTypeSource* const pKinds = game::findSubsystem<IAssetTypeSource>() )
         {
             for ( const string& packRoot : _listKindPackRoot )
             {
@@ -491,7 +490,7 @@ namespace sw
         {
             // 덮어썼던 에셋을 쥔 캐시는 기본 내용으로 다시 읽힌다 — 다음 세션이 모드 내용을 보지 않게.
             vector<string> listStale;
-            (void)_assets.reloadChangedPaths( makeChangedPaths(), listStale );
+            (void)_assets.reloadChangedPaths( makeChangedPaths(), listStale ); // 다시 읽은 수는 쓰지 않는다 — 못 읽은 것은 listStale 이 말한다
             for ( const string& path : listStale )
             {
                 SW_LOG_ERROR_ID( "ModSession.OverrideStillHeld", "Mod override '%#' is still held by a cache that cannot reload it - the next session would see the mod's content", path );
@@ -500,7 +499,7 @@ namespace sw
         _listOverridePath.clear();
         _listLayerPath.clear();
         vector<uint8> listBuiltRemoved;
-        (void)engine::removePaths( _listBuiltPackPath, engine::PathRemoval::File, listBuiltRemoved );
+        (void)engine::PathRemovalUtil::removePaths( _listBuiltPackPath, engine::PathRemovalKind::File, listBuiltRemoved );
         for ( size_t index = 0; index < _listBuiltPackPath.size(); ++index )
         {
             if ( listBuiltRemoved[index] == SW_FALSE )
@@ -616,7 +615,7 @@ namespace sw
         }
 
         PackReader reader;
-        if ( reader.open( packPath ) == false )
+        if ( reader.open( game::getSubsystem<AssetPaths>().getFileSource(), packPath ) == false )
         {
             SW_LOG_ERROR_ID( "ModSession.NotAPack", "Mod pack '%#' is not a valid pack", packPath.str() );
             return false;
@@ -732,10 +731,7 @@ namespace sw
         }
         return true;
     }
-} // namespace sw
 
-namespace sw
-{
     bool ModSession::validateSaveCompatible( string_view savedText ) const
     {
         // 세이브 머리는 신뢰하지 않는 파일의 글이다 — 읽지 못하면 거절한다(구성을 짐작하지 않는다).

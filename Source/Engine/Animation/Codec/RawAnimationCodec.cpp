@@ -56,15 +56,6 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
-
-namespace sw
-{
-    const RawAnimationCodec& RawAnimationCodec::getInstance()
-    {
-        static const RawAnimationCodec s_codec;
-        return s_codec;
-    }
 
     bool RawAnimationCodec::compress( const AnimationRawClip& rawClip, const AnimationCodecSettings& /*settings*/, vector<uint8>& outBytes ) const
     {

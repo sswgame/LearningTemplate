@@ -4,7 +4,7 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/Duration.h"
-#include "Core/Concurrency/atomic.h"
+#include "Core/Base/atomic.h"
 #include "Core/Container/SlotHandle.h"
 #include "Core/Math/Color.h"
 #include "Core/Math/MathUtil.h"
@@ -21,6 +21,7 @@
 #include "Foundation/Object/ComponentHandle.h"
 #include "Foundation/Object/GameObjectHandle.h"
 #include "Foundation/Reflection/EnumInfo.h"
+#include "Foundation/Reflection/EnumNameCache.h"
 #include "Foundation/Reflection/TypeRegistry.h"
 
 #include <cstddef>
@@ -59,25 +60,18 @@
     static_assert( sw::ReflectBuiltinLayoutCheck::matchesPackedTraits<T, std::is_same_v<Elem, int32>, SW_BUILTIN_PP_COUNT( __VA_ARGS__ )>(),                 \
                    "ReflectBuiltins.xxx Layout: PackedValueTraits component count or kIntegerComponents disagrees with the layout" );
 
-// Layout 칸마다 — 구조체 `BuiltinLayoutCheck_<정규 이름>` 안에서 펼친다(`T` 가 그 타입이다).
-#define SW_BUILTIN_LAYOUT_CHECK_none
-#define SW_BUILTIN_LAYOUT_CHECK_num                                                                                                               \
+// Layout 칸 철자마다 — 구조체 `BuiltinLayoutCheck_<정규 이름>` 안에서 그 줄의 Members 칸(`()` · `(_x,_y)`)을 인자로 펼친다(`T` 가 그 타입이다).
+// 모양을 더하면(`SW_REFLECT_BUILTIN_LAYOUT_LIST`) 그 철자의 검사를 여기에 적는다 — 없으면 표가 컴파일되지 않는다.
+#define SW_BUILTIN_LAYOUT_CHECK_none( ... )
+#define SW_BUILTIN_LAYOUT_CHECK_num( ... )                                                                                                        \
     static_assert( std::is_arithmetic_v<T> && std::is_same_v<T, bool> == false, "ReflectBuiltins.xxx Layout: num must be an arithmetic scalar" ); \
-    static_assert( getReflectBuiltinClass<T>() == ReflectBuiltinClass::Number, "ReflectBuiltins.xxx Layout: num must be the Number class (UI binding · readNumber)" );
-#define SW_BUILTIN_LAYOUT_CHECK_f32( ... ) SW_BUILTIN_MEMBERS_CHECK( float32, __VA_ARGS__ )
-#define SW_BUILTIN_LAYOUT_CHECK_i32( ... ) SW_BUILTIN_MEMBERS_CHECK( int32, __VA_ARGS__ )
-#define SW_BUILTIN_LAYOUT_CHECK_angle      static_assert( std::is_same_v<T, Radians> && sizeof( T ) == sizeof( float32 ), "ReflectBuiltins.xxx Layout: angle is Radians (one float32)" );
-#define SW_BUILTIN_LAYOUT_CHECK_ticks                                                                                                                    \
+    static_assert( getReflectBuiltinKind<T>() == ReflectBuiltinKind::Number, "ReflectBuiltins.xxx Layout: num must be the Number class (UI binding · readNumber)" );
+#define SW_BUILTIN_LAYOUT_CHECK_f32( ... )   SW_BUILTIN_MEMBERS_CHECK( float32, __VA_ARGS__ )
+#define SW_BUILTIN_LAYOUT_CHECK_i32( ... )   SW_BUILTIN_MEMBERS_CHECK( int32, __VA_ARGS__ )
+#define SW_BUILTIN_LAYOUT_CHECK_angle( ... ) static_assert( std::is_same_v<T, Radians> && sizeof( T ) == sizeof( float32 ), "ReflectBuiltins.xxx Layout: angle is Radians (one float32)" );
+#define SW_BUILTIN_LAYOUT_CHECK_ticks( ... )                                                                                                             \
     static_assert( kIsTimePoint<T> && std::is_same_v<typename T::TickCount, int64> && sizeof( T ) == sizeof( int64 ) && std::is_trivially_copyable_v<T>, \
                    "ReflectBuiltins.xxx Layout: ticks is a TimePoint (one int64 tick count)" );
-
-// Layout 칸마다 성분 수 — `ReflectBuiltinInfo::getBuiltinComponentCount`.
-#define SW_BUILTIN_LAYOUT_COUNT_none       0
-#define SW_BUILTIN_LAYOUT_COUNT_num        1
-#define SW_BUILTIN_LAYOUT_COUNT_f32( ... ) SW_BUILTIN_PP_COUNT( __VA_ARGS__ )
-#define SW_BUILTIN_LAYOUT_COUNT_i32( ... ) SW_BUILTIN_PP_COUNT( __VA_ARGS__ )
-#define SW_BUILTIN_LAYOUT_COUNT_angle      1
-#define SW_BUILTIN_LAYOUT_COUNT_ticks      0
 
 namespace sw
 {
@@ -102,23 +96,20 @@ namespace sw
             return layout == ReflectBuiltinLayout::Number || layout == ReflectBuiltinLayout::Float32 || layout == ReflectBuiltinLayout::Angle;
         }
 
-#define SW_REFLECT_BUILTIN_TYPE( Canon, CppType, TextConv, Ns, Widget, Layout, ... )                                                                                     \
-    struct BuiltinLayoutCheck_##Canon                                                                                                                                    \
-    {                                                                                                                                                                    \
-        using T = CppType;                                                                                                                                               \
-        SW_BUILTIN_LAYOUT_CHECK_##Layout static_assert( ReflectBuiltinTraitTable::get( ReflectBuiltinIndex::k##Canon ).hasRole( ReflectBuiltinRole::Interp ) == false || \
-                                                            isInterpLayout( ReflectBuiltinTraitTable::get( ReflectBuiltinIndex::k##Canon )._layout ),                    \
-                                                        "ReflectBuiltins.xxx: Interp needs a num, f32 or angle layout" );                                                \
-        static_assert( ReflectBuiltinTraitTable::isStateCarried( ReflectBuiltinIndex::k##Canon ),                                                                        \
-                       "ReflectBuiltins.xxx: a State row needs a num, f32 or i32 layout or a hand handler (ReflectBuiltinTraitTable::hasStateHandHandler)" );            \
+#define SW_REFLECT_BUILTIN_TYPE( Canon, CppType, TextConv, Ns, Widget, Layout, Members, ... )                                                                                    \
+    struct BuiltinLayoutCheck_##Canon                                                                                                                                            \
+    {                                                                                                                                                                            \
+        using T = CppType;                                                                                                                                                       \
+        SW_BUILTIN_LAYOUT_CHECK_##Layout Members static_assert( ReflectBuiltinTraitTable::get( ReflectBuiltinIndex::k##Canon ).hasRole( ReflectBuiltinRole::Interp ) == false || \
+                                                                    isInterpLayout( ReflectBuiltinTraitTable::get( ReflectBuiltinIndex::k##Canon )._layout ),                    \
+                                                                "ReflectBuiltins.xxx: Interp needs a num, f32 or angle layout" );                                                \
+        static_assert( ReflectBuiltinTraitTable::isStateCarried( ReflectBuiltinIndex::k##Canon ),                                                                                \
+                       "ReflectBuiltins.xxx: a State row needs a num, f32, i32 or angle layout or a hand handler (ReflectBuiltinTraitTable::hasStateHandHandler)" );             \
     };
 #include "Core/ReflectionSchema/ReflectBuiltins.xxx"
 #undef SW_REFLECT_BUILTIN_TYPE
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     namespace
     {
         /**
@@ -184,43 +175,43 @@ namespace sw
 
             /** @brief 내장 타입 값 하나를 숫자 · 글로 읽습니다. 숫자도 글도 아닌 타입(벡터 · 핸들 · 행렬)은 글로만 씁니다. */
             template <typename T>
-            static void readBuiltin( const void* pValue, ReflectSourceValue& out )
+            static void readBuiltin( const void* pValue, ReflectSourceValue& outValue )
             {
                 const T& value = *static_cast<const T*>( pValue );
                 if constexpr ( std::is_same_v<T, bool> )
                 {
-                    out.setNumber( value ? 1.0 : 0.0, true, value ? 1 : 0 );
+                    outValue.setNumber( value ? 1.0 : 0.0, true, value ? 1 : 0 );
                 }
                 else if constexpr ( std::is_same_v<T, reflected_atomic<bool>> )
                 {
                     const bool bValue = value.load( std::memory_order_relaxed );
-                    out.setNumber( bValue ? 1.0 : 0.0, true, bValue ? 1 : 0 );
+                    outValue.setNumber( bValue ? 1.0 : 0.0, true, bValue ? 1 : 0 );
                 }
                 else if constexpr ( std::is_integral_v<T> )
                 {
                     if constexpr ( std::is_unsigned_v<T> )
-                        out.setUnsignedNumber( static_cast<uint64>( value ) );
+                        outValue.setUnsignedNumber( static_cast<uint64>( value ) );
                     else
-                        out.setNumber( static_cast<float64>( value ), true, static_cast<int64>( value ) );
+                        outValue.setNumber( static_cast<float64>( value ), true, static_cast<int64>( value ) );
                 }
                 else if constexpr ( std::is_floating_point_v<T> )
                 {
-                    out.setFloatNumber( static_cast<float64>( value ) );
+                    outValue.setFloatNumber( static_cast<float64>( value ) );
                 }
                 else if constexpr ( std::is_same_v<T, string> )
                 {
-                    out._text  = value;
-                    out._bText = SW_TRUE;
+                    outValue._text  = value;
+                    outValue._bText = SW_TRUE;
                 }
                 else if constexpr ( std::is_same_v<T, hashed_string> )
                 {
-                    out._text  = string( value.c_str() );
-                    out._bText = SW_TRUE;
+                    outValue._text  = string( value.c_str() );
+                    outValue._bText = SW_TRUE;
                 }
                 else if constexpr ( std::is_same_v<T, TagID> )
                 {
-                    out._text  = value.isValid() ? string( value.getString() ) : string();
-                    out._bText = SW_TRUE;
+                    outValue._text  = value.isValid() ? string( value.getString() ) : string();
+                    outValue._bText = SW_TRUE;
                 }
                 else if constexpr ( kIsPackedValue<T> )
                 {
@@ -229,7 +220,7 @@ namespace sw
                     {
                         const float32 asFloat = PackedValueTraits<T>::toFloats( value )._arrValue[0];
                         if ( PackedFloats{ { asFloat } }.isInRange<T>() )
-                            out.setFloatNumber( static_cast<float64>( asFloat ) );
+                            outValue.setFloatNumber( static_cast<float64>( asFloat ) );
                     }
                 }
             }
@@ -427,15 +418,15 @@ namespace sw
                 int64             intValue{ 0 };
                 uint64            unsignedValue{ 0 };
                 float64           floatValue{ 0.0 };
-                bool              boolValue{ false };
+                bool              bBoolValue{ false };
                 if ( StringUtil::parseInt64( trimmed, intValue ) )
                     setNumber( static_cast<float64>( intValue ), true, intValue );
                 else if ( StringUtil::parseUint64( trimmed, unsignedValue ) )
                     setUnsignedNumber( unsignedValue );
                 else if ( StringUtil::parseDouble( trimmed, floatValue ) )
                     setFloatNumber( floatValue );
-                else if ( StringUtil::tryParseBool( trimmed, boolValue ) )
-                    setNumber( boolValue ? 1.0 : 0.0, true, boolValue ? 1 : 0 );
+                else if ( StringUtil::tryParseBool( trimmed, bBoolValue ) )
+                    setNumber( bBoolValue ? 1.0 : 0.0, true, bBoolValue ? 1 : 0 );
             }
 
         private:
@@ -448,7 +439,7 @@ namespace sw
             uint8   _bText       : 1;
         };
 
-        struct ReflectValueInternal
+        struct ReflectedValueInternal
         {
             static constexpr size_t kBuiltinTypeCount = static_cast<size_t>( ReflectBuiltinIndex::kCount );
 
@@ -514,7 +505,7 @@ namespace sw
                 }
                 else if constexpr ( std::is_same_v<T, ComponentHandle> )
                 {
-                    formatstring( textBuffer, "%#/%#", value.objectID(), value.componentID() );
+                    formatstring( textBuffer, "%#/%#", value.objectID(), value.getComponentID() );
                 }
                 else if constexpr ( std::is_same_v<T, GameObjectHandle> )
                 {
@@ -549,11 +540,11 @@ namespace sw
                 return string( textBuffer.c_str() );
             }
 
-            /** @brief Number 갈래 값 하나를 float64 로 읽습니다. 갈래는 `getReflectBuiltinClass` 하나가 정하므로 숫자 목록을 따로 두지 않습니다. */
+            /** @brief Number 갈래 값 하나를 float64 로 읽습니다. 갈래는 `getReflectBuiltinKind` 하나가 정하므로 숫자 목록을 따로 두지 않습니다. */
             template <typename T>
             [[nodiscard]] static bool readNumberAs( [[maybe_unused]] const void* pValue, [[maybe_unused]] float64& outValue )
             {
-                if constexpr ( getReflectBuiltinClass<T>() != ReflectBuiltinClass::Number )
+                if constexpr ( getReflectBuiltinKind<T>() != ReflectBuiltinKind::Number )
                 {
                     return false;
                 }
@@ -577,7 +568,7 @@ namespace sw
             template <typename T>
             [[nodiscard]] static bool writeNumberAs( [[maybe_unused]] void* pValue, [[maybe_unused]] const float64 value )
             {
-                if constexpr ( getReflectBuiltinClass<T>() != ReflectBuiltinClass::Number )
+                if constexpr ( getReflectBuiltinKind<T>() != ReflectBuiltinKind::Number )
                 {
                     return false;
                 }
@@ -593,7 +584,7 @@ namespace sw
                 }
                 else if constexpr ( std::is_integral_v<T> )
                 {
-                    const float64 rounded = std::round( value );
+                    const float64 rounded = MathUtil::round( value );
                     if ( isInIntegerRange<T>( rounded ) == false )
                         return false;
                     *static_cast<T*>( pValue ) = static_cast<T>( rounded );
@@ -601,7 +592,7 @@ namespace sw
                 }
                 else
                 {
-                    const bool bOutOfRange = MathUtil::isFinite( value ) && std::fabs( value ) > static_cast<float64>( std::numeric_limits<T>::max() );
+                    const bool bOutOfRange = MathUtil::isFinite( value ) && MathUtil::abs( value ) > static_cast<float64>( std::numeric_limits<T>::max() );
                     if ( bOutOfRange )
                         return false;
                     *static_cast<T*>( pValue ) = static_cast<T>( value );
@@ -616,7 +607,7 @@ namespace sw
             template <typename T>
             [[nodiscard]] static bool writeNumberClampedAs( [[maybe_unused]] void* pValue, [[maybe_unused]] const float64 value )
             {
-                if constexpr ( getReflectBuiltinClass<T>() != ReflectBuiltinClass::Number )
+                if constexpr ( getReflectBuiltinKind<T>() != ReflectBuiltinKind::Number )
                 {
                     return false;
                 }
@@ -634,7 +625,7 @@ namespace sw
                     }
                     else if constexpr ( std::is_integral_v<T> )
                     {
-                        const float64 rounded = std::round( value );
+                        const float64 rounded = MathUtil::round( value );
                         if ( rounded >= static_cast<float64>( std::numeric_limits<T>::max() ) )
                             field = std::numeric_limits<T>::max();
                         else if ( rounded <= static_cast<float64>( std::numeric_limits<T>::lowest() ) )
@@ -666,34 +657,34 @@ namespace sw
                 }
             }
 
-            using ReadSourceFn    = void ( * )( const void* pValue, ReflectSourceValue& out );
-            using ConvertSourceFn = bool ( * )( const ReflectSourceValue& source, TaskValue& outValue );
-            using FormatFn        = string ( * )( const void* pValue );
-            using ReadNumberFn    = bool ( * )( const void* pValue, float64& outValue );
-            using ReadIntegerFn   = bool ( * )( const void* pValue, int64& outValue );
-            using WriteNumberFn   = bool ( * )( void* pValue, float64 value );
+            using ReadSourceFunction    = void ( * )( const void* pValue, ReflectSourceValue& out );
+            using ConvertSourceFunction = bool ( * )( const ReflectSourceValue& source, TaskValue& outValue );
+            using FormatFunction        = string ( * )( const void* pValue );
+            using ReadNumberFunction    = bool ( * )( const void* pValue, float64& outValue );
+            using ReadIntegerFunction   = bool ( * )( const void* pValue, int64& outValue );
+            using WriteNumberFunction   = bool ( * )( void* pValue, float64 value );
 
             /** @brief 내장 타입 줄마다 읽기 · 바꾸기 · 쓰기입니다. 순서는 `ReflectBuiltinIndex` 와 같습니다(같은 파일을 같은 순서로 include). */
             struct BuiltinRow
             {
-                ReadSourceFn        _pReadSource;
-                ConvertSourceFn     _pConvertSource;
-                FormatFn            _pFormat;
-                ReadNumberFn        _pReadNumber;
-                ReadIntegerFn       _pReadInteger;
-                WriteNumberFn       _pWriteNumber;
-                WriteNumberFn       _pWriteNumberClamped;
-                ReflectBuiltinClass _class;
-                uint8               _componentCount; ///< `ReflectBuiltinInfo::getBuiltinComponentCount`
-                uint8               _bInteger : 1;   ///< `ReflectBuiltinInfo::isBuiltinInteger`
+                ReadSourceFunction    _pReadSource;
+                ConvertSourceFunction _pConvertSource;
+                FormatFunction        _pFormat;
+                ReadNumberFunction    _pReadNumber;
+                ReadIntegerFunction   _pReadInteger;
+                WriteNumberFunction   _pWriteNumber;
+                WriteNumberFunction   _pWriteNumberClamped;
+                ReflectBuiltinKind    _class;
+                uint8                 _componentCount; ///< `ReflectBuiltinInfo::getBuiltinComponentCount`
+                uint8                 _bInteger : 1;   ///< `ReflectBuiltinInfo::isBuiltinInteger`
             };
 
             static constexpr BuiltinRow kArrBuiltinRow[] = {
-#define SW_REFLECT_BUILTIN_TYPE( Canon, CppType, TextConv, Ns, Widget, Layout, ... )             \
+#define SW_REFLECT_BUILTIN_TYPE( Canon, CppType, ... )                                           \
     { &ReflectSourceValue::readBuiltin<CppType>, &ReflectSourceValue::convertToBuiltin<CppType>, \
       &formatBuiltin<CppType>, &readNumberAs<CppType>,                                           \
       &readIntegerAs<CppType>, &writeNumberAs<CppType>, &writeNumberClampedAs<CppType>,          \
-      getReflectBuiltinClass<CppType>(), static_cast<uint8>( SW_BUILTIN_LAYOUT_COUNT_##Layout ), static_cast<uint8>( std::is_integral_v<CppType> ? SW_TRUE : SW_FALSE ) },
+      getReflectBuiltinKind<CppType>(), ReflectBuiltinTraitTable::get( ReflectBuiltinIndex::k##Canon ).getComponentCount( sizeof( CppType ) ), static_cast<uint8>( std::is_integral_v<CppType> ? SW_TRUE : SW_FALSE ) },
 #include "Core/ReflectionSchema/ReflectBuiltins.xxx"
 #undef SW_REFLECT_BUILTIN_TYPE
             };
@@ -716,7 +707,7 @@ namespace sw
 
         bool ReflectSourceValue::read( const ReflectedValue& in )
         {
-            const ReflectValueInternal::BuiltinRow* pRow = ReflectValueInternal::findRow( ReflectBuiltinInfo::findBuiltinIndex( in._typeName ) );
+            const ReflectedValueInternal::BuiltinRow* pRow = ReflectedValueInternal::findRow( ReflectBuiltinInfo::findCanonicalBuiltinIndex( in._typeName ) );
             if ( pRow != nullptr )
             {
                 pRow->_pReadSource( in._value.getRawPointer(), *this );
@@ -724,18 +715,15 @@ namespace sw
                     parseTextAsNumber();
                 return _bText || _bNumber;
             }
-            const EnumInfo* pEnumInfo = TypeRegistry::getBound().findEnum( in._typeName );
-            if ( pEnumInfo == nullptr || in._value.getStoredSize() != pEnumInfo->_size )
+            const EnumInfo* const pEnumInfo = in.findStoredEnum();
+            if ( pEnumInfo == nullptr )
                 return false;
             const int64 raw = pEnumInfo->readValueFromMemory( in._value.getRawPointer() );
             setNumber( static_cast<float64>( raw ), true, raw );
             return true;
         }
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     ReflectedValue::ReflectedValue( hashed_string typeName, TaskValue value )
         : _typeName{ typeName }
         , _value{ std::move( value ) }
@@ -749,76 +737,79 @@ namespace sw
 
     const hashed_string& ReflectBuiltinInfo::getBuiltinTypeName( const ReflectBuiltinIndex builtinIndex )
     {
-        const array<hashed_string, ReflectValueInternal::kBuiltinTypeCount>& listName = ReflectValueInternal::getNameTable();
+        const array<hashed_string, ReflectedValueInternal::kBuiltinTypeCount>& arrListName = ReflectedValueInternal::getNameTable();
         SW_ASSERT( builtinIndex < ReflectBuiltinIndex::kCount );
-        return listName[static_cast<size_t>( builtinIndex )];
+        return arrListName[static_cast<size_t>( builtinIndex )];
     }
 
-    ReflectBuiltinClass ReflectBuiltinInfo::getBuiltinClass( const ReflectBuiltinIndex builtinIndex )
+    ReflectBuiltinKind ReflectBuiltinInfo::getBuiltinKind( const ReflectBuiltinIndex builtinIndex )
     {
-        const ReflectValueInternal::BuiltinRow* pRow = ReflectValueInternal::findRow( builtinIndex );
-        return pRow != nullptr ? pRow->_class : ReflectBuiltinClass::Other;
+        const ReflectedValueInternal::BuiltinRow* pRow = ReflectedValueInternal::findRow( builtinIndex );
+        return pRow != nullptr ? pRow->_class : ReflectBuiltinKind::Other;
     }
 
     uint8 ReflectBuiltinInfo::getBuiltinComponentCount( const ReflectBuiltinIndex builtinIndex )
     {
-        const ReflectValueInternal::BuiltinRow* pRow = ReflectValueInternal::findRow( builtinIndex );
+        const ReflectedValueInternal::BuiltinRow* pRow = ReflectedValueInternal::findRow( builtinIndex );
         return pRow != nullptr ? pRow->_componentCount : 0;
     }
 
     bool ReflectBuiltinInfo::isBuiltinInteger( const ReflectBuiltinIndex builtinIndex )
     {
-        const ReflectValueInternal::BuiltinRow* pRow = ReflectValueInternal::findRow( builtinIndex );
+        const ReflectedValueInternal::BuiltinRow* pRow = ReflectedValueInternal::findRow( builtinIndex );
         return pRow != nullptr && pRow->_bInteger == SW_TRUE;
     }
 
     bool ReflectBuiltinInfo::readNumber( const ReflectBuiltinIndex builtinIndex, const void* pValue, float64& outValue )
     {
-        const ReflectValueInternal::BuiltinRow* pRow = ReflectValueInternal::findReadableRow( builtinIndex, pValue );
+        const ReflectedValueInternal::BuiltinRow* pRow = ReflectedValueInternal::findReadableRow( builtinIndex, pValue );
         return pRow != nullptr && pRow->_pReadNumber( pValue, outValue );
     }
 
     bool ReflectBuiltinInfo::readInteger( const ReflectBuiltinIndex builtinIndex, const void* pValue, int64& outValue )
     {
-        const ReflectValueInternal::BuiltinRow* pRow = ReflectValueInternal::findReadableRow( builtinIndex, pValue );
+        const ReflectedValueInternal::BuiltinRow* pRow = ReflectedValueInternal::findReadableRow( builtinIndex, pValue );
         return pRow != nullptr && pRow->_pReadInteger( pValue, outValue );
     }
 
     bool ReflectBuiltinInfo::writeNumber( const ReflectBuiltinIndex builtinIndex, void* pValue, const float64 value )
     {
-        const ReflectValueInternal::BuiltinRow* pRow = ReflectValueInternal::findReadableRow( builtinIndex, pValue );
+        const ReflectedValueInternal::BuiltinRow* pRow = ReflectedValueInternal::findReadableRow( builtinIndex, pValue );
         return pRow != nullptr && pRow->_pWriteNumber( pValue, value );
     }
 
     bool ReflectBuiltinInfo::writeNumberClamped( const ReflectBuiltinIndex builtinIndex, void* pValue, const float64 value )
     {
-        const ReflectValueInternal::BuiltinRow* pRow = ReflectValueInternal::findReadableRow( builtinIndex, pValue );
+        const ReflectedValueInternal::BuiltinRow* pRow = ReflectedValueInternal::findReadableRow( builtinIndex, pValue );
         return pRow != nullptr && pRow->_pWriteNumberClamped( pValue, value );
     }
 
     string ReflectBuiltinInfo::formatBuiltin( const ReflectBuiltinIndex builtinIndex, const void* pValue )
     {
-        const ReflectValueInternal::BuiltinRow* pRow = ReflectValueInternal::findReadableRow( builtinIndex, pValue );
+        const ReflectedValueInternal::BuiltinRow* pRow = ReflectedValueInternal::findReadableRow( builtinIndex, pValue );
         return pRow != nullptr ? pRow->_pFormat( pValue ) : string();
     }
 
-    ReflectBuiltinIndex ReflectBuiltinInfo::findBuiltinIndex( const hashed_string& typeName )
+    ReflectBuiltinIndex ReflectBuiltinInfo::findBuiltinIndex( const hashed_string& typeName, const TypeRegistry& registry )
+    {
+        const ReflectBuiltinIndex index = findCanonicalBuiltinIndex( typeName );
+        if ( index != ReflectBuiltinIndex::kNone || typeName.empty() )
+            return index;
+        // 별칭(`int` · `sw::string` …)은 레지스트리의 정규 이름으로 다시 찾는다.
+        const hashed_string canonical = registry.canonicalTypeName( typeName );
+        return canonical == typeName ? ReflectBuiltinIndex::kNone : findCanonicalBuiltinIndex( canonical );
+    }
+
+    ReflectBuiltinIndex ReflectBuiltinInfo::findCanonicalBuiltinIndex( const hashed_string& typeName )
     {
         if ( typeName.empty() )
             return ReflectBuiltinIndex::kNone;
-        const array<hashed_string, ReflectValueInternal::kBuiltinTypeCount>& listName = ReflectValueInternal::getNameTable();
-        if ( const optional<ReflectBuiltinIndex> index = VectorUtil::findIndex<ReflectBuiltinIndex>( listName, typeName ) )
-            return *index;
-        // 별칭(`int` · `sw::string` …)은 레지스트리의 정규 이름으로 다시 찾는다.
-        const hashed_string canonical = TypeRegistry::getBound().canonicalTypeName( typeName );
-        if ( canonical == typeName )
-            return ReflectBuiltinIndex::kNone;
-        return VectorUtil::findIndex<ReflectBuiltinIndex>( listName, canonical ).value_or( ReflectBuiltinIndex::kNone );
+        return VectorUtil::findIndex<ReflectBuiltinIndex>( ReflectedValueInternal::getNameTable(), typeName ).value_or( ReflectBuiltinIndex::kNone );
     }
 
     bool ReflectBuiltinInfo::convertToBuiltin( const ReflectedValue& in, const ReflectBuiltinIndex builtinIndex, TaskValue& outValue )
     {
-        const ReflectValueInternal::BuiltinRow* pRow = ReflectValueInternal::findRow( builtinIndex );
+        const ReflectedValueInternal::BuiltinRow* pRow = ReflectedValueInternal::findRow( builtinIndex );
         if ( pRow == nullptr )
             return false;
         ReflectSourceValue source;
@@ -827,16 +818,21 @@ namespace sw
         return pRow->_pConvertSource( source, outValue );
     }
 
+    const EnumInfo* ReflectedValue::findStoredEnum() const
+    {
+        const EnumInfo* const pEnumInfo = EnumNameCache{}.find( _typeName );
+        return pEnumInfo != nullptr && _value.getStoredSize() == pEnumInfo->_size ? pEnumInfo : nullptr;
+    }
+
     bool ReflectedValue::readEnumValue( const hashed_string& enumTypeName, int64& outValue ) const
     {
-        const EnumInfo* pTarget = TypeRegistry::getBound().findEnum( enumTypeName );
+        const EnumInfo* pTarget = EnumNameCache{}.find( enumTypeName );
         if ( pTarget == nullptr )
             return false;
         // 다른 열거형의 값은 받지 않는다 — 숫자가 같아도 뜻이 다르다.
-        if ( ReflectBuiltinInfo::findBuiltinIndex( _typeName ) == ReflectBuiltinIndex::kNone )
+        if ( ReflectBuiltinInfo::findCanonicalBuiltinIndex( _typeName ) == ReflectBuiltinIndex::kNone )
         {
-            const EnumInfo* pSource = TypeRegistry::getBound().findEnum( _typeName );
-            if ( pSource != pTarget || _value.getStoredSize() != pTarget->_size )
+            if ( findStoredEnum() != pTarget )
                 return false;
             outValue = pTarget->readValueFromMemory( _value.getRawPointer() );
             return true;
@@ -849,14 +845,14 @@ namespace sw
     {
         if ( isEmpty() )
             return string();
-        const ReflectValueInternal::BuiltinRow* pRow = ReflectValueInternal::findRow( ReflectBuiltinInfo::findBuiltinIndex( _typeName ) );
+        const ReflectedValueInternal::BuiltinRow* pRow = ReflectedValueInternal::findRow( ReflectBuiltinInfo::findCanonicalBuiltinIndex( _typeName ) );
         if ( pRow != nullptr )
             return pRow->_pFormat( _value.getRawPointer() );
-        const EnumInfo* pEnumInfo = TypeRegistry::getBound().findEnum( _typeName );
-        if ( pEnumInfo != nullptr && _value.getStoredSize() == pEnumInfo->_size )
+        const EnumInfo* const pEnumInfo = findStoredEnum();
+        if ( pEnumInfo != nullptr )
         {
             const int64 raw   = pEnumInfo->readValueFromMemory( _value.getRawPointer() );
-            const utf8* pName = pEnumInfo->valueToCString( raw );
+            const utf8* pName = pEnumInfo->getCStringByValue( raw );
             return pName != nullptr ? string( pName ) : to_string( raw );
         }
         string text = "<";
@@ -867,12 +863,6 @@ namespace sw
 } // namespace sw
 
 // 통합 빌드(unity)에서 다음 TU 로 새지 않게 Layout 칸 도우미를 거둔다.
-#undef SW_BUILTIN_LAYOUT_COUNT_none
-#undef SW_BUILTIN_LAYOUT_COUNT_num
-#undef SW_BUILTIN_LAYOUT_COUNT_f32
-#undef SW_BUILTIN_LAYOUT_COUNT_i32
-#undef SW_BUILTIN_LAYOUT_COUNT_angle
-#undef SW_BUILTIN_LAYOUT_COUNT_ticks
 #undef SW_BUILTIN_LAYOUT_CHECK_none
 #undef SW_BUILTIN_LAYOUT_CHECK_num
 #undef SW_BUILTIN_LAYOUT_CHECK_f32

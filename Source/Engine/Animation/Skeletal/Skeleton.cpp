@@ -182,7 +182,7 @@ namespace sw
             case RetargetTranslationMode::Copy:
                 break;
         }
-        result._rotation = ( rule._rotation * sampled._rotation ).normalize();
+        result._rotation = ( rule._rotation * sampled._rotation ).normalized();
         result._scale    = float3::multiply( sampled._scale, rule._scale );
         return result;
     }
@@ -230,10 +230,10 @@ namespace sw
         if ( rule._bActive == SW_FALSE )
             rule._sourceTranslation = pose._translation;
         pose._translation     = pose._translation * boneOverride._translationScale + boneOverride._translationOffset;
-        pose._rotation        = ( boneOverride._rotation * pose._rotation ).normalize();
+        pose._rotation        = ( boneOverride._rotation * pose._rotation ).normalized();
         pose._scale           = float3::multiply( pose._scale, boneOverride._scale );
         rule._translation     = pose._translation;
-        rule._rotation        = ( boneOverride._rotation * rule._rotation ).normalize();
+        rule._rotation        = ( boneOverride._rotation * rule._rotation ).normalized();
         rule._scale           = float3::multiply( rule._scale, boneOverride._scale );
         rule._translationMode = boneOverride._translationMode;
         rule._bActive         = SW_TRUE;
@@ -428,10 +428,10 @@ namespace sw
         const string_view stemPath = skeletonPath.substr( 0, skeletonPath.size() - kExtension.size() );
         string_view       folder;
         string_view       stem;
-        PathText::splitPath( stemPath, folder, stem );
+        PathUtil::splitPath( stemPath, folder, stem );
         if ( folder.empty() == false )
             folder.remove_suffix( 1 ); // 끝 구분자
-        const string_view folderName = PathText::getFileNamePart( folder );
+        const string_view folderName = PathUtil::getFileNamePart( folder );
         // 임포트 옆 폴더(폴더 이름 = 파일 이름)는 다시 임포트할 때 지워진다. 그 밖의 메시 옆에 둔다.
         string path = ( folder.empty() == false && folderName == stem ) ? string{ folder } : string{ stemPath };
         path.append( extension.data(), extension.size() );
@@ -447,14 +447,8 @@ namespace sw
     {
         return ReflectedXMLFile::saveCompleteText( absPath, toXML() );
     }
-} // namespace sw
 
-namespace sw
-{
     SW_DATA_INHERITANCE_MERGE( SkeletonVariant, &Skeleton::mergeVariantText );
-} // namespace sw
 
-namespace sw
-{
     SW_SHARED_ASSET_CACHE( Skeleton, Skeleton, Skeleton::kAssetType.withLoader( AssetTypeLoader::of<Skeleton>( MemoryTag::Animation ) ) );
 } // namespace sw

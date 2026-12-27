@@ -26,7 +26,7 @@ namespace sw
 {
     /** @brief 계정 키트 메서드 이름입니다. 열거자 순서가 와이어 번호(`OnlineMethodTable`)입니다. 새 메서드는 `Count` 앞에만 더합니다. */
     ENUM()
-    enum class AccountMethodName : uint8
+    enum class AccountMethodID : uint8
     {
         Register,
         Login,
@@ -49,15 +49,12 @@ namespace sw
 
     /** @brief 계정 키트 알림 이름입니다. 열거자 순서가 와이어 번호(`OnlineMethodTable`)입니다. 새 알림은 `Count` 앞에만 더합니다. */
     ENUM()
-    enum class AccountPushName : uint8
+    enum class AccountPushID : uint8
     {
         Revoked,
         Count,
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 가입(`Register`)과 이름 연동(`LinkCredential`)의 요청입니다. 이름 상한은 `LoginConstant::kMaxLoginNameSize` 의 네 배(UTF-8 바이트), 비밀번호 상한은 `SecretText::kMaxWireSize` 입니다(`kMaxPasswordSize` 와 같다). */
     REFLECT()
     struct AccountCredentialRequest
@@ -68,10 +65,7 @@ namespace sw
         PROPERTY()
         SecretText _password{};
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 로그인(`Login`)의 요청입니다. */
     REFLECT()
     struct AccountLoginRequest
@@ -84,10 +78,7 @@ namespace sw
         PROPERTY()
         AccountClientInfo _clientInfo{};
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 게스트 로그인(`GuestLogin`)의 요청입니다. */
     REFLECT()
     struct AccountGuestLoginRequest
@@ -98,10 +89,7 @@ namespace sw
         PROPERTY()
         AccountClientInfo _clientInfo{};
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 외부 로그인(`PlatformLogin`)의 요청입니다. 티켓(ID · 액세스 토큰)은 사라질 때 지우는 비밀 형식이다. */
     REFLECT()
     struct AccountPlatformRequest
@@ -130,10 +118,7 @@ namespace sw
         PROPERTY()
         SecretText _password{};
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 재접속(`Resume`)의 요청입니다. */
     REFLECT()
     struct AccountResumeRequest
@@ -144,10 +129,7 @@ namespace sw
         PROPERTY()
         AccountClientInfo _clientInfo{};
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 게임 접속 티켓 발급(`IssueGameTicket`)의 요청입니다. 서버 id 는 비어 있으면 안 됩니다. */
     REFLECT()
     struct AccountGameTicketRequest
@@ -156,10 +138,7 @@ namespace sw
         PROPERTY( MaxCount = LoginConstant::kMaxServerIDSize )
         string _serverID{};
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 외부 연동 해제(`UnlinkPlatform`)의 요청입니다. */
     REFLECT()
     struct AccountProviderRequest
@@ -168,10 +147,7 @@ namespace sw
         PROPERTY( MaxCount = LoginConstant::kMaxProviderNameSize )
         string _provider{};
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 탈퇴(`RequestDeletion`)의 요청입니다. 비밀번호가 있는 계정은 현재 비밀번호를 다시 보내야 하고(세션 토큰만으로는 지우지 않는다), 게스트 · 외부 로그인만 있는 계정은 비워 보낸다.
      * @details 비밀번호 상한은 `SecretText::kMaxWireSize` 이다. 본문이 없던 요청에 칸이 생겼으므로 온라인 스키마 해시가 바뀐다 — 옛 빌드의 클라이언트는 접속 때 거절된다.
@@ -183,10 +159,7 @@ namespace sw
         PROPERTY()
         SecretText _password{};
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 계정 응답 넷(`AccountGrantReply` · `AccountTicketReply` · `AccountNonceReply` · `AccountLinkReply`)이 함께 쓰는, 같은 멱등 키로 다시 시도할 업무 결과(제공자 일시 장애, 시간이 지나면 풀리는 잠금)의 규칙입니다.
      * @details 서버는 이 결과를 멱등 응답으로 기억하지 않는다(`NetResponseRetention::Discard`) — 기억하면 같은 키의 재시도가 서비스에 닿지 못하고 같은 답을 받는다.
@@ -208,10 +181,7 @@ namespace sw
         PROPERTY()
         LoginResult _result{ LoginResult::Ok };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 게임 접속 티켓 발급의 응답입니다. */
     REFLECT()
     struct AccountTicketReply
@@ -222,10 +192,7 @@ namespace sw
         PROPERTY()
         LoginResult _result{ LoginResult::Ok };
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 외부 로그인 nonce 발급(`IssueLoginNonce`)의 응답입니다. 클라이언트는 이 nonce 로 제공자(OIDC)의 ID 토큰을 받아 `토큰|nonce` 티켓으로 `PlatformLogin` 합니다.
      * @details nonce 는 서버가 휘발 저장소에 수명과 함께 두고 로그인에서 한 번 지운다 — 같은 토큰을 다시 쓰거나 서버가 내지 않은 nonce 를 쓰면 거절된다(감사 O-13, OIDC Core 15.5.2).
@@ -250,10 +217,7 @@ namespace sw
         PROPERTY()
         LoginResult _result{ LoginResult::Ok };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 이의 신청(`SubmitAppeal`)의 요청입니다. 글은 GM 의 신고 목록에 문맥 줄로 실립니다. */
     REFLECT()
     struct AccountAppealRequest
@@ -270,17 +234,14 @@ namespace sw
     struct AccountSanctionReply
     {
         REFLECT_BODY();
-        PROPERTY()
+        PROPERTY( MaxCount = ServiceSanctionState::kMaxSanctionCount )
         vector<AccountSanctionView> _listSanction{};
         PROPERTY()
         int32 _maxAppealCount{ 0 };
         PROPERTY()
         LoginResult _result{ LoginResult::Ok };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 세션 종료 알림(`Revoked`)의 본문입니다. 사유 코드 상한은 `LoginConstant::kMaxReasonCodeSize` 와 같습니다. */
     REFLECT()
     struct SW_KIT_API AccountRevokedPush
@@ -292,10 +253,7 @@ namespace sw
         PROPERTY()
         LoginRevokeReason _reason{ LoginRevokeReason::None };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 공통 오류 `kUpdateRequired` 의 상세 본문입니다. 원격 설정의 상점 주소이며 비어 있을 수 있습니다. */
     REFLECT()
     struct AccountUpdateDetail
@@ -304,10 +262,7 @@ namespace sw
         PROPERTY( MaxCount = LoginConstant::kMaxStoreURLSize )
         string _storeURL{};
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 서버 버스(`AccountBus::kRevokeTopic`)의 본문입니다. 다른 서버에서 끊긴 세션을 알립니다. 버스에만 쓰므로 `MessageTypes` 에 없습니다(A). */
     REFLECT()
     struct SW_KIT_API AccountRevoked
@@ -323,36 +278,30 @@ namespace sw
         PROPERTY()
         LoginRevokeReason _reason{ LoginRevokeReason::None };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief Account 메서드 표입니다. 번호는 열거자 순서에서 나오고, 요청 · 응답의 짝과 호출 규칙은 서술자가 정합니다. */
-    struct AccountMethod : OnlineMethodTable<AccountMethodName, OnlineMethodRange::kAccount, AccountPushName>
+    struct AccountMethod : OnlineMethodTable<AccountMethodID, OnlineMethodRange::kAccount, AccountPushID>
     {
-        using Register        = Method<MethodName::Register, AccountCredentialRequest, AccountGrantReply, OnlineMethodFlag::RequiresIdempotencyKey | OnlineMethodFlag::Anonymous>; ///< 이름 · 비밀번호
-        using Login           = Method<MethodName::Login, AccountLoginRequest, AccountGrantReply, OnlineMethodFlag::IdempotentIssue | OnlineMethodFlag::Anonymous>;                ///< 이름, 비밀번호, 클라이언트 정보를 받는다
-        using GuestLogin      = Method<MethodName::GuestLogin, AccountGuestLoginRequest, AccountGrantReply, OnlineMethodFlag::IdempotentIssue | OnlineMethodFlag::Anonymous>;      ///< 장치 비밀 32바이트와 클라이언트 정보를 받는다
-        using PlatformLogin   = Method<MethodName::PlatformLogin, AccountPlatformRequest, AccountGrantReply, OnlineMethodFlag::IdempotentIssue | OnlineMethodFlag::Anonymous>;     ///< 제공자, 티켓, 클라이언트 정보를 받는다
-        using Resume          = Method<MethodName::Resume, AccountResumeRequest, AccountGrantReply, OnlineMethodFlag::IdempotentIssue | OnlineMethodFlag::Anonymous>;              ///< 토큰과 클라이언트 정보를 받는다
-        using Logout          = Method<MethodName::Logout, OnlineNoBody, AccountGrantReply, OnlineMethodFlag::IdempotentRemove>;
-        using LinkCredential  = Method<MethodName::LinkCredential, AccountCredentialRequest, AccountGrantReply, OnlineMethodFlag::RequiresIdempotencyKey>; ///< 이름과 비밀번호를 받는다
-        using LinkPlatform    = Method<MethodName::LinkPlatform, AccountLinkPlatformRequest, AccountGrantReply, OnlineMethodFlag::RequiresIdempotencyKey>; ///< 제공자와 티켓을 받고, 비밀번호가 있는 계정은 비밀번호도 받는다
-        using IssueGameTicket = Method<MethodName::IssueGameTicket, AccountGameTicketRequest, AccountTicketReply, OnlineMethodFlag::IdempotentIssue>;      ///< 서버 id 문자열을 받아 티켓 64바이트, 비밀 32바이트, 시한을 돌려준다
-        using UnlinkPlatform  = Method<MethodName::UnlinkPlatform, AccountProviderRequest, AccountGrantReply, OnlineMethodFlag::RequiresIdempotencyKey>;
-        using ListLinks       = Method<MethodName::ListLinks, OnlineNoBody, AccountLinkReply, OnlineMethodFlag::ReadOnly>;
-        using RequestDeletion = Method<MethodName::RequestDeletion, AccountDeletionRequest, AccountGrantReply, OnlineMethodFlag::RequiresIdempotencyKey>; ///< 비밀번호가 있는 계정은 현재 비밀번호를 받는다
-        using CancelDeletion  = Method<MethodName::CancelDeletion, OnlineNoBody, AccountGrantReply, OnlineMethodFlag::RequiresIdempotencyKey>;
-        using IssueLoginNonce = Method<MethodName::IssueLoginNonce, OnlineNoBody, AccountNonceReply, OnlineMethodFlag::IdempotentIssue | OnlineMethodFlag::Anonymous>; ///< 외부 로그인 전에 받는 한 번 쓰는 nonce
+        using Register        = Method<MethodID::Register, AccountCredentialRequest, AccountGrantReply, OnlineMethodFlag::RequiresIdempotencyKey | OnlineMethodFlag::Anonymous>; ///< 이름 · 비밀번호
+        using Login           = Method<MethodID::Login, AccountLoginRequest, AccountGrantReply, OnlineMethodFlag::IdempotentIssue | OnlineMethodFlag::Anonymous>;                ///< 이름, 비밀번호, 클라이언트 정보를 받는다
+        using GuestLogin      = Method<MethodID::GuestLogin, AccountGuestLoginRequest, AccountGrantReply, OnlineMethodFlag::IdempotentIssue | OnlineMethodFlag::Anonymous>;      ///< 장치 비밀 32바이트와 클라이언트 정보를 받는다
+        using PlatformLogin   = Method<MethodID::PlatformLogin, AccountPlatformRequest, AccountGrantReply, OnlineMethodFlag::IdempotentIssue | OnlineMethodFlag::Anonymous>;     ///< 제공자, 티켓, 클라이언트 정보를 받는다
+        using Resume          = Method<MethodID::Resume, AccountResumeRequest, AccountGrantReply, OnlineMethodFlag::IdempotentIssue | OnlineMethodFlag::Anonymous>;              ///< 토큰과 클라이언트 정보를 받는다
+        using Logout          = Method<MethodID::Logout, OnlineNoBody, AccountGrantReply, OnlineMethodFlag::IdempotentRemove>;
+        using LinkCredential  = Method<MethodID::LinkCredential, AccountCredentialRequest, AccountGrantReply, OnlineMethodFlag::RequiresIdempotencyKey>; ///< 이름과 비밀번호를 받는다
+        using LinkPlatform    = Method<MethodID::LinkPlatform, AccountLinkPlatformRequest, AccountGrantReply, OnlineMethodFlag::RequiresIdempotencyKey>; ///< 제공자와 티켓을 받고, 비밀번호가 있는 계정은 비밀번호도 받는다
+        using IssueGameTicket = Method<MethodID::IssueGameTicket, AccountGameTicketRequest, AccountTicketReply, OnlineMethodFlag::IdempotentIssue>;      ///< 서버 id 문자열을 받아 티켓 64바이트, 비밀 32바이트, 시한을 돌려준다
+        using UnlinkPlatform  = Method<MethodID::UnlinkPlatform, AccountProviderRequest, AccountGrantReply, OnlineMethodFlag::RequiresIdempotencyKey>;
+        using ListLinks       = Method<MethodID::ListLinks, OnlineNoBody, AccountLinkReply, OnlineMethodFlag::ReadOnly>;
+        using RequestDeletion = Method<MethodID::RequestDeletion, AccountDeletionRequest, AccountGrantReply, OnlineMethodFlag::RequiresIdempotencyKey>; ///< 비밀번호가 있는 계정은 현재 비밀번호를 받는다
+        using CancelDeletion  = Method<MethodID::CancelDeletion, OnlineNoBody, AccountGrantReply, OnlineMethodFlag::RequiresIdempotencyKey>;
+        using IssueLoginNonce = Method<MethodID::IssueLoginNonce, OnlineNoBody, AccountNonceReply, OnlineMethodFlag::IdempotentIssue | OnlineMethodFlag::Anonymous>; ///< 외부 로그인 전에 받는 한 번 쓰는 nonce
         /** @brief 정지된 계정도 보내야 해서 익명 메서드다. 계정은 서버가 연결에서 정한다(`AccountService::findAppealAccount`). */
-        using SubmitAppeal  = Method<MethodName::SubmitAppeal, AccountAppealRequest, AccountSanctionReply, OnlineMethodFlag::RequiresIdempotencyKey | OnlineMethodFlag::Anonymous>;
-        using ReadSanctions = Method<MethodName::ReadSanctions, OnlineNoBody, AccountSanctionReply, OnlineMethodFlag::ReadOnly | OnlineMethodFlag::Anonymous>;
-        using Revoked       = Push<PushName::Revoked, AccountRevokedPush>; ///< 이유와 사유 코드를 보내며, 보낸 뒤 서버가 연결을 닫는다
+        using SubmitAppeal  = Method<MethodID::SubmitAppeal, AccountAppealRequest, AccountSanctionReply, OnlineMethodFlag::RequiresIdempotencyKey | OnlineMethodFlag::Anonymous>;
+        using ReadSanctions = Method<MethodID::ReadSanctions, OnlineNoBody, AccountSanctionReply, OnlineMethodFlag::ReadOnly | OnlineMethodFlag::Anonymous>;
+        using Revoked       = Push<PushID::Revoked, AccountRevokedPush>; ///< 이유와 사유 코드를 보내며, 보낸 뒤 서버가 연결을 닫는다
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @struct AccountProtocol
      * @brief 계정 키트의 메시지 타입 목록과 등록 항목입니다. 본문은 스키마 결합형이며 `MessageTypes::write` · `read` 로만 쓰고 읽습니다.

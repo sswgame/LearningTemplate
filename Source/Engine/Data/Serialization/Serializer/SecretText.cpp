@@ -29,14 +29,14 @@ namespace sw
             { return false; } ); // 글에는 값이 없다 — 가린 글을 값으로 읽지 않는다
         }
 
-        struct SecretShapeInternal
+        struct SecretTextInternal
         {
             /** @brief 들어가는 구조체 깊이의 상한입니다. 컨테이너로 자기를 품는 형식에서 끝없이 돌지 않게 한다. */
             static constexpr ReadLimits kScanLimits = ReadLimits::depthOnly( 16 );
 
             [[nodiscard]] static bool hasSecret( const hashed_string& typeName, const SerializeContext& context, const uint32 depth )
             {
-                if ( SecretShape::isSecretType( typeName ) )
+                if ( SecretTypeUtil::isSecretType( typeName ) )
                     return true;
                 const TypeInfo* const pNested = depth < kScanLimits._maxDepth ? ValueSerializer::findNestedObjectType( typeName, nullptr, context ) : nullptr;
                 if ( pNested == nullptr )
@@ -55,29 +55,32 @@ namespace sw
         };
     } // namespace
 
-    bool SecretShape::isSecretType( const hashed_string& typeName )
+    bool SecretTypeUtil::isSecretType( const hashed_string& typeName )
     {
-        return typeName == SecretText::StaticType()->_name || typeName == SecretBytes::StaticType()->_name || typeName == Secret32::StaticType()->_name;
+        static const hashed_string s_textName{ SecretText::kTypeName };
+        static const hashed_string s_bytesName{ SecretBytes::kTypeName };
+        static const hashed_string s_secret32Name{ Secret32::kTypeName };
+        return typeName == s_textName || typeName == s_bytesName || typeName == s_secret32Name;
     }
 
-    bool SecretShape::hasSecret( const PropertyInfo& prop, const SerializeContext& context )
+    bool SecretTypeUtil::hasSecret( const PropertyInfo& prop, const SerializeContext& context )
     {
-        return SecretShapeInternal::hasSecret( prop, context, 0 );
+        return SecretTextInternal::hasSecret( prop, context, 0 );
     }
 
     void Secret32::registerSerializeHandler( SerializeContext& context )
     {
-        registerSecretRedactedTextHandler( context, "Secret32" );
+        registerSecretRedactedTextHandler( context, kTypeName );
     }
 
     void SecretText::registerSerializeHandler( SerializeContext& context )
     {
-        registerSecretRedactedTextHandler( context, "SecretText" );
+        registerSecretRedactedTextHandler( context, kTypeName );
     }
 
     void SecretBytes::registerSerializeHandler( SerializeContext& context )
     {
-        registerSecretRedactedTextHandler( context, "SecretBytes" );
+        registerSecretRedactedTextHandler( context, kTypeName );
     }
 
     SecretBytes::SecretBytes( const void* pData, size_t size )

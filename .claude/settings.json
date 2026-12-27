@@ -20,23 +20,38 @@
     ]
   },
   "hooks": {
-    "Stop": [
+    "PreToolUse": [
       {
+        "matcher": "Read|Skill|Grep|Edit|Write|NotebookEdit|Bash|Shell|PowerShell|Monitor|Agent|mcp__mcp-windbg__.*|mcp__codegraph__.*|MCP:.*",
         "hooks": [
           {
             "type": "command",
-            "command": "py -3 -I -S \"$CLAUDE_PROJECT_DIR/.claude/hooks/hook_entry.py\""
+            "command": "python",
+            "args": ["-I", "-S", "${CLAUDE_PROJECT_DIR}/.claude/hooks/hook_entry.py"],
+            "onFailure": "block"
           }
         ]
       }
     ],
-    "PreToolUse": [
+    "UserPromptSubmit": [
       {
-        "matcher": "Read|Grep|Glob|Edit|Write|NotebookEdit|Bash|Shell|PowerShell|Monitor|SendMessage|Agent|mcp__mcp-windbg__.*|MCP:.*",
         "hooks": [
           {
             "type": "command",
-            "command": "py -3 -I -S \"$CLAUDE_PROJECT_DIR/.claude/hooks/hook_entry.py\""
+            "command": "python",
+            "args": ["-I", "-S", "${CLAUDE_PROJECT_DIR}/.claude/hooks/hook_entry.py"]
+          }
+        ]
+      }
+    ],
+    "SessionStart": [
+      {
+        "matcher": "compact",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python",
+            "args": ["-I", "-S", "${CLAUDE_PROJECT_DIR}/.claude/hooks/hook_entry.py"]
           }
         ]
       }
@@ -46,7 +61,19 @@
         "hooks": [
           {
             "type": "command",
-            "command": "py -3 -I -S \"$CLAUDE_PROJECT_DIR/.claude/hooks/hook_entry.py\""
+            "command": "python",
+            "args": ["-I", "-S", "${CLAUDE_PROJECT_DIR}/.claude/hooks/hook_entry.py"]
+          }
+        ]
+      }
+    ],
+    "SubagentStop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python",
+            "args": ["-I", "-S", "${CLAUDE_PROJECT_DIR}/.claude/hooks/hook_entry.py"]
           }
         ]
       }
@@ -56,18 +83,19 @@
         "hooks": [
           {
             "type": "command",
-            "command": "py -3 -I -S \"$CLAUDE_PROJECT_DIR/.claude/hooks/hook_entry.py\""
+            "command": "python",
+            "args": ["-I", "-S", "${CLAUDE_PROJECT_DIR}/.claude/hooks/hook_entry.py"]
           }
         ]
       }
     ],
-    "PostToolUse": [
+    "Stop": [
       {
-        "matcher": "Skill|Read|Bash|Shell|PowerShell|advisor|mcp__codegraph__.*|MCP:.*",
         "hooks": [
           {
             "type": "command",
-            "command": "py -3 -I -S \"$CLAUDE_PROJECT_DIR/.claude/hooks/hook_entry.py\""
+            "command": "python",
+            "args": ["-I", "-S", "${CLAUDE_PROJECT_DIR}/.claude/hooks/hook_entry.py"]
           }
         ]
       }

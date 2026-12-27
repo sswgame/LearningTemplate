@@ -27,17 +27,14 @@ namespace sw
     enum class LiveOpsResult : uint8
     {
         Ok = 0,
-        Count
+        Count,
     };
 
     /** @brief 서버 로직의 결과입니다. 업무 결과(`LiveOpsResult`) 또는 공통 범주(`OnlineError` — 없는 이벤트 · 기기는 `kNotFound`, 범위 밖 요청 · 일시 장애)입니다. */
     using LiveOpsServiceResult = OnlineServiceResult<LiveOpsResult>;
     /** @brief 변경 요청 · 기기 등록과 해지 요청의 완료입니다(라이브 운영 로직과 푸시 발송기가 함께 낸다). */
     using LiveOpsCompletion = OnlineServiceCompletion<LiveOpsResult>;
-} // namespace sw
 
-namespace sw
-{
     /** @brief 이벤트의 반복 방식입니다. 와이어 값입니다. */
     ENUM()
     enum class LiveEventRecurrence : uint8
@@ -45,12 +42,9 @@ namespace sw
         Once = 0,
         Daily,
         Weekly,
-        Count
+        Count,
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 이벤트 매개변수 한 줄입니다. 값이 '@' 로 시작하면 원격 설정 키이며 서버가 해석해 줍니다. 상한은 `LiveOpsLimit` 와 같은 값입니다. */
     REFLECT()
     struct LiveEventParameter
@@ -61,10 +55,7 @@ namespace sw
         PROPERTY( MaxCount = LiveOpsLimit::kMaxParameterValue )
         string _value{}; ///< 128바이트 이하이다
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 이벤트 정의 하나입니다. 운영이 쓰며 영속합니다.
      * @details 저장소 레코드(라이브 운영 서비스의 이벤트 표 `liveops_event`)는 자기 기술형이라 이 `PROPERTY` 목록이 레코드 형식입니다. 와이어에는 싣지 않습니다.
@@ -103,10 +94,7 @@ namespace sw
         /// 이 빌드가 모르는 칸(배포 중 새 빌드가 더한 칸)이다. PROPERTY 가 아니다 — 영속 읽기가 담고 쓰기가 그대로 싣는다(`ServiceRecordUtil`).
         ServiceRecordUnknownFields _unknownProperties{};
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 클라이언트가 받는 열린 이벤트입니다. 매개변수는 원격 설정까지 해석한 값입니다. 응답(`LiveOpsStateReply`)에 스키마 결합형으로 실립니다. */
     REFLECT()
     struct LiveEventState
@@ -121,10 +109,7 @@ namespace sw
         PROPERTY( Name = "_windowEndMs" )
         UnixMilliseconds _windowEnd{}; ///< 이번 회차(또는 기간)의 끝이다. 화면의 "남은 시간" 에 쓴다
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 기기 등록 하나입니다. 클라이언트가 OS 에서 받은 토큰을 담습니다.
      * @details 등록 요청 본문(B)과 저장소의 기기 레코드(A, 기기 표 `liveops_device`)가 같은 선언을 씁니다. 상한은 `PushLimit` 와 같은 값입니다.
@@ -144,10 +129,7 @@ namespace sw
         /// 이 빌드가 모르는 칸(배포 중 새 빌드가 더한 칸)이다. PROPERTY 가 아니다 — 영속 읽기가 담고 쓰기가 그대로 싣는다(`ServiceRecordUtil`).
         ServiceRecordUnknownFields _unknownProperties{};
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 푸시의 상한과 백오프 값입니다. */
     struct PushLimit
     {
@@ -159,10 +141,7 @@ namespace sw
         /** @brief 제공자 id 규칙(`[0-9a-z_]`, 1~16바이트)에 맞으면 true 입니다. */
         SW_KIT_API static bool isValidProviderID( string_view providerID );
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 라이브 운영의 상한 값들입니다. */
     struct LiveOpsLimit
     {

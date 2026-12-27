@@ -41,12 +41,13 @@ namespace sw
         _arrFlag[pageIndex]           = 0;
         _arrMoveInterest[pageIndex]   = 0;
         _arrMoveQueued[pageIndex]     = 0;
+        ++_arrGeneration[pageIndex];
     }
 
     void SceneTransformPage::initializeSlot( uint32 pageIndex, SceneComponent* pOwner )
     {
         _arrWorldMatrix[pageIndex]      = float4x4::Identity;
-        _arrWorldPositionLwc[pageIndex] = double3{ 0.0, 0.0, 0.0 };
+        _arrWorldPositionLWC[pageIndex] = double3{ 0.0, 0.0, 0.0 };
         _arrLocalPosition[pageIndex]    = float3{ 0.0f, 0.0f, 0.0f };
         _arrLocalRotation[pageIndex]    = float3{ 0.0f, 0.0f, 0.0f };
         _arrLocalScale[pageIndex]       = float3{ 1.0f, 1.0f, 1.0f };
@@ -64,7 +65,7 @@ namespace sw
         ++_arrWorldVersion[pageIndex]; // 월드를 항등으로 썼다. 0 으로 되돌리지 않는다(`_arrWorldVersion` 설명)
     }
 
-    void SceneTransformStorageSubsystem::composeWorld( SceneTransformPage& page, uint32 pageIndex, const float4x4* pParentWorld, const double3* pParentLwc )
+    void SceneTransformStorageSubsystem::composeWorld( SceneTransformPage& page, uint32 pageIndex, const float4x4* pParentWorld, const double3* pParentLWC )
     {
         // 값으로 한 번만 읽는다. 참조로 들면 아래의 "캐시와 같은가" 비교와 쿼터니언 만들기 · 캐시 적기가 칸을 따로 읽어, 그 사이에 칸이 바뀌면
         // 캐시(`source`)는 새 값인데 쿼터니언은 옛 값으로 남고 다음 합성이 그것을 다시 쓴다.
@@ -96,12 +97,12 @@ namespace sw
         }
 
         float4x4& world = page._arrWorldMatrix[pageIndex];
-        double3&  lwc   = page._arrWorldPositionLwc[pageIndex];
-        if ( pParentWorld != nullptr && pParentLwc != nullptr )
+        double3&  lwc   = page._arrWorldPositionLWC[pageIndex];
+        if ( pParentWorld != nullptr && pParentLWC != nullptr )
         {
             world               = localTrs * ( *pParentWorld );
             const float3 offset = float3::transformVector( position, *pParentWorld );
-            lwc                 = *pParentLwc + double3( offset );
+            lwc                 = *pParentLWC + double3( offset );
         }
         else
         {
@@ -111,10 +112,7 @@ namespace sw
         // 월드를 쓰는 곳이 여기 하나라(세터 · 틱 대기 적용 · 쓰기 큐 배치 · 플러시 모두 이리 온다) 병렬 틱 경로도 번호를 빠뜨리지 않는다.
         ++page._arrWorldVersion[pageIndex];
     }
-} // namespace sw
 
-namespace sw
-{
     // 트랜스폼 칸 저장소 — 서비스 범위라 엔진 범위의 어느 컴포넌트보다 나중에 내려간다(범위 안의 순서는 서브시스템이 선언한 의존이 정한다).
     SW_ENGINE_SUBSYSTEM_SLOT( SceneTransformStorageSubsystem );
     SW_ENGINE_SUBSYSTEM( SceneTransformStorageSubsystem, Shared, engine::kDefaultSubsystemFactory );

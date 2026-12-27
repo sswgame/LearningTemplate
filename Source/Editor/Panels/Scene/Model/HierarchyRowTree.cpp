@@ -14,6 +14,7 @@
 #include "Editor/Common/Commands/Scene/EditorSiblingOrder.h"
 #include "Editor/Common/Widgets/Model/EditorListFilter.h"
 
+#include "Engine/Base/FrameTimeBudget.h"
 #include "Engine/World/Object/Component/Component.h"
 #include "Engine/World/Object/Component/SceneComponent.h"
 #include "Engine/World/Object/Component/TagContainer.h"
@@ -140,19 +141,24 @@ namespace sw::editor
         return filter.substr( 2 );
     }
 
-    void HierarchyRowTree::refresh( GameObjectManager& manager, string_view filterText, uint64 hiddenRootID )
+    void HierarchyRowTree::refresh( GameObjectManager& manager, string_view filterText, uint64 hiddenRootID, FrameTimeBudget& rebuildBudget )
     {
         const uint64 structureGeneration = manager.getStructureGeneration();
         const uint64 tagGeneration       = manager.getTagIndex().getGeneration();
         const bool   bSameManager        = _pManager == &manager;
-        const bool   bUpToDate           = bSameManager && _structureGeneration == structureGeneration && _tagGeneration == tagGeneration &&
-                               _filterText.view() == filterText && _hiddenRootID == hiddenRootID;
+        const bool   bSameView           = bSameManager && _filterText.view() == filterText && _hiddenRootID == hiddenRootID;
+        const bool   bUpToDate           = bSameView && _structureGeneration == structureGeneration && _tagGeneration == tagGeneration;
         if ( bUpToDate )
         {
             if ( _bRowsDirty )
                 rebuildRows();
             return;
         }
+        // 구조 · 태그만 바뀌었으면 예산이 찬 동안 앞 행을 그대로 둔다. 펼침이 바뀌었으면 행을 다시 펴야 하는데 `_listRoot` 가 앞 구조의 주소라 미루지 못한다.
+        const bool bStructureOnly = bSameView && _bRowsDirty == SW_FALSE;
+        if ( bStructureOnly && rebuildBudget.isExhausted() )
+            return;
+        rebuildBudget.start();
 
         // 다른 매니저(다른 씬)의 펼침은 다른 오브젝트의 id 다.
         if ( bSameManager == false )
@@ -185,6 +191,7 @@ namespace sw::editor
             } );
         }
         rebuildRows();
+        rebuildBudget.stop();
     }
 
     bool HierarchyRowTree::isRowVisible( const GameObject* pObject ) const
@@ -235,7 +242,6 @@ namespace sw::editor
     void HierarchyRowTree::appendObjectRows( GameObject* pObject, uint32 parentRow, uint16 depth )
     {
         HierarchyTreeRow row{};
-        row._pObject          = pObject;
         row._id               = pObject->getObjectID();
         row._objectID         = row._id;
         row._parentRow        = parentRow;
@@ -267,14 +273,12 @@ namespace sw::editor
                 continue;
             }
             HierarchyTreeRow componentRow{};
-            componentRow._pObject    = pObject;
-            componentRow._pComponent = pComp;
-            componentRow._id         = pComp->getComponentID();
-            componentRow._objectID   = row._id;
-            componentRow._parentRow  = rowIndex;
-            componentRow._depth      = static_cast<uint16>( depth + 1 );
-            componentRow._kind       = HierarchyRowKind::Component;
-            componentRow._bLeaf      = SW_TRUE;
+            componentRow._id        = pComp->getComponentID();
+            componentRow._objectID  = row._id;
+            componentRow._parentRow = rowIndex;
+            componentRow._depth     = static_cast<uint16>( depth + 1 );
+            componentRow._kind      = HierarchyRowKind::Component;
+            componentRow._bLeaf     = SW_TRUE;
             (void)pushRow( componentRow ); // 잎이라 번호를 쓰지 않는다
         }
     }
@@ -283,8 +287,6 @@ namespace sw::editor
     {
         SceneComponent* const pScene = static_cast<SceneComponent*>( pSceneComponent );
         HierarchyTreeRow      row{};
-        row._pObject          = pObject;
-        row._pComponent       = pSceneComponent;
         row._id               = pSceneComponent->getComponentID();
         row._objectID         = pObject->getObjectID();
         row._parentRow        = parentRow;

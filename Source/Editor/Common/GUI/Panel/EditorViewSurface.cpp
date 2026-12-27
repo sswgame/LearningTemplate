@@ -2,12 +2,17 @@
 
 #include "Editor/Common/GUI/Panel/EditorViewSurface.h"
 
+#include "Core/Log/Logger.h"
+
 #include "Editor/Common/Backend/EditorUICaptureSubsystem.h"
 #include "Editor/Common/Backend/ImGuiRenderer.h"
 #include "Editor/Common/Commands/Play/EditorScreenshotCommands.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Common/Workspace/Undo/EditorUICommandQueueSubsystem.h"
 #include "Editor/Common/Workspace/View/EditorRenderViewSubsystem.h"
+
+#include "Engine/Data/Asset/AssetManager.h"
+#include "Engine/Rendering/Graphics/Texture/Texture2D.h"
 
 namespace sw::editor
 {
@@ -77,14 +82,14 @@ namespace sw::editor
             EditorScreenshotCommands::captureSceneView();
     }
 
-    EditorViewImageSlot::EditorViewImageSlot( EditorViewImageUse use )
+    EditorViewImageRegistration::EditorViewImageRegistration( EditorViewImageUse use )
         : _pTextureID{ nullptr }
         , _texture{ 0 }
         , _use{ use }
     {
     }
 
-    void EditorViewImageSlot::sync( RHITextureHandle texture )
+    void EditorViewImageRegistration::sync( RHITextureHandle texture )
     {
         const bool bUpToDate = texture == _texture && ( _pTextureID != nullptr || texture == nullptr );
         if ( bUpToDate )
@@ -102,7 +107,7 @@ namespace sw::editor
             editor::getSubsystem<EditorUICaptureSubsystem>().setTextureExcluded( _pTextureID, true );
     }
 
-    void EditorViewImageSlot::release()
+    void EditorViewImageRegistration::release()
     {
         if ( _pTextureID == nullptr )
             return;
@@ -115,5 +120,59 @@ namespace sw::editor
         }
         _pTextureID = nullptr;
         _texture    = RHITextureHandle{ 0 };
+    }
+
+    EditorViewCPUImage::EditorViewCPUImage( const utf8* pPathStem )
+        : _pPathStem{ pPathStem }
+        , _path{}
+        , _handle{}
+        , _pTextureID{ nullptr }
+    {
+    }
+
+    void EditorViewCPUImage::setImage( uint32 width, uint32 height, vector<uint8> rgbaBytes )
+    {
+        release();
+        const EditorRenderViewSubsystem* const pViews = editor::findSubsystem<EditorRenderViewSubsystem>();
+        if ( pViews == nullptr || pViews->getRHIDevice() == nullptr )
+            return;
+        TextureCache& textures = editor::getSubsystem<AssetManager>().getAssetCache<TextureCache>();
+        _path                  = textures.makeUniqueCPUTexturePath( _pPathStem );
+        if ( textures.createCPUTexture( _path, width, height, std::move( rgbaBytes ) ) == false )
+        {
+            SW_LOG_WARNING_ID( "EditorViewSurface.CPUImageNotMade", "%#x%# 미리보기 이미지를 만들지 못했습니다('%#')", width, height, _path );
+            _path.clear();
+            return;
+        }
+        _handle = textures.request( _path, TaskExecutionThread::Worker, TextureStreamingGroup::NeverStream );
+        sync();
+    }
+
+    void EditorViewCPUImage::sync()
+    {
+        if ( _pTextureID != nullptr || _handle.isReady() == false )
+            return;
+        EditorRenderViewSubsystem* const pViews        = editor::findSubsystem<EditorRenderViewSubsystem>();
+        const Texture2D* const           pTexture      = editor::getSubsystem<AssetManager>().getAssetCache<TextureCache>().find( _path );
+        const bool                       bTextureReady = pTexture != nullptr && pTexture->isRHIValid();
+        if ( bTextureReady && pViews != nullptr )
+            _pTextureID = pViews->registerUITexture( pTexture->getHandle(), pTexture->getRenderTargetColorSpace() );
+    }
+
+    void EditorViewCPUImage::release()
+    {
+        if ( _path.empty() )
+            return;
+        EditorRenderViewSubsystem* const pViews = editor::findSubsystem<EditorRenderViewSubsystem>();
+        if ( pViews != nullptr )
+        {
+            pViews->unregisterUITexture( _pTextureID );
+            pViews->retireAfterDrawn( _handle ); // 이미 낸 draw 스냅샷이 이 텍스처를 그릴 수 있다. 참조(로드 핸들)는 그 프레임들 뒤에 놓는다
+        }
+        _pTextureID = nullptr;
+        _handle     = TextureHandle{};
+        if ( AssetManager* const pAssets = editor::findSubsystem<AssetManager>() )
+            pAssets->getAssetCache<TextureCache>().releaseCPUTexture( _path );
+        _path.clear();
     }
 } // namespace sw::editor

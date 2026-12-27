@@ -1,6 +1,6 @@
 /**
  * @file CollisionResponsePanel.cpp
- * @brief 충돌 응답 창(물리 설정 `physicssettings.xml`)입니다 — 프로필 × 채널 응답 격자를 보고 칸을 눌러 막음 · 겹침 · 무시를 돌리며, 그 결과인 프로필 쌍 응답 표를 봅니다.
+ * @brief 충돌 응답 창(물리 설정 `physics_settings.xml`)입니다 — 프로필 × 채널 응답 격자를 보고 칸을 눌러 막음 · 겹침 · 무시를 돌리며, 그 결과인 프로필 쌍 응답 표를 봅니다.
  * @details 언리얼 Project Settings > Collision(프리셋 · 채널 표) 자리다. 상태와 명령은 `CollisionResponseEditModel`(ImGui 없음)이 들고, 되돌리기는 문서 패널의 원문 단계다.
  *          연 문서가 없으면 프로젝트의 물리 설정(`CollisionResponseEditModel::getProjectDocumentPath`)을 연다 — 이 표는 프로젝트에 하나다. 채널 · 프로필을 더하고 지우는 일은 카탈로그 편집기다.
  */
@@ -10,7 +10,7 @@
 
 #include "Editor/Common/GUI/EditorChrome.h"
 #include "Editor/Common/GUI/Panel/EditorDocumentPanel.h"
-#include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"
+#include "Editor/Common/GUI/Panel/EditorPanelCollectionSubsystem.h"
 #include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
 #include "Editor/Common/Input/EditorAutomationInput.h"
 #include "Editor/Common/Input/EditorInputGUI.h"
@@ -77,7 +77,7 @@ namespace sw::editor
         , _bOpenRequested{ SW_FALSE }
         , _reserved{ 0 }
     {
-        _model.registerDocumentEditRecorder( getDocumentEditRecorder() ); // 문서 편집 알림은 모델이 낸다
+        _model.setDocumentEditRecorder( getDocumentEditRecorder() ); // 문서 편집 알림은 모델이 낸다
     }
 
     bool CollisionResponsePanel::canAcceptDocumentPath( string_view assetPath ) const
@@ -109,7 +109,7 @@ namespace sw::editor
         drawDocumentOpenBar( "collisionResponses" );
 
         {
-            const EditorChromeScope disabledScope = EditorChrome::beginDisabled( isDocumentDirty() == false );
+            const ScopedEditorChrome disabledScope = EditorChrome::beginDisabled( isDocumentDirty() == false );
             (void)drawDocumentFileButton( EditorDocumentFileAction::Save, "collisionResponses", nullptr ); // 열기 막대의 콤보가 줄을 채워 다음 줄 첫 항목이 된다
         }
         (void)drawDocumentFileButton( EditorDocumentFileAction::Reload, "collisionResponses", nullptr );
@@ -140,7 +140,7 @@ namespace sw::editor
             _listTableColumn.push_back( EditorTableColumn{ channel._name.c_str() } );
         }
         {
-            const EditorTableScope table = EditorWidgets::beginHeaderTable( "##CollisionResponses", _listTableColumn, kFlags, EditorSize::inherit() );
+            const ScopedEditorTable table = EditorWidgets::beginHeaderTable( "##CollisionResponses", _listTableColumn, kFlags, EditorSize::inherit() );
             if ( table.isOpen() == false )
                 return;
             const Color& mutedColor = SW_THEME_COLOR( "Base", "TextMuted" );
@@ -156,17 +156,17 @@ namespace sw::editor
                     bool bReset{};
                     bool bHovered{};
                     {
-                        const EditorIDScope idScope( static_cast<int32>( profileIndex * static_cast<uint32>( kMaxTableColumn ) + channelIndex ) );
-                        const bool          bDefault = _model.isDefaultResponse( profileIndex, channelIndex ); // 채널 기본은 흐리게 — 적힌 줄만 진하다
+                        const ScopedEditorID idScope( static_cast<int32>( profileIndex * static_cast<uint32>( kMaxTableColumn ) + channelIndex ) );
+                        const bool           bDefault = _model.isDefaultResponse( profileIndex, channelIndex ); // 채널 기본은 흐리게 — 적힌 줄만 진하다
                         {
-                            EditorStyleScope textColor;
+                            ScopedEditorStyle textColor;
                             if ( bDefault )
                                 textColor.push( EditorStyleColor{ ImGuiCol_Text, mutedColor } );
                             bClicked = EditorWidgets::drawSelectable( { LocalizedText::findEnum( _model.getResponse( profileIndex, channelIndex ) ) } );
                         }
                         bReset   = bDefault == false && EditorInputGUI::wasItemResetRequested(); // R10 — 휠클릭은 채널 기본으로
                         bHovered = ImGui::IsItemHovered();
-                        EditorAutomationMarks::recordFormat( "collisionResponses.cell.%#.%#", profileIndex, channelIndex );
+                        EditorAutomationTags::recordFormat( "collisionResponses.cell.%#.%#", profileIndex, channelIndex );
                     }
                     if ( bClicked )
                         (void)_model.cycleResponse( profileIndex, channelIndex ); // 바꿨으면 모델이 되돌리기 이름으로 알린다
@@ -182,7 +182,7 @@ namespace sw::editor
                 }
             }
         }
-        EditorAutomationMarks::record( "collisionResponses.grid" );
+        EditorAutomationTags::record( "collisionResponses.grid" );
     }
 
     void CollisionResponsePanel::drawPairTable()
@@ -201,7 +201,7 @@ namespace sw::editor
         {
             _listTableColumn.push_back( EditorTableColumn{ profile._name.c_str() } );
         }
-        const EditorTableScope table = EditorWidgets::beginHeaderTable( "##CollisionPairs", _listTableColumn, kFlags, EditorSize::inherit() );
+        const ScopedEditorTable table = EditorWidgets::beginHeaderTable( "##CollisionPairs", _listTableColumn, kFlags, EditorSize::inherit() );
         if ( table.isOpen() == false )
             return;
         for ( int32 row = 0; row < count; ++row )

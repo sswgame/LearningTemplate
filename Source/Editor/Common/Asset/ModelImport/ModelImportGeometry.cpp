@@ -33,6 +33,14 @@ namespace sw::editor
 {
     namespace
     {
+        // meshoptimizer 를 정적으로 링크하면 이 모듈의 사본이 따로 있어 여기서도 건다. DLL 하나를 나눠 쓰면 엔진이 건 것과 같은 Core 함수를 다시 적는다(에디터를 내려도 남는 주소다).
+        // 출처: https://github.com/zeux/meshoptimizer/blob/v1.3/src/meshoptimizer.h
+        [[maybe_unused]] const bool s_bLibraryAllocatorRouted = []
+        {
+            meshopt_setAllocator( &Memory::allocate, &Memory::free );
+            return true;
+        }();
+
         struct ModelImportGeometryInternal
         {
             /** @brief 파일 바이트 안에서 glTF JSON 이 놓인 자리입니다(GLB 면 JSON 청크, 아니면 파일 전체). */
@@ -159,10 +167,7 @@ namespace sw::editor
             }
         };
     } // namespace
-} // namespace sw::editor
 
-namespace sw::editor
-{
     float3 ModelImportGeometry::transformPoint( const float32 ( &arrMatrix )[16], const float3& point )
     {
         return float3{ arrMatrix[0] * point._x + arrMatrix[4] * point._y + arrMatrix[8] * point._z + arrMatrix[12],
@@ -193,7 +198,7 @@ namespace sw::editor
         {
             case NormalVector::Unit:
             {
-                return transformed.normalizeOr( float3{}, MathUtil::kEpsilon );
+                return transformed.normalizedOr( float3{}, MathUtil::kEpsilon );
             }
             case NormalVector::Delta:
             {
@@ -343,9 +348,9 @@ namespace sw::editor
         const cgltf_size colorComponentCount = accessors._pColor != nullptr ? cgltf_num_components( accessors._pColor->type ) : 0;
         const bool       bSkinnedPrimitive   = pSkin != nullptr && accessors._pJoint != nullptr && accessors._pWeight != nullptr;
         const bool       bAttributesRead     = ModelImportUtil::unpackFloats( accessors._pPosition, 3, listPosition ) && unpackOptionalFloats( accessors._pNormal, 3, vertexCount, listNormal ) &&
-                                     unpackOptionalFloats( accessors._pUV, 2, vertexCount, listUV ) &&
-                                     unpackOptionalFloats( accessors._pColor, colorComponentCount, vertexCount, listColor ) &&
-                                     ( bSkinnedPrimitive == false || unpackOptionalFloats( accessors._pWeight, ModelImportUtil::kInfluenceCount, vertexCount, listWeight ) );
+                                               unpackOptionalFloats( accessors._pUV, 2, vertexCount, listUV ) &&
+                                               unpackOptionalFloats( accessors._pColor, colorComponentCount, vertexCount, listColor ) &&
+                                               ( bSkinnedPrimitive == false || unpackOptionalFloats( accessors._pWeight, ModelImportUtil::kInfluenceCount, vertexCount, listWeight ) );
         if ( bAttributesRead == false )
             return false;
 
@@ -663,7 +668,7 @@ namespace sw::editor
         {
             const ModelImportUtil::ImportVertex* arrCorner[3] = { &inoutMesh._listVertex[listIndex[triangleStart]], &inoutMesh._listVertex[listIndex[triangleStart + 1]],
                                                                   &inoutMesh._listVertex[listIndex[triangleStart + 2]] };
-            const float3                         faceNormal   = ( ( arrCorner[1]->_position - arrCorner[0]->_position ).cross( arrCorner[2]->_position - arrCorner[0]->_position ) ).normalizeOr( float3{}, MathUtil::kEpsilon );
+            const float3                         faceNormal   = ( ( arrCorner[1]->_position - arrCorner[0]->_position ).cross( arrCorner[2]->_position - arrCorner[0]->_position ) ).normalizedOr( float3{}, MathUtil::kEpsilon );
             for ( uint32 corner = 0; corner < 3; ++corner )
             {
                 const uint32 source  = listIndex[triangleStart + corner];
@@ -702,7 +707,7 @@ namespace sw::editor
         }
     }
 
-    bool ModelImportGeometry::makeLODLevels( const BakeStageKey<MeshLODLevel>& /*key*/, const ModelImportUtil::ImportMesh& mesh, const ModelImportRule& rule, string_view sourcePath, uint32 skinBoneCount, vector<MeshLODLevel>& outListLevel )
+    bool ModelImportGeometry::makeLODLevels( const BakeStepKey<MeshLODLevel>& /*key*/, const ModelImportUtil::ImportMesh& mesh, const ModelImportRule& rule, string_view sourcePath, uint32 skinBoneCount, vector<MeshLODLevel>& outListLevel )
     {
         outListLevel.clear();
         if ( rule._listLOD.empty() )

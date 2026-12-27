@@ -2,13 +2,20 @@
 
 #include "Engine/Platform/Input/Linux/LinuxGamepadBackend.h"
 
-#include "Core/Container/map.h"
+#include "Core/Base/PlatformOSHeaders.h"
 #include "Core/File/FileUtil.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
 #include "Engine/Platform/Input/Core/GamepadButton.h"
+#include "Engine/Platform/Input/Devices/EvdevGamepadLayout.h"
+
+#include <cerrno>
+#include <fcntl.h>
+#include <linux/input.h>
+#include <linux/joystick.h>
+#include <sys/ioctl.h>
 
 namespace sw
 {
@@ -31,47 +38,28 @@ namespace sw
         }
         return false;
     }
-} // namespace sw
 
-#include "Core/Base/PlatformOSHeaders.h"
-
-#include <cerrno>
-#include <fcntl.h>
-#include <linux/input.h>
-#include <linux/joystick.h>
-#include <sys/ioctl.h>
-
-namespace sw
-{
     namespace
     {
-        /**
-         * @brief Xbox 호환(xpad 드라이버) 조이스틱의 축과 버튼 인덱스 상수입니다.
-         * @note 실제 하드웨어에 따라 인덱스가 다를 수 있습니다. SDL 의 게임패드 매핑 DB 같은
-         *       기기별 보정은 하지 않고, 가장 흔한 xpad 배치를 기준으로 한 최선의 추정치입니다.
-         */
         struct LinuxGamepadBackendInternal
         {
-            static constexpr uint8 kAxisLeftX        = 0;
-            static constexpr uint8 kAxisLeftY        = 1;
-            static constexpr uint8 kAxisLeftTrigger  = 2;
-            static constexpr uint8 kAxisRightX       = 3;
-            static constexpr uint8 kAxisRightY       = 4;
-            static constexpr uint8 kAxisRightTrigger = 5;
-            static constexpr uint8 kAxisDPadX        = 6;
-            static constexpr uint8 kAxisDPadY        = 7;
+            static constexpr int32 kHexBase = 16; ///< sysfs 의 id 값은 16 진 글이다
 
-            static constexpr uint8                  kButtonA             = 0;
-            static constexpr uint8                  kButtonB             = 1;
-            static constexpr uint8                  kButtonX             = 2;
-            static constexpr uint8                  kButtonY             = 3;
-            static constexpr uint8                  kButtonLeftShoulder  = 4;
-            static constexpr uint8                  kButtonRightShoulder = 5;
-            static constexpr uint8                  kButtonBack          = 6;
-            static constexpr uint8                  kButtonStart         = 7;
-            [[maybe_unused]] static constexpr uint8 kButtonGuide         = 8; ///< GamepadButton 에 대응하는 값이 없어 무시합니다.
-            static constexpr uint8                  kButtonLeftThumb     = 9;
-            static constexpr uint8                  kButtonRightThumb    = 10;
+            /** @brief 조이스틱 노드의 입력 장치 USB 제조사 번호입니다. 못 읽으면 0(xpad 규칙)입니다. */
+            static uint16 readVendorID( uint32 joystickIndex )
+            {
+                StringBuilder<constant::file::kMaxPathSize> pathBuilder;
+                pathBuilder.appendFormat( "/sys/class/input/js%#/device/id/vendor", joystickIndex );
+                const int32 fd = open( pathBuilder.c_str(), O_RDONLY );
+                if ( fd < 0 )
+                    return 0;
+                char          arrText[8]{};
+                const ssize_t byteCount = read( fd, arrText, sizeof( arrText ) - 1 );
+                close( fd );
+                uint64     vendorID = 0;
+                const bool bParsed  = byteCount > 0 && StringUtil::parseUint64( arrText, vendorID, kHexBase );
+                return bParsed ? static_cast<uint16>( vendorID ) : uint16{ 0 };
+            }
 
             /** @brief EVIOCGBIT 이 채운 커널 비트맵에서 특정 기능 비트가 켜져 있는지 봅니다. */
             static bool testFeatureBit( const uintptr_t* pBits, uint32 bitIndex )
@@ -95,31 +83,9 @@ namespace sw
                 const float32 normalized = ( static_cast<float32>( rawValue ) + 32767.0f ) / 65534.0f;
                 return MathUtil::clamp( normalized, 0.0f, 1.0f );
             }
-
-            /** @brief js_event 버튼 인덱스를 GamepadButton 으로 바꿉니다. 대응값이 없으면 Count 입니다. */
-            static GamepadButton mapJsButtonIndex( uint8 jsButtonIndex )
-            {
-                static const map<uint8, GamepadButton> s_mapJsButton{
-                    {            kButtonA,             GamepadButton::A},
-                    {            kButtonB,             GamepadButton::B},
-                    {            kButtonX,             GamepadButton::X},
-                    {            kButtonY,             GamepadButton::Y},
-                    { kButtonLeftShoulder,  GamepadButton::LeftShoulder},
-                    {kButtonRightShoulder, GamepadButton::RightShoulder},
-                    {         kButtonBack,          GamepadButton::Back},
-                    {        kButtonStart,         GamepadButton::Start},
-                    {    kButtonLeftThumb,     GamepadButton::LeftThumb},
-                    {   kButtonRightThumb,    GamepadButton::RightThumb},
-                };
-                const auto iter = s_mapJsButton.find( jsButtonIndex );
-                return iter != s_mapJsButton.end() ? iter->second : GamepadButton::Count;
-            }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     LinuxGamepadBackend::LinuxGamepadBackend( uint32 userIndex )
         : _userIndex{ userIndex }
         , _fdJoystick{ constant::invalid_index::kInt32 }
@@ -129,7 +95,11 @@ namespace sw
         , _ffStrongMagnitude{ 0 }
         , _ffWeakMagnitude{ 0 }
         , _reconnectTimer{}
+        , _listButtonCode{}
+        , _listAxisCode{}
+        , _vendorID{ 0 }
         , _bHasForceFeedback{ SW_FALSE }
+        , _bAnalogTrigger{ SW_FALSE }
         , _reservedPad{ 0 }
     {
     }
@@ -172,6 +142,24 @@ namespace sw
         {
             close( fd );
             return;
+        }
+
+        // 번호 → 코드 맵으로 옮긴다(`EvdevGamepadLayout`)
+        uint8 axisCount = 0;
+        uint8 arrAxisCode[ABS_CNT]{};
+        if ( ioctl( fd, JSIOCGAXES, &axisCount ) < 0 || ioctl( fd, JSIOCGAXMAP, arrAxisCode ) < 0 )
+        {
+            close( fd );
+            return;
+        }
+        _listButtonCode.assign( arrButtonCode, arrButtonCode + buttonCount );
+        _listAxisCode.assign( arrAxisCode, arrAxisCode + axisCount );
+        _vendorID       = LinuxGamepadBackendInternal::readVendorID( _userIndex );
+        _bAnalogTrigger = SW_FALSE;
+        for ( const uint8 code : _listAxisCode )
+        {
+            if ( EvdevGamepadLayout::mapAxis( code ) == GamepadDevice::Axis::LeftTrigger )
+                _bAnalogTrigger = SW_TRUE;
         }
 
         _fdJoystick = fd;
@@ -240,7 +228,7 @@ namespace sw
         if ( _fdMotion < 0 )
             return;
         // 회전 축의 resolution 은 도/초당 단위 수다(input_absinfo, https://github.com/torvalds/linux/blob/master/include/uapi/linux/input.h).
-        // shortcut: 축 순서를 hid-playstation(피치 · 요 · 롤)으로 본다. Nintendo 패드는 순서가 달라 실기에서 확인하면 표를 둔다.
+        // hid-playstation 은 센서 좌표(피치 · 요 · 롤) 그대로이고 hid-nintendo 는 패드 원시 축이다.
         float32 arrRate[3]{};
         for ( uint32 axisIndex = 0; axisIndex < 3; ++axisIndex )
         {
@@ -253,7 +241,8 @@ namespace sw
             }
             arrRate[axisIndex] = static_cast<float32>( info.value ) / static_cast<float32>( info.resolution );
         }
-        pad.setSensorGyro( float3{ arrRate[0], arrRate[1], arrRate[2] } );
+        const float3 rate{ arrRate[0], arrRate[1], arrRate[2] };
+        pad.setSensorGyro( EvdevGamepadLayout::toSensorGyro( rate, _vendorID ) );
     }
 
     void LinuxGamepadBackend::closeJoystick()
@@ -377,61 +366,39 @@ namespace sw
             const uint8 type = joystickEvent.type & static_cast<uint8>( ~JS_EVENT_INIT );
             if ( type == JS_EVENT_BUTTON )
             {
-                const GamepadButton button = Internal::mapJsButtonIndex( joystickEvent.number );
+                const uint16        code   = joystickEvent.number < _listButtonCode.size() ? _listButtonCode[joystickEvent.number] : uint16{ 0 };
+                const GamepadButton button = EvdevGamepadLayout::mapButton( code, _vendorID );
                 if ( button != GamepadButton::Count )
+                {
                     pad.setButtonDown( button, joystickEvent.value != 0 );
+                    continue;
+                }
+                const optional<GamepadDevice::Axis> trigger = EvdevGamepadLayout::mapTriggerButton( code );
+                if ( trigger.has_value() && _bAnalogTrigger == SW_FALSE )
+                    pad.setAxis( *trigger, joystickEvent.value != 0 ? 1.0f : 0.0f );
             }
             else if ( type == JS_EVENT_AXIS )
             {
-                switch ( joystickEvent.number )
+                const uint8 code = joystickEvent.number < _listAxisCode.size() ? _listAxisCode[joystickEvent.number] : uint8{ 0xFF };
+                if ( code == EvdevGamepadLayout::kHatX )
                 {
-                    case Internal::kAxisLeftX:
-                    {
-                        pad.setAxis( GamepadDevice::Axis::LeftX, Internal::normalizeStickAxis( joystickEvent.value, false ) );
-                        break;
-                    }
-                    case Internal::kAxisLeftY:
-                    {
-                        pad.setAxis( GamepadDevice::Axis::LeftY, Internal::normalizeStickAxis( joystickEvent.value, true ) );
-                        break;
-                    }
-                    case Internal::kAxisRightX:
-                    {
-                        pad.setAxis( GamepadDevice::Axis::RightX, Internal::normalizeStickAxis( joystickEvent.value, false ) );
-                        break;
-                    }
-                    case Internal::kAxisRightY:
-                    {
-                        pad.setAxis( GamepadDevice::Axis::RightY, Internal::normalizeStickAxis( joystickEvent.value, true ) );
-                        break;
-                    }
-                    case Internal::kAxisLeftTrigger:
-                    {
-                        pad.setAxis( GamepadDevice::Axis::LeftTrigger, Internal::normalizeTriggerAxis( joystickEvent.value ) );
-                        break;
-                    }
-                    case Internal::kAxisRightTrigger:
-                    {
-                        pad.setAxis( GamepadDevice::Axis::RightTrigger, Internal::normalizeTriggerAxis( joystickEvent.value ) );
-                        break;
-                    }
-                    case Internal::kAxisDPadX:
-                    {
-                        pad.setButtonDown( GamepadButton::DPadLeft, joystickEvent.value < 0 );
-                        pad.setButtonDown( GamepadButton::DPadRight, joystickEvent.value > 0 );
-                        break;
-                    }
-                    case Internal::kAxisDPadY:
-                    {
-                        pad.setButtonDown( GamepadButton::DPadUp, joystickEvent.value < 0 );
-                        pad.setButtonDown( GamepadButton::DPadDown, joystickEvent.value > 0 );
-                        break;
-                    }
-                    default:
-                    {
-                        break;
-                    }
+                    pad.setButtonDown( GamepadButton::DPadLeft, joystickEvent.value < 0 );
+                    pad.setButtonDown( GamepadButton::DPadRight, joystickEvent.value > 0 );
+                    continue;
                 }
+                if ( code == EvdevGamepadLayout::kHatY )
+                {
+                    pad.setButtonDown( GamepadButton::DPadUp, joystickEvent.value < 0 );
+                    pad.setButtonDown( GamepadButton::DPadDown, joystickEvent.value > 0 );
+                    continue;
+                }
+                const optional<GamepadDevice::Axis> axis = EvdevGamepadLayout::mapAxis( code );
+                if ( axis.has_value() == false )
+                    continue;
+                const bool    bTrigger = *axis == GamepadDevice::Axis::LeftTrigger || *axis == GamepadDevice::Axis::RightTrigger;
+                const bool    bInvert  = *axis == GamepadDevice::Axis::LeftY || *axis == GamepadDevice::Axis::RightY;
+                const float32 value    = bTrigger ? Internal::normalizeTriggerAxis( joystickEvent.value ) : Internal::normalizeStickAxis( joystickEvent.value, bInvert );
+                pad.setAxis( *axis, value );
             }
         }
     }

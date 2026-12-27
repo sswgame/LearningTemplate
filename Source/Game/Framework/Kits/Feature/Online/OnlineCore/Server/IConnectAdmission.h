@@ -1,7 +1,7 @@
 /**
  * @file IConnectAdmission.h
  * @brief 게임 서버(UDP)가 접속 티켓을 확인한 뒤 그 계정을 받아들일지 정하는 인터페이스입니다. 계정 키트의 접속 인증기(`AccountConnectAuthenticator`)가 부릅니다.
- * @details - 여러 키트가 저마다 하나씩 냅니다(`kProviderKits`). 매칭 키트의 `MatchServerAgent` 는 배정받은 사람만, 서버 디렉터리 키트의 점검 정책은 이 서버 종류의
+ * @details - 여러 키트가 저마다 하나씩 냅니다(`kProviderKits`). 매칭 키트의 `MatchServerRoster` 는 배정받은 사람만, 서버 디렉터리 키트의 점검 정책은 이 서버 종류의
  *            점검 창 허용 계정만 받습니다. 접속 인증기는 설정에 있는 키트가 낸 정책을 모두 묻고, 하나라도 거절하면 거절합니다(정책이 없으면 티켓이 맞는 계정은 모두 받는다).
  *            언리얼 `AGameModeBase::PreLogin` 의 거절 사유들을 키트마다 나눠 둔 자리다.
  *          - 네트워크 스레드에서 `NetEndpoint` 락을 잡은 채 불리므로 구현은 스레드 안전하고 빨라야 하며 `NetEndpoint` 를 부르지 않습니다.

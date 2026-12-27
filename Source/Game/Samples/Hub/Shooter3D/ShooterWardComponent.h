@@ -3,7 +3,7 @@
  * @brief 병동 무대의 몰입 슈터 규칙 — 쓰러진 동료 일으키기, 처형, 원소 초능력, 해킹 단말, 지키는 수호자와 아이, 몸에 붙는 체력 칸, 이면 세계입니다.
  * @details 플레이어 오브젝트에 붙는다. 입력은 같은 오브젝트 폰의 `Ward*` 버튼만 읽고, 판정은 틱 뒤 게임 스레드에서 한다.
  *          원소 반응은 `ElementStatusComponent`(기본 원소 표), 처형은 `FinisherRule`, 일으키기는 `HealthStateMachine` 의 기절이다. 무중력은 씬의 구역(zero_g)이다.
- *          시나리오: `dev/automation/testbed/shooter_3d_ward.scenario.xml`.
+ *          시나리오: `dev/game/automation/shooter_3d/shooter_3d_ward.scenario.xml`.
  *          shortcut: 혼자 하는 판이라 네트 복제를 하지 않고, 플레이를 시작하면 판을 처음부터 연다. 온라인 판 · 세이브에 넣을 때 복제 칸과 `DeferredStateRestore` 로 올린다.
  */
 #pragma once
@@ -11,6 +11,7 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
 #include "Core/Math/VectorMath.h"
+#include "Core/String/Name/hashed_string.h"
 #include "Core/Time/Countdown.h"
 
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
@@ -45,7 +46,7 @@ namespace sw
     {
         Electric = 0,
         Fire,
-        Ice
+        Ice,
     };
 
     /**
@@ -156,6 +157,16 @@ namespace sw
         float32 _electricDamage{ 35.0f };
         PROPERTY( Category = "Ward", DisplayName = "Burn Damage", Tooltip = "Fire cast on a burning object next to the guardian", Min = 0.0 )
         float32 _burnDamage{ 30.0f };
+        PROPERTY( DefaultName, Category = "Elements", DisplayName = "Electric Stimulus", Tooltip = "Stimulus of the element rules (*.elements.xml) the electric power applies" )
+        hashed_string _electricStimulus{ "Electric" };
+        PROPERTY( DefaultName, Category = "Elements", DisplayName = "Fire Stimulus", Tooltip = "Stimulus of the element rules the fire power applies" )
+        hashed_string _fireStimulus{ "Fire" };
+        PROPERTY( DefaultName, Category = "Elements", DisplayName = "Ice Stimulus", Tooltip = "Stimulus of the element rules the ice power applies" )
+        hashed_string _iceStimulus{ "Ice" };
+        PROPERTY( DefaultName, Category = "Elements", DisplayName = "Charged Status", Tooltip = "Status of an element object that makes the electric power hurt the guardian" )
+        hashed_string _chargedStatus{ "Charged" };
+        PROPERTY( DefaultName, Category = "Elements", DisplayName = "Burning Status", Tooltip = "Status of an element object that makes the fire power hurt the guardian" )
+        hashed_string _burningStatus{ "Burning" };
 
         PROPERTY( RuntimeState )
         HealthStateMachine _allyHealth{};

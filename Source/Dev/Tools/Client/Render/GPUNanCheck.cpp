@@ -20,6 +20,7 @@ namespace sw
         , _listPreviousCount{}
         , _listPollByte{}
         , _frameSerial{ 0 }
+        , _badTexelCount{ 0 }
         , _bScannedThisFrame{ SW_FALSE }
     {
     }
@@ -31,7 +32,12 @@ namespace sw
 
     bool GPUNanCheck::initialize( IRHIDevice* pDevice )
     {
-        if ( RenderDiagnostics::get()._bNanCheck == SW_FALSE || isActive() )
+        if ( RenderDiagnostics::get()._bNanCheck == SW_FALSE )
+        {
+            shutdown(); // 실행 중에 껐다 — 버퍼를 쓰던 프레임이 남아도 장치가 지연 해제한다
+            return true;
+        }
+        if ( isActive() )
             return true;
         if ( pDevice == nullptr )
         {
@@ -63,7 +69,9 @@ namespace sw
         _pDevice = pDevice;
         _listSlotName.clear();
         _listPreviousCount.assign( static_cast<size_t>( kMaxSlot ) * 2, 0u );
-        _frameSerial = 0;
+        _frameSerial       = 0;
+        _badTexelCount     = 0; // 껐다 켠 감시가 앞 구간의 수를 이어 세지 않는다
+        _bScannedThisFrame = SW_FALSE;
         SW_LOG_INFO_ID( "GPUNanCheck.NaNCheckReadyOutput", "NaN check ready (%# output slots, read back a few frames late)", kMaxSlot );
         return true;
     }
@@ -151,6 +159,7 @@ namespace sw
             _listPreviousCount[nanIndex + 1] = infTotal;
             if ( nanCount == 0 && infCount == 0 )
                 continue;
+            _badTexelCount += static_cast<uint64>( nanCount ) + infCount;
             SW_LOG_ERROR_ID( "GPUNanCheck.NaNInfOutputFrames", "NaN/Inf in the output of %# (frames up to %#): %# NaN texels, %# Inf texels", _listSlotName[slot].c_str(), frame, nanCount, infCount );
         }
     }

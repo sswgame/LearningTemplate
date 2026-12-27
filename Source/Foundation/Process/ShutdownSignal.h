@@ -12,7 +12,7 @@
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
-#include "Core/Concurrency/atomic.h"
+#include "Core/Base/atomic.h"
 
 #include "Foundation/Reflection/ReflectionEnumMacros.h"
 
@@ -30,12 +30,9 @@ namespace sw
         SystemShutdown, ///< Windows 로그오프 · 시스템 종료
         ServiceStop,    ///< Windows 서비스 정지 · 사전 종료
         ConsoleCommand, ///< 서버 콘솔의 quit · stop
-        TickLimit       ///< 테스트용 틱 상한(`-gv_serverExitAfterTicks`)
+        TickLimit,      ///< 테스트용 틱 상한(`-gv_serverExitAfterTicks`)
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @struct ShutdownSignalAction
      * @brief OS 종료 신호 하나에 처리기가 할 일입니다. 처리기(OS 스레드 · 신호 처리기)는 이 결정대로만 움직인다.

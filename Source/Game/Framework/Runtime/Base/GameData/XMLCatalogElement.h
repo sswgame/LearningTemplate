@@ -3,10 +3,10 @@
  * @brief 카탈로그 루트의 "원소 이름 → 읽기" 표의 줄(`XMLCatalogElement`)과 루트 표 읽기(`XMLCatalogLoader::readInDocumentOrder` · `readInTableOrder`)의 몸통입니다. 카탈로그의 `.cpp` 만 include 합니다.
  * @details 언리얼 `UDataTable` 의 행 구조체 · Godot `Resource` 처럼 원소 분기를 손으로 적지 않는다(비교는 기억에 의존한다). 순회 · 모르는 원소 오류(`Xml.UnknownElement`) ·
  *          읽은 수 세기와 결과 형식은 엔진 표(`XMLElementRow.h` · `XMLElementReadResult`)가 하고, 여기는 카탈로그 칸 읽기(`GameCatalog` · `vector`)와 루트의 빈 파일 경고(`XMLCatalog.NoEntries`)만 더한다.
- *          id 참조("이 칸은 저 원소의 id")는 여기 없다. 쿠커도 읽는 데이터 표(`engine/settings/datacatalogreferences.xml`, `DataCatalogReferenceRules`)에 적고,
+ *          id 참조("이 칸은 저 원소의 id")는 여기 없다. 쿠커도 읽는 데이터 표(`engine/settings/data_catalog_references.xml`, `DataCatalogReferenceRules`)에 적고,
  *          카탈로그 읽기(`XMLCatalogLoader`)가 루트 읽기 뒤에 본다. 게임 모듈을 올리기 전에 도는 쿠킹은 코드의 표를 볼 수 없다.
  *          표는 `loadRoot` 안의 `static constexpr` 배열로 둔다. 멤버 함수 안이라 비공개 칸의 멤버 포인터를 적을 수 있고, 클래스 안의 정적 초기화는 완전한 클래스 문맥이 아니라 쓸 수 없다.
- *          코드 옆 표를 `_base` 합치기 규칙(`Content/engine/settings/datacataloginheritance.xml`)으로 대신하지 않는다. 쿠킹이 게임 모듈을 올리기 전에 돌아 이 표를 볼 수 없다.
+ *          코드 옆 표를 `_base` 합치기 규칙(`Content/engine/resource/settings/data_catalog_inheritance.xml`)으로 대신하지 않는다. 쿠킹이 게임 모듈을 올리기 전에 돌아 이 표를 볼 수 없다.
  * @code
  *     XMLElementReadResult GhostCatalog::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
  *     {
@@ -34,10 +34,10 @@
 namespace sw
 {
     /**
-     * @struct GameDataValueRead
+     * @struct GameDataValueReader
      * @brief 카탈로그 표의 칸 읽기입니다. 엔진 표의 칸 읽기(`XMLElementValueRead`)에 `GameCatalog` · `vector` 칸(항목을 더한다, `GameDataXML::readInto`)을 더합니다.
      */
-    struct GameDataValueRead
+    struct GameDataValueReader
     {
         template <typename TDef>
         [[nodiscard]] static bool read( GameCatalog<TDef>& outCatalog, const XMLNode& node, ValidationContext& context )
@@ -58,7 +58,7 @@ namespace sw
 
     /** @brief 카탈로그 루트나 정의 원소 아래의 원소 한 종류입니다(엔진 표의 줄에 카탈로그 칸 읽기를 붙인 것). */
     template <typename TCatalog>
-    using XMLCatalogElement = XMLElementRow<TCatalog, GameDataValueRead>;
+    using XMLCatalogElement = XMLElementRow<TCatalog, GameDataValueReader>;
 
     /**
      * @struct XMLCatalogEntryReader

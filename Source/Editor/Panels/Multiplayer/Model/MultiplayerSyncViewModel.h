@@ -1,7 +1,7 @@
 /**
  * @file MultiplayerSyncViewModel.h
  * @brief Multiplayer 창 Sync 탭의 ViewModel — 상태 해시 이력 두 칸(A · B)과 비교 결과 · 클라이언트 원천을 모으고(`gather`), 읽기 · 저장 · 비교 · 되감기 명령을 받습니다. ImGui 를 모릅니다.
- * @details 계산은 `EditorStateHashCompare`(에디터 범위 상태 저장소가 소유 — 창을 닫아도 남는다), 클라이언트 답 기다리기는 `MultiplayerSyncClientQuery` 이 한다(서버 디버깅 S7).
+ * @details 계산은 `EditorStateHashComparer`(재생 세션이 소유 — 창을 닫아도 남는다), 클라이언트 답 기다리기는 `MultiplayerSyncClientQuery` 이 한다(서버 디버깅 S7).
  *          읽기는 누를 때만 한다(채널 요청은 답을 기다린다). 비교 기록 · 파일 · 서버 진행이지 씬 문서가 아니라 되돌리기에 남지 않는다.
  *          감시 값(`Editor.NetPlaySync*`) · 개발 명령 `netplay.sync` · 환경설정 섹션 `EditorSyncPreferences` 도 이 .cpp 에 있다.
  */
@@ -39,7 +39,7 @@ namespace sw::editor
         /** @brief 읽을 해시 줄 이름을 정합니다(씬 줄 `scene`, 또는 키트가 더한 줄). 형식이 틀리면 오류 줄에 이유가 보입니다. */
         void setHashChannel( string_view channelName );
         /** @brief 세션이 띄운 전용 서버의 이력을 칸에 담습니다. */
-        void loadSessionServer( int32 sourceIndex );
+        void loadSessionServerHistory( int32 sourceIndex );
         /** @brief 세션 클라이언트 @p processIndex 에 이력을 묻습니다. 답이 오면 `poll` 이 칸에 담습니다. */
         void requestClientHistory( int32 sourceIndex, int32 processIndex );
         /** @brief @p address(`127.0.0.1:<포트>` 만) · @p token 으로 붙은 다른 서버의 이력을 칸에 담습니다. */

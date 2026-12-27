@@ -21,7 +21,7 @@
 #include "Game/Framework/Kits/Feature/World/Voxel/VoxelLight.h"
 #include "Game/Framework/Kits/Feature/World/Voxel/VoxelSignal.h"
 #include "Game/Framework/Runtime/Base/GameMode/GameSound.h"
-#include "Game/Framework/Runtime/Base/Save/StatefulComponentRegistrar.h"
+#include "Game/Framework/Runtime/Base/Save/StatefulComponentAutoRegister.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Character/Camera/FirstPersonCameraComponent.h"
 #include "Game/Framework/Runtime/Character/Control/Controller/PlayerControllerComponent.h"
@@ -37,32 +37,32 @@ namespace sw
     {
         struct VoxelPlayerComponentInternal
         {
-            static constexpr FormatDesc kStateFormat{ "PLYR" };
-            static constexpr float32    kCreativeBreakTime = 0.25f;                        ///< 창작 모드에서 블록 하나를 부수는 초(마인크래프트의 5 틱)
-            static constexpr int32      kBlueprintRadius   = 2;                            ///< 설계도가 뜨는 상자의 옆 반경(5 x 5)
-            static constexpr int32      kBlueprintHeight   = 4;                            ///< 겨눈 블록부터 위로 뜨는 칸 수
-            static constexpr Duration   kAttackInterval    = Duration::fromSeconds( 0.5 ); ///< 누르고 있을 때 다시 때리기까지
+            static constexpr StateFormatDesc kStateFormat{ "PLYR" };
+            static constexpr float32         kCreativeBreakTime = 0.25f;                        ///< 창작 모드에서 블록 하나를 부수는 초(마인크래프트의 5 틱)
+            static constexpr int32           kBlueprintRadius   = 2;                            ///< 설계도가 뜨는 상자의 옆 반경(5 x 5)
+            static constexpr int32           kBlueprintHeight   = 4;                            ///< 겨눈 블록부터 위로 뜨는 칸 수
+            static constexpr Duration        kAttackInterval    = Duration::fromSeconds( 0.5 ); ///< 누르고 있을 때 다시 때리기까지
 
-            /** @brief 폰에서 버튼 @p name 의 칸을 찾습니다. 없으면 오류를 적고 @p outResolved 를 false 로 둡니다(true 로 되돌리지는 않는다). */
-            static optional<int32> resolveButton( const PawnComponent& pawn, const hashed_string& name, const utf8* pRole, bool& outResolved )
+            /** @brief 폰에서 버튼 @p name 의 칸을 찾습니다. 없으면 오류를 적고 @p outbResolved 를 false 로 둡니다(true 로 되돌리지는 않는다). */
+            static optional<int32> resolveButton( const PawnComponent& pawn, const hashed_string& name, const utf8* pRole, bool& outbResolved )
             {
                 const optional<int32> slot = pawn.findButton( name );
                 if ( slot.has_value() == false )
                 {
                     SW_LOG_ERROR_ID( "VoxelPlayer.ButtonNotPawnButton", "[Voxel] %# button '%#' is not in the pawn's button list", pRole, name.c_str() );
-                    outResolved = false;
+                    outbResolved = false;
                 }
                 return slot;
             }
 
-            /** @brief 카탈로그에서 블록 @p blockID 의 번호를 찾습니다. 없으면 오류를 적고 @p outKnown 을 false 로 둡니다(true 로 되돌리지는 않는다). */
-            static optional<VoxelBlockIndex> findBlockOrReport( const VoxelBlockCatalog& catalog, const hashed_string& blockID, bool& outKnown )
+            /** @brief 카탈로그에서 블록 @p blockID 의 번호를 찾습니다. 없으면 오류를 적고 @p outbKnown 을 false 로 둡니다(true 로 되돌리지는 않는다). */
+            static optional<VoxelBlockIndex> findBlockOrReport( const VoxelBlockCatalog& catalog, const hashed_string& blockID, bool& outbKnown )
             {
                 const optional<VoxelBlockIndex> index = catalog.findBlockIndex( blockID );
                 if ( index.has_value() == false )
                 {
                     SW_LOG_ERROR_ID( "VoxelPlayer.BlockNotBlockCatalog", "[Voxel] block '%#' is not in the block catalog", blockID.c_str() );
-                    outKnown = false;
+                    outbKnown = false;
                 }
                 return index;
             }
@@ -72,12 +72,9 @@ namespace sw
         };
 
         /** @brief 몸의 위치 · 가방을 모든 게임의 상태 스냅샷에 싣는다(게임마다 올리지 않는다). */
-        const StatefulComponentRegistrar<VoxelPlayerComponent> s_voxelPlayerComponentStateRegistration{ "VoxelPlayerComponent" };
+        const StatefulComponentAutoRegister<VoxelPlayerComponent> s_voxelPlayerComponentStateRegistration{ "VoxelPlayerComponent" };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     VoxelPlayerComponent::VoxelPlayerComponent( GameObject& owner )
         : GameComponent{ owner }
         , _body{}
@@ -98,6 +95,7 @@ namespace sw
         , _bHasTarget{ SW_FALSE }
         , _bBodyPlaced{ SW_FALSE }
         , _bFlushScheduled{ SW_FALSE }
+        , _bRespawnLift{ SW_FALSE }
         , _reserved{ 0 }
     {
     }
@@ -170,9 +168,9 @@ namespace sw
     void VoxelPlayerComponent::serializeState( StateIO& io )
     {
         io.header( VoxelPlayerComponentInternal::kStateFormat );
-        float3        position    = _body.getPosition();
-        VoxelSurvival survival    = _survival;
-        uint8         bBodyPlaced = static_cast<uint8>( _bBodyPlaced );
+        float3             position    = _body.getPosition();
+        VoxelSurvivalState survival    = _survival;
+        uint8              bBodyPlaced = static_cast<uint8>( _bBodyPlaced );
         io.value( position );
         io.value( survival );
         io.value( bBodyPlaced );
@@ -180,7 +178,7 @@ namespace sw
         if ( io.isWriting() || io.isOk() == false )
             return;
         // 큰 값 · NaN 은 블록 좌표의 정수 변환을 깨뜨린다. 월드 밖이어도 안전한 값이면 받는다(떨어져 처음 위치로 돌아온다).
-        if ( io.check( VoxelBody::isAcceptablePosition( position ) ) == false )
+        if ( io.validate( VoxelBody::isAcceptablePosition( position ) ) == false )
             return;
         _survival      = std::move( survival );
         _seenMobDamage = kResyncDamage;
@@ -225,6 +223,11 @@ namespace sw
         }
         else if ( bChunkPending == false )
         {
+            if ( _bRespawnLift == SW_TRUE )
+            {
+                _body.liftOutOfBlocks( world ); // 처음 자리에 그 사이 쌓인 블록 위로 올린다(청크가 올라온 뒤에야 블록이 보인다)
+                _bRespawnLift = SW_FALSE;
+            }
             const bool bWasOnGround = _body.isOnGround();
             _body.step( world, wish, bJump, bSprint, step );
             if ( bWasOnGround == false && _body.isOnGround() )
@@ -232,7 +235,7 @@ namespace sw
         }
         // 월드 밖은 비어 있어(`VoxelWorld::isSolid`) 가장자리를 넘거나 바닥을 뚫은 몸은 여기까지 떨어진다. 처음 위치로 되돌린다.
         if ( _body.getPosition()._y < -10.0f )
-            _body.setPosition( pGameMode->findSpawnPosition()._value );
+            respawn( *pGameMode );
         placeCameraEye( *pCamera );
 
         updateTarget( *pGameMode, *pCamera );
@@ -252,8 +255,11 @@ namespace sw
         }
         const bool bPressedUse = toggled.has_value() == false && pPawn->wasButtonTriggered( _intentSlots._place );
         const bool bUsed       = bPressedUse && ( useCart( *pGameMode, *pCamera ) || useTargetOrFood( *pCatalog ) );
-        const bool bPlaceDue   = _placeCooldown.updateRepeat( stepTime, _placeInterval, bPlace );
-        const bool bTaken      = toggled.has_value() || bUsed; // 스위치 · 침대 · 음식이 우클릭을 썼다
+        // 간격은 누르고 있을 때의 반복에만 든다. 새로 누른 것은 바로 놓는다(남은 간격에 걸리면 그 누름이 버려진다).
+        if ( bPressedUse )
+            _placeCooldown.clear();
+        const bool bPlaceDue = _placeCooldown.updateRepeat( stepTime, _placeInterval, bPlace );
+        const bool bTaken    = toggled.has_value() || bUsed; // 스위치 · 침대 · 음식이 우클릭을 썼다
         if ( bPlaceDue && bTaken == false )
             placeBlock( *pGameMode, *pCatalog );
         updateBlueprint( *pPawn, *pGameMode );
@@ -264,7 +270,7 @@ namespace sw
             scheduleFlush();
     }
 
-    bool VoxelPlayerComponent::findTarget( VoxelCoord& outBlock ) const
+    bool VoxelPlayerComponent::tryGetTarget( VoxelCoord& outBlock ) const
     {
         if ( _bHasTarget == SW_FALSE )
             return false;
@@ -314,12 +320,12 @@ namespace sw
             SW_LOG_ERROR_ID( "VoxelPlayer.HotbarScrollAnalogNot", "[Voxel] hotbar scroll analog '%#' is not in the pawn's analog list", _hotbarScrollAnalog.c_str() );
             bResolved = false;
         }
-        if ( _listSlotButton.size() != static_cast<size_t>( VoxelSurvival::kHotbarSlotCount ) )
+        if ( _listSlotButton.size() != static_cast<size_t>( VoxelSurvivalState::kHotbarSlotCount ) )
         {
-            SW_LOG_ERROR_ID( "VoxelPlayer.PlayerNeedsSlotButtons", "[Voxel] the player needs %# slot buttons, has %#", VoxelSurvival::kHotbarSlotCount, static_cast<uint32>( _listSlotButton.size() ) );
+            SW_LOG_ERROR_ID( "VoxelPlayer.PlayerNeedsSlotButtons", "[Voxel] the player needs %# slot buttons, has %#", VoxelSurvivalState::kHotbarSlotCount, static_cast<uint32>( _listSlotButton.size() ) );
             return false;
         }
-        for ( int32 slotIndex = 0; slotIndex < VoxelSurvival::kHotbarSlotCount; ++slotIndex )
+        for ( int32 slotIndex = 0; slotIndex < VoxelSurvivalState::kHotbarSlotCount; ++slotIndex )
         {
             _intentSlots._arrSlot[slotIndex] = VoxelPlayerComponentInternal::resolveButton( pawn, _listSlotButton[static_cast<size_t>( slotIndex )], "hotbar slot", bResolved );
         }
@@ -337,8 +343,8 @@ namespace sw
             SW_LOG_ERROR_ID( "VoxelPlayer.ItemCatalogNotLoaded", "[Voxel] item catalog '%#', recipe catalog '%#' or need catalog '%#' did not load", _itemCatalog.path(), _recipeCatalog.path(), _needCatalog.path() );
             return false;
         }
-        bool bKnown = true;
-        for ( const hashed_string needID : { hashed_string( "health" ), hashed_string( "hunger" ) } )
+        bool bKnown = _pItems->validateStatNames( VoxelItemStat::kArrName );
+        for ( const hashed_string needID : { hashed_string( VoxelSurvivalState::kHealthNeed ), hashed_string( VoxelSurvivalState::kHungerNeed ) } )
         {
             if ( _pNeeds->findNeed( needID ) == nullptr )
             {
@@ -406,19 +412,19 @@ namespace sw
         _soundQueue.queueEvent( _placeSound );
     }
 
-    void VoxelPlayerComponent::readIntent( const PawnComponent& pawn, float3& outWish, bool& outJump, bool& outSprint, bool& outBreak, bool& outPlace )
+    void VoxelPlayerComponent::readIntent( const PawnComponent& pawn, float3& outWish, bool& outbJump, bool& outbSprint, bool& outbBreak, bool& outbPlace )
     {
         // 이동 축은 조종 요(yaw)를 기준으로 합니다. 1인칭 카메라가 앞쪽 그룹에서 같은 조종 회전으로 시점을 정해 두었습니다. 위아래 축은 쓰지 않으며, 물에서는 점프가 헤엄이 됩니다.
         const ControlIntent& intent = pawn.getIntent();
         const float3         move   = intent.computeWorldMove();
         outWish                     = float3{ move._x, 0.0f, move._z };
-        outJump                     = pawn.isButtonDown( _intentSlots._jump );
-        outSprint                   = pawn.isButtonDown( _intentSlots._sprint );
-        outBreak                    = pawn.isButtonDown( _intentSlots._break );
-        outPlace                    = pawn.isButtonDown( _intentSlots._place ); // 처음 누른 틱도 누른 것으로 봅니다. 놓기 간격은 `_placeCooldown` 이 거릅니다.
+        outbJump                    = pawn.isButtonDown( _intentSlots._jump );
+        outbSprint                  = pawn.isButtonDown( _intentSlots._sprint );
+        outbBreak                   = pawn.isButtonDown( _intentSlots._break );
+        outbPlace                   = pawn.isButtonDown( _intentSlots._place ); // 처음 누른 틱도 누른 것으로 봅니다. 놓기 간격은 `_placeCooldown` 이 거릅니다.
 
         const int32 previousSlot = _survival.getSelectedIndex();
-        for ( int32 slotIndex = 0; slotIndex < VoxelSurvival::kHotbarSlotCount; ++slotIndex )
+        for ( int32 slotIndex = 0; slotIndex < VoxelSurvivalState::kHotbarSlotCount; ++slotIndex )
         {
             if ( pawn.wasButtonTriggered( _intentSlots._arrSlot[slotIndex] ) )
                 _survival.select( slotIndex );
@@ -523,7 +529,13 @@ namespace sw
         _survival.revive();
         if ( gameMode.getCart().isRidden() )
             _cartRequest = CartRequest::Abandon;
+        respawn( gameMode );
+    }
+
+    void VoxelPlayerComponent::respawn( const VoxelGameModeComponent& gameMode )
+    {
         _body.setPosition( gameMode.findSpawnPosition()._value );
+        _bRespawnLift = SW_TRUE;
     }
 
     bool VoxelPlayerComponent::updateAttack( float32 deltaTime, const VoxelGameModeComponent& gameMode, const FirstPersonCameraComponent& camera, bool bAttackHeld )
@@ -635,13 +647,20 @@ namespace sw
         _cartRequest = CartRequest::None;
     }
 
+    string VoxelPlayerComponent::describeTargetStation() const
+    {
+        const VoxelBlockCatalog* const pCatalog = game::findSubsystem<const VoxelBlockCatalog>();
+        const VoxelBlockDef* const     pTarget  = pCatalog != nullptr && _bHasTarget == SW_TRUE ? pCatalog->findBlock( _target._blockIndex ) : nullptr;
+        return pTarget != nullptr ? string( pTarget->_station.c_str() ) : string{};
+    }
+
     int32 VoxelPlayerComponent::computeBodyLight() const
     {
         const VoxelGameModeComponent* pGameMode = findGameMode<VoxelGameModeComponent>();
         if ( pGameMode == nullptr || pGameMode->isStarted() == false )
             return 0;
-        const float3&    position = _body.getPosition();
-        const VoxelCoord eye{ GridTopology::floorToCoordinate( position._x ), GridTopology::floorToCoordinate( position._y ) + 1, GridTopology::floorToCoordinate( position._z ) };
+        // 발은 바닥 경계보다 살짝 아래(몸의 여유 안)에 설 수 있어 발 칸에서 한 칸 올려 구하지 않는다.
+        const VoxelCoord eye = VoxelCoord::fromPosition( _body.getEyePosition() );
         VoxelLight       light;
         light.compute( pGameMode->getWorld(), eye._x, eye._z, 1, 1, VoxelLight::computeSkyLevel( pGameMode->getHourOfDay() ) );
         return light.getLevel( eye._x, eye._y, eye._z );

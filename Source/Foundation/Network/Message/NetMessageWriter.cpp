@@ -12,10 +12,7 @@ namespace sw
             static int32 findKindForLog( const BitWriter& writer ) { return writer.getByteCount() > 0 ? static_cast<int32>( writer.getBytes()[0] ) : constant::invalid_index::kInt32; }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     NetMessageWriter::NetMessageWriter()
         : _writer{ BitWriter::makeSecret() }
         , _messageChannel{ NetChannelKind::ReliableOrdered }

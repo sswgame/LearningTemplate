@@ -21,29 +21,26 @@
 namespace sw
 {
     /** @brief RESP2 값의 종류입니다. `$-1` 과 `*-1` 은 둘 다 `Null` 입니다. */
-    enum class ResponseType : uint8
+    enum class RESPValueKind : uint8
     {
         SimpleString = 0,
         Error,
         Integer,
         BulkString,
         Array,
-        Null
+        Null,
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief RESP2 값 하나입니다. */
     struct SW_KIT_SERVER_API RESPValue
     {
         SecretBuffer      _bytes{};       ///< SimpleString, Error, BulkString 의 내용이다(캐시 값 · 세션 자료). 값이 사라질 때 지운다
         vector<RESPValue> _listElement{}; ///< Array
         int64             _integer{ 0 };  ///< Integer
-        ResponseType      _type{ ResponseType::Null };
+        RESPValueKind     _type{ RESPValueKind::Null };
 
-        bool isNull() const { return _type == ResponseType::Null; }
-        bool isError() const { return _type == ResponseType::Error; }
+        bool isNull() const { return _type == RESPValueKind::Null; }
+        bool isError() const { return _type == RESPValueKind::Error; }
         /** @brief SimpleString, BulkString, Error 의 내용을 문자열로 반환합니다. */
         string_view getText() const;
         /** @brief 내용이 @p text 와 같은 SimpleString 또는 BulkString 이면 true 입니다. `OK`, `QUEUED`, `message` 를 확인할 때 씁니다. */
@@ -51,10 +48,7 @@ namespace sw
         /** @brief BulkString 의 내용을 정수로 읽습니다. `ZSCORE` 가 "20" 이나 "1e+16" 을 줄 수 있습니다. 정수가 아니거나 ±2^53 밖이면 false 를 반환합니다. */
         [[nodiscard]] bool tryReadIntegerText( int64& outValue ) const;
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class RESPCommand
      * @brief 명령 하나(벌크 문자열 배열)를 만듭니다. 인자를 추가한 뒤 `appendTo` 로 전송 바이트를 붙입니다.
@@ -80,10 +74,7 @@ namespace sw
         PROPERTY( Transient )
         int32 _argumentCount;
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class RESPParser
      * @brief 증분 파서입니다. 받은 바이트를 `append` 하고 `next` 가 `NeedMore` 를 반환할 때까지 부릅니다. 한 스레드에서만 씁니다.

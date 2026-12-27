@@ -23,12 +23,12 @@ namespace sw
             /** @brief 단순 버전의 양방향 분류입니다(UAX #9 의 L, R, EN/AN, NI, BN, B). */
             enum class BidiClass : uint8
             {
-                Left,     ///< 강한 왼쪽에서 오른쪽입니다.
-                Right,    ///< 강한 오른쪽에서 왼쪽입니다.
-                Number,   ///< 숫자입니다(유럽 숫자와 아랍 숫자를 가르지 않습니다).
-                Neutral,  ///< 공백, 구두점, 기호입니다.
-                Boundary, ///< 폭 없는 문자와 방향 제어입니다(앞 글자의 수준을 따릅니다).
-                Separator ///< 단락 구분(문단 수준, 앞뒤를 끊는다)
+                Left,      ///< 강한 왼쪽에서 오른쪽입니다.
+                Right,     ///< 강한 오른쪽에서 왼쪽입니다.
+                Number,    ///< 숫자입니다(유럽 숫자와 아랍 숫자를 가르지 않습니다).
+                Neutral,   ///< 공백, 구두점, 기호입니다.
+                Boundary,  ///< 폭 없는 문자와 방향 제어입니다(앞 글자의 수준을 따릅니다).
+                Separator, ///< 단락 구분(문단 수준, 앞뒤를 끊는다)
             };
 
             static bool isParagraphSeparator( uint32 codepoint ) { return codepoint == '\n' || codepoint == '\r' || codepoint == 0x2029u; }
@@ -77,10 +77,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     void TextBidi::resolveLevels( const vector<uint32>& listCodepoint, TextDirection paragraphDirection, vector<uint8>& outListLevel )
     {
 #if defined( SW_TEXT_COMPLEX_SHAPING )

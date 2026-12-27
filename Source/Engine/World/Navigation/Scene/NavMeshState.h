@@ -9,7 +9,7 @@
 #include "Core/Base/AsyncLoadState.h"
 #include "Core/Base/StdHeaders.h"
 #include "Core/Base/TypeAliases.h"
-#include "Core/Concurrency/AsyncLoadSlot.h"
+#include "Core/Concurrency/AsyncLoadResult.h"
 #include "Core/Container/string.h"
 #include "Core/Container/unordered_set.h"
 #include "Core/Container/vector.h"
@@ -49,12 +49,9 @@ namespace sw
         friend class SceneNavigationSubsystem;
 
     private:
-        explicit NavMeshWriteAccess( const PathRequestQueue<NavPathSolver>::Fence& /*fence*/ ) {}
+        explicit NavMeshWriteAccess( const PathRequestQueue<NavPathSolver>::IdleToken& /*fence*/ ) {}
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 타일 하나를 워커에서 다시 베이크하는 일입니다. 입력은 공유 사본이라 그 사이 게임 스레드가 새 입력을 만들어도 이 일은 옛 것을 끝까지 읽는다. */
     struct NavTileBakeJob
     {
@@ -72,10 +69,7 @@ namespace sw
             _bSucceeded = _pNavMesh->bakeTile( *_pGeometry, _pVolume.get(), _tileX, _tileZ, _result );
         }
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 스트리밍 씬에서 쿠킹본 타일 하나의 자리 · 구간 · 단계입니다(`SceneNavigationSubsystem::updateTileStreaming`). 씬 셀과 같은 원점 · 반경으로 올리고 내린다.
      * @details 읽기는 IO 스레드가 하고 결과(`Read`)는 완료 콜백이 쥔 사본과 나눈다 — 취소하면 이쪽만 놓는다. 요청 핸들은 결과와 따로 든다(완료 콜백이 결과를 쥐어 고리가 되지 않게).
@@ -83,7 +77,7 @@ namespace sw
     struct NavStreamTile
     {
         /** @brief 워커가 채우는 읽기 결과(쿠킹본 타일 바이트)입니다. */
-        using Read = AsyncLoadSlot<vector<uint8>>;
+        using Read = AsyncLoadResult<vector<uint8>>;
         int32                _tileX{ 0 };
         int32                _tileZ{ 0 };
         NavTileRange         _range{};
@@ -103,10 +97,7 @@ namespace sw
         const NavMeshObstacleComponent* _pObstacle{ nullptr };
         NavObstacleRef                  _ref{ 0 };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 에이전트 종류 하나의 내비메시 · 군중 · 입력 · 재베이크 줄입니다. */
     struct NavMeshState
     {
@@ -120,7 +111,7 @@ namespace sw
         unordered_set<uint64>                     _uniqueDirtyTile; ///< `_listDirtyTile` 에 든 타일 — 중복 검사가 줄 길이에 비례하지 않게
         vector<unique_ptr<NavTileBakeJob>>        _listJob;
         /** @brief 이 줄이 낸 베이크 태스크 전부입니다(일마다 스테이지를 따로 만들지 않는다 — 언리얼 FGraphEventArray 처럼 주인 하나가 묶는다). 게임 스레드만 넣는다. */
-        TaskStageHandle                _bakeStage;
+        TaskGroupHandle                _bakeStage;
         vector<NavCacheObstacleEntry>  _listCacheObstacle; ///< 장애물 캐시에 든 장애물(캐시 모드에서만 — 다시 베이크 모드는 `_pVolume` 이다)
         NavQueryFilter                 _filter{};
         NavMeshBakeStats               _bakeStats{};
@@ -153,7 +144,7 @@ namespace sw
             {
                 if ( pJob->_task.isCompleted() )
                     continue;
-                engine::getSubsystem<TaskSubsystem>().waitStage( _bakeStage, "NavMeshState" );
+                engine::getSubsystem<TaskSubsystem>().waitTaskGroup( _bakeStage, "NavMeshState" );
                 return;
             }
         }
@@ -216,11 +207,11 @@ namespace sw
         }
         /** @brief `_uniqueDirtyTile` 의 키입니다. */
         static uint64 makeTileKey( const int2& tile ) { return ( static_cast<uint64>( static_cast<uint32>( tile._x ) ) << 32 ) | static_cast<uint32>( tile._y ); }
-        /** @brief 상자 @p area 에 걸친 타일을 모두 재베이크 줄에 넣는다. @p scratchTile 은 부르는 쪽이 되풀이해 쓰는 임시 목록이다. */
-        void addDirtyTilesOverlapping( const AABB& area, vector<int2>& scratchTile )
+        /** @brief 상자 @p area 에 걸친 타일을 모두 재베이크 줄에 넣는다. @p listScratchTile 은 부르는 쪽이 되풀이해 쓰는 임시 목록이다. */
+        void addDirtyTilesOverlapping( const AABB& area, vector<int2>& listScratchTile )
         {
-            _pNavMesh->collectTilesOverlapping( area, scratchTile );
-            for ( const int2& tile : scratchTile )
+            _pNavMesh->collectTilesOverlapping( area, listScratchTile );
+            for ( const int2& tile : listScratchTile )
             {
                 addDirtyTile( tile );
             }

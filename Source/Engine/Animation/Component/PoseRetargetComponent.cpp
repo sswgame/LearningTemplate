@@ -74,11 +74,10 @@ namespace sw
         Component::onEndPlay();
     }
 
-    void PoseRetargetComponent::onPropertyChanged( hashed_string propertyName )
+    void PoseRetargetComponent::onPropertyChanged( PropertyName propertyName )
     {
         Component::onPropertyChanged( propertyName );
-        static const hashed_string s_profileName( "_profilePath" );
-        if ( propertyName == s_profileName )
+        if ( propertyName == SW_PROPERTY_NAME( PoseRetargetComponent, _profilePath ) )
             setProfilePath( _profilePath );
     }
 

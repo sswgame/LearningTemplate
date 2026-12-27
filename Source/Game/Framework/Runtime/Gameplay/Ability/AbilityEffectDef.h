@@ -10,6 +10,7 @@
 #include "Core/Container/string.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
+#include "Core/Math/MathUtil.h"
 #include "Core/Memory/Memory.h"
 #include "Core/String/Name/hashed_string.h"
 #include "Core/Time/Countdown.h"
@@ -26,7 +27,7 @@
 namespace sw
 {
     class AbilitySystemComponent;
-    class IGameplayEffectExecution;
+    class IAbilityEffectExecution;
     class StateIO;
 
     /**
@@ -73,12 +74,9 @@ namespace sw
         hashed_string         _setByCallerName{};            ///< `SetByCaller` 일 때의 이름
         uint8                 _bFromSource{ SW_TRUE };       ///< `AttributeBased` 가 쏜 쪽을 읽는지 여부(아니면 맞는 쪽)
     };
-} // namespace sw
 
-namespace sw
-{
     /**
-     * @brief 크기까지 계산을 마친 변경 하나입니다. 실행 계산(`IGameplayEffectExecution`)의 출력이고, 활성 이펙트가 보관하는 값이기도 합니다.
+     * @brief 크기까지 계산을 마친 변경 하나입니다. 실행 계산(`IAbilityEffectExecution`)의 출력이고, 활성 이펙트가 보관하는 값이기도 합니다.
      * @details 걸린 이펙트는 적용 순간의 이 값을 그대로 세이브에 싣는다(스냅샷이라 다시 계산하지 않는다 — `SavedAbilityEffect::_listModifier`).
      */
     REFLECT()
@@ -94,15 +92,12 @@ namespace sw
         float32 _magnitude{ 0.0f }; ///< 스택 하나의 크기
 
         /** @brief 나누기 분모가 이보다 0 에 가까우면 나누지 않습니다(0 나누기 · 폭주 방지 — 즉시 실행과 지속 집계가 같은 문턱을 쓴다). */
-        static constexpr float32 kMinDenominator = 1.0e-4f;
+        static constexpr float32 kMinDenominator = MathUtil::kLooseEpsilon;
 
         /** @brief 즉시 실행 한 번이 base @p baseValue 에 쓰는 값입니다(스택 @p stackScale 만큼). */
         float32 applyToBase( float32 baseValue, float32 stackScale ) const;
     };
-} // namespace sw
 
-namespace sw
-{
     // ------------------------------------------------------------------------------
     // 2) 정의. 데이터입니다(언리얼의 `UGameplayEffect` 에 해당). 스펙이 공유 포인터로 참조한다
     // ------------------------------------------------------------------------------
@@ -114,40 +109,37 @@ namespace sw
      *          - `_applicationRequiredTags`: 대상이 이 태그를 모두 가져야 적용된다.
      *          - `_applicationBlockedTags`: 대상이 이 태그를 하나라도 가지면 걸리지 않는다(면역).
      *          - `_removeEffectsWithTags`: 걸리는 순간 대상의 활성 이펙트 중 에셋 태그나 부여 태그가 이 태그와 일치하는 것을 지운다(정화).
-     *          `_cueTags` 는 연출에 쓴다(`AbilityPresentationEvent`).
+     *          `_cueTags` 는 연출에 쓴다(`AbilityCueEvent`).
      *          `_ongoingRequiredTags` 는 걸린 동안의 조건이다(언리얼 `OngoingTagRequirements`). 대상이 이 태그를 모두 갖지 못하는 동안 이펙트는
      *          남아 있되 멈춘다 — 모디파이어 · 부여 태그 · 부여 어빌리티 · 주기 실행이 빠지고 시간은 흐른다. 태그가 돌아오면 다시 든다.
      *          `_listGrantedAbility` 는 걸린 동안 대상에게 주는 어빌리티의 카탈로그 id 다(장비가 스킬을 준다, 언리얼 `GrantedAbilities`).
      */
     struct SW_GAME_API AbilityEffectDef
     {
-        hashed_string                                      _id{}; ///< 카탈로그 id("GE_Fireball_Damage")
-        EffectDurationPolicy                               _durationPolicy{ EffectDurationPolicy::Instant };
-        ScalableFloat                                      _duration{};                               ///< `HasDuration` 의 길이(턴제는 턴 수). 레벨 직선이라 float 크기다(GAS `DurationMagnitude` 도 float 크기)
-        Duration                                           _period{ Duration::zero() };               ///< 0 보다 크면 그 주기마다 모디파이어를 즉시 이펙트처럼 실행한다(도트 대미지, 리젠)
-        uint8                                              _bExecutePeriodicOnApplication{ SW_TRUE }; ///< 주기 이펙트가 걸리는 순간 한 번 실행할지 여부
-        EffectStackingPolicy                               _stackingPolicy{ EffectStackingPolicy::None };
-        EffectStackExpirationPolicy                        _stackExpirationPolicy{ EffectStackExpirationPolicy::ClearEntireStack };
-        uint8                                              _bRefreshDurationOnStack{ SW_TRUE }; ///< 스택이 늘 때 남은 시간을 다시 채울지 여부
-        int32                                              _stackLimit{ 1 };                    ///< `AggregateByTarget` 의 스택 상한(1 이상)
-        vector<AbilityEffectModifier>                      _listModifier{};
-        vector<shared_ptr<const IGameplayEffectExecution>> _listExecution{}; ///< 즉시 실행과 주기 실행에서만 돈다(언리얼과 같음)
-        TagContainer                                       _assetTags{};
-        TagContainer                                       _grantedTags{};
-        TagContainer                                       _applicationRequiredTags{};
-        TagContainer                                       _applicationBlockedTags{};
-        TagContainer                                       _removeEffectsWithTags{};
-        TagContainer                                       _cueTags{};
-        TagContainer                                       _ongoingRequiredTags{};
-        vector<hashed_string>                              _listGrantedAbility{}; ///< 걸린 동안 주는 어빌리티 id(지속 · 무한 이펙트만)
+        hashed_string                                     _id{}; ///< 카탈로그 id("GE_Fireball_Damage")
+        EffectDurationPolicy                              _durationPolicy{ EffectDurationPolicy::Instant };
+        ScalableFloat                                     _duration{};                               ///< `HasDuration` 의 길이(턴제는 턴 수). 레벨 직선이라 float 크기다(GAS `DurationMagnitude` 도 float 크기)
+        Duration                                          _period{ Duration::zero() };               ///< 0 보다 크면 그 주기마다 모디파이어를 즉시 이펙트처럼 실행한다(도트 대미지, 리젠)
+        uint8                                             _bExecutePeriodicOnApplication{ SW_TRUE }; ///< 주기 이펙트가 걸리는 순간 한 번 실행할지 여부
+        EffectStackingPolicy                              _stackingPolicy{ EffectStackingPolicy::None };
+        EffectStackExpirationPolicy                       _stackExpirationPolicy{ EffectStackExpirationPolicy::ClearEntireStack };
+        uint8                                             _bRefreshDurationOnStack{ SW_TRUE }; ///< 스택이 늘 때 남은 시간을 다시 채울지 여부
+        int32                                             _stackLimit{ 1 };                    ///< `AggregateByTarget` 의 스택 상한(1 이상)
+        vector<AbilityEffectModifier>                     _listModifier{};
+        vector<shared_ptr<const IAbilityEffectExecution>> _listExecution{}; ///< 즉시 실행과 주기 실행에서만 돈다(언리얼과 같음)
+        TagContainer                                      _assetTags{};
+        TagContainer                                      _grantedTags{};
+        TagContainer                                      _applicationRequiredTags{};
+        TagContainer                                      _applicationBlockedTags{};
+        TagContainer                                      _removeEffectsWithTags{};
+        TagContainer                                      _cueTags{};
+        TagContainer                                      _ongoingRequiredTags{};
+        vector<hashed_string>                             _listGrantedAbility{}; ///< 걸린 동안 주는 어빌리티 id(지속 · 무한 이펙트만)
 
         /** @brief 주기 이펙트이면 true 입니다. 즉시 이펙트는 주기를 갖지 않습니다. */
         bool isPeriodic() const { return _period > Duration::zero() && _durationPolicy != EffectDurationPolicy::Instant; }
     };
-} // namespace sw
 
-namespace sw
-{
     // ------------------------------------------------------------------------------
     // 3) 컨텍스트와 스펙. 적용 한 번에 해당한다(언리얼의 `FGameplayEffectContext`, `FGameplayEffectSpec`)
     // ------------------------------------------------------------------------------
@@ -169,10 +161,7 @@ namespace sw
         /** @brief 주인이 자기에게 건 이펙트를 만든 어빌리티의 id 입니다(`Ability::makeOutgoingSpec`). 그 어빌리티의 레벨이 바뀌면 이펙트 레벨이 따라가고, 거두면 끝없는 이펙트를 뗍니다. */
         hashed_string _sourceAbility{};
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 이펙트 기록 한 줄의 종류입니다(Ability 디버거의 적용 · 거부 · 제거 원인). */
     ENUM()
     enum class AbilityEffectLogKind : uint8
@@ -183,7 +172,7 @@ namespace sw
         RemovedExpired,     ///< 지속 시간이 끝났다(스택 하나씩 줄어드는 정책의 마지막 스택 포함)
         RemovedByTag,       ///< 태그로 지웠다(다른 이펙트의 `_removeEffectsWithTags` · 코드)
         RemovedExplicitly,  ///< 핸들로 지웠다(영역 이탈 · 상호작용 끝 · 코드)
-        RemovedUnloaded     ///< 실행 계산을 담은 모듈을 내렸다
+        RemovedUnloaded,    ///< 실행 계산을 담은 모듈을 내렸다
     };
 
     /** @brief 이펙트 기록 한 줄입니다. 컴포넌트가 고정 용량 고리로 든다(`AbilitySystemComponent::collectEffectLog`). */
@@ -194,10 +183,7 @@ namespace sw
         float32              _time{ 0.0f }; ///< 컴포넌트 시간(`AbilitySystemComponent::getTime`)
         AbilityEffectLogKind _kind{ AbilityEffectLogKind::Applied };
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 이펙트를 한 번 적용하는 데이터입니다. 정의, 레벨, 컨텍스트, 코드가 넣은 수, 쏜 쪽 어트리뷰트 스냅샷을 담습니다.
      * @details `AbilitySystemComponent::makeOutgoingSpec` 이 만든다. 이때 쏜 쪽 어트리뷰트를 통째로 저장해 두므로(`_mapSourceAttribute`),
@@ -230,12 +216,9 @@ namespace sw
         /** @brief SetByCaller 수를 찾습니다. 넣지 않은 이름이면 비어 있습니다(부르는 쪽이 없음을 정한다). */
         [[nodiscard]] optional<float32> getSetByCallerMagnitude( const hashed_string& name ) const;
         /** @brief 쏜 쪽 어트리뷰트 스냅샷을 찾습니다. 없으면 false 를 반환하고 @p outValue 는 바뀌지 않습니다. */
-        [[nodiscard]] bool findSourceAttribute( const hashed_string& name, float32& outValue ) const;
+        [[nodiscard]] bool tryGetSourceAttribute( const hashed_string& name, float32& outValue ) const;
     };
-} // namespace sw
 
-namespace sw
-{
     // ------------------------------------------------------------------------------
     // 4) 실행 계산. 여러 어트리뷰트를 읽어 결과를 내는 공식입니다(언리얼의 `UGameplayEffectExecutionCalculation` 에 해당)
     // ------------------------------------------------------------------------------
@@ -246,38 +229,32 @@ namespace sw
         const AbilitySystemComponent* _pTarget{ nullptr };
         int32                         _stackCount{ 1 };
     };
-} // namespace sw
 
-namespace sw
-{
     /**
-     * @class IGameplayEffectExecution
+     * @class IAbilityEffectExecution
      * @brief 즉시 이펙트나 주기 이펙트가 실행될 때 도는 공식입니다. 결과는 base 에 쓸 모디파이어 목록입니다.
      * @details 상태를 갖지 않으므로 여러 정의가 인스턴스 하나를 함께 쓴다(`shared_ptr<const ...>`). 데이터에서 매개변수를 받는 공식은
      *          카탈로그가 만들 때 매개변수를 넣는다(`DamageExecution` 의 SetByCaller 이름과 계수).
      */
     REFLECT( Abstract )
-    class SW_GAME_API IGameplayEffectExecution
+    class SW_GAME_API IAbilityEffectExecution
     {
     public:
         REFLECT_BODY();
 
-        IGameplayEffectExecution()          = default;
-        virtual ~IGameplayEffectExecution() = default;
+        IAbilityEffectExecution()          = default;
+        virtual ~IAbilityEffectExecution() = default;
 
         /** @brief 동적 리플렉션 타입입니다. 파생 클래스는 `REFLECT( Abstract )` 를 붙이고 자기 `StaticType()` 을 반환하도록 재정의합니다(모듈을 내릴 때 타입의 모듈 이름으로 고른다). */
         virtual const TypeInfo* getTypeInfo() const;
 
-        IGameplayEffectExecution( const IGameplayEffectExecution& )            = delete;
-        IGameplayEffectExecution& operator=( const IGameplayEffectExecution& ) = delete;
+        IAbilityEffectExecution( const IAbilityEffectExecution& )            = delete;
+        IAbilityEffectExecution& operator=( const IAbilityEffectExecution& ) = delete;
 
         /** @brief 공식을 돌려 base 에 쓸 변경을 @p outListModifier 에 추가합니다. 크기는 스택 하나에 해당하는 양이고, 호출하는 쪽이 스택 수를 곱합니다. */
         virtual void execute( const AbilityEffectExecutionParams& params, vector<EvaluatedModifier>& outListModifier ) const = 0;
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class DamageExecution
      * @brief 기본 피해 공식입니다. `원피해 × 100 ÷ (100 + 방어)` 를 맞는 쪽의 `IncomingDamage` 에 더합니다.
@@ -286,10 +263,13 @@ namespace sw
      *          다른 어트리뷰트 이름으로 같은 공식을 쓰려면 이 클래스를 참고해서 클래스를 하나 더 만든다.
      */
     REFLECT( Abstract )
-    class SW_GAME_API DamageExecution final : public IGameplayEffectExecution
+    class SW_GAME_API DamageExecution final : public IAbilityEffectExecution
     {
     public:
         REFLECT_BODY( Override );
+
+        /** @brief 부르는 쪽이 원피해를 넣는 SetByCaller 이름의 기본값입니다. 이펙트 데이터의 `setByCaller` 가 같은 이름을 적는다. */
+        static constexpr utf8 kDamageName[] = "Damage";
 
         DamageExecution();
 
@@ -307,10 +287,7 @@ namespace sw
         float32       _attackPowerCoefficient;
         float32       _baseDamage;
     };
-} // namespace sw
 
-namespace sw
-{
     // ------------------------------------------------------------------------------
     // 5) 활성 이펙트. 대상에 걸려 있는 지속 이펙트나 무한 이펙트 하나입니다(언리얼의 `FActiveGameplayEffect` 에 해당)
     // ------------------------------------------------------------------------------
@@ -318,7 +295,7 @@ namespace sw
      * @brief 대상에 걸려 있는 이펙트 하나입니다. `AbilitySystemComponent` 가 보관하고 시간을 진행합니다.
      * @details 지속 모디파이어는 적용된 순간 크기를 계산해 `_listEvaluatedModifier` 에 저장한다(스냅샷). 현재값은 이 목록에 스택 수를 곱해 집계한다.
      */
-    struct ActiveGameplayEffect
+    struct ActiveEffect
     {
         ActiveEffectHandle        _handle{};
         AbilityEffectSpec         _spec{};

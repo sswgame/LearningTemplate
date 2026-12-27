@@ -9,16 +9,13 @@
 
 namespace sw
 {
-    const utf8* findEnumName( const hashed_string& enumTypeFqn, int64 value )
+    const utf8* EnumNameCache::findEnumName( const hashed_string& enumTypeFqn, int64 value )
     {
-        const TypeRegistry* const pRegistry = TypeRegistry::findBound();
-        if ( pRegistry == nullptr )
-            return nullptr;
-        const EnumInfo* pInfo = pRegistry->findEnumByTypeFqn( enumTypeFqn );
-        return pInfo != nullptr ? pInfo->valueToCString( value ) : nullptr;
+        const EnumInfo* const pInfo = EnumNameCache{}.find( enumTypeFqn ); // 형식을 실행 중에만 알아 남겨 둘 칸이 없다
+        return pInfo != nullptr ? pInfo->getCStringByValue( value ) : nullptr;
     }
 
-    const EnumeratorEditorMetadata& findEnumValueEditorMetadata( const EnumInfo* pInfo, int64 value )
+    const EnumeratorEditorMetadata& EnumNameCache::findEnumValueEditorMetadata( const EnumInfo* pInfo, int64 value )
     {
         if ( pInfo == nullptr || pInfo->isValidValue( value ) == false )
             return EnumeratorEditorMetadata::getDefault();
@@ -40,7 +37,7 @@ namespace sw
         return pInfo;
     }
 
-    void reportEnumInfoMissing( const hashed_string& enumTypeFqn )
+    void EnumNameCache::reportMissing( const hashed_string& enumTypeFqn )
     {
         const bool bBound = TypeRegistry::findBound() != nullptr;
         SW_LOG_ERROR_ID( "Reflection.EnumInfoMissing", "enum '%#' cannot read text - %#", enumTypeFqn.c_str(),

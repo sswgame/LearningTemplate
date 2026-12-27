@@ -10,6 +10,7 @@
 #include "Core/Math/VectorMath.h"
 #include "Core/String/Name/hashed_string.h"
 
+#include "Engine/Rendering/Graphics/Material/MaterialStandardProperty.h"
 #include "Engine/World/Object/Component/Component.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
@@ -44,10 +45,7 @@ namespace sw
         /** @brief 캔버스 전체의 평균색입니다. */
         static float3 computeMeanColor( const float3& base, const vector<PaintStroke>& listStroke );
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class PaintColorComponent
      * @brief 스포이트가 읽고 칠하기가 쓰는 색입니다. 메시 머티리얼의 색 파라미터를 덮어씁니다. 붓 자국이 있으면 CPU 색 텍스처를 만들어 `_albedoMap` 에 겁니다.
@@ -87,8 +85,8 @@ namespace sw
     private:
         PROPERTY( Category = "Paint", DisplayName = "Color", Tooltip = "sRGB color" )
         float3 _color{ 1.0f, 1.0f, 1.0f };
-        PROPERTY( DefaultName, Category = "Paint", DisplayName = "Color Parameter", Tooltip = "Vector parameter of the mesh material that takes the color" )
-        hashed_string _colorParameter{ "_baseColor" };
+        PROPERTY( Category = "Paint", DisplayName = "Color Parameter", Tooltip = "Vector parameter of the mesh material that takes the color" )
+        hashed_string _colorParameter{ MaterialStandardPropertyInfo::makeName( MaterialStandardProperty::BaseColor ) };
         PROPERTY( RuntimeState )
         vector<PaintStroke> _listStroke{};
         PROPERTY( RuntimeState )

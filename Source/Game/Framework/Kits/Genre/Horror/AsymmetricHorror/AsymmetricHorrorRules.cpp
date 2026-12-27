@@ -7,7 +7,7 @@
 #include "Core/String/StringUtil.h"
 
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
-#include "Engine/Data/Serialization/XML/XMLReadUtil.h"
+#include "Engine/Data/Serialization/XML/XMLFields.h"
 #include "Engine/System/Module/ModuleSharedAssetCache.h"
 
 #include "Game/Framework/Runtime/Base/GameData/GameDataXML.h"
@@ -90,35 +90,27 @@ namespace sw
     bool AsymmetricHorrorRulesCatalog::loadSkillCheck( const XMLNode& node, ValidationContext& context )
     {
         auto [skillCheck, bValid] = XMLFields::readProperties<AsymmetricHorrorSkillCheckDef>( node, context );
-        // 창의 판정 폭(early · late · score)은 기반 TimingJudge 가 읽고, 등급마다 더하는 진행량(bonus)은 여기서 읽는다.
+        // 창의 판정 폭(early · late · score)은 기반 TimingJudge 가 읽고, 등급마다 더하는 진행량(bonus)은 여기서 읽는다. 두 스키마가 서로의 칸 이름을 받는다.
+        using WindowDef = AsymmetricHorrorSkillCheckWindowDef;
         for ( const XMLNode window : node.children( "Window" ) )
         {
-            hashed_string     grade;
-            optional<float32> bonus;
-            const bool        bGrade = XMLReadUtil::readAttribute( window, "grade", Requirement::Required, context, grade );
-            const bool        bBonus = window.readAttribute( "bonus", Requirement::Optional, bonus, context );
-            if ( bGrade == false || bBonus == false )
+            const auto [windowDef, bWindowRead] = XMLFields::readProperties<WindowDef>( window, context, &XMLFields::isFieldName<TimingWindow> );
+            if ( bWindowRead == false )
             {
                 bValid = false;
                 continue;
             }
-            if ( bonus.has_value() )
-                skillCheck._bonus.setValue( grade, *bonus );
+            if ( windowDef._bonus.has_value() )
+                skillCheck._bonus.setValue( windowDef._grade, *windowDef._bonus );
         }
         if ( bValid == false )
             return false;
-        // `bonus` 는 위에서 읽었다. 판정기가 모르는 이름으로 거절하면 `<SkillCheck>` 가 통째로 빠진다.
-        const auto isBonus = []( const utf8* pName )
-        { return XMLNode::isSameName( pName, "bonus" ); };
-        if ( _judge.load( node, context, isBonus ) == false )
+        if ( _judge.load( node, context, &XMLFields::isFieldName<WindowDef> ) == false )
             return false;
         _rules._skillCheck = skillCheck;
         return true;
     }
-} // namespace sw
 
-namespace sw
-{
-    /** 쓰는 쪽은 공유 캐시의 한 벌을 받는다(`SharedAssetCache<AsymmetricHorrorRulesCatalog>::acquire`). 경로 규칙 없이 접미사로 가르는 종류라 카탈로그 편집기에는 나오지 않는다. */
+    /** 쓰는 쪽은 공유 캐시의 한 벌을 받는다(`SharedAssetCache<AsymmetricHorrorRulesCatalog>::acquire`). */
     SW_MODULE_SHARED_ASSET_CACHE( AsymmetricHorrorRulesCatalog, AsymmetricHorrorRulesCatalog, SW_KIT_API, AsymmetricHorrorRulesCatalog::kAssetType.withLoader( AssetTypeLoader::of<AsymmetricHorrorRulesCatalog>( MemoryTag::Game ) ) );
 } // namespace sw

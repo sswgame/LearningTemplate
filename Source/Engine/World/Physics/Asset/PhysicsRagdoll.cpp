@@ -55,10 +55,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     optional<uint32> PhysicsRagdoll::findBodyIndex( PhysicsBodyHandle body ) const
     {
         return VectorUtil::findIndex<uint32>( _listBody, body );
@@ -140,8 +137,8 @@ namespace sw
             desc._bodyB                      = outRagdoll._listBody[bodyIndex];
             desc._anchor                     = pose._position;
             desc._anchorB                    = pose._position;
-            desc._axis                       = float3::transform( joint._twistAxis, pose._rotation ).normalize();
-            desc._normalAxis                 = float3::transform( joint._normalAxis, pose._rotation ).normalize();
+            desc._axis                       = float3::transform( joint._twistAxis, pose._rotation ).normalized();
+            desc._normalAxis                 = float3::transform( joint._normalAxis, pose._rotation ).normalized();
             desc._minLimit                   = joint._twistMin.radians();
             desc._maxLimit                   = joint._twistMax.radians();
             desc._swingLimitNormal           = joint._swingLimitNormal.radians();
@@ -162,7 +159,7 @@ namespace sw
                 SW_LOG_ERROR_ID( "PhysicsRagdoll.DisabledPairNamesBone", "Ragdoll: disabled pair '%#' - '%#' names a bone without a body - the pair is skipped", pair._boneA.c_str(), pair._boneB.c_str() );
                 continue;
             }
-            scene.setPairCollision( outRagdoll._listBody[*bodyA], outRagdoll._listBody[*bodyB], false );
+            scene.setPairCollisionEnabled( outRagdoll._listBody[*bodyA], outRagdoll._listBody[*bodyB], false );
         }
         return true;
     }

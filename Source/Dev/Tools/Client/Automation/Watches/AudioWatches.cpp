@@ -108,6 +108,16 @@ namespace sw
                 return true;
             }
 
+            /** @brief 감시 값 `Audio.ListenerCount` 입니다. 씬 오디오가 지난 프레임에 켠 리스너 수입니다(분할 화면은 뷰마다 하나). */
+            [[nodiscard]] static bool tryGetListenerCount( const GameObjectManager* pManager, float64& outValue )
+            {
+                const SceneAudioSubsystem* const pAudio = findSceneSubsystem<SceneAudioSubsystem>( pManager );
+                if ( pAudio == nullptr )
+                    return false;
+                outValue = static_cast<float64>( pAudio->getActiveListenerCount() );
+                return true;
+            }
+
             /** @brief 감시 값 `Audio.ReverbIntensity` 입니다. 리버브 존들이 스냅샷 `key` 에 건 세기입니다. */
             [[nodiscard]] static bool tryGetReverbIntensity( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
             {
@@ -128,8 +138,9 @@ namespace sw
     SW_AUTOMATION_WALL_WATCH( audioRenderedSeconds, "Audio.RenderedSeconds", "Seconds the audio engine rendered since it started, paused sounds included", &AudioWatchesInternal::tryGetRenderedSeconds, &AudioWatchesInternal::getAudioActivity, Simulation );
     // 장치 콜백의 할당 · 잠금은 감시 값이 아니라 단언이다(`AudioRenderThread::read` 의 실시간 구간).
     SW_AUTOMATION_WATCH( audioOutputUnderruns, "Audio.OutputUnderruns", "Underruns (xruns, glitches) the output device reported since the stream opened", &AudioWatchesInternal::tryGetOutputUnderruns, Simulation );
+    SW_AUTOMATION_WATCH( audioListenerCount, "Audio.ListenerCount", "Listeners the scene audio turned on last frame (one per screen view without listener components)", &AudioWatchesInternal::tryGetListenerCount, Simulation );
     SW_AUTOMATION_WATCH( audioRetireOverflows, "Audio.RetireOverflows", "Commands whose shared objects the audio thread freed itself because the retire queue was full", &AudioWatchesInternal::tryGetRetireOverflows, Simulation );
     // 디코드 결과는 워커가 넣는다 — 같은 까닭으로 벽시계 시한이다.
     SW_AUTOMATION_WALL_WATCH( audioClipCacheBytes, "Audio.ClipCacheBytes", "Decoded bytes held by the audio clip cache", &AudioWatchesInternal::tryGetClipCacheBytes,
-                              &readValueAsActivity<&AudioWatchesInternal::tryGetClipCacheBytes>, Simulation );
+                              &AutomationWatchUtil::readValueAsActivity<&AudioWatchesInternal::tryGetClipCacheBytes>, Simulation );
 } // namespace sw

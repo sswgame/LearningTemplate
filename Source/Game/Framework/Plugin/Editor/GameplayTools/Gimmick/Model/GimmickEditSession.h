@@ -16,7 +16,7 @@ namespace sw::editor
     class GimmickGraphEditModel;
 
     /** @brief `GimmickEditSession::sync` 의 결과입니다. */
-    enum class GimmickSync : uint8
+    enum class GimmickSyncResult : uint8
     {
         NoCircuit,    ///< 선택에도 보던 오브젝트에도 회로가 없다
         Unchanged,    ///< 보던 회로가 그대로다
@@ -35,11 +35,11 @@ namespace sw::editor
          * @brief 겨누는 창의 선택에서 회로를 찾고(없으면 보던 회로), 다른 회로이거나 저장 내용의 서명이 @p signature 와 다르면 @p outModel 로 다시 읽습니다.
          * @details 서명은 컴포넌트의 저장 목록 판(`GimmickComponent::getContentRevision`)이 지난번과 다를 때만 짓는다 — 판이 그대로인 프레임은 토큰 비교 하나다.
          */
-        GimmickSync sync( GimmickGraphEditModel& outModel, uint64 signature );
+        GimmickSyncResult sync( GimmickGraphEditModel& outModel, uint64 signature );
         /** @brief 회로를 가진 오브젝트의 이름입니다. 없으면 빈 글입니다. */
         [[nodiscard]] string getOwnerName() const;
         /** @brief @p handle 오브젝트의 이름을 @p outName 에 씁니다. 그 오브젝트가 없으면 false 입니다. */
-        [[nodiscard]] bool findObjectName( const GameObjectHandle& handle, string& outName ) const;
+        [[nodiscard]] bool tryGetObjectName( const GameObjectHandle& handle, string& outName ) const;
         /** @brief 회로와 같은 선택(겨누는 창)의 첫 오브젝트입니다. 고른 것이 없으면 빈 핸들입니다. */
         [[nodiscard]] GameObjectHandle findFirstSelectedObject() const;
         /** @brief @p model 을 회로에 쓰고 되돌리기 한 단계(@p pLabel)로 남깁니다. 회로가 없으면 false 입니다. */

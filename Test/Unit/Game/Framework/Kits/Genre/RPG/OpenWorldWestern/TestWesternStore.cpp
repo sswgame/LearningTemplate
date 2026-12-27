@@ -2,6 +2,7 @@
 
 #include "Engine/Data/Serialization/Serializer/Archive.h"
 
+#include "Game/Framework/Kits/Genre/RPG/OpenWorldWestern/WesternCatalog.h"
 #include "Game/Framework/Kits/Genre/RPG/OpenWorldWestern/WesternStore.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Inventory.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/ItemCatalog.h"
@@ -33,15 +34,19 @@ namespace
 
     struct WesternStoreFixture
     {
-        sw::ItemCatalog _items;
-        sw::ShopCatalog _shops;
-        sw::Wallet      _wallet;
+        sw::ItemCatalog     _items;
+        sw::ShopCatalog     _shops;
+        sw::Wallet          _wallet;
+        sw::WesternStoreDef _rules;
 
         WesternStoreFixture()
             : _items{}
             , _shops{}
             , _wallet{}
+            , _rules{}
         {
+            _rules._bagItem           = name( "burlap_sack" );
+            _rules._listStyleCategory = { name( "Hair" ) };
             SW_EXPECT_TRUE( _items.loadFromDetachedText( kItemXML, "WesternStoreTest" ) );
             SW_EXPECT_TRUE( _shops.loadFromDetachedText( kShopXML, "WesternStoreTest" ) );
             _wallet.add( name( "Dollar" ), 20 );
@@ -56,22 +61,22 @@ SW_TEST_CASE( WesternStoreTest, PickedGoodsLeaveTheShelfAndCheckoutPaysForThem )
 {
     WesternStoreFixture fixture;
     sw::Inventory       bag{ fixture._items, 8 };
-    sw::WesternStore    store{ fixture._shops, fixture._items, fixture.name( "general" ), fixture._wallet, bag };
+    sw::WesternStore    store{ fixture._rules, fixture._shops, fixture._items, fixture.name( "general" ), fixture._wallet, bag };
     SW_EXPECT_TRUE( store.isOpenable() );
 
-    SW_EXPECT_TRUE( store.commitDeed( sw::WesternDeedKind::PickGoods, fixture.name( "jerky" ) ) );
-    SW_EXPECT_TRUE( store.commitDeed( sw::WesternDeedKind::PickGoods, fixture.name( "jerky" ) ) );
+    SW_EXPECT_TRUE( store.performInteraction( sw::WesternInteractionKind::PickGoods, fixture.name( "jerky" ) ) );
+    SW_EXPECT_TRUE( store.performInteraction( sw::WesternInteractionKind::PickGoods, fixture.name( "jerky" ) ) );
     SW_EXPECT_EQUAL( store.getShelfCount( fixture.name( "jerky" ) ), 2 );
     SW_EXPECT_EQUAL( fixture.money(), 20 );
 
-    SW_EXPECT_TRUE( store.commitDeed( sw::WesternDeedKind::Checkout, sw::hashed_string{} ) );
+    SW_EXPECT_TRUE( store.performInteraction( sw::WesternInteractionKind::Checkout, sw::hashed_string{} ) );
     SW_EXPECT_EQUAL( fixture.money(), 16 );
     SW_EXPECT_EQUAL( bag.getItemCount( fixture.name( "jerky" ) ), 2 );
     SW_EXPECT_EQUAL( store.getShelfCount( fixture.name( "jerky" ) ), 2 );
 
     sw::ItemStackList worn;
     store.computeWorn( worn );
-    SW_EXPECT_EQUAL( worn.getItemCount( fixture.name( "paper_bag" ) ), 1 );
+    SW_EXPECT_EQUAL( worn.getItemCount( fixture.name( "burlap_sack" ) ), 1 ); // 봉투는 규칙이 고른 것이다
 
     store.advanceDay();
     SW_EXPECT_EQUAL( store.getShelfCount( fixture.name( "jerky" ) ), 4 );
@@ -81,13 +86,13 @@ SW_TEST_CASE( WesternStoreTest, CheckoutWithoutMoneyKeepsTheBasket )
 {
     WesternStoreFixture fixture;
     sw::Inventory       bag{ fixture._items, 8 };
-    sw::WesternStore    store{ fixture._shops, fixture._items, fixture.name( "general" ), fixture._wallet, bag };
-    SW_EXPECT_TRUE( store.commitDeed( sw::WesternDeedKind::PickGoods, fixture.name( "rifle" ) ) );
-    SW_EXPECT_TRUE( store.commitDeed( sw::WesternDeedKind::PickGoods, fixture.name( "rifle" ) ) );
-    SW_EXPECT_TRUE( store.commitDeed( sw::WesternDeedKind::Checkout, sw::hashed_string{} ) == false );
+    sw::WesternStore    store{ fixture._rules, fixture._shops, fixture._items, fixture.name( "general" ), fixture._wallet, bag };
+    SW_EXPECT_TRUE( store.performInteraction( sw::WesternInteractionKind::PickGoods, fixture.name( "rifle" ) ) );
+    SW_EXPECT_TRUE( store.performInteraction( sw::WesternInteractionKind::PickGoods, fixture.name( "rifle" ) ) );
+    SW_EXPECT_TRUE( store.performInteraction( sw::WesternInteractionKind::Checkout, sw::hashed_string{} ) == false );
     SW_EXPECT_TRUE( store.getLastResult() == sw::ShopResult::NotEnoughMoney );
     SW_EXPECT_EQUAL( store.getBasketItems().getTotalCount(), 2 );
-    SW_EXPECT_TRUE( store.commitDeed( sw::WesternDeedKind::ReturnGoods, sw::hashed_string{} ) );
+    SW_EXPECT_TRUE( store.performInteraction( sw::WesternInteractionKind::ReturnGoods, sw::hashed_string{} ) );
     SW_EXPECT_EQUAL( store.getShelfCount( fixture.name( "rifle" ) ), 2 );
 }
 
@@ -95,9 +100,9 @@ SW_TEST_CASE( WesternStoreTest, TryingOnReplacesTheSameStyleAndWalkingOutReverts
 {
     WesternStoreFixture fixture;
     sw::Inventory       bag{ fixture._items, 8 };
-    sw::WesternStore    store{ fixture._shops, fixture._items, fixture.name( "general" ), fixture._wallet, bag };
-    SW_EXPECT_TRUE( store.commitDeed( sw::WesternDeedKind::PickGoods, fixture.name( "hair_slick" ) ) );
-    SW_EXPECT_TRUE( store.commitDeed( sw::WesternDeedKind::PickGoods, fixture.name( "hair_braid" ) ) );
+    sw::WesternStore    store{ fixture._rules, fixture._shops, fixture._items, fixture.name( "general" ), fixture._wallet, bag };
+    SW_EXPECT_TRUE( store.performInteraction( sw::WesternInteractionKind::PickGoods, fixture.name( "hair_slick" ) ) );
+    SW_EXPECT_TRUE( store.performInteraction( sw::WesternInteractionKind::PickGoods, fixture.name( "hair_braid" ) ) );
     sw::ItemStackList worn;
     store.computeWorn( worn );
     SW_EXPECT_EQUAL( worn.getItemCount( fixture.name( "hair_braid" ) ), 1 );
@@ -108,23 +113,39 @@ SW_TEST_CASE( WesternStoreTest, TryingOnReplacesTheSameStyleAndWalkingOutReverts
     SW_EXPECT_TRUE( worn.isEmpty() );
 }
 
+SW_TEST_CASE( WesternStoreTest, StyleCategoriesAndRulesComeFromTheCatalog )
+{
+    sw::WesternCatalog catalog;
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( R"(<WesternCatalog currency="Dollar"><Crime id="theft"/><Store bagItem="sack" styleCategories="Weapon, Tattoo"/></WesternCatalog>)", "WesternStoreTest" ) );
+    SW_REQUIRE_NOT_NULL( catalog.findStore() );
+    WesternStoreFixture fixture;
+    sw::Inventory       bag{ fixture._items, 8 };
+    sw::WesternStore    store{ *catalog.findStore(), fixture._shops, fixture._items, fixture.name( "general" ), fixture._wallet, bag };
+    SW_EXPECT_TRUE( store.performInteraction( sw::WesternInteractionKind::PickGoods, fixture.name( "rifle" ) ) );
+    SW_EXPECT_TRUE( store.takeUnpaid() == false ); // 이 카탈로그에서는 무기가 시술 분류다
+
+    sw::WesternCatalog plain;
+    SW_REQUIRE_TRUE( plain.loadFromDetachedText( R"(<WesternCatalog currency="Dollar"><Crime id="theft"/></WesternCatalog>)", "WesternStoreTest" ) );
+    SW_EXPECT_TRUE( plain.findStore() == nullptr );
+}
+
 SW_TEST_CASE( WesternStoreTest, UnpaidGoodsLeaveStockAndLoadOntoTheHorse )
 {
     WesternStoreFixture fixture;
     sw::Inventory       bag{ fixture._items, 8 };
-    sw::WesternStore    store{ fixture._shops, fixture._items, fixture.name( "general" ), fixture._wallet, bag };
+    sw::WesternStore    store{ fixture._rules, fixture._shops, fixture._items, fixture.name( "general" ), fixture._wallet, bag };
     SW_EXPECT_TRUE( store.canToggleCargo() == false );
-    SW_EXPECT_TRUE( store.commitDeed( sw::WesternDeedKind::PickGoods, fixture.name( "jerky" ) ) );
+    SW_EXPECT_TRUE( store.performInteraction( sw::WesternInteractionKind::PickGoods, fixture.name( "jerky" ) ) );
     SW_EXPECT_TRUE( store.takeUnpaid() );
     SW_EXPECT_EQUAL( fixture.money(), 20 );
     SW_EXPECT_EQUAL( store.getShelfCount( fixture.name( "jerky" ) ), 3 );
 
-    SW_EXPECT_TRUE( store.commitDeed( sw::WesternDeedKind::Cargo, sw::hashed_string{} ) );
+    SW_EXPECT_TRUE( store.performInteraction( sw::WesternInteractionKind::Cargo, sw::hashed_string{} ) );
     SW_EXPECT_EQUAL( store.getLoadedItems().getItemCount( fixture.name( "jerky" ) ), 1 );
     sw::ItemStackList worn;
     store.computeWorn( worn );
     SW_EXPECT_TRUE( worn.isEmpty() );
-    SW_EXPECT_TRUE( store.commitDeed( sw::WesternDeedKind::Cargo, sw::hashed_string{} ) );
+    SW_EXPECT_TRUE( store.performInteraction( sw::WesternInteractionKind::Cargo, sw::hashed_string{} ) );
     SW_EXPECT_TRUE( store.getLoadedItems().isEmpty() );
 }
 
@@ -132,13 +153,13 @@ SW_TEST_CASE( WesternStoreTest, AnAngryShopkeeperSellsNothing )
 {
     WesternStoreFixture fixture;
     sw::Inventory       bag{ fixture._items, 8 };
-    sw::WesternStore    store{ fixture._shops, fixture._items, fixture.name( "general" ), fixture._wallet, bag };
-    SW_EXPECT_TRUE( store.commitDeed( sw::WesternDeedKind::PickGoods, fixture.name( "jerky" ) ) );
+    sw::WesternStore    store{ fixture._rules, fixture._shops, fixture._items, fixture.name( "general" ), fixture._wallet, bag };
+    SW_EXPECT_TRUE( store.performInteraction( sw::WesternInteractionKind::PickGoods, fixture.name( "jerky" ) ) );
     store.setServing( false );
-    SW_EXPECT_TRUE( store.commitDeed( sw::WesternDeedKind::Checkout, sw::hashed_string{} ) == false );
+    SW_EXPECT_TRUE( store.performInteraction( sw::WesternInteractionKind::Checkout, sw::hashed_string{} ) == false );
     SW_EXPECT_EQUAL( fixture.money(), 20 );
     store.setServing( true );
-    SW_EXPECT_TRUE( store.commitDeed( sw::WesternDeedKind::Checkout, sw::hashed_string{} ) );
+    SW_EXPECT_TRUE( store.performInteraction( sw::WesternInteractionKind::Checkout, sw::hashed_string{} ) );
     SW_EXPECT_EQUAL( fixture.money(), 18 );
 }
 

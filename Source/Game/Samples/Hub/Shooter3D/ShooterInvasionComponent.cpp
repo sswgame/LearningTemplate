@@ -8,7 +8,7 @@
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.inl"
 #include "Engine/World/Object/GameObject/GameObjectManagerResolve.inl"
-#include "Engine/World/Object/GameObject/Subsystem/SceneNetLinkSubsystem.h"
+#include "Engine/World/Object/GameObject/Subsystem/SceneNetContextSubsystem.h"
 #include "Engine/World/Object/GameObject/Tick/TickContext.h"
 
 #include "Game/Samples/Hub/Shooter3D/ShooterEnemyComponent.h"
@@ -52,7 +52,7 @@ namespace sw
     void ShooterInvasionComponent::flushInvasion()
     {
         GameObjectManager* const pManager = findMutableManager();
-        if ( pManager != nullptr && SceneNetLinkSubsystem::findBoundFor( *this ) == nullptr )
+        if ( pManager != nullptr && SceneNetContextSubsystem::findBoundFor( *this ) == nullptr )
             stepInvasion( *pManager );
     }
 
@@ -74,10 +74,9 @@ namespace sw
             pPlayer->announceInvasion();
         }
 
-        GameObject* const                  pObject = manager.resolveGameObject( pGame->findEnemyObject( _invaderNetID ) );
-        const ShooterEnemyComponent* const pEnemy  = pObject != nullptr ? pObject->getComponent<ShooterEnemyComponent>() : nullptr;
-        const WorldOrigin&                 origin  = manager.getWorldOrigin();
-        const float3                       target  = origin.toAbsolute( pPlayer->getEyePosition() );
+        const ShooterEnemyComponent* const pEnemy = ShooterEnemyComponent::findOn( manager, pGame->findEnemyObject( _invaderNetID ) );
+        const WorldOrigin&                 origin = manager.getWorldOrigin();
+        const float3                       target = origin.toAbsolute( pPlayer->getEyePosition() );
         float3                             eye{};
         bool                               bInSight = false;
         const bool                         bAlive   = pEnemy != nullptr && pEnemy->isAlive();
@@ -91,8 +90,8 @@ namespace sw
         const ShooterInvasionAction action = _invasion.step( _stepSeconds, bAlive, bInSight, _warning, _aim, _reload );
         if ( action == ShooterInvasionAction::Spawn )
         {
-            const GameObject* const            pNew     = manager.resolveGameObject( pGame->spawnInvader( manager, AbsolutePosition{ target }, _invaderHealth, Internal::kInvaderSpeed ) );
-            const ShooterEnemyComponent* const pInvader = pNew != nullptr ? pNew->getComponent<ShooterEnemyComponent>() : nullptr;
+            const GameObjectHandle             spawned  = pGame->spawnInvader( manager, AbsolutePosition{ target }, _invaderHealth, Internal::kInvaderSpeed );
+            const ShooterEnemyComponent* const pInvader = ShooterEnemyComponent::findOn( manager, spawned );
             if ( pInvader != nullptr )
                 _invaderNetID = pInvader->getNetObjectID();
             else

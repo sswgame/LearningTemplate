@@ -3,13 +3,13 @@
 
 #include "Core/String/Name/hashed_string.h"
 
-#include "Engine/World/Character/Hit/CharacterRayHit.h"
+#include "Engine/World/Character/Hit/CharacterHitResult.h"
 #include "Engine/World/Object/Component/SceneComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 
 #include "Game/Framework/Runtime/Character/Movement/CharacterMovementComponent.h"
-#include "Game/Framework/Runtime/Gameplay/Gimmick/Movement/SizePowerComponent.h"
+#include "Game/Framework/Runtime/Gameplay/Gimmick/Movement/SizePowerUpComponent.h"
 
 #include "Framework/TestCaseRegistration.h"
 
@@ -23,7 +23,7 @@ SW_TEST_CASE( SizePowerTest, GrowThenHitShrinksOnce )
     GameObjectManager         manager;
     GameObject* const         pObject = manager.createGameObject( hashed_string( "Player" ) );
     SceneComponent* const     pRoot   = pObject->addComponent<SceneComponent>();
-    SizePowerComponent* const pPower  = pObject->addComponent<SizePowerComponent>();
+    SizePowerUpComponent* const pPower  = pObject->addComponent<SizePowerUpComponent>();
     manager.beginPlay();
 
     SW_EXPECT_TRUE( pPower->grow() );
@@ -32,12 +32,12 @@ SW_TEST_CASE( SizePowerTest, GrowThenHitShrinksOnce )
 
     HitInfo hit;
     hit._damage = 1.0f;
-    CharacterRayHit::deliverHit( *pObject, hit );
+    CharacterHitResult::deliverHit( *pObject, hit );
     SW_EXPECT_FALSE( pPower->isGrown() );
     SW_EXPECT_NEAR( 1.0f, pRoot->getLocalScale()._y, 1.0e-4f );
 
     SW_EXPECT_TRUE( pPower->grow() );
-    CharacterRayHit::deliverHit( *pObject, hit ); // 막 작아진 뒤라 잠시 맞지 않는다
+    CharacterHitResult::deliverHit( *pObject, hit ); // 막 작아진 뒤라 잠시 맞지 않는다
     SW_EXPECT_TRUE( pPower->isGrown() );
 }
 
@@ -47,7 +47,7 @@ SW_TEST_CASE( SizePowerTest, HitTakesTheGlideAbilityBeforeTheSize )
     GameObject* const                 pObject = manager.createGameObject( hashed_string( "Player" ) );
     SceneComponent* const             pRoot   = pObject->addComponent<SceneComponent>();
     CharacterMovementComponent* const pMove   = pObject->addComponent<CharacterMovementComponent>();
-    SizePowerComponent* const         pPower  = pObject->addComponent<SizePowerComponent>();
+    SizePowerUpComponent* const         pPower  = pObject->addComponent<SizePowerUpComponent>();
     manager.beginPlay();
 
     SW_EXPECT_TRUE( pPower->grow() );
@@ -56,7 +56,7 @@ SW_TEST_CASE( SizePowerTest, HitTakesTheGlideAbilityBeforeTheSize )
 
     HitInfo hit;
     hit._damage = 1.0f;
-    CharacterRayHit::deliverHit( *pObject, hit );
+    CharacterHitResult::deliverHit( *pObject, hit );
     SW_EXPECT_FALSE( pPower->hasGlide() );
     SW_EXPECT_FALSE( pMove->getTraversalTuning()._bGlide );
     SW_EXPECT_NEAR( 1.4f, pRoot->getLocalScale()._y, 1.0e-4f ); // 크기는 남는다

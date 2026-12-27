@@ -31,6 +31,7 @@
 #include "Engine/World/Physics/Collision/PhysicsCastHit.h"
 #include "Engine/World/Physics/Collision/PhysicsContactTracker.h"
 #include "Engine/World/Physics/IPhysicsScene.h"
+#include "Engine/World/Physics/PhysicsBodyType.h"
 #include "Engine/World/Physics/Scene/DebrisBudget.h"
 #include "Engine/World/Physics/Scene/PhysicsOverlapTracker.h"
 
@@ -38,9 +39,10 @@
 
 namespace sw
 {
-    enum class PhysicsComponentPhase : uint8;
-
     struct PhysicsSettings;
+    struct FixedStepClockGroup;
+
+    class FixedStepContext;
 
     struct CollisionInfo;
     struct OverlapInfo;
@@ -50,11 +52,12 @@ namespace sw
     class DevCounter;
     class GameObject;
     class GameObjectManager;
-    class StructuralFreezeScope;
+    class ScopedStructuralFreeze;
     class IPhysicsDebugRenderer;
     class PhysicsComponent;
     class PhysicsSubsystem;
     class SceneStreamingSubsystem;
+    class StateIO;
     template <typename TDimension>
     class RigidBodyMotion;
 
@@ -95,10 +98,7 @@ namespace sw
         vector<SweptOverlap2D>    _listSwept;     ///< 이번 콜라이더가 모은 쓸린 겹침
         vector<uint64>            _listMovedBody; ///< 이번 프레임에 움직인 콜라이더의 바디(`packed`, 오름차순) — 움직인 바디는 2) 가 따로 잰다
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 접촉 · 겹침의 시작과 끝 하나입니다(물리 접촉 디버거가 읽는 고정 용량 기록 — `ScenePhysicsSubsystem::collectContactLog`). 유지는 남기지 않는다(스텝마다 쏟아진다). */
     struct PhysicsContactLogEntry
     {
@@ -112,31 +112,28 @@ namespace sw
         uint8               _bOverlap{ SW_FALSE }; ///< 막지 않는 겹침(트리거 · 센서)
         uint8               _bIs2D{ SW_FALSE };
     };
-} // namespace sw
 
-namespace sw
-{
     class ScenePhysicsSubsystem;
     template <typename TOwner>
-    class WorkerReadFence; ///< `Core/Base/PassKey.h` — 선언만 쓴다(헤더 포함 상한)
+    class WorkerIdleKey; ///< `Core/Base/PassKey.h` — 선언만 쓴다(헤더 포함 상한)
 
     /**
-     * @class PhysicsReadScope
+     * @class ScopedPhysicsRead
      * @brief 물리 씬을 워커가 함께 읽는 구간의 표입니다(이동 전용) — 스텝 밖에서만 열리고, 열린 동안 씬은 읽기 창(`const IPhysicsScene*`, const 함수만)으로만 보인다.
      * @details 씬 하나는 한 스레드가 다룬다는 계약(`IPhysicsScene.h`)에 읽기 구간을 더한다: 두 백엔드 모두 스텝 밖 읽기 전용 질의를 여러 스레드에서 불러도 된다
      *          (2D 는 스텝 중 읽기를 단언으로 막고, 3D 는 잠금 있는 질의 인터페이스만 쓴다). 가림 · 시야 · 발자국 질의를 워커에 넘길 때
-     *          워커에는 이 표가 내준 질의 창만 건넨다. 닫기(`ScenePhysicsSubsystem::closeReadScope`)는 워커를 기다린 뒤 하고, 그 답인 증표(`WorkerReadFence<ScenePhysicsSubsystem>`)가 있어야
+     *          워커에는 이 표가 내준 질의 창만 건넨다. 닫기(`ScenePhysicsSubsystem::closeReadScope`)는 워커를 기다린 뒤 하고, 그 답인 증표(`WorkerIdleKey<ScenePhysicsSubsystem>`)가 있어야
      *          씬을 고치는 길(스텝)이 돈다 — 경로 줄의 `Fence` 와 같은 형식이다. 닫지 않고 버리면 검사 구성에서 멈춘다.
      *          유니티 `RaycastCommand`(잡 질의) · 언리얼 물리 씬 읽기 잠금 자리이고, 일괄 질의 API 는 쓰는 곳이 늘면 그 위에 얹는다.
      */
-    class SW_API PhysicsReadScope
+    class SW_API ScopedPhysicsRead
     {
     public:
-        PhysicsReadScope( PhysicsReadScope&& other ) noexcept;
-        PhysicsReadScope& operator=( PhysicsReadScope&& )      = delete;
-        PhysicsReadScope( const PhysicsReadScope& )            = delete;
-        PhysicsReadScope& operator=( const PhysicsReadScope& ) = delete;
-        ~PhysicsReadScope();
+        ScopedPhysicsRead( ScopedPhysicsRead&& other ) noexcept;
+        ScopedPhysicsRead& operator=( ScopedPhysicsRead&& )      = delete;
+        ScopedPhysicsRead( const ScopedPhysicsRead& )            = delete;
+        ScopedPhysicsRead& operator=( const ScopedPhysicsRead& ) = delete;
+        ~ScopedPhysicsRead();
 
         /** @brief 3D 질의 창입니다(3D 씬이 없으면 nullptr). 워커가 함께 불러도 된다. */
         const IPhysicsScene3D* findQuery3D() const { return _pQuery3D; }
@@ -145,7 +142,7 @@ namespace sw
 
     private:
         friend class ScenePhysicsSubsystem;
-        PhysicsReadScope( ScenePhysicsSubsystem& owner, const IPhysicsScene3D* pQuery3D, const IPhysicsScene2D* pQuery2D );
+        ScopedPhysicsRead( ScenePhysicsSubsystem& owner, const IPhysicsScene3D* pQuery3D, const IPhysicsScene2D* pQuery2D );
 
     private:
         ScenePhysicsSubsystem* _pOwner; ///< 닫으면 nullptr
@@ -159,11 +156,9 @@ namespace sw
     {
     public:
         REFLECT_BODY( DevOnly );
-        static constexpr SubsystemSimulationState kSimulationState = SubsystemSimulationState::carried( 0 );
+        static constexpr SubsystemSimulationState kSimulationState = SubsystemSimulationState::snapshotted( 0 );
         /** @brief 서브시스템 이름입니다(씬 범위의 의존 칸이 이 상수를 가리킨다). */
-        SW_SUBSYSTEM_NAME( "ScenePhysicsSubsystem" );
-        /** @brief 할당 용도입니다 — 만들 때 · 틱 · 프레임 일 동안 매니저가 건다(`Subsystem::getSubsystemMemoryTag`). */
-        static constexpr MemoryTag kSubsystemMemoryTag = MemoryTag::Physics;
+        SW_SUBSYSTEM_NAME( "ScenePhysicsSubsystem", MemoryTag::Physics );
         /** @brief 씬 서브시스템 등록 줄입니다(`SW_SCENE_SUBSYSTEM` 가 정의한다). */
         static const SceneSubsystemRegistration& getSceneSubsystemRegistration();
 
@@ -179,7 +174,7 @@ namespace sw
 
         /** @brief 물리 씬을 모두 내립니다(바디 · 관절 · 캐릭터가 함께 사라진다). 매니저가 비울 때 부릅니다. */
         void onSceneCleared() override;
-        /** @brief 바디를 모두 옮깁니다(`IPhysicsScene::shiftOrigin`) — 컴포넌트가 주인이 아닌 래그돌 · 파편 · 천 바디까지. */
+        /** @brief 바디를 모두 옮깁니다(`IPhysicsScene::applyWorldOffset`) — 컴포넌트가 주인이 아닌 래그돌 · 파편 · 천 바디까지. */
         void onWorldOriginShifted( const float3& delta ) override;
         /** @brief 물리를 진행합니다(`Physics` 단계, 게임 스레드). */
         void update( GameSeconds deltaTime ) override;
@@ -258,28 +253,33 @@ namespace sw
         Duration getFixedStepOverride() const { return _fixedStepOverride; }
         /** @brief 고정 스텝 누적기입니다. 스텝 크기 · 프레임당 상한은 설정 표에서 옵니다. */
         const FixedStepTimer& getStepTimer() const { return _stepTimer; }
-        /** @brief 지금까지 돈 고정 스텝 수입니다. */
+        /** @brief 지금까지 세계 시계의 바디가 돈 고정 스텝 수입니다. 빠른 객체 시계만 도는 추가 걸음은 세지 않습니다. */
         uint64 getStepCount() const { return _stepCount; }
+        /** @brief 시계 @p clock 의 오브젝트가 드는 묶음이 마지막으로 돈 고정 스텝의 번호입니다(`FixedStepClockGroup::_lastStepSerial` — 강체 칸의 깨어 있음 표시와 견준다). 틱 밖에서도 답한다. */
+        uint64 getLastStepSerial( uint16 clock ) const;
         /**
-         * @brief 리플레이 키에 실을 물리 상태(고정 스텝 누적기의 남은 시간 · 스텝 수 · 3D 씬의 시뮬레이션 상태)를 @p outBytes 에 씁니다. 틱 밖에서 부릅니다.
+         * @brief 리플레이 키에 실을 물리 상태(고정 스텝 누적기(세계 · 빠른 시계)의 남은 시간 · 스텝 수 · 3D 씬의 시뮬레이션 상태 · 컴포넌트의 스텝 상태)를 @p outBytes 에 씁니다. 틱 밖에서 부릅니다.
          * @details 씬 오브젝트 스냅샷은 자세 · 속도만 든다. 남은 누적 시간이 빠지면 되돌린 뒤 같은 프레임 시간에 스텝 수가 갈리고, 접촉 캐시가 빠지면 첫 스텝의
          *          웜스타트가 달라 궤적이 갈린다. 2D 씬은 Box2D 에 상태를 뜨는 API 가 없어 싣지 않는다(`PhysicsDimension2D::kSupportsSimulationState`).
+         *          스냅샷의 자세는 두 스텝 사이를 그린 값이라, 보간의 두 끝(`PhysicsComponent::serializeStepState`)이 빠지면 스텝이 없는 프레임에 쓴 자세가 갈린다.
          *          3D 상태를 뜨지 못하면 false 입니다(이유는 씬이 남긴다).
          */
         [[nodiscard]] bool writeSimulationState( vector<uint8>& outBytes ) const;
         /**
          * @brief `writeSimulationState` 의 바이트를 받습니다. 누적기 · 스텝 수는 바로 되돌리고, 3D 상태는 다음 `step` 에서 바디가 다시 선 뒤(`FrameBegin` 그룹 뒤, 첫 스텝 앞) 되돌립니다.
          * @details 씬 스냅샷 복원(`GameStateSnapshot::readEnvelope`)이 씬을 비운 다음에 부른다 — 비우기가 누적기를 0 으로 돌리고 바디는 컴포넌트가 다음 물리 프레임에 짓는다.
+         *          컴포넌트의 스텝 상태는 바로 한 번, 바디가 다시 선 뒤 한 번 더 입힌다 — 첫 물리 프레임 앞의 틱과 상태 해시가 읽고, 다시 지을 때 트랜스폼에서 다시 잡기 때문이다.
+         *          입력 상태(`PhysicsComponent::serializeInputState`)는 바로 한 번만 입힌다 — 그 뒤의 틱이 쌓는 입력을 덮지 않는다.
          *          바이트가 잘렸으면 오류를 남기고 false 이며 아무것도 바꾸지 않습니다. 바디 사용자 값은 오브젝트 id 라 문맥의 id 표로 옮긴다.
          */
         [[nodiscard]] bool restoreSimulationState( span<const uint8> bytes, const SubsystemSimulationRestoreContext& context );
         /**
-         * @brief (게임 스레드, 스텝 밖) 워커가 함께 읽는 구간을 엽니다(`PhysicsReadScope`). 열린 동안 스텝은 돌지 않는다(검사 구성 단언).
+         * @brief (게임 스레드, 스텝 밖) 워커가 함께 읽는 구간을 엽니다(`ScopedPhysicsRead`). 열린 동안 스텝은 돌지 않는다(검사 구성 단언).
          * @details 씬을 만들지 않는다 — 아직 없는 차원은 질의 창이 nullptr 이다.
          */
-        [[nodiscard]] PhysicsReadScope openReadScope();
+        [[nodiscard]] ScopedPhysicsRead openReadScope();
         /** @brief (게임 스레드) 워커를 기다린 뒤 구간을 닫고 "읽는 워커 없음" 증표를 돌려줍니다 — 씬을 고치는 길이 이 증표를 받는다. */
-        [[nodiscard]] WorkerReadFence<ScenePhysicsSubsystem> closeReadScope( PhysicsReadScope&& scope );
+        [[nodiscard]] WorkerIdleKey<ScenePhysicsSubsystem> closeReadScope( ScopedPhysicsRead&& scope );
         /** @brief 마지막 프레임이 낸 3D 접촉 이벤트입니다(스텝 순서). 다음 `step` 까지 그대로입니다. */
         const vector<PhysicsContactEvent3D>& getFrameEvents3D() const { return _listFrameEvent3D; }
         /** @brief 마지막 프레임이 낸 2D 접촉 이벤트입니다. */
@@ -356,8 +356,41 @@ namespace sw
         struct SpawnedObject
         {
             uint64 _objectID{ 0 };
-            uint64 _stepCount{ 0 }; ///< 첫 바디가 생길 때의 스텝 번호 — 그 바디가 든 첫 스텝은 이 다음이다
+            uint64 _stepSerial{ 0 }; ///< 첫 바디가 생길 때의 스텝 일련번호 — 그 바디가 든 첫 스텝은 이 다음이다(서 있던 걸음만큼 민다)
         };
+
+        /** @brief 세계보다 빠른 객체 시계 하나의 고정 스텝 누적기입니다. 시계가 빨라질 때 세계 누적기를 베껴 시작합니다. */
+        struct ClockStepTimer
+        {
+            FixedStepTimer _timer{};
+            uint64         _lastStepSerial{ 0 };
+            uint16         _clock{ 0 };
+        };
+
+        /** @brief 이번 물리 프레임에 고정 스텝을 함께 도는 묶음 하나입니다(세계 · 빠른 시계마다). */
+        struct StepGroup
+        {
+            FixedStepTimer* _pTimer{ nullptr };
+            uint64*         _pLastStepSerial{ nullptr }; ///< 이 묶음이 마지막으로 돈 스텝의 번호(누적기와 함께 프레임을 넘긴다)
+            float32         _deltaTime{ 0.0f };          ///< 이 물리 프레임에 이 묶음에 흐른 게임 시간
+            uint32          _stepCount{ 0 };
+            uint16          _clock{ 0 };        ///< 이 묶음의 시계. 0 은 세계 묶음
+            bool            _bRunning{ false }; ///< 이 씬 걸음에 이 묶음의 시계가 드는가
+        };
+
+        /** @brief 일부만 흐르는 걸음에서 지금 스텝에 시간이 흐르는 바디를 고르는 거름입니다(정의는 .cpp). */
+        class ClockStepFilter;
+
+        /** @brief 세계보다 빠른 시계(물리 컴포넌트를 가진 것만)를 모으고 묶음(`_listStepGroup`)과 누적기를 맞춥니다. */
+        void prepareStepGroups( GameSeconds frameTime );
+        /** @brief 시계 @p clock 의 오브젝트에 물리 컴포넌트가 있는가입니다. */
+        bool hasPhysicsComponentOnClock( uint16 clock ) const;
+        /** @brief 묶음 @p group 의 시계 묶음 값입니다(훅 · 거름이 같은 판정을 쓴다). */
+        FixedStepClockGroup makeClockGroup( const StepGroup& group ) const;
+        /** @brief 묶음 @p group 의 고정 스텝 훅 문맥입니다. */
+        FixedStepContext makeStepContext( const StepGroup& group, float32 fixedStep, uint32 stepIndex, float32 alpha );
+        /** @brief 두 오브젝트가 모두 이 씬 걸음에 들지 않는가입니다(겹침 유지를 내지 않는다). */
+        bool isOverlapPairSteppedOut( uint64 objectA, uint64 objectB ) const;
 
         /**
          * @brief 오브젝트 @p objectID 의 첫 바디(등록 뒤 처음 만든 바디 · 캐릭터)가 막 생겼다고 적습니다(`PhysicsComponent::markBodyCreated`).
@@ -368,11 +401,11 @@ namespace sw
         /** @brief 오브젝트 @p objectID 의 첫 바디가 처음 시뮬레이션에 든 스텝이 @p step 이면 true 입니다(나눠 주는 동안 — `dispatchEvents`). 같은 프레임의 뒤 스텝에 걸어 든 것은 아니다. */
         bool isSpawnedInStep( uint64 objectID, uint64 step ) const;
         /** @brief 열린 읽기 구간이 없음을 확인하고(검사 구성 단언) 씬을 고쳐도 된다는 증표를 만듭니다 — 스텝이 이것을 받는다. */
-        WorkerReadFence<ScenePhysicsSubsystem> makeWriteFence() const;
+        WorkerIdleKey<ScenePhysicsSubsystem> makeWriteFence() const;
         /** @brief 3D · 2D 월드를 고정 스텝 하나만큼 돌립니다. 읽는 워커가 없다는 증표가 있어야 부를 수 있다. */
-        void stepWorlds( const WorkerReadFence<ScenePhysicsSubsystem>& fence, float32 fixedStep );
+        void stepWorlds( const WorkerIdleKey<ScenePhysicsSubsystem>& fence, float32 fixedStep );
         /** @brief 3D · 2D 이벤트를 두 오브젝트의 켜진 컴포넌트에 나눠 줍니다. 듣는 쪽 사본이 날 포인터라 콜백 동결 @p freeze 안에서만 부른다. */
-        void dispatchEvents( GameObjectManager& manager, const StructuralFreezeScope& freeze );
+        void dispatchEvents( GameObjectManager& manager, const ScopedStructuralFreeze& freeze );
         /** @brief 이벤트 하나를 한 쪽(@p selfUserData)에서 본 것으로 그 오브젝트의 컴포넌트에 줍니다. */
         void deliverEvent( GameObjectManager& manager, uint64 selfUserData, uint64 otherUserData, PhysicsBodyHandle selfBody, PhysicsBodyHandle otherBody,
                            const float3& point, const float3& normal, const hashed_string& otherSurface, float32 impulse, PhysicsContactPhase phase, bool bSelfTrigger,
@@ -405,12 +438,12 @@ namespace sw
         template <typename TDimension>
         void readMovedBodies( const vector<uint32>& listPoseSlot, const IPhysicsScene<TDimension>& scene, PoseReadBuffer<TDimension>& buffer );
         /** @brief `queuePoseWrite` 로 모은 쓰기를 적용합니다(그 머리말의 순서). 줄이 쓰는 컴포넌트 날 포인터를 들므로, 쓰기를 올린 고정 스텝과 같은 콜백 동결 @p freeze 안에서 부른다. */
-        void applyPoseWrites( const StructuralFreezeScope& freeze );
+        void applyPoseWrites( const ScopedStructuralFreeze& freeze );
         /**
          * @brief 바닥(스트리밍 셀)이 없는 자리의 동적 바디 · 캐릭터를 쥐고, 셀이 오른 자리의 것을 풉니다(`PhysicsComponent::_bStreamingHeld`, `SceneStreamingSubsystem::isFloorMissing`).
          *        셀이 내려간 후보만 몸 모양을 아래로 쓸어(`PhysicsSettings::_streamingFloorProbeDistance`, 땅 질의 층) 받쳐 줄 충돌(위를 보는 면)이 있으면 쥐지 않는다.
          * @details 스트리밍은 물리보다 아래 층이라 물리가 묻는다. 셀을 스트리밍하지 않는 씬은 쥔 것이 없으면 아무것도 하지 않는다.
-         *          자리마다의 답은 움직인 것(`SceneMoveConsumer`)만, 셀이 오르내린 프레임(`SceneStreamingSubsystem::getFloorSerial`)에는 모두 다시 묻는다 — 선 바디는 프레임마다 묻지 않는다.
+         *          자리마다의 답은 움직인 것(`SceneMoveListener`)만, 셀이 오르내린 프레임(`SceneStreamingSubsystem::getFloorSerial`)에는 모두 다시 묻는다 — 선 바디는 프레임마다 묻지 않는다.
          *          바닥 없는 자리의 것만 프레임마다 받침을 쓸어 본다(둘레의 충돌이 바뀔 수 있다).
          */
         void updateStreamingHolds();
@@ -418,8 +451,17 @@ namespace sw
         void refreshFloorMissing( PhysicsComponent& component, const SceneStreamingSubsystem& streaming );
         /** @brief @p component 를 바닥 없는 자리 목록에서 빼고 풉니다. 목록에 없으면 할 일이 없습니다. */
         void removeFloorMissing( PhysicsComponent& component );
-        /** @brief `restoreSimulationState` 가 맡긴 3D 상태를 되돌리고 비웁니다(`step` 의 `FrameBegin` 그룹 뒤). 맡긴 것이 없으면 할 일이 없습니다. */
+        /** @brief `restoreSimulationState` 가 맡긴 3D 상태와 컴포넌트 스텝 상태를 되돌리고 비웁니다(`step` 의 `FrameBegin` 그룹 뒤). 맡긴 것이 없으면 할 일이 없습니다. */
         void applyPendingSimulationState();
+        /** @brief @p component 의 입력 상태(@p bInputState, `PhysicsComponent::serializeInputState`)나 스텝 상태(`serializeStepState`)를 @p io 로 쓰고 읽습니다. */
+        static void serializeComponentState( PhysicsComponent& component, bool bInputState, StateIO& io );
+        /** @brief 등록된 컴포넌트마다 `serializeComponentState` 로 쓴 상태를 (주인 id, 컴포넌트 지역 id) 차례로 @p outBytes 에 씁니다. 쓰지 못하면 false 입니다. */
+        [[nodiscard]] bool writeComponentStates( bool bInputState, vector<uint8>& outBytes ) const;
+        /**
+         * @brief `writeComponentStates` 의 바이트 @p bytes 를 컴포넌트에 입힙니다. 주인 id 는 @p mapObjectID(찍을 때 → 지금)로 옮깁니다. 바이트를 읽지 못하면 false 이고 아무것도 바꾸지 않습니다.
+         * @param bReport 짝 없는 컴포넌트 · 남은 바이트를 오류로 알릴지입니다. 되돌린 직후의 스텝 상태는 알리지 않는다(바디가 없어 강체가 읽지 않는다).
+         */
+        [[nodiscard]] bool restoreComponentStates( bool bInputState, span<const uint8> bytes, const unordered_map<uint64, uint64>& mapObjectID, bool bReport );
         /** @brief `queueCharacterMove` 로 모은 이동을 3D 씬에 한 번에 넘기고 비웁니다(스텝마다 `onPrePhysicsStep` 뒤). */
         void flushCharacterMoves( float32 fixedDeltaTime );
 
@@ -466,9 +508,9 @@ namespace sw
         unique_ptr<IPhysicsScene3D>        _pScene3D;
         unique_ptr<IPhysicsScene2D>        _pScene2D;
         FixedStepTimer                     _stepTimer;
-        vector<PhysicsComponent*>          _arrListComponent[3]; ///< 단계(`PhysicsComponentPhase`)마다 하나. 컴포넌트가 자기 자리(`_physicsIndex`)를 든다
-        vector<uint32>                     _listBodyPoseSlot3D;  ///< 3D 바디 핸들의 칸 번호 → 강체 칸 번호(없으면 `PhysicsPoseStorageSubsystem::kInvalidSlot`, `registerBodyOwner`)
-        vector<uint32>                     _listBodyPoseSlot2D;  ///< 2D 바디 핸들의 칸 번호 → 강체 칸 번호
+        vector<PhysicsComponent*>          _arrListComponent[static_cast<size_t>( PhysicsComponentPhase::Count )]; ///< 단계(`PhysicsComponentPhase`)마다 하나. 컴포넌트가 자기 자리(`_physicsIndex`)를 든다
+        vector<uint32>                     _listBodyPoseSlot3D;                                                    ///< 3D 바디 핸들의 칸 번호 → 강체 칸 번호(없으면 `PhysicsPoseStorageSubsystem::kInvalidSlot`, `registerBodyOwner`)
+        vector<uint32>                     _listBodyPoseSlot2D;                                                    ///< 2D 바디 핸들의 칸 번호 → 강체 칸 번호
         vector<PhysicsContactEvent3D>      _listFrameEvent3D;
         vector<PhysicsContactEvent2D>      _listFrameEvent2D;
         vector<size_t>                     _listStepEventEnd3D;    ///< 이번 프레임의 스텝마다 그 스텝까지 `_listFrameEvent3D` 에 쌓인 수 — 알림이 온 스텝을 가른다
@@ -486,12 +528,18 @@ namespace sw
         vector<PhysicsOverlapEvent>        _listOverlapTransition; ///< 이번 프레임 진입 · 이탈(`dispatchEvents` 재사용)
         vector<PhysicsOverlapEvent>        _listOverlapStay;       ///< 이번 프레임 겹침 유지(올린 듣는 쪽이 있을 때만, 재사용)
         PROPERTY( Transient )
-        unordered_map<uint64, vector<ContactStayListenerEntry>> _mapStayListener;       ///< 오브젝트 id → 유지 듣는 쪽(`registerContactStayListener`)
-        unordered_map<uint64, uint64>                           _mapStayListenerObject; ///< 듣는 쪽 번호 → 오브젝트 id(`releaseContactStayListener`)
-        vector<ContactStayListenerEntry>                        _listStayTarget;        ///< 유지를 나눠 주는 동안의 듣는 쪽 사본(재사용)
-        unique_ptr<ContactLog>                                  _pContactLog;           ///< 시작 · 끝 접촉 고리(진단 — `collectContactLog`)
-        uint64                                                  _stepCount;
+        unordered_map<uint64, vector<ContactStayListenerEntry>> _mapStayListener;          ///< 오브젝트 id → 유지 듣는 쪽(`registerContactStayListener`)
+        unordered_map<uint64, uint64>                           _mapStayListenerObject;    ///< 듣는 쪽 번호 → 오브젝트 id(`releaseContactStayListener`)
+        vector<ContactStayListenerEntry>                        _listStayTarget;           ///< 유지를 나눠 주는 동안의 듣는 쪽 사본(재사용)
+        unique_ptr<ContactLog>                                  _pContactLog;              ///< 시작 · 끝 접촉 고리(진단 — `collectContactLog`)
+        uint64                                                  _stepCount;                ///< 세계 묶음이 돈 고정 스텝 수
+        uint64                                                  _stepSerial;               ///< 모든 고정 스텝의 일련번호(빠른 시계만 도는 것 포함) — 자세 표시 · 이벤트의 스텝
+        uint64                                                  _worldStepSerial;          ///< 세계 묶음이 마지막으로 돈 스텝의 일련번호
+        vector<ClockStepTimer>                                  _listClockTimer;           ///< 빠른 시계마다의 누적기(`prepareStepGroups`)
+        vector<StepGroup>                                       _listStepGroup;            ///< 이번 물리 프레임의 묶음. 첫째가 세계 묶음
+        vector<uint16>                                          _listFastClock;            ///< 이번 물리 프레임의 빠른 시계(`FixedStepClockGroup` 이 빌려 본다)
         vector<uint8>                                           _pendingSimulationState3D; ///< 바디가 다시 선 뒤 되돌릴 3D 상태(`restoreSimulationState`)
+        vector<uint8>                                           _pendingComponentSteps;    ///< 바디가 다시 선 뒤 한 번 더 입힐 컴포넌트 스텝 상태(`restoreComponentStates`)
         unordered_map<uint64, uint64>                           _mapPendingObjectID;       ///< 그 상태의 찍을 때 오브젝트 id → 지금 id
         unique_ptr<FloorTracking>                               _pFloor;                   ///< 스트리밍 바닥 묻기의 상태(`updateStreamingHolds`)
         PROPERTY( Transient )
@@ -514,7 +562,7 @@ namespace sw
     {
     public:
         static constexpr SubsystemSimulationState kSimulationState = SubsystemSimulationState::derived();
-        SW_SUBSYSTEM_NAME( "ScenePhysicsEventsSubsystem" );
+        SW_SUBSYSTEM_NAME( "ScenePhysicsEventsSubsystem", MemoryTag::Physics );
         static const SceneSubsystemRegistration& getSceneSubsystemRegistration();
         /** @brief 물리 서비스(`ScenePhysicsSubsystem`)가 먼저 선다. */
         span<const utf8* const> getSubsystemDependencies() const override;

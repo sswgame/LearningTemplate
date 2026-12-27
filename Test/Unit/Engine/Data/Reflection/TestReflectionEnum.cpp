@@ -9,6 +9,7 @@
 #include "Engine/Data/Serialization/Serializer/XMLSerializer.h"
 
 #include "Foundation/Reflection/EnumNameCache.h"
+#include "Foundation/Reflection/ReflectValueBinding.h"
 #include "Core/ReflectionSchema/ReflectionConstants.h"
 #include "Foundation/Reflection/TypeDesc.h"
 #include "Foundation/Reflection/TypeInfo.h"
@@ -53,7 +54,7 @@ SW_TEST_CASE( ReflectionEnumBitFlagTest, BitFlagDetectionAndToString )
     SW_EXPECT_TRUE( pInfo->_bIsBitFlag == SW_TRUE );
 
     const int64 flagValue = static_cast<int64>( sw::DummyBitFlag::OptionA ) | static_cast<int64>( sw::DummyBitFlag::OptionC );
-    SW_EXPECT_EQUAL( sw::string( "OptionA | OptionC" ), sw::string( pInfo->toStringFlags( flagValue ) ) );
+    SW_EXPECT_EQUAL( sw::string( "OptionA | OptionC" ), sw::string( pInfo->getFlagsStringByValue( flagValue ) ) );
 }
 
 /**
@@ -78,7 +79,7 @@ SW_TEST_CASE( ReflectionEnumInfoTest, FindRegisteredEnumAndValueToString )
     SW_REQUIRE_NOT_NULL( pInfo );
     SW_EXPECT_EQUAL( sw::string( "DummyType" ), sw::string( pInfo->_name.c_str() ) );
     SW_EXPECT_EQUAL( sw::string( "None" ), sw::string( pInfo->toString( 0 ) ) ); // 열거자 None 도 표시 글은 "None" 이다
-    SW_EXPECT_EQUAL( sw::string_view( "None" ), sw::string_view( pInfo->valueToCString( 0 ) ) );
+    SW_EXPECT_EQUAL( sw::string_view( "None" ), sw::string_view( pInfo->getCStringByValue( 0 ) ) );
     SW_EXPECT_EQUAL( sw::string( "TypeA" ), sw::string( pInfo->toString( 1 ) ) );
     SW_EXPECT_EQUAL( sw::string( "TypeB" ), sw::string( pInfo->toString( 2 ) ) );
     SW_EXPECT_TRUE( pInfo->toString( 999 ).empty() );
@@ -108,7 +109,7 @@ SW_TEST_CASE( ReflectionEnumInfoTest, EnumInfoFlagsStringConversion )
     int64 value{ 0 };
     SW_EXPECT_TRUE( info.tryParseText( "FlagA | FlagC", value ) );
     SW_EXPECT_EQUAL( 5, value );
-    SW_EXPECT_FALSE( info.toStringFlags( 5 ).empty() );
+    SW_EXPECT_FALSE( info.getFlagsStringByValue( 5 ).empty() );
 }
 
 /**
@@ -142,7 +143,7 @@ SW_TEST_CASE( ReflectionSchemaNamesTest, ContainerKindAndNetRoleNames )
 
 /**
  * @brief [ReflectionEnumBitFlagTest] 평범한 연속 열거형은 비트플래그로 등록되지 않는다 — 값 모양(0 이 아닌 값이 모두 2 의 거듭제곱)으로 감지하지 않는다
- * @details 값 모양으로 감지하면 `{ 0, 1, 2 }` 같은 연속 열거형이 비트플래그가 되어 문자열 변환이 `toStringFlags` 로 가고 인스펙터가 콤보 대신 체크박스를 그린다.
+ * @details 값 모양으로 감지하면 `{ 0, 1, 2 }` 같은 연속 열거형이 비트플래그가 되어 문자열 변환이 `getFlagsStringByValue` 로 가고 인스펙터가 콤보 대신 체크박스를 그린다.
  *          `ENUM( Flags )` 를 적은 열거형은 값 모양과 무관하게 비트플래그다.
  */
 SW_TEST_CASE( ReflectionEnumBitFlagTest, PlainSequentialEnumIsNotABitFlag )
@@ -192,7 +193,7 @@ namespace
     using sw::test::ScopedTestModule;
 
     /** @brief @p pFqn 에 열거자 목록을 채운 EnumInfo 입니다(모듈 @p pModuleName). */
-    sw::EnumInfo makeTestEnum( const utf8* pFqn, const utf8* pModuleName, std::initializer_list<std::pair<const utf8*, int64>> listEnumerator )
+    sw::EnumInfo makeTestEnum( const utf8* pFqn, const utf8* pModuleName, std::initializer_list<sw::pair<const utf8*, int64>> listEnumerator )
     {
         sw::EnumInfo info;
         info._fullyQualifiedName = sw::hashed_string( pFqn );
@@ -266,13 +267,13 @@ SW_TEST_CASE( ReflectionEnumInfoTest, TextParseRejectsUnknownNamesInsteadOfZero 
     SW_EXPECT_TRUE( sw::JSONSerializer::deserialize( &exactSpelling, *pHostType, R"({"_mode":"Two"})" ).isRead() );
     SW_EXPECT_TRUE( exactSpelling._mode == sw::NarrowEnum::Two );
 
-    // 쓰는 쪽이 적는 글은 모두 다시 읽힌다 — 등록된 모든 enum 의 모든 값과, 비트플래그의 0(`None`) · 모든 비트 합.
+    // 쓰는 쪽이 적는 글은 모두 다시 읽힌다 — 등록된 모든 enum 의 모든 값과, 비트플래그의 0(`None`) · 모든 비트 합. 끝 표식(`Count`)은 값이 아니라 뺀다.
     sw::string report;
     registry.forEachEnum( [&report]( const sw::EnumInfo& info )
     {
         const auto expectRoundTrip = [&report, &info]( int64 expected )
         {
-            const sw::string written{ info._bIsBitFlag ? info.toStringFlags( expected ) : info.toString( expected ) };
+            const sw::string written{ info._bIsBitFlag ? info.getFlagsStringByValue( expected ) : info.toString( expected ) };
             int64            parsed = -1;
             if ( info.tryParseText( written.c_str(), parsed ) == false || parsed != expected )
             {
@@ -284,6 +285,8 @@ SW_TEST_CASE( ReflectionEnumInfoTest, TextParseRejectsUnknownNamesInsteadOfZero 
         int64 allBits = 0;
         for ( const auto& [enumValue, name] : info._mapValueToName )
         {
+            if ( info.isEndMarker( enumValue ) )
+                continue;
             expectRoundTrip( enumValue );
             allBits |= enumValue;
         }
@@ -481,9 +484,9 @@ SW_TEST_CASE( ReflectionEnumInfoTest, DenseEnumNamesComeFromTheArray )
     const sw::EnumInfo* pDense = findEnum( "sw::SampleStatus" );
     SW_REQUIRE_NOT_NULL( pDense );
     SW_EXPECT_EQUAL( size_t( 3 ), pDense->_listDenseName.size() );
-    SW_EXPECT_TRUE( pDense->valueToCString( 1 ) == pDense->toString( 1 ).data() );
-    SW_EXPECT_TRUE( pDense->valueToCString( 3 ) == nullptr );
-    SW_EXPECT_TRUE( pDense->valueToCString( -1 ) == nullptr );
+    SW_EXPECT_TRUE( pDense->getCStringByValue( 1 ) == pDense->toString( 1 ).data() );
+    SW_EXPECT_TRUE( pDense->getCStringByValue( 3 ) == nullptr );
+    SW_EXPECT_TRUE( pDense->getCStringByValue( -1 ) == nullptr );
 
     SW_EXPECT_EQUAL( sw::string_view( "Attacking" ), sw::string_view( sw::getEnumName( sw::SampleStatus::Attacking ) ) );
     SW_EXPECT_EQUAL( sw::string_view( "Attacking" ), sw::string_view( sw::getEnumName( sw::SampleStatus::Attacking ) ) );
@@ -530,12 +533,12 @@ SW_TEST_CASE( ReflectionEnumInfoTest, DenseEnumNamesAreOwnedByTheRegisteredInfo 
     const sw::EnumInfo* pInfo = registry.findEnum( fqn );
     SW_REQUIRE_NOT_NULL( pInfo );
     SW_EXPECT_EQUAL( size_t( 2 ), pInfo->_listDenseName.size() );
-    SW_EXPECT_EQUAL( sw::string_view( "Second" ), sw::string_view( pInfo->valueToCString( 1 ) ) );
+    SW_EXPECT_EQUAL( sw::string_view( "Second" ), sw::string_view( pInfo->getCStringByValue( 1 ) ) );
 
     registry.unregisterTypesByModule( "TestOwnedDenseEnum" );
     SW_EXPECT_NULL( registry.findEnum( fqn ) );
-    SW_EXPECT_EQUAL( sw::string_view( "Second" ), sw::string_view( pInfo->valueToCString( 1 ) ) );
-    SW_EXPECT_TRUE( pInfo->valueToCString( 1 ) == sw::hashed_string( "Second" ).c_str() );
+    SW_EXPECT_EQUAL( sw::string_view( "Second" ), sw::string_view( pInfo->getCStringByValue( 1 ) ) );
+    SW_EXPECT_TRUE( pInfo->getCStringByValue( 1 ) == sw::hashed_string( "Second" ).c_str() );
 }
 
 /**
@@ -578,7 +581,7 @@ SW_TEST_CASE( ReflectionEnumInfoTest, EnumNameCacheFollowsRegistryGeneration )
 
 /**
  * @brief [ReflectionEnumInfoTest] 항목 표에서 이름 표 · 값 표 · 리다이렉트 · 표식 · 열거자 목록 · 인덱스 목록을 짓는다
- * @details 생성기는 열거형마다 항목 표(`EnumInfoDesc`) 하나만 낸다. 같은 값의 별명은 값 → 이름에서 먼저 적은 열거자가 이기고, `Count` 표식은 열거자 목록에서 빠지지만 이름 표에는 남는다.
+ * @details 생성기는 열거형마다 항목 표(`EnumInfoDesc`) 하나만 낸다. 같은 값의 별명은 값 → 이름에서 먼저 적은 열거자가 이기고, `Count` 표식은 열거자 목록에서 빠지고 이름 표에는 남지만 글 읽기는 받지 않는다.
  */
 SW_TEST_CASE( ReflectionEnumInfoTest, CreateFromEntryTable )
 {
@@ -604,7 +607,11 @@ SW_TEST_CASE( ReflectionEnumInfoTest, CreateFromEntryTable )
     int64 value{ -1 };
     SW_EXPECT_TRUE( info.tryParseText( "Primary", value ) && value == 1 );
     SW_EXPECT_TRUE( info.tryParseText( "OldFirst", value ) && value == 1 );
-    SW_EXPECT_TRUE( info.tryParseText( "Count", value ) && value == 3 ); // 표식 이름도 왕복한다
+    // 끝 표식은 이름으로도 숫자로도 읽히지 않고 받는 값을 건드리지 않는다. 변이: 거절을 빼면 데이터의 `Count` 가 열거 크기 표를 한 줄 넘겨 읽는 색인이 된다.
+    SW_EXPECT_TRUE( info.tryParseText( "Count", value ) == false && value == 1 );
+    SW_EXPECT_TRUE( info.tryParseText( "3", value ) == false && value == 1 );
+    SW_EXPECT_TRUE( info.tryParseText( "Unknown", value ) && value == 0 ); // `Invalid` 표식은 왕복한다(`Key::Unknown`)
+    SW_EXPECT_TRUE( info.findCaseVariantName( "count" ).empty() );         // 읽히지 않는 이름은 제안하지 않는다
 
     SW_EXPECT_EQUAL( size_t( 4 ), info._listEnumerator.size() ); // Count 만 빠진다
     SW_EXPECT_TRUE( info._listEnumerator.front()._name == sw::hashed_string( "Unknown" ) );
@@ -618,8 +625,77 @@ SW_TEST_CASE( ReflectionEnumInfoTest, CreateFromEntryTable )
     };
     const sw::EnumInfo dense = sw::EnumInfo::createFromDesc( { "DenseEnum", "swtest::DenseEnum", "TestTableEnum", kArrDenseEntry, {}, nullptr, "Max", false, 4, true } );
     SW_EXPECT_EQUAL( size_t( 2 ), dense._listDenseName.size() );
-    SW_EXPECT_TRUE( dense.valueToCString( 1 ) == dense.toString( 1 ).data() );
-    SW_EXPECT_TRUE( dense.valueToCString( 2 ) == nullptr );
+    SW_EXPECT_TRUE( dense.getCStringByValue( 1 ) == dense.toString( 1 ).data() );
+    SW_EXPECT_TRUE( dense.getCStringByValue( 2 ) == nullptr );
+}
+
+/**
+ * @brief [ReflectionEnumInfoTest] `isValidValue` 는 표식(Invalid · Count)만 거절하고, `isDeclaredValue` 는 선언 밖 값도 거절한다. 비트 플래그는 선언한 비트의 조합만 받는다
+ */
+SW_TEST_CASE( ReflectionEnumInfoTest, ValueChecksRejectSentinelsAndUndeclaredValues )
+{
+    static constexpr sw::NamedValue<int64> kArrMarkedEntry[] = {
+        {"Unknown", 0},
+        {  "First", 1},
+        { "Second", 2},
+        {  "Count", 3},
+    };
+    const sw::EnumInfo marked = sw::EnumInfo::createFromDesc( { "MarkedEnum", "swtest::MarkedEnum", "TestValueCheck", kArrMarkedEntry, {}, "Unknown", "Count", false, 1, false } );
+    SW_EXPECT_FALSE( marked.isValidValue( 0 ) );
+    SW_EXPECT_TRUE( marked.isValidValue( 1 ) );
+    SW_EXPECT_FALSE( marked.isValidValue( 3 ) );
+    SW_EXPECT_FALSE( marked.isValidValue( 9 ) );
+    SW_EXPECT_FALSE( marked.isDeclaredValue( 0 ) );
+    SW_EXPECT_TRUE( marked.isDeclaredValue( 2 ) );
+    SW_EXPECT_FALSE( marked.isDeclaredValue( 3 ) );
+
+    static constexpr sw::NamedValue<int64> kArrPlainEntry[] = {
+        {"Zero", 0},
+        {"Five", 5},
+    };
+    const sw::EnumInfo plain = sw::EnumInfo::createFromDesc( { "PlainEnum", "swtest::PlainEnum", "TestValueCheck", kArrPlainEntry, {}, nullptr, nullptr, false, 1, false } );
+    SW_EXPECT_TRUE( plain.isValidValue( 9 ) ); // 표식이 없으면 거절할 것이 없다
+    SW_EXPECT_TRUE( plain.isDeclaredValue( 5 ) );
+    SW_EXPECT_FALSE( plain.isDeclaredValue( 3 ) );
+    SW_EXPECT_FALSE( plain.isDeclaredValue( 9 ) );
+
+    static constexpr sw::NamedValue<int64> kArrFlagEntry[] = {
+        { "Read", 1},
+        {"Write", 2},
+        {  "Run", 4},
+    };
+    const sw::EnumInfo flags = sw::EnumInfo::createFromDesc( { "FlagEnum", "swtest::FlagEnum", "TestValueCheck", kArrFlagEntry, {}, nullptr, nullptr, true, 1, false } );
+    SW_EXPECT_TRUE( flags.isDeclaredValue( 0 ) );
+    SW_EXPECT_TRUE( flags.isDeclaredValue( 5 ) );
+    SW_EXPECT_FALSE( flags.isDeclaredValue( 8 ) );
+    SW_EXPECT_FALSE( flags.isDeclaredValue( 9 ) ); // 아는 비트에 모르는 비트가 섞였다
+}
+
+/**
+ * @brief [ReflectionEnumInfoTest] 칸이 묶어 둔 형식(`PropertyValueBindings`)은 모듈이 내려가면 옛 열거를 내주지 않고, 다시 오르면 새 판으로 묶인다
+ */
+SW_TEST_CASE( ReflectionEnumInfoTest, PropertyValueBindingsFollowModuleUnload )
+{
+    sw::TypeRegistry&               registry = sw::engine::getSubsystem<sw::TypeRegistry>();
+    const ScopedTestModule          scopedModule( "TestValueBinding" );
+    const sw::hashed_string         fqn( "swtest::BoundEnum" );
+    const sw::PropertyValueBindings bindings{};
+    registry.registerEnum( makeTestEnum( "swtest::BoundEnum", "TestValueBinding", { { "A0", 0 } } ) );
+    const sw::EnumInfo* pFirst = registry.findEnum( fqn );
+    SW_REQUIRE_NOT_NULL( pFirst );
+    SW_EXPECT_TRUE( bindings._value.resolve( fqn, registry )._pEnum == pFirst );
+    SW_EXPECT_TRUE( bindings._value.resolve( fqn, registry )._pEnum == pFirst ); // 묶은 답
+
+    registry.unregisterTypesByModule( "TestValueBinding" );
+    SW_EXPECT_NULL( bindings._value.resolve( fqn, registry )._pEnum );
+
+    registry.registerEnum( makeTestEnum( "swtest::BoundEnum", "TestValueBinding", {
+                                                                                       {"A0", 0},
+                                                                                       {"A1", 1}
+    } ) );
+    const sw::EnumInfo* pSecond = registry.findEnum( fqn );
+    SW_REQUIRE_NOT_NULL( pSecond );
+    SW_EXPECT_TRUE( bindings._value.resolve( fqn, registry )._pEnum == pSecond );
 }
 
 /**
@@ -634,7 +710,7 @@ SW_TEST_CASE( ReflectionEnumInfoTest, TrailingCountIsTheCountSentinel )
     SW_EXPECT_EQUAL( size_t( 3 ), pInfo->_listEnumerator.size() );
     SW_EXPECT_TRUE( pInfo->_listEnumerator[2]._name == sw::hashed_string( "Gamma" ) );
     SW_EXPECT_EQUAL( size_t( 3 ), pInfo->_listDenseName.size() );
-    SW_EXPECT_TRUE( pInfo->valueToCString( static_cast<int64>( sw::TestTrailingCountEnum::Count ) ) == nullptr );
+    SW_EXPECT_TRUE( pInfo->getCStringByValue( static_cast<int64>( sw::TestTrailingCountEnum::Count ) ) == nullptr );
     SW_EXPECT_EQUAL( sw::kEnumCount<sw::TestTrailingCountEnum>, pInfo->_listEnumerator.size() ); // Core EnumArray 와 같은 개수
 }
 
@@ -661,7 +737,7 @@ SW_TEST_CASE( ReflectionEnumInfoTest, NestedEnumsWithTheSameLeafNameStayApart )
 
     const sw::TypeInfo* pLightType = sw::NestedKindLight::StaticType();
     const sw::TypeInfo* pDoorType = sw::NestedKindDoor::StaticType();
-    for ( const auto& [pType, pEnumName] : { std::pair{ pLightType, "NestedKindLight::Kind" }, std::pair{ pDoorType, "NestedKindDoor::Kind" } } )
+    for ( const auto& [pType, pEnumName] : { sw::make_pair( pLightType, "NestedKindLight::Kind" ), sw::make_pair( pDoorType, "NestedKindDoor::Kind" ) } )
     {
         const sw::PropertyInfo* pProperty = pType->findProperty( "_kind" );
         SW_REQUIRE_NOT_NULL( pProperty );
@@ -703,14 +779,14 @@ SW_TEST_CASE( ReflectionEnumBitFlagTest, FlagTextUsesSingleBitNames )
     const sw::EnumInfo* pInfo = findEnum( "sw::TestCompositeFlag" );
     SW_REQUIRE_NOT_NULL( pInfo );
 
-    const sw::string allText{ pInfo->toStringFlags( 0x07 ) };
+    const sw::string allText{ pInfo->getFlagsStringByValue( 0x07 ) };
     for ( const utf8* pName : { "Red", "Green", "Blue" } )
     {
         SW_EXPECT_TRUE_MSG( allText.find( pName ) != sw::string::npos, pName );
     }
     SW_EXPECT_TRUE( allText.find( "All" ) == sw::string::npos );
     SW_EXPECT_TRUE( allText.find( "Cyan" ) == sw::string::npos );
-    SW_EXPECT_EQUAL( sw::string( "Pair" ), sw::string( pInfo->toStringFlags( 0x30 ) ) );
+    SW_EXPECT_EQUAL( sw::string( "Pair" ), sw::string( pInfo->getFlagsStringByValue( 0x30 ) ) );
 
     sw::vector<sw::hashed_string> listName;
     SW_EXPECT_EQUAL( int64( 0 ), pInfo->collectFlagNames( 0x37, listName ) ); // 값을 잃지 않는다

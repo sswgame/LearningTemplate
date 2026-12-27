@@ -58,7 +58,7 @@ namespace sw
         struct VulkanRHISwapChainColorSpace
         {
             /** @brief 색 공간의 Vulkan 표면 색 공간입니다. */
-            static constexpr auto kArrColorSpace = makeKeyedEnumTable<RHIColorSpace, VkColorSpaceKHR>( {
+            static constexpr auto kArrColorSpace = EnumArray<RHIColorSpace, VkColorSpaceKHR>::makeKeyed( {
                 {     RHIColorSpace::SRGBNonLinear,       VK_COLOR_SPACE_SRGB_NONLINEAR_KHR},
                 {       RHIColorSpace::HDR10ST2084,         VK_COLOR_SPACE_HDR10_ST2084_EXT},
                 {RHIColorSpace::ExtendedSRGBLinear, VK_COLOR_SPACE_EXTENDED_SRGB_LINEAR_EXT},
@@ -472,7 +472,7 @@ namespace sw
         }
 
         // 회전한 휴대 기기 화면(currentTransform 이 90 · 180 · 270)은 currentTransform 그대로 만들어 합성기의 회전 패스를 없앤다(pre-rotation) — 그림은 엔진이 논리 크기로 계산하고
-        // 화면 쓰기의 정점 단계가 클립 위치를 돌려 쓴다(`IRHIDevice::findTargetTransform`). 이미지 크기는 기기 기본 방향의 크기(90 · 270 이면 currentExtent 의 너비 · 높이를 맞바꾼 것)이고,
+        // 화면 쓰기의 정점 단계가 클립 위치를 돌려 쓴다(`IRHIDevice::getTargetTransform`). 이미지 크기는 기기 기본 방향의 크기(90 · 270 이면 currentExtent 의 너비 · 높이를 맞바꾼 것)이고,
         // 논리 크기는 currentExtent 그대로다(https://developer.android.com/games/optimize/vulkan-prerotation — "Keep the swapchain size fixed to the identity resolution").
         // 거울 회전 · INHERIT 은 엔진이 돌리지 않는다 — IDENTITY 로 두고 합성기가 돌린다(지원하지 않으면 currentTransform 그대로, 그림은 돌지 않는다).
         RHISurfaceTransform           surfaceTransform = RHISurfaceTransform::Identity;

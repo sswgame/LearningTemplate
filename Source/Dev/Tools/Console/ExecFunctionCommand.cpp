@@ -39,7 +39,7 @@ namespace sw
         {
             if ( pComponent == nullptr || pComponent->isPendingDestroy() )
                 continue;
-            const TypeInfo*     pType     = pComponent->findCachedTypeInfo();
+            const TypeInfo*     pType     = pComponent->getCachedTypeInfo();
             const FunctionInfo* pFunction = pType != nullptr ? pType->findMethod( name ) : nullptr;
             if ( pFunction == nullptr || pFunction->_metadata->getEditor()._bExec == SW_FALSE )
                 continue;

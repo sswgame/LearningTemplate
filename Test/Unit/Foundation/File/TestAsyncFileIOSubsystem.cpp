@@ -8,7 +8,7 @@
 #include "pch.h"
 
 #include "Core/Concurrency/ScopedLock.h"
-#include "Core/Concurrency/atomic.h"
+#include "Core/Base/atomic.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/Concurrency/thread.h"
 #include "Core/Container/string.h"
@@ -409,7 +409,7 @@ SW_TEST_CASE( AsyncFileIOTest, FutureCarriesTheResult )
     sw::TaskFuture<sw::AsyncReadResult> future = io.readFuture( sw::FileUtil::toDiskPath( path ), sw::ByteRange::whole(), sw::Priority::Normal );
     sw::TaskFuture<size_t>              sized  = future.then( []( const sw::AsyncReadResult& result )
     {
-        return result.isSucceeded() ? result._bytes.size() : size_t{ 0 };
+        return result.hasSucceeded() ? result._bytes.size() : size_t{ 0 };
     } );
     SW_EXPECT_EQUAL( sized.get(), size_t{ 8192 } );
     SW_EXPECT_TRUE( matchesFileRange( future.get()._bytes, 0 ) );
@@ -431,11 +431,11 @@ SW_TEST_CASE( AsyncFileIOTest, OpenAndReadRangeOpensOnBackendThread )
         settings._backendKind = kind;
         SW_REQUIRE_TRUE( io.initialize( settings ) );
 
-        std::thread::id     openThreadID{};
+        sw::thread::id     openThreadID{};
         sw::AsyncReadResult rangeResult{};
         const sw::AsyncFileOpenDelegate     onOpen        = SW_DELEGATE_LAMBDA( sw::AsyncFileOpenDelegate, [&openThreadID]( const sw::DiskPath& filePath )
         {
-            openThreadID = std::this_thread::get_id();
+            openThreadID = sw::ThreadUtil::getCurrentThreadID();
             return sw::AsyncFileHandle::open( filePath );
         } );
         const sw::AsyncReadCompleteDelegate onComplete    = SW_DELEGATE_LAMBDA( sw::AsyncReadCompleteDelegate, [&rangeResult]( sw::AsyncReadResult& result )
@@ -453,10 +453,10 @@ SW_TEST_CASE( AsyncFileIOTest, OpenAndReadRangeOpensOnBackendThread )
         range.wait();
         missing.wait();
 
-        SW_EXPECT_TRUE( rangeResult.isSucceeded() );
+        SW_EXPECT_TRUE( rangeResult.hasSucceeded() );
         SW_EXPECT_EQUAL( rangeResult._bytes.size(), size_t{ 3000 } );
         SW_EXPECT_TRUE( matchesFileRange( rangeResult._bytes, 1000 ) );
-        SW_EXPECT_TRUE( openThreadID != std::thread::id{} && openThreadID != std::this_thread::get_id() );
+        SW_EXPECT_TRUE( openThreadID != sw::thread::id{} && openThreadID != sw::ThreadUtil::getCurrentThreadID() );
         SW_EXPECT_TRUE( missing.getStatus() == sw::AsyncIOStatus::FileNotFound );
         io.shutdown();
     }
@@ -490,7 +490,7 @@ SW_TEST_CASE( AsyncFileIOTest, ManyRangesOfOneOpenFile )
             // 핸들은 버린다 — 성공은 콜백이 okCount 로 센다
             (void)io.read( file, sw::ByteRange{ offset, kRangeBytes }, sw::Priority::Normal, SW_DELEGATE_LAMBDA( sw::AsyncReadCompleteDelegate, [&okCount, offset]( sw::AsyncReadResult& result )
             {
-                const bool bReadMatches = result.isSucceeded() && result._offset == offset && matchesFileRange( result._bytes, offset );
+                const bool bReadMatches = result.hasSucceeded() && result._offset == offset && matchesFileRange( result._bytes, offset );
                 if ( bReadMatches )
                     okCount.fetch_add( 1 );
             } ) );
@@ -626,7 +626,7 @@ SW_TEST_CASE( AsyncFileIOTest, ManyThreadsSubmitAndWaitOnTheirOwnRequests )
                         readResult = std::move( result );
                     } ) );
                     // 결과는 완료 콜백이 `Done` 앞에서 쓴다 — 대기가 true 면 읽어도 된다.
-                    const bool bOk = handle.waitFor( kReadWaitLimit ) && readResult.isSucceeded() && readResult._offset == offset && matchesFileRange( readResult._bytes, offset );
+                    const bool bOk = handle.waitFor( kReadWaitLimit ) && readResult.hasSucceeded() && readResult._offset == offset && matchesFileRange( readResult._bytes, offset );
                     if ( bOk )
                         okCount.fetch_add( 1 );
                 }
@@ -664,7 +664,7 @@ SW_TEST_CASE( AsyncFileIOTest, CompletionRunsOnTaskWorkerWhenGivenATaskManager )
         sw::atomic<uint32>  callbackCount{ 0 };
         sw::AsyncReadHandle handle = io.read( sw::FileUtil::toDiskPath( path ), sw::ByteRange::whole(), sw::Priority::High, SW_DELEGATE_LAMBDA( sw::AsyncReadCompleteDelegate, [&]( sw::AsyncReadResult& result )
         {
-            bOnWorker.store( sw::TaskSubsystem::isOnPoolWorkerThread() && result.isSucceeded() );
+            bOnWorker.store( sw::TaskSubsystem::isOnPoolWorkerThread() && result.hasSucceeded() );
             callbackCount.fetch_add( 1 );
         } ) );
         SW_REQUIRE_TRUE( handle.waitFor( kReadWaitLimit ) );
@@ -701,7 +701,7 @@ SW_TEST_CASE( AsyncFileIOTest, TaskWorkerWaitingForItsReadDoesNotDeadlock )
             sw::atomic<bool>          bCallback{ false };
             const sw::AsyncReadHandle handle = io.read( sw::FileUtil::toDiskPath( path ), sw::ByteRange::whole(), sw::Priority::Normal, SW_DELEGATE_LAMBDA( sw::AsyncReadCompleteDelegate, [&bCallback]( sw::AsyncReadResult& result )
               {
-                bCallback.store( result.isSucceeded() );
+                bCallback.store( result.hasSucceeded() );
             } ) );
             bWaited.store( handle.waitFor( sw::Duration::fromSeconds( 3 ) ) );
             bSucceeded.store( bCallback.load() );

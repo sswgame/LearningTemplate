@@ -27,7 +27,7 @@ namespace sw
             }
 
             /** @brief 그 달의 @p ordinal 번째(1 부터) 일요일의 일 수입니다. */
-            static int64 findNthSunday( int32 year, int32 month, int32 ordinal )
+            static int64 computeNthSunday( int32 year, int32 month, int32 ordinal )
             {
                 const int64 firstOfMonth = CalendarDate{ year, month, 1 }.toUnixDays();
                 const int32 untilSunday  = ( 7 - computeWeekday( firstOfMonth ) ) % 7;
@@ -35,14 +35,14 @@ namespace sw
             }
 
             /** @brief 그 달 마지막 일요일의 일 수입니다(3 월과 10 월은 31 일까지 있다). */
-            static int64 findLastSunday( int32 year, int32 month )
+            static int64 computeLastSunday( int32 year, int32 month )
             {
                 const int64 lastOfMonth = CalendarDate{ year, month, 31 }.toUnixDays();
                 return lastOfMonth - computeWeekday( lastOfMonth );
             }
 
             /** @brief 그 UTC 시각이 일광 절약 시간 안인지입니다. */
-            static bool isDaylight( int64 unixSeconds, const TimeZoneInfo& zone )
+            static bool isDaylightSavingTime( int64 unixSeconds, const TimeZoneInfo& zone )
             {
                 if ( zone._daylightRule == DaylightRule::None )
                     return false;
@@ -53,22 +53,19 @@ namespace sw
                 if ( zone._daylightRule == DaylightRule::UnitedStates )
                 {
                     const int64 daylightSeconds = standardSeconds + kDaylightShiftMinutes * constant::time::kSecondsPerMinute;
-                    startSeconds                = findNthSunday( year, 3, 2 ) * constant::time::kSecondsPerDay + 2 * constant::time::kSecondsPerHour - standardSeconds;
-                    endSeconds                  = findNthSunday( year, 11, 1 ) * constant::time::kSecondsPerDay + 2 * constant::time::kSecondsPerHour - daylightSeconds;
+                    startSeconds                = computeNthSunday( year, 3, 2 ) * constant::time::kSecondsPerDay + 2 * constant::time::kSecondsPerHour - standardSeconds;
+                    endSeconds                  = computeNthSunday( year, 11, 1 ) * constant::time::kSecondsPerDay + 2 * constant::time::kSecondsPerHour - daylightSeconds;
                 }
                 else
                 {
-                    startSeconds = findLastSunday( year, 3 ) * constant::time::kSecondsPerDay + constant::time::kSecondsPerHour;
-                    endSeconds   = findLastSunday( year, 10 ) * constant::time::kSecondsPerDay + constant::time::kSecondsPerHour;
+                    startSeconds = computeLastSunday( year, 3 ) * constant::time::kSecondsPerDay + constant::time::kSecondsPerHour;
+                    endSeconds   = computeLastSunday( year, 10 ) * constant::time::kSecondsPerDay + constant::time::kSecondsPerHour;
                 }
                 return startSeconds <= unixSeconds && unixSeconds < endSeconds;
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     void TimeZoneTable::validate( ValidationContext& context ) const
     {
         for ( size_t index = 0; index < _listZone.size(); ++index )
@@ -90,7 +87,7 @@ namespace sw
 
     int32 TimeZoneInfo::computeOffsetMinutes( int64 unixSeconds, const TimeZoneInfo& zone )
     {
-        const int32 daylightMinutes = TimeZoneInfoInternal::isDaylight( unixSeconds, zone ) ? TimeZoneInfoInternal::kDaylightShiftMinutes : 0;
+        const int32 daylightMinutes = TimeZoneInfoInternal::isDaylightSavingTime( unixSeconds, zone ) ? TimeZoneInfoInternal::kDaylightShiftMinutes : 0;
         return zone._standardOffsetMinutes + daylightMinutes;
     }
 

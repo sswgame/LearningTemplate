@@ -1,13 +1,13 @@
 /**
  * @file ProfilerTraceWatches.cpp
- * @brief 긴 캡처(`ProfilerTraceExport`)의 자동화 감시 값 `Profiler.TraceRecording` 입니다.
+ * @brief 긴 캡처(`ProfilerTraceFile`)의 자동화 감시 값 `Profiler.TraceRecording` 입니다.
  */
 #include "pch.h"
 
 #include "Core/Registry/RegistrationList.h"
 
 #include "Dev/Engine/Diagnostics/Automation/AutomationWatchRegistration.h"
-#include "Dev/Tools/Profiling/ProfilerTraceExport.h"
+#include "Dev/Tools/Profiling/ProfilerTraceFile.h"
 
 #include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Diagnostics/Profiling/FrameProfilerSubsystem.h"
@@ -19,7 +19,7 @@ namespace sw
         /** @brief 감시 값 `Profiler.TraceRecording` 입니다. 긴 캡처(`profile.trace record`)가 아직 모으는 중이면 1 입니다. */
         [[nodiscard]] bool tryGetTraceRecording( const GameObjectManager* /*pManager*/, float64& outValue )
         {
-            outValue = ProfilerTraceExport::isRecording( engine::getSubsystem<FrameProfilerSubsystem>() ) ? 1.0 : 0.0;
+            outValue = ProfilerTraceFile::isRecording( engine::getSubsystem<FrameProfilerSubsystem>() ) ? 1.0 : 0.0;
             return true;
         }
     } // namespace

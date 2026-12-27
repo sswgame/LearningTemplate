@@ -29,10 +29,7 @@ namespace sw
         PostgresParameters( const PostgresParameters& )            = delete;
         PostgresParameters& operator=( const PostgresParameters& ) = delete;
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @struct PostgresCodec
      * @brief 파일 머리말을 참고하세요.

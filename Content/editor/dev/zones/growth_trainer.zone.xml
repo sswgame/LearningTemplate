@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 교관 — 들어오면 스탯 점수 3 을 힘에 쓴다. -->
+<ZoneProfile>
+	<_listModule>
+		<ZoneBehaviorDef _name="strength" _kind="Action">
+			<_listParam>
+				<ZoneParamDef _name="on" _value="Enter" />
+				<ZoneParamDef _name="do" _value="growth.allocateStat(statID=strength, points=3)" />
+			</_listParam>
+		</ZoneBehaviorDef>
+	</_listModule>
+</ZoneProfile>

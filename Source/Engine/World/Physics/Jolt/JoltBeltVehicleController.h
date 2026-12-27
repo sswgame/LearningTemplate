@@ -49,7 +49,7 @@ namespace sw
 
         void PostCollide( float deltaTime, JPH::PhysicsSystem& system ) override
         {
-            _beltVelocity = findBeltVelocity( system );
+            _beltVelocity = computeBeltVelocity( system );
             shiftChassis( -_beltVelocity );
             TController::PostCollide( deltaTime, system );
             shiftChassis( _beltVelocity );
@@ -66,7 +66,7 @@ namespace sw
 
     private:
         /** @brief 바퀴가 닿은 것들의 면 속도 평균입니다(벨트 밖 바퀴는 0 으로 센다). */
-        JPH::Vec3 findBeltVelocity( const JPH::PhysicsSystem& system ) const
+        JPH::Vec3 computeBeltVelocity( const JPH::PhysicsSystem& system ) const
         {
             if ( _mapSurfaceVelocity.empty() )
                 return JPH::Vec3::sZero();

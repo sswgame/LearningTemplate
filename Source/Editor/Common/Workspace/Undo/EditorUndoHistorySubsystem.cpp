@@ -57,7 +57,7 @@ namespace sw::editor
     void EditorUndoHistorySubsystem::publishSnapshot()
     {
         // Ctrl+Z 가 가는 스택(포커스한 문서 패널 · 미리보기 창의 스택, 없으면 메인) — 문서마다 스택이라(감사 E-3) 메인만 보이면 문서 기록이 보이지 않는다.
-        _snapshot.captureFrom( getFocusedCommandStack() );
+        _snapshot.captureFrom( EditorFocusUtil::getFocusedCommandStack() );
     }
 
     UndoBufferLimit EditorUndoHistorySubsystem::makeConfiguredLimit( const EditorToolDefaults& defaults )
@@ -77,7 +77,7 @@ namespace sw::editor
         SceneSubsystem* const pSceneManager = editor::findSubsystem<SceneSubsystem>();
         if ( pSceneManager == nullptr )
             return SubsystemInitResult::Succeeded;
-        _sceneInvalidatedSubscription = pSceneManager->onSceneObjectsInvalidated().add( SW_DELEGATE_METHOD( Delegate<void()>, &CommandStack::clear, &_stack ) );
+        _sceneInvalidatedSubscription = pSceneManager->onGameObjectsInvalidated().add( SW_DELEGATE_METHOD( Delegate<void()>, &CommandStack::clear, &_stack ) );
 
         IModuleStateTable* const pStore = editor::findSubsystem<IModuleStateTable>();
         vector<uint8>            bytes;
@@ -109,10 +109,7 @@ namespace sw::editor
         pStore->store( EditorUndoHistorySubsystemInternal::kStoreKey, vector<uint8>( archive.getData(), archive.getData() + archive.getSize() ) );
         _stack.clear();
     }
-} // namespace sw::editor
 
-namespace sw::editor
-{
     namespace
     {
         struct EditorUndoHistoryStepInternal

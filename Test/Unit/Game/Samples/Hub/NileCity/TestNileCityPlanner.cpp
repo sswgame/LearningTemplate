@@ -5,7 +5,7 @@
 #include "Core/Math/MathUtil.h"
 
 #include "Engine/Data/Serialization/Serializer/Archive.h"
-#include "Engine/World/TileMap/TileMapXMLData.h"
+#include "Engine/World/TileMap/TileMapData.h"
 
 #include "Game/Framework/Kits/Genre/Strategy/CityBuilder/CityCatalog.h"
 #include "Game/Framework/Kits/Genre/Strategy/CityBuilder/CitySimulation.h"
@@ -41,7 +41,7 @@ namespace
         CityCatalog              _catalog{};
         Wallet                   _wallet{};
         optional<CitySimulation> _city{};
-        TileMapXMLData           _tileMap{};
+        TileMapData           _tileMap{};
 
         NileCityPlannerTest()
         {
@@ -83,10 +83,10 @@ SW_TEST_CASE_F( NileCityPlannerTest, IncompleteMapDataIsRefused )
     SW_EXPECT_LOG( "NileCityPlanner.MapLayerMissing" );
     SW_EXPECT_LOG( "NileCityPlanner.UnknownTerrain" );
     SW_EXPECT_LOG( "NileCityPlanner.TerrainValueUnknown" );
-    TileMapXMLData withoutLayer;
+    TileMapData withoutLayer;
     SW_REQUIRE_TRUE( withoutLayer.resetTiles( kTestWidth, kTestHeight ) );
     SW_EXPECT_FALSE( NileCityPlanner::paintTerrain( *_city, withoutLayer, { hashed_string( "Sand" ) } ) );
-    TileMapXMLData otherSize;
+    TileMapData otherSize;
     SW_REQUIRE_TRUE( otherSize.resetTiles( kTestWidth + 1, kTestHeight ) );
     SW_REQUIRE_TRUE( otherSize.addDataLayer( NileCityPlanner::kTerrainLayer, 0 ) );
     SW_EXPECT_FALSE( NileCityPlanner::paintTerrain( *_city, otherSize, { hashed_string( "Sand" ) } ) );

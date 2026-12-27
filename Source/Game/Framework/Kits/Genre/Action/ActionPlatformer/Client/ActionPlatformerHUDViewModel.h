@@ -1,6 +1,6 @@
 /**
  * @file ActionPlatformerHUDViewModel.h
- * @brief 갈림길 판의 HUD 문서가 보이는 글(단계 · 금화 · 체력 · 마나 · 선택지)입니다 — 뷰 컴포넌트는 `show` 만 부르고, 문서의 `{bind:필드}` 가 위젯 칸에 잇습니다.
+ * @brief 갈림길 판의 HUD 문서가 보이는 글(단계 · 금화 · 체력 · 마나 · 선택지 · 음식)과 막대, 승패입니다 — 뷰 컴포넌트는 `show` 만 부르고, 문서의 `{bind:필드}` 가 위젯 칸에 잇습니다.
  */
 #pragma once
 #include "Core/Base/Macros.h"
@@ -9,6 +9,7 @@
 #include "Core/Container/vector.h"
 
 #include "Engine/UI/Interface/UIViewModel.h"
+#include "Engine/UI/Interface/WidgetVisibility.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 
@@ -37,5 +38,19 @@ namespace sw
         string _choice3{};
         PROPERTY( DisplayName = "Cutscene Text" )
         string _cutsceneText{}; ///< 컷신의 글
+        PROPERTY( DisplayName = "Health Ratio", Min = 0.0, Max = 1.0, Units = ratio )
+        float32 _healthRatio{ 1.0f };
+        PROPERTY( DisplayName = "Mana Ratio", Min = 0.0, Max = 1.0, Units = ratio )
+        float32 _manaRatio{ 1.0f };
+        PROPERTY( DisplayName = "Satiety Ratio", Min = 0.0, Max = 1.0, Units = ratio )
+        float32 _satietyRatio{ 0.0f };
+        PROPERTY( DisplayName = "Gold" )
+        int32 _gold{ 0 };
+        PROPERTY( DisplayName = "Food" )
+        string _food{}; ///< 가방 맨 앞 음식의 이름과 든 수
+        PROPERTY( DisplayName = "Win Visibility" )
+        WidgetVisibility _winVisibility{ WidgetVisibility::Collapsed };
+        PROPERTY( DisplayName = "Lose Visibility" )
+        WidgetVisibility _loseVisibility{ WidgetVisibility::Collapsed };
     };
 } // namespace sw

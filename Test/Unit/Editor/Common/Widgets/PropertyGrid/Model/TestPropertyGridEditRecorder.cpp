@@ -12,16 +12,16 @@
 SW_TEST_FILE_BEGIN( TestPropertyGridEditRecorder )
 
 // PropertyGridEditRecorderTest — 인스펙터 프로퍼티 편집 구간(감사 E-7): 찍는 때는 모델의 첫 쓰기 직전이고, 단위는 (오브젝트 id, 컴포넌트 키, 프로퍼티 경로, 값 글)이다.
-// 구간 표(`PropertyEditSpanSet`)는 서비스를 모르므로 위젯 상태 · 쓰기 · 마감 차례를 그대로 몬다. 씬 밖 지역 매니저로 본다(되돌리기 스택 기록은 시나리오 `editor/undo_coverage` 의 길이다).
+// 구간 표(`PropertyEditTransactionSet`)는 서비스를 모르므로 위젯 상태 · 쓰기 · 마감 차례를 그대로 몬다. 씬 밖 지역 매니저로 본다(되돌리기 스택 기록은 시나리오 `editor/undo_coverage` 의 길이다).
 
 namespace
 {
     struct PropertyGridEditRecorderTestInternal
     {
         /** @brief 대상 하나(경로 @p pPath)의 구간입니다 — 구간 표의 차례만 본다. */
-        static sw::editor::PropertyEditSpan makeSpan( const utf8* pPath )
+        static sw::editor::PropertyEditTransaction makeSpan( const utf8* pPath )
         {
-            sw::editor::PropertyEditSpan span;
+            sw::editor::PropertyEditTransaction span;
             span._listTarget.push_back( sw::editor::PropertyEditTarget{ 1, 0 } );
             span._listPath.push_back( sw::string{ pPath } );
             span._listBefore.push_back( sw::string{ "0" } );
@@ -42,10 +42,10 @@ namespace
  */
 SW_TEST_CASE( PropertyGridEditRecorderTest, DeactivateWithoutEditDropsPending )
 {
-    sw::editor::PropertyEditSpanSet spans;
+    sw::editor::PropertyEditTransactionSet spans;
     spans.touch( 7 ); // 누른 프레임 — 쓰기가 없으니 구간도 없다
     SW_EXPECT_FALSE( spans.isHeld( 7 ) );
-    sw::vector<sw::editor::PropertyEditSpan> listClosed;
+    sw::vector<sw::editor::PropertyEditTransaction> listClosed;
     spans.collectClosed( listClosed );
     SW_EXPECT_TRUE( listClosed.empty() );
     SW_EXPECT_FALSE( spans.isHeld( 7 ) );
@@ -74,7 +74,7 @@ SW_TEST_CASE( PropertyGridEditRecorderTest, EditRecordsOnePropertyPerTarget )
         SW_DELEGATE_LAMBDA( sw::Delegate<void( sw::vector<sw::Component*>& )>, [&listComponent]( sw::vector<sw::Component*>& outList )
     { outList.insert( outList.end(), listComponent.begin(), listComponent.end() ); } );
 
-    sw::editor::PropertyEditSpan span = sw::editor::PropertyEditSpan::captureProperty( pPrimary->getOwner(), pPrimary, *pProp, collect, "Edit Position" );
+    sw::editor::PropertyEditTransaction span = sw::editor::PropertyEditTransaction::captureProperty( pPrimary->getOwner(), pPrimary, *pProp, collect, "Edit Position" );
     SW_REQUIRE_EQUAL( span._listTarget.size(), size_t{ 3 } );
     SW_REQUIRE_EQUAL( span._listBefore.size(), size_t{ 3 } );
     SW_REQUIRE_EQUAL( span._listPath.size(), size_t{ 3 } );
@@ -88,12 +88,12 @@ SW_TEST_CASE( PropertyGridEditRecorderTest, EditRecordsOnePropertyPerTarget )
     }
 
     // 끌기: 첫 쓰기가 연 행(키 5)의 구간을 행이 활성인 프레임들이 잇고, 활성이 아닌(놓은) 프레임의 마감이 닫는다.
-    sw::editor::PropertyEditSpanSet spans;
+    sw::editor::PropertyEditTransactionSet spans;
     SW_EXPECT_FALSE( spans.isHeld( 5 ) );
     spans.open( 5, std::move( span ) ); // 첫 쓰기
     spans.touch( 5 );                   // 그 행을 그리는 동안 위젯이 활성이었다
     SW_EXPECT_TRUE( spans.isHeld( 5 ) );
-    sw::vector<sw::editor::PropertyEditSpan> listClosed;
+    sw::vector<sw::editor::PropertyEditTransaction> listClosed;
     spans.collectClosed( listClosed );
     SW_EXPECT_TRUE( listClosed.empty() );
     SW_EXPECT_TRUE( spans.isHeld( 5 ) ); // 끄는 프레임의 쓰기는 같은 구간을 잇는다
@@ -151,8 +151,8 @@ SW_TEST_CASE( PropertyGridEditRecorderTest, UndoRestoresValueThroughModelPath )
 SW_TEST_CASE( PropertyGridEditRecorderTest, OrphanedSpanClosesAtFrameEnd )
 {
     using Internal = PropertyGridEditRecorderTestInternal;
-    sw::editor::PropertyEditSpanSet          spans;
-    sw::vector<sw::editor::PropertyEditSpan> listClosed;
+    sw::editor::PropertyEditTransactionSet          spans;
+    sw::vector<sw::editor::PropertyEditTransaction> listClosed;
 
     spans.open( 9, Internal::makeSpan( "_value" ) );
     spans.touch( 9 );

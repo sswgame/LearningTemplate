@@ -1,4 +1,4 @@
-// GimmickDamageHealthTest — 장치 피해가 무기 · 근접과 같은 맞음 길(`CharacterRayHit::deliverHit` → `AbilitySystemComponent::receiveHit`)로 체력을 깎는다.
+// GimmickDamageHealthTest — 장치 피해가 무기 · 근접과 같은 맞음 길(`CharacterHitResult::deliverHit` → `AbilitySystemComponent::receiveHit`)로 체력을 깎는다.
 // 결함: 장치 피해가 트리거와 "game" 채널 이벤트에만 들어 가시 · 불 · 폭발 통이 캐릭터 체력에 닿지 않았다. (nogpu).
 #include "pch.h"
 
@@ -150,7 +150,7 @@ SW_TEST_CASE( GimmickDamageHealthTest, DestructibleStageMustNotBeNegative )
     GameObject*       pCover     = manager.createGameObject( hashed_string( "Cover" ) );
     Component*        pComponent = manager.addComponentByName( pCover, hashed_string( "DestructibleComponent" ) );
     SW_REQUIRE_NOT_NULL( pComponent );
-    const TypeInfo* pType = pComponent->findCachedTypeInfo();
+    const TypeInfo* pType = pComponent->getCachedTypeInfo();
     SW_REQUIRE_NOT_NULL( pType );
     const PropertyInfo* pStage = pType->findProperty( "_stage" );
     SW_REQUIRE_NOT_NULL( pStage );

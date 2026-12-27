@@ -30,10 +30,7 @@ namespace sw
         BagFull,    ///< 줍는 것을 가방이 받지 않았다
         OutOfRange, ///< 시작 자리에서 `_leashRadius` 밖으로 나갔다
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class AutoHuntComponent
      * @brief 켜져 있는 동안 디렉터가 플레이어 폰을 자동 전투 AI 에 빙의시키고, 그 AI 가 감각을 낼 때 `updateHunt` 를 부릅니다. 판단(대상 · 스킬 · 물약 · 줍기의 우선순위)은 AI 의 행동 트리 데이터입니다.

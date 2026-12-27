@@ -21,12 +21,12 @@ namespace
         static constexpr uint32 kSampleCount = 20000;
         static constexpr uint32 kSeed        = 0x7F4A7C15u;
         /** @brief 방향 오차 상한(라디안 ≈ 단위 벡터 사이의 거리)입니다. 좌표 한 칸이 2/65535 라 실제 최대는 이보다 한참 작습니다. */
-        static constexpr float32 kMaxAngleError = 1.0e-4f;
+        static constexpr float32 kMaxAngleError = MathUtil::kLooseEpsilon;
 
         /** @brief 인코딩했다 푼 방향이 원래 방향에서 벗어난 정도(두 단위 벡터 사이의 거리 ≈ 작은 각도)입니다. */
         static float32 measureError( const float3& direction )
         {
-            const float3 unit    = direction.normalize();
+            const float3 unit    = direction.normalized();
             const float3 decoded = OctahedralNormal::fromNormal( unit ).toNormal();
             return ( decoded - unit ).getLength();
         }
@@ -53,7 +53,7 @@ namespace
                 normal._x = foldedX;
                 normal._y = foldedY;
             }
-            return normal.normalize();
+            return normal.normalized();
         }
     };
 } // namespace
@@ -137,7 +137,7 @@ SW_TEST_CASE( OctahedralNormalTest, RandomDirectionsStayWithinTheErrorLimit )
         const float32 height     = sw::DeterministicRandom32::toUnit24( state ) * 2.0f - 1.0f;
         state                    = sw::DeterministicRandom32::step( state );
         const float32    azimuth = sw::DeterministicRandom32::toUnit24( state ) * sw::MathUtil::kTwoPi;
-        const float32    radius  = std::sqrt( 1.0f - height * height );
+        const float32    radius  = MathUtil::sqrt( 1.0f - height * height );
         const sw::float3 direction{ radius * sw::MathUtil::cos( azimuth ), radius * sw::MathUtil::sin( azimuth ), height };
         worstError  = sw::MathUtil::max( worstError, OctahedralNormalTestInternal::measureError( direction ) );
         worstLength = sw::MathUtil::max( worstLength, sw::MathUtil::abs( sw::OctahedralNormal::fromNormal( direction ).toNormal().getLength() - 1.0f ) );
@@ -179,7 +179,7 @@ SW_TEST_CASE( OctahedralNormalTest, DecodeMatchesShaderFormula )
  */
 SW_TEST_CASE( OctahedralNormalTest, ShaderPairHasSameFormula )
 {
-    const string text = test::EngineShaderText::read( "octahedral.hlsli" );
+    const string text = test::EngineShaderText::read( "common/octahedral.hlsli" );
     SW_REQUIRE_FALSE( text.empty() );
     const utf8* const arrLine[] = {
         "float3( coordinate, 1.0f - abs( coordinate.x ) - abs( coordinate.y ) )",

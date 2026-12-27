@@ -25,10 +25,7 @@ namespace sw
         uint8   _bBold{ SW_FALSE };        ///< 굵게입니다.
         uint8   _bItalic{ SW_FALSE };      ///< 기울임
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 파싱 결과입니다. */
     struct SW_API RichTextParseResult
     {
@@ -41,10 +38,7 @@ namespace sw
         /** @brief 표기를 빼고 구간을 만듭니다. @p outResult 는 앞을 비우고 채웁니다. 문제가 있으면 문제마다 경고 한 줄입니다. */
         static void parse( string_view markup, RichTextParseResult& outResult );
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 액션 이름에서 지금 입력 장치의 글리프 텍스트(`[ E ]`)를 구하는 함수입니다(`RichTextParser::expandActionTags`). 텍스트 계층은 입력을 모르므로 UI 가 넘깁니다. */
     using RichTextActionGlyphResolver = Delegate<string( string_view )>;
 

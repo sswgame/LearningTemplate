@@ -29,7 +29,7 @@ namespace sw
         SetPieces,       ///< 세트 조각을 `pieces` 개 이상 끼고 있다(`setPieces`)
         EquippedTag,     ///< 다른 슬롯의 장비 하나가 태그(하위 태그 포함)를 가지고 있다
         CharacterTag,    ///< 캐릭터가 태그(하위 태그 포함)를 가지고 있다
-        BodyShape        ///< 캐릭터의 체형이 목록에 있는 것 중 하나다
+        BodyShape,       ///< 캐릭터의 체형이 목록에 있는 것 중 하나다
     };
 
     /** @brief 장착 조건이 깨질 때(세트 한 조각을 벗거나 태그를 잃을 때)의 처리 방식입니다. 아이템마다 데이터로 고릅니다. */
@@ -38,12 +38,12 @@ namespace sw
     {
         UnequipTogether = 0, ///< 함께 벗는다(벗은 것은 호출한 쪽에 돌려준다)
         KeepHidden,          ///< 낀 채로 둔다. 외형에서 숨기고, 능력치와 다른 조건에서는 세지 않는다
-        RefuseUnequip        ///< 조건을 깨뜨리는 벗기와 바꿔 끼기를 거부한다. 캐릭터 쪽 변화로 깨지면 숨김으로 둔다
+        RefuseUnequip,       ///< 조건을 깨뜨리는 벗기와 바꿔 끼기를 거부한다. 캐릭터 쪽 변화로 깨지면 숨김으로 둔다
     };
 
     /** @brief `setPieces(id, n)` 의 칸입니다. */
     REFLECT()
-    struct SW_GAME_API EquipmentSetPiecesArgs
+    struct SW_GAME_API EquipmentSetPiecesParams
     {
         REFLECT_BODY();
 
@@ -77,12 +77,9 @@ namespace sw
          * @details 간선은 "A 의 조건을 B 가 채울 수 있다" 는 뜻이다. A 가 요구하는 세트의 조각이나 A 가 요구하는 태그를 가진 아이템이 B 가 된다.
          *          조건이 없는 아이템은 경로를 연결하지 않는다. 그냥 끼면 되기 때문이다. 자기 자신으로 가는 간선은 세지 않는다. 조건은 자기를 낀 상태로 판정하기 때문이다.
          */
-        [[nodiscard]] static bool findConditionCycle( const ItemCatalog& catalog, const IEquipmentSetLookup* pSetLookup, vector<hashed_string>& outListCycle );
+        [[nodiscard]] static bool tryGetConditionCycle( const ItemCatalog& catalog, const IEquipmentSetLookup* pSetLookup, vector<hashed_string>& outListCycle );
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 장착 조건이 참조하는 캐릭터 쪽 정보입니다. 캐릭터(장비의 주인)가 들고 장비가 빌려 봅니다. 바꾸면 `Equipment::settleCharacterChange` 를 부릅니다. */
     struct EquipmentCharacterContext
     {
@@ -90,10 +87,7 @@ namespace sw
         hashed_string _bodyShape{}; ///< 체형 id(`BodyShape` 조건)
         hashed_string _bodyType{};  ///< 몸 종류(성별, 종족). 세트의 몸 변형을 고르는 데 쓴다
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 세트 조각을 몇 개 끼고 있는지 나타냅니다. */
     struct EquipmentSetProgress
     {
@@ -102,20 +96,14 @@ namespace sw
 
         bool isComplete() const { return _totalCount > 0 && _equippedCount >= _totalCount; }
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 낀 장비가 주는 지속 이펙트 하나입니다. 같은 이펙트를 두 곳에서 받으면 둘 다 걸린다. */
     struct EquipmentWornEffect
     {
         hashed_string _effectID{};
-        hashed_string _source{}; ///< 어디서 왔는지 — 슬롯("Head"), 끼운 칸("MainHand/0"), 세트("set:Knight/2")
+        hashed_string _source{}; ///< 어디서 왔는지 — 슬롯("Head"), 끼운 칸("MainHand/0"), 세트("set:Knight/2"), 태그 수("tag:Engraving.Flame/2")
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class IEquipmentSetLookup
      * @brief 장비 세트의 조각 정보를 `Equipment` 에 넘기는 인터페이스입니다. 세트 데이터는 외형 쪽(`EquipmentSetCatalog`)에 있고, 장착 규칙은 그 데이터를 참조만 합니다.
@@ -137,7 +125,10 @@ namespace sw
         virtual void collectSetItems( const hashed_string& setID, vector<hashed_string>& outListItemID ) const = 0;
         /** @brief 두 아이템을 함께 낄 수 없는 조합(`<Exclusive>`)인지입니다. */
         virtual bool isExclusive( const hashed_string& itemA, const hashed_string& itemB ) const = 0;
-        /** @brief 낀 조각 수가 채운 세트 효과(`<Bonus>`)를 모두 추가합니다. 숨김 슬롯은 세지 않습니다. */
-        virtual void collectBonusEffects( const vector<EquipmentSlot>& listSlot, const hashed_string& bodyType, vector<EquipmentWornEffect>& outListEffect ) const = 0;
+        /**
+         * @brief 낀 조각 수가 채운 세트 효과와, 낀 장비의 태그 수가 채운 태그 수 효과(`<Bonus>`)를 모두 추가합니다. 숨김 슬롯은 세지 않습니다.
+         * @param catalog 낀 아이템의 태그를 읽을 아이템 카탈로그입니다(세트는 아이템 id 만 알고 태그는 아이템 정의에 있다).
+         */
+        virtual void collectBonusEffects( const vector<EquipmentSlot>& listSlot, const hashed_string& bodyType, const ItemCatalog& catalog, vector<EquipmentWornEffect>& outListEffect ) const = 0;
     };
 } // namespace sw

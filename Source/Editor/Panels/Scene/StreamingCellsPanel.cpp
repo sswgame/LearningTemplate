@@ -14,7 +14,8 @@
 
 #include "Editor/Common/Config/EditorIconGlyphTable.h"
 #include "Editor/Common/GUI/Panel/EditorPanel.h"
-#include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"
+#include "Editor/Common/GUI/Panel/EditorPanelCollectionSubsystem.h"
+#include "Editor/Common/GUI/Panel/EditorPanelWatch.h"
 #include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
 #include "Editor/Common/Input/EditorAutomationInput.h"
 #include "Editor/Common/Widgets/EditorVirtualList.h"
@@ -39,6 +40,8 @@ namespace sw::editor
         StreamingCellsPanel();
 
         const utf8* getPanelTitle() const override { return "Streaming Cells"; }
+        /** @brief 마지막으로 그린 셀 줄 수입니다(나눠 보기 전에는 0). */
+        size_t getCellRowCount() const { return _viewState._listCell.size(); }
 
     protected:
         void drawContent() override;
@@ -55,6 +58,8 @@ namespace sw::editor
     };
 
     SW_EDITOR_PANEL( StreamingCellsPanel, StreamingCellsPanel::kPanelID, EditorPanelCategory::Tool, StreamingCells );
+    SW_AUTOMATION_PANEL_WATCH( editorWorldCellRows, "Editor.WorldCellRows", "Cell rows the Streaming Cells panel lists (0 before Preview Split; fails while the panel is closed)", StreamingCellsPanel, &StreamingCellsPanel::getCellRowCount,
+                               Simulation );
 
     StreamingCellsPanel::StreamingCellsPanel()
         : EditorPanel( EditorPanelOpenState::Closed ) // 필요할 때 여는 도구라 닫힌 채 시작한다
@@ -70,12 +75,12 @@ namespace sw::editor
         {
             case StreamingCellsContent::NoActiveScene:
             {
-                EditorWidgets::drawEmptyHint( SW_LOCKEY( "EdCommon", "NoActiveScene" ) );
+                drawEmptyState( SW_LOCKEY( "EdCommon", "NoActiveScene" ) );
                 return;
             }
             case StreamingCellsContent::NotStreaming:
             {
-                EditorWidgets::drawEmptyHint( SW_LOCKEY( "EditorStreamingCells", "NotStreaming" ) );
+                drawEmptyState( SW_LOCKEY( "EditorStreamingCells", "NotStreaming" ) );
                 return;
             }
             case StreamingCellsContent::CookedScene:
@@ -93,9 +98,9 @@ namespace sw::editor
             }
         }
 
-        if ( EditorWidgets::drawButton( { EditorButtonShape::Text, EditorThemeUtil::makeIconLabel( SW_EDITOR_ICON( "Refresh" ), SW_LOCKEY( "EdButton", "PreviewSplit" ), "Preview Split" ) } ) )
+        if ( EditorWidgets::drawButton( { EditorButtonKind::Text, EditorThemeUtil::makeIconLabel( SW_EDITOR_ICON( "Refresh" ), SW_LOCKEY( "EdButton", "PreviewSplit" ), "Preview Split" ) } ) )
             (void)_viewModel.refreshPreview(); // 나누지 못한 이유는 쿠커가 로그에 남긴다 — 결과는 다음 프레임 gather 가 모은다
-        EditorAutomationMarks::record( "streamingCells.preview" );
+        EditorAutomationTags::record( "streamingCells.preview" );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorStreamingCells", "PreviewTip" ) );
         ImGui::SameLine();
         ImGui::TextDisabled( "%s", SW_LOCKEYFORMAT( "EdFormat", "CellMRadiusM", TextArgumentList().addDecimal( "cellSize", static_cast<float64>( _viewState._cellSize ), 1 ).addDecimal( "loadingRadius", static_cast<float64>( _viewState._loadingRadius ), 1 ).addDecimal( "unloadMargin", static_cast<float64>( _viewState._unloadMargin ), 1 ).addInteger( "maxCellLoadsPerFrame", static_cast<int64>( _viewState._maxCellLoadsPerFrame ) ) ).c_str() );
@@ -121,7 +126,7 @@ namespace sw::editor
         ImGui::TextColored( EditorColorUtil::toImVec4( SW_THEME_COLOR( "Signal", "Error" ) ), "%s %u", SW_LOCKEY( "EditorStreamingCells", "ViolationHeader" ),
                             static_cast<uint32>( _viewState._listViolation.size() ) );
         constexpr ImGuiTableFlags kTableFlags = ImGuiTableFlags_Borders | ImGuiTableFlags_NoBordersInBody | ImGuiTableFlags_RowBg | ImGuiTableFlags_Resizable | ImGuiTableFlags_ScrollY; // 줄 전체가 고르기다 — 몸의 칸 경계가 누름을 먹지 않게 칸 폭은 머리에서만 끈다
-        const EditorTableScope    table       = EditorWidgets::beginHeaderTable( "##world_cell_violations", { EditorTableColumn::stretch( "Object", 1.0f ), EditorTableColumn::stretch( "Refers to (another cell)", 1.0f ) },
+        const ScopedEditorTable   table       = EditorWidgets::beginHeaderTable( "##world_cell_violations", { EditorTableColumn::stretch( "Object", 1.0f ), EditorTableColumn::stretch( "Refers to (another cell)", 1.0f ) },
                                                                                  kTableFlags, EditorSize::fill() );
         if ( table.isOpen() == false )
             return;
@@ -132,7 +137,7 @@ namespace sw::editor
             {
                 const uint32                     rowIndex  = static_cast<uint32>( rowPosition );
                 const StreamingCellViolationRow& violation = _viewState._listViolation[rowIndex];
-                const EditorIDScope              idScope( rowPosition );
+                const ScopedEditorID             idScope( rowPosition );
                 ImGui::TableNextRow();
                 ImGui::TableSetColumnIndex( 0 );
                 if ( EditorWidgets::drawSelectable( { violation._fromName.c_str(), false, EditorSelectableFlags::SpanAllColumns } ) )
@@ -146,18 +151,18 @@ namespace sw::editor
 
     void StreamingCellsPanel::drawCells()
     {
-        if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdText", "AlwaysLoaded" ) } ) )
+        if ( EditorWidgets::drawButton( { EditorButtonKind::SmallText, SW_LOCKEY( "EdText", "AlwaysLoaded" ) } ) )
             _viewModel.selectAlwaysLoadedObjects();
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorStreamingCells", "AlwaysLoadedTip" ) );
         ImGui::SameLine();
-        ImGui::TextUnformatted( SW_LOCKEYFORMAT( "EdFormat", "SceneObjectsCells", TextArgumentList().addInteger( "alwaysLoadedIDCount", static_cast<int64>( _viewState._alwaysLoadedCount ) ).addInteger( "cellCount", static_cast<int64>( _viewState._listCell.size() ) ) ).c_str() );
+        ImGui::TextUnformatted( SW_LOCKEYFORMAT( "EdFormat", "GameObjectsCells", TextArgumentList().addInteger( "alwaysLoadedIDCount", static_cast<int64>( _viewState._alwaysLoadedCount ) ).addInteger( "cellCount", static_cast<int64>( _viewState._listCell.size() ) ) ).c_str() );
         if ( _viewState._bHasGameCamera == SW_FALSE )
             EditorWidgets::drawEmptyHint( SW_LOCKEY( "EditorStreamingCells", "NoGameCamera" ) );
 
         constexpr ImGuiTableFlags kTableFlags =
             ImGuiTableFlags_Borders | ImGuiTableFlags_NoBordersInBody | ImGuiTableFlags_RowBg | ImGuiTableFlags_Resizable | ImGuiTableFlags_ScrollY | ImGuiTableFlags_SizingStretchProp; // 줄 전체가 고르기다 — 몸의 칸 경계가 누름을 먹지 않게 칸 폭은 머리에서만 끈다
-        const EditorTableScope table = EditorWidgets::beginHeaderTable( "##world_cells", { EditorTableColumn::stretch( "Cell (x, z)", 1.0f ), EditorTableColumn::stretch( "Entities", 0.6f ), EditorTableColumn::stretch( "From game camera", 0.8f ) },
-                                                                        kTableFlags, EditorSize::fill() );
+        const ScopedEditorTable table = EditorWidgets::beginHeaderTable( "##world_cells", { EditorTableColumn::stretch( "Cell (x, z)", 1.0f ), EditorTableColumn::stretch( "Entities", 0.6f ), EditorTableColumn::stretch( "From game camera", 0.8f ) },
+                                                                         kTableFlags, EditorSize::fill() );
         if ( table.isOpen() == false )
             return;
         EditorVirtualList virtualList( static_cast<int32>( _viewState._listCell.size() ) ); // 셀은 월드 넓이의 제곱으로 는다 — 보이는 줄만 그린다
@@ -167,14 +172,14 @@ namespace sw::editor
             {
                 const uint32            rowIndex = static_cast<uint32>( rowPosition );
                 const StreamingCellRow& cell     = _viewState._listCell[rowIndex];
-                const EditorIDScope     idScope( rowPosition );
+                const ScopedEditorID    idScope( rowPosition );
                 ImGui::TableNextRow();
                 ImGui::TableSetColumnIndex( 0 );
                 fixed_string<constant::buffer::kMax64> label;
                 formatstring( label, "%#, %#", cell._cellX, cell._cellZ );
                 if ( EditorWidgets::drawSelectable( { label.c_str(), false, EditorSelectableFlags::SpanAllColumns } ) )
                     _viewModel.selectCellObjects( rowIndex );
-                EditorAutomationMarks::recordFormat( "streamingCells.cell.%#", rowIndex );
+                EditorAutomationTags::recordFormat( "streamingCells.cell.%#", rowIndex );
                 ImGui::TableSetColumnIndex( 1 );
                 ImGui::Text( "%u", cell._objectCount );
                 ImGui::TableSetColumnIndex( 2 );

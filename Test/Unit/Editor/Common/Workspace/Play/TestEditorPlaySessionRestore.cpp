@@ -4,8 +4,10 @@
  */
 #include "pch.h"
 
+#include "Core/File/FileUtil.h"
 #include "Core/Subsystem/SubsystemCollection.h"
 
+#include "Editor/Common/Asset/AssetWriter.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Common/Workspace/EditorWorkspaceSubsystem.h"
 #include "Editor/Common/Workspace/Play/EditorPlaySessionSubsystem.h"
@@ -13,6 +15,7 @@
 
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
+#include "Engine/World/Object/Prefab/PrefabInstanceRegistrySubsystem.h"
 #include "Engine/World/Scene/Scene.h"
 #include "Engine/World/Scene/SceneSubsystem.h"
 
@@ -34,9 +37,9 @@ namespace
     {
         static constexpr const utf8* kSnapshotSaveField = "_pfnSnapshotSaveForTest";
 
-        static void setSnapshotSave( PlaySessionData& data, PlaySessionData::SnapshotSaveFunc pfnSave )
+        static void setSnapshotSave( PlaySessionData& data, PlaySessionData::SnapshotSaveFunction pfnSave )
         {
-            test::ReflectedFieldRead::edit<PlaySessionData::SnapshotSaveFunc>( data, kSnapshotSaveField ) = pfnSave;
+            test::ReflectedFieldRead::edit<PlaySessionData::SnapshotSaveFunction>( data, kSnapshotSaveField ) = pfnSave;
         }
     };
 
@@ -92,7 +95,7 @@ SW_TEST_CASE( EditorPlaySessionRestoreTest, StopCancelsTravelInFlight )
     PlaySessionData data;
     SW_REQUIRE_TRUE( EditorPlaySessionSubsystem::captureSnapshot( data ) );
     const uint64            generation = sceneManager.getSceneGeneration();
-    TaskFuture<SceneHandle> travel     = sceneManager.requestLoadFuture( test::ScopedScratchDomain::makeID( "next.scene.xml" ).str(), SceneLoadKind::Travel );
+    TaskFuture<SceneHandle> travel     = sceneManager.loadSceneAsync( test::ScopedScratchDomain::makeID( "next.scene.xml" ).str(), SceneLoadKind::Travel );
     SW_REQUIRE_TRUE( travel.isValid() );
     SW_REQUIRE_TRUE( sceneManager.isTransitioning() );
     EditorPlaySessionSubsystem::restoreSnapshot( data );
@@ -184,7 +187,7 @@ SW_TEST_CASE( EditorPlaySessionRestoreTest, SuspendedTravelFinishesAfterReload )
     SW_REQUIRE_NOT_NULL( EditorPlaySessionRestoreTestInternal::openEditScene( sceneManager ) );
     SW_REQUIRE_TRUE( sceneManager.saveActiveSceneCopy( domain.makeDiskPath( "next.scene.xml" ) ) );
     const string            nextID = test::ScopedScratchDomain::makeID( "next.scene.xml" ).str();
-    TaskFuture<SceneHandle> travel = sceneManager.requestLoadFuture( nextID, SceneLoadKind::Travel );
+    TaskFuture<SceneHandle> travel = sceneManager.loadSceneAsync( nextID, SceneLoadKind::Travel );
     SW_REQUIRE_TRUE( travel.isValid() );
 
     sceneManager.suspendPendingLoad();
@@ -204,6 +207,39 @@ SW_TEST_CASE( EditorPlaySessionRestoreTest, SuspendedTravelFinishesAfterReload )
     SW_EXPECT_TRUE( sceneManager.resolveScene( travel.get() ) == sceneManager.getActiveScene() );
 }
 
+/**
+ * @brief [EditorPlaySessionRestoreTest] 씬을 여는 동안(읽은 뒤 활성이 되기 전) 바깥이 쓴 씬 파일은 "밖에서 바뀜" 으로 남고, 맡긴 기준을 받은 다음 에디터 인스턴스도 같은 답을 낸다
+ * @details 결함: 활성이 된 뒤에 디스크를 재어 그 사이의 바깥 쓰기가 기준에 들었고, 다음 저장이 알리지 않고 덮었다.
+ */
+SW_TEST_CASE( EditorPlaySessionRestoreTest, AnOutsideWriteWhileOpeningASceneIsSeen )
+{
+    const test::ScopedScratchDomain domain;
+    SceneSubsystem                  sceneManager;
+    SubsystemCollection             scope;
+    SW_REQUIRE_TRUE( scope.registerBorrowed( &sceneManager ) );
+    const ScopedEditorScope scopedEditor( scope );
+    SW_REQUIRE_NOT_NULL( EditorPlaySessionRestoreTestInternal::openEditScene( sceneManager ) );
+    const AbsolutePath path = domain.makeDiskPath( "next.scene.xml" );
+    SW_REQUIRE_TRUE( sceneManager.saveActiveSceneCopy( path ) );
+
+    EditorSelectionSubsystem selection;
+    EditorWorkspaceSubsystem workspace{ selection, EditorPlaySessionRestoreTestInternal::kUndoLimit };
+    SW_REQUIRE_TRUE( workspace.initializeSubsystem() == SubsystemInitResult::Succeeded );
+    const TaskFuture<SceneHandle> opened = sceneManager.loadSceneAsync( test::ScopedScratchDomain::makeID( "next.scene.xml" ).str(), SceneLoadKind::Tool );
+    SW_REQUIRE_TRUE( opened.isValid() );
+    sceneManager.waitForPendingLoad();
+    SW_REQUIRE_TRUE( FileUtil::writeFile( path, "<Scene note=\"outside\"/>" ).has_value() );
+    sceneManager.updateTransitions();
+    SW_REQUIRE_TRUE( opened.isReady() );
+    workspace.acceptOpenedScene();
+    SW_EXPECT_TRUE( workspace.getSceneDocument().getWriter().isChangedOnDisk( path ) );
+
+    EditorSelectionSubsystem nextSelection;
+    EditorWorkspaceSubsystem nextWorkspace{ nextSelection, EditorPlaySessionRestoreTestInternal::kUndoLimit };
+    nextWorkspace.restoreSceneBaseline( workspace.getSceneBaselineHash() );
+    SW_EXPECT_TRUE( nextWorkspace.getSceneDocument().getWriter().isChangedOnDisk( path ) );
+}
+
 /** @brief [EditorPlaySessionRestoreTest] 플레이 중인 씬은 원본 파일에 쓰이지 않는다(사본은 쓴다) — 쓰면 플레이 상태가 레벨 파일을 덮는다 */
 SW_TEST_CASE( EditorPlaySessionRestoreTest, PlayingSceneIsNotWrittenToItsSource )
 {
@@ -212,11 +248,11 @@ SW_TEST_CASE( EditorPlaySessionRestoreTest, PlayingSceneIsNotWrittenToItsSource 
     SW_REQUIRE_NOT_NULL( EditorPlaySessionRestoreTestInternal::openEditScene( sceneManager ) );
     SW_REQUIRE_TRUE( sceneManager.saveActiveSceneAs( domain.makeDiskPath( "edit.scene.xml" ) ) );
 
-    sceneManager.setWorldPlaying( true );
+    sceneManager.setScenePlaying( true );
     SW_EXPECT_LOG( "SceneSubsystem.SceneSaveWhilePlaying" );
     SW_EXPECT_FALSE( sceneManager.saveActiveScene() );
     SW_EXPECT_TRUE( sceneManager.saveActiveSceneCopy( domain.makeDiskPath( "copy.scene.xml" ) ) );
-    sceneManager.setWorldPlaying( false );
+    sceneManager.setScenePlaying( false );
     SW_EXPECT_TRUE( sceneManager.saveActiveScene() );
 }
 
@@ -286,6 +322,39 @@ SW_TEST_CASE( EditorPlaySessionRestoreTest, LiveSelectionIgnoresDestroyedObjects
     selection.getSelectedObjects( listSelected );
     SW_EXPECT_TRUE( listSelected.empty() );
     SW_EXPECT_FALSE( selection.hasLiveSelectedObject() );
+}
+
+/** @brief [EditorPlaySessionRestoreTest] 놓인 프리팹 인스턴스와 중첩 부품이 나온 판은 Stop 뒤에도 남는다 — 잃으면 밖에서 바뀐 프리팹을 옛 인스턴스가 덮는지 가려낼 수 없다 */
+SW_TEST_CASE( EditorPlaySessionRestoreTest, PrefabVersionSurvivesRestore )
+{
+    SubsystemCollection scope;
+    SceneSubsystem      sceneManager;
+    SW_REQUIRE_TRUE( scope.registerBorrowed( &sceneManager ) );
+    const ScopedEditorScope scopedEditor( scope );
+    GameObject* const       pCrate = EditorPlaySessionRestoreTestInternal::openEditScene( sceneManager );
+    SW_REQUIRE_NOT_NULL( pCrate );
+    const uint64                     crateID  = pCrate->getObjectID();
+    Scene* const                     pScene   = sceneManager.getActiveScene();
+    GameObjectManager* const         pObjects = sceneManager.findActiveObjectManager();
+    PrefabInstanceRegistrySubsystem& prefabs  = pObjects->getSubsystem<PrefabInstanceRegistrySubsystem>();
+    GameObject* const                pLid     = pObjects->createGameObject( hashed_string( "Lid" ) );
+    SW_REQUIRE_NOT_NULL( pLid );
+    const uint64 lidID = pLid->getObjectID();
+    pScene->setGameObjectPrefabPath( crateID, "scratch/crate.prefab.xml", 77 );
+    prefabs.registerNestedPart( lidID, crateID, "scratch/lid.prefab.xml", "Lid", 88 );
+
+    PlaySessionData data;
+    SW_REQUIRE_TRUE( EditorPlaySessionSubsystem::captureSnapshot( data ) );
+    pScene->setGameObjectPrefabPath( crateID, "", 0 );
+    prefabs.registerNestedPart( lidID, crateID, "scratch/lid.prefab.xml", "Lid", 0 );
+    EditorPlaySessionSubsystem::restoreSnapshot( data );
+
+    const Scene::PlacedPrefab* const pPlaced = pScene->findGameObjectPrefab( crateID );
+    const PrefabNestedPart* const    pPart   = prefabs.findNestedPart( lidID );
+    SW_REQUIRE_NOT_NULL( pPlaced );
+    SW_REQUIRE_NOT_NULL( pPart );
+    SW_EXPECT_EQUAL( uint64{ 77 }, pPlaced->_sourceHash );
+    SW_EXPECT_EQUAL( uint64{ 88 }, pPart->_sourceHash );
 }
 
 SW_TEST_FILE_END()

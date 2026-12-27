@@ -14,8 +14,7 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Data/Serialization/Serializer/StateBytesTestUtil.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
-
-#include <cstring>
+#include "Unit/Game/Framework/Kits/Genre/Strategy/RealTimeStrategy/RTSTestWorld.h"
 
 SW_TEST_FILE_BEGIN( TestRTSSimulation )
 
@@ -27,19 +26,17 @@ namespace
     // RTSSimulation 의 PROPERTY( Transient ) 칸 이름
     constexpr const char* kFieldStepCount = "_stepCount";
 
-    sw::RTSStep getStepCount( const sw::RTSSimulation& world )
+    sw::RTSStepCount getStepCount( const sw::RTSSimulation& world )
     {
-        return sw::test::ReflectedFieldRead::readReference<sw::RTSStep>( world, kFieldStepCount );
+        return sw::test::ReflectedFieldRead::readReference<sw::RTSStepCount>( world, kFieldStepCount );
     }
 
-    constexpr const utf8* kUnitXML = R"(<RTSCatalog supplyMax="200">
-  <Rules fixedStep="0.05" minimumDamage="0.5" repathInterval="0.5" visionInterval="0.25" interactSlack="0.35" resourceSearchRadius="8" constructionStartRatio="0.1" underAttackCooldown="10" autoTargetLeashScale="1.5" productionQueueMax="5" flowFieldGroupSize="6" bucketSize="4" resources="Minerals,Gas"/>
+    constexpr const utf8* kUnitXML = R"(
   <Unit id="minerals" name="minerals" kind="Resource" resource="Minerals" amount="1500" footprint="1"/>
   <Unit id="command_center" name="command_center" kind="Building" hp="1500" armor="1" footprint="4" depot="true" provides="10" producedBy="worker" buildTime="75" sight="10" cost="Minerals:400"/>
   <Unit id="supply_depot" name="supply_depot" kind="Building" hp="500" armor="1" footprint="2" provides="8" producedBy="worker" buildTime="25" sight="6" cost="Minerals:100"/>
   <Unit id="worker" name="worker" hp="60" speed="2.8" radius="0.35" damage="5" range="0.2" cooldown="1.1" worker="true" producedBy="command_center" supply="1" buildTime="13" gatherTime="2.8" cargo="8" sight="7" cost="Minerals:50"/>
-  <Unit id="marine" name="marine" hp="40" speed="2.25" radius="0.35" damage="6" range="4" cooldown="0.86" targets="Ground,Air" producedBy="command_center" supply="1" buildTime="18" sight="7" cost="Minerals:50"/>
-</RTSCatalog>)";
+  <Unit id="marine" name="marine" hp="40" speed="2.25" radius="0.35" damage="6" range="4" cooldown="0.86" targets="Ground,Air" producedBy="command_center" supply="1" buildTime="18" sight="7" cost="Minerals:50"/>)";
 
     constexpr int32         kMapSize = 48;
     const sw::hashed_string kResourceMinerals{ "Minerals" };
@@ -125,10 +122,7 @@ namespace
                     if ( second == 20 )
                         (void)_world->issueGroupMove( _arrArmy[player], _world->findUnit( _arrDepot[1 - player] )->_position, true, true );
                 }
-                for ( int32 tick = 0; tick < 30; ++tick )
-                {
-                    (void)_world->update( sw::GameSeconds{ 1.0f / 30.0f }, 1.0f );
-                }
+                sw::test::RTSTestWorld::runTicks( *_world, 30 );
             }
         }
     };
@@ -176,7 +170,7 @@ namespace
         world.forEachUnit(
             [&]( const sw::RTSUnit& unit )
         {
-            digest.add( unit._id.packed() );
+            digest.add( unit._id.getPacked() );
             digest.add( unit._position._x );
             digest.add( unit._position._z );
             digest.add( unit._hp );
@@ -192,7 +186,7 @@ namespace
         world.queryUnits( sw::float3{ kMapSize * 0.5f, 0.0f, kMapSize * 0.5f }, 10.0f, listNear );
         for ( const sw::RTSUnitID& unitID : listNear )
         {
-            digest.add( unitID.packed() );
+            digest.add( unitID.getPacked() );
         }
         return digest._value;
     }
@@ -207,7 +201,7 @@ namespace
         sw::hashed_string             _orderBuildID{};
         sw::vector<uint32>            _listFreeSlot{};
         sw::int2                      _cell{ -1, -1 };
-        uint64                        _idPacked{ sw::RTSUnitID::make( 0, 1 ).packed() };
+        uint64                        _idPacked{ sw::RTSUnitID::make( 0, 1 ).getPacked() };
         uint32                        _generation{ 1 };
         float32                       _hp{ 40.0f };
         float32                       _buildProgress{ 1.0f };
@@ -246,7 +240,7 @@ namespace
             outArchive << sw::float3{};
             sw::StateIO::writeInt2( outArchive, cell );
             outArchive << idPacked;
-            for ( int32 linked = 0; linked < 5; ++linked )
+            for ( int32 linked = 0; linked < 4; ++linked )
             {
                 outArchive << static_cast<uint64>( 0 );
             }
@@ -337,7 +331,7 @@ namespace
 SW_TEST_CASE( RTSSimulationTest, ScriptedMatchDigestIsPinned )
 {
     sw::RTSCatalog catalog;
-    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kUnitXML, "RTSSimulationTest" ) );
+    SW_REQUIRE_TRUE( sw::test::RTSTestWorld::loadUnits( catalog, kUnitXML ) );
     ScriptedMatch match;
     SW_REQUIRE_TRUE( match.setUp( catalog ) );
     match.run( 0, 40 );
@@ -356,8 +350,8 @@ SW_TEST_CASE( RTSSimulationTest, ScriptedMatchDigestIsPinned )
     SW_EXPECT_TRUE( damagedCount > 0 );
     SW_EXPECT_TRUE( match._world->getBalance( 0, kResourceMinerals ) != 600 );
     SW_EXPECT_TRUE( 0 < exploredCount && exploredCount < kMapSize * kMapSize );
-    // 고정값은 Release(MSVC · Clang 같은 빌드 설정)에서 잡았다. 동작을 일부러 바꾼 커밋만 값을 다시 적는다(마지막: 생산 대기열 머리 유지 · 공격 이동 취소 · 발자국 순회 정리가 든 뒤 두 번 돌려 같은 값을 확인하고 다시 적었다).
-    SW_EXPECT_EQUAL( 4684021538399429980ull, digestMatch( match ) );
+    // 고정값은 Release(MSVC · Clang 같은 빌드 설정)에서 잡았다. 동작을 일부러 바꾼 커밋만 값을 다시 적는다(마지막: 대형 이동 · 태세 · 막힌 성벽 부수기 · 부동소수점 축약 끄기가 든 뒤 두 번 돌려 같은 값을 확인하고 다시 적었다).
+    SW_EXPECT_EQUAL( 5938110323951545524ull, digestMatch( match ) );
 }
 
 /**
@@ -367,7 +361,7 @@ SW_TEST_CASE( RTSSimulationTest, ScriptedMatchDigestIsPinned )
 SW_TEST_CASE( RTSSimulationTest, StateRoundTripContinuesTheSameMatch )
 {
     sw::RTSCatalog catalog;
-    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kUnitXML, "RTSSimulationTest" ) );
+    SW_REQUIRE_TRUE( sw::test::RTSTestWorld::loadUnits( catalog, kUnitXML ) );
     ScriptedMatch straight;
     SW_REQUIRE_TRUE( straight.setUp( catalog ) );
     straight.run( 0, 20 );
@@ -406,7 +400,7 @@ SW_TEST_CASE( RTSSimulationTest, StateRoundTripContinuesTheSameMatch )
 SW_TEST_CASE( RTSSimulationTest, ReadStateRefusesOutOfRangeIndices )
 {
     sw::RTSCatalog catalog;
-    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kUnitXML, "RTSSimulationTest" ) );
+    SW_REQUIRE_TRUE( sw::test::RTSTestWorld::loadUnits( catalog, kUnitXML ) );
     sw::RTSSimulation world( catalog, RTSFixture::kSize, RTSFixture::kSize );
     sw::Wallet wallet;
     SW_REQUIRE_EQUAL( 0, world.addPlayer( 0, wallet, sw::float3{} ) );
@@ -467,11 +461,11 @@ SW_TEST_CASE( RTSSimulationTest, ReadStateRefusesOutOfRangeIndices )
     SW_EXPECT_TRUE( freeDead.readInto( world ) ); // 죽어 비운 슬롯은 내줄 수 있다
 
     RTSFixture idElsewhere = valid;
-    idElsewhere._idPacked  = sw::RTSUnitID::make( 3, 1 ).packed();
+    idElsewhere._idPacked  = sw::RTSUnitID::make( 3, 1 ).getPacked();
     SW_EXPECT_FALSE( idElsewhere.readInto( world ) );
 
     RTSFixture idOldGeneration = valid;
-    idOldGeneration._idPacked  = sw::RTSUnitID::make( 0, 2 ).packed();
+    idOldGeneration._idPacked  = sw::RTSUnitID::make( 0, 2 ).getPacked();
     SW_EXPECT_FALSE( idOldGeneration.readInto( world ) );
 
     SW_EXPECT_TRUE( world.findUnit( unitID ) != nullptr );
@@ -520,7 +514,7 @@ namespace
 SW_TEST_CASE( RTSSimulationTest, LastTeamsFallingTogetherEndInDraw )
 {
     sw::RTSCatalog catalog;
-    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kUnitXML, "RTSSimulationTest" ) );
+    SW_REQUIRE_TRUE( sw::test::RTSTestWorld::loadUnits( catalog, kUnitXML ) );
     MutualDestruction first;
     MutualDestruction second;
     SW_REQUIRE_TRUE( first.setUp( catalog ) );
@@ -537,7 +531,7 @@ SW_TEST_CASE( RTSSimulationTest, LastTeamsFallingTogetherEndInDraw )
     first._world->writeState( firstBytes );
     second._world->writeState( secondBytes );
     SW_REQUIRE_EQUAL( firstBytes.getSize(), secondBytes.getSize() );
-    SW_EXPECT_TRUE( std::memcmp( firstBytes.getData(), secondBytes.getData(), firstBytes.getSize() ) == 0 );
+    SW_EXPECT_TRUE( sw::Memory::compare( firstBytes.getData(), secondBytes.getData(), firstBytes.getSize() ) == 0 );
 
     MutualDestruction restored;
     SW_REQUIRE_TRUE( restored.setUp( catalog ) );
@@ -553,7 +547,7 @@ SW_TEST_CASE( RTSSimulationTest, LastTeamsFallingTogetherEndInDraw )
 SW_TEST_CASE( RTSSimulationTest, ReadStateRefusesOutOfRangeValues )
 {
     sw::RTSCatalog catalog;
-    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kUnitXML, "RTSSimulationTest" ) );
+    SW_REQUIRE_TRUE( sw::test::RTSTestWorld::loadUnits( catalog, kUnitXML ) );
     sw::RTSSimulation world( catalog, RTSFixture::kSize, RTSFixture::kSize );
     sw::Wallet wallet;
     SW_REQUIRE_EQUAL( 0, world.addPlayer( 0, wallet, sw::float3{} ) );
@@ -653,10 +647,9 @@ SW_TEST_CASE( RTSSimulationTest, ReadStateRefusesOutOfRangeValues )
 SW_TEST_CASE( RTSSimulationTest, KillsPromoteUnitsAndRaiseDamage )
 {
     sw::RTSCatalog catalog;
-    SW_REQUIRE_TRUE( catalog.loadFromDetachedText(
-        R"(<RTSCatalog supplyMax="200"><Rules fixedStep="0.05" minimumDamage="0.5" repathInterval="0.5" visionInterval="0.25" interactSlack="0.35" resourceSearchRadius="8" constructionStartRatio="0.1" underAttackCooldown="10" autoTargetLeashScale="1.5" productionQueueMax="5" flowFieldGroupSize="6" bucketSize="4" resources="Minerals,Gas" veteranKills="2" veteranMaxRank="1" veteranDamageBonus="0.5"/>)"
-        R"(<Unit id="gunner" name="gunner" hp="200" speed="2" damage="100" range="5" cooldown="0.5" sight="8" cost="Minerals:50"/><Unit id="dummy" name="dummy" hp="50" speed="1" sight="2" cost="Minerals:50"/></RTSCatalog>)",
-        "RTSSimulationTest" ) );
+    SW_REQUIRE_TRUE( sw::test::RTSTestWorld::loadUnits(
+        catalog, R"(<Unit id="gunner" name="gunner" hp="200" speed="2" damage="100" range="5" cooldown="0.5" sight="8" cost="Minerals:50"/><Unit id="dummy" name="dummy" hp="50" speed="1" sight="2" cost="Minerals:50"/>)",
+        "Minerals,Gas", R"(veteranKills="2" veteranMaxRank="1" veteranDamageBonus="0.5")" ) );
     SW_EXPECT_EQUAL( int32( 0 ), catalog.getRules().computeVeteranRank( 1 ) );
     SW_EXPECT_EQUAL( int32( 1 ), catalog.getRules().computeVeteranRank( 9 ) ); // 최고 계급에서 멈춘다
 
@@ -670,10 +663,7 @@ SW_TEST_CASE( RTSSimulationTest, KillsPromoteUnitsAndRaiseDamage )
     const sw::RTSUnitID gunner = world->spawnUnit( sw::hashed_string( "gunner" ), 0, sw::float3{ 8.5f, 0.0f, 8.5f } );
     (void)world->spawnUnit( sw::hashed_string( "dummy" ), 1, sw::float3{ 11.5f, 0.0f, 8.5f } );
     (void)world->spawnUnit( sw::hashed_string( "dummy" ), 1, sw::float3{ 11.5f, 0.0f, 9.5f } );
-    for ( int32 tick = 0; tick < 300; ++tick )
-    {
-        (void)world->update( sw::GameSeconds{ 1.0f / 30.0f }, 1.0f );
-    }
+    sw::test::RTSTestWorld::runTicks( *world, 300 );
 
     const sw::RTSUnit* pGunner = world->findUnit( gunner );
     SW_REQUIRE_TRUE( pGunner != nullptr );
@@ -684,7 +674,7 @@ SW_TEST_CASE( RTSSimulationTest, KillsPromoteUnitsAndRaiseDamage )
 SW_TEST_CASE( RTSSimulationTest, SpeedScaleKeepsStepRatio )
 {
     sw::RTSCatalog catalog;
-    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kUnitXML, "RTSSimulationTest" ) );
+    SW_REQUIRE_TRUE( sw::test::RTSTestWorld::loadUnits( catalog, kUnitXML ) );
     sw::RTSSimulation world( catalog, kMapSize, kMapSize );
 
     float32 advanced = 0.0f;
@@ -700,6 +690,7 @@ SW_TEST_CASE( RTSSimulationTest, SpeedScaleKeepsStepRatio )
 /** @brief [RTSSimulationTest] 규칙(`<Rules>`) 없는 유닛 카탈로그는 로드가 실패하고, 칸이 빠진 규칙 줄도 거절된다 — 월드가 C++ 기본값으로 열리지 않는다(감사 K-4) */
 SW_TEST_CASE( RTSSimulationTest, CatalogWithoutRulesIsRefused )
 {
+    SW_EXPECT_LOG( "RTSCatalog.ResourceUnknown" );
     SW_EXPECT_LOG( "Xml.RequiredElementMissing" );
     SW_EXPECT_LOG( "XMLFields.RequiredFieldMissing" );
     sw::RTSCatalog bare;
@@ -712,7 +703,7 @@ SW_TEST_CASE( RTSSimulationTest, CatalogWithoutRulesIsRefused )
 SW_TEST_CASE( RTSSimulationTest, AttackMoveOrdersFightersAndRefusesBuildings )
 {
     sw::RTSCatalog catalog;
-    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kUnitXML, "RTSSimulationTest" ) );
+    SW_REQUIRE_TRUE( sw::test::RTSTestWorld::loadUnits( catalog, kUnitXML ) );
     ScriptedMatch match;
     SW_REQUIRE_TRUE( match.setUp( catalog ) );
     const sw::RTSUnitID marine = match._arrArmy[0][0];
@@ -740,7 +731,7 @@ SW_TEST_CASE( RTSSimulationTest, AttackMoveOrdersFightersAndRefusesBuildings )
 SW_TEST_CASE( RTSSimulationTest, CancelTrainRefundsTheLastQueuedUnit )
 {
     sw::RTSCatalog catalog;
-    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kUnitXML, "RTSSimulationTest" ) );
+    SW_REQUIRE_TRUE( sw::test::RTSTestWorld::loadUnits( catalog, kUnitXML ) );
     ScriptedMatch match;
     SW_REQUIRE_TRUE( match.setUp( catalog ) );
     const sw::RTSUnitID     depot    = match._arrDepot[0];
@@ -782,7 +773,7 @@ SW_TEST_CASE( RTSSimulationTest, CancelTrainRefundsTheLastQueuedUnit )
 SW_TEST_CASE( RTSSimulationTest, ProductionAcrossStorageGrowthKeepsHeldUnit )
 {
     sw::RTSCatalog catalog;
-    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kUnitXML, "RTSSimulationTest" ) );
+    SW_REQUIRE_TRUE( sw::test::RTSTestWorld::loadUnits( catalog, kUnitXML ) );
     sw::RTSSimulation world( catalog, kMapSize, kMapSize );
     sw::Wallet wallet;
     wallet.add( world.getSettings()._listResource.front(), 1000 );
@@ -833,7 +824,7 @@ SW_TEST_CASE( RTSSimulationTest, ProductionAcrossStorageGrowthKeepsHeldUnit )
 SW_TEST_CASE( RTSSimulationTest, BlockedSpawnKeepsFinishedUnitQueued )
 {
     sw::RTSCatalog catalog;
-    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kUnitXML, "RTSSimulationTest" ) );
+    SW_REQUIRE_TRUE( sw::test::RTSTestWorld::loadUnits( catalog, kUnitXML ) );
     sw::RTSSimulation world( catalog, kMapSize, kMapSize );
     // 본진 자리(4..7 칸)만 남기고 땅을 모두 막는다.
     constexpr int32 kDepotFirst = 4;
@@ -855,10 +846,7 @@ SW_TEST_CASE( RTSSimulationTest, BlockedSpawnKeepsFinishedUnitQueued )
     const sw::RTSUnit* pDepot = world.findUnit( depotID );
     SW_REQUIRE_NOT_NULL( pDepot );
 
-    for ( int32 step = 0; step < 400; ++step ) // 생산 18 초를 넘긴다
-    {
-        (void)world.update( sw::GameSeconds{ 0.05f }, 1.0f );
-    }
+    sw::test::RTSTestWorld::runTicks( world, 400, sw::GameSeconds{ 0.05f } ); // 생산 18 초를 넘긴다
     SW_EXPECT_EQUAL( 0, world.countUnits( 0, kMarine, false ) );
     SW_REQUIRE_EQUAL( size_t( 1 ), pDepot->_listProduction.size() );
     SW_EXPECT_TRUE( pDepot->_listProduction.front() == kMarine );
@@ -876,7 +864,7 @@ SW_TEST_CASE( RTSSimulationTest, BlockedSpawnKeepsFinishedUnitQueued )
 SW_TEST_CASE( RTSSimulationTest, WorldDeterminism )
 {
     sw::RTSCatalog catalog;
-    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kUnitXML, "RTSSimulationTest" ) );
+    SW_REQUIRE_TRUE( sw::test::RTSTestWorld::loadUnits( catalog, kUnitXML ) );
     constexpr int32 kStepCount = 120; // 한 걸음은 10 틱(1/3 초) — 저장은 60 걸음(20 초)
     constexpr int32 kSaveStep  = kStepCount / 2;
     const auto      setup      = [&catalog]( ScriptedMatch& match )
@@ -908,10 +896,7 @@ SW_TEST_CASE( RTSSimulationTest, WorldDeterminism )
             if ( stepIndex == kSaveStep + 30 )
                 (void)world.issueGroupMove( match._arrArmy[player], world.findUnit( match._arrDepot[1 - player] )->_position, true, true );
         }
-        for ( int32 tick = 0; tick < 10; ++tick )
-        {
-            (void)world.update( sw::GameSeconds{ 1.0f / 30.0f }, 1.0f );
-        }
+        sw::test::RTSTestWorld::runTicks( world, 10 );
     };
     SW_EXPECT_TRUE( sw::StateBytesTestUtil::isDeterministic<ScriptedMatch>( setup, step, kStepCount ) );
 }
@@ -921,8 +906,7 @@ SW_TEST_CASE( RTSSimulationTest, WorldDeterminism )
  */
 SW_TEST_CASE( RTSSimulationTest, ResearchAgesAndFactionsGateProduction )
 {
-    constexpr const utf8* kTechXML = R"(<RTSCatalog supplyMax="200">
-  <Rules fixedStep="0.05" minimumDamage="0.5" repathInterval="0.5" visionInterval="0.25" interactSlack="0.35" resourceSearchRadius="8" constructionStartRatio="0.1" underAttackCooldown="10" autoTargetLeashScale="1.5" productionQueueMax="5" flowFieldGroupSize="6" bucketSize="4" resources="Minerals,Gas"/>
+    constexpr const utf8* kTechXML = R"(
   <Unit id="hall" name="hall" kind="Building" hp="1000" footprint="3" provides="20" buildTime="10" producedBy="worker" cost="Minerals:50"/>
   <Unit id="marine" name="marine" hp="40" speed="2" damage="6" range="4" producedBy="hall" buildTime="1" supply="1" cost="Minerals:50"/>
   <Unit id="knight" name="knight" hp="80" speed="3" damage="10" producedBy="hall" buildTime="1" supply="1" requires="castle_age" cost="Minerals:50"/>
@@ -930,9 +914,9 @@ SW_TEST_CASE( RTSSimulationTest, ResearchAgesAndFactionsGateProduction )
   <Unit id="weapons" name="weapons" kind="Research" producedBy="hall" buildTime="2" damageBonus="2" armorBonus="1" affects="marine" cost="Minerals:100"/>
   <Unit id="castle_age" name="castle_age" kind="Research" producedBy="hall" buildTime="2" age="true" cost="Minerals:100"/>
   <Unit id="protoss" name="protoss" kind="Research" speedBonus="0.5" cost="Minerals:50"/>
-</RTSCatalog>)";
+  <Unit id="worker" name="worker" worker="true" hp="60" speed="2" cost="Minerals:50"/>)";
     sw::RTSCatalog        catalog;
-    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kTechXML, "RTSSimulationTest" ) );
+    SW_REQUIRE_TRUE( sw::test::RTSTestWorld::loadUnits( catalog, kTechXML ) );
     sw::optional<sw::RTSSimulation> world;
     SW_REQUIRE_TRUE( sw::RTSSimulation::tryEmplace( world, catalog, 32, 32 ) );
     sw::Wallet wallet;
@@ -948,10 +932,7 @@ SW_TEST_CASE( RTSSimulationTest, ResearchAgesAndFactionsGateProduction )
     SW_EXPECT_TRUE( world->train( hall, sw::hashed_string( "weapons" ) ) == sw::RTSCommandResult::Ok );
     SW_EXPECT_TRUE( world->train( hall, sw::hashed_string( "weapons" ) ) == sw::RTSCommandResult::CannotDo ); // 대기 중인 연구는 다시 못 넣는다
     SW_EXPECT_TRUE( world->train( hall, sw::hashed_string( "castle_age" ) ) == sw::RTSCommandResult::Ok );
-    for ( int32 tick = 0; tick < 300; ++tick )
-    {
-        (void)world->update( sw::GameSeconds{ 1.0f / 30.0f }, 1.0f );
-    }
+    sw::test::RTSTestWorld::runTicks( *world, 300 );
     SW_EXPECT_EQUAL( world->computeAge( player ), 1 );
     SW_EXPECT_NEAR( world->computeDamage( *world->findUnit( marine ) ), 8.0f, 0.001f );
     SW_EXPECT_NEAR( world->computeArmor( *world->findUnit( marine ) ), 1.0f, 0.001f );
@@ -964,14 +945,13 @@ SW_TEST_CASE( RTSSimulationTest, ResearchAgesAndFactionsGateProduction )
  */
 SW_TEST_CASE( RTSSimulationTest, PowerGatesSuperweaponCharge )
 {
-    constexpr const utf8* kSiloXML = R"(<RTSCatalog supplyMax="200">
-  <Rules fixedStep="0.05" minimumDamage="0.5" repathInterval="0.5" visionInterval="0.25" interactSlack="0.35" resourceSearchRadius="8" constructionStartRatio="0.1" underAttackCooldown="10" autoTargetLeashScale="1.5" productionQueueMax="5" flowFieldGroupSize="6" bucketSize="4" resources="Minerals,Gas"/>
+    constexpr const utf8* kSiloXML = R"(
   <Unit id="silo" name="silo" kind="Building" hp="800" footprint="2" power="-60" blastDamage="100" blastRadius="3" chargeTime="1" producedBy="worker" cost="Minerals:50"/>
   <Unit id="plant" name="plant" kind="Building" hp="500" footprint="2" power="100" producedBy="worker" cost="Minerals:50"/>
   <Unit id="marine" name="marine" hp="40" speed="2" producedBy="silo" cost="Minerals:50"/>
-</RTSCatalog>)";
+  <Unit id="worker" name="worker" worker="true" hp="60" speed="2" cost="Minerals:50"/>)";
     sw::RTSCatalog        catalog;
-    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kSiloXML, "RTSSimulationTest" ) );
+    SW_REQUIRE_TRUE( sw::test::RTSTestWorld::loadUnits( catalog, kSiloXML ) );
     sw::optional<sw::RTSSimulation> world;
     SW_REQUIRE_TRUE( sw::RTSSimulation::tryEmplace( world, catalog, 32, 32 ) );
     sw::Wallet          arrWallet[2];
@@ -980,18 +960,11 @@ SW_TEST_CASE( RTSSimulationTest, PowerGatesSuperweaponCharge )
     const sw::RTSUnitID silo  = world->spawnUnit( sw::hashed_string( "silo" ), owner, sw::float3{ 4.5f, 0.0f, 4.5f } );
     const sw::RTSUnitID foe   = world->spawnUnit( sw::hashed_string( "marine" ), enemy, sw::float3{ 25.0f, 0.0f, 25.0f } );
     SW_REQUIRE_TRUE( silo.isValid() && foe.isValid() );
-    const auto run = [&world]()
-    {
-        for ( int32 tick = 0; tick < 60; ++tick )
-        {
-            (void)world->update( sw::GameSeconds{ 1.0f / 30.0f }, 1.0f );
-        }
-    };
-    run();
+    sw::test::RTSTestWorld::runTicks( *world, 60 );
     SW_EXPECT_TRUE( world->isLowPower( owner ) );
     SW_EXPECT_TRUE( world->launchSuperweapon( silo, sw::float3{ 25.0f, 0.0f, 25.0f } ) == sw::RTSCommandResult::CannotDo );
     SW_REQUIRE_TRUE( world->spawnUnit( sw::hashed_string( "plant" ), owner, sw::float3{ 10.5f, 0.0f, 4.5f } ).isValid() );
-    run();
+    sw::test::RTSTestWorld::runTicks( *world, 60 );
     SW_EXPECT_TRUE( world->isLowPower( owner ) == false );
     SW_EXPECT_TRUE( world->launchSuperweapon( silo, sw::float3{ 25.0f, 0.0f, 25.0f } ) == sw::RTSCommandResult::Ok );
     SW_EXPECT_TRUE( world->findUnit( foe ) == nullptr );
@@ -1003,14 +976,13 @@ SW_TEST_CASE( RTSSimulationTest, PowerGatesSuperweaponCharge )
  */
 SW_TEST_CASE( RTSSimulationTest, PatrolFormationAndSingleHero )
 {
-    constexpr const utf8* kOrderXML = R"(<RTSCatalog supplyMax="200">
-  <Rules fixedStep="0.05" minimumDamage="0.5" repathInterval="0.5" visionInterval="0.25" interactSlack="0.35" resourceSearchRadius="8" constructionStartRatio="0.1" underAttackCooldown="10" autoTargetLeashScale="1.5" productionQueueMax="5" flowFieldGroupSize="6" bucketSize="4" resources="Minerals,Gas"/>
+    constexpr const utf8* kOrderXML = R"(
   <Unit id="hall" name="hall" kind="Building" hp="1000" footprint="3" provides="20" producedBy="worker" cost="Minerals:50"/>
   <Unit id="hero" name="hero" hero="true" hp="100" speed="4" producedBy="hall" buildTime="1" cost="Minerals:50"/>
   <Unit id="scout" name="scout" hp="40" speed="4" producedBy="hall" cost="Minerals:50"/>
-</RTSCatalog>)";
+  <Unit id="worker" name="worker" worker="true" hp="60" speed="2" cost="Minerals:50"/>)";
     sw::RTSCatalog        catalog;
-    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kOrderXML, "RTSSimulationTest" ) );
+    SW_REQUIRE_TRUE( sw::test::RTSTestWorld::loadUnits( catalog, kOrderXML ) );
     sw::optional<sw::RTSSimulation> world;
     SW_REQUIRE_TRUE( sw::RTSSimulation::tryEmplace( world, catalog, 32, 32 ) );
     sw::Wallet wallet;
@@ -1023,10 +995,7 @@ SW_TEST_CASE( RTSSimulationTest, PatrolFormationAndSingleHero )
     SW_EXPECT_TRUE( world->train( hall, sw::hashed_string( "hero" ) ) == sw::RTSCommandResult::Ok );
     SW_EXPECT_TRUE( world->train( hall, sw::hashed_string( "hero" ) ) == sw::RTSCommandResult::CannotDo );
     SW_REQUIRE_TRUE( world->issuePatrol( scout, sw::float3{ 12.5f, 0.0f, 4.5f } ) == sw::RTSCommandResult::Ok );
-    for ( int32 tick = 0; tick < 450; ++tick )
-    {
-        (void)world->update( sw::GameSeconds{ 1.0f / 30.0f }, 1.0f );
-    }
+    sw::test::RTSTestWorld::runTicks( *world, 450 );
     SW_EXPECT_TRUE( world->findUnit( scout )->isIdle() == false ); // 15 초 뒤에도 순찰은 끝나지 않는다
     (void)world->issueGroupMove( sw::vector<sw::RTSUnitID>{ scout, other }, sw::float3{ 10.5f, 0.0f, 12.5f }, false, false, true );
     const sw::float3 first  = world->findUnit( scout )->findOrder()->_target;
@@ -1039,8 +1008,7 @@ SW_TEST_CASE( RTSSimulationTest, PatrolFormationAndSingleHero )
  */
 SW_TEST_CASE( RTSSimulationTest, GarrisonTransportAndGate )
 {
-    constexpr const utf8* kHoldXML = R"(<RTSCatalog supplyMax="200">
-  <Rules fixedStep="0.05" minimumDamage="0.5" repathInterval="0.5" visionInterval="0.25" interactSlack="0.35" resourceSearchRadius="8" constructionStartRatio="0.1" underAttackCooldown="10" autoTargetLeashScale="1.5" productionQueueMax="5" flowFieldGroupSize="6" bucketSize="4" resources="Minerals,Gas"/>
+    constexpr const utf8* kHoldXML = R"(
   <Unit id="bunker" name="bunker" kind="Building" hp="300" footprint="2" garrison="1" producedBy="worker" cost="Minerals:50"/>
   <Unit id="apc" name="apc" hp="100" speed="3" garrison="2" producedBy="bunker" cost="Minerals:50"/>
   <Unit id="silo" name="silo" kind="Building" hp="800" footprint="2" blastDamage="1000" blastRadius="1" chargeTime="1" producedBy="worker" cost="Minerals:50"/>
@@ -1048,9 +1016,9 @@ SW_TEST_CASE( RTSSimulationTest, GarrisonTransportAndGate )
   <Unit id="dummy" name="dummy" hp="400" speed="1" producedBy="bunker" cost="Minerals:50"/>
   <Unit id="gate" name="gate" kind="Building" wall="true" gate="true" hp="600" footprint="2" producedBy="worker" cost="Minerals:50"/>
   <Unit id="wall" name="wall" kind="Building" wall="true" hp="400" footprint="1" producedBy="worker" cost="Minerals:50"/>
-</RTSCatalog>)";
+  <Unit id="worker" name="worker" worker="true" hp="60" speed="2" cost="Minerals:50"/>)";
     sw::RTSCatalog        catalog;
-    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kHoldXML, "RTSSimulationTest" ) );
+    SW_REQUIRE_TRUE( sw::test::RTSTestWorld::loadUnits( catalog, kHoldXML ) );
     sw::optional<sw::RTSSimulation> world;
     SW_REQUIRE_TRUE( sw::RTSSimulation::tryEmplace( world, catalog, 32, 32 ) );
     sw::Wallet  arrWallet[2];
@@ -1058,24 +1026,17 @@ SW_TEST_CASE( RTSSimulationTest, GarrisonTransportAndGate )
     const int32 enemy = world->addPlayer( 1, arrWallet[1], sw::float3{} );
     const auto  spawn = [&world]( const utf8* pID, int32 player, float32 x, float32 z )
     { return world->spawnUnit( sw::hashed_string( pID ), player, sw::float3{ x, 0.0f, z } ); };
-    const auto run = [&world]( int32 tickCount )
-    {
-        for ( int32 tick = 0; tick < tickCount; ++tick )
-        {
-            (void)world->update( sw::GameSeconds{ 1.0f / 30.0f }, 1.0f );
-        }
-    };
     const sw::RTSUnitID bunker = spawn( "bunker", owner, 4.5f, 4.5f );
     const sw::RTSUnitID marine = spawn( "marine", owner, 4.5f, 7.5f );
     const sw::RTSUnitID second = spawn( "marine", owner, 3.5f, 7.5f );
     SW_REQUIRE_TRUE( world->issueStance( second, sw::RTSStance::Passive ) == sw::RTSCommandResult::Ok ); // 밖의 해병은 쏘지 않는다
     SW_REQUIRE_TRUE( world->issueEnter( marine, bunker ) == sw::RTSCommandResult::Ok );
-    run( 90 );
+    sw::test::RTSTestWorld::runTicks( *world, 90 );
     SW_EXPECT_EQUAL( world->countPassengers( bunker ), 1 );
     SW_EXPECT_TRUE( world->issueEnter( second, bunker ) == sw::RTSCommandResult::CannotDo ); // 정원
     SW_EXPECT_TRUE( world->issueMove( marine, sw::float3{ 10.0f, 0.0f, 10.0f } ) == sw::RTSCommandResult::CannotDo );
     const sw::RTSUnitID foe = spawn( "dummy", enemy, 10.5f, 4.5f );
-    run( 60 );
+    sw::test::RTSTestWorld::runTicks( *world, 60 );
     SW_EXPECT_TRUE( world->findUnit( foe )->_hp <= 390.0f ); // 안에서 두 번 넘게 쐈다
 
     sw::optional<sw::RTSSimulation> restored;
@@ -1092,7 +1053,7 @@ SW_TEST_CASE( RTSSimulationTest, GarrisonTransportAndGate )
     const sw::RTSUnitID walker = spawn( "marine", owner, 21.0f, 21.0f );
     SW_EXPECT_TRUE( world->toggleGate( gate ) == sw::RTSCommandResult::CannotDo ); // 문 자리에 서 있다
     SW_REQUIRE_TRUE( world->issueMove( walker, sw::float3{ 26.0f, 0.0f, 21.0f } ) == sw::RTSCommandResult::Ok );
-    run( 120 );
+    sw::test::RTSTestWorld::runTicks( *world, 120 );
     SW_EXPECT_TRUE( world->toggleGate( gate ) == sw::RTSCommandResult::Ok );
     SW_EXPECT_EQUAL( world->unloadAll( bunker ), 1 );
     SW_EXPECT_TRUE( world->findUnit( marine )->isContained() == false );
@@ -1100,7 +1061,7 @@ SW_TEST_CASE( RTSSimulationTest, GarrisonTransportAndGate )
     const sw::RTSUnitID transport = spawn( "apc", owner, 12.5f, 12.5f );
     const sw::RTSUnitID silo = spawn( "silo", enemy, 26.5f, 4.5f );
     SW_REQUIRE_TRUE( world->issueEnter( second, transport ) == sw::RTSCommandResult::Ok );
-    run( 180 );
+    sw::test::RTSTestWorld::runTicks( *world, 180 );
     SW_REQUIRE_TRUE( world->countPassengers( transport ) == 1 );
     SW_REQUIRE_TRUE( world->launchSuperweapon( silo, world->findUnit( transport )->_position ) == sw::RTSCommandResult::Ok );
     SW_EXPECT_TRUE( world->findUnit( transport ) == nullptr );
@@ -1110,14 +1071,13 @@ SW_TEST_CASE( RTSSimulationTest, GarrisonTransportAndGate )
 /** @brief [RTSSimulationTest] 성벽에 막혀 닿지 못하는 목표를 고른 유닛은 벽을 부수고 들어간다. */
 SW_TEST_CASE( RTSSimulationTest, AttackersBreakTheBlockingWall )
 {
-    constexpr const utf8* kWallXML = R"(<RTSCatalog supplyMax="200">
-  <Rules fixedStep="0.05" minimumDamage="0.5" repathInterval="0.5" visionInterval="0.25" interactSlack="0.35" resourceSearchRadius="8" constructionStartRatio="0.1" underAttackCooldown="10" autoTargetLeashScale="1.5" productionQueueMax="5" flowFieldGroupSize="6" bucketSize="4" resources="Minerals"/>
+    constexpr const utf8* kWallXML = R"(
   <Unit id="hall" name="hall" kind="Building" hp="200" footprint="2" producedBy="worker" cost="Minerals:50"/>
   <Unit id="wall" name="wall" kind="Building" wall="true" hp="40" footprint="1" producedBy="worker" cost="Minerals:50"/>
   <Unit id="fighter" name="fighter" hp="400" speed="3" damage="20" range="1" cooldown="0.5" sight="10" producedBy="hall" cost="Minerals:50"/>
-</RTSCatalog>)";
+  <Unit id="worker" name="worker" worker="true" hp="60" speed="2" cost="Minerals:50"/>)";
     sw::RTSCatalog        catalog;
-    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kWallXML, "RTSSimulationTest" ) );
+    SW_REQUIRE_TRUE( sw::test::RTSTestWorld::loadUnits( catalog, kWallXML, "Minerals" ) );
     sw::optional<sw::RTSSimulation> world;
     SW_REQUIRE_TRUE( sw::RTSSimulation::tryEmplace( world, catalog, 16, 16 ) );
     sw::Wallet  arrWallet[2];
@@ -1130,10 +1090,7 @@ SW_TEST_CASE( RTSSimulationTest, AttackersBreakTheBlockingWall )
     const sw::RTSUnitID hall    = world->spawnUnit( sw::hashed_string( "hall" ), enemy, sw::float3{ 8.0f, 0.0f, 12.0f } );
     const sw::RTSUnitID fighter = world->spawnUnit( sw::hashed_string( "fighter" ), owner, sw::float3{ 8.5f, 0.0f, 4.5f } );
     SW_REQUIRE_TRUE( world->issueAttackMove( fighter, sw::float3{ 8.0f, 0.0f, 12.0f }, false ) == sw::RTSCommandResult::Ok );
-    for ( int32 tick = 0; tick < 900; ++tick )
-    {
-        (void)world->update( sw::GameSeconds{ 1.0f / 30.0f }, 1.0f );
-    }
+    sw::test::RTSTestWorld::runTicks( *world, 900 );
     const sw::RTSUnit* pHall = world->findUnit( hall );
     SW_EXPECT_TRUE( pHall == nullptr || pHall->_hp < 200.0f ); // 벽 너머까지 갔다
 }
@@ -1143,16 +1100,15 @@ SW_TEST_CASE( RTSSimulationTest, AttackersBreakTheBlockingWall )
  */
 SW_TEST_CASE( RTSSimulationTest, CaptureAndInfiltrate )
 {
-    constexpr const utf8* kSpyXML = R"(<RTSCatalog supplyMax="200">
-  <Rules fixedStep="0.05" minimumDamage="0.5" repathInterval="0.5" visionInterval="0.25" interactSlack="0.35" resourceSearchRadius="8" constructionStartRatio="0.1" underAttackCooldown="10" autoTargetLeashScale="1.5" productionQueueMax="5" flowFieldGroupSize="6" bucketSize="4" resources="Minerals,Gas" spyStealRatio="0.5" spyBlackoutDuration="2"/>
+    constexpr const utf8* kSpyXML = R"(
   <Unit id="hall" name="hall" kind="Building" hp="1000" footprint="2" depot="true" provides="20" producedBy="worker" cost="Minerals:50"/>
   <Unit id="plant" name="plant" kind="Building" hp="500" footprint="2" power="100" producedBy="worker" cost="Minerals:50"/>
   <Unit id="trooper" name="trooper" hp="40" speed="3" producedBy="hall" buildTime="30" supply="1" cost="Minerals:50"/>
   <Unit id="engineer" name="engineer" infantry="true" capturer="true" hp="40" speed="3" producedBy="hall" cost="Minerals:50"/>
   <Unit id="spy" name="spy" infantry="true" spy="true" hp="30" speed="3" producedBy="hall" cost="Minerals:50"/>
-</RTSCatalog>)";
+  <Unit id="worker" name="worker" worker="true" hp="60" speed="2" cost="Minerals:50"/>)";
     sw::RTSCatalog        catalog;
-    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kSpyXML, "RTSSimulationTest" ) );
+    SW_REQUIRE_TRUE( sw::test::RTSTestWorld::loadUnits( catalog, kSpyXML, "Minerals,Gas", R"(spyStealRatio="0.5" spyBlackoutDuration="2")" ) );
     sw::optional<sw::RTSSimulation> world;
     SW_REQUIRE_TRUE( sw::RTSSimulation::tryEmplace( world, catalog, 32, 32 ) );
     sw::Wallet arrWallet[2];
@@ -1161,13 +1117,6 @@ SW_TEST_CASE( RTSSimulationTest, CaptureAndInfiltrate )
     const int32 enemy = world->addPlayer( 1, arrWallet[1], sw::float3{} );
     const auto  spawn = [&world]( const utf8* pID, int32 player, float32 x, float32 z )
     { return world->spawnUnit( sw::hashed_string( pID ), player, sw::float3{ x, 0.0f, z } ); };
-    const auto run = [&world]( int32 tickCount )
-    {
-        for ( int32 tick = 0; tick < tickCount; ++tick )
-        {
-            (void)world->update( sw::GameSeconds{ 1.0f / 30.0f }, 1.0f );
-        }
-    };
     const sw::RTSUnitID hall  = spawn( "hall", enemy, 10.5f, 10.5f );
     const sw::RTSUnitID other = spawn( "hall", enemy, 20.5f, 10.5f );
     const sw::RTSUnitID plant = spawn( "plant", enemy, 10.5f, 20.5f );
@@ -1179,25 +1128,122 @@ SW_TEST_CASE( RTSSimulationTest, CaptureAndInfiltrate )
     (void)world->issueSmart( thief, sw::float3{ 11.5f, 0.0f, 11.5f }, hall, false );
     (void)world->issueSmart( plantSpy, sw::float3{ 11.5f, 0.0f, 21.5f }, plant, false );
     const int64 before = arrWallet[1].getBalance( world->getSettings()._listResource.front() );
-    run( 45 );
+    sw::test::RTSTestWorld::runTicks( *world, 45 );
     SW_EXPECT_EQUAL( world->findUnit( other )->_owner, owner );
     SW_EXPECT_TRUE( world->findUnit( other )->_listProduction.empty() );
     SW_EXPECT_TRUE( world->findUnit( engineer ) == nullptr );
     SW_EXPECT_EQUAL( arrWallet[0].getBalance( world->getSettings()._listResource.front() ), before / 2 );
     SW_EXPECT_TRUE( world->isLowPower( enemy ) );
-    run( 90 );
+    sw::test::RTSTestWorld::runTicks( *world, 90 );
     SW_EXPECT_TRUE( world->isLowPower( enemy ) == false );
+}
+
+/**
+ * @brief [RTSSimulationTest] 결함: 정제소를 빼앗긴 뒤에도 앞 주인의 일꾼이 거기서 계속 캐 가스를 벌었다. 이제 명령을 끝내고 대기열에 둔 채취도 하지 않는다
+ */
+SW_TEST_CASE( RTSSimulationTest, CapturedExtractorStopsFeedingThePreviousOwner )
+{
+    constexpr const utf8* kGasXML = R"(
+  <Unit id="hall" name="hall" kind="Building" hp="1000" footprint="2" depot="true" provides="20" producedBy="worker" cost="Minerals:50"/>
+  <Unit id="geyser" name="geyser" kind="Resource" resource="Gas" amount="2500" footprint="2" needsExtractor="true"/>
+  <Unit id="refinery" name="refinery" kind="Building" extractor="true" hp="500" footprint="2" producedBy="worker" cost="Minerals:50"/>
+  <Unit id="engineer" name="engineer" infantry="true" capturer="true" hp="40" speed="3" producedBy="hall" cost="Minerals:50"/>
+  <Unit id="worker" name="worker" worker="true" hp="60" speed="4" gatherTime="0.5" cargo="8" cost="Minerals:50"/>)";
+    sw::RTSCatalog        catalog;
+    SW_REQUIRE_TRUE( sw::test::RTSTestWorld::loadUnits( catalog, kGasXML ) );
+    sw::optional<sw::RTSSimulation> world;
+    SW_REQUIRE_TRUE( sw::RTSSimulation::tryEmplace( world, catalog, 32, 32 ) );
+    sw::Wallet  arrWallet[2];
+    const int32 raider = world->addPlayer( 0, arrWallet[0], sw::float3{} );
+    const int32 owner  = world->addPlayer( 1, arrWallet[1], sw::float3{} );
+    const auto  spawn  = [&world]( const utf8* pID, int32 player, float32 x, float32 z )
+    { return world->spawnUnit( sw::hashed_string( pID ), player, sw::float3{ x, 0.0f, z } ); };
+    const sw::hashed_string gas{ "Gas" };
+    SW_REQUIRE_TRUE( spawn( "hall", owner, 10.5f, 10.5f ).isValid() );
+    SW_REQUIRE_TRUE( spawn( "geyser", sw::RTSSimulation::kNoOwner, 15.5f, 10.5f ).isValid() );
+    const sw::RTSUnitID extractor = spawn( "refinery", owner, 15.5f, 10.5f );
+    const sw::RTSUnitID worker   = spawn( "worker", owner, 13.5f, 10.5f );
+    SW_REQUIRE_TRUE( extractor.isValid() );
+    SW_REQUIRE_TRUE( world->issueGather( worker, extractor ) == sw::RTSCommandResult::Ok );
+    SW_REQUIRE_TRUE( world->issueGather( worker, extractor, true ) == sw::RTSCommandResult::Ok );
+    sw::test::RTSTestWorld::runTicks( *world, 180 );
+    SW_REQUIRE_TRUE( arrWallet[1].getBalance( gas ) > 0 );
+
+    const sw::RTSUnitID engineer = spawn( "engineer", raider, 15.5f, 13.5f );
+    SW_REQUIRE_TRUE( world->issueEnter( engineer, extractor ) == sw::RTSCommandResult::Ok );
+    sw::test::RTSTestWorld::runTicks( *world, 60 );
+    SW_REQUIRE_TRUE( world->findUnit( extractor )->_owner == raider );
+    sw::test::RTSTestWorld::runTicks( *world, 120 ); // 빼앗기기 전에 실은 짐은 내려놓는다
+    const int64 balance = arrWallet[1].getBalance( gas );
+    sw::test::RTSTestWorld::runTicks( *world, 240 );
+    SW_EXPECT_EQUAL( balance, arrWallet[1].getBalance( gas ) );
+    SW_EXPECT_TRUE( world->findUnit( worker )->isIdle() );
+    SW_EXPECT_FALSE( world->findUnit( extractor )->_harvester.isValid() );
+}
+
+/** @brief [RTSSimulationTest] 자동 표적 찾기 간격을 적으면 유닛마다 제 차례의 걸음에만 둘레를 찾는다. 적지 않으면 걸음마다 찾는다 */
+SW_TEST_CASE( RTSSimulationTest, AutoTargetIntervalSpreadsTheSearch )
+{
+    constexpr const utf8* kGuardXML = R"(
+  <Unit id="guard" name="guard" hp="100" speed="2" damage="5" range="4" producedBy="guard" cost="Minerals:50"/>
+  <Unit id="dummy" name="dummy" hp="400" speed="1" producedBy="guard" cost="Minerals:50"/>)";
+    for ( const bool bInterval : { true, false } )
+    {
+        sw::RTSCatalog catalog;
+        SW_REQUIRE_TRUE( sw::test::RTSTestWorld::loadUnits( catalog, kGuardXML, "Minerals", bInterval ? R"(autoTargetInterval="0.5")" : "" ) );
+        sw::optional<sw::RTSSimulation> world;
+        SW_REQUIRE_TRUE( sw::RTSSimulation::tryEmplace( world, catalog, 16, 16 ) );
+        sw::Wallet          arrWallet[2];
+        const int32         owner = world->addPlayer( 0, arrWallet[0], sw::float3{} );
+        const int32         enemy = world->addPlayer( 1, arrWallet[1], sw::float3{} );
+        const sw::RTSUnitID guard = world->spawnUnit( sw::hashed_string( "guard" ), owner, sw::float3{ 4.5f, 0.0f, 4.5f } );
+        SW_REQUIRE_TRUE( world->spawnUnit( sw::hashed_string( "dummy" ), enemy, sw::float3{ 7.5f, 0.0f, 4.5f } ).isValid() );
+        SW_REQUIRE_EQUAL( uint32( 0 ), guard.index() );
+        const int32 expectedStep = bInterval ? 10 : 1; // 걸음 0.05 초, 슬롯 0 은 걸음 수가 10 의 배수일 때 찾는다
+        for ( int32 step = 1; step <= expectedStep; ++step )
+        {
+            SW_EXPECT_FALSE( world->findUnit( guard )->_attackTarget.isValid() );
+            world->stepOnce();
+        }
+        SW_EXPECT_TRUE( world->findUnit( guard )->_attackTarget.isValid() );
+    }
+}
+
+/** @brief [RTSSimulationTest] 자동 배치가 고른 자리는 건물 하나를 놓는 판정도 통과하고, 유닛이 서 있거나 문이 열린 칸을 피한다 */
+SW_TEST_CASE( RTSSimulationTest, BuildSiteAvoidsUnitsAndOpenGates )
+{
+    constexpr const utf8* kSiteXML = R"(
+  <Unit id="depot" name="depot" kind="Building" hp="500" footprint="2" producedBy="worker" cost="Minerals:50"/>
+  <Unit id="gate" name="gate" kind="Building" wall="true" gate="true" hp="600" footprint="2" producedBy="worker" cost="Minerals:50"/>
+  <Unit id="worker" name="worker" worker="true" hp="60" speed="2" cost="Minerals:50"/>)";
+    sw::RTSCatalog        catalog;
+    SW_REQUIRE_TRUE( sw::test::RTSTestWorld::loadUnits( catalog, kSiteXML ) );
+    sw::optional<sw::RTSSimulation> world;
+    SW_REQUIRE_TRUE( sw::RTSSimulation::tryEmplace( world, catalog, 24, 24 ) );
+    sw::Wallet              wallet;
+    const int32             owner = world->addPlayer( 0, wallet, sw::float3{} );
+    const sw::hashed_string depot{ "depot" };
+    const sw::RTSUnitID     gate = world->spawnUnit( sw::hashed_string( "gate" ), owner, sw::float3{ 12.5f, 0.0f, 12.5f } );
+    SW_REQUIRE_TRUE( world->toggleGate( gate ) == sw::RTSCommandResult::Ok );
+    for ( int32 x = 6; x < 20; x += 2 )
+    {
+        SW_REQUIRE_TRUE( world->spawnUnit( sw::hashed_string( "worker" ), owner, sw::float3{ static_cast<float32>( x ) + 0.5f, 0.0f, 10.5f } ).isValid() );
+    }
+    sw::int2 found{};
+    SW_REQUIRE_TRUE( world->tryGetBuildSite( depot, sw::float3{ 12.5f, 0.0f, 12.5f }, 0, 8, found ) );
+    SW_EXPECT_TRUE( world->canPlaceBuilding( depot, found ) );
+    SW_EXPECT_FALSE( world->canPlaceBuilding( depot, sw::int2{ 12, 12 } ) );
+    SW_EXPECT_FALSE( world->canPlaceBuilding( depot, sw::int2{ 6, 10 } ) );
 }
 
 /** @brief [RTSSimulationTest] 해상 유닛은 물에서만 다니고, 조선소는 물에 닿은 곳에만 지으며, 수송선은 뭍이 닿는 곳에서만 내려놓는다. */
 SW_TEST_CASE( RTSSimulationTest, NavalUnitsSailOnWater )
 {
     sw::RTSCatalog catalog;
-    SW_REQUIRE_TRUE( catalog.loadFromDetachedText(
-        R"(<RTSCatalog supplyMax="200"><Rules fixedStep="0.05" minimumDamage="0.5" repathInterval="0.5" visionInterval="0.25" interactSlack="0.35" resourceSearchRadius="8" constructionStartRatio="0.1" underAttackCooldown="10" autoTargetLeashScale="1.5" productionQueueMax="5" flowFieldGroupSize="6" bucketSize="4" resources="Minerals,Gas"/>)"
+    SW_REQUIRE_TRUE( sw::test::RTSTestWorld::loadUnits(
+        catalog,
         R"(<Unit id="shipyard" name="shipyard" kind="Building" hp="500" footprint="3" cost="Minerals:50"/><Unit id="gunboat" name="gunboat" naval="true" hp="100" speed="2.5" radius="0.4" producedBy="shipyard" sight="6" cost="Minerals:50"/>)"
-        R"(<Unit id="transport_ship" name="transport_ship" naval="true" garrison="4" hp="100" speed="2.5" radius="0.6" producedBy="shipyard" sight="6" cost="Minerals:50"/><Unit id="marine" name="marine" infantry="true" hp="40" speed="2.25" radius="0.35" sight="6" cost="Minerals:50"/></RTSCatalog>)",
-        "RTSSimulationTest" ) );
+        R"(<Unit id="transport_ship" name="transport_ship" naval="true" garrison="4" hp="100" speed="2.5" radius="0.6" producedBy="shipyard" sight="6" cost="Minerals:50"/><Unit id="marine" name="marine" infantry="true" hp="40" speed="2.25" radius="0.35" sight="6" cost="Minerals:50"/>)" ) );
     constexpr int32                   kSize = 32;
     sw::optional<sw::RTSSimulation>   world;
     SW_REQUIRE_TRUE( sw::RTSSimulation::tryEmplace( world, catalog, kSize, kSize ) );
@@ -1210,13 +1256,6 @@ SW_TEST_CASE( RTSSimulationTest, NavalUnitsSailOnWater )
     }
     sw::Wallet  wallet;
     const int32 owner = world->addPlayer( 0, wallet, sw::float3{} );
-    const auto  run   = [&world]( int32 steps )
-    {
-        for ( int32 step = 0; step < steps; ++step )
-        {
-            (void)world->update( sw::GameSeconds{ 0.05f }, 1.0f );
-        }
-    };
 
     SW_EXPECT_FALSE( world->canPlaceBuilding( sw::hashed_string( "shipyard" ), sw::int2{ 1, 20 } ) );
     SW_EXPECT_TRUE( world->canPlaceBuilding( sw::hashed_string( "shipyard" ), sw::int2{ 5, 4 } ) );
@@ -1225,19 +1264,19 @@ SW_TEST_CASE( RTSSimulationTest, NavalUnitsSailOnWater )
     SW_REQUIRE_TRUE( boat.isValid() );
     SW_EXPECT_TRUE( world->findUnit( boat )->_position._x >= 8.0f ); // 뭍에 놓으면 가까운 물로 옮긴다
     (void)world->issueMove( boat, sw::float3{ 28.5f, 0.0f, 20.5f }, false );
-    run( 200 );
+    sw::test::RTSTestWorld::runTicks( *world, 200, sw::GameSeconds{ 0.05f } );
     SW_EXPECT_TRUE( world->findUnit( boat )->_position._x < 24.0f ); // 뭍의 목표에는 물가까지만 간다
 
     const sw::RTSUnitID ship   = world->spawnUnit( sw::hashed_string( "transport_ship" ), owner, sw::float3{ 8.5f, 0.0f, 10.5f } );
     const sw::RTSUnitID marine = world->spawnUnit( sw::hashed_string( "marine" ), owner, sw::float3{ 6.5f, 0.0f, 10.5f } );
     SW_REQUIRE_TRUE( world->issueEnter( marine, ship, false ) == sw::RTSCommandResult::Ok );
-    run( 60 );
+    sw::test::RTSTestWorld::runTicks( *world, 60, sw::GameSeconds{ 0.05f } );
     SW_REQUIRE_TRUE( world->findUnit( marine )->isContained() );
     (void)world->issueMove( ship, sw::float3{ 15.5f, 0.0f, 10.5f }, false );
-    run( 100 );
+    sw::test::RTSTestWorld::runTicks( *world, 100, sw::GameSeconds{ 0.05f } );
     SW_EXPECT_EQUAL( world->unloadAll( ship ), 0 ); // 호수 가운데에서는 못 내린다
     (void)world->issueMove( ship, sw::float3{ 23.5f, 0.0f, 10.5f }, false );
-    run( 100 );
+    sw::test::RTSTestWorld::runTicks( *world, 100, sw::GameSeconds{ 0.05f } );
     SW_EXPECT_EQUAL( world->unloadAll( ship ), 1 );
     SW_EXPECT_TRUE( world->findUnit( marine )->_position._x >= 24.0f );
 }
@@ -1246,10 +1285,9 @@ SW_TEST_CASE( RTSSimulationTest, NavalUnitsSailOnWater )
 SW_TEST_CASE( RTSSimulationTest, ResourceListAndTrade )
 {
     sw::RTSCatalog catalog;
-    SW_REQUIRE_TRUE( catalog.loadFromDetachedText(
-        R"(<RTSCatalog supplyMax="200"><Rules fixedStep="0.05" minimumDamage="0.5" repathInterval="0.5" visionInterval="0.25" interactSlack="0.35" resourceSearchRadius="8" constructionStartRatio="0.1" underAttackCooldown="10" autoTargetLeashScale="1.5" productionQueueMax="5" flowFieldGroupSize="6" bucketSize="4" resources="Minerals,Gas,Crystal" tradeSellAmount="100" tradeBuyAmount="70"/>)"
-        R"(<Unit id="market" name="market" kind="Building" market="true" hp="500" footprint="2"/><Unit id="trooper" name="trooper" hp="40" speed="2" producedBy="market" cost="Minerals:50,Crystal:20"/></RTSCatalog>)",
-        "RTSSimulationTest" ) );
+    SW_REQUIRE_TRUE( sw::test::RTSTestWorld::loadUnits(
+        catalog, R"(<Unit id="market" name="market" kind="Building" market="true" hp="500" footprint="2"/><Unit id="trooper" name="trooper" hp="40" speed="2" producedBy="market" cost="Minerals:50,Crystal:20"/>)",
+        "Minerals,Gas,Crystal", R"(tradeSellAmount="100" tradeBuyAmount="70")" ) );
     sw::optional<sw::RTSSimulation> world;
     SW_REQUIRE_TRUE( sw::RTSSimulation::tryEmplace( world, catalog, 24, 24 ) );
     sw::Wallet              wallet;
@@ -1264,7 +1302,7 @@ SW_TEST_CASE( RTSSimulationTest, ResourceListAndTrade )
 
     sw::hashed_string sell;
     sw::hashed_string buy;
-    SW_REQUIRE_TRUE( world->tryFindTradeOffer( owner, sell, buy ) );
+    SW_REQUIRE_TRUE( world->tryGetTradeOffer( owner, sell, buy ) );
     SW_EXPECT_TRUE( sell == minerals );
     SW_EXPECT_TRUE( world->trade( market, minerals, crystal ) == sw::RTSCommandResult::Ok );
     SW_EXPECT_EQUAL( wallet.getBalance( minerals ), int64( 150 ) );

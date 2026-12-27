@@ -13,11 +13,10 @@
 #include "Foundation/Network/Message/NetMessageWriter.h"
 #include "Foundation/Network/Transport/NetEmulationTransport.h"
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Net/Network/NetBodyTestUtil.h"
 #include "Unit/Foundation/Network/Message/NetMessageWriterTestAccess.h"
 #include "Unit/Foundation/Network/LoopbackCluster.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
-
-#include <cstring>
 
 SW_TEST_FILE_BEGIN( TestNetLockstep )
 
@@ -42,6 +41,7 @@ namespace
         static int32 getPendingChecksumCount( const LockstepSession& session ) { return test::ReflectedFieldRead::readReference<KeyedRingBuffer<vector<int64>>>( session, kTickChecksumField ).getCount(); }
         static uint64 getRollbackCount( const RollbackSession& session ) { return test::ReflectedFieldRead::readReference<DevCounter>( session, kRollbackCountField ).get(); }
         static int32  getStallCount( const RollbackSession& session ) { return test::ReflectedFieldRead::read<int32>( session, kStallCountField ); }
+        static uint64 getCorrectionCount( const RollbackSession& session ) { return test::ReflectedFieldRead::readReference<DevCounter>( session, "_correctionCount" ).get(); }
 
         /** @brief 서버(포트 4000) + 클라이언트 @p clientCount(4001 부터)를 30 프레임 동안 연결하고, 그 뒤 모든 엔드포인트에 @p conditions 를 겁니다. */
         static void connectLockstepCluster( test::LoopbackCluster& cluster, int32 clientCount, const NetEmulationConditions& conditions )
@@ -77,10 +77,10 @@ namespace
             void              saveState( vector<uint8>& outStateBuffer ) override
             {
                 outStateBuffer.resize( sizeof( _arrPosition ) );
-                std::memcpy( outStateBuffer.data(), _arrPosition, sizeof( _arrPosition ) );
+                Memory::copy( outStateBuffer.data(), _arrPosition, sizeof( _arrPosition ) );
             }
 
-            void loadState( const vector<uint8>& stateBuffer ) override { std::memcpy( _arrPosition, stateBuffer.data(), sizeof( _arrPosition ) ); }
+            void loadState( const vector<uint8>& stateBuffer ) override { Memory::copy( _arrPosition, stateBuffer.data(), sizeof( _arrPosition ) ); }
 
             void advanceFrame( const vector<uint8>& listInput, bool bResimulating ) override
             {
@@ -102,6 +102,7 @@ namespace
         {
         public:
             DuelGame _game;
+            int32    _faultFrame{ -1 }; ///< 이 프레임을 지나면 자리를 1 어긋나게 한다(한쪽만 다른 판정)
             void     saveState( vector<uint8>& outStateBuffer ) override
             {
                 _game.saveState( outStateBuffer );
@@ -115,7 +116,12 @@ namespace
                 _game._frame = stateBuffer[stateBuffer.size() - 2] | ( stateBuffer[stateBuffer.size() - 1] << 8 );
             }
 
-            void advanceFrame( const vector<uint8>& listInput, bool bResimulating ) override { _game.advanceFrame( listInput, bResimulating ); }
+            void advanceFrame( const vector<uint8>& listInput, bool bResimulating ) override
+            {
+                if ( _game._frame == _faultFrame )
+                    ++_game._arrPosition[0];
+                _game.advanceFrame( listInput, bResimulating );
+            }
         };
 
         static uint8 scriptInput( int32 player, int32 frame )
@@ -142,26 +148,34 @@ namespace
             }
         };
 
+        /** @brief 프레임 상태가 호스트 정정의 상한보다 큰 게임입니다. */
+        class OversizedStateGame final : public IRollbackGame
+        {
+        public:
+            void saveState( vector<uint8>& outStateBuffer ) override { outStateBuffer.assign( RollbackSession::kMaxStateBytes + 1, uint8{ 0 } ); }
+            void loadState( const vector<uint8>& /*stateBuffer*/ ) override {}
+            void advanceFrame( const vector<uint8>& /*listInput*/, bool /*bResimulating*/ ) override {}
+        };
+
         /** @brief 플레이어 1 의 롤백 입력 메시지 — 확인 · 이점은 비우고 [@p first, @p first + 입력 수) 프레임을 싣는다. */
         static void sendRollbackInput( RollbackSession& session, int32 first, const vector<uint8>& listInput, uint32 matchID = 0 )
         {
+            RollbackInputBody body;
+            body._matchID         = matchID;
+            body._player          = 1;
+            body._listPeer        = vector<RollbackPeerBody>( 2 );
+            body._firstInputFrame = static_cast<uint32>( first );
+            body._listInput       = listInput;
+            SW_EXPECT_TRUE( NetHandleResult::Handled == deliver<NetLockstepMessage::RollbackInput>( session, body ) );
+        }
+
+        /** @brief 본문 하나를 메시지로 써서 세션에 건넵니다. */
+        template <typename TMessage>
+        static NetHandleResult deliver( RollbackSession& session, const typename TMessage::Body& body )
+        {
             NetMessageWriter writer;
-            BitWriter&       body = writer.begin( NetLockstepMessage::kRollbackInput );
-            body.writeVarUint( matchID );
-            body.writeVarUint( 1u );
-            body.writeVarUint( 0u );
-            for ( int32 player = 0; player < 2; ++player )
-            {
-                body.writeVarUint( 0u );
-                body.writeVarInt( 0 );
-            }
-            body.writeVarUint( static_cast<uint64>( first ) );
-            body.writeVarUint( listInput.size() );
-            for ( const uint8 input : listInput )
-            {
-                body.writeBits( input, 8 );
-            }
-            SW_EXPECT_TRUE( NetHandleResult::Handled == session.handleMessage( 0, NetMessageWriterTestAccess::getBytes( writer ) ) );
+            SW_EXPECT_TRUE( ( writer.writeMessage<NetLockstepMessage::Table, TMessage>( body ) ) );
+            return session.handleMessage( 0, NetMessageWriterTestAccess::getBytes( writer ) );
         }
     };
 } // namespace
@@ -219,7 +233,7 @@ SW_TEST_CASE( NetLockstepTest, LockstepPlayersAdvanceIdenticallyAndDetectDesyncs
     uint32 commonTick = 0xFFFFFFFFu;
     for ( const LockstepSession& session : listSession )
     {
-        commonTick = std::min( commonTick, session.getCurrentTick() );
+        commonTick = MathUtil::min( commonTick, session.getCurrentTick() );
     }
     SW_EXPECT_TRUE( commonTick > 120 );
     for ( uint32 tick = 0; tick < commonTick; ++tick )
@@ -297,7 +311,7 @@ SW_TEST_CASE( NetLockstepTest, RollbackPredictsRewindsAndConvergesOnBothSides )
     SW_EXPECT_TRUE( NetLockstepTestInternal::getRollbackCount( arrSession[0] ) > 0 && NetLockstepTestInternal::getRollbackCount( arrSession[1] ) > 0 );
     SW_EXPECT_TRUE( arrSession[0].getFrame() > 400 && arrSession[1].getFrame() > 400 );
     // 둘 다 확정한 프레임까지는 상태가 같다.
-    const int32 confirmed = std::min( arrSession[0].getConfirmedFrame(), arrSession[1].getConfirmedFrame() );
+    const int32 confirmed = MathUtil::min( arrSession[0].getConfirmedFrame(), arrSession[1].getConfirmedFrame() );
     SW_EXPECT_TRUE( confirmed > 350 );
     int32 mismatchCount = 0;
     for ( int32 checkFrame = 0; checkFrame < confirmed; ++checkFrame )
@@ -310,12 +324,12 @@ SW_TEST_CASE( NetLockstepTest, RollbackPredictsRewindsAndConvergesOnBothSides )
     for ( int32 index = 0; index < 2; ++index )
     {
         StateHashSample sample;
-        SW_REQUIRE_TRUE( arrSession[index].sampleStateHash( 0, sample ) );
+        SW_REQUIRE_TRUE( arrSession[index].trySampleStateHash( 0, sample ) );
         SW_EXPECT_EQUAL( static_cast<uint64>( arrSession[index].getConfirmedFrame() ), sample._tick );
     }
     RollbackSession idleSession;
     StateHashSample idleSample;
-    SW_EXPECT_FALSE( idleSession.sampleStateHash( 0, idleSample ) );
+    SW_EXPECT_FALSE( idleSession.trySampleStateHash( 0, idleSample ) );
 
     // 상대가 멈추면(끊긴 것처럼) 최대 예측만큼 가고 멈춘다.
     const int32 before = arrSession[0].getFrame();
@@ -325,6 +339,135 @@ SW_TEST_CASE( NetLockstepTest, RollbackPredictsRewindsAndConvergesOnBothSides )
     }
     SW_EXPECT_TRUE( arrSession[0].getFrame() - before <= settings._maxPrediction + 2 );
     SW_EXPECT_TRUE( NetLockstepTestInternal::getStallCount( arrSession[0] ) > 0 );
+}
+
+/** @brief [NetLockstepTest] 클라이언트의 판정이 서버와 갈리면 서버의 확정 상태를 받아 그 값으로 돌아온다 */
+SW_TEST_CASE( NetLockstepTest, RollbackTakesTheHostStateWhenTheClientDiverges )
+{
+    SW_EXPECT_LOG( "Rollback.StateCorrected" );
+    test::LoopbackCluster cluster( 31u );
+    NetLockstepTestInternal::connectLockstepCluster( cluster, 1, NetEmulationConditions{} );
+    SW_REQUIRE_TRUE( cluster.isEveryLoopbackClientConnected() );
+
+    NetLockstepTestInternal::TrackedDuel arrGame[2];
+    RollbackSession                      arrSession[2];
+    arrGame[1]._faultFrame = 100; // 클라이언트만 이 프레임에서 다른 값을 낸다(다시 돌려도 같다)
+    for ( int32 index = 0; index < 2; ++index )
+    {
+        SW_REQUIRE_TRUE( arrSession[index].initialize( &cluster.getEndpoint( index ), &arrGame[index], 2, index, RollbackDesc{} ) );
+    }
+
+    SecretBuffer buffer;
+    int32        arrLocalFrame[2] = { 0, 0 };
+    for ( int32 frame = 0; frame < 60 * 6; ++frame )
+    {
+        cluster.step();
+        for ( int32 index = 0; index < 2; ++index )
+        {
+            int32          connectionID = -1;
+            NetChannelKind channel      = NetChannelKind::Unreliable;
+            while ( cluster.getEndpoint( index ).receiveMessage( connectionID, channel, buffer ) )
+            {
+                SW_EXPECT_TRUE( NetHandleResult::Handled == arrSession[index].handleMessage( connectionID, buffer ) );
+            }
+            if ( arrSession[index].advanceFrame( NetLockstepTestInternal::scriptInput( index, arrLocalFrame[index] ) ) )
+                ++arrLocalFrame[index];
+        }
+    }
+    SW_EXPECT_EQUAL( 0ull, NetLockstepTestInternal::getCorrectionCount( arrSession[0] ) );
+    SW_EXPECT_TRUE( NetLockstepTestInternal::getCorrectionCount( arrSession[1] ) > 0 );
+    const int32 confirmed = MathUtil::min( arrSession[0].getConfirmedFrame(), arrSession[1].getConfirmedFrame() );
+    SW_REQUIRE_TRUE( confirmed > 250 );
+    int32 mismatchCount = 0;
+    for ( int32 checkFrame = confirmed - 50; checkFrame < confirmed; ++checkFrame )
+    {
+        mismatchCount += arrGame[0]._game._mapHistory[checkFrame] == arrGame[1]._game._mapHistory[checkFrame] ? 0 : 1;
+    }
+    SW_EXPECT_EQUAL( 0, mismatchCount );
+}
+
+/** @brief [NetLockstepTest] 진단 명령이 한 번 갈라놓은 클라이언트는 예측 정정으로 저절로 낫지 않고, 서버 상태를 한 번 받아 다시 같아진다 */
+SW_TEST_CASE( NetLockstepTest, RollbackCorrectsAnInjectedDivergenceOnce )
+{
+    SW_EXPECT_LOG( "Rollback.StateCorrected" );
+    test::LoopbackCluster cluster( 31u );
+    NetLockstepTestInternal::connectLockstepCluster( cluster, 1, NetEmulationConditions{} );
+    SW_REQUIRE_TRUE( cluster.isEveryLoopbackClientConnected() );
+
+    NetLockstepTestInternal::TrackedDuel arrGame[2];
+    RollbackSession                      arrSession[2];
+    for ( int32 index = 0; index < 2; ++index )
+    {
+        SW_REQUIRE_TRUE( arrSession[index].initialize( &cluster.getEndpoint( index ), &arrGame[index], 2, index, RollbackDesc{} ) );
+    }
+
+    SecretBuffer buffer;
+    int32        arrLocalFrame[2] = { 0, 0 };
+    SW_EXPECT_FALSE( arrSession[1].corruptConfirmedFrame( 1 ) ); // 아직 확정된 프레임이 없다
+    for ( int32 frame = 0; frame < 60 * 6; ++frame )
+    {
+        cluster.step();
+        if ( frame == 100 )
+        {
+            SW_EXPECT_EQUAL( 0ull, NetLockstepTestInternal::getCorrectionCount( arrSession[1] ) );
+            SW_EXPECT_FALSE( arrSession[1].corruptConfirmedFrame( 0 ) ); // 뒤집은 것이 없으면 상태도 그대로다
+            SW_EXPECT_TRUE( arrSession[1].corruptConfirmedFrame( 1 ) );
+        }
+        for ( int32 index = 0; index < 2; ++index )
+        {
+            int32          connectionID = -1;
+            NetChannelKind channel      = NetChannelKind::Unreliable;
+            while ( cluster.getEndpoint( index ).receiveMessage( connectionID, channel, buffer ) )
+            {
+                SW_EXPECT_TRUE( NetHandleResult::Handled == arrSession[index].handleMessage( connectionID, buffer ) );
+            }
+            if ( arrSession[index].advanceFrame( NetLockstepTestInternal::scriptInput( index, arrLocalFrame[index] ) ) )
+                ++arrLocalFrame[index];
+        }
+    }
+    SW_EXPECT_EQUAL( 0ull, NetLockstepTestInternal::getCorrectionCount( arrSession[0] ) );
+    SW_EXPECT_EQUAL( 1ull, NetLockstepTestInternal::getCorrectionCount( arrSession[1] ) );
+    const int32 confirmed = MathUtil::min( arrSession[0].getConfirmedFrame(), arrSession[1].getConfirmedFrame() );
+    SW_REQUIRE_TRUE( confirmed > 250 );
+    int32 mismatchCount = 0;
+    for ( int32 checkFrame = confirmed - 50; checkFrame < confirmed; ++checkFrame )
+    {
+        mismatchCount += arrGame[0]._game._mapHistory[checkFrame] == arrGame[1]._game._mapHistory[checkFrame] ? 0 : 1;
+    }
+    SW_EXPECT_EQUAL( 0, mismatchCount );
+}
+
+/** @brief [NetLockstepTest] 프레임 상태가 상한을 넘어 호스트가 확정 상태를 보내지 못하면 판마다 한 번 알린다(옛 구현은 말없이 정정을 껐다) */
+SW_TEST_CASE( NetLockstepTest, RollbackReportsAStateTooLargeForHostCorrection )
+{
+    SW_EXPECT_LOG( "Rollback.StateTooLargeToCorrect" );
+    test::LoopbackCluster cluster( 37u );
+    NetLockstepTestInternal::connectLockstepCluster( cluster, 1, NetEmulationConditions{} );
+    SW_REQUIRE_TRUE( cluster.isEveryLoopbackClientConnected() );
+
+    NetLockstepTestInternal::OversizedStateGame arrGame[2];
+    RollbackSession                             arrSession[2];
+    for ( int32 index = 0; index < 2; ++index )
+    {
+        SW_REQUIRE_TRUE( arrSession[index].initialize( &cluster.getEndpoint( index ), &arrGame[index], 2, index, RollbackDesc{} ) );
+    }
+    SecretBuffer buffer;
+    for ( int32 frame = 0; frame < 60 * 4; ++frame )
+    {
+        cluster.step();
+        for ( int32 index = 0; index < 2; ++index )
+        {
+            int32          connectionID = -1;
+            NetChannelKind channel      = NetChannelKind::Unreliable;
+            while ( cluster.getEndpoint( index ).receiveMessage( connectionID, channel, buffer ) )
+            {
+                SW_EXPECT_TRUE( NetHandleResult::Handled == arrSession[index].handleMessage( connectionID, buffer ) );
+            }
+            (void)arrSession[index].advanceFrame( NetLockstepTestInternal::scriptInput( index, frame ) );
+        }
+    }
+    SW_EXPECT_TRUE( arrSession[0].getConfirmedFrame() > RollbackSession::kStateInterval ); // 보낼 때가 지났다
+    SW_EXPECT_EQUAL( 0ull, NetLockstepTestInternal::getCorrectionCount( arrSession[1] ) );
 }
 
 /**
@@ -513,6 +656,7 @@ SW_TEST_CASE( NetLockstepTest, RollbackRefusesOutOfRangeSettings )
     SW_EXPECT_FALSE( session.initialize( nullptr, &game, 2, 0, negativeAdvantage ) );
     SW_EXPECT_FALSE( session.initialize( nullptr, &game, 2, 2, RollbackDesc{} ) ); // 내 번호가 플레이어 수 밖
     SW_EXPECT_FALSE( session.initialize( nullptr, &game, 0, 0, RollbackDesc{} ) );
+    SW_EXPECT_FALSE( session.initialize( nullptr, &game, RollbackLimit::kMaxPlayers + 1, 0, RollbackDesc{} ) );
     SW_EXPECT_FALSE( session.initialize( nullptr, nullptr, 2, 0, RollbackDesc{} ) );
     RollbackDesc tooLongPrediction;
     tooLongPrediction._maxPrediction = RollbackSession::kMaxPrediction + 1;
@@ -663,32 +807,50 @@ SW_TEST_CASE( NetLockstepTest, PendingChecksumsExpireOneTickAtATime )
 }
 
 /**
- * @brief [NetLockstepTest] 손 본문 롤백 입력 — 입력 묶음 뒤 남는 바이트 · 잘린 묶음은 깨진 메시지다
+ * @brief [NetLockstepTest] 롤백 입력 · 확정 상태 본문은 비어도 가득 차도 그대로 오가고, 상한을 넘으면 쓰지 못하며, 잘림 · 남는 바이트는 거절한다
  */
-SW_TEST_CASE( NetLockstepTest, RollbackInputRejectsTrailingBytesAndTruncation )
+SW_TEST_CASE( NetLockstepTest, RollbackBodiesAreStrict )
+{
+    test::NetBodyTestUtil::expectStrict<NetLockstepMessage::RollbackInput>( RollbackInputBody{} );
+    RollbackInputBody input;
+    input._matchID         = 7;
+    input._player          = 1;
+    input._frame           = 1000;
+    input._firstInputFrame = 990;
+    input._listPeer.assign( static_cast<size_t>( RollbackLimit::kMaxPlayers ), RollbackPeerBody{ 990, -3 } );
+    input._listInput.assign( static_cast<size_t>( RollbackLimit::kFrameWindow ), uint8{ 0xA5 } );
+    test::NetBodyTestUtil::expectStrict<NetLockstepMessage::RollbackInput>( input );
+    test::NetBodyTestUtil::expectStrict<NetLockstepMessage::RollbackState>( RollbackStateBody{ 7, 60, vector<uint8>( 300, uint8{ 0x5A } ) } );
+
+    SW_EXPECT_LOG( "Net.MessageBodyOutOfRange" );
+    input._listInput.push_back( 0 );
+    test::NetBodyTestUtil::expectWriteRefused<NetLockstepMessage::RollbackInput>( input );
+    test::NetBodyTestUtil::expectWriteRefused<NetLockstepMessage::RollbackState>( RollbackStateBody{ 0, 0, vector<uint8>( static_cast<size_t>( RollbackLimit::kMaxStateBytes ) + 1, uint8{ 0 } ) } );
+}
+
+/**
+ * @brief [NetLockstepTest] 같은 판인데 플레이어 수가 다르거나 이점이 창 밖이면 깨진 메시지이고, 그 메시지의 입력은 하나도 들어오지 않는다
+ */
+SW_TEST_CASE( NetLockstepTest, RollbackInputWithAForeignShapeIsMalformed )
 {
     NetLockstepTestInternal::InputRecordingGame game;
     RollbackSession                             session;
     SW_REQUIRE_TRUE( session.initialize( nullptr, &game, 2, 0, RollbackDesc{} ) );
-    NetMessageWriter writer;
-    BitWriter&       body = writer.begin( NetLockstepMessage::kRollbackInput );
-    body.writeVarUint( 0u ); // 판 번호
-    body.writeVarUint( 1u ); // 플레이어
-    body.writeVarUint( 0u ); // 프레임
-    for ( int32 player = 0; player < 2; ++player )
+    RollbackInputBody body;
+    body._player          = 1;
+    body._firstInputFrame = 2;
+    body._listInput       = vector<uint8>{ 0x11 };
+    body._listPeer        = vector<RollbackPeerBody>( 3 );
+    SW_EXPECT_TRUE( NetHandleResult::Malformed == NetLockstepTestInternal::deliver<NetLockstepMessage::RollbackInput>( session, body ) );
+    body._listPeer                    = vector<RollbackPeerBody>( 2 );
+    body._listPeer[0]._localAdvantage = RollbackSession::kFrameWindow + 1;
+    SW_EXPECT_TRUE( NetHandleResult::Malformed == NetLockstepTestInternal::deliver<NetLockstepMessage::RollbackInput>( session, body ) );
+    for ( int32 frame = 0; frame < 4; ++frame )
     {
-        body.writeVarUint( 0u );
-        body.writeVarInt( 0 );
+        SW_EXPECT_TRUE( session.advanceFrame( 0 ) );
     }
-    body.writeVarUint( 0u ); // 첫 프레임
-    body.writeVarUint( 1u ); // 입력 수
-    body.writeBits( 0x11, 8 );
-    const vector<uint8> listExact = NetMessageWriterTestAccess::getBytes( writer );
-    body.writeBits( 0xFFu, 8 ); // 남는 바이트
-    SW_EXPECT_TRUE( NetHandleResult::Malformed == session.handleMessage( 0, NetMessageWriterTestAccess::getBytes( writer ) ) );
-    const vector<uint8> listTruncated( listExact.begin(), listExact.end() - 1 );
-    SW_EXPECT_TRUE( NetHandleResult::Malformed == session.handleMessage( 0, listTruncated ) );
-    SW_EXPECT_TRUE( NetHandleResult::Handled == session.handleMessage( 0, listExact ) );
+    SW_EXPECT_EQUAL( RollbackDesc{}._inputDelay - 1, session.getConfirmedFrame() ); // 지연 프레임까지만 안다
+    SW_EXPECT_TRUE( NetHandleResult::Malformed == NetLockstepTestInternal::deliver<NetLockstepMessage::RollbackState>( session, RollbackStateBody{} ) ); // 빈 상태
 }
 
 SW_TEST_FILE_END()

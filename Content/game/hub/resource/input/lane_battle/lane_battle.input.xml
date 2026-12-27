@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 공격로 대전 미니게임의 입력 차이. 걷기는 공통 Move 축이고, 밴픽에서는 Q 가 남은 첫 챔피언을 금지하거나 고른다. -->
+<InputMap>
+	<layers>
+		<layer name="LaneBattle" enabled="0" blockLower="0"/>
+	</layers>
+	<action name="LaneBattle.Q" layer="LaneBattle" trigger="Pressed">
+		<bind source="Key" code="Q"/>
+		<bind source="Gamepad" code="X"/>
+	</action>
+	<action name="LaneBattle.W" layer="LaneBattle" trigger="Pressed">
+		<bind source="Key" code="F"/>
+		<bind source="Gamepad" code="Y"/>
+	</action>
+	<action name="LaneBattle.E" layer="LaneBattle" trigger="Pressed">
+		<bind source="Key" code="E"/>
+		<bind source="Gamepad" code="B"/>
+	</action>
+	<action name="LaneBattle.R" layer="LaneBattle" trigger="Pressed">
+		<bind source="Key" code="R"/>
+		<bind source="Gamepad" code="RightShoulder"/>
+	</action>
+	<action name="LaneBattle.Spell" layer="LaneBattle" trigger="Pressed">
+		<bind source="Key" code="G"/>
+		<bind source="Gamepad" code="LeftShoulder"/>
+	</action>
+	<action name="LaneBattle.Ward" layer="LaneBattle" trigger="Pressed">
+		<bind source="Key" code="T"/>
+		<bind source="Gamepad" code="DPadUp"/>
+	</action>
+	<action name="LaneBattle.Recall" layer="LaneBattle" trigger="Pressed">
+		<bind source="Key" code="B"/>
+		<bind source="Gamepad" code="DPadDown"/>
+	</action>
+	<action name="LaneBattle.Buy" layer="LaneBattle" trigger="Pressed">
+		<bind source="Key" code="V"/>
+		<bind source="Gamepad" code="A"/>
+	</action>
+	<action name="LaneBattle.Guard" layer="LaneBattle" trigger="Pressed">
+		<bind source="Key" code="C"/>
+		<bind source="Gamepad" code="DPadLeft"/>
+	</action>
+	<action name="LaneBattle.Shop" layer="LaneBattle" trigger="Pressed">
+		<bind source="Key" code="P"/>
+		<bind source="Gamepad" code="DPadRight"/>
+	</action>
+</InputMap>

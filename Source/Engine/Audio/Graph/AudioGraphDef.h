@@ -70,10 +70,7 @@ namespace sw
         Gain,     ///< 입력의 합에 볼륨(volumeDb)을 곱한다. 여러 입력을 섞는 노드이기도 하다.
         Count,    ///< 종류 수(종류 표 · 에디터 메뉴가 센다). 노드 종류가 아니라 검사가 거절한다
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 노드 값 하나입니다. `_parameter` 가 비면 `_value` 그대로이고, 있으면 그 게임 파라미터를 곡선(`_curve`)으로 바꾼 값입니다(종류 표의 범위로 묶는다).
      */
@@ -91,10 +88,7 @@ namespace sw
         PROPERTY( Tooltip = "Constant value; clamped to the value range" )
         float32 _value{ 0.0f };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 그래프의 노드 하나입니다. */
     REFLECT()
     struct SW_API AudioGraphNodeDef
@@ -109,15 +103,12 @@ namespace sw
         vector<AudioGraphParameterDef> _listParameter{};
         PROPERTY( Tooltip = "Source clip of a Granular node (in memory: shorter than the streaming threshold, not a graph)" )
         DataPath _clip;
-        PROPERTY( Tooltip = "Position of the node on the editor canvas; the sound does not read it" )
+        PROPERTY( HideInInspector, Tooltip = "Position of the node on the editor canvas; the sound does not read it" ) // 캔버스에서 끌어 옮긴다
         float2 _editorPosition{ 0.0f, 0.0f };
         PROPERTY( Tooltip = "Node type" )
         AudioGraphNodeKind _type{ AudioGraphNodeKind::Sine };
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 소리 그래프 파일 하나입니다(`*.audiograph.xml`).
      * @details 검사(`validate`)는 이름 · 출력 · 길이 · 연결(없는 노드, 자기 연결, 고리) · 종류마다의 입력 규칙 · 값 이름 · 곡선 · 그래뉼러의 클립을 본다.
@@ -128,15 +119,15 @@ namespace sw
     {
         REFLECT_BODY();
         /** @brief 소리 그래프 파일의 접미사입니다. 클립 캐시와 에디터 종류 등록(`Editor/AssetTypeActions`)이 이 값을 씁니다. */
-        static constexpr string_view kExtension = AudioGraphAssetKind::kExtension;
-        /** @brief 소리 그래프 에셋 종류입니다(정의는 `AudioGraphAssetKind`, 등록은 `AudioGraphDef.cpp` 의 `SW_ASSET_TYPE`). */
-        static constexpr const AssetTypeDef& kAssetType = AudioGraphAssetKind::kAssetType;
+        static constexpr string_view kExtension = AudioGraphAssetType::kExtension;
+        /** @brief 소리 그래프 에셋 종류입니다(정의는 `AudioGraphAssetType`, 등록은 `AudioGraphDef.cpp` 의 `SW_ASSET_TYPE`). */
+        static constexpr const AssetTypeDesc& kAssetType = AudioGraphAssetType::kAssetType;
         /** @brief 노드 수의 상한입니다. */
         static constexpr uint32 kMaxNodeCount = 32;
         /** @brief 길이의 상한(초)입니다. 프레임 수가 32 비트에 들어가야 한다. */
         static constexpr Duration kMaxDurationSeconds = Duration::fromSeconds( 3600 );
 
-        PROPERTY( Tooltip = "Nodes; inputs must name nodes of this graph and must not form a cycle" )
+        PROPERTY( HideInInspector, Tooltip = "Nodes; inputs must name nodes of this graph and must not form a cycle" ) // 그래프 창의 캔버스가 고친다
         vector<AudioGraphNodeDef> _listNode{};
         PROPERTY( Tooltip = "Node whose signal is the sound (mono)" )
         hashed_string _output{};

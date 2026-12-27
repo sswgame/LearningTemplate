@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 장비 세트. Piece 의 items 는 그 칸에서 조각으로 치는 아이템(첫 것을 프리셋이 입힌다), Variant 는 몸 종류별로 칸의 조각을 바꾼다.
+     Complete 는 세트를 다 갖추면 그 칸들을 한 외형으로 바꾸는 "세트 완성 표현" 이다.
+     Bonus 는 조각 수가 count 이상인 동안 거는 이펙트(common.abilities.xml 의 무한 지속)이고, Exclusive 는 함께 낄 수 없는 아이템 묶음이다.
+     TagSet 은 낀 장비 가운데 그 태그를 단 것의 수로 같은 Bonus 를 건다(각인).
+     기사 세트 — 투구 · 망토 · 방패를 다 갖추면 도적 망토 대신 기사 망토(문장)로 보인다. -->
+<EquipmentSetCatalog>
+  <Set id="Knight">
+    <Piece slot="Head" items="helmet_knight"/>
+    <Piece slot="Back" items="cape_rogue"/>
+    <Piece slot="OffHand" items="shield_round"/>
+    <Complete visual="cape_knight" slots="Back"/>
+  </Set>
+  <!-- 파수꾼 세트 — 둘을 갖추면 최대 체력과 회복 어빌리티(maps/avatar/equipment_demo). -->
+  <Set id="Warden">
+    <Piece slot="Head" items="helm_warden"/>
+    <Piece slot="Feet" items="boots_warden"/>
+    <Bonus count="2" effects="GE_WardenOath"/>
+  </Set>
+  <!-- 긴 활은 두 손을 쓴다. -->
+  <Exclusive items="bow_long,shield_round"/>
+  <!-- 파수 각인 — 조각 목록 없이 낀 장비의 태그 수로 건다(하위 태그 포함, 끼운 보석은 세지 않는다). 진화한 파수꾼 투구도 센다.
+       둘이면 공격력 +5(maps/avatar/equipment_demo). 단계 줄은 세트와 같은 Bonus 다. -->
+  <TagSet tag="Engraving.Vigil">
+    <Bonus count="2" effects="GE_VigilEngraving"/>
+  </TagSet>
+</EquipmentSetCatalog>

@@ -17,10 +17,10 @@
 #include "Engine/World/Object/Component/AnimatedValue.h"
 #include "Engine/World/Object/Component/CameraComponent.h"
 #include "Engine/World/Object/Component/SceneComponent.h"
-#include "Engine/World/Object/GameObject/DerivedKey.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 #include "Engine/World/Object/GameObject/Registry/CameraRegistry.h"
+#include "Engine/World/Object/GameObject/SpawnedChildKey.h"
 
 namespace sw
 {
@@ -166,7 +166,7 @@ namespace sw
             {
                 if ( isChannelKeyed( pArrKeyed, kSequenceLensFieldOfView ) )
                     camera.setFieldOfViewY( static_cast<float32>( pArrValue[kSequenceLensFieldOfView] ) ); // 범위 밖이면 카메라가 거절한다(파일 검사가 키를 먼저 본다)
-                CameraDepthOfFieldValues lens = camera.getDepthOfField();
+                DepthOfFieldSettings lens = camera.getDepthOfField();
                 if ( isChannelKeyed( pArrKeyed, kSequenceLensFocusDistance ) )
                     lens._focusDistance = MathUtil::max( static_cast<float32>( pArrValue[kSequenceLensFocusDistance] ), 0.0f );
                 if ( isChannelKeyed( pArrKeyed, kSequenceLensAperture ) )
@@ -218,10 +218,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     SequenceSpanState::SequenceSpanState( uint32 itemIndex )
         : _clip{}
         , _animatorOverride{}
@@ -317,10 +314,7 @@ namespace sw
             return false;
         return VectorUtil::containsBy<&SequenceBindingSlot::_binding>( *_pListSlot, bindingID );
     }
-} // namespace sw
 
-namespace sw
-{
     void SequenceTimelineUtil::applySpawns( GameObjectManager* pManager, const SequenceAsset& asset, int32 frame, const Component& spawner, vector<SequenceSpawnedObject>& inoutListSpawned )
     {
         if ( pManager == nullptr )
@@ -353,7 +347,7 @@ namespace sw
                 // 스폰한 오브젝트의 이름은 바인딩 이름이다(읽기가 스폰 항목의 바인딩이 있음을 봤다).
                 const SequenceBinding* pBinding = asset.findBinding( item._binding );
                 const utf8*            pName    = pBinding != nullptr ? pBinding->_name.c_str() : item._name.c_str();
-                GameObject*            pObject  = spawner.spawnDerived( item._spawnPrefab, DerivedKey::make( 0, itemIndex ), pName );
+                GameObject*            pObject  = spawner.spawnChild( item._spawnPrefab, SpawnedChildKey::make( 0, itemIndex ), pName );
                 SequenceSpawnedObject  spawned;
                 spawned._itemIndex = itemIndex;
                 if ( pObject == nullptr )
@@ -368,7 +362,7 @@ namespace sw
                 if ( bShown == false )
                 {
                     const GameObjectHandle handle = spawned._object;
-                    pManager->executeOrDeferPostTick( [pManager, handle]()
+                    pManager->executeOrDeferPostTick( [pManager, handle]
                     {
                         GameObject* pSpawnedObject = pManager->resolveGameObject( handle );
                         if ( pSpawnedObject != nullptr )
@@ -514,7 +508,7 @@ namespace sw
     {
         pOutComponent = nullptr;
         string_view path; // 프레임마다 트랙마다 불린다 — 잘라낸 사본 문자열을 만들지 않는다
-        Component*  pComponent = pTarget != nullptr ? ReflectedAnimation::findComponent( *pTarget, track._propertyPath, path ) : nullptr;
+        Component*  pComponent = pTarget != nullptr ? AnimatedPropertyUtil::findComponent( *pTarget, track._propertyPath, path ) : nullptr;
         if ( pComponent == nullptr || pComponent->readAnimatedValue( path, outValue ) == false )
             return false;
         pOutComponent = pComponent;
@@ -524,7 +518,9 @@ namespace sw
 
     bool SequenceTimelineUtil::readTrackValues( GameObject* pTarget, const SequenceKeyTrack& track, float64* pOutArrValue, uint32 valueCapacity )
     {
-        const bool bInvalidSampleRequest = pTarget == nullptr || pOutArrValue == nullptr || valueCapacity < track._listChannel.size();
+        // 트랜스폼 · 렌즈는 채널 목록이 아니라 종류가 정한 수를 쓴다(프로퍼티는 목록 수).
+        const size_t requiredCount         = MathUtil::max( track._listChannel.size(), static_cast<size_t>( SequenceKeyTrack::getChannelCount( track._kind ) ) );
+        const bool   bInvalidSampleRequest = pTarget == nullptr || pOutArrValue == nullptr || valueCapacity < requiredCount;
         if ( bInvalidSampleRequest )
             return false;
         switch ( track._kind )
@@ -697,8 +693,8 @@ namespace sw
                 handler._pUpdate( context );
             if ( bInside == false && bWas )
             {
-                if ( handler._pLeave != nullptr )
-                    handler._pLeave( context );
+                if ( handler._pExit != nullptr )
+                    handler._pExit( context );
                 pState->_bInside = SW_FALSE;
             }
         }
@@ -714,11 +710,11 @@ namespace sw
                 continue;
             const SequenceTrackItem&    item      = asset._listItem[state._itemIndex];
             const SequenceItemKindInfo* pInfo     = SequenceAsset::findItemKindInfo( item._kind );
-            const bool                  bHasLeave = pInfo != nullptr && pInfo->_pSpanHandler != nullptr && pInfo->_pSpanHandler->_pLeave != nullptr;
+            const bool                  bHasLeave = pInfo != nullptr && pInfo->_pSpanHandler != nullptr && pInfo->_pSpanHandler->_pExit != nullptr;
             if ( bHasLeave == false )
                 continue;
-            pInfo->_pSpanHandler->_pLeave( SequenceTimelineUtilInternal::makeSpanContext( pManager, asset, item, findTarget( pManager, bindings, item._binding ), state,
-                                                                                          framesPerSecond, playRate, item._end + 1 ) );
+            pInfo->_pSpanHandler->_pExit( SequenceTimelineUtilInternal::makeSpanContext( pManager, asset, item, findTarget( pManager, bindings, item._binding ), state,
+                                                                                         framesPerSecond, playRate, item._end + 1 ) );
         }
         inoutListSpan.clear();
     }
@@ -796,6 +792,7 @@ namespace sw
         for ( uint32 segmentIndex = 0; segmentIndex < step._segmentCount; ++segmentIndex )
         {
             // 구간이 둘이면 첫 구간 끝(되감거나 꺾인 끝)의 컷을 지나 이어진다.
+            // NOLINTNEXTLINE(clang-analyzer-security.ArrayBound): `_segmentCount` 는 `SequencePlaybackStep::addSegment` 만 올리고 `kMaxSegmentCount` 에서 멈춘다
             const SequencePlaybackSegment& segment = step._arrSegment[segmentIndex];
             const bool                     bLast   = segmentIndex + 1 == step._segmentCount;
             const SequenceTrackItem*       pCut    = asset.findCameraCut( bLast ? step._frame : segment._to );

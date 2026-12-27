@@ -26,17 +26,14 @@ namespace sw
     {
         struct ParkGameModeComponentInternal
         {
-            static constexpr FormatDesc kStateFormat{ "PARK" };
+            static constexpr StateFormatDesc kStateFormat{ "PARK" };
 
             static constexpr float32 kWalkGridMargin        = 24.0f; ///< 걷는 격자가 정문 · 놀이기구 자리 밖으로 더 덮는 거리(m) — 코스터 줄 입구와 둘러보는 자리가 든다
             static constexpr float32 kStationCenterDistance = 6.0f;  ///< 줄 입구를 잡는 스테이션 가운데의 트랙 거리(m)
             static constexpr float32 kEntranceSideDistance  = 5.0f;  ///< 스테이션에서 줄 입구까지 바깥쪽 거리(m)
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     ParkGameModeComponent::ParkGameModeComponent( GameObject& owner )
         : GameModeComponent{ owner }
         , _walkGrid{}
@@ -72,7 +69,11 @@ namespace sw
         // 열차만 나아간다. 차 · 평지 놀이기구의 모습은 클라이언트 뷰가 이 상태를 읽어 맞춘다.
         for ( unique_ptr<CoasterState>& pCoaster : _listCoaster )
         {
-            pCoaster->_train.step( frameTime );
+            // 고장 · 사고가 난 코스터의 열차는 선다.
+            const RidePlacement&  placement = _listPlacement[static_cast<size_t>( pCoaster->_placementIndex )];
+            const ParkRide* const pRide     = VectorUtil::findAt( _simulation.getRides(), placement._rideIndex );
+            if ( pRide == nullptr || pRide->isBroken() == false )
+                pCoaster->_train.step( frameTime );
         }
     }
 
@@ -140,6 +141,58 @@ namespace sw
         _simulation.setEntryFee( _simulation.getSettings()._entryFee + delta );
         SW_LOG_INFO_ID( "ParkGameMode.EntryFee", "[Park] entry fee $%#", _simulation.getSettings()._entryFee );
         return true;
+    }
+
+    bool ParkGameModeComponent::submitHireStaff( ParkStaffRole role )
+    {
+        if ( isStarted() == false || _simulation.hireStaff( role ) == false )
+            return false;
+        SW_LOG_INFO_ID( "ParkGameMode.StaffHired", "[Park] 직원을 고용했다(역할 %#, 모두 %# 명)", static_cast<uint32>( role ), getStaffCount() );
+        return true;
+    }
+
+    bool ParkGameModeComponent::submitBuildExhibit()
+    {
+        if ( isStarted() == false )
+            return false;
+        const optional<int32> cheapest = findCheapestPending( []( const RidePlacement& placement )
+        { return placement._ride._bExhibit != SW_FALSE; } );
+        return cheapest.has_value() && buildPlacement( *cheapest );
+    }
+
+    bool ParkGameModeComponent::submitImproveExhibit()
+    {
+        if ( isStarted() == false )
+            return false;
+        const ParkExhibit* pWorst = nullptr;
+        for ( const ParkExhibit& exhibit : _simulation.getExhibits() )
+        {
+            if ( pWorst == nullptr || exhibit.computeWelfare() < pWorst->computeWelfare() )
+                pWorst = &exhibit;
+        }
+        return pWorst != nullptr && _simulation.improveHabitat( pWorst->_rideIndex );
+    }
+
+    uint32 ParkGameModeComponent::getAnimalCount() const
+    {
+        int32 count = 0;
+        for ( const ParkExhibit& exhibit : _simulation.getExhibits() )
+        {
+            count += exhibit._animalCount;
+        }
+        return static_cast<uint32>( count );
+    }
+
+    optional<int32> ParkGameModeComponent::findTicketPrice( const hashed_string& rideID ) const
+    {
+        const ParkRide* const pRide = VectorUtil::findBy<&ParkRide::_id>( _simulation.getRides(), rideID );
+        return pRide != nullptr ? optional<int32>{ pRide->_price } : nullopt;
+    }
+
+    optional<int32> ParkGameModeComponent::findQueueLength( const hashed_string& rideID ) const
+    {
+        const ParkRide* const pRide = VectorUtil::findBy<&ParkRide::_id>( _simulation.getRides(), rideID );
+        return pRide != nullptr ? optional<int32>{ static_cast<int32>( pRide->_listQueue.size() ) } : nullopt;
     }
 
     bool ParkGameModeComponent::hasRide( int32 rideIndex ) const
@@ -281,7 +334,7 @@ namespace sw
 
         // 처음 공원에는 가장 싼 평지 놀이기구 하나와 가장 싼 코스터 하나를 둔다.
         const optional<int32> cheapestFlat    = findCheapestPending( []( const RidePlacement& placement )
-        { return placement._layoutID.empty(); } );
+        { return placement._layoutID.empty() && placement._ride._bExhibit == SW_FALSE; } );
         const optional<int32> cheapestCoaster = findCheapestPending( []( const RidePlacement& placement )
         { return placement._layoutID.empty() == false; } );
         if ( cheapestFlat.has_value() )
@@ -335,7 +388,8 @@ namespace sw
                             stats._inversionCount, stats._airtime, stats._excitement, stats._intensity, stats._nausea );
         }
 
-        const int32 rideIndex = _simulation.buildRide( ride, placement._buildCost );
+        const int32 rideIndex = placement._ride._bExhibit != SW_FALSE ? _simulation.buildExhibit( ride, placement._exhibit, placement._buildCost )
+                                                                      : _simulation.buildRide( ride, placement._buildCost );
         if ( rideIndex < 0 )
             return false;
         placement._rideIndex = rideIndex;
@@ -384,13 +438,13 @@ namespace sw
         uint32 placementCount = static_cast<uint32>( _listPlacement.size() );
         io.count( sizeof( int32 ), placementCount );
         // 배치 데이터가 바뀌었으면 건설한 것을 맞출 수 없다.
-        if ( io.check( placementCount == _listPlacement.size() ) == false )
+        if ( io.validate( placementCount == _listPlacement.size() ) == false )
             return;
         const int32 rideCount = static_cast<int32>( _simulation.getRides().size() );
         for ( RidePlacement& placement : _listPlacement )
         {
             io.value( placement._rideIndex );
-            if ( io.check( -1 <= placement._rideIndex && placement._rideIndex < rideCount ) == false )
+            if ( io.validate( -1 <= placement._rideIndex && placement._rideIndex < rideCount ) == false )
                 return;
             if ( io.isReading() && placement._rideIndex >= 0 )
                 placement._ride = _simulation.getRides()[static_cast<size_t>( placement._rideIndex )];
@@ -411,12 +465,12 @@ namespace sw
             if ( io.isWriting() )
                 continue;
             unique_ptr<CoasterState> pCoaster = io.isOk() ? createCoaster( placementIndex ) : nullptr;
-            if ( io.check( pCoaster != nullptr ) == false )
+            if ( io.validate( pCoaster != nullptr ) == false )
                 return;
             // NaN · 큰 값은 감기 · 바퀴 수 계산을 망친다. 감아서 받아 주지 않고 거절한다.
             const float32 length   = pCoaster->_train.getTrack()->getLength();
             const bool    bOnTrack = 0.0f <= distance && distance <= length;
-            if ( io.check( bOnTrack && MathUtil::abs( speed ) <= CoasterTrain::kMaxSavedSpeed ) == false )
+            if ( io.validate( bOnTrack && MathUtil::abs( speed ) <= CoasterTrain::kMaxSavedSpeed ) == false )
                 return;
             pCoaster->_train.setDistance( distance );
             pCoaster->_train.setSpeed( speed );

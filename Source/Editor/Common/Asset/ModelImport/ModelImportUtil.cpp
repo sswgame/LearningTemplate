@@ -15,10 +15,13 @@
 #include "Core/String/formatString.h"
 
 #include "Editor/Common/Asset/ModelImport/ModelImportGeometry.h"
+#include "Editor/Common/Asset/ModelImport/ModelImportMaterial.h"
 #include "Editor/Common/Asset/ModelImport/ModelImporter.h"
 #include "Editor/Common/Asset/Texture/TextureImporter.h"
 #include "Editor/Common/EditorNaming.h"
+#include "Editor/Common/Workspace/EditorSubsystems.h"
 
+#include "Engine/Data/Asset/EngineDefaultAssetsSubsystem.h"
 #include "Engine/Data/Content/AssetPaths.h"
 #include "Engine/Data/Serialization/Reference/AssetDatabase.h"
 
@@ -26,7 +29,7 @@ namespace sw::editor
 {
     bool ModelImportUtil::isSourceModel( string_view path )
     {
-        return AssetIdentityRules::getProjectRules().isImportSource( ModelImporter::kImportFolder, path );
+        return getSubsystemFrom<EngineDefaultAssetsSubsystem>( editor::findHostSubsystems() ).getIdentityRules().isImportSource( ModelImporter::kImportFolder, path );
     }
 
     void* ModelImportUtil::allocate( void* /*pUser*/, cgltf_size size )
@@ -78,13 +81,13 @@ namespace sw::editor
 
     AbsolutePath ModelImportUtil::findSourceTreeRoot( const AbsolutePath& sourcePath )
     {
-        // 원본의 가장 가까운 `models` 조상의 부모다(`Content_Raw/<팩>` · 붙인 작업 도메인의 그 자리). 원본이 가리키는 텍스처는 그 이웃 `textures/` 에 있다.
+        // 원본의 가장 가까운 `models` 조상의 부모다(`Content/<팩>/raw` · 붙인 작업 도메인의 그 자리). 원본이 가리키는 텍스처는 그 이웃 `textures/` 에 있다.
         // 뿌리 표 · 붙인 도메인을 묻지 않는다 — 이 판정은 워커(임포트 · 스탬프)에서 돌아 서비스를 찾지 않는다.
         const AbsolutePath sourceFolder = sourcePath.getParent();
         for ( AbsolutePath folder = sourceFolder; folder.empty() == false; )
         {
             const AbsolutePath parent = folder.getParent();
-            if ( StringUtil::equals( PathText::getFileNamePart( folder.str() ), ModelImporter::kImportFolder, TextCase::IgnoreCase ) )
+            if ( StringUtil::equals( PathUtil::getFileNamePart( folder.str() ), ModelImporter::kImportFolder, TextCase::IgnoreCase ) )
                 return parent;
             if ( parent.empty() || parent.isSamePath( folder ) )
                 break;
@@ -135,14 +138,16 @@ namespace sw::editor
             if ( isExternalURI( pData->buffers[bufferIndex].uri ) )
                 mixFile( resolveURI( sourcePath, pData->buffers[bufferIndex].uri ) );
         }
-        // 텍스처 원본 폴더 밖의 이미지는 공유 원본으로 꺼낸다. 자리 · 쓰임은 머티리얼 칸이 정하므로(`ModelImportMaterial::writeEmbeddedImage`) 바이트만 섞는다.
+        // 텍스처 원본 폴더 밖의 이미지는 텍스처 원본으로 꺼낸다. 자리 · 쓰임은 머티리얼 칸이 정하므로(`ModelImportMaterial::writeEmbeddedImage`) 바이트만 섞는다.
         for ( cgltf_size imageIndex = 0; imageIndex < pData->images_count; ++imageIndex )
         {
             if ( isExternalURI( pData->images[imageIndex].uri ) == false )
                 continue; // 본문 안 이미지는 원본 바이트에 이미 들었다
             const AbsolutePath imagePath = resolveURI( sourcePath, pData->images[imageIndex].uri );
-            if ( TextureImporter::makeImportedTexturePath( AssetPaths::toContentAssetID( contentRoot, imagePath.str() ) ).empty() == false )
-                continue; // 텍스처 원본은 텍스처 임포트가 따라간다(`ModelImportMaterial::writePBRMaterialFile` 과 같은 판정)
+            // 텍스처 원본은 텍스처 임포트가 따라간다(`ModelImportMaterial::writePBRMaterialFile` 과 같은 판정). 채널을 다시 묶는 이미지는 이 임포트가 내용을 읽어 새로 쓰므로 섞는다.
+            const bool bTextureSource = TextureImporter::makeImportedTexturePath( AssetPaths::toContentAssetID( contentRoot, imagePath.str() ) ).empty() == false;
+            if ( bTextureSource && ModelImportMaterial::isPackedImage( *pData, pData->images[imageIndex] ) == false )
+                continue;
             mixFile( imagePath );
         }
         cgltf_free( pData );
@@ -249,13 +254,13 @@ namespace sw::editor
         return sideFolder.join( fileName );
     }
 
-    string ModelImportUtil::makeUniqueStem( string_view baseStem, unordered_set<string>& inoutUsedStem )
+    string ModelImportUtil::makeUniqueStem( string_view baseStem, unordered_set<string>& inoutUniqueUsedStem )
     {
         // 파일 이름이라 대소문자를 접어 견준다(Windows 에서 `A` 와 `a` 는 한 파일이다).
-        const auto isTaken = [&inoutUsedStem]( string_view candidate )
-        { return inoutUsedStem.count( StringUtil::toLower( candidate ) ) != 0; };
+        const auto isTaken = [&inoutUniqueUsedStem]( string_view candidate )
+        { return inoutUniqueUsedStem.count( StringUtil::toLower( candidate ) ) != 0; };
         const string stem = isTaken( baseStem ) ? EditorNaming::makeNumbered( baseStem, "_", 1, isTaken ) : string{ baseStem };
-        inoutUsedStem.insert( StringUtil::toLower( stem ) );
+        inoutUniqueUsedStem.insert( StringUtil::toLower( stem ) );
         return stem;
     }
 

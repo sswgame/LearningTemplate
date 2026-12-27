@@ -73,21 +73,18 @@
             },
             "probe-foreign": {
                 "_header": "sw/dev/HotReloadProbeVariant.h",
-                "_text": "#pragma once\n#define SW_HOTRELOAD_PROBE_STEP 2\n#define SW_HOTRELOAD_PROBE_FOREIGN_REGISTRAR 1\n"
+                "_text": "#pragma once\n#define SW_HOTRELOAD_PROBE_STEP 2\n#define SW_HOTRELOAD_PROBE_FOREIGN_AUTO_REGISTER 1\n"
             }
         }
     },
-    "_savedCleanup": {
+    "_outputCleanup": {
         "_minAgeSeconds": 3600,
         "_trashFolder": ".Trash",
+        "_defaultKeepCount": 20,
         "_listRule": [
             { "_folder": "Automation", "_keepCount": 3, "_bPerChild": true },
             { "_folder": "Logs", "_keepCount": 30, "_bPerChild": false },
             { "_folder": "Screenshots", "_keepCount": 50, "_bPerChild": false },
-            { "_folder": "Traces", "_keepCount": 20, "_bPerChild": false },
-            { "_folder": "BugReports", "_keepCount": 20, "_bPerChild": false },
-            { "_folder": "MemorySnapshots", "_keepCount": 20, "_bPerChild": false },
-            { "_folder": "CrashReports", "_keepCount": 20, "_bPerChild": false },
             { "_folder": "Test", "_keepCount": 10, "_bPerChild": false }
         ]
     },
@@ -95,6 +92,7 @@
         "_stallFrames": 600,
         "_stallWall": 60,
         "_repeatedFailureLimit": 3,
+        "_maxShutdownLeakBytes": 1048576,
         "_mapConditionThreshold": {
             "RenderTemporalAccumulation": 16,
             "RenderAutoExposure": 0.05,

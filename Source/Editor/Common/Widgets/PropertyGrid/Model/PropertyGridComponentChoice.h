@@ -43,10 +43,7 @@ namespace sw::editor
         /** @brief 선택기 콤보의 미리보기 글입니다: `(none)` · `(missing) object … / component …` · `[(wrong type) ]오브젝트 이름 / 이름#n`. */
         static string makePreview( const GameObjectManager& manager, ComponentHandle value, PropertyGridHandleState state );
     };
-} // namespace sw::editor
 
-namespace sw::editor
-{
     /** @brief 필드에 있는 현재 값의 상태입니다. 미리보기 글과 색을 정합니다. */
     enum class PropertyGridHandleState : uint8
     {

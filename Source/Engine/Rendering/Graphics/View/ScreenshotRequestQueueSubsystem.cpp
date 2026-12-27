@@ -194,10 +194,7 @@ namespace sw
         _path     = {};
         _exposure = PacketScreenshotExposure::AsDrawn;
     }
-} // namespace sw
 
-namespace sw
-{
     // 렌더 스레드의 스크린샷 요청이 쓰는 우편함 — 클라이언트 전용.
     SW_ENGINE_SUBSYSTEM_SLOT( ScreenshotRequestQueueSubsystem );
     SW_ENGINE_SUBSYSTEM( ScreenshotRequestQueueSubsystem, Shared, engine::kDefaultSubsystemFactory );

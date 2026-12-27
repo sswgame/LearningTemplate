@@ -7,7 +7,7 @@
 #include "Editor/Common/Commands/EditorCommandInfo.h"
 #include "Editor/Common/Commands/EditorCommandSubsystem.h"
 #include "Editor/Common/Config/EditorIconGlyphTable.h"
-#include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"
+#include "Editor/Common/GUI/Panel/EditorPanelCollectionSubsystem.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 
 #include "Game/Framework/Kits/Genre/Simulation/ThemePark/Editor/ParkLayoutPanel.h"
@@ -19,7 +19,7 @@ namespace sw::editor
         // [doc:command-open]
         void openParkLayoutPanel()
         {
-            if ( editor::getSubsystem<EditorPanelRegistrySubsystem>().setPanelOpen<ParkLayoutPanel>( true ) )
+            if ( editor::getSubsystem<EditorPanelCollectionSubsystem>().setPanelOpen<ParkLayoutPanel>( true ) )
                 SW_LOG_INFO_ID( "ParkLayoutCommands.ParkLayoutPanelOpened", "Park Layout panel opened" );
         }
         // [/doc:command-open]

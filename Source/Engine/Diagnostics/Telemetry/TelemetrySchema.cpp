@@ -6,7 +6,7 @@
 #include "Core/Math/MathUtil.h"
 
 #include "Engine/Data/Content/AssetID.h"
-#include "Engine/Data/Content/AssetTypeRegistrar.h"
+#include "Engine/Data/Content/AssetTypeAutoRegister.h"
 #include "Engine/Data/Content/AssetTypeRegistry.h"
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
 #include "Engine/Data/Serialization/XML/XMLFields.h"
@@ -27,10 +27,7 @@ namespace sw
             static constexpr const utf8* kArrEventChild[] = { "Field" };
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     TelemetryFieldDef::TelemetryFieldDef()
         : _bRequired{ SW_FALSE }
     {
@@ -126,5 +123,5 @@ namespace sw
     }
 
     /** @brief 텔레메트리 스키마 데이터 파일 종류입니다(스키마 테스트와 카탈로그 편집기가 이 줄로 파일을 읽는다). */
-    SW_ASSET_TYPE( TelemetrySchema, AssetTypeDef::makeDataFile( "telemetryschema", AssetPathRule{ {}, {}, ".telemetry.xml" }, AssetTypeLoader::of<TelemetrySchema>() ) );
+    SW_ASSET_TYPE( TelemetrySchema, AssetTypeDesc::makeDataFile( "telemetryschema", AssetPathRule{ {}, {}, ".telemetry.xml" }, AssetTypeLoader::of<TelemetrySchema>() ) );
 } // namespace sw

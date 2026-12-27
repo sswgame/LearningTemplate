@@ -74,7 +74,7 @@ namespace sw
         const bool bCanEvaluateLinks = _pGraph != nullptr && _currentNodeID != 0 && pParameter != nullptr;
         if ( bCanEvaluateLinks )
         {
-            for ( const AnimationGraphLink& link : _pGraph->_listLink )
+            for ( const AnimationStateTransition& link : _pGraph->_listLink )
             {
                 if ( link._fromNode != _currentNodeID || link._condition == AnimationConditionKind::None )
                     continue;
@@ -84,7 +84,7 @@ namespace sw
                     pParameter->consumeTriggerByName( link._parameter );
                 const AnimationGraphNode* pTarget = _pGraph->findNode( link._toNode );
                 if ( pTarget != nullptr )
-                    (void)enterNodeThroughLink( *pTarget, link, nullopt );
+                    (void)enterNodeThroughTransition( *pTarget, link, nullopt );
                 break;
             }
         }
@@ -97,10 +97,10 @@ namespace sw
         // 재생할 것이 없는 상태는 길이가 0 이라 곧 "끝났다"가 된다. 그래도 다음으로 바로 넘어가지 않고 머문다(다음 advance 나 play 까지).
         if ( _player.getCurrentPlayable() == nullptr )
             return;
-        const AnimationGraphLink* pFinish = _pGraph->findFinishLink( _currentNodeID );
-        const AnimationGraphNode* pNext   = pFinish != nullptr ? _pGraph->findNode( pFinish->_toNode ) : nullptr;
+        const AnimationStateTransition* pFinish = _pGraph->findFinishTransition( _currentNodeID );
+        const AnimationGraphNode*       pNext   = pFinish != nullptr ? _pGraph->findNode( pFinish->_toNode ) : nullptr;
         if ( pNext != nullptr )
-            (void)enterNodeThroughLink( *pNext, *pFinish, LoopMode::Once );
+            (void)enterNodeThroughTransition( *pNext, *pFinish, LoopMode::Once );
     }
 
     bool AnimationGraphPlayer::advance()
@@ -109,15 +109,15 @@ namespace sw
             return false;
         if ( _currentNodeID == 0 )
             return play( hashed_string{}, LoopMode::Once, Duration::zero() );
-        const AnimationGraphLink* pFinish = _pGraph->findFinishLink( _currentNodeID );
-        const AnimationGraphNode* pNext   = pFinish != nullptr ? _pGraph->findNode( pFinish->_toNode ) : nullptr;
+        const AnimationStateTransition* pFinish = _pGraph->findFinishTransition( _currentNodeID );
+        const AnimationGraphNode*       pNext   = pFinish != nullptr ? _pGraph->findNode( pFinish->_toNode ) : nullptr;
         if ( pNext == nullptr )
             return false;
-        (void)enterNodeThroughLink( *pNext, *pFinish, LoopMode::Once );
+        (void)enterNodeThroughTransition( *pNext, *pFinish, LoopMode::Once );
         return true;
     }
 
-    bool AnimationGraphPlayer::enterNodeThroughLink( const AnimationGraphNode& node, const AnimationGraphLink& link, optional<LoopMode> loopWhenUnspecified )
+    bool AnimationGraphPlayer::enterNodeThroughTransition( const AnimationGraphNode& node, const AnimationStateTransition& link, optional<LoopMode> loopWhenUnspecified )
     {
         const optional<Duration> blendSeconds = link._blendMode == AnimationBlendMode::Inertialization ? optional<Duration>{ link._halfLife } : link._blend;
         return enterNode( node, loopWhenUnspecified, link._blendMode, blendSeconds );

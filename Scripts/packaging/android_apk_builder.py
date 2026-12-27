@@ -14,13 +14,13 @@ dex 로 바꾸는 d8, 매니페스트를 이진 XML 로 바꾸고 자산을 담�
 | manifest | (이 스크립트) | `cmake/Templates/AndroidManifest.xml` 틀을 `Config/Environment/AndroidPackage.json` 값으로 채운다 |
 | java | javac | `Source/Engine/Platform/Window/Android/Java/**/*.java` 를 android.jar 위에서 Java 8 바이트코드로(d8 이 최소 API 에 맞춰 내린다) |
 | dex | d8 | 클래스 파일을 `classes.dex` 로(`--release`, `--min-api` = 프리셋 최소 API) — APK 뿌리에 넣는다 |
-| link | aapt2 | 이진 매니페스트 + `assets/Packs/<하위 폴더>/*.pack`(압축하지 않는다 — AAsset 으로 바로 읽는다) |
+| link | aapt2 | 이진 매니페스트 + `assets/Packs/<하위 폴더>/*.pack`(압축하지 않는다 — AAsset 으로 바로 읽는다) + 서드파티 고지 `assets/THIRD_PARTY_NOTICES.txt` |
 | native | (zipfile) | `lib/<ABI>/lib<이름>.so` 를 압축하지 않고 넣는다(`extractNativeLibs=false` — 설치가 풀지 않고 APK 에서 바로 연다) |
 | align | zipalign | 압축하지 않은 항목 4 바이트, .so 는 페이지(`page_size_kb`, Android 15 의 16KB 페이지 기기) 경계 |
 | sign | keytool · apksigner | 디버그 키(`debug_keystore`, build/ 아래 — 저장소에 두지 않는다)로 서명하고 검증 |
 
-판 · 경로의 정본: 대상 API 와 build-tools 판은 `Config/Environment/SearchPaths.defaults.json`(`android_platform` · `android_build_tools`),
-최소 API · ABI 는 `CMakePresets.json` 의 묶는 프리셋(상속 사슬을 따라)의 `ANDROID_PLATFORM` · `ANDROID_ABI` 다.
+판 · 경로의 정본: 대상 API · SDK 플랫폼(android.jar) · build-tools 판은 `Config/Environment/SearchPaths.defaults.json`
+(`android_target_sdk` · `android_platform` · `android_build_tools`), 최소 API · ABI 는 `CMakePresets.json` 의 묶는 프리셋(상속 사슬을 따라)의 `ANDROID_PLATFORM` · `ANDROID_ABI` 다.
 같은 값을 두 번 적지 않는다. 값이 없으면 멈춘다(폴백 없음).
 
 입구는 `py -3 -m Scripts build-package --platform Android` 하나다(`build_package.py`).
@@ -39,11 +39,10 @@ from typing import Any
 from common.script_command import CommandError
 from common.host_platform import executable_name, is_windows_host
 from common.run_process import run_process
-from common.tool_download import resolve_tools_subdir
+from common.tool_download import load_search_paths, resolve_tools_subdir
 from common.config_file import require_config, require_value
 from common.project_constants import CMAKE_PRESETS_FILE
-from common.toolchain_config import load_search_paths
-from packaging.pack_files import PackageError, PACK_FOLDER_NAME, select_staged_packs
+from assets.pack_files import PackageError, PACK_FOLDER_NAME, require_notice_file, select_staged_packs
 
 #: 패키징 값 파일과 매니페스트 틀(저장소 기준).
 PACKAGE_CONFIG_PATH = Path("Config") / "Environment" / "AndroidPackage.json"
@@ -92,7 +91,7 @@ class ApkSettings:
     abi: str
 
 
-def require_key(config: dict[str, Any], key: str, source: str) -> Any:
+def _require_key(config: dict[str, Any], key: str, source: str) -> Any:
     """@p config 의 @p key 입니다. 없거나 비면 ApkError(폴백 없음)."""
     value = config.get(key)
     if value is None or value == "":
@@ -100,7 +99,7 @@ def require_key(config: dict[str, Any], key: str, source: str) -> Any:
     return value
 
 
-def collect_preset_cache_variables(list_preset: list[dict[str, Any]], preset_name: str) -> dict[str, Any]:
+def _collect_preset_cache_variables(list_preset: list[dict[str, Any]], preset_name: str) -> dict[str, Any]:
     """프리셋 @p preset_name 의 cacheVariables 를 상속(`inherits` — 글 하나 또는 목록, 앞의 부모가 이긴다) 사슬을 따라 모은다. 자식 값이 부모를 덮는다(CMake 프리셋 규칙)."""
     by_name = {entry.get("name"): entry for entry in list_preset}
 
@@ -123,35 +122,49 @@ def collect_preset_cache_variables(list_preset: list[dict[str, Any]], preset_nam
 
 def read_preset_android(list_preset: list[dict[str, Any]], preset_name: str) -> tuple[int, str]:
     """프리셋 @p preset_name(상속 사슬 포함)의 최소 API(`ANDROID_PLATFORM` = `android-<N>`)와 ABI 입니다."""
-    cache_variables = collect_preset_cache_variables(list_preset, preset_name)
-    platform = str(require_key(cache_variables, "ANDROID_PLATFORM", f"{preset_name}.cacheVariables"))
+    cache_variables = _collect_preset_cache_variables(list_preset, preset_name)
+    platform = str(_require_key(cache_variables, "ANDROID_PLATFORM", f"{preset_name}.cacheVariables"))
     match = re.fullmatch(r"android-(\d+)", platform)
     if match is None:
         raise ApkError(f"{preset_name}.cacheVariables.ANDROID_PLATFORM is '{platform}' - expected android-<api level>")
-    return int(match.group(1)), str(require_key(cache_variables, "ANDROID_ABI", f"{preset_name}.cacheVariables"))
+    return int(match.group(1)), str(_require_key(cache_variables, "ANDROID_ABI", f"{preset_name}.cacheVariables"))
+
+
+def read_target_sdk(search: dict[str, Any]) -> int:
+    """
+    매니페스트에 적을 대상 API(`android_target_sdk`)입니다. 묶는 SDK 플랫폼(`android_platform` — `37` · `37.2` 꼴, 앞 수가 API 레벨)보다 높으면 ApkError 입니다.
+    android.jar 가 모르는 API 를 대상으로 적으면 그 판의 동작 변경은 받으면서 그 API 로 컴파일하지는 않은 APK 가 된다.
+    """
+    platform = re.fullmatch(r"(\d+)(?:\.\d+)?", str(search.get("android_platform") or ""))
+    target_sdk = str(search.get("android_target_sdk") or "")
+    if platform is None or not target_sdk.isdigit():
+        raise ApkError("SearchPaths: android_platform (<api>[.<minor>]) and android_target_sdk (<api>) are required")
+    if int(target_sdk) > int(platform.group(1)):
+        raise ApkError(f"target API {target_sdk} (SearchPaths android_target_sdk) is above the SDK platform {platform.group(0)} (android_platform)")
+    return int(target_sdk)
 
 
 def resolve_settings(config: dict[str, Any], game: str, min_sdk: int, target_sdk: int, abi: str, project_root: Path) -> ApkSettings:
     """설정 @p config 의 값입니다(앱 id 는 접두사 + 게임 @p game). 틀린 방향 · 판 순서는 ApkError."""
     source = str(PACKAGE_CONFIG_PATH)
-    orientation = str(require_key(config, "screen_orientation", source))
+    orientation = str(_require_key(config, "screen_orientation", source))
     if orientation not in SET_SCREEN_ORIENTATION:
         raise ApkError(f"{source}: screen_orientation '{orientation}' is not an Android screenOrientation value")
     if target_sdk < min_sdk:
-        raise ApkError(f"target API {target_sdk} (SearchPaths android_platform) is below the minimum API {min_sdk} (preset ANDROID_PLATFORM)")
-    application_id = str(require_key(config, "application_id_prefix", source)) + re.sub(r"[^a-z0-9_]", "", game.lower())
+        raise ApkError(f"target API {target_sdk} (SearchPaths android_target_sdk) is below the minimum API {min_sdk} (preset ANDROID_PLATFORM)")
+    application_id = str(_require_key(config, "application_id_prefix", source)) + re.sub(r"[^a-z0-9_]", "", game.lower())
     if re.fullmatch(r"[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)+", application_id) is None:
         raise ApkError(f"{source}: application id '{application_id}' is not a valid Java package name")
     return ApkSettings(
         application_id=application_id,
-        label=str(require_key(config, "label", source)),
-        lib_name=str(require_key(config, "lib_name", source)),
-        version_code=int(require_key(config, "version_code", source)),
-        version_name=str(require_key(config, "version_name", source)),
+        label=str(_require_key(config, "label", source)),
+        lib_name=str(_require_key(config, "lib_name", source)),
+        version_code=int(_require_key(config, "version_code", source)),
+        version_name=str(_require_key(config, "version_name", source)),
         screen_orientation=orientation,
-        vulkan_version=str(require_key(config, "vulkan_version", source)),
-        page_size_kb=int(require_key(config, "page_size_kb", source)),
-        debug_keystore=project_root / str(require_key(config, "debug_keystore", source)),
+        vulkan_version=str(_require_key(config, "vulkan_version", source)),
+        page_size_kb=int(_require_key(config, "page_size_kb", source)),
+        debug_keystore=project_root / str(_require_key(config, "debug_keystore", source)),
         min_sdk=min_sdk,
         target_sdk=target_sdk,
         abi=abi,
@@ -185,7 +198,7 @@ class AndroidTools:
         if not build_tools_version or not platform:
             raise ApkError("SearchPaths: android_build_tools and android_platform are required")
         build_tools = sdk_root / "build-tools" / build_tools_version
-        self.target_sdk = int(platform)
+        self.target_sdk = read_target_sdk(search)
         self.android_jar = sdk_root / "platforms" / f"android-{platform}" / "android.jar"
         self.aapt2 = build_tools / executable_name("aapt2")
         self.zipalign = build_tools / executable_name("zipalign")
@@ -210,7 +223,7 @@ class AndroidTools:
             raise ApkError(f"{step}: {Path(str(command[0])).name} exited {completed.return_code}: {(completed.stderr or completed.stdout).strip()}")
 
 
-def ensure_debug_keystore(tools: AndroidTools, keystore: Path) -> None:
+def _ensure_debug_keystore(tools: AndroidTools, keystore: Path) -> None:
     """디버그 키가 없으면 만듭니다(build/ 아래 — 저장소 밖이다). 있으면 그대로 씁니다."""
     if keystore.is_file():
         return
@@ -239,7 +252,7 @@ def make_d8_command(d8: Path, android_jar: Path, min_sdk: int, dex_dir: Path, li
     return [d8, "--release", "--min-api", str(min_sdk), "--lib", android_jar, "--output", dex_dir, *list_class]
 
 
-def compile_dex(tools: AndroidTools, project_root: Path, work_dir: Path, min_sdk: int) -> Path:
+def _compile_dex(tools: AndroidTools, project_root: Path, work_dir: Path, min_sdk: int) -> Path:
     """Java 소스를 javac · d8 로 `classes.dex` 하나로 만들고 그 경로를 돌려줍니다."""
     list_source = collect_java_sources(project_root)
     classes_dir = work_dir / "classes"
@@ -257,20 +270,33 @@ def compile_dex(tools: AndroidTools, project_root: Path, work_dir: Path, min_sdk
     return dex
 
 
-def add_dex(apk_path: Path, dex: Path) -> None:
+def _add_dex(apk_path: Path, dex: Path) -> None:
     """@p dex 를 APK 뿌리(`classes.dex`)에 더합니다. 압축해도 된다 — 런타임이 풀어 최적화한다."""
     with zipfile.ZipFile(apk_path, "a") as archive:
         archive.write(dex, DEX_FILE_NAME, compress_type=zipfile.ZIP_DEFLATED)
 
 
-def add_native_library(apk_path: Path, library: Path, abi: str) -> None:
+def _add_native_library(apk_path: Path, library: Path, abi: str) -> None:
     """@p library 를 `lib/<ABI>/` 에 압축하지 않고 더합니다(`extractNativeLibs=false` 는 저장 항목만 바로 연다)."""
     with zipfile.ZipFile(apk_path, "a") as archive:
         archive.write(library, f"lib/{abi}/{library.name}", compress_type=zipfile.ZIP_STORED)
 
 
+def stage_assets(assets_dir: Path, packs_dir: Path, list_pack: list[Path], notice: Path) -> None:
+    """APK 의 `assets/` 가 될 폴더에 팩(`Bin/Packs` 와 같은 하위 폴더 배치)과 서드파티 고지를 베낍니다."""
+    for pack in list_pack:
+        destination = assets_dir / PACK_FOLDER_NAME / pack.relative_to(packs_dir)
+        destination.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(pack, destination)
+    shutil.copy2(notice, assets_dir / notice.name)
+
+
 def make_apk(game: str, preset_name: str, build_dir: Path, packs_dir: Path, project_root: Path) -> Path:
     """프리셋 @p preset_name 으로 지은 게임 @p game 의 서명한 디버그 APK 를 `<buildDir>/Apk/<게임>-debug.apk` 에 만들고 그 경로를 돌려줍니다."""
+    try:
+        notice = require_notice_file(build_dir / "Bin")
+    except PackageError as error:
+        raise ApkError(str(error)) from error
     search = load_search_paths()
     tools = AndroidTools(search)
     preset_path = project_root / CMAKE_PRESETS_FILE
@@ -278,7 +304,7 @@ def make_apk(game: str, preset_name: str, build_dir: Path, packs_dir: Path, proj
     config = require_config(project_root / PACKAGE_CONFIG_PATH)
     settings = resolve_settings(config, game, min_sdk, tools.target_sdk, abi, project_root)
 
-    library = build_dir / "Lib" / f"lib{settings.lib_name}.so"  # 공유 라이브러리는 CMAKE_LIBRARY_OUTPUT_DIRECTORY(cmake/Modules/Build/OutputLayout.cmake 의 Lib)로 간다
+    library = build_dir / "Intermediate" / "Lib" / f"lib{settings.lib_name}.so"  # 공유 라이브러리는 CMAKE_LIBRARY_OUTPUT_DIRECTORY(cmake/Modules/Config/BuildFolders.cmake 의 SW_LINK_LIBRARY_DIR)로 간다
     if not library.is_file():
         raise ApkError(f"{library} not found - build the {preset_name} preset first")
     try:
@@ -288,28 +314,25 @@ def make_apk(game: str, preset_name: str, build_dir: Path, packs_dir: Path, proj
 
     work_dir = build_dir / "Apk" / game
     shutil.rmtree(work_dir, ignore_errors=True)
-    asset_pack_dir = work_dir / "assets" / PACK_FOLDER_NAME
-    for pack in list_pack:
-        destination = asset_pack_dir / pack.relative_to(packs_dir)   # `Bin/Packs` 와 같은 하위 폴더 배치
-        destination.parent.mkdir(parents=True, exist_ok=True)
-        shutil.copy2(pack, destination)
+    assets_dir = work_dir / "assets"
+    stage_assets(assets_dir, packs_dir, list_pack, notice)
     manifest = work_dir / "AndroidManifest.xml"
     manifest.write_text(render_manifest((project_root / MANIFEST_TEMPLATE_PATH).read_text(encoding="utf-8"), settings), encoding="utf-8")
 
     print(f"[package] apkjava + dex (min API {settings.min_sdk})")
-    dex = compile_dex(tools, project_root, work_dir, settings.min_sdk)
+    dex = _compile_dex(tools, project_root, work_dir, settings.min_sdk)
 
     unaligned = work_dir / "unaligned.apk"
     aligned = work_dir / "aligned.apk"
     signed = build_dir / "Apk" / f"{game}-debug.apk"
     print(f"[package] apklink {settings.application_id} (API {settings.min_sdk}..{settings.target_sdk}, {settings.screen_orientation})")
     tools.run("link", [tools.aapt2, "link", "-o", unaligned, "-I", tools.android_jar, "--manifest", manifest, "--min-sdk-version", str(settings.min_sdk),
-                       "--target-sdk-version", str(settings.target_sdk), "--debug-mode", "-A", work_dir / "assets", "-0", PACK_EXTENSION])
-    add_dex(unaligned, dex)
-    add_native_library(unaligned, library, settings.abi)
+                       "--target-sdk-version", str(settings.target_sdk), "--debug-mode", "-A", assets_dir, "-0", PACK_EXTENSION])
+    _add_dex(unaligned, dex)
+    _add_native_library(unaligned, library, settings.abi)
     print(f"[package] apkalign ({settings.page_size_kb} KB pages)")
     tools.run("align", [tools.zipalign, "-f", "-P", str(settings.page_size_kb), "4", unaligned, aligned])
-    ensure_debug_keystore(tools, settings.debug_keystore)
+    _ensure_debug_keystore(tools, settings.debug_keystore)
     print("[package] apk sign (debug key)")
     tools.run("sign", [tools.apksigner, "sign", "--ks", settings.debug_keystore, "--ks-pass", f"pass:{DEBUG_KEY_PASSWORD}", "--key-pass", f"pass:{DEBUG_KEY_PASSWORD}",
                        "--ks-key-alias", DEBUG_KEY_ALIAS, "--out", signed, aligned])

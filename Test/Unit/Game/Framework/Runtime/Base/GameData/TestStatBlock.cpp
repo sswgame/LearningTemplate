@@ -1,12 +1,15 @@
-// StatBlockTest — 속성 읽기(`readAttributes`)는 건너뛸 이름만 빼고 모든 속성이 유한한 숫자여야 한다.
+// StatBlockTest — 속성 읽기(`readAttributes`)는 모든 속성이 유한한 숫자여야 한다.
+#define SW_TEST_INTERNAL // 읽기 검증에 엔진의 타입 표를 넘긴다
 #include "pch.h"
 
+#include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
 
 #include "Game/Framework/Runtime/Base/GameData/StatBlock.h"
 
 #include "Foundation/Reflection/ReflectionValidation.h"
 #include "Foundation/Reflection/TypeInfo.h"
+#include "Foundation/Reflection/TypeRegistry.h"
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Foundation/Reflection/ValidationContextTestAccess.h"
 
@@ -14,14 +17,14 @@ SW_TEST_FILE_BEGIN( TestStatBlock )
 
 using namespace sw;
 
-/** @brief [StatBlockTest] 건너뛸 이름은 대소문자와 상관없이 빼고, 나머지 숫자 속성을 능력치로 더한다 */
-SW_TEST_CASE( StatBlockTest, ReadAttributesSkipsOnlyListedNames )
+/** @brief [StatBlockTest] 적힌 숫자 속성을 모두 능력치로 더한다 */
+SW_TEST_CASE( StatBlockTest, ReadAttributesAddsEveryAttribute )
 {
     XMLDocument document;
-    SW_REQUIRE_TRUE( document.parse( R"(<Cost ID="tower" gold="10" wood="-2.5"/>)" ) );
+    SW_REQUIRE_TRUE( document.parse( R"(<Cost gold="10" wood="-2.5"/>)" ) );
     StatBlock         stats;
     ValidationContext context( "test" );
-    SW_EXPECT_TRUE( stats.readAttributes( document.getRoot( "Cost" ), context, { "id" } ) );
+    SW_EXPECT_TRUE( stats.readAttributes( document.getRoot( "Cost" ), context ) );
     SW_EXPECT_FALSE( context.hasError() );
     SW_EXPECT_EQUAL( size_t( 2 ), stats.getCount() );
     SW_EXPECT_EQUAL( 10.0f, stats.getValue( hashed_string( "gold" ) ) );
@@ -31,16 +34,34 @@ SW_TEST_CASE( StatBlockTest, ReadAttributesSkipsOnlyListedNames )
 /** @brief [StatBlockTest] 숫자가 아니거나 유한하지 않은 속성은 오류이고 더하지 않는다. 오타(`1O`)가 비용 0 으로 바뀌지 않는다 */
 SW_TEST_CASE( StatBlockTest, ReadAttributesRejectsNonNumbers )
 {
-    SW_EXPECT_LOG( "StatBlock.AttributeNotNumber" );
+    SW_EXPECT_LOG( "XMLFields.ValueUnreadable" );
     XMLDocument document;
     SW_REQUIRE_TRUE( document.parse( R"(<Cost gold="1O" wood="inf" stone="3"/>)" ) );
     StatBlock         stats;
     ValidationContext context( "test" );
     SW_EXPECT_FALSE( stats.readAttributes( document.getRoot( "Cost" ), context ) );
-    SW_EXPECT_EQUAL( 2u, ValidationContextTestAccess::countWithLogID( context, "StatBlock.AttributeNotNumber" ) );
+    SW_EXPECT_EQUAL( 2u, ValidationContextTestAccess::countWithLogID( context, "XMLFields.ValueUnreadable" ) );
     (void)context.report();
     SW_EXPECT_EQUAL( size_t( 1 ), stats.getCount() );
     SW_EXPECT_FALSE( stats.hasValue( hashed_string( "gold" ) ) );
+}
+
+/** @brief [StatBlockTest] 읽는 쪽이 모르는 이름은 이름마다 오류다. 조회는 0 을 돌려주어 오타를 알리지 못한다 */
+SW_TEST_CASE( StatBlockTest, NamesNothingReadsAreErrors )
+{
+    static constexpr const utf8* kArrKnown[] = { "gold", "wood" };
+    StatBlock                    stats;
+    stats.setValue( hashed_string( "wood" ), 1.0f );
+    ValidationContext context( "test" );
+    SW_EXPECT_TRUE( stats.validateNames( kArrKnown, "house", context ) );
+    SW_EXPECT_FALSE( context.hasError() );
+
+    SW_EXPECT_LOG( "StatBlock.UnknownName" );
+    stats.setValue( hashed_string( "godl" ), 1.0f );
+    stats.setValue( hashed_string( "stone" ), 1.0f );
+    SW_EXPECT_FALSE( stats.validateNames( kArrKnown, "house", context ) );
+    SW_EXPECT_EQUAL( 2u, ValidationContextTestAccess::countWithLogID( context, "StatBlock.UnknownName" ) );
+    (void)context.report();
 }
 
 /**
@@ -57,9 +78,9 @@ SW_TEST_CASE( StatBlockTest, RepeatedNameFailsReadCheck )
     StatBlock cost;
     vector<StatValue>& listValue = *static_cast<vector<StatValue>*>( pList->getRawPointer( &cost ) ); // 칸이 비공개라 프로퍼티로 쓴다
     listValue.push_back( StatValue{ hashed_string( "gold" ), 5.0f } );
-    SW_EXPECT_FALSE( ReflectionValidation::validateRead( *pType, &cost ).hasError() );
+    SW_EXPECT_FALSE( ReflectionValidation::validateRead( *pType, &cost, engine::getSubsystem<TypeRegistry>() ).hasError() );
     listValue.push_back( StatValue{ hashed_string( "gold" ), 5.0f } );
-    SW_EXPECT_TRUE( ReflectionValidation::validateRead( *pType, &cost ).hasError() );
+    SW_EXPECT_TRUE( ReflectionValidation::validateRead( *pType, &cost, engine::getSubsystem<TypeRegistry>() ).hasError() );
 }
 
 SW_TEST_FILE_END()

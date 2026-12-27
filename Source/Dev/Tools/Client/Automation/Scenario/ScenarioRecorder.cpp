@@ -73,11 +73,11 @@ namespace sw
             };
 
             /** @brief 슬롯을 시나리오 글로 바꿉니다. 다시 읽을 수 없는 이름(엔진 서비스 없이 `Unknown` 등)이면 false 입니다. */
-            [[nodiscard]] static bool tryMakeSlotText( const InputSlot& slot, string& outText )
+            [[nodiscard]] static bool tryMakeSlotText( const InputKey& slot, string& outText )
             {
-                outText = InputSlot::toText( slot );
-                InputSlot parsed{};
-                return outText.empty() == false && InputSlot::tryParse( outText, parsed );
+                outText = InputKey::toText( slot );
+                InputKey parsed{};
+                return outText.empty() == false && InputKey::tryParse( outText, parsed );
             }
 
             /**
@@ -85,7 +85,7 @@ namespace sw
              * @details 재생 단계(`ActionPress` · `ActionRelease` + `device`)는 그 장치의 첫 단추 바인딩을 누른다 — 같은 슬롯일 때만 같은 입력이 재현된다.
              *          여럿이면 맵의 액션 순서로 첫 것이다(어느 것이든 같은 슬롯을 누른다).
              */
-            [[nodiscard]] static const hashed_string* findActionOfSlot( const InputMap& inputMap, const InputSlot& slot )
+            [[nodiscard]] static const hashed_string* findActionOfKey( const InputMap& inputMap, const InputKey& slot )
             {
                 for ( const hashed_string& action : inputMap.getActionNames() )
                 {
@@ -140,7 +140,7 @@ namespace sw
                     // 재생은 이 바인딩에 값을 낸다. 다른 스틱이면 이 액션으로 쓸 수 없다
                     const ActionBinding* const pBinding   = inputMap.findFirstBinding( action, &ActionBinding::isAxis, InputDeviceKind::Gamepad );
                     const bool                 bSameStick = pBinding != nullptr && pBinding->_kind == BindingKind::GamepadStick2D && pBinding->_stick == wanted && pBinding->_deviceIndex == pad &&
-                                            pBinding->_stickAxis == GamepadStickAxis::Both;
+                                                            pBinding->_stickAxis == GamepadStickAxis::Both;
                     if ( bSameStick )
                         return &action;
                 }
@@ -222,11 +222,11 @@ namespace sw
             }
 
             /** @brief 슬롯 하나의 누름(@p bPressed) · 뗌 단계를 씁니다. 액션의 단추면 액션 단계로, 글로 못 쓰는 슬롯이면 건너뛴 이벤트로 셉니다. */
-            static void writeSlotStep( XMLWriter& writer, const ScenarioRecordParams& settings, ScenarioRecordOutput& outResult, bool bPressed, const InputSlot& slot )
+            static void writeSlotStep( XMLWriter& writer, const ScenarioRecordParams& settings, ScenarioRecordOutput& outResult, bool bPressed, const InputKey& slot )
             {
                 string slotText;
                 // 액션의 단추면 액션 단계로 쓴다 — 키 배치를 바꿔도 녹화가 산다.
-                const hashed_string* pAction     = settings._pInputMap != nullptr ? findActionOfSlot( *settings._pInputMap, slot ) : nullptr;
+                const hashed_string* pAction     = settings._pInputMap != nullptr ? findActionOfKey( *settings._pInputMap, slot ) : nullptr;
                 const utf8*          pDeviceName = toDeviceName( slot._deviceKind );
                 if ( pAction != nullptr && pDeviceName != nullptr )
                 {
@@ -318,33 +318,33 @@ namespace sw
                         case RawInputEventKind::KeyDown:
                         {
                             if ( event._bRepeat == SW_FALSE )
-                                writeSlotStep( writer, settings, outResult, true, InputSlot::fromKey( event._payload._keyData._key ) );
+                                writeSlotStep( writer, settings, outResult, true, InputKey::fromKey( event._payload._keyData._key ) );
                             break;
                         }
                         case RawInputEventKind::KeyUp:
                         {
-                            writeSlotStep( writer, settings, outResult, false, InputSlot::fromKey( event._payload._keyData._key ) );
+                            writeSlotStep( writer, settings, outResult, false, InputKey::fromKey( event._payload._keyData._key ) );
                             break;
                         }
                         case RawInputEventKind::MouseButtonDown:
                         case RawInputEventKind::MouseDoubleClick:
                         {
-                            writeSlotStep( writer, settings, outResult, true, InputSlot::fromMouseButton( event._payload._mouseData._button ) );
+                            writeSlotStep( writer, settings, outResult, true, InputKey::fromMouseButton( event._payload._mouseData._button ) );
                             break;
                         }
                         case RawInputEventKind::MouseButtonUp:
                         {
-                            writeSlotStep( writer, settings, outResult, false, InputSlot::fromMouseButton( event._payload._mouseData._button ) );
+                            writeSlotStep( writer, settings, outResult, false, InputKey::fromMouseButton( event._payload._mouseData._button ) );
                             break;
                         }
                         case RawInputEventKind::GamepadButtonDown:
                         {
-                            writeSlotStep( writer, settings, outResult, true, InputSlot::fromGamepadButton( event._payload._gamepadData._button, event._deviceIndex ) );
+                            writeSlotStep( writer, settings, outResult, true, InputKey::fromGamepadButton( event._payload._gamepadData._button, event._deviceIndex ) );
                             break;
                         }
                         case RawInputEventKind::GamepadButtonUp:
                         {
-                            writeSlotStep( writer, settings, outResult, false, InputSlot::fromGamepadButton( event._payload._gamepadData._button, event._deviceIndex ) );
+                            writeSlotStep( writer, settings, outResult, false, InputKey::fromGamepadButton( event._payload._gamepadData._button, event._deviceIndex ) );
                             break;
                         }
                         case RawInputEventKind::MouseMove:
@@ -390,19 +390,10 @@ namespace sw
                             writeTextStep( writer, event, outResult );
                             break;
                         }
-                        case RawInputEventKind::None:
-                        case RawInputEventKind::GamepadConnectionChanged:
-                        case RawInputEventKind::TextComposition:
-                        case RawInputEventKind::FocusGained:
-                        case RawInputEventKind::FocusLost:
-                        case RawInputEventKind::PointerEntered:
-                        case RawInputEventKind::PointerLeft:
-                        case RawInputEventKind::TouchDown: // 시나리오에 터치 단계가 없다
-                        case RawInputEventKind::TouchMove:
-                        case RawInputEventKind::TouchUp:
+                        default:
                         {
-                            // 조합 중 글자는 확정 뒤 TextInput 으로 다시 오고, 포커스 · 포인터 출입 · 패드 연결은 창과 장치의 상태라
-                            // 시나리오 단계로 낼 뜻이 없다(실행기는 창을 가진 채 입력만 넣는다).
+                            // 시나리오 단계가 없는 종류는 못 쓴 이벤트로 센다. 조합 중 글자는 확정 뒤 TextInput 으로 다시 오고, 포커스 · 포인터 출입 · 패드 연결은
+                            // 창과 장치의 상태라 단계로 낼 뜻이 없으며(실행기는 창을 가진 채 입력만 넣는다), 시나리오에 터치 단계가 없다.
                             ++outResult._skippedEventCount;
                             break;
                         }
@@ -599,26 +590,26 @@ namespace sw
         return true;
     }
 
-    bool ScenarioRecorder::mountSavedDomain()
+    bool ScenarioRecorder::mountAutomationDomain()
     {
-        const AbsolutePath savedFolder = ProcessRoots::get()._saved;
-        const string_view  savedDomain = AssetPaths::getDomainName( AssetDomainRole::Saved );
-        if ( FileUtil::ensureFolderExists( savedFolder ).has_value() == false )
+        const AbsolutePath folder = ProcessRoots::get()._output.join( config::kDirAutomation );
+        const string_view  domain = AssetPaths::getDomainName( AssetDomainRole::Automation );
+        if ( FileUtil::ensureFolderExists( folder ).has_value() == false )
         {
-            SW_LOG_ERROR_ID( "Automation.CouldNotCreateDomain", "[Scenario] could not create '%#' for the '%#' domain", savedFolder.c_str(), savedDomain );
+            SW_LOG_ERROR_ID( "Automation.CouldNotCreateDomain", "[Scenario] could not create '%#' for the '%#' domain", folder.c_str(), domain );
             return false;
         }
-        return engine::getSubsystem<AssetPaths>().mountDiskDomain( savedDomain, savedFolder ); // 거절하면 이유를 로그로 남긴다
+        return engine::getSubsystem<AssetPaths>().mountDiskDomain( domain, folder ); // 거절하면 이유를 로그로 남긴다
     }
 
     string ScenarioRecorder::makeReplayID( string_view outputPath )
     {
         if ( isAllowedOutputPath( outputPath ) == false )
             return {};
-        // `Saved/` 를 도메인 이름으로 바꾼다. 나머지는 표기 그대로 둔다(리눅스는 대소문자를 가린다 — `AssetPaths::findLooseFile` 이 원래 표기로 다시 찾는다).
+        // 산출물 폴더 이름(`Automation/`)을 도메인 이름으로 바꾼다. 나머지는 표기 그대로 둔다(리눅스는 대소문자를 가린다 — `AssetPaths::findLooseFile` 이 원래 표기로 다시 찾는다).
         const size_t                              firstSlash = outputPath.find( '/' );
         StringBuilder<constant::buffer::kMax1024> replayID;
-        replayID.appendFormat( "%#%#", AssetPaths::getDomainName( AssetDomainRole::Saved ), outputPath.substr( firstSlash ) );
+        replayID.appendFormat( "%#%#", AssetPaths::getDomainName( AssetDomainRole::Automation ), outputPath.substr( firstSlash ) );
         return replayID.toString();
     }
 
@@ -626,6 +617,6 @@ namespace sw
     {
         if ( isAllowedOutputPath( outputPath ) == false )
             return {};
-        return ProcessRoots::get()._saved.join( outputPath.substr( outputPath.find( '/' ) ) );
+        return ProcessRoots::get()._output.join( outputPath );
     }
 } // namespace sw

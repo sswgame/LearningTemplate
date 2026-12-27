@@ -1,7 +1,5 @@
 # EditorUI
 
-패널은 MVVM(View 는 ImGui 와 ViewState 만, 모델 접근은 ViewModel 하나)으로 짓는다. 색 · 간격은 토큰 키로만, 결함은 공용 위젯 · 토큰에서 고치고, 화면은 `ui_audit` · `ui_capture` 캡처를 아래 체크리스트로 직접 본다. 입력 · 맥락 메뉴는 입력 맵과 `EditorInputGUI` 하나가 정한다.
-
 UI 스레드는 나누지 않고 MVVM 까지 간다(비동기화로도 응답이 기준을 넘으면 다시 연다). 뷰모델 칸 모델은 리플렉션 칸 하나다. 소스 관리는 Git 만 붙인다.
 
 ## MVVM: View, ViewModel, 모델
@@ -13,7 +11,7 @@ UI 스레드는 나누지 않고 MVVM 까지 간다(비동기화로도 응답이
 | ViewState | ViewModel 옆 | 값만: 문자열 · 수 · 열거 · id · 행 구조체 벡터 | 씬을 가리키는 포인터 · 참조를 쥔다 |
 | View | `Panels/<Panel>/<Name>Panel.{h,cpp}` | ImGui 호출, ViewState 읽기, ViewModel 명령 부르기 | 모델 · 씬 · 서비스 헤더를 include 한다 |
 
-**린트 `layers` 가 강제한다**: View 파일(`Config/Rules/Layers/EditorLayers.toml` 의 `[panelViewGuard]`, 확장 모듈은 `Model` 밖 .cpp 이고 빠질 것은 `[extensionViewExempt]`)은 `patterns` 헤더와, `[panelViewAllowedFolders]` 밖의 `Engine/` · `Dev/` · `Game/` 에 닿으면 진다(헤더를 거친 include 도). `[panelViewAllowed]` 는 허용하는 값 헤더를 이유와 함께 적는다. 뷰 층의 `Model` 밖 파일은 모두 View 이고, 빠질 파일만 `[panelViewExempt]` 에 까닭과 함께 적는다.
+**린트 `layers` 가 강제한다**: View 파일(`Config/Build/Layers/EditorLayers.toml` 의 `[panelViewGuard]`, 확장 모듈은 `Model` 밖 .cpp 이고 빠질 것은 `[extensionViewExempt]`)은 `patterns` 헤더와, `[panelViewAllowedFolders]` 밖의 `Engine/` · `Dev/` · `Game/` 에 닿으면 진다(헤더를 거친 include 도). `[panelViewAllowed]` 는 허용하는 값 헤더를 이유와 함께 적는다. 뷰 층의 `Model` 밖 파일은 모두 View 이고, 빠질 파일만 `[panelViewExempt]` 에 까닭과 함께 적는다.
 
 - **프레임마다 `gather` 한 번, `drawContent` 맨 위에서 `EditorPanel::gatherViewState( viewModel, args… )` 로.** 벡터가 저장 공간을 다시 쓰도록 상태는 패널 멤버에 둔다. 상태가 모델에서만 오는 ViewModel 은 `uint64 getGatherGeneration() const` 를 내놓아 안 바뀐 프레임은 gather 를 건너뛴다. 프레임마다 뷰 입력(스크롤 · 클립 영역)을 받는 것은 내놓지 않는다.
 - **명령은 의도로 이름 짓는 메서드**(`setLayerInitiallyActive( name, bOn )`)이고 포인터 없이 id · 값을 받는다. View 에서 바꾸는 길은 이것뿐이다. 게임 스레드가 가진 엔진 상태(렌더 타깃 크기 · 플레이 세션)를 바꾸는 명령은 엔진을 직접 부르지 않고 `EditorUICommandQueueSubsystem` 에 `EditorUICommand` 를 올린다.
@@ -23,19 +21,19 @@ UI 스레드는 나누지 않고 MVVM 까지 간다(비동기화로도 응답이
 - **문서 패널**: 에셋 파일 하나를 고치는 패널은 `EditorDocumentPanel` 에서, 문서 경로가 없는 패널은 `EditorStateDocumentPanel` 에서 파생한다.
 - **그래프 편집기**: 그래프 문서 패널은 `EditorGraphDocumentPanelBase`(애셋을 통째로 들면 `EditorGraphDocumentPanel<T>`)에서 파생한다. 기반이 다른 그래프 편집기(미리보기 패널인 머티리얼 그래프, 씬 컴포넌트를 고치는 기믹 그래프)는 같은 캔버스 `EditorNodeGraph` 를 멤버로 들고 `shutdown` 에서 놓는다. 모듈 사본 걸기는 캔버스 생성자가 받은 `&ax::NodeEditor::SetCurrentEditor` 로 캔버스가 하니 패널은 `SetCurrentEditor` 를 부르지 않는다. 그래프를 ViewModel 이 쥐면 `drawModelComments` · `syncModelLayout` 으로 맞춘다.
 - **이름**: `…ViewModel` · `…EditModel` 은 [NamingCpp](NamingCpp.md) 용어 표를 따르고 이름만 `…Model` 로 두지 않는다. 같이 쓰는 순수 규칙은 제 이름(`…Util`, `…Rules`)을 지킨다.
-- **View 가 쓸 수 있는 공용 창구**: `findInEditorScope<T>`(`Editor/Common/EditorSubsystem.h`, 없으면 멈춰도 되는 자리는 `getInEditorScope<T>`)로 여는 `EditorPanelRegistrySubsystem` · `EditorCommandSubsystem` · `EditorInputActionSubsystem` · `EditorSourceControlSubsystem` · `EditorPopupSubsystem`, `EditorPanel::allowsSceneEdits`, `EditorPaths::getAssetPaths`, 뷰포트 이미지는 `EditorViewSurface`. 에디터 서비스는 그 소유 클래스의 정적 찾기로 열고, 찾기만 하는 ViewModel 은 두지 않는다. 패널 하나가 필요한 엔진 서비스는 그 ViewModel 의 **비공개** 정적 함수로 찾고 View 는 서비스를 보지 않는다. 엔진 서비스 헤더는 `[panelViewGuard] patterns` 에 올려 View 에서 막는다(Audio · UI · RHI 장치 · 사용자 설정). 허용 폴더(`[panelViewAllowedFolders]`)를 새로 열 때 그 폴더의 서비스 헤더를 함께 올린다.
-- **ViewModel 헤더는 가볍게**: 값 헤더만. 되돌리기 배선의 소유 객체는 전방 선언한 `unique_ptr` 이다. 공용 GUI 헤더(`EditorPanel.h` · `EditorPanelRegistrySubsystem.h` · `EditorPreviewPanel.h` · `EditorDocumentPanel.h`)는 막힌 폴더에 닿지 않게 둔다.
+- **View 가 쓸 수 있는 공용 창구**: `findInEditorScope<T>`(`Editor/Common/EditorSubsystem.h`, 없으면 멈춰도 되는 자리는 `getInEditorScope<T>`)로 여는 `EditorPanelCollectionSubsystem` · `EditorCommandSubsystem` · `EditorInputActionSubsystem` · `EditorSourceControlSubsystem` · `EditorPopupSubsystem`, `EditorPanel::allowsSceneEdits`, `EditorPaths::getAssetPaths`, 뷰포트 이미지는 `EditorViewSurface`. 에디터 서비스는 그 소유 클래스의 정적 찾기로 열고, 찾기만 하는 ViewModel 은 두지 않는다. 패널 하나가 필요한 엔진 서비스는 그 ViewModel 의 **비공개** 정적 함수로 찾고 View 는 서비스를 보지 않는다. 엔진 서비스 헤더는 `[panelViewGuard] patterns` 에 올려 View 에서 막는다(Audio · UI · RHI 장치 · 사용자 설정). 허용 폴더(`[panelViewAllowedFolders]`)를 새로 열 때 그 폴더의 서비스 헤더를 함께 올린다.
+- **ViewModel 헤더는 가볍게**: 값 헤더만. 되돌리기 배선의 소유 객체는 전방 선언한 `unique_ptr` 이다. 공용 GUI 헤더(`EditorPanel.h` · `EditorPanelCollectionSubsystem.h` · `EditorPreviewPanel.h` · `EditorDocumentPanel.h`)는 막힌 폴더에 닿지 않게 둔다.
 - **트리와 긴 목록**: ViewModel 이 펼침 상태(`SetNextItemOpen` 을 넣고 `TreeNodeEx` 결과를 명령으로 돌려받는다)를 쥐고, 구조가 바뀔 때까지 납작하게 편 행을 캐시하며, 화면에 보이는 행만 세부를 채운다(`HierarchyViewModel`). 끝이 없는 납작 목록은 `EditorVirtualList` 로 그리고, `ImGuiListClipper` 를 그대로 쓰거나 모든 행을 그리지 않는다.
-- **인스펙터 확장**(`IComponentInspector`)은 `EditorPropertyGridTarget` 을 값으로 받고 컴포넌트 포인터를 받지 않으며 컴포넌트 헤더를 include 하지 않는다. 값은 편집 모델에서 오고 등록은 `SW_EDITOR_INSPECTOR`.
+- **인스펙터 확장**(`IComponentInspector`)은 `EditorPropertyGridTarget` 을 값으로 받고 컴포넌트 포인터를 받지 않으며 컴포넌트 헤더를 include 하지 않는다. 값은 편집 모델에서 오고 등록은 `SW_EDITOR_INSPECTOR`. 확장이 직접 그리는 칸은 이름 목록 대신 그 멤버에 `PROPERTY( InspectorExtension )` 을 적는다.
 - **속성 격자**(`Common/Widgets/PropertyGrid`, ViewModel `Model/PropertyGridViewModel`): View 는 행 id 만 쥐고 명령은 행 id 를 받는다(`setRowValue` · `setPropertyText` · `setAssetPath` · 컨테이너 · 맵 명령 …). 위젯은 그린 직후 쓰기 명령 **앞에서** `PropertyGridUndo::trackRow` 를 부른다. 값 구조를 바꾸는 편집은 모든 행을 그린 뒤 돈다. 그리기 함수(`IPropertyDrawer::draw( const PropertyValueRow&, PropertyGridViewModel& )`)는 편집을 명령으로 돌려주고, 필요한 씬 읽기는 `Model/` 의 값 수집기가 한다.
 - **AssetTypeActions 와 뷰포트 시각화도 같은 모양으로 나눈다**: 등록 · 배치는 `Model/`, 시각화는 `EditorVisualizerDrawList` 에 모아(`SW_EDITOR_VISUALIZER_GATHER`) 값만 그린다. 상호작용 도구는 `SW_EDITOR_VISUALIZER_TOOL`(View TU 에서만)로 등록하고 Model 에서 그려 명령을 돌려보내며, 집기는 `EditorViewportPickViewModel` 에서 id 를 받는다.
 
 ## 숫자가 아니라 토큰
 
-- 색 · 간격 · 모서리 · 테두리 · 글꼴 · 아이콘 크기는 `Content/editor/theme/<name>.tokens.json` 에서만 온다. 코드는 키를 부른다: `SW_THEME_COLOR( "Base.TextMuted" )`, `SW_THEME_METRIC( "Spacing.ItemSpacingY" )`. 세트는 `_base`(부모 파일 이름 `"dark.tokens.json"`, 모든 JSON 설정과 같은 규칙 `PlatformConfigOverride::applyBaseFile`)와 제 `_name` · `_displayName`, 다른 키만 적는다.
+- 색 · 간격 · 모서리 · 테두리 · 글꼴 · 아이콘 크기는 `Content/editor/resource/theme/<name>.tokens.json` 에서만 온다. 코드는 키를 부른다: `SW_THEME_COLOR( "Base.TextMuted" )`, `SW_THEME_METRIC( "Spacing.ItemSpacingY" )`. 세트는 `_base`(부모 파일 이름 `"dark.tokens.json"`, 모든 JSON 설정과 같은 규칙 `PlatformConfigOverride::applyBaseFile`)와 제 `_name` · `_displayName`, 다른 키만 적는다. 토큰은 바탕 세트(`_base` 가 없는 `dark.tokens.json` 하나)에 한 줄로 더하고, 아이콘은 `fonts/sw_editor_icons.glyphs.xml` 에 한 줄로 더한다. 코드가 쓰는 이름 목록은 configure 가 그 데이터에서 만든다(`Scripts/generators/editor_checked_names_header.py`). 바탕 세트를 둘 두지 않는다(생성기가 멈춘다).
 - 세트마다 키가 같다(로드 때 검사, 단위 테스트 `EditorThemeKeys`). 새 키는 다섯 파일에 한 커밋으로 넣는다.
 - 여러 패널에서 보이는 결함은 한 번에 고친다 — 토큰, `EditorThemeUtil`, 공용 위젯(`EditorWidgets` · `EditorChrome`)에서. 패널마다 `PushStyleColor` 나 크기 리터럴을 쓰는 것은 틀린 고침이다.
-- 공용 모양을 쓴다: 도구 모음 `EditorCommandGUI::drawToolbarButton`(대화상자는 `drawCommandButton`, 툴팁 · 단축키는 명령에서 온다), 묶음 `drawToolbarSeparator`, 그 밖의 버튼 · 토글 `EditorWidgets::drawButton( EditorButtonDesc )`(모양은 `EditorButtonShape`, 툴팁 있는 글 단추는 `EditorButtonDesc::labeled`, 보기 옵션 팝업은 `Filter` 아이콘의 `Icon` 버튼), 들어가면 앞 항목 옆에 놓는 단추는 `drawInlineButton`(폭을 desc 에서 잰다. `sameLineIfFits( measureSmallButton( 글 ) )` 을 손으로 짝짓지 않는다), 검색 줄 `drawFilterBar`(칸만은 `drawSearchField`), 빈 상태 `drawEmptyState` · `drawEmptyHint` · `drawNoSearchResultHint`, 상태 `drawPanelStatus`, 개수 `drawCountLabel`, 잘린 이름 `drawClampedLabel`, 너비 `EditorChrome::setNextItemWidthColumns`.
+- 공용 모양을 쓴다: 도구 모음 `EditorCommandGUI::drawToolbarButton`(대화상자는 `drawCommandButton`, 툴팁 · 단축키는 명령에서 온다), 묶음 `drawToolbarSeparator`, 그 밖의 버튼 · 토글 `EditorWidgets::drawButton( EditorButtonDesc )`(모양은 `EditorButtonKind`, 툴팁 있는 글 단추는 `EditorButtonDesc::labeled`, 보기 옵션 팝업은 `Filter` 아이콘의 `Icon` 버튼), 들어가면 앞 항목 옆에 놓는 단추는 `drawInlineButton`(폭을 desc 에서 잰다. `sameLineIfFits( measureSmallButton( 글 ) )` 을 손으로 짝짓지 않는다), 검색 줄 `drawFilterBar`(칸만은 `drawSearchField`), 빈 상태 `drawEmptyState` · `drawEmptyHint` · `drawNoSearchResultHint`, 상태 `drawPanelStatus`, 개수 `drawCountLabel`, 잘린 이름 `drawClampedLabel`, 너비 `EditorChrome::setNextItemWidthColumns`.
 - 라벨은 짧게 두고 긴 글은 툴팁(`drawPropertyRowLabel` · `drawInlineLabel` · `drawTooltip` · `drawHelpMarker`), 드문 설정은 `beginAdvancedSection` 아래에 둔다. 라벨은 왼쪽(`drawTextField` · `drawTextFieldMultiline` · `beginCombo`)이고 보이는 라벨이 있는 `ImGui::BeginCombo` 는 쓰지 않는다.
 - 버튼은 `drawButton` 을 지난다(ImGui 버튼은 아래 "입력과 맥락 메뉴" 의 가드가 막는다). `EditorWidgets::inputInt` · `dragFloat` · `combo` … 은 `EditorWidgetID`(`SW_WIDGET_ID( "##…" )` 는 컴파일 때 검사, 또는 `EditorWidgetID::fromString`)를 받는다.
 
@@ -64,12 +62,10 @@ PNG 를 하나씩 원래 크기로 본다. 결함마다 한 줄: `우선순위 |
 | 겹침 | 두 위젯이 1px 이상 겹침, 슬라이더 · 라벨 위에 값이 그려짐 |
 | 정렬 | 한 열의 라벨과 칸이 1px 넘게 어긋남, 세로 가운데에서 벗어남, 한 패널의 라벨 열 너비가 다름 |
 | 간격 | `Spacing.*` 토큰이 아닌 간격, 한 패널에서 같은 관계에 두 간격 |
-| 대비 | 본문 · 흐린 글자 4.5:1 미만, 아이콘 · 초점 3:1 미만, high_contrast 글자 7:1 미만 |
+| 앱 화면 규칙 | "에디터의 앱 화면 규칙" 의 대비 · 글꼴 · 빈 영역을 어김 |
 | 강조 과다 | 틀 · 머리글 · 켜진 토글에 강조색 채움, 데이터 · 상태 밖에서 색상 계열이 둘 이상 |
-| 빈 상태 | 이유와 다음 단계 없는 빈 목록 · 패널 |
 | 오류 상태 | 색만으로 알림, 원인 · 해결 없음, `Signal.Error` 색이 아님 |
 | 일관성 | 같은 역할 버튼의 높이가 다름, 한 동작이 패널마다 다르게 불림, 한 용도의 아이콘 크기가 다름, 내부 변수 이름이 라벨 |
-| 글꼴 | 로그 밖에 둘째 글꼴, 패널마다 제목 크기 |
 | 빠진 그림 | 마젠타, 두부 글리프, 글자 대신 보이는 현지화 키 |
 
 그림 한 장으로 판정할 수 없는 것(탭 순서 · 초점 가시성 · 24×24 클릭 영역)은 "판정 안 함" 으로 적는다.
@@ -84,7 +80,7 @@ PNG 를 하나씩 원래 크기로 본다. 결함마다 한 줄: `우선순위 |
 
 ## 입력과 맥락 메뉴
 
-패널은 *무엇*(대상의 명령, 끌어오기 종류)을 선언하고 *언제*는 한 곳에서 정한다. 키 · 버튼 · 제스처는 입력 맵(`Content/editor/input/editor.input.xml`, 레이어 `Editor.Global` 과 초점 패널의 `Editor.Panel.<id>`)이 갖고, `EditorInputGUI` 는 맥락 메뉴 · 끌어놓기 페이로드 · 입력 중 편집 키만 갖는다.
+패널은 *무엇*(대상의 명령, 끌어오기 종류)을 선언하고 *언제*는 한 곳에서 정한다. 키 · 버튼 · 제스처는 입력 맵(`Content/editor/resource/input/editor.input.xml`, 레이어 `Editor.Global` 과 초점 패널의 `Editor.Panel.<id>`)이 갖고, `EditorInputGUI` 는 맥락 메뉴 · 끌어놓기 페이로드 · 입력 중 편집 키만 갖는다.
 
 | 규칙 | |
 | --- | --- |
@@ -97,7 +93,7 @@ PNG 를 하나씩 원래 크기로 본다. 결함마다 한 줄: `우선순위 |
 | R7 | 뷰포트와 2D 캔버스: 오른쪽 끌기는 날기(2D 는 이동), Alt+오른쪽 끌기는 궤도 · 확대, 문턱 아래로 떼면 메뉴 |
 | R8 | 메뉴 항목이 아닌 숨은 오른쪽 클릭 동작은 없다 |
 | R9 | 게임 뷰는 오른쪽 버튼을 게임에 넘긴다 |
-| R10 | 속성 칸에서 가운데 클릭(끌기 문턱 아래)은 기본값으로 되돌린다. 기본값과 다를 때만, 되돌리기 한 단계(`EditorInputGUI::kResetToDefaultButton`, `EditorWidgets::beginResetToDefaultGroup` · `EditorChromeScope::finishResetToDefaultGroup`). 상속하는 데이터에서 기본값은 물려받은 값이다 |
+| R10 | 속성 칸에서 가운데 클릭(끌기 문턱 아래)은 기본값으로 되돌린다. 기본값과 다를 때만, 되돌리기 한 단계(`EditorInputGUI::kResetToDefaultButton`, `EditorWidgets::beginResetToDefaultGroup` · `ScopedEditorChrome::finishResetToDefaultGroup`). 상속하는 데이터에서 기본값은 물려받은 값이다 |
 | R11 | 끌어놓기 대상은 강조하기 **전에** 페이로드 종류, 그다음 내용으로 거른다(`EditorInputGUI::peekPayload` · `EditorWidgets::peekAssetDrag`). 받는 대상이 없으면 미리보기를 흐리게 한다. 놓기는 모델 명령 하나 = 되돌리기 한 단계. OS 파일 끌어놓기는 `GenericWindow::registerFileDropHandler` 로 `EditorFileDrop` 에 들어오고, 경로는 믿지 않는다(절대 경로, `..` 없음, 일반 파일, 가져올 수 있는 확장자, 크기 · 개수 한도) |
 | R12 | 끌 수 있는 목록 행은 누를 때가 아니라 끌기 문턱 아래로 뗄 때 선택한다(`wasItemClickedWithoutDrag`) |
 | R13 | 속성 붙여넣기는 클립보드가 칸의 형식으로 읽힐 때만 켜진다(`canPasteText`). 칸 위의 Ctrl+C · Ctrl+V 는 행 메뉴의 복사 · 붙여넣기(`property.copyValue` · `property.pasteValue`)이고, 에셋 칸의 메뉴는 에셋으로 찾아가기 · 참조 찾기를 더한다 |

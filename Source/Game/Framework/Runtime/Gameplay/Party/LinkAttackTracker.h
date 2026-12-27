@@ -47,9 +47,7 @@ namespace sw
                 VectorUtil::removeAt( _listOpen, index );
                 return true;
             }
-            if ( _listOpen.size() >= kMaxOpen )
-                VectorUtil::removeAt( _listOpen, 0 );
-            _listOpen.push_back( Open{ target, attacker, 0.0f } );
+            VectorUtil::pushKeepingLast( _listOpen, Open{ target, attacker, 0.0f }, kMaxOpen );
             return false;
         }
 
@@ -65,7 +63,7 @@ namespace sw
                 io.value( open._attacker );
                 io.value( open._age );
             } );
-            io.check( _listOpen.size() <= kMaxOpen );
+            io.validate( _listOpen.size() <= kMaxOpen );
         }
 
     private:

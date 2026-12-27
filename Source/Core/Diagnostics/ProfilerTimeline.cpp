@@ -13,8 +13,6 @@
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
-#include <thread>
-
 namespace sw
 {
     namespace
@@ -58,10 +56,7 @@ namespace sw
             bBusy.store( false, std::memory_order_release );
         }
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     /** @brief 스레드 하나의 사건 링입니다(쓰는 쪽은 그 스레드 하나). */
     struct ProfilerTimeline::ThreadBuffer
     {
@@ -71,8 +66,8 @@ namespace sw
         uint32                        _longEpoch{ 0 };     ///< `_listLong` 이 속한 캡처 번호
         atomic<bool>                  _bLongBusy{ false }; ///< 덧붙이는 중 — 멈추는 쪽이 끝나기를 기다린다
 #endif
-        string          _name;        ///< OS 스레드 이름 또는 "Thread <번호>"(만들 때 한 번 정한다)
-        std::thread::id _ownerThread; ///< 쓰는 스레드 — 스레드 지역 캐시가 빗나갔을 때 같은 스레드의 버퍼를 다시 찾는다
+        string     _name;        ///< OS 스레드 이름 또는 "Thread <번호>"(만들 때 한 번 정한다)
+        thread::id _ownerThread; ///< 쓰는 스레드 — 스레드 지역 캐시가 빗나갔을 때 같은 스레드의 버퍼를 다시 찾는다
     };
 
     ProfilerTimeline::ProfilerTimeline()
@@ -102,8 +97,8 @@ namespace sw
 
     ProfilerTimeline::ThreadBuffer* ProfilerTimeline::ensureThreadBuffer()
     {
-        ThreadBufferCache&    cache         = t_threadBufferCache;
-        const std::thread::id currentThread = std::this_thread::get_id();
+        ThreadBufferCache& cache         = t_threadBufferCache;
+        const thread::id   currentThread = ThreadUtil::getCurrentThreadID();
         if ( cache._pOwner == this )
         {
             if ( cache._slot < kMaxThread )
@@ -261,11 +256,11 @@ namespace sw
     }
 
     bool ProfilerTimeline::collectLongCapture( vector<ProfilerTimelineThread>& outListThread, vector<uint64>& outListFrameBegin,
-                                               bool& outTruncated ) const
+                                               bool& outbTruncated ) const
     {
         outListThread.clear();
         outListFrameBegin        = _listLongFrameBegin;
-        outTruncated             = _bLongTruncated.load( std::memory_order_relaxed );
+        outbTruncated            = _bLongTruncated.load( std::memory_order_relaxed );
         const uint32 epoch       = _longEpoch.load( std::memory_order_relaxed );
         const uint32 threadCount = getRegisteredThreadCount();
         for ( uint32 threadIndex = 0; threadIndex < threadCount; ++threadIndex )

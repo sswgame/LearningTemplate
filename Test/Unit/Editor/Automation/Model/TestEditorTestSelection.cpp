@@ -154,41 +154,41 @@ SW_TEST_CASE( EditorTestSelectionTest, ChecksOfRemovedCasesLeaveNothingToRun )
 
 SW_TEST_CASE( EditorScenarioListTest, KeepsOnlyScenariosUnderAutomationSorted )
 {
-    const AbsolutePath content = ProcessRoots::get()._saved.join( "Content" );
+    const AbsolutePath content = ProcessRoots::get()._output.join( "Content" );
     EditorScenarioList list;
-    list.setFromFiles( { AssetPaths::joinContentPath( content, "dev/automation/engine/editor/b.scenario.xml" ), AssetPaths::joinContentPath( content, "dev/automation/a/z.scenario.xml" ),
-                         AssetPaths::joinContentPath( content, "dev/automation/engine/plain.xml" ), content.join( "engine/other/c.scenario.xml" ), content.join( "automation/rootless.scenario.xml" ) },
+    list.setFromFiles( { AssetPaths::joinContentPath( content, "dev/engine/automation/engine/editor/b.scenario.xml" ), AssetPaths::joinContentPath( content, "dev/game/automation/a/z.scenario.xml" ),
+                         AssetPaths::joinContentPath( content, "dev/engine/automation/engine/plain.xml" ), content.join( "engine/dev/other/c.scenario.xml" ), content.join( "automation/rootless.scenario.xml" ) },
                        content );
     SW_REQUIRE_EQUAL( 2u, static_cast<uint32>( list.getPaths().size() ) );
-    SW_EXPECT_TRUE( list.getPaths()[0] == "dev/automation/a/z.scenario.xml" );
-    SW_EXPECT_TRUE( list.getPaths()[1] == "dev/automation/engine/editor/b.scenario.xml" );
+    SW_EXPECT_TRUE( list.getPaths()[1] == "dev/game/automation/a/z.scenario.xml" );
+    SW_EXPECT_TRUE( list.getPaths()[0] == "dev/engine/automation/engine/editor/b.scenario.xml" );
 }
 
 // 결함: 뿌리를 글자 그대로 앞에서 잘라, 끝 빗금이 있으면 절대 경로가 에셋 id 로 나갔다(구분자 표기는 형식이 맞춘다).
 SW_TEST_CASE( EditorScenarioListTest, RootSpellingDoesNotChangeTheID )
 {
-    const AbsolutePath                       content = ProcessRoots::get()._saved.join( "Content" );
+    const AbsolutePath                       content = ProcessRoots::get()._output.join( "Content" );
     StringBuilder<constant::buffer::kMax512> rootText;
     rootText.appendFormat( "%#/", content.str() );
     EditorScenarioList list;
-    list.setFromFiles( { AssetPaths::joinContentPath( content, "dev/automation/engine/a.scenario.xml" ) }, FileUtil::toDiskPath( rootText.view() ) );
+    list.setFromFiles( { AssetPaths::joinContentPath( content, "dev/engine/automation/engine/a.scenario.xml" ) }, FileUtil::toDiskPath( rootText.view() ) );
     SW_REQUIRE_EQUAL( 1u, static_cast<uint32>( list.getPaths().size() ) );
-    SW_EXPECT_TRUE( list.getPaths()[0] == "dev/automation/engine/a.scenario.xml" );
+    SW_EXPECT_TRUE( list.getPaths()[0] == "dev/engine/automation/engine/a.scenario.xml" );
 }
 
 // 결함: 번호로 들어 Refresh 뒤 번호가 다른 시나리오를 가리켰다 — 고르지 않은 시나리오가 돈다.
 SW_TEST_CASE( EditorScenarioListTest, ChoiceFollowsThePathAcrossRefresh )
 {
-    const AbsolutePath root = ProcessRoots::get()._saved.join( "C" );
+    const AbsolutePath root = ProcessRoots::get()._output.join( "C" );
     EditorScenarioList list;
-    list.setFromFiles( { root.join( "x/automation/b.scenario.xml" ) }, root );
-    list.choose( "x/automation/b.scenario.xml" );
+    list.setFromFiles( { root.join( "engine/dev/automation/b.scenario.xml" ) }, root );
+    list.choose( "dev/engine/automation/b.scenario.xml" );
 
-    list.setFromFiles( { root.join( "x/automation/a.scenario.xml" ), root.join( "x/automation/b.scenario.xml" ) }, root );
-    SW_EXPECT_TRUE( list.getChosen() == "x/automation/b.scenario.xml" );
+    list.setFromFiles( { root.join( "engine/dev/automation/a.scenario.xml" ), root.join( "engine/dev/automation/b.scenario.xml" ) }, root );
+    SW_EXPECT_TRUE( list.getSelectedScenario() == "dev/engine/automation/b.scenario.xml" );
 
-    list.setFromFiles( { root.join( "x/automation/a.scenario.xml" ) }, root );
-    SW_EXPECT_TRUE( list.getChosen().empty() );
+    list.setFromFiles( { root.join( "engine/dev/automation/a.scenario.xml" ) }, root );
+    SW_EXPECT_TRUE( list.getSelectedScenario().empty() );
 }
 
 SW_TEST_FILE_END()

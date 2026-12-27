@@ -6,13 +6,12 @@
 
 #include "Game/Framework/Runtime/Gameplay/Weather/WeatherWaveComponent.h"
 
-#include "Foundation/Reflection/TypeInfo.h"
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 
 SW_TEST_FILE_BEGIN( TestWeatherWave )
 
-// WeatherWaveTest — 날씨 값 → 파도 진폭 배율(잔잔 1 · 폭풍 stormScale), 날씨가 없는 씬은 배율 1. 폭풍 속 배의 롤 · 피치는 시나리오 game.testbed.boat 가 본다.
+// WeatherWaveTest — 날씨 값 → 파도 진폭 배율(잔잔 1 · 폭풍 stormScale), 날씨가 없는 씬은 배율 1. 폭풍 속 배의 롤 · 피치는 시나리오 game.simulation.boat 가 본다.
 
 using namespace sw;
 
@@ -41,9 +40,7 @@ SW_TEST_CASE( WeatherWaveTest, NoWeatherKeepsTheWrittenWaves )
     WeatherWaveComponent* pWaves = pObject->addComponent<WeatherWaveComponent>();
     SW_REQUIRE_NOT_NULL( pWater );
     SW_REQUIRE_NOT_NULL( pWaves );
-    const PropertyInfo* pWeatherValue = WeatherWaveComponent::StaticType()->findProperty( hashed_string( "_weatherValue" ) ); // 데이터가 적는 필수 칸이다
-    SW_REQUIRE_NOT_NULL( pWeatherValue );
-    *pWeatherValue->getValuePointer<hashed_string>( static_cast<void*>( pWaves ) ) = hashed_string( "wind" );
+    test::ReflectedFieldRead::edit<hashed_string>( *pWaves, "_weatherValue" ) = hashed_string( "wind" ); // 데이터가 적는 필수 칸이다
     pWater->setMaterialPath( "guid:1546675df109d0a941207e13ed3a21b6" );
     pWater->setWaveAmplitudeScale( 3.0f );
     manager.beginPlay();

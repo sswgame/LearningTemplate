@@ -24,10 +24,7 @@ namespace sw
             static constexpr float32 kMinAuthoredSpeed = 0.05f; ///< 클립 속도가 이보다 작으면 보폭을 맞추지 않는다
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     AnimationPoseAccess LocomotionWarpingComponent::getPoseAccess() const
     {
         return isOrientingPose() ? AnimationPoseAccess::Writes : AnimationPoseAccess::ReadsOnly;
@@ -168,10 +165,10 @@ namespace sw
             // 캐릭터 위 축을 부모 공간으로 옮겨 그 축으로 돌린다(뼈 자리는 그대로) — 위 축 둘레 회전은 위 축을 바꾸지 않아 사슬 아래 뼈도 같은 축을 쓴다.
             const int32      parentIndex = skeleton.getBone( *boneIndex )._parentIndex;
             const float4x4   parentModel = parentIndex >= 0 ? listModel[static_cast<size_t>( parentIndex )] : float4x4::Identity;
-            const float3     axis        = float3::transformVector( characterUp, parentModel.inverseAffine() ).normalize();
+            const float3     axis        = float3::transformVector( characterUp, parentModel.inverseAffine() ).normalized();
             const quaternion turn        = quaternion::makeFromAxisAngle( axis, _orientationAngle * entry._weight );
             BoneTransform    local       = pose.getBoneTransform( *boneIndex );
-            local._rotation              = quaternion::concatenate( local._rotation, turn ).normalize(); // 로컬 회전 뒤에 돈다
+            local._rotation              = quaternion::concatenate( local._rotation, turn ).normalized(); // 로컬 회전 뒤에 돈다
             pose.setBoneTransform( *boneIndex, local );
         }
     }

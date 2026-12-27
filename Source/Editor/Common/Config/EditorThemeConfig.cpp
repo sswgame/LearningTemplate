@@ -17,10 +17,7 @@ namespace sw::editor
         SW_LOG_INFO_ID( "EditorThemeSubsystem.ThemeTokensChanged", "Theme tokens changed: %#", string{ relativePath }.c_str() );
         return true;
     }
-} // namespace sw::editor
 
-namespace sw::editor
-{
     namespace
     {
         struct EditorThemeConfigInternal
@@ -54,10 +51,7 @@ namespace sw::editor
             }
         };
     } // namespace
-} // namespace sw::editor
 
-namespace sw::editor
-{
     const EditorThemeConfig* EditorThemeConfig::findByName( const vector<EditorThemeConfig>& listTheme, string_view name )
     {
         for ( const EditorThemeConfig& theme : listTheme )
@@ -68,7 +62,7 @@ namespace sw::editor
         return nullptr;
     }
 
-    bool EditorThemeConfig::buildFromSaved( const vector<EditorThemeConfig>& listTheme, const EditorAppearanceConfig& saved, EditorThemeConfig& outTheme )
+    bool EditorThemeConfig::tryMakeFromSaved( const vector<EditorThemeConfig>& listTheme, const EditorAppearanceConfig& saved, EditorThemeConfig& outTheme )
     {
         const EditorThemeConfig* pTheme = findByName( listTheme, saved._themeName );
         if ( pTheme == nullptr )

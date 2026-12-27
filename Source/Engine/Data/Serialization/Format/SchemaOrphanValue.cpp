@@ -3,7 +3,7 @@
 #include "Engine/Data/Serialization/Format/SchemaOrphanValue.h"
 
 #include "Core/Algorithm/VectorUtil.h"
-#include "Core/Concurrency/atomic.h"
+#include "Core/Base/atomic.h"
 #include "Core/Container/unordered_set.h"
 #include "Core/String/Name/TagID.h"
 #include "Core/String/StringBuilder.h"
@@ -86,7 +86,7 @@ namespace sw
                         ( bConstruct ? pOps->_pConstruct : pOps->_pDestroy )( pPropPointer );
                         return ReflectVisitFlow::Continue;
                     }
-                    const TypeInfo* pNested = prop.resolveValueFacts( engine::getSubsystem<TypeRegistry>() )._pType;
+                    const TypeInfo* pNested = prop.resolveValueTypes( engine::getSubsystem<TypeRegistry>() )._pType;
                     if ( pNested == nullptr )
                         return ReflectVisitFlow::Continue;
                     if ( bConstruct )
@@ -165,41 +165,41 @@ namespace sw
 
             /**
              * @brief 글 하나로 읽는 숫자(불리언 · 정수 · 실수 · 성분이 하나인 압축 타입)인지 확인합니다.
-             * @details 이름 목록이 아니라 내장 타입 표의 갈래(`ReflectBuiltinClass`)로 가른다 — 표에 타입이 늘어도 숫자로 잘못 분류되지 않는다.
+             * @details 이름 목록이 아니라 내장 타입 표의 갈래(`ReflectBuiltinKind`)로 가른다 — 표에 타입이 늘어도 숫자로 잘못 분류되지 않는다.
              */
             static bool isNumericTypeName( hashed_string typeName )
             {
-                const ReflectBuiltinClass builtinClass = ReflectBuiltinInfo::getBuiltinClass( ReflectBuiltinInfo::findBuiltinIndex( typeName ) ); // 기록 타입의 이름이라 칸 묶음이 없다
-                return builtinClass == ReflectBuiltinClass::Bool || builtinClass == ReflectBuiltinClass::Number;
+                const ReflectBuiltinKind builtinClass = ReflectBuiltinInfo::getBuiltinKind( ReflectBuiltinInfo::findBuiltinIndex( typeName, engine::getSubsystem<TypeRegistry>() ) ); // 기록 타입의 이름이라 칸 묶음이 없다
+                return builtinClass == ReflectBuiltinKind::Bool || builtinClass == ReflectBuiltinKind::Number;
             }
 
             template <typename T>
-            [[nodiscard]] static bool readPOD( const uint8* pPayload, size_t payloadSize, T& out )
+            [[nodiscard]] static bool readPOD( const uint8* pPayload, size_t payloadSize, T& outValue )
             {
                 if ( payloadSize != sizeof( T ) )
                     return false;
-                Memory::copy( &out, pPayload, sizeof( T ) );
+                Memory::copy( &outValue, pPayload, sizeof( T ) );
                 return true;
             }
 
             /** @brief `ReadType` 으로 읽어 `PrintType` 으로 넓혀 적습니다(`to_string` 오버로드가 네 개뿐이기 때문입니다). */
             template <typename ReadType, typename PrintType>
-            static bool formatPODAs( const uint8* pPayload, size_t payloadSize, string& out )
+            static bool formatPODAs( const uint8* pPayload, size_t payloadSize, string& outValue )
             {
                 ReadType value{};
                 if ( readPOD( pPayload, payloadSize, value ) == false )
                     return false;
-                out = sw::to_string( static_cast<PrintType>( value ) );
+                outValue = sw::to_string( static_cast<PrintType>( value ) );
                 return true;
             }
 
             /** @brief 바이트로 읽어 0 과 1 로 접는다. bool 로 memcpy 하면 0 과 1 이 아닌 바이트가 정의되지 않은 값이 된다. */
-            static bool formatBoolPOD( const uint8* pPayload, size_t payloadSize, string& out )
+            static bool formatBoolPOD( const uint8* pPayload, size_t payloadSize, string& outValue )
             {
                 uint8 byteValue{ 0 };
                 if ( readPOD( pPayload, payloadSize, byteValue ) == false )
                     return false;
-                out = sw::to_string( static_cast<int32>( byteValue != 0 ? 1 : 0 ) );
+                outValue = sw::to_string( static_cast<int32>( byteValue != 0 ? 1 : 0 ) );
                 return true;
             }
 
@@ -211,7 +211,7 @@ namespace sw
             };
 
             /**
-             * @brief 스칼라 타입 이름이면 그 줄입니다. 강제 변환 판정(`isValueOnlyCoercion`)과 글 만들기가 이 표 하나를 본다.
+             * @brief 스칼라 타입 이름이면 그 줄입니다. 강제 변환 판정(`SchemaReadUtil::isValueOnlyCoercion`)과 글 만들기가 이 표 하나를 본다.
              * @details 미리 정의된 이름만 본다. 타입 레지스트리에 기대지 않으므로 원시 타입을 등록하기 전에도 같은 결과를 낸다.
              *          크기만으로는 타입을 가를 수 없다(`sizeof(float32) == sizeof(int32)`) — 크기로 고르면 `1.5f` 가 비트값 `"1069547520"` 으로 적힌다.
              */
@@ -283,11 +283,8 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
-    void* createScratchInstance( const TypeInfo& typeInfo, vector<uint8>& listStorage )
+    void* SchemaReadUtil::createScratchInstance( const TypeInfo& typeInfo, vector<uint8>& listStorage )
     {
         if ( typeInfo._size == 0 )
             return nullptr;
@@ -298,7 +295,7 @@ namespace sw
         return pBase;
     }
 
-    void destroyScratchInstance( void* pInstance, const TypeInfo& typeInfo )
+    void SchemaReadUtil::destroyScratchInstance( void* pInstance, const TypeInfo& typeInfo )
     {
         if ( pInstance == nullptr )
             return;
@@ -306,7 +303,7 @@ namespace sw
             SchemaOrphanValueInternal::applyToProperties( pInstance, typeInfo, SchemaOrphanValueInternal::ScratchStep::Destroy );
     }
 
-    bool isValueOnlyCoercion( hashed_string targetTypeName, hashed_string wireTypeName )
+    bool SchemaReadUtil::isValueOnlyCoercion( hashed_string targetTypeName, hashed_string wireTypeName )
     {
         if ( wireTypeName.empty() || wireTypeName == targetTypeName )
             return false;
@@ -318,13 +315,13 @@ namespace sw
         return SchemaOrphanValueInternal::findWireScalar( targetTypeName ) != nullptr || SchemaOrphanValueInternal::isStringType( targetTypeName );
     }
 
-    hashed_string findWireTypeName( uint32 wireTypeHash )
+    hashed_string SchemaReadUtil::findWireTypeName( uint32 wireTypeHash )
     {
         return engine::getSubsystem<TypeRegistry>().findWireTypeNameByHash( wireTypeHash );
     }
 
-    FieldReadResult tryCoerceBinaryPayload( MutableValueAddress value, hashed_string targetTypeName, const uint8* pPayload, size_t payloadSize,
-                                            const SerializeContext& context, hashed_string wireTypeName, BinaryWireVersion wireVersion )
+    FieldReadResult SchemaReadUtil::tryCoerceBinaryPayload( MutableValueAddress value, hashed_string targetTypeName, const uint8* pPayload, size_t payloadSize,
+                                                            const SerializeContext& context, hashed_string wireTypeName, BinaryWireVersion wireVersion )
     {
         void* const pValuePointer = value.get();
         if ( pValuePointer == nullptr || pPayload == nullptr )
@@ -333,13 +330,13 @@ namespace sw
         if ( wireTypeName.empty() )
             return FieldReadResult::FieldFailed;
 
-        // 값으로만 옮기는 쌍이면(`isValueOnlyCoercion`) 기록 값을 텍스트로 만들어 대상 타입으로 다시 읽는다(JSON, XML 과 같은 규칙이다).
+        // 값으로만 옮기는 쌍이면(`SchemaReadUtil::isValueOnlyCoercion`) 기록 값을 텍스트로 만들어 대상 타입으로 다시 읽는다(JSON, XML 과 같은 규칙이다).
         //  - 기록 타입을 아는 스칼라 → 다른 스칼라나 문자열. 아래의 제 타입 읽기를 먼저 하면 크기가 같은 스칼라는 비트가 그대로 재해석되고
         //    (int32 100 → float32 1.4e-43), 문자열은 int32 0 을 길이 0 으로 읽어 "" 가 된다. 값으로 못 옮기면(float32 1.5 → int32) 실패다.
         //  - 기록 타입이 다른 enum → 열거자 이름. 문자열은 이름을, 같은 이름이 있는 enum 은 그 열거자를 받고, 수는 받지 않는다(XML 에 적힌 이름과 같다).
         //    제 타입 읽기로 가면 열거자 이름 해시(4 바이트)가 int32, float32 로 그대로 읽힌다.
         // payload 크기가 기록 타입과 안 맞아도(손상) 재해석하지 않고 실패로 끝낸다.
-        if ( isValueOnlyCoercion( targetTypeName, wireTypeName ) )
+        if ( SchemaReadUtil::isValueOnlyCoercion( targetTypeName, wireTypeName ) )
         {
             string                                       wireText;
             const bool                                   bWireEnum   = SchemaOrphanValueInternal::findOtherWireEnum( targetTypeName, wireTypeName ) != nullptr;
@@ -348,7 +345,7 @@ namespace sw
                                                                                  : pWireScalar != nullptr && pWireScalar->_pFormat( pPayload, payloadSize, wireText );
             if ( bFormatted == false )
                 return FieldReadResult::FieldFailed;
-            return ContainerVisitor::makeFieldResult( parseTextValueCoerced( value, targetTypeName, wireText, context ) );
+            return ContainerVisitor::makeFieldResult( SchemaReadUtil::parseTextValueCoerced( value, targetTypeName, wireText, context ) );
         }
 
         // 값 하나로 읽을 수 없는 대상(컨테이너 프로퍼티의 `map` · `vector` 같은 이름, 처리기 없는 타입)은 강제 변환 대상이 아니다. 값 읽기를 시도하지 않는다.
@@ -379,12 +376,12 @@ namespace sw
         const bool  bTextTarget = SchemaOrphanValueInternal::isStringType( targetTypeName ) || SchemaOrphanValueInternal::isNumericTypeName( targetTypeName );
         string_view blobText;
         if ( bTextTarget && SchemaOrphanValueInternal::readTextBlob( pPayload, payloadSize, blobText ) )
-            return ContainerVisitor::makeFieldResult( parseTextValueCoerced( value, targetTypeName, blobText, context ) );
+            return ContainerVisitor::makeFieldResult( SchemaReadUtil::parseTextValueCoerced( value, targetTypeName, blobText, context ) );
         return FieldReadResult::FieldFailed;
     }
 
-    FieldReadResult tryCoercePropertyBinary( const PropertyInfo& prop, const MutableObjectAddress instance, const uint8* pPayload, const size_t payloadSize,
-                                             const SerializeContext& context, const hashed_string wireTypeName, const BinaryWireVersion wireVersion )
+    FieldReadResult SchemaReadUtil::tryCoercePropertyBinary( const PropertyInfo& prop, const MutableObjectAddress instance, const uint8* pPayload, const size_t payloadSize,
+                                                             const SerializeContext& context, const hashed_string wireTypeName, const BinaryWireVersion wireVersion )
     {
         void* const pInstance = instance.get();
         if ( pInstance == nullptr )
@@ -393,7 +390,7 @@ namespace sw
         {
             // 비트필드는 주소를 가질 수 없어 임시 bool 에 옮기고 그 비트만 쓴다. 실패하면 비트는 그대로다.
             bool                  bValue = prop.getValue<bool>( pInstance );
-            const FieldReadResult result = tryCoerceBinaryPayload( MutableValueAddress{ &bValue }, hashed_string( "bool" ), pPayload, payloadSize, context, wireTypeName, wireVersion );
+            const FieldReadResult result = SchemaReadUtil::tryCoerceBinaryPayload( MutableValueAddress{ &bValue }, hashed_string( "bool" ), pPayload, payloadSize, context, wireTypeName, wireVersion );
             switch ( result )
             {
                 case FieldReadResult::Read:
@@ -412,10 +409,10 @@ namespace sw
         void* const pValue = prop.getRawPointer( pInstance );
         if ( pValue == nullptr )
             return FieldReadResult::FieldFailed;
-        return tryCoerceBinaryPayload( MutableValueAddress{ pValue }, prop._typeName, pPayload, payloadSize, context, wireTypeName, wireVersion );
+        return SchemaReadUtil::tryCoerceBinaryPayload( MutableValueAddress{ pValue }, prop._typeName, pPayload, payloadSize, context, wireTypeName, wireVersion );
     }
 
-    bool applyPropertyTextCoerced( const PropertyInfo& prop, const MutableObjectAddress instance, const string_view valueString, const SerializeContext& context )
+    bool SchemaReadUtil::applyPropertyTextCoerced( const PropertyInfo& prop, const MutableObjectAddress instance, const string_view valueString, const SerializeContext& context )
     {
         void* const pInstance = instance.get();
         if ( pInstance == nullptr )
@@ -423,23 +420,23 @@ namespace sw
         if ( prop._bIsBitField == SW_TRUE )
         {
             bool bValue = prop.getValue<bool>( pInstance );
-            if ( parseTextValueCoerced( MutableValueAddress{ &bValue }, hashed_string( "bool" ), valueString, context ) == false )
+            if ( SchemaReadUtil::parseTextValueCoerced( MutableValueAddress{ &bValue }, hashed_string( "bool" ), valueString, context ) == false )
                 return false;
             prop.setValue<bool>( pInstance, bValue );
             return true;
         }
         void* const pValue = prop.getRawPointer( pInstance );
-        return pValue != nullptr && parseTextValueCoerced( MutableValueAddress{ pValue }, prop._typeName, prop.findValueBinding(), valueString, context );
+        return pValue != nullptr && SchemaReadUtil::parseTextValueCoerced( MutableValueAddress{ pValue }, prop._typeName, prop.findValueBinding(), valueString, context );
     }
 
-    bool parseTextValueCoerced( MutableValueAddress value, hashed_string typeName, string_view valueString,
-                                const SerializeContext& context )
+    bool SchemaReadUtil::parseTextValueCoerced( MutableValueAddress value, hashed_string typeName, string_view valueString,
+                                                const SerializeContext& context )
     {
-        return parseTextValueCoerced( value, typeName, nullptr, valueString, context );
+        return SchemaReadUtil::parseTextValueCoerced( value, typeName, nullptr, valueString, context );
     }
 
-    bool parseTextValueCoerced( MutableValueAddress value, hashed_string typeName, const ReflectValueBinding* pBinding, string_view valueString,
-                                const SerializeContext& context )
+    bool SchemaReadUtil::parseTextValueCoerced( MutableValueAddress value, hashed_string typeName, const ReflectValueBinding* pBinding, string_view valueString,
+                                                const SerializeContext& context )
     {
         void* const pValuePointer = value.get();
         if ( pValuePointer == nullptr )
@@ -476,8 +473,8 @@ namespace sw
         return false;
     }
 
-    bool finishVersionedRead( uint32 fromVersion, uint32 currentVersion, const TypeInfo& typeInfo, const vector<SchemaOrphanValue>& listOrphan,
-                              SchemaOrphanPolicy orphanPolicy )
+    bool SchemaReadUtil::finishVersionedRead( uint32 fromVersion, uint32 currentVersion, const TypeInfo& typeInfo, const vector<SchemaOrphanValue>& listOrphan,
+                                              SchemaOrphanPolicy orphanPolicy )
     {
         if ( fromVersion != currentVersion )
         {
@@ -497,13 +494,9 @@ namespace sw
         return true;
     }
 
-} // namespace sw
-
-namespace sw
-{
-    bool runVersionedDeserialize( const uint32 streamVersion, const MutableObjectAddress instance, const TypeInfo& typeInfo,
-                                  uint32 currentVersion, SchemaVersionSource versionSource, SchemaOrphanPolicy orphanPolicy,
-                                  const SoftDeserializeFn& softDeserialize )
+    bool SchemaReadUtil::runVersionedDeserialize( const uint32 streamVersion, const MutableObjectAddress instance, const TypeInfo& typeInfo,
+                                                  uint32 currentVersion, SchemaVersionSource versionSource, SchemaOrphanPolicy orphanPolicy,
+                                                  const SoftDeserializeFunction& softDeserialize )
     {
         if ( softDeserialize.isBound() == false )
             return false;
@@ -513,26 +506,26 @@ namespace sw
         // 스트림 판은 본문 앞에서 이미 안다 — 다른 판이면 본문을 읽기 전에 거절해 대상 객체를 건드리지 않는다(읽고 나서 거절하면 거절한 값이 객체에 남았다).
         // 언리얼이 패키지 요약의 버전을 보고 로드를 거절하는 것과 같은 자리다. 본문 안 판(JSON · XML)은 본문과 함께 읽혀 이 앞검사가 없다.
         if ( bStreamVersion && streamVersion != currentVersion )
-            return finishVersionedRead( streamVersion, currentVersion, typeInfo, listOrphan, orphanPolicy );
+            return SchemaReadUtil::finishVersionedRead( streamVersion, currentVersion, typeInfo, listOrphan, orphanPolicy );
 
         uint32 softVersion{ 0 };
         if ( softDeserialize( instance, typeInfo, listOrphan, softVersion ) == false )
             return false;
 
         // 포맷마다 갈리는 한 줄은 orphan 정책이다. 텍스트는 orphan 을 버리고 통과시키고, 바이너리는 거절한다(`SchemaOrphanPolicy` 의 계약).
-        return finishVersionedRead( bStreamVersion ? streamVersion : softVersion, currentVersion, typeInfo, listOrphan, orphanPolicy );
+        return SchemaReadUtil::finishVersionedRead( bStreamVersion ? streamVersion : softVersion, currentVersion, typeInfo, listOrphan, orphanPolicy );
     }
 
-    SerializeRead runPayloadVersionedRead( const MutableObjectAddress instance, const TypeInfo& typeInfo, const SerializeReadParams& params, const PayloadSoftReadFn& softRead )
+    SerializeRead SchemaReadUtil::runPayloadVersionedRead( const MutableObjectAddress instance, const TypeInfo& typeInfo, const SerializeReadParams& params, const PayloadSoftReadFunction& softRead )
     {
         SerializeReadResult      softResult{ SerializeReadResult::NotParsed };
         uint32                   readVersion{ 0 };
         const SchemaOrphanPolicy orphanPolicy = params.getStrictness() == ReadStrictness::Soft ? SchemaOrphanPolicy::Ignore : SchemaOrphanPolicy::Reject;
-        const bool               bRead        = runVersionedDeserialize(
+        const bool               bRead        = SchemaReadUtil::runVersionedDeserialize(
             0, instance, typeInfo, params.getExpectedVersion(), SchemaVersionSource::Payload, orphanPolicy,
-            SW_DELEGATE_LAMBDA( SoftDeserializeFn,
-                                                     [&]( const MutableObjectAddress target, const TypeInfo& targetType, vector<SchemaOrphanValue>& listOrphan, uint32& outSoftVersion ) -> bool
-                             {
+            SW_DELEGATE_LAMBDA( SoftDeserializeFunction,
+                                [&]( const MutableObjectAddress target, const TypeInfo& targetType, vector<SchemaOrphanValue>& listOrphan, uint32& outSoftVersion ) -> bool
+        {
             softResult  = softRead( target, targetType, listOrphan, outSoftVersion );
             readVersion = outSoftVersion;
             return softResult == SerializeReadResult::Read;
@@ -543,10 +536,7 @@ namespace sw
             return { softResult, readVersion };
         return { readVersion != params.getExpectedVersion() ? SerializeReadResult::VersionMismatch : SerializeReadResult::Rejected, readVersion };
     }
-} // namespace sw
 
-namespace sw
-{
     string SchemaOrphanValue::getDisplayName() const
     {
         if ( _writtenName.empty() == false )
@@ -581,7 +571,7 @@ namespace sw
         SchemaOrphanValue orphan;
         orphan._name     = prop._name;
         orphan._nameHash = prop.getNameHash();
-        if ( SecretShape::hasSecret( prop, context ) )
+        if ( SecretTypeUtil::hasSecret( prop, context ) )
         {
             StringUtil::wipeSecret( text );
             orphan._text = kSecretRedactedText;

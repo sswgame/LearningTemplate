@@ -30,7 +30,7 @@ namespace sw
             int32                        _selfSlotIndex{};
         };
 
-        struct EquipmentConditionSlot
+        struct EquipmentConditionContextKey
         {
             using Type                      = const EquipmentConditionState;
             static constexpr uint32 kSlotID = ByteOrderCodec::makeFourCC( "EQUP" );
@@ -38,22 +38,22 @@ namespace sw
 
         struct EquipmentConditionInternal
         {
-            static bool isSetComplete( const GameplayContext& context, const ConditionNameArgument& args )
+            static bool isSetComplete( const GameplayContext& context, const ConditionNameParams& args )
             {
-                const EquipmentConditionState* pState = context.find<EquipmentConditionSlot>();
+                const EquipmentConditionState* pState = context.find<EquipmentConditionContextKey>();
                 return pState != nullptr && pState->_pSetLookup != nullptr && pState->_pSetLookup->computeProgress( args._name, *pState->_pListSlot, pState->_bodyType ).isComplete();
             }
 
-            static bool hasSetPieces( const GameplayContext& context, const EquipmentSetPiecesArgs& args )
+            static bool hasSetPieces( const GameplayContext& context, const EquipmentSetPiecesParams& args )
             {
-                const EquipmentConditionState* pState = context.find<EquipmentConditionSlot>();
+                const EquipmentConditionState* pState = context.find<EquipmentConditionContextKey>();
                 return pState != nullptr && pState->_pSetLookup != nullptr && pState->_pSetLookup->computeProgress( args._set, *pState->_pListSlot, pState->_bodyType )._equippedCount >= args._pieces;
             }
 
             /** @brief 자기 슬롯과 숨김 슬롯을 빼고, 다른 장비 하나가 태그를 가지고 있으면 참입니다. */
-            static bool hasEquippedTag( const GameplayContext& context, const ConditionTagArgument& args )
+            static bool hasEquippedTag( const GameplayContext& context, const ConditionTagParams& args )
             {
-                const EquipmentConditionState* pState = context.find<EquipmentConditionSlot>();
+                const EquipmentConditionState* pState = context.find<EquipmentConditionContextKey>();
                 if ( pState == nullptr )
                     return false;
                 const vector<EquipmentSlot>& listSlot = *pState->_pListSlot;
@@ -98,27 +98,24 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
-    SW_CONDITION( setComplete, ConditionNameArgument, &EquipmentConditionInternal::isSetComplete );
-    SW_CONDITION( setPieces, EquipmentSetPiecesArgs, &EquipmentConditionInternal::hasSetPieces );
-    SW_CONDITION( equippedTag, ConditionTagArgument, &EquipmentConditionInternal::hasEquippedTag );
+    SW_CONDITION( setComplete, ConditionNameParams, &EquipmentConditionInternal::isSetComplete );
+    SW_CONDITION( setPieces, EquipmentSetPiecesParams, &EquipmentConditionInternal::hasSetPieces );
+    SW_CONDITION( equippedTag, ConditionTagParams, &EquipmentConditionInternal::hasEquippedTag );
 
     bool EquipmentCondition::isMet( const EquipmentCondition& condition, const vector<EquipmentSlot>& listSlot, int32 selfSlotIndex, const ItemCatalog& catalog,
                                     const IEquipmentSetLookup* pSetLookup, const EquipmentCharacterContext& context )
     {
         const EquipmentConditionState state{ &listSlot, &catalog, pSetLookup, context._bodyType, selfSlotIndex };
         GameplayContext               world;
-        world.set<EquipmentConditionSlot>( &state );
+        world.set<EquipmentConditionContextKey>( &state );
         world.set<SubjectTagsSlot>( &context._tags );
-        world.set<BodyShapeSlot>( &context._bodyShape );
-        world.set<BodyTypeSlot>( &context._bodyType );
+        world.set<BodyShapeContextKey>( &context._bodyShape );
+        world.set<BodyTypeContextKey>( &context._bodyType );
         return condition._expr.evaluate( world );
     }
 
-    bool EquipmentCondition::findConditionCycle( const ItemCatalog& catalog, const IEquipmentSetLookup* pSetLookup, vector<hashed_string>& outListCycle )
+    bool EquipmentCondition::tryGetConditionCycle( const ItemCatalog& catalog, const IEquipmentSetLookup* pSetLookup, vector<hashed_string>& outListCycle )
     {
         // 간선은 조건이 있는 아이템끼리만 생긴다 — 조건이 있는 아이템을 후보로 순환을 찾는다.
         outListCycle.clear();

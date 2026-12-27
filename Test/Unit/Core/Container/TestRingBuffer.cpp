@@ -2,15 +2,13 @@
 #include "pch.h"
 
 #include "Core/Base/StdHeaders.h"
-#include "Core/Concurrency/atomic.h"
+#include "Core/Base/atomic.h"
 #include "Core/Concurrency/thread.h"
 #include "Core/Container/RingBuffer.h"
 #include "Core/Container/vector.h"
 
 #include "Framework/TestCaseRegistration.h"
 #include "Framework/ThreadTestAccess.h"
-
-#include <thread>
 
 SW_TEST_FILE_BEGIN( TestRingBuffer )
 
@@ -224,6 +222,29 @@ SW_TEST_CASE( RingBufferTest, ProducerConsumerFullPushesOnlyFreeRoom )
     SW_EXPECT_EQUAL( 4u, ring.size() );
 }
 
+/**
+ * @brief [RingBufferTest] (SPSC) 바깥 소비자 계약: 위치는 늘기만 하는 uint32, 칸은 `data()[위치 & (용량 - 1)]`, 읽기 위치를 늘리면 그만큼 자리가 난다.
+ * @details 웹 워클릿(Engine/Audio/Web/WebAudioBackend.js)이 주소만 받아 이 규칙으로 읽는다. JS 쪽은 `Scripts/verify/tests/test_web_audio_ring.py` 가 같은 규칙으로 돌린다.
+ */
+SW_TEST_CASE( RingBufferTest, ExternalConsumerReadsByPositionMask )
+{
+    RingBufferTestInternal::SampleRing ring( 8 );
+    const float32                      arrIn[6] = { 1.0f, 2.0f, 3.0f, 4.0f, 5.0f, 6.0f };
+    uint32* const                      pRead    = ring.getReadIndexAddress();
+    uint32* const                      pWrite   = ring.getWriteIndexAddress();
+    for ( uint32 round = 0; round < 3; ++round )
+    {
+        SW_REQUIRE_EQUAL( 6u, ring.push( arrIn ) );
+        SW_EXPECT_EQUAL( 6u, *pWrite - *pRead );
+        for ( uint32 offset = 0; offset < 6; ++offset )
+        {
+            SW_EXPECT_EQUAL( arrIn[offset], ring.data()[( *pRead + offset ) & ( ring.capacity() - 1 )] );
+        }
+        *pRead += 6;
+        SW_EXPECT_EQUAL( 0u, ring.size() );
+    }
+}
+
 /** @brief [RingBufferTest] (SPSC) 끝을 넘어 감겨도 넣은 순서대로 나온다(묶음이 배열 끝에서 갈린다). */
 SW_TEST_CASE( RingBufferTest, ProducerConsumerWrapKeepsOrder )
 {
@@ -311,10 +332,10 @@ SW_TEST_CASE( RingBufferTest, SeqlockReaderNeverSeesTornValuesWhileWritersPush )
     using LapRing  = RingBuffer<Internal::WideCheckedValue, Internal::kLapCapacity, RingThreading::SeqlockMultipleWriters>;
     LapRing             ring;
     atomic<uint32>      writerDoneCount{ 0 };
-    vector<std::thread> listThread;
+    vector<thread> listThread;
     for ( uint32 threadIndex = 0; threadIndex < Internal::kLapThreadCount; ++threadIndex )
     {
-        listThread.emplace_back( [&ring, &writerDoneCount, threadIndex]()
+        listThread.emplace_back( ThreadTestAccess::getKey(), "TestWorker", [&ring, &writerDoneCount, threadIndex]()
         {
             for ( uint32 pushIndex = 0; pushIndex < Internal::kLapPushCount; ++pushIndex )
             {
@@ -337,9 +358,9 @@ SW_TEST_CASE( RingBufferTest, SeqlockReaderNeverSeesTornValuesWhileWritersPush )
                 ++tornCount;
         } );
     }
-    for ( std::thread& thread : listThread )
+    for ( thread& worker : listThread )
     {
-        thread.join();
+        worker.join();
     }
     SW_EXPECT_EQUAL( 0u, tornCount );
 

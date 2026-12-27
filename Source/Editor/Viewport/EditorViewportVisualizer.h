@@ -16,6 +16,18 @@
 
 struct ImDrawList;
 
+namespace sw
+{
+    struct float4x4;
+
+    class BoxCollider2DComponent;
+    class CameraComponent;
+    class CameraRegistry;
+    class DebugDrawQueueSubsystem;
+    class GameObject;
+    class GameObjectManager;
+} // namespace sw
+
 // 뷰포트 시각화가 마지막으로 그린 양입니다. 뷰포트(`EditorViewportClient`)가 값으로 들고, 에디터 자체 테스트와 시나리오 감시 값이 읽습니다. 예전에는 시각화마다 모듈 지역 단일체(`static T& get()`)에 적었다. 그 모양은 뷰포트가 둘이면 서로의 값을 덮고, 뷰포트가 없어도 값이 남는다. 그래서 값은 뷰포트가 들고 시각화는 그리기 인자(`EditorViewportVisualizerArgs::_pStats`)로 받아 적는다.
 namespace sw::editor
 {
@@ -31,10 +43,7 @@ namespace sw::editor
         uint32          _textCount{ 0 };
         optional<int32> _frame; ///< 마지막으로 그린 ImGui 프레임(그린 적 없으면 비어 있다)
     };
-} // namespace sw::editor
 
-namespace sw::editor
-{
     /** @brief 물리 셰이프 · 내비메시 시각화가 지난 프레임에 그린 선분 수입니다. 시나리오 감시 값(`Editor.PhysicsShapeSegments` · `Editor.NavMeshSegments`)이 읽습니다. */
     struct EditorShapeVisualizerStats
     {
@@ -46,32 +55,15 @@ namespace sw::editor
         uint32 _aiPathSegmentCount{ 0 };
         uint32 _aiStateTextCount{ 0 };
     };
-} // namespace sw::editor
 
-namespace sw::editor
-{
     /** @brief 뷰포트 하나의 시각화 통계 묶음입니다. */
     struct EditorVisualizerStats
     {
         EditorDebugDrawStats       _debugDraw{};
         EditorShapeVisualizerStats _shape{};
     };
-} // namespace sw::editor
 
-namespace sw
-{
-    struct float4x4;
-
-    class BoxCollider2DComponent;
-    class CameraComponent;
-    class CameraRegistry;
-    class DebugDrawQueueSubsystem;
-    class GameObject;
-    class GameObjectManager;
-} // namespace sw
-
-namespace sw::editor
-{
+    class EditorViewportToolSubsystem;
     struct EditorVisualizerDrawList;
     struct EditorVisualizerLine;
     struct EditorVisualizerScreenBillboard;
@@ -102,11 +94,10 @@ namespace sw::editor
         ViewDimension _cameraDimension{ ViewDimension::Scene3D };
         /** @brief 이 뷰포트가 든 시각화 통계입니다. 그린 양을 적는 시각화가 쓰며, 인자를 만드는 뷰포트가 항상 채웁니다(없는 경우가 없으니 널 검사를 하지 않는다). */
         EditorVisualizerStats* _pStats{ nullptr };
+        /** @brief 뷰포트 도구가 프레임 사이에 기억하는 상태(브러시 · 기즈모 · 마우스 양보 · 선택 상자)의 주인입니다. 인자를 만드는 뷰포트가 항상 채웁니다. */
+        EditorViewportToolSubsystem* _pTools{ nullptr };
     };
-} // namespace sw::editor
 
-namespace sw::editor
-{
     /**
      * @struct EditorVisualizerRegistration
      * @brief 시각화 하나의 등록 항목입니다. 시각화의 .cpp 가 `SW_EDITOR_VISUALIZER_GATHER`(Model) · `SW_EDITOR_VISUALIZER_TOOL`(View)로 둡니다.
@@ -116,9 +107,9 @@ namespace sw::editor
     struct EditorVisualizerRegistration : EditorExtensionRegistration
     {
         /** @brief 화면에 바로 그리고 마우스로 조작하는 도구(기즈모 · 손잡이 · 붓)입니다. 도형만 내는 시각화는 쓰지 않는다(`_pGather`). 등록은 View 파일의 `SW_EDITOR_VISUALIZER_TOOL` 만 한다. */
-        using ToolFunc = void ( * )( const EditorViewportVisualizerArgs& args );
+        using ToolFunction = void ( * )( const EditorViewportVisualizerArgs& args );
         /** @brief 컴포넌트를 읽어 그릴 도형 값을 모읍니다(Model — ImGui 를 모른다). 그리기는 `EditorViewportVisualizer::drawAll` 이 값만 보고 한다. */
-        using GatherFunc = void ( * )( const EditorViewportVisualizerArgs& args, EditorVisualizerDrawList& outDrawList );
+        using GatherFunction = void ( * )( const EditorViewportVisualizerArgs& args, EditorVisualizerDrawList& outDrawList );
 
         SW_EDITOR_EXTENSION_KIND( "visualizer" );
 
@@ -126,13 +117,10 @@ namespace sw::editor
         const utf8*    _pToggleLabel{}; ///< 짧은 이름. 툴팁의 제목이며, 아이콘이 없으면 버튼 문자로 쓴다
         const utf8*    _pTooltip{};
         uint8          _bDefaultOn : 1;
-        ToolFunc       _pTool{};
-        GatherFunc     _pGather{ nullptr };
+        ToolFunction   _pTool{};
+        GatherFunction _pGather{ nullptr };
     };
-} // namespace sw::editor
 
-namespace sw::editor
-{
     /**
      * @class EditorViewportVisualizer
      * @brief 등록된 뷰포트 디버그 시각화 중 켜진 것을 그립니다. 시각화를 추가하려면 자기 .cpp 에 등록 줄(`SW_EDITOR_VISUALIZER_GATHER` · `SW_EDITOR_VISUALIZER_TOOL`) 하나를 두면 됩니다.
@@ -183,5 +171,5 @@ namespace sw::editor
  */
 #define SW_EDITOR_VISUALIZER_TOOL( name, pID, order, pIcon, pToggleLabel, pTooltip, bDefaultOn, pTool, pGather )                                            \
     static_assert( SW_EDITOR_PANEL_VIEW, "SW_EDITOR_VISUALIZER_TOOL: a viewport tool draws values and sends commands - register it from an MVVM View file " \
-                                         "(not in [panelViewExempt] or [extensionViewExempt] of Config/Rules/Layers/EditorLayers.toml)" );                  \
+                                         "(not in [panelViewExempt] or [extensionViewExempt] of Config/Build/Layers/EditorLayers.toml)" );                  \
     SW_EDITOR_REGISTER( ::sw::editor::EditorVisualizerRegistration, Visualizer_##name, { pID, order }, pIcon, pToggleLabel, pTooltip, bDefaultOn, pTool, pGather )

@@ -14,10 +14,11 @@
 namespace sw
 {
     class GameObjectManager;
+    struct MaterialGlobals;
 
     /**
      * @class FoliageInfluencerComponent
-     * @brief 오너 위치의 구 하나입니다. 식생이 프레임마다 카메라에 가까운 것부터 `kMaxInfluencerCount` 개를 머티리얼에 싣습니다.
+     * @brief 오너 위치의 구 하나입니다. 씬이 프레임에 한 번 카메라에 가까운 것부터 `MaterialGlobals::kFoliageInfluencerCount` 개를 전역 머티리얼 값에 싣습니다.
      */
     REFLECT( Category = "Environment", DisplayName = "Foliage Influencer", Tooltip = "Sphere that bends foliage away (characters, vehicles)" )
     class SW_API FoliageInfluencerComponent : public SceneComponent
@@ -25,9 +26,6 @@ namespace sw
     public:
         REFLECT_BODY();
         SW_REGISTERED_COMPONENT( FoliageInfluencerComponent );
-
-        /** @brief 한 프레임에 셰이더가 보는 구의 수입니다(머티리얼 슬롯 수와 같습니다). */
-        static constexpr uint32 kMaxInfluencerCount = 4;
 
         explicit FoliageInfluencerComponent( GameObject& owner )
             : SceneComponent{ owner }
@@ -38,11 +36,8 @@ namespace sw
         float32 getRadius() const { return _radius; }
         void    setRadius( float32 radius ) { _radius = radius; }
 
-        /**
-         * @brief @p manager 의 구 가운데 @p viewPosition 에 가까운 것부터 넷을 (중심 xyz, 반지름 w) 로 채웁니다. 빈 슬롯은 반지름 0 입니다.
-         * @return 채운 수를 반환합니다.
-         */
-        static uint32 collectNearest( const GameObjectManager& manager, const float3& viewPosition, float4 ( &outArrSphere )[kMaxInfluencerCount] );
+        /** @brief @p manager 의 구 가운데 @p viewPosition 에 가까운 것부터 넷을 @p inoutGlobals 의 구 칸(`MaterialGlobals::getFoliageInfluencer`)에 (중심 xyz, 반지름 w) 로 채웁니다. 빈 슬롯은 반지름 0 입니다. */
+        static void collectNearest( const GameObjectManager& manager, const float3& viewPosition, MaterialGlobals& inoutGlobals );
 
     private:
         PROPERTY( Category = "Foliage", DisplayName = "Radius", Min = 0.0, Units = m, Meta = "Shape=Sphere" )

@@ -21,7 +21,7 @@
 #include "Engine/Data/Asset/AssetManager.h"
 #include "Engine/Data/Content/AssetIO.h"
 #include "Engine/Data/Content/AssetPaths.h"
-#include "Engine/Data/Content/AssetTypeRegistrar.h"
+#include "Engine/Data/Content/AssetTypeAutoRegister.h"
 
 namespace sw
 {
@@ -29,7 +29,7 @@ namespace sw
 
     namespace
     {
-        struct AudioClipInternal
+        struct AudioClipDataInternal
         {
             /** @brief 리틀 엔디언 정수 샘플 하나를 [-1, 1] float 로 읽습니다. */
             static float32 readIntegerSample( const uint8* pSample, uint32 bytesPerSample )
@@ -73,10 +73,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     bool AudioClipData::convertPCM( const AudioPCM& pcm, AudioClipData& outClip )
     {
         const uint32 bytesPerSample        = pcm._bitsPerSample / 8u;
@@ -114,7 +111,7 @@ namespace sw
             for ( uint32 channelIndex = 0; channelIndex < readChannelCount; ++channelIndex )
             {
                 const uint8* pSample         = pFrame + static_cast<size_t>( channelIndex ) * bytesPerSample;
-                arrSourceFrame[channelIndex] = pcm._bFloat == SW_TRUE ? AudioClipInternal::readFloatSample( pSample ) : AudioClipInternal::readIntegerSample( pSample, bytesPerSample );
+                arrSourceFrame[channelIndex] = pcm._bFloat == SW_TRUE ? AudioClipDataInternal::readFloatSample( pSample ) : AudioClipDataInternal::readIntegerSample( pSample, bytesPerSample );
             }
             float32* pTarget = clip._listSample.data() + static_cast<size_t>( frameIndex ) * targetChannelCount;
             if ( bDownmix )
@@ -232,6 +229,7 @@ namespace sw
     {
         if ( path.empty() )
             return;
+        const ScopedMemoryTag memoryScope{ kMemoryTag }; // 띄우는 디코드 태스크도 이 태그를 잇는다
         {
             ScopedLock<mutex> lock{ _mutex };
             // 있던 엔트리는 다시 띄우지 않는다. 실패한 것만 `kFailedRetryDelay` 가 지난 뒤 다시 읽는다(파일이 바뀌면 `reloadClip` 이 바로 읽는다).
@@ -257,7 +255,7 @@ namespace sw
             return;
         }
         TaskSubsystem& taskManager = engine::getSubsystem<TaskSubsystem>();
-        TaskHandle     handle      = taskManager.emplaceTask( "AudioClipDecode", SW_DELEGATE_METHOD( TaskArgsDelegate, &AudioClipCache::decodeClipTask, this ), MakeTaskArgs( string( path.view() ) ) );
+        TaskHandle     handle      = taskManager.emplaceTask( "AudioClipDecode", SW_DELEGATE_METHOD( TaskArgsDelegate, &AudioClipCache::decodeClipTask, this ), TaskArgs::make( string( path.view() ) ) );
         // 에셋 로드 단계에 넣는다(제출 전) — 프레임 경계의 에셋 대기(`finishPendingAssetJobs`)가 오디오 디코드도 기다리고, 소멸자도 같은 단계를 기다린다.
         // 예전에는 자기 단계를 따로 써서 결정적 실행에서 소리 도착이 디스크 · 워커 속도에 달렸다.
         engine::getSubsystem<AssetManager>().addLoadTask( handle );
@@ -273,7 +271,7 @@ namespace sw
         ScopedLock<mutex> lock{ _mutex };
         for ( const auto& entry : _mapPathToEntry )
         {
-            const bool bSamePath = entry._value._status == AsyncLoadState::Ready && PathText::isSameAssetID( entry._key.view(), path );
+            const bool bSamePath = entry._value._status == AsyncLoadState::Ready && PathUtil::isSameAssetID( entry._key.view(), path );
             if ( bSamePath )
             {
                 outPath = entry._key;
@@ -342,15 +340,16 @@ namespace sw
 
     shared_ptr<const AudioClipData> AudioClipCache::decodeClip( const hashed_string& path ) const
     {
-        const string_view pathView = path.view();
-        const AssetID     assetID{ pathView }; // 캐시 키(클립 에셋 id)를 로더 id 로 바꾸는 한 곳
+        const ScopedMemoryTag memoryScope{ kMemoryTag };
+        const string_view     pathView = path.view();
+        const AssetID         assetID{ pathView }; // 캐시 키(클립 에셋 id)를 로더 id 로 바꾸는 한 곳
         if ( engine::getSubsystem<AssetPaths>().isExcludedForHost( pathView ) )
             return nullptr; // 이 호스트의 패키지에 없는 종류 — 없는 것으로 친다(위 requestClip 과 같다)
         if ( StringUtil::endsWith( pathView, AudioGraphDef::kExtension, TextCase::IgnoreCase ) )
             return decodeGraph( path );
         AudioPCM pcm;
         bool     bDecoded = false;
-        if ( AudioClipAssetKind::isDecodable( pathView ) )
+        if ( AudioClipAssetType::isDecodable( pathView ) )
         {
             vector<uint8> bytes;
             const bool    bRead = AssetIO::readBinaryAsset( assetID, ByteRange::whole(), bytes ); // 낱개 파일 허용 정책은 AssetIO 한 곳이 본다
@@ -374,7 +373,7 @@ namespace sw
             }
         }
         // 공통 디코더가 못 읽는 WAV(ADPCM 등)와 다른 형식(MP3 등)은 백엔드의 대체 디코더에 넘긴다. OGG 는 넘기지 않는다(Media Foundation 은 Vorbis 를 모른다).
-        const bool bUseFallbackDecoder = bDecoded == false && _pFallbackDecoder != nullptr && AudioClipAssetKind::findFileFormat( pathView ) != AudioFileFormat::Vorbis;
+        const bool bUseFallbackDecoder = bDecoded == false && _pFallbackDecoder != nullptr && AudioClipAssetType::findFileFormat( pathView ) != AudioFileFormat::Vorbis;
         if ( bUseFallbackDecoder )
             bDecoded = _pFallbackDecoder( assetID, pcm );
         if ( bDecoded == false )
@@ -433,6 +432,7 @@ namespace sw
 
     void AudioClipCache::storeResult( const hashed_string& path, shared_ptr<const AudioClipData> pClip )
     {
+        const ScopedMemoryTag                   memoryScope{ kMemoryTag };
         const uint64                            byteCount = pClip != nullptr ? static_cast<uint64>( pClip->getByteCount() ) : 0u;
         vector<shared_ptr<const AudioClipData>> listEvicted; // 잠금보다 먼저 선언한다 — 잠금을 놓은 뒤 푼다
         ScopedLock<mutex>                       lock{ _mutex };

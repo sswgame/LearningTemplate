@@ -36,7 +36,8 @@ namespace sw
         if ( inoutWallet.trySpend( currency, pMap->_price ) == false )
             return MetroidvaniaMapPurchase::NotEnoughCurrency;
         _listRegionMap.push_back( pMap->_id );
-        (void)_pGraph->discoverRegion( pMap->_id );
+        if ( _pCatalog->getRules()._bMapVisitedOnRest == false )
+            (void)_pGraph->discoverRegion( pMap->_id );
         return MetroidvaniaMapPurchase::Bought;
     }
 
@@ -45,10 +46,33 @@ namespace sw
         return VectorUtil::contains( _listRegionMap, region );
     }
 
+    void MetroidvaniaMapState::recordVisitedAreas()
+    {
+        if ( _pCatalog->getRules()._bMapVisitedOnRest == false )
+            return;
+        for ( const AreaDef& area : _pGraph->getAreas() )
+        {
+            if ( _pGraph->isVisited( area._id ) && VectorUtil::contains( _listMapArea, area._id ) == false )
+                _listMapArea.push_back( area._id );
+        }
+    }
+
     bool MetroidvaniaMapState::isShownOnMap( const hashed_string& areaID ) const
     {
         const AreaDef* pArea = _pGraph->findArea( areaID );
-        return pArea != nullptr && hasRegionMap( pArea->_region ) && _pGraph->isDiscovered( areaID );
+        if ( pArea == nullptr || hasRegionMap( pArea->_region ) == false )
+            return false;
+        return _pCatalog->getRules()._bMapVisitedOnRest ? VectorUtil::contains( _listMapArea, areaID ) : _pGraph->isDiscovered( areaID );
+    }
+
+    int32 MetroidvaniaMapState::computeShownAreaCount() const
+    {
+        int32 count = 0;
+        for ( const AreaDef& area : _pGraph->getAreas() )
+        {
+            count += isShownOnMap( area._id ) ? 1 : 0;
+        }
+        return count;
     }
 
     const MetroidvaniaPickupDef* MetroidvaniaMapState::collectPickup( const hashed_string& pickupID )
@@ -130,24 +154,29 @@ namespace sw
 
     void MetroidvaniaMapState::serializeState( StateIO& io )
     {
-        // 산 지도, 연 지점, 주운 것 순서로 놓는다. 모두 카탈로그에 있고 겹치지 않아야 한다. 읽은 뒤 산 지역을 그래프에 다시 드러낸다.
+        // 산 지도, 연 지점, 주운 것, 지도에 적은 방 순서로 놓는다. 모두 카탈로그에 있고 겹치지 않아야 한다. 읽은 뒤 산 지역을 그래프에 다시 드러낸다.
         io.reflected( *this );
         if ( io.isWriting() || io.isOk() == false )
             return;
         for ( const hashed_string& id : _listRegionMap )
         {
-            io.check( _pCatalog->findRegionMap( id ) != nullptr );
+            io.validate( _pCatalog->findRegionMap( id ) != nullptr );
         }
         for ( const hashed_string& id : _listSite )
         {
-            io.check( _pCatalog->findSite( id ) != nullptr );
+            io.validate( _pCatalog->findSite( id ) != nullptr );
         }
         for ( const hashed_string& id : _listPickup )
         {
-            io.check( _pCatalog->findPickup( id ) != nullptr );
+            io.validate( _pCatalog->findPickup( id ) != nullptr );
         }
-        const bool bAllUnique = VectorUtil::findDuplicate( _listRegionMap ) == nullptr && VectorUtil::findDuplicate( _listSite ) == nullptr && VectorUtil::findDuplicate( _listPickup ) == nullptr;
-        if ( io.check( bAllUnique ) == false )
+        for ( const hashed_string& id : _listMapArea )
+        {
+            io.validate( _pGraph->findArea( id ) != nullptr );
+        }
+        const bool bAllUnique = VectorUtil::findDuplicate( _listRegionMap ) == nullptr && VectorUtil::findDuplicate( _listSite ) == nullptr && VectorUtil::findDuplicate( _listPickup ) == nullptr &&
+                                VectorUtil::findDuplicate( _listMapArea ) == nullptr;
+        if ( io.validate( bAllUnique ) == false || _pCatalog->getRules()._bMapVisitedOnRest )
             return;
         for ( const hashed_string& region : _listRegionMap )
         {

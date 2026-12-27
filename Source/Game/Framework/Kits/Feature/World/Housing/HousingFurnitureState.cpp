@@ -165,8 +165,11 @@ namespace sw
             const HousingPartDef* pPart    = HousingFurnitureStateInternal::findPartOf( layout, placementID );
             const bool            bStorage = pPart != nullptr && pPart->_function == HousingFurnitureFunction::Storage;
             const bool            bKnown   = bStorage && pItems != nullptr && findChest( placementID ) == nullptr;
-            if ( io.check( bKnown ) == false )
+            if ( bKnown == false )
+            {
+                io.fail();
                 return;
+            }
             _listChest.push_back( makeChest( *pItems, layout, *pPart, placementID ) );
             io.value( _listChest.back()._vault );
         }
@@ -175,12 +178,7 @@ namespace sw
 
     HousingFurnitureState::Chest* HousingFurnitureState::findChest( uint32 placementID )
     {
-        for ( Chest& chest : _listChest )
-        {
-            if ( chest._placementID == placementID )
-                return &chest;
-        }
-        return nullptr;
+        return VectorUtil::findBy<&Chest::_placementID>( _listChest, placementID );
     }
 
     bool HousingFurnitureState::isEmpty( const Chest& chest )

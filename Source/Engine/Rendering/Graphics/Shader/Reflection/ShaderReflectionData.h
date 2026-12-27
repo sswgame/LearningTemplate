@@ -28,7 +28,7 @@ namespace sw
         RwStructuredBuffer,
         RwTexture,
         Unknown,
-        Count
+        Count,
     };
 
     /**
@@ -55,7 +55,7 @@ namespace sw
         Int,
         Uint,
         Bool,
-        Count
+        Count,
     };
 
     /**
@@ -78,10 +78,7 @@ namespace sw
         /** @brief 로그 · 디버그 표시용 형식 이름입니다(`Float4` · `Uint` · `Float4x3` · `Unknown`). 판정에는 쓰지 않는다. */
         string describeType() const;
     };
-} // namespace sw
 
-namespace sw
-{
     /// @brief 상수 버퍼와 스토리지 버퍼 블록입니다.
     struct ShaderBufferInfo
     {
@@ -91,10 +88,7 @@ namespace sw
         uint32                     _bindPoint{ 0 };     ///< 바인딩 슬롯(register bN / binding=N)
         uint32                     _totalSize{ 0 };
     };
-} // namespace sw
 
-namespace sw
-{
     /// @brief 텍스처, 샘플러, UAV 바인딩 슬롯입니다.
     struct ShaderReflectedBinding
     {
@@ -104,15 +98,12 @@ namespace sw
         uint32            _bindPoint{ 0 };
         uint32            _bindCount{ 0 };
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 정점 셰이더 입력 하나입니다(시맨틱과 location).
      * @details DX 는 시맨틱 이름으로 정점 버퍼에 연결하고, Vulkan 과 OpenGL 은 선언 순서로 매긴 location 으로 연결합니다.
      *          그래서 같은 HLSL 이 DX 에서는 맞고 두 백엔드에서만 다른 속성을 읽을 수 있습니다. 계약 검사가
-     *          이 목록을 `constant::render::getMeshVertexAttributes` 와 대조합니다. 시스템 값(SV_VertexID 등)은 들어오지 않습니다.
+     *          이 목록을 `constant::render::MeshVertexTable::getAttributes` 와 대조합니다. 시스템 값(SV_VertexID 등)은 들어오지 않습니다.
      */
     struct ShaderVertexInputInfo
     {
@@ -120,10 +111,7 @@ namespace sw
         uint32 _semanticIndex{ 0 }; ///< 시맨틱 인덱스(TEXCOORD0 → 0)
         uint32 _location{ 0 };      ///< SPIR-V Location / DX 입력 시그니처 레지스터(선언 순서)
     };
-} // namespace sw
 
-namespace sw
-{
     /// @brief 한 셰이더의 리플렉션 결과입니다(버퍼와 바인딩).
     struct SW_API ShaderReflectionData
     {
@@ -159,7 +147,7 @@ namespace sw
          * @brief SPIR-V 바인딩 번호(종류별 시프트 + 레지스터)를 레지스터 번호로 되돌리고 읽기 · 쓰기 구조버퍼를 번호 띠로 가릅니다. DX 는 그대로입니다.
          * @details 바인더 · 머티리얼 패커 · 버퍼 보기는 DX 와 같은 레지스터 번호를 본다(`IRHIPassCommandList::bindStructuredBuffer`).
          *          WebGPU 는 그룹 0 의 b · t · s · u 띠를 모두 빼고 `reflect` 가 부른다. Vulkan(t 16.. · u 32..) · GL(u 16.. · 이미지 유닛)은 구조버퍼 · RW 텍스처만 고치고,
-         *          계약 검사(`ShaderBindingValidatorIssue`)가 네이티브 번호를 본 뒤 레이아웃 캐시가 부른다.
+         *          계약 검사(`ShaderBindingValidator`)가 네이티브 번호를 본 뒤 레이아웃 캐시가 부른다.
          */
         void toRegisterNumbers( RHIBackend targetFormat );
 

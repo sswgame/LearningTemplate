@@ -42,10 +42,7 @@ namespace sw::internal
         template <typename K>
         bool operator()( const K& left, const Value& right ) const { return _comp( left, right.first ); }
     };
-} // namespace sw::internal
 
-namespace sw::internal
-{
     /** @brief 키가 겹치지 않는 정렬 벡터입니다. @p T 가 void 면 원소 자신이 키(집합)이고, 아니면 원소가 키 · 값 쌍입니다. */
     template <typename Key, typename T, typename Compare, typename Allocator>
     class SortedStorage
@@ -193,7 +190,7 @@ namespace sw::internal
             for ( size_t runStart = 0; runStart < tailCount; runStart += kRunLength )
             {
                 const auto runFirst = middle + static_cast<container_difference_type>( runStart );
-                const auto runLast  = middle + static_cast<container_difference_type>( std::min( runStart + kRunLength, tailCount ) );
+                const auto runLast  = middle + static_cast<container_difference_type>( MathUtil::min( runStart + kRunLength, tailCount ) );
                 for ( auto it = runFirst; it != runLast; ++it )
                 {
                     std::rotate( std::upper_bound( runFirst, it, *it, less ), it, it + 1 ); // upper_bound — 같은 키 뒤에 둬 안정
@@ -208,8 +205,8 @@ namespace sw::internal
                 for ( size_t leftStart = 0; leftStart < tailCount; leftStart += width * 2 )
                 {
                     const auto leftFirst  = middle + static_cast<container_difference_type>( leftStart );
-                    const auto rightFirst = middle + static_cast<container_difference_type>( std::min( leftStart + width, tailCount ) );
-                    const auto rightLast  = middle + static_cast<container_difference_type>( std::min( leftStart + width * 2, tailCount ) );
+                    const auto rightFirst = middle + static_cast<container_difference_type>( MathUtil::min( leftStart + width, tailCount ) );
+                    const auto rightLast  = middle + static_cast<container_difference_type>( MathUtil::min( leftStart + width * 2, tailCount ) );
                     std::merge( std::make_move_iterator( leftFirst ), std::make_move_iterator( rightFirst ), std::make_move_iterator( rightFirst ),
                                 std::make_move_iterator( rightLast ), std::back_inserter( buffer ), less ); // 같으면 왼쪽 먼저 — 안정
                 }
@@ -220,7 +217,7 @@ namespace sw::internal
             auto tailEnd = std::unique( middle, data.end(), [&less]( const value_type& kept, const value_type& next )
             { return less( kept, next ) == false; } );
             tailEnd      = std::remove_if( middle, tailEnd, [&]( const value_type& value )
-                 { return std::binary_search( data.begin(), middle, value, less ); } );
+            { return std::binary_search( data.begin(), middle, value, less ); } );
             data.erase( tailEnd, data.end() );
 
             // 3) 앞쪽과 꼬리를 버퍼로 한 번 병합하고 버퍼를 저장소로 삼는다. 꼬리가 모두 앞쪽 뒤면(정렬된 입력 붙이기) 병합하지 않는다.
@@ -239,10 +236,7 @@ namespace sw::internal
         Container _data;
         ValueLess _less;
     };
-} // namespace sw::internal
 
-namespace sw::internal
-{
     /**
      * @brief 키가 겹치지 않는 정렬 컨테이너입니다.
      * @tparam T       값 형식. void 면 키만 든 집합입니다(원소를 바꿀 수 없다).

@@ -20,7 +20,7 @@ namespace sw::editor
         EditorWorkspaceSubsystem& workspace       = editor::getSubsystem<EditorWorkspaceSubsystem>();
         outState._selectedName                    = workspace.getSelectedObjectName();
         const uint64             selectedObjectID = workspace.getSelectedObjectID();
-        GameObjectManager* const pManager         = editor::getActiveObjectManager();
+        GameObjectManager* const pManager         = editor::EditorSceneUtil::getActiveObjectManager();
         const GameObject* const  pSelected        = pManager != nullptr && selectedObjectID != 0 ? pManager->findGameObjectByID( selectedObjectID ) : nullptr;
         // 줄은 고른 오브젝트와 구조 세대가 같으면 그대로다 — 팝업이 열린 동안 프레임마다 하위 전체를 다시 펴지 않는다.
         const uint64 generation = pManager != nullptr ? pManager->getStructureGeneration() : 0;
@@ -66,15 +66,15 @@ namespace sw::editor
         if ( StringUtil::isNullOrEmpty( pObjectName ) )
             pObjectName = "GameObject";
 
-        vector<GameObject*> listChildren;
-        object.getChildren( listChildren );
+        vector<GameObject*> listChild;
+        object.getChildren( listChild );
         const SceneComponent* pRootComp = object.getPrimarySceneComponent();
 
         BoneHierarchyRow row{};
         row._name             = pObjectName;
         row._id               = object.getObjectID();
         row._depth            = depth;
-        row._bHasChildren     = ( listChildren.empty() == false || pRootComp != nullptr ) ? SW_TRUE : SW_FALSE;
+        row._bHasChildren     = ( listChild.empty() == false || pRootComp != nullptr ) ? SW_TRUE : SW_FALSE;
         row._bExpanded        = VectorUtil::contains( _listCollapsedObjectID, object.getObjectID() ) ? SW_FALSE : SW_TRUE;
         const bool bCollapsed = row._bExpanded == SW_FALSE;
         outListRow.push_back( std::move( row ) );
@@ -83,7 +83,7 @@ namespace sw::editor
 
         if ( pRootComp != nullptr )
             collectComponentRows( *pRootComp, depth + 1, outListRow );
-        for ( const GameObject* pChild : listChildren )
+        for ( const GameObject* pChild : listChild )
         {
             if ( pChild != nullptr )
                 collectObjectRows( *pChild, depth + 1, outListRow );

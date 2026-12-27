@@ -1,0 +1,113 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  에디터 흐름 시나리오 — 편집 상태가 경계를 넘어 그대로인지: 오브젝트를 만들고(Hierarchy "+ Create") 인스펙터로 이름을 바꾸고 컴포넌트를 단 뒤
+  편집 상태(Editor.StateHash — 씬 내용 · 선택 · 되돌리기 스택 · 변경 표시)를 기억하고, 아래 경계를 하나씩 건너며 같은지 본다.
+  ① 플레이 인 → 플레이 아웃 ② 이름 붙인 레이아웃 저장 → 초기화 → 불러오기 ③ 게임 모듈 리로드 ④ 백엔드 교체(다른 백엔드로 갔다 시작 백엔드로 돌아온다)
+  ⑤ 에디터 모듈 리로드. 경계마다 되돌리기 · 다시 실행이 아직 같은 명령을 가리키는지(Editor.UndoState)도 본다 — 되돌리기 스택이 비거나 명령이 빠지면 실패한다.
+  실패 줄의 값이 다르면 Editor.SceneHash · Editor.SelectedNames · Editor.UndoState 가 어느 쪽이 달라졌는지 말한다(씬 내용은 -gv_automationHashDump=1 로 오브젝트별 로그).
+  실행: App -EnableEditor -scenario=dev/editor/automation/engine/editor/flow_boundaries.scenario.xml -unattended
+-->
+<Scenario name="editor.flow_boundaries" fixedDelta="0.0166667" timeoutFrames="9000" startAfter="Immediately" input="exclusive">
+	<DevCommand line="scene.open guid:3fcd0f83c113a08accb7a73b7f3ca1bc"/>
+	<EditorWaitStable/>
+	<WaitUntil watch="Scene.Transitioning" equals="0" timeoutWall="60"/>
+	<EditorWaitStable/>
+	<DevCommand line="layout.reset"/>
+	<EditorWaitStable/>
+	<WaitUntil watch="Editor.UndoCount" equals="0" timeoutFrames="600"/>
+	<!-- 편집: 만들기 → 인스펙터로 이름 → 컴포넌트 달기 -->
+	<EditorWaitStable/>
+	<EditorClick mark="hierarchy.create"/>
+	<WaitUntil watch="Editor.SelectedNames" is="GameObject" timeoutFrames="60"/>
+	<EditorWaitStable/>
+	<EditorClick mark="inspector.name"/>
+	<EditorWaitStable/>
+	<EditorKey key="Ctrl+A"/>
+	<EditorWaitStable/>
+	<EditorText value="BoundaryProbe"/>
+	<EditorWaitStable/>
+	<EditorKey key="Enter"/>
+	<EditorWaitStable/>
+	<DevCommand line="component.add PointLightComponent"/>
+	<EditorWaitStable/>
+	<EditorExpectObject name="BoundaryProbe" component="PointLightComponent" selected="1"/>
+	<Expect watch="Editor.SelectedNames" is="BoundaryProbe"/>
+	<Expect watch="Editor.UndoIndex" equals="3"/>
+	<Expect watch="Editor.SceneDirty" equals="1"/>
+	<Store watch="Editor.StateHash" as="edited"/>
+	<Store watch="Editor.SceneHash" as="editedScene"/>
+	<Store watch="Editor.UndoState" as="editedUndo"/>
+	<!-- ① 플레이 인 → 플레이 아웃 -->
+	<DevCommand line="play"/>
+	<EditorWaitStable/>
+	<WaitUntil watch="Editor.PlayState" is="Playing" timeoutFrames="600"/>
+	<EditorWaitStable/>
+	<DevCommand line="stop"/>
+	<EditorWaitStable/>
+	<WaitUntil watch="Editor.PlayState" is="Stopped" timeoutFrames="600"/>
+	<EditorWaitStable/>
+	<Expect watch="Editor.SceneHash" sameAs="editedScene"/>
+	<Expect watch="Editor.UndoState" sameAs="editedUndo"/>
+	<Expect watch="Editor.SelectedNames" is="BoundaryProbe"/>
+	<Expect watch="Editor.StateHash" sameAs="edited"/>
+	<!-- ② 레이아웃 저장 → 초기화 → 불러오기 -->
+	<DevCommand line="layout.save flowboundaries"/>
+	<EditorWaitStable/>
+	<DevCommand line="layout.reset"/>
+	<EditorWaitStable/>
+	<DevCommand line="layout.load flowboundaries"/>
+	<EditorWaitStable/>
+	<EditorExpectDockLayout/>
+	<Expect watch="Editor.StateHash" sameAs="edited"/>
+	<!-- ③ 게임 모듈 리로드 -->
+	<DevCommand line="module.reload SWGame"/>
+	<EditorWaitStable/>
+	<WaitUntil watch="Module.ReloadPending" equals="0" timeoutWall="300"/>
+	<EditorWaitStable/>
+	<Expect watch="Module.BindingsOk" equals="1"/>
+	<Expect watch="Editor.SceneHash" sameAs="editedScene"/>
+	<Expect watch="Editor.UndoState" sameAs="editedUndo"/>
+	<Expect watch="Editor.SelectedNames" is="BoundaryProbe"/>
+	<Expect watch="Editor.StateHash" sameAs="edited"/>
+	<!-- ④ 백엔드 교체 — 갔다가 돌아온다 -->
+	<SwapBackend backend="other"/>
+	<EditorWaitStable/>
+	<WaitUntil watch="RHI.SwapPending" equals="0" timeoutFrames="900"/>
+	<EditorWaitStable/>
+	<Expect watch="RHI.SwapFailedCount" equals="0"/>
+	<Expect watch="Editor.SceneHash" sameAs="editedScene"/>
+	<Expect watch="Editor.UndoState" sameAs="editedUndo"/>
+	<Expect watch="Editor.SelectedNames" is="BoundaryProbe"/>
+	<Expect watch="Editor.StateHash" sameAs="edited"/>
+	<SwapBackend backend="start"/>
+	<EditorWaitStable/>
+	<WaitUntil watch="RHI.SwapPending" equals="0" timeoutFrames="900"/>
+	<EditorWaitStable/>
+	<Expect watch="RHI.SwapFailedCount" equals="0"/>
+	<Expect watch="Editor.StateHash" sameAs="edited"/>
+	<!-- ⑤ 에디터 모듈 리로드 -->
+	<DevCommand line="module.reload EditorModule"/>
+	<EditorWaitStable/>
+	<WaitUntil watch="Module.ReloadPending" equals="0" timeoutWall="300"/>
+	<EditorWaitStable/>
+	<Expect watch="Module.BindingsOk" equals="1"/>
+	<Expect watch="Editor.SceneHash" sameAs="editedScene"/>
+	<Expect watch="Editor.UndoState" sameAs="editedUndo"/>
+	<Expect watch="Editor.SelectedNames" is="BoundaryProbe"/>
+	<Expect watch="Editor.StateHash" sameAs="edited"/>
+	<!-- 경계를 다 넘은 뒤에도 되돌리기가 같은 명령을 되돌리고, 다시 실행이 같은 상태로 돌아온다 -->
+	<DevCommand line="editor edit.undo"/>
+	<WaitUntil watch="Editor.UndoIndex" equals="2" timeoutFrames="60"/>
+	<Expect watch="Editor.SceneHash" differsFrom="editedScene"/>
+	<EditorExpectObject name="BoundaryProbe" component="PointLightComponent" count="0"/>
+	<EditorWaitStable/>
+	<DevCommand line="editor edit.redo"/>
+	<WaitUntil watch="Editor.SceneHash" sameAs="editedScene" timeoutFrames="60"/>
+	<Expect watch="Editor.UndoState" sameAs="editedUndo"/>
+	<!-- 경계를 넘은 뒤에도 씬을 저장할 수 있다(모듈 리로드가 게임을 내린 채 저장을 막지 않는다) -->
+	<EditorWaitStable/>
+	<DevCommand line="scene.saveAs {out}/flowboundaries.scene.xml"/>
+	<WaitUntil watch="Editor.SceneDirty" equals="0" timeoutFrames="60"/>
+	<ExpectLog id="Scene.SaveRefused" count="0"/>
+	<Pass/>
+</Scenario>

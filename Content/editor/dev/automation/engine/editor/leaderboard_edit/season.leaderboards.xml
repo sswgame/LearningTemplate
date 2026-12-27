@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 순위표 편집 창 시나리오(editor/leaderboard_edit)의 원본 — 누적 보드 하나, 보상 없는 시즌 하나를 든 보드 하나, 업적 하나 -->
+<LeaderboardCatalog>
+	<Board id="kills" order="Descending" update="Best" reset="None" clientSubmit="false"/>
+	<Board id="season_kills" order="Descending" update="Best" reset="Season" sourceStat="kills">
+		<Season id="1" startMs="1796083200000" endMs="1798675200000"/>
+	</Board>
+	<Achievement id="first_kill" stat="kills" threshold="1"/>
+</LeaderboardCatalog>

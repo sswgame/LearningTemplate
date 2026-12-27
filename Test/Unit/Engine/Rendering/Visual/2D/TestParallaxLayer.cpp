@@ -78,7 +78,7 @@ SW_TEST_CASE( ParallaxLayerTest, RepeatSizeWrapsTheLayerAroundTheCamera )
 SW_TEST_CASE( ParallaxLayerTest, LayerFollowsTheGameCameraAndRestoresOnEndPlay )
 {
     sw::Scene scene( "ParallaxScene" );
-    SW_REQUIRE_TRUE( scene.pickActiveGameCamera() );
+    SW_REQUIRE_TRUE( scene.resolveActiveGameCamera() );
     sw::CameraComponent* pCamera = scene.getActiveGameCamera();
     SW_REQUIRE_NOT_NULL( pCamera );
     pCamera->setLocalPosition( sw::float3{ 20.0f, 0.0f, -10.0f } );
@@ -120,7 +120,7 @@ SW_TEST_CASE( ParallaxLayerTest, LayerFollowsTheGameCameraAndRestoresOnEndPlay )
 SW_TEST_CASE( ParallaxLayerTest, TickSkipsAfterTheSceneComponentIsRemoved )
 {
     sw::Scene scene( "ParallaxRemovedRootScene" );
-    SW_REQUIRE_TRUE( scene.pickActiveGameCamera() );
+    SW_REQUIRE_TRUE( scene.resolveActiveGameCamera() );
 
     sw::GameObject* pLayerObject = scene.getObjectManager()->createGameObject( sw::hashed_string( "Clouds" ) );
     SW_REQUIRE_NOT_NULL( pLayerObject );
@@ -130,6 +130,7 @@ SW_TEST_CASE( ParallaxLayerTest, TickSkipsAfterTheSceneComponentIsRemoved )
     SW_REQUIRE_NOT_NULL( pLayer );
 
     pLayer->onBeginPlay();
+    pLayer->applyCamera( sw::float2{ 1.0f, 2.0f } ); // 칸 참조가 루트에 이어진 뒤에 지운다
     SW_REQUIRE_TRUE( pLayerObject->removeComponent( pRoot ) );
     SW_REQUIRE_TRUE( pLayerObject->getPrimarySceneComponent() == nullptr );
     {

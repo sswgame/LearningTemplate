@@ -13,7 +13,7 @@ namespace sw
     bool D3D11RHISwapChain::attach( IDXGISwapChain* pSwapChain, HWND hWnd, RHILogicalExtent extent, uint32 swapChainFlags, RHIFormat sdrFormat )
     {
         // 모든 DX11 스왑체인이 여기를 지나므로 창 연결 끄기도 여기 하나다(DXGITearing.h — Alt+Enter 배타 전체 화면 R-1).
-        if ( disableDXGIWindowChanges( pSwapChain, hWnd ) == false )
+        if ( DXGITearingUtil::disableDXGIWindowChanges( pSwapChain, hWnd ) == false )
             return false;                                            // 이유는 안에서 남겼다
         describe( extent, sdrFormat, RHIColorSpace::SRGBNonLinear ); // 넘겨받는 스왑체인은 늘 SDR 로 만든다(주 창 · 다른 창). HDR 은 `setColorSpace` 가 켠다
         attachNative( pSwapChain, swapChainFlags );
@@ -37,9 +37,9 @@ namespace sw
         Microsoft::WRL::ComPtr<IDXGIFactory>   factory;
         Microsoft::WRL::ComPtr<IDXGISwapChain> created;
         const bool                             bCreated = isHrSuccess( pDevice->QueryInterface( IID_PPV_ARGS( dxgiDevice.GetAddressOf() ) ), "QueryInterface(IDXGIDevice)" ) &&
-                              isHrSuccess( dxgiDevice->GetAdapter( adapter.GetAddressOf() ), "IDXGIDevice::GetAdapter" ) &&
-                              isHrSuccess( adapter->GetParent( IID_PPV_ARGS( factory.GetAddressOf() ) ), "IDXGIAdapter::GetParent" ) &&
-                              isHrSuccess( factory->CreateSwapChain( pDevice, &desc, created.GetAddressOf() ), "IDXGIFactory::CreateSwapChain" );
+                                                          isHrSuccess( dxgiDevice->GetAdapter( adapter.GetAddressOf() ), "IDXGIDevice::GetAdapter" ) &&
+                                                          isHrSuccess( adapter->GetParent( IID_PPV_ARGS( factory.GetAddressOf() ) ), "IDXGIAdapter::GetParent" ) &&
+                                                          isHrSuccess( factory->CreateSwapChain( pDevice, &desc, created.GetAddressOf() ), "IDXGIFactory::CreateSwapChain" );
         if ( bCreated == false )
             return false;
         return attach( created.Get(), hWnd, extent, desc.Flags, source.getSDRFormat() );

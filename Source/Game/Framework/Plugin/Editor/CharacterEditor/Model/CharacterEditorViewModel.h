@@ -17,6 +17,7 @@
 #include "Core/String/Name/hashed_string.h"
 #include "Core/String/fixed_string.h"
 
+#include "Editor/Common/Asset/AssetWriter.h"
 #include "Editor/Common/Workspace/Asset/EditorDocumentModel.h"
 
 #include "Engine/Animation/Skeletal/Skeleton.h"
@@ -33,14 +34,16 @@
 #include "Foundation/Reflection/ReflectionEnumMacros.h"
 
 // 피팅 결과(`FitResult`)를 창에 보일 표로 요약합니다 — 부품별 잘린 면 비율 · 조임 강도, 관통 점 수 · 깊이. 보기 전용이며 ImGui 와 씬을 모릅니다. 피팅은 몸 메시와 부품 형상(`AppearanceGeometry`)이 있어야 풀 수 있다. 이 요약은 푼 결과를 받아 읽기만 하므로, 풀어서 넘기는 일(슬라이더를 놓을 때 한 번 계산)은 미리보기 씬이 붙은 뒤의 일이다. 보정 조각 작성은 이 창의 범위 밖이다(설계 문서 "결정과 위험").
-namespace sw::editor
-{
-    class AssetWriter;
-} // namespace sw::editor
-
 namespace sw
 {
     struct FitResult;
+
+    struct LocalStoreCompletion;
+
+    class SocketSet;
+
+    template <typename TAsset>
+    class AssetReloadWatch;
 } // namespace sw
 
 namespace sw::editor
@@ -57,10 +60,7 @@ namespace sw::editor
 
         bool isCut() const { return _cutTriangleCount > 0; }
     };
-} // namespace sw::editor
 
-namespace sw::editor
-{
     /** @brief 단단함끼리의 관통 하나입니다. 부품 이름으로 풀어 둔다. */
     struct FitPenetrationSummary
     {
@@ -70,10 +70,7 @@ namespace sw::editor
         float32        _maxDepth{ 0.0f };
         vector<float3> _listPoint{}; ///< 파고든 정점의 바인드 공간 위치(앞쪽 일부) — 뷰포트에 점으로 찍는다
     };
-} // namespace sw::editor
 
-namespace sw::editor
-{
     /** @brief 피팅 요약 전체입니다. */
     struct FitCheckSummary
     {
@@ -89,20 +86,7 @@ namespace sw::editor
         /** @brief 푼 결과를 요약합니다. 관통의 부품 번호가 범위 밖이면 빈 이름으로 둡니다. */
         static FitCheckSummary fromResult( const FitResult& result );
     };
-} // namespace sw::editor
 
-namespace sw
-{
-    struct LocalStoreCompletion;
-
-    class SocketSet;
-
-    template <typename TAsset>
-    class AssetReloadWatch;
-} // namespace sw
-
-namespace sw::editor
-{
     /**
      * @struct CharacterEditorPaths
      * @brief 창의 입력칸이 그대로 고치는 경로 · 이름입니다. 팩 데이터(`CharacterEditorPackData`)가 채우고 사람이 바꿀 수 있습니다.
@@ -119,15 +103,12 @@ namespace sw::editor
         string _exportFolder; ///< 데이터 프리셋을 쓸 폴더(에셋 id). 기본은 외형 폴더의 `presets/`
         string _exportID;     ///< 데이터 프리셋 id — 씬의 컴포넌트가 가리키는 이름
     };
-} // namespace sw::editor
 
-namespace sw::editor
-{
     /** @brief 캐릭터 편집 창의 문서(소켓 파일)를 읽은 새 값입니다(`CharacterEditorViewModel::readDocument`). */
     struct CharacterSocketDocument
     {
-        SocketSet          _sockets{};
-        optional<DiskPath> _readPath{}; ///< 읽은 디스크 파일. 새 문서(`Missing`)면 비었다
+        SocketSet                   _sockets{};
+        optional<AssetReadBaseline> _baseline{}; ///< 읽은 디스크 파일과 읽기 앞에 잰 내용. 새 문서(`Missing`)면 비었다
     };
 
     /**
@@ -293,7 +274,7 @@ namespace sw::editor
         /** @brief 모델 편집 결과를 상태 줄에 보입니다. 실패하면 이유를 적고, 성공하면(값이 같아 그대로여도) 줄을 비웁니다. */
         void reportEdit( const expected<void>& result );
 
-        CharacterEditorPaths&            editPaths() { return _paths; }
+        CharacterEditorPaths&            getMutablePaths() { return _paths; }
         const CharacterEditorPaths&      getPaths() const { return _paths; }
         SocketEditModel&                 getSocketModel() { return _sockets; }
         const SocketEditModel&           getSocketModel() const { return _sockets; }

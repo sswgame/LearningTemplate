@@ -12,7 +12,7 @@ namespace sw
     {
         struct KlondikeGameModeComponentInternal
         {
-            static constexpr FormatDesc kStateFormat{ "KLGM" };
+            static constexpr StateFormatDesc kStateFormat{ "KLGM" };
         };
     } // namespace
 
@@ -189,10 +189,9 @@ namespace sw
 
     void KlondikeGameModeComponent::updateMatch( GameSeconds frameTime )
     {
-        if ( isAutoPlayOn() == false || _autoPlayTimer.update( frameTime ) == false )
+        if ( isAutoPlayOn() == false || _autoPlayTimer.updateRepeat( frameTime, _autoPlayInterval, true ) == false )
             return;
         const bool bStuck = stepAutoPlay() == false;
-        _autoPlayTimer.start( _autoPlayInterval );
         settle();
         if ( bStuck && isMatchEnded() == false )
         {
@@ -210,7 +209,7 @@ namespace sw
         if ( io.validateFilled( _game ) == false )
             return;
         // 판은 같은 설정으로 새로 만들어 읽고 끝까지 맞을 때만 갈아 끼운다(키트 계약). 설정은 판 상태에 싣지 않는다.
-        if ( io.valueMade( _game, [this]()
+        if ( io.optionalValue( _game, [this]
         { return makeGame(); } ) )
             io.end();
     }

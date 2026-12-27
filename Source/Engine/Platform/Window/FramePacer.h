@@ -11,6 +11,7 @@
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/GlobalVariable/GlobalVariableManager.h"
 #include "Core/Time/TimePoint.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
@@ -26,7 +27,7 @@ namespace sw
         Foreground = 0, ///< 포커스를 가진 창 — 따로 묶지 않는다(VSync 설정만).
         Background,     ///< 보이지만 포커스가 없는 창 — `gv_backgroundFrameRate` 로 묶는다.
         Minimized,      ///< 최소화된 창 — 창 메시지가 올 때까지(최대 `FramePacer::kMinimizedWakeMilliseconds`) 잔다.
-        Automation,     ///< 시나리오 실행(실행 인자) — 포커스 · 최소화와 상관없이 전속이다. 벽시계로 도는 시나리오는 그 프레임 상한까지다.
+        Automation,     ///< 시나리오 실행(실행 인자) — 포커스 · 최소화와 상관없이 전속이다.
         Server,         ///< 리슨 호스트(`-gv_netListenPort`) — 클라이언트가 이 프레임으로 상태를 받으므로 전속이다.
         FullSpeed,      ///< `-gv_framePacing=FullSpeed` 가 고정한 전속 — 에디터 멀티플레이가 띄운 클라이언트처럼 포커스 없이 정속이어야 하는 실행.
         EditorIdle,     ///< 에디터가 조용하다(다시 그릴 까닭 없는 프레임이 이어졌다) — 창 메시지가 올 때까지(최대 `kEditorIdleWakeMilliseconds`) 잔다.
@@ -44,6 +45,9 @@ namespace sw
         WindowState, ///< 자동화 실행이어도 창 · 에디터 상태대로 — 시나리오가 배경 · 유휴 페이싱 자체를 볼 때
     };
 
+    /** @brief `-gv_framePacing=<이름>` 이 고른 요청입니다. 개발 도구의 측정 세션이 재는 동안 전속으로 바꾼다(`FrameProfileSessionSubsystem`). */
+    SW_API SW_EXTERN_GLOBAL_VARIABLE( FramePacingRequest, gv_framePacing );
+
     /** @brief 상태를 정하는 프레임 입력입니다. 앱 루프가 프레임마다 채운다. */
     struct FramePacingInputs
     {
@@ -53,10 +57,7 @@ namespace sw
         bool _bFocused{ false };       ///< `GenericWindow::hasFocus`
         bool _bEditorQuiet{ false };   ///< 에디터가 이번 프레임에 다시 그릴 까닭이 없다(`ModuleFrameState::_bEditorQuiet`). 에디터가 없으면 false.
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class FramePacer
      * @brief 프레임 시작 시각을 적고(`markFrameStart`), 프레임 입력이 모이면 상태를 정하고(`beginFrame`), 프레임 끝에 그 상태대로 기다립니다(`endFrame`).
@@ -92,6 +93,8 @@ namespace sw
 
         /** @brief 이번 프레임의 상태입니다(`beginFrame` 이 정했다). */
         FramePacingState getState() const { return _state; }
+        /** @brief 이번 프레임의 초당 프레임 상한입니다. 0 이하면 상한이 없습니다(배경 상태만 `gv_backgroundFrameRate` 를 받는다). */
+        int32 getFrameRateLimit() const { return _frameRateLimit; }
 
     private:
         MonotonicNanoseconds _frameStart{};

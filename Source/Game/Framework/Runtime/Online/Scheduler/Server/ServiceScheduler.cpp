@@ -18,11 +18,11 @@ namespace sw
     namespace
     {
         /** @brief 일정 차지(`service_schedule`) 키 `<작업 id>/<회차 시각 16진>` 입니다. 회차마다 한 서버만 차지한다. 작업 id 는 접두로 열거하지 않아 '/' 를 담아도 되는 경로 칸이다. */
-        struct ServiceScheduleRunKeyShape
+        struct ServiceScheduleRunKeyLayout
         {
             static constexpr const utf8* kLayout = "%p/%t";
         };
-        using ServiceScheduleRunKey = ServiceKey<ServiceScheduleRunKeyShape>;
+        using ServiceScheduleRunKey = ServiceKey<ServiceScheduleRunKeyLayout>;
 
         struct ServiceSchedulerInternal
         {
@@ -58,10 +58,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     ServiceScheduler::ClaimReport ServiceScheduler::claimOccurrence( IServiceStoreConnection& connection, const string& jobID, UnixMilliseconds occurrence, uint64 serverID,
                                                                      UnixMilliseconds now, Duration lease )
     {
@@ -95,7 +92,7 @@ namespace sw
         claim._start    = now;
         ServiceTransaction transaction;
         ServiceSchedulerInternal::stageRun( transaction, key.view(), claim, expectedVersion );
-        ServiceCommitResponse    info;
+        ServiceCommitResult      info;
         const ServiceStoreResult commitResult = ServiceCommitRunner::commitOnce( connection, transaction, &info );
         if ( commitResult == ServiceStoreResult::Ok )
         {
@@ -131,10 +128,7 @@ namespace sw
         ServiceSchedulerInternal::stageRun( transaction, key.view(), finished, run._runToken );
         return ServiceCommitRunner::commitOnce( connection, transaction );
     }
-} // namespace sw
 
-namespace sw
-{
     ServiceScheduler::ServiceScheduler()
         : _listJob{}
         , _serverID{ 0 }

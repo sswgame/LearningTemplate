@@ -49,11 +49,11 @@ namespace
         }
 
         /** @brief @p key 를 하나 세고 판정을 돌려줍니다. 메모리 앞은 맡길 때 실행하므로 poll 한 번이면 답이 온다. */
-        sw::SharedWindowReply record( sw::string_view key, const sw::SharedWindowLimit& limit = kLimit )
+        sw::SharedWindowDecision record( sw::string_view key, const sw::SharedWindowLimit& limit = kLimit )
         {
-            sw::SharedWindowReply result;
+            sw::SharedWindowDecision result;
             int32                   completionCount = 0;
-            _counter.record( key, limit, [&result, &completionCount]( const sw::SharedWindowReply& windowReply )
+            _counter.record( key, limit, [&result, &completionCount]( const sw::SharedWindowDecision& windowReply )
             {
                 result = windowReply;
                 ++completionCount;
@@ -76,7 +76,7 @@ SW_TEST_CASE( SharedWindowCounterTest, CountsUpToLimitThenOverLimit )
     {
         SW_EXPECT_TRUE( server.count( "rate/a" ) == sw::SharedWindowResult::Allowed );
     }
-    const sw::SharedWindowReply over = server.record( "rate/a" );
+    const sw::SharedWindowDecision over = server.record( "rate/a" );
     SW_EXPECT_TRUE( over._result == sw::SharedWindowResult::OverLimit );
     SW_EXPECT_FALSE( over.isAllowed() );
     SW_EXPECT_EQUAL( sw::OnlineError::kRateLimited, over.getError() );
@@ -127,10 +127,10 @@ SW_TEST_CASE( SharedWindowCounterTest, ServersShareOneCount )
 SW_TEST_CASE( SharedWindowCounterTest, StoreFailureIsRejected )
 {
     sw::SharedWindowCounter loose;
-    sw::SharedWindowReply looseResult;
+    sw::SharedWindowDecision looseResult;
     looseResult._result = sw::SharedWindowResult::Allowed;
     int32 looseCount    = 0;
-    loose.record( "rate/a", kLimit, [&looseResult, &looseCount]( const sw::SharedWindowReply& windowReply )
+    loose.record( "rate/a", kLimit, [&looseResult, &looseCount]( const sw::SharedWindowDecision& windowReply )
     {
         looseResult = windowReply;
         ++looseCount;
@@ -147,7 +147,7 @@ SW_TEST_CASE( SharedWindowCounterTest, StoreFailureIsRejected )
 
     SW_EXPECT_TRUE( server.count( "rate/a" ) == sw::SharedWindowResult::Allowed );
     server._store.shutdown();
-    const sw::SharedWindowReply down = server.record( "rate/a" );
+    const sw::SharedWindowDecision down = server.record( "rate/a" );
     SW_EXPECT_TRUE( down._result == sw::SharedWindowResult::Unavailable );
     SW_EXPECT_FALSE( down.isAllowed() );
 }
@@ -158,7 +158,7 @@ SW_TEST_CASE( SharedWindowCounterTest, ShutdownDropsWaitingCompletion )
     WindowCache  cache;
     WindowServer server{ cache };
     int32        completionCount = 0;
-    server._counter.record( "rate/a", kLimit, [&completionCount]( const sw::SharedWindowReply& /*windowReply*/ )
+    server._counter.record( "rate/a", kLimit, [&completionCount]( const sw::SharedWindowDecision& /*windowReply*/ )
     { ++completionCount; } );
     SW_EXPECT_EQUAL( 1, server._counter.getPendingCount() );
     server._counter.shutdown();
@@ -167,7 +167,7 @@ SW_TEST_CASE( SharedWindowCounterTest, ShutdownDropsWaitingCompletion )
     SW_EXPECT_EQUAL( 0, completionCount );
 
     sw::SharedWindowResult result = sw::SharedWindowResult::Allowed;
-    server._counter.record( "rate/a", kLimit, [&result, &completionCount]( const sw::SharedWindowReply& windowReply )
+    server._counter.record( "rate/a", kLimit, [&result, &completionCount]( const sw::SharedWindowDecision& windowReply )
     {
         result = windowReply._result;
         ++completionCount;

@@ -28,7 +28,7 @@ using sw::test::ScopedScratchDomain;
 
 namespace
 {
-    struct LocalizationManagerTestInternal
+    struct LocalizationSubsystemTestInternal
     {
         /** @brief 조회가 준 글입니다(nullptr 이면 `<null>` — 단언 글에 그대로 보인다). */
         static sw::string text( const utf8* pText ) { return pText != nullptr ? sw::string( pText ) : sw::string( "<null>" ); }
@@ -81,7 +81,7 @@ namespace
     };
 } // namespace
 
-using Internal = LocalizationManagerTestInternal;
+using Internal = LocalizationSubsystemTestInternal;
 
 /**
  * @brief [LocalizationManagerTest] 키트 모듈이 등록한 프로젝트는 맞추기(`syncModuleProjects`)가 올리고, 등록이 사라지면(모듈이 내려감) 뗀다
@@ -97,7 +97,7 @@ SW_TEST_CASE( LocalizationManagerTest, ModuleProjectsFollowTheirRegistration )
     const size_t linkedCount = loc.getMountedProjectNames().size();
     {
         const sw::LocalizationModuleProject          project{ projectID.c_str() };
-        const sw::LocalizationModuleProjectRegistrar registrar{ &project };
+        const sw::LocalizationModuleProjectAutoRegister autoRegister{ &project };
         SW_REQUIRE_TRUE( loc.syncModuleProjects() );
         SW_EXPECT_EQUAL( linkedCount + 1, loc.getMountedProjectNames().size() );
         SW_EXPECT_EQUAL( sw::string( "Mystery Island" ), Internal::text( loc.findString( sw::hashed_string( "ui.title" ) ) ) );
@@ -107,6 +107,45 @@ SW_TEST_CASE( LocalizationManagerTest, ModuleProjectsFollowTheirRegistration )
     SW_REQUIRE_TRUE( loc.syncModuleProjects() );
     SW_EXPECT_EQUAL( linkedCount, loc.getMountedProjectNames().size() );
     SW_EXPECT_NULL( loc.findString( sw::hashed_string( "ui.title" ) ) );
+}
+
+/**
+ * @brief [LocalizationManagerTest] 여러 모듈 프로젝트는 한 번에 올라가고 글 바뀜 알림도 한 번이다
+ * @details 음성 대조: 하나씩 올리면 알림이 프로젝트마다 나고, 그때마다 올린 프로젝트 전부의 실행 표를 다시 짓는다(기동에서 모듈 수의 제곱).
+ */
+SW_TEST_CASE( LocalizationManagerTest, ModuleProjectsAreMountedInOneBatch )
+{
+    const ScopedScratchDomain domain;
+    const sw::AbsolutePath    folder = domain.getFolder();
+    sw::vector<sw::string>    listID;
+    for ( const utf8* pName : { "first", "second" } )
+    {
+        const sw::AbsolutePath moduleFolder = folder.join( pName );
+        const sw::AbsolutePath projectPath  = moduleFolder.join( "module.locproject.xml" );
+        SW_REQUIRE_TRUE( sw::FileUtil::ensureFolderExists( moduleFolder ).has_value() );
+        sw::StringBuilder<sw::constant::buffer::kMax256> projectText;
+        projectText.appendFormat( R"(<LocalizationProject name="%#" sourceCulture="en"><stringTables><item>m.strings.xml</item></stringTables></LocalizationProject>)", pName );
+        SW_REQUIRE_TRUE( sw::FileUtil::writeFile( projectPath, projectText.view() ).has_value() );
+        sw::StringBuilder<sw::constant::buffer::kMax256> tableText;
+        tableText.appendFormat( R"(<SourceStringTable culture="en"><entries><entry key="%#.key" source="%#" /></entries></SourceStringTable>)", pName, pName );
+        SW_REQUIRE_TRUE( sw::FileUtil::writeFile( moduleFolder.join( "m.strings.xml" ), tableText.view() ).has_value() );
+        listID.push_back( ScopedScratchDomain::toIDText( projectPath ) );
+    }
+
+    sw::LocalizationSubsystem loc;
+    SW_REQUIRE_TRUE( loc.syncModuleProjects() ); // 링크된 키트의 등록은 먼저 올린다
+    uint32                 notifiedCount{ 0 };
+    const sw::Subscription subscription = loc.registerLanguageChangedCallback( [&notifiedCount]( sw::string_view, sw::string_view )
+    { ++notifiedCount; } );
+
+    const sw::LocalizationModuleProject             first{ listID[0].c_str() };
+    const sw::LocalizationModuleProject             second{ listID[1].c_str() };
+    const sw::LocalizationModuleProjectAutoRegister registerFirst{ &first };
+    const sw::LocalizationModuleProjectAutoRegister registerSecond{ &second };
+    SW_REQUIRE_TRUE( loc.syncModuleProjects() );
+    SW_EXPECT_EQUAL( uint32( 1 ), notifiedCount );
+    SW_EXPECT_EQUAL( sw::string( "first" ), Internal::text( loc.findString( sw::hashed_string( "first.key" ) ) ) );
+    SW_EXPECT_EQUAL( sw::string( "second" ), Internal::text( loc.findString( sw::hashed_string( "second.key" ) ) ) );
 }
 
 /**
@@ -212,6 +251,30 @@ SW_TEST_CASE( LocalizationManagerTest, UnknownPropertiesInTablesAreLoadErrors )
 }
 
 /**
+ * @brief [LocalizationManagerTest] 원문 표의 줄은 쓰고 다시 읽어도 그대로다 — 속성과 출처 목록(`<origins><item>`)을 함께 본다
+ */
+SW_TEST_CASE( LocalizationManagerTest, SourceTableRoundTripsItsOrigins )
+{
+    sw::SourceStringTable written;
+    written.setCulture( "en" );
+    sw::SourceTextEntry& entry = written.getOrCreateEntry( "ui.title" );
+    entry._source              = "Mystery <Island>";
+    entry._comment             = "제목";
+    entry._maxLength           = 20;
+    entry._listOrigin          = { "Source/Game/Title.cpp", "game/ui/title.ui.xml" };
+
+    sw::SourceStringTable    read;
+    const sw::expected<void> loaded = read.loadFromDetachedText( written.saveToString(), "test" );
+    SW_REQUIRE_TRUE( loaded );
+    const sw::SourceTextEntry* pRead = read.findEntry( "ui.title" );
+    SW_REQUIRE_NOT_NULL( pRead );
+    SW_EXPECT_EQUAL( entry._source, pRead->_source );
+    SW_EXPECT_EQUAL( entry._comment, pRead->_comment );
+    SW_EXPECT_EQUAL( 20u, pRead->_maxLength );
+    SW_EXPECT_TRUE( entry._listOrigin == pRead->_listOrigin );
+}
+
+/**
  * @brief [LocalizationManagerTest] 표를 고쳐 쓰고 다시 읽으면(핫 리로드) 새 글이 나오고 글 판이 오른다 — 깨진 파일은 예전 글을 지킨다
  */
 SW_TEST_CASE( LocalizationManagerTest, ReloadChangedFilePicksUpNewTextAndKeepsOldOnError )
@@ -234,7 +297,7 @@ SW_TEST_CASE( LocalizationManagerTest, ReloadChangedFilePicksUpNewTextAndKeepsOl
     LocalizationTestUtil::writeTranslation( folder, "ko", R"("ui.title": { "text": "수수께끼 섬" })" );
     const sw::AssetID changedID = ScopedScratchDomain::toID( folder.join( "ko.translation.xml" ) );
     SW_EXPECT_TRUE( loc.isProjectFile( changedID.view() ) );
-    SW_EXPECT_TRUE( loc.reloadChangedFile( changedID.view() ) == sw::ReloadResult::Reloaded );
+    SW_EXPECT_TRUE( loc.reloadChangedFile( changedID ) == sw::ReloadResult::Reloaded );
     SW_EXPECT_EQUAL( sw::string( "수수께끼 섬" ), Internal::text( loc.getString( sw::hashed_string( "ui.title" ) ) ) );
     SW_EXPECT_EQUAL( sw::string( "신비의 섬" ), Internal::text( pHeld ) ); // 들고 있던 포인터는 그대로다
     SW_EXPECT_TRUE( loc.getTextRevision() > revisionBefore );
@@ -245,11 +308,11 @@ SW_TEST_CASE( LocalizationManagerTest, ReloadChangedFilePicksUpNewTextAndKeepsOl
     SW_EXPECT_LOG( "Xml.ParseError" );
     SW_EXPECT_LOG( "Localization.TranslationNotLoaded" );
     SW_EXPECT_LOG( "Localization.ReloadFailed" );
-    SW_EXPECT_TRUE( loc.reloadChangedFile( changedID.view() ) == sw::ReloadResult::Failed );
+    SW_EXPECT_TRUE( loc.reloadChangedFile( changedID ) == sw::ReloadResult::Failed );
     SW_EXPECT_EQUAL( sw::string( "수수께끼 섬" ), Internal::text( loc.getString( sw::hashed_string( "ui.title" ) ) ) );
 
     // 프로젝트 밖의 파일은 다루지 않는다.
-    SW_EXPECT_TRUE( loc.reloadChangedFile( ScopedScratchDomain::makeID( "other.translation.xml" ).view() ) == sw::ReloadResult::NotTracked );
+    SW_EXPECT_TRUE( loc.reloadChangedFile( ScopedScratchDomain::makeID( "other.translation.xml" ) ) == sw::ReloadResult::NotTracked );
 }
 
 /**
@@ -373,6 +436,29 @@ SW_TEST_CASE_F( LocalizationManagerEngineTest, InitializeMountsTheGameProject )
 
     _loc.unmountProjects( sw::LocalizationScope::Game );
     SW_EXPECT_TRUE( _loc.findString( sw::hashed_string( "ui.title" ) ) == nullptr );
+}
+
+/**
+ * @brief [LocalizationManagerTest] 같은 게임 프로젝트로 다시 시작하면 다시 올리지 않고, 파일이 바뀌었으면(핫 리로드가 아직 못 봤어도) 새 글을 올린다
+ * @details 음성 대조: 늘 내리고 올리면 첫 알림 수가 0 이 아니고, 경로만 보고 건너뛰면 고친 번역이 나오지 않는다.
+ */
+SW_TEST_CASE_F( LocalizationManagerEngineTest, InitializeKeepsAnUnchangedGameProject )
+{
+    const sw::AbsolutePath folder    = _domain.getFolder();
+    const sw::AssetID      projectID = ScopedScratchDomain::toID( Internal::writeSampleProject( folder ) );
+    SW_REQUIRE_TRUE( _loc.initialize( projectID, "ko_KR", "en_US" ) );
+
+    uint32                 notifiedCount{ 0 };
+    const sw::Subscription subscription = _loc.registerLanguageChangedCallback( [&notifiedCount]( sw::string_view, sw::string_view )
+    { ++notifiedCount; } );
+    SW_REQUIRE_TRUE( _loc.initialize( projectID, "ko_KR", "en_US" ) );
+    SW_EXPECT_EQUAL( uint32( 0 ), notifiedCount );
+    SW_EXPECT_EQUAL( sw::string( "신비의 섬" ), Internal::text( _loc.getString( sw::hashed_string( "ui.title" ) ) ) );
+
+    LocalizationTestUtil::writeTranslation( folder, "ko", R"("ui.title": { "text": "수수께끼 섬" })" );
+    SW_REQUIRE_TRUE( _loc.initialize( projectID, "ko_KR", "en_US" ) );
+    SW_EXPECT_TRUE( notifiedCount > 0u );
+    SW_EXPECT_EQUAL( sw::string( "수수께끼 섬" ), Internal::text( _loc.getString( sw::hashed_string( "ui.title" ) ) ) );
 }
 
 /**

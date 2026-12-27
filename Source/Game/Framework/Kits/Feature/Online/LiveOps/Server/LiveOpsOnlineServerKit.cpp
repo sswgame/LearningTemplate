@@ -1,5 +1,7 @@
 #include "pch.h"
 
+#include "Core/Registry/RegistrationList.h"
+
 #include "Game/Framework/Kits/Feature/Online/LiveOps/Server/LiveOpsKitConfig.h"
 #include "Game/Framework/Kits/Feature/Online/LiveOps/Server/LiveOpsLogic.h"
 #include "Game/Framework/Kits/Feature/Online/LiveOps/Server/LiveOpsService.h"
@@ -170,9 +172,6 @@ namespace sw
             AccountDeletionHookMember<PushNotificationDispatcher, &PushNotificationDispatcher::deleteAccountWithDeliveries, IAccountDeletionHook::kFirstVersion> _accountDeletionHook;
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
-    SW_REGISTER_ONLINE_SERVER_KIT( LiveOpsOnlineServerKit, OnlineServerKitName::kLiveOps );
+    SW_GAME_REGISTER_ONLINE_SERVER_KIT( LiveOpsOnlineServerKit, OnlineServerKitName::kLiveOps );
 } // namespace sw

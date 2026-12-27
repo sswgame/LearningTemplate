@@ -1,7 +1,7 @@
 /**
  * @file SplineRoadBuilder.h
  * @brief 스플라인 길(`SplineRoadComponent`)의 메시 · 지형 레이어 짓기와, 그것을 쓰는 두 자리(에디터 미리보기 · 씬 쿠킹 변환)입니다. 개발 전용 모듈(GameFrameworkDev)이라 배포 구성에 없다.
- * @details 미리보기는 `ISplineRoadPreview` 로, 쿠킹 변환은 `SceneCookTransform` 목록(쿠커 `kCookTransform`)으로 이 파일의 .cpp 가 정적 등록한다.
+ * @details 미리보기는 `ISplineRoadPreview` 로, 쿠킹 변환은 `SceneCookProcessor` 목록(쿠커 `kCookTransform`)으로 이 파일의 .cpp 가 정적 등록한다.
  *          쿠킹 변환은 쿠킹본(씬 · 프리팹)의 길마다 구운 메시의 구간(`makeBakedSectionName`)과 삼각 메시 충돌(`RigidBodyComponent`, 정적)을 적고, 곁 출력 작업이 그 길 전부를
  *          파일 하나(`<씬>.scene.road.mesh` · `<프리팹>.prefab.road.mesh`)로 굽는다. 언리얼 Landscape Spline 을 쿠킹 때 스태틱 메시로 굽는 자리와 같다(HLOD 메시 쿠커와 같은 두 작업 꼴).
  *          씬 엔티티로 굽히는 길(프리팹 인스턴스 루트 · 중첩 씬 멤버 포함)은 씬 쿠킹이, 실행 때 쿠킹된 프리팹에서 스폰되는 부품의 길은 프리팹 쿠킹이 굽는다.
@@ -12,7 +12,7 @@
 #include "Core/CoreFwd.h"
 #include "Core/String/Name/hashed_string.h"
 
-#include "Dev/Engine/World/Scene/SceneCookTransform.h"
+#include "Dev/Engine/World/Scene/SceneCookProcessor.h"
 
 namespace sw
 {
@@ -67,7 +67,7 @@ namespace sw
          * @details 메시 컴포넌트의 메시는 적지 않는다 — 쿠킹이 상태를 되읽을 때 아직 없는 파일을 읽게 된다. 길이 시작할 때 건다(`SplineRoadComponent::onBeginPlay`).
          * @return 길이 없으면 `Unchanged`, 스플라인이 없거나 칸을 쓰지 못하면 오류를 남기고 `Failed` 입니다.
          */
-        static SceneCookTransformResult bakeObject( GameObject& object, uint64 key, string_view outputID );
+        static SceneCookProcessorResult bakeObject( GameObject& object, uint64 key, string_view outputID );
         /** @brief 쿠킹 변환의 곁 출력입니다. 쿠킹본 하나의 길을 모두 지어 파일 하나에 씁니다. 길이 없으면 건너뛰고, 지을 수 없는 길이 있으면 오류다. */
         static CookOutputResult writeBakedMesh( const vector<SceneCookObject>& listObject, const AbsolutePath& outputPath );
 
@@ -81,7 +81,7 @@ namespace sw
          *          쿠킹의 검증 짓기는 이 참조를 쿠킹 폴더에서 읽는다(`CookSession` 이 덮는 층). 그래서 곁 출력 작업이 씬 작업보다 먼저 돈다.
          * @return 깎는 길이 아니거나 덮는 지형이 없거나 이미 바꿨으면 `Unchanged`, 칸을 쓰지 못하면 오류를 남기고 `Failed` 입니다.
          */
-        static SceneCookTransformResult bakeTerrainObject( GameObject& object, uint64 key, string_view outputID );
+        static SceneCookProcessorResult bakeTerrainObject( GameObject& object, uint64 key, string_view outputID );
         /**
          * @brief 지형 깎기 쿠킹 변환의 곁 출력입니다. 쿠킹본의 깎는 길을 모두 모아 레이어를 지어 원본 높이에 키 순서로 한 번에 덮고, 합친 높이를 높이장 하나로 씁니다.
          * @details 미리보기가 로드 때 넣은 레이어(지형이 늦게 읽히면 빠진다)는 보지 않고 원본에서 다시 짓는다. 로드 순서에 달리지 않는다.

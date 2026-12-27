@@ -1,4 +1,4 @@
-// 붙인 디스크 도메인(`AssetPaths::mountDiskDomain`) — 쓰기 자리의 디스크 표기, 경로 캐시의 낡은 답, 에셋 입구의 OS 경로 거절, 떼기(nogpu).
+// `AssetPaths` 의 콘텐츠 소스 칸과 붙인 디스크 도메인(`AssetPaths::mountDiskDomain`) — 쓰기 자리의 디스크 표기, 경로 캐시의 낡은 답, 에셋 입구의 OS 경로 거절, 떼기(nogpu).
 #include "pch.h"
 
 #include "Core/File/FileUtil.h"
@@ -10,6 +10,7 @@
 #include "Engine/Data/Content/CookJob.h"
 #include "Engine/Data/Content/Pack/PackManager.h"
 
+#include "Foundation/File/IContentFileSource.h"
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Data/Content/ScopedContentSource.h"
 #include "Unit/Engine/Data/Content/ScopedScratchDomain.h"
@@ -29,7 +30,7 @@ namespace
 
 /**
  * @brief [MountedDiskDomainTest] 붙인 디스크 도메인에 id 로 쓰는 경로는 이미 있는 폴더의 디스크 표기를 쓰고, 없는 폴더부터는 id 의 표기를 쓴다
- * @details 소문자 id 를 그대로 이으면 대소문자를 구분하는 파일 시스템(Linux)에서 `Saved/Automation` 옆에 `saved/automation` 이 새로 생긴다. Windows 는 소문자로 이어도 같은 폴더다.
+ * @details 소문자 id 를 그대로 이으면 대소문자를 구분하는 파일 시스템(Linux)에서 `Output/Automation` 옆에 `output/automation` 이 새로 생긴다. Windows 는 소문자로 이어도 같은 폴더다.
  */
 SW_TEST_CASE( MountedDiskDomainTest, WritePathKeepsTheDiskSpellingOfExistingFolders )
 {
@@ -37,35 +38,35 @@ SW_TEST_CASE( MountedDiskDomainTest, WritePathKeepsTheDiskSpellingOfExistingFold
     const AssetPaths&                        paths     = engine::getSubsystem<AssetPaths>();
     const AbsolutePath                       directory = domain.getFolder();
     StringBuilder<constant::buffer::kMax512> automationFolder;
-    automationFolder.appendFormat( "%#/Saved/Automation", directory.str() );
+    automationFolder.appendFormat( "%#/Output/Automation", directory.str() );
     SW_REQUIRE_TRUE( FileUtil::ensureFolderExists( FileUtil::toDiskPath( automationFolder.view() ) ).has_value() );
     StringBuilder<constant::buffer::kMax512> diskFileBuilder;
-    diskFileBuilder.appendFormat( "%#/Saved/Automation/Out.txt", directory.str() );
+    diskFileBuilder.appendFormat( "%#/Output/Automation/Out.txt", directory.str() );
     const AbsolutePath diskFile = FileUtil::toDiskPath( diskFileBuilder.view() );
     const string       diskID   = ScopedScratchDomain::toID( diskFile ).str();
     SW_REQUIRE_TRUE( diskID.empty() == false );
 
     // 소문자 id: 있는 폴더 둘은 디스크 표기이고 아직 없는 파일 이름은 id 의 표기다.
-    const string             lowerID   = PathText::normalizePath( diskID ).str();
+    const string             lowerID   = PathUtil::normalizePath( diskID ).str();
     const optional<DiskPath> writePath = paths.toDiskPath( lowerID );
     SW_REQUIRE_TRUE( writePath.has_value() );
     // 기대 경로는 대소문자를 구분하는 표기로 적는다 — isSameDiskPath 는 Linux 에서 정확히 같아야, Windows 에서는 같은 파일이면 참이다.
     StringBuilder<constant::buffer::kMax512> expectedWritePath;
-    expectedWritePath.appendFormat( "%#/Saved/Automation/out.txt", directory.str() );
-    SW_EXPECT_TRUE( PathText::isSameDiskPath( expectedWritePath.view(), writePath->str() ) );
+    expectedWritePath.appendFormat( "%#/Output/Automation/out.txt", directory.str() );
+    SW_EXPECT_TRUE( PathUtil::isSameDiskPath( expectedWritePath.view(), writePath->str() ) );
 
     // 없는 폴더부터는 id 의 표기를 쓴다 — 에셋 id 는 소문자로 접히므로(`normalizeAssetID`) 새 성분은 소문자다. Windows 는 대소문자를 가리지 않아 같은 폴더다.
-    const optional<DiskPath> freshPath = paths.toDiskPath( ScopedScratchDomain::makeID( "Saved/Fresh/Deep/New.txt" ).str() );
+    const optional<DiskPath> freshPath = paths.toDiskPath( ScopedScratchDomain::makeID( "Output/Fresh/Deep/New.txt" ).str() );
     SW_REQUIRE_TRUE( freshPath.has_value() );
     StringBuilder<constant::buffer::kMax512> expectedFreshPath;
-    expectedFreshPath.appendFormat( "%#/Saved/fresh/deep/new.txt", directory.str() );
-    SW_EXPECT_TRUE( PathText::isSameDiskPath( expectedFreshPath.view(), freshPath->str() ) );
+    expectedFreshPath.appendFormat( "%#/Output/fresh/deep/new.txt", directory.str() );
+    SW_EXPECT_TRUE( PathUtil::isSameDiskPath( expectedFreshPath.view(), freshPath->str() ) );
 
     // 쓴 뒤에는 같은 id 를 대소문자만 다르게 물어도 같은 파일이다(둘째 쓰기가 옆 폴더를 만들지 않는다).
     SW_REQUIRE_TRUE( FileUtil::writeFile( FileUtil::toDiskPath( writePath->str() ), "first" ).has_value() );
     const optional<DiskPath> again = paths.toDiskPath( diskID );
     SW_REQUIRE_TRUE( again.has_value() );
-    SW_EXPECT_TRUE( PathText::isSameDiskPath( writePath->str(), again->str() ) );
+    SW_EXPECT_TRUE( PathUtil::isSameDiskPath( writePath->str(), again->str() ) );
 }
 
 /**
@@ -106,7 +107,7 @@ SW_TEST_CASE( MountedDiskDomainTest, AssetEntryRefusesOSPathsInEveryContentSourc
     const test::ScopedContentSource contentSource{ *pPacks, pPacks->getContentSource() }; // 고르는 것은 아래 고리가 한다
     AssetPaths&               paths = engine::getSubsystem<AssetPaths>();
 
-    const AbsolutePath insideRoot  = AssetPaths::joinContentPath( paths.getRootFolderPath(), "dev/maps/editor_test.scene.xml" );
+    const AbsolutePath insideRoot  = AssetPaths::joinContentPath( paths.getRootFolderPath(), "dev/engine/maps/world/editor_test.scene.xml" );
     const AbsolutePath outsideRoot = domain.makeDiskPath( "outside.txt" );
     SW_REQUIRE_TRUE( FileUtil::exists( insideRoot ) );
     SW_REQUIRE_TRUE( FileUtil::writeFile( outsideRoot, "OUTSIDE" ).has_value() );
@@ -136,20 +137,12 @@ SW_TEST_CASE( MountedDiskDomainTest, AssetEntryRefusesOSPathsInEveryContentSourc
 }
 
 /**
- * @brief [MountedDiskDomainTest] 원본 뿌리(`raw`)는 붙인 도메인이어도 콘텐츠라 낱개 파일 정책을 따른다(디스크만 보는 도메인이 아니다)
- * @details 디스크만 보는 도메인으로 치면 배포본 판정이 이 뿌리를 팩 밖 자리로 읽는다. 음성 대조: 원본 뿌리를 디스크 전용으로 두면 마지막 판정이 참이 된다.
+ * @brief [MountedDiskDomainTest] 원본 id(`raw/<도메인>/…`)는 콘텐츠 도메인 안 폴더라 낱개 파일 정책을 따른다(붙인 디스크 도메인이 아니다)
+ * @details 디스크만 보는 도메인으로 치면 배포본 판정이 원본을 팩 밖 자리로 읽는다. 변이: 원본 뿌리를 디스크 도메인으로 붙이면 첫 판정이 참이 된다.
  */
-SW_TEST_CASE( MountedDiskDomainTest, ContentSiblingRootsFollowTheLooseFilePolicy )
+SW_TEST_CASE( MountedDiskDomainTest, ImportSourceFollowsTheLooseFilePolicy )
 {
     const AssetPaths& paths = engine::getSubsystem<AssetPaths>();
-    vector<string>    listDomain;
-    paths.collectMountedDiskDomains( listDomain );
-    bool bSourceMounted = false;
-    for ( const string& domain : listDomain )
-    {
-        bSourceMounted = bSourceMounted || string_view( domain ) == AssetPaths::getDomainName( AssetDomainRole::ImportSource );
-    }
-    SW_REQUIRE_TRUE( bSourceMounted ); // 소스 트리의 테스트 호스트는 원본 뿌리를 붙인다(`AssetPaths::initialize`)
     SW_EXPECT_FALSE( paths.isMountedDiskDomainID( "raw/common/models/probe.gltf" ) );
     SW_EXPECT_TRUE( paths.isLocalOnlyID( "raw/common/models/probe.gltf" ) ); // 합성 해시 보내기가 원본 뿌리를 서버로 내보내지 않는다
     SW_EXPECT_FALSE( paths.isLocalOnlyID( "common/models/probe.gltf" ) );
@@ -191,11 +184,11 @@ SW_TEST_CASE( MountedDiskDomainTest, CookSessionOverlaysTheCookedFolder )
 {
     AssetPaths&        paths      = engine::getSubsystem<AssetPaths>();
     const AbsolutePath cooked     = sw::test::makeScratchPath( "cookedoverlay" );
-    const string       sourceID   = "dev/maps/editor_test.scene.xml";
-    const string       cookedID   = "dev/maps/editortest.scene.overlaytest.bin";
+    const string       sourceID   = "dev/engine/maps/world/editor_test.scene.xml";
+    const string       cookedID   = "dev/engine/maps/editortest.scene.overlaytest.bin";
     const AbsolutePath sourceDisk = AssetPaths::joinContentPath( paths.getRootFolderPath(), sourceID );
     SW_REQUIRE_TRUE( FileUtil::exists( sourceDisk ) );
-    SW_REQUIRE_TRUE( FileUtil::ensureFolderExists( cooked.join( "dev/maps" ) ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::ensureFolderExists( cooked.join( sourceID ).getParent() ).has_value() );
     SW_REQUIRE_TRUE( FileUtil::writeFile( cooked.join( sourceID ), "COOKED" ).has_value() );
     SW_REQUIRE_TRUE( FileUtil::writeFile( cooked.join( cookedID ), "ONLY COOKED" ).has_value() );
     SW_EXPECT_FALSE( findLoose( cookedID ).has_value() ); // 세션 밖에서는 "없음" 을 기억한다
@@ -205,16 +198,16 @@ SW_TEST_CASE( MountedDiskDomainTest, CookSessionOverlaysTheCookedFolder )
         SW_REQUIRE_TRUE( session.isOpen() );
         const optional<DiskPath> cookedHit = findLoose( sourceID );
         SW_REQUIRE_TRUE( cookedHit.has_value() );
-        SW_EXPECT_TRUE( PathText::isSameDiskPath( cooked.join( sourceID ).str(), cookedHit->str() ) );
+        SW_EXPECT_TRUE( PathUtil::isSameDiskPath( cooked.join( sourceID ).str(), cookedHit->str() ) );
         SW_EXPECT_TRUE( findLoose( cookedID ).has_value() );
         // 덮는 층은 읽기 전용이다. 쓰는 자리는 원본이다.
         const optional<DiskPath> writePath = paths.toDiskPath( sourceID );
         SW_REQUIRE_TRUE( writePath.has_value() );
-        SW_EXPECT_TRUE( PathText::isSameDiskPath( sourceDisk.str(), writePath->str() ) );
+        SW_EXPECT_TRUE( PathUtil::isSameDiskPath( sourceDisk.str(), writePath->str() ) );
         // 폴더 id 는 덮지 않는다(쿠킹 폴더에도 같은 폴더가 있다).
-        const optional<DiskPath> folder = findLoose( "dev/maps" );
+        const optional<DiskPath> folder = findLoose( "dev/engine/maps" );
         SW_REQUIRE_TRUE( folder.has_value() );
-        SW_EXPECT_TRUE( PathText::isSameDiskPath( AssetPaths::joinContentPath( paths.getRootFolderPath(), "dev/maps" ).str(), folder->str() ) );
+        SW_EXPECT_TRUE( PathUtil::isSameDiskPath( AssetPaths::joinContentPath( paths.getRootFolderPath(), "dev/engine/maps" ).str(), folder->str() ) );
         // 열린 세션이 다른 폴더를 덮을 수는 없다.
         SW_EXPECT_LOG( "AssetPaths.CookedFolderConflict" );
         const CookSession other{ paths, sw::test::makeScratchPath( "othercooked" ) };
@@ -223,7 +216,7 @@ SW_TEST_CASE( MountedDiskDomainTest, CookSessionOverlaysTheCookedFolder )
 
     const optional<DiskPath> restored = findLoose( sourceID );
     SW_REQUIRE_TRUE( restored.has_value() );
-    SW_EXPECT_TRUE( PathText::isSameDiskPath( sourceDisk.str(), restored->str() ) );
+    SW_EXPECT_TRUE( PathUtil::isSameDiskPath( sourceDisk.str(), restored->str() ) );
     SW_EXPECT_FALSE( findLoose( cookedID ).has_value() );
 
     // 콘텐츠 루트 안의 쿠킹 폴더는 덮지 않는다.
@@ -247,6 +240,22 @@ SW_TEST_CASE( MountedDiskDomainTest, BareDomainIDResolvesToTheMountedFolder )
     const optional<DiskPath> writePath = engine::getSubsystem<AssetPaths>().toDiskPath( ScopedScratchDomain::kDomain );
     SW_REQUIRE_TRUE( writePath.has_value() );
     SW_EXPECT_TRUE( writePath->str() == domain.getFolder().str() );
+}
+
+/** @brief [AssetPathsTest] 건 콘텐츠 소스가 읽기 소스이고, 구독이 사라지면 칸이 비어 다른 소스를 걸 수 있다 */
+SW_TEST_CASE( AssetPathsTest, FileSourceBindingIsReleasedWithTheSubscription )
+{
+    AssetPaths                    paths;
+    const MemoryContentFileSource first;
+    const MemoryContentFileSource second;
+    {
+        const AssetPaths::FileSourceSubscription binding = paths.setFileSource( &first );
+        SW_REQUIRE_TRUE( binding.isActive() );
+        SW_EXPECT_TRUE( &paths.getFileSource() == &first );
+    }
+    const AssetPaths::FileSourceSubscription binding = paths.setFileSource( &second );
+    SW_REQUIRE_TRUE( binding.isActive() );
+    SW_EXPECT_TRUE( &paths.getFileSource() == &second );
 }
 
 SW_TEST_FILE_END()

@@ -7,8 +7,11 @@ CompileFlags:
   # ----------------------------------------------------------------------------
   # 0. 컴파일 데이터베이스(compile_commands.json) 위치 지정
   #    - `py -3 -m Scripts clangd-db` 가 고른 프리셋의 DB 에서 유니티 묶음을 원본 .cpp 항목으로 펼쳐
-  #      build/compile_commands.json 에 쓴다. CMake Tools 가 구성을 마칠 때마다 부른다
-  #      (.vscode/settings.json 의 cmake.postConfigureTask). 터미널에서 구성했으면 그 명령을 손으로 돌린다.
+  #      build/compile_commands.json 에 쓴다. CMake Tools 가 구성을 마칠 때마다(.vscode/settings.json 의
+  #      cmake.postConfigureTask), 명령줄에서는 Ninja-Debug 전체 빌드가(cmake/Modules/Build/ClangdDatabase.cmake) 부른다.
+  #    - 상대 경로는 이 파일의 폴더 기준이다. clangd 는 메인 폴더에서만 쓴다(워크트리에는 DB 가 없다). DB 가 낡아 진단이
+  #      쏟아지면 끄지 말고 그 명령을 돌린다.
+  #      (공식 문서 https://clangd.llvm.org/config — CompileFlags.CompilationDatabase, 상위 폴더의 .clangd 도 합쳐진다)
   # ----------------------------------------------------------------------------
   CompilationDatabase: build
 

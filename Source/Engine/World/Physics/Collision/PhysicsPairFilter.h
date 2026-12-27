@@ -23,7 +23,7 @@ namespace sw
         PhysicsPairFilter();
 
         /** @brief 두 바디의 충돌을 켜거나 끕니다(대칭). 같은 바디 둘이면 무시합니다. */
-        void setPairCollision( PhysicsBodyHandle bodyA, PhysicsBodyHandle bodyB, bool bCollide );
+        void setPairCollisionEnabled( PhysicsBodyHandle bodyA, PhysicsBodyHandle bodyB, bool bCollide );
         /** @brief 두 바디가 부딪혀도 되는지 반환합니다. 테이블이 비어 있으면 바로 true 입니다. */
         bool canCollide( PhysicsBodyHandle bodyA, PhysicsBodyHandle bodyB ) const;
         /** @brief 사라진 바디들의 쌍을 지웁니다. */

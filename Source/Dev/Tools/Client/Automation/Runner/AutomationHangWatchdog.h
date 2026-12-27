@@ -8,8 +8,8 @@
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Base/atomic.h"
 #include "Core/Concurrency/SeqlockCell.h"
-#include "Core/Concurrency/atomic.h"
 #include "Core/Concurrency/thread.h"
 #include "Core/Container/string.h"
 #include "Core/Time/TimePoint.h"
@@ -63,10 +63,7 @@ namespace sw
         [[nodiscard]] static uint32 format( const AutomationHangPayload& payload, string_view resultName, string_view failureKindName, uint32 elapsedMilliseconds, utf8* pOutText,
                                             uint32 capacity );
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class AutomationHangWatchdog
      * @brief 시나리오가 시작되면 하나 띄우고 끝나면 내리는 감시 스레드입니다. 시한이 지나도 `stop` 이 불리지 않으면 행으로 보고 보고를 쓰고 프로세스를 끝냅니다.

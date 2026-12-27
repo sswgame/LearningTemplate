@@ -8,7 +8,7 @@
  *            `seek` 를 적으면 틀자마자 기록을 시작한 뒤 그 시각의 틱으로 탐색한다. `ticksPerFrame` 은 배속이다(기본 1).
  *          - `<ExpectReplayFinished timeoutFrames="3600"/>`: 재생이 멈출 때까지 붙잡고, 끝 틱까지 기록과 같았어야 통과다(갈라짐 · 장면 바뀜 · 멈춤은 실패).
  *          - `<ExpectReplayHashes file="a.swreplay" other="b.swreplay"/>`: 두 기록의 틱 상태 해시를 견주어 갈라진 틱이 있으면 실패다(백엔드끼리 · 프로세스끼리 같은 궤적인지).
- *          기다림은 조건 대기다(`holdUntilReady`). 고정 프레임 수를 기다리지 않는다.
+ *          기다림은 조건 대기다(`waitUntilReady`). 고정 프레임 수를 기다리지 않는다.
  */
 #include "pch.h"
 
@@ -74,7 +74,7 @@ namespace sw
         REFLECT_BODY();
 
         PROPERTY( Min = 1 )
-        uint32 _timeoutFrames{ 1800 };
+        optional<uint32> _timeoutFrames{}; ///< 비우면 `kDefaultPlaybackTimeoutFrames`
     };
 
     /** @brief `ExpectReplayHashes` 의 인자입니다. */
@@ -93,6 +93,8 @@ namespace sw
     {
         struct ReplayAutomationStepsInternal
         {
+            static constexpr uint32 kDefaultPlaybackTimeoutFrames = 1800;
+
             static bool runNothing( IAutomationStepContext& /*context*/, const AutomationStep& /*step*/ )
             {
                 return true; // 일은 붙잡기 함수가 했다
@@ -111,7 +113,7 @@ namespace sw
                 return pReplay;
             }
 
-            /** @brief 산출물 폴더 기준 @p file 을 이 빌드의 리플레이로 읽습니다(개발 명령과 같은 `ReplaySubsystem::readFile`). 못 읽으면 실패를 적고 false 입니다. */
+            /** @brief 산출물 폴더 기준 @p file 을 리플레이로 읽습니다(개발 명령과 같은 `ReplaySubsystem::readFile`). 못 읽으면 실패를 적고 false 입니다. */
             static bool readReplay( IAutomationStepContext& context, const AutomationStep& step, string_view file, ReplayFile& outFile )
             {
                 expected<ReplayFile> read = ReplaySubsystem::readFile( context.resolveOutputPath( file ) );
@@ -170,16 +172,17 @@ namespace sw
                 return true;
             }
 
-            static AutomationStepHold holdUntilPlaybackEnds( IAutomationStepContext& context, const AutomationStep& step, InputSubsystem& input )
+            static AutomationStepReadiness waitUntilPlaybackEnds( IAutomationStepContext& context, const AutomationStep& step, InputSubsystem& input )
             {
                 ReplaySubsystem* const pReplay = findReplay( context, step );
                 if ( pReplay == nullptr )
-                    return AutomationStepHold::Run;
-                const bool               bReady = pReplay->isPlaying() == false;
-                const AutomationStepHold hold   = context.holdUntilReady( step, input, bReady, readHeldProperties<ReplayFinishedStepParams>( context, step )._timeoutFrames, "the replay to play to its end" );
-                if ( hold == AutomationStepHold::Skip )
+                    return AutomationStepReadiness::Run;
+                const bool                    bReady        = pReplay->isPlaying() == false;
+                const uint32                  timeoutFrames = AutomationHeldProperties<ReplayFinishedStepParams>::read( context, step )._timeoutFrames.value_or( kDefaultPlaybackTimeoutFrames );
+                const AutomationStepReadiness hold          = context.waitUntilReady( step, input, bReady, timeoutFrames, "the replay to play to its end" );
+                if ( hold == AutomationStepReadiness::Skip )
                     pReplay->stopPlayback();
-                if ( hold != AutomationStepHold::Run )
+                if ( hold != AutomationStepReadiness::Run )
                     return hold;
                 if ( bReady == false )
                 {
@@ -237,15 +240,15 @@ namespace sw
         };
     } // namespace
 
-    SW_AUTOMATION_STEP( replayStartRecording, "ReplayStartRecording", &ReplayAutomationStepsInternal::runStartRecording, &AutomationStep::validateProperties<ReplayStartRecordingStepParams>,
+    SW_AUTOMATION_STEP( replayStartRecording, "ReplayStartRecording", &ReplayAutomationStepsInternal::runStartRecording, AutomationStepSchema::of<ReplayStartRecordingStepParams>(),
                         AutomationStepDesc{}, Simulation );
-    SW_AUTOMATION_STEP( replayStopRecording, "ReplayStopRecording", &ReplayAutomationStepsInternal::runStopRecording, &AutomationStep::validateProperties<ReplayStopRecordingStepParams>,
+    SW_AUTOMATION_STEP( replayStopRecording, "ReplayStopRecording", &ReplayAutomationStepsInternal::runStopRecording, AutomationStepSchema::of<ReplayStopRecordingStepParams>(),
                         AutomationStepDesc{}, Simulation );
-    SW_AUTOMATION_STEP( replayStartPlayback, "ReplayStartPlayback", &ReplayAutomationStepsInternal::runStartPlayback, &AutomationStep::validateProperties<ReplayStartPlaybackStepParams>,
+    SW_AUTOMATION_STEP( replayStartPlayback, "ReplayStartPlayback", &ReplayAutomationStepsInternal::runStartPlayback, AutomationStepSchema::of<ReplayStartPlaybackStepParams>(),
                         AutomationStepDesc{}, Simulation );
-    SW_AUTOMATION_STEP( replayExpectFinished, "ExpectReplayFinished", &ReplayAutomationStepsInternal::runNothing, &AutomationStep::validateProperties<ReplayFinishedStepParams>,
-                        AutomationStepDesc{}.withHold( &ReplayAutomationStepsInternal::holdUntilPlaybackEnds ), Simulation );
-    SW_AUTOMATION_STEP( replayExpectHashes, "ExpectReplayHashes", &ReplayAutomationStepsInternal::runExpectHashes, &AutomationStep::validateProperties<ReplayHashesStepParams>,
+    SW_AUTOMATION_STEP( replayExpectFinished, "ExpectReplayFinished", &ReplayAutomationStepsInternal::runNothing, AutomationStepSchema::of<ReplayFinishedStepParams>(),
+                        AutomationStepDesc{}.withStepReadiness( &ReplayAutomationStepsInternal::waitUntilPlaybackEnds ).withDeclaredWait( &AutomationDeclaredWait::readFrameWait<ReplayFinishedStepParams> ), Simulation );
+    SW_AUTOMATION_STEP( replayExpectHashes, "ExpectReplayHashes", &ReplayAutomationStepsInternal::runExpectHashes, AutomationStepSchema::of<ReplayHashesStepParams>(),
                         AutomationStepDesc{}, Simulation );
 } // namespace sw
 

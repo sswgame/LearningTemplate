@@ -67,7 +67,7 @@ namespace
             SceneDocument doc{};
             doc._name   = "NavBake";
             doc._bValid = true;
-            doc._listSceneObjectNode.push_back( test::SceneTestNode::make( 1, "Ground", "0,0,0", {}, bSurface ? "<NavMeshSurfaceComponent _geometrySource=\"Both\" />" : "" ) );
+            doc._listGameObjectNode.push_back( test::SceneTestNode::make( 1, "Ground", "0,0,0", {}, bSurface ? "<NavMeshSurfaceComponent _geometrySource=\"Both\" />" : "" ) );
             return doc;
         }
     };
@@ -386,11 +386,11 @@ SW_TEST_CASE( SceneNavigationBakeTest, ModifierOnParentRebakesTheChildTiles )
     SW_REQUIRE_TRUE( pChild->getWorldBox( box ) );
     const float3 onChild{ 30.0f, 0.5f, 0.0f };
     NavLocation  location;
-    SW_REQUIRE_TRUE( navigation.findNearestPoint( agentName, onChild, location ) );
+    SW_REQUIRE_TRUE( navigation.tryGetNearestPoint( agentName, onChild, location ) );
 
     pParent->addComponent<NavMeshModifierComponent>()->setIgnoreFromBuild( true );
     navigation.flushTileBakes();
-    SW_EXPECT_FALSE( navigation.findNearestPoint( agentName, onChild, location ) );
+    SW_EXPECT_FALSE( navigation.tryGetNearestPoint( agentName, onChild, location ) );
 }
 
 SW_TEST_FILE_END()

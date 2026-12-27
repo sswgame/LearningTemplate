@@ -92,10 +92,10 @@ namespace sw
             SW_LOG_ERROR_ID( "RHI.RegionUploadRejected", "%#: region (%#,%# %#x%#) is outside the %#x%# mip %#", pCaller, desc._x, desc._y, desc._width, desc._height, mipWidth, mipHeight, desc._mip );
             return upload;
         }
-        uint64     rowBytes  = 0;
-        uint64     sizeBytes = 0;
-        const bool bFits     = ByteReader::tryMultiplyCounts( { desc._width, bytesPerPixel }, rowBytes ) && ByteReader::tryMultiplyCounts( { rowBytes, desc._height }, sizeBytes ) &&
-                           sizeBytes <= std::numeric_limits<uint32>::max();
+        uint64     rowBytes        = 0;
+        uint64     sizeBytes       = 0;
+        const bool bFits           = ByteReader::tryMultiplyCounts( { desc._width, bytesPerPixel }, rowBytes ) && ByteReader::tryMultiplyCounts( { rowBytes, desc._height }, sizeBytes ) &&
+                                     sizeBytes <= std::numeric_limits<uint32>::max();
         const bool bSourceTooSmall = desc._pData == nullptr || desc._sizeBytes < sizeBytes;
         if ( bFits == false || bSourceTooSmall )
         {
@@ -122,6 +122,11 @@ namespace sw
         {
             SW_LOG_ERROR_ID( "RHI.TextureReadbackRejected", "%#: mip %# / slice %# is out of range (%# mips, %# slices) for texture %#", pCaller, mip, arraySlice, pInfo->_mipLevels, pInfo->_arraySize,
                              texture.getPacked() );
+            return readback;
+        }
+        if ( pInfo->_sampleCount != 1 )
+        {
+            SW_LOG_ERROR_ID( "RHI.TextureReadbackRejected", "%#: 텍스처 %# 는 멀티샘플이다 - 단일 샘플 텍스처에 푼 뒤 읽는다", pCaller, texture.getPacked() );
             return readback;
         }
         // 깊이는 백엔드가 고른 네이티브 형식(D24S8 · D32 · typeless)과 상관없이 깊이 성분만 float32 로 낸다.

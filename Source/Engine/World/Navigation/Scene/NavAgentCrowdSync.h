@@ -31,30 +31,30 @@ namespace sw
      */
     struct NavAgentSimulationState
     {
-        float3         _destination{};
-        float3         _agentPosition{};
-        float3         _nextCorner{};
-        float3         _linkStart{};
-        float3         _linkEnd{};
-        float3         _velocity{};
-        float3         _desiredVelocity{};
-        float32        _linkProgress{ 0.0f };
-        uint32         _linkID{ 0 };
-        vector<uint8>  _crowdBytes;     ///< 군중에 든 에이전트만 — 비면 되돌린 에이전트가 목적지에서 경로를 찾는다
-        uint32         _crowdSlot{ 0 }; ///< 기록 쪽 군중 슬롯. 군중 바이트가 있을 때만 뜻이 있고, 되돌린 쪽이 같은 슬롯에 넣는다(`INavCrowd::addAgent`)
-        vector<float3> _listRoutePoint; ///< 먼 경로(`NavStreamRoute`) — 중간 목표 너머의 대략 점
-        float3         _routeTarget{};
-        float3         _pendingWarp{}; ///< 다음 갱신이 할 순간이동의 자리(`_bWarpPending` 일 때만)
-        NavMoveStatus  _moveStatus{};
-        NavOutsideMove _outsideMove{ NavOutsideMove::None }; ///< 뜬 때 아직 군중이 받지 않은 바깥 이동(`Transform` 방식)
-        bool           _bDestinationDirty{ false };          ///< 다음 갱신이 군중에 넣을 목적지 · 멈춤이 있다
-        bool           _bWarpPending{ false };
-        bool           _bHasDestination{ false };
-        bool           _bOnNavMesh{ false };
-        bool           _bOnOffMeshLink{ false };
-        bool           _bRouteIntermediate{ false };
-        bool           _bVirtualMove{ false };
-        bool           _bVirtualOverLoaded{ false };
+        float3          _destination{};
+        float3          _agentPosition{};
+        float3          _nextCorner{};
+        float3          _linkStart{};
+        float3          _linkEnd{};
+        float3          _velocity{};
+        float3          _desiredVelocity{};
+        float32         _linkProgress{ 0.0f };
+        uint32          _linkID{ 0 };
+        vector<uint8>   _crowdBytes;     ///< 군중에 든 에이전트만 — 비면 되돌린 에이전트가 목적지에서 경로를 찾는다
+        uint32          _crowdSlot{ 0 }; ///< 기록 쪽 군중 슬롯. 군중 바이트가 있을 때만 뜻이 있고, 되돌린 쪽이 같은 슬롯에 넣는다(`INavCrowd::addAgent`)
+        vector<float3>  _listRoutePoint; ///< 먼 경로(`NavStreamRoute`) — 중간 목표 너머의 대략 점
+        float3          _routeTarget{};
+        float3          _pendingWarp{}; ///< 다음 갱신이 할 순간이동의 자리(`_bWarpPending` 일 때만)
+        NavMoveStatus   _moveStatus{};
+        NavExternalMove _outsideMove{ NavExternalMove::None }; ///< 뜬 때 아직 군중이 받지 않은 바깥 이동(`Transform` 방식)
+        bool            _bDestinationDirty{ false };           ///< 다음 갱신이 군중에 넣을 목적지 · 멈춤이 있다
+        bool            _bWarpPending{ false };
+        bool            _bHasDestination{ false };
+        bool            _bOnNavMesh{ false };
+        bool            _bOnOffMeshLink{ false };
+        bool            _bRouteIntermediate{ false };
+        bool            _bVirtualMove{ false };
+        bool            _bVirtualOverLoaded{ false };
 
         void serializeState( StateIO& io );
     };
@@ -78,9 +78,11 @@ namespace sw
          */
         static void syncAgentIntoCrowd( NavMeshAgentComponent& agent, NavMeshState& runtime, const vector<unique_ptr<NavMeshState>>& listRuntime );
         /**
-         * @brief `writeAgentResult` 를 워커에서 불러도 되는 에이전트면 true 입니다 — 자기 칸과 자기 결과만 쓴다(가상 이동 · 컨트롤러 방식 · 부모 있는 트랜스폼이 아니다).
+         * @brief `writeAgentResult` 를 워커에서 불러도 되는 에이전트면 true 입니다 — 자기 칸 · 자기 결과 · 자기 컨트롤러의 잠근 입력 칸만 쓴다.
+         * @details 가상 이동(군중을 옮긴다) · 부모 있는 트랜스폼(세터) · 링크를 건너는 컨트롤러 방식(컨트롤러를 군중의 자리로 옮긴다)은 게임 스레드 몫이다.
+         *          링크 위인지는 진행이 끝난 @p crowd 의 지금 상태로 본다 — 지난 갱신의 칸(`isOnOffMeshLink`)으로 보면 이번에 오른 에이전트를 놓친다.
          */
-        [[nodiscard]] static bool canWriteOnWorker( const NavMeshAgentComponent& agent );
+        [[nodiscard]] static bool canWriteOnWorker( const NavMeshAgentComponent& agent, const INavCrowd& crowd );
         /**
          * @brief 군중이 낸 자리 · 속도 · 상태를 에이전트에 쓰고, 방식에 따라 오브젝트를 옮기거나 컨트롤러에 속도를 넘깁니다. 이어서 `finishAgentResult` 를 불러야 합니다.
          * @details 오브젝트의 자리(`Transform` 방식) · 몸 돌리기는 부모 없는 트랜스폼이면 결과의 `_write` 에 싣는다(월드가 곧 로컬) — 부모가 있으면
@@ -111,6 +113,6 @@ namespace sw
 
     private:
         /** @brief `Transform` 방식 에이전트의 바깥 이동을 가립니다. @p inoutCursor 는 읽히므로, 뜨기만 하는 쪽은 사본을 넘긴다. */
-        static NavOutsideMove classifyOutsideMove( const NavMeshAgentComponent& agent, SceneTeleportCursor& inoutCursor );
+        static NavExternalMove classifyExternalMove( const NavMeshAgentComponent& agent, SceneTeleportCursor& inoutCursor );
     };
 } // namespace sw

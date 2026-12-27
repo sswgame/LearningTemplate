@@ -9,6 +9,7 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Memory/Memory.h"
 
+#include "Engine/Rendering/Graphics/Mesh/MeshletSet.h"
 #include "Engine/Rendering/Graphics/RHI/RHIHandle.h"
 #include "Engine/Rendering/Graphics/RHI/RHIRenderResource.h"
 
@@ -44,10 +45,7 @@ namespace sw
         /** @brief 살아 있는 디바이스면 핸들을 반환하고(`IRHIDevice::releaseHandle`), 아니면 버린 뒤 비웁니다. */
         void release();
     };
-} // namespace sw
 
-namespace sw
-{
     class Mesh;
     struct MeshDynamicVertices;
 
@@ -63,7 +61,7 @@ namespace sw
         {
             NoBuffer, ///< 버퍼가 없거나 동적 벌을 한 번도 올리지 못했다(`Busy`)
             Kept,     ///< 올라가 있던 벌 그대로다
-            Uploaded  ///< 새 벌을 올렸다
+            Uploaded, ///< 새 벌을 올렸다
         };
 
         /** @brief 메시가 만들 때 부릅니다. @p owner 는 이 객체보다 오래 산다(메시가 소유한다). */
@@ -105,6 +103,8 @@ namespace sw
         RHIBufferHandle getIndexBuffer() const { return _index._buffer; }
         /** @brief 올린 인덱스 버퍼 한 칸의 바이트입니다(그릴 정점이 65536 개 이하면 2, 아니면 4 — `MeshAssetFormat::getIndexBytes`, R-15). 거는 쪽은 이 값으로 건다. */
         uint32 getIndexStride() const { return _indexStride; }
+        /** @brief 올린 메시의 meshlet 입니다. 대상이 아니면(`MeshletSet::isEligible`) 비어 있습니다. */
+        const MeshletSet& getMeshlets() const { return _meshlets; }
         /**
          * @brief 살아 있는 디바이스에 올라가 있는지 반환합니다.
          * @details 옛 디바이스가 죽으면 통보(`RHIRenderResource`)가 먼저 와서 핸들을 비운다. 그래서 값이 남아
@@ -120,5 +120,6 @@ namespace sw
         uint32          _indexStride{ sizeof( uint32 ) }; ///< 올릴 때 정한 인덱스 폭(바이트)
         /// @brief `_vertex` 에 올라간 동적 벌입니다(`updateDynamicRHI`). 버퍼를 놓으면 비웁니다.
         shared_ptr<const MeshDynamicVertices> _pUploadedDynamic;
+        MeshletSet                            _meshlets; ///< 버퍼와 함께 만들고 함께 비운다(CPU 정점을 놓기 전에 만든다)
     };
 } // namespace sw

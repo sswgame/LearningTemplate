@@ -1,19 +1,24 @@
 #include "pch.h"
 
+#include "Core/Base/Duration.h"
 #include "Core/Math/MathUtil.h"
+#include "Core/Memory/Memory.h"
 
 #include "Engine/Rendering/Graphics/RHI/IRHICommandList.h"
-#include "Engine/Rendering/Renderer/Extension/FrameExtensionHost.h"
+#include "Engine/Rendering/Renderer/Extension/FrameExtensionPasses.h"
+#include "Engine/Rendering/Renderer/Frame/FrameRenderState.h"
 #include "Engine/Rendering/Renderer/Frame/FrameRendererUtil.h"
 #include "Engine/Rendering/Renderer/Frame/Packet/RenderFrameSettings.h"
 #include "Engine/Rendering/Renderer/Frame/PostProcess/FrameAutoExposure.h"
 #include "Engine/Rendering/Renderer/Frame/PostProcess/FrameUpscale.h"
 #include "Engine/Rendering/Renderer/Frame/Resource/FramePSOManager.h"
+#include "Engine/Rendering/Renderer/Frame/View/FrameViewCapture.h"
 #include "Engine/Rendering/Renderer/Frame/View/FrameViewResources.h"
 #include "Engine/Rendering/Renderer/Frame/View/FrameViewTarget.h"
 #include "Engine/Rendering/Renderer/Frame/View/HZBLayout.h"
 #include "Engine/Rendering/Renderer/Graph/RenderGraphAliasPlan.h"
 #include "Engine/Rendering/Renderer/Pipeline/RenderPipelineAsset.h"
+#include "Engine/Rendering/Renderer/Lighting/ShadowFilter.h"
 #include "Engine/Rendering/Renderer/Scene/GPUScene.h"
 
 #include "Framework/TestCaseRegistration.h"
@@ -49,10 +54,11 @@ namespace
         [[nodiscard]] bool load()
         {
             _device._nextTexture = 1;
-            if ( _pipeline.load( AssetID{ string_view( "engine/pipeline/deferred_pipeline.xml" ) }, SerializeFormat::XML ) == false )
+            if ( _pipeline.load( AssetID{ string_view( "engine/pipelines/deferred/deferred_pipeline.xml" ) }, SerializeFormat::XML ) == false )
                 return false;
             _view._transientPool.setSize( 64, 64, 64, 64 );
-            _view._shadowMapResolution = _settings._shadowMapResolution;
+            _view._shadowMapResolution       = _settings._shadowMapResolution;
+            _view._skyCloudResolutionDivisor = 1; // 실제로는 하늘 적용이 정한다(`setSkyCloudResolutionDivisor`)
             return true;
         }
 
@@ -65,6 +71,12 @@ namespace
         uint32 selectSkyLUTBakeCount( const FrameViewResources::ViewPassSceneState& sceneState )
         {
             return _viewResources.applyViewPassSelection( _view, float4x4::Identity, sceneState, _aliasPlan, {} )._skyLUTBakedCount;
+        }
+
+        /** @brief 이번 프레임에 구운 먼 구름 맵 패스 수입니다. */
+        uint32 selectCloudFarBakeCount( const FrameViewResources::ViewPassSceneState& sceneState, const float4x4& viewProj )
+        {
+            return _viewResources.applyViewPassSelection( _view, viewProj, sceneState, _aliasPlan, {} )._cloudFarBakedCount;
         }
 
         bool has( const utf8* pName ) const { return _view._transientPool.contains( hashed_string( pName ) ); }
@@ -186,6 +198,153 @@ SW_TEST_CASE( FrameViewResourcesTest, AttachmentsExistOnlyWhenWritten )
 }
 
 /**
+ * @brief [FrameViewResourcesTest] 그림자 모멘트 맵은 지수 · 분산 필터일 때만 있고, 크기는 화면이 아니라 그림자 맵의 한 변이다
+ * @details 변이: `isPassEnabledInView` 가 ShadowMoment 를 늘 켜면 기본 필터(PCF)에서도 RG32F 2048 정사각 둘이 생긴다.
+ */
+SW_TEST_CASE( FrameViewResourcesTest, ShadowMomentsExistOnlyForMomentFilters )
+{
+    ViewSelectionFixture fixture;
+    SW_REQUIRE_TRUE( fixture.load() );
+    const FrameViewResources::ViewPassSceneState sceneState{};
+    SW_EXPECT_TRUE( fixture.select( sceneState ) );
+    SW_EXPECT_FALSE( fixture.has( "ShadowMoment" ) );
+    fixture._settings._shadowFilter = static_cast<int32>( ShadowFilterMode::Pcss );
+    SW_EXPECT_FALSE( fixture.select( sceneState ) );
+
+    fixture._settings._shadowFilter = static_cast<int32>( ShadowFilterMode::Variance );
+    SW_EXPECT_TRUE( fixture.select( sceneState ) );
+    SW_EXPECT_TRUE( fixture.has( "ShadowMap" ) && fixture.has( "ShadowMomentHorizontal" ) );
+    const TransientAttachmentPool::Attachment moment = fixture._view._transientPool.find( hashed_string( "ShadowMoment" ) );
+    SW_EXPECT_EQUAL( moment._width, fixture._settings._shadowMapResolution );
+    SW_EXPECT_EQUAL( moment._height, fixture._settings._shadowMapResolution );
+}
+
+/**
+ * @brief [FrameViewCaptureTest] 그린 그림을 다음 갱신에 되읽어 번호와 함께 올린다. 읽는 동안과 올린 번호는 다시 그리지 않고, 스테이징이 찼으면 그림을 둔 채 다시 내고, 되읽기가 실패하면 다시 그린다
+ * @details 변이: 실패에서 `setDrawnSerial( 0 )` 을 빼면 게임이 그 번호를 끝없이 기다린다.
+ */
+SW_TEST_CASE( FrameViewCaptureTest, DrawnImageIsReadBackAndPublishedOnce )
+{
+    ViewSelectionFixture fixture;
+    SW_REQUIRE_TRUE( fixture.load() );
+    SW_REQUIRE_TRUE( fixture.select( FrameViewResources::ViewPassSceneState{} ) );
+    SW_EXPECT_LOG( "FrameViewCapture.ReadbackFailed" );
+    test::FakeRHIDevice& device  = fixture._device;
+    FrameViewCapture&    capture = fixture._viewResources.getViewCapture();
+    device._textureInfo._format  = RHIFormat::R16G16B16A16_FLOAT;
+    device._transferState        = AsyncLoadState::Pending;
+
+    SW_EXPECT_TRUE( capture.update( fixture._view, 1u ) );
+    SW_EXPECT_EQUAL( device._textureReadbackCount, 0u ); // 그린 것이 없다
+    capture.markDrawn( 1u );
+    device._textureReadbackResult = RHISubmitResult::Busy;
+    SW_EXPECT_FALSE( capture.update( fixture._view, 1u ) );
+    device._textureReadbackResult = RHISubmitResult::Accepted;
+    SW_EXPECT_FALSE( capture.update( fixture._view, 1u ) );
+    SW_EXPECT_EQUAL( device._textureReadbackCount, 2u );
+    SW_EXPECT_FALSE( capture.update( fixture._view, 1u ) ); // 읽는 중이다
+    SW_EXPECT_EQUAL( device._textureReadbackCount, 2u );
+
+    FrameViewCaptureResult result;
+    SW_EXPECT_FALSE( capture.getMailbox()->take( 1u, result ) );
+    device._transferState = AsyncLoadState::Ready;
+    SW_EXPECT_FALSE( capture.update( fixture._view, 1u ) ); // 올린 번호는 다시 그리지 않는다
+    SW_REQUIRE_TRUE( capture.getMailbox()->take( 1u, result ) );
+    SW_EXPECT_EQUAL( result._width, 64u );
+    SW_EXPECT_EQUAL( result._height, 64u );
+    SW_EXPECT_TRUE( result._rowBytes >= 64u * 8u );
+
+    SW_EXPECT_TRUE( capture.update( fixture._view, 2u ) );
+    capture.markDrawn( 2u );
+    SW_EXPECT_EQUAL( capture.getMailbox()->getDrawnSerial(), uint64{ 2 } );
+    SW_EXPECT_FALSE( capture.update( fixture._view, 2u ) );
+    device._transferState = AsyncLoadState::Failed;
+    SW_EXPECT_TRUE( capture.update( fixture._view, 2u ) );
+    SW_EXPECT_EQUAL( capture.getMailbox()->getDrawnSerial(), uint64{ 0 } );
+}
+
+/**
+ * @brief [FrameViewCaptureTest] 되읽기가 이어서 실패하면 오류를 한 번 남기고 그만 그린다. 첨부를 놓으면 다시 본다
+ * @details 변이: 실패 수를 세지 않으면 고장 난 장치에서 같은 면을 끝없이 다시 그린다 — 반복 뒤의 단언이 진다.
+ */
+SW_TEST_CASE( FrameViewCaptureTest, RepeatedReadbackFailureStopsUntilRelease )
+{
+    ViewSelectionFixture fixture;
+    SW_REQUIRE_TRUE( fixture.load() );
+    SW_REQUIRE_TRUE( fixture.select( FrameViewResources::ViewPassSceneState{} ) );
+    SW_EXPECT_LOG( "FrameViewCapture.ReadbackFailed" );
+    test::FakeRHIDevice& device   = fixture._device;
+    FrameViewCapture&    capture  = fixture._viewResources.getViewCapture();
+    device._textureInfo._format   = RHIFormat::R16G16B16A16_FLOAT;
+    device._textureReadbackResult = RHISubmitResult::Accepted;
+    device._transferState         = AsyncLoadState::Failed;
+    uint32 drawCount{ 0 };
+    for ( uint32 frameIndex = 0; frameIndex < 100; ++frameIndex )
+    {
+        if ( capture.update( fixture._view, 1u ) == false )
+            continue;
+        capture.markDrawn( 1u );
+        ++drawCount;
+    }
+    SW_EXPECT_TRUE( 1u < drawCount && drawCount < 10u );
+    capture.release();
+    SW_EXPECT_TRUE( capture.update( fixture._view, 1u ) );
+}
+
+/**
+ * @brief [FrameViewCaptureTest] 덜 그려져 버린 그림은 되읽지 않고 같은 번호를 다시 그린다. 이미 되읽는 중인 그림은 버리지 않는다
+ * @details 변이: 버리기가 그린 번호를 지우지 않으면 물체가 빠진 면이 반사에 들어간다 — 되읽기 수 단언이 진다.
+ */
+SW_TEST_CASE( FrameViewCaptureTest, DiscardedImageIsDrawnAgain )
+{
+    ViewSelectionFixture fixture;
+    SW_REQUIRE_TRUE( fixture.load() );
+    SW_REQUIRE_TRUE( fixture.select( FrameViewResources::ViewPassSceneState{} ) );
+    test::FakeRHIDevice& device   = fixture._device;
+    FrameViewCapture&    capture  = fixture._viewResources.getViewCapture();
+    device._textureInfo._format   = RHIFormat::R16G16B16A16_FLOAT;
+    device._textureReadbackResult = RHISubmitResult::Accepted;
+    device._transferState         = AsyncLoadState::Pending;
+    capture.markDrawn( 1u );
+    capture.discardDrawn();
+    SW_EXPECT_EQUAL( capture.getMailbox()->getDrawnSerial(), uint64{ 0 } );
+    SW_EXPECT_TRUE( capture.update( fixture._view, 1u ) );
+    SW_EXPECT_EQUAL( device._textureReadbackCount, 0u );
+
+    capture.markDrawn( 1u );
+    SW_EXPECT_FALSE( capture.update( fixture._view, 1u ) );
+    capture.discardDrawn();
+    SW_EXPECT_EQUAL( capture.getMailbox()->getDrawnSerial(), uint64{ 1 } );
+    SW_EXPECT_EQUAL( device._textureReadbackCount, 1u );
+}
+
+/** @brief [FrameViewCaptureTest] 되읽을 수 없는 원본이면 오류를 한 번 남기고 그만 그린다. 첨부를 놓으면(파이프라인 교체) 다시 본다 */
+SW_TEST_CASE( FrameViewCaptureTest, UnreadableSourceStopsUntilRelease )
+{
+    ViewSelectionFixture fixture;
+    SW_REQUIRE_TRUE( fixture.load() );
+    SW_REQUIRE_TRUE( fixture.select( FrameViewResources::ViewPassSceneState{} ) );
+    SW_EXPECT_LOG( "FrameViewCapture.SourceUnreadable" );
+    fixture._device._textureInfo._format = RHIFormat::R16G16B16A16_FLOAT;
+    FrameViewCapture& capture            = fixture._viewResources.getViewCapture();
+    capture.markDrawn( 1u ); // 가짜 디바이스는 되읽기를 거절한다
+    SW_EXPECT_FALSE( capture.update( fixture._view, 1u ) );
+    SW_EXPECT_FALSE( capture.update( fixture._view, 1u ) );
+    SW_EXPECT_EQUAL( fixture._device._textureReadbackCount, 1u );
+    capture.release();
+    SW_EXPECT_TRUE( capture.update( fixture._view, 1u ) );
+}
+
+/** @brief [FrameViewResourcesTest] 후처리 머티리얼이 없는 뷰는 톤맵 뒤 자리를 기록하지 않아 그 출력 이름이 톤맵 출력이다 — Tonemap 이 주 출력에 바로 그리는 전제(`FrameRecorder::canDrawTonemapToOutput`). */
+SW_TEST_CASE( FrameViewResourcesTest, PresentReadsTonemapOutputWithoutPostMaterials )
+{
+    ViewSelectionFixture fixture;
+    SW_REQUIRE_TRUE( fixture.load() );
+    SW_EXPECT_TRUE( fixture.select( FrameViewResources::ViewPassSceneState{} ) );
+    SW_EXPECT_TRUE( fixture._view._transientPool.resolveName( hashed_string( "PostMaterialLDRColor" ) ) == hashed_string( "TonemapColor" ) );
+}
+
+/**
  * @brief [FrameViewResourcesTest] HZB 를 못 만든 깊이 크기로는 다시 만들지 않는다. 다른 첨부(DBuffer)가 새로 생긴 프레임에도 같은 할당 실패를 되풀이하지 않는다
  * @details 변이: 실패한 크기를 기억하지 않으면 데칼을 켠 프레임에 HZB 만들기를 한 번 더 시도해 거절 수가 2 가 된다.
  */
@@ -232,6 +391,57 @@ SW_TEST_CASE( FrameViewResourcesTest, SkyLUTsBakeOnlyWhenInputsChange )
     SW_EXPECT_EQUAL( fixture.selectSkyLUTBakeCount( sceneState ), 0u );
     sceneState._bSkyAtmosphere = SW_TRUE;
     SW_EXPECT_EQUAL( fixture.selectSkyLUTBakeCount( sceneState ), firstBaked );
+}
+
+/**
+ * @brief [FrameViewResourcesTest] 먼 구름 맵은 구름 값이 바뀐 프레임만 굽는다 — 시선이 바뀌어도 다시 굽지 않고, 끄면 맵이 빠지고 다시 켜면 굽는다
+ * @details 변이: 맵을 뷰-투영까지 읽는 차례(`AtmosphereLightView`) 뒤에 두면 카메라를 돌린 프레임이 다시 굽는다.
+ */
+SW_TEST_CASE( FrameViewResourcesTest, CloudFarMapBakesOnlyWhenCloudInputsChange )
+{
+    ViewSelectionFixture fixture;
+    SW_REQUIRE_TRUE( fixture.load() );
+    fixture._settings._bCloudFarBake = SW_TRUE;
+    FrameViewResources::ViewPassSceneState sceneState{};
+    sceneState._bVolumetricClouds     = SW_TRUE;
+    sceneState._cloudFarInputs._shape = float4{ 0.5f, 2.0f, 0.4f, 0.9f };
+    SW_EXPECT_EQUAL( fixture.selectCloudFarBakeCount( sceneState, float4x4::Identity ), 1u );
+    SW_EXPECT_EQUAL( fixture.selectCloudFarBakeCount( sceneState, float4x4::Identity ), 0u );
+    SW_EXPECT_EQUAL( fixture.selectCloudFarBakeCount( sceneState, float4x4::makeRotationY( 1.0f ) ), 0u );
+    SW_EXPECT_TRUE( fixture.has( "CloudFarMap" ) );
+
+    SW_EXPECT_EQUAL( fixture._view._cloudFarDrawSlice, CloudFarInputs::kColumnSliceCount ); // 맵이 없던 프레임은 통째로
+
+    // 값이 바뀌면 열 묶음을 한 프레임에 하나씩, 한 바퀴만 굽는다
+    sceneState._cloudFarInputs._shape._x = 0.7f;
+    for ( uint32 slice = 0; slice < CloudFarInputs::kColumnSliceCount; ++slice )
+    {
+        SW_EXPECT_EQUAL( fixture.selectCloudFarBakeCount( sceneState, float4x4::Identity ), 1u );
+        SW_EXPECT_EQUAL( fixture._view._cloudFarDrawSlice, slice );
+    }
+    SW_EXPECT_EQUAL( fixture.selectCloudFarBakeCount( sceneState, float4x4::Identity ), 0u );
+
+    fixture._settings._bCloudFarBake = SW_FALSE;
+    SW_EXPECT_EQUAL( fixture.selectCloudFarBakeCount( sceneState, float4x4::Identity ), 0u );
+    fixture._settings._bCloudFarBake = SW_TRUE;
+    SW_EXPECT_EQUAL( fixture.selectCloudFarBakeCount( sceneState, float4x4::Identity ), 1u ); // 빠진 프레임 뒤에는 첨부가 놓였을 수 있다
+}
+
+/** @brief [FrameViewResourcesTest] 먼 구름 맵의 키는 기록 비율을 읽지 않고, 바람은 맵 텍셀 폭을 넘게 흘러야 바뀐다. */
+SW_TEST_CASE( FrameViewResourcesTest, CloudFarKeyQuantizesWindAndIgnoresHistoryWeight )
+{
+    FrameSkyState sky{};
+    sky._cloudShape  = float4{ 0.5f, 2.0f, 0.4f, 0.9f };
+    sky._cloudWind   = float4{ 1.0f, 0.0f, 0.01f, 0.15f }; // 10 m/s
+    sky._cloudVolume = float4{ 1.5f, 18.0f, 0.9f, 48.0f };
+    const float4         lightColor{ 1.0f, 1.0f, 1.0f, 0.0f };
+    const float4         light{ 0.0f, -1.0f, 0.0f, 3.0f };
+    const CloudFarInputs first = CloudFarInputs::make( sky, lightColor, light, Duration{}, 1024u );
+    sky._cloudVolume._z        = 0.1f;
+    const CloudFarInputs soon  = CloudFarInputs::make( sky, lightColor, light, Duration::fromSeconds( 1 ), 1024u ); // 10 m — 텍셀 폭(약 37 m) 안
+    SW_EXPECT_EQUAL( Memory::compare( &first, &soon, sizeof( CloudFarInputs ) ), 0 );
+    const CloudFarInputs later = CloudFarInputs::make( sky, lightColor, light, Duration::fromSeconds( 10 ), 1024u ); // 100 m
+    SW_EXPECT_TRUE( Memory::compare( &first, &later, sizeof( CloudFarInputs ) ) != 0 );
 }
 
 /** @brief [FrameViewResourcesTest] 모듈 확장 패스가 선언한 첨부도 같은 규칙이다 — 쓰는 첨부는 만들고, 읽는 첨부의 쓰는 패스(읽는 쪽이 없어 빠지던 장면 깊이 사본)는 돈다. */

@@ -12,8 +12,8 @@
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Rendering/Graphics/Material/MaterialRenderBinding.h"
-#include "Engine/Rendering/Graphics/View/CameraDepthOfFieldValues.h"
-#include "Engine/Rendering/Graphics/View/PostProcessValues.h"
+#include "Engine/Rendering/Graphics/View/DepthOfFieldSettings.h"
+#include "Engine/Rendering/Graphics/View/PostProcessSettings.h"
 #include "Engine/Rendering/Graphics/View/RenderViewMode.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
@@ -33,10 +33,7 @@ namespace sw
         float32                      _weight{ 0.0f };
         PostProcessBlendableLocation _location{ PostProcessBlendableLocation::None };
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @struct RenderViewSettings
      * @brief 뷰 하나의 출력 사각형, 해상도 배율, 끌 기능, 컷 표시, 보기 모드를 담습니다. 주 시점과 추가 뷰가 같은 묶음을 씁니다(값 타입이며 게임 스레드에서 렌더 스레드로 넘어갑니다).
@@ -47,14 +44,14 @@ namespace sw
         float32 _resolutionScale{ 1.0f };              ///< 출력 크기에 곱하는 내부 해상도 — 첨부 풀의 크기(바뀌면 풀을 다시 만든다)
         float32 _rectScale{ 1.0f };                    ///< 풀 안에서 그리는 사각형의 배율(자동 렌더 배율, 0 초과 1 이하) — 바뀌어도 풀을 다시 만들지 않는다(`FrameViewTarget::updateViewRect`)
         /// @brief 이 뷰를 그리는 카메라의 후처리 값(노출 · 블룸 배율 · 비네트 · 채도 · 대비 · 레터박스)입니다. 후처리를 끈 뷰와 표면 값을 보이는 보기 모드는 읽지 않습니다.
-        PostProcessValues _postProcess{};
+        PostProcessSettings _postProcess{};
         /**
          * @brief 이 뷰가 그릴 후처리 머티리얼입니다 — `_postProcess._listBlendable` 가운데 머티리얼 읽기를 마친 것만, 같은 차례로(`PostProcessMaterialManager::resolve`, 게임 스레드).
          * @details 자리마다의 PostProcessMaterial 패스가 자기 자리의 것을 그리고, 그 자리에 하나도 없으면 패스가 빠진다(`shouldDrawPostProcessMaterial`).
          */
         vector<PostProcessMaterialDraw> _listPostProcessMaterial;
         /// @brief 이 뷰를 그리는 카메라의 피사계 심도 렌즈 값(초점 거리 · 조리개 · 센서 높이)입니다. 피사계 심도 패스가 `g_CameraLens` 로 읽습니다(`FrameRecorder::applyViewEngineConstants`).
-        CameraDepthOfFieldValues _depthOfField{};
+        DepthOfFieldSettings _depthOfField{};
         /// @brief 카메라 가림 구멍(xy 중심 — 뷰 UV, z 반지름 · w 가장자리 폭 — 화면 높이 비율)입니다. 반지름 0 이면 없다. 엔진 상수 `g_CameraOcclusionHole` 로 간다(`CameraComponent::setOcclusionHole`).
         float4 _occlusionHole{ 0.0f, 0.0f, 0.0f, 0.0f };
         /**

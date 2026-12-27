@@ -31,7 +31,7 @@ namespace sw
         Busy,                 ///< 락을 시한 안에 얻지 못했다(SQLite busy_timeout)
         ConnectionLost,       ///< 연결이 끊겼다. 트랜잭션 안이었으면 결과를 알 수 없다
         Error,                ///< 문법, 타입, 그 밖의 오류이다(`getLastErrorText`)
-        Count
+        Count,
     };
 
     /** @brief 값 하나의 종류입니다. */
@@ -40,12 +40,9 @@ namespace sw
         Null = 0,
         Int64,
         Text,
-        Blob
+        Blob,
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 매개변수나 열의 값 하나입니다. 문자열과 바이트는 `_bytes` 에 담깁니다.
      * @details 바이트 칸은 저장소 레코드(비밀번호 해시 · 세션 토큰 요약)를 드라이버와 주고받으므로 지우는 형식(`SecretBytes`)이다. 행 목록이 비거나 사라질 때 지운다.
@@ -63,10 +60,7 @@ namespace sw
         static SQLValue makeBlob( const uint8* pData, size_t size );
         string_view     getText() const { return _bytes.revealText(); }
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 결과 행 목록과 바뀐 행 수입니다. */
     struct SQLRowSet
     {
@@ -79,10 +73,7 @@ namespace sw
             _affectedRowCount = 0;
         }
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 드라이버가 제공하는 방언 훅입니다. 이 밖의 SQL 은 모든 드라이버에 공통입니다. */
     struct SQLDialect
     {
@@ -95,10 +86,7 @@ namespace sw
         const utf8* _pLockMigrationTable{ "" }; ///< 마이그레이션 동안 다른 서버를 막는 문이다. 없으면 빈 문자열이다
         const utf8* _pBeginSnapshotRead{ "" };  ///< 한 시점을 읽는 읽기 전용 트랜잭션을 여는 문이다(스냅샷 읽기 일). 비면 그 드라이버는 스냅샷 읽기 일을 Unavailable 로 끝낸다
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class ISQLConnection
      * @brief 연결 하나입니다. 연 스레드 하나만 씁니다.
@@ -122,10 +110,7 @@ namespace sw
         /** @brief 연결이 살아 있다고 믿을 수 있으면 true 입니다. 끊김을 본 뒤에는 false 이며 풀이 다시 엽니다. */
         virtual bool isAlive() const = 0;
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class ISQLDriver
      * @brief 이름 하나에 해당하는 드라이버입니다. 상태 없는 팩토리이므로 스레드 안전하며, 여러 워커가 `openConnection` 을 부를 수 있습니다.

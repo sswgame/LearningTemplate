@@ -19,21 +19,18 @@
 namespace sw
 {
     /**
-     * @enum PairedAnimationRoleStage
-     * @brief 역할 하나의 실행 단계입니다. 복제 칸(`PairedAnimationRoleSnapshot::_stage`)이라 등록 열거자 밖 값은 읽기가 거절한다.
+     * @enum PairedAnimationRolePhase
+     * @brief 역할 하나의 실행 단계입니다. 복제 칸(`PairedAnimationRoleSnapshot::_phase`)이라 등록 열거자 밖 값은 읽기가 거절한다.
      */
     ENUM()
-    enum class PairedAnimationRoleStage : uint8
+    enum class PairedAnimationRolePhase : uint8
     {
         Unbound = 0, ///< 바인딩이 없는 선택 역할
         Waiting,     ///< 바인딩은 있고 `start` 를 기다립니다.
         Playing,
         Exited,
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 역할 하나의 복제 상태입니다. 인덱스는 에셋의 역할 인덱스와 같습니다. 칸 선언(`Replicated` · 범위)이 곧 바이트다. */
     REFLECT()
     struct PairedAnimationRoleSnapshot
@@ -44,12 +41,9 @@ namespace sw
         float32 _entryAnchorTime{ 0.0f }; ///< 역할이 들어온 때의 앵커 시각입니다. `Playing` 일 때만 뜻이 있습니다. 범위는 NaN · 무한대를 거절하는 경계다
 
         PROPERTY( Replicated )
-        PairedAnimationRoleStage _stage{ PairedAnimationRoleStage::Unbound };
+        PairedAnimationRolePhase _phase{ PairedAnimationRolePhase::Unbound };
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @struct PairedAnimationSessionSnapshot
      * @brief 세션 상태 하나입니다. 파일 머리말 참고.
@@ -59,8 +53,8 @@ namespace sw
     {
         REFLECT_BODY();
 
-        static constexpr FormatDesc kFormat{ "SWPA" };
-        static constexpr int32      kMaxRoleCount = 64; ///< 역할 수 상한(`_listRole` 의 `MaxCount`). 깨진 바이트가 큰 수를 말해도 그만큼 잡지 않는다
+        static constexpr StateFormatDesc kFormat{ "SWPN" };
+        static constexpr int32           kMaxRoleCount = 64; ///< 역할 수 상한(`_listRole` 의 `MaxCount`). 깨진 바이트가 큰 수를 말해도 그만큼 잡지 않는다
 
         PROPERTY( Replicated )
         uint32 _sessionID{ 0 };

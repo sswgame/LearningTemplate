@@ -17,6 +17,8 @@
 namespace sw
 {
     struct ScheduleSegment;
+
+    class ScheduleSimulation;
 } // namespace sw
 
 namespace sw::editor
@@ -35,10 +37,7 @@ namespace sw::editor
         bool   _bActive{ SW_FALSE }; ///< 미리 보는 시각을 덮는 칸
         bool   _bPast{ false };      ///< 계획을 세운 시각보다 앞에 끝난 칸
     };
-} // namespace sw::editor
 
-namespace sw::editor
-{
     /**
      * @struct ScheduleTimelineRows
      * @brief 계획 → 표 행 변환입니다.
@@ -46,24 +45,21 @@ namespace sw::editor
     struct ScheduleTimelineRows
     {
         using ClockText = fixed_string<constant::buffer::kMax16>;
+        /** @brief 하루 시간축의 눈금 걸음(분)입니다. 60 진수라 1 · 2 · 5 × 10^n 대신 이것을 쓴다(일정 디버그 창과 일정 편집 창이 같은 눈금이다). */
+        static constexpr float64 kArrClockTickStep[] = { 1.0, 5.0, 15.0, 30.0, 60.0, 120.0, 180.0, 360.0, 720.0 };
+
         /** @brief 그날의 분을 "HH:MM" 으로 씁니다. 하루를 넘는 값은 하루로 접습니다. 눈금 · 행마다 부르므로 힙을 쓰지 않는다. */
         static ClockText formatClock( int32 minuteOfDay );
+        /** @brief 눈금 글을 "HH:MM" 으로 씁니다(시간축 위젯의 눈금 서식 함수 꼴 — `EditorTimelineScale::FormatFunction`). */
+        static void formatClockTick( float64 minute, utf8* pOut, size_t capacity );
         /** @brief @p minuteOfDay 를 덮는 칸의 번호입니다(시작 포함, 끝 제외). 없으면 비어 있습니다. */
         static optional<int32> findSegmentAt( const vector<ScheduleSegment>& listSegment, int32 minuteOfDay );
         /** @brief @p listSegment 를 행으로 바꿉니다. @p previewMinute 를 덮는 칸이 `_bActive` 입니다. */
         static void populate( const vector<ScheduleSegment>& listSegment, int32 previewMinute, vector<ScheduleTimelineRow>& outListRow );
     };
-} // namespace sw::editor
 
-namespace sw
-{
-    class ScheduleSimulation;
-} // namespace sw
-
-namespace sw::editor
-{
     /** @brief 자동화 감시 값이 읽는 값입니다. 창이 그릴 때마다 게시합니다(게임 스레드). 창이 닫히면 마지막 값이 남습니다. 값은 패널 인스턴스의 것이라 에디터마다 따로입니다. */
-    struct ScheduleDebugPublished
+    struct ScheduleDebugWatchValues
     {
         uint32 _npcCount{ 0 };         ///< 고른 일정 시스템의 NPC 수
         uint32 _timelineRowCount{ 0 }; ///< 고른 NPC 의 오늘 타임라인 줄 수(고른 NPC 가 없으면 0)
@@ -111,7 +107,7 @@ namespace sw::editor
         /** @brief 설명 · 날 것 타임라인 글을 보이는지 알립니다(보기 상태 — 기록하지 않는다). 다음 `gather` 부터 보이는 글만 짓는다. */
         void setTextShown( bool bExplanation, bool bRawTimeline );
 
-        const ScheduleDebugPublished& getPublished() const { return _published; }
+        const ScheduleDebugWatchValues& getPublished() const { return _published; }
 
     private:
         vector<const ScheduleSimulation*> _listActiveSystem; ///< NPC 가 있는 살아 있는 시스템. `gather` 안에서만 쓴다
@@ -121,6 +117,6 @@ namespace sw::editor
         uint8                             _bFollowClock      : 1;
         uint8                             _bExplanationShown : 1;
         uint8                             _bRawTimelineShown : 1;
-        ScheduleDebugPublished            _published; ///< 감시 값이 읽는 게시 값
+        ScheduleDebugWatchValues          _published; ///< 감시 값이 읽는 게시 값
     };
 } // namespace sw::editor

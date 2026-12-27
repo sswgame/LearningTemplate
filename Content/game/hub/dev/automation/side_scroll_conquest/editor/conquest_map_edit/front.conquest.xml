@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 시나리오 conquest_map_edit 의 전선 — 본진(0) · 중립 전초기지(16) · 적 요새(34). -->
+<ConquestCatalog>
+	<Rules waveInterval="0"/>
+	<Unit id="raider" hp="25" damage="4" range="1" speed="2"/>
+	<Site id="home" x="0" kind="Village" owner="0" slots="1"/>
+	<Site id="outpost" x="16" kind="Outpost"/>
+	<Site id="keep" x="34" kind="Fortress" owner="1" gate="40" garrison="raider:2"/>
+</ConquestCatalog>

@@ -17,10 +17,7 @@ namespace sw::editor
         string         _name;
         vector<uint32> _listCaseIndex; ///< 이 묶음에서 검색에 맞는 케이스(`EditorTestSelection::getCases` 의 번호, 목록 순서)
     };
-} // namespace sw::editor
 
-namespace sw::editor
-{
     /**
      * @class EditorTestSelection
      * @brief 케이스 목록 하나의 체크와 검색입니다. 묶음과 패턴은 바뀔 때만 다시 만들어 그리기가 프레임마다 할당하지 않습니다.
@@ -61,10 +58,7 @@ namespace sw::editor
         string                  _selectedPattern;
         string                  _visiblePattern;
     };
-} // namespace sw::editor
 
-namespace sw::editor
-{
     /**
      * @class EditorScenarioList
      * @brief 시나리오 탭의 목록과 고른 시나리오입니다.
@@ -73,13 +67,13 @@ namespace sw::editor
     class EditorScenarioList
     {
     public:
-        /** @brief 파일 목록에서 시나리오(`dev/automation/<묶음>/<이름>.scenario.xml`)만 콘텐츠 루트 @p root 의 에셋 id(`AssetPaths::toContentAssetID`)로 담아 정렬합니다. 고른 것이 사라졌으면 고르지 않은 것이 됩니다. */
+        /** @brief 파일 목록에서 시나리오(`dev/<도메인>/automation/<묶음>/<이름>.scenario.xml`)만 콘텐츠 루트 @p root 의 에셋 id(`AssetPaths::toContentAssetID`)로 담아 정렬합니다. 고른 것이 사라졌으면 고르지 않은 것이 됩니다. */
         void setFromFiles( const vector<AbsolutePath>& listFilePath, const AbsolutePath& root );
         void choose( string_view path ) { _chosen = string( path ); }
 
         const vector<string>& getPaths() const { return _listPath; }
         /** @brief 고른 시나리오입니다. 비면 고르지 않았습니다. */
-        const string& getChosen() const { return _chosen; }
+        const string& getSelectedScenario() const { return _chosen; }
 
     private:
         vector<string> _listPath;

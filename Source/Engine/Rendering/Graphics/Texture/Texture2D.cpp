@@ -7,13 +7,13 @@
 #include "Core/Memory/Memory.h"
 
 #include "Engine/Base/EngineSubsystems.h"
-#include "Engine/Data/Asset/AssetLoadScope.h"
 #include "Engine/Data/Asset/AssetManager.h"
 #include "Engine/Data/Asset/Image/DDSFormat.h"
 #include "Engine/Data/Asset/Image/DDSLoader.h"
 #include "Engine/Data/Asset/Image/TextureMipLayout.h"
+#include "Engine/Data/Asset/ScopedAssetLoad.h"
 #include "Engine/Data/Content/AssetIO.h"
-#include "Engine/Data/Content/AssetTypeRegistrar.h"
+#include "Engine/Data/Content/AssetTypeAutoRegister.h"
 #include "Engine/Rendering/Graphics/RHI/IRHICommandList.h"
 #include "Engine/Rendering/Graphics/RHI/IRHIDevice.h"
 #include "Engine/Rendering/Graphics/RHI/RHIFormatInfo.h"
@@ -37,7 +37,7 @@ namespace sw
             }
 
             /** @brief @p ticket 의 전송을 `Block` 이면 끝날 때까지 기다리고, `Poll` 이면 한 번 묻습니다. */
-            static AsyncLoadState awaitTransfer( IRHIDevice& device, RHITransferTicket ticket, AsyncWait asyncWait )
+            static AsyncLoadState waitForTransfer( IRHIDevice& device, RHITransferTicket ticket, AsyncWait asyncWait )
             {
                 if ( asyncWait == AsyncWait::Block )
                     return RHITransferUtil::waitForTransfer( device, ticket ) ? AsyncLoadState::Ready : AsyncLoadState::Failed;
@@ -51,14 +51,14 @@ namespace sw
             }
 
             /** @brief 밉 @p firstMip 부터 올렸을 때 품질이 버리는 밉(@p qualityMipDrop)보다 위라서 아직 GPU 에 없는 밉 수입니다(내리기가 아니면 0). */
-            static uint32 computeStreamedMipCount( const TextureMipLayout& layout, uint32 firstMip, int32 qualityMipDrop )
+            static uint32 computePendingMipCount( const TextureMipLayout& layout, uint32 firstMip, int32 qualityMipDrop )
             {
-                const uint32 qualityFirstMip = Texture2D::computeUpgradeFirstMip( layout, qualityMipDrop );
+                const uint32 qualityFirstMip = Texture2D::computeStreamInFirstMip( layout, qualityMipDrop );
                 return firstMip > qualityFirstMip ? firstMip - qualityFirstMip : 0u;
             }
 
             /** @brief @p pTexture 가 표시 신호 렌더 타깃이면 머티리얼 번호 @p index 에 표지를 얹습니다(`Texture2D::getMaterialTextureIndex`). */
-            static uint32 markDisplaySignal( uint32 index, const Texture2D* pTexture )
+            static uint32 withDisplaySignalBit( uint32 index, const Texture2D* pTexture )
             {
                 return pTexture != nullptr && pTexture->isDisplaySignal() ? index | shaderslot::kMaterialTextureDisplaySignalBit : index;
             }
@@ -154,7 +154,7 @@ namespace sw
     bool Texture2D::readImage( const AssetID& assetID, DDSImageData& outImage )
     {
         const string_view relativePath = assetID.view();
-        AssetLoadScope    loadScope( kAssetType.getNameText(), relativePath );
+        ScopedAssetLoad   loadScope( kAssetType.getNameText(), relativePath );
         if ( DDSLoader::loadFromAsset( AssetID{ findReadPath( assetID ) }, outImage ) == false || outImage.isValid() == false )
         {
             SW_LOG_ERROR_ID( "Texture.LoadFailed", "Texture2D: failed to load '%#'", relativePath );
@@ -209,7 +209,7 @@ namespace sw
         return layout;
     }
 
-    uint32 Texture2D::computeUpgradeFirstMip( const TextureMipLayout& layout, int32 qualityMipDrop )
+    uint32 Texture2D::computeStreamInFirstMip( const TextureMipLayout& layout, int32 qualityMipDrop )
     {
         if ( layout._listMip.empty() )
             return 0;
@@ -224,7 +224,7 @@ namespace sw
 
     uint32 Texture2D::computeResidentFirstMip( const TextureMipLayout& layout )
     {
-        return computeUpgradeFirstMip( layout, static_cast<int32>( layout._listMip.size() ) ); // 밉 수만큼 버리라고 하면 버릴 수 있는 만큼 버린다
+        return computeStreamInFirstMip( layout, static_cast<int32>( layout._listMip.size() ) ); // 밉 수만큼 버리라고 하면 버릴 수 있는 만큼 버린다
     }
 
     Texture2DUploadStep Texture2D::beginUploadTail( IRHIDevice* pDevice, string_view relativePath, const TextureMipLayout& layout, uint32 firstMip, vector<uint8>& tailBytes,
@@ -241,7 +241,7 @@ namespace sw
         const Texture2DUploadStep step = submitMipRange( *pDevice, relativePath, layout, firstMip, tailBytes, RHIFormat::Unknown, asyncWait, desc, handle, ticket );
         if ( step != Texture2DUploadStep::Submitted )
             return step;
-        attachSubmittedTexture( pDevice, relativePath, desc, handle, ticket, Texture2DInternal::computeStreamedMipCount( layout, firstMip, qualityMipDrop ) );
+        attachSubmittedTexture( pDevice, relativePath, desc, handle, ticket, Texture2DInternal::computePendingMipCount( layout, firstMip, qualityMipDrop ) );
         _qualityMipDrop = qualityMipDrop;
         return Texture2DUploadStep::Submitted;
     }
@@ -336,7 +336,7 @@ namespace sw
         RHITransferSubmit submit{};
         if ( asyncWait == AsyncWait::Block )
         {
-            const bool bCompleted = RHITransferUtil::submitWhileBusy( [&]()
+            const bool bCompleted = RHITransferUtil::submitWhileBusy( [&]
             { return device.submitTextureUpload( handle, upload ); }, submit );
             if ( bCompleted == false )
             {
@@ -377,7 +377,7 @@ namespace sw
                 releaseRHIKeepingSRV( pDevice );
             return AsyncLoadState::Failed;
         }
-        const AsyncLoadState status = Texture2DInternal::awaitTransfer( *pDevice, _uploadTicket, asyncWait );
+        const AsyncLoadState status = Texture2DInternal::waitForTransfer( *pDevice, _uploadTicket, asyncWait );
         if ( status == AsyncLoadState::Pending )
             return AsyncLoadState::Pending;
         if ( status == AsyncLoadState::Failed )
@@ -427,8 +427,8 @@ namespace sw
             return Texture2DUploadStep::Failed;
         if ( firstMip == getFirstResidentMip( layout ) )
             return Texture2DUploadStep::Failed; // 이미 그 밉부터 있다 — 바꿀 것이 없다
-        PendingUpgrade upgrade{};
-        RHITextureDesc desc{};
+        PendingStreamIn upgrade{};
+        RHITextureDesc  desc{};
         // 같은 파일이라 형식이 같아야 한다. 다르면 다른 형식 변형을 읽었다.
         const Texture2DUploadStep step = submitMipRange( *pDevice, _path, layout, firstMip, mipBytes, _format, asyncWait, desc, upgrade._handle, upgrade._ticket );
         if ( step != Texture2DUploadStep::Submitted )
@@ -437,25 +437,25 @@ namespace sw
         upgrade._height   = desc._height;
         upgrade._mipCount = desc._mipLevels;
         // 품질이 버리는 밉보다 위는 늘 없다 — 그보다 아래에서 시작하면(내리기) 그만큼이 다시 올릴 위쪽 밉이다.
-        upgrade._streamedMipCount = Texture2DInternal::computeStreamedMipCount( layout, firstMip, qualityMipDrop );
+        upgrade._streamedMipCount = Texture2DInternal::computePendingMipCount( layout, firstMip, qualityMipDrop );
         _upgrade                  = upgrade;
         return Texture2DUploadStep::Submitted;
     }
 
-    AsyncLoadState Texture2D::finishUpgradeResidency( IRHIDevice* pDevice, AsyncWait asyncWait, RHIBindlessTexture& outRetired )
+    AsyncLoadState Texture2D::finishStreamIn( IRHIDevice* pDevice, AsyncWait asyncWait, RHIBindlessTexture& outRetired )
     {
         const bool bNothingInFlight = pDevice == nullptr || _pDevice != pDevice || _upgrade._ticket.isValid() == false;
         if ( bNothingInFlight )
         {
             // 장치 교체가 지웠다(`releaseRHI` · `clearRHI`) — 새 디바이스에서는 `initRHI` 가 밉 전부를 다시 올린다. 새 텍스처는 그 디바이스와 함께 갔거나 해제 큐가 지웠다.
-            _upgrade = PendingUpgrade{};
+            _upgrade = PendingStreamIn{};
             return AsyncLoadState::Failed;
         }
-        const AsyncLoadState status = Texture2DInternal::awaitTransfer( *pDevice, _upgrade._ticket, asyncWait );
+        const AsyncLoadState status = Texture2DInternal::waitForTransfer( *pDevice, _upgrade._ticket, asyncWait );
         if ( status == AsyncLoadState::Pending )
             return AsyncLoadState::Pending;
-        const PendingUpgrade upgrade = _upgrade;
-        _upgrade                     = PendingUpgrade{};
+        const PendingStreamIn upgrade = _upgrade;
+        _upgrade                      = PendingStreamIn{};
         if ( status == AsyncLoadState::Failed )
         {
             // 아래쪽 밉 그대로 남는다. 새 텍스처는 쓰지 않으므로 지운다(전송 중 파괴는 백엔드가 미룬다 — 계약 6).
@@ -532,13 +532,13 @@ namespace sw
     {
         if ( srv == kInvalidDescriptorIndex )
             return kInvalidDescriptorIndex;
-        return Texture2DInternal::markDisplaySignal( device.getRawMaterialTextureIndex( srv, ordinal ), pTexture );
+        return Texture2DInternal::withDisplaySignalBit( device.getRawMaterialTextureIndex( srv, ordinal ), pTexture );
     }
 
     uint32 Texture2D::bindMaterialTexture( IRHIPassCommandList& cmd, RHITextureSRVIndex srv, uint32 ordinal, const Texture2D* pTexture )
     {
-        const uint32 index = cmd.bindTextureParameter( RHITextureParameter::materialSlot( ordinal ), srv );
-        return srv != kInvalidDescriptorIndex ? Texture2DInternal::markDisplaySignal( index, pTexture ) : index;
+        const uint32 index = cmd.bindTextureParameter( RHITextureParameter::makeMaterialSlot( ordinal ), srv );
+        return srv != kInvalidDescriptorIndex ? Texture2DInternal::withDisplaySignalBit( index, pTexture ) : index;
     }
 
     bool Texture2D::isDisplaySignal() const
@@ -725,7 +725,7 @@ namespace sw
         // 위쪽 밉을 올리는 중이던 새 텍스처는 버린다(핫 리로드가 밉 전부를 다시 읽는다) — `releaseRHI` 와 같다.
         if ( _upgrade._handle != nullptr && pDevice != nullptr )
             pDevice->releaseHandle( _upgrade._handle );
-        _upgrade           = PendingUpgrade{};
+        _upgrade           = PendingStreamIn{};
         outRetired._handle = _handle.exchange( nullptr, std::memory_order_acq_rel );
         outRetired._srv    = kInvalidDescriptorIndex;
         // 지키는 번호를 먼저 적고 산 번호를 지운다 — `getStableSRV` 가 그 사이에 빈 번호를 보지 않게. 산 번호가 없으면(앞서 실패해 이미 지키는 중) 지키던 번호를 그대로 둔다.
@@ -764,7 +764,7 @@ namespace sw
         _srv                = kInvalidDescriptorIndex;
         _keptSRV.store( kInvalidDescriptorIndex, std::memory_order_release );
         _uploadTicket     = RHITransferTicket{};
-        _upgrade          = PendingUpgrade{};
+        _upgrade          = PendingStreamIn{};
         _pDevice          = nullptr;
         _streamedMipCount = 0;
     }

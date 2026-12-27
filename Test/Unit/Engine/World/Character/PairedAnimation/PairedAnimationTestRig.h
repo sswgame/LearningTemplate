@@ -98,7 +98,7 @@ namespace sw::test
             const IAnimationCodec* pCodec = AnimationCodecRegistry::findCodecByName( "raw" );
             SW_REQUIRE_TRUE( pCodec != nullptr );
             AnimationClip clip;
-            SW_REQUIRE_TRUE( clip.compressFrom( makeChainRawClip( makeChainSkeleton( 2u ), 31u, 30.0f, 0.5f ), *pCodec, AnimationCodecSettings{}, nullptr ) );
+            SW_REQUIRE_TRUE( clip.compressFrom( PlayableTestUtil::makeChainRawClip( PlayableTestUtil::makeChainSkeleton( 2u ), 31u, 30.0f, 0.5f ), *pCodec, AnimationCodecSettings{}, nullptr ) );
             StringBuilder<constant::buffer::kMax512> pathText;
             pathText.appendFormat( "%#/%#%#", domain.makeDiskFolder( "paired" ).str(), pName, AnimationClip::kExtension );
             const optional<AbsolutePath> path = AbsolutePath::tryMake( pathText.view() );

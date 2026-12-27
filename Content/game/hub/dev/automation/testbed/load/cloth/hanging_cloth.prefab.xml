@@ -1,0 +1,9 @@
+<Prefab formatVersion="0" name="HangingCloth">
+	<!-- 천 부하의 천 한 장 — 윗변을 고정한 17 x 17 격자(maps/avatar/cloth_showcase 의 커튼과 같은 값). -->
+	<GameObject _schemaVersion="0" _name="HangingCloth" _bActive="true">
+		<_listComponent>
+			<MeshComponent _localID="163493842152903304" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _meshID="" _materialPath="guid:2c1cce8b2bc8b7d55066be67130652aa" _boundsRadius="2" />
+			<ClothComponent _localID="10065198837581336125" _width="1.6" _height="1.8" _columnCount="17" _rowCount="17" _pinMode="TopEdge" _mass="1" _stretchCompliance="0" _shearCompliance="0" _bendCompliance="0.001" _linearDamping="0.1" _friction="0.2" _gravityFactor="1" _vertexRadius="0.02" _iterationCount="6" _layer="Default" />
+		</_listComponent>
+	</GameObject>
+</Prefab>

@@ -34,21 +34,14 @@ namespace sw
     class AIDirectorProfile;
     class Archive;
     class ValidationContext;
-    class WorldClock;
 
     /** @brief 조우 조건을 판정할 때의 세계와 플레이어 상태입니다. 게임이 바뀔 때 `AIDirector::setContext` 로 넘깁니다. */
     struct SW_GAME_API AIDirectorContext
     {
         ScheduleConditionContext _condition{};   ///< 플래그, 플레이어 태그(`_pNPCTags`), 세계 태그, 요일, 계절, 날씨, 하루의 때
         vector<hashed_string>    _listAreaTag{}; ///< 플레이어가 있는 지역의 태그(`areas` 조건)
-
-        /** @brief 시계에서 날, 계절의 날, 계절, 하루의 때를 채웁니다. 요일과 날씨는 게임의 달력이 채웁니다. */
-        void fillFromClock( const WorldClock& clock );
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 감독이 낸 이벤트의 종류입니다. */
     ENUM()
     enum class AIDirectorEventKind : uint8
@@ -57,7 +50,7 @@ namespace sw
         Spawned,          ///< `_id` 는 스폰 항목이다. 게임이 오브젝트를 만들고, 죽으면 `_spawnID` 로 `notifyDespawned` 를 부른다
         Despawned,        ///< `_id` 는 스폰 항목, `_cost` 는 돌려받은 예산
         Encounter,        ///< `_id` 는 조우나 사건, `_source` 는 풀, `_count` 와 `_scale` 은 데이터의 값
-        Reward            ///< `_id` 는 보상, `_source` 는 풀, `_count` 와 `_scale` 은 데이터의 값
+        Reward,           ///< `_id` 는 보상, `_source` 는 풀, `_count` 와 `_scale` 은 데이터의 값
     };
 
     /** @brief 감독이 낸 이벤트 하나입니다. */
@@ -75,12 +68,9 @@ namespace sw
         int32               _detail{ -1 };
         AIDirectorEventKind _kind{ AIDirectorEventKind::PhaseChanged };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 항목을 막은 까닭의 비트입니다(`AIDirector::computeBlockMask`). */
-    struct SW_GAME_API AIDirectorBlock
+    struct SW_GAME_API AIDirectorBlockReason
     {
         static constexpr uint32 kWeight    = 1u << 0; ///< 가중치 0
         static constexpr uint32 kPacing    = 1u << 1; ///< 지금 페이싱 단계가 아니다
@@ -93,10 +83,7 @@ namespace sw
         static constexpr uint32 kCondition = 1u << 8; ///< 일정 조건(요일, 날씨, 때, 플래그, 태그, 확률)이 거짓
         static constexpr uint32 kCost      = 1u << 9; ///< 비용이 풀의 예산 상한보다 크다(예산 풀)
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 감독 풀의 항목 하나의 런타임 상태입니다. 리플렉션 구조체 — 감독의 상태 칸이 풀 안의 원소로 싣는다. */
     REFLECT()
     struct AIDirectorEncounterState
@@ -191,7 +178,7 @@ namespace sw
         float32                       getPoolBudget( int32 poolIndex ) const;
         [[nodiscard]] optional<int32> findPoolIndex( const hashed_string& poolID ) const;
 
-        /** @brief 풀 @p poolIndex 의 항목 @p encounterIndex 를 지금 막는 까닭(`AIDirectorBlock` 비트)입니다. 0 이면 고를 수 있다는 뜻입니다. */
+        /** @brief 풀 @p poolIndex 의 항목 @p encounterIndex 를 지금 막는 까닭(`AIDirectorBlockReason` 비트)입니다. 0 이면 고를 수 있다는 뜻입니다. */
         uint32 computeBlockMask( int32 poolIndex, int32 encounterIndex ) const;
         /** @brief 결정성 확인용 상태 해시입니다. 시간, 단계, 긴장도, 난수, 풀, 항목, 스폰 상태를 담습니다. */
         uint64 computeStateHash() const;

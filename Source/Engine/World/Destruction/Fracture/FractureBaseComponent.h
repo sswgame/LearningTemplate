@@ -57,7 +57,7 @@ namespace sw
     struct FractureAsset;
     struct WorldOrigin;
 
-    class FractureLeafShapeTableSubsystem;
+    class FractureLeafShapeCacheSubsystem;
     class GameObjectManager;
     class IFracturePhysics;
     class Material;
@@ -72,10 +72,7 @@ namespace sw
         Bottom,   ///< 가장 낮은 면에서 `_anchorTolerance` 안에 닿는 조각이다(벽, 기둥).
         World,    ///< 시작할 때 다른 오브젝트의 정적 바디에 닿은 조각이다.
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 앵커 볼륨 하나(오브젝트 로컬 상자)입니다. 무게 중심이 안에 있는 조각은 앵커가 됩니다. */
     REFLECT()
     struct SW_API FractureAnchorVolume
@@ -87,10 +84,7 @@ namespace sw
         PROPERTY( Tooltip = "Box half size", Units = m )
         float3 _halfExtents{ 0.5f, 0.5f, 0.5f };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 런타임 그룹 하나의 바디, 자세, 수명입니다. */
     struct FractureGroupState
     {
@@ -109,14 +103,12 @@ namespace sw
         uint8              _bAnchored{ SW_FALSE };
         uint8              _bFrozen{ SW_FALSE }; ///< 바디를 제거했다(자세 고정).
         uint8              _bFading{ SW_FALSE };
-        uint8              _bGone{ SW_FALSE };   ///< 사라졌다(그리지 않는다).
-        uint8              _bDriven{ SW_FALSE }; ///< 네트워크가 자세를 정한다. 바디는 키네마틱이고 스텝마다 목표로 옮긴다.
-        uint8              _layer{ 0 };          ///< 떨어진 그룹 바디의 물리 레이어다(덩어리, 파편).
+        uint8              _bGone{ SW_FALSE };        ///< 사라졌다(그리지 않는다).
+        uint8              _bDriven{ SW_FALSE };      ///< 네트워크가 자세를 정한다. 바디는 키네마틱이고 스텝마다 목표로 옮긴다.
+        uint8              _bPoseChanged{ SW_FALSE }; ///< 조각 자세를 마지막으로 쓴 뒤 움직였거나 옅어졌다(`writePiecePoses` 가 이 그룹의 잎만 다시 쓴다).
+        uint8              _layer{ 0 };               ///< 떨어진 그룹 바디의 물리 레이어다(덩어리, 파편).
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 아직 적용하지 않은 피해 하나입니다. 월드 요청은 물리 프레임에서 그 시점의 자세로 메시 공간 사건이 됩니다. */
     struct FracturePendingDamage
     {
@@ -138,10 +130,7 @@ namespace sw
         Kind                   _kind{ Kind::Mesh };
         uint8                  _bHasGroupPose{ SW_FALSE };
     };
-} // namespace sw
 
-namespace sw
-{
     REFLECT( Abstract, Category = "Physics", DisplayName = "Fracture Base", Tooltip = "Base of the 3D and 2D destructible components" )
     class SW_API FractureBaseComponent : public PhysicsComponent
     {
@@ -286,7 +275,7 @@ namespace sw
         /** @brief 오브젝트의 지금 자세(월드)를 읽습니다. 크기는 축 배율 절댓값의 평균입니다. 배율 축이 0 이면 false 입니다(`PhysicsComponent::readWorldPose`). */
         [[nodiscard]] bool readObjectPose( float3& outPosition, quaternion& outRotation, float32& outScale ) const;
         /**
-         * @brief 배율 @p scale 의 잎 충돌 셰이프(볼록 껍질) 묶음을 나눠 받습니다(`FractureLeafShapeTableSubsystem` — 같은 에셋 · 배율 · 프로필 값이면 한 벌). 같은 배율로 이미 받았으면 아무것도 하지 않습니다.
+         * @brief 배율 @p scale 의 잎 충돌 셰이프(볼록 껍질) 묶음을 나눠 받습니다(`FractureLeafShapeCacheSubsystem` — 같은 에셋 · 배율 · 프로필 값이면 한 벌). 같은 배율로 이미 받았으면 아무것도 하지 않습니다.
          * @details 껍질 셰이프 생성이 깨지는 프레임 비용의 대부분이고(200 조각 벽 약 11 ms) 상태를 시작할 때 모두 지으면 플레이 첫 프레임이
          *          파괴물 수에 비례해 길어진다. 그래서 온전한 프레임마다 예산(`gv_fractureShapeWarmMicroseconds`)만큼 나눠 짓고, 그 전에 깨지면 남은 잎을
          *          바디를 만들며 짓는다. 깨질 때는 정적 바디와 떨어진 덩어리(`createCompoundShape`)가 만들어 둔 잎 셰이프를 나눠 쓴다.
@@ -326,7 +315,7 @@ namespace sw
         bool advanceGroups( float32 deltaTime, vector<PhysicsBodyHandle>& outListDestroy, uint32& outLiveBodyCount );
         /** @brief `updateGroups` 의 예산 단계입니다. 오브젝트 · 전역 바디 수를 넘으면 작은 것 · 오래된 것부터 페이드시키고 없앨 바디를 @p outListDestroy 에 모읍니다. 바꾼 것이 있으면 true 입니다. */
         bool evictOverBudget( vector<PhysicsBodyHandle>& outListDestroy, uint32 liveBodyCount );
-        /** @brief 잎마다 본 로컬 변환을 다시 구해 렌더 유닛에 씁니다. */
+        /** @brief 바뀐 그룹(`_bPoseDirty` 면 모두)의 잎마다 본 로컬 변환을 다시 구해 렌더 유닛에 씁니다. */
         void writePiecePoses();
         /** @brief 렌더 유닛의 스킨드 메시와 정적(베이크한) 메시를 전환합니다. */
         void setBaked( bool bBaked );
@@ -382,7 +371,7 @@ namespace sw
         shared_ptr<const FractureAsset> _asset;
         PROPERTY( Transient )
         unique_ptr<IFracturePhysics>       _physics;
-        FractureLeafShapeTableSubsystem*   _pLeafShapeTable; ///< 등록된 씬의 잎 셰이프 표(등록되지 않았으면 nullptr)
+        FractureLeafShapeCacheSubsystem*   _pLeafShapeTable; ///< 등록된 씬의 잎 셰이프 표(등록되지 않았으면 nullptr)
         SharedAssetRef<DestructionProfile> _pProfile;        ///< 상태를 시작할 때 받은 프로필(공유 캐시의 한 벌). 구조 상태는 그때의 값을 따로 든다
         PROPERTY( CustomState )
         DestructionState _state;
@@ -437,7 +426,7 @@ namespace sw
         PROPERTY( Transient )
         uint8 _bFractured;
         PROPERTY( Transient )
-        uint8 _bPoseDirty;
+        uint8 _bPoseDirty; ///< 그룹이 바뀌어 모든 잎의 자세를 다시 쓴다
         PROPERTY( Transient )
         uint8 _bFractureMissing; ///< 데이터(파쇄 에셋 · 프로필)를 받지 못했다. 캐시 세대가 바뀔 때까지 다시 묻지 않는다.
     };

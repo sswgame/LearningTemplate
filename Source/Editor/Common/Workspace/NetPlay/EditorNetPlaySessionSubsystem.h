@@ -14,20 +14,20 @@
  *          - 로그: 프로세스마다 읽기 스레드가 줄을 모은다. `update` 가 게임 스레드에서 `[Server]`, `[Client1]` 같은 태그를 붙여 에디터 로그에 다시 쓰므로
  *            Output Log 하나에 모인다. 패널에서 출처별로 거를 수 있도록 최근 줄도 보관한다.
  *          - Stop: 모든 프로세스의 표준 입력에 `quit` 를 보내 정상 종료시키고(트레이스는 이때 쓰인다), 시한 안에 끝나지 않으면 강제 종료한다.
- *            트레이스를 켠 세션이면 남은 파일을 `ProfilerTraceExport::mergeTraceJSON` 으로 `<폴더>/merged.trace.json` 에 합친다.
+ *            트레이스를 켠 세션이면 남은 파일을 `ProfilerTraceFile::mergeTraceJSON` 으로 `<폴더>/merged.trace.json` 에 합친다.
  *            멈춤은 프레임을 붙잡지 않는다(`requestStop`): 끝남 기다리기는 `update` 가 프레임마다 보고(값만 읽는다), 다 끝나면 읽기 스레드 합류 · 트레이스 합치기를
  *            에디터 백그라운드 잡(`EditorNetPlayStopInput::runJob`)이 하고, 그 결과를 받은 `update` 가 마무리한다. 그동안 `isStopping` 이 참이고(감시 값 `Editor.NetPlayStopping`)
  *            새 `start` 는 거절한다. 종료 대기와 트레이스 병합은 백그라운드 잡에서 처리해 UI 프레임을 막지 않고, 기다리는 동안 워커를 점유하지 않는다
  *            (`EditorExternalToolJob` 과 같은 방식). 언리얼 PIE 가 멈춘 클라이언트 프로세스를 비동기로 거두는 것과 같다.
  *            같은 PC 이므로 단조 시계를 그대로 맞출 수 있어 정확하다. 어느 길(툴바 · Session 탭 · `netplay.stop`)로 멈춰도 합친 트레이스는
  *            `takeUnopenedMergedTrace` 가 한 번 내주고, Profiler 창의 프레임 단계(`SW_EDITOR_FRAME_STEP`)가 그것을 Timeline 탭에 연다.
- *          - 사용자 프리셋(`EditorNetPlayPresetStore`, `LocalState/Editor/NetPlayPresets.json`)은 초기화 때 읽고, 마지막으로 고른 프리셋을 다음 세션의 구성으로 둔다.
+ *          - 사용자 프리셋(`EditorNetPlayPresetStore`, `State/Editor/NetPlayPresets.json`)은 초기화 때 읽고, 마지막으로 고른 프리셋을 다음 세션의 구성으로 둔다.
  *          - 하나가 먼저 죽으면 `update` 가 종료 코드와 마지막 줄을 함께 경고한다.
  *          - 서버 일시정지와 한 틱 진행은 서버 표준 입력에 `pause`, `step N`, `resume` 을 보내서 처리한다(전용 서버의 Dev 명령).
  *          - 회선 조절은 그 프로세스의 표준 입력에 `net.emulation …` 을 보낸다(`sendProcessCommand`). 답 줄 가운데 `NetEmulationReport` 줄은 프로세스마다 마지막 것을 보관한다.
  *          - `NetStatsReport` 줄(`net.stats` 의 답 — Profiler 탭이 0.5 초마다 묻는다)도 프로세스마다 마지막 것을 보관한다. 이 줄은 에디터 로그 · 마지막 줄로 옮기지 않는다(Output Log 를 메운다).
  *          - 상태 해시 이력 한 줄(`state.hashline` 의 답, `StateHashHistorySubsystem::kReportLinePrefix`)도 같다 — Sync 탭이 클라이언트 이력을 이 길로 읽는다.
- *          - 오브젝트별 해시 한 줄(`state.objectline` 의 답, `SceneObjectHash::kObjectReportLinePrefix`)도 같다 — `state.objects` 는 여러 줄이라 표준 입력 답으로는 거둘 수 없어 한 줄 판을 따로 둔다.
+ *          - 오브젝트별 해시 한 줄(`state.objectline` 의 답, `GameObjectHash::kObjectReportLinePrefix`)도 같다 — `state.objects` 는 여러 줄이라 표준 입력 답으로는 거둘 수 없어 한 줄 판을 따로 둔다.
  */
 #pragma once
 #include "Core/Base/AsyncLoadState.h"
@@ -48,14 +48,11 @@
 #include "Editor/Common/Workspace/NetPlay/EditorNetPlayPresetStore.h"
 
 #include "Engine/Data/Serialization/Serializer/SecretText.h"
-#include "Engine/World/Scene/SceneObjectHash.h"
+#include "Engine/World/Scene/GameObjectHash.h"
 
 #include "Foundation/Network/Message/NetStatsReport.h"
 #include "Foundation/Network/Transport/NetEmulationTransport.h"
 #include "Foundation/Reflection/ReflectionMacros.h"
-
-#include <chrono>
-#include <thread>
 
 namespace sw::editor
 {
@@ -71,7 +68,7 @@ namespace sw::editor
         uint32                  _statsReportCount{ 0 };      ///< 받은 `net.stats` 보고 수
         vector<StateHashSample> _listStateHash{};            ///< 마지막으로 받은 `state.hashline` 의 답(Sync 탭의 클라이언트 원천)
         uint32                  _stateHashReportCount{ 0 };  ///< 받은 이력 답 수 — 새 답이 왔는지 이 값으로 본다
-        vector<SceneObjectHash> _listObjectHash{};           ///< 마지막으로 받은 `state.objectline` 의 오브젝트별 해시(Sync 탭의 클라이언트 칸)
+        vector<GameObjectHash>  _listObjectHash{};           ///< 마지막으로 받은 `state.objectline` 의 오브젝트별 해시(Sync 탭의 클라이언트 칸)
         uint64                  _objectHashTick{ 0 };        ///< 그 답이 단 틱
         uint32                  _objectHashReportCount{ 0 }; ///< 받은 오브젝트 해시 답 수 — 새 답이 왔는지 이 값으로 본다
         int32                   _processID{ 0 };
@@ -79,10 +76,7 @@ namespace sw::editor
         bool                    _bRunning{ SW_FALSE };
         bool                    _bConnected{ false }; ///< 클라이언트가 서버에 연결되었다는 줄(`Net session connected to`)을 남겼고 그 뒤 서버를 잃지 않았다
     };
-} // namespace sw::editor
 
-namespace sw::editor
-{
     /** @brief Sync 탭이 프로세스에 묻고 답을 읽는 창구입니다(세션이 구현한다 — 프로세스 없이 기다림 상태를 시험하려는 자리). */
     class IEditorNetPlayProcesses
     {
@@ -98,12 +92,12 @@ namespace sw::editor
         [[nodiscard]] virtual bool                sendProcessCommand( int32 processIndex, string_view command ) = 0;
         [[nodiscard]] virtual bool                requestObjectHashes( int32 processIndex, uint64 minTick )     = 0;
     };
-} // namespace sw::editor
 
-namespace sw::editor
-{
     template <typename TInput, typename TResult>
     class EditorBackgroundJob;
+    class EditorNetProfilerHistory;
+    class EditorRemoteInspector;
+    class EditorStateHashComparer;
     struct EditorNetPlayStopInput;
     struct EditorNetPlayStopResult;
 
@@ -129,8 +123,8 @@ namespace sw::editor
 
         // EditorSubsystem — 에디터 범위가 의존 순서로 초기화하고 역순으로 종료 · 소멸한다.
         /** @brief 서브시스템 이름입니다(다른 선언의 의존 칸이 이 상수를 가리킨다). */
-        SW_SUBSYSTEM_NAME( "EditorNetPlaySessionSubsystem" );
-        /** @brief 오브젝트별 해시를 묻는 개발 명령입니다(`SceneObjectHash` 의 `state.objectline`). */
+        SW_SUBSYSTEM_NAME( "EditorNetPlaySessionSubsystem", MemoryTag::Editor );
+        /** @brief 오브젝트별 해시를 묻는 개발 명령입니다(`GameObjectHash` 의 `state.objectline`). */
         static constexpr const utf8* kObjectHashCommand = "state.objectline";
         /** @brief 이른 답 뒤 다시 묻는 상한입니다 — 멈춘 서버를 따라오는 데 드는 답 수보다 넉넉하고, 끊긴 클라이언트에 끝없이 묻지 않게 한다. */
         static constexpr uint32 kMaxObjectHashRetry = 600;
@@ -171,7 +165,7 @@ namespace sw::editor
         template <typename Predicate>
         void updateUntil( Duration timeout, const Predicate& isDone )
         {
-            const Deadline deadline = Deadline::after( SystemMonotonicClock::get(), timeout );
+            const Deadline deadline = Deadline::after( ClockReference::realTime(), timeout );
             while ( true )
             {
                 // 세대를 먼저 읽고 줄을 옮긴다 — 그 뒤에 읽기 스레드가 적은 것은 세대를 올려 아래 대기가 바로 돌아온다.
@@ -233,13 +227,19 @@ namespace sw::editor
          */
         [[nodiscard]] AbsolutePath takeUnopenedMergedTrace();
         /**
-         * @brief 새로 띄운 에디터와 같은 자리로 되돌립니다 — 돌던 세션을 멈추고, 다음 Play 구성을 기본값으로 두고, 아직 열지 않은 합친 트레이스를 버립니다.
+         * @brief 새로 띄운 에디터와 같은 자리로 되돌립니다 — 돌던 세션을 멈추고, 다음 Play 구성을 기본값으로 두고, 아직 열지 않은 합친 트레이스 · 검사기 연결 · 시계열 · 해시 비교를 버립니다.
          * @details 자동화 체인의 단계 되돌리기가 부른다. 필드를 밖에서 하나씩 되돌리면 빠지는 것이 생겼다(열지 않은 트레이스가 다음 단계의 Profiler 를 Timeline 으로 열었다).
          *          자동화의 편집기 상태 폴더는 프로세스마다 비어 있어 새 프로세스도 프리셋 없는 기본 구성이다.
          */
         void resetToFreshEditor() override;
         /** @brief 사용자 프리셋입니다. 패널이 저장 · 고르기 · 지우기를 하고, 고른 구성을 `getPlayParams` 에 복사합니다. */
         EditorNetPlayPresetStore& getPresetStore() { return _presetStore; }
+        /** @brief 탭 · 개발 명령 · 감시 값이 같이 쓰는 원격 검사기입니다. 창을 닫았다 열어도 연결이 남습니다. */
+        EditorRemoteInspector& getRemoteInspector() const { return *_pRemoteInspector; }
+        /** @brief Profiler 탭 · `netplay.profile` 이 같이 쌓는 시계열입니다. 창을 닫았다 열어도 남습니다. */
+        EditorNetProfilerHistory& getProfilerHistory() const { return *_pProfilerHistory; }
+        /** @brief Sync 탭 · `netplay.sync` 가 같이 쓰는 상태 해시 비교입니다. 창을 닫았다 열어도 남습니다. */
+        EditorStateHashComparer& getStateHashCompare() const { return *_pStateHashCompare; }
 
         /** @brief 이 플랫폼의 기본 실행 파일 경로입니다. 에디터 실행 파일 옆이며, Windows 에서는 @p pBaseName 에 `.exe` 를 붙입니다. */
         static AbsolutePath makeDefaultExecutablePath( const utf8* pBaseName );
@@ -281,7 +281,7 @@ namespace sw::editor
          * @brief 멈춤 단계를 하나 진행합니다. 모두 끝났으면(또는 시한을 넘겨 강제 종료했으면) 합치기를 백그라운드 잡에 넘기고(@p placement 가 `CallingThread` 면 이 스레드에서 한다),
          *        잡의 결과가 왔으면 마무리합니다.
          */
-        void advanceStop( ExecutionPlacement placement );
+        void advanceStop( TaskExecutionThread placement );
         /** @brief 멈춤을 끝까지 이 스레드에서 기다립니다(소멸 · 자동화 단계 되돌리기 - 다음 일이 새 세션과 같은 자리를 바란다). */
         void stopAndWait();
         /** @brief 거둔 프로세스의 남은 줄 · 종료 코드를 로그로 남기고 합친 경로를 받아 멈춤을 끝냅니다. */
@@ -311,11 +311,14 @@ namespace sw::editor
         };
 
     private:
-        FutexBroadcast                                                                   _childActivity; ///< 읽기 스레드가 줄 · 끝남을 적을 때 깨운다(`updateUntil` · `stopAndWait` 가 잠드는 곳). 맨 앞에 둔다 — 자식 목록보다 나중에 진다
+        EventCount                                                                       _childActivity; ///< 읽기 스레드가 줄 · 끝남을 적을 때 깨운다(`updateUntil` · `stopAndWait` 가 잠드는 곳). 맨 앞에 둔다 — 자식 목록보다 나중에 진다
         Processes                                                                        _processes;
         vector<unique_ptr<ChildProcess>>                                                 _listProcess;
         vector<unique_ptr<ChildProcess>>                                                 _listStoppingProcess; ///< `requestStop` 이 옮긴 프로세스(멈춤이 끝날 때까지 산다 - 잡이 읽기 스레드를 원시 포인터로 합류한다)
         unique_ptr<EditorBackgroundJob<EditorNetPlayStopInput, EditorNetPlayStopResult>> _pStopJob;            ///< 읽기 스레드 합류 · 트레이스 합치기 잡
+        unique_ptr<EditorRemoteInspector>                                                _pRemoteInspector;
+        unique_ptr<EditorNetProfilerHistory>                                             _pProfilerHistory;
+        unique_ptr<EditorStateHashComparer>                                              _pStateHashCompare;
         vector<EditorNetPlayLogLine>                                                     _listLogLine;
         uint64                                                                           _logSerial; ///< `_listLogLine` 이 바뀐 수(`getLogSerial`)
         AbsolutePath                                                                     _traceFolder;

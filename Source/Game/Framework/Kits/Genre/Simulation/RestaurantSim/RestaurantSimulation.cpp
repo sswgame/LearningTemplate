@@ -35,6 +35,11 @@ namespace sw
                 return customer._state == CustomerState::WaitingFood || customer._state == CustomerState::Eating || customer._state == CustomerState::WaitingCheckout;
             }
 
+            static bool isGone( const RestaurantCustomer& customer )
+            {
+                return customer._state == CustomerState::Paid || customer._state == CustomerState::Left;
+            }
+
             /** @brief 주문 후보 하나입니다. 요리와, 그 손님이 고를 가중치(양수만 담습니다)를 가집니다. */
             struct DishChoice
             {
@@ -63,10 +68,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     RestaurantSimulation::RestaurantSimulation( const RestaurantCatalog& catalog, const RecipeCatalog& recipeCatalog, const ItemCatalog& itemCatalog, const ShopCatalog& shopCatalog, Wallet& wallet,
                                                 ReputationState& reputation, const WorldClock& clock, Inventory& pantry, const RestaurantRules& settings )
         : _listMenu{}
@@ -198,7 +200,7 @@ namespace sw
     void RestaurantSimulation::update( GameSeconds frameTime, float32 minutesPerSecond )
     {
         constexpr int32 kMaxStepsPerFrame = static_cast<int32>( constant::time::kMinutesPerDay / kStepMinutes ); // 한 프레임에 하루까지
-        const int32     stepCount         = _stepTimer.consumeScaled( frameTime, minutesPerSecond, kMaxStepsPerFrame );
+        const int32     stepCount         = _stepTimer.consumeScaled( frameTime, minutesPerSecond, kMaxStepsPerFrame ).getCount();
         for ( int32 stepIndex = 0; stepIndex < stepCount; ++stepIndex )
         {
             stepFixed();
@@ -273,7 +275,7 @@ namespace sw
 
     void RestaurantSimulation::pollEvents( vector<RestaurantEvent>& outListEvent )
     {
-        _eventBuffer.moveAllTo( outListEvent );
+        _eventBuffer.takeAll( outListEvent );
     }
 
     void RestaurantSimulation::serializeState( StateIO& io )
@@ -290,7 +292,7 @@ namespace sw
             io.value( entry._price );
             io.flag( entry._bOnMenu );
             // `setMenuPrice` 처럼 가격은 1 이상이다. 음수 가격은 손님이 낼 때 지갑에서 돈을 뺀다.
-            io.check( 1 <= entry._price );
+            io.validate( 1 <= entry._price );
         } );
         if ( io.isOk() == false )
             return;
@@ -299,7 +301,7 @@ namespace sw
             vector<hashed_string> listSeenDish;
             for ( const MenuEntry& saved : listSavedMenu )
             {
-                if ( io.check( VectorUtil::addUnique( listSeenDish, saved._dishID ) ) == false )
+                if ( io.validate( VectorUtil::addUnique( listSeenDish, saved._dishID ) ) == false )
                     return;
                 for ( MenuEntry& entry : _listMenu )
                 {
@@ -314,24 +316,24 @@ namespace sw
         const int32 staffCount = static_cast<int32>( _listStaff.size() );
         for ( const StaffMember& staff : _listStaff )
         {
-            io.check( staff._level.getXP() <= staff._level.getTotalXP() ); // 레벨은 안쪽 구조체 칸이라 그 형식의 칸 사이 검사를 여기서 한다
+            io.validate( staff._level.getXP() <= staff._level.getTotalXP() ); // 레벨은 안쪽 구조체 칸이라 그 형식의 칸 사이 검사를 여기서 한다
         }
         for ( const RestaurantCustomer& customer : _listCustomer )
         {
             // 앉은 손님만 자리를 가진다(`leaveCustomer`, `settlePayment` 가 비운다).
-            io.check( customer._seat < _settings._seatCount && RestaurantSimulationInternal::isSeated( customer ) == ( customer._seat >= 0 ) );
+            io.validate( customer._seat < _settings._seatCount && RestaurantSimulationInternal::isSeated( customer ) == ( customer._seat >= 0 ) );
         }
         for ( const KitchenOrder& order : _listOrder )
         {
             // 기다리는 주문과 조리 중인 주문의 남은 시간은 음수가 아니다. 다 된 주문만 걸음만큼 넘긴 값이 남는다. 다 되면 요리사를 풀어 준다.
             const bool bProgressValid = order._bReady == SW_FALSE ? 0.0f <= order._remaining : order._cook < 0;
-            io.check( order._cook < staffCount && bProgressValid );
+            io.validate( order._cook < staffCount && bProgressValid );
         }
         for ( const StationSlot& slot : _listStation )
         {
-            io.check( slot._station.empty() == false );
+            io.validate( slot._station.empty() == false );
         }
-        io.check( RestaurantSimulationInternal::isDaySummaryValid( _today ) && isEveryLinkValid() );
+        io.validate( RestaurantSimulationInternal::isDaySummaryValid( _today ) && isEveryLinkValid() );
         _eventBuffer.clear();
         _listSpoilageScratch.clear();
     }
@@ -516,6 +518,8 @@ namespace sw
         startCooking();
         assignServers();
         assignCheckouts();
+        // 나간 손님을 남기면 걸음 비용 · 상태 바이트가 하루에 온 손님 수를 따라 는다. 주문 · 직원은 나갈 때 이미 풀렸다.
+        VectorUtil::removeIf( _listCustomer, &RestaurantSimulationInternal::isGone );
         _minutes += kStepMinutes;
     }
 
@@ -594,8 +598,7 @@ namespace sw
             const bool bWaiting = customer._state == CustomerState::Queued || ( customer._state == CustomerState::WaitingFood && customer._bServing == SW_FALSE );
             if ( bWaiting == false )
                 continue;
-            customer._waited += kStepMinutes;
-            if ( customer._waited > customer._patience )
+            if ( customer._wait.advance( kStepMinutes, customer._patience ) )
                 leaveCustomer( customer, true );
         }
     }
@@ -662,11 +665,12 @@ namespace sw
         {
             if ( order._cook >= 0 || order._bReady != SW_FALSE )
                 continue;
-            if ( order._station.empty() == false && countCookingAt( order._station ) >= countStations( order._station ) )
-                continue; // 그 스테이션이 다 찼으므로, 다른 스테이션의 주문은 먼저 시작해도 된다
+            // 쉬는 요리사가 없으면 스테이션을 세지 않는다 — 밀린 주문마다 모든 주문을 훑게 된다.
             const optional<int32> foundCook = findIdleStaff( StaffRole::Cook );
             if ( foundCook.has_value() == false )
                 return;
+            if ( order._station.empty() == false && countCookingAt( order._station ) >= countStations( order._station ) )
+                continue; // 그 스테이션이 다 찼으므로, 다른 스테이션의 주문은 먼저 시작해도 된다
             const int32    cookIndex = *foundCook;
             StaffMember&   cook      = _listStaff[static_cast<size_t>( cookIndex )];
             const DishDef* pDish     = _pCatalog->findDish( order._dishID );
@@ -770,7 +774,7 @@ namespace sw
         const CustomerTypeDef* pType        = _pCatalog->findCustomerType( customer._typeID );
         const DishDef*         pDish        = _pCatalog->findDish( customer._dishID );
         const float32          quality      = pDish != nullptr ? static_cast<float32>( customer._quality ) / static_cast<float32>( pDish->getMaxQuality() ) : 0.0f;
-        const float32          waitRatio    = MathUtil::saturate( customer._waited / MathUtil::max( 1.0f, customer._patience ) );
+        const float32          waitRatio    = customer._wait.computeWaitRatio( customer._patience );
         const float32          tipRate      = pType != nullptr ? pType->_tipRate : 0.0f;
         const int64            tip          = MathUtil::roundToInt<int64>( static_cast<float32>( customer._price ) * tipRate * quality * ( 1.0f - waitRatio ) );
         const float32          satisfaction = MathUtil::saturate( _settings._qualityWeight * quality + ( 1.0f - _settings._qualityWeight ) * ( 1.0f - waitRatio ) );
@@ -818,9 +822,7 @@ namespace sw
     void RestaurantSimulation::pushSatisfaction( float32 satisfaction )
     {
         _listSatisfaction.push_back( satisfaction );
-        const size_t window = static_cast<size_t>( _pCatalog->getRatingWindow() );
-        if ( _listSatisfaction.size() > window )
-            _listSatisfaction.erase( _listSatisfaction.begin(), _listSatisfaction.begin() + static_cast<ptrdiff_t>( _listSatisfaction.size() - window ) );
+        VectorUtil::keepLast( _listSatisfaction, _pCatalog->getRatingWindow() );
     }
 
     void RestaurantSimulation::addXP( StaffMember& staff, int64 amount )

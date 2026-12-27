@@ -85,10 +85,7 @@ namespace sw
     {
         return Skeleton::makeSidePath( skeletonPath, kExtension );
     }
-} // namespace sw
 
-namespace sw
-{
     SkeletonMirrorBoneMap::SkeletonMirrorBoneMap()
         : _table{}
         , _listMirroredBone{}
@@ -116,12 +113,9 @@ namespace sw
         }
         return _listMirroredBone.empty() ? nullptr : &_listMirroredBone;
     }
+
+    SW_SHARED_ASSET_CACHE( SkeletonMirrorTable, SkeletonMirrorTable, SkeletonMirrorTable::kAssetType.withSuffixPathRule().withLoader( AssetTypeLoader::of<SkeletonMirrorTable>( MemoryTag::Animation ) ) );
 } // namespace sw
 
 // 스켈레톤 옆의 미러 표 — 스켈레톤이 담기면 함께 담는다(없으면 넘어간다). 스켈레톤이 아니면 빈 글이다.
 SW_ASSET_COMPANION( SkeletonMirrorTable, &::sw::SkeletonMirrorTable::makePathForSkeleton );
-
-namespace sw
-{
-    SW_SHARED_ASSET_CACHE( SkeletonMirrorTable, SkeletonMirrorTable, SkeletonMirrorTable::kAssetType.withLoader( AssetTypeLoader::of<SkeletonMirrorTable>( MemoryTag::Animation ) ) );
-} // namespace sw

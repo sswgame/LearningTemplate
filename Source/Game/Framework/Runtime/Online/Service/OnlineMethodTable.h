@@ -8,9 +8,12 @@
  */
 #pragma once
 #include "Core/Base/Constants.h"
+#include "Core/Base/Duration.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
+#include "Core/Math/MathUtil.h"
+#include "Core/Serialization/BitWriter.h"
 
 #include "Foundation/Network/Message/NetRequestClient.h"
 
@@ -39,6 +42,7 @@ namespace sw
         static constexpr uint16 kLeaderboard     = 0x0900;
         static constexpr uint16 kMatchmaking     = 0x0A00;
         static constexpr uint16 kLiveOps         = 0x0B00;
+        static constexpr uint16 kUserContent     = 0x0C00;
         static constexpr uint16 kGame            = 0x8000; ///< 게임용으로 예약한 영역(0x8000..0xFFFF, 영역 128 개)
 
         static constexpr bool   isInRange( uint16 value, uint16 rangeBase ) { return rangeBase <= value && value < rangeBase + kSize; }
@@ -46,12 +50,9 @@ namespace sw
         /** @brief 영역 안의 메서드 번호(0x00..0x7F)인지입니다. 아니면 알림 종류입니다. */
         static constexpr bool isMethod( uint16 value ) { return ( value & 0x00FFu ) < kMethodCount; }
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 알림을 보내지 않는 키트가 `OnlineMethodTable` 의 알림 테이블로 고르는 빈 열거형입니다. 열거자가 없으므로 이름을 찾지 않습니다. */
-    enum class OnlineNoPushName : uint8
+    enum class OnlineNoPushID : uint8
     {
         Count,
     };
@@ -89,7 +90,7 @@ namespace sw
 
     /**
      * @brief 키트의 요청 메서드와 알림 종류의 표입니다. @p TMethodName 과 @p TPushName 은 끝 열거자 `Count` 가 있는 열거형이고, 열거자 순서가 와이어 번호입니다.
-     *        메서드는 @p RangeBase + 1 부터, 알림은 @p RangeBase + 0x80 부터 연속입니다. 알림이 없는 키트는 @p TPushName 으로 `OnlineNoPushName` 을 적습니다.
+     *        메서드는 @p RangeBase + 1 부터, 알림은 @p RangeBase + 0x80 부터 연속입니다. 알림이 없는 키트는 @p TPushName 으로 `OnlineNoPushID` 을 적습니다.
      * @details 키트의 `XxxMethod` 가 이 테이블을 상속해 와이어 상수를 `toMethod` 와 `toPush` 로 만들고, 등록 항목(`OnlineProtocolEntry`)이 이 테이블을 받아
      *          두 열거형의 이름 순서를 온라인 스키마 해시에 섞습니다. 그래서 같은 타입을 받는 두 메서드의 번호를 맞바꾸면(열거자 순서를 바꾸면) 해시가 바뀌어
      *          빌드가 다른 서버와 클라이언트가 접속 때 갈립니다. 번호를 손으로 적는 곳이 없으므로 테이블 밖의 번호가 생기지 않습니다.
@@ -99,8 +100,8 @@ namespace sw
     template <typename TMethodName, uint16 RangeBase, typename TPushName>
     struct OnlineMethodTable
     {
-        using MethodName = TMethodName;
-        using PushName   = TPushName;
+        using MethodID = TMethodName;
+        using PushID   = TPushName;
 
         static constexpr uint16 kRangeBase   = RangeBase;
         static constexpr int32  kCount       = static_cast<int32>( TMethodName::Count );
@@ -112,7 +113,7 @@ namespace sw
         static constexpr uint16 toPush( TPushName name ) { return static_cast<uint16>( kFirstPush + static_cast<uint16>( name ) ); }
 
         /**
-         * @brief 메서드 서술자입니다. 메서드와 요청 · 응답 타입의 짝, 호출 규칙을 형식 하나에 적습니다. 키트는 `using Claim = Method<MethodName::Claim, XRequest, XReply, OnlineMethodFlag::RequiresIdempotencyKey>;` 로 씁니다.
+         * @brief 메서드 서술자입니다. 메서드와 요청 · 응답 타입의 짝, 호출 규칙을 형식 하나에 적습니다. 키트는 `using Claim = Method<MethodID::Claim, XRequest, XReply, OnlineMethodFlag::RequiresIdempotencyKey>;` 로 씁니다.
          * @details 번호는 지금까지처럼 열거자 순서이고, 짝은 `OnlineProtocolTable` 이 스키마 해시에 섞습니다. gRPC `rpc Claim(ClaimRequest) returns (ClaimReply)`, 언리얼 Online Services 의 `struct FOp { Params; Result; }` 자리입니다(기억에 의존).
          *          @p Flags 는 기본값이 없다 — 호출 종류(`OnlineMethodFlag`)를 꼭 하나 적는다.
          */
@@ -133,7 +134,7 @@ namespace sw
                            "an online method states exactly one call kind: ReadOnly, RequiresIdempotencyKey, IdempotentSet, IdempotentRemove or IdempotentIssue" );
         };
 
-        /** @brief 알림 서술자입니다. 알림과 본문 타입의 짝을 적습니다. 키트는 `using NewMail = Push<PushName::NewMail, XBody>;` 로 씁니다. 다른 서버로 중계하는 알림은 서버 `.cpp` 의 `OnlinePushRelayEntry` 가 이 서술자를 받습니다. */
+        /** @brief 알림 서술자입니다. 알림과 본문 타입의 짝을 적습니다. 키트는 `using NewMail = Push<PushID::NewMail, XBody>;` 로 씁니다. 다른 서버로 중계하는 알림은 서버 `.cpp` 의 `OnlinePushRelayEntry` 가 이 서술자를 받습니다. */
         template <TPushName Name, typename TBody>
         struct Push
         {
@@ -165,26 +166,20 @@ namespace sw
                                             OnlineMethodRange::isMethod( static_cast<uint16>( kFirstPush + kPushCount - 1 ) ) == false ),
                        "the push table must fit in the push half of its range" );
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 호스트 자신의 메서드입니다. */
     struct OnlineHostMethod
     {
         static constexpr uint16 kHello = OnlineMethodRange::kHost + 1; ///< 스키마 해시 비교. 연결의 첫 요청(로그인 없이)
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 응답 오류 코드입니다. `NetRequestStatus::ApplicationError` 본문의 첫 2 바이트(리틀 엔디언)이고, 뒤는 자세한 본문입니다. */
     struct OnlineError
     {
         static constexpr uint16 kOk                = 0;
         static constexpr uint16 kUnauthenticated   = 1; ///< 로그인이 필요한 메서드
         static constexpr uint16 kForbidden         = 2; ///< 제재 · 권한
-        static constexpr uint16 kRateLimited       = 3; ///< 몸: varuint 기다릴 ms
+        static constexpr uint16 kRateLimited       = 3; ///< 몸: 기다릴 시간(`writeRetryAfter` · `readRetryAfter`)
         static constexpr uint16 kInvalidRequest    = 4; ///< Hello 전 요청, 깨진 본문, 상한 초과
         static constexpr uint16 kUnavailable       = 5; ///< 저장소나 캐시 오류. 멱등 키로 다시 한다
         static constexpr uint16 kVersionMismatch   = 6; ///< 온라인 스키마 해시가 다르다. 몸: 서버 해시 u64 리틀 엔디언(`kSchemaHashSize`). 클라이언트는 다시 접속하지 않는다
@@ -197,8 +192,19 @@ namespace sw
         static constexpr uint16 kCapExceeded       = 13; ///< 받으면 계정 잔액 상한을 넘는다(`LedgerResult::CapExceeded`)
         static constexpr uint16 kInternal          = 255;
 
+        static constexpr Duration kMaxRetryAfter = Duration::fromHours( 24 ); ///< 받은 기다릴 시간의 상한이다. 와이어 값을 그대로 곱하면 나노초가 넘친다
+
         /** @brief 같은 멱등 키로 다시 시도할 오류(`kRateLimited` · `kUnavailable` · `kBusy`)인지입니다. 서버는 이 오류를 멱등 응답으로 기억하지 않는다(`OnlineServiceHost::respondError`). */
         static constexpr bool isRetryable( uint16 errorCode ) { return errorCode == kRateLimited || errorCode == kUnavailable || errorCode == kBusy; }
+
+        /** @brief `kRateLimited` 의 자세한 몸(varuint 기다릴 ms)을 씁니다. 음수는 0 입니다. */
+        static void writeRetryAfter( BitWriter& writer, Duration retryAfter ) { writer.writeVarUint( static_cast<uint64>( MathUtil::max<int64>( 0, retryAfter.toMilliseconds() ) ) ); }
+        /** @brief `writeRetryAfter` 로 쓴 몸을 읽습니다. 비었거나 깨졌으면 0 이고 `kMaxRetryAfter` 로 자릅니다. */
+        [[nodiscard]] static Duration readRetryAfter( const uint8* pDetail, int32 detailSize )
+        {
+            BitReader detail( pDetail, detailSize );
+            return Duration::fromMilliseconds( MathUtil::min( detail.readVarUint<int64>(), kMaxRetryAfter.toMilliseconds() ) );
+        }
 
         /** @brief @p errorCode 의 이름(상수 이름에서 `k` 를 뺀 글)입니다. GM 도구 로그 · 시나리오 감시 값이 씁니다. 표에 없으면 "Error" 입니다. */
         static constexpr const utf8* getName( uint16 errorCode )
@@ -240,10 +246,7 @@ namespace sw
             }
         }
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 응답에 키트 결과 칸 `_result` 가 있는지입니다. 결과 칸이 없는 응답(목록)은 답을 받았으면 성공입니다. */
     template <typename TReply, typename = void>
     struct OnlineReplyHasResult : std::false_type
@@ -266,20 +269,24 @@ namespace sw
         [[nodiscard]] static constexpr bool isRetryable( TResult ) { return false; }
     };
 
-    /** @brief 응답의 업무 결과 `_result` 가 다시 시도할 결과인지입니다(`OnlineResultRetry`). 결과 칸이 없는 응답은 늘 끝난 결과입니다. */
-    template <typename TReply>
-    [[nodiscard]] constexpr bool isOnlineReplyRetryable( const TReply& reply )
+    /** @brief 응답 형식의 업무 결과 칸을 읽습니다. */
+    struct OnlineReplyUtil
     {
-        if constexpr ( OnlineReplyHasResult<TReply>::value )
+        /** @brief 응답의 업무 결과 `_result` 가 다시 시도할 결과인지입니다(`OnlineResultRetry`). 결과 칸이 없는 응답은 늘 끝난 결과입니다. */
+        template <typename TReply>
+        [[nodiscard]] static constexpr bool isRetryable( const TReply& reply )
         {
-            return OnlineResultRetry<decltype( reply._result )>::isRetryable( reply._result );
+            if constexpr ( OnlineReplyHasResult<TReply>::value )
+            {
+                return OnlineResultRetry<decltype( reply._result )>::isRetryable( reply._result );
+            }
+            else
+            {
+                (void)reply;
+                return false;
+            }
         }
-        else
-        {
-            (void)reply;
-            return false;
-        }
-    }
+    };
 
     /** @brief 메서드 하나의 끝난 호출입니다. @p TReply 는 메서드 서술자의 응답 타입입니다. 원격 클라이언트(`OnlineProtocolClient`)와 같은 프로세스의 호출(`EconomyService::submitCall`)이 같은 모양으로 받습니다. */
     template <typename TReply>
@@ -303,7 +310,7 @@ namespace sw
                 return true;
         }
         /** @brief 같은 멱등 키로 다시 시도할 결과인지입니다. 공통 범주(`OnlineError::isRetryable`)이거나, 오류 없이 받은 응답의 업무 결과가 다시 시도할 결과(`OnlineResultRetry`, 스토어 대기)입니다. */
-        [[nodiscard]] bool isRetryable() const { return OnlineError::isRetryable( _errorCode ) || ( _errorCode == OnlineError::kOk && isOnlineReplyRetryable( _reply ) ); }
+        [[nodiscard]] bool isRetryable() const { return OnlineError::isRetryable( _errorCode ) || ( _errorCode == OnlineError::kOk && OnlineReplyUtil::isRetryable( _reply ) ); }
     };
 
     /**
@@ -322,7 +329,7 @@ namespace sw
             , _errorCode{ OnlineError::kOk }
         {
         }
-        constexpr OnlineServiceResult( TResult result ) // NOLINT(google-explicit-constructor): 저장 함수가 업무 결과를 그대로 돌려주는 자리다
+        constexpr OnlineServiceResult( TResult result ) // NOLINT(misc-explicit-constructor): 저장 함수가 업무 결과를 그대로 돌려주는 자리다
             : _result{ result }
             , _errorCode{ OnlineError::kOk }
         {
@@ -333,6 +340,12 @@ namespace sw
             OnlineServiceResult serviceResult;
             serviceResult._errorCode = errorCode;
             return serviceResult;
+        }
+
+        /** @brief 응답의 공통 범주가 실패면 그 범주, 아니면 업무 결과 @p result 입니다. 클라이언트 모델이 응답을 적을 때 씁니다. */
+        [[nodiscard]] static constexpr OnlineServiceResult fromReply( uint16 errorCode, TResult result )
+        {
+            return errorCode != OnlineError::kOk ? fail( errorCode ) : OnlineServiceResult{ result };
         }
 
         [[nodiscard]] bool isFailed() const { return _errorCode != OnlineError::kOk; }
@@ -349,10 +362,7 @@ namespace sw
         uint64                       _requestTag{ 0 };
         OnlineServiceResult<TResult> _result{};
     };
-} // namespace sw
 
-namespace sw
-{
     struct OnlineProtocolConstant
     {
         static constexpr uint32 kBaseVersion      = 0; ///< 이 테이블, Hello 본문, 알림 프레임 형식의 버전. 온라인 스키마 해시에 섞인다. 키트 메시지의 배치는 타입 해시가, 메서드 번호는 메서드 테이블의 이름 순서가 잡으므로, 둘 다 그대로이고 뜻만 바뀐 변경일 때 이 버전을 올린다

@@ -1,16 +1,15 @@
 #include "pch.h"
 
-#include "Editor/Common/GUI/Theme/EditorComponentIconRow.h"
+#include "Editor/Common/GUI/Theme/Model/EditorComponentIconRow.h"
 
-#include "Core/Container/unordered_map.h"
 #include "Core/String/StringUtil.h"
 
 #include "Editor/Common/Config/EditorComponentIconTable.h"
 #include "Editor/Common/Config/EditorDefaultAssets.h"
 #include "Editor/Common/Config/EditorIconGlyphTable.h"
 #include "Editor/Common/Config/EditorThemeConfig.h"
+#include "Editor/Common/Widgets/Model/EditorWidgetStateSubsystem.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
-#include "Editor/Common/Workspace/Layout/EditorStateSubsystem.h"
 
 #include "Engine/World/Object/Component/Component.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
@@ -22,31 +21,14 @@ namespace sw::editor
 {
     namespace
     {
-        struct EditorComponentIconInternal
+        struct EditorComponentIconRowInternal
         {
-            /** @brief 타입 하나의 아이콘 이름 · 색 키입니다. 글리프 · 색 값은 담지 않는다 — 글꼴을 다시 세우면 표를 다시 읽고, 테마를 바꾸면 색이 바뀐다. */
-            struct NamedRow
+            static EditorComponentIconName makeRow( string_view iconName, string_view colorName, bool bBillboard )
             {
-                hashed_string _iconName;
-                hashed_string _colorKey;
-                bool          _bBillboard{ false };
-            };
-
-            /** @brief 타입 → 줄 캐시입니다. 뷰포트 빌보드가 프레임마다 모든 컴포넌트를 묻는다(오브젝트 8000 개면 메타 조회가 수백만 번). 타입 테이블 세대가 바뀌면 비운다. */
-            struct RowCache
-            {
-                unordered_map<const TypeInfo*, NamedRow> _mapRow;
-                NamedRow                                 _objectRow; ///< 빌보드 컴포넌트가 없는 오브젝트 줄 — 계층 패널이 줄마다 묻는다(색 키를 줄마다 이어 붙이지 않게)
-                bool                                     _bObjectRow{ false };
-                uint32                                   _generation{ constant::invalid_index::kUint32 };
-            };
-
-            static NamedRow makeRow( string_view iconName, string_view colorName, bool bBillboard )
-            {
-                return NamedRow{ hashed_string{ iconName }, hashed_string{ string_view{ EditorComponentIconTable::makeColorKey( colorName ) } }, bBillboard };
+                return EditorComponentIconName{ hashed_string{ iconName }, hashed_string{ string_view{ EditorComponentIconTable::makeColorKey( colorName ) } }, bBillboard };
             }
 
-            static NamedRow findRowUncached( const TypeInfo* pType )
+            static EditorComponentIconName findRowUncached( const TypeInfo* pType )
             {
                 const EditorComponentIconTable& iconTable = EditorIconGlyphTable::getComponentIconTable();
                 for ( const TypeInfo* pCurrent : pType != nullptr ? pType->getTypeChain() : TypeChain{} )
@@ -66,10 +48,10 @@ namespace sw::editor
             }
 
             /** @brief 지금 타입 테이블 세대의 캐시입니다. 모듈 언로드 · 리로드면 같은 주소에 다른 타입이 올 수 있다 — 세대가 바뀌면 비운다. */
-            static RowCache& validCache()
+            static EditorComponentIconCache& getValidCache()
             {
-                RowCache&    cache      = getEditorState<RowCache>();
-                const uint32 generation = editor::getSubsystem<TypeRegistry>().getGeneration();
+                EditorComponentIconCache& cache      = getInEditorScope<EditorWidgetStateSubsystem>().getComponentIconCache();
+                const uint32              generation = editor::getSubsystem<TypeRegistry>().getGeneration();
                 if ( cache._generation != generation )
                 {
                     if ( cache._generation != constant::invalid_index::kUint32 ) // 처음은 기동이 봤다(`ImGuiEditor::initializeEditorScope`)
@@ -94,7 +76,7 @@ namespace sw::editor
                 return bIcon && bColor;
             }
 
-            static EditorComponentIconRow resolve( const NamedRow& row )
+            static EditorComponentIconRow resolve( const EditorComponentIconName& row )
             {
                 return EditorComponentIconRow{ EditorIconGlyphTable::findPublishedGlyph( row._iconName ), getInEditorScope<EditorThemeSubsystem>().findColor( row._colorKey ), row._bBillboard };
             }
@@ -103,7 +85,7 @@ namespace sw::editor
 
     bool EditorComponentIconRow::validateNames()
     {
-        using Internal                            = EditorComponentIconInternal;
+        using Internal                            = EditorComponentIconRowInternal;
         const EditorComponentIconTable& iconTable = EditorIconGlyphTable::getComponentIconTable();
         bool                            bValid    = Internal::validateRowNames( "The default component row", iconTable._defaultIcon, iconTable._neutralColor );
         bValid                                    = Internal::validateRowNames( "The object row", iconTable._objectIcon, iconTable._neutralColor ) && bValid;
@@ -127,12 +109,12 @@ namespace sw::editor
     EditorComponentIconRow EditorComponentIconRow::findRow( const TypeInfo* pType )
     {
         if ( pType == nullptr )
-            return EditorComponentIconInternal::resolve( EditorComponentIconInternal::findRowUncached( pType ) );
-        EditorComponentIconInternal::RowCache& cache = EditorComponentIconInternal::validCache();
-        auto                                   iter  = cache._mapRow.find( pType );
+            return EditorComponentIconRowInternal::resolve( EditorComponentIconRowInternal::findRowUncached( pType ) );
+        EditorComponentIconCache& cache = EditorComponentIconRowInternal::getValidCache();
+        auto                      iter  = cache._mapRow.find( pType );
         if ( iter == cache._mapRow.end() )
-            iter = cache._mapRow.emplace( pType, EditorComponentIconInternal::findRowUncached( pType ) ).first;
-        return EditorComponentIconInternal::resolve( iter->second );
+            iter = cache._mapRow.emplace( pType, EditorComponentIconRowInternal::findRowUncached( pType ) ).first;
+        return EditorComponentIconRowInternal::resolve( iter->second );
     }
 
     EditorComponentIconRow EditorComponentIconRow::findObjectRow( const GameObject& object )
@@ -145,14 +127,14 @@ namespace sw::editor
             if ( row._bBillboard )
                 return row;
         }
-        EditorComponentIconInternal::RowCache& cache = EditorComponentIconInternal::validCache();
+        EditorComponentIconCache& cache = EditorComponentIconRowInternal::getValidCache();
         if ( cache._bObjectRow == false )
         {
             const EditorComponentIconTable& iconTable = EditorIconGlyphTable::getComponentIconTable();
-            cache._objectRow                          = EditorComponentIconInternal::makeRow( iconTable._objectIcon, iconTable._neutralColor, false );
+            cache._objectRow                          = EditorComponentIconRowInternal::makeRow( iconTable._objectIcon, iconTable._neutralColor, false );
             cache._bObjectRow                         = true;
         }
-        return EditorComponentIconInternal::resolve( cache._objectRow );
+        return EditorComponentIconRowInternal::resolve( cache._objectRow );
     }
 
     uint32 EditorComponentIconRow::decodeGlyph( const utf8* pGlyph )

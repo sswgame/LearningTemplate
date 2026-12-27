@@ -23,7 +23,6 @@
 #include "Engine/Rendering/Renderer/Graph/RenderGraphImportedResourceTable.h"
 
 #include <algorithm>
-#include <atomic>
 
 namespace sw
 {
@@ -42,7 +41,7 @@ namespace sw
          * @brief 패스 하나를 열린 리스트 @p pCmdList 에 기록합니다(열고 닫지 않는다). 직렬 · 병렬 · 큐 실행이 모두 이 한 함수로 패스 문맥을 만든다. @p listAccess 는 이번 계획의 접근이다.
          * @param pfnPassBarrier 패스 앞에 부른다(`RenderGraph::setPassBarrier` — 장벽 누락 찾기, 배포는 nullptr).
          */
-        void recordPassBody( RenderGraphNode& node, const vector<RenderGraphResourceAccess>& listAccess, IRHICommandList* pCmdList, RenderGraph::PassBarrierFn pfnPassBarrier )
+        void recordPassBody( RenderGraphNode& node, const vector<RenderGraphResourceAccess>& listAccess, IRHICommandList* pCmdList, RenderGraph::PassBarrierFunction pfnPassBarrier )
         {
             if ( pfnPassBarrier != nullptr && pCmdList != nullptr )
                 pfnPassBarrier( *pCmdList );
@@ -171,14 +170,14 @@ namespace sw
                 while ( queueReady.empty() == false )
                 {
                     const size_t           levelSize = queueReady.size();
-                    vector<hashed_string>& level     = outListLevel.emplace_back();
-                    level.reserve( levelSize );
+                    vector<hashed_string>& listLevel = outListLevel.emplace_back();
+                    listLevel.reserve( levelSize );
 
                     for ( size_t levelSlot = 0; levelSlot < levelSize; ++levelSlot )
                     {
                         const size_t nodeIndex = queueReady.front();
                         queueReady.pop_front();
-                        level.push_back( listNode[nodeIndex]._name );
+                        listLevel.push_back( listNode[nodeIndex]._name );
 
                         for ( size_t consumerIndex : graph._listAdjacent[nodeIndex] )
                         {
@@ -215,14 +214,11 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief `executeParallel` 이 기록하는 레벨의 패스와 그것을 기록할 리스트입니다(몸통이 묶인 노드만). 리스트는 노드가 가지고 있는 것을 빌립니다(소유하지 않습니다).
      * @details 태스크는 이 엔트리의 메서드에 묶인다(`record`). 메서드 델리게이트는 포인터 둘이라 힙도 노드 팽창도 없다.
-     *          주의: `MakeTaskArgs` 로 인자를 실으면 패스마다 프레임마다 힙 할당이 생기고, 인자를 노드 안에 인라인으로 넣으면 노드가 두 배로
+     *          주의: `TaskArgs::make` 로 인자를 실으면 패스마다 프레임마다 힙 할당이 생기고, 인자를 노드 안에 인라인으로 넣으면 노드가 두 배로
      *          부풀어 렌더 그래프 기록이 122µs 에서 196µs 로 느려진다.
      *          엔트리 목록은 태스크를 넣기 전에 모두 채우므로 기록 중에 옮겨지지 않는다.
      */
@@ -232,18 +228,18 @@ namespace sw
         IRHICommandList*                         _pPassCommandList{ nullptr };
         const vector<RenderGraphResourceAccess>* _pListAccess{ nullptr }; ///< 이번 계획의 접근
         /// @brief 렌더 스레드가 이미 열고 레벨 배리어를 기록한 리스트인지 나타냅니다(레벨의 첫 엔트리입니다).
-        bool                       _bAlreadyBegun{ false };
-        RHIClosedCommandList       _closed{};                  ///< 기록을 닫은 값(기록하지 못했으면 빈 값)
-        RenderGraph::PassBarrierFn _pfnPassBarrier{ nullptr }; ///< 패스 앞에 부른다(`RenderGraph::setPassBarrier`)
-        optional<Duration>*        _pRecordCost{ nullptr };    ///< 이 패스의 지난 기록 시간 칸 — 목록은 `prepareParallelCommandLists` 가 크기를 맞춰 기록 중에 옮겨지지 않는다
-        const IClock*              _pClock{ nullptr };         ///< 기록 시간을 재는 시계
+        bool                             _bAlreadyBegun{ false };
+        RHIClosedCommandList             _closed{};                            ///< 기록을 닫은 값(기록하지 못했으면 빈 값)
+        RenderGraph::PassBarrierFunction _pfnPassBarrier{ nullptr };           ///< 패스 앞에 부른다(`RenderGraph::setPassBarrier`)
+        optional<Duration>*              _pRecordCost{ nullptr };              ///< 이 패스의 지난 기록 시간 칸 — 목록은 `prepareParallelCommandLists` 가 크기를 맞춰 기록 중에 옮겨지지 않는다
+        ClockReference                   _clock{ ClockReference::realTime() }; ///< 기록 시간을 재는 시계
 
         /** @brief 열린 리스트 @p cmdList 에 패스 몸통을 기록하고 걸린 시간을 적습니다. */
         void recordBody( IRHICommandList& cmdList ) const
         {
-            const MonotonicNanoseconds start = _pClock->now();
+            const MonotonicNanoseconds start = _clock.now();
             recordPassBody( *_pNode, *_pListAccess, &cmdList, _pfnPassBarrier );
-            *_pRecordCost = _pClock->now() - start;
+            *_pRecordCost = _clock.now() - start;
         }
 
         /** @brief 병렬 레벨의 패스를 제 리스트에 기록해 닫습니다(태스크 몸통). */
@@ -256,10 +252,7 @@ namespace sw
             _closed = _pPassCommandList->closeCommandList();
         }
     };
-} // namespace sw
 
-namespace sw
-{
     struct RenderGraph::ParallelScratch
     {
         vector<ParallelPassEntry> _listPassEntry;
@@ -267,7 +260,7 @@ namespace sw
         vector<unique_ptr<IRHICommandList>> _listNodeCommandList;
         /// @brief 노드 인덱스마다 `executeParallel` 이 마지막으로 잰 몸통 기록 시간입니다(아직 안 잰 패스는 빈 값). 추가 뷰의 `execute` 는 적지 않는다 — 주 시점의 판정이 흐려진다.
         vector<optional<Duration>> _listNodeRecordCost;
-        const IClock*              _pClock{ nullptr }; ///< 이번 실행이 기록 시간을 재는 시계
+        ClockReference             _clock{ ClockReference::realTime() }; ///< 이번 실행이 기록 시간을 재는 시계
         /// @brief 마지막 레벨이 병렬이라 이어 기록하던 리스트가 없을 때, 들인 자원을 되돌리는 전이를 기록하는 리스트입니다.
         unique_ptr<IRHICommandList> _pReturnCommandList;
         /// @brief 리스트를 만든 디바이스입니다. 다른 디바이스가 오면 먼저 해제합니다(백엔드 교체).
@@ -300,9 +293,7 @@ namespace sw
 
     struct RenderGraph::QueueState
     {
-        /// @brief `executeOnQueues` 가 묶음마다 받는 비동기 컴퓨트 신호입니다. 실행마다 다시 채우고 용량이 남는다.
-        vector<RHIQueueSyncPoint> _listBatchPoint;
-        /// @brief 이번 조인(`joinSyncPoints`)이 기다릴 신호입니다.
+        /// @brief 이번 조인(`joinSyncPoints`)이 기다릴 신호입니다. `executeOnQueues` 가 낸 묶음의 신호이거나 남겨 둔 신호(`joinPendingAsync`)다.
         vector<RHIQueueSyncPoint> _listJoinPoint;
         /// @brief 조인하지 않고 남긴 묶음의 신호 · 접근 · 미뤄 둔 되돌림 전이입니다(`joinPendingAsync` 가 비운다).
         vector<RHIQueueSyncPoint>         _listPendingPoint;
@@ -425,6 +416,20 @@ namespace sw
             return false;
         }
 
+        /** @brief 접근 목록 둘이 같은 자원을 하나라도 선언하면 true 입니다(접근이 같은 읽기여도). */
+        bool hasSharedResource( const vector<RenderGraphResourceAccess>& listFirst, const vector<RenderGraphResourceAccess>& listSecond )
+        {
+            for ( const RenderGraphResourceAccess& first : listFirst )
+            {
+                for ( const RenderGraphResourceAccess& second : listSecond )
+                {
+                    if ( first._resource == second._resource )
+                        return true;
+                }
+            }
+            return false;
+        }
+
         /** @brief 접근 하나가 버퍼 · 텍스처를 옮길 상태입니다. 그 자원 종류에 뜻이 없는 접근은 깃발이 꺼져 있다(렌더 타깃은 버퍼에 없고 복사 · 간접 인자는 텍스처에 없다). optional 은 constexpr 표에 못 담는다. */
         struct RenderGraphAccessStateRow
         {
@@ -434,7 +439,7 @@ namespace sw
             uint8           _bTexture : 1; ///< 텍스처에 뜻이 있는 접근이다
         };
 
-        constexpr auto kArrAccessStateRow = makeKeyedEnumTable<RenderGraphAccess, RenderGraphAccessStateRow>( {
+        constexpr auto kArrAccessStateRow = EnumArray<RenderGraphAccess, RenderGraphAccessStateRow>::makeKeyed( {
             {         RenderGraphAccess::ShaderRead,   { RHIBufferState::ShaderResource, RHITextureState::ShaderResource, 1, 1 }},
             {    RenderGraphAccess::UnorderedAccess, { RHIBufferState::UnorderedAccess, RHITextureState::UnorderedAccess, 1, 1 }},
             {RenderGraphAccess::UnorderedAccessRead, { RHIBufferState::UnorderedAccess, RHITextureState::UnorderedAccess, 1, 1 }},
@@ -582,7 +587,7 @@ namespace sw
      * @brief 그래프에 새 패스 노드를 등록합니다.
      */
     bool RenderGraph::addPass( hashed_string passName, vector<hashed_string> listInput, vector<hashed_string> listOutput,
-                               RenderGraphPassExecuteFn execute, RHIQueueKind queue )
+                               RenderGraphPassExecuteFunction execute, RHIQueueKind queue )
     {
         // 이름은 패스의 키다(실행 순서, 레벨, 이름에서 노드를 찾는 테이블). 같은 이름을 받으면 그 테이블이 뒤의 것으로 덮여 한 패스는 두 번,
         // 다른 하나는 한 번도 돌지 않고, 병렬 기록에서는 두 작업 스레드가 같은 커맨드 리스트에 쓴다. 그래서 거절한다.
@@ -615,7 +620,7 @@ namespace sw
         return true;
     }
 
-    bool RenderGraph::addPass( hashed_string passName, vector<RenderGraphResourceAccess> listAccess, RenderGraphPassExecuteFn execute, RHIQueueKind queue, uint32 payload )
+    bool RenderGraph::addPass( hashed_string passName, vector<RenderGraphResourceAccess> listAccess, RenderGraphPassExecuteFunction execute, RHIQueueKind queue, uint32 payload )
     {
         for ( size_t index = 0; index < listAccess.size(); ++index )
         {
@@ -805,7 +810,7 @@ namespace sw
                 {
                     const unordered_map<hashed_string, RenderGraphAccess>& mapAccess = listSubLevelAccess[subLevel];
                     const bool                                             bConflict = ContainerUtil::containsIf( pass._listAccess, [&mapAccess]( const RenderGraphResourceAccess& access )
-                                                                {
+                    {
                         const auto it = mapAccess.find( access._resource );
                         return it != mapAccess.end() && ( it->second != access._access || isRenderGraphWriteAccess( access._access ) );
                     } );
@@ -857,6 +862,10 @@ namespace sw
         }
         if ( selectPlan( _listScratchRegisteredState ) == false )
             addPlan( _listScratchRegisteredState, {} );
+        // 계획은 패스 상태로만 다시 쓴다 — 같은 패스가 도는 프레임도 그래프 뒤의 읽기는 다를 수 있어(입자 라이트) 큐 계획만 다시 짠다.
+        Plan& plan = _listPlan[_activePlanIndex];
+        if ( plan._listReadAfterGraph != _listReadAfterGraph )
+            computeQueuePlan( plan );
     }
 
     void RenderGraph::clearLevelBarriers()
@@ -869,7 +878,7 @@ namespace sw
     {
         // 직렬 경로도 병렬과 같은 배리어 추론을 쓴다. 상태만 기록하고 배리어를 내지 않으면 전이가 패스 콜백 안 여기저기에서 즉흥적으로 일어난다.
         clearLevelBarriers();
-        appendPassBarriers( context, node, listAccess );
+        appendPassBarriers( context, listAccess );
         issueBarriers( pList );
         // 패스 문맥은 병렬 실행과 같은 함수가 만든다(`recordPassBody`) — 리스트를 빠뜨린 사본을 두지 않는다.
         if ( node._execute.isBound() == false )
@@ -885,7 +894,7 @@ namespace sw
         {
             const optional<RenderGraphAccess> lastAccess = context.findAccess( imported._resource );
             if ( lastAccess.has_value() && *lastAccess != imported._access )
-                requestBarrier( context, imported, RHIQueueKind::Graphics );
+                requestBarrier( context, imported );
         }
     }
 
@@ -999,70 +1008,70 @@ namespace sw
     void RenderGraph::computeQueuePlan( Plan& plan ) const
     {
         plan._listQueueStep.clear();
-        plan._listFinalJoinBatch.clear();
-        plan._asyncBatchCount = 0;
+        plan._listReadAfterGraph = _listReadAfterGraph;
+        plan._bAsyncBatch        = 0;
 
-        // 계획의 도는 패스만 본다 — 빠진 패스가 간선을 가졌다고 조인하면 겹칠 컴퓨트를 앞에서 기다린다.
-        vector<vector<RenderGraphResourceAccess>> listBatchAccess;
-        vector<uint8>                             listBatchJoined;
+        // 계획의 도는 패스만 본다(레벨을 편 차례) — 빠진 패스가 간선을 가졌다고 그래픽스로 돌리면 겹칠 컴퓨트를 잃는다.
+        vector<const PlanPass*> listPass;
         for ( const vector<PlanPass>& listLevelPass : plan._listLevel )
         {
             for ( const PlanPass& pass : listLevelPass )
             {
-                // 능력이 없으면 선언과 상관없이 그래픽스로 계획한다 — 같은 순서로 돌 뿐 결과는 같다.
-                const bool bAsync         = _bAsyncComputeSupported && _listNode[pass._nodeIndex]._queue == RHIQueueKind::AsyncCompute;
-                const bool bPreviousAsync = plan._listQueueStep.empty() == false && plan._listQueueStep.back()._queue == RHIQueueKind::AsyncCompute;
-
-                RenderGraphQueueStep step;
-                step._queue = bAsync ? RHIQueueKind::AsyncCompute : RHIQueueKind::Graphics;
-                if ( bAsync )
-                {
-                    // 이어진 비동기 패스는 한 묶음(컴퓨트 리스트 하나)이다. 앞 패스가 그래픽스였으면 여기서 포크한다.
-                    if ( bPreviousAsync == false )
-                    {
-                        step._bBeginsBatch = 1;
-                        ++plan._asyncBatchCount;
-                        listBatchAccess.emplace_back();
-                        listBatchJoined.push_back( 0 );
-                    }
-                    step._batch = plan._asyncBatchCount - 1;
-                    listBatchAccess.back().insert( listBatchAccess.back().end(), pass._listAccess.begin(), pass._listAccess.end() );
-                }
-                else
-                {
-                    if ( bPreviousAsync )
-                        plan._listQueueStep.back()._bEndsBatch = 1;
-                    for ( uint32 batch = 0; batch < plan._asyncBatchCount; ++batch )
-                    {
-                        if ( listBatchJoined[batch] != 0 || hasAccessHazard( listBatchAccess[batch], pass._listAccess ) == false )
-                            continue;
-                        step._listJoinBatch.push_back( batch );
-                        listBatchJoined[batch] = 1;
-                    }
-                }
-                plan._listQueueStep.push_back( std::move( step ) );
+                listPass.push_back( &pass );
             }
         }
-        if ( plan._listQueueStep.empty() == false && plan._listQueueStep.back()._queue == RHIQueueKind::AsyncCompute )
-            plan._listQueueStep.back()._bEndsBatch = 1;
-        // 그래프 안의 누구도 읽지 않는 묶음이다 — 그래프 끝이나 결과를 처음 읽는 쪽에서 조인한다(`RenderGraphFinalJoin`).
-        for ( uint32 batch = 0; batch < plan._asyncBatchCount; ++batch )
+        const size_t passCount = listPass.size();
+        plan._listQueueStep.resize( passCount );
+        // 능력이 없으면 선언과 상관없이 그래픽스로 계획한다 — 같은 순서로 돌 뿐 결과는 같다.
+        if ( _bAsyncComputeSupported == false )
+            return;
+        for ( size_t passIndex = 0; passIndex < passCount; ++passIndex )
         {
-            if ( listBatchJoined[batch] == 0 )
-                plan._listFinalJoinBatch.push_back( batch );
+            if ( _listNode[listPass[passIndex]->_nodeIndex]._queue == RHIQueueKind::AsyncCompute )
+                plan._listQueueStep[passIndex]._queue = RHIQueueKind::AsyncCompute;
         }
-    }
 
-    const vector<RenderGraphQueueStep>& RenderGraph::getQueueSteps() const
-    {
-        static const vector<RenderGraphQueueStep> kEmpty;
-        return _listPlan.empty() ? kEmpty : _listPlan[0]._listQueueStep;
-    }
-
-    const vector<uint32>& RenderGraph::getFinalJoinBatches() const
-    {
-        static const vector<uint32> kEmpty;
-        return _listPlan.empty() ? kEmpty : _listPlan[0]._listFinalJoinBatch;
+        // 뒤의 그래픽스 패스와 같은 자원을 선언한 비동기 패스는 그래픽스로 내린다(`RenderGraphQueueStep`). 내린 패스가 다시 앞의 비동기 패스와 자원을 나눌 수 있어 바뀌지 않을 때까지 돈다.
+        // 같은 읽기여도 내린다 — 그 자원의 전이가 컴퓨트 리스트에만 기록되면 그래프 끝에서 포크하는 컴퓨트보다 먼저 도는 그래픽스 패스가 전이 앞에서 읽는다.
+        // 남은 비동기 패스는 어느 뒤 그래픽스 패스와도 자원을 나누지 않으므로 그래프의 그래픽스 일이 모두 끝난 뒤에 돌아도 결과가 같다.
+        bool bLowered = true;
+        while ( bLowered )
+        {
+            bLowered = false;
+            for ( size_t laterIndex = 0; laterIndex < passCount; ++laterIndex )
+            {
+                if ( plan._listQueueStep[laterIndex]._queue == RHIQueueKind::AsyncCompute )
+                    continue;
+                for ( size_t earlierIndex = 0; earlierIndex < laterIndex; ++earlierIndex )
+                {
+                    const bool bEarlierAsync = plan._listQueueStep[earlierIndex]._queue == RHIQueueKind::AsyncCompute;
+                    if ( bEarlierAsync && hasSharedResource( listPass[earlierIndex]->_listAccess, listPass[laterIndex]->_listAccess ) )
+                    {
+                        plan._listQueueStep[earlierIndex]._queue = RHIQueueKind::Graphics;
+                        bLowered                                 = true;
+                    }
+                }
+            }
+        }
+        // 묶음은 리스트 하나라 조인도 하나다 — 한 패스라도 그래프 직후에 읽히는 자원을 선언하면 포크하자마자 묶음 전체를 기다린다. 겹칠 일이 없으니 모두 그래픽스로 돌린다.
+        bool bImmediateJoin = false;
+        for ( size_t passIndex = 0; passIndex < passCount; ++passIndex )
+        {
+            if ( plan._listQueueStep[passIndex]._queue != RHIQueueKind::AsyncCompute )
+                continue;
+            plan._bAsyncBatch = 1;
+            for ( const RenderGraphResourceAccess& access : listPass[passIndex]->_listAccess )
+            {
+                bImmediateJoin = bImmediateJoin || VectorUtil::contains( _listReadAfterGraph, access._resource );
+            }
+        }
+        if ( bImmediateJoin == false )
+            return;
+        plan._bAsyncBatch = 0;
+        for ( RenderGraphQueueStep& step : plan._listQueueStep )
+        {
+            step._queue = RHIQueueKind::Graphics;
+        }
     }
 
     bool RenderGraph::hasPendingAsync() const
@@ -1146,59 +1155,49 @@ namespace sw
         if ( isCompiled() == false && compile() == false )
             return false;
         const Plan& plan = _listPlan[_activePlanIndex];
-        if ( plan._asyncBatchCount > 0 && pAsyncList == nullptr )
+        if ( plan._bAsyncBatch != 0 && pAsyncList == nullptr )
         {
-            SW_LOG_ERROR_ONCE_ID( "RenderGraph.AsyncListMissing", "executeOnQueues: %# async compute batch(es) planned but no async command list was given - nothing recorded", plan._asyncBatchCount );
+            SW_LOG_ERROR_ONCE_ID( "RenderGraph.AsyncListMissing", "executeOnQueues: 비동기 컴퓨트 묶음을 계획했는데 비동기 커맨드 리스트를 받지 못했다 - 아무것도 기록하지 않는다" );
             return false;
         }
 
-        vector<RHIQueueSyncPoint>& listBatchPoint = state._listBatchPoint;
-        listBatchPoint.assign( plan._asyncBatchCount, RHIQueueSyncPoint{} );
-        // 신호가 있는 묶음만 기다린다(제출이 실패한 묶음의 지점은 비어 있다) — 기다릴 것이 없으면 그래픽스 리스트를 자르지 않는다.
-        const auto collectJoinPoints = [&state, &listBatchPoint]( const vector<uint32>& listBatch )
-        {
-            state._listJoinPoint.clear();
-            for ( uint32 batch : listBatch )
-            {
-                if ( listBatchPoint[batch].isValid() )
-                    state._listJoinPoint.push_back( listBatchPoint[batch] );
-            }
-            return state._listJoinPoint.empty() == false;
-        };
-
         // 큐 계획은 고른 계획의 도는 패스로 짠 것이라(`computeQueuePlan`) 레벨을 편 차례가 곧 걸음 번호다.
+        // 비동기 패스는 컴퓨트 리스트 하나에 이어 기록한다 — 리스트는 처음 도는 비동기 패스에서 열고 마지막 패스 뒤에 한 번 낸다.
+        bool   bAsyncOpen = false;
         size_t orderIndex = 0;
         for ( const vector<PlanPass>& listLevelPass : plan._listLevel )
         {
             for ( const PlanPass& pass : listLevelPass )
             {
-                const RenderGraphQueueStep& step   = plan._listQueueStep[orderIndex++];
-                const bool                  bAsync = step._queue == RHIQueueKind::AsyncCompute;
-                if ( bAsync == false && collectJoinPoints( step._listJoinBatch ) )
-                    joinSyncPoints( device, graphicsList );
-                if ( step._bBeginsBatch != 0 )
+                const bool bAsync = plan._listQueueStep[orderIndex++]._queue == RHIQueueKind::AsyncCompute;
+                if ( bAsync && bAsyncOpen == false )
                 {
                     pAsyncList->beginCommandList();
                     notifyQueueBoundary( *pAsyncList, RenderGraphQueueBoundary::ComputeBegin );
+                    bAsyncOpen = true;
                 }
-
                 recordPassSerial( context, _listNode[pass._nodeIndex], pass._listAccess, bAsync ? pAsyncList : &graphicsList );
-
-                if ( step._bEndsBatch == 0 )
-                    continue;
-                SW_PROFILE_SCOPE( "RT.Graph.asyncFork" );
-                notifyQueueBoundary( *pAsyncList, RenderGraphQueueBoundary::ComputeEnd );
-                RHIClosedCommandList closedBatch = pAsyncList->closeCommandList();
-                // 포크 지점 — 묶음은 여기까지의 그래픽스 일 뒤에 시작한다. 신호는 큐에 넘긴 일에만 걸리므로 리스트를 잘라 먼저 넘긴다.
-                notifyQueueBoundary( graphicsList, RenderGraphQueueBoundary::GraphicsStop );
-                device.executeCommandList( graphicsList.closeCommandList() );
-                graphicsList.beginCommandList();
-                listBatchPoint[step._batch] = device.submitAsyncCompute( std::move( closedBatch ) );
-                notifyQueueBoundary( graphicsList, RenderGraphQueueBoundary::GraphicsResume );
             }
         }
 
-        const bool bHasFinalJoin = collectJoinPoints( plan._listFinalJoinBatch );
+        // 신호가 있을 때만 기다린다(제출이 실패한 묶음의 지점은 비어 있다) — 기다릴 것이 없으면 조인하지 않는다.
+        state._listJoinPoint.clear();
+        if ( bAsyncOpen )
+        {
+            SW_PROFILE_SCOPE( "RT.Graph.asyncFork" );
+            notifyQueueBoundary( *pAsyncList, RenderGraphQueueBoundary::ComputeEnd );
+            RHIClosedCommandList closedBatch = pAsyncList->closeCommandList();
+            // 포크 지점 — 묶음은 이 그래프의 그래픽스 일이 모두 큐에 나간 뒤에 시작한다. 신호는 큐에 넘긴 일에만 걸리므로 리스트를 잘라 먼저 넘긴다.
+            notifyQueueBoundary( graphicsList, RenderGraphQueueBoundary::GraphicsStop );
+            device.executeCommandList( graphicsList.closeCommandList() );
+            graphicsList.beginCommandList();
+            const RHIQueueSyncPoint batchPoint = device.submitAsyncCompute( std::move( closedBatch ) );
+            notifyQueueBoundary( graphicsList, RenderGraphQueueBoundary::GraphicsResume );
+            if ( batchPoint.isValid() )
+                state._listJoinPoint.push_back( batchPoint );
+        }
+
+        const bool bHasFinalJoin = state._listJoinPoint.empty() == false;
         bool       bDeferJoin    = bHasFinalJoin && finalJoin == RenderGraphFinalJoin::Deferred;
         if ( bDeferJoin )
         {
@@ -1221,8 +1220,7 @@ namespace sw
             {
                 for ( const PlanPass& pass : listLevelPass )
                 {
-                    const RenderGraphQueueStep& step = plan._listQueueStep[stepIndex++];
-                    if ( step._queue == RHIQueueKind::AsyncCompute && VectorUtil::contains( plan._listFinalJoinBatch, step._batch ) )
+                    if ( plan._listQueueStep[stepIndex++]._queue == RHIQueueKind::AsyncCompute )
                         state._listPendingAccess.insert( state._listPendingAccess.end(), pass._listAccess.begin(), pass._listAccess.end() );
                 }
             }
@@ -1270,7 +1268,7 @@ namespace sw
         if ( isCompiled() == false && compile() == false )
             return false;
 
-        _pParallelScratch->_pClock = pClock != nullptr ? pClock : &SystemMonotonicClock::get();
+        _pParallelScratch->_clock = pClock != nullptr ? ClockReference{ *pClock } : ClockReference::realTime();
         beginExecution( context );
         if ( prepareParallelCommandLists( device ) == false )
             return false;
@@ -1291,7 +1289,7 @@ namespace sw
         // 14 패스에서 그래프 400 µs 중 300 µs. 같은 리스트 안의 기록 순서와 레벨마다의 배리어가 레벨 순서를 지키므로 GPU 순서는 그대로다. 병렬이 고정
         // 비용보다 많이 줄이는 레벨(`ParallelScratch::isWorthRecordingInParallel`)만 병렬로 기록하고, 그 앞에서 이어 기록하던 리스트를 먼저 제출한다.
         IRHICommandList* pSerialList      = nullptr;
-        auto             submitSerialList = [&device, &pSerialList]()
+        auto             submitSerialList = [&device, &pSerialList]
         {
             if ( pSerialList == nullptr )
                 return;
@@ -1308,22 +1306,23 @@ namespace sw
         size_t parallelPassCount  = 0;
         size_t serialPassCount    = 0;
         size_t maxLevelWidth      = 0;
-        for ( const vector<PlanPass>& level : _listPlan[_activePlanIndex]._listLevel )
+        for ( const vector<PlanPass>& listLevel : _listPlan[_activePlanIndex]._listLevel )
         {
-            const bool bJoinAsync = ContainerUtil::containsIf( level, [this]( const PlanPass& pass )
+            const bool bJoinAsync = ContainerUtil::containsIf( listLevel, [this]( const PlanPass& pass )
             { return needsAsyncJoin( pass ); } );
-            collectLevelPasses( context, level );
+            collectLevelPasses( context, listLevel );
             const vector<ParallelPassEntry>& listPassEntry   = _pParallelScratch->_listPassEntry;
             const bool                       bRecordSerially = bParallelRecording == false || _pParallelScratch->isWorthRecordingInParallel() == false;
             // 이어 기록하는 동안 다른 패스의 리스트는 이 프레임에 쓰이지 않는다 — 첫 패스의 것을 연다.
-            const bool bOpenSerialList = pSerialList == nullptr && bRecordSerially && listPassEntry.empty() == false;
+            const bool bNoPass         = listPassEntry.empty();
+            const bool bOpenSerialList = pSerialList == nullptr && bRecordSerially && bNoPass == false;
             if ( bOpenSerialList )
                 openSerialList( listPassEntry[0]._pPassCommandList );
             // 열린 리스트를 넘기면 그 리스트를 잘라 내고 기다린 뒤 이어 쓴다(앞서 기록한 것이 먼저 큐에 가 대기는 그 뒤의 일에만 걸린다). 열린 것이 없을 때만
             // 앞 그래프가 제 리스트로 낸다 — 그 길은 배리어만 든 리스트가 큐에 하나 더 나간다.
             if ( bJoinAsync )
                 _pAsyncProducer->joinPendingAsync( pSerialList );
-            if ( listPassEntry.empty() )
+            if ( bNoPass )
                 continue;
             maxLevelWidth = MathUtil::max( maxLevelWidth, listPassEntry.size() );
             if ( bRecordSerially )
@@ -1385,9 +1384,9 @@ namespace sw
         // 모든 레벨의 커맨드 리스트를 기록과 제출 전에 마련한다. 만들 수 없으면 아무것도 내지 않고 이 프레임을 실패로 돌려준다.
         // 주의: 레벨을 돌며 만들다 실패했을 때 직렬 `execute` 로 넘어가면, 앞 레벨이 이미 기록과 제출을 마친 뒤라 그 패스들이 두 번 돌고
         // 직렬 경로는 커맨드 리스트 없이 기록한다(호출하는 쪽 `FrameRenderer` 가 병렬로 오기 전에 프레임 리스트를 닫아 제출했다).
-        for ( const vector<PlanPass>& level : _listPlan[_activePlanIndex]._listLevel )
+        for ( const vector<PlanPass>& listLevel : _listPlan[_activePlanIndex]._listLevel )
         {
-            for ( const PlanPass& pass : level )
+            for ( const PlanPass& pass : listLevel )
             {
                 const RenderGraphNode& node = _listNode[pass._nodeIndex];
                 if ( node._execute.isBound() == false )
@@ -1429,7 +1428,7 @@ namespace sw
         for ( const PlanPass& pass : listLevelPass )
         {
             RenderGraphNode& node = _listNode[pass._nodeIndex];
-            appendPassBarriers( context, node, pass._listAccess );
+            appendPassBarriers( context, pass._listAccess );
 
             if ( node._execute.isBound() == false )
                 continue;
@@ -1438,7 +1437,7 @@ namespace sw
             listPassEntry.push_back( ParallelPassEntry{ &node, scratch._listNodeCommandList[pass._nodeIndex].get(), &pass._listAccess } );
             listPassEntry.back()._pfnPassBarrier = _pfnPassBarrier;
             listPassEntry.back()._pRecordCost    = &scratch._listNodeRecordCost[pass._nodeIndex];
-            listPassEntry.back()._pClock         = scratch._pClock;
+            listPassEntry.back()._clock          = scratch._clock;
         }
     }
 
@@ -1464,7 +1463,7 @@ namespace sw
         device.setParallelRecording( true );
 
         // `parallelFor` 로 바꾸지 않는다 — 그 티켓은 Normal 큐로 가는데 렌더 스레드가 곧바로 기다리는 기록은 High 레인이어야 한다(아래). 스테이지는 이미 TaskSubsystem 의 것이다.
-        TaskStageHandle stage = taskManager.createStage( "RenderGraphLevel" );
+        TaskGroupHandle stage = taskManager.createTaskGroup( "RenderGraphLevel" );
         BLOCK( "Submit pass record tasks" )
         {
             TaskSubsystem::SubmitBatch batch{ taskManager }; // 레벨의 패스를 모두 넣은 뒤 한 번만 깨운다. 패스마다 깨우면 그 시그널이 기록 시간의 대부분이었다.
@@ -1488,7 +1487,7 @@ namespace sw
             }
         }
 
-        taskManager.joinStage( stage, "RenderGraph" ); // 프레임 안 합류는 Low 태스크를 돕지 않는다
+        taskManager.joinTaskGroup( stage, "RenderGraph" ); // 프레임 안 합류는 Low 태스크를 돕지 않는다
         device.setParallelRecording( false );
 
         for ( ParallelPassEntry& entry : listPassEntry )
@@ -1532,17 +1531,15 @@ namespace sw
         return string( out.c_str() );
     }
 
-    void RenderGraph::appendPassBarriers( RenderGraphExecutionContext& context, const RenderGraphNode& node, const vector<RenderGraphResourceAccess>& listAccess )
+    void RenderGraph::appendPassBarriers( RenderGraphExecutionContext& context, const vector<RenderGraphResourceAccess>& listAccess )
     {
-        // 비동기 컴퓨트를 받지 않는 그래프는 그 패스를 그래픽스로 계획한다(`computeQueuePlan`) — 전이도 그 큐의 것이다.
-        const RHIQueueKind queue = _bAsyncComputeSupported ? node._queue : RHIQueueKind::Graphics;
         for ( const RenderGraphResourceAccess& access : listAccess )
         {
-            requestBarrier( context, access, queue );
+            requestBarrier( context, access );
         }
     }
 
-    void RenderGraph::requestBarrier( RenderGraphExecutionContext& context, const RenderGraphResourceAccess& access, RHIQueueKind queue )
+    void RenderGraph::requestBarrier( RenderGraphExecutionContext& context, const RenderGraphResourceAccess& access )
     {
         // 같은 자원을 여러 패스가 요구하면 한 번만 낸다(SceneDepth 처럼 여러 패스가 읽는 자원이 레벨마다 읽기 전이를
         // 여러 번 받지 않게 한다).
@@ -1569,7 +1566,6 @@ namespace sw
         barrier._before      = before;
         barrier._access      = access._access;
         barrier._viewable    = access._viewable;
-        barrier._queue       = queue;
         barrier._bUAVBarrier = bUAVChain ? 1 : 0;
         _mapLevelBarrierIndex.emplace( access._resource, _listLevelBarrier.size() );
         _listLevelBarrier.push_back( barrier );
@@ -1704,6 +1700,7 @@ namespace sw
     void RenderGraph::clear()
     {
         _listImportedResource.clear();
+        _listReadAfterGraph.clear();
         releaseDeviceResources();
         _listNode.clear();
         resetCompiledState();

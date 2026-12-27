@@ -10,6 +10,7 @@
 #include "Engine/Rendering/Graphics/Material/MaterialCache.h"
 #include "Engine/Rendering/Graphics/Material/MaterialInstance.h"
 #include "Engine/Rendering/Graphics/Mesh/Mesh.h"
+#include "Engine/Rendering/Graphics/Mesh/MeshAssetFormat.h"
 #include "Engine/Rendering/Graphics/Mesh/PrimitiveMeshBuilder.h"
 #include "Engine/Rendering/Visual/2D/SpriteRenderUtil.h"
 #include "Engine/Rendering/Visual/MeshInstanceBatch.h"
@@ -20,7 +21,7 @@
 namespace sw
 {
     SpriteInstanceBatch::SpriteInstanceBatch()
-        : _materialLease{}
+        : _materialHandle{}
         , _batch{}
         , _pOwnerComponent{ nullptr }
         , _renderFlags{}
@@ -48,8 +49,8 @@ namespace sw
         // 빌린 값이 그 캐시에 반납하므로 씬의 에셋 매니저에서 빌린다.
         AssetManager* const pAssetManager = manager.getSceneEngineSubsystems()._pAssetManager;
         if ( pAssetManager != nullptr )
-            _materialLease = pAssetManager->getAssetCache<MaterialCache>().acquireForDraw( materialPath );
-        Material* const pMaterial = _materialLease.get();
+            _materialHandle = pAssetManager->getAssetCache<MaterialCache>().acquireForDraw( materialPath );
+        Material* const pMaterial = _materialHandle.get();
 
         shared_ptr<MaterialInstance> instance;
         if ( pMaterial != nullptr && texturePath.empty() == false )
@@ -59,7 +60,7 @@ namespace sw
         }
 
         // 스프라이트 사각형은 공유 프리미티브다 — 같은 메시라야 스프라이트 컴포넌트와 한 배치로 묶인다.
-        _batch = sw::make_unique<MeshInstanceBatch>( PrimitiveMeshBuilder::acquirePrimitive( "Sprite" ), pMaterial, std::move( instance ), count, ProcessorKind::CPU );
+        _batch = sw::make_unique<MeshInstanceBatch>( PrimitiveMeshBuilder::acquirePrimitive( MeshAssetFormat::kBuiltinSprite ), pMaterial, std::move( instance ), count, ProcessorKind::CPU );
         for ( uint32 index = 0; index < count; ++index )
         {
             _batch->setLocalBoundsRadius( index, MathUtil::kInvSqrt2 );
@@ -99,7 +100,7 @@ namespace sw
     {
         // 배치의 소멸자가 레지스트리에서 뺀다. 머티리얼은 배치가 놓인 뒤에 놓는다 — 놓는 순간 캐시가 지울 수 있다.
         _batch.reset();
-        _materialLease.reset();
+        _materialHandle.reset();
     }
 
     uint32 SpriteInstanceBatch::getCount() const

@@ -99,10 +99,7 @@ namespace sw
         FollowXY,     ///< 2D(XY 평면, +Y 가 위)다. 초점의 X, Y 에 오프셋 X, Y 를 더한 위치에 서고 Z 는 오프셋 Z(카메라 평면) 그대로다. 회전은 요와 피치(0 이면 +Z 를 본다)이고, 따라가는 속도는 `<Damping>` 이다
         Dolly,        ///< 돌리 레일이다. 카메라가 `<Dolly>` 곡선 위에서 대상에 가장 가까운 점에 서서 대상을 본다(Cinemachine Spline Dolly, 언리얼 Rig Rail)
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief `Fixed` 프리셋이 무엇을 보는지입니다. */
     ENUM()
     enum class CameraAimMode : uint8
@@ -111,10 +108,7 @@ namespace sw
         Point,      ///< `lookAt` 의 월드 점
         Target,     ///< 대상(초점)
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 시점 섹션(`<View>`)입니다. 각의 XML 글은 도입니다(`Radians`). 피치는 +가 아래를 보는 쪽이며 `CameraComponent::lookAt` 과 같습니다. */
     REFLECT()
     struct SW_GAME_API CameraViewDef
@@ -138,10 +132,7 @@ namespace sw
         PROPERTY( Tooltip = "Hide the target's head, hair and face parts from this camera (close and inspect views); FirstPerson always hides them" )
         bool _bHideTargetHead{ false };
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 렌즈 섹션(`<Lens>`)입니다.
      * @details 물리 렌즈 값은 언리얼 CineCameraComponent 의 Filmback, Lens Settings, Focus Settings 에 해당한다.
@@ -186,10 +177,7 @@ namespace sw
         /** @brief 초점 길이로 구한 화각이 카메라 범위(`CameraFieldOfView`) 밖이면 오류를 적어 읽기를 거절합니다(`REFLECT( ReadValidate )`). */
         void validateRead( ValidationContext& context ) const;
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 감쇠 섹션(`<Damping>`)입니다. 값은 시간 상수(초)이며, 남은 차이가 이 시간마다 1/e 로 줄고 0 이면 바로 붙습니다. 렌즈는 감쇠하지 않습니다. */
     REFLECT()
     struct SW_GAME_API CameraDampingDef
@@ -201,10 +189,7 @@ namespace sw
         PROPERTY( Min = 0.0, Tooltip = "Time constant of the orientation lag; 0 snaps", Units = s )
         Duration _orientationTime{};
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 입력 섹션(`<Input>`)입니다. 모드가 입력을 어떻게 받는지 정하며, 값이 0 인 필드는 그 입력을 받지 않습니다.
      * @details 마우스 시점은 요와 피치 오프셋에 더한다(1인칭, 3인칭, 궤도).
@@ -231,10 +216,7 @@ namespace sw
         PROPERTY( Tooltip = "Mouse turns the view only while the right button is held (orbit drag)" )
         bool _bLookWhileHeld{ false };
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 제약 섹션(`<Confiner>`)입니다. Cinemachine 의 Confiner 와 언리얼의 피치 한계에 해당합니다.
      * @details 피치와 줌은 입력이 넘지 못하는 범위이다. 상자는 카메라 위치를 그 안에 둔다. 직교 시점에서는 초점의 X, Z 를 둔다.
@@ -259,10 +241,7 @@ namespace sw
         PROPERTY( Tooltip = "Keep the camera (ortho: the focus X and Z) inside the box" )
         bool _bBounds{ false };
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 프레이밍 섹션(`<Framing>`)입니다. Cinemachine 의 Composer 와 Group Framing 에 해당합니다.
      * @details 대상이 화면의 어디에 오는지, 얼마나 움직여야 카메라가 돌아가는지(데드존과 소프트존)를 정한다.
@@ -292,10 +271,7 @@ namespace sw
         PROPERTY( Tooltip = "Turn the camera to keep the target at the screen position" )
         bool _bCompose{ false };
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 충돌 섹션(`<Collision>`)입니다. 언리얼의 SpringArm 과 Cinemachine 의 Deoccluder 에 해당합니다.
      * @details 피벗에서 카메라까지 구를 쓸어 막히면 그 앞으로 당기고, 막힘이 풀리면 `recoverTime` 에 걸쳐 천천히 돌아간다.
@@ -317,10 +293,7 @@ namespace sw
         PROPERTY( Tooltip = "Sweep the arm against the scene" )
         bool _bEnabled{ SW_FALSE };
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 가림 섹션(`<Occlusion>`)입니다. 대상 초점(피벗)에서 카메라까지 가린 물체를 스프링 암처럼 당기지 않고 디더로 흐리거나 구멍을 냅니다.
      * @details 언리얼 게임들이 카메라와 폰 사이의 물체를 찾아 머티리얼 디더로 페이드하는 것, Cinemachine Deoccluder 의 Transparent Layers(암을 막지 않는 레이어)와 같은 자리다.
@@ -357,14 +330,10 @@ namespace sw
         {
             if ( _nearFadeDistance <= 0.0f )
                 return 1.0f;
-            const float32 opacity = distance / ( _nearFadeDistance * 0.5f ) - 1.0f;
-            return opacity < 0.0f ? 0.0f : ( opacity > 1.0f ? 1.0f : opacity );
+            return MathUtil::saturate( distance / ( _nearFadeDistance * 0.5f ) - 1.0f );
         }
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 손떨림 섹션(`<Noise>`)입니다. Cinemachine 의 Basic Multi Channel Perlin 에 해당합니다.
      * @details 채널마다 위상이 다른 1D 펄린 잡음이 위치와 회전을 흔든다.
@@ -385,13 +354,10 @@ namespace sw
         PROPERTY( Tooltip = "Noise seed; the same seed gives the same shake" )
         uint32 _seed{ 0 };
 
-        /** @brief 시간 @p time(초)에서 평가해 오프셋을 냅니다. 채널(위치 셋, 회전 셋)마다 다른 시드 스트림의 1D 펄린(`ValueNoise::samplePerlin1D`)을 씁니다. */
+        /** @brief 시간 @p time(초)에서 평가해 오프셋을 냅니다. 채널(위치 셋, 회전 셋)마다 다른 시드 스트림의 1D 펄린(`Noise::samplePerlin1D`)을 씁니다. */
         [[nodiscard]] CameraShakeOffset computeOffset( float32 time ) const;
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 머리 흔들림 섹션(`<HeadBob>`)입니다. 1인칭으로 걸을 때 화면이 위아래 · 좌우로 흔들리는 것이며, 언리얼의 걷기 카메라 셰이크(진동 셰이크),
      *        유니티 FPS 템플릿의 head bob 에 해당합니다.
@@ -419,10 +385,7 @@ namespace sw
         PROPERTY( Min = 0.0, Tooltip = "Time constant the amplitude follows the speed with", Units = s )
         Duration _blendTime{ Duration::fromSeconds( 0.15 ) };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 훑기 섹션(`<Sweep>`)입니다. 요를 사인 곡선으로 오가는 CCTV 팬이며 고정 모드와 궤도 모드에서 씁니다. */
     REFLECT()
     struct SW_GAME_API CameraSweepDef
@@ -436,10 +399,7 @@ namespace sw
         PROPERTY( Min = 0.0, Max = 1.0, Tooltip = "Start phase as a fraction of the period" )
         float32 _phase{ 0.0f };
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 돌리 레일 섹션(`<Dolly>`)입니다. `Dolly` 모드의 카메라가 서는 곡선입니다(Cinemachine Spline Dolly, 언리얼 Rig Rail).
      * @details 조절점은 월드 위치이다. 카메라는 곡선 위에서 대상 초점에 가장 가까운 점에 서고, `_pathOffset` 만큼 곡선을 따라 앞뒤로 옮긴다.
@@ -466,10 +426,7 @@ namespace sw
         PROPERTY( Tooltip = "The rail loops back to its first point" )
         bool _bClosed{ false };
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 프리셋 하나입니다.
      * @code
@@ -519,12 +476,9 @@ namespace sw
         PROPERTY()
         CameraDollyDef _dolly{};
         PROPERTY()
-        PostProcessValues _postProcess{};
+        PostProcessSettings _postProcess{};
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 프리셋 사이 블렌드 덮어쓰기 한 줄(`<Blend from="a" to="b" curve="Cut"/>`)입니다. `*` 는 아무 프리셋입니다. */
     struct CameraBlendRule
     {
@@ -544,10 +498,7 @@ namespace sw
         PROPERTY( Required )
         hashed_string _to{};
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 상황 하나(`<Context>`)입니다. 켜져 있으면 지금 선택 프리셋(`from`)을 다른 프리셋(`to`)으로 바꿔 보입니다.
      * @details 언리얼 Lyra 의 카메라 모드 스택(능력이 모드를 밀어 넣고 우선순위가 이긴다), Cinemachine 의 State-Driven Camera(상태 → 가상 카메라)와 같은 자리다.
@@ -560,10 +511,7 @@ namespace sw
         int32                    _priority{ 0 };
         vector<CameraContextMap> _listMap{};
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 카메라가 따라가는 대상과 그 카메라가 그리는 화면의 비율입니다.
      * @details 월드 초점, 대상이 보는 요와 피치(라디안, 피치는 +가 아래), 대상 그룹의 반지름을 담는다.
@@ -588,12 +536,6 @@ namespace sw
         [[nodiscard]] SW_GAME_API static CameraTarget makeGroup( const float3* pPoint, uint32 pointCount );
     };
 
-    /** @brief 지수 감쇠의 이번 스텝 비율(1 - e^(-dt/τ))입니다. 시간 상수가 0 이하면 1(바로 따라붙음)이고, 시간이 0 이하면 0 입니다. */
-    SW_GAME_API float32 computeDampingAlpha( Duration timeConstant, float32 deltaTime );
-} // namespace sw
-
-namespace sw
-{
     /**
      * @class CameraPresetCatalog
      * @brief `<CameraPresetCatalog>` XML 의 프리셋과 블렌드 표입니다.
@@ -616,7 +558,7 @@ namespace sw
 
     public:
         /** @brief 이 데이터 종류입니다(등록은 `CameraPresetCatalog.cpp` 의 공유 캐시 줄이 로더를 더한다). 접미사가 없어 타입 있는 참조 `AssetRef<CameraPresetCatalog>` 는 경로 규칙으로 가른다. */
-        static constexpr AssetTypeDef kAssetType = AssetTypeDef::makeDataFile( "camerapresets", AssetPathRule{ {}, {}, ".cameras.xml" }, {} );
+        static constexpr AssetTypeDesc kAssetType = AssetTypeDesc::makeDataFile( "camerapresets", AssetPathRule{ {}, {}, ".cameras.xml" }, {} );
         CameraPresetCatalog();
 
         void addBlendRule( const CameraBlendRule& rule );
@@ -642,6 +584,9 @@ namespace sw
         hashed_string resolveContextPreset( const hashed_string& selected, const vector<hashed_string>& listActive ) const;
         /** @brief @p id 가 어느 상황의 바꿀 프리셋(`to`)이면 true 입니다. 순환(`CameraDirectorComponent::activateNextPreset`)이 건너뜁니다 — 상황이 켜고 끄는 프리셋이다. */
         bool isContextPreset( const hashed_string& id ) const;
+
+        /** @brief 지수 감쇠의 이번 스텝 비율(1 - e^(-dt/τ))입니다. 시간 상수가 0 이하면 1(바로 따라붙음)이고, 시간이 0 이하면 0 입니다. */
+        static float32 computeDampingAlpha( Duration timeConstant, float32 deltaTime );
 
     private:
         static constexpr const utf8* kXMLRootName = "CameraPresetCatalog"; ///< 루트 원소(`XMLCatalog`)

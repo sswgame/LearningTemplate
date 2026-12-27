@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  서버 드레인 — `py -3 -m Scripts online-service-session drain`. 매치 중에 실행기가 서버의 관리 채널(루프백 · 토큰)로 정상 종료를 청한다.
+  서버는 접속자에게 끊김 사유를 알린 뒤 기다린다 — 알림을 받은 뒤에도 매치와 서비스 연결이 살아 있고, 나가면 서버가 점수를 저장하고 기한 전에 스스로 끝난다(실행기가 본다).
+-->
+<Scenario name="game.testbed.netpair.drain" fixedDelta="0.0166667" timeoutFrames="36000" startAfter="ScenePlaying" startTimeoutFrames="900">
+	<Variable name="gv_hubAutoPlay" value="0"/>
+	<DevCommand line="online.connect"/>
+	<WaitUntil watch="Online.SessionState" isOneOf="Ready,VersionMismatch,HandshakeFailed" timeoutWall="30"/>
+	<DevCommand line="hub.online.login 1"/>
+	<WaitUntil watch="Hub.OnlineLoggedIn" equals="1" timeout="30"/>
+	<DevCommand line="minigame.enter shooter3d_match"/>
+	<WaitUntil watch="Hub.MatchState" is="Playing" timeout="60"/>
+	<WaitUntil watch="Shooter.ServerHealth" atLeast="1" timeout="60"/>
+	<Expect watch="Log.SimulationCount" key="NetSessionSubsystem.NetSessionClientNotified" equals="0"/>
+	<DevCommand line="hub.online.servicestatus"/>
+	<WaitUntil watch="Log.SimulationCount" key="Hub.OnlineServiceStatus" equals="1" timeout="30"/>
+	<WaitUntil watch="Log.SimulationCount" key="NetSessionSubsystem.NetSessionClientNotified" equals="1" timeout="90"/>
+	<DevCommand line="hub.online.servicestatus"/>
+	<WaitUntil watch="Log.SimulationCount" key="Hub.OnlineServiceStatus" equals="2" timeout="30"/>
+	<Expect watch="Online.SessionState" is="Ready"/>
+	<Expect watch="Hub.MatchState" is="Playing"/>
+	<Expect watch="Minigame.Active" is="shooter3d_match"/>
+	<DevCommand line="minigame.quit"/>
+	<WaitUntil watch="Minigame.RestoreCount" equals="1" timeout="60"/>
+	<DevCommand line="online.disconnect"/>
+	<Pass/>
+</Scenario>

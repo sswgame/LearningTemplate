@@ -20,10 +20,7 @@ namespace sw
         bool ( *_pRead )( string& outText )   = nullptr; ///< 운영체제 클립보드의 글을 읽습니다. 글이 없으면 false 입니다.
         bool ( *_pWrite )( string_view text ) = nullptr; ///< 운영체제 클립보드에 글을 씁니다. 못 쓰면 false 입니다.
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class UIClipboardSubsystem
      * @brief UI 가 쓰는 글 클립보드입니다(엔진 범위 서브시스템 `UIClipboard`). 언리얼의 `FPlatformApplicationMisc::ClipboardCopy/Paste`, 유니티의 `GUIUtility.systemCopyBuffer`,
@@ -39,7 +36,7 @@ namespace sw
 
         // Subsystem — 엔진 범위의 서브시스템이다(`engine::getSubsystem<UIClipboardSubsystem>()`, 게임은 `game::getSubsystem<UIClipboardSubsystem>()`).
         /** @brief 서브시스템 이름입니다. */
-        SW_SUBSYSTEM_NAME( "UIClipboard" );
+        SW_SUBSYSTEM_NAME( "UIClipboard", MemoryTag::UI );
         void shutdownSubsystem() override { _text.clear(); }
 
         /** @brief 운영체제 클립보드 연결을 정합니다(복사해 두며, 모듈이 내려가기 전에 비웁니다). */

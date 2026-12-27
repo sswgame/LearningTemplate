@@ -10,7 +10,7 @@
 #include "Engine/Data/Content/AssetPaths.h"
 
 #include "Game/Framework/Plugin/Editor/MeshModifiers/Model/MeshModifierEditorSubsystem.h"
-#include "Game/Framework/Plugin/Editor/MeshModifiers/Model/Modifiers/DeformableModifier.h"
+#include "Game/Framework/Plugin/Editor/MeshModifiers/Model/Modifiers/GroupModifier.h"
 #include "Game/Framework/Plugin/Editor/MeshModifiers/Model/Modifiers/WorldWarpModifier.h"
 #include "Game/Framework/Plugin/Editor/MeshModifiers/Model/Stack/MeshModifier.h"
 #include "Game/Framework/Plugin/Editor/MeshModifiers/Model/Stack/MeshModifierRegistry.h"
@@ -45,7 +45,7 @@ namespace sw::editor
         _bLeaveRequested = SW_FALSE;
     }
 
-    MeshModifierStack& MeshModifiersViewModel::resolveNestedStack( DeformableModifier& root )
+    MeshModifierStack& MeshModifiersViewModel::resolveNestedStack( GroupModifier& root )
     {
         clearNestedRequest();
         if ( _nestedRootID != root.getInstanceID() )
@@ -57,8 +57,8 @@ namespace sw::editor
         // 보여 줄 스택 = 경로가 가리키는 묶음의 하위 스택(빈 경로면 고른 묶음 자신의 하위 스택). 경로가 무효가 되면 처음으로
         if ( _listNestedPath.empty() )
             return root.getStack();
-        MeshModifier*       pOwner = DeformableModifier::findByPath( root.getStack(), _listNestedPath );
-        DeformableModifier* pGroup = pOwner != nullptr ? pOwner->asDeformable() : nullptr;
+        MeshModifier*  pOwner = GroupModifier::findByPath( root.getStack(), _listNestedPath );
+        GroupModifier* pGroup = pOwner != nullptr ? pOwner->asGroup() : nullptr;
         if ( pGroup != nullptr )
             return pGroup->getStack();
         resetNestedPath();
@@ -116,7 +116,7 @@ namespace sw::editor
     {
         // 내보낼 자리는 에셋 슬롯이 고른 에셋 id 다 - 쓸 자리로 푼다.
         const optional<DiskPath> warpFile = editor::getSubsystem<AssetPaths>().toDiskPath( _warpExportPath );
-        AssetWriter              writer;
+        AssetWriter              writer{ AssetWriteBaseline::None };
         const AssetWriteResult   written = warpFile.has_value() ? WorldWarpModifier::writeWarpFile( writer, shown, *warpFile ) : AssetWriteResult::Failed;
         if ( written == AssetWriteResult::Written )
             SW_LOG_INFO_ID( "MeshModifiers.ExportedModifiersWorldWarp", "Exported %# modifiers as the world warp '%#'", shown.getModifierCount(), _warpExportPath.c_str() );

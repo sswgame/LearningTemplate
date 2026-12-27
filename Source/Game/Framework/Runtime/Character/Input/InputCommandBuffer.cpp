@@ -13,7 +13,7 @@ namespace sw
 {
     namespace
     {
-        struct InputCommandInternal
+        struct InputCommandBufferInternal
         {
             /** @brief 버튼 이름 수의 상한입니다. 이름 번호가 `InputFrame::_buttons` 의 비트 자리라 넘는 이름은 비트 없이 읽혀 아무 입력에나 맞는 단계가 된다. */
             static constexpr size_t kMaxButtonCount = std::numeric_limits<decltype( InputFrame::_buttons )>::digits;
@@ -34,9 +34,9 @@ namespace sw
             }
 
             /** @brief 방향 낱말 → 넘패드(앞 = 6). 모르면 0 입니다. */
-            static uint8 parseDirection( string_view word, bool& outHold )
+            static uint8 parseDirection( string_view word, bool& outbHold )
             {
-                outHold            = word.empty() == false && CharUtil::isUpper( word[0] );
+                outbHold           = word.empty() == false && CharUtil::isUpper( word[0] );
                 const string lower = StringUtil::toLower( word );
                 if ( lower == "f" )
                     return 6;
@@ -60,10 +60,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     // ------------------------------------------------------------------------------
     // InputCommandParser
     // ------------------------------------------------------------------------------
@@ -77,7 +74,7 @@ namespace sw
     bool InputCommandParser::setButtonNames( string_view names )
     {
         vector<string> listName  = StringUtil::splitToStrings( names, ", ", StringUtil::kSplitDropEmpty );
-        const bool     bBadCount = listName.empty() || listName.size() > InputCommandInternal::kMaxButtonCount;
+        const bool     bBadCount = listName.empty() || listName.size() > InputCommandBufferInternal::kMaxButtonCount;
         if ( bBadCount || VectorUtil::findDuplicate( listName ) != nullptr )
             return false;
         _listButtonName = std::move( listName );
@@ -120,7 +117,7 @@ namespace sw
         else if ( head.empty() == false )
         {
             bool        bHold     = false;
-            const uint8 direction = InputCommandInternal::parseDirection( head, bHold );
+            const uint8 direction = InputCommandBufferInternal::parseDirection( head, bHold );
             if ( direction == 0 )
             {
                 // 방향이 아니면 버튼일 수 있다("1+2").
@@ -268,6 +265,6 @@ namespace sw
         const size_t bestCount = best._listStep.size();
         if ( stepCount != bestCount )
             return stepCount > bestCount;
-        return InputCommandInternal::computeSpecificity( candidate ) > InputCommandInternal::computeSpecificity( best );
+        return InputCommandBufferInternal::computeSpecificity( candidate ) > InputCommandBufferInternal::computeSpecificity( best );
     }
 } // namespace sw

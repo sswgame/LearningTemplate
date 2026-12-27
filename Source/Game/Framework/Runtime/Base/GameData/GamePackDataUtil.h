@@ -30,7 +30,7 @@ namespace sw
         [[nodiscard]] static expected<void> tryMakeOwnedKindPath( string_view packRoot, string_view owner, string_view kindLabel, string& outPath );
         /**
          * @brief 종류 @p fromKind 의 파일 @p assetID 를 선언한 팩 · 소유의 종류 @p toKind 에셋 id 를 @p outPath 에 만듭니다(공원 배치 → 같은 미니게임의 코스터 레이아웃).
-         * @details 어느 팩이 그 파일을 선언했는지는 매니페스트 종류 칸(`IAssetKindSource`)이 답한다. 붙인 디스크 도메인(`ScopedScratchDomain`)의 매니페스트도 같은 길이다.
+         * @details 어느 팩이 그 파일을 선언했는지는 매니페스트 종류 칸(`IAssetTypeSource`)이 답한다. 붙인 디스크 도메인(`ScopedScratchDomain`)의 매니페스트도 같은 길이다.
          * @return 어느 매니페스트도 @p assetID 를 @p fromKind 로 선언하지 않았거나, 그 팩이 @p toKind 를 적지 않았으면 그 이유입니다.
          */
         [[nodiscard]] static expected<void> tryMakeSiblingKindPath( string_view assetID, string_view fromKind, string_view toKind, string& outPath );

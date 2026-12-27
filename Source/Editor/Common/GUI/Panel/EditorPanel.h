@@ -133,7 +133,7 @@ namespace sw::editor
         bool hasUnsavedDocument() const;
         /**
          * @brief 이 창에 포커스가 오면 Ctrl+Z 가 갈 스택입니다. nullptr 이면 메인 스택이다(씬 뷰 · 계층 · 인스펙터 …). 문서 패널은 자기 문서의 스택을 답한다(감사 E-3).
-         * @details 패널 관리자가 그린 뒤 한 곳(`EditorPanelRegistrySubsystem::updateFocusedCommandStack`)에서 포커스 창의 답을 건다 — 패널마다 걸고 풀지 않는다.
+         * @details 패널 관리자가 그린 뒤 한 곳(`EditorPanelCollectionSubsystem::updateFocusedCommandStack`)에서 포커스 창의 답을 건다 — 패널마다 걸고 풀지 않는다.
          */
         virtual CommandStack* findPanelCommandStack() { return nullptr; }
         /** @brief 이 창에 포커스가 와도 Ctrl+Z 의 스택을 바꾸지 않으면 true 입니다. 지금 겨눈 스택을 보여 주는 창(History)만 true — 누르는 순간 메인으로 돌아가면 문서 기록을 볼 수 없다. */
@@ -150,9 +150,9 @@ namespace sw::editor
          * @brief true 면 엽니다. false 면 `requestClose` 를 부릅니다. 미저장 편집이 있으면 바로 닫히지 않으므로 부른 뒤에도 `isOpen()` 이 true 일 수 있습니다.
          * @details 확인 없이 닫는 입구는 없다. 편집을 버리고 닫으려면 문서 쪽 `applyCloseChoice( EditorUnsavedChoice::Discard )` 로 명시한다.
          */
-        void setOpen( bool open )
+        void setOpen( bool bOpen )
         {
-            if ( open )
+            if ( bOpen )
                 _bOpen = SW_TRUE;
             else
                 requestClose();
@@ -212,9 +212,9 @@ namespace sw::editor
                 return;
             }
             // 운영 시계는 PCH 의 IClock.h 에 있다. OS 시계 헤더(MonotonicClock.h)를 이 헤더의 include 상한 밖에서 더 끌어오지 않는다.
-            const MonotonicNanoseconds start = SystemMonotonicClock::get().now();
+            const MonotonicNanoseconds start = SystemMonotonicClock{}.now();
             viewModel.gather( std::forward<TArgs>( args )... );
-            _gatherNanoseconds += static_cast<uint64>( ( SystemMonotonicClock::get().now() - start ).toNanoseconds() );
+            _gatherNanoseconds += static_cast<uint64>( ( SystemMonotonicClock{}.now() - start ).toNanoseconds() );
         }
 
         /** @brief 에디터 패널을 만듭니다. 기본은 열린 채, 크기를 정하지 않은 기본 창 크기입니다. */
@@ -239,6 +239,12 @@ namespace sw::editor
 
         /** @brief 패널 본문을 그립니다. Begin 과 End 는 draw() 가 처리합니다. */
         virtual void drawContent() = 0;
+        /**
+         * @brief 패널 전체가 빈 상태일 때의 안내입니다 — 이 패널의 아이콘(패널 표 `editor.panels.xml` 의 `_icon`)을 크게 두고 그 아래에 왜 비었고 다음에 무엇을 할지 한 문장(@p pText)을 놓는다.
+         * @details 남은 영역이 좁으면 글만 그린다(`EditorWidgets::drawEmptyState`). 목록 · 절 안의 한 줄 안내는 `EditorWidgets::drawEmptyHint` 를 그대로 쓰고,
+         *          다음 할 일 단추가 있는 빈 상태는 `EditorWidgets::drawEmptyState` 에 아이콘을 직접 넘긴다.
+         */
+        void drawEmptyState( const utf8* pText ) const;
         /** @brief 패널이 접히거나 탭이 숨겨졌을 때 호출합니다. */
         virtual void onPanelCollapsed() {}
         /**

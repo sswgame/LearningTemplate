@@ -159,10 +159,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     float32 MathUtil::sin( float32 radian ) noexcept
     {
         using Internal = MathUtilInternal;

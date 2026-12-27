@@ -41,8 +41,8 @@ namespace sw
         Opened = 0,
         AlreadyOpen,
         NeedKey,
-        UnknownDoor,    ///< 그런 문이 없거나 다이얼 자물쇠다(저택에는 다이얼을 맞추는 자리가 없다)
-        ConditionNotMet ///< 문의 조건식(`requires`)이 거짓이다
+        UnknownDoor,     ///< 그런 문이 없거나 다이얼 자물쇠다(저택에는 다이얼을 맞추는 자리가 없다)
+        ConditionNotMet, ///< 문의 조건식(`requires`)이 거짓이다
     };
 
     /** @brief 가구 뒤지기의 결과입니다. */
@@ -54,7 +54,7 @@ namespace sw
         WrongMode, ///< 그 방법으로는 뒤질 수 없는 가구이다
         WrongRoom, ///< 지금 있는 방의 가구가 아니다
         BooFound,  ///< 부가 튀어나왔다(전리품은 다음에 나온다)
-        UnknownFurniture
+        UnknownFurniture,
     };
 
     /** @brief 부의 상태입니다. */
@@ -63,10 +63,10 @@ namespace sw
     {
         Hiding = 0, ///< 가구 속에 있다(가구가 없는 방이면 방 어딘가에 있고, 그 방에 들어가면 나온다)
         Revealed,   ///< 들켰다. `_escapeTime` 안에 잡아야 한다
-        Caught
+        Caught,
     };
 
-    /** @brief 부 하나의 지금 상태입니다. 저택의 상태 칸(`GhostMansion::_listBoo`) 원소로 실린다. */
+    /** @brief 부 하나의 지금 상태입니다. 저택의 상태 칸(`GhostMansion::_listHidingGhost`) 원소로 실린다. */
     REFLECT()
     struct SW_KIT_API HidingGhostInstance
     {
@@ -93,10 +93,7 @@ namespace sw
         PROPERTY()
         hashed_string _ghost{}; ///< 유령 정의 id 다. 같은 정의는 동전 · 행동이 같아 방의 몇 번째 자리였는지는 싣지 않는다
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 저택 이벤트의 종류입니다. */
     ENUM()
     enum class GhostMansionEventKind : uint8
@@ -108,7 +105,7 @@ namespace sw
         BooEscaped,  ///< `_id` 는 부이고 `_room` 은 달아난 방이다
         BooCaught,
         CoinsCollected, ///< `_count` 는 잡은 유령이 떨어뜨린 동전이다
-        Count
+        Count,
     };
 
     /** @brief 저택 이벤트 하나입니다. */
@@ -119,10 +116,7 @@ namespace sw
         int32                 _count{ 0 };
         GhostMansionEventKind _type{ GhostMansionEventKind::RoomLit };
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class GhostMansion
      * @brief 저택 한 채의 진행을 관리합니다. 지금 방의 싸움은 `getEncounter` 로 손전등과 청소기를 씁니다.
@@ -147,8 +141,10 @@ namespace sw
         GhostDoorResult unlockDoor( const hashed_string& doorID );
         /** @brief 가구를 뒤집니다. 한 가구는 한 번만 전리품을 주며, 나온 아이템은 @p outLoot 에, 통화 줄은 빌린 지갑에 더합니다. */
         GhostSearchResult searchFurniture( const hashed_string& furnitureID, GhostSearchMode mode, ItemStackList& outLoot );
+        /** @brief 지금 방의 작업대 @p furnitureID 에서 청소기의 다음 단계를 삽니다. 작업대가 아니거나 마지막 단계이거나 동전이 모자라면 false 입니다. */
+        [[nodiscard]] bool upgradeVacuum( const hashed_string& furnitureID );
         /** @brief 들킨 부에게 피해를 줍니다(청소기). 이번에 잡혔으면 true 를 반환합니다. */
-        bool damageBoo( const hashed_string& booID, float32 amount );
+        bool damageHidingGhost( const hashed_string& booID, float32 amount );
         /** @brief 쌓인 이벤트를 @p outListEvent 뒤에 붙이고 비웁니다. */
         void pollEvents( vector<GhostMansionEvent>& outListEvent );
         /** @brief 지금 방 싸움의 이벤트(나타남, 공격, 잡힘 등)를 꺼내 갑니다. 저택이 `update` 에서 싸움 이벤트를 받아 잡은 수를 세므로, 게임은 여기서 받아야 합니다. */
@@ -166,8 +162,8 @@ namespace sw
         const GhostEncounter&      getEncounter() const { return _encounter; }
         const hashed_string&       getCurrentRoom() const { return _currentRoom; }
         bool                       isRoomLit( const hashed_string& roomID ) const;
-        const HidingGhostInstance* findBoo( const hashed_string& booID ) const;
-        int32                      countCaughtBoos() const;
+        const HidingGhostInstance* findHidingGhost( const hashed_string& booID ) const;
+        int32                      countCaughtHidingGhosts() const;
         bool                       isSearched( const hashed_string& furnitureID ) const;
 
     private:
@@ -180,8 +176,8 @@ namespace sw
         void lightRoom( const hashed_string& roomID );
         /** @brief 맡아 둔 열쇠를 가방에 자리가 나는 만큼 줍니다. */
         void grantPendingKeys();
-        void moveBooAway( size_t booIndex );
-        void revealBoo( size_t booIndex );
+        void moveHidingGhostAway( size_t booIndex );
+        void revealHidingGhost( size_t booIndex );
         void pushEvent( GhostMansionEventKind type, const hashed_string& id, const hashed_string& room = hashed_string{}, int32 count = 0 );
 
     private:
@@ -210,7 +206,7 @@ namespace sw
         PROPERTY( RuntimeState )
         DeterministicRandom32 _random;
         PROPERTY( RuntimeState )
-        vector<HidingGhostInstance> _listBoo{}; ///< 카탈로그의 부 순서를 따른다
+        vector<HidingGhostInstance> _listHidingGhost{}; ///< 카탈로그의 부 순서를 따른다
         PROPERTY( RuntimeState )
         vector<uint8> _listSearched{}; ///< 카탈로그의 가구 순서를 따른다(0 · 1)
     };

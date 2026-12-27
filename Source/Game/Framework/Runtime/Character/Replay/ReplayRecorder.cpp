@@ -2,23 +2,22 @@
 
 #include "Game/Framework/Runtime/Character/Replay/ReplayRecorder.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/Constants.h"
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Serialization/BitWriter.h"
 #include "Core/Serialization/ByteOrderCodec.h"
 
-#include "Engine/World/Scene/SceneObjectHash.h"
+#include "Engine/World/Scene/GameObjectHash.h"
 
 #include "Game/Framework/Runtime/Character/Control/ControlSystem.h"
 #include "Game/Framework/Runtime/Character/Control/Intent/ControlIntentHistory.h"
 #include "Game/Framework/Runtime/Character/Control/Intent/IntentRewindSession.h"
 
-#include <algorithm>
-
 namespace sw
 {
-    ReplayRecorder::ReplayRecorder( uint64 buildID, IIntentRewindWorld& world, uint32 keyIntervalTicks )
+    ReplayRecorder::ReplayRecorder( uint64 buildID, IIntentRewindTarget& world, uint32 keyIntervalTicks )
         : _file{ buildID }
         , _pWorld{ &world }
         , _keyIntervalTicks{ keyIntervalTicks }
@@ -51,7 +50,7 @@ namespace sw
             _pControlSystem->detachReplayRecorder();
     }
 
-    expected<ReplayRecorder> ReplayRecorder::start( uint64 buildID, IIntentRewindWorld& world, uint32 keyIntervalTicks )
+    expected<ReplayRecorder> ReplayRecorder::start( uint64 buildID, IIntentRewindTarget& world, uint32 keyIntervalTicks )
     {
         if ( keyIntervalTicks == 0 )
             return unexpected( Error{ ErrorKind::InvalidArgument, "the replay key interval is 0 ticks" } );
@@ -104,10 +103,10 @@ namespace sw
             const ControlIntentTrack&    source    = history.getTrack( trackIndex );
             const hashed_string&         name      = source._pawnName;
             const ControlIntentTrackKind kind      = source._kind;
-            const auto                   found     = std::find_if( inoutListTrack.begin(), inoutListTrack.end(), [&name, kind, tick]( const NamedTrack& track )
-                                  { return track._kind == kind && track._name == name && ( track._bWritten == SW_FALSE || track._lastTick != tick ); } );
-            const size_t                 fileIndex = static_cast<size_t>( found - inoutListTrack.begin() );
-            if ( found == inoutListTrack.end() )
+            const optional<size_t>       found     = VectorUtil::findIndexIf( inoutListTrack, [&name, kind, tick]( const NamedTrack& track )
+            { return track._kind == kind && track._name == name && ( track._bWritten == SW_FALSE || track._lastTick != tick ); } );
+            const size_t                 fileIndex = found.value_or( inoutListTrack.size() );
+            if ( found.has_value() == false )
                 inoutListTrack.push_back( NamedTrack{ name, 0, kind, SW_FALSE } );
             listFileTrack[static_cast<size_t>( trackIndex )] = static_cast<uint64>( fileIndex );
             if ( bHasIntent )
@@ -237,10 +236,10 @@ namespace sw
         addChunkNow( ReplayTrack::StateHash, std::move( bytes ) );
     }
 
-    void ReplayRecorder::recordObjectHashes( const vector<SceneObjectHash>& listObject )
+    void ReplayRecorder::recordObjectHashes( const vector<GameObjectHash>& listObject )
     {
         vector<uint8> bytes;
-        SceneObjectHash::appendDigest( listObject, bytes );
+        GameObjectHash::appendDigest( listObject, bytes );
         addChunkNow( ReplayTrack::ObjectHashes, std::move( bytes ) );
     }
 } // namespace sw

@@ -29,7 +29,7 @@ namespace
 
     struct AudioVoiceTestUtil
     {
-        static constexpr float32 kTolerance = 0.0001f;
+        static constexpr float32 kTolerance = MathUtil::kLooseEpsilon;
 
         static shared_ptr<const AudioClipData> makeClip( const vector<float32>& listSample, uint16 channelCount )
         {
@@ -334,6 +334,39 @@ SW_TEST_CASE( AudioVoiceTest, FractionalRateInterpolates )
     SW_EXPECT_NEAR( 2.0f, pLeft[1], Util::kTolerance );
     SW_EXPECT_NEAR( 0.0f, pLeft[2], 0.0f );
     SW_EXPECT_TRUE( fast.isFinished() );
+}
+
+/**
+ * @brief [AudioVoiceTest] 속도 0 은 자리를 지키고, 음수는 거꾸로 읽는다 — 루프는 처음에서 끝으로 감기고 한 번 소리는 처음을 지나면 끝난다
+ * @details 변이: `wrapPosition` 이 음수 자리를 두면 루프 · 끝남 단언이 진다.
+ */
+SW_TEST_CASE( AudioVoiceTest, NegativeRatePlaysBackwards )
+{
+    AudioBlockBuffer buffer;
+    buffer.allocate( AudioChannelLayout::Stereo );
+    const float32* pLeft = Util::getLeft( buffer );
+
+    AudioVoice loop;
+    loop.start( Util::makeStereoFrom( { 0.0f, 1.0f, 2.0f, 3.0f } ), LoopMode::Loop, 0, false, 0 );
+    loop.setPlaybackRate( 0.0 );
+    Util::mixCenter( loop, buffer );
+    SW_EXPECT_NEAR( 0.0, loop.getPosition(), 0.000001 );
+    loop.setPlaybackRate( -1.0 );
+    Util::mixCenter( loop, buffer );
+    SW_EXPECT_NEAR( 0.0f, pLeft[0], Util::kTolerance );
+    SW_EXPECT_NEAR( 3.0f, pLeft[1], Util::kTolerance );
+    SW_EXPECT_NEAR( 2.0f, pLeft[2], Util::kTolerance );
+    SW_EXPECT_FALSE( loop.isFinished() );
+
+    AudioVoice once;
+    once.start( Util::makeStereoFrom( { 0.0f, 1.0f, 2.0f, 3.0f } ), LoopMode::Once, 0, false, 0 );
+    once.setPosition( 2.0 );
+    once.setPlaybackRate( -1.0 );
+    Util::mixCenter( once, buffer );
+    SW_EXPECT_NEAR( 2.0f, pLeft[0], Util::kTolerance );
+    SW_EXPECT_NEAR( 0.0f, pLeft[2], Util::kTolerance );
+    SW_EXPECT_NEAR( 0.0f, pLeft[3], 0.0f );
+    SW_EXPECT_TRUE( once.isFinished() );
 }
 
 /** @brief [AudioVoiceTest] 위치 옮기기: 음수는 0 으로, 끝 이상은 루프면 감고 아니면 끝낸다. 클립이 없으면 아무것도 하지 않는다 */
@@ -681,7 +714,7 @@ SW_TEST_CASE( AudioVoiceTest, HighPriorityStealsWhenPoolIsFull )
         AudioVoiceSlot* pSlot = pool.allocate( arrPriority[index], 0 );
         SW_REQUIRE_NOT_NULL( pSlot );
         pSlot->_priority   = arrPriority[index];
-        pSlot->_playingID  = AudioPlayingID{ index + 1 };
+        pSlot->_playingID  = SoundPlayingID{ index + 1 };
         pSlot->_audibility = 1.0f;
     }
     pool.begin()[1]._bVirtual = true; // 둘째(우선순위 10)는 들리지 않는다
@@ -714,7 +747,7 @@ SW_TEST_CASE( AudioVoiceTest, StolenAudibleVoiceFadesOutInItsSlot )
         AudioVoiceSlot* pSlot = pool.allocate( 10, kFadeFrames );
         SW_REQUIRE_NOT_NULL( pSlot );
         pSlot->_priority        = 10;
-        pSlot->_playingID       = AudioPlayingID{ index + 1 };
+        pSlot->_playingID       = SoundPlayingID{ index + 1 };
         pSlot->_bMixedLastBlock = true; // 지난 블록에 들렸다
         pSlot->_voice.start( Util::makeConstantStereo( 4800, 0.5f ), LoopMode::Loop, 0, false, 0 );
     }
@@ -750,7 +783,7 @@ SW_TEST_CASE( AudioVoiceTest, BudgetDemotionSilencesOneBlockFirst )
         AudioVoiceSlot* pSlot = pool.allocate( 50, 0 );
         SW_REQUIRE_NOT_NULL( pSlot );
         pSlot->_priority        = index == 0 ? 80 : 10;
-        pSlot->_playingID       = AudioPlayingID{ index + 1 };
+        pSlot->_playingID       = SoundPlayingID{ index + 1 };
         pSlot->_audibility      = 1.0f;
         pSlot->_bMixedLastBlock = true;
     }

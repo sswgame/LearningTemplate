@@ -6,13 +6,15 @@
 
 #include "Game/Framework/Kits/Feature/Online/Account/Server/LoginStoreLogic.h"
 #include "Game/Framework/Runtime/Online/Identity/Server/IAccountDeletionHook.h"
-#include "Game/Framework/Runtime/Online/Ledger/Server/Ledger.h"
+#include "Game/Framework/Runtime/Online/Ledger/Server/LedgerStore.h"
 #include "Game/Framework/Runtime/Online/Store/Server/MemoryServiceStore.h"
+#include "Game/Framework/Runtime/Online/Store/Server/ServiceBackfillRecord.h"
 #include "Game/Framework/Runtime/Online/Store/ServiceKeyUtil.h"
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Game/Framework/Kits/Feature/Online/Account/Server/FakeLoginCrypto.h"
 #include "Unit/Game/Framework/Runtime/Online/Ledger/OpenLedgerPolicy.h"
+#include "Unit/Game/Framework/Runtime/Online/Ledger/Server/LedgerTestUtil.h"
 #include "Unit/Game/Framework/Runtime/Online/Store/Server/ServiceStoreEntryTestUtil.h"
 
 SW_TEST_FILE_BEGIN( TestLoginStoreLogic )
@@ -31,7 +33,7 @@ namespace
         mutable int32             _conflictCount{ 1 };
         uint32                    _version{ IAccountDeletionHook::kFirstVersion };
 
-        ServiceStoreResult accountDeletionHook( IServiceStoreConnection& /*connection*/, AccountID accountID, UnixMilliseconds /*now*/ ) const override
+        ServiceStoreResult onAccountDeleted( IServiceStoreConnection& /*connection*/, AccountID accountID, UnixMilliseconds /*now*/ ) const override
         {
             _listAccountID.push_back( accountID );
             if ( _conflictCount > 0 )
@@ -47,11 +49,11 @@ namespace
     /** @brief 판이 오른 훅이 다 돌 때까지 다시 돌기를 거듭 부르고 부른 수를 돌려줍니다. 끝나지 않으면 @p maxCallCount 에서 멈춘다. */
     int32 replayUntilDone( MemoryServiceDatabase& database, const vector<AccountDeletionHookEntry>& listEntry, int32 maxCount, int32 maxCallCount )
     {
-        int32 callCount = 0;
-        bool  bDone     = false;
-        while ( bDone == false && callCount < maxCallCount )
+        int32                 callCount = 0;
+        ServiceBackfillReport report;
+        while ( report._bDone == false && callCount < maxCallCount )
         {
-            const ServiceStoreResult replayed = LoginStoreLogic::replayAccountDeletionHook( database, listEntry, maxCount, Duration::zero(), kNow, bDone );
+            const ServiceStoreResult replayed = LoginStoreLogic::replayAccountDeletionHook( database, listEntry, maxCount, Duration::zero(), kNow, report );
             ++callCount;
             SW_EXPECT_TRUE( replayed == ServiceStoreResult::Ok );
             if ( replayed != ServiceStoreResult::Ok )
@@ -66,7 +68,7 @@ namespace
     public:
         int32 _callCount{ 0 };
 
-        bool computePasswordHash( string_view password, const uint8* pSalt, int32 saltSize, const NetPasswordHashParams& /*params*/, uint8* pOut, int32 outSize ) override
+        bool tryComputePasswordHash( string_view password, const uint8* pSalt, int32 saltSize, const NetPasswordHashParams& /*params*/, uint8* pOut, int32 outSize ) override
         {
             ++_callCount;
             return test::FakeLoginCrypto::fill( reinterpret_cast<const uint8*>( password.data() ), static_cast<int32>( password.size() ), pSalt, saltSize, pOut, outSize );
@@ -95,11 +97,11 @@ namespace
             PasswordHashParams& input = prepared._hashParams;
             input._params             = settings._passwordHashParams;
             SW_EXPECT_TRUE( crypto.fillRandom( input._arrSalt, LoginConstant::kSaltSize ) );
-            SW_EXPECT_TRUE( hasher.computePasswordHash( password, input._arrSalt, LoginConstant::kSaltSize, input._params, prepared._arrHash, LoginConstant::kPasswordHashSize ) );
+            SW_EXPECT_TRUE( hasher.tryComputePasswordHash( password, input._arrSalt, LoginConstant::kSaltSize, input._params, prepared._arrHash, LoginConstant::kPasswordHashSize ) );
             return prepared;
         }
 
-        LoginServiceResult registerAccount( string_view name, string_view password )
+        LoginServiceResult registerAccount( string_view name, string_view password, uint64 seedAccountID = 0, uint64* pOutAccountID = nullptr )
         {
             const LoginCredential    credential{ string( name ), string( password ) };
             const LoginServiceResult valid = LoginStoreLogic::validateNewCredential( credential ); // 서비스가 해시를 맡기기 전에 본다
@@ -107,14 +109,14 @@ namespace
                 return valid;
             LoginStoreResult result;
             LoginStoreLogic  logic( database, crypto, settings, ticketAuthority, result );
-            return logic.registerAccount( credential, prepare( password ), nullptr );
+            return logic.registerAccount( credential, prepare( password ), pOutAccountID, seedAccountID );
         }
 
         /** @brief 읽기 단계의 문제를 해시합니다(해시 줄의 몫). */
         PasswordHashResult hashChallenge( const PasswordHashChallenge& challenge, string_view password )
         {
             PasswordHashResult hashResult;
-            SW_EXPECT_TRUE( hasher.computePasswordHash( password, challenge._hashParams._arrSalt, LoginConstant::kSaltSize, challenge._hashParams._params, hashResult._arrHash, LoginConstant::kPasswordHashSize ) );
+            SW_EXPECT_TRUE( hasher.tryComputePasswordHash( password, challenge._hashParams._arrSalt, LoginConstant::kSaltSize, challenge._hashParams._params, hashResult._arrHash, LoginConstant::kPasswordHashSize ) );
             if ( challenge._bRehash == SW_TRUE )
             {
                 hashResult._rehash     = prepare( password );
@@ -166,6 +168,16 @@ SW_TEST_CASE( LoginStoreLogicTest, RegisterThenLogin )
     SW_REQUIRE_TRUE( fixture.login( "ALICE_01", "correct horse", grant ) == LoginResult::Ok );
     SW_EXPECT_TRUE( grant._token.isEmpty() == false );
     SW_EXPECT_TRUE( grant._expiresAt > kNow );
+}
+
+/** @brief [LoginStoreLogicTest] 시드 계정은 정한 id 로 만들어지고, 이미 쓰는 id 는 새 무작위 id 로 바꾸지 않고 거절한다 */
+SW_TEST_CASE( LoginStoreLogicTest, SeedAccountKeepsItsID )
+{
+    Fixture fixture;
+    uint64  accountID = 0;
+    SW_REQUIRE_TRUE( fixture.registerAccount( "Seed_01", "correct horse", 9001, &accountID ) == LoginResult::Ok );
+    SW_EXPECT_EQUAL( 9001u, accountID );
+    SW_EXPECT_EQUAL( OnlineError::kInvalidRequest, fixture.registerAccount( "Seed_02", "correct horse", 9001 )._errorCode );
 }
 
 /** @brief [LoginStoreLogicTest] 틀린 비밀번호와 없는 계정은 같은 결과(WrongCredentials)다 — 어느 쪽인지 알리지 않는다 */
@@ -321,14 +333,9 @@ SW_TEST_CASE( LoginStoreLogicTest, DeletionWaitsForGraceAndCanBeCancelled )
         LoginGrant grant;
         SW_REQUIRE_TRUE( fixture.login( name, "correct horse", grant ) == LoginResult::Ok );
         listAccountID.push_back( grant._identity._accountID );
-        LedgerTransferRequest coins{ test::OpenLedgerPolicy::get() };
-        coins.addPosting( LedgerHolder::makeMint(), LedgerHolder::makeAccount( grant._identity._accountID ), LedgerAssetID::parseOrEmpty( "cur.gold" ), 50 );
-        coins._journalKey = LedgerJournalKey::makeAccountScope( grant._identity._accountID );
-        coins._journalKey += "/test.grant";
-        coins._reason = "test.grant";
-        coins._time   = kNow;
-        LedgerTransferResult coinsResult;
-        SW_REQUIRE_TRUE( Ledger::executeTransfer( fixture.database, coins, coinsResult ) == LedgerResult::Ok );
+        string journalKey = LedgerJournalKey::makeAccountScope( grant._identity._accountID );
+        journalKey += "/test.grant";
+        test::LedgerTestUtil::grant( fixture.database, test::OpenLedgerPolicy::get(), grant._identity._accountID, "cur.gold", 50, journalKey, kNow );
         LoginStoreResult result;
         LoginStoreLogic  logic( fixture.database, fixture.crypto, fixture.settings, fixture.ticketAuthority, result );
         UnixMilliseconds outDue{ 0 };
@@ -362,14 +369,11 @@ SW_TEST_CASE( LoginStoreLogicTest, DeletionWaitsForGraceAndCanBeCancelled )
     SW_EXPECT_TRUE( fixture.login( "Judy_12", "correct horse", grant, due + Duration::fromMilliseconds( 3 ) ) == LoginResult::WrongCredentials );
 
     // 지운 Judy 의 잔액은 같은 정리에서 소각됐고 묘비가 남는다. 취소한 Ivan 의 잔액은 그대로다(감사 P0-7)
-    LedgerBalance balance;
-    SW_REQUIRE_TRUE( Ledger::readBalance( fixture.database, LedgerHolder::makeAccount( listAccountID[0] ), *LedgerAssetID::tryParse( "cur.gold" ), balance ) == ServiceStoreResult::Ok );
-    SW_EXPECT_EQUAL( int64{ 50 }, balance._amount );
-    SW_REQUIRE_TRUE( Ledger::readBalance( fixture.database, LedgerHolder::makeAccount( listAccountID[1] ), *LedgerAssetID::tryParse( "cur.gold" ), balance ) == ServiceStoreResult::Ok );
-    SW_EXPECT_EQUAL( int64{ 0 }, balance._amount );
+    SW_EXPECT_EQUAL( int64{ 50 }, test::LedgerTestUtil::readAccountBalance( fixture.database, listAccountID[0], "cur.gold" ) );
+    SW_EXPECT_EQUAL( int64{ 0 }, test::LedgerTestUtil::readAccountBalance( fixture.database, listAccountID[1], "cur.gold" ) );
     ServiceRecord tombstone;
-    SW_EXPECT_TRUE( fixture.database.readRecord( Ledger::getTombstoneTable(), LedgerHolder::makeAccountKey( listAccountID[1] ), tombstone ) == ServiceStoreResult::Ok );
-    SW_EXPECT_TRUE( fixture.database.readRecord( Ledger::getTombstoneTable(), LedgerHolder::makeAccountKey( listAccountID[0] ), tombstone ) == ServiceStoreResult::NotFound );
+    SW_EXPECT_TRUE( fixture.database.readRecord( LedgerStore::getTombstoneTable(), LedgerHolder::makeAccountKey( listAccountID[1] ), tombstone ) == ServiceStoreResult::Ok );
+    SW_EXPECT_TRUE( fixture.database.readRecord( LedgerStore::getTombstoneTable(), LedgerHolder::makeAccountKey( listAccountID[0] ), tombstone ) == ServiceStoreResult::NotFound );
 }
 
 /**
@@ -537,8 +541,8 @@ SW_TEST_CASE( LoginStoreLogicTest, RaisedDeletionHookRunsAgainForDeletedAccounts
     constexpr AccountID kDeletedLow  = 0x11;
     constexpr AccountID kDeletedHigh = 0x22;
     ServiceTransaction  deletion;
-    Ledger::stageAccountDeletion( kDeletedLow, kNow.count(), deletion );
-    Ledger::stageAccountDeletion( kDeletedHigh, kNow.count(), deletion );
+    LedgerStore::stageAccountDeletion( kDeletedLow, kNow.count(), deletion );
+    LedgerStore::stageAccountDeletion( kDeletedHigh, kNow.count(), deletion );
     SW_REQUIRE_TRUE( fixture.database.commit( deletion ) == ServiceStoreResult::Ok );
     // 살아 있는 계정과 유예 중인 탈퇴 예약 계정은 묘비가 없다
     SW_REQUIRE_TRUE( fixture.registerAccount( "Liam_14", "correct horse" ) == LoginResult::Ok );
@@ -559,9 +563,10 @@ SW_TEST_CASE( LoginStoreLogicTest, RaisedDeletionHookRunsAgainForDeletedAccounts
         AccountDeletionHookEntry{   &raised,    "raised"}
     };
 
-    bool bDone = true;
-    SW_EXPECT_TRUE( LoginStoreLogic::replayAccountDeletionHook( fixture.database, listEntry, 1, Duration::zero(), kNow, bDone ) == ServiceStoreResult::Conflict );
-    SW_EXPECT_FALSE( bDone );
+    ServiceBackfillReport report;
+    report._bDone = true;
+    SW_EXPECT_TRUE( LoginStoreLogic::replayAccountDeletionHook( fixture.database, listEntry, 1, Duration::zero(), kNow, report ) == ServiceStoreResult::Conflict );
+    SW_EXPECT_FALSE( report._bDone );
     SW_EXPECT_EQUAL( 3, replayUntilDone( fixture.database, listEntry, 1, 8 ) ); // 계정 둘과 끝 확인
     SW_REQUIRE_EQUAL( size_t{ 3 }, raised._listAccountID.size() );
     SW_EXPECT_EQUAL( kDeletedLow, raised._listAccountID[0] );
@@ -593,7 +598,7 @@ SW_TEST_CASE( LoginStoreLogicTest, DeletedAccountIDIsNeverReused )
     }
     Fixture            second;
     ServiceTransaction deletion;
-    Ledger::stageAccountDeletion( firstID, kNow.count(), deletion );
+    LedgerStore::stageAccountDeletion( firstID, kNow.count(), deletion );
     SW_REQUIRE_TRUE( second.database.commit( deletion ) == ServiceStoreResult::Ok );
     uint64           secondID = 0;
     LoginStoreResult result;

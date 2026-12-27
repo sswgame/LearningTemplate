@@ -2,7 +2,7 @@
 
 #include "Engine/Diagnostics/Profiling/FrameProfilerSubsystem.h"
 
-#include "Core/Algorithm/SampleStatistics.h"
+#include "Core/Algorithm/SampleStats.h"
 #include "Core/Base/Constants.h"
 #include "Core/Base/StdHeaders.h"
 #include "Core/Log/LogOnce.h"
@@ -48,7 +48,7 @@ namespace sw
         }
 
         /** @brief 칸의 아래 끝 값입니다. 백분위는 이 값으로 답합니다. 표본보다 작거나 같고, 차이는 한 칸 안입니다. */
-        uint64 bucketLowerNanos( uint32 bucket )
+        uint64 getBucketLowerNanos( uint32 bucket )
         {
             if ( bucket < FrameProfilerSubsystem::kSubBucketCount )
                 return bucket;
@@ -61,13 +61,13 @@ namespace sw
         // 본문이 통째로 빠지므로 여기도 같은 조건으로 묶는다. 묶지 않으면 쓰이지 않는 함수 경고가 난다.
 #if SW_LOG_LEVEL_COMPILED( SW_LOG_VERBOSITY_INFO )
         /** @brief 표가 어긋나지 않게 이름을 고정 폭으로 맞춥니다. */
-        void padRight( fixed_string<constant::buffer::kMax64>& out, const utf8* pText, size_t width )
+        void padRight( fixed_string<constant::buffer::kMax64>& outValue, const utf8* pText, size_t width )
         {
-            out.clear();
-            out.appendTruncated( pText != nullptr ? pText : "" );
-            while ( out.size() < width && out.size() + 1 < out.capacity() )
+            outValue.clear();
+            outValue.appendTruncated( pText != nullptr ? pText : "" );
+            while ( outValue.size() < width && outValue.size() + 1 < outValue.capacity() )
             {
-                out.append( " " );
+                outValue.append( " " );
             }
         }
 #endif
@@ -84,7 +84,7 @@ namespace sw
         for ( uint32 index = 0; index < count; ++index )
         {
             // 슬롯을 잡는 것, 쪽을 올리는 것, 이름을 적는 것은 별개의 세 단계라 아직 아무것도 없는 칸일 수 있다.
-            const Scope* pScope = findScope( index );
+            const ScopedProfile* pScope = findScope( index );
             if ( pScope == nullptr )
                 continue;
             const utf8* pExisting  = pScope->_pName.load( std::memory_order_acquire );
@@ -107,55 +107,54 @@ namespace sw
 
         // 부른 쪽의 포인터가 아니라 intern 한 사본을 든다(`registerScope` 설명). intern 아레나는 프로세스 끝까지 그대로다.
         const hashed_string stableName{ string_view( pName ) };
-        Scope&              scope = requireScope( slot );
+        ScopedProfile&      scope = requireScope( slot );
         scope._pGroup             = pGroup;
         scope._device             = pGroup != nullptr ? pGroup->_device : ProfileDevice::CPU;
         scope._pName.store( stableName.c_str(), std::memory_order_release );
         return slot;
     }
 
-    FrameProfilerSubsystem::Scope* FrameProfilerSubsystem::findScope( uint32 slot ) const
+    FrameProfilerSubsystem::ScopedProfile* FrameProfilerSubsystem::findScope( uint32 slot ) const
     {
         return _scopeTable.find( slot );
     }
 
-    FrameProfilerSubsystem::Scope& FrameProfilerSubsystem::requireScope( uint32 slot )
+    FrameProfilerSubsystem::ScopedProfile& FrameProfilerSubsystem::requireScope( uint32 slot )
     {
         // 같은 쪽의 슬롯을 다른 스레드도 동시에 잡을 수 있다. 표가 잠금 없이 하나만 세운다.
-        Scope* const pScope = _scopeTable.getOrCreate( slot );
+        ScopedProfile* const pScope = _scopeTable.getOrCreate( slot );
         SW_ASSERT( pScope != nullptr );
         return *pScope;
     }
 
-    ProfileScopeID FrameProfilerSubsystem::registerScopeSite( const utf8* pName, [[maybe_unused]] const utf8* pFunction,
-                                                              [[maybe_unused]] SourceLocation location, const ProfileStatGroup* pGroup )
+    ProfileScopeID FrameProfilerSubsystem::registerScopeSite( const utf8* pName, [[maybe_unused]] source_location location, const ProfileStatGroup* pGroup )
     {
         ProfileScopeID scopeID{};
         scopeID._slot = registerScope( pName, pGroup );
 #if SW_PROFILER_BACKEND_COMPILED
-        scopeID._pSite = ProfilerBackend::registerZoneSite( pName, pFunction, location._pFile, static_cast<uint32>( location._line ) );
+        scopeID._pSite = ProfilerBackend::registerZoneSite( pName, location.function_name(), location.file_name(), location.line() );
 #endif
         return scopeID;
     }
 
-    ProfileScopeID FrameProfilerSubsystem::registerNamedScopeSite( const utf8* pPrefix, const utf8* pName, const utf8* pFunction, SourceLocation location, const ProfileStatGroup* pGroup )
+    ProfileScopeID FrameProfilerSubsystem::registerNamedScopeSite( const utf8* pPrefix, const utf8* pName, source_location location, const ProfileStatGroup* pGroup )
     {
         StringBuilder<constant::buffer::kMax128> scopeName; // 등록 이름이 곧 찾는 키라 자르지 않는다
         scopeName.append( pPrefix );
         scopeName.append( pName );
-        return registerScopeSite( scopeName.c_str(), pFunction, location, pGroup );
+        return registerScopeSite( scopeName.c_str(), location, pGroup );
     }
 
-    ProfileScopeID FrameProfilerSubsystem::registerEngineScopeSite( const utf8* pName, const utf8* pFunction, SourceLocation location )
+    ProfileScopeID FrameProfilerSubsystem::registerEngineScopeSite( const utf8* pName, source_location location )
     {
-        return engine::getSubsystem<FrameProfilerSubsystem>().registerScopeSite( pName, pFunction, location );
+        return engine::getSubsystem<FrameProfilerSubsystem>().registerScopeSite( pName, location );
     }
 
-    ProfileScopeID FrameProfilerSubsystem::registerEngineNamedScope( const utf8* pPrefix, const utf8* pName, const ProfileStatGroup* pGroup, const utf8* pFunction, SourceLocation location )
+    ProfileScopeID FrameProfilerSubsystem::registerEngineNamedScope( const utf8* pPrefix, const utf8* pName, const ProfileStatGroup* pGroup, source_location location )
     {
         if ( engine::isEveryEngineSubsystemBound() == false )
             return ProfileScopeID{};
-        return engine::getSubsystem<FrameProfilerSubsystem>().registerNamedScopeSite( pPrefix, pName, pFunction, location, pGroup );
+        return engine::getSubsystem<FrameProfilerSubsystem>().registerNamedScopeSite( pPrefix, pName, location, pGroup );
     }
 
     uint32 FrameProfilerSubsystem::registerEngineCounter( const utf8* pName )
@@ -182,13 +181,13 @@ namespace sw
     {
         if ( slot >= getScopeCount() )
             return nullptr;
-        const Scope* pScope = findScope( slot );
+        const ScopedProfile* pScope = findScope( slot );
         return pScope != nullptr ? pScope->_pName.load( std::memory_order_acquire ) : nullptr;
     }
 
     bool FrameProfilerSubsystem::isCounterScope( uint32 slot ) const
     {
-        const Scope* pScope = findScope( slot );
+        const ScopedProfile* pScope = findScope( slot );
         return pScope != nullptr && pScope->_bCounter.load( std::memory_order_relaxed );
     }
 
@@ -209,19 +208,19 @@ namespace sw
 
     uint64 FrameProfilerSubsystem::getLastFrameNanos( uint32 slot ) const
     {
-        const Scope* pScope = findScope( slot );
+        const ScopedProfile* pScope = findScope( slot );
         return pScope != nullptr ? pScope->_lastNanos.load( std::memory_order_relaxed ) : 0;
     }
 
     uint64 FrameProfilerSubsystem::getLastFrameCount( uint32 slot ) const
     {
-        const Scope* pScope = findScope( slot );
+        const ScopedProfile* pScope = findScope( slot );
         return pScope != nullptr ? pScope->_lastCalls.load( std::memory_order_relaxed ) : 0;
     }
 
     void FrameProfilerSubsystem::addSample( uint32 slot, uint64 nanos )
     {
-        Scope* const pScope = findScope( slot );
+        ScopedProfile* const pScope = findScope( slot );
         if ( pScope == nullptr )
             return;
         pScope->_frameNanos.fetch_add( nanos, std::memory_order_relaxed );
@@ -230,7 +229,7 @@ namespace sw
 
     void FrameProfilerSubsystem::addCount( uint32 slot, uint64 count )
     {
-        Scope* const pScope = findScope( slot );
+        ScopedProfile* const pScope = findScope( slot );
         if ( pScope == nullptr || isEnabled() == false )
             return;
         // 표시만 한 번 세운다. 매번 store 하면 워커 여럿이 같은 캐시 줄을 두드린다.
@@ -268,6 +267,7 @@ namespace sw
         // `endFrame` 이 exchange 로 읽으면서 0 으로 바꾼다. 창이 닫힌 뒤 더해진 샘플은
         // 버려지지 않고 다음 창으로 넘어간다. 그래서 이 함수는 창이 열렸다는 표시일 뿐이다.
         // 타임라인의 프레임 경계만 남긴다(기록 중일 때).
+        const ScopedMemoryTag memoryScope{ kSubsystemMemoryTag };
         if ( isEnabled() )
             _timeline.recordFrameBegin( nowNanos() );
     }
@@ -276,6 +276,7 @@ namespace sw
     {
         if ( isEnabled() == false )
             return;
+        const ScopedMemoryTag memoryScope{ kSubsystemMemoryTag };
 
 #if SW_PROFILER_BACKEND_COMPILED
         // 카운터는 외부 출력에 프레임당 합의 그래프로 나간다(시간 구간은 스코프가 직접 남긴다).
@@ -284,10 +285,10 @@ namespace sw
         const uint32 count = getScopeCount();
         for ( uint32 index = 0; index < count; ++index )
         {
-            Scope* const pScope = findScope( index );
+            ScopedProfile* const pScope = findScope( index );
             if ( pScope == nullptr )
                 continue;
-            Scope& scope = *pScope;
+            ScopedProfile& scope = *pScope;
             // 읽기와 비우기가 한 연산이어야 한다. 그 사이에 렌더 스레드가 더한 값이 사라지면 안 된다.
             const uint64 calls = scope._frameCalls.exchange( 0, std::memory_order_relaxed );
             const uint64 nanos = scope._frameNanos.exchange( 0, std::memory_order_relaxed );
@@ -314,21 +315,21 @@ namespace sw
 
     uint64 FrameProfilerSubsystem::getPercentileNanos( uint32 slot, uint32 percent ) const
     {
-        const Scope* const pScope = findScope( slot );
+        const ScopedProfile* const pScope = findScope( slot );
         if ( pScope == nullptr || percent == 0 )
             return 0;
-        const Scope& scope = *pScope;
+        const ScopedProfile& scope = *pScope;
         if ( scope._sampledFrames == 0 )
             return 0;
 
-        // 순위 규칙은 `SampleStatistics` 하나다(1 부터, 올림 — p99 는 100 프레임 중 99 번째). 100 을 넘는 백분위는 100 으로 본다.
-        const uint64 rank       = SampleStatistics::getNearestRank( scope._sampledFrames, percent );
+        // 순위 규칙은 `SampleStats` 하나다(1 부터, 올림 — p99 는 100 프레임 중 99 번째). 100 을 넘는 백분위는 100 으로 본다.
+        const uint64 rank       = SampleStats::getNearestRank( scope._sampledFrames, percent );
         uint64       cumulative = 0;
         for ( uint32 bucket = 0; bucket < kBucketCount; ++bucket )
         {
             cumulative += scope._arrBucket[bucket];
             if ( cumulative >= rank )
-                return bucketLowerNanos( bucket );
+                return getBucketLowerNanos( bucket );
         }
         return scope._maxNanos;
     }
@@ -370,11 +371,11 @@ namespace sw
         const uint32 count = getScopeCount();
         for ( uint32 index = 0; index < count; ++index )
         {
-            const Scope* const pScope = findScope( index );
+            const ScopedProfile* const pScope = findScope( index );
             if ( pScope == nullptr )
                 continue;
-            const Scope& scope      = *pScope;
-            const utf8*  pScopeName = scope._pName.load( std::memory_order_acquire );
+            const ScopedProfile& scope      = *pScope;
+            const utf8*          pScopeName = scope._pName.load( std::memory_order_acquire );
             if ( scope._sampledFrames == 0 || pScopeName == nullptr )
                 continue;
             FrameProfileScopeSummary summary;
@@ -394,10 +395,10 @@ namespace sw
         const uint32 count = getScopeCount();
         for ( uint32 index = 0; index < count; ++index )
         {
-            Scope* const pScope = findScope( index );
+            ScopedProfile* const pScope = findScope( index );
             if ( pScope == nullptr )
                 continue;
-            Scope& scope = *pScope;
+            ScopedProfile& scope = *pScope;
             scope._frameNanos.store( 0, std::memory_order_relaxed );
             scope._frameCalls.store( 0, std::memory_order_relaxed );
             scope._lastNanos.store( 0, std::memory_order_relaxed );
@@ -412,7 +413,7 @@ namespace sw
         _frameCount.store( 0, std::memory_order_relaxed );
     }
 
-    void FrameProfilerSubsystem::plotCounter( IProfilerBackend& backend, Scope& scope, uint64 value )
+    void FrameProfilerSubsystem::plotCounter( IProfilerBackend& backend, ScopedProfile& scope, uint64 value )
     {
         // 그래프 이름은 프로세스 수명 사본이어야 한다 — 뷰어는 이름을 나중에 묻고, 구간 이름 intern 풀은 엔진 종료 때 내린다.
         const utf8* pPlotName = scope._pPlotName.load( std::memory_order_acquire );
@@ -471,18 +472,15 @@ namespace sw
             _pBackend->endZone( _zoneToken );
 #endif
     }
-} // namespace sw
 
-namespace sw
-{
     // 외부 프로파일러 출력(`ProfilerBackend`)은 프레임 프로파일러 바로 앞에, 엔진 범위가 모두 사라진 뒤에 내린다 — 할당 관찰을 떼고 출력을 비운다.
     // 켜는 쪽은 개발 도구다(실행 인자 `-gv_tracy` 는 `ProfilerLaunchSubsystem`, 에디터의 "Tracy 열기" 는 `TracyProfilerBackend::start`). 출력 객체(Tracy)는 프로세스 수명이라 남은 구간을 닫을 수 있다.
     SW_ENGINE_SUBSYSTEM_SLOT( FrameProfilerSubsystem );
-    SW_ENGINE_SUBSYSTEM( FrameProfilerSubsystem, Shared, []( engine::EngineSubsystemFactoryScope& scope, engine::EngineSubsystemBuild& /*build*/ )
+    SW_ENGINE_SUBSYSTEM( FrameProfilerSubsystem, Shared, []( engine::ScopedEngineSubsystemFactory& scope, engine::EngineSubsystemFactoryContext& /*build*/ )
     {
         (void)scope.emplaceSubsystem<FrameProfilerSubsystem>();
         static constexpr const utf8* kArrDependency[] = { FrameProfilerSubsystem::kSubsystemName };
-        (void)scope.getScope().add( make_unique<DelegateSubsystem>( "ProfilerBackend", kArrDependency, nullptr, SW_DELEGATE_LAMBDA( DelegateSubsystem::StopDelegate, []()
+        (void)scope.getScope().add( make_unique<DelegateSubsystem>( "ProfilerBackend", MemoryTag::EngineMisc, kArrDependency, nullptr, SW_DELEGATE_LAMBDA( DelegateSubsystem::StopDelegate, []()
         { ProfilerBackend::shutdown(); } ) ) );
     } );
 } // namespace sw

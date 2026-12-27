@@ -1,11 +1,11 @@
 /**
  * @file SurvivalHorrorGameModeComponent.h
  * @brief 생존 공포 키트(`Game_SurvivalHorror`)의 디렉터 — 집 한 채를 빠져나가는 판을 진행합니다. 규칙은 키트의 세션(`SurvivalHorrorSession`)과 초자연 전투(`SurvivalHorrorEncounter`)이고,
- *        방은 방 그래프(`AreaGraph`)의 사각형, 쓸 수 있는 자리는 씬 데이터(`SurvivalHorrorStage`)입니다.
+ *        방은 방 그래프(`AreaGraph`)의 사각형, 쓸 수 있는 자리는 씬 데이터(`SurvivalHorrorMapLayout`)입니다.
  * @details 키트 세 갈래의 가운데다: 규칙(키트 루트)을 들고 씬과 잇는다. 입력 읽기 · 모습 · HUD 는 클라이언트 모듈(`Game_Client_SurvivalHorror`)이 이 디렉터의 명령 · 읽기 API 로만 다룬다.
  *          잠긴 길을 밀면 그 연결의 종류(`Link kind`)를 열쇠 자물쇠 id 로 열어 본다. 괴물 곁에서 쓰기를 누르면 전투가 열리고 차례가 데이터의 간격으로 흐르며, 그동안 걷지 못한다.
- *          목표 방에 들면 이기고 체력이 다하면 진다. 한 판의 깃발 · 가방 · 상자는 디렉터가 가지며 바탕 판에는 상금만 결과로 나간다. 자리는 모두 절대 자리다.
- *          시나리오: `dev/automation/testbed/survival_horror_slice.scenario.xml`.
+ *          목표 방에 들면 이기고 체력이나 정신력이 다하면 진다. 한 판의 깃발 · 가방 · 상자는 디렉터가 가지며 바탕 판에는 상금만 결과로 나간다. 자리는 모두 절대 자리다.
+ *          시나리오: `dev/game/automation/survival_horror/survival_horror_slice.scenario.xml`.
  */
 #pragma once
 #include "Core/Base/Duration.h"
@@ -24,8 +24,8 @@
 
 #include "Game/Framework/Kits/Genre/Horror/SurvivalHorror/SurvivalHorrorCatalog.h"
 #include "Game/Framework/Kits/Genre/Horror/SurvivalHorror/SurvivalHorrorEncounter.h"
+#include "Game/Framework/Kits/Genre/Horror/SurvivalHorror/SurvivalHorrorMapLayout.h"
 #include "Game/Framework/Kits/Genre/Horror/SurvivalHorror/SurvivalHorrorSession.h"
-#include "Game/Framework/Kits/Genre/Horror/SurvivalHorror/SurvivalHorrorStage.h"
 #include "Game/Framework/Runtime/Base/Condition/GameFlags.h"
 #include "Game/Framework/Runtime/Base/GameData/BoundAssetRef.h"
 #include "Game/Framework/Runtime/Base/GameMode/MatchGameModeComponent.h"
@@ -52,7 +52,7 @@ namespace sw
         PROPERTY()
         uint8 _bLightTriggered : 1; ///< 손전등을 켜고 끈다
         PROPERTY()
-        uint8                  _bHealTriggered : 1; ///< 가방의 회복 아이템을 쓴다(없으면 섞을 수 있는 둘을 섞는다)
+        uint8                  _bHealTriggered : 1; ///< 섞을 수 있는 둘을 섞는다(없으면 가방의 회복 아이템을 쓴다)
         [[maybe_unused]] uint8 _reserved       : 5;
 
         SurvivalHorrorCommand()
@@ -63,10 +63,7 @@ namespace sw
         {
         }
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class SurvivalHorrorGameModeComponent
      * @brief 열쇠 · 단서 · 자물쇠 · 어둠 · 괴물을 지나 목표 방까지 가는 판을 입력 명령으로 진행합니다.
@@ -81,7 +78,7 @@ namespace sw
         explicit SurvivalHorrorGameModeComponent( GameObject& owner );
         ~SurvivalHorrorGameModeComponent() override;
 
-        [[nodiscard]] bool readCameraFocus( GameObjectHandle& outFocusObject, float3& outFocusPosition ) const;
+        [[nodiscard]] bool tryGetCameraFocus( GameObjectHandle& outFocusObject, float3& outFocusPosition ) const;
 
         // ---- 명령(게임 스레드) ----
         /**
@@ -92,9 +89,9 @@ namespace sw
 
         // ---- 읽기(클라이언트 모듈 · 감시 값) ----
         /** @brief 이 판의 세션입니다. 판을 열기 전에 부르면 오류로 멈춥니다. */
-        const SurvivalHorrorSession& getSession() const { return requireSession(); }
-        const SurvivalHorrorStage&   getStage() const { return _stage; }
-        const AreaGraph&             getGraph() const { return _graph; }
+        const SurvivalHorrorSession&   getSession() const { return requireSession(); }
+        const SurvivalHorrorMapLayout& getStage() const { return _stage; }
+        const AreaGraph&               getGraph() const { return _graph; }
         /** @brief 판이 열렸고 결과가 나지 않았으면 true 입니다. */
         bool isAcceptingInput() const override { return isMatchInProgress(); }
         /** @brief 전투 중이면 true 입니다. */
@@ -118,19 +115,34 @@ namespace sw
         FUNCTION( Watch = "SurvivalHorror.Sanity", Tooltip = "Sanity of the player" )
         optional<float32> findSanity() const { return _session.transformWith( *this, &SurvivalHorrorGameModeComponent::getSanity ); }
         float32           getSanityRatio() const { return requireSession().getSanityRatio(); }
-        float32           getBatteryRatio() const { return requireSession().getBattery().getRatio(); }
-        bool              isFlashlightOn() const { return requireSession().isFlashlightOn(); }
+        float32           getBattery() const { return requireSession().getBattery().getValue(); }
+        FUNCTION( Watch = "SurvivalHorror.Battery", Tooltip = "Flashlight battery left" )
+        optional<float32> findBattery() const { return _session.transformWith( *this, &SurvivalHorrorGameModeComponent::getBattery ); }
+        FUNCTION( Watch = "SurvivalHorror.Hallucinating", Tooltip = "1 while the sanity is low enough to hallucinate" )
+        optional<bool> findHallucinating() const { return _session.transform( &SurvivalHorrorSession::isHallucinating ); }
+        float32        getBatteryRatio() const { return requireSession().getBattery().getRatio(); }
+        bool           isFlashlightOn() const { return requireSession().isFlashlightOn(); }
         FUNCTION( Watch = "SurvivalHorror.Flashlight", Tooltip = "1 while the flashlight is on" )
         optional<bool> findFlashlightOn() const { return _session.transform( &SurvivalHorrorSession::isFlashlightOn ); }
         FUNCTION( Watch = "SurvivalHorror.BagRows", Tooltip = "Rows of the bag grid" )
         int32 getBagRows() const { return _bag.getHeight(); }
         FUNCTION( Watch = "SurvivalHorror.Items", Tooltip = "Stacks in the bag" )
         int32 getItemCount() const { return static_cast<int32>( _bag.getItems().size() ); }
+        FUNCTION( Watch = "SurvivalHorror.HasItem", Tooltip = "How many of the item (key) the bag holds" )
+        int32 getHeldCount( const hashed_string& itemID ) const { return _bag.getItemCount( itemID ); }
+        /** @brief 아이템 상자에서 물건이 든 칸 수입니다. */
+        FUNCTION( Watch = "SurvivalHorror.BoxItems", Tooltip = "Filled slots of the item box" )
+        int32 countBoxItems() const;
         /** @brief 아직 쓰러뜨리지 않은 괴물 수입니다. */
         FUNCTION( Watch = "SurvivalHorror.Monsters", Tooltip = "Monsters left" )
         int32 countMonsters() const;
         FUNCTION( Watch = "SurvivalHorror.PlayerX", Tooltip = "Absolute X of the player (m)" )
         float32 getPlayerX() const { return _playerPosition._x; }
+        FUNCTION( Watch = "SurvivalHorror.PlayerZ", Tooltip = "Absolute Z of the player (m)" )
+        float32 getPlayerZ() const { return _playerPosition._y; }
+
+        // ---- 판 만들기(시나리오 · 개발 명령) ----
+        [[nodiscard]] FUNCTION( DevCommand = "survivalhorror.hurt", Tooltip = "Take health and sanity from the player" ) bool hurtPlayer( float32 health, float32 sanity );
 
     protected:
         [[nodiscard]] bool startGame() override;
@@ -151,11 +163,11 @@ namespace sw
         void use();
         /** @brief 자리 하나를 씁니다. */
         void useSpot( size_t spotIndex );
-        /** @brief 상자가 비었으면 가방의 첫 물건(열쇠 빼고)을 넣고, 들었으면 첫 물건을 꺼냅니다. */
+        /** @brief 가방의 물건(열쇠 빼고)을 모두 상자에 넣고, 넣을 것이 없으면 상자의 물건을 가방에 들어가는 만큼 모두 꺼냅니다. */
         void useItemBox();
         /** @brief 추리 — 가진 단서의 필요한 연결을 보드에 잇고 답을 냅니다. */
-        void submitDeduction( const SurvivalHorrorSpot& spot );
-        /** @brief 회복 아이템을 쓰거나, 없으면 섞을 수 있는 둘을 섞습니다. */
+        void submitDeduction( const SurvivalHorrorInteractionPoint& spot );
+        /** @brief 섞을 수 있는 둘을 섞거나, 없으면 회복 아이템을 씁니다. */
         void heal();
         /** @brief 괴물 자리 @p spotIndex 와 싸움을 엽니다. 탄약이 있으면 한 발을 써 힘 주사위를 더합니다. */
         void startEncounter( size_t spotIndex );
@@ -170,7 +182,7 @@ namespace sw
         PROPERTY( Required, Category = "House", DisplayName = "Area Graph", Tooltip = "Rooms (rectangles in metres) and links; the kind of a locked link is the key lock id of the catalog" )
         AssetRef<AreaGraph> _areaGraph;
         PROPERTY( Category = "House", DisplayName = "Stage" )
-        SurvivalHorrorStage _stage{};
+        SurvivalHorrorMapLayout _stage{};
         PROPERTY( Category = "House", DisplayName = "Item Box Slots", Min = 1 )
         int32 _boxSlotCount{ 8 };
         PROPERTY( Category = "House", DisplayName = "Seed", Min = 1 )

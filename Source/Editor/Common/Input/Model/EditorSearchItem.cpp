@@ -11,7 +11,7 @@
 #include "Editor/Common/Commands/Asset/EditorAssetCommands.h"
 #include "Editor/Common/Commands/EditorCommandSubsystem.h"
 #include "Editor/Common/Commands/Scene/EditorSceneCommands.h"
-#include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"
+#include "Editor/Common/GUI/Panel/EditorPanelCollectionSubsystem.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Common/Workspace/Selection/EditorSelectionSubsystem.h"
 
@@ -24,7 +24,7 @@
 
 namespace sw::editor
 {
-    bool EditorSearchItem::matchesScattered( string_view text, string_view pattern )
+    bool EditorSearchItem::matchesSubsequence( string_view text, string_view pattern )
     {
         if ( pattern.empty() )
             return true;
@@ -58,7 +58,7 @@ namespace sw::editor
 
     void EditorSearchItem::appendPanels( vector<EditorSearchItem>& inoutListItem )
     {
-        for ( const EditorPanelEntry& panel : editor::getSubsystem<EditorPanelRegistrySubsystem>().getPanels() )
+        for ( const EditorPanelEntry& panel : editor::getSubsystem<EditorPanelCollectionSubsystem>().getPanels() )
         {
             EditorSearchItem item{};
             item._source   = EditorSearchSource::Panel;
@@ -72,16 +72,16 @@ namespace sw::editor
         }
     }
 
-    void EditorSearchItem::appendSceneObjects( vector<EditorSearchItem>& inoutListItem )
+    void EditorSearchItem::appendGameObjects( vector<EditorSearchItem>& inoutListItem )
     {
-        GameObjectManager* pObjects = editor::getActiveObjectManager();
+        GameObjectManager* pObjects = editor::EditorSceneUtil::getActiveObjectManager();
         if ( pObjects == nullptr )
             return;
         // `getAllGameObjects` 는 씬 전체를 목록에 복사한다. 순회만 하므로 복사하지 않는 쪽을 쓴다.
         pObjects->forEachGameObject( DevSceneIterationAccess::getKey(), [&inoutListItem]( GameObject* pObject )
         {
             EditorSearchItem item{};
-            item._source   = EditorSearchSource::SceneObject;
+            item._source   = EditorSearchSource::GameObject;
             item._category = "GameObject";
             item._title    = string{ pObject->getName().c_str() };
             StringBuilder<constant::buffer::kMax256> detailBuilder;
@@ -201,7 +201,7 @@ namespace sw::editor
                     outListFiltered.push_back( &item );
                     continue;
                 }
-                const bool bScattered = matchesScattered( item._title, text ) || matchesScattered( item._category, text ) || matchesScattered( item._detail, text );
+                const bool bScattered = matchesSubsequence( item._title, text ) || matchesSubsequence( item._category, text ) || matchesSubsequence( item._detail, text );
                 if ( bScattered )
                     listScattered.push_back( &item );
             }
@@ -221,12 +221,12 @@ namespace sw::editor
             }
             case EditorSearchSource::Panel:
             {
-                editor::getSubsystem<EditorPanelRegistrySubsystem>().setPanelOpen( item._key.c_str(), true );
+                editor::getSubsystem<EditorPanelCollectionSubsystem>().setPanelOpen( item._key.c_str(), true );
                 return;
             }
-            case EditorSearchSource::SceneObject:
+            case EditorSearchSource::GameObject:
             {
-                GameObjectManager* pObjects = editor::getActiveObjectManager();
+                GameObjectManager* pObjects = editor::EditorSceneUtil::getActiveObjectManager();
                 GameObject*        pFound   = pObjects != nullptr ? pObjects->findGameObjectByID( item._objectID ) : nullptr;
                 if ( pFound != nullptr )
                     EditorSceneCommands::select( pFound, SelectionMode::Replace );

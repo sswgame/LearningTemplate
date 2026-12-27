@@ -1,13 +1,15 @@
 // IntentRewindTest: 되감기 세션의 키 찍기 · 되돌리기 왕복, 키 바이트 수와 메모리 상한, 나눠 다시 돌기. 앞의 케이스는 상태가 정수 하나인 가짜 세계로 순서만 보고,
-// 뒤의 케이스는 실제 장면(`ControlSceneRewindWorld` + 게임 인스턴스 스냅샷)으로 키 왕복과 기록 → 재생 해시를 본다(물리 씬은 Jolt · Box2D 둘 다). 키 찍기 · 복원 시간은 bench 케이스가 로그로만 남긴다(nogpu).
+// 뒤의 케이스는 실제 장면(`ControlSceneRewindTarget` + 게임 인스턴스 스냅샷)으로 키 왕복과 기록 → 재생 해시를 본다(물리 씬은 Jolt · Box2D 둘 다). 키 찍기 · 복원 시간은 bench 케이스가 로그로만 남긴다(nogpu).
 #include "pch.h"
 
 #define SW_TEST_INTERNAL // 실제 장면 케이스가 엔진 서비스(물리 · 씬)를 직접 세운다
 
+#include "Core/Base/ScopedRollback.h"
 #include "Core/Container/vector.h"
 #include "Core/File/FileUtil.h"
 #include "Core/Hash/RandomMix.h"
 #include "Core/Log/Logger.h"
+#include "Core/Path/AbsolutePath.h"
 #include "Core/String/Name/hashed_string.h"
 #include "Core/Subsystem/SubsystemCollection.h"
 #include "Core/Time/IClock.h"
@@ -19,11 +21,13 @@
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 #include "Engine/World/Physics/Collision/PhysicsShapeDesc3D.h"
+#include "Engine/World/Physics/Component/CharacterControllerComponent.h"
 #include "Engine/World/Physics/Component/RigidBody2DComponent.h"
 #include "Engine/World/Physics/Component/RigidBodyComponent.h"
 #include "Engine/World/Physics/IPhysicsScene.h"
 #include "Engine/World/Physics/PhysicsSettings.h"
 #include "Engine/World/Physics/PhysicsSubsystem.h"
+#include "Engine/World/Physics/Scene/ScenePhysicsSubsystem.h"
 #include "Engine/World/Replay/ReplayFile.h"
 #include "Engine/World/Scene/Scene.h"
 #include "Engine/World/Scene/SceneSubsystem.h"
@@ -32,7 +36,7 @@
 #include "Game/Framework/Runtime/Base/Save/LocalStoreSubsystem.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Character/Control/ControlSystem.h"
-#include "Game/Framework/Runtime/Character/Control/Controller/ControlSceneRewindWorld.h"
+#include "Game/Framework/Runtime/Character/Control/Controller/ControlSceneRewindTarget.h"
 #include "Game/Framework/Runtime/Character/Control/Intent/ControlIntentHistory.h"
 #include "Game/Framework/Runtime/Character/Control/Intent/IntentRewindSession.h"
 #include "Game/Framework/Runtime/Character/Replay/ReplayPlayer.h"
@@ -49,7 +53,7 @@ SW_TEST_FILE_BEGIN( TestIntentRewind )
 namespace
 {
     /** @brief 상태가 64 비트 값 하나인 세계입니다. 키는 상태 · 틱을 앞에 적고 @p keyBytes 바이트까지 0 으로 채운다(바이트 수를 테스트가 정한다). */
-    class CounterRewindWorld final : public sw::IIntentRewindWorld
+    class CounterRewindWorld final : public sw::IIntentRewindTarget
     {
     public:
         explicit CounterRewindWorld( size_t keyBytes )
@@ -162,14 +166,6 @@ namespace
         {"Box2D",  SW_TRUE,       { 1u, 4u }}
     };
 
-    /** @brief 바꾼 물리 설정을 테스트가 어떻게 끝나든 되돌립니다(엔진의 설정은 뒤 테스트와 함께 쓴다). */
-    struct PhysicsSettingsRestore
-    {
-        sw::PhysicsSubsystem& _system;
-        sw::PhysicsSettings   _saved;
-        ~PhysicsSettingsRestore() { (void)_system.setSettings( _saved ); }
-    };
-
     /** @brief @p object 에 상자 셰이프 강체(@p b2D 면 2D)를 붙입니다. 2D 는 반 크기의 XY 만 쓴다. */
     bool addBoxBody( sw::GameObject& object, bool b2D, sw::PhysicsBodyType type, const sw::float3& position, const sw::float3& halfExtents )
     {
@@ -220,6 +216,24 @@ namespace
         }
         return true;
     }
+
+    /** @brief 캡슐 캐릭터 @p pName 을 발 자리 @p feet 에 둡니다(조종 없음 — 중력만 받는다). */
+    bool addCharacter( sw::GameObjectManager& manager, const utf8* pName, const sw::float3& feet )
+    {
+        sw::GameObject* const                   pObject    = manager.createGameObject( sw::hashed_string( pName ) );
+        sw::CharacterControllerComponent* const pCharacter = pObject != nullptr ? pObject->addComponent<sw::CharacterControllerComponent>() : nullptr;
+        if ( pCharacter == nullptr )
+            return false;
+        pCharacter->setLocalPosition( feet );
+        return true;
+    }
+
+    /** @brief 이름 @p pName 인 오브젝트의 캡슐 캐릭터입니다(키로 되돌리면 오브젝트가 다시 서므로 다시 찾는다). 없으면 nullptr 입니다. */
+    sw::CharacterControllerComponent* findCharacter( sw::GameObjectManager& manager, const utf8* pName )
+    {
+        sw::GameObject* const pObject = manager.findGameObjectByName( sw::hashed_string( pName ) );
+        return pObject != nullptr ? pObject->getComponent<sw::CharacterControllerComponent>() : nullptr;
+    }
 } // namespace
 
 using namespace sw;
@@ -240,7 +254,7 @@ SW_TEST_CASE( IntentRewindTest, KeysAreCapturedOnceOnIntervalTicks )
     SW_EXPECT_TRUE( session.captureIfDue() ); // 틱 35 는 차례가 아니다
     SW_EXPECT_EQUAL( 4u, world.getCaptureCount() );
     uint32 earliestTick = 99;
-    SW_REQUIRE_TRUE( session.findEarliestSeekableTick( earliestTick ) );
+    SW_REQUIRE_TRUE( session.tryGetEarliestSeekableTick( earliestTick ) );
     SW_EXPECT_EQUAL( 0u, earliestTick );
 }
 
@@ -303,7 +317,7 @@ SW_TEST_CASE( IntentRewindTest, MemoryCapDropsTheOldestKeys )
     SW_EXPECT_EQUAL( size_t( 2 ), session.getBuffer().getCount() );
     SW_EXPECT_EQUAL( 2 * kKeyBytes, session.getBuffer().getByteCount() );
     uint32 earliestTick = 0;
-    SW_REQUIRE_TRUE( session.findEarliestSeekableTick( earliestTick ) );
+    SW_REQUIRE_TRUE( session.tryGetEarliestSeekableTick( earliestTick ) );
     SW_EXPECT_EQUAL( 20u, earliestTick );
 
     SW_EXPECT_LOG( "IntentRewindSession.IntentRewindSessionNoKeyBefore" );
@@ -344,7 +358,7 @@ SW_TEST_CASE( IntentRewindTest, SceneKeyRoundTrips )
 
     MemoryLocalStoreBackend database;
     RewindTestGame          instance{ database };
-    ControlSceneRewindWorld world{ instance.getStateHost(), *pManager, 1.0f / 60.0f };
+    ControlSceneRewindTarget world{ instance.getStateHost(), *pManager, 1.0f / 60.0f };
     ControlSystem::getOrCreate( *pManager ).setTick( 7 );
     SW_EXPECT_EQUAL( 7u, world.getTick() );
 
@@ -378,7 +392,7 @@ SW_TEST_CASE( IntentRewindTest, SceneReplayMatchesRecordedHashes )
 
     MemoryLocalStoreBackend  database;
     RewindTestGame           instance{ database };
-    ControlSceneRewindWorld  world{ instance.getStateHost(), *pManager, 1.0f / 60.0f };
+    ControlSceneRewindTarget  world{ instance.getStateHost(), *pManager, 1.0f / 60.0f };
     ControlSystem&           control = ControlSystem::getOrCreate( *pManager );
     expected<ReplayRecorder> started = ReplayRecorder::start( 1, world, kKeyInterval );
     SW_REQUIRE_TRUE( started.has_value() );
@@ -462,7 +476,7 @@ SW_TEST_CASE( IntentRewindTest, ReplaySessionRecordsSavesAndReplays )
     }
     SW_EXPECT_EQUAL( 1u, seedChunkCount );
 
-    ControlSceneRewindWorld world{ instance.getStateHost(), *pManager, 1.0f / 60.0f };
+    ControlSceneRewindTarget world{ instance.getStateHost(), *pManager, 1.0f / 60.0f };
     ReplayPlayer            player;
     SW_REQUIRE_TRUE( player.open( file, &world, 16 ) );
     SW_EXPECT_EQUAL( kTickCount, player.getEndTick() );
@@ -470,6 +484,25 @@ SW_TEST_CASE( IntentRewindTest, ReplaySessionRecordsSavesAndReplays )
     player.update();
     SW_EXPECT_FALSE( player.hasDiverged() );
     SW_EXPECT_TRUE( player.isFinished() );
+}
+
+/**
+ * @brief [IntentRewindTest] 개발 구성은 다른 빌드가 기록한 파일을 경고하고 읽는다.
+ * @details 결함: 빌드 id 가 링크마다 달라 x64 가 기록한 리플레이를 ARM64 서버가 거절했고, 두 빌드의 결정성을 견줄 길이 없었다. 배포가 넘기는 빌드 id 의 거절은 `TestReplayFile` 이 본다.
+ */
+SW_TEST_CASE( IntentRewindTest, ReplayFromAnotherBuildIsReadWithAWarning )
+{
+    const optional<uint64> buildID = ModuleRegistrationHostSubsystem::findThisBuildID();
+    SW_REQUIRE_TRUE( buildID.has_value() );
+    const AbsolutePath path = test::makeScratchPath( "anotherbuild.swreplay" );
+    SW_REQUIRE_TRUE( ReplayFile{ *buildID }.writeFile( path ).has_value() );
+    SW_EXPECT_TRUE( ReplaySubsystem::readFile( path ).has_value() );
+
+    SW_REQUIRE_TRUE( ReplayFile{ *buildID + 1 }.writeFile( path ).has_value() );
+    SW_EXPECT_LOG( "ReplaySubsystem.OtherBuild" );
+    const expected<ReplayFile> other = ReplaySubsystem::readFile( path );
+    SW_REQUIRE_TRUE( other.has_value() );
+    SW_EXPECT_EQUAL( *buildID + 1, other->getBuildID() );
 }
 
 /**
@@ -602,7 +635,7 @@ SW_TEST_CASE( IntentRewindTest, KillcamReturnsToTheDeathTickAndTheRecordReplays 
     }
     SW_EXPECT_EQUAL( 1u, restoreCount );
 
-    ControlSceneRewindWorld world{ instance.getStateHost(), *pManager, 1.0f / 60.0f };
+    ControlSceneRewindTarget world{ instance.getStateHost(), *pManager, 1.0f / 60.0f };
     ReplayPlayer            player;
     SW_REQUIRE_TRUE( player.open( *finished, &world, 16 ) );
     SW_EXPECT_EQUAL( kDeathTick + kAfterTicks, player.getEndTick() );
@@ -626,7 +659,8 @@ SW_TEST_CASE_EACH( IntentRewindTest, PhysicsSceneReplaysWithTheSameHashes, kArrP
     constexpr float32            kFrame       = 1.0f / 60.0f;
     const bool                   b2D          = param._b2D != SW_FALSE;
     PhysicsSubsystem&            physics      = engine::getSubsystem<PhysicsSubsystem>();
-    const PhysicsSettingsRestore restore{ physics, physics.getSettings() };
+    const PhysicsSettings savedSettings = physics.getSettings(); // 엔진의 설정은 뒤 테스트와 함께 쓴다
+    const ScopeExit restoreSettings{ [&physics, &savedSettings]() { (void)physics.setSettings( savedSettings ); } };
     SubsystemCollection          scope;
     SceneSubsystem&              sceneManager = scope.emplaceSubsystem<SceneSubsystem>();
     SW_REQUIRE_TRUE( sceneManager.initializeSubsystem() == SubsystemInitResult::Succeeded );
@@ -639,14 +673,14 @@ SW_TEST_CASE_EACH( IntentRewindTest, PhysicsSceneReplaysWithTheSameHashes, kArrP
 
     MemoryLocalStoreBackend  database;
     RewindTestGame           instance{ database };
-    ControlSceneRewindWorld  world{ instance.getStateHost(), *pManager, kFrame };
+    ControlSceneRewindTarget  world{ instance.getStateHost(), *pManager, kFrame };
     ControlSystem&           control   = ControlSystem::getOrCreate( *pManager );
     const uint64             startHash = ControlSystem::computeStateHash( *pManager );
     expected<ReplayRecorder> started   = ReplayRecorder::start( 1, world, kKeyInterval );
     SW_REQUIRE_TRUE( started.has_value() );
     ReplayRecorder& recorder = *started;
     SW_REQUIRE_TRUE( control.attachReplayRecorder( recorder ) );
-    // 기록도 재생과 같은 길(`ControlSceneRewindWorld::stepTick` → 활성 씬 `update`)로 돈다.
+    // 기록도 재생과 같은 길(`ControlSceneRewindTarget::stepTick` → 활성 씬 `update`)로 돈다.
     for ( uint32 tick = 0; tick < kTickCount; ++tick )
     {
         SW_EXPECT_TRUE( recorder.captureKeyIfDue( GameSeconds{ kFrame } ) );
@@ -660,7 +694,7 @@ SW_TEST_CASE_EACH( IntentRewindTest, PhysicsSceneReplaysWithTheSameHashes, kArrP
     for ( const uint32 workerSetting : param._arrReplayWorker )
     {
         // 키 복원이 물리 씬을 비우고 새로 지으므로 바꾼 설정이 재생 씬에 든다.
-        PhysicsSettings settings = restore._saved;
+        PhysicsSettings settings = savedSettings;
         if ( b2D )
             settings._workerCount2D = workerSetting;
         else
@@ -689,6 +723,197 @@ SW_TEST_CASE_EACH( IntentRewindTest, PhysicsSceneReplaysWithTheSameHashes, kArrP
 }
 
 /**
+ * @brief [IntentRewindTest] 프레임이 물리 고정 스텝보다 짧아(240 Hz) 스텝이 없는 프레임이 끼는 기록을, 움직이는 강체 · 캐릭터가 든 가운데 키로 되돌려도 끝까지 틱마다 해시가 기록과 같다.
+ * @details 결함: 트랜스폼에는 두 스텝 사이를 그린 자세만 있는데, 되돌린 강체 · 캐릭터가 보간의 두 끝(앞 · 마지막 스텝 자세)을 그 값에서 다시 잡았다. 스텝이 둘 이상인 프레임은
+ *          스텝이 두 끝을 새로 쓰지만, 스텝이 없는 프레임은 프레임 끝이 잘못 잡은 두 끝으로 자세를 써 기록과 갈렸다(60 fps 를 넘는 플레이의 `Replay.Diverged`, 키 다음 틱).
+ *          캐릭터의 마지막 걸음 속도(상태 해시가 읽는다)도 첫 스텝까지 0 이었다. 되돌리는 키(틱 49)는 240 Hz 프레임 49 번 = 스텝 12 번 + 1/4 스텝이라 그 뒤 두 프레임에 스텝이 없다.
+ */
+SW_TEST_CASE( IntentRewindTest, PhysicsReplaysFromAKeyBetweenFixedSteps )
+{
+    constexpr uint32    kTickCount   = 160;
+    constexpr uint32    kKeyInterval = 49;
+    constexpr uint32    kSeekTick    = 60;
+    constexpr float32   kFrame       = 1.0f / 240.0f;
+    SubsystemCollection scope;
+    SceneSubsystem&     sceneManager = scope.emplaceSubsystem<SceneSubsystem>();
+    SW_REQUIRE_TRUE( sceneManager.initializeSubsystem() == SubsystemInitResult::Succeeded );
+    const game::ScopedGameScope scoped{ scope };
+    GameObjectManager* const    pManager = openRewindScene( sceneManager, 0 );
+    SW_REQUIRE_NOT_NULL( pManager );
+    // 닿아 있는 더미에 더해, 기록 내내 떨어지는 상자 · 캐릭터(자세가 스텝마다 바뀐다)와 바닥에 선 캐릭터(같은 두 자세의 보간도 알파에 따라 반올림이 갈린다)를 둔다.
+    SW_REQUIRE_TRUE( buildCratePile( *pManager, false ) );
+    GameObject* const pDropped = pManager->createGameObject( hashed_string( "Dropped" ) );
+    SW_REQUIRE_NOT_NULL( pDropped );
+    SW_REQUIRE_TRUE( addBoxBody( *pDropped, false, PhysicsBodyType::Dynamic, float3{ -12.0f, 9.0f, 0.0f }, float3{ 0.5f, 0.5f, 0.5f } ) );
+    SW_REQUIRE_TRUE( addCharacter( *pManager, "Faller", float3{ -9.0f, 12.0f, -3.0f } ) );
+    SW_REQUIRE_TRUE( addCharacter( *pManager, "Stander", float3{ -6.3f, 0.0f, 3.7f } ) );
+    if ( pManager->hasBegunPlay() == false )
+        pManager->beginPlay();
+
+    MemoryLocalStoreBackend      database;
+    RewindTestGame               instance{ database };
+    ControlSceneRewindTarget     world{ instance.getStateHost(), *pManager, kFrame };
+    ControlSystem&               control      = ControlSystem::getOrCreate( *pManager );
+    const ScenePhysicsSubsystem& physicsScene = pManager->getSubsystem<ScenePhysicsSubsystem>();
+    expected<ReplayRecorder>     started      = ReplayRecorder::start( 1, world, kKeyInterval );
+    SW_REQUIRE_TRUE( started.has_value() );
+    ReplayRecorder& recorder = *started;
+    SW_REQUIRE_TRUE( control.attachReplayRecorder( recorder ) );
+    uint64 stepsAtKey      = 0;
+    uint64 stepsAfterFrame = 0;
+    for ( uint32 tick = 0; tick < kTickCount; ++tick )
+    {
+        SW_EXPECT_TRUE( recorder.captureKeyIfDue( GameSeconds{ kFrame } ) );
+        if ( tick == kKeyInterval )
+            stepsAtKey = physicsScene.getStepCount();
+        world.stepTick();
+        if ( tick == kKeyInterval )
+            stepsAfterFrame = physicsScene.getStepCount();
+    }
+    control.detachReplayRecorder();
+    SW_REQUIRE_EQUAL( kTickCount, world.getTick() );
+    // 전제: 되돌릴 키 앞에 스텝이 돌았고(자세가 움직였다) 키 다음 프레임에는 스텝이 없다. 고정 스텝 설정이 바뀌어 어긋나면 이 케이스는 결함 자리를 보지 못한다.
+    SW_REQUIRE_TRUE( stepsAtKey > 0 );
+    SW_REQUIRE_EQUAL( stepsAtKey, stepsAfterFrame );
+
+    ReplayPlayer player;
+    SW_REQUIRE_TRUE( player.open( recorder.getFile(), &world, kTickCount ) );
+    player.setTicksPerFrame( kTickCount );
+    player.update();
+    SW_EXPECT_FALSE( player.hasDiverged() );
+    SW_EXPECT_TRUE( player.isFinished() );
+
+    SW_REQUIRE_TRUE( player.seek( kSeekTick ) );
+    SW_EXPECT_EQUAL( kKeyInterval, world.getTick() );
+    player.update(); // 탐색 상한이 기록 길이라 한 프레임에 목표에 닿는다
+    SW_EXPECT_EQUAL( kSeekTick, world.getTick() );
+    player.update();
+    SW_EXPECT_FALSE( player.hasDiverged() );
+    SW_EXPECT_TRUE( player.isFinished() );
+    pManager->endPlay();
+}
+
+/**
+ * @brief [IntentRewindTest] 결함: 캐릭터 입력 칸이 키에 없어, 아직 어느 스텝도 꺼내지 않은 요청(점프 · 루트 모션 · 이동 속도)이 되돌리면 사라졌다 — 같은 키에서 다시 돌면 틱마다 해시가 같다
+ * @details 입력 칸은 컴포넌트와 함께 새로 선다. 스텝이 없는 프레임이 끼면(높은 프레임률) 그 프레임들의 요청이 모두 키를 넘는다. 여기서는 키 직전에 요청을 걸어 같은 상태를 만든다.
+ */
+SW_TEST_CASE( IntentRewindTest, PendingCharacterInputSurvivesAKeyRestore )
+{
+    constexpr uint32    kIdleTicks = 30;
+    constexpr uint32    kAfterTicks  = 20;
+    constexpr float32   kFrame       = 1.0f / 60.0f;
+    SubsystemCollection scope;
+    SceneSubsystem&     sceneManager = scope.emplaceSubsystem<SceneSubsystem>();
+    SW_REQUIRE_TRUE( sceneManager.initializeSubsystem() == SubsystemInitResult::Succeeded );
+    const game::ScopedGameScope scoped{ scope };
+    GameObjectManager* const    pManager = openRewindScene( sceneManager, 0 );
+    SW_REQUIRE_NOT_NULL( pManager );
+    GameObject* const pFloor = pManager->createGameObject( hashed_string( "Floor" ) );
+    SW_REQUIRE_NOT_NULL( pFloor );
+    SW_REQUIRE_TRUE( addBoxBody( *pFloor, false, PhysicsBodyType::Static, float3{ 0.0f, -0.5f, 0.0f }, float3{ 20.0f, 0.5f, 20.0f } ) );
+    SW_REQUIRE_TRUE( addCharacter( *pManager, "Walker", float3{ 1.3f, 0.0f, -2.1f } ) );
+    if ( pManager->hasBegunPlay() == false )
+        pManager->beginPlay();
+
+    MemoryLocalStoreBackend  database;
+    RewindTestGame           instance{ database };
+    ControlSceneRewindTarget world{ instance.getStateHost(), *pManager, kFrame };
+    for ( uint32 tick = 0; tick < kIdleTicks; ++tick )
+    {
+        world.stepTick();
+    }
+    CharacterControllerComponent* const pWalker = findCharacter( *pManager, "Walker" );
+    SW_REQUIRE_NOT_NULL( pWalker );
+    SW_REQUIRE_TRUE( pWalker->isGrounded() );
+    const float3 start = pWalker->getSimulatedPosition();
+    pWalker->setMoveVelocity( float3{ 1.5f, 0.0f, 0.0f } );
+    pWalker->jump( 4.0f );
+    pWalker->addRootMotionDisplacement( float3{ 0.0f, 0.0f, 0.2f } );
+
+    vector<uint8> key;
+    const uint32  keyTick = world.getTick();
+    SW_REQUIRE_TRUE( world.captureKey( key ) );
+    vector<uint64> listRecorded;
+    for ( uint32 tick = 0; tick < kAfterTicks; ++tick )
+    {
+        world.stepTick();
+        listRecorded.push_back( ControlSystem::computeStateHash( *pManager ) );
+    }
+    // 요청이 실제로 들었다(뛰었고 걸었다). 아니면 맞대는 의미가 없다.
+    SW_REQUIRE_TRUE( pWalker->getSimulatedPosition()._x > start._x + 0.2f );
+    SW_REQUIRE_TRUE( pWalker->getSimulatedPosition()._y > start._y + 0.2f );
+
+    SW_REQUIRE_TRUE( world.restoreKey( keyTick, key ) );
+    for ( uint32 tick = 0; tick < kAfterTicks; ++tick )
+    {
+        world.stepTick();
+        SW_EXPECT_EQUAL( listRecorded[tick], ControlSystem::computeStateHash( *pManager ) );
+    }
+    pManager->endPlay();
+}
+
+/**
+ * @brief [IntentRewindTest] 결함: 키로 되돌린 캐릭터가 줄인 캡슐 키 · 지난 물리 프레임의 필드 · 트랜스폼에 얹은 중력 좌표를 잃었다 — 되돌린 뒤에도 같은 키 · 필드 · 기울기다
+ * @details 줄인 키 요청은 바뀔 때만 다시 온다(`SinkOffsetComponent`). 필드는 이동기가 다음 물리 프레임 앞에 읽는다. 얹은 중력 좌표를 잃으면 트랜스폼 회전에서 벗기지 못해
+ *          프레임 끝에 두 번 얹힌다(위가 +X 인 필드에서 몸의 위가 -Y 로 넘어갔다). 회전은 행렬을 풀어 다시 읽으므로 비트가 아니라 방향으로 견준다.
+ */
+SW_TEST_CASE( IntentRewindTest, CharacterKeyRestoreKeepsHeightFieldAndGravityFrame )
+{
+    constexpr uint32    kTurnTicks       = 40;
+    constexpr float32   kFrame           = 1.0f / 60.0f;
+    constexpr float32   kHeightReduction = 0.3f;
+    SubsystemCollection scope;
+    SceneSubsystem&     sceneManager = scope.emplaceSubsystem<SceneSubsystem>();
+    SW_REQUIRE_TRUE( sceneManager.initializeSubsystem() == SubsystemInitResult::Succeeded );
+    const game::ScopedGameScope scoped{ scope };
+    GameObjectManager* const    pManager = openRewindScene( sceneManager, 0 );
+    SW_REQUIRE_NOT_NULL( pManager );
+    SW_REQUIRE_TRUE( addCharacter( *pManager, "Tilted", float3{ 0.0f, 30.0f, 0.0f } ) );
+    if ( pManager->hasBegunPlay() == false )
+        pManager->beginPlay();
+
+    MemoryLocalStoreBackend  database;
+    RewindTestGame           instance{ database };
+    ControlSceneRewindTarget world{ instance.getStateHost(), *pManager, kFrame };
+    PhysicsFieldSample       field;
+    field._gravityUp    = float3{ 1.0f, 0.0f, 0.0f };
+    field._fluidDensity = 1.0f;
+    field._immersion    = 0.7f;
+    CharacterControllerComponent* const pTilted = findCharacter( *pManager, "Tilted" );
+    SW_REQUIRE_NOT_NULL( pTilted );
+    const float32 fullHeight = pTilted->getScaledCapsuleHeight();
+    pTilted->setHeightReduction( kHeightReduction );
+    for ( uint32 tick = 0; tick < kTurnTicks; ++tick )
+    {
+        pTilted->applyPhysicsField( field );
+        world.stepTick();
+    }
+    float3     position{};
+    quaternion rotation{};
+    float3     scale{};
+    SW_REQUIRE_TRUE( PhysicsComponent::readWorldPose( *pTilted, position, rotation, scale ) );
+    const float3 upBefore = float3::transform( float3{ 0.0f, 1.0f, 0.0f }, rotation );
+    SW_REQUIRE_TRUE( upBefore._x > 0.9f ); // 몸이 필드의 위(+X)로 다 돌았다
+    SW_EXPECT_NEAR( fullHeight - kHeightReduction, pTilted->getScaledCapsuleHeight(), 1.0e-4f );
+
+    vector<uint8> key;
+    const uint32  keyTick = world.getTick();
+    SW_REQUIRE_TRUE( world.captureKey( key ) );
+    SW_REQUIRE_TRUE( world.restoreKey( keyTick, key ) );
+    CharacterControllerComponent* const pRestored = findCharacter( *pManager, "Tilted" );
+    SW_REQUIRE_NOT_NULL( pRestored );
+    SW_EXPECT_NEAR( field._immersion, pRestored->getPhysicsField()._immersion, 1.0e-6f ); // 첫 물리 프레임 앞에도 지난 프레임의 필드다
+    pRestored->applyPhysicsField( field );
+    world.stepTick();
+    SW_EXPECT_NEAR( fullHeight - kHeightReduction, pRestored->getScaledCapsuleHeight(), 1.0e-4f );
+    SW_REQUIRE_TRUE( PhysicsComponent::readWorldPose( *pRestored, position, rotation, scale ) );
+    const float3 upAfter = float3::transform( float3{ 0.0f, 1.0f, 0.0f }, rotation );
+    SW_EXPECT_NEAR( upBefore._x, upAfter._x, 0.05f );
+    SW_EXPECT_NEAR( upBefore._y, upAfter._y, 0.05f );
+    pManager->endPlay();
+}
+
+/**
  * @brief [IntentRewindTest] 실제 장면 키 하나의 바이트 수와 찍기 · 복원 시간(ms)입니다. 오브젝트 수마다 로그로만 남긴다.
  * @details 재는 법: Release `App --test --test-run-disabled --test-filter=IntentRewindTest.SceneKeyCost` 5 번, 줄마다 중앙값. 판정은 두지 않는다(리플레이 P0 측정).
  */
@@ -707,11 +932,11 @@ SW_TEST_CASE( IntentRewindTest, SceneKeyCost, ._tags = "bench", ._disabledReason
 
         MemoryLocalStoreBackend database;
         RewindTestGame          instance{ database };
-        ControlSceneRewindWorld world{ instance.getStateHost(), *pManager, 1.0f / 60.0f };
+        ControlSceneRewindTarget world{ instance.getStateHost(), *pManager, 1.0f / 60.0f };
         ControlSystem::getOrCreate( *pManager ).setTick( 0 );
 
         // 측정은 실제 경과라 운영 시계를 이름으로 고른다(게임 층은 OS 시계 헤더를 볼 수 없다).
-        const SystemMonotonicClock& clock = SystemMonotonicClock::get();
+        const SystemMonotonicClock  clock{};
         vector<uint8>               key;
         const MonotonicNanoseconds  captureStart = clock.now();
         for ( uint32 round = 0; round < kRounds; ++round )

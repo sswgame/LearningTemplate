@@ -21,7 +21,7 @@ SW_TEST_CASE( RagdollSpawnStateResetTest, FreshRagdollIsUnchanged )
     SW_REQUIRE_NOT_NULL( pRagdoll );
     SW_EXPECT_TRUE( pRagdoll->resetToSpawnState() == SpawnStateReset::Reset );
     SW_EXPECT_TRUE( pRagdoll->getState() == RagdollState::Animated );
-    SW_EXPECT_FALSE( pRagdoll->isAsleep() );
+    SW_EXPECT_FALSE( pRagdoll->isSleeping() );
 }
 
 /** @brief [RagdollSpawnStateResetTest] 쓰러져(래그돌) 되돌리면 갓 스폰한 것과 같은 상태 · 가중치다 */
@@ -36,7 +36,7 @@ SW_TEST_CASE( RagdollSpawnStateResetTest, CollapsedRagdollReturnsToSpawnState )
 
     SW_EXPECT_TRUE( pRagdoll->resetToSpawnState() == SpawnStateReset::Reset );
     SW_EXPECT_TRUE( pRagdoll->getState() == pFresh->getState() );
-    SW_EXPECT_EQUAL( pFresh->isAsleep(), pRagdoll->isAsleep() );
+    SW_EXPECT_EQUAL( pFresh->isSleeping(), pRagdoll->isSleeping() );
     SW_EXPECT_NEAR( pFresh->getBodyWeight( 0 ), pRagdoll->getBodyWeight( 0 ), 1.0e-6f );
     SW_EXPECT_EQUAL( pFresh->isBodyDynamic( 0 ), pRagdoll->isBodyDynamic( 0 ) );
 }

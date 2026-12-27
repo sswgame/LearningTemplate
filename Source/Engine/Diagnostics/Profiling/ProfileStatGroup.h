@@ -36,7 +36,7 @@ namespace sw
     };
 
     /** @brief `SW_DEFINE_PROFILE_STAT_GROUP` 이 두는 정적 등록자입니다. */
-    SW_DEFINE_NAMED_ENTRY_REGISTRAR( ProfileStatGroupRegistrar, ProfileStatGroup );
+    SW_DEFINE_NAMED_ENTRY_AUTO_REGISTER( ProfileStatGroupAutoRegister, ProfileStatGroup );
 } // namespace sw
 
 /**
@@ -45,9 +45,9 @@ namespace sw
  *     SW_DEFINE_PROFILE_STAT_GROUP( ProfileStatGroup::kGPUPass, GPUPass, ProfileDevice::GPU );
  * @endcode
  */
-#define SW_DEFINE_PROFILE_STAT_GROUP( qualifiedName, id, device )                  \
-    const ::sw::ProfileStatGroup                 qualifiedName{ #id, device };     \
-    static const ::sw::ProfileStatGroupRegistrar sw_profileStatGroupRegistrar_##id \
-    {                                                                              \
-        &qualifiedName, ::sw::SourceLocation::current()                            \
+#define SW_DEFINE_PROFILE_STAT_GROUP( qualifiedName, id, device )                        \
+    const ::sw::ProfileStatGroup                    qualifiedName{ #id, device };        \
+    static const ::sw::ProfileStatGroupAutoRegister sw_profileStatGroupAutoRegister_##id \
+    {                                                                                    \
+        &qualifiedName, ::sw::source_location::current()                                 \
     }

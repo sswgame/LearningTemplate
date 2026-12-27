@@ -137,7 +137,6 @@ namespace sw
         FarmField&          field  = requireField();
         field.advanceDay( season, false );
         FarmShippingBin harvest; // 거둔 것은 출하함과 같은 정산(64 비트 합, 카탈로그 가격)으로 판다
-        harvest.setCurrency( _pCropCatalog->getCurrency() );
         for ( int32 y = 0; y < _fieldHeight; ++y )
         {
             for ( int32 x = 0; x < _fieldWidth; ++x )
@@ -150,10 +149,11 @@ namespace sw
                 }
                 hashed_string produce;
                 int32         count           = 0;
+                const int32   quality         = field.computeHarvestQuality( x, y ); // 거두면 칸이 비므로 먼저 읽는다
                 const bool    bHarvestedCrops = field.harvest( x, y, produce, count ) == FarmActionResult::Done && 0 < count;
                 if ( bHarvestedCrops )
                 {
-                    harvest.addItem( produce, count );
+                    harvest.addItem( produce, count, quality );
                     (void)state.getFlags().addFlag( _harvestedFlag, count );
                 }
                 replant( x, y, season );

@@ -14,7 +14,7 @@
 #include "Engine/Data/Asset/Cache/SharedAssetCacheSubsystem.h"
 #include "Engine/Data/Asset/Cook/AssetCompanionRule.h"
 #include "Engine/Data/Content/AssetID.h"
-#include "Engine/Data/Content/AssetTypeRegistrar.h"
+#include "Engine/Data/Content/AssetTypeAutoRegister.h"
 #include "Engine/Data/Content/AssetTypeRegistry.h"
 #include "Engine/Data/Serialization/Reference/AssetDatabase.h"
 #include "Engine/Data/Serialization/XML/ReflectedXMLFile.h"
@@ -28,7 +28,7 @@ namespace sw
 {
     namespace
     {
-        struct LipSyncInternal
+        struct VisemeTrackInternal
         {
             /// 포먼트를 측정할 때 솎아 낼 목표 표본율입니다(포먼트는 4 kHz 아래라 그 두 배 남짓이면 된다).
             static constexpr uint32 kFormantTargetRate = 16000;
@@ -163,7 +163,7 @@ namespace sw
              * @param outRiseBegin 가장 많이 오른 창의 시작입니다.
              * @return 가장 큰 오름 비율입니다.
              */
-            static float32 findMaxOnsetRise( const vector<float32>& listSample, size_t begin, size_t end, size_t onsetSamples, float32 silenceRms, float32& inoutPreviousOnsetRms, size_t& outRiseBegin )
+            static float32 computeMaxOnsetRise( const vector<float32>& listSample, size_t begin, size_t end, size_t onsetSamples, float32 silenceRms, float32& inoutPreviousOnsetRms, size_t& outRiseBegin )
             {
                 float32 maxOnsetRise = 0.0f;
                 outRiseBegin         = begin;
@@ -217,10 +217,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     bool LipSyncSettings::loadFromDetachedText( string_view xml, string_view sourceLabel )
     {
         return ReflectedXMLFile::loadAssetFromDetachedText( xml, sourceLabel, *this );
@@ -326,45 +323,35 @@ namespace sw
     bool VisemeTrack::loadFromRoot( const XMLNode& root, ValidationContext& context )
     {
         // 판정은 문맥에 적고 트랙을 버리는 자리에서 낸다.
-        const bool bShapeRead = XMLFields::readProperties<VisemeTrackFileShape>( root, context )._bValid;
-        if ( XMLFields::hasOnlyFieldChildren<VisemeTrackFileShape>( root, context ) == false || bShapeRead == false )
+        const auto [params, bRead] = XMLFields::readProperties<VisemeTrackRootParams>( root, context );
+        if ( bRead == false )
             return false;
-        const XMLNode     visemes = root.findChild( "_listViseme" );
-        const XMLNode     frames  = root.findChild( "_listFrame" );
-        optional<float32> frameRate;
-        const bool        bFrameRate               = root.readAttribute( "_frameRate", Requirement::Required, frameRate, context );
-        const bool        bMissingVisemeProperties = bFrameRate == false || visemes.isValid() == false || visemes.findChild().isValid() == false || frames.isValid() == false;
-        if ( bMissingVisemeProperties )
+        if ( params._listViseme.empty() )
         {
-            context.addError( "LipSync.VisemeTrackNeedsFrameRate", "the viseme track needs _frameRate, _listViseme and _listFrame" );
+            context.addError( "LipSync.VisemeTrackNeedsLists", "the viseme track needs _listViseme (not empty) and _listFrame" );
             return false;
         }
-        if ( *frameRate <= 0.0f )
+        if ( params._frameRate <= 0.0f )
         {
             context.addError( "LipSync.VisemeTrackFrameRate", "_frameRate must be positive" );
             return false;
         }
-        return StagedRead::into( *this, [&]( VisemeTrack& staged )
+        VisemeTrack staged;
+        staged._frameRate  = params._frameRate;
+        staged._listViseme = params._listViseme;
+        staged._listWeight.reserve( params._listFrame.size() * params._listViseme.size() );
+        for ( size_t frameIndex = 0; frameIndex < params._listFrame.size(); ++frameIndex )
         {
-            staged._frameRate = *frameRate;
-            for ( const XMLNode viseme : visemes.children() )
+            const vector<float32>& listWeight = params._listFrame[frameIndex]._listWeight;
+            if ( listWeight.size() != params._listViseme.size() )
             {
-                staged._listViseme.push_back( hashed_string( string_view{ viseme.getText() } ) );
+                context.addError( "LipSync.VisemeTrackFrameMust", "frame %# must hold one weight per viseme", frameIndex );
+                return false;
             }
-            vector<float32> listFrame( staged._listViseme.size() );
-            size_t          frameIndex{ 0 };
-            for ( const XMLNode frame : frames.children() )
-            {
-                if ( XMLReadUtil::readFloatList( frame.getText(), listFrame.data(), static_cast<uint32>( listFrame.size() ) ) == false )
-                {
-                    context.addError( "LipSync.VisemeTrackFrameMust", "frame %# must hold one weight per viseme", frameIndex );
-                    return false;
-                }
-                staged._listWeight.insert( staged._listWeight.end(), listFrame.begin(), listFrame.end() );
-                ++frameIndex;
-            }
-            return true;
-        } );
+            staged._listWeight.insert( staged._listWeight.end(), listWeight.begin(), listWeight.end() );
+        }
+        *this = std::move( staged );
+        return true;
     }
 
     bool VisemeTrack::loadFromAsset( const AssetID& assetID )
@@ -374,27 +361,24 @@ namespace sw
 
     string VisemeTrack::toXML() const
     {
-        XMLDocument   document;
-        const XMLNode root = document.appendRoot( "VisemeTrack" );
-        root.setAttribute( "_frameRate", _frameRate );
-        const XMLNode visemes = root.appendChild( "_listViseme" );
-        for ( const hashed_string& name : _listViseme )
-        {
-            (void)visemes.appendChild( kXMLItemTag, string_view{ name.c_str() } );
-        }
-        const XMLNode   frames      = root.appendChild( "_listFrame" );
-        const uint32    visemeCount = getVisemeCount();
-        vector<float32> listFrame( visemeCount );
+        VisemeTrackRootParams params;
+        params._frameRate        = _frameRate;
+        params._listViseme       = _listViseme;
+        const uint32 visemeCount = getVisemeCount();
+        params._listFrame.resize( getFrameCount() );
         for ( uint32 frameIndex = 0; frameIndex < getFrameCount(); ++frameIndex )
         {
             // 소수 셋째 자리로 줄인다. 파일이 짧아지고 비교가 안정된다(가중치 정밀도로는 충분하다).
+            vector<float32>& listWeight = params._listFrame[frameIndex]._listWeight;
+            listWeight.reserve( visemeCount );
             for ( uint32 visemeIndex = 0; visemeIndex < visemeCount; ++visemeIndex )
             {
-                const float32 weight   = _listWeight[static_cast<size_t>( frameIndex ) * visemeCount + visemeIndex];
-                listFrame[visemeIndex] = MathUtil::round( weight * 1000.0f ) / 1000.0f;
+                const float32 weight = _listWeight[static_cast<size_t>( frameIndex ) * visemeCount + visemeIndex];
+                listWeight.push_back( MathUtil::round( weight * 1000.0f ) / 1000.0f );
             }
-            (void)frames.appendChild( "Frame", string_view{ XMLReadUtil::makeFloatListText( listFrame.data(), visemeCount ) } );
         }
+        XMLDocument document;
+        XMLFields::writeProperties( document.appendRoot( "VisemeTrack" ), params );
         return document.saveToString();
     }
 
@@ -405,11 +389,11 @@ namespace sw
 
     string VisemeTrack::makePathForAudio( string_view audioPath )
     {
-        if ( AudioClipAssetKind::isDecodable( audioPath ) == false )
+        if ( AudioClipAssetType::isDecodable( audioPath ) == false )
             return {};
         // 원본 폴더(`voice/`) 안의 소리만 립싱크 원본이고 트랙은 그 곁 같은 줄기다(유니티 · Godot 도 원본 경로로 산출물 자리를 정한다).
         // 정체성 규칙의 팩 포함 줄과 같은 함수를 쓴다. 런타임은 규칙 파일(`Config/Dev`)이 없어 줄 대신 폴더와 확장자를 넘긴다.
-        return AssetImportedFolder::makePackedOutputID( audioPath, kVoiceFolder, PathText::getExtension( audioPath ), kExtension );
+        return AssetImportedFolder::makePackedOutputID( audioPath, kVoiceFolder, PathUtil::getExtension( audioPath ), kExtension );
     }
 
     float32 VisemeTrack::computeOpenness( float32 rms, const LipSyncSettings& settings )
@@ -428,7 +412,7 @@ namespace sw
             return 0.0f;
         const size_t begin = center > half ? center - half : 0u;
         const size_t end   = MathUtil::min( center + half, listSample.size() );
-        return LipSyncInternal::computeRangeRms( listSample, begin, end );
+        return VisemeTrackInternal::computeRangeRms( listSample, begin, end );
     }
 
     bool VisemeTrack::tryComputeFormants( const float32* pSample, size_t sampleCount, uint32 sampleRate, float2& outFormantHz )
@@ -437,10 +421,10 @@ namespace sw
         if ( pSample == nullptr || sampleRate == 0 )
             return false;
         // 솎아 내기 — 정수 배로 평균한다(평균이 낮은 통과 필터를 겸한다).
-        const uint32  decimation    = MathUtil::max( sampleRate / LipSyncInternal::kFormantTargetRate, 1u );
+        const uint32  decimation    = MathUtil::max( sampleRate / VisemeTrackInternal::kFormantTargetRate, 1u );
         const float64 effectiveRate = static_cast<float64>( sampleRate ) / static_cast<float64>( decimation );
         const size_t  count         = sampleCount / decimation;
-        const uint32  order         = MathUtil::min( static_cast<uint32>( effectiveRate / 1000.0 ) + 2u, LipSyncInternal::kMaxLpcOrder );
+        const uint32  order         = MathUtil::min( static_cast<uint32>( effectiveRate / 1000.0 ) + 2u, VisemeTrackInternal::kMaxLpcOrder );
         if ( count <= static_cast<size_t>( order ) * 2u )
             return false;
         vector<float64> listFrame( count );
@@ -454,12 +438,12 @@ namespace sw
             }
             const float64 value = sum / static_cast<float64>( decimation );
             // 프리엠퍼시스 · 해밍 창.
-            const float64 emphasized = value - static_cast<float64>( LipSyncInternal::kPreEmphasis ) * previous;
+            const float64 emphasized = value - static_cast<float64>( VisemeTrackInternal::kPreEmphasis ) * previous;
             previous                 = value;
             const float64 window     = 0.54 - 0.46 * MathUtil::cos( 2.0 * MathUtil::kPi64 * static_cast<float64>( index ) / static_cast<float64>( count - 1 ) );
             listFrame[index]         = emphasized * window;
         }
-        float64 arrAutocorrelation[LipSyncInternal::kMaxLpcOrder + 1]{};
+        float64 arrAutocorrelation[VisemeTrackInternal::kMaxLpcOrder + 1]{};
         for ( uint32 lag = 0; lag <= order; ++lag )
         {
             float64 sum = 0.0;
@@ -469,19 +453,19 @@ namespace sw
             }
             arrAutocorrelation[lag] = sum;
         }
-        float64 arrCoefficient[LipSyncInternal::kMaxLpcOrder + 1]{};
-        if ( LipSyncInternal::solveLpc( arrAutocorrelation, order, arrCoefficient ) == false )
+        float64 arrCoefficient[VisemeTrackInternal::kMaxLpcOrder + 1]{};
+        if ( VisemeTrackInternal::solveLpc( arrAutocorrelation, order, arrCoefficient ) == false )
             return false;
 
         // 포락선을 훑어 가장 높은 봉우리 둘을 고르고 주파수 순으로 둔다 — 첫 둘을 고르면 배음 사이의 잔 봉우리에 속는다.
         float64 arrPeakHz[2]{ 0.0, 0.0 };
         float64 arrPeakHeight[2]{ 0.0, 0.0 };
-        float64 before  = LipSyncInternal::computeEnvelope( arrCoefficient, order, static_cast<float64>( LipSyncInternal::kFormantMinHz - LipSyncInternal::kFormantStepHz ), effectiveRate );
-        float64 current = LipSyncInternal::computeEnvelope( arrCoefficient, order, static_cast<float64>( LipSyncInternal::kFormantMinHz ), effectiveRate );
-        for ( int32 hzIndex = 0; LipSyncInternal::kFormantMinHz + static_cast<float32>( hzIndex ) * LipSyncInternal::kFormantStepHz < LipSyncInternal::kFormantMaxHz; ++hzIndex )
+        float64 before  = VisemeTrackInternal::computeEnvelope( arrCoefficient, order, static_cast<float64>( VisemeTrackInternal::kFormantMinHz - VisemeTrackInternal::kFormantStepHz ), effectiveRate );
+        float64 current = VisemeTrackInternal::computeEnvelope( arrCoefficient, order, static_cast<float64>( VisemeTrackInternal::kFormantMinHz ), effectiveRate );
+        for ( int32 hzIndex = 0; VisemeTrackInternal::kFormantMinHz + static_cast<float32>( hzIndex ) * VisemeTrackInternal::kFormantStepHz < VisemeTrackInternal::kFormantMaxHz; ++hzIndex )
         {
-            const float32 hz    = LipSyncInternal::kFormantMinHz + static_cast<float32>( hzIndex ) * LipSyncInternal::kFormantStepHz;
-            const float64 after = LipSyncInternal::computeEnvelope( arrCoefficient, order, static_cast<float64>( hz + LipSyncInternal::kFormantStepHz ), effectiveRate );
+            const float32 hz    = VisemeTrackInternal::kFormantMinHz + static_cast<float32>( hzIndex ) * VisemeTrackInternal::kFormantStepHz;
+            const float64 after = VisemeTrackInternal::computeEnvelope( arrCoefficient, order, static_cast<float64>( hz + VisemeTrackInternal::kFormantStepHz ), effectiveRate );
             const bool    bPeak = current > before && current >= after;
             if ( bPeak && current > arrPeakHeight[1] )
             {
@@ -518,15 +502,15 @@ namespace sw
         if ( bNothingToAnalyze )
             return;
 
-        const float2              arrBandHz[3]{ settings._lowBandHz, settings._midBandHz, settings._highBandHz };
-        LipSyncInternal::BandPass arrFilter[3];
+        const float2                  arrBandHz[3]{ settings._lowBandHz, settings._midBandHz, settings._highBandHz };
+        VisemeTrackInternal::BandPass arrFilter[3];
         for ( uint32 bandIndex = 0; bandIndex < 3; ++bandIndex )
         {
             arrFilter[bandIndex].configure( arrBandHz[bandIndex]._x, arrBandHz[bandIndex]._y, static_cast<float32>( sampleRate ) );
         }
         const size_t    frameSamples = MathUtil::max<size_t>( static_cast<size_t>( static_cast<float32>( sampleRate ) / settings._frameRate ), 1u );
         const size_t    frameCount   = ( listSample.size() + frameSamples - 1 ) / frameSamples;
-        const size_t    onsetSamples = MathUtil::max<size_t>( static_cast<size_t>( LipSyncInternal::kOnsetWindowSeconds.toSecondsFloat32() * static_cast<float32>( sampleRate ) ), 1u );
+        const size_t    onsetSamples = MathUtil::max<size_t>( static_cast<size_t>( VisemeTrackInternal::kOnsetWindowSeconds.toSecondsFloat32() * static_cast<float32>( sampleRate ) ), 1u );
         vector<float32> listScore( visemeCount );
         outTrack._listWeight.assign( frameCount * visemeCount, 0.0f );
         float32 previousFrameRms = 0.0f; // 클립 앞은 무음이다
@@ -537,16 +521,16 @@ namespace sw
             const size_t end   = MathUtil::min( begin + frameSamples, listSample.size() );
             // 창 사이 에너지 오름이 가장 큰 창을 찾는다 — 바닥은 무음 RMS 다(무음끼리의 잡음 비율이 터짐으로 보이지 않게).
             size_t        riseBegin    = begin;
-            const float32 maxOnsetRise = LipSyncInternal::findMaxOnsetRise( listSample, begin, end, onsetSamples, settings._silenceRms, previousOnsetRms, riseBegin );
+            const float32 maxOnsetRise = VisemeTrackInternal::computeMaxOnsetRise( listSample, begin, end, onsetSamples, settings._silenceRms, previousOnsetRms, riseBegin );
             // 파열음 = 무음 뒤 갑자기 오른 창이 잡음(영교차가 잦음)인 터짐이다. 모음의 시작도 크게 오를 수 있지만 유성음이라 영교차가 드물다.
             const bool bAfterSilence = previousFrameRms < settings._silenceRms;
             const bool bSuddenRise   = bAfterSilence && maxOnsetRise >= settings._plosiveOnsetRatio;
             const bool bPlosive =
                 bSuddenRise &&
-                LipSyncInternal::computeZeroCrossingHz( listSample, riseBegin, MathUtil::min( riseBegin + onsetSamples, end ), sampleRate ) >= settings._fricativeZeroCrossingHz;
+                VisemeTrackInternal::computeZeroCrossingHz( listSample, riseBegin, MathUtil::min( riseBegin + onsetSamples, end ), sampleRate ) >= settings._fricativeZeroCrossingHz;
             // 터짐 자체도 잡음이라 영교차가 잦다 — 터짐 프레임은 파열음 단서만 갖는다.
-            const bool    bFricative = bPlosive == false && LipSyncInternal::computeZeroCrossingHz( listSample, begin, end, sampleRate ) >= settings._fricativeZeroCrossingHz;
-            const float32 frameRms   = LipSyncInternal::computeRangeRms( listSample, begin, end );
+            const bool    bFricative = bPlosive == false && VisemeTrackInternal::computeZeroCrossingHz( listSample, begin, end, sampleRate ) >= settings._fricativeZeroCrossingHz;
+            const float32 frameRms   = VisemeTrackInternal::computeRangeRms( listSample, begin, end );
             previousFrameRms         = frameRms;
             float64 arrBandEnergy[3]{ 0.0, 0.0, 0.0 };
             for ( size_t index = begin; index < end; ++index )
@@ -577,7 +561,7 @@ namespace sw
             float2        formantHz{ 0.0f, 0.0f };
             const bool    bVoiced      = arrShape[2] < settings._unvoicedHighBandRatio && bPlosive == false && bFricative == false;
             const bool    bHasFormants = bVoiced && tryComputeFormants( &listSample[begin], end - begin, sampleRate, formantHz );
-            const float32 maxScore     = LipSyncInternal::computeVisemeScores( settings, arrShape, shapeLength, bHasFormants, formantHz, bPlosive, bFricative, listScore );
+            const float32 maxScore     = VisemeTrackInternal::computeVisemeScores( settings, arrShape, shapeLength, bHasFormants, formantHz, bPlosive, bFricative, listScore );
             float32       sum          = 0.0f;
             for ( uint32 visemeIndex = 1; visemeIndex < visemeCount; ++visemeIndex )
             {
@@ -590,16 +574,12 @@ namespace sw
             }
         }
     }
-} // namespace sw
-
-namespace sw
-{
 
     /** @brief 립싱크 분석 표 데이터 파일 종류와 그 공유 캐시입니다(스키마 테스트와 카탈로그 편집기가 이 줄로 파일을 읽는다). */
     SW_SHARED_ASSET_CACHE( LipSync, LipSyncSettings, LipSyncSettings::kAssetType.withLoader( AssetTypeLoader::of<LipSyncSettings>( MemoryTag::Animation ) ) );
 
     /** @brief 비즘 트랙 데이터 파일 종류입니다(스키마 테스트와 카탈로그 편집기가 이 줄로 파일을 읽는다). */
-    SW_ASSET_TYPE( VisemeTrack, VisemeTrack::kAssetType.withPathRule( AssetPathRule{ {}, {}, VisemeTrack::kExtension } ).withLoader( AssetTypeLoader::of<VisemeTrack>() ) );
+    SW_ASSET_TYPE( VisemeTrack, VisemeTrack::kAssetType.withSuffixPathRule().withLoader( AssetTypeLoader::of<VisemeTrack>() ) );
 } // namespace sw
 
 // 팩에 담긴 음성에서 그 트랙으로 가는 고리다. 런타임은 트랙이 있으면 쓴다(`FacialAnimationComponent::speak`).

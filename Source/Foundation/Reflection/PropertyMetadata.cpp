@@ -34,6 +34,7 @@ namespace sw
         , _catalogKeyTag{}
         , _repNotify{}
         , _nameSource{}
+        , _itemElement{}
         , _pReadMinRange{ nullptr }
         , _pReadMaxRange{ nullptr }
         , _pEditCondition{ nullptr }

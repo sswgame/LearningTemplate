@@ -16,7 +16,7 @@ namespace sw
     namespace
     {
         /** @brief `DebugKeyAction` 순서의 액션 이름입니다. */
-        constexpr EnumArray<DebugKeyAction, const utf8*> kArrActionText = makeKeyedEnumTable<DebugKeyAction, const utf8*>( {
+        constexpr EnumArray<DebugKeyAction, const utf8*> kArrActionText = EnumArray<DebugKeyAction, const utf8*>::makeKeyed( {
             {DebugKeyAction::ReloadShaders, InputMapDefaults::kReloadShadersAction},
             {   DebugKeyAction::ReloadGame,    InputMapDefaults::kReloadGameAction},
             { DebugKeyAction::ReloadEditor,  InputMapDefaults::kReloadEditorAction},
@@ -53,7 +53,7 @@ namespace sw
 
         if ( _mapDebugAction->hasLayer( _titleLayerName ) )
             _mapDebugAction->setLayerEnabled( _titleLayerName, false );
-        _mapDebugAction->setInputManager( &inputManager );
+        _mapDebugAction->setInputSubsystem( &inputManager );
         _mapDebugAction->update( deltaTime.count() );
     }
 
@@ -99,10 +99,7 @@ namespace sw
             return false;
         return InputRemapSerializer::save( *_mapDebugAction, _userBindingsPath );
     }
-} // namespace sw
 
-namespace sw
-{
     // 셸 디버그 키 맵 — 호스트 루프가 프레임마다 돌리고 개발 도구 · 개발 명령이 읽는다. 맵은 처음 돌 때 만든다(기동 단계의 입력 매니저에 붙는다).
     SW_ENGINE_SUBSYSTEM_SLOT( DebugKeyActionsSubsystem );
     SW_ENGINE_SUBSYSTEM( DebugKeyActionsSubsystem, Shared, engine::kDefaultSubsystemFactory );

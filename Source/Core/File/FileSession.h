@@ -24,9 +24,9 @@ namespace sw
      *          세션 id 는 OS 난수 64 비트의 16 진 글이고 뜻을 읽지 않는다.
      *          원자적 쓰기는 대상 옆에 임시를 만들기 전에 그 경로를 세션 기록에 덧붙이고(`beginTemp`), 바꿔 끼우거나 지운 뒤 지움 표시를 덧붙인다(`endTemp`).
      *          진행 중인 임시가 없어지면 기록을 비운다. 기동은 주인이 끝난 세션마다 기록에 남은 임시 가운데 지금도 있는 파일만 지운다(`recoverAbandoned`) — 기록이
-     *          소유 증거라 파일 이름을 읽지 않는다. 다른 복구 기록(파일 트랜잭션 저널 · 저장 잠금 장부 · 자동 저장 넘겨받기 · `Saved` 의 버릴 더미)도 세션 폴더에 두고,
+     *          소유 증거라 파일 이름을 읽지 않는다. 다른 복구 기록(파일 트랜잭션 저널 · 저장 잠금 장부 · 자동 저장 넘겨받기 · 산출물 폴더의 버릴 더미)도 세션 폴더에 두고,
      *          그 주인이 끝난 세션의 잠금을 쥔 채 거둔다.
-     *          SQLite 의 롤백 기록 + 파일 잠금, 언리얼 `FPlatformProcess` 의 프로세스 간 잠금 · `Saved` 폴더와 같은 자리다. Git 의 `.lock` 은 파일이 있는지가 잠금이라
+     *          SQLite 의 롤백 기록 + 파일 잠금, 언리얼 `FPlatformProcess` 의 프로세스 간 잠금 · `Saved` 폴더 잠금과 같은 자리다. Git 의 `.lock` 은 파일이 있는지가 잠금이라
      *          주인이 죽으면 사람이 지워야 한다. 그 꼴을 피한다.
      *          스레드: `beginTemp` · `endTemp` 는 어느 스레드에서나 부른다. `open` · `close` 는 한 스레드가 부른다.
      */
@@ -65,9 +65,9 @@ namespace sw
         /** @brief 이 프로세스의 세션 폴더 뿌리입니다(`makeRoot( ProcessRoots::get() )`). */
         [[nodiscard]] static AbsolutePath getDefaultRoot();
         /**
-         * @brief @p roots 의 세션 폴더 뿌리 `<_localState>/Sessions` 입니다. 소스 트리(에디터 · 개발 실행)는 빌드 구성 · 실행 파일이 함께 쓰고 콘텐츠와 같은 볼륨이다 — 복구 기록(저널 · 자동 저장)은
+         * @brief @p roots 의 세션 폴더 뿌리 `<_state>/Sessions` 입니다. 소스 트리(에디터 · 개발 실행)는 빌드 구성 · 실행 파일이 함께 쓰고 콘텐츠와 같은 볼륨이다 — 복구 기록(저널 · 자동 저장)은
          *        지우면 잃는 상태라 파생물이 아니고, 프리셋 폴더를 지워도 남으며 구성끼리 서로의 끝난 세션을 거둔다.
-         *        배포본은 `_localState` 가 그 게임의 사용자 데이터 폴더 쪽이라(`ProcessRoots::findInstalledDataFolder`) 읽기 전용 설치(Program Files)에서도 쓸 수 있다.
+         *        배포본은 `_state` 가 그 게임의 사용자 데이터 폴더 쪽이라(`ProcessRoots::findInstalledDataFolder`) 읽기 전용 설치(Program Files)에서도 쓸 수 있다.
          * @details 쓰기 자리는 ProcessRoots 한 곳이 정한다. 세션은 프로세스 것이고 기록은 절대 경로다.
          */
         [[nodiscard]] static AbsolutePath makeRoot( const ProcessRoots& roots );
@@ -121,9 +121,9 @@ namespace sw
 
     private:
         /** @brief 기록 주인 함수입니다(`recoverAbandoned` 의 함수 객체를 문맥 포인터로 넘긴다 — `FileUtil::forEachFolderEntry` 와 같은 꼴). */
-        using RecordRecoverFn = void ( * )( void* pContext, const AbsolutePath& sessionFolder );
+        using RecordRecoverFunction = void ( * )( void* pContext, const AbsolutePath& sessionFolder );
 
-        static void recoverAbandonedWith( const AbsolutePath& root, RecordRecoverFn recoverRecords, void* pContext );
+        static void recoverAbandonedWith( const AbsolutePath& root, RecordRecoverFunction recoverRecords, void* pContext );
 
     private:
         mutable mutex                      _mutex;

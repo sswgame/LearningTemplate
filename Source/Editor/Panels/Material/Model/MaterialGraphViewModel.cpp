@@ -11,7 +11,8 @@
 #include "Core/Path/AbsolutePath.h"
 #include "Core/String/formatString.h"
 
-#include "Dev/Tools/Material/MaterialGraphGeneratedPaths.h"
+#include "Dev/Tools/AssetReload/HotReloadTrackerSubsystem.h"
+#include "Dev/Tools/Material/MaterialGraphCooker.h"
 #include "Dev/Tools/Material/MaterialGraphNodeRegistry.h"
 
 #include "Editor/Common/Asset/AssetWriter.h"
@@ -22,9 +23,11 @@
 
 #include "Engine/Data/Asset/AssetManager.h"
 #include "Engine/Data/Content/AssetIO.h"
+#include "Engine/Data/Content/AssetIndex.h"
 #include "Engine/Data/Content/AssetPaths.h"
 #include "Engine/Data/Serialization/Inherit/DataInheritance.h"
 #include "Engine/Rendering/Graphics/Material/MaterialCache.h"
+#include "Engine/Rendering/Graphics/Shader/Compile/ShaderCacheSubsystem.h"
 
 namespace sw::editor
 {
@@ -38,6 +41,14 @@ namespace sw::editor
                 const MaterialGraphNodeKind* const pKind  = MaterialGraphNodeRegistry::find( node._kind );
                 const bool                         bGraph = pKind != nullptr && ( pKind->getRole() == MaterialGraphNodeRole::Subgraph || pKind->getRole() == MaterialGraphNodeRole::Layer );
                 return bGraph ? node._subgraph.assign( path ) : node._texture.assign( TextureImporter::resolveTextureAsset( path ) );
+            }
+
+            /** @brief 노드 종류가 @p name 을 에셋 설정으로 선언했으면 true 입니다(`CustomFunction` 의 `File`). */
+            [[nodiscard]] static bool isAssetValue( const MaterialGraphNodeDef& node, string_view name )
+            {
+                const MaterialGraphNodeKind* const    pKind = MaterialGraphNodeRegistry::find( node._kind );
+                const MaterialGraphSettingInfo* const pInfo = pKind != nullptr ? pKind->findSetting( name ) : nullptr;
+                return pInfo != nullptr && pInfo->_type == MaterialGraphValueKind::Asset;
             }
         };
     } // namespace
@@ -54,8 +65,10 @@ namespace sw::editor
         , _listCanvasLink{}
         , _basePath{}
         , _previewPath{}
+        , _previewShaderPath{}
         , _pendingEdit{}
         , _previewFramesLeft{ 0 }
+        , _seenAssetReloadCount{ getAssetReloadCount() } // 창을 만들기 전의 리로드는 이미 디스크에 있다
         , _selectedNode{}
         , _pendingPlacedNode{ constant::invalid_index::kInt32 }
         , _placingNode{ constant::invalid_index::kInt32 }
@@ -68,8 +81,26 @@ namespace sw::editor
 
     void MaterialGraphViewModel::reloadPackKinds()
     {
-        _bCompileDirty = SW_TRUE;
+        _bCompileDirty        = SW_TRUE;
+        _seenAssetReloadCount = getAssetReloadCount();
         (void)_packKinds.loadAll( editor::getSubsystem<AssetPaths>().getRootFolderPath() ); // 문제는 읽기가 오류로 남겼다 — 그 종류를 쓰는 노드는 모르는 종류로 진다
+    }
+
+    uint32 MaterialGraphViewModel::getAssetReloadCount()
+    {
+        const HotReloadTrackerSubsystem* const pTracker = editor::findSubsystem<HotReloadTrackerSubsystem>();
+        return pTracker != nullptr ? pTracker->getAttemptCount( HotReloadKind::Asset ) : 0;
+    }
+
+    void MaterialGraphViewModel::applyChangedSources( string_view documentPath )
+    {
+        if ( getAssetReloadCount() == _seenAssetReloadCount )
+            return;
+        // 팩 노드 선언 · 붙여 넣는 `.hlsli` 가 바뀌었을 수 있다. 이 창이 옛 선언을 쥔 동안에는 핫 리로드의 재생성도 옛 선언을 쓰므로, 새로 읽은 뒤 생성물을 한 번 더 맞춘다.
+        reloadPackKinds();
+        rebuildPins();
+        _bPreviewDirty = SW_TRUE;
+        (void)MaterialGraphCooker::refreshForChangedSource( editor::getSubsystem<AssetPaths>(), documentPath );
     }
 
     ToolAssetLoadResult MaterialGraphViewModel::readDocument( string_view path, MaterialGraphDocument& outStaged, string& /*outStatus*/ ) const
@@ -372,26 +403,32 @@ namespace sw::editor
 
     string MaterialGraphViewModel::readValue( uint32 nodeIndex, string_view name, string_view defaultText ) const
     {
-        const MaterialGraphValue* pValue = _graph._listNode[nodeIndex].findValue( name );
-        return pValue != nullptr ? pValue->_value : string{ defaultText };
+        const MaterialGraphNodeDef& node   = _graph._listNode[nodeIndex];
+        const MaterialGraphValue*   pValue = node.findValue( name );
+        const string                text   = pValue != nullptr ? pValue->_value : string{ defaultText };
+        if ( MaterialGraphViewModelInternal::isAssetValue( node, name ) == false )
+            return text;
+        const expected<AssetReferenceTarget> target = AssetIndex::readReferenceText( text ); // 칸 값은 참조 하나다
+        return target.has_value() ? target->_path : text;
     }
 
     void MaterialGraphViewModel::setValue( uint32 nodeIndex, string_view name, string_view text )
     {
-        MaterialGraphNodeDef& node = _graph._listNode[nodeIndex];
-        bool                  bSet = false;
+        MaterialGraphNodeDef& node    = _graph._listNode[nodeIndex];
+        const string          written = MaterialGraphViewModelInternal::isAssetValue( node, name ) ? AssetIndex::makeIndexedReferenceText( text ) : string{ text };
+        bool                  bSet    = false;
         for ( MaterialGraphValue& value : node._listValue )
         {
             if ( value._name != name )
                 continue;
-            value._value = string{ text };
+            value._value = written;
             bSet         = true;
         }
         if ( bSet == false )
         {
             MaterialGraphValue value;
             value._name  = string{ name };
-            value._value = string{ text };
+            value._value = written;
             node._listValue.push_back( std::move( value ) );
         }
         rebuildNodePins( nodeIndex ); // 하위 그래프 입력 노드의 `Type` · `Name` 이 그 노드의 핀을 바꾼다(핀은 노드 정의 하나로 정해진다)
@@ -408,6 +445,7 @@ namespace sw::editor
 
     void MaterialGraphViewModel::refreshCompile( string_view documentPath )
     {
+        applyChangedSources( documentPath );
         if ( _bCompileDirty == SW_FALSE )
             return;
         _bCompileDirty = SW_FALSE;
@@ -432,6 +470,7 @@ namespace sw::editor
     {
         _preview.populateScene( scene );
         _previewPath.clear();
+        _previewShaderPath.clear();
         _bPreviewDirty = SW_TRUE;
     }
 
@@ -447,14 +486,15 @@ namespace sw::editor
         const bool bCompiled = _result._listIssue.empty() && _result._hlsl.empty() == false;
         if ( _bSubgraph != SW_FALSE || bCompiled == false )
             return;
-        MaterialGraphGeneratedPaths paths;
-        if ( MaterialGraphGeneratedPaths::makeGeneratedPaths( documentPath, paths ) == false )
+        MaterialGraphCooker paths;
+        if ( MaterialGraphCooker::makeGeneratedPaths( documentPath, paths ) == false )
             return;
-        const MaterialGraphGeneratedPaths previewPaths = MaterialGraphGeneratedPaths::makePreviewPaths( paths );
-        const AssetPaths&                 assetPaths   = editor::getSubsystem<AssetPaths>();
-        uint32                            writtenCount = 0;
-        if ( MaterialGraphGeneratedPaths::writeGenerated( assetPaths, documentPath, previewPaths, _result, &writtenCount ) == false )
+        const MaterialGraphCooker previewPaths = MaterialGraphCooker::makePreviewPaths( paths );
+        const AssetPaths&         assetPaths   = editor::getSubsystem<AssetPaths>();
+        uint32                    writtenCount = 0;
+        if ( MaterialGraphCooker::writeGenerated( assetPaths, documentPath, previewPaths, _result, &writtenCount ) == false )
             return;
+        _previewShaderPath = MaterialGraphCooker::makeShaderPath( previewPaths, _result );
         if ( _previewPath == previewPaths._materialPath )
         {
             if ( writtenCount > 0 )
@@ -463,6 +503,13 @@ namespace sw::editor
         }
         _previewPath = previewPaths._materialPath;
         _preview.syncPreviewSubject( pScene, _previewPath );
+    }
+
+    optional<string> MaterialGraphViewModel::findPreviewCompileFailure() const
+    {
+        if ( _previewShaderPath.empty() )
+            return nullopt;
+        return editor::getSubsystem<ShaderCacheSubsystem>().findCompileFailure( _previewShaderPath );
     }
 
     void MaterialGraphViewModel::markCommentsEdited( EditorGraphCommentEdit edit )

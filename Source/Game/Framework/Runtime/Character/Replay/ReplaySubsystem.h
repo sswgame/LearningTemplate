@@ -1,6 +1,6 @@
 /**
  * @file ReplaySubsystem.h
- * @brief 리플레이 기록 · 재생 세션입니다(재생은 `startPlayback`). 활성 장면 하나를 세계(`ControlSceneRewindWorld`)로 세우고 기록기(`ReplayRecorder`)를 쥐어 조종 시스템에 붙이며, 프레임 앞 키 찍기 · 씨앗 · 도착 · 저장을 맡습니다.
+ * @brief 리플레이 기록 · 재생 세션입니다(재생은 `startPlayback`). 활성 장면 하나를 세계(`ControlSceneRewindTarget`)로 세우고 기록기(`ReplayRecorder`)를 쥐어 조종 시스템에 붙이며, 프레임 앞 키 찍기 · 씨앗 · 도착 · 저장을 맡습니다.
  * @details 언리얼 `UReplaySubsystem`(게임 인스턴스 서브시스템, `RecordReplay` · `StopReplay`) 자리다. 패킷을 받는 `UDemoNetDriver` 몫은 조종 시스템이 틱 안에서 넣는 의도 · dt · 해시다.
  *          - 프레임 앞: 게임 인스턴스의 `update` 끝(씬 틱 바로 앞, 같은 게임 dt)에서 `captureKeyIfDue` 를 부르고, 지난 프레임에 오른 스트리밍 조각을 도착으로 적는다.
  *            도착은 다음에 돌 틱에 적힌다. 재생도 같은 자리에서 그 틱의 도착을 내놓으면 같은 틱에 드러난다.
@@ -56,7 +56,7 @@ namespace sw
         REFLECT_BODY();
 
         static constexpr SubsystemSimulationState kSimulationState = SubsystemSimulationState::presentation(); ///< 키에 싣지 않는다: 리플레이 기록 도구
-        SW_SUBSYSTEM_NAME( "ReplaySubsystem" );
+        SW_SUBSYSTEM_NAME( "ReplaySubsystem", MemoryTag::Game );
 
         /**
          * @param instance 키 스냅샷을 찍을 게임 인스턴스(이 서브시스템을 소유한다)
@@ -154,7 +154,8 @@ namespace sw
         bool isKillcam() const { return _pRecording != nullptr && _pPlayback != nullptr; }
 
         /**
-         * @brief 디스크의 `.swreplay` 를 이 빌드의 리플레이로 읽습니다(빌드 id 대조, `ReplayFile::read`). 재생 막대의 불러오기와 개발 명령 `replay.diff` 가 쓴다.
+         * @brief 디스크의 `.swreplay` 를 읽고 기록한 빌드 id 를 이 빌드와 대조합니다(`ReplayFile::read`). 명령줄 `-replay` · 재생 막대의 불러오기 · 시나리오 단계 · 개발 명령 `replay.diff` 가 쓴다.
+         * @details 배포는 다른 빌드의 기록을 거절하고, 개발 구성은 경고를 남기고 받는다(CPU · CRT 가 다른 빌드끼리의 결정성 대조). 받은 기록은 재생기가 틱마다 상태 해시로 검증한다.
          * @return 파일을 못 읽었거나, 이 빌드에 빌드 id 가 없거나, 파일이 거절되면(까닭은 로그) 실패입니다.
          */
         [[nodiscard]] static expected<ReplayFile> readFile( const AbsolutePath& path );

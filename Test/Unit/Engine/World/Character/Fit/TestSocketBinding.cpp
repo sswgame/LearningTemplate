@@ -8,7 +8,8 @@
 #include "Engine/World/Character/Fit/AppearanceGeometry.h"
 #include "Engine/World/Character/PoseModifier/CharacterPoseUtil.h"
 #include "Engine/World/Character/Socket/ResolvedSocketTable.h"
-#include "Engine/World/Character/Socket/SocketBindingComponent.h"
+#include "Engine/World/Character/Socket/SocketAnchorComponent.h"
+#include "Engine/World/Character/Socket/SocketAttachmentComponent.h"
 #include "Engine/World/Character/Socket/SocketPartPoolSubsystem.h"
 #include "Engine/World/Character/Socket/SocketSet.h"
 #include "Engine/World/Object/Component/SceneComponent.h"
@@ -79,7 +80,7 @@ namespace
                 _bRunning = SW_FALSE;
                 ++_endCount;
             }
-            [[nodiscard]] bool findBodyWorldTransform( float4x4& outWorldTransform ) const override
+            [[nodiscard]] bool tryGetBodyWorldTransform( float4x4& outWorldTransform ) const override
             {
                 if ( _bRunning == false )
                     return false;
@@ -98,7 +99,7 @@ namespace
             GameObject*             _pUnit{ nullptr };
             SceneComponent*         _pHolderScene{ nullptr };
             SceneComponent*         _pUnitScene{ nullptr };
-            SocketBindingComponent* _pBinding{ nullptr };
+            SocketAttachmentComponent* _pBinding{ nullptr };
 
             Rig()
                 : _pHolder( _manager.createGameObject( hashed_string( "Holder" ) ) )
@@ -106,7 +107,7 @@ namespace
                 _pUnit        = _manager.createGameObject( hashed_string( "Sword" ) );
                 _pHolderScene = _pHolder->addComponent<SceneComponent>();
                 _pUnitScene   = _pUnit->addComponent<SceneComponent>();
-                _pBinding     = _pUnit->addComponent<SocketBindingComponent>();
+                _pBinding     = _pUnit->addComponent<SocketAttachmentComponent>();
                 _pHolderScene->setLocalPosition( float3( 1.0f, 2.0f, 3.0f ) );
                 _pHolderScene->setLocalRotation( float3( 0.0f, MathUtil::kHalfPi, 0.0f ) );
                 _manager.beginPlay();
@@ -129,7 +130,7 @@ SW_TEST_CASE( SocketBindingTest, BoundUnitFollowsHolderWithoutTicking )
     using Internal = SocketBindingTestInternal;
     Internal::Rig rig;
     SW_REQUIRE_TRUE( rig._pBinding->attachToSocket( rig._pHolder, hashed_string( "HandR" ), Internal::makeSocket() ) );
-    SW_EXPECT_TRUE( rig._pBinding->getState() == SocketBindingState::Bound );
+    SW_EXPECT_TRUE( rig._pBinding->getState() == SocketBindingState::Attached );
     SW_EXPECT_FALSE( rig._pBinding->canEverTick() );
     SW_EXPECT_TRUE( rig._pUnitScene->getParent() == rig._pHolderScene );
     SW_EXPECT_TRUE( Internal::isNear( Internal::makeSocket() * rig._pHolderScene->getWorldMatrix(), rig._pUnitScene->getWorldMatrix(), 1.0e-4f ) );
@@ -174,7 +175,7 @@ SW_TEST_CASE( SocketBindingTest, PhysicsReleaseStartsBodyAtBoundTransform )
     using Internal = SocketBindingTestInternal;
     Internal::Rig             rig;
     Internal::FakePhysicsBody body;
-    rig._pBinding->setPhysicsBody( rig._pUnitScene, &body );
+    rig._pBinding->setPhysicsBody( rig._pBinding, &body ); // 바디가 유닛의 씬 컴포넌트가 아니다 — 틱이 바디 자리를 옮겨 쓴다
     SW_REQUIRE_TRUE( rig._pBinding->attachToSocket( rig._pHolder, hashed_string( "HandR" ), Internal::makeSocket() ) );
     SW_EXPECT_EQUAL( 1, body._endCount ); // 붙으면 바디는 손을 따른다(물리를 끈다)
     const float4x4 boundWorld = rig._pUnitScene->getWorldMatrix();
@@ -270,7 +271,7 @@ SW_TEST_CASE( SocketBindingTest, ReturnBlendsFromCurrentTransformToSocket )
     SW_EXPECT_NEAR( 0.5f, rig._pBinding->getReturnProgress(), 1.0e-5f );
     SW_EXPECT_TRUE( Internal::isNear( float3::lerp( startPosition, socketPosition, 0.5f ), rig._pUnitScene->getWorldPosition(), 1.0e-4f ) );
     rig._manager.update( GameSeconds{ 0.6f } );
-    SW_EXPECT_TRUE( rig._pBinding->getState() == SocketBindingState::Bound );
+    SW_EXPECT_TRUE( rig._pBinding->getState() == SocketBindingState::Attached );
     SW_EXPECT_TRUE( rig._pUnitScene->getParent() == rig._pHolderScene );
     SW_EXPECT_TRUE( Internal::isNear( socketPosition, rig._pUnitScene->getWorldPosition(), 1.0e-4f ) );
     rig._manager.update( GameSeconds{ 0.016f } ); // 틱 끄기는 틱 뒤로 미뤄진다
@@ -282,7 +283,7 @@ SW_TEST_CASE( SocketBindingTest, ReturnBlendsFromCurrentTransformToSocket )
     blend._duration = Duration::zero();
     rig._pBinding->setReturnBlend( blend );
     rig._manager.update( GameSeconds{ 0.016f } );
-    SW_EXPECT_TRUE( rig._pBinding->getState() == SocketBindingState::Bound );
+    SW_EXPECT_TRUE( rig._pBinding->getState() == SocketBindingState::Attached );
 }
 
 /**
@@ -311,7 +312,7 @@ SW_TEST_CASE( SocketBindingTest, TransferHandsUnitToNewHolderWithoutRespawn )
     SW_EXPECT_TRUE( rig._pBinding->getState() == SocketBindingState::Returning );
     SW_EXPECT_TRUE( Internal::isNear( before, rig._pUnitScene->getWorldPosition(), 1.0e-4f ) );
     rig._manager.update( GameSeconds{ 1.0f } );
-    SW_EXPECT_TRUE( rig._pBinding->getState() == SocketBindingState::Bound );
+    SW_EXPECT_TRUE( rig._pBinding->getState() == SocketBindingState::Attached );
     SW_EXPECT_TRUE( rig._pUnitScene->getParent() == rig._pHolderScene );
 }
 
@@ -344,7 +345,7 @@ SW_TEST_CASE( Socket2DTest, SocketOnSpriteBoneBindsInPlane )
     GameObject*             pTorch      = manager.createGameObject( hashed_string( "Torch2D" ) );
     SceneComponent*         pHeroScene  = pHero->addComponent<SceneComponent>();
     SceneComponent*         pTorchScene = pTorch->addComponent<SceneComponent>();
-    SocketBindingComponent* pBinding    = pTorch->addComponent<SocketBindingComponent>();
+    SocketAttachmentComponent* pBinding    = pTorch->addComponent<SocketAttachmentComponent>();
     pHeroScene->setLocalPosition( float3( 10.0f, 0.0f, 0.0f ) );
     pHeroScene->setLocalRotation( float3( 0.0f, 0.0f, MathUtil::kHalfPi ) );
     manager.beginPlay();
@@ -379,6 +380,53 @@ SW_TEST_CASE( SocketBindingTest, UnitPoseRebuildsBonesOfAnotherRig )
     (void)CharacterPoseUtil::copyUnitPose( *pMesh, bones );
     SW_REQUIRE_EQUAL( 2u, bones.getBoneCount() );
     SW_EXPECT_TRUE( bones._listName[1] == hashed_string( "arm" ) );
+}
+
+/** @brief [SocketBindingTest] 붙임 자리(`SocketAnchorComponent`)는 같은 오브젝트 유닛의 뼈를 따라가고 뼈의 배율은 물려주지 않는다 — 뼈가 내려가면 붙인 자식(안장)도 그만큼 내려간다 */
+SW_TEST_CASE( SocketBindingTest, AnchorFollowsTheBoneWithoutItsScale )
+{
+    const shared_ptr<Skeleton> skeleton = make_shared<Skeleton>();
+    BoneTransform              rootPose;
+    rootPose._scale = float3{ 100.0f, 100.0f, 100.0f }; // 임포트한 스켈레톤의 루트 배율
+    BoneTransform bodyPose;
+    bodyPose._translation = float3{ 0.0f, 0.02f, 0.0f };
+    (void)skeleton->addBone( hashed_string( "root" ), -1, rootPose );
+    (void)skeleton->addBone( hashed_string( "Body" ), 0, bodyPose );
+
+    GameObjectManager      manager;
+    GameObject*            pHorse = manager.createGameObject( hashed_string( "Horse" ) );
+    SceneComponent*        pRoot  = pHorse->addComponent<SceneComponent>();
+    SkeletalMeshComponent* pMesh  = pHorse->addComponent<SkeletalMeshComponent>();
+    SocketAnchorComponent* pAnchor = pHorse->addComponent<SocketAnchorComponent>();
+    SceneComponent*        pAttached = pHorse->addComponent<SceneComponent>();
+    SW_REQUIRE_TRUE( pMesh->attachToComponent( pRoot ) );
+    SW_REQUIRE_TRUE( pAnchor->attachToComponent( pRoot ) );
+    SW_REQUIRE_TRUE( pAttached->attachToComponent( pAnchor ) );
+    pMesh->setLocalScale( float3{ 0.4f, 0.4f, 0.4f } );
+    pMesh->setSkeleton( skeleton );
+    pRoot->setLocalPosition( float3{ 3.0f, 0.0f, 0.0f } );
+    pAttached->setLocalPosition( float3{ 0.0f, 0.5f, 0.0f } );
+    SW_EXPECT_FALSE( pAnchor->snapToSocket() ); // 이름이 비었다
+    pAnchor->setSocketName( hashed_string( "Body" ) );
+    pAnchor->setLocalPosition( float3{ 0.0f, 0.7f, 0.0f } );
+    manager.beginPlay();
+    SW_EXPECT_NEAR( 0.7f, pAnchor->getLocalPosition()._y, 1.0e-3f ); // 시작은 되돌린 자리를 두고, 포즈가 나온 뒤의 틱이 맞춘다
+    SW_REQUIRE_TRUE( pAnchor->snapToSocket() );    SW_EXPECT_NEAR( 0.8f, pAnchor->getLocalPosition()._y, 1.0e-3f ); // 0.02 × 100 × 0.4
+    SW_EXPECT_NEAR( 3.0f, pAttached->getWorldPosition()._x, 1.0e-3f );
+    SW_EXPECT_NEAR( 1.3f, pAttached->getWorldPosition()._y, 1.0e-3f ); // 배율 40 을 물려받으면 20 m 위가 된다
+
+    BoneTransform lowered;
+    lowered._translation = float3{ 0.0f, 0.015f, 0.0f }; // 달리는 걸음새가 몸을 내린다
+    pMesh->getLocalPose().setBoneTransform( 1, lowered );
+    pMesh->applyExternalPose();
+    manager.update( GameSeconds{ 1.0f / 60.0f } ); // 틱이 포즈를 따라간다
+    SW_EXPECT_NEAR( 0.6f, pAnchor->getLocalPosition()._y, 1.0e-3f );
+    SW_EXPECT_NEAR( 1.1f, pAttached->getWorldPosition()._y, 1.0e-3f );
+
+    pAnchor->setSocketName( hashed_string( "NoSuchBone" ) );
+    SW_EXPECT_LOG( "SocketAnchor.SocketMissing" );
+    manager.update( GameSeconds{ 1.0f / 60.0f } );
+    SW_EXPECT_NEAR( 0.6f, pAnchor->getLocalPosition()._y, 1.0e-3f ); // 못 찾으면 제자리
 }
 
 SW_TEST_FILE_END()

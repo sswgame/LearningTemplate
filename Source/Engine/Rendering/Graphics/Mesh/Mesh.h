@@ -8,8 +8,8 @@
 #include "Core/Base/Macros.h"
 #include "Core/Base/PassKey.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Base/atomic.h"
 #include "Core/Base/expected.h"
-#include "Core/Concurrency/atomic.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/Container/IdentityToken.h"
 #include "Core/Container/vector.h"
@@ -87,10 +87,7 @@ namespace sw
         /** @brief 본 하나의 역 바인드가 허용 오차 안이면 true 입니다. 본 수가 같아야 합니다. */
         bool hasSameBone( const MeshSkinBinding& other, size_t boneIndex ) const;
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @struct MeshMorphDelta
      * @brief 모프 타깃 하나가 정점 하나를 옮기는 양(위치와 노멀 차이)입니다. 가중치가 1이면 레스트에 차이를 더한 값이 됩니다.
@@ -101,21 +98,18 @@ namespace sw
         float3 _position{};
         float3 _normal{};
     };
-} // namespace sw
 
-namespace sw
-{
     /**
-     * @enum MeshPersonVisibility
+     * @enum MeshViewVisibility
      * @brief 구간이 1인칭 · 3인칭 시점에서 보이는지입니다(VRM firstPerson 의 meshAnnotations). 값은 `.mesh` 의 `SECT` 덩어리에 그대로 들어갑니다.
      */
     ENUM()
-    enum class MeshPersonVisibility : uint8
+    enum class MeshViewVisibility : uint8
     {
         Both            = 0, ///< 두 시점 모두 보인다
         ThirdPersonOnly = 1, ///< 3인칭에서만 보인다(1인칭 카메라에 머리 · 머리카락이 걸리지 않게)
         FirstPersonOnly = 2, ///< 1인칭에서만 보인다
-        Count
+        Count,
     };
 
     /**
@@ -126,20 +120,17 @@ namespace sw
      */
     struct MeshSection
     {
-        hashed_string        _name;
-        uint32               _firstIndex{ 0 };
-        uint32               _indexCount{ 0 };
-        MeshPersonVisibility _personVisibility{ MeshPersonVisibility::Both };
-        hashed_string        _sourceMaterial{}; ///< 원본 파일의 날 머티리얼 이름(임포트가 적는다 — 구간 이름이 어느 머티리얼에서 왔는지)
-        hashed_string        _sourceNode{};     ///< 원본 파일에서 이 구간의 첫 삼각형이 온 메시(노드) 이름
+        hashed_string      _name;
+        uint32             _firstIndex{ 0 };
+        uint32             _indexCount{ 0 };
+        MeshViewVisibility _personVisibility{ MeshViewVisibility::Both };
+        hashed_string      _sourceMaterial{}; ///< 원본 파일의 날 머티리얼 이름(임포트가 적는다 — 구간 이름이 어느 머티리얼에서 왔는지)
+        hashed_string      _sourceNode{};     ///< 원본 파일에서 이 구간의 첫 삼각형이 온 메시(노드) 이름
 
         /** @brief 날 이름(머티리얼 · 노드)이 있으면 true 입니다(옛 임포트는 없다). */
         bool hasSourceNames() const { return _sourceMaterial.empty() == false; }
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief LOD 단계 안에서 구간 하나의 인덱스 범위입니다(구간 순서는 LOD 0 의 `Mesh::getSections` 와 같다 — 언리얼 스켈레탈 메시의 LOD 마다 섹션 목록). */
     struct MeshLODSectionRange
     {
@@ -158,20 +149,17 @@ namespace sw
         vector<MeshVertex> _listVertex;
         vector<uint32>     _listIndex;
         float32            _error{ 0.0f };
-        /** @brief 단순화 굽기(`ModelImportGeometry::makeLODLevels`)의 판입니다. LOD 규칙이 있는 모델의 원본 해시에만 섞인다(`BakeStageList::mixVersions`). */
+        /** @brief 단순화 굽기(`ModelImportGeometry::makeLODLevels`)의 판입니다. LOD 규칙이 있는 모델의 원본 해시에만 섞인다(`BakeStepList::mixVersions`). */
         static constexpr uint32 kBakeVersion = 0;
         /// @brief 스킨드 메시의 단계면 정점마다의 본 영향(`_listVertex` 와 길이가 같다). 스킨 없는 메시의 단계는 비어 있다. `.mesh` 의 `LSKN` 덩어리에 싣는다.
         vector<MeshSkinVertex> _listSkinVertex{};
         /// @brief 구간 있는 메시의 단계면 구간마다 이 단계 인덱스(`_listIndex`) 안의 범위(LOD 0 구간 순서). 구간 없는 메시는 비어 있다.
         vector<MeshLODSectionRange> _listSectionRange{};
     };
-} // namespace sw
 
-namespace sw
-{
     struct MeshAssetData;
     template <typename TStage>
-    class BakeStageKey; // Engine/Data/Asset/BakeStageList.h
+    class BakeStepKey; // Engine/Data/Asset/BakeStepList.h
 
     /**
      * @struct MeshImpostorSurface
@@ -228,7 +216,7 @@ namespace sw
         static constexpr uint32 kMaxAtlasSize = 4096;
         /** @brief 밉 사슬을 멈추는 프레임 한 변입니다(더 작으면 이웃 프레임이 섞인다). */
         static constexpr uint32 kMinMipFrameResolution = 4;
-        /** @brief 굽기 식의 판입니다. 임포스터 규칙이 있는 모델의 원본 해시에만 섞인다(`BakeStageList::mixVersions`). */
+        /** @brief 굽기 식의 판입니다. 임포스터 규칙이 있는 모델의 원본 해시에만 섞인다(`BakeStepList::mixVersions`). */
         static constexpr uint32 kBakeVersion = 0;
 
         /** @brief 칸이 위 범위(짝수 프레임 수 · 2 의 거듭제곱 해상도 · 아틀라스 상한 · 양의 반지름) 안이면 true 입니다. */
@@ -264,11 +252,11 @@ namespace sw
 
         /**
          * @brief @p data 의 LOD 0 을 프레임 N × N 으로 굽습니다(CPU 래스터, 깊이 시험, 표면 알파 컷오프). 경계 구는 정점 상자 중심과 그 중심에서 가장 먼 정점이다.
-         * @param key 임포터의 굽기 단계 목록이 만든 키입니다(`BakeStageList::makeKey`). 판을 원본 해시에 섞는 목록 밖에서는 부를 수 없다.
+         * @param key 임포터의 굽기 단계 목록이 만든 키입니다(`BakeStepList::makeKey`). 판을 원본 해시에 섞는 목록 밖에서는 부를 수 없다.
          * @param listSurface 구간마다 표면 하나(구간이 없으면 하나). 수가 맞지 않으면 오류다.
          * @return 칸 범위가 틀렸거나 정점 · 인덱스가 없거나 표면 수가 맞지 않으면 오류를 남기고 false 입니다.
          */
-        [[nodiscard]] static bool bake( const BakeStageKey<MeshImpostor>& key, const MeshAssetData& data, const vector<MeshImpostorSurface>& listSurface, uint32 framesPerAxis, uint32 frameResolution, MeshImpostor& outImpostor,
+        [[nodiscard]] static bool bake( const BakeStepKey<MeshImpostor>& key, const MeshAssetData& data, const vector<MeshImpostorSurface>& listSurface, uint32 framesPerAxis, uint32 frameResolution, MeshImpostor& outImpostor,
                                         MeshImpostorAtlas& outAtlas );
         /**
          * @brief 아틀라스를 밉 사슬이 든 DDS 두 장으로 씁니다(알베도 `R8G8B8A8_UNORM_SRGB`, 노멀 · 깊이 `R8G8B8A8_UNORM`). 밉은 프레임 안에서만 줄인다(이웃 프레임이 섞이지 않게).
@@ -321,10 +309,7 @@ namespace sw
         /** @brief 구간 @p sectionIndex(`Mesh::findSectionIndex`)의 이 단계 범위입니다. 이 단계에 그 구간의 범위가 없으면 nullptr 입니다. 범위를 읽는 곳은 모두 이 함수를 지난다. */
         const MeshLODSectionRange* findSectionRange( uint32 sectionIndex ) const { return sectionIndex < _listSectionRange.size() ? &_listSectionRange[sectionIndex] : nullptr; }
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @struct MeshMorphTarget
      * @brief 이름이 붙은 모프 타깃(블렌드 셰이프)입니다. 움직이는 정점만 담습니다(얼굴 타깃은 메시의 작은 일부만 옮깁니다).
@@ -334,10 +319,7 @@ namespace sw
         hashed_string          _name;
         vector<MeshMorphDelta> _listDelta;
     };
-} // namespace sw
 
-namespace sw
-{
     class Mesh;
 
     /**
@@ -361,8 +343,8 @@ namespace sw
     ENUM()
     enum class MeshCPUAccess : uint8
     {
-        Keep,              ///< CPU 정점을 쥔다 — 절차 메시(되읽을 파일이 없다) · 조립 · 베이크 · 내비 · 에디터 픽킹의 원본. 스킨 · 모프가 있는 메시는 저절로 이것이다(휴지 자세를 CPU 정점에서 올린다)
-        ReleaseAfterUpload ///< 그리기만 하는 파일 메시 — GPU 에 올린 뒤 CPU 정점을 놓고, 장치가 바뀌면 파일을 다시 읽어 올린다
+        Keep,               ///< CPU 정점을 쥔다 — 절차 메시(되읽을 파일이 없다) · 조립 · 베이크 · 내비 · 에디터 픽킹의 원본. 스킨 · 모프가 있는 메시는 저절로 이것이다(휴지 자세를 CPU 정점에서 올린다)
+        ReleaseAfterUpload, ///< 그리기만 하는 파일 메시 — GPU 에 올린 뒤 CPU 정점을 놓고, 장치가 바뀌면 파일을 다시 읽어 올린다
     };
 
     /**
@@ -396,10 +378,7 @@ namespace sw
     private:
         const Mesh* _pMesh; ///< `Keep` 이 아니면 nullptr
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class Mesh
      * @brief 인덱스 삼각형 메시입니다 — 고유 정점(위치, 노멀, UV, 색)과 삼각형마다 정점 번호 셋(uint32)입니다. GPU 정점 버퍼는 렌더 프록시(`getRenderData`)가 든다.
@@ -693,7 +672,7 @@ namespace sw
          *          생기거나(할당기는 같은 크기의 공간을 곧바로 다시 준다) 같은 메시의 정점을 바꿀 때 "같은 집합" 으로 보여 옛 정점을 그린다.
          *          기억하는 쪽은 토큰을 값으로 들어 주소 재사용이 없다 — 프로세스 번호 발급기를 두지 않는다(언리얼 `FRenderResource` 가 GPU 자원을 객체 수명에 묶는 자리).
          *          스킨 데이터(레스트 정점과 가중치)의 식별자도 이 토큰이다. 모프 풀이 같은 토큰의 스킨 칸들을 한 원본 구간으로 묶는다(언리얼 스킨 캐시가
-         *          같은 스켈레탈 메시의 정점 팩토리를 공유하는 방식). 캐릭터마다 사본을 두지 않고 결과만 스킨 칸(`AnimationSkinSlot`)마다다.
+         *          같은 스켈레탈 메시의 정점 팩토리를 공유하는 방식). 캐릭터마다 사본을 두지 않고 결과만 스킨 칸(`AnimationSkinAllocation`)마다다.
          */
         const IdentityToken& getContentID() const { return _contentID; }
         /** @brief @p listMesh 의 내용 토큰이 차례대로 @p listContentID 와 같으면 true 입니다. null 메시는 다르다고 본다. 풀이 메시 목록이 지난번과 같은지 이것으로 본다. */

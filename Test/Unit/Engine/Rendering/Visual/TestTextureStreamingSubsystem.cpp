@@ -23,7 +23,7 @@ using namespace sw;
 
 namespace
 {
-    struct TestTextureStreamingInternal
+    struct TextureStreamingSubsystemTestInternal
     {
         /** @brief 텍스처 스트리밍 서브시스템입니다. 형식이 .cpp 안이라 이름으로 찾는다(씬 범위에는 씬 서브시스템만 있다). */
         static ISceneSubsystem* findService( GameObjectManager& manager )
@@ -48,7 +48,7 @@ SW_TEST_CASE( TextureStreamingSystemTest, ApplyAndSceneClearJoinTheLaunchedMeasu
     GameObjectManager manager;
     manager.getSubsystem<MeshLODSubsystem>().setViews( vector<LODView>{ test::LODTestView::make() } );
 
-    ISceneSubsystem* const pService = TestTextureStreamingInternal::findService( manager );
+    ISceneSubsystem* const pService = TextureStreamingSubsystemTestInternal::findService( manager );
     SW_REQUIRE_NOT_NULL( pService );
     FrameJob* pJob = pService->findFrameJob();
     SW_REQUIRE_NOT_NULL( pJob );
@@ -97,7 +97,7 @@ SW_TEST_CASE( TextureStreamingSystemTest, PendingMeasureKeepsMaterialAcrossSwapA
     pSecondMesh->setMaterial( oldMaterial.get() );
 
     manager.update( GameSeconds{ 0.0f } ); // 메시 사본을 맞추고 재기를 넘긴다
-    ISceneSubsystem* const pService = TestTextureStreamingInternal::findService( manager );
+    ISceneSubsystem* const pService = TextureStreamingSubsystemTestInternal::findService( manager );
     SW_REQUIRE_NOT_NULL( pService );
     SW_REQUIRE_TRUE( pService->findFrameJob()->isPending() );
 

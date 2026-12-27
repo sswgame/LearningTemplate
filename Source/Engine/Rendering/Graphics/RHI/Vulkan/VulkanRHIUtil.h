@@ -50,41 +50,10 @@ namespace sw
             VkFormat _vkFormat;
         };
 
-        static constexpr auto kArrTextureFormatRow = makeKeyedEnumTable<RHIFormat, TextureFormatRow>( {
-            {       RHIFormat::R8G8B8A8_UNORM,            { VK_FORMAT_R8G8B8A8_UNORM }},
-            {       RHIFormat::B8G8R8A8_UNORM,            { VK_FORMAT_B8G8R8A8_UNORM }},
-            {   RHIFormat::R16G16B16A16_FLOAT,       { VK_FORMAT_R16G16B16A16_SFLOAT }},
-            {    RHIFormat::D24_UNORM_S8_UINT,         { VK_FORMAT_D24_UNORM_S8_UINT }},
-            {      RHIFormat::R32G32B32_FLOAT,          { VK_FORMAT_R32G32B32_SFLOAT }},
-            {         RHIFormat::R32G32_FLOAT,             { VK_FORMAT_R32G32_SFLOAT }},
-            {            RHIFormat::R32_FLOAT,                { VK_FORMAT_R32_SFLOAT }},
-            {              RHIFormat::Unknown,                 { VK_FORMAT_UNDEFINED }},
-            {            RHIFormat::BC1_UNORM,      { VK_FORMAT_BC1_RGBA_UNORM_BLOCK }},
-            {            RHIFormat::BC2_UNORM,           { VK_FORMAT_BC2_UNORM_BLOCK }},
-            {            RHIFormat::BC3_UNORM,           { VK_FORMAT_BC3_UNORM_BLOCK }},
-            {            RHIFormat::BC4_UNORM,           { VK_FORMAT_BC4_UNORM_BLOCK }},
-            {            RHIFormat::BC5_UNORM,           { VK_FORMAT_BC5_UNORM_BLOCK }},
-            {            RHIFormat::BC7_UNORM,           { VK_FORMAT_BC7_UNORM_BLOCK }},
-            {            RHIFormat::BC6H_UF16,         { VK_FORMAT_BC6H_UFLOAT_BLOCK }},
-            {             RHIFormat::R8_UNORM,                  { VK_FORMAT_R8_UNORM }},
-            {         RHIFormat::R16G16_SNORM,              { VK_FORMAT_R16G16_SNORM }},
-            {       RHIFormat::ASTC_4x4_UNORM,      { VK_FORMAT_ASTC_4x4_UNORM_BLOCK }},
-            {     RHIFormat::ETC2_RGBA8_UNORM, { VK_FORMAT_ETC2_R8G8B8A8_UNORM_BLOCK }},
-            {        RHIFormat::EAC_R11_UNORM,       { VK_FORMAT_EAC_R11_UNORM_BLOCK }},
-            {       RHIFormat::EAC_RG11_UNORM,    { VK_FORMAT_EAC_R11G11_UNORM_BLOCK }},
-            {   RHIFormat::R32G32B32A32_FLOAT,       { VK_FORMAT_R32G32B32A32_SFLOAT }},
-            {         RHIFormat::R16G16_FLOAT,             { VK_FORMAT_R16G16_SFLOAT }},
-            {    RHIFormat::R10G10B10A2_UNORM,  { VK_FORMAT_A2B10G10R10_UNORM_PACK32 }},
-            // sRGB 짝은 Vulkan 1.0 코어 형식이다. 압축 짝은 선형 짝과 같은 기능(textureCompressionBC · ASTC_LDR · ETC2)에 묶이고, 지원은 `supportsTextureFormat` 이 형식마다 묻는다.
-            {  RHIFormat::R8G8B8A8_UNORM_SRGB,             { VK_FORMAT_R8G8B8A8_SRGB }},
-            {  RHIFormat::B8G8R8A8_UNORM_SRGB,             { VK_FORMAT_B8G8R8A8_SRGB }},
-            {       RHIFormat::BC1_UNORM_SRGB,       { VK_FORMAT_BC1_RGBA_SRGB_BLOCK }},
-            {       RHIFormat::BC2_UNORM_SRGB,            { VK_FORMAT_BC2_SRGB_BLOCK }},
-            {       RHIFormat::BC3_UNORM_SRGB,            { VK_FORMAT_BC3_SRGB_BLOCK }},
-            {       RHIFormat::BC7_UNORM_SRGB,            { VK_FORMAT_BC7_SRGB_BLOCK }},
-            {  RHIFormat::ASTC_4x4_UNORM_SRGB,       { VK_FORMAT_ASTC_4x4_SRGB_BLOCK }},
-            {RHIFormat::ETC2_RGBA8_UNORM_SRGB,  { VK_FORMAT_ETC2_R8G8B8A8_SRGB_BLOCK }},
-        } );
+        // 줄은 `SW_RHI_FORMAT_LIST` 의 Vulkan 칸이다. sRGB 짝은 Vulkan 1.0 코어 형식이다. 압축 짝은 선형 짝과 같은 기능(textureCompressionBC · ASTC_LDR · ETC2)에 묶이고, 지원은 `supportsTextureFormat` 이 형식마다 묻는다.
+#define SW_RHI_FORMAT_VULKAN_ROW( id, info, dxgi, gl, vulkan, wgpu ) { RHIFormat::id, { vulkan } },
+        static constexpr auto kArrTextureFormatRow = EnumArray<RHIFormat, TextureFormatRow>::makeKeyed( { SW_RHI_FORMAT_LIST( SW_RHI_FORMAT_VULKAN_ROW ) } );
+#undef SW_RHI_FORMAT_VULKAN_ROW
         static_assert( RHIFormatInfo::isEverySRGBRowDistinct( kArrTextureFormatRow, &TextureFormatRow::_vkFormat, VK_FORMAT_UNDEFINED ), "kArrTextureFormatRow: an sRGB row reuses its linear VkFormat" );
 
         static inline VkFormat toVulkanTextureFormat( RHIFormat format )
@@ -92,7 +61,7 @@ namespace sw
             return format < RHIFormat::Count ? kArrTextureFormatRow[format]._vkFormat : VK_FORMAT_UNDEFINED;
         }
 
-        static constexpr auto kArrBlendFactor = makeKeyedEnumTable<BlendFactor, VkBlendFactor>( {
+        static constexpr auto kArrBlendFactor = EnumArray<BlendFactor, VkBlendFactor>::makeKeyed( {
             {               BlendFactor::Zero,                VK_BLEND_FACTOR_ZERO},
             {                BlendFactor::One,                 VK_BLEND_FACTOR_ONE},
             {           BlendFactor::SrcColor,           VK_BLEND_FACTOR_SRC_COLOR},
@@ -105,14 +74,14 @@ namespace sw
             {BlendFactor::InvDestinationAlpha, VK_BLEND_FACTOR_ONE_MINUS_DST_ALPHA},
             {   BlendFactor::SrcAlphaSaturate,  VK_BLEND_FACTOR_SRC_ALPHA_SATURATE},
         } );
-        static constexpr auto kArrBlendOp     = makeKeyedEnumTable<BlendOp, VkBlendOp>( {
+        static constexpr auto kArrBlendOp     = EnumArray<BlendOp, VkBlendOp>::makeKeyed( {
             {            BlendOp::Add,              VK_BLEND_OP_ADD},
             {       BlendOp::Subtract,         VK_BLEND_OP_SUBTRACT},
             {BlendOp::ReverseSubtract, VK_BLEND_OP_REVERSE_SUBTRACT},
             {            BlendOp::Min,              VK_BLEND_OP_MIN},
             {            BlendOp::Max,              VK_BLEND_OP_MAX},
         } );
-        static constexpr auto kArrCompareOp   = makeKeyedEnumTable<CompareOp, VkCompareOp>( {
+        static constexpr auto kArrCompareOp   = EnumArray<CompareOp, VkCompareOp>::makeKeyed( {
             {       CompareOp::Never,            VK_COMPARE_OP_NEVER},
             {        CompareOp::Less,             VK_COMPARE_OP_LESS},
             {       CompareOp::Equal,            VK_COMPARE_OP_EQUAL},
@@ -122,7 +91,7 @@ namespace sw
             {CompareOp::GreaterEqual, VK_COMPARE_OP_GREATER_OR_EQUAL},
             {      CompareOp::Always,           VK_COMPARE_OP_ALWAYS},
         } );
-        static constexpr auto kArrStencilOp   = makeKeyedEnumTable<StencilOp, VkStencilOp>( {
+        static constexpr auto kArrStencilOp   = EnumArray<StencilOp, VkStencilOp>::makeKeyed( {
             {          StencilOp::Keep,                VK_STENCIL_OP_KEEP},
             {          StencilOp::Zero,                VK_STENCIL_OP_ZERO},
             {       StencilOp::Replace,             VK_STENCIL_OP_REPLACE},
@@ -132,12 +101,12 @@ namespace sw
             { StencilOp::IncrementWrap,  VK_STENCIL_OP_INCREMENT_AND_WRAP},
             { StencilOp::DecrementWrap,  VK_STENCIL_OP_DECREMENT_AND_WRAP},
         } );
-        static constexpr auto kArrLoadOp      = makeKeyedEnumTable<RHIRenderPassLoadOp, VkAttachmentLoadOp>( {
+        static constexpr auto kArrLoadOp      = EnumArray<RHIRenderPassLoadOp, VkAttachmentLoadOp>::makeKeyed( {
             {   RHIRenderPassLoadOp::Clear,     VK_ATTACHMENT_LOAD_OP_CLEAR},
             {    RHIRenderPassLoadOp::Load,      VK_ATTACHMENT_LOAD_OP_LOAD},
             {RHIRenderPassLoadOp::DontCare, VK_ATTACHMENT_LOAD_OP_DONT_CARE},
         } );
-        static constexpr auto kArrStoreOp     = makeKeyedEnumTable<RHIRenderPassStoreOp, VkAttachmentStoreOp>( {
+        static constexpr auto kArrStoreOp     = EnumArray<RHIRenderPassStoreOp, VkAttachmentStoreOp>::makeKeyed( {
             {   RHIRenderPassStoreOp::Store,     VK_ATTACHMENT_STORE_OP_STORE},
             {RHIRenderPassStoreOp::DontCare, VK_ATTACHMENT_STORE_OP_DONT_CARE},
         } );
@@ -156,7 +125,7 @@ namespace sw
         }
 
         /** @brief 물리 장치 @p device 의 큐 패밀리 속성을 패밀리 번호 차례로 돌려줍니다(개수를 묻고 채우는 두 번 호출이 한 곳이다). */
-        static vector<VkQueueFamilyProperties> listQueueFamilies( VkPhysicalDevice device )
+        static vector<VkQueueFamilyProperties> getQueueFamilies( VkPhysicalDevice device )
         {
             uint32 familyCount{ 0 };
             vkGetPhysicalDeviceQueueFamilyProperties( device, &familyCount, nullptr );

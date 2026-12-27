@@ -29,13 +29,13 @@ namespace
     };
 
     constexpr const char* kStageSchemaXML = "<UserSettingsSchema owner=\"engine\" version=\"1\"><Category id=\"test\"/>"
-                                            "<Setting id=\"test.handled\" category=\"test\" type=\"String\" default=\"\" target=\"handler:test.sink\"/>"
+                                            "<Setting id=\"test.handled\" category=\"test\" type=\"String\" default=\"\" targetKind=\"Handler\" target=\"test.sink\"/>"
                                             "<Setting id=\"test.plain\" category=\"test\" type=\"Bool\" default=\"true\"/>"
                                             "</UserSettingsSchema>";
 
     constexpr const char* kLanguageSchemaXML = "<UserSettingsSchema owner=\"engine\" version=\"1\"><Category id=\"language\"/>"
                                                "<Setting id=\"language.text\" category=\"language\" type=\"Enum\" default=\"\" optionsFrom=\"localization.languages\" apply=\"Immediate\" "
-                                               "target=\"handler:localization.language\"/>"
+                                               "targetKind=\"Handler\" target=\"localization.language\"/>"
                                                "</UserSettingsSchema>";
 
     /** @brief 부르면 자기 구독을 풀고 자기 표지를 적는 콜백입니다. 세 델리게이트가 같은 형식을 품어, 지운 줄 자리로 당겨진 뒤 줄의 표지가 읽히면 드러난다. */
@@ -84,8 +84,8 @@ SW_TEST_CASE( UserSettingsStageBaselineTest, RestoresChangedSettingsAndTheirTarg
     const Subscription       registration = manager.getRegistry().registerHandler( hashed_string( "test.sink" ),
                                                                                    SW_DELEGATE_METHOD( UserSettingHandlerDelegate, &UserSettingsHandlerProbe::apply, &probe ) );
     SW_REQUIRE_TRUE( manager.loadSchemaFromDetachedText( kStageSchemaXML, "test" ) );
-    SW_EXPECT_EQUAL( uint32( 0 ), manager.restoreStageBaseline() ); // 기준이 없으면 아무 일도 없다
-    manager.captureStageBaseline();
+    SW_EXPECT_EQUAL( uint32( 0 ), manager.restoreScenarioBaseline() ); // 기준이 없으면 아무 일도 없다
+    manager.captureScenarioBaseline();
 
     SW_EXPECT_TRUE( manager.setPendingValue( hashed_string( "test.handled" ), "changed" ) == UserSettingSetResult::Accepted );
     SW_EXPECT_TRUE( manager.setPendingValue( hashed_string( "test.plain" ), "false" ) == UserSettingSetResult::Accepted );
@@ -93,14 +93,14 @@ SW_TEST_CASE( UserSettingsStageBaselineTest, RestoresChangedSettingsAndTheirTarg
     SW_EXPECT_TRUE( probe._lastValue == "changed" );
 
     const uint32 callsBefore = probe._callCount;
-    SW_EXPECT_EQUAL( uint32( 2 ), manager.restoreStageBaseline() );
+    SW_EXPECT_EQUAL( uint32( 2 ), manager.restoreScenarioBaseline() );
     SW_EXPECT_TRUE( manager.getValue( hashed_string( "test.handled" ) ) == "" );
     SW_EXPECT_TRUE( manager.getValue( hashed_string( "test.plain" ) ) == "true" );
     SW_EXPECT_EQUAL( callsBefore + 1, probe._callCount );
     SW_EXPECT_TRUE( probe._lastValue.empty() );
     SW_EXPECT_FALSE( probe._bLastStartup ); // 핸들러 대상은 메뉴에서 바꾼 것처럼 넣는다(빈 값 = 기본으로 돌아가기가 듣는다)
 
-    SW_EXPECT_EQUAL( uint32( 0 ), manager.restoreStageBaseline() );
+    SW_EXPECT_EQUAL( uint32( 0 ), manager.restoreScenarioBaseline() );
     SW_EXPECT_EQUAL( callsBefore + 1, probe._callCount );
 }
 
@@ -112,10 +112,10 @@ SW_TEST_CASE( UserSettingsStageBaselineTest, RestoresPendingPreview )
     const Subscription       registration = manager.getRegistry().registerHandler( hashed_string( "test.sink" ),
                                                                                    SW_DELEGATE_METHOD( UserSettingHandlerDelegate, &UserSettingsHandlerProbe::apply, &probe ) );
     SW_REQUIRE_TRUE( manager.loadSchemaFromDetachedText( kStageSchemaXML, "test" ) );
-    manager.captureStageBaseline();
+    manager.captureScenarioBaseline();
     SW_EXPECT_TRUE( manager.setPendingValue( hashed_string( "test.plain" ), "false" ) == UserSettingSetResult::Accepted );
     SW_EXPECT_TRUE( manager.isPending( hashed_string( "test.plain" ) ) );
-    SW_EXPECT_EQUAL( uint32( 1 ), manager.restoreStageBaseline() );
+    SW_EXPECT_EQUAL( uint32( 1 ), manager.restoreScenarioBaseline() );
     SW_EXPECT_FALSE( manager.hasPendingChanges() );
     SW_EXPECT_TRUE( manager.getValue( hashed_string( "test.plain" ) ) == "true" );
 }

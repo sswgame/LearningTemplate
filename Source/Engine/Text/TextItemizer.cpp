@@ -54,7 +54,14 @@ namespace sw
         return isFormatControl( codepoint ) || bCombiningMark;
     }
 
-    void TextItemizer::itemize( FontSubsystem& fontService, const FontFaceChain& chain, string_view text, vector<ShapingRun>& outListRun )
+    bool TextItemizer::isPrivateUse( uint32 codepoint )
+    {
+        constexpr uint32 kFirstPrivateUse = 0xE000u;
+        constexpr uint32 kLastPrivateUse  = 0xF8FFu;
+        return kFirstPrivateUse <= codepoint && codepoint <= kLastPrivateUse;
+    }
+
+    void TextItemizer::itemize( FontSubsystem& fontService, const FontFallbackChain& chain, string_view text, vector<ShapingRun>& outListRun )
     {
         outListRun.clear();
         if ( chain._faceCount == 0 )

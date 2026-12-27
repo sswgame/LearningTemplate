@@ -1,0 +1,19 @@
+<Prefab formatVersion="0" name="female_ranger_arms">
+	<GameObject _schemaVersion="0" _name="female_ranger_arms" _bActive="true">
+		<_listComponent>
+			<SkeletalMeshComponent _componentName="SkeletalMeshComponent"
+			                       _localID="1"
+			                       _bActive="true"
+			                       _meshID="guid:3f46ae3a8fdbb15fe2e2bedcaa9c2ade"
+			                       _materialPath="guid:f602fda0b80ad520cd938db5debf9de7"
+			                       _sectionName="mi_ranger"
+			                       _skeletonPath="guid:d36577a302bf9a73df790f11db88e4cb" />
+			<MeshSectionComponent _componentName="MeshSectionComponent"
+			                      _localID="2"
+			                      _bActive="true"
+			                      _attachComponent="#0000000000000001"
+			                      _materialPath="guid:160d915c8e92f97669f3a5020ffa1baa"
+			                      _sectionName="mi_regular_female" />
+		</_listComponent>
+	</GameObject>
+</Prefab>

@@ -265,7 +265,16 @@ SW_TEST_CASE( DestructionProfileTest, BadThresholdsAreAnError )
 {
     SW_EXPECT_LOG( "Destruction.ThresholdInvalid" );
     DestructionProfile profile;
-    SW_EXPECT_FALSE( profile.loadFromDetachedText( R"(<DestructionProfile><Strain thresholds="1 -2 nope"/></DestructionProfile>)", "test" ) );
+    SW_EXPECT_FALSE( profile.loadFromDetachedText( R"(<DestructionProfile><Strain thresholds="1 -2 3"/></DestructionProfile>)", "test" ) );
+}
+
+SW_TEST_CASE( DestructionProfileTest, UnreadableThresholdIsAnError )
+{
+    // 못 읽는 낱말이 있으면 칸 읽기가 목록을 비운다
+    SW_EXPECT_LOG( "XMLFields.ValueUnreadable" );
+    SW_EXPECT_LOG( "Destruction.ThresholdsMissing" );
+    DestructionProfile profile;
+    SW_EXPECT_FALSE( profile.loadFromDetachedText( R"(<DestructionProfile><Strain thresholds="1 nope"/></DestructionProfile>)", "test" ) );
 }
 
 SW_TEST_CASE( DestructionProfileTest, MissingThresholdsIsAnError )
@@ -415,10 +424,10 @@ SW_TEST_CASE( FractureGraphTest, IsValidExplainsWhatIsWrong )
 }
 
 /**
- * @brief [FractureAssetTest] 조각 정점 구간은 넘치지 않게 잰다 — 32 비트로 더하면 합이 2^32 를 돌아 정점 3 개 목록과 "맞는" 조각들을 거절한다
+ * @brief [FractureAssetValidationTest] 조각 정점 구간은 넘치지 않게 잰다 — 32 비트로 더하면 합이 2^32 를 돌아 정점 3 개 목록과 "맞는" 조각들을 거절한다
  * @details 손댄 에셋의 조각 정점 수 0xFFFFFFFF × 3 + 6 과 시작 0, 0xFFFFFFFF, 0xFFFFFFFE, 0xFFFFFFFD 는 모두 3 의 배수 · 연속이고 32 비트 합이 3 이다.
  */
-SW_TEST_CASE( FractureAssetTest, PieceVertexRangesDoNotWrap )
+SW_TEST_CASE( FractureAssetValidationTest, PieceVertexRangesDoNotWrap )
 {
     constexpr uint32 kLeafCount = 4;
     FractureAsset    asset;

@@ -54,10 +54,7 @@ namespace sw
             return computeVarUintBits( static_cast<uint64>( size ) ) + size * 8;
         }
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 비트를 이어 씁니다. */
     class SW_API BitWriter
     {
@@ -156,10 +153,7 @@ namespace sw
         uint8         _bFailed;
         uint8         _bSecret : 1;
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 비트를 이어 읽습니다. 데이터는 빌려 씁니다. */
     class SW_API BitReader
     {
@@ -247,7 +241,7 @@ namespace sw
         [[nodiscard]] uint32 readCount( uint32 maxCount );
         /**
          * @brief 본문을 다 읽었는지 봅니다. 넘쳤거나, 8 비트 이상 남았거나, 마지막 채움 비트가 0 이 아니면 false 이고 `hasFailed` 를 세웁니다.
-         * @details 스키마 결합형 본문의 남는 비트 규칙(`LayoutReadResult::TrailingData`)과 같다 — 손 본문도 끝에서 부른다.
+         * @details 스키마 결합형 본문의 남는 비트 규칙(`LayoutReadResult::TrailingData`)과 같다 — 스키마 밖 바이트를 읽는 쪽이 끝에서 부른다.
          */
         [[nodiscard]] bool readEnd();
 

@@ -25,7 +25,7 @@ namespace sw
 
     /**
      * @class ShaderSourceID
-     * @brief 셰이더 소스 하나의 에셋 경로입니다(`<도메인>/…/shaders/<상대>.hlsl` — `engine/shaders/forward_lit.hlsl`). 빈 값은 "소스 없음" 입니다.
+     * @brief 셰이더 소스 하나의 에셋 경로입니다(`<도메인>/…/shaders/<상대>.hlsl` — `engine/shaders/surface/forward_lit.hlsl`). 빈 값은 "소스 없음" 입니다.
      * @details 디스크 경로가 아니다 — 문자열에서 암시적으로 만들 수 없어(`AssetID` 와 같다) 쿠커가 절대 경로를 넣던 자리가 컴파일을 지나지 못한다.
      *          경로 첫 칸(도메인) 뒤에 `shaders` 라는 폴더 칸이 있어야 한다(`getShadersFolder`). 그 폴더가 include 검색 · 바이너리 자리의 기준이다.
      */
@@ -92,10 +92,7 @@ namespace sw
         /** @brief `<shadersFolder>/bin/<rhi>` — 바이너리 자리 규칙이 사는 한 곳입니다. */
         [[nodiscard]] static ShaderBinaryLocation makeUnderShadersFolder( string_view shadersFolder, RHIBackend format );
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @struct ShaderCompileInput
      * @brief 해석이 끝난 컴파일 입력입니다 — 주 소스, 그 소스가 든 `shaders` 폴더, include 검색 순서(모두 절대 경로).
@@ -110,7 +107,7 @@ namespace sw
 
     /**
      * @struct ShaderIncludeRootDomain
-     * @brief include 루트 도메인 하나입니다(`engine` → `Content/engine/shaders`). 디스크 자리는 에셋 경로 해석(`AssetPaths::toDiskPath`)이 정한다 — 붙인 디스크 도메인도 같은 규칙이다.
+     * @brief include 루트 도메인 하나입니다(`engine` → `Content/engine/resource/shaders`). 디스크 자리는 에셋 경로 해석(`AssetPaths::toDiskPath`)이 정한다 — 붙인 디스크 도메인도 같은 규칙이다.
      */
     struct ShaderIncludeRootDomain
     {
@@ -175,7 +172,7 @@ namespace sw
          * @details include 검색은 자기 폴더가 먼저라 같은 이름의 헤더가 엔진 헤더를 조용히 가린다. 가림은 고르지 않고 오류로 멈춘다. 컴파일과 쿠킹본 판정이 부른다.
          * @return 문제가 없으면 true 입니다. 헤더 목록을 다 얻지 못했을 때도 false 입니다.
          */
-        [[nodiscard]] bool findShadowedHeaders( const DiskPath& shadersFolder, vector<string>& outListProblem ) const;
+        [[nodiscard]] bool validateNoShadowedHeaders( const DiskPath& shadersFolder, vector<string>& outListProblem ) const;
 
     private:
         vector<ShaderIncludeRootDomain> _listRootDomain;

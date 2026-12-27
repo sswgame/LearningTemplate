@@ -32,10 +32,7 @@ namespace sw
     class ServiceRecordTable;
     template <typename TShape>
     class ServiceKey;
-} // namespace sw
 
-namespace sw
-{
     /** @brief 감사 줄을 쓰고 읽습니다. 쓰기는 트랜잭션에 넣기만 하고, 읽기는 저장소 스레드(`ServiceStoreJob::run` 안)에서 합니다. */
     struct SW_GAME_API ServiceAuditLog
     {
@@ -47,11 +44,11 @@ namespace sw
         /** @brief 운영자 행위자 이름 `gm.<16 진>` 입니다. @p operatorID 가 0(없는 계정)이면 시스템이 한 일이라 `kSystemInstigator` 입니다. */
         static string makeOperatorInstigator( uint64 operatorID );
         /** @brief 감사 줄 키 `<대상>/<시각 16 진 16>/<고유 위 16 진><고유 아래 16 진>` 입니다. 대상은 `liveops/<id>` 처럼 '/' 를 담는 경로 칸이다. 시각이 음수인 줄은 `isValidEntry` 가 막는다. */
-        struct EntryKeyShape
+        struct EntryKeyLayout
         {
             static constexpr const utf8* kLayout = "%p/%t/%x%x";
         };
-        using EntryKey = ServiceKey<EntryKeyShape>;
+        using EntryKey = ServiceKey<EntryKeyLayout>;
         /** @brief 줄의 키 `<대상>/<시각 16 진 16>/<고유 16 진 32>` 에서 기록 시각을 읽습니다(보존 기간 쓸기 `ServiceTTLRule` 용). 형식이 틀리면 false 입니다. */
         [[nodiscard]] static bool       readTimeMs( const ServiceRecord& record, UnixMilliseconds& outTime );
         static const ServiceIndexTable& getExpiryTable(); ///< "service_audit_expiry" — TTL 색인
@@ -117,7 +114,7 @@ namespace sw
         Forbidden,   ///< 가드가 허락하지 않았다(그사이 강등 등) — 가드가 없는 쓰기도 여기다. 거절 감사 줄(`<동작>.denied`)을 남긴다
         Busy,        ///< 다른 쓰기와 거듭 부딪혔다(쓰지 않았다 — 다시 하면 된다)
         Unavailable, ///< 저장소에 닿지 못했다(적용됐는지 모른다)
-        Count        ///< 끝 표식(`ServiceAuditedWrite::toErrorCode` 표가 열거자마다 한 줄인지 컴파일이 본다)
+        Count,       ///< 끝 표식(`ServiceAuditedWrite::toErrorCode` 표가 열거자마다 한 줄인지 컴파일이 본다)
     };
 
     /**
@@ -126,6 +123,8 @@ namespace sw
      */
     struct ServiceControlCompletion
     {
+        static constexpr uint64 kUntrackedRequest = 0; ///< 답을 기다리는 호출이 없는 요청(서버 콘솔)의 태그. 완료로 나오지 않는다
+
         uint64 _requestTag{ 0 };
         uint16 _errorCode{ 0 };
     };

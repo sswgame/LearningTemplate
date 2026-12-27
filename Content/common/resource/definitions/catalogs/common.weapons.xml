@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 사격장 의 무기 — 쏘는 법만 적는다. 속성 이름은 WeaponDef 의 필드 이름이다(빠진 것은 기본값). 각도는 도, 시간은 초.
+     날아가는 것(피해 · 사거리 · 궤적)은 탄 표(*.projectiles.xml)다. projectile 은 기본으로 장전하는 탄이고, accepts 는 받는 탄의 태그 조건이다(그냥 이름은 태그).
+     item 은 무기를 나타내는 장비 아이템(*.items.xml)의 id 다. 표시 이름과 외형은 그 아이템이 정하므로 여기에는 name 을 적지 않는다(원본이 하나다).
+     fireSound · reloadSound · emptySound 는 game/audio/hub/hub.audioevents.xml 의 이벤트다(비면 소리가 없다).
+     퍼짐은 쏠 때마다 spreadPerShot 만큼 커져 maxSpread 에서 멈추고 초당 spreadRecovery 만큼 minSpread 로 돌아온다. -->
+<WeaponCatalog>
+  <Weapon id="rifle" fireSound="WeaponRifleFire" reloadSound="WeaponRifleReload" emptySound="WeaponEmpty" item="scifi_rifle" projectile="rifle_round" accepts="tag(Ammo.Rifle)" fireInterval="0.095" reloadTime="1.9" minSpread="0.4" maxSpread="3.5"
+          spreadPerShot="0.45" spreadRecovery="7" recoilPitch="0.55" magazineSize="30" maxReserveAmmo="240" pelletCount="1" automatic="true" twoHanded="true"
+          adsTime="0.2" adsSpreadScale="0.5" swayAngle="0.15" zeroStep="100" zeroMax="300" activeReloadBegin="0.45" activeReloadEnd="0.6" emptyReloadTime="2.5" chambered="true"
+          noiseRadius="60" suppressRadius="1.2">
+    <!-- 반동 패턴: 연사 차례대로 가고 마지막 줄에 머문다. 0.3 초 쉬면 처음부터다(recoilReset) -->
+    <Recoil pitch="0.55" yaw="0"/>
+    <Recoil pitch="0.55" yaw="0.14"/>
+    <Recoil pitch="0.65" yaw="-0.14"/>
+    <Recoil pitch="0.7" yaw="0.2"/>
+    <Recoil pitch="0.6" yaw="-0.2"/>
+    <!-- 패드 방아쇠의 적응형 효과(DualSense) — 이 총을 든 동안 건다. 위치 · 세기는 0 ~ 1, 방아쇠마다 한 줄. 효과가 없는 패드에는 아무 일도 없다.
+         연사는 발사 간격(0.095 초)에 맞춘 떨림, 조준(왼쪽)은 가볍게 버틴다. 눌림 문턱(0.5)에서 쏘므로 걸림은 그 앞에서 풀린다. -->
+    <TriggerEffect trigger="Right" mode="Vibration" start="0.3" strength="0.5" frequency="10"/>
+    <TriggerEffect trigger="Left" mode="Feedback" start="0.2" strength="0.25"/>
+  </Weapon>
+  <Weapon id="shotgun" fireSound="WeaponShotgunFire" reloadSound="WeaponShotgunReload" emptySound="WeaponEmpty" item="scifi_shotgun" projectile="buckshot" accepts="tag(Ammo.Shell)" fireInterval="0.85" reloadTime="2.4" minSpread="5" maxSpread="6.5"
+          spreadPerShot="1.5" spreadRecovery="4" recoilPitch="3.2" magazineSize="6" maxReserveAmmo="36" pelletCount="9" automatic="false" twoHanded="true" noiseRadius="55">
+    <!-- 무거운 방아쇠: 걸렸다가 풀린다 -->
+    <TriggerEffect trigger="Right" mode="Weapon" start="0.2" end="0.5" strength="1"/>
+    <TriggerEffect trigger="Left" mode="Feedback" start="0.2" strength="0.4"/>
+  </Weapon>
+  <Weapon id="pistol" fireSound="WeaponPistolFire" reloadSound="WeaponPistolReload" emptySound="WeaponEmpty" item="scifi_pistol" projectile="pistol_round" accepts="tag(Ammo.Pistol)" fireInterval="0.16" reloadTime="1.3" minSpread="0.2" maxSpread="2.2"
+          spreadPerShot="0.8" spreadRecovery="6" recoilPitch="1.1" magazineSize="12" maxReserveAmmo="96" pelletCount="1" automatic="false">
+    <!-- 가벼운 방아쇠. 조준(왼쪽)에는 효과가 없다 -->
+    <TriggerEffect trigger="Right" mode="Weapon" start="0.3" end="0.5" strength="0.5"/>
+  </Weapon>
+  <!-- 기체 대전 미니게임(maps/mech_arena)의 주무기 — 기체(*.mechs.xml)의 Shot 슬롯이 가리킨다. 사격장은 이 탄을 받지 않는다. -->
+  <Weapon id="mech_rifle" fireSound="WeaponMechFire" reloadSound="WeaponMechReload" emptySound="WeaponEmpty" projectile="mech_beam" accepts="tag(Ammo.MechBeam)" fireInterval="0.35" reloadTime="1.6" minSpread="0.5" maxSpread="2" spreadPerShot="0.4" spreadRecovery="4" magazineSize="8" maxReserveAmmo="400" pelletCount="1" automatic="true"/>
+  <!-- 액션 플랫포머 싸움 시연(kitdemos)의 볼트 총 — 날아가는 탄 arena_bolt 를 쓰고 퍼짐이 없어 화면 평면에서 곧게 간다. 사격장은 Ammo.Bolt 를 받는 무기가 이것뿐이다. -->
+  <Weapon id="platformer_bolter" projectile="arena_bolt" accepts="tag(Ammo.Bolt)" fireInterval="0.3" reloadTime="1" minSpread="0" maxSpread="0" spreadPerShot="0" spreadRecovery="0" recoilPitch="0" magazineSize="6" maxReserveAmmo="100" pelletCount="1"
+          automatic="true"/>
+  <!-- 부착물 — 자리(slot)마다 하나이고, fits 는 총이 기본으로 장전하는 탄의 태그 조건이다. 치트 cheat.shooter.attach 로 붙인다(시나리오 game.shooter_3d.shooter_3d_gun_handling). -->
+  <Attachment id="suppressor" slot="Muzzle" fits="tag(Ammo.Rifle) || tag(Ammo.Pistol)" fireSound="WeaponPistolFire" recoilScale="0.85" noiseScale="0.25">
+    <Modifier field="Damage" value="0.9"/>
+  </Attachment>
+  <Attachment id="long_scope" slot="Optic" fits="tag(Ammo.Rifle)" autoZero="true" adsTimeScale="1.6" swayScale="1.5" spreadScale="0.7"/>
+  <Attachment id="angled_grip" slot="Grip" recoilScale="0.8"/>
+  <!-- 양각대 — 엄폐물에 올려 둔 조준(거치)에서만 듣는다. -->
+  <Attachment id="bipod" slot="Grip" fits="tag(Ammo.Rifle)" restedSwayScale="0.5" restedRecoilScale="0.5"/>
+  <Attachment id="extended_magazine" slot="Magazine" magazineBonus="10" reloadScale="1.15"/>
+  <!-- 배틀로얄의 부착물 — id 는 줍는 아이템 id 와 같다. -->
+  <Attachment id="br_suppressor" slot="Muzzle" fits="tag(Ammo.RoyaleRifle) || tag(Ammo.RoyaleLight)" recoilScale="0.85" noiseScale="0.25"/>
+  <Attachment id="br_scope" slot="Optic" fits="tag(Ammo.RoyaleRifle)" autoZero="true" adsTimeScale="1.3" swayScale="1.5" spreadScale="0.7"/>
+  <Attachment id="br_extmag" slot="Magazine" magazineBonus="10" reloadScale="1.15"/>
+  <!-- 배틀로얄 미니게임(maps/battle_royale)의 총 — 디렉터의 _listWeaponID 가 나쁜 것부터 든다. ammo 는 바닥에서 줍는 탄 아이템이다. 사격장은 이 탄을 받지 않는다. -->
+  <!-- 배틀로얄은 퍼짐과 정조준 흔들림이 거리만큼 벌어져 표적보다 커지면 명중 확률을 줄인다. 소총은 허리 사격이 사거리 끝(22 m)에서 명중이 0.73 배로 줄고 정조준(adsSpreadScale)이 되돌린다.
+       권총은 퍼짐이 사거리 끝(14 m)에서도 표적보다 작아 조준 수치를 두지 않는다. -->
+  <Weapon id="br_pistol" fireSound="WeaponPistolFire" reloadSound="WeaponPistolReload" emptySound="WeaponEmpty" item="scifi_pistol" ammo="ammo_light" projectile="br_light_round" accepts="tag(Ammo.RoyaleLight)" fireInterval="0.4" reloadTime="1.4" minSpread="0.5" maxSpread="2" spreadPerShot="0.4" spreadRecovery="6" magazineSize="12" maxReserveAmmo="60" pelletCount="1" automatic="false"/>
+  <Weapon id="br_shotgun" fireSound="WeaponShotgunFire" reloadSound="WeaponShotgunReload" emptySound="WeaponEmpty" item="scifi_shotgun" ammo="ammo_shell" projectile="br_shell" accepts="tag(Ammo.RoyaleShell)" fireInterval="0.9" reloadTime="2.2" minSpread="5" maxSpread="6.5" spreadPerShot="1.5" spreadRecovery="4" adsSpreadScale="0.8" magazineSize="5" maxReserveAmmo="25" pelletCount="5" automatic="false" twoHanded="true"/>
+  <Weapon id="br_rifle" fireSound="WeaponRifleFire" reloadSound="WeaponRifleReload" emptySound="WeaponEmpty" item="scifi_rifle" ammo="ammo_rifle" projectile="br_rifle_round" accepts="tag(Ammo.RoyaleRifle)" zeroStep="5" zeroMax="25" fireInterval="0.2"
+ reloadTime="1.9" minSpread="1.5" maxSpread="3" spreadPerShot="0.4" spreadRecovery="7" adsTime="0.25" adsSpreadScale="0.4" swayAngle="0.3" magazineSize="24" maxReserveAmmo="120" pelletCount="1" automatic="true" twoHanded="true"/>
+</WeaponCatalog>

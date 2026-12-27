@@ -25,10 +25,7 @@ namespace sw::editor
         string       _ownerSourceID{};    ///< 원본 폴더 목록에 더한 임포트 산출물이면 그 원본 항목의 에셋 id 다. 원본 아래 하위 에셋으로 보인다(`EditorFolderListing::attachImportedOutputs`)
         uint32       _subAssetCount{ 0 }; ///< 원본 항목이면 같은 목록에 든 하위 에셋 수다
     };
-} // namespace sw::editor
 
-namespace sw::editor
-{
     /** @brief Resource 폴더 스캔으로 만든 퀵 런처용 파일 항목 */
     struct EditorAssetIndexEntry
     {
@@ -38,10 +35,7 @@ namespace sw::editor
         string          _detail;
         string          _path; ///< 에셋 id(콘텐츠 브라우저 · 끌어 놓기와 같은 형태)
     };
-} // namespace sw::editor
 
-namespace sw::editor
-{
     /** @brief 에셋 종류 하나 */
     struct EditorAssetKindCount
     {
@@ -49,10 +43,7 @@ namespace sw::editor
         const utf8*     _pLabel{ nullptr }; ///< 종류의 브라우저 라벨(`EditorAssetTypeRegistration::_pBrowserLabel`)
         size_t          _count{ 0 };
     };
-} // namespace sw::editor
 
-namespace sw::editor
-{
     /** @brief 프로파일러 에셋 종류별 개수 — 종류 등록의 순서대로 종류마다 한 줄 */
     struct EditorAssetKindCounts
     {

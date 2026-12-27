@@ -25,7 +25,7 @@ namespace sw
     class SW_DEV_TOOLS_API NetListenLaunchSubsystem final : public Subsystem
     {
     public:
-        SW_SUBSYSTEM_NAME( "NetListenLaunch" );
+        SW_SUBSYSTEM_NAME( "NetListenLaunch", MemoryTag::EngineMisc );
 
         explicit NetListenLaunchSubsystem( NetSessionSubsystem& session );
         ~NetListenLaunchSubsystem() override;

@@ -35,7 +35,7 @@ namespace sw
         string_view         _text{};
 
         /** @brief 글자가 아닌 제어 코드(C0 · DEL · C1)이면 true 입니다. 엔터 · 탭 · 백스페이스는 글이 아니라 키로 간다. */
-        static constexpr bool isControlCodepoint( uint32 codepoint ) { return codepoint < kFirstPrintable || ( kDeleteCode <= codepoint && codepoint <= kLastC1Control ); }
+        static constexpr bool isControlCodePoint( uint32 codepoint ) { return codepoint < kFirstPrintable || ( kDeleteCode <= codepoint && codepoint <= kLastC1Control ); }
     };
 
     /** @brief 입력기를 원하는 쪽입니다(`GenericWindow::requestTextInput`). 둘이 따로 켜고 끄므로 한쪽이 끄는 일이 다른 쪽을 끄지 않는다. */
@@ -55,10 +55,7 @@ namespace sw
 
         bool operator==( const WindowTextInputArea& other ) const { return _position == other._position && _lineHeight == other._lineHeight; }
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 입력기가 조합 중 글을 조금씩 고쳐 알리는 모양(X11 XIM 의 `PreeditDraw`)을 글 전체로 바꿉니다.
      * @details 자리와 길이는 글자(코드 포인트) 단위이고 글은 UTF-8 로 듭니다.
@@ -76,10 +73,7 @@ namespace sw
     private:
         string _text;
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 이벤트를 모았다가 한 번에 적용하는 모양(Wayland `zwp_text_input_v3` 의 `done`)을 조합 · 확정으로 바꿉니다.
      * @details 프로토콜이 정한 순서다 - 조합을 지우고, 확정 글을 넣고, 새 조합을 넣는다. `done` 에 실리지 않은 조합은 빈 글이다(프로토콜의 초기값).

@@ -8,6 +8,8 @@
 #include "Game/Framework/Runtime/Base/GameData/GameDataXML.h"
 #include "Game/Framework/Runtime/Base/GameData/XMLCatalogElement.h"
 
+#include <utility>
+
 namespace sw
 {
     LaneBattleCatalog::LaneBattleCatalog()
@@ -17,6 +19,7 @@ namespace sw
         , _itemCatalog{}
         , _unitCatalog{}
         , _placeCatalog{}
+        , _defense{}
     {
     }
 
@@ -34,6 +37,7 @@ namespace sw
             Element::of<&LaneBattleCatalog::_itemCatalog>( "Item" ),
             Element::of<&LaneBattleCatalog::_unitCatalog>( "Unit" ),
             Element::of<&LaneBattleCatalog::_placeCatalog>( "Place" ),
+            Element::of<&LaneBattleCatalog::loadDefense>( "Defense" ),
         };
         const XMLElementReadResult result = XMLCatalogLoader::readInDocumentOrder( *this, root, context, kArrElement );
 
@@ -46,7 +50,7 @@ namespace sw
                     context.addError( "LaneBattleCatalog.UnknownAbility", "champion '%#' names an unknown ability '%#'", champion._id.c_str(), ability.c_str() );
             }
         }
-        for ( const utf8* pUnit : { "minion", "turret", "nexus", "ward" } )
+        for ( const utf8* pUnit : { kMinionUnit, kTurretUnit, kNexusUnit, kWardUnit } )
         {
             if ( _unitCatalog.find( hashed_string( pUnit ) ) == nullptr )
                 context.addError( "LaneBattleCatalog.MissingUnit", "<Unit id=\"%#\"> is required", pUnit );
@@ -55,10 +59,16 @@ namespace sw
             context.addError( "LaneBattleCatalog.MissingSpell", "spell and trinket must name an <Ability>" );
         return result;
     }
-} // namespace sw
 
-namespace sw
-{
+    bool LaneBattleCatalog::loadDefense( const XMLNode& node, ValidationContext& context )
+    {
+        DefenseRules defense;
+        if ( defense.load( node, context ) == false )
+            return false;
+        _defense = std::move( defense );
+        return true;
+    }
+
     /** 쓰는 쪽은 공유 캐시의 한 벌을 받는다(`SharedAssetCache<LaneBattleCatalog>::acquire`). */
     SW_MODULE_SHARED_ASSET_CACHE( LaneBattleCatalog, LaneBattleCatalog, SW_KIT_API, LaneBattleCatalog::kAssetType.withLoader( AssetTypeLoader::of<LaneBattleCatalog>( MemoryTag::Game ) ) );
 } // namespace sw

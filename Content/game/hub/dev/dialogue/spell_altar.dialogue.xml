@@ -1,0 +1,69 @@
+<!--
+	주문 제단. 선택 0 가속(50 % · 10 초) · 1 불(피해 20) · 2 회복(30) · 3 새기기 · 4 지우기 · 5 단어 벽(불 숨결의 단어 하나를 배운다) · 6 재료 상자 · 7 물약 빚기 · 8 부적 분해 · 9 검에 마법부여 · 10 활력 물약 마시기(ArcanaComponent) · 11 검 끼기(CharacterEquipmentComponent) · 12 떠나기. 효과를 고를 때마다 초안에 더하고 다시 묻는다.
+-->
+<DialogueGraphAsset>
+	<_listSpeaker>
+		<DialogueSpeaker _id="1" _name="Altar" />
+	</_listSpeaker>
+	<_listNode>
+		<DialogueAssetNode _id="1" _type="Start" _position="40,200" />
+		<DialogueAssetNode _id="2" _type="Choice" _speaker="1" _text="What shall the spell hold?" _position="220,200">
+			<_listChoice>
+				<item>Haste.</item>
+				<item>Fire.</item>
+				<item>Restore.</item>
+				<item>Inscribe the spell.</item>
+				<item>Scrap the draft.</item>
+				<item>Read the word wall.</item>
+				<item>Take the alchemy satchel.</item>
+				<item>Brew moonbell and snowroot.</item>
+				<item>Disenchant the ember amulet.</item>
+				<item>Enchant the knight sword.</item>
+				<item>Drink the vigor potion.</item>
+				<item>Wear the knight sword.</item>
+				<item>Step away.</item>
+			</_listChoice>
+		</DialogueAssetNode>
+		<DialogueAssetNode _id="3" _type="Action" _actionCommand="spell.compose(haste, 50, 10)" _position="460,40" />
+		<DialogueAssetNode _id="4" _type="Action" _actionCommand="spell.compose(fire, 20)" _position="460,140" />
+		<DialogueAssetNode _id="5" _type="Action" _actionCommand="spell.compose(restore, 30)" _position="460,240" />
+		<DialogueAssetNode _id="6" _type="Action" _actionCommand="spell.commit()" _position="460,340" />
+		<DialogueAssetNode _id="7" _type="Action" _actionCommand="spell.discard()" _position="460,440" />
+		<DialogueAssetNode _id="9" _type="Action" _actionCommand="spell.learnWord(fire_breath)" _position="460,540" />
+		<DialogueAssetNode _id="10" _type="Action" _actionCommand="arcana.takeSupplies()" _position="460,640" />
+		<DialogueAssetNode _id="11" _type="Action" _actionCommand="arcana.brew(alchemy_moonbell, alchemy_snowroot)" _position="460,740" />
+		<DialogueAssetNode _id="12" _type="Action" _actionCommand="arcana.disenchant(amulet_ember)" _position="460,840" />
+		<DialogueAssetNode _id="13" _type="Action" _actionCommand="arcana.enchant(sword_knight_merged, might, soul_gem_common)" _position="460,940" />
+		<DialogueAssetNode _id="14" _type="Action" _actionCommand="arcana.drink(potion_vigor)" _position="460,1040" />
+		<DialogueAssetNode _id="15" _type="Action" _actionCommand="equipment.wear(sword_knight_merged)" _position="460,1140" />
+		<DialogueAssetNode _id="8" _type="End" _position="700,340" />
+	</_listNode>
+	<_listLink>
+		<DialogueAssetLink _id="1" _fromPin="102" _toPin="201" />
+		<DialogueAssetLink _id="2" _fromPin="210" _toPin="301" />
+		<DialogueAssetLink _id="3" _fromPin="211" _toPin="401" />
+		<DialogueAssetLink _id="4" _fromPin="212" _toPin="501" />
+		<DialogueAssetLink _id="5" _fromPin="213" _toPin="601" />
+		<DialogueAssetLink _id="6" _fromPin="214" _toPin="701" />
+		<DialogueAssetLink _id="7" _fromPin="302" _toPin="201" />
+		<DialogueAssetLink _id="8" _fromPin="402" _toPin="201" />
+		<DialogueAssetLink _id="9" _fromPin="502" _toPin="201" />
+		<DialogueAssetLink _id="10" _fromPin="602" _toPin="801" />
+		<DialogueAssetLink _id="11" _fromPin="702" _toPin="201" />
+		<DialogueAssetLink _id="12" _fromPin="215" _toPin="901" />
+		<DialogueAssetLink _id="13" _fromPin="902" _toPin="201" />
+		<DialogueAssetLink _id="14" _fromPin="216" _toPin="1001" />
+		<DialogueAssetLink _id="15" _fromPin="1002" _toPin="201" />
+		<DialogueAssetLink _id="16" _fromPin="217" _toPin="1101" />
+		<DialogueAssetLink _id="17" _fromPin="1102" _toPin="201" />
+		<DialogueAssetLink _id="18" _fromPin="218" _toPin="1201" />
+		<DialogueAssetLink _id="19" _fromPin="1202" _toPin="201" />
+		<DialogueAssetLink _id="20" _fromPin="219" _toPin="1301" />
+		<DialogueAssetLink _id="21" _fromPin="1302" _toPin="201" />
+		<DialogueAssetLink _id="22" _fromPin="220" _toPin="1401" />
+		<DialogueAssetLink _id="23" _fromPin="1402" _toPin="201" />
+		<DialogueAssetLink _id="24" _fromPin="221" _toPin="1501" />
+		<DialogueAssetLink _id="25" _fromPin="1502" _toPin="201" />
+		<DialogueAssetLink _id="26" _fromPin="222" _toPin="801" />
+	</_listLink>
+</DialogueGraphAsset>

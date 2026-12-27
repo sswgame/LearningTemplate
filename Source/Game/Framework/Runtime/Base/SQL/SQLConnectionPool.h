@@ -11,6 +11,7 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/expected.h"
 #include "Core/Concurrency/OnceInit.h"
+#include "Core/Concurrency/condition_variable.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/Concurrency/thread.h"
 #include "Core/Container/deque.h"
@@ -19,9 +20,6 @@
 #include "Core/Memory/Memory.h"
 
 #include "Engine/Data/Serialization/Serializer/SecretText.h"
-
-#include <condition_variable>
-#include <thread>
 
 namespace sw
 {
@@ -50,10 +48,7 @@ namespace sw
          */
         virtual void cancel() {}
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 풀 설정입니다. */
     struct SQLConnectionPoolDesc
     {
@@ -61,10 +56,7 @@ namespace sw
         SecretText _secret{};         ///< 비밀번호이다. 연결을 다시 열 때도 쓰므로 풀이 보관하고, 설정 사본마다 사라질 때 지운다
         int32      _workerCount{ 2 }; ///< 연결 수이다. SQLite 는 쓰기가 하나뿐이므로 읽기 하나와 쓰기 하나, 즉 2면 충분하다
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class SQLConnectionPool
      * @brief 연결 풀입니다. `submit` 은 어느 스레드에서나 부를 수 있고, `pollCompletions` 는 작업을 맡긴 서비스 스레드 하나에서만 부릅니다.
@@ -106,8 +98,8 @@ namespace sw
         vector<unique_ptr<ISQLJob>> _listCompleted SW_GUARDED_BY( _mutex );
         OnceInit<SQLConnectionPoolDesc>            _settings;
         mutable mutex                              _mutex;
-        std::condition_variable_any                _jobReady;
-        std::condition_variable_any                _jobDone; ///< 끝난 작업이 생겼다(`waitCompletions`)
+        condition_variable                         _jobReady;
+        condition_variable                         _jobDone; ///< 끝난 작업이 생겼다(`waitCompletions`)
         OnceInit<ISQLDriver*>                      _pDriver;
         int32 _pendingCount                        SW_GUARDED_BY( _mutex );
         int32 _waiterCount                         SW_GUARDED_BY( _mutex );

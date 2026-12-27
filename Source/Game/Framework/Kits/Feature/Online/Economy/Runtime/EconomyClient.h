@@ -5,6 +5,7 @@
  *          - 로컬 지갑은 원장의 읽기 사본이다. 온라인 게임은 `Wallet::add`, `trySpend`, `charge` 를 부르지 않고 `applyLedgerBalances( wallet )` 로만 맞춘다. 서버가 원본이기 때문이다.
  *          - 다른 키트 · 운영이 바꾼 잔액(우편 수령 · 만료 반환, 거래 정산, GM 지급 · 회수, 환불 회수)은 서버가 알림(`EconomyMethod::BalanceChanged`)으로 보내며, 받으면 캐시를 그 값으로 덮는다.
  *          - 구매와 지급을 재시도할 때는 같은 멱등 키를 쓴다. 응답의 `_idempotencyKey` 를 다시 넘기며, 새 키는 새 구매로 취급한다.
+ *          - 장비의 마모는 게임이 닳는 대로 `reportWear` 로 쌓고 간격마다 `flushWear` 로 보낸다. 보낸 것이 원장에 적힐 때까지 `applyLedgerEquipment` 가 그만큼 뺀 내구도를 비춘다.
  *          - 요청은 `call<EconomyMethod::Purchase>( request, onReply, key )` 이고 규칙은 `OnlineProtocolClient` 에 있다.
  */
 #pragma once
@@ -19,13 +20,15 @@
 
 namespace sw
 {
+    class Equipment;
+    class Inventory;
     class Wallet;
 
     /** @brief 받은 잔액 목록이 캐시의 무엇을 바꾸는지입니다. */
     enum class EconomyBalanceUpdate : uint8
     {
         Changed = 0, ///< 바뀐 통화만 담았다(구매 · 지급 응답, 잔액 변경 알림). 담긴 통화만 덮는다
-        Snapshot     ///< 지갑 전체다(지갑 응답). 캐시를 통째로 바꾼다
+        Snapshot,    ///< 지갑 전체다(지갑 응답). 캐시를 통째로 바꾼다
     };
 
     /**
@@ -41,6 +44,18 @@ namespace sw
         void applyBalances( const vector<LedgerBalance>& listBalance, EconomyBalanceUpdate update );
         /** @brief 캐시(원장 사본)로 @p inoutWallet 을 덮어씁니다. 캐시에 없는 통화는 0이 되고 빚은 음수 그대로 둡니다. 화면 이벤트는 차이만큼 발생합니다. */
         void applyLedgerBalances( Wallet& inoutWallet ) const;
+        /**
+         * @brief 캐시(원장 사본)의 장비 개체를 가방 @p inoutBag 과 장비 @p pEquipment(장비 칸이 없는 게임은 nullptr)에 비춥니다. 원장에 없는 개체는 빼고 수량 아이템은 건드리지 않습니다.
+         * @return 가방에 자리가 없거나, 가방의 카탈로그가 모르는 정의이거나, 상태를 아직 못 받아 넣지 못한 수입니다.
+         */
+        int32 applyLedgerEquipment( Inventory& inoutBag, Equipment* pEquipment ) const;
+        /** @brief 개체 @p instanceID 가 @p wear 만큼 닳았음을 쌓습니다(`Inventory::takeServerWear`). 지갑에 없는 개체이거나 서버가 마모를 받지 않으면 버립니다. */
+        void reportWear( uint64 instanceID, float32 wear );
+        /**
+         * @brief 쌓인 마모를 서버에 보냅니다. 한 번에 하나씩, 서버가 받는 상한까지 나눠 보내며 남은 것은 응답을 받는 대로 이어 보냅니다. 쌓인 것이 없거나 보내는 중이면 false 입니다.
+         * @details 일시 오류로 끝난 보고는 다음 부름이 같은 멱등 키로 다시 보내 두 번 닳지 않는다. 서버가 거절한 보고(부서져 없어진 개체)는 버린다.
+         */
+        bool flushWear();
 
         int64  getBalance( string_view assetID ) const;
         uint32 getRevision() const { return _revision; }
@@ -56,6 +71,8 @@ namespace sw
         const vector<EconomyListingView>& getListings() const { return _listListing; }
         /** @brief 캐시의 잔액 전체(원장 사본)입니다. 판매 화면이 가진 아이템(`item.`)을 고른다. */
         const vector<LedgerBalance>& getBalances() const { return _listBalance; }
+        /** @brief 마지막 지갑 · 작업장 응답의 장비 개체 상태입니다. 지금 가졌는지는 잔액이 정본이다(알림은 상태를 싣지 않는다). */
+        const vector<LedgerItem>& getItems() const { return _listItem; }
         /** @brief 마지막 구매 내역 첫 쪽입니다(`call<EconomyMethod::GetHistory>` 뒤). */
         const vector<EconomyHistoryEntry>& getHistory() const { return _listHistory; }
 
@@ -76,13 +93,25 @@ namespace sw
         void onCallSucceeded( EconomyMethod::CancelListing, const EconomyListingRequest&, const EconomyPurchaseReply& reply ) { applyTradeReply( reply ); }
         void onCallSucceeded( EconomyMethod::GetHistory, const EconomyHistoryRequest& request, const EconomyHistoryReply& reply );
         void onCallSucceeded( EconomyMethod::BrowseMarket, const EconomyMarketRequest& request, const EconomyMarketReply& reply );
+        /** @brief 작업장 응답의 개체 상태를 캐시에 넣고 바뀐 잔액을 맞춥니다. */
+        void onCallSucceeded( EconomyMethod::UseWorkshop, const EconomyWorkshopRequest& request, const EconomyWorkshopReply& reply );
         /** @brief 잔액 변경 알림을 받으면 바뀐 잔액을 캐시에 넣습니다. */
         void onPush( EconomyMethod::BalanceChanged, const EconomyBalanceChanged& body );
         // OnlineClientService
         void onClientAccountChanged( OnlineServiceClient& client ) override;
 
     private:
-        /** @brief 응답이 바뀐 잔액을 실었으면 캐시에 넣습니다(구매 · 영수증 · 회수 응답). */
+        /** @brief 아직 보내지 않은 마모입니다. */
+        struct PendingWear
+        {
+            LedgerAssetID _assetID{};
+            float32       _wear{ 0.0f };
+        };
+
+        void onWearReplied( const OnlineResult<EconomyWorkshopReply>& result );
+        /** @brief 원장에 아직 적히지 않은 개체 @p assetID 의 마모(쌓인 것 + 보낸 것)입니다. */
+        float32 computePendingWear( const LedgerAssetID& assetID ) const;
+        /** @brief 응답 · 알림이 바뀐 잔액을 실었으면 캐시에 넣습니다. 상태를 모르는 장비 개체가 들어왔으면 지갑을 다시 받습니다. */
         void applyChangedBalances( const vector<LedgerBalance>& listBalance );
         /** @brief 구매류 응답이 바꾼 잔액을 캐시에 넣습니다. */
         void applyTradeReply( const EconomyPurchaseReply& reply );
@@ -96,7 +125,13 @@ namespace sw
         optional<int64>             _monthPaid;
         vector<EconomyHistoryEntry> _listHistory;
         vector<EconomyPurchaseUse>  _listPurchaseUse;
+        vector<LedgerItem>          _listItem;
+        vector<PendingWear>         _listPendingWear;
+        EconomyWorkshopRequest      _wearRequest; ///< 결과를 모르는 마모 보고. 다시 보낼 때 본문이 같아야 하므로 그 뒤에 닳은 것은 `_listPendingWear` 에 쌓는다
+        NetIdempotencyKey           _wearKey;     ///< `_wearRequest` 의 키. 무효면 결과를 기다리는 보고가 없다
+        float32                     _maxWearPerReport;
         int32                       _stashSlotCount;
         uint32                      _revision;
+        uint8                       _bWearSending; ///< `_wearRequest` 의 응답을 기다린다
     };
 } // namespace sw

@@ -24,10 +24,7 @@ namespace sw
         float32 _radius{ 0.35f };      ///< 걷는 몸의 반지름
         float32 _eyeHeight{ 1.2f };    ///< 시야 · 사격선의 땅 위 높이
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class BattleRoyaleSceneTerrain
      * @brief 판 좌표(x · z 절대 자리)로 묻고 판 좌표로 답합니다. 매니저는 빌려 씁니다(디렉터의 씬). 물리를 묻는 함수라 게임 스레드에서만 부릅니다.

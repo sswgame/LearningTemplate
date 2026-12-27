@@ -96,7 +96,7 @@ namespace sw
         return formID;
     }
 
-    bool EvolutionPending::start( const vector<EvolutionDef>& listEvolution, const EvolutionContext& context, const Inventory* pBag )
+    bool PendingEvolution::start( const vector<EvolutionDef>& listEvolution, const EvolutionContext& context, const Inventory* pBag )
     {
         cancel();
         EvolutionDef::collectMet( listEvolution, context, pBag, _listTarget );
@@ -107,7 +107,7 @@ namespace sw
         return true;
     }
 
-    optional<hashed_string> EvolutionPending::advance( float32 deltaTime, Duration showTime )
+    optional<hashed_string> PendingEvolution::advance( float32 deltaTime, Duration showTime )
     {
         if ( _listTarget.size() != 1 )
             return nullopt;

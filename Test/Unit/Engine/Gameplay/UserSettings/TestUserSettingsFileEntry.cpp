@@ -11,11 +11,11 @@ SW_TEST_FILE_BEGIN( TestUserSettingsFileEntry )
 
 namespace
 {
-    /** @brief 엔진 판 @p engineXML 위에 게임 판 @p gameXML 을 덧붙인 스키마입니다. */
-    void loadEngineAndGame( sw::UserSettingsSchema& schema, const char* engineXML, const char* gameXML )
+    /** @brief 엔진 판 @p pEngineXML 위에 게임 판 @p pGameXML 을 덧붙인 스키마입니다. */
+    void loadEngineAndGame( sw::UserSettingsSchema& schema, const char* pEngineXML, const char* pGameXML )
     {
-        SW_REQUIRE_TRUE( schema.loadFromDetachedText( engineXML, "engine" ) );
-        SW_REQUIRE_TRUE( schema.loadFromDetachedText( gameXML, "game" ) );
+        SW_REQUIRE_TRUE( schema.loadFromDetachedText( pEngineXML, "engine" ) );
+        SW_REQUIRE_TRUE( schema.loadFromDetachedText( pGameXML, "game" ) );
     }
 
     const sw::UserSettingsFileEntry* findEntry( const sw::UserSettingsFileContent& content, const char* pKey )
@@ -60,7 +60,8 @@ SW_TEST_CASE( UserSettingsFileEntryTest, FileWithoutVersionsIsRefused )
                        "<Upgrade version=\"0\" op=\"Rename\" key=\"game.oldSpeed\" to=\"game.speed\"/></UserSettingsSchema>" );
 
     sw::UserSettingsFileContent content;
-    SW_EXPECT_LOG( "UserSettings.UserSettingsNoVersions" );
+    SW_EXPECT_LOG( "JSONFields.RequiredFieldMissing" );
+    SW_EXPECT_LOG( "UserSettings.UserSettingsNotValid" );
     SW_EXPECT_TRUE( sw::UserSettingsFileEntry::parseJSON( R"({ "values": { "audio.master": 0.25 } })", "test", schema, content ) == sw::UserSettingsFileReadResult::Unreadable );
     SW_REQUIRE_TRUE( sw::UserSettingsFileEntry::parseJSON( R"({ "versions": { "engine": 0 }, "values": { "game.oldSpeed": 4, "audio.master": 0.25 } })", "test", schema, content ) ==
                      sw::UserSettingsFileReadResult::Read );
@@ -134,6 +135,44 @@ SW_TEST_CASE( UserSettingsFileEntryTest, UnknownKeysAndOwnersAreKeptAsWritten )
     SW_EXPECT_TRUE( values.get( "debug.hud" ).isBool() );
     SW_EXPECT_TRUE( values.get( "debug.list" ).isArray() && values.get( "debug.list" ).size() == 2 );
     SW_EXPECT_EQUAL( 0.25, values.get( "audio.master" ).read<float64>().value() );
+}
+
+/**
+ * @brief [UserSettingsFileEntryTest] 값의 글은 JSON 형식마다 정해진 꼴이고, 모르는 뿌리 칸은 파일을 깨진 것으로 만들지 않는다
+ * @details 글은 이스케이프를 푼 글, 수 · 불리언은 쓰인 그대로, null · 배열은 빈 글(원문은 보관)이다.
+ */
+SW_TEST_CASE( UserSettingsFileEntryTest, ValuesBecomeTextByTheirWrittenType )
+{
+    const sw::UserSettingsSchema schema;
+    sw::UserSettingsFileContent  content;
+    SW_REQUIRE_TRUE( sw::UserSettingsFileEntry::parseJSON( R"({ "versions": {}, "addedByNewerBuild": 1, "values": { "a": "x\"\n", "b": 0.50, "c": false, "d": null, "e": [ 1 ], "f": "true" } })", "test",
+                                                           schema, content ) == sw::UserSettingsFileReadResult::Read );
+    /** @brief 키 하나의 글과 원문입니다. */
+    struct ExpectedValue
+    {
+        const char* _pKey;
+        const char* _pValue;
+        const char* _pRaw;
+    };
+    const ExpectedValue arrExpected[] = {
+        { "a",  "x\"\n", R"("x\"\n")" },
+        { "b",   "0.5",     "0.5" },
+        { "c", "false",   "false" },
+        { "d",      "",    "null" },
+        { "e",      "",     "[1]" },
+        { "f",  "true", R"("true")" },
+    };
+    for ( const ExpectedValue& expected : arrExpected )
+    {
+        const sw::UserSettingsFileEntry* pEntry = findEntry( content, expected._pKey );
+        SW_REQUIRE_TRUE( pEntry != nullptr );
+        SW_EXPECT_EQUAL( sw::string( expected._pValue ), pEntry->_value );
+        SW_EXPECT_EQUAL( sw::string( expected._pRaw ), pEntry->_rawJSON );
+    }
+
+    SW_EXPECT_LOG( "JSONFields.ValueUnreadable" );
+    SW_EXPECT_LOG( "UserSettings.UserSettingsNotValid" );
+    SW_EXPECT_TRUE( sw::UserSettingsFileEntry::parseJSON( R"({ "versions": { "engine": -1 }, "values": {} })", "test", schema, content ) == sw::UserSettingsFileReadResult::Unreadable );
 }
 
 /**

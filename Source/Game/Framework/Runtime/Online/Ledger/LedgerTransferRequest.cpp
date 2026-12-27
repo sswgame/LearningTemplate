@@ -4,6 +4,9 @@
 
 #include "Core/Container/EnumArray.h"
 #include "Core/Encoding/HexUtil.h"
+#include "Core/Hash/RandomMix.h"
+#include "Core/Math/BitUtil.h"
+#include "Core/Math/MathUtil.h"
 #include "Core/Serialization/BitWriter.h"
 #include "Core/String/StringUtil.h"
 
@@ -17,11 +20,11 @@ namespace sw
     namespace
     {
         /** @brief 에스크로 보유자 키에서 접두 뒤 `<도메인>.<토큰>` 입니다. 도메인 규칙(`[0-9a-z_]`)에 '.' 이 없어 첫 '.' 이 도메인 끝이다. */
-        struct LedgerEscrowKeyShape
+        struct LedgerEscrowKeyLayout
         {
             static constexpr const utf8* kLayout = "%s.%s";
         };
-        using LedgerEscrowKey = ServiceKey<LedgerEscrowKeyShape>;
+        using LedgerEscrowKey = ServiceKey<LedgerEscrowKeyLayout>;
 
         struct LedgerTransferRequestInternal
         {
@@ -30,7 +33,7 @@ namespace sw
             static constexpr utf8  kInstanceSeparator   = '-';
 
             // 저장된 키의 글 꼴이다. Mint · Sink 는 접두가 키 전체다. 보유자 키는 원장 키(`<보유자 키>/<자산 id>`)의 앞 칸이라 '/' 를 쓰지 않는다.
-            static constexpr EnumArray<LedgerHolderKind, string_view> kArrHolderKeyPrefix = makeKeyedEnumTable<LedgerHolderKind, string_view>( {
+            static constexpr EnumArray<LedgerHolderKind, string_view> kArrHolderKeyPrefix = EnumArray<LedgerHolderKind, string_view>::makeKeyed( {
                 {LedgerHolderKind::Account,    "acct."},
                 { LedgerHolderKind::Escrow,     "esc."},
                 {   LedgerHolderKind::Mint, "sys.mint"},
@@ -38,7 +41,7 @@ namespace sw
             } );
 
             // 저장된 자산 id 의 글 꼴이다. 아이템과 인스턴스 아이템은 접두가 같고 이름 꼴(`<정의>-<16 진 16>`)로 가른다.
-            static constexpr EnumArray<LedgerAssetKind, string_view> kArrAssetPrefix = makeKeyedEnumTable<LedgerAssetKind, string_view>( {
+            static constexpr EnumArray<LedgerAssetKind, string_view> kArrAssetPrefix = EnumArray<LedgerAssetKind, string_view>::makeKeyed( {
                 {    LedgerAssetKind::Currency,  "cur."},
                 {        LedgerAssetKind::Item, "item."},
                 {LedgerAssetKind::ItemInstance, "item."},
@@ -80,7 +83,7 @@ namespace sw
                 const size_t separator  = name.size() - hexWidth - 1;
                 uint64       instanceID = 0;
                 const bool   bInstance  = name[separator] == kInstanceSeparator && StringUtil::isTokenText( name.substr( 0, separator ), LedgerAssetID::kMaxItemDefIDSize, "_" ) &&
-                                       ServiceKeyUtil::parseHex64( name.substr( separator + 1 ), instanceID ) && instanceID != 0;
+                                          ServiceKeyUtil::parseHex64( name.substr( separator + 1 ), instanceID ) && instanceID != 0;
                 return bInstance ? optional<size_t>{ separator } : nullopt;
             }
 
@@ -107,10 +110,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     LedgerHolder LedgerHolder::makeAccount( uint64 accountID )
     {
         LedgerHolder holder;
@@ -239,7 +239,7 @@ namespace sw
         return key;
     }
 
-    bool LedgerJournalKey::makeFromToken( string_view scope, string_view token, string& outKey )
+    bool LedgerJournalKey::tryMakeFromToken( string_view scope, string_view token, string& outKey )
     {
         outKey.clear();
         // 상한 범위 + '/' + 상한 토큰의 16 진이 분개 키 상한 안이다(토큰 상한이 그 식에서 나온다) — 받은 범위 · 토큰은 언제나 원장이 받는 키가 된다.
@@ -328,6 +328,16 @@ namespace sw
         return definition;
     }
 
+    optional<uint64> LedgerAssetID::getInstanceID() const
+    {
+        if ( getKind() != LedgerAssetKind::ItemInstance )
+            return nullopt;
+        const string_view name       = getName();
+        uint64            instanceID = 0;
+        const bool        bRead      = ServiceKeyUtil::parseHex64( name.substr( name.size() - ServiceKeyUtil::kHexWidth ), instanceID );
+        return bRead ? optional<uint64>{ instanceID } : nullopt;
+    }
+
     bool LedgerAssetID::isValidAmount( int64 amount ) const
     {
         if ( _text.empty() )
@@ -362,6 +372,9 @@ namespace sw
         , _instigatorID{ 0 }
         , _instigatorKind{ LedgerInstigatorKind::System }
         , _bAllowDebt{ SW_FALSE }
+        , _bOwnerStorage{ SW_FALSE }
+        , _listMintItem{}
+        , _previousFormID{}
         , _pPolicy{ pPolicy }
     {
     }
@@ -374,6 +387,49 @@ namespace sw
     void LedgerTransferRequest::addPosting( const LedgerHolder& from, const LedgerHolder& to, const LedgerAssetID& assetID, const int64 amount )
     {
         _listPosting.push_back( LedgerPosting{ from, to, assetID, amount } );
+    }
+
+    bool LedgerTransferRequest::issueInstances( const ILedgerPolicy& policy, const uint64 seed )
+    {
+        vector<LedgerPosting> listPosting;
+        vector<LedgerItem>    listMintItem = _listMintItem;
+        uint64                issuedCount  = 0;
+        for ( const LedgerPosting& posting : _listPosting )
+        {
+            if ( posting._from._kind != LedgerHolderKind::Mint || policy.needsInstance( posting._assetID.getText() ) == false )
+            {
+                listPosting.push_back( posting );
+                continue;
+            }
+            const bool bAmount = 1 <= posting._amount && posting._amount <= LedgerConstant::kMaxPostingCount;
+            if ( seed == 0 || bAmount == false )
+                return false;
+            for ( int64 index = 0; index < posting._amount; ++index )
+            {
+                optional<LedgerItem> item = policy.issueItem( posting._assetID.getText(), RandomMix::mix64( seed + ++issuedCount * RandomMix::kGoldenRatio64 ) );
+                if ( item.has_value() == false )
+                    return false;
+                listPosting.push_back( LedgerPosting{ posting._from, posting._to, item->_assetID, 1 } );
+                listMintItem.push_back( std::move( *item ) );
+            }
+        }
+        if ( listPosting.size() > static_cast<size_t>( LedgerConstant::kMaxPostingCount ) )
+            return false;
+        _listPosting  = std::move( listPosting );
+        _listMintItem = std::move( listMintItem );
+        return true;
+    }
+
+    int32 LedgerTransferRequest::computeIssuePostingCount( const ILedgerPolicy& policy, const vector<LedgerAssetAmount>& listAsset )
+    {
+        constexpr int64 kOverLimit   = LedgerConstant::kMaxPostingCount + 1;
+        int64           postingCount = 0;
+        for ( const LedgerAssetAmount& asset : listAsset )
+        {
+            postingCount += policy.needsInstance( asset._assetID.getText() ) ? MathUtil::clamp( asset._amount, static_cast<int64>( 1 ), kOverLimit ) : 1; // 0 이하 수량은 보내기 검사가 거절한다
+            postingCount = MathUtil::min( postingCount, kOverLimit );
+        }
+        return static_cast<int32>( postingCount );
     }
 
     bool LedgerTransferRequest::isValidReason( string_view reason )
@@ -424,5 +480,70 @@ namespace sw
         LedgerHolder::write( outWriter, posting._to );
         ServiceKeyUtil::writeString( outWriter, posting._assetID.getText() );
         outWriter.writeVarInt( posting._amount );
+    }
+
+    bool LedgerItemState::isValid() const
+    {
+        const bool bLevel  = 0 <= _enhanceLevel && _enhanceLevel <= kMaxEnhanceLevel;
+        const bool bCounts = _listSocketed.size() <= static_cast<size_t>( kMaxSockets ) && _enhanceFailCount >= 0;
+        const bool bLists  = _listOption.size() <= static_cast<size_t>( kMaxOptionLines ) && _listPastForm.size() <= static_cast<size_t>( kMaxPastForms );
+        const bool bWear   = 0.0f <= _durability && _durability <= kMaxDurability; // NaN 도 여기서 걸린다
+        const bool bLimits = _declinedLevel >= 0 && _transferLeft >= kUnlimitedTransfer;
+        if ( bLevel == false || bCounts == false )
+            return false;
+        const bool bExtraOk = bLists && bWear;
+        if ( bExtraOk == false || bLimits == false )
+            return false;
+        for ( const LedgerAssetID& socketed : _listSocketed )
+        {
+            if ( socketed.isEmpty() == false && socketed.getKind() != LedgerAssetKind::Item )
+                return false;
+        }
+        for ( const LedgerItemOption& option : _listOption )
+        {
+            if ( option._id.empty() || option._id.size() > static_cast<size_t>( LedgerItemOption::kMaxIDSize ) )
+                return false;
+        }
+        for ( const LedgerAssetID& pastForm : _listPastForm )
+        {
+            if ( pastForm.getKind() != LedgerAssetKind::Item )
+                return false;
+        }
+        return true;
+    }
+
+    void LedgerItemState::write( BitWriter& outWriter, const LedgerItemState& state )
+    {
+        outWriter.writeVarUint( state._listSocketed.size() );
+        for ( const LedgerAssetID& socketed : state._listSocketed )
+        {
+            ServiceKeyUtil::writeString( outWriter, socketed.getText() );
+        }
+        outWriter.writeVarInt( state._enhanceLevel );
+        outWriter.writeVarInt( state._enhanceFailCount );
+        outWriter.writeBool( state._bBound == SW_TRUE );
+        outWriter.writeVarUint( state._listOption.size() );
+        for ( const LedgerItemOption& option : state._listOption )
+        {
+            ServiceKeyUtil::writeString( outWriter, option._id );
+            outWriter.writeVarInt( option._value );
+        }
+        outWriter.writeVarUint( state._listPastForm.size() );
+        for ( const LedgerAssetID& pastForm : state._listPastForm )
+        {
+            ServiceKeyUtil::writeString( outWriter, pastForm.getText() );
+        }
+        outWriter.writeVarInt( state._declinedLevel );
+        outWriter.writeBits( BitUtil::floatToBits( state._durability ), kDurabilityBitCount );
+        outWriter.writeVarInt( state._transferLeft );
+    }
+
+    bool LedgerItemState::isSame( const LedgerItemState& left, const LedgerItemState& right )
+    {
+        BitWriter leftWriter;
+        BitWriter rightWriter;
+        write( leftWriter, left );
+        write( rightWriter, right );
+        return leftWriter.getBytes() == rightWriter.getBytes();
     }
 } // namespace sw

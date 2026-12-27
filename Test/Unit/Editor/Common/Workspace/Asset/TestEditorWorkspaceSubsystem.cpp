@@ -22,7 +22,7 @@ using namespace sw::editor;
 
 namespace
 {
-    struct EditorWorkspaceSubsystemAssetRemapTestInternal
+    struct EditorWorkspaceSubsystemTestInternal
     {
         /** @brief @p component 의 칸 @p pName 입니다. 없으면 nullptr 입니다. */
         static const PropertyInfo* findProperty( const Component& component, const utf8* pName )
@@ -46,7 +46,7 @@ SW_TEST_CASE( EditorWorkspaceSubsystemAssetRemapTest, ComponentAssetRefFollowsTh
     GameObject* const         pObject = scene.getObjectManager()->createGameObject( hashed_string( "ReferenceRemapProbe" ) );
     AnimationNotifyComponent* pNotify = pObject->addComponent<AnimationNotifyComponent>();
     SW_REQUIRE_TRUE( pNotify != nullptr );
-    const PropertyInfo* const pPath = EditorWorkspaceSubsystemAssetRemapTestInternal::findProperty( *pNotify, "_notifyTablePath" );
+    const PropertyInfo* const pPath = EditorWorkspaceSubsystemTestInternal::findProperty( *pNotify, "_notifyTablePath" );
     SW_REQUIRE_TRUE( pPath != nullptr );
     SW_REQUIRE_TRUE( pPath->getValuePointer<AssetRefBase>( pNotify )->assign( "scratch/p04/old.notifies.xml" ) );
 
@@ -65,18 +65,18 @@ SW_TEST_CASE( EditorWorkspaceSubsystemAssetRemapTest, ComponentAssetRefFollowsTh
 }
 
 /** @brief [EditorWorkspaceSubsystemAssetRemapTest] 씬 오브젝트의 프리팹 경로도 새 id 로 바뀐다 — 씬을 다시 읽지 않으므로 오브젝트(되돌리기 · 선택이 가리키는 id)는 그대로다 */
-SW_TEST_CASE( EditorWorkspaceSubsystemAssetRemapTest, SceneObjectPrefabPathFollowsTheMove )
+SW_TEST_CASE( EditorWorkspaceSubsystemAssetRemapTest, GameObjectPrefabPathFollowsTheMove )
 {
     Scene             scene( "ReferencePrefabProbe" );
     GameObject* const pObject = scene.getObjectManager()->createGameObject( hashed_string( "ReferencePrefabProbe" ) );
     (void)pObject->addComponent<SceneComponent>();
     const uint64 objectID = pObject->getObjectID();
-    scene.setSceneObjectPrefabPath( objectID, "scratch/p04/old.prefab.xml" );
+    scene.setGameObjectPrefabPath( objectID, "scratch/p04/old.prefab.xml", 0 );
 
     unordered_map<string, string> mapMove;
     mapMove.insert_or_assign( string( "scratch/p04/old.prefab.xml" ), string( "scratch/p04/new.prefab.xml" ) );
     SW_EXPECT_EQUAL( 1u, EditorWorkspaceSubsystem::remapSceneAssetPaths( scene, mapMove ) );
-    SW_EXPECT_TRUE( scene.getSceneObjectPrefabPath( objectID ) == "scratch/p04/new.prefab.xml" );
+    SW_EXPECT_TRUE( scene.getGameObjectPrefabPath( objectID ) == "scratch/p04/new.prefab.xml" );
     SW_EXPECT_TRUE( scene.getObjectManager()->resolveGameObject( pObject->getHandle() ) == pObject );
 }
 

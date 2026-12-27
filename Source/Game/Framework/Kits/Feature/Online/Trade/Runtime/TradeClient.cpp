@@ -77,12 +77,12 @@ namespace sw
 
     int32 TradeClient::pollReplies( vector<TradeClientReply>& outListReply )
     {
-        return static_cast<int32>( _replyBuffer.moveAllTo( outListReply ) );
+        return static_cast<int32>( _replyBuffer.takeAll( outListReply ) );
     }
 
     int32 TradeClient::pollUpdates( vector<TradeClientUpdate>& outListUpdate )
     {
-        return static_cast<int32>( _updateBuffer.moveAllTo( outListUpdate ) );
+        return static_cast<int32>( _updateBuffer.takeAll( outListUpdate ) );
     }
 
     void TradeClient::onPush( TradeMethod::Invited, const TradeNotification& body )
@@ -151,17 +151,11 @@ namespace sw
 
     void TradeClient::observe( const TradeSnapshot& snapshot )
     {
-        if ( snapshot._tradeID == 0 )
-            return;
-        const bool bNewer = snapshot._tradeID != _snapshot._tradeID || snapshot._updated >= _snapshot._updated;
-        if ( bNewer )
+        if ( snapshot._tradeID != 0 && snapshot.canReplace( _snapshot ) )
             _snapshot = snapshot;
     }
-} // namespace sw
 
-namespace sw
-{
-    TradeServiceResult TradeClient::makeLegs( const Inventory& inventory, const vector<int32>& listSlot, AssetIDFromItem pAssetIDFromItem, vector<LedgerAssetAmount>& outListLeg )
+    TradeServiceResult TradeClient::makeLegs( const Inventory& inventory, const vector<int32>& listSlot, ItemAssetIDResolver pAssetIDFromItem, vector<LedgerAssetAmount>& outListLeg )
     {
         outListLeg.clear();
         const bool bDuplicateSlot = VectorUtil::findDuplicate( listSlot ) != nullptr;
@@ -174,14 +168,17 @@ namespace sw
             const InventorySlot& stack = inventory.getSlot( slot );
             if ( stack.isEmpty() )
                 return TradeServiceResult::fail( OnlineError::kInvalidRequest );
-            const bool bBound  = inventory.getCatalog().isBound( stack._itemID );      // 화면이 미리 거른다. 서버의 판정은 원장 정책(`isTradable`)이다
-            const bool bUnique = stack.hasInstanceState() || stack._durability > 0.0f; // 원장은 id 와 수량만 옮긴다
-            if ( bBound || bUnique )
+            const bool bBound      = inventory.getCatalog().isBound( stack._itemID );                             // 화면이 미리 거른다. 서버의 판정은 원장 정책(`isTradable`)이다
+            const bool bServerItem = stack._instanceID != 0;                                                      // 상태는 원장 개체 레코드가 함께 옮긴다
+            const bool bLocalValue = stack.hasInstanceState() || stack._durability > 0.0f || stack._quality != 0; // 원장은 id 와 수량만 옮긴다
+            const bool bLocalState = bServerItem == false && bLocalValue;
+            if ( bBound || bLocalState )
                 return TradeResult::NotTradable;
             string assetText;
             if ( pAssetIDFromItem( stack._itemID, assetText ) == false )
                 return TradeResult::NotTradable;
-            const optional<LedgerAssetID> assetID = LedgerAssetID::tryParse( assetText );
+            const optional<LedgerAssetID> assetID = bServerItem ? LedgerAssetID::makeItemInstance( LedgerAssetID::parseOrEmpty( assetText ).getName(), stack._instanceID )
+                                                                : LedgerAssetID::tryParse( assetText );
             if ( assetID.has_value() == false )
                 return TradeResult::NotTradable;
             LedgerAssetAmount* pLeg = VectorUtil::findBy<&LedgerAssetAmount::_assetID>( outListLeg, *assetID );
@@ -194,9 +191,6 @@ namespace sw
         }
         return static_cast<int32>( outListLeg.size() ) > TradeConstant::kMaxLegsPerSide ? TradeServiceResult{ TradeResult::TooManyLegs } : TradeServiceResult{ TradeResult::Ok };
     }
-} // namespace sw
 
-namespace sw
-{
-    SW_REGISTER_ONLINE_CLIENT( TradeClient );
+    SW_GAME_REGISTER_ONLINE_CLIENT( TradeClient );
 } // namespace sw

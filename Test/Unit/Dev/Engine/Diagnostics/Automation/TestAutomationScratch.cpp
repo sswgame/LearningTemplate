@@ -26,8 +26,8 @@ SW_TEST_CASE( AutomationScratchTest, ScratchDomainLivesUnderTheRunRoot )
     const sw::AssetPaths&            paths = sw::engine::getSubsystem<sw::AssetPaths>();
     const sw::optional<sw::DiskPath> file  = paths.toDiskPath( "scratch/assetmanage/probe.material" );
     SW_REQUIRE_TRUE( file.has_value() );
-    SW_EXPECT_TRUE( sw::PathText::isPathUnderRoot( sw::ProcessRoots::get()._run.str(), file->str(), sw::RootInclusion::ExcludeRoot ) );
-    SW_EXPECT_FALSE( sw::PathText::isPathUnderRoot( sw::ProcessRoots::get()._content.str(), file->str(), sw::RootInclusion::IncludeRoot ) );
+    SW_EXPECT_TRUE( sw::PathUtil::isPathUnderRoot( sw::ProcessRoots::get()._run.str(), file->str(), sw::RootInclusion::ExcludeRoot ) );
+    SW_EXPECT_FALSE( sw::PathUtil::isPathUnderRoot( sw::ProcessRoots::get()._content.str(), file->str(), sw::RootInclusion::IncludeRoot ) );
     SW_EXPECT_EQUAL( sw::string( "scratch/assetmanage/probe.material" ), paths.toAssetID( *file ) );
     // 가져오기 그릇 아래 토막 이름도 그대로다(예전 pid 꼬리는 `scratch/import/<이름>_p<pid>` 였다)
     const sw::optional<sw::DiskPath> imported = paths.toDiskPath( "scratch/import/editor.flow_import/a.prefab.xml" );
@@ -47,7 +47,7 @@ SW_TEST_CASE( AutomationScratchTest, LeftoversUnderTheContentTreeAreNotScratchID
 }
 
 /**
- * @brief [AutomationScratchTest] 역할 질의는 `ContentFolders.json` 의 `_domainRoles` · `_roots` 이름을 그대로 준다 — 시나리오 XML · 기존 id 가 이 이름을 적는다
+ * @brief [AutomationScratchTest] 역할 질의는 `ContentFolders.json` 의 `_domainRoles` · `_kindFolders` 이름을 그대로 준다 — 시나리오 XML · 기존 id 가 이 이름을 적는다
  * @details 변이: 표의 이름을 바꾸면 이 단언이 지고, 시나리오 `as="scratch/…"` 는 읽기 검사(`AutomationScratchFolder::validate`)가 거절한다(아래 케이스).
  */
 SW_TEST_CASE( AutomationScratchTest, DomainRolesMatchTheContentFoldersTable )
@@ -55,7 +55,7 @@ SW_TEST_CASE( AutomationScratchTest, DomainRolesMatchTheContentFoldersTable )
     SW_EXPECT_EQUAL( sw::string_view( "scratch" ), sw::AssetPaths::getDomainName( sw::AssetDomainRole::Scratch ) );
     SW_EXPECT_EQUAL( sw::string_view( "scratch/import" ), sw::AssetPaths::getDomainName( sw::AssetDomainRole::ImportScratch ) );
     SW_EXPECT_EQUAL( sw::string_view( "raw" ), sw::AssetPaths::getDomainName( sw::AssetDomainRole::ImportSource ) );
-    SW_EXPECT_EQUAL( sw::string_view( "saved" ), sw::AssetPaths::getDomainName( sw::AssetDomainRole::Saved ) );
+    SW_EXPECT_EQUAL( sw::string_view( "automation" ), sw::AssetPaths::getDomainName( sw::AssetDomainRole::Automation ) );
     SW_EXPECT_EQUAL( sw::string_view( "autosave" ), sw::AssetPaths::getDomainName( sw::AssetDomainRole::Autosave ) );
     SW_EXPECT_EQUAL( sw::string_view( "fixture" ), sw::AssetPaths::getDomainName( sw::AssetDomainRole::ScenarioFixture ) );
 }
@@ -66,12 +66,12 @@ SW_TEST_CASE( AutomationScratchTest, DomainRolesMatchTheContentFoldersTable )
  */
 SW_TEST_CASE( AutomationScratchTest, ScratchFolderOutsideTheTableDomainIsRefused )
 {
-    const sw::AutomationScratchFolder good{ "dev/automation/engine/editor/asset_manage", "scratch/assetmanage" };
+    const sw::AutomationScratchFolder good{ "dev/editor/automation/engine/editor/asset_manage", "scratch/assetmanage" };
     sw::ValidationContext             goodContext;
     good.validate( goodContext );
     SW_EXPECT_FALSE( goodContext.hasError() );
 
-    const sw::AutomationScratchFolder wrong{ "dev/automation/engine/editor/asset_manage", "temp/assetmanage" };
+    const sw::AutomationScratchFolder wrong{ "dev/editor/automation/engine/editor/asset_manage", "temp/assetmanage" };
     sw::ValidationContext             wrongContext;
     wrong.validate( wrongContext );
     SW_REQUIRE_EQUAL( 1u, sw::ValidationContextTestAccess::countWithLogID( wrongContext, "AutomationScratch.Invalid" ) );

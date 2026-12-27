@@ -217,7 +217,7 @@ namespace sw
             static constexpr Duration kReplyTimeout = Duration::fromMilliseconds( 500 );
 
             /** @brief 뿌리 창에 `_NET_SUPPORTING_WM_CHECK`(EWMH 창 관리자가 적는 창 ID)가 있으면 true 입니다. 없으면(Xvfb) 창 관리자에게 하는 요청은 성공해도 아무 일도 없다. */
-            static bool hasEwmhWindowManager( Display* pDisplay, Window root )
+            static bool hasEWMHWindowManager( Display* pDisplay, Window root )
             {
                 const X11Property read( pDisplay, root, XInternAtom( pDisplay, "_NET_SUPPORTING_WM_CHECK", 0 ), 1, false, XA_WINDOW );
                 return read._result == 0 && read._type == XA_WINDOW && read._itemCount == 1;
@@ -414,7 +414,7 @@ namespace sw
         if ( _pX11Display == nullptr )
             return false;
         Display* pDisplay = static_cast<Display*>( _pX11Display );
-        return X11FrameExtentsInternal::hasEwmhWindowManager( pDisplay, DefaultRootWindow( pDisplay ) );
+        return X11FrameExtentsInternal::hasEWMHWindowManager( pDisplay, DefaultRootWindow( pDisplay ) );
     }
 
     bool X11Window::setMinimized( bool bMinimized )
@@ -486,7 +486,7 @@ namespace sw
         Display*     pDisplay = static_cast<Display*>( _pX11Display );
         const Window win      = static_cast<Window>( _x11Window );
         const Window root     = DefaultRootWindow( pDisplay );
-        if ( Internal::hasEwmhWindowManager( pDisplay, root ) == false )
+        if ( Internal::hasEWMHWindowManager( pDisplay, root ) == false )
             return true; // 창 관리자가 없으면 틀도 없다(Xvfb 등) - 두께는 0 이다
         const Atom frameExtents = XInternAtom( pDisplay, "_NET_FRAME_EXTENTS", 0 );
         if ( Internal::readFrameExtents( pDisplay, win, frameExtents, outExtents ) )
@@ -640,9 +640,12 @@ namespace sw
 
             // 최소화 · 포커스는 외부 처리기(ImGui)가 이벤트를 먹기 전에 적는다. 최소화(iconify)는 창 관리자가 창을 내리는(unmap) 것으로 온다.
             // 포커스의 Grab · Ungrab 은 키보드를 잠깐 쥔 것이라(메뉴 · 드래그) 포커스 변화로 보지 않는다.
+            // 포커스는 앱 단위다(`hasFocus`) — 이 연결의 창 모두(떼어 낸 에디터 창 포함)의 통보를 본다. 주 창만 보면 떼어 낸 창으로 옮길 때 배경이 됐다.
+            // 우리 창 사이를 옮기면 서버가 잃음을 먼저, 얻음을 뒤에 내므로 마지막 통보가 답이다(X11 프로토콜 "Input Focus Events": FocusOut on A, then FocusIn on B —
+            // https://xorg.freedesktop.org/archive/current/doc/xproto/x11protocol.html#events:input_focus).
             const bool bOwnWindowEvent = event.xany.window == static_cast<Window>( _x11Window );
             const bool bMapChange      = bOwnWindowEvent && ( event.type == UnmapNotify || event.type == MapNotify );
-            const bool bFocusEvent     = bOwnWindowEvent && ( event.type == FocusIn || event.type == FocusOut );
+            const bool bFocusEvent     = event.type == FocusIn || event.type == FocusOut;
             const bool bGrabFocus      = bFocusEvent && ( event.xfocus.mode == NotifyGrab || event.xfocus.mode == NotifyUngrab );
             if ( bMapChange )
             {
@@ -654,14 +657,12 @@ namespace sw
             }
             else if ( bFocusEvent && bGrabFocus == false )
             {
-                SW_LOG_INFO_ID( "X11Window.FocusChanged", "[Window] main window focus %# (mode %#, detail %#)", event.type == FocusIn ? "in" : "out", event.xfocus.mode, event.xfocus.detail );
+                SW_LOG_INFO_ID( "X11Window.FocusChanged", "[Window] %# window focus %# (mode %#, detail %#)", bOwnWindowEvent ? "main" : "detached", event.type == FocusIn ? "in" : "out", event.xfocus.mode,
+                                event.xfocus.detail );
                 setFocusState( event.type == FocusIn );
-            }
-
-            // 입력기에는 우리 창 모두의 포커스를 알린다 - 떼어 낸 창의 글 칸도 조합을 받는다. Grab · Ungrab 은 위와 같이 포커스 변화가 아니다.
-            const bool bAnyWindowFocusChange = ( event.type == FocusIn || event.type == FocusOut ) && event.xfocus.mode != NotifyGrab && event.xfocus.mode != NotifyUngrab;
-            if ( bAnyWindowFocusChange )
+                // 입력기에도 우리 창 모두의 포커스를 알린다 - 떼어 낸 창의 글 칸도 조합을 받는다.
                 _inputMethod.onFocusChanged( static_cast<uint64>( event.xany.window ), event.type == FocusIn );
+            }
 
             // 선택 이벤트는 입력이 아니다 — 외부 처리기(ImGui)가 먹기 전에 답한다. 답하지 않으면 붙여넣는 프로그램이 시간 제한까지 기다린다. 끌어 놓기도 같다(원천이 답을 기다린다).
             const bool bDropOrSelection = handleDragAndDropEvent( &event ) || handleSelectionEvent( &event );
@@ -751,7 +752,7 @@ namespace sw
                 const X11Property read( pDisplay, static_cast<Window>( _x11Window ), event.xselection.property, kXdndMaxListWords, true, AnyPropertyType );
                 bRead = read.hasFormat( kTextPropertyFormat );
                 if ( bRead )
-                    (void)WindowFileDropEvent::parseURIList( read.getBytes(), drop._listPath );
+                    (void)WindowFileDropEvent::parseURIList( read.getBytes(), drop._listPath ); // 버린 줄(다른 호스트 · 스킴)은 경로로 가지 않을 뿐이다 — 수는 쓰지 않는다
             }
             const int64 arrFinished[kXdndDataWordCount]{ bRead ? kXdndFinishedAccepted : kXdndFinishedRefused, bRead ? static_cast<int64>( copy ) : 0, 0, 0 };
             sendDragAndDropMessage( "XdndFinished", arrFinished );
@@ -878,7 +879,7 @@ namespace sw
         const Atom            utf8String = XInternAtom( pDisplay, "UTF8_STRING", 0 );
         const Atom            property   = XInternAtom( pDisplay, "SW_CLIPBOARD", 0 );
         const X11SelectionKey request{ clipboard, utf8String, property };
-        const Deadline        deadline = Deadline::after( SystemMonotonicClock::get(), kClipboardTransferTimeout );
+        const Deadline        deadline = Deadline::after( ClockReference::realTime(), kClipboardTransferTimeout );
         XConvertSelection( pDisplay, clipboard, utf8String, property, win, CurrentTime );
         XFlush( pDisplay );
         XEvent     reply{};
@@ -959,7 +960,7 @@ namespace sw
         const int64 lowerBoundBytes = static_cast<int64>( _clipboardText.size() ); // 형식 32 는 C `long` 배열이다
         XChangeProperty( pDisplay, static_cast<Window>( requestor ), static_cast<Atom>( property ), XInternAtom( pDisplay, "INCR", 0 ), 32, PropModeReplace,
                          reinterpret_cast<const uint8*>( &lowerBoundBytes ), 1 );
-        _listClipboardIncr.emplace_back( requestor, property, _clipboardText, Deadline::after( SystemMonotonicClock::get(), kClipboardIncrIdle ) );
+        _listClipboardIncr.emplace_back( requestor, property, _clipboardText, Deadline::after( ClockReference::realTime(), kClipboardIncrIdle ) );
         return true;
     }
 
@@ -990,7 +991,7 @@ namespace sw
             XFlush( pDisplay );
             transfer._offset += chunkBytes;
             transfer._bFinished = chunkBytes == 0; // 길이 0 조각이 끝 신호다
-            transfer._deadline  = Deadline::after( SystemMonotonicClock::get(), kClipboardIncrIdle );
+            transfer._deadline  = Deadline::after( ClockReference::realTime(), kClipboardIncrIdle );
             return true;
         }
         return false;
@@ -1078,7 +1079,7 @@ namespace sw
         uint64&  cached   = _arrShapeCursor[static_cast<size_t>( shape )];
         if ( cached == 0 )
         {
-            static constexpr auto kArrFontCursorID = makeKeyedEnumTable<CursorShape, uint32>( {
+            static constexpr auto kArrFontCursorID = EnumArray<CursorShape, uint32>::makeKeyed( {
                 {           CursorShape::Arrow,          XC_left_ptr},
                 {            CursorShape::Hand,             XC_hand2},
                 {        CursorShape::TextBeam,             XC_xterm},

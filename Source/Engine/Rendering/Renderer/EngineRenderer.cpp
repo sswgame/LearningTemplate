@@ -3,6 +3,7 @@
 #include "Engine/Rendering/Renderer/EngineRenderer.h"
 
 #include "Core/Log/Logger.h"
+#include "Core/Memory/Memory.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/Subsystem/DelegateSubsystem.h"
 #include "Core/Subsystem/SubsystemCollection.h"
@@ -26,8 +27,8 @@
 #include "Engine/Rendering/Graphics/RHI/RHIRenderResource.h"
 #include "Engine/Rendering/Graphics/Shader/Compile/ShaderCacheSubsystem.h"
 #include "Engine/Rendering/Graphics/Texture/TextureCache.h"
+#include "Engine/Rendering/Graphics/View/FrameSkipSubsystem.h"
 #include "Engine/Rendering/Graphics/View/ScreenshotRequestQueueSubsystem.h"
-#include "Engine/Rendering/Graphics/View/SimulationOnlyFrameCounterSubsystem.h"
 #include "Engine/Rendering/Renderer/Capture/CaptureReadiness.h"
 #include "Engine/Rendering/Renderer/Frame/FrameRenderer.h"
 #include "Engine/Rendering/Renderer/Frame/FrameRendererSubsystem.h"
@@ -59,7 +60,7 @@ namespace sw
         , _pFrameRenderer{ nullptr }
         , _pPacketBuilder{ nullptr }
         , _pSceneManager{ nullptr }
-        , _pUISystem{ nullptr }
+        , _pUISubsystem{ nullptr }
         , _pFontSubsystem{ nullptr }
         , _mainWindowResizeSubscription{}
         , _mainWindowLifecycleSubscription{}
@@ -93,7 +94,7 @@ namespace sw
         _pFrameRenderer = &_frameRendererSubsystem.getFrameRenderer();
         _pPacketBuilder = &_frameRendererSubsystem.getPacketBuilder();
         _pSceneManager  = findSubsystemFrom<SceneSubsystem>( &_startupScope );
-        _pUISystem      = findSubsystemFrom<UISubsystem>( &_startupScope );
+        _pUISubsystem   = findSubsystemFrom<UISubsystem>( &_startupScope );
         _pFontSubsystem = findSubsystemFrom<FontSubsystem>( &_startupScope );
         // 렌더 스레드가 앞 패킷을 그리며 엔진 설정(`_render`)을 읽는다 — 설정을 제자리에서 덮는 길(품질 옵션 · 파일 다시 읽기)은 받은 패킷을 끝낸 뒤에 덮는다.
         if ( ConfigSubsystem* const pConfigManager = engine::findSubsystem<ConfigSubsystem>() )
@@ -106,7 +107,8 @@ namespace sw
             engine::getSubsystem<QuitRequestSubsystem>().request( ProcessExitCode::InitializationFailed );
         }
         // 스왑체인은 주 창 크기를 따른다 — RHI 가 섰으면 주 창도 있다(RHI 가 만들어 넘긴 창이거나 호스트가 먼저 넘긴 창).
-        GenericWindow* const pMainWindow = _pRHI != nullptr ? MainWindowSubsystem::findMainWindow() : nullptr;
+        const MainWindowSubsystem* const pWindowHost = engine::findSubsystem<MainWindowSubsystem>();
+        GenericWindow* const             pMainWindow = _pRHI != nullptr && pWindowHost != nullptr ? pWindowHost->findWindow() : nullptr;
         if ( pMainWindow != nullptr )
         {
             _mainWindowResizeSubscription    = pMainWindow->registerResizeCallback( SW_DELEGATE_METHOD( WindowResizeDelegate, &EngineRenderer::onMainWindowResize, this ) );
@@ -139,6 +141,7 @@ namespace sw
 
     void EngineRenderer::flushSubmittedPackets()
     {
+        const ScopedMemoryTag memoryScope{ EngineRendererSubsystem::kSubsystemMemoryTag }; // 설정 덮기 · 자동화도 부른다
         if ( _pRenderThread != nullptr )
             _pRenderThread->pollPackets();
     }
@@ -149,7 +152,7 @@ namespace sw
             _pRenderThread->waitIdle( reason );
     }
 
-    void EngineRenderer::discardViewTargets()
+    void EngineRenderer::resetViewTargets()
     {
         if ( _pRenderThread == nullptr )
             return; // 렌더 스레드가 없으면 그린 적이 없다 — 버릴 기록이 없다
@@ -162,9 +165,9 @@ namespace sw
         _pRenderThread->enqueueCommand( SW_DELEGATE_LAMBDA( RenderCommandDelegate, [pRenderThread]( IRHIDevice& )
         {
             if ( FrameRenderer* const pFrameRenderer = pRenderThread->getFrameRenderer() )
-                pFrameRenderer->discardViewTargets();
+                pFrameRenderer->resetViewTargets();
             if ( OffscreenSceneRenderers* const pOffscreenRenderers = pRenderThread->getOffscreenRenderers() )
-                pOffscreenRenderers->discardViewTargets();
+                pOffscreenRenderers->resetViewTargets();
         } ) );
     }
 
@@ -192,7 +195,7 @@ namespace sw
         } ) );
     }
 
-    const utf8* EngineRenderer::findGameInstanceState() const
+    const utf8* EngineRenderer::findGameInstanceStateName() const
     {
         if ( _deviceRecreateCount.get() != 0 || _failedBackendChangeCount.get() != 0 )
             return "device recreate or backend change counters";
@@ -266,7 +269,7 @@ namespace sw
 
         Scene* pScene = _pSceneManager != nullptr ? _pSceneManager->getActiveScene() : nullptr;
         if ( pScene != nullptr )
-            pScene->pickActiveGameCamera();
+            pScene->resolveActiveGameCamera();
         return bRestarted && failedResourceCount == 0;
     }
 
@@ -296,12 +299,13 @@ namespace sw
         DisplayOutputDesc requested = gameRequest;
         if ( _pFrameRenderer != nullptr && _pFrameRenderer->isReady() == false )
             requested._colorSpace = RHIColorSpace::SRGBNonLinear;
-        const GenericWindow* const pMainWindow       = MainWindowSubsystem::findMainWindow();
-        const uint32               monitorGeneration = pMainWindow != nullptr ? pMainWindow->getMonitorGeneration() : 0u;
-        const bool                 bSameMonitors     = monitorGeneration == _displayMonitorGeneration;
-        const bool                 bForcedHDROutput  = RenderDiagnostics::get()._bForcedHDROutput != SW_FALSE; // 스왑체인도 같은 값을 직접 읽는다(`DXGISwapChain::isForcedHDROutput`)
-        const bool                 bSameForce        = bForcedHDROutput == ( _bForcedHDROutput != SW_FALSE );
-        const bool                 bSameInputs       = _bDisplayOutputApplied != SW_FALSE && bSameMonitors && bSameForce;
+        const MainWindowSubsystem* const pWindowHost       = engine::findSubsystem<MainWindowSubsystem>();
+        const GenericWindow* const       pMainWindow       = pWindowHost != nullptr ? pWindowHost->findWindow() : nullptr;
+        const uint32                     monitorGeneration = pMainWindow != nullptr ? pMainWindow->getMonitorGeneration() : 0u;
+        const bool                       bSameMonitors     = monitorGeneration == _displayMonitorGeneration;
+        const bool                       bForcedHDROutput  = RenderDiagnostics::get()._bForcedHDROutput != SW_FALSE; // 스왑체인도 같은 값을 직접 읽는다(`DXGISwapChain::isForcedHDROutput`)
+        const bool                       bSameForce        = bForcedHDROutput == ( _bForcedHDROutput != SW_FALSE );
+        const bool                       bSameInputs       = _bDisplayOutputApplied != SW_FALSE && bSameMonitors && bSameForce;
         if ( bSameInputs && requested.isSameOutput( _displayRequest ) )
             return _appliedDisplayOutput;
         IRHIDevice& device = _pRHI->getDevice();
@@ -385,7 +389,7 @@ namespace sw
         if ( _pPacketBuilder == nullptr || _pPacketBuilder->isInitialized() == false )
             return;
         if ( _pRHI == nullptr )
-            ::sw::internal::reportContractViolation( SW_FUNCTION_SIGNATURE ); // 패킷 빌더는 RHI 가 있어야 선다(`FrameRendererSubsystem::initializeSubsystem`)
+            ::sw::internal::LowLevelReportUtil::reportContractViolation( SW_FUNCTION_SIGNATURE ); // 패킷 빌더는 RHI 가 있어야 선다(`FrameRendererSubsystem::initializeSubsystem`)
         // 다시 읽힌 파이프라인 XML(에디터 핫 리로드)은 이번 패킷 앞에 렌더 스레드에 바꾸기를 맡긴다 — 렌더 스레드는 파일을 읽지 않는다.
         _frameRendererSubsystem.refreshReloadedPipeline();
 
@@ -395,13 +399,12 @@ namespace sw
         // 이번 프레임의 게임 상태를 싣고, 캔버스는 UI 갱신이 칠한 목록을 싣는다.
         BLOCK( "RenderFramePacket 제출" )
         {
-            const ScopedMemoryTag memoryScope{ EngineRendererSubsystem::kSubsystemMemoryTag }; // 패킷은 렌더러의 CPU 측 몫이다(주인 서브시스템의 용도)
-            RenderFramePacket&    packet = _pPacketBuilder->beginPacket();
+            RenderFramePacket& packet = _pPacketBuilder->beginPacket();
             // 화면 출력은 패킷이 뜬 요청을 능력에 맞춰 적용한 값으로 싣는다 — 렌더러는 장치의 색 공간과 이 값(종이 흰색 · 최대 휘도)만 본다.
             packet._settings._displayOutput = applyDisplayOutput( packet._settings._displayOutput );
             // 그리지 않는 프레임도 패킷은 똑같이 짓는다 — 짓기가 게임 상태를 건드리는 몫(LOD 뷰 · 그려진 화면비 · 컷 소비)과 GPU 장면의 고친 구간이 그리는 실행과 같아야 한다.
             packet._drawMode = drawMode;
-            if ( const SimulationOnlyFrameCounterSubsystem* const pSimulationOnly = engine::findSubsystem<SimulationOnlyFrameCounterSubsystem>() )
+            if ( const FrameSkipSubsystem* const pSimulationOnly = engine::findSubsystem<FrameSkipSubsystem>() )
                 packet._simulationOnlySerial = pSimulationOnly->getLastSkippedSerial();
             // 이 프레임을 찍어 달라고 맡긴 것(`ScreenshotRequestQueueSubsystem::requestForNextPacket`)은 다음에 그리는 이 패킷에 싣는다. 그리지 않는 패킷은 싣지 않는다(다음에 그리는 패킷이 받는다).
             ScreenshotRequestQueueSubsystem* const pMailbox = drawMode == FrameDrawMode::Draw ? engine::findSubsystem<ScreenshotRequestQueueSubsystem>() : nullptr;
@@ -422,8 +425,8 @@ namespace sw
             // 미리보기 씬(에디터 툴 창)은 씬마다 자기 스냅샷 · 렌더 타깃으로 — 활성 씬과 섞이지 않는다.
             if ( _pSceneManager != nullptr )
                 _pPacketBuilder->populateScenePreviews( packet, views, *_pSceneManager );
-            _pPacketBuilder->populateCanvas( packet, views.isSceneViewMain(), _pUISystem, _pFontSubsystem, _pRHI );
-            _pPacketBuilder->resolveMarkerInstanceSlots( packet, _pUISystem, pActiveScene );
+            _pPacketBuilder->populateCanvas( packet, views.isSceneViewMain(), _pUISubsystem, _pFontSubsystem, _pRHI );
+            _pPacketBuilder->resolveMarkerInstanceSlots( packet, _pUISubsystem, pActiveScene );
 
             if ( _pRenderThread != nullptr )
             {
@@ -508,12 +511,9 @@ namespace sw
                         _pRHI->getDevice().supportsNativeBindlessSampling() ? 1 : 0 );
         return BackendChangeResult::Applied;
     }
-} // namespace sw
 
-namespace sw
-{
     // 세 단계를 빌려 든다 — 공장이 찾으므로 먼저 만든다. 렌더러를 두지 않는 호스트(전용 서버 · 하네스)는 만들지 않는다(`kSubsystemHost`).
-    SW_ENGINE_SUBSYSTEM( EngineRendererSubsystem, Startup, []( engine::EngineSubsystemFactoryScope& scope, engine::EngineSubsystemBuild& /*build*/ )
+    SW_ENGINE_SUBSYSTEM( EngineRendererSubsystem, Startup, []( engine::ScopedEngineSubsystemFactory& scope, engine::EngineSubsystemFactoryContext& /*build*/ )
     {
         EngineRendererSubsystem&    subsystem = scope.emplaceSubsystem<EngineRendererSubsystem>( scope.getScope(), scope.get<RHISubsystem>(), scope.get<FrameRendererSubsystem>(), scope.get<RenderThreadSubsystem>() );
         EngineRenderer&             renderer  = subsystem.getEngineRenderer();
@@ -529,6 +529,6 @@ namespace sw
             SW_DELEGATE_LAMBDA( DelegateGameInstanceSubsystem::ResetDelegate, [pRenderer]( GameInstanceBoundary boundary )
         { pRenderer->resetGameInstanceState( boundary ); } ),
             SW_DELEGATE_LAMBDA( DelegateGameInstanceSubsystem::FindDelegate, [pRenderer]()
-        { return pRenderer->findGameInstanceState(); } ) ) );
+        { return pRenderer->findGameInstanceStateName(); } ) ) );
     } );
 } // namespace sw

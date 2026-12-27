@@ -146,20 +146,20 @@ namespace sw
     enum class RHIBindlessReuse : uint8
     {
         Immediately, ///< 바로 빈 목록으로 — 기록 때 번호를 자원으로 푸는 백엔드(DX11 · GL · WebGPU 에뮬). 기록이 끝난 번호를 GPU 가 읽지 않는다
-        AfterFence   ///< `finishRelease` 까지 대기 — GPU 가 번호로 디스크립터를 읽는 백엔드(Vulkan · DX12)
+        AfterFence,  ///< `finishRelease` 까지 대기 — GPU 가 번호로 디스크립터를 읽는 백엔드(Vulkan · DX12)
     };
 
     /**
      * @brief 산 칸과 그 칸이 가리키는 자원의 관계입니다(`RHIBindlessRegistry::assign`).
-     * @details 등록한 번호(`registerBindlessTexture`)는 자원의 것이라 자원을 부술 때 함께 놓인다(`releaseTexture`). 예약한 번호(`reserveBindlessTextureIndex`)는
+     * @details 등록한 번호(`registerBindlessTexture`)는 자원의 것이라 자원을 부술 때 함께 놓인다(`unregisterTexture`). 예약한 번호(`reserveBindlessTextureIndex`)는
      *          번호를 받은 쪽(텍스처 캐시 항목)의 것이고 가리키는 자원은 빌린 것이다 — 로드 중 텍스처 · 누락 체커 · 진짜 텍스처로 옮겨 다니므로, 지금 가리키는
      *          자원을 부순다고 번호를 놓으면 그 번호를 쥔 머티리얼이 다른 자원이 받은 칸을 읽는다(감사 R-6). 이 번호는 받은 쪽이 `release` 로만 놓는다.
      */
     ENUM()
     enum class RHIBindlessLink : uint8
     {
-        Owned,   ///< 자원의 번호 — 주인 목록에 올라 자원을 부술 때 함께 놓인다
-        Borrowed ///< 번호를 받은 쪽의 것 — 주인 목록에 오르지 않고 `release` 로만 놓인다(다시 묶어도 그대로)
+        Owned,    ///< 자원의 번호 — 주인 목록에 올라 자원을 부술 때 함께 놓인다
+        Borrowed, ///< 번호를 받은 쪽의 것 — 주인 목록에 오르지 않고 `release` 로만 놓인다(다시 묶어도 그대로)
     };
 
     /**
@@ -204,7 +204,7 @@ namespace sw
         {
             return _buffer == other._buffer && _texture == other._texture && _sliceOffset == other._sliceOffset && _sliceSize == other._sliceSize;
         }
-        /** @brief 자원을 부술 때 이 칸을 찾는 주인입니다(`RHIBindlessRegistry::releaseBuffer` · `releaseTexture`). */
+        /** @brief 자원을 부술 때 이 칸을 찾는 주인입니다(`RHIBindlessRegistry::unregisterBuffer` · `unregisterTexture`). */
         RHIBindlessOwner getBindlessOwner() const { return RHIBindlessOwner{ _buffer, _texture }; }
     };
 
@@ -255,7 +255,7 @@ namespace sw
      * @brief 번호 → 값(`TEntry`) 표입니다. `TEntry{}` 와 같은 값이 빈 칸입니다(`==` 로 비교할 수 있어야 한다).
      * @details 칸의 상태는 셋이다: 빈 칸(빈 목록에 있다) · 산 칸(값이 있다) · 해제 대기(값은 비었지만 빈 목록에 아직 없다 — `finishRelease` 가 넣는다).
      *          해제 대기 칸은 아무에게도 다시 나가지 않으므로 GPU 가 아직 읽는 디스크립터를 새 자원이 덮지 않는다.
-     *          산 칸은 주인(`TOwnerOf` 가 값에서 푼 버퍼 · 텍스처 핸들)별 번호 목록에도 오른다. 자원을 부술 때 `releaseBuffer` · `releaseTexture` 가 그 자원의
+     *          산 칸은 주인(`TOwnerOf` 가 값에서 푼 버퍼 · 텍스처 핸들)별 번호 목록에도 오른다. 자원을 부술 때 `unregisterBuffer` · `unregisterTexture` 가 그 자원의
      *          번호만 놓는다 — 칸 전체를 술어로 훑던 순회를 없앤 자리다(레벨 언로드로 1 만 개를 부수면 1 만 × 칸 수 비교가 `_bindless._mutex` 아래에서 돌았다).
      *          언리얼은 뷰가 자기 bindless 핸들(`FRHIDescriptorHandle`)을 들고 해제 때 그 번호만 돌려준다. 여기서는 그 목록을 등록표가 들어, 백엔드마다 자원
      *          레코드가 따로 목록을 들다 한 표(텍스처 UAV)를 빠뜨리는 일이 생길 수 없다.
@@ -399,13 +399,13 @@ namespace sw
 
         /** @brief 버퍼 @p buffer 의 산 칸을 모두 비우고 칸마다 @p fnReleased( index ) 를 부릅니다(버퍼를 부술 때). 주인 목록만 보므로 칸 수와 무관하다. */
         template <typename FnReleased>
-        void releaseBuffer( RHIBindlessReuse reuse, RHIBufferHandle buffer, FnReleased&& fnReleased )
+        void unregisterBuffer( RHIBindlessReuse reuse, RHIBufferHandle buffer, FnReleased&& fnReleased )
         {
             releaseOwned( _mapBufferIndex, buffer, reuse, fnReleased );
         }
         /** @brief 텍스처 @p texture 의 산 칸을 모두 비우고 칸마다 @p fnReleased( index ) 를 부릅니다(텍스처를 부술 때). 빌린 칸(`RHIBindlessLink::Borrowed`)은 놓지 않는다. */
         template <typename FnReleased>
-        void releaseTexture( RHIBindlessReuse reuse, RHITextureHandle texture, FnReleased&& fnReleased )
+        void unregisterTexture( RHIBindlessReuse reuse, RHITextureHandle texture, FnReleased&& fnReleased )
         {
             releaseOwned( _mapTextureIndex, texture, reuse, fnReleased );
         }

@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  배틀로얄의 시점 규칙 — 1 인칭 고정이면 시점 전환을 눌러도 1 인칭 그대로이고, 3 인칭 고정이면 3 인칭 그대로다. 고정을 풀면 바뀐다.
+  실행: App -scenario=dev/game/automation/battle_royale/battle_royale_first_person.scenario.xml -unattended
+-->
+<Scenario name="game.battle_royale.battle_royale_first_person" fixedDelta="0.0166667" timeoutFrames="900" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+	<Launch variable="gv_firstMinigame" value="battleroyale"/>
+	<Variable name="gv_hubAutoPlay" value="0"/>
+	<WaitUntil watch="Minigame.Active" is="battleroyale" timeoutWall="60"/>
+	<WaitUntil watch="BattleRoyale.Remaining" equals="6" timeoutFrames="120"/>
+	<Expect watch="BattleRoyale.FirstPerson" equals="0"/>
+	<DevCommand line="br.view_policy BattleRoyaleGameMode 1"/>
+	<Expect watch="BattleRoyale.FirstPerson" equals="1"/>
+	<AdvanceSimulation frames="1"/>
+	<Action name="BattleRoyale.View"/>
+	<AdvanceSimulation frames="5"/> <!-- 누름이 반영될 시간(시간이 내용) -->
+	<Expect watch="BattleRoyale.FirstPerson" equals="1"/>
+	<DevCommand line="br.view_policy BattleRoyaleGameMode 2"/>
+	<Expect watch="BattleRoyale.FirstPerson" equals="0"/>
+	<AdvanceSimulation frames="1"/>
+	<Action name="BattleRoyale.View"/>
+	<AdvanceSimulation frames="5"/> <!-- 누름이 반영될 시간(시간이 내용) -->
+	<Expect watch="BattleRoyale.FirstPerson" equals="0"/>
+	<DevCommand line="br.view_policy BattleRoyaleGameMode 3" expect="Failed"/>
+	<DevCommand line="br.view_policy BattleRoyaleGameMode 0"/>
+	<AdvanceSimulation frames="1"/>
+	<Action name="BattleRoyale.View"/>
+	<WaitUntil watch="BattleRoyale.FirstPerson" equals="1" timeoutFrames="10"/>
+	<Pass/>
+</Scenario>

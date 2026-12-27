@@ -12,7 +12,7 @@ namespace sw
 {
     namespace
     {
-        struct SkyLightInternal
+        struct SkyLightCacheInternal
         {
             /// @brief 구 전체의 입체각(sr) — SH 투영의 가중치 합이다.
             static constexpr float32 kSphereSolidAngle = 4.0f * MathUtil::kPi;
@@ -38,7 +38,7 @@ namespace sw
         if ( bHdri && bRadianceMissing )
         {
             outData._reflection.clear();
-            return unexpected( Error{ ErrorKind::InvalidArgument, "HDRI sky has no radiance map (_hdriRadianceMap) - run Scripts/content_baking/make_sky_hdri_prefabs.py" } );
+            return unexpected( Error{ ErrorKind::InvalidArgument, "HDRI sky has no radiance map (_hdriRadianceMap) - run Scripts/assets/make_sky_hdri_prefabs.py" } );
         }
 
         // 원본 밉 0 — 텍셀 중심 방향의 하늘빛. 같은 순회에서 SH9 를 투영한다: 옥타헤드럴 사각형의 같은 넓이는 팔면체 면의 같은 넓이이고, 그 조각이 구에서 차지하는
@@ -59,7 +59,7 @@ namespace sw
                 weightSum += weight;
             }
         }
-        outData._ambient.scale( SkyLightInternal::kSphereSolidAngle / weightSum );
+        outData._ambient.scale( SkyLightCacheInternal::kSphereSolidAngle / weightSum );
 
         OctahedralRadianceMap source;
         expected<void>        filtered = source.assignBase( sourceResolution, std::move( listSourceTexel ) );
@@ -121,7 +121,7 @@ namespace sw
         const bool bDue = bNewSky || ( _framesSinceCapture >= config._captureIntervalFrames && hasRadianceChanged( *pSky, config ) );
         if ( bDue )
         {
-            const uint64 filterKey = SkyLightInternal::computeFilterKey( *pSky, config );
+            const uint64 filterKey = SkyLightCacheInternal::computeFilterKey( *pSky, config );
             if ( filterKey == _failedFilterKey )
             {
                 _bCaptured = SW_FALSE;

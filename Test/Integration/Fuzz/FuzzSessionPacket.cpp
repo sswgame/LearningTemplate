@@ -11,8 +11,6 @@
 #include "Foundation/Network/Connection/NetEndpoint.h"
 #include "Foundation/Network/Transport/INetTransport.h"
 
-#include <algorithm>
-
 namespace
 {
     struct FuzzSessionPacketInternal
@@ -29,11 +27,11 @@ namespace
             sw::MonotonicNanoseconds time{};
             while ( reader.getRemainingByteCount() > sizeof( uint16 ) )
             {
-                const size_t       packetSize = std::min<size_t>( reader.readUint16(), reader.getRemainingByteCount() );
+                const size_t       packetSize = sw::MathUtil::min<size_t>( reader.readUint16(), reader.getRemainingByteCount() );
                 const uint8* const pPacket    = pData + ( size - reader.getRemainingByteCount() );
                 sw::BitReader      packet( pPacket, static_cast<int32>( packetSize ) );
                 time += kStep;
-                (void)connection.readPacket( time, packet );
+                (void)connection.readPacket( time, packet ); // 퍼저는 죽지 않는지만 본다 — 거절도 정상 결과다
                 if ( reader.skipBytes( packetSize ) == false )
                     return;
                 sw::SecretBuffer message;

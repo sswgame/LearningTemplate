@@ -7,7 +7,7 @@
 #include "Game/Framework/Plugin/Editor/MeshModifiers/Model/Stack/MeshModifier.h"
 #include "Game/Framework/Plugin/Editor/MeshModifiers/Model/Stack/MeshModifierRegistry.h"
 
-#include "mesh/mesh_modifier_math.hlsli" // 점 변형 식(GPU mesh_modifier.hlsli 와 한 벌)
+#include "shared/mesh/mesh_modifier_math.hlsli" // 점 변형 식(GPU mesh_modifier.hlsli 와 한 벌)
 
 namespace sw::editor
 {
@@ -45,21 +45,18 @@ namespace sw::editor
         uint32 _speedParam;
     };
 
-    SW_MESH_MODIFIER( WaveModifier, "wave", "Wave", "Wave", SW_MODIFIER_WAVE );
-} // namespace sw::editor
+    SW_GAME_MESH_MODIFIER( WaveModifier, "wave", "Wave", "Wave", SW_MODIFIER_WAVE );
 
-namespace sw::editor
-{
     /**
      * @brief 한쪽 끝이 고정된 깃발처럼 펄럭이는 모디파이어입니다.
      * @details d = 고정 축 좌표 - (상자 시작 + 고정 위치), d ≤ 0 인 점은 고정(그대로). 비율 k = d / 고정 축 길이.
      *          변위(주축, 고정 축과 같으면 그다음 축) = 진폭 · k · sin(2π (d / 파장 - 속도 · 시간)).
      *          진폭이 0 이면 항등이다.
      */
-    class WavingModifier final : public MeshModifier
+    class FlagWaveModifier final : public MeshModifier
     {
     public:
-        WavingModifier()
+        FlagWaveModifier()
             : MeshModifier()
             , _amplitudeParam{
                   addParam( MeshModifierParamDef{ "Amplitude", MeshModifierParamKind::Float, kSignedAmountRange, float3{ 0.0f, 0.0f, 0.0f } }
@@ -95,11 +92,8 @@ namespace sw::editor
         uint32 _fixedPositionParam;
     };
 
-    SW_MESH_MODIFIER( WavingModifier, "waving", "Waving", "Wave", SW_MODIFIER_WAVING );
-} // namespace sw::editor
+    SW_GAME_MESH_MODIFIER( FlagWaveModifier, "waving", "Waving", "Wave", SW_MODIFIER_WAVING );
 
-namespace sw::editor
-{
     /**
      * @brief 기즈모 중심에서 퍼지는 동심원 물결로 주축 방향을 밀어내는 모디파이어입니다.
      * @details 변위 = 진폭 · sin(2π · r / 파장 + 위상 + 속도 · 시간) · exp(-감쇠 · r), r 은 주축에 수직인 평면에서 중심까지의 거리. 진폭이 0 이면 항등이다.
@@ -134,11 +128,8 @@ namespace sw::editor
         uint32 _speedParam;
     };
 
-    SW_MESH_MODIFIER( RippleModifier, "ripple", "Ripple", "Wave", SW_MODIFIER_RIPPLE );
-} // namespace sw::editor
+    SW_GAME_MESH_MODIFIER( RippleModifier, "ripple", "Ripple", "Wave", SW_MODIFIER_RIPPLE );
 
-namespace sw::editor
-{
     /**
      * @brief 기즈모 중심에서 바깥으로 퍼져 나가며 시간에 따라 감쇠하는 물결 모디파이어입니다.
      * @details r = 주축에 수직인 평면에서 중심까지의 거리, 파면 = 속도 · 시간.
@@ -180,11 +171,8 @@ namespace sw::editor
         uint32 _radiusParam;
     };
 
-    SW_MESH_MODIFIER( DynamicRippleModifier, "dynamicripple", "Dynamic Ripple", "Wave", SW_MODIFIER_DYNAMICRIPPLE );
-} // namespace sw::editor
+    SW_GAME_MESH_MODIFIER( DynamicRippleModifier, "dynamicripple", "Dynamic Ripple", "Wave", SW_MODIFIER_DYNAMICRIPPLE );
 
-namespace sw::editor
-{
     /**
      * @brief 바람에 흔들리는 나무처럼 높이의 제곱에 비례해 옆으로 휘는 모디파이어입니다.
      * @details 높이 h = 주축 좌표 - (상자 아래 + 뿌리 높이), h ≤ 0 인 점(뿌리)은 그대로. t = h / 주축 길이.
@@ -226,5 +214,5 @@ namespace sw::editor
         uint32 _rootHeightParam;
     };
 
-    SW_MESH_MODIFIER( TreeBendModifier, "treebend", "Tree Bend", "Wave", SW_MODIFIER_TREEBEND );
+    SW_GAME_MESH_MODIFIER( TreeBendModifier, "treebend", "Tree Bend", "Wave", SW_MODIFIER_TREEBEND );
 } // namespace sw::editor

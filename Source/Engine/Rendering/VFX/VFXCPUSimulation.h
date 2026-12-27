@@ -22,10 +22,7 @@ namespace sw
         float3 _point{};  ///< 닿은 점
         float3 _normal{}; ///< 닿은 면의 법선(길이 1, 쏜 쪽을 향한다)
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class IVFXCollisionScene
      * @brief 입자 시뮬레이션이 충돌을 묻는 창구입니다. 좌표는 시뮬레이션 공간이고, 월드 변환과 물리 씬 질의는 구현이 한다(`VFXComponent`).
@@ -36,12 +33,9 @@ namespace sw
     public:
         virtual ~IVFXCollisionScene() = default;
         /** @brief 선분 @p from → @p to 가 @p layerMask 의 바디에 처음 닿는 곳을 찾습니다. 닿으면 true 입니다. */
-        [[nodiscard]] virtual bool castSegment( const float3& from, const float3& to, uint32 layerMask, VFXCollisionHit& outHit ) const = 0;
+        [[nodiscard]] virtual bool raycastSegment( const float3& from, const float3& to, uint32 layerMask, VFXCollisionHit& outHit ) const = 0;
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class VFXCPUSimulation
      * @brief 방출기 하나(`VFXEmitterDef`)를 CPU 에서 돌리고 렌더 입력(`GPUParticle`)을 냅니다.
@@ -84,14 +78,21 @@ namespace sw
         /** @brief 사용자 값을 정합니다. 다음 `writeParticles` 부터 색 · 크기에 곱합니다(시뮬레이션 상태는 그대로다). */
         void setUserValues( const VFXEmitterUserValues& values ) { _userValues = values; }
         /** @brief 다음 단계부터 먹일 바람 · 힘장(월드)과 시뮬레이션 → 월드 행렬입니다(`VFXForceDef` 의 배율이 0 인 방출기는 넘기지 않는다). */
-        void setForceEnvironment( VFXForceEnvironment environment, const float4x4& simulationToWorld )
+        void setForceEnvironment( const VFXForceEnvironment& environment, const float4x4& simulationToWorld )
         {
-            _environment       = std::move( environment );
+            _environment       = environment;
             _simulationToWorld = simulationToWorld;
             _worldToSimulation = simulationToWorld.inverse();
         }
         /** @brief 입자를 모두 지우고 방출기 시간을 0 으로 되돌려 처음부터 다시 방출합니다(같은 씨앗이라 같은 입자가 나옵니다). */
         void restart();
+        /**
+         * @brief 되감을 시간만큼 앞 단계의 상태를 만듭니다(씨앗과 단계 수로 다시 돕니다). 바람 · 힘장 · 충돌 · 방출기 자리는 지금 것을 씁니다.
+         * @details shortcut: 되감는 프레임마다 처음 단계부터 일정을 옮기고 수명 창만큼 다시 적분한다. 긴 반복 효과에서 느려지면 주기 스냅숏을 둔다.
+         */
+        void rewind( Duration rewound, const IVFXCollisionScene* pCollision );
+        /** @brief 처음부터 지난 단계 수입니다. 0 이면 되감을 것이 없습니다. */
+        uint64 getStepCount() const { return _clock.getStepCount(); }
 
         /** @brief 살아 있는 입자 수입니다. */
         uint32 getAliveCount() const { return static_cast<uint32>( _listParticle.size() ); }

@@ -71,7 +71,7 @@ namespace sw
         const RHIBufferCopyRegion& getRegion( uint32 index ) const { return _pRegions[index]; }
         /** @brief 조각 @p index 의 원본 바이트입니다(원본 블롭 + `_sourceOffset`). */
         const uint8* getRegionSource( uint32 index ) const { return _pBaseSource + _pRegions[index]._sourceOffset; }
-        /** @brief 조각 크기의 합(바이트)입니다. 프레임 업로드 예산(`IRHIDevice::chargeUploadBytes`)이 센다. */
+        /** @brief 조각 크기의 합(바이트)입니다. 프레임 업로드 예산(`IRHIDevice::addUploadBytes`)이 센다. */
         uint64 getTotalBytes() const { return _totalBytes; }
         /**
          * @brief 조각 원본을 @p pDestination 에 차례로 빈틈없이 모읍니다(`getTotalBytes` 바이트). 조각은 앞 조각 크기의 합 자리에 놓인다.

@@ -4,12 +4,14 @@
 
 #include "Core/Container/EnumArray.h"
 #include "Core/File/FileUtil.h"
+#include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
 #include "Engine/Data/Serialization/XML/XMLFields.h"
 #include "Engine/Platform/Input/Core/GamepadButton.h"
 #include "Engine/Platform/Input/Core/Key.h"
+#include "Engine/Platform/Input/Devices/GamepadDevice.h"
 #include "Engine/Platform/Input/Map/InputMap.h"
 #include "Engine/Platform/Input/Map/InputMapParams.h"
 #include "Engine/Platform/Input/RawInputEvent.h"
@@ -79,39 +81,62 @@ namespace sw
             {
                 PropertyReadResult<TParams> result = XMLFields::readProperties<TParams>( element, context._issues );
                 result._bValid                     = element.reportUnknownChildren( nullptr, 0, context._issues ) && result._bValid;
-                context._bValid                    = result._bValid && context._bValid;
+                // 레이어는 바인딩 → 액션 → 감싼 `<layer>` 차례로 찾고, 셋 다 비면 오류다. 맵 전체 기본 레이어를 두면 파일만 보고 바인딩의 레이어를 알 수 없다.
+                if ( result._bValid && context.resolveLayer( result._value._layer ).empty() )
+                {
+                    context._issues.addError( "InputMapXML.BindingLayerMissing", "action '%#' <%#> names no layer - write layer=\"...\" on the action or the binding, or put the action in <layer name=...>",
+                                              context._action.c_str(), element.getName() );
+                    result._bValid = false;
+                }
+                context._bValid = result._bValid && context._bValid;
                 return result;
             }
 
             /** @brief 장치 @p source 의 이름 @p name 을 슬롯으로 읽습니다. 모르는 이름이면 false 입니다. */
-            [[nodiscard]] static bool tryReadSlot( InputBindSource source, string_view name, int32 pad, InputSlot& outSlot )
+            [[nodiscard]] static bool tryReadSlot( InputBindSource source, string_view name, int32 pad, InputKey& outSlot )
             {
                 switch ( source )
                 {
                     case InputBindSource::Key:
                     {
                         const Key key = findKeyByName( name );
-                        outSlot       = InputSlot::fromKey( key );
+                        outSlot       = InputKey::fromKey( key );
                         return key != Key::Unknown;
                     }
                     case InputBindSource::Gamepad:
                     {
                         const GamepadButton button = findGamepadButtonByName( name );
-                        outSlot                    = InputSlot::fromGamepadButton( button, static_cast<uint8>( pad ) );
-                        return button != GamepadButton::Count;
+                        outSlot                    = InputKey::fromGamepadButton( button, static_cast<uint8>( pad ) );
+                        if ( button != GamepadButton::Count )
+                            return true;
+                        // 방아쇠는 눌림 문턱을 넘으면 버튼으로 읽는다(`GamepadDevice::isControlDown`). 이름은 축 이름이다(`LeftTrigger` · `RightTrigger`)
+                        const optional<GamepadDevice::Axis> axis = tryParseEnum<GamepadDevice::Axis>( name );
+                        if ( axis.has_value() == false )
+                            return false;
+                        const optional<uint16> control = GamepadDevice::findTriggerControl( *axis );
+                        if ( control.has_value() == false )
+                            return false;
+                        outSlot = InputKey::fromCustom( InputDeviceKind::Gamepad, *control, static_cast<uint8>( pad ) );
+                        return true;
                     }
                     case InputBindSource::Mouse:
                     {
                         const MouseButton button = findMouseButtonByName( name );
-                        outSlot                  = InputSlot::fromMouseButton( button );
+                        outSlot                  = InputKey::fromMouseButton( button );
                         return button != MouseButton::Count;
+                    }
+                    case InputBindSource::Touch:
+                    {
+                        string text{ "Touch." };
+                        text.append( name.data(), name.size() );
+                        return InputKey::tryParse( text, outSlot );
                     }
                 }
                 return false;
             }
 
             /** @brief 슬롯의 장치와 이름입니다. 이름 붙일 수 없는 장치면 false 입니다. */
-            [[nodiscard]] static bool tryNameSlot( const InputSlot& slot, InputBindSource& outSource, string& outName, int32& outPad )
+            [[nodiscard]] static bool tryNameSlot( const InputKey& slot, InputBindSource& outSource, string& outName, int32& outPad )
             {
                 outPad = static_cast<int32>( slot._deviceIndex );
                 switch ( slot._deviceKind )
@@ -125,14 +150,27 @@ namespace sw
                     }
                     case InputDeviceKind::Gamepad:
                     {
-                        outSource = InputBindSource::Gamepad;
-                        outName   = getEnumName( static_cast<GamepadButton>( slot._controlIndex ) );
+                        outSource                                       = InputBindSource::Gamepad;
+                        const optional<GamepadDevice::Axis> triggerAxis = GamepadDevice::findTriggerAxis( slot._controlIndex );
+                        if ( triggerAxis.has_value() )
+                            outName = getEnumName( *triggerAxis );
+                        else
+                            outName = getEnumName( static_cast<GamepadButton>( slot._controlIndex ) );
                         return true;
                     }
                     case InputDeviceKind::Mouse:
                     {
                         outSource = InputBindSource::Mouse;
                         outName   = getEnumName( static_cast<MouseButton>( slot._controlIndex ) );
+                        outPad    = 0;
+                        return true;
+                    }
+                    case InputDeviceKind::Touch:
+                    {
+                        StringBuilder<constant::buffer::kMax64> builder;
+                        builder.appendFormat( "%#", static_cast<uint32>( slot._controlIndex ) );
+                        outSource = InputBindSource::Touch;
+                        outName   = builder.toString();
                         outPad    = 0;
                         return true;
                     }
@@ -171,7 +209,7 @@ namespace sw
                 }
                 else
                 {
-                    InputSlot slot{};
+                    InputKey slot{};
                     if ( tryReadSlot( params._source, params._code, params._pad, slot ) == false )
                     {
                         context.reject( element, "names an unknown code for its source" );
@@ -187,8 +225,8 @@ namespace sw
                 auto [params, bParamsRead] = readLeaf<InputMapAxis1DParams>( element, context );
                 if ( bParamsRead == false )
                     return;
-                InputSlot  negative{};
-                InputSlot  positive{};
+                InputKey   negative{};
+                InputKey   positive{};
                 const bool bNamed = params._source != InputBindSource::Mouse && tryReadSlot( params._source, params._negative, params._pad, negative ) &&
                                     tryReadSlot( params._source, params._positive, params._pad, positive );
                 if ( bNamed == false )
@@ -327,7 +365,7 @@ namespace sw
                     if ( BindingKinds::canHoldSlot( binding._kind, binding._arrSlot[slotIndex] ) )
                         continue;
                     SW_LOG_ERROR_ID( "InputMapXML.BindingSlotNotWritable", "액션 '%#' 의 '%#' 바인딩 슬롯 %# 은 '%#' 라 이 형식이 적지 못한다 - 저장하지 않는다", action.c_str(),
-                                     BindingKinds::toName( binding._kind ), slotIndex, InputSlot::toText( binding._arrSlot[slotIndex] ).c_str() );
+                                     BindingKinds::toName( binding._kind ), slotIndex, InputKey::toText( binding._arrSlot[slotIndex] ).c_str() );
                     return false;
                 }
                 const utf8* const pElementName = BindingKinds::toName( binding._kind );
@@ -353,10 +391,10 @@ namespace sw
                         params._trigger = binding._trigger;
                         InputBindSource positiveSource{};
                         int32           positivePad{ 0 };
-                        const bool      bNamed = tryNameSlot( binding._arrSlot[0], params._source, params._negative, params._pad ) &&
-                                            tryNameSlot( binding._arrSlot[1], positiveSource, params._positive, positivePad );
-                        const bool bSameDevice = positiveSource == params._source && positivePad == params._pad;
-                        const bool bOneDevice  = bNamed && bSameDevice;
+                        const bool      bNamed      = tryNameSlot( binding._arrSlot[0], params._source, params._negative, params._pad ) &&
+                                                      tryNameSlot( binding._arrSlot[1], positiveSource, params._positive, positivePad );
+                        const bool      bSameDevice = positiveSource == params._source && positivePad == params._pad;
+                        const bool      bOneDevice  = bNamed && bSameDevice;
                         if ( bOneDevice == false || params._source == InputBindSource::Mouse )
                             break; // 두 장치에 걸친 축은 이 형식이 이름 붙이지 못한다
                         XMLFields::writeProperties( actionNode.appendChild( pElementName ), params );
@@ -434,8 +472,7 @@ namespace sw
                         params._deadzone = binding._deadzone;
                         params._pad      = static_cast<int32>( binding._deviceIndex );
                         params._layer    = binding._layer;
-                        if ( binding._arrSlot[0]._deviceKind == InputDeviceKind::Gamepad )
-                            params._hold = static_cast<GamepadButton>( binding._arrSlot[0]._controlIndex );
+                        params._hold     = binding._holdAction;
                         XMLFields::writeProperties( actionNode.appendChild( pElementName ), params );
                         return true;
                     }
@@ -450,10 +487,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     bool InputRemapSerializer::save( const InputMap& map, const AbsolutePath& filePath )
     {
         if ( filePath.empty() )
@@ -550,38 +584,38 @@ namespace sw
         return text;
     }
 
-    void InputMapXML::readAction( InputMap& map, const XMLNode& actionNode, const hashed_string& inheritedLayer, ValidationContext& context, bool& inoutbValid )
+    bool InputMapXML::tryReadActionParams( const XMLNode& actionNode, ValidationContext& context, InputMapActionParams& outParams, bool& inoutbValid )
     {
-        using Internal                                           = InputRemapSerializerInternal;
-        const EnumArray<BindingKind, const utf8*> arrElementName = Internal::makeElementNames(); // 포인터 몇 개 — 액션마다 만들어도 싸다
+        const EnumArray<BindingKind, const utf8*> arrElementName = InputRemapSerializerInternal::makeElementNames(); // 포인터 몇 개 — 액션마다 만들어도 싸다
         auto [params, bProperties]                               = XMLFields::readProperties<InputMapActionParams>( actionNode, context );
         const bool bChildren                                     = actionNode.reportUnknownChildren( arrElementName.data(), static_cast<uint32>( arrElementName.size() ), context );
         if ( bProperties == false || bChildren == false )
         {
             inoutbValid = false;
-            return;
+            return false;
         }
+        outParams = std::move( params );
+        return true;
+    }
+
+    void InputMapXML::readAction( InputMap& map, const XMLNode& actionNode, const hashed_string& inheritedLayer, ValidationContext& context, bool& inoutbValid )
+    {
+        InputMapActionParams params;
+        if ( tryReadActionParams( actionNode, context, params, inoutbValid ) )
+            readActionBindings( map, actionNode, params, inheritedLayer, context, inoutbValid );
+    }
+
+    void InputMapXML::readActionBindings( InputMap& map, const XMLNode& actionNode, const InputMapActionParams& params, const hashed_string& inheritedLayer, ValidationContext& context,
+                                          bool& inoutbValid )
+    {
+        using Internal = InputRemapSerializerInternal;
         // 값 종류를 적은 액션은 바인딩보다 먼저 만든다. 바인딩 없이 이름만 있는 액션(에디터의 "Add Action")도 다시 읽혀야 하기 때문이다.
         if ( params._valueType.has_value() )
             map.createAction( params._name, *params._valueType );
-        // 레이어는 바인딩 → 액션 → 감싼 `<layer>` 차례로 찾고, 셋 다 비면 오류다. 맵 전체 기본 레이어를 두면 파일만 보고 바인딩의 레이어를 알 수 없다.
+        // 레이어는 바인딩 → 액션 → 감싼 `<layer>` 차례로 찾는다. 셋 다 빈 바인딩은 그 바인딩을 읽는 자리(`readLeaf`)가 오류로 알린다.
         const hashed_string actionLayer = params._layer.empty() ? inheritedLayer : params._layer;
-        if ( actionLayer.empty() )
-        {
-            for ( const XMLNode element : actionNode.children() )
-            {
-                if ( element.hasAttribute( "layer" ) )
-                    continue;
-                context.addError( "InputMapXML.BindingLayerMissing", "action '%#' <%#> names no layer - write layer=\"...\" on the action or the binding, or put the action in <layer name=...>",
-                                  params._name.c_str(), element.getName() );
-                inoutbValid = false;
-                return;
-            }
-        }
-        else
-        {
+        if ( actionLayer.empty() == false )
             map.ensureLayer( actionLayer );
-        }
 
         // 연속 값 바인딩(`InputMap::bind…` 이 Down 으로 고정하는 종류)은 매 프레임 읽는 값이다. 다른 trigger 는 조용히 버리지 않고 경고한다.
         static constexpr BindingKind kArrContinuousKind[] = { BindingKind::Vector2DComposite, BindingKind::GamepadStick2D, BindingKind::MouseDelta2D, BindingKind::MouseWheel1D,

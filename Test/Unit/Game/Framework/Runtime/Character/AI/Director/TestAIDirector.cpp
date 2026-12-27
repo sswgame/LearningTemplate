@@ -267,7 +267,7 @@ SW_TEST_CASE( AIDirectorPoolTest, IntervalPoolRunsOnlyInItsPacingAndRespectsCool
 
     const int32  poolIndex = rig._director.findPoolIndex( hashed_string( "ambient" ) ).value();
     const uint32 mask      = rig._director.computeBlockMask( poolIndex, 0 );
-    SW_EXPECT_TRUE( ( mask & AIDirectorBlock::kCooldown ) != 0 );
+    SW_EXPECT_TRUE( ( mask & AIDirectorBlockReason::kCooldown ) != 0 );
     SW_EXPECT_FALSE( rig._director.findPoolIndex( hashed_string( "nothing" ) ).has_value() );
 }
 
@@ -312,16 +312,16 @@ SW_TEST_CASE( AIDirectorPoolTest, BlockMaskNamesEveryReason )
     director.initialize( &profile, nullptr, 1 );
 
     SW_EXPECT_EQUAL( 0u, director.computeBlockMask( 0, 0 ) );
-    SW_EXPECT_EQUAL( AIDirectorBlock::kWeight, director.computeBlockMask( 0, 1 ) );
-    SW_EXPECT_EQUAL( AIDirectorBlock::kPacing, director.computeBlockMask( 0, 2 ) );
-    SW_EXPECT_EQUAL( AIDirectorBlock::kMaxCount, director.computeBlockMask( 0, 3 ) );
-    SW_EXPECT_EQUAL( AIDirectorBlock::kCycle, director.computeBlockMask( 0, 4 ) );
-    SW_EXPECT_EQUAL( AIDirectorBlock::kTime, director.computeBlockMask( 0, 5 ) );
-    SW_EXPECT_EQUAL( AIDirectorBlock::kIntensity, director.computeBlockMask( 0, 6 ) );
-    SW_EXPECT_EQUAL( AIDirectorBlock::kArea, director.computeBlockMask( 0, 7 ) );
-    SW_EXPECT_EQUAL( AIDirectorBlock::kCost, director.computeBlockMask( 0, 8 ) );
-    SW_EXPECT_EQUAL( AIDirectorBlock::kWeight, director.computeBlockMask( 9, 0 ) ); // 없는 풀
-    SW_EXPECT_EQUAL( AIDirectorBlock::kWeight, director.computeBlockMask( 0, 99 ) );
+    SW_EXPECT_EQUAL( AIDirectorBlockReason::kWeight, director.computeBlockMask( 0, 1 ) );
+    SW_EXPECT_EQUAL( AIDirectorBlockReason::kPacing, director.computeBlockMask( 0, 2 ) );
+    SW_EXPECT_EQUAL( AIDirectorBlockReason::kMaxCount, director.computeBlockMask( 0, 3 ) );
+    SW_EXPECT_EQUAL( AIDirectorBlockReason::kCycle, director.computeBlockMask( 0, 4 ) );
+    SW_EXPECT_EQUAL( AIDirectorBlockReason::kTime, director.computeBlockMask( 0, 5 ) );
+    SW_EXPECT_EQUAL( AIDirectorBlockReason::kIntensity, director.computeBlockMask( 0, 6 ) );
+    SW_EXPECT_EQUAL( AIDirectorBlockReason::kArea, director.computeBlockMask( 0, 7 ) );
+    SW_EXPECT_EQUAL( AIDirectorBlockReason::kCost, director.computeBlockMask( 0, 8 ) );
+    SW_EXPECT_EQUAL( AIDirectorBlockReason::kWeight, director.computeBlockMask( 9, 0 ) ); // 없는 풀
+    SW_EXPECT_EQUAL( AIDirectorBlockReason::kWeight, director.computeBlockMask( 0, 99 ) );
 
     AIDirectorContext context;
     context._listAreaTag.push_back( hashed_string( "Forest" ) );

@@ -12,10 +12,7 @@
 namespace sw
 {
     struct ShaderVariableInfo;
-} // namespace sw
 
-namespace sw
-{
     /** @brief 머티리얼 프로퍼티 타입 · 크기 · 정렬, 셰이더 리플렉션 타입 대응, 불리언 글 읽기, 프로퍼티 값을 상수 버퍼 바이트로 묶기를 담당합니다. */
     struct SW_API MaterialPacking
     {
@@ -26,6 +23,9 @@ namespace sw
         static uint32 computePackedSizeOf( MaterialPropertyKind type );
 
         static bool isTextureType( MaterialPropertyKind type );
+
+        /** @brief 실수 벡터 한 줄로 쓰는 종류(`Float` ~ `Float4` · `Range` · `Color`)의 성분 수(1 ~ 4)입니다. 그 밖(정수 · 행렬 · 텍스처 …)은 0 입니다. 종류 목록의 크기 · 성분 칸에서 나온다. */
+        static uint32 getFloatComponentCount( MaterialPropertyKind type );
 
         static bool isNonBufferType( MaterialPropertyKind type );
 
@@ -41,10 +41,10 @@ namespace sw
 
         /**
          * @brief 머티리얼의 불리언 글(`true` · `false` · `1` · `0` · `yes` · `no` · `on` · `off`)을 읽습니다. 머티리얼의 불리언 글은 모두 여기를 지납니다.
-         * @details 비었거나 불리언이 아닌 글이면 `name`(파라미터 · 필드 이름)과 함께 오류를 남기고 false 이며 @p outValue 는 그대로입니다.
+         * @details 비었거나 불리언이 아닌 글이면 `name`(파라미터 · 필드 이름)과 함께 오류를 남기고 false 이며 @p outbValue 는 그대로입니다.
          *          대신할 값을 받지 않습니다 — 읽지 못한 글을 어떤 값으로 읽든 `bSrgb="ture"` 가 데이터와 다른 값이 됩니다.
          */
-        [[nodiscard]] static bool parseBoolToken( string_view token, string_view name, const utf8* pID, bool& outValue );
+        [[nodiscard]] static bool parseBoolToken( string_view token, string_view name, const utf8* pID, bool& outbValue );
 
         static bool packPropertyIntoBuffer( MaterialProperty& prop, vector<uint8>& buffer );
 

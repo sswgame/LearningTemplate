@@ -25,6 +25,7 @@
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
 #include "Engine/Data/Serialization/XML/XMLElementReadResult.h"
 #include "Engine/Gameplay/Behavior/ConditionExpr.h"
+#include "Engine/Platform/Input/Core/GamepadButton.h"
 
 #include "Game/Framework/Runtime/Base/GameData/GameCatalog.h"
 #include "Game/Framework/Runtime/Base/GameData/XMLCatalog.h"
@@ -53,10 +54,7 @@ namespace sw
         PROPERTY()
         Radians _yaw{};
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 부착물 한 종류(`<Attachment id="suppressor" slot="Muzzle" fits="tag(Ammo.Rifle)" recoilScale="0.85"><Modifier .../></Attachment>`)입니다.
      * @details 같은 `_slot` 은 하나만 붙는다. 배율은 무기 값에 곱하고 `<Modifier>` 는 탄 값에 얹는다(타르코프 · 배틀필드의 부착물 슬롯).
@@ -92,6 +90,8 @@ namespace sw
         float32 _restedSwayScale{ 1.0f }; ///< 거치(엄폐물에 기댐) 때의 흔들림 배율에 곱한다(양각대)
         PROPERTY( Min = 0.0 )
         float32 _restedRecoilScale{ 1.0f }; ///< 거치 때의 반동 배율에 곱한다
+        PROPERTY()
+        uint8 _bAutoZero : 1; ///< 표적 거리에 맞춰 영점을 잡는다(조준경). 총에 영점 눈금(`WeaponDef::_zeroStep`)이 있을 때만 듣는다
 
         ConditionExpr           _fitsExpr;
         vector<ShotModifierDef> _listModifier;
@@ -100,10 +100,7 @@ namespace sw
         /** @brief `_fits` 를 컴파일합니다. 틀린 식이면 오류를 남기고 false 입니다. */
         [[nodiscard]] bool compileFits( string_view sourceName );
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 총 한 종류입니다. 각도는 도, 시간은 초입니다.
      * @details 퍼짐은 쏠 때마다 `_spreadPerShot` 만큼 커지고(상한은 `_maxSpread`), 쏘지 않으면 초당 `_spreadRecovery` 만큼 `_minSpread` 로 돌아온다.
@@ -206,8 +203,14 @@ namespace sw
         ConditionExpr            _acceptsExpr;  ///< `_accepts` 를 읽을 때 컴파일한 것
         vector<ShotModifierDef>  _listModifier; ///< `<Modifier>` 줄 — 탄 값에 이 무기가 얹는 배율 · 합
         vector<WeaponRecoilStep> _listRecoil;   ///< `<Recoil>` 줄 — 발마다의 반동. 비면 `_recoilPitch` 와 좌우 번갈아
+        /// `<TriggerEffect trigger="Right" mode="Weapon" …/>` 줄 — 이 총을 든 사람의 패드 방아쇠에 거는 적응형 효과(방아쇠마다 한 줄까지). 없으면 효과가 없다.
+        /// 거는 것은 총을 든 화면 쪽이다(`InputSubsystem::claimTriggerEffects`). 무기 상태 · 서버는 읽지 않는다.
+        vector<TriggerEffectDef> _listTriggerEffect;
 
         WeaponDef();
+
+        /** @brief 방아쇠 @p trigger 에 거는 효과입니다. 그 방아쇠의 줄이 없으면 꺼진 효과입니다. */
+        GamepadTriggerEffect getTriggerEffect( GamepadTrigger trigger ) const;
 
         /** @brief @p from ~ @p to 로 날아간 탄이 @p target 을 제압할 만큼(`_suppressRadius` 안) 스쳤으면 true 입니다. */
         bool isSuppressing( const float3& from, const float3& to, const float3& target ) const;
@@ -216,24 +219,18 @@ namespace sw
         /** @brief 이 무기가 탄 @p projectile 을 받는지 나타냅니다(탄 태그에 대한 `_accepts`). */
         bool canAccept( const ProjectileDef& projectile ) const;
     };
-} // namespace sw
 
-namespace sw
-{
-    /** @brief 무기가 가리키는 아이템 id 하나입니다(`findUnknownItems` 의 결과). */
+    /** @brief 무기가 가리키는 아이템 id 하나입니다(`tryGetUnknownItems` 의 결과). */
     struct WeaponItemReference
     {
         hashed_string _weaponID{};
         hashed_string _itemID{};
         const utf8*   _pField{ "" }; ///< 가리킨 속성 이름("item" 또는 "ammo")
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief `<WeaponCatalog><Weapon id="rifle" projectile="rifle_round" accepts="tag(Ammo.Rifle)" fireInterval="0.1" ...><Modifier field="Damage" value="1.1"/></Weapon></WeaponCatalog>` 를 읽습니다.
-     * @details 속성 이름은 필드 이름에서 `_` 를 뺀 것입니다. 항목은 `_base` 로 다른 무기를 물려받고 `<Modifier>` 는 `field` 가 열쇠다(`datacataloginheritance.xml`).
+     * @details 속성 이름은 필드 이름에서 `_` 를 뺀 것입니다. 항목은 `_base` 로 다른 무기를 물려받고 `<Modifier>` 는 `field`, `<TriggerEffect>` 는 `trigger` 가 열쇠다(`data_catalog_inheritance.xml`).
      */
     class SW_GAME_API WeaponCatalog : public GameCatalog<WeaponDef, XMLCatalog<WeaponCatalog>>
     {
@@ -243,7 +240,7 @@ namespace sw
         /** @brief 데이터 종류 이름입니다(`SW_ASSET_TYPE` 등록 줄과 팩 경로 `GamePackDataUtil::tryMakeKindPath` 가 이것을 쓴다). */
         static constexpr const utf8* kDataKind = "weapons";
         /** @brief 이 데이터 종류입니다(등록은 `WeaponCatalog.cpp` 의 공유 캐시 줄이 로더를 더한다). 공유 캐시의 종류 이름이 이 정의의 이름이다. */
-        static constexpr AssetTypeDef kAssetType = AssetTypeDef::makePackData( kDataKind, {} );
+        static constexpr AssetTypeDesc kAssetType = AssetTypeDesc::makePackData( kDataKind, {} );
 
         WeaponCatalog();
 
@@ -253,7 +250,7 @@ namespace sw
          *          비어 있지 않은 목록이면 오류로 남기고 멈춘다. 아이템 표는 위층(Gameplay)이라 형식을 템플릿으로 받는다.
          */
         template <typename TItemCatalog>
-        [[nodiscard]] bool findUnknownItems( const TItemCatalog& items, vector<WeaponItemReference>& outListUnknown ) const
+        [[nodiscard]] bool tryGetUnknownItems( const TItemCatalog& items, vector<WeaponItemReference>& outListUnknown ) const
         {
             outListUnknown.clear();
             for ( const WeaponDef& weapon : getAll() )
@@ -286,10 +283,7 @@ namespace sw
 
     /** @brief 공유 캐시는 이 카탈로그의 .cpp 가 인스턴스화합니다. 쓰는 쪽은 사본을 읽지 않고 `SharedAssetCache<WeaponCatalog>::acquire` 로 한 벌을 받습니다. */
     SW_DECLARE_SHARED_ASSET_CACHE( SW_GAME_API_EXTERN_TEMPLATE, WeaponCatalog );
-} // namespace sw
 
-namespace sw
-{
     /** @brief 방아쇠를 당긴 결과입니다. */
     enum class WeaponFireResult : uint8
     {
@@ -299,7 +293,7 @@ namespace sw
         EmptyMagazine, ///< 탄창이 비었다(예비탄이 있으면 재장전을 시작한다)
         OutOfAmmo,     ///< 탄창도 예비탄도 없다
         SemiAutoHeld,  ///< 반자동인데 방아쇠를 떼지 않았다
-        Overheated     ///< 과열해 식기를 기다린다
+        Overheated,    ///< 과열해 식기를 기다린다
     };
 
     /** @brief 재장전 버튼을 누른 결과입니다. */
@@ -308,7 +302,7 @@ namespace sw
         Ignored = 0, ///< 할 일이 없다(가득, 예비탄 없음, 이미 한 번 눌렀다)
         Started,     ///< 재장전을 시작했다
         Perfect,     ///< 구간 안에서 눌러 바로 끝났다
-        Jammed       ///< 구간 밖에서 눌러 걸렸다(시간이 더 걸린다)
+        Jammed,      ///< 구간 밖에서 눌러 걸렸다(시간이 더 걸린다)
     };
 
     /** @brief 한 번 쏜 결과입니다. 알마다의 광선과 조준에 더할 반동을 담습니다. */
@@ -319,10 +313,7 @@ namespace sw
         Radians     _recoilPitch{};  ///< 이번 발의 반동(위로)
         Radians     _recoilYaw{};    ///< 이번 발의 반동(오른쪽)
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class WeaponState
      * @brief 총 한 자루의 상태입니다. 탄창, 예비탄, 연사 쿨다운, 재장전, 퍼짐, 장전한 탄의 조합(`ResolvedShot`)을 담습니다.
@@ -347,7 +338,7 @@ namespace sw
          */
         [[nodiscard]] bool equip( const WeaponDef& weapon, const ProjectileDef& projectile, int32 reserveAmmo, WorldSeed spreadSeed );
         /**
-         * @brief 상태 칸을 읽어 되살린 총에 무기 정의 · 탄 · 부착물을 다시 묶습니다. 탄창 · 예비탄 · 쿨다운 · 재장전 · 난수 · 퍼짐은 읽은 값 그대로입니다. 부착물은 `getAttachmentIDs` 의 정의를 넘긴다.
+         * @brief 되살린 총 · 무기 표가 다시 읽힌 총에 무기 정의 · 탄 · 부착물을 다시 묶습니다. 탄창 · 예비탄 · 쿨다운 · 재장전 · 난수 · 퍼짐은 그대로이고, 탄창이 작아졌으면 넘는 탄만 예비탄으로 돌아갑니다. 부착물은 `getAttachmentIDs` 의 정의를 넘긴다.
          * @details 오브젝트 스냅숏(리플레이 키 · 세이브)은 상태 칸만 싣고 정의는 데이터라 싣지 않는다. 그래서 되살린 주인이 `equip` 대신 이것을 부른다.
          * @return 무기가 그 탄을 받지 않으면 `equip` 과 같이 오류를 남기고 false 이며 상태는 그대로입니다.
          */

@@ -16,16 +16,13 @@
 namespace sw
 {
     /** @brief 통계 찾기의 결과입니다. */
-    enum class AccountStatLookup : uint8
+    enum class AccountStatLookupResult : uint8
     {
         Found = 0, ///< 값이 있다
         Missing,   ///< 읽어 두었지만 그 통계가 없다(한 번도 바뀌지 않았다)
-        NotLoaded  ///< 이 서버가 아직 그 계정의 통계를 읽지 않았다
+        NotLoaded, ///< 이 서버가 아직 그 계정의 통계를 읽지 않았다
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class IAccountStatSource
      * @brief 계정 통계를 메모리에서 읽는 인터페이스입니다.
@@ -42,7 +39,7 @@ namespace sw
         IAccountStatSource& operator=( const IAccountStatSource& ) = delete;
 
         /** @brief @p accountID 의 통계 @p statName 을 찾습니다. Found 일 때만 @p outValue 를 채웁니다. */
-        virtual AccountStatLookup findStat( AccountID accountID, string_view statName, int64& outValue ) const = 0;
+        virtual AccountStatLookupResult findStat( AccountID accountID, string_view statName, int64& outValue ) const = 0;
         /**
          * @brief 계정의 통계를 메모리에 올려 둡니다. 접속한 계정과, 다른 서버에 접속한 파티원을 줄 세울 때 부릅니다. 부른 만큼 `releaseStats` 를 부릅니다.
          * @details 저장소에서 읽으므로 곧바로 올라오지 않습니다. `findStat` 이 NotLoaded 가 아니면 다 읽은 것입니다. 앞선 읽기가 실패했으면 다시 읽습니다.

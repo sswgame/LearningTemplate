@@ -1,9 +1,11 @@
 // SubsystemCollection — 의존 순서(동점은 이름 순) · 역순 종료(멈춤 패스 먼저) · 실패와 SkipDependents · 소멸 순서 · 그래프 오류 · 호스트 대상 · 의존하는 것만 다시 세우기 · 초기화의 메모리 태그.
 #include "pch.h"
 
+#include "Core/Diagnostics/SubsystemTimingReport.h"
 #include "Core/Memory/Memory.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
+#include "Core/Subsystem/DelegateSubsystem.h"
 #include "Core/Subsystem/SubsystemCollection.h"
 
 #include "Framework/TestCaseRegistration.h"
@@ -462,6 +464,93 @@ SW_TEST_CASE( SubsystemCollectionTest, InitializeRunsUnderTheSubsystemMemoryTag 
     SW_EXPECT_TRUE( recorder._listInitializeMemoryTag[4] == MemoryTag::Asset );
     SW_EXPECT_TRUE( recorder._listInitializeMemoryTag[5] == MemoryTag::Scene );
     SW_EXPECT_TRUE( Memory::getCurrentMemoryTag() == callerTag ); // 구간이 끝나면 부른 쪽의 태그로 돌아온다(선 엔진의 주 스레드는 Unknown 이 아닐 수 있다)
+
+    // 한 형식이 여러 용도를 맡는 짝은 형식 상수가 아니라 만들 때 받은 용도로 시작한다.
+    MemoryTag           startTag = MemoryTag::Unknown;
+    SubsystemCollection stages;
+    stages.add( sw::make_unique<DelegateSubsystem>( "Stage", MemoryTag::Editor, span<const utf8* const>{}, SW_DELEGATE_LAMBDA( DelegateSubsystem::StartDelegate, [&startTag]()
+    {
+        startTag = Memory::getCurrentMemoryTag();
+        return true;
+    } ),
+                                                    nullptr ) );
+    SW_EXPECT_TRUE( stages.initializeAll( kTestClient ) );
+    SW_EXPECT_TRUE( startTag == MemoryTag::Editor );
+}
+
+/**
+ * @brief [SubsystemTimingReportTest] 켠 목록만 초기화 · 종료 시간을 이름과 함께 남기고, 켜지 않은 목록은 비어 있다
+ */
+SW_TEST_CASE( SubsystemTimingReportTest, EnabledCollectionRecordsEverySubsystem )
+{
+    SubsystemRecorder   recorder;
+    SubsystemCollection collection;
+    collection.add( sw::make_unique<RecordingSubsystem>( recorder, "Second", vector<const utf8*>{ "First" } ) );
+    collection.add( sw::make_unique<RecordingSubsystem>( recorder, "First", vector<const utf8*>{} ) );
+    SubsystemTimingReport::enableTiming( collection );
+    SW_REQUIRE_TRUE( collection.initializeAll( kTestClient ) );
+    const vector<SubsystemCollection::SubsystemTiming>& listInitTiming = collection.getInitTimings();
+    SW_REQUIRE_EQUAL( static_cast<size_t>( 2 ), listInitTiming.size() );
+    SW_EXPECT_EQUAL( string( "First" ), string( listInitTiming[0]._pName ) ); // 초기화한 순서
+    SW_EXPECT_EQUAL( string( "Second" ), string( listInitTiming[1]._pName ) );
+    SW_EXPECT_TRUE( listInitTiming[0]._micros >= 0 && listInitTiming[1]._micros >= 0 );
+    collection.shutdownAll();
+    SW_REQUIRE_EQUAL( static_cast<size_t>( 2 ), collection.getShutdownTimings().size() );
+    SW_EXPECT_EQUAL( string( "Second" ), string( collection.getShutdownTimings()[0]._pName ) ); // 내린 순서
+
+    SubsystemCollection untimed;
+    untimed.add( sw::make_unique<RecordingSubsystem>( recorder, "Untimed", vector<const utf8*>{} ) );
+    SW_REQUIRE_TRUE( untimed.initializeAll( kTestClient ) );
+    SW_EXPECT_TRUE( untimed.getInitTimings().empty() );
+}
+
+/** @brief [SubsystemTimingReportTest] 요약 글은 오래 걸린 순 `이름=ms` 이고 1 ms 미만은 뺀다 */
+SW_TEST_CASE( SubsystemTimingReportTest, DescribeSortsByCostAndDropsSubMillisecond )
+{
+    const vector<SubsystemCollection::SubsystemTiming> listTiming = {
+        {"Fast",  3000},
+        {"Tiny",   999},
+        {"Slow", 12500}
+    };
+    SW_EXPECT_EQUAL( string( "Slow=12, Fast=3" ), SubsystemTimingReport::describe( listTiming ) );
+    SW_EXPECT_TRUE( SubsystemTimingReport::describe( {} ).empty() );
+}
+
+/**
+ * @brief [DelegateGameInstanceSubsystemTest] 게임 인스턴스 경계마다 비우기 함수가 그 경계로 한 번 불리고, 남은 상태의 이름은 찾기 함수의 답이다. 둘 다 비워 둘 수 있다
+ */
+SW_TEST_CASE( DelegateGameInstanceSubsystemTest, BoundaryReachesTheOwnerFunctions )
+{
+    static constexpr const utf8*  kArrDependency[] = { "Owner" };
+    vector<GameInstanceBoundary>  listBoundary;
+    const utf8*                   pRemainingName = "leftover";
+    DelegateGameInstanceSubsystem subsystem(
+        "OwnerInstanceState", kArrDependency, kTestClient,
+        SW_DELEGATE_LAMBDA( DelegateGameInstanceSubsystem::ResetDelegate, [&listBoundary, &pRemainingName]( GameInstanceBoundary boundary )
+    {
+        listBoundary.push_back( boundary );
+        pRemainingName = nullptr;
+    } ),
+        SW_DELEGATE_LAMBDA( DelegateGameInstanceSubsystem::FindDelegate, [&pRemainingName]()
+    { return pRemainingName; } ) );
+    SW_EXPECT_EQUAL( string( "OwnerInstanceState" ), string( subsystem.getSubsystemName() ) );
+    SW_REQUIRE_EQUAL( static_cast<size_t>( 1 ), subsystem.getSubsystemDependencies().size() );
+    SW_EXPECT_EQUAL( string( "Owner" ), string( subsystem.getSubsystemDependencies()[0] ) );
+    SW_EXPECT_TRUE( subsystem.getSubsystemHost() == kTestClient );
+
+    SW_REQUIRE_TRUE( subsystem.findGameInstanceStateName() != nullptr ); // 비우기 전에는 남은 상태를 이름으로 알린다
+    SW_EXPECT_EQUAL( string( "leftover" ), string( subsystem.findGameInstanceStateName() ) );
+    subsystem.resetGameInstanceState( GameInstanceBoundary::Ended );
+    SW_REQUIRE_EQUAL( static_cast<size_t>( 1 ), listBoundary.size() );
+    SW_EXPECT_TRUE( listBoundary[0] == GameInstanceBoundary::Ended );
+    SW_EXPECT_TRUE( subsystem.findGameInstanceStateName() == nullptr );
+    subsystem.resetGameInstanceState( GameInstanceBoundary::Starting );
+    SW_REQUIRE_EQUAL( static_cast<size_t>( 2 ), listBoundary.size() );
+    SW_EXPECT_TRUE( listBoundary[1] == GameInstanceBoundary::Starting );
+
+    DelegateGameInstanceSubsystem unbound( "Unbound", {}, SubsystemHostMask::All, {}, {} );
+    unbound.resetGameInstanceState( GameInstanceBoundary::Ended );
+    SW_EXPECT_TRUE( unbound.findGameInstanceStateName() == nullptr );
 }
 
 SW_TEST_FILE_END()

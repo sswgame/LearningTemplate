@@ -35,7 +35,7 @@ namespace sw::editor
     class BehaviorTreePanel final : public EditorGraphDocumentPanelBase
     {
     public:
-        /** @brief 패널 id 입니다. 등록(`SW_EDITOR_PANEL`)과 열기(`EditorPanelRegistrySubsystem::setPanelOpen<…>`)가 모두 이 상수에서 온다. */
+        /** @brief 패널 id 입니다. 등록(`SW_EDITOR_PANEL`)과 열기(`EditorPanelCollectionSubsystem::setPanelOpen<…>`)가 모두 이 상수에서 온다. */
         static constexpr const utf8* kPanelID = "behavior_tree";
         /** @brief 창 제목입니다(ImGui 창 이름 - 자체 테스트가 창을 찾을 때 이 상수를 쓴다). */
         static constexpr const utf8* kPanelTitle = "Behavior Tree";
@@ -81,7 +81,7 @@ namespace sw::editor
         void handleEditCommands();
         /** @brief 붙이거나 복제한 하위 트리 @p newID 를 고르고 구조 편집으로 남깁니다. 실패면 이유를 상태 줄에 둡니다. */
         void               attachPastedSubtree( const expected<uint32>& newID );
-        [[nodiscard]] bool findGraphPin( uint32 pinID, EditorGraphPinInfo& outInfo ) const;
+        [[nodiscard]] bool tryGetGraphPin( uint32 pinID, EditorGraphPinInfo& outInfo ) const;
 
         // 편집
         void    addNodeFromSelection( BehaviorNodeKind type );

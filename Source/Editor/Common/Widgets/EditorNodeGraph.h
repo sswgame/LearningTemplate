@@ -51,10 +51,7 @@ namespace sw::editor
 
         [[nodiscard]] bool isEmpty() const { return _listLinkID.empty() && _listNodeID.empty() && _listCommentID.empty(); }
     };
-} // namespace sw::editor
 
-namespace sw::editor
-{
     /**
      * @class EditorNodeGraph
      * @brief 노드 그래프 캔버스를 호스팅합니다. 언리얼의 SGraphEditor, 유니티의 GraphView 에 해당하며 패널, 팝업, 섹션이 멤버로 소유합니다.
@@ -101,7 +98,7 @@ namespace sw::editor
          * @details 막대와 미니맵은 캔버스를 연 창의 자식 창이다 — 캔버스는 자기 자식 영역(`EditorChrome::beginSection`)에 두어야 한다(뒤에 오는 항목이 없어야 커서를 되돌리지 않아도 된다).
          */
         void endCanvas();
-        /** @brief 캔버스 프레임의 끝을 한 번에 합니다: 보기 맞춤(`applyContentFitIfNeeded`) → 노드 수 기록(`DrawnState::_nodeCount`) → `endCanvas`. */
+        /** @brief 캔버스 프레임의 끝을 한 번에 합니다: 보기 맞춤(`applyContentFitIfNeeded`) → 노드 수 기록(`EditorGraphDrawnRecord::_nodeCount`) → `endCanvas`. */
         void finishCanvas( uint32 drawnNodeCount );
 
         /**
@@ -268,18 +265,6 @@ namespace sw::editor
         void setNodeIssues( vector<EditorGraphNodeIssue> listIssue ) { _listNodeIssue = std::move( listIssue ); }
         /** @brief 문제 노드에 빨간 테두리를 두르고, 노드 위에 마우스가 있으면 이유를 툴팁으로 보여 줍니다. 캔버스 안에서 노드를 그린 뒤 호출합니다. */
         void drawNodeIssues() const;
-
-        /** @brief 가장 최근에 그린 캔버스가 남긴 감시 값(`Editor.Graph*`, `EditorWidgetWatches.cpp`)입니다. 그래프 패널은 RTTI 없이 찾을 수 없어 에디터 범위의 상태 저장소에 둡니다. */
-        struct DrawnState
-        {
-            uint32 _nodeCount{ 0 };
-            uint32 _autoLinkCount{ 0 };    ///< 핀을 끌어 만든 노드에 이은 링크 수(누적)
-            uint32 _alignedNodeCount{ 0 }; ///< 마지막 정렬이 옮긴 노드 수
-            uint32 _commentCount{ 0 };     ///< 주석 상자 수
-            bool   _bMinimapShown{ false };
-        };
-        /** @brief 감시 값 저장소입니다. 상태 저장소를 만지는 반쪽(`Widgets/Model/EditorNodeGraphState.cpp`)에 두어 View 는 저장소 헤더를 보지 않는다. */
-        static DrawnState& getDrawnState();
 
         /** @brief 다음 Begin 에서 노드 위치를 초기화하고 뷰를 맞출지 정합니다. */
         bool needsContentFit() const { return _bNeedsContentFit; }

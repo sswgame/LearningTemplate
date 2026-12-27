@@ -37,10 +37,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     bool ImageFileWriter::writeDDSRGBA8( const AbsolutePath& path, const vector<uint8>& rgbaBytes, uint32 width, uint32 height )
     {
         using Internal = ImageFileWriterInternal;

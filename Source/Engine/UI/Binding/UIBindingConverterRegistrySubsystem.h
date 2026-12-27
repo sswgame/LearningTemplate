@@ -25,13 +25,10 @@ namespace sw
     {
         hashed_string            _name{};
         UIBindingConvertFunction _pConvert{ nullptr };
-        ReflectBuiltinClass      _inputKind{ ReflectBuiltinClass::None };
-        ReflectBuiltinClass      _outputKind{ ReflectBuiltinClass::None };
+        ReflectBuiltinKind       _inputKind{ ReflectBuiltinKind::None };
+        ReflectBuiltinKind       _outputKind{ ReflectBuiltinKind::None };
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class UIBindingConverterRegistrySubsystem
      * @brief 이름으로 찾는 변환기 레지스트리입니다(엔진 범위 서브시스템 `UIBindingConverters`). 엔진 기본 변환기는 `Percent`(0..1 → "75%"), `Invert`(불리언 뒤집기),
@@ -44,7 +41,7 @@ namespace sw
     public:
         // Subsystem — 엔진 범위의 서브시스템이다(`engine::getSubsystem<UIBindingConverterRegistrySubsystem>()`, 게임은 `game::getSubsystem<UIBindingConverterRegistrySubsystem>()`).
         /** @brief 서브시스템 이름입니다. */
-        SW_SUBSYSTEM_NAME( "UIBindingConverters" );
+        SW_SUBSYSTEM_NAME( "UIBindingConverters", MemoryTag::UI );
         UIBindingConverterRegistrySubsystem();
 
         /**

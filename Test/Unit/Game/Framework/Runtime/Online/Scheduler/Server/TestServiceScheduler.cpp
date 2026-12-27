@@ -5,6 +5,7 @@
 #include "Core/Serialization/ByteOrderCodec.h"
 #include "Core/String/fixed_string.h"
 
+#include "Game/Framework/Runtime/Online/Scheduler/Server/ServiceBackfillJob.h"
 #include "Game/Framework/Runtime/Online/Scheduler/Server/ServiceScheduler.h"
 #include "Game/Framework/Runtime/Online/Scheduler/Server/ServiceTTLMonitor.h"
 #include "Game/Framework/Runtime/Online/Store/Server/MemoryServiceStore.h"
@@ -378,7 +379,7 @@ SW_TEST_CASE( ServiceSchedulerTest, FinishKeepsClaimStartAndUnknownProperties )
         SchemaOrphanValue::makeBinary( {}, hashed_string( "_newerField" ).getHash(), 0, fieldBytes.data(), static_cast<uint32>( fieldBytes.size() ), kCurrentBinaryWireVersion ) );
     ServiceTransaction rewrite;
     rewrite.put( ServiceScheduler::getTable(), listRecord[0]._key, claimed, listRecord[0]._version );
-    ServiceCommitResponse info;
+    ServiceCommitResult info;
     SW_REQUIRE_TRUE( ServiceCommitRunner::commitOnce( rig._database, rewrite, &info ) == ServiceStoreResult::Ok );
     ScheduledRun run = rig._firstSink._listRun[0];
     run._runToken    = info._commitVersion;
@@ -743,6 +744,58 @@ SW_TEST_CASE( ServiceTTLTest, JobSweepsOnSchedule )
     {
     }
     SW_EXPECT_EQUAL( 1, rig.count() );
+    job.shutdown();
+}
+
+/**
+ * @brief [ServiceBackfillJobTest] 쪽이 남으면 다음 틱에 잇고, 배포 창 때문에 다시 돌 바퀴는 다음 회차에 돈다
+ * @details 변이: 배포 창을 기다리는 바퀴도 바로 이으면 창(운영 24 시간) 내내 틱마다 저장소에 쓰고, 열린 일이 늘 하나라 종료 드레인이 끝나지 않는다.
+ */
+SW_TEST_CASE( ServiceBackfillJobTest, WaitsForTheNextRunInsideTheRolloutWindow )
+{
+    constexpr Duration    kInterval = kMinute * 10;
+    MemoryServiceDatabase database;
+    MemoryServiceStore    store( &database );
+    ServiceStoreTracker   tracker;
+    tracker.linkStore( &store );
+    ServiceScheduler scheduler;
+    scheduler.initialize( store, 1 );
+    ServiceBackfillJob job;
+    SW_REQUIRE_TRUE( job.initialize( scheduler, "test.backfill", kInterval ) );
+
+    int32      pageCount = 0;
+    const auto tick      = [&]( UnixMilliseconds now )
+    {
+        scheduler.update( now );
+        while ( store.pollCompletions() > 0 )
+        {
+        }
+        if ( job.tryStart( tracker, now ) )
+        {
+            job.start( tracker, [&pageCount]( IServiceStoreConnection&, ServiceBackfillReport& outReport )
+            {
+                ++pageCount;
+                outReport._bRan       = true;
+                outReport._bPassEnded = pageCount % 2 == 0; // 한 바퀴가 두 쪽이고 배포 창은 아직이다
+                return ServiceStoreResult::Ok;
+            } );
+        }
+        while ( store.pollCompletions() > 0 )
+        {
+        }
+    };
+    for ( int32 tickIndex = 0; tickIndex < 8; ++tickIndex )
+    {
+        tick( kNow + Duration::fromMilliseconds( tickIndex ) );
+    }
+    SW_EXPECT_EQUAL( 2, pageCount );
+    SW_EXPECT_TRUE( tracker.isIdle() );
+    SW_EXPECT_EQUAL( 0, ServiceSchedulerTestAccess::getPendingJobCount( scheduler ) );
+    for ( int32 tickIndex = 0; tickIndex < 8; ++tickIndex )
+    {
+        tick( kNow + kInterval + Duration::fromMilliseconds( tickIndex ) );
+    }
+    SW_EXPECT_EQUAL( 4, pageCount );
     job.shutdown();
 }
 

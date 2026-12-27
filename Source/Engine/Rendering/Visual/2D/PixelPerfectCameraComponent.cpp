@@ -76,7 +76,7 @@ namespace sw
         static constexpr float32 kBarOverlapPixels = 2.0f;
 
         /** @brief 카메라 출력의 정수 업스케일 배율을 바꿉니다. 같으면 아무것도 하지 않습니다. */
-        static void applyUpscaleZoom( CameraComponent& camera, uint32 upscaleZoom )
+        static void setUpscaleZoom( CameraComponent& camera, uint32 upscaleZoom )
         {
             if ( camera.getRenderOutput()._upscaleZoom == upscaleZoom )
                 return;
@@ -97,7 +97,7 @@ namespace sw
         void onEndPlay() override;
         void onTick( TickContext& context ) override;
         /** @brief 켜고 끄면(`_bActive`) 띠 배치를 더티로 — 빌더가 다시 본다. */
-        void onPropertyChanged( hashed_string propertyName ) override;
+        void onPropertyChanged( PropertyName propertyName ) override;
 
         /**
          * @brief 뷰포트 하나에서 배율 · 직교 높이 · 스냅 단위 · 띠를 고릅니다(순수 함수 — 테스트가 직접 부릅니다).
@@ -191,13 +191,13 @@ namespace sw
         {
             pCamera->setViewOffset( float3{ 0.0f, 0.0f, 0.0f } );
             if ( _bUpscaleRenderTexture )
-                applyUpscaleZoom( *pCamera, 0u );
+                setUpscaleZoom( *pCamera, 0u );
         }
         _barBatch.shutdown();
         Component::onEndPlay();
     }
 
-    void PixelPerfectCameraComponent::onPropertyChanged( hashed_string propertyName )
+    void PixelPerfectCameraComponent::onPropertyChanged( PropertyName propertyName )
     {
         Component::onPropertyChanged( propertyName );
         if ( propertyName == getActivePropertyName() )
@@ -275,7 +275,7 @@ namespace sw
         const float32 eyeUnit     = upscaleZoom > 0 ? _layout._assetPixelUnit : _layout._screenPixelUnit;
         pCamera->setOrthographic( true );
         pCamera->setOrthoHeight( orthoHeight );
-        applyUpscaleZoom( *pCamera, upscaleZoom );
+        setUpscaleZoom( *pCamera, upscaleZoom );
         // 그리는 눈만 격자에 붙인다(트랜스폼은 그대로 — 감쇠로 따라가는 카메라가 반 픽셀 아래의 움직임을 잃지 않게).
         const float3 world = pCamera->getWorldPosition();
         const float3 offset{ snapToGrid( world._x, eyeUnit ) - world._x, snapToGrid( world._y, eyeUnit ) - world._y, 0.0f };

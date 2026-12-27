@@ -144,7 +144,7 @@ SW_TEST_CASE( AnimationGraphAssetTest, RejectsRepeatedNodeNames )
 
 /**
  * @brief [AnimationGraphAssetTest] 이름 없는 상태는 로드 오류다 — 빈 이름은 겹침 검사를 지나도 진입 · 재생이 그 상태를 찾을 길이 없다
- * @details 변이: `loadNodes` 의 빈 이름 검사를 빼면 이름 없는 둘째 노드가 읽혀 단언이 진다.
+ * @details 변이: `addNodes` 의 빈 이름 검사를 빼면 이름 없는 둘째 노드가 읽혀 단언이 진다.
  */
 SW_TEST_CASE( AnimationGraphAssetTest, RejectsEmptyNodeName )
 {
@@ -159,7 +159,7 @@ SW_TEST_CASE( AnimationGraphAssetTest, RejectsEmptyNodeName )
  */
 SW_TEST_CASE( AnimationGraphAssetTest, PoseNodeInputsHoldOnlyItems )
 {
-    SW_EXPECT_LOG( "AnimationGraphAsset.UnexpectedElement" );
+    SW_EXPECT_LOG( "Xml.UnknownElement" );
     sw::AnimationGraphAsset graph;
     SW_EXPECT_FALSE( graph.loadFromDetachedText( "<AnimationGraphAsset entry=\"Idle\"><parameters><parameter name=\"W\" kind=\"Float\"/></parameters><nodes><node id=\"1\" name=\"Idle\"/>"
                                                  "<node id=\"2\" name=\"Wave\"><pose_node type=\"BlendPoses\" weight=\"W\"><inputs><item>Idle</item><input>Hello</input></inputs></pose_node></node>"
@@ -293,7 +293,7 @@ SW_TEST_CASE( AnimationGraphAssetTest, SaveWritesOnlyTheDifference )
     SW_EXPECT_TRUE( written.find( "Breathe" ) == sw::string::npos ); // 물려받은 칸은 쓰지 않는다
 
     sw::AnimationGraphAsset reread;
-    SW_REQUIRE_TRUE( reread.loadFromDiskFile( childPath ) );
+    SW_REQUIRE_TRUE( reread.loadFromFile( childPath ) );
     SW_EXPECT_EQUAL( graph.toXML(), reread.toXML() );
 
     graph._listLink[0]._blend = sw::nullopt; // 적지 않음은 쓸 글이 없으므로 부모의 0.2 를 덮을 수 없다
@@ -442,7 +442,7 @@ SW_TEST_CASE( AnimationGraphAssetTest, MirrorAndMontageContracts )
     SW_EXPECT_LOG( "AnimationPoseNode.MontageBranchNeedsBoth" );
     SW_EXPECT_FALSE( graph.loadFromDetachedText( "<AnimationGraphAsset entry=\"M\"><nodes><node id=\"1\" name=\"M\"><pose_node type=\"Montage\"><inputs><item>A</item></inputs><sections>"
                                                  "<section name=\"S\" start=\"0\" branch=\"S\"/></sections></pose_node></node></nodes></AnimationGraphAsset>" ) );
-    SW_EXPECT_LOG( "AnimationGraphAsset.UnexpectedElement" );
+    SW_EXPECT_LOG( "Xml.UnknownElement" );
     SW_EXPECT_FALSE( graph.loadFromDetachedText( "<AnimationGraphAsset entry=\"M\"><nodes><node id=\"1\" name=\"M\"><pose_node type=\"Montage\"><inputs><item>A</item></inputs><sections>"
                                                  "<part name=\"S\" start=\"0\"/></sections></pose_node></node></nodes></AnimationGraphAsset>" ) );
 }

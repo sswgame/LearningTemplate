@@ -2,13 +2,15 @@
 
 #include "Dev/Tools/Profiling/FrameHitchInjection.h"
 
-#include "Core/Concurrency/atomic.h"
+#include "Core/Base/atomic.h"
 #include "Core/String/StringUtil.h"
 #include "Core/Time/IClock.h"
 #include "Core/Time/MonotonicClock.h"
 
 #include "Dev/Engine/System/Console/DevCommandRegistrySubsystem.h"
 #include "Dev/Tools/DevToolsHostSubsystem.h"
+
+#include "Engine/Base/EngineSubsystems.h"
 
 namespace sw
 {
@@ -28,7 +30,7 @@ namespace sw
                 const bool bInRange = 1 <= milliseconds && Duration::fromMilliseconds( milliseconds ) <= kMaxStall;
                 if ( bInRange == false )
                     return DevCommandFailure::makeFormat( "stall must be 1..%# ms", kMaxStall.toMilliseconds() ); // 성공 답이면 걸지 않은 지연을 시나리오가 건 것으로 읽는다
-                DevToolsHostSubsystem::getRunning().getFrameHitchInjection().request( milliseconds );
+                getSubsystemFrom<DevToolsHostSubsystem>( engine::getEngineSubsystems() ).getFrameHitchInjection().request( milliseconds );
                 return DevCommandReply::okFormat( "next game frame stalls %# ms", milliseconds );
             }
         };

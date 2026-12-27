@@ -39,7 +39,7 @@ namespace sw
         Idle,
         ShowingDialogue,
         WaitingForChoice,
-        Finished
+        Finished,
     };
 
     /** @brief 대사를 넘기는 방식입니다. 선택지에서는 어느 방식이든 사람을 기다립니다. */
@@ -48,7 +48,7 @@ namespace sw
     {
         Manual = 0,
         Auto, /**< 글이 다 나오고 `_autoDelay` 뒤 넘긴다 */
-        Skip  /**< 본 적 있는 줄을 빨리 넘기고, 처음 보는 줄에서 `Manual` 로 돌아간다 */
+        Skip, /**< 본 적 있는 줄을 빨리 넘기고, 처음 보는 줄에서 `Manual` 로 돌아간다 */
     };
 
     /**
@@ -56,7 +56,7 @@ namespace sw
      * @details 오브젝트는 핸들 PROPERTY 라 씬 파일에는 엔티티의 파일 id 로 적힌다 — 이름을 바꿔도 끊기지 않는다. 이름으로 찾는 폴백은 없다.
      */
     REFLECT()
-    struct SW_GAME_API DialogueSpeakerSlot
+    struct SW_GAME_API DialogueSpeakerContextKey
     {
         REFLECT_BODY();
 
@@ -65,10 +65,7 @@ namespace sw
         PROPERTY( Tooltip = "Scene object that speaks as that speaker" )
         GameObjectHandle _object{};
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 그래프를 받을 때 Branch · Action 노드를 컴파일해 둔 것입니다. 대화 중에 글을 읽지 않습니다. */
     struct DialogueCompiledNode
     {
@@ -80,7 +77,7 @@ namespace sw
     SW_DECLARE_DELEGATE( void, OnDialogueLineDelegate, const string& speaker, const string& text );
     SW_DECLARE_DELEGATE( void, OnDialogueChoicesDelegate, const vector<string>& listChoice );
     SW_DECLARE_DELEGATE( void, OnDialogueEventDelegate, const string& command );
-    using OnDialogueFinishedDelegate = Delegate<void()>;
+    using DialogueFinishedDelegate = Delegate<void()>;
 
     REFLECT()
     class SW_GAME_API DialogueRunnerComponent : public Component
@@ -97,7 +94,7 @@ namespace sw
         uint8 _bPostSubtitles : 1;
         /** @brief 그래프의 화자 id 마다 이 씬의 오브젝트입니다. 같은 그래프를 다른 씬 · 다른 캐릭터에 다시 쓴다. */
         PROPERTY( Category = "Dialogue", DisplayName = "Speakers", Tooltip = "Scene object for each speaker id of the graph" )
-        vector<DialogueSpeakerSlot> _listSpeakerSlot{};
+        vector<DialogueSpeakerContextKey> _listSpeakerSlot{};
 
         /** @brief 혼자 하는 판의 주사위 판정 씨앗입니다. 서버 월드는 운영체제 난수를 씁니다(`WorldSeed`). */
         PROPERTY( Category = "Dialogue", DisplayName = "Check Seed", Tooltip = "Seed of the dice checks in a standalone game" )
@@ -115,7 +112,7 @@ namespace sw
         /** @brief 읽어 들인 `_graphPath` 로 그래프를 다시 엽니다. 플레이 전(에디터)에도 Start Dialogue 가 그 그래프를 돌립니다. */
         void onPostLoad() override;
         /** @brief `_graphPath` 가 바뀌면 그 그래프를 다시 엽니다. */
-        void onPropertyChanged( hashed_string propertyName ) override;
+        void onPropertyChanged( PropertyName propertyName ) override;
         /** @brief 대화의 진행(상태 · 지금 노드 · 진행 번호)입니다. 줄 · 선택지는 노드에서 다시 선다. 그래프를 연 뒤(`onBeginPlay`)에 되돌린다. */
         SW_DECLARE_STATE_IO_OR_REVERT();
         SW_DEFERRED_STATE_RESTORE( _restore );
@@ -132,6 +129,8 @@ namespace sw
 
         FUNCTION( Category = "Playback", DisplayName = "Start Dialogue", CallInEditor, DevCommand = "dialogue.start", Tooltip = "Start the dialogue at this node (0: the Start node)" )
         bool startDialogue( uint32 startNodeID = 0 );
+        /** @brief @p listener 를 듣는 쪽으로 대화를 엽니다(상호작용 · `dialogue.start` 동작). 이미 말하는 중이면 끊지 않고 false 입니다. */
+        [[nodiscard]] bool startDialogueWith( const GameObjectHandle& listener, uint32 startNodeID = 0 );
         FUNCTION( DevCommand = "dialogue.advance", Tooltip = "Go to the next line" )
         bool advance();
         /** @brief 글이 나오는 중이면 한 번에 다 보이고, 다 보였으면 넘깁니다(플레이어의 진행 입력). */
@@ -156,9 +155,9 @@ namespace sw
          * @details 어긋나지 않는 짝은 신뢰를 잃고 false, 붙잡은 것이 없거나 같은 문장이면 벌 없이 false 입니다.
          */
         FUNCTION( DevCommand = "dialogue.contrast", Tooltip = "Compare the held statement with the current one" )
-        bool contrast();
+        bool presentContradiction();
         /** @brief 그래프의 증거 @p evidenceID 를 법정 기록에 더합니다(조사 · 감식). 그래프에 없거나 설명 개정이 없으면 false 입니다. */
-        [[nodiscard]] bool grantEvidence( const hashed_string& evidenceID, int32 revision );
+        [[nodiscard]] bool grantRecordItem( const hashed_string& evidenceID, int32 revision );
 
         /** @brief 버릇이 있는 증언에서 집중을 켜고 끕니다(글이 느리게 되풀이된다). 버릇이 없으면 false 입니다. */
         FUNCTION( DevCommand = "dialogue.perceive", Tooltip = "Watch the current statement slowly for a tic" )
@@ -186,7 +185,7 @@ namespace sw
         bool rotateEvidence( float32 yawDelta, float32 pitchDelta );
         /** @brief 살피는 면의 숨은 부분을 확인합니다. 방향이 맞으면 설명이 갱신되고 true 입니다. */
         FUNCTION( DevCommand = "dialogue.examine", Tooltip = "Check the side of the examined entry that faces you" )
-        bool examineEvidence();
+        bool examineRecordItem();
         /** @brief 3D 살피기를 닫습니다. */
         void closeInspect() { _inspected = hashed_string{}; }
         /** @brief 살피는 증거 id 입니다. 없으면 비어 있습니다. */
@@ -263,10 +262,14 @@ namespace sw
         const vector<string>& getCurrentChoices() const;
 
         // 대화 알림 칸은 칸마다 주인이 하나다(대화 UI) — 거는 쪽이 구독을 쥐고, 놓으면 칸이 빈다(이미 차 있으면 단언, `DelegateSlot`).
-        [[nodiscard]] Subscription registerOnDialogueLine( OnDialogueLineDelegate func ) { return _onLine.bind( std::move( func ) ); }
-        [[nodiscard]] Subscription registerOnDialogueChoices( OnDialogueChoicesDelegate func ) { return _onChoices.bind( std::move( func ) ); }
-        [[nodiscard]] Subscription registerOnDialogueEvent( OnDialogueEventDelegate func ) { return _onEvent.bind( std::move( func ) ); }
-        [[nodiscard]] Subscription registerOnDialogueFinished( OnDialogueFinishedDelegate func ) { return _onFinished.bind( std::move( func ) ); }
+        [[nodiscard]] Subscription registerDialogueLine( OnDialogueLineDelegate func ) { return _onLine.bind( std::move( func ) ); }
+        [[nodiscard]] Subscription registerDialogueChoices( OnDialogueChoicesDelegate func ) { return _onChoices.bind( std::move( func ) ); }
+        /** @brief 선택지를 받는 화면이 걸려 있는지입니다. 없으면 선택에서 멈춘 대화를 이을 길이 없다. */
+        bool hasChoiceView() const { return _onChoices.isBound(); }
+        /** @brief 대화가 열려 있는지입니다(줄을 보이는 중이거나 선택을 기다리는 중). */
+        bool                       isWaiting() const { return _state == DialogueRunnerState::ShowingDialogue || _state == DialogueRunnerState::WaitingForChoice; }
+        [[nodiscard]] Subscription registerDialogueEvent( OnDialogueEventDelegate func ) { return _onEvent.bind( std::move( func ) ); }
+        [[nodiscard]] Subscription registerDialogueFinished( DialogueFinishedDelegate func ) { return _onFinished.bind( std::move( func ) ); }
 
     private:
         /** @brief `_graph` 의 Branch · Action 노드를 컴파일합니다. 틀린 글이 하나라도 있으면(오류는 로그에 남는다) 그래프를 비우고 false 입니다. 대화가 틀린 분기를 타지 않게 로드에서 멈춘다. */
@@ -300,6 +303,8 @@ namespace sw
         void holdExpression( const DialogueAssetNode* pNode );
         /** @brief @p object 의 얼굴 컴포넌트입니다. 오브젝트나 얼굴이 없으면 nullptr 입니다. */
         FacialAnimationComponent* findFace( GameObjectHandle object ) const;
+        /** @brief 틀린 제시 하나를 적고 신뢰를 @p penalty 만큼 잃습니다. 신뢰가 없으면 게임 오버 노드를 실행합니다. */
+        void loseTrust( int32 penalty );
         /** @brief 지금 글의 타자 출력을 처음부터 시작합니다. */
         void restartReveal();
         void revealAll() { _revealProgress = static_cast<float32>( _revealTotal ); }
@@ -307,7 +312,6 @@ namespace sw
         void stepReveal( GameSeconds deltaTime );
         /** @brief Check 노드의 주사위 판정입니다. 성공한 판정과 다시 굴릴 수 없는 실패는 앞 결과를 그대로 씁니다. */
         bool rollCheck( const DialogueAssetNode& node );
-        bool isWaiting() const { return _state == DialogueRunnerState::ShowingDialogue || _state == DialogueRunnerState::WaitingForChoice; }
         /** @brief 지금 노드가 Statement 이면 그 노드, 아니면 nullptr 입니다. */
         const DialogueAssetNode* findCurrentStatement() const;
         /** @brief 노드를 지나 다음 노드의 id 입니다. 노드가 그새 사라졌거나 다음이 없으면 비어 있습니다. */
@@ -347,11 +351,11 @@ namespace sw
         PROPERTY( Transient )
         string _currentText;
         PROPERTY( Transient )
-        vector<string>                           _listCurrentChoice;
-        DelegateSlot<OnDialogueLineDelegate>     _onLine;
-        DelegateSlot<OnDialogueChoicesDelegate>  _onChoices;
-        DelegateSlot<OnDialogueEventDelegate>    _onEvent;
-        DelegateSlot<OnDialogueFinishedDelegate> _onFinished;
+        vector<string>                          _listCurrentChoice;
+        DelegateSlot<OnDialogueLineDelegate>    _onLine;
+        DelegateSlot<OnDialogueChoicesDelegate> _onChoices;
+        DelegateSlot<OnDialogueEventDelegate>   _onEvent;
+        DelegateSlot<DialogueFinishedDelegate>  _onFinished;
         PROPERTY( CustomState )
         DeferredStateRestore _restore; ///< 그래프를 열기 전에 받은 복원 바이트
         PROPERTY( RuntimeState )

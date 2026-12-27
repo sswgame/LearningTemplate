@@ -24,7 +24,7 @@ namespace sw
 
     /**
      * @struct BehaviorTreeNames
-     * @brief 노드 종류 · 중단 규칙의 이름 읽기입니다(종류 분류는 `BehaviorTree::getShape`). 이름은 열거형의 리플렉션(`ENUM()`)이 정본이고, 이름 쓰기는 getEnumName 이다.
+     * @brief 노드 종류 · 중단 규칙의 이름 읽기입니다(종류 분류는 `BehaviorTree::getCategory`). 이름은 열거형의 리플렉션(`ENUM()`)이 정본이고, 이름 쓰기는 getEnumName 이다.
      */
     struct SW_GAME_API BehaviorTreeNames
     {
@@ -36,10 +36,7 @@ namespace sw
         /** @brief 중첩 깊이 상한입니다. 손으로 쓴 트리가 이보다 깊을 일이 없다 - 깨진 파일이 스택을 먹지 않게 한다(편집기도 이 깊이까지만 더한다). */
         static constexpr ReadLimits kDepthLimits = ReadLimits::depthOnly( 32 );
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @struct BehaviorTreeXML
      * @brief 노드 원소 하나의 칸 읽기 · 쓰기입니다. 런타임 로더와 에디터 모델이 함께 쓴다(같은 형식을 두 곳이 손으로 읽지 않는다).
@@ -56,10 +53,7 @@ namespace sw
         /** @brief 작업 노드의 동작을 @p task 로 바꿉니다. 칸은 그 동작의 기본값이 됩니다. 등록되지 않은 이름이면 칸이 비어 있습니다. */
         static void selectTask( BehaviorTreeNodeData& inoutData, string_view task );
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class BehaviorTreeAsset
      * @brief 행동 트리 하나를 담은 데이터 파일입니다(언리얼 Behavior Tree 에셋에 해당). 원소 이름이 노드 종류이고 중첩이 트리의 부모 자식입니다.
@@ -104,7 +98,7 @@ namespace sw
             { kExtension, AssetSuffixRole::Plain },
         };
         /** @brief 이 에셋 종류입니다(등록은 `BehaviorTreeAsset.cpp` 의 공유 캐시 줄). 타입 있는 참조 `AssetRef<BehaviorTreeAsset>` 가 접미사로 가른다. */
-        static constexpr AssetTypeDef kAssetType{ kDataKind, kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} };
+        static constexpr AssetTypeDesc kAssetType{ kDataKind, kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} };
 
         BehaviorTreeAsset();
 

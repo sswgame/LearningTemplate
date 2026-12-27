@@ -9,11 +9,12 @@ namespace sw::config
     // -------------------------------------------------------------------------
     inline constexpr const utf8* kDirConfig       = "@SW_DIR_CONFIG@";        ///< 호스트 설정 폴더(프로젝트 루트 기준)
     inline constexpr const utf8* kDirConfigEditor = "@SW_DIR_CONFIG_EDITOR@"; ///< 사람이 쓰는 에디터 설정 폴더
+    inline constexpr const utf8* kDirAutomation   = "@SW_DIR_AUTOMATION@";    ///< 자동화 산출물 폴더 이름(`ProcessRoots::_output` 아래)
     inline constexpr const utf8* kDirBuild        = "@SW_DIR_BUILD@";         ///< 소스 트리에서 아래 두 폴더의 부모(프로젝트 루트 기준)
-    inline constexpr const utf8* kDirDerivedDataName = "@SW_DIR_DERIVED_DATA_NAME@"; ///< 파생물 폴더 이름(`ProcessRoots::_derivedData`)
-    inline constexpr const utf8* kDirLocalStateName  = "@SW_DIR_LOCAL_STATE_NAME@";  ///< 프로젝트 상태 폴더 이름(`ProcessRoots::_localState`)
-    inline constexpr const utf8* kDirEditorState  = "@SW_DIR_EDITOR_STATE@";  ///< 에디터 상태 폴더 이름(`ProcessRoots::_localState` 아래)
-    inline constexpr const utf8* kDirLocalStateEditor = "@SW_DIR_LOCAL_STATE_EDITOR@"; ///< 사용자에게 보이는 글에 쓰는 상대 경로(`build/LocalState/Editor`)
+    inline constexpr const utf8* kDirCacheName = "@SW_DIR_CACHE_NAME@"; ///< 파생물 폴더 이름(`ProcessRoots::_cache`)
+    inline constexpr const utf8* kDirStateName  = "@SW_DIR_STATE_NAME@";  ///< 프로젝트 상태 폴더 이름(`ProcessRoots::_state`)
+    inline constexpr const utf8* kDirEditorState  = "@SW_DIR_EDITOR_STATE@";  ///< 에디터 상태 폴더 이름(`ProcessRoots::_state` 아래)
+    inline constexpr const utf8* kDirStateEditor = "@SW_DIR_STATE_EDITOR@"; ///< 사용자에게 보이는 글에 쓰는 상대 경로(`build/State/Editor`)
     inline constexpr const utf8* kDirConfigEnv    = "@SW_DIR_CONFIG_ENV@";
 
     // -------------------------------------------------------------------------
@@ -35,14 +36,10 @@ namespace sw::config
     inline constexpr const utf8* kDirRuntimePlatformConfig = "@SW_DIR_RUNTIME_PLATFORM_CONFIG@";
     /** @brief 전용 서버 운영 설정(`ServerConfig`) 폴더입니다 — 게임마다 `<게임>.json`(`GameSelection::getServerConfigPath`). 파일이 없을 수 있다(서버가 없는 게임). */
     inline constexpr const utf8* kDirRuntimeServerPreset = "@SW_DIR_RUNTIME_SERVER_PRESET@";
-    /** @brief Shipping 이 구운 게임 이름입니다. Dev 는 비어 있다 — 실행할 때 고른다(`GameSelection`). 그래서 Dev 에서 활성 게임을 바꿔도 이 헤더가 바뀌지 않는다. */
-    inline constexpr const utf8* kShippingGameName = "@SW_SHIPPING_GAME_NAME@";
+    /** @brief 게임 이름입니다(게임은 하나다). 설정 프리셋 · 배포본의 사용자 데이터 폴더 이름이 된다. */
+    inline constexpr const utf8* kGameName = "@SW_GAME_NAME@";
     /** @brief 모듈 빌드 성공 스탬프(Dev, `Bin/Modules/<이 이름>`)입니다. 빌드가 동적 모듈을 모두 링크한 뒤에만 다시 쓴다(`sw_add_module_build_stamp`, `ModuleHotReloadManager`). */
     inline constexpr const utf8* kFileModuleBuildMarker = "@SW_FILE_MODULE_BUILD_MARKER@";
-    /**
-     * @brief 모듈 표(`Bin/<이 이름>`)입니다. 소스 트리 루트 · 활성 게임 · 모듈 적재 순서를 담는다. configure 가 쓰고 패키지는 베끼지 않는다(`ProcessRoots` · `ModuleCatalog`).
-     */
-    inline constexpr const utf8* kFileModuleTable = "@SW_FILE_MODULE_TABLE@";
 
     // -------------------------------------------------------------------------
     // 4) 리플렉션 생성 파일
@@ -66,4 +63,6 @@ namespace sw::config
     // -------------------------------------------------------------------------
     inline constexpr const utf8* kTargetEditorModule = "@SW_TARGET_EDITOR_MODULE@";
     inline constexpr const utf8* kTargetGameModule   = "@SW_TARGET_GAME_MODULE@";
+    /** @brief 동적 모듈을 모두 지은 뒤 성공 스탬프(`kFileModuleBuildMarker`)를 쓰는 빌드 대상입니다(`sw_add_module_build_stamp`). */
+    inline constexpr const utf8* kTargetModuleBuildMarker = "@SW_TARGET_MODULE_BUILD_MARKER@";
 }

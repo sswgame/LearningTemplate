@@ -25,10 +25,7 @@ namespace sw
             static constexpr uint32 kMaxPassesPerTick = 64;
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     UIAnimationPlayer::UIAnimationPlayer( WidgetTree& tree )
         : _listAnimation{}
         , _listActive{}
@@ -389,7 +386,7 @@ namespace sw
                 const bool    bRising  = before < limit && after >= limit;
                 const bool    bFalling = before > limit && after <= limit;
                 const bool    bCrossed = ( curveEvent._crossing == UICurveCrossing::Rising && bRising ) || ( curveEvent._crossing == UICurveCrossing::Falling && bFalling ) ||
-                                      ( curveEvent._crossing == UICurveCrossing::Either && ( bRising || bFalling ) );
+                                         ( curveEvent._crossing == UICurveCrossing::Either && ( bRising || bFalling ) );
                 if ( bCrossed == false )
                     continue;
                 const float32 crossedTime = previousTime + ( time - previousTime ) * ( ( limit - before ) / ( after - before ) ); // 지났으면 after != before 다
@@ -451,7 +448,7 @@ namespace sw
             const UIAnimationKey& previous = listKey[index - 1];
             const float32         span     = next._time - previous._time;
             const float32         progress = span > 0.0f ? ( time - previous._time ) / span : 1.0f;
-            const float32         weight   = track._property._kind == UIAnimatedValueKind::Float ? evaluateUICurve( next._curve, progress ) : progress;
+            const float32         weight   = track._property._kind == UIAnimatedValueKind::Float ? UIAnimatedProperty::evaluateCurve( next._curve, progress ) : progress;
             return UIAnimatedValue::blend( track._listValue[index - 1], track._listValue[index], weight, track._property._componentCount );
         }
         return track._listValue.back();

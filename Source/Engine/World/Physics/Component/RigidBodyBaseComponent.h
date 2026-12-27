@@ -28,7 +28,7 @@ namespace sw
     class RigidBodyBaseComponent;
     class SpinLock;
     class StateIO;
-    struct FormatDesc;
+    struct StateFormatDesc;
     template <typename TDimension>
     struct PhysicsBodyPage;
 
@@ -81,9 +81,9 @@ namespace sw
         /** @brief 동적 바디면 선속도 · 각속도를 0 으로 줍니다(정적 · 키네마틱은 트랜스폼이 운동이다). */
         void resetMotion();
         /** @brief 움직이는 동적 바디의 선속도 · 각속도를 머리 @p format 으로 싣고 읽습니다. 멈춘 바디 · 정적 · 키네마틱은 쓰는 것이 없다. */
-        void serializeState( StateIO& io, const FormatDesc& format );
+        void serializeState( StateIO& io, const StateFormatDesc& format );
         /** @brief 동적 바디면 선속도 · 각속도를 접습니다. 키네마틱 속도는 자세 열에서 백엔드가 낸 잡음이라 접으면 키 복원 뒤 재생이 갈린다. */
-        void foldStateHash( Hasher& inoutBuilder ) const;
+        void hashCombineState( Hasher& inoutBuilder ) const;
         /** @brief 지금 속성과 자세의 바디 서술자입니다. @p layer 는 `_layer` 를 푼 번호다(`ScenePhysicsSubsystem::resolveLayer`). */
         PhysicsBodyDesc<TDimension> makeBodyDesc( span<const ShapeDesc> listShape, uint8 layer, const Vector& position, const Rotation& rotation, const float3& scale ) const;
 
@@ -95,8 +95,8 @@ namespace sw
         Scene* beginFrame( ScenePhysicsSubsystem& physics, span<const ShapeDesc> listShape );
         /**
          * @brief 쌓인 명령(속도 설정 · 충격량 · 깨우기)을 바디에 주고 명령 칸을 비웁니다. @p bKeepAwake 면 깨운다(잠든 바디는 힘을 받지 않는다).
-         * @details 먼저 오브젝트 배속(`GameObject::computeTimeScale`)을 바디에 옮긴다: 속도 · 충격량은 배속만큼, 힘 · 중력은 제곱만큼이면 같은 궤적을 느리게(빠르게)
-         *          간다. 0 이면 속도를 쥐고 키네마틱으로 세우며 명령은 쌓아 둔다(풀리면 한꺼번에 받는다).
+         * @details 먼저 오브젝트의 느린 배속(`GameObject::computePhysicsTimeScale`)을 바디에 옮긴다: 속도 · 충격량은 배속만큼, 힘 · 중력은 제곱만큼이면 같은 궤적을 느리게
+         *          간다(빠른 배속은 그 바디의 스텝 수가 낸다). 0 이면 속도를 쥐고 키네마틱으로 세우며 명령은 쌓아 둔다(풀리면 한꺼번에 받는다).
          */
         void applyPendingCommand( Scene& scene, bool bKeepAwake );
         /** @brief 스텝 앞입니다. 키네마틱이면 이번 스텝 목표로 옮기고 nullptr 를, 동적 바디면 힘을 줄 씬(`pushDynamic`)을 돌려줍니다. */
@@ -106,9 +106,15 @@ namespace sw
         /** @brief 물리 프레임 끝입니다. 힘 · 토크를 비우고, 동적 바디면 보간한 자세를 트랜스폼에 쓰게 넣습니다(`ScenePhysicsSubsystem::queuePoseWrite`). */
         void endFrame( const FixedStepContext& context );
         /** @brief 월드 원점 이동만 있었으면 보간하는 두 자세 · 키네마틱 목표 · 읽어 둔 월드 자리를 @p delta 만큼 옮깁니다. 바디는 물리 씬이 옮긴다(`ScenePhysicsSubsystem::onWorldOriginShifted`). */
-        void shiftOrigin( const float3& delta );
+        void applyWorldOffset( const float3& delta );
         /** @brief 키에서 되돌린 바디 자세 · 속도로 강체 칸과 키네마틱 출발 자세를 맞춥니다. 트랜스폼에서 다시 지은 바디는 이미 옮긴 목표에서 출발해 첫 스텝이 기록과 갈렸다. */
         void restoreFromBody( const Scene& scene );
+        /**
+         * @brief 보간하는 앞 · 마지막 스텝 자세와 "마지막 스텝에 깨어 있었다" · "멈춘 자세를 썼다" 를 리플레이 키에 싣고 되읽습니다(`PhysicsComponent::serializeStepState`).
+         * @details 바디가 없거나 정적이거나, 잠들어 멈춘 자세를 이미 쓴 바디는 싣지 않는다(`restoreFromBody` 가 세운 그대로다). 되읽기도 바디가 선 뒤에만 한다.
+         *          씬이 시뮬레이션 상태를 뜨지 못하는 차원(2D)은 싣지 않는다 — 바디가 트랜스폼에서 다시 서므로 스텝 자세만 되돌리면 바디와 어긋난다.
+         */
+        void serializeStepState( StateIO& io );
         /** @brief 바디를 놓습니다. 몇 번 불려도 됩니다. */
         void releaseBody( ScenePhysicsSubsystem& physics );
 
@@ -153,10 +159,7 @@ namespace sw
     // 정의는 RigidBodyBaseComponent.cpp 한 곳에서 인스턴스화해 내보낸다(컴포넌트의 인라인 창구를 다른 모듈도 부른다, `PhysicsBodyDesc` 와 같은 꼴).
     extern template class SW_API_EXTERN_TEMPLATE RigidBodyMotion<PhysicsDimension3D>;
     extern template class SW_API_EXTERN_TEMPLATE RigidBodyMotion<PhysicsDimension2D>;
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class RigidBodyBaseComponent
      * @brief 3D(`RigidBodyComponent`) · 2D(`RigidBody2DComponent`) 강체의 공통 속성입니다. 셰이프 목록과 힘 · 속도 API 는 차원 형식이라 각 컴포넌트에 있습니다.
@@ -182,7 +185,7 @@ namespace sw
         ~RigidBodyBaseComponent() override = default;
 
         /** @brief 인스펙터가 `_bNotifyContactStay` 를 바꾸면 유지 듣기를 다시 겁니다. */
-        void onPropertyChanged( hashed_string propertyName ) override;
+        void onPropertyChanged( PropertyName propertyName ) override;
 
         PhysicsBodyType getBodyType() const { return _bodyType; }
         /** @brief 바디 종류를 바꿉니다. 시작했으면 다음 물리 프레임에 바디에도 듭니다. */
@@ -193,7 +196,7 @@ namespace sw
         void                 setLayer( const hashed_string& layer );
         const hashed_string& getMaterial() const { return _material; }
         void                 setMaterial( const hashed_string& material );
-        /** @brief 무기 판정이 이 바디를 맞혔을 때의 히트 존(이름 · 피해 배율)입니다(`CharacterRayHit::resolveHitZone`). */
+        /** @brief 무기 판정이 이 바디를 맞혔을 때의 히트 존(이름 · 피해 배율)입니다(`CharacterHitResult::resolveHitZone`). */
         const PhysicsHitZoneDef& getHitZone() const { return _hitZone; }
         void                     setHitZone( const PhysicsHitZoneDef& hitZone ) { _hitZone = hitZone; }
         float32                  getMass() const { return _mass; }

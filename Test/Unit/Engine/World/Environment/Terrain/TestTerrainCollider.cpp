@@ -70,7 +70,7 @@ SW_TEST_CASE( TerrainColliderTest, HeightEditKeepsContact )
 
     const float3 origin = pTerrain->getHeightfield().getOrigin();
     float32      groundHeight{ 0.0f };
-    SW_REQUIRE_TRUE( pTerrain->findHeightAt( origin._x + 8.0f, origin._z + 8.0f, groundHeight ) );
+    SW_REQUIRE_TRUE( pTerrain->tryGetHeightAt( origin._x + 8.0f, origin._z + 8.0f, groundHeight ) );
     RigidBodyComponent* pCrate =
         test::PhysicsTestBodies::addBox( manager, "Crate", float3{ origin._x + 8.0f, groundHeight + 0.45f, origin._z + 8.0f }, float3{ 0.4f, 0.4f, 0.4f }, PhysicsBodyType::Dynamic );
     SW_REQUIRE_NOT_NULL( pCrate );

@@ -95,6 +95,7 @@ namespace sw
         , _mapBucket{}
         , _mapHandleBound{}
         , _listOversizedHandle{}
+        , _mapOversizedIndex{}
     {
         // 1 이하 셀(0.5 m 격자)도 그대로 쓴다 — 예전에는 1 이하를 말없이 기본값(64)으로 바꿔, 작은 셀을 준 쪽(관심 격자)이 64 배 넓은 셀을 받았다.
         // 양수 · 유한이 아닌 값만 설정 결함이다(셀 좌표가 무한대 · NaN 이 된다).
@@ -122,6 +123,7 @@ namespace sw
         if ( range.getCellCount() > kMaxHandleCellCount )
         {
             // 흩뿌리지 않는다. 이유는 `kMaxHandleCellCount` 참고. 질의가 이 목록을 함께 본다.
+            _mapOversizedIndex[handle] = static_cast<uint32>( _listOversizedHandle.size() );
             _listOversizedHandle.push_back( CellEntry{ handle, bounds } );
             return;
         }
@@ -136,9 +138,9 @@ namespace sw
     {
         if ( range.getCellCount() > kMaxHandleCellCount )
         {
-            CellEntry* const pEntry = VectorUtil::findBy<&CellEntry::_handle>( _listOversizedHandle, handle );
-            if ( pEntry != nullptr )
-                pEntry->_bounds = bounds;
+            const auto indexIt = _mapOversizedIndex.find( handle );
+            if ( indexIt != _mapOversizedIndex.end() )
+                _listOversizedHandle[indexIt->second]._bounds = bounds;
             return;
         }
         range.forEachCell( [this, handle, &bounds]( int32 cellX, int32 cellY )
@@ -186,7 +188,14 @@ namespace sw
         const CellRange range = CellRange::fromBounds( bounds._min._x, bounds._min._y, bounds._max._x, bounds._max._y, _cellSize );
         if ( range.getCellCount() > kMaxHandleCellCount )
         {
-            SpatialHashGrid2DInternal::removeEntry( _listOversizedHandle, handle );
+            const auto indexIt = _mapOversizedIndex.find( handle );
+            if ( indexIt == _mapOversizedIndex.end() )
+                return;
+            const uint32 index = indexIt->second;
+            _mapOversizedIndex.erase( indexIt );
+            VectorUtil::removeAtSwap( _listOversizedHandle, index );
+            if ( index < _listOversizedHandle.size() ) // 끝에서 옮겨 온 핸들의 자리를 고친다
+                _mapOversizedIndex[_listOversizedHandle[index]._handle] = index;
             return;
         }
 
@@ -208,6 +217,7 @@ namespace sw
         _mapBucket.clear();
         _mapHandleBound.clear();
         _listOversizedHandle.clear();
+        _mapOversizedIndex.clear();
     }
 
     void SpatialHashGrid2D::queryAABB( float32 minX, float32 minY, float32 maxX, float32 maxY, vector<SlotHandle>& outListHandle ) const
@@ -223,6 +233,9 @@ namespace sw
     void SpatialHashGrid2D::queryCircle( float32 centerX, float32 centerY, float32 radius, vector<SlotHandle>& outListHandle ) const
     {
         outListHandle.clear();
+        // 0 이하(와 NaN) 반지름은 빈 결과다. 제곱하면 음수가 양수 반지름처럼 걸리고, 형제 `BVHTree3D::querySphere` 도 0 이하면 비운다.
+        if ( ( radius > 0.0f ) == false )
+            return;
 
         const float32 radiusSq = radius * radius;
         const float2  center{ centerX, centerY };
@@ -246,7 +259,7 @@ namespace sw
         if ( dir.getLengthSquared() <= MathUtil::kEpsilon || maxDist <= 0.0f )
             return;
 
-        dir                      = dir.normalize();
+        dir                      = dir.normalized();
         const float32 directionX = dir._x;
         const float32 directionY = dir._y;
 
@@ -280,19 +293,15 @@ namespace sw
 
         // 걸음 수를 `kMaxQueryCellCount` 로 막는 이유는 형제 둘이 셀 수를 막는 이유와 같다. 상한에 닿으면
         // 형제들처럼 등록된 핸들 전부를 좁힌다. 걷다 멈추기만 하면 먼 핸들이 결과에서 조용히 빠진다.
-        float32 currentT  = 0.0f;
-        int64   stepCount = 0;
+        float32 currentT        = 0.0f;
+        int64   stepCount       = 0;
+        bool    bScanAllHandles = false;
 
         while ( currentT <= maxDist )
         {
             if ( stepCount++ >= kMaxQueryCellCount )
             {
-                outListHandle.clear();
-                for ( const auto& pair : _mapHandleBound )
-                {
-                    if ( doesRayHitBounds( startX, startY, directionX, directionY, maxDist, pair.second ) )
-                        outListHandle.push_back( pair.first );
-                }
+                bScanAllHandles = true;
                 break;
             }
 
@@ -310,11 +319,15 @@ namespace sw
                 }
             }
 
-            // 셀 번호가 int32 끝에 닿았으면 더 나아갈 수 없다. 증감 자체가 넘침이다.
+            // 셀 번호가 int32 끝에 닿았으면 더 나아갈 수 없다. 증감 자체가 넘침이다. 끝 셀에는 그 너머 좌표가 모두 접혀 있고
+            // 광선은 다른 축으로 더 가므로, 걸음 상한처럼 전부 좁힌다(멈추기만 하면 끝 셀 줄의 핸들이 빠진다).
             const bool bCellIndexOverflow = ( stepX > 0 && cellX == MathUtil::kMaxInt32 ) || ( stepX < 0 && cellX == MathUtil::kMinInt32 ) ||
                                             ( stepY > 0 && cellY == MathUtil::kMaxInt32 ) || ( stepY < 0 && cellY == MathUtil::kMinInt32 );
             if ( bCellIndexOverflow )
+            {
+                bScanAllHandles = true;
                 break;
+            }
 
             if ( tMaxX < tMaxY )
             {
@@ -327,6 +340,16 @@ namespace sw
                 currentT = tMaxY;
                 cellY += stepY;
                 tMaxY += tDeltaY;
+            }
+        }
+
+        if ( bScanAllHandles )
+        {
+            outListHandle.clear();
+            for ( const auto& pair : _mapHandleBound )
+            {
+                if ( doesRayHitBounds( startX, startY, directionX, directionY, maxDist, pair.second ) )
+                    outListHandle.push_back( pair.first );
             }
         }
 

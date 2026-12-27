@@ -6,6 +6,7 @@
 #include "Engine/System/Config/EngineConfig.h"
 #include "Engine/Rendering/Renderer/Frame/Packet/RenderFramePacket.h"
 #include "Engine/Rendering/Renderer/Frame/Packet/RenderFrameSettings.h"
+#include "Engine/Rendering/Renderer/Frame/View/RenderView.h"
 
 #include "Framework/ScopedGlobalVariableValue.h"
 #include "Framework/TestCaseRegistration.h"
@@ -113,6 +114,28 @@ SW_TEST_CASE( RenderFrameSettingsTest, AntiAliasingResolvesTAAWithoutTemporalPas
     SW_EXPECT_TRUE( RenderFrameSettings::capture().resolveAntiAliasing( true ) == AntiAliasingMethod::FXAA );
     SW_REQUIRE_TRUE( antiAliasingValue.set( "None" ) );
     SW_EXPECT_TRUE( RenderFrameSettings::capture().resolveAntiAliasing( false ) == AntiAliasingMethod::None );
+}
+
+/**
+ * @brief [RenderFrameSettingsTest] 컬링 고정은 절두체만 붙잡고 행렬은 따라간다. 뽑은 적이 없는 절두체는 붙잡지 않는다
+ * @details 변이: 뽑은 적을 보지 않으면 첫 기대가 지고, 행렬까지 붙잡으면 `_viewProj` 기대가 진다.
+ */
+SW_TEST_CASE( RenderFrameSettingsTest, FrozenCullingHoldsOnlyTheFrustum )
+{
+    float4x4 moved{}; // 항등에서 x 이동 — 왼쪽 평면의 w 가 달라진다
+    moved._41 = 5.0f;
+
+    RenderView view{};
+    view.setViewProjection( float4x4{}, true );
+    SW_EXPECT_EQUAL( uint8{ SW_TRUE }, view._bHasFrustum );
+    const float32 heldDistance = view._frustum._arrPlane[0]._w;
+
+    view.setViewProjection( moved, true );
+    SW_EXPECT_NEAR( 5.0f, view._viewProj._41, 1.0e-6f );
+    SW_EXPECT_NEAR( heldDistance, view._frustum._arrPlane[0]._w, 1.0e-6f );
+
+    view.setViewProjection( moved, false );
+    SW_EXPECT_TRUE( MathUtil::abs( view._frustum._arrPlane[0]._w - heldDistance ) > 1.0e-3f );
 }
 
 SW_TEST_FILE_END()

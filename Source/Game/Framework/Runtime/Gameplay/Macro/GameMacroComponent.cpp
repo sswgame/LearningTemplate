@@ -2,12 +2,14 @@
 
 #include "Game/Framework/Runtime/Gameplay/Macro/GameMacroComponent.h"
 
+#include "Core/Algorithm/VectorUtil.h"
+
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManagerResolve.inl"
 #include "Engine/World/Object/GameObject/Tick/TickContext.h"
 
 #include "Game/Framework/Runtime/Base/ContentRule/ContentRulesComponent.h"
-#include "Game/Framework/Runtime/Base/Save/StatefulComponentRegistrar.h"
+#include "Game/Framework/Runtime/Base/Save/StatefulComponentAutoRegister.h"
 #include "Game/Framework/Runtime/Gameplay/Ability/AbilitySystemComponent.h"
 #include "Game/Framework/Runtime/Gameplay/QuickSlot/QuickSlotComponent.h"
 
@@ -17,15 +19,15 @@ namespace sw
 {
     namespace
     {
-        const StatefulComponentRegistrar<GameMacroComponent> s_skillMacroStateRegistration{ "GameMacroComponent" };
+        const StatefulComponentAutoRegister<GameMacroComponent> s_skillMacroStateRegistration{ "GameMacroComponent" };
 
         /** @brief 매크로 조건 · 행동을 같은 오브젝트의 어빌리티 시스템과 퀵슬롯에 잇습니다. */
-        class GameMacroSink : public IGameMacroActionSink
+        class GameMacroSink : public IGameMacroContext
         {
         public:
-            GameMacroSink( GameObject& owner, bool bHasTarget )
+            GameMacroSink( GameObject& owner, const optional<float32>& targetDistance )
                 : _owner{ owner }
-                , _bHasTarget{ bHasTarget ? SW_TRUE : SW_FALSE }
+                , _targetDistance{ targetDistance }
             {
             }
 
@@ -49,7 +51,7 @@ namespace sw
                 return pAbility->getAttributeValue( attribute );
             }
 
-            bool hasTarget() const override { return _bHasTarget == SW_TRUE; }
+            optional<float32> getTargetDistance() const override { return _targetDistance; }
 
             bool canPerform( const QuickSlotEntry& action ) const override
             {
@@ -64,8 +66,8 @@ namespace sw
             }
 
         private:
-            GameObject& _owner;
-            uint8       _bHasTarget : 1;
+            GameObject&       _owner;
+            optional<float32> _targetDistance;
         };
     } // namespace
 
@@ -111,7 +113,7 @@ namespace sw
             _runner.stop();
             return;
         }
-        GameMacroSink sink{ getOwner(), _bHasTarget == SW_TRUE };
+        GameMacroSink sink{ getOwner(), _bHasTarget == SW_TRUE ? optional<float32>{ _targetDistance } : nullopt };
         _runner.advance( GameSeconds{ _pendingSeconds }, *pMacro, _policy, sink );
     }
 
@@ -123,12 +125,7 @@ namespace sw
 
     const GameMacro* GameMacroComponent::findMacro( const hashed_string& name ) const
     {
-        for ( const GameMacro& macro : _listMacro )
-        {
-            if ( macro._name == name )
-                return &macro;
-        }
-        return nullptr;
+        return VectorUtil::findBy<&GameMacro::_name>( _listMacro, name );
     }
 
     bool GameMacroComponent::run( const hashed_string& name )
@@ -170,15 +167,11 @@ namespace sw
 
     GameMacro* GameMacroComponent::editMacro( const hashed_string& name )
     {
-        for ( GameMacro& macro : _listMacro )
-        {
-            if ( macro._name != name )
-                continue;
-            if ( _runner._running == name || _runner._paused == name )
-                _runner.stop();
-            return &macro;
-        }
-        return nullptr;
+        GameMacro* const pMacro = VectorUtil::findBy<&GameMacro::_name>( _listMacro, name );
+        const bool       bInUse = _runner._running == name || _runner._paused == name;
+        if ( pMacro != nullptr && bInUse )
+            _runner.stop();
+        return pMacro;
     }
 
     void GameMacroComponent::replaceAbility( const hashed_string& fromID, const hashed_string& toID )
@@ -243,7 +236,7 @@ namespace sw
     {
         constexpr float32 kHealthStep = 0.25f;
         GameMacro* const  pMacro      = editMacro( name );
-        const bool        bHasStep    = pMacro != nullptr && 0 <= index && index < static_cast<int32>( pMacro->_listStep.size() );
+        const bool        bHasStep    = pMacro != nullptr && pMacro->hasStep( index );
         if ( bHasStep == false )
             return false;
         float32&      maxRatio = pMacro->_listStep[static_cast<size_t>( index )]._maxHealthRatio;
@@ -269,7 +262,7 @@ namespace sw
         constexpr float32 kAttributeStep = 25.0f;
         constexpr float32 kMaxAttribute  = 75.0f;
         GameMacro* const  pMacro         = editMacro( name );
-        const bool        bHasStep       = pMacro != nullptr && 0 <= index && index < static_cast<int32>( pMacro->_listStep.size() );
+        const bool        bHasStep       = pMacro != nullptr && pMacro->hasStep( index );
         const bool        bCanCycle      = bHasStep && _policy._stepAttribute.empty() == false;
         if ( bCanCycle == false )
             return false;

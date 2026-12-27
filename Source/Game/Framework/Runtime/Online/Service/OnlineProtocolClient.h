@@ -33,10 +33,6 @@ namespace sw
     template <typename TMethod>
     using OnlineReplyDelegate = Delegate<void( const OnlineResult<typename TMethod::Reply>& )>;
 
-} // namespace sw
-
-namespace sw
-{
     /**
      * @class OnlineProtocolClient
      * @brief 프로토콜 표로 선 키트 클라이언트의 공통 기반입니다.

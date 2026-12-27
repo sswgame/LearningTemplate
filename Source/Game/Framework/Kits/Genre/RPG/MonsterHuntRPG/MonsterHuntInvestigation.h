@@ -35,7 +35,7 @@ namespace sw
         AlreadyFound,
         OutOfOrder, ///< 앞 순서의 단서를 먼저 찾아야 한다
         TooFar,
-        Solved ///< 계약의 조사가 이미 끝났다
+        Solved, ///< 계약의 조사가 이미 끝났다
     };
 
     /** @brief `MonsterHuntInvestigationEvent` 의 종류입니다(`MonsterHuntInvestigationEvent::Kind`). 사건별 소리 표(`EnumArray`)의 키라 리플렉션합니다. */
@@ -45,7 +45,7 @@ namespace sw
         ClueFound = 0,
         StepCompleted, ///< _stepID 단계가 끝나 다음 단계로 넘어간다
         Solved,        ///< 마지막 단계까지 끝났다
-        Count
+        Count,
     };
 
     /** @brief 조사에서 생긴 일입니다. */
@@ -56,10 +56,7 @@ namespace sw
         hashed_string _clueID{};
         Kind          _kind{ Kind::ClueFound };
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class MonsterHuntInvestigation
      * @brief 계약 하나의 조사입니다. 단서를 찾으면 일지에 `notify( "Clue", 단서 id )` 를 보내고, 단계를 끝내면 `notify( "Investigate", 단계 id )` 를 보냅니다.
@@ -110,10 +107,7 @@ namespace sw
         PROPERTY( RuntimeState, Min = 0 )
         int32 _stepIndex{ 0 };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 흥정 결과입니다. */
     ENUM()
     enum class MonsterHuntHaggleResult : uint8
@@ -121,7 +115,7 @@ namespace sw
         Accepted = 0, ///< 받아들였다(흥정 끝)
         Countered,    ///< 새 제안을 냈다(`getOffer`)
         BrokenOff,    ///< 화가 나서 흥정을 끝냈다(처음 보상만 준다)
-        Closed        ///< 이미 끝났다
+        Closed,       ///< 이미 끝났다
     };
 
     /**

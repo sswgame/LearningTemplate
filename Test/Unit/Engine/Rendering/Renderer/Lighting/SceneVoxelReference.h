@@ -25,10 +25,7 @@ namespace sw::test
         float32 _distance{ 0.0f };           ///< 광선 시작점에서 닿은 곳까지의 거리
         float3  _normal{ 0.0f, 1.0f, 0.0f }; ///< 닿은 칸의 면 노멀(들어온 면의 바깥 방향 — 축 정렬)
     };
-} // namespace sw::test
 
-namespace sw::test
-{
     /** @brief 점유 복셀 격자 하나의 CPU 기준 구현입니다. */
     struct SceneVoxelReference
     {
@@ -61,10 +58,10 @@ namespace sw::test
             , _listWord( grid.getWordCount(), 0u )
         {
         }
-        /** @brief 칠한 단어 버퍼 @p words 의 @p wordOffset 부터를 점유 비트로 듭니다. */
-        SceneVoxelReference( const SceneVoxelGrid& grid, const vector<uint32>& words, uint32 wordOffset )
+        /** @brief 칠한 단어 버퍼 @p listWord 의 @p wordOffset 부터를 점유 비트로 듭니다. */
+        SceneVoxelReference( const SceneVoxelGrid& grid, const vector<uint32>& listWord, uint32 wordOffset )
             : _grid{ grid }
-            , _listWord( words.begin() + wordOffset, words.begin() + wordOffset + grid.getWordCount() )
+            , _listWord( listWord.begin() + wordOffset, listWord.begin() + wordOffset + grid.getWordCount() )
         {
         }
 
@@ -107,12 +104,12 @@ namespace sw::test
             } );
         }
 
-        /** @brief 칠할 일 한 벌(`SceneVoxelizer::planPaint`)을 셰이더와 같은 식으로 돌려 단어 버퍼 @p inoutWords 에 칠합니다. 정점은 메시의 CPU 정점이다. */
-        static void executePlan( const SceneVoxelPaintPlan& plan, vector<uint32>& inoutWords )
+        /** @brief 칠할 일 한 벌(`SceneVoxelizer::planVoxelize`)을 셰이더와 같은 식으로 돌려 단어 버퍼 @p inoutListWord 에 칠합니다. 정점은 메시의 CPU 정점이다. */
+        static void executePlan( const SceneVoxelizePlan& plan, vector<uint32>& inoutListWord )
         {
             vector<float3> listPosition;
             vector<uint32> listIndex;
-            for ( const SceneVoxelPaintPlan::MeshSpan& span : plan._listMesh )
+            for ( const SceneVoxelizePlan::MeshSpan& span : plan._listMesh )
             {
                 for ( const MeshVertex& vertex : span._mesh->getCPUView().getVertices() )
                 {
@@ -120,10 +117,10 @@ namespace sw::test
                 }
                 listIndex.insert( listIndex.end(), span._mesh->getIndices().begin(), span._mesh->getIndices().end() );
             }
-            executeJobs( plan._listClearRow, listPosition, listIndex, inoutWords );
-            executeJobs( plan._listPaintRow, listPosition, listIndex, inoutWords );
-            executeJobs( plan._listRestoreRow, listPosition, listIndex, inoutWords );
-            executeJobs( plan._listMovingRow, listPosition, listIndex, inoutWords );
+            executeJobs( plan._listClearRow, listPosition, listIndex, inoutListWord );
+            executeJobs( plan._listPaintRow, listPosition, listIndex, inoutListWord );
+            executeJobs( plan._listRestoreRow, listPosition, listIndex, inoutListWord );
+            executeJobs( plan._listMovingRow, listPosition, listIndex, inoutListWord );
         }
 
         /**
@@ -294,7 +291,7 @@ namespace sw::test
             return job;
         }
 
-        static void executeJobs( const vector<float4>& listRow, const vector<float3>& listPosition, const vector<uint32>& listIndex, vector<uint32>& inoutWords )
+        static void executeJobs( const vector<float4>& listRow, const vector<float3>& listPosition, const vector<uint32>& listIndex, vector<uint32>& inoutListWord )
         {
             const uint32 jobCount    = readBits( listRow[0]._x );
             const uint32 threadCount = readBits( listRow[0]._y );
@@ -307,25 +304,25 @@ namespace sw::test
                     const float4& staticRow            = listRow[1u + jobIndex * SceneVoxelizer::kJobRowCount + kJobWorldRow];
                     const uint32  staticWordOffset     = readBits( staticRow._x );
                     const uint32  staticEmissionOffset = readBits( staticRow._y );
-                    forEachCell( job._clip, [&job, &inoutWords, staticWordOffset, staticEmissionOffset]( uint32 cellX, uint32 cellY, uint32 cellZ )
+                    forEachCell( job._clip, [&job, &inoutListWord, staticWordOffset, staticEmissionOffset]( uint32 cellX, uint32 cellY, uint32 cellZ )
                     {
                         const uint32 index = computeCellIndex( job._grid, cellX, cellY, cellZ );
                         const uint32 bit   = computeCellBit( index );
-                        uint32&      word  = inoutWords[job._wordOffset + computeWordIndex( index )];
-                        word               = ( word & ~bit ) | ( inoutWords[staticWordOffset + computeWordIndex( index )] & bit );
+                        uint32&      word  = inoutListWord[job._wordOffset + computeWordIndex( index )];
+                        word               = ( word & ~bit ) | ( inoutListWord[staticWordOffset + computeWordIndex( index )] & bit );
                         if ( job._emissionOffset != SceneVoxelizer::kNoEmission && staticEmissionOffset != SceneVoxelizer::kNoEmission )
-                            inoutWords[job._emissionOffset + index] = inoutWords[staticEmissionOffset + index];
+                            inoutListWord[job._emissionOffset + index] = inoutListWord[staticEmissionOffset + index];
                     } );
                     continue;
                 }
                 if ( mode == SceneVoxelizer::kJobModeClear )
                 {
-                    forEachCell( job._clip, [&job, &inoutWords]( uint32 cellX, uint32 cellY, uint32 cellZ )
+                    forEachCell( job._clip, [&job, &inoutListWord]( uint32 cellX, uint32 cellY, uint32 cellZ )
                     {
                         const uint32 index = computeCellIndex( job._grid, cellX, cellY, cellZ );
-                        inoutWords[job._wordOffset + computeWordIndex( index )] &= ~computeCellBit( index );
+                        inoutListWord[job._wordOffset + computeWordIndex( index )] &= ~computeCellBit( index );
                         if ( job._emissionOffset != SceneVoxelizer::kNoEmission )
-                            inoutWords[job._emissionOffset + index] = 0u;
+                            inoutListWord[job._emissionOffset + index] = 0u;
                     } );
                     continue;
                 }
@@ -338,7 +335,7 @@ namespace sw::test
                     {
                         arrCorner[corner] = float3::transform( listPosition[job._firstVertex + listIndex[job._firstIndex + triangle * 3u + corner]], job._world ) - job._grid._origin;
                     }
-                    paintTriangle( job, arrCorner[0], arrCorner[1], arrCorner[2], local % job._sliceCount, inoutWords );
+                    paintTriangle( job, arrCorner[0], arrCorner[1], arrCorner[2], local % job._sliceCount, inoutListWord );
                 }
             }
         }
@@ -352,7 +349,7 @@ namespace sw::test
         }
 
         /** @brief 칠하기 — 삼각형의 토막 @p slice 를 노멀의 가장 큰 축으로 투영해 켭니다(scene_voxelize.hlsl paintTriangle). */
-        static void paintTriangle( const Job& job, const float3& cornerA, const float3& cornerB, const float3& cornerC, uint32 slice, vector<uint32>& inoutWords )
+        static void paintTriangle( const Job& job, const float3& cornerA, const float3& cornerB, const float3& cornerC, uint32 slice, vector<uint32>& inoutListWord )
         {
             const AABB                box{ float3::min( cornerA, float3::min( cornerB, cornerC ) ) + job._grid._origin, float3::max( cornerA, float3::max( cornerB, cornerC ) ) + job._grid._origin };
             SceneVoxelGrid::CellRange range{};
@@ -406,15 +403,15 @@ namespace sw::test
                         // 투영의 역(scene_voxelize.hlsl fromProjectedCell) — 두 번 더 돌리면 제자리다.
                         const float3 cell  = toProjected( toProjected( float3{ columnU, columnV, layer }, axis ), axis );
                         const uint32 index = computeCellIndex( job._grid, static_cast<uint32>( cell._x ), static_cast<uint32>( cell._y ), static_cast<uint32>( cell._z ) );
-                        setBit( inoutWords, job._wordOffset, index );
+                        setBit( inoutListWord, job._wordOffset, index );
                         if ( job._emissionRank != 0u && job._emissionOffset != SceneVoxelizer::kNoEmission )
-                            inoutWords[job._emissionOffset + index] = MathUtil::max( inoutWords[job._emissionOffset + index], job._emissionRank );
+                            inoutListWord[job._emissionOffset + index] = MathUtil::max( inoutListWord[job._emissionOffset + index], job._emissionRank );
                     }
                 }
             }
         }
 
-        static void setBit( vector<uint32>& inoutWords, uint32 wordOffset, uint32 cellIndex ) { inoutWords[wordOffset + computeWordIndex( cellIndex )] |= computeCellBit( cellIndex ); }
+        static void setBit( vector<uint32>& inoutListWord, uint32 wordOffset, uint32 cellIndex ) { inoutListWord[wordOffset + computeWordIndex( cellIndex )] |= computeCellBit( cellIndex ); }
 
         template <typename Visit>
         static void forEachCell( const SceneVoxelGrid::CellRange& range, Visit&& visit )

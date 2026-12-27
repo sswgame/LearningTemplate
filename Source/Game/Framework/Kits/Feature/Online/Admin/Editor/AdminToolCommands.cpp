@@ -7,7 +7,7 @@
 #include "Editor/Common/Commands/EditorCommandInfo.h"
 #include "Editor/Common/Commands/EditorCommandSubsystem.h"
 #include "Editor/Common/Config/EditorIconGlyphTable.h"
-#include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"
+#include "Editor/Common/GUI/Panel/EditorPanelCollectionSubsystem.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 
 #include "Game/Framework/Kits/Feature/Online/Admin/Editor/AdminToolPanel.h"
@@ -18,7 +18,7 @@ namespace sw::editor
     {
         void openAdminToolPanel()
         {
-            if ( editor::getSubsystem<EditorPanelRegistrySubsystem>().setPanelOpen<AdminToolPanel>( true ) )
+            if ( editor::getSubsystem<EditorPanelCollectionSubsystem>().setPanelOpen<AdminToolPanel>( true ) )
                 SW_LOG_INFO_ID( "Admin.PanelOpened", "GM Tool panel opened" );
         }
     } // namespace

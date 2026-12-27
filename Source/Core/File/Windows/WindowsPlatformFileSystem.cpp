@@ -12,7 +12,7 @@
 #include "Core/Base/Windows/ScopedWindowsHandle.h"
 #include "Core/Container/vector.h"
 #include "Core/File/FileWriteTarget.h"
-#include "Core/File/PathText.h"
+#include "Core/File/PathUtil.h"
 #include "Core/File/PlatformFileSystem.h"
 #include "Core/File/PlatformFileUtil.h"
 #include "Core/Math/MathUtil.h"
@@ -61,8 +61,8 @@ namespace sw
              */
             static string toUTF8( const wchar_t* pWidePath )
             {
-                const std::wstring_view wide{ pWidePath };
-                wstring                 plain;
+                const wstring_view wide{ pWidePath };
+                wstring            plain;
                 if ( wide.substr( 0, 8 ) == L"\\\\?\\UNC\\" )
                 {
                     plain = L"\\\\";
@@ -202,7 +202,7 @@ namespace sw
             [[nodiscard]] static ScopedWindowsHandle openChild( const HeldFolder& parent, string_view name, const ACCESS_MASK access, const ULONG createMode, const ULONG kindFlags,
                                                                 const LinkHandling linkHandling = LinkHandling::OpenLinkItself )
             {
-                wstring    wideName    = PathText::isPlainFileName( name ) ? StringUtil::utf8ToUTF16( string( name ).c_str() ) : wstring{};
+                wstring    wideName    = PathUtil::isPlainFileName( name ) ? StringUtil::utf8ToUTF16( string( name ).c_str() ) : wstring{};
                 const bool bNameUsable = wideName.empty() == false && wideName.size() < constant::file::kMaxPathSize;
                 if ( bNameUsable == false || parent._handle == kInvalidNativeFileHandle )
                 {
@@ -268,10 +268,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     bool PlatformFileSystem::queryStatus( string_view path, FileStatus& outStatus )
     {
         const wstring wide = WindowsFileSystemInternal::toWide( path );
@@ -374,7 +371,7 @@ namespace sw
     bool PlatformFileSystem::renameChild( const HeldFolder& fromParent, string_view fromName, const HeldFolder& toParent, string_view toName, const bool bReplace )
     {
         using Internal = WindowsFileSystemInternal;
-        if ( PathText::isPlainFileName( toName ) == false || toParent._handle == kInvalidNativeFileHandle )
+        if ( PathUtil::isPlainFileName( toName ) == false || toParent._handle == kInvalidNativeFileHandle )
             return false;
         // 원본은 링크 자체를 연다(`rename(2)` 처럼 링크를 옮긴다). 새 이름은 늘 대상 폴더 핸들 + 이름이다(FILE_RENAME_INFORMATION 문서의 상대 이름 꼴) — 대상 자리를 경로 글로 다시 풀지 않는다.
         // Win32 `SetFileInformationByHandle` 은 쓰지 않는다. 그 층은 뿌리 없는 이름을 "프로세스의 현재 폴더 기준 경로" 로 풀어(FILE_RENAME_INFO 문서), 같은 폴더 안 이름 바꾸기가
@@ -391,7 +388,7 @@ namespace sw
         FILE_RENAME_INFO* pInfo = reinterpret_cast<FILE_RENAME_INFO*>( infoBytes.data() );
         pInfo->RootDirectory    = Internal::toHandle( toParent._handle );
         pInfo->FileNameLength   = static_cast<DWORD>( nameBytes );
-        std::memcpy( pInfo->FileName, wideName.c_str(), nameBytes );
+        Memory::copy( pInfo->FileName, wideName.c_str(), nameBytes );
         // 정보 종류 번호(FileRenameInformation 10 · FileRenameInformationEx 65): https://learn.microsoft.com/en-us/windows-hardware/drivers/ddi/wdm/ne-wdm-_file_information_class
         constexpr ULONG kRenameInformation   = 10;
         constexpr ULONG kRenameInformationEx = 65;
@@ -450,7 +447,7 @@ namespace sw
         return true;
     }
 
-    bool PlatformFileSystem::forEachHeldChild( const HeldFolder& folder, const ChildVisitFn visit, void* pContext )
+    bool PlatformFileSystem::forEachHeldChild( const HeldFolder& folder, const ChildVisitFunction visit, void* pContext )
     {
         return folder._handle != kInvalidNativeFileHandle && forEachChild( folder._realPath, visit, pContext ); // 나열은 이름만 쓴다 — 이름마다 연산은 `*Child*` 가 다시 연 폴더 기준으로 본다
     }
@@ -594,7 +591,7 @@ namespace sw
         { return GetTempPathW( capacity, pBuffer ); }, outResult );
     }
 
-    bool PlatformFileSystem::forEachChild( string_view folder, const ChildVisitFn visit, void* pContext )
+    bool PlatformFileSystem::forEachChild( string_view folder, const ChildVisitFunction visit, void* pContext )
     {
         wstring pattern = WindowsFileSystemInternal::toWide( folder );
         if ( pattern.empty() || visit == nullptr )

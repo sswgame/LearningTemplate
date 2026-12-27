@@ -20,7 +20,7 @@ namespace sw::editor
     {
         struct MultiplayerSessionViewModelInternal
         {
-            /** @brief `netplay.start` 의 씬 인자 머리입니다(`scene=game/…/a.scene.xml`). */
+            /** @brief `netplay.start` 의 씬 인자 머리입니다(`scene=game/…/a.scene.xml` 이나 `scene=guid:…`). */
             static constexpr string_view kSceneArgumentPrefix = "scene=";
             /** @brief `netplay.wait` 의 기본 시한(초)입니다. */
             static constexpr int32 kDefaultWaitSeconds = 60;
@@ -90,7 +90,7 @@ namespace sw::editor
                 EditorNetPlaySessionSubsystem* pSession = MultiplayerSessionViewModel::findRunningSession();
                 if ( pSession == nullptr )
                     return DevCommandFailure::make( "no multiplayer session is running" );
-                pSession->updateUntil( Duration::fromSeconds( seconds ), [&]()
+                pSession->updateUntil( Duration::fromSeconds( seconds ), [&]
                 { return pSession->getConnectedClientCount() >= clientCount; } );
                 return DevCommandReply::okOrFailureFormat( pSession->getConnectedClientCount() >= clientCount, "netplay connected clients %# of %#", pSession->getConnectedClientCount(), clientCount ); // 시한 초과
             }
@@ -129,10 +129,7 @@ namespace sw::editor
                     &MultiplayerSessionViewModelInternal::runWait );
     SW_DEV_COMMAND( NetPlayServer, "netplay.server", "netplay.server <command...>", "Send a console line (pause, step N, resume, dev commands) to the session's server",
                     &MultiplayerSessionViewModelInternal::runServer );
-} // namespace sw::editor
 
-namespace sw::editor
-{
     EditorNetPlaySessionSubsystem* MultiplayerSessionViewModel::findSession()
     {
         return editor::findSubsystem<EditorNetPlaySessionSubsystem>();

@@ -17,9 +17,9 @@ namespace sw
 {
     namespace
     {
-        struct GlobalVariableInternal : private KeyIssuer<GlobalValueStoreKey> // 칸에 바로 쓰는 열쇠는 관리자만 낸다(범위를 본 뒤 쓴다)
+        struct GlobalVariableManagerInternal : private PassKeyAccess<GlobalValueStoreKey> // 칸에 바로 쓰는 열쇠는 관리자만 낸다(범위를 본 뒤 쓴다)
         {
-            /** @brief 값 칸(`GlobalValueStorage<TBits>`, `getGlobalVariableData` 가 낸 주소)입니다. */
+            /** @brief 값 칸(`GlobalValueStorage<TBits>`, `GlobalVariableUtil::getData` 가 낸 주소)입니다. */
             template <typename TBits>
             static GlobalValueStorage<TBits>& getStorage( void* pData )
             {
@@ -34,7 +34,7 @@ namespace sw
             template <typename TBits>
             static void storeBits( void* pData, TBits bits )
             {
-                getStorage<TBits>( pData ).storeBits( issueKey(), bits );
+                getStorage<TBits>( pData ).storeBits( makeKey(), bits );
             }
 
             /**
@@ -157,7 +157,7 @@ namespace sw
         template <typename T>
         struct GlobalVariableScalarOps
         {
-            static string formatValue( const GlobalVariableInfo& info ) { return GlobalVariableInternal::formatScalar( GlobalVariableInternal::getStorage<T>( info._pData ).loadBits() ); }
+            static string formatValue( const GlobalVariableInfo& info ) { return GlobalVariableManagerInternal::formatScalar( GlobalVariableManagerInternal::getStorage<T>( info._pData ).loadBits() ); }
 
             [[nodiscard]] static bool parseValue( GlobalVariableInfo& info, string_view text )
             {
@@ -172,15 +172,15 @@ namespace sw
                     bParsed = StringUtil::parseFloat( text, value );
                 if ( bParsed == false || isOutOfRange( info, value ) )
                     return false;
-                GlobalVariableInternal::storeBits<T>( info._pData, value );
+                GlobalVariableManagerInternal::storeBits<T>( info._pData, value );
                 return true;
             }
 
             [[nodiscard]] static bool isAtDefault( const GlobalVariableInfo& info )
             {
                 if ( std::holds_alternative<T>( info._defaultValue ) == false )
-                    return GlobalVariableInternal::isAtDefaultByText( info );
-                return GlobalVariableInternal::getStorage<T>( info._pData ).loadBits() == std::get<T>( info._defaultValue );
+                    return GlobalVariableManagerInternal::isAtDefaultByText( info );
+                return GlobalVariableManagerInternal::getStorage<T>( info._pData ).loadBits() == std::get<T>( info._defaultValue );
             }
 
             /** @brief 수 변수의 값 @p value 가 선언한 범위(`GlobalVariableInfo::_range`) 밖이면 true 입니다. bool 은 범위가 없다. */
@@ -195,7 +195,7 @@ namespace sw
             static void writeDefault( GlobalVariableInfo& info )
             {
                 if ( std::holds_alternative<T>( info._defaultValue ) )
-                    GlobalVariableInternal::storeBits<T>( info._pData, std::get<T>( info._defaultValue ) );
+                    GlobalVariableManagerInternal::storeBits<T>( info._pData, std::get<T>( info._defaultValue ) );
             }
 
             static void addCommandLineArgument( CommandLine& commandLine, const GlobalVariableInfo& info )
@@ -215,7 +215,7 @@ namespace sw
                                      info._range._maxValue, formatValue( info ).c_str() );
                     return false;
                 }
-                GlobalVariableInternal::storeBits<T>( info._pData, value );
+                GlobalVariableManagerInternal::storeBits<T>( info._pData, value );
                 return true;
             }
         };
@@ -279,7 +279,7 @@ namespace sw
                     return GlobalVariableStringOps::parseValue( info, text );
                 // 기준을 정하기 전에는 상대 경로를 풀 곳이 없어 엄격한 절대 경로만 받는다(`tryMake` 가 상대 경로를 거절한다). 두 길 모두 뿌리 위로 나가는
                 // `..`(`/..` · `C:/../x`)는 빈 값이라 결과 검사는 아래 하나다.
-                const optional<AbsolutePath>& baseFolder = GlobalVariableInternal::s_pathBaseFolder;
+                const optional<AbsolutePath>& baseFolder = GlobalVariableManagerInternal::s_pathBaseFolder;
                 const optional<AbsolutePath>  resolved   = baseFolder.has_value() ? AbsolutePath::tryResolve( text, *baseFolder ) : AbsolutePath::tryMake( text );
                 if ( resolved.has_value() == false )
                     return false;
@@ -321,19 +321,19 @@ namespace sw
          */
         struct GlobalVariableEnumOps
         {
-            static string formatValue( const GlobalVariableInfo& info ) { return GlobalVariableInternal::formatScalar( GlobalVariableInternal::readEnumValue( info._pData, info._typeSize ) ); }
+            static string formatValue( const GlobalVariableInfo& info ) { return GlobalVariableManagerInternal::formatScalar( GlobalVariableManagerInternal::readEnumValue( info._pData, info._typeSize ) ); }
 
             [[nodiscard]] static bool parseValue( GlobalVariableInfo& info, string_view text )
             {
                 const optional<int64> value = info.tryParseEnumValue( text );
-                return value.has_value() && GlobalVariableInternal::writeEnumValue( info._pData, info._typeSize, *value );
+                return value.has_value() && GlobalVariableManagerInternal::writeEnumValue( info._pData, info._typeSize, *value );
             }
 
             [[nodiscard]] static bool isAtDefault( const GlobalVariableInfo& info )
             {
                 if ( std::holds_alternative<int32>( info._defaultValue ) == false )
-                    return GlobalVariableInternal::isAtDefaultByText( info );
-                return GlobalVariableInternal::readEnumValue( info._pData, info._typeSize ) == std::get<int32>( info._defaultValue );
+                    return GlobalVariableManagerInternal::isAtDefaultByText( info );
+                return GlobalVariableManagerInternal::readEnumValue( info._pData, info._typeSize ) == std::get<int32>( info._defaultValue );
             }
 
             /** @brief 숫자 @p value 를 씁니다(`setValue<int32>` · 사용자 설정의 선택지 순번). 글과 같이 열거자 이름표를 건 뒤에는 열거자인 값만 받는다. */
@@ -342,7 +342,7 @@ namespace sw
                 StringBuilder<constant::buffer::kMax32> text;
                 text.append( value );
                 const optional<int64> checked = info.tryParseEnumValue( text.view() );
-                return checked.has_value() && GlobalVariableInternal::writeEnumValue( info._pData, info._typeSize, *checked );
+                return checked.has_value() && GlobalVariableManagerInternal::writeEnumValue( info._pData, info._typeSize, *checked );
             }
 
             static void writeDefault( GlobalVariableInfo& info )
@@ -350,7 +350,7 @@ namespace sw
                 if ( std::holds_alternative<int32>( info._defaultValue ) )
                 {
                     // 기본값은 선언(코드)이 준 열거자라 칸에 늘 담긴다
-                    [[maybe_unused]] const bool bWritten = GlobalVariableInternal::writeEnumValue( info._pData, info._typeSize, std::get<int32>( info._defaultValue ) );
+                    [[maybe_unused]] const bool bWritten = GlobalVariableManagerInternal::writeEnumValue( info._pData, info._typeSize, std::get<int32>( info._defaultValue ) );
                     SW_ASSERT( bWritten );
                 }
             }
@@ -385,10 +385,10 @@ namespace sw
             };
         }
 
-        /** @brief 타입 처리 테이블입니다. 행 수 · 순서가 `GlobalVariableType` 과 어긋나면 컴파일되지 않는다(`makeKeyedEnumTable`). */
+        /** @brief 타입 처리 테이블입니다. 행 수 · 순서가 `GlobalVariableType` 과 어긋나면 컴파일되지 않는다(`EnumArray::makeKeyed`). */
         struct GlobalVariableTypeTable
         {
-            static constexpr EnumArray<GlobalVariableType, GlobalVariableTypeOps> kArrRow = makeKeyedEnumTable<GlobalVariableType, GlobalVariableTypeOps>( {
+            static constexpr EnumArray<GlobalVariableType, GlobalVariableTypeOps> kArrRow = EnumArray<GlobalVariableType, GlobalVariableTypeOps>::makeKeyed( {
                 makeGlobalVariableTypeRow<GlobalVariableScalarOps<bool>>( GlobalVariableType::Boolean, "Bool" ),
                 makeGlobalVariableTypeRow<GlobalVariableScalarOps<int32>>( GlobalVariableType::Int32, "Int32" ),
                 makeGlobalVariableTypeRow<GlobalVariableScalarOps<float32>>( GlobalVariableType::Float, "Float" ),
@@ -404,10 +404,7 @@ namespace sw
             static const GlobalVariableTypeOps& getRow( GlobalVariableType type ) { return kArrRow[type]; }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     // ============================================================================
     // GlobalVariableInfo 구현부
     // ============================================================================
@@ -419,20 +416,20 @@ namespace sw
             return T{};
         if constexpr ( std::is_same_v<T, bool> )
         {
-            return _type == GlobalVariableType::Boolean ? GlobalVariableInternal::getStorage<bool>( _pData ).loadBits() : false;
+            return _type == GlobalVariableType::Boolean ? GlobalVariableManagerInternal::getStorage<bool>( _pData ).loadBits() : false;
         }
         else if constexpr ( std::is_same_v<T, int32> )
         {
             if ( _type == GlobalVariableType::Int32 )
-                return GlobalVariableInternal::getStorage<int32>( _pData ).loadBits();
+                return GlobalVariableManagerInternal::getStorage<int32>( _pData ).loadBits();
             if ( _type == GlobalVariableType::Enum )
-                return static_cast<int32>( GlobalVariableInternal::readEnumValue( _pData, _typeSize ) ); // int32 를 넘는 8 바이트 열거자는 `getEnumValue` 로 읽는다
+                return static_cast<int32>( GlobalVariableManagerInternal::readEnumValue( _pData, _typeSize ) ); // int32 를 넘는 8 바이트 열거자는 `getEnumValue` 로 읽는다
             return 0;
         }
         else
         {
             static_assert( std::is_same_v<T, float32>, "getValue takes bool, int32 or float32 (text goes through getValueAsString)" );
-            return _type == GlobalVariableType::Float ? GlobalVariableInternal::getStorage<float32>( _pData ).loadBits() : 0.0f;
+            return _type == GlobalVariableType::Float ? GlobalVariableManagerInternal::getStorage<float32>( _pData ).loadBits() : 0.0f;
         }
     }
     template SW_API bool    GlobalVariableInfo::getValue<bool>() const;
@@ -443,7 +440,7 @@ namespace sw
     {
         if ( _pData == nullptr || _type != GlobalVariableType::Enum )
             return 0;
-        return GlobalVariableInternal::readEnumValue( _pData, _typeSize );
+        return GlobalVariableManagerInternal::readEnumValue( _pData, _typeSize );
     }
 
     optional<int64> GlobalVariableInfo::tryParseEnumValue( string_view text ) const
@@ -487,14 +484,14 @@ namespace sw
             if constexpr ( std::is_same_v<std::decay_t<decltype( value )>, string> )
                 return value;
             else
-                return GlobalVariableInternal::formatScalar( value );
+                return GlobalVariableManagerInternal::formatScalar( value );
         },
             _defaultValue );
     }
 
     const utf8* GlobalVariableInfo::getTypeName() const
     {
-        // enum 타입 이름은 enum 변수에만 있다(`GlobalVariableRegistrar` 가 다른 타입에는 비워 둔다).
+        // enum 타입 이름은 enum 변수에만 있다(`GlobalVariableAutoRegister` 가 다른 타입에는 비워 둔다).
         if ( _enumType.empty() == false )
             return _enumType.c_str();
         return GlobalVariableTypeTable::getRow( _type )._pName;
@@ -509,12 +506,12 @@ namespace sw
         {
             if ( _type != GlobalVariableType::Boolean )
                 return false;
-            GlobalVariableInternal::storeBits<bool>( _pData, assignedValue );
+            GlobalVariableManagerInternal::storeBits<bool>( _pData, assignedValue );
         }
         else if constexpr ( std::is_same_v<T, int32> )
         {
             if ( _type == GlobalVariableType::Int32 && GlobalVariableScalarOps<int32>::isOutOfRange( *this, assignedValue ) == false )
-                GlobalVariableInternal::storeBits<int32>( _pData, assignedValue );
+                GlobalVariableManagerInternal::storeBits<int32>( _pData, assignedValue );
             else if ( _type == GlobalVariableType::Enum )
                 return GlobalVariableEnumOps::writeNumber( *this, assignedValue );
             else
@@ -524,7 +521,7 @@ namespace sw
         {
             if ( _type != GlobalVariableType::Float || GlobalVariableScalarOps<float32>::isOutOfRange( *this, assignedValue ) )
                 return false;
-            GlobalVariableInternal::storeBits<float32>( _pData, assignedValue );
+            GlobalVariableManagerInternal::storeBits<float32>( _pData, assignedValue );
         }
         else
         {
@@ -565,7 +562,7 @@ namespace sw
 
     void GlobalVariableManager::setPathBaseFolder( const AbsolutePath& baseFolder )
     {
-        GlobalVariableInternal::s_pathBaseFolder = baseFolder;
+        GlobalVariableManagerInternal::s_pathBaseFolder = baseFolder;
     }
 
     expected<void> GlobalVariableInfo::setValueFromCommandLine( string_view stringValue )
@@ -691,7 +688,7 @@ namespace sw
         if ( ContainerUtil::find( _mapVariable, desc._name ) != _mapVariable.end() )
         {
             lock.unlock(); // 잠금은 잎이다 — 로그는 놓은 뒤에 쓴다
-            reportRegistrationRejected( RegistrationResult::DuplicateName, "Global variable", desc._name, nullptr, DuplicateNamePolicy::Reject );
+            RegistrationUtil::reportRejected( RegistrationResult::DuplicateName, "Global variable", desc._name, nullptr, DuplicateNamePolicy::Reject );
             return false;
         }
 
@@ -737,9 +734,9 @@ namespace sw
     /**
      * @brief DLL · 모듈이 로드될 때 정적 초기화로 연결된 체인(pHead)의 변수들을 각자 등록자에 찍힌 모듈 이름으로 한꺼번에 등록합니다.
      */
-    void GlobalVariableManager::registerPendingVariables( const GlobalVariableRegistrar* pHead )
+    void GlobalVariableManager::registerPendingVariables( const GlobalVariableAutoRegister* pHead )
     {
-        const GlobalVariableRegistrar* pCurrent = pHead;
+        const GlobalVariableAutoRegister* pCurrent = pHead;
         while ( pCurrent != nullptr )
         {
             // 이름 중복 · 모르는 형식은 registerVariable 이 경고로 남긴다 — 나머지 변수는 이어서 등록한다.
@@ -883,14 +880,14 @@ namespace sw
     }
 
     // ============================================================================
-    // GlobalVariableRegistrar 구현부
+    // GlobalVariableAutoRegister 구현부
     // ============================================================================
 
-    GlobalVariableRegistrar::GlobalVariableRegistrar( const GlobalVariableDesc& desc ) noexcept
+    GlobalVariableAutoRegister::GlobalVariableAutoRegister( const GlobalVariableDesc& desc ) noexcept
         : _desc{ desc }
         , _pNext{ getChain().pushFront( this ) }
     {
     }
 
-    SW_DEFINE_REGISTRATION_CHAIN( GlobalVariableRegistrar::getChain, GlobalVariableRegistrar )
+    SW_DEFINE_REGISTRATION_CHAIN( GlobalVariableAutoRegister::getChain, GlobalVariableAutoRegister )
 } // namespace sw

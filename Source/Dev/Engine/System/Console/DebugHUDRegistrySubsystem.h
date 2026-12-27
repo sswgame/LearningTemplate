@@ -6,18 +6,19 @@
  */
 #pragma once
 #include "Core/Base/Constants.h"
-#include "Core/Base/DevSourcePath.h"
 #include "Core/Base/Macros.h"
+#include "Core/Base/SourcePathUtil.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Base/expected.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Registry/RegistrationList.h"
-#include "Core/Registry/StaticRegistrar.h"
+#include "Core/Registry/StaticAutoRegister.h"
 #include "Core/Subsystem/Subsystem.h"
 #include "Core/Subsystem/SubsystemSlot.h"
 
-#include "Engine/Base/Module/ModuleEntryRegistrar.h"
+#include "Engine/Base/Module/ModuleEntryAutoRegister.h"
 
 #include "Foundation/Object/GameObjectHandle.h"
 
@@ -31,7 +32,7 @@ namespace sw
     enum class DebugHUDLineStyle : uint8
     {
         Neutral,
-        Warning
+        Warning,
     };
 
     /** @brief HUD 섹션 한 줄입니다(이름 · 값 · 값의 색 갈래). */
@@ -42,10 +43,7 @@ namespace sw
         DebugHUDLineStyle _style{ DebugHUDLineStyle::Neutral };
         GameObjectHandle  _object{}; ///< 줄이 가리키는 오브젝트(목록에서 눌러 대상으로 지정한다, 없으면 무효)
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class DebugHUDSectionWriter
      * @brief 섹션 본문이 줄과 그래프를 적는 곳입니다. HUD 가 갱신할 때마다(켜진 섹션만) 비우고 본문에 넘깁니다.
@@ -57,10 +55,17 @@ namespace sw
         /** @brief HUD 틀(레지스트리 · HUD · 에디터 HUD 뷰 · 테스트)만 만든다 — 열쇠를 받아 섹션 본문에 넘긴다(`getSceneIterationKey`). */
         explicit DebugHUDSectionWriter( const SceneIterationKey& key );
 
-        /** @brief 줄 · 그래프 · 줄 상한을 비웁니다(칸은 남긴다). */
+        /** @brief 줄 · 그래프 · 줄 상한을 비웁니다(칸과 `showAllLines` 는 남긴다). */
         void reset();
         /**
-         * @brief 지금부터 줄을 @p maxLines 개까지만 받습니다. 넘친 줄은 세어 마지막 한 줄(`... N more`)로 적는다. `reset` 이 푼다.
+         * @brief 줄과 항목을 자르지 않습니다. 스크롤 · 정렬 · 거르기를 하는 곳(Debug Stats 창 · `hud.print` · `hud.sort` · `hud.csv`)이 켭니다.
+         * @details 섹션 본문에서 잘라 두면 창의 거르기 · 정렬이 잘린 목록만 본다. 화면이 고정된 HUD 만 상한을 쓴다(언리얼 Stats 창은 전부 보인다).
+         */
+        void showAllLines() { _bShowAllLines = SW_TRUE; }
+        /** @brief 항목 @p count 개 가운데 적을 수입니다. HUD 면 @p hudLimit 까지, `showAllLines` 면 모두입니다. */
+        size_t getShownCount( size_t count, size_t hudLimit ) const { return _bShowAllLines != SW_FALSE || count < hudLimit ? count : hudLimit; }
+        /**
+         * @brief 지금부터 줄을 @p maxLines 개까지만 받습니다(`showAllLines` 면 상한을 두지 않는다). 넘친 줄은 세어 마지막 한 줄(`... N more`)로 적는다. `reset` 이 푼다.
          * @details 섹션마다 줄 수와 남은 수를 손으로 세면 상한 · 표시가 자리마다 갈려 글쓴이가 맡는다(고정 용량 HUD).
          */
         void setRemainingLineLimit( uint32 maxLines );
@@ -87,8 +92,8 @@ namespace sw
         float32                getGraphMax() const { return _graphMax; }
         /**
          * @brief 씬 전체를 도는 섹션이 쓰는 순회 열쇠입니다(`GameplayDebugTarget::findTargetOrLowestIDComponent`).
-         * @details 열쇠는 복사할 수 없어 칸에 두지 않는다. 열쇠를 받아 만들어진 글쓴이가 부를 때마다 임시로 만든다(.cpp 의 `KeyIssuer` 접근 형식).
-         *          본문을 .cpp 에 둔 까닭: 내보내는 클래스가 `KeyIssuer` 를 물려받으면 MSVC 가 내보내지 않는 바탕 경고(C4275)를 낸다.
+         * @details 열쇠는 복사할 수 없어 칸에 두지 않는다. 열쇠를 받아 만들어진 글쓴이가 부를 때마다 임시로 만든다(.cpp 의 `PassKeyAccess` 접근 형식).
+         *          본문을 .cpp 에 둔 까닭: 내보내는 클래스가 `PassKeyAccess` 를 물려받으면 MSVC 가 내보내지 않는 바탕 경고(C4275)를 낸다.
          */
         [[nodiscard]] SceneIterationKey getSceneIterationKey() const;
 
@@ -105,13 +110,11 @@ namespace sw
         uint32               _lineCount;
         uint32               _lineLimit;        ///< 이 수 이상의 줄은 남은 수로만 센다(`setRemainingLineLimit`)
         uint32               _skippedLineCount; ///< 상한을 넘어 적지 않은 줄 수
+        uint8                _bShowAllLines;    ///< 상한을 보지 않는다(`showAllLines`)
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 섹션 본문입니다 — 이미 있는 서비스에서 읽기만 하고 @p writer 에 적습니다(새 수집을 프레임에 더하지 않는다). 게임 스레드에서 부릅니다. */
-    using DebugHUDSectionFunc = void ( * )( DebugHUDSectionWriter& writer );
+    using DebugHUDSectionFunction = void ( * )( DebugHUDSectionWriter& writer );
 
     /** @brief 섹션이 월드에 그릴 때 받는 것입니다. */
     struct DebugHUDSectionDraw
@@ -122,7 +125,7 @@ namespace sw
     };
 
     /** @brief 섹션이 도형을 그리는 본문입니다(씬 틱 뒤 프레임마다, 게임 스레드). 씬 뷰와 `-gv_debugDrawGameView` 의 게임 화면에 보입니다. */
-    using DebugHUDSectionDrawFunc = void ( * )( const DebugHUDSectionDraw& draw );
+    using DebugHUDSectionDrawFunction = void ( * )( const DebugHUDSectionDraw& draw );
 
     /** @brief 섹션 등록 줄의 플래그입니다. */
     struct DebugHUDSectionFlag
@@ -138,30 +141,24 @@ namespace sw
         /** 그리기가 씬에 오브젝트를 세운다 — 꺼져 있을 때도 `_bShown` false 로 불러 걷게 한다. */
         static constexpr uint8 kDrawsWhileHidden = 1u << 3;
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 섹션 하나의 등록 줄입니다. 문자열 · 함수는 등록한 이미지(모듈)의 정적 저장소에 있습니다. */
     struct DebugHUDSectionRegistration
     {
-        const utf8*             _pName{};                ///< 명령 · 설정에 쓰는 이름(`fps` · `physics` — 공백 · 쉼표 · `-` 로 시작 금지, 대소문자 무시). 비주얼 로거의 분류 이름이기도 하다
-        const utf8*             _pTitle{};               ///< HUD 에 보이는 제목(개발 도구라 영어 고정)
-        DebugHUDSectionFunc     _pFunc{};                ///< HUD 줄 본문(그리기만 하는 섹션은 nullptr)
-        int32                   _order{};                ///< 작을수록 위(같으면 이름순)
-        uint8                   _flags{};                ///< `DebugHUDSectionFlag`
-        DebugHUDSectionDrawFunc _pDrawFunc{ nullptr };   ///< 월드에 그리는 본문(없으면 nullptr)
-        const utf8*             _pWatchGroup{ nullptr }; ///< 줄 본문 아래에 보일 감시 값 묶음 — 이름이 `<묶음>.` 으로 시작하는 씬 감시 값(없으면 nullptr)
+        const utf8*                 _pName{};                ///< 명령 · 설정에 쓰는 이름(`fps` · `physics` — 공백 · 쉼표 · `-` 로 시작 금지, 대소문자 무시). 비주얼 로거의 분류 이름이기도 하다
+        const utf8*                 _pTitle{};               ///< HUD 에 보이는 제목(개발 도구라 영어 고정)
+        DebugHUDSectionFunction     _pFunc{};                ///< HUD 줄 본문(그리기만 하는 섹션은 nullptr)
+        int32                       _order{};                ///< 작을수록 위(같으면 이름순)
+        uint8                       _flags{};                ///< `DebugHUDSectionFlag`
+        DebugHUDSectionDrawFunction _pDrawFunc{ nullptr };   ///< 월드에 그리는 본문(없으면 nullptr)
+        const utf8*                 _pWatchGroup{ nullptr }; ///< 줄 본문 아래에 보일 감시 값 묶음 — 이름이 `<묶음>.` 으로 시작하는 씬 감시 값(없으면 nullptr)
 
         /** @brief `DebugHUDSectionFlag` 의 @p flag 가 켜져 있으면 true 입니다. */
         bool hasFlag( uint8 flag ) const { return ( _flags & flag ) != 0; }
         /** @brief 사용자가 켜고 끄는 섹션이면 true 입니다(자동화 실행 상태 섹션은 실행이 켠다 — 명령 · 설정 창 · 씬 뷰 HUD 의 목록에 넣지 않는다). */
         bool isUserSection() const { return hasFlag( DebugHUDSectionFlag::kAutomationRun ) == false; }
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class DebugHUDRegistrySubsystem
      * @brief 디버그 HUD 섹션의 레지스트리입니다(EngineDev 이미지에 하나 — 개발 도구 · 키트 · 게임이 등록하고, 모듈을 내리면 그 섹션이 빠집니다).
@@ -192,8 +189,7 @@ namespace sw
         /** @brief 끊김 기록(오래된 것부터)의 복사본입니다. */
         vector<FrameHitch> getHitches() const;
 
-        static constexpr MemoryTag kSubsystemMemoryTag = MemoryTag::EngineMisc; ///< 할당 용도(`Subsystem::getSubsystemMemoryTag`)
-        SW_SUBSYSTEM_NAME( "DebugHUDRegistrySubsystem" );
+        SW_SUBSYSTEM_NAME( "DebugHUDRegistrySubsystem", MemoryTag::EngineMisc );
 
         DebugHUDRegistrySubsystem();
 
@@ -229,6 +225,8 @@ namespace sw
         void setBudget( string_view section, string_view label, float32 maxValue );
         /** @brief 건 예산을 모두 지웁니다. */
         void clearBudgets();
+        /** @brief 줄 값의 첫 낱말이 수면 그 수입니다(`20.00 ms` → 20). 예산 판정과 값 정렬이 같은 규칙으로 읽는다. */
+        static optional<float32> parseValueNumber( string_view value );
         /** @brief 줄 값 @p value 의 첫 낱말이 수이고 건 상한보다 크면 true 입니다. */
         bool isOverBudget( string_view section, string_view label, string_view value ) const;
 
@@ -257,10 +255,7 @@ namespace sw
 
         SW_SUBSYSTEM_SLOT( DebugHUDRegistrySubsystem, Required, GameVisible );
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @struct DebugHUDSectionState
      * @brief 섹션 켜짐을 적은 설정 글(`debug.hudSections` · `gv_debugHUDSections`)을 읽고 씁니다.
@@ -274,12 +269,9 @@ namespace sw
         /** @brief @p stateText 에서 @p name 의 낱말을 지우고, @p bShown 이 기본과 다르면 그 낱말을 끝에 붙인 글을 만듭니다. */
         static string makeStateText( string_view stateText, string_view name, bool bShown, bool bDefaultShown );
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief `SW_DEBUG_HUD_SECTION` 이 두는 정적 등록자입니다. */
-    using DebugHUDSectionRegistrar = ModuleEntryRegistrar<DebugHUDRegistrySubsystem, const DebugHUDSectionRegistration*>;
+    using DebugHUDSectionAutoRegister = ModuleEntryAutoRegister<DebugHUDRegistrySubsystem, const DebugHUDSectionRegistration*>;
 } // namespace sw
 
 /**
@@ -295,7 +287,7 @@ namespace sw
  */
 #define SW_DEBUG_HUD_CATEGORY( varName, pName, pTitle, order, flags, pFunc, pDrawFunc, pWatchGroup ) \
     SW_DEV_REGISTRATION_PATH_CHECK( "SW_DEBUG_HUD_CATEGORY" );                                       \
-    SW_STATIC_REGISTRATION( debugHUDSection, ::sw::DebugHUDSectionRegistration, ::sw::DebugHUDSectionRegistrar, varName, pName, pTitle, pFunc, order, static_cast<uint8>( flags ), pDrawFunc, pWatchGroup )
+    SW_STATIC_REGISTRATION( debugHUDSection, ::sw::DebugHUDSectionRegistration, ::sw::DebugHUDSectionAutoRegister, varName, pName, pTitle, pFunc, order, static_cast<uint8>( flags ), pDrawFunc, pWatchGroup )
 
 /** @brief HUD 줄만 있는 섹션입니다(`SW_DEBUG_HUD_CATEGORY`). */
 #define SW_DEBUG_HUD_SECTION( varName, pName, pTitle, order, flags, pFunc ) SW_DEBUG_HUD_CATEGORY( varName, pName, pTitle, order, flags, pFunc, nullptr, nullptr )

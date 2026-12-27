@@ -3,13 +3,14 @@
 #include "Game/Framework/Runtime/Gameplay/Inventory/ArmorLayerFragment.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Registry/RegistrationList.h"
 
 #include "Game/Framework/Runtime/Gameplay/Inventory/Equipment.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/ItemCatalog.h"
 
 namespace sw
 {
-    SW_ITEM_FRAGMENT( ArmorLayer, ArmorLayerFragment );
+    SW_GAME_ITEM_FRAGMENT( ArmorLayer, ArmorLayerFragment );
 
     float32 ArmorLayerFragment::getReduction( StrikeKind kind ) const
     {

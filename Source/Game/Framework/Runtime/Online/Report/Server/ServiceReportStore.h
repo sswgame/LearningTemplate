@@ -20,10 +20,7 @@ namespace sw
     class ServiceRecordTable;
     template <typename TShape>
     class ServiceKey;
-} // namespace sw
 
-namespace sw
-{
     /** @brief 신고 쓰기와 읽기입니다. 쓰기는 트랜잭션에 넣기만 하고, 읽기와 처리는 저장소 스레드(`ServiceStoreJob::run`)에서 부릅니다. */
     struct SW_GAME_API ServiceReportStore
     {
@@ -37,17 +34,17 @@ namespace sw
          * @brief 열린 신고의 키 `open/<만든 시각 16 진>/<신고자 16 진>.<고유 16 진>` 입니다. 고유 값은 같은 신고자가 같은 밀리초에 낸 신고를 가릅니다.
          * @details 처리하면 칸을 그대로 닫힌 키(`ClosedKey`)로 옮긴다(`stageResolve`). 시각이 음수인 신고는 `isValidReport` 가 막는다.
          */
-        struct OpenKeyShape
+        struct OpenKeyLayout
         {
             static constexpr const utf8* kLayout = "open/%t/%x.%x";
         };
-        using OpenKey = ServiceKey<OpenKeyShape>;
+        using OpenKey = ServiceKey<OpenKeyLayout>;
         /** @brief 처리한 신고의 키입니다. 칸은 열린 키와 같다. */
-        struct ClosedKeyShape
+        struct ClosedKeyLayout
         {
             static constexpr const utf8* kLayout = "closed/%t/%x.%x";
         };
-        using ClosedKey = ServiceKey<ClosedKeyShape>;
+        using ClosedKey = ServiceKey<ClosedKeyLayout>;
         /** @brief 비어 있지 않고 @p maxSize 바이트 이하이며 `[0-9a-z_.]` 만 있으면 true 입니다. 종류와 사유 코드의 규칙입니다. */
         static bool isValidCode( string_view text, int32 maxSize );
         /** @brief 종류, 사유, 문맥, 줄 수, 신고자가 규칙에 맞으면 true 입니다. */

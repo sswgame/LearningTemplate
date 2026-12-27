@@ -79,7 +79,7 @@ SW_TEST_CASE( CardRunTest, PathRewardsAltarAndRest )
     SW_REQUIRE_EQUAL( size_t{ 1 }, listChoice.size() );
     SW_EXPECT_FALSE( run->takeReward( 0 ) );
     SW_REQUIRE_TRUE( run->chooseNode( catalog, listChoice[0] ) );
-    SW_REQUIRE_TRUE( run->getStep() == CardRunStep::Battle );
+    SW_REQUIRE_TRUE( run->getStep() == CardRunPhase::Battle );
 
     optional<CardBattle> battle = run->makeBattle( catalog, makeRules() );
     SW_REQUIRE_TRUE( battle.has_value() );
@@ -91,7 +91,7 @@ SW_TEST_CASE( CardRunTest, PathRewardsAltarAndRest )
     }
     SW_REQUIRE_TRUE( battle->getPhase() == MatchResult::Win );
     SW_EXPECT_TRUE( run->finishBattle( catalog, *battle ) );
-    SW_REQUIRE_TRUE( run->getStep() == CardRunStep::Reward );
+    SW_REQUIRE_TRUE( run->getStep() == CardRunPhase::Reward );
     SW_EXPECT_TRUE( run->takeReward( 0 ) );
     SW_EXPECT_EQUAL( 3, run->getDeckSize() );
 
@@ -125,6 +125,44 @@ SW_TEST_CASE( CardRunTest, PathRewardsAltarAndRest )
     SW_EXPECT_EQUAL( 5, marked->getPlayerBlock() );
 }
 
+/** @brief [CardRunTest] 쉼터 · 제단의 종류 이름은 판 정의가 정하고, 상대가 없는 종류는 고정 층에 적어도 읽기 오류다 */
+SW_TEST_CASE( CardRunTest, NodeKindsComeFromTheRunData )
+{
+    CardBattleCatalog catalog;
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( R"(<CardBattleCatalog>
+        <Card id="strike" name="Strike" cost="1" effects="Damage:6"/>
+        <Deck id="pair" cards="strike"/>
+        <Run id="camp" deck="pair" maxHP="30" floors="2" restKind="Camp" altarKind="Forge">
+            <Node kind="Camp"/>
+            <Floor index="1" kind="Forge"/>
+        </Run>
+    </CardBattleCatalog>)",
+                                                   "CardRunTest" ) );
+    optional<CardRun> run = CardRun::make( catalog, CatalogKey<CardRunDef>{ hashed_string( "camp" ) }, 5 );
+    SW_REQUIRE_TRUE( run.has_value() );
+    vector<int32> listChoice;
+    run->collectChoices( listChoice );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, listChoice.size() );
+    SW_REQUIRE_TRUE( run->chooseNode( catalog, listChoice[0] ) );
+    SW_EXPECT_TRUE( run->getStep() == CardRunPhase::Rest );
+    SW_REQUIRE_TRUE( run->leaveNode() );
+    run->collectChoices( listChoice );
+    SW_REQUIRE_TRUE( run->chooseNode( catalog, listChoice[0] ) );
+    SW_EXPECT_TRUE( run->getStep() == CardRunPhase::Altar );
+
+    CardBattleCatalog broken;
+    SW_EXPECT_LOG( "CardRun.NodeWithoutEncounter" );
+    SW_EXPECT_FALSE( broken.loadFromDetachedText( R"(<CardBattleCatalog>
+        <Card id="strike" name="Strike" cost="1" effects="Damage:6"/>
+        <Deck id="pair" cards="strike"/>
+        <Run id="camp" deck="pair" maxHP="30" floors="2">
+            <Node kind="Rest"/>
+            <Floor index="1" kind="Boss"/>
+        </Run>
+    </CardBattleCatalog>)",
+                                                  "CardRunTest" ) );
+}
+
 SW_TEST_CASE( CardRunTest, StateRoundTrip )
 {
     CardBattleCatalog catalog;
@@ -140,7 +178,7 @@ SW_TEST_CASE( CardRunTest, StateRoundTrip )
     CardRun restored;
     Archive reading( written.getData(), written.getSize() );
     SW_REQUIRE_TRUE( restored.readState( reading ) );
-    SW_EXPECT_TRUE( restored.getStep() == CardRunStep::Battle );
+    SW_EXPECT_TRUE( restored.getStep() == CardRunPhase::Battle );
     SW_EXPECT_EQUAL( 2, restored.getDeckSize() );
     SW_EXPECT_TRUE( restored.getEnemyID() == run->getEnemyID() );
 }
@@ -167,7 +205,7 @@ SW_TEST_CASE( CardRunTest, RoomPuzzleOpensTheSafeAndTheCartridge )
     SW_REQUIRE_TRUE( run->searchRoom( catalog, CardRoomSpot::Cartridge ) );
     SW_EXPECT_EQUAL( 1, run->getCartridgeCount() );
     SW_EXPECT_TRUE( run->leaveNode() );
-    SW_EXPECT_TRUE( run->getStep() == CardRunStep::Map );
+    SW_EXPECT_TRUE( run->getStep() == CardRunPhase::Map );
 }
 
 SW_TEST_FILE_END()

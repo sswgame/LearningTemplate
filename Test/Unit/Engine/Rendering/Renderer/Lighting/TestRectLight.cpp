@@ -4,7 +4,7 @@
 
 #include "Core/Math/MathUtil.h"
 
-#include "Engine/Rendering/Graphics/Lighting/ShadingMath.h"
+#include "shared/surface/shading_math.hlsli"
 #include "Engine/Rendering/Graphics/Shader/Binding/GPULight.h"
 #include "Engine/Rendering/Graphics/Shader/Binding/ShaderBindingSlots.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
@@ -31,8 +31,8 @@ namespace
             float3 sum{};
             for ( uint32 index = 0; index < 4; ++index )
             {
-                const float3 from = arrCorner[index].normalize();
-                const float3 to   = arrCorner[( index + 1 ) % 4].normalize();
+                const float3 from = arrCorner[index].normalized();
+                const float3 to   = arrCorner[( index + 1 ) % 4].normalized();
                 sum               = sum + from.cross( to ) * ShadingMath::computeLTCEdgeWeight( from.dot( to ) );
             }
             return sum;
@@ -67,7 +67,7 @@ SW_TEST_CASE( RectLightTest, TableIsFiniteAndSymmetricAtNormalIncidence )
             const uint32 element   = LTCTable::computeCellElement( column, row );
             const float4 matrix    = LTCTable::getElement( element );
             const float4 amplitude = LTCTable::getElement( element + 1u );
-            SW_EXPECT_TRUE( std::isfinite( matrix._x ) && std::isfinite( matrix._y ) && std::isfinite( matrix._z ) && std::isfinite( matrix._w ) );
+            SW_EXPECT_TRUE( MathUtil::isFinite( matrix._x ) && MathUtil::isFinite( matrix._y ) && MathUtil::isFinite( matrix._z ) && MathUtil::isFinite( matrix._w ) );
             SW_EXPECT_TRUE( 0.0f <= amplitude._y && amplitude._y <= amplitude._x && amplitude._x <= 1.05f );
             SW_EXPECT_TRUE( matrix._x * matrix._w - matrix._y * matrix._z > 0.0f ); // M⁻¹ 이 감은 차례를 뒤집지 않는다
         }
@@ -115,7 +115,7 @@ SW_TEST_CASE( RectLightTest, CollectWritesTheRectElementAndTheTable )
     SW_REQUIRE_NOT_NULL( pObjects );
     vector<GPULight>         listLight;
     LightProbeElementBuilder builder;
-    collectSceneLights( &scene, listLight, nullptr, &builder );
+    GPULightBuffer::collectSceneLights( &scene, listLight, nullptr, &builder );
     SW_EXPECT_NULL( builder.getElements() ); // 면광원이 없으면 표도 없다(비용 0)
 
     GameObject* pObject = pObjects->createGameObject( hashed_string( "Panel" ) );
@@ -127,7 +127,7 @@ SW_TEST_CASE( RectLightTest, CollectWritesTheRectElementAndTheTable )
     pLight->setRadius( 5.0f );
     pLight->setTwoSided( true );
     pLight->setLocalPosition( float3{ 1.0f, 2.0f, 3.0f } );
-    collectSceneLights( &scene, listLight, nullptr, &builder );
+    GPULightBuffer::collectSceneLights( &scene, listLight, nullptr, &builder );
 
     SW_REQUIRE_EQUAL( size_t( 1 ), listLight.size() );
     const GPULight& light      = listLight[0];
@@ -178,7 +178,7 @@ SW_TEST_CASE( RectLightTest, TinyRectMatchesAnInverseSquarePointLight )
         {
             // 빛은 받는 점을 바라본다(cos θ빛 = 1). 받는 면의 노멀(+Z)과는 tilt 만큼 기운다.
             const float3  center{ MathUtil::sin( tilt ) * distance, 0.0f, MathUtil::cos( tilt ) * distance };
-            const float3  lightNormal = ( float3::Zero - center ).normalize();
+            const float3  lightNormal = ( float3::Zero - center ).normalized();
             const float3  widthAxis{ MathUtil::cos( tilt ), 0.0f, -MathUtil::sin( tilt ) };
             const float32 diffuse  = Util::computeDiffuse( center, lightNormal, widthAxis, halfSize, halfSize, intensity );
             const float32 expected = intensity * MathUtil::cos( tilt ) / ( distance * distance );

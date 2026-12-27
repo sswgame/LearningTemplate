@@ -12,13 +12,13 @@ using namespace sw;
 
 namespace
 {
-    bool parseRequest( string_view head, HTTP1MessageHead& out )
+    bool parseRequest( string_view head, HTTP1MessageHead& outValue )
     {
-        return HTTP1MessageHead::parse( head, HTTPMessageKind::Request, out );
+        return HTTP1MessageHead::parse( head, HTTPMessageKind::Request, outValue );
     }
-    bool parseResponse( string_view head, HTTP1MessageHead& out )
+    bool parseResponse( string_view head, HTTP1MessageHead& outValue )
     {
-        return HTTP1MessageHead::parse( head, HTTPMessageKind::Response, out );
+        return HTTP1MessageHead::parse( head, HTTPMessageKind::Response, outValue );
     }
 } // namespace
 

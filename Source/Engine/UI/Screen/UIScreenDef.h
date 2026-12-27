@@ -23,10 +23,7 @@ namespace sw
 
     /** @brief 위젯이 낸 명령(버튼의 `_command`)을 받는 함수입니다(`UIScreen::registerCommand`). */
     using UICommandDelegate = Delegate<void( const hashed_string&, Widget& )>;
-} // namespace sw
 
-namespace sw
-{
     /** @struct UIScreenDef @brief 화면 하나의 성질입니다(문서의 루트 요소 속성으로도 적습니다). */
     REFLECT()
     struct SW_API UIScreenDef

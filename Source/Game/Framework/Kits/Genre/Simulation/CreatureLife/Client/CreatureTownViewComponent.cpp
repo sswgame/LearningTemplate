@@ -20,7 +20,7 @@
 #include "Game/Framework/Client/View/GameModeViewComponent.h"
 #include "Game/Framework/Kits/Genre/Simulation/CreatureLife/Component/CreatureTownGameModeComponent.h"
 #include "Game/Framework/Runtime/Base/GameMode/SimulationViewSync.h"
-#include "Game/Framework/Runtime/Base/Save/StatefulComponentRegistrar.h"
+#include "Game/Framework/Runtime/Base/Save/StatefulComponentAutoRegister.h"
 #include "Game/Framework/Runtime/Gameplay/Party/PartyComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Progression/RaisingComponent.h"
 
@@ -69,7 +69,7 @@ namespace sw
 
     /** @brief 입력 액션 하나가 부르는 육성 활동입니다. */
     REFLECT()
-    struct CreatureTownRaisingInput
+    struct CreatureCareInput
     {
         REFLECT_BODY();
         PROPERTY( Required, Tooltip = "InputMap action" )
@@ -176,7 +176,7 @@ namespace sw
         PROPERTY( Category = "Input", DisplayName = "House Capacity", Tooltip = "Residents the house takes", Min = 1 )
         int32 _houseCapacity{ 1 };
         PROPERTY( Category = "Input", DisplayName = "Raising Inputs", Tooltip = "Actions that spend a raising schedule slot; empty when the town raises nothing" )
-        vector<CreatureTownRaisingInput> _listRaisingInput{};
+        vector<CreatureCareInput> _listRaisingInput{};
         PROPERTY( Category = "Input", DisplayName = "Invite Action", Tooltip = "InputMap action that invites the next party member whose conditions hold; empty is none" )
         hashed_string _inviteAction{};
         PROPERTY( Category = "Input", DisplayName = "Inherit Action", Tooltip = "InputMap action that starts the next generation with the partner; empty is none" )
@@ -259,7 +259,7 @@ namespace sw
         if ( pPlayer == nullptr )
             return;
         RaisingComponent* const pRaising = pPlayer->getComponent<RaisingComponent>();
-        for ( const CreatureTownRaisingInput& raisingInput : _listRaisingInput )
+        for ( const CreatureCareInput& raisingInput : _listRaisingInput )
         {
             if ( pRaising != nullptr && input.wasActionTriggered( raisingInput._action ) )
                 (void)pRaising->perform( raisingInput._activity ); // 거절은 상태로 보인다(칸 · 부상)

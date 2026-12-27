@@ -10,11 +10,13 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Path/AbsolutePath.h"
-
-#include "Editor/Common/Job/EditorBackgroundJob.h"
 
 #include "Engine/System/Module/ModuleCatalog.h"
+
+namespace sw
+{
+    class AbsolutePath;
+} // namespace sw
 
 namespace sw::editor
 {
@@ -26,21 +28,13 @@ namespace sw::editor
         All,
         On,
         Off,
-        Count
-    };
-
-    /** @brief 모듈 표 하나를 읽고 이 실행의 대상으로 고른 결과입니다. */
-    struct ModuleCatalogSnapshot
-    {
-        ModuleCatalog    _catalog{};
-        ModuleResolution _resolution{}; ///< 읽기에 실패하면 비어 있다(옛 해석을 남기지 않는다)
-        string           _loadError{};  ///< 표 읽기가 실패한 까닭. 성공이면 비어 있다
+        Count,
     };
 
     /** @brief 표 한 줄에 그릴 값입니다. 카탈로그를 받을 때 한 번 만든다(켜짐 · 꺼진 까닭 · 버전 글을 프레임마다 선형 탐색 · 문자열 조립으로 다시 얻지 않는다). */
     struct ModuleRow
     {
-        const ModuleManifest* _pManifest{ nullptr }; ///< `_catalog` 의 매니페스트(다음 `applySnapshot` 까지 유효)
+        const ModuleManifest* _pManifest{ nullptr }; ///< `_catalog` 의 매니페스트(다음 `applyModuleTable` 까지 유효)
         string                _version{};            ///< `ModuleVersion::toString`
         string                _inactiveReason{};     ///< 켜져 있으면 비어 있다
         bool                  _bActive{ false };
@@ -61,14 +55,10 @@ namespace sw::editor
         // ------------------------------------------------------------------------------
         // 1) 카탈로그
         // ------------------------------------------------------------------------------
-        /** @brief 모듈 표를 워커에서 다시 읽게 합니다. 결과는 `pollReload` 가 받는다 — 그 앞까지 지난 결과가 남는다. */
-        void requestReload();
-        /** @brief 끝난 다시 읽기를 받아들입니다. 패널이 그리기마다 부릅니다. 실패했으면 `getLoadError` 가 이유입니다. */
-        void pollReload();
         /** @brief 카탈로그를 한 번 읽었으면 true 입니다(모듈이 없어도). */
         bool isReady() const { return _bLoaded == SW_TRUE; }
-        /** @brief 모듈 표 @p tablePath 를 이 자리에서 읽고 받아들입니다(테스트는 표를 써서 넘긴다). */
-        void                    reloadFrom( const AbsolutePath& tablePath );
+        /** @brief 모듈 표 글 @p tableText 를 읽어 받아들입니다. 패널은 빌드의 표(`ModuleCatalog::getBuildTableText`)를 처음 열 때 한 번 넘깁니다 — 실행 중에는 바뀌지 않는다. */
+        void                    applyModuleTable( string_view tableText );
         const string&           getLoadError() const { return _loadError; }
         const ModuleCatalog&    getCatalog() const { return _catalog; }
         const ModuleResolution& getResolution() const { return _resolution; }
@@ -91,7 +81,7 @@ namespace sw::editor
         bool matchesStateFilter( bool bActive ) const;
         /**
          * @brief `kArrKindOrder[kindIndex]` 종류에서 검색 글 @p filterText 와 켜짐 필터에 맞는 줄입니다. 패널이 그리기마다 부릅니다.
-         * @details 검색 글 · 켜짐 필터 · 줄(`applySnapshot`)이 바뀐 때에만 종류 모두를 다시 거릅니다.
+         * @details 검색 글 · 켜짐 필터 · 줄(`applyModuleTable`)이 바뀐 때에만 종류 모두를 다시 거릅니다.
          */
         const vector<const ModuleRow*>& syncShownRows( uint32 kindIndex, string_view filterText );
         /** @brief 거른 줄을 다시 지은 횟수입니다. */
@@ -130,29 +120,26 @@ namespace sw::editor
         bool hasChangedSinceStart() const { return _bChangedSinceStart; }
 
     private:
-        void               applySnapshot( ModuleCatalogSnapshot&& snapshot );
         [[nodiscard]] bool writeProjectOverride( const AbsolutePath& path );
 
     private:
-        /// 모듈 표를 워커에서 읽는다
-        EditorBackgroundJob<AbsolutePath, ModuleCatalogSnapshot> _loadJob;
-        ModuleCatalog                                            _catalog;
-        ModuleResolution                                         _resolution;
-        vector<ModuleRow>                                        _listRow;                                   ///< `applySnapshot` 가 `_catalog` · `_resolution` 에서 만든다
-        vector<const ModuleRow*>                                 _arrShownRow[SW_COUNT_OF( kArrKindOrder )]; ///< 종류마다 거른 줄(`syncShownRows`)
-        string                                                   _shownFilterText;                           ///< 거른 줄을 지은 때의 검색 글
-        ModuleStateFilter                                        _shownStateFilter;                          ///< 거른 줄을 지은 때의 켜짐 필터
-        uint32                                                   _shownRebuildCount;
-        string                                                   _loadError;
-        string                                                   _selectedModule; ///< 상세 영역에 보이는 모듈(비면 상세를 그리지 않는다)
-        string                                                   _pendingModule;  ///< 미리보기 중인 모듈(비면 묻지 않는다)
-        int32                                                    _kindFilter;     ///< 보일 종류(`ModuleKind` 값, -1 은 전부)
-        ModuleStateFilter                                        _stateFilter;
-        vector<ModuleInactiveEntry>                              _listNewlyInactive;
-        vector<string>                                           _listNewlyActive;
-        uint8                                                    _bPendingEnabled    : 1;
-        uint8                                                    _bChangedSinceStart : 1; ///< 이 실행에서 매니페스트를 고쳤다 — 빌드 · 다시 시작 띠를 보인다
-        uint8                                                    _bLoaded            : 1; ///< 카탈로그를 한 번 읽었다
-        uint8                                                    _bShownStale        : 1; ///< 줄이 바뀌어 거른 줄을 다시 지어야 한다
+        ModuleCatalog               _catalog;
+        ModuleResolution            _resolution;
+        vector<ModuleRow>           _listRow;                                   ///< `applyModuleTable` 가 `_catalog` · `_resolution` 에서 만든다
+        vector<const ModuleRow*>    _arrShownRow[SW_COUNT_OF( kArrKindOrder )]; ///< 종류마다 거른 줄(`syncShownRows`)
+        string                      _shownFilterText;                           ///< 거른 줄을 지은 때의 검색 글
+        ModuleStateFilter           _shownStateFilter;                          ///< 거른 줄을 지은 때의 켜짐 필터
+        uint32                      _shownRebuildCount;
+        string                      _loadError;
+        string                      _selectedModule; ///< 상세 영역에 보이는 모듈(비면 상세를 그리지 않는다)
+        string                      _pendingModule;  ///< 미리보기 중인 모듈(비면 묻지 않는다)
+        int32                       _kindFilter;     ///< 보일 종류(`ModuleKind` 값, -1 은 전부)
+        ModuleStateFilter           _stateFilter;
+        vector<ModuleInactiveEntry> _listNewlyInactive;
+        vector<string>              _listNewlyActive;
+        uint8                       _bPendingEnabled    : 1;
+        uint8                       _bChangedSinceStart : 1; ///< 이 실행에서 매니페스트를 고쳤다 — 빌드 · 다시 시작 띠를 보인다
+        uint8                       _bLoaded            : 1; ///< 카탈로그를 한 번 읽었다
+        uint8                       _bShownStale        : 1; ///< 줄이 바뀌어 거른 줄을 다시 지어야 한다
     };
 } // namespace sw::editor

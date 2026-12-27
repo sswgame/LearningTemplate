@@ -1,7 +1,7 @@
 /**
  * @file EditorAutomationAssetDevCommands.cpp
  * @brief 시나리오가 저장소 에셋을 바꾸지 않고 에셋 편집 · 임포트 · 프리팹 만들기를 거치게 하는 콘솔 명령입니다(`asset.open` · `asset.import` · `prefab.create` …).
- * @details 쓰는 자리는 작업 폴더의 `Saved/Automation/`(콘텐츠 트리 밖)과 사본 도메인의 `scratch/import` 만 받는다 — 이 파일의 경로 검사가 그 문지기다.
+ * @details 쓰는 자리는 작업 폴더의 `Automation/`(콘텐츠 트리 밖)과 사본 도메인의 `scratch/import` 만 받는다 — 이 파일의 경로 검사가 그 문지기다.
  */
 #include "pch.h"
 
@@ -21,6 +21,7 @@
 #include "Editor/Common/Asset/AssetWriter.h"
 #include "Editor/Common/Commands/Asset/EditorAssetCommands.h"
 #include "Editor/Common/Commands/Asset/EditorAssetFileCommands.h"
+#include "Editor/Common/Commands/Asset/EditorAssetSubsystem.h"
 #include "Editor/Common/Commands/EditorCommandSubsystem.h"
 #include "Editor/Common/Commands/Scene/EditorInspectorCommands.h"
 #include "Editor/Common/Commands/Scene/EditorSceneCommands.h"
@@ -28,11 +29,11 @@
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Common/Workspace/EditorWorkspaceSubsystem.h"
 #include "Editor/Common/Workspace/HotReload/AssetHotReloadSubsystem.h"
-#include "Editor/Common/Workspace/Layout/EditorStateSubsystem.h"
 #include "Editor/Common/Workspace/Play/EditorPlaySessionSubsystem.h"
 #include "Editor/Common/Workspace/Selection/EditorSelectionSubsystem.h"
 #include "Editor/Common/Workspace/View/EditorCamera.h"
 
+#include "Engine/Data/Asset/AssetIdentityProjectRules.h"
 #include "Engine/Data/Asset/AssetManager.h"
 #include "Engine/Data/Content/AssetGUID.h"
 #include "Engine/Data/Content/AssetPaths.h"
@@ -51,7 +52,7 @@ namespace sw::editor
     // 콘솔 명령 — 시나리오 · 콘솔 입력 줄이 부른다(`DevCommandRegistrySubsystem`). 그 기능 옆에 둔다(언리얼 Exec 명령이 그 시스템 파일에 있는 것과 같다).
     namespace
     {
-        struct EditorAutomationAssetCommandsInternal
+        struct EditorAutomationAssetDevCommandsInternal
         {
             /**
              * @brief `asset.import` 가 받는 임시 에셋 폴더(에셋 id)입니다. 사본 도메인(`AssetDomainRole::Scratch`, 실행 뿌리 아래 · 콘텐츠 트리 밖) 아래라
@@ -63,25 +64,13 @@ namespace sw::editor
             [[nodiscard]] static string_view getScratchDomain() { return AssetPaths::getDomainName( AssetDomainRole::Scratch ); }
 
             /** @brief 명령 인자 @p id 가 작업 도메인 아래 id 이고 `..` 로 올라가지 않으면 true 입니다(`asset.*Scratch` 명령의 문지기). */
-            [[nodiscard]] static bool isScratchArgument( string_view id ) { return AssetPaths::isUnderDomain( id, getScratchDomain() ) && PathText::hasParentComponent( id ) == false; }
+            [[nodiscard]] static bool isScratchArgument( string_view id ) { return AssetPaths::isUnderDomain( id, getScratchDomain() ) && PathUtil::hasParentComponent( id ) == false; }
 
             /** @brief 정규화한 id @p key 가 가져오기 그릇(`getImportTempFolder`) 아래이고 `..` 로 올라가지 않으면 true 입니다(`asset.import` · `asset.replaceContent` 의 문지기). */
-            [[nodiscard]] static bool isImportArgument( const PathKey& key ) { return key.isAtOrUnderComponent( getImportTempFolder() ) && PathText::hasParentComponent( key.view() ) == false; }
-
-            /** @brief `asset.snapshotScratch` 가 붙잡은 사본 파일의 글입니다(id → 글). 에디터 범위의 상태 저장소가 소유한다. */
-            struct ScratchSnapshotState
-            {
-                unordered_map<string, string> _mapTextByID{};
-            };
-
-            /** @brief 마지막으로 `asset.open` 한 임시 에셋의 상태입니다. 감시 값 `Editor.TempAssetExists` 가 읽는다. 에디터 범위의 상태 저장소가 소유한다. */
-            struct TempAssetState
-            {
-                AbsolutePath _lastPath{}; ///< 마지막으로 연 임시 에셋의 절대 경로. 연 적이 없으면 비어 있다
-            };
+            [[nodiscard]] static bool isImportArgument( const PathKey& key ) { return key.isAtOrUnderComponent( getImportTempFolder() ) && PathUtil::hasParentComponent( key.view() ) == false; }
 
             /**
-             * @brief 임시 에셋 인자를 읽어 쓰기 대상으로 엽니다(`FileWriteTarget::open`). 실제 자리가 자동화 산출물 폴더(`makeAutomationOutputFolderPath`) 아래이고 콘텐츠 트리에 닿지 않을 때만 그 값,
+             * @brief 임시 에셋 인자를 읽어 쓰기 대상으로 엽니다(`FileWriteTarget::open`). 실제 자리가 자동화 산출물 폴더(`AutomationScenario::makeOutputFolderPath`) 아래이고 콘텐츠 트리에 닿지 않을 때만 그 값,
              *        아니면 까닭을 담은 실패입니다.
              * @details 시나리오가 저장 단계를 밟아도 저장소 에셋이 바뀌지 않게 하는 문지기다. 절대 경로만 받는다(`scene.saveAs` 와 같다). 실제 자리는 연 폴더 핸들에서 읽은 값이고,
              *          옛 파일 지우기는 이 값을 `FileUtil::removeFile` 에 넘겨 같은 핸들 기준으로 한다 — 판정 뒤 링크를 바꿔도 밖을 지우지 않는다.
@@ -95,8 +84,8 @@ namespace sw::editor
                 if ( target.has_value() == false )
                     return DevCommandFailure::makeFormat( "the temp asset path cannot be written: '%#' - %#", absolutePath->str(), target.error() );
                 // 자동화 폴더 안의 링크가 밖을 가리키면 글 판정은 지난다 — 실제 자리로도 가둔다.
-                if ( target->isUnder( makeAutomationOutputFolderPath(), RootInclusion::ExcludeRoot ) == false )
-                    return DevCommandFailure::makeFormat( "temp assets must be under Saved/Automation/: '%#'", absolutePath->str() );
+                if ( target->isUnder( AutomationScenario::makeOutputFolderPath(), RootInclusion::ExcludeRoot ) == false )
+                    return DevCommandFailure::makeFormat( "temp assets must be under Automation/: '%#'", absolutePath->str() );
                 // 막는 판정도 실제 자리로 본다 — 콘텐츠 루트가 자동화 폴더 안에 정션으로 걸려 있어도 원본을 지우지 않는다.
                 const AbsolutePath& contentRoot = editor::getSubsystem<AssetPaths>().getRootFolderPath();
                 if ( contentRoot.empty() == false && target->canReach( contentRoot, RootInclusion::IncludeRoot ) )
@@ -116,7 +105,7 @@ namespace sw::editor
                 (void)FileUtil::ensureFolderExists( absolutePath.getParent() ); // 못 만들면 ensure 가 폴더와 이유를 남기고 뒤따르는 쓰기가 실패로 답한다
                 if ( EditorAssetCommands::openPath( absolutePath.str() ) == false )
                     return DevCommandFailure::makeFormat( "no editor opens '%#'", absolutePath.str() );
-                getEditorState<TempAssetState>()._lastPath = absolutePath;
+                editor::getSubsystem<EditorAssetSubsystem>().getLastTempAssetPath() = absolutePath;
                 return DevCommandReply::okFormat( "opening %#", absolutePath.str() );
             }
 
@@ -130,7 +119,7 @@ namespace sw::editor
                 const bool bBadID = isScratchArgument( listArgument[0] ) == false;
                 if ( bBadID )
                     return DevCommandFailure::makeFormat( "asset.openScratch takes one asset id under %#/", getScratchDomain() );
-                const optional<DiskPath> scratchPath  = editor::getSubsystem<AssetPaths>().findLooseFile( PathText::normalizePath( listArgument[0] ).str() );
+                const optional<DiskPath> scratchPath  = editor::getSubsystem<AssetPaths>().findLooseFile( PathUtil::normalizePath( listArgument[0] ).str() );
                 const string             absolutePath = scratchPath.has_value() ? scratchPath->str() : string{};
                 if ( absolutePath.empty() )
                     return DevCommandFailure::makeFormat( "no scratch asset '%#' (does the scenario declare <Scratch>?)", listArgument[0] );
@@ -150,14 +139,14 @@ namespace sw::editor
                 if ( bScratchPair == false )
                     return DevCommandFailure::makeFormat( "asset.overwriteScratch takes two asset ids under %#/ (source, target)", getScratchDomain() );
                 const AssetPaths&        assetPaths = editor::getSubsystem<AssetPaths>();
-                const optional<DiskPath> sourcePath = assetPaths.findLooseFile( PathText::normalizePath( listArgument[0] ).str() );
-                const optional<DiskPath> targetPath = assetPaths.findLooseFile( PathText::normalizePath( listArgument[1] ).str() );
+                const optional<DiskPath> sourcePath = assetPaths.findLooseFile( PathUtil::normalizePath( listArgument[0] ).str() );
+                const optional<DiskPath> targetPath = assetPaths.findLooseFile( PathUtil::normalizePath( listArgument[1] ).str() );
                 string                   text;
                 const bool               bSourceRead = sourcePath.has_value() && targetPath.has_value() && FileUtil::readTextFile( *sourcePath, text ).has_value();
                 if ( bSourceRead == false )
                     return DevCommandFailure::makeFormat( "no scratch asset '%#' or '%#' (does the scenario declare <Scratch>?)", listArgument[0], listArgument[1] );
                 // 덮어써도 대상의 정체성은 그대로다 — 곁의 `.meta` 는 건드리지 않는다.
-                AssetWriter writer;
+                AssetWriter writer{ AssetWriteBaseline::None };
                 if ( writer.writeText( *targetPath, text ) != AssetWriteResult::Written )
                     return DevCommandFailure::makeFormat( "could not write '%#'", targetPath->str() );
                 return DevCommandReply::okFormat( "overwrote %# with %#", listArgument[1], listArgument[0] );
@@ -169,7 +158,7 @@ namespace sw::editor
                 const bool bBadID = isScratchArgument( listArgument[0] ) == false;
                 if ( bBadID )
                     return unexpected( Error{ ErrorKind::InvalidArgument, "the command takes one asset id under the scratch folder", pCommand }.appendDetail( " " ).appendDetail( getScratchDomain() ).appendDetail( "/" ) );
-                const optional<DiskPath> scratchPath = editor::getSubsystem<AssetPaths>().findLooseFile( PathText::normalizePath( listArgument[0] ).str() );
+                const optional<DiskPath> scratchPath = editor::getSubsystem<AssetPaths>().findLooseFile( PathUtil::normalizePath( listArgument[0] ).str() );
                 string                   text;
                 if ( scratchPath.has_value() == false || FileUtil::readTextFile( *scratchPath, text ).has_value() == false )
                     return unexpected( Error{ ErrorKind::NotFound, "no scratch asset (does the scenario declare <Scratch>?)", listArgument[0] } );
@@ -182,7 +171,7 @@ namespace sw::editor
                 expected<string> text = readScratchText( listArgument, "asset.snapshotScratch" );
                 if ( text.has_value() == false )
                     return DevCommandFailure::make( text.error() );
-                getEditorState<ScratchSnapshotState>()._mapTextByID.insert_or_assign( listArgument[0], std::move( *text ) );
+                editor::getSubsystem<EditorAssetSubsystem>().getScratchSnapshots().insert_or_assign( listArgument[0], std::move( *text ) );
                 return DevCommandReply::okFormat( "snapshot of %#", listArgument[0] );
             }
 
@@ -195,7 +184,7 @@ namespace sw::editor
                 const expected<string> text = readScratchText( listArgument, "asset.expectScratchUnchanged" );
                 if ( text.has_value() == false )
                     return DevCommandFailure::make( text.error() );
-                const unordered_map<string, string>& mapSnapshot = getEditorState<ScratchSnapshotState>()._mapTextByID;
+                const unordered_map<string, string>& mapSnapshot = editor::getSubsystem<EditorAssetSubsystem>().getScratchSnapshots();
                 const auto                           iter        = mapSnapshot.find( listArgument[0] );
                 if ( iter == mapSnapshot.end() )
                     return DevCommandFailure::makeFormat( "no snapshot of '%#' - run asset.snapshotScratch first", listArgument[0] );
@@ -210,13 +199,17 @@ namespace sw::editor
              */
             static DevCommandResult runSelectAsset( const vector<string>& listArgument )
             {
-                const optional<DiskPath> diskPath = editor::getSubsystem<AssetPaths>().toDiskPath( listArgument[0] );
+                const expected<string, DevCommandFailure> readAssetID = DevCommandRegistrySubsystem::readAssetArgument( listArgument[0] );
+                if ( readAssetID.has_value() == false )
+                    return DevCommandFailure::make( readAssetID.error() );
+                const string&            assetID  = *readAssetID;
+                const optional<DiskPath> diskPath = editor::getSubsystem<AssetPaths>().toDiskPath( assetID );
                 if ( diskPath.has_value() == false || FileUtil::isRegularFile( *diskPath ) == false )
-                    return DevCommandFailure::makeFormat( "'%#' is not an asset file", listArgument[0] );
-                EditorSelectionSubsystem& selection = editor::getMainSceneSelection();
+                    return DevCommandFailure::makeFormat( "'%#' is not an asset file", assetID );
+                EditorSelectionSubsystem& selection = editor::EditorFocusUtil::getMainSceneSelection();
                 selection.clearObjectSelection();
-                selection.selectAsset( listArgument[0] );
-                return DevCommandReply::okFormat( "selected %#", listArgument[0] );
+                selection.selectAsset( assetID );
+                return DevCommandReply::okFormat( "selected %#", assetID );
             }
 
             /** @brief `scratch/` 아래 id 하나를 받아 그 사본 파일이 없으면 성공입니다 — 옮긴 뒤 저장이 옛 자리에 파일을 되살리지 않았는지 본다(감사 P0-4). */
@@ -225,7 +218,7 @@ namespace sw::editor
                 const bool bBadID = isScratchArgument( listArgument[0] ) == false;
                 if ( bBadID )
                     return DevCommandFailure::makeFormat( "asset.expectScratchMissing takes one asset id under %#/", getScratchDomain() );
-                if ( editor::getSubsystem<AssetPaths>().findLooseFile( PathText::normalizePath( listArgument[0] ).str() ).has_value() )
+                if ( editor::getSubsystem<AssetPaths>().findLooseFile( PathUtil::normalizePath( listArgument[0] ).str() ).has_value() )
                     return DevCommandFailure::makeFormat( "'%#' exists - a save wrote to the old place", listArgument[0] );
                 return DevCommandReply::okFormat( "%# is missing", listArgument[0] );
             }
@@ -247,8 +240,8 @@ namespace sw::editor
                 const bool bScratchPair = isScratchArgument( listArgument[0] ) && isScratchArgument( listArgument[1] );
                 if ( bScratchPair == false )
                     return unexpected( Error{ ErrorKind::InvalidArgument, "wrong arguments - see the command's usage (two asset ids under the scratch folder first)", pCommand } );
-                const optional<AbsolutePath> sourcePath      = EditorAssetFileCommands::findOperationPath( PathText::normalizePath( listArgument[0] ).str() );
-                const optional<AbsolutePath> destinationPath = EditorAssetFileCommands::makeOperationPath( PathText::normalizePath( listArgument[1] ).str() );
+                const optional<AbsolutePath> sourcePath      = EditorAssetFileCommands::findOperationPath( PathUtil::normalizePath( listArgument[0] ).str() );
+                const optional<AbsolutePath> destinationPath = EditorAssetFileCommands::makeOperationPath( PathUtil::normalizePath( listArgument[1] ).str() );
                 if ( sourcePath.has_value() == false )
                     return unexpected( Error{ ErrorKind::NotFound, "no scratch asset (does the scenario declare <Scratch>?)", listArgument[0] } );
                 if ( destinationPath.has_value() == false )
@@ -298,7 +291,7 @@ namespace sw::editor
             }
 
             /**
-             * @brief 임시 폴더(`Saved/Automation/` 아래)를 만듭니다. 이미 있으면 성공입니다.
+             * @brief 임시 폴더(`Automation/` 아래)를 만듭니다. 이미 있으면 성공입니다.
              * @details 에디터 저장은 없는 폴더를 만들지 않고 오류로 멈춘다(`FileUtil::writeFile`). 패널이 문서를 열지 않고 쓸 곳을 먼저 마련해야 하는 시나리오(타일맵 저장 왕복)가 쓴다.
              */
             static DevCommandResult runMakeTempFolder( const vector<string>& listArgument )
@@ -331,7 +324,7 @@ namespace sw::editor
              */
             [[nodiscard]] static expected<AbsolutePath> resolveImportFolder( const string& folderID )
             {
-                const PathKey folderKey = PathText::normalizePath( folderID );
+                const PathKey folderKey = PathUtil::normalizePath( folderID );
                 if ( isImportArgument( folderKey ) == false )
                     return unexpected( Error{ ErrorKind::InvalidArgument, "imports go under the temporary asset folder", getImportTempFolder() }.appendDetail( "/: " ).appendDetail( folderID ) );
                 // 작업 도메인은 실행 뿌리 아래다(`AssetPaths::getScratchFolderPath`) — 콘텐츠 루트에 id 를 붙이지 않고 도메인 규칙으로 푼다.
@@ -357,7 +350,7 @@ namespace sw::editor
                     return DevCommandFailure::make( folderPath.error() );
                 if ( EditorAssetFileCommands::importFiles( *folderPath, { sourcePath } ) != 1 )
                     return DevCommandFailure::makeFormat( "could not import '%#' into '%#'", sourcePath.str(), listArgument[1] );
-                return DevCommandReply::okFormat( "imported %# into %#", PathText::getFileNamePart( sourcePath.str() ), listArgument[1] );
+                return DevCommandReply::okFormat( "imported %# into %#", PathUtil::getFileNamePart( sourcePath.str() ), listArgument[1] );
             }
 
             /**
@@ -371,13 +364,13 @@ namespace sw::editor
                 if ( readSourcePath.has_value() == false )
                     return DevCommandFailure::make( readSourcePath.error() );
                 const AbsolutePath& sourcePath = *readSourcePath;
-                const PathKey       targetKey  = PathText::normalizePath( listArgument[0] );
+                const PathKey       targetKey  = PathUtil::normalizePath( listArgument[0] );
                 const string        targetID   = targetKey.str();
                 if ( isImportArgument( targetKey ) == false )
                     return DevCommandFailure::makeFormat( "asset.replaceContent takes a target under %#/", getImportTempFolder() );
                 const optional<AbsolutePath> targetPath = EditorAssetFileCommands::findOperationPath( targetID );
                 AssetIdentityRules           rules;
-                if ( targetPath.has_value() == false || rules.load( ProcessRoots::get()._project ) == false )
+                if ( targetPath.has_value() == false || AssetIdentityProjectRules::load( ProcessRoots::get()._project, rules ) == false )
                     return DevCommandFailure::makeFormat( "no asset '%#' or no asset identity rules", targetID );
                 const optional<AssetGUID> before = rules.readIdentity( *targetPath, targetID );
                 if ( before.has_value() == false )
@@ -388,6 +381,33 @@ namespace sw::editor
                 if ( after.has_value() == false || *after != *before )
                     return DevCommandFailure::makeFormat( "'%#' lost its asset GUID %#", targetID, before->toString() );
                 return DevCommandReply::okFormat( "replaced %# and kept guid %#", targetID, before->toString() );
+            }
+
+            /**
+             * @brief `asset.expectImportedGUIDDiffers <scratch/import/… id> <원본>` — 가져온 사본에 GUID 가 있고 원본의 GUID 와 다르면 성공입니다.
+             * @details 가져오기는 원본 곁의 `.meta` 를 베끼지 않고 새 GUID 를 준다 — 베끼면 한 GUID 를 두 파일이 든다. 원본에도 GUID 가 있어야 견준다(없으면 실패).
+             */
+            static DevCommandResult runExpectImportedGUIDDiffers( const vector<string>& listArgument )
+            {
+                const expected<AbsolutePath, DevCommandFailure> readSourcePath = EditorAssetFileCommands::readSourceFileArgument( listArgument[1] );
+                if ( readSourcePath.has_value() == false )
+                    return DevCommandFailure::make( readSourcePath.error() );
+                const AbsolutePath& sourcePath = *readSourcePath;
+                const PathKey       targetKey  = PathUtil::normalizePath( listArgument[0] );
+                const string        targetID   = targetKey.str();
+                if ( isImportArgument( targetKey ) == false )
+                    return DevCommandFailure::makeFormat( "asset.expectImportedGUIDDiffers takes a target under %#/", getImportTempFolder() );
+                const optional<AbsolutePath> targetPath = EditorAssetFileCommands::findOperationPath( targetID );
+                AssetIdentityRules           rules;
+                if ( targetPath.has_value() == false || AssetIdentityProjectRules::load( ProcessRoots::get()._project, rules ) == false )
+                    return DevCommandFailure::makeFormat( "no asset '%#' or no asset identity rules", targetID );
+                const optional<AssetGUID> sourceGUID   = rules.readIdentity( sourcePath, editor::getSubsystem<AssetPaths>().toAssetID( sourcePath ) );
+                const optional<AssetGUID> importedGUID = rules.readIdentity( *targetPath, targetID );
+                if ( sourceGUID.has_value() == false || importedGUID.has_value() == false )
+                    return DevCommandFailure::makeFormat( "'%#' or its source '%#' has no asset GUID", targetID, listArgument[1] );
+                if ( *importedGUID == *sourceGUID )
+                    return DevCommandFailure::makeFormat( "'%#' kept its source's asset GUID %# - an import gives a new one", targetID, sourceGUID->toString() );
+                return DevCommandReply::okFormat( "%# has guid %#, its source %#", targetID, importedGUID->toString(), sourceGUID->toString() );
             }
 
             /** @brief 시나리오의 처음과 끝에 임시 에셋 폴더 하나를 통째로 지웁니다. 폴더가 없으면 할 일이 없으므로 성공입니다. */
@@ -404,20 +424,20 @@ namespace sw::editor
             /** @brief 마지막 `asset.open` 의 파일이 디스크에 있으면 1 입니다. 연 적이 없으면 0 입니다. */
             [[nodiscard]] static bool tryGetTempAssetExists( const GameObjectManager* /*pManager*/, float64& outValue )
             {
-                const AbsolutePath& path = getEditorState<TempAssetState>()._lastPath;
+                const AbsolutePath& path = editor::getSubsystem<EditorAssetSubsystem>().getLastTempAssetPath();
                 outValue                 = ( path.empty() == false && FileUtil::exists( path ) ) ? 1.0 : 0.0;
                 return true;
             }
 
             /**
              * @brief 고른 오브젝트(주 선택)를 임시 프리팹 파일로 저장하고 그 오브젝트를 프리팹 인스턴스로 연결합니다(유니티의 "오브젝트를 Project 로 끌어 프리팹 만들기").
-             * @details 경로는 `asset.open` 과 같은 임시 에셋 규칙(작업 폴더의 `Saved/Automation/` 아래, 콘텐츠 트리 밖)이고 확장자(`.prefab.xml`)가
+             * @details 경로는 `asset.open` 과 같은 임시 에셋 규칙(작업 폴더의 `Automation/` 아래, 콘텐츠 트리 밖)이고 확장자(`.prefab.xml`)가
              *          형식을 정한다. 시나리오가 저장소 에셋을 바꾸지 않고 프리팹 만들기, 고치기, 적용을 거치는 경로다. 시나리오를 반복하므로 이미 있는 파일은 덮어쓴다.
              */
             static DevCommandResult runCreatePrefab( const vector<string>& listArgument )
             {
                 // 놓인 프리팹 테이블(워크스페이스)이 메인 씬의 것이므로 메인 선택을 쓴다.
-                const EditorSelectionSubsystem* const pSelection = editor::findMainSceneSelection();
+                const EditorSelectionSubsystem* const pSelection = editor::EditorFocusUtil::findMainSceneSelection();
                 if ( pSelection == nullptr )
                     return DevCommandFailure::invalidArguments();
                 const expected<FileWriteTarget, DevCommandFailure> target = openTempAssetTarget( listArgument[0] );
@@ -436,37 +456,46 @@ namespace sw::editor
                 asset.setFromGameObject( pObject );
                 if ( asset.saveToFile( absolutePath ) == false )
                     return DevCommandFailure::makeFormat( "could not write the prefab '%#'", absolutePath.str() );
-                // 캐시 · 놓인 프리팹 표는 에셋 id 로 찾는다 — 작업 폴더의 `Saved/` 는 시나리오가 붙인 디스크 도메인이다.
+                // 캐시 · 놓인 프리팹 표는 에셋 id 로 찾는다 — 산출물 폴더의 `Automation/` 은 시나리오가 붙인 디스크 도메인이다.
                 const string prefabID = editor::getSubsystem<AssetPaths>().toAssetID( absolutePath );
                 if ( prefabID.empty() )
                     return DevCommandFailure::makeFormat( "'%#' is not under a mounted disk domain - run it from a scenario", absolutePath.str() );
                 // 같은 경로를 다시 만들면 캐시의 옛 내용으로 스폰하지 않게 다음 로드가 파일을 다시 읽게 한다.
-                (void)editor::getSubsystem<AssetManager>().getAssetCache<PrefabCache>().reload( AssetID{ prefabID } ); // 방금 이 명령이 쓴 파일이다 — 못 읽으면 캐시가 오류를 남겼다
-                editor::getSubsystem<EditorWorkspaceSubsystem>().setPlacedPrefabPath( *pObject, prefabID );
+                PrefabCache& prefabCache = editor::getSubsystem<AssetManager>().getAssetCache<PrefabCache>();
+                (void)prefabCache.reload( AssetID{ prefabID } ); // 방금 이 명령이 쓴 파일이다 — 못 읽으면 캐시가 오류를 남겼다
+                const shared_ptr<const PrefabAsset> pPrefab = prefabCache.loadPrefab( prefabID );
+                editor::getSubsystem<EditorWorkspaceSubsystem>().setPlacedPrefabPath( *pObject, prefabID, pPrefab != nullptr ? pPrefab->getSourceHash() : 0 );
                 editor::getSubsystem<EditorWorkspaceSubsystem>().markSceneUnsaved();
                 return DevCommandReply::okFormat( "created prefab %# from %#", absolutePath.str(), pObject->getName().c_str() );
             }
 
             /**
              * @brief 프리팹 인스턴스 하나를 활성 씬 루트에 스폰하고 고릅니다. 콘텐츠 브라우저에서 끌어 놓기와 같은 경로이고 되돌리기를 하나 남깁니다.
-             * @details `Saved/` 로 시작하는 경로는 `prefab.create` 가 만든 임시 프리팹(작업 폴더 기준)이라 시나리오가 붙인 `saved` 도메인의 id 로 바꿔 스폰하고, 나머지는 에셋 id 다.
+             * @details `Automation/` 으로 시작하는 경로는 `prefab.create` 가 만든 임시 프리팹(작업 폴더 기준)이라 시나리오가 붙인 `automation` 도메인의 id 로 바꿔 스폰하고, 나머지는 에셋 id 다.
              */
             static DevCommandResult runSpawnPrefab( const vector<string>& listArgument )
             {
-                GameObjectManager* pManager = editor::getActiveObjectManager();
+                GameObjectManager* pManager = editor::EditorSceneUtil::getActiveObjectManager();
                 if ( pManager == nullptr )
                     return DevCommandFailure::invalidArguments();
                 string path = listArgument[0];
-                // 인자는 에셋 경로이거나 절대 디스크 경로다 — 글자(`Saved/`)로 추측하지 않는다. 디스크 경로는 이 경계에서 한 번 에셋 경로로 바꾼다.
-                if ( PathText::isAbsolutePath( path ) )
+                // 인자는 에셋(`guid:` 참조나 에셋 경로)이거나 절대 디스크 경로다 — 글자(앞머리 폴더 이름)로 추측하지 않는다. 디스크 경로는 이 경계에서 한 번 에셋 경로로 바꾼다.
+                if ( PathUtil::isAbsolutePath( path ) )
                 {
                     const expected<FileWriteTarget, DevCommandFailure> target = openTempAssetTarget( listArgument[0] );
                     if ( target.has_value() == false )
                         return DevCommandFailure::make( target.error() );
                     const AbsolutePath& absolutePath = target->getPath();
-                    path                             = editor::getSubsystem<AssetPaths>().toAssetID( absolutePath ); // 시나리오가 붙인 `saved` 도메인의 id
+                    path                             = editor::getSubsystem<AssetPaths>().toAssetID( absolutePath ); // 시나리오가 붙인 `automation` 도메인의 id
                     if ( path.empty() )
                         return DevCommandFailure::makeFormat( "'%#' is not under a mounted disk domain - run it from a scenario", absolutePath.str() );
+                }
+                else
+                {
+                    expected<string, DevCommandFailure> assetID = DevCommandRegistrySubsystem::readAssetArgument( listArgument[0] );
+                    if ( assetID.has_value() == false )
+                        return DevCommandFailure::make( assetID.error() );
+                    path = std::move( *assetID );
                 }
                 const GameObject* pSpawned = EditorAssetCommands::spawnPrefab( pManager, path.c_str(), EditorPrefabSpawnDesc{} );
                 if ( pSpawned == nullptr )
@@ -477,49 +506,52 @@ namespace sw::editor
     } // namespace
 
     SW_DEV_COMMAND( OpenTempAsset, "asset.open", "asset.open <path>",
-                    "Open a new document at a temp path under Saved/Automation/ in its editor panel (an old file there is removed first)",
-                    &EditorAutomationAssetCommandsInternal::runOpenTempAsset );
+                    "Open a new document at a temp path under Automation/ in its editor panel (an old file there is removed first)",
+                    &EditorAutomationAssetDevCommandsInternal::runOpenTempAsset );
     SW_DEV_COMMAND( OpenScratchAsset, "asset.openScratch", "asset.openScratch <scratch/...asset id>",
                     "Open an asset of a scenario's <Scratch> copy in its editor panel by asset id (Quick Open matches by file name and can pick the original)",
-                    &EditorAutomationAssetCommandsInternal::runOpenScratchAsset );
+                    &EditorAutomationAssetDevCommandsInternal::runOpenScratchAsset );
     SW_DEV_COMMAND( OverwriteScratchAsset, "asset.overwriteScratch", "asset.overwriteScratch <scratch/...source id> <scratch/...target id>",
                     "Overwrite a scratch asset with another scratch file's text the way an outside editor saves (atomic write, the file watch reports it)",
-                    &EditorAutomationAssetCommandsInternal::runOverwriteScratchAsset );
+                    &EditorAutomationAssetDevCommandsInternal::runOverwriteScratchAsset );
     SW_DEV_COMMAND( SnapshotScratchAsset, "asset.snapshotScratch", "asset.snapshotScratch <scratch/...asset id>",
                     "Remember the current text of a scratch asset (save round trips compare against it with asset.expectScratchUnchanged)",
-                    &EditorAutomationAssetCommandsInternal::runSnapshotScratchAsset );
+                    &EditorAutomationAssetDevCommandsInternal::runSnapshotScratchAsset );
     SW_DEV_COMMAND( ExpectScratchUnchanged, "asset.expectScratchUnchanged", "asset.expectScratchUnchanged <scratch/...asset id>",
                     "Fail unless a scratch asset still has the text asset.snapshotScratch remembered (save, reload and save again must give the same bytes)",
-                    &EditorAutomationAssetCommandsInternal::runExpectScratchUnchanged );
+                    &EditorAutomationAssetDevCommandsInternal::runExpectScratchUnchanged );
     SW_DEV_COMMAND( SelectAsset, "asset.select", "asset.select <asset id>",
                     "Clear the object selection and select one asset the way the Content Browser does (the inspector shows an import source's Import Settings)",
-                    &EditorAutomationAssetCommandsInternal::runSelectAsset );
+                    &EditorAutomationAssetDevCommandsInternal::runSelectAsset );
     SW_DEV_COMMAND( ExpectScratchMissing, "asset.expectScratchMissing", "asset.expectScratchMissing <scratch/...asset id>",
-                    "Fail if a scratch asset exists (a save after a move must not bring the old file back)", &EditorAutomationAssetCommandsInternal::runExpectScratchMissing );
+                    "Fail if a scratch asset exists (a save after a move must not bring the old file back)", &EditorAutomationAssetDevCommandsInternal::runExpectScratchMissing );
     SW_DEV_COMMAND( ExpectScratchContains, "asset.expectScratchContains", "asset.expectScratchContains <scratch/...asset id> <word>",
-                    "Fail unless a scratch asset's text contains the word", &EditorAutomationAssetCommandsInternal::runExpectScratchContains );
+                    "Fail unless a scratch asset's text contains the word", &EditorAutomationAssetDevCommandsInternal::runExpectScratchContains );
     SW_DEV_COMMAND( MoveScratchAsset, "asset.moveScratch", "asset.moveScratch <scratch/...source id> <scratch/...destination id>",
                     "Move or rename a scratch asset the way the Content Browser does (fixes references, open documents follow)",
-                    &EditorAutomationAssetCommandsInternal::runMoveScratchAsset );
+                    &EditorAutomationAssetDevCommandsInternal::runMoveScratchAsset );
     SW_DEV_COMMAND( ExpectScratchMoveRefused, "asset.expectScratchMoveRefused", "asset.expectScratchMoveRefused <scratch/...source id> <scratch/...destination id> <word>",
                     "Fail unless planning that move is refused for a reason containing the word (nothing changes on disk)",
-                    &EditorAutomationAssetCommandsInternal::runExpectScratchMoveRefused );
-    SW_DEV_COMMAND( MakeTempFolder, "asset.makeTempFolder", "asset.makeTempFolder <folder>", "Create a temp folder under Saved/Automation/ (editor saves do not create missing folders)",
-                    &EditorAutomationAssetCommandsInternal::runMakeTempFolder );
-    SW_DEV_COMMAND( RemoveTempAsset, "asset.removeTemp", "asset.removeTemp <path>", "Remove a temp asset file under Saved/Automation/",
-                    &EditorAutomationAssetCommandsInternal::runRemoveTempAsset );
+                    &EditorAutomationAssetDevCommandsInternal::runExpectScratchMoveRefused );
+    SW_DEV_COMMAND( MakeTempFolder, "asset.makeTempFolder", "asset.makeTempFolder <folder>", "Create a temp folder under Automation/ (editor saves do not create missing folders)",
+                    &EditorAutomationAssetDevCommandsInternal::runMakeTempFolder );
+    SW_DEV_COMMAND( RemoveTempAsset, "asset.removeTemp", "asset.removeTemp <path>", "Remove a temp asset file under Automation/",
+                    &EditorAutomationAssetDevCommandsInternal::runRemoveTempAsset );
     SW_DEV_COMMAND( ImportAsset, "asset.import", "asset.import <source file> <scratch/import/...folder>",
                     "Import a file into a temp asset folder the way Content Browser Import does, without the file dialog",
-                    &EditorAutomationAssetCommandsInternal::runImportAsset );
+                    &EditorAutomationAssetDevCommandsInternal::runImportAsset );
     SW_DEV_COMMAND( ReplaceAssetContent, "asset.replaceContent", "asset.replaceContent <scratch/import/...target id> <source file>",
                     "Replace an imported asset's content with another file the way the editor's Replace Content does - fails unless the asset keeps its GUID",
-                    &EditorAutomationAssetCommandsInternal::runReplaceAssetContent );
+                    &EditorAutomationAssetDevCommandsInternal::runReplaceAssetContent );
+    SW_DEV_COMMAND( ExpectImportedGUIDDiffers, "asset.expectImportedGUIDDiffers", "asset.expectImportedGUIDDiffers <scratch/import/...target id> <source file>",
+                    "Fail unless an imported asset has an asset GUID that differs from its source file's (an import must not copy the source's identity)",
+                    &EditorAutomationAssetDevCommandsInternal::runExpectImportedGUIDDiffers );
     SW_DEV_COMMAND( RemoveImportFolder, "asset.removeImportFolder", "asset.removeImportFolder <scratch/import/...folder>",
-                    "Remove a temp asset folder that asset.import filled", &EditorAutomationAssetCommandsInternal::runRemoveImportFolder );
+                    "Remove a temp asset folder that asset.import filled", &EditorAutomationAssetDevCommandsInternal::runRemoveImportFolder );
     SW_AUTOMATION_WATCH( editorTempAssetExists, "Editor.TempAssetExists", "1 when the file of the last asset.open exists on disk",
-                         &EditorAutomationAssetCommandsInternal::tryGetTempAssetExists, Simulation );
-    SW_DEV_COMMAND( CreatePrefab, "prefab.create", "prefab.create <Saved/Automation/...prefab.xml>",
-                    "Save the selected object as a temp prefab under Saved/Automation/ and link the object to it as an instance", &EditorAutomationAssetCommandsInternal::runCreatePrefab );
+                         &EditorAutomationAssetDevCommandsInternal::tryGetTempAssetExists, Simulation );
+    SW_DEV_COMMAND( CreatePrefab, "prefab.create", "prefab.create <Automation/...prefab.xml>",
+                    "Save the selected object as a temp prefab under Automation/ and link the object to it as an instance", &EditorAutomationAssetDevCommandsInternal::runCreatePrefab );
     SW_DEV_COMMAND( SpawnPrefab, "prefab.spawn", "prefab.spawn <path.prefab.xml>", "Spawn a prefab instance at the scene root and select it (one undo step)",
-                    &EditorAutomationAssetCommandsInternal::runSpawnPrefab );
+                    &EditorAutomationAssetDevCommandsInternal::runSpawnPrefab );
 } // namespace sw::editor

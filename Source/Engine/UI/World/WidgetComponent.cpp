@@ -12,6 +12,7 @@
 #include "Engine/Data/Asset/AssetManager.h"
 #include "Engine/Rendering/Graphics/Material/MaterialInstance.h"
 #include "Engine/Rendering/Graphics/Material/MaterialStandardProperty.h"
+#include "Engine/Rendering/Graphics/Mesh/MeshAssetFormat.h"
 #include "Engine/Rendering/Graphics/Texture/TextureCache.h"
 #include "Engine/Rendering/Visual/2D/SpriteRenderUtil.h"
 #include "Engine/Rendering/Visual/Component/MeshComponent.h"
@@ -40,10 +41,7 @@ namespace sw
     /// true 면 화면 마커의 월드 → 화면 투영을 렌더러의 컴퓨트(`canvas_marker.hlsl`)가 합니다(`WidgetComponent::isGPUProjected` 조건을 만족하는 마커만).
     /// 켜려면 엔진 셰이더를 쿠킹해야 하고 컴퓨트 능력이 있는 백엔드여야 한다(없으면 렌더러가 오류를 남기고 마커를 그리지 않는다 — CPU 투영으로 대신하지 않는다).
     SW_GLOBAL_VARIABLE( bool, gv_uiMarkerGpuProjection, false, "화면 마커(이름표 · HP 바)의 화면 투영을 GPU 컴퓨트로 한다 — 마커 2,000 개 이상에서 GT.UI.Markers 를 줄인다(컴퓨트 백엔드 + 쿠킹된 canvas_marker 셰이더 필요)" );
-} // namespace sw
 
-namespace sw
-{
     namespace
     {
         struct WidgetComponentInternal
@@ -73,19 +71,6 @@ namespace sw
 
             static constexpr string_view kContentPrefix = "content";
 
-            /** @brief @p widget 과 그 아래에서 이름이 @p name 인 위젯입니다. */
-            static Widget* findByName( Widget& widget, const hashed_string& name )
-            {
-                if ( widget.getName() == name )
-                    return &widget;
-                for ( const unique_ptr<Widget>& child : widget.getChildren() )
-                {
-                    if ( Widget* pFound = findByName( *child, name ) )
-                        return pFound;
-                }
-                return nullptr;
-            }
-
             /** @brief `content[/<이름>].<프로퍼티>` 의 위젯과 실수 프로퍼티를 찾습니다. 섞을 수 없는(글 · 정수) 프로퍼티면 nullptr 입니다. */
             static Widget* findContentProperty( Widget* pContent, const string_view path, UIAnimatedProperty& outProperty )
             {
@@ -95,7 +80,7 @@ namespace sw
                 const string_view target  = path.substr( 0, dot ).substr( kContentPrefix.size() );
                 Widget*           pWidget = pContent;
                 if ( target.empty() == false )
-                    pWidget = target.front() == '/' ? findByName( *pContent, hashed_string( target.substr( 1 ) ) ) : nullptr;
+                    pWidget = target.front() == '/' ? pContent->findDescendant( hashed_string( target.substr( 1 ) ) ) : nullptr;
                 if ( pWidget == nullptr || pWidget->getTypeInfo() == nullptr )
                     return nullptr;
                 const expected<void> resolved = UIAnimatedProperty::resolve( *pWidget->getTypeInfo(), path.substr( dot + 1 ), outProperty );
@@ -106,7 +91,7 @@ namespace sw
              * @brief @p widget 의 씬이 받은 엔진 범위(`SceneEngineSubsystems::_pEngineSubsystems`)에서 찾은 위젯 컴포넌트 서비스입니다. 서버처럼 없거나 시작 전이면 nullptr 입니다.
              * @details 전역 표(`engine::findSubsystem`)를 다시 찾지 않는다 — 씬 쪽은 만들 때 받은 묶음만 본다(`SceneEngineSubsystems.h` 머리말).
              */
-            static UIWidgetComponentSubsystem* findUIService( const WidgetComponent& widget )
+            static UIWidgetComponentSubsystem* findWidgetSubsystem( const WidgetComponent& widget )
             {
                 const GameObjectManager* pManager = widget.findManager();
                 if ( pManager == nullptr )
@@ -116,10 +101,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     Widget* WidgetMarkerCache::find( const UIScreen& screen, const WidgetID& widget )
     {
         const uint64 generation = screen.getTree().getStructureGeneration();
@@ -140,7 +122,7 @@ namespace sw
         , _markerWidget{ kInvalidWidgetID }
         , _markerCache{}
         , _worldPointer{}
-        , _pUIService{ nullptr }
+        , _pWidgetSubsystem{ nullptr }
         , _worldTree{}
         , _pWorldOutput{}
         , _worldTargetName{}
@@ -158,17 +140,17 @@ namespace sw
 
     WidgetComponent::~WidgetComponent()
     {
-        linkUIService( nullptr );
+        linkWidgetSubsystem( nullptr );
     }
 
     void WidgetComponent::onBeginPlay()
     {
         SceneComponent::onBeginPlay();
         // 마커와 월드 사각형은 주 씬 컴포넌트의 월드 점을 따른다 — 위젯 자신이 씬 컴포넌트라(언리얼 `UWidgetComponent`) 오브젝트에 늘 주 씬 컴포넌트가 있다.
-        UIWidgetComponentSubsystem* pService = WidgetComponentInternal::findUIService( *this );
+        UIWidgetComponentSubsystem* pService = WidgetComponentInternal::findWidgetSubsystem( *this );
         if ( pService != nullptr && getContent() == nullptr )
             createDocumentContent( *pService );
-        linkUIService( pService );
+        linkWidgetSubsystem( pService );
         if ( pService != nullptr && _space == WidgetSpace::World )
             createWorldQuad();
     }
@@ -199,33 +181,33 @@ namespace sw
     void WidgetComponent::onEndPlay()
     {
         destroyWorldQuad();
-        linkUIService( nullptr );
+        linkWidgetSubsystem( nullptr );
         SceneComponent::onEndPlay();
     }
 
-    void WidgetComponent::linkUIService( UIWidgetComponentSubsystem* pService )
+    void WidgetComponent::linkWidgetSubsystem( UIWidgetComponentSubsystem* pService )
     {
-        if ( _pUIService == pService )
+        if ( _pWidgetSubsystem == pService )
             return;
-        if ( _pUIService != nullptr )
+        if ( _pWidgetSubsystem != nullptr )
         {
             detachMarker();
-            _pUIService->unregisterComponent( *this );
+            _pWidgetSubsystem->unregisterComponent( *this );
         }
-        _pUIService = pService;
-        if ( _pUIService == nullptr )
+        _pWidgetSubsystem = pService;
+        if ( _pWidgetSubsystem == nullptr )
             return;
-        _pUIService->registerComponent( *this );
+        _pWidgetSubsystem->registerComponent( *this );
         attachMarker();
     }
 
-    void WidgetComponent::removeUIService()
+    void WidgetComponent::onWidgetSubsystemRemoved()
     {
-        _pUIService    = nullptr;
-        _markerWidget  = kInvalidWidgetID;
-        _markerCache   = WidgetMarkerCache{}; // 새 UI 시스템은 화면 핸들 · 위젯 번호를 처음부터 낸다
-        _gpuState      = 0;                   // 앵커 표는 서비스와 함께 사라졌다
-        _bGPUSlotDirty = SW_TRUE;
+        _pWidgetSubsystem = nullptr;
+        _markerWidget     = kInvalidWidgetID;
+        _markerCache      = WidgetMarkerCache{}; // 새 UI 시스템은 화면 핸들 · 위젯 번호를 처음부터 낸다
+        _gpuState         = 0;                   // 앵커 표는 서비스와 함께 사라졌다
+        _bGPUSlotDirty    = SW_TRUE;
     }
 
     void WidgetComponent::setContent( unique_ptr<Widget> content )
@@ -241,7 +223,7 @@ namespace sw
             return _pendingContent.get();
         if ( _worldTree != nullptr )
             return _worldTree->getRoot();
-        return _pUIService != nullptr ? _pUIService->findScreenMarker( _markerWidget ) : nullptr;
+        return _pWidgetSubsystem != nullptr ? _pWidgetSubsystem->findScreenMarker( _markerWidget ) : nullptr;
     }
 
     bool WidgetComponent::readAnimatedValue( const string_view path, AnimatedValue& outValue ) const
@@ -293,7 +275,7 @@ namespace sw
 
     void WidgetComponent::attachMarker()
     {
-        UIWidgetComponentSubsystem* const pService = _pUIService;
+        UIWidgetComponentSubsystem* const pService = _pWidgetSubsystem;
         if ( pService == nullptr || _pendingContent == nullptr )
             return;
         if ( _space == WidgetSpace::World )
@@ -323,8 +305,8 @@ namespace sw
         if ( _markerWidget == kInvalidWidgetID )
             return;
         releaseGPUMarker(); // 앵커를 돌려주기 전에 GPU 기록을 내린다
-        if ( _pUIService != nullptr )
-            _pUIService->removeScreenMarker( _markerWidget );
+        if ( _pWidgetSubsystem != nullptr )
+            _pWidgetSubsystem->removeScreenMarker( _markerWidget );
         _markerWidget  = kInvalidWidgetID;
         _bGPUSlotDirty = SW_TRUE;
     }
@@ -344,14 +326,14 @@ namespace sw
     {
         if ( _gpuState == 0 )
             return;
-        if ( _pUIService != nullptr )
-            _pUIService->getMarkers().clearGPUMarker( _gpuAnchor );
+        if ( _pWidgetSubsystem != nullptr )
+            _pWidgetSubsystem->getMarkers().clearGPUMarker( _gpuAnchor );
         _gpuState = 0;
     }
 
     void WidgetComponent::updateGPUMarker( const SceneComponent* pScene, bool bMarkerHidden )
     {
-        UIWidgetComponentSubsystem* const pService = _pUIService;
+        UIWidgetComponentSubsystem* const pService = _pWidgetSubsystem;
         if ( pService == nullptr )
             return;
         // 위젯은 상태가 바뀔 때만 만진다(접힘 ↔ 보임, 슬롯 변경). 매 프레임 하는 일은 월드 점을 기록에 적는 것뿐이다.
@@ -396,53 +378,32 @@ namespace sw
                                                                    const float2& viewportSize ) const
     {
         using Internal = WidgetComponentInternal;
+        using Math     = shadermath::CanvasMarkerMath; // canvas_marker.hlsl 과 같은 식(canvas_quad.hlsli)
         WidgetMarkerPlacement placement{};
         placement._distance = float3::getDistance( cameraPosition, worldPosition );
-        if ( _maxDistance > 0.0f && placement._distance > _maxDistance )
+        if ( Math::isTooFar( placement._distance, _maxDistance ) )
         {
             placement._bVisible = SW_FALSE;
             return placement;
         }
-        if ( _bScaleWithDistance && placement._distance > 0.0f )
-            placement._scale = MathUtil::clamp( _referenceDistance / placement._distance, Internal::kMinDistanceScale, Internal::kMaxDistanceScale );
+        placement._scale = Math::computeDistanceScale( placement._distance, _bScaleWithDistance ? _referenceDistance : 0.0f, Internal::kMinDistanceScale,
+                                                       Internal::kMaxDistanceScale );
 
-        const float4 clip    = float4::transform( float4{ worldPosition._x, worldPosition._y, worldPosition._z, 1.0f }, viewProjection );
-        const bool   bBehind = clip._w < Internal::kMinClipW;
-        const float2 center{ viewportSize._x * 0.5f, viewportSize._y * 0.5f };
-        float2       screen{};
-        if ( bBehind == false )
-        {
-            // NDC(y 위가 +) → UI 단위(y 아래가 +).
-            const float32 invW = 1.0f / clip._w;
-            screen             = float2{ ( clip._x * invW * 0.5f + 0.5f ) * viewportSize._x, ( 0.5f - clip._y * invW * 0.5f ) * viewportSize._y };
-        }
-        screen._x += _screenOffset._x;
-        screen._y += _screenOffset._y;
-        const bool bOnScreen = bBehind == false && 0.0f <= screen._x && screen._x <= viewportSize._x && 0.0f <= screen._y && screen._y <= viewportSize._y;
-        if ( bOnScreen )
-        {
-            placement._position = screen;
-            return placement;
-        }
-        if ( _bClampToScreenEdge == false )
+        const float4                         clip   = float4::transform( float4{ worldPosition._x, worldPosition._y, worldPosition._z, 1.0f }, viewProjection );
+        const shadermath::CanvasMarkerScreen screen = Math::placeOnScreen( clip._x, clip._y, clip._w, viewportSize._x, viewportSize._y, _screenOffset._x, _screenOffset._y,
+                                                                           Internal::kEdgeMargin, Internal::kMinClipW, _bClampToScreenEdge == SW_TRUE );
+        if ( screen._bVisible == 0 )
         {
             placement._bVisible = SW_FALSE;
             return placement;
         }
-        // 가장자리에 붙인다. 화면 가운데에서 그 점 쪽으로 가다가 안쪽 사각형 변에 닿는 위치다. 카메라 뒤면 나누기 전 클립 좌표의 방향을 쓴다
-        // (오른쪽 뒤면 오른쪽 변에 붙이는데, 그쪽으로 도는 것이 가깝기 때문이다).
-        float2 direction = bBehind ? float2{ clip._x, -clip._y } : float2{ screen._x - center._x, screen._y - center._y };
-        if ( direction._x == 0.0f && direction._y == 0.0f )
-            direction = float2{ 0.0f, 1.0f };
-        const float32 halfWidth  = MathUtil::max( 0.0f, center._x - Internal::kEdgeMargin );
-        const float32 halfHeight = MathUtil::max( 0.0f, center._y - Internal::kEdgeMargin );
-        const float32 scaleX     = direction._x != 0.0f ? halfWidth / MathUtil::abs( direction._x ) : MathUtil::kMaxFloat;
-        const float32 scaleY     = direction._y != 0.0f ? halfHeight / MathUtil::abs( direction._y ) : MathUtil::kMaxFloat;
-        const float32 reach      = MathUtil::min( scaleX, scaleY );
-        placement._position      = float2{ center._x + direction._x * reach, center._y + direction._y * reach };
-        placement._bClamped      = SW_TRUE;
-        // UI 는 y 아래가 +이므로 위(0, -1)가 0 도, 오른쪽(1, 0)이 90 도다.
-        placement._edgeAngle = MathUtil::atan2( direction._x, -direction._y );
+        placement._position = float2{ screen._x, screen._y };
+        if ( screen._bClamped != 0 )
+        {
+            placement._bClamped = SW_TRUE;
+            // UI 는 y 아래가 +이므로 위(0, -1)가 0 도, 오른쪽(1, 0)이 90 도다.
+            placement._edgeAngle = MathUtil::atan2( screen._directionX, -screen._directionY );
+        }
         return placement;
     }
 
@@ -516,12 +477,12 @@ namespace sw
 
     void WidgetComponent::applyPlacement( const WidgetMarkerPlacement& placement )
     {
-        applyPlacementOn( _pUIService != nullptr ? _pUIService->getMarkers().findScreen() : nullptr, placement );
+        applyPlacementOn( _pWidgetSubsystem != nullptr ? _pWidgetSubsystem->getMarkers().findScreen() : nullptr, placement );
     }
 
     void WidgetComponent::applyPlacementOn( const UIScreen* pScreen, const WidgetMarkerPlacement& placement )
     {
-        Widget* pMarker = _pUIService != nullptr && pScreen != nullptr ? _markerCache.find( *pScreen, _markerWidget ) : nullptr;
+        Widget* pMarker = _pWidgetSubsystem != nullptr && pScreen != nullptr ? _markerCache.find( *pScreen, _markerWidget ) : nullptr;
         if ( pMarker == nullptr )
             return;
         if ( placement._bVisible == SW_FALSE )
@@ -532,7 +493,7 @@ namespace sw
         pMarker->setVisibility( WidgetVisibility::HitTestInvisible ); // 마커는 클릭을 막지 않는다
 
         // 위치와 배율은 화면 앵커가 정한다(셰이더가 옮긴다). 위젯은 피벗이 앵커 점(원점)에 오도록 배치하므로, 움직여도 다시 배치하거나 칠하지 않는다.
-        _pUIService->getMarkers().setAnchor( pMarker->getPaintAnchor(), placement._position, placement._scale );
+        _pWidgetSubsystem->getMarkers().setAnchor( pMarker->getPaintAnchor(), placement._position, placement._scale );
         applyMarkerSlot( *pMarker );
         onMarkerPlaced( *pMarker, placement );
     }
@@ -547,8 +508,8 @@ namespace sw
         const float2     topLeft{ -_pivot._x * size._x, -_pivot._y * size._y };
         const float2     bottomRight{ topLeft._x + size._x, topLeft._y + size._y };
         const bool       bSlotChanged = slot._offsetMin != topLeft || slot._offsetMax != bottomRight || slot._anchorMin != float2{} || slot._anchorMax != float2{} ||
-                                  slot._bAutoSize != ( bFixed == false ) || slot._widthOverride != ( bFixed ? size._x : 0.0f ) ||
-                                  slot._heightOverride != ( bFixed ? size._y : 0.0f );
+                                        slot._bAutoSize != ( bFixed == false ) || slot._widthOverride != ( bFixed ? size._x : 0.0f ) ||
+                                        slot._heightOverride != ( bFixed ? size._y : 0.0f );
         if ( bSlotChanged )
         {
             slot._anchorMin      = float2{};
@@ -679,7 +640,7 @@ namespace sw
             pAssetManager->getAssetCache<TextureCache>().getRenderTargetDeclarationSink().declareRenderTarget( getRenderTargetPath(), static_cast<uint32>( textureSize._x ),
                                                                                                                static_cast<uint32>( textureSize._y ), RenderTargetColorSpace::DisplaySignal );
         }
-        pMesh->setMeshID( "Sprite" );
+        pMesh->setMeshID( MeshAssetFormat::kBuiltinSprite );
         pMesh->setMaterialPath( SpriteRenderUtil::getSpriteMaterialPath().c_str() );
         pMesh->setLocalScale( getWorldQuadScale() );
         if ( pMesh->getMaterial() != nullptr )
@@ -717,11 +678,10 @@ namespace sw
         applyWorldQuadScale();
     }
 
-    void WidgetComponent::onPropertyChanged( hashed_string propertyName )
+    void WidgetComponent::onPropertyChanged( PropertyName propertyName )
     {
         SceneComponent::onPropertyChanged( propertyName );
-        static const hashed_string s_worldSizeName( "_worldSize" );
-        if ( propertyName == s_worldSizeName )
+        if ( propertyName == SW_PROPERTY_NAME( WidgetComponent, _worldSize ) )
             applyWorldQuadScale();
     }
 } // namespace sw

@@ -65,7 +65,7 @@ namespace sw
     private:
         vector<SocialPresence>     _listEntry;
         vector<SocialNotification> _listPolled;
-        ConsumerLease              _consumerLease;
+        ConsumerToken              _consumerToken;
         SocialClient*              _pClient;
         OnlineLoadStatus           _status;
         uint32                     _pendingRequestCount;

@@ -8,6 +8,7 @@
 #include "Core/String/StringUtil.h"
 
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
+#include "Engine/Data/Serialization/XML/XMLFields.h"
 #include "Engine/World/Character/CharacterDataReader.h"
 
 #include "Foundation/Reflection/EnumNameCache.h"
@@ -18,11 +19,10 @@ namespace sw
     {
         struct PairedAnimationDefInternal
         {
-            static constexpr const utf8* kRootName                = "PairedAnimation";
-            static constexpr const utf8* kArrAlignOnlyAttribute[] = { "offset", "yaw", "maxAlignDistance" };
+            static constexpr const utf8* kRootName = "PairedAnimation";
 
             /** @brief 각이 [-180, 180] 도 밖이거나 유한하지 않으면 오류를 남깁니다. 경계는 데이터 글 `180` 이 읽히는 것과 같은 라디안이다. */
-            static void requireHalfTurn( CharacterDataReader& reader, const XMLNode& node, const utf8* pName, const Radians angle )
+            static void validateHalfTurn( CharacterDataReader& reader, const XMLNode& node, const utf8* pName, const Radians angle )
             {
                 requireFinite( reader, node, pName, angle.radians() );
                 const Radians halfTurn = Radians::fromDegrees( 180.0f );
@@ -43,7 +43,7 @@ namespace sw
             }
 
             /** @brief 유한하지 않거나 음수면 오류를 남깁니다. */
-            static void requireNonNegative( CharacterDataReader& reader, const XMLNode& node, const utf8* pName, float32 value )
+            static void validateNonNegative( CharacterDataReader& reader, const XMLNode& node, const utf8* pName, float32 value )
             {
                 requireFinite( reader, node, pName, value );
                 if ( value < 0.0f )
@@ -51,36 +51,14 @@ namespace sw
             }
 
             /** @brief 음수 길이면 오류를 남깁니다. */
-            static void requireNonNegative( CharacterDataReader& reader, const XMLNode& node, const utf8* pName, Duration value )
+            static void validateNonNegative( CharacterDataReader& reader, const XMLNode& node, const utf8* pName, Duration value )
             {
                 if ( value < Duration::zero() )
                     reader.addError( "Character.PairedNegative", node, "attribute '%#' is negative", pName );
             }
-
-            /**
-             * @brief `align` 글(열거자 이름 `None` · `Snap` · `Warp`)을 풉니다. 없거나 모르는 값이면 오류를 남기고 `None` 입니다(읽기는 `finish` 에서 실패한다).
-             * @details 글 그대로 푼다 — 이름으로 읽으면 `None` 이 빈 이름과 같아 "적지 않음"과 가를 수 없다.
-             */
-            static PairedAnimationAlign parseAlign( CharacterDataReader& reader, const XMLNode& node )
-            {
-                const utf8* pText = node.findAttribute( "align" );
-                if ( pText == nullptr )
-                {
-                    reader.addError( "Character.PairedAlignMissing", node, "needs attribute 'align'" );
-                    return PairedAnimationAlign::None;
-                }
-                // 칸 이름 · 모르는 속성은 스키마가 보았다. 여기서는 값의 철자만 푼다
-                if ( const optional<PairedAnimationAlign> align = tryParseEnum<PairedAnimationAlign>( pText ) )
-                    return *align;
-                reader.addError( "Character.PairedAlignInvalid", node, "attribute 'align' must be None, Snap or Warp: '%#'", pText );
-                return PairedAnimationAlign::None;
-            }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     PairedAnimationDef::PairedAnimationDef()
         : _content{}
         , _sourcePath{}
@@ -97,52 +75,54 @@ namespace sw
 
     string PairedAnimationDef::makeXMLText( const PairedAnimationContentDef& content, AssetFieldWrite fieldWrite )
     {
-        const bool  bWriteAll = fieldWrite == AssetFieldWrite::WriteAll;
-        XMLDocument document;
-        XMLNode     root = document.appendRoot( PairedAnimationDefInternal::kRootName );
-        root.setAttribute( "duration", CharacterDataReader::formatFloat( content._duration.toSecondsFloat32() ).c_str() );
+        const bool                bWriteAll = fieldWrite == AssetFieldWrite::WriteAll;
+        XMLDocument               document;
+        XMLNode                   root = document.appendRoot( PairedAnimationDefInternal::kRootName );
+        PairedAnimationRootParams head;
+        head._duration = content._duration;
+        XMLFields::writeFieldText( root, head, head._duration, CharacterDataReader::formatFloat( content._duration.toSecondsFloat32() ) );
         for ( const PairedAnimationRoleDef& role : content._listRole )
         {
             XMLNode node = root.appendChild( "Role" );
-            node.setAttribute( "name", role._name.view() );
+            XMLFields::writeFieldText( node, role, role._name, role._name.view() );
             if ( role._bAnchor || bWriteAll )
-                node.setAttribute( "anchor", role._bAnchor ? "true" : "false" );
-            node.setAttribute( "required", role._bRequired ? "true" : "false" );
-            node.setAttribute( "clip", role._clip.view() );
+                XMLFields::writeFieldText( node, role, role._bAnchor, role._bAnchor ? "true" : "false" );
+            XMLFields::writeFieldText( node, role, role._bRequired, role._bRequired ? "true" : "false" );
+            XMLFields::writeFieldText( node, role, role._clip, role._clip.view() );
             if ( role._startSeconds != 0.0f || bWriteAll )
-                node.setAttribute( "start", CharacterDataReader::formatFloat( role._startSeconds ).c_str() );
+                XMLFields::writeFieldText( node, role, role._startSeconds, CharacterDataReader::formatFloat( role._startSeconds ) );
             if ( role._skeletonPath.empty() == false || bWriteAll )
-                node.setAttribute( "skeleton", string_view{ role._skeletonPath.toText() } );
+                XMLFields::writeFieldText( node, role, role._skeletonPath, string_view{ role._skeletonPath.toText() } );
             if ( role._bAnchor == false )
-                node.setAttribute( "align", getEnumName( role._align ) );
+                XMLFields::writeFieldText( node, role, role._align, getEnumName( role._align ) );
             const bool bAligned = role._bAnchor == false && role._align != PairedAnimationAlign::None;
             if ( bAligned )
             {
-                node.setAttribute( "offset", CharacterDataReader::formatFloat3( role._offset ).c_str() );
+                XMLFields::writeFieldText( node, role, role._offset, CharacterDataReader::formatFloat3( role._offset ) );
                 if ( role._yaw != Radians{} || bWriteAll )
-                    node.setAttribute( "yaw", CharacterDataReader::formatFloat( role._yaw.degrees() ).c_str() );
-                node.setAttribute( "maxAlignDistance", CharacterDataReader::formatFloat( role._maxAlignDistance ).c_str() );
+                    XMLFields::writeFieldText( node, role, role._yaw, CharacterDataReader::formatFloat( role._yaw.degrees() ) );
+                XMLFields::writeFieldText( node, role, role._maxAlignDistance, CharacterDataReader::formatFloat( role._maxAlignDistance ) );
             }
             if ( role._bAnchor == false && role._align == PairedAnimationAlign::Warp )
-                node.setAttribute( "warpEnd", CharacterDataReader::formatFloat( role._warpEndSeconds ).c_str() );
-            node.setAttribute( "enterBlend", CharacterDataReader::formatFloat( role._enterBlend.toSecondsFloat32() ).c_str() );
-            node.setAttribute( "exitState", role._exitState.view() );
-            node.setAttribute( "exitBlend", CharacterDataReader::formatFloat( role._exitBlend.toSecondsFloat32() ).c_str() );
+                XMLFields::writeFieldText( node, role, role._warpEndSeconds, CharacterDataReader::formatFloat( role._warpEndSeconds ) );
+            XMLFields::writeFieldText( node, role, role._enterBlend, CharacterDataReader::formatFloat( role._enterBlend.toSecondsFloat32() ) );
+            XMLFields::writeFieldText( node, role, role._exitState, role._exitState.view() );
+            XMLFields::writeFieldText( node, role, role._exitBlend, CharacterDataReader::formatFloat( role._exitBlend.toSecondsFloat32() ) );
         }
         for ( const PairedAnimationNotifyDef& notify : content._listNotify )
         {
             XMLNode node = root.appendChild( "Notify" );
-            node.setAttribute( "name", notify._name.view() );
-            node.setAttribute( "time", CharacterDataReader::formatFloat( notify._time ).c_str() );
-            node.setAttribute( "role", notify._role.view() );
+            XMLFields::writeFieldText( node, notify, notify._name, notify._name.view() );
+            XMLFields::writeFieldText( node, notify, notify._time, CharacterDataReader::formatFloat( notify._time ) );
+            XMLFields::writeFieldText( node, notify, notify._role, notify._role.view() );
         }
         if ( content._bHasSelect )
         {
             XMLNode node = root.appendChild( "Select" );
-            node.setAttribute( "role", content._select._role.view() );
-            node.setAttribute( "minAngle", CharacterDataReader::formatFloat( content._select._minBearing.degrees() ).c_str() );
-            node.setAttribute( "maxAngle", CharacterDataReader::formatFloat( content._select._maxBearing.degrees() ).c_str() );
-            node.setAttribute( "maxDistance", CharacterDataReader::formatFloat( content._select._maxDistance ).c_str() );
+            XMLFields::writeFieldText( node, content._select, content._select._role, content._select._role.view() );
+            XMLFields::writeFieldText( node, content._select, content._select._minBearing, CharacterDataReader::formatFloat( content._select._minBearing.degrees() ) );
+            XMLFields::writeFieldText( node, content._select, content._select._maxBearing, CharacterDataReader::formatFloat( content._select._maxBearing.degrees() ) );
+            XMLFields::writeFieldText( node, content._select, content._select._maxDistance, CharacterDataReader::formatFloat( content._select._maxDistance ) );
         }
         return document.saveToString();
     }
@@ -173,12 +153,12 @@ namespace sw
 
     bool PairedAnimationDef::loadFromDetachedText( string_view xmlText, string_view sourceName )
     {
-        return CharacterDataReader::loadStaged( CharacterDataSource::fromDetachedText( xmlText, sourceName ), PairedAnimationDefInternal::kRootName, *this, &PairedAnimationDef::readRoot );
+        return CharacterDataReader::loadStaged( CharacterDataSource::loadFromDetachedText( xmlText, sourceName ), PairedAnimationDefInternal::kRootName, *this, &PairedAnimationDef::readRoot );
     }
 
     bool PairedAnimationDef::loadFromAsset( const AssetID& assetID )
     {
-        return CharacterDataReader::loadStaged( CharacterDataSource::fromAsset( assetID ), PairedAnimationDefInternal::kRootName, *this,
+        return CharacterDataReader::loadStaged( CharacterDataSource::loadFromAsset( assetID ), PairedAnimationDefInternal::kRootName, *this,
                                                 [&assetID]( PairedAnimationDef& staged, const XMLNode& root, CharacterDataReader& reader )
         {
             staged.readRoot( root, reader );
@@ -214,52 +194,69 @@ namespace sw
     void PairedAnimationDef::readRole( const XMLNode& node, CharacterDataReader& reader )
     {
         // 정렬 칸(offset · yaw · maxAlignDistance · warpEnd)도 함께 읽힌다. 정렬하지 않는 역할에 적으면 아래가 오류로 막으니 남는 값은 기본값뿐이다.
-        PairedAnimationRoleDef role = reader.readProperties<PairedAnimationRoleDef>( node )._value;
-        PairedAnimationDefInternal::requireNonNegative( reader, node, "start", role._startSeconds );
-        PairedAnimationDefInternal::requireNonNegative( reader, node, "enterBlend", role._enterBlend );
-        PairedAnimationDefInternal::requireNonNegative( reader, node, "exitBlend", role._exitBlend );
+        // 적었는지가 뜻인 칸(align · offset · yaw · maxAlignDistance · warpEnd)은 적힌 칸 표로 본다 — 원소를 다시 엿보지 않는다.
+        PropertyWrittenSet     written;
+        PairedAnimationRoleDef role = reader.readProperties<PairedAnimationRoleDef>( node, written )._value;
+        PairedAnimationDefInternal::validateNonNegative( reader, node, "start", role._startSeconds );
+        PairedAnimationDefInternal::validateNonNegative( reader, node, "enterBlend", role._enterBlend );
+        PairedAnimationDefInternal::validateNonNegative( reader, node, "exitBlend", role._exitBlend );
 
-        // 앵커는 기준이라 정렬을 적지 않는다. 앵커 밖의 역할은 정렬 방식을 꼭 적는다(적지 않음 = 맞추지 않음으로 두지 않는다).
-        const bool bHasAlign = node.hasAttribute( "align" );
+        // 앵커는 기준이라 정렬을 적지 않는다. 앵커 밖의 역할은 정렬 방식을 꼭 적는다(적지 않음 = 맞추지 않음으로 두지 않는다). 값의 철자는 스키마가 보았다.
+        const bool bHasAlign = written.isWritten( role, role._align );
         if ( role._bAnchor && bHasAlign )
+        {
             reader.addError( "Character.PairedAnchorHasAlign", node, "is the anchor and must not have 'align'" );
-        else if ( role._bAnchor == false )
-            role._align = PairedAnimationDefInternal::parseAlign( reader, node );
+            role._align = PairedAnimationAlign::None;
+        }
+        else if ( role._bAnchor == false && bHasAlign == false )
+        {
+            reader.addError( "Character.PairedAlignMissing", node, "needs attribute 'align'" );
+        }
 
-        const bool bAligned = role._align == PairedAnimationAlign::Snap || role._align == PairedAnimationAlign::Warp;
+        /// 정렬 칸 하나의 속성 이름과 적었는지입니다.
+        struct AlignField
+        {
+            string _name;
+            bool   _bWritten;
+        };
+        const AlignField offsetField{ XMLFields::getFieldAttributeName( role, role._offset ), written.isWritten( role, role._offset ) };
+        const AlignField yawField{ XMLFields::getFieldAttributeName( role, role._yaw ), written.isWritten( role, role._yaw ) };
+        const AlignField distanceField{ XMLFields::getFieldAttributeName( role, role._maxAlignDistance ), written.isWritten( role, role._maxAlignDistance ) };
+        const bool       bAligned = role._align == PairedAnimationAlign::Snap || role._align == PairedAnimationAlign::Warp;
         if ( bAligned )
         {
             // 정렬하는 역할에만 필수다 — 스키마는 정렬과 상관없이 선택 칸으로 두고 여기서 적었는지 본다.
-            for ( const utf8* pName : { "offset", "maxAlignDistance" } )
+            for ( const AlignField* pField : { &offsetField, &distanceField } )
             {
-                if ( node.hasAttribute( pName ) == false )
-                    reader.addError( "Character.AttributeMissing", node, "needs attribute '%#'", pName );
+                if ( pField->_bWritten == false )
+                    reader.addError( "Character.AttributeMissing", node, "needs attribute '%#'", pField->_name.c_str() );
             }
             for ( uint32 axis = 0; axis < 3; ++axis )
             {
                 PairedAnimationDefInternal::requireFinite( reader, node, "offset", role._offset.data()[axis] );
             }
             PairedAnimationDefInternal::requireFinite( reader, node, "yaw", role._yaw.radians() );
-            PairedAnimationDefInternal::requireNonNegative( reader, node, "maxAlignDistance", role._maxAlignDistance );
+            PairedAnimationDefInternal::validateNonNegative( reader, node, "maxAlignDistance", role._maxAlignDistance );
         }
         else
         {
-            for ( const utf8* pName : PairedAnimationDefInternal::kArrAlignOnlyAttribute )
+            for ( const AlignField* pField : { &offsetField, &yawField, &distanceField } )
             {
-                if ( node.hasAttribute( pName ) )
-                    reader.addError( "Character.PairedAlignOnlyAttribute", node, "has '%#' but does not align (align is snap or warp)", pName );
+                if ( pField->_bWritten )
+                    reader.addError( "Character.PairedAlignOnlyAttribute", node, "has '%#' but does not align (align is snap or warp)", pField->_name.c_str() );
             }
         }
+        const bool bWarpEndWritten = written.isWritten( role, role._warpEndSeconds );
         if ( role._align == PairedAnimationAlign::Warp )
         {
-            if ( node.hasAttribute( "warpEnd" ) == false )
+            if ( bWarpEndWritten == false )
                 reader.addError( "Character.AttributeMissing", node, "needs attribute 'warpEnd'" );
             PairedAnimationDefInternal::requireFinite( reader, node, "warpEnd", role._warpEndSeconds );
             // 크로스페이드가 끝나야 루트 모션 프레임의 클립이 이 역할의 클립이 된다 — 그 전에 창이 끝나면 한 번도 휘지 않는다.
             if ( role._warpEndSeconds <= role._enterBlend.toSecondsFloat32() ) // warpEnd 는 클립 타임라인 시각(float)이다
                 reader.addError( "Character.PairedWarpEndOrder", node, "attribute 'warpEnd' must be after 'enterBlend'" );
         }
-        else if ( node.hasAttribute( "warpEnd" ) )
+        else if ( bWarpEndWritten )
         {
             reader.addError( "Character.PairedWarpEndNotWarp", node, "has 'warpEnd' but align is not warp" );
         }
@@ -274,7 +271,7 @@ namespace sw
     void PairedAnimationDef::readNotify( const XMLNode& node, CharacterDataReader& reader )
     {
         const PairedAnimationNotifyDef notify = reader.readProperties<PairedAnimationNotifyDef>( node )._value;
-        PairedAnimationDefInternal::requireNonNegative( reader, node, "time", notify._time );
+        PairedAnimationDefInternal::validateNonNegative( reader, node, "time", notify._time );
         _content._listNotify.push_back( notify );
     }
 
@@ -288,9 +285,9 @@ namespace sw
         }
         _content._bHasSelect = true;
         _content._select     = select;
-        PairedAnimationDefInternal::requireHalfTurn( reader, node, "minAngle", select._minBearing );
-        PairedAnimationDefInternal::requireHalfTurn( reader, node, "maxAngle", select._maxBearing );
-        PairedAnimationDefInternal::requireNonNegative( reader, node, "maxDistance", select._maxDistance );
+        PairedAnimationDefInternal::validateHalfTurn( reader, node, "minAngle", select._minBearing );
+        PairedAnimationDefInternal::validateHalfTurn( reader, node, "maxAngle", select._maxBearing );
+        PairedAnimationDefInternal::validateNonNegative( reader, node, "maxDistance", select._maxDistance );
     }
 
     void PairedAnimationDef::validate( CharacterDataReader& reader )

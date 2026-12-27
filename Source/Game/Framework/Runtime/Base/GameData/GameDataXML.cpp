@@ -26,10 +26,7 @@ namespace sw
             static constexpr const utf8* kArrCurveChild[] = { "Key" };
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     void GameDataXML::reportAddFailed( ValidationContext& context, const Error& error, const string_view firstSource )
     {
         if ( error.kind() != ErrorKind::AlreadyExists )
@@ -46,6 +43,12 @@ namespace sw
         const bool        bRead = pfnRead( pRead, issues );
         source.addIssues( context, node, issues );
         return bRead;
+    }
+
+    void GameDataXML::reportRootAttributes( const XMLNode& root, const XMLSourceText& source, ValidationContext& context )
+    {
+        (void)relayIssues( source, root, context, [&root]( ValidationContext& issues )
+        { return root.reportUnknownAttributes( nullptr, 0, issues ); } ); // 오류는 문맥에 남아 로드가 진다
     }
 
     void GameDataXML::reportEntryAddFailed( const XMLSourceText& source, const XMLNode& node, ValidationContext& context, const string_view key, const string_view ownerID )
@@ -73,7 +76,9 @@ namespace sw
     bool GameDataXML::readFloatCurveElement( const XMLNode& curveNode, float32 minValue, FloatCurve& outCurve, ValidationContext& context )
     {
         outCurve._listKey.clear();
-        bool bValid = curveNode.reportUnknownChildren( GameDataXMLInternal::kArrCurveChild, context );
+        // 키는 자식 `<Key>` 뿐이다 — 옛 꼴 `<Curve time scale/>` 를 말없이 버리면 곡선 없는 표가 된다
+        bool bValid = curveNode.reportUnknownAttributes( nullptr, 0, context );
+        bValid      = curveNode.reportUnknownChildren( GameDataXMLInternal::kArrCurveChild, context ) && bValid;
         for ( const XMLNode keyNode : curveNode.children( "Key" ) )
         {
             // 키의 칸은 `FloatCurveKey` 의 PROPERTY 다(시간 · 값은 Required). 이 형식은 보간을 적지 않으면 직선이다(코드 초기값은 Cubic).

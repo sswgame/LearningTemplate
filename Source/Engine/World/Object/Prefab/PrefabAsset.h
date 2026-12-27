@@ -15,16 +15,19 @@
 #include "Engine/Base/FormatDesc.h"
 #include "Engine/Data/Asset/AssetHandle.h"
 #include "Engine/Data/Asset/AssetRef.h"
-#include "Engine/Data/Asset/PrefabAssetKind.h"
+#include "Engine/Data/Asset/PrefabAssetType.h"
 #include "Engine/Data/Content/AssetID.h"
 #include "Engine/Data/Content/AssetTypeRegistry.h"
-#include "Engine/World/Object/Prefab/PrefabOverrides.h"
+#include "Engine/World/Object/Prefab/Serialization/PrefabOverrides.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {
-    /** @brief 프리팹 루트(`<Prefab formatVersion name>`)의 칸입니다. `formatVersion` 은 에셋 형식이 읽는다. */
+    /**
+     * @brief 프리팹 루트(`<Prefab formatVersion _base name>`)의 칸입니다. `formatVersion` 은 에셋 형식이 읽는다.
+     * @details `_base` 는 변형이 가리키는 부모의 참조 글이다(`DataInheritance::resolveBaseText`). 쓰는 쪽은 속성 차례를 지키려고 `_base` 를 직접 적고 이 칸을 비워 둔다.
+     */
     REFLECT()
     struct SW_API PrefabRootParams
     {
@@ -32,11 +35,13 @@ namespace sw
 
         PROPERTY()
         string _name{};
+        PROPERTY( ExternalKey = "_base" )
+        string _base{};
     };
 
     struct ObjectIdentity;
 
-    class AssetLoadScope;
+    class ScopedAssetLoad;
     class AssetReadOrigin;
     class GameObject;
     class GameObjectManager;
@@ -70,16 +75,13 @@ namespace sw
         /** @brief 이 노드가 스폰한 부품의 키입니다(`PrefabNestedPart::_partKey`) — 펼친 노드는 `_partPath`, 저작본 노드는 지역 id 키(`#<16진>`)입니다. */
         string makePartKey() const;
     };
-} // namespace sw
 
-namespace sw
-{
     /// @brief 프리팹 에셋입니다(루트 GameObject 상태 템플릿과 그 안에 놓인 중첩 프리팹 인스턴스).
     class SW_API PrefabAsset
     {
     public:
-        /** @brief 프리팹 에셋 종류입니다 — 정의는 한 곳(`PrefabAssetKind.h`). */
-        static constexpr const AssetTypeDef& kAssetType = PrefabAssetKind::kAssetType;
+        /** @brief 프리팹 에셋 종류입니다 — 정의는 한 곳(`PrefabAssetType.h`). */
+        static constexpr const AssetTypeDesc& kAssetType = PrefabAssetType::kAssetType;
         /**
          * @brief 쿠킹본의 머리 형식입니다. 상태 뒤에 중첩 인스턴스 노드(부품 경로 `_partPath` · 고정 지역 id `_localID` — 감사 A-2)가 붙는다.
          * @details 다른 판은 읽지 않는다(쿠킹본은 다시 쿠킹한다). 쿠킹 키(`CookReflectionDigest`)가 판을 읽으므로 배치를 바꾸고 판을 올리면 옛 쿠킹본을 다시 쓰지 않는다.
@@ -105,7 +107,7 @@ namespace sw
          * @details 소스 트리를 디스크로 훑은 쿠커 · 테스트용입니다 — 콘텐츠 루트 안 절대 경로를 `load` 에 넣으면 팩 전용 구성이 거절합니다.
          *          게임 런타임 코드는 쓰지 않습니다.
          */
-        [[nodiscard]] bool loadFromDiskFile( const AbsolutePath& diskPath );
+        [[nodiscard]] bool loadFromFile( const AbsolutePath& diskPath );
         /**
          * @brief 형식 @p format 으로 저장합니다. XML 은 쿠킹본 형식(펼친 중첩 인스턴스)을 저작 파일로 쓸 수 없어 false 이고, JSON 은 프리팹 파일 형식이 아니라 false 입니다.
          * @details XML 은 `<Prefab formatVersion="0" name="...">` 다. 형식 기본값과 같은 칸은 쓰지 않고
@@ -170,6 +172,11 @@ namespace sw
          * @details 오버라이드는 칸 이름으로 얹히므로 원형에 없는 칸은 더해진다. 짓지 못하면 nullopt 입니다.
          */
         [[nodiscard]] optional<string_view> viewXMLBaseState( string& outConverted ) const;
+        /**
+         * @brief `load` 가 읽은 저작 원본 바이트의 해시입니다(`ContentHash::computeBytesHash`). 쿠킹본 · 디스크 경로로 읽은 것 · 오브젝트에서 채운 것은 0 입니다.
+         * @details 인스턴스가 어느 판에서 나왔는지를 이 값으로 든다(`Scene::PlacedPrefab` · `PrefabNestedPart`). 변형의 부모가 바뀐 것은 세지 않는다 — 이 프리팹의 파일은 그대로다.
+         */
+        uint64 getSourceHash() const { return _sourceHash; }
         /** @brief 로드에 성공했으면 true 입니다. */
         bool isValid() const { return _bValid == SW_TRUE; }
         /**
@@ -203,11 +210,11 @@ namespace sw
         void discardSpawnTemplate();
 
         /**
-         * @brief XML 원본 읽기 입구 둘(`load` · `loadFromDiskFile`)이 읽은 문서를 풉니다.
+         * @brief XML 원본 읽기 입구 둘(`load` · `loadFromFile`)이 읽은 문서를 풉니다.
          * @details 에셋 id 와 디스크 경로는 입구가 형식으로 갈라 읽는다 — 안쪽이 열거형으로 고르면 같은 `string_view` 가 어느 쪽으로도 흘러간다.
          * @param bRead 입구의 읽기 결과입니다. @param origin 읽은 자리입니다(로그 이름 · 프리팹 이름).
          */
-        [[nodiscard]] bool readXMLSource( XMLDocument& doc, bool bRead, const AssetReadOrigin& origin, AssetLoadScope& loadScope );
+        [[nodiscard]] bool readXMLSource( XMLDocument& doc, bool bRead, const AssetReadOrigin& origin, ScopedAssetLoad& loadScope );
         /** @brief 쿠킹본(PFB2)을 읽습니다(`load` 의 `Binary`). */
         [[nodiscard]] bool readCookedBinary( const AssetID& assetID );
         /** @brief XML 원본을 씁니다(`save` 의 `XML`). */
@@ -231,6 +238,7 @@ namespace sw
         vector<PrefabPartOverride> _listVariantPart;         ///< 변형 사슬이 물려받은 부품에 덮어쓴 것(`getVariantPartOverrides`)
         vector<uint8>              _spawnTemplate;           ///< 루트 상태의 스폰 원형(`createSpawnTemplate`). 캐시 밖 자산과 상태가 빈 자산은 비어 있다
         vector<vector<uint8>>      _listNestedSpawnTemplate; ///< 중첩 노드마다의 스폰 원형(`_listNestedInstance` 와 같은 순서). 펼친 노드만 찬다
+        uint64                     _sourceHash;              ///< `getSourceHash`
         SerializeFormat            _stateFormat;
         // `_bValid` 라는 이름은 이 저장소에서 두 가지다. 여기와 `RenderFramePacket` 은
         // `uint8 : 1` 비트필드이고, `EditorWorkspaceSubsystem` 와 `SceneDocument` 는 진짜 `bool` 이다.
@@ -239,18 +247,12 @@ namespace sw
         uint8                  _bValid   : 1;
         [[maybe_unused]] uint8 _reserved : 7;
     };
-} // namespace sw
 
-namespace sw
-{
     class PrefabLoadOperation;
 
     /** @brief 프리팹 로드 핸들입니다. 핸들이 살아 있는 동안 프리팹도 살아 있습니다(캐시가 버려도 — 다시 읽기 · `clear`). 로드 작업은 `PrefabCache.h` 에 있습니다. */
     using PrefabHandle = AssetHandle<PrefabLoadOperation>;
-} // namespace sw
 
-namespace sw
-{
     /** @brief `AssetRef<PrefabAsset>` 은 프리팹 캐시로 간다(스폰이 캐시에 묶여 있어 공유 캐시와 합치지 않았다). */
     template <>
     struct SW_API AssetRefCache<PrefabAsset>
@@ -258,10 +260,7 @@ namespace sw
         static shared_ptr<const PrefabAsset> acquire( string_view path );
         static PrefabHandle                  request( string_view path );
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 중첩 프리팹(`<PrefabInstance name prefab attach>`)의 칸입니다. 덮어쓰기와 그 노드에 붙는 노드는 자식 원소다.
      * @details `PrefabAsset` 뒤에 두는 까닭: `AssetRef<PrefabAsset>` 칸을 만드는 암시 생성자가 `PrefabAsset` 을 완전한 형식으로 요구한다(내보내는 구조체는 정의 자리에서 만들어진다).

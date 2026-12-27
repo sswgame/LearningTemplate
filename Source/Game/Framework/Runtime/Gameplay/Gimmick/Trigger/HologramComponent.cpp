@@ -11,7 +11,7 @@
 #include "Engine/World/Object/GameObject/Tick/TickContext.h"
 
 #include "Game/Framework/Runtime/Gameplay/Gimmick/GimmickUtil.h"
-#include "Game/Framework/Runtime/Gameplay/Match/TagProximity.h"
+#include "Game/Framework/Runtime/Gameplay/Match/TagProximityUtil.h"
 
 namespace sw
 {
@@ -54,7 +54,7 @@ namespace sw
         const float32 seconds = kTickInterval.toSecondsFloat32() * static_cast<float32>( _pendingStepCount );
         _pendingStepCount     = 0;
 
-        TagProximity::collectWithin( manager, _viewerTags, getOwner(), _radius, _listFound );
+        TagProximityUtil::collectWithin( manager, _viewerTags, getOwner(), _radius, _listFound );
         const float32 revealSeconds = _revealTime.toSecondsFloat32();
         const float32 step          = revealSeconds > 0.0f ? seconds / revealSeconds : 1.0f;
         const float32 previous      = _reveal;

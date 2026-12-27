@@ -14,10 +14,7 @@
 namespace sw
 {
     struct TypeInfo;
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class ReflectedInstance
      * @brief 리플렉션 타입 하나의 인스턴스를 소유합니다. 비어 있을 수 있습니다(만들 수 없는 타입).

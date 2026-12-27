@@ -7,8 +7,10 @@
 #include "Core/Log/Logger.h"
 #include "Core/String/StringUtil.h"
 
+#include "Editor/Common/Asset/AssetWriter.h"
 #include "Editor/Common/Config/EditorPaths.h"
 #include "Editor/Common/Widgets/Model/EditorListFilter.h"
+#include "Editor/Panels/Catalog/Model/CatalogValidation.h"
 
 #include "Engine/Data/Content/AssetPaths.h"
 #include "Engine/Data/Content/AssetTypeRegistry.h"
@@ -30,7 +32,7 @@ namespace sw::editor
     {
         _kindLabel = string( kindLabel );
         _document.setInheritanceSource( _pInheritanceSource );
-        (void)_document.load( text );
+        (void)_document.load( text ); // 깨진 원문도 글 상자로 고치게 연다 — 이유는 문서의 `getError` 에 있다
         _previousText = string( text );
         _status.clear();
         clearValidation();
@@ -48,8 +50,8 @@ namespace sw::editor
             outStatus = SW_LOCKEY( "EdStatus", "CatalogReadFailed" );
             return ToolAssetLoadResult::Malformed;
         }
-        const AssetTypeDef* pKind = AssetTypeRegistry::findSingleMatch( assetID );
-        outStaged._kindLabel      = pKind != nullptr ? string( pKind->_name ) : string();
+        const AssetTypeDesc* pKind = AssetTypeRegistry::findSingleMatch( assetID );
+        outStaged._kindLabel       = pKind != nullptr ? string( pKind->_name ) : string();
         SW_LOG_INFO_ID( "Catalog.Opened", "Catalog opened %#", assetID.c_str() );
         return ToolAssetLoadResult::Loaded;
     }
@@ -57,6 +59,52 @@ namespace sw::editor
     void CatalogFileSession::applyDocument( string_view /*path*/, CatalogFileText&& staged, ToolAssetLoadResult /*result*/ ) noexcept
     {
         open( staged._kindLabel, staged._text );
+    }
+
+    bool CatalogFileSession::writeDocument( AssetWriter& writer, const optional<DiskPath>& diskPath, string_view assetID )
+    {
+        if ( _document.isParsed() == false )
+        {
+            _status = SW_LOCKEY( "EdStatus", "CatalogFixXMLBeforeSave" );
+            return false;
+        }
+        if ( diskPath.has_value() == false )
+        {
+            SW_LOG_ERROR_ID( "CatalogPanel.CouldNotWriteCatalog", "Could not write catalog file '%#'", assetID );
+            _status = SW_LOCKEY( "EdStatus", "CatalogWriteFailed" );
+            return false;
+        }
+        // 덮기 전 디스크의 글을 "이전 파일" 로 남긴다. 밖에서 바뀐 글을 모르고 덮어도 되쓸 수 있다. 작은 XML 한 번 읽기라 되쓰기를 안 하는 창도 같은 차례를 탄다.
+        string           replacedText;
+        const ReadResult replacedRead = FileUtil::readOptionalTextFile( *diskPath, replacedText );
+        if ( replacedRead == ReadResult::Invalid )
+        {
+            // 못 읽은 글은 "이전 파일" 로 남길 수 없어 덮으면 되쓸 길이 없다. 이유는 읽기가 남겼다
+            _status = SW_LOCKEY( "EdStatus", "CatalogDiskReadFailed" );
+            return false;
+        }
+        if ( replacedRead == ReadResult::Missing )
+            replacedText = _document.getSavedText(); // 지워진 파일은 다시 만든다
+        const AssetWriteResult written = writer.writeText( *diskPath, _document.getText() );
+        if ( written == AssetWriteResult::Refused )
+            return false; // 문이 이미 알렸다
+        if ( written == AssetWriteResult::Failed )
+        {
+            SW_LOG_ERROR_ID( "CatalogPanel.CouldNotWriteCatalog", "Could not write catalog file '%#'", assetID );
+            _status = SW_LOCKEY( "EdStatus", "CatalogWriteFailed" );
+            return false;
+        }
+        SW_LOG_INFO_ID( "CatalogPanel.CatalogSaved", "Catalog saved %#", assetID );
+        onSaved( std::move( replacedText ) );
+        return true;
+    }
+
+    bool CatalogFileSession::saveDocument( AssetWriter& writer, const optional<DiskPath>& diskPath, string_view assetID )
+    {
+        if ( writeDocument( writer, diskPath, assetID ) == false )
+            return false;
+        validateSavedFile( assetID );
+        return true;
     }
 
     void CatalogFileSession::onSaved( string replacedText )
@@ -68,6 +116,22 @@ namespace sw::editor
     void CatalogFileSession::onRestored()
     {
         _document.replaceSavedText( _previousText ); // 되돌린 글이 디스크와 문서의 새 기준이다
+    }
+
+    void CatalogFileSession::reportEdit( bool bEdited )
+    {
+        if ( bEdited )
+        {
+            // 고친 글은 아직 검증하지 않았다 — 앞 저장의 결과를 그대로 두면 지금 글의 판정처럼 읽힌다
+            clearValidation();
+            _status.clear();
+        }
+        else if ( _document.isParsed() && _document.getError().empty() == false )
+        {
+            // 깨진 원문의 이유는 문서 상태라 옮기지 않는다(창이 그 자리에서 보인다)
+            _status = _document.getError();
+            _document.setError( string_view{} );
+        }
     }
 
     void CatalogFileSession::clearValidation()
@@ -82,10 +146,25 @@ namespace sw::editor
         _validationState = bLoaded && _listWarning.empty() ? ValidationState::Passed : ValidationState::Failed;
         _status          = _document.isUnsaved() ? string{ SW_LOCKEY( "EdStatus", "CatalogValidatedSavedFileOnly" ) } : string();
     }
-} // namespace sw::editor
 
-namespace sw::editor
-{
+    void CatalogFileSession::validateSavedFile( string_view assetPath )
+    {
+        clearValidation();
+        const AssetTypeDesc* pKind = _kindLabel.empty() ? nullptr : AssetTypeRegistry::findType( _kindLabel );
+        if ( pKind == nullptr )
+        {
+            _status = SW_LOCKEY( "EdStatus", "CatalogKindNotRegistered" );
+            return;
+        }
+        vector<string> listWarning;
+        const bool     bLoaded = CatalogValidation::validate( *pKind, assetPath, listWarning );
+        onValidated( bLoaded, std::move( listWarning ) );
+        if ( _validationState == ValidationState::Passed )
+            SW_LOG_INFO_ID( "Catalog.ValidationPassed", "Catalog validation passed (%#)", _kindLabel.c_str() );
+        else
+            SW_LOG_INFO_ID( "CatalogPanel.CatalogValidationFailedWarnings", "Catalog validation failed (%#): %# warnings", _kindLabel.c_str(), _listWarning.size() );
+    }
+
     bool CatalogFileRow::isBefore( const CatalogFileRow& lhs, const CatalogFileRow& rhs )
     {
         const int32 byKind = StringUtil::compare( lhs._kindLabel, rhs._kindLabel, TextCase::IgnoreCase );

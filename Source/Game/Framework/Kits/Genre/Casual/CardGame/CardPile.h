@@ -43,10 +43,7 @@ namespace sw
         bool operator==( const Card& other ) const { return _id == other._id && _suit == other._suit && _rank == other._rank; }
         bool operator!=( const Card& other ) const { return ( *this == other ) == false; }
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 트럼프 무늬입니다. 다이아와 하트가 빨강입니다. */
     struct StandardSuit
     {
@@ -57,10 +54,7 @@ namespace sw
         static constexpr uint8 kJoker    = 4;
         static constexpr int32 kCount    = 4;
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 트럼프 숫자입니다. */
     struct StandardRank
     {
@@ -69,10 +63,7 @@ namespace sw
         static constexpr uint8 kQueen = 12;
         static constexpr uint8 kKing  = 13;
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class CardPile
      * @brief 카드 더미입니다. 덱, 버린 더미, 손패, 바닥이 모두 이 타입입니다. 맨 위(뽑는 쪽)는 목록의 끝입니다.
@@ -166,10 +157,7 @@ namespace sw
         PROPERTY( RuntimeState )
         vector<Card> _listCard{}; ///< [0] 이 맨 아래이고 끝이 맨 위이다
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @struct CardAction
      * @brief 한 게임의 행동 하나입니다. 뜻은 게임이 정합니다(`_kind` 는 게임의 행동 enum 이고, 카드, 대상, 금액을 함께 가진다).

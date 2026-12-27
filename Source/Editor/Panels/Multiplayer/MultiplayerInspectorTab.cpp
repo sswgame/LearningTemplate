@@ -87,10 +87,7 @@ namespace sw::editor
         fixed_string<constant::buffer::kMax512> _commandLine;             ///< 입력줄(편집 필드)
         uint8                                   _bScrollConsoleToEnd : 1; ///< 새 결과가 왔으니 다음 그리기에서 끝으로 스크롤
     };
-} // namespace sw::editor
 
-namespace sw::editor
-{
     MultiplayerInspectorTab::MultiplayerInspectorTab()
         : _viewModel{}
         , _viewState{}
@@ -106,16 +103,16 @@ namespace sw::editor
         if ( _viewState._bConnected != SW_FALSE )
         {
             ImGui::TextUnformatted( SW_LOCKEYFORMAT( "EdFormat", "ConnectedTo", TextArgumentList().addText( "address", _viewState._remoteAddress ) ).c_str() );
-            if ( EditorWidgets::drawInlineButton( { EditorButtonShape::Text, SW_LOCKEY( "EdText", "Disconnect" ) } ) )
+            if ( EditorWidgets::drawInlineButton( { EditorButtonKind::Text, SW_LOCKEY( "EdText", "Disconnect" ) } ) )
                 _viewModel.disconnect();
-            if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonShape::Text, SW_LOCKEY( "EdVerb", "Refresh" ), SW_LOCKEY( "EditorMultiplayer", "InspectorRefresh" ) ) ) )
+            if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonKind::Text, SW_LOCKEY( "EdVerb", "Refresh" ), SW_LOCKEY( "EditorMultiplayer", "InspectorRefresh" ) ) ) )
                 _viewModel.refresh();
         }
         else if ( bSessionChannel )
         {
             ImGui::TextUnformatted( SW_LOCKEYFORMAT( "EdFormat", "SessionServerDebugChannel", TextArgumentList().addInteger( "debugChannelPort", static_cast<int64>( session._debugChannelPort ) ) ).c_str() );
             ImGui::SameLine();
-            if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdText", "Connect" ) } ) )
+            if ( EditorWidgets::drawButton( { EditorButtonKind::Text, SW_LOCKEY( "EdText", "Connect" ) } ) )
                 _viewModel.connectToSession();
         }
         else
@@ -125,11 +122,11 @@ namespace sw::editor
         if ( _viewState._bConnected == SW_FALSE && _viewState._lastError.empty() == false )
             ImGui::TextDisabled( "%s", SW_LOCKEYFORMAT( "EdFormat", "LastError", TextArgumentList().addText( "error", _viewState._lastError ) ).c_str() );
 
-        if ( const EditorTreeNodeScope section = EditorWidgets::drawTreeNode( { EditorTreeNodeShape::Header, SW_LOCKEY( "EdSection", "AttachByAddress" ) } ) )
+        if ( const ScopedEditorTreeNode section = EditorWidgets::drawTreeNode( { EditorTreeNodeKind::Header, SW_LOCKEY( "EdSection", "AttachByAddress" ) } ) )
         {
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorMultiplayer", "InspectorAttach" ) );
             _channel.draw();
-            if ( EditorWidgets::drawInlineButton( { EditorButtonShape::Text, SW_LOCKEY( "EdText", "Attach" ) } ) )
+            if ( EditorWidgets::drawInlineButton( { EditorButtonKind::Text, SW_LOCKEY( "EdText", "Attach" ) } ) )
                 _viewModel.attachByAddress( _channel._address.c_str(), _channel._token.c_str() );
         }
     }
@@ -137,12 +134,12 @@ namespace sw::editor
     void MultiplayerInspectorTab::drawTreeAndValues( float32 height )
     {
         const float32 treeWidth = ImGui::GetContentRegionAvail().x * kTreeWidthRatio;
-        if ( const EditorChildScope childScope = EditorWidgets::beginChild( "##InspectorTree", EditorSize{ EditorWidth::measured( treeWidth ), EditorHeight::measured( height ) }, ImGuiChildFlags_Borders ) )
+        if ( const ScopedEditorChild childScope = EditorWidgets::beginChild( "##InspectorTree", EditorSize{ EditorWidth::measured( treeWidth ), EditorHeight::measured( height ) }, ImGuiChildFlags_Borders ) )
         {
             // 덤프가 고른 이름을 바꾸므로 고를 이름을 모아 두었다가 테이블을 닫은 뒤 묻는다(요청은 테이블을 다시 채우지 않지만 순서를 분명히 한다).
             string pickedName;
-            if ( const EditorTableScope table = EditorWidgets::beginHeaderTable( "##InspectorObjects", { { "Name" }, { "Parent" }, { "Components" } },
-                                                                                 ImGuiTableFlags_RowBg | ImGuiTableFlags_SizingStretchProp | ImGuiTableFlags_ScrollY ) )
+            if ( const ScopedEditorTable table = EditorWidgets::beginHeaderTable( "##InspectorObjects", { { "Name" }, { "Parent" }, { "Components" } },
+                                                                                  ImGuiTableFlags_RowBg | ImGuiTableFlags_SizingStretchProp | ImGuiTableFlags_ScrollY ) )
             {
                 EditorVirtualList virtualList( static_cast<int32>( _viewState._listObjectRow.size() ) ); // 보이는 줄만 그린다 — 서버 하이어라키는 오브젝트 수천 개다
                 while ( virtualList.step() )
@@ -157,7 +154,7 @@ namespace sw::editor
                 _viewModel.selectObject( pickedName ); // 값은 다음 프레임에 모은다
         }
         ImGui::SameLine();
-        if ( const EditorChildScope childScope = EditorWidgets::beginChild( "##InspectorValues", EditorSize{ EditorWidth::inherit(), EditorHeight::measured( height ) }, ImGuiChildFlags_Borders, ImGuiWindowFlags_HorizontalScrollbar ) )
+        if ( const ScopedEditorChild childScope = EditorWidgets::beginChild( "##InspectorValues", EditorSize{ EditorWidth::inherit(), EditorHeight::measured( height ) }, ImGuiChildFlags_Borders, ImGuiWindowFlags_HorizontalScrollbar ) )
         {
             if ( _viewState._selectedName.empty() )
                 ImGui::TextDisabled( "%s", SW_LOCKEY( "EdText", "PickAnObjectOnTheLeft" ) );
@@ -172,8 +169,8 @@ namespace sw::editor
         const bool bNamed    = row._bNamed != SW_FALSE;
         const bool bSelected = bNamed && row._name == _viewState._selectedName;
         {
-            const EditorIDScope idScope( row._objectID );
-            EditorStyleScope    textColor;
+            const ScopedEditorID idScope( row._objectID );
+            ScopedEditorStyle    textColor;
             if ( row._bActive == SW_FALSE )
                 textColor.push( EditorStyleColor{ ImGuiCol_Text, SW_THEME_COLOR( "Base", "TextMuted" ) } );
             if ( EditorWidgets::drawSelectable( { row._name.c_str(), bSelected, EditorSelectableFlags::SpanAllColumns } ) && bNamed )
@@ -188,7 +185,7 @@ namespace sw::editor
     void MultiplayerInspectorTab::drawConsole()
     {
         const float32 commandHeight = ImGui::GetFrameHeightWithSpacing();
-        if ( const EditorChildScope childScope = EditorWidgets::beginChild( "##InspectorConsole", EditorSize{ EditorWidth::inherit(), EditorHeight::fillLeaving( commandHeight ) }, ImGuiChildFlags_Borders, ImGuiWindowFlags_HorizontalScrollbar ) )
+        if ( const ScopedEditorChild childScope = EditorWidgets::beginChild( "##InspectorConsole", EditorSize{ EditorWidth::inherit(), EditorHeight::fillLeaving( commandHeight ) }, ImGuiChildFlags_Borders, ImGuiWindowFlags_HorizontalScrollbar ) )
         {
             EditorVirtualList virtualList( static_cast<int32>( _viewState._listConsoleLine.size() ) );
             while ( virtualList.step() )

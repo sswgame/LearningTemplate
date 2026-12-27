@@ -29,7 +29,7 @@ namespace sw::editor
             static constexpr float32 kDefaultFramesPerSecond = 30.0f;
 
             /** @brief 에디터에서 고른 오브젝트입니다. 고른 것이 없으면 nullptr 입니다(메인 씬의 선택 — 언리얼 시퀀서도 레벨 선택의 액터를 바인딩에 더한다). */
-            static GameObject* findSelectedObject() { return editor::getMainSceneSelection().getPrimaryObject(); }
+            static GameObject* findSelectedObject() { return editor::EditorFocusUtil::getMainSceneSelection().getPrimaryObject(); }
         };
     } // namespace
 
@@ -45,7 +45,7 @@ namespace sw::editor
 
     SequencePlayerComponent* SequencerViewModel::findBindingContext( string_view documentPath ) const
     {
-        GameObjectManager* pManager = editor::getActiveObjectManager();
+        GameObjectManager* pManager = editor::EditorSceneUtil::getActiveObjectManager();
         if ( pManager == nullptr || documentPath.empty() )
             return nullptr;
         // 에셋 id 는 대소문자를 가리지 않는다.
@@ -90,7 +90,7 @@ namespace sw::editor
         if ( pSelected != nullptr )
             outState._selectionName = pSelected->getName().c_str();
 
-        GameObjectManager* pManager = editor::getActiveObjectManager();
+        GameObjectManager* pManager = editor::EditorSceneUtil::getActiveObjectManager();
         if ( pContext == nullptr || pManager == nullptr )
             return;
         // 칸 표를 한 번 훑는다. 바인딩마다 `findTarget` 을 부르면 그때마다 항목 표를 훑는다(1024 × 4096). 스폰 바인딩의 이름은 창이 쓰지 않는다.
@@ -121,7 +121,7 @@ namespace sw::editor
         if ( pOwner == nullptr || pTarget == nullptr )
             return false;
         // 묶음은 씬의 데이터(플레이어의 바인딩 표)다 — 오브젝트 수정으로 되돌리기에 남긴다.
-        return transaction.modify( pOwner, "Bind Sequence Object", [pContext, bindingID, pTarget]()
+        return transaction.modify( pOwner, "Bind Sequence Object", [pContext, bindingID, pTarget]
         {
             pContext->setBinding( bindingID, pTarget->getHandle() );
             return true;
@@ -131,7 +131,7 @@ namespace sw::editor
     uint32 SequencerViewModel::countUnboundBindings( const SequenceAsset& asset, string_view documentPath ) const
     {
         const SequenceBindingView view     = makeBindingView( asset, findBindingContext( documentPath ) );
-        GameObjectManager*        pManager = editor::getActiveObjectManager();
+        GameObjectManager*        pManager = editor::EditorSceneUtil::getActiveObjectManager();
         uint32                    unbound  = 0;
         for ( const SequenceBinding& binding : asset._listBinding )
         {
@@ -144,7 +144,7 @@ namespace sw::editor
 
     bool SequencerViewModel::readTrackValues( const SequenceAsset& asset, string_view documentPath, const SequenceKeyTrack& track, float32* pOutArrValue, const uint32 valueCapacity ) const
     {
-        GameObject*  pTarget      = SequenceTimelineUtil::findTarget( editor::getActiveObjectManager(), makeBindingView( asset, findBindingContext( documentPath ) ), track._binding );
+        GameObject*  pTarget      = SequenceTimelineUtil::findTarget( editor::EditorSceneUtil::getActiveObjectManager(), makeBindingView( asset, findBindingContext( documentPath ) ), track._binding );
         const uint32 channelCount = static_cast<uint32>( track._listChannel.size() );
         float64      arrValue[kSequenceMaxChannelCount]{};
         const bool   bValuesRead = pOutArrValue != nullptr && valueCapacity >= channelCount && SequenceTimelineUtil::readTrackValues( pTarget, track, arrValue, kSequenceMaxChannelCount );
@@ -160,7 +160,7 @@ namespace sw::editor
 
     uint32 SequencerViewModel::findPropertyChannelCount( const SequenceAsset& asset, string_view documentPath, const SequenceKeyTrack& track ) const
     {
-        GameObject*   pTarget = SequenceTimelineUtil::findTarget( editor::getActiveObjectManager(), makeBindingView( asset, findBindingContext( documentPath ) ), track._binding );
+        GameObject*   pTarget = SequenceTimelineUtil::findTarget( editor::EditorSceneUtil::getActiveObjectManager(), makeBindingView( asset, findBindingContext( documentPath ) ), track._binding );
         Component*    pComponent{ nullptr };
         string_view   path;
         AnimatedValue value{};
@@ -176,7 +176,7 @@ namespace sw::editor
 
     void SequencerViewModel::releasePreview( const SequenceAsset& asset, string_view documentPath )
     {
-        GameObjectManager* pManager = editor::getActiveObjectManager();
+        GameObjectManager* pManager = editor::EditorSceneUtil::getActiveObjectManager();
         SequenceTimelineUtil::releaseSpans( pManager, asset, makeBindingView( asset, findBindingContext( documentPath ) ), SequencerViewModelInternal::kDefaultFramesPerSecond, 1.0f,
                                             _preview._listSpan ); // 미리보기는 속도가 없다(`EditorViewportPreview::applySequenceFrame` 과 같다)
         _preview._cameraCut.reset();
@@ -191,10 +191,7 @@ namespace sw::editor
     {
         return EditorToolAssetCommands::saveToolDocument( writer, asset, path );
     }
-} // namespace sw::editor
 
-namespace sw::editor
-{
     void SequenceClipTiming::captureTiming( const vector<SequenceTrackItem>& listItem, vector<SequenceClipTiming>& outListTiming )
     {
         outListTiming.clear();

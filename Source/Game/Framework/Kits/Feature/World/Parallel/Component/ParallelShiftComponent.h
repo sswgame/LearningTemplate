@@ -40,7 +40,7 @@ namespace sw
     private:
         PROPERTY( Category = "Parallel", DisplayName = "World Offset", Units = m, Tooltip = "From the first world to the second one" )
         float3 _offset{ 100.0f, 0.0f, 0.0f };
-        PROPERTY( Category = "Parallel", DisplayName = "First World Center", Units = m )
+        PROPERTY( Category = "Parallel", DisplayName = "First World Center", Units = m, Tooltip = "Center of the first world (absolute, independent of the world origin)" )
         float3 _firstCenter{};
         PROPERTY( Category = "Input", DisplayName = "Shift Button" )
         hashed_string _shiftButton{};

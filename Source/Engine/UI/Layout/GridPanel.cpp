@@ -49,13 +49,13 @@ namespace sw
                 return offset;
             }
 
-            /** @brief 트랙 정의가 비었으면 @p scratch 에 @p count 개의 Fill 트랙을 채워 돌려주고, 아니면 정의를 복사 없이 그대로 돌려줍니다. */
-            static const vector<UIGridTrack>& selectTracks( const vector<UIGridTrack>& listDefined, uint32 count, vector<UIGridTrack>& scratch )
+            /** @brief 트랙 정의가 비었으면 @p listScratch 에 @p count 개의 Fill 트랙을 채워 돌려주고, 아니면 정의를 복사 없이 그대로 돌려줍니다. */
+            static const vector<UIGridTrack>& selectTracks( const vector<UIGridTrack>& listDefined, uint32 count, vector<UIGridTrack>& listScratch )
             {
                 if ( listDefined.empty() == false )
                     return listDefined;
-                scratch.assign( count, UIGridTrack{} );
-                return scratch;
+                listScratch.assign( count, UIGridTrack{} );
+                return listScratch;
             }
 
             /** @brief 한 축의 칸 시작과 넓이를 트랙 수 안으로 제한합니다. 범위 밖이면 true 를 반환합니다(마지막 트랙으로 옮겼습니다). */
@@ -194,10 +194,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     GridPanel::GridPanel()
         : PanelWidget{}
         , _listArrangedColumnSize{}
@@ -234,10 +231,10 @@ namespace sw
         uint32 columnCount = 0;
         uint32 rowCount    = 0;
         GridPanelInternal::countTracks( *this, columnCount, rowCount );
-        vector<UIGridTrack>        columnScratch;
-        vector<UIGridTrack>        rowScratch;
-        const vector<UIGridTrack>& listColumnTrack = GridPanelInternal::selectTracks( _listColumn, columnCount, columnScratch );
-        const vector<UIGridTrack>& listRowTrack    = GridPanelInternal::selectTracks( _listRow, rowCount, rowScratch );
+        vector<UIGridTrack>        listColumnScratch;
+        vector<UIGridTrack>        listRowScratch;
+        const vector<UIGridTrack>& listColumnTrack = GridPanelInternal::selectTracks( _listColumn, columnCount, listColumnScratch );
+        const vector<UIGridTrack>& listRowTrack    = GridPanelInternal::selectTracks( _listRow, rowCount, listRowScratch );
         vector<GridPlacement>      listPlacement;
         _outOfRangeCellCount = GridPanelInternal::collectPlacements( *this, listColumnTrack, listRowTrack, listPlacement );
         if ( _outOfRangeCellCount > 0 && _bWarnedOutOfRange == false )
@@ -289,10 +286,10 @@ namespace sw
         uint32 columnCount = 0;
         uint32 rowCount    = 0;
         GridPanelInternal::countTracks( *this, columnCount, rowCount );
-        vector<UIGridTrack>        columnScratch;
-        vector<UIGridTrack>        rowScratch;
-        const vector<UIGridTrack>& listColumnTrack = GridPanelInternal::selectTracks( _listColumn, columnCount, columnScratch );
-        const vector<UIGridTrack>& listRowTrack    = GridPanelInternal::selectTracks( _listRow, rowCount, rowScratch );
+        vector<UIGridTrack>        listColumnScratch;
+        vector<UIGridTrack>        listRowScratch;
+        const vector<UIGridTrack>& listColumnTrack = GridPanelInternal::selectTracks( _listColumn, columnCount, listColumnScratch );
+        const vector<UIGridTrack>& listRowTrack    = GridPanelInternal::selectTracks( _listRow, rowCount, listRowScratch );
         vector<GridPlacement>      listPlacement;
         (void)GridPanelInternal::collectPlacements( *this, listColumnTrack, listRowTrack, listPlacement );
         vector<float32> listExtentX;

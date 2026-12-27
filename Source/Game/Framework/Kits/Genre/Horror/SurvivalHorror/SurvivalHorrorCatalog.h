@@ -42,7 +42,7 @@ namespace sw
         Key,      ///< 자물쇠를 연다
         SaveItem, ///< 잉크 리본이다. 세이브 한 번에 하나를 쓴다
         Battery,  ///< 손전등 배터리
-        Document
+        Document,
     };
 
     /** @brief 세이브 제한 방식입니다. */
@@ -50,8 +50,8 @@ namespace sw
     enum class SurvivalHorrorSaveMode : uint8
     {
         Unlimited = 0,
-        Limited,  ///< 정해진 횟수만 세이브할 수 있다
-        InkRibbon ///< 세이브마다 `SaveItem` 하나를 쓴다
+        Limited,   ///< 정해진 횟수만 세이브할 수 있다
+        InkRibbon, ///< 세이브마다 `SaveItem` 하나를 쓴다
     };
 
     /**
@@ -76,10 +76,7 @@ namespace sw
         PROPERTY()
         SurvivalHorrorItemKind _kind{ SurvivalHorrorItemKind::None };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 괴물 하나입니다. 목격 공포와 턴제 초자연 전투의 수치를 가집니다. */
     REFLECT()
     struct SurvivalHorrorMonsterDef
@@ -99,10 +96,7 @@ namespace sw
         PROPERTY( Min = 0 )
         int32 _horror{ 1 }; ///< 턴제 전투에서 공포 판정에 지면 깎이는 정신력
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 순서 퍼즐(종, 피아노, 석상 돌리기)입니다. 틀리면 처음부터 다시 합니다.
      * @details 걸음은 기믹 회로(`<Gimmick>`)가 적는다. 누르는 버튼은 트리거 노드(`Interaction`, 노드 id 가 걸음 이름)이고, 결과는 회로의 `Sequence` 노드 하나가 낸다(Done · OnStep).
@@ -120,10 +114,7 @@ namespace sw
         /// @brief 걸음 회로입니다. 읽을 때 기본 레지스트리로 검증했고 `Sequence` 노드가 꼭 하나 있다
         GimmickDef _circuit{};
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 문서(일지, 쪽지)입니다. 읽으면 단서가 생깁니다. */
     REFLECT()
     struct SurvivalHorrorDocumentDef
@@ -137,10 +128,7 @@ namespace sw
         PROPERTY( Name = "clues" )
         vector<hashed_string> _listClue{};
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 추리 하나입니다. 정답과, 그 답에 이르는 데 꼭 필요한 단서 연결을 가집니다. */
     REFLECT()
     struct SurvivalHorrorDeductionDef
@@ -153,15 +141,12 @@ namespace sw
         hashed_string _answer{};
         PROPERTY()
         FlagName _flag{}; ///< 맞히면 1 이 되는 플래그(비면 없다)
-        PROPERTY( HandRead, Name = "links" )
-        vector<ClueLink> _listRequiredLink{}; ///< `단서-단서` 목록 글이라 카탈로그가 손으로 푼다
+        PROPERTY( Name = "links" )
+        vector<ClueLink> _listRequiredLink{}; ///< `단서:단서` 목록이다
         PROPERTY( Min = 0.0 )
         float32 _wrongSanity{ 10.0f }; ///< 틀린 추리의 벌칙(정신력)
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 규칙 수치입니다. 시간 단위는 초입니다. */
     REFLECT()
     struct SurvivalHorrorRules
@@ -199,13 +184,10 @@ namespace sw
         PROPERTY()
         bool _bClearLinksOnWrong{ true }; ///< 틀린 추리 뒤 단서 연결을 모두 지운다
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief `<Combine id="mixGR" a="herbGreen" b="herbRed" out="herbMix" count="1"/>` 의 스키마입니다(읽은 뒤 기반 `RecipeDef` 로 옮긴다). */
     REFLECT()
-    struct SurvivalHorrorCombineDef
+    struct SurvivalHorrorRecipeDef
     {
         REFLECT_BODY();
 
@@ -220,10 +202,7 @@ namespace sw
         PROPERTY( Min = 1 )
         int32 _count{ 1 };
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class SurvivalHorrorCatalog
      * @brief `<SurvivalHorrorCatalog><Rules saveMode="InkRibbon" gridWidth="6" .../>
@@ -231,7 +210,7 @@ namespace sw
      *        <Lock id="redDoor" key="keyRed" flag="redDoorOpen"/><Lock id="safe" code="3 1 4" flag="safeOpen" attempts="3"/>
      *        <Sequence id="bells" mistakeSanity="5"><Gimmick><Node id="low" kind="Interaction"/>…<Node id="order" kind="Sequence" count="3"/><Node id="done" kind="Flag" flag="bellsDone"/>
      *        <Wire from="low.OnUsed" to="order.In0"/>…<Wire from="order.Done" to="done.In"/></Gimmick></Sequence><Document id="diary" title="Diary" clues="knife,gloves"/>
-     *        <Deduction id="culprit" answer="butler" links="knife-gloves,gloves-pantry" flag="caseSolved" wrongSanity="15"/></SurvivalHorrorCatalog>` 를 읽습니다.
+     *        <Deduction id="culprit" answer="butler" links="knife:gloves,gloves:pantry" flag="caseSolved" wrongSanity="15"/></SurvivalHorrorCatalog>` 를 읽습니다.
      * @details 아이템은 게임의 공통 `ItemCatalog` 에 조각(`SurvivalHorrorItemFragment`)으로 둔다. 열쇠 · 조합이 가리키는 아이템은 다른 파일이라 판을 열 때 `validateItems` 가 본다.
      */
     class SW_KIT_API SurvivalHorrorCatalog : public XMLCatalog<SurvivalHorrorCatalog>
@@ -239,22 +218,22 @@ namespace sw
         friend class XMLCatalog<SurvivalHorrorCatalog>;
 
     public:
-        /** @brief 데이터 종류 이름입니다. 게임 기능이 팩의 `*.horror.xml` 을 게임 범위에 건다(`GameFeatureScope::registerCatalog`). */
-        static constexpr const utf8* kDataKind = "SurvivalHorrorCatalog";
+        /** @brief 데이터 종류 이름입니다. 게임 기능이 팩의 `*.horror.xml` 을 게임 범위에 건다(`ScopedGameFeature::registerCatalog`). */
+        static constexpr const utf8* kDataKind = "horror";
         /** @brief 이 에셋 종류의 접미사입니다(종류 표 `AssetTypeRegistry`). 타입 있는 참조 `AssetRef<SurvivalHorrorCatalog>` 가 접미사로 가른다. */
         static constexpr AssetSuffix kArrAssetSuffix[] = {
             { ".horror.xml", AssetSuffixRole::Plain },
         };
         /** @brief 이 에셋 종류입니다(등록은 `SurvivalHorrorCatalog.cpp` 의 줄이 로더를 더한다). 팩의 `*.horror.xml` 은 경로 규칙으로 가른다. */
-        static constexpr AssetTypeDef kAssetType =
-            AssetTypeDef{ kDataKind, kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} }.withPackDeclaration();
+        static constexpr AssetTypeDesc kAssetType =
+            AssetTypeDesc{ kDataKind, kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} }.withPackDeclaration();
 
         SurvivalHorrorCatalog();
 
         /** @brief 조합 작업대 이름(`Combine`)을 반환합니다. */
-        static hashed_string getCombineStation() { return hashed_string( "Combine" ); }
+        static hashed_string getRecipeStation() { return hashed_string( "Combine" ); }
         /** @brief 두 아이템(순서 무관)을 섞는 레시피를 반환합니다. 없으면 nullptr 입니다. */
-        const RecipeDef* findCombine( const hashed_string& firstItem, const hashed_string& secondItem ) const;
+        const RecipeDef* findRecipe( const hashed_string& firstItem, const hashed_string& secondItem ) const;
 
         /** @brief 열쇠(`Lock key`)와 조합의 재료 · 결과가 @p items 에 있는지 봅니다. 없는 것마다 오류 로그를 남기고 false 입니다(판을 열지 않는다). */
         [[nodiscard]] bool              validateItems( const ItemCatalog& items ) const;

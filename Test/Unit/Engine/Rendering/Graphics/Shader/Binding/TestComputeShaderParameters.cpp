@@ -7,6 +7,7 @@
 #include "Engine/Rendering/Graphics/RHI/Diagnostics/RHIComputeBindingLog.h"
 #include "Engine/Rendering/Graphics/Shader/Binding/ComputeShaderParameters.h"
 #include "Engine/Rendering/Graphics/Shader/Binding/ShaderBindingLayout.h"
+#include "Engine/Rendering/Graphics/Shader/Binding/ShaderBindingSlots.h"
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Rendering/Graphics/RHI/FakeRHIDevice.h"
@@ -29,12 +30,18 @@ namespace
             Unused,
             Count
         };
-        static constexpr auto kParameters = makeKeyedEnumTable<Parameter, ComputeShaderParameterInfo>( {
+        static constexpr auto kParameters = EnumArray<Parameter, ComputeShaderParameterInfo>::makeKeyed( {
             { Input, { "g_Input", ComputeShaderParameterKind::Buffer } },
             { Extra, { "g_Extra", ComputeShaderParameterKind::Buffer } },
             { Output, { "g_OutputRW",    ComputeShaderParameterKind::UAV } },
             { Unused, { "g_NotInThisVariant",    ComputeShaderParameterKind::UAV } },
         } );
+    };
+
+    /** @brief `TestComputeShader` 의 표를 다른 주소에 둔 사본 — 다른 DLL 이 같은 헤더에서 얻는 표와 같다. */
+    struct TestComputeShaderInAnotherModule : TestComputeShader
+    {
+        static constexpr auto kParameters = TestComputeShader::kParameters;
     };
 
     struct ComputeShaderParametersTestUtil
@@ -114,8 +121,22 @@ SW_TEST_CASE( ComputeShaderParametersTest, EmulatedRwSlotsOutsideTheTableResolve
     Util::addResource( reflection, "g_Input", ShaderBindingKind::StructuredBuffer, 3 );
     Util::addResource( reflection, "g_Extra", ShaderBindingKind::StructuredBuffer, 1 );
     Util::addResource( reflection, "g_OutputRW", ShaderBindingKind::RwStructuredBuffer, 2 );
-    Util::addResource( reflection, "g_SwRWSlot1", ShaderBindingKind::RwTexture, 6 );
-    Util::addResource( reflection, "g_SwRWSlot2", ShaderBindingKind::RwTexture, 7 );
+    Util::addResource( reflection, "g_SwRWSlot1", ShaderBindingKind::RwTexture, 5 );
+    Util::addResource( reflection, "g_SwRWSlot2", ShaderBindingKind::RwTexture, 6 );
+    vector<pair<ShaderStage, const ShaderReflectionData*>> listStage;
+    listStage.push_back( { ShaderStage::Compute, &reflection } );
+    const ShaderBindingLayout layout = ShaderBindingLayout::make( listStage );
+    ComputeShaderBindings     bindings;
+    SW_EXPECT_TRUE( ComputeShaderBindings::resolve( layout, TestComputeShader::kParameters, "test.hlsl", bindings ) );
+}
+
+/** @brief [ComputeShaderParametersTest] 셰이더 메시지 링은 표에 없어도 푼다. 링은 컨텍스트가 PSO 를 걸 때 건다. 변이: 링을 모르는 자원으로 보면 메시지를 쓰는 컴퓨트마다 표에 줄이 필요하다. */
+SW_TEST_CASE( ComputeShaderParametersTest, MessageRingOutsideTheTableResolves )
+{
+    using Util = ComputeShaderParametersTestUtil;
+    ShaderReflectionData reflection{};
+    Util::addResource( reflection, "g_OutputRW", ShaderBindingKind::RwStructuredBuffer, 2 );
+    Util::addResource( reflection, shaderslot::resname::kGPUMessageRing, ShaderBindingKind::RwStructuredBuffer, shaderslot::kGPUMessageUAV );
     vector<pair<ShaderStage, const ShaderReflectionData*>> listStage;
     listStage.push_back( { ShaderStage::Compute, &reflection } );
     const ShaderBindingLayout layout = ShaderBindingLayout::make( listStage );
@@ -138,6 +159,20 @@ SW_TEST_CASE( ComputeShaderParametersTest, SameNameAtTwoRegistersFailsResolve )
     ComputeShaderBindings     bindings;
     SW_EXPECT_LOG( "ComputeShaderBindings.DuplicateParameter" );
     SW_EXPECT_FALSE( ComputeShaderBindings::resolve( layout, TestComputeShader::kParameters, "test.hlsl", bindings ) );
+}
+
+/** @brief [ComputeShaderParametersTest] 다른 모듈의 같은 표로 푼 PSO 에도 건다. 결함이면 엔진이 푼 PSO 를 DevTools(GPU NaN 검사)가 걸지 못해 검사가 조용히 멈춘다 */
+SW_TEST_CASE( ComputeShaderParametersTest, SameTableAtAnotherAddressIsApplied )
+{
+    using Util                       = ComputeShaderParametersTestUtil;
+    const ShaderBindingLayout layout = Util::makeLayout( false );
+    ComputePipeline           pipeline{};
+    pipeline._pso = RHIPipelineStateHandle{ 42 };
+    SW_REQUIRE_TRUE( TestComputeShader::kParameters.data() != TestComputeShaderInAnotherModule::kParameters.data() );
+    SW_REQUIRE_TRUE( ComputeShaderBindings::resolve( layout, TestComputeShader::kParameters, "test.hlsl", pipeline._bindings ) );
+    test::FakeRHIDevice         device;
+    test::FakeRHICommandContext context{ device };
+    SW_EXPECT_TRUE( ComputeShaderParameters<TestComputeShaderInAnotherModule>{}.apply( context, pipeline ) );
 }
 
 /** @brief [ComputeShaderParametersTest] 다른 셰이더 형식의 표로 푼 PSO 에는 걸지 않는다. 변이: 표를 대조하지 않으면 남의 서수로 칸을 고른다. */

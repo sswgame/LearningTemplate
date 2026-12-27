@@ -20,7 +20,7 @@
  */
 #pragma once
 #include "Core/Base/TypeAliases.h"
-#include "Core/Concurrency/atomic.h"
+#include "Core/Base/atomic.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/Container/string.h"
 #include "Core/Container/unordered_map.h"
@@ -36,7 +36,7 @@
 
 namespace sw
 {
-    enum class ExecutionPlacement : uint8;
+    enum class TaskExecutionThread : uint8;
 
     /**
      * @class AssetLoadTable
@@ -55,8 +55,12 @@ namespace sw
         static constexpr bool           kStrong    = kRetention == AssetRetention::Strong;
         static constexpr bool           kHeld      = kRetention != AssetRetention::Weak; ///< 표가 값을 쥐는가(`Strong` · `Lingering`)
 
-        AssetLoadTable()
-            : _table{}
+        /**
+         * @param memoryTag 값 표 · 진행 중 표 · 쥔 값 표와 `loadAndIntern` · `reloadShared` 가 읽는 값을 세는 용도입니다(캐시의 `kMemoryTag`). 표를 고치는 함수가 이 태그 구간을 연다 —
+         *                  요청한 쪽의 스레드 태그로 세면 처음 부른 쪽 용도에 잡힌다. 기본값이 없어 용도 없는 표는 지을 수 없다.
+         */
+        explicit AssetLoadTable( MemoryTag memoryTag )
+            : _table{ memoryTag }
             , _loadingMutex{}
             , _mapKeyToLoading{}
             , _mapKeyToLoadedBytes{}
@@ -64,6 +68,7 @@ namespace sw
             , _uniqueKeyNotToHold{}
             , _generation{ 0 }
             , _reloadCount{ 0 }
+            , _memoryTag{ memoryTag }
         {
         }
 
@@ -76,8 +81,9 @@ namespace sw
          * @param args 정책의 요청 인자(`createOperation` · `joinLoading` · `acceptLive` 에 그대로 넘긴다)
          */
         template <typename... TArgs>
-        shared_ptr<LoadOperation> request( string_view path, ExecutionPlacement placement, const CacheStatsHandle& stats, const TArgs&... args )
+        shared_ptr<LoadOperation> request( string_view path, TaskExecutionThread placement, const CacheStatsHandle& stats, const TArgs&... args )
         {
+            const ScopedMemoryTag memoryScope{ _memoryTag };
             if ( path.empty() )
             {
                 shared_ptr<LoadOperation> pFailed = TPolicy::createOperation( path, args... );
@@ -144,8 +150,9 @@ namespace sw
          */
         shared_ptr<ValueType> finishLoad( string_view path, shared_ptr<ValueType> loaded, uint64 loadedBytes, uint32 generation )
         {
-            const string      key = TPolicy::makeKey( path );
-            ScopedLock<mutex> lock{ _loadingMutex }; // 세대 비교와 넣기를 한 잠금 안에서 한다 — 그 사이 `clear` 가 끼면 비운 표에 옛 값이 든다
+            const ScopedMemoryTag memoryScope{ _memoryTag };
+            const string          key = TPolicy::makeKey( path );
+            ScopedLock<mutex>     lock{ _loadingMutex }; // 세대 비교와 넣기를 한 잠금 안에서 한다 — 그 사이 `clear` 가 끼면 비운 표에 옛 값이 든다
             if ( generation != _generation.load( std::memory_order_relaxed ) )
                 return loaded;
             _mapKeyToLoading.erase( key );
@@ -182,6 +189,7 @@ namespace sw
          */
         [[nodiscard]] bool loadAndIntern( string_view path, LoadFunction load, shared_ptr<ValueType>& outAsset )
         {
+            const ScopedMemoryTag                      memoryScope{ _memoryTag }; // 재는 구간보다 먼저 연다 — 구간은 들어올 때의 태그를 잰다
             const uint32                               generation = getGeneration();
             const ScopedAllocationMeter                meter; // 객체와 읽으며 남긴 컨테이너까지가 이 에셋의 크기다(안쪽에서 읽은 다른 에셋은 그 에셋의 줄이 센다)
             shared_ptr<std::remove_const_t<ValueType>> loaded  = sw::make_shared<std::remove_const_t<ValueType>>();
@@ -218,6 +226,7 @@ namespace sw
             static_assert( kHeld == false, "a table that holds its values reloads by erasing the entry (erase) or in place" );
             if ( findLive( path ) == nullptr || load == nullptr )
                 return false;
+            const ScopedMemoryTag                      memoryScope{ _memoryTag }; // 처음 읽을 때와 같은 태그 — 같은 줄에서 센다
             const string                               key = TPolicy::makeKey( path );
             const ScopedAllocationMeter                meter;
             shared_ptr<std::remove_const_t<ValueType>> fresh = sw::make_shared<std::remove_const_t<ValueType>>();
@@ -363,6 +372,7 @@ namespace sw
         void dropRetention()
         {
             static_assert( kRetention == AssetRetention::Lingering, "only a lingering table has idle values to give up" );
+            const ScopedMemoryTag            memoryScope{ _memoryTag };
             unordered_map<string, HeldValue> mapReleased; // 잠금 밖에서 놓는다(`clear` 와 같은 까닭)
             {
                 ScopedLock<mutex> lock{ _loadingMutex };
@@ -432,5 +442,6 @@ namespace sw
         unordered_set<string> _uniqueKeyNotToHold                       SW_GUARDED_BY( _loadingMutex ); ///< 읽는 중에 `dropRetention` 을 받은 키(`Lingering` 만)
         atomic<uint32>                                                  _generation;                    ///< `clear` · `erase` 가 올린다. 읽는 사이 바뀌면 결과를 넣지 않는다(`finishLoad`)
         atomic<uint32>                                                  _reloadCount;
+        MemoryTag                                                       _memoryTag; ///< 표를 고치는 함수가 여는 용도(생성자 인자)
     };
 } // namespace sw

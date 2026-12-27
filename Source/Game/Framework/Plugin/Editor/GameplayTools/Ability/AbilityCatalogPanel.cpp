@@ -16,7 +16,7 @@
 #include "Dev/Engine/Diagnostics/Automation/AutomationWatchRegistration.h"
 
 #include "Editor/Common/GUI/EditorChrome.h"
-#include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"
+#include "Editor/Common/GUI/Panel/EditorPanelCollectionSubsystem.h"
 #include "Editor/Common/GUI/Panel/EditorPanelWatch.h"
 #include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
 #include "Editor/Common/Input/EditorAutomationInput.h"
@@ -34,8 +34,8 @@
 
 namespace sw
 {
-    // 에디터 확장 GameplayTools 의 글(엔진 현지화 폴더의 `editor_plugins/gameplay_tools/`) — 이 모듈이 올라온 동안만 조회 사슬에 든다. 배포 팩에 담지 않는다.
-    SW_LOCALIZATION_PROJECT( EditorPluginGameplayToolsText, "engine/localization/editor_plugins/gameplay_tools/gameplay_tools.locproject.xml" );
+    // 에디터 확장 GameplayTools 의 글(에디터 현지화 폴더의 `plugins/gameplay_tools/`) — 이 모듈이 올라온 동안만 조회 사슬에 든다. 배포 팩에 담지 않는다.
+    SW_LOCALIZATION_PROJECT( EditorPluginGameplayToolsText, "editor/localization/plugins/gameplay_tools/gameplay_tools.locproject.xml" );
 } // namespace sw
 
 namespace sw::editor
@@ -72,35 +72,35 @@ namespace sw::editor
 
         static void recordIndexedMark( const utf8* pPrefix, int32 index )
         {
-            EditorAutomationMarks::recordFormat( "%#.%#", pPrefix, index );
+            EditorAutomationTags::recordFormat( "%#.%#", pPrefix, index );
         }
 
         static void drawErrorText( const string& text )
         {
-            const EditorStyleScope textColor{
+            const ScopedEditorStyle textColor{
                 { ImGuiCol_Text, SW_THEME_COLOR( "Signal", "Error" ) }
             };
             ImGui::TextWrapped( "%s", text.c_str() );
         }
 
     public:
-        // 감시 값(`SW_AUTOMATION_WATCH`)은 이름 공간 범위에서 이 함수의 주소를 잡는다. 닫힌 창의 문서도 읽는다(`findPanel<…, false>`) — 연 파일은 창을 닫아도 남는다.
+        // 감시 값(`SW_AUTOMATION_WATCH`)은 이름 공간 범위에서 이 함수의 주소를 잡는다. 닫힌 창의 문서도 읽는다(`readPanel<…, false>`) — 연 파일은 창을 닫아도 남는다.
         [[nodiscard]] static bool readEntryCount( const GameObjectManager* /*pManager*/, float64& outValue )
         {
-            const AbilityCatalogPanel* pPanel = EditorPanelWatch::findPanel<AbilityCatalogPanel, false>();
-            if ( pPanel == nullptr )
-                return false;
-            outValue = static_cast<float64>( pPanel->getModel().getEntries().size() );
-            return true;
+            return EditorPanelWatch::readPanel<AbilityCatalogPanel, false>( [&outValue]( const AbilityCatalogPanel& panel )
+            {
+                outValue = static_cast<float64>( panel.getModel().getEntries().size() );
+                return true;
+            } );
         }
 
         [[nodiscard]] static bool readIssueCount( const GameObjectManager* /*pManager*/, float64& outValue )
         {
-            const AbilityCatalogPanel* pPanel = EditorPanelWatch::findPanel<AbilityCatalogPanel, false>();
-            if ( pPanel == nullptr )
-                return false;
-            outValue = static_cast<float64>( pPanel->getModel().getIssues().size() );
-            return true;
+            return EditorPanelWatch::readPanel<AbilityCatalogPanel, false>( [&outValue]( const AbilityCatalogPanel& panel )
+            {
+                outValue = static_cast<float64>( panel.getModel().getIssues().size() );
+                return true;
+            } );
         }
 
         /** @brief 패널 id 입니다. */
@@ -111,21 +111,15 @@ namespace sw::editor
         const utf8* getPanelTitle() const override { return "Ability Catalog"; }
 
         const AbilityCatalogEditModel& getModel() const { return _model; }
-        CatalogValidationState         getValidationState() const override { return _validation; }
 
     protected:
         /** @brief 어빌리티 카탈로그 문서만 받습니다(`AbilityCatalogEditModel::isDocumentPath`). */
         bool canAcceptDocumentPath( string_view assetPath ) const override;
 
-        const CatalogDocument& getCatalogDocument() const override { return _model.getDocument(); }
-        CatalogDocument&       editCatalogDocument() override { return _model.editDocument(); }
-        const string&          getCatalogStatus() const override { return _status; }
-        void                   setCatalogStatus( string_view status ) override { _status = string( status ); }
-        const vector<string>&  getValidationWarnings() const override { return _listWarning; }
+        const CatalogFileSession& getCatalogSession() const override { return _model.getSession(); }
+        CatalogFileSession&       editCatalogSession() override { return _model.editSession(); }
         /** @brief 런타임 로더 그대로 읽어 본다. 클래스 이름 · 참조 · 칸의 판정은 로더의 것이고 이 창이 따로 적지 않는다(이유는 로그에 남는다). */
-        void validateSavedFile() override;
-        /** @brief 이전 파일 되쓰기가 없어 덮기 전 글은 버린다. */
-        void onCatalogSaved( string /*replacedText*/ ) override { _model.editDocument().markSaved(); }
+        void validateSavedFile() override { _model.validateSavedFile( getLoadedAssetPath() ); }
         void onCatalogTextReplaced() override { _model.rebuild(); }
         /** @brief 경로 칸입니다. 확정하면 문서 열기(포커스)로 넘긴다. */
         void drawToolbarLead() override;
@@ -145,7 +139,7 @@ namespace sw::editor
         /** @brief id 목록 콤보입니다. 골랐으면 true 이고 @p outID 에 고른 id 입니다. */
         bool drawIDCombo( const utf8* pID, AbilityEntryKind kind, string_view current, string& outID );
         /** @brief 편집 결과를 반영합니다. 성공이면 검증 결과를 지우고, 실패면 상태 줄에 이유를 적는다(미저장은 문서 스택의 판 번호다). */
-        void reportEdit( bool bEdited );
+        void reportEdit( bool bEdited ) { _model.editSession().reportEdit( bEdited ); }
         /** @brief 거르개가 비었거나 id 에 거르개 글이 들었습니다(대소문자 무시). */
         bool isShownByFilter( const AbilityCatalogEntry& entry ) const { return _filter.empty() || StringUtil::contains( entry._id, _filter.c_str(), TextCase::IgnoreCase ); }
 
@@ -157,12 +151,9 @@ namespace sw::editor
         AbilityCatalogEditModel                _model;
         string                                 _pathInput; ///< 경로 칸의 글이다. 확정하면 문서 열기(포커스)로 넘긴다 — 연 문서 경로는 문서 기반이 든다
         fixed_string<constant::buffer::kMax64> _filter;
-        string                                 _status;
-        vector<string>                         _listWarning; ///< 검증 실패의 까닭 줄(로더는 까닭을 로그에만 남겨 안내 한 줄이다)
         vector<int32>                          _listScratchReference;
         vector<string>                         _listScratchID;
         int32                                  _selectedEntry;
-        CatalogValidationState                 _validation;
     };
 
     SW_EDITOR_PANEL( AbilityCatalogPanel, AbilityCatalogPanel::kPanelID, EditorPanelCategory::Custom, Extension );
@@ -175,17 +166,14 @@ namespace sw::editor
 
     AbilityCatalogPanel::AbilityCatalogPanel()
         : CatalogPanelBase( CatalogPanelDesc{ kInitialSize, "abilityCatalog" } )
-        , _model{ getDocumentCommandStack() } // 기반이 먼저 섰다. 카탈로그 편집이 이 창의 문서 스택에 올라 Ctrl+Z · History 창이 닿는다
+        // 기반이 먼저 섰다. 카탈로그 편집이 이 창의 문서 스택에 올라 Ctrl+Z · History 창이 닿고, 항목 `_base` 의 부모를 이 창의 읽기 자리에서 찾는다
+        , _model{ getDocumentCommandStack(), &getInheritanceSource() }
         , _pathInput{}
         , _filter{}
-        , _status{}
-        , _listWarning{}
         , _listScratchReference{}
         , _listScratchID{}
         , _selectedEntry{ constant::invalid_index::kInt32 }
-        , _validation{ CatalogValidationState::None }
     {
-        _model.editDocument().setInheritanceSource( &getInheritanceSource() ); // 항목 `_base` 의 부모를 이 창의 읽기 자리에서 찾는다
     }
 
     void AbilityCatalogPanel::drawCatalogEditor()
@@ -193,7 +181,7 @@ namespace sw::editor
         if ( isDocumentLoadFailed() )
         {
             // 모델은 앞 파일의 것이다 — 이 경로의 항목처럼 보이지 않게 까닭만 보인다(저장도 기반이 막았다).
-            drawErrorText( _status );
+            drawErrorText( getCatalogStatus() );
             return;
         }
         if ( _model.getDocument().isParsed() == false )
@@ -210,7 +198,7 @@ namespace sw::editor
     void AbilityCatalogPanel::drawToolbarLead()
     {
         EditorWidgets::drawPropertyRowLabel( SW_LOCKEY( "EdAbilityCatalog", "File" ), SW_LOCKEY( "EdAbilityCatalog", "FileTip" ) );
-        if ( EditorWidgets::drawAssetPathField( "##AbilityCatalogPath", _pathInput, "game/data/<game>/abilities.xml", ".xml", "abilityCatalog.path" )._bDeactivatedAfterEdit )
+        if ( EditorWidgets::drawAssetPathField( "##AbilityCatalogPath", _pathInput, "game/definitions/<bundle>/abilities.xml", ".xml", "abilityCatalog.path" )._bDeactivatedAfterEdit )
             requestOpenDocument( _pathInput.c_str() ); // 콘텐츠 브라우저와 같은 길 — 다음 그리기의 `updateFocusedDocument` 가 미저장을 묻고 연다
     }
 
@@ -225,38 +213,13 @@ namespace sw::editor
             return ToolAssetLoadResult::Missing; // 아직 연 파일이 없다 — 모델도 비어 있어 저장할 것이 없다
         // 읽지 못하면 저장을 막는다(`Malformed`). 경로 칸 · 열린 카탈로그 · 고름은 앞 문서 그대로다.
         const ToolAssetLoadResult result = _model.loadDocument( path );
-        _status                          = _model.getStatus();
         if ( result == ToolAssetLoadResult::Malformed )
             return result;
         _pathInput     = string{ path };
         _selectedEntry = _model.getEntries().empty() ? -1 : 0;
-        _validation    = CatalogValidationState::None;
-        _listWarning.clear();
         SW_LOG_INFO_ID( "AbilityCatalogPanel.Opened", "Ability catalog opened %#", path );
-        // 잘 짜이지 않은 글도 열린 문서다 — 원문 오류를 보이고 저장은 `saveDocument` 가 막는다(미저장 표시는 읽은 뒤 기반이 지운다).
+        // 잘 짜이지 않은 글도 열린 문서다 — 원문 오류를 보이고 저장은 세션이 막는다(미저장 표시는 읽은 뒤 기반이 지운다).
         return ToolAssetLoadResult::Loaded;
-    }
-
-    void AbilityCatalogPanel::validateSavedFile()
-    {
-        _listWarning.clear();
-        _validation = _model.validateWithRuntimeLoader( getLoadedAssetPath() ) ? CatalogValidationState::Passed : CatalogValidationState::Failed;
-        if ( _validation == CatalogValidationState::Failed )
-            _listWarning.push_back( SW_LOCKEY( "EdAbilityCatalog", "ValidationFailed" ) );
-    }
-
-    void AbilityCatalogPanel::reportEdit( bool bEdited )
-    {
-        if ( bEdited )
-        {
-            _validation = CatalogValidationState::None;
-            _listWarning.clear();
-            _status.clear();
-        }
-        else if ( _model.getDocument().getError().empty() == false )
-        {
-            _status = _model.getDocument().getError();
-        }
     }
 
     void AbilityCatalogPanel::drawCatalogList()
@@ -271,7 +234,7 @@ namespace sw::editor
             shown += isShownByFilter( entry ) ? 1u : 0u;
         }
         EditorWidgets::drawFilterBar( "##AbilityCatalogFilter", _filter, SW_LOCKEY( "EdAbilityCatalog", "FilterHint" ), shown, static_cast<uint32>( list.size() ), nullptr, "abilityCatalog.filter" );
-        if ( const EditorChildScope childScope = EditorWidgets::beginChild( "##AbilityCatalogEntries", EditorSize{ EditorWidth::inherit(), EditorHeight::lines( kListLines ) }, ImGuiChildFlags_Borders ) )
+        if ( const ScopedEditorChild childScope = EditorWidgets::beginChild( "##AbilityCatalogEntries", EditorSize{ EditorWidth::inherit(), EditorHeight::lines( kListLines ) }, ImGuiChildFlags_Borders ) )
         {
             for ( const AbilityEntryKind kind : EnumRange<AbilityEntryKind>{} )
             {
@@ -281,11 +244,11 @@ namespace sw::editor
                     const AbilityCatalogEntry& entry = list[static_cast<size_t>( entryIndex )];
                     if ( entry._kind != kind || isShownByFilter( entry ) == false )
                         continue;
-                    const bool          bIssue = entry._bHasIssue;
-                    const EditorIDScope idScope( entryIndex );
+                    const bool           bIssue = entry._bHasIssue;
+                    const ScopedEditorID idScope( entryIndex );
                     // 문제가 있는 항목은 빨간 글 하나다(까닭은 오른쪽 상세의 문장).
                     {
-                        EditorStyleScope textColor;
+                        ScopedEditorStyle textColor;
                         if ( bIssue )
                             textColor.push( EditorStyleColor{ ImGuiCol_Text, SW_THEME_COLOR( "Signal", "Error" ) } );
                         if ( EditorWidgets::drawSelectable( { entry._id.empty() ? "(no id)" : entry._id.c_str(), _selectedEntry == entryIndex } ) )
@@ -296,15 +259,15 @@ namespace sw::editor
             }
         }
         // 더하기는 종류마다 — 새 id 는 겹치지 않는다(`new`, `new_2`). 첫 단추만 새 줄에서 시작한다.
-        const AddEntryButton listButton[] = {
+        const AddEntryButton arrListButton[] = {
             {    AbilityEntryKind::Effect, SW_LOCKEY( "EdAbilityCatalog",     "AddEffect" ),     "abilityCatalog.addEffect"},
             {   AbilityEntryKind::Ability, SW_LOCKEY( "EdAbilityCatalog",    "AddAbility" ),    "abilityCatalog.addAbility"},
             {AbilityEntryKind::AbilitySet, SW_LOCKEY( "EdAbilityCatalog", "AddAbilitySet" ), "abilityCatalog.addAbilitySet"},
         };
-        for ( const AddEntryButton& button : listButton )
+        for ( const AddEntryButton& button : arrListButton )
         {
-            const EditorButtonDesc desc{ EditorButtonShape::Text, button._pLabel };
-            const bool             bClicked = &button == listButton ? EditorWidgets::drawButton( desc ) : EditorWidgets::drawInlineButton( desc );
+            const EditorButtonDesc desc{ EditorButtonKind::Text, button._pLabel };
+            const bool             bClicked = &button == arrListButton ? EditorWidgets::drawButton( desc ) : EditorWidgets::drawInlineButton( desc );
             if ( bClicked )
             {
                 const expected<int32> added = _model.addEntry( button._kind );
@@ -312,7 +275,7 @@ namespace sw::editor
                 if ( added.has_value() )
                     _selectedEntry = *added;
             }
-            EditorAutomationMarks::record( button._pMark );
+            EditorAutomationTags::record( button._pMark );
         }
     }
 
@@ -323,7 +286,7 @@ namespace sw::editor
         StringBuilder<constant::buffer::kMax128> comboID;
         comboID.appendFormat( "##%#", pID ); // 이름표는 줄 앞(`drawPropertyRowLabel`)이 이미 그렸다
         EditorChrome::setNextItemWidthColumns( 24.0f );
-        if ( const EditorMenuScope combo = EditorWidgets::beginCombo( comboID.c_str(), preview.c_str() ) )
+        if ( const ScopedEditorMenu combo = EditorWidgets::beginCombo( comboID.c_str(), preview.c_str() ) )
         {
             _model.collectIDs( kind, _listScratchID ); // 열린 프레임에만 모은다(닫힌 콤보마다 id 문자열을 복사하지 않는다)
             for ( size_t index = 0; index < _listScratchID.size(); ++index )
@@ -335,7 +298,7 @@ namespace sw::editor
                     bPicked = true;
                 }
                 if ( index == 0 )
-                    EditorAutomationMarks::recordFormat( "%#.first", pID );
+                    EditorAutomationTags::recordFormat( "%#.first", pID );
             }
         }
         return bPicked;
@@ -344,7 +307,7 @@ namespace sw::editor
     void AbilityCatalogPanel::drawReferenceRow( int32 reference )
     {
         const AbilityCatalogReference& ref = _model.getReferences()[static_cast<size_t>( reference )];
-        const EditorIDScope            idScope( reference );
+        const ScopedEditorID           idScope( reference );
         EditorWidgets::drawPropertyRowLabel( ref._label.c_str(), ref._bInherited == SW_TRUE ? SW_LOCKEY( "EdAbilityCatalog", "InheritedTip" ) : nullptr );
         string                                   picked;
         const bool                               bUnresolved = ref._target.has_value() == false && ref._bRequired == SW_TRUE;
@@ -353,19 +316,19 @@ namespace sw::editor
         const string comboID = comboIDBuilder.toString();
         bool         bPicked = false;
         {
-            EditorStyleScope textColor;
+            ScopedEditorStyle textColor;
             if ( bUnresolved )
                 textColor.push( EditorStyleColor{ ImGuiCol_Text, SW_THEME_COLOR( "Signal", "Error" ) } );
             bPicked = drawIDCombo( comboID.c_str(), ref._targetKind, ref._targetID, picked );
         }
-        EditorAutomationMarks::record( comboID.c_str() );
+        EditorAutomationTags::record( comboID.c_str() );
         if ( bPicked )
             reportEdit( _model.setReference( reference, picked ) );
         // 가리키는 항목으로 간다(Reference Viewer 처럼 따라간다).
         const optional<int32> target = ref._target;
         if ( target.has_value() )
         {
-            if ( EditorWidgets::drawInlineButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdAbilityCatalog", "Go" ) } ) )
+            if ( EditorWidgets::drawInlineButton( { EditorButtonKind::SmallText, SW_LOCKEY( "EdAbilityCatalog", "Go" ) } ) )
                 _selectedEntry = *target;
         }
     }
@@ -436,7 +399,7 @@ namespace sw::editor
         {
             const AbilityCatalogReference&           ref  = _model.getReferences()[static_cast<size_t>( reference )];
             const AbilityCatalogEntry&               user = _model.getEntries()[static_cast<size_t>( ref._from )];
-            const EditorIDScope                      idScope( 10000 + reference );
+            const ScopedEditorID                     idScope( 10000 + reference );
             StringBuilder<constant::buffer::kMax256> labelBuilder;
             labelBuilder.appendFormat( "%#  (%#)", user._id, ref._label );
             const string label = labelBuilder.toString();
@@ -446,21 +409,21 @@ namespace sw::editor
         }
 
         ImGui::Separator();
-        if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdAbilityCatalog", "Duplicate" ) } ) )
+        if ( EditorWidgets::drawButton( { EditorButtonKind::Text, SW_LOCKEY( "EdAbilityCatalog", "Duplicate" ) } ) )
         {
             const optional<int32> copy = _model.duplicateEntry( entry );
             reportEdit( copy.has_value() );
             _selectedEntry = copy.value_or( entry );
         }
-        EditorAutomationMarks::record( "abilityCatalog.duplicate" );
-        if ( EditorWidgets::drawInlineButton( { EditorButtonShape::Text, EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdAbilityCatalog", "Remove" ), "Remove##abilityEntry" ) } ) )
+        EditorAutomationTags::record( "abilityCatalog.duplicate" );
+        if ( EditorWidgets::drawInlineButton( { EditorButtonKind::Text, EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdAbilityCatalog", "Remove" ), "Remove##abilityEntry" ) } ) )
         {
             const bool bRemoved = _model.removeEntry( entry );
             reportEdit( bRemoved );
             if ( bRemoved )
                 _selectedEntry = constant::invalid_index::kInt32;
         }
-        EditorAutomationMarks::record( "abilityCatalog.remove" );
+        EditorAutomationTags::record( "abilityCatalog.remove" );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EdAbilityCatalog", "RemoveTip" ) );
     }
 } // namespace sw::editor

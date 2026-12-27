@@ -12,6 +12,7 @@
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
+#include "Dev/Engine/Diagnostics/Automation/AutomationRunnerParams.h"
 #include "Dev/Engine/Diagnostics/Automation/AutomationScenario.h"
 #include "Dev/Engine/World/Scene/DevSceneIterationAccess.h"
 
@@ -25,7 +26,7 @@ namespace sw
 {
     namespace
     {
-        struct AutomationWatchInternal
+        struct AutomationWatchRegistryInternal
         {
             /**
              * @brief 밑이 @p baseName 인 살아 있는 오브젝트를 만든 순서(id 오름차순)로 모읍니다. 이름은 오브젝트 저장소처럼 대소문자를 가리지 않는다.
@@ -81,10 +82,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     SW_DEFINE_REGISTRATION_LIST( AutomationWatchRegistration::getEntries, const AutomationWatchRegistration, "AutomationWatchRegistry", RegistrationOrder::Insertion )
 
     void AutomationWatchRegistry::collectSceneWatches( string_view group, vector<const AutomationWatchRegistration*>& outListWatch )
@@ -104,8 +102,8 @@ namespace sw
 
     const AutomationWatchRegistration* AutomationWatchRegistry::findRegistrationForStep( const AutomationStep& step )
     {
-        const string* pWatch = step.findAttribute( "watch" );
-        return pWatch != nullptr ? find( *pWatch ) : nullptr;
+        const expected<AutomationRecordParams> params = step.readPart<AutomationRecordParams>();
+        return params.has_value() ? find( params->_watch ) : nullptr;
     }
 
     bool AutomationWatchRegistry::read( const AutomationWatchRegistration& registration, const AutomationWatchQuery& query, AutomationWatchValue& outValue )
@@ -132,7 +130,7 @@ namespace sw
     template <typename TObject, typename TManager>
     expected<TObject*> AutomationTarget::findIn( TManager* pManager, string_view target )
     {
-        using Internal = AutomationWatchInternal;
+        using Internal = AutomationWatchRegistryInternal;
         if ( target.empty() )
             return unexpected( Error{ ErrorKind::InvalidArgument, "no target is given" } );
         if ( pManager == nullptr )
@@ -178,7 +176,7 @@ namespace sw
 
     expected<GameObject*> AutomationTarget::findInActiveScene( string_view target )
     {
-        return find( engine::findActiveObjectManager(), target );
+        return find( engine::ActiveSceneUtil::findActiveObjectManager(), target );
     }
 
     AutomationTargetLookup AutomationTarget::classifyLookupError( const Error& error )
@@ -188,7 +186,7 @@ namespace sw
 
     unexpected<Error> AutomationTarget::failComponent( const utf8* pMessage, string_view target, const TypeInfo* pType )
     {
-        return AutomationWatchInternal::fail( ErrorKind::NotFound, pMessage, "'%#' %#", target, pType != nullptr ? pType->_name.c_str() : "(type unloaded)" );
+        return AutomationWatchRegistryInternal::fail( ErrorKind::NotFound, pMessage, "'%#' %#", target, pType != nullptr ? pType->_name.c_str() : "(type unloaded)" );
     }
 
     const GameObject* AutomationWatchQuery::findTargetObject( AutomationWatchValue& outValue ) const
@@ -202,8 +200,8 @@ namespace sw
     {
         if ( _pTargetObject == nullptr )
             return _targetProblem;
-        utf8 arrProblem[AutomationWatchInternal::kProblemCapacity]{};
-        formatTruncated( arrProblem, AutomationWatchInternal::kProblemCapacity, "'%#' has no %#", _target, pWhat );
+        utf8 arrProblem[AutomationWatchRegistryInternal::kProblemCapacity]{};
+        formatTruncated( arrProblem, AutomationWatchRegistryInternal::kProblemCapacity, "'%#' has no %#", _target, pWhat );
         return string( arrProblem );
     }
 

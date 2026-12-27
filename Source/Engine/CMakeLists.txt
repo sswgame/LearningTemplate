@@ -5,7 +5,7 @@
 # 폴더(Common/Reflection/...)는 소스를 나눠 두기 위한 것이고, 모듈 사이의
 # 순환 참조(Reflection <-> Graphics 등) 때문에 하나의 라이브러리로 링크한다
 # (Dev 는 SHARED, Shipping 은 STATIC).
-# 절의 순서가 링크 · 소스 순서다 — 9) Jolt 오브젝트는 Engine 설정을 그 시점에 옮겨 가므로 Engine 에 더하는 설정은 모두 그 앞에 둔다.
+# 절의 순서가 링크 · 소스 순서다. Jolt 오브젝트 · 층 부분은 Engine 설정을 이 파일이 끝날 때 받는다(DEFER).
 # ==============================================================================
 
 # ------------------------------------------------------------------------------
@@ -14,16 +14,10 @@
 # RHI MODULE 엔트리(백엔드 폴더의 Module/)와 백엔드 장치 .cpp 는 항상 Engine GLOB 에서 뺀다(장치 소스는 cmake/Modules/Build/RHIBackends.cmake 가 백엔드 폴더로 안다).
 # Dev 는 RHI_* MODULE 이, Shipping 은 아래 5) 가 고른 백엔드 하나를 같은 함수로 가져다 짓는다.
 # ------------------------------------------------------------------------------
-if(SW_STATIC_MODULES)
-	set(core_lib_type STATIC)
-else()
-	set(core_lib_type SHARED)
-endif()
-
-sw_glob_source_tree(ENGINE_SOURCES RECURSE "*.cpp" "*.c" "*.h" "*.hpp")
+sw_glob_source_tree(list_engine_source RECURSE "*.cpp" "*.c" "*.h" "*.hpp")
 # Jolt 백엔드 소스(`World/Physics/Jolt/` 바로 아래 .cpp)는 EngineJolt_objects 가 짓는다(아래 9) — 같은 목록 하나로 빼고 넣는다.
 sw_glob_source_tree(jolt_backend_sources "${CMAKE_CURRENT_SOURCE_DIR}/World/Physics/Jolt/*.cpp")
-list(REMOVE_ITEM ENGINE_SOURCES ${jolt_backend_sources})
+list(REMOVE_ITEM list_engine_source ${jolt_backend_sources})
 
 # 플랫폼 폴더(`Windows/` · `Linux/` · `Android/` · `Web/`)는 그 플랫폼에서만 짓는다(Core · DevTools 와 같은 규칙) — 파일 안 플랫폼 `#if` 로 빈 TU 를
 # 모든 플랫폼에서 컴파일하지 않는다(언리얼 UBT 가 `Windows/` · `Linux/` 폴더를 플랫폼마다 고르는 것과 같다). 전용 서버의 차이도 폴더가 맡는다 —
@@ -31,17 +25,17 @@ list(REMOVE_ITEM ENGINE_SOURCES ${jolt_backend_sources})
 # 같은 표(`sw_filter_configuration_sources`)가 대상 전용 폴더와 배포의 개발 전용 소스도 뺀다. 서버 전용 소스(`Server` — 운영 HTTP 끝점 · 관리 채널 ·
 # 서버 서비스 레지스트리, `Config/Server` — 서버 비밀)는 클라이언트 구성이, 클라이언트 전용 소스(`Client/`)는 전용 서버가 짓지 않는다(헤더는 가드 `clientbuild` · `serverbuild`).
 # 렌더러에 기대는 감시 값 · 조건은 `Client/` 가 아니라 렌더러 폴더 안 주인 곁에 둔다(서버는 `Renderer` 를 통째로 짓지 않는다).
-sw_filter_configuration_sources(ENGINE_SOURCES)
+sw_filter_configuration_sources(list_engine_source)
 
 # RHI 백엔드 장치 소스와 진입 파일(`Module/ModuleEntry.cpp`)은 Engine 이 짓지 않는다 — Dev 는 RHI_* 모듈이, Shipping 은 아래 5) 가 고른 하나를 가져간다(백엔드 표 RHIBackends.cmake).
 sw_get_all_rhi_backend_sources(list_rhi_backend_source)
-list(REMOVE_ITEM ENGINE_SOURCES ${list_rhi_backend_source})
+list(REMOVE_ITEM list_engine_source ${list_rhi_backend_source})
 # 백엔드 한 벌의 단위 테스트(`Test/Unit/Engine/Rendering/Graphics/RHI/<백엔드 폴더>/`)는 그 백엔드 API 헤더(vulkan.h …)를 포함한다 — 백엔드 모듈이 꺼진 구성(웹의 Vulkan · 전용 서버)은 짓지 않는다.
 # 테스트는 nogpu 단위 실행(Engine)에 들어야 돌므로 백엔드 모듈이 아니라 Engine 이 짓고, 켜짐만 백엔드 모듈을 따른다.
 foreach(rhi_backend_name IN LISTS SW_RHI_BACKEND_NAMES)
 	get_property(rhi_backend_active GLOBAL PROPERTY SW_MODULE_${SW_RHI_BACKEND_${rhi_backend_name}_MODULE}_ACTIVE)
 	if(NOT rhi_backend_active)
-		sw_remove_excluded_sources(ENGINE_SOURCES "/Test/Unit/Engine/Rendering/Graphics/RHI/${SW_RHI_BACKEND_${rhi_backend_name}_SOURCE_FOLDER}/")
+		sw_remove_excluded_sources(list_engine_source "/Test/Unit/Engine/Rendering/Graphics/RHI/${SW_RHI_BACKEND_${rhi_backend_name}_SOURCE_FOLDER}/")
 	endif()
 endforeach()
 
@@ -59,7 +53,7 @@ endforeach()
 # 오디오를 짓는 구성(클라이언트 · 에디터)은 플랫폼 장치 백엔드(`Audio/<플랫폼>/*AudioBackend.cpp`)를 정확히 하나 담는다 — 없으면 기동에서 `AudioSubsystem::create` 가
 # 치명 오류로 섰다(감사 P0-11). 구성에서 멈춰 빌드 오류로 옮긴다. 언리얼 AudioMixer 는 플랫폼마다 백엔드 모듈이 있고 없는 플랫폼은 패키징 대상이 아니다.
 if(NOT "Audio" IN_LIST SW_EXCLUDED_ENGINE_FOLDERS)
-	set(list_audio_backend_source ${ENGINE_SOURCES})
+	set(list_audio_backend_source ${list_engine_source})
 	list(FILTER list_audio_backend_source INCLUDE REGEX "/Source/Engine/Audio/[^/]+/[^/]+AudioBackend\\.cpp$")
 	list(LENGTH list_audio_backend_source audio_backend_count)
 	if(NOT audio_backend_count EQUAL 1)
@@ -74,24 +68,10 @@ endif()
 # 개발 · 배포 차이가 값뿐인 곳은 `build::kShipping`(Core/Base/BuildConfig.h)을 읽는다 — 규칙은 docs/agents/CppStyle.md "Build configuration switches".
 
 # ------------------------------------------------------------------------------
-# 1-1) 층 — 파일마다 층(Config/Rules/Layers/EngineLayers.toml → configure 가 EngineLayers.cmake 로)을 정하고, 층의 .cpp 는 아래 11) 의
+# 1-1) 층 — 파일마다 층(Config/Build/Layers/EngineLayers.toml → configure 가 EngineLayers.cmake 로)을 정하고, 층의 .cpp 는 아래 10) 의
 #      층 부분(`EngineLayer<N>`)이 짓는다. Engine 타깃 자신은 헤더 · 리플렉션 산출물 · Core/Jolt 오브젝트만 든다.
 # ------------------------------------------------------------------------------
-include("${CMAKE_BINARY_DIR}/intermediate/config/EngineLayers.cmake")
-set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${CMAKE_SOURCE_DIR}/Config/Rules/Layers/EngineLayers.toml")
-set(list_engine_layer_source "")
-foreach(layer IN LISTS SW_ENGINE_LAYER_LIST)
-	# 이 구성이 짓는 것(ENGINE_SOURCES — 짓지 않는 폴더 · RHI 백엔드 · Jolt 를 뺀 것)만 남긴다.
-	set(list_layer_source ${SW_ENGINE_LAYER_${layer}_SOURCES})
-	set(list_layer_excluded ${list_layer_source})
-	list(REMOVE_ITEM list_layer_excluded ${ENGINE_SOURCES})
-	if(list_layer_excluded)
-		list(REMOVE_ITEM list_layer_source ${list_layer_excluded})
-	endif()
-	set(engine_layer_source_${layer} ${list_layer_source})
-	list(APPEND list_engine_layer_source ${list_layer_source})
-endforeach()
-list(REMOVE_ITEM ENGINE_SOURCES ${list_engine_layer_source})
+sw_split_layer_sources(Engine list_engine_source)
 
 # ------------------------------------------------------------------------------
 # 2) 압축 코덱(zlib · LZ4 · Zstd) — Engine 에만 붙인다. 찾기 · 진단 · 링크 항목은 `sw_find_engine_compression_libraries`(cmake/Modules/Build/ThirdPartyLibs.cmake).
@@ -104,13 +84,20 @@ sw_find_engine_compression_libraries(list_engine_compression_lib)
 # Dev에서 App/Editor가 Engine.dll로부터 FileUtil/Logger를 dllimport
 # ReflectionParser는 Core STATIC만 링크해 Engine.dll 순환을 피함
 # ------------------------------------------------------------------------------
-sw_add_bin_library(Engine ${core_lib_type} ${ENGINE_SOURCES}) # 서드파티 DLL 은 `Bin/ThirdParty` 로 모은다
+sw_add_engine_library(Engine
+	EXPORTS ENGINE
+	FOLDER "Source/Engine"
+	SOURCES ${list_engine_source}
+	LINK_PUBLIC sw_public_source_includes
+	LINK_PRIVATE ${list_engine_compression_lib}
+	DEFINITIONS SW_ENGINE_INTERNAL
+)
 sw_enable_undefined_template_error(Engine) # `.inl` 누락을 링크가 아니라 컴파일에서 — 층 부분 · Jolt 오브젝트도 이 옵션을 복사한다
 
 # 핫 리로드 ABI 다이제스트 — Engine 이 자기 헤더 지문을 박는다(`Engine/Base/Module/EngineABIDigest.cpp`). 모듈도 같은 값을 박는다.
 sw_define_engine_abi_digest()
 add_dependencies(Engine SwEngineABIDigest)
-target_include_directories(Engine PRIVATE "${CMAKE_BINARY_DIR}/generated/engineabi")
+target_include_directories(Engine PRIVATE "${SW_GENERATED_DIR}/engineabi")
 set_source_files_properties("${CMAKE_CURRENT_SOURCE_DIR}/Base/Module/EngineABIDigest.cpp" PROPERTIES
 	OBJECT_DEPENDS "${SW_ENGINE_ABI_DIGEST_HEADER}"
 )
@@ -130,7 +117,8 @@ sw_glob_source_tree(cook_code_inputs RECURSE
 	"${CMAKE_SOURCE_DIR}/Source/Dev/Tools/Cook/*.h" # 쿠커는 DevTools 에 있다 — 지문은 소스 글만 읽는다
 	"${CMAKE_SOURCE_DIR}/Source/Dev/Tools/Cook/*.cpp"
 )
-set(cook_code_header "${CMAKE_BINARY_DIR}/generated/engineabi/CookCodeDigest.gen.h")
+file(GLOB_RECURSE cook_build_inputs CONFIGURE_DEPENDS "${CMAKE_SOURCE_DIR}/cmake/Toolchain/*.cmake") # 컴파일 플래그(소스 트리 색인 밖) — 생성기가 모든 쿠커 지문에 섞는다
+set(cook_code_header "${SW_GENERATED_DIR}/engineabi/CookCodeDigest.gen.h")
 # 쿠커 도구 판은 쿠킹하는 쪽의 vcpkg 기록이다 — 교차 빌드는 호스트 빌드의 것(HostTools.cmake), 아니면 이 빌드의 것.
 if(CMAKE_CROSSCOMPILING)
 	set(cook_vcpkg_status "${SW_HOST_VCPKG_STATUS}")
@@ -142,11 +130,12 @@ endif()
 add_custom_command(
 	OUTPUT "${cook_code_header}"
 	COMMAND "${Python3_EXECUTABLE}" -X utf8 "${CMAKE_SOURCE_DIR}/Scripts" cook-code-digest
-		--root "${CMAKE_SOURCE_DIR}" --inputs "${CMAKE_SOURCE_DIR}/Config/Dev/CookCodeInputs.json"
+		--root "${CMAKE_SOURCE_DIR}" --inputs "${CMAKE_SOURCE_DIR}/Config/Build/CookCodeInputs.json"
 		--vcpkg-status "${cook_vcpkg_status}" --vcpkg-triplet "${cook_vcpkg_triplet}" --out "${cook_code_header}"
-		--cache "${CMAKE_BINARY_DIR}/intermediate/engineabi/CookCodeDigest.cache.json" # 파일 지문 캐시 — 바뀐 소스만 다시 읽는다
-	DEPENDS ${cook_code_inputs} "${CMAKE_SOURCE_DIR}/Config/Dev/CookCodeInputs.json" "${cook_vcpkg_status}"
+		--cache "${SW_INTERMEDIATE_DIR}/EngineABI/CookCodeDigest.cache.json" # 파일 지문 캐시 — 바뀐 소스만 다시 읽는다
+	DEPENDS ${cook_code_inputs} ${cook_build_inputs} "${CMAKE_SOURCE_DIR}/vcpkg.json" "${CMAKE_SOURCE_DIR}/Config/Build/CookCodeInputs.json" "${cook_vcpkg_status}"
 		"${CMAKE_SOURCE_DIR}/Scripts/generators/cook_code_digest.py" "${CMAKE_SOURCE_DIR}/Scripts/generators/vcpkg_status.py"
+		"${CMAKE_SOURCE_DIR}/Scripts/generators/vcpkg_manifest.py" "${CMAKE_SOURCE_DIR}/vcpkg.json"
 	COMMENT "Hashing cooker code"
 	VERBATIM
 )
@@ -187,11 +176,9 @@ if(NOT SW_TARGET_TYPE STREQUAL "Client")
 		list(REMOVE_ITEM list_client_only_header ${list_plain_source})
 	endif()
 endif()
-set(client_only_header_list "${CMAKE_BINARY_DIR}/intermediate/ClientOnlyTypeHeaders.list")
-string(REPLACE ";" "\n" client_only_header_text "${list_client_only_header}")
-sw_write_file_if_changed("${client_only_header_list}" "${client_only_header_text}
-")
-set(client_only_names_header "${CMAKE_BINARY_DIR}/generated/engineabi/ClientOnlyTypeNames.gen.h")
+set(client_only_header_list "${SW_INTERMEDIATE_DIR}/Reflection/ClientOnlyTypeHeaders.list")
+sw_write_lines_if_changed("${client_only_header_list}" "${list_client_only_header}")
+set(client_only_names_header "${SW_GENERATED_DIR}/engineabi/ClientOnlyTypeNames.gen.h")
 add_custom_command(
 	OUTPUT "${client_only_names_header}"
 	COMMAND "${Python3_EXECUTABLE}" -X utf8 "${CMAKE_SOURCE_DIR}/Scripts" client-only-types --headers "${client_only_header_list}" --output "${client_only_names_header}"
@@ -200,24 +187,14 @@ add_custom_command(
 	VERBATIM
 )
 add_custom_target(SwClientOnlyTypeNames DEPENDS "${client_only_names_header}")
+add_dependencies(Engine SwCookCodeDigest SwClientOnlyTypeNames) # 두 헤더를 읽는 층 부분이 이 의존을 그대로 받는다(sw_copy_owner_compile_settings)
 set_target_properties(SwClientOnlyTypeNames PROPERTIES FOLDER "CMakePredefinedTargets")
 set_source_files_properties("${CMAKE_CURRENT_SOURCE_DIR}/World/Object/GameObject/Serialization/ObjectStateSerializer.cpp" PROPERTIES OBJECT_DEPENDS "${client_only_names_header}")
 
 # `Source/Engine` 자체는 include 경로가 아니다 — `#include "pch.h"` 만 진입 헤더로 푼다(소비하는 타깃 모두가 받는다).
 sw_add_pch_entry_folder(Engine PUBLIC engine "Engine/pch.h")
 # 셰이더 바인딩 계약(binding_slots.hlsli)은 HLSL 과 C++ 가 같은 파일을 읽는다. ShaderBindingSlots.h 가 include 한다.
-target_include_directories(Engine PUBLIC "${CMAKE_SOURCE_DIR}/Content/engine/shaders")
-target_link_libraries(Engine
-	PUBLIC
-	sw_public_source_includes
-	PRIVATE
-	sw_global_options
-	${list_engine_compression_lib}
-)
-
-sw_set_target_identity(Engine)
-target_compile_definitions(Engine PRIVATE SW_ENGINE_INTERNAL)
-sw_configure_pch(Engine "${CMAKE_CURRENT_SOURCE_DIR}/pch.h")
+target_include_directories(Engine PUBLIC "${CMAKE_SOURCE_DIR}/Content/engine/resource/shaders")
 
 target_sources(Engine PRIVATE
 	"${CMAKE_CURRENT_SOURCE_DIR}/../sw.natvis"
@@ -242,16 +219,11 @@ add_dependencies(Engine Foundation_objects)
 if(WIN32)
 	target_link_libraries(Engine PRIVATE ws2_32)
 endif()
-# 그 오브젝트가 부르는 라이브러리(고른 힙 백엔드) — 오브젝트만으로는 링크 의존이 따라오지 않는다.
+# 그 오브젝트가 부르는 라이브러리(Windows 시스템 라이브러리 · 고른 힙 백엔드) — 오브젝트만으로는 링크 의존이 따라오지 않는다.
 get_target_property(list_core_link_library Core SW_CORE_LINK_LIBRARIES)
 if(list_core_link_library)
 	target_link_libraries(Engine PRIVATE ${list_core_link_library})
 endif()
-
-sw_configure_dll_exports(Engine ${core_lib_type} ENGINE)
-sw_keep_import_library_if_unchanged(Engine)
-sw_set_module_bin_output(Engine Engine) # `Bin/Modules` — 실행 파일(부트스트랩)이 import 하지 않고 코드 이미지가 import 한다(ModuleOutputs.cmake)
-set_target_properties(Engine PROPERTIES FOLDER "Source/Engine")
 
 # ------------------------------------------------------------------------------
 # 4) 서드파티 링크 — 서드파티 물리 · 애니메이션 · 프로파일러 · 내비 · 글꼴 라이브러리를 링크하는 곳은 이 파일 하나다.
@@ -261,8 +233,11 @@ set_target_properties(Engine PROPERTIES FOLDER "Source/Engine")
 # 애니메이션 압축(ACL · RTM, 헤더만). 헤더는 `Animation/Codec/ACL/` 에서만 include 한다 — 코덱 인터페이스(`IAnimationCodec.h`) 뒤에 감춘다.
 target_link_libraries(Engine PRIVATE acl)
 # OGG Vorbis 디코드(stb_vorbis, 헤더만). `Audio/AudioVorbisDecoder.cpp` 한 곳에서만 include 한다.
+# 그 파일은 유니티 묶음에서 뺀다 — stb_vorbis 의 짧은 매크로(`L` · `C` · `R` · `CHECK` …)와 전역 정적 함수가 뒤에 묶인 TU 로 샌다.
 target_link_libraries(Engine PRIVATE stb)
-# 메시 단순화(meshoptimizer). 실행 중에 조립한 캐릭터 메시의 LOD 를 만든다 — `World/Character/Fit/CharacterLODSettings.cpp` 한 곳에서만 include 한다(에디터 임포터도 같은 라이브러리).
+set_source_files_properties("${CMAKE_CURRENT_SOURCE_DIR}/Audio/AudioVorbisDecoder.cpp" PROPERTIES SKIP_UNITY_BUILD_INCLUSION ON)
+# 메시 단순화 · 메시렛 경계(meshoptimizer). include 는 조립 캐릭터 LOD(`World/Character/Fit/CharacterLODSettings.cpp`)와 메시렛 경계
+# (`Rendering/Graphics/Mesh/MeshletSet.cpp`) 두 곳뿐이다(에디터 임포터도 같은 라이브러리).
 target_link_libraries(Engine PRIVATE meshoptimizer)
 
 if(TARGET sw_third_party_includes)
@@ -273,7 +248,7 @@ endif()
 # Jolt 임포트 타깃은 사용 요건으로 AVX2 같은 대상 기능(-mavx2 ...)과 JPH_* 정의를 싣는다. 그대로 링크하면 **Engine 의 모든 TU**
 # 가 AVX2 로 컴파일된다. 링크만 받고($<LINK_ONLY:>), 정의 · 옵션은 Jolt 백엔드 소스에만 붙인다 — 그 소스는 Engine 이 아니라
 # 자기 PCH 를 가진 OBJECT 라이브러리 `EngineJolt_objects` 가 짓는다(아래 9)).
-# Box2D 는 BOX2D_DLL 정의 하나뿐이라 그대로 PRIVATE 로 링크한다. 둘 다 DLL 이고(x64-windows) `Bin/ThirdParty` 로 모인다(`sw_add_bin_library`).
+# Box2D 는 BOX2D_DLL 정의 하나뿐이라 그대로 PRIVATE 로 링크한다. 개발(x64-windows)은 둘 다 DLL 로 `Bin/ThirdParty` 에 모이고 배포(static-md)는 정적 링크다.
 target_link_libraries(Engine PRIVATE $<LINK_ONLY:joltphysics> box2d)
 
 # Tracy 는 개발 도구(DevTools.dll)가 링크한다 — 엔진은 출력 인터페이스(`IProfilerBackend`)만 안다(Source/Dev/Tools/CMakeLists.txt).
@@ -282,6 +257,9 @@ target_link_libraries(Engine PRIVATE $<LINK_ONLY:joltphysics> box2d)
 target_link_libraries(Engine PRIVATE recastnavigation)
 # 글자 래스터화 — FreeType(x64-windows 는 freetype.dll, 리눅스는 정적). 헤더는 Text/FreeType 에서만 include 한다(Engine/Text/IFontRasterizer.h 뒤).
 target_link_libraries(Engine PRIVATE freetype)
+# 음성 대화 코덱 — libopus(BSD). 헤더는 Data/Compression/VoiceChatFormat.cpp 만 include 한다. 고지는 vcpkg copyright 를 third-party-notices 가 모은다.
+find_package(Opus CONFIG REQUIRED)
+target_link_libraries(Engine PRIVATE Opus::opus)
 # 복합 문자 셰이핑 — HarfBuzz(ITextShaper 뒤) + SheenBidi(TextBidi 의 수준 뒤). 헤더는 Text/HarfBuzz · Text/SheenBidi 에서만 include 한다.
 # 구현 소스는 늘 GLOB 에 들고 `SW_TEXT_COMPLEX_SHAPING` 이 없으면 빈 TU 다(Tracy 와 같은 방식). 켜면 두 패키지가 필수다(ThirdParty/harfbuzz · sheenbidi).
 if(SW_ENABLE_COMPLEX_TEXT)
@@ -300,7 +278,7 @@ if(SW_STATIC_MODULES AND SW_TARGET_TYPE STREQUAL "Server")
 	sw_log(Module STATUS "Engine: Dedicated server: no RHI backend linked")
 	sw_declare_excluded_sources(${list_rhi_backend_source})
 elseif(SW_STATIC_MODULES) # 정적 모듈 구성(배포 · 웹 · Android 개발) — 백엔드 하나(SW_SHIPPING_RHI_BACKEND)를 Engine 에 링크한다
-	# 이름 · 별칭은 쿠킹 표(`Config/Engine/CookContract.json` `rhi_backends`)가 풀고, 이 플랫폼에 없는 백엔드면 구성을 세운다(sw_resolve_shipping_rhi_backend).
+	# 이름 · 별칭은 쿠킹 표(`Config/Build/CookContract.json` `rhi_backends`)가 풀고, 이 플랫폼에 없는 백엔드면 구성을 세운다(sw_resolve_shipping_rhi_backend).
 	# 주의: 여기서 백엔드를 못 고른 채 지나가면 Engine 은 백엔드 없이 링크되고 실행에서야 "백엔드 없음" 으로 진다(실행하면 등록표가 "백엔드 없음 · 있는 것" 을 알린다).
 	sw_resolve_shipping_rhi_backend("${SW_SHIPPING_RHI_BACKEND}" shipping_backend)
 	# EngineConfig 가 다른 백엔드를 고르면 알린다 — 배포본은 링크한 하나만 띄운다.
@@ -324,22 +302,16 @@ elseif(SW_STATIC_MODULES) # 정적 모듈 구성(배포 · 웹 · Android 개발
 endif()
 
 # ------------------------------------------------------------------------------
-# 6) Windows 시스템 라이브러리 — Input(XInput) + 파일 대화상자 + 셰이더 컴파일러 유틸리티 + OS 난수(bcrypt, Core 의 SecureRandom). 지연 로드(/DELAYLOAD)는 쓰지 않는다:
+# 6) Windows 시스템 라이브러리 — Engine 자신이 쓰는 것(셰이더 컴파일러 · Media Foundation GUID · OLE 자동화 · UI Automation). Core 가 쓰는 것은 3) 의 `SW_CORE_LINK_LIBRARIES` 로 온다.
+#    지연 로드(/DELAYLOAD)는 쓰지 않는다:
 #    없을 수 있는 DLL(Media Foundation — Windows N · XAudio2)은 쓰는 쪽이 LoadLibrary + 함수 표로 올리므로 import 라이브러리를 링크하지 않는다
 #    (`XAudio2AudioBackend.cpp`). d3dcompiler_47 은 Windows 8.1 부터 System32 에 늘 있어 일반 import 다(DX 백엔드 모듈도 그렇다).
 # ------------------------------------------------------------------------------
 if(WIN32)
 	target_link_libraries(Engine PRIVATE
-		bcrypt.lib
-		comdlg32.lib
 		d3dcompiler.lib
-		dbghelp.lib
-		synchronization.lib
-		ntdll.lib # Core 파일 쓰기의 NtCreateFile · NtSetInformationFile. Engine 이 Core 층 오브젝트를 들이므로 Core 링크 목록과 같이 둔다
 		mfuuid.lib
-		ole32.lib
 		oleaut32.lib
-		shell32.lib
 		uiautomationcore.lib
 	)
 endif()
@@ -364,7 +336,7 @@ sw_set_unity_build(Engine)
 # 8) 리플렉션 코드젠 — ReflectionParser 필요 (루트가 Tools 이후 이 파일을 호출)
 # ------------------------------------------------------------------------------
 # 짓지 않는 폴더의 리플렉션 타입(렌더 패스 · 파이프라인 에셋)은 코드젠도 하지 않는다 — 그 구현이 빠졌다(자동 훑기가 구성의 표로 거른다).
-# Foundation 의 반사 헤더(ENUM)도 여기서 생성하고 Engine 이 컴파일한다. 생성 코드의 공통 머리(`Engine/World/Object/HasSerializeState.h`)가
+# Foundation 의 반사 헤더(ENUM)도 여기서 생성하고 Engine 이 컴파일한다. 생성 코드의 공통 머리(`Engine/World/Object/GeneratedCodeIncludes.h`)가
 # Component · GameObject 를 보기 때문에 Foundation 타깃(타깃 가드 `foundation`)이 컴파일하지 못한다. 언리얼 CoreUObject 처럼 Foundation 이 자기 단계를 가지려면 그 머리를 먼저 Foundation 으로 내려야 한다.
 sw_add_reflection_step(Engine
 	GROUP Engine
@@ -406,36 +378,22 @@ target_sources(Engine PRIVATE $<TARGET_OBJECTS:EngineJolt_objects>)
 add_dependencies(Engine EngineJolt_objects)
 
 # ------------------------------------------------------------------------------
-# 10) 층 부분 — 층마다 OBJECT 라이브러리 `EngineLayer<N>`(오브젝트는 Engine 이미지 안, `sw_add_module_part`). 층 방향(아래 층은 위 층 헤더를
-#     include 하지 않는다)과 표의 `[folderGuard]` 는 린트 `layers` 가 본다.
-#     부분은 Engine 의 정의 · 옵션 · include · 링크 목록을 이 파일이 끝날 때 받는다(`LINK_OWNER`, DEFER — 놓는 자리 순서에 기대지 않는다).
+# 10) 층 부분 — 층마다 OBJECT 라이브러리 `EngineLayer<N>`(오브젝트는 Engine 이미지 안, ModuleLibrary.cmake).
 # ------------------------------------------------------------------------------
-foreach(layer IN LISTS SW_ENGINE_LAYER_LIST)
-	if(NOT engine_layer_source_${layer})
-		continue()   # 이 구성이 짓지 않는 층(전용 서버의 렌더러)
-	endif()
-	sw_add_module_part(EngineLayer${layer}
-		OWNER Engine
-		SOURCES ${engine_layer_source_${layer}}
-		LINK_OWNER
-	)
-	target_include_directories(EngineLayer${layer} PRIVATE "${CMAKE_BINARY_DIR}/generated/engineabi")
-	add_dependencies(EngineLayer${layer} SwCookCodeDigest SwClientOnlyTypeNames)
-endforeach()
+sw_add_layer_parts(Engine)
 
 # ------------------------------------------------------------------------------
 # 11) RHI 백엔드 MODULE 플러그인 (DX는 Windows 전용, GL/Vulkan은 전 플랫폼) — Dev 만 짓는다. 런타임 로드라 링크하지 않는다.
-# 백엔드 폴더 하나가 장치 소스와 모듈 엔트리(`<백엔드>/Module/` — CMakeLists · ModuleEntry · 매니페스트)를 함께 든다.
+# 백엔드 폴더 하나가 장치 소스와 모듈 엔트리(`<백엔드>/Module/` — ModuleEntry · 매니페스트)를 함께 든다.
 # Shipping 은 모듈 엔트리를 짓지 않는다 — 소스 검사 게이트에 적는다.
 # ------------------------------------------------------------------------------
 foreach(backend_name IN LISTS SW_RHI_BACKEND_NAMES)
-	set(backend_module_dir "Rendering/Graphics/RHI/${SW_RHI_BACKEND_${backend_name}_SOURCE_FOLDER}/Module")
 	if(SW_STATIC_MODULES)
 		# 고른 백엔드의 진입 파일은 정적 링크가 짓는다(`SW_IMPLEMENT_RHI_MODULE` 가 정적 등록자 — RHIBackends.cmake) — 나머지 백엔드의 모듈 폴더만 짓지 않는 것으로 적는다.
 		if(NOT backend_name STREQUAL SW_SHIPPING_RHI_BACKEND)
-			sw_declare_excluded_folder("${CMAKE_CURRENT_SOURCE_DIR}/${backend_module_dir}")
+			sw_declare_excluded_folder("${CMAKE_CURRENT_SOURCE_DIR}/Rendering/Graphics/RHI/${SW_RHI_BACKEND_${backend_name}_SOURCE_FOLDER}/Module")
 		endif()
 	else()
-		add_subdirectory(${backend_module_dir})
+		sw_add_rhi_backend_module(${backend_name})
 	endif()
 endforeach()

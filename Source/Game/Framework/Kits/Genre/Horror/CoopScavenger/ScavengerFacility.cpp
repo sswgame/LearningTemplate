@@ -6,6 +6,7 @@
 #include "Core/Base/Constants.h"
 #include "Core/Math/DeterministicRandom32.h"
 #include "Core/Math/MathUtil.h"
+#include "Core/Math/OrientationUtil.h"
 #include "Core/String/StringUtil.h"
 
 #include "Engine/Data/Serialization/Serializer/Archive.h"
@@ -63,7 +64,7 @@ namespace sw
                 {
                     const vector<ScavengerScrapDef>& listScrap = catalog.getScraps();
                     const optional<int32>            index     = random.pickWeightedIndex( listScrap, []( const ScavengerScrapDef& def )
-                                   { return def._spawnWeight; } );
+                    { return def._spawnWeight; } );
                     return index.has_value() ? listScrap.data() + *index : nullptr;
                 }
                 // 목록의 모르는 이름은 카탈로그가 읽을 때 오류로 알렸다 — 뽑히지 않게 무게 0 으로 친다(내리는 순간 빈 포인터를 읽지 않는다).
@@ -76,10 +77,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     ScavengerFacility::ScavengerFacility( const ScavengerCatalog& catalog, GameFlags& flags )
         : _graph{}
         , _pFlags{ &flags }
@@ -242,6 +240,48 @@ namespace sw
     bool ScavengerFacility::canTraverse( const hashed_string& fromID, const hashed_string& toID ) const
     {
         return _graph.canTraverse( fromID, toID, getFlags() );
+    }
+
+    optional<int32> ScavengerFacility::computeStepDistance( const hashed_string& fromID, const hashed_string& toID ) const
+    {
+        if ( fromID == toID )
+            return 0;
+        return computeRoutes( fromID ).findStepCount( toID );
+    }
+
+    float2 ScavengerFacility::computeDirection( const hashed_string& fromID, const hashed_string& toID ) const
+    {
+        const AreaDef* const pFrom = _graph.findArea( fromID );
+        const AreaDef* const pTo   = _graph.findArea( toID );
+        if ( pFrom == nullptr || pTo == nullptr )
+            return float2{};
+        const float2  delta{ pTo->_x - pFrom->_x, pTo->_y - pFrom->_y };
+        const float32 length = delta.getLength();
+        return length > MathUtil::kEpsilon ? float2{ delta._x / length, delta._y / length } : float2{};
+    }
+
+    float2 ScavengerFacility::computeTurnedFacing( const hashed_string& areaID, const float2& facing, int32 step ) const
+    {
+        const float32 current   = OrientationUtil::computeYaw( float3{ facing._x, 0.0f, facing._y } );
+        float32       bestDelta = MathUtil::kTwoPi;
+        float2        best      = facing;
+        for ( const AreaLink& link : _graph.getLinks() )
+        {
+            if ( link._from != areaID && link._to != areaID )
+                continue;
+            const float2 direction = computeDirection( areaID, link._from == areaID ? link._to : link._from );
+            if ( direction._x == 0.0f && direction._y == 0.0f )
+                continue;
+            float32 delta = OrientationUtil::computeYaw( float3{ direction._x, 0.0f, direction._y } ) - current;
+            delta         = MathUtil::wrapAngle( step > 0 ? delta : -delta );
+            if ( delta <= MathUtil::kLooseEpsilon )
+                delta += MathUtil::kTwoPi; // 지금 보는 쪽은 한 바퀴 뒤다
+            if ( delta >= bestDelta )
+                continue;
+            bestDelta = delta;
+            best      = direction;
+        }
+        return best;
     }
 
     uint32 ScavengerFacility::placeScrap( const ScavengerScrap& scrap, const hashed_string& areaID )

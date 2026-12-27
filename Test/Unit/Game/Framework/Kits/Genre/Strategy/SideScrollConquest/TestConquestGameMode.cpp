@@ -78,8 +78,8 @@ SW_TEST_CASE( ConquestGameModeTest, CommandsBeforeTheMatchOpensAreRefused )
     SW_REQUIRE_NOT_NULL( pGameMode );
     SW_EXPECT_FALSE( pGameMode->submitCommanderMove( 1.0f ) );
     SW_EXPECT_FALSE( pGameMode->submitOrder( ConquestOrder::Charge ) );
-    SW_EXPECT_TRUE( pGameMode->submitTrain() == ConquestResult::InvalidBuilding );
-    SW_EXPECT_TRUE( pGameMode->submitBuild() == ConquestResult::InvalidBuilding );
+    SW_EXPECT_TRUE( pGameMode->submitTrain() == ConquestActionResult::InvalidBuilding );
+    SW_EXPECT_TRUE( pGameMode->submitBuild() == ConquestActionResult::InvalidBuilding );
     SW_EXPECT_FALSE( pGameMode->findTerritory().has_value() );
 }
 
@@ -89,9 +89,9 @@ SW_TEST_CASE_F( ConquestGameModeTest, BuildCommandRefusedWhenTheNearestSiteIsFul
     _manager.beginPlay();
     SW_REQUIRE_TRUE( _pGameMode->isStarted() );
     SW_EXPECT_EQUAL( 1, _pGameMode->findBuildingCount().value_or( 0 ) );
-    SW_EXPECT_TRUE( _pGameMode->submitBuild() == ConquestResult::NoBuildSlot ); // 지휘관은 본진에 있고 본진의 칸 하나는 시작 건물이 쓴다
+    SW_EXPECT_TRUE( _pGameMode->submitBuild() == ConquestActionResult::NoBuildSlot ); // 지휘관은 본진에 있고 본진의 칸 하나는 시작 건물이 쓴다
     SW_EXPECT_EQUAL( 1, _pGameMode->findBuildingCount().value_or( 0 ) );
-    SW_EXPECT_EQUAL( 20, _pGameMode->getWorld().getResource( hashed_string( "gold" ) ) ); // 거절은 비용을 받지 않는다
+    SW_EXPECT_EQUAL( 20, _pGameMode->getSimulation().getResource( hashed_string( "gold" ) ) ); // 거절은 비용을 받지 않는다
     _manager.endPlay();
 }
 
@@ -111,10 +111,10 @@ SW_TEST_CASE_F( ConquestGameModeTest, CommandsTrainAndMoveAndTheStateRoundTrips 
     _manager.beginPlay();
     SW_REQUIRE_TRUE( _pGameMode->isStarted() );
     SW_EXPECT_EQUAL( 1, _pGameMode->getTerritory() );
-    SW_EXPECT_EQUAL( 20, _pGameMode->getWorld().getResource( hashed_string( "gold" ) ) ); // 시작 30 - 건물 10
-    SW_EXPECT_TRUE( _pGameMode->submitTrain() == ConquestResult::Ok );
-    SW_EXPECT_TRUE( _pGameMode->submitTrain() == ConquestResult::Ok );
-    SW_EXPECT_TRUE( _pGameMode->submitTrain() == ConquestResult::NotEnoughResources );
+    SW_EXPECT_EQUAL( 20, _pGameMode->getSimulation().getResource( hashed_string( "gold" ) ) ); // 시작 30 - 건물 10
+    SW_EXPECT_TRUE( _pGameMode->submitTrain() == ConquestActionResult::Ok );
+    SW_EXPECT_TRUE( _pGameMode->submitTrain() == ConquestActionResult::Ok );
+    SW_EXPECT_TRUE( _pGameMode->submitTrain() == ConquestActionResult::NotEnoughResources );
     SW_EXPECT_TRUE( _pGameMode->submitCommanderMove( 1.0f ) );
     advance( 90 );
     SW_EXPECT_EQUAL( 1, _pGameMode->getSquadSize() ); // 1 초에 하나 — 1.5 초면 하나다

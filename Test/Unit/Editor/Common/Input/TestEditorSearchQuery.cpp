@@ -16,7 +16,7 @@ namespace
     EditorSearchItem makeObject( string_view name, std::initializer_list<const utf8*> listFacet )
     {
         EditorSearchItem item{};
-        item._source   = EditorSearchSource::SceneObject;
+        item._source   = EditorSearchSource::GameObject;
         item._category = "GameObject";
         item._title    = string( name );
         for ( const utf8* pFacet : listFacet )
@@ -39,7 +39,7 @@ SW_TEST_CASE( EditorSearchQueryTest, ParseSplitsFacetsFromText )
 }
 
 /** @brief [EditorSearchQueryTest] 이름 · 컴포넌트 유형 · 태그 · 상태로 씬 오브젝트를 고르고, 칸이 없는 항목(명령)은 칸 필터가 있으면 빠진다 */
-SW_TEST_CASE( EditorSearchQueryTest, FacetsNarrowSceneObjects )
+SW_TEST_CASE( EditorSearchQueryTest, FacetsNarrowGameObjects )
 {
     vector<EditorSearchItem> listItem;
     listItem.push_back( makeObject( "Goblin_01", { "type:SkeletalMeshComponent", "tag:Enemy", "is:active" } ) );
@@ -73,7 +73,7 @@ SW_TEST_CASE( EditorSearchQueryTest, TypeFacetNarrowsAssets )
     listEntry[0]._category = "Data";
     listEntry[0]._title    = "cheer_pair.pairedanim.xml";
     listEntry[1]._category = "AnimationClip";
-    listEntry[1]._title    = "cheer_38d0c41c7cc28857.animclip";
+    listEntry[1]._title    = "cheer_loud.animclip";
     vector<EditorSearchItem> listItem;
     EditorSearchItem::appendAssets( listEntry, listItem );
 
@@ -82,7 +82,7 @@ SW_TEST_CASE( EditorSearchQueryTest, TypeFacetNarrowsAssets )
     SW_EXPECT_EQUAL( size_t{ 2 }, listFound.size() );
     EditorSearchItem::filter( { &listItem }, "cheer_ type:AnimationClip", listFound );
     SW_REQUIRE_EQUAL( size_t{ 1 }, listFound.size() );
-    SW_EXPECT_EQUAL( string( "cheer_38d0c41c7cc28857.animclip" ), listFound[0]->_title );
+    SW_EXPECT_EQUAL( string( "cheer_loud.animclip" ), listFound[0]->_title );
 }
 
 SW_TEST_FILE_END()

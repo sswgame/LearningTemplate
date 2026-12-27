@@ -97,7 +97,7 @@ namespace sw
 
     void DeferredDelegateQueue::flush()
     {
-        _flushThread.assumeHeld(); // drain 은 한 스레드(게임 스레드)만 부른다
+        _flushThread.assertHeld(); // drain 은 한 스레드(게임 스레드)만 부른다
         for ( const unique_ptr<LockedSwapQueue<KeyedCallback>>& pSlot : _listSlot )
         {
             if ( pSlot->takeAll( _listTaken ) == false )
@@ -166,10 +166,7 @@ namespace sw
             pSlot->clear();
         }
     }
-} // namespace sw
 
-namespace sw
-{
     namespace
     {
         /**
@@ -179,7 +176,7 @@ namespace sw
         thread_local TickThreadState t_tickThreadState{};
     } // namespace
 
-    StructuralFreezeScope::StructuralFreezeScope( StructuralChangeBuffer& buffer, StructuralFreezeKind kind )
+    ScopedStructuralFreeze::ScopedStructuralFreeze( StructuralChangeBuffer& buffer, StructuralFreezeKind kind )
         : _buffer{ buffer }
         , _kind{ kind }
     {
@@ -191,7 +188,7 @@ namespace sw
         buffer._freezeDepth.fetch_add( 1, std::memory_order_acq_rel );
     }
 
-    StructuralFreezeScope::~StructuralFreezeScope()
+    ScopedStructuralFreeze::~ScopedStructuralFreeze()
     {
         _buffer._freezeDepth.fetch_sub( 1, std::memory_order_acq_rel );
         if ( _kind == StructuralFreezeKind::ParallelTick )

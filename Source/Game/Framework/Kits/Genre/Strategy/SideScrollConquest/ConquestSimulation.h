@@ -37,12 +37,12 @@ namespace sw
     {
         Follow = 0, ///< 지휘관 뒤의 진형 슬롯에 서서, 지휘관에게서 끈 길이 안의 적만 쫓는다
         Hold,       ///< 명령한 위치에서 진형을 유지하고, 사거리 안의 적만 때린다
-        Charge      ///< 가장 가까운 적에게 가고, 적이 없으면 앞쪽의 가장 가까운 남의 거점으로 가서 점령한다
+        Charge,     ///< 가장 가까운 적에게 가고, 적이 없으면 앞쪽의 가장 가까운 남의 거점으로 가서 점령한다
     };
 
     /** @brief 건설, 배정, 훈련의 결과입니다. */
     ENUM()
-    enum class ConquestResult : uint8
+    enum class ConquestActionResult : uint8
     {
         Ok = 0,
         UnknownDef,
@@ -52,7 +52,7 @@ namespace sw
         NotEnoughResources,
         PopulationCap,
         CannotTrainHere,
-        NoFreeWorkers
+        NoFreeWorkers,
     };
 
     /** @brief 거점의 현재 상태입니다. */
@@ -65,10 +65,7 @@ namespace sw
         int32                  _owner{ kNoTeam };
         int32                  _captureTeam{ kNoTeam }; ///< 지금 점령 중인 편
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 지은 건물 하나입니다. */
     struct ConquestBuilding
     {
@@ -79,10 +76,7 @@ namespace sw
         int32                      _siteIndex{ constant::invalid_index::kInt32 };
         int32                      _workers{ 0 };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 병사 하나입니다. */
     struct ConquestUnit
     {
@@ -101,10 +95,7 @@ namespace sw
         uint8                  _bAlive{ SW_TRUE };
         uint8                  _bPlanted{ SW_FALSE }; ///< 사다리가 성벽에 걸쳤다
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 지휘관(플레이어)입니다. 부활은 공통 `RespawnFlow`(팀 거점 = 본진, 대기 = `commanderRespawn`)가 정합니다. 체력 상한 · 생사와 부활 단계의 대조는 `ConquestSimulation::isStateConsistent` 가 봅니다. */
     REFLECT()
     struct SW_KIT_API ConquestCommander
@@ -125,10 +116,7 @@ namespace sw
         PROPERTY( RuntimeState, Min = 0, Max = 1 )
         uint8 _bAlive{ SW_TRUE };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief `ConquestEvent` 의 종류입니다(`ConquestEvent::Kind`). 사건별 소리 표(`EnumArray`)의 키라 리플렉션합니다. */
     ENUM()
     enum class ConquestEventKind : uint8
@@ -145,7 +133,7 @@ namespace sw
         CommanderRespawned,
         Victory,
         Defeat,
-        Count
+        Count,
     };
 
     /** @brief 한 판에서 일어난 일을 알리는 이벤트입니다. */
@@ -159,10 +147,7 @@ namespace sw
         int32            _team{ kNoTeam };
         optional<uint32> _unitID{}; ///< 병사 번호(`ConquestUnit::_unitID`). 병사와 상관없는 일은 없음
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class ConquestSimulation
      * @brief 한 판의 상태를 가집니다. 카탈로그는 빌려 씁니다.
@@ -191,21 +176,25 @@ namespace sw
         /** @brief 부대 전체에 명령합니다. 대기 명령은 그때의 지휘관 위치를 기준으로 진형 슬롯을 정합니다. */
         void issueOrder( ConquestOrder order );
 
-        ConquestResult placeBuilding( const hashed_string& buildingID, const hashed_string& siteID );
+        ConquestActionResult placeBuilding( const hashed_string& buildingID, const hashed_string& siteID );
         /** @brief 건물의 일꾼 수를 정합니다(0부터 슬롯 수까지). 늘리는 만큼 남는 일꾼이 있어야 합니다. */
-        ConquestResult assignWorkers( int32 buildingIndex, int32 workerCount );
+        ConquestActionResult assignWorkers( int32 buildingIndex, int32 workerCount );
         /** @brief 건물에서 병종을 훈련합니다. 비용은 지금 내고, 인구 한도는 대기열까지 센 값으로 확인합니다. */
-        ConquestResult trainUnit( int32 buildingIndex, const hashed_string& unitID );
+        ConquestActionResult trainUnit( int32 buildingIndex, const hashed_string& unitID );
         /**
          * @brief 병사를 바로 생성합니다(스크립트와 테스트용). 플레이어 병사는 지휘관 부대에 들어갑니다.
          * @return 병사 번호이다. 모르는 병종이면 비어 있다.
          */
         optional<uint32> spawnUnit( const hashed_string& unitID, int32 team, float32 x, ConquestOrder order );
+        /** @brief @p team 의 병사를 뒤에 나온 것부터 @p count 명까지 없앱니다(개발 명령과 테스트용, 사건은 내지 않는다). 없앤 수를 반환합니다. */
+        int32 removeUnits( int32 team, int32 count );
+        /** @brief 반격 웨이브 하나를 지금 내보냅니다(간격 타이머가 부르는 것과 같다). 병종이 없거나 적 거점이 없으면 false 입니다. */
+        [[nodiscard]] bool spawnWave();
         /** @brief 자원을 더합니다. 음수이면 오류를 남기고 더하지 않습니다(쓰기는 비용으로만 합니다 — 음수 자원은 세이브가 거절합니다). */
         void addResource( const hashed_string& resource, float32 amount );
 
         /** @brief 이벤트를 꺼내는 창구입니다. `claim` 으로 표를 받은 쪽만 꺼낼 수 있다 — 같은 월드를 붙인 화면 · 시스템이 서로의 이벤트를 가져가지 못한다. */
-        NotificationPoller<ConquestEvent> acquireEventPoller() { return NotificationPoller<ConquestEvent>{ _eventBuffer }; }
+        NotificationPoller<ConquestEvent> makeEventPoller() { return NotificationPoller<ConquestEvent>{ _eventBuffer }; }
 
         /**
          * @brief 거점(정의 id, 성문, 성벽, 점령), 건물(정의 id, 대기열, 진행, 슬롯, 일꾼), 병사, 자원, 지휘관, 고정 걸음, 지난 시간, 수입, 웨이브 타이머,
@@ -218,6 +207,10 @@ namespace sw
         int32 computePopulation() const;
         int32 computePopulationCap() const;
         int32 computeFreeWorkers() const;
+        /** @brief @p team 의 산 병사 수를 반환합니다. */
+        int32 computeUnitCount( int32 team ) const;
+        /** @brief 지휘관의 사기 버프를 받는 병사 수를 반환합니다. */
+        int32 computeMoraleBuffCount() const;
         /** @brief 플레이어 거점 수를 반환합니다. */
         int32 computeTerritory() const;
         /** @brief 지금 웨이브가 오면 몇 명인지 반환합니다(기본 수 + 지난 분 x 분당 증가 + (영토 - 1) x 거점당 증가). */
@@ -282,6 +275,7 @@ namespace sw
         bool                          isLaddered( int32 siteIndex, int32 attacker ) const;
         float32                       clampMove( int32 team, float32 fromX, float32 toX ) const;
         float32                       computeFormationX( const ConquestUnit& unit ) const;
+        [[nodiscard]] bool            hasMoraleBuff( int32 team, float32 x ) const;
         float32                       computeMoraleScale( int32 team, float32 x ) const;
         void                          applyAttack( int32 attacker, float32 baseDamage, float32 structureScale, const Target& target, float32& inoutDealt );
         [[nodiscard]] optional<int32> findHomeSiteIndex() const;

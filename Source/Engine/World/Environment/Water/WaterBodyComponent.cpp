@@ -74,33 +74,63 @@ namespace sw
             /** @brief 폰툰을 적지 않은 강체의 물 저항 계수(N·s/m³, 폰툰 단면적 π r² 에 곱한다). 사과(r 0.15 m)가 0.3 초쯤에 흐름을 따라잡는다. */
             static constexpr float32 kShapeDragPerArea = 255.0f;
 
+            /** @brief 고정 스텝 하나에서 강체마다 다시 쓰는 목록입니다. */
+            struct FloatingScratch
+            {
+                vector<PlacedVolumeShape> _listDryShape; ///< 물속을 끈 마스크 볼륨. 스텝에 한 번 모은다
+                vector<BuoyancyPontoon>   _listPontoon;
+            };
+
+            /** @brief 다 잠겼고 밀어낸 물보다 무거운 바디인지 봅니다. 잠든 이런 바디는 바닥에 앉아 있어 힘이 필요 없다. */
+            static bool isSubmergedAndHeavy( const WaterForceStep& step, const vector<BuoyancyPontoon>& listPontoon )
+            {
+                float32 waterMass = 0.0f;
+                for ( const BuoyancyPontoon& pontoon : listPontoon )
+                {
+                    const float3 center = step._bodyPosition + float3::transform( pontoon._localPosition, step._bodyRotation );
+                    float32      surfaceHeight{ 0.0f };
+                    float3       flowVelocity{};
+                    if ( WaterBodyComponent::findSurfaceAt( *step._pManager, center._x, center._z, surfaceHeight, flowVelocity ) == nullptr )
+                        return false;
+                    if ( surfaceHeight - center._y < pontoon._radius )
+                        return false;
+                    waterMass += pontoon.computeBuoyantForce( 1.0f, PhysicsMaterialDef::kWaterDensity, 1.0f );
+                }
+                return waterMass < step._pScene->getBodyMass( step._body );
+            }
+
             /** @brief 부력 컴포넌트가 없는 강체 하나에 셰이프 모양의 부력 · 저항을 줍니다. */
-            static void floatBody( const GameObjectManager& manager, const RigidBodyComponent& rigid, const FixedStepContext& context, IPhysicsScene3D& scene )
+            static void applyBodyBuoyancy( const GameObjectManager& manager, const RigidBodyComponent& rigid, const FixedStepContext& context, IPhysicsScene3D& scene,
+                                           FloatingScratch& scratch )
             {
                 PhysicsBodyHandle body{};
                 float3            bodyPosition{};
                 quaternion        bodyRotation{};
-                // shortcut: 바닥에 가라앉은 바디도 충격량에 깨어 잠들지 못한다. 물속 바디가 많아 비용이 보이면 다 잠기고 물보다 무거운 잠든 바디를 뺀다.
-                const bool bSkip = rigid.isActiveInHierarchy() == false || rigid.isPendingDestroy() || rigid.isTrigger();
+                const bool        bSkip = rigid.isActiveInHierarchy() == false || rigid.isPendingDestroy() || rigid.isTrigger();
                 if ( bSkip || rigid.tryGetDynamicBodyPose( scene, body, bodyPosition, bodyRotation ) == false )
                     return;
                 float32 surfaceHeight{ 0.0f };
                 float3  flowVelocity{};
                 if ( WaterBodyComponent::findSurfaceAt( manager, bodyPosition._x, bodyPosition._z, surfaceHeight, flowVelocity ) == nullptr )
                     return;
-                const GameObject& owner             = rigid.getOwner();
-                const bool        bOwnFloat         = owner.getComponent<BuoyancyComponent>() != nullptr || owner.getComponent<WheeledVehicleComponent>() != nullptr;
-                const bool        bInFluid          = rigid.getPhysicsField()._fluidDensity > 0.0f && rigid.getPhysicsField()._immersion > 0.0f;
-                const bool        bHandledElsewhere = bOwnFloat || bInFluid;
-                if ( bHandledElsewhere || EnumUtil::hasFlag( MaskVolumeComponent::findChannelsAt( manager, bodyPosition ), MaskChannel::Underwater ) )
+                const GameObject& owner     = rigid.getOwner();
+                const bool        bOwnFloat = owner.getComponent<BuoyancyComponent>() != nullptr || owner.getComponent<WheeledVehicleComponent>() != nullptr;
+                const bool        bInFluid  = rigid.getPhysicsField()._fluidDensity > 0.0f && rigid.getPhysicsField()._immersion > 0.0f;
+                if ( bOwnFloat || bInFluid )
                     return;
+                for ( const PlacedVolumeShape& dryShape : scratch._listDryShape )
+                {
+                    if ( dryShape.contains( bodyPosition ) )
+                        return;
+                }
                 float3     worldPosition{};
                 quaternion worldRotation{};
                 float3     worldScale{};
                 if ( PhysicsComponent::readWorldPose( rigid, worldPosition, worldRotation, worldScale ) == false )
                     return;
 
-                vector<BuoyancyPontoon> listPontoon;
+                vector<BuoyancyPontoon>& listPontoon = scratch._listPontoon;
+                listPontoon.clear();
                 for ( const PhysicsShapeDesc3D& shape : rigid.getShapes() )
                 {
                     BuoyancyPontoon arrPontoon[BuoyancyPontoon::kMaxShapePontoonCount]{};
@@ -109,7 +139,10 @@ namespace sw
                 }
                 WaterForceStep step{ &scene, &manager, body, bodyPosition, bodyRotation };
                 step._fixedDeltaTime = context.getFixedDeltaTime().count();
-                if ( step.setup( context.getPhysics(), rigid.getGravityFactor(), listPontoon.size() ) == false )
+                if ( step.initialize( context.getPhysics(), rigid.getGravityFactor(), listPontoon.size() ) == false )
+                    return;
+                // 충격량은 잠든 바디를 깨운다. 뜨는 바디는 물결을 따라야 하니 깨우고, 가라앉은 바디는 재워 둔다.
+                if ( scene.isBodySleeping( body ) && isSubmergedAndHeavy( step, listPontoon ) )
                     return;
                 float32 radiusSquare = 0.0f;
                 for ( const BuoyancyPontoon& pontoon : listPontoon )
@@ -185,10 +218,7 @@ namespace sw
             static constexpr SpatialGridLayerDesc kSpatialLayer{ "WaterBody", WorldPlane::XZ, 8u };
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     const IWaterSurfacePreview* IWaterSurfacePreview::find()
     {
         return WaterBodyComponentInternal::getPreviewSlot().get();
@@ -230,7 +260,7 @@ namespace sw
         _spatialEntry                   = grid.add( WaterBodyComponentInternal::kSpatialLayer, *this, *this, computeSurfaceRadius() );
         grid.addLayerReader( WaterBodyComponentInternal::kSpatialLayer );
         // 부력 컴포넌트(Joint 단계)와 같은 자리다 — 바디의 이번 스텝 명령(Body 단계) 뒤에 충격량을 더한다.
-        (void)manager.getFixedStepTickList().add<&WaterBodyComponent::applyFloatingBodies>( *this, FixedStepGroup::PreStep, TickPhase::Normal );
+        (void)manager.getFixedStepTickList().add<&WaterBodyComponent::applyFloatingBodies>( *this, FixedStepGroup::PreStep, TickPhase::Normal, FixedStepScope::EveryClockGroup );
         if ( isPostLoadPending() == false ) // 로드한 수면은 `onPostLoad` 가 한 번 짓는다(같은 배치의 지형이 등록된 뒤)
             rebuildSurface();
     }
@@ -262,10 +292,12 @@ namespace sw
                 return;
             break;
         }
+        WaterBodyComponentInternal::FloatingScratch scratch;
+        MaskVolumeComponent::collectPlacedShapes( *pManager, MaskChannel::Underwater, scratch._listDryShape );
         for ( const RigidBodyComponent* pRigid : pManager->getComponentRegistry().getAll<RigidBodyComponent>() )
         {
-            if ( pRigid != nullptr )
-                WaterBodyComponentInternal::floatBody( *pManager, *pRigid, context, *pScene );
+            if ( pRigid != nullptr && context.getClockGroup().contains( pRigid->getOwner().getTimeClock() ) )
+                WaterBodyComponentInternal::applyBodyBuoyancy( *pManager, *pRigid, context, *pScene, scratch );
         }
     }
 
@@ -298,7 +330,7 @@ namespace sw
         queueRebuild( *pManager );
     }
 
-    void WaterBodyComponent::onPropertyChanged( hashed_string propertyName )
+    void WaterBodyComponent::onPropertyChanged( PropertyName propertyName )
     {
         SceneComponent::onPropertyChanged( propertyName );
         // 켜고 끄기는 수면을 바꾸지 않는다. 다시 만들지 않고 빌더가 다시 확인하게만 한다.
@@ -431,7 +463,7 @@ namespace sw
         }
     }
 
-    bool WaterBodyComponent::computeStreamingBounds( AABB& outBox ) const
+    bool WaterBodyComponent::tryComputeStreamingBounds( AABB& outBox ) const
     {
         const float3 origin = getWorldPosition();
         if ( _shape == WaterBodyShape::Ocean )

@@ -23,7 +23,7 @@ namespace sw
 {
     namespace
     {
-        struct AdventureDungeonInternal
+        struct AdventureDungeonCatalogInternal
         {
             /** @brief 이름 전부를 한 번에 intern 해 두는 표입니다(`hashed_string` 은 intern 표 번호라 constexpr 이 못 된다. 초기화 가드는 `get` 하나). */
             struct Names
@@ -32,6 +32,7 @@ namespace sw
                 hashed_string _bossKey{ "BossKey" };
                 hashed_string _map{ "Map" };
                 hashed_string _compass{ "Compass" };
+                hashed_string _deviceKind{ "Interaction" }; ///< `<Device>` 가 회로에 넣는 노드 종류(사용 하나가 `OnUsed` 오름 하나)
 
                 static const Names& get()
                 {
@@ -41,10 +42,7 @@ namespace sw
             };
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     const LockDef* AdventureDungeonDef::findDoor( const hashed_string& id ) const
     {
         return VectorUtil::findBy<&LockDef::_id>( _listDoor, id );
@@ -72,8 +70,8 @@ namespace sw
         {
             const bool bDoorRead = outDoor.load( node, context );
             // 던전의 열쇠는 가방이 아니라 던전마다 세는 수(`AdventureDungeonProgress`)라 다른 아이템은 열 수단이 없다.
-            const AdventureDungeonInternal::Names& names       = AdventureDungeonInternal::Names::get();
-            const bool                             bDungeonKey = outDoor.needsKey() == false || outDoor._keyItem == names._smallKey || outDoor._keyItem == names._bossKey;
+            const AdventureDungeonCatalogInternal::Names& names       = AdventureDungeonCatalogInternal::Names::get();
+            const bool                                    bDungeonKey = outDoor.needsKey() == false || outDoor._keyItem == names._smallKey || outDoor._keyItem == names._bossKey;
             if ( bDungeonKey == false )
             {
                 context.addError( "AdventureDungeon.DoorKeyNotDungeonKey", "door '%#' key=\"%#\" must be SmallKey or BossKey", outDoor._id.c_str(), outDoor._keyItem.c_str() );
@@ -88,17 +86,29 @@ namespace sw
         };
         bValid                    = GameDataXML::readChildrenInto( dungeonNode, "Lock", dungeon._listDoor, readDoor ) && bValid;
         bValid                    = GameDataXML::readChildrenInto( dungeonNode, "Treasure", context, dungeon._listTreasure ) && bValid;
+        bValid                    = GameDataXML::readChildrenInto( dungeonNode, "Device", context, dungeon._listDevice ) && bValid;
         const XMLNode circuitNode = dungeonNode.findChild( "Gimmick" );
         if ( circuitNode )
         {
             // 회로 검증(겹친 노드 id · 모르는 종류 · 배선 · 매개변수)은 회로가 맡는다. 실행할 때 같은 기본 레지스트리로 짓는다(`AdventureDungeonState` 생성자).
+            // 장치는 검증 앞에 같은 id 의 트리거 노드로 들어간다 — 회로의 노드나 다른 장치와 겹친 id 는 회로 검증이 거절한다.
             const bool bCircuitRead = dungeon._circuit.load( circuitNode, context );
-            bValid                  = bCircuitRead && Gimmick::validate( dungeon._circuit, game::getSubsystem<GimmickNodeRegistrySubsystem>().getRegistry(), context ) && bValid;
+            for ( const AdventureDevicePlacement& device : dungeon._listDevice )
+            {
+                (void)dungeon._circuit.addNode( device._id, AdventureDungeonCatalogInternal::Names::get()._deviceKind );
+            }
+            bValid = bCircuitRead && Gimmick::validate( dungeon._circuit, game::getSubsystem<GimmickNodeRegistrySubsystem>().getRegistry(), context ) && bValid;
             if ( circuitNode.findNextSibling( "Gimmick" ) )
             {
                 context.addError( "AdventureDungeon.SecondCircuit", "<Dungeon id=\"%#\"> has a second <Gimmick> - put every device in one circuit", dungeon._id.c_str() );
                 bValid = false;
             }
+        }
+        else if ( dungeon._listDevice.empty() == false )
+        {
+            // 배선이 없는 장치는 써도 아무 일이 없다.
+            context.addError( "AdventureDungeon.DeviceWithoutCircuit", "<Dungeon id=\"%#\"> 에 <Device> 가 있는데 <Gimmick> 이 없습니다 - 장치는 회로의 <Wire from=\"장치 id.OnUsed\"> 로 잇습니다", dungeon._id.c_str() );
+            bValid = false;
         }
         // 같은 id 의 문 · 상자는 뒤의 것에 영영 닿지 못한다.
         const LockDef*              pDuplicateDoor     = VectorUtil::findDuplicateBy<&LockDef::_id>( dungeon._listDoor );
@@ -185,8 +195,8 @@ namespace sw
         if ( pDoor->isConditionMet( flags ) == false )
             return AdventureDoorResult::ConditionNotMet;
         // 읽기(`loadDungeon`)가 열쇠를 SmallKey · BossKey 로 묶었다.
-        AdventureDungeonProgress&              progress = pRuntime->_progress;
-        const AdventureDungeonInternal::Names& names    = AdventureDungeonInternal::Names::get();
+        AdventureDungeonProgress&                     progress = pRuntime->_progress;
+        const AdventureDungeonCatalogInternal::Names& names    = AdventureDungeonCatalogInternal::Names::get();
         if ( pDoor->_keyItem == names._smallKey )
         {
             if ( progress._smallKeyCount <= 0 )
@@ -218,9 +228,9 @@ namespace sw
         if ( bTreasureUnavailable )
             return false;
         flags.setFlag( pTreasure->_flag, 1 );
-        AdventureDungeonProgress&              progress = pRuntime->_progress;
-        const hashed_string&                   item     = pTreasure->_item;
-        const AdventureDungeonInternal::Names& names    = AdventureDungeonInternal::Names::get();
+        AdventureDungeonProgress&                     progress = pRuntime->_progress;
+        const hashed_string&                          item     = pTreasure->_item;
+        const AdventureDungeonCatalogInternal::Names& names    = AdventureDungeonCatalogInternal::Names::get();
         if ( item == names._smallKey )
             progress._smallKeyCount += pTreasure->_count;
         else if ( item == names._bossKey )
@@ -292,6 +302,28 @@ namespace sw
         return pCircuit != nullptr;
     }
 
+    AdventureDeviceUse AdventureDungeonState::useDevice( const hashed_string& dungeonID, const float2& position, float32 reach, const GameFlags& flags )
+    {
+        AdventureDeviceUse         use;
+        const AdventureDungeonDef* pDungeon = nullptr;
+        if ( findRuntime( dungeonID, &pDungeon ) == nullptr )
+            return use;
+        float32 nearestSquared = reach * reach;
+        for ( const AdventureDevicePlacement& device : pDungeon->_listDevice )
+        {
+            const float32 distanceSquared = float2::getDistanceSquared( device._position, position );
+            if ( distanceSquared > nearestSquared )
+                continue;
+            nearestSquared = distanceSquared;
+            use._pDevice   = &device;
+        }
+        if ( use._pDevice == nullptr )
+            return use;
+        const bool bHasTool = use._pDevice->_toolFlag.isValid() == false || flags.hasFlag( use._pDevice->_toolFlag );
+        use._bUsed          = bHasTool && addTriggerImpulse( dungeonID, use._pDevice->_id ); // 장치 노드는 읽을 때 회로에 넣었다 — 회로를 짓지 못한 던전이면 거짓이다
+        return use;
+    }
+
     void AdventureDungeonState::update( GameSeconds frameTime, GameFlags& flags )
     {
         for ( size_t dungeonIndex = 0; dungeonIndex < _listRuntime.size(); ++dungeonIndex )
@@ -317,7 +349,7 @@ namespace sw
 
     void AdventureDungeonState::pollEvents( vector<AdventureDungeonEvent>& outListEvent )
     {
-        _eventBuffer.moveAllTo( outListEvent );
+        _eventBuffer.takeAll( outListEvent );
     }
 
     const AdventureDungeonProgress* AdventureDungeonState::findProgress( const hashed_string& dungeonID ) const
@@ -366,7 +398,7 @@ namespace sw
             hashed_string dungeonID = io.isWriting() ? _pCatalog->getAll()[entry]._id : hashed_string{};
             io.value( dungeonID );
             const optional<int32> dungeonIndex = io.isReading() ? _pCatalog->findIndex( dungeonID ) : optional<int32>{ static_cast<int32>( entry ) };
-            if ( io.check( dungeonIndex.has_value() && static_cast<size_t>( *dungeonIndex ) < _listRuntime.size() ) == false )
+            if ( io.validate( dungeonIndex.has_value() && static_cast<size_t>( *dungeonIndex ) < _listRuntime.size() ) == false )
                 return;
             DungeonState&             runtime  = _listRuntime[static_cast<size_t>( *dungeonIndex )];
             AdventureDungeonProgress& progress = runtime._progress;
@@ -375,16 +407,12 @@ namespace sw
             io.flag( progress._bBossKey );
             io.flag( progress._bMap );
             io.flag( progress._bCompass );
-            if ( io.check( 0 <= progress._smallKeyCount && 0 <= progress._smallKeyUsedCount ) == false )
+            if ( io.validate( 0 <= progress._smallKeyCount && 0 <= progress._smallKeyUsedCount ) == false )
                 return;
             io.value( runtime._circuit ); // 노드 id 로 짝짓는다 — 종류가 바뀐 노드는 거절한다
         }
     }
 
-} // namespace sw
-
-namespace sw
-{
-    /** 쓰는 쪽은 공유 캐시의 한 벌을 받는다(`SharedAssetCache<AdventureDungeonCatalog>::acquire`). 경로 규칙 없이 접미사로 가르는 종류라 카탈로그 편집기에는 나오지 않는다. */
-    SW_MODULE_SHARED_ASSET_CACHE( AdventureDungeonCatalog, AdventureDungeonCatalog, SW_KIT_API, AdventureDungeonCatalog::kAssetType.withLoader( AssetTypeLoader::of<AdventureDungeonCatalog>( MemoryTag::Game ) ) );
+    /** 쓰는 쪽은 공유 캐시의 한 벌을 받는다(`SharedAssetCache<AdventureDungeonCatalog>::acquire`). */
+    SW_MODULE_SHARED_ASSET_CACHE( AdventureDungeonCatalog, AdventureDungeonCatalog, SW_KIT_API, AdventureDungeonCatalog::kAssetType.withSuffixPathRule().withLoader( AssetTypeLoader::of<AdventureDungeonCatalog>( MemoryTag::Game ) ) );
 } // namespace sw

@@ -1,8 +1,8 @@
 /**
  * @file RealtimeProbeUpdater.h
  * @brief 실시간 라이트 프로브 갱신의 렌더 스레드 쪽입니다 — 복셀 · 기록(history) · 입력 행 버퍼를 갖추고 컴퓨트(`probe_update.hlsl`)를 기록합니다.
- * @details 흐름: 게임 스레드의 `collectSceneLights` 가 실시간 볼륨마다 `RealtimeProbeRequest`(볼륨 원소 사본, 갱신 값, 복셀 격자)를 만든다. 이 클래스는
- *          (1) `prepare` 가 기록 전에 버퍼를 갖춘다 - 복셀 칠하기(장면이 바뀐 프레임에 바뀐 구간만, `SceneVoxelizer::planPaint`), 기록(볼륨 정체마다 구간. 새로 든 볼륨만 0 에서 쌓는다),
+ * @details 흐름: 게임 스레드의 `GPULightBuffer::collectSceneLights` 가 실시간 볼륨마다 `RealtimeProbeRequest`(볼륨 원소 사본, 갱신 값, 복셀 격자)를 만든다. 이 클래스는
+ *          (1) `prepare` 가 기록 전에 버퍼를 갖춘다 - 복셀 칠하기(장면이 바뀐 프레임에 바뀐 구간만, `SceneVoxelizer::planVoxelize`), 기록(볼륨 정체마다 구간. 새로 든 볼륨만 0 에서 쌓는다),
  *          입력 행(프레임마다);
  *          (2) `recordUploads` 가 프레임 업로드 단계에서 칠할 메시의 위치 흐름(렌더 프록시 버퍼)을 위치 버퍼로 GPU 복사하고, `dispatchVoxelPass` 가
  *          `scene_voxelize.hlsl` 로 칸을 지우고 칠한다 — CPU 정점을 읽지 않는다(R-15);
@@ -120,10 +120,7 @@ namespace sw
         vector<uint8>                      _listFresh;                ///< 요청마다 새로 시작하는지
         uint8                              _bGrowPending{ SW_FALSE }; ///< 용량이 늘었고 아직 갱신한 프레임이 없다(버퍼를 다시 만들어야 한다)
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @struct RealtimeProbeAccumulation
      * @brief 프로브 기록이 지금 입력에 수렴한 프레임 수이며 사진 앞 정착 조건 `RenderRealtimeGI` 의 진척. 갱신한 프레임마다 한 번 `advance` 를 부릅니다(순수 값이라 단위 테스트가 바로 부른다).
@@ -176,13 +173,13 @@ namespace sw
          * @param lightCount 직접광으로 읽을 CPU 라이트 수(라이트 버퍼의 앞쪽)
          */
         static void makeParamRows( const vector<RealtimeProbeRequest>& listRequest, const RealtimeProbeLayout& layout, const vector<uint32>& listWarmup, const SH9Color& sky, uint32 frameIndex,
-                                   uint32 lightCount, vector<float4>& outRows );
+                                   uint32 lightCount, vector<float4>& outListRow );
 
         /**
          * @brief 광선이 읽는 입력(하늘 SH · 볼륨의 격자와 배율 · 닿은 면을 비추는 앞쪽 빛)을 행으로 폅니다 — 앞 프레임의 행과 다르면 입력이 바뀐 것이다(복셀과 발광 목록은 칠할 일이 알린다).
          * @details 셰이더가 읽지 않는 값(버퍼 안의 자리 · 그림자 칸 · 2D 빛)과 프레임 번호는 싣지 않는다 — 그 변화는 기록이 향하는 값을 바꾸지 않는다.
          */
-        static void makeInputRows( const vector<RealtimeProbeRequest>& listRequest, const SH9Color& sky, vector_reference<const GPULight> lights, vector<float4>& outRows );
+        static void makeInputRows( const vector<RealtimeProbeRequest>& listRequest, const SH9Color& sky, vector_reference<const GPULight> lights, vector<float4>& outListRow );
 
         /**
          * @brief 기록 전에 부릅니다 - 버퍼를 갖추고 이번 프레임의 입력을 올립니다. 요청이 없거나 프로브 버퍼를 쓸 수 없으면 `isActive` 가 false 입니다.
@@ -195,17 +192,17 @@ namespace sw
         /** @brief 프레임 업로드 단계에서 부릅니다 - `prepare` 가 쌓은 위치 흐름의 GPU 복사(렌더 프록시 → 위치 버퍼)를 전이와 함께 기록합니다. 쌓인 것이 없으면 아무것도 하지 않습니다. */
         void recordUploads( IRHICommandList& cmd );
         /** @brief 이번 프레임에 복셀을 다시 칠하는지입니다(바뀐 구간이 있다). */
-        [[nodiscard]] bool hasPendingPaint() const { return _bPaintPending == SW_TRUE && _bActive == SW_TRUE; }
+        [[nodiscard]] bool hasPendingVoxelize() const { return _bPaintPending == SW_TRUE && _bActive == SW_TRUE; }
         /** @brief 복셀 버퍼(점유 비트 · 발광 순위)입니다. 프레임 그래프 표가 칠하는 프레임에 등록한다(`SceneVoxels`). */
         const RHIStructuredBuffer& getVoxelBuffer() const { return _voxelBuffer; }
-        /** @brief 복셀 칠하기의 디스패치 수입니다(지우기 → 칠하기 → 되돌리기 → 움직이는 것 칠하기 — `SceneVoxelPaintPlan`). */
+        /** @brief 복셀 칠하기의 디스패치 수입니다(지우기 → 칠하기 → 되돌리기 → 움직이는 것 칠하기 — `SceneVoxelizePlan`). */
         static constexpr uint32 kVoxelDispatchCount = 4;
         /** @brief @p dispatchIndex 번째 디스패치에 할 일이 있는지입니다. 없으면 배리어도 걸지 않는다. */
         [[nodiscard]] bool hasVoxelDispatch( uint32 dispatchIndex ) const { return _arrVoxelThreadCount[dispatchIndex] != 0; }
         /** @brief @p dispatchIndex 번째 디스패치를 기록합니다(`scene_voxelize.hlsl`, 앞 디스패치와 사이에 UAV 배리어). */
         void dispatchVoxelPass( IRHIPassCommandList& cmd, const ComputePipeline& pipeline, uint32 dispatchIndex ) const;
         /** @brief 디스패치를 모두 기록했음을 적습니다 — 이 장면이 칠해진 것이다. */
-        void finishVoxelPaint() { _bPaintPending = SW_FALSE; }
+        void finishVoxelize() { _bPaintPending = SW_FALSE; }
         /** @brief 이번 프레임에 컴퓨트가 도는지입니다. */
         [[nodiscard]] bool isActive() const { return _bActive == SW_TRUE; }
         /** @brief 프로브 기록 버퍼(컴퓨트 u0 — 프레임을 넘어 남는다)입니다. 프레임 그래프 표가 크기와 함께 등록한다(`ProbeHistory`). */
@@ -225,7 +222,7 @@ namespace sw
         /** @brief 컴퓨트를 기록합니다(라이트 업로드 뒤 · 조명 패스 앞). @p placeholderSRV 는 라이트가 없는 프레임에 t0 에 거는 자리표입니다. */
         void dispatch( IRHIPassCommandList& cmd, const ComputePipeline& pipeline, const GPULightBuffer& lightBuffer, RHIBufferSRVIndex placeholderSRV ) const;
         /**
-         * @brief 시간 누적을 처음으로 되돌립니다(뷰 기록 버리기 — `FrameRenderer::discardViewTargets`). 다음 `prepare` 가 기록 버퍼 전체를 0 으로 채우고 정착을 처음부터 셉니다.
+         * @brief 시간 누적을 처음으로 되돌립니다(뷰 기록 버리기 — `FrameRenderer::resetViewTargets`). 다음 `prepare` 가 기록 버퍼 전체를 0 으로 채우고 정착을 처음부터 셉니다.
          * @details 기록 구간 · 정착 진척 · 앞 프레임 입력 · 프레임 번호(광선 회전 · 갱신 주기의 위상)를 모두 되돌린다. 하나라도 남기면 같은 장면의 사진이 앞서 그린 프레임 수에 따라 갈린다.
          *          복셀 버퍼는 장면의 모양이라 기록이 아니다. 그대로 둔다.
          */
@@ -252,10 +249,10 @@ namespace sw
             uint64           _sizeBytes{ 0 };
         };
 
-        /** @brief 바뀐 장면을 칠할 일을 짜고 버퍼를 갖춥니다. 버퍼를 만들지 못하면 오류를 남기고 false 입니다. @p outChanged 는 다시 칠할 것(가리개 · 발광의 변화)이 있는지입니다. */
-        [[nodiscard]] bool prepareVoxelPaint( const RHIUploadPhase& phase, const vector<RealtimeProbeRequest>& listRequest, const RealtimeProbeLayout& layout, bool bCreateMissingMeshes, bool& outChanged );
+        /** @brief 바뀐 장면을 칠할 일을 짜고 버퍼를 갖춥니다. 버퍼를 만들지 못하면 오류를 남기고 false 입니다. @p outbChanged 는 다시 칠할 것(가리개 · 발광의 변화)이 있는지입니다. */
+        [[nodiscard]] bool prepareVoxelize( const RHIUploadPhase& phase, const vector<RealtimeProbeRequest>& listRequest, const RealtimeProbeLayout& layout, bool bCreateMissingMeshes, bool& outbChanged );
         /** @brief 칠할 일의 입력 행 · 인덱스를 올리고 위치 복사를 쌓습니다. 버퍼를 만들지 못하면 false 입니다. */
-        [[nodiscard]] bool uploadPaint( const RHIUploadPhase& phase, const SceneVoxelPaintPlan& plan, bool bCreateMissingMeshes );
+        [[nodiscard]] bool uploadVoxelize( const RHIUploadPhase& phase, const SceneVoxelizePlan& plan, bool bCreateMissingMeshes );
 
     private:
         RHIStructuredBuffer           _voxelBuffer;                            ///< 볼륨들의 점유 비트 · 발광 순위 단어(uint, 프로브 갱신 t2, 칠하기 u0, 프레임을 넘어 남는다)
@@ -270,9 +267,9 @@ namespace sw
         vector<float4>                _listInputRowNext;                       ///< 이번 프레임의 입력 — 견준 뒤 `_listInputRow` 와 맞바꾼다(프레임마다 할당하지 않는다)
         vector<uint32>                _listWarmupScratch;                      ///< 볼륨마다 섞는 비율의 초기 가속 횟수
         vector<PaintedVolume>         _listPainted;                            ///< 지금 복셀 버퍼에 칠해진 볼륨들(요청 차례)
-        vector<PaintedVolume>         _listPaintedNext;                        ///< `prepareVoxelPaint` 가 짓는 이번 프레임의 칠한 볼륨들(끝에 `_listPainted` 와 맞바꾼다)
-        vector<SceneVoxelPaintTarget> _listTargetScratch;                      ///< 칠할 대상 임시 목록
-        SceneVoxelPaintPlan           _paintPlan;                              ///< `prepareVoxelPaint` 가 프레임마다 다시 짓는 칠하기 계획(저장소를 다시 쓴다)
+        vector<PaintedVolume>         _listPaintedNext;                        ///< `prepareVoxelize` 가 짓는 이번 프레임의 칠한 볼륨들(끝에 `_listPainted` 와 맞바꾼다)
+        vector<SceneVoxelizeTarget>   _listTargetScratch;                      ///< 칠할 대상 임시 목록
+        SceneVoxelizePlan             _paintPlan;                              ///< `prepareVoxelize` 가 프레임마다 다시 짓는 칠하기 계획(저장소를 다시 쓴다)
         vector<PendingPositionCopy>   _listPendingCopy;                        ///< 이번 프레임 업로드 단계가 기록할 위치 복사
         vector<RHIBufferTransition>   _listBefore;                             ///< `recordUploads` 의 복사 앞 전환
         vector<RHIBufferTransition>   _listAfter;                              ///< 복사 뒤 전환

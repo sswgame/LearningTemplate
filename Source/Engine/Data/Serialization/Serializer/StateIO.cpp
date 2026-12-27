@@ -3,7 +3,7 @@
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
 
 #include "Core/Base/Duration.h"
-#include "Core/Concurrency/atomic.h"
+#include "Core/Base/atomic.h"
 #include "Core/Container/SlotHandle.h"
 #include "Core/Container/string.h"
 #include "Core/Container/unordered_map.h"
@@ -51,17 +51,17 @@ namespace sw
 
             /**
              * @brief 잎 칸의 종류입니다. 칸마다 한 번 가른다.
-             * @details 내장 타입은 `ReflectBuiltins.xxx` 의 State 역할 · Layout 이 정한다 — num 은 그 타입 그대로(`StateIO::value`), f32 · i32 는 성분마다,
+             * @details 내장 타입은 `ReflectBuiltins.xxx` 의 State 역할 · Layout 이 정한다 — num 은 그 타입 그대로(`StateIO::value`), f32 · i32 · angle 은 성분마다,
              *          none 은 아래 손 처리기(bool · string · hashed_string)다. 바이트는 옛 이름 표 때와 같다(float 벡터 · int2 는 성분 순서 그대로).
              *          오브젝트 핸들은 싣지 않는다 — 이 바이트는 세이브에도 실리는데(`ComponentStateCodec`) 핸들은 런타임 id 라 다른 실행에서 남의 오브젝트를 가리킨다. 컴포넌트의
-             *          핸들 PROPERTY 는 씬 오브젝트 스냅샷이 파일 id 로 옮기고(`ObjectStateBatch`), 상태 바이트에 들 참조는 `SceneObjectReference`(씬 GUID + 파일 id)로 적는다.
+             *          핸들 PROPERTY 는 씬 오브젝트 스냅샷이 파일 id 로 옮기고(`ObjectStateBatch`), 상태 바이트에 들 참조는 `GameObjectReference`(씬 GUID + 파일 id)로 적는다.
              */
             enum class LeafKind : uint8
             {
                 Unsupported,
                 Bool,
                 Number,   ///< num Layout — `kArrValueNumber` 의 그 타입 칸
-                Float32s, ///< f32 Layout — float32 를 성분 수만큼
+                Float32s, ///< f32 · angle Layout — float32 를 성분 수만큼
                 Int32s,   ///< i32 Layout — int32 를 성분 수만큼
                 String,
                 Name,
@@ -72,7 +72,7 @@ namespace sw
                 Codec, ///< 값 형식이 낸 상태 코덱(`PropertyInfo::_pStateValue`)
             };
 
-            using ValueNumberFn = void ( * )( StateIO& io, void* pValue );
+            using ValueNumberFunction = void ( * )( StateIO& io, void* pValue );
 
             template <typename T>
             static void valueNumber( StateIO& io, void* pValue )
@@ -82,7 +82,7 @@ namespace sw
 
             /** @brief State 역할인 num 줄이면 그 타입의 칸 함수, 아니면 nullptr 입니다. 산술이 아닌 타입은 `valueNumber<T>` 를 인스턴스화하지 않는다. */
             template <typename T, bool bNumber>
-            static constexpr ValueNumberFn pickValueNumber()
+            static constexpr ValueNumberFunction pickValueNumber()
             {
                 if constexpr ( bNumber )
                     return &valueNumber<T>;
@@ -91,9 +91,9 @@ namespace sw
             }
 
             /** @brief num 줄마다 칸 함수입니다. 순서는 `ReflectBuiltinIndex` 입니다. */
-            static ValueNumberFn findValueNumber( const ReflectBuiltinIndex builtinIndex )
+            static ValueNumberFunction findValueNumber( const ReflectBuiltinIndex builtinIndex )
             {
-                static constexpr ValueNumberFn kArrValueNumber[] = {
+                static constexpr ValueNumberFunction kArrValueNumber[] = {
 #define SW_REFLECT_BUILTIN_TYPE( Canon, CppType, ... ) pickValueNumber<CppType, ReflectBuiltinTraitTable::get( ReflectBuiltinIndex::k##Canon ).isStateNumber()>(),
 #include "Core/ReflectionSchema/ReflectBuiltins.xxx"
 #undef SW_REFLECT_BUILTIN_TYPE
@@ -106,18 +106,17 @@ namespace sw
                 const ReflectBuiltinTraits traits = ReflectBuiltinTraitTable::get( builtinIndex );
                 if ( traits.hasRole( ReflectBuiltinRole::State ) == false )
                     return LeafKind::Unsupported;
-                switch ( traits._layout )
+                switch ( traits.getStateForm() ) // 모양마다의 길은 목록(`SW_REFLECT_BUILTIN_LAYOUT_LIST`)이 정한다
                 {
-                    case ReflectBuiltinLayout::Number:
+                    case ReflectBuiltinStateForm::Number:
                         return LeafKind::Number;
-                    case ReflectBuiltinLayout::Float32:
+                    case ReflectBuiltinStateForm::Float32s:
                         return LeafKind::Float32s;
-                    case ReflectBuiltinLayout::Int32:
+                    case ReflectBuiltinStateForm::Int32s:
                         return LeafKind::Int32s;
-                    case ReflectBuiltinLayout::Angle: // State 가 아니다(`ReflectBuiltinTraitTable::isStateCarried`)
-                    case ReflectBuiltinLayout::Ticks:
+                    case ReflectBuiltinStateForm::NotCarried: // State 가 될 수 없는 모양이다(`ReflectBuiltinTraitTable::isStateCarried`)
                         return LeafKind::Unsupported;
-                    case ReflectBuiltinLayout::None:
+                    case ReflectBuiltinStateForm::Hand:
                         break;
                 }
                 switch ( builtinIndex ) // 손 처리기 — `ReflectBuiltinTraitTable::hasStateHandHandler` 의 줄에서 오브젝트 핸들만 뺀다(상태 해시는 싣는다)
@@ -137,7 +136,7 @@ namespace sw
                 }
             }
 
-            static LeafKind classify( const ReflectValueFacts& facts )
+            static LeafKind classify( const ReflectValueTypeInfo& facts )
             {
                 if ( facts._builtinIndex != ReflectBuiltinIndex::kNone )
                     return classifyBuiltin( facts._builtinIndex );
@@ -147,16 +146,16 @@ namespace sw
             }
 
             /** @brief 칸 @p prop 의 잎 종류입니다. 표 · 열거 · 반사 구조체가 아니면 값 형식의 코덱을 본다. */
-            static LeafKind classifyField( const PropertyInfo& prop, const ReflectValueFacts& facts )
+            static LeafKind classifyField( const PropertyInfo& prop, const ReflectValueTypeInfo& facts )
             {
                 const LeafKind kind = classify( facts );
                 return kind == LeafKind::Unsupported && prop._pStateValue != nullptr ? LeafKind::Codec : kind;
             }
 
             /** @brief 칸의 잎(값, 시퀀스면 원소) 형식의 사실입니다. 프로퍼티의 묶음에서 읽는다 — 롤백 · 스냅샷마다 칸과 원소 수만큼 이름을 찾지 않는다. */
-            static ReflectValueFacts resolveLeafFacts( const TypeRegistry& registry, const PropertyInfo& prop, const bool bSequence )
+            static ReflectValueTypeInfo resolveLeafFacts( const TypeRegistry& registry, const PropertyInfo& prop, const bool bSequence )
             {
-                return bSequence ? prop.resolveElementFacts( registry ) : prop.resolveValueFacts( registry );
+                return bSequence ? prop.resolveElementTypes( registry ) : prop.resolveValueTypes( registry );
             }
 
             /** @brief 칸이 싣는 시퀀스 래퍼입니다. 컨테이너가 아니면 nullptr, State 역할 밖(맵 · 집합 · 중첩)은 실을 수 없어 멈춘다(`PropertyInfo::findStateSequence`). */
@@ -173,7 +172,7 @@ namespace sw
             [[noreturn]] static void stopForUnsupportedField( const TypeInfo& owner, const PropertyInfo& prop )
             {
                 reportFatalError( "state field '%#::%#' (%#) cannot be carried by StateIO::reflected - use a builtin with the State role (ReflectBuiltins.xxx), an enum, a reflected struct, "
-                                  "a value type with its own state codec (StateIO::findStateValue) or a sequence of those, or take the field out of RuntimeState and carry it with io.value in serializeState; an object reference is a SceneObjectReference, "
+                                  "a value type with its own state codec (StateIO::findStateValue) or a sequence of those, or take the field out of RuntimeState and carry it with io.value in serializeState; an object reference is a GameObjectReference, "
                                   "not a runtime handle",
                                   owner._fullyQualifiedName.c_str(), prop._name.c_str(), prop._typeName.c_str() );
             }
@@ -235,7 +234,7 @@ namespace sw
                 }
             }
 
-            static void appendLeafCanonical( const TypeRegistry& registry, const TypeInfo& owner, const PropertyInfo& prop, const ReflectValueFacts& facts, const hashed_string& leafType,
+            static void appendLeafCanonical( const TypeRegistry& registry, const TypeInfo& owner, const PropertyInfo& prop, const ReflectValueTypeInfo& facts, const hashed_string& leafType,
                                              const uint32 depth, string& inoutCanonical, ValidationContext* pContext )
             {
                 const LeafKind kind = classifyField( prop, facts );
@@ -266,7 +265,7 @@ namespace sw
             {
                 int64 stored = info.readValueFromMemory( pValue );
                 io.value( stored );
-                if ( io.isReading() && io.check( info.isDeclaredValue( stored ) ) ) // 열거자 밖 값은 거절한다(표식만 보는 isValidValue 로는 지나갔다)
+                if ( io.isReading() && io.validate( info.isDeclaredValue( stored ) ) ) // 열거자 밖 값은 거절한다(표식만 보는 isValidValue 로는 지나갔다)
                     info.writeValueToMemory( pValue, stored );
             }
         };
@@ -361,7 +360,7 @@ namespace sw
     {
         if ( isReading() )
         {
-            check( readCountdown( *_pArchive, inoutCountdown ) );
+            validate( readCountdown( *_pArchive, inoutCountdown ) );
             return;
         }
         writeCountdown( *_pArchive, inoutCountdown );
@@ -371,7 +370,7 @@ namespace sw
     {
         if ( isReading() )
         {
-            check( readStepTimer( *_pArchive, inoutTimer ) );
+            validate( readStepTimer( *_pArchive, inoutTimer ) );
             return;
         }
         writeStepTimer( *_pArchive, inoutTimer );
@@ -381,7 +380,7 @@ namespace sw
     {
         if ( isReading() )
         {
-            check( readRateAccumulator( *_pArchive, inoutAccumulator ) );
+            validate( readRateAccumulator( *_pArchive, inoutAccumulator ) );
             return;
         }
         writeRateAccumulator( *_pArchive, inoutAccumulator );
@@ -391,7 +390,7 @@ namespace sw
     {
         if ( isReading() )
         {
-            check( readRandom( *_pArchive, inoutRandom ) );
+            validate( readRandom( *_pArchive, inoutRandom ) );
             return;
         }
         writeRandom( *_pArchive, inoutRandom );
@@ -437,11 +436,11 @@ namespace sw
         SW_LOG_ERROR_ID( "StateIO.StateNotReverted", "%#: a refused state was read halfway and the state before it cannot be read back", pTypeName );
     }
 
-    void StateIO::header( const FormatDesc& format )
+    void StateIO::header( const StateFormatDesc& format )
     {
         if ( isWriting() )
         {
-            _pArchive->writeFormatHead( format );
+            _pArchive->writeFormatHeader( format );
             return;
         }
         const expected<uint32> readVersion = _pArchive->readFormatVersion( format );
@@ -457,7 +456,7 @@ namespace sw
         // 옛 판 — 머리 뒤 바이트를 사슬로 올리고 그 바이트에서 이어 읽는다. 한 입구에서 두 번 올리는 일은 없다(안쪽 형식의 머리는 올린 바이트 안에서 다시 올린다).
         vector<uint8> bytes;
         readRemainingBytes( *_pArchive, bytes );
-        if ( check( FormatUpgradeStep::raise( format, *readVersion, bytes ) ) == false )
+        if ( validate( FormatUpgradeStep::upgrade( format, *readVersion, bytes ) ) == false )
             return;
         continueFromBytes( bytes ); // 안쪽 형식이 올린 바이트 안에서 또 올렸으면 앞 버퍼는 이미 다 옮겼다
     }
@@ -497,14 +496,14 @@ namespace sw
             outBytes.assign( pBytes, pBytes + remaining );
     }
 
-    bool StateIO::upgradeSectionBody( const FormatDesc& format, uint32 fromVersion, Archive& inoutBody )
+    bool StateIO::upgradeSectionBody( const StateFormatDesc& format, uint32 fromVersion, Archive& inoutBody )
     {
         if ( fromVersion == format._version )
             return true;
         vector<uint8> bytes;
         Archive       body = inoutBody.makeReadView(); // 실패하면 받은 본문을 그대로 둔다
         readRemainingBytes( body, bytes );
-        if ( FormatUpgradeStep::raise( format, fromVersion, bytes ) == false )
+        if ( FormatUpgradeStep::upgrade( format, fromVersion, bytes ) == false )
             return false;
         inoutBody = makeOwnedReadArchive( bytes );
         return true;
@@ -525,7 +524,7 @@ namespace sw
             return _pArchive->isOk() ? count : 0u;
         }
         // 목록 크기를 잘라 쓰면 개수와 뒤에 쓴 원소가 어긋나 읽는 쪽이 원소를 개수로 읽는다.
-        const optional<uint32> count = narrowLength<uint32>( writtenCount );
+        const optional<uint32> count = WriteLimits::narrowLength<uint32>( writtenCount );
         if ( count.has_value() == false )
         {
             _pArchive->setError();
@@ -535,9 +534,9 @@ namespace sw
         return *count;
     }
 
-    void StateIO::writeSection( Archive& outArchive, const FormatDesc& format, const Archive& body )
+    void StateIO::writeSection( Archive& outArchive, const StateFormatDesc& format, const Archive& body )
     {
-        outArchive.writeFormatHead( format );
+        outArchive.writeFormatHeader( format );
         outArchive.writeSection( body.getData(), body.getSize() );
     }
 
@@ -559,7 +558,7 @@ namespace sw
         return section;
     }
 
-    bool StateIO::readExpectedSection( Archive& archive, const FormatDesc& format, Archive& outBody )
+    bool StateIO::readExpectedSection( Archive& archive, const StateFormatDesc& format, Archive& outBody )
     {
         optional<Section> section = readSection( archive );
         if ( section.has_value() == false || section->_tag != format._tag )
@@ -654,10 +653,6 @@ namespace sw
         outAccumulator._fraction = fraction;
         return true;
     }
-} // namespace sw
-
-namespace sw
-{
 
     // 내장 표 줄은 표의 역할 · Layout 으로만 실린다(`classifyBuiltin`). 생성 코드는 내장 줄 잎에 값 코덱을 묶지 않고(`CodeGenerator::needsStateValue`),
     // 파서는 State 역할 없는 줄을 상태 칸으로 받지 않는다. 그래서 내장 줄 형식에 단 상태 코덱은 어느 길로도 닿지 않는다.
@@ -733,7 +728,7 @@ namespace sw
         uint64 readLayoutHash = 0;
         *_pArchive >> readVersion;
         *_pArchive >> readLayoutHash;
-        if ( check( _pArchive->isOk() ) == false )
+        if ( validate( _pArchive->isOk() ) == false )
             return;
         if ( readVersion == version && readLayoutHash != layoutHash )
         {
@@ -750,7 +745,7 @@ namespace sw
             vector<uint8> bytes;
             readRemainingBytes( *_pArchive, bytes );
             FormatUpgradePayload payload = FormatUpgradePayload::forReflectedType( bytes );
-            if ( check( FormatUpgradeStep::upgrade( type._fullyQualifiedName.c_str(), readVersion, version, payload ) ) == false )
+            if ( validate( FormatUpgradeStep::upgrade( type._fullyQualifiedName.c_str(), readVersion, version, payload ) ) == false )
                 return;
             continueFromBytes( bytes );
         }
@@ -758,7 +753,7 @@ namespace sw
         if ( isOk() )
         {
             SerializePostReadEntry::apply( type._fullyQualifiedName.view(), pObject );
-            check( PropertyConstraints::isEveryReadValueAccepted( type, ObjectAddress{ pObject } ) ); // 범위와 읽기 검사 — 손 io.check 처럼 로그 없이 거절한다
+            validate( PropertyConstraints::isEveryReadValueAccepted( type, ObjectAddress{ pObject } ) ); // 범위와 읽기 검사 — 손 io.check 처럼 로그 없이 거절한다
         }
     }
 
@@ -784,7 +779,7 @@ namespace sw
         }
 
         // 잎 하나(칸 값 또는 시퀀스 원소)를 싣는다. 형식의 사실(@p facts)과 종류(@p kind)는 칸마다 한 번 푼다 — 시퀀스 원소마다 이름을 다시 맞추지 않는다.
-        auto valueLeaf = [&]( const PropertyInfo& prop, const ReflectValueFacts& facts, const LeafKind kind, void* pValue )
+        auto valueLeaf = [&]( const PropertyInfo& prop, const ReflectValueTypeInfo& facts, const LeafKind kind, void* pValue )
         {
             switch ( kind )
             {
@@ -859,7 +854,7 @@ namespace sw
         constexpr uint8     kBitsPerByte = 8;
         const PropertyInfo* arrBitRun[kBitsPerByte]{};
         uint8               bitRunCount = 0;
-        auto                flushBitRun = [&]()
+        auto                flushBitRun = [&]
         {
             if ( bitRunCount == 0 )
                 return;
@@ -869,7 +864,7 @@ namespace sw
                 packed = static_cast<uint8>( packed | ( arrBitRun[bitIndex]->getValue<bool>( pObject ) ? 1u << bitIndex : 0u ) );
             }
             value( packed );
-            if ( isReading() && check( ( packed >> bitRunCount ) == 0 ) ) // 칸이 없는 높은 비트가 선 바이트는 다른 배치다
+            if ( isReading() && validate( ( packed >> bitRunCount ) == 0 ) ) // 칸이 없는 높은 비트가 선 바이트는 다른 배치다
             {
                 for ( uint8 bitIndex = 0; bitIndex < bitRunCount; ++bitIndex )
                 {
@@ -909,16 +904,16 @@ namespace sw
                     if ( isOk() && isReading() )
                         pSequence->clear( pContainer );
                 }
-                const ReflectValueFacts elementFacts = Internal::resolveLeafFacts( registry, prop, true );
-                const LeafKind          elementKind  = Internal::classifyField( prop, elementFacts );
+                const ReflectValueTypeInfo elementFacts = Internal::resolveLeafFacts( registry, prop, true );
+                const LeafKind             elementKind  = Internal::classifyField( prop, elementFacts );
                 // 원소는 읽는 만큼만 만든다 — 개수를 먼저 믿고 다 만들면 망가진 개수 하나가 남은 바이트 × 원소 크기만큼 메모리를 잡는다(원소의 최소 바이트를 손으로 적던 자리).
                 const bool bGrowWhileReading = isReading() && pSequence->isFixedSize() == false;
                 for ( uint32 index = 0; index < elementCount && isOk(); ++index )
                 {
                     if ( bGrowWhileReading )
                     {
-                        pSequence->addElementDefault( pContainer );
-                        if ( check( index < pSequence->getSize( pContainer ) ) == false ) // optional 은 둘째 원소를 담을 곳이 없다(getElement 가 nullptr)
+                        pSequence->addDefaultElement( pContainer );
+                        if ( validate( index < pSequence->getSize( pContainer ) ) == false ) // optional 은 둘째 원소를 담을 곳이 없다(getElement 가 nullptr)
                             break;
                     }
                     valueLeaf( prop, elementFacts, elementKind, pSequence->getElement( pContainer, index ) );
@@ -926,7 +921,7 @@ namespace sw
             }
             else
             {
-                const ReflectValueFacts valueFacts = Internal::resolveLeafFacts( registry, prop, false );
+                const ReflectValueTypeInfo valueFacts = Internal::resolveLeafFacts( registry, prop, false );
                 valueLeaf( prop, valueFacts, Internal::classifyField( prop, valueFacts ), prop.getRawPointer( pObject ) );
             }
             if ( isOk() == false )

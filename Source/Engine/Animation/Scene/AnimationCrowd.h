@@ -3,7 +3,7 @@
  * @brief 군중 포즈 공유입니다. 같은 상태의 캐릭터들이 평가한 포즈 하나와 스키닝 결과 구간 하나를 나눕니다(언리얼의 Animation Sharing 에 해당).
  * @details 묶음(`AnimationCrowdBucket`)의 키는 (스켈레톤, 스킨 원본 메시, 클립, 재생 속도, 루트 고정, 변형 번호)입니다. 변형 번호는 클립 한 바퀴를
  *          `variations_per_clip` 개의 위상으로 나눈 것이고, 묶음의 시간은 군중 시계에 그 위상을 더한 값이라 어긋나지 않습니다(캐릭터의 시간과 반 구간 안쪽).
- *          묶음은 스킨 원본 메시와 스킨 칸(`AnimationSkinSlot`) 하나를 가지고, 멤버는 그 칸을 그려 한 결과 구간, 한 팔레트가 됩니다(배치는 같은 메시의 모든 캐릭터와 하나다).
+ *          묶음은 스킨 원본 메시와 스킨 칸(`AnimationSkinAllocation`) 하나를 가지고, 멤버는 그 칸을 그려 한 결과 구간, 한 팔레트가 됩니다(배치는 같은 메시의 모든 캐릭터와 하나다).
  *          반복 클립 둘 사이를 섞는 중인 유닛은 섞기 묶음(언리얼 Animation Sharing 의 블렌드 액터)을 나눈다 — 같은 출발 묶음에서 같은 프레임에 같은 전이를
  *          시작한 유닛들이 한 묶음이다(`joinBlendBucket`). 레이어, 시퀀서 덮어쓰기, 반복하지 않는 클립처럼 나눌 수 없는 프레임의 유닛은 원본을 자기 칸으로
  *          혼자 평가합니다. LOD 가 아주 멀다고 판단한 유닛은 정점 애니메이션(VAT) 메시로 넘어가 CPU 포즈도 GPU 스키닝도 없습니다(`findVertexAnimationMesh`).
@@ -22,7 +22,7 @@
 #include "Core/Memory/Memory.h"
 #include "Core/Task/TaskHandle.h"
 
-#include "Engine/Animation/Scene/AnimationSkinSlot.h"
+#include "Engine/Animation/Scene/AnimationSkinAllocation.h"
 #include "Engine/Animation/Skeletal/Pose.h"
 #include "Engine/Base/EngineFwd.h"
 
@@ -79,10 +79,7 @@ namespace sw
         Duration             _fade{};                                   ///< 섞기 길이(키의 일부 — 같이 시작한 유닛은 같은 가중치로 간다)
         SkinningMethod       _skinningMethod{ SkinningMethod::Linear }; ///< 유닛의 스키닝 방식(키의 일부 — 묶음 팔레트를 그 방식으로 싣는다)
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @struct AnimationCrowdSettings
      * @brief 군중 공유 설정입니다(데이터 `engine/animation/animation_crowd.xml`): `<AnimationCrowdSettings variations_per_clip="4" bucketKeep="2" vertex_animation_frames_per_second="15" />`.
@@ -104,10 +101,7 @@ namespace sw
         /** @brief 에셋 경로의 파일을 읽습니다(`ReflectedXMLFile::loadDesc` — LOD 표와 같은 리플렉션 읽기). */
         [[nodiscard]] bool loadFromAsset( const AssetID& assetID );
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @struct AnimationCrowdBucketKey
      * @brief 묶음의 키입니다. 포인터는 동일성만 봅니다(묶음이 소유권을 따로 가집니다).
@@ -141,15 +135,12 @@ namespace sw
             size_t hash = reinterpret_cast<size_t>( _pSkeleton ) * 1315423911u;
             hash        = static_cast<size_t>( RandomMix::deriveSeed( hash, static_cast<uint64>( _skinDataID.getKey() ) ) );
             hash        = static_cast<size_t>( RandomMix::deriveSeed( hash, reinterpret_cast<uint64>( _pClip ) ) );
-            hash        = static_cast<size_t>( RandomMix::deriveSeed( hash, static_cast<uint64>( ( _variation * 2u + _bAnchorRootMotion ) * 2u + static_cast<uint32>( _skinningMethod ) ) ) );
+            hash        = static_cast<size_t>( RandomMix::deriveSeed( hash, ( static_cast<uint64>( _variation ) * 2u + _bAnchorRootMotion ) * 2u + static_cast<uint32>( _skinningMethod ) ) );
             hash        = static_cast<size_t>( RandomMix::deriveSeed( hash, reinterpret_cast<uint64>( _pNextClip ) + static_cast<uint64>( _blendStartFrame ) ) );
             return hash;
         }
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class AnimationCrowdBucket
      * @brief 같은 상태와 같은 위상의 유닛들이 나누는 포즈 하나와 렌더 메시 하나입니다. 군중(`AnimationCrowd`)이 소유합니다.
@@ -172,13 +163,13 @@ namespace sw
         /** @brief 멤버가 그리는 메시(스킨 원본의 사본)입니다. */
         const shared_ptr<Mesh>& getMesh() const { return _mesh; }
         /** @brief 이 묶음의 스킨 칸입니다 — 멤버가 몇이든 결과 구간 하나 · 팔레트 하나다. */
-        uint32                  getSkinSlot() const { return _skinSlot.get(); }
-        AnimationSkinSlotKey    getSkinSlotKey() const { return _skinSlot.getKey(); }
-        const Pose&             getLocalPose() const { return _localPose; }
-        const vector<float4x4>& getModelSpaceTransforms() const { return _listModelSpace; }
-        const vector<float4x4>& getSkinPalette() const { return _listSkinPalette; }
-        const Skeleton&         getSkeleton() const { return *_skeleton; }
-        const AnimationClip&    getClip() const { return *_clip; }
+        uint32                     getSkinSlot() const { return _skinSlot.get(); }
+        AnimationSkinAllocationKey getSkinSlotKey() const { return _skinSlot.getKey(); }
+        const Pose&                getLocalPose() const { return _localPose; }
+        const vector<float4x4>&    getModelSpaceTransforms() const { return _listModelSpace; }
+        const vector<float4x4>&    getSkinPalette() const { return _listSkinPalette; }
+        const Skeleton&            getSkeleton() const { return *_skeleton; }
+        const AnimationClip&       getClip() const { return *_clip; }
         /** @brief 군중 시계 @p clock 에서 이 묶음의 클립 시간을 반환합니다(섞기 묶음이면 나가는 클립). */
         float32 computeTime( float64 clock ) const;
         /** @brief 섞기 묶음이면 true 입니다. */
@@ -189,6 +180,8 @@ namespace sw
         uint32 getVisibleMemberCount() const { return _visibleMemberCount; }
         /** @brief 이 묶음을 가리키는 유닛 수입니다(0 이고 오래 쉬면 지웁니다). */
         uint32 getReferenceCount() const { return _referenceCount; }
+        /** @brief 포즈를 만든 횟수입니다(`evaluate`). 멤버가 본이 바뀌었는지 가르는 번호의 일부입니다(`SkeletalMeshComponent::getModelSpaceRevision`) — 보이는 멤버가 없어 쉰 프레임은 그대로다. */
+        uint32 getPoseRevision() const { return _poseRevision; }
 
     private:
         friend class AnimationCrowd;
@@ -203,7 +196,7 @@ namespace sw
         shared_ptr<const AnimationClip> _clip;
         shared_ptr<const AnimationClip> _nextClip; ///< 섞기 묶음의 들어가는 클립(아니면 nullptr)
         shared_ptr<Mesh>                _mesh;
-        AnimationSkinSlot               _skinSlot;
+        AnimationSkinAllocation         _skinSlot;
         vector<optional<uint32>>        _listTrackToBone;
         vector<optional<uint32>>        _listNextTrackToBone;
         Pose                            _localPose;
@@ -219,11 +212,9 @@ namespace sw
         uint32                          _memberCount;
         uint32                          _visibleMemberCount;
         uint32                          _referenceCount;
+        uint32                          _poseRevision; ///< `evaluate` 가 포즈를 만든 횟수
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class AnimationCrowd
      * @brief 묶음, VAT 메시 캐시와 군중 시계입니다. `AnimationSubsystem` 이 하나 보관하고 평가 안에서 부릅니다(게임 스레드이며, 묶음 평가는 워커).
@@ -289,10 +280,10 @@ namespace sw
         /** @brief 군중 시계(초)입니다. 셰이더로는 접어 보낸다(`getShaderClock`). */
         float64 getClock() const { return _clock; }
         /**
-         * @brief 셰이더로 보내는 VAT 시계(초)입니다 — 군중 시계를 @p rolloverSeconds 주기로 접은 값입니다(`Duration::foldInto`, 감사 C-12).
+         * @brief 셰이더로 보내는 VAT 시계(초)입니다 — 군중 시계를 @p rolloverSeconds 주기로 접은 값입니다(`Duration::wrap`, 감사 C-12).
          * @details 렌더 스냅샷(`GPUSceneSnapshot::_vertexAnimationTime`)과 유닛의 VAT 오프셋(`SkeletalMeshComponent`)이 같은 이 값으로 잰다 — 한쪽만 접으면 둘의 합이 클립 시각이 아니다.
          */
-        float32 getShaderClock( Duration rolloverSeconds ) const { return Duration::fromSeconds( _clock ).foldInto( rolloverSeconds ).toSecondsFloat32(); }
+        float32 getShaderClock( Duration rolloverSeconds ) const { return Duration::fromSeconds( _clock ).wrap( rolloverSeconds ).toSecondsFloat32(); }
         /** @brief 시계를 정합니다(테스트). */
         void setClock( float64 clock ) { _clock = clock; }
         /** @brief 묶음 목록입니다(렌더 빌더가 멤버 있는 묶음의 팔레트를 싣습니다). */
@@ -342,7 +333,7 @@ namespace sw
         unordered_map<AnimationCrowdBucketKey, AnimationCrowdBucket*> _mapBucket;
         vector<AnimationCrowdBucket*>                                 _listScratchEvaluate;
         unordered_map<AnimationCrowdBucketKey, VertexAnimationEntry>  _mapVertexAnimation;
-        TaskStageHandle                                               _vertexAnimationStage; ///< VAT 읽기 · 베이크 태스크
+        TaskGroupHandle                                               _vertexAnimationStage; ///< VAT 읽기 · 베이크 태스크
         float64                                                       _clock;
         uint32                                                        _frameIndex; ///< `beginFrame` 마다 오른다(섞기 묶음의 시작 프레임)
         uint32                                                        _evaluatedBucketCount;

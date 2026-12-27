@@ -4,11 +4,15 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Math/MathUtil.h"
 
-#include "Engine/Data/Asset/BakeStageList.h"
+#include "Engine/Base/EngineSubsystems.h"
+#include "Engine/Data/Asset/BakeStepList.h"
 #include "Engine/Data/Asset/Cook/AssetCompanionRule.h"
+#include "Engine/Data/Asset/EngineDefaultAssetsSubsystem.h"
+#include "Engine/Data/Serialization/Reference/AssetDatabase.h"
 #include "Engine/Rendering/Graphics/Mesh/Mesh.h"
 #include "Engine/Rendering/Graphics/Mesh/MeshAssetFormat.h"
-#include "Engine/Data/Serialization/Reference/AssetDatabase.h"
+
+#include "shared/surface/impostor_math.hlsli"
 
 #include "Framework/TestCaseRegistration.h"
 
@@ -20,23 +24,22 @@ namespace
 {
     struct TestMeshImpostorInternal
     {
-        /** @brief +Z 를 보는 한 변 1 의 사각형(원점 중심, XY 평면)입니다. */
-        static MeshAssetData makeQuad()
+        /** @brief +Z 를 보는 사각형(반 변 @p halfExtent, XY 평면에 나란하고 z = @p depth)을 @p inoutData 에 덧붙입니다. */
+        static void appendQuad( MeshAssetData& inoutData, float32 halfExtent, float32 depth )
         {
-            MeshAssetData data{};
-            data._listVertex.resize( 4 );
+            const uint32  firstVertex       = static_cast<uint32>( inoutData._listVertex.size() );
             const float32 arrPosition[4][2] = {
-                {-0.5f, -0.5f},
-                { 0.5f, -0.5f},
-                { 0.5f,  0.5f},
-                {-0.5f,  0.5f}
+                {-halfExtent, -halfExtent},
+                { halfExtent, -halfExtent},
+                { halfExtent,  halfExtent},
+                {-halfExtent,  halfExtent}
             };
             for ( uint32 index = 0; index < 4; ++index )
             {
-                MeshVertex& vertex     = data._listVertex[index];
-                vertex                 = MeshVertex{};
+                MeshVertex vertex{};
                 vertex._arrPosition[0] = arrPosition[index][0];
                 vertex._arrPosition[1] = arrPosition[index][1];
+                vertex._arrPosition[2] = depth;
                 vertex._arrNormal[2]   = 1.0f;
                 vertex._arrUV[0]       = arrPosition[index][0] + 0.5f;
                 vertex._arrUV[1]       = 0.5f - arrPosition[index][1];
@@ -44,13 +47,25 @@ namespace
                 {
                     channel = 1.0f;
                 }
+                inoutData._listVertex.push_back( vertex );
             }
-            data._listIndex = vector<uint32>{ 0, 1, 2, 0, 2, 3 };
+            constexpr uint32 kArrCorner[6] = { 0, 1, 2, 0, 2, 3 };
+            for ( const uint32 corner : kArrCorner )
+            {
+                inoutData._listIndex.push_back( firstVertex + corner );
+            }
+        }
+
+        /** @brief +Z 를 보는 한 변 1 의 사각형(원점 중심, XY 평면)입니다. */
+        static MeshAssetData makeQuad()
+        {
+            MeshAssetData data{};
+            appendQuad( data, 0.5f, 0.0f );
             return data;
         }
 
         /** @brief 굽기를 부를 키입니다. 임포터와 같은 길(판 섞기 결과)로 얻는다. 테스트는 원본 해시가 없어 단계 하나짜리 목록에 0 을 섞는다. */
-        static BakeStageKey<MeshImpostor> makeBakeKey() { return BakeStageList<MeshImpostor>::mixVersions( 0, "test" ).makeKey<MeshImpostor>(); }
+        static BakeStepKey<MeshImpostor> makeBakeKey() { return BakeStepList<MeshImpostor>::mixVersions( 0, "test" ).makeKey<MeshImpostor>(); }
 
         static MeshImpostor makeImpostor( uint32 framesPerAxis )
         {
@@ -66,8 +81,8 @@ namespace
 /** @brief [MeshImpostorTest] 위쪽 반구의 방향은 팔면체 사상으로 폈다 되돌려도 같은 방향이다(수평 · 꼭대기 포함) */
 SW_TEST_CASE( MeshImpostorTest, HemisphereOctahedralRoundTrips )
 {
-    const float3 tilted         = float3{ 0.3f, 0.8f, -0.5f }.normalize();
-    const float3 lowAngle       = float3{ -0.7f, 0.1f, 0.7f }.normalize();
+    const float3 tilted         = float3{ 0.3f, 0.8f, -0.5f }.normalized();
+    const float3 lowAngle       = float3{ -0.7f, 0.1f, 0.7f }.normalized();
     const float3 arrDirection[] = {
         float3{0.0f, 1.0f,  0.0f},
         float3{1.0f, 0.0f,  0.0f},
@@ -105,7 +120,7 @@ SW_TEST_CASE( MeshImpostorTest, SelectFramesBlendsNearestThree )
             SW_EXPECT_NEAR( 1.0f, own, 1.0e-4f );
         }
     }
-    const float3                   view  = float3{ 0.21f, 0.55f, -0.37f }.normalize();
+    const float3                   view  = float3{ 0.21f, 0.55f, -0.37f }.normalized();
     const MeshImpostor::FrameBlend blend = impostor.selectFrames( view );
     float32                        sum   = 0.0f;
     for ( uint32 slot = 0; slot < 3; ++slot )
@@ -148,6 +163,34 @@ SW_TEST_CASE( MeshImpostorTest, BakeWritesAlbedoNormalDepthIntoFrame )
     SW_EXPECT_NEAR( 0.5f, static_cast<float32>( pNormal[center + 1] ) / 255.0f, 0.01f );
     SW_EXPECT_NEAR( 1.0f, static_cast<float32>( pNormal[center + 2] ) / 255.0f, 0.01f );
     SW_EXPECT_NEAR( 0.5f, static_cast<float32>( pNormal[center + 3] ) / 255.0f, 0.01f ); // 사각형은 구 중심 평면에 있다
+}
+
+/**
+ * @brief [MeshImpostorTest] 구운 깊이는 셰이더가 푸는 식(`ImpostorMath::decodeDepth`)으로 프레임 그림 면에서 카메라 쪽으로 잰 표면 높이를 돌려준다 — 앞 판은 +, 뒤 판은 -
+ * @details 임포스터 판이 이 높이로 픽셀 깊이와 조명 자리를 옮긴다(impostor.hlsl 의 픽셀 깊이 오프셋). 부호나 배율이 어긋나면 그림자 맵에 적힌 수관과 조명이 읽는 수관이 달라 자기 그림자가 틀린다.
+ */
+SW_TEST_CASE( MeshImpostorTest, BakedDepthDecodesToSurfaceHeight )
+{
+    // 작은 판이 앞(z = +0.3), 큰 판이 뒤(z = -0.3) — 경계 상자 중심은 원점이라 +Z 프레임의 그림 면이 z = 0 이다.
+    constexpr float32 kPlaneOffset = 0.3f;
+    MeshAssetData     data{};
+    TestMeshImpostorInternal::appendQuad( data, 0.25f, kPlaneOffset );
+    TestMeshImpostorInternal::appendQuad( data, 0.5f, -kPlaneOffset );
+    vector<MeshImpostorSurface> listSurface( 1 );
+    MeshImpostor                impostor{};
+    MeshImpostorAtlas           atlas{};
+    SW_REQUIRE_TRUE( MeshImpostor::bake( TestMeshImpostorInternal::makeBakeKey(), data, listSurface, 4, 16, impostor, atlas ) );
+
+    const MeshImpostor::FrameBlend front = impostor.selectFrames( float3{ 0.0f, 0.0f, 1.0f } );
+    SW_REQUIRE_TRUE( front._arrWeight[0] > 0.9999f );
+    const auto readHeight = [&atlas, &impostor, &front]( uint32 texelX, uint32 texelY )
+    {
+        const size_t texel = ( ( static_cast<size_t>( front._arrFrameY[0] ) * 16u + texelY ) * atlas._size + static_cast<size_t>( front._arrFrameX[0] ) * 16u + texelX ) * 4u;
+        return shadermath::ImpostorMath::decodeDepth( static_cast<float32>( atlas._listNormalDepth[texel + 3] ) / 255.0f ) * impostor._radius;
+    };
+    // 가운데 텍셀(8, 8)은 앞 판, 텍셀(3, 8)은 앞 판 밖이라 뒤 판이다(x = -0.5625 × 반지름 0.768 = -0.43). 8 비트 칸의 한 단계는 반지름 / 127.5 = 0.006 이다.
+    SW_EXPECT_NEAR( kPlaneOffset, readHeight( 8, 8 ), 0.01f );
+    SW_EXPECT_NEAR( -kPlaneOffset, readHeight( 3, 8 ), 0.01f );
 }
 
 /**
@@ -215,7 +258,7 @@ SW_TEST_CASE( MeshImpostorTest, AtlasesBelongToTheirModelSource )
     const vector<string> listSourceID{ "raw/common/models/tree.gltf" };
     const vector<string> listOutputID{ MeshImpostor::makeAlbedoPath( "common/models/tree.mesh" ), MeshImpostor::makeNormalDepthPath( "common/models/tree.mesh" ) };
     vector<size_t>       listSourceIndex;
-    AssetIdentityRules::getProjectRules().matchImportedOutputs( listSourceID, listOutputID, listSourceIndex );
+    engine::getSubsystem<EngineDefaultAssetsSubsystem>().getIdentityRules().matchImportedOutputs( listSourceID, listOutputID, listSourceIndex );
     SW_REQUIRE_EQUAL( listOutputID.size(), listSourceIndex.size() );
     SW_EXPECT_EQUAL( size_t{ 0 }, listSourceIndex[0] );
     SW_EXPECT_EQUAL( size_t{ 0 }, listSourceIndex[1] );

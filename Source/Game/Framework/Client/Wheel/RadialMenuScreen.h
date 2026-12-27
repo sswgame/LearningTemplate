@@ -45,7 +45,7 @@ namespace sw
         void onTick( float32 deltaSeconds ) override;
 
     private:
-        [[nodiscard]] bool buildWidgets( const vector<string>& listLabel );
+        [[nodiscard]] bool populateWidgets( const vector<string>& listLabel );
 
     private:
         SelectDelegate        _onSelect;

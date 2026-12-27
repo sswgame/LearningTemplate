@@ -37,20 +37,12 @@ namespace sw
 
     void SurvivalHUDComponent::onEndPlay()
     {
-        IHUDViewModelBinder* const pBinder         = game::findSubsystem<IHUDViewModelBinder>();
-        const bool                 bViewModelBound = pBinder != nullptr && _viewModel != nullptr;
-        if ( bViewModelBound )
-            (void)pBinder->bindHUDViewModel( getOwner(), nullptr ); // 뷰모델은 이 컴포넌트와 함께 사라진다 — HUD 에서 먼저 뗀다
-        _viewModel.reset();
+        IHUDViewModelBinder::release( getOwner(), _viewModel );
         Component::onEndPlay();
     }
 
     void SurvivalHUDComponent::update( const GameObjectManager& manager )
     {
-        static const hashed_string kHealth{ "health" };
-        static const hashed_string kWound{ "wound" };
-        static const hashed_string kInfection{ "infection" };
-
         const GameObject& owner = getOwner();
         SurvivalHUDValues values;
         if ( const HordeSpawnerComponent* pHorde = manager.getComponentRegistry().findUniqueActive<HordeSpawnerComponent>() )
@@ -61,9 +53,9 @@ namespace sw
             values._materialCount = pBag->countItem( _material );
         if ( const NeedsComponent* pNeeds = owner.getComponent<NeedsComponent>() )
         {
-            values._healthRatio    = pNeeds->getRatio( kHealth );
-            values._woundRatio     = pNeeds->getRatio( kWound );
-            values._infectionRatio = pNeeds->getRatio( kInfection );
+            values._healthRatio    = pNeeds->getRatio( _healthNeed );
+            values._woundRatio     = pNeeds->getRatio( _woundNeed );
+            values._infectionRatio = pNeeds->getRatio( _infectionNeed );
         }
         for ( const TrapComponent* pTrap : manager.getComponentRegistry().getAll<TrapComponent>() )
         {
@@ -80,7 +72,6 @@ namespace sw
             _viewModel = make_unique<SurvivalHUDViewModel>();
         _viewModel->setValues( values );
         // HUD 가 없는 씬이면 값만 들고 보일 곳이 없다. 같은 뷰모델을 다시 거는 것은 아무 일도 하지 않는다.
-        if ( IHUDViewModelBinder* const pBinder = game::findSubsystem<IHUDViewModelBinder>() )
-            (void)pBinder->bindHUDViewModel( getOwner(), _viewModel.get() );
+        IHUDViewModelBinder::bindIfPresent( getOwner(), _viewModel.get() );
     }
 } // namespace sw

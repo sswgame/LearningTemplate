@@ -33,16 +33,13 @@ namespace sw
         PROPERTY( DisplayName = "Count" )
         int32 _count{ 0 };
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class QuantityDialogScreen
      * @brief 모달 수량 고르기입니다(겹친 아이템 나누기 · 여러 개 사기 · 버리기 수 — 디아블로 · 와우의 스택 나누기 창, 유니티 · Godot 의 SpinBox 대화 상자).
-     * @details 문서는 슬라이더 `Amount` 와 명령 `Accept` · `Cancel` 단추를 가진다. 답은 확인 대화 상자와 같이 정확히 한 번이며, 뒤로 가기는 취소다(`AnswerDialogScreen`).
+     * @details 문서는 슬라이더 `Amount` 와 명령 `Accept` · `Cancel` 단추를 가진다. 답은 확인 대화 상자와 같이 정확히 한 번이며, 뒤로 가기는 취소다(`ModalDialogScreen`).
      */
-    class SW_API QuantityDialogScreen : public AnswerDialogScreen
+    class SW_API QuantityDialogScreen : public ModalDialogScreen
     {
     public:
         /** @brief 답입니다. 확인이면 고른 수(1 ~ 최대)이고, 취소면 수는 0 입니다. */

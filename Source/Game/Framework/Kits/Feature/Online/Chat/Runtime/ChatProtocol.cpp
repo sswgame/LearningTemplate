@@ -11,9 +11,5 @@ namespace sw
         return ChatBus::kChannelTopic.makeTopic( channelID );
     }
 
-} // namespace sw
-
-namespace sw
-{
     const OnlineProtocolEntry ChatProtocol::kOnlineEntry{ "Chat", ChatProtocol::Table{} };
 } // namespace sw

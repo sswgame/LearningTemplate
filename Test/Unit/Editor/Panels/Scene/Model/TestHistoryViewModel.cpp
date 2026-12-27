@@ -84,7 +84,7 @@ SW_TEST_CASE( HistoryViewModelTest, RefusedWhileEditOpen )
     SW_REQUIRE_TRUE( scope.registerBorrowed( &stack ) );
     const sw::editor::ScopedEditorScope scopedEditor( scope );
 
-    sw::CommandStackInteractionScope interaction = stack.openInteraction();
+    sw::ScopedCommandStackInteraction interaction = stack.openInteraction();
     SW_EXPECT_FALSE( sw::editor::EditorUndoCommands::jumpTo( 0 ) );
     SW_EXPECT_FALSE( sw::editor::EditorUndoCommands::undo() );
     SW_EXPECT_FALSE( sw::editor::EditorUndoCommands::clear() );

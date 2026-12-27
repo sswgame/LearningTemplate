@@ -1,7 +1,7 @@
 /**
  * @file TestCaseStateSnapshot.h
  * @brief 단위 케이스 앞뒤의 프로세스 상태를 읽어, 케이스가 흘린 것을 이름으로 냅니다(`TestRunParams::_onCaseBegin` · `_onCaseEnd`).
- * @details 시나리오 단계의 상태 지문(`AutomationStageSnapshot`)의 단위 실행기 자리다 — 흘린 상태(남은 비동기 로드 · 되돌리지 않은 전역 변수 · 떼지 않은 도메인)가 다음 케이스에
+ * @details 시나리오 단계의 상태 지문(`AutomationScenarioSnapshot`)의 단위 실행기 자리다 — 흘린 상태(남은 비동기 로드 · 되돌리지 않은 전역 변수 · 떼지 않은 도메인)가 다음 케이스에
  *          오류 로그로 나타나 엉뚱한 케이스가 졌다. 흘린 그 케이스가 진다.
  *          케이스마다 드는 것은 수 몇 개와 해시 몇 개의 비교다 — 다를 때만 무엇이 다른지 글을 만든다.
  */
@@ -15,10 +15,7 @@ namespace sw
 {
     struct GlobalVariableInfo;
     class Subsystem;
-} // namespace sw
 
-namespace sw
-{
     /** @brief 케이스 경계의 상태 읽기입니다. 실행(`TestRunner::run`)을 부르는 쪽이 값으로 듭니다. 테스트 스레드(게임 스레드)에서만 부릅니다. */
     class SW_DEV_TOOLS_API TestCaseStateSnapshot
     {
@@ -55,7 +52,7 @@ namespace sw
         void refreshVariableTexts( vector<string>* pOutListLeak );
         /** @brief 변수 목록을 다시 채웁니다. 앞 목록에 있던 이름은 기준 글을 이어 받고, 새 변수만 지금 값이 기준입니다. */
         void collectVariableList();
-        /** @brief 게임 인스턴스 상태가 남은 서브시스템(`Subsystem::findGameInstanceState`) 가운데 처음 본 것을 @p outListState 에 채웁니다. */
+        /** @brief 게임 인스턴스 상태가 남은 서브시스템(`Subsystem::findGameInstanceStateName`) 가운데 처음 본 것을 @p outListState 에 채웁니다. */
         void collectNewStates( vector<string>& outListState );
 
     private:

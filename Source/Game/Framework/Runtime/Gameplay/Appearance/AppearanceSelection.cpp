@@ -11,7 +11,6 @@
 #include "Core/String/StringUtil.h"
 
 #include "Game/Framework/Runtime/Gameplay/Appearance/AppearanceDatabase.h"
-#include "Game/Framework/Runtime/Gameplay/Appearance/AppearanceXMLUtil.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/ResolvedAppearance.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/ItemCatalog.h"
 
@@ -362,10 +361,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     bool AppearanceSelection::includesCategory( const hashed_string& category ) const
     {
         return _listCategory.empty() || VectorUtil::contains( _listCategory, category );

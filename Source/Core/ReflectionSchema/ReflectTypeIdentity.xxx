@@ -1,0 +1,70 @@
+/**
+ * @file ReflectTypeIdentity.xxx
+ * @brief 리플렉션 생성기가 정체로 가르는 엔진 형식 표입니다. 형식 하나 = 한 줄입니다.
+ * @details 이 표를 두 곳이 같은 줄로 펼칩니다.
+ *          - ReflectionParser(`ReflectAnnotationDesc.h` 의 `typeidentity::k<ID>`): 형식 이름을 글로 바꿔 clang 이 준 선언의 FQN 과 견준다.
+ *          - 단위 테스트(`TestReflectTypeIdentity.cpp`): 형식을 실제 헤더로 include 하고 이름을 그대로 쓴다. 형식 이름을 바꾸고 이 표를 고치지 않으면 컴파일 오류다.
+ *          생성기는 위 층 헤더를 include 하지 못해 글로만 견준다. 글만 두면 개명한 형식이 조용히 "모르는 형식" 이 된다.
+ *          shortcut: 옛 이름을 별칭(`using 옛이름 = 새이름`)으로 남긴 개명은 잡지 못한다, 별칭을 남기는 개명이 생기면 생성기 픽스처로 옮긴다.
+ *
+ *          include 하기 전에 두 매크로를 정의하십시오.
+ *          REGISTER_TYPE_IDENTITY( ID, Type )         이름공간 바로 아래의 클래스 · 클래스 템플릿(기본 템플릿 이름)
+ *          REGISTER_TYPE_IDENTITY_NESTED( ID, Type )  다른 형식 안의 클래스
+ *          별칭 템플릿(`optional` · `MulticastDelegate`)은 clang 이 벗기므로 벗긴 뒤의 형식을 적는다.
+ */
+
+// ── 데이터를 가리키는 칸 ─────────────────────────────────────────────
+REGISTER_TYPE_IDENTITY( AssetRef, sw::AssetRef )
+REGISTER_TYPE_IDENTITY( DataPath, sw::DataPath )
+REGISTER_TYPE_IDENTITY( CatalogKey, sw::CatalogKey )
+REGISTER_TYPE_IDENTITY( HashedString, sw::hashed_string )
+REGISTER_TYPE_IDENTITY( AssetID, sw::AssetID )
+REGISTER_TYPE_IDENTITY( TagID, sw::TagID )
+REGISTER_TYPE_IDENTITY( FlagName, sw::FlagName )
+REGISTER_TYPE_IDENTITY( TypedComponentHandle, sw::TComponentHandle )
+REGISTER_TYPE_IDENTITY( ComponentHandle, sw::ComponentHandle )
+
+// ── 값 · 컨테이너 ────────────────────────────────────────────────────
+// 글(문자 원소가 `char`)로 싣는 문자열 템플릿(`sw::string` 은 자체 클래스)
+REGISTER_TYPE_IDENTITY( String, sw::basic_string )
+REGISTER_TYPE_IDENTITY( Vector, sw::vector )
+REGISTER_TYPE_IDENTITY( Array, sw::array )
+REGISTER_TYPE_IDENTITY( DynamicBitset, sw::DynamicBitset )
+REGISTER_TYPE_IDENTITY( EnumArray, sw::EnumArray )
+// 최근 N 개를 쥐는 링. 레이아웃에서는 가변 길이 시퀀스(오래된 값부터)이고 `MaxCount` 가 용량이다
+REGISTER_TYPE_IDENTITY( RingBuffer, sw::RingBuffer )
+// 시각 템플릿 — 컨테이너 원소는 clang 이 별칭(`UnixMilliseconds`)을 벗긴 철자로 주므로 이름이 아니라 정체로 가른다
+REGISTER_TYPE_IDENTITY( TimePoint, sw::TimePoint )
+// 남은 시간 템플릿. `Countdown` 은 별칭이라 원소 자리에서는 철자가 벗겨져 정체로 가른다
+REGISTER_TYPE_IDENTITY( Countdown, sw::CountdownT )
+// 시간 길이(int64 나노초 하나). 칸은 `PROPERTY( Units = … )` 를 반드시 적는다
+REGISTER_TYPE_IDENTITY( Duration, sw::Duration )
+// 결과 템플릿. 오류 형식이 `Absent` 면 `optional<T>` 이다(`Core/Base/expected.h` 의 별칭) — 반환 자리에서 별칭이 벗겨져 정체로 가른다
+REGISTER_TYPE_IDENTITY( Expected, sw::expected )
+REGISTER_TYPE_IDENTITY( Absent, sw::Absent )
+
+// ── 호출 대상 · 구독 ─────────────────────────────────────────────────
+REGISTER_TYPE_IDENTITY( Delegate, sw::Delegate )
+REGISTER_TYPE_IDENTITY( MulticastDelegate, sw::MulticastDelegateImpl )
+REGISTER_TYPE_IDENTITY( DelegateSlot, sw::DelegateSlotImpl )
+REGISTER_TYPE_IDENTITY( Subscription, sw::Subscription )
+REGISTER_TYPE_IDENTITY( SubscriptionList, sw::SubscriptionListImpl )
+// 구독 출처의 닫기 래퍼 — 정체는 그 템플릿 인자(구현)로 읽는다(`CursorReader::getTypeIdentity`)
+REGISTER_TYPE_IDENTITY( SubscriptionSourceWrapper, sw::SubscriptionSourceOf )
+
+// ── 공유 에셋 · 연결 · 잠금(싣고 되살릴 값이 없다) ───────────────────
+REGISTER_TYPE_IDENTITY( SharedPointer, sw::shared_ptr )
+REGISTER_TYPE_IDENTITY( WeakPointer, sw::weak_ptr )
+REGISTER_TYPE_IDENTITY( SharedAssetRef, sw::SharedAssetRef )
+REGISTER_TYPE_IDENTITY( SharedAssetBinding, sw::SharedAssetBinding )
+REGISTER_TYPE_IDENTITY( AssetHandle, sw::AssetHandle )
+REGISTER_TYPE_IDENTITY( BoundAssetRef, sw::BoundAssetRef )
+REGISTER_TYPE_IDENTITY( AssetReloadWatch, sw::AssetReloadWatch )
+REGISTER_TYPE_IDENTITY( ConsumerToken, sw::ConsumerToken )
+REGISTER_TYPE_IDENTITY_NESTED( MaterialCacheHandle, sw::MaterialCache::Handle )
+REGISTER_TYPE_IDENTITY( PhysicsCommandSlot, sw::PhysicsCommandSlot )
+REGISTER_TYPE_IDENTITY( AnimationPhaseTaskLink, sw::AnimationPhaseTaskLink )
+REGISTER_TYPE_IDENTITY( DevCounter, sw::DevCounter )
+REGISTER_TYPE_IDENTITY( IdentityToken, sw::IdentityToken )
+REGISTER_TYPE_IDENTITY( ThreadRole, sw::ThreadRole )
+REGISTER_TYPE_IDENTITY( Mutex, sw::mutex )

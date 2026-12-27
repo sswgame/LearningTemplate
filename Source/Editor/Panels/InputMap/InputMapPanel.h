@@ -24,7 +24,7 @@ namespace sw::editor
     class InputMapPanel : public EditorDocumentPanel
     {
     public:
-        /** @brief 패널 id 입니다. 등록(`SW_EDITOR_PANEL`)과 조회(`EditorPanelRegistrySubsystem::findPanel<…>` · `setPanelOpen<…>`)가 모두 이 상수에서 온다. */
+        /** @brief 패널 id 입니다. 등록(`SW_EDITOR_PANEL`)과 조회(`EditorPanelCollectionSubsystem::findPanel<…>` · `setPanelOpen<…>`)가 모두 이 상수에서 온다. */
         static constexpr const utf8* kPanelID = "input_map";
 
         InputMapPanel();
@@ -132,10 +132,10 @@ namespace sw::editor
         string                       _testComboPattern;
         float32                      _testVibrationLeft;
         float32                      _testVibrationRight;
-        float2                       _simStick;
+        float2                       _virtualStick;
         InputActionValueType         _newActionValueType;
         int32                        _newLayerPriority;
-        int32                        _simKeyToInject;
+        int32                        _keyToInject;
         uint8                        _bSelectFirstTab : 1; ///< 새 인스턴스의 첫 그리기 — ImGui 가 탭 막대 id 로 기억한 앞 인스턴스의 탭이 아니라 Mappings 로 연다
         [[maybe_unused]] uint8       _reserved        : 7;
     };

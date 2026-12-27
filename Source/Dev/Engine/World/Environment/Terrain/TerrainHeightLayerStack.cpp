@@ -63,7 +63,7 @@ namespace sw
 
     TerrainHeightLayerStack* TerrainHeightLayerStack::findMutable( const TerrainComponent& terrain )
     {
-        TerrainHeightOverlay* const pOverlay = terrain.getHeightOverlay();
+        TerrainHeightOverlay* const pOverlay = terrain.findHeightOverlay();
         if ( pOverlay == nullptr || pOverlay->getKind() != &TerrainHeightLayerStackInternal::kKind )
             return nullptr;
         return static_cast<TerrainHeightLayerStack*>( pOverlay );
@@ -94,24 +94,22 @@ namespace sw
             pStack                                    = stack.get();
             terrain.setHeightOverlay( std::move( stack ) ); // 첫 레이어다. 지형이 지금 높이장을 원본 사본으로 둔다
         }
-        TerrainSampleRect dirty    = layer._rect;
-        bool              bSwapped = false;
-        for ( TerrainHeightLayer& existing : pStack->_listLayer )
+        TerrainSampleRect         dirty     = layer._rect;
+        TerrainHeightLayer* const pExisting = VectorUtil::findBy<&TerrainHeightLayer::_pSource>( pStack->_listLayer, layer._pSource );
+        if ( pExisting == nullptr )
         {
-            if ( existing._pSource != layer._pSource )
-                continue;
-            if ( existing._rect.isEmpty() == false )
-            {
-                dirty.include( existing._rect._minX, existing._rect._minZ );
-                dirty.include( existing._rect._maxX, existing._rect._maxZ );
-            }
-            existing = std::move( layer );
-            bSwapped = true;
-            break;
-        }
-        if ( bSwapped == false )
             pStack->_listLayer.push_back( std::move( layer ) );
-        std::stable_sort( pStack->_listLayer.begin(), pStack->_listLayer.end(), []( const TerrainHeightLayer& lhs, const TerrainHeightLayer& rhs )
+        }
+        else
+        {
+            if ( pExisting->_rect.isEmpty() == false )
+            {
+                dirty.include( pExisting->_rect._minX, pExisting->_rect._minZ );
+                dirty.include( pExisting->_rect._maxX, pExisting->_rect._maxZ );
+            }
+            *pExisting = std::move( layer );
+        }
+        VectorUtil::sort<SortStability::Stable>( pStack->_listLayer, []( const TerrainHeightLayer& lhs, const TerrainHeightLayer& rhs )
         { return lhs._order < rhs._order; } );
         return dirty.isEmpty() || terrain.composeHeights( dirty );
     }

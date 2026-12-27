@@ -16,33 +16,33 @@ namespace sw
     {
         Friendly = 0, ///< 같은 팀
         Neutral,      ///< 어느 한쪽이 팀 없음
-        Hostile       ///< 다른 팀
+        Hostile,      ///< 다른 팀
     };
-} // namespace sw
-
-namespace sw
-{
-    // 주인이 열거형(`TeamAttitude`)이라 멤버를 둘 수 없어 그 옆 자유 함수로 둔다(언리얼 `FGenericTeamId::GetAttitude` 자리). 판 규칙(`MatchState`)과 장르 키트가 같은 규칙을 쓴다.
 
     inline constexpr int32 kNoTeam = constant::invalid_index::kInt32; ///< 팀 없음. 누구와도 중립이다
 
-    /** @brief @p team 이 @p other 를 보는 태도입니다. 어느 한쪽이 팀 없음(음수)이면 중립이고, 같으면 아군이고, 다르면 적입니다. */
-    [[nodiscard]] constexpr TeamAttitude computeTeamAttitude( const int32 team, const int32 other )
+    /** @brief 팀 번호 둘의 관계를 정합니다(언리얼 `FGenericTeamId::GetAttitude` 자리). 판 규칙(`MatchState`)과 장르 키트가 같은 규칙을 쓴다. */
+    struct TeamAttitudeInfo
     {
-        if ( team < 0 || other < 0 )
-            return TeamAttitude::Neutral;
-        return team == other ? TeamAttitude::Friendly : TeamAttitude::Hostile;
-    }
+        /** @brief @p team 이 @p other 를 보는 태도입니다. 어느 한쪽이 팀 없음(음수)이면 중립이고, 같으면 아군이고, 다르면 적입니다. */
+        [[nodiscard]] static constexpr TeamAttitude computeAttitude( const int32 team, const int32 other )
+        {
+            if ( team < 0 || other < 0 )
+                return TeamAttitude::Neutral;
+            return team == other ? TeamAttitude::Friendly : TeamAttitude::Hostile;
+        }
 
-    /** @brief 서로 적이면 true 입니다. */
-    [[nodiscard]] constexpr bool isHostileTeam( const int32 team, const int32 other )
-    {
-        return computeTeamAttitude( team, other ) == TeamAttitude::Hostile;
-    }
+        /** @brief 서로 적이면 true 입니다. */
+        [[nodiscard]] static constexpr bool isHostileTeam( const int32 team, const int32 other )
+        {
+            return computeAttitude( team, other ) == TeamAttitude::Hostile;
+        }
 
-    /** @brief 같은 팀이면 true 입니다. 팀 없음끼리는 같은 팀이 아닙니다. */
-    [[nodiscard]] constexpr bool isFriendlyTeam( const int32 team, const int32 other )
-    {
-        return computeTeamAttitude( team, other ) == TeamAttitude::Friendly;
-    }
+        /** @brief 같은 팀이면 true 입니다. 팀 없음끼리는 같은 팀이 아닙니다. */
+        [[nodiscard]] static constexpr bool isFriendlyTeam( const int32 team, const int32 other )
+        {
+            return computeAttitude( team, other ) == TeamAttitude::Friendly;
+        }
+    };
+
 } // namespace sw

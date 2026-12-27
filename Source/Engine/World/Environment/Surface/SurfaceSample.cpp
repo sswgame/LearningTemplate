@@ -5,8 +5,8 @@
 #include "Core/Log/LogOnce.h"
 #include "Core/Math/MathUtil.h"
 
-#include "Engine/World/Character/Hit/CharacterRayHit.h"
-#include "Engine/World/Environment/Surface/SurfaceKindTable.h"
+#include "Engine/World/Character/Hit/CharacterHitResult.h"
+#include "Engine/World/Environment/Surface/SurfaceKindCatalog.h"
 #include "Engine/World/Environment/Terrain/TerrainComponent.h"
 #include "Engine/World/Environment/Water/WaterBodyComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
@@ -22,13 +22,13 @@ namespace sw
 {
     namespace
     {
-        struct SurfaceQueryInternal
+        struct SurfaceSampleInternal
         {
             /**
              * @brief 맞은 바디가 지형이면 그 점의 가장 무거운 레이어가 적은 재질과 그 레이어의 늘 젖음을 @p inoutSample 에 씁니다. 지형이 아니거나 레이어가 재질을 적지 않았으면 그대로 둡니다.
              * @details 가장 무거운 레이어 하나다(언리얼 Landscape Physical Material Output · 유니티 Terrain 의 가장 큰 알파맵 레이어와 같다) — 섞인 경계는 무게가 큰 쪽이 이긴다.
              */
-            static void applyTerrainLayer( const GameObjectManager& manager, const CharacterRayHit& hit, SurfaceSample& inoutSample )
+            static void applyTerrainLayer( const GameObjectManager& manager, const CharacterHitResult& hit, SurfaceSample& inoutSample )
             {
                 const TerrainComponent* pTerrain    = TerrainComponent::findTerrainAt( manager, hit._point._x, hit._point._z );
                 const bool              bHitTerrain = pTerrain != nullptr && hit._pObject != nullptr && &pTerrain->getOwner() == hit._pObject;
@@ -55,7 +55,7 @@ namespace sw
             }
 
             /** @brief 맞은 바디의 선속도입니다(바디가 없거나 씬이 없으면 0). */
-            static float3 findBodyVelocity( const GameObjectManager& manager, const CharacterRayHit& hit )
+            static float3 getBodyVelocity( const GameObjectManager& manager, const CharacterHitResult& hit )
             {
                 if ( hit._body.isValid() == false )
                     return float3{};
@@ -71,18 +71,15 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
-    bool SurfaceSample::sampleBelow( GameObjectManager& manager, const SurfaceKindTable& table, const float3& from, const float3& to, uint64 ignoreObjectID, bool bIs2D,
+    bool SurfaceSample::sampleBelow( GameObjectManager& manager, const SurfaceKindCatalog& table, const float3& from, const float3& to, uint64 ignoreObjectID, bool bIs2D,
                                      SurfaceSample& outSample )
     {
-        const float3    direction = to - from;
-        const float32   distance  = direction.getLength();
-        CharacterRayHit hit;
-        const bool      bHit = bIs2D ? CharacterRayHit::raycast2D( manager, from, direction, distance, CharacterRayHit::kAllLayers, ignoreObjectID, hit )
-                                     : CharacterRayHit::raycast3D( manager, from, direction, distance, CharacterRayHit::kAllLayers, ignoreObjectID, hit );
+        const float3       direction = to - from;
+        const float32      distance  = direction.getLength();
+        CharacterHitResult hit;
+        const bool         bHit = bIs2D ? CharacterHitResult::raycast2D( manager, from, direction, distance, CharacterHitResult::kAllLayers, ignoreObjectID, hit )
+                                        : CharacterHitResult::raycast3D( manager, from, direction, distance, CharacterHitResult::kAllLayers, ignoreObjectID, hit );
         return bHit && resolveHit( manager, table, hit, outSample );
     }
 
@@ -94,18 +91,18 @@ namespace sw
         return pSettings != nullptr ? pSettings->_defaultMaterial : hashed_string{};
     }
 
-    bool SurfaceSample::resolveHit( GameObjectManager& manager, const SurfaceKindTable& table, const CharacterRayHit& hit, SurfaceSample& outSample )
+    bool SurfaceSample::resolveHit( GameObjectManager& manager, const SurfaceKindCatalog& table, const CharacterHitResult& hit, SurfaceSample& outSample )
     {
         SurfaceSample sample;
         sample._point           = hit._point;
         sample._normal          = hit._normal;
         sample._objectID        = hit._pObject != nullptr ? hit._pObject->getObjectID() : 0;
-        sample._surfaceVelocity = SurfaceQueryInternal::findBodyVelocity( manager, hit );
+        sample._surfaceVelocity = SurfaceSampleInternal::getBodyVelocity( manager, hit );
         sample._material        = resolveMaterialName( manager, hit._material );
         sample._wetness         = table.readGroundWetness();
         if ( hit._bIs2D == false )
         {
-            SurfaceQueryInternal::applyTerrainLayer( manager, hit, sample );
+            SurfaceSampleInternal::applyTerrainLayer( manager, hit, sample );
             // 물은 바닥 위에 있다 — 바닥 점이 수면 아래면 발은 물속이다(깊이로 침수 정도를 낸다).
             float32                   depth  = 0.0f;
             const WaterBodyComponent* pWater = WaterBodyComponent::findUnderwaterAt( manager, hit._point, depth );

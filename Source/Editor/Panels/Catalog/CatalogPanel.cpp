@@ -2,7 +2,7 @@
 
 #include "Editor/Panels/Catalog/CatalogPanel.h"
 
-#include "Core/File/PathText.h"
+#include "Core/File/PathUtil.h"
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/String/StringBuilder.h"
@@ -13,13 +13,12 @@
 #include "Dev/Engine/Diagnostics/Automation/AutomationWatchRegistration.h"
 
 #include "Editor/Common/GUI/EditorChrome.h"
-#include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"
+#include "Editor/Common/GUI/Panel/EditorPanelCollectionSubsystem.h"
 #include "Editor/Common/GUI/Panel/EditorPanelWatch.h"
 #include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
 #include "Editor/Common/Input/EditorAutomationInput.h"
 #include "Editor/Common/Widgets/EditorVirtualList.h"
 #include "Editor/Common/Widgets/EditorWidgets.h"
-#include "Editor/Panels/Catalog/Model/CatalogValidation.h"
 
 #include "Engine/Data/Content/AssetPaths.h"
 #include "Engine/Data/Content/AssetTypeRegistry.h"
@@ -38,10 +37,7 @@ namespace sw::editor
             static constexpr float32         kFileListColumns = 43.0f;                                    ///< 파일 목록 폭(글자 칸 수)
         };
     } // namespace
-} // namespace sw::editor
 
-namespace sw::editor
-{
     CatalogPanel::CatalogPanel()
         : CatalogPanelBase( CatalogPanelDesc{ CatalogPanelInternal::kInitialSize, "catalog", EditorWidth::columns( CatalogPanelInternal::kFileListColumns ) } )
         , _filter{}
@@ -54,7 +50,7 @@ namespace sw::editor
         , _bIndexLoaded{ SW_FALSE }
         , _bRawMode{ SW_FALSE }
     {
-        _session.editDocument().registerUndoApplied( SW_DELEGATE_LAMBDA( Delegate<void()>, [this]()
+        _session.editDocument().setUndoAppliedDelegate( SW_DELEGATE_LAMBDA( Delegate<void()>, [this]()
         { _tableEditor.reset(); } ) ); // 되돌린 원문에서 표 편집기의 열린 칸 · 고른 곡선이 낡는다. Ctrl+Z · History 창 · 단추 어느 입구든 돈다
     }
 
@@ -81,7 +77,7 @@ namespace sw::editor
         vector<CatalogFileRow> listRow;
         for ( const EditorAssetIndexEntry& entry : listEntry )
         {
-            const AssetTypeDef* pKind = AssetTypeRegistry::findSingleMatch( entry._path );
+            const AssetTypeDesc* pKind = AssetTypeRegistry::findSingleMatch( entry._path );
             if ( pKind == nullptr )
                 continue; // 카탈로그가 아니거나(0) 종류가 겹치는(스키마 테스트가 잡는다) 파일은 이 창이 다루지 않는다
             listRow.push_back( CatalogFileRow{ entry._path, string{ pKind->_name } } );
@@ -91,21 +87,21 @@ namespace sw::editor
 
     void CatalogPanel::drawToolbarLead()
     {
-        if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdText", "RefreshFiles" ) } ) )
+        if ( EditorWidgets::drawButton( { EditorButtonKind::Text, SW_LOCKEY( "EdText", "RefreshFiles" ) } ) )
         {
             _bIndexLoaded = SW_FALSE;
             _indexJob.request();
         }
-        EditorAutomationMarks::record( "catalog.refresh" );
+        EditorAutomationTags::record( "catalog.refresh" );
     }
 
     void CatalogPanel::drawToolbarTail()
     {
-        if ( EditorWidgets::drawInlineButton( { EditorButtonShape::Text, SW_LOCKEY( "EdText", "Validate" ) } ) )
+        if ( EditorWidgets::drawInlineButton( { EditorButtonKind::Text, SW_LOCKEY( "EdText", "Validate" ) } ) )
             validateSavedFile();
-        EditorAutomationMarks::record( "catalog.validate" );
+        EditorAutomationTags::record( "catalog.validate" );
         EditorChrome::sameLineIfFits( EditorChrome::measureCheckbox( SW_LOCKEY( "EdLabel", "RawText" ) ) );
-        EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, SW_LOCKEY( "EdLabel", "RawText" ) }, _bRawMode );
+        EditorWidgets::drawToggle( { EditorToggleKind::Checkbox, SW_LOCKEY( "EdLabel", "RawText" ) }, _bRawMode );
     }
 
     void CatalogPanel::drawCatalogList()
@@ -133,7 +129,7 @@ namespace sw::editor
             StringBuilder<constant::buffer::kMax128> header;
             header.appendFormat( "%# (%#)###kind_%#", group._kindLabel, group._listRow.size(), group._kindLabel );
             // 종류는 트리 노드(띠 없는 머리)로, 줄은 파일 이름 + 회색 폴더 — 좁은 왼쪽 칸에서 전체 경로가 잘려 같은 종류의 파일이 구분되지 않았다(ui_audit 24).
-            const EditorTreeNodeScope kindNode = EditorWidgets::drawTreeNode( { EditorTreeNodeShape::Node, header.c_str(), EditorTreeNodeFlags::DefaultOpen | EditorTreeNodeFlags::SpanAvailWidth | EditorTreeNodeFlags::NoPushOnOpen } );
+            const ScopedEditorTreeNode kindNode = EditorWidgets::drawTreeNode( { EditorTreeNodeKind::Node, header.c_str(), EditorTreeNodeFlags::DefaultOpen | EditorTreeNodeFlags::SpanAvailWidth | EditorTreeNodeFlags::NoPushOnOpen } );
             if ( kindNode.isOpen() == false )
                 continue;
             // 팩의 모든 카탈로그 파일이라 길이가 묶이지 않는다. 종류마다 보이는 줄만 그린다.
@@ -152,7 +148,7 @@ namespace sw::editor
     {
         const CatalogFileRow&                    file      = _fileList.getRows()[rowIndex];
         const bool                               bSelected = file._assetID == getLoadedAssetPath();
-        const string_view                        fileName  = PathText::getFileNamePart( file._assetID );
+        const string_view                        fileName  = PathUtil::getFileNamePart( file._assetID );
         StringBuilder<constant::buffer::kMax512> label;
         label.appendFormat( "%###%#", fileName, file._assetID );
         if ( EditorWidgets::drawSelectable( { label.c_str(), bSelected } ) && bSelected == false )
@@ -163,7 +159,7 @@ namespace sw::editor
                 requestOpenDocument( file._assetID ); // 콘텐츠 브라우저와 같은 길 — 다음 그리기의 `updateFocusedDocument` 가 연다
         }
         if ( bFirstFile )
-            EditorAutomationMarks::record( "catalog.file.first" ); // 표식은 마지막 항목을 가리킨다 — 회색 폴더 글보다 먼저
+            EditorAutomationTags::record( "catalog.file.first" ); // 표식은 마지막 항목을 가리킨다 — 회색 폴더 글보다 먼저
         EditorWidgets::drawTooltip( file._assetID.c_str() );
         const string_view folder = string_view( file._assetID ).substr( 0, file._assetID.size() - fileName.size() );
         if ( folder.empty() == false )
@@ -212,9 +208,9 @@ namespace sw::editor
         // 이번 저장 전 글이 없으면(방금 연 파일) 되쓸 것이 없다 — 같은 글을 되쓰는 단추를 보이지 않는다.
         if ( _session.canRestorePrevious() == false )
             return;
-        if ( EditorWidgets::drawInlineButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdText", "RestorePreviousFile" ) } ) )
+        if ( EditorWidgets::drawInlineButton( { EditorButtonKind::SmallText, SW_LOCKEY( "EdText", "RestorePreviousFile" ) } ) )
             restorePreviousFile();
-        EditorAutomationMarks::record( "catalog.restore" );
+        EditorAutomationTags::record( "catalog.restore" );
     }
 
     bool CatalogPanel::canAcceptDocumentPath( string_view assetPath ) const
@@ -228,25 +224,6 @@ namespace sw::editor
         if ( result != ToolAssetLoadResult::Malformed )
             _tableEditor.reset();
         return result;
-    }
-
-    void CatalogPanel::validateSavedFile()
-    {
-        _session.clearValidation();
-        const string&       kindLabel = _session.getKindLabel();
-        const AssetTypeDef* pKind     = kindLabel.empty() ? nullptr : AssetTypeRegistry::findType( kindLabel );
-        if ( pKind == nullptr )
-        {
-            _session.setStatus( SW_LOCKEY( "EdStatus", "CatalogKindNotRegistered" ) );
-            return;
-        }
-        vector<string> listWarning;
-        const bool     bLoaded = CatalogValidation::validate( *pKind, getLoadedAssetPath(), listWarning );
-        _session.onValidated( bLoaded, std::move( listWarning ) );
-        if ( _session.getValidationState() == CatalogFileSession::ValidationState::Passed )
-            SW_LOG_INFO_ID( "Catalog.ValidationPassed", "Catalog validation passed (%#)", kindLabel.c_str() );
-        else
-            SW_LOG_INFO_ID( "CatalogPanel.CatalogValidationFailedWarnings", "Catalog validation failed (%#): %# warnings", kindLabel.c_str(), _session.getWarnings().size() );
     }
 
     void CatalogPanel::restorePreviousFile()

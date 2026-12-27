@@ -48,10 +48,7 @@ namespace sw
         /** @brief 모양이 같은지 봅니다(위치 · 간격은 @p tolerance 안에서). 다르면 다른 볼륨의 베이크입니다. */
         bool matches( const LightProbeGridLayout& other, float32 tolerance ) const;
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief `.probes` 하나의 내용입니다. 파일 머리말을 참고하세요. */
     struct SW_API LightProbeGrid
     {
@@ -61,7 +58,7 @@ namespace sw
             { kExtension, AssetSuffixRole::Plain },
         };
         /** @brief 이 에셋 종류입니다(등록은 `LightProbeGrid.cpp` 의 `SW_ASSET_TYPE`). */
-        static constexpr AssetTypeDef kAssetType{ "LightProbeGrid", kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} };
+        static constexpr AssetTypeDesc kAssetType{ "LightProbeGrid", kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} };
 
         LightProbeGridLayout _layout{};
         vector<SH9Color>     _listProbe; ///< 프로브마다 하나, 번호 순서(`LightProbeGridLayout::computeProbeIndex`)

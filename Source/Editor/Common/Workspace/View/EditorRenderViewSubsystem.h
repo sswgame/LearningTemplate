@@ -111,16 +111,27 @@ namespace sw::editor
         uint32                _id{ 0 };
     };
 
+    /** @brief 결과를 기다리는 스크린샷 요청 하나입니다. */
+    struct EditorPendingScreenshot
+    {
+        uint32 _ticket{ 0 }; ///< `ScreenshotRequestQueueSubsystem::requestScreenshot` 의 표
+        string _path{};      ///< 그 요청의 파일 경로(알림이 보인다)
+    };
+
+    /** @brief 스크린샷 명령(`EditorScreenshotCommands`)이 프레임 사이에 기억하는 값입니다. */
+    struct EditorScreenshotState
+    {
+        EditorViewKind                  _focusedView{ EditorViewKind::Game }; ///< 마지막으로 포커스를 받은 뷰
+        vector<EditorPendingScreenshot> _listPending{};                       ///< 결과를 기다리는 요청(요청 순서). 결과 전에 단축키를 다시 눌러도 앞 요청의 알림을 잃지 않는다
+    };
+
     /** @brief 게임 스레드가 넘기는 뷰 · 미리보기 타깃 값 묶음입니다(게임 → UI). */
     struct EditorTargetSnapshot
     {
         EnumArray<EditorViewKind, EditorViewTargetState> _arrView{};
         vector<EditorPreviewTargetState>                 _listPreview{};
     };
-} // namespace sw::editor
 
-namespace sw::editor
-{
     /**
      * @brief 툴 창(미리보기 씬)이 가지는 뷰 렌더 타깃 하나입니다. id 로 찾습니다(`EditorRenderViewSubsystem::allocatePreviewTarget`).
      * @details 호스트에는 `FrameViewports::_arrPreviewView` 로 간다 — 보인 프레임(`submitPreviewView` 가 UI 프레임 값 묶음에 적은 눈)에만 간다.
@@ -183,10 +194,7 @@ namespace sw::editor
         /** @brief 게임 뷰 또는 게임 입력 면이 포커스였으면 true 입니다. */
         bool isGameInputFocused() const { return _bGameViewFocused == SW_TRUE || _bGameInputSurfaceFocused == SW_TRUE; }
     };
-} // namespace sw::editor
 
-namespace sw::editor
-{
     /**
      * @class EditorRenderViewSubsystem
      * @brief 뷰 렌더 타깃 · RHI 디바이스 · ImGui 렌더러 백엔드 · 게임 뷰 입력 상태입니다(`editor::getSubsystem<EditorRenderViewSubsystem>()`).
@@ -194,7 +202,7 @@ namespace sw::editor
     class SW_EDITOR_API EditorRenderViewSubsystem final : public EditorSubsystem
     {
     public:
-        SW_SUBSYSTEM_NAME( "EditorRenderViewSubsystem" );
+        SW_SUBSYSTEM_NAME( "EditorRenderViewSubsystem", MemoryTag::Editor );
         void resetToFreshEditor() override;
         /** @brief 남은 뷰 렌더 타깃을 놓고 디바이스 · 백엔드를 잊습니다. */
         void shutdownSubsystem() override;
@@ -257,6 +265,9 @@ namespace sw::editor
         void publishUIFrame( uint32 uiRedrawReasons );
         /** @brief 게임 스레드 쪽 — 마지막으로 넘긴 UI 프레임 값 묶음의 사본입니다(값으로 돌려준다). */
         [[nodiscard]] EditorUIFrameOutput getPublishedUIFrame() const;
+
+        /** @brief 스크린샷 명령의 값입니다(UI 쪽). */
+        EditorScreenshotState& getScreenshotState() { return _screenshotState; }
 
         // ---- 렌더 타깃(게임 스레드가 소유한다) — UI 는 `getUITargetState` · `findUIPreviewTargetState` 의 값만 읽고, 바꾸려면 명령을 보낸다.
 
@@ -343,6 +354,7 @@ namespace sw::editor
         EditorTargetSnapshot _publishedTargets         SW_GUARDED_BY( _targetStatesMutex ){};   ///< 게임 스레드가 마지막으로 넘긴 타깃 값(`applyReadyAndPublishTargets`)
         EditorTargetSnapshot                           _gameTargets{};                          ///< 게임 스레드가 프레임마다 다시 채우는 작업 사본(`applyReadyAndPublishTargets`) — 미리보기 벡터의 저장 공간을 다시 쓴다
         EditorTargetSnapshot                           _uiTargets{};                            ///< 이번 UI 프레임이 읽는 타깃 값(UI 스레드만 — `clearViewDrawnMarks` 가 받는다)
+        EditorScreenshotState                          _screenshotState{};                      ///< 마지막으로 포커스를 받은 뷰와 기다리는 스크린샷(UI 스레드만)
         EditorUIFrameOutput                            _uiFrame{};                              ///< 이번 UI 프레임이 쓰는 값 묶음(UI 스레드만)
         mutable mutex                                  _publishedMutex{};                       ///< 넘긴 묶음을 지킨다 — UI 스레드가 넘기고 게임 스레드가 읽는다
         EditorUIFrameOutput _publishedFrame            SW_GUARDED_BY( _publishedMutex ){};      ///< 마지막으로 넘긴 UI 프레임 값 묶음(`publishUIFrame`)

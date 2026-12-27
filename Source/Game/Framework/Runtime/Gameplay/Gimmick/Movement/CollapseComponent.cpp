@@ -12,7 +12,7 @@
 #include "Engine/World/Physics/Component/RigidBodyComponent.h"
 
 #include "Game/Framework/Runtime/Gameplay/Gimmick/GimmickUtil.h"
-#include "Game/Framework/Runtime/Gameplay/Match/TagProximity.h"
+#include "Game/Framework/Runtime/Gameplay/Match/TagProximityUtil.h"
 
 namespace sw
 {
@@ -72,7 +72,7 @@ namespace sw
     {
         if ( _minSupports <= 0 )
             return false;
-        TagProximity::collectWithin( manager, _supportTags, getOwner(), _radius, _listFound );
+        TagProximityUtil::collectWithin( manager, _supportTags, getOwner(), _radius, _listFound );
         int32 standing = 0;
         for ( const GameObject* const pSupport : _listFound )
         {
@@ -90,8 +90,8 @@ namespace sw
             return false;
         const float3 origin    = pScene->getWorldPosition();
         float3       direction = _direction;
-        direction              = direction.normalize();
-        TagProximity::collectWithin( manager, _runnerTags, getOwner(), _radius, _listFound );
+        direction              = direction.normalized();
+        TagProximityUtil::collectWithin( manager, _runnerTags, getOwner(), _radius, _listFound );
         for ( const GameObject* const pRunner : _listFound )
         {
             if ( ( pRunner->getPrimarySceneComponent()->getWorldPosition() - origin ).dot( direction ) >= _startDistance )
@@ -110,9 +110,9 @@ namespace sw
             return;
         const float3 origin    = pScene->getWorldPosition();
         float3       direction = _direction;
-        direction              = direction.normalize();
+        direction              = direction.normalized();
 
-        TagProximity::collectWithin( manager, _runnerTags, getOwner(), _radius, _listFound );
+        TagProximityUtil::collectWithin( manager, _runnerTags, getOwner(), _radius, _listFound );
         optional<float32> nearestLead;
         for ( const GameObject* const pRunner : _listFound )
         {
@@ -149,7 +149,7 @@ namespace sw
 
     uint32 CollapseComponent::dropPieces( GameObjectManager& manager, const float3& origin, const float3& direction )
     {
-        TagProximity::collectWithin( manager, _pieceTags, getOwner(), _radius, _listFound );
+        TagProximityUtil::collectWithin( manager, _pieceTags, getOwner(), _radius, _listFound );
         uint32 standing = 0;
         for ( GameObject* const pPiece : _listFound )
         {

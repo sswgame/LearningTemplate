@@ -34,7 +34,7 @@ namespace sw::editor
             static constexpr float32 kMarkHalfSize = 4.0f;
 
             /** @brief 손잡이 축(0 X · 1 Y · 2 Z)의 색입니다. */
-            static ImU32 axisColor( uint32 axis )
+            static ImU32 getAxisColor( uint32 axis )
             {
                 switch ( axis )
                 {
@@ -122,13 +122,13 @@ namespace sw::editor
             /** @brief 손잡이를 그립니다(이동은 화살표, 회전은 고리). */
             static void drawHandle( const EditorViewportVisualizerArgs& args, const MeshModifierHandle& handle, bool bHighlight )
             {
-                const ImU32 color = bHighlight ? EditorColorUtil::toImU32( SW_THEME_COLOR( "Viewport", "ModifierHover" ) ) : axisColor( handle._axis );
+                const ImU32 color = bHighlight ? EditorColorUtil::toImU32( SW_THEME_COLOR( "Viewport", "ModifierHover" ) ) : getAxisColor( handle._axis );
                 if ( handle._kind == MeshModifierHandleKind::GizmoRotate )
                 {
                     // 고리 평면의 두 방향을 법선에서 만든다
                     const float3 helper = MathUtil::abs( handle._direction._y ) < 0.9f ? float3{ 0.0f, 1.0f, 0.0f } : float3{ 1.0f, 0.0f, 0.0f };
-                    const float3 axisU  = handle._direction.cross( helper ).normalize();
-                    const float3 axisV  = handle._direction.cross( axisU ).normalize();
+                    const float3 axisU  = handle._direction.cross( helper ).normalized();
+                    const float3 axisV  = handle._direction.cross( axisU ).normalized();
                     drawCircle( args, handle._origin, axisU, axisV, handle._radius, color, bHighlight ? 2.5f : 1.5f );
                     return;
                 }
@@ -141,7 +141,7 @@ namespace sw::editor
              */
             static void recordMarks( const EditorViewportVisualizerArgs& args, const vector<MeshModifierHandle>& listHandle )
             {
-                if ( EditorAutomationMarks::isEnabled() == false )
+                if ( EditorAutomationTags::isEnabled() == false )
                     return;
                 for ( const MeshModifierHandle& handle : listHandle )
                 {
@@ -150,8 +150,8 @@ namespace sw::editor
                         continue;
                     if ( EditorViewportProjectionUtil::projectPoint( *args._pViewProj, handle._origin + handle._direction * 0.9f, args._canvasPosition, args._canvasSize, screen ) == false )
                         continue;
-                    EditorAutomationMarks::recordRectFormat( float2{ screen.x - kMarkHalfSize, screen.y - kMarkHalfSize }, float2{ screen.x + kMarkHalfSize, screen.y + kMarkHalfSize },
-                                                             "meshmodifiers.handle.move.%#", handle._axis );
+                    EditorAutomationTags::recordRectFormat( float2{ screen.x - kMarkHalfSize, screen.y - kMarkHalfSize }, float2{ screen.x + kMarkHalfSize, screen.y + kMarkHalfSize },
+                                                            "meshmodifiers.handle.move.%#", handle._axis );
                 }
             }
 
@@ -175,7 +175,7 @@ namespace sw::editor
                             if ( indexY + 1 < state._countY )
                                 drawSegment( args, point, listWorld[static_cast<size_t>( index ) + static_cast<size_t>( state._countX )], lineColor, 1.0f );
                             if ( indexZ + 1 < state._countZ )
-                                drawSegment( args, point, listWorld[static_cast<size_t>( index + state._countX * state._countY )], lineColor, 1.0f );
+                                drawSegment( args, point, listWorld[static_cast<size_t>( index ) + MathUtil::multiplySize( state._countX, state._countY )], lineColor, 1.0f );
                             ImVec2 screen;
                             if ( EditorViewportProjectionUtil::projectPoint( *args._pViewProj, point, args._canvasPosition, args._canvasSize, screen ) == false )
                                 continue;
@@ -198,15 +198,16 @@ namespace sw::editor
             /** @brief 모으기 → 끄는 중의 명령 → 적용 → 집기 · 누름 명령 → 적용 → 범위 · 손잡이 · 제어점 그리기(`meshmodifiers.preview` 의 화면 도구). */
             static void process( const EditorViewportVisualizerArgs& args )
             {
-                const MeshModifierHandleViewState& state = MeshModifierHandleViewState::gather();
-                vector<MeshModifierHandleCommand>  listCommand; // 잡기 · 끄는 중에만 찬다(빈 벡터는 할당하지 않는다)
+                MeshModifierHandleViewState state;
+                MeshModifierHandleViewState::gather( state );
+                vector<MeshModifierHandleCommand> listCommand; // 잡기 · 끄는 중에만 찬다(빈 벡터는 할당하지 않는다)
 
                 const ImVec2 mouse        = ImGui::GetMousePos();
                 const bool   bMouseInside = mouse.x >= args._canvasPosition._x && mouse.y >= args._canvasPosition._y && mouse.x <= args._canvasPosition._x + args._canvasSize._x &&
-                                          mouse.y <= args._canvasPosition._y + args._canvasSize._y && ImGui::IsWindowHovered();
-                Ray        ray{};
-                const bool bHasRay   = state._bAvailable && EditorViewportProjectionUtil::makeMouseRay( args._pViewProj->inverse(), args._canvasPosition, args._canvasSize, ray );
-                const bool bDragging = MeshModifierHandleCommand::step( state, ImGui::IsMouseDown( ImGuiMouseButton_Left ), bHasRay ? &ray : nullptr, listCommand );
+                                            mouse.y <= args._canvasPosition._y + args._canvasSize._y && ImGui::IsWindowHovered();
+                Ray          ray{};
+                const bool   bHasRay   = state._bAvailable && EditorViewportProjectionUtil::makeMouseRay( args._pViewProj->inverse(), args._canvasPosition, args._canvasSize, ray );
+                const bool   bDragging = MeshModifierHandleCommand::step( state, ImGui::IsMouseDown( ImGuiMouseButton_Left ), bHasRay ? &ray : nullptr, listCommand );
                 if ( listCommand.empty() == false )
                     MeshModifierHandleCommand::apply( listCommand );
                 if ( state._bAvailable == false )

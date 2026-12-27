@@ -1,0 +1,68 @@
+<SourceStringTable culture="en">
+	<entries>
+		<entry key="EdKartTrack.AddPoint" source="Add point">
+			<origins>
+				<item>Source/Game/Framework/Kits/Genre/Casual/KartRacing/Editor/KartTrackPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdKartTrack.LapHeader" source="One lap">
+			<origins>
+				<item>Source/Game/Framework/Kits/Genre/Casual/KartRacing/Editor/KartTrackPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdKartTrack.Length" source="Length">
+			<origins>
+				<item>Source/Game/Framework/Kits/Genre/Casual/KartRacing/Editor/KartTrackPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdKartTrack.NoFileHint"
+		       source="Open a kart track file (*.karttracks.xml) with Open... to edit its tracks.">
+			<origins>
+				<item>Source/Game/Framework/Kits/Genre/Casual/KartRacing/Editor/KartTrackPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdKartTrack.PickMarkerHint"
+		       source="Click a row to place a marker; click a marker to select it and drag it to move.">
+			<origins>
+				<item>Source/Game/Framework/Kits/Genre/Casual/KartRacing/Editor/KartTrackPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdKartTrack.PickTrackHint" source="Pick a track on the left.">
+			<origins>
+				<item>Source/Game/Framework/Kits/Genre/Casual/KartRacing/Editor/KartTrackPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdKartTrack.Points" source="Control points">
+			<origins>
+				<item>Source/Game/Framework/Kits/Genre/Casual/KartRacing/Editor/KartTrackPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdKartTrack.RemoveMarker" source="Remove marker">
+			<origins>
+				<item>Source/Game/Framework/Kits/Genre/Casual/KartRacing/Editor/KartTrackPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdKartTrack.RemovePoint" source="Remove point">
+			<origins>
+				<item>Source/Game/Framework/Kits/Genre/Casual/KartRacing/Editor/KartTrackPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdKartTrack.SceneSplineHint"
+		       source="This track has no control points - it runs on the spline of the scene, so there is no centre line to edit here.">
+			<origins>
+				<item>Source/Game/Framework/Kits/Genre/Casual/KartRacing/Editor/KartTrackPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdKartTrack.VisualizerLabel" source="Kart track">
+			<origins>
+				<item>Source/Game/Framework/Kits/Genre/Casual/KartRacing/Editor/KartTrackPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdKartTrack.VisualizerTip"
+		       source="Draw the track selected in the Kart Track Editor over the scene (centre line, gates and control points)">
+			<origins>
+				<item>Source/Game/Framework/Kits/Genre/Casual/KartRacing/Editor/KartTrackPanel.cpp</item>
+			</origins>
+		</entry>
+	</entries>
+</SourceStringTable>

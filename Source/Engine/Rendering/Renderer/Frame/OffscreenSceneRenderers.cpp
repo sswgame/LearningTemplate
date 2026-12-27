@@ -46,7 +46,7 @@ namespace sw
         pFrameStream->clearRenderTargets( RHIRenderPassBeginInfo::color( outputTarget, RHIRenderPassLoadOp::Clear, clearColor ) );
         FrameRenderer* const pRenderer = getOrCreate( mainRenderer, pDevice, packet._sceneKey, pPipeline );
         const bool           bDrew     = pRenderer != nullptr && pRenderer->executePacket( pDevice, packet ); // 보기 모드는 패킷의 뷰 설정이 정한다
-        pFrameStream->prepareTextureForShaderRead( outputTarget );
+        pFrameStream->transitionTextureToShaderRead( outputTarget );
         return bDrew ? pRenderer : nullptr;
     }
 
@@ -111,11 +111,11 @@ namespace sw
         }
     }
 
-    void OffscreenSceneRenderers::discardViewTargets()
+    void OffscreenSceneRenderers::resetViewTargets()
     {
         for ( Entry& entry : _listEntry )
         {
-            entry._renderer->discardViewTargets();
+            entry._renderer->resetViewTargets();
         }
     }
 

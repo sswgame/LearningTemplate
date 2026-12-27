@@ -1,5 +1,6 @@
 #include "pch.h"
 
+#include "Core/String/fixed_string.h"
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
 
 #include "Game/Framework/Runtime/Gameplay/Appearance/AppearanceDatabase.h"
@@ -70,7 +71,7 @@ namespace
             for ( const AppearanceSectionDef& section : part._listSection )
             {
                 if ( section._name == hashed_string( pSection ) )
-                    return section._material.key();
+                    return section._material.getKey();
             }
             return hashed_string{};
         }
@@ -173,6 +174,7 @@ SW_TEST_CASE( AppearanceSectionsTest, UnreadablePropertiesFailToLoad )
 {
     ItemVisualCatalog catalog;
     ValidationContext context;
+    // 지는 읽기다 — 오류는 context 에 있고 아래가 그 글을 본다
     (void)test::ItemVisualTestCatalog::load( R"(<ItemVisualCatalog>
         <ItemVisual id="a"><Part name="Cap" kind="Sprite" sprite="cap.sprite.xml" socket="Head" deforms="true"/></ItemVisual>
         <ItemVisual id="b"><Part name="Plate" kind="Skinned" mesh="plate.mesh" deforms="false"/></ItemVisual>
@@ -208,7 +210,7 @@ SW_TEST_CASE( AppearanceSectionsTest, ElementAttributesComeFromTheirParams )
         </AppearanceRuleCatalog>)" ) );
         AppearanceRuleCatalog rules;
         ValidationContext     context;
-        (void)rules.load( document.getRoot( "AppearanceRuleCatalog" ), context, XMLSourceText{ "test", document.getSourceText() } );
+        (void)rules.load( document.getRoot( "AppearanceRuleCatalog" ), context, XMLSourceText{ "test", document.getSourceText() } ); // 오류는 모두 context 에 있다 — 아래가 그 글을 본다
         SW_EXPECT_EQUAL( ValidationContextTestAccess::countWithLogID( context, "XMLFields.UnknownField" ), uint32{ 2 } );
         // 동작 칸 오류는 그 원소의 줄(`Wrong` 규칙은 원문 11 번째 줄)을 `경로:줄:` 로 단다. 읽기가 원문을 버리면 `test:` 뿐이다.
         for ( const ValidationIssue& issue : context.getIssues() )
@@ -230,12 +232,13 @@ SW_TEST_CASE( AppearanceSectionsTest, ElementAttributesComeFromTheirParams )
         </Schema></CustomizationSchemaCatalog>)" ) );
         CustomizationSchemaCatalog schemas;
         ValidationContext          context;
-        (void)schemas.load( document.getRoot( "CustomizationSchemaCatalog" ), context, XMLSourceText{ "test", document.getSourceText() } );
+        (void)schemas.load( document.getRoot( "CustomizationSchemaCatalog" ), context, XMLSourceText{ "test", document.getSourceText() } ); // 오류는 모두 context 에 있다 — 아래가 그 글을 본다
         SW_EXPECT_EQUAL( ValidationContextTestAccess::countWithLogID( context, "XMLFields.UnknownField" ), uint32{ 2 } );
     }
     {
         ItemVisualCatalog catalog;
         ValidationContext context;
+        // 지는 읽기다 — 오류는 context 에 있고 아래가 그 글을 본다
         (void)test::ItemVisualTestCatalog::load( R"(<ItemVisualCatalog>
             <ItemVisual id="ok"><Part name="Gun" kind="SocketPrefab" prefab="gun.prefab" socket="Grip"/></ItemVisual>
             <ItemVisual id="part"><Part name="Gun" kind="SocketPrefab" prefab="gun.prefab" mesh="gun.mesh" socket="Grip"/></ItemVisual>

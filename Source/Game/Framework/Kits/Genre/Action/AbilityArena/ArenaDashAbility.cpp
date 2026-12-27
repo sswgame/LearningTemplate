@@ -39,7 +39,7 @@ namespace sw
             const bool               bTargetReachable = target.isValid() && pManager != nullptr;
             if ( bTargetReachable && damageEffect.isValid() )
             {
-                damageEffect.setSetByCallerMagnitude( "Damage", *damage );
+                damageEffect.setSetByCallerMagnitude( DamageExecution::kDamageName, *damage );
                 // 맞힌 자리 — 휘두른 쪽에서 대상 쪽으로. 이 일격으로 쓰러지면 치명 신호가 그 방향을 쓴다.
                 const GameObject*     pTargetObject = pManager->resolveGameObject( target );
                 const SceneComponent* pFrom         = pAbilitySystem->findOwnerScene();
@@ -49,7 +49,7 @@ namespace sw
                     HitInfo      hit;
                     const float3 offset = pTo->getWorldPosition() - pFrom->getWorldPosition();
                     hit._point          = pTo->getWorldPosition();
-                    hit._direction      = offset.getLengthSquared() > 1.0e-12f ? offset.normalize() : float3{};
+                    hit._direction      = offset.getLengthSquared() > 1.0e-12f ? offset.normalized() : float3{};
                     hit._damage         = *damage;
                     damageEffect.setHit( hit );
                 }
@@ -83,7 +83,7 @@ namespace sw
         {
             AbilityEffectSpec damageEffect = makeOutgoingSpec( getNameParameter( "damageEffect" ) );
             if ( damageEffect.isValid() )
-                damageEffect.setSetByCallerMagnitude( "Damage", pProjectile->_damage );
+                damageEffect.setSetByCallerMagnitude( DamageExecution::kDamageName, pProjectile->_damage );
             const hashed_string     extraEffectID = getNameParameter( "extraEffect" );
             const AbilityEffectSpec extraEffect   = extraEffectID.empty() ? AbilityEffectSpec{} : makeOutgoingSpec( extraEffectID );
             pGameMode->launchProjectile( *pAbilitySystem, pUnit->getFacing(), projectileID, damageEffect, extraEffect );

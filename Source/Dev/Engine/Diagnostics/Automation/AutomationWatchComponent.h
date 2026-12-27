@@ -58,10 +58,7 @@ namespace sw
             return true;
         }
     };
-} // namespace sw
 
-namespace sw
-{
     template <typename TComponent>
     const TComponent* AutomationWatchQuery::findTargetComponent( AutomationWatchValue& outValue ) const
     {

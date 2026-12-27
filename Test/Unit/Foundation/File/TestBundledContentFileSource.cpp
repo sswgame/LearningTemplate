@@ -6,19 +6,18 @@
  */
 #include "pch.h"
 
-#include "Core/Concurrency/atomic.h"
+#include "Core/Base/atomic.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/File/FileUtil.h"
 #include "Core/File/PlatformFileUtil.h"
 #include "Core/String/StringBuilder.h"
+#include "Core/Concurrency/thread.h"
 
 #include "Foundation/File/AsyncFileIOSubsystem.h"
 #include "Foundation/File/BundledContentFileSource.h"
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Foundation/File/RootedTestPath.h"
-
-#include <thread>
 
 SW_TEST_FILE_BEGIN( TestBundledContentFileSource )
 
@@ -40,7 +39,7 @@ namespace
             uint64 _size;
         };
 
-        std::thread::id           _callerThread{};       ///< 이 스레드에서 연 횟수를 센다(비동기 읽기가 부른 스레드를 막는지)
+        thread::id           _callerThread{};       ///< 이 스레드에서 연 횟수를 센다(비동기 읽기가 부른 스레드를 막는지)
         mutable sw::atomic<int32> _callerOpenCount{ 0 }; ///< `_callerThread` 에서 부른 `open` 수
 
         explicit FakeBundledReader( const utf8* pScratchName )
@@ -50,7 +49,7 @@ namespace
         }
 
         /** @brief @p listFile 을 (이름, 내용) 순서로 이어 묶음 파일을 씁니다. */
-        bool write( const vector<std::pair<string, string>>& listFile )
+        bool write( const vector<pair<string, string>>& listFile )
         {
             vector<uint8> bytes{ 'A', 'P', 'K', '!' }; // 묶음 머리 — 첫 파일도 0 에서 시작하지 않는다
             for ( const auto& [name, content] : listFile )
@@ -64,7 +63,7 @@ namespace
 
         AsyncFileHandle open( string_view bundledName ) const override
         {
-            if ( std::this_thread::get_id() == _callerThread )
+            if ( ThreadUtil::getCurrentThreadID() == _callerThread )
                 _callerOpenCount.fetch_add( 1 );
             for ( const Entry& entry : _listEntry )
             {
@@ -110,7 +109,7 @@ SW_TEST_CASE( BundledContentFileSourceTest, MapsOnlyPathsUnderTheMountRoot )
     SW_REQUIRE_TRUE( BundledContentFileSource::tryMapToBundledName( "C:\\Game\\Packs\\sub\\a.pack", "C:/Game/Packs/", "Packs", name ) );
     SW_EXPECT_TRUE( name == "Packs/sub/a.pack" );
     SW_EXPECT_FALSE( BundledContentFileSource::tryMapToBundledName( "/data/app/files/PacksOld/a.pack", "/data/app/files/Packs", "Packs", name ) );
-    SW_EXPECT_FALSE( BundledContentFileSource::tryMapToBundledName( "/data/app/files/Saved/log.txt", "/data/app/files/Packs", "Packs", name ) );
+    SW_EXPECT_FALSE( BundledContentFileSource::tryMapToBundledName( "/data/app/files/log.txt", "/data/app/files/Packs", "Packs", name ) );
     SW_EXPECT_FALSE( BundledContentFileSource::tryMapToBundledName( "/data/app/files/packs/a.pack", "/data/app/files/Packs", "Packs", name ) ); // 묶음 이름은 대소문자를 가린다
 }
 
@@ -129,7 +128,7 @@ SW_TEST_CASE( BundledContentFileSourceTest, ListsAndReadsBundledFiles )
     SW_EXPECT_TRUE( source.isFolder( makeRootedPath( "app/Packs" ) ) );
     SW_EXPECT_TRUE( source.isFolder( makeRootedPath( "app/Packs/sub" ) ) );
     SW_EXPECT_FALSE( source.isFolder( makeRootedPath( "app/Packs/none" ) ) );
-    SW_EXPECT_FALSE( source.isFolder( makeRootedPath( "app/Saved" ) ) );
+    SW_EXPECT_FALSE( source.isFolder( makeRootedPath( "app/Logs" ) ) );
     SW_EXPECT_TRUE( source.isFile( makeRootedPath( "app/Packs/engine.pack" ) ) );
     SW_EXPECT_FALSE( source.isFile( makeRootedPath( "app/Packs" ) ) );
     SW_EXPECT_FALSE( source.isFile( makeRootedPath( "app/Other/a.txt" ) ) ); // 걸린 폴더 밖은 묶음에 있어도 보이지 않는다
@@ -151,9 +150,8 @@ SW_TEST_CASE( BundledContentFileSourceTest, ListsAndReadsBundledFiles )
     vector<uint8> bytes;
     SW_REQUIRE_TRUE( source.readFile( makeRootedPath( "app/Packs/engine.pack" ), ByteRange::whole(), bytes ) );
     SW_EXPECT_TRUE( bytes == toBytes( "0123456789" ) );
-    string text;
-    SW_REQUIRE_TRUE( source.readTextFile( makeRootedPath( "app/Packs/game.pack" ), text ) );
-    SW_EXPECT_TRUE( text == "game" ); // BOM 을 뗀다
+    SW_REQUIRE_TRUE( source.readFile( makeRootedPath( "app/Packs/game.pack" ), ByteRange::whole(), bytes ) );
+    SW_EXPECT_TRUE( bytes == toBytes( "\xEF\xBB\xBFgame" ) ); // 바이트 그대로 준다. BOM 은 글로 읽는 쪽(`AssetIO::readTextAsset`)이 뗀다
 }
 
 /** @brief [BundledContentFileSourceTest] 묶음 안 구간 파일도 비동기 읽기가 파일 기준 위치 · 구간 끝으로 끝납니다(두 백엔드). */
@@ -216,7 +214,7 @@ SW_TEST_CASE( BundledContentFileSourceTest, AsyncReadOpensOffTheCallingThread )
     AsyncFileIODesc                settings;
     settings._backendKind = AsyncIOBackendKind::ThreadPool;
     SW_REQUIRE_TRUE( io.initialize( settings ) );
-    reader._callerThread = std::this_thread::get_id();
+    reader._callerThread = ThreadUtil::getCurrentThreadID();
     AsyncReadHandle read = source.readAsync( io, makeRootedPath( "app/Packs/first.pack" ), ByteRange::whole(), Priority::Normal, {} );
     read.wait();
     SW_EXPECT_TRUE( read.getStatus() == AsyncIOStatus::Succeeded );
@@ -224,8 +222,8 @@ SW_TEST_CASE( BundledContentFileSourceTest, AsyncReadOpensOffTheCallingThread )
     io.shutdown();
 }
 
-/** @brief [ContentFileSourceTest] 묶음 소스의 구간 읽기가 통째 읽기의 같은 자리와 같다. 구간은 묶음 파일 안 위치가 아닌 파일 기준이다(밉 범위 읽기, MR-1). */
-SW_TEST_CASE( ContentFileSourceTest, RangeMatchesWholeBundledRead )
+/** @brief [BundledContentFileSourceTest] 묶음 소스의 구간 읽기가 통째 읽기의 같은 자리와 같다. 구간은 묶음 파일 안 위치가 아닌 파일 기준이다(밉 범위 읽기, MR-1). */
+SW_TEST_CASE( BundledContentFileSourceTest, RangeMatchesWholeBundledRead )
 {
     FakeBundledReader reader( "ContentFileSourceTest.range.bundle" );
     SW_REQUIRE_TRUE( reader.write( {

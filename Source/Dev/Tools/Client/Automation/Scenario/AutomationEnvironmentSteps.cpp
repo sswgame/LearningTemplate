@@ -37,16 +37,23 @@ namespace sw
                 if ( read.has_value() == false )
                     return unexpected( read.error() );
                 // 인자에는 비밀이 들 수 있다 — 명령 이름(0 번)만 남기고 줄 사본과 낱말을 지운다.
-                vector<string> listToken   = StringUtil::splitQuotedTokens( read->_line );
-                const bool     bEmpty      = listToken.empty();
-                const string   commandName = bEmpty ? string{} : listToken[0];
+                vector<string> listToken     = StringUtil::splitQuotedTokens( read->_line );
+                const bool     bEmpty        = listToken.empty();
+                const string   commandName   = bEmpty ? string{} : listToken[0];
+                const size_t   argumentCount = bEmpty ? 0 : listToken.size() - 1;
+                // `{gv_…}` 는 펼친 값에 따라 낱말 수가 달라질 수 있고, 실패를 기대하는 줄은 일부러 틀린 개수를 넣는다.
+                const bool bCountChecked = read->_expect != AutomationDevCommandResult::Failed && read->_line.find( "{gv_" ) == string::npos;
                 StringUtil::wipeSecret( listToken );
                 StringUtil::wipeSecret( read->_line );
                 if ( bEmpty )
                     return unexpected( Error{ ErrorKind::InvalidArgument, "line is empty" } );
                 // 단계 종류 검사와 같은 때(시작 조건이 참인 프레임)라 게임과 에디터 모듈의 명령이 이미 등록되어 있다.
-                if ( engine::getSubsystem<DevCommandRegistrySubsystem>().findCommand( commandName ) == nullptr )
+                const DevCommandRegistration* pCommand = engine::getSubsystem<DevCommandRegistrySubsystem>().findCommand( commandName );
+                if ( pCommand == nullptr )
                     return unexpected( Error{ ErrorKind::NotFound, "unknown dev command", commandName } );
+                // 컴포넌트 명령에서 오브젝트 이름을 빼먹은 줄이 실행에서야 졌다 - 사용법 글의 개수는 실행과 같은 판정이다.
+                if ( bCountChecked && pCommand->_argumentCounts.hasCount( argumentCount ) == false )
+                    return unexpected( Error{ ErrorKind::InvalidArgument, "dev command argument count does not match its usage", pCommand->_pUsage } );
                 return {};
             }
 
@@ -85,7 +92,8 @@ namespace sw
             /** @brief 창을 최소화하거나(@p bMinimized) 되돌립니다. 최소화 중에도 시나리오 프레임은 돈다(자동화 실행의 페이싱이 최소화보다 앞선다 — `FramePacer`). */
             static bool setMinimized( IAutomationStepContext& runner, const AutomationStep& step, bool bMinimized )
             {
-                GenericWindow* pWindow = MainWindowSubsystem::findMainWindow();
+                const MainWindowSubsystem* const pWindowHost = engine::findSubsystem<MainWindowSubsystem>();
+                GenericWindow*                   pWindow     = pWindowHost != nullptr ? pWindowHost->findWindow() : nullptr;
                 if ( pWindow != nullptr && pWindow->canMinimize() == false )
                 {
                     runner.endScenarioFormat( AutomationStepEnd::Skip, "%#: this desktop cannot minimize windows (no window manager)", step.describe() );
@@ -103,14 +111,14 @@ namespace sw
             {
                 const AutomationResizeWindowParams params      = step.readValidatedProperties<AutomationResizeWindowParams>();
                 MainWindowSubsystem*               pWindowHost = engine::findSubsystem<MainWindowSubsystem>();
-                GenericWindow*                     pWindow     = pWindowHost != nullptr ? pWindowHost->getWindow() : nullptr;
+                GenericWindow*                     pWindow     = pWindowHost != nullptr ? pWindowHost->findWindow() : nullptr;
                 if ( pWindow == nullptr || pWindow->setDisplayMode( WindowDisplayMode::Windowed, params._width, params._height ) == false )
                 {
                     runner.recordFailure( step, "this platform could not resize the window" );
                     return true;
                 }
                 // 창의 최소 크기보다 작게 요청했으면 창은 최소 크기에서 멈춘다 — 그 크기를 기다린다.
-                pWindowHost->setPendingClientSize( std::max( params._width, pWindow->getMinimumClientWidth() ), std::max( params._height, pWindow->getMinimumClientHeight() ) );
+                pWindowHost->setPendingClientSize( MathUtil::max( params._width, pWindow->getMinimumClientWidth() ), MathUtil::max( params._height, pWindow->getMinimumClientHeight() ) );
                 return true;
             }
         };
@@ -167,9 +175,9 @@ namespace sw
         return pWindowHost == nullptr || pWindowHost->consumePendingClientSize(); // 창 주인이 없으면 요청도 없다
     }
 
-    SW_AUTOMATION_STEP( devCommand, "DevCommand", &AutomationEnvironmentStepsInternal::runDevCommand, &AutomationEnvironmentStepsInternal::validateDevCommand,
+    SW_AUTOMATION_STEP( devCommand, "DevCommand", &AutomationEnvironmentStepsInternal::runDevCommand, AutomationStepSchema::of<AutomationDevCommandParams>( &AutomationEnvironmentStepsInternal::validateDevCommand ),
                         AutomationStepDesc{}.withReference( AutomationStepReference::DevCommandLine ), Simulation );
-    SW_AUTOMATION_STEP( resizeWindow, "ResizeWindow", &AutomationEnvironmentStepsInternal::runResize, &AutomationStep::validateProperties<AutomationResizeWindowParams>, AutomationStepDesc{}, Simulation );
-    SW_AUTOMATION_STEP( minimizeWindow, "MinimizeWindow", &AutomationEnvironmentStepsInternal::runMinimize, &AutomationStep::validateProperties<AutomationNoParams>, AutomationStepDesc{}, Simulation );
-    SW_AUTOMATION_STEP( restoreWindow, "RestoreWindow", &AutomationEnvironmentStepsInternal::runRestore, &AutomationStep::validateProperties<AutomationNoParams>, AutomationStepDesc{}, Simulation );
+    SW_AUTOMATION_STEP( resizeWindow, "ResizeWindow", &AutomationEnvironmentStepsInternal::runResize, AutomationStepSchema::of<AutomationResizeWindowParams>(), AutomationStepDesc{}, Simulation );
+    SW_AUTOMATION_STEP( minimizeWindow, "MinimizeWindow", &AutomationEnvironmentStepsInternal::runMinimize, AutomationStepSchema::of<AutomationNoParams>(), AutomationStepDesc{}, Simulation );
+    SW_AUTOMATION_STEP( restoreWindow, "RestoreWindow", &AutomationEnvironmentStepsInternal::runRestore, AutomationStepSchema::of<AutomationNoParams>(), AutomationStepDesc{}, Simulation );
 } // namespace sw

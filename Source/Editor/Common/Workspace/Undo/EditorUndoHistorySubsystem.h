@@ -38,7 +38,7 @@ namespace sw::editor
      * @class EditorUndoHistorySubsystem
      * @brief 메인 `CommandStack`(씬 문서의 스택 — `EditorWorkspaceSubsystem::getSceneDocument`)을 인스턴스 사이에 잇고, History 창의 스냅샷을 짓습니다.
      * @details 기록은 데이터라(`UndoStep`) 호스트의 맡김 칸(`IModuleStateTable`)에 바이트로 맡긴다. 맡길 때의 씬 세대와 다르면 되찾지 않는다 — 다른 씬의
-     *          오브젝트 id 를 가리키는 기록이다. 씬이 바뀌면(`SceneSubsystem::onSceneObjectsInvalidated`) 비운다.
+     *          오브젝트 id 를 가리키는 기록이다. 씬이 바뀌면(`SceneSubsystem::onGameObjectsInvalidated`) 비운다.
      */
     class SW_EDITOR_API EditorUndoHistorySubsystem final : public EditorSubsystem
     {
@@ -56,7 +56,7 @@ namespace sw::editor
          */
         [[nodiscard]] static UndoBufferLimit makeConfiguredLimit( const EditorToolDefaults& defaults );
 
-        SW_SUBSYSTEM_NAME( "EditorUndoHistorySubsystem" );
+        SW_SUBSYSTEM_NAME( "EditorUndoHistorySubsystem", MemoryTag::Editor );
         void                    resetToFreshEditor() override { _stack.clear(); }
         span<const utf8* const> getSubsystemDependencies() const override;
         SubsystemInitResult     initializeSubsystem() override;
@@ -65,7 +65,7 @@ namespace sw::editor
         /** @brief 메인 스택입니다. */
         CommandStack& getStack() { return _stack; }
 
-        /** @brief 게임 쪽: 포커스 창의 스택(`getFocusedCommandStack`) 값을 스냅샷으로 짓습니다. 모든 게임 단계 뒤(`EditorGameStepOrder::kUndoHistory`)와 UI 프레임 직전(`ImGuiEditor::prepareFrameState`)에 돈다. */
+        /** @brief 게임 쪽: 포커스 창의 스택(`EditorFocusUtil::getFocusedCommandStack`) 값을 스냅샷으로 짓습니다. 모든 게임 단계 뒤(`EditorGameStepOrder::kUndoHistory`)와 UI 프레임 직전(`ImGuiEditor::prepareFrameState`)에 돈다. */
         void publishSnapshot();
         /** @brief UI 쪽: 마지막으로 지은 스냅샷입니다. History 창은 스택 대신 이것을 읽는다. */
         const EditorUndoHistorySnapshot& getSnapshot() const { return _snapshot; }

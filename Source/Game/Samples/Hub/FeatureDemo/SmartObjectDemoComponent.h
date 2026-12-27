@@ -2,7 +2,7 @@
  * @file SmartObjectDemoComponent.h
  * @brief 스마트 오브젝트의 시연입니다 — NPC 의 하루 일정(`ScheduleSimulation`)이 씬의 벤치(`SmartObjectComponent`) 슬롯을 시간 창으로 예약하고, 활동을 시작할 때 점유하고 끝낼 때 비웁니다.
  * @details 플레이어는 같은 슬롯을 같은 함수로 차지한다(개발 명령 `smartobject.claim`). NPC 의 몸은 일정 NPC id 와 이름이 같은 씬 오브젝트이고, 시각은 개발 명령 `schedule.advance` 로만 흐른다(결정적).
- *          시나리오: `dev/automation/testbed/smart_object.scenario.xml`(무대 maps/smart_object).
+ *          시나리오: `dev/game/automation/gameplay/smart_object.scenario.xml`(무대 maps/gameplay/smart_object).
  */
 #pragma once
 #include "Core/Base/TypeAliases.h"
@@ -16,7 +16,7 @@
 #include "Game/Framework/Runtime/Base/GameMode/GameModeComponent.h"
 #include "Game/Framework/Runtime/Character/AI/Schedule/ScheduleCatalog.h"
 #include "Game/Framework/Runtime/Character/AI/Schedule/ScheduleSimulation.h"
-#include "Game/Framework/Runtime/Gameplay/Interaction/SmartObjectScheduleLocator.h"
+#include "Game/Framework/Runtime/Gameplay/Interaction/SmartObjectScheduleSlotProvider.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 
@@ -24,7 +24,7 @@ namespace sw
 {
     /**
      * @class SmartObjectDemoComponent
-     * @brief 일정 시스템과 스마트 오브젝트 예약 어댑터(`SmartObjectScheduleLocator`)를 들고, 일정 이벤트를 슬롯 점유 · 비우기로 잇습니다.
+     * @brief 일정 시스템과 스마트 오브젝트 예약 어댑터(`SmartObjectScheduleSlotProvider`)를 들고, 일정 이벤트를 슬롯 점유 · 비우기로 잇습니다.
      */
     REFLECT( Category = "FeatureDemo", DisplayName = "Smart Object Demo", Tooltip = "Daily schedule whose UseObject blocks reserve and claim smart object slots of the scene" )
     class SmartObjectDemoComponent : public GameModeComponent
@@ -75,7 +75,7 @@ namespace sw
         BoundAssetRef<ScheduleCatalog> _pCatalog; ///< 일정이 빌려 쓴다
         // 아래 셋은 상태 바이트에 싣지 않는다. 읽기 본문(`serializeGameState`)이 실린 시각으로 일정을 건너뛰고 점유를 다시 찾는다.
         PROPERTY( Transient )
-        unique_ptr<SmartObjectScheduleLocator> _pLocator; ///< 활성 씬을 빌려 `startGame` 이 만든다. 일정이 빌려 쓴다(`_schedule` 앞에 선언 — 뒤에 사라진다)
+        unique_ptr<SmartObjectScheduleSlotProvider> _pLocator; ///< 활성 씬을 빌려 `startGame` 이 만든다. 일정이 빌려 쓴다(`_schedule` 앞에 선언 — 뒤에 사라진다)
         PROPERTY( Transient )
         ScheduleSimulation _schedule;
         PROPERTY( Transient )

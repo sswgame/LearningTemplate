@@ -85,10 +85,7 @@ namespace sw
         PROPERTY( RuntimeState )
         AnimationGraphPlayerState _playback;
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class SkeletalBlendSpaceState
      * @brief 그래프의 블렌드 스페이스 상태(노드의 "blend_space") 하나를 재생할 것으로 냅니다. 애니메이터가 노드마다 하나 가지고 상태 기계에 넘깁니다.
@@ -153,10 +150,7 @@ namespace sw
         optional<int32>                    _maxLODGrade; ///< 모든 표본을 섞는 가장 높은 LOD 등급(비면 항상)
         AnimationLODFade                   _lodFade;     ///< 섞는 가지의 LOD 가중치(0 이면 가장 무거운 표본 하나)
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class SkeletalAnimatorClipSource
      * @brief 상태 기계(`AnimationGraphPlayer`)가 상태 이름을 재생 항목으로 해석할 때 애니메이터의 블렌드 스페이스 상태 · 포즈 노드 · 클립을 그 이름으로 맞춰 줍니다.
@@ -179,10 +173,7 @@ namespace sw
         const vector<unique_ptr<SkeletalBlendSpaceState>>* _pListBlendSpace;
         const AnimationPoseNodeSet*                        _pPoseNodes;
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @struct AnimationLinkedLayerBinding
      * @brief 그래프의 연결 레이어 슬롯(`<layer slot>`) 하나를 그래프 파일로 채우는 줄입니다. 언리얼 Linked Anim Layers 의 Link Anim Class Layers 에 해당합니다.
@@ -197,10 +188,7 @@ namespace sw
         PROPERTY( Tooltip = "Graph whose pose fills the slot; its clip names come from this animator's set" )
         AssetRef<AnimationGraphAsset> _graphPath;
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class SkeletalAnimatorComponent
      * @brief 같은 오브젝트의 `SkeletalMeshComponent`(유닛)에 단계 작업으로 붙어 포즈를 냅니다. 자기 onTick 에서 평가하지 않습니다.
@@ -237,7 +225,7 @@ namespace sw
         SW_DEFERRED_STATE_RESTORE( _restore );
         /** @brief 시작 뒤에 받은 재생 상태로 플레이어 · 레이어를 되돌립니다. 클립을 읽는 중이면 읽힌 뒤에 한다. 시작 안에서 연 상태는 시작이 그래프를 지은 뒤 되돌린다. */
         void onStateApplied( bool bRestored ) override;
-        void onPropertyChanged( hashed_string propertyName ) override;
+        void onPropertyChanged( PropertyName propertyName ) override;
         /**
          * @brief 풀 반환: 게임플레이가 쓴 파라미터(`Dead` · 트리거)와 코드 레이어(맞음 움찔)를 걷고 시작 상태(`_initialState`)부터 다시 재생합니다(지난 포즈에서 섞지 않는다).
          * @details 시작 전(갓 스폰)이면 파라미터 · 레이어만 비운다 — 시작 상태는 `onBeginPlay` 가 튼다. 클립을 읽는 중이면 읽힌 뒤 시작 상태를 튼다(`_bStartPending`).
@@ -376,12 +364,14 @@ namespace sw
 
     private:
         // 유닛 단계 작업의 훅(`AnimationPhaseTaskTable`, `linkToUnit` 이 표를 짓는다). 상태 기계의 클립 해석은 `SkeletalAnimatorClipSource` 가 따로 맡는다.
-        AnimationPoseAccess             getPoseAccess() const { return AnimationPoseAccess::Writes; }
-        void                            runAnimationPhase( AnimationPhase phase, SkeletalMeshComponent& skeletalMesh, const AnimationFrameContext& context );
-        void                            prepareAnimationFrame( SkeletalMeshComponent& skeletalMesh, const AnimationFrameContext& context );
-        AnimationPlayer*                findSyncPlayer( hashed_string& outGroupName, float32& outWeight );
-        void                            captureAnimationResult( const SkeletalMeshComponent& skeletalMesh );
-        void                            finishAnimationFrame( SkeletalMeshComponent& skeletalMesh );
+        AnimationPoseAccess getPoseAccess() const { return AnimationPoseAccess::Writes; }
+        void                runAnimationPhase( AnimationPhase phase, SkeletalMeshComponent& skeletalMesh, const AnimationFrameContext& context );
+        void                prepareAnimationFrame( SkeletalMeshComponent& skeletalMesh, const AnimationFrameContext& context );
+        AnimationPlayer*    findSyncPlayer( hashed_string& outGroupName, float32& outWeight );
+        void                captureAnimationResult( const SkeletalMeshComponent& skeletalMesh );
+        void                finishAnimationFrame( SkeletalMeshComponent& skeletalMesh );
+        /** @brief 마무리가 할 일(알림 보내기 · 루트 모션 적용)이 있으면 true 입니다(워커 — `AnimationPhaseTaskTable::FinishNeededFunction`). 받는 쪽도 루트 모션도 없는 애니메이터는 직렬 마무리 순회에서 빠진다. */
+        bool                            isFinishNeeded( const SkeletalMeshComponent& skeletalMesh ) const;
         void                            onAnimationMeshDetached( SkeletalMeshComponent& skeletalMesh );
         shared_ptr<const AnimationClip> findSharedPoseClip( const AnimationClip* pClip ) const;
         void                            collectDebugState( AnimationDebugState& inoutState ) const;
@@ -554,6 +544,8 @@ namespace sw
         void startInitialState();
         /** @brief 그래프가 선 뒤의 첫 재생입니다. 되살린 인스턴스는 읽은 값으로 되돌리고(`restorePlayback`), 아니면 `_bPlayOnBegin` 일 때 시작 상태를 튼다. */
         void startBeginPlayback();
+        /** @brief 되살릴 슬롯의 클립이 그래프 · 셋 어디에도 올 곳이 없어 `setClip` 을 기다려야 하면 true 입니다. */
+        bool isAwaitingRuntimeClip() const;
         /** @brief 살아 있는 플레이어 · 레이어를 되살릴 값(`_playback` · `_listGraphLayerPlayback` · `_listCodeLayerPlayback`)에 비춥니다. */
         void capturePlayback();
         /** @brief @p listLayer 를 @p outListPlayback 에 비춥니다(같은 차례). */
@@ -719,7 +711,7 @@ namespace sw
         vector<unique_ptr<SkeletalBlendSpaceState>> _listBlendSpace; ///< 그래프의 블렌드 스페이스 상태다(상태 기계가 포인터를 빌린다)
         PROPERTY( Transient )
         AnimationPoseNodeSet  _poseNodes;     ///< 그래프의 포즈 노드 상태다 — 상태마다 인스턴스 하나(몽타주는 섹션 위치를 든다). 블렌드 스페이스 상태를 입력으로 빌린다
-        const vector<uint32>* _pMirroredBone; ///< 이번 기본 포즈 단계의 짝 본 번호 표(`SkeletalMeshComponent::findMirroredBones`, 없으면 nullptr)
+        const vector<uint32>* _pMirroredBone; ///< 이번 기본 포즈 단계의 짝 본 번호 표(`SkeletalMeshComponent::getOrCreateMirroredBones`, 없으면 nullptr)
         PROPERTY( Transient )
         vector<unique_ptr<LinkedLayerGraph>> _listLinkedGraph; ///< `_listLinkedLayer` 의 그래프를 읽은 것이다
         PROPERTY( Transient )

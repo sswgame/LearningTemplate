@@ -68,10 +68,7 @@ namespace sw
         PROPERTY( Tooltip = "Section materials of a multi-material mesh (every mesh section once); empty draws a section-less mesh with the layer material" )
         vector<MeshSectionMaterial> _listSection{};
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 식생 레이어 하나입니다. 배치 규칙, 메시, 머티리얼, 그리기 값(페이드, 바람 반응, 색 흔들기)을 담습니다. */
     REFLECT()
     struct SW_API FoliageLayer
@@ -110,10 +107,7 @@ namespace sw
         PROPERTY( Tooltip = "Blades cut the instances (grass, crops); layers left off (trees, rocks) are never cut" )
         bool _bAllowCut{ false };
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class FoliageComponent
      * @brief 오너 위치 둘레 `_regionSize`(0 이면 아래 지형 전체)에 레이어마다 배치를 계산하고, (레이어, 메시, 셀)마다 `MeshInstanceBatch` 하나로 그립니다.
@@ -124,7 +118,7 @@ namespace sw
      *          GPU 컬링이 인스턴스마다 절두체로 거른다. 페이드 구간에서는 정점 셰이더가 인스턴스를 뿌리 쪽으로 줄여 사라지게 한다.
      *          레이어의 `_impostorStart` 보다 먼 셀은 메시 대신 그 메시의 팔면체 임포스터(쿠킹이 구운 LOD 사슬의 마지막 단계, `MeshImpostor`)를 인스턴스 쿼드로 그린다
      *          (언리얼 HLOD 임포스터 · SpeedTree 빌보드 단계 자리). 바꾸는 거리는 데이터 값이고, 돌아오는 쪽에 메시 LOD 와 같은 여유를 둔다.
-     *          바람(`WindComponent`), 카메라 위치, 휘게 하는 구(`FoliageInfluencerComponent`), 시간은 틱마다 레이어 머티리얼 인스턴스에 싣는다.
+     *          바람(`WindComponent`) · 페이드는 틱마다 레이어 머티리얼 인스턴스에 싣고, 카메라 위치 · 시간 · 휘게 하는 구(`FoliageInfluencerComponent`)는 모든 식생이 전역 값(`MaterialGlobals`)으로 읽는다.
      *          인스턴스마다 위상은 셰이더가 위치 해시로 정하고, 밝기 흔들기는 인스턴스 색 필드(`GPUSpriteInstanceData` 의 tint)로 받는다.
      *          지형을 고치면(`writeHeights` · `writeLayerWeights` · `reloadTerrain`) 높이장 · 스플랫 세대가 오른다. 씬 서브시스템(`FoliageTerrainFollowerSubsystem`)이 프레임마다
      *          그 변화를 보고, 세대가 `kTerrainStabilityFrames` 프레임 그대로이면(브러시 드래그가 끝나면) 배치를 다시 계산한다 — 칠하는 프레임마다 숲 전체를 다시 뿌리지 않는다.
@@ -153,9 +147,9 @@ namespace sw
 
         void onPostLoad() override;
         void onBeginPlay() override;
-        void onPropertyChanged( hashed_string propertyName ) override;
+        void onPropertyChanged( PropertyName propertyName ) override;
         /** @brief 셀 나누기가 묻는 이 컴포넌트가 덮는 월드 상자입니다 — 피벗 셀이 아니라 덮는 자리가 로딩 반경에 들면 올라 있다. */
-        bool computeStreamingBounds( AABB& outBox ) const override;
+        bool tryComputeStreamingBounds( AABB& outBox ) const override;
         /** @brief 지은 셀의 인스턴스와 영역을 옮깁니다. */
         void onWorldOriginShifted( const float3& delta ) override;
         void onTick( TickContext& context ) override;
@@ -176,7 +170,7 @@ namespace sw
          */
         [[nodiscard]] bool isBehindTerrainEdits() const;
         /**
-         * @brief 셀 거리 컬링과 머티리얼 값(바람, 시간, 카메라, 휘게 하는 구)을 @p viewPosition 기준으로 갱신합니다. 틱이 호출하고 테스트가 직접 호출합니다.
+         * @brief 셀 거리 컬링과 머티리얼 값(바람 · 페이드)을 @p viewPosition 기준으로 갱신합니다. 틱이 호출하고 테스트가 직접 호출합니다.
          * @param bKeepHysteresis 뷰 컷이면 false — 지난 시점의 임포스터 상태를 여유의 기준으로 보지 않습니다.
          */
         void updateView( const float3& viewPosition, bool bKeepHysteresis = true );
@@ -193,7 +187,7 @@ namespace sw
         /** @brief 뿌리 @p root · 키 @p height 인 식물이 구 @p center · @p radius 에 닿는지입니다 — 수평 거리와 키 구간으로 본다. */
         [[nodiscard]] static bool isTouchedByCut( const float3& root, float32 height, const float3& center, float32 radius );
         /**
-         * @brief 벤 자리들(이 컴포넌트 기준 자리 · 반지름 · 남은 시간)을 씁니다 · 읽습니다(`TerrainComponent` 의 편집과 같은 자리 — 등록은 GameFramework 의 `StatefulComponentRegistrar`).
+         * @brief 벤 자리들(이 컴포넌트 기준 자리 · 반지름 · 남은 시간)을 씁니다 · 읽습니다(`TerrainComponent` 의 편집과 같은 자리 — 등록은 GameFramework 의 `StatefulComponentAutoRegister`).
          * @details 컴포넌트 기준이라 월드 원점 옮기기 · 다른 판 번호의 배치에서도 맞는다. 배치는 규칙에서 다시 계산하므로 싣지 않는다.
          */
         SW_DECLARE_STATE_IO_OR_REVERT();
@@ -341,7 +335,7 @@ namespace sw
          */
         [[nodiscard]] bool requestLayerMeshes();
         /** @brief 메시 도착을 기다리는 동안 씬 프레임마다 불립니다(`PrimitiveRegistry::addAssetWaiter`). 다 왔으면 다시 짓고, 아직 기다리면 true 입니다. */
-        static bool updateMeshArrival( Component& component, GameSeconds deltaTime );
+        static bool updateMeshLoadCompletion( Component& component, GameSeconds deltaTime );
 
     private:
         PROPERTY( Category = "Foliage", DisplayName = "Layers" )

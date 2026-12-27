@@ -1,0 +1,39 @@
+<Prefab formatVersion="0" name="ItemBox">
+	<GameObject _schemaVersion="0" _name="ItemBox" _bActive="true">
+		<_listComponent>
+			<BoxCollider2DComponent _localID="17134987369502387536" _componentName="BoxCollider2DComponent"
+			                        _bActive="true"
+			                        _localPosition="0,0,0"
+			                        _localRotation="0,0,0"
+			                        _localScale="1,1,1"
+			                        _attachOwner="None"
+			                        _attachOwnerID="0"
+			                        _attachComponent="None"
+			                        _offsetPosition="0,0"
+			                        _halfExtents="0.5,0.5"
+			                        _layer="Default"
+			                        _bContinuous="false"
+			                        _bTrigger="true" />
+			<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
+			               _bActive="true"
+			               _localPosition="0,-0.5,0"
+			               _localRotation="0,0,0"
+			               _localScale="4.762,4.762,4.762"
+			               _attachOwner="None"
+			               _attachOwnerID="0"
+			               _attachComponent="#edcbb43a3dfead50"
+			               _meshID="guid:01c26442cafbe0c8e261d2a2b8f6b42c"
+			               _materialPath="guid:407602a47206e37eafa06b574ff724fa"
+			               _boundsRadius="0.257"
+			               _gpuSpinSeed="0"
+			               _bVisible="true" />
+			<ItemBoxComponent _localID="811355330383306693" _componentName="ItemBoxComponent" _bActive="true" _respawnDelay="3" _seed="1">
+				<_listChoice>
+					<ItemBoxChoice _item="potion_health" _weight="3" _count="1" />
+					<ItemBoxChoice _item="herb_wild" _weight="2" _count="1" />
+					<ItemBoxChoice _item="fish_trout" _weight="1" _count="1" />
+				</_listChoice>
+			</ItemBoxComponent>
+		</_listComponent>
+	</GameObject>
+</Prefab>

@@ -18,7 +18,7 @@
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 #include "Engine/World/Scene/Scene.h"
-#include "Engine/World/TileMap/TileMapXMLData.h"
+#include "Engine/World/TileMap/TileMapData.h"
 
 #include "Game/Framework/Kits/Genre/Strategy/RealTimeStrategy/Component/SkirmishGameModeComponent.h"
 #include "Game/Framework/Kits/Genre/Strategy/RealTimeStrategy/RTSCatalog.h"
@@ -38,31 +38,23 @@ namespace sw::editor
             /** @brief 왼쪽 아래 칸 @p cell, 한 변 @p size 인 사각형이 배치 @p placement 와 겹치면 true 입니다. */
             static bool overlaps( const RTSCatalog& catalog, const SkirmishUnitPlacement& placement, const int2& cell, int32 size )
             {
-                const int32 other    = computeFootprint( catalog.find( placement._unitID ) );
-                const bool  bAcrossX = cell._x < placement._cell._x + other && placement._cell._x < cell._x + size;
-                const bool  bAcrossY = cell._y < placement._cell._y + other && placement._cell._y < cell._y + size;
-                return bAcrossX && bAcrossY;
+                return RTSSimulation::overlapsFootprint( cell, size, placement._cell, computeFootprint( catalog.find( placement._unitID ) ) );
             }
 
-            static bool isMarked( const TileMapXMLData& tileMap, const optional<uint32>& layer, int32 x, int32 y )
+            static bool isMarked( const TileMapData& tileMap, const optional<uint32>& layer, int32 x, int32 y )
             {
                 int32 value = 0;
-                return layer.has_value() && tileMap.getCellData( static_cast<int32>( *layer ), x, y, value ) && value != 0;
+                return layer.has_value() && tileMap.tryGetCellData( static_cast<int32>( *layer ), x, y, value ) && value != 0;
             }
 
             /** @brief 왼쪽 아래 칸 @p cell, 한 변 @p size 인 건물의 둘레 한 칸 안에 물이 있으면 true 입니다. */
-            static bool hasWaterAround( const TileMapXMLData& tileMap, const int2& cell, int32 size )
+            static bool hasWaterAround( const TileMapData& tileMap, const int2& cell, int32 size )
             {
                 const optional<uint32> water = tileMap.findDataLayer( SkirmishMap::kWaterLayer );
-                for ( int32 y = cell._y - 1; y <= cell._y + size; ++y )
+                return RTSSimulation::hasCellAround( cell, size, [&]( int32 x, int32 y )
                 {
-                    for ( int32 x = cell._x - 1; x <= cell._x + size; ++x )
-                    {
-                        if ( isMarked( tileMap, water, x, y ) )
-                            return true;
-                    }
-                }
-                return false;
+                    return isMarked( tileMap, water, x, y );
+                } );
             }
 
             /** @brief @p cell 에 놓인, 추출기가 올라갈 수 있는 크기 @p size 의 자원 배치입니다. 없으면 nullptr 입니다. */
@@ -80,7 +72,7 @@ namespace sw::editor
 
             static SkirmishGameModeComponent* findDirector()
             {
-                const GameObjectManager* pManager = Scene::findObjectManager( editor::getActiveScene() );
+                const GameObjectManager* pManager = Scene::findObjectManager( editor::EditorSceneUtil::getActiveScene() );
                 return pManager != nullptr ? SkirmishGameModeComponent::findInScene( *pManager ) : nullptr;
             }
 
@@ -89,7 +81,7 @@ namespace sw::editor
                 SkirmishGameModeComponent* pDirector = pManager != nullptr ? SkirmishGameModeComponent::findInScene( *pManager ) : nullptr;
                 if ( pDirector == nullptr )
                     return false;
-                outValue = static_cast<float64>( pDirector->editMap()._listPlacement.size() );
+                outValue = static_cast<float64>( pDirector->getMutableMap()._listPlacement.size() );
                 return true;
             }
         };
@@ -113,7 +105,7 @@ namespace sw::editor
 
     RTSMapViewModel::~RTSMapViewModel() = default;
 
-    RTSMapEditResult RTSMapViewModel::apply( SkirmishMap& map, const RTSCatalog& catalog, const TileMapXMLData& tileMap, const int2& cell ) const
+    RTSMapEditResult RTSMapViewModel::apply( SkirmishMap& map, const RTSCatalog& catalog, const TileMapData& tileMap, const int2& cell ) const
     {
         const bool bInside = 0 <= cell._x && cell._x < tileMap._width && 0 <= cell._y && cell._y < tileMap._height;
         if ( bInside == false )
@@ -124,7 +116,7 @@ namespace sw::editor
             {
                 return place( map, catalog, tileMap, cell );
             }
-            case RTSMapTool::Erase:
+            case RTSMapTool::Remove:
             {
                 const size_t before = map._listPlacement.size();
                 VectorUtil::removeIf( map._listPlacement, [&catalog, &cell]( const SkirmishUnitPlacement& placement )
@@ -147,7 +139,7 @@ namespace sw::editor
         return RTSMapEditResult::Nothing;
     }
 
-    RTSMapEditResult RTSMapViewModel::place( SkirmishMap& map, const RTSCatalog& catalog, const TileMapXMLData& tileMap, const int2& cell ) const
+    RTSMapEditResult RTSMapViewModel::place( SkirmishMap& map, const RTSCatalog& catalog, const TileMapData& tileMap, const int2& cell ) const
     {
         const RTSUnitDef* pDef          = catalog.find( _unitID );
         const bool        bNotPlaceable = pDef == nullptr || pDef->_kind == RTSUnitKind::Research; // 판(`spawnUnit`)도 연구를 놓지 않는다
@@ -214,7 +206,7 @@ namespace sw::editor
         {
             _bTileMapStale = SW_FALSE;
             _tileMapPath   = string( tileMapPath );
-            _pTileMap      = make_unique<TileMapXMLData>();
+            _pTileMap      = make_unique<TileMapData>();
             if ( _pTileMap->load( AssetID{ tileMapPath } ) == false )
                 _pTileMap.reset(); // 실패는 load 가 남겼다. 파일이 바뀌거나 reload 하면 다시 읽는다
             if ( bOtherMap )
@@ -230,7 +222,7 @@ namespace sw::editor
         if ( pFolderWatch == nullptr )
             return;
         const IDirectoryWatcher::ChangedDelegate onChanged = SW_DELEGATE_METHOD( IDirectoryWatcher::ChangedDelegate, &RTSMapViewModel::onTileMapFolderChanged, this );
-        const string                             folder{ PathText::getFolderPart( _tileMapPath ) };
+        const string                             folder{ PathUtil::getFolderPart( _tileMapPath ) };
         _tileMapWatch = pFolderWatch->watchAssetFolder( folder, { ".xml" }, onChanged );
     }
 
@@ -249,7 +241,7 @@ namespace sw::editor
         outState._listStart.clear();
         outState._listUnitID.clear();
         SkirmishGameModeComponent* pDirector = RTSMapViewModelInternal::findDirector();
-        if ( pDirector == nullptr || refreshAssets( pDirector->getUnitDataPath(), pDirector->editMap()._tileMapPath.c_str() ) == false )
+        if ( pDirector == nullptr || refreshAssets( pDirector->getUnitDataPath(), pDirector->getMutableMap()._tileMapPath.c_str() ) == false )
             return;
 
         const RTSCatalog& catalog = *_catalog;
@@ -265,10 +257,10 @@ namespace sw::editor
             outState._listUnitID.push_back( string( def._id.c_str() ) );
         }
 
-        const SkirmishMap&    map     = pDirector->editMap();
-        const TileMapXMLData& tileMap = *_pTileMap;
-        outState._width               = tileMap._width;
-        outState._height              = tileMap._height;
+        const SkirmishMap& map     = pDirector->getMutableMap();
+        const TileMapData& tileMap = *_pTileMap;
+        outState._width            = tileMap._width;
+        outState._height           = tileMap._height;
         outState._listCell.assign( static_cast<size_t>( tileMap._width ) * static_cast<size_t>( tileMap._height ), static_cast<uint8>( RTSMapCellKind::Ground ) );
         const optional<uint32> cliffLayer = tileMap.findDataLayer( SkirmishMap::kCliffLayer );
         const optional<uint32> waterLayer = tileMap.findDataLayer( SkirmishMap::kWaterLayer );
@@ -276,7 +268,7 @@ namespace sw::editor
         {
             for ( int32 x = 0; x < tileMap._width; ++x )
             {
-                uint8& cell = outState._listCell[static_cast<size_t>( y * tileMap._width + x )];
+                uint8& cell = outState._listCell[static_cast<size_t>( y ) * static_cast<size_t>( tileMap._width ) + static_cast<size_t>( x )];
                 if ( RTSMapViewModelInternal::isMarked( tileMap, cliffLayer, x, y ) )
                     cell = static_cast<uint8>( RTSMapCellKind::Cliff );
                 else if ( RTSMapViewModelInternal::isMarked( tileMap, waterLayer, x, y ) )
@@ -294,7 +286,7 @@ namespace sw::editor
                 {
                     const bool bInside = 0 <= x && x < tileMap._width && 0 <= y && y < tileMap._height;
                     if ( bInside )
-                        outState._listCell[static_cast<size_t>( y * tileMap._width + x )] = kind;
+                        outState._listCell[static_cast<size_t>( y ) * static_cast<size_t>( tileMap._width ) + static_cast<size_t>( x )] = kind;
                 }
             }
         }
@@ -314,9 +306,9 @@ namespace sw::editor
             return; // 까닭은 routeSceneEdit 가 남겼다
         RTSMapEditResult  result = RTSMapEditResult::Nothing;
         EditorTransaction transaction;
-        const bool        bChanged = transaction.modify( &pDirector->getOwner(), "Edit RTS map", [this, pDirector, &cell, &result]()
-               {
-            result = apply( pDirector->editMap(), *_catalog, *_pTileMap, cell );
+        const bool        bChanged = transaction.modify( &pDirector->getOwner(), "Edit RTS map", [this, pDirector, &cell, &result]
+        {
+            result = apply( pDirector->getMutableMap(), *_catalog, *_pTileMap, cell );
             return result == RTSMapEditResult::Ok;
         } );
         if ( bChanged == false )

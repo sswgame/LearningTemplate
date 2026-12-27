@@ -49,7 +49,7 @@ SW_TEST_CASE( ObjectStateHierarchyTest, ReloadingTheParentKeepsTheChildLocal )
 
 /**
  * @brief [ObjectStateHierarchyTest] 그릇 하나에 오브젝트 둘의 정체를 차례로 뜨면 뒤 오브젝트의 것만 남고 용량은 그대로다
- * @details 스냅샷이 오브젝트를 돌며 그릇 하나를 다시 쓴다(`GameStateSnapshot::serializeSceneObjects`). 앞 오브젝트의 컴포넌트가 남으면 복원이 남의 컴포넌트 id 를 돌려준다.
+ * @details 스냅샷이 오브젝트를 돌며 그릇 하나를 다시 쓴다(`GameStateSnapshot::serializeGameObjects`). 앞 오브젝트의 컴포넌트가 남으면 복원이 남의 컴포넌트 id 를 돌려준다.
  */
 SW_TEST_CASE( ObjectStateHierarchyTest, RefilledIdentityHoldsOnlyTheLastObject )
 {

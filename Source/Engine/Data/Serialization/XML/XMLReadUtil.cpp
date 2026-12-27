@@ -70,10 +70,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     XMLRootStatus XMLReadUtil::loadRoot( XMLDocument& outDocument, const AssetID& assetID, const utf8* pRootName, XMLNode& outRoot, AssetReadOrigin* pOutOrigin )
     {
         return XMLReadUtilInternal::findRoot( outDocument.loadAsset( assetID, pOutOrigin ), outDocument, pRootName, outRoot );
@@ -264,28 +261,6 @@ namespace sw
         return context.report() && bRead;
     }
 
-    const utf8* XMLReadUtil::findRequiredID( const XMLNode& node, ValidationContext& context )
-    {
-        const utf8* pID = node.findAttribute( "id" );
-        if ( StringUtil::isNullOrEmpty( pID ) )
-        {
-            context.addWarning( "Xml.MissingID", "<%#> without an id - skipped", node.getName() );
-            return nullptr;
-        }
-        return pID;
-    }
-
-    void XMLReadUtil::parseNameList( string_view text, ValidationContext& context, vector<hashed_string>& outListName )
-    {
-        outListName.clear();
-        appendNameList( text, context, outListName );
-    }
-
-    void XMLReadUtil::appendNameList( string_view text, ValidationContext& context, vector<hashed_string>& outListName )
-    {
-        (void)XMLReadUtilInternal::appendNames( text, context, outListName ); // 오류는 문맥에 남고, 맞는 이름은 넣는다
-    }
-
     bool XMLReadUtil::parseFloatList( string_view text, uint32 maxCount, vector<float32>& outListValue )
     {
         vector<float32> listValue;
@@ -304,19 +279,8 @@ namespace sw
         return true;
     }
 
-    bool XMLReadUtil::parseFloat2( string_view text, float2& outValue )
-    {
-        return XMLReadUtilInternal::parseVector( text, outValue );
-    }
-
     bool XMLReadUtil::parseFloat3( string_view text, float3& outValue )
     {
         return XMLReadUtilInternal::parseVector( text, outValue );
     }
-
-    bool XMLReadUtil::parseFloat4( string_view text, float4& outValue )
-    {
-        return XMLReadUtilInternal::parseVector( text, outValue );
-    }
-
 } // namespace sw

@@ -4,17 +4,17 @@
  *        게임이 온라인 키트를 어떻게 쓰는지 보여 주는 견본입니다.
  * @details 게임이 쓰는 것은 세션 하나와 키트 클라이언트의 `call<>` 뿐입니다. 연결 · 틱 · 키트 묶기는 세션이 맡습니다.
  *          우편 수령으로 바뀐 잔액은 서버가 잔액 변경 알림으로 보내 지갑(`EconomyClient`)이 스스로 맞는다 — 게임은 응답의 잔액을 옮기지 않습니다.
- *          매치 세션: 매치형 미니게임(`minigames/shooter3d_match`)의 매칭 창구(`IMinigameMatchmaking`)다. 입구가 열면 정의의 매칭 모드(`hub.matchmodes.xml`)에 줄을 서고, 배정 알림
+ *          매치 세션: 매치형 미니게임(`hub.minigames.xml` 의 `shooter3d_match`)의 매칭 창구(`IMinigameMatchmaking`)다. 입구가 열면 정의의 매칭 모드(`hub.matchmodes.xml`)에 줄을 서고, 배정 알림
  *          (`MatchAssignment`)을 받으면 배정된 게임 서버의 접속 티켓을 청해 허브 세션을 떠나 그 서버에 붙은 뒤 그 미니게임으로 들어간다. 혼자 하는 허브도 같다 — 판은 늘 매치 서버가 돈다.
  *          붙지 못하거나 판 도중 서버를 잃으면 허브로 돌아온다. 판이 끝나면 점수는 매치 서버가 정의의 순위표에 내고(`ILeaderboardScoreSink` — 클라이언트 제출은 그 보드가 거절한다),
  *          접속했던 허브로 새 티켓을 받아 돌아온다. 줄 · 배정 · 접속 허가(티켓 · 명단) · 점수는 서버가 판정한다 — 이 흐름은 요청하고 옮길 뿐이다.
- *          화면은 아직 없고 개발 명령(`hub.online.*`)과 감시 값(`Hub.Online*`)으로 시나리오가 끝단을 판정합니다(`automation/testbed/shooter_3d_online_session.scenario.xml` · `shooter_3d_online_match.scenario.xml`).
+ *          화면은 아직 없고 개발 명령(`hub.online.*`)과 감시 값(`Hub.Online*`)으로 시나리오가 끝단을 판정합니다(`automation/shooter_3d/shooter_3d_online_session.scenario.xml` · `shooter_3d_online_match.scenario.xml`).
  */
 #pragma once
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Event/ConsumerLock.h"
+#include "Core/Event/EventBuffer.h"
 #include "Core/Memory/Memory.h"
 #include "Core/String/Name/hashed_string.h"
 #include "Core/Time/TimePoint.h"
@@ -76,27 +76,27 @@ namespace sw
         void update( GameInstance& instance );
 
         // IMinigameMatchmaking
-        [[nodiscard]] bool requestMatch( const MinigameDefinition& definition ) override;
+        [[nodiscard]] bool requestMatch( const MinigameDef& definition ) override;
         [[nodiscard]] bool isLocalPlayer( const GameObject& activator ) const override;
 
-        // 허브 사람들 — 친구(소셜 키트)와 거래(거래 키트). 개발 명령은 `Dev/OnlinePeopleWatches.cpp` 다.
-        /** @brief 길드 창의 모델입니다(`HubOnlineCounterComponent` 의 `Guild` 창구가 씁니다). */
+        // 허브 사람들 — 친구(소셜 키트)와 거래(거래 키트). 개발 명령은 `Dev/OnlineSocialWatches.cpp` 다.
+        /** @brief 길드 창의 모델입니다(`HubOnlineKioskComponent` 의 `Guild` 창구가 씁니다). */
         HubGuildModel&       getGuildModel() { return _guildModel; }
         const HubGuildModel& getGuildModel() const { return _guildModel; }
         /** @brief 친구 목록 모델입니다 — 게임이 게임 범위에 걸어 친구 화면(`social.friendlist`)이 빌린다. 세션의 친구 클라이언트가 서면 `update` 가 붙인다. */
         FriendList&       getFriends() { return _friends; }
         const FriendList& getFriends() const { return _friends; }
-        /** @brief 표시 이름 @p displayName 에게 친구를 신청합니다. 이름은 서버가 찾는다 — 없으면 거절(`getPeopleRefusedCount`). */
+        /** @brief 표시 이름 @p displayName 에게 친구를 신청합니다. 이름은 서버가 찾는다 — 없으면 거절(`getSocialRefusedCount`). */
         void requestFriend( OnlineSessionSubsystem& session, string_view displayName );
         /** @brief 받은 친구 신청을 모두 받습니다. */
         void requestAcceptFriends( OnlineSessionSubsystem& session );
         /** @brief 친구 신청 · 거래 요청이 거절된 수입니다. */
-        int32 getPeopleRefusedCount() const { return _peopleRefusedCount; }
+        int32 getSocialRefusedCount() const { return _peopleRefusedCount; }
         /** @brief 마지막으로 거절된 거래 요청의 결과입니다(업무 결과 또는 공통 범주). 거절된 적이 없으면 Ok 입니다. */
         const TradeServiceResult& getLastTradeRefusal() const { return _lastTradeRefusal; }
         /** @brief 정산된 거래 수입니다(서버 원장이 한 번에 옮겼다). */
         int32 getTradeSettledCount() const { return _tradeSettledCount; }
-        // 허브 로비(매칭 키트) — 만들기 · 들어가기 · 내보내기(방장, 투표) · 나가기. 개발 명령은 `Dev/OnlinePeopleWatches.cpp` 다.
+        // 허브 로비(매칭 키트) — 만들기 · 들어가기 · 내보내기(방장, 투표) · 나가기. 개발 명령은 `Dev/OnlineSocialWatches.cpp` 다.
         /** @brief 매칭 모드 @p modeID 의 정원 @p maxMemberCount 로비를 만듭니다(모드 정원을 넘으면 서버가 거절한다). @p minigame 은 로비 경기가 배정되면 들어갈 매치형 미니게임입니다(비면 로비만). */
         void requestCreateLobby( OnlineSessionSubsystem& session, string_view modeID, int32 maxMemberCount, string_view minigame );
         /** @brief 모드 @p modeID 의 로비 목록에서 첫 로비에 들어갑니다. 목록이 비었으면 거절로 셉니다(`getLastLobbyResult`). @p minigame 은 만들기와 같습니다. */
@@ -123,6 +123,10 @@ namespace sw
         void requestSubmitAppeal( OnlineSessionSubsystem& session, ServiceSanctionKind kind, string_view text );
         /** @brief 마지막 계정 요청(로그인 · 재접속 · 이의 신청 …)의 결과입니다. */
         const LoginServiceResult& getLastAccountResult() const { return _lastAccountResult; }
+        /** @brief 마지막으로 답을 받은 계정 요청의 종류입니다. */
+        AccountMethodID getLastAccountMethod() const { return _lastAccountMethod; }
+        /** @brief 마지막으로 세션에서 밀려난 까닭입니다(다른 곳에서 로그인 · 운영 조치 …). 밀려난 적이 없으면 None 입니다. */
+        LoginRevokeReason getRevokeReason() const { return _revokeReason; }
         /** @brief 마지막으로 받은 걸린 제재입니다. */
         const vector<AccountSanctionView>& getSanctions() const { return _listSanction; }
 
@@ -196,7 +200,7 @@ namespace sw
          * @brief 잃은 허브에 다시 붙을지입니다 — 시간 초과 · 줄 넘침(회선 · 서버가 죽음, 앱이 멈춘 동안 밀림)과 서버 재시작이면 붙고, 점검 · 운영자 종료 · 추방이면 붙지 않습니다.
          * @details 까닭 없이 서버가 닫은 것(`Remote`)은 추방이나 같은 계정의 다른 접속일 수 있다 — 저절로 다시 붙으면 두 쪽이 서로 밀어낸다.
          */
-        static bool shouldReconnectHub( NetDisconnectReason reason, const optional<GameShutdownNotification>& notification );
+        static bool shouldReconnectHub( NetDisconnectReason reason, const optional<NetShutdownNotification>& notification );
 
     private:
         void onMailList( const OnlineResult<MailboxListReply>& result );
@@ -259,6 +263,7 @@ namespace sw
 
     private:
         vector<AccountClientReply>              _listReplyScratch;
+        vector<AccountRevokedPush>              _listRevokedScratch;
         vector<MatchAssignment>                 _listAssignmentScratch;
         vector<LeaderboardEntry>                _listTopKills;
         vector<AccountSanctionView>             _listSanction;
@@ -271,10 +276,10 @@ namespace sw
         vector<TradeClientReply>                _listTradeReplyScratch;
         vector<TradeClientUpdate>               _listTradeUpdateScratch;
         vector<MailboxNewMail>                  _listNewMailScratch;
-        ConsumerLease                           _mailLease;  ///< 우편 클라이언트의 새 우편 알림 표
-        ConsumerLease                           _matchLease; ///< 매칭 클라이언트의 알림 표(세션의 클라이언트가 먼저 사라지면 게이트가 표를 놓는다)
+        ConsumerToken                           _mailToken;  ///< 우편 클라이언트의 새 우편 알림 표
+        ConsumerToken                           _matchToken; ///< 매칭 클라이언트의 알림 표(세션의 클라이언트가 먼저 사라지면 게이트가 표를 놓는다)
         vector<LobbySnapshot>                   _listLobbyScratch;
-        ConsumerLease                           _lobbyLease; ///< 매칭 클라이언트의 로비 알림 표
+        ConsumerToken                           _lobbyToken; ///< 매칭 클라이언트의 로비 알림 표
         LobbySnapshot                           _lobby;      ///< 지금 든 로비(멤버가 비어 있으면 없다)
         MatchmakingServiceResult                _lastLobbyResult;
         MatchmakingServiceResult                _lastQueueResult;
@@ -286,6 +291,7 @@ namespace sw
         NetAddress                              _hubAddress;          ///< 매치로 옮기며 떠나온 허브 서버(혼자 하는 허브면 빈 주소)
         MonotonicNanoseconds                    _reconnectDeadline;   ///< 허브에 다시 붙기를 그만둘 시각(엔진 시계). 다시 붙는 중이 아니면 기준점(틱 0)
         uint64                                  _shownFriendRevision; ///< 로그에 남긴 친구 목록의 판
+        uint64                                  _queueTicketID;       ///< 기다리는 줄의 티켓(0 이면 응답 전이거나 줄에 없다)
         uint32                                  _accountRevision;     ///< 마지막으로 본 `AccountClient::getAccountRevision`
         int32                                   _submittedScoreCount;
         int32                                   _refusedScoreCount;
@@ -300,6 +306,8 @@ namespace sw
         int32                                   _stashRefusedCount;
         int32                                   _mailListCount; ///< 받은 우편 목록 답 수
         HubMatchState                           _matchState;
+        AccountMethodID                         _lastAccountMethod;
+        LoginRevokeReason                       _revokeReason;
         TradeServiceResult                      _lastTradeRefusal;
         uint8                                   _bHubTicket    : 1; ///< 떠나온 허브에 접속 티켓으로 붙어 있었다
         uint8                                   _bReconnectHub : 1; ///< 잃은 허브에 다시 붙는다(`HubLost`)

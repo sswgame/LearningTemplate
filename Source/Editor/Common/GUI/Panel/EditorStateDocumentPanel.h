@@ -22,7 +22,7 @@ namespace sw::editor
     /**
      * @class EditorStateDocumentPanel
      * @brief 연 문서 경로가 없는 문서 패널입니다. 파일 머리말 참고. 필요할 때 여는 도구라 닫힌 채 시작합니다.
-     * @details 자동 저장 사본은 지금 저장하면 쓸 파일(`collectFilesToSave`)마다 하나다 — 사본 글은 파생이 만들고(`tryMakeFileText`), 복원은 파생이 자기 파일인지 보고(`isEditingFile`) 적용한다(`applyFileText`).
+     * @details 자동 저장 사본은 지금 저장하면 쓸 파일(`collectFilesToSave`)마다 하나다 — 사본 글은 파생이 만들고(`makeFileText`), 복원은 파생이 자기 파일인지 보고(`isEditingFile`) 적용한다(`applyFileText`).
      *          상태 글 되돌리기(`EditorStateTextHistory`)는 이 기반이 하나 들고 그리기 뒤에 구간을 닫는다. 에셋 문서의 글 구간을 `EditorDocumentPanel` 이 드는 자리와 같다.
      *          언리얼도 설정 객체를 `FScopedTransaction` 으로 창 하나의 되돌리기에 올린다.
      */
@@ -50,7 +50,7 @@ namespace sw::editor
         EditorStateTextHistory& getStateHistory();
 
         /** @brief 지금 저장하면 파일 @p absolutePath(`collectFilesToSave` 가 낸 것)에 쓸 글입니다. */
-        [[nodiscard]] virtual expected<string> tryMakeFileText( const DiskPath& absolutePath ) const = 0;
+        [[nodiscard]] virtual expected<string> makeFileText( const DiskPath& absolutePath ) const = 0;
         /** @brief 지금 이 패널이 파일 @p absolutePath 를 고치고 있으면 true 입니다(복원할 사본의 주인인지). */
         [[nodiscard]] virtual bool isEditingFile( const DiskPath& absolutePath ) = 0;
         /** @brief `isEditingFile` 이 참인 파일의 사본 글 @p text 를 저장하지 않은 편집으로 적용합니다. 글을 읽지 못하면 false 이고 상태는 그대로입니다. */

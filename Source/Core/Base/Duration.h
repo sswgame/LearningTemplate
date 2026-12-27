@@ -102,7 +102,7 @@ namespace sw
 
         /** @brief 나노초입니다. */
         [[nodiscard]] constexpr int64 toNanoseconds() const noexcept { return _nanoseconds; }
-        /** @brief 표준 대기 함수(`condition_variable::wait_for` · `this_thread::sleep_for`)에 넘길 길이입니다. 표준 단위로 바꾸는 곳은 여기 하나다(밀리초로 자르지 않는다). */
+        /** @brief 표준 대기 함수에 넘길 길이입니다(밀리초로 자르지 않는다). `sw::condition_variable` · `ThreadUtil::sleep` 의 본문만 부르고, 쓰는 쪽은 `Duration` 을 그대로 넘긴다. */
         [[nodiscard]] constexpr std::chrono::nanoseconds toChrono() const noexcept { return std::chrono::nanoseconds( _nanoseconds ); }
         /** @brief 마이크로초입니다(0 쪽으로 버린다). */
         [[nodiscard]] constexpr int64 toMicroseconds() const noexcept { return _nanoseconds / constant::time::kNanosecondsPerMicrosecond; }
@@ -135,7 +135,7 @@ namespace sw
          *          언리얼 · 유니티는 접지 않고 float 을 그대로 보낸다(긴 실행에서 같은 손실이 난다). 나머지는 정수 나노초로 셈해 바닥 층에서 `fmod` 없이 낸다.
          *          @p period 는 0 보다 커야 한다. 주기 설정(`EngineConfig::_shaderTimeRollover`)의 `Min` 이 로드에서 막는다. 셰이더 칸에는 결과의 `toSecondsFloat32` 를 싣는다.
          */
-        [[nodiscard]] constexpr Duration foldInto( Duration period ) const noexcept
+        [[nodiscard]] constexpr Duration wrap( Duration period ) const noexcept
         {
             SW_ASSERT( period._nanoseconds > 0 );
             const int64 remainder = _nanoseconds % period._nanoseconds;

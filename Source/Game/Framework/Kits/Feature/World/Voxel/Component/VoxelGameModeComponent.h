@@ -15,11 +15,13 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
+#include "Core/Delegate/Subscription.h"
 #include "Core/Math/Math.h"
 #include "Core/String/Name/hashed_string.h"
 #include "Core/Time/Countdown.h"
 #include "Core/Time/TimeSeconds.h"
 
+#include "Engine/Base/WorldOrigin.h"
 #include "Engine/Data/Asset/AssetRef.h"
 #include "Engine/Data/Serialization/Reference/CatalogKey.h"
 #include "Engine/World/Object/Prefab/PrefabAsset.h"
@@ -34,7 +36,7 @@
 #include "Game/Framework/Runtime/Base/GameData/BoundAssetRef.h"
 #include "Game/Framework/Runtime/Base/GameMode/GameModeComponent.h"
 #include "Game/Framework/Runtime/Character/Control/AutoPlayPossession.h"
-#include "Game/Framework/Runtime/World/Environment/IHourOfDaySource.h"
+#include "Game/Framework/Runtime/World/Environment/ITimeOfDaySource.h"
 #include "Game/Framework/Runtime/World/Land/LandRegistry.h"
 
 #include "Foundation/Object/GameObjectHandle.h"
@@ -42,8 +44,8 @@
 
 namespace sw
 {
-    struct AbsolutePosition;
     class GameObjectManager;
+    struct LocalStoreCompletion;
     struct VoxelBlockDef;
 
     /**
@@ -61,6 +63,7 @@ namespace sw
     {
     public:
         REFLECT_BODY();
+        SW_REGISTERED_COMPONENT( VoxelGameModeComponent ); ///< 개발 명령 `voxel.*` 가 씬의 디렉터를 찾는다(`findUnique`)
 
         explicit VoxelGameModeComponent( GameObject& owner );
         ~VoxelGameModeComponent() override;
@@ -73,6 +76,8 @@ namespace sw
 
         /** @brief 몹 하나를 때립니다. `applyBlockEdit` 처럼 틱이 끝난 뒤에만 부릅니다. */
         void applyMobHit( uint32 spawnID, int32 damage ) { (void)_mobs.hit( spawnID, damage ); }
+        /** @brief 몹 하나를 발 자리 @p position 에 세웁니다. 생성 감독이 센 수에는 들지 않는다. `applyBlockEdit` 처럼 틱이 끝난 뒤에만 부릅니다. */
+        void addMob( uint32 spawnID, const float3& position ) { _mobs.add( spawnID, position ); }
         // ---- 수레. 바꾸는 함수는 틱이 끝난 뒤에만 부릅니다 ----
         [[nodiscard]] bool   placeCart( const VoxelCoord& cell ) { return _cart.place( _world, _railIndex, cell ); }
         [[nodiscard]] bool   removeCart() { return _cart.remove(); }
@@ -93,29 +98,66 @@ namespace sw
         /** @brief 지금 시각(0 ~ 24)입니다. 판 시계가 없으면 낮 12 시입니다. */
         float32 getHourOfDay() const { return _hourOfDay; }
         /** @brief 해(`DaylightComponent`)가 묻는 시각입니다. */
-        [[nodiscard]] bool readHourOfDay( float32& outHourOfDay ) const
+        [[nodiscard]] bool tryGetHourOfDay( float32& outHourOfDay ) const
         {
             outHourOfDay = _hourOfDay;
             return true;
         }
         FUNCTION( Watch = "Voxel.IsNight", Tooltip = "1 from 20:00 until 05:00 on the game clock" )
-        bool                 isNight() const { return VoxelLight::computeSkyLevel( _hourOfDay ) < VoxelLight::kMaxLevel; }
-        const VoxelWorld&    getWorld() const { return _world; }
-        const VoxelMobGroup& getMobs() const { return _mobs; }
+        bool                   isNight() const { return VoxelLight::computeSkyLevel( _hourOfDay ) < VoxelLight::kMaxLevel; }
+        const VoxelWorld&      getWorld() const { return _world; }
+        const VoxelMobManager& getMobs() const { return _mobs; }
         FUNCTION( Watch = "Voxel.MobCount", Tooltip = "Night mobs alive in the world" )
         int32 getMobCount() const { return _mobs.getCount(); }
+        FUNCTION( Watch = "Voxel.ResidentChunks", Tooltip = "Chunks loaded around the body" )
+        uint32 getResidentChunkCount() const { return _world.getResidentChunkCount(); }
         /** @brief 상주 범위의 가운데 청크(몸이 든 청크)입니다. */
         int32 getCenterChunkX() const { return _centerChunkX; }
         int32 getCenterChunkZ() const { return _centerChunkZ; }
         /** @brief 뷰가 그릴 반경(청크)입니다 — 상주 반경보다 한 칸 안쪽이라 그리는 청크의 이웃은 늘 올라와 있다. */
         int32 getViewChunkRadius() const { return _residentChunkRadius - 1; }
-        /** @brief 가운데에서 시작해 나선으로 찾은 첫 땅(물이 아닌 곳)의 위쪽 위치입니다. */
-        AbsolutePosition findSpawnPosition() const;
+        /**
+         * @brief 처음 자리입니다: 판을 열 때 가운데에서 나선으로 찾아 둔 첫 땅(물이 아닌 곳)의 위쪽 위치입니다.
+         * @details 부를 때마다 찾으면 가운데 청크가 내려간 뒤(멀리서 죽은 몸)에는 올라와 있는 청크의 가장자리를 고르고, 내려간 기둥을 반경만큼 훑는다.
+         *          그 사이 처음 자리에 블록이 쌓였을 수 있으니 돌아온 몸은 청크가 올라온 뒤 블록 위로 올린다(`VoxelPlayerComponent`).
+         */
+        AbsolutePosition findSpawnPosition() const { return _spawnPosition.has_value() ? *_spawnPosition : searchSpawnPosition(); }
         void             logStatus() const override;
         FUNCTION( Watch = "Voxel.FlowingCells", Tooltip = "Cells of flowing water or lava (sources are not counted)" )
         uint32 getFlowingCellCount() const { return _fluid.getFlowingCellCount(); }
         FUNCTION( Watch = "Voxel.PoweredCells", Tooltip = "Switched-on levers, sensors, wires and pistons" )
         uint32 getPoweredCellCount() const { return _signal.getPoweredCount(); }
+
+        // ---- 만든 섬. 게임 세이브와 따로 두는 저장 칸 여럿이다(포트나이트 크리에이티브의 섬 저장) ----
+        static constexpr int32 kIslandSlotCount = 3;
+        /** @brief 다음 저장 칸입니다(0 → 1 → 2 → 0). */
+        static int32 computeNextIslandSlot( int32 slot ) { return ( slot + 1 ) % kIslandSlotCount; }
+        FUNCTION( Watch = "Voxel.IslandSlot", Tooltip = "Selected island slot (0-based); save and load use it" )
+        int32 getIslandSlot() const { return _islandSlot; }
+        /** @brief 지금 섬을 지형 시드와 함께 로컬 저장에 씁니다. 틱이 끝난 뒤에만 부릅니다. */
+        FUNCTION( Category = "Voxel", Exec )
+        void saveIsland();
+        /** @brief 저장한 섬을 읽어 옵니다. 읽기가 끝난 뒤의 걸음에 적용합니다. */
+        FUNCTION( Category = "Voxel", Exec )
+        void loadIsland();
+        // 두 수는 로컬 저장소의 쓰기 · 읽기 완료(디스크 워커)를 따라 오른다 — 벽시계 감시 값이라 프레임 · 게임 초 시한으로 기다리면 시나리오 읽기 오류다. 활동 수는 없다(요청 하나가 곧 끝이다).
+        FUNCTION( Watch = "Voxel.IslandSaves", Clock = Wall, Tooltip = "Islands written to the local store" )
+        int32 getIslandSaveCount() const { return _islandSaveCount; }
+        FUNCTION( Watch = "Voxel.IslandLoads", Clock = Wall, Tooltip = "Saved islands applied to the world" )
+        int32 getIslandLoadCount() const { return _islandLoadCount; }
+        /** @brief 이 지도와 맞지 않아 버린 섬 바이트의 수입니다. */
+        int32 getIslandRejectCount() const { return _islandRejectCount; }
+        /** @brief 섬 바이트(시드 + 월드 상태)를 @p outBytes 에 씁니다. */
+        static void writeIsland( const VoxelWorld& world, uint32 seed, vector<uint8>& outBytes );
+        /** @brief 섬 바이트를 읽습니다. 시드가 다르거나 바이트가 맞지 않으면 false 이고 월드는 그대로입니다. */
+        [[nodiscard]] static bool readIsland( const vector<uint8>& bytes, uint32 seed, VoxelWorld& inoutWorld );
+        /** @brief 지금 섬의 바이트입니다(온라인 공유가 올린다). `applyBlockEdit` 처럼 틱이 끝난 뒤에만 부릅니다. */
+        void captureIsland( vector<uint8>& outBytes ) const { writeIsland( _world, _terrain._seed, outBytes ); }
+        /**
+         * @brief 밖에서 받은 섬 바이트(온라인 공유)를 맡깁니다. 로컬 칸 읽기와 같은 길로 다음 걸음에 검사해 적용하고, 이 지도와 맞지 않으면 버립니다(`Voxel.IslandRejects`).
+         * @details 남이 만든 바이트라 믿지 않는다 — 팔레트 · 청크 범위 · 구간 길이는 `VoxelWorld::readState` 가 검사하고 거절하면 월드는 그대로다. 틱이 끝난 뒤에만 부릅니다.
+         */
+        void applyIslandBytes( vector<uint8> bytes ) { _listLoadedByte = std::move( bytes ); }
 
     protected:
         /** @brief 시드로 지형을 생성합니다. 블록 카탈로그가 없거나 블록 이름 PROPERTY 가 카탈로그에 없으면 오류를 남기고 false 를 반환합니다. */
@@ -134,9 +176,15 @@ namespace sw
     private:
         /** @brief 몸(놓기 전이면 월드 가운데) 둘레의 청크만 월드에 올립니다. */
         void updateResidency();
+        /** @brief 올라와 있는 청크에서, 가운데에서 시작해 나선으로 찾은 첫 땅의 위쪽 위치입니다. */
+        AbsolutePosition searchSpawnPosition() const;
 
         /** @brief 유체 블록을 카탈로그 번호로 풀어 `_fluid` 에 넣습니다. 없는 블록이면 오류를 남기고 false 입니다. */
         [[nodiscard]] bool resolveFluidBlocks();
+        /** @brief 섬 버튼을 읽고, 읽어 온 섬이 있으면 적용합니다. */
+        void updateIsland();
+        void onIslandWritten( const LocalStoreCompletion& completion );
+        void onIslandRead( const LocalStoreCompletion& completion );
 
     private:
         PROPERTY( Required, Category = "Prefabs", DisplayName = "Auto Play Controller", Tooltip = "AI controller (with its behavior tree) that takes the player pawn while auto play is on" )
@@ -174,7 +222,7 @@ namespace sw
         PROPERTY( Transient )
         shared_ptr<const SpawnTable> _pSpawnTable;
         PROPERTY( CustomState )
-        VoxelMobGroup _mobs;
+        VoxelMobManager _mobs;
         PROPERTY( Required, Category = "Cart", DisplayName = "Rail Block", Tooltip = "Block the rail cart rolls on" )
         CatalogKey<VoxelBlockDef> _railBlock{};
         PROPERTY( Required, Category = "Cart", DisplayName = "Cart Rules", Tooltip = "Speed rules of the rail cart; every value is required" )
@@ -186,8 +234,8 @@ namespace sw
         PROPERTY( Category = "Debug", DisplayName = "Status Log Interval", Tooltip = "Seconds between status log lines", Min = 0.1, Units = s )
         Duration _statusLogInterval{ Duration::fromSeconds( 5 ) };
 
-        PROPERTY( Interface = IHourOfDaySource )
-        HourOfDayPort<VoxelGameModeComponent> _hourOfDayPort{ *this };
+        PROPERTY( Interface = ITimeOfDaySource )
+        TimeOfDayPort<VoxelGameModeComponent> _timeOfDayPort{ *this };
         PROPERTY( Transient )
         float32 _hourOfDay{ VoxelLight::kNoonHour }; ///< 걸음마다 판 시계에서 옮겨 적는다(다른 틱이 판 상태를 직접 읽지 않게)
 
@@ -197,8 +245,29 @@ namespace sw
         PROPERTY( Transient )
         AutoPlayPossession _autoPlay; ///< 자동 플레이 AI 조종자(스폰한 오브젝트라 정리 목록에 든다)
         PROPERTY( Transient )
+        optional<AbsolutePosition> _spawnPosition{}; ///< 판을 열 때(가운데 둘레가 올라와 있을 때) 찾아 둔 처음 자리. 멀리서 죽어도 여기로 돌아온다
+        PROPERTY( Transient )
         int32 _centerChunkX; ///< 상주 범위의 가운데 청크입니다(몸이 든 청크).
         PROPERTY( Transient )
         int32 _centerChunkZ;
+
+        PROPERTY( Category = "Island", DisplayName = "Save Island Button", Tooltip = "Player pawn button that saves the island (empty: code only)" )
+        hashed_string _saveIslandButton{};
+        PROPERTY( Category = "Island", DisplayName = "Load Island Button", Tooltip = "Player pawn button that loads the saved island (empty: code only)" )
+        hashed_string _loadIslandButton{};
+        PROPERTY( Category = "Island", DisplayName = "Next Island Slot Button", Tooltip = "Player pawn button that selects the next island slot (empty: code only)" )
+        hashed_string _nextIslandSlotButton{};
+        PROPERTY( RuntimeState, Min = 0 )
+        int32 _islandSlot{ 0 };
+        PROPERTY( Transient )
+        vector<uint8> _listLoadedByte{};
+        PROPERTY( Transient )
+        int32 _islandSaveCount{ 0 };
+        PROPERTY( Transient )
+        int32 _islandLoadCount{ 0 };
+        PROPERTY( Transient, ReadOnly, Watch = "Voxel.IslandRejects", Tooltip = "Island bytes refused because they do not fit this map" )
+        int32        _islandRejectCount{ 0 };
+        Subscription _islandReadRequest{};
+        Subscription _islandWriteRequest{};
     };
 } // namespace sw

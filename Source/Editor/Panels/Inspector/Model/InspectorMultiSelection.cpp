@@ -40,24 +40,29 @@ namespace sw::editor
         return unsharedCount;
     }
 
+    uint32 InspectorMixedScan::computeValuesPerStep( uint32 stepCount )
+    {
+        return MathUtil::max( kMinValuesPerStep, kValuesPerFrame / MathUtil::max( stepCount, 1u ) );
+    }
+
     InspectorMultiSelection::ActiveState InspectorMixedScan::updateActiveState( const vector<GameObject*>& listObject )
     {
         InspectorMultiSelection::ActiveState state{};
         if ( listObject.empty() )
             return state;
         state._bActive = listObject[0]->isActiveSelf();
-        state._bMixed  = step( static_cast<uint32>( listObject.size() ), [&]( uint32 index )
-         { return listObject[index]->isActiveSelf() != state._bActive; } );
+        state._bMixed  = step( static_cast<uint32>( listObject.size() ), computeValuesPerStep( 1 ), [&]( uint32 index )
+        { return listObject[index]->isActiveSelf() != state._bActive; } );
         return state;
     }
 
-    bool InspectorMixedScan::updateMixedValues( const PropertyInfo& prop, const vector<Component*>& listComponent )
+    bool InspectorMixedScan::updateMixedValues( const PropertyInfo& prop, const vector<Component*>& listComponent, uint32 valuesPerStep )
     {
         const SerializeContext& context = SerializeContext::getDefault( SerializePurpose::Authoring );
         if ( listComponent.size() < 2 || PropertySerializer::canCarryProperty( prop, context ) == false )
             return false;
         const PropertyValueComparer comparer( prop, context ); // 처리기 · 형식 조회는 대상 수와 상관없이 한 번
-        return step( static_cast<uint32>( listComponent.size() ), [&]( uint32 index )
+        return step( static_cast<uint32>( listComponent.size() ), valuesPerStep, [&]( uint32 index )
         { return comparer.isEqual( ObjectAddress{ listComponent[0] }, ObjectAddress{ listComponent[index] } ) == false; } );
     }
 } // namespace sw::editor

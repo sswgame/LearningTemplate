@@ -31,7 +31,7 @@ namespace sw::editor
 
     namespace
     {
-        struct UndoStepRegistryInternal
+        struct UndoStepInternal
         {
             /** @brief 처리기 줄 목록입니다(올린 순서, 이름 없음 — 같은 해시가 여러 DLL 에서 올 수 있다). 편집기 UI 스레드와 DLL 적재 · 해제(같은 스레드)만 만진다. */
             static SW_DEFINE_REGISTRATION_LIST( getHandlers, const UndoStepHandler, "UndoStepRegistry" )
@@ -42,14 +42,14 @@ namespace sw::editor
     {
         const auto isComplete = []( const UndoStepHandler& handler )
         { return handler._functionHash != 0 && handler._invoker != nullptr; };
-        if ( validateUnnamedRegistration( pHandler, "Undo step handler", isComplete ) == false )
+        if ( RegistrationUtil::validateUnnamed( pHandler, "Undo step handler", isComplete ) == false )
             return {};
-        return UndoStepRegistryInternal::getHandlers().addSubscribed( pHandler, "Undo step handler" );
+        return UndoStepInternal::getHandlers().subscribe( pHandler, "Undo step handler" );
     }
 
     UndoStepInvoker UndoStepRegistry::find( uint64 functionHash )
     {
-        for ( const UndoStepHandler* pHandler : UndoStepRegistryInternal::getHandlers().getItems() )
+        for ( const UndoStepHandler* pHandler : UndoStepInternal::getHandlers().getItems() )
         {
             if ( pHandler->_functionHash == functionHash )
                 return pHandler->_invoker;

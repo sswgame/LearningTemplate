@@ -6,11 +6,14 @@
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Serialization/BitWriter.h"
+#include "Core/String/Name/TagRegistry.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
 #include "Engine/Data/Serialization/Format/FormatUpgradeStep.h"
 #include "Engine/Data/Serialization/Serializer/Archive.h"
+#include "Engine/Gameplay/Behavior/ActionRegistry.h"
+#include "Engine/Gameplay/Behavior/ConditionExpr.h"
 #include "Engine/World/Object/Component/SceneComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectEvents.h"
@@ -19,10 +22,11 @@
 #include "Engine/World/Object/Prefab/PrefabAsset.h"
 #include "Engine/World/Scene/SceneSubsystem.h"
 
+#include "Game/Framework/Runtime/Base/Condition/GameConditions.h"
 #include "Game/Framework/Runtime/Base/ContentRule/ContentRatingSubsystem.h"
 #include "Game/Framework/Runtime/Base/GameData/StatBlock.h"
 #include "Game/Framework/Runtime/Base/Random/WorldSeed.h"
-#include "Game/Framework/Runtime/Base/Save/StatefulComponentRegistrar.h"
+#include "Game/Framework/Runtime/Base/Save/StatefulComponentAutoRegister.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Character/Control/ControlSystem.h"
 #include "Game/Framework/Runtime/Gameplay/Ability/AbilityCatalog.h"
@@ -34,6 +38,7 @@
 #include "Game/Framework/Runtime/Gameplay/Appearance/CustomizationSchemaDef.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/ItemVisualCatalog.h"
 #include "Game/Framework/Runtime/Gameplay/GameState/PlayerComponentUtil.h"
+#include "Game/Framework/Runtime/Gameplay/Inventory/InventoryComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/ItemCatalog.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/PickupComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Wallet.h"
@@ -43,10 +48,32 @@
 
 namespace sw
 {
+    /** @brief `equipment.wear(item)` 의 칸입니다. */
+    REFLECT()
+    struct EquipmentItemActionParams
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Required, Tooltip = "Equipment item id" )
+        hashed_string _item{};
+    };
+
     namespace
     {
+        /** @brief 행동 대상의 가방(`InventoryComponent`)에서 아이템을 꺼내 대상의 장비에 낍니다. */
+        ActionResult runEquipmentWear( ActionContext& context, const EquipmentItemActionParams& params )
+        {
+            GameObject* const                  pTarget    = context._world.find<ActionTargetContextKey>();
+            CharacterEquipmentComponent* const pEquipment = pTarget != nullptr ? pTarget->getComponent<CharacterEquipmentComponent>() : nullptr;
+            InventoryComponent* const          pBag       = pTarget != nullptr ? InventoryComponent::findForUser( *pTarget ) : nullptr;
+            const bool                         bReady     = pEquipment != nullptr && pBag != nullptr && pBag->isOpen();
+            return bReady && pEquipment->wearFrom( pBag->requireInventory(), params._item ) ? ActionResult::Succeeded : ActionResult::Failed;
+        }
+
+        SW_GAME_ACTION( EquipmentWear, "equipment.wear", EquipmentItemActionParams, &runEquipmentWear );
+
         /** @brief 장비 칸과 가방을 게임 세이브에 싣습니다(모든 게임 — 게임마다 올리지 않는다). */
-        const StatefulComponentRegistrar<CharacterEquipmentComponent> s_characterEquipmentComponentStateRegistration{ "CharacterEquipmentComponent" };
+        const StatefulComponentAutoRegister<CharacterEquipmentComponent> s_characterEquipmentComponentStateRegistration{ "CharacterEquipmentComponent" };
 
         /** @brief 강화 난수의 씨앗에 섞는 값입니다. 작은 씨앗(1)을 그대로 쓰면 xorshift 의 첫 굴림이 0 에 가까워 첫 강화가 늘 성공한다. */
         constexpr uint32 kEnhanceSeedSalt = 0x454E4843u;
@@ -54,14 +81,12 @@ namespace sw
         /** @brief 장비가 건 이펙트의 건 길 앞말입니다. 세이브가 건 길째 싣고, 불러온 장비는 이 이름으로 다시 찾아 든다(핸들을 따로 들지 않는다). */
         constexpr const utf8* kEquipmentSourcePrefix = "equip:";
         constexpr const utf8* kStatSource            = "equip:stats";
-        /** @brief 능력치 모디파이어를 담는 카탈로그 이펙트입니다. 저장한 이펙트는 카탈로그 id 로만 되살아나므로 코드에서 만든 정의를 쓰지 않는다. */
-        constexpr const utf8* kStatEffectID = "GE_EquipmentStats";
 
         /** @brief 건 길 · 이펙트가 같고 아직 @p listClaimed 가 가져가지 않은 걸린 이펙트입니다. 없으면 nullptr 입니다. */
-        const ActiveGameplayEffect* findUnclaimedEffect( const AbilitySystemComponent& ability, const hashed_string& effectID, const hashed_string& source,
-                                                         const vector<ActiveEffectHandle>& listClaimed )
+        const ActiveEffect* findUnclaimedEffect( const AbilitySystemComponent& ability, const hashed_string& effectID, const hashed_string& source,
+                                                 const vector<ActiveEffectHandle>& listClaimed )
         {
-            for ( const unique_ptr<ActiveGameplayEffect>& pEffect : ability.getActiveEffects() )
+            for ( const unique_ptr<ActiveEffect>& pEffect : ability.getActiveEffects() )
             {
                 const bool bSame = pEffect->_bPendingRemove == SW_FALSE && pEffect->_spec._context._sourceName == source && pEffect->_spec._pDef->_id == effectID;
                 if ( bSame && VectorUtil::contains( listClaimed, pEffect->_handle ) == false )
@@ -70,7 +95,13 @@ namespace sw
             return nullptr;
         }
 
-        bool isFromEquipment( const ActiveGameplayEffect& effect )
+        /** @brief 장비가 걸 수 있는 이펙트(쌓지 않는 무한)이면 true 입니다. */
+        bool isLastingEffect( const AbilityEffectDef* pDef )
+        {
+            return pDef != nullptr && pDef->_durationPolicy == EffectDurationPolicy::Infinite && pDef->_stackingPolicy == EffectStackingPolicy::None;
+        }
+
+        bool isFromEquipment( const ActiveEffect& effect )
         {
             return StringUtil::startsWith( effect._spec._context._sourceName.view(), kEquipmentSourcePrefix );
         }
@@ -99,6 +130,12 @@ namespace sw
             return false;
         pBag->applyRules( rules );
         return pBag->resize( slotCount );
+    }
+
+    bool CharacterEquipmentComponent::removeStack( const InventorySlot& stack )
+    {
+        Inventory* const pBag = findStartedBag();
+        return pBag != nullptr && pBag->removeStack( stack );
     }
 
     optional<int32> CharacterEquipmentComponent::findBagSlotCount( int32 bagSlot ) const
@@ -156,12 +193,20 @@ namespace sw
         StringBuilder<constant::buffer::kMax256> text;
         for ( int32 socket = 0; socket < static_cast<int32>( pDef->_listSocket.size() ); ++socket )
         {
-            const hashed_string item = pWorn->getSocketed( socket );
+            const hashed_string item = pWorn->getSocketed( socket )._itemID;
             if ( socket > 0 )
                 text.append( ',' );
             text.append( item.empty() ? "-" : item.c_str() );
         }
         return string( text.c_str() );
+    }
+
+    optional<int32> CharacterEquipmentComponent::findWornTagCount( string_view tag ) const
+    {
+        const optional<TagID> tagID = TagRegistry::find( tag );
+        if ( tagID.has_value() == false || _equipment.has_value() == false )
+            return nullopt; // 태그 표에 없는 이름을 0 으로 답하면 철자 실수가 통과한다(`AbilitySystemComponent::findOwnsTag`)
+        return Equipment::countWornTag( _equipment->getSlots(), _equipment->getCatalog(), *tagID );
     }
 
     string CharacterEquipmentComponent::describeLastEnhance() const
@@ -195,13 +240,13 @@ namespace sw
         // 세이브의 차림을 놓기 전에 캐릭터를 안다 — 외형이 아직 조립하지 않아도 전개는 알 수 있다.
         CharacterAppearanceComponent* pAppearance = getOwner().getComponent<CharacterAppearanceComponent>();
         ExpandedAppearance            spec;
-        if ( pAppearance != nullptr && pAppearance->computeSpec( spec ) )
+        if ( pAppearance != nullptr && pAppearance->tryComputeSpec( spec ) )
             setCharacterSpec( spec );
         rebuildCharacter( getOwner().getTags() );
         _bStarted = SW_TRUE;          // 위 `setCharacterSpec` 은 시작 전이라 효과를 맞추지 않는다 — 빈 차림에 맞추면 불러온 장비 효과가 거둬진다
         (void)_restore.open( *this ); // 카탈로그가 선 뒤라야 칸을 id 로 찾는다
         handleEquipmentChanged();
-        if ( ContentRatingSubsystem* const pRating = ContentRatingSubsystem::find() )
+        if ( ContentRatingSubsystem* const pRating = game::findSubsystem<ContentRatingSubsystem>() )
         {
             _ratingSubscription = pRating->registerProfileChanged( SW_DELEGATE_METHOD( Delegate<void()>, &CharacterEquipmentComponent::handleRatingChanged, this ) );
             handleRatingChanged();
@@ -299,7 +344,7 @@ namespace sw
         syncWornEffects( *pAbility, listKept );
         // 새 것을 모두 건 뒤에 남는 것을 거둔다 — 먼저 거두면 최대치가 잠깐 내려가 체력이 잘린 채 남는다.
         vector<ActiveEffectHandle> listStale;
-        for ( const unique_ptr<ActiveGameplayEffect>& pEffect : pAbility->getActiveEffects() )
+        for ( const unique_ptr<ActiveEffect>& pEffect : pAbility->getActiveEffects() )
         {
             const bool bEquipment = pEffect->_bPendingRemove == SW_FALSE && isFromEquipment( *pEffect );
             if ( bEquipment && VectorUtil::contains( listKept, pEffect->_handle ) == false )
@@ -324,14 +369,13 @@ namespace sw
             text.appendFormat( "%#%#", kEquipmentSourcePrefix, desired._source.c_str() );
             const hashed_string source( text.c_str() );
             // 걸려 있는 같은 것(불러온 세이브의 것 포함)은 그대로 둔다 — 다시 걸면 두 겹이 되고 부여한 어빌리티가 끊긴다.
-            if ( const ActiveGameplayEffect* const pKept = findUnclaimedEffect( ability, desired._effectID, source, inoutListKept ) )
+            if ( const ActiveEffect* const pKept = findUnclaimedEffect( ability, desired._effectID, source, inoutListKept ) )
             {
                 inoutListKept.push_back( pKept->_handle );
                 continue;
             }
-            const shared_ptr<const AbilityEffectDef> pDef     = pCatalog != nullptr ? pCatalog->findEffect( desired._effectID ) : nullptr;
-            const bool                               bLasting = pDef != nullptr && pDef->_durationPolicy == EffectDurationPolicy::Infinite && pDef->_stackingPolicy == EffectStackingPolicy::None;
-            if ( bLasting == false )
+            const shared_ptr<const AbilityEffectDef> pDef = pCatalog != nullptr ? pCatalog->findEffect( desired._effectID ) : nullptr;
+            if ( isLastingEffect( pDef.get() ) == false )
             {
                 SW_LOG_ERROR_ID( "CharacterEquipment.WornEffectUnusable", "'%#' 의 장비 효과 '%#'(%#)를 걸 수 없다 - AbilityCatalog 에 쌓지 않는 무한 이펙트가 있어야 한다", getOwnerName().c_str(),
                                  desired._effectID.c_str(), desired._source.c_str() );
@@ -339,7 +383,7 @@ namespace sw
             }
             AbilityEffectSpec spec          = ability.makeOutgoingSpec( pDef );
             spec._context._sourceName       = source;
-            const ActiveEffectHandle handle = ability.applyGameplayEffectSpecToSelf( spec );
+            const ActiveEffectHandle handle = ability.applyEffectSpecToSelf( spec );
             if ( handle.isValid() )
                 inoutListKept.push_back( handle );
         }
@@ -366,8 +410,7 @@ namespace sw
         if ( listModifier.empty() )
             return;
         const hashed_string source( kStatSource );
-        const hashed_string effectID( kStatEffectID );
-        if ( const ActiveGameplayEffect* const pApplied = findUnclaimedEffect( ability, effectID, source, inoutListKept ) )
+        if ( const ActiveEffect* const pApplied = findUnclaimedEffect( ability, _statEffectID, source, inoutListKept ) )
         {
             bool bSame = pApplied->_listEvaluatedModifier.size() == listModifier.size();
             for ( size_t index = 0; bSame && index < listModifier.size(); ++index )
@@ -382,18 +425,17 @@ namespace sw
             }
         }
         const AbilityCatalog* const              pCatalog = ability.findCatalog();
-        const shared_ptr<const AbilityEffectDef> pBase    = pCatalog != nullptr ? pCatalog->findEffect( effectID ) : nullptr;
-        const bool                               bUsable  = pBase != nullptr && pBase->_durationPolicy == EffectDurationPolicy::Infinite && pBase->_stackingPolicy == EffectStackingPolicy::None;
-        if ( bUsable == false )
+        const shared_ptr<const AbilityEffectDef> pBase    = pCatalog != nullptr ? pCatalog->findEffect( _statEffectID ) : nullptr;
+        if ( isLastingEffect( pBase.get() ) == false )
         {
-            SW_LOG_ERROR_ID( "CharacterEquipment.StatEffectMissing", "'%#' 의 장비 능력치를 걸 수 없다 - AbilityCatalog 에 쌓지 않는 무한 이펙트 '%#' 가 있어야 한다", getOwnerName().c_str(), kStatEffectID );
+            SW_LOG_ERROR_ID( "CharacterEquipment.StatEffectMissing", "'%#' 의 장비 능력치를 걸 수 없다 - AbilityCatalog 에 쌓지 않는 무한 이펙트 '%#' 가 있어야 한다", getOwnerName().c_str(), _statEffectID.c_str() );
             return;
         }
         const shared_ptr<AbilityEffectDef> pDef = make_shared<AbilityEffectDef>( *pBase );
         pDef->_listModifier                     = std::move( listModifier );
         AbilityEffectSpec spec                  = ability.makeOutgoingSpec( pDef );
         spec._context._sourceName               = source;
-        const ActiveEffectHandle handle         = ability.applyGameplayEffectSpecToSelf( spec );
+        const ActiveEffectHandle handle         = ability.applyEffectSpecToSelf( spec );
         if ( handle.isValid() )
             inoutListKept.push_back( handle );
     }
@@ -405,7 +447,7 @@ namespace sw
             return 0;
         const hashed_string statSource( kStatSource );
         int32               count = 0;
-        for ( const unique_ptr<ActiveGameplayEffect>& pEffect : pAbility->getActiveEffects() )
+        for ( const unique_ptr<ActiveEffect>& pEffect : pAbility->getActiveEffects() )
         {
             const bool bEquipment = pEffect->_bPendingRemove == SW_FALSE && isFromEquipment( *pEffect );
             if ( bEquipment && pEffect->_spec._context._sourceName != statSource )
@@ -414,7 +456,7 @@ namespace sw
         return count;
     }
 
-    void CharacterEquipmentComponent::handleEffectRemoved( const ActiveGameplayEffect& effect )
+    void CharacterEquipmentComponent::handleEffectRemoved( const ActiveEffect& effect )
     {
         if ( _bSyncingEffects == SW_FALSE && isFromEquipment( effect ) )
             setCanEverTick( true );
@@ -446,9 +488,9 @@ namespace sw
     {
         if ( gold <= 0 )
             return true;
-        // 강화 · 재설정 비용은 게임 안 돈(기본 화폐)만 받는다 — 유료 화폐와 잇지 않는다.
+        // 강화 · 재설정 비용은 게임 안 돈(지갑의 통화)만 받는다 — 유료 화폐와 잇지 않는다.
         WalletComponent* const pWallet = PlayerComponentUtil::findOpen<WalletComponent>( getOwner().getMutableManager() );
-        return pWallet != nullptr && pWallet->getWallet().trySpend( Wallet::getDefaultCurrency(), gold );
+        return pWallet != nullptr && pWallet->getWallet().trySpend( pWallet->getCurrency(), gold );
     }
 
     void CharacterEquipmentComponent::rebuildCharacter( const TagContainer& ownerTags )
@@ -463,6 +505,26 @@ namespace sw
     bool CharacterEquipmentComponent::addToBag( const InventorySlot& item )
     {
         return _bStarted == SW_TRUE && _bag->addStack( item );
+    }
+
+    bool CharacterEquipmentComponent::wearFrom( Inventory& source, const hashed_string& item )
+    {
+        if ( _bStarted == SW_FALSE )
+            return false;
+        const ItemDef* const pDef = _equipment->getCatalog().find( item );
+        if ( pDef == nullptr || ContentRatingSubsystem::isAllowed( pDef->_contentRule ) == false )
+            return false;
+        for ( int32 slot = 0; slot < source.getSlotCount(); ++slot )
+        {
+            const InventorySlot* const pSlot = source.findFilledSlot( slot );
+            if ( pSlot == nullptr || pSlot->_itemID != item )
+                continue;
+            if ( _equipment->equipFromInventory( source, slot, hashed_string{} ) != EquipResult::Ok )
+                return false;
+            handleEquipmentChanged();
+            return true;
+        }
+        return false;
     }
 
     optional<InventoryCommandResult> CharacterEquipmentComponent::applyCommand( const InventoryCommand& command )
@@ -523,7 +585,7 @@ namespace sw
                                                        : command._kind == InventoryCommandKind::Reroll  ? rerollItem( command )
                                                                                                         : command.apply( *_bag, *_equipment, listDropped );
         if ( pUseEffect != nullptr && result == InventoryCommandResult::Ok )
-            (void)pAbility->applyGameplayEffectSpecToSelf( pAbility->makeOutgoingSpec( pUseEffect ) ); // 대상 태그에 막히면 쓰고도 효과가 없다(언리얼 GAS 와 같다)
+            (void)pAbility->applyEffectSpecToSelf( pAbility->makeOutgoingSpec( pUseEffect ) ); // 대상 태그에 막히면 쓰고도 효과가 없다(언리얼 GAS 와 같다)
         if ( _equipment->getRevision() != equipmentRevision )
             handleEquipmentChanged();
         // 꺼낸 조각은 캐릭터 앞에 줍는 아이템으로 놓는다. 재생도 이 길을 지나 같은 픽업이 선다.
@@ -571,7 +633,7 @@ namespace sw
         PickupComponent* const   pPickup  = pObject != nullptr ? pObject->getComponent<PickupComponent>() : nullptr;
         if ( pPickup == nullptr )
             return InventoryCommandResult::InvalidSlot;
-        return pPickup->pickUp( *_bag ) ? InventoryCommandResult::Ok : InventoryCommandResult::NoRoom;
+        return pPickup->pickUp( *_bag, getOwner() );
     }
 
     bool CharacterEquipmentComponent::setEquippedValue( const hashed_string& slot, const CustomizationValue& value )
@@ -659,7 +721,7 @@ namespace sw
             return;
         }
         // 지역 사본에 읽고 끝까지 맞으면 바꾼다(반쯤 읽은 장비를 남기지 않는다). 카탈로그가 선 뒤에만 읽는다(`_restore`).
-        if ( io.check( _bStarted == SW_TRUE ) == false )
+        if ( io.validate( _bStarted == SW_TRUE ) == false )
             return;
         uint32 count = 0;
         io.count( kWornMinBytes, count );
@@ -681,7 +743,7 @@ namespace sw
         {
             for ( EquipmentSlot& slot : listWorn )
             {
-                if ( io.check( upgradeSavedItem( *pDatabase, slot._item ) ) == false )
+                if ( io.validate( upgradeSavedItem( *pDatabase, slot._item ) ) == false )
                     return;
             }
             for ( int32 bagSlot = 0; bagSlot < bag.getSlotCount(); ++bagSlot )
@@ -689,7 +751,7 @@ namespace sw
                 InventorySlot item = bag.getSlot( bagSlot );
                 if ( item.getCustomization().isEmpty() )
                     continue;
-                if ( io.check( upgradeSavedItem( *pDatabase, item ) && bag.setSlotCustomization( bagSlot, item.getCustomization() ) ) == false )
+                if ( io.validate( upgradeSavedItem( *pDatabase, item ) && bag.setSlotCustomization( bagSlot, item.getCustomization() ) ) == false )
                     return;
             }
         }
@@ -706,3 +768,5 @@ namespace sw
         setCanEverTick( true ); // 세이브가 입힌 것도 지금 연령 규칙으로 다시 본다
     }
 } // namespace sw
+
+#include "CharacterEquipmentComponent.cpp.gen.inl"

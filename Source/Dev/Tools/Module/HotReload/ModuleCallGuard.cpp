@@ -4,6 +4,9 @@
 
 #include "Core/Base/PlatformOSHeaders.h"
 #include "Core/Base/StdHeaders.h"
+#include "Core/Task/TaskSubsystem.h"
+
+#include "Engine/Base/EngineSubsystems.h"
 
 #if defined( SW_PLATFORM_LINUX )
     #include <csetjmp>
@@ -125,12 +128,12 @@ namespace sw
 #endif
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     bool ModuleCallGuard::run( const Delegate<void()>& call, uint32& outFaultCode )
     {
+        // 리눅스의 설치 깊이와 앞 처리기 표는 프로세스 전체 값이고 뛰어 돌아갈 자리만 스레드마다다. 두 스레드가 겹쳐 부르면 한쪽이 끝나며 다른 쪽의 처리기를 걷는다.
+        [[maybe_unused]] const TaskSubsystem* const pTasks = engine::findSubsystem<TaskSubsystem>(); // 엔진 없이 도는 자리는 확인하지 않는다
+        SW_ASSERT( pTasks == nullptr || pTasks->isMainThread() );
         outFaultCode = 0;
 #if defined( SW_PLATFORM_WINDOWS ) || defined( SW_PLATFORM_LINUX )
         return ModuleCallGuardInternal::invokeGuarded( call, &outFaultCode );

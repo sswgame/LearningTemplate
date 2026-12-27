@@ -29,7 +29,7 @@ namespace sw::editor
     {
         Up = 0, ///< 보내는 쪽(`NetEmulationTransport::setDefaultConditions`)
         Down,   ///< 받는 쪽(`NetEmulationTransport::setIncomingConditions`)
-        Both
+        Both,
     };
 
     /**
@@ -119,7 +119,7 @@ namespace sw::editor
         void sendToTargets( int32 targetIndex, bool bApplyToAll, const string& command );
         /** @brief 모든 프로세스의 @p direction 쪽 패널 값을 @p params 로 둡니다(모두에 보낼 때). 테스트는 개발 메서드로 세션 없이 부른다. */
         FUNCTION( DevOnly )
-        void spreadLink( NetEmulationDirection direction, const EditorNetEmulationParams& params );
+        void setAllLinks( NetEmulationDirection direction, const EditorNetEmulationParams& params );
         /** @brief 대상의 패널 값입니다. 번호가 없으면 nullptr 입니다(gather 가 세션 프로세스 수로 맞춘다). 테스트는 개발 메서드로 부른다. */
         FUNCTION( DevOnly )
         ProcessLink* findLink( int32 targetIndex );

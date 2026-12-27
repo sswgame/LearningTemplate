@@ -9,8 +9,8 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/Math/VectorMath.h"
 
-#include "binding/binding_slots.hlsli"
-#include "displacement_math.hlsli"
+#include "shared/binding/binding_slots.hlsli"
+#include "shared/surface/displacement_math.hlsli"
 
 namespace sw
 {
@@ -129,7 +129,7 @@ namespace sw
             const float32 det             = normal.dot( frame._tangent.cross( frame._bitangent ) );
             const float3  surfaceGradient = ( frame._bitangent.cross( normal ) * heightSlopeU + normal.cross( frame._tangent ) * heightSlopeV ) *
                                            shadermath::DisplacementMath::computeSurfaceGradientScale( det, scale );
-            return ( normal - surfaceGradient ).normalize();
+            return ( normal - surfaceGradient ).normalized();
         }
 
         /** @brief 노멀 방향 변위 길이(m)입니다 — 높이가 기준 높이(`_displacementMidLevel`)이면 0, 위는 바깥, 아래는 안쪽입니다(언리얼 Displacement Center 와 같다). */

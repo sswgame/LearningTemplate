@@ -7,7 +7,7 @@
 #include "Editor/Common/EditorSelfTestCase.h"
 #include "Editor/Common/GUI/EditorChrome.h"
 #include "Editor/Common/GUI/Panel/EditorDockLayout.h"
-#include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"
+#include "Editor/Common/GUI/Panel/EditorPanelCollectionSubsystem.h"
 #include "Editor/Common/GUI/Panel/Model/EditorPanelTitles.h"
 #include "Editor/Common/Widgets/EditorWidgets.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
@@ -107,7 +107,8 @@ namespace sw::editor
                     constexpr uint32 kNarrowWidth       = 640; // 에디터 최소 크기보다 작다. 창은 최소 크기에서 멈춰야 한다
                     constexpr uint32 kNarrowHeight      = 360;
 
-                    GenericWindow* pWindow = MainWindowSubsystem::findMainWindow();
+                    const MainWindowSubsystem* const pWindowHost = editor::findSubsystem<MainWindowSubsystem>();
+                    GenericWindow* pWindow = pWindowHost != nullptr ? pWindowHost->findWindow() : nullptr;
                     if ( context.expect( pWindow != nullptr, "no active window" ) == false )
                         return test::TestStep::Done;
 
@@ -211,8 +212,8 @@ namespace sw::editor
                     constexpr uint32 kCaseCount = static_cast<uint32>( sizeof( kArrFilterCase ) / sizeof( kArrFilterCase[0] ) );
 
                     HierarchyTestState& probe = context.getTestState<HierarchyTestState>();
-                    (void)editor::getSubsystem<EditorPanelRegistrySubsystem>().setPanelOpen<HierarchyPanel>( true );
-                    HierarchyPanel* pHierarchy = editor::getSubsystem<EditorPanelRegistrySubsystem>().findPanel<HierarchyPanel>();
+                    (void)editor::getSubsystem<EditorPanelCollectionSubsystem>().setPanelOpen<HierarchyPanel>( true );
+                    HierarchyPanel* pHierarchy = editor::getSubsystem<EditorPanelCollectionSubsystem>().findPanel<HierarchyPanel>();
                     if ( context.expect( pHierarchy != nullptr, "no hierarchy panel" ) == false )
                         return test::TestStep::Done;
 
@@ -261,9 +262,9 @@ namespace sw::editor
                     constexpr uint32 kRootCount = 300;
 
                     OffscreenRowTestState& probe = context.getTestState<OffscreenRowTestState>();
-                    (void)editor::getSubsystem<EditorPanelRegistrySubsystem>().setPanelOpen<HierarchyPanel>( true );
-                    HierarchyPanel*    pHierarchy = editor::getSubsystem<EditorPanelRegistrySubsystem>().findPanel<HierarchyPanel>();
-                    GameObjectManager* pManager   = editor::getActiveObjectManager();
+                    (void)editor::getSubsystem<EditorPanelCollectionSubsystem>().setPanelOpen<HierarchyPanel>( true );
+                    HierarchyPanel*    pHierarchy = editor::getSubsystem<EditorPanelCollectionSubsystem>().findPanel<HierarchyPanel>();
+                    GameObjectManager* pManager   = editor::EditorSceneUtil::getActiveObjectManager();
                     if ( context.expect( pHierarchy != nullptr && pManager != nullptr, "no hierarchy panel or active scene" ) == false )
                         return test::TestStep::Done;
 
@@ -383,12 +384,12 @@ namespace sw::editor
                 const uint32 stepIndex = context.getStepIndex();
                 if ( stepIndex == 0 )
                 {
-                    (void)editor::getSubsystem<EditorPanelRegistrySubsystem>().setPanelOpen( kSceneViewPanelID, false );
+                    (void)editor::getSubsystem<EditorPanelCollectionSubsystem>().setPanelOpen( kSceneViewPanelID, false );
                     return test::TestStep::Continue;
                 }
                 if ( stepIndex > kResizeFrameCount )
                 {
-                    (void)editor::getSubsystem<EditorPanelRegistrySubsystem>().setPanelOpen( kSceneViewPanelID, true );
+                    (void)editor::getSubsystem<EditorPanelCollectionSubsystem>().setPanelOpen( kSceneViewPanelID, true );
                     return test::TestStep::Done;
                 }
 
@@ -496,10 +497,7 @@ namespace sw::editor
     } // namespace
 
     SW_TEST_FILE_END()
-} // namespace sw::editor
 
-namespace sw::editor
-{
     SW_TEST_FILE_BEGIN( SceneSelfTests )
 
     SW_EDITOR_SELF_TEST( dock, followsWindowSize, &SceneSelfTestsInternal::DockResizeTestState::runDockFollowsWindowSize )

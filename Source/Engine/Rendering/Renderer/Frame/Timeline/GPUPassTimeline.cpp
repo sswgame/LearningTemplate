@@ -10,7 +10,7 @@
 #include "Engine/Rendering/Graphics/RHI/Diagnostics/RHITimestampFrame.h"
 #include "Engine/Rendering/Graphics/RHI/IRHIDevice.h"
 #include "Engine/Rendering/Graphics/RHI/RHIBackendInfo.h"
-#include "Engine/Rendering/Renderer/Frame/Timeline/GPUFrameClock.h"
+#include "Engine/Rendering/Renderer/Frame/Timeline/GPUFrameTimer.h"
 #include "Engine/Rendering/Renderer/Frame/Timeline/GPUTimestampSlotLayout.h"
 #include "Engine/Rendering/Renderer/Frame/Timeline/GPUTimingRow.h"
 #include "Engine/Rendering/Renderer/Pipeline/RenderGraphPassDesc.h"
@@ -39,9 +39,9 @@ namespace sw
         _pProfiler        = pProfiler;
         _computeScopeSlot = FrameProfilerSubsystem::kInvalidSlot;
         _frameScopeSlot   = FrameProfilerSubsystem::kInvalidSlot;
-        for ( vector<PassScope>* pList : { &_listPassScope, &_listFramePassScope } )
+        for ( vector<ScopedPass>* pList : { &_listPassScope, &_listFramePassScope } )
         {
-            for ( PassScope& scope : *pList )
+            for ( ScopedPass& scope : *pList )
             {
                 scope._profilerSlot = FrameProfilerSubsystem::kInvalidSlot;
                 scope._overlapSlot  = FrameProfilerSubsystem::kInvalidSlot;
@@ -54,12 +54,12 @@ namespace sw
         return _pProfiler != nullptr && _pProfiler->isEnabled();
     }
 
-    uint32 GPUPassTimeline::getOrCreateSlot( vector<PassScope>& list, size_t index, const hashed_string& passName, [[maybe_unused]] const utf8* pCategory,
+    uint32 GPUPassTimeline::getOrCreateSlot( vector<ScopedPass>& list, size_t index, const hashed_string& passName, [[maybe_unused]] const utf8* pCategory,
                                              [[maybe_unused]] uint32 line )
     {
         if ( index >= list.size() )
             list.resize( index + 1 );
-        PassScope& scope = list[index];
+        ScopedPass& scope = list[index];
         if ( scope._profilerSlot != FrameProfilerSubsystem::kInvalidSlot && scope._passName == passName )
             return scope._profilerSlot;
 
@@ -77,7 +77,7 @@ namespace sw
                                            [[maybe_unused]] const vector<RenderGraphPassDesc>& listPass, [[maybe_unused]] const vector<RenderGraphPassDesc>& listFramePass )
     {
 #if SW_PROFILE_COMPILED
-        // 계측 스위치는 `GPUFrameClock::readBack` 이 맞춘다. 자동 배율만 켠 프레임(프로파일러 꺼짐)은 패스 슬롯이 없어 보고하지 않는다.
+        // 계측 스위치는 `GPUFrameTimer::readBack` 이 맞춘다. 자동 배율만 켠 프레임(프로파일러 꺼짐)은 패스 슬롯이 없어 보고하지 않는다.
         if ( isRecording() == false )
             return;
         reportFrame( frame, listPass, listFramePass );
@@ -96,10 +96,10 @@ namespace sw
 
         // 한 구간을 프로파일러에 넣는다. 음수는 그 슬롯이 이번 프레임에 기록되지 않았다는 표시다(패스를
         // 건너뛰었거나 첫 사이클). 한쪽만 음수여도 구간이 성립하지 않으므로 둘 다 본다.
-        // 프레임 합계 · 프레임 그래프 구간은 제출 조각 사이의 빈 구간을 뺀다(`GPUFrameClock::measureBusyMicro`). 패스 구간은 한 조각 안이라 그대로다.
+        // 프레임 합계 · 프레임 그래프 구간은 제출 조각 사이의 빈 구간을 뺀다(`GPUFrameTimer::measureBusyMicro`). 패스 구간은 한 조각 안이라 그대로다.
         auto reportBusy = [&]( uint32 profilerSlot, float32 beginMicro, float32 endMicro )
         {
-            const float32 micro = GPUFrameClock::measureBusyMicro( listGPUTimestampMicro, beginMicro, endMicro );
+            const float32 micro = GPUFrameTimer::measureBusyMicro( listGPUTimestampMicro, beginMicro, endMicro );
             profiler.addSample( profilerSlot, static_cast<uint64>( micro * constant::time::kNanosecondsPerMicrosecond ) );
         };
         auto reportSpan = [&]( uint32 profilerSlot, size_t beginSlot, size_t endSlot ) -> float32
@@ -167,7 +167,7 @@ namespace sw
             // 비동기 컴퓨트 큐의 패스 시간은 그래픽스 큐와 GPU 를 나눠 쓴 벽시계 시간이라 비용과 다르다 — 겹친 시간을 따로 낸다(그 패스 시간에서 빼지 않는다).
             if ( endMicro < 0.0f || frame._computeQueueMask.test( beginSlot ) == false )
                 continue;
-            PassScope& scope = _listFramePassScope[framePassIndex];
+            ScopedPass& scope = _listFramePassScope[framePassIndex];
             if ( scope._overlapSlot == FrameProfilerSubsystem::kInvalidSlot )
             {
                 string overlapName{ listFramePass[framePassIndex]._name.view() };
@@ -239,10 +239,10 @@ namespace sw
         if ( s_pFrameSite == nullptr || s_pComputeSite == nullptr )
             return;
 
-        auto collectSites = []( const vector<PassScope>& listScope, vector<const ProfileZoneSite*>& listSite )
+        auto collectSites = []( const vector<ScopedPass>& listScope, vector<const ProfileZoneSite*>& listSite )
         {
             listSite.clear();
-            for ( const PassScope& scope : listScope )
+            for ( const ScopedPass& scope : listScope )
             {
                 listSite.push_back( scope._pZoneSite );
             }

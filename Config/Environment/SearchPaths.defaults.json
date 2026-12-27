@@ -1,24 +1,28 @@
 {
-    "_comment": "*_sha256 · *_git_commit 는 받은 것과 대조하는 고정 값이다(다르면 멈춘다). 판을 올리면 함께 바꾼다. ninja_sha256 은 공식 해시가 없어 공식 릴리스 주소에서 받은 파일로 계산한 값이다. renderdoc_sha256 도 공식 해시가 없다(renderdoc.org/builds 는 .sig 만 낸다). 받은 파일을 공식 키(지문 1B03 9DB9 A471 8A2D 699D E031 AC61 2C31 20C3 4695)로 gpg --verify 한 뒤 계산했다. RenderDoc 은 Windows 판만 받는다(Linux 는 배포판 꾸러미의 librenderdoc.so 를 동적 링커가 찾는다). emsdk_git_commit 은 emsdk_version 태그의 커밋, vcpkg_git_commit 은 vcpkg.json builtin-baseline 과 같아야 한다.",
+    "_comment": "*_sha256 · *_git_commit 는 받은 것과 대조하는 고정 값이다(다르면 멈춘다). 판을 올리면 함께 바꾼다. ninja_sha256 은 공식 해시가 없어 공식 릴리스 주소에서 받은 파일로 계산한 값이다. renderdoc_sha256 도 공식 해시가 없다(renderdoc.org/builds 는 .sig 만 낸다). 받은 파일을 공식 키(지문 1B03 9DB9 A471 8A2D 699D E031 AC61 2C31 20C3 4695)로 gpg --verify 한 뒤 계산했다. numpy 휠은 파이썬 판마다 고정한다(cp311 은 2.4.6, cp312 부터 2.5.5 — 3.11 과 3.15 를 함께 내는 판이 없다). 판을 올리면 파일 이름과 해시를 함께 바꾼다. RenderDoc 은 Windows 판만 받는다(Linux 는 배포판 꾸러미의 librenderdoc.so 를 동적 링커가 찾는다). emsdk_git_commit 은 emsdk_version 태그의 커밋이다. vcpkg 를 고정하는 커밋은 여기가 아니라 vcpkg.json builtin-baseline 이다. android_platform 은 APK 를 묶을 때 쓰는 SDK 플랫폼(android.jar)이고 android_target_sdk 는 매니페스트의 대상 API 다(Gradle 의 compileSdk · targetSdk, 언리얼의 SDKAPILevel · TargetSDKVersion 처럼 따로 둔다). 대상 API 는 Google Play 요구(2026-08-31 부터 36, https://developer.android.com/google/play/requirements/target-sdk)를 따른다. 36 부터 최소 폭 600dp 이상 화면에서 방향 고정이 무시되고 게임(매니페스트 appCategory)은 예외다(https://developer.android.com/about/versions/16/behavior-changes-16). 37 을 대상으로 하면 그 임시 해제 속성이 없어지고(게임 예외는 남는다), ACCESS_LOCAL_NETWORK 런타임 권한을 받아야 LAN 에 닿는다(https://developer.android.com/about/versions/17/behavior-changes-17).",
     "ninja_tools_subdir": "Tools/Ninja",
     "ninja_download_urls": {
         "windows": "https://github.com/ninja-build/ninja/releases/download/v${ninja_version}/ninja-win.zip",
-        "linux": "https://github.com/ninja-build/ninja/releases/download/v${ninja_version}/ninja-linux.zip"
+        "linux": "https://github.com/ninja-build/ninja/releases/download/v${ninja_version}/ninja-linux.zip",
+        "linux-arm64": "https://github.com/ninja-build/ninja/releases/download/v${ninja_version}/ninja-linux-aarch64.zip"
     },
     "ninja_sha256": {
-        "windows": "f550fec705b6d6ff58f2db3c374c2277a37691678d6aba463adcbb129108467a",
-        "linux": "6f98805688d19672bd699fbbfa2c2cf0fc054ac3df1f0e6a47664d963d530255"
+        "windows": "07fc8261b42b20e71d1720b39068c2e14ffcee6396b76fb7a795fb460b78dc65",
+        "linux": "5749cbc4e668273514150a80e387a957f933c6ed3f5f11e03fb30955e2bbead6",
+        "linux-arm64": "fd2cacc8050a7f12a16a2e48f9e06fca5c14fc4c2bee2babb67b58be17a607fc"
     },
     "ninja_search_roots": [],
     "llvm_tools_subdir": "Tools/LLVM",
     "llvm_auto_bootstrap": true,
     "llvm_download_urls": {
         "windows": "https://github.com/llvm/llvm-project/releases/download/llvmorg-${llvm_version}/clang+llvm-${llvm_version}-x86_64-pc-windows-msvc.tar.xz",
-        "linux": "https://github.com/llvm/llvm-project/releases/download/llvmorg-${llvm_version}/LLVM-${llvm_version}-Linux-X64.tar.xz"
+        "linux": "https://github.com/llvm/llvm-project/releases/download/llvmorg-${llvm_version}/LLVM-${llvm_version}-Linux-X64.tar.xz",
+        "linux-arm64": "https://github.com/llvm/llvm-project/releases/download/llvmorg-${llvm_version}/LLVM-${llvm_version}-Linux-ARM64.tar.xz"
     },
     "llvm_sha256": {
-        "windows": "d96c2cc1736f4eb7fa43cb9bbdf56d93551a9ae0a9aadb9c99c3c3b2b712a234",
-        "linux": "df0e1ecf16caf3489a272a5eea4eec9b0d82878f6477fa309504f918a0006384"
+        "windows": "3e54d03209f260e806a303304766ce1c8451b931f846fbfb94938416c632eac0",
+        "linux": "18d3b71c62d87d2593e10fb8043b2c7484f3467fd2628c0055ff4629bfe48d78",
+        "linux-arm64": "66cef051e42dd9b131130495079886549a51c6c03766636a7ec3d505c04ff153"
     },
     "llvm_search_roots": {
         "windows": [
@@ -34,45 +38,67 @@
     },
     "vcpkg_tools_subdir": "Tools/vcpkg",
     "vcpkg_git_url": "https://github.com/microsoft/vcpkg.git",
-    "vcpkg_git_commit": "0699a19d0c6386247ce50d4dedbb8217d484d536",
     "vcpkg_auto_bootstrap": true,
     "vcpkg_search_roots": [],
-    "clang_format_version": "20.1.8",
+    "clang_format_version": "23.1.8",
     "clang_format_wheel_sha256": {
-        "clang_format-20.1.8-py2.py3-none-win_amd64.whl": "346ac8cab571eaba4d6b89dfa30fdbbc512db82a66ab0eeb1763cacc5977e325",
-        "clang_format-20.1.8-py2.py3-none-win_arm64.whl": "d18b7b69697e97b6917a69f4bf48bf94e3827b016b491c90dd0f6ab917e37cf9",
-        "clang_format-20.1.8-py2.py3-none-win32.whl": "635b57361fa3caeb9449aa62584d7cd38fbee81dbf3addd6b1d7c377eb34e766",
-        "clang_format-20.1.8-py2.py3-none-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl": "7c6bcb7e01ba4f05a4c980fda147b330f7e4833c2aea8c92a0c2df9573ae7afe",
-        "clang_format-20.1.8-py2.py3-none-manylinux_2_27_aarch64.manylinux_2_28_aarch64.whl": "34de32fe53452a07497793d5faf3fd03f7cf8b960b915417471ae81227461a39"
+        "clang_format-23.1.8-py2.py3-none-win_amd64.whl": "3d78c191de383c77c5e43d7405e15a2851220a1e2b99fb8626033612556d35f7",
+        "clang_format-23.1.8-py2.py3-none-win_arm64.whl": "ebd4830a8c4c635ba2393be94d0c2dfe0e37865244489ca3e6d358c49dd8c95d",
+        "clang_format-23.1.8-py2.py3-none-win32.whl": "7b3be8a1d3877140e942410ce1b9543b5184db19370664154db083c802c4df44",
+        "clang_format-23.1.8-py2.py3-none-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl": "c19d177badee30701cdfc7d943102a806bf8455bd5061efda2082f68752ef843",
+        "clang_format-23.1.8-py2.py3-none-manylinux_2_26_aarch64.manylinux_2_28_aarch64.whl": "295ee5bbfbf2b6f7746656a424d78fbe9131bcd66939c686b4c0fdf790d618f5"
     },
-    "llvm_version": "22.1.8",
-    "ninja_version": "1.12.1",
+    "numpy_wheel_sha256": {
+        "numpy-2.4.6-cp311-cp311-win_amd64.whl": "1e254a00cdf42b1e4d5b3d68d33af63268d41340d8885df2ab6470f2e1500147",
+        "numpy-2.4.6-cp311-cp311-win_arm64.whl": "ed9749eef4cbd126da3dc1d6bcb3a57f5eb7ac6a6484146bdbf743f552dfc577",
+        "numpy-2.4.6-cp311-cp311-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl": "89cd468399cfd2504718f0ba50e410dca55a170b61a02ad92bb18c8a65186e93",
+        "numpy-2.4.6-cp311-cp311-manylinux_2_27_aarch64.manylinux_2_28_aarch64.whl": "0ab0a9c4ffb1a6d95ef519fe4247dba8eb6b18ad93999f76b7f657039acabd47",
+        "numpy-2.5.5-cp312-cp312-win_amd64.whl": "919eb420662b0b4ba34889df503f3d5329775b0c1d5f7e5f5af4fba8315b1e30",
+        "numpy-2.5.5-cp312-cp312-win_arm64.whl": "f6622e32cb46c60bee3b2c7dd7f5c22bdc86fcb8630336b4822ec81c3986111a",
+        "numpy-2.5.5-cp312-cp312-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl": "704d819265e5d1064d932968e9ee85fff2103ccc78c05b878c06943ba27b8507",
+        "numpy-2.5.5-cp312-cp312-manylinux_2_27_aarch64.manylinux_2_28_aarch64.whl": "a0750f2156d53446caca85663d0b65d67214e1664b9050454a731ea1418d176a",
+        "numpy-2.5.5-cp313-cp313-win_amd64.whl": "e0608d1585557b68dcb6a70a41654f7536567960afad79d91752d2863b242b68",
+        "numpy-2.5.5-cp313-cp313-win_arm64.whl": "e0b87886bb45621d9279dad4ab9f2d154b5db0b019d378c107b8f71527b06a4a",
+        "numpy-2.5.5-cp313-cp313-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl": "824025655df929268bfe6b47ed91a00d14209a6f760847cf150be446829e1ce4",
+        "numpy-2.5.5-cp313-cp313-manylinux_2_27_aarch64.manylinux_2_28_aarch64.whl": "ae2b8285d0b4eed24739c3ca9ec0fa424a0247489c01e1d5fe2815a599e11d33",
+        "numpy-2.5.5-cp314-cp314-win_amd64.whl": "20145b11776d2f7570cd61351b156a51d3a341822282095baa819d87272bc710",
+        "numpy-2.5.5-cp314-cp314-win_arm64.whl": "2abd39cfbb3d2af11e9bc8cc92b08cd089b0975fe9b1a30c8b7c740c67d397ce",
+        "numpy-2.5.5-cp314-cp314-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl": "c48960d420e90cf305cb1fde0d4e6082cc90512cda87a9acf0b6e04e91cf4abe",
+        "numpy-2.5.5-cp314-cp314-manylinux_2_27_aarch64.manylinux_2_28_aarch64.whl": "cc6eb7502facce90349b4097a26821af224aaa0ab36e78304711cdb544352882",
+        "numpy-2.5.5-cp315-cp315-win_amd64.whl": "ae9cfe4e985139c5f2db69d4310de7348bd0abc02cfdc06991c4419065f6fdca",
+        "numpy-2.5.5-cp315-cp315-win_arm64.whl": "08f1b9abf1707fa89c125aaa17e78389c063fb20ce37a141b47821e996f4a1db",
+        "numpy-2.5.5-cp315-cp315-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl": "9c3e1ac3cd5d3329f4d38709ff4c21f0621bbe8779c094d6de8ec8347246fcdc",
+        "numpy-2.5.5-cp315-cp315-manylinux_2_27_aarch64.manylinux_2_28_aarch64.whl": "a207eb88a18e30add597c366c1db7e79f48fc94084b8e7dbd0eefb95a645db12"
+    },
+    "llvm_version": "23.1.7",
+    "ninja_version": "1.13.2",
     "emsdk_tools_subdir": "Tools/emsdk",
     "emsdk_git_url": "https://github.com/emscripten-core/emsdk.git",
-    "emsdk_version": "6.0.13",
-    "emsdk_git_commit": "35659964bc2762fffec0d257997fb61475f765b7",
+    "emsdk_version": "7.0.5",
+    "emsdk_git_commit": "5ae2b4675db7bf3f066f9b2c74f6e45837e2c0dd",
     "jdk_tools_subdir": "Tools/JDK",
-    "jdk_version": "17.0.21+9",
+    "jdk_version": "17.0.21.1+2",
     "jdk_download_urls": {
-        "windows": "https://github.com/adoptium/temurin17-binaries/releases/download/jdk-17.0.21%2B9/OpenJDK17U-jdk_x64_windows_hotspot_17.0.21_9.zip",
-        "linux": "https://github.com/adoptium/temurin17-binaries/releases/download/jdk-17.0.21%2B9/OpenJDK17U-jdk_x64_linux_hotspot_17.0.21_9.tar.gz"
+        "windows": "https://github.com/adoptium/temurin17-binaries/releases/download/jdk-17.0.21.1%2B2/OpenJDK17U-jdk_x64_windows_hotspot_17.0.21.1_2.zip",
+        "linux": "https://github.com/adoptium/temurin17-binaries/releases/download/jdk-17.0.21.1%2B2/OpenJDK17U-jdk_x64_linux_hotspot_17.0.21.1_2.tar.gz"
     },
     "jdk_sha256": {
-        "windows": "98518ecf554465057ee5509462631deeee374bc368c12a411d225cd29381f84b",
-        "linux": "8b9b611d917e3dfd8419d3566b5949226f69b052fed7e109c1368add1dfe8711"
+        "windows": "eafba0944f777abdc74d5aad16049c9b5a1275b6ce99e2939ba9f7f3e6f08c87",
+        "linux": "0b0ac5eab6db6abaec68c9913bcddb31321e5da411c45073d520d9c125e6f7b4"
     },
     "android_sdk_tools_subdir": "Tools/Android",
     "android_cmdline_tools_urls": {
-        "windows": "https://dl.google.com/android/repository/commandlinetools-win-16111833_latest.zip",
-        "linux": "https://dl.google.com/android/repository/commandlinetools-linux-16111833_latest.zip"
+        "windows": "https://dl.google.com/android/repository/commandlinetools-win-17093898_latest.zip",
+        "linux": "https://dl.google.com/android/repository/commandlinetools-linux-17093898_latest.zip"
     },
     "android_cmdline_tools_sha256": {
-        "windows": "e5885e2e59038c0778a85fc19f01de7ce7c567c105553f7617b936b1e0e87b2b",
-        "linux": "0877a1d048fe4a24efe2eff536ca4223f7adeb58648bb81909d33c446918cfa8"
+        "windows": "38b020bc7228564ced7ca5657410569f2528e1a64d4987d9a3eb5ca19c2fdf4a",
+        "linux": "c71a5ad028f8cd0ed744b0876beb0007f93d082a7ba3e215685bb2b6420da9d3"
     },
-    "android_ndk_version": "29.0.14206865",
-    "android_platform": "36",
-    "android_build_tools": "36.1.0",
+    "android_ndk_version": "30.0.16248370",
+    "android_platform": "37.2",
+    "android_target_sdk": "36",
+    "android_build_tools": "37.0.0",
     "renderdoc_tools_subdir": "Tools/RenderDoc",
     "renderdoc_version": "1.47",
     "renderdoc_download_urls": {
@@ -81,8 +107,8 @@
     "renderdoc_sha256": {
         "windows": "b51712e58d40066b34ca30c7869d15f72e4b5c001b2d92232f6783a636d5a3c1"
     },
-    "lldb_archive_url": "https://github.com/llvm/llvm-project/releases/download/llvmorg-20.1.8/clang+llvm-20.1.8-x86_64-pc-windows-msvc.tar.xz",
-    "lldb_archive_sha256": "f229769f11d6a6edc8ada599c0cda964b7dee6ab1a08c6cf9dd7f513e85b107f",
+    "lldb_archive_url": "https://github.com/llvm/llvm-project/releases/download/llvmorg-21.1.8/clang+llvm-21.1.8-x86_64-pc-windows-msvc.tar.xz",
+    "lldb_archive_sha256": "749d22f565fcd5718dbed06512572d0e5353b502c03fe1f7f17ee8b8aca21a47",
     "lldb_python_version": "3.10.11",
     "lldb_python_embed_url": "https://www.python.org/ftp/python/${lldb_python_version}/python-${lldb_python_version}-embed-amd64.zip",
     "lldb_python_embed_sha256": "608619f8619075629c9c69f361352a0da6ed7e62f83a0e19c63e0ea32eb7629d"

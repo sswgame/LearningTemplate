@@ -46,7 +46,7 @@ namespace sw
         /** @brief 요청한 크기입니다. 0 이면 잡지 못한 구간이다. */
         [[nodiscard]] uint64 getSizeBytes() const { return _sizeBytes; }
         /** @brief 링보다 큰 요청이 링 밖에 받은 단독 구간인지 묻습니다 — 백엔드는 이 구간만을 위해 만든 버퍼(크기 `getSizeBytes`)를 쓴다. */
-        [[nodiscard]] bool isSolo() const { return _bSolo != SW_FALSE; }
+        [[nodiscard]] bool isDedicated() const { return _bSolo != SW_FALSE; }
 
     private:
         friend class RHIStagingAllocator;
@@ -61,22 +61,16 @@ namespace sw
         uint32               _generation{ 0 }; ///< 잡을 때 할당기의 세대(`shutdown` · `initialize` 가 올린다)
         uint8                _bSolo{ SW_FALSE };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief `RHIStagingAllocator::allocate` 의 결과입니다. `RHITransferSerials::classifyStagingAllocation` 한 곳이 `RHISubmitResult` 로 옮깁니다(계약 2, 장치를 잃었으면 모두 `Rejected`). */
     ENUM()
     enum class RHIStagingAllocateResult : uint8
     {
-        Allocated, ///< 구간을 잡았다(`RHIStagingSpan::isSolo` 면 링 밖의 단독 구간)
+        Allocated, ///< 구간을 잡았다(`RHIStagingSpan::isDedicated` 면 링 밖의 단독 구간)
         Full,      ///< 지금은 자리가 없지만 앞선 전송이 끝나면 생긴다(단독 구간이 있거나, 단독 요청이 링이 비기를 기다린다) → `Busy`
         TooLarge,  ///< 링 용량과 단독 상한을 모두 넘어 기다려도 못 받는다(또는 0 바이트) → `Rejected`
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class RHIStagingAllocator
      * @brief 고정 용량 버퍼에서 구간을 잡고, 구간마다 따로 돌려받습니다. 돌려받은 자리는 버퍼 어디에 있든 다음 할당이 다시 씁니다.
@@ -138,15 +132,15 @@ namespace sw
         /** @brief 링에 쓸 수 있는 용량입니다(정렬 단위의 배수로 내린 값). 이보다 큰 할당은 단독 구간이거나 `TooLarge` 입니다. */
         [[nodiscard]] uint64 getCapacityBytes() const;
         /** @brief 단독 구간 한 장의 상한입니다. 0 이면 단독 구간을 받지 않습니다. */
-        [[nodiscard]] uint64 getSoloMaxBytes() const;
+        [[nodiscard]] uint64 getDedicatedMaxBytes() const;
         /** @brief 단독 구간을 아직 돌려받지 않았는지 묻습니다. 거짓이면 백엔드가 단독 구간의 버퍼를 지워도 됩니다(먼저 `freeCompleted` 로 끝난 구간을 돌려받는다). */
-        [[nodiscard]] bool hasLiveSolo() const;
+        [[nodiscard]] bool hasLiveDedicated() const;
 
         /**
          * @brief 할당 결과 @p result 를 제출 결과로 옮기고, 받지 못했으면 잡은 구간을 놓고 이유를 로그로 남깁니다. DX12 · Vulkan · GL 의 `allocateStagingSpan` 이 같이 쓰는 뒷마무리다.
          * @details 세 백엔드는 할당기에 구간을 달라고 하고, 차 있으면 끝난 전송을 걷어 한 번 더 부르는 데까지는 자기 몫(걷는 방법이 백엔드마다 다르다)이다. 결과를 옮기고 구간을 놓고 이유를 남기는 일은 어느 백엔드에서나 같아 여기 한 곳에 둬서 로그 문구와 놓는 규칙이 어긋나지 않게 한다.
          *          옮기는 규칙은 `RHITransferSerials::classifyStagingAllocation` 하나다(잃은 장치면 무엇이든 `Rejected`).
-         *          `Accepted` 면 @p span 이 유효하다 — 단독 구간(`isSolo`)이면 부르는 쪽이 그 크기의 일회성 버퍼를 만들어 붙이고, 못 만들면 `rejectSoloBufferFailure` 로 마무리한다.
+         *          `Accepted` 면 @p span 이 유효하다 — 단독 구간(`isDedicated`)이면 부르는 쪽이 그 크기의 일회성 버퍼를 만들어 붙이고, 못 만들면 `rejectDedicatedBufferFailure` 로 마무리한다.
          *          `Busy` 면 구간도 로그도 없다(앞선 전송이 끝나면 비므로 호출자가 다시 제출한다). `Rejected` 면 `Allocated` 였던 구간은 이미 놓았고 이유는 로그에 있다.
          *          단독 구간의 일회성 버퍼를 만드는 일(`vkCreateBuffer`, D3D12 업로드 힙, GL 영속 매핑 PBO)은 백엔드 고유라 여기 없다.
          * @param pBackend 로그에 넣는 백엔드 이름입니다("D3D12", "Vulkan", "GL").
@@ -159,7 +153,7 @@ namespace sw
          * @brief 단독 구간의 일회성 버퍼를 만들지 못했을 때의 마무리입니다. 잡은 구간을 놓고 이유를 로그로 남기고 `Rejected` 를 돌려줍니다.
          * @details 다시 시도해도 같은 자리에서 실패할 수 있어 `Busy` 가 아니라 `Rejected` 다.
          */
-        [[nodiscard]] static RHISubmitResult rejectSoloBufferFailure( RHIStagingAllocator& tracker, RHIStagingSpan& span, const utf8* pBackend, const utf8* pCaller );
+        [[nodiscard]] static RHISubmitResult rejectDedicatedBufferFailure( RHIStagingAllocator& tracker, RHIStagingSpan& span, const utf8* pBackend, const utf8* pCaller );
 
         /**
          * @brief 구간을 잡고, 차 있으면 @p fnRetire() 로 끝난 전송을 걷어 한 번 더 본 뒤 `completeAllocation` 으로 마무리합니다. 링 템플릿(DX12 · Vulkan)과 GL 이 같이 쓰는 순서다.
@@ -182,7 +176,7 @@ namespace sw
         /** @brief `_mutex` 를 쥔 채 부릅니다. */
         void freeCompletedLocked( uint64 completedSerial ) SW_REQUIRES_LOCK( _mutex );
         /** @brief 단독 구간을 돌려받습니다. `_mutex` 를 쥔 채 부릅니다. */
-        void releaseSoloLocked() SW_REQUIRES_LOCK( _mutex );
+        void releaseDedicatedLocked() SW_REQUIRES_LOCK( _mutex );
         /** @brief @p span 이 이 할당기의 지금 세대 구간인지 봅니다(아니면 돌려줄 곳이 없다). `_mutex` 를 쥔 채 부릅니다. */
         [[nodiscard]] bool isCurrentLocked( const RHIStagingSpan& span ) const SW_REQUIRES_LOCK( _mutex );
 
@@ -191,7 +185,7 @@ namespace sw
         SpanAllocator _slots               SW_GUARDED_BY( _mutex ); ///< 한 칸 = `_alignmentBytes`. 시리얼을 붙인 구간은 시리얼을 번호로 미뤄 돌려받는다
         uint64 _capacityBytes              SW_GUARDED_BY( _mutex );
         uint64 _alignmentBytes             SW_GUARDED_BY( _mutex );
-        uint64 _soloMaxBytes               SW_GUARDED_BY( _mutex ); ///< 단독 구간 한 장의 상한. 0 이면 단독 구간을 받지 않는다
+        uint64 _dedicatedMaxBytes          SW_GUARDED_BY( _mutex ); ///< 단독 구간 한 장의 상한. 0 이면 단독 구간을 받지 않는다
         uint64 _soloSizeBytes              SW_GUARDED_BY( _mutex ); ///< 살아 있는 단독 구간의 크기. 0 이면 없다
         uint64 _soloSerial                 SW_GUARDED_BY( _mutex ); ///< 단독 구간에 붙인 시리얼. 0 이면 아직 붙이지 않았다
         RHIStagingReservation _reservation SW_GUARDED_BY( _mutex ); ///< `Full` 을 받은 단독 요청이 링 요청을 막는 예약

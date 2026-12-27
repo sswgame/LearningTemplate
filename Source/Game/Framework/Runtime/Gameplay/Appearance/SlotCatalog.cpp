@@ -6,11 +6,9 @@
 #include "Core/String/StringUtil.h"
 
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
-#include "Engine/Data/Serialization/XML/XMLReadUtil.h"
 
 #include "Game/Framework/Runtime/Base/GameData/GameDataXML.h"
 #include "Game/Framework/Runtime/Base/GameData/XMLCatalogElement.h"
-#include "Game/Framework/Runtime/Gameplay/Appearance/AppearanceXMLUtil.h"
 
 #include "Foundation/Reflection/ReflectionValidation.h"
 
@@ -26,7 +24,7 @@ namespace sw
     {
         clear();
         const uint32 errorCountBefore = static_cast<uint32>( context.getIssues().size() );
-        (void)AppearanceXMLUtil::reportUnknownAttributes( root, nullptr, 0, context, source );
+        GameDataXML::reportRootAttributes( root, source, context );
         /** 비공개 목록에 더하므로 함수 안의 형식으로 둔다. */
         struct CatalogReader
         {
@@ -46,8 +44,7 @@ namespace sw
             }
             bool readOccupancy( const XMLNode& node, ValidationContext& context )
             {
-                SlotOccupancyDef occupancy = GameDataXML::readDef<SlotOccupancyDef>( node, _source, context )._value;
-                AppearanceXMLUtil::readNameList( node, "slots", occupancy._listSlot, context );
+                const SlotOccupancyDef occupancy = GameDataXML::readDef<SlotOccupancyDef>( node, _source, context )._value;
                 if ( occupancy._id.empty() || occupancy._listSlot.size() < 2 )
                     context.addError( "Appearance.OccupancyShape", "%#: <Occupancy> needs an id and at least two slots", _source._path );
                 else
@@ -61,7 +58,7 @@ namespace sw
             Element::of<&CatalogReader::readOccupancy>( "Occupancy" ),
         };
         CatalogReader reader{ *this, source };
-        (void)XMLElementReadResult::readChildren( reader, root, context, kArrElement, source );
+        (void)XMLElementReadResult::readChildren( reader, root, context, kArrElement, source ); // 오류는 모두 context 에 있다
         // 슬롯 선언이 점유 그룹보다 뒤에 와도 되도록, 이름 확인은 마지막에 한다.
         for ( const SlotOccupancyDef& occupancy : _occupancyCatalog.getAll() )
         {

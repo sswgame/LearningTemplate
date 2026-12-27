@@ -1,7 +1,7 @@
 /**
  * @file thread.h
  * @brief 합류(join) 대기를 잠금 관찰자(교착 검출기)에 알리는 std::thread 래퍼입니다.
- * @details `sw::mutex` 가 잠금 대기를 알리듯, 이 래퍼는 "스레드가 끝나기를 기다림" 을 같은 관찰자(`LockObserver`)에 알린다.
+ * @details `sw::mutex` 가 잠금 대기를 알리듯, 이 래퍼는 "스레드가 끝나기를 기다림" 을 같은 관찰자(`LockHook`)에 알린다.
  *          스레드는 시작할 때 자기 합류 키를 잡고 끝날 때 놓으며, `join` 은 그 키를 기다리는 잠금 시도로 보인다. 그래서
  *          "A 가 잠금 M 을 쥔 채 B 를 join, B 는 M 을 기다림" 같은 순환이 `sw::mutex` 끼리의 순환과 같은 대기 그래프에 잡힌다.
  *          합류 키는 스레드 식별자로 만든 홀수 값이라 정렬된 `mutex` 주소와 겹치지 않고 할당도 없다.
@@ -18,21 +18,27 @@
 #include "Core/Base/PassKey.h"
 #include "Core/Base/StdHeaders.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Base/atomic.h"
 #include "Core/Concurrency/StopToken.h"
 #include "Core/Concurrency/ThreadName.h"
-#include "Core/Concurrency/atomic.h"
 
 #include <functional>
 #include <thread>
 
+#if defined( SW_X64 ) && defined( SW_PLATFORM_WINDOWS )
+    #include <emmintrin.h> // `ThreadUtil::pauseCPU` 의 _mm_pause
+#endif
+
 namespace sw
 {
+    enum class MemoryTag : uint8; // 할당 태그(Core/Memory/MemoryTag.h) — 이 층 위라 이름만 안다. 읽고 거는 것은 thread.cpp 다
+
     // 스레드를 만들 수 있는 주인들 — `ThreadCreationKey` 의 친구다(OS 를 막고 기다려야 하는 곳만. 계산 · 짧은 IO 는 `engine::parallelFor` · 태스크 · 스테이지).
     class TaskSubsystem;        // 작업 풀의 워커 — 엔진의 나머지 병렬 일은 모두 여기로 간다
     class AsyncLogBackend;      // 로그 쓰기 — 작업 풀이 막히거나 멈춘 때(교착 · 크래시 직전)에도 나가야 한다
     class StandardInputReader;  // 표준 입력의 막히는 읽기
     class ScopedProgressReport; // 느린 길(셰이더 컴파일 · 링크)을 막고 기다리는 동안 간격마다 한 줄 — 기다리는 쪽이 워커일 수 있다
-    // 위 층 주인과 테스트(`Framework/ThreadTestAccess.h`)는 층마다 `KeyIssuer<ThreadCreationKey>` 를 물려받은 접근 형식이 친구 목록을 든다
+    // 위 층 주인과 테스트(`Framework/ThreadTestAccess.h`)는 층마다 `PassKeyAccess<ThreadCreationKey>` 를 물려받은 접근 형식이 친구 목록을 든다
     // (`Foundation/Base/FoundationThreadAccess.h` · `Engine/Base/EngineThreadAccess.h` 꼴). Core 는 위 층 형식 이름을 모른다.
 
     /**
@@ -73,7 +79,7 @@ namespace sw
         friend class AsyncLogBackend;
         friend class StandardInputReader;
         friend class ScopedProgressReport;
-        friend class KeyIssuer<ThreadCreationKey>; // 위 층 · 테스트의 접근 형식
+        friend class PassKeyAccess<ThreadCreationKey>; // 위 층 · 테스트의 접근 형식
         explicit ThreadCreationKey() = default;
     };
 
@@ -81,10 +87,12 @@ namespace sw
      * @class thread
      * @brief std::thread 와 같은 모양(생성 · `join` · `detach` · `joinable` · `get_id`)이고, 시작 · 끝 · 합류 대기를 잠금 관찰자에 알립니다.
      * @details `std::jthread` 처럼 소멸 · 이동 대입이 정지를 요청하고 합류합니다. 스레드 함수가 첫 인자로 `StopToken` 을 받을 수 있으면 토큰을 넘깁니다.
+     *          새 스레드는 만든 스레드의 할당 태그에서 시작한다. 스레드 함수마다 태그를 인자로 받아 걸던 때는 빠뜨린 스레드의 할당이 `Unknown` 으로 새었다.
      */
     class SW_API thread
     {
     public:
+        /** @brief 스레드 식별자 형식입니다. 지금 스레드의 값은 `ThreadUtil::getCurrentThreadID` 가 준다. */
         using id = std::thread::id;
 
         /** @brief 스레드 없는 빈 객체입니다. */
@@ -99,7 +107,7 @@ namespace sw
         template <typename TFunction, typename... TArgs>
         explicit thread( const ThreadCreationKey&, const utf8* pName, TFunction&& function, TArgs&&... args )
             : _stopSource{}
-            , _thread{ startThread( makeStartName( pName ), _stopSource.getToken(), std::forward<TFunction>( function ), std::forward<TArgs>( args )... ) }
+            , _thread{ startThread( makeStartContext( pName ), _stopSource.getToken(), std::forward<TFunction>( function ), std::forward<TArgs>( args )... ) }
         {
         }
         /** @brief 합류할 스레드가 있으면 정지를 요청하고 합류합니다(`std::jthread` 와 같이). */
@@ -137,39 +145,40 @@ namespace sw
         // 쓸 수 있는 프로세서 수는 `Process::getUsableProcessorCount` 다(컨트롤 그룹 CPU 몫을 읽어 이 층 위에 있다).
 
     private:
-        /** @brief 진입점에 값으로 넘기는 스레드 이름 사본입니다(`ThreadName::kMaxLength` 바이트 + 종료 문자). */
-        struct StartName
+        /** @brief 진입점에 값으로 넘기는 것 — 스레드 이름 사본(`ThreadName::kMaxLength` 바이트 + 종료 문자)과 만든 스레드의 할당 태그입니다. */
+        struct StartContext
         {
-            utf8 _arrText[ThreadName::kMaxLength + 1]{};
+            utf8      _arrName[ThreadName::kMaxLength + 1]{};
+            MemoryTag _memoryTag{};
         };
 
-        /** @brief @p pName 을 사본으로 만듭니다. 비었거나 nullptr 이면 멈춥니다(이름 없는 스레드를 두지 않는다). */
-        static StartName makeStartName( const utf8* pName );
+        /** @brief @p pName 의 사본과 지금 스레드의 할당 태그를 담습니다. 이름이 비었거나 nullptr 이면 멈춥니다(이름 없는 스레드를 두지 않는다). */
+        static StartContext makeStartContext( const utf8* pName );
 
         /** @brief 스레드를 띄웁니다. 함수가 정지 토큰을 첫 인자로(아니면 마지막 인자로) 받을 수 있으면 그 자리에 토큰을 넣습니다. */
         template <typename TFunction, typename... TArgs>
-        static std::thread startThread( const StartName& name, const StopToken& stopToken, TFunction&& function, TArgs&&... args )
+        static std::thread startThread( const StartContext& context, const StopToken& stopToken, TFunction&& function, TArgs&&... args )
         {
             if constexpr ( std::is_invocable_v<std::decay_t<TFunction>, StopToken, std::decay_t<TArgs>...> )
             {
-                return std::thread{ &thread::runThread<std::decay_t<TFunction>, StopToken, std::decay_t<TArgs>...>, name, std::forward<TFunction>( function ),
+                return std::thread{ &thread::runThread<std::decay_t<TFunction>, StopToken, std::decay_t<TArgs>...>, context, std::forward<TFunction>( function ),
                                     stopToken, std::forward<TArgs>( args )... };
             }
             else if constexpr ( std::is_invocable_v<std::decay_t<TFunction>, std::decay_t<TArgs>..., StopToken> )
             {
-                return std::thread{ &thread::runThread<std::decay_t<TFunction>, std::decay_t<TArgs>..., StopToken>, name, std::forward<TFunction>( function ),
+                return std::thread{ &thread::runThread<std::decay_t<TFunction>, std::decay_t<TArgs>..., StopToken>, context, std::forward<TFunction>( function ),
                                     std::forward<TArgs>( args )..., stopToken };
             }
             else
             {
-                return std::thread{ &thread::runThread<std::decay_t<TFunction>, std::decay_t<TArgs>...>, name, std::forward<TFunction>( function ), std::forward<TArgs>( args )... };
+                return std::thread{ &thread::runThread<std::decay_t<TFunction>, std::decay_t<TArgs>...>, context, std::forward<TFunction>( function ), std::forward<TArgs>( args )... };
             }
         }
 
         template <typename TFunction, typename... TArgs>
-        static void runThread( StartName name, TFunction function, TArgs... args )
+        static void runThread( StartContext context, TFunction function, TArgs... args )
         {
-            notifyStarted( name._arrText );
+            notifyStarted( context );
             std::invoke( std::move( function ), std::move( args )... );
             notifyExiting();
         }
@@ -183,8 +192,8 @@ namespace sw
             join();
         }
 
-        /** @brief 새 스레드에서 부릅니다. 이름 @p pName 을 OS 에 붙이고, 크래시 스택(`ThreadCrashStack`)을 깔고, 관찰자에 자기 합류 키를 잡았다고 알립니다. */
-        static void notifyStarted( const utf8* pName );
+        /** @brief 새 스레드에서 부릅니다. 만든 쪽의 할당 태그를 걸고, 이름을 OS 에 붙이고, 크래시 스택(`ThreadCrashStack`)을 깔고, 관찰자에 자기 합류 키를 잡았다고 알립니다. */
+        static void notifyStarted( const StartContext& context );
         /** @brief 끝나는 스레드에서 부릅니다 — 자기 합류 키를 놓았다고 알립니다. */
         static void notifyExiting();
 
@@ -195,7 +204,7 @@ namespace sw
 
     /**
      * @struct ThreadUtil
-     * @brief 지금 스레드를 재우거나 양보합니다(전부 static). `std::this_thread` 를 부르는 쪽마다 `std::chrono` 단위를 고르지 않게 길이는 `Duration` 으로 받는다(언리얼 `FPlatformProcess::Sleep`).
+     * @brief 지금 스레드를 재우거나 양보하고 그 식별자를 줍니다(전부 static). `std::this_thread` 를 부르는 쪽마다 `std::chrono` 단위를 고르지 않게 길이는 `Duration` 으로 받는다(언리얼 `FPlatformProcess::Sleep`).
      * @details 기다림은 되도록 이벤트(퓨텍스 · 조건 변수 · 태스크 스테이지)로 한다 — 이것은 폴링이 맞는 자리(장치 · 소켓 대기, 회선 흉내 지연, 스핀 뒤 물러나기)만 쓴다.
      */
     struct ThreadUtil
@@ -204,12 +213,44 @@ namespace sw
         static void sleep( Duration duration ) { std::this_thread::sleep_for( duration.toChrono() ); }
         /** @brief 남은 시간 조각을 다른 스레드에 넘깁니다. */
         static void yield() { std::this_thread::yield(); }
+        /** @brief 지금 스레드의 식별자입니다(`thread::get_id` 와 견준다). 어느 스레드도 아닌 값은 `thread::id{}` 입니다. */
+        static thread::id getCurrentThreadID() noexcept { return std::this_thread::get_id(); }
         /**
-         * @brief 스레드 @p threadID 를 로그 · 보고에 적는 수입니다(`std::hash<std::thread::id>`). 레이스 · 교착 보고와 GL 컨텍스트 로그가 같은 값을 써야 서로 맞춰 볼 수 있다.
+         * @brief 스핀 대기 중에 CPU 에 "기다리는 중" 이라고 알려 줍니다(Pause/Yield).
+         * @details
+         * - x64: `PAUSE`(`_mm_pause`). 스핀 루프가 파이프라인을 헛돌리는 것을 줄여 전력을 아끼고, 루프를 빠져나올 때
+         *   생기는 메모리 순서 위반 페널티를 없앱니다. 같은 코어의 다른 하이퍼스레드에 자원을 양보하는 효과도 있습니다.
+         * - arm64: `yield`. 같은 코어를 나눠 쓰는 다른 스레드에 양보하라는 힌트입니다.
+         * - wasm: 스핀 힌트 명령이 없어 아무 일도 하지 않습니다(브라우저 메인 스레드는 스핀하지 않고, 워커 스핀은 짧다).
          */
-        static uint64 getThreadNumber( std::thread::id threadID ) { return static_cast<uint64>( std::hash<std::thread::id>{}( threadID ) ); }
+        static SW_INLINE void pauseCPU() noexcept
+        {
+#if defined( SW_X64 )
+    #if defined( SW_PLATFORM_WINDOWS )
+            _mm_pause(); // MSVC intrinsic
+    #elif defined( SW_PLATFORM_POSIX )
+            __builtin_ia32_pause(); // Clang/GCC 내장 함수
+    #else
+        #error "Unsupported platform"
+    #endif
+#elif defined( SW_ARM64 )
+    #if defined( SW_PLATFORM_WINDOWS )
+            __yield(); // MSVC intrinsic
+    #elif defined( SW_PLATFORM_POSIX )
+            asm volatile( "yield" ::: "memory" );
+    #else
+        #error "Unsupported platform"
+    #endif
+#elif !defined( SW_WASM32 )
+    #error "Unsupported architecture"
+#endif
+        }
+        /**
+         * @brief 스레드 @p threadID 를 로그 · 보고에 적는 수입니다(`std::hash<thread::id>`). 레이스 · 교착 보고와 GL 컨텍스트 로그가 같은 값을 써야 서로 맞춰 볼 수 있다.
+         */
+        static uint64 getThreadNumber( thread::id threadID ) { return static_cast<uint64>( std::hash<thread::id>{}( threadID ) ); }
         /** @brief 지금 스레드의 `getThreadNumber` 입니다. */
-        static uint64 getCurrentThreadNumber() { return getThreadNumber( std::this_thread::get_id() ); }
+        static uint64 getCurrentThreadNumber() { return getThreadNumber( getCurrentThreadID() ); }
         /**
          * @brief 지금 스레드를 가장 높은 우선순위로 올립니다(언리얼 `TPri_TimeCritical`). 기한이 있는 짧은 일(오디오 렌더)만 씁니다.
          * @details 권한이 없는 환경(리눅스 일반 사용자) · 우선순위가 없는 웹에서는 그대로 둔다 — 우선순위는 힌트이고 올리지 못해도 동작은 같다.

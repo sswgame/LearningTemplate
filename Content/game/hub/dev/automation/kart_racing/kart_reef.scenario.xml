@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  카트 반중력 · 수중 구간 — 둘째 코스(hub.minigames.xml 의 kartreef)를 자동 플레이로 달리면 차가 반중력 구간과 수중 구간을 지난다.
+  반중력 구간(0.1 ~ 0.45)에 두 차를 1 m 옆으로 세우면 맞닿아 부스트를 받는다.
+  실행: App -scenario=dev/game/automation/kart_racing/kart_reef.scenario.xml -unattended
+-->
+<Scenario name="game.kart_racing.kart_reef" fixedDelta="0.0166667" timeoutFrames="900" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+	<Launch variable="gv_firstMinigame" value="kartreef"/>
+	<Variable name="gv_hubAutoPlay" value="1"/>
+	<WaitUntil watch="KartRacing.Phase" is="InProgress" timeoutFrames="600"/>
+	<WaitUntil watch="KartRacing.AntiGravityCount" atLeast="1" timeoutFrames="1800"/>
+	<DevCommand line="kart.place Director 1 0.2 -0.5 1"/>
+	<DevCommand line="kart.place Director 0 0.2 0.5 1"/>
+	<WaitUntil watch="KartRacing.SpinBoostCount" atLeast="1" timeoutFrames="60"/>
+	<WaitUntil watch="KartRacing.UnderwaterCount" atLeast="1" timeoutFrames="2400"/>
+	<WaitUntil watch="KartRacing.Phase" is="Ended" timeoutFrames="9000"/>
+	<Expect watch="KartRacing.FinishedCount" equals="4"/>
+	<!-- 끝난 경주는 플레이어 순위와 결과를 낸다(자동 운전의 순위는 씨앗 몫 — 1 등이면 Win, 아니면 Lose. 정해진 1 등은 kart_win) -->
+	<Expect watch="KartRacing.PlayerFinishPlace" atLeast="1"/>
+	<Expect watch="Match.Result" isOneOf="Win,Lose"/>
+	<Pass/>
+</Scenario>

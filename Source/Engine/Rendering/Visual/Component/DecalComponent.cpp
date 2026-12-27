@@ -26,9 +26,9 @@ namespace sw
     float4x4 DecalComponent::computeSurfaceWorld( const float3& point, const float3& normal, float32 angle, float32 size, float32 depth )
     {
         // 법선에 가장 덜 나란한 축에서 접선을 만든다(행-벡터: 행 0 · 1 · 2 가 상자의 축).
-        const float3 up        = float3{ normal }.normalize();
+        const float3 up        = float3{ normal }.normalized();
         const float3 reference = MathUtil::abs( up._y ) < MathUtil::abs( up._x ) ? float3{ 0.0f, 1.0f, 0.0f } : float3{ 1.0f, 0.0f, 0.0f };
-        const float3 tangent   = reference.cross( up ).normalize();
+        const float3 tangent   = reference.cross( up ).normalized();
         const float3 bitangent = tangent.cross( up );
         const float3 right     = tangent * MathUtil::cos( angle ) + bitangent * MathUtil::sin( angle );
         const float3 forward   = right.cross( up );
@@ -84,7 +84,7 @@ namespace sw
         {
             // 틱(워커) 안에서 오브젝트를 지우지 않는다 — 틱 뒤 게임 스레드에서 핸들로 다시 찾아 정리한다(그 사이 지워졌으면 부르지 않는다).
             context.deferPostTickOnComponent( *this, []( DecalComponent& decal )
-            { decal.removeWhenGone(); } );
+            { decal.destroyIfFullyFaded(); } );
         }
     }
 
@@ -102,7 +102,7 @@ namespace sw
             return;
         _washedRatio = MathUtil::saturate( _washedRatio + MathUtil::saturate( rainStrength ) * _rainWashPerSecond * seconds );
         if ( _washedRatio >= 1.0f )
-            removeWhenGone();
+            destroyIfFullyFaded();
     }
 
     float32 DecalComponent::computeOpacityScale() const
@@ -117,7 +117,7 @@ namespace sw
         return life * ( 1.0f - _washedRatio );
     }
 
-    void DecalComponent::removeWhenGone()
+    void DecalComponent::destroyIfFullyFaded()
     {
         GameObject& owner = getOwner();
         if ( owner.getPrimarySceneComponent() == this )

@@ -6,7 +6,7 @@
  *          - 게임 모듈은 받을 인터페이스 형식 목록 하나를 적는다(`ServerKitDependencies<ServerKitRequired<…>, ServerKitOptional<…>>`). 의존 키트 이름은 그 형식들의
  *            제공 키트 상수(`kProviderKit`)에서 나오고, 꺼내기는 그 묶음(`get` 필수 · `find` 선택)으로만 한다 — 범위는 게임 모듈에 보이지 않아(`findKitScope` 비공개)
  *            선언하지 않은 형식을 찾을 자리가 없다. 온라인 서버 키트의 `OnlineServerKit<OnlineKitRequired<…>, …>` 와 같은 꼴이다.
- *          - 기동(게임 서버를 세울 때)에 `verify` 로 필수 인터페이스를 확인해 없으면 오류로 멈춘다. 부를 때마다 `resolve` 로 묶음을 다시 받는다(들고 있지 않는다).
+ *          - 기동(게임 서버를 세울 때)에 `validateRequiredKits` 로 필수 인터페이스를 확인해 없으면 오류로 멈춘다. 부를 때마다 `resolve` 로 묶음을 다시 받는다(들고 있지 않는다).
  *          `IModuleStateTable` 와 같은 자리다. 언리얼의 `IOnlineSubsystem::Get()` 을 서버 모듈에서 부르는 것과 같은 쓰임이다. App(클라이언트)에는 칸이 없다.
  */
 #pragma once
@@ -139,7 +139,7 @@ namespace sw
          * @brief 기동 확인입니다. 조립이 섰는데 필수 인터페이스가 없으면 대상이 그 제공 키트 이름인 오류입니다(게임 서버를 세우지 않는다).
          * @details 조립이 서 있지 않으면(온라인 설정 없음 · 리로드 중) 확인할 것이 없어 성공이다 — 그동안 `resolve` 가 비어 있음을 돌려준다.
          */
-        [[nodiscard]] static expected<void> verify( const IServerKitLocator* pLocator )
+        [[nodiscard]] static expected<void> validateRequiredKits( const IServerKitLocator* pLocator )
         {
             const ISubsystemLocator* const pScope = findScope( pLocator );
             if ( pScope == nullptr )

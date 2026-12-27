@@ -6,7 +6,7 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/Serialization/BitWriter.h"
 
-#include "Engine/World/Character/Hit/CharacterRayHit.h"
+#include "Engine/World/Character/Hit/CharacterHitResult.h"
 #include "Engine/World/Object/Component/Component.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
@@ -88,7 +88,7 @@ namespace sw
             entry._listPrevious.assign( listPrevious.begin(), listPrevious.end() );
     }
 
-    bool MeleeSweepHistory::tryFindCoveringSegment( const SweepRecord& record, const float3& center, float32 radius, float3& outFrom, float3& outTo )
+    bool MeleeSweepHistory::tryGetCoveringSegment( const SweepRecord& record, const float3& center, float32 radius, float3& outFrom, float3& outTo )
     {
         const float32 reach        = record._params._radius + radius + kClaimToleranceMeters;
         const float32 reachSquared = reach * reach;
@@ -116,7 +116,7 @@ namespace sw
             bAnySweep = true;
             float3 from;
             float3 to;
-            if ( tryFindCoveringSegment( record, targetCenter, targetRadius, from, to ) == false )
+            if ( tryGetCoveringSegment( record, targetCenter, targetRadius, from, to ) == false )
                 continue;
             outResult = MeleeClaimResult::Confirmed;
             return &record;
@@ -148,20 +148,20 @@ namespace sw
         const MeleeHitParams& params = pRecord->_params;
         float3                from;
         float3                to;
-        (void)tryFindCoveringSegment( *pRecord, targetCenter, targetRadius, from, to ); // 인정한 기록이라 덮는 토막이 있다
+        (void)tryGetCoveringSegment( *pRecord, targetCenter, targetRadius, from, to ); // 인정한 기록이라 덮는 토막이 있다
         // 맞음은 스윕과 같이 `makeHitInfo` 가 만든다(히트 존 · 배율 · 방향). 바디는 덮은 토막을 지금 씬에 다시 쓸어 표적의 것을 고르고,
         // 되감은 자리와 지금 바디가 어긋나 못 찾으면 바디 없는 맞음이다(존 없음, 배율 1).
-        CharacterRayHit rayHit;
+        CharacterHitResult rayHit;
         rayHit._pObject = &target;
         rayHit._point   = targetCenter;
         rayHit._bIs2D   = params._bIs2D;
         if ( const GameObjectManager* pManager = attacker.getManager() )
         {
             // shortcut: 서버가 클라이언트의 맞음 주장 하나를 받을 때만 오는 길이고 const 멤버라 그릇을 못 쥔다(병렬 프레임 시스템 안에서 멤버를 쓰면 경합), 주장이 틱마다 쏟아지면 호출자가 그릇을 넘기게 올린다.
-            CharacterSweepScratch   scratch;
-            vector<CharacterRayHit> listRayHit;
-            (void)CharacterRayHit::sweepAll( *pManager, from, to, params._radius, params._layerMask, attacker.getObjectID(), params._bIs2D, scratch, listRayHit );
-            for ( const CharacterRayHit& swept : listRayHit )
+            CharacterSweepScratch      scratch;
+            vector<CharacterHitResult> listRayHit;
+            (void)CharacterHitResult::sweepAll( *pManager, from, to, params._radius, params._layerMask, attacker.getObjectID(), params._bIs2D, scratch, listRayHit );
+            for ( const CharacterHitResult& swept : listRayHit )
             {
                 if ( swept._pObject == &target )
                 {
@@ -170,9 +170,9 @@ namespace sw
                 }
             }
         }
-        HitInfo hit = CharacterRayHit::makeHitInfo( rayHit, &attacker, to - from, params._damage, params._impulse );
+        HitInfo hit = CharacterHitResult::makeHitInfo( rayHit, &attacker, to - from, params._damage, params._impulse );
         hit._kind   = params._kind;
-        CharacterRayHit::deliverHit( target, hit );
+        CharacterHitResult::deliverHit( target, hit );
         return result;
     }
 } // namespace sw

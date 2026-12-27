@@ -42,7 +42,7 @@ namespace sw::editor
         float32              _arrPose[5]{}; ///< `CameraSet` — x · y · z · 피치 · 요(도). `CameraFocus` — x · y · z · 담을 반지름(m)
     };
 
-    /** @brief 씬 뷰 창의 ViewModel 입니다(상태 없음 — 개발 명령의 요청은 에디터 범위 상태에 쌓인다). */
+    /** @brief 씬 뷰 창의 ViewModel 입니다(상태 없음 — 개발 명령의 요청은 `SceneViewSubsystem` 에 쌓인다). */
     struct SceneViewModel
     {
         /** @brief 엔진 프레임의 실제 경과(초 — 시간 배율 · 정지와 무관)입니다. 고정 프레임 시간(`-gv_fixedFrameDelta`)으로 도는 시나리오에서 카메라 비행이 결정적이다. */

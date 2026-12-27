@@ -54,10 +54,7 @@ namespace sw::editor
             }
         };
     } // namespace
-} // namespace sw::editor
 
-namespace sw::editor
-{
     ProjectSettingsTableView::ProjectSettingsTableView()
         : _numberDraft{}
         , _newKeyDraft{}
@@ -88,7 +85,7 @@ namespace sw::editor
         if ( document.isOpen() == false )
             return false;
         {
-            const EditorChromeScope        disabledScope = EditorChrome::beginDisabled( document.isReadOnly() );
+            const ScopedEditorChrome       disabledScope = EditorChrome::beginDisabled( document.isReadOnly() );
             const ProjectSettingsJSONNode& root          = document.getNode( ProjectSettingsJSONDocument::kRootNode );
             // 루트 객체는 머리 행 없이 멤버를 바로 보인다(파일 하나가 곧 페이지다). 루트가 배열 · 말단이면 한 행으로 그린다.
             if ( root._type == JSONType::Object )
@@ -116,7 +113,7 @@ namespace sw::editor
     void ProjectSettingsTableView::drawNode( ProjectSettingsJSONDocument& document, uint32 node, const utf8* pLabel, string_view pathPart, uint32 parentNode, size_t childIndex )
     {
         const ProjectSettingsJSONNode& value = document.getNode( node );
-        const EditorIDScope            idScope( static_cast<int32>( node ) );
+        const ScopedEditorID           idScope( static_cast<int32>( node ) );
         const size_t                   outerPathLength = _path.size();
         if ( outerPathLength != 0 )
             _path.push_back( '.' );
@@ -137,8 +134,8 @@ namespace sw::editor
     void ProjectSettingsTableView::drawBranch( ProjectSettingsJSONDocument& document, uint32 node, const utf8* pLabel, uint32 parentNode, size_t childIndex )
     {
         const ProjectSettingsJSONNode& value = document.getNode( node );
-        const EditorTreeNodeScope      tree  = EditorWidgets::drawTreeNode( { EditorTreeNodeShape::Node, pLabel, EditorTreeNodeFlags::SpanAvailWidth, "##node" } );
-        EditorAutomationMarks::recordFormat( "projectsettings.table.%#", _path );
+        const ScopedEditorTreeNode     tree  = EditorWidgets::drawTreeNode( { EditorTreeNodeKind::Node, pLabel, EditorTreeNodeFlags::SpanAvailWidth, "##node" } );
+        EditorAutomationTags::recordFormat( "projectsettings.table.%#", _path );
         ImGui::SameLine();
         fixed_string<constant::buffer::kMax32> countText;
         formatstring( countText, value._type == JSONType::Array ? "%# items" : "%# keys", value._listChild.size() );
@@ -150,12 +147,12 @@ namespace sw::editor
             return;
         if ( value._type == JSONType::Array )
         {
-            if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, "+ Add" } ) )
+            if ( EditorWidgets::drawButton( { EditorButtonKind::SmallText, "+ Add" } ) )
             {
                 _pendingEdit = PendingEdit::AddItem;
                 _pendingNode = node;
             }
-            EditorAutomationMarks::recordFormat( "projectsettings.table.%#.add", _path );
+            EditorAutomationTags::recordFormat( "projectsettings.table.%#.add", _path );
         }
         else
         {
@@ -166,7 +163,7 @@ namespace sw::editor
                 _pendingEdit = PendingEdit::AddMember;
                 _pendingNode = node;
             }
-            EditorAutomationMarks::recordFormat( "projectsettings.table.%#.add", _path );
+            EditorAutomationTags::recordFormat( "projectsettings.table.%#.add", _path );
         }
         for ( size_t index = 0; index < value._listChild.size(); ++index )
         {
@@ -217,7 +214,7 @@ namespace sw::editor
             case JSONType::Bool:
             {
                 bool bValue = value._text == "true";
-                if ( EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, "##value", &bValue } ) && document.setLeafText( node, bValue ? "true" : "false" ) )
+                if ( EditorWidgets::drawToggle( { EditorToggleKind::Checkbox, "##value", &bValue } ) && document.setLeafText( node, bValue ? "true" : "false" ) )
                     _bEdited = 1;
                 break;
             }
@@ -234,20 +231,20 @@ namespace sw::editor
             _activeNode = node;
         else if ( _activeNode == node )
             _activeNode = kNoNode;
-        EditorAutomationMarks::recordFormat( "projectsettings.table.%#", _path );
+        EditorAutomationTags::recordFormat( "projectsettings.table.%#", _path );
     }
 
     void ProjectSettingsTableView::drawRemoveButton( const ProjectSettingsJSONDocument& document, uint32 parentNode, size_t childIndex )
     {
         if ( parentNode == kNoNode || document.isReadOnly() )
             return;
-        if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, "x" } ) )
+        if ( EditorWidgets::drawButton( { EditorButtonKind::SmallText, "x" } ) )
         {
             _pendingEdit  = PendingEdit::Remove;
             _pendingNode  = parentNode;
             _pendingIndex = childIndex;
         }
-        EditorAutomationMarks::recordFormat( "projectsettings.table.%#.remove", _path );
+        EditorAutomationTags::recordFormat( "projectsettings.table.%#.remove", _path );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EdVerb", "Remove" ) );
         ImGui::SameLine();
     }

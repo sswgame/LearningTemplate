@@ -31,25 +31,19 @@ namespace sw
         PROPERTY()
         hashed_string _accept{}; ///< 받는 `ItemDef::_equipSlot` 종류. 비어 있으면 슬롯 이름과 같다
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 슬롯 점유 그룹입니다. 이 점유를 가진 외형은 자기 슬롯 외에 나머지 슬롯도 차지하고, 그 슬롯의 장비를 가립니다. */
     REFLECT()
     struct SW_GAME_API SlotOccupancyDef
     {
         REFLECT_BODY();
 
-        PROPERTY( HandRead, Name = "slots" )
-        vector<hashed_string> _listSlot{}; ///< `slots="a,b"` — 이름 목록은 손으로 푼다
+        PROPERTY( Name = "slots" )
+        vector<hashed_string> _listSlot{}; ///< `slots="a,b"`
         PROPERTY( Required )
         hashed_string _id{};
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class SlotCatalog
      * @brief `<SlotCatalog><Slot name="Head"/><Slot name="MainHand" accept="Weapon"/><Occupancy id="TwoHanded" slots="MainHand,OffHand"/></SlotCatalog>` 형식으로 읽습니다.

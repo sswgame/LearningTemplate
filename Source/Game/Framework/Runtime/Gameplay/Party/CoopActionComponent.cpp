@@ -12,7 +12,7 @@
 #include "Engine/World/Object/GameObject/Registry/ComponentRegistry.h"
 #include "Engine/World/Object/GameObject/Tick/TickContext.h"
 
-#include "Game/Framework/Runtime/Base/Save/StatefulComponentRegistrar.h"
+#include "Game/Framework/Runtime/Base/Save/StatefulComponentAutoRegister.h"
 #include "Game/Framework/Runtime/Character/Control/Pawn/PawnComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Ability/AbilitySystemComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Gimmick/Trigger/GimmickTriggerComponent.h"
@@ -23,7 +23,7 @@ namespace sw
 {
     namespace
     {
-        const StatefulComponentRegistrar<CoopActionComponent> s_coopActionStateRegistration{ "CoopActionComponent" };
+        const StatefulComponentAutoRegister<CoopActionComponent> s_coopActionStateRegistration{ "CoopActionComponent" };
     } // namespace
 
     CoopActionComponent::CoopActionComponent( GameObject& owner )
@@ -158,7 +158,7 @@ namespace sw
             GameObject*             pObject  = pManager->resolveGameObject( occupant );
             AbilitySystemComponent* pAbility = pObject != nullptr ? pObject->getComponent<AbilitySystemComponent>() : nullptr;
             if ( pAbility != nullptr )
-                (void)pAbility->applyGameplayEffectToSelf( _rewardEffect.key() );
+                (void)pAbility->applyEffectToSelf( _rewardEffect.key() );
         }
     }
 

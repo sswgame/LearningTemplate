@@ -84,6 +84,6 @@ namespace sw
     {
         io.reflected( *this ); // 켠 목록 · 지금 자리 — 칸 바닥은 `PROPERTY( Min )`
         if ( io.isReading() && io.isOk() )
-            io.check( isConsistent() );
+            io.validate( isConsistent() );
     }
 } // namespace sw

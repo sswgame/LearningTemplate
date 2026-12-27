@@ -14,7 +14,7 @@ namespace sw
     namespace
     {
         /** @brief 주소 글 읽기 · 쓰기입니다(OS 의 inet_pton · inet_ntop 은 Foundation/Network 공개 TU 가 OS 헤더를 열어야 해 쓰지 않는다). */
-        struct NetAddressTextInternal
+        struct NetAddressInternal
         {
             static constexpr int32 kGroupCount      = NetAddress::kByteCount / 2; ///< IPv6 의 16 비트 묶음 수
             static constexpr int32 kGroupHexDigits  = 4;                          ///< 묶음 하나의 16 진 자릿수 상한
@@ -163,10 +163,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     bool NetAddress::splitHostPort( string_view text, NetHostPortText& outParts )
     {
         outParts = NetHostPortText{};
@@ -203,19 +200,19 @@ namespace sw
         if ( splitHostPort( text, parts ) == false )
             return false;
         int32 port = defaultPort;
-        if ( parts._bHasPort && NetAddressTextInternal::parsePort( parts._port, port ) == false )
+        if ( parts._bHasPort && NetAddressInternal::parsePort( parts._port, port ) == false )
             return false;
         const bool bIpv6 = parts._bIpv6Literal || parts._host.find( ':' ) != string_view::npos;
         if ( bIpv6 )
         {
             uint8 arrByte[kByteCount]{};
-            if ( NetAddressTextInternal::parseIpv6( parts._host, arrByte ) == false )
+            if ( NetAddressInternal::parseIpv6( parts._host, arrByte ) == false )
                 return false;
             outAddress = makeIpv6( arrByte, static_cast<uint16>( port ) ).toUnmapped();
             return true;
         }
         uint8 arrOctet[kIpv4ByteCount]{};
-        if ( NetAddressTextInternal::parseIpv4( parts._host, arrOctet ) == false )
+        if ( NetAddressInternal::parseIpv4( parts._host, arrOctet ) == false )
             return false;
         outAddress = make( arrOctet[0], arrOctet[1], arrOctet[2], arrOctet[3], static_cast<uint16>( port ) );
         return true;
@@ -227,7 +224,7 @@ namespace sw
         if ( isIpv6() )
         {
             text += '[';
-            NetAddressTextInternal::appendIpv6( _arrByte, text );
+            NetAddressInternal::appendIpv6( _arrByte, text );
             text += "]:";
             StringUtil::appendNumber( text, _port );
             return text;
@@ -250,11 +247,11 @@ namespace sw
         {
             // 앞 48 비트만 남기고 지운 주소를 쓴다 — 뒤 다섯 묶음이 0 이라 늘 `::` 로 끝난다.
             uint8 arrMasked[kByteCount]{};
-            for ( int32 index = 0; index < NetAddressTextInternal::kMaskedByteCount; ++index )
+            for ( int32 index = 0; index < NetAddressInternal::kMaskedByteCount; ++index )
             {
                 arrMasked[index] = _arrByte[index];
             }
-            NetAddressTextInternal::appendIpv6( arrMasked, text );
+            NetAddressInternal::appendIpv6( arrMasked, text );
             text += 'x';
             return text;
         }
@@ -275,10 +272,7 @@ namespace sw
         }
         return RandomMix::mix64( prefix ) | ( uint64{ 1 } << 63 );
     }
-} // namespace sw
 
-namespace sw
-{
     bool TransportSecurity::isLocalHost( string_view host )
     {
         if ( host.empty() )

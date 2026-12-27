@@ -7,8 +7,8 @@
 
 #include "Engine/Animation/Rig/RigAsset.h"
 #include "Engine/Animation/Rig/RigInstance.h"
+#include "Engine/Animation/Rig/RigNodeParams.h"
 #include "Engine/Animation/Rig/RigPoseBuffer.h"
-#include "Engine/Data/Serialization/XML/XMLReadUtil.h"
 
 namespace sw
 {
@@ -29,19 +29,15 @@ namespace sw
         return node;
     }
 
-    bool RigJiggleNode::parse( RigXMLReader& reader )
+    bool RigJiggleNode::parse( const XMLNode& element, ValidationContext& issues )
     {
-        bool bShared         = false;
-        bool bOk             = reader.readNameList( "bones", Requirement::Required, _listBoneName );
-        bOk                  = reader.readAttribute( "group", Requirement::Required, _group ) && bOk;
-        bOk                  = reader.readAttribute( "use_shared_colliders", Requirement::Optional, bShared ) && bOk;
-        _bUseSharedColliders = bShared ? SW_TRUE : SW_FALSE;
-        if ( bOk && _listBoneName.size() < 2 )
-        {
-            reader.fail( "'bones' needs at least two bones (root and tip)" );
+        RigJiggleNodeParams params;
+        if ( readParams( element, issues, params ) == false )
             return false;
-        }
-        return bOk && reader.isOk();
+        _group               = params._group;
+        _bUseSharedColliders = params._bUseSharedColliders ? SW_TRUE : SW_FALSE;
+        _listBoneName        = params._listBone;
+        return _listBoneName.size() >= 2 || failParse( issues, "'bones' needs at least two bones (root and tip)" );
     }
 
     bool RigJiggleNode::bind( const RigBindContext& context )
@@ -51,7 +47,7 @@ namespace sw
 
     RigSpringSettings RigJiggleNode::makeSettings( const RigJiggleGroupParams& group, float32 motionScale )
     {
-        const float32     looseness = ( 1.0f - MathUtil::saturate( group._stiffness ) ) * MathUtil::clamp( motionScale, 0.0f, RigBodyInput::kMaxMotionScale );
+        const float32     looseness = ( 1.0f - MathUtil::saturate( group._stiffness ) ) * MathUtil::clamp( motionScale, 0.0f, RigCharacterInput::kMaxMotionScale );
         RigSpringSettings settings;
         settings._stiffness      = MathUtil::saturate( 1.0f - looseness );
         settings._damping        = group._damping;
@@ -63,7 +59,7 @@ namespace sw
 
     void RigJiggleNode::evaluate( RigEvaluateContext& context )
     {
-        const RigBodyInput&         input  = context._pInstance->getBodyInput();
+        const RigCharacterInput&    input  = context._pInstance->getBodyInput();
         const RigJiggleGroupParams* pGroup = input.findJiggleGroup( _group );
         if ( pGroup == nullptr )
             return; // 묶음이 없는 것은 `validateGroups` 가 오류로 알렸다 — 프레임마다 다시 남기지 않는다
@@ -101,7 +97,7 @@ namespace sw
     bool RigJiggleNode::registerNodes( RigNodeRegistrySubsystem& registry )
     {
         static constexpr RigNodeType kArrType[] = {
-            { kTypeName, &RigNodeType::create<RigJiggleNode> }
+            { kTypeName, &RigNodeType::create<RigJiggleNode> }  // 새 노드 틀이 없다. 묶음 이름(`group`)이 몸 프로필의 것이라 리그 창이 고를 수 없다(`validateGroups`)
         };
         return registry.registerNodes( kArrType );
     }

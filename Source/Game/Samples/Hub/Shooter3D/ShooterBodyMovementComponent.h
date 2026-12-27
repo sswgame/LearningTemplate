@@ -5,7 +5,7 @@
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
-#include "Core/Concurrency/atomic.h"
+#include "Core/Base/atomic.h"
 #include "Core/Container/IDAllocator.h"
 #include "Core/Container/vector.h"
 #include "Core/Delegate/SubscriptionList.h"
@@ -64,10 +64,7 @@ namespace sw
     private:
         bool isOver( const float3& position, float32 yaw, const float3& feet ) const;
     };
-} // namespace sw
 
-namespace sw
-{
     struct ControlIntent;
 
     /** @brief 몸 이동 한 걸음의 입력입니다. 폰 의도에서 만드는 모터 형식이다(`ShooterBodyMovementComponent::makeInput`) — 선에는 의도(`ControlIntent`)가 간다. */
@@ -80,10 +77,7 @@ namespace sw
         /** @brief 발 자리의 중력 배율입니다(중력 필드 구역). 씬 없이 도는 네트 걸음은 1 그대로입니다(shortcut: 무중력 구역을 온라인 무대에 둘 때 명령에 싣는다). */
         float32 _gravityScale{ 1.0f };
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 몸 이동의 상태입니다. 같은 상태와 입력이면 서버와 클라이언트가 같은 다음 상태를 낸다(`ShooterBodyMovementComponent::simulate`).
      * @details 복제 객체 · 소유자 상태 바이트는 이 칸 선언이 정한다(`Replicated`, `ReplicatedLayout`). 실수는 양자화하지 않는다 —
@@ -104,10 +98,7 @@ namespace sw
         PROPERTY( Replicated, Min = 0, Max = 1 )
         uint8 _bOnGround{ SW_TRUE };
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class ShooterBodyMovementComponent
      * @brief 같은 오브젝트의 `PawnComponent` 의도(이동 축 · 조종 요 · `_jumpButton` · `_sprintButton`)만 읽는 운동학 몸 이동입니다. 물리 바디 없이 아레나 상자 목록으로

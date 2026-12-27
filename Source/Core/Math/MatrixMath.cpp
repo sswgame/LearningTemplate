@@ -35,19 +35,19 @@ namespace sw
              */
             static void computeBasisFromForwardUp( const float3& forward, const float3& up, float3& outRight, float3& outUp, float3& outForward ) noexcept
             {
-                float3 zAxis = forward.normalize();
+                float3 zAxis = forward.normalized();
                 if ( zAxis.getLengthSquared() < MathUtil::kEpsilon )
                     zAxis = float3::Forward;
 
-                float3 upVec = up.normalize();
+                float3 upVec = up.normalized();
                 if ( upVec.getLengthSquared() < MathUtil::kEpsilon )
                     upVec = float3::Up;
 
-                float3 xAxis = upVec.cross( zAxis ).normalize();
+                float3 xAxis = upVec.cross( zAxis ).normalized();
                 if ( xAxis.getLengthSquared() < MathUtil::kEpsilon )
                 {
                     const float3 altUp = MathUtil::abs( zAxis._y ) > 0.99f ? float3::Forward : float3::Up;
-                    xAxis              = altUp.cross( zAxis ).normalize();
+                    xAxis              = altUp.cross( zAxis ).normalized();
                 }
 
                 outRight   = xAxis;
@@ -61,7 +61,7 @@ namespace sw
 
     quaternion quaternion::makeFromAxisAngle( const float3& axis, float32 angle ) noexcept
     {
-        const float3 normalizedAxis = axis.normalize();
+        const float3 normalizedAxis = axis.normalized();
         // 0 벡터 · NaN 축은 normalize 가 0 벡터로 돌려준다 — 그대로 쓰면 (0, 0, 0, cos) 라는 단위가 아닌 쿼터니언이 되어 행렬이 줄어든다.
         if ( normalizedAxis.getLengthSquared() < MatrixMathInternal::kDegenerateAxisLengthSquared )
             return Identity;
@@ -138,7 +138,7 @@ namespace sw
     quaternion quaternion::rotateTowards( const quaternion& from, const quaternion& to, float32 maxAngle ) noexcept
     {
         const float32 angle = getAngleBetween( from, to );
-        if ( MathUtil::nearEqual( angle, 0.f ) )
+        if ( MathUtil::isNearlyEqual( angle, 0.f ) )
             return to;
 
         const float32 t = MathUtil::min( 1.f, maxAngle / angle );
@@ -152,7 +152,7 @@ namespace sw
         if ( dotValue < 0.f )
             q2 = -to;
 
-        return ( ( 1.f - t ) * from + t * q2 ).normalize();
+        return ( ( 1.f - t ) * from + t * q2 ).normalized();
     }
 
     quaternion quaternion::slerp( const quaternion& from, const quaternion& to, float32 t ) noexcept
@@ -173,7 +173,7 @@ namespace sw
         const float32 scale1   = MathUtil::sin( ( 1.f - t ) * theta ) / sinTheta;
         const float32 scale2   = MathUtil::sin( t * theta ) / sinTheta;
 
-        return ( ( scale1 * from ) + ( scale2 * q2 ) ).normalize();
+        return ( ( scale1 * from ) + ( scale2 * q2 ) ).normalized();
     }
 
     quaternion quaternion::concatenate( const quaternion& q1, const quaternion& q2 ) noexcept
@@ -183,8 +183,8 @@ namespace sw
 
     quaternion quaternion::fromToRotation( const float3& from, const float3& to ) noexcept
     {
-        const float3  f = from.normalize();
-        const float3  t = to.normalize();
+        const float3  f = from.normalized();
+        const float3  t = to.normalized();
         const float32 d = f.dot( t );
 
         if ( d <= -1.f + MathUtil::kEpsilon )
@@ -196,7 +196,7 @@ namespace sw
         }
 
         const float3 c = f.cross( t );
-        return quaternion{ c._x, c._y, c._z, 1.f + d }.normalize();
+        return quaternion{ c._x, c._y, c._z, 1.f + d }.normalized();
     }
 
     quaternion quaternion::lookRotation( const float3& direction, const float3& up ) noexcept
@@ -226,7 +226,7 @@ namespace sw
         return ( _x * _x ) + ( _y * _y ) + ( _z * _z ) + ( _w * _w );
     }
 
-    quaternion quaternion::normalize() const noexcept
+    quaternion quaternion::normalized() const noexcept
     {
         const float32 invNorm = MathUtil::invSqrt( normSquared() );
         if ( invNorm > 0.f )
@@ -259,8 +259,8 @@ namespace sw
             outSwing = *this;
             return;
         }
-        outTwist = twist.normalize();
-        outSwing = ( *this * outTwist.inverse() ).normalize();
+        outTwist = twist.normalized();
+        outSwing = ( *this * outTwist.inverse() ).normalized();
     }
 
     float32 quaternion::getTwistAngle( const float3& twistAxis ) const noexcept
@@ -356,7 +356,7 @@ namespace sw
 
     bool quaternion::operator==( const quaternion& other ) const noexcept
     {
-        return MathUtil::nearEqual( _x, other._x ) && MathUtil::nearEqual( _y, other._y ) && MathUtil::nearEqual( _z, other._z ) && MathUtil::nearEqual( _w, other._w );
+        return MathUtil::isNearlyEqual( _x, other._x ) && MathUtil::isNearlyEqual( _y, other._y ) && MathUtil::isNearlyEqual( _z, other._z ) && MathUtil::isNearlyEqual( _w, other._w );
     }
 
     bool quaternion::operator!=( const quaternion& other ) const noexcept
@@ -434,7 +434,7 @@ namespace sw
         // 기본 생성(항등 행렬)에 위임해 두고, 배열이 있으면 덮어쓴다. nullptr 이면 항등 행렬로 남는다.
         if ( pArray == nullptr )
             return;
-        float32* const pElement = &_11; // 행 우선 16 칸 — Math(층 1)는 Memory(층 2)를 보지 않는다(Config/Rules/Layers/CoreLayers.toml)
+        float32* const pElement = data(); // 행 우선 16 칸 — Math(층 1)는 Memory(층 2)를 보지 않는다(Config/Build/Layers/CoreLayers.toml)
         for ( uint32 index = 0; index < 16; ++index )
         {
             pElement[index] = pArray[index];
@@ -620,7 +620,7 @@ namespace sw
         outTranslation = getTranslation();
         outScale       = getAxisLengths();
 
-        const bool bDegenerateScale = MathUtil::nearEqual( outScale._x, 0.f ) || MathUtil::nearEqual( outScale._y, 0.f ) || MathUtil::nearEqual( outScale._z, 0.f );
+        const bool bDegenerateScale = MathUtil::isNearlyEqual( outScale._x, 0.f ) || MathUtil::isNearlyEqual( outScale._y, 0.f ) || MathUtil::isNearlyEqual( outScale._z, 0.f );
         if ( bDegenerateScale )
         {
             outRotation = quaternion::Identity;
@@ -757,7 +757,7 @@ namespace sw
 
     bool float4x4::isFinite() const noexcept
     {
-        const float32* pValue = &_11;
+        const float32* pValue = data();
         for ( uint32 index = 0; index < MatrixMathInternal::kMatrixElementCount; ++index )
         {
             if ( MathUtil::isFinite( pValue[index] ) == false )
@@ -772,12 +772,12 @@ namespace sw
         const float3 row2{ _21, _22, _23 };
         const float3 row3{ _31, _32, _33 };
 
-        const float3 xAxis = row1.normalizeOr( float3::Right, MathUtil::kEpsilon );
-        float3       yAxis = ( row2 - xAxis * xAxis.dot( row2 ) ).normalizeOr( float3::Zero, MathUtil::kEpsilon );
+        const float3 xAxis = row1.normalizedOr( float3::Right, MathUtil::kEpsilon );
+        float3       yAxis = ( row2 - xAxis * xAxis.dot( row2 ) ).normalizedOr( float3::Zero, MathUtil::kEpsilon );
         if ( yAxis.getLengthSquared() < MatrixMathInternal::kDegenerateAxisLengthSquared ) // 2 행이 0 이거나 1 행과 나란하다 — 1 행에 수직인 축을 고른다
         {
             const float3 helper = MathUtil::abs( xAxis._y ) < MatrixMathInternal::kHelperAxisParallelLimit ? float3::Up : float3::Forward;
-            yAxis               = ( helper - xAxis * xAxis.dot( helper ) ).normalize();
+            yAxis               = ( helper - xAxis * xAxis.dot( helper ) ).normalized();
         }
         float3 zAxis = xAxis.cross( yAxis );
         if ( zAxis.dot( row3 ) < 0.0f )
@@ -874,7 +874,7 @@ namespace sw
 
     bool float4x4::operator==( const float4x4& other ) const noexcept
     {
-        return ( MathUtil::nearEqual( _11, other._11 ) && MathUtil::nearEqual( _12, other._12 ) && MathUtil::nearEqual( _13, other._13 ) && MathUtil::nearEqual( _14, other._14 ) ) && ( MathUtil::nearEqual( _21, other._21 ) && MathUtil::nearEqual( _22, other._22 ) && MathUtil::nearEqual( _23, other._23 ) && MathUtil::nearEqual( _24, other._24 ) ) && ( MathUtil::nearEqual( _31, other._31 ) && MathUtil::nearEqual( _32, other._32 ) && MathUtil::nearEqual( _33, other._33 ) && MathUtil::nearEqual( _34, other._34 ) ) && ( MathUtil::nearEqual( _41, other._41 ) && MathUtil::nearEqual( _42, other._42 ) && MathUtil::nearEqual( _43, other._43 ) && MathUtil::nearEqual( _44, other._44 ) );
+        return ( MathUtil::isNearlyEqual( _11, other._11 ) && MathUtil::isNearlyEqual( _12, other._12 ) && MathUtil::isNearlyEqual( _13, other._13 ) && MathUtil::isNearlyEqual( _14, other._14 ) ) && ( MathUtil::isNearlyEqual( _21, other._21 ) && MathUtil::isNearlyEqual( _22, other._22 ) && MathUtil::isNearlyEqual( _23, other._23 ) && MathUtil::isNearlyEqual( _24, other._24 ) ) && ( MathUtil::isNearlyEqual( _31, other._31 ) && MathUtil::isNearlyEqual( _32, other._32 ) && MathUtil::isNearlyEqual( _33, other._33 ) && MathUtil::isNearlyEqual( _34, other._34 ) ) && ( MathUtil::isNearlyEqual( _41, other._41 ) && MathUtil::isNearlyEqual( _42, other._42 ) && MathUtil::isNearlyEqual( _43, other._43 ) && MathUtil::isNearlyEqual( _44, other._44 ) );
     }
 
     bool float4x4::operator!=( const float4x4& other ) const noexcept

@@ -51,10 +51,7 @@ namespace sw
             return it;
         }
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 원소 하나를 채우는 콜백입니다. 인자는 채울 원소의 주소입니다. 실패하면 false 를 반환합니다.
      * @details 읽는 방법(바이너리 스트림, JSON 값, XML 노드)은 부르는 쪽이 알고, **그 값을 컨테이너에
@@ -71,7 +68,7 @@ namespace sw
         /** @brief 인덱스 요소의 const 포인터. */
         virtual const void* getElementConst( const void* pContainer, size_t index ) const = 0;
         /** @brief 기본값 원소를 추가합니다. */
-        virtual void addElementDefault( void* pContainer ) const = 0;
+        virtual void addDefaultElement( void* pContainer ) const = 0;
         virtual void reserve( void*, size_t ) const {}
 
         /**
@@ -92,7 +89,7 @@ namespace sw
         virtual bool isOptional() const = 0;
 
         /** @brief @p index 번째 원소를 지웁니다. 범위 밖이거나 지울 수 없는 컨테이너(고정 배열)이면 false 입니다. */
-        virtual bool eraseAt( void* pContainer, size_t index ) const = 0;
+        virtual bool removeAt( void* pContainer, size_t index ) const = 0;
 
         /**
          * @brief @p index 번째 원소를 @p fill 로 고칩니다. 범위 밖이거나 @p fill 이 false 를 반환하면 false 를 반환하고 컨테이너는 그대로입니다.
@@ -109,7 +106,7 @@ namespace sw
         /**
          * @brief 읽은 순서로 @p elementIndex 번째 원소 하나를 컨테이너에 넣습니다. 읽기는 @p fill 이, 넣는 방법은 컨테이너가 정합니다.
          *
-         * @details 기본 구현은 슬롯을 먼저 만들고(`addElementDefault`) 그 슬롯에 제자리로 쓴다(연속 컨테이너와 노드 컨테이너).
+         * @details 기본 구현은 슬롯을 먼저 만들고(`addDefaultElement`) 그 슬롯에 제자리로 쓴다(연속 컨테이너와 노드 컨테이너).
          *          연관 컨테이너(`set`)는 원소가 곧 정렬 키라 트리에 들어간 원소를 고치면 정렬 불변식이 깨지므로 **다 읽은 뒤
          *          insert** 하도록 재정의하고, 고정 배열은 자라지 않으므로 @p elementIndex 번째 슬롯을 채우도록 재정의한다.
          *          새 컨테이너 래퍼를 추가할 때는 "내 컨테이너에 원소를 어떻게 넣는가"만 답하면 된다.
@@ -117,7 +114,7 @@ namespace sw
          */
         virtual bool appendElement( void* pContainer, size_t /*elementIndex*/, const ElementFillDelegate& fill ) const
         {
-            addElementDefault( pContainer );
+            addDefaultElement( pContainer );
 
             const size_t elementCount = getSize( pContainer );
             if ( elementCount == 0 )
@@ -126,10 +123,7 @@ namespace sw
             return fill( getElement( pContainer, elementCount - 1 ) );
         }
     };
-} // namespace sw
 
-namespace sw
-{
     using MapForEachDelegate = Delegate<void( const void* pKey, const void* pValue )>;
     /** @brief 맵 항목마다 부르는 콜백입니다. 키는 정렬 키나 해시 키이므로 const 이고, 값은 고쳐 써도 됩니다. */
     using MapForEachMutableDelegate = Delegate<void( const void* pKey, void* pValue )>;
@@ -144,7 +138,7 @@ namespace sw
         /** @brief 항목마다 callback 을 부르며 값을 고쳐 쓸 수 있게 넘깁니다(인스펙터의 맵 값 편집). 콜백 안에서 항목을 추가하거나 지우면 안 됩니다. */
         virtual void forEachMutable( void* pContainer, const MapForEachMutableDelegate& callback ) const = 0;
         /** @brief 순회 순서로 @p ordinal 번째 항목을 지웁니다. 범위 밖이면 false 입니다. */
-        virtual bool eraseAt( void* pContainer, size_t ordinal ) const = 0;
+        virtual bool removeAt( void* pContainer, size_t ordinal ) const = 0;
         /** @brief 키-값을 삽입합니다. */
         virtual void insertKeyValue( void* pContainer, const void* pKey, const void* pValue ) const = 0;
         /** @brief 키 집합이 타입으로 정해진 맵(`EnumArray` — 열거자마다 한 칸)이면 true 입니다. 인스펙터가 항목 추가 · 지우기를 그리지 않습니다. */
@@ -181,10 +175,7 @@ namespace sw
     {
         return getKind() == ContainerKind::Map ? static_cast<const IMapContainerWrapper*>( this ) : nullptr;
     }
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 시퀀스 래퍼의 공통 기반입니다(CRTP). 모양을 묻는 가상 함수를 `final` 로 두고 파생 형식의 정적 값(`kInPlaceElementWrite` · `kFixedSize`)을 돌려준다.
      * @details 런타임 답(가상 함수)과 컴파일 답(정적 값 — 표와 대조하는 `ContainerWrapperOf::matchesTable`)이 한 값이라 어긋날 수 없다. 파생은 다른 값일 때만 가린다.
@@ -256,10 +247,10 @@ namespace sw
         /** @brief 비웁니다. */
         void clear( void* pContainer ) const override { static_cast<TContainer*>( pContainer )->clear(); }
         /** @brief 기본 원소를 뒤에 추가합니다. */
-        void addElementDefault( void* pContainer ) const override { static_cast<TContainer*>( pContainer )->emplace_back( typename TContainer::value_type{} ); }
+        void addDefaultElement( void* pContainer ) const override { static_cast<TContainer*>( pContainer )->emplace_back( typename TContainer::value_type{} ); }
 
         /** @brief @p index 번째 원소를 지웁니다. */
-        bool eraseAt( void* pContainer, size_t index ) const override
+        bool removeAt( void* pContainer, size_t index ) const override
         {
             TContainer* pContainerTyped = static_cast<TContainer*>( pContainer );
             if ( pContainerTyped->size() <= index )
@@ -296,7 +287,7 @@ namespace sw
         const void* getElementConst( const void* pContainer, size_t index ) const override { return &( ( *static_cast<const TContainer*>( pContainer ) )[static_cast<uint32>( index )] ); }
         void        clear( void* pContainer ) const override { static_cast<TContainer*>( pContainer )->clear(); }
         /** @brief 기본 원소를 새것 쪽에 넣습니다. 가득 찬 링이면 가장 오래된 값을 덮습니다(인스펙터의 추가 버튼). 용량 0 인 링은 아무 일도 하지 않습니다. */
-        void addElementDefault( void* pContainer ) const override { static_cast<TContainer*>( pContainer )->push( typename TContainer::value_type{} ); }
+        void addDefaultElement( void* pContainer ) const override { static_cast<TContainer*>( pContainer )->push( typename TContainer::value_type{} ); }
 
         /** @brief 읽은 원소를 새것 쪽에 붙입니다. 링이 가득 차 있으면(용량 0 포함) 원소가 용량보다 많은 입력이라 거절합니다. */
         bool appendElement( void* pContainer, size_t, const ElementFillDelegate& fill ) const override
@@ -309,7 +300,7 @@ namespace sw
         }
 
         /** @brief 가장 오래된 원소(0 번)만 뺄 수 있습니다. */
-        bool eraseAt( void* pContainer, size_t index ) const override
+        bool removeAt( void* pContainer, size_t index ) const override
         {
             TContainer& ring = *static_cast<TContainer*>( pContainer );
             if ( index != 0 || ring.empty() )
@@ -318,10 +309,7 @@ namespace sw
             return true;
         }
     };
-} // namespace sw
 
-namespace sw
-{
     template <typename TContainer>
     /// @brief set 시퀀스 래퍼입니다. 인덱스 순서로 순회합니다.
     struct SetWrapper : ContainerLifetimeBase<TContainer, SequenceContainerWrapperBase<SetWrapper<TContainer>>>
@@ -343,7 +331,7 @@ namespace sw
         /** @brief 비웁니다. */
         void clear( void* pContainer ) const override { static_cast<TContainer*>( pContainer )->clear(); }
         /** @brief 기본 원소를 뒤에 추가합니다. */
-        void addElementDefault( void* pContainer ) const override
+        void addDefaultElement( void* pContainer ) const override
         {
             using ElementType = typename TContainer::value_type;
             static_cast<TContainer*>( pContainer )->insert( ElementType{} );
@@ -353,7 +341,7 @@ namespace sw
         static constexpr bool kInPlaceElementWrite = false;
 
         /** @brief @p index 번째 원소를 지웁니다(순회 순서의 번호). */
-        bool eraseAt( void* pContainer, size_t index ) const override
+        bool removeAt( void* pContainer, size_t index ) const override
         {
             TContainer* pContainerTyped = static_cast<TContainer*>( pContainer );
             if ( pContainerTyped->size() <= index )
@@ -399,10 +387,7 @@ namespace sw
             return true;
         }
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief unordered_set 래퍼입니다. `SetWrapper` 와 하는 일이 같아 별칭으로 둡니다.
      * @details 정렬 여부는 컨테이너의 성질이고, 이 래퍼가 하는 일(개수, 비우기, 순회, 삽입, 키와 값 크기)은
@@ -467,7 +452,7 @@ namespace sw
         }
 
         /** @brief 고정 배열은 자랄 수 없으므로 아무 일도 하지 않습니다. */
-        void addElementDefault( void* ) const override {}
+        void addDefaultElement( void* ) const override {}
 
         /**
          * @brief @p elementIndex 번째 슬롯을 채웁니다. 슬롯이 없으면(파일의 원소가 배열보다 많음) 채우지 않고 false 를 반환합니다.
@@ -482,7 +467,7 @@ namespace sw
         }
 
         /** @brief 고정 배열은 원소를 지울 수 없습니다. */
-        bool eraseAt( void*, size_t ) const override { return false; }
+        bool removeAt( void*, size_t ) const override { return false; }
     };
 
     /**
@@ -501,14 +486,14 @@ namespace sw
         void        clear( void* pContainer ) const override { static_cast<TOptional*>( pContainer )->reset(); }
 
         /** @brief 비었을 때만 기본값을 만듭니다. 이미 값이 있으면 그대로입니다(둘째 원소는 없다). */
-        void addElementDefault( void* pContainer ) const override
+        void addDefaultElement( void* pContainer ) const override
         {
             TOptional& value = *static_cast<TOptional*>( pContainer );
             if ( value.has_value() == false )
                 value.emplace();
         }
 
-        bool eraseAt( void* pContainer, size_t index ) const override
+        bool removeAt( void* pContainer, size_t index ) const override
         {
             TOptional& value = *static_cast<TOptional*>( pContainer );
             if ( index != 0 || value.has_value() == false )
@@ -525,10 +510,7 @@ namespace sw
             return fill( &static_cast<TOptional*>( pContainer )->emplace() );
         }
     };
-} // namespace sw
 
-namespace sw
-{
     template <typename TContainer>
     /// @brief map 키-값 래퍼입니다.
     struct MapWrapper : KeyValueWrapperBase<TContainer, MapWrapper<TContainer>>
@@ -561,7 +543,7 @@ namespace sw
         }
 
         /** @brief 순회 순서로 @p ordinal 번째 항목을 지웁니다. */
-        bool eraseAt( void* pContainer, size_t ordinal ) const override
+        bool removeAt( void* pContainer, size_t ordinal ) const override
         {
             TContainer* pContainerTyped = static_cast<TContainer*>( pContainer );
             if ( pContainerTyped->size() <= ordinal )
@@ -579,10 +561,7 @@ namespace sw
                 *static_cast<const ValueType*>( pValue );
         }
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief `EnumArray<E, T>` 를 열거자 → 값 맵으로 보는 래퍼입니다. 키는 열거자마다 하나로 고정이라 늘거나 줄지 않습니다.
      * @details 텍스트는 맵과 같은 모양(`<entry key="Ban">…</entry>`)으로 열거자 이름이 키다 — 열거자 순서가 바뀌어도 값이 제 칸을 찾는다
@@ -620,7 +599,7 @@ namespace sw
         }
 
         /** @brief 칸은 지울 수 없습니다(열거자마다 하나로 고정). */
-        bool eraseAt( void*, size_t ) const override { return false; }
+        bool removeAt( void*, size_t ) const override { return false; }
 
         /** @brief 열거자 칸에 값을 씁니다. 표식(`Count`) 이상 · 음수 같은 범위 밖 키는 버립니다(파일의 모르는 값이 남의 메모리를 쓰지 않게). */
         void insertKeyValue( void* pContainer, const void* pKey, const void* pValue ) const override
@@ -633,10 +612,7 @@ namespace sw
             ( *static_cast<TContainer*>( pContainer ) )[key] = *static_cast<const ValueType*>( pValue );
         }
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief unordered_map 래퍼입니다. `MapWrapper` 와 하는 일이 같아 별칭으로 둡니다.
      * @details 정렬 여부는 컨테이너의 성질이고, 이 래퍼가 하는 일(개수, 비우기, 순회, 삽입, 키와 값 크기)은

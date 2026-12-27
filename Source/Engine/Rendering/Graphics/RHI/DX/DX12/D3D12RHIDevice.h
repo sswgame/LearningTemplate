@@ -5,7 +5,7 @@
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
-#include "Core/Concurrency/atomic.h"
+#include "Core/Base/atomic.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/Container/SlotHandleTable.h"
 #include "Core/Container/vector.h"
@@ -40,16 +40,7 @@
 #include "Engine/Rendering/Graphics/Shader/Binding/ShaderBindingSlots.h"
 #include "Engine/System/Config/RHIBackend.h"
 
-#include <shared_mutex>
-
 #if defined( SW_PLATFORM_WINDOWS )
-
-namespace sw
-{
-    struct RHIBufferSlice;
-    struct RHIDeviceDesc;
-    struct RHIReleasedResource;
-} // namespace sw
 
 namespace D3D12MA
 {
@@ -59,6 +50,10 @@ namespace D3D12MA
 
 namespace sw
 {
+    struct RHIBufferSlice;
+    struct RHIDeviceDesc;
+    struct RHIReleasedResource;
+
     class D3D12RHICommandContext;
 
     /**
@@ -74,10 +69,7 @@ namespace sw
         uint8                       _bSRVDirty{ SW_TRUE };                       ///< 새 리스트는 테이블이 없으므로 첫 드로우에서 반드시 확정한다.
         uint8                       _bUAVDirty{ SW_TRUE };
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @struct D3D12RecordingState
      * @brief "지금 이 커맨드 리스트가 기록 중" 인 상태입니다. 디바이스 전역이 아니라 리스트(컨텍스트)마다 있어야 합니다.
@@ -142,10 +134,7 @@ namespace sw
             _listOnlineBlock               = std::move( listOnlineBlock );
         }
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @struct D3D12CommandListEntry
      * @brief 커맨드 리스트와 그 리스트 전용 얼로케이터 한 쌍입니다.
@@ -161,10 +150,7 @@ namespace sw
         /// @brief 쌍의 종류입니다. DIRECT 는 그래픽스 큐, COMPUTE 는 비동기 컴퓨트 큐에 낸다 — 반납할 풀이 다르다(한 큐의 리스트는 다른 큐에 낼 수 없다).
         D3D12_COMMAND_LIST_TYPE _type{ D3D12_COMMAND_LIST_TYPE_DIRECT };
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class D3D12RHIDevice
      * @brief Direct3D 12 그래픽스 디바이스 구현입니다(bindless 지원).
@@ -187,7 +173,7 @@ namespace sw
         /** @brief D3D12 자원과 펜스 동기화 객체를 해제합니다. */
         void shutdownInternal() override;
         /** @brief 스왑체인의 렌더 스레드 역할도 같은 소유자로 맞춥니다. */
-        void onRenderThreadRoleChanged( std::thread::id owner ) override;
+        void onRenderThreadRoleChanged( thread::id owner ) override;
 
         /** @brief 종료 3단계입니다. 프레임 스트림 컨텍스트를 해제하고 살아 있는 커맨드 리스트를 분리합니다. */
         void detachCommandRecordingInternal() override;
@@ -269,15 +255,16 @@ namespace sw
         /** @brief 정적 테이블에 런타임 값(네이티브 bindless)을 반영해 반환합니다. */
         RHICapabilities getCapabilities() const override
         {
-            RHICapabilities caps          = RHIAvailability::getStaticCapabilities( RHIBackend::DirectX12 );
-            caps._bNativeBindless         = 1u;
-            caps._bWaveOperations         = _bWaveOperations;
-            caps._bGPUBreadcrumbs         = _arrBreadcrumb[0]._address != 0 ? SW_TRUE : SW_FALSE;
-            caps._bAsyncCompute           = _computeQueue != nullptr ? SW_TRUE : SW_FALSE;
-            caps._bCopyQueue              = _copyQueue != nullptr ? SW_TRUE : SW_FALSE;
-            caps._bPlacedTextures         = SW_TRUE; // RT · DS 전용 힙은 모든 리소스 힙 등급이 받는다
-            caps._displayOutputSupport    = _swapChain.getDisplayOutputSupport()._mask;
-            caps._displayMaxLuminanceNits = _swapChain.getDisplayOutputSupport()._maxLuminanceNits;
+            RHICapabilities caps              = RHIAvailability::getStaticCapabilities( RHIBackend::DirectX12 );
+            caps._bNativeBindless             = 1u;
+            caps._bWaveOperations             = _bWaveOperations;
+            caps._bVertexPipelineShaderWrites = _bVertexPipelineShaderWrites;
+            caps._bGPUBreadcrumbs             = _arrBreadcrumb[0]._address != 0 ? SW_TRUE : SW_FALSE;
+            caps._bAsyncCompute               = _computeQueue != nullptr ? SW_TRUE : SW_FALSE;
+            caps._bCopyQueue                  = _copyQueue != nullptr ? SW_TRUE : SW_FALSE;
+            caps._bPlacedTextures             = SW_TRUE; // RT · DS 전용 힙은 모든 리소스 힙 등급이 받는다
+            caps._displayOutputSupport        = _swapChain.getDisplayOutputSupport()._mask;
+            caps._displayMaxLuminanceNits     = _swapChain.getDisplayOutputSupport()._maxLuminanceNits;
             return caps;
         }
 
@@ -288,8 +275,8 @@ namespace sw
 
         /** @brief 프레임을 엽니다. 링 슬롯이 풀릴 때까지 기다리고 프레임 스트림 리스트를 엽니다. 백버퍼 클리어는 beginRenderPass(`kRHIBackBufferTexture`)가 합니다. */
         void beginFrameInternal() override;
-        void endFrameInternal( bool vsync, bool bPresent ) override;
-        void collectBindlessOccupancy( RHIBindlessSpaceOccupancy& out ) const override;
+        void endFrameInternal( bool bVsync, bool bPresent ) override;
+        void collectBindlessOccupancy( RHIBindlessSpaceOccupancy& outValue ) const override;
 
         uint32             getTimestampSlotCount() const override;
         [[nodiscard]] bool readGPUClockNanos( int64& outGPUNanos ) override;
@@ -406,7 +393,7 @@ namespace sw
             void*  _pConstantMapped{ nullptr };
             uint32 _constantAlignedSize{ 0 };
             /// @brief 칸 크기 @p alignedSize 인 링 상수 버퍼 리소스의 전체 바이트(칸 × 프레임 수)입니다. 만들 때와 쓰기 검사가 같은 식을 쓴다 — 쓸 때마다 `GetDesc` 를 부르지 않는다.
-            [[nodiscard]] static constexpr uint64 findConstantRingBytes( uint32 alignedSize ) { return static_cast<uint64>( alignedSize ) * constant::render::kMaxFrameCountInFlight; }
+            [[nodiscard]] static constexpr uint64 computeConstantRingBytes( uint32 alignedSize ) { return static_cast<uint64>( alignedSize ) * constant::render::kMaxFrameCountInFlight; }
             /// @brief 스테이징 업로드(`updateBufferRegions`)가 끝낸 뒤 둘 읽기 상태입니다 — 구조 버퍼는 셰이더 읽기, 정점 버퍼는 정점 + 셰이더 읽기, 인덱스 버퍼는 인덱스 읽기.
             D3D12_RESOURCE_STATES _uploadReadState{ D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE | D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE };
         };
@@ -470,7 +457,7 @@ namespace sw
 
             /** @brief `RHIBindlessRegistry` 가 "이 칸이 비었는가" 를 묻는 데 씁니다(핸들 값은 번호에서 나오므로 보지 않는다). */
             bool operator==( const BindlessResourceRecord& other ) const { return _resource.Get() == other._resource.Get() && _entry == other._entry; }
-            /** @brief 자원을 부술 때 이 칸을 찾는 주인입니다(`RHIBindlessRegistry::releaseBuffer` · `releaseTexture`). */
+            /** @brief 자원을 부술 때 이 칸을 찾는 주인입니다(`RHIBindlessRegistry::unregisterBuffer` · `releaseTexture`). */
             RHIBindlessOwner getBindlessOwner() const { return _entry.getBindlessOwner(); }
         };
 
@@ -609,7 +596,7 @@ namespace sw
          * @details 복사 전이는 추적 상태에서 출발해 같은 상태로 돌아와야 SRV 바인딩 경로(COMMON 암묵 승격)가 그대로 맞는다. 상태가 서브리소스마다 갈라졌으면 서브리소스마다 낸다(R-10).
          *          추적하지 않는 텍스처(오프스크린이 아닌 것)는 COMMON 이다. 복사 큐 리스트에는 아무것도 기록하지 않는다(COMMON 에서 암시적 승격 · 감쇠).
          */
-        void recordTextureStateDetour( ID3D12GraphicsCommandList* pList, RHITextureHandle texture, ID3D12Resource* pResource, D3D12_RESOURCE_STATES detourState, bool bLeave );
+        void recordTemporaryStateTransition( ID3D12GraphicsCommandList* pList, RHITextureHandle texture, ID3D12Resource* pResource, D3D12_RESOURCE_STATES detourState, bool bLeave );
         /** @brief 오프스크린 레코드를 찾아 @p slice 면의 뷰와 함께 복사합니다. 오프스크린 레코드가 없으면 false 입니다(락 없음 — 레코드는 만든 뒤 바뀌지 않는다). */
         [[nodiscard]] bool findOffscreenTargetView( RHITextureHandle texture, uint32 slice, uint32 mip, OffscreenTargetView& outView );
         /** @brief bindless 번호 @p index 의 기록 경로 값을 쓰고 마지막에 등록표를 공개합니다. `_bindless._mutex` 배타 락 아래에서 부릅니다. */
@@ -726,7 +713,7 @@ namespace sw
          */
         void flushPendingUploads( bool bExecuteNow );
         /** @brief 이 스레드가 프레임 스트림을 기록하는 중이면 true 입니다. */
-        bool isRecordingFrameOnThisThread() const { return _frameThreadID.load( std::memory_order_relaxed ) == std::this_thread::get_id() && _pActiveFrameList != nullptr; }
+        bool isRecordingFrameOnThisThread() const { return _frameThreadID.load( std::memory_order_relaxed ) == ThreadUtil::getCurrentThreadID() && _pActiveFrameList != nullptr; }
         /** @brief 프레임을 냈다 — 프레임 스트림 복사가 읽은 스테이징은 지금 펜스 구간의 것이다. 부르는 쪽이 `_uploadSlotMutex` 를 쥡니다. */
         void retireFrameCopies();
         /** @brief 프레임 스트림에 업로드 슬롯 @p slotIndex 의 스테이징을 읽는 복사를 기록한다고 표시합니다. 부르는 쪽이 `_uploadSlotMutex` 를 쥡니다. */
@@ -734,7 +721,7 @@ namespace sw
 
         /**
          * @brief 전송 전용 스테이징 링(`RHIDeviceDesc::_stagingRingBytes`)을 만듭니다. 용량이 0 이면 오류를 남기고 false 입니다(기본값으로 바꾸지 않는다).
-         * @param desc 업로드 링 용량과 링보다 큰 한 장의 상한(`_stagingSoloMaxBytes`)을 읽습니다.
+         * @param desc 업로드 링 용량과 링보다 큰 한 장의 상한(`_stagingDedicatedMaxBytes`)을 읽습니다.
          */
         [[nodiscard]] bool initializeTransfers( const RHIDeviceDesc& desc );
         /** @brief 남은 전송 작업, 전송을 기다리던 해제, 가져가지 않은 읽기, 링을 놓습니다. GPU 가 쉰 뒤(종료 2단계 뒤)에 부릅니다. */
@@ -754,7 +741,7 @@ namespace sw
          *          Rejected 면 이유를 로그로 남기고 잡은 구간은 놓는다. 어느 스레드에서나, 전송 제출 락 밖에서 부른다.
          */
         [[nodiscard]] RHISubmitResult allocateStagingSpan( D3D12StagingRing& ring, uint64 sizeBytes, const utf8* pCaller, RHIStagingSpan& outSpan );
-        /** @brief 할당기가 단독 구간을 돌려받았으면(`hasLiveSolo` 거짓) @p ring 의 단독 버퍼를 지웁니다. `retireCompletedTransfers` 가 부릅니다. */
+        /** @brief 할당기가 단독 구간을 돌려받았으면(`hasLiveDedicated` 거짓) @p ring 의 단독 버퍼를 지웁니다. `retireCompletedTransfers` 가 부릅니다. */
         void destroyIdleSoloBuffer( D3D12StagingRing& ring );
         /**
          * @brief 놀고 있는 전송 작업을 꺼내(없으면 만들어) 얼로케이터와 리스트를 열어 줍니다. 어느 스레드에서나, 락 없이 부른다(작업은 호출자 것이다).
@@ -1048,7 +1035,7 @@ namespace sw
          */
         optional<uint32> _openUploadSlotIndex;
         /// @brief 프레임을 기록하는 스레드입니다(프레임 밖이면 빈 값). 이 스레드의 갱신은 프레임 스트림에, 다른 스레드의 갱신은 업로드 리스트에 기록한다. 업로드 스레드도 읽어 atomic 입니다.
-        atomic<std::thread::id> _frameThreadID{ std::thread::id{} };
+        atomic<thread::id> _frameThreadID{ thread::id{} };
 
         /// @brief 버퍼 · 텍스처 레코드입니다. 칸 찾기는 락이 없고(`SlotHandleTable::find`), 추적 상태도 칸 안의 원자값이라 배리어가 락을 잡지 않는다.
         SlotHandleTable<BufferRecord, SlotTableSync::Internal, RHIFrameFenceRing, RHIBufferHandle>   _gpuBuffers;
@@ -1077,10 +1064,11 @@ namespace sw
         /// @brief 다른 창(`createSwapChain`)과 이 프레임에 그린 창입니다(`endFrame` 이 표시한 뒤 비운다).
         RHISwapChainManager<D3D12RHISwapChain> _windowSwapChains;
 
-        uint8                  _bValidationLayer  : 1; ///< 디버그 레이어를 켰다(`RHIDeviceDesc::_bValidationLayer`, 배포가 아닌 구성). 장치를 만들 때 한 번 정한다
-        uint8                  _bDRED             : 1; ///< DRED 를 켰다(`RHIDeviceDesc::_bDRED`). 장치를 만들 때 한 번 정한다 — 배포 구성의 소실 보고가 이것을 본다
-        uint8                  _bWaveOperations   : 1; ///< 드라이버가 SM6.0 웨이브 연산을 준다(`D3D12_FEATURE_DATA_D3D12_OPTIONS1::WaveOps`)
-        [[maybe_unused]] uint8 _reservedPassFlags : 5;
+        uint8                  _bValidationLayer            : 1; ///< 디버그 레이어를 켰다(`RHIDeviceDesc::_bValidationLayer`, 배포가 아닌 구성). 장치를 만들 때 한 번 정한다
+        uint8                  _bDRED                       : 1; ///< DRED 를 켰다(`RHIDeviceDesc::_bDRED`). 장치를 만들 때 한 번 정한다 — 배포 구성의 소실 보고가 이것을 본다
+        uint8                  _bWaveOperations             : 1; ///< 드라이버가 SM6.0 웨이브 연산을 준다(`D3D12_FEATURE_DATA_D3D12_OPTIONS1::WaveOps`)
+        uint8                  _bVertexPipelineShaderWrites : 1; ///< 어댑터의 기능 수준이 11_1 이상이다(`RHICapabilities::_bVertexPipelineShaderWrites`)
+        [[maybe_unused]] uint8 _reservedPassFlags           : 4;
         /// @brief 디바이스 제거(DEVICE_HUNG/REMOVED) 상태를 이미 한 번 로그로 남겼으면 true 입니다. 매
         /// 프레임 flushDebugMessages() 가 똑같은 검증 메시지 수십 줄을 끝없이 반복 출력하는 것을 막습니다.
         /// 렌더 스레드 · 기록 워커(리스트 생성) · PSO 생성이 함께 읽고 쓰므로 atomic 입니다(비트필드면 옆 비트와 한 바이트를 고쳐 쓴다).

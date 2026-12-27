@@ -48,7 +48,7 @@ namespace
         static constexpr Duration kLongTimeout = Duration::fromSeconds( 3600 );
 
         FakeNetPlayProcesses       _processes;
-        EditorStateHashCompare     _compare;
+        EditorStateHashComparer     _compare;
         MultiplayerSyncClientQuery _model;
 
         MultiplayerSyncClientQueryTest()
@@ -79,8 +79,8 @@ namespace
             EditorNetPlayProcessStatus& status = _processes._listStatus[static_cast<size_t>( processIndex )];
             status._objectHashTick             = tick;
             status._listObjectHash             = {
-                SceneObjectHash{  "same",    1},
-                SceneObjectHash{"moving", hash}
+                GameObjectHash{  "same",    1},
+                GameObjectHash{"moving", hash}
             };
             ++status._objectHashReportCount;
         }
@@ -179,7 +179,7 @@ SW_TEST_CASE_F( MultiplayerSyncClientQueryTest, ObjectCompareWaitsForBothClients
 {
     loadBothClients();
     SW_EXPECT_FALSE( _compare.hasChannelOrigin( 0 ) );                                    // 클라이언트 칸은 디버그 채널에서 읽은 것이 아니다
-    SW_EXPECT_FALSE( _compare.hasChannelOrigin( EditorStateHashCompare::kSourceCount ) ); // 칸 밖
+    SW_EXPECT_FALSE( _compare.hasChannelOrigin( EditorStateHashComparer::kSourceCount ) ); // 칸 밖
     _model.startObjectCompare( _processes, _compare, kLongTimeout );
     SW_EXPECT_TRUE( _model.isWaitingForObjects() );
     SW_REQUIRE_EQUAL( _processes._listObjectRequestTick.size(), size_t{ 2 } );

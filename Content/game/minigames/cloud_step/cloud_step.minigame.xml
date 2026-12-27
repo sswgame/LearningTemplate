@@ -1,5 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<!--
-  구름 계단(맵 maps/cloud_step/course) — 3D 캐릭터 플랫포머 코스. 키트 게임 기능 없이 공용 장치 컴포넌트로 선다.
--->
-<Minigame name="cloudstep" map="guid:512f175bea084b64a59357609806962c" entry="SceneSwitch" portalSlot="42" localPlayers="2" saveAllowed="false" inputContexts="Movement"/>

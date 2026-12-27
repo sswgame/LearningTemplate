@@ -3,7 +3,7 @@
 #include "Game/Framework/Plugin/Editor/CharacterEditor/Model/CharacterEditorPackData.h"
 
 #include "Engine/Data/Content/AssetID.h"
-#include "Engine/Data/Content/AssetTypeRegistrar.h"
+#include "Engine/Data/Content/AssetTypeAutoRegister.h"
 #include "Engine/Data/Content/AssetTypeRegistry.h"
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
 #include "Engine/Data/Serialization/XML/XMLFields.h"
@@ -22,11 +22,8 @@ namespace sw::editor
     } // namespace
 
     /** @brief 캐릭터 편집 데이터의 종류입니다(게임 팩의 `*.charactereditor.xml` — 스키마 테스트가 같은 로더로 읽는다). */
-    SW_ASSET_TYPE( CharacterEditorPackData, AssetTypeDef::makePackData( CharacterEditorPackData::kDataKind, AssetTypeLoader::of<CharacterEditorPackData>() ) );
-} // namespace sw::editor
+    SW_ASSET_TYPE( CharacterEditorPackData, AssetTypeDesc::makePackData( CharacterEditorPackData::kDataKind, AssetTypeLoader::of<CharacterEditorPackData>() ) );
 
-namespace sw::editor
-{
     bool CharacterEditorPackData::loadFromAsset( const AssetID& assetID )
     {
         return GameDataXML::loadFromAsset( *this, &CharacterEditorPackData::loadRoot, assetID, CharacterEditorPackDataInternal::kRootName );

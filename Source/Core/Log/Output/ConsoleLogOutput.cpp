@@ -4,7 +4,7 @@
 
 #include "Core/Base/PlatformOSHeaders.h"
 #include "Core/Base/StdHeaders.h"
-#include "Core/Concurrency/atomic.h"
+#include "Core/Base/atomic.h"
 
 #if defined( SW_PLATFORM_LINUX )
     #include <unistd.h>
@@ -142,7 +142,7 @@ namespace sw
                     FOREGROUND_RED | FOREGROUND_GREEN | FOREGROUND_INTENSITY,
                     FOREGROUND_GREEN | FOREGROUND_INTENSITY,
                     FOREGROUND_INTENSITY,
-                };
+            };
             SetConsoleTextAttribute( consoleHandle, arrLevelColor[static_cast<int32>( level )] );
         }
         (void)std::fputs( pMessage, stdout );
@@ -166,7 +166,7 @@ namespace sw
                 "\033[1;33m", // Warning: 굵은 노랑
                 "\033[1;32m", // Info: 굵은 초록
                 "\033[0;90m", // Trace: 회색
-            };
+        };
         static constexpr const utf8* kAnsiReset = "\033[0m";
 
         const int32 index              = static_cast<int32>( level );

@@ -6,6 +6,8 @@
 #include "Core/Memory/MemoryTag.h"
 #include "Core/String/StringBuilder.h"
 
+#include "sw/config/ScriptReadMembers/EngineConfig.gen.h" // 스크립트가 쓰는 멤버 이름을 바꾸면 여기서 컴파일이 멈춘다
+
 #include "Foundation/Network/Security/NetSecurityConstant.h"
 #include "Foundation/Reflection/ReflectionValidation.h"
 
@@ -30,7 +32,7 @@ namespace sw
             MemoryTag                                tag{ MemoryTag::Unknown };
             StringBuilder<constant::buffer::kMax128> detailBuilder;
             detailBuilder.appendFormat( "'%#'", budget.first );
-            if ( tryFindMemoryTagByName( budget.first, tag ) == false )
+            if ( tryGetMemoryTagByName( budget.first, tag ) == false )
             {
                 context.addError( "MemoryBudgetSettings.Invalid", "_memoryBudget: a budget entry names an unknown memory tag (%#)", detailBuilder.view() );
                 return;

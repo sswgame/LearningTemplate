@@ -27,12 +27,9 @@ namespace sw
     inline const WidgetID kInvalidWidgetID{};
 
     // `WidgetVisibility` 는 표현 폴더에 있다(`Engine/UI/Interface/WidgetVisibility.h` — 게임의 뷰모델이 칸으로 든다).
-} // namespace sw
 
-// 흐름 방향은 `TextDirection`(Engine/Base), 커서 모양은 `CursorShape`(Engine/Platform/Window)를 `optional` 로 든다(`Widget::getFlowDirection` · `Widget::getCursorShape`).
+    // 흐름 방향은 `TextDirection`(Engine/Base), 커서 모양은 `CursorShape`(Engine/Platform/Window)를 `optional` 로 든다(`Widget::getFlowDirection` · `Widget::getCursorShape`).
 
-namespace sw
-{
     /**
      * @struct WidgetDirty
      * @brief 무효화 이유(비트)입니다. 레이아웃과 그리기를 나누는 것이 유지형 UI 의 핵심입니다(언리얼의 EInvalidateWidgetReason).
@@ -61,10 +58,7 @@ namespace sw
         const utf8* _pPropertyName;
         uint32      _dirtyReason;
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @struct UIStyleState
      * @brief 스타일 선택자의 상태(`:hover` 등) 비트입니다. 위젯이 `Widget::computeStyleStates` 로 답하고, `:focus-visible` 은 스타일 순회가 입력 방식으로 더합니다.
@@ -84,10 +78,7 @@ namespace sw
         static constexpr const utf8* kArrName[] = { "hover", "pressed", "focus", "focus-visible", "disabled", "checked", "selected" };
     };
     static_assert( UIStyleState::kSelected == BitUtil::bit( static_cast<uint32>( SW_COUNT_OF( UIStyleState::kArrName ) ) - 1 ), "상태 이름은 비트마다 하나다" );
-} // namespace sw
 
-namespace sw
-{
     /**
      * @struct UIRect
      * @brief 축 정렬 사각형입니다(UI 단위, y 는 아래가 +). 포커스 탐색과 자르기 판정이 씁니다.
@@ -114,10 +105,7 @@ namespace sw
         /** @brief 두 사각형이 넓이를 가지고 겹치면 true 입니다(변만 닿으면 false). */
         bool intersects( const UIRect& other ) const { return _left < other._right && other._left < _right && _top < other._bottom && other._top < _bottom; }
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @struct WidgetGeometry
      * @brief 배치 결과입니다. 레이아웃 사각형과 화면으로 가는 누적 렌더 변환을 가집니다.
@@ -149,10 +137,7 @@ namespace sw
         bool operator==( const WidgetGeometry& other ) const;
         bool operator!=( const WidgetGeometry& other ) const { return ( *this == other ) == false; }
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @struct WidgetRenderTransform
      * @brief 렌더 변환입니다. 레이아웃이 끝난 뒤 그리기와 히트 테스트에만 적용합니다(UMG 의 Render Transform).
@@ -185,10 +170,7 @@ namespace sw
         bool operator==( const WidgetRenderTransform& other ) const;
         bool operator!=( const WidgetRenderTransform& other ) const { return ( *this == other ) == false; }
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @struct UIViewport
      * @brief UI 가 그려질 화면 하나입니다. 게임 창이면 백버퍼, 에디터면 게임 뷰 렌더 타깃입니다.

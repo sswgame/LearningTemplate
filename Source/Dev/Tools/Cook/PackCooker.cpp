@@ -8,6 +8,7 @@
 #include "Core/Container/unordered_set.h"
 #include "Core/Encoding/HexUtil.h"
 #include "Core/File/FileUtil.h"
+#include "Core/File/FileWriteTarget.h"
 #include "Core/File/ProcessRoots.h"
 #include "Core/Hash/Hash.h"
 #include "Core/Log/Logger.h"
@@ -19,22 +20,25 @@
 
 #include "Dev/Engine/Data/Asset/Reference/AssetReferenceFields.h"
 #include "Dev/Tools/Cook/CookCache.h"
+#include "Dev/Tools/Cook/PackDependencySet.h"
 #include "Dev/Tools/Cook/PackPatchBuilder.h"
-#include "Dev/Tools/Cook/PackReachableSet.h"
 #include "Dev/Tools/Cook/PackSceneChunkPlan.h"
 
 #include "Engine/Base/EngineConstants.h"
 #include "Engine/Base/EngineSubsystems.h"
-#include "Engine/Base/PathRemoval.h"
+#include "Engine/Data/Asset/AssetIdentityProjectRules.h"
 #include "Engine/Data/Asset/AssetPackIndex.h"
+#include "Engine/Data/Asset/EngineDefaultAssetsSubsystem.h"
 #include "Engine/Data/Content/AssetCookPath.h"
 #include "Engine/Data/Content/AssetIO.h"
 #include "Engine/Data/Content/AssetIndex.h"
 #include "Engine/Data/Content/AssetPaths.h"
+#include "Engine/Data/Content/AssetSearchOrder.h"
 #include "Engine/Data/Content/ContentHash.h"
 #include "Engine/Data/Content/Pack/AssetCookRoot.h"
 #include "Engine/Data/Content/Pack/PackChunkManifest.h"
 #include "Engine/Data/Content/Pack/PackHeader.h"
+#include "Engine/Data/Content/Pack/PackPatchManifest.h"
 #include "Engine/Data/Content/Pack/PackReader.h"
 #include "Engine/Data/Content/Pack/PackStreamWriter.h"
 #include "Engine/Data/Serialization/Compose/AssetComposer.h"
@@ -53,6 +57,7 @@
 #include "Engine/Rendering/Graphics/Material/MaterialTagIndex.h"
 #include "Engine/Rendering/Graphics/Shader/Compile/ShaderCooker.h"
 #include "Engine/Rendering/Graphics/Shader/Compile/ShaderSourceResolver.h"
+#include "Engine/Rendering/Graphics/Shader/Reflection/ShaderReflectionLibrary.h"
 #include "Engine/System/Config/ConfigSubsystem.h"
 #include "Engine/System/Config/GameConfig.h"
 #include "Engine/System/Config/PackConfig.h"
@@ -76,11 +81,11 @@ namespace sw
             /**
              * @brief 폴더 @p folder 를 훑은 목록의 파일 @p absPath 를 그 폴더 기준 경로로 바꿉니다. 못 바꾸면 오류를 남기고 false 입니다.
              * @details 목록은 그 폴더 아래에서 나왔으므로 못 바꾸는 것은 폴더 글이 잘못된 때다(`..` 구간 — 포함 판정이 밖으로 본다). 조용히 넘기면
-             *          `--cooked-dir=../Cooked` 의 스테이징(셰이더 바이너리 · 번역 표)이 팩에서 통째로 빠지고 `-cooked-content` 실행에서야 드러난다.
+             *          `--cooked-dir=../Intermediate/Cook/Cooked` 의 스테이징(셰이더 바이너리 · 번역 표)이 팩에서 통째로 빠지고 `-cooked-content` 실행에서야 드러난다.
              */
             [[nodiscard]] static bool makeListedRelativePath( const string& folder, const string& absPath, string& outRelativePath )
             {
-                if ( PathText::tryMakePathUnderRoot( folder, absPath, outRelativePath ) )
+                if ( PathUtil::tryMakePathUnderRoot( folder, absPath, outRelativePath ) )
                     return true;
                 SW_LOG_ERROR_ID( "PackCooker.ListedFileOutsideFolder", "Pack cook: listed file '%#' is not under its folder '%#' (a '..' segment?) - no pack is written", absPath, folder );
                 return false;
@@ -122,28 +127,32 @@ namespace sw
                 AbsolutePath   _absPath;
                 PackItemSource _source{ PackItemSource::Source };
                 vector<uint8>  _listGeneratedByte; ///< `Generated` 의 바이트
+                /// 스테이징의 셰이더 리플렉션 매니페스트에서 고를 키(바이너리 파일 이름)입니다. 비면 파일 그대로 담는다(`assignDLCShaderVariants` 만 채운다).
+                vector<string>                     _listManifestKey;
+                ShaderReflectionLibrary::KeyFilter _manifestFilter{ ShaderReflectionLibrary::KeyFilter::Drop }; ///< 본편 팩의 매니페스트는 그 키를 빼고(`Drop`) DLC 팩의 덧붙임 매니페스트는 그 키만 남긴다(`Keep`)
             };
 
             /** @brief 고르기 결과입니다 — 담을 원본 id, 닿았지만 제외 규칙이 뺀 원본 id(모두 정규화한 에셋 id), 스테이징 산출물의 고르기입니다. */
             struct PackSelection
             {
-                unordered_set<string>         _uniqueIncluded;
-                unordered_set<string>         _uniqueReferencedExcluded;
-                PackStagedSelection           _staged;
-                vector<PackSceneReach>        _listSceneReach;    ///< 씬 청크로 미룬 씬마다의 닿음(`PackSplitSettings::_listScenePattern` 이 비면 빈 목록)
-                PackSceneChunkPlan            _scenePlan;         ///< 기동 필수가 아닌 에셋의 청크
-                vector<vector<string>>        _listGameLayerRoot; ///< 굽는 게임마다의 덮어쓰기 층 뿌리(`PackEngineSettings::_listAssetLayer` — 정규화, 아래 층이 먼저)
-                unordered_map<string, string> _mapStemChunk;      ///< `<폴더 id>/<줄기>` → 청크 — 스테이징 산출물(씬 쿠킹본 · 프리로드 목록)이 원본의 청크를 따른다
+                unordered_set<string>           _uniqueIncluded;
+                unordered_set<string>           _uniqueReferencedExcluded;
+                optional<unordered_set<string>> _uniqueBaseIncluded; ///< 본편만의 닿음(`PackDependencySet::validateBaseGame`). DLC 가 없는 쿠킹은 없다 — 본편 팩과 DLC 팩이 셰이더 변형을 나눠 싣는 근거다
+                PackStagedSelection             _staged;
+                vector<PackSceneDependency>     _listSceneReach;    ///< 씬 청크로 미룬 씬마다의 닿음(`PackSplitSettings::_listScenePattern` 이 비면 빈 목록)
+                PackSceneChunkPlan              _scenePlan;         ///< 기동 필수가 아닌 에셋의 청크
+                vector<vector<string>>          _listGameLayerRoot; ///< 굽는 게임마다의 덮어쓰기 층 뿌리(`PackEngineSettings::_listAssetLayer` — 정규화, 아래 층이 먼저)
+                unordered_map<string, string>   _mapStemChunk;      ///< `<폴더 id>/<줄기>` → 청크 — 스테이징 산출물(씬 쿠킹본 · 프리로드 목록)이 원본의 청크를 따른다
             };
 
             /**
              * @brief 굽는 게임 팩(정규화한 루트) → 그 게임이 싣는 팩 목록입니다. 규칙 합치기(`mergeGameCookRules`)가 게임마다 한 번 읽고 고르기(`collectLayerRoots`)가 그대로 쓴다.
-             * @details 엔진의 목록 캐시(`ContentPackList::loadCached`)는 쓰지 않는다 — 쿠커는 그때의 매니페스트를 읽는다. 리치 그래프는 쿠킹 입력 입구(`IPackReachSource`)로 따로 읽는다.
+             * @details 엔진의 목록 캐시(`ContentPackList::loadCached`)는 쓰지 않는다 — 쿠커는 그때의 매니페스트를 읽는다. 리치 그래프는 쿠킹 입력 입구(`IPackDependencySource`)로 따로 읽는다.
              */
             using GamePackLists = unordered_map<string, ContentPackList>;
 
-            /** @brief 고르기가 글을 읽는 디스크 입구입니다. 읽기는 `AssetIO::readBinaryFile` 이라 고르기 범위(`PackReach`)가 받아 준다(그 범위의 기록은 쓰지 않는다). */
-            class PackDiskReachSource final : public IPackReachSource
+            /** @brief 고르기가 글을 읽는 디스크 입구입니다. 읽기는 `AssetIO::readBinaryFile` 이라 고르기 범위(`PackDependency`)가 받아 준다(그 범위의 기록은 쓰지 않는다). */
+            class PackDiskDependencySource final : public IPackDependencySource
             {
             public:
                 unordered_map<string, AbsolutePath> _mapAbsolutePath; ///< 에셋 id → 디스크 절대 경로(리눅스는 대소문자를 가린다 — 정규화한 id 로 열지 않는다)
@@ -160,13 +169,13 @@ namespace sw
                     return true;
                 }
 
-                bool tryFindAssetID( const AssetGUID& guid, string& outAssetID ) const override
+                bool tryGetAssetID( const AssetGUID& guid, string& outAssetID ) const override
                 {
                     // 쿠커는 원본 콘텐츠를 굽는다 — 기동이 지은 원본 색인(`AssetManager::tryMakeBaseIndexLayers`)이 GUID 의 자리다.
                     optional<string> assetID = AssetIndex::resolve( guid );
                     if ( assetID.has_value() == false )
                         return false;
-                    outAssetID = PathText::normalizePath( *assetID ).str();
+                    outAssetID = PathUtil::normalizePath( *assetID ).str();
                     return true;
                 }
             };
@@ -275,7 +284,7 @@ namespace sw
                         SW_LOG_ERROR_ID( "PackCooker.GamePackListNotRead", "Pack cook: the packs of game '%#' were not listed before the selection", domain );
                         return false;
                     }
-                    const expected<string> settingsPath = found->second.resolveKind( constant::path::kGameSettingsKind, {} );
+                    const expected<string> settingsPath = found->second.resolveType( constant::path::kGameSettingsKind, {} );
                     if ( settingsPath.has_value() == false )
                     {
                         SW_LOG_ERROR_ID( "PackCooker.PackSettingsNotDeclared", "Pack cook: game pack '%#' has no settings file in its manifest - %#", domain, settingsPath.error() );
@@ -292,7 +301,7 @@ namespace sw
                     vector<string>& listRoot = outListGameLayerRoot.emplace_back();
                     for ( const DataPath& root : settings._listAssetLayer )
                     {
-                        listRoot.push_back( PathText::normalizePath( root.get() ).str() );
+                        listRoot.push_back( PathUtil::normalizePath( root.get() ).str() );
                     }
                 }
                 return true;
@@ -302,7 +311,7 @@ namespace sw
              * @brief 층이 얹히는 카탈로그를 게임마다 층까지 합쳐 참조 규칙을 봅니다 — 층의 행은 원본의 행을 가리킬 수 있어 층 파일 하나만 보면 답할 수 없다. 깨진 참조가 있으면 false 입니다.
              * @details 합치기는 런타임의 층 단계와 같은 함수(`AssetComposer::mergeLayer`)다. 원본이 굽는 도메인에 없는 층은 경고만 한다(일부 도메인만 굽는 실행).
              */
-            [[nodiscard]] static bool validateLayeredCatalogs( const PackCookParams& params, const PackDiskReachSource& files, const PackSelection& selection )
+            [[nodiscard]] static bool validateLayeredCatalogs( const PackCookParams& params, const PackDiskDependencySource& files, const PackSelection& selection )
             {
                 const shared_ptr<const DataCatalogReferenceRules> pReferences = DataCatalogReferenceRules::load();
                 if ( pReferences == nullptr )
@@ -363,13 +372,13 @@ namespace sw
             }
 
             /** @brief 고르기 요약입니다 — 도메인마다 담은 파일 수 · 바이트와 후보 수 · 바이트, 그리고 합계(보고 · 크기 추적용). */
-            static void logSelection( const vector<PackDomainCandidates>& listCandidates, const PackReachableSet& reach )
+            static void logSelection( const vector<PackDomainCandidates>& listCandidate, const PackDependencySet& reach )
             {
                 uint64 totalIncludedCount = 0;
                 uint64 totalCount         = 0;
                 uint64 totalIncludedBytes = 0;
                 uint64 totalBytes         = 0;
-                for ( const PackDomainCandidates& candidates : listCandidates )
+                for ( const PackDomainCandidates& candidates : listCandidate )
                 {
                     uint64 includedCount = 0;
                     uint64 includedBytes = 0;
@@ -384,15 +393,15 @@ namespace sw
                         ++includedCount;
                         includedBytes += candidateStat._sizeBytes;
                     }
-                    SW_LOG_INFO_ID( "PackCooker.PackReachDomain", "Pack cook reach: %# packs %# of %# files (%# of %# bytes)", candidates._domain, includedCount,
+                    SW_LOG_INFO_ID( "PackCooker.PackDependencyDomain", "Pack cook reach: %# packs %# of %# files (%# of %# bytes)", candidates._domain, includedCount,
                                     static_cast<uint64>( candidates._listFile.size() ), includedBytes, bytes );
                     totalIncludedCount += includedCount;
                     totalCount += candidates._listFile.size();
                     totalIncludedBytes += includedBytes;
                     totalBytes += bytes;
                 }
-                SW_LOG_INFO_ID( "PackCooker.PackReachSummary", "Pack cook reach: %# roots, %# of %# files (%# of %# bytes) across %# domains", reach._rootCount, totalIncludedCount, totalCount,
-                                totalIncludedBytes, totalBytes, static_cast<uint64>( listCandidates.size() ) );
+                SW_LOG_INFO_ID( "PackCooker.PackDependencySummary", "Pack cook reach: %# roots, %# of %# files (%# of %# bytes) across %# domains", reach._rootCount, totalIncludedCount, totalCount,
+                                totalIncludedBytes, totalBytes, static_cast<uint64>( listCandidate.size() ) );
             }
 
             /**
@@ -400,7 +409,7 @@ namespace sw
              * @details 팩 작업은 도메인 · 몫마다 따로 돌아 한 팩만 보면 다른 팩(`common`)의 카탈로그를 볼 수 없다 — 모든 도메인을 한 번에 보는 고르기 작업 안에서 한다.
              *          카탈로그는 펼친 글로 본다(물려받은 항목 · 다른 팩 부모의 항목도 항목이다). 표에 칸 줄이 없으면 읽지 않는다.
              */
-            [[nodiscard]] static bool validateCatalogKeys( const PackCookParams& params, const PackSelection& selection, const vector<PackDomainCandidates>& listCandidates )
+            [[nodiscard]] static bool validateCatalogKeys( const PackCookParams& params, const PackSelection& selection, const vector<PackDomainCandidates>& listCandidate )
             {
                 const shared_ptr<const DataCatalogReferenceRules> pReferences = DataCatalogReferenceRules::load();
                 if ( pReferences == nullptr )
@@ -411,7 +420,7 @@ namespace sw
                 DataCatalogKeyCheck       check( references );
                 DataInheritanceDiskSource source{ params._contentRoot, engine::getSubsystem<AssetComposition>().findInheritanceMaxDepth() };
                 bool                      bRead = true;
-                for ( const PackDomainCandidates& candidates : listCandidates )
+                for ( const PackDomainCandidates& candidates : listCandidate )
                 {
                     for ( const PackCandidateFile& file : candidates._listFile )
                     {
@@ -450,10 +459,10 @@ namespace sw
              * @details 쿠킹본은 한 벌이라 읽을 때의 값을 담지 못한다. 그대로 구우면 쿠커 기계의 품질 · 언어가 굳고(조건), 배포본에서 층이 얹히지 않는다 — 개발 실행에서는 둘 다 되므로
              *          배포본에서야 드러난다. 부모 씬 · 넣은 씬 · 중첩 프리팹도 파일마다 여기를 지난다. 쿠킹 축 조건(`platform` · `target`)은 쿠커가 풀어 담는다.
              */
-            [[nodiscard]] static bool validateCookedSources( const PackSelection& selection, const vector<PackDomainCandidates>& listCandidates )
+            [[nodiscard]] static bool validateCookedSources( const PackSelection& selection, const vector<PackDomainCandidates>& listCandidate )
             {
                 bool bValid = true;
-                for ( const PackDomainCandidates& candidates : listCandidates )
+                for ( const PackDomainCandidates& candidates : listCandidate )
                 {
                     for ( const PackCandidateFile& file : candidates._listFile )
                     {
@@ -472,7 +481,7 @@ namespace sw
                         bool           bResolved = false;
                         vector<string> listLoadTag;
                         const bool     bRead = AssetIO::readTextFile( file._absolutePath, text ) &&
-                                           AssetComposer::resolveConditions( text, file._assetID, AssetTagTiming::Load, engine::getSubsystem<AssetTags>().capture(), resolvedText, bResolved, listLoadTag );
+                                               AssetComposer::resolveConditions( text, file._assetID, AssetTagTiming::Load, engine::getSubsystem<AssetTags>().capture(), resolvedText, bResolved, listLoadTag );
                         if ( bRead && listLoadTag.empty() )
                             continue;
                         if ( bRead )
@@ -486,13 +495,13 @@ namespace sw
                 return bValid;
             }
 
-            /** @brief 리치 그래프(`PackReachGraph`)의 입력입니다. 그래프가 참조로 들므로 그래프보다 오래 산다. */
-            struct PackReachInputs
+            /** @brief 리치 그래프(`PackDependencyGraph`)의 입력입니다. 그래프가 참조로 들므로 그래프보다 오래 산다. */
+            struct PackDependencyInputs
             {
                 AssetReferenceFields                        _properties;
                 shared_ptr<const DataCatalogReferenceRules> _pCatalogKeys; ///< `CatalogKey<Tag>` 칸 표(항목 단위 카탈로그의 항목을 부르는 형식 있는 칸). 채운 뒤에는 늘 있다
-                PackReachFiles                              _files;
-                PackDiskReachSource                         _source;
+                PackDependencyFiles                         _files;
+                PackDiskDependencySource                    _source;
                 vector<PackDomainCandidates>                _listCandidates;
             };
 
@@ -501,7 +510,7 @@ namespace sw
              * @details 팩 고르기(`selectFiles`)와 셰이더 굽기 앞의 리치(`PackCooker::collectReachedAssets`)가 같은 입력을 본다. 쿠킹 세션 안이면 부르는 쪽이 작업 범위를 연다.
              */
             [[nodiscard]] static bool loadReachInputs( const PackConfig& config, const PackCookParams& params, const vector<string>& listDomain, const GamePackLists& gamePackLists,
-                                                       PackReachInputs& outInputs )
+                                                       PackDependencyInputs& outInputs )
             {
                 // 이 표가 바뀌면 고르는 파일도 바뀌므로 입력이다.
                 if ( outInputs._properties.load( params._projectRoot ) == false )
@@ -514,7 +523,7 @@ namespace sw
                     return false; // 읽기가 표 이름과 까닭을 남겼다
 
                 // 게임은 게임 프리셋의 팩 루트다(`mergeGameCookRules` 가 굽는 게임마다 팩 목록을 읽어 @p gamePackLists 에 둔다 — 프리셋을 다시 읽지 않는다).
-                // 다른 팩(미니게임 · 키트 데모 · 개발 전용 `dev`)은 그 게임이 싣는 팩 목록으로 닿는다(`ContentPackList`).
+                // 다른 팩(DLC · 개발 전용 `dev/<도메인>`)은 그 게임이 싣는 팩 목록으로 닿는다(`ContentPackList`).
                 for ( const string& domain : listDomain )
                 {
                     vector<PackSourceFile> listSource;
@@ -532,7 +541,7 @@ namespace sw
                         outInputs._source._mapAbsolutePath.try_emplace( source._assetID, source._absPath );
                         candidates._listFile.push_back( PackCandidateFile{ std::move( source._assetID ), source._absPath } );
                     }
-                    const PathKey normalized = PathText::normalizePath( domain );
+                    const PathKey normalized = PathUtil::normalizePath( domain );
                     outInputs._files._listDomain.push_back( normalized.str() );
                     if ( gamePackLists.find( normalized.str() ) != gamePackLists.end() )
                         outInputs._files._listGameDomain.push_back( normalized.str() );
@@ -543,7 +552,7 @@ namespace sw
                     const string       manifestID   = ContentPackManifest::makeAssetID( domain );
                     const AbsolutePath manifestPath = AssetPaths::joinContentPath( params._contentRoot, manifestID );
                     if ( FileUtil::isRegularFile( manifestPath ) )
-                        (void)outInputs._source._mapAbsolutePath.try_emplace( PathText::normalizePath( manifestID ).str(), manifestPath );
+                        (void)outInputs._source._mapAbsolutePath.try_emplace( PathUtil::normalizePath( manifestID ).str(), manifestPath );
                 }
                 AssetCookRoot::appendRoots( outInputs._files._listCodeRoot );
                 if ( outInputs._files.collectConfigRoots() == false )
@@ -553,87 +562,178 @@ namespace sw
             }
 
             /**
-             * @brief 굽는 모든 도메인을 한 번에 보고 담을 파일을 고릅니다(`PackReachableSet`). 빠진 참조가 있으면 오류를 남기고 false 입니다.
-             * @details 작업 범위 하나(`PackReach`) 안에서 읽는다 — 쿠킹 세션은 작업 밖 읽기를 막는다. 그 범위의 입력은 기록하지 않는다: 고른 결과는 팩마다 설정 해시로 들어가고
+             * @brief 굽는 모든 도메인을 한 번에 보고 담을 파일을 고릅니다(`PackDependencySet`). 빠진 참조가 있으면 오류를 남기고 false 입니다.
+             * @details 작업 범위 하나(`PackDependency`) 안에서 읽는다 — 쿠킹 세션은 작업 밖 읽기를 막는다. 그 범위의 입력은 기록하지 않는다: 고른 결과는 팩마다 설정 해시로 들어가고
              *          담긴 파일은 팩 작업이 다시 읽어 그 작업의 입력이 된다(`computeSelectionHash`).
              */
             [[nodiscard]] static bool selectFiles( const PackConfig& config, const PackCookParams& params, const vector<string>& listDomain, const GamePackLists& gamePackLists, const CookJobDesc& desc,
                                                    PackSelection& outSelection )
             {
-                const CookJob reachJob( CookJobDesc::make( CookerID::PackReach, desc._settingsHash, desc._target ) );
+                const CookJob reachJob( CookJobDesc::make( CookerID::PackDependency, desc._settingsHash, desc._target ) );
 
-                PackReachInputs inputs;
+                PackDependencyInputs inputs;
                 if ( loadReachInputs( config, params, listDomain, gamePackLists, inputs ) == false )
                     return false;
                 // 그래프 하나를 전체 고르기 · 기동 필수 · 씬마다의 고르기가 함께 걷는다 — 글마다 한 번 읽고 푼다.
-                PackReachGraph   graph( inputs._properties, *inputs._pCatalogKeys, config._cookRules, inputs._files, inputs._source );
-                PackReachableSet reach;
-                const bool       bReached = collectReach( graph, reach );
+                PackDependencyGraph graph( inputs._properties, *inputs._pCatalogKeys, config._cookRules, inputs._files, inputs._source );
+                PackDependencySet   reach;
+                const bool          bReached = collectReach( graph, reach );
                 logSelection( inputs._listCandidates, reach );
                 if ( bReached == false )
                     return false;
-                const PackDiskReachSource&          source         = inputs._source;
-                const vector<PackDomainCandidates>& listCandidates = inputs._listCandidates;
-                vector<PackDomainSources>           listSources;
-                for ( const PackDomainCandidates& candidates : listCandidates )
+                if ( graph.hasDLC() )
                 {
-                    PackDomainSources& sources = listSources.emplace_back();
+                    // 본편 팩은 DLC 가 있든 없든 같아야 한다 — 본편만의 닿음을 남겨 셰이더 변형을 본편 팩과 DLC 팩으로 가른다(`PackCooker::findShaderVariantDLCs`).
+                    PackDependencySet baseReach;
+                    if ( PackDependencySet::validateBaseGame( graph, reach, baseReach ) == false )
+                        return false;
+                    if ( validateReleasedBase( params, listDomain, graph, reach, baseReach._uniqueIncluded ) == false )
+                        return false;
+                    outSelection._uniqueBaseIncluded.emplace( std::move( baseReach._uniqueIncluded ) );
+                }
+                const PackDiskDependencySource&     source        = inputs._source;
+                const vector<PackDomainCandidates>& listCandidate = inputs._listCandidates;
+                vector<PackDomainSources>           listSource;
+                for ( const PackDomainCandidates& candidates : listCandidate )
+                {
+                    PackDomainSources& sources = listSource.emplace_back();
                     sources._domain            = candidates._domain;
                     sources._listExistingID    = candidates._listExisting;
                 }
-                outSelection._staged.build( listSources, reach, params._mapRequestedShaderBinary );
+                outSelection._staged.build( listSource, reach, params._mapRequestedShaderBinary );
                 outSelection._uniqueIncluded           = std::move( reach._uniqueIncluded );
                 outSelection._uniqueReferencedExcluded = std::move( reach._uniqueReferencedExcluded );
                 outSelection._listGameLayerRoot        = inputs._files._listGameLayerRoot; // 그래프가 아래 씬 청크 고르기까지 목록을 빌려 쓴다 — 옮기지 않는다
                 // 셋 다 돈다 — 한 번에 모두 알린다.
                 const bool bLayersValid  = validateLayeredCatalogs( params, source, outSelection );
-                const bool bSourcesValid = validateCookedSources( outSelection, listCandidates );
-                const bool bAllValid     = validateCatalogKeys( params, outSelection, listCandidates ) && bLayersValid && bSourcesValid;
+                const bool bSourcesValid = validateCookedSources( outSelection, listCandidate );
+                const bool bAllValid     = validateCatalogKeys( params, outSelection, listCandidate ) && bLayersValid && bSourcesValid;
                 if ( bAllValid == false )
                     return false;
                 return planSceneChunks( config, graph, outSelection );
+            }
+
+            /** @brief 바이너리 @p binary 를 요청한 출처 묶음 가운데 에셋이 모두 @p uniqueIncluded 에 든 묶음들이 에셋을 둔 DLC 도메인(`dlc/<이름>`, 정렬)입니다. */
+            static vector<string> collectOriginDLCs( const PackShaderBinary& binary, const unordered_set<string>& uniqueIncluded )
+            {
+                vector<string> listDLC;
+                for ( const ShaderCookRequest::OriginAssets& pGroup : binary._listOrigin )
+                {
+                    const bool bReached = VectorUtil::allOf( *pGroup, [&uniqueIncluded]( const string& originAsset )
+                    { return ContainerUtil::contains( uniqueIncluded, originAsset ); } );
+                    if ( bReached == false )
+                        continue;
+                    for ( const string& originAsset : *pGroup )
+                    {
+                        const string dlcDomain = AssetPaths::findDLCDomain( originAsset );
+                        if ( dlcDomain.empty() == false )
+                            VectorUtil::addUnique( listDLC, dlcDomain );
+                    }
+                }
+                VectorUtil::sort( listDLC );
+                return listDLC;
+            }
+
+            /**
+             * @brief `-dlc-base` 를 줬으면 굽는 DLC 가 쓰는 본편 에셋 · 본편 팩의 셰이더 변형이 출시한 본편 빌드의 내용 목록에 있는지 봅니다. 주지 않았으면 볼 것이 없다.
+             * @details 기록은 디스크에서 바로 읽는다 — 팩 바이트를 정하는 입력이 아니고 쿠킹마다 다시 본다. 내용 목록이 없는 기록(`PackPatchKind::None`)은 견줄 것이 없어 오류다.
+             */
+            [[nodiscard]] static bool validateReleasedBase( const PackCookParams& params, const vector<string>& listDomain, PackDependencyGraph& graph, const PackDependencySet& reach,
+                                                            const unordered_set<string>& uniqueBaseIncluded )
+            {
+                if ( params._releasedBaseRecordPath.empty() )
+                    return true;
+                const string    recordPath = params._releasedBaseRecordPath.str();
+                vector<uint8>   bytes;
+                PackBuildRecord record;
+                if ( FileUtil::readFile( params._releasedBaseRecordPath, bytes ).has_value() == false )
+                {
+                    SW_LOG_ERROR_ID( "PackCooker.DLCBaseUnreadable", "팩 쿠킹: -dlc-base 의 빌드 기록 '%#' 을 읽지 못했다", recordPath );
+                    return false;
+                }
+                if ( record.readFromBytes( bytes.data(), bytes.size(), recordPath ) == false )
+                    return false; // 읽기가 까닭을 남겼다
+                if ( record._patching == PackPatchKind::None )
+                {
+                    SW_LOG_ERROR_ID( "PackCooker.DLCBaseHasNoContentList", "팩 쿠킹: -dlc-base 의 빌드 기록 '%#' 에 내용 목록이 없다(patching none) - 본편을 -pack-build=<번호> 로 구운 기록을 준다", recordPath );
+                    return false;
+                }
+                bool bValid = true;
+                for ( const string& domain : listDomain )
+                {
+                    if ( isWrittenDomain( params, domain ) == false || AssetPaths::isDLCPack( domain ) == false )
+                        continue;
+                    const string dlcDomain = AssetPaths::findDLCDomain( domain );
+                    if ( PackDependencySet::validateReleasedBaseGame( graph, reach, dlcDomain, record._listEntry ) == false )
+                        bValid = false;
+                    for ( const string& binaryID : PackCooker::findMissingReleasedShaderVariants( params._mapRequestedShaderBinary, reach._uniqueIncluded, uniqueBaseIncluded, dlcDomain, record._listEntry ) )
+                    {
+                        SW_LOG_ERROR_ID( "PackCooker.DLCUsesUnreleasedShaderVariant", "팩 쿠킹: DLC %# 가 쓰는 본편 셰이더 변형 '%#' 이 출시한 본편 빌드 %# 의 내용 목록에 없다 - 그 변형을 실은 본편 패치를 먼저 내보낸다", dlcDomain, binaryID,
+                                         record._build );
+                        bValid = false;
+                    }
+                }
+                return bValid;
+            }
+
+            /**
+             * @brief 미룬 씬 @p uniqueScene 가운데 기동 필수 @p uniqueStartup 에 닿지 않은 씬마다 그 씬에서만 다시 훑은 닿음을 @p ioListSceneReach 뒤에 더합니다(씬 id 순). 더한 씬 수는 @p outSceneCount 다.
+             * @return 따라가지 못한 씬이 있으면 오류를 남기고 false 입니다.
+             */
+            [[nodiscard]] static bool appendSceneReaches( PackDependencyGraph& graph, const unordered_set<string>& uniqueScene, const unordered_set<string>& uniqueStartup,
+                                                          vector<PackSceneDependency>& ioListSceneReach, uint64& outSceneCount )
+            {
+                vector<string> listScene;
+                for ( const string& sceneID : uniqueScene )
+                {
+                    if ( ContainerUtil::contains( uniqueStartup, sceneID ) == false )
+                        listScene.push_back( sceneID );
+                }
+                VectorUtil::sort( listScene );
+                for ( const string& sceneID : listScene )
+                {
+                    PackDependencySet sceneReach;
+                    if ( PackDependencySet::collectFromRoots( graph, { sceneID }, sceneReach ) == false )
+                    {
+                        SW_LOG_ERROR_ID( "PackCooker.SceneChunkReachFailed", "Pack cook: following references from scene '%#' failed (reasons above) - no pack is written", sceneID );
+                        return false;
+                    }
+                    PackSceneDependency& reach = ioListSceneReach.emplace_back();
+                    reach._sceneID             = sceneID;
+                    reach._uniqueReached       = std::move( sceneReach._uniqueIncluded );
+                }
+                outSceneCount = listScene.size();
+                return true;
             }
 
             /**
              * @brief 씬 청크를 정합니다(`PackSceneChunkPlan`). 씬 패턴이 비면 할 일이 없다.
              * @details 기동 필수는 씬 패턴에 맞는 씬을 뿌리로 쓰지 않고 다시 고른 집합이다 — 게임 설정의 첫 씬처럼 다른 뿌리가 참조로 닿는 씬은 그 안에 든다.
              *          남은 씬마다 그 씬에서만 다시 훑어 닿음을 얻는다.
+             *          본편 계획은 본편만의 닿음으로 세운다 — DLC 가 끼면 DLC 를 더할 때마다 내보낸 본편 청크의 경계가 옮겨진다. DLC 의 씬(같은 상대 경로의 게임 패턴에 맞는 것 —
+             *          `PackDependencyGraph::makeRuleMatchID`)은 그 뒤에 DLC 팩의 청크로 더한다(`planDLCSceneChunks`).
              */
-            [[nodiscard]] static bool planSceneChunks( const PackConfig& config, PackReachGraph& graph, PackSelection& inoutSelection )
+            [[nodiscard]] static bool planSceneChunks( const PackConfig& config, PackDependencyGraph& graph, PackSelection& inoutSelection )
             {
                 if ( config._split._listScenePattern.empty() )
                     return true;
-                unordered_set<string> uniqueDeferredRoot;
+                unordered_set<string> uniqueDeferredRoot; // 본편의 미룬 씬
+                unordered_set<string> uniqueDLCScene;     // DLC 의 미룬 씬
                 for ( const string& assetID : inoutSelection._uniqueIncluded )
                 {
-                    if ( StringUtil::matchesAnyPathPattern( config._split._listScenePattern, assetID ) )
-                        uniqueDeferredRoot.insert( assetID );
+                    if ( StringUtil::matchesAnyPathPattern( config._split._listScenePattern, PackDependencyGraph::makeRuleMatchID( assetID ) ) == false )
+                        continue;
+                    ( AssetPaths::findDLCDomain( assetID ).empty() ? uniqueDeferredRoot : uniqueDLCScene ).insert( assetID );
                 }
-                PackReachableSet startupReach;
-                if ( PackReachableSet::collect( graph, uniqueDeferredRoot, startupReach ) == false )
+                PackDependencySet startupReach;
+                if ( PackDependencySet::collectBaseGame( graph, uniqueDeferredRoot, startupReach ) == false )
                 {
                     SW_LOG_ERROR_ID( "PackCooker.SceneChunkEssentialFailed", "Pack cook: following references without the deferred scenes failed (reasons above) - no pack is written" );
                     return false;
                 }
-                vector<string> listScene;
-                for ( const string& sceneID : uniqueDeferredRoot )
-                {
-                    if ( ContainerUtil::contains( startupReach._uniqueIncluded, sceneID ) == false )
-                        listScene.push_back( sceneID );
-                }
-                VectorUtil::sort( listScene );
-                for ( const string& sceneID : listScene )
-                {
-                    PackReachableSet sceneReach;
-                    if ( PackReachableSet::collectFromRoots( graph, { sceneID }, sceneReach ) == false )
-                    {
-                        SW_LOG_ERROR_ID( "PackCooker.SceneChunkReachFailed", "Pack cook: following references from scene '%#' failed (reasons above) - no pack is written", sceneID );
-                        return false;
-                    }
-                    PackSceneReach& reach = inoutSelection._listSceneReach.emplace_back();
-                    reach._sceneID        = sceneID;
-                    reach._uniqueReached  = std::move( sceneReach._uniqueIncluded );
-                }
+                uint64 sceneCount = 0;
+                if ( appendSceneReaches( graph, uniqueDeferredRoot, startupReach._uniqueIncluded, inoutSelection._listSceneReach, sceneCount ) == false )
+                    return false;
                 expected<PackSceneChunkPlan> plan = PackSceneChunkPlan::plan( startupReach._uniqueIncluded, inoutSelection._listSceneReach );
                 if ( plan.has_value() == false )
                 {
@@ -641,12 +741,60 @@ namespace sw
                     return false;
                 }
                 inoutSelection._scenePlan = std::move( *plan );
+                uint64 dlcSceneCount      = 0;
+                if ( graph.hasDLC() && planDLCSceneChunks( graph, uniqueDeferredRoot, uniqueDLCScene, inoutSelection._scenePlan, inoutSelection._listSceneReach, dlcSceneCount ) == false )
+                    return false;
                 for ( const auto& [assetID, chunk] : inoutSelection._scenePlan._mapAssetChunk )
                 {
                     inoutSelection._mapStemChunk.try_emplace( PackStagedSelection::makeStemKey( assetID ), chunk );
                 }
-                SW_LOG_INFO_ID( "PackCooker.SceneChunkPlan", "Pack cook: %# scenes deferred to scene chunks, %# assets outside the startup set (%# startup assets)",
-                                static_cast<uint64>( listScene.size() ), static_cast<uint64>( inoutSelection._scenePlan._mapAssetChunk.size() ), static_cast<uint64>( startupReach._uniqueIncluded.size() ) );
+                SW_LOG_INFO_ID( "PackCooker.SceneChunkPlan", "Pack cook: %# scenes deferred to scene chunks (%# of them DLC scenes), %# assets outside the startup set (%# startup assets)", sceneCount + dlcSceneCount,
+                                dlcSceneCount, static_cast<uint64>( inoutSelection._scenePlan._mapAssetChunk.size() ), static_cast<uint64>( startupReach._uniqueIncluded.size() ) );
+                return true;
+            }
+
+            /**
+             * @brief 본편 계획 @p ioScenePlan 뒤에 DLC 의 씬 청크를 더하고 그 씬들의 닿음을 @p ioListSceneReach 뒤에 더합니다. DLC 를 모두 산 플레이어의 기동 필수는 본편 · DLC 의 미룬 씬을 뿌리로 쓰지 않은 닿음이다.
+             * @details DLC 가 기동 때 본편의 미룬 청크에 든 에셋을 쓰면 오류다 — 그 씬을 열지 않은 동안에는 마운트되지 않는다. DLC 의 씬이 쓰는 것은 된다(그 씬의 목록이 본편 청크를 함께 적는다).
+             *          본편 에셋의 자리는 본편 계획 그대로이고 DLC 의 에셋만 새로 놓는다(`PackSceneChunkPlan::append`). 청크 팩은 DLC 도메인의 것이라 AppID 를 적고 마운트가 소유를 묻는다.
+             */
+            [[nodiscard]] static bool planDLCSceneChunks( PackDependencyGraph& graph, const unordered_set<string>& uniqueDeferredRoot, const unordered_set<string>& uniqueDLCScene, PackSceneChunkPlan& ioScenePlan,
+                                                          vector<PackSceneDependency>& ioListSceneReach, uint64& outSceneCount )
+            {
+                unordered_set<string> uniqueInstalledDeferred = uniqueDeferredRoot;
+                for ( const string& sceneID : uniqueDLCScene )
+                {
+                    uniqueInstalledDeferred.insert( sceneID );
+                }
+                PackDependencySet installedReach; // DLC 를 모두 산 플레이어의 기동 필수
+                if ( PackDependencySet::collect( graph, uniqueInstalledDeferred, installedReach ) == false )
+                {
+                    SW_LOG_ERROR_ID( "PackCooker.SceneChunkEssentialFailed", "Pack cook: following references without the deferred scenes failed (reasons above) - no pack is written" );
+                    return false;
+                }
+                bool bValid = true;
+                for ( const auto& [assetID, chunk] : ioScenePlan._mapAssetChunk )
+                {
+                    if ( ContainerUtil::contains( installedReach._uniqueIncluded, assetID ) == false )
+                        continue;
+                    SW_LOG_ERROR_ID( "PackCooker.DLCUsesDeferredChunk", "팩 쿠킹: DLC 가 기동 때 쓰는 본편 에셋 '%#' 이 씬 청크 '%#' 에 있다 - 그 씬을 열기 전에는 마운트되지 않는다. DLC 로 옮기거나 본편의 기동 필수(_listAlwaysCook)에 넣는다", assetID, chunk );
+                    bValid = false;
+                }
+                if ( bValid == false )
+                    return false;
+                vector<PackSceneDependency> listDLCSceneReach;
+                if ( appendSceneReaches( graph, uniqueDLCScene, installedReach._uniqueIncluded, listDLCSceneReach, outSceneCount ) == false )
+                    return false;
+                const expected<void> appended = ioScenePlan.append( installedReach._uniqueIncluded, listDLCSceneReach );
+                if ( appended.has_value() == false )
+                {
+                    SW_LOG_ERROR_ID( "PackCooker.SceneChunkPlanInvalid", "Pack cook: scene chunks could not be planned - %#", appended.error() );
+                    return false;
+                }
+                for ( PackSceneDependency& sceneReach : listDLCSceneReach )
+                {
+                    ioListSceneReach.push_back( std::move( sceneReach ) );
+                }
                 return true;
             }
 
@@ -684,8 +832,9 @@ namespace sw
             /**
              * @brief 도메인 팩 작업의 설정 해시입니다 — 쿠킹 설정 해시에 그 도메인 팩이 고른 파일 목록(정렬)을 섞는다. 다른 팩의 참조가 바뀌어 고른 것이 달라지면 다시 굽는다.
              * @details 그 팩의 파일은 `AssetPaths::findUnderDomain` 이 정한다(원본이 이 도메인에 있는 산출물 포함).
+             *          @p variantHash 는 DLC 팩과 나눠 싣는 셰이더 변형의 해시다(`PackDomainPlan::_variantHash`, 없으면 0 이고 섞지 않는다 — 그런 변형이 없는 쿠킹의 해시는 그대로다).
              */
-            static uint64 computeSelectionHash( uint64 settingsHash, const string& domain, const PackSelection& selection )
+            static uint64 computeSelectionHash( uint64 settingsHash, const string& domain, const PackSelection& selection, uint64 variantHash )
             {
                 vector<string> listID;
                 for ( const unordered_set<string>* pSet : { &selection._uniqueIncluded, &selection._uniqueReferencedExcluded } )
@@ -704,6 +853,8 @@ namespace sw
                     hasher.addEach( listRoot, TextCase::Exact );
                 }
                 hasher.addEach( listID, TextCase::Exact );
+                if ( variantHash != 0 )
+                    hasher.add( variantHash );
                 return hasher.finish();
             }
 
@@ -725,16 +876,19 @@ namespace sw
             }
 
             /**
-             * @brief 굽을 도메인(`engine` · `common` · `dev` · `game`)을 모읍니다. 팩 매니페스트가 틀렸으면 false 입니다.
-             * @details 자동화 전용 팩(매니페스트 머리 `automationOnly`)은 자동화를 담는 쿠킹(`_bIncludeAutomation`)만 굽는다 — 배포 · 전용 서버 팩 폴더에 `dev.pack` 이 생기지 않는다.
+             * @brief 굽을 도메인(`engine` · `common` · `game` · `dlc/<이름>` · `dev/<도메인>`)을 모읍니다. 팩 매니페스트가 없거나 틀렸으면 false 입니다.
+             * @details 자동화 전용 팩(매니페스트 머리 `automationOnly`)은 자동화를 담는 쿠킹(`_bIncludeAutomation`)만 굽는다 — 배포 · 전용 서버 팩 폴더에 `dev/` 팩이 생기지 않는다.
+             *          매니페스트가 없는 도메인을 그대로 구우면 개발 전용 폴더가 배포에 든다.
              *          언리얼이 `NeverCook` 디렉터리 · 에디터 전용 플러그인을 배포 쿠킹에서 빼는 자리다(기억에 의존).
+             * @param outMapDLCAppID DLC 도메인 → 매니페스트의 `dlcAppID`. DLC 가 아닌 도메인은 없다
              */
-            [[nodiscard]] static bool collectDomains( const PackCookParams& params, vector<string>& outListDomain )
+            [[nodiscard]] static bool collectDomains( const PackCookParams& params, vector<string>& outListDomain, unordered_map<string, uint32>& outMapDLCAppID )
             {
                 outListDomain.clear();
+                outMapDLCAppID.clear();
                 for ( const utf8* pShared : constant::path::kArrSharedPack )
                 {
-                    if ( FileUtil::isFolder( params._contentRoot.join( pShared ) ) )
+                    if ( FileUtil::isFolder( AssetPaths::joinContentPath( params._contentRoot, pShared ) ) )
                         outListDomain.emplace_back( pShared );
                 }
                 for ( string& domain : AssetPaths::collectProjectDomains( params._contentRoot ) )
@@ -742,25 +896,30 @@ namespace sw
                     const AbsolutePath manifestPath = AssetPaths::joinContentPath( params._contentRoot, ContentPackManifest::makeAssetID( domain ) );
                     string             text;
                     const ReadResult   read = FileUtil::readOptionalTextFile( manifestPath, text );
-                    if ( read == ReadResult::Invalid )
+                    if ( read != ReadResult::Read )
                     {
-                        SW_LOG_ERROR_ID( "PackCooker.PackManifestUnreadable", "Pack cook: the pack manifest %# could not be read", manifestPath.str() );
+                        SW_LOG_ERROR_ID( "PackCooker.PackManifestUnreadable", "Pack cook: the pack manifest %# is missing or could not be read", manifestPath.str() );
                         return false;
                     }
-                    if ( read == ReadResult::Read )
+                    const expected<ContentPackManifest> manifest = ContentPackManifest::parseText( text, manifestPath.str() );
+                    if ( manifest.has_value() == false )
                     {
-                        const expected<ContentPackManifest> manifest = ContentPackManifest::parseText( text, manifestPath.str() );
-                        if ( manifest.has_value() == false )
-                        {
-                            SW_LOG_ERROR_ID( "PackCooker.PackManifestInvalid", "Pack cook: %# - %#", manifestPath.str(), manifest.error() );
-                            return false;
-                        }
-                        if ( manifest->isAutomationOnly() && params._bIncludeAutomation == false )
-                        {
-                            SW_LOG_INFO_ID( "PackCooker.AutomationPackSkipped", "Pack cook: %# is for automation and the editor only - this cook has no automation runner, so it is not cooked", domain );
-                            continue;
-                        }
+                        SW_LOG_ERROR_ID( "PackCooker.PackManifestInvalid", "Pack cook: %# - %#", manifestPath.str(), manifest.error() );
+                        return false;
                     }
+                    const expected<void> valid = manifest->validateForPack( domain ); // 팩 목록에 닿지 않는 팩도 여기서 본다 — AppID 없는 DLC 팩은 누구에게나 붙는다
+                    if ( valid.has_value() == false )
+                    {
+                        SW_LOG_ERROR_ID( "PackCooker.PackManifestInvalid", "Pack cook: %# - %#", manifestPath.str(), valid.error() );
+                        return false;
+                    }
+                    if ( manifest->isAutomationOnly() && params._bIncludeAutomation == false )
+                    {
+                        SW_LOG_INFO_ID( "PackCooker.AutomationPackSkipped", "Pack cook: %# is for automation and the editor only - this cook has no automation runner, so it is not cooked", domain );
+                        continue;
+                    }
+                    if ( manifest->getDLCAppID() != 0 )
+                        outMapDLCAppID.emplace( domain, manifest->getDLCAppID() );
                     outListDomain.push_back( std::move( domain ) );
                 }
                 return true;
@@ -805,9 +964,9 @@ namespace sw
                     return false;
                 for ( const GameConfig& gameConfig : listGameConfig )
                 {
-                    const PathKey packRoot = PathText::normalizePath( gameConfig._packRoot.get() );
+                    const PathKey packRoot = PathUtil::normalizePath( gameConfig._packRoot.get() );
                     const bool    bCooked  = ContainerUtil::containsIf( listDomain, [&packRoot]( const string& domain )
-                        { return PathText::normalizePath( domain ) == packRoot; } );
+                    { return PathUtil::normalizePath( domain ) == packRoot; } );
                     if ( bCooked == false )
                         continue;
                     expected<ContentPackList> packs = ContentPackList::load( packRoot.str() );
@@ -826,10 +985,18 @@ namespace sw
             /** @brief 팩 쿠킹 한 번의 준비물입니다: 굽는 도메인, 엔진 규칙에 굽는 게임들의 규칙을 합친 설정 사본, 게임마다 읽은 팩 목록. */
             struct PackCookPlan
             {
-                vector<string> _listDomain;
-                PackConfig     _config;
-                GamePackLists  _gamePackLists;
+                vector<string>                _listDomain;
+                unordered_map<string, uint32> _mapDLCAppID; ///< DLC 도메인 → 스토어 AppID
+                PackConfig                    _config;
+                GamePackLists                 _gamePackLists;
             };
+
+            /** @brief 이 쿠킹이 도메인 @p domain 의 팩을 쓰면 true 입니다 — `_onlyDLC` 가 있으면 그 DLC 의 것(개발 전용 팩 포함)만 쓴다. */
+            static bool isWrittenDomain( const PackCookParams& params, string_view domain )
+            {
+                const string dlcDomain = AssetPaths::findDLCDomain( domain );
+                return params._onlyDLC.empty() || StringUtil::equals( PathUtil::getFileNamePart( dlcDomain ), params._onlyDLC, TextCase::IgnoreCase );
+            }
 
             /**
              * @brief 도메인을 모으고(비면 오류) 설정 사본에 게임 규칙을 합칩니다. 셰이더 굽기 앞의 리치(`collectReachedAssets`)와 팩 쿠킹(`cookAllPacks`)이 같은 준비를 쓴다 —
@@ -837,8 +1004,20 @@ namespace sw
              */
             [[nodiscard]] static bool prepareCook( const PackConfig& engineConfig, const PackCookParams& params, const CookJobDesc& gameRulesDesc, PackCookPlan& outPlan )
             {
-                if ( collectDomains( params, outPlan._listDomain ) == false )
+                if ( collectDomains( params, outPlan._listDomain, outPlan._mapDLCAppID ) == false )
                     return false;
+                const bool bWritesAny = ContainerUtil::containsIf( outPlan._listDomain, [&params]( const string& domain )
+                { return isWrittenDomain( params, domain ); } );
+                if ( params._onlyDLC.empty() == false && bWritesAny == false )
+                {
+                    SW_LOG_ERROR_ID( "PackCooker.CookDLCUnknown", "팩 쿠킹: -cook-dlc=%# 인 DLC 가 없다(%# 아래의 dlc/<이름>)", params._onlyDLC, params._contentRoot.str() );
+                    return false;
+                }
+                if ( params._releasedBaseRecordPath.empty() == false && params._onlyDLC.empty() )
+                {
+                    SW_LOG_ERROR_ID( "PackCooker.DLCBaseNeedsCookDLC", "팩 쿠킹: -dlc-base 는 -cook-dlc=<이름> 과 함께만 준다 - 출시한 본편과 견줄 DLC 를 모른다" );
+                    return false;
+                }
                 if ( outPlan._listDomain.empty() )
                 {
                     SW_LOG_ERROR_ID( "PackCooker.PackCookFoundNo", "Pack cook found no domain folder under %#", params._contentRoot.str() );
@@ -851,11 +1030,11 @@ namespace sw
             }
 
             /** @brief 그래프의 뿌리부터 참조를 따라 담을 것을 모읍니다. 실패하면 오류를 남기고 false 입니다(까닭은 그래프가 먼저 남겼다). */
-            [[nodiscard]] static bool collectReach( PackReachGraph& graph, PackReachableSet& outReach ) // 그래프는 걷는 동안 읽은 글을 캐시한다
+            [[nodiscard]] static bool collectReach( PackDependencyGraph& graph, PackDependencySet& outReach ) // 그래프는 걷는 동안 읽은 글을 캐시한다
             {
-                if ( PackReachableSet::collect( graph, {}, outReach ) )
+                if ( PackDependencySet::collect( graph, {}, outReach ) )
                     return true;
-                SW_LOG_ERROR_ID( "PackCooker.PackReachFailed", "Pack cook: following references from the cook roots failed (reasons above) - no pack is written" );
+                SW_LOG_ERROR_ID( "PackCooker.PackDependencyFailed", "Pack cook: following references from the cook roots failed (reasons above) - no pack is written" );
                 return false;
             }
 
@@ -866,7 +1045,7 @@ namespace sw
                 if ( configText.has_value() == false )
                     return unexpected( configText.error() );
                 string canonical = std::move( *configText );
-                for ( const AssetImportedFolder& imported : AssetIdentityRules::getProjectRules()._listImportedFolder )
+                for ( const AssetImportedFolder& imported : engine::getSubsystem<EngineDefaultAssetsSubsystem>().getIdentityRules()._listImportedFolder )
                 {
                     canonical.append( "\nimported=" ).append( imported._folder ).append( imported._bPackedSource ? ";packed" : ";raw" );
                     for ( const string& suffix : imported._listOutputSuffix )
@@ -877,6 +1056,10 @@ namespace sw
                 for ( const string& extension : params._listStoredExtension )
                 {
                     canonical.append( "\nstored=" ).append( extension );
+                }
+                for ( const string& domain : params._listSearchPriority ) // 팩 헤더의 마운트 우선순위가 이 차례다
+                {
+                    canonical.append( "\nsearch=" ).append( domain );
                 }
                 canonical.append( "\nshader=" ).append( params._shaderFolder ).append( "\ntarget=" ).append( BuildTargetInfo::getName( params._buildTarget ) );
                 // 팩 형식 버전도 설정이다 - 형식을 올리면 옛 형식의 산출물을 재사용하지 않는다(리더가 거절할 팩을 남기지 않게).
@@ -976,6 +1159,24 @@ namespace sw
             }
 
             /**
+             * @brief 항목 @p item 이 키를 고르는 셰이더 리플렉션 매니페스트면(`PackItem::_listManifestKey`) 읽은 바이트 @p ioBytes 를 고른 매니페스트로 바꿉니다. 아니면 그대로 둔다.
+             * @details 스테이징의 매니페스트는 그대로 읽어 작업의 입력으로 남기고(바뀌면 다시 굽는다) 담는 바이트만 바꾼다. 형식이 틀린 매니페스트는 오류를 남기고 false 입니다.
+             */
+            [[nodiscard]] static bool filterReflectionManifest( const PackItem& item, vector<uint8>& ioBytes )
+            {
+                if ( item._listManifestKey.empty() )
+                    return true;
+                vector<uint8> filtered;
+                if ( ShaderReflectionLibrary::filterManifest( ioBytes, item._listManifestKey, item._manifestFilter, item._absPath.str(), filtered ) == false )
+                {
+                    SW_LOG_ERROR_ID( "PackCooker.ReflectionManifestUnreadable", "팩 쿠킹: 셰이더 리플렉션 매니페스트 '%#' 을 읽지 못해 DLC 몫의 변형을 가르지 못했다 - 셰이더를 다시 굽는다", item._absPath.str() );
+                    return false;
+                }
+                ioBytes = std::move( filtered );
+                return true;
+            }
+
+            /**
              * @brief 모은 항목을 경로 해시 순으로 세워 하나씩 읽고 @p outputPath 에 스트림으로 씁니다. 항목은 하나씩(창 크기까지)만 들고 내용 해시를 함께 센다.
              * @return 같은 경로가 두 번이거나 읽기 · 쓰기가 실패하면 이유를 오류로 남기고 false 입니다.
              */
@@ -994,7 +1195,7 @@ namespace sw
                     if ( item._source == PackItemSource::Source )
                         bRead = readSourceFile( item._relativePath, item._absPath, params._contentRoot, references, isLayerFile( selection, AssetPaths::makeAssetID( writerDesc._mountDomain, item._relativePath ) ), ioTiming, bytes );
                     else if ( item._source == PackItemSource::Staged )
-                        bRead = readStagedFile( item._absPath, ioTiming, bytes );
+                        bRead = readStagedFile( item._absPath, ioTiming, bytes ) && filterReflectionManifest( item, bytes );
                     else
                         bytes = std::move( item._listGeneratedByte );
                     if ( bRead == false )
@@ -1016,7 +1217,7 @@ namespace sw
 
             /**
              * @brief 팩에 담은 소스 파일 하나의 정체성(GUID)을 팩 색인(@p inoutIndex)에 한 줄 더합니다 — 배포본에는 `.meta` 가 없어(PackConfig 가 뺀다) 정체성은 이 색인이 나른다.
-             * @details 원본이 없는 산출물(내용 주소 공유 결과 `imported/`)은 건너뛰는 패턴이라 줄이 없다 — 산출물끼리 경로로 가리킨다.
+             * @details 정체성을 건너뛰는 파일(`AssetIdentityRules::classify`)은 줄이 없다 — 경로로 가리킨다.
              *          그 밖에 정체성이 없는 파일(원본을 잃은 산출물 포함)은 쿠킹 실패다 — 경로로 대신하지 않는다(`py -3 -m Scripts asset-ids --fix`).
              *          정체성은 디스크 입구(`AssetIO::readTextFile`)로 읽는다. 그래야 이 작업의 입력이 되어 GUID 가 바뀌면 팩을 다시 굽는다.
              */
@@ -1032,7 +1233,7 @@ namespace sw
                     SW_LOG_ERROR_ID( "PackCooker.PackCookNoIdentity", "Pack cook: '%#' has no asset GUID - run py -3 -m Scripts asset-ids --fix", assetID );
                     return false;
                 }
-                inoutIndex._listEntry.push_back( AssetPackIndexEntry{ *guid, PathText::normalizeSeparators( item._relativePath ) } );
+                inoutIndex._listEntry.push_back( AssetPackIndexEntry{ *guid, PathUtil::normalizeSeparators( item._relativePath ) } );
                 return true;
             }
 
@@ -1054,7 +1255,7 @@ namespace sw
                     if ( reference.has_value() == false )
                         return unexpected( reference.error() );
                     const shared_ptr<Material> material = Material::create();
-                    if ( material->loadFromDiskFile( item._absPath ) == false )
+                    if ( material->loadFromFile( item._absPath ) == false )
                         return unexpected( Error{ ErrorKind::InvalidArgument, "a packed material could not be read", assetID } );
                     index._listEntry.push_back( MaterialTagIndex::makeEntry( std::move( *reference ), *material ) );
                 }
@@ -1090,15 +1291,24 @@ namespace sw
                                 write._writeNanos / constant::time::kNanosecondsPerMillisecond, otherNanos / constant::time::kNanosecondsPerMillisecond, write._entryCount, write._inputBytes );
             }
 
+            /** @brief 본편 도메인의 스테이징 셰이더 바이너리 가운데 DLC 팩이 싣는 변형 하나입니다(`PackCooker::findShaderVariantDLCs`). */
+            struct DLCShaderVariant
+            {
+                string         _relativePath; ///< 본편 도메인 기준 경로(`shaders/bin/dx12/<파일>`)
+                AbsolutePath   _absPath;
+                vector<string> _listDLC; ///< 싣는 DLC 도메인(`dlc/<이름>`, 정렬)
+            };
+
             /** @brief 도메인 하나에서 담을 항목의 목록과 알릴 것(낡은 잔재 · 뺀 셰이더 바이너리)입니다. 파일은 읽지 않는다(목록만). */
             struct DomainListing
             {
-                vector<PackItem>  _listItem;
-                vector<PackItem>  _listReferencedExcluded; ///< 닿았지만 싣지 않는 원본 — 정체성 색인에만 줄이 든다
-                vector<string>    _listStale;
-                DroppedShaderList _droppedRequested; ///< 닿은 출처가 요청했는데 원본이 닿지 않아 뺀 것 — 런타임이 찾을 셰이더가 팩에 없다(경고)
-                DroppedShaderList _droppedOther;     ///< 닿지 않은 출처만 요청했거나 요청 밖(낡은 잔재 등) — 정보 줄
-                DroppedShaderList _strippedVariant;  ///< 원본은 닿았지만 요청한 출처가 하나도 닿지 않은 변형(`PackCooker::isStrippedShaderVariant`) — 정보 줄
+                vector<DLCShaderVariant> _listDLCVariant; ///< 이 도메인(본편)의 팩 대신 DLC 팩이 싣는 셰이더 변형 — `assignDLCShaderVariants` 가 그 DLC 의 목록으로 옮긴다
+                vector<PackItem>         _listItem;
+                vector<PackItem>         _listReferencedExcluded; ///< 닿았지만 싣지 않는 원본 — 정체성 색인에만 줄이 든다
+                vector<string>           _listStale;
+                DroppedShaderList        _droppedRequested; ///< 닿은 출처가 요청했는데 원본이 닿지 않아 뺀 것 — 런타임이 찾을 셰이더가 팩에 없다(경고)
+                DroppedShaderList        _droppedOther;     ///< 닿지 않은 출처만 요청했거나 요청 밖(낡은 잔재 등) — 정보 줄
+                DroppedShaderList        _strippedVariant;  ///< 원본은 닿았지만 요청한 출처가 하나도 닿지 않은 변형(`PackCooker::isStrippedShaderVariant`) — 정보 줄
             };
 
             /**
@@ -1125,7 +1335,7 @@ namespace sw
                         continue;
                     }
                     if ( ContainerUtil::contains( selection._uniqueIncluded, source._assetID ) == false )
-                        continue; // 뿌리에서 참조로 닿지 않는다 - 이 빌드의 게임이 쓰지 않는다(`PackReachableSet`)
+                        continue; // 뿌리에서 참조로 닿지 않는다 - 이 빌드의 게임이 쓰지 않는다(`PackDependencySet`)
                     outListing._listItem.push_back( makeFileItem( source._pathInPack, source._absPath, PackItemSource::Source ) );
                 }
 
@@ -1155,6 +1365,17 @@ namespace sw
                     {
                         outListing._strippedVariant.add( relativePath );
                         continue;
+                    }
+                    // 본편 도메인 셰이더의 변형을 DLC 만 요청했으면 그 DLC 팩이 싣는다 — 본편 팩은 DLC 가 있든 없든 같다. DLC 제 도메인의 셰이더는 제 팩에 그대로 담긴다.
+                    const bool bBaseDomainWithDLC = selection._uniqueBaseIncluded.has_value() && AssetPaths::findDLCDomain( domain ).empty();
+                    if ( bBaseDomainWithDLC )
+                    {
+                        vector<string> listDLC = PackCooker::findShaderVariantDLCs( params._mapRequestedShaderBinary, selection._uniqueIncluded, *selection._uniqueBaseIncluded, assetID );
+                        if ( listDLC.empty() == false )
+                        {
+                            outListing._listDLCVariant.push_back( DLCShaderVariant{ relativePath, absPath, std::move( listDLC ) } );
+                            continue;
+                        }
                     }
                     outListing._listItem.push_back( makeFileItem( relativePath, absPath, PackItemSource::Staged ) );
                 }
@@ -1192,7 +1413,7 @@ namespace sw
              * @details 블록 해시 표를 쓰는 몫(미루는 청크 — @p pBlockDigestProvider 가 있다)은 표식을 더 섞는다. 표 없이 구운 지난 기록 · DDC 의 팩을 되살리면
              *          서명 채널이 그 청크를 열지 못한다. 기동 필수 몫의 해시는 그대로라 다시 굽지 않는다.
              */
-            static uint64 computePartHash( uint64 selectionHash, const PackPart& part, const INetSecurityProvider* pBlockDigestProvider, uint64 manifestHash )
+            static uint64 computePartHash( uint64 selectionHash, const PackPart& part, const INetSecurityProvider* pBlockDigestProvider, uint64 manifestHash, uint32 dlcAppID )
             {
                 constexpr uint64 kBlockHashTableSalt = 0x53574B4248415348ull; // "SWKBHASH" — 값은 뜻이 없고 표가 있는 몫을 가르기만 한다
                 Hasher           hasher;
@@ -1205,60 +1426,135 @@ namespace sw
                     hasher.add( kBlockHashTableSalt );
                 if ( manifestHash != 0 ) // 청크 목록을 담는 첫 팩(`tryMakeManifestItems`)
                     hasher.add( manifestHash );
+                if ( dlcAppID != 0 ) // 팩 헤더에 적는 값이라 첫 팩 밖의 몫도 다시 굽는다
+                    hasher.add( dlcAppID );
                 return hasher.finish();
             }
 
             /**
-             * @brief 쿠커 장부 파일 이름입니다 — 쿠커가 쓴 팩 파일 이름을 한 줄씩 적는다. 형제 팩 정리는 이 장부에 있는 것만 지운다.
-             * @details 쿠커만 읽는 중간 산출물이라 배포 폴더(`--pack-dir`)가 아니라 쿠킹 중간 폴더(`--cooked-dir`, 빌드 프리셋마다 하나) 바로 아래에 둔다.
+             * @brief 팩 폴더 정리가 지울 자리 @p path 를 엽니다. 글과 링크를 푼 실제 자리가 팩 폴더 @p packRoot 아래(폴더 자신은 아니다)일 때만 값입니다.
+             * @details 정리의 지우기는 이 값만 받는다(`FileUtil::removeFile` · `removeFolder` 의 `FileWriteTarget` 판) — 팩 폴더 안의 링크가 밖을 가리켜도 판정한 폴더 핸들 기준으로 지워 밖을 건드리지 않는다.
              */
-            static constexpr string_view kCookedPackLedgerName = "CookedPacks.txt";
-
-            /** @brief 쿠킹 중간 폴더의 장부를 읽습니다. 없으면 빈 장부입니다. 읽지 못하면 false 입니다. */
-            [[nodiscard]] static bool readCookedPackLedger( const AbsolutePath& cookedDir, unordered_set<string>& outSetName )
+            [[nodiscard]] static expected<FileWriteTarget> openTargetInside( const ResolvedFolder& packRoot, const AbsolutePath& path )
             {
-                const AbsolutePath ledgerPath = cookedDir.join( kCookedPackLedgerName );
-                if ( FileUtil::isRegularFile( ledgerPath ) == false )
-                    return true;
-                string text;
-                if ( FileUtil::readTextFile( ledgerPath, text ).has_value() == false )
-                    return false;
-                // 장부는 디스크의 글이다 — 이 이름으로 팩 폴더의 파일을 지우므로(`removeStaleSiblingPacks` · `removeOrphanDomainPacks`) 폴더 밖을 가리키는 줄(`..` · 구분자)은 받지 않는다.
-                for ( const string_view name : StringUtil::split( text, "\n", StringUtil::kSplitTrimDropEmpty ) )
-                {
-                    if ( PathText::isPlainFileName( name ) == false || PathText::hasExtension( name, ".pack" ) == false )
-                    {
-                        SW_LOG_ERROR_ID( "PackCooker.LedgerLineRejected", "팩 쿠킹: 장부 '%#' 의 줄 '%#' 은 팩 폴더 바로 아래의 .pack 이름이 아니다 - 장부를 지우거나 고친 뒤 다시 굽는다", ledgerPath.str(), name );
-                        return false;
-                    }
-                    outSetName.insert( string( name ) );
-                }
-                return true;
+                expected<FileWriteTarget> target  = FileWriteTarget::open( path );
+                const bool                bInside = target.has_value() && target->isUnder( packRoot, RootInclusion::ExcludeRoot );
+                if ( bInside )
+                    return target;
+                SW_LOG_ERROR_ID( "PackCooker.PackSweepRefused", "팩 쿠킹: '%#' 는 열 수 없거나 팩 폴더 '%#' 밖이라 지우지 않는다", path.str(), packRoot._path.str() );
+                return unexpected( Error{ ErrorKind::AccessDenied, "the removal target is not inside the pack folder", path.str() } );
+            }
+
+            /** @brief 팩 경로 @p packPath 의 도메인 이름 줄기(소문자)입니다 — 파일 이름의 첫 `.` 앞이다(`<줄기>.pack` · `<줄기>.<청크>.<번호>.pack`, `PackCooker::makePackFileName`). */
+            static string makePackStem( const string& packPath )
+            {
+                const string_view fileName = PathUtil::getFileNamePart( packPath );
+                return StringUtil::toLower( fileName.substr( 0, fileName.find( '.' ) ) );
             }
 
             /** @brief 도메인 하나의 쿠킹 계획 — 담을 목록, 팩 몫, 몫마다의 청크 키(기동 필수는 빈 글, 미루는 몫은 `<도메인 줄기>.<청크>`)입니다. */
             struct PackDomainPlan
             {
                 string           _domain;
+                uint32           _dlcAppID{ 0 };    ///< 그 도메인의 모든 팩 헤더에 적는 AppID. DLC 가 아니면 0
+                uint64           _variantHash{ 0 }; ///< DLC 팩으로 옮긴(본편) · 받은(DLC) 셰이더 변형의 해시. 없으면 0 — 몫 작업의 설정 해시에 섞는다(`assignDLCShaderVariants`)
                 DomainListing    _listing;
                 vector<PackPart> _listPart;
                 vector<string>   _listPartChunkKey;
+
+                /** @brief 옮긴 변형 하나(전체 경로 @p variantID, 싣는 DLC @p dlcDomain)를 변형 해시에 섞습니다. */
+                void mixVariant( const string& variantID, const string& dlcDomain )
+                {
+                    Hasher hasher;
+                    hasher.add( _variantHash ).add( variantID, TextCase::Exact ).add( dlcDomain, TextCase::Exact );
+                    _variantHash = hasher.finish();
+                }
             };
 
+            /** @brief 목록 @p ioListItem 에서 팩 항목 경로가 @p path 인 항목입니다(경로 해시로 찾아 대소문자 · 구분자를 접는다). 없으면 nullptr 입니다. */
+            static PackItem* findItem( vector<PackItem>& ioListItem, string_view path )
+            {
+                const uint64 pathHash = PackStreamWriter::makePathHash( path );
+                for ( PackItem& item : ioListItem )
+                {
+                    if ( item._pathHash == pathHash )
+                        return &item;
+                }
+                return nullptr;
+            }
+
             /**
-             * @brief 도메인 `ioPlan._domain` 의 목록을 고르고 팩 몫으로 나눕니다. 담는 에셋이 놓인 청크를 @p ioPlacedChunk(에셋 id → 청크 키)에 더합니다.
-             * @details 나누기는 쿠킹 전에 정한다 — 목록과 디스크 크기만 본다. 목록은 여기서 한 번 고르고 몫마다 나눠 넘긴다. 목록 · 크기 묻기는 에셋 읽기가 아니라
+             * @brief 본편 도메인들이 골라 둔 DLC 몫의 셰이더 변형(`DomainListing::_listDLCVariant`)을 그 DLC 도메인의 목록으로 옮깁니다. 모든 도메인의 목록을 고른 뒤, 나누기(`planDomain`) 앞에서 부른다.
+             * @details 변형은 본편 도메인의 전체 경로(`engine/shaders/bin/dx12/<파일>`)로 DLC 팩에 든다. 리플렉션도 가른다 — 본편 팩의 매니페스트는 그 키를 빼고, DLC 팩은 같은 폴더의 전체 경로로
+             *          그 키만 든 덧붙임 매니페스트(`ShaderReflectionLibrary::makeDLCManifestFileName`)를 싣는다. 둘 다 스테이징의 매니페스트 하나를 읽어 고른다(`filterReflectionManifest`).
+             *          옮긴 변형을 두 도메인의 `_variantHash` 에 섞는다 — 매니페스트 항목은 경로가 그대로라 몫의 경로 해시만으로는 다시 굽지 않는다.
+             * @return 변형이 있는 폴더에 매니페스트가 없거나 싣는 DLC 가 굽는 도메인이 아니면 오류를 남기고 false 입니다.
+             */
+            [[nodiscard]] static bool assignDLCShaderVariants( vector<PackDomainPlan>& ioListDomainPlan )
+            {
+                for ( PackDomainPlan& basePlan : ioListDomainPlan )
+                {
+                    vector<DLCShaderVariant>& listVariant = basePlan._listing._listDLCVariant;
+                    VectorUtil::sort( listVariant, []( const DLCShaderVariant& left, const DLCShaderVariant& right )
+                    { return left._relativePath < right._relativePath; } ); // 목록은 폴더를 훑은 차례다 — 해시가 그 차례에 기대지 않게 세운다
+                    for ( const DLCShaderVariant& variant : listVariant )
+                    {
+                        const string_view fileName = PathUtil::getFileNamePart( variant._relativePath );
+                        const string_view folder   = string_view( variant._relativePath ).substr( 0, variant._relativePath.size() - fileName.size() ); // 끝 구분자까지
+                        string            manifestPath{ folder };
+                        manifestPath.append( ShaderReflectionLibrary::getManifestFileName() );
+                        PackItem* const pBaseManifest = findItem( basePlan._listing._listItem, manifestPath );
+                        if ( pBaseManifest == nullptr )
+                        {
+                            SW_LOG_ERROR_ID( "PackCooker.DLCShaderVariantNoManifest", "팩 쿠킹: %# 의 셰이더 변형 '%#' 을 DLC 가 싣는데 그 폴더의 리플렉션 매니페스트가 팩 목록에 없다 - 셰이더를 다시 굽는다", basePlan._domain,
+                                             variant._relativePath );
+                            return false;
+                        }
+                        pBaseManifest->_manifestFilter = ShaderReflectionLibrary::KeyFilter::Drop;
+                        pBaseManifest->_listManifestKey.emplace_back( fileName );
+                        const string variantID = AssetPaths::makeAssetID( basePlan._domain, variant._relativePath );
+                        for ( const string& dlcDomain : variant._listDLC )
+                        {
+                            const optional<size_t> dlcPlanIndex = VectorUtil::findIndexIf( ioListDomainPlan, [&dlcDomain]( const PackDomainPlan& plan )
+                            { return StringUtil::equals( plan._domain, dlcDomain, TextCase::IgnoreCase ); } );
+                            if ( dlcPlanIndex.has_value() == false )
+                            {
+                                SW_LOG_ERROR_ID( "PackCooker.DLCShaderVariantNoPack", "팩 쿠킹: 셰이더 변형 '%#' 을 실을 DLC %# 의 팩을 이 쿠킹이 굽지 않는다", variantID, dlcDomain );
+                                return false;
+                            }
+                            PackDomainPlan&   dlcPlan     = ioListDomainPlan[*dlcPlanIndex];
+                            vector<PackItem>& listDLCItem = dlcPlan._listing._listItem;
+                            listDLCItem.push_back( makeFileItem( variantID, variant._absPath, PackItemSource::Staged ) );
+                            string extensionPath{ folder };
+                            extensionPath.append( ShaderReflectionLibrary::makeDLCManifestFileName( PackChunkManifest::makeDomainStem( dlcDomain ) ) );
+                            const string extensionID = AssetPaths::makeAssetID( basePlan._domain, extensionPath );
+                            PackItem*    pExtension  = findItem( listDLCItem, extensionID );
+                            if ( pExtension == nullptr )
+                            {
+                                listDLCItem.push_back( makeFileItem( extensionID, pBaseManifest->_absPath, PackItemSource::Staged ) );
+                                pExtension                  = &listDLCItem.back();
+                                pExtension->_manifestFilter = ShaderReflectionLibrary::KeyFilter::Keep;
+                            }
+                            pExtension->_listManifestKey.emplace_back( fileName );
+                            basePlan.mixVariant( variantID, dlcDomain );
+                            dlcPlan.mixVariant( variantID, dlcDomain );
+                        }
+                    }
+                }
+                return true;
+            }
+
+            /**
+             * @brief 도메인 `ioPlan._domain` 의 고른 목록(`collectDomainItems` · `assignDLCShaderVariants`)을 팩 몫으로 나눕니다. 담는 에셋이 놓인 청크를 @p ioPlacedChunk(에셋 id → 청크 키)에 더합니다.
+             * @details 나누기는 쿠킹 전에 정한다 — 목록과 디스크 크기만 본다. 목록은 한 번 고르고 몫마다 나눠 넘긴다. 목록 · 크기 묻기는 에셋 읽기가 아니라
              *          쿠킹 세션의 작업 밖 읽기 막기(`CookJob::recordReadInput` · `recordDiskReadInput` — `AssetIO` 읽기만 본다)에 걸리지 않는다. 몫의 경로 해시가 몫 작업의
              *          설정 해시에 들어가 파일이 생기거나 사라지거나 다른 몫의 크기가 바뀌어 경계가 옮겨지면 다시 굽는다.
              */
-            [[nodiscard]] static bool planDomain( const PackConfig& config, const PackCookParams& params, const PackSelection& selection, const unordered_set<string>& uniqueStartupChunk,
-                                                  PackDomainPlan& ioPlan, unordered_map<string, string>& ioPlacedChunk )
+            [[nodiscard]] static bool planDomain( const PackConfig& config, const PackSelection& selection, const unordered_set<string>& uniqueStartupChunk, PackDomainPlan& ioPlan,
+                                                  unordered_map<string, string>& ioPlacedChunk )
             {
-                const string&  domain  = ioPlan._domain;
-                DomainListing& listing = ioPlan._listing;
-                if ( collectDomainItems( config, params, domain, selection, listing ) == false )
-                    return false;
-                logListingNotes( params, domain, listing );
+                const string&          domain  = ioPlan._domain;
+                const DomainListing&   listing = ioPlan._listing;
                 vector<PackSplitEntry> listSplitEntry;
                 listSplitEntry.reserve( listing._listItem.size() );
                 bool bSized = true;
@@ -1402,118 +1698,34 @@ namespace sw
                 return true;
             }
 
-            /** @brief 장부를 이름 순으로 씁니다. */
-            [[nodiscard]] static bool writeCookedPackLedger( const AbsolutePath& cookedDir, const unordered_set<string>& uniqueName )
+            /** @brief 도메인 @p domain 팩의 마운트 우선순위입니다 — 설정의 검색 차례(`AssetSearchOrder`)다. 목록이 틀렸거나 도메인이 없으면 오류를 남기고 0 입니다(차례 없는 팩을 굽지 않는다). */
+            [[nodiscard]] static int32 findMountPriority( const PackCookParams& params, const string& domain )
             {
-                vector<string> listName( uniqueName.begin(), uniqueName.end() );
-                VectorUtil::sort( listName );
-                string text;
-                for ( const string& name : listName )
+                const expected<AssetSearchOrder> order = AssetSearchOrder::make( params._listSearchPriority );
+                if ( order.has_value() == false )
                 {
-                    text.append( name ).append( "\n" );
-                }
-                return FileUtil::ensureFolderExists( cookedDir ).has_value() && FileUtil::writeFile( cookedDir.join( kCookedPackLedgerName ), text ).has_value();
-            }
-
-            /**
-             * @brief 도메인 폴더와 `chunks/` 에서 도메인의 형제 팩(`<도메인>.*.pack`) 가운데 이번 쿠킹이 쓰지 않은 것을 정리합니다. 기본 이름(`<도메인>.pack`)은 늘 쓰므로 건드리지 않는다.
-             * @details 지우는 것은 쿠커 장부(@p inoutSetLedger — 지난 쿠킹들이 쓴 팩)에 있는 것뿐이고, 장부에서도 뺀다. 장부에 없는 형제는 사람이 둔 파일일 수 있어 경고만 남긴다
-             *          (그대로 두면 마운트가 같은 도메인의 겹침으로 거절할 수 있다).
-             * @return 목록을 못 읽거나 지우지 못하면 이유를 남기고 false 입니다.
-             */
-            [[nodiscard]] static bool removeStaleSiblingPacks( const AbsolutePath& packOutputDir, const string& domain, const vector<string>& listWrittenPath, unordered_set<string>& inoutSetLedger )
-            {
-                const string                             baseName = PackCooker::makePackFileName( domain );
-                StringBuilder<constant::buffer::kMax256> prefixBuilder;
-                prefixBuilder.appendFormat( "%#.", string_view( baseName ).substr( 0, baseName.size() - string_view( ".pack" ).size() ) );
-                const string         prefix = prefixBuilder.toString();
-                vector<AbsolutePath> listStale;
-                vector<string>       listStaleName;
-                for ( const string_view folderName : { PackFolderLayout::findDomainFolder( domain ), string_view( PackFolderLayout::kChunkFolder ) } )
-                {
-                    const AbsolutePath folder = packOutputDir.join( folderName );
-                    if ( FileUtil::isFolder( folder ) == false )
-                        continue;
-                    vector<AbsolutePath> listPackFile;
-                    if ( FileUtil::collectFiles( folder, ".pack", listPackFile, ScanDepth::TopOnly ) == false )
-                        return false;
-                    for ( const AbsolutePath& packPath : listPackFile )
-                    {
-                        const string_view fileName = PathText::getFileNamePart( packPath.str() );
-                        const string      name     = string( fileName );
-                        const bool        bSibling = StringUtil::startsWith( fileName, prefix ) && name != baseName;
-                        if ( bSibling == false || VectorUtil::contains( listWrittenPath, PathText::joinPath( folderName, fileName ) ) )
-                            continue;
-                        if ( ContainerUtil::contains( inoutSetLedger, name ) == false )
-                        {
-                            SW_LOG_WARNING_ID( "PackCooker.PackCookUnknownSibling", "Pack cook: %# looks like a split pack of %# but the cooker did not write it (not in %#) - it is left; remove it if it is stale",
-                                               packPath.str(), domain, kCookedPackLedgerName );
-                            continue;
-                        }
-                        listStale.push_back( packPath );
-                        listStaleName.push_back( name );
-                    }
-                }
-                // 갈라진 팩은 크고 여럿일 수 있어 한꺼번에 병렬로 지운다
-                vector<uint8> listRemoved;
-                (void)engine::removePaths( listStale, engine::PathRemoval::File, listRemoved );
-                bool bAllGone = true;
-                for ( size_t index = 0; index < listStale.size(); ++index )
-                {
-                    if ( listRemoved[index] == SW_TRUE )
-                    {
-                        // 같은 이름을 다른 하위 폴더에 이번에 썼으면(청크가 기동 팩이 됐거나 반대) 장부에 남긴다.
-                        const string& staleName  = listStaleName[index];
-                        const bool    bRewritten = std::any_of( listWrittenPath.begin(), listWrittenPath.end(), [&staleName]( const string& path )
-                           { return PathText::getFileNamePart( path ) == staleName; } );
-                        if ( bRewritten == false )
-                            inoutSetLedger.erase( staleName );
-                        SW_LOG_INFO_ID( "PackCooker.PackCookRemovedSibling", "Pack cook: removed %# - %# is split into fewer packs now", listStale[index].str(), domain );
-                    }
-                    else
-                    {
-                        bAllGone = false;
-                    }
-                }
-                return bAllGone;
-            }
-
-            /**
-             * @brief 도메인 @p domain 의 팩 매니페스트가 적은 마운트 우선순위(`mountPriority`)입니다. 작업 범위 안에서 읽어 그 작업의 입력이 된다(고치면 다시 굽는다).
-             * @return 매니페스트를 못 읽었거나 틀렸거나 우선순위를 적지 않았으면 오류를 남기고 0 입니다 — 차례 없는 팩을 굽지 않는다.
-             */
-            [[nodiscard]] static int32 readMountPriority( const PackCookParams& params, const string& domain )
-            {
-                const AbsolutePath manifestPath = AssetPaths::joinContentPath( params._contentRoot, ContentPackManifest::makeAssetID( domain ) );
-                string             text;
-                if ( AssetIO::readTextFile( manifestPath, text ) == false )
-                {
-                    SW_LOG_ERROR_ID( "PackCooker.MountPriorityManifestUnreadable", "Pack cook: the pack manifest %# could not be read - the %# pack has no mount priority", manifestPath.str(), domain );
+                    SW_LOG_ERROR_ID( "PackCooker.MountPriorityMissing", "Pack cook: EngineConfig.json - %# - the %# pack has no mount order", order.error(), domain );
                     return 0;
                 }
-                const expected<ContentPackManifest> manifest = ContentPackManifest::parseText( text, manifestPath.str() );
-                if ( manifest.has_value() == false )
-                {
-                    SW_LOG_ERROR_ID( "PackCooker.MountPriorityManifestInvalid", "Pack cook: %# - %#", manifestPath.str(), manifest.error() );
-                    return 0;
-                }
-                const int32 priority = manifest->getMountPriority();
-                if ( priority > 0 )
-                    return priority;
-                SW_LOG_ERROR_ID( "PackCooker.MountPriorityMissing", "Pack cook: %# has no mountPriority above 0 - the %# pack would not know its mount order", manifestPath.str(), domain );
+                const optional<int32> priority = order->findPriority( domain );
+                if ( priority.has_value() )
+                    return *priority;
+                SW_LOG_ERROR_ID( "PackCooker.MountPriorityMissing", "Pack cook: EngineConfig.json _listAssetSearchPriority has no entry for the %# pack - its mount order is unknown", domain );
                 return 0;
             }
 
             /**
-             * @brief 도메인의 팩 몫 하나(@p part)를 @p outputPath 에 씁니다. 작업 범위 안에서 부른다. 단계별 시간은 @p ioTiming 에 더한다.
-             * @details 목록(@p listing)은 나누기가 한 번 고른 것을 받아 이 몫의 경로 해시만 담는다 — 목록이 바뀌면 몫의 경로 해시가 설정 해시에 들어 있어 다시 굽는다.
+             * @brief 도메인 @p domainPlan 의 팩 몫 하나(@p part)를 @p outputPath 에 씁니다. 작업 범위 안에서 부른다. 단계별 시간은 @p ioTiming 에 더한다.
+             * @details 목록(`PackDomainPlan::_listing`)은 나누기가 한 번 고른 것을 받아 이 몫의 경로 해시만 담는다 — 목록이 바뀌면 몫의 경로 해시가 설정 해시에 들어 있어 다시 굽는다.
              *          첫 팩(기본 청크 0 번)은 도메인 전체의 정체성 색인과 청크 목록(@p listManifestItem — `tryMakeManifestItems`)을 함께 담는다.
              *          @p pBlockDigestProvider 가 있으면(미루는 청크) 블록 해시 표를 쓴다. 청크 목록이 색인 요약을 들어 서명 채널이 이 팩을 신뢰로 연다(`PackManager::mountChunkPack`).
              */
-            static CookStreamedStep cookDomainPack( const PackConfig& config, const PackCookParams& params, const PackSelection& selection, const string& domain, const AbsolutePath& outputPath, const DomainListing& listing,
-                                                    const PackPart& part, const vector<PackItem>& listManifestItem, INetSecurityProvider* pBlockDigestProvider, PackCookTiming& ioTiming )
+            static CookStreamedResult cookDomainPack( const PackConfig& config, const PackCookParams& params, const PackSelection& selection, const PackDomainPlan& domainPlan, const AbsolutePath& outputPath, const PackPart& part,
+                                                      const vector<PackItem>& listManifestItem, INetSecurityProvider* pBlockDigestProvider, PackCookTiming& ioTiming )
             {
-                constexpr CookStreamedStep kFailed{ CookOutputResult::Failed, 0 };
+                constexpr CookStreamedResult kFailed{ CookOutputResult::Failed, 0 };
+                const string&                domain  = domainPlan._domain;
+                const DomainListing&         listing = domainPlan._listing;
 
                 PackWriterDesc writerDesc;
                 config._compression.applyTo( writerDesc );
@@ -1521,8 +1733,9 @@ namespace sw
                 writerDesc._maxHolePercent   = static_cast<uint32>( config._layout._maxHolePercent );
                 writerDesc._previousPackPath = outputPath; // 덮어쓸 팩이 앞 빌드다(`Slot` 이 안 바뀐 항목의 자리를 지킨다). 없으면 첫 배치다
                 writerDesc._mountDomain      = domain;     // 형제 팩도 같은 도메인을 적는다 — 리더는 그대로 붙이고 마운트가 겹침을 거절한다
+                writerDesc._dlcAppID         = domainPlan._dlcAppID;
                 writerDesc._pDigestProvider  = pBlockDigestProvider;
-                writerDesc._mountPriority    = readMountPriority( params, domain );
+                writerDesc._mountPriority    = findMountPriority( params, domain );
                 if ( writerDesc._mountPriority <= 0 )
                     return kFailed;
 
@@ -1542,7 +1755,7 @@ namespace sw
                     // 정체성 규칙 — 도메인의 GUID → 팩 안 경로 색인을 첫 팩에 담는다(`AssetPackIndex`). 못 읽으면 색인 없이 굽지 않는다.
                     AssetIdentityRules identityRules;
                     AssetPackIndex     identityIndex;
-                    if ( identityRules.load( ProcessRoots::get()._project ) == false )
+                    if ( AssetIdentityProjectRules::load( ProcessRoots::get()._project, identityRules ) == false )
                         return kFailed;
                     for ( const PackItem& item : listing._listItem ) // 색인은 도메인 전체다 — 다른 몫에 담긴 원본도 센다
                     {
@@ -1558,7 +1771,7 @@ namespace sw
                     {
                         const optional<AssetGUID> guid = identityRules.readIdentity( item._absPath, AssetPaths::makeAssetID( domain, item._relativePath ), &AssetIO::readTextFile );
                         if ( guid.has_value() )
-                            identityIndex._listEntry.push_back( AssetPackIndexEntry{ *guid, PathText::normalizeSeparators( item._relativePath ) } );
+                            identityIndex._listEntry.push_back( AssetPackIndexEntry{ *guid, PathUtil::normalizeSeparators( item._relativePath ) } );
                     }
                     const expected<string> indexText = identityIndex.makeText();
                     if ( indexText.has_value() == false )
@@ -1591,54 +1804,77 @@ namespace sw
                 ioTiming._write.add( writeResult._stats );
                 SW_LOG_INFO_ID( "PackCooker.PackCookWroteFiles", "Pack cook: wrote %# (%# files, %# bytes before compression)", outputPath.str(), writeResult._stats._entryCount,
                                 writeResult._stats._inputBytes );
-                return CookStreamedStep{ CookOutputResult::Written, writeResult._contentHash };
+                return CookStreamedResult{ CookOutputResult::Written, writeResult._contentHash };
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
-    bool PackCooker::removeOrphanDomainPacks( const vector<string>& listCookedDomain, const AbsolutePath& packOutputDir, unordered_set<string>& inoutSetLedger )
+    bool PackCooker::removeStalePacks( const AbsolutePath& packOutputDir, const vector<string>& listWrittenPath, const PackSweepScope scope )
     {
-        unordered_set<string> uniqueAliveStem;
-        for ( const string& domain : listCookedDomain )
+        // 쓴 팩이 없는 쿠킹은 이 폴더에 남길 것을 모른다 — 지우지 않는다.
+        if ( listWrittenPath.empty() )
+            return true;
+        // 소유 증거는 지난 쿠킹이 이 폴더에 남긴 빌드 기록이다. 없으면 쿠커가 쓰던 폴더인지 알 수 없어(잘못 준 `--pack-dir`) 지우지 않는다 — 첫 쿠킹의 폴더에는 지울 옛 팩도 없다.
+        const AbsolutePath recordPath = packOutputDir.join( PackBuildRecord::kFileName );
+        vector<uint8>      recordBytes;
+        PackBuildRecord    record;
+        const bool         bRecordRead = FileUtil::isRegularFile( recordPath ) && FileUtil::readFile( recordPath, recordBytes ).has_value();
+        if ( bRecordRead == false || record.readFromBytes( recordBytes.data(), recordBytes.size(), recordPath.str() ) == false )
         {
-            uniqueAliveStem.insert( PackChunkManifest::makeDomainStem( domain ) );
+            SW_LOG_INFO_ID( "PackCooker.PackFolderNotSwept", "팩 쿠킹: '%#' 에 지난 쿠킹의 빌드 기록 %# 이 없어 옛 팩을 지우지 않는다", packOutputDir.str(), PackBuildRecord::kFileName );
+            return true;
         }
-        bool           bAllGone = true;
-        vector<string> listOrphan;
-        for ( const string& name : inoutSetLedger )
+        // 대소문자를 가리지 않는 파일 시스템에서 방금 쓴 팩을 옛 팩으로 보지 않게 소문자로 견준다.
+        unordered_set<string> uniqueWritten;
+        unordered_set<string> uniqueWrittenStem; // 쓴 도메인의 이름 줄기 — `<줄기>.pack` · `<줄기>.<청크>.<번호>.pack`
+        for ( const string& writtenPath : listWrittenPath )
         {
-            const string_view stem = string_view( name ).substr( 0, name.find( '.' ) ); // `<줄기>.pack` · `<줄기>.<청크>.<번호>.pack`
-            if ( ContainerUtil::contains( uniqueAliveStem, string( stem ) ) == false )
-                listOrphan.push_back( name );
+            uniqueWritten.insert( StringUtil::toLower( writtenPath ) );
+            uniqueWrittenStem.insert( PackCookerInternal::makePackStem( writtenPath ) );
         }
-        VectorUtil::sort( listOrphan );
-        // 장부는 파일 이름만 적으므로 팩이 놓일 수 있는 하위 폴더를 모두 본다. 없는 파일은 지운 것으로 센다.
-        for ( const string& name : listOrphan )
+        vector<AbsolutePath> listPackFile;
+        vector<AbsolutePath> listFolder;
+        const bool           bListed = FileUtil::collectFiles( packOutputDir, ".pack", listPackFile, ScanDepth::Recursive ) && FileUtil::collectFolders( packOutputDir, listFolder, ScanDepth::TopOnly );
+        if ( bListed == false )
         {
-            vector<AbsolutePath> listOrphanPack{ packOutputDir.join( PackFolderLayout::kChunkFolder ).join( name ) };
-            for ( const utf8* pDomainFolder : PackFolderLayout::kArrDomainFolder )
-            {
-                listOrphanPack.push_back( packOutputDir.join( pDomainFolder ).join( name ) );
-            }
-            vector<uint8> listPackRemoved;
-            (void)engine::removePaths( listOrphanPack, engine::PathRemoval::File, listPackRemoved );
-            if ( VectorUtil::contains( listPackRemoved, static_cast<uint8>( SW_FALSE ) ) )
-            {
-                bAllGone = false;
+            SW_LOG_ERROR_ID( "PackCooker.PackFolderNotListed", "팩 쿠킹: 옛 팩을 지우려고 '%#' 를 훑지 못했다", packOutputDir.str() );
+            return false;
+        }
+        // 가두기 판정을 지난 값으로 하나씩 지운다. 평소 0 개이고 옛 배치가 남았을 때만 수십 개다.
+        const ResolvedFolder packRoot    = ResolvedFolder::resolve( packOutputDir );
+        bool                 bAllRemoved = true;
+        for ( const AbsolutePath& packPath : listPackFile )
+        {
+            string relativePath;
+            if ( PathUtil::tryMakePathUnderRoot( packOutputDir.str(), packPath.str(), relativePath ) == false )
                 continue;
-            }
-            inoutSetLedger.erase( name );
-            SW_LOG_INFO_ID( "PackCooker.PackCookRemovedOrphan", "Pack cook: removed %# - this cook no longer bakes its domain", name );
+            const bool bOtherDomain = scope == PackSweepScope::WrittenDomains && ContainerUtil::contains( uniqueWrittenStem, PackCookerInternal::makePackStem( relativePath ) ) == false;
+            if ( bOtherDomain || ContainerUtil::contains( uniqueWritten, StringUtil::toLower( relativePath ) ) )
+                continue;
+            const expected<FileWriteTarget> target = PackCookerInternal::openTargetInside( packRoot, packPath );
+            if ( target.has_value() && FileUtil::removeFile( *target ).has_value() )
+                SW_LOG_INFO_ID( "PackCooker.PackCookRemovedStale", "팩 쿠킹: 이번 쿠킹이 쓰지 않은 옛 팩 '%#' 를 지웠다", packPath.str() );
+            else
+                bAllRemoved = false;
         }
-        return bAllGone;
+        // 굽지 않게 된 도메인 · 청크의 폴더는 빈 채 남는다. 파일이 하나도 없는 폴더만 지운다(팩이 아닌 파일이 있으면 둔다).
+        for ( const AbsolutePath& folder : listFolder )
+        {
+            vector<AbsolutePath> listFile;
+            if ( FileUtil::collectFiles( folder, "", listFile, ScanDepth::Recursive ) == false || listFile.empty() == false )
+                continue;
+            const expected<FileWriteTarget> target = PackCookerInternal::openTargetInside( packRoot, folder );
+            if ( target.has_value() && FileUtil::removeFolder( *target ).has_value() )
+                SW_LOG_INFO_ID( "PackCooker.PackFolderRemovedEmpty", "팩 쿠킹: 빈 폴더 '%#' 를 지웠다", folder.str() );
+            else
+                bAllRemoved = false;
+        }
+        return bAllRemoved;
     }
 
     string PackCooker::makePackFileName( string_view domain, string_view chunk, uint32 number )
     {
-        string name = PathText::trimTrailingSlashes( PathText::normalizePath( domain ).str() );
+        string name = PathUtil::trimTrailingSlashes( PathUtil::normalizePath( domain ).str() );
         std::replace( name.begin(), name.end(), '/', '_' );
         // 기본 청크 0 번은 예전 이름 그대로다 — 배포 스크립트(`Scripts/packaging/build_package.py`) · 도구가 아는 이름이고 나누지 않는 도메인이 대부분이다.
         if ( chunk.empty() == false )
@@ -1710,7 +1946,10 @@ namespace sw
             {
                 const auto itAssigned = mapAssignedChunk.find( entry._relativePath );
                 if ( itAssigned != mapAssignedChunk.end() )
-                    chunkIndex = static_cast<size_t>( std::find( listChunkName.begin(), listChunkName.end(), itAssigned->second ) - listChunkName.begin() );
+                {
+                    const optional<size_t> assignedIndex = VectorUtil::findIndex( listChunkName, itAssigned->second ); // 이름 표를 이 맵으로 지어 늘 있다
+                    chunkIndex                           = *assignedIndex;
+                }
             }
             listChunkPlaced[chunkIndex].push_back( Placed{ PackStreamWriter::makePathHash( entry._relativePath ), estimateEntryPackBytes( entry._relativePath, entry._sizeBytes ) } );
         }
@@ -1729,7 +1968,7 @@ namespace sw
             part._chunk = listChunkName[chunkIndex];
             for ( const Placed& placed : listPlaced )
             {
-                const bool bOverLimit = part._listPathHash.empty() == false && placed._sizeBytes > budget - std::min( part._packBytes, budget );
+                const bool bOverLimit = part._listPathHash.empty() == false && placed._sizeBytes > budget - MathUtil::min( part._packBytes, budget );
                 if ( bOverLimit )
                 {
                     PackPart next;
@@ -1757,12 +1996,43 @@ namespace sw
         return requestIt != mapRequested.end() && ShaderCookRequest::isAnyOriginReached( requestIt->second._listOrigin, uniqueIncluded );
     }
 
+    vector<string> PackCooker::findShaderVariantDLCs( const PackShaderBinaryMap& mapRequested, const unordered_set<string>& uniqueIncluded, const unordered_set<string>& uniqueBaseIncluded, const string& binaryID )
+    {
+        const auto requestIt = mapRequested.find( binaryID );
+        if ( requestIt == mapRequested.end() || ShaderCookRequest::isAnyOriginReached( requestIt->second._listOrigin, uniqueBaseIncluded ) )
+            return {};
+        return PackCookerInternal::collectOriginDLCs( requestIt->second, uniqueIncluded );
+    }
+
+    vector<string> PackCooker::findMissingReleasedShaderVariants( const PackShaderBinaryMap& mapRequested, const unordered_set<string>& uniqueIncluded, const unordered_set<string>& uniqueBaseIncluded,
+                                                                  string_view dlcDomain, const vector<PackContentEntry>& listReleasedEntry )
+    {
+        unordered_set<string> uniqueReleased;
+        for ( const PackContentEntry& entry : listReleasedEntry )
+        {
+            uniqueReleased.insert( PackContentEntry::makePathKey( entry._path ) );
+        }
+        const string   dlcDomainText{ dlcDomain };
+        vector<string> listMissing;
+        for ( const auto& [binaryID, binary] : mapRequested )
+        {
+            // 본편 팩이 싣는 변형만 본다 — DLC 제 도메인의 셰이더와 DLC 만 요청한 변형은 DLC 팩이 싣는다.
+            const bool bBasePacked = AssetPaths::findDLCDomain( binaryID ).empty() && ShaderCookRequest::isAnyOriginReached( binary._listOrigin, uniqueBaseIncluded );
+            if ( bBasePacked == false || ContainerUtil::contains( uniqueReleased, PackContentEntry::makePathKey( binaryID ) ) )
+                continue;
+            if ( VectorUtil::contains( PackCookerInternal::collectOriginDLCs( binary, uniqueIncluded ), dlcDomainText ) )
+                listMissing.push_back( binaryID );
+        }
+        VectorUtil::sort( listMissing );
+        return listMissing;
+    }
+
     string PackCooker::makeRecordID( string_view target, string_view cookedDir, string_view packName )
     {
         // 기록 자리는 프리셋(Debug · Release · Shipping)이 함께 쓰고 팩의 입력(스테이징)은 프리셋마다 다르다 — 스테이징 경로의 해시로 기록을 가른다(헤더 주석).
-        const string normalizedCookedDir = PathText::normalizePath( cookedDir ).str();
+        const string normalizedCookedDir = PathUtil::normalizePath( cookedDir ).str();
         const string stagingKey          = HexUtil::encodeUint64( Hash::compute( normalizedCookedDir, TextCase::Exact ) );
-        return PathText::joinPath( PathText::joinPath( PathText::joinPath( "packs", target ), stagingKey ), packName );
+        return PathUtil::joinPath( PathUtil::joinPath( PathUtil::joinPath( "packs", target ), stagingKey ), packName );
     }
 
     bool PackCooker::shouldIncludeFile( string_view relativePath, PackItemSource source, const PackConfig& config, string_view shaderFolder, BuildTarget buildTarget )
@@ -1771,14 +2041,14 @@ namespace sw
         if ( AssetPaths::isExcludedForTarget( buildTarget, relativePath ) )
             return false;
 
-        const string              normalized = PathText::normalizePath( relativePath ).str();
-        const vector<string_view> listFolder = StringUtil::split( PathText::getFolderPart( normalized ), "/", StringUtil::kSplitDropEmpty );
-        const string_view         fileName   = PathText::getFileNamePart( normalized );
+        const string              normalized = PathUtil::normalizePath( relativePath ).str();
+        const vector<string_view> listFolder = StringUtil::split( PathUtil::getFolderPart( normalized ), "/", StringUtil::kSplitDropEmpty );
+        const string_view         fileName   = PathUtil::getFileNamePart( normalized );
         if ( source != PackItemSource::Source )
             return PackCookerInternal::isOtherBackendShaderBinary( normalized, shaderFolder ) == false;
 
-        // 임포트 원본은 콘텐츠 트리 밖(`Content_Raw/`)이라 훑지 않는다. 콘텐츠 트리에 원본을 두는 팩 포함 폴더(음성)만 원본 · 산출물(`<줄>.visemes.xml`) 밖의 장부를 뺀다(판정은 정체성 규칙의 것).
-        for ( const AssetImportedFolder& imported : AssetIdentityRules::getProjectRules()._listImportedFolder )
+        // 임포트 원본은 도메인의 `raw` 폴더라 훑지 않는다. 배포 폴더에 원본을 두는 팩 포함 폴더(음성)만 원본 · 산출물(`<줄>.visemes.xml`) 밖의 장부를 뺀다(판정은 정체성 규칙의 것).
+        for ( const AssetImportedFolder& imported : engine::getSubsystem<EngineDefaultAssetsSubsystem>().getIdentityRules()._listImportedFolder )
         {
             if ( imported.isExcludedFromPack( normalized ) )
                 return false;
@@ -1835,7 +2105,7 @@ namespace sw
         outSignatureHex.clear();
         // 서명은 담는 바이트 그대로에 건다(읽는 쪽이 같은 바이트를 확인한다).
         const string_view payload{ reinterpret_cast<const utf8*>( outBytes.data() ), outBytes.size() };
-        if ( pSigner != nullptr && PackSignature::trySign( pSigner->getProvider(), pSigner->getPrivateKeyPem().reveal(), payload, outSignatureHex ) == false )
+        if ( pSigner != nullptr && PackSignature::trySign( pSigner->getProvider(), pSigner->getPrivateKeyPEM().reveal(), payload, outSignatureHex ) == false )
         {
             SW_LOG_ERROR_ID( "PackCooker.ChunkManifestUnsigned", "Pack cook: a chunk manifest could not be signed - check the private key is an ES256 (P-256) PKCS#8 PEM" );
             return false;
@@ -1843,27 +2113,27 @@ namespace sw
         return true;
     }
 
-    bool PackCooker::collectReachedAssets( const PackConfig& engineConfig, const PackCookParams& params, unordered_set<string>& outSetReached )
+    bool PackCooker::collectReachedAssets( const PackConfig& engineConfig, const PackCookParams& params, unordered_set<string>& outUniqueReached )
     {
-        outSetReached.clear();
+        outUniqueReached.clear();
         const bool bFoldersGiven = params._projectRoot.empty() == false && params._contentRoot.empty() == false && params._shaderFolder.empty() == false;
         if ( bFoldersGiven == false )
         {
-            SW_LOG_ERROR_ID( "PackCooker.PackReachNeedsContent", "Pack reach needs the project root, the content root and a shader folder" );
+            SW_LOG_ERROR_ID( "PackCooker.PackDependencyNeedsContent", "Pack reach needs the project root, the content root and a shader folder" );
             return false;
         }
         PackCookerInternal::PackCookPlan plan;
         if ( PackCookerInternal::prepareCook( engineConfig, params, CookJobDesc::make( CookerID::PackGameRules, 0 ), plan ) == false )
             return false;
-        const CookJob                       reachJob{ CookJobDesc::make( CookerID::PackReach, 0 ) };
-        PackCookerInternal::PackReachInputs inputs;
+        const CookJob                            reachJob{ CookJobDesc::make( CookerID::PackDependency, 0 ) };
+        PackCookerInternal::PackDependencyInputs inputs;
         if ( PackCookerInternal::loadReachInputs( plan._config, params, plan._listDomain, plan._gamePackLists, inputs ) == false )
             return false;
-        PackReachGraph   graph( inputs._properties, *inputs._pCatalogKeys, plan._config._cookRules, inputs._files, inputs._source );
-        PackReachableSet reach;
+        PackDependencyGraph graph( inputs._properties, *inputs._pCatalogKeys, plan._config._cookRules, inputs._files, inputs._source );
+        PackDependencySet   reach;
         if ( PackCookerInternal::collectReach( graph, reach ) == false )
             return false;
-        outSetReached = std::move( reach._uniqueIncluded );
+        outUniqueReached = std::move( reach._uniqueIncluded );
         return true;
     }
 
@@ -1903,13 +2173,8 @@ namespace sw
         uint32                             failedCount = 0;
         PackCookerInternal::PackCookTiming timing;
         const Stopwatch                    totalWatch;
-        const int64                        outputHashStart = cookCache.getOutputHashNanos(); // 이 쿠킹의 몫만 센다
-        unordered_set<string>              uniqueLedger;                                     // 이 팩 폴더에 쿠커가 쓴 팩(형제 팩 정리의 근거, 장부는 쿠킹 중간 폴더에 둔다)
-        if ( PackCookerInternal::readCookedPackLedger( params._cookedDir, uniqueLedger ) == false )
-        {
-            SW_LOG_ERROR_ID( "PackCooker.PackLedgerUnreadable", "Pack cook: the cooked pack ledger in %# could not be read", params._cookedDir.str() );
-            return false;
-        }
+        const int64                        outputHashStart = cookCache.getOutputHashNanoseconds(); // 이 쿠킹의 몫만 센다
+        vector<string>                     listWrittenPath;                                        // 이 쿠킹이 쓴 팩(팩 폴더 기준 `<하위 폴더>/<팩>`) — 끝의 팩 폴더 정리가 남길 것
         // 기동 때 마운트하는 청크 — 기본과 이름 붙은 패턴 청크. 씬 청크 · 공유 청크는 도메인 기본 팩의 목록 항목에 적어 씬을 열 때 마운트한다.
         unordered_set<string> uniqueStartupChunk{ string{} };
         for ( const PackChunkRule& rule : config._split._listChunkRule )
@@ -1924,7 +2189,18 @@ namespace sw
         {
             PackCookerInternal::PackDomainPlan& domainPlan = listDomainPlan.emplace_back();
             domainPlan._domain                             = domain;
-            if ( PackCookerInternal::planDomain( config, params, selection, uniqueStartupChunk, domainPlan, mapPlacedChunk ) == false )
+            const auto itAppID                             = plan._mapDLCAppID.find( domain );
+            domainPlan._dlcAppID                           = itAppID != plan._mapDLCAppID.end() ? itAppID->second : 0;
+            if ( PackCookerInternal::collectDomainItems( config, params, domain, selection, domainPlan._listing ) == false )
+                return false;
+            PackCookerInternal::logListingNotes( params, domain, domainPlan._listing );
+        }
+        // 본편 셰이더의 변형 가운데 DLC 만 쓰는 것은 모든 도메인의 목록을 고른 뒤에야 그 DLC 의 목록으로 옮길 수 있다 — 나누기는 그 뒤다.
+        if ( PackCookerInternal::assignDLCShaderVariants( listDomainPlan ) == false )
+            return false;
+        for ( PackCookerInternal::PackDomainPlan& domainPlan : listDomainPlan )
+        {
+            if ( PackCookerInternal::planDomain( config, selection, uniqueStartupChunk, domainPlan, mapPlacedChunk ) == false )
                 return false;
         }
         PackChunkManifest sceneManifest;
@@ -1935,11 +2211,12 @@ namespace sw
         for ( const PackCookerInternal::PackDomainPlan& domainPlan : listDomainPlan )
         {
             const string& domain = domainPlan._domain;
+            if ( PackCookerInternal::isWrittenDomain( params, domain ) == false )
+                continue;
             // 고른 파일 목록의 해시는 도메인마다 한 번 센다(전체 정렬이라 몫마다 세면 몫 수만큼 든다).
-            const uint64   selectionHash = PackCookerInternal::computeSelectionHash( desc._settingsHash, domain, selection );
-            vector<string> listWrittenPath; // 팩 폴더 기준 `<하위 폴더>/<팩>`
-            bool           bDomainFailed = false;
-            const auto     cookPart      = [&]( size_t partIndex, const vector<PackCookerInternal::PackItem>& listManifestItem, uint64 manifestHash )
+            const uint64 selectionHash = PackCookerInternal::computeSelectionHash( desc._settingsHash, domain, selection, domainPlan._variantHash );
+            bool         bDomainFailed = false;
+            const auto   cookPart      = [&]( size_t partIndex, const vector<PackCookerInternal::PackItem>& listManifestItem, uint64 manifestHash )
             {
                 const PackPart&       part                 = domainPlan._listPart[partIndex];
                 const string          packName             = makePackFileName( domain, part._chunk, part._number );
@@ -1947,13 +2224,13 @@ namespace sw
                 INetSecurityProvider* pBlockDigestProvider = bDeferred ? params._pDigestProvider : nullptr; // 미루는 청크만 블록 해시 표를 쓴다(기동 필수 팩은 서명 채널도 신뢰 없이 연다)
                 const string_view     folderName           = bDeferred ? string_view( PackFolderLayout::kChunkFolder ) : PackFolderLayout::findDomainFolder( domain );
                 const AbsolutePath    outputPath           = params._packOutputDir.join( folderName ).join( packName );
-                listWrittenPath.push_back( PathText::joinPath( folderName, packName ) );
+                listWrittenPath.push_back( PathUtil::joinPath( folderName, packName ) );
                 // 기록은 타깃 · 백엔드마다 따로 둔다 — 같은 팩 이름을 다른 설정으로 번갈아 베이크해도 서로의 기록을 덮지 않는다.
                 const string outputID   = makeRecordID( desc._target, params._cookedDir.str(), packName );
                 CookJobDesc  partDesc   = desc;
-                partDesc._settingsHash  = PackCookerInternal::computePartHash( selectionHash, part, pBlockDigestProvider, manifestHash );
-                const CookResult result = cookCache.cookStreamedFile( partDesc, outputID, packName, outputPath, [&]()
-                { return PackCookerInternal::cookDomainPack( config, params, selection, domain, outputPath, domainPlan._listing, part, listManifestItem, pBlockDigestProvider, timing ); } );
+                partDesc._settingsHash  = PackCookerInternal::computePartHash( selectionHash, part, pBlockDigestProvider, manifestHash, domainPlan._dlcAppID );
+                const CookResult result = cookCache.cookStreamedFile( partDesc, outputID, packName, outputPath, [&]
+                { return PackCookerInternal::cookDomainPack( config, params, selection, domainPlan, outputPath, part, listManifestItem, pBlockDigestProvider, timing ); } );
                 if ( result == CookResult::Failed )
                 {
                     bDomainFailed = true;
@@ -1962,7 +2239,6 @@ namespace sw
                 else if ( result != CookResult::Skipped )
                 {
                     ++outPackCount;
-                    uniqueLedger.insert( packName );
                 }
             };
 
@@ -1992,19 +2268,14 @@ namespace sw
                 const bool bFirstPack = domainPlan._listPart[partIndex].isFirstPack();
                 cookPart( partIndex, bFirstPack ? listManifestItem : vector<PackCookerInternal::PackItem>{}, bFirstPack ? manifestHash : 0 );
             }
-            // 지난 쿠킹이 더 잘게 나눴으면 이번에 쓰지 않은 형제 팩이 남는다 — 남으면 마운트가 같은 도메인의 겹침으로 거절하거나 지운 항목을 되살린다.
-            if ( bDomainFailed == false && PackCookerInternal::removeStaleSiblingPacks( params._packOutputDir, domain, listWrittenPath, uniqueLedger ) == false )
-                ++failedCount;
         }
-        if ( removeOrphanDomainPacks( listDomain, params._packOutputDir, uniqueLedger ) == false )
+        // 이번에 쓰지 않은 팩을 팩 폴더에서 지운다 — 지난 쿠킹이 더 잘게 나눈 형제 팩(마운트가 같은 도메인의 겹침으로 거절하거나 지운 항목을 되살린다), 굽지 않게 된 도메인의 팩, 옛 배치의 팩.
+        // 실패가 있으면 지우지 않는다. 진 도메인은 기본 팩을 쓴 목록에 올리지 못해 멀쩡한 팩이 옛 팩으로 보인다.
+        const PackSweepScope sweepScope = params._onlyDLC.empty() ? PackSweepScope::WholeFolder : PackSweepScope::WrittenDomains;
+        if ( failedCount == 0 && removeStalePacks( params._packOutputDir, listWrittenPath, sweepScope ) == false )
             ++failedCount;
-        if ( PackCookerInternal::writeCookedPackLedger( params._cookedDir, uniqueLedger ) == false )
-        {
-            SW_LOG_ERROR_ID( "PackCooker.PackLedgerUnwritable", "Pack cook: the cooked pack ledger in %# could not be written", params._cookedDir.str() );
-            ++failedCount;
-        }
         PackCookerInternal::logSummary( outPackCount, failedCount, desc._target, totalWatch.getElapsed().toNanoseconds(),
-                                        cookCache.getOutputHashNanos() - outputHashStart, timing );
+                                        cookCache.getOutputHashNanoseconds() - outputHashStart, timing );
         return failedCount == 0;
     }
 } // namespace sw

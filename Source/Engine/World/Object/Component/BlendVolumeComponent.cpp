@@ -25,7 +25,7 @@ namespace sw
         return computeWeight( position );
     }
 
-    bool BlendVolumeComponent::computeStreamingBounds( AABB& outBox ) const
+    bool BlendVolumeComponent::tryComputeStreamingBounds( AABB& outBox ) const
     {
         // 무한 볼륨은 덮는 자리가 없다(늘 올려 둘 것은 오브젝트가 `_bAlwaysLoaded` 로 정한다).
         return _volume.computeBounds( getWorldPosition(), _blendRadius, outBox );

@@ -10,8 +10,8 @@
 #include "Engine/Data/Serialization/Serializer/SerializeContext.h"
 
 #include "Foundation/Reflection/PropertyMetadata.h"
-#include "Foundation/Reflection/TextAddress.h"
 #include "Foundation/Reflection/TypeInfo.h"
+#include "Foundation/Reflection/TypedAddress.h"
 
 namespace sw
 {
@@ -37,10 +37,10 @@ namespace sw
             /** @brief 값 형식이 낸 상태 코덱입니다(묶음의 칸, `StateIO::findStateValue`). 처리기 · 열거형 · 구조체가 없을 때 쓴다 — 바이너리는 크기 블록 안의 코덱 바이트, 글은 그 16 진이다. */
             void ( *_pStateValue )( StateIOBase& io, void* pValue ){ nullptr };
 
-            const SerializeContext::BinaryWriteFn* findBinaryWriter( const SerializeContext& context ) const;
-            const SerializeContext::BinaryReadFn*  findBinaryReader( const SerializeContext& context ) const;
-            const SerializeContext::TextWriteFn*   findTextWriter( const SerializeContext& context ) const;
-            const SerializeContext::TextReadFn*    findTextReader( const SerializeContext& context ) const;
+            const SerializeContext::BinaryWriteFunction* findBinaryWriter( const SerializeContext& context ) const;
+            const SerializeContext::BinaryReadFunction*  findBinaryReader( const SerializeContext& context ) const;
+            const SerializeContext::TextWriteFunction*   findTextWriter( const SerializeContext& context ) const;
+            const SerializeContext::TextReadFunction*    findTextReader( const SerializeContext& context ) const;
             /** @brief 처리기 이름입니다 — 내장형이면 정규 이름(`string` · `bool` …), 아니면 `_handlerName`. 형식 갈래(글 · 불리언)를 이름 없이 묻는 곳이 쓴다. */
             const hashed_string& getHandlerName() const;
             /** @brief 열거형 정보입니다. 이름으로 찾는 길이면 지금 레지스트리에서 찾습니다. */
@@ -76,6 +76,7 @@ namespace sw
          * @param pBinding `serializeValueBinary` 와 같습니다.
          * @details 모르는 열거자 이름(`Removed` 없이 지웠거나 `ValueAlias` 없이 이름을 바꾼 경우)이면 그 필드는 현재 값을 유지하고 false 를 반환한다. XML 의 모르는 이름과 같다.
          *          바이트는 끝까지 읽었으므로 부른 쪽이 다음 필드로 갈 수 있다(경고는 enum 과 이름마다 한 번이다).
+         *          열거형의 끝 표식(`Count`) 이상인 값도 같은 필드 실패다(`EnumInfo::isEndMarker`). 읽기 실패 되돌리기 문맥만 받는다.
          *          바이너리 처리기 · 열거형 · 구조체 · 텍스트 처리기 어디에도 없는 타입이면 바이트를 건너뛰지 않고 false 를 반환한다.
          *          여기서는 알리지 않는다. 엄격 읽기는 실패로, 소프트 읽기는 orphan 으로 부른 쪽이 다룬다(프로세스 정적 "한 번만" 로그는 테스트 순서에 따라 결과가 달라진다).
          * @return 위의 실패는 모두 `FieldFailed` 입니다. 값 구조체 안에 객체째 실패여야 할 것(저작 파일의 금지된 필드, 되돌리지 못한 필드)이 있으면

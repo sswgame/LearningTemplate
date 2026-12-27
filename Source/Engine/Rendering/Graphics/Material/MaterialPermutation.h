@@ -29,21 +29,26 @@ namespace sw
 
     /** @brief `alphaMode="Mask"` 머티리얼의 define 입니다. 깊이 패스(그림자, 깊이 프리패스)도 머티리얼 셰이더로 그려 같은 형태로 오립니다(`RenderPassKindInfo::usesMaterialShaderForDepth`). 머티리얼 XML 에 직접 적지 않습니다(읽기 오류). */
     inline constexpr const utf8* kMaterialAlphaCutoffDefine = "MATERIAL_ALPHA_CUTOFF";
-    /// @brief 머티리얼 변형의 텍스처 칸 수 define 의 이름입니다(`MATERIAL_TEXTURE_COUNT=N`, `Material::getTextureSlotCount`). 웹 에뮬 셰이더가 이 칸만 선언한다.
+    /// @brief 머티리얼 변형의 텍스처 칸 수 define 의 이름입니다(`MATERIAL_TEXTURE_COUNT=N`, `Material::getTextureSlotCount`). 에뮬(DX11 · GL · 웹) 셰이더가 이 칸만 읽는다.
     inline constexpr const utf8* kMaterialTextureCountDefine = "MATERIAL_TEXTURE_COUNT";
     /**
-     * @brief 화면 왜곡을 그리는 머티리얼의 define 입니다(`.material` 의 `_alwaysDefines`). 왜곡 누적 패스는 이것이 있는 반투명 배치만 그린다(`RenderPassKindInfo::_pRequiredMaterialDefine`).
-     * @details 이 define 을 적는 머티리얼의 셰이더는 왜곡 훅을 정의한다(`SW_MATERIAL_CUSTOM_DISTORTION` — 없으면 material_shader.hlsli 의 `#error`). 본보기는 engine/shaders/distortion.hlsl 이다.
+     * @brief 화면 왜곡을 그리는 머티리얼의 define 입니다(`.material` 의 `_alwaysDefines`). 왜곡 누적 패스는 이것이 있는 반투명 배치만 그린다(패스 종류 표의 `_requiredMaterialDefine` — `RenderPassKindInfo::getDefaultMaterialFilter`).
+     * @details 이 define 을 적는 머티리얼의 셰이더는 왜곡 훅을 정의한다(`SW_MATERIAL_CUSTOM_DISTORTION` — 없으면 material_shader.hlsli 의 `#error`). 본보기는 engine/shaders/surface/distortion.hlsl 이다.
      *          VFX 메시 입자는 방출기의 메시 머티리얼이 이 머티리얼이면 같은 길로 왜곡을 그린다.
      */
     inline constexpr const utf8* kMaterialDistortionDefine = "MATERIAL_DISTORTION";
+    /**
+     * @brief 그리는 순서와 무관하게 섞는 반투명 머티리얼의 define 입니다(`.material` 의 `_alwaysDefines`). 서로 겹치거나 뚫는 유리 · 연기처럼 정렬로 풀 수 없는 것에 쓴다.
+     * @details `WeightedTransparent` 패스가 있는 파이프라인은 이 배치를 그 패스로 누적하고 정렬 반투명 패스에서 뺀다. 없는 파이프라인은 정렬 반투명으로 그린다(셰이더는 이 define 을 읽지 않는다).
+     */
+    inline constexpr const utf8* kMaterialOrderIndependentDefine = "MATERIAL_ORDER_INDEPENDENT";
     /**
      * @brief 메시 외곽선 패스가 그리는 불투명 배치의 머티리얼 define 입니다. 퍼뮤테이션에 이것이 없는 배치는 그 패스에서 빠집니다.
      * @details 머티리얼의 정적 스위치(`Outline`)가 켭니다. 외곽선을 아는 셰이더만 이 스위치를 가지므로 다른 셰이더가 외곽선 define 으로
      *          그려질 일이 없습니다(언리얼이 메시 패스 프로세서에서 머티리얼의 성질로 드로우를 거르는 것에 해당합니다).
      */
     inline constexpr const utf8* kMaterialOutlineDefine = "MATERIAL_OUTLINE";
-    /** @brief 정점 셰이더가 정점을 옮기는 머티리얼(바람)의 define 입니다. 그림자 패스는 머티리얼 셰이더로 그리고 깊이 프리패스는 그 배치를 뺀다. */
+    /** @brief 정점 셰이더가 정점을 옮기는 머티리얼(바람)의 define 입니다. 깊이 패스(그림자 · 깊이 프리패스)도 머티리얼 셰이더로 그린다(`RenderPassKindInfo::usesMaterialShaderForDepth`). */
     inline constexpr const utf8* kMaterialVertexDeformDefine = "MATERIAL_VERTEX_DEFORM";
     /**
      * @brief 높이 맵으로 표면을 노멀 방향으로 옮기는 머티리얼(`material_displacement.hlsli`)의 define 입니다. 그 배치는 헐 · 도메인 스테이지가 붙은 변형 PSO 로 그린다.
@@ -67,6 +72,17 @@ namespace sw
     inline constexpr const utf8* kMaterialDisplacementMapProperty = "_displacementMap";
     /** @brief `twoSidedLighting="true"` 머티리얼의 define 입니다. 셰이더가 뒷면 노멀을 뒤집습니다. 머티리얼 XML 에 직접 적지 않습니다(읽기 오류). */
     inline constexpr const utf8* kMaterialTwoSidedDefine = "MATERIAL_TWO_SIDED";
+    /**
+     * @brief 큰 정적 메시를 meshlet 단위로 컬링하는 머티리얼의 define 입니다(`GPUMeshletCulling`). `.material` 의 `_alwaysDefines` 에 적습니다.
+     * @details 컬링은 정점 버퍼의 위치로 만든 경계 · 원뿔을 쓰므로 정점을 옮기거나 뒷면을 그리는 머티리얼에는 켤 수 없습니다(읽기 오류). 셰이더는 이 define 을 읽지 않습니다.
+     */
+    inline constexpr const utf8* kMaterialMeshletCullingDefine = "MATERIAL_MESHLET_CULLING";
+    /**
+     * @brief 셰이더가 머티리얼 품질(`MATERIAL_QUALITY`)로 갈래를 고르는 머티리얼의 define 입니다(`.material` 의 `_alwaysDefines`). 이것이 있는 머티리얼만 품질 define 을 받고 품질 단계마다 변형을 굽는다.
+     * @details 언리얼이 Quality Switch 노드가 있는 머티리얼만 품질 단계마다 셰이더 맵을 따로 두는 것과 같다. 모든 머티리얼에 품질 define 을 얹으면 읽지 않는 셰이더(대부분)도
+     *          요청 · 바이너리 · PSO 가 단계 수만큼 는다(컴파일할 글은 같다). 품질을 읽는 셰이더는 이 define 이 없는 머티리얼 컴파일을 `#error` 로 멈춘다(pbr_lit.hlsl · water.hlsl).
+     */
+    inline constexpr const utf8* kMaterialQualitySwitchDefine = "MATERIAL_QUALITY_SWITCH";
 
     /// @brief 머티리얼 사용 플래그 종류입니다.
     ENUM( Flags )
@@ -99,7 +115,7 @@ namespace sw
 
         /** @brief 거르지 않는 조건(모든 배치를 그린다)이면 true 입니다. */
         [[nodiscard]] bool isEmpty() const { return _requiredDefine.empty() && _excludedDefine.empty(); }
-        /** @brief 이 조건의 패스가 define 목록 @p pListMaterialDefine 의 배치를 그리면 true 입니다. nullptr 은 머티리얼이 없는 배치다(필수 define 이 있으면 빠진다). */
+        /** @brief 이 조건의 패스가 define 목록 @p pListMaterialDefine 의 배치를 그리면 true 입니다. nullptr 은 머티리얼이 없는 배치다(필수 define 이 있으면 빠진다). 후처리 영역 머티리얼은 조건과 상관없이 false 입니다. */
         [[nodiscard]] SW_API bool shouldDraw( const vector<string>* pListMaterialDefine ) const;
         [[nodiscard]] bool        operator==( const MaterialPassFilter& other ) const { return _requiredDefine == other._requiredDefine && _excludedDefine == other._excludedDefine; }
         [[nodiscard]] bool        operator!=( const MaterialPassFilter& other ) const { return ( *this == other ) == false; }
@@ -107,7 +123,7 @@ namespace sw
 
     /**
      * @brief 정적 스위치입니다(켜면 셰이더 define 이 추가됩니다). 기본은 꺼진 스위치다.
-     * @details PROPERTY 가 `.material` 의 `<_staticSwitches><item …/>` 칸이다(`MaterialXML::parsePermutationNode`). 이름은 필수다 — 자식 머티리얼이 이름으로 합친다(`makeInheritanceSchema`).
+     * @details PROPERTY 가 `.material` 의 `<_staticSwitches><item …/>` 칸이다(`MaterialXML::makePermutation`). 이름은 필수다 — 자식 머티리얼이 이름으로 합친다(`makeInheritanceSchema`).
      */
     REFLECT()
     struct SW_API MaterialStaticSwitch
@@ -130,7 +146,7 @@ namespace sw
         bool _bShaderFeature{ true };
     };
 
-    /// @brief 멀티 컴파일 키워드 목록입니다. PROPERTY 가 `<_multiCompiles><item name selected>` 칸이고, 선택지는 자식 목록 `_options` 로 따로 읽고 쓴다.
+    /// @brief 멀티 컴파일 키워드 목록입니다. PROPERTY 가 `<_multiCompiles><item name selected>` 칸이고, 선택지는 감싼 자식 목록 `<_options><item>…</item></_options>` 이다.
     REFLECT()
     struct SW_API MaterialMultiCompile
     {
@@ -139,7 +155,8 @@ namespace sw
         PROPERTY( Required )
         string _name{};
         PROPERTY()
-        string         _selected{};
+        string _selected{};
+        PROPERTY( ChildElement, ExternalKey = "_options" )
         vector<string> _listOption{};
     };
 
@@ -192,7 +209,7 @@ namespace sw
         /**
          * @brief 품질 define(`MATERIAL_QUALITY=<n>` · `MATERIAL_QUALITY_<이름>`)을 더합니다. 값은 에셋 품질 @p assetQuality 와 플랫폼 · 품질 단계 상한 @p platformQuality 중 낮은 쪽입니다.
          * @details 언리얼 Material Quality Level(장치 프로필 · 스케일러빌리티의 `r.MaterialQualityLevel`) 자리다. 셰이더는 `MATERIAL_QUALITY` 로 비싼 갈래(시차 걸음 수 등)를 줄인다.
-         *          상한이 에셋 품질보다 높아도 올리지 않는다(낮게 만든 에셋은 어느 플랫폼에서도 그 품질이다).
+         *          상한이 에셋 품질보다 높아도 올리지 않는다(낮게 만든 에셋은 어느 플랫폼에서도 그 품질이다). 품질을 읽는다고 적은 머티리얼(`kMaterialQualitySwitchDefine`)에만 부른다.
          */
         static void appendQualityDefines( MaterialQualityLevel assetQuality, MaterialQualityLevel platformQuality, vector<string>& outListDefine );
         /** @brief 셰이더 LOD 상한이 없음을 뜻하는 값입니다(캐시 밖 머티리얼 — 도구 · 테스트는 에셋 값 그대로). */

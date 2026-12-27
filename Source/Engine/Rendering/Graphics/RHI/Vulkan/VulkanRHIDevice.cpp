@@ -16,7 +16,7 @@
 #include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Rendering/Graphics/RHI/Backend/RHILiveCommandListTracker.h"
 #include "Engine/Rendering/Graphics/RHI/RHIDeviceFeatureTable.h"
-#include "Engine/Rendering/Graphics/RHI/Vulkan/VulkanPhysicalDeviceProbe.h"
+#include "Engine/Rendering/Graphics/RHI/Vulkan/VulkanPhysicalDeviceCapabilities.h"
 #include "Engine/Rendering/Graphics/RHI/Vulkan/VulkanPhysicalDeviceRank.h"
 #include "Engine/Rendering/Graphics/RHI/Vulkan/VulkanRHICommandContext.h"
 #include "Engine/Rendering/Graphics/Shader/Compile/ShaderCacheSubsystem.h"
@@ -246,22 +246,17 @@ namespace sw
 #if defined( SW_PLATFORM_WINDOWS )
             if ( _bEnableValidationLayers == SW_TRUE )
             {
-                // 레이어 매니페스트와 DLL 은 `Bin/ThirdParty/VulkanLayers/` 에 있다(CMake `sw_copy_vulkan_validation_runtime_internal` 와 같은 이름) — 실행 파일 폴더 최상위에 JSON 을 두지 않는다.
+                // 레이어 매니페스트와 DLL 은 `Bin/ThirdParty` 에 있다(CMake `sw_copy_vulkan_validation_runtime_internal`). 레이어를 싣는 구성은 빌드가 늘 놓으므로 없으면 깨진 배치다 —
+                // 설치된 Vulkan SDK(`VULKAN_SDK`)의 레이어로 대신하지 않고 멈춘다. SDK 는 기계마다 판이 달라 같은 실행이 다른 레이어로 검증된다.
                 // 로더는 VK_LAYER_PATH 폴더의 매니페스트를 읽고 `library_path` 를 매니페스트 위치 기준 상대 경로로 푼다.
                 // 출처: https://github.com/KhronosGroup/Vulkan-Loader/blob/main/docs/LoaderLayerInterface.md
-                constexpr const utf8* kValidationLayerFolder = "VulkanLayers";
-                const AbsolutePath    layerDir               = DynamicLibrary::getThirdPartyFolder().join( kValidationLayerFolder );
-                bool                  bLayerPathSet          = true;
-                if ( FileUtil::exists( layerDir.join( "VkLayer_khronos_validation.json" ) ) )
+                const AbsolutePath layerDir = DynamicLibrary::getThirdPartyFolder();
+                if ( FileUtil::exists( layerDir.join( "VkLayer_khronos_validation.json" ) ) == false )
                 {
-                    bLayerPathSet = Process::trySetEnvironment( "VK_ADD_LAYER_PATH", layerDir.str() ) && Process::trySetEnvironment( "VK_LAYER_PATH", layerDir.str() );
+                    SW_LOG_ERROR_ID( "Vulkan.ValidationLayerNotDeployed", "Vulkan 검증 레이어를 켰는데 '%#' 에 VkLayer_khronos_validation.json 이 없습니다 - 빌드가 놓는 파일입니다(다시 빌드합니다)", layerDir.str() );
+                    return false;
                 }
-                else
-                {
-                    string vulkanSdkEnv;
-                    if ( Process::tryReadEnvironmentNonEmpty( "VULKAN_SDK", vulkanSdkEnv ) )
-                        bLayerPathSet = Process::trySetEnvironment( "VK_ADD_LAYER_PATH", FileUtil::toDiskPath( vulkanSdkEnv ).join( "Bin" ).str() );
-                }
+                const bool bLayerPathSet = Process::trySetEnvironment( "VK_ADD_LAYER_PATH", layerDir.str() ) && Process::trySetEnvironment( "VK_LAYER_PATH", layerDir.str() );
                 if ( bLayerPathSet == false )
                     SW_LOG_WARNING_ID( "Vulkan.CouldNotPointVulkan", "Could not point the Vulkan loader at the validation layer - the layer check below decides" );
             }
@@ -370,7 +365,7 @@ namespace sw
         if ( bNotMapped || pData == nullptr )
             return;
         uint64 writeOffset{ 0 };
-        if ( RHIConstantBufferMirror::tryFindSlotWriteOffset( pRecord->_cbSlotSize, slot, offset, size, pRecord->_sizeBytes, writeOffset ) == false )
+        if ( RHIConstantBufferMirror::tryGetSlotWriteOffset( pRecord->_cbSlotSize, slot, offset, size, pRecord->_sizeBytes, writeOffset ) == false )
         {
             SW_LOG_ERROR_ID( "Vulkan.ConstantSlotWriteOutside", "Constant buffer write outside its ring slot (slot %#, offset %#, %# bytes, slot %# bytes, buffer %# bytes)", slot, offset, size,
                              pRecord->_cbSlotSize, pRecord->_sizeBytes );
@@ -398,7 +393,7 @@ namespace sw
     // 길이 유지(긴 함수 정리 기준): 생성의 역순으로 놓는 해제 목록(GPU 유휴 대기 뒤)이라 나누지 않는다.
     void VulkanRHIDevice::shutdownInternal()
     {
-        _renderThread.assumeHeld(); // 렌더 스레드의 프레임 진행(그 병렬 기록 태스크 포함)에서, 또는 렌더 스레드를 세운 뒤(초기화 · 종료 · resize) 불린다
+        _renderThread.assertHeld(); // 렌더 스레드의 프레임 진행(그 병렬 기록 태스크 포함)에서, 또는 렌더 스레드를 세운 뒤(초기화 · 종료 · resize) 불린다
         if ( _device.isValid() )
         {
             // 해제 큐는 여기서 한 번 비운다(`shutdownTransfers` 안 — 전송을 기다리던 해제가 프레임 해제 큐로 넘어간 뒤). 업로드 배치 · 버퍼 해제 대리자가 표를 해석하므로 표를 비우기 전이다.
@@ -587,7 +582,7 @@ namespace sw
     namespace
     {
         /**
-         * @brief @p physicalDevice 의 파이프라인 캐시 파일(`<Bin>/Saved/ShaderCacheSubsystem/vk_pipeline_cache_…bin` — `RHIPipelineCacheFile::makeRelativePath`)입니다.
+         * @brief @p physicalDevice 의 파이프라인 캐시 파일(`<Bin>/ShaderCacheSubsystem/vk_pipeline_cache_…bin` — `RHIPipelineCacheFile::makeRelativePath`)입니다.
          * @details 작업 폴더가 아니라 실행 파일 폴더 기준이다 — 병렬 실행(ctest -j · 시나리오 행렬)도 같은 `Bin` 을 쓰고, 이 캐시는 같은 빌드의 실행끼리 나누는 것이 목적이다(쓰기는 원자적 바꿔치기라 겹쳐도 깨지지 않는다).
          *          장치 · 드라이버마다 파일이 따로다(`RHIPipelineCacheFile`, R-13).
          */
@@ -595,7 +590,7 @@ namespace sw
         {
             VkPhysicalDeviceProperties properties{};
             vkGetPhysicalDeviceProperties( physicalDevice, &properties );
-            return ProcessRoots::get()._derivedData.join( RHIPipelineCacheFile::makeRelativePath( "vk_pipeline_cache", properties.vendorID, properties.deviceID, properties.driverVersion ) );
+            return ProcessRoots::get()._cache.join( RHIPipelineCacheFile::makeRelativePath( "vk_pipeline_cache", properties.vendorID, properties.deviceID, properties.driverVersion ) );
         }
 
         /** @brief 공용 오프스크린 렌더패스의 컬러 형식(VkFormat)입니다. 이 형식의 렌더 타깃만 공용 패스를 쓴다. */
@@ -604,7 +599,7 @@ namespace sw
             return static_cast<uint32>( VulkanRHIUtil::toVulkanTextureFormat( constant::render::kOffscreenColorFormat ) );
         }
 
-        /** @brief 그래픽스 리스트 @p cmd 에 이미지 배리어를 모아 내는 묶음입니다. 낼 때마다 `RT.Barrier.*` 를 센다(전송 리스트의 `recordLayoutDetour` 는 세지 않는다). */
+        /** @brief 그래픽스 리스트 @p cmd 에 이미지 배리어를 모아 내는 묶음입니다. 낼 때마다 `RT.Barrier.*` 를 센다(전송 리스트의 `recordTemporaryLayoutTransition` 는 세지 않는다). */
         auto makeCountedImageBarrierBatch( VkCommandBuffer cmd )
         {
             return VulkanRHIBarrier::makeBatch<VkImageMemoryBarrier>( [cmd]( VkPipelineStageFlags sourceStage, VkPipelineStageFlags destinationStage, const VkImageMemoryBarrier* pBarrier, uint32 barrierCount )
@@ -649,7 +644,7 @@ namespace sw
              *          (https://docs.vulkan.org/refpages/latest/refpages/source/VkPhysicalDeviceVulkan11Properties.html ·
              *          https://docs.vulkan.org/refpages/latest/refpages/source/VkPhysicalDeviceVulkan12Properties.html).
              */
-            static VulkanPhysicalDeviceProbe readProbe( VkPhysicalDevice device )
+            static VulkanPhysicalDeviceCapabilities queryCapabilities( VkPhysicalDevice device )
             {
                 VkPhysicalDeviceVulkan12Properties properties12{};
                 properties12.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VULKAN_1_2_PROPERTIES;
@@ -665,8 +660,8 @@ namespace sw
                 VkPhysicalDeviceMemoryProperties memory{};
                 vkGetPhysicalDeviceMemoryProperties( device, &memory );
 
-                const VkPhysicalDeviceLimits& limits = properties2.properties.limits;
-                VulkanPhysicalDeviceProbe     probe;
+                const VkPhysicalDeviceLimits&    limits = properties2.properties.limits;
+                VulkanPhysicalDeviceCapabilities probe;
                 probe._maxComputeWorkGroupInvocations      = limits.maxComputeWorkGroupInvocations;
                 probe._maxComputeWorkGroupSizeX            = limits.maxComputeWorkGroupSize[0];
                 probe._maxPerStageDescriptorStorageBuffers = limits.maxPerStageDescriptorStorageBuffers;
@@ -737,65 +732,24 @@ namespace sw
             }
 
             /**
-             * @brief 표 기능의 Vulkan 짝입니다. 셰이더 기능은 명세 부록 "SPIR-V Capabilities" 표의 짝이다(https://docs.vulkan.org/spec/latest/appendices/spirvenv.html).
-             * @details 셰이더 기능은 PSO 공용 입구가 셰이더와 대조한다. Float32Filterable 은 Vulkan 에선 형식 기능이라 짝이 없다.
-             *          열거자마다 줄이 있어야 컴파일된다(`makeKeyedEnumTable`). 기본값으로 끝나는 switch 는 빠뜨린 기능을 "늘 있음" 으로 답해 장치에서 켜지 않는다.
+             * @brief 표 기능의 Vulkan 짝입니다. 짝은 기능 목록(`SW_RHI_DEVICE_FEATURE_LIST`)의 둘째 칸이고 여기서만 펼친다(칸의 `Core` · `V11` · `V12` · `make*` 는 이 함수의 이름이다).
+             * @details 셰이더 기능은 PSO 공용 입구가 셰이더와 대조한다. 목록의 줄마다 칸이 있어 기능을 더하면서 짝을 빠뜨릴 수 없다 — 기본값으로 끝나는 switch 는
+             *          빠뜨린 기능을 "늘 있음" 으로 답해 장치에서 켜지 않는다.
+             *          vulkanMemoryModel 을 켜면 vulkanMemoryModelDeviceScope 없이는 Device 범위를 쓸 수 없다(VUID-RuntimeSPIRV-vulkanMemoryModel-06265).
+             *          DXC 는 GLSL450 메모리 모델에서도 InterlockedAdd 를 Device 범위 OpAtomicIAdd 로 내므로, 짝이 없는 장치(dzn)에서는 둘 다 켜지 않는다.
              */
             static FeatureSlot findFeatureSlot( RHIDeviceFeature feature )
             {
-                using Core                            = VkPhysicalDeviceFeatures;
-                using V11                             = VkPhysicalDeviceVulkan11Features;
-                using V12                             = VkPhysicalDeviceVulkan12Features;
-                static constexpr auto kArrFeatureSlot = makeKeyedEnumTable<RHIDeviceFeature, FeatureSlot>( {
-                    { RHIDeviceFeature::IndirectFirstInstance, makeCore( &Core::drawIndirectFirstInstance ) },
-                    { RHIDeviceFeature::Float32Filterable, makeUnpaired() },
-                    { RHIDeviceFeature::IndependentBlend, makeCore( &Core::independentBlend ) },
-                    { RHIDeviceFeature::ShaderGeometry, makeCore( &Core::geometryShader ) },
-                    { RHIDeviceFeature::ShaderTessellation, makeCore( &Core::tessellationShader ) },
-                    { RHIDeviceFeature::ShaderPointSize, makeCore( &Core::shaderTessellationAndGeometryPointSize ) },
-                    { RHIDeviceFeature::ShaderFloat64, makeCore( &Core::shaderFloat64 ) },
-                    { RHIDeviceFeature::ShaderInt64, makeCore( &Core::shaderInt64 ) },
-                    { RHIDeviceFeature::ShaderInt16, makeCore( &Core::shaderInt16 ) },
-                    { RHIDeviceFeature::ShaderClipDistance, makeCore( &Core::shaderClipDistance ) },
-                    { RHIDeviceFeature::ShaderCullDistance, makeCore( &Core::shaderCullDistance ) },
-                    { RHIDeviceFeature::ShaderSampleRate, makeCore( &Core::sampleRateShading ) },
-                    { RHIDeviceFeature::ShaderImageCubeArray, makeCore( &Core::imageCubeArray ) },
-                    { RHIDeviceFeature::ShaderImageGatherExtended, makeCore( &Core::shaderImageGatherExtended ) },
-                    { RHIDeviceFeature::ShaderResourceMinLOD, makeCore( &Core::shaderResourceMinLod ) },
-                    { RHIDeviceFeature::ShaderStorageImageMultisample, makeCore( &Core::shaderStorageImageMultisample ) },
-                    { RHIDeviceFeature::ShaderStorageImageReadNoFormat, makeCore( &Core::shaderStorageImageReadWithoutFormat ) },
-                    { RHIDeviceFeature::ShaderStorageImageWriteNoFormat, makeCore( &Core::shaderStorageImageWriteWithoutFormat ) },
-                    { RHIDeviceFeature::ShaderMultiViewport, makeCore( &Core::multiViewport ) },
-                    { RHIDeviceFeature::VertexPipelineStores, makeCore( &Core::vertexPipelineStoresAndAtomics ) },
-                    { RHIDeviceFeature::FragmentStores, makeCore( &Core::fragmentStoresAndAtomics ) },
-                    { RHIDeviceFeature::ShaderDrawParameters, make11( &V11::shaderDrawParameters ) },
-                    { RHIDeviceFeature::StorageBuffer16BitAccess, make11( &V11::storageBuffer16BitAccess ) },
-                    { RHIDeviceFeature::UniformAndStorageBuffer16BitAccess, make11( &V11::uniformAndStorageBuffer16BitAccess ) },
-                    { RHIDeviceFeature::StoragePushConstant16, make11( &V11::storagePushConstant16 ) },
-                    { RHIDeviceFeature::StorageInputOutput16, make11( &V11::storageInputOutput16 ) },
-                    { RHIDeviceFeature::ShaderMultiview, make11( &V11::multiview ) },
-                    { RHIDeviceFeature::VariablePointersStorageBuffer, make11( &V11::variablePointersStorageBuffer ) },
-                    { RHIDeviceFeature::VariablePointers, make11( &V11::variablePointers ) },
-                    { RHIDeviceFeature::ShaderFloat16, make12( &V12::shaderFloat16 ) },
-                    { RHIDeviceFeature::ShaderInt8, make12( &V12::shaderInt8 ) },
-                    { RHIDeviceFeature::StorageBuffer8BitAccess, make12( &V12::storageBuffer8BitAccess ) },
-                    { RHIDeviceFeature::UniformAndStorageBuffer8BitAccess, make12( &V12::uniformAndStorageBuffer8BitAccess ) },
-                    { RHIDeviceFeature::StoragePushConstant8, make12( &V12::storagePushConstant8 ) },
-                    { RHIDeviceFeature::ShaderInt64Atomics, make12( &V12::shaderBufferInt64Atomics, &V12::shaderSharedInt64Atomics ) },
-                    { RHIDeviceFeature::ShaderOutputLayer, make12( &V12::shaderOutputLayer ) },
-                    { RHIDeviceFeature::ShaderOutputViewportIndex, make12( &V12::shaderOutputViewportIndex ) },
-                    { RHIDeviceFeature::RuntimeDescriptorArray, make12( &V12::runtimeDescriptorArray ) },
-                    { RHIDeviceFeature::UniformBufferArrayNonUniformIndexing, make12( &V12::shaderUniformBufferArrayNonUniformIndexing ) },
-                    { RHIDeviceFeature::SampledImageArrayNonUniformIndexing, make12( &V12::shaderSampledImageArrayNonUniformIndexing ) },
-                    { RHIDeviceFeature::StorageBufferArrayNonUniformIndexing, make12( &V12::shaderStorageBufferArrayNonUniformIndexing ) },
-                    { RHIDeviceFeature::StorageImageArrayNonUniformIndexing, make12( &V12::shaderStorageImageArrayNonUniformIndexing ) },
-                    { RHIDeviceFeature::UniformTexelBufferArrayNonUniformIndexing, make12( &V12::shaderUniformTexelBufferArrayNonUniformIndexing ) },
-                    { RHIDeviceFeature::StorageTexelBufferArrayNonUniformIndexing, make12( &V12::shaderStorageTexelBufferArrayNonUniformIndexing ) },
-                    // vulkanMemoryModel 을 켜면 vulkanMemoryModelDeviceScope 없이는 Device 범위를 쓸 수 없다(VUID-RuntimeSpirv-vulkanMemoryModel-06265).
-                    // DXC 는 GLSL450 메모리 모델에서도 InterlockedAdd 를 Device 범위 OpAtomicIAdd 로 내므로, 짝이 없는 장치(dzn)에서는 둘 다 켜지 않는다.
-                    { RHIDeviceFeature::VulkanMemoryModel, make12WithCompanion( &V12::vulkanMemoryModel, &V12::vulkanMemoryModelDeviceScope ) },
-                    { RHIDeviceFeature::BufferDeviceAddress, make12( &V12::bufferDeviceAddress ) },
+                using Core = VkPhysicalDeviceFeatures;
+                using V11  = VkPhysicalDeviceVulkan11Features;
+                using V12  = VkPhysicalDeviceVulkan12Features;
+                // clang-format off
+                static constexpr auto kArrFeatureSlot = EnumArray<RHIDeviceFeature, FeatureSlot>::makeKeyed( {
+#define SW_RHI_DEVICE_FEATURE_SLOT( id, vulkanSlot, spirvCapabilities ) { RHIDeviceFeature::id, vulkanSlot },
+                    SW_RHI_DEVICE_FEATURE_LIST( SW_RHI_DEVICE_FEATURE_SLOT )
+#undef SW_RHI_DEVICE_FEATURE_SLOT
                 } );
+                // clang-format on
                 return kArrFeatureSlot[feature];
             }
 
@@ -877,11 +831,11 @@ namespace sw
 
     static_assert( VulkanRHIRequiredVersion::makeAPIVersion( 1, 3 ) == VK_MAKE_API_VERSION( 0, 1, 3, 0 ),
                    "VulkanRHIRequiredVersion::makeAPIVersion must encode like VK_MAKE_API_VERSION" );
-    static_assert( VulkanPhysicalDeviceProbe::kShaderStageCompute == VK_SHADER_STAGE_COMPUTE_BIT && VulkanPhysicalDeviceProbe::kSubgroupBasic == VK_SUBGROUP_FEATURE_BASIC_BIT &&
-                       VulkanPhysicalDeviceProbe::kSubgroupBallot == VK_SUBGROUP_FEATURE_BALLOT_BIT && VulkanPhysicalDeviceProbe::kARMProprietaryDriverID == VK_DRIVER_ID_ARM_PROPRIETARY &&
-                       VulkanPhysicalDeviceProbe::kQueueGraphics == VK_QUEUE_GRAPHICS_BIT && VulkanPhysicalDeviceProbe::kQueueCompute == VK_QUEUE_COMPUTE_BIT &&
-                       VulkanPhysicalDeviceProbe::kQueueTransfer == VK_QUEUE_TRANSFER_BIT && VulkanPhysicalDeviceProbe::kNoQueueFamily == VK_QUEUE_FAMILY_IGNORED,
-                   "VulkanPhysicalDeviceProbe 의 비트 값이 vulkan_core.h 와 다르다" );
+    static_assert( VulkanPhysicalDeviceCapabilities::kShaderStageCompute == VK_SHADER_STAGE_COMPUTE_BIT && VulkanPhysicalDeviceCapabilities::kSubgroupBasic == VK_SUBGROUP_FEATURE_BASIC_BIT &&
+                       VulkanPhysicalDeviceCapabilities::kSubgroupBallot == VK_SUBGROUP_FEATURE_BALLOT_BIT && VulkanPhysicalDeviceCapabilities::kARMProprietaryDriverID == VK_DRIVER_ID_ARM_PROPRIETARY &&
+                       VulkanPhysicalDeviceCapabilities::kQueueGraphics == VK_QUEUE_GRAPHICS_BIT && VulkanPhysicalDeviceCapabilities::kQueueCompute == VK_QUEUE_COMPUTE_BIT &&
+                       VulkanPhysicalDeviceCapabilities::kQueueTransfer == VK_QUEUE_TRANSFER_BIT && VulkanPhysicalDeviceCapabilities::kNoQueueFamily == VK_QUEUE_FAMILY_IGNORED,
+                   "VulkanPhysicalDeviceCapabilities 의 비트 값이 vulkan_core.h 와 다르다" );
 
     void VulkanRHIDevice::syncWindowSwapChainFormats()
     {
@@ -906,16 +860,16 @@ namespace sw
 
         for ( const utf8* pLayerName : s_listValidationLayers )
         {
-            bool layerFound{ false };
+            bool bLayerFound{ false };
             for ( const VkLayerProperties& layerProperties : listAvailableLayer )
             {
                 if ( StringUtil::equals( pLayerName, layerProperties.layerName ) )
                 {
-                    layerFound = true;
+                    bLayerFound = true;
                     break;
                 }
             }
-            if ( layerFound == false )
+            if ( bLayerFound == false )
                 return false;
         }
         return true;
@@ -1033,7 +987,7 @@ namespace sw
         {
             vector<VkExtensionProperties> listLayerExt;
             const bool                    bLayerExtRead = enumerateVk( listLayerExt, "vkEnumerateInstanceExtensionProperties (validation layer)", []( uint32* pCount, VkExtensionProperties* pData )
-                               { return vkEnumerateInstanceExtensionProperties( "VK_LAYER_KHRONOS_validation", pCount, pData ); } );
+            { return vkEnumerateInstanceExtensionProperties( "VK_LAYER_KHRONOS_validation", pCount, pData ); } );
             if ( bLayerExtRead == false || VulkanRHIUtil::hasExtension( listLayerExt, VK_EXT_VALIDATION_FEATURES_EXTENSION_NAME ) == false )
             {
                 SW_LOG_ERROR_ID( "Vulkan.ValidationFeaturesMissing", "EngineConfig _rhi asks for GPU-assisted or synchronization validation, but the validation layer does not offer VK_EXT_validation_features" );
@@ -1099,7 +1053,7 @@ namespace sw
     {
         vector<VkPhysicalDevice> listDevice;
         const bool               bEnumerated = enumerateVk( listDevice, "vkEnumeratePhysicalDevices", [this]( uint32* pCount, VkPhysicalDevice* pData )
-                      { return vkEnumeratePhysicalDevices( _instance.get(), pCount, pData ); } );
+        { return vkEnumeratePhysicalDevices( _instance.get(), pCount, pData ); } );
         if ( bEnumerated == false || listDevice.empty() )
             return false;
         // 외장 GPU(저전력 선호면 내장 GPU)를 먼저, CPU 구현을 마지막에 본다 — 열거 순서는 드라이버 마음이라 하이브리드 노트북에서 내장 GPU 가, 리눅스에서 lavapipe 가 먼저 나온다
@@ -1137,7 +1091,7 @@ namespace sw
             if ( isBindlessCapable( device, candidateProperties.deviceName ) == false )
                 continue;
             // 필수 장치 한도(컴퓨트 그룹 · 단계당 저장 버퍼 · 푸시 상수 · MRT 수 · 텍스처 세트 · 버퍼 · 텍스처 크기)는 Probe 한 곳이 본다. 모자란 장치에서는 PSO · 자원이 만들어지지 않는다(docs/agents/Platform.md 필수 기능 표).
-            const utf8* pMissingRequirement = VulkanRHIDeviceInternal::readProbe( device ).findMissingRequirement();
+            const utf8* pMissingRequirement = VulkanRHIDeviceInternal::queryCapabilities( device ).findMissingRequirement();
             if ( pMissingRequirement != nullptr )
             {
                 SW_LOG_WARNING_ID( "Vulkan.SkippingDeviceLimits", "Skipping Vulkan device '%#': %# is below the renderer's floor", candidateProperties.deviceName, pMissingRequirement );
@@ -1149,7 +1103,7 @@ namespace sw
 
             uint32 queueFamilyIndex{ 0 };
             bool   bFound{ false };
-            for ( const VkQueueFamilyProperties& queueFamily : VulkanRHIUtil::listQueueFamilies( device ) )
+            for ( const VkQueueFamilyProperties& queueFamily : VulkanRHIUtil::getQueueFamilies( device ) )
             {
                 // 프레임의 컴퓨트 패스를 그래픽스 큐에 내므로 둘 다 되는 패밀리여야 한다(명세: 그래픽스를 하는 장치에 둘 다 되는 패밀리가 하나 이상 있지만, 모든 그래픽스 패밀리가 그런 것은 아니다).
                 // https://docs.vulkan.org/spec/latest/chapters/devsandqueues.html#VkQueueFlagBits
@@ -1220,7 +1174,7 @@ namespace sw
         vkGetPhysicalDeviceFeatures2( device, &features2 );
 
         // 텍스처 세트(set 1)의 두 배열이 쓰는 기능이다(createDescriptorResources). 데스크톱 드라이버는 모두 있고, 모바일은 장치마다 다르다(docs/agents/Platform.md).
-        // 같은 배열의 update-after-bind 한도는 다른 필수 한도와 함께 `VulkanPhysicalDeviceProbe::findMissingRequirement` 가 본다.
+        // 같은 배열의 update-after-bind 한도는 다른 필수 한도와 함께 `VulkanPhysicalDeviceCapabilities::findMissingRequirement` 가 본다.
         const bool bFeatures = features12.runtimeDescriptorArray == VK_TRUE && features12.descriptorBindingPartiallyBound == VK_TRUE &&
                                features12.descriptorBindingSampledImageUpdateAfterBind == VK_TRUE && features12.descriptorBindingStorageImageUpdateAfterBind == VK_TRUE &&
                                features12.shaderSampledImageArrayNonUniformIndexing == VK_TRUE;
@@ -1275,7 +1229,7 @@ namespace sw
 
     bool VulkanRHIDevice::hasRequiredColorAttachments( VkPhysicalDevice device, const utf8* pDeviceName )
     {
-        // MRT 수는 다른 필수 한도와 함께 `VulkanPhysicalDeviceProbe::findMissingRequirement` 가 본다. 여기는 형식만 묻는다.
+        // MRT 수는 다른 필수 한도와 함께 `VulkanPhysicalDeviceCapabilities::findMissingRequirement` 가 본다. 여기는 형식만 묻는다.
         // 화면 속도 · 왜곡 첨부(R16G16 실수)도 G버퍼 노멀(R16G16 부호 정규화)처럼 샘플 가능한 컬러 첨부여야 한다.
         const VkFormat arrRequired[] = { VK_FORMAT_R16G16_SNORM, VK_FORMAT_R16G16_SFLOAT };
         for ( const VkFormat format : arrRequired )
@@ -1314,7 +1268,7 @@ namespace sw
     bool VulkanRHIDevice::createLogicalDevice()
     {
         // 비동기 컴퓨트는 그래픽스 패밀리의 두 번째 큐다(같은 패밀리라 소유권 이전이 없다). 큐가 하나뿐인 패밀리(일부 AMD · 모바일)는 능력이 거짓이다.
-        const vector<VkQueueFamilyProperties> listFamily         = VulkanRHIUtil::listQueueFamilies( _physicalDevice );
+        const vector<VkQueueFamilyProperties> listFamily         = VulkanRHIUtil::getQueueFamilies( _physicalDevice );
         const uint32                          familyCount        = static_cast<uint32>( listFamily.size() );
         const bool                            bFamilyKnown       = _graphicsQueueFamilyIndex < familyCount;
         const bool                            bSecondQueue       = bFamilyKnown && listFamily[_graphicsQueueFamilyIndex].queueCount >= 2 && ( listFamily[_graphicsQueueFamilyIndex].queueFlags & VK_QUEUE_COMPUTE_BIT ) != 0;
@@ -1368,7 +1322,7 @@ namespace sw
             const bool b11        = slot._p11 != nullptr && available11.*slot._p11 == VK_TRUE;
             const bool bCompanion = slot._p12Companion == nullptr || available12.*slot._p12Companion == VK_TRUE;
             const bool b12        = ( slot._p12 != nullptr && available12.*slot._p12 == VK_TRUE && bCompanion ) ||
-                             ( slot._p12Alternative != nullptr && available12.*slot._p12Alternative == VK_TRUE );
+                                    ( slot._p12Alternative != nullptr && available12.*slot._p12Alternative == VK_TRUE );
             return slot.isUnpaired() || bCore || b11 || b12;
         };
         const bool bRequiredFeatures = RHIDeviceFeatureTable::apply(
@@ -1391,7 +1345,7 @@ namespace sw
         if ( bRequiredFeatures == false )
             return false;
         _bIndependentBlend = deviceFeatures.independentBlend ? 1 : 0;
-        // 선택 스테이지(파이프라인 XML)와 픽셀 단계 쓰기(셰이더 메시지 채널 `SW_GPU_PRINT`)는 표가 켰다. 없는 장치에서 그런 PSO 는 오류로 만들어지지 않는다.
+        // 선택 스테이지(파이프라인 XML)와 픽셀 단계 쓰기(셰이더 메시지 채널 `SW_GPU_PRINT_TEXT`)는 표가 켰다. 없는 장치에서 그런 PSO 는 오류로 만들어지지 않는다.
         _bGeometryShader     = deviceFeatures.geometryShader;
         _bTessellationShader = deviceFeatures.tessellationShader;
         // RW 텍스처 배열(RWTexture2D<float4>[])의 동적 인덱싱.
@@ -1406,7 +1360,7 @@ namespace sw
         _bDepthClamp                                           = availableFeatures.depthClamp ? 1 : 0;
         _bFragmentStores                                       = availableFeatures.fragmentStoresAndAtomics ? 1 : 0;
         {
-            const VulkanPhysicalDeviceProbe probe = VulkanRHIDeviceInternal::readProbe( _physicalDevice );
+            const VulkanPhysicalDeviceCapabilities probe = VulkanRHIDeviceInternal::queryCapabilities( _physicalDevice );
 #if defined( SW_PLATFORM_ANDROID )
             constexpr bool kMobilePlatform = true;
 #elif defined( SW_PLATFORM_WINDOWS ) || defined( SW_PLATFORM_LINUX )
@@ -1459,9 +1413,9 @@ namespace sw
         {
             listFamilyFlags[family] = listFamily[family].queueFlags;
         }
-        const uint32 copyFamily            = available12.timelineSemaphore == VK_TRUE ? VulkanPhysicalDeviceProbe::findTransferOnlyQueueFamily( listFamilyFlags.data(), familyCount )
-                                                                                      : VulkanPhysicalDeviceProbe::kNoQueueFamily;
-        const bool   bCopyQueue            = copyFamily != VulkanPhysicalDeviceProbe::kNoQueueFamily;
+        const uint32 copyFamily            = available12.timelineSemaphore == VK_TRUE ? VulkanPhysicalDeviceCapabilities::findTransferOnlyQueueFamily( listFamilyFlags.data(), familyCount )
+                                                                                      : VulkanPhysicalDeviceCapabilities::kNoQueueFamily;
+        const bool   bCopyQueue            = copyFamily != VulkanPhysicalDeviceCapabilities::kNoQueueFamily;
         vulkan12Features.timelineSemaphore = bCopyQueue ? VK_TRUE : VK_FALSE;
         VkDeviceQueueCreateInfo arrQueueCreateInfo[2]{ queueCreateInfo, queueCreateInfo };
         arrQueueCreateInfo[1].queueFamilyIndex = copyFamily;
@@ -1614,11 +1568,11 @@ namespace sw
             SW_LOG_INFO_ID( "Vulkan.CopyQueueUnavailable", "No transfer-only queue family with timeline semaphores - texture uploads go to the graphics queue" );
         _objects._listAsyncSemaphorePool.clear();
         _objects._listAsyncSemaphorePool.resize( constant::render::kMaxFrameCountInFlight );
-        initBreadcrumbs();
+        initializeBreadcrumbs();
         return true;
     }
 
-    void VulkanRHIDevice::initBreadcrumbs()
+    void VulkanRHIDevice::initializeBreadcrumbs()
     {
         switch ( _breadcrumbMode )
         {
@@ -1733,7 +1687,7 @@ namespace sw
 
     bool VulkanRHIDevice::createFrameFences()
     {
-        _renderThread.assumeHeld(); // 렌더 스레드의 프레임 진행(그 병렬 기록 태스크 포함)에서, 또는 렌더 스레드를 세운 뒤(초기화 · 종료 · resize) 불린다
+        _renderThread.assertHeld(); // 렌더 스레드의 프레임 진행(그 병렬 기록 태스크 포함)에서, 또는 렌더 스레드를 세운 뒤(초기화 · 종료 · resize) 불린다
         // 펜스는 인플라이트 슬롯마다 하나다. 스왑체인 이미지 개수와 무관하다.
         // 이미지별 세마포어는 스왑체인이 만든다(VulkanRHISwapChain::createSemaphores).
         _listInFlightFence.resize( constant::render::kMaxFrameCountInFlight );
@@ -1748,7 +1702,7 @@ namespace sw
 
     void VulkanRHIDevice::destroyFrameFences()
     {
-        _renderThread.assumeHeld(); // 렌더 스레드의 프레임 진행(그 병렬 기록 태스크 포함)에서, 또는 렌더 스레드를 세운 뒤(초기화 · 종료 · resize) 불린다
+        _renderThread.assertHeld(); // 렌더 스레드의 프레임 진행(그 병렬 기록 태스크 포함)에서, 또는 렌더 스레드를 세운 뒤(초기화 · 종료 · resize) 불린다
         if ( _device.isValid() == false )
             return;
 
@@ -1828,8 +1782,8 @@ namespace sw
     IRHISwapChain* VulkanRHIDevice::createSwapChainInternal( const RHISwapChainDesc& desc )
     {
         // 서피스 확장은 인스턴스를 만들 때 메인 창의 창 시스템으로 골랐다 — 다른 창 시스템의 핸들은 그 확장으로 읽지 못한다.
-        const bool bSameWindowSystem = ( desc._surfaceKind == NativeSurfaceKind::Win32 ) == ( _wsiKind == VulkanWsiKind::Win32 ) &&
-                                       ( desc._surfaceKind == NativeSurfaceKind::Wayland ) == ( _wsiKind == VulkanWsiKind::Wayland );
+        const bool bSameWindowSystem  = ( desc._surfaceKind == NativeSurfaceKind::Win32 ) == ( _wsiKind == VulkanWsiKind::Win32 ) &&
+                                        ( desc._surfaceKind == NativeSurfaceKind::Wayland ) == ( _wsiKind == VulkanWsiKind::Wayland );
         const bool bNoDeviceForWindow = bSameWindowSystem == false || _device.isValid() == false;
         if ( bNoDeviceForWindow || isDeviceLost() )
             return nullptr;
@@ -1963,7 +1917,7 @@ namespace sw
         if ( _device.isValid() == false || _pSurface == nullptr )
             return false;
         _pHWnd           = _pSurface->getSurfaceHandle(); // 새 ANativeWindow 다(같은 자리의 다른 창)
-        _pDisplayHandle  = _pSurface->getSurfaceDisplay();
+        _pDisplayHandle  = _pSurface->findSurfaceDisplay();
         _requestedExtent = _pSurface->getSurfaceExtent();
         if ( _swapChain.createSurface( _instance.get(), _pHWnd, _pDisplayHandle, _wsiKind ) == false )
             return false;
@@ -2435,7 +2389,7 @@ namespace sw
 
     void VulkanRHIDevice::ensureTimestampPool()
     {
-        _renderThread.assumeHeld(); // 렌더 스레드의 프레임 진행(그 병렬 기록 태스크 포함)에서, 또는 렌더 스레드를 세운 뒤(초기화 · 종료 · resize) 불린다
+        _renderThread.assertHeld(); // 렌더 스레드의 프레임 진행(그 병렬 기록 태스크 포함)에서, 또는 렌더 스레드를 세운 뒤(초기화 · 종료 · resize) 불린다
         const bool bTimestampPoolNotNeeded = _bTimestampEnabled.load( std::memory_order_relaxed ) == SW_FALSE || _timestampPool.get() != VK_NULL_HANDLE || _device.isValid() == false ||
                                              _physicalDevice == VK_NULL_HANDLE;
         if ( bTimestampPoolNotNeeded )
@@ -2449,7 +2403,7 @@ namespace sw
         // 쓰는 큐 가족(그래픽스 · 같은 가족의 비동기 컴퓨트 큐)의 유효 비트가 0 이면 그 큐에서 타임스탬프를 쓸 수 없다
         // (https://docs.vulkan.org/refpages/latest/refpages/source/VkQueueFamilyProperties.html — "a value of 0, indicating no support for timestamps",
         // vkCmdWriteTimestamp VUID-00829). 유효 범위 밖 비트는 0 이 보장되므로 값을 가릴 필요는 없다.
-        const vector<VkQueueFamilyProperties> listFamily = VulkanRHIUtil::listQueueFamilies( _physicalDevice );
+        const vector<VkQueueFamilyProperties> listFamily = VulkanRHIUtil::getQueueFamilies( _physicalDevice );
         if ( _graphicsQueueFamilyIndex >= listFamily.size() || listFamily[_graphicsQueueFamilyIndex].timestampValidBits == 0 )
         {
             SW_LOG_INFO_ID( "Vulkan.TimestampValidBitsZero", "GPU pass timings are off: queue family %# has no timestamp valid bits", _graphicsQueueFamilyIndex );
@@ -2469,7 +2423,7 @@ namespace sw
 
     void VulkanRHIDevice::collectTimestampsForSlot()
     {
-        _renderThread.assumeHeld(); // 렌더 스레드의 프레임 진행(그 병렬 기록 태스크 포함)에서, 또는 렌더 스레드를 세운 뒤(초기화 · 종료 · resize) 불린다
+        _renderThread.assertHeld(); // 렌더 스레드의 프레임 진행(그 병렬 기록 태스크 포함)에서, 또는 렌더 스레드를 세운 뒤(초기화 · 종료 · resize) 불린다
         _timestampFrame._listMicro.clear();
         const bool bNoTimestampsToRead = _bTimestampEnabled.load( std::memory_order_relaxed ) == SW_FALSE || _timestampPool.get() == VK_NULL_HANDLE || _timestampPeriod <= 0.0f ||
                                          _timestampRing.getSlotMask( getFrameSlot() ).any() == false;
@@ -2503,15 +2457,15 @@ namespace sw
         RHITimestampFrame::resolve( arrTick, readyMask, _timestampRing.getComputeQueueMask( getFrameSlot() ), static_cast<float64>( _timestampPeriod ), _timestampFrame );
     }
 
-    void VulkanRHIDevice::collectBindlessOccupancy( RHIBindlessSpaceOccupancy& out ) const
+    void VulkanRHIDevice::collectBindlessOccupancy( RHIBindlessSpaceOccupancy& outValue ) const
     {
-        _bindless.collectOccupancy( out );
+        _bindless.collectOccupancy( outValue );
     }
 
     // 길이 유지(긴 함수 정리 기준): 펜스 대기 · 이미지 획득 · 기록 시작의 프레임 순서가 곧 의미라 나누지 않는다.
     void VulkanRHIDevice::beginFrameInternal()
     {
-        _renderThread.assumeHeld(); // 렌더 스레드의 프레임 진행(그 병렬 기록 태스크 포함)에서, 또는 렌더 스레드를 세운 뒤(초기화 · 종료 · resize) 불린다
+        _renderThread.assertHeld(); // 렌더 스레드의 프레임 진행(그 병렬 기록 태스크 포함)에서, 또는 렌더 스레드를 세운 뒤(초기화 · 종료 · resize) 불린다
         _memoryAllocator.onFrameBegin( _frameFenceRing.getRecordingSerial() );
         SW_PROFILE_COUNT( "RT.Vulkan.allocationCount", _memoryAllocator.computeBlockCount() ); // 살아 있는 VkDeviceMemory(maxMemoryAllocationCount 의 분자 — 감사 R-4 측정)
         // 앞 프레임이 시작되지 못해 버려진 리스트가 있었으면 그 리스트가 앞서 바꾼 레이아웃 기록부터 되돌린다.
@@ -2657,7 +2611,7 @@ namespace sw
 
     void VulkanRHIDevice::endFrameInternal( bool /*vsync*/, bool bPresent )
     {
-        _renderThread.assumeHeld(); // 렌더 스레드의 프레임 진행(그 병렬 기록 태스크 포함)에서, 또는 렌더 스레드를 세운 뒤(초기화 · 종료 · resize) 불린다
+        _renderThread.assertHeld(); // 렌더 스레드의 프레임 진행(그 병렬 기록 태스크 포함)에서, 또는 렌더 스레드를 세운 뒤(초기화 · 종료 · resize) 불린다
         if ( _bFrameStarted == SW_FALSE )
         {
             // 건너뛴 프레임이다. 버려진 리스트가 앞서 바꾼 레이아웃 기록을 바로 되돌려야 이 프레임 뒤의 읽기(스크린샷)가 실제 레이아웃을 본다.
@@ -2824,7 +2778,7 @@ namespace sw
         // 제출 직후 리스트 객체가 사라져도 GPU 는 아직 이 버퍼를 읽고 있다. 이번 프레임 세대가
         // 끝났다고 확인된 뒤에야 재사용 풀로 돌려보낸다(대기 없음). 대리자는 복사되므로 이동 전용 쌍은 `shared_ptr` 로 든다(`releaseAfterFence` 와 같다).
         const shared_ptr<VulkanCommandListEntry> pEntry    = make_shared<VulkanCommandListEntry>( std::move( entry ) );
-        auto                                     recycleCb = [this, pEntry]()
+        auto                                     recycleCb = [this, pEntry]
         {
             ScopedLock<mutex> lock{ _commandListPoolMutex };
             _listFreeCmdListEntry.push_back( std::move( *pEntry ) );
@@ -2869,7 +2823,7 @@ namespace sw
         if ( pList == nullptr || _graphicsQueue == VK_NULL_HANDLE )
             return;
 
-        const VkCommandBuffer listBuffer = pList->nativeCommandBuffer();
+        const VkCommandBuffer listBuffer = pList->getNativeCommandBuffer();
         if ( listBuffer == VK_NULL_HANDLE )
             return;
 
@@ -2916,7 +2870,7 @@ namespace sw
             reportCommandListDropped( "no open frame stream - submit inside beginFrame/endFrame or use executeCommandListImmediate" );
             return;
         }
-        const VkCommandBuffer listBuffer = pList->nativeCommandBuffer();
+        const VkCommandBuffer listBuffer = pList->getNativeCommandBuffer();
         if ( listBuffer == VK_NULL_HANDLE )
         {
             reportCommandListDropped( "the list holds no native command buffer" );
@@ -2991,7 +2945,7 @@ namespace sw
     void VulkanRHIDevice::recordBufferCopyWithBarriers( VkCommandBuffer cmd, VkBuffer source, VkBuffer target, const VkBufferCopy* pRegion, uint32 count )
     {
         // 앞 프레임의 읽기가 끝난 뒤 쓰고, 쓴 뒤에 읽는다. 상태를 추적하지 않는 복사라 앞 · 뒤 쓰임은 버퍼가 놓일 수 있는 모든 상태의 합이다(정점 입력 · 셰이더 · 간접 인자 · 풀 복사의 원본).
-        constexpr VulkanRHIBarrier::Use        kAnyUse     = VulkanRHIBarrier::anyBufferUse();
+        constexpr VulkanRHIBarrier::Use        kAnyUse     = VulkanRHIBarrier::makeAnyBufferUse();
         constexpr VulkanRHIBarrier::Transition kBeforeCopy = VulkanRHIBarrier::Transition::make( kAnyUse, VulkanRHIBarrier::kArrBufferUse[RHIBufferState::CopyDestination] );
         constexpr VulkanRHIBarrier::Transition kAfterCopy  = VulkanRHIBarrier::Transition::make( VulkanRHIBarrier::kArrBufferUse[RHIBufferState::CopyDestination], kAnyUse );
         const VkBufferMemoryBarrier            beforeCopy  = VulkanRHIBarrier::makeBufferBarrier( target, kBeforeCopy );
@@ -3133,7 +3087,7 @@ namespace sw
         if ( batch._buffer == VK_NULL_HANDLE && batch._listBlock.empty() )
             return;
         // 블록 목록은 델리게이트 인라인 버퍼(40 B)에 들지 않으므로 공유 상태로 붙잡는다.
-        auto retireCb = [this, pRetired = make_shared<const UploadBatch>( std::move( batch ) )]()
+        auto retireCb = [this, pRetired = make_shared<const UploadBatch>( std::move( batch ) )]
         { retireUploadBatch( *pRetired ); };
         enqueueGPURelease( SW_DELEGATE_LAMBDA( RHIResourceReleaseDelegate, retireCb ) );
     }
@@ -3247,7 +3201,7 @@ namespace sw
         if ( _asyncComputeQueue == VK_NULL_HANDLE )
             return IRHIDevice::submitAsyncComputeInternal( pCmdList );
         VulkanRHICommandContext* pList = static_cast<VulkanRHICommandContext*>( pCmdList );
-        if ( pList == nullptr || pList->nativeCommandBuffer() == VK_NULL_HANDLE ) // 프레임 시작 여부는 공용 입구(`submitAsyncCompute`)가 봤다
+        if ( pList == nullptr || pList->getNativeCommandBuffer() == VK_NULL_HANDLE ) // 프레임 시작 여부는 공용 입구(`submitAsyncCompute`)가 봤다
             return RHIQueueSyncPoint{};
         // 포크: 지금까지의 그래픽스 일을 내며 신호하고, 두 번째 큐가 그 신호를 기다린 뒤 이 리스트를 실행하고 다른 세마포어를 신호한다.
         // 이 신호는 프레임 첫 버퍼의 타임스탬프 리셋(`vkCmdResetQueryPool`, beginFrame)까지 덮는다 — 컴퓨트 리스트의 `vkCmdWriteTimestamp` 는 리셋된(미가용) 쿼리에만 쓴다
@@ -3255,7 +3209,7 @@ namespace sw
         const VkSemaphore graphicsDone = acquireAsyncSemaphore();
         const VkSemaphore computeDone  = acquireAsyncSemaphore();
         submitFrameJobNow( graphicsDone );
-        const VkCommandBuffer      listBuffer = pList->nativeCommandBuffer();
+        const VkCommandBuffer      listBuffer = pList->getNativeCommandBuffer();
         const VkPipelineStageFlags waitStage  = VulkanRHIBarrier::kUnknownUse._stages; // 컴퓨트 리스트의 첫 명령이 무엇일지 모른다
         VkSubmitInfo               submitInfo{};
         submitInfo.sType                = VK_STRUCTURE_TYPE_SUBMIT_INFO;
@@ -3381,8 +3335,8 @@ namespace sw
                 SW_LOG_WARNING_ID( "Vulkan.CopyQueueObjectsFailed", "Vulkan copy queue pool or timeline semaphores could not be created - texture uploads go to the graphics queue" );
             }
         }
-        return createStagingRing( _uploadRing, desc._stagingRingBytes, desc._stagingSoloMaxBytes, VK_BUFFER_USAGE_TRANSFER_SRC_BIT, "upload" ) &&
-               createStagingRing( _readbackRing, desc._readbackRingBytes, desc._stagingSoloMaxBytes, VK_BUFFER_USAGE_TRANSFER_DST_BIT, "readback" );
+        return createStagingRing( _uploadRing, desc._stagingRingBytes, desc._stagingDedicatedMaxBytes, VK_BUFFER_USAGE_TRANSFER_SRC_BIT, "upload" ) &&
+               createStagingRing( _readbackRing, desc._readbackRingBytes, desc._stagingDedicatedMaxBytes, VK_BUFFER_USAGE_TRANSFER_DST_BIT, "readback" );
     }
 
     void VulkanRHIDevice::destroyCopyQueueObjects()
@@ -3470,7 +3424,7 @@ namespace sw
     RHISubmitResult VulkanRHIDevice::allocateStagingSpan( VulkanStagingRing& ring, uint64 sizeBytes, uint32 usageFlags, const utf8* pCaller, RHIStagingSpan& outSpan )
     {
         return ring.allocate(
-            sizeBytes, _transferSerials, "Vulkan", pCaller, [this]()
+            sizeBytes, _transferSerials, "Vulkan", pCaller, [this]
         { retireFinishedTransfers(); },
             [this, usageFlags]( uint64 soloBytes, VulkanStagingBuffer& outBuffer )
         { return createMappedStagingBuffer( soloBytes, usageFlags, "single transfer", outBuffer ); },
@@ -3480,7 +3434,7 @@ namespace sw
 
     void VulkanRHIDevice::destroyIdleSoloBuffer( VulkanStagingRing& ring )
     {
-        ring.destroyIdleSolo( _transferSerials, [this]( VulkanStagingBuffer& rBuffer )
+        ring.destroyIdleDedicated( _transferSerials, [this]( VulkanStagingBuffer& rBuffer )
         { destroyMappedStagingBuffer( rBuffer ); } );
     }
 
@@ -3488,7 +3442,7 @@ namespace sw
     {
         outJob = VulkanTransferJob{};
         VkResult result{ VK_SUCCESS };
-        if ( _transferJobPool.tryTake( bCopyQueue, outJob ) == false )
+        if ( _transferJobPool.tryAcquire( bCopyQueue, outJob ) == false )
         {
             // 복사 큐 작업은 전송 패밀리 풀의 복사 버퍼와 그래픽스 패밀리 풀의 acquire 버퍼를 함께 든다. 끝은 acquire 타임라인으로 보므로 펜스가 없다.
             const VkCommandPool         copyPool  = bCopyQueue ? _objects._copyCommandPool.get() : _objects._transferCommandPool.get();
@@ -3538,7 +3492,6 @@ namespace sw
         VkResult result = vkEndCommandBuffer( job._commandBuffer );
         if ( result == VK_SUCCESS && job.isCopyQueue() )
             result = vkEndCommandBuffer( job._acquireCommandBuffer );
-        uint64 serial{ 0 };
         if ( result == VK_SUCCESS )
         {
             VkSubmitInfo submitInfo{};
@@ -3580,10 +3533,8 @@ namespace sw
             }
             // 시리얼은 큐에 낸 직후 같은 락 안에서 매긴다 — 락 밖에서 매기면 시리얼 순서가 큐 순서와 어긋나 워터마크가 끝나지 않은 제출을 덮는다(계약 5).
             if ( result == VK_SUCCESS )
-                serial = _transferFenceQueue.enqueue( std::move( job ) ); // 이제 펜스 줄이 작업(펜스)을 든다
+                return _transferFenceQueue.enqueue( std::move( job ) ); // 이제 펜스 줄이 작업(펜스)을 든다
         }
-        if ( serial != 0 )
-            return serial;
         reportQueueResult( static_cast<int32>( result ), pWhere );
         recycleTransferJob( std::move( job ) );
         return 0;
@@ -3621,7 +3572,7 @@ namespace sw
     {
         job._copyValue        = 0;
         const bool bCopyQueue = job.isCopyQueue();
-        _transferJobPool.give( bCopyQueue, std::move( job ) );
+        _transferJobPool.release( bCopyQueue, std::move( job ) );
     }
 
     void VulkanRHIDevice::retireFinishedTransfers()
@@ -3716,7 +3667,7 @@ namespace sw
         // 1) 정적 샘플러 세트 s0..s7 (binding_slots.hlsli 4). set 1 binding SW_VK_SAMPLER_BINDING 의 immutable sampler 배열(0..6)
         //    + binding SW_VK_SHADOW_SAMPLER_BINDING 의 비교 샘플러(7). 서술은 RHIStaticSamplerDesc.h 의 표다.
         {
-            constexpr auto kArrAddress = makeKeyedEnumTable<RHISamplerAddress, VkSamplerAddressMode>( {
+            constexpr auto kArrAddress = EnumArray<RHISamplerAddress, VkSamplerAddressMode>::makeKeyed( {
                 {  RHISamplerAddress::Wrap,          VK_SAMPLER_ADDRESS_MODE_REPEAT},
                 { RHISamplerAddress::Clamp,   VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE},
                 {RHISamplerAddress::Mirror, VK_SAMPLER_ADDRESS_MODE_MIRRORED_REPEAT},
@@ -3752,20 +3703,25 @@ namespace sw
         // 2) set 0 = 슬롯 세트. binding 0..15 = b# (동적 UBO), 16..31 = t# (SSBO), 32..47 = u# (SSBO). b 가 동적이라 링 칸 · 페이지 구간이 바뀌어도
         //    세트를 새로 쓰지 않고 vkCmdBindDescriptorSets 의 동적 오프셋만 바꾼다(Vulkan 1.0 코어, 언리얼 Vulkan RHI 의 동적 UB 와 같은 자리). 모두 partially-bound 라
         //    드로우마다 실제로 쓰인 슬롯만 쓴다(셰이더가 정적으로 참조하는 슬롯은 반드시 걸려 있어야 한다: b0/b1 은 더미로 채운다).
-        //    띠 안에서 슬롯 수(kConstantBufferSlotCount · kSRVSlotCount · kComputeUAVSlotCount)를 넘는 자리는 descriptorCount 0 으로 비운다. 단계당 저장 버퍼 한도는
-        //    선언한 수로 재므로(VUID-VkPipelineLayoutCreateInfo-descriptorType-03018) 장치 고르기의 하한(`VulkanPhysicalDeviceProbe::kMinPerStageStorageBuffers`)과 같은 수만 선언한다.
+        //    띠 안에서 슬롯 수(kConstantBufferSlotCount · kSRVSlotCount)를 넘는 자리와 u 띠에서 버퍼 자리가 아닌 칸(`UAVSlotUtil::isBufferSlot`)은 descriptorCount 0 으로 비운다. 단계당 저장 버퍼 한도는
+        //    선언한 수로 재므로(VUID-VkPipelineLayoutCreateInfo-descriptorType-03018) 장치 고르기의 하한(`VulkanPhysicalDeviceCapabilities::kMinPerStageStorageBuffers`)과 같은 수만 선언한다.
         //    https://docs.vulkan.org/refpages/latest/refpages/source/VkDescriptorSetLayoutBinding.html ("If descriptorCount is zero this binding entry is reserved")
         {
             VkDescriptorSetLayoutBinding arrBinding[vk::kSlotBindingCount]{};
             VkDescriptorBindingFlags     arrFlags[vk::kSlotBindingCount]{};
             for ( uint32 bindingIndex = 0; bindingIndex < vk::kSlotBindingCount; ++bindingIndex )
             {
-                const bool   bUniform                    = bindingIndex < vk::kTShift;
-                const uint32 bandSlot                    = bindingIndex - ( bUniform ? vk::kBShift : ( bindingIndex < vk::kUShift ? vk::kTShift : vk::kUShift ) );
-                const uint32 bandCount                   = bUniform ? shaderslot::kConstantBufferSlotCount : ( bindingIndex < vk::kUShift ? shaderslot::kSRVSlotCount : shaderslot::kComputeUAVSlotCount );
+                const bool bUniform = bindingIndex < vk::kTShift;
+                bool       bUsed{ false };
+                if ( bUniform )
+                    bUsed = bindingIndex - vk::kBShift < shaderslot::kConstantBufferSlotCount;
+                else if ( bindingIndex < vk::kUShift )
+                    bUsed = bindingIndex - vk::kTShift < shaderslot::kSRVSlotCount;
+                else
+                    bUsed = shaderslot::UAVSlotUtil::isBufferSlot( bindingIndex - vk::kUShift );
                 arrBinding[bindingIndex].binding         = bindingIndex;
                 arrBinding[bindingIndex].descriptorType  = bUniform ? VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER_DYNAMIC : VK_DESCRIPTOR_TYPE_STORAGE_BUFFER;
-                arrBinding[bindingIndex].descriptorCount = bandSlot < bandCount ? 1u : 0u;
+                arrBinding[bindingIndex].descriptorCount = bUsed ? 1u : 0u;
                 arrBinding[bindingIndex].stageFlags      = allStages;
                 arrFlags[bindingIndex]                   = VK_DESCRIPTOR_BINDING_PARTIALLY_BOUND_BIT;
             }
@@ -3821,8 +3777,8 @@ namespace sw
             // UPDATE_UNUSED_WHILE_PENDING: 새 번호 등록은 슬롯 세트 셋에 바로 쓴다 — 진행 중 커맨드가 쓰는 세트지만 그 원소는 쓰지 않는다(펜스 뒤에야 다시 나간 번호).
             // PARTIALLY_BOUND 와 함께면 "동적으로 쓰지 않는 원소" 만 바꿀 수 있다(Vulkan 1.2 VkDescriptorBindingFlagBits). 산 번호 다시 쓰기는 링 슬롯의 차례에만 쓴다(R-6).
             // 그 기능이 없는 장치는 깃발을 빼고 세트 쓰기를 링 슬롯의 차례로 미룬다(`_bWriteAllRingSetsNow`).
-            const VkDescriptorBindingFlags kArrayFlags = VK_DESCRIPTOR_BINDING_PARTIALLY_BOUND_BIT | VK_DESCRIPTOR_BINDING_UPDATE_AFTER_BIND_BIT |
-                                                         ( _bWriteAllRingSetsNow == SW_TRUE ? VK_DESCRIPTOR_BINDING_UPDATE_UNUSED_WHILE_PENDING_BIT : 0u );
+            const VkDescriptorBindingFlags              kArrayFlags             = VK_DESCRIPTOR_BINDING_PARTIALLY_BOUND_BIT | VK_DESCRIPTOR_BINDING_UPDATE_AFTER_BIND_BIT |
+                                                                                  ( _bWriteAllRingSetsNow == SW_TRUE ? VK_DESCRIPTOR_BINDING_UPDATE_UNUSED_WHILE_PENDING_BIT : 0u );
             VkDescriptorBindingFlags                    arrFlags[kBindingCount] = { kArrayFlags, 0, 0, kArrayFlags };
             VkDescriptorSetLayoutBindingFlagsCreateInfo bindingFlagsInfo{};
             bindingFlagsInfo.sType         = VK_STRUCTURE_TYPE_DESCRIPTOR_SET_LAYOUT_BINDING_FLAGS_CREATE_INFO;
@@ -4018,7 +3974,7 @@ namespace sw
             return;
 
         // 레이아웃은 샘플 시점에 이미지가 실제로 있을 레이아웃과 같아야 한다. 컬러는 SHADER_READ_ONLY,
-        // 깊이는 prepareTextureForShaderRead 가 옮기는 DEPTH_STENCIL_READ_ONLY (부르는 쪽이 고른다).
+        // 깊이는 transitionTextureToShaderRead 가 옮기는 DEPTH_STENCIL_READ_ONLY (부르는 쪽이 고른다).
         VkDescriptorImageInfo imageInfo{};
         imageInfo.sampler     = _objects._defaultSampler.get();
         imageInfo.imageView   = view;
@@ -4060,7 +4016,7 @@ namespace sw
             return;
         VkDescriptorImageInfo imageInfo{};
         imageInfo.imageView   = view;
-        imageInfo.imageLayout = VK_IMAGE_LAYOUT_GENERAL; // 스토리지 이미지는 GENERAL. prepareTextureForUnorderedAccess 가 맞춘다
+        imageInfo.imageLayout = VK_IMAGE_LAYOUT_GENERAL; // 스토리지 이미지는 GENERAL. transitionTextureToUnorderedAccess 가 맞춘다
 
         VkWriteDescriptorSet write{};
         write.sType           = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET;
@@ -4113,8 +4069,8 @@ namespace sw
     {
         // 세트 하나가 b/t/u 슬롯을 모두 걸 수 있게 잡는다. 종류별로 덜 잡으면 컴퓨트 패스가 많을 때 maxSets 전에 바닥난다.
         VkDescriptorPoolSize arrPoolSize[] = {
-            {VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER_DYNAMIC,                             kSlotSetsPerPool * shaderslot::kConstantBufferSlotCount},
-            {        VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, kSlotSetsPerPool * ( shaderslot::kSRVSlotCount + shaderslot::kComputeUAVSlotCount )},
+            {VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER_DYNAMIC,                                   kSlotSetsPerPool * shaderslot::kConstantBufferSlotCount},
+            {        VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, kSlotSetsPerPool * ( shaderslot::kSRVSlotCount + shaderslot::kComputeBufferUAVSlotCount )},
         };
         VkDescriptorPoolCreateInfo poolInfo{};
         poolInfo.sType         = VK_STRUCTURE_TYPE_DESCRIPTOR_POOL_CREATE_INFO;
@@ -4217,7 +4173,7 @@ namespace sw
             // 확인과 기록이 한 번이다 — 같은 레벨의 두 워커가 같은 이미지를 옮기면 한쪽만 배리어를 쏜다(`RHITrackedSubresourceState`). 일부 밉 · 면이면 서브리소스마다 쏜다(R-10).
             const uint32 mipLevels = pRecord->_mipLevels > 0 ? pRecord->_mipLevels : 1u;
             const uint32 emitted   = pRecord->_layout.transitionTo( request._range, request._targetLayout, [&]( uint32 subresource, uint32 layoutBefore )
-              {
+            {
                 VulkanRHIBarrier::Transition transition{};
                 VkImageMemoryBarrier         barrier{};
                 fillImageLayoutBarrier( pRecord->_image, layoutBefore, request._targetLayout, request._aspect, barrier, transition._sourceStages, transition._destinationStages );
@@ -4295,7 +4251,7 @@ namespace sw
         vkCmdPipelineBarrier( cmd, kCopyToHost._sourceStages, kCopyToHost._destinationStages, 0, 0, nullptr, 1, &hostBarrier, 0, nullptr );
     }
 
-    void VulkanRHIDevice::recordLayoutDetour( VkCommandBuffer cmd, const VulkanTextureRecord& record, uint32 aspect, uint32 detourLayout, bool bLeave )
+    void VulkanRHIDevice::recordTemporaryLayoutTransition( VkCommandBuffer cmd, const VulkanTextureRecord& record, uint32 aspect, uint32 detourLayout, bool bLeave )
     {
         // 앞 · 뒤 쓰임은 서브리소스마다 추적 레이아웃의 쓰임과 들른 레이아웃의 쓰임이다(`VulkanRHIBarrier::kArrImageUse`). 전송 리스트는 큐에서 앞 프레임 뒤 · 다음 프레임 앞이라,
         // 추적 레이아웃이 그 앞 · 뒤 일이 그 이미지를 만지는 단계다(레이아웃 자체를 추적 값에서 출발시키는 것과 같은 가정).
@@ -4389,8 +4345,8 @@ namespace sw
         if ( record._views._imageView.isValid() == false || record._bRenderTarget == SW_FALSE )
             return false;
 
-        // 공용 오프스크린 렌더패스는 계약 포맷(`constant::render::kOffscreenColorFormat`)일 때만 재사용한다. 다른 포맷은 전용 RP 를 만든다.
-        const bool bUseSharedPass = record._format == getOffscreenColorVkFormat();
+        // 공용 오프스크린 렌더패스는 계약 포맷(`constant::render::kOffscreenColorFormat`)의 단일 샘플일 때만 재사용한다. 다른 것은 전용 RP 를 만든다.
+        const bool bUseSharedPass = record._format == getOffscreenColorVkFormat() && record._info._sampleCount == 1;
         if ( bUseSharedPass )
         {
             if ( ensureOffscreenRenderPass() == false )
@@ -4401,6 +4357,7 @@ namespace sw
         {
             // 포맷별 전용 RP. beginRenderPass 가 전이를 먼저 걸어 두므로 COLOR_ATTACHMENT_OPTIMAL 에서 시작한다.
             VulkanRHIRenderPassCache::VulkanRenderPassKey passKey{};
+            passKey._sampleCount = record._info._sampleCount;
             passKey.addColor( record._format, VK_ATTACHMENT_LOAD_OP_CLEAR, VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL, VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL );
             const VkRenderPass renderPass = VulkanRHIRenderPassCache::createFromKey( _device.get(), passKey );
             if ( renderPass == VK_NULL_HANDLE )
@@ -4442,7 +4399,8 @@ namespace sw
     {
         SW_ASSERT( colorCount <= kMaxColorAttachments );
         VulkanRHIRenderPassCache::PipelineKey key{};
-        key._colorCount = colorCount;
+        key._colorCount  = colorCount;
+        key._sampleCount = desc._sampleCount;
         for ( uint32 colorIndex = 0; colorIndex < key._colorCount; ++colorIndex )
         {
             VkFormat colorFormat = VulkanRHIUtil::toVulkanTextureFormat( desc._arrRTVFormat[colorIndex] );
@@ -4463,6 +4421,7 @@ namespace sw
 
         // PSO 호환용. 파이프라인은 이 RP 와 "호환되는" RP 어디에서든 쓰인다(포맷 · 개수 · 샘플 수만 같으면 된다).
         VulkanRHIRenderPassCache::VulkanRenderPassKey passKey{};
+        passKey._sampleCount = key._sampleCount;
         for ( uint32 colorIndex = 0; colorIndex < key._colorCount; ++colorIndex )
         {
             passKey.addColor( key._arrColorFormat[colorIndex], VK_ATTACHMENT_LOAD_OP_CLEAR, VK_IMAGE_LAYOUT_UNDEFINED, VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL );
@@ -4485,7 +4444,7 @@ namespace sw
         }
         // 맞힘 길: 항목은 텍스처를 파괴할 때 떼어 내므로(`destroyCompositeFramebuffersUsing`) 있으면 첨부 뷰가 살아 있다.
         // 호출한 기록 문맥이 첨부 텍스처를 이미 풀어 전이했으므로 여기서 다시 풀지 않는다.
-        if ( _renderPassCache.tryFindComposite( key, outRecord ) )
+        if ( _renderPassCache.tryGetComposite( key, outRecord ) )
             return true;
         VkImageView                               arrFbAttachment[kMaxColorAttachments + 1]{};
         VulkanRHIRenderPassCache::CompositeExtent extent;
@@ -4500,6 +4459,7 @@ namespace sw
             if ( bInvalidColorAttachment )
                 return false;
             arrFbAttachment[colorIndex] = colorView;
+            passKey._sampleCount        = pTextureRecord->_info._sampleCount; // 첨부끼리 같다(공용 입구 `findUnusableTarget`)
             if ( extent.addColor( MathUtil::getMipExtent( pTextureRecord->_width, mip ), MathUtil::getMipExtent( pTextureRecord->_height, mip ) ) == false )
             {
                 SW_LOG_ERROR_ONCE_ID( "Vulkan.CompositeColorSizeMismatch", "Composite framebuffer color attachment %# differs in size from the first (%#x%#)", colorIndex, extent._width,
@@ -4520,6 +4480,7 @@ namespace sw
             if ( bInvalidDepthAttachment )
                 return false;
             arrFbAttachment[attachCount] = depthView;
+            passKey._sampleCount         = pTextureRecord->_info._sampleCount;
             ++attachCount;
             if ( extent.addDepth( MathUtil::getMipExtent( pTextureRecord->_width, key._depthMip ), MathUtil::getMipExtent( pTextureRecord->_height, key._depthMip ) ) == false )
             {

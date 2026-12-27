@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 물(WaterBodyComponent). 반투명 — 블렌드 모드와 MATERIAL_BLEND_TRANSLUCENT 퍼뮤테이션은 머티리얼의 성질이다. 파도는 정점을 옮기므로 MATERIAL_VERTEX_DEFORM 이다(뼈대가 월드 위치 오프셋 훅을 부른다). 반투명 물은 그림자를 드리우지 않는다(MATERIAL_SHADOW_CAST_OFF — 상용 엔진의 물 기본값과 같다). 화면 공간 반사 · 거품 옥타브를 머티리얼 품질로 고른다(MATERIAL_QUALITY_SWITCH). 파도 · 색 · 시간은 컴포넌트가
+     인스턴스에 싣는다. 프로퍼티 이름 · 타입은 water.hlsl 의 SW_MATERIAL 구조체와 같다(정점 셰이더만 읽는다). -->
+<MaterialDef formatVersion="0" name="Water" shaderPath="guid:fe4a9ef9c4587d1fe2a6765b24e3879b" surfaceModel="CustomLit" alphaMode="Blend">
+	<_properties>
+		<item name="_wave0" type="Vector4" defaultValue="0.0 1.0 0.0 0.0" displayName="Wave 0 (Direction, Wavelength, Amplitude, Steepness)" group="Waves"/>
+		<item name="_wave1" type="Vector4" defaultValue="0.0 1.0 0.0 0.0" displayName="Wave 1" group="Waves"/>
+		<item name="_wave2" type="Vector4" defaultValue="0.0 1.0 0.0 0.0" displayName="Wave 2" group="Waves"/>
+		<item name="_wave3" type="Vector4" defaultValue="0.0 1.0 0.0 0.0" displayName="Wave 3" group="Waves"/>
+		<item name="_waterParams" type="Vector4" defaultValue="0.0 4.0 0.35 0.35" displayName="Time, Deep Depth, Foam Width, Ripple" group="Water"/>
+		<item name="_shallowColor" type="Vector4" defaultValue="0.10 0.45 0.45 0.35" displayName="Shallow Color" group="Water"/>
+		<item name="_deepColor" type="Vector4" defaultValue="0.01 0.08 0.16 0.92" displayName="Deep Color" group="Water"/>
+		<item name="_skyColor" type="Vector4" defaultValue="0.55 0.70 0.85 1.0" displayName="Sky Color" group="Water"/>
+		<item name="_waveParams" type="Vector4" defaultValue="9.81 0.0 0.0 0.0" displayName="Wave Gravity, River Speed, Lake Velocity (x, z)" group="Waves"/>
+		<item name="_shore0" type="Vector4" defaultValue="0.0 0.0 0.0 0.0" displayName="Shore Circle 0 (x, z, Radius, Slope)" group="Shore"/>
+		<item name="_shore1" type="Vector4" defaultValue="0.0 0.0 0.0 0.0" displayName="Shore Circle 1" group="Shore"/>
+		<item name="_shore2" type="Vector4" defaultValue="0.0 0.0 0.0 0.0" displayName="Shore Circle 2" group="Shore"/>
+		<item name="_shore3" type="Vector4" defaultValue="0.0 0.0 0.0 0.0" displayName="Shore Circle 3" group="Shore"/>
+	</_properties>
+	<_permutations quality="High" shaderLOD="300" usage="StaticMesh">
+		<_alwaysDefines>
+			<item>MATERIAL_DOMAIN_SURFACE</item>
+			<item>MATERIAL_BLEND_TRANSLUCENT</item>
+			<item>MATERIAL_REFRACTION</item>
+			<item>MATERIAL_VERTEX_DEFORM</item>
+			<item>MATERIAL_SHADOW_CAST_OFF</item>
+			<item>MATERIAL_QUALITY_SWITCH</item>
+		</_alwaysDefines>
+	</_permutations>
+</MaterialDef>

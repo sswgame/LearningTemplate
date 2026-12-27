@@ -136,10 +136,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     uint64 CookReflectionDigest::compute( const TypeRegistry& registry )
     {
         vector<const TypeInfo*> listType; // 기본 인스턴스를 만드는 일이 레지스트리를 다시 찾는다 — 순회 잠금 안에서 하지 않는다

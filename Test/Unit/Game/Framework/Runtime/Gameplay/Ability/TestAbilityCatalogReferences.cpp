@@ -1,5 +1,5 @@
 // AbilityCatalogReferencesTest — 어빌리티 카탈로그의 연결 계약: 어빌리티 → 비용 · 쿨다운 이펙트, 이펙트 → 부여 어빌리티, 세트 → 어빌리티 · 이펙트가 없으면 로드 실패
-// (참조 표 `engine/settings/datacatalogreferences.xml`), 같은 종류 id 겹침은 XML 에서도 코드 추가 API 에서도 거절이다.
+// (참조 표 `engine/settings/data_catalog_references.xml`), 같은 종류 id 겹침은 XML 에서도 코드 추가 API 에서도 거절이다.
 #include "pch.h"
 
 #include "Game/Framework/Runtime/Gameplay/Ability/AbilityCatalog.h"

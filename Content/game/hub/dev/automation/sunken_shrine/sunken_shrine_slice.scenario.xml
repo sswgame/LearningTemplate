@@ -1,0 +1,120 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  가라앉은 사원 미니게임(maps/sunken_shrine)의 두 판 — 이기는 판: 유물고의 개흙게 → 상자의 물결 소리굽쇠 → 물막이에 막힘 → 수문 바퀴 → 물막이 통과 → 수렁 우상. 지는 판: 치지 않고 서서 게에게 쓰러지고(패턴의 집게질), 한 번 더 쓰러진다.
+  플레이어와 같은 입력 맵 액션(Move · Velmora.Use · Velmora.Attack)을 쓴다. 지는 판의 둘째 쓰러짐만 개발 명령(adventure.hurt)이다.
+  자리: 6 m/s 는 프레임마다 0.1 m 라 걸음은 프레임 수로 적는다. 앞뜰(0,0) → 동 90 프레임(x 9, 유물고에 들어서 게이트가 닫힌다) → 동 225(x 31.5) → 동 12(물막이 32.25 앞 32.2 에서 막힌다)
+        → 서 42(x 28) → 북 30(z 3, 바퀴 28,4 곁) → 남 30 → 동 70(x 35, 물막이를 지나 지성소). 게(10.5, ±0.6)는 두 번, 우상(36.3, 0)은 다섯 번(공격 34 - 방어 4 = 30).
+  틈: 게는 2.5 초 잠복하고, 우상은 2 초 일어선 뒤 체력 절반에서 1.5 초 물을 빨아들인다 — 이기는 판의 공격은 그 안에 끝난다.
+  감시 값: Adventure.Region · PlayerX/Z · Health(4분의 1 하트) · Falls · Treasures · Velmora.Phase · Alive · AttackReady · Session.Flag · Session.Money · Quest.Status · Match.Result.
+  실행: App -scenario=dev/game/automation/sunken_shrine/sunken_shrine_slice.scenario.xml -unattended (체인: ctest -R Scenario.game.sunken_shrine)
+-->
+<Scenario name="game.sunken_shrine.sunken_shrine_slice" fixedDelta="0.0166667" timeoutFrames="7200" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+	<Launch variable="gv_firstMinigame" value="sunkenshrine"/>
+	<WaitUntil watch="Adventure.Region" is="forecourt" timeoutFrames="120"/>
+	<Expect watch="Quest.Status" target="sunken_rite" is="Active"/>
+	<Expect watch="Velmora.Phase" is="Explore"/>
+	<Expect watch="Match.Result" is="Ongoing"/>
+	<Expect watch="Adventure.Health" equals="12"/>
+	<Expect watch="Session.Money" equals="0"/>
+	<Expect watch="Adventure.MapAreas" equals="2"/> <!-- 앞뜰을 방문하고 이웃 유물고가 지도에 보인다 -->
+
+	<!-- 유물고: 들어서면 게이트가 닫히고 개흙게 둘이 잠복한다. 잠복하는 동안 두 번 휘둘러 둘 다 쓰러뜨린다 -->
+	<ActionAxis name="Move" x="1" frames="90"/>
+	<WaitUntil watch="Adventure.PlayerX" near="9" tolerance="0.05" timeout="2.5"/>
+	<Expect watch="Adventure.Region" is="reliquary"/>
+	<Expect watch="Velmora.Phase" is="Hall"/>
+	<Expect watch="Velmora.Alive" equals="2"/>
+	<Action name="Velmora.Attack"/>
+	<WaitUntil watch="Velmora.AttackReady" equals="1" timeout="1"/> <!-- 공격 쿨다운이 끝났다 -->
+	<Action name="Velmora.Attack"/>
+	<WaitUntil watch="Velmora.Phase" is="Explore" timeoutFrames="60"/>
+	<ExpectLog id="Velmora.RegionCleared" count="1"/>
+	<ExpectLog id="Velmora.MonsterDefeated" count="2"/>
+	<Expect watch="Session.Money" equals="6"/>
+	<Expect watch="Adventure.Health" equals="12"/> <!-- 잠복이 끝나기 전에 끝냈다 -->
+	<!-- 깬 유물고에서 쓰기를 눌러 상자를 연다 — 물결 소리굽쇠(도구 플래그)와 금 20 -->
+	<Expect watch="Session.Flag" key="sunkenshrine.tool.tide_fork" equals="0"/>
+	<Action name="Velmora.Use"/>
+	<WaitUntil watch="Adventure.Treasures" atLeast="1" timeoutFrames="10"/>
+	<Expect watch="Session.Flag" key="sunkenshrine.tool.tide_fork" equals="1"/>
+	<Expect watch="Session.Money" equals="26"/>
+
+	<!-- 수문실: 물이 찬 동안 물막이는 막는다 — 12 프레임을 밀어도 32.2 에 선다 -->
+	<ActionAxis name="Move" x="1" frames="225"/>
+	<WaitUntil watch="Adventure.PlayerX" near="31.5" tolerance="0.05" timeout="5"/>
+	<Expect watch="Adventure.Region" is="sluice"/>
+	<ActionAxis name="Move" x="1" frames="12"/>
+	<AdvanceSimulation frames="12"/>
+	<Expect watch="Adventure.PlayerX" near="32.2" tolerance="0.04"/>
+	<Expect watch="Session.Flag" key="sunkenshrine.opened.flood_gate" equals="0"/>
+	<!-- 수문 바퀴(28,4) 곁에서 쓰기 — 소리굽쇠가 있어 돌아가고, 회로의 다음 스텝에 물이 빠진다(20 초) -->
+	<ActionAxis name="Move" x="-1" frames="42"/>
+	<WaitUntil watch="Adventure.PlayerX" near="28" tolerance="0.05" timeout="2"/>
+	<ActionAxis name="Move" y="1" frames="30"/>
+	<WaitUntil watch="Adventure.PlayerZ" near="3" tolerance="0.05" timeout="1.5"/>
+	<Expect watch="Session.Flag" key="sunkenshrine.device.drained" equals="0"/>
+	<Action name="Velmora.Use"/>
+	<WaitUntil watch="Session.Flag" key="sunkenshrine.device.drained" atLeast="1" timeoutFrames="60"/>
+	<ExpectLog id="Adventure.DeviceUsed" count="1"/>
+	<ExpectLog id="Adventure.DeviceActivated" count="1"/>
+	<Expect watch="Adventure.Treasures" equals="1"/> <!-- 장치를 쓴 누름은 상자로 넘어가지 않는다 -->
+	<!-- 물이 빠진 사이에 물막이를 지나 지성소로 — 들어서면 게이트가 닫히고 우상이 일어선다 -->
+	<ActionAxis name="Move" y="-1" frames="30"/>
+	<WaitUntil watch="Adventure.PlayerZ" near="0" tolerance="0.05" timeout="1.5"/>
+	<ActionAxis name="Move" x="1" frames="70"/>
+	<WaitUntil watch="Adventure.PlayerX" near="35" tolerance="0.05" timeout="2.5"/>
+	<Expect watch="Session.Flag" key="sunkenshrine.opened.flood_gate" equals="1"/>
+	<Expect watch="Adventure.Region" is="sanctum"/>
+	<WaitUntil watch="Velmora.Phase" is="Boss" timeoutFrames="120"/>
+	<Expect watch="Velmora.Alive" equals="1"/>
+	<!-- 다섯 번(150 / 30). 셋째에 체력이 절반 아래가 되어 패턴이 다음 단계(물 빨아들이기)로 넘어간다 -->
+	<Action name="Velmora.Attack"/>
+	<WaitUntil watch="Velmora.AttackReady" equals="1" timeout="1"/>
+	<Action name="Velmora.Attack"/>
+	<WaitUntil watch="Velmora.AttackReady" equals="1" timeout="1"/>
+	<Action name="Velmora.Attack"/>
+	<WaitUntil watch="Velmora.AttackReady" equals="1" timeout="1"/>
+	<Action name="Velmora.Attack"/>
+	<WaitUntil watch="Velmora.AttackReady" equals="1" timeout="1"/>
+	<Action name="Velmora.Attack"/>
+	<!-- 지성소가 깨지면 목표 디렉터가 판을 이긴 것으로 끝낸다. 보상: 게 6 + 상자 20 + 우상 10 + 퀘스트 40 -->
+	<WaitUntil watch="Match.Result" is="Win" timeoutFrames="60"/>
+	<ExpectLog id="ActionCombatRoom.PatternPhase" count="1"/>
+	<ExpectLog id="Velmora.RegionCleared" count="2"/>
+	<Expect watch="Quest.Status" target="sunken_rite" is="Completed"/>
+	<Expect watch="Session.Money" equals="76"/>
+	<Expect watch="Adventure.Falls" equals="0"/>
+	<WaitUntil watch="Minigame.Active" is="none" timeoutFrames="600"/>
+	<WaitUntil watch="Minigame.LastResult" is="win" timeoutWall="60"/>
+	<WaitUntil watch="Scene.Transitioning" equals="0" timeoutWall="60"/>
+	<Expect watch="Scene.ActivePath" isAsset="guid:57d6125ff94a46bfb947271e54e65b52"/>
+
+	<!-- 지는 판: 다시 들어가면 새 판이다. 유물고에서 치지 않고 서면 잠복이 끝난 게가 다가와 집게질 두 번(6 + 6)에 쓰러뜨린다 — 앞뜰에서 일어서고 판은 이어진다 -->
+	<DevCommand line="minigame.enter sunkenshrine"/>
+	<WaitUntil watch="Minigame.Active" is="sunkenshrine" timeoutWall="60"/>
+	<WaitUntil watch="Adventure.Region" is="forecourt" timeoutWall="60"/>
+	<Expect watch="Match.Result" is="Ongoing"/>
+	<Expect watch="Adventure.Falls" equals="0"/>
+	<Expect watch="Session.Flag" key="sunkenshrine.cleared.sanctum" equals="0"/>
+	<ActionAxis name="Move" x="1" frames="90"/>
+	<WaitUntil watch="Adventure.PlayerX" near="9" tolerance="0.05" timeout="2.5"/>
+	<Expect watch="Velmora.Phase" is="Hall"/>
+	<WaitUntil watch="Adventure.Health" atMost="6" timeout="6"/> <!-- 첫 집게질 -->
+	<WaitUntil watch="Adventure.Falls" equals="1" timeout="4"/>
+	<ExpectLog id="Adventure.Fell" count="1"/>
+	<WaitUntil watch="Adventure.Region" is="forecourt" timeoutFrames="30"/>
+	<Expect watch="Velmora.Phase" is="Explore"/>
+	<Expect watch="Session.Flag" key="sunkenshrine.falls" equals="1"/>
+	<Expect watch="Match.Result" is="Ongoing"/>
+	<Expect watch="Adventure.Health" atLeast="4"/> <!-- 일어선 몸은 체력이 있다 -->
+	<!-- 두 번째로 쓰러지면 진다 -->
+	<DevCommand line="adventure.hurt Shrine 100"/>
+	<WaitUntil watch="Match.Result" is="Lose" timeoutFrames="30"/>
+	<Expect watch="Session.Flag" key="sunkenshrine.falls" equals="2"/>
+	<WaitUntil watch="Minigame.Active" is="none" timeoutFrames="600"/>
+	<WaitUntil watch="Minigame.LastResult" is="lose" timeoutWall="60"/>
+	<WaitUntil watch="Scene.Transitioning" equals="0" timeoutWall="60"/>
+	<Expect watch="Scene.ActivePath" isAsset="guid:57d6125ff94a46bfb947271e54e65b52"/>
+	<Expect watch="Minigame.LeakCount" equals="0"/>
+	<Pass/>
+</Scenario>

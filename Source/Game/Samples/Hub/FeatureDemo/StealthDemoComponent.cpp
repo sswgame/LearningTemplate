@@ -13,6 +13,7 @@
 #include "Engine/World/Object/GameObject/Registry/ComponentRegistry.h"
 
 #include "Game/Framework/Runtime/Character/Combat/TargetFilter.h"
+#include "Game/Framework/Runtime/Gameplay/Dispatch/DispatchComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Law/HoldingCellComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Law/LawPursuitComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Law/LawWitnessComponent.h"
@@ -23,7 +24,7 @@ namespace sw
     {
         struct StealthDemoComponentInternal
         {
-            static constexpr FormatDesc kStateFormat{ "FDST", 1 };
+            static constexpr StateFormatDesc kStateFormat{ "FDST" };
 
             static HoldingCellComponent* findCell( GameObjectManager* pManager, const hashed_string& cellName )
             {
@@ -101,6 +102,9 @@ namespace sw
         {
             pPost->update( *pManager, lawmanCount, pScene->getWorldPosition(), bSeen );
         }
+        DispatchComponent* const pDispatch = pManager->getComponentRegistry().findUniqueActive<DispatchComponent>(); // 출동을 두지 않은 씬은 초소만 쓴다
+        if ( pDispatch != nullptr )
+            pDispatch->updatePursuit( pPursuit, pScene->getWorldPosition(), bSeen );
     }
 
     void StealthDemoComponent::advanceEscort( GameSeconds frameTime )
@@ -110,7 +114,7 @@ namespace sw
         GameObject*           pPlayer = findPlayer();
         HoldingCellComponent* pCell   = StealthDemoComponentInternal::findCell( findMutableManager(), _escortCell );
         const bool            bGone   = pPlayer == nullptr || pCell == nullptr;
-        if ( bGone || _pCustody->findStage( pPlayer->getObjectID() ) != CustodyStage::Arrested )
+        if ( bGone || _pCustody->findStage( pPlayer->getObjectID() ) != CustodyPhase::Arrested )
         {
             _escortCell = hashed_string{};
             return;
@@ -161,7 +165,7 @@ namespace sw
 
     bool StealthDemoComponent::escort( const hashed_string& cellName )
     {
-        const bool bArrested = _pCustody != nullptr && _pCustody->findStage( findPlayerID() ) == CustodyStage::Arrested;
+        const bool bArrested = _pCustody != nullptr && _pCustody->findStage( findPlayerID() ) == CustodyPhase::Arrested;
         if ( bArrested == false || StealthDemoComponentInternal::findCell( findMutableManager(), cellName ) == nullptr )
             return false;
         _escortCell = cellName;
@@ -195,10 +199,10 @@ namespace sw
         if ( _pCustody == nullptr )
             return;
         const uint64 playerID = findPlayerID();
-        if ( _pCustody->findStage( playerID ) != CustodyStage::Jailed )
+        if ( _pCustody->findStage( playerID ) != CustodyPhase::Jailed )
             return;
         _pCustody->serveDays( playerID, days );
-        if ( _pCustody->findStage( playerID ) == CustodyStage::Free )
+        if ( _pCustody->findStage( playerID ) == CustodyPhase::Free )
             leaveCell( cellName, true );
         refreshRecord();
     }
@@ -233,13 +237,13 @@ namespace sw
         _money                = static_cast<int32>( _wallet.getBalance( _pLawCatalog->getCurrency() ) );
         switch ( _pCustody->findStage( playerID ) )
         {
-            case CustodyStage::Free:
+            case CustodyPhase::Free:
                 _custodyName = hashed_string{ "Free" };
                 break;
-            case CustodyStage::Arrested:
+            case CustodyPhase::Arrested:
                 _custodyName = hashed_string{ "Arrested" };
                 break;
-            case CustodyStage::Jailed:
+            case CustodyPhase::Jailed:
                 _custodyName = hashed_string{ "Jailed" };
                 break;
         }

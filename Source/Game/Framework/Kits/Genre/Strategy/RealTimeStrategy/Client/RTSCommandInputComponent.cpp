@@ -18,7 +18,7 @@
 #include "Game/Framework/Kits/Genre/Strategy/RealTimeStrategy/Component/SkirmishGameModeComponent.h"
 #include "Game/Framework/Kits/Genre/Strategy/RealTimeStrategy/RTSCommand.h"
 #include "Game/Framework/Runtime/Base/GameMode/GameSound.h"
-#include "Game/Framework/Runtime/Base/Save/StatefulComponentRegistrar.h"
+#include "Game/Framework/Runtime/Base/Save/StatefulComponentAutoRegister.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Character/Camera/CameraDirectorComponent.h"
 
@@ -31,7 +31,7 @@ namespace sw
     namespace
     {
         /** @brief 고른 유닛 · 부대를 모든 게임의 상태 스냅샷에 올립니다. */
-        const StatefulComponentRegistrar<RTSCommandInputComponent> s_rTSCommandInputComponentStateRegistration{ "RTSCommandInputComponent" };
+        const StatefulComponentAutoRegister<RTSCommandInputComponent> s_rTSCommandInputComponentStateRegistration{ "RTSCommandInputComponent" };
 
         struct RTSCommandInputComponentInternal
         {
@@ -43,10 +43,7 @@ namespace sw
                                                                                                    : "refused"; }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     RTSCommandInputComponent::RTSCommandInputComponent( GameObject& owner )
         : GameModeViewComponent( owner, GameModeViewBinding::of<&RTSCommandInputComponent::updateInput, &RTSCommandInputComponent::submitInput>() )
         , _dragStart{}
@@ -85,6 +82,30 @@ namespace sw
         return count;
     }
 
+    optional<float32> RTSCommandInputComponent::findFormationSpread() const
+    {
+        const SkirmishGameModeComponent* const pDirector = findGameMode();
+        if ( pDirector == nullptr )
+            return nullopt;
+        vector<float3> listTarget;
+        for ( const RTSUnitID unitID : _selection.getSelected() )
+        {
+            const RTSUnit* const  pUnit  = pDirector->getWorld().findUnit( unitID );
+            const RTSOrder* const pOrder = pUnit != nullptr ? pUnit->findOrder() : nullptr;
+            if ( pOrder != nullptr )
+                listTarget.push_back( pOrder->_target );
+        }
+        float32 spread = 0.0f;
+        for ( const float3& left : listTarget )
+        {
+            for ( const float3& right : listTarget )
+            {
+                spread = MathUtil::max( spread, float3::getHorizontalDistance( left, right ) );
+            }
+        }
+        return spread;
+    }
+
     optional<int32> RTSCommandInputComponent::countPrimaryQueue() const
     {
         const SkirmishGameModeComponent* const pDirector = findGameMode();
@@ -110,7 +131,7 @@ namespace sw
         _bAttackMovePending = SW_FALSE;
     }
 
-    bool RTSCommandInputComponent::findDragBox( float3& outCenter, float3& outScale ) const
+    bool RTSCommandInputComponent::tryGetDragBox( float3& outCenter, float3& outScale ) const
     {
         if ( _bDragging == SW_FALSE || _bDragPointValid == SW_FALSE )
             return false;
@@ -223,10 +244,10 @@ namespace sw
                                                              &_playerPanAction, &_spectatorPanAction, &_patrolAction, &_stanceAction, &_formationAction,
                                                              &_unloadAction, &_gateAction, &_tradeAction, &_replayAction },
                                                            kOwner ) &&
-                 bValid;
-        bValid = inputMap.hasAllActions( _listGroupAction, static_cast<size_t>( RTSSelection::kGroupCount ), kOwner ) && bValid;
-        bValid = inputMap.hasAllActions( _listTrainAction, _listTrainAction.size(), kOwner ) && bValid;
-        bValid = inputMap.hasAllActions( _listBuildAction, _listBuildAction.size(), kOwner ) && bValid;
+                                   bValid;
+        bValid                   = inputMap.hasAllActions( _listGroupAction, static_cast<size_t>( RTSSelection::kGroupCount ), kOwner ) && bValid;
+        bValid                   = inputMap.hasAllActions( _listTrainAction, _listTrainAction.size(), kOwner ) && bValid;
+        bValid                   = inputMap.hasAllActions( _listBuildAction, _listBuildAction.size(), kOwner ) && bValid;
         return bValid;
     }
 
@@ -234,7 +255,7 @@ namespace sw
     {
         const RTSSimulation& world = director.getWorld();
         float3               point{};
-        const bool           bPointValid = findGroundPoint( manager, director, inputMap, point );
+        const bool           bPointValid = tryGetGroundPoint( manager, director, inputMap, point );
         const bool           bShift      = inputMap.isActionDown( _addToSelectionAction );
         const bool           bControl    = inputMap.isActionDown( _groupModifierAction );
         updateDrag( director, inputMap, point, bPointValid );
@@ -299,7 +320,7 @@ namespace sw
                 RTSCommand command;
                 command._kind     = RTSCommandKind::Trade;
                 command._listUnit = _selection.getSelected();
-                if ( director.getWorld().tryFindTradeOffer( director.getLocalPlayer(), command._defID, command._boughtResource ) )
+                if ( director.getWorld().tryGetTradeOffer( director.getLocalPlayer(), command._defID, command._boughtResource ) )
                 {
                     const hashed_string sold   = command._defID;
                     const hashed_string bought = command._boughtResource;
@@ -489,7 +510,7 @@ namespace sw
             return;
         }
         int2 cell{ GridTopology::floorToCoordinate( point._x ) - pDef->_footprint / 2, GridTopology::floorToCoordinate( point._z ) - pDef->_footprint / 2 };
-        if ( pDef->_bExtractor != SW_FALSE && world.findBuildSite( pDef->_id, point, 0, RTSCommandInputComponentInternal::kGeyserSearchRadius, cell ) == false )
+        if ( pDef->_bExtractor != SW_FALSE && world.tryGetBuildSite( pDef->_id, point, 0, RTSCommandInputComponentInternal::kGeyserSearchRadius, cell ) == false )
         {
             SW_LOG_INFO_ID( "RTSCommandInput.NoFreeGeyserNear", "[Skirmish] no free geyser near the cursor for %#", pDef->_name.c_str() );
             return;
@@ -533,11 +554,11 @@ namespace sw
         SW_LOG_INFO_ID( "RTSCommandInput.CancelTrain", "[Skirmish] cancel the last training at %#: %#", pPrimary->_pDef->_name.c_str(), RTSCommandInputComponentInternal::describeSubmit( count ) );
     }
 
-    bool RTSCommandInputComponent::findGroundPoint( GameObjectManager& manager, const SkirmishGameModeComponent& director, const GameModeInput& inputMap, float3& outPoint ) const
+    bool RTSCommandInputComponent::tryGetGroundPoint( GameObjectManager& manager, const SkirmishGameModeComponent& director, const GameModeInput& inputMap, float3& outPoint ) const
     {
         // 카메라 디렉터가 이 프레임의 PostPhysics 틱 뒤에 낸 포즈로 포인터 아래 땅을 찾는다.
         const CameraDirectorComponent* const pRig = findCameraRig( manager );
-        if ( inputMap.tryFindCursorPoint( pRig, outPoint ) == false ) // RTS 월드는 절대 자리다
+        if ( inputMap.tryGetCursorPoint( pRig, outPoint ) == false ) // RTS 월드는 절대 자리다
             return false;
         const NavGrid& grid = director.getWorld().getGrid();
         return 0.0f <= outPoint._x && outPoint._x < static_cast<float32>( grid.getWidth() ) && 0.0f <= outPoint._z && outPoint._z < static_cast<float32>( grid.getHeight() );
@@ -639,10 +660,7 @@ namespace sw
             }
         }
     }
-} // namespace sw
 
-namespace sw
-{
     namespace
     {
         struct RTSSelectionInternal
@@ -666,7 +684,7 @@ namespace sw
                 // 선택과 부대는 유닛마다 한 번이다(`addUnit`). 꾸민 바이트의 긴 목록이 제곱 시간을 쓰지 않게 정렬해 본다.
                 vector<RTSUnitID> listSorted = listRead;
                 VectorUtil::sort( listSorted );
-                if ( io.check( std::adjacent_find( listSorted.begin(), listSorted.end() ) == listSorted.end() ) )
+                if ( io.validate( std::adjacent_find( listSorted.begin(), listSorted.end() ) == listSorted.end() ) )
                     listUnit = std::move( listRead );
             }
 
@@ -677,14 +695,11 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     void RTSSelection::serializeState( StateIO& io )
     {
         RTSSelectionInternal::serializeList( io, _listSelected );
-        io.check( _maxCount <= 0 || static_cast<int32>( _listSelected.size() ) <= _maxCount );
+        io.validate( _maxCount <= 0 || static_cast<int32>( _listSelected.size() ) <= _maxCount );
         for ( vector<RTSUnitID>& listGroup : _arrGroup )
         {
             RTSSelectionInternal::serializeList( io, listGroup );

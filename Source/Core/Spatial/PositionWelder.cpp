@@ -45,10 +45,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     PositionWelder::PositionWelder( float32 tolerance )
         : _tolerance{ tolerance }
         , _listPoint{}

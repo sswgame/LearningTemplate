@@ -30,14 +30,14 @@ namespace sw
         (void)report( kFailed );
     }
 
-    bool SplashStartupHandshake::waitUntilReported( const Duration timeout, bool& outReady )
+    bool SplashStartupHandshake::waitUntilReported( const Duration timeout, bool& outbReady )
     {
         UniqueLock<mutex> lock{ _mutex };
-        const bool        bReported = _condition.wait_for( lock, timeout.toChrono(), [this]() SW_REQUIRES_LOCK( _mutex )
-               { return _state != kPending; } );
+        const bool        bReported = _condition.wait_for( lock, timeout, [this]() SW_REQUIRES_LOCK( _mutex )
+        { return _state != kPending; } );
         if ( bReported == false )
             _state = kFailed; // 뒤늦은 `markReady` 는 false 를 받는다
-        outReady = _state == kReady;
+        outbReady = _state == kReady;
         return bReported;
     }
 } // namespace sw

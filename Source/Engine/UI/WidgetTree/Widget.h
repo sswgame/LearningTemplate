@@ -38,13 +38,11 @@ namespace sw
 
     class CanvasPainter;
     class PanelWidget;
+    class PropertyName;
     class UIOwnStyle;
     class UISubsystem;
     class WidgetTree;
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class Widget
      * @brief 런타임 UI 의 노드 하나입니다(언리얼의 SWidget/UWidget, 유니티의 VisualElement, Godot 의 Control 에 해당).
@@ -105,6 +103,8 @@ namespace sw
         /** @brief 부모가 이 위젯을 배치하는 규칙입니다. 바뀌면 kLayout 입니다. */
         void                    setLayoutSlot( const WidgetLayoutSlot& slot );
         const WidgetLayoutSlot& getLayoutSlot() const { return _slot; }
+        /** @brief 슬롯 칸의 속성 이름입니다(슬롯을 글로 고치는 UI 미리보기 편집). */
+        static const PropertyName& getLayoutSlotPropertyName();
         /**
          * @brief 흐름 방향입니다(UMG `FlowDirectionPreference`, Godot `layout_direction`). 비어 있으면 부모(루트면 문화권)를 따릅니다. 바뀌면 kArrange 이며, 자기와 자손의 위치를 다시 배치합니다(크기는 그대로).
          * @details 숫자 입력 필드나 시계처럼 문화권과 상관없이 왼쪽에서 오른쪽이어야 하는 위젯은 `LeftToRight` 로 정한다.
@@ -289,6 +289,8 @@ namespace sw
          * @brief 자기 그림을 칠합니다(그리기, `UIPaintContext`). 자식은 트리가 칠합니다. 기본은 아무것도 칠하지 않습니다.
          * @details 그리기 도구의 변환은 이 위젯의 기하다. 로컬 (0, 0) 부터 크기(`getGeometry()._size`, UI 단위)까지 칠한다. 결과는 위젯의 그리기 캐시에 남으며,
          *          그리기 더티(`kPaint`, `kStyle`, 조상의 `kTransform`)가 없으면 다시 부르지 않는다.
+         *          위젯 여럿의 `paint` · `paintOverChildren` 이 워커에서 함께 돈다(`UIPaintContext`). 읽기만 하고 자기 캐시 밖에 쓰지 않는다. 글리프는 병렬 칠하기
+         *          앞에서 만들어 두므로(`TextWidget::prepareGlyphs`) 글자는 `TextWidget` 을 자식으로 두어 그린다.
          */
         virtual void paint( CanvasPainter& painter, const UIPaintContext& context ) const;
         /** @brief 자식 위에 칠합니다(스크롤 막대, 패널 테두리). 자르기 영역 밖에 그립니다. 기본은 아무것도 칠하지 않습니다. */
@@ -313,7 +315,7 @@ namespace sw
          * @brief 사용자 입력이 필드 @p propertyName 의 값을 바꿨음을 화면에 알립니다. 양방향 바인딩이 소스(뷰모델, 설정)에 값을 되씁니다.
          * @details 슬라이더, 체크, 콤보, 텍스트 입력 필드가 사용자 입력 경로에서 부른다(코드가 세터로 바꾼 값은 알리지 않는다). 화면 밖 트리면 아무것도 하지 않는다.
          */
-        void notifyValueEdited( const hashed_string& propertyName );
+        void notifyValueEdited( const PropertyName& propertyName );
 
     private:
         friend class PanelWidget;
@@ -323,6 +325,9 @@ namespace sw
         friend class UIPointerState;
         friend class UIStylePass;
         friend struct UIStyleTransitionState;
+
+        /** @brief 칸마다 할 무효화 표입니다. 비공개 칸 이름을 `SW_PROPERTY_NAME_TEXT` 로 적어야 해 클래스의 멤버이고 `.cpp` 에서 정의합니다. */
+        struct BoundProperty;
 
         /**
          * @brief 이 위젯과 자손을 @p pTree 에 붙입니다. 번호를 이름에 연결하고 밀려 있던 무효화를 트리에 넘깁니다. @p depth 는 이 위젯의 깊이(루트가 1)다.

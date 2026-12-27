@@ -1,6 +1,7 @@
 #include "pch.h"
 
 #include "Core/Container/unordered_map.h"
+#include "Core/Math/AABB.h"
 
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
@@ -329,7 +330,7 @@ namespace
         return true;
     }
 
-    /** @brief 메시 등장 램프 하나를 받은 경과만큼 나아가는 대기자입니다(`MeshComponent::advanceAppearance` 의 램프 걸음). */
+    /** @brief 메시 등장 램프 하나를 받은 경과만큼 나아가는 대기자입니다(`MeshComponent::advanceFade` 의 램프 걸음). */
     struct RampProbe
     {
         float32 _appearance{ 0.0f };
@@ -339,7 +340,7 @@ namespace
     bool stepRamp( Component& component, GameSeconds deltaTime )
     {
         RampProbe& probe = reinterpret_cast<RampProbe&>( component );
-        return MeshComponent::stepAppearanceRamp( probe._appearance, probe._rate, deltaTime.count() );
+        return MeshComponent::stepFadeRamp( probe._appearance, probe._rate, deltaTime.count() );
     }
 } // namespace
 
@@ -417,6 +418,33 @@ SW_TEST_CASE( PrimitiveRegistryTest, NewRegistryNeverRepeatsAnOldGeneration )
     SW_EXPECT_FALSE( newRegistry.collectMeshChanges( laterRegistry.getMeshChangeGeneration(), listSlot ) );
     SW_EXPECT_TRUE( newRegistry.collectMeshChanges( newRegistry.getMeshChangeGeneration(), listSlot ) );
     SW_EXPECT_TRUE( listSlot.empty() );
+}
+
+/** @brief [PrimitiveRegistryTest] 씬의 보이는 메시 상자(`MeshComponent::tryComputeVisibleBounds`)는 보이는 메시를 모두 덮고, 감춘 메시와 메시를 받지 못한 컴포넌트는 세지 않습니다. */
+SW_TEST_CASE( PrimitiveRegistryTest, VisibleBoundsCoverShownMeshes )
+{
+    GameObjectManager manager;
+    AABB              bounds;
+    SW_EXPECT_FALSE( MeshComponent::tryComputeVisibleBounds( manager, bounds ) );
+    const auto spawnCube = [&manager]( float32 x ) -> MeshComponent*
+    {
+        GameObject*    pObject = manager.createGameObject( hashed_string( "Part" ) );
+        MeshComponent* pMesh   = pObject != nullptr ? pObject->addComponent<MeshComponent>() : nullptr;
+        if ( pMesh != nullptr )
+        {
+            pMesh->setMeshID( "Cube" );
+            pMesh->setLocalPosition( float3{ x, 0.0f, 0.0f } );
+        }
+        return pMesh;
+    };
+    SW_REQUIRE_NOT_NULL( spawnCube( -2.0f ) );
+    SW_REQUIRE_NOT_NULL( spawnCube( 4.0f ) );
+    MeshComponent* pHidden = spawnCube( 50.0f );
+    SW_REQUIRE_NOT_NULL( pHidden );
+    pHidden->setVisible( false );
+    SW_REQUIRE_TRUE( MeshComponent::tryComputeVisibleBounds( manager, bounds ) );
+    SW_EXPECT_NEAR( bounds.getCenter()._x, 1.0f, 0.001f );
+    SW_EXPECT_NEAR( bounds.getExtents()._x, 3.5f, 0.001f );
 }
 
 SW_TEST_FILE_END()

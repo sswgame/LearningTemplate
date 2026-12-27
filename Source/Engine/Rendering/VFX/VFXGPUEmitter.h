@@ -34,9 +34,13 @@ namespace sw
         /** @brief 앞으로 태어나는 입자를 시뮬레이션 공간으로 옮기는 행렬입니다(`VFXCPUSimulation::setEmitterTransform` 과 같은 뜻). 다음 요청부터 실립니다. */
         void setEmitterTransform( const float4x4& emitterToSimulation ) { _emitterToSimulation = emitterToSimulation; }
         /** @brief 다음 요청부터 실을 바람 · 힘장(월드)입니다. */
-        void setForceEnvironment( VFXForceEnvironment environment ) { _environment = std::move( environment ); }
+        void setForceEnvironment( const VFXForceEnvironment& environment ) { _environment = environment; }
         /** @brief 처음부터 다시 시작합니다. 새 재생 토큰을 만들어 렌더 스레드가 GPU 상태를 새로 만든다. */
         void restart();
+        /** @brief 되감을 시간만큼 단계 수를 줄입니다. 재생 토큰은 그대로이고, 렌더 스레드는 단계 수가 줄면 GPU 상태를 지우고 그 단계까지 다시 돕니다. */
+        void rewind( Duration rewound );
+        /** @brief 처음부터 지난 단계 수입니다. */
+        uint64 getStepCount() const { return _stepCount; }
 
         /** @brief 방출이 끝나고 모든 입자의 수명이 지났으면 true 입니다(일정에서 구한 상한 — 클래스 설명). */
         bool isFinished() const;

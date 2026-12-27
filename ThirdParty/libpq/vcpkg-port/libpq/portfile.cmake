@@ -2,20 +2,21 @@ vcpkg_download_distfile(ARCHIVE
     URLS "https://ftp.postgresql.org/pub/source/v${VERSION}/postgresql-${VERSION}.tar.bz2"
          "https://www.mirrorservice.org/sites/ftp.postgresql.org/source/v${VERSION}/postgresql-${VERSION}.tar.bz2"
     FILENAME "postgresql-${VERSION}.tar.bz2"
-    SHA512 1a7606b5b2460a4fc817d491e1e03262df17ece6869fa3d2b80647baffcfb790fbcfa019c3b10fab9f9a14218651b6a358864e40a5d8c5ddc796db2d6e5b469c
+    SHA512 6327dfd7940a6ba3c9954358fbd1547ca3162b45b3040a5b0b6f4aa0e9e3212f3e7700f5aa31eeadee57e51ed57f2ebb68ae06b71331c0dd3d784130055fc94b
 )
 
 vcpkg_extract_source_archive(
     SOURCE_PATH
     ARCHIVE "${ARCHIVE}"
     PATCHES
-        library-linkage.diff
+        library-linkage.diff # 정적 트리플릿 몫: 오류 줄 삭제, libpq · ecpg 의 정적 타깃 연결, libpgcommon.a 가 인코딩 함수를 원래 이름으로 내보내기
         libpq-and-client-tools.diff
         libintl.diff
         zic.diff
         windows/macro-def.patch
-        windows/spin_delay.patch
         windows/getopt.patch
+        windows/pthread-symbols.patch
+        windows/postgresql-14.0-use-mingw-setjmp-on-ucrt.patch
 )
 
 file(GLOB _py3_include_path "${CURRENT_HOST_INSTALLED_DIR}/include/python3*")
@@ -76,6 +77,10 @@ if(VCPKG_TARGET_IS_WINDOWS)
 endif()
 # --- 오버레이 끝 ------------------------------------------------------------------------------------------------------
 
+# SW 오버레이: libpq 는 pg_service.conf 를 찾을 폴더로 설치 경로(이 PC 의 vcpkg 폴더)를 적는다. 배포 실행 파일에 빌드 기계의 경로가 남지 않게 리눅스 배포판과 같은 자리로 둔다
+# (연결 글에 service 를 적었을 때만 읽고, 환경 변수 PGSYSCONFDIR 이 앞선다).
+vcpkg_replace_string("${SOURCE_PATH}/src/include/meson.build" "set_quoted('SYSCONFDIR', dir_prefix / dir_sysconf)" "set_quoted('SYSCONFDIR', '/etc/postgresql')")
+
 vcpkg_find_acquire_program(BISON)
 vcpkg_find_acquire_program(FLEX)
 vcpkg_find_acquire_program(PERL)
@@ -119,6 +124,21 @@ vcpkg_configure_meson(
 )
 vcpkg_install_meson()
 vcpkg_fixup_pkgconfig()
+
+if(NOT VCPKG_TARGET_IS_WINDOWS AND VCPKG_LIBRARY_LINKAGE STREQUAL "static")
+    file(GLOB pc_files "${CURRENT_PACKAGES_DIR}/lib/pkgconfig/libpq.pc" "${CURRENT_PACKAGES_DIR}/debug/lib/pkgconfig/libpq.pc")
+    foreach(file IN LISTS pc_files)
+        vcpkg_replace_string("${file}" " -lm([ \n])" "\\1" REGEX IGNORE_UNCHANGED)
+        vcpkg_replace_string("${file}" "(Libs:[^\n]*)" "\\1 -lm" REGEX)
+    endforeach()
+endif()
+
+if(VCPKG_TARGET_IS_WINDOWS AND VCPKG_LIBRARY_LINKAGE STREQUAL "static")
+    file(GLOB pc_files "${CURRENT_PACKAGES_DIR}/lib/pkgconfig/libpq.pc" "${CURRENT_PACKAGES_DIR}/debug/lib/pkgconfig/libpq.pc")
+    foreach(file IN LISTS pc_files)
+        vcpkg_replace_string("${file}" " -lsecur32" " -lsecur32 -ladvapi32 -lshell32")
+    endforeach()
+endif()
 
 if(VCPKG_TARGET_IS_WINDOWS AND NOT VCPKG_TARGET_IS_MINGW AND VCPKG_LIBRARY_LINKAGE STREQUAL "dynamic")
     file(GLOB pc_files "${CURRENT_PACKAGES_DIR}/lib/pkgconfig/*.pc" "${CURRENT_PACKAGES_DIR}/debug/lib/pkgconfig/*.pc")

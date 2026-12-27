@@ -1,8 +1,7 @@
 {
     "_name": "Game_EditorPlugin_CameraPresets",
-    "_version": "1.0.0",
     "_kind": "EditorExtension",
-    "_description": "카메라 프리셋(.cameras.xml) 미리보기 확장 — 프리셋을 골라 미리보기 씬 대상에서 본 시점(Fixed · Follow · Orbit · Dolly …)을 자유 카메라로 본다(보기 전용)",
+    "_description": "카메라 프리셋(.cameras.xml) 미리보기 · 시점 편집 확장 — 프리셋을 골라 미리보기 씬 대상에서 본 시점(Fixed · Follow · Orbit · Dolly …)을 자유 카메라로 보고 거리 · 피벗 높이 · 피치 · 요를 고친다",
     "_listDependency": [
         {
             "_name": "EditorModule"
@@ -16,6 +15,5 @@
     ],
     "_listTarget": [
         "Client"
-    ],
-    "_bEnabledByDefault": true
+    ]
 }

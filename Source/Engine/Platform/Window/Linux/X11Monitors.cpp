@@ -152,10 +152,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     X11Monitors::X11Monitors()
         : _pDisplay{ nullptr }
         , _root{ 0 }

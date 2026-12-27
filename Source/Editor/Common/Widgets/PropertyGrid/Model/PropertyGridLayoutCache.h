@@ -33,10 +33,7 @@ namespace sw::editor
         string                  _unitFormat{};               ///< `_pUnitFormatBase` 에 단위를 붙인 printf 서식(`PropertyGridLayout::appendUnitSuffix`)
         const utf8*             _pUnitFormatBase{ nullptr }; ///< `_unitFormat` 을 지은 숫자 서식. 위젯 타입마다 하나라 처음 그릴 때 한 번 정해진다
     };
-} // namespace sw::editor
 
-namespace sw::editor
-{
     /**
      * @class PropertyGridLayoutCache
      * @brief 그리드 하나가 드는 배치 · 표시 캐시입니다. 레지스트리 세대가 바뀌면 모두 버립니다.

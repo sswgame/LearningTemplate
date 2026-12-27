@@ -6,6 +6,7 @@
 
 #include "Engine/World/Object/GameObject/GameObject.h"
 
+#include "Game/Framework/Runtime/Gameplay/GameState/GameStateComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/GoodsDisplayComponent.h"
 
 namespace sw
@@ -41,6 +42,13 @@ namespace sw
 
     void SocialResponseComponent::respond( SocialVerb verb )
     {
+        if ( verb == SocialVerb::Greet && hasMemory() )
+        {
+            showReaction(); // 기억하는 동안의 인사는 통하지 않는다
+            return;
+        }
+        if ( verb == SocialVerb::Taunt || verb == SocialVerb::Provoke )
+            _rememberEnd = GameStateComponent::readDay( getOwner().getManager() ) + _rememberDays + 1;
         int32 change = 0;
         switch ( verb )
         {
@@ -79,7 +87,12 @@ namespace sw
 
     bool SocialResponseComponent::tryPersuade( float32 speech, float32 appearanceScore ) const
     {
-        return getMoodState() != SocialMood::Angry && speech + appearanceScore >= _persuadeDifficulty;
+        return getMoodState() != SocialMood::Angry && hasMemory() == false && speech + appearanceScore >= _persuadeDifficulty;
+    }
+
+    bool SocialResponseComponent::hasMemory() const
+    {
+        return isRememberedOn( _rememberEnd, GameStateComponent::readDay( getOwner().getManager() ) );
     }
 
     int32 SocialResponseComponent::computeMood( int32 mood, SocialVerb verb, int32 change )
@@ -106,8 +119,11 @@ namespace sw
         GoodsDisplayComponent* pDisplay = getOwner().getComponent<GoodsDisplayComponent>();
         if ( pDisplay == nullptr )
             return;
-        ItemStackList shown;
-        switch ( getMoodState() )
+        // 기억이 남은 동안은 기분이 풀려도 언짢은 표시를 보인다. 날이 지나 풀린 표시는 다음 행동 때 바뀐다.
+        const bool       bHasMemory = getMoodState() == SocialMood::Neutral && hasMemory();
+        const SocialMood shownMood  = bHasMemory ? SocialMood::Annoyed : getMoodState();
+        ItemStackList    shown;
+        switch ( shownMood )
         {
             case SocialMood::Friendly:
                 (void)shown.addItem( hashed_string( "friendly" ), 1 );

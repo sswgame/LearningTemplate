@@ -17,6 +17,7 @@
 #include "Engine/World/Object/Component/Component.h"
 #include "Engine/World/Object/Prefab/PrefabAsset.h"
 
+#include "Foundation/Object/GameObjectHandle.h"
 #include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
@@ -30,7 +31,7 @@ namespace sw
     {
         Companion = 0, ///< 함께 싸우는 동료
         Pet,           ///< 따라다니며 줍고 주인에게 효과를 거는 펫(싸우지 않는다)
-        Count
+        Count,
     };
 
     /** @brief 일원에게 내린 명령입니다. 바꾸는 차례(`PartyComponent::cycleOrder`)는 값의 차례다. */
@@ -40,8 +41,14 @@ namespace sw
         Follow = 0, ///< 곁을 따르며 가까운 적만 친다
         Attack,     ///< 거리와 상관없이 적을 친다
         Wait,       ///< 그 자리에서 기다린다
-        Count
+        Count,
     };
+
+    /** @brief 명령 바꾸기의 다음 명령입니다(값의 차례, 끝이면 처음). */
+    inline PartyOrder computeNextPartyOrder( PartyOrder order )
+    {
+        return static_cast<PartyOrder>( ( static_cast<uint32>( order ) + 1u ) % static_cast<uint32>( PartyOrder::Count ) );
+    }
 
     /** @brief 영입 결과입니다. */
     enum class PartyResult : uint8
@@ -53,7 +60,7 @@ namespace sw
         ConditionFailed, ///< 영입 조건(`_recruitWhen`)이 거짓이거나 이탈 조건(`_leaveWhen`)이 참
         QuestRequired,   ///< 선행 퀘스트(`_recruitQuest`)를 아직 끝내지 않았다. 실패했어도 재도전할 수 있다
         QuestLost,       ///< 선행 퀘스트에 실패했고 재도전할 수 없어 영영 영입할 수 없다
-        Count
+        Count,
     };
 
     /** @brief 영입할 수 있는 동료 · 펫 하나의 씬 데이터입니다. */
@@ -100,6 +107,8 @@ namespace sw
         bool _bPosted{ false }; ///< `Wait` 명령에 갈 자리가 있다(`sendTo`)
         PROPERTY()
         float3 _post{}; ///< 갈 자리(절대 좌표 — 월드 원점이 옮겨져도 같은 곳)
+        PROPERTY( Transient )
+        GameObjectHandle _attackTarget{}; ///< `Attack` 명령이 지목한 대상(`orderAttack`). 비면 지목 없는 공격. 실행 핸들이라 `PartyComponent::serializeState` 가 오브젝트 id 로 싣는다
         PROPERTY()
         vector<uint8> _growthState{}; ///< 몸을 걷을 때 받아 둔 성장(`CharacterGrowthComponent` 상태 바이트). 다시 세운 몸에 입힌다
         PROPERTY()
@@ -116,7 +125,7 @@ namespace sw
         SetActive,   ///< `_memberID` 를 편성에 넣거나(`_bValue`) 뺀다
         CycleOrder,  ///< `_memberID`(비면 모두)의 명령을 다음 것으로
         SendTo,      ///< `_memberID`(비면 모두)를 `_point` 로
-        Count
+        Count,
     };
 
     /** @brief 편성 요청 하나입니다. 입력 · 넷 메시지가 같은 값을 만들어 `PartyComponent::submit` · `execute` 로 넘긴다. 누구의 편성인지는 싣지 않는다(받는 쪽이 요청자에서 정한다). */
@@ -160,6 +169,10 @@ namespace sw
 
         /** @brief @p id 를 영입합니다. 편성 칸(`_maxActive`, 동료만 센다)이 차면 대기로 듭니다. 게임 스레드에서 부른다. */
         PartyResult recruit( const hashed_string& id );
+        /** @brief 지목 공격(핑): 모두 `Attack` 으로 바꾸고 @p target 을 노리게 합니다. 대상이 사라지면 동료는 주인을 따라갑니다. */
+        void orderAttack( const GameObjectHandle& target );
+        /** @brief 따라와(핑): 모두 `Follow` 로 바꿉니다. */
+        void orderFollow();
         /** @brief @p id 를 내보냅니다. 일원이 아니면 false. */
         [[nodiscard]] bool dismiss( const hashed_string& id );
         /** @brief @p id 를 편성에 넣거나 뺍니다. 일원이 아니거나 칸이 차 넣지 못하면 false. */
@@ -213,7 +226,7 @@ namespace sw
          * @details 평판 컴포넌트가 없거나 그 일원의 세력 · 활동이 데이터에 없으면 아무것도 하지 않습니다. 게임 스레드나, 이 오브젝트를 읽는 컴포넌트가 돌지 않는 틱 그룹의 디렉터가 부릅니다.
          *          날은 월드 시계의 날이고, 시계가 없는 판(아레나)은 함께 싸운 웨이브 번호입니다.
          */
-        void shareDay( int32 day );
+        void recordSharedActivity( int32 day );
         /** @brief 일원 @p id 의 협동 기술 조건(`_coopWhen`)이 지금 참인지입니다. 모르는 id 와 틀린 조건 글은 false 입니다. */
         bool isCoopReady( const hashed_string& id ) const;
 
@@ -242,6 +255,8 @@ namespace sw
         };
 
         PartyMember* findMutableMember( const hashed_string& id );
+        /** @brief 정의 @p id 의 컴파일한 조건입니다. 정의나 조건이 없으면 nullptr 입니다. */
+        const CompiledRule* findRule( const hashed_string& id ) const;
         /** @brief @p expr 를 이 플레이어의 문맥(플래그 · 평판 · 퀘스트)으로 평가합니다. */
         bool  evaluateRule( const ConditionExpr& expr ) const;
         bool  isLeaving( const PartyMember& member ) const;

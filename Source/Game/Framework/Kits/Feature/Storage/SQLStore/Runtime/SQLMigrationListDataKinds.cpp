@@ -4,7 +4,7 @@
 #include "Core/Registry/RegistrationList.h"
 
 #include "Engine/Data/Content/AssetID.h"
-#include "Engine/Data/Content/AssetTypeRegistrar.h"
+#include "Engine/Data/Content/AssetTypeAutoRegister.h"
 #include "Engine/Data/Content/AssetTypeRegistry.h"
 
 #include "Game/Framework/Kits/Feature/Storage/SQLStore/Runtime/SQLDriverRegistry.h"
@@ -25,7 +25,7 @@ namespace sw
             [[nodiscard]] static bool load( const AssetID& id, vector<string>& outListDriverName )
             {
                 const string&     assetID = id.str();
-                const string_view folder  = PathText::getFolderPart( assetID );
+                const string_view folder  = PathUtil::getFolderPart( assetID );
                 if ( folder.empty() )
                     return false;
                 SQLDriverRegistry::collectNames( outListDriverName );
@@ -51,5 +51,5 @@ namespace sw
     } // namespace
 
     /** @brief SQL 마이그레이션 목록의 데이터 파일 종류입니다(스키마 테스트가 이 줄로 `common/sql/<폴더>/migrations.xml` 을 읽습니다). */
-    SW_ASSET_TYPE( SQLMigrationList, AssetTypeDef::makeDataFile( "sqlmigrations", AssetPathRule{ "common/sql/", {}, "/migrations.xml" }, AssetTypeLoader::with<vector<string>, &SQLMigrationListDataKindsInternal::load>() ) );
+    SW_ASSET_TYPE( SQLMigrationList, AssetTypeDesc::makeDataFile( "sqlmigrations", AssetPathRule{ "common/sql/", {}, "/migrations.xml" }, AssetTypeLoader::with<vector<string>, &SQLMigrationListDataKindsInternal::load>() ) );
 } // namespace sw

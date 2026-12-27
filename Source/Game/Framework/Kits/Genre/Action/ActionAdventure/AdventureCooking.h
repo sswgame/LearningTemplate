@@ -45,10 +45,7 @@ namespace sw
         PROPERTY( Min = 0.0, Units = s )
         Duration _maxDuration{ Duration::fromSeconds( 1800 ) };
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 요리 재료의 아이템 조각입니다(`<Item id="hydromelon"><AdventureIngredient effect="Chilly" potency="1" duration="150" hearts="2"/></Item>`, 공통 `ItemCatalog`).
      * @details 효과가 없는 재료(사과, 고기)는 어느 효과와도 섞인다. 효과는 요리 카탈로그의 `<Effect>` 이어야 하고, 다른 파일이라 요리할 때 본다(`UndeclaredEffect`).
@@ -69,10 +66,7 @@ namespace sw
         PROPERTY( Name = "hearts", Min = 0 )
         int32 _heartQuarters{ 0 };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 루트 `<AdventureCooking>` 의 속성(요리 규칙)입니다. */
     REFLECT()
     struct AdventureCookingRulesDef
@@ -94,10 +88,7 @@ namespace sw
         PROPERTY( Name = "dubiousHearts", Min = 0 )
         int32 _dubiousHeartQuarters{ 4 };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 요리 결과입니다. */
     struct AdventureDish
     {
@@ -110,10 +101,7 @@ namespace sw
         uint8         _bDubious{ SW_FALSE }; ///< 서로 다른 효과가 섞였다
         uint8         _bNamedRecipe{ SW_FALSE };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 요리 결과 코드입니다. */
     ENUM()
     enum class AdventureCookResult : uint8
@@ -124,7 +112,7 @@ namespace sw
         UnknownIngredient,  ///< 아이템이 없거나 `AdventureIngredient` 조각이 없다
         UndeclaredEffect,   ///< 재료 조각의 효과가 요리 카탈로그의 `<Effect>` 에 없다(데이터 오류)
         MissingIngredients, ///< 인벤토리에 재료가 없다
-        NoRoom
+        NoRoom,
     };
 
     /**
@@ -138,15 +126,15 @@ namespace sw
         friend class XMLCatalog<AdventureCooking>;
 
     public:
-        /** @brief 데이터 종류 이름입니다. 게임 기능이 팩의 `*.cooking.xml` 을 게임 범위에 건다(`GameFeatureScope::registerCatalog`). */
-        static constexpr const utf8* kDataKind = "AdventureCooking";
+        /** @brief 데이터 종류 이름입니다. 게임 기능이 팩의 `*.cooking.xml` 을 게임 범위에 건다(`ScopedGameFeature::registerCatalog`). */
+        static constexpr const utf8* kDataKind = "cooking";
         /** @brief 이 에셋 종류의 접미사입니다(종류 표 `AssetTypeRegistry`). 타입 있는 참조 `AssetRef<AdventureCooking>` 가 접미사로 가른다. */
         static constexpr AssetSuffix kArrAssetSuffix[] = {
             { ".cooking.xml", AssetSuffixRole::Plain },
         };
         /** @brief 이 에셋 종류입니다(등록은 `AdventureCooking.cpp` 의 줄이 로더를 더한다). 팩의 `*.cooking.xml` 은 매니페스트의 `<Data kind>` 줄이 가린다. */
-        static constexpr AssetTypeDef kAssetType =
-            AssetTypeDef{ kDataKind, kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} }.withPackDeclaration();
+        static constexpr AssetTypeDesc kAssetType =
+            AssetTypeDesc{ kDataKind, kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} }.withPackDeclaration();
 
         AdventureCooking();
 

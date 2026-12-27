@@ -26,6 +26,8 @@ namespace sw
                 return summary.isClean();
             }
 
+            bool bakeDevelopmentShaders() override { return ShaderBatchCooker::bakeDevelopmentShaders(); }
+
             bool validateCookedShaders( const AbsolutePath& cookedDir, const vector<RHIBackend>& listFormat ) override
             {
                 vector<string> listProblem;
@@ -122,7 +124,7 @@ namespace sw
             }
         };
 
-        ShaderCookProvider                   s_shaderCookProvider;
-        const IShaderCookProvider::Registrar s_shaderCookProviderRegistrar{ &s_shaderCookProvider };
+        ShaderCookProvider                      s_shaderCookProvider;
+        const IShaderCookProvider::AutoRegister s_shaderCookProviderAutoRegister{ &s_shaderCookProvider };
     } // namespace
 } // namespace sw

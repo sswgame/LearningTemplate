@@ -8,6 +8,7 @@
 #include "Core/String/StringBuilder.h"
 #include "Core/String/fixed_string.h"
 
+#include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Rendering/Graphics/Canvas/CanvasPainter.h"
 #include "Engine/UI/Accessibility/AccessibleInfo.h"
 #include "Engine/UI/Layout/BoxPanel.h"
@@ -59,7 +60,7 @@ namespace sw
 
             void choose( uint32 index )
             {
-                UISubsystem* const pUI    = getUISystem();
+                UISubsystem* const pUI    = getUISubsystem();
                 UIScreen* const    pOwner = pUI != nullptr ? pUI->findScreen( _ownerScreen ) : nullptr;
                 Widget* const      pFound = pOwner != nullptr ? pOwner->getTree().findWidgetByID( _combo ) : nullptr;
                 ComboBoxWidget*    pCombo = pFound != nullptr ? castTo<ComboBoxWidget>( pFound ) : nullptr;
@@ -91,17 +92,14 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     ComboBoxWidget::ComboBoxWidget()
         : ChoiceButtonWidget{ TextAlignment::Start, AccessibleRole::ComboBox }
         , _popupScreen{ kInvalidUIScreenHandle }
-        , _popup{ UIWidgetSkin::get()._comboBox._popup }
-        , _arrowColor{ UIWidgetSkin::get()._comboBox._arrow._color }
+        , _popup{ engine::getSubsystem<UIWidgetSkinSubsystem>().acquireSkin()._comboBox._popup }
+        , _arrowColor{ engine::getSubsystem<UIWidgetSkinSubsystem>().acquireSkin()._comboBox._arrow._color }
     {
-        setContentPadding( UIWidgetSkin::get()._comboBox._padding );
+        setContentPadding( engine::getSubsystem<UIWidgetSkinSubsystem>().acquireSkin()._comboBox._padding );
     }
 
     ComboBoxWidget::~ComboBoxWidget() = default;
@@ -211,7 +209,7 @@ namespace sw
         using Internal = ComboBoxWidgetInternal;
         // 아래 화살표: 가로 막대 셋을 줄여 쌓은 삼각형이다(오른쪽 끝에 놓으며, 오른쪽에서 왼쪽이면 왼쪽 끝).
         const float2&              size    = getGeometry()._size;
-        const UIWidgetSkin::Arrow& skin    = UIWidgetSkin::get()._comboBox._arrow;
+        const UIWidgetSkin::Arrow& skin    = engine::getSubsystem<UIWidgetSkinSubsystem>().acquireSkin()._comboBox._arrow;
         const float32              centerX = isRightToLeft() ? skin._areaWidth * 0.5f : size._x - skin._areaWidth * 0.5f;
         const float32              top     = size._y * 0.5f - Internal::kArrowHalfHeight;
         CanvasBrush                arrow{};

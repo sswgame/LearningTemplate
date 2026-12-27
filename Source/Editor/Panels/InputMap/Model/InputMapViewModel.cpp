@@ -16,7 +16,7 @@
 #include "Editor/Common/Widgets/Model/EditorListFilter.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Common/Workspace/Undo/DocumentEditRecorder.h"
-#include "Editor/Viewport/ViewportInputOverlay.h"
+#include "Editor/Viewport/Model/ViewportInputOverlayState.h"
 
 #include "Engine/Data/Content/AssetPaths.h"
 #include "Engine/Platform/Input/Core/Key.h"
@@ -85,9 +85,9 @@ namespace sw::editor
 
     void InputMapViewModel::update( float32 deltaTime )
     {
-        InputSubsystem& input = getInputManager();
-        if ( _pInputMap->getInputManager() != &input )
-            _pInputMap->setInputManager( &input );
+        InputSubsystem& input = getInputSubsystem();
+        if ( _pInputMap->getInputSubsystem() != &input )
+            _pInputMap->setInputSubsystem( &input );
         _pInputMap->update( deltaTime );
 
         if ( _bPlotPaused == SW_FALSE )
@@ -101,7 +101,7 @@ namespace sw::editor
             _pReplay->recordFrame( RealSeconds{ deltaTime }, input.getLastFrameEvents() ); // ImGui 프레임 시간은 실제 경과다
         }
         // 재생(가상 입력으로 붙인 리플레이)이 끝나면 해제한다.
-        const bool bReplayFinished = input.getVirtualInput() == _pReplay.get() && _pReplay->isFinished( input.getVirtualFrameIndex( *_pReplay ) );
+        const bool bReplayFinished = input.findTopVirtualInput() == _pReplay.get() && _pReplay->isFinished( input.getVirtualFrameIndex( *_pReplay ) );
         if ( bReplayFinished )
             _replayPlayback.reset();
     }
@@ -176,24 +176,42 @@ namespace sw::editor
             _selectedAction.clear();
     }
 
+    ToolAssetLoadResult InputMapViewModel::openDocument( AssetWriter& writer, string_view path )
+    {
+        // 묶음의 원본은 문서 패널이 모르는 파일이라 기준을 여기서 뜬다. 읽기 바로 앞이라 읽는 사이에 바뀐 것은 첫 저장이 거절한다.
+        vector<AssetID> listAsset;
+        if ( isSourceListPath( path ) && InputMapSourceList::collectAssets( AssetID{ string{ path } }, listAsset ) )
+        {
+            for ( const AssetID& asset : listAsset )
+            {
+                const optional<DiskPath> filePath = editor::getSubsystem<AssetPaths>().toDiskPath( asset.view() );
+                if ( filePath.has_value() )
+                    writer.acceptRead( AssetReadBaseline{ *filePath } );
+            }
+        }
+        return loadDocument( path );
+    }
+
     bool InputMapViewModel::saveDocument( AssetWriter& writer, string_view path )
     {
         // 패널은 에셋의 기본 바인딩(`<InputMap>`)을 편집한다. 읽기(`loadDocument`)와 같은 형식, 같은 위치에 쓴다.
         // 플레이어 리매핑은 UserSettings 의 `keyBinding` 설정이 사용자 파일에 보관한다.
-        const string pathText{ path };
-        if ( isSourceListPath( path ) )
+        const string     pathText{ path };
+        const bool       bSourceList = isSourceListPath( path );
+        AssetWriteResult saved       = AssetWriteResult::Failed;
+        if ( bSourceList )
         {
-            if ( saveSources( writer, path ) == false )
-            {
-                SW_LOG_WARNING_ID( "InputMapViewModel.FailedSaveInputMap", "Failed to save InputMap to %#", pathText.c_str() );
-                return false;
-            }
-            return true;
+            saved = saveSources( writer, path );
         }
-        const optional<DiskPath> inputMapFile = path.empty() ? optional<DiskPath>{} : editor::getSubsystem<AssetPaths>().toDiskPath( pathText );
-        const AssetWriteResult   saved        = inputMapFile.has_value() ? writer.save( *inputMapFile, [this]( const AbsolutePath& writable )
-                 { return _pInputMap->saveToAsset( writable ); } )
-                                                                         : AssetWriteResult::Failed;
+        else
+        {
+            const optional<DiskPath> inputMapFile = path.empty() ? optional<DiskPath>{} : editor::getSubsystem<AssetPaths>().toDiskPath( pathText );
+            if ( inputMapFile.has_value() )
+            {
+                saved = writer.save( *inputMapFile, [this]( const AbsolutePath& writable )
+                { return _pInputMap->saveToAsset( writable ); } );
+            }
+        }
         if ( saved == AssetWriteResult::Refused )
             return false; // 문이 이미 알렸다
         if ( saved == AssetWriteResult::Failed )
@@ -201,7 +219,8 @@ namespace sw::editor
             SW_LOG_WARNING_ID( "InputMapViewModel.FailedSaveInputMap", "Failed to save InputMap to %#", pathText.c_str() );
             return false;
         }
-        SW_LOG_INFO_ID( "InputMapViewModel.SavedInputMap", "Saved InputMap to %#", pathText.c_str() );
+        if ( bSourceList == false ) // 묶음은 쓴 파일마다 알렸다
+            SW_LOG_INFO_ID( "InputMapViewModel.SavedInputMap", "Saved InputMap to %#", pathText.c_str() );
         return true;
     }
 
@@ -210,31 +229,43 @@ namespace sw::editor
         return InputMapSourceList::isSettingsFile( path );
     }
 
-    bool InputMapViewModel::saveSources( AssetWriter& writer, string_view path ) const
+    AssetWriteResult InputMapViewModel::saveSources( AssetWriter& writer, string_view path ) const
     {
-        // 파일마다 원래 몫을 돌려보낸다. 편집이 건드리지 않은 파일은 쓰지 않는다 — 다른 게임과 함께 쓰는 공통 파일의 주석과 차례를 지키고, 함께 쓰는 파일을 말없이 바꾸지 않는다.
-        vector<AssetID> listAsset;
-        InputMap        onDisk;
-        const InputMap& inputMap = *_pInputMap;
-        const bool      bHasDisk = InputMapSourceList::collectAssets( AssetID{ string{ path } }, listAsset ) && onDisk.loadSources( listAsset ) && onDisk.getSourceCount() == inputMap.getSourceCount();
+        // 파일마다 원래 몫을 돌려보낸다. 편집이 건드리지 않은 파일은 쓰지 않는다 — 미니게임이 함께 쓰는 공통 맵의 주석과 차례를 지키고, 말없이 바꾸지 않는다.
+        vector<AssetID>  listAsset;
+        InputMap         onDisk;
+        const InputMap&  inputMap = *_pInputMap;
+        const bool       bHasDisk = InputMapSourceList::collectAssets( AssetID{ string{ path } }, listAsset ) && onDisk.loadSources( listAsset ) && onDisk.getSourceCount() == inputMap.getSourceCount();
+        vector<uint32>   listSourceIndex;
+        vector<DiskPath> listFile;
         for ( uint32 sourceIndex = 0; sourceIndex < _pInputMap->getSourceCount(); ++sourceIndex )
         {
             string editedText;
             string diskText;
             if ( _pInputMap->writeSourceText( sourceIndex, editedText ) == false )
-                return false;
+                return AssetWriteResult::Failed;
             const bool bSameAsDisk = bHasDisk && onDisk.writeSourceText( sourceIndex, diskText ) && editedText == diskText;
             if ( bSameAsDisk )
                 continue;
-            const string&            assetPath = _pInputMap->getSourceAssetPath( sourceIndex );
-            const optional<DiskPath> filePath  = editor::getSubsystem<AssetPaths>().toDiskPath( assetPath );
-            const bool               bSaved    = filePath.has_value() && writer.save( *filePath, [this, sourceIndex]( const AbsolutePath& writable )
-                             { return _pInputMap->saveSourceToAsset( sourceIndex, writable ); } ) == AssetWriteResult::Written;
-            if ( bSaved == false )
-                return false;
-            SW_LOG_INFO_ID( "InputMapViewModel.SavedInputMap", "Saved InputMap to %#", assetPath.c_str() );
+            const optional<DiskPath> filePath = editor::getSubsystem<AssetPaths>().toDiskPath( _pInputMap->getSourceAssetPath( sourceIndex ) );
+            if ( filePath.has_value() == false )
+                return AssetWriteResult::Failed;
+            listSourceIndex.push_back( sourceIndex );
+            listFile.push_back( *filePath );
         }
-        return true;
+        // 쓰기 전에 모두 본다 — 뒤 파일이 거절될 때 앞 파일만 저장된 묶음이 남지 않는다.
+        if ( writer.validateSave( listFile ) == false )
+            return AssetWriteResult::Refused;
+        for ( size_t writeIndex = 0; writeIndex < listFile.size(); ++writeIndex )
+        {
+            const uint32           sourceIndex = listSourceIndex[writeIndex];
+            const AssetWriteResult written     = writer.save( listFile[writeIndex], [this, sourceIndex]( const AbsolutePath& writable )
+            { return _pInputMap->saveSourceToAsset( sourceIndex, writable ); } );
+            if ( written != AssetWriteResult::Written )
+                return written;
+            SW_LOG_INFO_ID( "InputMapViewModel.SavedInputMap", "Saved InputMap to %#", _pInputMap->getSourceAssetPath( sourceIndex ).c_str() );
+        }
+        return AssetWriteResult::Written;
     }
 
     string InputMapViewModel::describeActionSource( const hashed_string& action ) const
@@ -312,7 +343,7 @@ namespace sw::editor
         {
             // 스스로 만든 글이라 드물다(이유는 읽기가 남겼다). 전 글도 읽지 못하면 일부만 읽힌 맵을 두지 않고 파일에서 다시 읽는다.
             if ( before.empty() || load( before ) == false )
-                (void)loadDocument( path );
+                (void)loadDocument( path ); // 다시 읽기가 져도 이 적용은 이미 실패다(아래 false)
             return false;
         }
         cancelKeyCapture();
@@ -542,7 +573,7 @@ namespace sw::editor
     {
         // 겹침 규칙은 충돌 칸과 한 벌이다. 그대로 두는 것은 덮어쓰기를 원할 수 있어서이고, 충돌 칸이 다시 잡기 · 지우기를 준다.
         refreshConflicts();
-        if ( InputMapConflict::isInvolved( _listConflict, action, bindIndex ) )
+        if ( InputMapConflict::hasConflict( _listConflict, action, bindIndex ) )
             SW_LOG_WARNING_ID( "InputMapViewModel.BindingConflictsSameLayer", "Binding %# of '%#' now fires together with another action on the same layer - see Conflicts", bindIndex, action.c_str() );
         return recordEdit( true );
     }
@@ -571,7 +602,7 @@ namespace sw::editor
         return pBinding != nullptr && pBinding->_kind == BindingKind::SingleSlot;
     }
 
-    bool InputMapViewModel::finishSlotCapture( const InputSlot& slot )
+    bool InputMapViewModel::finishSlotCapture( const InputKey& slot )
     {
         if ( canCaptureSlot() == false )
             return false;
@@ -599,7 +630,7 @@ namespace sw::editor
 
     void InputMapViewModel::pollGamepadCapture()
     {
-        GamepadDevice* pGamepad   = getInputManager().getGamepad( 0 );
+        GamepadDevice* pGamepad   = getInputSubsystem().getGamepad( 0 );
         const bool     bConnected = pGamepad != nullptr && pGamepad->isConnected();
         if ( canCaptureSlot() == false || bConnected == false )
             return;
@@ -607,7 +638,7 @@ namespace sw::editor
         {
             if ( pGamepad->wasButtonPressed( button ) )
             {
-                (void)finishSlotCapture( InputSlot::fromGamepadButton( button, 0 ) );
+                (void)finishSlotCapture( InputKey::fromGamepadButton( button, 0 ) );
                 return;
             }
         }
@@ -615,7 +646,7 @@ namespace sw::editor
 
     InputGlyphStyle InputMapViewModel::getActiveGlyphStyle() const
     {
-        const InputSubsystem* pInput = _pInputMap->getInputManager();
+        const InputSubsystem* pInput = _pInputMap->getInputSubsystem();
         return pInput != nullptr ? pInput->getActiveGlyphStyle() : InputGlyphStyle::KeyboardMouse;
     }
 
@@ -667,13 +698,13 @@ namespace sw::editor
 
     uint32 InputMapViewModel::getReplayCurrentFrame() const
     {
-        return _pReplay->getStartFrameIndex() + getInputManager().getVirtualFrameIndex( *_pReplay );
+        return _pReplay->getStartFrameIndex() + getInputSubsystem().getVirtualFrameIndex( *_pReplay );
     }
 
     void InputMapViewModel::startRecording()
     {
         _pReplay->startRecording( ReplayRawInputTrack::kMaxFrameCount );
-        _recordedBeginFrameCount = getInputManager().getBeginFrameCount();
+        _recordedBeginFrameCount = getInputSubsystem().getBeginFrameCount();
     }
 
     void InputMapViewModel::playReplay()
@@ -682,19 +713,19 @@ namespace sw::editor
             return;
         if ( getReplayCurrentFrame() >= _pReplay->getFrameCount() )
             seekReplay( 0 );
-        _replayPlayback = getInputManager().attachVirtualInput( *_pReplay, VirtualInputMode::Exclusive, false );
+        _replayPlayback = getInputSubsystem().attachVirtualInput( *_pReplay, VirtualInputMode::Exclusive, false );
     }
 
     void InputMapViewModel::seekReplay( uint32 frame )
     {
         _replayPlayback.reset();
-        _pReplay->seekTo( getInputManager(), frame );
+        _pReplay->seekTo( getInputSubsystem(), frame );
     }
 
     void InputMapViewModel::saveReplay() const
     {
         const optional<DiskPath> diskPath = editor::getSubsystem<AssetPaths>().toDiskPath( _replayFilePath.get() );
-        AssetWriter              writer;
+        AssetWriter              writer{ AssetWriteBaseline::None };
         const AssetWriteResult   written = diskPath.has_value() ? writer.saveAsset( *diskPath, *_pReplay ) : AssetWriteResult::Failed;
         if ( written == AssetWriteResult::Failed ) // 거절은 문이 이미 알렸다
             SW_LOG_ERROR_ID( "InputMapViewModel.CouldNotSaveInput", "Could not save input replay '%#'", _replayFilePath.c_str() );
@@ -711,19 +742,19 @@ namespace sw::editor
             SW_LOG_ERROR_ID( "InputMapViewModel.CouldNotLoadInput2", "Could not load input replay '%#' from '%#'", _replayFilePath.c_str(), diskPath->c_str() );
     }
 
-    InputSubsystem& InputMapViewModel::getInputManager()
+    InputSubsystem& InputMapViewModel::getInputSubsystem()
     {
         return editor::getSubsystem<InputSubsystem>();
     }
 
     float32 InputMapViewModel::getEffectiveTriggerTime( const ActionBinding& binding )
     {
-        return getInputManager().getTriggerRules().getEffectiveTriggerTime( binding );
+        return getInputSubsystem().getTriggerRules().getEffectiveTriggerTime( binding );
     }
 
     void InputMapViewModel::gatherDeviceState( InputMapDeviceState& outState )
     {
-        gatherDeviceState( getInputManager(), outState );
+        gatherDeviceState( getInputSubsystem(), outState );
     }
 
     void InputMapViewModel::gatherDeviceState( const InputSubsystem& input, InputMapDeviceState& outState )
@@ -757,13 +788,13 @@ namespace sw::editor
     void InputMapViewModel::postKey( Key key, bool bDown )
     {
         const RawInputEvent event = bDown ? RawInputEvent::makeKeyDown( key ) : RawInputEvent::makeKeyUp( key );
-        if ( getInputManager().postRawEvent( event ) == false )
+        if ( getInputSubsystem().postRawEvent( event ) == false )
             SW_LOG_WARNING_ID( "InputMapViewModel.InjectQueueFull", "Input Map: the input queue is full - the injected key %# was dropped", getEnumName( key ) );
     }
 
     void InputMapViewModel::setVirtualStick( float2 stick )
     {
-        GamepadDevice* pGamepad = getInputManager().getGamepad( 0 );
+        GamepadDevice* pGamepad = getInputSubsystem().getGamepad( 0 );
         if ( pGamepad == nullptr )
             return;
         pGamepad->setAxis( GamepadDevice::Axis::LeftX, stick._x );
@@ -772,34 +803,31 @@ namespace sw::editor
 
     void InputMapViewModel::playGamepadVibration( float32 leftMotor, float32 rightMotor, Duration length )
     {
-        GamepadDevice* pGamepad = getInputManager().getGamepad( 0 );
+        GamepadDevice* pGamepad = getInputSubsystem().getGamepad( 0 );
         if ( pGamepad != nullptr )
             pGamepad->playVibration( leftMotor, rightMotor, length );
     }
 
     void InputMapViewModel::stopGamepadVibration()
     {
-        GamepadDevice* pGamepad = getInputManager().getGamepad( 0 );
+        GamepadDevice* pGamepad = getInputSubsystem().getGamepad( 0 );
         if ( pGamepad != nullptr )
             pGamepad->stopVibration();
     }
 
-    ViewportInputOverlay& InputMapViewModel::editViewportOverlay()
+    ViewportInputOverlayConfig& InputMapViewModel::editViewportOverlay()
     {
-        return editor::getSubsystem<ViewportInputOverlaySubsystem>()._overlay;
+        return editor::getSubsystem<ViewportInputOverlaySubsystem>()._config;
     }
-} // namespace sw::editor
 
-namespace sw::editor
-{
     namespace
     {
-        struct InputMapConflictsInternal
+        struct InputMapViewModelInternal
         {
             /** @brief 키가 비어 있는 슬롯이면 true 입니다. 빈 슬롯 둘은 같은 값이지만 같은 입력이 아니다. */
-            static bool isEmptySlot( const InputSlot& slot )
+            static bool isEmptySlot( const InputKey& slot )
             {
-                return slot == InputSlot::fromKey( Key::Unknown );
+                return slot == InputKey::fromKey( Key::Unknown );
             }
 
             /**
@@ -807,7 +835,7 @@ namespace sw::editor
              *        Ctrl+F7 과 Ctrl+F8 은 수식 키 슬롯이 같아도 겹치지 않는다. 단일 키끼리는 슬롯과 발화 규칙이 같아야 하고, 합성 축은 누르는 동안 값을 읽으므로 슬롯 하나만 같아도 겹친다.
              * @param pOutSlot 겹친 슬롯(조합이면 방아쇠)
              */
-            static bool overlaps( const ActionBinding& left, const ActionBinding& right, InputSlot* pOutSlot )
+            static bool overlaps( const ActionBinding& left, const ActionBinding& right, InputKey* pOutSlot )
             {
                 const bool bLeftCombo  = left._kind == BindingKind::Chord || left._kind == BindingKind::Shortcut;
                 const bool bRightCombo = right._kind == BindingKind::Chord || right._kind == BindingKind::Shortcut;
@@ -861,9 +889,9 @@ namespace sw::editor
                     for ( uint32 bindB = 0; bindB < inputMap.getBindingCount( actionB ); ++bindB )
                     {
                         const ActionBinding* pBindingB = inputMap.getBinding( actionB, bindB );
-                        InputSlot            slot{};
+                        InputKey             slot{};
                         const bool           bNoBindingOverlap = pBindingB == nullptr || inputMap.findBindingLayer( actionB, bindB ) != layerA ||
-                                                       InputMapConflictsInternal::overlaps( *pBindingA, *pBindingB, &slot ) == false;
+                                                                 InputMapViewModelInternal::overlaps( *pBindingA, *pBindingB, &slot ) == false;
                         if ( bNoBindingOverlap )
                             continue;
                         InputMapConflict conflict;
@@ -880,19 +908,19 @@ namespace sw::editor
         }
     }
 
-    bool InputMapConflict::isInvolved( const vector<InputMapConflict>& listConflict, const hashed_string& action )
+    bool InputMapConflict::hasConflict( const vector<InputMapConflict>& listConflict, const hashed_string& action )
     {
         return ContainerUtil::containsIf( listConflict, [&]( const InputMapConflict& conflict )
         { return conflict._actionA == action || conflict._actionB == action; } );
     }
 
-    bool InputMapConflict::isInvolved( const vector<InputMapConflict>& listConflict, const hashed_string& action, uint32 bindIndex )
+    bool InputMapConflict::hasConflict( const vector<InputMapConflict>& listConflict, const hashed_string& action, uint32 bindIndex )
     {
         return ContainerUtil::containsIf( listConflict, [&]( const InputMapConflict& conflict )
         { return ( conflict._actionA == action && conflict._bindIndexA == bindIndex ) || ( conflict._actionB == action && conflict._bindIndexB == bindIndex ); } );
     }
 
-    void InputMapConflict::collectFor( const vector<InputMapConflict>& listConflict, const hashed_string& action, vector<InputMapConflictView>& outListView )
+    void InputMapConflict::collectForAction( const vector<InputMapConflict>& listConflict, const hashed_string& action, vector<InputMapConflictView>& outListView )
     {
         outListView.clear();
         for ( const InputMapConflict& conflict : listConflict )

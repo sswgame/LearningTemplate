@@ -48,7 +48,7 @@
 
 #include "Foundation/Object/GameObjectHandle.h"
 #include "Foundation/Reflection/ReflectionMacros.h"
-#include "Foundation/Reflection/TextAddress.h"
+#include "Foundation/Reflection/TypedAddress.h"
 
 namespace sw
 {
@@ -68,6 +68,7 @@ namespace sw::editor
 {
     struct EditorViewportVisualizerArgs;
     struct EditorVisualizerDrawList;
+    struct PropertyShapeHandleSession;
     enum class EditorSceneEditRoute : uint8; // EditorPlaySessionSubsystem.h — 값으로만 넘겨 헤더를 끌어오지 않는다
 
     /** @brief 값을 쓰는 쪽이 월드 배율을 먹이는 규칙입니다(`ShapeScale=`). 모양이 쓰는 쪽과 같은 규칙으로 그려야 보이는 모양이 곧 판정하는 모양이다. */
@@ -136,8 +137,8 @@ namespace sw::editor
     using PropertyShapeHandleCommand     = EditorHandleDragCommand<PropertyShapeHandle>;
     using PropertyShapeHandleDragTracker = EditorHandleDragTracker<PropertyShapeHandle>;
 
-    /** @brief 끌기를 마칠 때 할 일입니다(`PropertyShapeHandleViewModel::decideEnd`). */
-    enum class PropertyShapeDragEnd : uint8
+    /** @brief 끌기를 마칠 때 할 일입니다(`PropertyShapeHandleViewModel::computeDragResult`). */
+    enum class PropertyShapeDragResult : uint8
     {
         None,   ///< 값이 바뀌지 않았거나 대상이 사라졌다
         Record, ///< 되돌리기를 남긴다
@@ -157,10 +158,10 @@ namespace sw::editor
         PropertyShapeHandleViewModel& operator=( const PropertyShapeHandleViewModel& ) = delete;
 
         /**
-         * @brief 손잡이 대상(끄는 중이면 @p dragged, 아니면 메인 선택이 하나일 때 그 오브젝트)의 선언형 모양 손잡이를 @p outState 에 모읍니다.
+         * @brief 손잡이 대상(끄는 중이면 @p dragged, 아니면 메인 선택이 하나일 때 그 오브젝트)의 선언형 모양 손잡이를 @p outState 에 모읍니다(선언 목록은 @p session 의 캐시).
          * @details 플레이 중이면 편집이 막혀 대상이 없다(`_listHandle` 이 빈다).
          */
-        static void gather( GameObjectHandle dragged, PropertyShapeHandleViewState& outState );
+        static void gather( PropertyShapeHandleSession& session, GameObjectHandle dragged, PropertyShapeHandleViewState& outState );
         /**
          * @brief 컴포넌트 @p component 에 손잡이 @p handle 을 레이 @p ray 로 끈 값을 편집 요청으로 씁니다(허용 범위로 자르고 `onPropertyChanged` 로 알린다).
          * @return 값이 바뀌었으면 true 입니다(같은 값 · 풀리지 않는 프로퍼티는 false — 쓰지 않는다).
@@ -177,7 +178,7 @@ namespace sw::editor
          *        @p route 는 지금 씬 편집이 갈 길(`EditorPlaySessionSubsystem::routeSceneEdit`), @p bObjectAlive 는 대상이 살아 있는지다.
          * @details 기록은 `Record` 길에서만 한다. 손잡이는 정지 상태에서만 나오므로(`gather`) 끝에서 `PlayCopy` 면 끄는 중에 플레이가 시작돼 편집 씬의 바뀐 값이 스냅샷에 들어갔다.
          */
-        static PropertyShapeDragEnd decideEnd( bool bCommit, bool bChanged, bool bSnapshot, EditorSceneEditRoute route, bool bObjectAlive );
+        static PropertyShapeDragResult computeDragResult( bool bCommit, bool bChanged, bool bSnapshot, EditorSceneEditRoute route, bool bObjectAlive );
         /** @brief 명령들을 차례로 적용합니다. */
         void apply( const vector<PropertyShapeHandleCommand>& listCommand );
         /** @brief 끌기를 마치고 되돌리기를 남긴 횟수입니다(감시 값 `Editor.PropertyShapeCommitCount`). */
@@ -206,7 +207,7 @@ namespace sw::editor
 
     /**
      * @struct PropertyShapeHandleSession
-     * @brief 손잡이 도구 한 벌(명령 순서 · 적용 · 이번 프레임 값)입니다. 도구는 시각화 등록 줄의 정적 함수라 에디터 범위의 상태 저장소가 소유한다(`get`).
+     * @brief 손잡이 도구 한 벌(명령 순서 · 적용 · 이번 프레임 값)입니다. 도구는 시각화 등록 줄의 정적 함수라 `SceneViewSubsystem` 이 소유한다(`getPropertyShapeSession`).
      */
     struct SW_EDITOR_API PropertyShapeHandleSession
     {
@@ -222,8 +223,6 @@ namespace sw::editor
         vector<GameObjectHandle>                                         _listShapeOwner;             ///< 선택 가운데 모양 선언이 있는 컴포넌트를 든 오브젝트(`collectShapeOwners`)
         uint64                                                           _shapeOwnerDigest{ 0 };      ///< `_listShapeOwner` 를 모은 선택 차례 · 구조 세대 · 타입 표 세대
 
-        /** @brief 지금 에디터 범위의 손잡이 도구입니다. */
-        static PropertyShapeHandleSession& get();
         /** @brief 타입 @p type 의 선언 목록(캐시 참조)입니다. 틀렸으면 빈 목록이고 그 타입의 첫 오류만 로그로 남긴다. 다음 호출 전까지만 쓴다. */
         const vector<PropertyShapeInfo>& collectDeclarations( const TypeInfo& type );
         /** @brief 타입 @p type 안에서 선언을 든 구조체 칸 · 구조체 시퀀스 칸 목록(캐시 참조)입니다. 다음 호출 전까지만 쓴다. */

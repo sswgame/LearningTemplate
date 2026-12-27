@@ -3,6 +3,7 @@
 #include "Engine/Rendering/Graphics/RHI/RHICheckedBufferWrite.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Framework/ThreadTestAccess.h"
 #include "Unit/Engine/Rendering/Graphics/RHI/ContentRecordingRHIDevice.h"
 #include "Unit/Engine/Rendering/Graphics/RHI/FakeRHIDevice.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
@@ -133,7 +134,7 @@ SW_TEST_CASE( RHICheckedBufferWriteTest, FactoryEntryRejectsBeforeBackend )
 
 /**
  * @brief [RHICheckedBufferWriteTest] 팩토리 입구는 받은(`Accepted`) 버퍼 갱신의 바이트만 장치의 프레임 업로드 예산에 세고, 거절 · `Busy` 인 갱신은 세지 않는다
- * @details 변이: 입구가 `chargeUploadBytes` 를 빼먹거나 검사 앞에서 세거나 백엔드 결과를 보지 않고 세면 합이 64 가 아니다.
+ * @details 변이: 입구가 `addUploadBytes` 를 빼먹거나 검사 앞에서 세거나 백엔드 결과를 보지 않고 세면 합이 64 가 아니다.
  */
 SW_TEST_CASE( RHICheckedBufferWriteTest, FactoryEntryChargesUploadBudget )
 {
@@ -284,13 +285,13 @@ SW_TEST_CASE( RHICheckedBufferWriteTest, FillFromOtherThreadWaitsForBeginFrame )
     device.bindResourceFront( RHIBackend{}, capabilities );
     device._bufferAccessBytes    = 64;
     const RHIBufferHandle buffer = device.makeBuffer();
-    device.setRenderThreadFlush( []( void* ) {}, nullptr, std::this_thread::get_id() ); // 이 스레드가 렌더 스레드다
+    device.setRenderThreadFlush( []( void* ) {}, nullptr, ThreadUtil::getCurrentThreadID() ); // 이 스레드가 렌더 스레드다
 
     uint32                      arrValue[2]{ 3, 4 };
     const RHIBufferFillDelegate fill = SW_DELEGATE_LAMBDA( RHIBufferFillDelegate, [&arrValue]( void* pDestination )
     { Memory::copy( pDestination, arrValue, sizeof( arrValue ) ); } );
     RHISubmitResult             result = RHISubmitResult::Busy;
-    std::thread                 worker{ [&]()
+    thread                 worker{ ThreadTestAccess::getKey(), "TestWorker", [&]()
     { result = device.fillBuffer( buffer, sizeof( arrValue ), fill ); } };
     worker.join();
     arrValue[0] = 0; // 큐는 제 사본을 든다
@@ -303,7 +304,7 @@ SW_TEST_CASE( RHICheckedBufferWriteTest, FillFromOtherThreadWaitsForBeginFrame )
     SW_EXPECT_EQUAL( 4u, device.read<uint32>( buffer, sizeof( uint32 ) ) );
     SW_EXPECT_EQUAL( uint64{ 8 }, test::ReflectedFieldRead::readReference<atomic<uint64>>( static_cast<const IRHIDevice&>( device ), kUploadBytesField ).load() );
     device.endFrame( false, false );
-    device.setRenderThreadFlush( nullptr, nullptr, std::thread::id{} );
+    device.setRenderThreadFlush( nullptr, nullptr, thread::id{} );
 }
 
 /** @brief [RHICheckedBufferWriteTest] 버퍼를 넘거나 정렬이 어긋난 채움은 거절되고 본문을 부르지 않는다. 크기 0 은 할 일이 없다. 변이: 검사를 건너뛰면 본문이 불린다. */

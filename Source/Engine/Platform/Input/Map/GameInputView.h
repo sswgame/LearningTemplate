@@ -12,15 +12,12 @@
 namespace sw
 {
     class InputMap;
-} // namespace sw
 
-namespace sw
-{
     /**
      * @struct CommonInputActions
-     * @brief 여러 게임이 같은 뜻으로 쓰는 공용 입력 액션 이름의 표입니다. 정의(키)는 `Content/common/input/` 의 입력 맵 파일이 갖습니다.
+     * @brief 여러 미니게임이 같은 뜻으로 쓰는 공용 입력 액션 이름의 표입니다. 정의(키)는 공통 입력 맵(`common/input/common.input.xml`)이 갖습니다.
      * @details 코드가 공용 이름을 적어야 할 때(프로퍼티의 초기값, 씬 데이터로 받지 않는 디렉터) 글자를 흩지 않고 여기서 읽습니다. 씬 · 프리팹 · 시나리오는 데이터에 이름을 그대로 적습니다.
-     *          표와 파일이 맞는지는 테스트(`InputMapSourceListTest`)가 봅니다. 이름 규칙(공용은 접두어 없음, 한 게임 것은 접두어)은 `docs/agents/DataInheritance.md` "입력 맵 묶음" 절.
+     *          표와 파일이 맞는지는 테스트(`InputMapSourceListTest`)가 봅니다. 이름 규칙(공용은 접두어 없음, 한 미니게임 것은 접두어)은 `docs/agents/DataInheritance.md` "입력 맵 묶음" 절.
      *          상용 엔진: 언리얼의 Native Gameplay Tag(`InputTag_Move`) 표, Godot 의 기본 액션 이름(`ui_accept`)과 같은 자리입니다.
      */
     struct CommonInputActions
@@ -42,10 +39,7 @@ namespace sw
         static constexpr const utf8* kFaster          = "Faster";
         static constexpr const utf8* kFastForward     = "FastForward";
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class IInputCaptureQuery
      * @brief 게임 입력을 먼저 가져간 쪽(런타임 UI)에게 묻는 창구입니다. 조종자 · 카메라 · 게임 모드가 UI 를 몰라도 메뉴가 먹은 입력을 거릅니다. 게임 스레드에서 부릅니다.
@@ -66,10 +60,7 @@ namespace sw
 
         SW_SUBSYSTEM_SLOT( IInputCaptureQuery, Optional, GameVisible );
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class GameInputView
      * @brief 입력 맵의 읽기 질의(`wasActionTriggered` · `wasActionPressed` · `isActionDown` · `getAxis1D` · `getVector2D`)와 같은 이름 · 같은 뜻인데,

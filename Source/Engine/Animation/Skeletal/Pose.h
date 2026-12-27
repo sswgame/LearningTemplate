@@ -39,10 +39,7 @@ namespace sw
         /** @brief 두 변환을 섞습니다. 이동과 스케일은 선형이고, 회전은 짧은 쪽 nlerp 입니다. */
         static BoneTransform blend( const BoneTransform& from, const BoneTransform& to, float32 weight );
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class Pose
      * @brief 본마다 로컬 변환을 이동, 회전, 스케일 배열 셋(SoA)으로 보관합니다. 본 순서는 스켈레톤(또는 클립 트랙) 순서입니다.

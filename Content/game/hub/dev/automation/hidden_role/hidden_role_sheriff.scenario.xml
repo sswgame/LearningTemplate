@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  숨은 역할(hiddenrole)의 보안관 오사: 보안관이 시민 편을 쏘면 둘 다 쓰러진다. 처치 대기 20 초가 지난 뒤 개발 명령으로 시민 곁에 서서 쏜다. 판은 끝나지 않는다(임포스터 하나, 나머지 셋).
+  독수리의 승리는 hidden_role_vulture 가 본다. 실행: App -scenario=dev/game/automation/hidden_role/hidden_role_sheriff.scenario.xml -unattended
+-->
+<Scenario name="game.hidden_role.hidden_role_sheriff" fixedDelta="0.0166667" timeoutFrames="2400" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+	<Launch variable="gv_firstMinigame" value="hiddenrole"/>
+	<Launch variable="gv_hubAutoPlay" value="0"/>
+	<WaitUntil watch="HiddenRole.Phase" is="Lobby" timeoutFrames="120"/>
+	<!-- 역할 자리: 0 임의 · 1 시민 · 2 보안관 · 3 임포스터 · 4 독수리. 누름마다 한 칸이라 사이에 뗀 구간을 둔다 -->
+	<ActionAxis name="Move" x="1" holdTime="0.1"/>
+	<WaitUntil watch="HiddenRole.SelectedSlot" equals="1" timeoutFrames="30"/>
+	<AdvanceSimulation frames="10"/> <!-- 누름이 끝나는 시간(시간이 내용) -->
+	<ActionAxis name="Move" x="1" holdTime="0.1"/>
+	<WaitUntil watch="HiddenRole.SelectedSlot" equals="2" timeoutFrames="30"/>
+	<AdvanceSimulation frames="10"/> <!-- 누름이 끝나는 시간(시간이 내용) -->
+	<Action name="Role.Use"/>
+	<WaitUntil watch="HiddenRole.Phase" is="Playing" timeoutFrames="30"/>
+	<DevCommand line="hiddenrole.freeze Director 1"/>
+	<Expect watch="HiddenRole.Alive" equals="6"/>
+	<!-- 처치 대기 안에는 쏘지 못한다 -->
+	<DevCommand line="hiddenrole.gotoplayer Director Crew"/>
+	<Action name="Role.Attack"/>
+	<AdvanceSimulation frames="1230"/> <!-- 처치 대기 20 초(시간이 내용) -->
+	<Expect watch="HiddenRole.Alive" equals="6"/>
+	<Expect watch="HiddenRole.Ghost" equals="0"/>
+	<DevCommand line="hiddenrole.gotoplayer Director Crew"/>
+	<Action name="Role.Attack"/>
+	<WaitUntil watch="HiddenRole.Alive" equals="4" timeoutFrames="30"/>
+	<Expect watch="HiddenRole.Ghost" equals="1"/>
+	<Expect watch="HiddenRole.Winner" is="None"/>
+	<Expect watch="Match.Result" is="Ongoing"/>
+	<Pass/>
+</Scenario>

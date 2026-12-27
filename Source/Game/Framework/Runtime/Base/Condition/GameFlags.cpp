@@ -11,6 +11,7 @@
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
 #include "Engine/Gameplay/Behavior/ConditionExpr.h"
 #include "Engine/Gameplay/Behavior/FlagRegistry.h"
+#include "Engine/Gameplay/Behavior/GameplayContext.h"
 
 #include "Game/Framework/Runtime/Base/Condition/GameConditions.h"
 
@@ -71,6 +72,14 @@ namespace sw
         return mapIter != _mapFlag.end() ? mapIter->second : 0;
     }
 
+    optional<int32> GameFlags::findDeclaredFlag( string_view name ) const
+    {
+        const optional<FlagName> flag = FlagRegistry::find( name );
+        if ( flag.has_value() == false )
+            return nullopt;
+        return getFlag( *flag );
+    }
+
     bool GameFlags::hasFlag( const FlagName& flag ) const
     {
         return _mapFlag.find( flag ) != _mapFlag.end();
@@ -94,7 +103,7 @@ namespace sw
     bool GameFlags::evaluate( const ConditionExpr& expression ) const
     {
         GameplayContext context;
-        context.set<GameFlagsSlot>( this );
+        context.set<GameFlagsContextKey>( this );
         return expression.evaluate( context );
     }
 

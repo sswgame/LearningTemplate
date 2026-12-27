@@ -1,5 +1,7 @@
 #include "pch.h"
 
+#include "Core/Math/MathUtil.h"
+
 #include "Engine/Data/Serialization/Serializer/Archive.h"
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
 
@@ -8,7 +10,6 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 
-#include <cstring>
 #include <limits>
 
 SW_TEST_FILE_BEGIN( TestAdventureTargeting )
@@ -24,7 +25,7 @@ namespace
     constexpr uint64  kTargetFront    = 7;
     constexpr uint64  kTargetRight    = 8;
     constexpr float32 kAimStep        = 0.125f; // 2 의 거듭제곱 분수라 시간 더하기가 정확하다
-    constexpr float32 kHoverTolerance = 1.0e-4f;
+    constexpr float32 kHoverTolerance = sw::MathUtil::kLooseEpsilon;
 
     /** @brief 몸놀림 상태입니다(`_state` 는 `PROPERTY( RuntimeState )` 칸). */
     sw::AdventureTargetingState getState( const sw::AdventureTargeting& targeting ) { return sw::test::ReflectedFieldRead::read<sw::AdventureTargetingState>( targeting, "_state" ); }
@@ -360,7 +361,7 @@ SW_TEST_CASE( AdventureTargetingTest, ReadRejectsBrokenBytes )
     const auto expectRejected = [&]( size_t offset, auto value )
     {
         sw::vector<uint8> listByte( written.getData(), written.getData() + size );
-        std::memcpy( listByte.data() + offset, &value, sizeof( value ) );
+        sw::Memory::copy( listByte.data() + offset, &value, sizeof( value ) );
         sw::Archive reading( listByte.data(), listByte.size() );
         SW_EXPECT_FALSE( target.readState( reading ) );
         SW_EXPECT_TRUE( getState( target ) == sw::AdventureTargetingState::Free );

@@ -6,11 +6,11 @@
 #include "Engine/Data/Asset/Cache/SharedAssetRef.h"
 #include "Engine/Net/Server/IServerService.h"
 
+#include "Game/Framework/Kits/Feature/Online/Matchmaking/Runtime/MatchModeCatalog.h"
 #include "Game/Framework/Kits/Feature/Online/Matchmaking/Server/MatchBackfillSink.h"
-#include "Game/Framework/Kits/Feature/Online/Matchmaking/Server/MatchModeCatalog.h"
 #include "Game/Framework/Kits/Feature/Online/Matchmaking/Server/MatchQueueLogic.h"
 #include "Game/Framework/Kits/Feature/Online/Matchmaking/Server/MatchSanctionSource.h"
-#include "Game/Framework/Kits/Feature/Online/Matchmaking/Server/MatchServerAgent.h"
+#include "Game/Framework/Kits/Feature/Online/Matchmaking/Server/MatchServerRoster.h"
 #include "Game/Framework/Kits/Feature/Online/Matchmaking/Server/MatchStateStore.h"
 #include "Game/Framework/Kits/Feature/Online/Matchmaking/Server/MatchmakingKitConfig.h"
 #include "Game/Framework/Kits/Feature/Online/Matchmaking/Server/MatchmakingService.h"
@@ -24,6 +24,8 @@
 #include "Game/Framework/Runtime/Online/Server/OnlineServerConfig.h"
 #include "Game/Framework/Runtime/Online/Server/OnlineServerKit.h"
 #include "Game/Framework/Runtime/Online/Service/Server/OnlineServiceHost.h"
+
+#include "sw/config/ScriptReadMembers/MatchmakingKitConfig.gen.h" // 스크립트가 쓰는 멤버 이름을 바꾸면 여기서 컴파일이 멈춘다
 
 // 매칭 키트의 서버 조립 — 파티 · 로비 · 대기열(권한 매처는 모드마다 캐시 임대) · 바인딩을 만든다. 다른 서버의 파티원에게 결과를 알리려고 접속 상태를 받는다.
 // 전용 서버 배정은 디렉터리에 등록된 서버(런타임이 `_publicAddress` 로 등록한다)에서 고른다.
@@ -66,7 +68,7 @@ namespace sw
                     return;
                 const Ask ask = askIt->second;
                 _mapTagToAsk.erase( askIt );
-                PartyQueryAnswer answer;
+                PartyQueryResult answer;
                 answer._bFailed = result.isFailed() ? SW_TRUE : SW_FALSE; // 파티가 없는 것은 실패가 아니다
                 if ( result == MatchmakingResult::Ok && party._partyID != 0 )
                 {
@@ -204,15 +206,12 @@ namespace sw
             MatchSanctionSource              _matchSanction; ///< `_queue` 가 가리킨다
             MatchQueueLogic                  _queue;
             MatchmakingService               _server;
-            MatchServerAgent                 _agent;      ///< `gameServer` 일 때만 쓴다 — 배정받은 계정 목록(접속 인증기가 네트워크 스레드에서 묻는다)
+            MatchServerRoster                _agent;      ///< `gameServer` 일 때만 쓴다 — 배정받은 계정 목록(접속 인증기가 네트워크 스레드에서 묻는다)
             MatchBackfillSink                _backfill;   ///< `gameServer` 일 때만 건다 — 경기 중 빈 슬롯을 맡기는 입구
             MatchStateStore                  _matchState; ///< `gameServer` 일 때만 건다 — 진행 중인 경기 상태의 저장 · 복구
             MatchmakingKitConfig             _settings;   ///< `initialize` 가 읽어 `start` 가 서비스에 넘긴다
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
-    SW_REGISTER_ONLINE_SERVER_KIT( MatchmakingOnlineServerKit, OnlineServerKitName::kMatchmaking );
+    SW_GAME_REGISTER_ONLINE_SERVER_KIT( MatchmakingOnlineServerKit, OnlineServerKitName::kMatchmaking );
 } // namespace sw

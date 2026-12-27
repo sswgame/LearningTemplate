@@ -25,12 +25,11 @@
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Common/Workspace/EditorWorkspaceSubsystem.h"
 #include "Editor/Common/Workspace/Layout/EditorPanelID.h"
-#include "Editor/Common/Workspace/Layout/EditorStateSubsystem.h"
 #include "Editor/Common/Workspace/Notification/EditorNotificationSubsystem.h"
 #include "Editor/Common/Workspace/Play/EditorPlaySessionSubsystem.h"
 #include "Editor/Common/Workspace/View/EditorFrameStepRegistration.h"
 
-#include "Engine/Base/PathRemoval.h"
+#include "Engine/Base/PathRemovalKind.h"
 #include "Engine/Data/Content/AssetIndex.h"
 #include "Engine/Data/Content/AssetPaths.h"
 #include "Engine/Data/Content/ContentHash.h"
@@ -40,6 +39,28 @@
 
 namespace sw::editor
 {
+    /** @brief 세션 하나의 자동 저장 상태입니다(게임 단계와 UI 가 메인 스레드에서 쓴다). 몸통이 문서 사본 형식을 써 이 파일에 둔다. */
+    struct EditorAutosaveState
+    {
+        vector<EditorAutosaveEntry>         _listRecoverable{};
+        vector<EditorDocumentAutosaveEntry> _listRecoverableDocument{}; ///< 문서 패널의 복구 후보(감사 E-1)
+        string                              _pendingDocumentPath{};     ///< 복원을 청한 문서(그 문서 패널이 읽으면 사본 글을 적용한다)
+        string                              _pendingDocumentText{};     ///< 그 사본 글
+        uint32                              _restoredDocumentCount{ 0 };
+        Stopwatch                           _sinceSnapshot{};
+        AbsolutePath                        _sessionFolder{};         ///< 이 세션의 폴더(`Autosave/<파일 세션 id>`). 비면 세션을 열지 못했다 — 사본을 쓰지 않는다
+        string                              _requestedSnapshotID{};   ///< UI 가 복원을 요청한 사본의 id(`requestRestore`). 게임 단계(`tick`)가 연다
+        string                              _pendingSnapshotID{};     ///< 복원으로 연 사본의 id(`normalizeAssetID`). 활성 씬이 이 id 로 열리면 소스를 돌린다
+        AbsolutePath                        _pendingSlotFolder{};     ///< 그 사본의 씬 칸 폴더. 다 열리면 지운다(씬이 dirty 로 메모리에 있고 다음 사본은 이 세션 폴더에 간다)
+        string                              _pendingSourceID{};       ///< 그 원래 id. 비면 새 씬(원본 없음)이다
+        uint64                              _pendingGeneration{ 0 };  ///< 복원을 청한 때의 씬 세대
+        uint32                              _snapshotEditSerial{ 0 }; ///< 지난 사본 때의 편집 번호(`EditorWorkspaceSubsystem::getSceneEditSerial`)
+        uint32                              _writtenCount{ 0 };
+        uint32                              _restoredCount{ 0 };
+        bool                                _bSessionBegun{ false };
+        bool                                _bMounted{ false };
+    };
+
     namespace
     {
         struct EditorAutosaveCommandsInternal
@@ -51,29 +72,13 @@ namespace sw::editor
             /** @brief 사본 폴더를 붙이는 디스크 도메인 이름입니다(`<도메인>/<세션>/<씬 칸>/<세대>.scene.xml`). */
             static string_view getDomain() { return AssetPaths::getDomainName( AssetDomainRole::Autosave ); }
 
-            /** @brief 세션 하나의 자동 저장 상태입니다. 에디터 상태 저장소가 소유한다(UI 스레드만). */
-            struct State
+            static EditorAutosaveState& getState() { return editor::getSubsystem<EditorAutosaveSubsystem>().getState(); }
+            /** @brief 자동 저장 상태입니다. 서브시스템이 없는 호스트(문서 패널 테스트 · 편집기를 켜지 않은 실행)면 nullptr 입니다. */
+            static EditorAutosaveState* findState()
             {
-                vector<EditorAutosaveEntry>         _listRecoverable{};
-                vector<EditorDocumentAutosaveEntry> _listRecoverableDocument{}; ///< 문서 패널의 복구 후보(감사 E-1)
-                string                              _pendingDocumentPath{};     ///< 복원을 청한 문서(그 문서 패널이 읽으면 사본 글을 적용한다)
-                string                              _pendingDocumentText{};     ///< 그 사본 글
-                uint32                              _restoredDocumentCount{ 0 };
-                Stopwatch                           _sinceSnapshot{};
-                AbsolutePath                        _sessionFolder{};         ///< 이 세션의 폴더(`Autosave/<파일 세션 id>`). 비면 세션을 열지 못했다 — 사본을 쓰지 않는다
-                string                              _requestedSnapshotID{};   ///< UI 가 복원을 요청한 사본의 id(`requestRestore`). 게임 단계(`tick`)가 연다
-                string                              _pendingSnapshotID{};     ///< 복원으로 연 사본의 id(`normalizeAssetID`). 활성 씬이 이 id 로 열리면 소스를 돌린다
-                AbsolutePath                        _pendingSlotFolder{};     ///< 그 사본의 씬 칸 폴더. 다 열리면 지운다(씬이 dirty 로 메모리에 있고 다음 사본은 이 세션 폴더에 간다)
-                string                              _pendingSourceID{};       ///< 그 원래 id. 비면 새 씬(원본 없음)이다
-                uint64                              _pendingGeneration{ 0 };  ///< 복원을 청한 때의 씬 세대
-                uint32                              _snapshotEditSerial{ 0 }; ///< 지난 사본 때의 편집 번호(`EditorWorkspaceSubsystem::getSceneEditSerial`)
-                uint32                              _writtenCount{ 0 };
-                uint32                              _restoredCount{ 0 };
-                bool                                _bSessionBegun{ false };
-                bool                                _bMounted{ false };
-            };
-
-            static State& getState() { return getEditorState<State>(); }
+                EditorAutosaveSubsystem* const pAutosave = editor::findSubsystem<EditorAutosaveSubsystem>();
+                return pAutosave != nullptr ? &pAutosave->getState() : nullptr;
+            }
 
             /** @brief `<에디터 상태 폴더>/Autosave` 의 디스크 경로입니다. */
             static AbsolutePath getFolder() { return EditorPaths::resolveEditorStateFile( kFolderName ); }
@@ -98,7 +103,7 @@ namespace sw::editor
                     return; // 폴더가 아직 없다 — 사본이 없다
                 for ( const AbsolutePath& file : listFile )
                 {
-                    const string name{ PathText::getFileNamePart( file.str() ) };
+                    const string name{ PathUtil::getFileNamePart( file.str() ) };
                     if ( StringUtil::endsWith( name, kSceneSuffix ) == false )
                         continue;
                     int32 generation = 0;
@@ -129,7 +134,7 @@ namespace sw::editor
             }
 
             /** @brief 세션 폴더 @p listSessionFolder 를 훑어 씬 칸마다 가장 새 사본 하나를 복구 후보로 만듭니다. 다른 프로젝트 · 바뀐 원본은 거절 이유를 단다. */
-            static void scanRecoverable( const vector<AbsolutePath>& listSessionFolder, vector<EditorAutosaveEntry>& outListEntry )
+            static void scanRecoverableScenes( const vector<AbsolutePath>& listSessionFolder, vector<EditorAutosaveEntry>& outListEntry )
             {
                 outListEntry.clear();
                 vector<AbsolutePath> listSlot;
@@ -137,7 +142,7 @@ namespace sw::editor
                 {
                     (void)FileUtil::collectFolders( sessionFolder, listSlot, ScanDepth::TopOnly ); // 붙여 모은다. 없는 폴더(그새 지운 세션)는 사본이 없다
                 }
-                const ComparableDiskPath projectKey = PathText::makeComparableDiskPath( ProcessRoots::get()._project.str() ); // 칸마다 견주는 고정 쪽은 한 번 접는다
+                const ComparableDiskPath projectKey = PathUtil::makeComparableDiskPath( ProcessRoots::get()._project.str() ); // 칸마다 견주는 고정 쪽은 한 번 접는다
                 for ( const AbsolutePath& slotFolder : listSlot )
                 {
                     vector<uint32> listGeneration;
@@ -151,8 +156,8 @@ namespace sw::editor
                     EditorAutosaveEntry entry{};
                     entry._snapshotAbs = makeSnapshotPath( slotFolder, newest );
                     StringBuilder<constant::buffer::kMax256> snapshotIDBuilder;
-                    const string                             sessionName{ PathText::getFileNamePart( PathText::getFolderPart( slotFolder.str() ) ) };
-                    snapshotIDBuilder.appendFormat( "%#/%#/%#/%#%#", getDomain(), sessionName, PathText::getFileNamePart( slotFolder.str() ), newest, kSceneSuffix );
+                    const string                             sessionName{ PathUtil::getFileNamePart( PathUtil::getFolderPart( slotFolder.str() ) ) };
+                    snapshotIDBuilder.appendFormat( "%#/%#/%#/%#%#", getDomain(), sessionName, PathUtil::getFileNamePart( slotFolder.str() ), newest, kSceneSuffix );
                     entry._snapshotID                           = snapshotIDBuilder.toString();
                     const EditorAutosaveMeta meta               = EditorAutosaveMeta::read( metaText );
                     entry._sourceReference                      = meta._sourceReference;
@@ -176,9 +181,9 @@ namespace sw::editor
              */
             static void beginSession()
             {
-                State& state              = getState();
-                state._bSessionBegun      = true;
-                const AbsolutePath folder = getFolder();
+                EditorAutosaveState& state = getState();
+                state._bSessionBegun       = true;
+                const AbsolutePath folder  = getFolder();
                 if ( folder.empty() || FileUtil::ensureFolderExists( folder ).has_value() == false )
                 {
                     SW_LOG_ERROR_ID( "EditorAutosaveCommands.NoFolder", "Autosave: the editor state folder is unknown or cannot be created - autosave is off for this session" );
@@ -194,10 +199,10 @@ namespace sw::editor
                 }
                 state._sessionFolder = session.makeFolder( folder );
                 if ( bResumed )
-                    SW_LOG_INFO_ID( "EditorAutosaveCommands.SessionResumed", "Autosave: resumed session '%#' after a module reload", PathText::getFileNamePart( state._sessionFolder.str() ) );
+                    SW_LOG_INFO_ID( "EditorAutosaveCommands.SessionResumed", "Autosave: resumed session '%#' after a module reload", PathUtil::getFileNamePart( state._sessionFolder.str() ) );
                 if ( listRecoveredFolder.empty() == false )
                 {
-                    scanRecoverable( listRecoveredFolder, state._listRecoverable );
+                    scanRecoverableScenes( listRecoveredFolder, state._listRecoverable );
                     scanRecoverableDocuments( listRecoveredFolder, state._listRecoverableDocument );
                     // 리로드로 이었으면 같은 후보를 앞선 인스턴스가 이미 알렸다 — 창을 다시 열지 않는다
                     const bool bHasRecoverable = state._listRecoverable.empty() == false || state._listRecoverableDocument.empty() == false;
@@ -234,13 +239,13 @@ namespace sw::editor
             /** @brief 지금 씬의 사본 하나를 씁니다. 원본이 없는 새 씬은 `untitled-<세대>` 칸에 쓴다. Play 중 · 저장이 막혔으면 쓰지 않는다. */
             static bool writeSnapshot()
             {
-                Scene* pScene = editor::getActiveScene();
+                Scene* pScene = editor::EditorSceneUtil::getActiveScene();
                 if ( pScene == nullptr || EditorPlaySessionSubsystem::allowsSceneEdits() == false )
                     return false;
                 const string sourceID = pScene->getSourcePath();
                 if ( AssetPaths::isUnderDomain( sourceID, getDomain() ) )
                     return false; // 복원 중인 사본 자신이다
-                State& state = getState();
+                EditorAutosaveState& state = getState();
                 if ( state._sessionFolder.empty() )
                     return false; // 세션을 열지 못했다(이유는 beginSession 이 남겼다)
                 // 간격은 성공이 아니라 시도에서 다시 센다. 실패에서 그대로 두면 다음 프레임마다 원본 해시를 읽고 씬 전체를 직렬화해 다시 진다(디스크가 찬 동안 매 프레임).
@@ -268,7 +273,7 @@ namespace sw::editor
                     (void)FileUtil::tryRemoveFile( *snapshotPath ); // 메타 없는 사본은 복구할 수 없다
                     return false;
                 }
-                pruneGenerations( slotFolder, getPreferences<EditorAutosavePreferences>()._keepGenerations );
+                pruneGenerations( slotFolder, getInEditorScope<EditorPreferencesFile>().get<EditorAutosavePreferences>()._keepGenerations );
                 ++state._writtenCount;
                 state._snapshotEditSerial = editor::getSubsystem<EditorWorkspaceSubsystem>().getSceneEditSerial();
                 SW_LOG_INFO_ID( "EditorAutosaveCommands.Written", "Autosave: wrote copy %# of '%#'", generation, bUntitled ? slotName : sourceID );
@@ -281,13 +286,13 @@ namespace sw::editor
              */
             static void finishPendingRestore()
             {
-                State& state = getState();
+                EditorAutosaveState& state = getState();
                 if ( state._pendingSnapshotID.empty() )
                     return;
                 const SceneSubsystem& sceneManager = editor::getSubsystem<SceneSubsystem>();
                 if ( sceneManager.isTransitioning() || sceneManager.getSceneGeneration() == state._pendingGeneration )
                     return;
-                Scene* pScene = editor::getActiveScene();
+                Scene* pScene = editor::EditorSceneUtil::getActiveScene();
                 if ( pScene != nullptr && pScene->getSourcePath() == state._pendingSnapshotID )
                 {
                     pScene->setSourcePath( state._pendingSourceID );
@@ -317,7 +322,7 @@ namespace sw::editor
              */
             static bool restoreEntry( uint32 index )
             {
-                State& state = getState();
+                EditorAutosaveState& state = getState();
                 if ( index >= state._listRecoverable.size() )
                     return false;
                 const EditorAutosaveEntry entry = state._listRecoverable[index];
@@ -350,7 +355,7 @@ namespace sw::editor
             /** @brief 게임 단계 — UI 가 요청한 복원을 엽니다. 그 사이 후보가 지워졌으면 알리고 버린다. */
             static void runRequestedRestore()
             {
-                State& state = getState();
+                EditorAutosaveState& state = getState();
                 if ( state._requestedSnapshotID.empty() )
                     return;
                 const string snapshotID = state._requestedSnapshotID;
@@ -377,11 +382,11 @@ namespace sw::editor
                 return DevCommandReply::okFormat( "%# recoverable scene copy(ies)", EditorAutosaveCommands::refreshRecoverable() );
             }
 
-            /** @brief 자동 저장 상태의 칸 @p TField 를 수로 씁니다(목록 칸은 항목 수). 상태 저장소가 없는 실행에서는 값이 없습니다(감시 값 `Editor.Autosave*`). */
+            /** @brief 자동 저장 상태의 칸 @p TField 를 수로 씁니다(목록 칸은 항목 수). 서브시스템이 없는 실행에서는 값이 없습니다(감시 값 `Editor.Autosave*`). */
             template <auto TField>
             [[nodiscard]] static bool tryGetStateField( const GameObjectManager* /*pManager*/, float64& outValue )
             {
-                const State* pState = findEditorState<State>();
+                const EditorAutosaveState* pState = findState();
                 if ( pState == nullptr )
                     return false;
                 const auto& value = pState->*TField;
@@ -401,25 +406,37 @@ namespace sw::editor
     SW_DEV_COMMAND( AutosaveRescan, "autosave.rescan", "autosave.rescan",
                     "Treat the autosave copies on disk as left by a crashed session and offer them for recovery (Window > Recovered Work)", &EditorAutosaveCommandsInternal::runRescan );
     SW_AUTOMATION_WATCH( editorAutosaveSnapshotCount, "Editor.AutosaveSnapshotCount", "Autosave copies written this session",
-                         &EditorAutosaveCommandsInternal::tryGetStateField<&EditorAutosaveCommandsInternal::State::_writtenCount>, Simulation );
+                         &EditorAutosaveCommandsInternal::tryGetStateField<&EditorAutosaveState::_writtenCount>, Simulation );
     SW_AUTOMATION_WATCH( editorAutosaveRecoverableCount, "Editor.AutosaveRecoverableCount", "Scene copies offered for recovery (left by a session that did not close)",
-                         &EditorAutosaveCommandsInternal::tryGetStateField<&EditorAutosaveCommandsInternal::State::_listRecoverable>, Simulation );
+                         &EditorAutosaveCommandsInternal::tryGetStateField<&EditorAutosaveState::_listRecoverable>, Simulation );
     SW_AUTOMATION_WATCH( editorAutosaveDocumentRecoverableCount, "Editor.AutosaveDocumentRecoverableCount", "Document copies offered for recovery (left by a session that did not close)",
-                         &EditorAutosaveCommandsInternal::tryGetStateField<&EditorAutosaveCommandsInternal::State::_listRecoverableDocument>, Simulation );
+                         &EditorAutosaveCommandsInternal::tryGetStateField<&EditorAutosaveState::_listRecoverableDocument>, Simulation );
     SW_AUTOMATION_WATCH( editorAutosaveDocumentRestoredCount, "Editor.AutosaveDocumentRestoredCount", "Document copies restored this session",
-                         &EditorAutosaveCommandsInternal::tryGetStateField<&EditorAutosaveCommandsInternal::State::_restoredDocumentCount>, Simulation );
+                         &EditorAutosaveCommandsInternal::tryGetStateField<&EditorAutosaveState::_restoredDocumentCount>, Simulation );
     SW_AUTOMATION_WATCH( editorAutosaveRestoredCount, "Editor.AutosaveRestoredCount", "Autosave copies restored this session",
-                         &EditorAutosaveCommandsInternal::tryGetStateField<&EditorAutosaveCommandsInternal::State::_restoredCount>, Simulation );
+                         &EditorAutosaveCommandsInternal::tryGetStateField<&EditorAutosaveState::_restoredCount>, Simulation );
+
+    EditorAutosaveSubsystem::EditorAutosaveSubsystem()
+        : _pState{ make_unique<EditorAutosaveState>() }
+    {
+    }
+
+    EditorAutosaveSubsystem::~EditorAutosaveSubsystem() = default;
+
+    void EditorAutosaveSubsystem::resetToFreshEditor()
+    {
+        *_pState = EditorAutosaveState{};
+    }
 
     void EditorAutosaveCommands::update()
     {
-        EditorAutosaveCommandsInternal::State& state = EditorAutosaveCommandsInternal::getState();
+        EditorAutosaveState& state = EditorAutosaveCommandsInternal::getState();
         if ( state._bSessionBegun == false )
             EditorAutosaveCommandsInternal::beginSession();
         EditorAutosaveCommandsInternal::finishPendingRestore();
         EditorAutosaveCommandsInternal::runRequestedRestore();
 
-        const EditorAutosavePreferences& preferences  = getPreferences<EditorAutosavePreferences>();
+        const EditorAutosavePreferences& preferences  = getInEditorScope<EditorPreferencesFile>().get<EditorAutosavePreferences>();
         const EditorWorkspaceSubsystem&  workspace    = editor::getSubsystem<EditorWorkspaceSubsystem>();
         const bool                       bChanged     = workspace.isSceneUnsaved() && workspace.getSceneEditSerial() != state._snapshotEditSerial;
         const bool                       bDue         = state._sinceSnapshot.getElapsed() >= preferences._interval;
@@ -430,7 +447,7 @@ namespace sw::editor
 
     void EditorAutosaveCommands::endSession( const EditorAutosaveSessionEnd reason )
     {
-        // 에디터 상태 저장소는 이미 내려갔다(에디터 범위가 먼저 내려간다) — 상태를 읽지 않고 주인 기록의 파일 세션 id 로 자기 폴더를 찾는다.
+        // `EditorAutosaveSubsystem` 은 이미 내려갔다(에디터 범위가 먼저 내려간다) — 상태를 읽지 않고 주인 기록의 파일 세션 id 로 자기 폴더를 찾는다.
         const AbsolutePath folder = EditorAutosaveCommandsInternal::getFolder();
         // 리로드 · 교체는 같은 프로세스라 다음 인스턴스가 같은 폴더에 이어 쓴다. 편집기 종료만 지운다:
         // 저장하지 않은 일은 종료 확인에서 사용자가 이미 골랐다(언리얼 FPackageAutoSaver 도 정상 종료 뒤에는 복원 파일을 묻지 않는다).
@@ -451,7 +468,7 @@ namespace sw::editor
 
     void EditorAutosaveCommands::onSceneSaved( string_view sourceID )
     {
-        EditorAutosaveCommandsInternal::State& state = EditorAutosaveCommandsInternal::getState();
+        EditorAutosaveState& state = EditorAutosaveCommandsInternal::getState();
         if ( state._sessionFolder.empty() || sourceID.empty() )
             return;
         // 새 씬을 처음 저장했으면 저장 전 칸(`untitled-<세대>`)도 지운다 — 씬 세대는 저장으로 바뀌지 않는다
@@ -467,11 +484,11 @@ namespace sw::editor
         vector<EditorAutosaveEntry>& listEntry = state._listRecoverable;
         // 단, 복원을 청한 사본은 남긴다 — dirty 원본에서 복원을 누르고 미저장 확인에서 Save 를 고르면 원본 저장이 먼저 와서, 지우면 곧 열 사본이 없어 씬 읽기가 졌다(감사 E-1).
         // 그 사본은 열린 뒤 `finishPendingRestore` 가 지운다 — 사용자가 고른 것은 사본으로 돌아가는 일이다.
-        const ComparableDiskPath pendingSlotKey = state._pendingSnapshotID.empty() ? ComparableDiskPath{} : PathText::makeComparableDiskPath( state._pendingSlotFolder.str() );
+        const ComparableDiskPath pendingSlotKey = state._pendingSnapshotID.empty() ? ComparableDiskPath{} : PathUtil::makeComparableDiskPath( state._pendingSlotFolder.str() );
         const auto               isPendingCopy  = [&pendingSlotKey]( const EditorAutosaveEntry& entry )
-        { return pendingSlotKey.empty() == false && PathText::isSameDiskPath( pendingSlotKey, PathText::getFolderPart( entry._snapshotAbs.str() ) ); };
+        { return pendingSlotKey.empty() == false && PathUtil::isSameDiskPath( pendingSlotKey, PathUtil::getFolderPart( entry._snapshotAbs.str() ) ); };
         const auto isCopyOfSaved = [&arrSlotName]( const EditorAutosaveEntry& entry ) // 칸 이름이 씬의 정체다 — 훑은 뒤 옮긴 씬도 맞는다
-        { return PathText::getFileNamePart( entry._snapshotAbs.getParent().str() ) == arrSlotName[0]; };
+        { return PathUtil::getFileNamePart( entry._snapshotAbs.getParent().str() ) == arrSlotName[0]; };
         for ( const EditorAutosaveEntry& entry : listEntry )
         {
             const AbsolutePath entrySlotFolder = entry._snapshotAbs.getParent();
@@ -493,15 +510,15 @@ namespace sw::editor
         // 모든 세션 폴더(이 세션 것 포함)를 비정상 종료가 남긴 것처럼 읽는다 — 개발 명령 `autosave.rescan` 의 시나리오용
         vector<AbsolutePath> listSessionFolder;
         (void)FileUtil::collectFolders( EditorAutosaveCommandsInternal::getFolder(), listSessionFolder, ScanDepth::TopOnly ); // 폴더가 없으면 후보도 없다
-        EditorAutosaveCommandsInternal::State& state = EditorAutosaveCommandsInternal::getState();
-        EditorAutosaveCommandsInternal::scanRecoverable( listSessionFolder, state._listRecoverable );
+        EditorAutosaveState& state = EditorAutosaveCommandsInternal::getState();
+        EditorAutosaveCommandsInternal::scanRecoverableScenes( listSessionFolder, state._listRecoverable );
         EditorAutosaveCommandsInternal::scanRecoverableDocuments( listSessionFolder, state._listRecoverableDocument );
         return static_cast<uint32>( state._listRecoverable.size() + state._listRecoverableDocument.size() );
     }
 
     AbsolutePath EditorAutosaveCommands::getSessionFolder()
     {
-        const EditorAutosaveCommandsInternal::State* pState = findEditorState<EditorAutosaveCommandsInternal::State>();
+        const EditorAutosaveState* pState = EditorAutosaveCommandsInternal::findState();
         return pState != nullptr ? pState->_sessionFolder : AbsolutePath{};
     }
 
@@ -512,7 +529,7 @@ namespace sw::editor
 
     bool EditorAutosaveCommands::restoreDocument( uint32 index )
     {
-        EditorAutosaveCommandsInternal::State& state = EditorAutosaveCommandsInternal::getState();
+        EditorAutosaveState& state = EditorAutosaveCommandsInternal::getState();
         if ( index >= state._listRecoverableDocument.size() )
             return false;
         const EditorDocumentAutosaveEntry& entry = state._listRecoverableDocument[index];
@@ -546,18 +563,23 @@ namespace sw::editor
         state._pendingDocumentText          = std::move( text );
         EditorWorkspaceSubsystem& workspace = editor::getSubsystem<EditorWorkspaceSubsystem>();
         if ( entry._panelID.empty() )
+        {
             workspace.setFocusedAssetPath( state._pendingDocumentPath.c_str() );
+            workspace.requestOpenPanelForDocument( state._pendingDocumentPath ); // 받는 창이 닫혀 있으면 청을 꺼낼 패널이 없어 사본이 적용되지 않는다
+        }
         else
+        {
             workspace.requestOpenPanelByID( entry._panelID );
+        }
         return true;
     }
 
     bool EditorAutosaveCommands::discardDocument( string_view copyPath )
     {
         vector<EditorDocumentAutosaveEntry>& listEntry = EditorAutosaveCommandsInternal::getState()._listRecoverableDocument;
-        const ComparableDiskPath             copyKey   = PathText::makeComparableDiskPath( copyPath ); // 항목마다 견주는 고정 쪽은 한 번 접는다
+        const ComparableDiskPath             copyKey   = PathUtil::makeComparableDiskPath( copyPath ); // 항목마다 견주는 고정 쪽은 한 번 접는다
         const auto                           found     = std::find_if( listEntry.begin(), listEntry.end(), [&copyKey]( const EditorDocumentAutosaveEntry& entry )
-                                      { return PathText::isSameDiskPath( copyKey, entry._textAbs.str() ); } );
+        { return PathUtil::isSameDiskPath( copyKey, entry._textAbs.str() ); } );
         if ( found == listEntry.end() )
             return false;
         const expected<FileWriteTarget> target = FileWriteTarget::open( found->_textAbs );
@@ -575,7 +597,7 @@ namespace sw::editor
 
     bool EditorAutosaveCommands::peekPendingDocumentRestore( string_view& outDocumentPath, string_view& outText )
     {
-        const EditorAutosaveCommandsInternal::State* pState = findEditorState<EditorAutosaveCommandsInternal::State>();
+        const EditorAutosaveState* pState = EditorAutosaveCommandsInternal::findState();
         if ( pState == nullptr )
             return false;
         outDocumentPath = pState->_pendingDocumentPath;
@@ -585,17 +607,17 @@ namespace sw::editor
 
     void EditorAutosaveCommands::cancelPendingDocumentRestore()
     {
-        EditorAutosaveCommandsInternal::State& state = EditorAutosaveCommandsInternal::getState();
+        EditorAutosaveState& state = EditorAutosaveCommandsInternal::getState();
         state._pendingDocumentPath.clear();
         state._pendingDocumentText.clear();
     }
 
     bool EditorAutosaveCommands::takePendingDocumentRestore( string_view documentPath, string& outText )
     {
-        EditorAutosaveCommandsInternal::State* pState = findEditorState<EditorAutosaveCommandsInternal::State>();
+        EditorAutosaveState* pState = EditorAutosaveCommandsInternal::findState();
         if ( pState == nullptr )
             return false;
-        EditorAutosaveCommandsInternal::State& state = *pState;
+        EditorAutosaveState& state = *pState;
         if ( state._pendingDocumentPath.empty() || state._pendingDocumentPath != documentPath )
             return false;
         outText                                        = std::move( state._pendingDocumentText );
@@ -616,7 +638,7 @@ namespace sw::editor
 
     bool EditorAutosaveCommands::requestRestore( uint32 index )
     {
-        EditorAutosaveCommandsInternal::State& state = EditorAutosaveCommandsInternal::getState();
+        EditorAutosaveState& state = EditorAutosaveCommandsInternal::getState();
         if ( index >= state._listRecoverable.size() )
             return false;
         state._requestedSnapshotID = AssetPaths::normalizeAssetID( state._listRecoverable[index]._snapshotID );
@@ -766,7 +788,7 @@ namespace sw::editor
         }
         // 종료 때 세션 폴더(스냅샷 여러 개)를 한꺼번에 병렬로 지운다
         vector<uint8> listRemoved;
-        const bool    bAllRemoved = engine::removePaths( listOwnedFolder, engine::PathRemoval::Folder, listRemoved ) == listOwnedFolder.size();
+        const bool    bAllRemoved = engine::PathRemovalUtil::removePaths( listOwnedFolder, engine::PathRemovalKind::Folder, listRemoved ) == listOwnedFolder.size();
         // 못 지운 폴더가 있으면 기록을 둔다. 기록 없이 남은 폴더는 주인이 끝난 세션이라 아무도 거두지 않는다. 다음 기동이 이 기록으로 넘겨받는다.
         if ( bAllRemoved == false )
             return;
@@ -814,7 +836,7 @@ namespace sw::editor
         // 다른 프로젝트 · 바뀐 원본에는 적용하지 않는다. 사본이 오래된 원본 위에 덮여 남의 일을 지우지 않게 한다.
         // 바뀜은 내용 해시로 본다. 쓰기 시각은 체크아웃 · 복사가 내용과 따로 바꾸고, 같은 틱의 다시 쓰기는 시각이 같다.
         // 읽지 못한 원본은 기준과 견줄 수 없다. 0(새 문서)으로 보면 기록이 0 인 사본이 그 원본을 덮는다.
-        if ( PathText::isSameDiskPath( projectKey, _projectRoot ) == false )
+        if ( PathUtil::isSameDiskPath( projectKey, _projectRoot ) == false )
             return "it was written for another project";
         const bool  bSourceGone = bSourceResolved == false || ( currentHash.has_value() && *currentHash == 0 && _sourceContentHash != 0 );
         const utf8* pReason     = nullptr;

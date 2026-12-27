@@ -8,12 +8,13 @@
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
-#include "Engine/Data/Serialization/Serializer/Archive.h"
 #include "Engine/Gameplay/UserSettings/UserSettingsSubsystem.h"
 #include "Engine/System/Config/GameConfig.h"
 
 #include "Game/Framework/Runtime/Base/GameData/GameSettings.h"
-#include "Game/Framework/Runtime/Base/Save/Local/LocalStoreFactory.h"
+#include "Game/Framework/Runtime/Base/GameMode/GameModeComponent.h"
+#include "Game/Framework/Runtime/Base/Save/Local/ILocalStore.h"
+#include "Game/Framework/Runtime/Base/Save/Local/LocalStoreBackendDesc.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Online/Platform/LocalPlatformServices.h"
 
@@ -24,37 +25,18 @@ namespace sw
         struct PlayerStatsSubsystemInternal
         {
             static constexpr const utf8* kPlatformFolderName = "platform";
-
-            /** @brief 상태 하나를 클라우드 파일로 씁니다. */
-            template <typename T>
-            [[nodiscard]] static bool writeCloud( IPlatformServices& platform, const utf8* pFileName, const T& object )
-            {
-                Archive archive;
-                object.writeState( archive );
-                vector<uint8> bytes( archive.getData(), archive.getData() + archive.getSize() );
-                return platform.writeCloudFile( pFileName, std::move( bytes ) );
-            }
-
-            /** @brief 클라우드 파일 하나를 상태로 읽습니다. 없으면 처음 실행이라 true 이고, 깨졌으면 false 입니다(상태는 그대로). */
-            template <typename T>
-            [[nodiscard]] static bool readCloud( IPlatformServices& platform, const utf8* pFileName, T& object )
-            {
-                vector<uint8> bytes;
-                if ( platform.readCloudFile( pFileName, bytes ) == false )
-                    return true;
-                Archive archive( bytes.data(), bytes.size() );
-                return object.readState( archive );
-            }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     PlayerStatsSubsystem::PlayerStatsSubsystem( const GameSettings& settings )
+        : PlayerStatsSubsystem{ settings, unique_ptr<LocalPlatformServices>{} }
+    {
+    }
+
+    PlayerStatsSubsystem::PlayerStatsSubsystem( const GameSettings& settings, unique_ptr<LocalPlatformServices> platform )
         : _settings{ settings }
         , _catalog{}
-        , _pPlatform{}
+        , _pPlatform{ std::move( platform ) }
         , _stats{}
         , _achievements{}
         , _unlockSubscription{}
@@ -73,7 +55,9 @@ namespace sw
             return SubsystemInitResult::Succeeded; // 통계를 쓰지 않는 게임이다
         const UserSettingsSubsystem* const pUserSettings = game::findSubsystem<UserSettingsSubsystem>();
         // 전용 서버에는 설정 객체가 있어도 기동 단계(`kClient`)가 돌지 않아 저장 자리가 비어 있다 — 객체의 유무가 아니라 자리로 가른다.
-        if ( pUserSettings == nullptr || pUserSettings->getUserFilePath().empty() )
+        // 플랫폼을 받은 호스트(생성자)는 저장 자리가 이미 있어 사용자 설정을 보지 않는다.
+        const bool bUserFile = pUserSettings != nullptr && pUserSettings->getUserFilePath().empty() == false;
+        if ( _pPlatform == nullptr && bUserFile == false )
         {
             SW_LOG_INFO_ID( "PlayerStatsSubsystem.NoPlayerHost", "Player stats: this host has no user settings file (dedicated server) - '%#' is not used", _settings._statCatalog.c_str() );
             return SubsystemInitResult::Succeeded;
@@ -85,17 +69,20 @@ namespace sw
             SW_LOG_ERROR_ID( "PlayerStatsSubsystem.CatalogNotRead", "Player stats: the stat catalog '%#' could not be read", _settings._statCatalog.c_str() );
             return SubsystemInitResult::Failed;
         }
-        const string       gameName = game::getSubsystem<const GameConfig>()._gameName;
-        const AbsolutePath folder   = pUserSettings->getUserFilePath().getParent().join( Internal::kPlatformFolderName ).join( gameName );
-        // 플랫폼 상태는 세이브와 다른 자리에 둔다(스토어 계정의 몫, 스팀 클라우드 자리). 봉인 없는 슬롯만 써서 암호 인터페이스를 받지 않는다.
-        const LocalStoreDesc              config{ LocalStoreFactory::kFileBackendName, LocalStoreLocation::absolute( folder ) };
-        expected<unique_ptr<ILocalStore>> store = LocalStoreFactory::createLocalStore( gameName, config, LocalSealContext{} );
-        if ( store.has_value() == false )
+        if ( _pPlatform == nullptr )
         {
-            SW_LOG_ERROR_ID( "PlayerStatsSubsystem.PlatformStoreNotOpened", "Player stats: the local platform store in '%#' could not be opened: %#", folder.c_str(), store.error() );
-            return SubsystemInitResult::Failed;
+            const string       gameName = game::getSubsystem<const GameConfig>()._gameName;
+            const AbsolutePath folder   = pUserSettings->getUserFilePath().getParent().join( Internal::kPlatformFolderName ).join( gameName );
+            // 플랫폼 상태는 세이브와 다른 자리에 둔다(스토어 계정의 몫, 스팀 클라우드 자리). 봉인 없는 슬롯만 써서 암호 인터페이스를 받지 않는다.
+            const LocalStoreDesc              config{ LocalStoreBackendDesc::kFileBackendName, LocalStoreLocation::absolute( folder ) };
+            expected<unique_ptr<ILocalStore>> store = LocalStoreBackendDesc::createLocalStore( gameName, config, LocalSealContext{} );
+            if ( store.has_value() == false )
+            {
+                SW_LOG_ERROR_ID( "PlayerStatsSubsystem.PlatformStoreNotOpened", "Player stats: the local platform store in '%#' could not be opened: %#", folder.c_str(), store.error() );
+                return SubsystemInitResult::Failed;
+            }
+            _pPlatform = make_unique<LocalPlatformServices>( std::move( *store ) );
         }
-        _pPlatform = make_unique<LocalPlatformServices>( std::move( *store ) );
         if ( openCatalog( *pCatalog ) == false )
         {
             _pPlatform.reset();
@@ -154,10 +141,9 @@ namespace sw
 
     bool PlayerStatsSubsystem::save()
     {
-        using Internal = PlayerStatsSubsystemInternal;
         if ( _pPlatform == nullptr || isActive() == false )
             return false; // 닫힌 동안(거절한 다시 읽기 뒤)은 쓰지 않는다 — 빈 상태가 플랫폼의 진행을 덮는다
-        const bool bSaved = Internal::writeCloud( *_pPlatform, kStatsCloudFile, *_stats ) && Internal::writeCloud( *_pPlatform, kAchievementsCloudFile, *_achievements );
+        const bool bSaved = writeStateFile( kStatsCloudFile, *_stats ) && writeStateFile( kAchievementsCloudFile, *_achievements );
         if ( bSaved == false )
             SW_LOG_WARNING_ID( "PlayerStatsSubsystem.NotSaved", "Player stats: the progress could not be written to platform '%#'", _pPlatform->getStoreName() );
         return bSaved;
@@ -174,13 +160,28 @@ namespace sw
         return _pPlatform != nullptr && _pPlatform->readCloudFile( fileName, outBytes );
     }
 
+    string_view PlayerStatsSubsystem::findProgressFileName( const GameModeComponent& gameMode )
+    {
+        const string_view fileName = gameMode.getProgressFile();
+        string            slot( LocalPlatformServices::kCloudSlotPrefix );
+        slot.append( fileName.data(), fileName.size() );
+        // 통계 · 업적 파일과 같은 이름이면 판의 진행이 그 파일을 덮는다.
+        const bool bOwnFile = fileName == string_view( kStatsCloudFile ) || fileName == string_view( kAchievementsCloudFile );
+        const bool bNamed   = fileName.empty() == false && bOwnFile == false;
+        if ( bNamed && ILocalStore::isValidSlotName( slot ) )
+            return fileName;
+        SW_LOG_ERROR_ID( "PlayerStatsSubsystem.ProgressFileInvalid",
+                         "Player stats: 디렉터 '%#' 의 진행 파일 이름 '%#' 을 쓸 수 없다 — 씬의 `_progressFile` 에 게임마다 다른 소문자 파일 이름을 적는다(진행을 읽지도 쓰지도 않는다)",
+                         gameMode.getOwnerName().c_str(), string( fileName ).c_str() );
+        return string_view{};
+    }
+
     void PlayerStatsSubsystem::loadFromPlatform()
     {
-        using Internal = PlayerStatsSubsystemInternal;
         // 읽기는 알림을 내지 않는다 - 지난 실행에 푼 업적을 다시 풀지 않고, 플랫폼에는 아래에서 한 번에 다시 알린다.
-        if ( Internal::readCloud( *_pPlatform, kStatsCloudFile, *_stats ) == false )
+        if ( readStateFile( kStatsCloudFile, *_stats ) == false )
             SW_LOG_WARNING_ID( "PlayerStatsSubsystem.StatsUnreadable", "Player stats: '%#' on platform '%#' is damaged - the stats start empty", kStatsCloudFile, _pPlatform->getStoreName() );
-        if ( Internal::readCloud( *_pPlatform, kAchievementsCloudFile, *_achievements ) == false )
+        if ( readStateFile( kAchievementsCloudFile, *_achievements ) == false )
             SW_LOG_WARNING_ID( "PlayerStatsSubsystem.AchievementsUnreadable", "Player stats: '%#' on platform '%#' is damaged - no achievement is unlocked", kAchievementsCloudFile, _pPlatform->getStoreName() );
         _achievements->syncToPlatform();
     }

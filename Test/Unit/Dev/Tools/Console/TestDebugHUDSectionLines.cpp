@@ -21,7 +21,7 @@ SW_TEST_FILE_BEGIN( TestDebugHUDSectionLines )
 
 using namespace sw;
 
-SW_TEST_CASE( DebugStats, FilterAndFileName )
+SW_TEST_CASE( DebugHUDSectionLinesTest, FilterAndFileName )
 {
     SW_EXPECT_TRUE( DebugHUDSectionLines::matchesFilter( "sublevels total", "" ) );
     SW_EXPECT_TRUE( DebugHUDSectionLines::matchesFilter( "sublevels total", "LEVEL" ) );
@@ -32,7 +32,7 @@ SW_TEST_CASE( DebugStats, FilterAndFileName )
     SW_EXPECT_FALSE( DebugHUDSectionLines::isPlainFileName( "C:x.csv" ) );
 }
 
-SW_TEST_CASE( DebugStats, TableKeepsFilteredLinesAndWarning )
+SW_TEST_CASE( DebugHUDSectionLinesTest, TableKeepsFilteredLinesAndWarning )
 {
     DebugHUDSectionWriter writer{ SceneIterationTestAccess::getKey() };
     writer.addLine( "objects", "12" );
@@ -46,23 +46,23 @@ SW_TEST_CASE( DebugStats, TableKeepsFilteredLinesAndWarning )
     SW_EXPECT_TRUE( table._listRow[0][3] == "1" );
 }
 
-SW_TEST_CASE( DebugStats, RowsSortByValueNumberAndKeepObject )
+SW_TEST_CASE( DebugHUDSectionLinesTest, RowsSortByValueNumberAndKeepObject )
 {
     DebugHUDSectionWriter writer{ SceneIterationTestAccess::getKey() };
     writer.addLine( "b mesh", "20 tris" );
     writer.addLine( "note", "none" );
     writer.addObjectLine( "a gate", "100 tris", GameObjectHandle::make( 7, 0 ) );
 
-    const vector<DebugHUDRow> byValue = DebugHUDSectionLines::makeRows( writer, "", DebugHUDRowSort::Value, SortOrder::Descending );
-    SW_REQUIRE_EQUAL( size_t{ 3 }, byValue.size() );
-    SW_EXPECT_EQUAL( string( "a gate" ), byValue[0]._label ); // 글자 순이면 "20" 이 앞이다
-    SW_EXPECT_EQUAL( string( "b mesh" ), byValue[1]._label );
-    SW_EXPECT_EQUAL( string( "note" ), byValue[2]._label ); // 수가 아닌 값은 뒤
+    const vector<DebugHUDRow> listByValue = DebugHUDSectionLines::makeRows( writer, "", DebugHUDRowSort::Value, SortOrder::Descending );
+    SW_REQUIRE_EQUAL( size_t{ 3 }, listByValue.size() );
+    SW_EXPECT_EQUAL( string( "a gate" ), listByValue[0]._label ); // 글자 순이면 "20" 이 앞이다
+    SW_EXPECT_EQUAL( string( "b mesh" ), listByValue[1]._label );
+    SW_EXPECT_EQUAL( string( "note" ), listByValue[2]._label ); // 수가 아닌 값은 뒤
 
-    const vector<DebugHUDRow> byLabel = DebugHUDSectionLines::makeRows( writer, "e", DebugHUDRowSort::Label, SortOrder::Ascending );
-    SW_REQUIRE_EQUAL( size_t{ 3 }, byLabel.size() );
-    SW_EXPECT_EQUAL( string( "a gate" ), byLabel[0]._label );
-    SW_EXPECT_EQUAL( uint32{ 2 }, byLabel[0]._sourceIndex );
+    const vector<DebugHUDRow> listByLabel = DebugHUDSectionLines::makeRows( writer, "e", DebugHUDRowSort::Label, SortOrder::Ascending );
+    SW_REQUIRE_EQUAL( size_t{ 3 }, listByLabel.size() );
+    SW_EXPECT_EQUAL( string( "a gate" ), listByLabel[0]._label );
+    SW_EXPECT_EQUAL( uint32{ 2 }, listByLabel[0]._sourceIndex );
 
     SW_EXPECT_TRUE( DebugHUDSectionLines::findLineObject( writer, "A GATE" ) == GameObjectHandle::make( 7, 0 ) );
     SW_EXPECT_FALSE( DebugHUDSectionLines::findLineObject( writer, "note" ).isValid() );
@@ -75,19 +75,23 @@ SW_TEST_CASE( DebugStats, RowsSortByValueNumberAndKeepObject )
     SW_EXPECT_FALSE( DebugHUDSectionLines::findLineObject( writer, "note" ).isValid() );
 }
 
-SW_TEST_CASE( DebugStats, CountTableKeepsKeyOrder )
+SW_TEST_CASE( DebugHUDSectionLinesTest, CountTableKeepsKeyOrder )
 {
     sw::DebugHUDCountTable table;
     table.add( "zeta" );
     table.add( "alpha" );
     table.add( "zeta", 2 );
-    SW_EXPECT_EQUAL( 3u, table.getCount( "zeta" ) );
-    SW_EXPECT_EQUAL( 1u, table.getCount( "alpha" ) );
-    SW_EXPECT_EQUAL( 0u, table.getCount( "beta" ) );
+    DebugHUDSectionWriter writer{ SceneIterationTestAccess::getKey() };
+    table.write( writer, "kind" );
+    SW_REQUIRE_EQUAL( 2u, writer.getLineCount() );
+    SW_EXPECT_EQUAL( string( "kind alpha" ), writer.getLineAt( 0 )._label );
+    SW_EXPECT_EQUAL( string( "1" ), writer.getLineAt( 0 )._value );
+    SW_EXPECT_EQUAL( string( "kind zeta" ), writer.getLineAt( 1 )._label );
+    SW_EXPECT_EQUAL( string( "3" ), writer.getLineAt( 1 )._value );
 }
 
-/** @brief [DebugStats] 데이터 예산(`_debugHUDBudget`)을 읽어 걸면 넘은 값만 경고다 */
-SW_TEST_CASE( DebugStats, DataBudgetsApply )
+/** @brief [DebugHUDSectionLinesTest] 데이터 예산(`_debugHUDBudget`)을 읽어 걸면 넘은 값만 경고다 */
+SW_TEST_CASE( DebugHUDSectionLinesTest, DataBudgetsApply )
 {
     const sw::expected<sw::DebugHUDBudgetPolicy> policy =
         sw::ConfigSubsystem::parseConfig<sw::DebugHUDBudgetPolicy>( R"({ "_listBudget": [ { "_section": "world", "_label": "lights", "_maxValue": 4 } ] })", "test" );
@@ -101,8 +105,8 @@ SW_TEST_CASE( DebugStats, DataBudgetsApply )
     SW_EXPECT_FALSE( sw::ConfigSubsystem::parseConfig<sw::DebugHUDBudgetPolicy>( R"({ "_listBudgte": [] })", "test" ).has_value() ); // 오타는 읽기 오류다
 }
 
-/** @brief [DebugStats] 지도 범위 · 칸 자리 · 가까운 점 찾기 */
-SW_TEST_CASE( DebugStats, LevelMapProjects )
+/** @brief [DebugHUDSectionLinesTest] 지도 범위 · 칸 자리 · 가까운 점 찾기 */
+SW_TEST_CASE( DebugHUDSectionLinesTest, LevelMapProjects )
 {
     sw::vector<sw::DebugLevelMapPoint> listPoint;
     listPoint.push_back( { sw::float2{ -10.0f, 0.0f }, {}, 0 } );

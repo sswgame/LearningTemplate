@@ -74,10 +74,7 @@ namespace sw
             return entry;
         }
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class VisualLoggerSubsystem
      * @brief 엔진 서브시스템 하나가 프레임별 기록을 쥡니다. 파일 머리말 참고.
@@ -86,16 +83,15 @@ namespace sw
     {
     public:
         static constexpr SubsystemSimulationState kSimulationState = SubsystemSimulationState::presentation(); ///< 키에 싣지 않는다: 진단 기록
-        SW_SUBSYSTEM_NAME( "VisualLoggerSubsystem" );
+        SW_SUBSYSTEM_NAME( "VisualLoggerSubsystem", MemoryTag::RenderCPU );
         /** @brief 용량(기록 수)입니다. 프레임마다 수십 개를 적는 AI 몇 마리를 몇 분 동안 담는 크기다. */
         static constexpr uint32     kCapacity = 20000;
         static constexpr FormatDesc kFileFormat{ "SWVL" };
-        static constexpr MemoryTag  kSubsystemMemoryTag = MemoryTag::RenderCPU;
 
         VisualLoggerSubsystem();
 
         void        resetGameInstanceState( GameInstanceBoundary boundary ) override;
-        const utf8* findGameInstanceState() const override;
+        const utf8* findGameInstanceStateName() const override;
 
         /** @brief 기록을 켜고 끕니다. 끄면 이미 쌓인 기록은 그대로 둔다. */
         void setEnabled( bool bEnabled );

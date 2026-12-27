@@ -30,19 +30,13 @@ namespace sw
     {
     public:
         /** @brief 서브시스템 이름입니다(창을 쓰는 서브시스템이 의존 항목으로 가리킨다). */
-        SW_SUBSYSTEM_NAME( "MainWindow" );
-        static constexpr MemoryTag kSubsystemMemoryTag = MemoryTag::EngineMisc;
+        SW_SUBSYSTEM_NAME( "MainWindow", MemoryTag::EngineMisc );
 
         /**
          * @brief 보는 사람이 없는 실행인지입니다 — 무인(`-unattended`)이고, 사람이 검증을 지켜보는 표시(`SW_SHOW_WINDOWS=1`, `preflight.sh --show`)가 없을 때 true 입니다.
          * @details 무인 실행의 "묻지 않음" 과 "창 숨김 · 내보내지 않음" 을 가른다 — 앞의 것은 그대로, 뒤의 것만 이 판정을 따른다. 판정 · 골든은 렌더 타깃을 읽어 결과가 같다. App 과 자동화 세션이 같이 쓴다.
          */
         [[nodiscard]] static bool shouldRenderOffScreen( const CommandLine& commandLine );
-        /**
-         * @brief 엔진 범위의 주 창입니다(`engine::findSubsystem<MainWindowSubsystem>()` 의 `getWindow()`). 이 서비스가 없는 호스트(서버 · 테스트 하네스)이거나 아직 창이 없으면 nullptr 입니다.
-         * @details 읽는 쪽(입력 · 클립보드 · 설정)이 "서비스 찾기 → 창 꺼내기" 두 줄을 자리마다 적지 않게 한다. 소유하지 않은 관찰 포인터로만 쓴다.
-         */
-        [[nodiscard]] static GenericWindow* findMainWindow();
 
         MainWindowSubsystem();
         ~MainWindowSubsystem() override;
@@ -63,7 +57,7 @@ namespace sw
         [[nodiscard]] bool attach( unique_ptr<GenericWindow>& window );
 
         /** @brief 주 창입니다. 아직 없으면 nullptr 입니다. 소유하지 않은 관찰 포인터로만 쓴다(이 서브시스템이 내려가면 무효). */
-        GenericWindow* getWindow() const { return _window.get(); }
+        GenericWindow* findWindow() const { return _window.get(); }
 
         /**
          * @brief 평소 창 제목(실행 정보를 붙이기 전의 제목)을 정합니다. 에디터가 프레임마다 씬 · 미저장 표시를 넣어 만든 제목을 여기에 건다.

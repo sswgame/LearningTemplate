@@ -16,7 +16,7 @@ namespace sw
     {
         struct BombMissionGameModeComponentInternal
         {
-            static constexpr FormatDesc kStateFormat{ "BMGM" };
+            static constexpr StateFormatDesc kStateFormat{ "BMGM" };
         };
     } // namespace
 
@@ -38,7 +38,7 @@ namespace sw
         const BombSiteComponent* const pSite = getOwner().getComponent<BombSiteComponent>();
         if ( pSite == nullptr )
             return;
-        const MatchResult result = findResultFor( pSite->getMatchWinner(), _playerTeam );
+        const MatchResult result = toTeamResult( pSite->getMatchWinner(), _playerTeam );
         if ( result != MatchResult::Ongoing )
             finishMatch( result );
     }

@@ -9,6 +9,7 @@
 #include "Engine/World/Object/Component/CameraComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.inl"
+#include "Engine/World/Object/GameObject/GameObjectManagerResolve.inl"
 
 #include "Game/Framework/Runtime/Base/GameMode/GameComponent.h"
 #include "Game/Framework/Runtime/Character/Camera/CameraModeState.h"
@@ -21,7 +22,7 @@ namespace sw
 {
     /**
      * @class FollowCameraComponent
-     * @brief 같은 오브젝트의 `CameraComponent` 를 `TickGroup::PostUpdate` 에서 둡니다(디렉터가 `PrePhysics` 에서 초점을 적은 뒤). 자기 카메라에만 씁니다.
+     * @brief 같은 오브젝트의 `CameraComponent` 를 `TickGroup::PostUpdate` 에서 둡니다의 틱 뒤에 둡니다(디렉터가 `PrePhysics` 에서 초점을 적은 뒤). 자기 카메라에만 씁니다.
      */
     REFLECT( Category = "Camera", DisplayName = "Follow Camera", Tooltip = "Follows the game director focus from a fixed offset" )
     class FollowCameraComponent : public GameComponent
@@ -38,6 +39,8 @@ namespace sw
         void onTick( TickContext& context ) override;
 
     private:
+        /** @brief 게임 모드의 초점을 물어 카메라를 둡니다. 게임 스레드, 틱 밖. */
+        void followFocus( GameObjectManager& manager );
         /** @brief 초점에 오프셋을 더한 자리에서 초점을 보게 둡니다. */
         void applyToCamera( const float3& focus );
 
@@ -62,17 +65,25 @@ namespace sw
     void FollowCameraComponent::onTick( TickContext& context )
     {
         Component::onTick( context );
-        const ICameraFocusSource* pSource = context.readOtherInterface<ICameraFocusSource>( getGameMode() );
-        GameObjectHandle          focusObject{};
-        float3                    focusPosition{ 0.0f, 0.0f, 0.0f };
-        if ( pSource == nullptr || pSource->readCameraFocus( focusObject, focusPosition ) == false )
+        // 초점을 내는 쪽(`ICameraFocusSource`)은 자기 오브젝트의 컴포넌트를 찾아 답할 수 있다 — 다른 워커가 그 오브젝트를 틱하는 동안 부르지 않고 틱 뒤에 묻는다.
+        context.deferPostTickOnComponent( *this, []( FollowCameraComponent& self, GameObjectManager& manager )
+        { self.followFocus( manager ); } );
+    }
+
+    void FollowCameraComponent::followFocus( GameObjectManager& manager )
+    {
+        const GameObject* const         pGameMode = manager.resolveGameObject( getGameMode() );
+        const ICameraFocusSource* const pSource   = pGameMode != nullptr ? pGameMode->findInterface<ICameraFocusSource>() : nullptr;
+        GameObjectHandle                focusObject{};
+        float3                          focusPosition{ 0.0f, 0.0f, 0.0f };
+        if ( pSource == nullptr || pSource->tryGetCameraFocus( focusObject, focusPosition ) == false )
         {
             applyToCamera( float3{ 0.0f, 0.0f, 0.0f } );
             return;
         }
-        // 디렉터의 초점 자리는 PrePhysics 에서 적은 틱 전 자리다 — 그대로 쓰면 한 프레임 늦게 따라간다. 이 그룹은 물리 뒤 단계라 컨트롤러의
-        // 이번 프레임 쓰기가 이미 적용됐으므로 초점 오브젝트 메시의 자리를 바로 읽는다. 남의 오브젝트라 남 읽기 길로 찾는다 — 트랜스폼은 틱 중 쓰기가 단계 경계에서야 보인다.
-        const MeshComponent* pMesh = context.readOther<MeshComponent>( focusObject );
+        // 디렉터의 초점 자리는 PrePhysics 에서 적은 틱 전 자리다 — 그대로 쓰면 한 프레임 늦게 따라가므로 초점 오브젝트 메시의 자리를 읽는다.
+        const GameObject* const    pFocus = manager.resolveGameObject( focusObject );
+        const MeshComponent* const pMesh  = pFocus != nullptr ? pFocus->getComponent<MeshComponent>() : nullptr;
         applyToCamera( pMesh != nullptr ? pMesh->getWorldPosition() : focusPosition );
     }
 

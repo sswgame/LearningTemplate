@@ -52,10 +52,7 @@ namespace sw
         : std::is_same<decltype( std::declval<T&>()._unknownProperties ), ServiceRecordUnknownFields>
     {
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 저장소 레코드 값의 A 코덱입니다. @p T 는 `REFLECT_BODY()` 를 가진 타입이고 판은 그 타입의 `REFLECT( Version )` 입니다. */
     struct ServiceRecordUtil
     {

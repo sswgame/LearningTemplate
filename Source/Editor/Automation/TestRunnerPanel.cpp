@@ -21,7 +21,7 @@
 #include "Editor/Common/EditorSelfTestCase.h"
 #include "Editor/Common/GUI/EditorChrome.h"
 #include "Editor/Common/GUI/Panel/EditorPanel.h"
-#include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"
+#include "Editor/Common/GUI/Panel/EditorPanelCollectionSubsystem.h"
 #include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
 #include "Editor/Common/Input/EditorAutomationInput.h"
 #include "Editor/Common/Job/EditorExternalToolJob.h"
@@ -69,7 +69,7 @@ namespace sw::editor
         {
             for ( const EditorTestGroup& group : selection.getGroups() )
             {
-                const EditorTreeNodeScope groupNode = EditorWidgets::drawTreeNode( { EditorTreeNodeShape::Node, group._name.c_str(), groupFlags } );
+                const ScopedEditorTreeNode groupNode = EditorWidgets::drawTreeNode( { EditorTreeNodeKind::Node, group._name.c_str(), groupFlags } );
                 if ( groupNode.isOpen() == false )
                     continue;
                 for ( const uint32 index : group._listCaseIndex )
@@ -78,17 +78,17 @@ namespace sw::editor
                     StringBuilder<constant::buffer::kMax256> label; // `###` 뒤 ID 가 잘리면 줄끼리 ID 가 겹친다
                     label.appendFormat( "%###%#", EditorTestSelection::findLeafName( id ), id );
                     bool bSelected = selection.isSelected( id );
-                    if ( EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, label.c_str(), &bSelected } ) )
+                    if ( EditorWidgets::drawToggle( { EditorToggleKind::Checkbox, label.c_str(), &bSelected } ) )
                         selection.setSelected( id, bSelected );
                     EditorWidgets::drawTooltip( id.c_str() );
-                    EditorAutomationMarks::recordFormat( "testRunner.select.%#", id );
+                    EditorAutomationTags::recordFormat( "testRunner.select.%#", id );
                     drawResult( id );
                 }
             }
         }
 
         /** @brief 이 실행 파일이 있는 폴더(Bin)입니다. 테스트 실행 파일 · 시나리오 실행의 작업 폴더입니다. */
-        static string getBinFolder() { return string( PathText::getFolderPart( FileUtil::getExecutablePath().str() ) ); }
+        static string getBinFolder() { return string( PathUtil::getFolderPart( FileUtil::getExecutablePath().str() ) ); }
 
         /** @brief 지금 백엔드의 App 명령줄 플래그(`-dx12` …)입니다. 모르면 빈 글이라 App 이 설정의 기본 백엔드로 뜬다. */
         static string makeBackendArgument()
@@ -105,7 +105,7 @@ namespace sw::editor
         }
 
     public:
-        /** @brief 패널 id 입니다. 등록(`SW_EDITOR_PANEL`)과 조회(`EditorPanelRegistrySubsystem::findPanel<…>` · `setPanelOpen<…>`)가 모두 이 상수에서 온다. */
+        /** @brief 패널 id 입니다. 등록(`SW_EDITOR_PANEL`)과 조회(`EditorPanelCollectionSubsystem::findPanel<…>` · `setPanelOpen<…>`)가 모두 이 상수에서 온다. */
         static constexpr const utf8* kPanelID = "test_runner";
 
         TestRunnerPanel();
@@ -119,7 +119,7 @@ namespace sw::editor
     private:
         /** @brief 에디터 자체 테스트 탭 — 레지스트리 목록(영역별 그룹) · 체크 · 검색 · Run Selected · Run All · 결과 색. */
         void drawSelfTestTab();
-        /** @brief 시나리오 탭 — `dev/automation/<묶음>/<이름>.scenario.xml` 목록, 고른 것을 새 프로세스로. */
+        /** @brief 시나리오 탭 — `dev/<도메인>/automation/<묶음>/<이름>.scenario.xml` 목록, 고른 것을 새 프로세스로. */
         void drawScenarioTab();
         /** @brief 단위 테스트 탭 — 이 프로세스에 등록된 케이스 나무, 고른 케이스를 새 프로세스로. */
         void drawUnitTestTab();
@@ -145,7 +145,7 @@ namespace sw::editor
         unique_ptr<EditorExternalToolJob>  _pJob;
         EditorTestSelection                _selfTests;          ///< 자체 테스트 목록 · 체크 · 검색
         EditorTestSelection                _unitTests;          ///< 단위 테스트 목록 · 체크
-        EditorScenarioList                 _scenarios;          ///< 시나리오 목록 · 고른 것(에셋 id `dev/automation/engine/…`)
+        EditorScenarioList                 _scenarios;          ///< 시나리오 목록 · 고른 것(에셋 id `dev/engine/automation/engine/…`)
         vector<TestRunCaseResult>          _listUnitTestResult; ///< 마지막 단위 테스트 실행의 결과
         unordered_map<string_view, uint32> _mapUnitTestResult;  ///< 케이스 이름 → `_listUnitTestResult` 번호(글은 그 목록을 가리킨다, 결과를 받을 때 채운다)
         unordered_map<string_view, uint32> _mapSelfTestResult;  ///< 자체 테스트 결과의 이름 → 번호(결과 세대가 바뀔 때만 다시 채운다, 용량은 남아 할당하지 않는다)
@@ -197,14 +197,14 @@ namespace sw::editor
         // 자체 테스트가 도는 동안은 이 창이 입력을 받지 않는다 — 테스트가 패널을 열고 닫고 누르므로 여기서 누르면 테스트 결과를 해친다.
         const bool bSelfTestRunning = EditorSelfTestRunner::isRunning();
         {
-            const EditorChromeScope disabledScope = EditorChrome::beginDisabled( bSelfTestRunning );
-            if ( const EditorTabScope tabBar = EditorWidgets::beginTabBar( "TestRunnerTabs" ) )
+            const ScopedEditorChrome disabledScope = EditorChrome::beginDisabled( bSelfTestRunning );
+            if ( const ScopedEditorTab tabBar = EditorWidgets::beginTabBar( "TestRunnerTabs" ) )
             {
-                if ( const EditorTabScope tab = EditorWidgets::beginTabItem( SW_LOCKEY( "EdSection", "EditorSelfTests" ) ) )
+                if ( const ScopedEditorTab tab = EditorWidgets::beginTabItem( SW_LOCKEY( "EdSection", "EditorSelfTests" ) ) )
                     drawSelfTestTab();
-                if ( const EditorTabScope tab = EditorWidgets::beginTabItem( SW_LOCKEY( "EdSection", "Scenarios" ) ) )
+                if ( const ScopedEditorTab tab = EditorWidgets::beginTabItem( SW_LOCKEY( "EdSection", "Scenarios" ) ) )
                     drawScenarioTab();
-                if ( const EditorTabScope tab = EditorWidgets::beginTabItem( SW_LOCKEY( "EdSection", "UnitTests" ) ) )
+                if ( const ScopedEditorTab tab = EditorWidgets::beginTabItem( SW_LOCKEY( "EdSection", "UnitTests" ) ) )
                     drawUnitTestTab();
             }
         }
@@ -225,15 +225,15 @@ namespace sw::editor
 
         ImGui::SameLine();
         {
-            const EditorChromeScope disabledScope = EditorChrome::beginDisabled( _selfTests.getSelectedPattern().empty() );
-            if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdText", "RunSelected" ) } ) )
+            const ScopedEditorChrome disabledScope = EditorChrome::beginDisabled( _selfTests.getSelectedPattern().empty() );
+            if ( EditorWidgets::drawButton( { EditorButtonKind::Text, SW_LOCKEY( "EdText", "RunSelected" ) } ) )
                 (void)EditorSelfTestRunner::requestRun( _selfTests.getSelectedPattern() ); // 버튼은 실행 중에 회색이다 — 거절될 일이 없다
-            EditorAutomationMarks::record( "testRunner.runSelected" );
+            EditorAutomationTags::record( "testRunner.runSelected" );
         }
         ImGui::SameLine();
         {
-            const EditorChromeScope disabledScope = EditorChrome::beginDisabled( _selfTests.getVisiblePattern().empty() );
-            if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdText", "RunAll" ) } ) )
+            const ScopedEditorChrome disabledScope = EditorChrome::beginDisabled( _selfTests.getVisiblePattern().empty() );
+            if ( EditorWidgets::drawButton( { EditorButtonKind::Text, SW_LOCKEY( "EdText", "RunAll" ) } ) )
                 (void)EditorSelfTestRunner::requestRun( _selfTests.getVisiblePattern() ); // 위와 같다
         }
         ImGui::SameLine();
@@ -254,7 +254,7 @@ namespace sw::editor
                 _mapSelfTestResult[string_view( listResult[resultIndex]._id )] = resultIndex; // 같은 이름이 둘이면 뒤(마지막 실행)가 이긴다
             }
         }
-        if ( const EditorChildScope childScope = EditorWidgets::beginChild( "##SelfTestList", EditorSize::inherit(), ImGuiChildFlags_Borders ) )
+        if ( const ScopedEditorChild childScope = EditorWidgets::beginChild( "##SelfTestList", EditorSize::inherit(), ImGuiChildFlags_Borders ) )
         {
             drawCaseGroups( _selfTests, EditorTreeNodeFlags::DefaultOpen, [this, &listResult]( const string& id )
             {
@@ -281,12 +281,12 @@ namespace sw::editor
         }
 
         const bool bBusy           = _pJob->isPending();
-        const bool bScenarioChosen = _scenarios.getChosen().empty() == false;
+        const bool bScenarioChosen = _scenarios.getSelectedScenario().empty() == false;
         {
-            const EditorChromeScope disabledScope = EditorChrome::beginDisabled( bBusy || bScenarioChosen == false );
-            if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdText", "RunScenario" ) } ) && bScenarioChosen )
+            const ScopedEditorChrome disabledScope = EditorChrome::beginDisabled( bBusy || bScenarioChosen == false );
+            if ( EditorWidgets::drawButton( { EditorButtonKind::Text, SW_LOCKEY( "EdText", "RunScenario" ) } ) && bScenarioChosen )
             {
-                const string& scenarioPath = _scenarios.getChosen();
+                const string& scenarioPath = _scenarios.getSelectedScenario();
                 // 에디터 상태 폴더는 주지 않는다 — 시나리오 실행은 자식 프로세스가 제 실행 뿌리 아래 폴더를 쓴다(`EditorPaths::getEditorStateFolder`).
                 const string         backendArgument = makeBackendArgument(); // " -dx12" 꼴 — 앞 공백 · 줄표를 뗀다
                 const ProcessCommand command         = ProcessCommand::forEngineChild(
@@ -299,16 +299,16 @@ namespace sw::editor
             }
         }
         ImGui::SameLine();
-        if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdVerb", "Refresh" ) } ) )
+        if ( EditorWidgets::drawButton( { EditorButtonKind::SmallText, SW_LOCKEY( "EdVerb", "Refresh" ) } ) )
             _bScenarioListDirty = SW_TRUE;
         ImGui::SameLine();
         ImGui::TextDisabled( "%s", bBusy ? "Running in a new process..." : "Runs App with -scenario in a new process (-unattended)" );
 
-        if ( const EditorChildScope childScope = EditorWidgets::beginChild( "##ScenarioList", EditorSize{ EditorWidth::inherit(), EditorHeight::measured( ImGui::GetContentRegionAvail().y * 0.5f ) }, ImGuiChildFlags_Borders ) )
+        if ( const ScopedEditorChild childScope = EditorWidgets::beginChild( "##ScenarioList", EditorSize{ EditorWidth::inherit(), EditorHeight::measured( ImGui::GetContentRegionAvail().y * 0.5f ) }, ImGuiChildFlags_Borders ) )
         {
             for ( const string& path : _scenarios.getPaths() )
             {
-                if ( EditorWidgets::drawSelectable( { path.c_str(), _scenarios.getChosen() == path } ) )
+                if ( EditorWidgets::drawSelectable( { path.c_str(), _scenarios.getSelectedScenario() == path } ) )
                     _scenarios.choose( path );
             }
         }
@@ -320,8 +320,8 @@ namespace sw::editor
     {
         const string& filter = _unitTests.getSelectedPattern();
         {
-            const EditorChromeScope disabledScope = EditorChrome::beginDisabled( bBusy || filter.empty() );
-            if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdText", "RunSelectedCases" ) } ) )
+            const ScopedEditorChrome disabledScope = EditorChrome::beginDisabled( bBusy || filter.empty() );
+            if ( EditorWidgets::drawButton( { EditorButtonKind::Text, SW_LOCKEY( "EdText", "RunSelectedCases" ) } ) )
             {
                 // 작업 폴더는 Bin 이다 — 테스트는 거기서 위로 올라가며 Content/ 를 찾는다(CLAUDE.md 의 테스트 실행 규칙).
                 // 자동화 실행이 부른 테스트 자식도 자동화 실행이다(ProcessCommand::forEngineChild)
@@ -339,7 +339,7 @@ namespace sw::editor
 
     void TestRunnerPanel::drawUnitTestList()
     {
-        if ( const EditorChildScope childScope = EditorWidgets::beginChild( "##UnitTestList", EditorSize{ EditorWidth::inherit(), EditorHeight::measured( ImGui::GetContentRegionAvail().y * 0.5f ) }, ImGuiChildFlags_Borders ) )
+        if ( const ScopedEditorChild childScope = EditorWidgets::beginChild( "##UnitTestList", EditorSize{ EditorWidth::inherit(), EditorHeight::measured( ImGui::GetContentRegionAvail().y * 0.5f ) }, ImGuiChildFlags_Borders ) )
         {
             drawCaseGroups( _unitTests, EditorTreeNodeFlags::None, [this]( const string& name )
             {
@@ -367,7 +367,7 @@ namespace sw::editor
 
         drawRunSelectedCasesButton( _pJob->isPending() );
         ImGui::SameLine();
-        if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdVerb", "Refresh" ) } ) )
+        if ( EditorWidgets::drawButton( { EditorButtonKind::SmallText, SW_LOCKEY( "EdVerb", "Refresh" ) } ) )
             _bUnitTestListDirty = SW_TRUE;
 
         drawUnitTestList();
@@ -421,7 +421,7 @@ namespace sw::editor
         const string_view resultLine = TestRunOutputParser::findResultLine( _listExternalLine );
         if ( resultLine.empty() == false )
             ImGui::TextUnformatted( resultLine.data(), resultLine.data() + resultLine.size() );
-        if ( const EditorChildScope childScope = EditorWidgets::beginChild( "##ExternalOutput", EditorSize::inherit(), ImGuiChildFlags_Borders, ImGuiWindowFlags_HorizontalScrollbar ) )
+        if ( const ScopedEditorChild childScope = EditorWidgets::beginChild( "##ExternalOutput", EditorSize::inherit(), ImGuiChildFlags_Borders, ImGuiWindowFlags_HorizontalScrollbar ) )
         {
             const size_t first = _listExternalLine.size() > kVisibleTailLineCount
                                    ? _listExternalLine.size() - kVisibleTailLineCount

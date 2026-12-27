@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 시나리오 loot_table_edit 의 표 — 늑대는 엽전 · 보석 표 · 은화 가운데 하나를 두 번 뽑고, 금화는 따로 굴린다. 이 팩에는 아이템 카탈로그가 없어 줄이 모두 통화다. -->
+<LootCatalog>
+	<Table id="wolf" rolls="2" none="2">
+		<Entry currency="Penny" weight="5"/>
+		<Entry table="gems" weight="2"/>
+		<Entry currency="Silver" weight="1" min="5" max="10"/>
+		<Always currency="Gold" chance="0.75"/>
+	</Table>
+	<Table id="gems">
+		<Entry currency="Ruby" weight="1"/>
+		<Entry currency="Topaz" weight="3"/>
+	</Table>
+</LootCatalog>

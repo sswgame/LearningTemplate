@@ -6,7 +6,7 @@
 #include "Core/Base/AsyncLoadState.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
-#include "Core/Concurrency/atomic.h"
+#include "Core/Base/atomic.h"
 #include "Core/Container/vector.h"
 
 #include "Engine/Base/IRenderTargetDeclarationSink.h"
@@ -16,7 +16,7 @@
 #include "Engine/Rendering/Graphics/RHI/RHIHandle.h"
 #include "Engine/Rendering/Graphics/RHI/RHIRenderResource.h"
 #include "Engine/Rendering/Graphics/RHI/RHITransferTicket.h"
-#include "Engine/Rendering/Graphics/Texture/Texture2DAssetKind.h"
+#include "Engine/Rendering/Graphics/Texture/Texture2DAssetType.h"
 
 #include "Foundation/Reflection/ReflectionEnumMacros.h"
 
@@ -34,10 +34,7 @@ namespace sw
         uint32 _mipCount{ 0 };     ///< 버리는 밉 수
         uint64 _skippedBytes{ 0 }; ///< 페이로드 앞에서 건너뛸 바이트(버린 밉들의 크기 합)
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @enum TextureResidency
      * @brief DDS 를 GPU 에 업로드할 때 밉 사슬을 어디까지 올리는지입니다(텍스처 밉 스트리밍, 계획 PreloadAndLOD P6).
@@ -48,10 +45,7 @@ namespace sw
         Full = 0,      ///< 품질 설정(`-gv_textureMipDrop`)이 남긴 밉 사슬 전부
         StreamingBase, ///< 아래쪽 밉만(밉 0 의 짧은 변이 `Texture2D::kMinMipDropExtent` 근처) — 위쪽 밉은 `beginUploadMips` 가 뒤에 올린다
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief `Texture2D` 의 업로드 1단계(`beginUploadFromImage` · `beginUploadTail` · `beginRenderTarget` · `beginUploadFromCPUBytes` · `beginUploadMips`)의 결과입니다. */
     ENUM()
     enum class Texture2DUploadStep : uint8
@@ -61,10 +55,7 @@ namespace sw
         Failed,          ///< 되풀이해도 안 된다(오류를 남겼고 만든 것은 지웠다)
         AlreadyResident, ///< 이미 산 SRV 번호로 올라가 있어 아무것도 바꾸지 않았다. 내용을 바꾸려면 `detachRHIKeepingSRV` 로 뗀 뒤 다시 부른다(R-6)
     };
-} // namespace sw
 
-namespace sw
-{
     class IRHIDevice;
     class IRHIPassCommandList;
 
@@ -77,8 +68,8 @@ namespace sw
     class SW_API Texture2D final : public RHIRenderResource
     {
     public:
-        /** @brief 텍스처 에셋 종류입니다 — 정의는 RHI 없이 읽히는 `Texture2DAssetKind.h` 한 곳이다(등록은 `Texture2D.cpp` 의 `SW_ASSET_TYPE`). */
-        static constexpr const AssetTypeDef& kAssetType = Texture2DAssetKind::kAssetType;
+        /** @brief 텍스처 에셋 종류입니다 — 정의는 RHI 없이 읽히는 `Texture2DAssetType.h` 한 곳이다(등록은 `Texture2D.cpp` 의 `SW_ASSET_TYPE`). */
+        static constexpr const AssetTypeDesc& kAssetType = Texture2DAssetType::kAssetType;
 
         /** @brief 빈 텍스처로 만듭니다. */
         Texture2D();
@@ -87,7 +78,7 @@ namespace sw
         Texture2D( const Texture2D& )            = delete;
         Texture2D& operator=( const Texture2D& ) = delete;
 
-        /** @brief 리소스 상대 경로(전역 id, 예: engine/textures/random/grass.dds)의 DDS 를 GPU 에 업로드합니다(`readImage` 다음 `loadFromImage`). */
+        /** @brief 리소스 상대 경로(전역 id, 예: engine/textures/surfaces/grass/grass.dds)의 DDS 를 GPU 에 업로드합니다(`readImage` 다음 `loadFromImage`). */
         [[nodiscard]] bool loadFromAsset( IRHIDevice* pDevice, const AssetID& assetID, int32 qualityMipDrop );
         /**
          * @brief 리소스의 DDS 를 읽고 이 엔진이 올릴 수 있는 형식인지 확인합니다. 디바이스를 쓰지 않으므로 어느 스레드에서든 부릅니다(비동기 로드의 워커 단계).
@@ -102,7 +93,7 @@ namespace sw
          */
         [[nodiscard]] static TextureMipLayout makeMipLayout( const DDSImageData& image );
         /** @brief 위쪽 밉 올리기가 읽기 시작할 밉입니다 — 텍스처 품질 @p qualityMipDrop(`gv_textureMipDrop` 의 `TextureCache` 사본)이 버리는 밉 수다(`beginUploadFromImage` 의 품질 버리기와 같은 식). */
-        [[nodiscard]] static uint32 computeUpgradeFirstMip( const TextureMipLayout& layout, int32 qualityMipDrop );
+        [[nodiscard]] static uint32 computeStreamInFirstMip( const TextureMipLayout& layout, int32 qualityMipDrop );
         /** @brief 스트리밍 기반(`StreamingBase`)이 처음 올리는 가장 큰 밉입니다 — 버릴 수 있는 만큼 버린 밉(`beginUploadFromImage` 의 같은 식). 첫 로드는 이 밉부터 끝까지(꼬리)만 읽는다(MR-3). */
         [[nodiscard]] static uint32 computeResidentFirstMip( const TextureMipLayout& layout );
         /**
@@ -136,7 +127,7 @@ namespace sw
         /**
          * @brief 밉 @p firstMip 부터 끝까지를 새 GPU 텍스처로 올리는 1단계입니다 — 새 텍스처를 만들고 업로드를 제출합니다(렌더 스레드, 기록 전).
          *        @p firstMip 이 지금 가장 큰 밉보다 작으면 올리기(위쪽 밉 스트리밍), 크면 내리기다(R6-6 — 같은 번호를 작은 텍스처로 다시 묶는다, 언리얼 `FTexture2DStreamOut`).
-         * @details 첫 업로드와 같은 세 단계다(RHIAsyncUploads U8): 이 함수 → 이후 프레임의 `finishUpgradeResidency`. 그 사이 이 텍스처는 아래쪽 밉 그대로 그려진다. 실패하면 아래쪽 밉 그대로
+         * @details 첫 업로드와 같은 세 단계다(RHIAsyncUploads U8): 이 함수 → 이후 프레임의 `finishStreamIn`. 그 사이 이 텍스처는 아래쪽 밉 그대로 그려진다. 실패하면 아래쪽 밉 그대로
          *          남는다(오류를 남긴다). 이미 올리는 중이거나 올릴 것이 없으면 `Failed` 다(오류 없음).
          *          @p mipBytes 는 그 밉들의 파일 구간(`TextureMipLayout::getRange`)을 범위로 읽은 바이트다(MR-2 — 줄은 바이트를 쥐지 않는다). 함수가 끝나면 그대로 돌려준다
          *          (`Busy` 면 부르는 쪽이 같은 바이트로 다음 프레임에 다시 낸다 — 스테이징이 복사했으므로 `Submitted` 뒤에는 버려도 된다).
@@ -149,7 +140,7 @@ namespace sw
          *          SRV 번호는 그대로 새 텍스처로 다시 묶는다(R-6) — 머티리얼은 다시 받지 않는다.
          * @return `Ready` 면 바꿔 끼웠다. `Failed` 면 아래쪽 밉 그대로이고 새 텍스처는 지웠다(장치 교체로 낸 업로드가 사라진 경우 포함).
          */
-        [[nodiscard]] AsyncLoadState finishUpgradeResidency( IRHIDevice* pDevice, AsyncWait asyncWait, RHIBindlessTexture& outRetired );
+        [[nodiscard]] AsyncLoadState finishStreamIn( IRHIDevice* pDevice, AsyncWait asyncWait, RHIBindlessTexture& outRetired );
         /**
          * @brief 옛 텍스처만 @p outRetired 로 떼고 SRV 번호는 지킵니다. 다음 업로드의 `finishUpload` 가 그 번호를 새 텍스처로 다시 묶는다(`rebindBindlessTexture`).
          * @details 렌더 타깃 크기 변경 · 핫 리로드가 쓴다 — 번호가 그대로라 그 번호를 쥔 머티리얼을 다시 묶지 않는다(감사 R-6). 번호는 그동안 옛 텍스처를 가리키고, 옛 텍스처는 해제 줄이 펜스 뒤에 지운다.
@@ -160,7 +151,7 @@ namespace sw
         /** @brief 품질 설정이 남긴 밉 사슬이 모두 GPU 에 있으면 true 입니다(스트리밍이 아직 위쪽 밉을 올리지 않았으면 false). */
         bool isFullyResident() const { return _streamedMipCount == 0; }
         /** @brief 아직 GPU 에 없는 위쪽 밉 수입니다(품질 설정이 버린 밉은 세지 않는다). */
-        uint32 getStreamedMipCount() const { return _streamedMipCount; }
+        uint32 getPendingMipCount() const { return _streamedMipCount; }
         /** @brief GPU 에 있는 밉 수입니다(가장 큰 밉부터 끝 밉까지). 파일의 밉 수에서 빼면 지금 가장 큰 밉의 번호다(`TextureCache` 의 올리기 · 내리기). */
         uint32 getMipCount() const { return _mipCount; }
         /** @brief 지금 GPU 에 있는 가장 큰 밉의 번호입니다(파일의 밉 수 - `getMipCount`). 올라간 밉 수가 @p layout 의 밉 수 이하일 때만 부른다. */
@@ -216,7 +207,7 @@ namespace sw
         void prepareRHI() override;
 
         bool isRHIValid() const { return getHandle() != nullptr && getSRV() != kInvalidDescriptorIndex; }
-        /** @brief GPU 텍스처 핸들입니다. 스트리밍이 렌더 스레드에서 바꿔 끼우므로 원자값으로 읽는다(`finishUpgradeResidency`). */
+        /** @brief GPU 텍스처 핸들입니다. 스트리밍이 렌더 스레드에서 바꿔 끼우므로 원자값으로 읽는다(`finishStreamIn`). */
         RHITextureHandle getHandle() const { return _handle.load( std::memory_order_acquire ); }
         /** @brief bindless SRV 번호입니다. 게임 스레드(머티리얼)가 읽는 동안 렌더 스레드가 바꿔 끼울 수 있어 원자값으로 읽는다. */
         RHITextureSRVIndex getSRV() const { return _srv.load( std::memory_order_acquire ); }
@@ -270,7 +261,7 @@ namespace sw
         [[nodiscard]] static uint32 bindMaterialTexture( IRHIPassCommandList& cmd, RHITextureSRVIndex srv, uint32 ordinal, const Texture2D* pTexture );
         /**
          * @brief 렌더 타깃 경로 @p path 에서 빌린 @p pTexture 가 아직 색 공간 알림을 받지 못했으면 true 입니다. 그동안 표지를 정할 수 없다.
-         * @details 머티리얼이 위젯 · 카메라보다 먼저 렌더 타깃을 빌리면 생긴다. 담은 쪽(머티리얼 · 인스턴스)은 이것이 false 가 될 때까지 완료 감시(`MaterialCompletionWatch`)에 남아 다시 담는다.
+         * @details 머티리얼이 위젯 · 카메라보다 먼저 렌더 타깃을 빌리면 생긴다. 담은 쪽(머티리얼 · 인스턴스)은 이것이 false 가 될 때까지 완료 감시(`MaterialPendingLoadTracker`)에 남아 다시 담는다.
          */
         [[nodiscard]] static bool isAwaitingColorSpace( const string& path, const Texture2D* pTexture );
         /** @brief 색 공간을 알린 렌더 타깃이고 샘플한 값이 표시 신호(sRGB 부호)라 셰이더가 풀어야 하면 true 입니다. 번호에 얹는 것은 `getMaterialTextureIndex` 가 한다. */
@@ -330,8 +321,8 @@ namespace sw
          */
         [[nodiscard]] bool clearForNewUpload( IRHIDevice* pDevice );
 
-        /** @brief 제출했고 끝나지 않은 위쪽 밉 업로드입니다(`beginUploadMips`). 새 텍스처는 `finishUpgradeResidency` 가 등록해 바꿔 끼운다. */
-        struct PendingUpgrade
+        /** @brief 제출했고 끝나지 않은 위쪽 밉 업로드입니다(`beginUploadMips`). 새 텍스처는 `finishStreamIn` 가 등록해 바꿔 끼운다. */
+        struct PendingStreamIn
         {
             RHITextureHandle  _handle{ 0 };
             RHITransferTicket _ticket{};
@@ -353,7 +344,7 @@ namespace sw
         /// @brief `_keptSRV` 를 낸 디바이스입니다 — 다시 만드는 동안은 `_pDevice` 가 비므로 따로 둔다. 그 디바이스가 내려가면(`clearRHI` · `releaseRHI`) 번호도 버린다.
         atomic<IRHIDevice*>            _pKeptSRVDevice{ nullptr };
         RHITransferTicket              _uploadTicket{}; ///< 제출했고 `finishUpload` 가 끝내지 않은 업로드의 티켓(무효면 없음). 디바이스를 쓰는 스레드만 만지는 값이다
-        PendingUpgrade                 _upgrade{};      ///< 제출했고 `finishUpgradeResidency` 가 끝내지 않은 위쪽 밉 업로드(티켓이 무효면 없음). 디바이스를 쓰는 스레드만 만진다
+        PendingStreamIn                _upgrade{};      ///< 제출했고 `finishStreamIn` 가 끝내지 않은 위쪽 밉 업로드(티켓이 무효면 없음). 디바이스를 쓰는 스레드만 만진다
         uint32                         _width;
         uint32                         _height;
         uint32                         _mipCount;

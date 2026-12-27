@@ -15,9 +15,9 @@ namespace
 {
     constexpr UnixMilliseconds kNow{ 1700000000000ll };
 
-    MatchStatePolicy makePolicy()
+    MatchStateSettings makePolicy()
     {
-        MatchStatePolicy policy;
+        MatchStateSettings policy;
         policy._saveInterval = Duration::fromSeconds( 5 );
         policy._lifetime     = Duration::fromSeconds( 600 );
         policy._maxBytes     = 64;

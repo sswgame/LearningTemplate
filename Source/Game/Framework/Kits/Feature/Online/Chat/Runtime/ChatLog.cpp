@@ -3,6 +3,7 @@
 #include "Game/Framework/Kits/Feature/Online/Chat/Runtime/ChatLog.h"
 
 #include "Game/Framework/Runtime/Base/ContentRule/ContentRatingSubsystem.h"
+#include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 
 namespace sw
 {
@@ -31,9 +32,9 @@ namespace sw
 
     bool ChatLog::initialize( ChatClient* pClient )
     {
-        _consumerLease.release();
+        _consumerToken.release();
         _pClient = nullptr;
-        if ( pClient != nullptr && pClient->acquireMessagePoller().claim( _consumerLease ) == false )
+        if ( pClient != nullptr && pClient->makeMessagePoller().claim( _consumerToken ) == false )
             return false;
         _pClient         = pClient;
         _accountRevision = pClient != nullptr ? pClient->getAccountRevision() : 0;
@@ -53,10 +54,10 @@ namespace sw
             ++_revision;
         }
         _listPolled.clear();
-        _pClient->acquireMessagePoller().moveAllTo( _consumerLease, _listPolled );
+        _pClient->makeMessagePoller().takeAll( _consumerToken, _listPolled );
         if ( ChatLogInternal::isChatAllowed() == false )
             return; // 꺼내고 버린다 — 채팅이 막힌 기기는 받은 글도 보지 않는다
-        ContentRatingSubsystem* const pRating = ContentRatingSubsystem::find();
+        ContentRatingSubsystem* const pRating = game::findSubsystem<ContentRatingSubsystem>();
         for ( ChatMessage& message : _listPolled )
         {
             if ( pRating != nullptr )
@@ -104,7 +105,7 @@ namespace sw
 
     void ChatLog::onSendReply( const OnlineResult<ChatSendReply>& reply )
     {
-        _lastResult = reply._errorCode != OnlineError::kOk ? ChatServiceResult::fail( reply._errorCode ) : ChatServiceResult{ reply._reply._result };
+        _lastResult = ChatServiceResult::fromReply( reply._errorCode, reply._reply._result );
         _retryAfter = reply._reply._retryAfter;
         ++_revision;
     }

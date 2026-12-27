@@ -1,8 +1,8 @@
 /**
  * @file LocalizationSheet.h
- * @brief 로컬라이제이션 프로젝트를 펼친 표(원문 · 번역 줄)와 게임 데이터 XML 파일 항목 — 값(읽고 쓰는 동작은 `EditorDataTableCommands.h`).
+ * @brief 로컬라이제이션 프로젝트를 펼친 표(원문 · 번역 줄)와 게임 데이터 XML 파일 항목 — 값(읽고 쓰는 동작은 `EditorLocalizationCommands.h`).
  * @details 값만 둔다: 백그라운드 잡(`EditorAssetIndexJob.h`)과 Data Table 패널 Model 이 표를 값으로 들 때 파일 IO 커맨드를 끌어오지 않게 가른다(MVVM View include 계약, `docs/agents/EditorUI.md`).
- *          `LocalizationRecord` 의 판정 함수 본문은 `EditorDataTableCommands.cpp` 에 있다.
+ *          `LocalizationRecord` 의 판정 함수 본문은 `EditorLocalizationCommands.cpp` 에 있다.
  */
 #pragma once
 #include "Core/Base/TypeAliases.h"
@@ -34,10 +34,7 @@ namespace sw::editor
         /** @brief 지금 원문의 번역이 아닌 문화권(없음 · 낡음 · 검토)이 하나라도 있으면 true 입니다. */
         bool needsWork() const;
     };
-} // namespace sw::editor
 
-namespace sw::editor
-{
     /** @brief 프로젝트 하나를 테이블로 펼친 것입니다. */
     struct LocalizationSheet
     {
@@ -48,14 +45,18 @@ namespace sw::editor
         vector<LocalizationRecord> _listRecord;
         vector<string>             _listRemovedKey; ///< 테이블에서 지운 키. 저장할 때 원문 테이블과 번역 테이블에서 지운다
     };
-} // namespace sw::editor
 
-namespace sw::editor
-{
+    /** @brief 팩 하나의 데이터 폴더입니다. 팩 이름은 디스크 경로에서 되짚지 않는다(경로의 끝 폴더는 팩이 아니라 종류 `resource` 다). */
+    struct GameDataFolder
+    {
+        string   _packRoot; ///< 팩 뿌리 id(`game` · `common`)
+        DiskPath _absolutePath;
+    };
+
     /** @brief 게임 데이터 XML 파일 항목 */
     struct GameDataFileEntry
     {
-        string   _label; ///< 목록에 보일 `<팩 폴더>/<파일 이름>`(`velmora/quests.xml`). 게임이 싣는 팩마다 같은 이름의 표(flags · tags · quests)가 있어 파일 이름만으로는 가를 수 없다
+        string   _label; ///< 목록에 보일 `<팩 뿌리>/<데이터 폴더 아래 경로>`(`game/velmora/velmora.quests.xml`). 묶음 폴더마다 같은 이름의 표(flags · tags · quests)가 있어 파일 이름만으로는 가를 수 없다
         DiskPath _absolutePath;
     };
 } // namespace sw::editor

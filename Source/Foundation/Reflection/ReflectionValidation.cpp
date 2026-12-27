@@ -11,7 +11,7 @@
 #include "Core/String/StringUtil.h"
 
 #include "Foundation/Reflection/DataValidator.h"
-#include "Foundation/Reflection/IPropertyNameCheck.h"
+#include "Foundation/Reflection/IPropertyNameValidator.h"
 #include "Foundation/Reflection/PropertyMetadata.h"
 #include "Foundation/Reflection/ReflectPropertyVisitor.h"
 #include "Foundation/Reflection/ReflectValueBinding.h"
@@ -25,12 +25,12 @@ namespace sw
     namespace
     {
         /** @brief 이름 칸 검사 창구의 자리입니다(이미지에 하나, EngineDev 의 정적 등록자가 건다). */
-        SW_DEFINE_REGISTRATION_SLOT( getNameCheckSlot, const IPropertyNameCheck, "PropertyNameCheck" )
+        SW_DEFINE_REGISTRATION_SLOT( getNameCheckSlot, const IPropertyNameValidator, "PropertyNameCheck" )
 
         struct ReflectionValidationInternal
         {
             /** @brief 이름 칸 검사를 돌릴 프로퍼티면 true 입니다. 판정은 창구가 걸렸는지 보지 않고 구성으로만 정한다(타입 등록이 EngineDev 보다 먼저 돌 수 있다). */
-            static bool hasNameSourceCheck( const PropertyInfo& prop )
+            static bool hasNameSourceValidator( const PropertyInfo& prop )
             {
                 return build::kShipping == false && prop._metadata->_nameSource.empty() == false;
             }
@@ -49,28 +49,28 @@ namespace sw
             /**
              * @brief @p type 의 사슬, 또는 값으로 든 구조체 · 시퀀스 원소 타입(검증이 내려가는 곳)에 올라온 데이터 검증 함수가 하나라도 있으면 true 입니다.
              * @details 등록은 형식 등록 뒤(개발 모듈 적재)에 붙어 판정 비트(`computeHasValidator`)에 넣지 못하고 부를 때 구한다. 목록이 빈 구성(배포)은 바로 false 다.
-             *          닿는 타입마다 한 번만 본다(@p inoutVisited). 깊이 한도로만 끊으면 서로를 담는 타입 쌍에서 칸 수의 깊이 제곱만큼 돈다.
+             *          닿는 타입마다 한 번만 본다(@p inoutUniqueVisited). 깊이 한도로만 끊으면 서로를 담는 타입 쌍에서 칸 수의 깊이 제곱만큼 돈다.
              */
-            static bool hasRegisteredValidator( const TypeInfo& type, const TypeRegistry& registry, unordered_set<const TypeInfo*>& inoutVisited )
+            static bool hasRegisteredValidator( const TypeInfo& type, const TypeRegistry& registry, unordered_set<const TypeInfo*>& inoutUniqueVisited )
             {
                 if ( DataValidator::getEntries().getItems().empty() )
                     return false;
                 const auto findNested = [&registry]( const PropertyInfo& prop )
                 { return prop._bIsBitField == SW_TRUE ? nullptr : findNestedValueType( registry, prop ); };
-                return hasReachableCheck( type, inoutVisited, &isValidatorTarget, []( const PropertyInfo& )
+                return hasReachableCheck( type, inoutUniqueVisited, &isValidatorTarget, []( const PropertyInfo& )
                 { return false; }, findNested );
             }
 
             /**
              * @brief @p type 의 사슬 단계(@p isLevelChecked) · 프로퍼티(@p isPropertyChecked)에 검사가 있거나, @p findNested 가 준 값 구조체 · 시퀀스 원소 타입에 있으면 true 입니다.
-             * @details 검증이 내려가는 타입 그래프를 걷는 한 곳이다(올라온 검증 함수 판정 · 형식에 묶인 검사 판정). 닿는 타입마다 한 번만 본다(@p inoutVisited) — 깊이 한도로만 끊으면 서로를 담는 타입 쌍에서
+             * @details 검증이 내려가는 타입 그래프를 걷는 한 곳이다(올라온 검증 함수 판정 · 형식에 묶인 검사 판정). 닿는 타입마다 한 번만 본다(@p inoutUniqueVisited) — 깊이 한도로만 끊으면 서로를 담는 타입 쌍에서
              *          칸 수의 깊이 제곱만큼 돈다.
              */
             template <typename TLevelCheck, typename TPropertyCheck, typename TFindNested>
-            static bool hasReachableCheck( const TypeInfo& type, unordered_set<const TypeInfo*>& inoutVisited, TLevelCheck&& isLevelChecked, TPropertyCheck&& isPropertyChecked,
+            static bool hasReachableCheck( const TypeInfo& type, unordered_set<const TypeInfo*>& inoutUniqueVisited, TLevelCheck&& isLevelChecked, TPropertyCheck&& isPropertyChecked,
                                            TFindNested&& findNested )
             {
-                if ( inoutVisited.insert( &type ).second == false )
+                if ( inoutUniqueVisited.insert( &type ).second == false )
                     return false;
                 for ( const TypeInfo* pLevel : type.getTypeChain() )
                 {
@@ -82,7 +82,7 @@ namespace sw
                     if ( isPropertyChecked( prop ) )
                         return true;
                     const TypeInfo* pNested = findNested( prop );
-                    if ( pNested != nullptr && hasReachableCheck( *pNested, inoutVisited, isLevelChecked, isPropertyChecked, findNested ) )
+                    if ( pNested != nullptr && hasReachableCheck( *pNested, inoutUniqueVisited, isLevelChecked, isPropertyChecked, findNested ) )
                         return true;
                 }
                 return false;
@@ -152,25 +152,25 @@ namespace sw
             /**
              * @brief 형식에 묶인 검사가 있는지 — 자기 사슬의 읽기 검사 · 이름 칸 검사, 값으로 든 구조체 · 시퀀스 원소 타입의 것까지. 올라온 데이터 검증 함수는 `hasRegisteredValidator` 가 본다.
              * @param bReadOnly 참이면 읽기 검사(`REFLECT( ReadValidate )`)만 본다
-             * @param inoutVisited 이 판정에서 이미 본 타입이다. 닿는 타입마다 한 번만 본다(서로를 담는 타입 쌍에서 깊이 한도까지 갈래마다 다시 걸으면 칸 수의 깊이 제곱이다).
+             * @param inoutUniqueVisited 이 판정에서 이미 본 타입이다. 닿는 타입마다 한 번만 본다(서로를 담는 타입 쌍에서 깊이 한도까지 갈래마다 다시 걸으면 칸 수의 깊이 제곱이다).
              */
-            static bool computeHasValidator( const TypeInfo& type, const TypeResolver& resolver, const bool bReadOnly, unordered_set<const TypeInfo*>& inoutVisited )
+            static bool computeHasValidator( const TypeInfo& type, const TypeResolver& resolver, const bool bReadOnly, unordered_set<const TypeInfo*>& inoutUniqueVisited )
             {
                 const auto isLevelChecked = []( const TypeInfo& level )
                 { return level._pReadValidate != nullptr; };
                 const auto isPropertyChecked = [bReadOnly]( const PropertyInfo& prop )
-                { return bReadOnly == false && hasNameSourceCheck( prop ); };
+                { return bReadOnly == false && hasNameSourceValidator( prop ); };
                 const auto findNested = [&resolver]( const PropertyInfo& prop )
                 { return prop._bIsContainer == SW_TRUE ? findSequenceElementType( prop, resolver ) : resolver.findStructType( prop._typeName ); };
-                return hasReachableCheck( type, inoutVisited, isLevelChecked, isPropertyChecked, findNested );
+                return hasReachableCheck( type, inoutUniqueVisited, isLevelChecked, isPropertyChecked, findNested );
             }
 
-            /** @brief 검증이 내려갈 타입입니다 — 값 구조체 또는 시퀀스 원소 구조체. 프로퍼티의 묶음(`PropertyInfo::resolveValueFacts`)에서 읽어 원소마다 레지스트리를 찾지 않는다. */
+            /** @brief 검증이 내려갈 타입입니다 — 값 구조체 또는 시퀀스 원소 구조체. 프로퍼티의 묶음(`PropertyInfo::resolveValueTypes`)에서 읽어 원소마다 레지스트리를 찾지 않는다. */
             static const TypeInfo* findNestedValueType( const TypeRegistry& registry, const PropertyInfo& prop )
             {
                 if ( prop._bIsContainer == SW_FALSE )
-                    return prop.resolveValueFacts( registry ).findStructType();
-                return hasSequenceElement( prop ) ? prop.resolveElementFacts( registry ).findStructType() : nullptr;
+                    return prop.resolveValueTypes( registry ).findStructType();
+                return hasSequenceElement( prop ) ? prop.resolveElementTypes( registry ).findStructType() : nullptr;
             }
 
             /**
@@ -190,10 +190,10 @@ namespace sw
                 ReflectVisitFlow operator()( const ReflectVisitConstField& field ) const
                 {
                     const PropertyInfo& prop = field._property;
-                    if ( _bReadOnly == false && hasNameSourceCheck( prop ) )
+                    if ( _bReadOnly == false && hasNameSourceValidator( prop ) )
                     {
                         _context.setScope( field._owner._fullyQualifiedName, prop._name );
-                        IPropertyNameCheck::find()->validateProperty( prop, field._pObject, _context, _pass._mapNameList ); // 판정이 배포를 빼므로 창구가 없으면 `find` 가 멈춘다
+                        IPropertyNameValidator::find()->validateProperty( prop, field._pObject, _context, _pass._mapNameList ); // 판정이 배포를 빼므로 창구가 없으면 `find` 가 멈춘다
                     }
                     const TypeInfo* pNested = field._pValue != nullptr ? findNestedValueType( _registry, prop ) : nullptr; // 비트필드는 값 주소가 없다
                     return pNested != nullptr && hasAnyCheck( *pNested ) ? ReflectVisitFlow::Continue : ReflectVisitFlow::SkipChildren;
@@ -240,16 +240,13 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
-    const IPropertyNameCheck* IPropertyNameCheck::find()
+    const IPropertyNameValidator* IPropertyNameValidator::find()
     {
         return getNameCheckSlot().getDevRequired();
     }
 
-    Subscription IPropertyNameCheck::subscribe( const IPropertyNameCheck* pCheck )
+    Subscription IPropertyNameValidator::subscribe( const IPropertyNameValidator* pCheck )
     {
         return getNameCheckSlot().bind( pCheck, "Property name check" );
     }
@@ -363,21 +360,21 @@ namespace sw
         _listIssue.push_back( std::move( issue ) );
     }
 
-    uint32 ReflectionValidation::validateObject( const TypeInfo& type, const void* pInstance, ValidationContext& context )
+    uint32 ReflectionValidation::validateObject( const TypeInfo& type, const void* pInstance, ValidationContext& context, const TypeRegistry& registry )
     {
-        return ReflectionValidationInternal::validate( type, pInstance, context, false, TypeRegistry::getBound() );
+        return ReflectionValidationInternal::validate( type, pInstance, context, false, registry );
     }
 
-    ValidationContext ReflectionValidation::validateRead( const TypeInfo& type, const void* pInstance )
+    ValidationContext ReflectionValidation::validateRead( const TypeInfo& type, const void* pInstance, const TypeRegistry& registry )
     {
         ValidationContext context;
-        (void)ReflectionValidationInternal::validate( type, pInstance, context, true, TypeRegistry::getBound() );
+        (void)ReflectionValidationInternal::validate( type, pInstance, context, true, registry );
         return context;
     }
 
-    bool ReflectionValidation::hasValidator( const TypeInfo& type )
+    bool ReflectionValidation::hasValidator( const TypeInfo& type, const TypeRegistry& registry )
     {
-        return ReflectionValidationInternal::hasAnyValidator( type, TypeRegistry::getBound() );
+        return ReflectionValidationInternal::hasAnyValidator( type, registry );
     }
 
     bool ReflectionValidation::computeHasValidator( const TypeInfo& type, const TypeResolver& resolver )

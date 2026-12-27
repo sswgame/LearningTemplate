@@ -10,9 +10,11 @@
 #include "Engine/Data/Asset/Cache/SharedAssetCache.h"
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
 
-#include "Game/Framework/Runtime/Base/GameData/DepletingValue.h"
+#include "Game/Framework/Runtime/Base/GameData/DepletionUtil.h"
 #include "Game/Framework/Runtime/Base/GameMode/GameSound.h"
 #include "Game/Framework/Runtime/Base/Minigame/MinigameStack.h"
+
+#include "Foundation/Reflection/EnumNameCache.h"
 
 namespace sw
 {
@@ -20,8 +22,8 @@ namespace sw
     {
         struct FightingGameModeComponentInternal
         {
-            static constexpr FormatDesc kStateFormat{ "FGHT", 2 }; ///< 2: 밴픽으로 고른 캐릭터 둘을 대전 앞에 싣는다. 옛 판은 읽지 않는다
-            static constexpr float32    kDraftThink = 1.0f;        ///< 컴퓨터가 밴픽 차례에서 고르기까지(초)
+            static constexpr StateFormatDesc kStateFormat{ "FGHT" };
+            static constexpr float32         kDraftThink = 1.0f; ///< 컴퓨터가 밴픽 차례에서 고르기까지(초)
 
             // 넘패드 방향 표기다(격투 게임 공용).
             static constexpr uint8 kNeutral = 5;
@@ -31,8 +33,8 @@ namespace sw
             static constexpr uint8 kLast    = 9;
 
             /** @brief 화면 쪽 @p side(+1 이면 오른쪽을 본다)에서 상대 쪽(앞)과 반대쪽(뒤)입니다. */
-            static uint8 findForward( int32 side ) { return side > 0 ? kRight : kLeft; }
-            static uint8 findBackward( int32 side ) { return side > 0 ? kLeft : kRight; }
+            static uint8 getForwardDirection( int32 side ) { return side > 0 ? kRight : kLeft; }
+            static uint8 getBackwardDirection( int32 side ) { return side > 0 ? kLeft : kRight; }
 
             /** @brief 알림 @p kind 에 기술 @p move 가 내는 소리입니다(기술 표). 없으면 빈 이름입니다. */
             static hashed_string findMoveSound( FightingEvent::Kind kind, const MoveFrameData& move )
@@ -67,38 +69,28 @@ namespace sw
         , _match{}
         , _listEvent{}
         , _queuedButtons{ 0 }
+        , _heldOpponentButtons{ 0 }
         , _commandDirection{ FightingGameModeComponentInternal::kNeutral }
+        , _heldOpponentDirection{ 0 }
     {
     }
 
     FightingGameModeComponent::~FightingGameModeComponent() = default;
 
-    bool FightingGameModeComponent::initializeMatch( FightingMatch& outMatch ) const
-    {
-        const FighterDef* const pPlayer   = _pickedPlayer.empty() ? _pCatalog->find( _playerFighter ) : _pCatalog->find( _pickedPlayer );
-        const FighterDef* const pOpponent = _pickedOpponent.empty() ? _pCatalog->find( _opponentFighter ) : _pCatalog->find( _pickedOpponent );
-        if ( pPlayer == nullptr || pOpponent == nullptr )
-        {
-            SW_LOG_ERROR_ID( "Fighting.UnknownFighter", "Fighting game mode: fighter '%#' or '%#' is not in the catalog - the match does not open", _playerFighter.c_str(), _opponentFighter.c_str() );
-            return false;
-        }
-        return outMatch.initialize( *pPlayer, *pOpponent, _rules ); // 규칙이 범위 밖이면 대전이 오류를 남긴다
-    }
-
     bool FightingGameModeComponent::startGame()
     {
         _match.reset();
-        _draft.reset();
-        _pickedPlayer   = hashed_string{};
-        _pickedOpponent = hashed_string{};
+        _setup.cancel();
+        if ( acquireBoundCatalog( _pCatalog ) == false )
+            return false;
+        if ( _setup.start( *_pCatalog, _rules, _playerFighter.key(), _opponentFighter.key(), _stageTurns, _draftTurns, _draftTime, _seed ) == false )
+            return false;
         FightingMatch opened;
-        if ( acquireBoundCatalog( _pCatalog ) == false || initializeMatch( opened ) == false )
+        if ( _setup.initializeMatch( opened ) == false )
             return false;
         _match.emplace( std::move( opened ) );
         _timer.reset();
         _random = DeterministicRandom32( _seed );
-        if ( _draftTurns.empty() == false && startDraft() == false )
-            return false;
         for ( FightingAIState& hand : _arrAIState )
         {
             hand = FightingAIState{};
@@ -132,7 +124,7 @@ namespace sw
     bool FightingGameModeComponent::submitPlayerInput( uint8 direction, uint16 pressedButtons )
     {
         const bool bDirectionValid = FightingGameModeComponentInternal::kFirst <= direction && direction <= FightingGameModeComponentInternal::kLast;
-        const bool bFighting       = isAcceptingInput() && _draft.has_value() == false;
+        const bool bFighting       = isAcceptingInput() && _setup.isActive() == false;
         if ( bFighting == false || bDirectionValid == false )
             return false;
         _commandDirection = direction;
@@ -140,50 +132,85 @@ namespace sw
         return true;
     }
 
-    bool FightingGameModeComponent::startDraft()
+    bool FightingGameModeComponent::submitPlayerDraft( const hashed_string& choice )
     {
-        DraftRules rules;
-        rules._turnDuration = _draftTime;
-        vector<hashed_string> listPool;
-        for ( const FighterDef& fighter : _pCatalog->getAll() )
-        {
-            listPool.push_back( fighter._id );
-        }
-        _draft.emplace();
-        if ( rules.parseTurns( _draftTurns ) && _draft->start( rules, listPool, _seed ) )
-            return true;
-        SW_LOG_ERROR_ID( "Fighting.BadDraft", "Fighting game mode: the draft turns '%#' cannot open with %# fighters", _draftTurns.c_str(), static_cast<int32>( listPool.size() ) );
-        _draft.reset();
-        return false;
+        return _setup.submit( getLocalPlayer(), choice ) == DraftResult::Ok;
     }
 
-    bool FightingGameModeComponent::submitPlayerDraft( const hashed_string& fighter )
+    bool FightingGameModeComponent::placeFighters( float32 distance, float32 opponentX )
     {
-        return _draft.has_value() && _draft->submit( getLocalPlayer(), fighter ) == DraftResult::Ok;
+        const bool bFighting = isAcceptingInput() && _setup.isActive() == false;
+        if ( bFighting == false )
+            return false;
+        FightingMatch& match = requireMatch();
+        match.setFighterPosition( kOpponent, opponentX, 0.0f );
+        match.setFighterPosition( kPlayer, match.getFighter( kOpponent )._x - distance, 0.0f );
+        return true;
+    }
+
+    bool FightingGameModeComponent::setHealth( int32 player, int32 health )
+    {
+        return isAcceptingInput() && requireMatch().setFighterHealth( player, health );
+    }
+
+    bool FightingGameModeComponent::holdOpponent( int32 direction, int32 buttons )
+    {
+        const bool bValid = 0 <= direction && direction <= FightingGameModeComponentInternal::kLast && 0 <= buttons;
+        if ( bValid == false )
+            return false;
+        _heldOpponentDirection = static_cast<uint8>( direction );
+        _heldOpponentButtons   = static_cast<uint16>( buttons );
+        return true;
+    }
+
+    bool FightingGameModeComponent::setTraining( bool bTraining )
+    {
+        const bool bLocalMatch = isAcceptingInput() && _setup.isActive() == false && isSetupExternal() == false;
+        if ( bLocalMatch == false )
+            return false;
+        const bool bWasTraining = _setup.isTraining();
+        _setup.setTraining( bTraining );
+        FightingMatch opened;
+        if ( _setup.initializeMatch( opened ) == false )
+        {
+            _setup.setTraining( bWasTraining ); // 열지 못했으면 지금 대전의 규칙 그대로다
+            return false;
+        }
+        _match.emplace( std::move( opened ) );
+        SW_LOG_INFO_ID( "Fighting.TrainingSwitched", "[Fighting] 훈련 %# - 대전을 새로 연다", _setup.isTraining() ? "켬" : "끔" );
+        return true;
+    }
+
+    const utf8* FightingGameModeComponent::findChoiceName( const hashed_string& id ) const
+    {
+        if ( _setup.isStagePhase() )
+        {
+            const FighterStageDef* const pStage = _pCatalog->findStage( id );
+            return pStage != nullptr ? pStage->_name.c_str() : id.c_str();
+        }
+        const FighterDef* const pFighter = _pCatalog->find( id );
+        return pFighter != nullptr ? pFighter->_name.c_str() : id.c_str();
     }
 
     void FightingGameModeComponent::updateDraft( GameSeconds frameTime, bool bAutoPlay )
     {
-        const DraftTurn* const pTurn   = _draft->findTurn();
-        const int32            team    = pTurn != nullptr ? pTurn->_team : getLocalPlayer();
-        const float32          elapsed = _draftTime.toSecondsFloat32() - _draft->getRemainingSeconds();
-        const bool             bHand   = pTurn != nullptr && ( bAutoPlay || team != getLocalPlayer() );
+        const DraftState* const pDraft  = _setup.findDraft();
+        const DraftTurn* const  pTurn   = pDraft->findTurn();
+        const int32             team    = pTurn != nullptr ? pTurn->_team : getLocalPlayer();
+        const float32           elapsed = _draftTime.toSecondsFloat32() - pDraft->getRemainingSeconds();
+        const bool              bHand   = pTurn != nullptr && ( bAutoPlay || team != getLocalPlayer() );
         if ( bHand && elapsed >= FightingGameModeComponentInternal::kDraftThink )
         {
-            for ( const FighterDef& fighter : _pCatalog->getAll() )
+            for ( const hashed_string& choice : _setup.getChoices() )
             {
-                if ( _draft->submit( team, fighter._id ) == DraftResult::Ok )
+                if ( _setup.submit( team, choice ) == DraftResult::Ok )
                     break;
             }
         }
-        _draft->update( frameTime.count() );
-        if ( _draft->isFinished() == false )
+        if ( _setup.update( frameTime.count() ) == false )
             return;
-        _pickedPlayer   = _draft->findPick( kPlayer, kPlayer, 0 );
-        _pickedOpponent = _draft->findPick( kOpponent, kOpponent, 0 );
-        _draft.reset();
         FightingMatch opened;
-        if ( initializeMatch( opened ) ) // 고른 것은 카탈로그의 것이라 실패하지 않는다. 실패하면 오류를 남기고 씬 캐릭터의 대전이 남는다
+        if ( _setup.initializeMatch( opened ) ) // 고른 것은 카탈로그의 것이라 실패하지 않는다. 실패하면 오류를 남기고 씬 캐릭터의 대전이 남는다
             _match.emplace( std::move( opened ) );
     }
 
@@ -196,7 +223,7 @@ namespace sw
     float32 FightingGameModeComponent::computeHealthRatio( int32 player ) const
     {
         const FighterInstance& fighter = requireMatch().getFighter( player );
-        return fighter._pDef != nullptr ? DepletingValue::ratio( fighter._health, fighter._pDef->_health ) : 0.0f;
+        return fighter._pDef != nullptr ? DepletionUtil::ratio( fighter._health, fighter._pDef->_health ) : 0.0f;
     }
 
     float32 FightingGameModeComponent::computeSecondsRemaining() const
@@ -213,12 +240,21 @@ namespace sw
         return frame;
     }
 
-    InputFrame FightingGameModeComponent::makeCPUInput( int32 player )
+    InputFrame FightingGameModeComponent::makeBotInput( int32 player )
     {
         using Internal                 = FightingGameModeComponentInternal;
         FightingAIState&       hand    = _arrAIState[player];
         const FighterInstance& fighter = requireMatch().getFighter( player );
         InputFrame             frame;
+        // 쥔 손: 개발 명령 `fighting.dummy` 가 쥐었거나, 훈련 상대라 컴퓨터 대신 가만히 선다.
+        const bool bHeld = player == kOpponent && ( _heldOpponentDirection != 0 || _setup.isTraining() );
+        if ( bHeld )
+        {
+            frame._direction     = _heldOpponentDirection != 0 ? _heldOpponentDirection : Internal::kNeutral;
+            frame._buttons       = _heldOpponentButtons;
+            _heldOpponentButtons = 0;
+            return frame;
+        }
         frame._direction = hand._direction == 0 ? Internal::kNeutral : hand._direction;
         if ( hand._thinkFramesLeft > 0 )
         {
@@ -228,7 +264,7 @@ namespace sw
         hand._thinkFramesLeft = _cpuThinkFrames - 1;
         if ( requireMatch().computeDistance() > _cpuAttackRange )
         {
-            hand._direction = Internal::findForward( fighter._side );
+            hand._direction = Internal::getForwardDirection( fighter._side );
         }
         else if ( _random.nextChance( _cpuAttackChance ) && fighter._pDef->_listMove.empty() == false )
         {
@@ -240,7 +276,7 @@ namespace sw
         }
         else
         {
-            hand._direction = Internal::findBackward( fighter._side );
+            hand._direction = Internal::getBackwardDirection( fighter._side );
         }
         frame._direction = hand._direction;
         return frame;
@@ -262,8 +298,8 @@ namespace sw
 
     void FightingGameModeComponent::advanceStep( bool bAutoPlay )
     {
-        const InputFrame playerInput = bAutoPlay ? makeCPUInput( kPlayer ) : consumePlayerInput();
-        requireMatch().advanceFrame( playerInput, makeCPUInput( kOpponent ) );
+        const InputFrame playerInput = bAutoPlay ? makeBotInput( kPlayer ) : consumePlayerInput();
+        requireMatch().advanceFrame( playerInput, makeBotInput( kOpponent ) );
     }
 
     void FightingGameModeComponent::pollMatchEvents( vector<FightingEvent>& outListEvent )
@@ -279,6 +315,8 @@ namespace sw
         for ( const FightingEvent& event : _listEvent )
         {
             queueEventSound( event );
+            if ( event._kind != FightingEvent::Kind::MoveStarted )
+                SW_LOG_INFO_ID( "Fighting.Event", "[Fighting] %# - fighter %#, move '%#', value %#", getEnumName( event._kind ), event._player.value_or( constant::invalid_index::kInt32 ), event._moveID.c_str(), event._value );
             if ( event._kind == FightingEvent::Kind::RoundEnd )
                 SW_LOG_INFO_ID( "Fighting.RoundEnd", "[Fighting] round %# ends - winner %# (2 = draw)", requireMatch().getRound(), event._value );
             if ( event._kind != FightingEvent::Kind::MatchEnd )
@@ -296,12 +334,12 @@ namespace sw
     void FightingGameModeComponent::updateMatch( GameSeconds frameTime )
     {
         const bool bAutoPlay = isAutoPlayOn();
-        if ( _draft.has_value() )
+        if ( _setup.isActive() && isSetupExternal() == false )
         {
             updateDraft( frameTime, bAutoPlay );
             return;
         }
-        const int32 stepCount = _timer.consume( frameTime );
+        const int32 stepCount = _timer.consume( frameTime ).getCount();
         for ( int32 step = 0; step < stepCount; ++step )
         {
             advanceStep( bAutoPlay );
@@ -318,16 +356,22 @@ namespace sw
         if ( io.validateFilled( _match ) == false )
             return;
         if ( io.isReading() )
-            _draft.reset();
-        else if ( io.check( _draft.has_value() == false ) == false )
+            _setup.cancel();
+        else if ( io.validate( _setup.isActive() == false ) == false )
             return;
-        io.value( _pickedPlayer );
-        io.value( _pickedOpponent );
+        io.value( _setup._pickedStage );
+        io.value( _setup._arrPickedID[kPlayer] );
+        io.value( _setup._arrPickedID[kOpponent] );
+        // 훈련 규칙은 판 도중에 켜고 끄므로 싣는다 — 아래 대전을 같은 규칙으로 열어야 라운드 시간이 맞는다.
+        uint8 bTraining = _setup.isTraining() ? SW_TRUE : SW_FALSE;
+        io.flag( bTraining );
+        if ( io.isReading() && io.isOk() )
+            _setup.setTraining( bTraining == SW_TRUE );
         // 대전은 같은 캐릭터로 연 뒤에 읽는다(키트 계약). 타이머 · 난수 · 컴퓨터의 손놀림은 상태 칸이다(범위는 `FightingAIState` 의 `PROPERTY( Min · Max )`). 입력 명령은 싣지 않는다.
-        if ( io.valueMade( _match, [this]() -> optional<FightingMatch>
+        if ( io.optionalValue( _match, [this]() -> optional<FightingMatch>
         {
             FightingMatch match;
-            if ( initializeMatch( match ) == false )
+            if ( _setup.initializeMatch( match ) == false )
                 return nullopt;
             return optional<FightingMatch>( std::move( match ) );
         } ) == false )

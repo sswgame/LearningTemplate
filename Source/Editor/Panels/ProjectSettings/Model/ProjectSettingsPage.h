@@ -85,8 +85,8 @@ namespace sw::editor
         void open( AssetWriter& writer );
         /** @brief 연 문서에 저장하지 않은 편집이 있으면 true 입니다. */
         [[nodiscard]] bool isUnsaved() const { return _bOpened && ( _entry.isTable() ? _tableDocument.isUnsaved() : _document.isUnsaved() ); }
-        /** @brief 파일에 쓰고 호스트에 알립니다. 호스트가 반영했으면 @p outApplied 가 true 입니다. 쓰지 못하거나 연 뒤 밖에서 바뀐 파일이면(알린다 — 다시 저장하면 덮는다) false 이고 미저장은 그대로입니다. */
-        [[nodiscard]] bool saveDocument( AssetWriter& writer, bool& outApplied );
+        /** @brief 파일에 쓰고 호스트에 알립니다. 호스트가 반영했으면 @p outbApplied 가 true 입니다. 쓰지 못하거나 연 뒤 밖에서 바뀐 파일이면(알린다 — 다시 저장하면 덮는다) false 이고 미저장은 그대로입니다. */
+        [[nodiscard]] bool saveDocument( AssetWriter& writer, bool& outbApplied );
         /** @brief 저장하면 쓸 값의 글입니다(자동 저장 사본) — 반사 형식은 기본값과 다른 값의 글, 표는 파일 글입니다. 열리지 않았으면 오류입니다. */
         [[nodiscard]] expected<string> tryMakeText() const;
         /** @brief 사본 글 @p text(`tryMakeText`)를 저장하지 않은 편집으로 입힙니다. 열리지 않았으면 먼저 엽니다. 읽지 못하면 false 이고 값은 그대로입니다. */

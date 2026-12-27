@@ -24,7 +24,7 @@ namespace sw
         GPUResources,    ///< GPU 자원(텍스처 · 버퍼 · 렌더 타깃 — 이름 · 포맷 · 크기 · 밉 · 바이트)
         Types,           ///< 오브젝트 · 컴포넌트 형식별 수 · 바이트(리플렉션 형식 이름)
         Caches,          ///< 캐시 계수(항목 · 적중 · 실패 · 비우기)
-        Count
+        Count,
     };
 
     /** @brief 칸의 값 종류입니다. */
@@ -32,14 +32,14 @@ namespace sw
     {
         Text,  ///< 글(이름 · 경로 · 포맷)
         Bytes, ///< 바이트(CSV 는 원값과 MB 칸 둘)
-        Count  ///< 수
+        Count, ///< 수
     };
 
     /** @brief 칸의 쓰임입니다. 키 칸들의 글이 한 줄의 정체다(비교가 두 스냅숏의 줄을 맞춘다). */
     enum class MemoryColumnRole : uint8
     {
         Value, ///< 값
-        Key    ///< 줄의 정체(글 칸만)
+        Key,   ///< 줄의 정체(글 칸만)
     };
 
     /** @brief 칸 하나의 서술입니다. */
@@ -108,7 +108,7 @@ namespace sw
 
         /**
          * @brief 원격 전송 글로 씁니다(개발 명령 `memory.snapshot` 의 답). 줄마다 탭으로 가른 칸이고 글 칸의 탭 · 줄바꿈 · 역슬래시는 `\t` · `\n` · `\\` 로 쓴다.
-         * @details 첫 줄 `swmem 1`, 머리 줄(`label` · `source` · `gpu` · `cpu` · `gpubytes`), 시트마다 `sheet <이름> <줄 수>` 뒤에 줄들. CSV 가 아닌 까닭: 받는 쪽이 따옴표 규칙 없이
+         * @details 첫 줄 `swmem 2`, 머리 줄(`label` · `source` · `gpu` · `cpu` · `gpubytes`), 시트마다 `sheet <이름> <줄 수>` 뒤에 줄들. CSV 가 아닌 까닭: 받는 쪽이 따옴표 규칙 없이
          *          줄 단위로 읽고, 숫자를 MB 칸 없이 원값 하나로 나른다.
          */
         string writeText() const;
@@ -117,10 +117,7 @@ namespace sw
         /** @brief 지금 지역 시각의 이름(`yyyyMMdd-HHmmss`)입니다 — 스냅숏 이름 · 내보내기 폴더 이름이 같은 형식이다(BugReport 폴더와 같다). */
         static string makeTimeLabel();
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 비교 줄의 상태입니다. 정의(열거자 · 이름)는 `MemoryDiffStatus.h` — 열거자를 쓰는 단위만 그것을 넣는다. */
     enum class MemoryDiffStatus : uint8;
 

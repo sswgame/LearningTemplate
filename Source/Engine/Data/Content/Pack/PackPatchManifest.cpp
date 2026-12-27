@@ -7,7 +7,7 @@
 #include "Core/Base/StdHeaders.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/Encoding/HexUtil.h"
-#include "Core/File/PathText.h"
+#include "Core/File/PathUtil.h"
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Memory/Memory.h"
@@ -21,7 +21,7 @@ namespace sw
 {
     namespace
     {
-        struct PackPatchInternal
+        struct PackPatchManifestInternal
         {
             static constexpr const utf8* kPayloadMagic       = "SWPackPatch2";
             static constexpr size_t      kSHA256HexDigits    = static_cast<size_t>( NetSecurityConstant::kSHA256Size ) * 2;
@@ -58,7 +58,7 @@ namespace sw
              * @brief 경로 키(`PackContentEntry::makePathKey`) → 내용 해시 표를 만듭니다. 대소문자만 다른 경로도 같은 경로로 보아 두 번이면 오류를 남기고 false 입니다.
              * @param sourceLabel 오류에 적을 목록 이름(빌드 기록 파일 · 차분의 기본 / 목표 빌드)입니다.
              */
-            [[nodiscard]] static bool makePathTable( const vector<PackContentEntry>& listEntry, string_view sourceLabel, unordered_map<string, uint64>& outMapPathToHash )
+            [[nodiscard]] static bool tryMakePathTable( const vector<PackContentEntry>& listEntry, string_view sourceLabel, unordered_map<string, uint64>& outMapPathToHash )
             {
                 for ( const PackContentEntry& entry : listEntry )
                 {
@@ -75,7 +75,7 @@ namespace sw
 
     string PackContentEntry::makePathKey( string_view path )
     {
-        return PathText::normalizePath( path ).str();
+        return PathUtil::normalizePath( path ).str();
     }
 
     bool PackDelta::compute( const vector<PackContentEntry>& listBase, const vector<PackContentEntry>& listTarget, PackDelta& outDelta )
@@ -83,7 +83,7 @@ namespace sw
         outDelta = PackDelta{};
         unordered_map<string, uint64> mapBase;
         unordered_map<string, uint64> mapTarget;
-        if ( PackPatchInternal::makePathTable( listBase, "base", mapBase ) == false || PackPatchInternal::makePathTable( listTarget, "target", mapTarget ) == false )
+        if ( PackPatchManifestInternal::tryMakePathTable( listBase, "base", mapBase ) == false || PackPatchManifestInternal::tryMakePathTable( listTarget, "target", mapTarget ) == false )
             return false;
         for ( const PackContentEntry& entry : listTarget )
         {
@@ -112,14 +112,14 @@ namespace sw
         if ( _indexSHA256Hex.empty() )
             return true;
         vector<uint8> listDecoded;
-        if ( _indexSHA256Hex.size() != PackPatchInternal::kSHA256HexDigits || PackPatchInternal::fromHex( _indexSHA256Hex, listDecoded ) == false )
+        if ( _indexSHA256Hex.size() != PackPatchManifestInternal::kSHA256HexDigits || PackPatchManifestInternal::fromHex( _indexSHA256Hex, listDecoded ) == false )
         {
-            SW_LOG_ERROR_ID( "PackPatch.PackPatchManifestIndexSHA256", "Pack patch manifest %#: indexSHA256 must be %# lowercase hex digits", sourceName, PackPatchInternal::kSHA256HexDigits );
+            SW_LOG_ERROR_ID( "PackPatch.PackPatchManifestIndexSHA256", "Pack patch manifest %#: indexSHA256 must be %# lowercase hex digits", sourceName, PackPatchManifestInternal::kSHA256HexDigits );
             return false;
         }
-        if ( _signatureHex.size() != PackPatchInternal::kSignatureHexDigits || PackPatchInternal::fromHex( _signatureHex, listDecoded ) == false )
+        if ( _signatureHex.size() != PackPatchManifestInternal::kSignatureHexDigits || PackPatchManifestInternal::fromHex( _signatureHex, listDecoded ) == false )
         {
-            SW_LOG_ERROR_ID( "PackPatch.PackPatchManifestSignature", "Pack patch manifest %#: signature must be %# lowercase hex digits", sourceName, PackPatchInternal::kSignatureHexDigits );
+            SW_LOG_ERROR_ID( "PackPatch.PackPatchManifestSignature", "Pack patch manifest %#: signature must be %# lowercase hex digits", sourceName, PackPatchManifestInternal::kSignatureHexDigits );
             return false;
         }
         return true;
@@ -154,7 +154,7 @@ namespace sw
         manifest._packFileName   = reader.readString();
         manifest._indexSHA256Hex = reader.readString();
         manifest._signatureHex   = reader.readString();
-        (void)reader.readCountedList( manifest._listRemovedPath, PackPatchInternal::kStringMinBytes, [&reader]( string& removedPath )
+        (void)reader.readCountedList( manifest._listRemovedPath, PackPatchManifestInternal::kStringMinBytes, [&reader]( string& removedPath )
         { removedPath = reader.readString(); } ); // 실패는 읽기에 남고 끝 검사가 본다
         if ( FormatDesc::report( reader.finish(), sourceLabel ) == false )
             return false;
@@ -164,7 +164,7 @@ namespace sw
             return false;
         }
         // 패치 팩은 목록 파일과 같은 폴더의 파일이다. 폴더를 벗어나는 이름을 받지 않는다.
-        if ( PathText::isPlainFileName( manifest._packFileName ) == false )
+        if ( PathUtil::isPlainFileName( manifest._packFileName ) == false )
         {
             SW_LOG_ERROR_ID( "PackPatch.PackPatchManifestNames", "Pack patch manifest %# names pack '%#' - it must be a plain file name next to the manifest", sourceLabel, manifest._packFileName );
             return false;
@@ -181,7 +181,7 @@ namespace sw
         kFormat.write( outBytes );
         ByteWriter writer{ outBytes };
         writer.writeUint8( static_cast<uint8>( _patching ) );
-        if ( _patching == PackPatching::None )
+        if ( _patching == PackPatchKind::None )
             return; // 패치를 쓰지 않는 빌드는 번호도 내용 목록도 갖지 않는다
         vector<const PackContentEntry*> listSorted;
         listSorted.reserve( _listEntry.size() );
@@ -208,17 +208,17 @@ namespace sw
             return false;
         PackBuildRecord record;
         const uint8     patchingByte = reader.readUint8();
-        const bool      bKnown       = patchingByte <= static_cast<uint8>( PackPatching::None );
+        const bool      bKnown       = patchingByte <= static_cast<uint8>( PackPatchKind::None );
         if ( reader.hasFailed() == false && bKnown == false )
         {
             SW_LOG_ERROR_ID( "PackPatch.PackBuildRecordPatching", "빌드 기록 %# 의 패치 방식 %# 를 모릅니다 — 다시 쿠킹하세요", sourceLabel, patchingByte );
             return false;
         }
-        record._patching = static_cast<PackPatching>( patchingByte );
-        if ( record._patching == PackPatching::Chain )
+        record._patching = static_cast<PackPatchKind>( patchingByte );
+        if ( record._patching == PackPatchKind::Chain )
         {
             record._build = reader.readString();
-            (void)reader.readCountedList( record._listEntry, PackPatchInternal::kEntryMinBytes, [&reader]( PackContentEntry& entry )
+            (void)reader.readCountedList( record._listEntry, PackPatchManifestInternal::kEntryMinBytes, [&reader]( PackContentEntry& entry )
             {
                 entry._path        = reader.readString();
                 entry._contentHash = reader.readUint64();
@@ -226,13 +226,13 @@ namespace sw
         }
         if ( FormatDesc::report( reader.finish(), sourceLabel ) == false )
             return false;
-        if ( record._patching == PackPatching::Chain && record._build.empty() )
+        if ( record._patching == PackPatchKind::Chain && record._build.empty() )
         {
             SW_LOG_ERROR_ID( "PackPatch.PackBuildRecordNoBuild", "Pack build record %#: patching chain needs a build number", sourceLabel );
             return false;
         }
         unordered_map<string, uint64> mapPathToHash;
-        if ( PackPatchInternal::makePathTable( record._listEntry, sourceLabel, mapPathToHash ) == false )
+        if ( PackPatchManifestInternal::tryMakePathTable( record._listEntry, sourceLabel, mapPathToHash ) == false )
             return false;
         *this = std::move( record );
         return true;
@@ -302,7 +302,7 @@ namespace sw
             payload.append( value );
             payload.append( "\n" );
         };
-        payload.append( PackPatchInternal::kPayloadMagic );
+        payload.append( PackPatchManifestInternal::kPayloadMagic );
         payload.append( "\n" );
         appendLine( "from", string_view{ manifest._fromBuild } );
         appendLine( "to", string_view{ manifest._toBuild } );
@@ -319,20 +319,20 @@ namespace sw
         return payload;
     }
 
-    bool PackPatchManifest::sign( INetSecurityProvider& provider, string_view privateKeyPem, const PackDigest& indexDigest, PackPatchManifest& inOutManifest )
+    bool PackPatchManifest::sign( INetSecurityProvider& provider, string_view privateKeyPEM, const PackDigest& indexDigest, PackPatchManifest& inOutManifest )
     {
         // 서명은 색인 구역의 요약에 건다. 블록 요약이 색인 안에 있어 페이로드도 묶이고, 서명 비용이 팩 크기와 무관하다.
         // 사본에서 만들고 성공해야 넘긴다. 실패한 목록이 "요약만 있고 서명 없는" 꼴(읽기가 거절하는 모양)로 남지 않는다.
         PackPatchManifest signedManifest = inOutManifest;
         signedManifest._indexSHA256Hex   = HexUtil::encodeBytes( indexDigest._arrByte, sizeof( indexDigest._arrByte ) );
         signedManifest._signatureHex.clear();
-        if ( PackPatchInternal::hasLineBreakField( signedManifest ) )
+        if ( PackPatchManifestInternal::hasLineBreakField( signedManifest ) )
         {
             SW_LOG_ERROR_ID( "PackPatch.PackPatchLineBreak", "Pack patch %# -> %# has a line break in a field - it cannot be signed", inOutManifest._fromBuild, inOutManifest._toBuild );
             return false;
         }
         string signatureHex;
-        if ( PackSignature::trySign( provider, privateKeyPem, makeSigningPayload( signedManifest ), signatureHex ) == false )
+        if ( PackSignature::trySign( provider, privateKeyPEM, makeSigningPayload( signedManifest ), signatureHex ) == false )
         {
             SW_LOG_ERROR_ID( "PackPatch.PackPatchCouldNot", "Pack patch %# -> %# could not be signed - check the private key is an ES256 (P-256) PKCS#8 PEM", inOutManifest._fromBuild, inOutManifest._toBuild );
             return false;
@@ -342,34 +342,34 @@ namespace sw
         return true;
     }
 
-    bool PackSignature::trySign( INetSecurityProvider& provider, string_view privateKeyPem, string_view payload, string& outSignatureHex )
+    bool PackSignature::trySign( INetSecurityProvider& provider, string_view privateKeyPEM, string_view payload, string& outSignatureHex )
     {
         outSignatureHex.clear();
         if ( payload.size() > static_cast<size_t>( MathUtil::kMaxInt32 ) )
             return false;
         vector<uint8> listSignature;
-        if ( provider.signData( NetSignatureAlgorithm::EcdsaP256Sha256, privateKeyPem, reinterpret_cast<const uint8*>( payload.data() ), static_cast<int32>( payload.size() ), listSignature ) == false )
+        if ( provider.signData( NetSignatureAlgorithm::EcdsaP256Sha256, privateKeyPEM, reinterpret_cast<const uint8*>( payload.data() ), static_cast<int32>( payload.size() ), listSignature ) == false )
             return false;
-        if ( listSignature.size() != PackPatchInternal::kSignatureSize )
+        if ( listSignature.size() != PackPatchManifestInternal::kSignatureSize )
         {
-            SW_LOG_ERROR_ID( "PackPatch.PackPatchSignatureBytes", "Pack list signature is %# bytes - ES256 gives %#", listSignature.size(), PackPatchInternal::kSignatureSize );
+            SW_LOG_ERROR_ID( "PackPatch.PackPatchSignatureBytes", "Pack list signature is %# bytes - ES256 gives %#", listSignature.size(), PackPatchManifestInternal::kSignatureSize );
             return false;
         }
         outSignatureHex = HexUtil::encodeBytes( listSignature.data(), listSignature.size() );
         return true;
     }
 
-    PackSignatureCheck PackSignature::verify( INetSecurityProvider& provider, const NetPublicKey& publicKey, string_view payload, string_view signatureHex )
+    PackSignatureResult PackSignature::verify( INetSecurityProvider& provider, const NetPublicKey& publicKey, string_view payload, string_view signatureHex )
     {
         if ( publicKey._algorithm != NetSignatureAlgorithm::EcdsaP256Sha256 )
-            return PackSignatureCheck::WrongKey;
+            return PackSignatureResult::WrongKey;
         vector<uint8> listSignature;
-        if ( signatureHex.size() != PackPatchInternal::kSignatureHexDigits || PackPatchInternal::fromHex( signatureHex, listSignature ) == false )
-            return PackSignatureCheck::Malformed;
+        if ( signatureHex.size() != PackPatchManifestInternal::kSignatureHexDigits || PackPatchManifestInternal::fromHex( signatureHex, listSignature ) == false )
+            return PackSignatureResult::Malformed;
         if ( payload.size() > static_cast<size_t>( MathUtil::kMaxInt32 ) )
-            return PackSignatureCheck::Mismatch;
+            return PackSignatureResult::Mismatch;
         const bool bVerified = provider.verifySignature( publicKey, reinterpret_cast<const uint8*>( payload.data() ), static_cast<int32>( payload.size() ), listSignature.data(), static_cast<int32>( listSignature.size() ) );
-        return bVerified ? PackSignatureCheck::Verified : PackSignatureCheck::Mismatch;
+        return bVerified ? PackSignatureResult::Verified : PackSignatureResult::Mismatch;
     }
 
     optional<PackIndexTrust> PackPatchManifest::verify( INetSecurityProvider& provider, const NetPublicKey& publicKey, const PackPatchManifest& manifest, string_view sourceName )
@@ -379,29 +379,29 @@ namespace sw
             SW_LOG_ERROR_ID( "PackPatch.PackPatchManifestNot2", "Pack patch manifest %# is not signed but a signature is required", sourceName );
             return nullopt;
         }
-        if ( PackPatchInternal::hasLineBreakField( manifest ) )
+        if ( PackPatchManifestInternal::hasLineBreakField( manifest ) )
         {
             SW_LOG_ERROR_ID( "PackPatch.PackPatchManifestLine", "Pack patch manifest %# has a line break in a field", sourceName );
             return nullopt;
         }
         vector<uint8> listIndexDigest;
-        if ( PackPatchInternal::fromHex( manifest._indexSHA256Hex, listIndexDigest ) == false || listIndexDigest.size() != kPackDigestSize )
+        if ( PackPatchManifestInternal::fromHex( manifest._indexSHA256Hex, listIndexDigest ) == false || listIndexDigest.size() != kPackDigestSize )
         {
             SW_LOG_ERROR_ID( "PackPatch.PackPatchManifestMalformedIndex", "Pack patch manifest %# has a malformed indexSHA256", sourceName );
             return nullopt;
         }
-        const PackSignatureCheck check = PackSignature::verify( provider, publicKey, makeSigningPayload( manifest ), manifest._signatureHex );
-        if ( check == PackSignatureCheck::WrongKey )
+        const PackSignatureResult check = PackSignature::verify( provider, publicKey, makeSigningPayload( manifest ), manifest._signatureHex );
+        if ( check == PackSignatureResult::WrongKey )
         {
             SW_LOG_ERROR_ID( "PackPatch.PackPatchSigningKey", "Pack patch signing key for %# is not an ES256 (P-256) key", sourceName );
             return nullopt;
         }
-        if ( check == PackSignatureCheck::Malformed )
+        if ( check == PackSignatureResult::Malformed )
         {
             SW_LOG_ERROR_ID( "PackPatch.PackPatchManifestMalformed", "Pack patch manifest %# has a malformed signature", sourceName );
             return nullopt;
         }
-        if ( check != PackSignatureCheck::Verified )
+        if ( check != PackSignatureResult::Verified )
         {
             SW_LOG_ERROR_ID( "PackPatch.PackPatchManifestSignature2", "Pack patch manifest %# signature does not verify with the trusted key", sourceName );
             return nullopt;
@@ -411,10 +411,7 @@ namespace sw
         Memory::copy( indexDigest._arrByte, listIndexDigest.data(), kPackDigestSize );
         return PackIndexTrust{ provider, indexDigest };
     }
-} // namespace sw
 
-namespace sw
-{
     optional<PackPatchTrust> PackPatchTrust::resolve( string_view publicKeyXHex, string_view publicKeyYHex )
     {
         NetPublicKey publicKey;

@@ -10,10 +10,28 @@
 
 #if defined( SW_PLATFORM_WINDOWS )
     #include <mmsystem.h>
+#elif defined( SW_PLATFORM_ANDROID )
+    #include "Engine/Platform/Window/Android/ScopedAndroidJNI.h"
+
+    #include <aaudio/AAudio.h>
+#elif defined( SW_PLATFORM_LINUX ) || defined( SW_PLATFORM_WEB )
+// ALSA 는 런타임에 올리고 웹은 JS 라이브러리라 머리가 없다
+#else
+    #error "Unsupported platform"
 #endif
 
 // 녹음 동의는 플레이어가 직접 켠다(기본 꺼짐). 장치가 이 값을 보므로 부르는 쪽이 확인을 빠뜨려도 열리지 않는다.
 SW_GLOBAL_VARIABLE( bool, gv_microphoneConsent, false, "마이크 사용 동의 — 입김 입력과 음성 대화(다른 플레이어에게 전송) (사용자 설정 privacy.microphone)" );
+
+#if defined( SW_PLATFORM_WEB )
+// 브라우저 쪽 본문은 Devices/Web/WebMicrophone.js(Emscripten JS 라이브러리)다. 메인(브라우저) 스레드로 넘겨 부른다(`__proxy: 'sync'`).
+extern "C"
+{
+    int  swMicrophoneStart( int sampleRate );
+    int  swMicrophoneRead( int streamID, int16* pSample, int capacity );
+    void swMicrophoneStop( int streamID );
+}
+#endif
 
 namespace sw
 {
@@ -30,22 +48,20 @@ namespace sw
         _bFired             = _bFired || bFireNow;
         return bFireNow;
     }
-} // namespace sw
 
-namespace sw
-{
     namespace
     {
         struct MicrophoneDeviceInternal
         {
-            static constexpr uint32  kSampleRate    = 16000;
-            static constexpr uint32  kBlockSamples  = kSampleRate / 20; ///< 50 ms
-            static constexpr uint32  kBlockCount    = 4;
-            static constexpr float32 kFullScale     = 32768.0f;
-            static constexpr uint16  kChannelCount  = 1;
-            static constexpr uint16  kBitsPerSample = 16;
+            static constexpr uint32  kSampleRate   = 16000;
+            static constexpr uint32  kBlockSamples = kSampleRate / 20; ///< 50 ms
+            static constexpr uint32  kBlockCount   = 4;
+            static constexpr float32 kFullScale    = 32768.0f;
+            static constexpr uint16  kChannelCount = 1;
 
 #if defined( SW_PLATFORM_WINDOWS )
+            static constexpr uint16 kBitsPerSample = 16;
+
             using PFN_Open      = decltype( &::waveInOpen );
             using PFN_Prepare   = decltype( &::waveInPrepareHeader );
             using PFN_Release   = decltype( &::waveInUnprepareHeader );
@@ -68,21 +84,53 @@ namespace sw
             using PFN_Read      = int64 ( * )( void*, void*, uint64 );
             using PFN_Recover   = int32 ( * )( void*, int32, int32 );
             using PFN_Close     = int32 ( * )( void* );
-#elif defined( SW_PLATFORM_ANDROID ) || defined( SW_PLATFORM_WEB )
-            // 녹음 구현이 없다
+#elif defined( SW_PLATFORM_ANDROID )
+            static constexpr jint kPermissionRequestCode = 1;
+            static constexpr jint kPermissionGranted     = 0; ///< PackageManager.PERMISSION_GRANTED
+
+            /**
+             * @brief 녹음 권한이 있으면 true 입니다. 없으면 @p bRequested 가 false 일 때 한 번만 시스템 대화를 띄운다(거절을 되묻지 않는다).
+             * @details 결과 콜백은 NativeActivity 에 없어 부르는 쪽의 다음 `open` 이 다시 확인한다.
+             *          출처: https://developer.android.com/training/permissions/requesting
+             *          미확인: requestPermissions 를 UI 스레드가 아닌 게임 스레드에서 부른 실기 동작.
+             */
+            static bool requestRecordPermission( bool& bRequested )
+            {
+                const ScopedAndroidJNI jni;
+                if ( jni.isValid() == false )
+                    return false;
+                const jobject        activity      = jni.getActivity();
+                const jclass         activityClass = jni.getObjectClass( activity );
+                const jstring        name          = jni.newString( "android.permission.RECORD_AUDIO" );
+                const optional<jint> state         = jni.callInt( activity, jni.getMethod( activityClass, "checkSelfPermission", "(Ljava/lang/String;)I" ), name );
+                if ( state.has_value() && *state == kPermissionGranted )
+                    return true;
+                if ( bRequested || name == nullptr )
+                    return false;
+                bRequested               = true;
+                const jobjectArray names = jni.getEnv()->NewObjectArray( 1, jni.findClass( "java/lang/String" ), name );
+                if ( jni.takeException() )
+                    return false;
+                (void)jni.callVoid( activity, jni.getMethod( activityClass, "requestPermissions", "([Ljava/lang/String;I)V" ), names, kPermissionRequestCode );
+                return false;
+            }
+#elif defined( SW_PLATFORM_WEB )
+            // 브라우저 쪽 선언은 파일 위(extern "C")
 #else
     #error "Unsupported platform"
 #endif
 
-            static float32 computeSquareSum( const int16* pSample, uint32 count )
+            /** @brief 읽은 표본을 세기 합(@p sum · @p count)에 더하고, @p pOutSamples 를 주면 끝에 붙입니다. */
+            static void accumulate( const int16* pSample, uint32 sampleCount, float32& sum, uint32& count, vector<int16>* pOutSamples )
             {
-                float32 sum = 0.0f;
-                for ( uint32 index = 0; index < count; ++index )
+                for ( uint32 index = 0; index < sampleCount; ++index )
                 {
                     const float32 sample = static_cast<float32>( pSample[index] ) / kFullScale;
                     sum += sample * sample;
                 }
-                return sum;
+                count += sampleCount;
+                if ( pOutSamples != nullptr )
+                    pOutSamples->insert( pOutSamples->end(), pSample, pSample + sampleCount );
             }
         };
     } // namespace
@@ -114,8 +162,13 @@ namespace sw
         MicrophoneDeviceInternal::PFN_Close     _pfnClose{ nullptr };
         void*                                   _pPCM{ nullptr };
         int16                                   _arrSample[MicrophoneDeviceInternal::kBlockSamples]{};
-#elif defined( SW_PLATFORM_ANDROID ) || defined( SW_PLATFORM_WEB )
-        // 녹음 구현이 없다
+#elif defined( SW_PLATFORM_ANDROID )
+        AAudioStream* _pStream{ nullptr };
+        int16         _arrSample[MicrophoneDeviceInternal::kBlockSamples]{};
+        bool          _bPermissionRequested{ false }; ///< NOLINT(sw-bool-flag): 선언 기본값이 필요한 한 칸이다
+#elif defined( SW_PLATFORM_WEB )
+        int   _streamID{ 0 }; ///< JS 쪽 입력 번호(0 은 없음)
+        int16 _arrSample[MicrophoneDeviceInternal::kBlockSamples]{};
 #else
     #error "Unsupported platform"
 #endif
@@ -165,7 +218,7 @@ namespace sw
             header.lpData         = reinterpret_cast<LPSTR>( _arrSample[index] );
             header.dwBufferLength = sizeof( _arrSample[index] );
             const bool bQueued    = _pfnPrepare( _handle, &header, sizeof( header ) ) == MMSYSERR_NOERROR &&
-                                 _pfnAddBuffer( _handle, &header, sizeof( header ) ) == MMSYSERR_NOERROR;
+                                    _pfnAddBuffer( _handle, &header, sizeof( header ) ) == MMSYSERR_NOERROR;
             if ( bQueued == false )
             {
                 close();
@@ -220,11 +273,7 @@ namespace sw
             if ( ( header.dwFlags & WHDR_DONE ) == 0 )
                 break;
             const uint32 sampleCount = header.dwBytesRecorded / sizeof( int16 );
-            const int16* pSample     = reinterpret_cast<const int16*>( header.lpData );
-            sum += MicrophoneDeviceInternal::computeSquareSum( pSample, sampleCount );
-            count += sampleCount;
-            if ( pOutSamples != nullptr )
-                pOutSamples->insert( pOutSamples->end(), pSample, pSample + sampleCount );
+            MicrophoneDeviceInternal::accumulate( reinterpret_cast<const int16*>( header.lpData ), sampleCount, sum, count, pOutSamples );
             (void)_pfnAddBuffer( _handle, &header, sizeof( header ) ); // 실패하면 그 블록이 빠질 뿐이다
             _nextBlock = ( _nextBlock + 1 ) % MicrophoneDeviceInternal::kBlockCount;
         }
@@ -255,7 +304,7 @@ namespace sw
         }
         constexpr uint32 kLatencyMicroseconds = 100000;
         const bool       bStarted             = _pfnSetParams( _pPCM, Internal::kFormatS16Le, Internal::kAccessRwInterleaved, Internal::kChannelCount, Internal::kSampleRate, Internal::kAllowResample, kLatencyMicroseconds ) == 0 &&
-                              _pfnStart( _pPCM ) == 0;
+                                                _pfnStart( _pPCM ) == 0;
         if ( bStarted == false )
         {
             close();
@@ -297,31 +346,119 @@ namespace sw
                     (void)_pfnStart( _pPCM ); // 넘침 뒤 다시 잡는다. 실패하면 다음 읽기가 같은 길로 온다
                 break;
             }
-            sum += MicrophoneDeviceInternal::computeSquareSum( _arrSample, static_cast<uint32>( read ) );
-            count += static_cast<uint32>( read );
-            if ( pOutSamples != nullptr )
-                pOutSamples->insert( pOutSamples->end(), _arrSample, _arrSample + read );
+            MicrophoneDeviceInternal::accumulate( _arrSample, static_cast<uint32>( read ), sum, count, pOutSamples );
         }
         if ( count > 0 )
             _level = MathUtil::sqrt( sum / static_cast<float32>( count ) );
     }
-#elif defined( SW_PLATFORM_ANDROID ) || defined( SW_PLATFORM_WEB )
+#elif defined( SW_PLATFORM_ANDROID )
+    // AAudio 입력(콜백 없이 시한 0 읽기). 끊긴 스트림은 닫고 다음 open 이 다시 연다.
+    // 출처: https://developer.android.com/ndk/guides/audio/aaudio/aaudio
     bool MicrophoneDeviceImpl::open()
     {
-        return false; // shortcut: 녹음 권한 요청 창구가 없다, 모바일 · 웹에서 입김을 쓰는 콘텐츠가 생기면 AAudio 입력 · getUserMedia 를 단다
+        using Internal = MicrophoneDeviceInternal;
+        if ( Internal::requestRecordPermission( _bPermissionRequested ) == false )
+            return false;
+        AAudioStreamBuilder* pBuilder = nullptr;
+        if ( AAudio_createStreamBuilder( &pBuilder ) != AAUDIO_OK )
+            return false;
+        AAudioStreamBuilder_setDirection( pBuilder, AAUDIO_DIRECTION_INPUT );
+        AAudioStreamBuilder_setSharingMode( pBuilder, AAUDIO_SHARING_MODE_SHARED );
+        AAudioStreamBuilder_setSampleRate( pBuilder, static_cast<int32_t>( Internal::kSampleRate ) );
+        AAudioStreamBuilder_setChannelCount( pBuilder, Internal::kChannelCount );
+        AAudioStreamBuilder_setFormat( pBuilder, AAUDIO_FORMAT_PCM_I16 );
+        const aaudio_result_t result = AAudioStreamBuilder_openStream( pBuilder, &_pStream );
+        (void)AAudioStreamBuilder_delete( pBuilder ); // 스트림을 연 뒤의 빌더 삭제 실패는 할 일이 없다
+        if ( result != AAUDIO_OK )
+        {
+            _pStream = nullptr;
+            return false;
+        }
+        const bool bFormat = AAudioStream_getSampleRate( _pStream ) == static_cast<int32_t>( Internal::kSampleRate ) &&
+                             AAudioStream_getChannelCount( _pStream ) == Internal::kChannelCount && AAudioStream_getFormat( _pStream ) == AAUDIO_FORMAT_PCM_I16;
+        if ( bFormat == false || AAudioStream_requestStart( _pStream ) != AAUDIO_OK )
+        {
+            close();
+            return false;
+        }
+        return true;
     }
 
     void MicrophoneDeviceImpl::close()
     {
+        _level = 0.0f;
+        if ( _pStream == nullptr )
+            return;
+        (void)AAudioStream_requestStop( _pStream ); // 닫는 길이라 결과는 보지 않는다
+        (void)AAudioStream_close( _pStream );
+        _pStream = nullptr;
+        Memory::set( _arrSample, 0, sizeof( _arrSample ) ); // 녹음한 표본을 메모리에 남기지 않는다
     }
 
     bool MicrophoneDeviceImpl::isOpen() const
     {
-        return false;
+        return _pStream != nullptr;
     }
 
-    void MicrophoneDeviceImpl::poll( vector<int16>* /*pOutSamples*/ )
+    void MicrophoneDeviceImpl::poll( vector<int16>* pOutSamples )
     {
+        if ( _pStream == nullptr )
+            return;
+        float32 sum   = 0.0f;
+        uint32  count = 0;
+        for ( uint32 block = 0; block < MicrophoneDeviceInternal::kBlockCount; ++block )
+        {
+            const aaudio_result_t read = AAudioStream_read( _pStream, _arrSample, static_cast<int32_t>( MicrophoneDeviceInternal::kBlockSamples ), 0 );
+            if ( read < 0 )
+            {
+                close(); // 장치가 바뀌었거나 빠졌다
+                return;
+            }
+            if ( read == 0 )
+                break;
+            MicrophoneDeviceInternal::accumulate( _arrSample, static_cast<uint32>( read ), sum, count, pOutSamples );
+        }
+        if ( count > 0 )
+            _level = MathUtil::sqrt( sum / static_cast<float32>( count ) );
+    }
+#elif defined( SW_PLATFORM_WEB )
+    // 권한 대화가 비동기라 open 은 요청을 시작하면 true 이고, 허락 전 · 거절 뒤에는 표본이 없다(거절을 프레임마다 되묻지 않는다).
+    bool MicrophoneDeviceImpl::open()
+    {
+        _streamID = swMicrophoneStart( static_cast<int>( MicrophoneDeviceInternal::kSampleRate ) );
+        return _streamID != 0;
+    }
+
+    void MicrophoneDeviceImpl::close()
+    {
+        _level = 0.0f;
+        if ( _streamID == 0 )
+            return;
+        swMicrophoneStop( _streamID );
+        _streamID = 0;
+        Memory::set( _arrSample, 0, sizeof( _arrSample ) ); // 녹음한 표본을 메모리에 남기지 않는다
+    }
+
+    bool MicrophoneDeviceImpl::isOpen() const
+    {
+        return _streamID != 0;
+    }
+
+    void MicrophoneDeviceImpl::poll( vector<int16>* pOutSamples )
+    {
+        if ( _streamID == 0 )
+            return;
+        float32 sum   = 0.0f;
+        uint32  count = 0;
+        for ( uint32 block = 0; block < MicrophoneDeviceInternal::kBlockCount; ++block )
+        {
+            const int read = swMicrophoneRead( _streamID, _arrSample, static_cast<int>( MicrophoneDeviceInternal::kBlockSamples ) );
+            if ( read <= 0 )
+                break;
+            MicrophoneDeviceInternal::accumulate( _arrSample, static_cast<uint32>( read ), sum, count, pOutSamples );
+        }
+        if ( count > 0 )
+            _level = MathUtil::sqrt( sum / static_cast<float32>( count ) );
     }
 #else
     #error "Unsupported platform"

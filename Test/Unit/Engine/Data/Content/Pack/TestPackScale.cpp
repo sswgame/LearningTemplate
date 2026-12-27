@@ -15,6 +15,7 @@
 #include "Engine/Data/Content/Pack/PackReader.h"
 #include "Engine/Data/Content/Pack/PackStreamWriter.h"
 
+#include "Foundation/File/IContentFileSource.h"
 #include "Foundation/Network/Security/INetSecurityProvider.h"
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Data/Content/Pack/PackTestUtil.h"
@@ -122,7 +123,7 @@ namespace
         /** @brief 활성 메모리 프로파일러의 살아 있는 바이트입니다. 프로파일러가 없으면(배포본) 0 입니다. */
         static uint64 readLiveBytes()
         {
-            const MemoryProfiler* pProfiler = MemoryProfiler::getActive();
+            const MemoryProfiler* pProfiler = engine::findSubsystem<MemoryProfiler>();
             return pProfiler != nullptr ? pProfiler->getLiveAllocatedBytes() : 0;
         }
     };
@@ -147,7 +148,7 @@ SW_TEST_CASE( PackScaleTest, Index300k, ._tags = "bench", ._disabledReason = "be
     {
         PackReader      reader;
         const Stopwatch watch;
-        SW_REQUIRE_TRUE( reader.open( packPath ) );
+        SW_REQUIRE_TRUE( reader.open( DiskContentFileSource{}, packPath ) );
         listMountNanos.push_back( watch.getElapsed().toNanoseconds() );
     }
     VectorUtil::sort( listMountNanos );
@@ -155,7 +156,7 @@ SW_TEST_CASE( PackScaleTest, Index300k, ._tags = "bench", ._disabledReason = "be
 
     const uint64 liveBefore = Internal::readLiveBytes();
     PackReader   reader;
-    SW_REQUIRE_TRUE( reader.open( packPath ) );
+    SW_REQUIRE_TRUE( reader.open( DiskContentFileSource{}, packPath ) );
     const uint64 liveAfter = Internal::readLiveBytes();
     SW_EXPECT_EQUAL( reader.getFileCount(), Internal::kIndexEntryCount );
 
@@ -206,11 +207,11 @@ SW_TEST_CASE( PackScaleTest, Patch1g, ._tags = "bench", ._disabledReason = "benc
     if ( pProvider != nullptr )
     {
         const PackIndexTrust trust{ *pProvider, *written->_indexDigest };
-        SW_REQUIRE_TRUE( reader.open( packPath, &trust ) );
+        SW_REQUIRE_TRUE( reader.open( DiskContentFileSource{}, packPath, &trust ) );
     }
     else
     {
-        SW_REQUIRE_TRUE( reader.open( packPath ) );
+        SW_REQUIRE_TRUE( reader.open( DiskContentFileSource{}, packPath ) );
     }
     const int64 verifyNanos = watch.getElapsed().toNanoseconds();
 

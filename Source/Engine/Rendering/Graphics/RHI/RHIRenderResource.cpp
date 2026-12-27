@@ -28,7 +28,7 @@ namespace sw
             struct NotifiedEntry
             {
                 RHIRenderResource* _pResource;
-                std::thread::id    _thread;
+                thread::id         _thread;
             };
 
             /** @brief 목록을 지킵니다. 목록과 같은 까닭으로 소멸자를 부르지 않습니다. */
@@ -71,7 +71,7 @@ namespace sw
         {
             if ( pResource == nullptr )
                 return;
-            const std::thread::id thisThread = std::this_thread::get_id();
+            const thread::id thisThread = ThreadUtil::getCurrentThreadID();
             {
                 ScopedLock<mutex> lock{ getRegistryInternal()._mutex };
                 // 앞선 통보를 처리하다 사라졌다. 사본에 남은 주소는 이미 남의 것이거나 없는 것이다.
@@ -85,7 +85,7 @@ namespace sw
             ScopedLock<mutex>                              lock{ getRegistryInternal()._mutex };
             vector<RenderResourceRegistry::NotifiedEntry>& listNotified  = getRegistryInternal()._listNotified;
             const optional<size_t>                         notifiedIndex = VectorUtil::findIndexIf( listNotified, [&]( const RenderResourceRegistry::NotifiedEntry& entry )
-                                    { return entry._pResource == pResource && entry._thread == thisThread; } );
+            { return entry._pResource == pResource && entry._thread == thisThread; } );
             if ( notifiedIndex.has_value() )
                 VectorUtil::removeAtSwap( listNotified, *notifiedIndex );
         }
@@ -109,20 +109,20 @@ namespace sw
 
     RHIRenderResource::~RHIRenderResource()
     {
-        ScopedLock<mutex>     lock{ getRegistryInternal()._mutex };
-        const std::thread::id thisThread              = std::this_thread::get_id();
-        bool                  bDestroyedWhileNotified = false;
+        ScopedLock<mutex> lock{ getRegistryInternal()._mutex };
+        const thread::id  thisThread              = ThreadUtil::getCurrentThreadID();
+        bool              bDestroyedWhileNotified = false;
         for ( const RenderResourceRegistry::NotifiedEntry& entry : getRegistryInternal()._listNotified )
         {
             bDestroyedWhileNotified = bDestroyedWhileNotified || ( entry._pResource == this && entry._thread != thisThread );
         }
         SW_LOG_ASSERT( bDestroyedWhileNotified == false,
                        "A render resource was destroyed on another thread while the device notified it (release · init) - drain asset loading before swapping or shutting down the device" );
-        unordered_set<RHIRenderResource*>& registry = getRegistryInternal()._uniqueSetResource;
-        registry.erase( this );
+        unordered_set<RHIRenderResource*>& uniqueRegistry = getRegistryInternal()._uniqueSetResource;
+        uniqueRegistry.erase( this );
         // 마지막 리소스가 사라지면 버킷도 놓는다 — 기동 뒤 자란 표가 종료 누수 보고에 남지 않는다. 엔진 기본 에셋이 사는 동안은 비지 않으므로 실행 중에는 일어나지 않는다.
-        if ( registry.empty() )
-            registry = unordered_set<RHIRenderResource*>{};
+        if ( uniqueRegistry.empty() )
+            uniqueRegistry = unordered_set<RHIRenderResource*>{};
     }
 
     bool RHIRenderResource::initRHI( IRHIDevice* )

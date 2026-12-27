@@ -14,7 +14,7 @@
 #include "Game/Framework/Plugin/Editor/MeshModifiers/Model/Stack/MeshModifier.h"
 #include "Game/Framework/Plugin/Editor/MeshModifiers/Model/Stack/MeshModifierRegistry.h"
 
-#include "mesh/mesh_modifier_math.hlsli" // 종류 번호 SW_MODIFIER_PAINT(등록 인자)
+#include "shared/mesh/mesh_modifier_math.hlsli" // 종류 번호 SW_MODIFIER_PAINT(등록 인자)
 
 namespace sw::editor
 {
@@ -114,5 +114,5 @@ namespace sw::editor
         uint32 _brushesParam;
     };
 
-    SW_MESH_MODIFIER( PaintModifier, "paint", "Paint", "Selection", SW_MODIFIER_PAINT );
+    SW_GAME_MESH_MODIFIER( PaintModifier, "paint", "Paint", "Selection", SW_MODIFIER_PAINT );
 } // namespace sw::editor

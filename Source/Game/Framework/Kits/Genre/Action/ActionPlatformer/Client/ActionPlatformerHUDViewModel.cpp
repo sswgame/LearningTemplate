@@ -5,6 +5,8 @@
 #include "Core/Base/Constants.h"
 #include "Core/String/StringBuilder.h"
 
+#include "Engine/Text/Localization/LocalizedText.h"
+
 #include "Game/Framework/Kits/Genre/Action/ActionPlatformer/Component/ActionPlatformerGameModeComponent.h"
 
 #include "Foundation/Reflection/EnumNameCache.h"
@@ -19,6 +21,19 @@ namespace sw
                              rogue.getSpellID().c_str() );
         (void)setField( _status, status.view(), "_status" );
 
+        const float3 ratio = director.computeRogueRatio();
+        (void)SW_SET_VIEW_MODEL_RATIO( _healthRatio, ratio._x );
+        (void)SW_SET_VIEW_MODEL_RATIO( _manaRatio, ratio._y );
+        (void)SW_SET_VIEW_MODEL_RATIO( _satietyRatio, ratio._z );
+        (void)SW_SET_VIEW_MODEL_FIELD( _gold, rogue.getGold() );
+        // 음식 · 선택지 · 컷신 글은 현지화 키 · 메시지로 넣고 글 위젯이 그릴 때 푼다(이름의 원문이 키다).
+        string food;
+        if ( director.getFoodCount() > 0 )
+            food = SW_LOCALIZED_MESSAGE( "ActionPlatformer", "FoodCount" ).addKey( "name", director.findNextFoodName() ).addInteger( "count", director.getFoodCount() ).str();
+        (void)SW_SET_VIEW_MODEL_FIELD( _food, string_view{ food } );
+        (void)SW_SET_VIEW_MODEL_SHOWN( _winVisibility, director.getMatchResult() == MatchResult::Win );
+        (void)SW_SET_VIEW_MODEL_SHOWN( _loseVisibility, director.getMatchResult() == MatchResult::Lose );
+
         const ActionCutsceneDef* pCutscene = director.findCutscene();
         const optional<int32>    panel     = director.findCutscenePanel();
         string_view              cutsceneText;
@@ -32,10 +47,10 @@ namespace sw
         const utf8* const arrFieldName[] = { "_choice1", "_choice2", "_choice3" };
         for ( size_t index = 0; index < SW_COUNT_OF( arrField ); ++index )
         {
-            StringBuilder<constant::buffer::kMax128> line;
+            string line;
             if ( index < listChoice.size() )
-                line.appendFormat( "%#. %#", index + 1, listChoice[index].c_str() );
-            (void)setField( *arrField[index], line.view(), hashed_string( arrFieldName[index] ) );
+                line = SW_LOCALIZED_MESSAGE( "ActionPlatformer", "ChoiceSlot" ).addInteger( "slot", static_cast<int64>( index + 1 ) ).addKey( "choice", listChoice[index] ).str();
+            (void)setField( *arrField[index], string_view{ line }, hashed_string( arrFieldName[index] ) );
         }
     }
 } // namespace sw

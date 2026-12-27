@@ -20,7 +20,7 @@
 #include "Engine/Rendering/Visual/Component/LightComponent.h"
 #include "Engine/World/Character/Fit/AppearanceGeometry.h"
 #include "Engine/World/Character/Fit/CharacterSurfaceState.h"
-#include "Engine/World/Character/Hit/CharacterRayHit.h"
+#include "Engine/World/Character/Hit/CharacterHitResult.h"
 #include "Engine/World/Character/PoseModifier/PoseModifierComponent.h"
 #include "Engine/World/Object/Component/SceneComponent.h"
 #include "Engine/World/Object/Component/TagContainer.h"
@@ -31,7 +31,7 @@
 #include "Engine/World/Object/GameObject/Tick/ComponentFrameSystem.h"
 
 #include "Game/Framework/Runtime/Base/ContentRule/ContentRulesComponent.h"
-#include "Game/Framework/Runtime/Base/Save/StatefulComponentRegistrar.h"
+#include "Game/Framework/Runtime/Base/Save/StatefulComponentAutoRegister.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/AppearanceDatabase.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/CharacterAppearanceComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/CharacterBodyProfileCatalog.h"
@@ -51,18 +51,15 @@ namespace sw
         /** @brief 매니저의 프레임 시스템 키입니다. */
         static constexpr const utf8* kFrameSystemKey = "CharacterBodyDynamicsSystem";
     };
-} // namespace sw
 
-namespace sw
-{
     namespace
     {
-        struct CharacterBodyDynamicsInternal
+        struct CharacterBodyDynamicsComponentInternal
         {
-            static constexpr FormatDesc kStateFormat{ "BDYN" };
-            static constexpr uint16     kSmearResolution = 64;    ///< 번짐 격자(굽기 텍스처보다 성기다 — 번짐은 부드럽다)
-            static constexpr float32    kSmearDilution   = 0.5f;  ///< 흐름 한 번이 세기 대비 묽히는 비율
-            static constexpr float32    kWipeRadius      = 0.08f; ///< 닦기가 끄는 UV 반지름
+            static constexpr StateFormatDesc kStateFormat{ "BDYN" };
+            static constexpr uint16          kSmearResolution = 64;    ///< 번짐 격자(굽기 텍스처보다 성기다 — 번짐은 부드럽다)
+            static constexpr float32         kSmearDilution   = 0.5f;  ///< 흐름 한 번이 세기 대비 묽히는 비율
+            static constexpr float32         kWipeRadius      = 0.08f; ///< 닦기가 끄는 UV 반지름
             /** 눈 밝기를 다시 재는 간격. 동공은 시간 상수 초 단위로 따라가므로 틱마다 해 방향 광선을 쏘지 않는다(캐릭터 수 × 해 수만큼 프레임마다 쏘던 것). */
             static constexpr Duration kLuminanceInterval = Duration::fromMilliseconds( 100 );
             static constexpr float32  kHitPaintReach     = 0.5f;  ///< 맞은 점(히트박스) 앞에서 표면까지 광선이 되짚는 거리(m)
@@ -75,12 +72,9 @@ namespace sw
         };
 
         /** @brief 피부 번짐(`_listSmear`)을 모든 게임의 상태 스냅샷(세이브 · 리플레이 키)에 싣습니다. */
-        const StatefulComponentRegistrar<CharacterBodyDynamicsComponent> s_characterBodyDynamicsComponentStateRegistration{ "CharacterBodyDynamicsComponent" };
+        const StatefulComponentAutoRegister<CharacterBodyDynamicsComponent> s_characterBodyDynamicsComponentStateRegistration{ "CharacterBodyDynamicsComponent" };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     CharacterBodyDynamicsComponent::CharacterBodyDynamicsComponent( GameObject& owner )
         : Component{ owner }
         , _listFluid{}
@@ -133,7 +127,7 @@ namespace sw
         const float3 direction = hit._direction.getLengthSquared() > MathUtil::kEpsilon ? hit._direction : -hit._normal;
         const bool   bPaint    = build::kWithClientCode && hit._bIs2D == false && hit._damage > 0.0f && direction.getLengthSquared() > MathUtil::kEpsilon;
         if ( bPaint )
-            _listPendingHit.push_back( PendingHit{ hit._point, direction.normalize() } );
+            _listPendingHit.push_back( PendingHit{ hit._point, direction.normalized() } );
     }
 
     bool CharacterBodyDynamicsComponent::deliverTestHit( float32 height, float32 yawDegrees, float32 side )
@@ -147,22 +141,19 @@ namespace sw
         hit._direction = float3{ MathUtil::sin( yaw ), 0.0f, MathUtil::cos( yaw ) };
         hit._normal    = -hit._direction;
         hit._point     = pScene->getWorldPosition() + float3{ hit._direction._z * side, height, -hit._direction._x * side };
-        hit._damage    = CharacterBodyDynamicsInternal::kTestHitDamage;
-        CharacterRayHit::deliverHit( owner, hit );
+        hit._damage    = CharacterBodyDynamicsComponentInternal::kTestHitDamage;
+        CharacterHitResult::deliverHit( owner, hit );
         return true;
     }
 
     void CharacterBodyDynamicsComponent::paintHits( CharacterAppearanceComponent& appearance )
     {
-        using Internal = CharacterBodyDynamicsInternal;
-        static const hashed_string s_wound( "Wound" );
-        static const hashed_string s_blood( "Blood" );
-        static const hashed_string s_tear( "Tear" );
-        CharacterSurfaceState&     surface = appearance.getSurfaceState();
-        const bool                 bBlood  = ContentRulesComponent::isBloodShown( getOwner().getManager() );
-        const auto                 paint   = [this, &surface, bBlood]( const CharacterAppearanceComponent::SurfaceSpot& spot, const hashed_string& channel )
+        using Internal                 = CharacterBodyDynamicsComponentInternal;
+        CharacterSurfaceState& surface = appearance.getSurfaceState();
+        const bool             bBlood  = ContentRulesComponent::isBloodShown( getOwner().getManager() );
+        const auto             paint   = [this, &surface, bBlood]( const CharacterAppearanceComponent::SurfaceSpot& spot, const hashed_string& channel )
         {
-            if ( bBlood || channel != s_blood )
+            if ( bBlood || channel != _hitStainChannel )
                 (void)surface.paintHit( spot._part, CharacterGeometryConstant::kNoGroup, channel, spot._uv, _hitPaintRadius, 1.0f );
         };
         for ( const PendingHit& hit : _listPendingHit )
@@ -172,19 +163,19 @@ namespace sw
             const auto    skin   = appearance.traceSurface( origin, hit._direction, reach, false );
             if ( skin.has_value() )
             {
-                paint( *skin, s_wound );
-                paint( *skin, s_blood );
+                paint( *skin, _woundChannel );
+                paint( *skin, _hitStainChannel );
             }
             const auto cloth = appearance.traceSurface( origin, hit._direction, reach, true );
             // 살보다 뒤의 옷(반대편 · 뒷머리)은 맞은 면이 아니다
             const bool bFrontSide = cloth.has_value() && ( skin.has_value() == false || cloth->_distance <= skin->_distance );
             if ( bFrontSide )
             {
-                paint( *cloth, s_blood );
-                const SurfaceMask* pTear   = surface.findMask( cloth->_part, s_tear );
+                paint( *cloth, _hitStainChannel );
+                const SurfaceMask* pTear   = surface.findMask( cloth->_part, _tearChannel );
                 const bool         bCanCut = pTear != nullptr && pTear->computeCoverage( 0.5f ) < Internal::kTearCoverageCap;
                 if ( _bClothingDamage == SW_TRUE && bCanCut )
-                    paint( *cloth, s_tear );
+                    paint( *cloth, _tearChannel );
             }
         }
         _listPendingHit.clear();
@@ -192,11 +183,9 @@ namespace sw
 
     void CharacterBodyDynamicsComponent::updateFlush( CharacterAppearanceComponent& appearance, float32 seconds )
     {
-        using Internal = CharacterBodyDynamicsInternal;
-        static const hashed_string s_flush( "Flush" );
-        static const hashed_string s_snow( "Snow" );
-        const SceneComponent*      pScene = getOwner().getPrimarySceneComponent();
-        const bool                 bSkip  = pScene == nullptr || seconds <= 0.0f;
+        using Internal               = CharacterBodyDynamicsComponentInternal;
+        const SceneComponent* pScene = getOwner().getPrimarySceneComponent();
+        const bool            bSkip  = pScene == nullptr || seconds <= 0.0f;
         if ( bSkip || appearance.hasSurfaceState() == false )
             return;
         const float3  position = pScene->getWorldPosition();
@@ -210,10 +199,10 @@ namespace sw
         const bool             bTagged = _flushTag.isValid() && getOwner().getTags().hasTag( _flushTag );
         if ( bTagged )
             target = 1.0f;
-        if ( surface.computeMaxValue( s_snow ) > 0.0f )
+        if ( surface.computeMaxValue( _snowChannel ) > 0.0f )
             target = MathUtil::max( target, Internal::kColdFlush );
         const float32 step = seconds * Internal::kFlushPerSecond;
-        surface.addAllRegionsValue( s_flush, MathUtil::clamp( target - surface.computeMaxValue( s_flush ), -step, step ) );
+        surface.addAllRegionsValue( _flushChannel, MathUtil::clamp( target - surface.computeMaxValue( _flushChannel ), -step, step ) );
     }
 
     void CharacterBodyDynamicsComponent::handleAnimationNotify( const AnimationNotifyInfo& notify )
@@ -293,7 +282,7 @@ namespace sw
         _listSmearResistance.clear();
         for ( size_t index = 0; index < listLayer.size(); ++index )
         {
-            _listSmear[index].initialize( CharacterBodyDynamicsInternal::kSmearResolution );
+            _listSmear[index].initialize( CharacterBodyDynamicsComponentInternal::kSmearResolution );
             _listSmearResistance.push_back( listLayer[index]._smearResistance );
         }
         (void)_restore.open( *this ); // 번짐은 같은 해석의 피부 층에만 옮긴다
@@ -313,13 +302,13 @@ namespace sw
         { return smear.isClean() == false; } ) == false )
             return; // 번지지 않은 피부는 외형에서 그대로 선다
         uint64 resolvedHash = _appliedHash;
-        io.header( CharacterBodyDynamicsInternal::kStateFormat );
+        io.header( CharacterBodyDynamicsComponentInternal::kStateFormat );
         io.value( resolvedHash );
-        if ( io.check( resolvedHash == _appliedHash ) == false )
+        if ( io.validate( resolvedHash == _appliedHash ) == false )
             return; // 외형이 바뀌었다 — 층이 달라 번짐을 옮길 자리가 없다
         uint32 layerCount = static_cast<uint32>( _listSmear.size() );
         io.count( sizeof( uint16 ) + sizeof( uint8 ), layerCount );
-        if ( io.check( layerCount == _listSmear.size() ) == false )
+        if ( io.validate( layerCount == _listSmear.size() ) == false )
             return;
         vector<SkinLayerSmearState> listSmear = _listSmear;
         for ( SkinLayerSmearState& smear : listSmear )
@@ -365,7 +354,7 @@ namespace sw
         _motionScale                     = pProfile != nullptr ? pProfile->computeActionScale( owner.getTags() ) : 1.0f;
         if ( pModifier != nullptr && pModifier->isRigReady() )
         {
-            RigBodyInput& input = pModifier->getRigInstance().getBodyInput();
+            RigCharacterInput& input = pModifier->getRigInstance().getBodyInput();
             input.setFootLift( _footLift );
             input.setMotionScale( _motionScale );
             input.addImpulse( _pendingImpulse );
@@ -401,10 +390,10 @@ namespace sw
             if ( pSun == nullptr || pSun->isActiveInHierarchy() == false )
                 continue;
             // 해 쪽으로 쏜 광선이 막히면 그늘 · 실내다 — 주변광만 받는다. 시간대(`DaylightComponent`) · 날씨(카탈로그의 SunIntensity 바인딩)는 해 세기에 이미 들어 있다.
-            const float3    towardSun = -pSun->getLightDirection();
-            CharacterRayHit blocker;
-            const bool      bShaded = _sunTraceDistance > 0.0f && CharacterRayHit::raycast3D( manager, eye, towardSun, _sunTraceDistance, CharacterRayHit::kAllLayers, ownerID, blocker );
-            const float32   ambient = pSun->getAmbient() * pSun->getIntensity();
+            const float3       towardSun = -pSun->getLightDirection();
+            CharacterHitResult blocker;
+            const bool         bShaded = _sunTraceDistance > 0.0f && CharacterHitResult::raycast3D( manager, eye, towardSun, _sunTraceDistance, CharacterHitResult::kAllLayers, ownerID, blocker );
+            const float32      ambient = pSun->getAmbient() * pSun->getIntensity();
             luminance += ( bShaded ? 0.0f : pSun->getIntensity() ) + ambient;
         }
         for ( LightComponent* pLight : manager.getComponentRegistry().getAll<LightComponent>( LightComponent::getRegistryIndex( LightKind::Point ) ) )
@@ -423,13 +412,13 @@ namespace sw
         if ( _luminanceHold.isActive() == false )
         {
             float4x4 eyeWorld{};
-            if ( appearance.findSocketWorldTransform( _eyeSocket, eyeWorld ) == false )
+            if ( appearance.tryGetSocketWorldTransform( _eyeSocket, eyeWorld ) == false )
             {
                 SW_LOG_ERROR_ONCE_ID( "BodyDynamics.EyeSocketMissing", "'%#': eye socket '%#' is not in the appearance - pupil adaptation stops", getOwner().getName().c_str(), _eyeSocket.c_str() );
                 return;
             }
             _eyeLuminance = measureEyeLuminance( manager, eyeWorld.getTranslation() );
-            _luminanceHold.start( CharacterBodyDynamicsInternal::kLuminanceInterval );
+            _luminanceHold.start( CharacterBodyDynamicsComponentInternal::kLuminanceInterval );
         }
         const BodyPupilDef& pupil        = profile._pupil;
         const float32       emotion      = pupil._emotionCurve.empty() ? 0.0f : computeTriggerStrength( pupil._emotionCurve );
@@ -500,7 +489,7 @@ namespace sw
                     continue;
                 for ( size_t layerIndex = 0; layerIndex < _listSmear.size(); ++layerIndex )
                 {
-                    _listSmear[layerIndex].advect( to, flow * ( 1.0f / length2 ), def._radius * 2.0f, _fluidSmearStrength * seconds, _listSmearResistance[layerIndex], CharacterBodyDynamicsInternal::kSmearDilution );
+                    _listSmear[layerIndex].advect( to, flow * ( 1.0f / length2 ), def._radius * 2.0f, _fluidSmearStrength * seconds, _listSmearResistance[layerIndex], CharacterBodyDynamicsComponentInternal::kSmearDilution );
                 }
             }
             uint32 arrivedCount = 0; // 이번에 경로 끝(턱)에 닿은 줄기 — 방울이 된다
@@ -518,7 +507,7 @@ namespace sw
             const float2 center = profile._listFluid.empty() ? float2{ 0.5f, 0.5f } : profile._listFluid.front().samplePath( 0.0f );
             for ( size_t layerIndex = 0; layerIndex < _listSmear.size(); ++layerIndex )
             {
-                _listSmear[layerIndex].drag( center, float2{ 1.0f, 0.0f }, CharacterBodyDynamicsInternal::kWipeRadius, _pendingWipe, _listSmearResistance[layerIndex] );
+                _listSmear[layerIndex].drag( center, float2{ 1.0f, 0.0f }, CharacterBodyDynamicsComponentInternal::kWipeRadius, _pendingWipe, _listSmearResistance[layerIndex] );
             }
             _pendingWipe = 0.0f;
         }
@@ -551,7 +540,7 @@ namespace sw
             stream._bEffectOn = SW_TRUE;
         }
         float4x4 socketWorld{};
-        if ( appearance.findSocketWorldTransform( def._socket, socketWorld ) == false )
+        if ( appearance.tryGetSocketWorldTransform( def._socket, socketWorld ) == false )
         {
             SW_LOG_ERROR_ONCE_ID( "BodyDynamics.FluidSocketMissing", "'%#': fluid '%#' socket '%#' is not in the appearance - no drips or strands", owner.getName().c_str(), def._name.c_str(),
                                   def._socket.c_str() );

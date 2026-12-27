@@ -47,9 +47,6 @@ namespace sw
         _listEvent = reply._listEvent;
         ++_revision;
     }
-} // namespace sw
 
-namespace sw
-{
-    SW_REGISTER_ONLINE_CLIENT( LiveOpsClient );
+    SW_GAME_REGISTER_ONLINE_CLIENT( LiveOpsClient );
 } // namespace sw

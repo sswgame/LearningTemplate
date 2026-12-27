@@ -10,7 +10,7 @@
  *          - 판단에 쓰는 읽기는 시도 함수 안에서 한다. 시도마다 새 읽기 집합(`ServiceReadSetConnection`)이라 읽은 것이 모두 그 시도의 커밋 조건이다.
  *          - 시도 함수는 `optional<T>` 를 돌려준다 — 값이면 끝난 답이고, 비면 "다시"(충돌)다.
  *          - 다 썼을 때의 답은 하나다: 서비스 결과는 `OnlineError::kBusy`(커밋되지 않았으므로 멱등 키 없이도 다시 해도 된다), 저장소 · 원장 결과는 `Conflict`. 경고 로그는 실행기가 남긴다.
- *          - 적용됐는지 모르는 커밋(`Unavailable`)은 다시 하지 않는다. 멱등 기록이 있으면 `ServiceIdempotency::commit` · `Ledger::commitTransfer` 가 기록을 읽어 가린다.
+ *          - 적용됐는지 모르는 커밋(`Unavailable`)은 다시 하지 않는다. 멱등 기록이 있으면 `ServiceIdempotency::commit` · `LedgerStore::commitTransfer` 가 기록을 읽어 가린다.
  */
 #pragma once
 #include "Core/Base/Macros.h"
@@ -56,7 +56,7 @@ namespace sw
         }
 
     protected:
-        [[nodiscard]] ServiceStoreResult commit( const ServiceTransaction& transaction, ServiceCommitResponse* pOutInfo ) override;
+        [[nodiscard]] ServiceStoreResult commit( const ServiceTransaction& transaction, ServiceCommitResult* pOutInfo ) override;
         [[nodiscard]] ServiceStoreResult listRecords( const hashed_string& table, const ServiceListQuery& query, vector<ServiceRecord>& outListRecord ) override;
 
     private:
@@ -73,13 +73,13 @@ namespace sw
 
     /** @brief 충돌이 상한까지 이어졌을 때의 답입니다. 서비스 결과(`OnlineServiceResult`)는 `kBusy` 다. 다른 결과 형식은 특수화한다. */
     template <typename T>
-    struct ServiceConflictAnswer
+    struct ServiceConflictResult
     {
         [[nodiscard]] static T make() { return T::fail( OnlineError::kBusy ); }
     };
 
     template <>
-    struct ServiceConflictAnswer<ServiceStoreResult>
+    struct ServiceConflictResult<ServiceStoreResult>
     {
         [[nodiscard]] static ServiceStoreResult make() { return ServiceStoreResult::Conflict; }
     };
@@ -104,12 +104,12 @@ namespace sw
                     return std::move( *answer );
             }
             reportExhausted( pName );
-            return ServiceConflictAnswer<T>::make();
+            return ServiceConflictResult<T>::make();
         }
 
         /**
          * @brief `run` 의 상태 열거 판입니다. @p attemptFunction( `ServiceCommitAttempt&` ) 이 `T` 를 돌려주고 `T::Conflict` 면 다시, 그 밖의 값은 끝난 답입니다.
-         * @details `T` 는 `Conflict` 열거자가 있고 `ServiceConflictAnswer<T>` 가 있는 상태 열거(`ServiceStoreResult` · `LedgerResult`)다. 시도마다 "Conflict 면 nullopt" 람다를 따로 쓰지 않는다.
+         * @details `T` 는 `Conflict` 열거자가 있고 `ServiceConflictResult<T>` 가 있는 상태 열거(`ServiceStoreResult` · `LedgerResult`)다. 시도마다 "Conflict 면 nullopt" 람다를 따로 쓰지 않는다.
          */
         template <typename T, typename TAttemptFunction>
         [[nodiscard]] static T runStatus( IServiceStoreConnection& connection, const utf8* pName, TAttemptFunction&& attemptFunction )
@@ -129,7 +129,7 @@ namespace sw
          * @details 요청에 답하는 "읽고 판단하고 쓰기" 는 `run` 을 쓴다 — 여기서 충돌을 받으면 다시 읽을 길이 없다.
          *          `run` 의 시도 연결(`ServiceCommitAttempt`)을 넘기면 읽기 집합 조건을 붙인 시도 커밋이고, @p pOutInfo 로 어긋난 쓰기 번호 · 커밋 버전을 받는다.
          */
-        [[nodiscard]] static ServiceStoreResult commitOnce( IServiceStoreConnection& connection, const ServiceTransaction& transaction, ServiceCommitResponse* pOutInfo = nullptr );
+        [[nodiscard]] static ServiceStoreResult commitOnce( IServiceStoreConnection& connection, const ServiceTransaction& transaction, ServiceCommitResult* pOutInfo = nullptr );
 
         /**
          * @brief 모아 쓰는 @p inoutTransaction 이 쓰기 @p nextWriteCount 개를 더 받으면 상한(`ServiceTransaction::kMaxWriteCount`)을 넘을 때 지금까지를 `commitOnce` 하고 비웁니다.

@@ -71,10 +71,6 @@ namespace sw::editor
         uint32  _slotEditCount{ 0 };                                ///< 적용된 슬롯 편집 수(캔버스 손잡이 · Slot 필드 · 상자 순서 · 격자 셀 손잡이, 되돌리기 항목 하나가 하나)
     };
 
-} // namespace sw::editor
-
-namespace sw::editor
-{
     /**
      * @class UIPreviewViewModel
      * @brief UI 미리보기의 상태와 명령입니다. 문서를 오프스크린 화면(`UIOffscreenScreensSubsystem::open`)으로 짓고, 보기 설정을 걸고, 고친 값을 되돌리기 항목으로 남기고, 문서로 씁니다.
@@ -152,7 +148,7 @@ namespace sw::editor
         float32& editTextScale() { return _textScale; }
         float32& editSafeZone() { return _safeZone; }
         /** @brief 견본을 가로로 돌려 볼지입니다(`UIPreviewLogic::rotatePreset`). */
-        uint8&            editRotated() { return _bRotated; }
+        uint8&            getMutableRotated() { return _bRotated; }
         const UIViewport& getViewport() const { return _viewport; }
 
         // --- 고른 위젯 · 위젯 목록 ---------------------------------------------------------------

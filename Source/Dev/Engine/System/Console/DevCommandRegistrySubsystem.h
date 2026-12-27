@@ -8,21 +8,21 @@
  */
 #pragma once
 #include "Core/Base/Constants.h"
-#include "Core/Base/DevSourcePath.h"
 #include "Core/Base/Macros.h"
+#include "Core/Base/SourcePathUtil.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/expected.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Path/AbsolutePath.h"
 #include "Core/Registry/RegistrationList.h"
-#include "Core/Registry/StaticRegistrar.h"
+#include "Core/Registry/StaticAutoRegister.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 #include "Core/Subsystem/Subsystem.h"
 #include "Core/Subsystem/SubsystemSlot.h"
 
-#include "Engine/Base/Module/ModuleEntryRegistrar.h"
+#include "Engine/Base/Module/ModuleEntryAutoRegister.h"
 
 namespace sw
 {
@@ -46,7 +46,7 @@ namespace sw
         static unexpected<DevCommandFailure> make( const DevCommandFailure& failure ) { return unexpected<DevCommandFailure>( failure ); }
         /** @brief 일을 못 했다. 까닭은 @p error 의 글(`toString`)이다. 정의는 .cpp(서식 헤더를 이 헤더에 끌어오지 않는다). */
         SW_DEV_ENGINE_API static unexpected<DevCommandFailure> make( const Error& error );
-        /** @brief 활성 씬이 없다. 씬을 읽는 명령이 모두 이 한 문구로 실패한다(어느 명령인지는 호출 쪽 답이 이미 안다). 이 헤더는 서브시스템 접근을 끌어오지 않으므로 찾는 쪽이 `engine::findActiveObjectManager` 로 널을 본다. */
+        /** @brief 활성 씬이 없다. 씬을 읽는 명령이 모두 이 한 문구로 실패한다(어느 명령인지는 호출 쪽 답이 이미 안다). 이 헤더는 서브시스템 접근을 끌어오지 않으므로 찾는 쪽이 `engine::ActiveSceneUtil::findActiveObjectManager` 로 널을 본다. */
         static unexpected<DevCommandFailure> noActiveScene() { return make( "no active scene" ); }
         /** @brief `make` 의 서식판입니다(`%#`). 까닭 글을 짓는 StringBuilder 를 명령마다 적지 않는다(256 바이트, 넘치면 늘어 잘리지 않는다). */
         template <typename... Args>
@@ -139,17 +139,14 @@ namespace sw
     using DevCommandResult = expected<DevCommandReply, DevCommandFailure>;
 
     /** @brief 개발 명령 하나의 본문입니다. @p listArgument 는 명령 이름 뒤의 단어입니다(따옴표로 묶은 것은 한 단어입니다). */
-    using DevCommandFunc = DevCommandResult ( * )( const vector<string>& listArgument );
+    using DevCommandFunction = DevCommandResult ( * )( const vector<string>& listArgument );
     /** @brief 씬 전체를 도는 개발 명령의 본문입니다(`SW_DEV_SCENE_COMMAND`). 레지스트리가 순회 열쇠를 넘긴다(틱 코드는 열쇠가 없다, `SceneIterationKey`). */
-    using DevSceneCommandFunc = DevCommandResult ( * )( const SceneIterationKey& key, const vector<string>& listArgument );
+    using DevSceneCommandFunction = DevCommandResult ( * )( const SceneIterationKey& key, const vector<string>& listArgument );
 
     struct DevCommandRegistration;
     /** @brief 등록 줄 자신을 받는 명령 본문입니다. 실행 중에 지은 줄(반사 명령 `FUNCTION( DevCommand )`)이 쓴다 — 어느 함수를 부르는지는 줄의 `_pContext` 가 든다. */
-    using DevBoundCommandFunc = DevCommandResult ( * )( const DevCommandRegistration& command, const vector<string>& listArgument );
-} // namespace sw
+    using DevBoundCommandFunction = DevCommandResult ( * )( const DevCommandRegistration& command, const vector<string>& listArgument );
 
-namespace sw
-{
     /**
      * @class DevCommandArgumentCounts
      * @brief 사용법 글이 받는 인자 개수의 집합입니다. 등록 줄을 지을 때 사용법 글에서 한 번 구하고(`DevCommandRegistration`), `DevCommandRegistrySubsystem::run` 이 본문 앞에서 본다.
@@ -351,20 +348,17 @@ namespace sw
     private:
         uint32 _mask; ///< 비트 n 이 서면 인자 n 개를 받는다(비트 `kManyCount` 는 그 이상 모두). 0 이면 사용법 글이 문법에 맞지 않는다.
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 개발 명령 하나의 등록 줄입니다. 문자열은 등록한 이미지(모듈)의 정적 저장소에 있습니다. 세 본문 중 하나만 있고, 부르는 길은 `DevCommandRegistrySubsystem::run` 하나다. */
     struct DevCommandRegistration
     {
-        const utf8*         _pName;      ///< 콘솔에 치는 이름입니다(점으로 묶습니다. 예: `debugdraw.category`). 대소문자를 가리지 않습니다.
-        const utf8*         _pUsage;     ///< 사용법 한 줄(`teleport <object> <x> <y> <z>`). 문법은 `DevCommandArgumentCounts` 다.
-        const utf8*         _pHelp;      ///< 설명 한 줄입니다.
-        DevCommandFunc      _pFunc;      ///< 보통 명령
-        DevSceneCommandFunc _pSceneFunc; ///< 씬 전체를 도는 명령(`SW_DEV_SCENE_COMMAND`)
-        DevBoundCommandFunc _pBoundFunc; ///< 줄 자신을 받는 명령(실행 중에 지은 줄)
-        const void*         _pContext;   ///< `_pBoundFunc` 가 읽는 문맥(지은 쪽이 소유한다)
+        const utf8*             _pName;      ///< 콘솔에 치는 이름입니다(점으로 묶습니다. 예: `debugdraw.category`). 대소문자를 가리지 않습니다.
+        const utf8*             _pUsage;     ///< 사용법 한 줄(`teleport <object> <x> <y> <z>`). 문법은 `DevCommandArgumentCounts` 다.
+        const utf8*             _pHelp;      ///< 설명 한 줄입니다.
+        DevCommandFunction      _pFunc;      ///< 보통 명령
+        DevSceneCommandFunction _pSceneFunc; ///< 씬 전체를 도는 명령(`SW_DEV_SCENE_COMMAND`)
+        DevBoundCommandFunction _pBoundFunc; ///< 줄 자신을 받는 명령(실행 중에 지은 줄)
+        const void*             _pContext;   ///< `_pBoundFunc` 가 읽는 문맥(지은 쪽이 소유한다)
         /**
          * @brief 로그 · 입력 기록에서 가릴 인자 자리입니다. 비트 i 가 i 번째 인자(명령 이름 뒤 1 부터)다(`SW_DEV_SECRET_COMMAND`).
          * @details 사용법의 자리 이름으로 짐작하면 `<token>` · `<ticket>` 처럼 적은 비밀이 그대로 남는다. 등록한 쪽이 자리를 밝힌다.
@@ -375,8 +369,8 @@ namespace sw
         /// 렌더의 시간 누적 기록(TAA · 노출)을 다시 세우는 명령이다(`SW_DEV_RENDER_STABLE_COMMAND`, 예 `camera.cut`). 시나리오 시작 검사가 사진 앞 정착 차례에 센다
         uint8 _bRenderStableOrder : 1;
 
-        constexpr DevCommandRegistration( const utf8* pName, const utf8* pUsage, const utf8* pHelp, DevCommandFunc pFunc, DevSceneCommandFunc pSceneFunc = nullptr,
-                                          DevBoundCommandFunc pBoundFunc = nullptr, const void* pContext = nullptr, uint32 secretArgumentMask = 0, bool bRenderStableOrder = false )
+        constexpr DevCommandRegistration( const utf8* pName, const utf8* pUsage, const utf8* pHelp, DevCommandFunction pFunc, DevSceneCommandFunction pSceneFunc = nullptr,
+                                          DevBoundCommandFunction pBoundFunc = nullptr, const void* pContext = nullptr, uint32 secretArgumentMask = 0, bool bRenderStableOrder = false )
             : _pName{ pName }
             , _pUsage{ pUsage }
             , _pHelp{ pHelp }
@@ -390,14 +384,11 @@ namespace sw
         {
         }
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class DevCommandRegistrySubsystem
      * @brief 개발 명령의 레지스트리입니다(엔진 서비스 범위가 소유한다). 엔진 · 게임 · 키트 · 에디터 모듈이 등록하고 모듈을 내리기 전에 뺀다.
-     * @details 명령은 자기 .cpp 에 `SW_DEV_COMMAND` 한 줄로 등록한다. 등록자는 링크 때 목록에만 달리고 모듈을 올리는 길이 붙인다(`DevCommandRegistrar`) — 정적 초기화 때는 서비스가 아직 없다.
+     * @details 명령은 자기 .cpp 에 `SW_DEV_COMMAND` 한 줄로 등록한다. 등록자는 링크 때 목록에만 달리고 모듈을 올리는 길이 붙인다(`DevCommandAutoRegister`) — 정적 초기화 때는 서비스가 아직 없다.
      *          같은 이름의 둘째 등록은 경고와 함께 거절한다.
      *          등록 · 해제는 이미지 로더 스레드(정적 초기화)에서, 조회는 콘솔(게임 스레드)에서 오므로 등록 목록은 잠금 하나로 지킨다.
      *          명령 본문은 잠금 밖에서 부른다(찾은 등록 줄은 그 모듈이 내려가기 전까지 산다). 프레임마다 도는 경로가 아니다.
@@ -405,8 +396,7 @@ namespace sw
     class SW_DEV_ENGINE_API DevCommandRegistrySubsystem final : public Subsystem
     {
     public:
-        static constexpr MemoryTag kSubsystemMemoryTag = MemoryTag::EngineMisc; ///< 할당 용도(`Subsystem::getSubsystemMemoryTag`)
-        SW_SUBSYSTEM_NAME( "DevCommandRegistrySubsystem" );
+        SW_SUBSYSTEM_NAME( "DevCommandRegistrySubsystem", MemoryTag::EngineMisc );
 
         DevCommandRegistrySubsystem();
 
@@ -415,6 +405,12 @@ namespace sw
          * @return 절대 경로면 구분자를 `/` 로 맞춘 경로, 아니면 까닭을 담은 실패입니다. 명령이 모두 같은 입구로 읽는다.
          */
         [[nodiscard]] static expected<AbsolutePath, DevCommandFailure> readDiskPathArgument( string_view argument );
+        /**
+         * @brief 에셋 인자를 읽습니다 — `guid:<32자>` 참조는 색인으로 지금 에셋 id 를 풀고 경로 글은 그대로 냅니다(`AssetIndex::readReferenceText`).
+         * @details 명령마다 인자를 경로 글 그대로 쓰면 시나리오 · 콘솔이 정체성을 적지 못해 에셋을 옮길 때 낡는다. 에셋을 받는 명령은 이 입구로 읽는다.
+         * @return GUID 글이 틀렸거나 색인에 없으면 까닭을 담은 실패입니다(다른 에셋으로 대신하지 않는다).
+         */
+        [[nodiscard]] static expected<string, DevCommandFailure> readAssetArgument( string_view argument );
         /** @brief 개수 인자(프레임 수 · 초)를 읽습니다. 숫자만으로 된 1000000 이하의 값이면 true 입니다(부호 · 공백 · 소수는 받지 않는다). */
         [[nodiscard]] static bool readCountArgument( string_view argument, uint32& outValue );
         /**
@@ -435,12 +431,12 @@ namespace sw
          * @brief 개발 명령의 선택 불리언 인자(`hud on`, `cheat.god off` 등)를 읽습니다. 철자 표는 `StringUtil::tryParseBool` 하나입니다.
          * @details 명령마다 `== "on"` 을 손으로 비교하면 철자(`1`, `true`, 대소문자)가 명령마다 갈라졌다. 인자 읽기는 이 함수로만 한다.
          * @param index    읽을 인자의 자리입니다.
-         * @param outValue 인자가 없으면 건드리지 않으므로(호출자의 뒤집기 기본값이 남는다) 미리 기본값을 넣어 두세요. 읽지 못하면 그대로 둡니다.
+         * @param outbValue 인자가 없으면 건드리지 않으므로(호출자의 뒤집기 기본값이 남는다) 미리 기본값을 넣어 두세요. 읽지 못하면 그대로 둡니다.
          * @return 인자가 없거나(기본값을 쓴다) 불리언으로 읽었으면 true, 있는데 읽지 못하면 false(사용법으로 거절)입니다.
          */
-        [[nodiscard]] static bool readOptionalBoolArgument( const vector<string>& listArgument, size_t index, bool& outValue )
+        [[nodiscard]] static bool readOptionalBoolArgument( const vector<string>& listArgument, size_t index, bool& outbValue )
         {
-            return index >= listArgument.size() || StringUtil::tryParseBool( listArgument[index], outValue );
+            return index >= listArgument.size() || StringUtil::tryParseBool( listArgument[index], outbValue );
         }
 
         /**
@@ -477,12 +473,9 @@ namespace sw
 
         SW_SUBSYSTEM_SLOT( DevCommandRegistrySubsystem, Required, GameVisible );
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief `SW_DEV_COMMAND` 가 두는 정적 등록자입니다. */
-    using DevCommandRegistrar = ModuleEntryRegistrar<DevCommandRegistrySubsystem, const DevCommandRegistration*>;
+    using DevCommandAutoRegister = ModuleEntryAutoRegister<DevCommandRegistrySubsystem, const DevCommandRegistration*>;
 } // namespace sw
 
 // 개발 명령을 등록하지 못하는 번역 단위(에디터 MVVM View — 명령은 모델을 바꾼다)는 빌드가 SW_DEV_COMMAND_REGISTRATION=0 을 준다. 엔진은 그 까닭을 모른다.
@@ -496,7 +489,7 @@ namespace sw
     static_assert( SW_DEV_COMMAND_REGISTRATION, "dev command " pName ": an MVVM View may not register dev commands - put it in the panel's Model/" ); \
     static_assert( ::sw::DevCommandArgumentCounts::parse( pName, pUsage ).isValid(),                                                                  \
                    "개발 명령 " pName ": 사용법 글이 문법에 맞지 않는다(DevCommandArgumentCounts) - " pUsage );                                       \
-    SW_STATIC_REGISTRATION( devCommand, ::sw::DevCommandRegistration, ::sw::DevCommandRegistrar, varName, pName, pUsage, __VA_ARGS__ )
+    SW_STATIC_REGISTRATION( devCommand, ::sw::DevCommandRegistration, ::sw::DevCommandAutoRegister, varName, pName, pUsage, __VA_ARGS__ )
 
 /**
  * @brief 개발 명령을 개발 전용 소스(DevFolders.json 의 `Dev/` · DevTools · GameFrameworkDev)에서 등록합니다(언리얼 `FAutoConsoleCommand` 처럼 기능 곁의 개발 폴더에 둔다).

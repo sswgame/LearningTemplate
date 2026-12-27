@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  에디터 시나리오 — 게임 모듈 빌드(build.compileGame)를 시작하자마자 취소(build.cancel)하면 빌드 프로세스가 끝나고 에디터는 그대로 돈다.
+  빌드 트리가 새것이면 ninja 가 할 일을 세는 동안이라 산출물이 바뀌지 않는다.
+  실행: App -EnableEditor -scenario=dev/editor/automation/engine/editor/build_cancel.scenario.xml -unattended
+-->
+<Scenario name="editor.build_cancel" fixedDelta="0.0166667" timeoutFrames="900" startAfter="Immediately" input="exclusive">
+	<AllowLog id="ModuleCompiler.CompilationCancelledUser" reason="이 시나리오가 취소를 누른다"/>
+	<ResizeWindow width="1920" height="1080"/>
+	<Variable name="gv_editorUiScale" value="1"/>
+	<DevCommand line="layout.reset"/>
+	<EditorWaitStable/>
+	<Expect watch="Editor.ModuleCompiling" equals="0"/>
+	<DevCommand line="editor build.compileGame"/>
+	<Expect watch="Editor.ModuleCompiling" equals="1"/>
+	<DevCommand line="editor build.cancel"/>
+	<WaitUntil watch="Editor.ModuleCompiling" equals="0" timeoutWall="60"/>
+	<ExpectLog id="ModuleCompiler.CompilationCancelledUser" contains="cancelled" count="1"/>
+	<EditorWaitStable/>
+	<Expect watch="Editor.SceneViewDrawn" equals="1"/>
+	<Variable name="gv_editorUiScale" value="0"/>
+	<Pass/>
+</Scenario>

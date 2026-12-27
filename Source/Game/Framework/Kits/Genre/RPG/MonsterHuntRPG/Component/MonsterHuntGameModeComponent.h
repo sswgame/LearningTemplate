@@ -3,11 +3,11 @@
  * @brief 몬스터 사냥 RPG 키트(`Game_MonsterHuntRPG`)의 디렉터 — 의뢰 하나(보상 흥정 → 단서 조사 → 괴물 사냥)를 진행합니다.
  *        키트의 흥정(`MonsterHuntHaggle`) · 조사(`MonsterHuntInvestigation`) · 도감(`MonsterHuntBestiary`) · 전투 자원(`MonsterHuntCombat`) · 연금술(`MonsterHuntAlchemy`)을 씬 데이터로 열고 명령으로 돌립니다.
  * @details 키트 세 갈래의 가운데다: 규칙(키트 루트, 엔진 시계 · 렌더를 모른다)을 들고 씬과 잇는다. 입력 · 모습 · HUD 는 클라이언트 모듈
- *          (`Game_Client_MonsterHuntRPG` 의 `MonsterHuntAvatarComponent`)이 이 디렉터의 명령 · 읽기 API 로만 다룬다 — 전용 서버는 그 모듈을 짓지 않는다.
+ *          (`Game_Client_MonsterHuntRPG` 의 `MonsterHuntViewComponent`)이 이 디렉터의 명령 · 읽기 API 로만 다룬다 — 전용 서버는 그 모듈을 짓지 않는다.
  *          의뢰를 받은 뒤 스킬(`submitLearnSkill`)을 배워 슬롯에 끼우고 변이원(`submitMutagen`)을 끼운다 — 색이 맞는 스킬마다 변이원이 세지고, 배운 스킬이 대체 표식을 연다.
  *          단서를 모두 찾으면 도감 지식이 오르고 소굴의 괴물이 나온다. 괴물의 체력 · 공격은 씬 데이터, 오일 · 표식의 배율은 상성표다.
  *          괴물을 쓰러뜨리면 승리, 플레이어가 쓰러지면 패배다. 판이 끝나면 `_resultHold` 뒤 미니게임을 끝내고(디렉터 계약 ③) 흥정한 보상을 결과 값으로 낸다.
- *          장르 완결 루프 시나리오: `dev/automation/monster_hunt_rpg/monster_hunt_rpg_slice.scenario.xml`.
+ *          장르 완결 루프 시나리오: `dev/game/automation/monster_hunt_rpg/monster_hunt_rpg_slice.scenario.xml`.
  */
 #pragma once
 #include "Core/Base/Duration.h"
@@ -30,6 +30,7 @@
 #include "Game/Framework/Kits/Genre/RPG/MonsterHuntRPG/MonsterHuntCombat.h"
 #include "Game/Framework/Kits/Genre/RPG/MonsterHuntRPG/MonsterHuntInvestigation.h"
 #include "Game/Framework/Kits/Genre/RPG/MonsterHuntRPG/MonsterHuntMutagens.h"
+#include "Game/Framework/Kits/Genre/RPG/MonsterHuntRPG/MonsterHuntProgress.h"
 #include "Game/Framework/Runtime/Base/GameData/BoundAssetRef.h"
 #include "Game/Framework/Runtime/Base/GameMode/MatchGameModeComponent.h"
 #include "Game/Framework/Runtime/Character/Camera/ICameraFocusSource.h"
@@ -53,18 +54,15 @@ namespace sw
     {
         Haggle = 0,  ///< 의뢰인과 보상을 흥정한다
         Investigate, ///< 단서를 찾는다
-        Hunt         ///< 괴물과 싸운다
+        Hunt,        ///< 괴물과 싸운다
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 의뢰가 열린 동안의 규칙 상태 여섯(흥정 · 조사 · 도감 · 전투 자원 · 연금술 · 변이원 슬롯)입니다. 같은 카탈로그로 한꺼번에 만들어진다.
      * @details 카탈로그 없는 규칙 상태가 형식으로 없다: 여섯은 기본 생성자가 없고 디렉터는 의뢰를 열 때 이 묶음을 `optional` 로 쥔다(없으면 열리지 않은 판).
      *          열기 전 값은 디렉터의 `find…` 가 빈 값으로 답하고, 상태 참조(`getHaggle` 등)는 열린 판에서만 부른다.
      */
-    struct SW_KIT_API MonsterHuntRun
+    struct SW_KIT_API MonsterHuntGameState
     {
         MonsterHuntHaggle        _haggle;
         MonsterHuntInvestigation _investigation;
@@ -73,8 +71,8 @@ namespace sw
         MonsterHuntAlchemy       _alchemy;
         MonsterHuntMutagens      _mutagens;
 
-        MonsterHuntRun( MonsterHuntHaggle&& haggle, MonsterHuntInvestigation&& investigation, MonsterHuntBestiary&& bestiary, MonsterHuntCombat&& combat, MonsterHuntAlchemy&& alchemy,
-                        MonsterHuntMutagens&& mutagens )
+        MonsterHuntGameState( MonsterHuntHaggle&& haggle, MonsterHuntInvestigation&& investigation, MonsterHuntBestiary&& bestiary, MonsterHuntCombat&& combat, MonsterHuntAlchemy&& alchemy,
+                              MonsterHuntMutagens&& mutagens )
             : _haggle{ std::move( haggle ) }
             , _investigation{ std::move( investigation ) }
             , _bestiary{ std::move( bestiary ) }
@@ -84,10 +82,7 @@ namespace sw
         {
         }
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class MonsterHuntGameModeComponent
      * @brief 흥정(올리기 · 받기) → 조사(걷기 · 단서) → 사냥(공격 · 회피 · 표식 · 오일 · 물약) → 승리 · 패배를 명령으로 진행합니다.
@@ -142,6 +137,22 @@ namespace sw
         /** @brief 첫 장착 스킬을 슬롯에서 뺍니다(배운 채로 능력치만 빠진다). 배운 스킬을 다시 끼우는 것은 `submitLearnSkill` 입니다. 끼운 스킬이 없으면 false 입니다. */
         [[nodiscard]] bool submitUnequip();
 
+        // ---- 피로도 · 직업(판을 넘어 남는다) ----
+        /** @brief 지금 직업을 바꿉니다. 사냥 중이거나 모르는 직업 · 선행 레벨 미달이면 false 입니다. */
+        [[nodiscard]] FUNCTION( DevCommand = "monsterhunt.job", Tooltip = "Take the given hunter job" ) bool submitJob( const hashed_string& jobID );
+        /** @brief 고를 수 있는 다음 직업으로 바꿉니다(입력용). 바꿀 직업이 없으면 false 입니다. */
+        [[nodiscard]] bool submitNextJob();
+        /** @brief 저장한 피로도 · 직업 기록을 지웁니다(시나리오 · 테스트가 처음 상태에서 시작하게). */
+        FUNCTION( DevCommand = "monsterhunt.resetProgress", Tooltip = "Erase the saved fatigue use and hunter job levels" )
+        void resetProgress();
+        /** @brief 남은 일일 피로도입니다(휴식 보너스 포함). */
+        FUNCTION( Watch = "MonsterHunt.Fatigue", Tooltip = "Daily contract fatigue left, rest bonus included" )
+        int32 getFatigueLeft() const;
+        /** @brief 지금 직업의 레벨입니다. 직업이 없으면 0 입니다. */
+        FUNCTION( Watch = "MonsterHunt.JobLevel", Tooltip = "Level of the current hunter job (0 = no job)" )
+        int32          getJobLevel() const { return _progress._job.getLevel( _progress._job.getMainJob() ); }
+        const JobTree& getJobTree() const { return _progress._job; }
+
         // ---- 읽기(클라이언트 모듈 · 감시 값) ----
         /** @brief 규칙 상태 참조는 열린 판에서만 부른다(`isStarted`, 클라이언트 뷰는 열린 판에서만 돈다). 열리지 않았으면 멈춘다(`requireRun`). */
         const MonsterHuntInvestigation& getInvestigation() const { return requireRun()._investigation; }
@@ -170,14 +181,14 @@ namespace sw
         FUNCTION( Watch = "MonsterHunt.KillCount", Tooltip = "Kills of the hunted monster recorded in the bestiary" )
         optional<int32> findKillCount() const
         {
-            return _run.transform( [this]( const MonsterHuntRun& )
+            return _run.transform( [this]( const MonsterHuntGameState& )
             { return getBestiary().getKillCount( _monster.key() ); } );
         }
         /** @brief 단서 @p clueID 를 이미 찾았으면 1 입니다(감시 값, 지난 단계의 단서 포함). 열린 판에서만 값이 있다. */
         FUNCTION( Watch = "MonsterHunt.ClueFound", Tooltip = "1 when the clue (key) is already found, including the clues of finished steps" )
         optional<int32> findClueFound( const hashed_string& clueID ) const
         {
-            return _run.transform( [this, &clueID]( const MonsterHuntRun& )
+            return _run.transform( [this, &clueID]( const MonsterHuntGameState& )
             { return getInvestigation().isClueFound( clueID ) ? 1 : 0; } );
         }
         /** @brief 지금 조사 단계 id 입니다(감시 값). 조사가 끝났으면 none 입니다. */
@@ -193,7 +204,7 @@ namespace sw
         FUNCTION( Watch = "MonsterHunt.AdrenalinePoints", Tooltip = "Whole adrenaline points the hunter holds" )
         optional<int32> findAdrenalinePoints() const
         {
-            return _run.transform( [this]( const MonsterHuntRun& )
+            return _run.transform( [this]( const MonsterHuntGameState& )
             { return getCombat().getAdrenalinePoints(); } );
         }
         /** @brief 회피 · 구르기로 맞지 않는 중이면 1 입니다(감시 값). */
@@ -221,7 +232,7 @@ namespace sw
         optional<float32> findToxicity() const { return _run.transformWith( *this, &MonsterHuntGameModeComponent::getToxicity ); }
         /** @brief 공격 쿨다운이 끝났으면 1 입니다(감시 값). */
         FUNCTION( Watch = "MonsterHunt.AttackReady", Tooltip = "1 when the attack cooldown is over" )
-        int32 getAttackReady() const { return _attackCooldown.isActive() ? 0 : 1; }
+        int32 isAttackReady() const { return _attackCooldown.isActive() ? 0 : 1; }
         /** @brief 괴물이 칼에 닿는 거리면 1 입니다(감시 값). */
         FUNCTION( Watch = "MonsterHunt.MonsterInReach", Tooltip = "1 when the monster is within the attack reach" )
         int32            getMonsterInReach() const { return _phase == MonsterHuntPhase::Hunt && computeMonsterDistance() <= _attackReach ? 1 : 0; }
@@ -234,7 +245,7 @@ namespace sw
         /** @brief 지금 지식으로 약점이 하나라도 보이면 true 입니다. 도감이 바뀔 때만 다시 구한 값이라 HUD 가 프레임마다 불러도 목록을 만들지 않는다. */
         bool isWeaknessKnown() const { return _bWeaknessKnown == SW_TRUE; }
 
-        [[nodiscard]] bool readCameraFocus( GameObjectHandle& outFocusObject, float3& outFocusPosition ) const;
+        [[nodiscard]] bool tryGetCameraFocus( GameObjectHandle& outFocusObject, float3& outFocusPosition ) const;
         /** @brief 승리면 흥정한 보상을 돈으로 냅니다. */
         void collectExtraResult( vector<MinigameResultValue>& outListValue ) const override;
 
@@ -248,12 +259,12 @@ namespace sw
         /** @brief 씬 데이터의 id 가 모두 카탈로그에 있는지 봅니다. 모르는 id 가 있으면 오류를 남기고 false 입니다. */
         [[nodiscard]] bool validateSetup() const;
         /** @brief 받은 피해를 쌓고, 문턱을 넘으면 괴물이 분노합니다. */
-        void buildRage( int32 damage );
+        void addRage( int32 damage );
         /** @brief 열린 판의 규칙 상태입니다. 열리지 않았으면 호출 순서의 결함이라 모든 구성에서 멈춘다(0 · false 로 답하지 않는다). */
-        const MonsterHuntRun& requireRun() const { return _run.value( SW_FUNCTION_SIGNATURE ); }
-        MonsterHuntRun&       requireRun() { return _run.value( SW_FUNCTION_SIGNATURE ); }
+        const MonsterHuntGameState& requireRun() const { return _run.value( SW_FUNCTION_SIGNATURE ); }
+        MonsterHuntGameState&       requireRun() { return _run.value( SW_FUNCTION_SIGNATURE ); }
         /** @brief 카탈로그와 씬 데이터로 규칙 상태 여섯을 만듭니다. 계약이 없거나 전투 수치가 범위 밖이면 빈 값입니다(까닭은 각 `make` 가 남긴다). */
-        [[nodiscard]] optional<MonsterHuntRun> makeRun();
+        [[nodiscard]] optional<MonsterHuntGameState> makeRun();
         /** @brief 사냥꾼의 짐(오일 · 물약 · 명상할 술)으로 가방을 엽니다. */
         [[nodiscard]] bool initializeBag();
         /** @brief 계약이 적은 퀘스트를 일지에서 시작합니다. 적지 않은 계약이면 빈 일지다. 적었는데 퀘스트 카탈로그 · 퀘스트가 없으면 오류를 남기고 false 입니다. */
@@ -269,7 +280,13 @@ namespace sw
         /** @brief 판이 돌고 흥정이 끝나 사냥꾼이 움직이는 단계면 true 입니다. */
         bool    isAlive() const { return isMatchEnded() == false && ( _phase == MonsterHuntPhase::Investigate || _phase == MonsterHuntPhase::Hunt ); }
         float32 computeMonsterDistance() const;
-        /** @brief 흥정이 끝났으면 명상으로 횟수를 채우고 조사로 넘어갑니다. */
+        /** @brief 저장한 진행을 읽고 피로도를 오늘로 맞춥니다. 플랫폼 저장이 없으면 컴포넌트가 든 값을 이어 씁니다. */
+        void openProgress();
+        void saveProgress() const;
+        void advanceFatigueDay();
+        /** @brief 오늘 남은 피로도로 지금 계약을 받을 수 있으면 true 입니다. 모자라면 로그를 남깁니다. */
+        [[nodiscard]] bool pollCanPayFatigue();
+        /** @brief 흥정이 끝났으면 피로도를 쓰고 명상으로 횟수를 채워 조사로 넘어갑니다. */
         void beginInvestigation();
         void beginHunt();
         void updateHunt( GameSeconds frameTime );
@@ -380,6 +397,10 @@ namespace sw
         float32 _enrageSpeedScale{ 1.3f };
         PROPERTY( Category = "Contract", DisplayName = "Seed", Min = 1 )
         uint32 _seed{ 7 };
+        PROPERTY( Category = "Contract", DisplayName = "Fatigue Rules", Tooltip = "Daily allowance 'hunt_fatigue' the contracts spend; needed when the contract costs fatigue" )
+        PeriodicProgressRules _fatigueRules{};
+        PROPERTY( Transient )
+        MonsterHuntProgress _progress{};
         PROPERTY( Required, Category = "Sound", DisplayName = "MonsterHuntInvestigationEventKind Sounds", Tooltip = "Sound event per MonsterHuntInvestigationEventKind; an empty value is silent (every key must be written)" )
         EnumArray<MonsterHuntInvestigationEventKind, hashed_string> _arrInvestigationSound;
         PROPERTY( Required, Category = "Sound", DisplayName = "Contract Sound" )
@@ -425,7 +446,7 @@ namespace sw
         PROPERTY( CustomState )
         optional<Inventory> _bag; ///< 의뢰를 열 때 만든다(`initializeBag`) — 의뢰가 있으면 가방도 있다
         PROPERTY( CustomState )
-        optional<MonsterHuntRun> _run; ///< 의뢰가 열린 동안만 있다(`startGame`). 조사가 `_questLog` 를 빌리므로 그 뒤에 선언한다
+        optional<MonsterHuntGameState> _run; ///< 의뢰가 열린 동안만 있다(`startGame`). 조사가 `_questLog` 를 빌리므로 그 뒤에 선언한다
         PROPERTY( Transient )
         vector<MonsterHuntInvestigationEvent> _listInvestigationEvent;
         PROPERTY( Transient )

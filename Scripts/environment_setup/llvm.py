@@ -18,9 +18,8 @@ import sys
 from pathlib import Path
 from typing import Callable, Iterator
 
-from common.tool_download import ensure_cached_download, extract_archive_safe, resolve_tools_subdir, tools_cache_dir
-from common.clang_format import ensure_clang_format
-from common.toolchain_config import auto_bootstrap_enabled, load_search_paths, record_engine_path
+from common.tool_download import (auto_bootstrap_enabled, ensure_cached_download, ensure_clang_format, extract_archive_safe, load_search_paths,
+                                  record_engine_path, resolve_tools_subdir, tools_cache_dir)
 from common.project_constants import (
     DIR_BUILD,
     ENV_SW_LLVM_AUTO_BOOTSTRAP,
@@ -36,10 +35,10 @@ from common.project_constants import (
     KEY_LLVM_SEARCH_ROOTS,
     KEY_LLVM_SHA256,
     KEY_LLVM_TOOLS_SUBDIR,
+    KEY_LLVM_VERSION,
 )
-from common.host_platform import platform_key, shared_library_names
+from common.host_platform import download_key, host_machine, is_windows_host, shared_library_names
 from common.project_paths import get_project_root, normalize_path
-from common.host_platform import is_windows_host
 from environment_setup.tool_search import find_first_existing_file, find_first_existing_file_recursive
 from environment_setup.toolchain_detect import ToolDesc, find_tool_root
 from common.run_process import run_process  # noqa: E402
@@ -86,17 +85,12 @@ def find_lib_clang_dll_path(llvm_path: str) -> str:
     """
     lib_names = shared_library_names("libclang")
 
+    # 받은 키트의 `bin` · `lib` · `lib64` 와 배포판 꾸러미의 멀티아치 폴더(`lib/<CPU>-linux-gnu`, Windows 에는 없는 폴더다). CPU 는 이 호스트의 것이다 —
+    # x86_64 로 고정하면 ARM64 장비의 `/usr/lib/aarch64-linux-gnu/libclang-*.so` 를 못 찾는다. https://wiki.debian.org/Multiarch/Tuples
     search_dirs: list[Path] = []
     if llvm_path:
         root = Path(llvm_path)
-        search_dirs.extend(
-            [
-                root / "bin",
-                root / "lib",
-                root / "lib" / "x86_64-linux-gnu",
-                root / "lib64",
-            ]
-        )
+        search_dirs = [root / "bin", root / "lib", root / "lib" / f"{host_machine()}-linux-gnu", root / "lib64"]
 
     found = find_first_existing_file(search_dirs, lib_names)
     if found:
@@ -109,9 +103,8 @@ def find_lib_clang_dll_path(llvm_path: str) -> str:
         found = find_first_existing_file_recursive([Path(llvm_path)], lib_names)
         if found:
             return normalize_path(found)
-        root = Path(llvm_path)
         glob_matches: list[Path] = []
-        for folder in (root / "bin", root / "lib", root / "lib" / "x86_64-linux-gnu", root / "lib64"):
+        for folder in search_dirs:
             if folder.is_dir() is False:
                 continue
             glob_matches.extend(folder.glob("libclang.so*"))
@@ -121,7 +114,7 @@ def find_lib_clang_dll_path(llvm_path: str) -> str:
                 return normalize_path(str(match))
     return ""
 
-def read_clang_include_major(path: str) -> int:
+def _read_clang_include_major(path: str) -> int:
     """lib/clang/<major>/include 디렉터리에서 가장 큰 Major 버전을 읽어 반환합니다."""
     clang_res = Path(path) / "lib" / "clang"
     if not clang_res.is_dir():
@@ -138,14 +131,13 @@ def read_clang_include_major(path: str) -> int:
             best = major
     return best
 
-def required_llvm_major() -> int:
+def _required_llvm_major() -> int:
     """
-    Windows 환경의 최신 MSVC STL(VS 2022/18)은 Clang 22 이상 버전을 요구합니다 (STL1000 오류 방지).
-    다른 플랫폼은 기본 최소 키트만 만족하면 됩니다.
+    모든 호스트가 `llvm_version` 의 메이저를 요구합니다. 그보다 낮으면 `setup --install` 이 `Tools/LLVM` 을 다시 풉니다(판을 올리면 옛 키트가 남지 않는다).
+    MSVC STL 의 하한(STL1000)도 고정 판이 넘긴다. Linux 를 빼 두었을 때는 판을 올려도 Linux 클론이 옛 키트(20)로 남아, 고정 판(23)이 받는
+    `__attribute__` 뒤 `[[nodiscard]]`(`FUNCTION( … )` 다음 줄의 속성)를 리플렉션 파서가 거절했다. 컴파일러가 같아야 Windows 빌드가 Linux 빌드를 대신 본다.
     """
-    if is_windows_host():
-        return 22
-    return 0
+    return int(str(load_search_paths()[KEY_LLVM_VERSION]).split(".", 1)[0])
 
 def is_minimal_llvm_root(path: str) -> bool:
     """
@@ -190,12 +182,7 @@ def is_minimal_llvm_root(path: str) -> bool:
     if not any(sub.is_dir() and (sub / "include").is_dir() for sub in clang_res.iterdir()):
         return False
 
-    need = required_llvm_major()
-    if need > 0:
-        major = read_clang_include_major(str(root))
-        if major < need:
-            return False
-    return True
+    return _read_clang_include_major(str(root)) >= _required_llvm_major()
 
 LLVM_TOOL_DESC = ToolDesc(
     name="Llvm",
@@ -207,7 +194,7 @@ LLVM_TOOL_DESC = ToolDesc(
 )
 
 
-def find_llvm_path() -> str:
+def _find_llvm_path() -> str:
     """
     환경변수 → 시스템 PATH → SearchPaths.json 탐색 루트 → Tools/LLVM 순서로 유효한 LLVM 키트를 찾습니다.
     """
@@ -284,7 +271,7 @@ def _invalidate_precompiled_headers(project_root: Path) -> int:
         return 0
 
     removed = 0
-    # 지우는 것은 구성한 빌드 폴더 안뿐이다. `build/` 의 나머지(수십 GB 의 DDC, 지우면 잃는 LocalState)는 훑지 않는다.
+    # 지우는 것은 구성한 빌드 폴더 안뿐이다. `build/` 의 나머지(수십 GB 의 DDC, 지우면 잃는 State)는 훑지 않는다.
     list_folder = [child for child in build_root.iterdir() if (child / "CMakeCache.txt").is_file()]
     for folder in list_folder:
         for pattern in ("cmake_pch*.pch", "cmake_pch*.obj", "cmake_pch*.gch"):
@@ -407,9 +394,9 @@ def _ensure_bin_from_archive(root: Path, search: dict, file_name: str, debugger:
 
 @contextlib.contextmanager
 def _extract_from_kit_archive(root: Path, search: dict, select: Callable[[str], bool], debugger: bool = False) -> Iterator[Path]:
-    """키트를 만든 압축본(@p debugger 면 lldb 압축본 — 공식 Windows 22 판에는 lldb 가 없다)에서 @p select 가 고른 항목만 임시 폴더에 풀어 넘기고, 끝나면 그 폴더를 지운다."""
-    url = search[KEY_LLDB_ARCHIVE_URL] if debugger else search[KEY_LLVM_DOWNLOAD_URLS][platform_key()]
-    sha256 = search[KEY_LLDB_ARCHIVE_SHA256] if debugger else search[KEY_LLVM_SHA256][platform_key()]
+    """키트를 만든 압축본(@p debugger 면 lldb 압축본 — 공식 Windows 22 · 23 판에는 lldb 가 없다)에서 @p select 가 고른 항목만 임시 폴더에 풀어 넘기고, 끝나면 그 폴더를 지운다."""
+    url = search[KEY_LLDB_ARCHIVE_URL] if debugger else search[KEY_LLVM_DOWNLOAD_URLS][download_key()]
+    sha256 = search[KEY_LLDB_ARCHIVE_SHA256] if debugger else search[KEY_LLVM_SHA256][download_key()]
     archive = ensure_cached_download(url, tools_cache_dir() / url.rsplit("/", 1)[-1], sha256, label="Llvm")
     staging = root.parent / f".{root.name}_add_{os.getpid()}"
     shutil.rmtree(staging, ignore_errors=True)
@@ -429,8 +416,14 @@ def _ensure_debugger(root: Path, search: dict) -> None:
     Windows 키트(`Tools/LLVM`)에 lldb.exe 와 Python 런타임을 둔다. 없는 것만 더한다 — 키트를 다시 풀면 PCH 를 모두 버리므로 그 길로 가지 않는다.
     lldb.exe · liblldb.dll 은 `lldb_archive_url` 압축본에서 꺼낸다. liblldb.dll 이 python3XX.dll 을 import 해 python.org 임베드 패키지를 bin 에 푼다
     (python.exe · pythonw.exe 는 빼고 DLL · 표준 라이브러리 zip · ._pth · .pyd 만). 마지막에 `lldb --version` 이 돌아야 끝난다.
+    파일 이름에 판이 없어, 꺼낸 압축본의 SHA-256 을 bin 에 적고 고정 값과 다르면 lldb 것만 지우고 다시 꺼낸다(RenderDoc · cmdline-tools 와 같은 방식).
     """
     bin_dir = root / "bin"
+    stamp = bin_dir / ".sw_lldb_archive_sha256"
+    if not stamp.is_file() or stamp.read_text(encoding="utf-8") != search[KEY_LLDB_ARCHIVE_SHA256]:
+        for name in ("lldb.exe", "liblldb.dll"):
+            (bin_dir / name).unlink(missing_ok=True)
+        shutil.rmtree(root / "lib" / "site-packages" / "lldb", ignore_errors=True)
     _ensure_bin_from_archive(root, search, "liblldb.dll", debugger=True)
     _ensure_bin_from_archive(root, search, "lldb.exe", debugger=True)
 
@@ -461,15 +454,16 @@ def _ensure_debugger(root: Path, search: dict) -> None:
     if not result.succeeded:
         raise RuntimeError(f"[Llvm] {bin_dir / 'lldb.exe'} does not run ({result.return_code}): {result.stderr.strip()} — "
                            f"liblldb.dll needs {python_dll} ({KEY_LLDB_PYTHON_VERSION} in SearchPaths)")
+    stamp.write_text(search[KEY_LLDB_ARCHIVE_SHA256], encoding="utf-8")
     print(f"[Llvm] Debugger ready: {result.stdout.strip()}")
 
 
 def setup_llvm(allow_bootstrap: bool = False) -> str:
     """
     LLVM/Clang 경로를 탐색하거나, 누락되었을 경우 GitHub에서 다운로드하여 설치(Bootstrap)합니다.
-    (Windows 환경에서 clang-cl 버전 검증 포함)
+    (고정 판보다 낮은 키트는 없는 것으로 본다 — `_required_llvm_major`)
     """
-    existing = find_llvm_path()
+    existing = _find_llvm_path()
     search = load_search_paths()
     tools = resolve_tools_subdir(KEY_LLVM_TOOLS_SUBDIR, search)
     if existing:
@@ -480,14 +474,14 @@ def setup_llvm(allow_bootstrap: bool = False) -> str:
                 _ensure_debugger(tools, search)
         return _record(Path(existing))
 
-    # Stale Tools/LLVM (e.g. Clang 19 vs VS18 STL needing 20): explain before replace.
-    if tools.is_dir() and (tools / "bin" / "clang-cl.exe").is_file():
-        major = read_clang_include_major(str(tools))
-        need = required_llvm_major()
-        if need > 0 and major > 0 and major < need:
+    # Tools/LLVM 이 낡았으면(VS18 STL 은 Clang 20 이 필요한데 19 가 있다) 바꾸기 전에 까닭을 적는다
+    if tools.is_dir():
+        major = _read_clang_include_major(str(tools))
+        need = _required_llvm_major()
+        if 0 < major < need:
             print(
                 f"[Llvm] Tools/LLVM is Clang {major}; "
-                f"VS STL requires Clang {need}+ - re-bootstrapping"
+                f"SearchPaths llvm_version requires Clang {need}+ - re-bootstrapping"
             )
 
     if not auto_bootstrap_enabled(
@@ -502,7 +496,7 @@ def setup_llvm(allow_bootstrap: bool = False) -> str:
         )
         return ""
 
-    url = search[KEY_LLVM_DOWNLOAD_URLS][platform_key()]   # SearchPaths.defaults 의 필수 키 — 없으면 KeyError
+    url = search[KEY_LLVM_DOWNLOAD_URLS][download_key()]   # SearchPaths.defaults 의 필수 키 — 없으면 KeyError
 
     filename = url.rsplit("/", 1)[-1]
     if filename.lower().endswith(".exe") or not filename.endswith(
@@ -519,7 +513,7 @@ def setup_llvm(allow_bootstrap: bool = False) -> str:
     print(f"[Llvm] Bootstrapping minimal kit into {tools}")
     tools.parent.mkdir(parents=True, exist_ok=True)
     archive = ensure_cached_download(
-        url, tools_cache_dir() / filename, search[KEY_LLVM_SHA256][platform_key()], label="Llvm"
+        url, tools_cache_dir() / filename, search[KEY_LLVM_SHA256][download_key()], label="Llvm"
     )
     _extract_tar_minimal(archive, tools)
     print(f"[Llvm] Pruning to clang-cl/libclang kit under {tools}")

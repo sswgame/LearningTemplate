@@ -1,9 +1,14 @@
 // SeatSessionTest — 자리 기반 여러 사람 플레이의 전송 규약: 들어온 연결의 자리 배정, 입력 자르기, 행동의 자리 도장, 낡은 상태 버리기, 음성 속도 제한(nogpu, 연결 없음 — 가짜 상대).
 #include "pch.h"
 
+#include "Core/Math/MathUtil.h"
+
+#include "Engine/Data/Compression/VoiceChatFormat.h"
+
 #include "Game/Framework/Runtime/Base/Network/SeatSessionMessage.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Net/Network/NetBodyTestUtil.h"
 #include "Unit/Foundation/Network/FakeNetPeers.h"
 
 SW_TEST_FILE_BEGIN( TestSeatSession )
@@ -16,7 +21,7 @@ namespace
     {
         static constexpr int32   kSeatCount = 3;
         static constexpr int32   kHostSeats = 1;
-        static constexpr float32 kTolerance = 1.0e-4f;
+        static constexpr float32 kTolerance = MathUtil::kLooseEpsilon;
 
         test::FakeNetPeers _serverPeers{ NetPeerRole::Server };
         test::FakeNetPeers _clientPeers{ NetPeerRole::Client };
@@ -27,6 +32,8 @@ namespace
         {
             _server.initialize( &_serverPeers, kSeatCount, kHostSeats );
             _client.initialize( &_clientPeers );
+            _serverPeers.setWorldGeneration( 1 );
+            _clientPeers.setWorldGeneration( 1 ); // 클라이언트의 월드 범위 메시지는 세대가 0 이면 나가지 않는다
             _clientPeers.connectInWorld( 0 );
         }
 
@@ -95,6 +102,27 @@ SW_TEST_CASE( SeatSessionTest, InputIsClampedAndActionsCarryTheSendersSeat )
     SW_EXPECT_EQUAL( -1, listAction[0]._argument );
 }
 
+/** @brief [SeatSessionTest] 늦게 온 낡은 입력은 더 새 입력을 덮지 않는다 */
+SW_TEST_CASE( SeatSessionTest, OlderInputNeverReplacesANewerOne )
+{
+    SeatSessionTestRig rig;
+    rig.join( 0 );
+    rig._server.flush( 0.0f );
+    rig.deliverToClient( 0 );
+    SeatInput input;
+    input._buttonMask                                    = 1u;
+    const uint32                           firstSequence = rig._client.sendInput( input );
+    const vector<test::FakeNetPeers::Sent> listFirst     = rig._clientPeers.takeSent();
+    input._buttonMask                                    = 2u;
+    SW_EXPECT_TRUE( rig._client.sendInput( input ) > firstSequence );
+    rig.deliverToServer( 0 );
+    SW_REQUIRE_EQUAL( size_t( 1 ), listFirst.size() );
+    SW_EXPECT_TRUE( rig._server.handleMessage( 0, listFirst[0]._bytes ) == NetHandleResult::Handled );
+    const SeatInput* pReceived = rig._server.findInput( 1 );
+    SW_REQUIRE_TRUE( pReceived != nullptr );
+    SW_EXPECT_EQUAL( uint32{ 2 }, pReceived->_buttonMask );
+}
+
 /** @brief [SeatSessionTest] 늦게 온 낡은 상태는 버리고, 레코드는 바뀐 것만 보내며 늦게 들어온 연결도 받는다 */
 SW_TEST_CASE( SeatSessionTest, StaleStateIsDroppedAndRecordsReachLateJoiners )
 {
@@ -121,23 +149,128 @@ SW_TEST_CASE( SeatSessionTest, StaleStateIsDroppedAndRecordsReachLateJoiners )
     SW_EXPECT_TRUE( state == vector<uint8>{ uint8{ 2 } } );
 }
 
-/** @brief [SeatSessionTest] 음성은 정한 크기만 받고, 몰아 보낸 블록은 몫만큼만 남는다 */
+/** @brief [SeatSessionTest] 상한을 넘은 레코드와 상한을 넘는 종류의 레코드는 오류를 한 번 남기고 보내지 않는다 */
+SW_TEST_CASE( SeatSessionTest, RecordsOverTheirLimitsAreReportedAndNotSent )
+{
+    SW_EXPECT_LOG( "SeatSession.RecordTooLarge" );
+    SW_EXPECT_LOG( "SeatSession.TooManyRecords" );
+    SeatSessionTestRig rig;
+    rig.join( 0 );
+    rig._server.flush( 0.0f );
+    (void)rig._serverPeers.takeSent();
+    for ( int32 repeat = 0; repeat < 2; ++repeat )
+    {
+        rig._server.publishRecord( 0, vector<uint8>( static_cast<size_t>( SeatSessionMessage::kMaxRecordBytes ) + 1u, uint8{ 1 } ) );
+    }
+    SW_EXPECT_TRUE( rig._serverPeers.takeSent().empty() );
+    for ( uint32 key = 0; key <= SeatSessionMessage::kMaxRecordKeys; ++key )
+    {
+        rig._server.publishRecord( key, vector<uint8>{ uint8{ 1 } } );
+    }
+    SW_EXPECT_EQUAL( static_cast<size_t>( SeatSessionMessage::kMaxRecordKeys ), rig._serverPeers.takeSent().size() );
+}
+
+/** @brief [SeatSessionTest] 음성은 빈 것 · 상한 초과를 보내지 않고, 몰아 보낸 패킷은 몫만큼만 남으며 순번이 이어진다 */
 SW_TEST_CASE( SeatSessionTest, VoiceIsSizeCheckedAndRateLimited )
 {
     SeatSessionTestRig rig;
     rig.join( 0 );
     rig._server.flush( 0.0f );
     rig.deliverToClient( 0 );
-    rig._client.sendVoice( vector<uint8>( 10, uint8{ 0 } ) );
+    rig._client.sendVoice( vector<uint8>{} );
+    rig._client.sendVoice( vector<uint8>( VoiceChatFormat::kMaxPacketBytes + 1, uint8{ 0 } ) );
     SW_EXPECT_TRUE( rig._clientPeers.takeSent().empty() );
     const int32         sendCount = static_cast<int32>( SeatSessionMessage::kVoiceBurstBlocks ) * 2;
-    const vector<uint8> block( SeatSessionMessage::kVoiceBlockSamples, uint8{ 0 } );
+    const vector<uint8> packet( 40, uint8{ 7 } );
     for ( int32 index = 0; index < sendCount; ++index )
     {
-        rig._client.sendVoice( block );
+        rig._client.sendVoice( packet );
     }
     rig.deliverToServer( 0 );
-    SW_EXPECT_EQUAL( static_cast<size_t>( SeatSessionMessage::kVoiceBurstBlocks ), rig._server.takeVoice().size() );
+    const vector<SeatVoiceBlock> listVoice = rig._server.takeVoice();
+    SW_REQUIRE_EQUAL( static_cast<size_t>( SeatSessionMessage::kVoiceBurstBlocks ), listVoice.size() );
+    SW_EXPECT_EQUAL( 1, listVoice.front()._seat );
+    SW_EXPECT_EQUAL( uint32{ 1 }, listVoice.front()._sequence );
+    SW_EXPECT_EQUAL( static_cast<uint32>( listVoice.size() ), listVoice.back()._sequence );
+}
+
+/** @brief [SeatSessionTest] 다시 온 음성 패킷은 버리고, 넘겨받은 쪽은 흐름 · 순번 · 감쇠를 그대로 받으며 잘린 메시지는 거절한다 */
+SW_TEST_CASE( SeatSessionTest, VoiceReplaysAreDroppedAndTruncatedHeardIsRejected )
+{
+    SeatSessionTestRig rig;
+    rig.join( 0 );
+    rig._server.flush( 0.0f );
+    rig.deliverToClient( 0 );
+    const vector<uint8> packet( 40, uint8{ 7 } );
+    rig._client.sendVoice( packet );
+    const vector<test::FakeNetPeers::Sent> listSent = rig._clientPeers.takeSent();
+    SW_REQUIRE_EQUAL( size_t( 1 ), listSent.size() );
+    SW_EXPECT_TRUE( rig._server.handleMessage( 0, listSent[0]._bytes ) == NetHandleResult::Handled );
+    SW_EXPECT_TRUE( rig._server.handleMessage( 0, listSent[0]._bytes ) == NetHandleResult::Handled );
+    SW_EXPECT_EQUAL( size_t( 1 ), rig._server.takeVoice().size() );
+
+    SeatVoiceBlock block;
+    block._bytes    = packet;
+    block._gain     = 1.0f;
+    block._seat     = 0;
+    block._epoch    = 3;
+    block._sequence = 9;
+    rig._server.sendHeard( 1, block );
+    vector<test::FakeNetPeers::Sent> listHeardSent = rig._serverPeers.takeSent();
+    SW_REQUIRE_EQUAL( size_t( 1 ), listHeardSent.size() );
+    vector<uint8> truncated = listHeardSent[0]._bytes;
+    truncated.resize( truncated.size() / 2 );
+    SW_EXPECT_TRUE( rig._client.handleMessage( 0, truncated ) == NetHandleResult::Malformed );
+    SW_EXPECT_TRUE( rig._client.handleMessage( 0, listHeardSent[0]._bytes ) == NetHandleResult::Handled );
+    const vector<SeatVoiceBlock> listHeard = rig._client.takeHeard();
+    SW_REQUIRE_EQUAL( size_t( 1 ), listHeard.size() );
+    SW_EXPECT_EQUAL( uint32{ 3 }, listHeard[0]._epoch );
+    SW_EXPECT_EQUAL( uint32{ 9 }, listHeard[0]._sequence );
+    SW_EXPECT_TRUE( listHeard[0]._bytes == packet );
+}
+
+/** @brief [SeatSessionTest] 본문은 고정 · 가변 모두 값이 그대로 돌아오고 잘림 · 남는 바이트를 거절하며, 상한과 자리 · 조준각 범위를 넘으면 쓰지도 읽지도 않는다 */
+SW_TEST_CASE( SeatSessionTest, BodiesAreStrict )
+{
+    SW_EXPECT_LOG( "Net.MessageBodyOutOfRange" );
+    using Util = test::NetBodyTestUtil;
+    Util::expectStrict<SeatSessionMessage::Welcome>( SeatWelcomeBody{ SeatSessionMessage::kNoSeat } );
+    Util::expectStrict<SeatSessionMessage::Welcome>( SeatWelcomeBody{ SeatSessionMessage::kMaxSeatCount - 1 } );
+    Util::expectStrict<SeatSessionMessage::Input>( SeatInput{ float2{ 0.5f, -1.0f }, -3.0f, 1.5f, 0xFFFFFFFFu, 300u } );
+    Util::expectStrict<SeatSessionMessage::Action>( SeatActionBody{ 7u, -1 } );
+    Util::expectStrict<SeatSessionMessage::State>( SeatStateBody{ 1u, {} } );
+    Util::expectStrict<SeatSessionMessage::State>( SeatStateBody{ 1u, { uint8{ 1 }, uint8{ 255 } } } );
+    Util::expectStrict<SeatSessionMessage::Record>( SeatRecord{ { uint8{ 9 } }, 4u } );
+    Util::expectStrict<SeatSessionMessage::Voice>( SeatVoiceBody{ 2u, { uint8{ 3 }, uint8{ 4 } } } );
+    Util::expectStrict<SeatSessionMessage::Heard>( SeatHeardBody{ SeatSessionMessage::kMaxSeatCount - 1, 3u, 9u, 1.0f, { uint8{ 5 } } } );
+
+    Util::expectWriteRefused<SeatSessionMessage::Welcome>( SeatWelcomeBody{ SeatSessionMessage::kMaxSeatCount } );
+    Util::expectWriteRefused<SeatSessionMessage::Input>( SeatInput{ float2{}, 101.0f, 0.0f, 0u, 1u } );
+    Util::expectWriteRefused<SeatSessionMessage::State>( SeatStateBody{ 1u, vector<uint8>( SeatSessionMessage::kMaxStateBytes + 1 ) } );
+    Util::expectWriteRefused<SeatSessionMessage::Record>( SeatRecord{ vector<uint8>( SeatSessionMessage::kMaxRecordBytes + 1 ), 1u } );
+    Util::expectWriteRefused<SeatSessionMessage::Voice>( SeatVoiceBody{ 1u, vector<uint8>( VoiceChatFormat::kMaxPacketBytes + 1 ) } );
+}
+
+/** @brief [SeatSessionTest] 조작한 상대가 보낸 범위 밖 조준각과 상한을 넘는 음성 길이는 서버가 Malformed 로 거절한다 */
+SW_TEST_CASE( SeatSessionTest, HostileBodiesAreRefusedByTheirValue )
+{
+    BitWriter aim;
+    for ( const float32 value : { 0.0f, 0.0f, 101.0f, 0.0f } )
+    {
+        aim.writeFloat( value );
+    }
+    aim.writeVarUint( 0u );
+    aim.writeVarUint( 1u );
+    test::NetBodyTestUtil::expectReadRefused<SeatSessionMessage::Input>( aim );
+
+    BitWriter voice;
+    voice.writeVarUint( 1u );
+    voice.writeBits( VoiceChatFormat::kMaxPacketBytes + 1, BitMath::computeBitsRequired( 0, VoiceChatFormat::kMaxPacketBytes ) ); // 길이 칸은 상한의 비트 폭이라 401 도 담긴다
+    for ( uint32 index = 0; index <= VoiceChatFormat::kMaxPacketBytes; ++index )
+    {
+        voice.writeBits( 1u, 8 );
+    }
+    test::NetBodyTestUtil::expectReadRefused<SeatSessionMessage::Voice>( voice );
 }
 
 SW_TEST_FILE_END()

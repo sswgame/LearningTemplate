@@ -4,7 +4,7 @@
  * @details 항목을 가진 쪽(대상 · 물리 컴포넌트)이 등록 · 해제할 때만 항목을 올리고 내리며, 읽는 쪽은 질의만 한다(언리얼 Chaos 의 외부 가속 구조 — 물리가 맞춘 구조를 게임 스레드 질의가
  *          읽기만 하는 것, 유니티 `Physics` 의 질의 트리와 같은 자리).
  *
- *          - 증분: 움직인 소스만 받는다(`SceneMoveConsumer` — 유니티 `TransformChangeDispatch`, 언리얼 이동이 물리 구조에 올리는 더티, Godot 의 이동 알림과 같은 자리).
+ *          - 증분: 움직인 소스만 받는다(`SceneMoveListener` — 유니티 `TransformChangeDispatch`, 언리얼 이동이 물리 구조에 올리는 더티, Godot 의 이동 알림과 같은 자리).
  *            서 있는 항목은 프레임마다 묻지 않는다. 움직인 항목은 두 버퍼의 줄에 서고, 버퍼마다 자기 차례에 마지막에 본 월드 변경 번호와 달라진 것만 격자에 고쳐 넣는다.
  *          - 이중 버퍼: 격자는 층마다 둘이다. 읽기는 앞 버퍼만 보고, `SpatialIndex` 단계 끝(`update`, 게임 스레드)이 뒤 버퍼의 바뀐 항목을 모아 워커에 넘긴다.
  *            일은 `TickPostPhysics` 틱과 겹쳐 돌고 `ApplyPostPhysics` 본문 앞(`completeFrameJob`)에서 앞뒤를 바꾼다 — 그 사이 틱의 질의는 지난 프레임의 앞 버퍼를 본다.
@@ -30,7 +30,7 @@
 
 #include "Engine/Base/EngineConstants.h"
 #include "Engine/Base/FrameJob.h"
-#include "Engine/World/Object/Component/SceneMoveDispatch.h"
+#include "Engine/World/Object/Component/SceneMoveQueue.h"
 #include "Engine/World/Object/GameObject/Subsystem/ISceneSubsystem.h"
 
 namespace sw
@@ -70,7 +70,7 @@ namespace sw
         static constexpr SubsystemSimulationState kSimulationState = SubsystemSimulationState::derived(); ///< 키에 싣지 않는다: 격자는 항목의 지금 자리에서 다시 짓는 색인이다.
         /** @brief 씬 서브시스템 등록 줄입니다(`SW_SCENE_SUBSYSTEM` 가 정의한다). */
         static const SceneSubsystemRegistration& getSceneSubsystemRegistration();
-        SW_SUBSYSTEM_NAME( "SceneSpatialGridSubsystem" );
+        SW_SUBSYSTEM_NAME( "SceneSpatialGridSubsystem", MemoryTag::Scene );
 
         explicit SceneSpatialGridSubsystem( GameObjectManager& manager );
         ~SceneSpatialGridSubsystem() override;
@@ -116,6 +116,15 @@ namespace sw
                 if ( isActiveKey( *pKey ) )
                     outListKey.push_back( pKey );
             }
+        }
+        /** @brief 월드 자리 @p center 를 @p layer 의 평면에 내린 점 둘레 반 크기 @p halfSize 상자로 `query` 합니다(0 이면 점 질의). 계약은 `query` 와 같습니다. */
+        template <typename KeyList>
+        void queryAround( const SpatialGridLayerDesc& layer, const float3& center, float32 halfSize, KeyList& outListKey ) const
+        {
+            float32 planeX{ 0.0f };
+            float32 planeY{ 0.0f };
+            projectToPlane( layer, center, planeX, planeY );
+            query( layer, planeX - halfSize, planeY - halfSize, planeX + halfSize, planeY + halfSize, outListKey );
         }
         /**
          * @brief @p layer 에서 평면 점 (@p planeX, @p planeY) 를 덮을 수 있는 T 가운데 @p isMatch 가 참인 첫 것입니다(올린 순서). 없으면 nullptr 입니다.
@@ -164,6 +173,11 @@ namespace sw
          * @details 다음 `SpatialIndex` 단계까지 두면 그 사이 질의(지역 볼륨 — `ApplyPrePhysics`)가 옛 자리 격자로 골라 안의 대상이 모두 나갔다 다음 프레임에 다시 든다(가짜 이탈 · 진입).
          */
         void onWorldOriginShifted( const float3& delta ) override;
+        /**
+         * @brief 앞 버퍼의 모든 항목을 지금 자리로 고쳐 넣습니다. 몸을 한꺼번에 옮기거나 다시 만든 쪽(원점 이동 · 상태 복원)이 게임 스레드, 틱 밖에서 부릅니다.
+         * @details 복원은 오브젝트를 기본 자리에 등록한 뒤 자리를 되돌린다. 다음 `SpatialIndex` 단계까지 두면 첫 프레임의 질의가 빈 자리를 골라 리플레이가 기록과 갈린다.
+         */
+        void refreshFrontBuffer();
 
         /** @brief 지금까지 뒤 버퍼에 고쳐 넣은 항목 수입니다(증분을 보는 테스트 · 진단). */
         const DevCounter& getAppliedChangeCount() const { return _appliedChangeCount; }
@@ -245,7 +259,7 @@ namespace sw
         void rebuildBackBuffer();
         void waitBackBufferRebuild();
         /** @brief 항목 @p entry 의 소스가 아직 살아 있으면 true 입니다. */
-        static bool isSourceAlive( const Entry& entry ) { return SceneMoveConsumer::isAlive( entry._sourceSlot, entry._pSource ); }
+        static bool isSourceAlive( const Entry& entry ) { return SceneMoveListener::isAlive( entry._sourceSlot, entry._pSource ); }
         /** @brief 움직인 소스의 항목을 두 버퍼의 줄에 세웁니다(`update` 의 첫 일). */
         void collectMovedEntries();
         /** @brief 항목 @p entryIndex 를 소스의 줄에 잇습니다 — 소스의 움직임을 듣는다. */
@@ -255,7 +269,7 @@ namespace sw
 
     private:
         GameObjectManager&                           _manager;
-        SceneMoveConsumer                            _moves;
+        SceneMoveListener                            _moves;
         unordered_map<const SceneComponent*, uint32> _mapSourceEntry;     ///< 소스 → 첫 항목 번호(나머지는 `Entry::_nextOfSource`). 열쇠는 견주기만 한다
         vector<SceneComponent*>                      _listMovedSource;    ///< 이번에 꺼낸 움직인 소스(재사용)
         vector<uint32>                               _arrPendingEntry[2]; ///< 버퍼마다 고쳐 넣을지 볼 항목 번호(겹쳐 설 수 있다 — 본 번호가 거른다)

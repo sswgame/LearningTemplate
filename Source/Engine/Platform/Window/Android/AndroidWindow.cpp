@@ -10,8 +10,8 @@
 
 #include "Engine/Platform/Input/Core/InputKeyTable.h"
 #include "Engine/Platform/Window/Android/AndroidInputView.h"
-#include "Engine/Platform/Window/Android/AndroidJNIScope.h"
 #include "Engine/Platform/Window/Android/AndroidJNIString.h"
+#include "Engine/Platform/Window/Android/ScopedAndroidJNI.h"
 #include "Engine/Platform/Window/WindowPlatform.h"
 
 #include <android/configuration.h>
@@ -40,11 +40,11 @@ namespace sw
             }
 
             /** @brief 지금 붙은 패드 · 조이스틱 입력 장치 번호를 @p outListID 에 담습니다(`InputDevice.getDeviceIds` · `getSources`). 못 읽으면 false 입니다. */
-            static bool readGamepadDeviceIds( vector<int32>& outListID )
+            static bool readGamepadDeviceIDs( vector<int32>& outListID )
             {
                 outListID.clear();
-                const AndroidJNIScope       jni;
-                const AndroidJNIClassTable& table      = AndroidJNIScope::getClassTable();
+                const ScopedAndroidJNI      jni;
+                const AndroidJNIClassTable& table      = ScopedAndroidJNI::getClassTable();
                 const jclass                deviceC    = table._inputDevice;
                 const jmethodID             getDevice  = table._inputDeviceGetDevice;
                 const jmethodID             getSources = table._inputDeviceGetSources;
@@ -78,8 +78,8 @@ namespace sw
              */
             static uint32 readKeyUnicode( AInputEvent* pEvent )
             {
-                const AndroidJNIScope       jni;
-                const AndroidJNIClassTable& table            = AndroidJNIScope::getClassTable();
+                const ScopedAndroidJNI      jni;
+                const AndroidJNIClassTable& table            = ScopedAndroidJNI::getClassTable();
                 const int32                 metaState        = AKeyEvent_getMetaState( pEvent );
                 const jobject               keyEvent         = jni.newObject( table._keyEvent, table._keyEventConstruct, static_cast<jlong>( AKeyEvent_getDownTime( pEvent ) / constant::time::kNanosecondsPerMillisecond ),
                                                                               static_cast<jlong>( AKeyEvent_getEventTime( pEvent ) / constant::time::kNanosecondsPerMillisecond ), AKeyEvent_getAction( pEvent ),
@@ -91,13 +91,32 @@ namespace sw
                 return ( codepoint & kCombiningAccent ) != 0 ? 0 : codepoint;
             }
 
+            /** @brief 지금 화면 회전(`Display.getRotation`, 0 ~ 3)입니다. 못 읽으면 비어 있습니다. */
+            static optional<int32> readDisplayRotation()
+            {
+                const ScopedAndroidJNI      jni;
+                const AndroidJNIClassTable& table   = ScopedAndroidJNI::getClassTable();
+                const jobject               manager = jni.getSystemService( "window" );
+                const jobject               display = jni.callObject( manager, table._windowManagerGetDefaultDisplay );
+                return jni.callInt( display, table._displayGetRotation );
+            }
+
             /** @brief ALooper 를 한 번 비웁니다. @p timeoutMs 가 0 이면 기다리지 않는다. 끝내라고 하면 false 입니다. */
             static bool pollLooper( int32 timeoutMs )
             {
                 int32                events  = 0;
                 android_poll_source* pSource = nullptr;
-                while ( ALooper_pollOnce( timeoutMs, nullptr, &events, reinterpret_cast<void**>( &pSource ) ) >= 0 )
+                for ( ;; )
                 {
+                    pSource            = nullptr;
+                    const int32 result = ALooper_pollOnce( timeoutMs, nullptr, &events, reinterpret_cast<void**>( &pSource ) );
+                    if ( result == ALOOPER_POLL_CALLBACK )
+                    {
+                        timeoutMs = 0; // 콜백(자이로)이 이미 처리했다 — 남은 것을 마저 비운다
+                        continue;
+                    }
+                    if ( result < 0 )
+                        break;
                     if ( pSource != nullptr )
                         pSource->process( s_pApp, pSource );
                     if ( s_pApp->destroyRequested != 0 )
@@ -116,7 +135,7 @@ namespace sw
         { return make_unique<AndroidWindow>(); },
             []() -> unique_ptr<ISplashBackend>
         { return nullptr; } }; // 스플래시는 액티비티 테마(windowSplashScreen)가 그린다
-        const WindowPlatform::Registrar s_androidWindowRegistrar{ &s_androidWindowFactory };
+        const WindowPlatform::AutoRegister s_androidWindowAutoRegister{ &s_androidWindowFactory };
     } // namespace
 
     AndroidWindow::AndroidWindow()
@@ -124,6 +143,9 @@ namespace sw
         , _arrGamepadDeviceID{}
         , _gamepadScanCountdown{ 0 }
         , _pInputView{}
+        , _gyroSensor{}
+        , _arrPadGyro{}
+        , _displayQuarterTurns{ 0 }
     {
         for ( int32& deviceId : _arrGamepadDeviceID )
         {
@@ -134,7 +156,7 @@ namespace sw
     string AndroidWindow::readIntentArguments()
     {
         // activity.getIntent().getStringExtra( "args" ) — https://developer.android.com/reference/android/content/Intent#getStringExtra(java.lang.String)
-        const AndroidJNIScope jni;
+        const ScopedAndroidJNI jni;
         if ( jni.isValid() == false )
             return {};
         const jobject activity  = jni.getActivity();
@@ -157,7 +179,7 @@ namespace sw
     {
         AndroidWindowInternal::s_pApp = pApp;
         if ( pApp != nullptr )
-            AndroidJNIScope::cacheClassTable(); // 범위가 앱으로 JavaVM 을 찾으므로 앱을 정한 뒤다
+            ScopedAndroidJNI::cacheClassTable(); // 범위가 앱으로 JavaVM 을 찾으므로 앱을 정한 뒤다
     }
 
     android_app* AndroidWindow::getApplication()
@@ -206,11 +228,63 @@ namespace sw
         syncSurfaceMetrics();
         applyTextInputWanted( isTextInputWanted() );
         applyPlatformFocus( true );
+        applyMotionSensorWanted( isMotionSensorWanted() );
         return true;
+    }
+
+    void AndroidWindow::queueDeviceGyro()
+    {
+        float3 deviceRate;
+        if ( _gyroSensor.takeAverage( deviceRate ) == false )
+            return;
+        PlatformInputEvent input{};
+        input._kind      = PlatformInputKind::DeviceGyro;
+        input._button    = static_cast<uint8>( _displayQuarterTurns );
+        input._relativeX = MathUtil::toDegree( deviceRate._x );
+        input._relativeY = MathUtil::toDegree( deviceRate._y );
+        input._wheel     = MathUtil::toDegree( deviceRate._z );
+        queueInput( input );
+    }
+
+    void AndroidWindow::queueGamepadGyro()
+    {
+        for ( uint32 slot = 0; slot < kMaxGamepadSlot; ++slot )
+        {
+            float3 rate;
+            if ( _arrPadGyro[slot].read( rate ) )
+                queueGamepadGyroRate( slot, rate );
+        }
+    }
+
+    void AndroidWindow::queueGamepadGyroRate( uint32 slot, const float3& rate )
+    {
+        PlatformInputEvent input{};
+        input._kind         = PlatformInputKind::GamepadGyro;
+        input._pointerIndex = static_cast<uint16>( slot );
+        input._keyCode      = _arrPadGyro[slot].getVendorID();
+        input._relativeX    = MathUtil::toDegree( rate._x );
+        input._relativeY    = MathUtil::toDegree( rate._y );
+        input._wheel        = MathUtil::toDegree( rate._z );
+        queueInput( input );
+    }
+
+    void AndroidWindow::syncPadGyro( uint32 slot )
+    {
+        const bool bPresent = _arrGamepadDeviceID[slot] != AndroidWindowInternal::kEmptyGamepadSlot;
+        const bool bWanted  = isMotionSensorWanted() && hasFocus();
+        if ( bPresent && bWanted )
+            _arrPadGyro[slot].open( _arrGamepadDeviceID[slot] );
+        else if ( _arrPadGyro[slot].close() )
+            queueGamepadGyroRate( slot, float3{} );
     }
 
     void AndroidWindow::destroy()
     {
+        _gyroSensor.setEnabled( false );
+        for ( AndroidPadGyro& padGyro : _arrPadGyro )
+        {
+            (void)padGyro.close();
+        }
         _pInputView.reset(); // Java 뷰를 떼고 파이프를 닫는다 — 아래에서 콜백을 풀기 전에
         android_app* const pApp = AndroidWindowInternal::s_pApp;
         if ( pApp != nullptr && AndroidWindowInternal::s_pWindow == this )
@@ -231,9 +305,13 @@ namespace sw
         if ( _gamepadScanCountdown == 0 )
         {
             syncGamepadDevices();
+            // 화면 회전(가로 뒤집기)은 구성 변경 없이도 일어나 주기적으로 읽는다
+            _displayQuarterTurns  = AndroidWindowInternal::readDisplayRotation().value_or( _displayQuarterTurns );
             _gamepadScanCountdown = AndroidWindowInternal::kGamepadScanInterval;
         }
         --_gamepadScanCountdown;
+        queueDeviceGyro();
+        queueGamepadGyro();
         return CallbackInputWindow::processMessages();
     }
 
@@ -263,13 +341,14 @@ namespace sw
         connected._kind         = PlatformInputKind::GamepadConnected;
         connected._pointerIndex = static_cast<uint16>( *emptySlot );
         queueInput( connected );
+        syncPadGyro( *emptySlot );
         return emptySlot;
     }
 
     void AndroidWindow::syncGamepadDevices()
     {
         vector<int32> listPresentID;
-        if ( AndroidWindowInternal::readGamepadDeviceIds( listPresentID ) == false )
+        if ( AndroidWindowInternal::readGamepadDeviceIDs( listPresentID ) == false )
             return; // 못 읽은 차례는 칸을 건드리지 않는다 — 없다고 보고 끊으면 붙은 패드가 끊긴다
         for ( uint32 slot = 0; slot < kMaxGamepadSlot; ++slot )
         {
@@ -277,6 +356,7 @@ namespace sw
             if ( deviceId == AndroidWindowInternal::kEmptyGamepadSlot || VectorUtil::contains( listPresentID, deviceId ) )
                 continue;
             _arrGamepadDeviceID[slot] = AndroidWindowInternal::kEmptyGamepadSlot;
+            syncPadGyro( slot ); // 끊김보다 먼저 0 을 싣는다
             PlatformInputEvent disconnected{};
             disconnected._kind         = PlatformInputKind::GamepadDisconnected;
             disconnected._pointerIndex = static_cast<uint16>( slot );
@@ -340,6 +420,15 @@ namespace sw
             _pInputView->setSoftInputVisible( bWanted ); // 창이 서기 전의 요청은 initializeWindow 가 다시 낸다
     }
 
+    void AndroidWindow::applyMotionSensorWanted( bool bWanted )
+    {
+        _gyroSensor.setEnabled( bWanted && hasFocus() ); // 안 보는 동안에는 센서를 끈다(전력)
+        for ( uint32 slot = 0; slot < kMaxGamepadSlot; ++slot )
+        {
+            syncPadGyro( slot );
+        }
+    }
+
     void AndroidWindow::pollInputView()
     {
         if ( _pInputView == nullptr )
@@ -361,7 +450,7 @@ namespace sw
         if ( isTextInputWanted() == false || AKeyEvent_getAction( pEvent ) != AKEY_EVENT_ACTION_DOWN )
             return; // 글을 받는 쪽이 없으면 키마다 JNI 를 돌지 않는다
         const uint32 codepoint = AndroidWindowInternal::readKeyUnicode( pEvent );
-        if ( WindowTextInputEvent::isControlCodepoint( codepoint ) )
+        if ( WindowTextInputEvent::isControlCodePoint( codepoint ) )
             return;
         string text;
         StringUtil::appendUTF8( text, codepoint );
@@ -390,13 +479,13 @@ namespace sw
     {
         // activity.getWindow().getDecorView().getRootWindowInsets() — 상태 바 · 내비게이션 바 · 노치가 든 시스템 창 여백(API 23+, getSystemWindowInset* 는 30 부터 낡았지만 남아 있다, 기억).
         // 메서드가 없는 옛 판이면 호출이 빈 값이고 여백 0 으로 그린다(그리기는 이어 간다).
-        const AndroidJNIScope jni;
-        const jobject         activity  = jni.getActivity();
-        const jobject         window    = jni.callObject( activity, jni.getMethod( jni.getObjectClass( activity ), "getWindow", "()Landroid/view/Window;" ) );
-        const jobject         decorView = jni.callObject( window, jni.getMethod( jni.getObjectClass( window ), "getDecorView", "()Landroid/view/View;" ) );
-        const jobject         rootInset = jni.callObject( decorView, jni.getMethod( jni.getObjectClass( decorView ), "getRootWindowInsets", "()Landroid/view/WindowInsets;" ) );
-        const jclass          insetC    = jni.getObjectClass( rootInset );
-        const auto            read      = [&]( const utf8* pMethod )
+        const ScopedAndroidJNI jni;
+        const jobject          activity  = jni.getActivity();
+        const jobject          window    = jni.callObject( activity, jni.getMethod( jni.getObjectClass( activity ), "getWindow", "()Landroid/view/Window;" ) );
+        const jobject          decorView = jni.callObject( window, jni.getMethod( jni.getObjectClass( window ), "getDecorView", "()Landroid/view/View;" ) );
+        const jobject          rootInset = jni.callObject( decorView, jni.getMethod( jni.getObjectClass( decorView ), "getRootWindowInsets", "()Landroid/view/WindowInsets;" ) );
+        const jclass           insetC    = jni.getObjectClass( rootInset );
+        const auto             read      = [&]( const utf8* pMethod )
         { return static_cast<float32>( jni.callInt( rootInset, jni.getMethod( insetC, pMethod, "()I" ) ).value_or( 0 ) ); };
         return float4{ read( "getSystemWindowInsetLeft" ), read( "getSystemWindowInsetTop" ), read( "getSystemWindowInsetRight" ), read( "getSystemWindowInsetBottom" ) };
     }
@@ -441,6 +530,7 @@ namespace sw
             case APP_CMD_LOST_FOCUS:
             {
                 pWindow->applyPlatformFocus( command == APP_CMD_GAINED_FOCUS );
+                pWindow->applyMotionSensorWanted( pWindow->isMotionSensorWanted() ); // 포커스를 따라 켜고 끈다
                 break;
             }
             case APP_CMD_DESTROY:

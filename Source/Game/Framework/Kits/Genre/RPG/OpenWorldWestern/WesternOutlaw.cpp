@@ -29,8 +29,22 @@ namespace sw
         {
             static constexpr int32   kCentsPerDollar = 100;
             static constexpr float64 kHoursPerDay    = 24.0;
+            static constexpr int32   kMaxFouling     = 100;
 
             static float64 readClockHours( const WorldClock& clock ) { return static_cast<float64>( clock.getDay() ) * kHoursPerDay + static_cast<float64>( clock.getHour() ); }
+
+            /** @brief 종류마다 갇힌 동안에도 되는지입니다(목록 `SW_WESTERN_INTERACTION_KIND_LIST` 의 셋째 칸, 종류 번호 차례). */
+            static constexpr bool kArrAllowedInCell[] = {
+#define SW_WESTERN_INTERACTION_ALLOWED_IN_CELL( id, componentID, bAllowedInCell ) bAllowedInCell,
+                SW_WESTERN_INTERACTION_KIND_LIST( SW_WESTERN_INTERACTION_ALLOWED_IN_CELL )
+#undef SW_WESTERN_INTERACTION_ALLOWED_IN_CELL
+            };
+
+            /** @brief 갇힌 동안에도 되는 행동이면 true 입니다. 열거 밖 값은 false 입니다. */
+            static constexpr bool isAllowedInCell( WesternInteractionKind kind )
+            {
+                return static_cast<size_t>( kind ) < SW_COUNT_OF( kArrAllowedInCell ) && kArrAllowedInCell[static_cast<size_t>( kind )];
+            }
         };
     } // namespace
 
@@ -136,6 +150,8 @@ namespace sw
         {
             _law.advanceDay();
         }
+        if ( dayCount > 0 )
+            payIncome();
         logLawEvents();
         _honor.applyDialogueFlags( *_pFlags );
     }
@@ -152,9 +168,8 @@ namespace sw
 
     bool WesternOutlaw::serveSentence()
     {
-        using Internal                   = WesternOutlawInternal;
-        constexpr float32 kMinutesPerDay = static_cast<float32>( constant::time::kSecondsPerDay / constant::time::kSecondsPerMinute );
-        const int32       days           = _custody.getRemainingDays( kPlayerPrisoner );
+        using Internal   = WesternOutlawInternal;
+        const int32 days = _custody.getRemainingDays( kPlayerPrisoner );
         if ( days <= 0 )
             return false;
         if ( _bClockSeen == SW_FALSE ) // 첫 `update` 전이면 여기서 시계를 잡아야 다음 `update` 가 형기를 흐른 시간으로 센다
@@ -163,65 +178,62 @@ namespace sw
             _bClockSeen     = SW_TRUE;
         }
         // 시계만 넘긴다. 사체 · 현상금 · 가게 재입고 · 흔적 · 말은 다음 `update` 가 잠과 같은 길로 흘리고, 감옥은 먹여 주므로 그 몫만 코어에서 뺀다.
-        _pClock->advanceMinutes( static_cast<float32>( days ) * kMinutesPerDay );
+        _pClock->advanceMinutes( static_cast<float32>( days ) * static_cast<float32>( constant::time::kMinutesPerDay ) );
         (void)_custody.serveDays( kPlayerPrisoner, days );
         _fedHours += static_cast<float32>( days ) * static_cast<float32>( Internal::kHoursPerDay );
         return true;
     }
 
-    bool WesternOutlaw::commitDeed( const WesternDeed& deed, const vector<LawWitness>& listCandidate, WesternStore* pStore )
+    bool WesternOutlaw::performInteraction( const WesternInteraction& deed, const vector<LawWitness>& listCandidate, WesternStore* pStore )
     {
-        const bool bJailed        = _custody.findStage( kPlayerPrisoner ) != CustodyStage::Free;
-        const bool bLeaving       = deed._kind == WesternDeedKind::ServeSentence || deed._kind == WesternDeedKind::PayBail;
-        const bool bCellAction    = deed._kind == WesternDeedKind::Escape || deed._kind == WesternDeedKind::Eat;
-        const bool bAllowedInCell = bLeaving || bCellAction;
-        if ( bJailed && bAllowedInCell == false )
+        const bool bJailed = _custody.findStage( kPlayerPrisoner ) != CustodyPhase::Free;
+        if ( bJailed && WesternOutlawInternal::isAllowedInCell( deed._kind ) == false )
             return false;
         switch ( deed._kind )
         {
-            case WesternDeedKind::Crime:
+            case WesternInteractionKind::Crime:
             {
                 return commitCrime( deed, listCandidate );
             }
-            case WesternDeedKind::HonorAction:
+            case WesternInteractionKind::HonorAction:
             {
                 if ( _pCatalog->findHonorAction( deed._id ) == nullptr )
                     return false;
                 (void)_honor.applyAction( deed._id );
                 return true;
             }
-            case WesternDeedKind::Hunt:
+            case WesternInteractionKind::Hunt:
             {
                 return hunt( deed );
             }
-            case WesternDeedKind::Skin:
+            case WesternInteractionKind::Skin:
             {
                 return skinCarcasses();
             }
-            case WesternDeedKind::SellPelts:
+            case WesternInteractionKind::SellPelts:
             {
                 return sellPelts();
             }
-            case WesternDeedKind::SellCarcasses:
+            case WesternInteractionKind::SellCarcasses:
             {
                 return sellCarcasses();
             }
-            case WesternDeedKind::PayBounty:
+            case WesternInteractionKind::PayBounty:
             {
                 return _law.payBounty( _regionID, *_pWallet ) == LawPayResult::Ok;
             }
-            case WesternDeedKind::Eat:
+            case WesternInteractionKind::Eat:
             {
                 return _survival.eat( deed._id );
             }
-            case WesternDeedKind::ChangeClothes:
+            case WesternInteractionKind::ChangeClothes:
             {
                 if ( _survival.setClothing( vector<hashed_string>{ deed._id } ) == false )
                     return false;
                 _law.setDisguised( true );
                 return true;
             }
-            case WesternDeedKind::SilenceWitness:
+            case WesternInteractionKind::SilenceWitness:
             {
                 // 입막음은 지울 신고가 있을 때만 값을 치른다(신고 전의 목격자를 위협하는 것이다).
                 if ( _pCatalog->findHonorAction( deed._id ) == nullptr || _law.silenceWitness( deed._targetID ) == false )
@@ -229,35 +241,43 @@ namespace sw
                 (void)_honor.applyAction( deed._id );
                 return true;
             }
-            case WesternDeedKind::Surrender:
+            case WesternInteractionKind::Surrender:
             {
                 if ( surrender() == false )
                     return false;
                 if ( pStore != nullptr )
-                    (void)pStore->commitDeed( WesternDeedKind::ReturnGoods, hashed_string{} ); // 갇힌 채로는 절도가 성립하지 않으므로 장바구니를 비운다
+                    (void)pStore->performInteraction( WesternInteractionKind::ReturnGoods, hashed_string{} ); // 갇힌 채로는 절도가 성립하지 않으므로 장바구니를 비운다
                 return true;
             }
-            case WesternDeedKind::ServeSentence:
+            case WesternInteractionKind::ServeSentence:
             {
                 return serveSentence();
             }
-            case WesternDeedKind::PayBail:
+            case WesternInteractionKind::PayBail:
             {
                 return _custody.payBail( kPlayerPrisoner, *_pWallet ) == CustodyBailResult::Ok;
             }
-            case WesternDeedKind::Escape:
+            case WesternInteractionKind::Escape:
             {
                 if ( _custody.escape( kPlayerPrisoner, _law ) == false )
                     return false;
                 _sighting = deed._position; // 탈옥은 목격 없이 법이 바로 안다(경보와 같다)
                 return true;
             }
-            case WesternDeedKind::PickGoods:
-            case WesternDeedKind::ReturnGoods:
-            case WesternDeedKind::Checkout:
-            case WesternDeedKind::Cargo:
+            case WesternInteractionKind::CleanWeapon:
             {
-                return pStore != nullptr && pStore->commitDeed( deed._kind, deed._id );
+                return cleanWeapons();
+            }
+            case WesternInteractionKind::BuyProperty:
+            {
+                return buyProperty( deed._id );
+            }
+            case WesternInteractionKind::PickGoods:
+            case WesternInteractionKind::ReturnGoods:
+            case WesternInteractionKind::Checkout:
+            case WesternInteractionKind::Cargo:
+            {
+                return pStore != nullptr && pStore->performInteraction( deed._kind, deed._id );
             }
         }
         return false;
@@ -270,33 +290,114 @@ namespace sw
             _sighting = position;
     }
 
-    bool WesternOutlaw::commitCrime( const WesternDeed& deed, const vector<LawWitness>& listCandidate )
+    bool WesternOutlaw::commitCrime( const WesternInteraction& deed, const vector<LawWitness>& listCandidate )
     {
         const bool   bAlarm     = deed._bAlarm == SW_TRUE;
-        const uint32 incidentID = bAlarm ? _law.reportCrime( deed._id, _regionID ) : _law.commitCrime( deed._id, _regionID, deed._position, listCandidate, _sight, _survival.isMasked() );
+        bool         bKnown     = bAlarm;
+        const uint32 incidentID = bAlarm ? _law.reportCrime( deed._id, _regionID ) : _law.commitCrime( deed._id, _regionID, deed._position, listCandidate, _sight, _survival.isMasked(), &bKnown );
         if ( incidentID == 0 )
             return false;
-        if ( bAlarm )
-            _sighting = deed._position;
+        if ( bKnown )
+            _sighting = deed._position;      // 아무도 못 본 범죄는 자리를 남기지 않는다
         (void)_honor.applyCrime( deed._id ); // 명예는 목격과 상관없이 바뀐다(양심의 문제다)
-        for ( const LawWitness& witness : listCandidate )
-        {
-            if ( _sight.canWitnessSee( witness, deed._position ) )
-                _sighting = deed._position; // 아무도 못 본 범죄는 자리를 남기지 않는다
-        }
         return true;
     }
 
-    bool WesternOutlaw::hunt( const WesternDeed& deed )
+    bool WesternOutlaw::hunt( const WesternInteraction& deed )
     {
         if ( _pCatalog->findAnimal( deed._id ) == nullptr )
             return false;
         WesternKill kill;
-        kill._animalID = deed._id;
-        kill._weaponID = deed._weapon;
-        kill._zoneID   = deed._zone;
-        kill._hitCount = deed._hitCount;
-        _listCarcass.push_back( WesternCarcass::makeCarcass( *_pCatalog, *_pItemCatalog, kill ) );
+        kill._animalID                      = deed._id;
+        kill._weaponID                      = deed._weapon;
+        kill._zoneID                        = deed._zone;
+        kill._hitCount                      = deed._hitCount;
+        WesternCarcass              carcass = WesternCarcass::makeCarcass( *_pCatalog, *_pItemCatalog, kill );
+        const WesternWeaponCareDef& care    = _pCatalog->getWeaponCare();
+        if ( deed._weapon.empty() == false && care._foulPerShot > 0 )
+        {
+            // 이번 사냥은 쏘기 전의 상태로 잡는다 — 때는 쏜 뒤에 쌓인다
+            int32& fouling = NamedCount::edit( _listFouling, deed._weapon );
+            if ( fouling >= care._dirtyAt )
+                carcass._stars = MathUtil::max( 0, carcass._stars - care._starPenalty );
+            const int32 shotCount = MathUtil::clamp( deed._hitCount, 1, WesternOutlawInternal::kMaxFouling );
+            fouling               = MathUtil::min( WesternOutlawInternal::kMaxFouling, fouling + care._foulPerShot * shotCount );
+        }
+        // 사체를 옮기는 규칙이면 잡은 자리에 남는다 — 행동 자리가 꺼내 사체 몸에 넘기고, 말에 실어야 가진 것이 된다(`loadCarcass`).
+        if ( _pCatalog->findHaul() != nullptr )
+            _droppedCarcass = carcass;
+        else
+            _listCarcass.push_back( carcass );
+        return true;
+    }
+
+    bool WesternOutlaw::loadCarcass( const WesternCarcass& carcass )
+    {
+        const WesternHaulDef* const pHaul  = _pCatalog->findHaul();
+        const bool                  bKnown = _pCatalog->findAnimal( carcass._animalID ) != nullptr;
+        const bool                  bRoom  = pHaul != nullptr && getCarcassCount() < pHaul->_capacity;
+        if ( bKnown == false || bRoom == false )
+            return false;
+        _listCarcass.push_back( carcass );
+        return true;
+    }
+
+    int32 WesternOutlaw::getWorstFouling() const
+    {
+        int32 worst = 0;
+        for ( const NamedCount& entry : _listFouling )
+        {
+            worst = MathUtil::max( worst, entry._count );
+        }
+        return worst;
+    }
+
+    bool WesternOutlaw::cleanWeapons()
+    {
+        const int32 cost = _pCatalog->getWeaponCare()._cleanCost;
+        if ( getWorstFouling() <= 0 || _pWallet->trySpend( _pCatalog->getCurrency(), cost ) == false )
+            return false;
+        _listFouling.clear();
+        return true;
+    }
+
+    bool WesternOutlaw::buyProperty( const hashed_string& id )
+    {
+        const WesternBusinessDef* const pBusiness = _pCatalog->findBusiness( id );
+        if ( pBusiness == nullptr || VectorUtil::findBy<&NamedCount::_id>( _listProperty, id ) != nullptr )
+            return false;
+        if ( pBusiness->_owner.empty() == false && pBusiness->_owner != _protagonist )
+            return false;
+        if ( _pWallet->trySpend( _pCatalog->getCurrency(), pBusiness->_price ) == false )
+            return false;
+        NamedCount::edit( _listProperty, id ) = getDay();
+        return true;
+    }
+
+    void WesternOutlaw::payIncome()
+    {
+        const int32 today = getDay();
+        for ( NamedCount& owned : _listProperty )
+        {
+            const WesternBusinessDef* const pBusiness = _pCatalog->findBusiness( owned._id );
+            if ( pBusiness == nullptr )
+                continue; // 다시 읽은 카탈로그에서 빠진 사업은 수입이 없다
+            const int32 periodCount = ( today - owned._count ) / pBusiness->_periodDays;
+            if ( periodCount <= 0 )
+                continue;
+            owned._count += periodCount * pBusiness->_periodDays;
+            (void)_pWallet->add( _pCatalog->getCurrency(), static_cast<int64>( periodCount ) * pBusiness->_income );
+        }
+    }
+
+    bool WesternOutlaw::switchProtagonist( const hashed_string& id )
+    {
+        const bool bSamePerson = id.empty() || id == _protagonist;
+        const bool bHeld       = getWantedLevel() > 0 || _custody.findStage( kPlayerPrisoner ) != CustodyPhase::Free;
+        const bool bBusy       = bHeld || _survival.isSlowAimActive();
+        if ( bSamePerson || bBusy )
+            return false;
+        _protagonist = id;
         return true;
     }
 
@@ -416,12 +517,13 @@ namespace sw
         if ( io.isReading() )
         {
             optional<WesternSurvival> survival = WesternSurvival::make( *_pCatalog, *_pItemCatalog );
-            if ( io.check( survival.has_value() ) == false )
+            if ( io.validate( survival.has_value() ) == false )
                 return;
             _law      = LawState{ _pCatalog->getLawCatalog() };
             _custody  = CustodyState{ _pCatalog->getLawCatalog() };
             _survival = std::move( *survival );
             _sighting.reset(); // 복원 전에 본 자리는 버린다
+            _droppedCarcass.reset();
         }
         // 법 · 구금 · 생존(위에서 카탈로그로 새로 연 것에 제자리로 읽는다, 카탈로그 검사는 각 형식의 `validateRead`) · 사체 · 가죽 · 센트와 전리품 난수 · 지난 `update` 의 시계와 그 뒤의 형기 시간. 난수 · 시계를 빼면 읽은 판이 다음 손질에서 다른 전리품을 굴리고, 마지막 `update` 뒤 흐른 시계 시간을 잃는다(결정성 테스트가 잡았다)
         io.reflected( *this );
@@ -434,18 +536,18 @@ namespace sw
             return;
         for ( const WesternCarcass& carcass : _listCarcass )
         {
-            io.check( _pCatalog->findAnimal( carcass._animalID ) != nullptr ); // 카탈로그 검사만 손으로
+            io.validate( _pCatalog->findAnimal( carcass._animalID ) != nullptr ); // 카탈로그 검사만 손으로
         }
         for ( const WesternPelt& pelt : _listPelt )
         {
-            io.check( _pCatalog->findAnimal( pelt._animalID ) != nullptr );
+            io.validate( _pCatalog->findAnimal( pelt._animalID ) != nullptr );
+        }
+        for ( const NamedCount& owned : _listProperty )
+        {
+            io.validate( _pCatalog->findBusiness( owned._id ) != nullptr );
         }
     }
 
-} // namespace sw
-
-namespace sw
-{
     WesternHonor::WesternHonor( const WesternCatalog& catalog, ReputationState& reputation )
         : _pReputation{ &reputation }
         , _pCatalog{ &catalog }

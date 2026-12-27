@@ -68,12 +68,12 @@ namespace sw
 
     void SPIRVOpenGLPatch::nameStructMembers( vector<uint8>& ioBytecode )
     {
-        const uint32* const               pWord = reinterpret_cast<const uint32*>( ioBytecode.data() );
-        vector<std::pair<uint32, uint32>> listStruct;  // (구조체 번호, 멤버 수)
-        unordered_set<uint64>             uniqueNamed; // (구조체 번호 << 32) | 멤버
-        size_t                            insertAt = 0;
-        const bool                        bWhole   = ShaderReflectionUtil::forEachSPIRVInstruction( pWord, ShaderReflectionUtil::getValidSPIRVWordCount( ioBytecode ), [&]( const uint32* pInst, uint32 length, SPIRVOp opcode )
-                                 {
+        const uint32* const          pWord = reinterpret_cast<const uint32*>( ioBytecode.data() );
+        vector<pair<uint32, uint32>> listStruct;  // (구조체 번호, 멤버 수)
+        unordered_set<uint64>        uniqueNamed; // (구조체 번호 << 32) | 멤버
+        size_t                       insertAt = 0;
+        const bool                   bWhole   = ShaderReflectionUtil::forEachSPIRVInstruction( pWord, ShaderReflectionUtil::getValidSPIRVWordCount( ioBytecode ), [&]( const uint32* pInst, uint32 length, SPIRVOp opcode )
+        {
             if ( insertAt == 0 && SPIRVOpenGLPatchInternal::isPreambleOpcode( opcode ) == false )
                 insertAt = static_cast<size_t>( pInst - pWord );
             if ( opcode == SPIRVOp::TypeStruct && length >= 2 )
@@ -96,7 +96,7 @@ namespace sw
                 const uint32   stringWords = static_cast<uint32>( name.size() / 4u + 1u );
                 const uint32   length      = 3u + stringWords;
                 vector<uint32> listString( stringWords, 0u );
-                std::memcpy( listString.data(), name.data(), name.size() );
+                Memory::copy( listString.data(), name.data(), name.size() );
                 listInsert.push_back( ( length << 16 ) | static_cast<uint32>( SPIRVOp::MemberName ) );
                 listInsert.push_back( structID );
                 listInsert.push_back( member );

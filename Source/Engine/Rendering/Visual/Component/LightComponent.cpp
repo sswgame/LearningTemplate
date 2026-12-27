@@ -56,7 +56,7 @@ namespace sw
     void LightComponent::setColor( const SRGBColor& color )
     {
         _color = color;
-        onPropertyChanged( hashed_string( "_color" ) );
+        onPropertyChanged( SW_PROPERTY_NAME( LightComponent, _color ) );
     }
 
     float3 LightComponent::getLinearColor() const
@@ -68,19 +68,19 @@ namespace sw
     void LightComponent::setTemperature( float32 kelvin )
     {
         _temperature = MathUtil::clamp( kelvin, LightComponentInternal::kMinTemperature, LightComponentInternal::kMaxTemperature );
-        onPropertyChanged( hashed_string( "_temperature" ) );
+        onPropertyChanged( SW_PROPERTY_NAME( LightComponent, _temperature ) );
     }
 
     void LightComponent::setUseTemperature( bool bUseTemperature )
     {
         _bUseTemperature = bUseTemperature ? SW_TRUE : SW_FALSE;
-        onPropertyChanged( hashed_string( "_bUseTemperature" ) );
+        onPropertyChanged( SW_PROPERTY_NAME( LightComponent, _bUseTemperature ) );
     }
 
     void LightComponent::setIESProfilePath( string_view path )
     {
         _iesProfile = path;
-        onPropertyChanged( hashed_string( "_iesProfile" ) );
+        onPropertyChanged( SW_PROPERTY_NAME( LightComponent, _iesProfile ) );
     }
 
     void LightComponent::setIntensity( float32 intensity )
@@ -89,7 +89,7 @@ namespace sw
         if ( clamped == _intensity ) // 틱마다 같은 값을 다시 쓰는 호출자(낮 · 깜빡임)가 변경 알림 · 이름 생성을 매번 치르지 않게 한다
             return;
         _intensity = clamped;
-        onPropertyChanged( hashed_string( "_intensity" ) );
+        onPropertyChanged( SW_PROPERTY_NAME( LightComponent, _intensity ) );
     }
 
     void LightComponent::setIntensityScale( float32 scale )
@@ -137,7 +137,7 @@ namespace sw
         if ( LightComponentInternal::reportOutOfRangeChannels( getOwnerName(), channels ) )
             return false;
         _lightingChannels = channels;
-        onPropertyChanged( hashed_string( "_lightingChannels" ) );
+        onPropertyChanged( SW_PROPERTY_NAME( LightComponent, _lightingChannels ) );
         return true;
     }
 
@@ -147,10 +147,10 @@ namespace sw
         dropOutOfRangeLightingChannels();
     }
 
-    void LightComponent::onPropertyChanged( hashed_string propertyName )
+    void LightComponent::onPropertyChanged( PropertyName propertyName )
     {
         SceneComponent::onPropertyChanged( propertyName );
-        if ( propertyName == hashed_string( "_lightingChannels" ) )
+        if ( propertyName == SW_PROPERTY_NAME( LightComponent, _lightingChannels ) )
             dropOutOfRangeLightingChannels();
     }
 
@@ -170,12 +170,12 @@ namespace sw
     {
         // 기본 방향을 월드 행렬의 3x3 으로 돌린다(행 벡터 규약). 회전이 없으면 그대로, 부모가 돌면 따라 돈다.
         // 반환 변수는 하나다. 경로마다 다른 객체를 돌려주면 복사 생략(NRVO)이 걸리지 않는다(-Wnrvo).
-        const float3 localDirection = float3{ defaultLocalDirection }.normalize();
+        const float3 localDirection = float3{ defaultLocalDirection }.normalized();
         float3       worldDirection = float3::transformVector( localDirection, getWorldMatrix() );
         if ( worldDirection.getLengthSquared() <= MathUtil::kEpsilon )
             worldDirection = localDirection;
         else
-            worldDirection = worldDirection.normalize();
+            worldDirection = worldDirection.normalized();
         return worldDirection;
     }
 
@@ -183,6 +183,6 @@ namespace sw
     {
         const float3 forward = getLightDirection();
         const float3 right   = computeLightDirection( float3::UnitX );
-        return ( right - forward * right.dot( forward ) ).normalizeOr( forward.cross( float3::Up ).normalizeOr( float3::UnitX, MathUtil::kEpsilon ), MathUtil::kEpsilon );
+        return ( right - forward * right.dot( forward ) ).normalizedOr( forward.cross( float3::Up ).normalizedOr( float3::UnitX, MathUtil::kEpsilon ), MathUtil::kEpsilon );
     }
 } // namespace sw

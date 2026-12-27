@@ -20,10 +20,7 @@ namespace sw
     struct UIActionGlyphSource;
 
     class LocalizationSubsystem;
-} // namespace sw
 
-namespace sw
-{
     /**
      * @struct UITextLayoutRequest
      * @brief 텍스트 위젯 하나의 배치 인자와 결과 칸입니다(`TextWidget::prepareTextLayout`). 서로 다른 요청은 서로 다른 배치기에서 함께 돌 수 있습니다.
@@ -39,10 +36,7 @@ namespace sw
         /** @brief @p engine 으로 배치해 결과 칸을 채웁니다. */
         void run( TextLayoutEngine& engine ) const { engine.layout( _text, _style, _maxWidth, *_pOutput, _pListSpan ); }
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class TextWidget
      * @brief 텍스트를 배치(`TextLayoutEngine`)해 글리프 사각형으로 칠합니다.
@@ -89,7 +83,7 @@ namespace sw
         bool isRichText() const { return _bRichText; }
 
         bool usesGlyphAtlas() const override { return true; }
-        /** @brief 글(리치 텍스트 표기를 벗긴 보이는 글)을 이름으로 내보입니다. `accessibleName` 이 있으면 그것을 읽습니다. 글이 비면 역할 `None` 입니다. */
+        /** @brief 글(리치 텍스트 표기를 벗긴 보이는 글)을 이름으로 내보입니다. `accessibleName` 이 있으면 그것을 읽습니다. 글이 비거나 아이콘 글자(사용자 정의 영역)뿐이면 역할 `None` 입니다. */
         void describeAccessible( AccessibleInfo& outInfo ) override;
         /** @brief 글 색 · 외곽선 · 글자 크기를 자기 값으로 씁니다(스타일 전환의 "한쪽만 정한 필드"). */
         void fillOwnStyle( uint32 styleStates, UIOwnStyle& outStyle ) const override;
@@ -99,6 +93,12 @@ namespace sw
          * @details 칠하기(`paint`)와 그 앞의 병렬 배치(`UIPaintContext`)가 같은 판정을 씁니다. 해석 · 리치 텍스트 파싱까지 여기서 끝내 `run` 은 배치만 합니다.
          */
         [[nodiscard]] bool prepareTextLayout( const UIPaintContext& context, UITextLayoutRequest& outRequest ) const;
+
+        /**
+         * @brief `paint` 가 그릴 글리프를 캐시에 만들고 사용 표시를 합니다. 배치(`prepareTextLayout` · `run`)가 끝난 뒤에 부릅니다.
+         * @details 그리기 순회가 병렬 칠하기 앞에서 그리기 순서로 부른다. 래스터화 순서가 직렬 칠하기와 같아 아틀라스 배치가 같다.
+         */
+        void prepareGlyphs( const UIPaintContext& context ) const;
 
         /** @brief 마지막 칠하기의 배치 결과입니다(테스트와 커서 위치용). */
         const TextLayoutResult& getLastLayout() const { return _layoutCache; }
@@ -115,6 +115,9 @@ namespace sw
         void   paint( CanvasPainter& painter, const UIPaintContext& context ) const override;
 
     private:
+        /** @brief 칸마다 할 무효화 표입니다. 비공개 칸 이름을 `SW_PROPERTY_NAME_TEXT` 로 적어야 해 클래스의 멤버이고 `.cpp` 에서 정의합니다. */
+        struct BoundProperty;
+
         /** @brief 글꼴 @p font · 크기 @p fontSize(겉모습이 정한 값, 없으면 자기 값)에 글자 배율과 이 위젯의 흐름 방향을 적용한 배치 스타일입니다. */
         TextLayoutStyle makeLayoutStyle( const FontDesc& font, float32 fontSize, float32 textScale ) const;
         /** @brief 배치할 평문입니다. 리치 텍스트면 표기를 뺀 텍스트이며, 파싱은 텍스트가 바뀔 때 한 번만 합니다. */

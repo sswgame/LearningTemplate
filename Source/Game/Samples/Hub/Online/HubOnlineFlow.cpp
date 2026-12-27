@@ -26,6 +26,7 @@
 #include "Game/Framework/Kits/Feature/Online/ServerDirectory/Runtime/ServerDirectoryClient.h"
 #include "Game/Framework/Kits/Feature/Online/Social/Runtime/SocialClient.h"
 #include "Game/Framework/Runtime/Base/ContentRule/ContentRulesComponent.h"
+#include "Game/Framework/Runtime/Base/Flow/GameSceneSubsystem.h"
 #include "Game/Framework/Runtime/Base/GameData/GameSettings.h"
 #include "Game/Framework/Runtime/Base/Minigame/MinigameSubsystem.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
@@ -46,7 +47,7 @@ namespace sw
         struct HubOnlineFlowInternal
         {
             /** @brief 씬의 넷 링크를 뗍니다. 씬의 처리기는 다음 프레임에 내려가므로 세션은 그 뒤에 닫거나 연다. */
-            static void detachSceneNetLink() { game::getSubsystem<SceneSubsystem>().setNetLink( NetLinkValue{} ); }
+            static void detachSceneNetLink() { game::getSubsystem<SceneSubsystem>().setNetContext( SceneNetContext{} ); }
 
             /** @brief 방(로비 · 세션)에서 내보내진 까닭을 플레이어에게 알립니다. UI 가 없는 프로세스는 건너뜁니다. */
             static void showRemovalNotification( KickReason reason )
@@ -107,7 +108,8 @@ namespace sw
                     if ( entry._bOpen == SW_FALSE || bRoomy == false )
                         continue;
                     ChannelRequest request;
-                    request._number = entry._number;
+                    request._number      = entry._number;
+                    request._bAutoAssign = SW_TRUE; // 목록을 기다리는 사이 플레이어가 고른 채널을 서버가 지킨다
                     (void)pSession->get<ServerDirectoryClient>().call<ServerDirectoryMethod::EnterChannel>( request, OnlineReplyDelegate<ServerDirectoryMethod::EnterChannel>{} );
                     return;
                 }
@@ -127,12 +129,10 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     HubOnlineFlow::HubOnlineFlow()
         : _listReplyScratch{}
+        , _listRevokedScratch{}
         , _listAssignmentScratch{}
         , _listTopKills{}
         , _listSanction{}
@@ -145,10 +145,10 @@ namespace sw
         , _listTradeReplyScratch{}
         , _listTradeUpdateScratch{}
         , _listNewMailScratch{}
-        , _mailLease{}
-        , _matchLease{}
+        , _mailToken{}
+        , _matchToken{}
         , _listLobbyScratch{}
-        , _lobbyLease{}
+        , _lobbyToken{}
         , _lobby{}
         , _lastLobbyResult{ MatchmakingResult::Ok }
         , _lastQueueResult{ MatchmakingResult::Ok }
@@ -160,6 +160,7 @@ namespace sw
         , _hubAddress{}
         , _reconnectDeadline{}
         , _shownFriendRevision{ 0 }
+        , _queueTicketID{ 0 }
         , _accountRevision{ 0 }
         , _submittedScoreCount{ 0 }
         , _refusedScoreCount{ 0 }
@@ -174,6 +175,8 @@ namespace sw
         , _stashRefusedCount{ 0 }
         , _mailListCount{ 0 }
         , _matchState{ HubMatchState::None }
+        , _lastAccountMethod{ AccountMethodID::Login }
+        , _revokeReason{ LoginRevokeReason::None }
         , _lastTradeRefusal{ TradeResult::Ok }
         , _bHubTicket{ SW_FALSE }
         , _bReconnectHub{ SW_FALSE }
@@ -190,7 +193,7 @@ namespace sw
         return pPawn != nullptr && pManager != nullptr && ControlSystem::isLocallyControlled( *pManager, *pPawn );
     }
 
-    bool HubOnlineFlow::requestMatch( const MinigameDefinition& definition )
+    bool HubOnlineFlow::requestMatch( const MinigameDef& definition )
     {
         OnlineSessionSubsystem* const pSession = game::findSubsystem<OnlineSessionSubsystem>();
         const AccountClient* const    pAccount = pSession != nullptr ? pSession->find<AccountClient>() : nullptr;
@@ -299,7 +302,7 @@ namespace sw
 
     void HubOnlineFlow::onQueueJoined( const OnlineResult<MatchmakingTicketReply>& result )
     {
-        _lastQueueResult = result._errorCode != OnlineError::kOk ? MatchmakingServiceResult::fail( result._errorCode ) : MatchmakingServiceResult{ result._reply._result };
+        _lastQueueResult = MatchmakingServiceResult::fromReply( result._errorCode, result._reply._result );
         if ( result._errorCode == OnlineError::kOk && result._reply._result == MatchmakingResult::ModeClosed )
         {
             SW_LOG_INFO_ID( "Hub.OnlineQueueClosed", "[Hub] 일정 이벤트가 열려 있지 않아 이 매칭 모드는 줄을 받지 않는다" );
@@ -310,6 +313,8 @@ namespace sw
         if ( result.isOk() )
         {
             SW_LOG_INFO_ID( "Hub.OnlineQueued", "[Hub] online queue joined (ticket %#)", result._reply._ticketID );
+            if ( _matchState == HubMatchState::Queued )
+                _queueTicketID = result._reply._ticketID;
             return;
         }
         SW_LOG_WARNING_ID( "Hub.OnlineQueueFailed", "[Hub] online queue join failed (error %#, result %#)", result._errorCode, static_cast<int32>( result._reply._result ) );
@@ -370,7 +375,8 @@ namespace sw
         for ( const AccountClientReply& reply : _listReplyScratch )
         {
             _lastAccountResult           = reply._result;
-            const bool bSanctionReply    = reply._operation == AccountMethodName::ReadSanctions || reply._operation == AccountMethodName::SubmitAppeal;
+            _lastAccountMethod           = reply._operation;
+            const bool bSanctionReply    = reply._operation == AccountMethodID::ReadSanctions || reply._operation == AccountMethodID::SubmitAppeal;
             const bool bSuspendedRefusal = reply._result == LoginResult::AccountSuspended;
             if ( bSuspendedRefusal )
             {
@@ -387,18 +393,26 @@ namespace sw
             else if ( reply._errorCode != OnlineError::kOk || reply._result != LoginResult::Ok )
             {
                 SW_LOG_WARNING_ID( "Hub.OnlineAccountFailed", "[Hub] online account call failed (error %#, result %#)", reply._errorCode, static_cast<int32>( reply._result._result ) );
-                if ( reply._operation == AccountMethodName::IssueGameTicket )
+                if ( reply._operation == AccountMethodID::IssueGameTicket )
                     onGameTicketRefused();
             }
-            else if ( reply._operation == AccountMethodName::Login )
+            else if ( reply._operation == AccountMethodID::Login )
             {
                 SW_LOG_INFO_ID( "Hub.OnlineLoggedIn", "[Hub] online login done" );
                 (void)session.get<ServerDirectoryClient>().call<ServerDirectoryMethod::ListChannels>( SW_DELEGATE_FUNCTION( OnlineReplyDelegate<ServerDirectoryMethod::ListChannels>, &HubOnlineFlowInternal::onChannelList ) );
             }
-            else if ( reply._operation == AccountMethodName::IssueGameTicket )
+            else if ( reply._operation == AccountMethodID::IssueGameTicket )
             {
                 onGameTicket( reply._ticket );
             }
+        }
+        _listRevokedScratch.clear();
+        (void)pAccount->pollEvents( _listRevokedScratch );
+        for ( const AccountRevokedPush& revoked : _listRevokedScratch )
+        {
+            // 서버가 곧 연결을 닫는다. 까닭을 남겨 화면이 "다른 곳에서 로그인했다" 와 회선 끊김을 가른다
+            _revokeReason = revoked._reason;
+            SW_LOG_INFO_ID( "Hub.OnlineRevoked", "[Hub] 온라인 세션에서 밀려났다(까닭 %#, 사유 코드 '%#')", getEnumName( revoked._reason ), revoked._reasonCode.c_str() );
         }
         pollLobby( session );
         pollMatches( session );
@@ -483,7 +497,7 @@ namespace sw
         const bool                    bHasLobby = result.isOk() && result._reply._listLobby.empty() == false;
         if ( bHasLobby == false || pSession == nullptr )
         {
-            _lastLobbyResult = result._errorCode != OnlineError::kOk ? MatchmakingServiceResult::fail( result._errorCode ) : MatchmakingServiceResult{ MatchmakingResult::NotInLobby };
+            _lastLobbyResult = MatchmakingServiceResult::fromReply( result._errorCode, MatchmakingResult::NotInLobby );
             SW_LOG_WARNING_ID( "Hub.LobbyNotFound", "[Hub] no lobby to join (error %#)", result._errorCode );
             return;
         }
@@ -495,7 +509,7 @@ namespace sw
 
     void HubOnlineFlow::onLobbyReply( const OnlineResult<MatchmakingLobbyReply>& result )
     {
-        _lastLobbyResult = result._errorCode != OnlineError::kOk ? MatchmakingServiceResult::fail( result._errorCode ) : MatchmakingServiceResult{ result._reply._result };
+        _lastLobbyResult = MatchmakingServiceResult::fromReply( result._errorCode, result._reply._result );
         if ( result.isOk() == false )
         {
             SW_LOG_INFO_ID( "Hub.LobbyRefused", "[Hub] lobby call refused (error %#, result %#)", result._errorCode, static_cast<int32>( result._reply._result ) );
@@ -507,10 +521,10 @@ namespace sw
     void HubOnlineFlow::pollLobby( OnlineSessionSubsystem& session )
     {
         MatchmakingClient* const pMatchmaking = session.find<MatchmakingClient>();
-        if ( pMatchmaking == nullptr || pMatchmaking->acquireLobbyPoller().claim( _lobbyLease ) == false )
+        if ( pMatchmaking == nullptr || pMatchmaking->makeLobbyPoller().claim( _lobbyToken ) == false )
             return;
         _listLobbyScratch.clear();
-        pMatchmaking->acquireLobbyPoller().moveAllTo( _lobbyLease, _listLobbyScratch );
+        pMatchmaking->makeLobbyPoller().takeAll( _lobbyToken, _listLobbyScratch );
         for ( const LobbySnapshot& lobby : _listLobbyScratch )
         {
             applyLobby( lobby );
@@ -554,17 +568,25 @@ namespace sw
     void HubOnlineFlow::pollMatches( OnlineSessionSubsystem& session )
     {
         MatchmakingClient* const pMatchmaking = session.find<MatchmakingClient>();
-        if ( pMatchmaking == nullptr || pMatchmaking->acquireMatchPoller().claim( _matchLease ) == false )
+        if ( pMatchmaking == nullptr || pMatchmaking->makeMatchPoller().claim( _matchToken ) == false )
             return;
         _listAssignmentScratch.clear();
-        pMatchmaking->acquireMatchPoller().moveAllTo( _matchLease, _listAssignmentScratch );
+        pMatchmaking->makeMatchPoller().takeAll( _matchToken, _listAssignmentScratch );
         for ( const MatchAssignment& assignment : _listAssignmentScratch )
         {
-            // 로비 경기의 배정은 티켓이 없다. 기다리는 배정은 줄 서기면 티켓이 있고 방 설정 판이면 로비 경기다 — 서로의 것으로 읽지 않는다
+            // 로비 경기의 배정은 티켓이 없다. 기다리는 배정은 줄 서기면 지금 줄의 티켓이고 방 설정 판이면 로비 경기다 — 서로의 것이나 지난 줄의 늦은 결과로 읽지 않는다
             const bool bLobbyMatch = assignment._ticketID == 0;
-            const bool bAwaited    = _matchState == ( bLobbyMatch ? HubMatchState::RoomQueued : HubMatchState::Queued );
+            const bool bAwaited    = bLobbyMatch ? _matchState == HubMatchState::RoomQueued : _matchState == HubMatchState::Queued && assignment.isForTicket( _queueTicketID );
             if ( bAwaited && bLobbyMatch )
                 requestLeaveLobby( session ); // 방 설정 판의 방은 배정 결과가 오면 일이 끝난다
+            if ( assignment._result == MatchQueueResult::Cancelled )
+            {
+                // 본인이 줄에서 빠졌거나 파티가 바뀌었다 — 매칭 실패가 아니다
+                SW_LOG_INFO_ID( "Hub.OnlineQueueLeft", "[Hub] 매칭 대기열에서 빠졌다(티켓 %#)", assignment._ticketID );
+                if ( bAwaited )
+                    clearMatch();
+                continue;
+            }
             if ( assignment._result != MatchQueueResult::Found )
             {
                 SW_LOG_WARNING_ID( "Hub.OnlineMatchNotFound", "[Hub] online match not found (result %#)", static_cast<int32>( assignment._result ) );
@@ -627,9 +649,13 @@ namespace sw
     {
         if ( _pendingTicket.has_value() == false )
             return;
+        const bool bMatch = _matchState == HubMatchState::MatchTicket;
+        // 허브 세션은 지금 씬에 걸린다. 씬을 옮기는 중(잃은 서버의 월드에서 세션 전 자리로 돌아가는 길)이면 그 씬이 선 뒤에 연다 —
+        // 먼저 열면 돌아갈 자리의 복원이 열린 세션 때문에 거절돼 혼자 하던 진행을 잃는다(`SaveGameSubsystem.LoadInNetSession`).
+        if ( bMatch == false && game::getSubsystem<GameSceneSubsystem>().isTraveling() )
+            return;
         const NetGameTicket ticket = std::move( *_pendingTicket );
         _pendingTicket             = nullopt;
-        const bool bMatch          = _matchState == HubMatchState::MatchTicket;
         NetAddress address         = _hubAddress;
         if ( bMatch && NetAddress::parse( _assignment._address, _assignment._port, address ) == false )
         {
@@ -660,7 +686,7 @@ namespace sw
             leaveHub();
             return;
         }
-        sceneManager.setNetLink( netSession.makeNetLink() );
+        sceneManager.setNetContext( netSession.makeNetLink() );
         clearMatch(); // 허브로 돌아왔다
     }
 
@@ -721,10 +747,10 @@ namespace sw
         }
     }
 
-    bool HubOnlineFlow::shouldReconnectHub( NetDisconnectReason reason, const optional<GameShutdownNotification>& notification )
+    bool HubOnlineFlow::shouldReconnectHub( NetDisconnectReason reason, const optional<NetShutdownNotification>& notification )
     {
         if ( notification.has_value() )
-            return notification->_reason == GameShutdownReason::ServerRestart;
+            return notification->_reason == NetShutdownReason::ServerRestart;
         return reason == NetDisconnectReason::Timeout || reason == NetDisconnectReason::ReceiveOverflow || reason == NetDisconnectReason::ReliableOverflow ||
                reason == NetDisconnectReason::ReliableTimeout;
     }
@@ -779,9 +805,9 @@ namespace sw
             leaveHub();
             return;
         }
-        const NetDisconnectReason          reason = netSession.getLostReason().value_or( NetDisconnectReason::Timeout );
-        GameShutdownNotification           received;
-        optional<GameShutdownNotification> notification;
+        const NetDisconnectReason         reason = netSession.getLostReason().value_or( NetDisconnectReason::Timeout );
+        NetShutdownNotification           received;
+        optional<NetShutdownNotification> notification;
         if ( netSession.tryGetShutdownNotification( received ) )
             notification = received;
         _hubAddress    = netSession.getServerAddress();
@@ -831,7 +857,7 @@ namespace sw
             leaveHub();
             return;
         }
-        game::getSubsystem<SceneSubsystem>().setNetLink( netSession.makeNetLink() );
+        game::getSubsystem<SceneSubsystem>().setNetContext( netSession.makeNetLink() );
         clearMatch();
     }
 
@@ -839,6 +865,7 @@ namespace sw
     {
         _matchState    = HubMatchState::None;
         _pendingTicket = nullopt;
+        _queueTicketID = 0;
         _matchMinigame = hashed_string{};
         _hubAddress    = NetAddress{};
         _bHubTicket    = SW_FALSE;
@@ -992,7 +1019,7 @@ namespace sw
             if ( reply._errorCode == OnlineError::kOk && reply._result == TradeResult::Ok )
                 continue;
             ++_peopleRefusedCount;
-            _lastTradeRefusal = reply._errorCode != OnlineError::kOk ? TradeServiceResult::fail( reply._errorCode ) : TradeServiceResult{ reply._result };
+            _lastTradeRefusal = TradeServiceResult::fromReply( reply._errorCode, reply._result );
             SW_LOG_INFO_ID( "Hub.TradeRefused", "[Hub] trade call refused (error %#, result %#)", reply._errorCode, static_cast<int32>( reply._result ) );
         }
         for ( const TradeClientUpdate& update : _listTradeUpdateScratch )
@@ -1041,10 +1068,10 @@ namespace sw
     void HubOnlineFlow::updateMail( OnlineSessionSubsystem& session )
     {
         MailboxClient* const pMailbox = session.find<MailboxClient>();
-        if ( pMailbox == nullptr || pMailbox->acquireNewMailPoller().claim( _mailLease ) == false )
+        if ( pMailbox == nullptr || pMailbox->makeNewMailPoller().claim( _mailToken ) == false )
             return;
         _listNewMailScratch.clear();
-        pMailbox->acquireNewMailPoller().moveAllTo( _mailLease, _listNewMailScratch );
+        pMailbox->makeNewMailPoller().takeAll( _mailToken, _listNewMailScratch );
         if ( _listNewMailScratch.empty() == false )
             requestMailList( session );
     }

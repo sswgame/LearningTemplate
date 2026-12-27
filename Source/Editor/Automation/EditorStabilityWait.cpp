@@ -27,15 +27,15 @@ namespace sw::editor
 
     AutomationReadiness EditorStabilityWait::advance( GameObjectManager* pActiveManager )
     {
-        // 번호가 없거나(상태 저장소가 아직 없었다) 지금 번호보다 크면 상태 저장소가 새로 섰다 — 거기서 다시 기다린다.
+        // 번호가 없거나(에디터 범위가 아직 없었다) 지금 번호보다 크면 에디터 범위가 새로 섰다 — 거기서 다시 기다린다.
         if ( _waitSerial == 0 || _waitSerial > EditorAutomationInput::getStabilityWaitSerial() )
         {
             _waitSerial = EditorAutomationInput::beginStabilityWait();
             _stability  = ScreenStabilityState{};
         }
-        const EditorDockLayout* pDockLayout   = editor::findSubsystem<EditorDockLayout>();
-        const bool              bScreenStable = AutomationEnvironmentSteps::isWindowResizeApplied() && pDockLayout != nullptr && pDockLayout->isApplyPending() == false &&
-                                   EditorAutomationInput::hasPendingEvents() == false && EditorAutomationInput::isLayoutStableAfter( _waitSerial );
+        const EditorDockLayout*                 pDockLayout   = editor::findSubsystem<EditorDockLayout>();
+        const bool                              bScreenStable = AutomationEnvironmentSteps::isWindowResizeApplied() && pDockLayout != nullptr && pDockLayout->isApplyPending() == false &&
+                                                                EditorAutomationInput::hasPendingEvents() == false && EditorAutomationInput::isLayoutStableAfter( _waitSerial );
         const bool                              bSceneStable  = editor::getSubsystem<SceneSubsystem>().isTransitioning() == false;
         const bool                              bAssetsStable = CaptureReadiness::countPendingJobs( pActiveManager ) == 0;
         const AutomationWaitingCondition        pendingJob    = AutomationBlocker::findWaiting( AutomationBlockScope::Finish ); // 뒤에 끝날 일(저장 · 스크린샷 · 캡처 쓰기) — 모듈이 제 일을 등록한다

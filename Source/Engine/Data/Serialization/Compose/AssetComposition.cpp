@@ -7,7 +7,7 @@
 #include "Core/Base/Constants.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/Container/unordered_map.h"
-#include "Core/File/PathText.h"
+#include "Core/File/PathUtil.h"
 #include "Core/Hash/Hash.h"
 #include "Core/Log/Logger.h"
 #include "Core/String/StringUtil.h"
@@ -16,6 +16,7 @@
 #include "Engine/Data/Content/AssetIO.h"
 #include "Engine/Data/Content/AssetPaths.h"
 #include "Engine/Data/Serialization/Compose/AssetTags.h"
+#include "Engine/Data/Serialization/Reference/AssetDatabase.h"
 
 namespace sw
 {
@@ -65,6 +66,7 @@ namespace sw
         uint64                                        _revision{ 0 };         ///< 기록의 결과가 바뀔 때마다 는다
         uint64                                        _generation{ 0 };       ///< 태그 · 층 · 교체 표 변경 알림마다 는다(`AssetReadGeneration`)
         optional<uint32>                              _inheritanceMaxDepth{}; ///< 데이터 상속 깊이 상한 사본(`setInheritanceMaxDepth`)
+        shared_ptr<const AssetIdentityRules>          _pIdentityRules{};      ///< 저장이 쓰는 정체성 규칙(`setIdentityRules`). 비면 쓰지 않는다
     };
 
     namespace
@@ -124,10 +126,6 @@ namespace sw
         };
     } // namespace
 
-} // namespace sw
-
-namespace sw
-{
     AssetComposition::AssetComposition()
         : _pState{ sw::make_unique<State>() }
     {
@@ -192,9 +190,33 @@ namespace sw
         return state._inheritanceMaxDepth;
     }
 
+    void AssetComposition::setIdentityRules( const AssetIdentityRules& rules )
+    {
+        shared_ptr<const AssetIdentityRules> pRules = make_shared<AssetIdentityRules>( rules );
+        State&                               state  = *_pState;
+        ScopedLock<mutex>                    lock{ state._mutex };
+        state._pIdentityRules = std::move( pRules );
+    }
+
+    bool AssetComposition::writeAssetText( const AbsolutePath& absPath, string_view text ) const
+    {
+        shared_ptr<const AssetIdentityRules> pRules;
+        {
+            State&            state = *_pState;
+            ScopedLock<mutex> lock{ state._mutex };
+            pRules = state._pIdentityRules;
+        }
+        if ( pRules == nullptr )
+        {
+            SW_LOG_ERROR_ID( "AssetComposition.NoIdentityRules", "'%#' 를 저장하지 않습니다 - 에셋 정체성 규칙이 없습니다(소스 트리에서 뜬 엔진의 기동 뒤에만 저장한다)", absPath.str() );
+            return false;
+        }
+        return pRules->writeAssetText( absPath, text ); // 잠금 밖이다 - 디스크 쓰기와 에셋 색인을 지난다
+    }
+
     string AssetLayers::makeLayerAssetID( string_view root, string_view assetID )
     {
-        return PathText::joinPath( root, assetID );
+        return PathUtil::joinPath( root, assetID );
     }
 
     AssetReadGeneration AssetComposition::beginRead() const

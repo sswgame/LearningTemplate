@@ -42,10 +42,7 @@ namespace sw
         /** @brief @p status 가 질의의 후보인가입니다(지역은 보지 않는다). */
         static bool isCandidate( const ServerStatus& status, const ServerSelectionQuery& query, UnixMilliseconds now );
     };
-} // namespace sw
 
-namespace sw
-{
     struct CacheReply;
 
     class CacheStoreRouter;
@@ -82,7 +79,9 @@ namespace sw
         [[nodiscard]] bool pickServer( const ServerSelectionQuery& query, UnixMilliseconds now, ServerStatus& outStatus );
 
         const vector<ServerStatus>& getSnapshot() const { return _listSnapshot; }
-        const string&               getKind() const { return _kind; }
+        /** @brief 스냅숏을 새로 읽을 때마다 오르는 판입니다. 스냅숏 사이에는 부하가 늘기만 하므로, 서버를 고르지 못한 쪽은 판이 바뀐 뒤에만 다시 고르면 된다. */
+        uint32        getSnapshotRevision() const { return _snapshotRevision; }
+        const string& getKind() const { return _kind; }
 
     private:
         void startRefresh( UnixMilliseconds now );
@@ -97,10 +96,11 @@ namespace sw
         unordered_map<uint64, int32> _mapServerToReserved; ///< 이번 읽기에서 본 서버마다의 예약 좌석 수
         string                       _kind;
         CacheStoreRouter*            _pRouter;
-        Subscription                 _replyOwner; ///< 라우터 답의 주인 몫(`openReplyOwner`). 놓으면 기다리던 답이 지워진다
+        Subscription                 _replyOwner; ///< 라우터 답의 주인 몫(`createReplySubscription`). 놓으면 기다리던 답이 지워진다
         Duration                     _refreshPeriod;
         Duration                     _seatReservationTTL;
         UnixMilliseconds             _lastRefreshStart;
+        uint32                       _snapshotRevision;
         PROPERTY( Transient )
         DevCounter _refreshCount;
         PROPERTY( Transient )

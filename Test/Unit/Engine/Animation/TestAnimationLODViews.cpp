@@ -29,7 +29,7 @@ namespace
         uint32            _significancePeriod{ 1 };
         bool              _bShadowCaster{ false };
 
-        bool findAnimationLODBounds( float3& outCenter, float32& outRadius ) const override
+        bool tryGetAnimationLODBounds( float3& outCenter, float32& outRadius ) const override
         {
             outCenter = _center;
             outRadius = 1.0f;
@@ -124,7 +124,7 @@ SW_TEST_CASE( AnimationLODViewsTest, PointLightShadowKeepsOffscreenCasterVisible
     SW_REQUIRE_TRUE( pLamp != nullptr );
     pLamp->setLocalPosition( float3{ 0.0f, 0.0f, -40.0f } );
     pLamp->setRadius( 60.0f );
-    pLamp->setCastShadow( true );
+    pLamp->setCastShadows( true );
 
     AnimationSubsystem& animation = manager.getSubsystem<AnimationSubsystem>();
     CountingLODClient   caster;
@@ -136,11 +136,11 @@ SW_TEST_CASE( AnimationLODViewsTest, PointLightShadowKeepsOffscreenCasterVisible
     animation.update( GameSeconds{ 1.0f / 60.0f } );
     SW_EXPECT_TRUE( caster._lastState._bVisible == SW_TRUE );
 
-    pLamp->setCastShadow( false );
+    pLamp->setCastShadows( false );
     animation.update( GameSeconds{ 1.0f / 60.0f } );
     SW_EXPECT_TRUE( caster._lastState._bVisible == SW_FALSE );
 
-    pLamp->setCastShadow( true );
+    pLamp->setCastShadows( true );
     pLamp->setRadius( 5.0f );
     animation.update( GameSeconds{ 1.0f / 60.0f } );
     SW_EXPECT_TRUE( caster._lastState._bVisible == SW_FALSE );
@@ -157,7 +157,7 @@ SW_TEST_CASE( AnimationLODViewsTest, LocalShadowWidensWithDistance )
     SW_REQUIRE_TRUE( pLamp != nullptr );
     pLamp->setLocalPosition( float3{ 0.0f, 0.0f, -18.0f } );
     pLamp->setRadius( 9.0f );
-    pLamp->setCastShadow( true );
+    pLamp->setCastShadows( true );
 
     AnimationSubsystem& animation = manager.getSubsystem<AnimationSubsystem>();
     CountingLODClient   caster;
@@ -178,7 +178,7 @@ SW_TEST_CASE( AnimationLODViewsTest, SpotLightShadowNeedsCasterInsideCone )
     SW_REQUIRE_TRUE( pSpot != nullptr );
     pSpot->setLocalPosition( float3{ 0.0f, 0.0f, -40.0f } );
     pSpot->setRadius( 60.0f );
-    pSpot->setCastShadow( true );
+    pSpot->setCastShadows( true );
     pSpot->setLocalLightDirection( float3{ 0.0f, 0.0f, 1.0f } );
 
     AnimationSubsystem& animation = manager.getSubsystem<AnimationSubsystem>();

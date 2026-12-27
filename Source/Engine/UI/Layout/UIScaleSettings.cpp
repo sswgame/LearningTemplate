@@ -7,7 +7,7 @@
 #include "Core/Math/MathUtil.h"
 
 #include "Engine/Data/Content/AssetID.h"
-#include "Engine/Data/Content/AssetTypeRegistrar.h"
+#include "Engine/Data/Content/AssetTypeAutoRegister.h"
 #include "Engine/Data/Content/AssetTypeRegistry.h"
 #include "Engine/Data/Serialization/XML/ReflectedXMLFile.h"
 #include "Engine/UI/WidgetTree/WidgetGeometry.h"
@@ -23,16 +23,13 @@ namespace sw
 {
     namespace
     {
-        struct UIScaleInternal
+        struct UIScaleSettingsInternal
         {
             /** @brief 안전 영역 비율의 상한입니다(각 변 10 %이며, 언리얼 r.DebugSafeZone 과 같은 범위입니다). */
             static constexpr float32 kMaxSafeZoneRatio = 0.1f;
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     bool UIScaleSettings::loadFromAsset( const AssetID& assetID )
     {
         const string_view assetPath = assetID.view();
@@ -83,7 +80,7 @@ namespace sw
                 }
                 else
                 {
-                    constexpr float32 kTiny = 1.0e-6f; // 0 크기 창에서 로그가 무한대가 되지 않게 한다
+                    constexpr float32 kTiny = MathUtil::kEpsilon; // 0 크기 창에서 로그가 무한대가 되지 않게 한다
                     scale                   = MathUtil::exp( ( 1.0f - match ) * MathUtil::log( MathUtil::max( widthScale, kTiny ) ) + match * MathUtil::log( MathUtil::max( heightScale, kTiny ) ) );
                 }
                 break;
@@ -109,8 +106,8 @@ namespace sw
             return nullopt;
         const float32 widthDp = viewport._physicalSize._x / viewport._contentScale; // `makeViewport` 가 0 이하를 1 로 바꿔 둔 값이다
         AssetTagSet   tags;
-        tags.add( widthDp < _compactMaxWidth ? "screen.compact" : "screen.regular" );
-        tags.add( viewport._size._y > viewport._size._x ? "orientation.portrait" : "orientation.landscape" );
+        tags.add( AssetTags::kScreenAxis, widthDp < _compactMaxWidth ? AssetTags::kCompactScreen : AssetTags::kRegularScreen );
+        tags.add( AssetTags::kOrientationAxis, viewport._size._y > viewport._size._x ? AssetTags::kPortraitOrientation : AssetTags::kLandscapeOrientation );
         return tags;
     }
 
@@ -122,7 +119,7 @@ namespace sw
         if ( settings._bApplyContentScale )
             scale *= validContentScale;
 
-        const float32 ratio = MathUtil::clamp( safeZoneRatio, 0.0f, UIScaleInternal::kMaxSafeZoneRatio );
+        const float32 ratio = MathUtil::clamp( safeZoneRatio, 0.0f, UIScaleSettingsInternal::kMaxSafeZoneRatio );
         UIViewport    viewport{};
         viewport._physicalSize    = physicalSize;
         viewport._uiScale         = scale;
@@ -138,5 +135,5 @@ namespace sw
     }
 
     /** @brief UI 배율 설정 데이터 파일 종류입니다(스키마 테스트와 카탈로그 편집기가 이 줄로 파일을 읽는다). */
-    SW_ASSET_TYPE( UIScale, AssetTypeDef::makeDataFile( "uiscale", AssetPathRule{ {}, {}, "ui_scale.xml" }, AssetTypeLoader::of<UIScaleSettings>() ) );
+    SW_ASSET_TYPE( UIScale, AssetTypeDesc::makeDataFile( "uiscale", AssetPathRule{ {}, {}, "ui_scale.xml" }, AssetTypeLoader::of<UIScaleSettings>() ) );
 } // namespace sw

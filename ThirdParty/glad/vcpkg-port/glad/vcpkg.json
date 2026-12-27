@@ -1,0 +1,23 @@
+{
+  "name": "glad",
+  "version": "2.0.8",
+  "description": "OpenGL 4.6 core 로더(glad 2). 기준선 포트는 glad 0.1.36 이라 overlay 로 올린다.",
+  "homepage": "https://github.com/Dav1dde/glad",
+  "license": "MIT",
+  "dependencies": [
+    "egl-registry",
+    {
+      "name": "vcpkg-cmake",
+      "host": true
+    },
+    {
+      "name": "vcpkg-cmake-config",
+      "host": true
+    }
+  ],
+  "features": {
+    "gl-api-46": {
+      "description": "OpenGL 4.6 core 로더(확장 없음)."
+    }
+  }
+}

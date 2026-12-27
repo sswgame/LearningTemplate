@@ -27,11 +27,7 @@ namespace sw
 
     bool FogOfWar::updateRepaintTimer( GameSeconds frameTime, Duration interval )
     {
-        _repaintTimer.update( frameTime );
-        if ( _repaintTimer.isActive() )
-            return false;
-        _repaintTimer.start( interval );
-        return true;
+        return _repaintTimer.updateRepeat( frameTime, interval, true );
     }
 
     void FogOfWar::beginRepaint()
@@ -82,10 +78,10 @@ namespace sw
             io.value( listCell );
             if ( io.isWriting() )
                 return;
-            io.check( listCell.size() == static_cast<size_t>( _topology.getCellCount() ) );
+            io.validate( listCell.size() == static_cast<size_t>( _topology.getCellCount() ) );
             for ( const uint8 visibility : listCell )
             {
-                io.check( visibility <= static_cast<uint8>( FogVisibility::Visible ) );
+                io.validate( visibility <= static_cast<uint8>( FogVisibility::Visible ) );
             }
         } );
         io.value( _repaintTimer );

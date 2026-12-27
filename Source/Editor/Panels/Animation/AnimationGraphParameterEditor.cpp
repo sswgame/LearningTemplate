@@ -50,14 +50,14 @@ namespace sw::editor
         {
             fixed_string<constant::buffer::kMax32> label;
             formatTruncated( label, "Add %#", getEnumName( kind ) );
-            const EditorButtonDesc addDesc{ EditorButtonShape::SmallText, label.c_str() };
+            const EditorButtonDesc addDesc{ EditorButtonKind::SmallText, label.c_str() };
             const bool             bAdd = kind != AnimationParameterKind::Float ? EditorWidgets::drawInlineButton( addDesc ) : EditorWidgets::drawButton( addDesc ); // 첫 단추는 새 줄에서 시작한다
             if ( bAdd )
             {
                 AnimationGraphEditModel::addParameter( inoutGraph, recorder, kind );
                 bEdited = true;
             }
-            EditorAutomationMarks::recordFormat( "animationGraph.parameter.add.%#", getEnumName( kind ) );
+            EditorAutomationTags::recordFormat( "animationGraph.parameter.add.%#", getEnumName( kind ) );
         }
         if ( inoutGraph._listParameter.empty() )
         {
@@ -67,21 +67,21 @@ namespace sw::editor
 
         hashed_string removeName{};
         AnimationGraphEditModel::collectParameterUseCounts( inoutGraph, _useCount );
-        if ( const EditorTableScope table = EditorWidgets::beginHeaderTable( "##parameters",
-                                                                             {
-                                                                                 EditorTableColumn::stretch( "Name", AnimationGraphParameterEditorInternal::kNameColumnWeight ),
-                                                                                 {    "Kind", ImGuiTableColumnFlags_WidthFixed},
-                                                                                 EditorTableColumn::stretch( "Default", AnimationGraphParameterEditorInternal::kDefaultColumnWeight ),
-                                                                                 {    "Uses", ImGuiTableColumnFlags_WidthFixed},
-                                                                                 {"##remove", ImGuiTableColumnFlags_WidthFixed},
+        if ( const ScopedEditorTable table = EditorWidgets::beginHeaderTable( "##parameters",
+                                                                              {
+                                                                                  EditorTableColumn::stretch( "Name", AnimationGraphParameterEditorInternal::kNameColumnWeight ),
+                                                                                  {    "Kind", ImGuiTableColumnFlags_WidthFixed},
+                                                                                  EditorTableColumn::stretch( "Default", AnimationGraphParameterEditorInternal::kDefaultColumnWeight ),
+                                                                                  {    "Uses", ImGuiTableColumnFlags_WidthFixed},
+                                                                                  {"##remove", ImGuiTableColumnFlags_WidthFixed},
         },
-                                                                             ImGuiTableFlags_SizingStretchProp ) )
+                                                                              ImGuiTableFlags_SizingStretchProp ) )
         {
             for ( size_t index = 0; index < inoutGraph._listParameter.size(); ++index )
             {
                 // 사본으로 읽는다 — 이름 바꾸기 · 종류 바꾸기가 이 칸을 고친다.
                 const AnimationParameterEntry entry = inoutGraph._listParameter[index];
-                const EditorIDScope           idScope( static_cast<int32>( index ) );
+                const ScopedEditorID          idScope( static_cast<int32>( index ) );
                 ImGui::TableNextRow();
 
                 // 이름: 치는 동안은 버퍼에 두고 칸을 떠날 때 한 번 바꾼다(쓰는 칸도 함께 따라간다).
@@ -92,10 +92,10 @@ namespace sw::editor
                     AnimationGraphEditModel::renameParameter( inoutGraph, recorder, entry._name, hashed_string( newName.c_str() ) );
                     bEdited = true;
                 }
-                EditorAutomationMarks::recordFormat( "animationGraph.parameter.%#.name", static_cast<uint64>( index ) );
+                EditorAutomationTags::recordFormat( "animationGraph.parameter.%#.name", static_cast<uint64>( index ) );
 
                 ImGui::TableNextColumn();
-                if ( const EditorMenuScope combo = EditorWidgets::beginCombo( "##kind", getEnumName( entry._kind ) ) )
+                if ( const ScopedEditorMenu combo = EditorWidgets::beginCombo( "##kind", getEnumName( entry._kind ) ) )
                 {
                     for ( const AnimationParameterKind kind : AnimationGraphParameterEditorInternal::kArrKind )
                     {
@@ -104,10 +104,10 @@ namespace sw::editor
                             AnimationGraphEditModel::setParameterKind( inoutGraph, recorder, entry._name, kind );
                             bEdited = true;
                         }
-                        EditorAutomationMarks::recordFormat( "animationGraph.parameter.%#.kind.%#", static_cast<uint64>( index ), getEnumName( kind ) );
+                        EditorAutomationTags::recordFormat( "animationGraph.parameter.%#.kind.%#", static_cast<uint64>( index ), getEnumName( kind ) );
                     }
                 }
-                EditorAutomationMarks::recordFormat( "animationGraph.parameter.%#.kind", static_cast<uint64>( index ) );
+                EditorAutomationTags::recordFormat( "animationGraph.parameter.%#.kind", static_cast<uint64>( index ) );
 
                 // 기본값: 실수는 끄는 동안 칸에 바로 쓰고 놓을 때 한 번 알린다(전이 비교값 칸과 같은 꼴). 트리거는 늘 꺼진 채 시작한다.
                 ImGui::TableNextColumn();
@@ -125,7 +125,7 @@ namespace sw::editor
                 else if ( entry._kind == AnimationParameterKind::Bool )
                 {
                     bool bOn = entry._value != AnimationGraphParameterEditorInternal::kBoolOff;
-                    if ( EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, "##default", &bOn } ) )
+                    if ( EditorWidgets::drawToggle( { EditorToggleKind::Checkbox, "##default", &bOn } ) )
                     {
                         AnimationGraphEditModel::setParameterDefault( inoutGraph, recorder, entry._name, bOn ? AnimationGraphParameterEditorInternal::kBoolOn : AnimationGraphParameterEditorInternal::kBoolOff );
                         bEdited = true;
@@ -136,7 +136,7 @@ namespace sw::editor
                     ImGui::AlignTextToFramePadding();
                     ImGui::TextDisabled( "off" );
                 }
-                EditorAutomationMarks::recordFormat( "animationGraph.parameter.%#.default", static_cast<uint64>( index ) );
+                EditorAutomationTags::recordFormat( "animationGraph.parameter.%#.default", static_cast<uint64>( index ) );
 
                 // 쓰임 수는 오른쪽 정렬한 숫자다. 쓰는 칸이 있는 파라미터는 지우지 못한다.
                 ImGui::TableNextColumn();
@@ -155,12 +155,12 @@ namespace sw::editor
                 fixed_string<constant::buffer::kMax128> disabledReason;
                 if ( useCount > 0 ) // 쓰는 칸이 있을 때만 이유 글을 짓는다
                     formatstring( disabledReason, "Used by %# field(s). Pick another parameter there before removing this one.", useCount );
-                EditorButtonDesc removeDesc{ EditorButtonShape::SmallText, "x" };
+                EditorButtonDesc removeDesc{ EditorButtonKind::SmallText, "x" };
                 removeDesc._pTooltip        = "Remove this parameter";
                 removeDesc._pDisabledReason = useCount > 0 ? disabledReason.c_str() : nullptr;
                 if ( EditorWidgets::drawButton( removeDesc ) )
                     removeName = entry._name;
-                EditorAutomationMarks::recordFormat( "animationGraph.parameter.%#.remove", static_cast<uint64>( index ) );
+                EditorAutomationTags::recordFormat( "animationGraph.parameter.%#.remove", static_cast<uint64>( index ) );
             }
         }
         if ( removeName.empty() == false )
@@ -184,8 +184,8 @@ namespace sw::editor
 
         bool bChanged = false;
         EditorWidth::fill().applyToNextItem();
-        const EditorMenuScope combo = EditorWidgets::beginCombo( pID, preview.c_str() );
-        EditorAutomationMarks::record( pMark );
+        const ScopedEditorMenu combo = EditorWidgets::beginCombo( pID, preview.c_str() );
+        EditorAutomationTags::record( pMark );
         if ( combo.isOpen() == false )
             return false;
         if ( bAllowNone )
@@ -195,7 +195,7 @@ namespace sw::editor
                 inoutName = hashed_string{};
                 bChanged  = true;
             }
-            EditorAutomationMarks::recordFormat( "%#.none", pMark );
+            EditorAutomationTags::recordFormat( "%#.none", pMark );
         }
         bool bAnyListed = false;
         for ( const AnimationParameterEntry& entry : graph._listParameter )
@@ -208,7 +208,7 @@ namespace sw::editor
                 inoutName = entry._name;
                 bChanged  = true;
             }
-            EditorAutomationMarks::recordFormat( "%#.%#", pMark, entry._name.c_str() );
+            EditorAutomationTags::recordFormat( "%#.%#", pMark, entry._name.c_str() );
         }
         if ( bAnyListed == false )
         {

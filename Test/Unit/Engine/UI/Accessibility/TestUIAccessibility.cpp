@@ -3,9 +3,11 @@
 #include "Engine/UI/Accessibility/IUIAccessibilityBridge.h"
 #include "Engine/UI/Accessibility/UIAccessibilitySnapshot.h"
 #include "Engine/UI/Accessibility/UIAccessibilitySubsystem.h"
+#include "Engine/UI/Layout/BoxPanel.h"
 #include "Engine/UI/Layout/CanvasPanel.h"
 #include "Engine/UI/Screen/UIScreen.h"
 #include "Engine/UI/Widgets/SliderWidget.h"
+#include "Engine/UI/Widgets/TextWidget.h"
 
 #include "Framework/ScopedAssertCapture.h"
 #include "Framework/TestCaseRegistration.h"
@@ -27,7 +29,36 @@ namespace
         desc._bModal = bModal;
         return make_unique<UIScreen>( desc, make_unique<CanvasPanel>() );
     }
+
+    /** @brief 아이콘 글꼴의 글자(U+E003) 하나입니다. */
+    constexpr const utf8* kIconText = "\xEE\x80\x83";
+
+    unique_ptr<TextWidget> makeAccessibilityText( const utf8* pText )
+    {
+        unique_ptr<TextWidget> text = make_unique<TextWidget>();
+        text->setText( pText );
+        return text;
+    }
 } // namespace
+
+/** @brief [UIAccessibilityTest] 아이콘 글자는 이름에서 빠지고 옆 글만 읽는다. 적어 둔 이름은 읽는다(결함: 아이콘 단추마다 이름을 두 번 적지 않으면 아이콘 글자를 읽었다) */
+SW_TEST_CASE( UIAccessibilityTest, IconGlyphsAreLeftOutOfTheLabel )
+{
+    BoxPanel box;
+    (void)box.addChild( makeAccessibilityText( kIconText ) );
+    (void)box.addChild( makeAccessibilityText( "Close" ) );
+    SW_EXPECT_EQUAL( string( "Close" ), UIAccessibilitySnapshot::collectLabel( box ) );
+
+    const unique_ptr<TextWidget> icon = makeAccessibilityText( kIconText );
+    AccessibleInfo               info{};
+    icon->describeAccessible( info );
+    SW_EXPECT_TRUE( info._role == AccessibleRole::None );
+    icon->setAccessibleName( "Dismiss" );
+    AccessibleInfo named{};
+    icon->describeAccessible( named );
+    SW_EXPECT_TRUE( named._role == AccessibleRole::Text );
+    SW_EXPECT_EQUAL( string( "Dismiss" ), named._name );
+}
 
 /**
  * @brief [UIAccessibilityTest] 포커스를 놓으면 옛 위젯의 잃음 하나만 알리고, 옮기면 옛 위젯 잃음 → 새 위젯 얻음 순이며, 그대로면 알림이 없다
@@ -39,13 +70,13 @@ SW_TEST_CASE( UIAccessibilityTest, FocusLossIsReportedAsLostOnTheOldWidget )
     const WidgetID          newWidget = WidgetID::make();
     UIAccessibleFocusChange arrChange[2]{};
 
-    const uint32 clearedCount = UIAccessibleFocus::listChanges( UIAccessibleFocus{ 1, oldWidget }, UIAccessibleFocus{}, arrChange );
+    const uint32 clearedCount = UIAccessibleFocus::computeChanges( UIAccessibleFocus{ 1, oldWidget }, UIAccessibleFocus{}, arrChange );
     SW_REQUIRE_EQUAL( 1u, clearedCount );
     SW_EXPECT_TRUE( arrChange[0]._widget == oldWidget );
     SW_EXPECT_EQUAL( 1u, arrChange[0]._screen );
     SW_EXPECT_FALSE( arrChange[0]._bGained );
 
-    const uint32 movedCount = UIAccessibleFocus::listChanges( UIAccessibleFocus{ 1, oldWidget }, UIAccessibleFocus{ 2, newWidget }, arrChange );
+    const uint32 movedCount = UIAccessibleFocus::computeChanges( UIAccessibleFocus{ 1, oldWidget }, UIAccessibleFocus{ 2, newWidget }, arrChange );
     SW_REQUIRE_EQUAL( 2u, movedCount );
     SW_EXPECT_TRUE( arrChange[0]._widget == oldWidget );
     SW_EXPECT_FALSE( arrChange[0]._bGained );
@@ -53,7 +84,7 @@ SW_TEST_CASE( UIAccessibilityTest, FocusLossIsReportedAsLostOnTheOldWidget )
     SW_EXPECT_EQUAL( 2u, arrChange[1]._screen );
     SW_EXPECT_TRUE( arrChange[1]._bGained );
 
-    SW_EXPECT_EQUAL( 0u, UIAccessibleFocus::listChanges( UIAccessibleFocus{ 2, newWidget }, UIAccessibleFocus{ 2, newWidget }, arrChange ) );
+    SW_EXPECT_EQUAL( 0u, UIAccessibleFocus::computeChanges( UIAccessibleFocus{ 2, newWidget }, UIAccessibleFocus{ 2, newWidget }, arrChange ) );
 }
 
 /** @brief [UIAccessibilityTest] 숫자가 아닌 값은 슬라이더 값이 되지 않는다(결함: 스크린 리더가 보낸 NaN 이 범위 제한을 지나 설정 값이 됐다) */

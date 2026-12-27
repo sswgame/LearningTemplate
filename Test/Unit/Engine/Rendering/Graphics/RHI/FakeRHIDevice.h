@@ -28,6 +28,7 @@
 #include "Engine/Rendering/Graphics/RHI/RHIUploadPhase.h"
 #include "Engine/Rendering/Graphics/RHI/Transfer/RHITransferSerials.h"
 
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 #include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 #include <algorithm>
@@ -39,9 +40,9 @@ namespace sw
     struct RHIDeviceTestAccess
     {
         /** @brief 장치의 버퍼 쓰임 기록입니다(테스트가 판정을 직접 본다). */
-        static RHIUploadLog<RHIBufferHandle>& getBufferUploadLog( IRHIDevice& device ) { return test::reflectedField<RHIUploadLog<RHIBufferHandle>>( device.getContractValidator(), "_bufferUploads" ); }
+        static RHIUploadLog<RHIBufferHandle>& getBufferUploadLog( IRHIDevice& device ) { return test::ReflectedFieldRead::edit<RHIUploadLog<RHIBufferHandle>>( device.getContractValidator(), "_bufferUploads" ); }
         /** @brief 장치의 텍스처 쓰임 기록입니다. */
-        static RHIUploadLog<RHITextureHandle>& getTextureUploadLog( IRHIDevice& device ) { return test::reflectedField<RHIUploadLog<RHITextureHandle>>( device.getContractValidator(), "_textureUploads" ); }
+        static RHIUploadLog<RHITextureHandle>& getTextureUploadLog( IRHIDevice& device ) { return test::ReflectedFieldRead::edit<RHIUploadLog<RHITextureHandle>>( device.getContractValidator(), "_textureUploads" ); }
         /** @brief 백엔드 훅 `createBufferNative` 를 직접 부릅니다(보호 구역이다 — 공용 입구의 검사 없이 백엔드 몸통만 본다). */
         static RHIBufferHandle createBufferNative( IRHIDevice& device, const RHIBufferDesc& desc ) { return test::ReflectedMethod<RHIBufferHandle( const RHIBufferDesc& )>::call( device, "createBufferNative", desc ); }
         /** @brief 백엔드 훅 `createTextureNative` 를 직접 부릅니다. */
@@ -49,10 +50,10 @@ namespace sw
         /** @brief 아직 부르지 않은 프레임 완료 통지를 받은 순서로 꺼냅니다 — 테스트가 GPU 의 답을 하나씩 흉내 냅니다. */
         static vector<RHIFrameCompletionDelegate> takeFrameCompletions( IRHIDevice& device )
         {
-            RHIReleaseQueue&                   releaseQueue = test::reflectedField<RHIReleaseQueue>( device, "_releaseQueue" );
+            RHIReleaseQueue&                   releaseQueue = test::ReflectedFieldRead::edit<RHIReleaseQueue>( device, "_releaseQueue" );
             vector<RHIFrameCompletionDelegate> listCompletion;
-            ScopedLock<SpinLock>               lock{ test::reflectedField<SpinLock>( releaseQueue, "_spinLock" ) };
-            test::reflectedField<RetireList<RHIFrameCompletionDelegate>>( releaseQueue, "_listCompletionEntry" ).extractAll( listCompletion );
+            ScopedLock<SpinLock>               lock{ test::ReflectedFieldRead::edit<SpinLock>( releaseQueue, "_spinLock" ) };
+            test::ReflectedFieldRead::edit<RetireList<RHIFrameCompletionDelegate>>( releaseQueue, "_listCompletionEntry" ).takeAll( listCompletion );
             return listCompletion;
         }
     };
@@ -65,14 +66,14 @@ namespace sw
         {
             test::ReflectedMethod<void( RHIBufferSRVIndex, uint32 )>::call( commands, "bindComputeConstantBuffer", constantBufferIndex, slot );
         }
-        static void bindComputeShaderResource( IRHIPassCommandList& commands, RHIBufferSRVIndex index, uint32 slot ) { test::ReflectedMethod<void( RHIBufferSRVIndex, uint32 )>::call( commands, "bindComputeShaderResource", index, slot ); }
+        static void bindComputeStructuredBuffer( IRHIPassCommandList& commands, RHIBufferSRVIndex index, uint32 slot ) { test::ReflectedMethod<void( RHIBufferSRVIndex, uint32 )>::call( commands, "bindComputeStructuredBuffer", index, slot ); }
     };
 
     /** @brief 테스트가 렌더러의 준비 단계 대신 업로드 구간을 여는 창구입니다(`RHIUploadPhaseKey` 를 낸다). */
-    struct RHIUploadPhaseTestAccess : private KeyIssuer<RHIUploadPhaseKey>
+    struct RHIUploadPhaseTestAccess : private PassKeyAccess<RHIUploadPhaseKey>
     {
         /** @brief @p device 의 업로드 구간을 엽니다. 돌려받은 값이 사는 동안 열려 있다(옮기지 못하므로 받는 자리에서 바로 만든다). */
-        static RHIUploadPhase open( IRHIDevice& device ) { return RHIUploadPhase{ device, issueKey() }; }
+        static RHIUploadPhase open( IRHIDevice& device ) { return RHIUploadPhase{ device, makeKey() }; }
     };
 } // namespace sw
 
@@ -136,7 +137,6 @@ namespace sw::test
         void                dispatchThreads( uint32, uint32, uint32 ) override {}
         void                setComputeRootConstants( uint32, const void*, uint32 ) override {}
         void                setGraphicsRootConstants( uint32, const void*, uint32 ) override {}
-        void                bindGraphicsUAV( RHIUnorderedAccessIndex, uint32 ) override {}
         RHIShaderTextureRef bindTextureParameter( RHITextureParameter, RHITextureSRVIndex srv ) override { return RHIShaderTextureRef{ srv.getValue() }; }
         RHIShaderTextureRef bindComputeTextureParameter( RHITextureParameter, RHITextureSRVIndex srv ) override { return RHIShaderTextureRef{ srv.getValue() }; }
         RHIShaderTextureRef bindComputeRWTexture( ComputeRWTextureSlot, RHIUnorderedAccessIndex uav ) override { return RHIShaderTextureRef{ static_cast<uint32>( uav ) }; }
@@ -144,9 +144,9 @@ namespace sw::test
         void                updateConstantBuffer( RHIBufferHandle, const void*, uint32 ) override {}
         void                updateConstantBufferSlice( const RHIBufferSlice&, const void*, uint32 ) override {}
         void                bindStructuredBuffer( RHIBufferSRVIndex, uint32 ) override {}
-        void                prepareTextureForShaderRead( RHITextureHandle ) override {}
-        void                prepareTextureForRenderTarget( RHITextureHandle ) override {}
-        void                prepareTextureForUnorderedAccess( RHITextureHandle ) override {}
+        void                transitionTextureToShaderRead( RHITextureHandle ) override {}
+        void                transitionTextureToRenderTarget( RHITextureHandle ) override {}
+        void                transitionTextureToUnorderedAccess( RHITextureHandle ) override {}
         void                beginTextureAlias( RHITextureHandle ) override {}
         void                transitionTextures( const RHITextureTransition* pTransition, uint32 count ) override { _listTextureTransition.insert( _listTextureTransition.end(), pTransition, pTransition + count ); }
         void                blitTexture( RHITextureHandle, RHITextureHandle ) override {}
@@ -180,12 +180,9 @@ namespace sw::test
     private: // 기반에서도 private 이다(`ComputeShaderBindings` 만 부른다)
         void bindComputeUAV( RHIUnorderedAccessIndex, uint32 ) override {}
         void bindComputeConstantBuffer( RHIBufferSRVIndex, uint32 ) override {}
-        void bindComputeShaderResource( RHIBufferSRVIndex, uint32 ) override {}
+        void bindComputeStructuredBuffer( RHIBufferSRVIndex, uint32 ) override {}
     };
-} // namespace sw::test
 
-namespace sw::test
-{
     /**
      * @brief 병렬 기록을 지원한다고 답하고, 만든 커맨드 리스트 · 제출 순서 · 종료 단계만 적는 디바이스입니다.
      * @details `_maxCreatable` 개를 만든 뒤로는 `createCommandList` 가 nullptr 를 준다 — 디바이스가 죽거나 메모리가 바닥난 것처럼.
@@ -246,9 +243,10 @@ namespace sw::test
         uint32                         _failedStructuredCreateCount{ 0 };                /**< `_failStructuredElementCount` 로 거절한 만들기 수 */
         vector<uint8>                  _lastIndexContent;                                /**< 마지막으로 백엔드에 닿은 인덱스 버퍼의 첫 내용(크기 그대로) */
         uint32                         _readbackReadCount{ 0 };                          /**< `readReadbackBuffer` 호출 수 */
-        uint8                          _bReadbackReadable : 1;                           /**< `readReadbackBuffer` 가 돌려줄 값(내용은 건드리지 않는다) */
-        uint8                          _bFailTextureUAV   : 1;                           /**< 텍스처 UAV 등록이 실패한다 */
-        uint8                          _bFailBufferUAV    : 1;                           /**< 버퍼 UAV 등록이 실패한다 */
+        uint8                          _bReadbackReadable  : 1;                          /**< `readReadbackBuffer` 가 돌려줄 값(내용은 건드리지 않는다) */
+        uint8                          _bFailTextureUAV    : 1;                          /**< 텍스처 UAV 등록이 실패한다 */
+        uint8                          _bFailBufferUAV     : 1;                          /**< 버퍼 UAV 등록이 실패한다 */
+        uint8                          _bFailPipelineState : 1;                          /**< PSO 생성이 실패한다(셰이더는 컴파일됐는데 드라이버가 거절한 것처럼 — 0 핸들을 낸다) */
         RHIBufferSRVIndex              _bufferSRV{ kInvalidDescriptorIndex };            /**< `registerBindlessBufferSRV` 가 낼 번호(무효면 새 번호) */
         vector<RHIPipelineStateHandle> _listDestroyedPipelineState;                      /**< `destroyPipelineStateNative` 로 받은 PSO(받은 순서) */
         /** @brief 가짜 PSO 하나가 기억하는 서술입니다. 렌더러가 고른 PSO 의 대상 포맷을 테스트가 본다. */
@@ -284,12 +282,15 @@ namespace sw::test
         uint32                   _textureUploadCount{ 0 };                          /**< 백엔드에 닿은 텍스처 쓰기 전송(전체 · 구간) 수 */
         uint32                   _textureReadbackCount{ 0 };                        /**< 백엔드에 닿은 텍스처 되읽기 수 */
         RHISubmitResult          _textureUploadResult{ RHISubmitResult::Rejected }; /**< 백엔드 텍스처 전송이 돌려줄 결과(받기 · `Busy` 테스트가 바꾼다) */
+        RHISubmitResult          _textureReadbackResult{ RHISubmitResult::Rejected }; /**< 백엔드 텍스처 되읽기가 돌려줄 결과 */
+        AsyncLoadState           _transferState{ AsyncLoadState::Failed };          /**< `pollTransfer` 가 답할 상태. `Ready` 면 되읽은 바이트도 가져갈 수 있다 */
 
         FakeRHIDevice()
             : IRHIDevice{ 1 } // 레지스트리를 거치지 않는 가짜의 세대
             , _bReadbackReadable{ SW_TRUE }
             , _bFailTextureUAV{ SW_FALSE }
             , _bFailBufferUAV{ SW_FALSE }
+            , _bFailPipelineState{ SW_FALSE }
         {
         }
 
@@ -332,7 +333,7 @@ namespace sw::test
 
         bool supportsTextureFormat( RHIFormat format ) const override
         {
-            return std::find( _listUnsupportedFormat.begin(), _listUnsupportedFormat.end(), format ) == _listUnsupportedFormat.end();
+            return VectorUtil::contains( _listUnsupportedFormat, format ) == false;
         }
 
         unique_ptr<IRHICommandList> createCommandList() override
@@ -368,7 +369,7 @@ namespace sw::test
         bool isBindlessIndexLive( RHIBindlessIndexSpace space, RHIDescriptorIndex index ) const override
         {
             const vector<RHIDescriptorIndex>& listLive = ( space == RHIBindlessIndexSpace::Texture ) ? _listLiveTextureIndex : _listLiveBufferIndex;
-            return std::find( listLive.begin(), listLive.end(), index ) != listLive.end();
+            return VectorUtil::contains( listLive, index );
         }
 #endif
 
@@ -450,21 +451,19 @@ namespace sw::test
         /** @brief 산 상수 버퍼 @p buffer 의 CPU 메모리입니다. 이 장치가 만든 상수 버퍼가 아니거나 놓았으면 nullptr 입니다. */
         const FakeConstantBuffer* findConstantBuffer( RHIBufferHandle buffer ) const
         {
-            const auto it = std::find_if( _listLiveConstantBuffer.begin(), _listLiveConstantBuffer.end(), [buffer]( const FakeConstantBuffer& constant )
+            return VectorUtil::findIf( _listLiveConstantBuffer, [buffer]( const FakeConstantBuffer& constant )
             { return constant._handle == buffer; } );
-            return it != _listLiveConstantBuffer.end() ? &*it : nullptr;
         }
         /** @brief 산 PSO @p pso 의 서술입니다. 이 장치가 만들지 않았거나 파괴했으면 nullptr 입니다. */
         const FakePipelineState* findPipelineState( RHIPipelineStateHandle pso ) const
         {
-            const auto it = std::find_if( _listLivePipelineState.begin(), _listLivePipelineState.end(), [pso]( const FakePipelineState& state )
+            return VectorUtil::findIf( _listLivePipelineState, [pso]( const FakePipelineState& state )
             { return state._handle == pso; } );
-            return it != _listLivePipelineState.end() ? &*it : nullptr;
         }
 
         // 기반에서 공개인 전송 훅
-        AsyncLoadState pollTransfer( RHITransferTicket ) override { return AsyncLoadState::Failed; }
-        bool           takeTextureReadback( RHITransferTicket, vector<uint8>& ) override { return false; }
+        AsyncLoadState pollTransfer( RHITransferTicket ) override { return _transferState; }
+        bool           takeTextureReadback( RHITransferTicket, vector<uint8>& ) override { return _transferState == AsyncLoadState::Ready; }
         void           discardTextureReadback( RHITransferTicket ) override {}
 
     protected: // 나머지 백엔드 훅은 기반처럼 보호 구역이다 — 테스트가 직접 부를 때는 `RHIDeviceTestAccess` 를 쓴다.
@@ -537,17 +536,21 @@ namespace sw::test
         {
             ++_textureUploadCount;
             if ( _textureUploadResult == RHISubmitResult::Accepted )
-                return RHITransferSubmit::accepted( _textureUploadCount, 1 );
+                return RHITransferSubmit::makeAccepted( _textureUploadCount, 1 );
             return RHITransferSubmit::fromUnaccepted( _textureUploadResult );
         }
         RHITransferSubmit submitTextureReadbackNative( const RHICheckedTextureReadback& ) override
         {
             ++_textureReadbackCount;
-            return RHITransferSubmit::rejected();
+            if ( _textureReadbackResult == RHISubmitResult::Accepted )
+                return RHITransferSubmit::makeAccepted( _textureReadbackCount, 1 );
+            return RHITransferSubmit::fromUnaccepted( _textureReadbackResult );
         }
 
         RHIPipelineStateHandle createPipelineStateNative( const RHIPipelineStateDesc& desc, const RHICompiledGraphicsStages& ) override
         {
+            if ( _bFailPipelineState != SW_FALSE )
+                return RHIPipelineStateHandle{};
             FakePipelineState& state = _listLivePipelineState.emplace_back();
             state._handle            = RHIPipelineStateHandle{ _nextPipelineState++ };
             state._numRenderTargets  = desc._numRenderTargets;
@@ -557,6 +560,8 @@ namespace sw::test
         }
         RHIPipelineStateHandle createComputePipelineStateNative( const RHICompiledShaderStage&, string_view ) override
         {
+            if ( _bFailPipelineState != SW_FALSE )
+                return RHIPipelineStateHandle{};
             FakePipelineState& state = _listLivePipelineState.emplace_back();
             state._handle            = RHIPipelineStateHandle{ _nextPipelineState++ };
             state._bCompute          = SW_TRUE;
@@ -566,12 +571,12 @@ namespace sw::test
         void writeConstantBufferSliceNative( const RHICheckedBufferWrite& write ) override
         {
             ++_constantSliceWriteCount;
-            const auto it = std::find_if( _listLiveConstantBuffer.begin(), _listLiveConstantBuffer.end(), [&write]( const FakeConstantBuffer& constant )
+            FakeConstantBuffer* const pConstant = VectorUtil::findIf( _listLiveConstantBuffer, [&write]( const FakeConstantBuffer& constant )
             { return constant._handle == write.getBuffer(); } );
-            if ( it == _listLiveConstantBuffer.end() )
+            if ( pConstant == nullptr )
                 return; // 테스트가 손으로 지은 핸들(종류만 적은 고정 번호)이다
             const uint8* const pSource = static_cast<const uint8*>( write.getData() );
-            std::copy( pSource, pSource + write.getSize(), it->_listByte.begin() + write.getOffset() );
+            std::copy( pSource, pSource + write.getSize(), pConstant->_listByte.begin() + write.getOffset() );
         }
         [[nodiscard]] bool readReadbackBufferNative( RHIBufferHandle, uint32, void* ) override
         {
@@ -590,7 +595,7 @@ namespace sw::test
         bool                   describeTextureNative( RHITextureHandle texture, RHITextureInfo& outInfo ) const override
         {
             outInfo = _textureInfo;
-            if ( std::find( _listDepthTexture.begin(), _listDepthTexture.end(), texture ) != _listDepthTexture.end() )
+            if ( VectorUtil::contains( _listDepthTexture, texture ) )
             {
                 outInfo._format        = constant::render::kDepthStencilFormat;
                 outInfo._bRenderTarget = SW_FALSE;
@@ -619,9 +624,8 @@ namespace sw::test
         [[nodiscard]] bool destroyBufferNative( RHIBufferHandle buffer, RHIReleasedResource& ) override
         {
             _listDestroyedBuffer.push_back( buffer );
-            _listLiveConstantBuffer.erase( std::remove_if( _listLiveConstantBuffer.begin(), _listLiveConstantBuffer.end(), [buffer]( const FakeConstantBuffer& constant )
-            { return constant._handle == buffer; } ),
-                                           _listLiveConstantBuffer.end() );
+            VectorUtil::removeIf( _listLiveConstantBuffer, [buffer]( const FakeConstantBuffer& constant )
+            { return constant._handle == buffer; } );
             return _uniqueLiveBuffer.erase( buffer ) != 0;
         }
         [[nodiscard]] bool destroyTextureNative( RHITextureHandle, RHIReleasedResource& outReleased ) override
@@ -640,16 +644,12 @@ namespace sw::test
         {
             _listDestroyedPipelineState.push_back( pso );
             // 손으로 지은 핸들(테스트의 고정 번호)도 받는다 — 산 목록에 있으면 뺀다.
-            _listLivePipelineState.erase( std::remove_if( _listLivePipelineState.begin(), _listLivePipelineState.end(), [pso]( const FakePipelineState& state )
-            { return state._handle == pso; } ),
-                                          _listLivePipelineState.end() );
+            VectorUtil::removeIf( _listLivePipelineState, [pso]( const FakePipelineState& state )
+            { return state._handle == pso; } );
             return true;
         }
     };
-} // namespace sw::test
 
-namespace sw::test
-{
     /**
      * @brief 기반 `IRHICommandContext` 의 렌더 패스 규칙을 그대로 쓰고 네이티브 동작은 세기만 하는 커맨드 컨텍스트입니다(패스 규칙 · 진단 테스트).
      * @details 진단은 넘겨받은 디바이스의 `getDrawDiagnostics` 로 나간다 — 실제 백엔드와 같은 길이다.

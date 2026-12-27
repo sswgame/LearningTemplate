@@ -1,0 +1,1367 @@
+msgid ""
+msgstr ""
+"Language: ja\n"
+"X-Localization-Project: engine\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"X-Message-Format: ICU\n"
+"X-Generator: SWEngine LocalizationTools\n"
+
+#. Context: TextWidget._text
+#: engine/ui/screens/replay_bar.ui.xml
+msgctxt "-1s"
+msgid "-1s"
+msgstr "-1秒"
+
+#: Source/Game/Framework/Kits/Genre/Action/ActionPlatformer/ActionRogueRun.cpp
+msgctxt "ActionPlatformer.ChoiceCursed"
+msgid "{name} (cursed for {rooms} rooms)"
+msgstr "{name}({rooms}部屋のあいだ呪い)"
+
+#: Source/Game/Framework/Kits/Genre/Action/ActionPlatformer/ActionRogueRun.cpp
+msgctxt "ActionPlatformer.ChoicePrice"
+msgid "{name} ({price} gold)"
+msgstr "{name}(金貨 {price})"
+
+#: Source/Game/Framework/Kits/Genre/Action/ActionPlatformer/Client/ActionPlatformerHUDViewModel.cpp
+msgctxt "ActionPlatformer.ChoiceSlot"
+msgid "{slot}. {choice}"
+msgstr "{slot}. {choice}"
+
+#: Source/Game/Framework/Kits/Genre/Action/ActionPlatformer/Client/ActionPlatformerHUDViewModel.cpp
+msgctxt "ActionPlatformer.FoodCount"
+msgid "{name} x{count}"
+msgstr "{name} x{count}"
+
+#. Context: TextWidget._text
+#: engine/ui/screens/key_rebind.ui.xml
+msgctxt "Already used by"
+msgid "Already used by"
+msgstr "使用中:"
+
+#. Context: SliderWidget._accessibleName
+#: engine/ui/screens/quantity.ui.xml
+msgctxt "Amount"
+msgid "Amount"
+msgstr "量"
+
+#. Context: TextWidget._text
+#: engine/ui/screens/confirm_unsaved.ui.xml
+#: engine/ui/screens/options.ui.xml
+msgctxt "Apply"
+msgid "Apply"
+msgstr "適用"
+
+#. Context: TextWidget._text
+#: engine/ui/screens/confirm_unsaved.ui.xml
+#: engine/ui/screens/key_rebind.ui.xml
+#: engine/ui/screens/quantity.ui.xml
+msgctxt "Cancel"
+msgid "Cancel"
+msgstr "キャンセル"
+
+#. Context: TextWidget._text
+#: engine/ui/screens/options.ui.xml
+#: engine/ui/screens/replay_bar.ui.xml
+msgctxt "Close"
+msgid "Close"
+msgstr "閉じる"
+
+#. Context: TextWidget._text
+#: engine/ui/screens/options.ui.xml
+msgctxt "Defaults"
+msgid "Defaults"
+msgstr "初期設定"
+
+#. Context: TextWidget._text
+#: engine/ui/screens/confirm_unsaved.ui.xml
+msgctxt "Discard"
+msgid "Discard"
+msgstr "破棄"
+
+#: Source/Engine/World/Physics/Collision/CollisionLayers.h
+msgctxt "Enum.CollisionResponse.Block"
+msgid "Block"
+msgstr "ブロック"
+
+#: Source/Engine/World/Physics/Collision/CollisionLayers.h
+msgctxt "Enum.CollisionResponse.Ignore"
+msgid "Ignore"
+msgstr "無視"
+
+#: Source/Engine/World/Physics/Collision/CollisionLayers.h
+msgctxt "Enum.CollisionResponse.Overlap"
+msgid "Overlap"
+msgstr "オーバーラップ"
+
+#: Source/Engine/Rendering/Renderer/Frame/PostProcess/FrameFog.h
+msgctxt "Enum.FogVolumeState.Active"
+msgid "Volumetric fog is on: the light-scattering volume is drawn in the main view."
+msgstr "ボリュメトリックフォグがオンです。メインビューに光散乱ボリュームを描画します。"
+
+#: Source/Engine/Rendering/Renderer/Frame/PostProcess/FrameFog.h
+msgctxt "Enum.FogVolumeState.BufferFailed"
+msgid "Volumetric fog is on but its froxel targets do not match the froxel grid, so plain fog is drawn. See the log."
+msgstr "ボリュメトリックフォグはオンですが、フロクセルターゲットがフロクセルグリッドと一致しないため、通常のフォグを描画します。ログを確認してください。"
+
+#: Source/Engine/Rendering/Renderer/Frame/PostProcess/FrameFog.h
+msgctxt "Enum.FogVolumeState.Disabled"
+msgid "Volumetric fog is off in the fog settings, so plain fog is drawn. Turn on Volumetric in the Fog component."
+msgstr "フォグ設定でボリュメトリックフォグがオフのため、通常のフォグを描画します。Fog コンポーネントで Volumetric をオンにしてください。"
+
+#: Source/Engine/Rendering/Renderer/Frame/PostProcess/FrameFog.h
+msgctxt "Enum.FogVolumeState.MissingPipeline"
+msgid "Volumetric fog is on but the render pipeline has no froxel pass or its shader is missing, so plain fog is drawn. Check the pipeline and the shader cook log."
+msgstr "ボリュメトリックフォグはオンですが、レンダーパイプラインにフロクセルパスがないか、そのシェーダーがないため、通常のフォグを描画します。パイプラインとシェーダーのクックログを確認してください。"
+
+#: Source/Engine/Rendering/Renderer/Frame/PostProcess/FrameFog.h
+msgctxt "Enum.FogVolumeState.NoDevice"
+msgid "The renderer has no device this frame, so nothing is drawn."
+msgstr "このフレームはレンダラーにデバイスがないため、何も描画しません。"
+
+#: Source/Engine/Rendering/Renderer/Frame/PostProcess/FrameFog.h
+msgctxt "Enum.FogVolumeState.NoFog"
+msgid "No fog in this scene. Add a Fog component to see volumetric fog."
+msgstr "このシーンにはフォグがありません。ボリュメトリックフォグを見るには Fog コンポーネントを追加してください。"
+
+#: Source/Engine/Rendering/Renderer/Frame/PostProcess/FrameFog.h
+msgctxt "Enum.FogVolumeState.Underwater"
+msgid "The camera is under water. Underwater fog has no volume."
+msgstr "カメラが水中にあります。水中フォグにはボリュームがありません。"
+
+#: Source/Engine/Platform/Input/Devices/GamepadDevice.h
+msgctxt "Enum.GamepadBatteryLevel.Empty"
+msgid "Empty"
+msgstr "空"
+
+#: Source/Engine/Platform/Input/Devices/GamepadDevice.h
+msgctxt "Enum.GamepadBatteryLevel.Full"
+msgid "Full (100%)"
+msgstr "満タン(100%)"
+
+#: Source/Engine/Platform/Input/Devices/GamepadDevice.h
+msgctxt "Enum.GamepadBatteryLevel.Low"
+msgid "Low"
+msgstr "低"
+
+#: Source/Engine/Platform/Input/Devices/GamepadDevice.h
+msgctxt "Enum.GamepadBatteryLevel.Medium"
+msgid "Medium"
+msgstr "中"
+
+#: Source/Engine/Platform/Input/IInputDevice.h
+msgctxt "Enum.InputGlyphStyle.GamepadPlayStation"
+msgid "PlayStation Gamepad"
+msgstr "PlayStation ゲームパッド"
+
+#: Source/Engine/Platform/Input/IInputDevice.h
+msgctxt "Enum.InputGlyphStyle.GamepadSwitch"
+msgid "Nintendo Switch Gamepad"
+msgstr "Nintendo Switch ゲームパッド"
+
+#: Source/Engine/Platform/Input/IInputDevice.h
+msgctxt "Enum.InputGlyphStyle.GamepadXbox"
+msgid "Xbox Gamepad"
+msgstr "Xbox ゲームパッド"
+
+#: Source/Engine/Platform/Input/IInputDevice.h
+msgctxt "Enum.InputGlyphStyle.KeyboardMouse"
+msgid "Keyboard & Mouse"
+msgstr "キーボードとマウス"
+
+#: Source/Engine/System/Module/ModuleCatalog.h
+msgctxt "Enum.ModuleKind.DevFeature"
+msgid "Dev features"
+msgstr "開発機能"
+
+#: Source/Engine/System/Module/ModuleCatalog.h
+msgctxt "Enum.ModuleKind.Editor"
+msgid "Editor"
+msgstr "エディター"
+
+#: Source/Engine/System/Module/ModuleCatalog.h
+msgctxt "Enum.ModuleKind.EditorExtension"
+msgid "Editor extensions"
+msgstr "エディター拡張"
+
+#: Source/Engine/System/Module/ModuleCatalog.h
+msgctxt "Enum.ModuleKind.Game"
+msgid "Game"
+msgstr "ゲーム"
+
+#: Source/Engine/System/Module/ModuleCatalog.h
+msgctxt "Enum.ModuleKind.GameFramework"
+msgid "GameFramework"
+msgstr "GameFramework"
+
+#: Source/Engine/System/Module/ModuleCatalog.h
+msgctxt "Enum.ModuleKind.Kit"
+msgid "Kits"
+msgstr "キット"
+
+#: Source/Engine/System/Module/ModuleCatalog.h
+msgctxt "Enum.ModuleKind.RHI"
+msgid "RHI backends"
+msgstr "RHI バックエンド"
+
+#: Source/Engine/Rendering/Graphics/View/RenderViewMode.h
+msgctxt "Enum.RenderViewMode.AmbientOcclusion"
+msgid "Ambient Occlusion"
+msgstr "アンビエントオクルージョン"
+
+#: Source/Engine/Rendering/Graphics/View/RenderViewMode.h
+msgctxt "Enum.RenderViewMode.BaseColor"
+msgid "Base Color"
+msgstr "ベースカラー"
+
+#: Source/Engine/Rendering/Graphics/View/RenderViewMode.h
+msgctxt "Enum.RenderViewMode.Depth"
+msgid "Depth"
+msgstr "深さ"
+
+#: Source/Engine/Rendering/Graphics/View/RenderViewMode.h
+msgctxt "Enum.RenderViewMode.ExposureFalseColor"
+msgid "Exposure False Color"
+msgstr "露出フォールスカラー"
+
+#: Source/Engine/Rendering/Graphics/View/RenderViewMode.h
+msgctxt "Enum.RenderViewMode.LODFadeCode"
+msgid "LOD Fade Code"
+msgstr "LOD フェードコード"
+
+#: Source/Engine/Rendering/Graphics/View/RenderViewMode.h
+msgctxt "Enum.RenderViewMode.LODLevel"
+msgid "LOD Level"
+msgstr "LOD レベル"
+
+#: Source/Engine/Rendering/Graphics/View/RenderViewMode.h
+msgctxt "Enum.RenderViewMode.LightComplexity"
+msgid "Light Complexity"
+msgstr "ライトの複雑さ"
+
+#: Source/Engine/Rendering/Graphics/View/RenderViewMode.h
+msgctxt "Enum.RenderViewMode.LightingOnly"
+msgid "Lighting Only"
+msgstr "ライティングのみ"
+
+#: Source/Engine/Rendering/Graphics/View/RenderViewMode.h
+msgctxt "Enum.RenderViewMode.Lit"
+msgid "Lit"
+msgstr "ライティング"
+
+#: Source/Engine/Rendering/Graphics/View/RenderViewMode.h
+msgctxt "Enum.RenderViewMode.MarkerSlots"
+msgid "Marker Slots"
+msgstr "マーカースロット"
+
+#: Source/Engine/Rendering/Graphics/View/RenderViewMode.h
+msgctxt "Enum.RenderViewMode.Metallic"
+msgid "Metallic"
+msgstr "メタリック"
+
+#: Source/Engine/Rendering/Graphics/View/RenderViewMode.h
+msgctxt "Enum.RenderViewMode.Mipmaps"
+msgid "Mipmaps"
+msgstr "ミップマップ"
+
+#: Source/Engine/Rendering/Graphics/View/RenderViewMode.h
+msgctxt "Enum.RenderViewMode.Normals"
+msgid "Normals"
+msgstr "法線"
+
+#: Source/Engine/Rendering/Graphics/View/RenderViewMode.h
+msgctxt "Enum.RenderViewMode.Overdraw"
+msgid "Overdraw"
+msgstr "オーバードロー"
+
+#: Source/Engine/Rendering/Graphics/View/RenderViewMode.h
+msgctxt "Enum.RenderViewMode.PreTonemapHDRColor"
+msgid "Pre-Tonemap HDR Color"
+msgstr "トーンマッピング前 HDR カラー"
+
+#: Source/Engine/Rendering/Graphics/View/RenderViewMode.h
+msgctxt "Enum.RenderViewMode.Roughness"
+msgid "Roughness"
+msgstr "ラフネス"
+
+#: Source/Engine/Rendering/Graphics/View/RenderViewMode.h
+msgctxt "Enum.RenderViewMode.ShadedWireframe"
+msgid "Shaded Wireframe"
+msgstr "シェーディング + ワイヤーフレーム"
+
+#: Source/Engine/Rendering/Graphics/View/RenderViewMode.h
+msgctxt "Enum.RenderViewMode.ShadingPath"
+msgid "Shading Path"
+msgstr "シェーディングパス"
+
+#: Source/Engine/Rendering/Graphics/View/RenderViewMode.h
+msgctxt "Enum.RenderViewMode.ShadowCascades"
+msgid "Shadow Cascades"
+msgstr "シャドウカスケード"
+
+#: Source/Engine/Rendering/Graphics/View/RenderViewMode.h
+msgctxt "Enum.RenderViewMode.Unlit"
+msgid "Unlit"
+msgstr "ライティングなし"
+
+#: Source/Engine/Rendering/Graphics/View/RenderViewMode.h
+msgctxt "Enum.RenderViewMode.Velocity"
+msgid "Velocity"
+msgstr "速度"
+
+#: Source/Engine/Rendering/Graphics/View/RenderViewMode.h
+msgctxt "Enum.RenderViewMode.Wireframe"
+msgid "Wireframe"
+msgstr "ワイヤーフレーム"
+
+#: Source/Engine/Gameplay/Sequencer/SequenceTimelineUtil.h
+msgctxt "Enum.SequenceCameraSignalKind.CinematicBegin"
+msgid "blend in"
+msgstr "ブレンドイン"
+
+#: Source/Engine/Gameplay/Sequencer/SequenceTimelineUtil.h
+msgctxt "Enum.SequenceCameraSignalKind.CinematicEnd"
+msgid "blend out"
+msgstr "ブレンドアウト"
+
+#: Source/Engine/Gameplay/Sequencer/SequenceTimelineUtil.h
+msgctxt "Enum.SequenceCameraSignalKind.CutBegin"
+msgid "cut"
+msgstr "カット"
+
+#: Source/Engine/Gameplay/Sequencer/SequenceTimelineUtil.h
+msgctxt "Enum.SequenceCameraSignalKind.CutPrewarm"
+msgid "standby view"
+msgstr "待機ビュー"
+
+#: Source/Engine/Gameplay/Sequencer/SequenceTimelineUtil.h
+msgctxt "Enum.SequenceCameraSignalKind.PlaybackEnd"
+msgid "playback end"
+msgstr "再生終了"
+
+#: Source/Engine/Gameplay/Sequencer/SequenceTimelineUtil.h
+msgctxt "Enum.SequenceCameraSignalKind.Shake"
+msgid "shake"
+msgstr "シェイク"
+
+#: Source/Engine/Gameplay/Sequencer/SequenceDiagnosticRegistry.h
+msgctxt "Enum.SequenceHistoryKind.CameraSignal"
+msgid "Camera"
+msgstr "カメラ"
+
+#: Source/Engine/Gameplay/Sequencer/SequenceDiagnosticRegistry.h
+msgctxt "Enum.SequenceHistoryKind.Event"
+msgid "Event"
+msgstr "イベント"
+
+#: Source/Engine/Gameplay/Sequencer/SequenceDiagnosticRegistry.h
+msgctxt "Enum.SequenceHistoryKind.Finished"
+msgid "Finished"
+msgstr "終了"
+
+#: Source/Engine/Gameplay/Sequencer/SequenceDiagnosticRegistry.h
+msgctxt "Enum.SequenceHistoryKind.Span"
+msgid "Span"
+msgstr "区間"
+
+#: Source/Engine/Gameplay/Sequencer/SequenceDiagnosticRegistry.h
+msgctxt "Enum.SequenceHistoryKind.Started"
+msgid "Started"
+msgstr "開始"
+
+#: Source/Engine/Gameplay/Sequencer/SequenceDiagnosticRegistry.h
+msgctxt "Enum.SequenceHistoryKind.Stopped"
+msgid "Stopped"
+msgstr "停止"
+
+#: Source/Engine/Gameplay/Sequencer/SequenceDiagnosticRegistry.h
+msgctxt "Enum.SequenceHistoryKind.UnboundBinding"
+msgid "Unbound"
+msgstr "未バインド"
+
+#: Source/Engine/Gameplay/Sequencer/SequenceAsset.h
+msgctxt "Enum.SequenceItemField.Clip"
+msgid "Clip"
+msgstr "クリップ"
+
+#: Source/Engine/Gameplay/Sequencer/SequenceAsset.h
+msgctxt "Enum.SequenceItemField.Clip.Tooltip"
+msgid "Animation clip blended over the bound object's animation during the span. Type an asset id or drop one from the Content Browser."
+msgstr "区間の間、バインドしたオブジェクトのアニメーションに重ねてブレンドするアニメーションクリップです。アセット ID を入力するか、コンテンツブラウザーからドロップしてください。"
+
+#: Source/Engine/Gameplay/Sequencer/SequenceAsset.h
+msgctxt "Enum.SequenceItemField.Prefab"
+msgid "Prefab"
+msgstr "プレハブ"
+
+#: Source/Engine/Gameplay/Sequencer/SequenceAsset.h
+msgctxt "Enum.SequenceItemField.Prefab.Tooltip"
+msgid "Prefab spawned for this span. Type its asset id or drop it from the content browser."
+msgstr "この区間にスポーンするプレハブです。アセット ID を入力するか、コンテンツブラウザーからドロップしてください。"
+
+#: Source/Engine/Gameplay/Sequencer/SequenceAsset.h
+msgctxt "Enum.SequenceItemField.Preset"
+msgid "Preset"
+msgstr "プリセット"
+
+#: Source/Engine/Gameplay/Sequencer/SequenceAsset.h
+msgctxt "Enum.SequenceItemField.Preset.Tooltip"
+msgid "Id of the appearance preset the target object wears."
+msgstr "対象オブジェクトが着る外見プリセットの ID です。"
+
+#: Source/Engine/Gameplay/Sequencer/SequenceAsset.h
+msgctxt "Enum.SequenceItemField.Sound"
+msgid "Sound"
+msgstr "サウンド"
+
+#: Source/Engine/Gameplay/Sequencer/SequenceAsset.h
+msgctxt "Enum.SequenceItemField.Sound.Tooltip"
+msgid "Audio event posted when the start frame is crossed and stopped when the span ends."
+msgstr "開始フレームを過ぎたときに送り、区間が終わると止めるオーディオイベントです。"
+
+#: Source/Engine/Gameplay/Sequencer/SequenceAsset.h
+msgctxt "Enum.SequenceItemField.Text"
+msgid "Text"
+msgstr "テキスト"
+
+#: Source/Engine/Gameplay/Sequencer/SequenceAsset.h
+msgctxt "Enum.SequenceItemField.Text.Tooltip"
+msgid "Localization key (Namespace.Key) of the subtitle line shown for the span."
+msgstr "区間の間に表示する字幕行のローカライズキー(Namespace.Key)です。"
+
+#: Source/Engine/Text/Localization/LocalizedText.cpp
+msgctxt "Enum.Unknown"
+msgid "unknown"
+msgstr "不明"
+
+#: Source/Game/Framework/Kits/Genre/Action/ExtractionRaid/Client/ExtractionRaidViewComponent.cpp
+msgctxt "ExtractionRaid.BasePrompt"
+msgid "Take - Store - Next slot. Leave the base to deploy"
+msgstr "取り出す · しまう · 次の枠 — 基地を出ると出撃"
+
+#: Source/Game/Framework/Kits/Genre/Action/ExtractionRaid/Client/ExtractionRaidViewComponent.cpp
+msgctxt "ExtractionRaid.Extracted"
+msgid "Extracted - the bag went to the stash"
+msgstr "脱出した — バッグは保管庫に入った"
+
+#: Source/Game/Framework/Kits/Genre/Action/ExtractionRaid/Client/ExtractionRaidViewComponent.cpp
+msgctxt "ExtractionRaid.Extracting"
+msgid "Extracting - hold on"
+msgstr "脱出中 — 持ちこたえろ"
+
+#: Source/Game/Framework/Kits/Genre/Action/ExtractionRaid/Client/ExtractionRaidViewComponent.cpp
+msgctxt "ExtractionRaid.Lost"
+msgid "You did not make it back - the bag is lost"
+msgstr "戻れなかった — バッグを失った"
+
+#: Source/Game/Framework/Kits/Genre/Action/ExtractionRaid/Client/ExtractionRaidViewComponent.cpp
+msgctxt "ExtractionRaid.Raid"
+msgid "Time {time}  Rounds {rounds}  Visible {visible}"
+msgstr "残り時間 {time}  弾 {rounds}  見える敵 {visible}"
+
+#: Source/Game/Framework/Kits/Genre/Action/ExtractionRaid/Client/ExtractionRaidViewComponent.cpp
+msgctxt "ExtractionRaid.Settled"
+msgid "Kept {kept}  Lost {lost}"
+msgstr "保管 {kept}個  喪失 {lost}個"
+
+#: Source/Game/Framework/Kits/Genre/Action/ExtractionRaid/Client/ExtractionRaidViewComponent.cpp
+msgctxt "ExtractionRaid.Stash"
+msgid "Stash {count}"
+msgstr "保管庫 {count}個"
+
+#: Source/Game/Framework/Kits/Genre/Action/ExtractionRaid/Client/ExtractionRaidViewComponent.cpp
+msgctxt "ExtractionRaid.StashSelected"
+msgid "Stash {count}  Selected {item} x{amount}"
+msgstr "保管庫 {count}個  選択 {item} x{amount}"
+
+#: Source/Game/Framework/Kits/Genre/Action/ExtractionRaid/Client/ExtractionRaidViewComponent.cpp
+msgctxt "ExtractionRaid.Status"
+msgid "HP {health}  Bleed {bleed}  Armor {armor}  Bag {bag}"
+msgstr "HP {health}  出血 {bleed}  防具 {armor}  バッグ {bag}"
+
+#. Context: TextWidget._text
+#: engine/ui/screens/replay_bar.ui.xml
+msgctxt "Free camera"
+msgid "Free camera"
+msgstr "フリーカメラ"
+
+#. Context: TextWidget._text
+#: engine/ui/screens/pause.ui.xml
+msgctxt "Game Rules"
+msgid "Game Rules"
+msgstr "ゲームルール"
+
+#. Context: TextWidget._text
+#: engine/ui/screens/confirm_countdown.ui.xml
+msgctxt "Keep"
+msgid "Keep"
+msgstr "維持"
+
+#. Context: TextWidget._text
+#: engine/ui/screens/confirm_countdown.ui.xml
+msgctxt "Keep these display settings?"
+msgid "Keep these display settings?"
+msgstr "この表示設定を維持しますか?"
+
+#. Context: TextWidget._text
+#: engine/ui/screens/pause.ui.xml
+msgctxt "Leave Minigame"
+msgid "Leave Minigame"
+msgstr "ミニゲームをやめる"
+
+#. Context: TextWidget._text
+#: engine/ui/screens/replay_bar.ui.xml
+msgctxt "Load"
+msgid "Load"
+msgstr "読み込み"
+
+#. Context: TextWidget._text
+#: engine/ui/screens/loading.ui.xml
+msgctxt "Loading"
+msgid "Loading"
+msgstr "読み込み中"
+
+#. Context: TextWidget._text
+#: engine/ui/screens/main_menu.ui.xml
+msgctxt "Main Menu"
+msgid "Main Menu"
+msgstr "メインメニュー"
+
+#: Source/Engine/UI/Widgets/TextInputWidget.cpp
+msgctxt "Notification.ClipboardWriteFailed"
+msgid "Could not copy to the clipboard."
+msgstr "クリップボードにコピーできませんでした。"
+
+#: Source/Engine/UI/Menu/OptionsMenuScreen.cpp
+msgctxt "Notification.RestartRequired"
+msgid "Some changes take effect after a restart."
+msgstr "一部の変更は再起動後に反映されます。"
+
+#. Context: TextWidget._text
+#: engine/ui/screens/quantity.ui.xml
+msgctxt "OK"
+msgid "OK"
+msgstr "OK"
+
+#. Context: TextWidget._text
+#: engine/ui/screens/main_menu.ui.xml
+#: engine/ui/screens/options.ui.xml
+#: engine/ui/screens/pause.ui.xml
+msgctxt "Options"
+msgid "Options"
+msgstr "オプション"
+
+#. Context: TextWidget._text
+#: engine/ui/screens/replay_bar.ui.xml
+msgctxt "Pause"
+msgid "Pause"
+msgstr "一時停止"
+
+#. Context: TextWidget._text
+#: engine/ui/screens/pause.ui.xml
+msgctxt "Paused"
+msgid "Paused"
+msgstr "一時停止中"
+
+#. Context: TextWidget._text
+#: engine/ui/screens/key_rebind.ui.xml
+msgctxt "Press a key. Escape cancels; hold Escape for one second to bind it."
+msgid "Press a key. Escape cancels; hold Escape for one second to bind it."
+msgstr "キーを押してください。Esc でキャンセル、Esc を 1 秒押し続けると Esc を割り当てます。"
+
+#. Context: TextWidget._text
+#: engine/ui/screens/main_menu.ui.xml
+#: engine/ui/screens/pause.ui.xml
+msgctxt "Quit Game"
+msgid "Quit Game"
+msgstr "ゲームを終了"
+
+#. Context: TextInputWidget._hintText
+#: engine/ui/screens/replay_bar.ui.xml
+msgctxt "Replay file (.swreplay, absolute path)"
+msgid "Replay file (.swreplay, absolute path)"
+msgstr "リプレイファイル(.swreplay、絶対パス)"
+
+#. Context: TextWidget._text
+#: engine/ui/screens/pause.ui.xml
+msgctxt "Resume"
+msgid "Resume"
+msgstr "再開"
+
+#. Context: TextWidget._text
+#: engine/ui/screens/pause.ui.xml
+msgctxt "Return to Title"
+msgid "Return to Title"
+msgstr "タイトルに戻る"
+
+#. Context: TextWidget._text
+#: engine/ui/screens/confirm_countdown.ui.xml
+#: engine/ui/screens/options.ui.xml
+msgctxt "Revert"
+msgid "Revert"
+msgstr "元に戻す"
+
+#. Context: TextWidget._text
+#: engine/ui/screens/confirm_countdown.ui.xml
+msgctxt "Reverting in"
+msgid "Reverting in"
+msgstr "元に戻すまで"
+
+#. Context: TextWidget._text
+#: engine/ui/screens/options.ui.xml
+msgctxt "Some changes take effect after a restart."
+msgid "Some changes take effect after a restart."
+msgstr "一部の変更は再起動後に反映されます。"
+
+#. Context: TextWidget._text
+#: engine/ui/screens/main_menu.ui.xml
+msgctxt "Start Game"
+msgid "Start Game"
+msgstr "ゲーム開始"
+
+#. Context: TextWidget._text
+#: engine/ui/screens/key_rebind.ui.xml
+msgctxt "Swap"
+msgid "Swap"
+msgstr "入れ替え"
+
+#: Source/Engine/UI/Menu/MainMenuScreen.cpp
+msgctxt "UIMenu.Cancel"
+msgid "Cancel"
+msgstr "キャンセル"
+
+#: Source/Engine/UI/Menu/MainMenuScreen.cpp
+msgctxt "UIMenu.QuitAccept"
+msgid "Quit"
+msgstr "終了"
+
+#: Source/Engine/UI/Menu/MainMenuScreen.cpp
+msgctxt "UIMenu.QuitMessage"
+msgid "Quit the game?"
+msgstr "ゲームを終了しますか?"
+
+#: Source/Engine/UI/Menu/MainMenuScreen.cpp
+msgctxt "UIMenu.QuitTitle"
+msgid "Quit Game"
+msgstr "ゲームを終了"
+
+#: Source/Game/Framework/Kits/Feature/World/Voxel/Component/VoxelGameModeComponent.cpp
+msgctxt "Voxel.IslandSlot"
+msgid "Island save slot {slot} of {count}"
+msgstr "島のセーブ枠 {slot} / {count}"
+
+#. Context: TextWidget._text
+#: engine/ui/screens/confirm_unsaved.ui.xml
+msgctxt "You have changes that are not applied."
+msgid "You have changes that are not applied."
+msgstr "適用していない変更があります。"
+
+#. Context: TextWidget._text
+#: engine/ui/parts/hud/input_hint.ui.xml
+msgctxt "[action=UI.Accept] Select"
+msgid "[action=UI.Accept] Select"
+msgstr "[action=UI.Accept] 選択"
+
+#. Context: Options menu label
+#. Max length: 32
+#: engine/settings/engine.settings.xml
+msgctxt "settings.accessibility.colorVision"
+msgid "Color Vision Mode"
+msgstr "色覚モード"
+
+#. Context: Options menu label
+#. Max length: 32
+#: engine/settings/engine.settings.xml
+msgctxt "settings.accessibility.colorVision.deuteranopia"
+msgid "Deuteranopia"
+msgstr "2 型色覚 (緑)"
+
+#. Context: Options menu label
+#. Max length: 32
+#: engine/settings/engine.settings.xml
+msgctxt "settings.accessibility.colorVision.protanopia"
+msgid "Protanopia"
+msgstr "1 型色覚 (赤)"
+
+#. Context: Options menu label
+#. Max length: 32
+#: engine/settings/engine.settings.xml
+msgctxt "settings.accessibility.colorVision.tritanopia"
+msgid "Tritanopia"
+msgstr "3 型色覚 (青)"
+
+#. Context: Options menu label
+#. Max length: 32
+#: engine/settings/engine.settings.xml
+msgctxt "settings.accessibility.flashIntensity"
+msgid "Flash Intensity"
+msgstr "閃光の強さ"
+
+#. Context: Options menu label
+#. Max length: 32
+#: engine/settings/engine.settings.xml
+msgctxt "settings.accessibility.reduceMotion"
+msgid "Reduce Motion"
+msgstr "動きを減らす"
+
+#. Context: Options menu label
+#. Max length: 32
+#: engine/settings/engine.settings.xml
+msgctxt "settings.accessibility.subtitleBackground"
+msgid "Subtitle Background"
+msgstr "字幕の背景"
+
+#. Context: Options menu label
+#. Max length: 32
+#: engine/settings/engine.settings.xml
+msgctxt "settings.accessibility.subtitleSize"
+msgid "Subtitle Size"
+msgstr "字幕のサイズ"
+
+#. Context: Options menu label
+#. Max length: 32
+#: engine/settings/engine.settings.xml
+msgctxt "settings.accessibility.subtitles"
+msgid "Subtitles"
+msgstr "字幕"
+
+#. Context: Options menu label
+#. Max length: 32
+#: engine/settings/engine.settings.xml
+msgctxt "settings.accessibility.textSize"
+msgid "Text Size"
+msgstr "文字サイズ"
+
+#. Context: Options menu label
+#. Max length: 32
+#: engine/settings/engine.settings.xml
+msgctxt "settings.accessibility.uiScale"
+msgid "UI Scale"
+msgstr "UI の拡大率"
+
+#. Context: Options menu label
+#. Max length: 32
+#: engine/settings/engine.settings.xml
+msgctxt "settings.accessibility.uiTheme"
+msgid "UI Theme"
+msgstr "UI テーマ"
+
+#. Context: Options menu label
+#. Max length: 32
+#: engine/settings/engine.settings.xml
+msgctxt "settings.accessibility.uiTheme.default"
+msgid "Default"
+msgstr "標準"
+
+#. Context: Options menu label
+#. Max length: 32
+#: engine/settings/engine.settings.xml
+msgctxt "settings.accessibility.uiTheme.highcontrast"
+msgid "High Contrast"
+msgstr "ハイコントラスト"
+
+#. Context: Options menu label
+#. Max length: 32
+#: engine/settings/engine.settings.xml
+msgctxt "settings.audio.ambientVolume"
+msgid "Ambient Volume"
+msgstr "環境音の音量"
+
+#. Context: Options menu label
+#. Max length: 32
+#: engine/settings/engine.settings.xml
+msgctxt "settings.audio.masterVolume"
+msgid "Master Volume"
+msgstr "マスター音量"
+
+#. Context: Options menu label
+#. Max length: 32
+#: engine/settings/engine.settings.xml
+msgctxt "settings.audio.musicVolume"
+msgid "Music Volume"
+msgstr "音楽の音量"
+
+#. Context: Options menu label
+#. Max length: 32
+#: engine/settings/engine.settings.xml
+msgctxt "settings.audio.mute"
+msgid "Mute All"
+msgstr "すべてミュート"
+
+#. Context: Options menu label
+#. Max length: 32
+#: engine/settings/engine.settings.xml
+msgctxt "settings.audio.sfxVolume"
+msgid "Effects Volume"
+msgstr "効果音の音量"
+
+#. Context: Options menu label
+#. Max length: 32
+#: engine/settings/engine.settings.xml
+msgctxt "settings.audio.speakerMode"
+msgid "Speaker Setup"
+msgstr "スピーカー構成"
+
+#. Context: Options menu label
+#. Max length: 32
+#: engine/settings/engine.settings.xml
+msgctxt "settings.audio.speakerMode.auto"
+msgid "Automatic"
+msgstr "自動"
+
+#. Context: Options menu label
+#. Max length: 32
+#: engine/settings/engine.settings.xml
+msgctxt "settings.audio.speakerMode.headphones"
+msgid "Headphones (3D)"
+msgstr "ヘッドホン (3D)"
+
+#. Context: Options menu label
+#. Max length: 32
+#: engine/settings/engine.settings.xml
+msgctxt "settings.audio.speakerMode.stereo"
+msgid "Stereo"
+msgstr "ステレオ"
+
+#. Context: Options menu label
+#. Max length: 32
+#: engine/settings/engine.settings.xml
+msgctxt "settings.audio.speakerMode.surround51"
+msgid "5.1 Surround"
+msgstr "5.1 サラウンド"
+
+#. Context: Options menu label
+#. Max length: 32
+#: engine/settings/engine.settings.xml
+msgctxt "settings.audio.speakerMode.surround71"
+msgid "7.1 Surround"
+msgstr "7.1 サラウンド"
+
+#. Context: Options menu label
+#. Max length: 32
+#: engine/settings/engine.settings.xml
+msgctxt "settings.audio.uiVolume"
+msgid "Interface Volume"
+msgstr "インターフェースの音量"
+
+#. Context: Options menu label
+#. Max length: 32
+#: engine/settings/engine.settings.xml
+msgctxt "settings.audio.voiceVolume"
+msgid "Voice Volume"
+msgstr "ボイスの音量"
+
+#. Context: Options menu label
+#. Max length: 32
+#: engine/settings/engine.settings.xml
+msgctxt "settings.category.accessibility"
+msgid "Accessibility"
+msgstr "アクセシビリティ"
+
+#. Context: Options menu label
+#. Max length: 32
+#: engine/settings/engine.settings.xml
+msgctxt "settings.category.audio"
+msgid "Audio"
+msgstr "オーディオ"
+
+#. Context: Options menu label
+#. Max length: 32
+#: engine/settings/engine.settings.xml
+msgctxt "settings.category.controls"
+msgid "Controls"
+msgstr "操作"
+
+#. Context: Options menu label
+#. Max length: 32
+#: engine/settings/debug_hud.settings.xml
+msgctxt "settings.category.debug"
+msgid "Debug"
+msgstr "デバッグ"
+
+#. Context: Options menu label
+#. Max length: 32
+#: engine/settings/engine.settings.xml
+msgctxt "settings.category.display"
+msgid "Display"
+msgstr "ディスプレイ"
+
+#. Context: Options menu label
+#. Max length: 32
+#: engine/settings/engine.settings.xml
+msgctxt "settings.category.gameplay"
+msgid "Gameplay"
+msgstr "ゲームプレイ"
+
+#. Context: Options menu label
+#. Max length: 32
+#: engine/settings/engine.settings.xml
+msgctxt "settings.category.graphics"
+msgid "Graphics"
+msgstr "グラフィックス"
+
+#. Context: Options menu label
+#. Max length: 32
+#: engine/settings/engine.settings.xml
+msgctxt "settings.category.language"
+msgid "Language"
+msgstr "言語"
+
+#. Context: Options menu label
+#. Max length: 32
+#: engine/settings/engine.settings.xml
+msgctxt "settings.category.privacy"
+msgid "Privacy"
+msgstr "プライバシー"
+
+#. Context: Options menu label
+#. Max length: 32
+#: engine/settings/engine.settings.xml
+msgctxt "settings.common.off"
+msgid "Off"
+msgstr "オフ"
+
+#. Context: Options menu label
+#. Max length: 32
+#: engine/settings/engine.settings.xml
+msgctxt "settings.controls.aimMode"
+msgid "Aim"
+msgstr "エイム"
+
+#. Context: Options menu label
+#. Max length: 32
+#: engine/settings/engine.settings.xml
+msgctxt "settings.controls.crouchMode"
+msgid "Crouch"
+msgstr "しゃがみ"
+
+#. Context: Options menu label
+#. Max length: 32
+#: engine/settings/engine.settings.xml
+msgctxt "settings.controls.gamepadSensitivity"
+msgid "Gamepad Sensitivity"
+msgstr "ゲームパッド感度"
+
+#. Context: Options menu label
+#. Max length: 32
+#: engine/settings/engine.settings.xml
+msgctxt "settings.controls.gyroAim"
+msgid "Gyro Aiming"
+msgstr "ジャイロ照準"
+
+#. Context: Options menu choice
+#. Max length: 32
+#: engine/settings/engine.settings.xml
+msgctxt "settings.controls.gyroAim.aiming"
+msgid "While Aiming"
+msgstr "照準中のみ"
+
+#. Context: Options menu choice
+#. Max length: 32
+#: engine/settings/engine.settings.xml
+msgctxt "settings.controls.gyroAim.always"
+msgid "Always"
+msgstr "常に"
+
+#. Context: Options menu choice
+#. Max length: 32
+#: engine/settings/engine.settings.xml
+msgctxt "settings.controls.gyroAim.off"
+msgid "Off"
+msgstr "オフ"
+
+#. Context: Options menu label
+#. Max length: 32
+#: engine/settings/engine.settings.xml
+msgctxt "settings.controls.gyroSensitivity"
+msgid "Gyro Sensitivity"
+msgstr "ジャイロ感度"
+
+#. Context: Options menu label
+#. Max length: 32
+#: engine/settings/engine.settings.xml
+msgctxt "settings.controls.hold"
+msgid "Hold"
+msgstr "長押し"
+
+#. Context: Options menu label
+#. Max length: 32
+#: engine/settings/engine.settings.xml
+msgctxt "settings.controls.invertY"
+msgid "Invert Vertical Look"
+msgstr "上下の視点を反転"
+
+#. Context: Options menu label
+#. Max length: 32
+#: engine/settings/engine.settings.xml
+msgctxt "settings.controls.mouseSensitivity"
+msgid "Mouse Sensitivity"
+msgstr "マウス感度"
+
+#. Context: Options menu label
+#. Max length: 32
+#: engine/settings/engine.settings.xml
+msgctxt "settings.controls.pauseMenu"
+msgid "Pause Menu"
+msgstr "ポーズメニュー"
+
+#. Context: Options menu label
+#. Max length: 32
+#: engine/settings/engine.settings.xml
+msgctxt "settings.controls.sprintMode"
+msgid "Sprint"
+msgstr "ダッシュ"
+
+#. Context: Options menu label
+#. Max length: 32
+#: engine/settings/engine.settings.xml
+msgctxt "settings.controls.stickDeadzone"
+msgid "Stick Dead Zone"
+msgstr "スティックのデッドゾーン"
+
+#. Context: Options menu label
+#. Max length: 32
+#: engine/settings/engine.settings.xml
+msgctxt "settings.controls.toggle"
+msgid "Toggle"
+msgstr "切り替え"
+
+#. Context: Options menu label
+#. Max length: 32
+#: engine/settings/engine.settings.xml
+msgctxt "settings.display.hdr"
+msgid "HDR"
+msgstr "HDR"
+
+#. Context: Options menu label
+#. Max length: 32
+#: engine/settings/engine.settings.xml
+msgctxt "settings.display.hdr.hdr10"
+msgid "HDR10"
+msgstr "HDR10"
+
+#. Context: Options menu label
+#. Max length: 32
+#: engine/settings/engine.settings.xml
+msgctxt "settings.display.hdr.scrgb"
+msgid "scRGB"
+msgstr "scRGB"
+
+#. Context: Options menu label
+#. Max length: 32
+#: engine/settings/engine.settings.xml
+msgctxt "settings.display.hdrMaxLuminance"
+msgid "HDR Peak Brightness"
+msgstr "HDR 最大輝度"
+
+#. Context: Options menu label
+#. Max length: 32
+#: engine/settings/engine.settings.xml
+msgctxt "settings.display.hdrPaperWhite"
+msgid "HDR Paper White"
+msgstr "HDR ペーパーホワイト"
+
+#. Context: Options menu label
+#. Max length: 32
+#: engine/settings/engine.settings.xml
+msgctxt "settings.display.resolution"
+msgid "Resolution"
+msgstr "解像度"
+
+#. Context: Options menu label
+#. Max length: 32
+#: engine/settings/engine.settings.xml
+msgctxt "settings.display.vsync"
+msgid "Vertical Sync"
+msgstr "垂直同期"
+
+#. Context: Options menu label
+#. Max length: 32
+#: engine/settings/engine.settings.xml
+msgctxt "settings.display.windowMode"
+msgid "Window Mode"
+msgstr "ウィンドウモード"
+
+#. Context: Options menu label
+#. Max length: 32
+#: engine/settings/engine.settings.xml
+msgctxt "settings.display.windowMode.borderless"
+msgid "Borderless"
+msgstr "ボーダーレス"
+
+#. Context: Options menu label
+#. Max length: 32
+#: engine/settings/engine.settings.xml
+msgctxt "settings.display.windowMode.windowed"
+msgid "Windowed"
+msgstr "ウィンドウ"
+
+#. Context: Options menu label
+#. Max length: 32
+#: engine/settings/engine.settings.xml
+msgctxt "settings.gameplay.cameraPreset"
+msgid "Camera View"
+msgstr "カメラ視点"
+
+#. Context: Options menu label
+#. Max length: 32
+#: engine/settings/engine.settings.xml
+msgctxt "settings.gameplay.cameraShake"
+msgid "Camera Shake"
+msgstr "カメラの揺れ"
+
+#. Context: Options menu label
+#. Max length: 32
+#: engine/settings/engine.settings.xml
+msgctxt "settings.gameplay.fieldOfView"
+msgid "Field of View"
+msgstr "視野角"
+
+#. Context: Options menu label
+#. Max length: 32
+#: engine/settings/engine.settings.xml
+msgctxt "settings.gameplay.gore"
+msgid "Gore"
+msgstr "ゴア表現"
+
+#. Context: Options menu label
+#. Max length: 32
+#: engine/settings/engine.settings.xml
+msgctxt "settings.gameplay.headBob"
+msgid "Head Bob"
+msgstr "頭の揺れ"
+
+#. Context: Options menu label
+#. Max length: 32
+#: engine/settings/engine.settings.xml
+msgctxt "settings.gameplay.showTutorials"
+msgid "Show Tutorials"
+msgstr "チュートリアルを表示"
+
+#. Context: Options menu label
+#. Max length: 32
+#: engine/settings/engine.settings.xml
+msgctxt "settings.graphics.antiAliasing"
+msgid "Anti-Aliasing"
+msgstr "アンチエイリアス"
+
+#. Context: Options menu label
+#. Max length: 32
+#: engine/settings/engine.settings.xml
+msgctxt "settings.graphics.antiAliasing.fxaa"
+msgid "FXAA"
+msgstr "FXAA"
+
+#. Context: Options menu label
+#. Max length: 32
+#: engine/settings/engine.settings.xml
+msgctxt "settings.graphics.antiAliasing.taa"
+msgid "TAA"
+msgstr "TAA"
+
+#. Context: Options menu label
+#. Max length: 32
+#: engine/settings/engine.settings.xml
+msgctxt "settings.graphics.effectsQuality"
+msgid "Effects Quality"
+msgstr "エフェクト品質"
+
+#. Context: Options menu label
+#. Max length: 32
+#: engine/settings/engine.settings.xml
+msgctxt "settings.graphics.motionBlur"
+msgid "Motion Blur"
+msgstr "モーションブラー"
+
+#. Context: Options menu label
+#. Max length: 32
+#: engine/settings/engine.settings.xml
+msgctxt "settings.graphics.postQuality"
+msgid "Post-Processing Quality"
+msgstr "ポストプロセス品質"
+
+#. Context: Options menu label
+#. Max length: 32
+#: engine/settings/engine.settings.xml
+msgctxt "settings.graphics.quality"
+msgid "Graphics Quality"
+msgstr "グラフィック品質"
+
+#. Context: Options menu label
+#. Max length: 32
+#: engine/settings/engine.settings.xml
+msgctxt "settings.graphics.quality.custom"
+msgid "Custom"
+msgstr "カスタム"
+
+#. Context: Options menu label
+#. Max length: 32
+#: engine/settings/engine.settings.xml
+msgctxt "settings.graphics.quality.high"
+msgid "High"
+msgstr "高"
+
+#. Context: Options menu label
+#. Max length: 32
+#: engine/settings/engine.settings.xml
+msgctxt "settings.graphics.quality.low"
+msgid "Low"
+msgstr "低"
+
+#. Context: Options menu label
+#. Max length: 32
+#: engine/settings/engine.settings.xml
+msgctxt "settings.graphics.quality.medium"
+msgid "Medium"
+msgstr "中"
+
+#. Context: Options menu label
+#. Max length: 32
+#: engine/settings/engine.settings.xml
+msgctxt "settings.graphics.quality.ultra"
+msgid "Ultra"
+msgstr "最高"
+
+#. Context: Options menu label
+#. Max length: 32
+#: engine/settings/engine.settings.xml
+msgctxt "settings.graphics.renderQuality"
+msgid "Render Quality"
+msgstr "レンダリング品質"
+
+#. Context: Options menu label
+#. Max length: 32
+#: engine/settings/engine.settings.xml
+msgctxt "settings.graphics.renderScale"
+msgid "Render Scale"
+msgstr "レンダースケール"
+
+#. Context: Options menu label
+#. Max length: 32
+#: engine/settings/engine.settings.xml
+msgctxt "settings.graphics.shadowFilter"
+msgid "Shadow Filter"
+msgstr "影フィルター"
+
+#. Context: Options menu label
+#. Max length: 32
+#: engine/settings/engine.settings.xml
+msgctxt "settings.graphics.shadowFilter.pcf"
+msgid "Sharp"
+msgstr "くっきり"
+
+#. Context: Options menu label
+#. Max length: 32
+#: engine/settings/engine.settings.xml
+msgctxt "settings.graphics.shadowFilter.pcss"
+msgid "Soft"
+msgstr "ソフト"
+
+#. Context: Options menu label
+#. Max length: 32
+#: engine/settings/engine.settings.xml
+msgctxt "settings.graphics.shadowQuality"
+msgid "Shadow Quality"
+msgstr "影の品質"
+
+#. Context: Options menu label
+#. Max length: 32
+#: engine/settings/engine.settings.xml
+msgctxt "settings.graphics.textureQuality"
+msgid "Texture Quality"
+msgstr "テクスチャ品質"
+
+#. Context: Options menu label
+#. Max length: 32
+#: engine/settings/engine.settings.xml
+msgctxt "settings.graphics.upscaler"
+msgid "Upscaler"
+msgstr "アップスケーラー"
+
+#. Context: Options menu label
+#. Max length: 32
+#: engine/settings/engine.settings.xml
+msgctxt "settings.graphics.upscaler.spatial"
+msgid "Spatial"
+msgstr "空間"
+
+#. Context: Options menu label
+#. Max length: 32
+#: engine/settings/engine.settings.xml
+msgctxt "settings.graphics.viewDistance"
+msgid "View Distance"
+msgstr "描画距離"
+
+#. Context: Options menu label
+#. Max length: 32
+#: engine/settings/engine.settings.xml
+msgctxt "settings.language.text"
+msgid "Text Language"
+msgstr "テキストの言語"
+
+#. Context: Options menu label
+#. Max length: 32
+#: engine/settings/engine.settings.xml
+msgctxt "settings.privacy.crashReports"
+msgid "Crash Reports"
+msgstr "クラッシュレポート"
+
+#. Context: Options menu label
+#. Max length: 32
+#: engine/settings/engine.settings.xml
+msgctxt "settings.privacy.crashReports.ask"
+msgid "Ask Each Time"
+msgstr "毎回確認する"
+
+#. Context: Options menu description
+#: engine/settings/engine.settings.xml
+msgctxt "settings.privacy.crashReports.description"
+msgid "Keep crash reports on this computer, ask each time, or send them automatically."
+msgstr "クラッシュレポートをこのコンピューターにのみ保存するか、毎回確認するか、自動で送信します。"
+
+#. Context: Options menu label
+#. Max length: 32
+#: engine/settings/engine.settings.xml
+msgctxt "settings.privacy.crashReports.local"
+msgid "Keep Local"
+msgstr "ローカルに保存"
+
+#. Context: Options menu label
+#. Max length: 32
+#: engine/settings/engine.settings.xml
+msgctxt "settings.privacy.crashReports.send"
+msgid "Send Automatically"
+msgstr "自動で送信"
+
+#. Context: Options menu label
+#. Max length: 32
+#: engine/settings/engine.settings.xml
+msgctxt "settings.privacy.microphone"
+msgid "Microphone Input"
+msgstr "マイク入力"
+
+#. Context: Options menu description
+#: engine/settings/engine.settings.xml
+msgctxt "settings.privacy.microphone.description"
+msgid "Let the game use the microphone for breath input and voice chat. Voice chat is sent to other players and is never saved."
+msgstr "ゲームがマイクを息の入力とボイスチャットに使うことを許可します。ボイスチャットは他のプレイヤーに送信され、保存しません。"
+
+#. Context: Options menu label
+#. Max length: 32
+#: engine/settings/engine.settings.xml
+msgctxt "settings.privacy.telemetry"
+msgid "Share Usage Data"
+msgstr "使用状況データを共有"
+
+#. Context: Options menu description
+#: engine/settings/engine.settings.xml
+msgctxt "settings.privacy.telemetry.description"
+msgid "Send usage data to help improve the game."
+msgstr "ゲームの改善に役立てるため、利用データを送信します。"
+
+#. Context: TextWidget._text
+#: engine/ui/screens/replay_bar.ui.xml
+msgctxt "x1"
+msgid "x1"
+msgstr "x1"

@@ -180,6 +180,17 @@ SW_TEST_CASE( OverworldTileMoverTest, InteractWinsOverMoveAndIsConsumedOnce )
 }
 
 // 결함: 걸음 시간 0 이면 타이머가 서지 않아 `Walk` 에 영원히 갇혀 다시는 입력을 받지 못했다.
+SW_TEST_CASE( OverworldTileMoverTest, InteractLockExpiresWithTimeAlone )
+{
+    OverworldFixture rig;
+    ControlIntent    intent;
+    intent.setButton( OverworldFixture::kInteractButton, true );
+    intent.addTrigger( OverworldFixture::kInteractButton, 0.0f, 0.0f, ControlViewTick::makePresent() );
+    rig._mover.update( GameSeconds{ 0.0f }, intent, OverworldFixture::kInteractButton );
+    rig._mover.advanceTime( GameSeconds{ 1.0f } ); // 대화가 열려 있는 동안
+    SW_EXPECT_TRUE( rig._mover.getLocomotion().getState() == LocomotionState::Idle );
+}
+
 SW_TEST_CASE( OverworldTileMoverTest, ZeroStepTimeDoesNotLockTheWalker )
 {
     OverworldFixture        rig;
@@ -197,7 +208,7 @@ SW_TEST_CASE( OverworldTileMoverTest, WarpIsRequestedOnceAndWinsOverEncounter )
     TileWarp         warp{};
     warp._tileX       = 3;
     warp._tileY       = 2;
-    warp._targetMap   = "maps/next.xml";
+    warp._targetMap   = "maps/next.tilemap.xml";
     warp._targetTileX = 7;
     warp._targetTileY = 8;
     rig._map.setOrUpdateWarp( warp );
@@ -211,7 +222,7 @@ SW_TEST_CASE( OverworldTileMoverTest, WarpIsRequestedOnceAndWinsOverEncounter )
     int32  spawnX = 0;
     int32  spawnY = 0;
     SW_REQUIRE_TRUE( rig._mover.consumeWarpRequest( path, spawnX, spawnY ) );
-    SW_EXPECT_TRUE( path == "maps/next.xml" );
+    SW_EXPECT_TRUE( path == "maps/next.tilemap.xml" );
     SW_EXPECT_EQUAL( 7, spawnX );
     SW_EXPECT_EQUAL( 8, spawnY );
     SW_EXPECT_FALSE( rig._mover.consumeWarpRequest( path, spawnX, spawnY ) );
@@ -326,22 +337,22 @@ SW_TEST_CASE( OverworldTileMapTest, WarpsReplaceByTileAndRemoveKeepsTheIndex )
     TileWarp first{};
     first._tileX     = 0;
     first._tileY     = 0;
-    first._targetMap = "a";
+    first._targetMap = "maps/a.tilemap.xml";
     TileWarp second{};
     second._tileX     = 1;
     second._tileY     = 1;
-    second._targetMap = "b";
+    second._targetMap = "maps/b.tilemap.xml";
     map.setOrUpdateWarp( first );
     map.setOrUpdateWarp( second );
-    first._targetMap = "c";
+    first._targetMap = "maps/c.tilemap.xml";
     map.setOrUpdateWarp( first );
     SW_REQUIRE_NOT_NULL( map.findWarp( 0, 0 ) );
-    SW_EXPECT_TRUE( map.findWarp( 0, 0 )->_targetMap == "c" );
+    SW_EXPECT_TRUE( map.findWarp( 0, 0 )->_targetMap == "maps/c.tilemap.xml" );
 
     map.removeWarp( 0, 0 ); // 뒤 원소의 번호가 당겨져도 찾아야 한다
     SW_EXPECT_TRUE( map.findWarp( 0, 0 ) == nullptr );
     SW_REQUIRE_NOT_NULL( map.findWarp( 1, 1 ) );
-    SW_EXPECT_TRUE( map.findWarp( 1, 1 )->_targetMap == "b" );
+    SW_EXPECT_TRUE( map.findWarp( 1, 1 )->_targetMap == "maps/b.tilemap.xml" );
 }
 
 SW_TEST_CASE( OverworldTileMapTest, EdgePresetStampsOneEdge )
@@ -349,7 +360,7 @@ SW_TEST_CASE( OverworldTileMapTest, EdgePresetStampsOneEdge )
     TileMap map;
     map.resize( 3, 2 );
     map.setWalkable( 1, 0, false );
-    map.paintEdgeWarpPreset( 1, "east", 5, 6 ); // 동쪽
+    map.paintEdgeWarpPreset( 1, "maps/east.tilemap.xml", 5, 6 ); // 동쪽
     SW_EXPECT_TRUE( map.isWalkable( 2, 0 ) );
     SW_EXPECT_TRUE( map.isWalkable( 2, 1 ) );
     SW_EXPECT_FALSE( map.isWalkable( 1, 0 ) );
@@ -357,6 +368,10 @@ SW_TEST_CASE( OverworldTileMapTest, EdgePresetStampsOneEdge )
     SW_EXPECT_EQUAL( 5, map.findWarp( 2, 1 )->_targetTileX );
 
     map.paintEdgeWarpPreset( 0, "", 0, 0 ); // 대상이 없으면 칠하지 않는다
+    SW_EXPECT_TRUE( map.findWarp( 0, 0 ) == nullptr );
+
+    SW_EXPECT_LOG( "AssetRef.WrongType" );
+    map.paintEdgeWarpPreset( 0, "maps/north.scene.xml", 0, 0 ); // 타일맵이 아니다 — 같은 맵 워프로 바꿔 칠하지 않는다
     SW_EXPECT_TRUE( map.findWarp( 0, 0 ) == nullptr );
 }
 

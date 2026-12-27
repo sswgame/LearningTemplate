@@ -137,7 +137,7 @@ namespace sw
             _phase = Phase::Stabilizing;
             return;
         }
-        _loadFuture = manager.requestLoadFuture( _scenePath, SceneLoadKind::Tool );
+        _loadFuture = manager.loadSceneAsync( _scenePath, SceneLoadKind::Tool );
         if ( _loadFuture.isValid() == false )
         {
             SW_LOG_ERROR_ID( "SceneLoadLeakCheck.SceneLeakCheckCould", "Scene leak probe: could not request loading '%#' - stopping", _scenePath );

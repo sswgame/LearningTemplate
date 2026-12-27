@@ -9,7 +9,7 @@
  *          - 델리게이트 안에서 `submit`, `subscribe`, 구독의 해제를 해도 된다(지금 나눠 주는 목록은 복사본이다).
  *          - 같은 채널을 둘이 구독하면 프런트에는 한 번만 구독하고, 마지막 구독자가 나갈 때 해제한다.
  *          - `shutdown` 은 답을 기다리는 요청마다 `Unavailable` 답을 한 번 부른다. 맡기지 못한 요청(죽은 주인 몫)도 그 자리에서 `Unavailable` 로 끝낸다 — 완료는 언제나 정확히 한 번 불린다(주인 몫을 놓은 것은 제외).
- *          - 답을 받는 요청은 주인 몫(`openReplyOwner` 의 구독)과 함께 맡긴다. 주인이 그 구독을 놓으면 맡긴 요청의 완료가 모두 지워진다 —
+ *          - 답을 받는 요청은 주인 몫(`createReplySubscription` 의 구독)과 함께 맡긴다. 주인이 그 구독을 놓으면 맡긴 요청의 완료가 모두 지워진다 —
  *            주인이 라우터보다 먼저 내려가도 뒤의 `poll` 나 `shutdown` 이 사라진 객체를 부르지 않는다. 답을 보지 않는 쓰기는 주인 없이 맡긴다.
  *          `ICacheStore::pollReplies` 와 `pollMessages` 는 프런트 전체의 것을 꺼내므로, 서비스 둘이 직접 부르면 서로의 답을 가져간다.
  *          gRPC 와 Nakama 런타임처럼 런타임이 나눠 주는 구조다.
@@ -57,7 +57,7 @@ namespace sw
         void submit( const CacheRequest& request );
         /**
          * @brief 요청을 맡기고 답을 @p complete( const CacheReply& ) 로 받습니다. 기다리는 값은 완료가 값으로 잡습니다.
-         * @details @p owner 는 이 라우터의 `openReplyOwner` 가 준 살아 있는 구독이어야 합니다. 아니면 오류를 남기고 맡기지 않으며 그 자리에서 `Unavailable` 로 끝냅니다.
+         * @details @p owner 는 이 라우터의 `createReplySubscription` 가 준 살아 있는 구독이어야 합니다. 아니면 오류를 남기고 맡기지 않으며 그 자리에서 `Unavailable` 로 끝냅니다.
          */
         template <typename TComplete>
         void submit( const CacheRequest& request, const Subscription& owner, TComplete&& complete )
@@ -77,7 +77,7 @@ namespace sw
          * @brief 답을 받는 주인의 몫을 엽니다. 주인이 멤버로 들고, 놓으면(소멸 · `reset`) 그 몫으로 맡긴 기다리는 요청의 완료를 모두 지웁니다.
          * @details 요청 자체는 캐시에서 이미 실행됐을 수 있다 — 답만 버린다. 라우터가 먼저 내려가면(`shutdown`) 몫은 무효가 된다.
          */
-        [[nodiscard]] Subscription openReplyOwner() { return _subscriptions.issue( _subscriptionIDAllocator.allocate() ); }
+        [[nodiscard]] Subscription createReplySubscription() { return _subscriptions.issue( _subscriptionIDAllocator.allocate() ); }
         /**
          * @brief @p channel 을 구독하고 그 구독을 돌려줍니다. 구독이 사라지면 빠지고, 채널의 마지막 구독자면 앞의 구독도 닫습니다.
          * @details 초기화 전이거나 델리게이트가 비었으면 오류를 남기고 빈 구독을 돌려줍니다(예전에는 0 을 조용히 돌려줬다).

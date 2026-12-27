@@ -22,7 +22,7 @@ namespace sw
     {
         Failed = 0, ///< 틀린 손놀림이 허용보다 많다
         Good,       ///< 차례는 맞았고 때가 조금 어긋났다
-        Perfect     ///< 모두 맞고 모두 딱 맞는 때였다
+        Perfect,    ///< 모두 맞고 모두 딱 맞는 때였다
     };
 
     /**
@@ -58,10 +58,7 @@ namespace sw
         const hashed_string& findRecipe( HandCraftQuality quality ) const;
         float32              getRestore( HandCraftQuality quality ) const;
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 진행 중인 손 제작 하나입니다. 조각은 부르는 쪽이 도구 id 로 다시 찾아 넘깁니다(상태에는 정의 포인터를 두지 않는다). */
     REFLECT()
     class SW_GAME_API HandCraft

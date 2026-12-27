@@ -44,7 +44,7 @@ namespace sw
                 return length + static_cast<int32>( CharUtil::kMaxHexDigitCount );
             }
 
-            static constexpr auto kArrLevelLabel = makeKeyedEnumTable<LogLevel, const utf8*>( {
+            static constexpr auto kArrLevelLabel = EnumArray<LogLevel, const utf8*>::makeKeyed( {
                 {  LogLevel::Error,   "Error"},
                 {LogLevel::Warning, "Warning"},
                 {   LogLevel::Info,    "Info"},
@@ -52,10 +52,7 @@ namespace sw
             } );
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     int32 LogContext::formatTag( utf8* pOutBuffer, int32 capacity ) const
     {
         if ( pOutBuffer == nullptr || capacity <= 0 )
@@ -80,7 +77,7 @@ namespace sw
         return length;
     }
 
-    const LogContext& LogContext::getCurrent()
+    LogContext LogContext::getCurrent()
     {
         return t_logContext;
     }
@@ -110,18 +107,18 @@ namespace sw
         metadata._sequence  = s_logSequenceIDs.allocate();
         metadata._time      = WallClock::nowUnixMilliseconds();
         metadata._bHasClock = Logger::getClockNumber( metadata._clock, metadata._clockNumber );
-        metadata._context   = LogContext::getCurrent();
+        metadata._context   = t_logContext;
         metadata._threadID  = t_logThreadID;
         return metadata;
     }
 
-    LogEvent::LogEvent( LogLevel level, const utf8* pTag, const utf8* pMessage, SourceLocation location, const utf8* pID )
+    LogEvent::LogEvent( LogLevel level, const utf8* pTag, const utf8* pMessage, source_location location, const utf8* pID )
         : _metadata{ LogMetadata::captureNow() }
         , _pTag{ pTag }
         , _pMessage{ pMessage }
-        , _pFile{ location._pFile }
+        , _pFile{ location.file_name() }
         , _pID{ pID }
-        , _line{ location._line }
+        , _line{ static_cast<int32>( location.line() ) }
         , _level{ level }
     {
     }

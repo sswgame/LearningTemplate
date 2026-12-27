@@ -27,10 +27,7 @@ namespace sw
             return value._x < 0.0f || value._y < 0.0f || value._z < 0.0f || value._w < 0.0f;
         }
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     bool SpriteClipAsset::loadFromAsset( const AssetID& assetID )
     {
         // 빈 id 는 "클립 없음" 이다. 읽기 오류로 알리지 않는다.
@@ -42,7 +39,7 @@ namespace sw
         return ReflectedXMLFile::loadAsset( assetID, *this );
     }
 
-    bool SpriteClipAsset::loadFromDiskFile( const DiskPath& diskPath )
+    bool SpriteClipAsset::loadFromFile( const DiskPath& diskPath )
     {
         if ( diskPath.empty() )
         {
@@ -244,9 +241,6 @@ namespace sw
 
     bool SpriteClipAsset::sampleTransformKey( float32 clipTime, SpriteClipKey& outKey ) const
     {
-        if ( _listKey.empty() )
-            return false;
-
         // 앞 키 = 시각이 clipTime 이하인 것 중 가장 늦은 것, 뒤 키 = clipTime 보다 늦은 것 중 가장 이른 것. 순서가 없는 목록이라 한 번 훑는다.
         const SpriteClipKey* pBefore = nullptr;
         const SpriteClipKey* pAfter  = nullptr;
@@ -263,6 +257,8 @@ namespace sw
             }
         }
 
+        if ( pBefore == nullptr && pAfter == nullptr )
+            return false; // 키가 없다
         if ( pBefore == nullptr || pAfter == nullptr )
         {
             outKey = ( pBefore != nullptr ) ? *pBefore : *pAfter;
@@ -276,17 +272,14 @@ namespace sw
         outKey._angle       = Radians::fromRadians( MathUtil::lerp( pBefore->_angle.radians(), pAfter->_angle.radians(), alpha ) );
         return true;
     }
-} // namespace sw
 
-namespace sw
-{
     namespace
     {
-        struct SpriteClipCacheInternal
+        struct SpriteClipAssetInternal
         {
             [[nodiscard]] static bool load( const AssetID& assetID, SpriteClipAsset& outClip ) { return outClip.loadFromAsset( assetID ); }
         };
     } // namespace
 
-    SW_SHARED_ASSET_CACHE( SpriteClipAsset, SpriteClipAsset, SpriteClipAsset::kAssetType.withLoader( AssetTypeLoader::with<SpriteClipAsset, &SpriteClipCacheInternal::load>( MemoryTag::Animation ) ) );
+    SW_SHARED_ASSET_CACHE( SpriteClipAsset, SpriteClipAsset, SpriteClipAsset::kAssetType.withLoader( AssetTypeLoader::with<SpriteClipAsset, &SpriteClipAssetInternal::load>( MemoryTag::Animation ) ) );
 } // namespace sw

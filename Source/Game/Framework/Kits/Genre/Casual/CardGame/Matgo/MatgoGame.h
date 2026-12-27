@@ -32,7 +32,7 @@ namespace sw
         Gwang = 0, ///< 광
         Yeol,      ///< 열끗(동물)
         Tti,       ///< 띠
-        Pi         ///< 피(쌍피 포함)
+        Pi,        ///< 피(쌍피 포함)
     };
 
     /** @brief 띠 색(단)입니다. */
@@ -41,7 +41,7 @@ namespace sw
         None = 0, ///< 비띠이다. 단에 들지 않는다
         Hong,     ///< 홍단(1, 2, 3월)
         Cheong,   ///< 청단(6, 9, 10월)
-        Cho       ///< 초단(4, 5, 7월)
+        Cho,      ///< 초단(4, 5, 7월)
     };
 
     /** @brief 화투 한 장의 속성입니다. */
@@ -55,10 +55,7 @@ namespace sw
         uint8       _bRainGwang{ SW_FALSE };     ///< 비광이다(12월 광)
         uint8       _bSeptemberYeol{ SW_FALSE }; ///< 국진 열끗이다. 설정에 따라 쌍피로 센다
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 화투 덱입니다. 상태가 없습니다. */
     struct SW_KIT_API HwatuDeck
     {
@@ -74,10 +71,7 @@ namespace sw
         /** @brief 덱(`makeDeck`)의 카드인지 반환합니다. 번호, 종류, 월이 덱의 정의와 모두 같아야 합니다. */
         static bool isDeckCard( const Card& card );
     };
-} // namespace sw
 
-namespace sw
-{
     class Archive;
 
     /**
@@ -137,10 +131,7 @@ namespace sw
             return settings;
         }
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 먹은 패의 점수 내역입니다. */
     struct HwatuScore
     {
@@ -156,25 +147,23 @@ namespace sw
         int32 _ttiCount{ 0 };
         int32 _piCount{ 0 }; ///< 쌍피는 2장으로 센다
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 판의 단계입니다. */
     ENUM()
     enum class MatgoPhase : uint8
     {
         Play = 0,     ///< 차례인 사람이 패를 낸다
         GoStopChoice, ///< 차례인 사람이 고와 스톱 중 하나를 고른다
-        Finished      ///< 누가 스톱했거나 나가리가 되었다
+        Finished,     ///< 누가 스톱했거나 나가리가 되었다
     };
 
     /** @brief 행동의 종류입니다(`CardAction::_kind`). */
+    ENUM()
     enum class MatgoActionKind : uint8
     {
         Play = 0, ///< `_cardID` 는 낼 패이고, `_targetID` 는 같은 월 바닥 두 장 중 먹을 패이다(없으면 센 것을 먹는다)
         Go,
-        Stop
+        Stop,
     };
 
     /** @brief 판에서 일어난 일을 알리는 이벤트입니다. */
@@ -195,17 +184,14 @@ namespace sw
             GoStopChoice, ///< `_value` 는 점수이다
             Go,           ///< `_value` 는 고 횟수이다
             Stop,         ///< `_value` 는 받을 점수이다(진 사람 한 명당이고, 고스톱이면 첫 패자 기준이다)
-            Nagari
+            Nagari,
         };
         optional<int32> _player{};
         int32           _value{ 0 };
         uint16          _cardID{ Card::kNoCard };
         Kind            _kind{ Kind::Played };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 한 사람의 패입니다. 고 횟수의 상한(손패 수)은 설정이 정해 `MatgoGame::serializeState` 가 본다. */
     REFLECT()
     struct MatgoPlayer
@@ -221,10 +207,7 @@ namespace sw
         PROPERTY( Min = 0 )
         int32 _scoreAtLastGo{ 0 };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 판의 시작 배치입니다(테스트와 리플레이용). 더미는 맨 위(끝)부터 뒤집습니다. */
     struct MatgoLayout
     {
@@ -234,10 +217,7 @@ namespace sw
         CardPile         _drawPile{};
         int32            _firstPlayer{ 0 };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 이긴 쪽이 진 쪽 한 명에게 받는 점수의 내역입니다. */
     struct MatgoPayout
     {
@@ -248,10 +228,7 @@ namespace sw
         uint8 _bGwangbak{ SW_FALSE };
         uint8 _bMeongbak{ SW_FALSE };
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class MatgoGame
      * @brief 맞고와 고스톱 한 판을 진행합니다. 같은 시드와 같은 행동이면 같은 판이 나오는 결정적 구현입니다.

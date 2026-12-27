@@ -1,7 +1,7 @@
 /**
  * @file InteractionSession.h
  * @brief 상호작용 한 번의 진행입니다. 단계마다 입력 방식(누름, 누르고 있기, 연타, 반응)대로 차오르고, 마지막 단계를 끝내면 완료되며, 놓거나 떠나면 취소됩니다.
- * @details 누르고 있기는 기반인 `InteractionProgress`(끊기면 처음부터)를 그대로 쓴다. 시간은 `update` 로만 흐르며 결정적이다 — 반응 단계가 열리는 때도
+ * @details 누르고 있기는 기반인 `InteractionProgress`(끊기면 처음부터)를, 반응은 `TimedReaction` 을 그대로 쓴다. 시간은 `update` 로만 흐르며 결정적이다 — 반응 단계가 열리는 때도
  *          하는 쪽 id · 시작한 횟수 · 단계 번호로만 정한다(같은 순서로 하면 같은 때에 열린다).
  */
 #pragma once
@@ -14,6 +14,7 @@
 
 #include "Game/Framework/Runtime/Gameplay/Interaction/InteractionCatalog.h"
 #include "Game/Framework/Runtime/Gameplay/Interaction/InteractionProgress.h"
+#include "Game/Framework/Runtime/Gameplay/Interaction/TimedReaction.h"
 
 namespace sw
 {
@@ -23,7 +24,7 @@ namespace sw
         Started = 0,
         StepCompleted, ///< 마지막이 아닌 단계를 끝냈다
         Completed,
-        Cancelled
+        Cancelled,
     };
 
     /** @brief 진행 상태입니다. */
@@ -32,12 +33,9 @@ namespace sw
         Idle = 0,
         Active,
         Completed,
-        Cancelled
+        Cancelled,
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class InteractionSession
      * @brief 정의 하나를 쥐고 진행합니다. 정의가 든 테이블을 다시 읽어도 진행 중인 세션은 옛 정의를 끝까지 읽습니다. 다시 쓰려면 `begin` 을 다시 부릅니다.
@@ -74,16 +72,16 @@ namespace sw
         /** @brief 쌓인 이벤트를 @p outListEvent 뒤에 추가하고 비웁니다. */
         void pollEvents( vector<InteractionSessionEvent>& outListEvent );
         /**
-         * @brief 진행(상태 · 단계 · 연타 · 반응 시계 · 누르고 있기 진행 · 아직 꺼내지 않은 이벤트)을 쓰고 읽습니다. 정의는 싣지 않고, 읽을 때 부르는 쪽이 id 로 다시 찾은 @p def 를 쥡니다.
+         * @brief 진행(상태 · 단계 · 연타 · 반응 판정 · 누르고 있기 진행 · 아직 꺼내지 않은 이벤트)을 쓰고 읽습니다. 정의는 싣지 않고, 읽을 때 부르는 쪽이 id 로 다시 찾은 @p def 를 쥡니다.
          * @details 진행 중인데 정의가 없거나 단계 번호가 정의 밖이면 거절한다. 꺼내지 않은 이벤트가 남았는데 정의가 없어도 거절한다. 끝난 세션은 정의 없이 받는다. 읽다 실패하면 값이 섞이므로 부르는 쪽은 새 세션에 읽어 맞을 때만 옮긴다.
          */
         void serializeState( StateIO& io, shared_ptr<const InteractionDef> def );
 
     private:
         /** @brief 누르고 있기 단계의 진행 규칙입니다. 단계 시작과 상태 읽기가 같은 규칙으로 초기화한다. */
-        static InteractionDesc makeHoldDesc( const InteractionStepDef& step );
-        void                   beginStep();
-        void                   completeStep();
+        static InteractionRules makeHoldDesc( const InteractionStepDef& step );
+        void                    beginStep();
+        void                    completeStep();
 
     private:
         shared_ptr<const InteractionDef>            _pDef;
@@ -93,8 +91,7 @@ namespace sw
         uint32                                      _beginCount; ///< 시작한 횟수 — 반응 단계가 열리는 때의 난수 씨앗에 든다
         int32                                       _stepIndex;
         float32                                     _mashProgress;
-        float32                                     _reactionTime;     ///< 반응 단계에 들어와 지난 시간(초)
-        float32                                     _reactionOpenTime; ///< 반응 단계가 열리는 때(초)
+        TimedReaction                               _reaction; ///< 반응 단계의 판정
         InteractionSessionState                     _state;
     };
 } // namespace sw

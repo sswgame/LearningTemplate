@@ -15,7 +15,7 @@
 #include "Core/Memory/Memory.h"
 
 #include "Engine/Animation/Scene/AnimationLODState.h"
-#include "Engine/Animation/Scene/AnimationSkinSlot.h"
+#include "Engine/Animation/Scene/AnimationSkinAllocation.h"
 #include "Engine/Animation/Scene/AnimationSubsystem.h"
 #include "Engine/Animation/Skeletal/Pose.h"
 #include "Engine/Animation/Skeletal/SkeletonMirrorTable.h"
@@ -43,7 +43,7 @@ namespace sw
     public:
         explicit SkeletalMeshLODClient( SkeletalMeshComponent& owner );
 
-        [[nodiscard]] bool     findAnimationLODBounds( float3& outCenter, float32& outRadius ) const override;
+        [[nodiscard]] bool     tryGetAnimationLODBounds( float3& outCenter, float32& outRadius ) const override;
         bool                   isRendered() const override;
         const SkeletonBoneLOD* findBoneLOD() const override;
         optional<uint32>       findMeshLODIndex() const override;
@@ -55,10 +55,6 @@ namespace sw
     private:
         SkeletalMeshComponent& _owner;
     };
-} // namespace sw
-
-namespace sw
-{
 
     /**
      * @class SkeletalMeshComponent
@@ -84,7 +80,7 @@ namespace sw
         ~SkeletalMeshComponent() override;
 
         void onBeginPlay() override;
-        void onPropertyChanged( hashed_string propertyName ) override;
+        void onPropertyChanged( PropertyName propertyName ) override;
         /** @brief 메시와 머티리얼을 해석하고, 스킨드 메시이면 컴포넌트 전용 메시를 만들고, 스켈레톤을 읽습니다. */
         void resolveRenderAssets() override;
 
@@ -105,7 +101,7 @@ namespace sw
          */
         void setSkinSourceMesh( shared_ptr<Mesh> source );
         /** @brief 스킨 원본 메시입니다(없으면 nullptr). 잔상(`PoseAfterimageComponent`)이 같은 원본 · 고정 포즈로 사본을 그린다. */
-        const shared_ptr<Mesh>& getSkinSourceMesh() const { return _skinSourceMesh; }
+        const shared_ptr<Mesh>& findSkinSourceMesh() const { return _skinSourceMesh; }
         /** @brief 스켈레톤의 공유 포인터입니다(잔상 사본이 같은 스켈레톤을 쥔다). 데이터 스켈레톤이 없으면 암묵 스켈레톤이다. */
         const SharedAssetRef<Skeleton>& getSharedSkeleton() const { return _skeleton; }
 
@@ -121,6 +117,12 @@ namespace sw
         const Pose& getLocalPose() const { return _pCrowdBucket != nullptr ? _pCrowdBucket->getLocalPose() : _localPose; }
         /** @brief 모델 공간 본 행렬입니다(단계가 끝날 때마다 다시 구합니다). 묶음과 나누는 중이면 묶음의 것입니다. */
         const vector<float4x4>& getModelSpaceTransforms() const { return _pCrowdBucket != nullptr ? _pCrowdBucket->getModelSpaceTransforms() : _listModelSpace; }
+        /**
+         * @brief 모델 공간 본 행렬(`getModelSpaceTransforms`)을 다시 구할 때마다 달라지는 번호입니다. 묶음과 나누는 중이면 묶음이 포즈를 만든 횟수를 아래 절반에 싣습니다.
+         * @details 본에서 파생 값을 두는 쪽(외형의 소켓 부품 자리)이 지난번에 본 번호와 같으면 다시 구하지 않는다 — 갱신 주기가 아닌 프레임 · 화면 밖 · 쉬는 묶음의 유닛은 본이 그대로다.
+         *          묶음에 들고 날 때도 올라 자기 번호와 묶음 번호가 우연히 같아 보이지 않는다.
+         */
+        uint64 getModelSpaceRevision() const { return ( static_cast<uint64>( _modelSpaceRevision ) << 32 ) | ( _pCrowdBucket != nullptr ? _pCrowdBucket->getPoseRevision() : 0u ); }
         /** @brief 스킨 팔레트(메시의 역 바인드 × 모델 공간)입니다. 렌더러가 스냅샷으로 옮깁니다. 묶음과 나누는 중이면 묶음의 것입니다. */
         const vector<float4x4>& getSkinPalette() const { return _pCrowdBucket != nullptr ? _pCrowdBucket->getSkinPalette() : _listSkinPalette; }
         /** @brief 스키닝 방식(PROPERTY)입니다. 군중 묶음도 같은 방식의 유닛끼리만 나눈다(묶음 열쇠의 일부 — `AnimationCrowdBucketKey`). */
@@ -174,7 +176,7 @@ namespace sw
          * @brief 등록한 작업의 에셋이 아직 읽히는 중이라고 알립니다(애니메이터가 클립을 요청한 직후). 유닛은 모든 작업이 준비될 때까지 그리지 않고, 준비되면 디더로 나타납니다.
          * @details 캐릭터 스폰의 "애니메이션이 준비된 뒤 나타난다" 규칙이다 — 애니메이션 없이 기본 자세로 서 있는 프레임이 화면에 나오지 않는다.
          */
-        void holdUntilAnimationAssetsReady() { holdAppearanceUntilReady(); }
+        void markAnimationAssetsPending() { holdFadeUntilReady(); }
 
         /** @brief 포즈를 만드는 주기(프레임 수)입니다. 1 이면 매 프레임입니다. */
         void   setUpdateRateDivisor( uint32 divisor );
@@ -186,7 +188,7 @@ namespace sw
         void                               setVisibilityBasedTickOption( VisibilityBasedAnimationTickOption option ) { _visibilityBasedTickOption = option; }
         VisibilityBasedAnimationTickOption getVisibilityBasedTickOption() const { return _visibilityBasedTickOption; }
         /** @brief 화면 밖에서도 본을 갱신하는지입니다(`AlwaysTickPoseAndRefreshBones`). */
-        bool hasBonesWhenNotRendered() const { return _visibilityBasedTickOption == VisibilityBasedAnimationTickOption::AlwaysTickPoseAndRefreshBones; }
+        bool shouldUpdateBonesWhenNotRendered() const { return _visibilityBasedTickOption == VisibilityBasedAnimationTickOption::AlwaysTickPoseAndRefreshBones; }
         /** @brief 이번 프레임에 포즈를 만들면 true 입니다(`beginAnimationFrame` 뒤에 의미가 있습니다). */
         bool isPoseNeededThisFrame() const { return _frameContext._bPoseNeeded == SW_TRUE; }
 
@@ -229,7 +231,7 @@ namespace sw
          * @brief 이 스켈레톤의 본마다 짝 본 번호입니다(포즈 노드 `Mirror` 가 받는다 — `AnimationPoseParams::_pMirroredBone`). 표가 없거나 스켈레톤과 맞지 않으면 nullptr 입니다.
          * @details 표가 다시 읽히거나 스켈레톤이 바뀌면 그 자리에서 다시 만든다(애니메이터가 샘플할 때 부른다 — 워커, 이 유닛만의 칸이다).
          */
-        const vector<uint32>* findMirroredBones() { return _mirrorBoneMap.find( *_skeleton, _skeletonPath.path() ); }
+        const vector<uint32>* getOrCreateMirroredBones() { return _mirrorBoneMap.find( *_skeleton, _skeletonPath.path() ); }
 
         // --- 모프 타깃(블렌드 셰이프) 가중치 ---
         /**
@@ -268,7 +270,7 @@ namespace sw
         /** @brief 이 유닛 자신의 스킨 칸입니다(묶음 · VAT 와 무관하게 만들 때 받은 번호). 팔레트를 싣는 쪽이 씁니다. */
         uint32 getOwnSkinSlot() const { return _skinSlot.get(); }
         /** @brief 자기 칸의 정체성(번호 + 세대)입니다. 팔레트가 싣는다 — 같은 프레임에 놓고 다시 받은 번호를 스킨 결과의 지난 벌이 옛 주인과 가른다. */
-        AnimationSkinSlotKey getOwnSkinSlotKey() const { return _skinSlot.getKey(); }
+        AnimationSkinAllocationKey getOwnSkinSlotKey() const { return _skinSlot.getKey(); }
         /** @brief 묶음, 혼자 평가, VAT 를 정합니다(게임 스레드, `AnimationSubsystem` 이 시간 단계 뒤에 부릅니다). */
         void updateCrowdMembership( AnimationCrowd& crowd );
         /** @brief 이 유닛의 포즈를 읽는 유닛(리더, 부착 의존)이 있는지 정합니다(`AnimationSubsystem` 이 성분을 만들 때 부릅니다). */
@@ -291,6 +293,11 @@ namespace sw
         void runAnimationPhase( AnimationPhase phase );
         /** @brief 네 포즈 단계 뒤에 작업들의 캡처 훅(`withCapture`)을 부릅니다(워커). */
         void captureAnimationResult() const;
+        /**
+         * @brief 이번 프레임에 마무리(`finishAnimationFrame`)가 할 일이 있는 작업이 하나라도 있으면 true 입니다(캡처 뒤 워커가 묻는다 — `AnimationPhaseTaskTable::FinishNeededFunction`).
+         * @details 거짓이면 `AnimationSubsystem` 의 직렬 마무리 순회가 이 유닛을 건드리지 않는다 — 작업이 없는 부품, 알림도 루트 모션도 없는 애니메이터가 그렇다.
+         */
+        bool isFinishNeeded() const;
         /** @brief 모든 단계 뒤에 게임 스레드에서 처리하는 작업입니다. */
         void finishAnimationFrame();
         /** @brief 동기 그룹 후보를 모읍니다(게임 스레드). */
@@ -317,6 +324,11 @@ namespace sw
          * @details 메시가 없거나 고정 메시면 원본을 놓습니다. 옛 원본이 남으면 군중 묶음 · 혼자 그리기가 그것을 다시 걸어 읽던 로드를 지운다. VAT 메시는 원본에서 구운 것이라 원본을 둔다.
          */
         void resolveSkinInstanceMesh();
+        /**
+         * @brief 스킨 원본과 스켈레톤으로 컬링 경계 반지름을 다시 정합니다(원본이 없으면 그대로).
+         * @details 정점 경계만으로는 모자란다 — 메시 공간 정점이 작고 본 배율로 키우는 모델(FBX 아마추어 배율)은 그려지는 크기가 수십 배다. 레퍼런스 포즈의 본 자리까지 덮는다(언리얼도 스켈레탈 경계를 본 자리에서 구한다).
+         */
+        void refreshSkinnedBounds();
         /** @brief 군중을 놓고 스킨 원본을 자기 칸으로 그립니다(VAT 메시였으면 원본으로 되돌린다). 공유 깃발은 건드리지 않습니다. */
         void returnToOwnSkinSlot();
         /** @brief 스켈레톤이 바뀌었으면 포즈, 행렬, 리더 테이블을 맞춥니다. */
@@ -327,6 +339,12 @@ namespace sw
         void refreshSkinBinding();
         /** @brief 리더의 로컬 포즈를 본 이름 기준으로 옮깁니다. */
         void copyLeaderPose( const SkeletalMeshComponent& leader );
+        /**
+         * @brief 리더가 같은 스켈레톤(내용 토큰이 같다)이면 리더의 로컬 포즈를 통째로 받고 true 입니다. 아니면 아무것도 바꾸지 않습니다.
+         * @details 모듈 캐릭터의 부품은 몸과 같은 스켈레톤을 쓴다 — 레퍼런스로 채우고 본 이름 표로 옮기는 두 번의 순회가 배열 복사 한 번이 되고,
+         *          그 뒤 이 유닛의 작업이 포즈를 쓰지 않으면 모델 공간도 리더가 구한 것이 답이다(`runAnimationPhase` 의 `BasePose`).
+         */
+        [[nodiscard]] bool copyWholeLeaderPose( const SkeletalMeshComponent& leader );
         /** @brief 단계 하나에 등록된 작업을 모두 부릅니다. */
         void runTasks( AnimationPhase phase );
         /** @brief 매니저의 시스템이 순서를 다시 만들게 합니다. */
@@ -371,7 +389,7 @@ namespace sw
         /** @brief 작업 하나를 등록 순서의 끝에 넣고 구독을 냅니다(`registerAnimationPhaseTask`). */
         [[nodiscard]] Subscription addAnimationPhaseTask( const AnimationPhaseTaskTable& table, void* pOwner );
         /** @brief 등록 번호 @p registrationID 의 작업을 뗍니다. 그 작업의 해제 훅을 부릅니다(작업 구독이 풀릴 때). */
-        void detachAnimationPhaseTask( uint64 registrationID );
+        void unregisterAnimationPhaseTask( uint64 registrationID );
 
         /** @brief 사용처 하나가 알린 핵심 본입니다(`requireBones`). */
         struct BoneRequirement
@@ -407,7 +425,7 @@ namespace sw
         vector<AnimationPhaseTask> _listTask;
         PROPERTY( Transient )
         IDAllocator<uint64> _phaseTaskIDAllocator;   ///< 단계 작업 등록 번호(구독 열쇠)
-        SubscriptionList<>  _phaseTaskSubscriptions; ///< `_listTask` 의 등록 구독을 내준다(풀리면 `detachAnimationPhaseTask`). 리플렉션 클래스라 기반을 더하지 않고 멤버로 둔다
+        SubscriptionList<>  _phaseTaskSubscriptions; ///< `_listTask` 의 등록 구독을 내준다(풀리면 `unregisterAnimationPhaseTask`). 리플렉션 클래스라 기반을 더하지 않고 멤버로 둔다
         PROPERTY( Transient )
         vector<optional<uint32>> _listLeaderBone; ///< 내 본에서 리더 본으로 가는 인덱스다(리더에 없으면 없음 — 지을 때 알린다)
         PROPERTY( Transient )
@@ -432,7 +450,7 @@ namespace sw
         PROPERTY( Transient )
         vector<BoneRequirement> _listBoneRequirement; ///< 사용처가 알린 핵심 본(`requireBones`)
         PROPERTY( Transient )
-        SkeletonMirrorBoneMap _mirrorBoneMap; ///< 스켈레톤 옆 미러 표와 그 짝 번호 표(`findMirroredBones`)
+        SkeletonMirrorBoneMap _mirrorBoneMap; ///< 스켈레톤 옆 미러 표와 그 짝 번호 표(`getOrCreateMirroredBones`)
         SubscriptionList<>    _boneRequirementSubscriptions;
         PROPERTY( Transient )
         IDAllocator<uint64> _boneRequirementIDAllocator;
@@ -441,11 +459,15 @@ namespace sw
         PROPERTY( Transient )
         Pose _interpolationTarget; ///< 마지막으로 평가한 포즈
         PROPERTY( Transient )
+        vector<float4x4> _listInterpolationTargetModel; ///< `_interpolationTarget` 의 모델 공간 — 보간이 목표에 닿는 프레임이 다시 짓지 않고 옮긴다
+        PROPERTY( Transient )
         uint32 _updatePhase;
         PROPERTY( Transient )
         uint32 _framesSinceEvaluation; ///< 마지막 평가 뒤 지난 프레임 수
         PROPERTY( Transient )
         uint32 _effectiveDivisor; ///< 이번 프레임의 주기(하한 PROPERTY 와 LOD 중 큰 쪽)
+        PROPERTY( Transient )
+        uint32 _modelSpaceRevision; ///< `_listModelSpace` 를 다시 구하거나 묶음에 들고 날 때마다 오른다(`getModelSpaceRevision`)
         PROPERTY( Transient )
         vector<float32>       _listMorphWeight;      ///< 그리는 메시의 모프 타깃 가중치(타깃 순서)
         AnimationCrowdBucket* _pCrowdBucket;         ///< 나누는 묶음이다. 군중이 소유하며 참조 수로 보호된다
@@ -453,7 +475,7 @@ namespace sw
         PROPERTY( Transient )
         AnimationCrowdMode _crowdMode;
         PROPERTY( Transient )
-        AnimationSkinSlot _skinSlot; ///< 이 유닛의 스킨 결과 칸(`getSkinSlot`)
+        AnimationSkinAllocation _skinSlot; ///< 이 유닛의 스킨 결과 칸(`getSkinSlot`)
         PROPERTY( Transient )
         uint32 _drawnSkinSlot; ///< 지난번 알린 그리는 칸 — 바뀌면 인스턴스를 다시 싣게 한다(`refreshDrawnSkinSlot`)
         PROPERTY( Category = "Animation", DisplayName = "Follow Parent Pose", Tooltip = "Use the parent object's skeletal mesh as the leader pose" )

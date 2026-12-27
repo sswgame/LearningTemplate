@@ -25,11 +25,11 @@ namespace sw
 
     /** @brief 상자를 무엇으로 여는지입니다. */
     ENUM()
-    enum class ItemBoxOpenBy : uint8
+    enum class ItemBoxOpenKind : uint8
     {
         Touch = 0, ///< 닿으면 연다(카트의 아이템 상자)
         Use,       ///< 같은 오브젝트의 상호작용(`InteractableComponent`)을 끝낸 쪽에 연다(보물 상자, 낚시터)
-        Bump       ///< 아래에서 위로 부딪힌 것에게 연다(두들기는 블록). 볼륨은 블록 바닥 밑에 얇게 둔다
+        Bump,      ///< 아래에서 위로 부딪힌 것에게 연다(두들기는 블록). 볼륨은 블록 바닥 밑에 얇게 둔다
     };
 
     /** @brief 아이템 상자의 후보 하나입니다. */
@@ -45,10 +45,7 @@ namespace sw
         PROPERTY( Min = 1 )
         int32 _count{ 1 };
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class ItemBoxComponent
      * @brief 들어온 것(`TriggerComponent`: 겹침 또는 거리) · 상호작용을 끝낸 것(둘 다 활성자 태그로 거름)이 받을 가방(`IItemCollector`)에 후보 중 가중치로 뽑은 아이템을 넣고(`GimmickUtil::giveItem`), `_respawnDelay` 뒤에 다시 열립니다.
@@ -58,7 +55,7 @@ namespace sw
      *          뽑기는 시드(`_seed`)와 지금까지 연 횟수로 정한다. 같은 순서로 열면 같은 아이템이 나오므로 리플레이와 롤백에 쓸 수 있다. 순위 가중치 같은 게임 규칙은
      *          게임의 아이템 규칙(카트 경기 `KartRace` 의 아이템)이 자기 상자로 정한다.
      */
-    REFLECT( Category = "Gimmick", DisplayName = "Item Box", Tooltip = "Gives a seeded weighted item on touch or use (item box, chest, fishing spot), hides and respawns" )
+    REFLECT( TickMode = Main, Category = "Gimmick", DisplayName = "Item Box", Tooltip = "Gives a seeded weighted item on touch or use (item box, chest, fishing spot), hides and respawns" )
     class SW_GAME_API ItemBoxComponent : public TriggerComponent
     {
     public:
@@ -99,7 +96,7 @@ namespace sw
     private:
         Subscription _usedSubscription; ///< 상호작용 완료 구독(`handleUsed`)
         PROPERTY( Category = "Item Box", DisplayName = "Open By", Tooltip = "Touch: overlapping opens it; Use: completing this object's interaction opens it" )
-        ItemBoxOpenBy _openBy{ ItemBoxOpenBy::Touch };
+        ItemBoxOpenKind _openBy{ ItemBoxOpenKind::Touch };
         PROPERTY( Category = "Item Box", DisplayName = "Max Open Count", Min = 0, Tooltip = "How many times it opens in all (0: no limit)" )
         int32 _maxOpenCount{ 0 };
         PROPERTY( Category = "Item Box", DisplayName = "Hide When Opened", Tooltip = "Hide the body until it respawns (off: the body stays, as an opened chest)" )

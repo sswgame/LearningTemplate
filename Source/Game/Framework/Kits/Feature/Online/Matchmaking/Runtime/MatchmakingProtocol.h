@@ -22,7 +22,7 @@ namespace sw
 {
     /** @brief 매칭 서비스 메서드 이름입니다. 열거자 순서가 와이어 번호(`OnlineMethodTable`)이고, 이름의 snake_case 가 지표 라벨입니다. 새 메서드는 `Count` 앞에만 더합니다. */
     ENUM()
-    enum class MatchmakingMethodName : uint8
+    enum class MatchmakingMethodID : uint8
     {
         PartyCreate,
         PartyInvite,
@@ -44,7 +44,7 @@ namespace sw
 
     /** @brief 매칭 서비스 알림 이름입니다. 열거자 순서가 와이어 번호(`OnlineMethodTable`)입니다. 새 알림은 `Count` 앞에만 더합니다. */
     ENUM()
-    enum class MatchmakingPushName : uint8
+    enum class MatchmakingPushID : uint8
     {
         Party,
         PartyInvite,
@@ -52,10 +52,7 @@ namespace sw
         Match,
         Count,
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 파티 초대 알림입니다. */
     REFLECT()
     struct SW_KIT_API PartyInvite
@@ -67,10 +64,7 @@ namespace sw
         PROPERTY()
         AccountID _inviterID{ kInvalidAccountID };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief id 하나를 받는 요청입니다. 파티 초대, 수락, 내보내기는 계정이나 파티 id 이고, 로비 들어가기, 나오기, 시작은 로비 id 입니다. */
     REFLECT()
     struct MatchmakingIDRequest
@@ -79,10 +73,7 @@ namespace sw
         PROPERTY()
         uint64 _id{ 0 };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 로비 준비(`LobbyReady`)의 요청입니다. */
     REFLECT()
     struct MatchmakingReadyRequest
@@ -93,10 +84,7 @@ namespace sw
         PROPERTY( Min = 0, Max = 1 )
         uint8 _bReady{ SW_FALSE };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 로비 내보내기(`LobbyKick`)와 투표(`LobbyVoteKick`)의 요청입니다. */
     REFLECT()
     struct MatchmakingKickRequest
@@ -109,10 +97,7 @@ namespace sw
         PROPERTY()
         KickReason _reason{ KickReason::Other };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 로비 목록(`LobbyList`)과 줄서기(`QueueJoin`)의 요청입니다. 목록은 지역을 비웁니다. */
     REFLECT()
     struct MatchmakingModeRequest
@@ -123,10 +108,7 @@ namespace sw
         PROPERTY( MaxCount = ServerRecord::kMaxNameSize )
         string _region{}; ///< 상한은 `ServerRecord::kMaxNameSize` 와 같다
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 서버 버스(대기열 취소 주제)의 본문입니다. 권한 서버가 대기열에서 그 티켓을 뺍니다. */
     REFLECT()
     struct SW_KIT_API MatchTicketCancel
@@ -136,10 +118,7 @@ namespace sw
         PROPERTY()
         uint64 _ticketID{ 0 };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 파티 메서드(만들기 · 초대 · 수락 · 나가기 · 추방)의 응답입니다. */
     REFLECT()
     struct MatchmakingPartyReply
@@ -183,37 +162,31 @@ namespace sw
         PROPERTY()
         MatchmakingResult _result{ MatchmakingResult::Ok };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief Matchmaking 메서드 표입니다. 번호는 열거자 순서에서 나오고, 요청 · 응답의 짝과 호출 규칙은 서술자가 정합니다. */
-    struct MatchmakingMethod : OnlineMethodTable<MatchmakingMethodName, OnlineMethodRange::kMatchmaking, MatchmakingPushName>
+    struct MatchmakingMethod : OnlineMethodTable<MatchmakingMethodID, OnlineMethodRange::kMatchmaking, MatchmakingPushID>
     {
-        using PartyCreate   = Method<MethodName::PartyCreate, OnlineNoBody, MatchmakingPartyReply, OnlineMethodFlag::RequiresIdempotencyKey>;         ///< 파티를 돌려준다
-        using PartyInvite   = Method<MethodName::PartyInvite, MatchmakingIDRequest, MatchmakingPartyReply, OnlineMethodFlag::RequiresIdempotencyKey>; ///< 계정을 받아 파티를 돌려준다. 파티장만 부를 수 있다
-        using PartyAccept   = Method<MethodName::PartyAccept, MatchmakingIDRequest, MatchmakingPartyReply, OnlineMethodFlag::RequiresIdempotencyKey>; ///< 파티 id 를 받아 파티를 돌려준다
-        using PartyLeave    = Method<MethodName::PartyLeave, OnlineNoBody, MatchmakingPartyReply, OnlineMethodFlag::IdempotentRemove>;
-        using PartyKick     = Method<MethodName::PartyKick, MatchmakingIDRequest, MatchmakingPartyReply, OnlineMethodFlag::IdempotentRemove>;       ///< 계정을 받는다. 파티장만 부를 수 있다
-        using LobbyCreate   = Method<MethodName::LobbyCreate, LobbySnapshot, MatchmakingLobbyReply, OnlineMethodFlag::RequiresIdempotencyKey>;      ///< 로비(이름, 모드, 정원, 설정)를 받아 로비를 돌려준다
-        using LobbyList     = Method<MethodName::LobbyList, MatchmakingModeRequest, MatchmakingLobbyListReply, OnlineMethodFlag::ReadOnly>;         ///< 모드를 받아 로비 목록을 돌려준다. 새 로비부터 나온다
-        using LobbyJoin     = Method<MethodName::LobbyJoin, MatchmakingIDRequest, MatchmakingLobbyReply, OnlineMethodFlag::RequiresIdempotencyKey>; ///< 로비 id 를 받아 로비를 돌려준다
-        using LobbyLeave    = Method<MethodName::LobbyLeave, MatchmakingIDRequest, MatchmakingLobbyReply, OnlineMethodFlag::IdempotentRemove>;      ///< 로비 id
-        using LobbyReady    = Method<MethodName::LobbyReady, MatchmakingReadyRequest, MatchmakingLobbyReply, OnlineMethodFlag::IdempotentSet>;
-        using LobbyStart    = Method<MethodName::LobbyStart, MatchmakingIDRequest, MatchmakingLobbyReply, OnlineMethodFlag::RequiresIdempotencyKey>;   ///< 로비 id 를 받으며 방장만 부를 수 있다. 전용 서버 배정은 결과 알림으로 전달한다
-        using QueueJoin     = Method<MethodName::QueueJoin, MatchmakingModeRequest, MatchmakingTicketReply, OnlineMethodFlag::RequiresIdempotencyKey>; ///< 모드와 지역을 받아 티켓 id 를 돌려준다. 파티장이면 파티 전체의 티켓이다
-        using QueueLeave    = Method<MethodName::QueueLeave, OnlineNoBody, MatchmakingTicketReply, OnlineMethodFlag::IdempotentRemove>;
-        using LobbyKick     = Method<MethodName::LobbyKick, MatchmakingKickRequest, MatchmakingLobbyReply, OnlineMethodFlag::IdempotentRemove>;  ///< 방장만 부를 수 있다. 내보낸 계정은 그 로비에 다시 들어오지 못한다
-        using LobbyVoteKick = Method<MethodName::LobbyVoteKick, MatchmakingKickRequest, MatchmakingLobbyReply, OnlineMethodFlag::IdempotentSet>; ///< 방장이 아닌 멤버를 과반(두 표 이상)으로 내보낸다
-        using Party         = Push<PushName::Party, PartySnapshot>;                                                                              ///< 파티 알림이다. 멤버가 비어 있으면 해산, 나감, 내보내짐을 뜻한다
-        using PartyInvited  = Push<PushName::PartyInvite, sw::PartyInvite>;                                                                      ///< 초대한 계정과 파티 id 를 보낸다
-        using Lobby         = Push<PushName::Lobby, LobbySnapshot>;                                                                              ///< 로비 알림이다. 멤버가 비어 있으면 나감을 뜻한다
-        using Match         = Push<PushName::Match, MatchAssignment>;                                                                            ///< 매칭 결과이다
+        using PartyCreate   = Method<MethodID::PartyCreate, OnlineNoBody, MatchmakingPartyReply, OnlineMethodFlag::RequiresIdempotencyKey>;         ///< 파티를 돌려준다
+        using PartyInvite   = Method<MethodID::PartyInvite, MatchmakingIDRequest, MatchmakingPartyReply, OnlineMethodFlag::RequiresIdempotencyKey>; ///< 계정을 받아 파티를 돌려준다. 파티장만 부를 수 있다
+        using PartyAccept   = Method<MethodID::PartyAccept, MatchmakingIDRequest, MatchmakingPartyReply, OnlineMethodFlag::RequiresIdempotencyKey>; ///< 파티 id 를 받아 파티를 돌려준다
+        using PartyLeave    = Method<MethodID::PartyLeave, OnlineNoBody, MatchmakingPartyReply, OnlineMethodFlag::IdempotentRemove>;
+        using PartyKick     = Method<MethodID::PartyKick, MatchmakingIDRequest, MatchmakingPartyReply, OnlineMethodFlag::IdempotentRemove>;       ///< 계정을 받는다. 파티장만 부를 수 있다
+        using LobbyCreate   = Method<MethodID::LobbyCreate, LobbySnapshot, MatchmakingLobbyReply, OnlineMethodFlag::RequiresIdempotencyKey>;      ///< 로비(이름, 모드, 정원, 설정)를 받아 로비를 돌려준다
+        using LobbyList     = Method<MethodID::LobbyList, MatchmakingModeRequest, MatchmakingLobbyListReply, OnlineMethodFlag::ReadOnly>;         ///< 모드를 받아 로비 목록을 돌려준다. 새 로비부터 나온다
+        using LobbyJoin     = Method<MethodID::LobbyJoin, MatchmakingIDRequest, MatchmakingLobbyReply, OnlineMethodFlag::RequiresIdempotencyKey>; ///< 로비 id 를 받아 로비를 돌려준다
+        using LobbyLeave    = Method<MethodID::LobbyLeave, MatchmakingIDRequest, MatchmakingLobbyReply, OnlineMethodFlag::IdempotentRemove>;      ///< 로비 id
+        using LobbyReady    = Method<MethodID::LobbyReady, MatchmakingReadyRequest, MatchmakingLobbyReply, OnlineMethodFlag::IdempotentSet>;
+        using LobbyStart    = Method<MethodID::LobbyStart, MatchmakingIDRequest, MatchmakingLobbyReply, OnlineMethodFlag::RequiresIdempotencyKey>;   ///< 로비 id 를 받으며 방장만 부를 수 있다. 전용 서버 배정은 결과 알림으로 전달한다
+        using QueueJoin     = Method<MethodID::QueueJoin, MatchmakingModeRequest, MatchmakingTicketReply, OnlineMethodFlag::RequiresIdempotencyKey>; ///< 모드와 지역을 받아 티켓 id 를 돌려준다. 파티장이면 파티 전체의 티켓이다
+        using QueueLeave    = Method<MethodID::QueueLeave, OnlineNoBody, MatchmakingTicketReply, OnlineMethodFlag::IdempotentRemove>;
+        using LobbyKick     = Method<MethodID::LobbyKick, MatchmakingKickRequest, MatchmakingLobbyReply, OnlineMethodFlag::IdempotentRemove>;  ///< 방장만 부를 수 있다. 내보낸 계정은 그 로비에 다시 들어오지 못한다
+        using LobbyVoteKick = Method<MethodID::LobbyVoteKick, MatchmakingKickRequest, MatchmakingLobbyReply, OnlineMethodFlag::IdempotentSet>; ///< 방장이 아닌 멤버를 과반(두 표 이상)으로 내보낸다
+        using Party         = Push<PushID::Party, PartySnapshot>;                                                                              ///< 파티 알림이다. 멤버가 비어 있으면 해산, 나감, 내보내짐을 뜻한다
+        using PartyInvited  = Push<PushID::PartyInvite, sw::PartyInvite>;                                                                      ///< 초대한 계정과 파티 id 를 보낸다
+        using Lobby         = Push<PushID::Lobby, LobbySnapshot>;                                                                              ///< 로비 알림이다. 멤버가 비어 있으면 나감을 뜻한다
+        using Match         = Push<PushID::Match, MatchAssignment>;                                                                            ///< 매칭 결과이다
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @struct MatchmakingProtocol
      * @brief 매칭의 메시지 타입 목록, 등록 항목, 캐시 기록 코덱입니다. 본문은 스키마 결합형이며 `MessageTypes::write` · `read` 로만 쓰고 읽습니다.

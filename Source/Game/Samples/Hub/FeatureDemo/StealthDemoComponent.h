@@ -1,7 +1,7 @@
 /**
  * @file StealthDemoComponent.h
  * @brief 수배 · 감금 · 감시 공용 시스템의 시연입니다. 관찰자가 발각하면 법이 보는 중이 되고, 범죄 · 항복 · 수감 · 탈옥을 개발 명령으로 겁니다.
- * @details 시나리오: `dev/automation/testbed/stealth.scenario.xml`(무대 maps/stealth_demo, 법 데이터 data/stealth/stealth.law.xml).
+ * @details 시나리오: `dev/game/automation/gameplay/stealth.scenario.xml`(무대 maps/gameplay/stealth_demo, 법 데이터 definitions/gameplay/stealth.law.xml).
  */
 #pragma once
 #include "Core/Base/TypeAliases.h"
@@ -66,7 +66,7 @@ namespace sw
         void advanceEscort( GameSeconds frameTime );
         /** @brief 수배를 쫓는 보안관이 플레이어를 보는지 법에 알립니다. */
         void updateLawSight();
-        /** @brief 지금 수배 단계의 추적 세력을 씬의 초소에서 보내거나 거둡니다. */
+        /** @brief 지금 수배 단계의 추적 세력을 씬의 초소와 출동 관리자(`DispatchComponent`, 있으면)에서 보내거나 거둡니다. */
         void dispatchPursuit();
         /** @brief 감옥 @p cellName 에서 플레이어를 내보냅니다. @p bReturnBelongings 면 압수품을 먼저 돌려줍니다. */
         void leaveCell( const hashed_string& cellName, bool bReturnBelongings );

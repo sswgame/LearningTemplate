@@ -66,10 +66,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     SubsystemCollection::SubsystemCollection( const ISubsystemLocator* pParent )
         : _listOwned{}
         , _listOrder{}
@@ -106,7 +103,7 @@ namespace sw
           { return owned._pSubsystem == &subsystem; } ); };
         const bool bBothOwned = isOwned( dependent ) && isOwned( dependency );
         if ( &dependent == &dependency || bBothOwned == false )
-            ::sw::internal::reportContractViolation( SW_FUNCTION_SIGNATURE );
+            ::sw::internal::LowLevelReportUtil::reportContractViolation( SW_FUNCTION_SIGNATURE );
         _listAddedDependency.push_back( AddedDependency{ &dependent, &dependency } );
         _bSorted = SW_FALSE;
     }
@@ -210,13 +207,13 @@ namespace sw
         return listDependent;
     }
 
-    SubsystemCollection::HostedCommandletScope::HostedCommandletScope()
+    SubsystemCollection::ScopedHostedCommandlet::ScopedHostedCommandlet()
         : _pSaved{ t_pInitializeFrame }
     {
         t_pInitializeFrame = nullptr;
     }
 
-    SubsystemCollection::HostedCommandletScope::~HostedCommandletScope()
+    SubsystemCollection::ScopedHostedCommandlet::~ScopedHostedCommandlet()
     {
         t_pInitializeFrame = static_cast<SubsystemInitializeFrame*>( _pSaved );
     }
@@ -296,15 +293,16 @@ namespace sw
         // 모두를 멈춘 뒤에 놓는다 — 한 서브시스템이 비우는 남은 일(완료 콜백)이 먼저 놓인 다른 서브시스템을 부르지 않게.
         // 시계가 없는 범위(코어)는 재지 않고 목록도 잡지 않는다 — 코어 범위의 소멸이 종료 누수 보고를 하므로 그때 산 목록이 보고에 찍힌다.
         _listShutdownTiming.clear();
+        const size_t ownedCount = _listInitialized.size();
         if ( _bTimingEnabled )
-            _listShutdownTiming.resize( _listInitialized.size() );
-        for ( size_t order = _listInitialized.size(); order > 0; --order )
+            _listShutdownTiming.resize( ownedCount );
+        for ( size_t order = ownedCount; order > 0; --order )
         {
             Subsystem* const           pSubsystem = _listOwned[_listInitialized[order - 1]]._pSubsystem;
             const MonotonicNanoseconds start      = _bTimingEnabled ? MonotonicClock::now() : MonotonicNanoseconds{};
             pSubsystem->stopSubsystem();
             if ( _bTimingEnabled )
-                _listShutdownTiming[order - 1] = { pSubsystem->getSubsystemName(), ( MonotonicClock::now() - start ).toMicroseconds() };
+                _listShutdownTiming[ownedCount - order] = { pSubsystem->getSubsystemName(), ( MonotonicClock::now() - start ).toMicroseconds() };
         }
         while ( _listInitialized.empty() == false )
         {
@@ -313,7 +311,7 @@ namespace sw
             const MonotonicNanoseconds start = _bTimingEnabled ? MonotonicClock::now() : MonotonicNanoseconds{};
             _listOwned[index]._pSubsystem->shutdownSubsystem();
             if ( _bTimingEnabled )
-                _listShutdownTiming[_listInitialized.size()]._micros += ( MonotonicClock::now() - start ).toMicroseconds();
+                _listShutdownTiming[ownedCount - 1 - _listInitialized.size()]._micros += ( MonotonicClock::now() - start ).toMicroseconds();
         }
     }
 
@@ -496,7 +494,7 @@ namespace sw
     void* SubsystemCollection::findInMounted( uint64 typeHash ) const
     {
         // 매단 자식이 공개한 칸을 매단 순서로 본다(자식끼리 같은 타입을 공개하면 먼저 매단 쪽이 이긴다).
-        for ( const MountedScope& mounted : _listMounted )
+        for ( const ScopedMount& mounted : _listMounted )
         {
             void* const pPublished = mounted._scope->findPublished( typeHash );
             if ( pPublished != nullptr )
@@ -511,7 +509,7 @@ namespace sw
         if ( pEntry != nullptr )
             return pEntry->_moduleVisibility == SubsystemModuleVisibility::HostModules ? resolveEntry( *pEntry ) : nullptr;
         // 매단 자식(모듈 서브시스템)의 선언한 칸. 공개(`publish`)와 따로 선언 하나로 보인다
-        for ( const MountedScope& mounted : _listMounted )
+        for ( const ScopedMount& mounted : _listMounted )
         {
             void* const pVisible = mounted._scope->findHostModuleVisibleInScope( typeHash );
             if ( pVisible != nullptr )
@@ -526,7 +524,7 @@ namespace sw
         {
             outListSubsystem.push_back( _listOwned[index]._pSubsystem );
         }
-        for ( const MountedScope& mounted : _listMounted )
+        for ( const ScopedMount& mounted : _listMounted )
         {
             mounted._scope->collectInitializedSubsystems( outListSubsystem );
         }
@@ -539,7 +537,7 @@ namespace sw
             if ( name == _listOwned[index]._pSubsystem->getSubsystemName() )
                 return _listOwned[index]._pSubsystem;
         }
-        for ( const MountedScope& mounted : _listMounted )
+        for ( const ScopedMount& mounted : _listMounted )
         {
             if ( Subsystem* const pSubsystem = mounted._scope->findInitializedByName( name ) )
                 return pSubsystem;
@@ -591,19 +589,19 @@ namespace sw
     {
         if ( SubsystemCollection* const pFound = findChildScope( name ) )
             return *pFound;
-        _listMounted.push_back( MountedScope{ string{ name }, make_unique<SubsystemCollection>( this ) } );
+        _listMounted.push_back( ScopedMount{ string{ name }, make_unique<SubsystemCollection>( this ) } );
         return *_listMounted.back()._scope;
     }
 
     void SubsystemCollection::unmountChildScope( string_view name )
     {
         // 목록에서 먼저 빼고, 꺼낸 임시 값은 이 줄 끝에서 지워진다. 자식 서브시스템의 소멸자가 이 컬렉션을 조회해도 지워지는 자식의 칸을 돌려주지 않는다.
-        (void)VectorUtil::extractBy<&MountedScope::_name>( _listMounted, name );
+        (void)VectorUtil::extractBy<&ScopedMount::_name>( _listMounted, name );
     }
 
     SubsystemCollection* SubsystemCollection::findChildScope( string_view name ) const
     {
-        const MountedScope* pMounted = VectorUtil::findBy<&MountedScope::_name>( _listMounted, name );
+        const ScopedMount* pMounted = VectorUtil::findBy<&ScopedMount::_name>( _listMounted, name );
         return pMounted != nullptr ? pMounted->_scope.get() : nullptr;
     }
 

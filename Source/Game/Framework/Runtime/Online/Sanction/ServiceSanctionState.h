@@ -1,7 +1,7 @@
 /**
  * @file ServiceSanctionState.h
  * @brief 계정 제재의 값 형식입니다. 종류와 계정 하나의 제재 상태 — 관리자 조회 응답(키트 프로토콜)에 실려 클라이언트 · 도구도 읽습니다.
- * @details 레코드 읽기 · 쓰기(`ServiceSanction`)와 제재 버스 주제는 서버만 돌아 `Sanction/Server/ServiceSanction.h` 에 있다.
+ * @details 레코드 읽기 · 쓰기(`ServiceSanctionStore`)와 제재 버스 주제는 서버만 돌아 `Sanction/Server/ServiceSanctionStore.h` 에 있다.
  */
 #pragma once
 #include "Core/Base/Macros.h"
@@ -25,35 +25,29 @@ namespace sw
         Suspend,      ///< 기간 정지. 로그인을 거절하고 세션을 끊는다
         Ban,          ///< 영구 정지
         MatchBan,     ///< 매칭 제한. 줄 서기와 로비 입장을 거절한다(로그인 · 세션은 그대로)
-        Count
+        Count,
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 범위 제재의 종류입니다. 저장 값이라 순서를 바꾸지 않는다. 추방은 짧은 `EntryBan`(재입장 대기)이다. */
     ENUM()
     enum class ServiceScopedSanctionKind : uint8
     {
         EntryBan = 0, ///< 그 범위(서버 · 채널)에 들어가지 못한다
         ChatMute,     ///< 그 범위(서버 · 채널 · 대화방)에서 말하지 못한다
-        Count
+        Count,
     };
 
-    /** @brief 채널 범위이자 그 채널의 대화방 id(`channel.<번호 16진>`)의 모양입니다. 채널 채팅 금지와 대화방 제재가 같은 글이 되게 한 곳에 둡니다. */
-    struct ServiceChannelScopeShape
+    /** @brief 채널 범위이자 그 채널의 대화방 id(`channel.<번호 16진>`)의 글 형식입니다. 채널 채팅 금지와 대화방 제재가 같은 글이 되게 한 곳에 둡니다. */
+    struct ServiceChannelScopeFormat
     {
         static constexpr const utf8* kLayout = "channel.%x";
     };
-    /** @brief 서버 범위(`server.<서버 id 16진>`)의 모양입니다. */
-    struct ServiceServerScopeShape
+    /** @brief 서버 범위(`server.<서버 id 16진>`)의 글 형식입니다. */
+    struct ServiceServerScopeFormat
     {
         static constexpr const utf8* kLayout = "server.%x";
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 범위 하나에 걸린 제재입니다. 범위는 서버 · 채널 · 대화방(대화 채널 id)의 글입니다. 전체 범위는 `ServiceSanctionState::_arrUntil` 입니다. */
     REFLECT()
     struct SW_GAME_API ServiceScopedSanction
@@ -68,10 +62,7 @@ namespace sw
         PROPERTY()
         ServiceScopedSanctionKind _kind{ ServiceScopedSanctionKind::EntryBan };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 계정 하나의 제재 상태입니다. 관리자 조회 응답에 스키마 결합형으로 실립니다. `_version` 은 레코드 버전이라 `PROPERTY` 가 아니며 와이어에 싣지 않습니다. */
     REFLECT()
     struct SW_GAME_API ServiceSanctionState
@@ -79,7 +70,8 @@ namespace sw
         REFLECT_BODY();
         static constexpr UnixMilliseconds kPermanent{ 0x7FFFFFFFFFFFFFFFll }; ///< 영구 정지의 끝 시각
 
-        static constexpr int32 kMaxReasonCodeSize = 256; ///< 관리자 제재 요청(`AdminRequest::_reasonCode`)도 이 값을 상한으로 받는다
+        static constexpr int32 kMaxReasonCodeSize = 256;                                              ///< 관리자 제재 요청(`AdminRequest::_reasonCode`)도 이 값을 상한으로 받는다
+        static constexpr int32 kMaxSanctionCount  = static_cast<int32>( ServiceSanctionKind::Count ); ///< 계정 제재 조회 응답은 제재 종류마다 많아야 한 줄이다
 
         PROPERTY( MaxCount = kMaxReasonCodeSize )
         string _reasonCode{}; ///< 표시용 사유 코드(로컬라이제이션 키). 가장 최근 것이다

@@ -28,9 +28,11 @@
     #include "Engine/Base/Module/IModuleStateTable.h"
     #include "Engine/Base/Module/ModuleRegistrationHostSubsystem.h"
     #include "Engine/System/Module/ModuleCatalog.h"
+#endif
 
 namespace sw
 {
+#if SW_WITH_DYNAMIC_MODULES
     EditorModuleHeadlessSession::~EditorModuleHeadlessSession()
     {
         // 확장은 에디터 모듈에 의존한다 — 올린 순서의 거꾸로 내린다.
@@ -90,10 +92,7 @@ namespace sw
         }
         return true;
     }
-} // namespace sw
 
-namespace sw
-{
     namespace
     {
         /** @brief 이 TU 전용 도우미 모음입니다. 인스턴스 없이 에디터 모듈을 올려 부르는 헤드리스 경로입니다. */
@@ -115,10 +114,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     bool EditorModuleHeadlessSession::importAssets( EditorImportKind kind, WriteMode mode )
     {
         // 인스턴스 없이 부르므로 엔진 서비스 범위를 직접 넘긴다. 임포터가 작업 시스템으로 압축을 나눈다.
@@ -164,7 +160,7 @@ namespace sw
             services.setParentScope( &pRegistrationHost->getHostModuleLocator() );
         if ( IModuleStateTable* const pStateStore = engine::findSubsystem<IModuleStateTable>() )
             (void)services.registerBorrowed( pStateStore ); // 새 범위라 겹치지 않는다
-        const auto linkSubsystemSlots = [&api, &services]()
+        const auto linkSubsystemSlots = [&api, &services]
         { api.registerService( &services ); };
         const auto initializeHeadless = [&api]( EditorHandle editor )
         { return api.initializeHeadless( editor ); };
@@ -175,13 +171,10 @@ namespace sw
             bPassed = UnitTestRun::run( commandLine, "/Editor/", "editorApp" ); // 에디터 모듈은 모두 `Editor/` 폴더다(확장 · 플러그인도)
             api.requestBackgroundStop( editor );
         }
-        ModuleInstanceUtil::destroyInstance( api, editor, false, []() {} ); // 타입 등록 · 라이브러리는 세션이 내린다(`_editorModule.unload`)
+        ModuleInstanceUtil::destroyInstance( api, editor, false, [] {} ); // 타입 등록 · 라이브러리는 세션이 내린다(`_editorModule.unload`)
         return bPassed;
     }
-} // namespace sw
 #else
-namespace sw
-{
     // 정적 모듈 구성 — 에디터 모듈이 없다. 작업 표가 세션을 쥐지만 작업은 모듈을 찾기 전에 실패로 답한다(`build::kStaticModules`).
     EditorModuleHeadlessSession::~EditorModuleHeadlessSession() = default;
 
@@ -194,11 +187,8 @@ namespace sw
     {
         return false;
     }
-} // namespace sw
 #endif // SW_WITH_DYNAMIC_MODULES
 
-namespace sw
-{
     EditorModuleHeadlessSession::EditorModuleHeadlessSession()
         : _listExtension{}
         , _editorModule{}
@@ -331,7 +321,7 @@ namespace sw
                 {
                     const WriteMode mode = bCheck ? WriteMode::CheckOnly : WriteMode::Apply; // 명령줄 경계에서 한 번 바꾼다(둘 다 준 것은 위에서 거절했다)
                     // 변경 없는 임포트 · 대조가 원본과 산출물을 다시 읽지 않는다(git 색인처럼 크기 · 시각이 그대로인 파일만 건너뛴다 — 판정은 여전히 내용 해시다).
-                    const LocalContentHashCacheScope hashCacheScope{ mode == WriteMode::CheckOnly ? LocalContentHashCacheUse::LoadOnly : LocalContentHashCacheUse::LoadAndSave };
+                    const ScopedLocalContentHashCache hashCacheScope{ mode == WriteMode::CheckOnly ? LocalContentHashCacheUse::LoadOnly : LocalContentHashCacheUse::LoadAndSave };
                     return editorModule.importAssets( kKind, mode );
                 }
             }
@@ -393,10 +383,7 @@ namespace sw
                    &CommandletEntry::isRequestedOnHost<EngineSubsystemHost::kClient>, &CommandletEntry::enterHeadless );
     SW_COMMANDLET( editorModuleServerTasks, "EditorModuleServerTasks", CommandletPriority::kEditorTools, EngineSubsystemHost::kServer, Direct, Source,
                    &CommandletEntry::isRequestedOnHost<EngineSubsystemHost::kServer>, &CommandletEntry::enterHeadless );
-} // namespace sw
 
-namespace sw
-{
     bool EditorModuleCommandlet::runRequested( const CommandLine& commandLine )
     {
         EditorModuleHeadlessSession editorModule; // 에디터 모듈 작업이 여럿이어도 모듈은 한 번 올리고 표가 끝나면 내린다

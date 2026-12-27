@@ -15,10 +15,11 @@
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceStore.h"
 
 #include "Foundation/Network/Transport/IStreamTransport.h"
+#include "Framework/ScopedEnvironmentVariable.h"
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Foundation/Network/Transport/StreamTransportPair.h"
 #include "Unit/Game/Framework/Runtime/Online/Server/OnlineRuntimeFixture.h"
-#include "Unit/Game/Framework/Runtime/Online/Server/ScopedEnvironmentVariable.h"
+#include "Unit/Game/Framework/Runtime/Online/Server/ProviderEndpointTestUtil.h"
 #include "Unit/Game/Framework/Runtime/Online/Service/Server/OnlineTestFixture.h"
 #include "Unit/Game/Framework/Runtime/Online/Store/Server/ServiceStoreEntryTestUtil.h"
 
@@ -193,13 +194,13 @@ namespace
             (void)remote;
             (void)origin;
             ScopedLock<mutex> lock{ _mutex };
-            _mapPeer[handle.packed()] = make_unique<Peer>();
+            _mapPeer[handle.getPacked()] = make_unique<Peer>();
         }
 
         void onStreamReceived( StreamConnectionHandle handle, const uint8* pData, int32 size ) override
         {
             ScopedLock<mutex> lock{ _mutex };
-            const auto        peerIt = _mapPeer.find( handle.packed() );
+            const auto        peerIt = _mapPeer.find( handle.getPacked() );
             if ( peerIt == _mapPeer.end() )
                 return;
             Peer& peer = *peerIt->second;
@@ -216,7 +217,7 @@ namespace
         {
             (void)reason;
             ScopedLock<mutex> lock{ _mutex };
-            _mapPeer.erase( handle.packed() );
+            _mapPeer.erase( handle.getPacked() );
         }
 
     private:
@@ -245,6 +246,20 @@ namespace
             uint8                         _bInTransaction{ SW_FALSE };
             uint8                         _bFailedUntilSync{ SW_FALSE };
         };
+
+        static string makeSelectTag( size_t rowCount )
+        {
+            StringBuilder<constant::buffer::kMax256> tagBuilder;
+            tagBuilder.appendFormat( "SELECT %#", rowCount );
+            return string( tagBuilder.view() );
+        }
+
+        void rejectUnknown( const string& sql, Result& outResult )
+        {
+            _listUnknown.push_back( sql );
+            outResult._errorState = "42601";
+            outResult._errorText  = "the fake server does not know this statement";
+        }
 
         static string makeRowKey( string_view table, string_view key )
         {
@@ -489,11 +504,11 @@ namespace
                 peer._bFailedUntilSync = SW_TRUE;
                 return;
             }
-            for ( const vector<string>& row : result._listRow )
+            for ( const vector<string>& listRow : result._listRow )
             {
                 PgMessageWriter body;
-                body.addInt16( static_cast<int32>( row.size() ) );
-                for ( const string& value : row )
+                body.addInt16( static_cast<int32>( listRow.size() ) );
+                for ( const string& value : listRow )
                 {
                     body.addInt32( static_cast<int32>( value.size() ) );
                     body.addRaw( value );
@@ -565,7 +580,7 @@ namespace
         static int64 parseInt( const string& text )
         {
             int64 value = 0;
-            (void)StringUtil::parseInt64( text, value );
+            (void)StringUtil::parseInt64( text, value ); // 수가 아니면 0 이다(가짜 서버가 받는 값은 테스트가 넣은 것뿐이다)
             return value;
         }
 
@@ -584,9 +599,7 @@ namespace
                 {
                     result._listRow.push_back( { encodeInt( version, 4 ), checksum } );
                 }
-                StringBuilder<constant::buffer::kMax256> tagBuilder;
-                tagBuilder.appendFormat( "SELECT %#", result._listRow.size() );
-                result._tag = string( tagBuilder.view() );
+                result._tag = makeSelectTag( result._listRow.size() );
             }
             else if ( StringUtil::startsWith( sql, "INSERT INTO sw_schema_migration" ) )
             {
@@ -604,9 +617,7 @@ namespace
                 {
                     result._listRow.push_back( { encodeInt( version, 4 ) } );
                 }
-                StringBuilder<constant::buffer::kMax256> tagBuilder;
-                tagBuilder.appendFormat( "SELECT %#", result._listRow.size() );
-                result._tag = string( tagBuilder.view() );
+                result._tag = makeSelectTag( result._listRow.size() );
             }
             else if ( sql.find( "sw_record" ) != string::npos )
             {
@@ -614,9 +625,7 @@ namespace
             }
             else
             {
-                _listUnknown.push_back( sql );
-                result._errorState = "42601";
-                result._errorText  = "the fake server does not know this statement";
+                rejectUnknown( sql, result );
             }
             return result;
         }
@@ -639,9 +648,7 @@ namespace
                     else
                         outResult._listRow.push_back( { encodeInt( rowIt->second._version, 8 ) } );
                 }
-                StringBuilder<constant::buffer::kMax256> tagBuilder;
-                tagBuilder.appendFormat( "SELECT %#", outResult._listRow.size() );
-                outResult._tag = string( tagBuilder.view() );
+                outResult._tag = makeSelectTag( outResult._listRow.size() );
                 return;
             }
             if ( StringUtil::startsWith( sql, "INSERT INTO sw_record" ) )
@@ -672,9 +679,7 @@ namespace
                 outResult._tag = bMatched ? "DELETE 1" : "DELETE 0";
                 return;
             }
-            _listUnknown.push_back( sql );
-            outResult._errorState = "42601";
-            outResult._errorText  = "the fake server does not know this statement";
+            rejectUnknown( sql, outResult );
         }
 
         /** @brief 범위 목록입니다. 오름차순 `tbl, >=, <, >커서, LIMIT` · 내림차순 `tbl, >=, <, LIMIT` 입니다. */
@@ -695,12 +700,10 @@ namespace
             const size_t count = static_cast<size_t>( limit ) < listMatch.size() ? static_cast<size_t>( limit ) : listMatch.size();
             for ( size_t index = 0; index < count; ++index )
             {
-                const map<string, Row>::value_type& entry = *listMatch[bDescending ? listMatch.size() - 1 - index : index];
-                outResult._listRow.push_back( { entry.first.substr( listParam[0].size() + 1 ), entry.second._bytes, encodeInt( entry.second._version, 8 ) } );
+                const map<string, Row>::value_type& mapEntry = *listMatch[bDescending ? listMatch.size() - 1 - index : index];
+                outResult._listRow.push_back( { mapEntry.first.substr( listParam[0].size() + 1 ), mapEntry.second._bytes, encodeInt( mapEntry.second._version, 8 ) } );
             }
-            StringBuilder<constant::buffer::kMax256> tagBuilder;
-            tagBuilder.appendFormat( "SELECT %#", outResult._listRow.size() );
-            outResult._tag = string( tagBuilder.view() );
+            outResult._tag = makeSelectTag( outResult._listRow.size() );
         }
 
     private:
@@ -753,13 +756,19 @@ namespace
 
         static constexpr const utf8* kOnlineJSON = R"({ "_storeName": "main", "_cacheName": "local", "_mapKit": { "testLogin": {} } })";
 
+        /** @brief @p port 의 `postgres` 저장소를 고른 설정으로 조립을 세웁니다. */
+        static expected<void> configure( test::OnlineRuntimeFixture& rig, uint16 port )
+        {
+            return rig.fromConfig( test::OnlineRuntimeFixture::withServerBaseSettings( makeServerJSON( port ) ), test::OnlineRuntimeFixture::withBaseSettings( kOnlineJSON, 1 ), kNow );
+        }
+
         /** @brief 일을 맡기고 끝날 때까지 조립을 돌립니다. */
         template <typename TFunction>
         [[nodiscard]] static bool run( test::OnlineRuntimeFixture& rig, TFunction function )
         {
             int32 completeCount = 0;
             rig._runtime.getContext()._pStore->submit( sw::make_unique<PostgresTestJob<TFunction>>( std::move( function ), completeCount ) );
-            return test::pollUntil( [&rig]()
+            return test::ProviderEndpointTestUtil::pollUntil( [&rig]()
             { rig.updateAll( test::OnlineTestClock{ kNow }, 1 ); }, [&completeCount]()
             { return completeCount == 1; } );
         }
@@ -776,8 +785,8 @@ SW_TEST_CASE( PostgresEndToEndTest, ConfigSelectsPostgresAndReachesTheEndpoint )
     test::OnlineRuntimeFixture rig;
     string                     error;
     {
-        const expected<void> result = rig.fromConfig( test::OnlineRuntimeFixture::withServerBaseSettings( PostgresEndToEndTestUtil::makeServerJSON( server.getPort() ) ), test::OnlineRuntimeFixture::withBaseSettings( PostgresEndToEndTestUtil::kOnlineJSON, 1 ), kNow );
-        SW_REQUIRE_TRUE_MSG( result.has_value(), result.has_value() ? std::string_view{} : result.error().message() );
+        const expected<void> result = PostgresEndToEndTestUtil::configure( rig, server.getPort() );
+        SW_REQUIRE_TRUE_MSG( result.has_value(), result.has_value() ? string_view{} : result.error().message() );
     }
     SW_EXPECT_TRUE( server.getMigrationCount() >= 1 );
     SW_EXPECT_TRUE( server.hasScript( "CREATE SEQUENCE sw_commit_version" ) ); // 방언 분기 파일(`.postgres.sql`)이 골렸다
@@ -791,7 +800,7 @@ SW_TEST_CASE( PostgresEndToEndTest, ConfigSelectsPostgresAndReachesTheEndpoint )
     {
         ServiceTransaction first;
         ServiceStoreTestAccess::putBytes( first, table, "a/1", vector<uint8>{ 0, 1, 2, 0xFF }, ServiceRecord::kAbsentVersion ); // NUL 이 든 바이트 - bytea 는 이진으로 간다
-        ServiceCommitResponse info;
+        ServiceCommitResult info;
         firstResult  = ServiceCommitRunner::commitOnce( connection, first, &info );
         firstVersion = info._commitVersion;
         ServiceTransaction again;
@@ -816,7 +825,7 @@ SW_TEST_CASE( PostgresEndToEndTest, ConfigSelectsPostgresAndReachesTheEndpoint )
         readResult = connection.readRecord( table, "a/1", record );
         ServiceRecord missing;
         missResult = connection.readRecord( table, "a/none", missing );
-        (void)ServiceRecordReader::readPage( connection, table, "a/", "", 10, SortOrder::Ascending, listRecord )._result;
+        (void)ServiceRecordReader::readPage( connection, table, "a/", "", 10, SortOrder::Ascending, listRecord )._result; // 결과는 아래 listRecord 의 수로 본다
         ServiceTransaction erase;
         erase.erase( table, "a/1", firstVersion );
         eraseResult = ServiceCommitRunner::commitOnce( connection, erase );
@@ -841,7 +850,7 @@ SW_TEST_CASE( PostgresEndToEndTest, WrongPasswordStopsStartup )
 
     test::OnlineRuntimeFixture rig;
     string                     error;
-    error = test::describeError( rig.fromConfig( test::OnlineRuntimeFixture::withServerBaseSettings( PostgresEndToEndTestUtil::makeServerJSON( server.getPort() ) ), test::OnlineRuntimeFixture::withBaseSettings( PostgresEndToEndTestUtil::kOnlineJSON, 1 ), kNow ) );
+    error = test::describeError( PostgresEndToEndTestUtil::configure( rig, server.getPort() ) );
     SW_EXPECT_FALSE( error.empty() );
     SW_EXPECT_TRUE( error.find( "postgres connection failed" ) != string::npos );
     SW_EXPECT_EQUAL( 0, server.getAuthenticatedCount() );
@@ -853,7 +862,7 @@ SW_TEST_CASE( PostgresEndToEndTest, MissingSecretStopsStartup )
     SW_EXPECT_LOG( "Server.SecretNotSet" );
     test::OnlineRuntimeFixture rig;
     string                     error;
-    error = test::describeError( rig.fromConfig( test::OnlineRuntimeFixture::withServerBaseSettings( PostgresEndToEndTestUtil::makeServerJSON( 5432 ) ), test::OnlineRuntimeFixture::withBaseSettings( PostgresEndToEndTestUtil::kOnlineJSON, 1 ), kNow ) );
+    error = test::describeError( PostgresEndToEndTestUtil::configure( rig, 5432 ) );
     SW_EXPECT_FALSE( error.empty() );
     SW_EXPECT_TRUE( error.find( "main" ) != string::npos );
 }
@@ -866,19 +875,19 @@ SW_TEST_CASE( PostgresEndToEndTest, NewerBreakingDatabaseStopsStartup )
     const test::ScopedEnvironmentVariable secret{ kSecretEnv, kSecret };
     {
         test::OnlineRuntimeFixture rig;
-        const expected<void>       result = rig.fromConfig( test::OnlineRuntimeFixture::withServerBaseSettings( PostgresEndToEndTestUtil::makeServerJSON( server.getPort() ) ), test::OnlineRuntimeFixture::withBaseSettings( PostgresEndToEndTestUtil::kOnlineJSON, 1 ), kNow );
-        SW_REQUIRE_TRUE_MSG( result.has_value(), result.has_value() ? std::string_view{} : result.error().message() );
+        const expected<void>       result = PostgresEndToEndTestUtil::configure( rig, server.getPort() );
+        SW_REQUIRE_TRUE_MSG( result.has_value(), result.has_value() ? string_view{} : result.error().message() );
     }
     {
         SW_EXPECT_LOG( "SQLMigrationRunner.NewerBackwardSchema" ); // 더 새 빌드의 호환 판은 막지 않고 경고만 남긴다
         server.seedNewerMigration( 9998, false );
         test::OnlineRuntimeFixture rig;
-        const expected<void>       result = rig.fromConfig( test::OnlineRuntimeFixture::withServerBaseSettings( PostgresEndToEndTestUtil::makeServerJSON( server.getPort() ) ), test::OnlineRuntimeFixture::withBaseSettings( PostgresEndToEndTestUtil::kOnlineJSON, 1 ), kNow );
+        const expected<void>       result = PostgresEndToEndTestUtil::configure( rig, server.getPort() );
         SW_EXPECT_TRUE( result.has_value() );
     }
     server.seedNewerMigration( 9999, true );
     test::OnlineRuntimeFixture rig;
-    const string               error = test::describeError( rig.fromConfig( test::OnlineRuntimeFixture::withServerBaseSettings( PostgresEndToEndTestUtil::makeServerJSON( server.getPort() ) ), test::OnlineRuntimeFixture::withBaseSettings( PostgresEndToEndTestUtil::kOnlineJSON, 1 ), kNow ) );
+    const string               error = test::describeError( PostgresEndToEndTestUtil::configure( rig, server.getPort() ) );
     SW_EXPECT_TRUE( error.find( "newer" ) != string::npos );
     SW_EXPECT_TRUE( server.getUnknownStatements().empty() );
 }

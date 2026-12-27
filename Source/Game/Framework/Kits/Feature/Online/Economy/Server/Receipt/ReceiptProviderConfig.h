@@ -24,7 +24,7 @@
 
 #include <variant>
 
-// 제공자 파일의 항목은 종류마다 반사 구조체 하나로 읽고(`JSONFields`) 그 구조체를 그대로 든다. 받는 키는 그 구조체의 칸과 `kind` 뿐이라 다른 스토어의 키도 철자 오류와 같이 거절된다.
+// 제공자 파일의 항목은 종류마다 반사 구조체 하나로 읽고(`OnlineProviderEntry::readSettings`) 그 구조체를 그대로 든다. 받는 키는 그 구조체의 칸과 `kind` 뿐이라 다른 스토어의 키도 철자 오류와 같이 거절된다.
 // 환불 조회 주기는 1 분 이상이고 적지 않으면 1 시간이다.
 namespace sw
 {
@@ -91,12 +91,10 @@ namespace sw
         PROPERTY( Min = 60, Units = s )
         Duration _historyPoll{ Duration::fromHours( 1 ) };
     };
-} // namespace sw
 
-namespace sw
-{
-    class JSONValue;
     class OnlineProviderClients;
+
+    struct OnlineProviderEntry;
 
     /** @brief 영수증 제공자 하나의 설정입니다. 종류의 항목을 읽은 그대로 듭니다. */
     struct SW_KIT_SERVER_API ReceiptProviderConfig
@@ -112,7 +110,7 @@ namespace sw
         ReceiptBuyerRule _buyerRule{}; ///< 구매자를 계정과 어떻게 잇는가(`buyerBinding` · `buyerLoginProvider`, 필수)
 
         /** @brief 제공자 파일(`OnlineProviderFile::read`)의 항목 하나를 읽습니다. 모르는 키, 모르는 종류, 빠진 필수 키는 오류입니다. 철자가 틀린 설정이 조용히 기본값이 되지 않게 한다. */
-        [[nodiscard]] static expected<void> readEntry( const JSONValue& entry, ReceiptProviderConfig& outConfig );
+        [[nodiscard]] static expected<void> readEntry( const OnlineProviderEntry& entry, ReceiptProviderConfig& outConfig );
         /** @brief 비밀을 읽고 HTTP 클라이언트를 시작해 TLS 를 등록한 뒤 검증기를 만듭니다. 구매자를 묶지 않는 설정(`none`)은 경고합니다. */
         [[nodiscard]] static expected<unique_ptr<IReceiptValidator>> createProvider( const ReceiptProviderConfig& config, string_view trustFile, OnlineProviderClients& clients );
 

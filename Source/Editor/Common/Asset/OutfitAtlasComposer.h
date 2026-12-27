@@ -26,10 +26,7 @@ namespace sw
         uint32        _width{ 0 };
         uint32        _height{ 0 };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 부품 텍스처가 아틀라스에 앉은 자리입니다(픽셀, 왼쪽 위가 원점 — 이미지 행 순서와 같다). 가장자리 번짐(패딩)은 이 사각형 밖이다. */
     struct OutfitAtlasRect
     {
@@ -39,10 +36,7 @@ namespace sw
         uint32        _width{ 0 };
         uint32        _height{ 0 };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 아틀라스 배치입니다(전부 static). */
     struct SW_EDITOR_API OutfitAtlasLayout
     {
@@ -56,10 +50,7 @@ namespace sw
          */
         [[nodiscard]] static expected<void> pack( vector_reference<const OutfitAtlasSource> listSource, uint32 atlasSize, uint32 padding, vector<OutfitAtlasRect>& outListRect );
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class OutfitAtlasMergeHook
      * @brief 배치(`OutfitAtlasLayout`)대로 부품을 한 머티리얼 그룹으로 모으고 UV 를 아틀라스 안의 자리로 옮기는 병합 훅입니다.
@@ -85,10 +76,7 @@ namespace sw
         vector<OutfitAtlasRect> _listRect;
         mutable uint32          _clampedUVCount;
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 부품 텍스처 픽셀을 아틀라스에 옮겨 그리는 합성입니다(RGBA8, 전부 static). */
     struct SW_EDITOR_API OutfitAtlasComposer
     {

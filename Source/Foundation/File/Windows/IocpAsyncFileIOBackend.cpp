@@ -13,8 +13,6 @@
 #include "Foundation/Base/FoundationThreadAccess.h"
 #include "Foundation/File/IAsyncFileIOBackend.h"
 
-#include <thread>
-
 namespace sw
 {
     namespace
@@ -28,10 +26,7 @@ namespace sw
             vector<uint8>                _abandonedBytes; ///< OS 가 놓지 않은 채 버린 연산의 버퍼(`AsyncReadOperationList::abandonAll`)
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class IocpAsyncFileIOBackend
      * @brief Windows 오버랩드 IO + 완료 포트 백엔드입니다. IO 스레드 하나가 큐에서 꺼내 `ReadFile` 을 걸고(상한까지) 완료 포트에서 끝난 것을 받습니다.
@@ -71,7 +66,7 @@ namespace sw
                 SW_LOG_ERROR_ID( "AsyncFileIOSubsystem.CreateIoCompletionPortFailedError", "CreateIoCompletionPort failed (error %#)", static_cast<uint32>( GetLastError() ) );
                 return false;
             }
-            _thread = sw::thread( FoundationThreadAccess::getKey(), "IO.Iocp", &IocpAsyncFileIOBackend::run, this, Memory::getCurrentMemoryTag() );
+            _thread = sw::thread( FoundationThreadAccess::getKey(), "IO.Iocp", &IocpAsyncFileIOBackend::run, this );
             return true;
         }
 
@@ -87,9 +82,8 @@ namespace sw
 
     private:
         /** @brief 꺼내 걸고 · 끝난 것을 받는 루프입니다. 큐가 멈추고 걸린 것이 없으면 끝납니다. */
-        void run( MemoryTag memoryTag )
+        void run()
         {
-            const ScopedMemoryTag threadMemoryTag{ memoryTag };
             while ( true )
             {
                 submitPending();
@@ -133,7 +127,7 @@ namespace sw
                 const HANDLE             hFile      = reinterpret_cast<HANDLE>( static_cast<intptr_t>( pOperation->_pRequest->_pFile->_handle ) );
                 (void)CancelIoEx( hFile, &pOperation->_overlapped ); // 이미 끝났으면 ERROR_NOT_FOUND 다. 아래 확인이 같게 다룬다
             }
-            const Deadline deadline = Deadline::after( SystemMonotonicClock::get(), kFailureReap );
+            const Deadline deadline = Deadline::after( ClockReference::realTime(), kFailureReap );
             while ( _listOperation.empty() == false && deadline.isExpired() == false )
             {
                 for ( size_t index = _listOperation.size(); index-- > 0; )
@@ -259,10 +253,7 @@ namespace sw
         ScopedWindowsHandle                       _port;
         AsyncReadOperationList<IocpReadOperation> _listOperation; ///< OS 에 걸린 읽기(IO 스레드만 만진다). 포트가 실패하면 `failPort` 가 모두 끝낸다
     };
-} // namespace sw
 
-namespace sw
-{
     unique_ptr<IAsyncFileIOBackend> IAsyncFileIOBackend::createPlatform( AsyncFileIOQueue& queue, AsyncIOBackendKind kind, uint32 /*maxInFlightCount*/ )
     {
         // 상한은 큐가 지킨다(`tryPop`)

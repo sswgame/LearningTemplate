@@ -21,7 +21,7 @@ namespace sw::editor
             static constexpr uint32      kHexBase             = 16;
             static constexpr uint64      kMaxUnicodeCodepoint = 0x10FFFF; ///< 문자 참조가 가리킬 수 있는 가장 큰 코드 포인트
 
-            static bool isNameChar( utf8 ch ) { return CharUtil::isSpace( ch ) == false && ch != '/' && ch != '>' && ch != '=' && ch != '<' && ch != '"' && ch != '\''; }
+            static bool isNameChar( utf8 ch ) { return CharUtil::isJSONSpace( ch ) == false && ch != '/' && ch != '>' && ch != '=' && ch != '<' && ch != '"' && ch != '\''; }
 
             static bool startsWithAt( string_view text, size_t position, string_view literal ) { return text.compare( position, literal.size(), literal ) == 0; }
 
@@ -88,7 +88,7 @@ namespace sw::editor
                 if ( greaterThan == string_view::npos )
                     return unexpected( fail( text, lessThan, "unterminated closing tag" ) );
                 size_t nameEnd = greaterThan;
-                while ( nameEnd > lessThan + 2 && CharUtil::isSpace( text[nameEnd - 1] ) )
+                while ( nameEnd > lessThan + 2 && CharUtil::isJSONSpace( text[nameEnd - 1] ) )
                 {
                     --nameEnd;
                 }
@@ -168,10 +168,7 @@ namespace sw::editor
             }
         };
     } // namespace
-} // namespace sw::editor
 
-namespace sw::editor
-{
     optional<uint32> CatalogXMLElement::findAttribute( string_view name ) const
     {
         for ( size_t index = 0; index < _listAttribute.size(); ++index )
@@ -193,10 +190,7 @@ namespace sw::editor
         const string* pValue = findAttributeValue( name );
         return pValue != nullptr ? string_view( *pValue ) : string_view{};
     }
-} // namespace sw::editor
 
-namespace sw::editor
-{
     expected<void> CatalogXMLText::parse( string_view text )
     {
         // 읽다가 실패하면 앞에서 채운 요소와 루트 번호가 남아 `isParsed()` 가 참이 된다 — 실패하면 모두 비워 "깨진 문서는 테이블이 없다" 를 지킨다.
@@ -298,7 +292,7 @@ namespace sw::editor
             return unexpected( Error{ ErrorKind::NotFound, "the element has no such attribute", name } );
         const CatalogXMLAttribute& attribute = element._listAttribute[*attributeIndex];
         size_t                     begin     = attribute._nameBegin;
-        while ( begin > 0 && CharUtil::isSpace( text[begin - 1] ) )
+        while ( begin > 0 && CharUtil::isJSONSpace( text[begin - 1] ) )
         {
             --begin;
         }
@@ -358,7 +352,7 @@ namespace sw::editor
         if ( parent._bSelfClosing )
         {
             size_t tagTail = static_cast<size_t>( parent._startTagEnd ) - 2; // `/>` 의 `/`
-            while ( tagTail > 0 && CharUtil::isSpace( text[tagTail - 1] ) )
+            while ( tagTail > 0 && CharUtil::isJSONSpace( text[tagTail - 1] ) )
             {
                 --tagTail;
             }

@@ -1,0 +1,19 @@
+{
+    "_base": "Hub.online.json",
+    "_mapKit": {
+        "account": {
+            "_login": { "_attemptBurst": 40 }
+        },
+        "directory": {
+            "_channel": {
+                "_listChannel": [
+                    { "_number": 1, "_nameKey": "Hub.ChannelNormal", "_capacity": 100, "_experiencePercent": 100 },
+                    { "_number": 2, "_nameKey": "Hub.ChannelPvp", "_capacity": 1, "_experiencePercent": 100 }
+                ]
+            }
+        },
+        "economy": {
+            "_receiptProvidersFile": "Config/Server/Online/Providers/Hub.dev.receipts.json"
+        }
+    }
+}

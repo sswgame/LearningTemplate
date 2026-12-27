@@ -4,7 +4,7 @@
 #include "Core/Registry/RegistrationList.h"
 
 #include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/IAccountStatSource.h"
-#include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/IExperienceRate.h"
+#include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/IExperienceRateSource.h"
 #include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/IGroupChannelMembership.h"
 #include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/ILiveEventQuery.h"
 #include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/IPartyQuery.h"
@@ -18,6 +18,8 @@
 #include "Game/Framework/Runtime/Online/Service/Server/OnlineServiceHost.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceStore.h"
 
+#include "sw/config/ScriptReadMembers/ServerDirectoryKitConfig.gen.h" // 스크립트가 쓰는 멤버 이름을 바꾸면 여기서 컴파일이 멈춘다
+
 // 서버 디렉터리 키트의 서버 조립 — 점검 · 공지 · 접속 서버 배정 서비스와 바인딩을 만든다.
 // 이 서버를 디렉터리에 등록하는 일(하트비트)은 키트가 아니라 런타임이 온라인 설정의 `_publicAddress` 로 한다.
 // 설정은 `ServerDirectoryKitConfig` 이다.
@@ -27,10 +29,10 @@ namespace sw
     namespace
     {
         /** @brief 채널 배율을 경험치를 주는 키트에 내놓는 창입니다. */
-        class ChannelExperienceRate final : public IExperienceRate
+        class ChannelExperienceRateSource final : public IExperienceRateSource
         {
         public:
-            explicit ChannelExperienceRate( const ServerDirectoryService* pServer )
+            explicit ChannelExperienceRateSource( const ServerDirectoryService* pServer )
                 : _pServer{ pServer }
             {
             }
@@ -71,7 +73,7 @@ namespace sw
                 , _experienceRate{ &_server }
                 , _channelRules{ &_server }
                 , _settings{}
-                , _channelPolicy{}
+                , _channelSettings{}
             {
             }
 
@@ -81,16 +83,16 @@ namespace sw
                 expected<void>           result = entry.readSettings( kitConfig );
                 if ( result.has_value() == false )
                     return result;
-                static_cast<ServerDirectoryPolicy&>( _settings ) = kitConfig._refresh;
-                _settings._listServerKind                        = std::move( kitConfig._listServerKind );
-                _channelPolicy                                   = std::move( kitConfig._channel );
+                static_cast<ServerDirectorySettings&>( _settings ) = kitConfig._refresh;
+                _settings._listServerKind                          = std::move( kitConfig._listServerKind );
+                _channelSettings                                   = std::move( kitConfig._channel );
                 // 점검 · 공지 창은 GM 키트가 `start` 에서 읽는다(GM 키트의 선택 의존). 점검 받아들이기 정책은 같은 서버의 `gameConnect` 가 게임 포트에 건다.
                 const ServiceTTLConfig& announcementTTL = kitConfig._endedAnnouncementTTL;
                 return registerServerService( context, entry, &_server )
                     .and_then( [&]
                 { return exposeInterface<IServerDirectoryControl>( context, entry, _service ); } )
                     .and_then( [&]
-                { return exposeInterface<IExperienceRate>( context, entry, _experienceRate ); } )
+                { return exposeInterface<IExperienceRateSource>( context, entry, _experienceRate ); } )
                     .and_then( [&]
                 { return exposeInterface<IChannelRules>( context, entry, _channelRules ); } )
                     .and_then( [&]
@@ -113,7 +115,7 @@ namespace sw
                 _settings._connectKind        = context._serverDescriptor._kind;
                 _service.initialize( dependencies, _settings );
                 // 게임 포트의 점검 정책은 표를 읽은 뒤에만 선다. 못 읽으면 모르는 채로 받거나 모두 거절하는 서버가 되므로 기동을 멈춘다(폴백 없음)
-                if ( _service.loadNow( context._now, Deadline::after( SystemMonotonicClock::get(), ServiceStore::kStopDrain ) ) == false )
+                if ( _service.loadNow( context._now, Deadline::after( ClockReference::realTime(), ServiceStore::kStopDrain ) ) == false )
                 {
                     _service.shutdown();
                     return unexpected( Error{ ErrorKind::ExternalFailure, "the server directory could not read its maintenance and notice tables at startup" } );
@@ -128,7 +130,7 @@ namespace sw
                 channel._pEvents        = unordered.find<const ILiveEventQuery>();
                 channel._serverID       = context._serverID;
                 channel._pBus           = context._pBus;
-                expected<void> channels = _server.initializeChannels( _channelPolicy, channel );
+                expected<void> channels = _server.initializeChannels( _channelSettings, channel );
                 // 실패한 시작은 stop 이 거두지 않는다
                 if ( channels.has_value() == false )
                 {
@@ -153,17 +155,14 @@ namespace sw
             }
 
         private:
-            ServerDirectoryLogic     _service;
-            ServerDirectoryService   _server;
-            ChannelExperienceRate    _experienceRate;
-            ChannelRules             _channelRules;
-            ServerDirectoryLogicDesc _settings;
-            ChannelPolicy            _channelPolicy;
+            ServerDirectoryLogic        _service;
+            ServerDirectoryService      _server;
+            ChannelExperienceRateSource _experienceRate;
+            ChannelRules                _channelRules;
+            ServerDirectoryLogicDesc    _settings;
+            ChannelSettings             _channelSettings;
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
-    SW_REGISTER_ONLINE_SERVER_KIT( ServerDirectoryOnlineServerKit, OnlineServerKitName::kFolder );
+    SW_GAME_REGISTER_ONLINE_SERVER_KIT( ServerDirectoryOnlineServerKit, OnlineServerKitName::kFolder );
 } // namespace sw

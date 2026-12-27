@@ -16,6 +16,7 @@
 
 #include "Game/Framework/Runtime/Base/Flow/GameEventUtil.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
+#include "Game/Framework/Runtime/Base/Trigger/TriggerComponent.h"
 #include "Game/Framework/Runtime/Character/Control/Controller/PlayerControllerComponent.h"
 #include "Game/Framework/Runtime/Character/Control/Pawn/PawnComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Ability/AbilityEventData.h"
@@ -142,7 +143,7 @@ SW_TEST_CASE( QuestLogComponentTest, TagObjectiveIsOpenForTheMarker )
     SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kQuestXML, "QuestLogComponentTest" ) );
     QuestLog            log{ catalog };
     const hashed_string hunt( "hunt" );
-    const hashed_string defeat =QuestObjective::getCountedKindName( QuestCountedKind::Defeat );
+    const hashed_string defeat =QuestObjective::getCountedKindName( QuestTrackedObjectiveKind::Defeat );
     SW_EXPECT_FALSE( log.isTagObjectiveOpen( hunt, defeat, enemyTag ) ); // 받기 전
     SW_REQUIRE_TRUE( log.start( hunt, 1 ) == QuestStartResult::Ok );
     SW_EXPECT_TRUE( log.isTagObjectiveOpen( hunt, defeat, enemyTag ) );
@@ -184,6 +185,42 @@ SW_TEST_CASE( QuestLogComponentTest, ReloadedCatalogKeepsTheProgress )
     manager.update( GameSeconds{ 1.0f / 60.0f } );
     SW_EXPECT_TRUE( pQuests->requireQuestLog().getStatus( hashed_string( "hunt" ) ) == QuestStatus::Active );
     SW_EXPECT_TRUE( pQuests->requireQuestLog().start(hashed_string( "extra" ), 1 ) == QuestStartResult::Ok );
+    manager.endPlay();
+}
+
+/** @brief [QuestLogComponentTest] `quest.start` 동작은 들어온 폰을 조종하는 플레이어의 일지에 넣는다. 이미 받은 퀘스트 · 일지 없는 몸은 실패이고 모르는 퀘스트는 오류다 */
+SW_TEST_CASE( QuestLogComponentTest, StartActionGivesTheQuestToThePlayerOfThePawn )
+{
+    SW_EXPECT_LOG( "Control.AxisActionNotInInputMap" ); // 기본 폰의 Look 축이 빈 입력 맵에 없다
+    SW_EXPECT_LOG( "QuestActions.UnknownQuest" );
+    EventDispatcherSubsystem dispatcher;
+    SubsystemCollection      scope;
+    SW_REQUIRE_TRUE( scope.registerBorrowed<EventDispatcherSubsystem>( &dispatcher ) );
+    game::ScopedGameScope scopedScope( scope );
+    (void)"Enemy.Wolf"_tag;
+    QuestCatalog catalog;
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kQuestXML, "QuestLogComponentTest" ) );
+
+    GameObjectManager          manager;
+    GameObject*                pController = manager.createGameObject( hashed_string( "Controller" ) );
+    QuestLogComponent*         pQuests     = pController->addComponent<QuestLogComponent>();
+    PlayerControllerComponent* pPlayer     = pController->addComponent<PlayerControllerComponent>();
+    GameObject*                pPawnObject = manager.createGameObject( hashed_string( "Pawn" ) );
+    PawnComponent*             pPawn       = pPawnObject->addComponent<PawnComponent>();
+    GameObject*                pAnimal     = manager.createGameObject( hashed_string( "Animal" ) );
+    TriggerComponent*          pBoard      = manager.createGameObject( hashed_string( "Board" ) )->addComponent<TriggerComponent>();
+    pBoard->setOnce( false );
+    SW_REQUIRE_TRUE( pQuests->initialize( catalog ) == GameStateInitResult::Fresh );
+    manager.beginPlay();
+    pPlayer->possess( *pPawn );
+
+    SW_REQUIRE_TRUE( pBoard->setEnterActions( "quest.start(hunt)" ) );
+    SW_EXPECT_FALSE( pBoard->activate( pAnimal ) );
+    SW_EXPECT_TRUE( pBoard->activate( pPawnObject ) );
+    SW_EXPECT_TRUE( pQuests->requireQuestLog().getStatus( hashed_string( "hunt" ) ) == QuestStatus::Active );
+    SW_EXPECT_FALSE( pBoard->activate( pPawnObject ) );
+    SW_REQUIRE_TRUE( pBoard->setEnterActions( "quest.start(no_such_quest)" ) );
+    SW_EXPECT_FALSE( pBoard->activate( pPawnObject ) );
     manager.endPlay();
 }
 

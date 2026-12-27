@@ -18,10 +18,10 @@
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Data/Asset/Cache/SharedAssetRef.h"
-#include "Engine/World/Environment/Surface/SurfaceKindTable.h"
+#include "Engine/World/Environment/Surface/SurfaceKindCatalog.h"
 #include "Engine/World/Object/Component/Component.h"
 
-#include "Game/Framework/Runtime/Gameplay/Zone/ZoneCompiledModule.h"
+#include "Game/Framework/Runtime/Gameplay/Zone/ZoneCompiledBehavior.h"
 #include "Game/Framework/Runtime/Gameplay/Zone/ZoneTracker.h"
 
 #include "Foundation/Object/GameObjectHandle.h"
@@ -31,7 +31,7 @@ namespace sw
 {
     class GameObjectManager;
     struct SurfaceKindDef;
-    struct SurfaceKindTable;
+    struct SurfaceKindCatalog;
 
     /**
      * @class ZoneContactComponent
@@ -85,11 +85,11 @@ namespace sw
         };
 
         /** @brief 종류 @p kind 의 접촉을 @p inoutList 에 합칩니다(같은 종류면 큰 값). 프로필이 없는 종류는 넣지 않는다. */
-        static void addContact( vector<ContactRecord>& inoutList, const SurfaceKindTable& table, const ContactRecord& contact );
+        static void addContact( vector<ContactRecord>& inoutList, const SurfaceKindCatalog& table, const ContactRecord& contact );
         /** @brief @p contact 를 같은 종류의 항목에 칸마다 큰 값으로 합치거나 덧붙입니다(강체 접촉 사건 · 프레임 접촉이 함께 쓴다). */
         static void mergeContact( vector<ContactRecord>& inoutList, const ContactRecord& contact );
         /** @brief 종류의 지역을 찾거나 처음이면 프로필을 읽어 컴파일합니다. */
-        SurfaceZone& getOrCreateSurfaceZone( const SurfaceKindTable& table, const hashed_string& kind );
+        SurfaceZone& getOrCreateSurfaceZone( const SurfaceKindCatalog& table, const hashed_string& kind );
         /** @brief 올린 접촉 유지(`ContactStayListener`)를 받습니다 — 시작과 같이 접촉으로 적는다. */
         static void receiveCollisionStay( Component& self, const CollisionInfo& collision );
         /** @brief 강체 접촉 하나(시작 사건 `GameObjectEvents::_collisionBegin` · 유지)를 다음 갱신에 넘길 접촉으로 적습니다. */
@@ -110,9 +110,9 @@ namespace sw
         PROPERTY( Transient )
         vector<ContactRecord> _listCollision; ///< 지난 갱신 뒤 강체 접촉 사건이 적은 것
         PROPERTY( Transient )
-        vector<ContactRecord>            _listContactScratch;    ///< `updateContacts` 가 이번 프레임에 닿은 표면을 모으는 재사용 버퍼
-        SharedAssetRef<SurfaceKindTable> _surfaceKinds;          ///< 기본 표면 종류 표(처음 갱신에서 한 번 받는다 — 프레임마다 경로를 찾지 않는다)
-        Subscription                     _collisionSubscription; ///< 막는 접촉 시작 구독(`recordCollision`)
-        Subscription                     _staySubscription;      ///< 막는 접촉 유지 구독(`receiveCollisionStay`)
+        vector<ContactRecord>              _listContactScratch;    ///< `updateContacts` 가 이번 프레임에 닿은 표면을 모으는 재사용 버퍼
+        SharedAssetRef<SurfaceKindCatalog> _surfaceKinds;          ///< 기본 표면 종류 표(처음 갱신에서 한 번 받는다 — 프레임마다 경로를 찾지 않는다)
+        Subscription                       _collisionSubscription; ///< 막는 접촉 시작 구독(`recordCollision`)
+        Subscription                       _staySubscription;      ///< 막는 접촉 유지 구독(`receiveCollisionStay`)
     };
 } // namespace sw

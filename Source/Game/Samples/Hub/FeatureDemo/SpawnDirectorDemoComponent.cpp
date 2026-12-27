@@ -12,9 +12,9 @@
 #include "Engine/Data/Asset/AssetRef.h"
 #include "Engine/Data/Asset/Cache/SharedAssetCache.h"
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
-#include "Engine/World/Object/GameObject/DerivedKey.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
+#include "Engine/World/Object/GameObject/SpawnedChildKey.h"
 #include "Engine/World/Object/Prefab/PrefabAsset.h"
 
 #include "Game/Framework/Runtime/Base/GameData/BoundAssetRef.h"
@@ -34,7 +34,7 @@ namespace sw
     class SpawnDirectorDemoComponent : public GameModeComponent
     {
     private:
-        static constexpr FormatDesc kStateFormat{ "FDSP" };
+        static constexpr StateFormatDesc kStateFormat{ "FDSP" };
 
     public:
         REFLECT_BODY();
@@ -148,7 +148,7 @@ namespace sw
                 continue;
             fixed_string<constant::buffer::kMax64> name;
             formatstring( name, "Spawn.%#", spawnID );
-            const GameObject* pObject = spawnPrefab( manager, _spawnPrefab.path(), DerivedKey::make( 0, spawnID ), name.c_str() ); // 감독의 스폰 id 는 상태에 실리고 다시 쓰지 않는다
+            const GameObject* pObject = spawnPrefab( manager, _spawnPrefab.path(), SpawnedChildKey::make( 0, spawnID ), name.c_str() ); // 감독의 스폰 id 는 상태에 실리고 다시 쓰지 않는다
             if ( pObject != nullptr )
                 _listView.push_back( SpawnedView{ pObject->getHandle(), spawnID } );
         }

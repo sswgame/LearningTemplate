@@ -218,7 +218,7 @@ SW_TEST_CASE( CameraSystemTest, PlaybackIgnoresLiveInput )
     CameraDirectorComponent* pDirector = pRig->addComponent<CameraDirectorComponent>();
     SW_REQUIRE_TRUE( XMLSerializer::deserialize( pDirector, *CameraDirectorComponent::StaticType(), text.view() ).isRead() );
     ControlSystem& control = ControlSystem::getOrCreate( manager );
-    control.setInputManager( &input );
+    control.setInputSubsystem( &input );
     manager.beginPlay();
     const auto runFrame = [&]( bool bAimHeld )
     {
@@ -241,7 +241,7 @@ SW_TEST_CASE( CameraSystemTest, PlaybackIgnoresLiveInput )
     SW_EXPECT_TRUE( pDirector->getActivePresetID() == hashed_string( "orbit_aim" ) );
 
     manager.endPlay();
-    control.setInputManager( nullptr );
+    control.setInputSubsystem( nullptr );
     input.shutdown();
 }
 

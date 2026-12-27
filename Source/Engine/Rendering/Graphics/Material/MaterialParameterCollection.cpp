@@ -9,7 +9,7 @@
 #include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Data/Asset/AssetManager.h"
 #include "Engine/Data/Asset/Cache/BuiltInAssetCacheRegistration.h"
-#include "Engine/Data/Content/AssetTypeRegistrar.h"
+#include "Engine/Data/Content/AssetTypeAutoRegister.h"
 #include "Engine/Data/Serialization/Serializer/ReloadResult.h"
 #include "Engine/Data/Serialization/XML/ReflectedXMLFile.h"
 
@@ -21,6 +21,9 @@ namespace sw
     {
         struct MaterialParameterCollectionInternal
         {
+            /** @brief 종류의 로더입니다(카탈로그 편집기 · 맵 검사의 검증). 실행 중 묶음은 `MaterialParameterCollection::loadFromAsset` 이 같은 읽기로 만든다. */
+            [[nodiscard]] static bool loadDef( const AssetID& assetID, MaterialParameterCollectionDef& outDef ) { return ReflectedXMLFile::loadAsset( assetID, outDef ); }
+
             static bool isSameValue( const float4& left, const float4& right ) { return left._x == right._x && left._y == right._y && left._z == right._z && left._w == right._w; }
         };
     } // namespace
@@ -136,36 +139,18 @@ namespace sw
 
     bool MaterialParameterCollection::writeGlobals( MaterialGlobals& inoutGlobals ) const
     {
-        bool bWeather{ false };
-        bool bRain{ false };
+        uint32 fedMask{ 0 };
         for ( const Entry& entry : _listEntry )
         {
-            switch ( entry._global )
-            {
-                case MaterialGlobalSlot::None:
-                {
-                    break;
-                }
-                case MaterialGlobalSlot::Weather:
-                {
-                    inoutGlobals._weather = entry._value;
-                    bWeather              = true;
-                    break;
-                }
-                case MaterialGlobalSlot::Rain:
-                {
-                    inoutGlobals._rain = entry._value;
-                    bRain              = true;
-                    break;
-                }
-            }
+            if ( entry._global == MaterialGlobalSlot::None )
+                continue;
+            const MaterialGlobal global    = MaterialGlobals::getGlobal( entry._global );
+            inoutGlobals._arrValue[global] = entry._value;
+            fedMask |= 1u << static_cast<uint32>( global );
         }
-        return bWeather && bRain;
+        return fedMask == MaterialGlobals::kCollectionGlobalMask;
     }
-} // namespace sw
 
-namespace sw
-{
     SW_BUILT_IN_ASSET_CACHE( MaterialParameterCollection, AssetCache<MaterialParameterCollectionCachePolicy> );
-    SW_ASSET_TYPE( MaterialParameterCollection, MaterialParameterCollectionDef::kAssetType );
+    SW_ASSET_TYPE( MaterialParameterCollection, MaterialParameterCollectionDef::kAssetType.withSuffixPathRule().withLoader( AssetTypeLoader::with<MaterialParameterCollectionDef, &MaterialParameterCollectionInternal::loadDef>( MaterialParameterCollectionCachePolicy::kMemoryTag ) ) );
 } // namespace sw

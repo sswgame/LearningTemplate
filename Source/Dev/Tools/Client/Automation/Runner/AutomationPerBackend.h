@@ -3,7 +3,7 @@
  * @brief 시나리오 하나를 RHI 백엔드마다 자식 App 프로세스로 동시에 돌리고 결과를 하나로 모읍니다(`-scenario=<경로> -scenario-backends=all|dx11,vk`).
  * @details 언리얼 Gauntlet 의 컨트롤러 자리다 — 이 프로세스는 창 · GPU 를 세우지 않는 헤드리스 작업으로 서고, 자식마다 `-<백엔드>` 를 붙여 띄운 뒤 기다린다.
  *          시나리오 상태는 프로세스로 끊긴다(백엔드 사이에 씬 · 전역 변수 · 장치가 이어지지 않는다). 골든이 백엔드별이라 자식마다 제 골든과 견준다.
- *          자식의 로그는 `-log-file` 로 따로 쓴다 — 부모가 `-log-file=X.log` 를 받았으면 `X.<백엔드>.log`, 아니면 `Saved/Automation/<시나리오>/matrix-<프로세스>/<백엔드>.log`.
+ *          자식의 로그는 `-log-file` 로 따로 쓴다 — 부모가 `-log-file=X.log` 를 받았으면 `X.<백엔드>.log`, 아니면 `Automation/<시나리오>/matrix-<프로세스>/<백엔드>.log`.
  *          보고(`-scenario-report=R.json`)를 받았으면 자식은 `R.<백엔드>.json`, 부모는 `R.json` 에 백엔드별 결과(맡은 단계 · 띄운 시각 · 종료 코드)를 쓴다. 받지 않아도 자식은 기본 폴더의 `<백엔드>.json`, 부모는 `parent.json` 에 쓴다 —
  *          부모가 그 보고의 `records[]`(`<Record>`)를 시나리오마다 백엔드 사이에 견주고(`findRecordMismatches`), 하나라도 다르면 실행이 실패(10)다. 언리얼 자동화의 결정성 대조 자리다.
  *          자식 창은 2 열 바둑판으로 놓아(`-WinTile` · `-WinTileColumns`, 칸 간격은 자식 창이 제 틀 두께로 정한다, 넘겨받은 인자에 `-WinX` · `-WinTile` 이 있으면 두지 않는다) 백엔드마다 화면이 겹치지 않고 한 번에 보인다.
@@ -21,11 +21,11 @@
 #include "Core/Memory/Memory.h"
 #include "Core/Path/AbsolutePath.h"
 
+#include "Dev/Engine/Diagnostics/Automation/AutomationScenario.h"
 #include "Dev/Tools/Client/Automation/Runner/AutomationReportParams.h"
 
 namespace sw
 {
-    class AutomationScenario;
     class Duration;
 
     /** @brief 체인 목록의 시나리오를 경로마다 한 번 읽은 표입니다(`AutomationPerBackend::loadScenarios`). 읽지 못한 경로는 nullptr 이다 — 그 시나리오는 자식이 읽기 오류로 끝낸다. */
@@ -52,9 +52,9 @@ namespace sw
         vector<string>         _listPassThroughArgument{};             ///< 자식에 그대로 넘길 원본 인자(`-unattended` · `-EnableEditor` …) — 백엔드 목록 · 로그 · 보고 · 백엔드 인자는 뺐다
         AbsolutePath           _logFilePath{};                         ///< 부모의 `-log-file`(비면 기본 폴더)
         AbsolutePath           _reportPath{};                          ///< 부모의 `-scenario-report`(비면 기본 폴더의 `parent.json`)
-        AbsolutePath           _shaderRequestLogPath{};                ///< 부모의 `-shader-request-log`(비면 기록하지 않는다) — 자식마다 `.<백엔드>` 를 붙여 넘긴다(자식이 한 파일을 덮지 않게)
         int32                  _splitOffset{ -1 };                     ///< `-scenario-backend-split-offset` — 나눌 때 첫 시나리오를 맡을 백엔드. -1 이면 `run` 이 UTC 날짜로 정한다
         AutomationBackendSplit _split{ AutomationBackendSplit::None }; ///< `-scenario-backend-split` — 백엔드 하나에만 줄 시나리오(`assignScenarios`)
+        AutomationLoadRequest  _loadRequest{};                         ///< 부하 시나리오의 규모 · 프레임 수. 자식은 넘겨받은 같은 인자를 읽는다
         int32                  _slotCount{ 0 };                        ///< `-scenario-backend-slots` — 동시에 도는 자식 수의 상한. 0 이면 모두 함께 띄운다
         string                 _userDataRoot{};                        ///< 부모의 사용자 데이터 뿌리(`AutomationUserDataRoot::resolve`) — 비지 않으면 자식마다 제 실행 뿌리의 `userdata` 를 건다. 비면(사람이 OS 폴더를 고름) 환경을 그대로 물려준다
     };
@@ -89,14 +89,14 @@ namespace sw
 
         /**
          * @brief 백엔드마다(@p params 의 `_listBackend` 순서) 돌릴 `-scenario` 목록입니다. 나누지 않으면 모두 같은 목록입니다.
-         * @details Independent 로 나누면 판정이 백엔드에 달린 단계(`<ExpectImage>` · 마젠타 문턱이 있는 `<CaptureEditorUI>` · `<EditorSelfTest>` · 백엔드 사이에 견주는 `<Record>` · 렌더러 감시 값 `RHI.*` · `GPU.*` · `Render.*` …)가 있는 시나리오는 모두에게,
+         * @details Independent 로 나누면 판정이 백엔드에 달린 단계(등록이 `_bBackendEvaluation` 인 `<ExpectImage>` · `<Record>` … · `everyBackend` 를 적은 단계 · 렌더러 감시 값 `RHI.*` · `GPU.*` · `Render.*` …)가 있는 시나리오는 모두에게,
          *          나머지는 순서대로 돌아가며 하나에게 준다. All 이면 모든 시나리오를 돌아가며 하나에게 준다. 체인의 순서는 그대로다.
          *          읽지 못하는 시나리오도 모두에게 준다 — 자식마다 읽기 오류를 낸다.
          */
         static vector<string> assignScenarios( const AutomationPerBackendParams& params, const AutomationScenarioTable& table );
 
-        /** @brief 목록(@p scenarioList, 쉼표로 이은 경로)의 시나리오를 경로마다 한 번 읽습니다. 배정 · 자식별 시한 · 자식별 실행 인자 · 부모 보고의 이름이 이 표를 함께 쓴다. */
-        static AutomationScenarioTable loadScenarios( string_view scenarioList );
+        /** @brief 목록(@p scenarioList, 쉼표로 이은 경로)의 시나리오를 경로마다 한 번 읽습니다. 배정 · 자식별 시한 · 자식별 실행 인자 · 부모 보고의 이름이 이 표를 함께 쓴다. @p loadRequest 는 자식과 같은 부하 규모 · 프레임 수입니다(시한 · `<Launch>` 값이 같아야 한다). */
+        static AutomationScenarioTable loadScenarios( string_view scenarioList, const AutomationLoadRequest& loadRequest = {} );
 
         /**
          * @brief 자식이 맡은 목록(@p scenarioList)의 첫 시나리오가 적은 `<Launch>` 값의 인자(`-gv_이름=값`)입니다. 게임이 기동하며 읽는 값이라 명령줄로 주고, 다음 단계의 값은 세션이 건다.
@@ -115,10 +115,10 @@ namespace sw
         static vector<string> filterPassThroughArguments( const vector<string>& listOriginalArgument );
 
         /**
-         * @brief 같은 시나리오의 백엔드별 기록(@p listRecords)을 순번마다 견주어, 다른 순번마다 한 줄을 돌려줍니다(모두 같거나 백엔드가 하나면 빈 목록).
+         * @brief 같은 시나리오의 백엔드별 기록(@p listRecord)을 순번마다 견주어, 다른 순번마다 한 줄을 돌려줍니다(모두 같거나 백엔드가 하나면 빈 목록).
          * @details 줄 모양: `record #2 'frame 300 Nile.Money': dx11=120 dx12=120 vk=118 gl=120`. 이름(프레임 · 감시 값)이 다른 백엔드는 `'frame N 이름 = 값'` 을, 그 순번이 없는 백엔드는 `(none)` 을 적는다.
          */
-        static vector<string> findRecordMismatches( const vector<AutomationBackendRecords>& listRecords );
+        static vector<string> findRecordMismatches( const vector<AutomationBackendRecords>& listRecord );
 
         /**
          * @brief 진 단계들을 (단계 · 종류 · 까닭)이 같은 것끼리 백엔드로 접은 요약 줄입니다(처음 나온 순서). 줄 모양: `vfxsort: GoldenMismatch dx11,dx12,vk,gl - <까닭>`.

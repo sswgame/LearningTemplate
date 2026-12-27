@@ -40,10 +40,7 @@ namespace sw
         float32               _max{ 0.0f };
         uint8                 _bHasNumber{ SW_FALSE };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 프리셋의 슬롯 하나입니다. */
     struct CharacterAppearanceSlotDef
     {
@@ -55,10 +52,7 @@ namespace sw
         float32               _damage{ 0.0f };
         uint8                 _bClear{ SW_FALSE };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 프리셋 하나입니다. 파일에 적힌 그대로이며 부모와 합치기 전의 상태입니다. */
     REFLECT()
     struct CharacterAppearanceDef
@@ -78,8 +72,9 @@ namespace sw
         vector<hashed_string> _listFace{}; ///< 후보
         PROPERTY( Name = "body" )
         vector<hashed_string> _listBody{}; ///< 몸 외형(ItemVisual id) 후보
-        PROPERTY( HandRead )
-        TagContainer  _tags{}; ///< 선언된 태그인지 보며 `AppearanceXMLUtil::readTags` 가 손으로 읽는다
+        PROPERTY()
+        TagContainer _tags{};
+        PROPERTY( Required )
         hashed_string _id{};
         string        _source{}; ///< 읽은 곳(카탈로그 파일 · 프리셋 에셋 id). 카탈로그가 읽을 때 채운다. 같은 id 를 다른 곳에서 다시 읽으면 이것으로 가려 거절한다
         PROPERTY()
@@ -89,10 +84,7 @@ namespace sw
         PROPERTY()
         hashed_string _bodyProfile{}; ///< 몸 프로필 id(`*.bodyprofiles.xml` — 지글 · 주름 · 동공 · 체액 · 기본 몸 채널). 비어 있으면 부모의 것
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 펼친 프리셋입니다. 후보를 모두 뽑고 부모와 합친 구체적인 값이며, 해석기(`ResolvedAppearance`)의 입력입니다.
      * @details `_listSlot` 은 슬롯 테이블의 모든 슬롯을 테이블 순서대로 가진다. 빈 슬롯은 `_itemID` 가 비어 있다.
@@ -121,10 +113,7 @@ namespace sw
          */
         void applyEquipment( const Equipment& equipment );
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class CharacterAppearanceCatalog
      * @brief `<CharacterAppearanceCatalog><CharacterAppearance id="Soldier" parent="HumanBase" schema="Human" bodyType="Male" bodyShape="Average,Heavy" face="face_a"

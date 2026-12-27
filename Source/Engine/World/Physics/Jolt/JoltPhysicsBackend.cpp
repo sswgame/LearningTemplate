@@ -4,7 +4,7 @@
  */
 #include "pch.h"
 
-#include "Core/Concurrency/atomic.h"
+#include "Core/Base/atomic.h"
 #include "Core/Memory/Memory.h"
 #include "Core/String/StringUtil.h"
 
@@ -19,7 +19,6 @@
 #include <Jolt/Core/IssueReporting.h>
 #include <Jolt/Core/Memory.h>
 #include <Jolt/RegisterTypes.h>
-#include <atomic>
 
 namespace sw
 {
@@ -31,16 +30,7 @@ namespace sw
             static constexpr uint32 kMaxBarrierCount = 16;
 
             static void* allocate( size_t size ) { return Memory::allocate( size ); }
-            static void* reallocate( void* pBlock, size_t oldSize, size_t newSize )
-            {
-                void* pNew = Memory::allocate( newSize );
-                if ( pBlock != nullptr && pNew != nullptr )
-                {
-                    Memory::copy( pNew, pBlock, oldSize < newSize ? oldSize : newSize );
-                    Memory::free( pBlock );
-                }
-                return pNew;
-            }
+            static void* reallocate( void* pBlock, size_t /*oldSize*/, size_t newSize ) { return Memory::reallocate( pBlock, newSize ); }
             static void  free( void* pBlock ) { Memory::free( pBlock ); }
             static void* allocateAligned( size_t size, size_t alignment ) { return Memory::allocateAligned( size, alignment ); }
 
@@ -64,7 +54,7 @@ namespace sw
             static bool assertFailed( const utf8* pExpression, const utf8* pMessage, const utf8* pFile, JPH::uint line )
             {
                 // `Vec3::CheckW`(W == Z)는 부동소수 예외 설정이 켜진 헤더에서만 돈다. vcpkg 설치본의 헤더는 그것을 켜고 라이브러리는 끄고 빌드해서
-                // 라이브러리가 반환한 벡터의 W 는 맞춰져 있지 않다. 거짓 경보이므로 넘긴다(`findLibraryVersionID` 도 같은 사정이다).
+                // 라이브러리가 반환한 벡터의 W 는 맞춰져 있지 않다. 거짓 경보이므로 넘긴다(`tryGetLibraryVersionID` 도 같은 사정이다).
                 const string_view file{ pFile != nullptr ? pFile : "" };
                 const string_view expression{ pExpression != nullptr ? pExpression : "" };
                 if ( StringUtil::endsWith( file, "Vec3.inl", TextCase::IgnoreCase ) && expression.find( "mF32)[2] == " ) != string_view::npos )
@@ -82,7 +72,7 @@ namespace sw
              *          빌드한다. 그 비트 하나만 다르면 받아들인다. 그 설정은 부동소수 예외를 켜고 끄는 스택 위의 가드(`FPException.h`)만 바꾸고
              *          구조체 레이아웃은 바꾸지 않는다. 다른 비트(단언, 정밀도, 디버그 렌더러, 프로파일러, 레이어 비트)가 다르면 거부한다.
              */
-            [[nodiscard]] static bool findLibraryVersionID( uint64& outVersionID )
+            [[nodiscard]] static bool tryGetLibraryVersionID( uint64& outVersionID )
             {
                 constexpr uint64 kFloatingPointExceptionBit = static_cast<uint64>( 1 ) << ( 24 + 2 );
                 const uint64     arrCandidate[2]            = { JPH_VERSION_ID, JPH_VERSION_ID ^ kFloatingPointExceptionBit };
@@ -111,10 +101,7 @@ namespace sw
         JoltJobManager* JoltPhysicsBackendInternal::s_pJobSystem{ nullptr };
         atomic<bool>    JoltPhysicsBackendInternal::s_bInitialized{ false };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     bool PhysicsBackend::initialize3D()
     {
         if ( JoltPhysicsBackendInternal::s_bInitialized.load() )
@@ -130,7 +117,7 @@ namespace sw
 
         // 헤더가 본 설정(정밀도, 단언, 디버그 렌더러 등)과 DLL 을 빌드한 설정이 다르면 구조체 레이아웃이 어긋난다. 쓰기 전에 멈춘다.
         uint64 libraryVersionID = 0;
-        if ( JoltPhysicsBackendInternal::findLibraryVersionID( libraryVersionID ) == false )
+        if ( JoltPhysicsBackendInternal::tryGetLibraryVersionID( libraryVersionID ) == false )
         {
             SW_LOG_ERROR_ID( "PhysicsBackend.HeaderLibraryMismatch", "Jolt headers and the Jolt library were built with different settings (JPH_VERSION_ID mismatch)" );
             return false;

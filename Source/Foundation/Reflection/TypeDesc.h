@@ -49,6 +49,7 @@ namespace sw
         CatalogKeyTag,
         RepNotify,
         NameSource,
+        ItemElement,
     };
 
     /** @brief 글 칸 하나입니다. */
@@ -126,10 +127,7 @@ namespace sw
         const PropertyContainerDesc* _pContainer{ nullptr };
         const PropertyBindingDesc*   _pBinding{ nullptr };
     };
-} // namespace sw
 
-namespace sw
-{
     // ------------------------------------------------------------------------------
     // 2) 메서드 · 이벤트
     // ------------------------------------------------------------------------------
@@ -193,7 +191,7 @@ namespace sw
 
     /**
      * @brief 파서가 더한 기본 생성자(`$ctor`)의 생성 함수입니다. 기본 생성할 수 없는 타입(참조 멤버 · 기본 생성자 없는 기반)은 `kConstruct` 가 nullptr 라 등록에서 빠진다.
-     * @details 생성 코드의 `Registrar<T>` 는 템플릿이 아닌 특수화라 `if constexpr` 로 본문을 버릴 수 없다 — 템플릿 안에서 가른다.
+     * @details 생성 코드의 `DescProvider<T>` 는 템플릿이 아닌 특수화라 `if constexpr` 로 본문을 버릴 수 없다 — 템플릿 안에서 가른다.
      */
     template <typename T>
     struct ReflectDefaultCtorOf
@@ -212,10 +210,7 @@ namespace sw
         return FunctionDesc{ pCtorName, pCtorName, pVoidName, nullptr, nullptr, 0u, nullptr, ReflectDefaultCtorOf<T>::kConstruct, FunctionMetadataFlag::kConstructor,
                              FunctionNetRole::Local, 0u };
     }
-} // namespace sw
 
-namespace sw
-{
     // ------------------------------------------------------------------------------
     // 3) 타입 — 플래그 비트(`TypeDescFlag`)는 `TypeInfo::_flags` 와 함께 쓰므로 `ReflectionFwd.h` 에 있다
     // ------------------------------------------------------------------------------
@@ -228,13 +223,13 @@ namespace sw
     };
 
     /**
-     * @brief 타입 하나의 서술자입니다(언리얼 UHT `FClassParams`). 생성 코드의 `Registrar<T>::getDesc` 가 상수로 짓고 `TypeRegistry::registerType` 이 읽습니다.
+     * @brief 타입 하나의 서술자입니다(언리얼 UHT `FClassParams`). 생성 코드의 `DescProvider<T>::getDesc` 가 상수로 짓고 `TypeRegistry::registerType` 이 읽습니다.
      * @details 적지 않은 칸은 기본값이다 — `withX` 가 적은 것만 채운 사본을 돌려준다(모두 상수 문맥).
      */
     struct TypeDesc
     {
         using DestroyFunction      = void ( * )( void* pInstance );
-        using AddComponentFunction = void* (*)( void* pOwner );
+        using AddComponentFunction = void* ( * )( void* pOwner );
 
         const utf8*              _pName;
         const utf8*              _pFullyQualifiedName;
@@ -402,10 +397,7 @@ namespace sw
             std::destroy_at( static_cast<T*>( pInstance ) );
         }
     };
-} // namespace sw
 
-namespace sw
-{
     // ------------------------------------------------------------------------------
     // 4) 열거형
     // ------------------------------------------------------------------------------

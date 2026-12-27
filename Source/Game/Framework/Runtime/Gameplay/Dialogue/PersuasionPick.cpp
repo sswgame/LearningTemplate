@@ -3,6 +3,7 @@
 #include "Game/Framework/Runtime/Gameplay/Dialogue/PersuasionPick.h"
 
 #include "Core/Math/MathUtil.h"
+#include "Core/Registry/RegistrationList.h"
 
 #include "Engine/Gameplay/Behavior/ActionRegistry.h"
 
@@ -19,7 +20,7 @@ namespace sw
 
             static ActionResult runPick( ActionContext& context, const PersuadePickParams& params )
             {
-                GameFlags* pFlags = context._world.find<GameFlagsWriteSlot>();
+                GameFlags* pFlags = context._world.find<GameFlagsWriteContextKey>();
                 if ( pFlags == nullptr )
                     return ActionResult::Failed;
                 const optional<PersuasionPick> picked = PersuasionPick::make( pFlags->getFlag( params._round ), params._approach );

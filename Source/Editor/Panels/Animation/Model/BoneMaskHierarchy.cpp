@@ -3,6 +3,7 @@
 #include "Editor/Panels/Animation/Model/BoneMaskHierarchy.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Container/unordered_set.h"
 #include "Core/Math/MathUtil.h"
 
 #include "Engine/Animation/Graph/AnimationBoneMaskDef.h"

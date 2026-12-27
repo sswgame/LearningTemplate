@@ -4,26 +4,22 @@
 
 #include "Core/Algorithm/ContainerUtil.h"
 #include "Core/Algorithm/VectorUtil.h"
-#include "Core/Container/pair.h"
 #include "Core/Container/unordered_set.h"
 #include "Core/Math/MathUtil.h"
-#include "Core/Serialization/BitWriter.h"
 
-#include "Engine/Data/Serialization/Layout/ReplicatedLayout.h"
 #include "Engine/World/Destruction/Fracture/FractureBaseComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManagerResolve.inl"
 
 #include "Foundation/Network/Connection/NetConnection.h"
 #include "Foundation/Network/Connection/NetEndpoint.h"
-#include "Foundation/Network/Message/NetSendBudget.h"
 #include "Foundation/Reflection/HasStaticType.h"
 
 namespace sw
 {
     namespace
     {
-        struct DestructionReplicationInternal
+        struct DestructionReplicationServerInternal
         {
             static constexpr int32 kPoseMessageBudget = 900; ///< 자세 메시지 하나를 이 크기에서 끊는다(한도 1024)
             static constexpr uint8 kRestRepeatCount   = 5;   ///< 멈춘 자세를 비신뢰로 되풀이해 보내는 횟수(자세 주기마다 한 번)
@@ -32,58 +28,46 @@ namespace sw
             /** @brief 프로필의 자세 간격입니다. */
             static Duration computePosePeriod( const FractureBaseComponent& component ) { return Duration::fromSeconds( 1.0f / MathUtil::max( 0.1f, component.getProfile()._network._poseRate ) ); }
 
-            static_assert( static_cast<uint8>( DestructionDamageKind::Count ) == 3, "DestructionEventNetState::_kind 의 Max 를 열거의 끝 값과 맞춘다" );
+            static_assert( static_cast<uint8>( DestructionDamageKind::Count ) == 3, "DestructionEventPayload::_kind 의 Max 를 열거의 끝 값과 맞춘다" );
 
-            /** @brief 이벤트 하나를 씁니다 — 칸은 `DestructionEventNetState` 의 선언이다. 값이 선언 범위 밖(NaN · 무한대)이면 false 이고 쓰다 만 비트가 남습니다. */
-            [[nodiscard]] static bool writeEvent( BitWriter& writer, const DestructionDamageEvent& event )
+            static DestructionEventPayload makePayload( const DestructionDamageEvent& event )
             {
-                DestructionEventNetState state;
-                state._kind      = static_cast<uint8>( event._kind );
-                state._leafHint  = event._leafHint;
-                state._groupID   = event._groupID;
-                state._position  = event._position;
-                state._direction = event._direction;
-                state._strain    = event._strain;
-                state._radius    = event._radius;
-                state._impulse   = event._impulse;
-                return ReplicatedLayout::writeFull( state, writer );
+                DestructionEventPayload payload;
+                payload._kind      = static_cast<uint8>( event._kind );
+                payload._leafHint  = event._leafHint;
+                payload._groupID   = event._groupID;
+                payload._position  = event._position;
+                payload._direction = event._direction;
+                payload._strain    = event._strain;
+                payload._radius    = event._radius;
+                payload._impulse   = event._impulse;
+                return payload;
             }
 
-            [[nodiscard]] static bool readEvent( BitReader& reader, DestructionDamageEvent& outEvent )
+            static DestructionDamageEvent makeEvent( const DestructionEventPayload& payload )
             {
-                DestructionEventNetState state;
-                if ( ReplicatedLayout::readFull( reader, state, nullptr ) != LayoutReadResult::Ok )
-                    return false;
-                outEvent._kind      = static_cast<DestructionDamageKind>( state._kind );
-                outEvent._leafHint  = state._leafHint;
-                outEvent._groupID   = state._groupID;
-                outEvent._position  = state._position;
-                outEvent._direction = state._direction;
-                outEvent._strain    = state._strain;
-                outEvent._radius    = state._radius;
-                outEvent._impulse   = state._impulse;
-                return true;
+                DestructionDamageEvent event;
+                event._kind      = static_cast<DestructionDamageKind>( payload._kind );
+                event._leafHint  = payload._leafHint;
+                event._groupID   = payload._groupID;
+                event._position  = payload._position;
+                event._direction = payload._direction;
+                event._strain    = payload._strain;
+                event._radius    = payload._radius;
+                event._impulse   = payload._impulse;
+                return event;
             }
 
-            /** @brief 자세를 비트 그대로 씁니다(`DestructionExactPoseNetState`). 유한하지 않으면 false 입니다. */
-            [[nodiscard]] static bool writeExactPose( BitWriter& writer, const float3& position, const quaternion& rotation )
-            {
-                DestructionExactPoseNetState state;
-                state._position = position;
-                state._rotation = rotation;
-                return ReplicatedLayout::writeFull( state, writer );
-            }
+            /** @brief 비트 그대로 실은 회전이 단위인지 봅니다 — 정규화로 덮지 않고 거절한다(스냅샷 읽기 `FractureNetworkSync::readSnapshot` 과 같은 허용치). */
+            static bool isUnitPose( const DestructionExactPoseNetState& pose ) { return pose._rotation.isNormalized( MathUtil::kCoarseEpsilon ); }
 
-            [[nodiscard]] static bool readExactPose( BitReader& reader, float3& outPosition, quaternion& outRotation )
+            /** @brief @p item 이 예산에 들면 @p outList 에 싣고 true 입니다. 선언 범위 밖인 자세도 false 입니다. */
+            template <typename TItem>
+            [[nodiscard]] static bool tryAdd( NetBodyBudget& budget, const TItem& item, vector<TItem>& outList )
             {
-                DestructionExactPoseNetState state;
-                if ( ReplicatedLayout::readFull( reader, state, nullptr ) != LayoutReadResult::Ok )
+                if ( budget.tryReserve( item ) == false )
                     return false;
-                // 비트 그대로 실은 회전이라 단위여야 한다 — 정규화로 덮지 않고 거절한다(스냅샷 읽기 `FractureNetworkSync::readSnapshot` 과 같은 허용치).
-                if ( state._rotation.isNormalized( MathUtil::kCoarseEpsilon ) == false )
-                    return false;
-                outPosition = state._position;
-                outRotation = state._rotation;
+                outList.push_back( item );
                 return true;
             }
 
@@ -94,24 +78,34 @@ namespace sw
                 return MathUtil::abs( position._x ) <= range && MathUtil::abs( position._y ) <= range && MathUtil::abs( position._z ) <= range;
             }
 
-            /** @brief 움직이는 자세를 양자화해 씁니다(`DestructionMovingPoseNetState`). 회전이 유한하지 않으면 false 입니다. */
-            [[nodiscard]] static bool writeMovingPose( BitWriter& writer, const float3& position, const quaternion& rotation )
+            /** @brief 등록 순서로 고르게 흩은 위상(0 ~ 1)입니다. 함께 등록한 오브젝트의 주기 일(자세 · 해시)이 한 틱에 몰리지 않는다. */
+            static float32 computeRegistrationPhase( size_t index )
             {
-                DestructionMovingPoseNetState state;
-                state._position = position;
-                state._rotation = rotation;
-                return ReplicatedLayout::writeFull( state, writer );
+                constexpr size_t kPhaseCount = 16;
+                return static_cast<float32>( index % kPhaseCount ) / static_cast<float32>( kPhaseCount );
             }
 
-            [[nodiscard]] static bool readMovingPose( BitReader& reader, float3& outPosition, quaternion& outRotation )
+            /**
+             * @brief 컴포넌트가 사라진 항목을 지우고 번호 색인을 다시 적습니다. @p onRemoved( netID ) 는 지운 항목마다 부릅니다.
+             * @details 남겨 두면 목록이 플레이 내내 자라고 틱마다 훑으며, 같은 번호로 다시 선 오브젝트가 등록되지 않는다.
+             */
+            template <typename TEntry, typename TOnRemoved>
+            static void removeDestroyed( GameObjectManager* pManager, vector<TEntry>& inoutListEntry, unordered_map<NetObjectID, size_t>& outMapIndex, TOnRemoved&& onRemoved )
             {
-                DestructionMovingPoseNetState state;
-                if ( ReplicatedLayout::readFull( reader, state, nullptr ) != LayoutReadResult::Ok )
-                    return false;
-                outPosition = state._position;
-                outRotation = state._rotation;
-                outRotation = outRotation.normalize();
-                return true;
+                const size_t removedCount = VectorUtil::removeIf( inoutListEntry, [pManager, &onRemoved]( const TEntry& entry )
+                {
+                    if ( resolveFracture( pManager, entry._component ) != nullptr )
+                        return false;
+                    onRemoved( entry._netID );
+                    return true;
+                } );
+                if ( removedCount == 0 )
+                    return;
+                outMapIndex.clear();
+                for ( size_t index = 0; index < inoutListEntry.size(); ++index )
+                {
+                    outMapIndex.try_emplace( inoutListEntry[index]._netID, index );
+                }
             }
 
             static FractureBaseComponent* resolveFracture( GameObjectManager* pManager, TComponentHandle<FractureBaseComponent> handle )
@@ -122,10 +116,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     // 늦은 참가는 오브젝트마다 스냅숏 요청을 줄에 넣는 것이다(`onPeerEnteredWorld`). 앞 월드의 메시지는 라우터가 세대 바이트로 버린다(`NetLiveItemList` 머리말).
     static_assert( NetDestructionMessage::Table::kWorldScoped, "late join rides world enter/leave and the router drops old-world messages by the world generation byte - the table must be world scoped" );
 
@@ -146,7 +137,6 @@ namespace sw
         , _writer{}
         , _pHost{ nullptr }
         , _pManager{ nullptr }
-        , _hashTime{ 0.0f }
         , _lastTick{ 0 }
     {
     }
@@ -162,7 +152,6 @@ namespace sw
         _mapRequestIndex.clear();
         _mapSentSnapshotTick.clear();
         _stats    = DestructionReplicationStats{};
-        _hashTime = 0.0f;
         _lastTick = 0;
     }
 
@@ -180,6 +169,9 @@ namespace sw
         pEntry->_netID          = netID;
         pEntry->_component      = TComponentHandle<FractureBaseComponent>{ &component };
         pEntry->_sentEventCount = component.getEventLog()._firstEvent + static_cast<uint32>( component.getEventLog()._listEvent.size() );
+        const float32 phase     = DestructionReplicationServerInternal::computeRegistrationPhase( static_cast<size_t>( pEntry - _listEntry.data() ) );
+        pEntry->_poseTime       = phase * DestructionReplicationServerInternal::computePosePeriod( component ).toSecondsFloat32();
+        pEntry->_hashTime       = phase * _settings._hashInterval.toSecondsFloat32();
     }
 
     DestructionReplicationServer::Entry* DestructionReplicationServer::findEntry( NetObjectID netID )
@@ -190,7 +182,7 @@ namespace sw
 
     FractureBaseComponent* DestructionReplicationServer::resolve( const Entry& entry ) const
     {
-        return DestructionReplicationInternal::resolveFracture( _pManager, entry._component );
+        return DestructionReplicationServerInternal::resolveFracture( _pManager, entry._component );
     }
 
     void DestructionReplicationServer::onPeerEnteredWorld( int32 connectionID )
@@ -284,6 +276,13 @@ namespace sw
         // 간격은 흐른 서버 틱으로 잰다 — 서버의 프레임 길이가 자세 · 해시의 주기를 바꾸지 않는다.
         const float32 elapsedSeconds = serverTick > _lastTick ? static_cast<float32>( serverTick - _lastTick ) * NetClock::kTickStep : 0.0f;
         _lastTick                    = serverTick;
+        DestructionReplicationServerInternal::removeDestroyed( _pManager, _listEntry, _mapEntryIndex, [this]( NetObjectID netID )
+        {
+            for ( auto& connection : _mapSentSnapshotTick )
+            {
+                (void)connection.second.erase( netID );
+            }
+        } );
         for ( Entry& entry : _listEntry )
         {
             FractureBaseComponent* pComponent = resolve( entry );
@@ -326,19 +325,14 @@ namespace sw
         for ( Entry& entry : _listEntry )
         {
             FractureBaseComponent* pComponent = resolve( entry );
-            if ( pComponent != nullptr )
-                sendPoses( entry, *pComponent, serverTick, elapsedSeconds );
-        }
-        _hashTime += elapsedSeconds;
-        if ( _hashTime + MathUtil::kLooseEpsilon >= _settings._hashInterval.toSecondsFloat32() )
-        {
-            _hashTime = 0.0f;
-            for ( const Entry& entry : _listEntry )
-            {
-                const FractureBaseComponent* pComponent = resolve( entry );
-                if ( pComponent != nullptr )
-                    sendHash( entry, *pComponent );
-            }
+            if ( pComponent == nullptr )
+                continue;
+            sendPoses( entry, *pComponent, serverTick, elapsedSeconds );
+            entry._hashTime += elapsedSeconds;
+            if ( entry._hashTime + MathUtil::kLooseEpsilon < _settings._hashInterval.toSecondsFloat32() )
+                continue;
+            entry._hashTime = 0.0f;
+            sendHash( entry, *pComponent );
         }
     }
 
@@ -349,25 +343,21 @@ namespace sw
         const vector<DestructionDamageEvent>&      listEvent     = component.getEventLog()._listEvent;
         const vector<optional<FractureGroupPose>>& listGroupPose = component.getEventGroupPoses();
         const uint32                               eventCount    = firstEvent + static_cast<uint32>( listEvent.size() );
+        DestructionEventBody                       body;
+        body._netID      = entry._netID;
+        body._serverTick = serverTick;
         for ( uint32 eventIndex = MathUtil::max( entry._sentEventCount, firstEvent ); eventIndex < eventCount; ++eventIndex )
         {
-            const uint32 index  = eventIndex - firstEvent;
-            BitWriter&   writer = _writer.beginMessage<NetDestructionMessage::Table, NetDestructionMessage::Event>();
-            writer.writeVarUint( entry._netID );
-            writer.writeVarUint( serverTick );
-            writer.writeVarUint( eventIndex );
-            bool bWritten = DestructionReplicationInternal::writeEvent( writer, listEvent[index] );
+            const uint32 index = eventIndex - firstEvent;
+            body._eventIndex   = eventIndex;
+            body._event        = DestructionReplicationServerInternal::makePayload( listEvent[index] );
             // 떨어진 덩어리를 맞힌 이벤트이면 맞기 직전의 그 덩어리 자세를 비트 그대로 싣는다. 신뢰 채널이 밀려 자세가 늦어도 받는 쪽이 그 위치에서 덩어리를 가를 수 있다.
-            const bool bHasPose = index < listGroupPose.size() && listGroupPose[index].has_value();
-            writer.writeBool( bHasPose );
-            if ( bWritten && bHasPose )
-                bWritten = DestructionReplicationInternal::writeExactPose( writer, listGroupPose[index]->_position, listGroupPose[index]->_rotation );
-            if ( bWritten == false )
-            {
-                // 유한하지 않은 이벤트 — 보내지 않는다. 받는 쪽은 번호가 비어 해시 대조에서 어긋나고 스냅숏으로 바로잡는다.
-                SW_LOG_ERROR_ID( "DestructionReplication.EventOutOfRange", "DestructionReplication: event %# of object %# has a value outside the replicated range - not sent", eventIndex, entry._netID );
+            body._listGroupPose.clear();
+            if ( index < listGroupPose.size() && listGroupPose[index].has_value() )
+                body._listGroupPose.push_back( DestructionExactPoseNetState{ listGroupPose[index]->_position, listGroupPose[index]->_rotation } );
+            // 유한하지 않은 이벤트는 오류 로그를 남기고 보내지 않는다. 받는 쪽은 번호가 비어 해시 대조에서 어긋나고 스냅숏으로 바로잡는다.
+            if ( _writer.writeMessage<NetDestructionMessage::Table, NetDestructionMessage::Event>( body ) == false )
                 continue;
-            }
             (void)broadcastMessage(); // 서술자 채널(신뢰 순서 없음) — 받는 쪽이 번호로 순서를 맞춘다. 앞 이벤트를 잃어도 뒤 이벤트가 기다리지 않는다
             ++_stats._eventMessageCount;
         }
@@ -419,14 +409,14 @@ namespace sw
 
     void DestructionReplicationServer::sendPoses( Entry& entry, FractureBaseComponent& component, uint32 serverTick, float32 elapsedSeconds )
     {
-        using Internal = DestructionReplicationInternal;
+        using Internal = DestructionReplicationServerInternal;
         if ( component.isStateReady() == false || component.isFractured() == false )
             return;
         const float32 period = Internal::computePosePeriod( component ).toSecondsFloat32();
         entry._poseTime += elapsedSeconds;
-        const bool bDue = entry._poseTime + MathUtil::kLooseEpsilon >= period;
-        if ( bDue )
-            entry._poseTime = 0.0f;
+        if ( entry._poseTime + MathUtil::kLooseEpsilon < period )
+            return; // 자세 모으기는 덩어리마다 질량 중심을 다시 구해 비싸다. 멈춤 확정도 움직이는 자세와 같은 간격으로 간다
+        entry._poseTime = 0.0f;
 
         // 틱마다 오브젝트마다 도는 길이라 목록은 멤버 스크래치의 용량을 다시 쓴다(`collectGroupPoses` 는 출력을 지우고 채운다).
         component.collectGroupPoses( _listPoseScratch );
@@ -464,7 +454,7 @@ namespace sw
                 }
                 state._bRestSent = SW_TRUE;
                 // 손실이 크면 신뢰 채널은 앞 메시지를 기다리느라 몇 초 밀린다. 멈춘 위치를 비신뢰로도 몇 번 보내서 그동안 덩어리가 공중에 멈춰 있지 않게 한다.
-                if ( bDue && state._restRepeatLeft > 0 )
+                if ( state._restRepeatLeft > 0 )
                 {
                     _listRestRepeatScratch.push_back( &pose );
                     --state._restRepeatLeft;
@@ -473,11 +463,11 @@ namespace sw
             else
             {
                 state._bRestSent = SW_FALSE;
-                if ( bDue && Internal::canWriteMovingPose( pose._center ) )
+                if ( Internal::canWriteMovingPose( pose._center ) )
                 {
                     _listMovingScratch.push_back( &pose );
                 }
-                else if ( bDue )
+                else
                 {
                     // 이 서버에서 처음 넘는 순간만 알린다. 넘은 덩어리는 틱마다 다시 걸리므로 매번 알리면 로그가 넘친다. 그 뒤는 `_outOfRangePoseCount` 가 센다.
                     if ( _stats._outOfRangePoseCount == 0 )
@@ -503,47 +493,42 @@ namespace sw
 
     void DestructionReplicationServer::sendPoseList( const Entry& entry, const vector<const FractureGroupPose*>& listPose, bool bRest, bool bReliable, uint32 serverTick )
     {
-        using Internal = DestructionReplicationInternal;
-        size_t start   = 0;
+        using Internal               = DestructionReplicationServerInternal;
+        const NetChannelKind channel = bReliable ? NetChannelKind::ReliableOrdered : NetChannelKind::Unreliable;
+        constexpr size_t     kMax    = static_cast<size_t>( NetDestructionLimit::kMaxPoseCount );
+        DestructionPoseBody  body;
+        body._netID      = entry._netID;
+        body._serverTick = serverTick;
+        size_t start     = 0;
         while ( start < listPose.size() )
         {
-            BitWriter& writer = _writer.beginMessage<NetDestructionMessage::Table, NetDestructionMessage::Pose>( bReliable ? NetChannelKind::ReliableOrdered : NetChannelKind::Unreliable );
-            writer.writeBool( bRest );
-            writer.writeVarUint( entry._netID );
-            writer.writeVarUint( serverTick );
-            // 자세마다 이어짐 비트 · 덩어리 번호 · 자세를 써 보고 예산을 넘으면 물려 다음 메시지로 넘긴다 — 크기를 어림하지 않는다.
-            NetSendBudget budget( Internal::kPoseMessageBudget );
-            budget.reserveBits( writer.getBitCount() + 1 ); // 머리와 끝 표시
+            body._listRest.clear();
+            body._listMoving.clear();
+            NetBodyBudget budget{ Internal::kPoseMessageBudget };
+            budget.reserve( body );
             size_t count = 0;
-            while ( start < listPose.size() )
+            for ( ; start < listPose.size() && count < kMax; ++start )
             {
-                const FractureGroupPose& pose = *listPose[start];
-                const int32              mark = writer.getBitCount();
-                writer.writeBool( true );
-                writer.writeVarUint( pose._groupID );
                 // 질량 중심과 회전을 보낸다. 원점은 덩어리에서 멀 수 있어 회전하면 크게 움직이고, 보간이 그 움직임을 직선으로 연결하게 되기 때문이다.
-                const bool bWritten = bRest ? Internal::writeExactPose( writer, pose._center, pose._rotation ) : Internal::writeMovingPose( writer, pose._center, pose._rotation );
-                if ( bWritten == false )
+                const FractureGroupPose& pose   = *listPose[start];
+                const bool               bAdded = bRest ? Internal::tryAdd( budget, DestructionRestPose{
+                                                                                        pose._groupID,
+                                                                                        { pose._center, pose._rotation }
+                },
+                                                                            body._listRest )
+                                                        : Internal::tryAdd( budget, DestructionMovingPose{ pose._groupID, { pose._center, pose._rotation } }, body._listMoving );
+                if ( bAdded )
                 {
-                    writer.truncate( mark );
-                    ++_stats._outOfRangePoseCount; // 유한하지 않은 자세 — 이 덩어리만 뺀다
-                    ++start;
+                    ++count;
                     continue;
                 }
-                if ( budget.tryReserveBits( writer.getBitCount() - mark ) == false )
-                {
-                    writer.truncate( mark );
-                    if ( count == 0 )
-                        return; // 빈 메시지에도 들지 않는 자세 — 자세 하나는 수십 바이트라 일어나지 않는다. 같은 자리를 다시 돌지 않는다
-                    break;      // 다음 메시지로 넘긴다
-                }
-                ++count;
-                ++start;
+                if ( count != 0 )
+                    break;                     // 다음 메시지로 넘긴다
+                ++_stats._outOfRangePoseCount; // 빈 메시지에도 들지 않는다 — 유한하지 않은 자세이고 이 덩어리만 뺀다
             }
-            writer.writeBool( false );
-            if ( count == 0 )
-                continue;
-            (void)broadcastMessage(); // 채널은 시작에서 골랐다
+            if ( count == 0 || _writer.writeMessage<NetDestructionMessage::Table, NetDestructionMessage::Pose>( body, channel ) == false )
+                return;
+            (void)broadcastMessage();
             ++_stats._poseMessageCount;
             _stats._restPoseCount += bReliable ? count : 0u;
         }
@@ -564,13 +549,10 @@ namespace sw
         (void)broadcastMessage();
         ++_stats._hashMessageCount;
     }
-} // namespace sw
 
-namespace sw
-{
     DestructionReplicationClient::DestructionReplicationClient()
         : _listEntry{}
-        , _listPoseScratch{}
+        , _mapEntryIndex{}
         , _settings{}
         , _stats{}
         , _writer{}
@@ -587,6 +569,7 @@ namespace sw
         _pManager = pManager;
         _settings = settings;
         _listEntry.clear();
+        _mapEntryIndex.clear();
         _stats       = DestructionReplicationStats{};
         _pWorldClock = &worldClock;
         NetRenderClockDesc clockSettings;
@@ -600,71 +583,71 @@ namespace sw
         Entry* pEntry = findEntry( netID );
         if ( pEntry == nullptr )
         {
+            _mapEntryIndex.try_emplace( netID, _listEntry.size() );
             _listEntry.emplace_back();
             pEntry = &_listEntry.back();
         }
         *pEntry            = Entry{};
         pEntry->_netID     = netID;
         pEntry->_component = TComponentHandle<FractureBaseComponent>{ &component };
-        _renderClock.setSampleInterval( MathUtil::max( _renderClock.getSampleInterval(), DestructionReplicationInternal::computePosePeriod( component ) ) );
+        _renderClock.setSampleInterval( MathUtil::max( _renderClock.getSampleInterval(), DestructionReplicationServerInternal::computePosePeriod( component ) ) );
     }
 
     DestructionReplicationClient::Entry* DestructionReplicationClient::findEntry( NetObjectID netID )
     {
-        return VectorUtil::findBy<&Entry::_netID>( _listEntry, netID );
+        const auto found = _mapEntryIndex.find( netID );
+        return found != _mapEntryIndex.end() ? &_listEntry[found->second] : nullptr;
     }
 
     FractureBaseComponent* DestructionReplicationClient::resolve( const Entry& entry ) const
     {
-        return DestructionReplicationInternal::resolveFracture( _pManager, entry._component );
+        return DestructionReplicationServerInternal::resolveFracture( _pManager, entry._component );
     }
 
-    NetHandleResult DestructionReplicationClient::receive( NetDestructionMessage::Pose, const NetMessageContext& /*context*/, BitReader& body )
+    NetHandleResult DestructionReplicationClient::receive( NetDestructionMessage::Pose, const NetMessageContext& /*context*/, const DestructionPoseBody& body )
     {
-        const bool bRest = body.readBool();
-        // 깨진 자세(모자란 비트, 유한하지 않은 값, 범위 밖 칸, 남는 비트)는 하나도 적용하지 않고 깨진 메시지로 돌려준다.
-        return handlePose( body, bRest ) ? NetHandleResult::Handled : NetHandleResult::Malformed;
-    }
-
-    DestructionReplicationClient::Entry* DestructionReplicationClient::readEntry( BitReader& reader, NetHandleResult& outEarly )
-    {
-        const NetObjectID netID = reader.readVarUint();
-        if ( reader.hasFailed() )
+        // 깨진 자세가 하나라도 있으면 하나도 적용하지 않는다.
+        for ( const DestructionRestPose& rest : body._listRest )
         {
-            outEarly = NetHandleResult::Malformed;
-            return nullptr;
-        }
-        Entry* pEntry = findEntry( netID );
-        if ( pEntry == nullptr )
-            outEarly = NetHandleResult::Handled; // 이 클라이언트에 없는 오브젝트 — 소비하고 버린다
-        return pEntry;
-    }
-
-    NetHandleResult DestructionReplicationClient::receive( NetDestructionMessage::Event, const NetMessageContext& /*context*/, BitReader& body )
-    {
-        BitReader&      reader = body;
-        NetHandleResult early  = NetHandleResult::Handled;
-        Entry*          pEntry = readEntry( reader, early );
-        if ( pEntry == nullptr )
-            return early;
-        const uint32 serverTick = reader.readVarUint<uint32>();
-        const uint32 index      = reader.readVarUint<uint32>();
-        observeTick( serverTick );
-        BufferedEvent buffered;
-        buffered._index = index;
-        // 등록 밖 피해 종류도 깨진 메시지로 센다.
-        if ( DestructionReplicationInternal::readEvent( reader, buffered._event ) == false )
-            return NetHandleResult::Malformed;
-        buffered._bHasPose = reader.readBool() ? SW_TRUE : SW_FALSE;
-        if ( buffered._bHasPose == SW_TRUE )
-        {
-            buffered._groupPose._groupID = buffered._event._groupID;
-            const bool bPoseRead         = DestructionReplicationInternal::readExactPose( reader, buffered._groupPose._position, buffered._groupPose._rotation );
-            if ( bPoseRead == false )
+            if ( DestructionReplicationServerInternal::isUnitPose( rest._pose ) == false )
                 return NetHandleResult::Malformed;
         }
-        if ( reader.readEnd() == false )
-            return NetHandleResult::Malformed;
+        observeTick( body._serverTick );
+        Entry* pEntry = findEntry( body._netID );
+        if ( pEntry == nullptr )
+            return NetHandleResult::Handled; // 이 클라이언트에 없는 오브젝트 — 소비하고 버린다
+        size_t trackCursor = 0;
+        for ( const DestructionRestPose& rest : body._listRest )
+        {
+            insertPose( *pEntry, trackCursor, body._serverTick, rest._groupID, RigidTransform{ rest._pose._position, rest._pose._rotation }, true );
+        }
+        trackCursor = 0;
+        for ( const DestructionMovingPose& moving : body._listMoving )
+        {
+            insertPose( *pEntry, trackCursor, body._serverTick, moving._groupID, RigidTransform{ moving._pose._position, moving._pose._rotation.normalized() }, false );
+        }
+        return NetHandleResult::Handled;
+    }
+
+    NetHandleResult DestructionReplicationClient::receive( NetDestructionMessage::Event, const NetMessageContext& /*context*/, const DestructionEventBody& body )
+    {
+        BufferedEvent buffered;
+        buffered._index = body._eventIndex;
+        buffered._event = DestructionReplicationServerInternal::makeEvent( body._event );
+        if ( body._listGroupPose.empty() == false )
+        {
+            const DestructionExactPoseNetState& pose = body._listGroupPose.front();
+            if ( DestructionReplicationServerInternal::isUnitPose( pose ) == false )
+                return NetHandleResult::Malformed;
+            buffered._bHasPose            = SW_TRUE;
+            buffered._groupPose._groupID  = buffered._event._groupID;
+            buffered._groupPose._position = pose._position;
+            buffered._groupPose._rotation = pose._rotation;
+        }
+        Entry* pEntry = findEntry( body._netID );
+        if ( pEntry == nullptr )
+            return NetHandleResult::Handled; // 이 클라이언트에 없는 오브젝트 — 소비하고 버린다
+        observeTick( body._serverTick );
         handleEvent( *pEntry, buffered );
         return NetHandleResult::Handled;
     }
@@ -686,11 +669,8 @@ namespace sw
         check._eventCount = body._eventCount;
         check._hash       = body._hash;
         if ( pEntry->_listHashCheck.size() >= kMaxHashCheckCount )
-        {
             ++_stats._overflowCount;
-            pEntry->_listHashCheck.erase( pEntry->_listHashCheck.begin() );
-        }
-        pEntry->_listHashCheck.push_back( check );
+        VectorUtil::pushKeepingLast( pEntry->_listHashCheck, check, kMaxHashCheckCount );
         return NetHandleResult::Handled;
     }
 
@@ -714,32 +694,23 @@ namespace sw
         if ( pComponent != nullptr )
             applyToComponent( *pComponent, received );
         ++entry._nextEventIndex;
-        // 기다리던 다음 번호의 이벤트를 이어서 적용한다.
-        bool bProgress = true;
-        while ( bProgress )
+        // 기다리던 다음 번호의 이벤트를 이어서 적용한다. 목록이 번호 순서라 앞에서부터 이어지는 만큼만 본다.
+        vector<BufferedEvent>& listFuture   = entry._listFutureEvent;
+        size_t                 appliedCount = 0;
+        for ( ; appliedCount < listFuture.size() && listFuture[appliedCount]._index == entry._nextEventIndex; ++appliedCount )
         {
-            bProgress = false;
-            for ( size_t buffered = 0; buffered < entry._listFutureEvent.size(); ++buffered )
-            {
-                if ( entry._listFutureEvent[buffered]._index != entry._nextEventIndex )
-                    continue;
-                if ( pComponent != nullptr )
-                    applyToComponent( *pComponent, entry._listFutureEvent[buffered] );
-                ++entry._nextEventIndex;
-                VectorUtil::removeAt( entry._listFutureEvent, static_cast<size_t>( buffered ) );
-                bProgress = true;
-                break;
-            }
+            if ( pComponent != nullptr )
+                applyToComponent( *pComponent, listFuture[appliedCount] );
+            ++entry._nextEventIndex;
         }
+        listFuture.erase( listFuture.begin(), listFuture.begin() + static_cast<ptrdiff_t>( appliedCount ) );
     }
 
     void DestructionReplicationClient::bufferEvent( Entry& entry, const BufferedEvent& received )
     {
-        for ( const BufferedEvent& buffered : entry._listFutureEvent )
-        {
-            if ( buffered._index == received._index )
-                return;
-        }
+        const auto position = VectorUtil::lowerBoundBy<&BufferedEvent::_index>( entry._listFutureEvent, received._index );
+        if ( position != entry._listFutureEvent.end() && position->_index == received._index )
+            return;
         if ( entry._listFutureEvent.size() >= kMaxFutureEventCount )
         {
             // 쌓인 사건을 다 버리고 스냅숏으로 맞춘다. 이미 기다리는 중이면 그 스냅숏 뒤의 해시 비교가 빠진 사건을 잡아 다시 요청한다.
@@ -749,7 +720,7 @@ namespace sw
                 requestSnapshot( entry );
             return;
         }
-        entry._listFutureEvent.push_back( received );
+        entry._listFutureEvent.insert( position, received );
     }
 
     void DestructionReplicationClient::applyToComponent( FractureBaseComponent& component, const BufferedEvent& buffered )
@@ -780,8 +751,6 @@ namespace sw
         // 스냅숏보다 앞 번호는 버리고, 이어지는 번호는 적용한다.
         vector<BufferedEvent> listFuture;
         listFuture.swap( entry._listFutureEvent );
-        VectorUtil::sort( listFuture, []( const BufferedEvent& lhs, const BufferedEvent& rhs )
-        { return lhs._index < rhs._index; } );
         for ( const BufferedEvent& buffered : listFuture )
         {
             if ( buffered._index >= entry._nextEventIndex )
@@ -789,55 +758,27 @@ namespace sw
         }
     }
 
-    bool DestructionReplicationClient::handlePose( BitReader& reader, bool bRest )
+    void DestructionReplicationClient::insertPose( Entry& entry, size_t& inoutTrackCursor, uint32 serverTick, uint32 groupID, const RigidTransform& pose, bool bRest )
     {
-        using Internal                                 = DestructionReplicationInternal;
-        const NetObjectID                     netID    = reader.readVarUint();
-        const uint32                          tick     = reader.readVarUint<uint32>();
-        vector<pair<uint32, RigidTransform>>& listPose = _listPoseScratch;
-        listPose.clear();
-        while ( reader.hasFailed() == false && reader.readBool() )
+        // 앞 트랙의 다음 칸이 보통 그 덩어리다(자세마다 전체를 훑으면 덩어리 수의 제곱이다)
+        ChunkTrack* pTrack = inoutTrackCursor < entry._listChunk.size() && entry._listChunk[inoutTrackCursor]._groupID == groupID
+                               ? &entry._listChunk[inoutTrackCursor]
+                               : VectorUtil::findBy<&ChunkTrack::_groupID>( entry._listChunk, groupID );
+        if ( pTrack == nullptr && entry._listChunk.size() >= kMaxChunkTrackCount )
         {
-            // 보내는 쪽은 예산(`kPoseMessageBudget` 바이트)에서 끊고 자세 하나가 1 바이트를 넘는다 — 그보다 많으면 깨진 것이다.
-            if ( listPose.size() >= static_cast<size_t>( Internal::kPoseMessageBudget ) )
-                return false;
-            RigidTransform pose;
-            const uint32   groupID = reader.readVarUint<uint32>();
-            const bool     bRead   = bRest ? Internal::readExactPose( reader, pose._position, pose._rotation ) : Internal::readMovingPose( reader, pose._position, pose._rotation );
-            if ( bRead == false || reader.hasFailed() )
-                return false; // 유한하지 않은 자세 · 범위 밖 칸 — 뒤 자세의 위치도 믿을 수 없다
-            listPose.emplace_back( groupID, pose );
+            ++_stats._overflowCount; // 그룹 번호는 서버가 준 값이다 — 번호마다 트랙을 새로 만들지 않는다
+            return;
         }
-        if ( reader.readEnd() == false )
-            return false;
-        observeTick( tick );
-        Entry* pEntry = findEntry( netID );
-        if ( pEntry == nullptr )
-            return true;        // 이 클라이언트에 없는 오브젝트 — 소비하고 버린다
-        size_t trackCursor = 0; // 서버가 덩어리를 트랙과 같은 순서로 싣는다 — 앞 트랙의 다음 칸부터 본다(자세마다 전체를 훑으면 덩어리 수의 제곱이다)
-        for ( const pair<uint32, RigidTransform>& received : listPose )
+        if ( pTrack == nullptr )
         {
-            const uint32 groupID = received.first;
-            ChunkTrack*  pTrack  = trackCursor < pEntry->_listChunk.size() && pEntry->_listChunk[trackCursor]._groupID == groupID
-                                     ? &pEntry->_listChunk[trackCursor]
-                                     : VectorUtil::findBy<&ChunkTrack::_groupID>( pEntry->_listChunk, groupID );
-            if ( pTrack == nullptr && pEntry->_listChunk.size() >= kMaxChunkTrackCount )
-            {
-                ++_stats._overflowCount; // 그룹 번호는 서버가 준 값이다 — 번호마다 트랙을 새로 만들지 않는다
-                continue;
-            }
-            if ( pTrack == nullptr )
-            {
-                pEntry->_listChunk.emplace_back();
-                pTrack           = &pEntry->_listChunk.back();
-                pTrack->_groupID = groupID;
-                pTrack->_poseBuffer.initialize( Internal::kMaxPoseSample );
-            }
-            trackCursor = static_cast<size_t>( pTrack - pEntry->_listChunk.data() ) + 1;
-            // 틱 순서로 끼워 넣는다. 멈춤 확정은 다른 채널로 오므로 앞질러 도착할 수 있다. 같은 틱이면 멈춤 쪽이 이기고, 넘치면 가장 오래된 표본을 버린다.
-            pTrack->_poseBuffer.insert( tick, received.second, bRest );
+            entry._listChunk.emplace_back();
+            pTrack           = &entry._listChunk.back();
+            pTrack->_groupID = groupID;
+            pTrack->_poseBuffer.initialize( DestructionReplicationServerInternal::kMaxPoseSample );
         }
-        return true;
+        inoutTrackCursor = static_cast<size_t>( pTrack - entry._listChunk.data() ) + 1;
+        // 틱 순서로 끼워 넣는다. 멈춤 확정은 다른 채널로 오므로 앞질러 도착할 수 있다. 같은 틱이면 멈춤 쪽이 이기고, 넘치면 가장 오래된 표본을 버린다.
+        pTrack->_poseBuffer.insert( serverTick, pose, bRest );
     }
 
     void DestructionReplicationClient::observeTick( uint32 serverTick )
@@ -872,6 +813,7 @@ namespace sw
         // 빨리 떨어지는 덩어리는 이때 미터 단위로 어긋난다.
         if ( _pWorldClock != nullptr )
             _renderClock.follow( *_pWorldClock );
+        DestructionReplicationServerInternal::removeDestroyed( _pManager, _listEntry, _mapEntryIndex, []( NetObjectID ) {} );
         for ( Entry& entry : _listEntry )
         {
             if ( entry._bRequestPending == SW_TRUE )
@@ -949,14 +891,11 @@ namespace sw
     void DestructionReplicationClient::driveChunks( Entry& entry, FractureBaseComponent& component )
     {
         const float64 renderTick = _renderClock.getRenderTick();
-        if ( renderTick < 0.0 )
+        if ( renderTick < 0.0 || entry._listChunk.empty() )
             return;
         // 그룹 번호는 늘어나기만 한다. 지금 가장 큰 번호보다 작은데 없는 그룹은 갈라져 사라진 것이고, 큰 번호는 그 이벤트가 아직 오지 않은 것이다. 자세를 먼저 받은 경우이다.
-        uint32 maxGroupID = 0;
-        for ( const DestructionGroup& group : component.getState().getGroups() )
-        {
-            maxGroupID = MathUtil::max( maxGroupID, group._id );
-        }
+        const auto&  listGroup  = component.getState().getGroups(); // 번호 오름차순이다(`DestructionState::findGroup` 이 이분 탐색한다)
+        const uint32 maxGroupID = listGroup.empty() ? 0u : listGroup.back()._id;
         for ( size_t trackIndex = 0; trackIndex < entry._listChunk.size(); )
         {
             ChunkTrack& track     = entry._listChunk[trackIndex];

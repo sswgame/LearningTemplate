@@ -1,7 +1,12 @@
 #include "pch.h"
 
+#include "Core/Registry/RegistrationList.h"
+
+#include "Engine/Base/EngineSubsystems.h"
+#include "Engine/Data/Asset/EngineDefaultAssetsSubsystem.h"
 #include "Engine/Rendering/Renderer/Frame/Execute/FramePassRecorder.h"
 #include "Engine/Rendering/Renderer/Frame/Execute/FrameRecorder.h"
+#include "Engine/Rendering/Renderer/Frame/Execute/PassExecutorRegistration.h"
 #include "Engine/Rendering/Renderer/Pipeline/RenderPassKindInfo.h"
 
 #include "Framework/TestCaseRegistration.h"
@@ -9,38 +14,84 @@
 
 SW_TEST_FILE_BEGIN( TestPassKindExecutor )
 
-// 패스 종류 → 실행 함수 표(뷰 켜짐 규칙은 FrameViewResources 의 switch 라 빠진 종류를 컴파일이 잡는다). 칸을 가질 종류는 패스 종류 표의 범위(뷰 · 프레임)가 정한다.
+// 패스 종류 → 실행 원형. 종류의 줄(XML)이 원형을 이름으로 고르고(`_executor`) 원형의 .cpp 가 그 이름을 등록부에 올린다. 원형을 가질 종류는 패스 종류 표의 범위(뷰 · 프레임)가 정한다.
 
 using namespace sw;
 
-/** @brief 종류 → 실행 함수 표의 칸 유무를 보는 테스트 창구입니다(`findPassExecutor` 의 `FUNCTION( DevOnly )` 를 부른다). */
-struct PassKindExecutorTestAccess
+namespace
 {
-    static constexpr const utf8* kFindPassExecutor = "findPassExecutor";
+    /** @brief 등록부 검사에 올리는 원형입니다(불리지 않고 줄을 채우기만 한다). */
+    void recordNothing( const ViewPassExecuteContext& /*pass*/ )
+    {
+    }
 
-    static bool hasViewPassExecutor( RenderPassKind type )
+    /** @brief 종류마다 푼 실행 원형을 보는 테스트 창구입니다(`findPassExecutor` 의 `FUNCTION( DevOnly )` 를 부른다). */
+    struct PassKindExecutorTestAccess
     {
-        return test::ReflectedMethod<FrameRecorder::PassExecutor( RenderPassKind )>::callStatic<FrameRecorder>( kFindPassExecutor, type ) != nullptr;
-    }
-    static bool hasFramePassExecutor( RenderPassKind type )
-    {
-        return test::ReflectedMethod<FramePassRecorder::PassExecutor( RenderPassKind )>::callStatic<FramePassRecorder>( kFindPassExecutor, type ) != nullptr;
-    }
-};
+        static constexpr const utf8* kFindPassExecutor = "findPassExecutor";
+
+        static FrameRecorder::PassExecutor findViewPassExecutor( hashed_string type )
+        {
+            return test::ReflectedMethod<FrameRecorder::PassExecutor( hashed_string )>::callStatic<FrameRecorder>( kFindPassExecutor, type );
+        }
+        static FramePassRecorder::PassExecutor findFramePassExecutor( hashed_string type )
+        {
+            return test::ReflectedMethod<FramePassRecorder::PassExecutor( hashed_string )>::callStatic<FramePassRecorder>( kFindPassExecutor, type );
+        }
+    };
+} // namespace
 
 /**
- * @brief [PassKindExecutorTest] 모든 패스 종류가 범위에 맞는 칸을 가진다: 뷰 패스는 실행 함수, 프레임 패스는 프레임 실행 함수, 내부 슬롯은 칸이 없다.
- * @details 변이: 뷰 패스 줄 하나를 표에서 빼면 첫 기대가, 프레임 패스 줄을 빼면 둘째 기대가 진다(같은 조건을 각 표의 static_assert 도 본다).
+ * @brief [PassKindExecutorTest] 배포 표의 모든 패스 종류가 범위에 맞는 실행 원형을 가진다: 뷰 패스는 뷰 원형, 프레임 패스는 프레임 원형, 내부 슬롯은 없다.
+ * @details 종류의 줄은 데이터(`engine/render/pass_kinds/default.passkinds.xml`)라 원형 이름의 오타를 컴파일이 잡지 못한다 — 이 테스트가 GPU 없이 모든 줄을 본다(실행은 없는 원형에서 오류로 멈춘다).
+ *          변이: 뷰 패스 종류의 줄에서 `_executor` 를 등록되지 않은 이름으로 바꾸거나 원형의 .cpp 에서 등록 줄을 빼면 첫 기대가, 프레임 패스 종류에서 그러면 둘째 기대가 진다.
  */
 SW_TEST_CASE( PassKindExecutorTest, EveryKindHasCellForItsScope )
 {
-    for ( uint32 index = 0; index < kRenderPassKindCount; ++index )
+    const vector<RenderPassKindInfo>& listKind = RenderPassKindTable::getLoaded( engine::getSubsystem<EngineDefaultAssetsSubsystem>() )._listKind;
+    SW_REQUIRE_TRUE( listKind.empty() == false );
+    for ( const RenderPassKindInfo& info : listKind )
     {
-        const RenderPassKind      type = static_cast<RenderPassKind>( index );
-        const RenderPassKindInfo& info = RenderPassKindInfo::find( type );
-        SW_EXPECT_EQUAL( info.isViewPass(), PassKindExecutorTestAccess::hasViewPassExecutor( type ) );
-        SW_EXPECT_EQUAL( info.isFramePass(), PassKindExecutorTestAccess::hasFramePassExecutor( type ) );
+        const hashed_string type{ info.getName() };
+        SW_EXPECT_EQUAL( info.isViewPass(), PassKindExecutorTestAccess::findViewPassExecutor( type ) != nullptr );
+        SW_EXPECT_EQUAL( info.isFramePass(), PassKindExecutorTestAccess::findFramePassExecutor( type ) != nullptr );
     }
+}
+
+/**
+ * @brief [PassKindExecutorTest] 원형은 제 등록 줄 하나로 오르고 내린다 — 실행기를 고치지 않고 이름(대소문자 무시)으로 찾히며, 등록부는 문맥(뷰 · 프레임)마다 따로다
+ * @details 새 원형을 더할 때 고치는 곳이 그 원형의 파일 하나임을 본다. 변이: `PassExecutorRegistration::find` 가 이름을 못 찾았을 때 첫 줄을 돌려주면 첫 · 마지막 기대가,
+ *          두 문맥이 한 등록부를 쓰면 넷째 기대가 진다.
+ */
+SW_TEST_CASE( PassKindExecutorTest, ExecutorIsFoundByItsOwnRegistration )
+{
+    static constexpr HashedNameLiteral kProbe{ "PassKindExecutorTestProbe" };
+    SW_EXPECT_TRUE( ViewPassExecutorRegistration::find( kProbe ) == nullptr );
+    {
+        const ViewPassExecutorRegistration probe{ kProbe._pName, &recordNothing };
+        SW_EXPECT_TRUE( ViewPassExecutorRegistration::find( kProbe ) == &recordNothing );
+        SW_EXPECT_TRUE( ViewPassExecutorRegistration::find( hashed_string{ "passkindexecutortestprobe" } ) == &recordNothing );
+        SW_EXPECT_TRUE( FramePassExecutorRegistration::find( kProbe ) == nullptr );
+    }
+    SW_EXPECT_TRUE( ViewPassExecutorRegistration::find( kProbe ) == nullptr );
+}
+
+/**
+ * @brief [PassKindExecutorTest] 종류의 줄이 원형을 고른다 — 이름을 적으면 그 이름의 원형, 적지 않은 일반 풀스크린 종류는 일반 풀스크린 원형, 범위 밖 종류는 없다
+ * @details 변이: `FrameRecorder::findPassExecutor` 가 범위(`isViewPass`)를 보지 않으면 넷째 기대가, 일반 풀스크린 깃발이 줄의 이름보다 앞서면 둘째 기대가 진다.
+ */
+SW_TEST_CASE( PassKindExecutorTest, KindRowPicksExecutorByNameOrGenericFlag )
+{
+    const FrameRecorder::PassExecutor genericFullscreen = ViewPassExecutorRegistration::find( ViewPassExecuteContext::kGenericFullscreenExecutor );
+    SW_REQUIRE_TRUE( genericFullscreen != nullptr );
+    SW_EXPECT_TRUE( PassKindExecutorTestAccess::findViewPassExecutor( "Bloom" ) == genericFullscreen ); // 이름 없음 + GenericFullscreen
+    const FrameRecorder::PassExecutor tonemap = PassKindExecutorTestAccess::findViewPassExecutor( "Tonemap" );
+    SW_EXPECT_TRUE( tonemap != nullptr && tonemap != genericFullscreen ); // 깃발이 있어도 이름을 적으면 이름의 원형으로 돈다
+    SW_EXPECT_TRUE( PassKindExecutorTestAccess::findViewPassExecutor( "SceneColorCopy" ) == ViewPassExecutorRegistration::find( hashed_string{ "copy" } ) );
+    SW_EXPECT_TRUE( PassKindExecutorTestAccess::findViewPassExecutor( "GPUCull" ) == nullptr ); // 프레임 패스는 뷰 실행기의 것이 아니다
+    SW_EXPECT_TRUE( PassKindExecutorTestAccess::findFramePassExecutor( "GPUCull" ) != nullptr );
+    SW_EXPECT_TRUE( PassKindExecutorTestAccess::findFramePassExecutor( "Decal" ) == nullptr );
+    SW_EXPECT_TRUE( PassKindExecutorTestAccess::findFramePassExecutor( "InstanceSort" ) == nullptr ); // 내부 슬롯은 어느 실행기의 것도 아니다
 }
 
 SW_TEST_FILE_END()

@@ -91,7 +91,7 @@ namespace sw
                     return false;
                 }
                 // 출력이 부르는 쪽이 고른 자리라 스탬프가 없다. 섞은 해시는 버리고 키만 쓴다.
-                const BakeStageKey<PoseRetargeter> key = BakeStageList<PoseRetargeter>::mixVersions( 0, bakeRetarget ).makeKey<PoseRetargeter>();
+                const BakeStepKey<PoseRetargeter> key = BakeStepList<PoseRetargeter>::mixVersions( 0, bakeRetarget ).makeKey<PoseRetargeter>();
                 return PoseRetargeter::bakeClipFile( key, AssetID{ StringUtil::trim( listArgument[0] ) }, AssetID{ StringUtil::trim( listArgument[1] ) }, outClipPath );
             }
         };

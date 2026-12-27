@@ -35,7 +35,7 @@ namespace sw
 
     namespace
     {
-        struct Light2DComponentInternal
+        struct PointLight2DComponentInternal
         {
             static constexpr SRGBColor kPointDefaultColor{ 1.0f, 0.85f, 0.6f };
             static constexpr float32   kPointDefaultIntensity{ 1.0f };
@@ -100,7 +100,7 @@ namespace sw
      * @class PointLight2DComponent
      * @brief 한 점에서 퍼지는 2D 빛입니다. 바깥 각을 줄이면 스폿(원뿔)입니다. 그림자를 켜면 2D 가림막(`ShadowCaster2DComponent`)에 가려집니다.
      * @details 유니티 Light 2D(Point · 안/바깥 반경 · 안/바깥 각 · Falloff · Normal Map Distance · Shadows), Godot PointLight2D 의 자리입니다.
-     *          감쇠: 안 반경 안은 1, 바깥 반경에서 0, 그 사이는 ((바깥 − 거리) / (바깥 − 안))^지수(`computeAttenuation` — 셰이더 lighting_2d.hlsli 와 같은 식).
+     *          감쇠: 안 반경 안은 1, 바깥 반경에서 0, 그 사이는 ((바깥 − 거리) / (바깥 − 안))^지수(셰이더 lighting_2d.hlsli `LightData::computeLight2dAttenuation`).
      *          원뿔 방향은 컴포넌트의 로컬 +X 를 월드 회전으로 돌린 것입니다(2D 는 Z 축 회전).
      */
     REFLECT( Category = "Rendering 2D", DisplayName = "Point Light 2D", Tooltip = "2D point or spot light for lit sprites", Meta = "Icon=LightPoint, IconColor=Light, Billboard" )
@@ -111,13 +111,8 @@ namespace sw
         explicit PointLight2DComponent( GameObject& owner );
         ~PointLight2DComponent() override = default;
 
-        /**
-         * @brief 빛에서 @p distance 떨어진 곳의 감쇠(원뿔 제외)입니다. 셰이더 `LightData::computeLight2dAttenuation` 과 같은 식입니다.
-         * @param exponent 1 이면 선형, 2 면 제곱으로 빨리 어두워집니다
-         */
-        static float32 computeAttenuation( float32 distance, float32 innerRadius, float32 outerRadius, float32 exponent );
-
         void setRadius( float32 innerRadius, float32 outerRadius );
+        /** @brief 감쇠 지수입니다. 1 이면 선형, 2 면 제곱으로 빨리 어두워집니다. */
         void setFalloffExponent( float32 exponent ) { _falloffExponent = exponent; }
         /** @brief 원뿔의 안 · 바깥 전체 각(라디안)입니다. 2π 면 원뿔이 없습니다. */
         void    setConeAngles( float32 innerAngle, float32 outerAngle );
@@ -127,7 +122,7 @@ namespace sw
          * @details 빛 색에 텍스처 rgb 를 곱한다. 한 프레임에 쓰는 쿠키는 `shaderslot::kLightCookieCellCount` 개까지다 — 넘는 쿠키는 오류를 남기고 쿠키 없이 그린다.
          */
         void          setCookieTexturePath( string_view path ) { _cookieTexturePath = path; }
-        hashed_string getCookieTexturePath() const override { return _cookieTexturePath.key(); } // 열쇠는 넣을 때 만든다 — 빛마다 프레임마다 intern 하지 않는다
+        hashed_string getCookieTexturePath() const override { return _cookieTexturePath.getKey(); } // 열쇠는 넣을 때 만든다 — 빛마다 프레임마다 intern 하지 않는다
 
     protected:
         void writeGPULightKindProperties( GPULight& outLight ) const override;
@@ -152,7 +147,7 @@ namespace sw
      * @brief 다각형 모양의 2D 빛입니다. 다각형 안은 세기 그대로, 밖은 감쇠 거리까지 줄어듭니다(유니티 Freeform Light 2D 의 자리).
      * @details 꼭짓점은 컴포넌트 로컬 XY 이고 월드 트랜스폼을 따른다. GPU 에는 빛 원소 하나 뒤에 변마다 `shaderslot::kLightTypeFreeform2DEdge` 원소가 붙는다
      *          (`appendGPUTrailingElements`). 노멀 맵 · 그림자의 빛 위치는 컴포넌트 원점이다.
-     *          감쇠: 안은 1, 밖은 (1 − 다각형까지 거리 / 감쇠 거리)^지수(`computeAttenuation` — 셰이더 lighting_2d.hlsli 와 같은 식).
+     *          감쇠: 안은 1, 밖은 (1 − 다각형까지 거리 / 감쇠 거리)^지수(셰이더 lighting_2d.hlsli `LightData::computeFreeformLight2dAttenuation`).
      */
     REFLECT( Category = "Rendering 2D", DisplayName = "Freeform Light 2D", Tooltip = "2D light shaped by a polygon for lit sprites", Meta = "Icon=LightPoint, IconColor=Light, Billboard" )
     class FreeformLight2DComponent : public Light2DComponent
@@ -161,12 +156,6 @@ namespace sw
         REFLECT_BODY();
         explicit FreeformLight2DComponent( GameObject& owner );
         ~FreeformLight2DComponent() override = default;
-
-        /**
-         * @brief 점 @p point 에서 다각형 @p listPolygon(월드, 감김 무관)의 감쇠입니다. 셰이더 `LightData::computeFreeformLight2dAttenuation` 과 같은 식입니다.
-         * @return 다각형 안은 1, 밖은 (1 − 거리 / @p falloffDistance)^@p exponent 를 [0, 1] 로 자른 값입니다. 꼭짓점이 셋 미만이면 0 입니다.
-         */
-        static float32 computeAttenuation( const float2& point, const vector<float2>& listPolygon, float32 falloffDistance, float32 exponent );
 
         /**
          * @brief 다각형 꼭짓점(로컬 XY)을 정합니다.
@@ -188,7 +177,7 @@ namespace sw
         PROPERTY( Category = "Light", DisplayName = "Points", Tooltip = "Polygon corners in local XY (3 to 64)", Units = m )
         vector<float2> _listPoint;
         PROPERTY( Category = "Light", DisplayName = "Falloff Distance", Min = 0.0, Tooltip = "Distance outside the polygon at which the light reaches zero", Units = m )
-        float32 _falloffDistance{ Light2DComponentInternal::kFreeformDefaultFalloff };
+        float32 _falloffDistance{ PointLight2DComponentInternal::kFreeformDefaultFalloff };
         PROPERTY( Category = "Light", DisplayName = "Falloff Exponent", Min = 0.01, Tooltip = "1 fades linearly, larger values fade faster near the edge" )
         float32 _falloffExponent{ 1.0f };
     };
@@ -216,7 +205,7 @@ namespace sw
                    "Light2DBlendStyle 값은 셰이더 SW_LIGHT2D_BLEND_* 와 같아야 한다" );
 
     Light2DComponent::Light2DComponent( GameObject& owner, uint32 lightType, bool bCastShadows )
-        : LightComponent( owner, lightType, Light2DComponentInternal::kPointDefaultColor, Light2DComponentInternal::kPointDefaultIntensity )
+        : LightComponent( owner, lightType, PointLight2DComponentInternal::kPointDefaultColor, PointLight2DComponentInternal::kPointDefaultIntensity )
         , _bCastShadows{ bCastShadows ? SW_TRUE : SW_FALSE }
     {
     }
@@ -235,19 +224,9 @@ namespace sw
     {
     }
 
-    float32 PointLight2DComponent::computeAttenuation( float32 distance, float32 innerRadius, float32 outerRadius, float32 exponent )
-    {
-        const float32 outer = MathUtil::max( outerRadius, MathUtil::kLooseEpsilon );
-        const float32 inner = MathUtil::clamp( innerRadius, 0.0f, outer );
-        if ( distance >= outer )
-            return 0.0f;
-        const float32 ramp = MathUtil::saturate( ( outer - distance ) / MathUtil::max( outer - inner, MathUtil::kLooseEpsilon ) );
-        return MathUtil::pow( ramp, MathUtil::max( exponent, 1e-3f ) );
-    }
-
     void PointLight2DComponent::setRadius( float32 innerRadius, float32 outerRadius )
     {
-        _outerRadius = MathUtil::max( outerRadius, Light2DComponentInternal::kMinimumRadius );
+        _outerRadius = MathUtil::max( outerRadius, PointLight2DComponentInternal::kMinimumRadius );
         _innerRadius = MathUtil::clamp( innerRadius, 0.0f, _outerRadius );
     }
 
@@ -259,56 +238,34 @@ namespace sw
 
     void PointLight2DComponent::writeGPULightKindProperties( GPULight& outLight ) const
     {
-        using Internal           = Light2DComponentInternal;
+        using Internal           = PointLight2DComponentInternal;
         const float3 position    = getLightPosition();
         const float3 direction   = computeLightDirection( float3{ 1.0f, 0.0f, 0.0f } );
         float2       direction2D = float2{ direction._x, direction._y };
         if ( direction2D.getLengthSquared() <= MathUtil::kEpsilon )
             direction2D = float2{ 1.0f, 0.0f };
-        direction2D = direction2D.normalize();
+        direction2D = direction2D.normalized();
         // 칸의 뜻은 lighting_2d.hlsli 머리 주석의 표 — z 는 2D 거리에 쓰이지 않아 노멀 맵 높이를 싣는다.
         outLight._positionRadius = float4{ position._x, position._y, getGPUNormalMapHeight(), _outerRadius };
         outLight._directionType  = float4{ direction2D._x, direction2D._y, _innerRadius, outLight._directionType._w };
         outLight._params         = float4{ getGPUCastShadows(), Internal::computeHalfAngleCos( _outerAngle.radians() ), Internal::computeHalfAngleCos( _innerAngle.radians() ),
-                                   MathUtil::max( _falloffExponent, 1e-3f ) };
+                                           MathUtil::max( _falloffExponent, 1e-3f ) };
         outLight._extra          = makeGPUExtra( 0 );
     }
 
     FreeformLight2DComponent::FreeformLight2DComponent( GameObject& owner )
         : Light2DComponent( owner, shaderslot::kLightTypeFreeform2D, false ), _listPoint{
-                                                                                  float2{-Light2DComponentInternal::kFreeformDefaultHalfSize, -Light2DComponentInternal::kFreeformDefaultHalfSize},
-                                                                                  float2{ Light2DComponentInternal::kFreeformDefaultHalfSize, -Light2DComponentInternal::kFreeformDefaultHalfSize},
-                                                                                  float2{ Light2DComponentInternal::kFreeformDefaultHalfSize,  Light2DComponentInternal::kFreeformDefaultHalfSize},
-                                                                                  float2{-Light2DComponentInternal::kFreeformDefaultHalfSize,  Light2DComponentInternal::kFreeformDefaultHalfSize}
+                                                                                  float2{-PointLight2DComponentInternal::kFreeformDefaultHalfSize, -PointLight2DComponentInternal::kFreeformDefaultHalfSize},
+                                                                                  float2{ PointLight2DComponentInternal::kFreeformDefaultHalfSize, -PointLight2DComponentInternal::kFreeformDefaultHalfSize},
+                                                                                  float2{ PointLight2DComponentInternal::kFreeformDefaultHalfSize,  PointLight2DComponentInternal::kFreeformDefaultHalfSize},
+                                                                                  float2{-PointLight2DComponentInternal::kFreeformDefaultHalfSize,  PointLight2DComponentInternal::kFreeformDefaultHalfSize}
     }
     {
-    }
-
-    float32 FreeformLight2DComponent::computeAttenuation( const float2& point, const vector<float2>& listPolygon, float32 falloffDistance, float32 exponent )
-    {
-        if ( listPolygon.size() < 3 )
-            return 0.0f;
-        // 안 · 밖은 짝홀 규칙(반직선 교차 수), 거리는 변까지의 최소 거리다 — 셰이더와 같은 순서로 센다.
-        bool    bInside{ false };
-        float32 distance = MathUtil::kMaxFloat;
-        for ( size_t index = 0; index < listPolygon.size(); ++index )
-        {
-            const float2& start   = listPolygon[index];
-            const float2& end     = listPolygon[( index + 1 ) % listPolygon.size()];
-            distance              = MathUtil::min( distance, MathUtil::sqrt( float2::getDistanceSquaredToSegment( point, start, end ) ) );
-            const bool bStraddles = ( start._y > point._y ) != ( end._y > point._y );
-            if ( bStraddles && point._x < ( end._x - start._x ) * ( point._y - start._y ) / ( end._y - start._y ) + start._x )
-                bInside = bInside == false;
-        }
-        if ( bInside )
-            return 1.0f;
-        const float32 ramp = MathUtil::saturate( 1.0f - distance / MathUtil::max( falloffDistance, MathUtil::kLooseEpsilon ) );
-        return MathUtil::pow( ramp, MathUtil::max( exponent, 1e-3f ) );
     }
 
     bool FreeformLight2DComponent::setPoints( const vector<float2>& listPoint )
     {
-        if ( Light2DComponentInternal::isValidPolygon( listPoint.size() ) == false )
+        if ( PointLight2DComponentInternal::isValidPolygon( listPoint.size() ) == false )
         {
             SW_LOG_ERROR_ID( "Light2D.FreeformLight2DComponentSetPointsCornersNeeds", "FreeformLight2DComponent::setPoints: %# corners (needs 3 to %#) - the polygon is unchanged", static_cast<uint64>( listPoint.size() ), shaderslot::kLight2DMaxFreeformEdges );
             return false;
@@ -339,7 +296,7 @@ namespace sw
         vector<float2> listWorld;
         computeWorldPolygon( listWorld );
         // 데이터(씬 파일)가 상한을 넘는 다각형을 들고 왔으면 변을 싣지 않는다 — 셰이더 루프가 끝까지 돌지 못한다. 오류로 알린다.
-        const bool bValidPolygon = Light2DComponentInternal::isValidPolygon( listWorld.size() );
+        const bool bValidPolygon = PointLight2DComponentInternal::isValidPolygon( listWorld.size() );
         if ( bValidPolygon == false )
             SW_LOG_ERROR_ONCE_FOR_ID( "Light2D.FreeformLight2DComponentCornersNeedsLight", getOwnerName().view(), "'%#' FreeformLight2DComponent: %# corners (needs 3 to %#) - the light is not drawn", getOwnerName().view(), static_cast<uint64>( listWorld.size() ), shaderslot::kLight2DMaxFreeformEdges );
         const float3 origin = getLightPosition();
@@ -359,7 +316,7 @@ namespace sw
     {
         vector<float2> listWorld;
         computeWorldPolygon( listWorld );
-        if ( Light2DComponentInternal::isValidPolygon( listWorld.size() ) == false )
+        if ( PointLight2DComponentInternal::isValidPolygon( listWorld.size() ) == false )
             return; // writeGPULightKindProperties 가 변 수 0 으로 적고 오류를 남겼다
         for ( size_t index = 0; index < listWorld.size(); ++index )
         {
@@ -373,7 +330,7 @@ namespace sw
     }
 
     GlobalLight2DComponent::GlobalLight2DComponent( GameObject& owner )
-        : LightComponent( owner, shaderslot::kLightTypeGlobal2D, Light2DComponentInternal::kGlobalDefaultColor, Light2DComponentInternal::kGlobalDefaultIntensity )
+        : LightComponent( owner, shaderslot::kLightTypeGlobal2D, PointLight2DComponentInternal::kGlobalDefaultColor, PointLight2DComponentInternal::kGlobalDefaultIntensity )
     {
     }
 

@@ -17,6 +17,7 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Framework/TestStateSamples.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
+#include "Unit/Game/Framework/Kits/Genre/Strategy/RealTimeStrategy/RTSTestWorld.h"
 
 SW_TEST_FILE_BEGIN( TestRTSSelection )
 
@@ -24,12 +25,10 @@ using namespace sw;
 
 namespace
 {
-    constexpr const utf8* kUnitXML = R"(<RTSCatalog supplyMax="200">
-  <Rules fixedStep="0.05" minimumDamage="0.5" repathInterval="0.5" visionInterval="0.25" interactSlack="0.35" resourceSearchRadius="8" constructionStartRatio="0.1" underAttackCooldown="10" autoTargetLeashScale="1.5" productionQueueMax="5" flowFieldGroupSize="6" bucketSize="4" resources="Minerals,Gas"/>
+    constexpr const utf8* kUnitXML = R"(
   <Unit id="command_center" name="command_center" kind="Building" hp="1500" armor="1" footprint="4" depot="true" provides="10" producedBy="worker" buildTime="75" sight="10" cost="Minerals:400"/>
   <Unit id="worker" name="worker" hp="60" speed="2.8" radius="0.35" damage="5" range="0.2" cooldown="1.1" worker="true" producedBy="command_center" supply="1" buildTime="13" gatherTime="2.8" cargo="8" sight="7" cost="Minerals:50"/>
-  <Unit id="marine" name="marine" hp="40" speed="2.25" radius="0.35" damage="6" range="4" cooldown="0.86" targets="Ground,Air" producedBy="command_center" supply="1" buildTime="18" sight="7" cost="Minerals:50"/>
-</RTSCatalog>)";
+  <Unit id="marine" name="marine" hp="40" speed="2.25" radius="0.35" damage="6" range="4" cooldown="0.86" targets="Ground,Air" producedBy="command_center" supply="1" buildTime="18" sight="7" cost="Minerals:50"/>)";
 
     constexpr int32 kMapSize = 48;
 
@@ -82,7 +81,7 @@ namespace
     void fillRTSSelectionSample( void* pValue )
     {
         Archive written;
-        writeIDs( written, vector<uint64>{ RTSUnitID::make( 3, 1 ).packed() } );
+        writeIDs( written, vector<uint64>{ RTSUnitID::make( 3, 1 ).getPacked() } );
         for ( int32 group = 0; group < RTSSelection::kGroupCount; ++group )
         {
             writeIDs( written, vector<uint64>{} );
@@ -109,9 +108,9 @@ SW_TEST_CASE( RTSSelectionTest, SelectionStateRefusesRepeatedAndOverLimit )
             writeIDs( outArchive, vector<uint64>{} );
         }
     };
-    const uint64 first  = RTSUnitID::make( 1, 1 ).packed();
-    const uint64 second = RTSUnitID::make( 2, 1 ).packed();
-    const uint64 third  = RTSUnitID::make( 3, 1 ).packed();
+    const uint64 first  = RTSUnitID::make( 1, 1 ).getPacked();
+    const uint64 second = RTSUnitID::make( 2, 1 ).getPacked();
+    const uint64 third  = RTSUnitID::make( 3, 1 ).getPacked();
 
     RTSSelection selection;
     selection.setMaxCount( 2 );
@@ -138,14 +137,14 @@ SW_TEST_CASE( RTSSelectionTest, SelectionStateRefusesRepeatedAndOverLimit )
     SW_EXPECT_FALSE( selection.readState( readingOver ) );
 
     SW_REQUIRE_EQUAL( size_t( 2 ), selection.getSelected().size() );
-    SW_EXPECT_EQUAL( first, selection.getSelected()[0].packed() );
+    SW_EXPECT_EQUAL( first, selection.getSelected()[0].getPacked() );
 }
 
 /** @brief [RTSSelectionTest] 더블 클릭 선택은 사각형 안의 같은 종류인 내 유닛만 고른다. 남의 유닛을 누르면 그것 하나만 고르고 명령은 줄 수 없다. */
 SW_TEST_CASE( RTSSelectionTest, SelectSameTypePicksOwnUnitsOfThatKindInTheRect )
 {
     RTSCatalog catalog;
-    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kUnitXML, "RTSSelectionTest" ) );
+    SW_REQUIRE_TRUE( test::RTSTestWorld::loadUnits( catalog, kUnitXML ) );
     SelectionWorld match;
     SW_REQUIRE_TRUE( match.setUp( catalog ) );
     RTSSelection selection;
@@ -156,7 +155,7 @@ SW_TEST_CASE( RTSSelectionTest, SelectSameTypePicksOwnUnitsOfThatKindInTheRect )
     // 맵 전체: 내 해병 8 — 내 일꾼과 상대 해병은 빠진다
     selection.selectSameType( *match._world, match._arrArmy[0][0], mapMin, mapMax );
     SW_REQUIRE_EQUAL( size_t( 8 ), selection.getSelected().size() );
-    SW_EXPECT_EQUAL( match._arrArmy[0][0].packed(), selection.getPrimary().packed() ); // 누른 유닛이 맨 앞이다
+    SW_EXPECT_EQUAL( match._arrArmy[0][0].getPacked(), selection.getPrimary().getPacked() ); // 누른 유닛이 맨 앞이다
     for ( const RTSUnitID unitID : selection.getSelected() )
     {
         const RTSUnit* pUnit = match._world->findUnit( unitID );
@@ -190,8 +189,8 @@ SW_TEST_CASE( RTSSelectionTest, CommandInputKeepsTheSelectionInItsOwnState )
     const RTSUnitID grouped  = RTSUnitID::make( 5, 2 );
     Archive         written;
     StateIO::writeReflectedHeader<RTSCommandInputComponent>( written ); // 칸은 선언 차례(고르기, 고르기가 속한 판)다
-    writeIDs( written, vector<uint64>{ selected.packed() } );
-    writeIDs( written, vector<uint64>{ grouped.packed() } );
+    writeIDs( written, vector<uint64>{ selected.getPacked() } );
+    writeIDs( written, vector<uint64>{ grouped.getPacked() } );
     for ( int32 group = 1; group < RTSSelection::kGroupCount; ++group )
     {
         writeIDs( written, vector<uint64>{} );
@@ -202,7 +201,7 @@ SW_TEST_CASE( RTSSelectionTest, CommandInputKeepsTheSelectionInItsOwnState )
     sw::ComponentStateCodec::restoreComponent( *pCommandInput, vector<uint8>( bytes ) );
     SW_EXPECT_TRUE( pCommandInput->isSelected( selected ) );
     SW_REQUIRE_EQUAL( size_t( 1 ), getSelection( *pCommandInput ).getGroup( 0 ).size() );
-    SW_EXPECT_EQUAL( grouped.packed(), getSelection( *pCommandInput ).getGroup( 0 )[0].packed() );
+    SW_EXPECT_EQUAL( grouped.getPacked(), getSelection( *pCommandInput ).getGroup( 0 )[0].getPacked() );
 
     // 쓴 바이트는 되돌린 것과 같다.
     Archive rewritten;

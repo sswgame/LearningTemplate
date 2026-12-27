@@ -12,7 +12,7 @@
 #include "Engine/Base/FormatDesc.h"
 #include "Engine/Data/Content/AssetIO.h"
 
-#include "binding/binding_slots.hlsli"
+#include "shared/binding/binding_slots.hlsli"
 
 #include "Foundation/Reflection/ReflectionValidation.h"
 
@@ -23,7 +23,7 @@ namespace sw
         struct ReflectionProbeAssetInternal
         {
             /// @brief 머리말 바이트 수 — 매직 · 버전 · 찍은 위치 · 한 변 텍셀 수 · 단계 수.
-            static constexpr FormatDesc kProbeFormat{ "SWRP" };
+            static constexpr FormatDesc kProbeFormat{ "SWEP" };
             static constexpr FormatDesc kRadianceMapFormat{ "SWRM" };
             static constexpr size_t     kHeaderBytes = sizeof( uint32 ) * 2 + sizeof( float32 ) * 3 + sizeof( uint32 ) * 2;
             /// @brief 텍셀 하나의 바이트 수입니다(float32 RGB).
@@ -102,7 +102,7 @@ namespace sw
                 const float32 alpha            = clampedRoughness * clampedRoughness;
                 const float32 alphaSquared     = alpha * alpha;
                 const float3  up               = MathUtil::abs( normal._y ) < 0.999f ? float3{ 0.0f, 1.0f, 0.0f } : float3{ 1.0f, 0.0f, 0.0f };
-                const float3  tangent          = up.cross( normal ).normalize();
+                const float3  tangent          = up.cross( normal ).normalized();
                 const float3  bitangent        = normal.cross( tangent );
                 // 옥타헤드럴 텍셀의 평균 입체각 — 밉 고르기의 기준이다(텍셀마다 입체각이 다른 것은 무시한다, 큐브맵 거르기도 면 가운데 텍셀로 셈한다).
                 const float32 sourceResolution = static_cast<float32>( source.getResolution() );
@@ -128,7 +128,7 @@ namespace sw
                     const float32 sampleSolidAngle   = 1.0f / ( static_cast<float32>( sampleCount ) * probabilityDensity );
                     // 텍셀 한 변(입체각의 제곱근)이 표본 간격과 같은 밉이다.
                     const float32 lod = MathUtil::max( MathUtil::log2( MathUtil::sqrt( sampleSolidAngle / texelSolidAngle ) ) + kFilterLODBias, 0.0f );
-                    sum += source.sample( toLight.normalize(), lod ) * normalDotLight;
+                    sum += source.sample( toLight.normalized(), lod ) * normalDotLight;
                     weight += normalDotLight;
                 }
                 return weight > 0.0f ? sum / weight : source.sample( normal, 0.0f );
@@ -158,10 +158,7 @@ namespace sw
             };
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     float32 ReflectionProbeAsset::computeLevelRoughness( uint32 level ) const
     {
         return _levelCount > 1u ? static_cast<float32>( level ) / static_cast<float32>( _levelCount - 1u ) : 0.0f;
@@ -295,7 +292,7 @@ namespace sw
         const uint64   texelCount = static_cast<uint64>( resolution ) * resolution * levelCount; // 범위 안이라 넘치지 않는다
         vector<float3> listTexel;
         const bool     bRead = reader.readList( listTexel, texelCount, Internal::kTexelBytes, [&]( float3& texel )
-            { texel = reader.readFloat3(); } );
+        { texel = reader.readFloat3(); } );
         if ( bRead == false || reader.isFullyRead() == false )
             return unexpected( Error{ ErrorKind::InvalidArgument, "reflection probe file length does not match its size, or it holds a non-finite value" } );
         // 검증을 지난 값만 옮긴다(`LightProbeGrid::readFromBytes` 와 같은 계약) — 읽는 쪽(`BakedProbeData::reload`)이 따로 검증하지 않는다.
@@ -336,10 +333,7 @@ namespace sw
         const float3 zUp = OctahedralNormal::decodeOctant( uv._x * 2.0f - 1.0f, uv._y * 2.0f - 1.0f ); // +z 가운데로 편 방향
         return float3{ zUp._x, zUp._z, zUp._y };
     }
-} // namespace sw
 
-namespace sw
-{
     expected<void> ReflectionProbeAsset::makeFromFaces( const float3& capturePosition, const ReflectionProbeFace* pArrFace, uint32 resolution, uint32 levelCount, uint32 sampleCount,
                                                         uint32 mipCount, ReflectionProbeAsset& outData )
     {
@@ -369,10 +363,7 @@ namespace sw
         // 단계 1 부터 — 단계 0 의 밉 사슬을 그 단계의 거칠기로 거른다.
         return outData.filterRoughnessLevels( sampleCount, mipCount );
     }
-} // namespace sw
 
-namespace sw
-{
     expected<void> OctahedralRadianceMap::assignBase( uint32 resolution, vector<float3>&& listTexel )
     {
         if ( resolution < kMinResolution || kMaxResolution < resolution )
@@ -498,7 +489,7 @@ namespace sw
         const uint64   texelCount   = static_cast<uint64>( resolution ) * resolution; // 범위 안이라 넘치지 않는다
         vector<float3> listTexel;
         const bool     bRead = bSizeInRange && reader.readList( listTexel, texelCount, Internal::kTexelBytes, [&]( float3& texel )
-            { texel = reader.readFloat3(); } );
+        { texel = reader.readFloat3(); } );
         if ( bRead == false || reader.isFullyRead() == false )
             return unexpected( Error{ ErrorKind::InvalidArgument, "radiance map file length does not match its resolution, or it holds a non-finite value" } );
         return assignBase( resolution, std::move( listTexel ) );

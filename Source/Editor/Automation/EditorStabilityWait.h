@@ -23,7 +23,7 @@ namespace sw::editor
      * @class EditorStabilityWait
      * @brief 정지 대기 하나의 상태입니다(기다림 번호 · 판정 · 이번 프레임에 막은 까닭).
      * @details 앞 단계(개발 명령 · 입력)의 효과는 다음에 열리는 프레임에 그려지므로 그 프레임에 찍힌 기다림 번호(`EditorAutomationInput::beginStabilityWait`)로
-     *          "기다림을 시작한 뒤의 화면" 을 가리며 프레임 수를 세지 않는다. 상태 저장소가 새로 서면(백엔드 교체 · 모듈 리로드가 에디터 범위를 다시 세운다 — 번호가 0 부터
+     *          "기다림을 시작한 뒤의 화면" 을 가리며 프레임 수를 세지 않는다. 에디터 범위가 새로 서면(백엔드 교체 · 모듈 리로드 — 번호가 0 부터
      *          다시 센다) 거기서 다시 기다린다.
      */
     class EditorStabilityWait
@@ -32,7 +32,7 @@ namespace sw::editor
         EditorStabilityWait();
 
         /**
-         * @brief 이번 프레임의 재료를 모아 판정합니다. 처음 부르면(또는 상태 저장소가 새로 섰으면) 기다림을 시작합니다. @p pActiveManager 는 에셋 일을 셀 활성 씬입니다(없으면 nullptr).
+         * @brief 이번 프레임의 재료를 모아 판정합니다. 처음 부르면(또는 에디터 범위가 새로 섰으면) 기다림을 시작합니다. @p pActiveManager 는 에셋 일을 셀 활성 씬입니다(없으면 nullptr).
          * @return 준비됨, 또는 진행 중(진척 = 일이 남은 채 지난 프레임 수). 진행 중이면 먼저 `isStalled` 를 본다 — 진동이면 기다리지 않고 포기한다
          */
         [[nodiscard]] AutomationReadiness advance( GameObjectManager* pActiveManager );

@@ -14,6 +14,7 @@
 #include "Game/Framework/Runtime/Gameplay/Ability/AbilitySystemComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/PickupComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Party/CoopActionComponent.h"
+#include "Game/Framework/Runtime/Gameplay/Party/CoopGroupComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Party/PartyComponent.h"
 
 namespace sw
@@ -22,7 +23,7 @@ namespace sw
         : FollowOwnerAIControllerComponent{ owner }
     {
         getBlackboard().declare( kOrderWaitKey, kOrderAttackKey, PickupComponent::kPositionKey, PickupComponent::kDistanceKey, kCoopPositionKey, kCoopDistanceKey,
-                                 kPostPositionKey, kPostDistanceKey );
+                                 kPostPositionKey, kPostDistanceKey, kTargetPositionKey, kTargetDistanceKey );
     }
 
     void CompanionAIControllerComponent::bind( const GameObjectHandle& party, const hashed_string& memberID )
@@ -44,6 +45,8 @@ namespace sw
         blackboard.clearValue( kCoopDistanceKey );
         blackboard.clearValue( kPostPositionKey );
         blackboard.clearValue( kPostDistanceKey );
+        blackboard.clearValue( kTargetPositionKey );
+        blackboard.clearValue( kTargetDistanceKey );
 
         GameObjectManager* const pManager     = findMutableManager();
         const GameObject*        pPartyObject = pManager != nullptr && _party.isValid() ? pManager->resolveGameObject( _party ) : nullptr;
@@ -53,15 +56,20 @@ namespace sw
         if ( pDef == nullptr )
             return;
         if ( pMember->_order == PartyOrder::Wait )
+        {
             blackboard.set( kOrderWaitKey, true );
+        }
         else if ( pMember->_order == PartyOrder::Attack )
+        {
             blackboard.set( kOrderAttackKey, true );
+            writeMarkedTarget( *pManager, pawn, pMember->_attackTarget );
+        }
         if ( pDef->_kind == PartyMemberKind::Companion )
             writeCoopSense( *pManager, pawn, pMember->_order != PartyOrder::Wait );
 
         GameObject* pOwner = getOwnerObject().isValid() ? pManager->resolveGameObject( getOwnerObject() ) : nullptr;
         // 효과 걸기 · 줍기는 서버의 일이다(넷 클라이언트의 편성은 받은 상태다)
-        if ( pOwner == nullptr || GameplayAuthorityRule::hasAuthority( GameplayAuthority::Server, *pManager ) == false )
+        if ( pOwner == nullptr || GameplayAuthorityInfo::hasAuthority( GameplayAuthority::Server, *pManager ) == false )
             return;
         keepEffect( pDef->_buffEffect.key(), *pOwner );
         // 협동 기술은 조건(호감 단계)이 참인 동안만 다시 건다 — 거짓이 되거나 몸이 걷히면 효과의 지속 시간 뒤에 거둬진다.
@@ -81,6 +89,28 @@ namespace sw
             const PickupSearch search{ pOwnerRoot->getWorldPosition(), pPawnRoot->getWorldPosition(), _fetchRadius, _pickupReach };
             (void)PickupComponent::collectNearest( blackboard, *pManager, *pPartyObject, search, _refusedPickup ); // 받지 않은 것은 `_refusedPickup` 에 남아 건너뛴다
         }
+    }
+
+    void CompanionAIControllerComponent::writeMarkedTarget( const GameObjectManager& manager, const PawnComponent& pawn, const GameObjectHandle& target )
+    {
+        const GameObject* const     pTarget = target.isValid() ? manager.resolveGameObject( target ) : nullptr;
+        const SceneComponent* const pThere  = pTarget != nullptr ? pTarget->getPrimarySceneComponent() : nullptr;
+        const SceneComponent* const pHere   = pawn.findOwnerScene();
+        const bool                  bPlaced = pThere != nullptr && pHere != nullptr;
+        if ( bPlaced == false || CoopGroupComponent::isAlly( pawn.getOwner(), *pTarget ) )
+            return;
+        const AbilitySystemComponent* const pAbility = pTarget->getComponent<AbilitySystemComponent>();
+        if ( pAbility != nullptr )
+        {
+            const HealthReading reading = pAbility->getHealthReading();
+            if ( reading._bHasHealth == SW_TRUE && reading._bDead == SW_TRUE )
+                return; // 쓰러진 대상은 노리지 않는다
+        }
+        // 폰은 땅을 걷는다: 목적지 높이는 폰의 것이고, 거리도 수평으로 잰다
+        const float3 pawnPosition   = pHere->getWorldPosition();
+        const float3 targetPosition = pThere->getWorldPosition();
+        getBlackboard().set( kTargetPositionKey, float3{ targetPosition._x, pawnPosition._y, targetPosition._z } );
+        getBlackboard().set( kTargetDistanceKey, float3::getHorizontalDistance( pawnPosition, targetPosition ) );
     }
 
     void CompanionAIControllerComponent::writeCoopSense( GameObjectManager& manager, const PawnComponent& pawn, bool bAssist )
@@ -115,7 +145,7 @@ namespace sw
             return;
         const shared_ptr<const AbilityEffectDef> pEffect = pCatalog->findEffect( effectID );
         if ( pEffect != nullptr )
-            (void)pAbility->applyGameplayEffectSpecToSelf( pAbility->makeOutgoingSpec( pEffect ) ); // 주인 태그에 막히면 안 걸리는 것이 규칙이다
+            (void)pAbility->applyEffectSpecToSelf( pAbility->makeOutgoingSpec( pEffect ) ); // 주인 태그에 막히면 안 걸리는 것이 규칙이다
     }
 
 } // namespace sw

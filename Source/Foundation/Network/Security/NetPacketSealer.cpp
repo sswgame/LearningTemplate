@@ -12,8 +12,6 @@
 
 #include "Foundation/Network/Security/INetSecurityProvider.h"
 
-#include <cstring>
-
 namespace sw
 {
     namespace
@@ -29,7 +27,7 @@ namespace sw
             {
                 inoutSecurity._sendAEAD      = provider.createAEAD( algorithm, sendKeys._arrKey );
                 inoutSecurity._receive._aead = provider.createAEAD( algorithm, receiveKeys._arrKey );
-                std::memcpy( inoutSecurity._receive._arrIv, receiveKeys._arrIv, sizeof( inoutSecurity._receive._arrIv ) );
+                Memory::copy( inoutSecurity._receive._arrIv, receiveKeys._arrIv, sizeof( inoutSecurity._receive._arrIv ) );
                 return inoutSecurity._sendAEAD != nullptr && inoutSecurity._receive._aead != nullptr;
             }
 
@@ -44,7 +42,7 @@ namespace sw
             static void makePacketAad( uint32 protocolID, const uint8* pBodyHead, uint8* pOutAad )
             {
                 ByteOrderCodec::writeUint32( pOutAad, protocolID );
-                std::memcpy( pOutAad + 4, pBodyHead, NetPacketSealer::kSecureHeadSize );
+                Memory::copy( pOutAad + 4, pBodyHead, NetPacketSealer::kSecureHeadSize );
             }
 
             /**
@@ -57,9 +55,9 @@ namespace sw
                     return nullopt;
                 ByteOrderCodec::writeUint64( pOutAad, clientSalt );
                 ByteOrderCodec::writeUint64( pOutAad + 8, serverSalt );
-                std::memcpy( pOutAad + 16, pPublicKey, NetSecurityConstant::kX25519KeySize );
+                Memory::copy( pOutAad + 16, pPublicKey, NetSecurityConstant::kX25519KeySize );
                 if ( tokenSize > 0 )
-                    std::memcpy( pOutAad + 16 + NetSecurityConstant::kX25519KeySize, pToken, static_cast<size_t>( tokenSize ) );
+                    Memory::copy( pOutAad + 16 + NetSecurityConstant::kX25519KeySize, pToken, static_cast<size_t>( tokenSize ) );
                 return 16 + NetSecurityConstant::kX25519KeySize + tokenSize;
             }
 
@@ -69,7 +67,7 @@ namespace sw
              *          GCM · ChaCha20-Poly1305 의 인증 키가 복원되어 위조할 수 있었다(감사 N-1). PRF 출력은 nonce 가 없어 재사용이 문제가 아니다
              *          (netcode.io connect token · Steam 티켓이 HMAC · 서명으로 묶는 자리).
              */
-            [[nodiscard]] static bool computeProof( INetSecurityProvider& provider, const NetSessionSecret& secret, const uint8* pAad, int32 aadSize, uint8* pOutTag )
+            [[nodiscard]] static bool tryComputeProof( INetSecurityProvider& provider, const NetSessionSecret& secret, const uint8* pAad, int32 aadSize, uint8* pOutTag )
             {
                 static constexpr char kLabel[] = "sw.net.connect-proof.v2";
                 uint8                 arrProofKey[NetSecurityConstant::kAEADKeySize]{};
@@ -77,20 +75,17 @@ namespace sw
                 bool                  bComputed = NetSessionKeys::computeProofKey( provider, secret, arrProofKey );
                 if ( bComputed )
                 {
-                    std::memcpy( arrInfo, kLabel, sizeof( kLabel ) );
-                    std::memcpy( arrInfo + sizeof( kLabel ), pAad, static_cast<size_t>( aadSize ) );
-                    bComputed = provider.computeHKDFSHA256( arrProofKey, static_cast<int32>( sizeof( arrProofKey ) ), nullptr, 0, arrInfo,
-                                                            static_cast<int32>( sizeof( kLabel ) ) + aadSize, pOutTag, NetSecurityConstant::kAEADTagSize );
+                    Memory::copy( arrInfo, kLabel, sizeof( kLabel ) );
+                    Memory::copy( arrInfo + sizeof( kLabel ), pAad, static_cast<size_t>( aadSize ) );
+                    bComputed = provider.tryComputeHKDFSHA256( arrProofKey, static_cast<int32>( sizeof( arrProofKey ) ), nullptr, 0, arrInfo,
+                                                               static_cast<int32>( sizeof( kLabel ) ) + aadSize, pOutTag, NetSecurityConstant::kAEADTagSize );
                 }
                 Memory::secureZero( arrProofKey, sizeof( arrProofKey ) );
                 return bComputed;
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     void NetReceiveCryptContext::secureZero()
     {
         Memory::secureZero( _arrIv, sizeof( _arrIv ) );
@@ -159,7 +154,7 @@ namespace sw
     {
         uint8      arrShared[NetSecurityConstant::kX25519KeySize]{};
         const bool bKeys = provider.tryMakeX25519KeyPair( outSecurity._keyPair ) &&
-                           provider.computeX25519SharedSecret( outSecurity._keyPair._arrPrivateKey, pClientPublicKey, arrShared ) &&
+                           provider.tryComputeX25519SharedSecret( outSecurity._keyPair._arrPrivateKey, pClientPublicKey, arrShared ) &&
                            NetSessionKeys::computeSessionKeys( provider, arrShared, pSecret, clientSalt, serverSalt, protocolID, outSecurity._keys );
         Memory::secureZero( arrShared, sizeof( arrShared ) );
         outSecurity._keyPair.secureZero(); // 서버는 수락을 다시 보낼 때 쓰도록 공개 키만 남긴다.
@@ -172,7 +167,7 @@ namespace sw
                                             uint64 clientSalt, uint64 serverSalt, uint32 protocolID, NetSlotSecurity& inoutSecurity )
     {
         uint8      arrShared[NetSecurityConstant::kX25519KeySize]{};
-        const bool bKeys = provider.computeX25519SharedSecret( inoutSecurity._keyPair._arrPrivateKey, pServerPublicKey, arrShared ) &&
+        const bool bKeys = provider.tryComputeX25519SharedSecret( inoutSecurity._keyPair._arrPrivateKey, pServerPublicKey, arrShared ) &&
                            NetSessionKeys::computeSessionKeys( provider, arrShared, pSecret, clientSalt, serverSalt, protocolID, inoutSecurity._keys );
         Memory::secureZero( arrShared, sizeof( arrShared ) );
         if ( bKeys == false )
@@ -203,7 +198,7 @@ namespace sw
     {
         uint8                 arrAad[kMaxProofAadSize]{};
         const optional<int32> aadSize = NetPacketSealerInternal::makeProofAad( clientSalt, serverSalt, pPublicKey, pToken, tokenSize, arrAad );
-        return aadSize.has_value() && NetPacketSealerInternal::computeProof( provider, secret, arrAad, *aadSize, pOutTag );
+        return aadSize.has_value() && NetPacketSealerInternal::tryComputeProof( provider, secret, arrAad, *aadSize, pOutTag );
     }
 
     bool NetPacketSealer::isProofTagValid( INetSecurityProvider& provider, const NetSessionSecret& secret, uint64 clientSalt, uint64 serverSalt, const uint8* pPublicKey,
@@ -214,10 +209,7 @@ namespace sw
             return false;
         return SecureUtil::equalsConstantTime( arrExpected, pTag, NetSecurityConstant::kAEADTagSize );
     }
-} // namespace sw
 
-namespace sw
-{
     NetReplayWindow::NetReplayWindow()
         : _arrBit{}
         , _highest{ 0 }
@@ -285,10 +277,7 @@ namespace sw
         const uint64 slot = packetNumber % kWindowSize;
         _arrBit[slot / kBitsPerWord] |= 1ull << ( slot % kBitsPerWord );
     }
-} // namespace sw
 
-namespace sw
-{
     namespace
     {
         struct NetSessionKeysInternal
@@ -298,10 +287,7 @@ namespace sw
             static constexpr int32 kKeyBlockSize   = 2 * ( NetSecurityConstant::kAEADKeySize + NetSecurityConstant::kAEADNonceSize );
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     void NetSessionKeys::secureZero()
     {
         Memory::secureZero( this, sizeof( NetSessionKeys ) );
@@ -313,25 +299,25 @@ namespace sw
         using Internal             = NetSessionKeysInternal;
         constexpr int32 kLabelSize = static_cast<int32>( sizeof( Internal::kSessionLabel ) - 1 );
         uint8           arrInfo[kLabelSize + sizeof( clientSalt ) + sizeof( serverSalt ) + sizeof( protocolID )];
-        std::memcpy( arrInfo, Internal::kSessionLabel, static_cast<size_t>( kLabelSize ) );
+        Memory::copy( arrInfo, Internal::kSessionLabel, static_cast<size_t>( kLabelSize ) );
         ByteOrderCodec::writeUint64( arrInfo + kLabelSize, clientSalt );
         ByteOrderCodec::writeUint64( arrInfo + kLabelSize + sizeof( clientSalt ), serverSalt );
         ByteOrderCodec::writeUint32( arrInfo + kLabelSize + sizeof( clientSalt ) + sizeof( serverSalt ), protocolID );
         const uint8  arrZeroSalt[NetSecurityConstant::kSHA256Size] = {};
         const uint8* pSalt                                         = pSessionSecret != nullptr ? pSessionSecret->_arrByte : arrZeroSalt;
         uint8        arrBlock[Internal::kKeyBlockSize];
-        const bool   bDerived = provider.computeHKDFSHA256( pSharedSecret, NetSecurityConstant::kX25519KeySize, pSalt, NetSecurityConstant::kSHA256Size, arrInfo,
-                                                            static_cast<int32>( sizeof( arrInfo ) ), arrBlock, Internal::kKeyBlockSize );
+        const bool   bDerived = provider.tryComputeHKDFSHA256( pSharedSecret, NetSecurityConstant::kX25519KeySize, pSalt, NetSecurityConstant::kSHA256Size, arrInfo,
+                                                               static_cast<int32>( sizeof( arrInfo ) ), arrBlock, Internal::kKeyBlockSize );
         if ( bDerived == false )
             return false;
         const uint8* pCursor = arrBlock;
-        std::memcpy( outKeys._clientToServer._arrKey, pCursor, NetSecurityConstant::kAEADKeySize );
+        Memory::copy( outKeys._clientToServer._arrKey, pCursor, NetSecurityConstant::kAEADKeySize );
         pCursor += NetSecurityConstant::kAEADKeySize;
-        std::memcpy( outKeys._clientToServer._arrIv, pCursor, NetSecurityConstant::kAEADNonceSize );
+        Memory::copy( outKeys._clientToServer._arrIv, pCursor, NetSecurityConstant::kAEADNonceSize );
         pCursor += NetSecurityConstant::kAEADNonceSize;
-        std::memcpy( outKeys._serverToClient._arrKey, pCursor, NetSecurityConstant::kAEADKeySize );
+        Memory::copy( outKeys._serverToClient._arrKey, pCursor, NetSecurityConstant::kAEADKeySize );
         pCursor += NetSecurityConstant::kAEADKeySize;
-        std::memcpy( outKeys._serverToClient._arrIv, pCursor, NetSecurityConstant::kAEADNonceSize );
+        Memory::copy( outKeys._serverToClient._arrIv, pCursor, NetSecurityConstant::kAEADNonceSize );
         Memory::secureZero( arrBlock, sizeof( arrBlock ) );
         return true;
     }
@@ -339,14 +325,14 @@ namespace sw
     bool NetSessionKeys::computeProofKey( INetSecurityProvider& provider, const NetSessionSecret& secret, uint8* pOutKey )
     {
         using Internal = NetSessionKeysInternal;
-        return provider.computeHKDFSHA256( secret._arrByte, NetSecurityConstant::kSHA256Size, nullptr, 0, reinterpret_cast<const uint8*>( Internal::kProofLabel ),
-                                           static_cast<int32>( sizeof( Internal::kProofLabel ) - 1 ), pOutKey, NetSecurityConstant::kAEADKeySize );
+        return provider.tryComputeHKDFSHA256( secret._arrByte, NetSecurityConstant::kSHA256Size, nullptr, 0, reinterpret_cast<const uint8*>( Internal::kProofLabel ),
+                                              static_cast<int32>( sizeof( Internal::kProofLabel ) - 1 ), pOutKey, NetSecurityConstant::kAEADKeySize );
     }
 
     void NetSessionKeys::makeNonce( const uint8* pIv, uint64 packetNumber, uint8* pOutNonce )
     {
         // IV 의 끝 8 바이트에 패킷 번호(빅 엔디언)를 XOR 한다(RFC 8446 5.3 의 nonce 꼴)
-        std::memcpy( pOutNonce, pIv, NetSecurityConstant::kAEADNonceSize );
+        Memory::copy( pOutNonce, pIv, NetSecurityConstant::kAEADNonceSize );
         uint8 arrNumber[sizeof( uint64 )]{};
         ByteOrderCodec::writeUint64<ByteOrder::Big>( arrNumber, packetNumber );
         uint8* const pTail = pOutNonce + NetSecurityConstant::kAEADNonceSize - sizeof( uint64 );
@@ -355,10 +341,7 @@ namespace sw
             pTail[index] ^= arrNumber[index];
         }
     }
-} // namespace sw
 
-namespace sw
-{
     // NetSecurity.h 의 키 쌍 · 세션 비밀 지우기 — 그 헤더는 .cpp 가 따로 없어 키를 다루는 이 파일에 둔다.
     void NetX25519KeyPair::secureZero()
     {

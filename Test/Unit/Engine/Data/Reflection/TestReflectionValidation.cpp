@@ -23,11 +23,11 @@
 
 namespace sw
 {
-    SW_STATIC_REGISTRATION( dataValidator, DataValidator, DataValidatorRegistrar, ValidatedPartWeight, "ValidatedPart._weight", &findStaticType<ValidatedPart>, "_weight",
+    SW_STATIC_REGISTRATION( dataValidator, DataValidator, DataValidatorAutoRegister, ValidatedPartWeight, "ValidatedPart._weight", &TypeCastUtil::findStaticType<ValidatedPart>, "_weight",
                             &ValidatedPart::validateWeight );
-    SW_STATIC_REGISTRATION( dataValidator, DataValidator, DataValidatorRegistrar, ValidatedSubjectName, "ValidatedSubject._name", &findStaticType<ValidatedSubject>, "_name",
+    SW_STATIC_REGISTRATION( dataValidator, DataValidator, DataValidatorAutoRegister, ValidatedSubjectName, "ValidatedSubject._name", &TypeCastUtil::findStaticType<ValidatedSubject>, "_name",
                             &ValidatedSubject::validateName );
-    SW_STATIC_REGISTRATION( dataValidator, DataValidator, DataValidatorRegistrar, ValidatedSubjectRange, "ValidatedSubject._max", &findStaticType<ValidatedSubject>, "_max",
+    SW_STATIC_REGISTRATION( dataValidator, DataValidator, DataValidatorAutoRegister, ValidatedSubjectRange, "ValidatedSubject._max", &TypeCastUtil::findStaticType<ValidatedSubject>, "_max",
                             &ValidatedSubject::validateRange );
 } // namespace sw
 
@@ -55,12 +55,12 @@ SW_TEST_CASE( ReflectionValidationTest, ValidatorsRunOnPropertiesTypesAndNestedV
 {
     const sw::TypeInfo* pType = sw::ValidatedSubject::StaticType();
     SW_REQUIRE_NOT_NULL( pType );
-    SW_EXPECT_TRUE( sw::ReflectionValidation::hasValidator( *pType ) );
+    SW_EXPECT_TRUE( sw::ReflectionValidation::hasValidator( *pType, sw::engine::getSubsystem<sw::TypeRegistry>() ) );
 
     sw::ValidatedSubject clean;
     clean._listPart.resize( 2 );
     sw::ValidationContext cleanContext;
-    SW_EXPECT_EQUAL( 0u, sw::ReflectionValidation::validateObject( *pType, &clean, cleanContext ) );
+    SW_EXPECT_EQUAL( 0u, sw::ReflectionValidation::validateObject( *pType, &clean, cleanContext, sw::engine::getSubsystem<sw::TypeRegistry>() ) );
 
     sw::ValidatedSubject broken;
     broken._name         = "";
@@ -70,7 +70,7 @@ SW_TEST_CASE( ReflectionValidationTest, ValidatorsRunOnPropertiesTypesAndNestedV
     broken._listPart[2]._weight = -5.0f;
     sw::ValidationContext context;
     context.setSource( 7, "BrokenActor" );
-    SW_EXPECT_EQUAL( 4u, sw::ReflectionValidation::validateObject( *pType, &broken, context ) );
+    SW_EXPECT_EQUAL( 4u, sw::ReflectionValidation::validateObject( *pType, &broken, context, sw::engine::getSubsystem<sw::TypeRegistry>() ) );
     SW_EXPECT_TRUE( context.hasError() );
 
     const sw::vector<sw::ValidationIssue>& listIssue = context.getIssues();
@@ -96,12 +96,12 @@ SW_TEST_CASE( ReflectionValidationTest, ValidatorsRunOnPropertiesTypesAndNestedV
     sw::ValidatedChildSubject child;
     child._min = 99;
     sw::ValidationContext childContext;
-    SW_EXPECT_EQUAL( 1u, sw::ReflectionValidation::validateObject( *pChild, &child, childContext ) );
+    SW_EXPECT_EQUAL( 1u, sw::ReflectionValidation::validateObject( *pChild, &child, childContext, sw::engine::getSubsystem<sw::TypeRegistry>() ) );
 
     // 검증 함수가 없는 타입은 돌 것이 없다
     const sw::TypeInfo* pPlain = sw::SampleTestSubject::StaticType();
     SW_REQUIRE_NOT_NULL( pPlain );
-    SW_EXPECT_FALSE( sw::ReflectionValidation::hasValidator( *pPlain ) );
+    SW_EXPECT_FALSE( sw::ReflectionValidation::hasValidator( *pPlain, sw::engine::getSubsystem<sw::TypeRegistry>() ) );
 }
 
 /**
@@ -112,12 +112,12 @@ SW_TEST_CASE( ReflectionValidationTest, RegisteredValidatorOnValueMemberOnlyRuns
     const sw::TypeInfo* pType = sw::ValidatedPartHolder::StaticType();
     SW_REQUIRE_NOT_NULL( pType );
     SW_EXPECT_FALSE( pType->hasValidator() ); // 형식에 묶인 검사는 없다 — 판정은 등록에서 온다
-    SW_EXPECT_TRUE( sw::ReflectionValidation::hasValidator( *pType ) );
+    SW_EXPECT_TRUE( sw::ReflectionValidation::hasValidator( *pType, sw::engine::getSubsystem<sw::TypeRegistry>() ) );
 
     sw::ValidatedPartHolder holder;
     holder._part._weight = -1.0f;
     sw::ValidationContext context;
-    SW_EXPECT_EQUAL( 1u, sw::ReflectionValidation::validateObject( *pType, &holder, context ) );
+    SW_EXPECT_EQUAL( 1u, sw::ReflectionValidation::validateObject( *pType, &holder, context, sw::engine::getSubsystem<sw::TypeRegistry>() ) );
     SW_REQUIRE_EQUAL( static_cast<size_t>( 1 ), context.getIssues().size() );
     SW_EXPECT_TRUE( context.getIssues()[0]._typeName == sw::hashed_string( "sw::ValidatedPart" ) );
     SW_EXPECT_TRUE( context.getIssues()[0]._propertyName == sw::hashed_string( "_weight" ) );
@@ -130,16 +130,16 @@ SW_TEST_CASE( ReflectionValidationTest, TypeValidatorRunsAndIsInherited )
 {
     const sw::TypeInfo* pType = sw::ValidatedRecordChild::StaticType();
     SW_REQUIRE_NOT_NULL( pType );
-    SW_EXPECT_TRUE( sw::ReflectionValidation::hasValidator( *pType ) );
+    SW_EXPECT_TRUE( sw::ReflectionValidation::hasValidator( *pType, sw::engine::getSubsystem<sw::TypeRegistry>() ) );
 
     sw::ValidatedRecordChild clean;
     sw::ValidationContext    cleanContext;
-    SW_EXPECT_EQUAL( 0u, sw::ReflectionValidation::validateObject( *pType, &clean, cleanContext ) );
+    SW_EXPECT_EQUAL( 0u, sw::ReflectionValidation::validateObject( *pType, &clean, cleanContext, sw::engine::getSubsystem<sw::TypeRegistry>() ) );
 
     sw::ValidatedRecordChild broken;
     broken._count = 9;
     sw::ValidationContext context;
-    SW_EXPECT_EQUAL( 1u, sw::ReflectionValidation::validateObject( *pType, &broken, context ) );
+    SW_EXPECT_EQUAL( 1u, sw::ReflectionValidation::validateObject( *pType, &broken, context, sw::engine::getSubsystem<sw::TypeRegistry>() ) );
     SW_EXPECT_TRUE( context.hasError() );
     SW_REQUIRE_EQUAL( static_cast<size_t>( 1 ), context.getIssues().size() );
     SW_EXPECT_TRUE( context.getIssues()[0]._typeName == sw::hashed_string( "sw::ValidatedRecord" ) );
@@ -147,13 +147,13 @@ SW_TEST_CASE( ReflectionValidationTest, TypeValidatorRunsAndIsInherited )
 
     // 읽기 거절은 읽기 검사만 돌린다 — 프로퍼티 검증만 있는 타입(ValidatedSubject)은 돌 것이 없다
     SW_EXPECT_TRUE( pType->hasReadValidator() );
-    SW_EXPECT_EQUAL( static_cast<size_t>( 1 ), sw::ReflectionValidation::validateRead( *pType, &broken ).getIssues().size() );
+    SW_EXPECT_EQUAL( static_cast<size_t>( 1 ), sw::ReflectionValidation::validateRead( *pType, &broken, sw::engine::getSubsystem<sw::TypeRegistry>() ).getIssues().size() );
     const sw::TypeInfo* pEditorOnly = sw::ValidatedSubject::StaticType();
     SW_REQUIRE_NOT_NULL( pEditorOnly );
     SW_EXPECT_FALSE( pEditorOnly->hasReadValidator() );
     sw::ValidatedSubject brokenSubject;
     brokenSubject._name = "";
-    SW_EXPECT_TRUE( sw::ReflectionValidation::validateRead( *pEditorOnly, &brokenSubject ).getIssues().empty() );
+    SW_EXPECT_TRUE( sw::ReflectionValidation::validateRead( *pEditorOnly, &brokenSubject, sw::engine::getSubsystem<sw::TypeRegistry>() ).getIssues().empty() );
 }
 
 /**
@@ -213,24 +213,24 @@ SW_TEST_CASE( ReflectionValidationTest, MutuallyHoldingTypesAreWalkedOnce )
     constexpr size_t                listSize = sizeof( sw::vector<sw::ValidatedPart> );
     const sw::PropertyContainerDesc listOfB{ sw::ContainerKind::Sequence, "swtest::ValidatorCycleB", nullptr, pList->_container._wrapper, nullptr };
     const sw::PropertyContainerDesc listOfA{ sw::ContainerKind::Sequence, "swtest::ValidatorCycleA", nullptr, pList->_container._wrapper, nullptr };
-    const sw::PropertyDesc          propertiesA[] = {
+    const sw::PropertyDesc          arrPropertiesA[] = {
         { "_first", "vector<swtest::ValidatorCycleB>", 0u, nullptr, &listOfB },
         { "_second", "vector<swtest::ValidatorCycleB>", listSize, nullptr, &listOfB },
     };
-    const sw::PropertyDesc propertiesB[] = {
+    const sw::PropertyDesc arrPropertiesB[] = {
         { "_first", "vector<swtest::ValidatorCycleA>", 0u, nullptr, &listOfA },
         { "_second", "vector<swtest::ValidatorCycleA>", listSize, nullptr, &listOfA },
     };
-    registry.registerType( sw::TypeDesc{ "ValidatorCycleA", "swtest::ValidatorCycleA", "", "TestValidatorCycle", listSize * 2 }.withProperties( propertiesA ) );
-    registry.registerType( sw::TypeDesc{ "ValidatorCycleB", "swtest::ValidatorCycleB", "", "TestValidatorCycle", listSize * 2 }.withProperties( propertiesB ) );
+    registry.registerType( sw::TypeDesc{ "ValidatorCycleA", "swtest::ValidatorCycleA", "", "TestValidatorCycle", listSize * 2 }.withProperties( arrPropertiesA ) );
+    registry.registerType( sw::TypeDesc{ "ValidatorCycleB", "swtest::ValidatorCycleB", "", "TestValidatorCycle", listSize * 2 }.withProperties( arrPropertiesB ) );
     const sw::TypeInfo* pA = registry.findType( sw::hashed_string( "swtest::ValidatorCycleA" ) );
     SW_REQUIRE_NOT_NULL( pA );
     SW_EXPECT_FALSE( pA->hasValidator() );
-    SW_EXPECT_FALSE( sw::ReflectionValidation::hasValidator( *pA ) );
+    SW_EXPECT_FALSE( sw::ReflectionValidation::hasValidator( *pA, sw::engine::getSubsystem<sw::TypeRegistry>() ) );
 }
 
 /**
- * @brief [ReflectionValidationTest] 시퀀스 원소가 많은 값의 검증 비용(ns/원소)을 로그로 남깁니다. 원소마다 프로퍼티의 묶음(`PropertyInfo::resolveElementFacts`)을 읽는 길이다 — 시간 문턱은 두지 않는다
+ * @brief [ReflectionValidationTest] 시퀀스 원소가 많은 값의 검증 비용(ns/원소)을 로그로 남깁니다. 원소마다 프로퍼티의 묶음(`PropertyInfo::resolveElementTypes`)을 읽는 길이다 — 시간 문턱은 두지 않는다
  * @details 재는 법: Release `App --test --test-filter=ReflectionValidationTest.NestedElementCost` 5 번, 로그 `ReflectionValidationTest.NestedElementCost` 의 중앙값.
  */
 SW_TEST_CASE( ReflectionValidationTest, NestedElementCost, ._tags = "bench" )
@@ -248,7 +248,7 @@ SW_TEST_CASE( ReflectionValidationTest, NestedElementCost, ._tags = "bench" )
     for ( int32 repeat = 0; repeat < kRepeatCount; ++repeat )
     {
         sw::ValidationContext context;
-        SW_EXPECT_EQUAL( 1u, sw::ReflectionValidation::validateObject( *pType, &subject, context ) );
+        SW_EXPECT_EQUAL( 1u, sw::ReflectionValidation::validateObject( *pType, &subject, context, sw::engine::getSubsystem<sw::TypeRegistry>() ) );
     }
     const int64 elapsedNanoseconds = ( sw::MonotonicClock::now() - start ).toNanoseconds();
     SW_LOG_INFO_ID( "ReflectionValidationTest.NestedElementCost", "Validation of %# sequence elements: %# ns per element", kElementCount,

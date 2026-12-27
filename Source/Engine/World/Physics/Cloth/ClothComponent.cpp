@@ -23,7 +23,6 @@ namespace sw
         , _listPinBoneWorld{}
         , _renderMesh{}
         , _softBody{}
-        , _windTime{ 0.0f }
         , _bPinBoneErrorReported{ SW_FALSE }
         , _bSkeletalMeshErrorReported{ SW_FALSE }
         , _bLODSuspended{ SW_FALSE }
@@ -364,17 +363,9 @@ namespace sw
         pScene->setSoftBodyGravityFactor( _softBody, _gravityFactor * forceField.computeGravityScale( position ) );
         if ( _windDrag <= 0.0f )
             return;
-        // 바람 컴포넌트가 없으면 바람이 없다 — 식생 · 돛의 엔진 기본 바람은 쓰지 않는다(실내 커튼이 저절로 날리지 않게).
-        WindSettings wind;
-        const bool   bHasWind = WindComponent::findWind( *pManager, wind );
-        float3       airVelocity{};
-        if ( bHasWind )
-        {
-            _windTime += context.getFixedDeltaTime().count();
-            airVelocity = wind.computeVelocity( position, _windTime );
-        }
-        airVelocity          = forceField.computeAirVelocity( position, airVelocity );
-        const bool bStillAir = bHasWind == false && airVelocity.getLengthSquared() <= 0.0f;
+        // 돌풍의 시각은 씬에 하나다 — 천마다 세면 생긴 때가 다른 천끼리 위상이 어긋난다.
+        const float3 airVelocity = forceField.computeAirVelocity( position, forceField.computeWindVelocity( position ) );
+        const bool   bStillAir   = forceField.hasWind() == false && airVelocity.getLengthSquared() <= 0.0f;
         if ( bStillAir )
             return; // 공기가 없는 씬의 천에는 항력도 걸지 않는다(이제까지와 같다)
         pScene->applySoftBodyWind( _softBody, airVelocity, WindSettings::kAirDensity * _windDrag, context.getFixedDeltaTime().count() );
@@ -416,7 +407,7 @@ namespace sw
         } );
         for ( float3& normal : listNormal )
         {
-            normal = normal.normalize(); // 넓이가 0 인 곳(접혀 겹친 정점)은 0 노멀이다
+            normal = normal.normalized(); // 넓이가 0 인 곳(접혀 겹친 정점)은 0 노멀이다
         }
 
         const float32 uStep = 1.0f / static_cast<float32>( _columnCount - 1 );
@@ -455,9 +446,21 @@ namespace sw
         const IPhysicsScene3D* pScene = physics.findScene3D();
         if ( pScene != nullptr && _softBody.isValid() )
         {
-            (void)pScene->getSoftBodyVertices( _softBody, _listVertex );
+            (void)pScene->tryGetSoftBodyVertices( _softBody, _listVertex );
             updateRenderMesh();
         }
+    }
+
+    bool ClothComponent::isRenderPositionCurrent( const float4x4& worldToLocal ) const
+    {
+        if ( _listRenderPosition.size() != _listVertex.size() )
+            return false;
+        for ( size_t index = 0; index < _listVertex.size(); ++index )
+        {
+            if ( float3::transform( _listVertex[index], worldToLocal ) != _listRenderPosition[index] )
+                return false; // 움직이는 천은 고정 정점 다음에서 바로 끝난다
+        }
+        return true;
     }
 
     void ClothComponent::updateRenderMesh()
@@ -475,14 +478,18 @@ namespace sw
             return;
         }
         _bSkeletalMeshErrorReported = SW_FALSE;
+        const float4x4 worldToLocal = pMesh->getWorldMatrix().inverse();
+        const bool     bOwnMesh     = _renderMesh != nullptr && pMesh->getRawMesh() == _renderMesh.get();
+        if ( bOwnMesh && isRenderPositionCurrent( worldToLocal ) )
+            return; // 잠든 천 · LOD 로 내린 천의 쉬는 격자 — 같은 정점을 다시 올리지 않는다
         vector<MeshVertex> listVertex;
-        if ( makeRenderVertices( _listVertex, pMesh->getWorldMatrix().inverse(), listVertex ) == false )
+        if ( makeRenderVertices( _listVertex, worldToLocal, listVertex ) == false )
         {
             SW_LOG_ERROR_ID( "ClothComponent.ClothVerticesDoNot", "Cloth vertices (%#) do not match the %# x %# grid - the cloth mesh is not updated", static_cast<uint64>( _listVertex.size() ), _columnCount, _rowCount );
             return;
         }
         // 메시는 한 번 만든다. 렌더 스냅샷은 정점 벌을 붙들므로 정점을 바꿔도 앞 프레임이 읽는 값은 그대로다.
-        const bool bReuse = _renderMesh != nullptr && pMesh->getRawMesh() == _renderMesh.get() && _renderMesh->getVertexCount() == listVertex.size();
+        const bool bReuse = bOwnMesh && _renderMesh->getVertexCount() == listVertex.size();
         if ( bReuse == false )
             _renderMesh = Mesh::create( MeshCPUAccess::Keep );
         if ( _renderMesh->setDynamicVertices( std::move( listVertex ) ) == false )

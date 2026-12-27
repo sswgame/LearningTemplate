@@ -52,10 +52,7 @@ namespace sw
         const uint8* getPixels() const { return _bytes.data(); }
         uint8*       getPixels() { return _bytes.data(); }
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @struct DDSLegacyFourCC
      * @brief 옛 머리 DDS 의 FourCC(네 글자 코드 또는 D3DFMT 정수)와 그것이 가리키는 DXGI 형식 번호 한 쌍입니다.
@@ -65,10 +62,7 @@ namespace sw
         uint32 _fourCC;
         uint32 _dxgiFormat;
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @struct DDSLegacyRGBMask
      * @brief 옛 머리 DDS 의 비트 수 · 채널 마스크(압축 없는 RGB)와 그것이 가리키는 DXGI 형식 번호입니다. 다섯 칸이 모두 같아야 맞습니다.
@@ -82,10 +76,7 @@ namespace sw
         uint32 _aMask;
         uint32 _dxgiFormat;
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @struct DDSHeaderInfo
      * @brief DDS 머리(매직 · 머리 · DX10 머리)를 푼 결과입니다 — 픽셀을 읽지 않고 크기 · 형식 · 밉 · 층과 픽셀이 시작하는 자리를 안다(`DDSLoader::parseHeader`).
@@ -109,10 +100,7 @@ namespace sw
         /** @brief 머리가 말하는 픽셀 바이트 전체입니다(층 × 밉 사슬) — 파일 길이는 `_dataOffset` 에 이것을 더한 것과 같아야 한다. */
         [[nodiscard]] uint64 computePayloadBytes() const;
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @struct DDSLoader
      * @brief 외부 라이브러리 없이 표준 DDS 헤더와 바이너리 데이터를 직접 파싱하는 가벼운 로더입니다.

@@ -19,30 +19,38 @@
 #include "Engine/Data/Serialization/JSON/JSONDocument.h"
 #include "Engine/Data/Serialization/JSON/JSONFields.h"
 
-#include "Game/Framework/Plugin/Editor/MeshModifiers/Model/Stack/MeshModifierParamEdit.h"
+#include "Game/Framework/Plugin/Editor/MeshModifiers/Model/Stack/MeshModifierParamUtil.h"
 #include "Game/Framework/Plugin/Editor/MeshModifiers/Model/Stack/MeshModifierRegistry.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw::editor
 {
+    /** @brief 스택 문서(`modifiers.json`)의 머리입니다. 모디파이어 배열(`modifiers`)은 칸마다 `type` 이 고른 클래스가 읽어 주인이 문서째 읽는다(`MeshModifierStackInternal::isModifierListKey`). */
+    REFLECT()
+    struct MeshModifierStackParams
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Required )
+        uint32 _version{ 0 };
+        PROPERTY()
+        bool _bRecomputeNormals{ false };
+    };
+
     /**
-     * @brief 스택 문서(`modifiers.json`)의 모디파이어 한 칸에서 공통 키(이름 · 켬 · 기준 공간 · 기즈모)를 읽는 리플렉션 구조체입니다(`JSONFields`).
-     * @details 적지 않은 칸은 만든 모디파이어의 지금 값을 둔다(`JSONFields::overlayProperties`).
+     * @brief 스택 문서의 모디파이어 한 칸에서 공통 키(종류 · 이름 · 켬 · 기준 공간 · 기즈모)를 읽는 리플렉션 구조체입니다(`JSONFields`).
+     * @details 종류를 읽어 모디파이어를 만든 뒤 그 값 위에 겹쳐 읽는다. 적지 않은 칸은 만든 모디파이어의 지금 값을 둔다(`JSONFields::overlayProperties`).
+     *          매개변수(`params`) · 추가 상태(`extra`)는 키 이름과 값 모양을 고른 종류의 매개변수 표(`MeshModifierParamDef`)와 클래스(`readExtraJSON`)가 실행 중에 정해
+     *          주인이 문서째 읽는다(`MeshModifierStackInternal::isOwnerReadEntryKey`). 에디터가 고쳐 쓰는 문서라 JSON 도우미로 읽고 쓴다.
      */
     REFLECT()
     struct MeshModifierEntryParams
     {
         REFLECT_BODY();
 
-        // 모디파이어 종류와 종류마다 다른 매개변수 · 덧붙임 객체는 스택이 종류를 고른 뒤 손으로 읽는다.
-        PROPERTY( HandRead )
+        PROPERTY( Required )
         string _type{};
-        PROPERTY( HandRead )
-        string _params{};
-        PROPERTY( HandRead )
-        string _extra{};
-
         PROPERTY()
         string _name{};
         PROPERTY()
@@ -66,15 +74,21 @@ namespace sw::editor
         {
         }
     };
-} // namespace sw::editor
 
-namespace sw::editor
-{
     namespace
     {
         struct MeshModifierStackInternal
         {
             static constexpr string_view kMeshExtension = ".mesh";
+            // 주인이 문서째 읽고 쓰는 키입니다(칸 읽기는 이 이름을 넘긴다). 읽기 · 쓰기 · 넘기기가 이 상수 하나를 쓴다.
+            static constexpr string_view kModifiersKey = "modifiers";
+            static constexpr string_view kParamsKey    = "params";
+            static constexpr string_view kExtraKey     = "extra";
+
+            /** @brief 스택 문서 머리에서 주인이 읽는 키(모디파이어 배열)이면 true 입니다(`JSONFields` 의 다른 읽기 술어). */
+            static bool isModifierListKey( const utf8* pName ) { return hashed_string::matchesWrittenName( pName, kModifiersKey ); }
+            /** @brief 모디파이어 한 칸에서 주인이 읽는 키(매개변수 · 추가 상태)이면 true 입니다. */
+            static bool isOwnerReadEntryKey( const utf8* pName ) { return hashed_string::matchesWrittenName( pName, kParamsKey ) || hashed_string::matchesWrittenName( pName, kExtraKey ); }
 
             static void writeVector3( const JSONValue& parent, string_view key, const float3& value )
             {
@@ -315,13 +329,13 @@ namespace sw::editor
                 writeVector3( object, "center", gizmo._center );
                 writeVector3( object, "rotation", gizmo._rotationDegree );
                 object.set( "axis" ).setUint( gizmo._axisIndex );
-                const JSONValue params = object.set( "params" );
+                const JSONValue params = object.set( kParamsKey );
                 params.setObject();
                 for ( uint32 paramIndex = 0; paramIndex < modifier.getParamCount(); ++paramIndex )
                 {
                     writeParam( modifier, paramIndex, params );
                 }
-                const JSONValue extra = object.set( "extra" );
+                const JSONValue extra = object.set( kExtraKey );
                 extra.setObject();
                 return modifier.writeExtraJSON( extra );
             }
@@ -344,8 +358,11 @@ namespace sw::editor
              */
             [[nodiscard]] static bool readModifier( const JSONValue& object, unique_ptr<MeshModifier>& outModifier )
             {
-                const string typeID = object.get( "type" ).asString();
-                outModifier         = MeshModifierRegistry::create( typeID );
+                const auto [entryHead, bEntryRead] = JSONFields::readProperties<MeshModifierEntryParams>( object, "mesh modifier", &isOwnerReadEntryKey );
+                if ( bEntryRead == false )
+                    return false;
+                const string& typeID = entryHead._type;
+                outModifier          = MeshModifierRegistry::create( typeID );
                 if ( outModifier == nullptr )
                 {
                     SW_LOG_WARNING_ID( "MeshModifierStack.UnknownMeshModifierType", "Unknown mesh modifier type '%#' is skipped", typeID.c_str() );
@@ -364,7 +381,7 @@ namespace sw::editor
                 entryParams._bWorldSpace    = modifier.isWorldSpace() ? SW_TRUE : SW_FALSE;
                 StringBuilder<constant::buffer::kMax256> sourceBuilder;
                 sourceBuilder.appendFormat( "mesh modifier '%#'", typeID );
-                if ( JSONFields::overlayProperties( object, entryParams, sourceBuilder.view() ) == false )
+                if ( JSONFields::overlayProperties( object, entryParams, sourceBuilder.view(), &isOwnerReadEntryKey ) == false )
                     return false;
                 modifier.setName( entryParams._name );
                 modifier.setSpaceReference( entryParams._spaceReference );
@@ -374,7 +391,7 @@ namespace sw::editor
                 gizmo._rotationDegree = entryParams._rotation;
                 gizmo._axisIndex      = entryParams._axis;
 
-                const JSONValue params = object.get( "params" );
+                const JSONValue params = object.get( kParamsKey );
                 if ( params.isObject() )
                 {
                     for ( uint32 paramIndex = 0; paramIndex < modifier.getParamCount(); ++paramIndex )
@@ -388,7 +405,7 @@ namespace sw::editor
                     }
                 }
                 modifier.onParamsChanged();
-                const JSONValue extra = object.get( "extra" );
+                const JSONValue extra = object.get( kExtraKey );
                 if ( extra.isObject() && modifier.readExtraJSON( extra ) == false )
                 {
                     SW_LOG_ERROR_ID( "MeshModifierStack.MeshModifierBrokenExtra", "Mesh modifier '%#' has broken extra state", typeID.c_str() );
@@ -403,10 +420,7 @@ namespace sw::editor
             }
         };
     } // namespace
-} // namespace sw::editor
 
-namespace sw::editor
-{
     MeshModifierStack::MeshModifierStack()
         : _listModifier{}
         , _bRecomputeNormals{ SW_FALSE }
@@ -431,17 +445,17 @@ namespace sw::editor
 
     bool MeshModifierStack::removeModifier( int32 index )
     {
-        return index >= 0 && MeshModifierParamEdit::removeItem( _listModifier, static_cast<size_t>( index ) );
+        return index >= 0 && MeshModifierParamUtil::removeItem( _listModifier, static_cast<size_t>( index ) );
     }
 
     bool MeshModifierStack::moveUp( int32 index )
     {
-        return index >= 0 && MeshModifierParamEdit::moveItemUp( _listModifier, static_cast<size_t>( index ) );
+        return index >= 0 && MeshModifierParamUtil::moveItemUp( _listModifier, static_cast<size_t>( index ) );
     }
 
     bool MeshModifierStack::moveDown( int32 index )
     {
-        return index >= 0 && MeshModifierParamEdit::moveItemDown( _listModifier, static_cast<size_t>( index ) );
+        return index >= 0 && MeshModifierParamUtil::moveItemDown( _listModifier, static_cast<size_t>( index ) );
     }
 
     void MeshModifierStack::clear()
@@ -495,7 +509,7 @@ namespace sw::editor
         const JSONValue root = document.makeObject();
         root.set( "version" ).setUint( kVersion );
         root.set( "recomputeNormals" ).setBool( _bRecomputeNormals );
-        const JSONValue modifiers = root.set( "modifiers" );
+        const JSONValue modifiers = root.set( MeshModifierStackInternal::kModifiersKey );
         modifiers.setArray();
         const expected<void> written = MeshModifierStackInternal::writeModifiers( _listModifier, getModifierCount(), modifiers );
         if ( written.has_value() == false )
@@ -522,15 +536,12 @@ namespace sw::editor
             if ( document.parse( jsonText, "modifiers.json" ) == false )
                 return false;
             const JSONValue root         = document.getRoot();
-            uint32          version      = 0;
-            const bool      bVersionRead = root.isObject() && root.readMember( "version", Requirement::Required, version );
-            if ( bVersionRead == false || version != kVersion )
+            const auto [head, bHeadRead] = JSONFields::readProperties<MeshModifierStackParams>( root, "modifiers.json", &MeshModifierStackInternal::isModifierListKey );
+            const JSONValue modifiers    = root.get( MeshModifierStackInternal::kModifiersKey );
+            const bool      bValidHead   = bHeadRead && head._version == kVersion && modifiers.isArray();
+            if ( bValidHead == false )
                 return false;
-            bool            bRecomputeNormals = false; // 없으면 스택의 초기값(다시 세지 않음)이다
-            const JSONValue modifiers         = root.get( "modifiers" );
-            if ( root.readMember( "recomputeNormals", Requirement::Optional, bRecomputeNormals ) == false || modifiers.isArray() == false )
-                return false;
-            staged._bRecomputeNormals = bRecomputeNormals;
+            staged._bRecomputeNormals = head._bRecomputeNormals ? SW_TRUE : SW_FALSE;
             for ( size_t index = 0; index < modifiers.size(); ++index )
             {
                 const JSONValue          object = modifiers.at( index );

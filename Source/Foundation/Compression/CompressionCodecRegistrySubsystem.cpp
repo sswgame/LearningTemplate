@@ -6,7 +6,7 @@
 
 #include "Foundation/Compression/CompressionCodecRegistrySubsystem.h"
 
-#include "Core/Concurrency/atomic.h"
+#include "Core/Base/atomic.h"
 #include "Core/Log/Logger.h"
 
 #include "Foundation/Compression/RLECompressionCodec.h"
@@ -27,20 +27,15 @@ namespace sw
         return s_activeRegistrySlot.bind( pRegistry );
     }
 
-    CompressionCodecRegistrySubsystem::ActiveSuspension CompressionCodecRegistrySubsystem::suspendActive()
+    CompressionCodecRegistrySubsystem::ScopedActiveSuspension CompressionCodecRegistrySubsystem::suspendActive()
     {
-        return ActiveSuspension{ s_activeRegistrySlot };
-    }
-
-    CompressionCodecRegistrySubsystem* CompressionCodecRegistrySubsystem::getActive()
-    {
-        return s_activeRegistrySlot.get();
+        return ScopedActiveSuspension{ s_activeRegistrySlot };
     }
 
     shared_ptr<ICompressionCodec> CompressionCodecRegistrySubsystem::findCodec( CompressionCodecKind type, const CompressionCodecRegistrySubsystem* pRegistry )
     {
         if ( pRegistry == nullptr )
-            pRegistry = getActive();
+            pRegistry = s_activeRegistrySlot.get();
         if ( pRegistry == nullptr )
         {
             SW_LOG_ERROR_ID( "Compression.NoRegistry", "No codec registry is bound - codec %# cannot be looked up", static_cast<uint32>( type ) );

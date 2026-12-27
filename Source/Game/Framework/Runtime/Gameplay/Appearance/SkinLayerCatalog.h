@@ -39,7 +39,7 @@ namespace sw
     {
         Normal = 0, ///< lerp(아래, 층, α)
         Multiply,   ///< 아래 × 층 — 그림자 · 문신 잉크
-        Overlay     ///< 오버레이 — 홍조 · 주근깨가 피부 결을 살린다
+        Overlay,    ///< 오버레이 — 홍조 · 주근깨가 피부 결을 살린다
     };
 
     /** @brief 층 종류 하나입니다(`<SkinLayer id category mask blend …/>`). */
@@ -84,10 +84,7 @@ namespace sw
 
         SkinLayerDef(); // 텍스처가 완전한 자리(.cpp)에서 짓는다
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 플레이어가 고른 층 하나입니다(선택 · 공유 코드에 실린다). 목록 순서가 그리기 순서(뒤가 위)다.
      * @details 값은 전송 정밀도로 맞춘 뒤(`quantize`) 쓴다 — 보낸 쪽과 받은 쪽의 굽기 결과 · 해시가 같다(꾸미기 값과 같은 규칙).
@@ -140,10 +137,7 @@ namespace sw
         /** @brief `readFromXML` 이 새 값(`SkinLayerValue{}`) 위에 같은 값으로 다시 읽는 원소로 씁니다. 초기값과 같은 칸은 쓰지 않는다. */
         void writeToXML( const XMLNode& node ) const;
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class SkinLayerSmearState
      * @brief 층 하나의 번짐 상태입니다(실행 상태 — 공유 코드에 없다). 피부 UV 격자마다 색을 끈 거리(UV 이동)와 묽어진 정도(0..1)를 듭니다.
@@ -194,10 +188,7 @@ namespace sw
         uint16          _resolution;
         uint8           _bDirty;
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 층 하나를 합칠 때 쓰는 값입니다(종류 + 고른 값 + 번짐 — 굽기 셰이더의 층 상수와 같은 모양). */
     struct SkinLayerSample
     {
@@ -222,10 +213,7 @@ namespace sw
         /** @brief 이 값 위에 층들을 차례로(앞이 아래) 합친 값입니다. */
         SkinSurfaceSample composite( span<const SkinLayerSample> listLayer ) const;
     };
-} // namespace sw
 
-namespace sw
-{
     /** @class SkinLayerCatalog @brief `<SkinLayerCatalog><SkinLayer …/></SkinLayerCatalog>`(`*.skinlayers.xml`)를 읽습니다. */
     class SW_GAME_API SkinLayerCatalog
     {

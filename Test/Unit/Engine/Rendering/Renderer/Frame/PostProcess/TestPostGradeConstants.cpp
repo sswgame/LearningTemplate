@@ -1,11 +1,11 @@
 #include "pch.h"
 
-#include "Engine/Rendering/Graphics/View/PostProcessValues.h"
+#include "Engine/Rendering/Graphics/View/PostProcessSettings.h"
 #include "Engine/Rendering/Renderer/Frame/PostProcess/PostGradeConstants.h"
 
 #include "Framework/TestCaseRegistration.h"
 
-#include "post/post_grade_math.hlsli"
+#include "shared/post/post_grade_math.hlsli"
 
 SW_TEST_FILE_BEGIN( TestPostGradeConstants )
 
@@ -24,7 +24,7 @@ namespace
 /** @brief [FramePostGradeTest] 기본 후처리 값은 그레이딩을 끈다 — 화이트 밸런스 단위 행렬, 범위 값 중립, LUT 없음 */
 SW_TEST_CASE( FramePostGradeTest, NeutralValuesTurnGradingOff )
 {
-    const PostGradeConstants constants = PostGradeConstants::make( PostProcessValues{}, 16, 0, 1.0f );
+    const PostGradeConstants constants = PostGradeConstants::make( PostProcessSettings{}, 16, 0, 1.0f );
     SW_EXPECT_NEAR( 0.0f, constants._params._z, 0.0f );
     SW_EXPECT_NEAR( 0.0f, constants._lut._x, 0.0f ); // 세기 0 이라 LUT 가 있어도 걸지 않는다
     SW_EXPECT_NEAR( 1.0f, constants._arrWhiteBalance[0]._x, 0.0f );
@@ -69,7 +69,7 @@ SW_TEST_CASE( FramePostGradeTest, WhiteBalanceShiftsTowardsTheCompensatingColour
 /** @brief [FramePostGradeTest] 전역 값은 범위 값에 곱해지고(w 는 rgb 에 곱한다) 오프셋은 더해진다. 하나라도 중립이 아니면 그레이딩이 켜진다 */
 SW_TEST_CASE( FramePostGradeTest, GlobalValuesCombineIntoEveryRange )
 {
-    PostProcessValues values;
+    PostProcessSettings values;
     values._colorGain                  = float4{ 2.0f, 1.0f, 1.0f, 0.5f };
     values._highlightsGain             = float4{ 1.0f, 3.0f, 1.0f, 1.0f };
     values._colorOffset                = float4{ 0.0f, 0.0f, 0.1f, 0.05f };
@@ -106,7 +106,7 @@ SW_TEST_CASE( FramePostGradeTest, LUTAddressesTexelCentresOfTheBlueSlice )
     SW_EXPECT_FALSE( PostGradeConstants::isLUTStrip( 256, 256 ) );
     SW_EXPECT_FALSE( PostGradeConstants::isLUTStrip( 1, 1 ) );
 
-    PostProcessValues values;
+    PostProcessSettings values;
     values._colorGradingLUTIntensity = 1.0f;
     SW_EXPECT_NEAR( 0.0f, PostGradeConstants::make( values, 0, 0, 1.0f )._lut._x, 0.0f );
     SW_EXPECT_NEAR( 16.0f, PostGradeConstants::make( values, kSize, 0, 1.0f )._lut._x, 0.0f );
@@ -115,7 +115,7 @@ SW_TEST_CASE( FramePostGradeTest, LUTAddressesTexelCentresOfTheBlueSlice )
 /** @brief [FramePostGradeTest] 겹친 볼륨의 두 LUT: 둘 다 있으면 둘째 무게 · 크기를 싣고 세기는 그대로, 둘째가 없으면(항등) 첫 LUT 무게만큼 세기를 줄인다 */
 SW_TEST_CASE( FramePostGradeTest, TwoLUTsBlendByWeight )
 {
-    PostProcessValues values;
+    PostProcessSettings values;
     values._colorGradingLUTIntensity = 0.8f;
     const PostGradeConstants both    = PostGradeConstants::make( values, 16, 32, 0.25f );
     SW_EXPECT_NEAR( 16.0f, both._lut._x, 0.0f );

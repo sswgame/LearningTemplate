@@ -234,7 +234,7 @@ SW_TEST_CASE( PrefabSpawnTemplateTest, CookedFlattenedNodeSpawnsFromTemplate )
 
     // 쿠커의 길: 펼쳐서 이진으로 쓴다(`PrefabCooker::cookAll`).
     PrefabAsset source;
-    SW_REQUIRE_TRUE( source.loadFromDiskFile( domain.makeDiskPath( "cart.prefab.xml" ) ) );
+    SW_REQUIRE_TRUE( source.loadFromFile( domain.makeDiskPath( "cart.prefab.xml" ) ) );
     PrefabCache cooker;
     SW_REQUIRE_TRUE( cooker.flattenNestedInstances( source ) );
     SW_REQUIRE_EQUAL( size_t{ 1 }, source.getNestedInstances().size() );
@@ -330,7 +330,7 @@ SW_TEST_CASE( PrefabSpawnTemplateTest, PartOverrideFollowsNodeWhenAnEarlierNodeI
  * @brief [PrefabSpawnTemplateTest] 씬에 놓은 인스턴스의 부품이 쥔 바깥 오브젝트의 핸들은 파일 id 로 적히고, 씬 배치로 다시 스폰하면 그 오브젝트로 이어진다 — 표가 없으면(프리팹) 적지 않는다
  * @details 예전에는 부품의 바깥 핸들을 늘 빈 값으로 적어 저장할 때마다 조용히 사라졌다.
  */
-SW_TEST_CASE( PrefabSpawnTemplateTest, PartOverrideKeepsHandleToSceneObject )
+SW_TEST_CASE( PrefabSpawnTemplateTest, PartOverrideKeepsHandleToGameObject )
 {
     constexpr uint64                kTargetFileID = 77;
     constexpr uint64                kIDScope      = 0x5a00000000000000ull;

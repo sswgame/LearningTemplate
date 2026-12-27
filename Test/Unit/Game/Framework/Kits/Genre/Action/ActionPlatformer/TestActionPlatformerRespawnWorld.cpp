@@ -1,5 +1,7 @@
 #include "pch.h"
 
+#include "Core/Math/MathUtil.h"
+
 #include "Game/Framework/Kits/Genre/Action/ActionPlatformer/ActionStageRun.h"
 #include "Game/Framework/Runtime/Character/Movement/PlatformerMotor2D.h"
 
@@ -11,7 +13,7 @@ SW_TEST_FILE_BEGIN( TestActionPlatformerRespawnWorld )
 
 namespace
 {
-    constexpr float32 kWorldTolerance = 1.0e-4f;
+    constexpr float32 kWorldTolerance = sw::MathUtil::kLooseEpsilon;
 
     /** @brief 바닥(y 0 줄)이 x 0..3 · 6..9 이고 x 4..5 가 구덩이, x 9 위에 위험 칸이 있는 지형입니다(칸 1 m). */
     constexpr const utf8* kPitTerrain = "..........\n"

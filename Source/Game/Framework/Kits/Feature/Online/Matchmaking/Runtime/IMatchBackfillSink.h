@@ -2,7 +2,7 @@
  * @file IMatchBackfillSink.h
  * @brief 전용 게임 서버가 경기 중 빈 슬롯(백필)을 맡기는 창구입니다. 게임 모듈이 include 하므로 공유 키트(Runtime)에 둡니다 — 구현은 서버 키트(`MatchBackfillSink`)입니다.
  * @details - 게임 서버 코드는 `IServerKitLocator`(`Engine/Base/Module`)로 이 인터페이스를 찾는다(`ServerKitDependencies<…, ServerKitOptional<IMatchBackfillSink>>`). 매칭 키트가 `gameServer` 로 조립된 전용 서버에만 있다.
- *          - 게임이 아는 것은 "누가 나갔다" 뿐이다 — 경기 id · 모드 · 팀은 게임 서버가 읽은 명단 기록(`MatchServerAgent`)이 안다(`submitPlayerLeft`). 게임이 팀 · 경기를 적어 다른 경기를 채우지 못한다.
+ *          - 게임이 아는 것은 "누가 나갔다" 뿐이다 — 경기 id · 모드 · 팀은 게임 서버가 읽은 명단 기록(`MatchServerRoster`)이 안다(`submitPlayerLeft`). 게임이 팀 · 경기를 적어 다른 경기를 채우지 못한다.
  *          PlayFab Matchmaking 의 `CreateServerBackfillTicket`, GameLift FlexMatch 의 `StartMatchBackfill` 에 해당한다.
  */
 #pragma once
@@ -25,10 +25,7 @@ namespace sw
         uint64        _matchID{ 0 };
         int32         _averageRating{ 0 }; ///< 남은 사람들의 평균 실력이다
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class IMatchBackfillSink
      * @brief 경기 중 빈 슬롯을 맡기는 인터페이스입니다. 서비스 스레드(서버 루프)에서 부릅니다.
@@ -56,13 +53,13 @@ namespace sw
          * @details 매칭은 접속 · 예약한 사람이 정원에 찬 서버에 배정하지 않고, 이 서버는 정원을 넘는 명단 가운데 오래된 경기부터 접속을 받지 않는다.
          *          몸 수를 아는 쪽이 정한다 — 설정에 손으로 적으면 맵과 어긋난 서버가 몸 없는 사람을 배정받는다(Agones SDK `SetPlayerCapacity`).
          */
-        virtual void setSeatCapacity( int32 seatCount ) = 0;
+        virtual void setPlayerCapacity( int32 seatCount ) = 0;
         /** @brief 이 서버의 명단으로 @p callerID 가 @p targetID 가 든 경기(로비)의 방장이면 true 입니다. 게임 서버의 방장 추방이 묻습니다. */
         virtual bool isMatchOwner( AccountID callerID, AccountID targetID ) const = 0;
         /**
          * @brief 계정 @p accountID 가 배정받은 경기의 방 설정입니다(매치 서버가 검사한 값, 설정 없는 경기면 빈 목록). 명단에 없는 계정(개발 접속)이면 비어 있습니다.
          * @details 게임 서버가 첫 사람이 앉을 때 이 값을 콘텐츠 규칙에 적용한다 — 클라이언트가 게임 서버에 보낸 값은 쓰지 않는다.
          */
-        [[nodiscard]] virtual optional<vector<LobbySetting>> findSeatSettings( AccountID accountID ) const = 0;
+        [[nodiscard]] virtual optional<vector<LobbySetting>> findMatchSettings( AccountID accountID ) const = 0;
     };
 } // namespace sw

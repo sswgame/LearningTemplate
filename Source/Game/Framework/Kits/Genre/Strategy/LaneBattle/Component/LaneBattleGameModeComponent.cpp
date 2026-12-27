@@ -14,9 +14,9 @@ namespace sw
 {
     namespace
     {
-        struct LaneBattleGameModeInternal
+        struct LaneBattleGameModeComponentInternal
         {
-            static constexpr FormatDesc kStateFormat{ "LANE", 1 };
+            static constexpr StateFormatDesc kStateFormat{ "LANE" };
         };
     } // namespace
 
@@ -92,6 +92,94 @@ namespace sw
         return -1.0f;
     }
 
+    const LaneChampion* LaneBattleGameModeComponent::findPlayerChampion() const
+    {
+        return _match.getChampions().empty() ? nullptr : &_match.getChampions()[static_cast<size_t>( getLocalPlayer() )];
+    }
+
+    const LaneUnit* LaneBattleGameModeComponent::findPlayerUnit() const
+    {
+        const LaneChampion* const pPlayer = findPlayerChampion();
+        return pPlayer == nullptr || pPlayer->_unit == kNoLaneIndex ? nullptr : &_match.getUnits()[static_cast<size_t>( pPlayer->_unit )];
+    }
+
+    optional<float32> LaneBattleGameModeComponent::findPlayerZ() const
+    {
+        const LaneUnit* const pUnit = findPlayerUnit();
+        return pUnit != nullptr ? optional<float32>{ pUnit->_position._y } : nullopt;
+    }
+
+    optional<float32> LaneBattleGameModeComponent::findPlayerRespawn() const
+    {
+        const LaneUnit* const pUnit = findPlayerUnit();
+        if ( pUnit == nullptr )
+            return nullopt;
+        return pUnit->isAlive() ? 0.0f : findPlayerChampion()->_respawn;
+    }
+
+    optional<float32> LaneBattleGameModeComponent::findPlayerGold() const
+    {
+        const LaneChampion* const pPlayer = findPlayerChampion();
+        return pPlayer != nullptr ? optional<float32>{ pPlayer->_gold } : nullopt;
+    }
+
+    optional<int32> LaneBattleGameModeComponent::findPlayerAssists() const
+    {
+        const LaneChampion* const pPlayer = findPlayerChampion();
+        return pPlayer != nullptr ? optional<int32>{ pPlayer->_assists } : nullopt;
+    }
+
+    optional<int32> LaneBattleGameModeComponent::findPlayerLastHits() const
+    {
+        const LaneChampion* const pPlayer = findPlayerChampion();
+        return pPlayer != nullptr ? optional<int32>{ pPlayer->_lastHits } : nullopt;
+    }
+
+    optional<int32> LaneBattleGameModeComponent::findItemPrice( const hashed_string& item ) const
+    {
+        if ( findPlayerChampion() == nullptr )
+            return nullopt;
+        return _match.computePrice( getLocalPlayer(), item );
+    }
+
+    int32 LaneBattleGameModeComponent::countSeenEnemies() const
+    {
+        const LaneUnit* const pPlayer = findPlayerUnit();
+        if ( pPlayer == nullptr )
+            return 0;
+        int32 count = 0;
+        for ( const LaneChampion& champion : _match.getChampions() )
+        {
+            const bool bEnemy = champion._team != pPlayer->_team && _match.getUnits()[static_cast<size_t>( champion._unit )].isAlive();
+            count += bEnemy && _match.isVisible( pPlayer->_team, champion._unit ) ? 1 : 0;
+        }
+        return count;
+    }
+
+    optional<int32> LaneBattleGameModeComponent::findUnitTarget( int32 unit ) const
+    {
+        if ( unit < 0 || unit >= static_cast<int32>( _match.getUnits().size() ) )
+            return nullopt;
+        return _match.getUnits()[static_cast<size_t>( unit )]._target;
+    }
+
+    bool LaneBattleGameModeComponent::buyItem( const hashed_string& item )
+    {
+        LaneCommand command;
+        command._kind = LaneCommandKind::Buy;
+        command._id   = item;
+        return submitPlayerCommand( command );
+    }
+
+    bool LaneBattleGameModeComponent::castAt( int32 slot, float32 x, float32 z )
+    {
+        LaneCommand command;
+        command._kind  = LaneCommandKind::Cast;
+        command._slot  = slot;
+        command._point = float2{ x, z };
+        return submitPlayerCommand( command );
+    }
+
     bool LaneBattleGameModeComponent::startGame()
     {
         if ( acquireRequired( _dataPath.path(), _pCatalog ) == false )
@@ -122,7 +210,7 @@ namespace sw
     {
         // 자동 플레이는 판 도중에도 켜고 끈다. 꺼진 동안 밴픽 차례는 그 자리의 것이라 봇이 대신하지 않는다.
         (void)applyPlayerBot(); // 끝난 판만 거절하고 그때는 이 함수가 오지 않는다
-        const int32 stepCount = _timer.consume( frameTime );
+        const int32 stepCount = _timer.consume( frameTime ).getCount();
         for ( int32 step = 0; step < stepCount; ++step )
         {
             _match.step();
@@ -144,7 +232,7 @@ namespace sw
 
     void LaneBattleGameModeComponent::serializeGameState( StateIO& io )
     {
-        io.header( LaneBattleGameModeInternal::kStateFormat );
+        io.header( LaneBattleGameModeComponentInternal::kStateFormat );
         if ( io.isOk() == false )
             return;
         // 판은 결정적이라 씨앗 · 걸음 수 · 명령 기록이 상태의 전부다. 읽을 때 다시 흘린다.
@@ -155,8 +243,7 @@ namespace sw
         io.value( stepCount );
         io.list( listLog, sizeof( uint32 ), [&io]( LaneCommand& command )
         {
-            uint8 kind = static_cast<uint8>( command._kind );
-            io.value( kind );
+            io.enumValue( command._kind, LaneCommandKind::Guard );
             io.value( command._champion );
             io.value( command._slot );
             io.value( command._value );
@@ -164,11 +251,9 @@ namespace sw
             io.value( command._point._y );
             io.value( command._id );
             io.value( command._step );
-            io.check( kind <= static_cast<uint8>( LaneCommandKind::SetBot ) );
-            command._kind = static_cast<LaneCommandKind>( kind );
         } );
         if ( io.isOk() && io.isWriting() == false )
-            io.check( _pCatalog != nullptr && _match.replay( *_pCatalog, seed, listLog, stepCount ) );
+            io.validate( _pCatalog != nullptr && _match.replay( *_pCatalog, seed, listLog, stepCount ) );
         if ( io.isOk() )
             io.end();
     }

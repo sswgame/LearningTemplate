@@ -42,7 +42,7 @@ namespace sw
         hashed_string             _moduleName;
         /**
          * @brief 값이 곧 인덱스인 이름 목록입니다. 열거자 값이 `0..N-1` 로 빈틈없는 열거형에만 생성기가 채우고, 그 밖에는 비어 있습니다.
-         * @details `valueToCString` 이 해시 맵 대신 이 목록을 봅니다. 원소는 `_mapValueToName` 과 같은 intern 된 이름이라 돌려주는 포인터도 같습니다.
+         * @details `getCStringByValue` 이 해시 맵 대신 이 목록을 봅니다. 원소는 `_mapValueToName` 과 같은 intern 된 이름이라 돌려주는 포인터도 같습니다.
          *          `EnumInfo` 가 값으로 가진다. 모듈의 정적 배열을 가리키면 핫 리로드 해제와 겹친 렌더 · 오디오 · 로거 스레드의 `getEnumName` 이
          *          해제된 저장소를 읽는다. intern 된 이름은 모듈보다 오래 살므로 묘비에도 그대로 둔다(`_mapValueToName` 과 같은 규칙).
          */
@@ -136,9 +136,13 @@ namespace sw
         {
             if ( _bHasInvalid != SW_FALSE && value == _invalidValue )
                 return false;
-            if ( _bHasCount != SW_FALSE && value >= _countValue )
-                return false;
-            return true;
+            return isEndMarker( value ) == false;
+        }
+
+        /** @brief @p value 가 끝 표식(`Count`)이거나 그 뒤인지입니다. 표식이 없는 열거형은 늘 false 입니다. 끝 표식은 열거 크기 표의 칸 수라 글 읽기(`tryParse` · `tryParseText`)와 바이너리 읽기(`ValueSerializer`)가 값으로 받지 않습니다. */
+        [[nodiscard]] bool isEndMarker( int64 value ) const noexcept
+        {
+            return _bHasCount != SW_FALSE && value >= _countValue;
         }
 
         /**
@@ -161,7 +165,7 @@ namespace sw
             return iter != _mapValueToName.end() ? iter->second : hashed_string();
         }
 
-        /** @brief 비트플래그 값의 이름(`A | B`)입니다. 비트플래그가 아니면 `getNameByValue` 와 같다. 글로 쓸 때는 `toStringFlags` 를 쓴다. */
+        /** @brief 비트플래그 값의 이름(`A | B`)입니다. 비트플래그가 아니면 `getNameByValue` 와 같다. 글로 쓸 때는 `getFlagsStringByValue` 를 쓴다. */
         hashed_string getFlagsNameByValue( int64 rawValue ) const
         {
             if ( _bIsBitFlag == SW_FALSE )
@@ -195,7 +199,7 @@ namespace sw
         }
 
         /** @brief 비트플래그 값의 표시 글(`A | B`, 0 은 `None`)입니다. 텍스트 직렬화가 적는 글과 같다. */
-        string_view toStringFlags( int64 rawValue ) const
+        string_view getFlagsStringByValue( int64 rawValue ) const
         {
             if ( _bIsBitFlag == SW_FALSE )
                 return toString( rawValue );
@@ -207,7 +211,7 @@ namespace sw
          * @brief 비트플래그 값에서 켜진 열거자의 이름을 모으고, 이름이 덮지 못한 비트를 반환합니다.
          * @details 단일 비트 열거자의 이름만 쓴다 — 조합 열거자(`All = A | B`)는 `A | B` 로 풀어 적는다(magic_enum 플래그 글과 같은 규칙). 조합 이름을 겹쳐 적으면
          *          같은 값이 `A | B | All` 처럼 길어지고, 조합을 바꾸면 옛 글의 뜻이 바뀐다. 단일 비트 이름이 없는 비트만 그 비트를 덮는 조합 이름으로 적는다(값을 잃지 않는다).
-         *          `_mapValueToName` 만 쓰고 ValueAlias 는 겹쳐 적지 않는다. 텍스트(`toStringFlags`)와 바이너리(`ValueSerializer` 의 열거자 식별 인코딩)가
+         *          `_mapValueToName` 만 쓰고 ValueAlias 는 겹쳐 적지 않는다. 텍스트(`getFlagsStringByValue`)와 바이너리(`ValueSerializer` 의 열거자 식별 인코딩)가
          *          같은 이름을 적도록 이 규칙을 한 곳에 둔다. 읽기(`tryParseFlags`)는 `A | B` 의 토큰마다 이름을 받는다 — 조합 이름(`All`)도 받는다(손으로 쓴 데이터).
          */
         int64 collectFlagNames( int64 value, vector<hashed_string>& outListName ) const
@@ -241,7 +245,8 @@ namespace sw
         /**
          * @brief 이름 해시로 열거자 값을 찾습니다. 지금 이름의 해시가 옛 이름(리다이렉트)의 해시보다 먼저입니다.
          * @details 바이너리는 열거자를 이 해시로 저장한다. 값이 아니라 이름이 열거자의 정체성이기 때문이다.
-         *          표식 값(`Invalid`, `Count`)도 받으며, 이 규칙은 `tryParseText` 와 같다. 필드에 들어 있는 값을 적힌 그대로 읽는다.
+         *          표식 값(`Invalid` · `Count`)도 표에 있는 대로 돌려준다. 끝 표식 거절은 읽는 쪽(`ValueSerializer` 의 열거 바이너리 읽기)이 한다.
+         *          읽기 실패 되돌리기는 끝 표식도 돌려놓아야 해서, 거절은 읽기 문맥을 아는 쪽에 둔다.
          *          이름 해시는 대소문자를 구분하지 않는다(`hashed_string` 이 그렇다). 바이너리는 엔진이 쓴 해시라 철자가 갈릴 일이 없고, 텍스트 읽기는 철자 그대로 견준다.
          *          옛 이름(`ValueAlias` · `Removed`)은 실제 게임 데이터가 생긴 뒤 이름을 바꾸거나 지울 때 쓰는 수단이고, 그 전에는 데이터를 새 이름으로 다시 쓴다.
          */
@@ -255,7 +260,7 @@ namespace sw
         }
 
         /** @brief 값에 해당하는 열거자 이름 글입니다(열거자 `None` 은 "None"). Invalid 나 Count 센티널이거나 이름이 없으면 nullptr 입니다. */
-        const utf8* valueToCString( int64 value ) const
+        const utf8* getCStringByValue( int64 value ) const
         {
             if ( isValidValue( value ) == false )
                 return nullptr;
@@ -302,35 +307,33 @@ namespace sw
          * @details 모르는 이름이나 모르는 플래그 토큰이 하나라도 있으면 false 다. 아는 토큰만 남기거나 0 으로 읽지 않는다.
          *          에셋과 설정 텍스트를 값으로 읽는 경로는 이 함수 하나다(직렬화기, 머티리얼).
          *
-         *          `tryParse` 와 달리 표식 값(`Invalid`, `Count`)도 받는다. 직렬화는 필드에 들어 있는 값을 이름으로 적으므로(`Key::Unknown` 은 "바인딩 없음"이다)
-         *          읽기도 그 이름을 받아야 왕복이 맞는다. 이름을 해시로 바꾸지 않는다. 에셋 텍스트를 전역 이름 테이블에 넣지 않기 위해서다.
+         *          `tryParse` 와 달리 `Invalid` 표식은 받는다. 직렬화는 필드에 들어 있는 값을 이름으로 적으므로(`Key::Unknown` 은 "바인딩 없음"이다)
+         *          읽기도 그 이름을 받아야 왕복이 맞는다. 끝 표식(`Count`)은 이름이든 숫자든 받지 않는다. 값이 아니라 칸 수라서, 받으면 데이터의
+         *          한 낱말이 열거 크기 표(`EnumArray` · 손 배열)를 한 줄 넘겨 읽는다(언리얼도 `_MAX` 를 숨긴 열거자로 두어 저작 값으로 받지 않는다).
+         *          실패하면 @p outValue 는 그대로다. 이름을 해시로 바꾸지 않는다. 에셋 텍스트를 전역 이름 테이블에 넣지 않기 위해서다.
          */
         [[nodiscard]] bool tryParseText( string_view text, int64& outValue ) const
         {
             const string_view trimmed = StringUtil::trim( text );
-            // 비트플래그의 빈 텍스트는 "아무 비트도 없음"이다(손으로 쓴 에셋). 쓰는 쪽은 0 을 `None` 으로 적는다(`toStringFlags`).
+            // 비트플래그의 빈 텍스트는 "아무 비트도 없음"이다(손으로 쓴 에셋). 쓰는 쪽은 0 을 `None` 으로 적는다(`getFlagsStringByValue`).
             if ( trimmed.empty() && _bIsBitFlag != SW_FALSE )
             {
                 outValue = 0;
                 return true;
             }
-            if ( findValueByText( trimmed, outValue ) )
-                return true;
-            if ( _bIsBitFlag != SW_FALSE && tryParseFlags( trimmed, outValue ) )
-                return true;
-            int64 number{ 0 };
-            if ( StringUtil::parseInt64( trimmed, number ) == false )
-                return false;
-            if ( _bIsBitFlag != SW_FALSE )
+            int64      parsed{ 0 };
+            const bool bNamed = findValueByText( trimmed, parsed ) || ( _bIsBitFlag != SW_FALSE && tryParseFlags( trimmed, parsed ) );
+            if ( bNamed == false )
             {
-                if ( ( number & ~collectDeclaredBits() ) != 0 )
+                if ( StringUtil::parseInt64( trimmed, parsed ) == false )
+                    return false;
+                const bool bDeclared = _bIsBitFlag != SW_FALSE ? ( parsed & ~collectDeclaredBits() ) == 0 : _mapValueToName.find( parsed ) != _mapValueToName.end();
+                if ( bDeclared == false )
                     return false;
             }
-            else if ( _mapValueToName.find( number ) == _mapValueToName.end() )
-            {
+            if ( isEndMarker( parsed ) )
                 return false;
-            }
-            outValue = number;
+            outValue = parsed;
             return true;
         }
 
@@ -341,9 +344,10 @@ namespace sw
         [[nodiscard]] string_view findCaseVariantName( string_view text ) const
         {
             const string_view trimmed = StringUtil::trim( text );
-            for ( [[maybe_unused]] const auto& [nameKey, enumValue] : _mapNameToValue )
+            for ( const auto& [nameKey, enumValue] : _mapNameToValue )
             {
-                if ( StringUtil::equals( trimmed, nameKey.toString(), TextCase::IgnoreCase ) )
+                // 끝 표식은 읽히지 않는 이름이라 제안하지 않는다(`count` 에 `Count` 를 권하면 또 거절된다).
+                if ( isEndMarker( enumValue ) == false && StringUtil::equals( trimmed, nameKey.toString(), TextCase::IgnoreCase ) )
                     return nameKey.toString();
             }
             return {};
@@ -373,7 +377,7 @@ namespace sw
          * @details 열거자 이름은 등록할 때 intern 됐으므로 찾기만 해도 같은 키가 나오고, 에셋의 모르는 글은 전역 이름 표에 들어가지 않는다.
          *          `hashed_string` 같음은 대소문자를 무시하므로 찾은 키의 철자를 한 번 더 견준다(대소문자 무시는 이름마다 별칭을 만든다).
          */
-        [[nodiscard]] static bool findInMapByText( const unordered_map<hashed_string, int64>& mapNameToValue, string_view text, int64& outValue )
+        [[nodiscard]] static bool tryGetValueInMapByText( const unordered_map<hashed_string, int64>& mapNameToValue, string_view text, int64& outValue )
         {
             const auto foundIt = mapNameToValue.find( hashed_string::findInterned( text ) );
             if ( foundIt == mapNameToValue.end() || foundIt->first.toString() != text )
@@ -388,9 +392,9 @@ namespace sw
          */
         [[nodiscard]] bool findValueByText( string_view text, int64& outValue ) const
         {
-            if ( findInMapByText( _mapNameToValue, text, outValue ) )
+            if ( tryGetValueInMapByText( _mapNameToValue, text, outValue ) )
                 return true;
-            return findInMapByText( _mapRedirectNameToValue, text, outValue );
+            return tryGetValueInMapByText( _mapRedirectNameToValue, text, outValue );
         }
 
         /** @brief `A | B` 를 읽습니다. 토큰마다 알려진 이름(철자 그대로)이어야 하며, 하나라도 모르면 false 입니다. 표식 값 검사는 부르는 쪽이 합니다. */
@@ -404,7 +408,7 @@ namespace sw
                 const bool bKnown = findValueByText( token, tokenValue );
                 if ( bKnown )
                     result |= tokenValue;
-                // `None` 은 0 열거자가 없는 플래그에 `toStringFlags` 가 0 을 적는 이름이다 . 읽을 때도 0 이어야 왕복이 맞는다.
+                // `None` 은 0 열거자가 없는 플래그에 `getFlagsStringByValue` 가 0 을 적는 이름이다 . 읽을 때도 0 이어야 왕복이 맞는다.
                 if ( bKnown == false && token != string_view{ constant::reflection::kNone } )
                     return false;
                 bAnyToken = true;

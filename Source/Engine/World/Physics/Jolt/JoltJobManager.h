@@ -7,7 +7,7 @@
  *
  *          잡 하나를 큐에 넣을 때마다 엔진 태스크 하나를 낸다. 태스크는 큐에서 잡 하나를 꺼내 실행하고(이미 장벽이 실행했으면 Jolt 가 건너뛴다)
  *          참조를 해제한다. 태스크 풀이 바닥나면 멈춘다(폴백 없음). `WaitForJobs` 는 실행 중인 잡이 나오기를 기다리는 동안 큐의 잡을 돕고,
- *          큐가 비면 잠든다(`FutexBroadcast`). 작은 씬은 이 잡 시스템을 쓰지 않고 호출 스레드에서 스텝한다(`JoltPhysicsScene::step`).
+ *          큐가 비면 잠든다(`EventCount`). 작은 씬은 이 잡 시스템을 쓰지 않고 호출 스레드에서 스텝한다(`JoltPhysicsScene::step`).
  *
  *          주의: Jolt 는 잡을 장벽에 붙이기 전에 끝난 잡을 relaxed 원자 연산으로만 알아채고 기다리지 않는다(`Job::SetBarrier`). 그 잡을 실행한
  *          워커와 스텝을 부른 스레드 사이에 선후(happens-before)가 없어, 다음 스텝이 같은 임시 메모리에 `Step` 을 만들면 앞 잡의 읽기와 겹친다
@@ -17,9 +17,9 @@
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Base/atomic.h"
 #include "Core/Concurrency/Futex.h"
 #include "Core/Concurrency/Queue/ConcurrentQueue.h"
-#include "Core/Concurrency/atomic.h"
 #include "Core/Task/TaskHandle.h"
 
 #include <Jolt/Jolt.h>
@@ -44,6 +44,8 @@ namespace sw
 
         int32     GetMaxConcurrency() const override;
         JobHandle CreateJob( const utf8* pJobName, JPH::ColorArg color, const JobFunction& jobFunction, JPH::uint32 dependencyCount ) override;
+        /** @brief 같은 잡 @p jobCount 개를 만듭니다. 의존이 없으면 모아 큐에 넣어 깨우기를 묶습니다. */
+        void CreateJobs( const utf8* pJobName, JPH::ColorArg color, const JobFunction& jobFunction, JobHandle* pOutHandle, JPH::uint32 jobCount, JPH::uint32 dependencyCount ) override;
         /** @brief 장벽을 기다리고, 그때 잡을 실행 중이던 태스크가 모두 끝나기를 기다립니다(파일 머리말 주의). */
         void WaitForJobs( Barrier* pBarrier ) override;
 
@@ -62,6 +64,8 @@ namespace sw
         void FreeJob( Job* pJob ) override;
 
     private:
+        /** @brief 잡 슬롯 하나를 잡아 만듭니다. 큐에는 넣지 않습니다. */
+        Job* allocateJob( const utf8* pJobName, JPH::ColorArg color, const JobFunction& jobFunction, JPH::uint32 dependencyCount );
         /** @brief 잡의 참조를 잡아 큐에 넣습니다. 큐가 가득 차면 멈춥니다. */
         void enqueueJob( Job* pJob );
         /** @brief 엔진 태스크 하나의 본문입니다. 큐에서 잡 하나를 꺼내 실행하고 참조를 해제합니다. */
@@ -73,7 +77,7 @@ namespace sw
 
     private:
         ExecutorSlot                _arrExecutorSlot[kMaxExecutorSlotCount];
-        FutexBroadcast              _executorExit; ///< 칸의 나옴 수가 오를 때 깨운다(`WaitForJobs` 가 잠드는 곳)
+        EventCount                  _executorExit; ///< 칸의 나옴 수가 오를 때 깨운다(`WaitForJobs` 가 잠드는 곳)
         JPH::FixedSizeFreeList<Job> _jobs;
         /**
          * @brief 실행을 기다리는 잡입니다(MPMC 락프리, Jolt `JobSystemThreadPool` 의 잡 큐와 같은 자리).
@@ -82,8 +86,8 @@ namespace sw
          */
         ConcurrentQueue<Job*, kRuntimeQueueCapacity> _queuedJob;
         TaskSubsystem*                               _pTaskManager; ///< 엔진 서비스가 묶여 있지 않으면 nullptr 이다(잡을 그 자리에서 실행한다)
-        /** @brief 이 잡 시스템이 낸 엔진 태스크 전부입니다. 소멸이 `waitStage` 로 기다린다(따로 센 수를 양보하며 돌지 않는다 — 태스크 매니저의 대기 · 진단을 쓴다). */
-        TaskStageHandle _jobTaskStage;
+        /** @brief 이 잡 시스템이 낸 엔진 태스크 전부입니다. 소멸이 `waitTaskGroup` 로 기다린다(따로 센 수를 양보하며 돌지 않는다 — 태스크 매니저의 대기 · 진단을 쓴다). */
+        TaskGroupHandle _jobTaskStage;
         uint32          _maxConcurrency;
     };
 } // namespace sw

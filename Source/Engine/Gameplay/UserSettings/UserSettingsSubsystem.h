@@ -35,7 +35,7 @@ namespace sw
     enum class InputGlyphStyle : uint8;
 
     struct HardwareDetectionResult;
-    struct InputSlot;
+    struct InputKey;
 
     /** @brief 키 바인딩이 겹칠 때의 처리입니다. */
     ENUM()
@@ -74,10 +74,7 @@ namespace sw
             return bCompleted && ( _settingID.empty() || _settingID == settingID );
         }
     };
-} // namespace sw
 
-namespace sw
-{
     SW_DECLARE_DELEGATE( void, UserSettingEventListener, const UserSettingEvent& );
     SW_DECLARE_MULTI_CAST_DELEGATE( void, UserSettingEventDelegate, const UserSettingEvent& );
 
@@ -90,10 +87,7 @@ namespace sw
         bool   _bAwaitingConfirm{ false }; ///< 확인 대기(카운트다운)가 시작됐는지 나타냅니다.
         bool   _bSaved{ false };           ///< 사용자 파일에 썼는지 나타냅니다.
     };
-} // namespace sw
 
-namespace sw
-{
     class UserSettingsSubsystem;
 
     /**
@@ -122,20 +116,14 @@ namespace sw
         hashed_string _settingID;
         uint32        _settingIndex;
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 키 바인딩 겹침 하나입니다. `_settingID` 가 비면 스키마 밖의 액션(`_action`)과 겹친 것입니다. */
     struct UserSettingBindingConflict
     {
         hashed_string _settingID{};
         hashed_string _action{};
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class UserSettingsSubsystem
      * @brief 엔진 서비스(`engine::getUserSettingsManager`, 게임에서도 보입니다)입니다. 스키마, 값, 사용자 파일, 핸들러 레지스트리를 가집니다.
@@ -166,7 +154,7 @@ namespace sw
         [[nodiscard]] Subscription addKeyBindingInputMap( InputMap& inputMap );
 
         /** @brief 서브시스템 이름입니다(다른 선언의 의존 칸이 이 상수를 가리킨다). */
-        SW_SUBSYSTEM_NAME( "UserSettings" );
+        SW_SUBSYSTEM_NAME( "UserSettings", MemoryTag::EngineMisc );
         /**
          * @brief 기동 순서의 자리 — 대상(전역 변수 · 명령줄 · 입력 맵 · 오디오 · 로컬라이제이션)을 묶고, 엔진 · 게임 스키마와 기동 전에 더한 스키마(`addStartupSchema`)를
          *        읽은 뒤 사용자 파일(없으면 하드웨어로 고른 프리셋)을 적용합니다. 화면 값은 창을 만드는 RHI 가 읽는다.
@@ -215,7 +203,7 @@ namespace sw
         const AbsolutePath& getUserFilePath() const { return _userFilePath; }
         /**
          * @brief 사용자 폴더의 설정 파일 경로입니다. Windows 는 `%LOCALAPPDATA%/SWEngine/<game>/usersettings.json` 이고,
-         *        Linux 는 `$XDG_CONFIG_HOME`(없으면 `~/.config`)`/swengine/<game>/usersettings.json` 입니다. 사용자 폴더를 모르면 `Saved/<game>/` 를 씁니다(`UserDataPath::getConfigFolder`).
+         *        Linux 는 `$XDG_CONFIG_HOME`(없으면 `~/.config`)`/swengine/<game>/usersettings.json` 입니다. 사용자 폴더를 모르면 `<game>/` 를 씁니다(`UserDataPath::getConfigFolder`).
          */
         static AbsolutePath makeDefaultUserFilePath( string_view gameName );
 
@@ -303,14 +291,14 @@ namespace sw
          * @details 시나리오 체인은 단계마다 새 프로세스처럼 시작해야 한다. 세션은 전역 변수만 되돌리므로(`AutomationSessionSubsystem::startStage`) 핸들러 대상(언어 · 키 바인딩 · 화질 묶음)과
          *          확정 값 자체는 이 기준이 되돌린다 — 예전에는 시나리오마다 끝에서 손으로 되돌렸고, 지면 다음 단계로 샜다.
          */
-        void captureStageBaseline();
+        void captureScenarioBaseline();
         /**
          * @brief 기준과 다른 확정 값(보류 · 확인 대기 포함)을 기준으로 되돌려 대상에 다시 넣습니다. 파일에는 쓰지 않습니다. 기준이 없으면 아무 일도 하지 않습니다.
          * @details 자동화 세션이 다음 단계 앞에서 전역 변수와 함께 부른다(`AutomationSessionSubsystem::startStage`). 게임을 다시 시작해도 남는 사용자 설정이라 게임 인스턴스 수명이 아니다. 전역 변수 대상은 기동 적용처럼 넣는다 — 명령줄로 준 변수(`<Launch>`)를 덮지 않는다.
          *          다음 실행에 닿는 설정(`NeedsRestart`)은 확정 값만 되돌린다.
          * @return 되돌린 설정 수입니다.
          */
-        uint32 restoreStageBaseline();
+        uint32 restoreScenarioBaseline();
 
         // ------------------------------------------------------------------------------
         // 6) 키 바인딩과 글리프
@@ -384,7 +372,7 @@ namespace sw
         void applyPresetDefaults( const ScalabilityGroupDef& group, const hashed_string& presetName );
         /** @brief 파일에 없던(@p listInFile 이 0) 묶인 설정의 확정 값을 프리셋 @p presetName 의 값으로 둡니다(옛 파일 — `loadUserFromDetachedText`). 프리셋이 아니면(custom) 그대로다. */
         void               fillMissingFromPreset( const ScalabilityGroupDef& group, const hashed_string& presetName, const vector<uint8>& listInFile );
-        [[nodiscard]] bool findEffectiveSlot( uint32 settingIndex, InputSlot& outSlot ) const;
+        [[nodiscard]] bool findEffectiveSlot( uint32 settingIndex, InputKey& outSlot ) const;
         hashed_string      findBindingContext( uint32 settingIndex ) const;
         /** @brief 두 키 바인딩 설정이 한 번의 누름에 함께 발화할 수 있으면(같은 문맥이거나 함께 켜진 레이어) true 입니다. 재배치 겹침이 이것으로 본다. */
         [[nodiscard]] bool isSameBindingContext( uint32 settingIndexA, uint32 settingIndexB ) const;
@@ -404,7 +392,7 @@ namespace sw
         RealCountdown                           _confirm;                ///< 확인 대기 남은 시간입니다(메뉴가 게임을 멈춰도 흐르는 실제 시간).
         uint8                                   _bStartupApplied : 1;    ///< 첫 `reapplyAll`(기동 적용)이 지났는지 나타냅니다. 그 뒤로 `NeedsRestart` 값은 바뀌지 않습니다.
         vector<DataPath EngineDefaultAssets::*> _listStartupSchemaField; ///< `addStartupSchema` 가 더한 스키마 칸(기동이 사용자 파일보다 먼저 읽는다)
-        vector<ScalabilityPresetValue>          _listStageBaseline;      ///< 자동화 단계 경계의 기준 확정 값(`captureStageBaseline`). 설정 id 로 찾아 기준 뒤에 스키마가 늘어도 어긋나지 않는다. 비면 기준이 없다
+        vector<ScalabilityPresetValue>          _listScenarioBaseline;   ///< 자동화 단계 경계의 기준 확정 값(`captureScenarioBaseline`). 설정 id 로 찾아 기준 뒤에 스키마가 늘어도 어긋나지 않는다. 비면 기준이 없다
 
     private:
         /** @brief 키 바인딩 대상 맵 등록의 구독입니다. 풀리면 `releaseKeyBindingInputMap` 이 불린다. 맨 끝 멤버라 먼저 사라져 남은 구독을 무효화한다. */

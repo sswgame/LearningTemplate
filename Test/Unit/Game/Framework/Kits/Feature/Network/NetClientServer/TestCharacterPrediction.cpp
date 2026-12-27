@@ -11,7 +11,7 @@
 #include "Engine/World/Physics/Component/CharacterControllerComponent.h"
 #include "Engine/World/Physics/Component/RigidBodyComponent.h"
 
-#include "Game/Framework/Kits/Feature/Network/NetClientServer/ClientPrediction.h"
+#include "Foundation/Network/Replication/ClientPrediction.h"
 #include "Game/Framework/Runtime/Character/Control/Intent/ControlIntent.h"
 #include "Game/Framework/Runtime/Character/Control/Pawn/PawnComponent.h"
 #include "Game/Framework/Runtime/Character/Movement/CharacterMovementComponent.h"

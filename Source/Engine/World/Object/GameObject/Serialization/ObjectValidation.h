@@ -19,10 +19,7 @@ namespace sw
     class GameObject;
     class GameObjectManager;
     class ValidationContext;
-} // namespace sw
 
-namespace sw
-{
     /** @brief 오브젝트 하나의 검증입니다. */
     struct SW_API ObjectValidation
     {

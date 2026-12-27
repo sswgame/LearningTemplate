@@ -377,6 +377,69 @@ SW_TEST_CASE( PhysicsCharacterTest, SnapshotGridFollowsTeleportResizeAndDestroy 
 }
 
 /**
+ * @brief [PhysicsCharacterTest] 결함: 캐릭터 하나를 지울 때마다 캐릭터끼리 막기의 칸 목록을 한 칸씩 당겨, 지우는 수 × 남은 수만큼 옮겼다(8000 명에서 한 프레임에 수백을 지우면 프레임이 끊긴다)
+ *        — 지운 칸은 비워 두었다가 절반 넘게 비면 한 번에 당긴다. 당긴 뒤에도 가운데에 만든 캐릭터 · 살아남은 캐릭터 · 새로 만든 캐릭터가 막고, 지운 캐릭터는 막지 않는다
+ * @details 막는 캐릭터를 무리 가운데에 만들어 당길 때 그 칸의 자리가 바뀌게 한다. 무리 64 명 가운데 48 명을 지우면 그 사이에 당기기가 돈다.
+ */
+SW_TEST_CASE( PhysicsCharacterTest, SnapshotSurvivesBulkDestroy )
+{
+    const PhysicsSubsystem&           system = engine::getSubsystem<PhysicsSubsystem>();
+    const unique_ptr<IPhysicsScene3D> pScene = system.createScene3D();
+    SW_REQUIRE_NOT_NULL( pScene.get() );
+    PhysicsCharacterDesc3D         desc;
+    const PhysicsCharacterHandle   walker = pScene->createCharacter( desc );
+    vector<PhysicsCharacterHandle> listCrowd;
+    constexpr uint32               kCrowdCount   = 64;
+    constexpr uint32               kDestroyCount = 48;
+    const auto                     addCrowd      = [&pScene, &desc, &listCrowd]( uint32 firstIndex, uint32 endIndex )
+    {
+        for ( uint32 index = firstIndex; index < endIndex; ++index )
+        {
+            const uint32 gridRow = index / 8;
+            desc._position       = float3{ -10.0f - 2.0f * static_cast<float32>( index % 8 ), 0.0f, 10.0f + 2.0f * static_cast<float32>( gridRow ) };
+            listCrowd.push_back( pScene->createCharacter( desc ) );
+        }
+    };
+    addCrowd( 0, kCrowdCount / 2 );
+    desc._position                       = float3{ 2.5f, 0.0f, 0.0f };
+    const PhysicsCharacterHandle blocker = pScene->createCharacter( desc ); // 무리 가운데에 든 칸 — 당기면 자리가 바뀐다
+    addCrowd( kCrowdCount / 2, kCrowdCount );
+
+    const auto walk = [&pScene, walker]()
+    {
+        pScene->setCharacterPosition( walker, float3{} );
+        for ( uint32 step = 0; step < 120; ++step )
+        {
+            (void)pScene->moveCharacter( walker, float3{ 2.0f, 0.0f, 0.0f }, TestPhysicsScene3DInternal::kFrame );
+        }
+        PhysicsCharacterState3D state{};
+        SW_EXPECT_TRUE( pScene->getCharacterState( walker, state ) );
+        return state._position._x;
+    };
+    constexpr float32 kTolerance = 0.1f;
+    const float32     blockedX   = 2.5f - 2.0f * desc._radius + kTolerance;
+    SW_EXPECT_TRUE( walk() < blockedX );
+
+    for ( uint32 index = 0; index < kDestroyCount; ++index )
+    {
+        pScene->destroyCharacter( listCrowd[index] );
+    }
+    SW_EXPECT_TRUE( walk() < blockedX ); // 당긴 뒤에도 가운데에 만든 캐릭터가 막는다
+
+    pScene->destroyCharacter( blocker );
+    SW_EXPECT_TRUE( walk() > 3.5f ); // 지운 캐릭터는 막지 않는다
+
+    pScene->setCharacterPosition( listCrowd[kCrowdCount - 1], float3{ 2.5f, 0.0f, 0.0f } );
+    SW_EXPECT_TRUE( walk() < blockedX ); // 살아남은 캐릭터가 옮긴 자리에서 막는다
+    pScene->destroyCharacter( listCrowd[kCrowdCount - 1] );
+    SW_EXPECT_TRUE( walk() > 3.5f );
+
+    desc._position = float3{ 2.5f, 0.0f, 0.0f };
+    SW_REQUIRE_TRUE( pScene->createCharacter( desc ).isValid() );
+    SW_EXPECT_TRUE( walk() < blockedX ); // 당긴 뒤에 만든 캐릭터도 막는다
+}
+
+/**
  * @brief [PhysicsScene3DTest] 마주 걷는 캐릭터 둘은 서로 막혀 지나치지 않는다(감사 S-7 — 씬의 캐릭터 대 캐릭터 충돌)
  * @details 3 m 떨어진 둘이 2 m/s 로 1.5 초 걸으면 막는 것이 없을 때 자리를 바꾼다(예전: 캐릭터는 이동 질의로만 세계를 보고 다른 캐릭터는 바디가 아니었다).
  */
@@ -744,7 +807,7 @@ SW_TEST_CASE( PhysicsScene3DTest, JointDescIsValidatedBeforeJolt )
     hinge._minLimit = 0.0f;
     hinge._maxLimit = 0.0f; // 같은 한계는 Fixed 다
     SW_EXPECT_FALSE( pScene->createJoint( hinge ).isValid() );
-    hinge._maxLimit = 3.12f; // π 안이지만 0.99π 밖 — Jolt 는 받지만 Box2D 는 단언한다(공용 규칙 `isHingeUsable`)
+    hinge._maxLimit = 3.12f; // π 안이지만 0.99π 밖 — Jolt 는 받지만 Box2D 는 단언한다(공용 규칙 `isHingeValid`)
     SW_EXPECT_FALSE( pScene->createJoint( hinge ).isValid() );
     hinge._maxLimit                    = 3.1f; // 0.99π 안
     const PhysicsJointHandle wideHinge = pScene->createJoint( hinge );
@@ -755,9 +818,9 @@ SW_TEST_CASE( PhysicsScene3DTest, JointDescIsValidatedBeforeJolt )
     flatHinge._bLimitsEnabled = true;
     flatHinge._minLimit       = 0.2f;
     flatHinge._maxLimit       = 0.5f;
-    SW_EXPECT_FALSE( flatHinge.isHingeUsable() );
+    SW_EXPECT_FALSE( flatHinge.isHingeValid() );
     flatHinge._minLimit = -0.2f;
-    SW_EXPECT_TRUE( flatHinge.isHingeUsable() );
+    SW_EXPECT_TRUE( flatHinge.isHingeValid() );
 
     PhysicsJointDesc3D cone;
     cone._bodyA                        = body;
@@ -785,7 +848,7 @@ SW_TEST_CASE( PhysicsScene3DTest, JointDescIsValidatedBeforeJolt )
 }
 
 /**
- * @brief [PhysicsScene3DTest] Distance 관절은 Box2D 와 같은 규칙(`PhysicsJointDesc::isDistanceUsable`)으로 Jolt 입구에서 거절된다 — 0 길이 · NaN 점 · 아래 > 위 · 음수 한계
+ * @brief [PhysicsScene3DTest] Distance 관절은 Box2D 와 같은 규칙(`PhysicsJointDesc::isDistanceValid`)으로 Jolt 입구에서 거절된다 — 0 길이 · NaN 점 · 아래 > 위 · 음수 한계
  * @details Jolt 는 0 길이를 점 구속으로 받고 음수 한계를 지금 거리로 바꿔 읽어, 같은 값이 백엔드마다 다른 관절이 되었다.
  */
 SW_TEST_CASE( PhysicsScene3DTest, DistanceJointUsesSharedRule )
@@ -833,13 +896,13 @@ SW_TEST_CASE( PhysicsScene3DTest, DistanceJointUsesSharedRule )
     PhysicsJointDesc2D flat;
     flat._type    = PhysicsJointType::Distance;
     flat._anchorB = float2{ 0.0f, 1.0f };
-    SW_EXPECT_TRUE( flat.isDistanceUsable() );
+    SW_EXPECT_TRUE( flat.isDistanceValid() );
     flat._anchorB = float2{};
-    SW_EXPECT_FALSE( flat.isDistanceUsable() );
+    SW_EXPECT_FALSE( flat.isDistanceValid() );
 }
 
 /**
- * @brief [PhysicsScene3DTest] Slider 관절은 Box2D 와 같은 규칙(`PhysicsJointDesc::isSliderUsable`)으로 Jolt 입구에서 거절된다 — 0 축 · 지을 때의 자리(0)를 품지 않는 한계 · 같은 한계 · NaN
+ * @brief [PhysicsScene3DTest] Slider 관절은 Box2D 와 같은 규칙(`PhysicsJointDesc::isSliderValid`)으로 Jolt 입구에서 거절된다 — 0 축 · 지을 때의 자리(0)를 품지 않는 한계 · 같은 한계 · NaN
  * @details Jolt 는 0 축을 Y 축으로 바꿔 지었고(`NormalizedOr`), 0 을 품지 않는 한계는 Debug 단언으로만 봤다.
  */
 SW_TEST_CASE( PhysicsScene3DTest, SliderJointUsesSharedRule )
@@ -891,9 +954,9 @@ SW_TEST_CASE( PhysicsScene3DTest, SliderJointUsesSharedRule )
     flat._bLimitsEnabled = true;
     flat._minLimit       = 0.0f;
     flat._maxLimit       = 2.0f;
-    SW_EXPECT_TRUE( flat.isSliderUsable() );
+    SW_EXPECT_TRUE( flat.isSliderValid() );
     flat._minLimit = 0.1f;
-    SW_EXPECT_FALSE( flat.isSliderUsable() );
+    SW_EXPECT_FALSE( flat.isSliderValid() );
 }
 
 namespace
@@ -1003,7 +1066,7 @@ namespace
                     const uint64 userDataB = toRunUserData( event._userDataB, bOtherRun );
                     outListContact.push_back( ContactKey{ step, event._phase, MathUtil::min( userDataA, userDataB ), MathUtil::max( userDataA, userDataB ) } );
                 }
-                std::sort( outListContact.begin() + static_cast<std::ptrdiff_t>( firstContact ), outListContact.end() );
+                VectorUtil::sortRange( outListContact.begin() + static_cast<std::ptrdiff_t>( firstContact ), outListContact.end() );
             }
         }
 
@@ -1441,7 +1504,7 @@ namespace
             listJoint[2]._anchorB = float3{ 0.9f, 1.5f, 0.0f };
             listJoint[2]._type    = PhysicsJointType::Distance;
             if ( bOtherRun )
-                std::reverse( listJoint.begin(), listJoint.end() );
+                VectorUtil::reverse( listJoint );
             for ( const PhysicsJointDesc3D& joint : listJoint )
             {
                 if ( scene.createJoint( joint ).isValid() == false )

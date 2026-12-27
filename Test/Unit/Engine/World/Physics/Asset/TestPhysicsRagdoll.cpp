@@ -1,5 +1,7 @@
 #include "pch.h"
 
+#include "Core/Math/MathUtil.h"
+
 #include "Engine/World/Physics/Asset/PhysicsRagdoll.h"
 
 #include "Framework/TestCaseRegistration.h"
@@ -69,7 +71,7 @@ namespace
             outRotation = state._rotation;
             return true;
         }
-        void shiftOrigin( const float3& delta ) override { (void)delta; }
+        void applyWorldOffset( const float3& delta ) override { (void)delta; }
         void setBodyTransform( PhysicsBodyHandle body, const float3& position, const quaternion& rotation ) override
         {
             BodyState& state = getState( body );
@@ -138,7 +140,7 @@ namespace
 
     struct PhysicsRagdollTestUtil
     {
-        static constexpr float32 kTolerance = 1.0e-4f;
+        static constexpr float32 kTolerance = MathUtil::kLooseEpsilon;
 
         static void expectNear( const float3& expected, const float3& actual )
         {

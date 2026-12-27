@@ -13,12 +13,32 @@
 
 #include "Engine/Data/Content/AssetIndex.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
+
 namespace sw
 {
+    /** @brief 정체성 대체 한 줄(`<IdentityRedirect from to>`)의 속성 스키마입니다. 도메인 표와 팩 색인(`AssetPackIndex`)이 같은 줄을 쓴다. */
+    REFLECT()
+    struct AssetIdentityRedirectDef
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Required )
+        string _from; ///< `AssetGUID` 글 표기
+        PROPERTY( Required )
+        string _to; ///< `AssetGUID` 글 표기
+
+        /** @brief 두 글을 푼 줄입니다. 하나라도 GUID 글 표기가 아니면 없습니다. */
+        [[nodiscard]] optional<AssetIdentityRedirect> parse() const;
+        /** @brief `parse` 의 짝입니다. */
+        [[nodiscard]] static AssetIdentityRedirectDef make( const AssetIdentityRedirect& redirect );
+    };
+
     /** @brief 정체성 대체 표의 이름과 읽기입니다. */
     struct SW_API AssetRedirect
     {
-        static constexpr const utf8* kRootElement = "Redirects";
+        static constexpr const utf8* kRootElement             = "Redirects";
+        static constexpr const utf8* kIdentityRedirectElement = "IdentityRedirect"; ///< 줄 원소의 이름입니다(`AssetIdentityRedirectDef`).
         /** @brief 도메인 뿌리 아래 표 파일 이름입니다(`engine/redirects.xml` · `game/redirects.xml`). */
         static constexpr const utf8* kFileName = "redirects.xml";
 

@@ -9,7 +9,6 @@
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
 #include "Engine/Data/Serialization/XML/XMLFields.h"
-#include "Engine/Data/Serialization/XML/XMLReadUtil.h"
 #include "Engine/System/Module/ModuleSharedAssetCache.h"
 
 #include "Game/Framework/Runtime/Base/GameData/GameDataXML.h"
@@ -36,6 +35,7 @@ namespace sw
     // MoveCatalog
     // ------------------------------------------------------------------------------
     MoveCatalog::MoveCatalog()
+        : _comboCatalog{}
     {
     }
 
@@ -44,8 +44,32 @@ namespace sw
         using Element                          = XMLCatalogElement<MoveCatalog>;
         static constexpr Element kArrElement[] = {
             Element::of<&MoveCatalog::loadMove>( "Move" ),
+            Element::of<&MoveCatalog::loadCombo>( "Combo" ).uncounted(), // 기술 없이 콤보만 있는 파일은 빈 파일이다
         };
-        return XMLCatalogLoader::readInDocumentOrder( *this, root, context, kArrElement );
+        return XMLCatalogLoader::readInTableOrder( *this, root, context, kArrElement ); // 콤보는 기술을 다 읽은 뒤에 이름을 본다
+    }
+
+    bool MoveCatalog::loadCombo( const XMLNode& node, ValidationContext& context )
+    {
+        auto [combo, bComboRead] = XMLFields::readProperties<MoveComboDef>( node, context );
+        if ( bComboRead == false )
+            return false;
+        if ( combo._listMove.empty() )
+        {
+            context.addError( "FrameData.ComboNeedsMoves", "<Combo id=\"%#\"> needs moves=\"...\" with at least one move", combo._id.c_str() );
+            return false;
+        }
+        vector<hashed_string> listName = combo._listMove;
+        if ( combo._switchMove.empty() == false )
+            listName.push_back( combo._switchMove );
+        for ( const hashed_string& moveID : listName )
+        {
+            if ( find( moveID ) != nullptr )
+                continue;
+            context.addError( "FrameData.ComboUnknownMove", "<Combo id=\"%#\"> names move '%#' that no <Move> declares", combo._id.c_str(), moveID.c_str() );
+            return false;
+        }
+        return GameDataXML::addUnique( combo, context, _comboCatalog );
     }
 
     bool MoveCatalog::loadMove( const XMLNode& node, ValidationContext& context )
@@ -246,14 +270,10 @@ namespace sw
         if ( io.isReading() && io.isOk() )
         {
             const MoveFrameData* pMove = pCatalog->find( moveID );
-            io.check( pMove != nullptr && restoreState( *pMove, frame, hitstopRemaining, bContact == SW_TRUE, bBlocked == SW_TRUE ) );
+            io.validate( pMove != nullptr && restoreState( *pMove, frame, hitstopRemaining, bContact == SW_TRUE, bBlocked == SW_TRUE ) );
         }
     }
 
-} // namespace sw
-
-namespace sw
-{
     /** 쓰는 쪽은 공유 캐시의 한 벌을 받는다(`SharedAssetCache<MoveCatalog>::acquire`). 경로 규칙 없이 접미사로 가르는 종류라 카탈로그 편집기에는 나오지 않는다. */
     SW_MODULE_SHARED_ASSET_CACHE( MoveCatalog, MoveCatalog, SW_GAME_API, MoveCatalog::kAssetType.withLoader( AssetTypeLoader::of<MoveCatalog>( MemoryTag::Game ) ) );
 } // namespace sw

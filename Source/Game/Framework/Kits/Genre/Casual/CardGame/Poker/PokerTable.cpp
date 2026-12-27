@@ -52,10 +52,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     void PokerPot::makePots( const vector<int32>& listContribution, const vector<uint8>& listFolded, vector<PokerPot>& outListPot )
     {
         outListPot.clear();
@@ -135,7 +132,7 @@ namespace sw
 
     bool PokerTable::initialize( const PokerRules& settings, const vector<int32>& listStack )
     {
-        if ( ConfigRangeUtil::acceptRanges( settings, "PokerTable" ) == false )
+        if ( ConfigRangeUtil::validateRanges( settings, "PokerTable" ) == false )
             return false;
         for ( const int32 stack : listStack )
         {
@@ -532,54 +529,50 @@ namespace sw
 
     void PokerTable::pollEvents( vector<PokerEvent>& outListEvent )
     {
-        _eventBuffer.moveAllTo( outListEvent );
+        _eventBuffer.takeAll( outListEvent );
     }
 
     void PokerTable::serializeState( StateIO& io )
     {
         const size_t savedSeatCount = _listSeat.size(); // 자리 수는 설정이 정한다 — 읽은 목록도 같은 수여야 한다
         io.reflected( *this );                          // 자리 · 지난 팟 · 버튼 · 차례 · 베팅 · 스트리트 · 덱 · 보드 — 칸 범위는 `PROPERTY( Min · Max )`, 더미의 빈 카드 · 겹침은 `CardPile::validateRead`
-        if ( io.isWriting() || io.check( _listSeat.size() == savedSeatCount ) == false )
+        if ( io.isWriting() || io.validate( _listSeat.size() == savedSeatCount ) == false )
             return;
         const int32 seatCount = static_cast<int32>( _listSeat.size() );
         int64       chipTotal = 0;
         for ( const PokerSeat& seat : _listSeat )
         {
-            if ( io.check( PokerTableInternal::isSeatValid( seat ) ) == false )
+            if ( io.validate( PokerTableInternal::isSeatValid( seat ) ) == false )
                 return;
             chipTotal += static_cast<int64>( seat._stack ) + seat._contributed + seat._won;
         }
         // 칩을 더하는 곳(`computePotTotal`, 레이즈 투)이 넘치지 않게 판 전체의 칩이 int32 안이어야 한다.
-        io.check( chipTotal <= std::numeric_limits<int32>::max() );
+        io.validate( chipTotal <= std::numeric_limits<int32>::max() );
         // 팟은 낸 금액의 단계마다 하나라 자리 수를 넘지 않는다(`makePots`). 겹친 자리는 이긴 수를 부풀려 몫을 나누어 준다. 팟은 판의 칩을 넘지 못한다.
         for ( const PokerPot& pot : _listLastPot )
         {
             for ( const int32 seat : pot._listEligibleSeat )
             {
-                io.check( 0 <= seat && seat < seatCount );
+                io.validate( 0 <= seat && seat < seatCount );
             }
-            io.check( static_cast<int64>( pot._listEligibleSeat.size() ) <= seatCount && pot._amount <= chipTotal && VectorUtil::findDuplicate( pot._listEligibleSeat ) == nullptr );
+            io.validate( static_cast<int64>( pot._listEligibleSeat.size() ) <= seatCount && pot._amount <= chipTotal && VectorUtil::findDuplicate( pot._listEligibleSeat ) == nullptr );
         }
-        io.check( static_cast<int64>( _listLastPot.size() ) <= seatCount );
+        io.validate( static_cast<int64>( _listLastPot.size() ) <= seatCount );
         if ( io.isOk() == false )
             return;
-        io.check( constant::invalid_index::kInt32 <= _button && _button < seatCount && constant::invalid_index::kInt32 <= _currentSeat && _currentSeat < seatCount );
+        io.validate( constant::invalid_index::kInt32 <= _button && _button < seatCount && constant::invalid_index::kInt32 <= _currentSeat && _currentSeat < seatCount );
         // 모자란 블라인드뿐인 판은 맞춰야 할 값(빅 블라인드)이 판의 칩보다 클 수 있다.
-        io.check( 0 <= _currentBet && _currentBet <= MathUtil::max( chipTotal, static_cast<int64>( _settings._bigBlind ) ) && 0 <= _lastRaiseSize && static_cast<int64>( _currentBet ) + _lastRaiseSize <= std::numeric_limits<int32>::max() );
+        io.validate( 0 <= _currentBet && _currentBet <= MathUtil::max( chipTotal, static_cast<int64>( _settings._bigBlind ) ) && 0 <= _lastRaiseSize && static_cast<int64>( _currentBet ) + _lastRaiseSize <= std::numeric_limits<int32>::max() );
         // 쇼다운은 홀 둘과 보드를 고정 크기 배열에 담는다(`finishShowdown`) — 보드가 다섯을 넘으면 스택을 넘어 쓴다.
-        if ( io.check( _board.getCount() <= PokerTableInternal::kBoardCount ) == false )
+        if ( io.validate( _board.getCount() <= PokerTableInternal::kBoardCount ) == false )
             return;
         // 진행 중인 판은 차례인 자리가 있어야 이어진다. 끝난 판에는 차례가 없다.
         const bool bHandRunning = _street != PokerStreet::HandOver;
-        io.check( bHandRunning ? _currentSeat >= 0 && canAct( _currentSeat ) : _currentSeat < 0 );
-        io.check( PokerTableInternal::isEveryCardValid( _listSeat, _deck, _board, bHandRunning ) );
+        io.validate( bHandRunning ? _currentSeat >= 0 && canAct( _currentSeat ) : _currentSeat < 0 );
+        io.validate( PokerTableInternal::isEveryCardValid( _listSeat, _deck, _board, bHandRunning ) );
         _eventBuffer.clear();
     }
 
-} // namespace sw
-
-namespace sw
-{
     namespace
     {
         struct PokerHandInternal
@@ -629,10 +622,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     PokerHandValue PokerHandValue::evaluateFive( const Card* pCard )
     {
         PokerHandValue value;

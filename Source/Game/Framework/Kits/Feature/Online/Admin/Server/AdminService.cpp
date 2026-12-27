@@ -2,6 +2,8 @@
 
 #include "Game/Framework/Kits/Feature/Online/Admin/Server/AdminService.h"
 
+#include "Core/Math/SecureRandom.h"
+
 #include "Game/Framework/Kits/Feature/Online/Admin/Server/AdminStoreLogic.h"
 #include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/IBalanceChangedListener.h"
 #include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/ILiveEventControl.h"
@@ -10,7 +12,7 @@
 #include "Game/Framework/Runtime/Online/Identity/AccountIdentity.h"
 #include "Game/Framework/Runtime/Online/Identity/Server/IAccountDirectory.h"
 #include "Game/Framework/Runtime/Online/Identity/Server/IAccountSessionControl.h"
-#include "Game/Framework/Runtime/Online/Sanction/Server/ServiceSanction.h"
+#include "Game/Framework/Runtime/Online/Sanction/Server/ServiceSanctionStore.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceStore.h"
 
 #include "Foundation/Reflection/EnumNameCache.h"
@@ -34,7 +36,7 @@ namespace sw
     {
         if ( settings._roleLimit.isSet() == false )
         {
-            SW_LOG_ERROR_ID( "AdminService.AdminServiceNeedsSanctionLimit", "AdminService needs the per-role limits (_supportMaxSanctionDays, _operatorMaxSanctionDays, _operatorMaxMatchBanHours, _chatMuteRole, _suspendRole, _banRole, _matchBanRole, _scopedEntryBanRole, _scopedChatMuteRole (Support or higher), _operatorMaxGrantAmount, _superMaxGrantAmount, _rollbackRole (Operator or higher), _rollbackMaxDays)" );
+            SW_LOG_ERROR_ID( "AdminService.AdminServiceNeedsSanctionLimit", "AdminService needs the per-role limits (_supportMaxSanctionDays, _operatorMaxSanctionDays, _operatorMaxMatchBanHours, _chatMuteRole, _suspendRole, _banRole, _matchBanRole, _scopedEntryBanRole, _scopedChatMuteRole (Support or higher), _operatorMaxGrantAmount, _superMaxGrantAmount, _operatorMaxEquipmentGrant, _superMaxEquipmentGrant, _rollbackRole (Operator or higher), _rollbackMaxDays, _contentTakeDownRole (Support or higher))" );
             return false;
         }
         _store.linkStore( &store );
@@ -47,8 +49,8 @@ namespace sw
     void AdminService::shutdown()
     {
         // 넘긴 점검 · 공지 · 라이브 이벤트 명령은 그 키트의 저장 완료(같은 저장소, 이 스레드)가 끝내므로 회수할 때마다 그 완료도 거둔다
-        _store.flushUntilIdle( [this]()
-        { return getOpenJobCount() == 0; }, [this]()
+        _store.flushUntilIdle( [this]
+        { return getOpenJobCount() == 0; }, [this]
         { return pollForwardedCompletions(); } );
         _calls.abandonAll();
         _localCalls.clear();
@@ -88,14 +90,16 @@ namespace sw
         }
         SW_ASSERT( _pLedgerPolicy != nullptr ); // 저장소가 있으면 `initialize` 를 지났다
         AdminCommand command{ *_pLedgerPolicy };
-        command._request    = request;
-        command._pNameIndex = _settings._pNameIndex;
-        command._roleLimit  = _settings._roleLimit;
-        command._adminID    = adminID;
-        command._keyHigh    = idempotencyKey.getHigh();
-        command._keyLow     = idempotencyKey.getLow();
-        command._now        = now;
-        command._method     = method;
+        command._request            = request;
+        command._pNameIndex         = _settings._pNameIndex;
+        command._pContentModeration = _settings._pContentModeration;
+        command._roleLimit          = _settings._roleLimit;
+        command._adminID            = adminID;
+        command._keyHigh            = idempotencyKey.getHigh();
+        command._keyLow             = idempotencyKey.getLow();
+        command._issueSeed          = SecureRandom::nextUint64();
+        command._now                = now;
+        command._method             = method;
         _store.submit( [command = std::move( command )]( IServiceStoreConnection& connection )
         {
             ServiceStoreCallResult<AdminServiceResult, AdminReply> done;
@@ -277,9 +281,9 @@ namespace sw
     {
         vector<ServiceControlCompletion> listCompletion;
         if ( _settings._pLiveEventControl != nullptr )
-            _settings._pLiveEventControl->takeControlCompletions( listCompletion );
+            _settings._pLiveEventControl->pollControlCompletions( listCompletion );
         if ( _settings._pDirectoryControl != nullptr )
-            _settings._pDirectoryControl->takeControlCompletions( listCompletion );
+            _settings._pDirectoryControl->pollControlCompletions( listCompletion );
         for ( const ServiceControlCompletion& completion : listCompletion )
         {
             finishForwardedCall( completion._requestTag, completion._errorCode == OnlineError::kOk ? AdminServiceResult{ AdminResult::Ok } : AdminServiceResult::fail( completion._errorCode ) );

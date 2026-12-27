@@ -1,0 +1,20 @@
+{
+    "scenario": "dev/game/automation/avatar/character_surface.scenario.xml",
+    "backend": "gl",
+    "platform": "windows",
+    "commit": "31a47bcb8775ee586becf468792559534d7e9939-dirty",
+    "recordedUnixMs": 1798335118731,
+    "reason": "near-limit",
+    "width": 129,
+    "height": 173,
+    "previousDifference": {
+        "differingFraction": 0.005601111260474078,
+        "meanDistance": 0.0006338847169762141,
+        "largestDeepRegionPixels": 0
+    },
+    "limits": {
+        "maxDifferingFraction": 0.01,
+        "maxMeanDistance": 0.005,
+        "maxDeepRegionPixels": 16
+    }
+}

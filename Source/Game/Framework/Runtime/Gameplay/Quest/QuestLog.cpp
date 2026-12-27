@@ -44,13 +44,13 @@ namespace sw
         return pProgress != nullptr ? pProgress->_status : QuestStatus::NotStarted;
     }
 
-    const QuestStage* QuestLog::findCurrentStage( const hashed_string& questID ) const
+    const QuestStep* QuestLog::findCurrentStage( const hashed_string& questID ) const
     {
         const QuestProgress* pProgress = findProgress( questID );
         return pProgress != nullptr ? findStageOf( *pProgress ) : nullptr;
     }
 
-    const QuestStage* QuestLog::findStageOf( const QuestProgress& progress ) const
+    const QuestStep* QuestLog::findStageOf( const QuestProgress& progress ) const
     {
         const QuestDef* pQuest = _pCatalog->find( progress._questID );
         return pQuest != nullptr ? pQuest->findStage( progress._stageID ) : nullptr;
@@ -60,7 +60,7 @@ namespace sw
     bool QuestLog::isObjectiveOpenWhere( const hashed_string& questID, const TMatch& matchObjective ) const
     {
         const QuestProgress* pProgress = findProgress( questID );
-        const QuestStage*    pStage    = pProgress != nullptr ? findStageOf( *pProgress ) : nullptr;
+        const QuestStep*     pStage    = pProgress != nullptr ? findStageOf( *pProgress ) : nullptr;
         if ( pStage == nullptr )
             return false;
         const bool bCountingObjectives = pProgress->_status == QuestStatus::Active && pProgress->_bAwaitingChoice == SW_FALSE;
@@ -150,7 +150,7 @@ namespace sw
         QuestProgress* pEntered = findProgressMutable( questID );
         if ( pEntered == nullptr )
             return;
-        const QuestStage* pStage = quest.findStage( stageID );
+        const QuestStep* pStage = quest.findStage( stageID );
         if ( pStage == nullptr || depth >= kMaxChainedStages )
         {
             markFailed( questID ); // 데이터가 끊겼으므로 멈추지 않게 실패로 처리한다
@@ -214,7 +214,7 @@ namespace sw
     {
         if ( inoutProgress._checkpointStageID.empty() == false && quest.findStage( inoutProgress._checkpointStageID ) == nullptr )
             inoutProgress._checkpointStageID = hashed_string{}; // 지워진 체크포인트면 처음부터 다시 한다
-        const QuestStage* pStage = quest.findStage( inoutProgress._stageID );
+        const QuestStep* pStage = quest.findStage( inoutProgress._stageID );
         if ( pStage == nullptr )
         {
             inoutProgress._listCount.clear();
@@ -236,8 +236,8 @@ namespace sw
 
     void QuestLog::tryAdvance( QuestProgress& progress, int32 depth )
     {
-        const QuestDef*   pQuest = _pCatalog->find( progress._questID );
-        const QuestStage* pStage = pQuest != nullptr ? pQuest->findStage( progress._stageID ) : nullptr;
+        const QuestDef*  pQuest = _pCatalog->find( progress._questID );
+        const QuestStep* pStage = pQuest != nullptr ? pQuest->findStage( progress._stageID ) : nullptr;
         if ( pStage == nullptr || progress._bAwaitingChoice )
             return;
         for ( size_t index = 0; index < pStage->_listObjective.size(); ++index )
@@ -267,7 +267,7 @@ namespace sw
             const bool     bNotCounting = progress._status != QuestStatus::Active || progress._bAwaitingChoice;
             if ( bOtherQuest || bNotCounting )
                 continue;
-            const QuestStage* pStage = findStageOf( progress );
+            const QuestStep* pStage = findStageOf( progress );
             if ( pStage == nullptr )
                 continue;
             bool bChanged = false;
@@ -322,8 +322,8 @@ namespace sw
         if ( bNoPendingChoice )
             return false;
         // 빈 카탈로그의 일지(허브의 `_bOpenAtBeginPlay`)는 읽은 진행을 대조 없이 들고 있다 — 선택 대기로 읽힌 퀘스트에 정의가 없을 수 있다.
-        const QuestDef*   pQuest = _pCatalog->find( questID );
-        const QuestStage* pStage = pQuest != nullptr ? pQuest->findStage( pProgress->_stageID ) : nullptr;
+        const QuestDef*  pQuest = _pCatalog->find( questID );
+        const QuestStep* pStage = pQuest != nullptr ? pQuest->findStage( pProgress->_stageID ) : nullptr;
         if ( pStage == nullptr )
             return false;
         const QuestBranch* pBranch = VectorUtil::findBy<&QuestBranch::_choice>( pStage->_listBranch, choice );
@@ -366,7 +366,7 @@ namespace sw
                 progress._retryWait = MathUtil::max( progress._retryWait - deltaTime, 0.0f );
             if ( progress._status != QuestStatus::Active )
                 continue;
-            const QuestStage* pStage = findStageOf( progress );
+            const QuestStep* pStage = findStageOf( progress );
             if ( pStage == nullptr || pStage->_timeLimit <= Duration::zero() )
                 continue;
             progress._stageTime += deltaTime;
@@ -383,8 +383,8 @@ namespace sw
             const QuestProgress& progress = _listProgress[index];
             if ( progress._status != QuestStatus::Active )
                 continue;
-            const QuestStage* pStage = findStageOf( progress );
-            const bool        bTimed = pStage != nullptr && pStage->_timeLimit > Duration::zero();
+            const QuestStep* pStage = findStageOf( progress );
+            const bool       bTimed = pStage != nullptr && pStage->_timeLimit > Duration::zero();
             if ( bTimed && progress._stageTime >= pStage->_timeLimit.toSeconds() )
                 markFailed( progress._questID );
         }
@@ -414,7 +414,7 @@ namespace sw
 
     void QuestLog::pollEvents( vector<QuestEvent>& outListEvent )
     {
-        _eventBuffer.moveAllTo( outListEvent );
+        _eventBuffer.takeAll( outListEvent );
     }
 
     void QuestLog::serializeState( StateIO& io )

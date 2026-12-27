@@ -16,7 +16,7 @@ namespace sw
 
     bool IntentRewindBuffer::initialize( const IntentRewindDesc& config )
     {
-        if ( ConfigRangeUtil::acceptRanges( config, "IntentRewindBuffer" ) == false )
+        if ( ConfigRangeUtil::validateRanges( config, "IntentRewindBuffer" ) == false )
             return false;
         _intervalTicks = static_cast<uint32>( config._intervalTicks );
         _maxBytes      = static_cast<size_t>( config._maxMegabytes ) * constant::memory::kBytesPerMegabyte;

@@ -3,7 +3,7 @@
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 
-#include "Game/Framework/Runtime/Gameplay/Interaction/TraceComponent.h"
+#include "Game/Framework/Runtime/Gameplay/Interaction/DamageMarkComponent.h"
 
 #include "Framework/TestCaseRegistration.h"
 
@@ -14,9 +14,9 @@ SW_TEST_FILE_BEGIN( TestTrace )
 SW_TEST_CASE( TraceTest, StaysForItsHoursThenGoes )
 {
     sw::GameObjectManager manager;
-    sw::TraceComponent*   pTrace = manager.createGameObject( sw::hashed_string( "Window" ) )->addComponent<sw::TraceComponent>();
+    sw::DamageMarkComponent*   pTrace = manager.createGameObject( sw::hashed_string( "Window" ) )->addComponent<sw::DamageMarkComponent>();
     SW_EXPECT_FALSE( pTrace->isActive() );
-    pTrace->leaveTrace();
+    pTrace->leaveMark();
     pTrace->advanceHours( 11.0f );
     SW_EXPECT_TRUE( pTrace->isActive() );
     pTrace->advanceHours( 2.0f );

@@ -5,7 +5,7 @@ Scripts/assets/rewrite_localization.py
 
   py -3 -m Scripts rewrite-localization            # Content 의 모든 `*.locproject.xml` 프로젝트
   py -3 -m Scripts rewrite-localization --check    # 쓰지 않고 바뀔 파일만 대고, 있으면 실패
-  py -3 -m Scripts rewrite-localization Content/editor/localization/editor.locproject.xml
+  py -3 -m Scripts rewrite-localization Content/editor/resource/localization/editor.locproject.xml
 
 한 프로젝트에서 하는 일(C++ `LocalizationTools` 의 같은 단계를 따른다):
   - 원문 표(`*.strings.xml`): 키 순서로 다시 쓴다. 출처(origins)는 있는 그대로 둔다.
@@ -24,13 +24,14 @@ import xml.etree.ElementTree as ElementTree
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from common.exit_code import ExitCode
+from common.content_layout import AUTHORED, DEVELOPMENT
+from common.run_process import ExitCode
 from common.script_command import Command, CommandError, ScriptContext
-from assets.asset_guid import CONTENT_FOLDER, fnv1a64
+from common.config_file import escape_xml, wrap_long_line
+from assets.asset_guid import LAYOUT, fnv1a64
 
 COMMENT = re.compile(r"<!--.*?-->", re.S)
 LONE_QUOTE_BEFORE_ARGUMENT = re.compile(r"(?<!')'\{")
-WRAP_COLUMN = 120   # `XMLDocument.cpp` 의 kXMLWrapColumn
 PO_HEADER = ('"MIME-Version: 1.0\\n"\n"Content-Type: text/plain; charset=UTF-8\\n"\n"Content-Transfer-Encoding: 8bit\\n"\n'
              '"X-Message-Format: ICU\\n"\n"X-Generator: SWEngine LocalizationTools\\n"\n')
 
@@ -61,58 +62,7 @@ def compute_source_hash(text: str) -> int:
     return fnv1a64(text.encode("utf-8")) or 1
 
 
-def escape_xml(text: str, attribute: bool) -> str:
-    """pugixml `text_output_escaped` 과 같다: 속성은 `"` 와 32 미만 글자를, 본문은 `>` 와 탭 · 줄바꿈 밖의 32 미만 글자를 더 바꾼다."""
-    list_part = []
-    for character in text:
-        code = ord(character)
-        if character == "&":
-            list_part.append("&amp;")
-        elif character == "<":
-            list_part.append("&lt;")
-        elif character == ">" and not attribute:
-            list_part.append("&gt;")
-        elif character == '"' and attribute:
-            list_part.append("&quot;")
-        elif code < 32 and (attribute or character not in "\t\r\n"):
-            list_part.append(f"&#{code // 10}{code % 10};")
-        else:
-            list_part.append(character)
-    return "".join(list_part)
-
-
-def wrap_long_line(line: str) -> str:
-    """`wrapLongElementLines` 의 한 줄: 120 바이트를 넘고 속성이 둘 이상인 여는 태그는 첫 속성 뒤의 속성을 한 줄에 하나씩, 첫 속성 열에 맞춰 내린다."""
-    indent_length = len(line) - len(line.lstrip("\t "))
-    is_open_tag = line[indent_length:indent_length + 1] == "<" and line[indent_length + 1:indent_length + 2] not in ("/", "!", "?", "")
-    first_space = line.find(" ", indent_length)
-    if len(line.encode("utf-8")) <= WRAP_COLUMN or not is_open_tag or first_space < 0:
-        return line
-    tag_end, in_quotes = -1, False
-    for index in range(indent_length, len(line)):
-        if line[index] == '"':
-            in_quotes = not in_quotes
-        elif line[index] == ">" and not in_quotes:
-            tag_end = index
-            break
-    if tag_end < 0 or first_space >= tag_end:
-        return line
-    list_end, in_quotes = [], False
-    for index in range(first_space, tag_end):
-        if line[index] == '"':
-            in_quotes = not in_quotes
-            if not in_quotes:
-                list_end.append(index + 1)
-    if len(list_end) < 2:
-        return line
-    padding = line[:indent_length] + " " * (first_space + 1 - indent_length)
-    list_line = [line[:list_end[0]]]
-    for start, end in zip(list_end, list_end[1:]):
-        list_line.append(padding + line[start:end].lstrip(" "))
-    return "\n".join(list_line) + line[list_end[-1]:]
-
-
-def write_table(root_name: str, culture: str, list_entry: list[tuple[list[tuple[str, str]], list[str]]]) -> str:
+def _write_table(root_name: str, culture: str, list_entry: list[tuple[list[tuple[str, str]], list[str]]]) -> str:
     """표 문서 하나의 글(머리 줄 없이). 항목은 (속성 목록, 출처 목록)이고 출처가 있으면 `<origins><item>` 자식을 단다."""
     list_line = [f'<{root_name} culture="{escape_xml(culture, True)}">']
     if not list_entry:
@@ -175,7 +125,7 @@ def read_sources(path: Path) -> tuple[str, dict[str, SourceRow]]:
     return culture, map_row
 
 
-def write_sources(culture: str, map_row: dict[str, SourceRow]) -> str:
+def _write_sources(culture: str, map_row: dict[str, SourceRow]) -> str:
     """`SourceStringTable::saveToString`."""
     list_entry = []
     for key, row in sorted(map_row.items()):
@@ -183,11 +133,11 @@ def write_sources(culture: str, map_row: dict[str, SourceRow]) -> str:
         list_attribute += [(name, value) for name, value in (("context", row.context), ("comment", row.comment)) if value]
         list_attribute += [("maxLength", str(row.max_length))] if row.max_length else []
         list_entry.append((list_attribute, row.list_origin))
-    return write_table("SourceStringTable", culture, list_entry)
+    return _write_table("SourceStringTable", culture, list_entry)
 
 
 def read_translations(path: Path) -> tuple[str, dict[str, TranslationRow]]:
-    """번역 표 하나: (머리 줄, 문화권, 키 → 줄)."""
+    """번역 표 하나: (문화권, 키 → 줄)."""
     culture, map_element = _read_entries(path, "TranslationTable", "key")
     _require_unquoted_arguments(path, map_element, "text")
     map_row = {key: TranslationRow(element.get("text", ""), int(element.get("sourceHash", "0"), 16), element.get("review") == "true", element.get("translatorComment", ""))
@@ -195,7 +145,7 @@ def read_translations(path: Path) -> tuple[str, dict[str, TranslationRow]]:
     return culture, map_row
 
 
-def write_translations(culture: str, map_row: dict[str, TranslationRow]) -> str:
+def _write_translations(culture: str, map_row: dict[str, TranslationRow]) -> str:
     """`TranslationTable::saveToString`."""
     list_entry = []
     for key, row in sorted(map_row.items()):
@@ -204,26 +154,26 @@ def write_translations(culture: str, map_row: dict[str, TranslationRow]) -> str:
         list_attribute += [("review", "true")] if row.review else []
         list_attribute += [("translatorComment", row.translator_comment)] if row.translator_comment else []
         list_entry.append((list_attribute, []))
-    return write_table("TranslationTable", culture, list_entry)
+    return _write_table("TranslationTable", culture, list_entry)
 
 
-def read_memory(path: Path) -> tuple[str, dict[str, str]]:
-    """번역 메모리 하나: (머리 줄, 문화권, 원문 → 번역)."""
+def _read_memory(path: Path) -> tuple[str, dict[str, str]]:
+    """번역 메모리 하나: (문화권, 원문 → 번역)."""
     culture, map_element = _read_entries(path, "TranslationMemory", "source")
     return culture, {source: element.get("text", "") for source, element in map_element.items()}
 
 
-def write_memory(culture: str, map_text: dict[str, str]) -> str:
+def _write_memory(culture: str, map_text: dict[str, str]) -> str:
     """`TranslationMemory::saveToString`."""
-    return write_table("TranslationMemory", culture, [([("source", source), ("text", text)], []) for source, text in sorted(map_text.items())])
+    return _write_table("TranslationMemory", culture, [([("source", source), ("text", text)], []) for source, text in sorted(map_text.items())])
 
 
-def is_current(row: TranslationRow, source: SourceRow) -> bool:
+def _is_current(row: TranslationRow, source: SourceRow) -> bool:
     """`TranslationTable::computeState` 가 Current 인가."""
     return not row.review and row.source_hash in (0, compute_source_hash(source.source))
 
 
-def reconcile(map_source: dict[str, SourceRow], map_translation: dict[str, TranslationRow], map_memory: dict[str, str]) -> None:
+def _reconcile(map_source: dict[str, SourceRow], map_translation: dict[str, TranslationRow], map_memory: dict[str, str]) -> None:
     """`reconcileTranslation`: 해시가 없는 줄을 채우고, 지금 번역을 메모리에 쌓고(`TranslationMemory::addPair`), 원문 없는 키를 뺀다."""
     for key in list(map_translation):
         source = map_source.get(key)
@@ -232,7 +182,7 @@ def reconcile(map_source: dict[str, SourceRow], map_translation: dict[str, Trans
             continue
         row = map_translation[key]
         row.source_hash = row.source_hash or compute_source_hash(source.source)
-        if is_current(row, source) and source.source and row.text:
+        if _is_current(row, source) and source.source and row.text:
             map_memory[source.source] = row.text
 
 
@@ -241,7 +191,7 @@ def _escape_po(text: str) -> str:
     return text.replace("\\", "\\\\").replace('"', '\\"').replace("\n", "\\n").replace("\t", "\\t").replace("\r", "\\r")
 
 
-def write_po(project_name: str, culture: str, map_source: dict[str, SourceRow], map_translation: dict[str, TranslationRow], map_memory: dict[str, str]) -> str:
+def _write_po(project_name: str, culture: str, map_source: dict[str, SourceRow], map_translation: dict[str, TranslationRow], map_memory: dict[str, str]) -> str:
     """`makePortableObject` 다음 `PortableObjectFile::toText`."""
     list_part = [f'msgid ""\nmsgstr ""\n"Language: {_escape_po(culture)}\\n"\n"X-Localization-Project: {_escape_po(project_name)}\\n"\n', PO_HEADER]
     map_previous: dict[str, str] = {}   # 번역 → 그 번역을 가진 원문 가운데 정렬 첫 것. 오래된 줄마다 메모리 전체를 정렬하면 줄 수 × 메모리 크기였다
@@ -256,7 +206,7 @@ def write_po(project_name: str, culture: str, map_source: dict[str, SourceRow], 
         list_comment += [f"Max length: {source.max_length}"] if source.max_length else []
         list_part += [f"#. {comment}\n" for comment in list_comment]
         list_part += [f"#: {origin}\n" for origin in source.list_origin]
-        if row is not None and not is_current(row, source):
+        if row is not None and not _is_current(row, source):
             list_part.append("#, fuzzy\n")
             stale = not row.review   # 이전 원문(`#|`)은 오래된 번역에만 단다
             previous = map_previous.get(row.text, "") if stale else ""
@@ -275,7 +225,7 @@ def make_project_files(project_path: Path) -> dict[Path, str]:
     for item in root.iterfind("stringTables/item"):
         table_path = folder / (item.text or "")
         culture, map_row = read_sources(table_path)
-        map_output[table_path] = write_sources(culture, map_row)
+        map_output[table_path] = _write_sources(culture, map_row)
         for key, row in map_row.items():
             map_source.setdefault(key, row)   # 같은 키는 앞 표의 것(`collectSourceEntries`)
     for item in root.iterfind("cultures/item"):
@@ -284,14 +234,14 @@ def make_project_files(project_path: Path) -> dict[Path, str]:
         memory_path = folder / "tm" / f"{culture}.tm.xml"
         po_path = folder / "po" / f"{culture}.po"
         translation_culture, map_translation = read_translations(translation_path) if translation_path.is_file() else (culture, {})
-        memory_culture, map_memory = read_memory(memory_path) if memory_path.is_file() else (culture, {})
-        reconcile(map_source, map_translation, map_memory)
+        memory_culture, map_memory = _read_memory(memory_path) if memory_path.is_file() else (culture, {})
+        _reconcile(map_source, map_translation, map_memory)
         if translation_path.is_file():
-            map_output[translation_path] = write_translations(translation_culture, map_translation)
+            map_output[translation_path] = _write_translations(translation_culture, map_translation)
         if memory_path.is_file():
-            map_output[memory_path] = write_memory(memory_culture, map_memory)
+            map_output[memory_path] = _write_memory(memory_culture, map_memory)
         if po_path.is_file():
-            map_output[po_path] = write_po(project_name, culture, map_source, map_translation, map_memory)
+            map_output[po_path] = _write_po(project_name, culture, map_source, map_translation, map_memory)
     return map_output
 
 
@@ -307,7 +257,6 @@ def find_changed_files(list_project: list[Path]) -> dict[Path, str]:
 
 class RewriteLocalizationCommand(Command):
     name = "rewrite-localization"
-    help = "현지화 표(원문 · 번역 · 번역 메모리 · PO)를 글 수집 꼴(키 순서 · sourceHash)로 다시 쓴다"
 
     def add_arguments(self, parser: argparse.ArgumentParser) -> None:
         """프로젝트 경로와 `--check`."""
@@ -316,7 +265,8 @@ class RewriteLocalizationCommand(Command):
 
     def run(self, context: ScriptContext, args: argparse.Namespace) -> int:
         """바뀔 파일을 대고 `--check` 가 아니면 쓴다."""
-        list_project = [path if path.is_absolute() else context.root / path for path in args.projects] or sorted((context.root / CONTENT_FOLDER).rglob("*.locproject.xml"))
+        list_project = [path if path.is_absolute() else context.root / path for path in args.projects] or sorted(
+            path for folder in LAYOUT.list_kind_folders(context.root, AUTHORED, DEVELOPMENT) for path in (context.root / folder).rglob("*.locproject.xml"))
         map_changed = find_changed_files(list_project)
         for path in sorted(map_changed):
             print(f"{'다름' if args.check else '씀'}: {path.relative_to(context.root).as_posix()}")

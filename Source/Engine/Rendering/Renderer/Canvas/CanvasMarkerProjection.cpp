@@ -7,7 +7,6 @@
 
 #include "Engine/Diagnostics/Profiling/FrameProfilerSubsystem.h"
 #include "Engine/Rendering/Graphics/Canvas/CanvasDrawList.h"
-#include "Engine/Rendering/Graphics/Debug/GPUMessageChannel.h"
 #include "Engine/Rendering/Graphics/RHI/IRHICommandList.h"
 #include "Engine/Rendering/Graphics/RHI/IRHIDevice.h"
 #include "Engine/Rendering/Graphics/RHI/RHIUploadPhase.h"
@@ -33,10 +32,7 @@ namespace sw
             static constexpr uint32 kNoInstanceSlot = constant::invalid_index::kUint32;
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     CanvasMarkerProjection::CanvasMarkerProjection()
         : _listMarkerRowScratch{}
         , _markerRowBuffer{}
@@ -90,7 +86,7 @@ namespace sw
     }
 
     void CanvasMarkerProjection::record( IRHIPassCommandList& cmd, const CanvasQuadBuffer& quadBuffer, const ComputePipeline& pipeline, RHIBufferHandle instanceBuffer,
-                                         RHIBufferSRVIndex instanceSRV, RHIBufferSRVIndex placeholderSRV, const GPUMessageChannel& messages, bool bShowInstanceSlots ) const
+                                         RHIBufferSRVIndex instanceSRV, RHIBufferSRVIndex placeholderSRV, bool bShowInstanceSlots ) const
     {
         if ( _markerCount == 0 )
             return;
@@ -121,12 +117,11 @@ namespace sw
         parameters.set( CanvasMarkerShader::MarkerRows, _markerRowBuffer._srv );
         parameters.set( CanvasMarkerShader::MarkerInstances, _bMarkerReadsInstances ? instanceSRV : placeholderSRV );
         parameters.set( CanvasMarkerShader::Quads, quads._uav );
-        parameters.set( CanvasMarkerShader::GPUMessages, messages.getComputeUAV() ); // 메시지 변형 PSO 일 때만 셰이더가 읽는다
         if ( parameters.apply( cmd, pipeline ) == false )
             return;
         // 루트 상수 하나(canvas_marker.hlsl g_MarkerDebugMode) — 1 이면 앵커의 네 번째 값에 인스턴스 칸 유무 코드를 쓴다(보기 모드 MarkerSlots).
         const uint32 debugMode = bShowInstanceSlots ? 1u : 0u;
-        static_assert( sizeof( debugMode ) == shaderslot::GPUStructSize::findBytes( "engine/shaders/canvas_marker.hlsl", shaderslot::cbname::kRootConstants ),
+        static_assert( sizeof( debugMode ) == shaderslot::GPUStructSize::findBytes( "engine/shaders/sprite/canvas_marker.hlsl", shaderslot::cbname::kRootConstants ),
                        "canvas_marker.hlsl 의 루트 상수와 크기가 같아야 한다(shaderslot::kGPUStructSizes)" );
         cmd.setComputeRootConstants( 1, &debugMode, 0 );
         cmd.dispatchThreads( _markerCount, 1, 1 );

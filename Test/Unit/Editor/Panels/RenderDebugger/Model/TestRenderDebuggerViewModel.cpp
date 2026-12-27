@@ -1,10 +1,12 @@
 /**
  * @file TestRenderDebuggerViewModel.cpp
- * @brief 렌더 디버거 창 모델 테스트 — 그래프 배치(노드 수 = 패스 수, 열 = 레벨, 쓴 → 읽은 링크), 버퍼 표 풀이, ViewModel 의 프레임 디버거 단계 · 그래프 · 버퍼 흐름(가짜 렌더 스레드).
+ * @brief 렌더 디버거 창 모델 테스트 — 그래프 배치(노드 수 = 패스 수, 열 = 레벨, 쓴 → 읽은 링크), 버퍼 표 풀이, ViewModel 의 프레임 디버거 단계 · 그래프 · 버퍼 · 보이는 것 · 머티리얼 변경 흐름(가짜 렌더 스레드).
  */
 #include "pch.h"
 
 #include "Core/Memory/Memory.h"
+
+#include "Dev/Tools/Client/Render/MaterialChangeHistorySubsystem.h"
 
 #include "Editor/Panels/RenderDebugger/Model/RenderDebuggerViewModel.h"
 
@@ -49,8 +51,8 @@ SW_TEST_CASE( RenderGraphLayoutTest, NodesMatchPassesAndColumnsMatchLevels )
     SW_EXPECT_EQUAL( 1u, layout._listLink[0]._toPass );
     SW_EXPECT_EQUAL( 2u, layout._listLink[1]._toPass );
     // id 는 노드 · 핀 · 링크가 겹치지 않는다
-    SW_EXPECT_TRUE( RenderGraphLayout::getOutputPinID( 0 ) != RenderGraphLayout::getInputPinID( 1 ) );
-    SW_EXPECT_TRUE( RenderGraphLayout::getLinkID( 1 ) < RenderGraphLayout::getNodeID( 0 ) );
+    SW_EXPECT_TRUE( RenderGraphLayout::makeOutputPinID( 0 ) != RenderGraphLayout::makeInputPinID( 1 ) );
+    SW_EXPECT_TRUE( RenderGraphLayout::makeLinkID( 1 ) < RenderGraphLayout::getNodeID( 0 ) );
 }
 
 SW_TEST_CASE( BufferViewLayoutTest, RowsFollowStrideAndScalar )
@@ -223,6 +225,67 @@ SW_TEST_CASE( RenderDebuggerViewModelTest, GraphTabRequestsCaptureAndBufferTabRe
     (void)viewModel.gather( sources );
     SW_EXPECT_TRUE( state._bBufferReading == SW_FALSE );
     SW_EXPECT_EQUAL( 2u, state._bufferLayout.getRowCount( state._bufferContent._byte.size() ) );
+}
+
+// 보이는 메시 · 머티리얼은 그 탭을 보는 동안만 렌더러에 세 달라고 한다. 변이: 탭을 가리지 않고 요청하면 첫 단언이 진다.
+SW_TEST_CASE( RenderDebuggerViewModelTest, VisibleTabRequestsStatsOnlyWhileShown )
+{
+    RenderDebugRegistrySubsystem registry;
+    RenderDebuggerViewModel      viewModel;
+    RenderDebuggerSources        sources{};
+    sources._pRegistry = &registry;
+    sources._listCullView.push_back( RenderViewCullStats{ RenderCullViewKind::SunCascade, 2, 7, 4, 0 } );
+    const RenderDebuggerState& state = viewModel.gather( sources );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, state._listCullView.size() );
+    SW_EXPECT_EQUAL( 7u, state._listCullView[0]._visibleInstances );
+
+    const hashed_string gbuffer( "GBuffer" );
+    registry.beginFrame( { gbuffer } );
+    SW_EXPECT_FALSE( registry.isRecording() );
+    registry.endFrame();
+
+    viewModel.selectTab( RenderDebuggerTab::VisibleScene );
+    (void)viewModel.gather( sources );
+    registry.beginFrame( { gbuffer } );
+    SW_REQUIRE_TRUE( registry.isRecording() );
+    SW_EXPECT_TRUE( registry.recordDraw( gbuffer, 1, nullptr, 6, 1, 2 ) );
+    registry.recordBatch( 11, "wall.mesh", "Brick", 2 );
+    registry.endFrame();
+    (void)viewModel.gather( sources );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, state._stats._listMesh.size() );
+    SW_EXPECT_EQUAL( string( "wall.mesh" ), state._stats._listMesh[0]._name );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, state._stats._listMaterial.size() );
+    SW_EXPECT_EQUAL( string( "Brick" ), state._stats._listMaterial[0]._name );
+}
+
+SW_TEST_CASE( RenderDebuggerViewModelTest, MaterialChangesTabListsTheRecordedValues )
+{
+    MaterialChangeHistorySubsystem history;
+    RenderDebuggerViewModel        viewModel;
+    RenderDebuggerSources          sources{};
+    sources._pMaterialChange = &history;
+    (void)viewModel.gather( sources );
+    viewModel.setMaterialRecording( true );
+    SW_EXPECT_TRUE( history.isRecording() );
+
+    MaterialChange change{};
+    change._pOwner    = &history;
+    change._ownerName = "Brick";
+    change._name      = hashed_string( "_roughness" );
+    change._previous  = "1";
+    change._current   = "0.5";
+    history.getMaterialChangeListener().recordMaterialChange( change );
+
+    viewModel.selectTab( RenderDebuggerTab::MaterialChanges );
+    const RenderDebuggerState& state = viewModel.gather( sources );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, state._listMaterialChange.size() );
+    SW_EXPECT_EQUAL( string( "Brick  _roughness" ), state._listMaterialChange[0]._target );
+    SW_EXPECT_EQUAL( string( "1" ), state._listMaterialChange[0]._previous );
+    SW_EXPECT_EQUAL( string( "0.5" ), state._listMaterialChange[0]._current );
+
+    viewModel.clearMaterialChanges();
+    (void)viewModel.gather( sources );
+    SW_EXPECT_TRUE( state._listMaterialChange.empty() );
 }
 
 SW_TEST_FILE_END()

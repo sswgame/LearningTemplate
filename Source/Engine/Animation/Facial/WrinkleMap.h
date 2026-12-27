@@ -30,10 +30,7 @@ namespace sw
         PROPERTY( Min = 0.0, Max = 2.0, Tooltip = "Region weight at expression weight 1" )
         float32 _weight{ 1.0f };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 주름 영역 하나입니다(`<Wrinkle region mask>` 아래 `<Source>`). `_mask` 는 마스크 채널 번호(0..7 — 마스크 A 의 RGBA, 마스크 B 의 RGBA)입니다. */
     REFLECT()
     struct SW_API WrinkleRegionDef
@@ -46,10 +43,7 @@ namespace sw
         PROPERTY( Required, Min = 0, Max = 7, Tooltip = "Mask channel: 0..3 = mask A RGBA, 4..7 = mask B RGBA" )
         uint32 _mask{ 0 };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 마스크 채널 여덟 개의 주름 가중치입니다(셰이더 매개변수 두 개). */
     struct WrinkleWeights
     {
@@ -58,10 +52,7 @@ namespace sw
 
         bool isZero() const { return _maskA == float4{} && _maskB == float4{}; }
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class WrinkleMap
      * @brief 파일 머리말 참고. 영역 목록과 강도를 들고 표정 가중치를 마스크 가중치로 바꿉니다(순수 계산 — 테스트가 직접 부른다).

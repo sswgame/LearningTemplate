@@ -15,8 +15,6 @@
 #include "Core/String/StringUtil.h"
 #include "Core/String/formatString.h"
 
-#include <cstdio>
-
 namespace sw
 {
     namespace
@@ -52,7 +50,7 @@ namespace sw
     bool CrashBreadcrumbRing::addWithoutWaiting( string_view text )
     {
         fixed_string<kMaxLength> line;
-        return _ring.tryPushWithoutWaiting( line.assignTruncated( text ) );
+        return _ring.tryPush( line.assignTruncated( text ) );
     }
 
     uint32 CrashBreadcrumbRing::writeText( utf8* pOutText, uint32 capacity ) const
@@ -199,7 +197,7 @@ namespace sw
         }
         ScopedLock<SpinLock> lock{ _reportFolderWriterLock };
         // 쓰기는 잠금 안에서 하나뿐이라 겹칠 일이 없다.
-        const bool bWritten = _reportFolder.tryWriteWithoutWaiting( folder );
+        const bool bWritten = _reportFolder.tryWrite( folder );
         SW_ASSERT( bWritten );
     }
 
@@ -331,8 +329,7 @@ namespace sw
         writeStackFile( builder.c_str() );
         recordProgress();
         // 로거가 비동기일 수 있으므로 stderr 로도 직접 내보내 크래시 직전의 기록을 확실히 남긴다.
-        (void)std::fputs( builder.c_str(), stderr );
-        (void)std::fflush( stderr );
+        internal::LowLevelReportUtil::writeStandardError( "%s", builder.c_str() );
         SW_LOG_ERROR_ID( "Crash.Report", "%#", builder.c_str() );
         // 로그는 작업 스레드가 비동기로 쓴다. 이대로 프로세스가 끝나면 큐에 남은 줄(크래시 직전의 경고 · 방금 쓴 리포트)과 파일 버퍼가 사라진다.
         // 언리얼이 크래시 때 GLog->Panic 으로 동기 비우기를 하는 것과 같은 역할이다.

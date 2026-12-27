@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  회오리 — 회전(Swirl) + 중심으로 당김 + 상승. 위로 당기는 세기가 중심에서 중력(9.8)을 넘어 안쪽 물체가 떠오른다.
+  움직이는 회오리는 이 프로필을 건 볼륨 오브젝트에 경로 이동(InterpToMovementComponent)을 단다 — 볼륨 · 이펙트 힘장이 함께 따라간다.
+-->
+<ZoneProfile>
+	<_listModule>
+		<ZoneBehaviorDef _name="swirl" _kind="PhysicsField">
+			<_listParam>
+				<ZoneParamDef _name="direction" _value="Swirl" />
+				<ZoneParamDef _name="strength" _value="6 + 6 * zoneDepth01" />
+				<ZoneParamDef _name="drag" _value="0.4" />
+			</_listParam>
+		</ZoneBehaviorDef>
+		<ZoneBehaviorDef _name="suck" _kind="PhysicsField">
+			<_listParam>
+				<ZoneParamDef _name="direction" _value="ToCenter" />
+				<ZoneParamDef _name="strength" _value="9" />
+			</_listParam>
+		</ZoneBehaviorDef>
+		<ZoneBehaviorDef _name="lift" _kind="PhysicsField">
+			<_listParam>
+				<ZoneParamDef _name="direction" _value="Uniform" />
+				<ZoneParamDef _name="axis" _value="0,1,0" />
+				<ZoneParamDef _name="strength" _value="6 + 10 * zoneDepth01" />
+			</_listParam>
+		</ZoneBehaviorDef>
+	</_listModule>
+</ZoneProfile>

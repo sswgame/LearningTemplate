@@ -83,9 +83,9 @@ namespace sw
             }
 
             /** @brief Recast 와 Detour 의 할당을 엔진 할당기(태그 Navigation)로 돌립니다. 처음 만들 때 한 번 호출합니다. */
-            static void routeAllocatorsOnce()
+            static void installAllocators()
             {
-                [[maybe_unused]] static const bool s_bRouted = []()
+                [[maybe_unused]] static const bool s_bRouted = []
                 {
                     rcAllocSetCustom( &RecastNavMeshInternal::allocate, &RecastNavMeshInternal::free );
                     dtAllocSetCustom( &RecastNavMeshInternal::allocateDetour, &RecastNavMeshInternal::free );
@@ -131,7 +131,7 @@ namespace sw
             /** @brief 시작 · 끝 · 레이캐스트가 모두 이 함수로 붙으므로 상자 밖 점에 붙는 길이 없다(규칙은 `RecastUtil::findPolyInBox`). */
             static dtPolyRef findPolyInBox( const dtNavMeshQuery* pQuery, const float3& position, const float3& searchExtent, const dtQueryFilter& filter, float32* pOutNearest )
             {
-                return RecastUtil::findPolyInBox( pQuery, &position._x, &searchExtent._x, &filter, pOutNearest );
+                return RecastUtil::findPolyInBox( pQuery, position.data(), searchExtent.data(), &filter, pOutNearest );
             }
 
             // ------------------------------------------------------------------------------
@@ -229,7 +229,7 @@ namespace sw
                     }
                     const AABB volumeBounds = volume.computeBounds();
                     const bool bOverlaps    = volumeBounds._min._x <= config.bmax[0] && config.bmin[0] <= volumeBounds._max._x && volumeBounds._min._z <= config.bmax[2] &&
-                                           config.bmin[2] <= volumeBounds._max._z;
+                                              config.bmin[2] <= volumeBounds._max._z;
                     if ( bOverlaps == false )
                         continue;
                     listVolumePoint.clear();
@@ -271,7 +271,7 @@ namespace sw
                     // Detour 는 링크의 끝을 이 타일과 여덟 이웃에서만 찾는다(`connectExtOffMeshLinks`) — 더 먼 끝은 조용히 이어지지 않는다. 스트리밍 월드의 다리 · 문도 같은 규칙이다.
                     const float32 tileSize    = tileBounds._max._x - tileBounds._min._x;
                     const bool    bEndInReach = tileBounds._min._x - tileSize <= link._end._x && link._end._x < tileBounds._max._x + tileSize && tileBounds._min._z - tileSize <= link._end._z &&
-                                             link._end._z < tileBounds._max._z + tileSize;
+                                                link._end._z < tileBounds._max._z + tileSize;
                     if ( bEndInReach == false )
                     {
                         SW_LOG_ERROR_ID( "RecastNavMesh.OffMeshLinkSpansTiles", "Off-mesh link %# from (%#, %#) to (%#, %#) reaches past the neighbouring navmesh tile (%# m) - Detour cannot join it; split it or raise the tile size",
@@ -354,10 +354,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     RecastNavMesh::RecastNavMesh()
         : _agentType{}
         , _grid{}
@@ -372,7 +369,7 @@ namespace sw
         , _maxY{ 0.0f }
         , _revision{ 0 }
     {
-        RecastNavMeshInternal::routeAllocatorsOnce();
+        RecastNavMeshInternal::installAllocators();
     }
 
     RecastNavMesh::~RecastNavMesh()
@@ -391,9 +388,9 @@ namespace sw
                              static_cast<uint32>( NavigationConstant::kMaxAreaCount ) );
             return false;
         }
-        _agentType               = agentType;
-        const bool bFiniteBounds = MathUtil::isFinite( bounds._min._x ) && MathUtil::isFinite( bounds._min._y ) && MathUtil::isFinite( bounds._min._z ) &&
-                                   MathUtil::isFinite( bounds._max._x ) && MathUtil::isFinite( bounds._max._y ) && MathUtil::isFinite( bounds._max._z );
+        _agentType                  = agentType;
+        const bool    bFiniteBounds = MathUtil::isFinite( bounds._min._x ) && MathUtil::isFinite( bounds._min._y ) && MathUtil::isFinite( bounds._min._z ) &&
+                                      MathUtil::isFinite( bounds._max._x ) && MathUtil::isFinite( bounds._max._y ) && MathUtil::isFinite( bounds._max._z );
         const float32 tileWorldSize = static_cast<float32>( agentType._tileSize ) * agentType._cellSize;
         const bool    bBoundsValid  = bFiniteBounds && bounds.isValid();
         if ( bBoundsValid == false || ( tileWorldSize > 0.0f ) == false )
@@ -933,7 +930,7 @@ namespace sw
         outFilter.setExcludeFlags( filter._excludeAreaMask );
     }
 
-    bool RecastNavMesh::findNearestPoint( const float3& position, const float3& searchExtent, const NavQueryFilter& filter, NavLocation& outLocation ) const
+    bool RecastNavMesh::tryGetNearestPoint( const float3& position, const float3& searchExtent, const NavQueryFilter& filter, NavLocation& outLocation ) const
     {
         outLocation = NavLocation{};
         const ScopedQuery query{ *this };
@@ -1094,10 +1091,7 @@ namespace sw
             }
         } );
     }
-} // namespace sw
 
-namespace sw
-{
     void RecastNavMesh::collectDebugTriangles( vector<float3>& outListCorner, vector<uint8>& outListArea ) const
     {
         outListCorner.clear();
@@ -1131,10 +1125,7 @@ namespace sw
             }
         } );
     }
-} // namespace sw
 
-namespace sw
-{
     const utf8* NavMeshBackend::getBackendName()
     {
         return "recast";

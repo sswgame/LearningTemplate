@@ -13,6 +13,7 @@
 
 #include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Diagnostics/Profiling/FrameProfilerSubsystem.h"
+#include "Engine/Rendering/Renderer/Debug/RenderDebugRegistrySubsystem.h"
 #include "Engine/Rendering/Renderer/Frame/FrameRenderer.h"
 #include "Engine/Rendering/Renderer/Frame/FrameRendererSubsystem.h"
 #include "Engine/Rendering/Renderer/Frame/Packet/RenderPacketBuilder.h"
@@ -33,7 +34,7 @@ namespace sw
                 const FrameRendererSubsystem* const pSubsystem = engine::findSubsystem<FrameRendererSubsystem>();
                 if ( pSubsystem == nullptr )
                     return false;
-                outValue = toWatchNumber( ( pSubsystem->getFrameRenderer().*kGetter )() );
+                outValue = AutomationWatchUtil::toWatchNumber( ( pSubsystem->getFrameRenderer().*kGetter )() );
                 return true;
             }
 
@@ -44,7 +45,25 @@ namespace sw
                 const FrameRendererSubsystem* const pSubsystem = engine::findSubsystem<FrameRendererSubsystem>();
                 if ( pSubsystem == nullptr )
                     return false;
-                outValue = toWatchNumber( ( pSubsystem->getPacketBuilder().getViewSetup().*kGetter )() );
+                outValue = AutomationWatchUtil::toWatchNumber( ( pSubsystem->getPacketBuilder().getViewSetup().*kGetter )() );
+                return true;
+            }
+
+            /** @brief 감시 값 `GPU.NanCheckActive` 입니다. */
+            [[nodiscard]] static bool tryGetNanCheckActive( const GameObjectManager* /*pManager*/, float64& outValue )
+            {
+                const RenderDebugRegistrySubsystem* const pRegistry = engine::findSubsystem<RenderDebugRegistrySubsystem>();
+                outValue                                            = pRegistry != nullptr && pRegistry->isNanCheckActive() ? 1.0 : 0.0;
+                return true;
+            }
+
+            /** @brief 감시 값 `GPU.NanPixelCount` 입니다. 감시가 꺼져 있으면 값이 없다(0 을 주면 깨끗하다고 읽힌다). */
+            [[nodiscard]] static bool tryGetNanPixelCount( const GameObjectManager* /*pManager*/, float64& outValue )
+            {
+                const RenderDebugRegistrySubsystem* const pRegistry = engine::findSubsystem<RenderDebugRegistrySubsystem>();
+                if ( pRegistry == nullptr || pRegistry->isNanCheckActive() == false )
+                    return false;
+                outValue = static_cast<float64>( pRegistry->getNanTexelCount() );
                 return true;
             }
 
@@ -55,7 +74,7 @@ namespace sw
                 const FrameRendererSubsystem* const pSubsystem = engine::findSubsystem<FrameRendererSubsystem>();
                 if ( pSubsystem == nullptr )
                     return false;
-                outValue = toWatchNumber( ( pSubsystem->getFrameRenderer().getPassVisibility().*kGetter )() );
+                outValue = AutomationWatchUtil::toWatchNumber( ( pSubsystem->getFrameRenderer().getPassVisibility().*kGetter )() );
                 return true;
             }
 
@@ -87,6 +106,12 @@ namespace sw
                 { return stats._occluded; } );
             }
 
+            [[nodiscard]] static bool tryGetMeshletsCulled( const GameObjectManager* /*pManager*/, float64& outValue )
+            {
+                return tryGetCullStats( outValue, []( const RenderCullStats& stats )
+                { return stats._meshletCulled; } );
+            }
+
             [[nodiscard]] static bool tryGetCullReasonGap( const GameObjectManager* /*pManager*/, float64& outValue )
             {
                 // 후보 - 그린 수 - (절두체 밖 + 가림). LOD 크로스페이드 · GPU 메시 입자 빈 칸이 없으면 0 이다.
@@ -95,6 +120,20 @@ namespace sw
                     return static_cast<int64>( stats._candidateInstances ) - static_cast<int64>( stats._visibleInstances ) - static_cast<int64>( stats._frustumCulled ) -
                            static_cast<int64>( stats._occluded );
                 } );
+            }
+
+            /** @brief 컬링한 시점 수입니다(장면 + 그림자). 세는 값이라 빠진 수처럼 읽을 때 요청하고, 아직 되읽지 않았으면 false 다. */
+            [[nodiscard]] static bool tryGetCulledViews( const GameObjectManager* /*pManager*/, float64& outValue )
+            {
+                const FrameRendererSubsystem* const pSubsystem = engine::findSubsystem<FrameRendererSubsystem>();
+                if ( pSubsystem == nullptr )
+                    return false;
+                FrameRenderer& renderer = pSubsystem->getFrameRenderer();
+                renderer.requestCullReasons();
+                vector<RenderViewCullStats> listView;
+                renderer.copyViewCullStats( listView );
+                outValue = static_cast<float64>( listView.size() );
+                return listView.empty() == false;
             }
 
             [[nodiscard]] static bool tryGetFogVolumeState( const GameObjectManager* /*pManager*/, AutomationWatchValue& outValue )
@@ -107,7 +146,7 @@ namespace sw
             [[nodiscard]] static bool tryGetGPUFrameMilliseconds( const GameObjectManager* /*pManager*/, float64& outValue )
             {
                 const FrameProfilerSubsystem* const pProfiler = engine::findSubsystem<FrameProfilerSubsystem>();
-                return pProfiler != nullptr && GPUTimingRow::tryFindFrameMilliseconds( *pProfiler, outValue );
+                return pProfiler != nullptr && GPUTimingRow::tryGetFrameMilliseconds( *pProfiler, outValue );
             }
 
             /**
@@ -183,6 +222,9 @@ namespace sw
     SW_AUTOMATION_WATCH( renderSkyLUTBakedPasses, "Render.SkyLUTBakedPasses",
                          "Atmosphere LUT passes the main view baked last frame (0..4; 0 while the atmosphere, sun and camera stay the same)",
                          &RendererWatchesInternal::tryGetPublished<&FrameRenderer::getPublishedSkyLUTBakedPasses>, Render );
+    SW_AUTOMATION_WATCH( renderCloudFarBakes, "Render.CloudFarBakes",
+                         "Distant cloud map bakes by the main view so far (flat while the clouds, lights and quantized wind stay the same; 0 while gv_cloudFarBake is off)",
+                         &RendererWatchesInternal::tryGetPublished<&FrameRenderer::getPublishedCloudFarBakes>, Render );
     SW_AUTOMATION_WATCH( renderCullFrustumCulled, "Render.CullFrustumCulled", "Main view instances the GPU cull dropped as outside the frustum (read back a few frames late; reading asks the cull to count)",
                          &RendererWatchesInternal::tryGetCullFrustumCulled, Render );
     SW_AUTOMATION_WATCH( renderCullOccluded, "Render.CullOccluded", "Main view instances the GPU cull dropped as occluded by the HZB (final test of two-phase occlusion)",
@@ -190,6 +232,8 @@ namespace sw
     SW_AUTOMATION_WATCH( renderCullReasonGap, "Render.CullReasonGap",
                          "Candidates minus drawn minus (frustum + occluded) for the main view cull - 0 when no LOD crossfade or empty GPU mesh particle slot is in the scene",
                          &RendererWatchesInternal::tryGetCullReasonGap, Render );
+    SW_AUTOMATION_WATCH( renderCulledViews, "Render.CulledViews", "Views the GPU cull counted in the last read back frame: scene views, their shadow volumes, cascades and local shadow tiles",
+                         &RendererWatchesInternal::tryGetCulledViews, Render );
     SW_AUTOMATION_WATCH( renderVisibilityFrustumOverrides, "Render.VisibilityFrustumOverrides",
                          "Frames since start where the readback still called a batch kind hidden but a batch of it overlapped the main view frustum, so its passes ran (cumulative)",
                          &RendererWatchesInternal::tryGetPassVisibility<&PassVisibilityReadback::getFrustumOverrideFrames>, Render );
@@ -197,7 +241,7 @@ namespace sw
                          "Frames since start where the GPU drew a batch kind whose passes were left out that frame (cumulative, must stay 0)",
                          &RendererWatchesInternal::tryGetPassVisibility<&PassVisibilityReadback::getHiddenDrawnFrames>, Render );
     SW_AUTOMATION_WATCH( renderAutoRenderScale, "Render.AutoRenderScale", "Auto render scale applied to the main view last frame (1 = off; gv_autoRenderScaleForce pins it)",
-                         &RendererWatchesInternal::tryGetPacketValue<&RenderPacketViewSetup::getLastAutoRenderScale>, Render );
+                         &RendererWatchesInternal::tryGetPacketValue<&RenderPacketViewSetup::getLastDynamicResolutionScale>, Render );
     SW_AUTOMATION_WATCH( renderViewRectWidth, "Render.ViewRectWidth", "Width (px) of the rectangle the main view drew inside its pool last frame",
                          &RendererWatchesInternal::tryGetPublished<&FrameRenderer::getPublishedViewRectWidth>, Render );
     SW_AUTOMATION_WATCH( renderViewRectHeight, "Render.ViewRectHeight", "Height (px) of the rectangle the main view drew inside its pool last frame",
@@ -213,10 +257,35 @@ namespace sw
                          &RendererWatchesInternal::tryGetPublished<&FrameRenderer::getPublishedOcclusionTwoPhase>, Render );
     SW_AUTOMATION_WATCH( renderOcclusionLatePhase, "Render.OcclusionLatePhase", "1 when the main view recorded the two-phase late occlusion cull last frame (after the depth prepass)",
                          &RendererWatchesInternal::tryGetPublished<&FrameRenderer::getPublishedOcclusionLatePhase>, Render );
+    SW_AUTOMATION_WATCH( renderMeshletDraws, "Render.MeshletDraws", "Main view indirect draws issued from meshlet cull arguments last frame, one per batch per pass (0 = off, unsupported backend or no eligible mesh)",
+                         &RendererWatchesInternal::tryGetPublished<&FrameRenderer::getPublishedMeshletDraws>, Render );
+    SW_AUTOMATION_WATCH( renderMeshletShadowDraws, "Render.MeshletShadowDraws", "Shadow cascade indirect draws issued from meshlet cull arguments last frame (0 = no sun cascades, off or unsupported)",
+                         &RendererWatchesInternal::tryGetPublished<&FrameRenderer::getPublishedMeshletShadowDraws>, Render );
+    SW_AUTOMATION_WATCH( renderVirtualShadowPages, "Render.VirtualShadowPages", "Virtual shadow map pages resident in the pool last frame (0 = gv_virtualShadowMap off, unsupported backend or no shadow-casting sun)",
+                         &RendererWatchesInternal::tryGetPublished<&FrameRenderer::getPublishedVirtualShadowPages>, Render );
+    SW_AUTOMATION_WATCH( renderVirtualShadowPagesDrawn, "Render.VirtualShadowPagesDrawn", "Virtual shadow map pages drawn last frame (settles to 0 while the camera and static casters stay still)",
+                         &RendererWatchesInternal::tryGetPublished<&FrameRenderer::getPublishedVirtualShadowPagesDrawn>, Render );
+    SW_AUTOMATION_WATCH( renderStrandHairStrands, "Render.StrandHairStrands", "Hair strands simulated and drawn last frame (0 = gv_strandHair off, no groom or no compute)",
+                         &RendererWatchesInternal::tryGetPublished<&FrameRenderer::getPublishedStrandHairStrands>, Render );
+    SW_AUTOMATION_WATCH( renderStrandHairShadowDraws, "Render.StrandHairShadowDraws", "Shadow tiles the hair strands were drawn into last frame (0 = no shadow-casting light, no groom or gv_strandHair off)",
+                         &RendererWatchesInternal::tryGetPublished<&FrameRenderer::getPublishedStrandHairShadowDraws>, Render );
+    SW_AUTOMATION_WATCH( renderWaterRippleSources, "Render.WaterRippleSources", "Water wake sources that pressed the ripple layer last frame (0 = nothing moving on water, gv_waterRipple off or no compute)",
+                         &RendererWatchesInternal::tryGetPublished<&FrameRenderer::getPublishedWaterRippleSources>, Render );
+    SW_AUTOMATION_WATCH( renderWaterRippleSteps, "Render.WaterRippleSteps", "Water ripple simulation steps dispatched since start (cumulative)",
+                         &RendererWatchesInternal::tryGetPublished<&FrameRenderer::getWaterRippleSteps>, Render );
+    SW_AUTOMATION_WATCH( renderMeshletsCulled, "Render.MeshletsCulled", "Main view (instance, meshlet) pairs the meshlet cull dropped (read back a few frames late; reading asks the cull to count)",
+                         &RendererWatchesInternal::tryGetMeshletsCulled, Render );
     SW_AUTOMATION_WATCH( renderViewOverflowCount, "RenderView.OverflowCount", "Extra views that got no view slot last frame (more cameras than EngineConfig _render._maxExtraViewCount)",
                          &RendererWatchesInternal::tryGetPacketValue<&RenderPacketViewSetup::getLastOverflowViewCount>, Render );
     SW_AUTOMATION_WATCH( renderViewHiddenCount, "RenderView.HiddenCount", "Extra views the visibility test rested last frame (monitor off screen, behind a wall or too small)",
                          &RendererWatchesInternal::tryGetPacketValue<&RenderPacketViewSetup::getLastHiddenViewCount>, Render );
+    SW_AUTOMATION_WATCH( gpuNanCheckActive, "GPU.NanCheckActive", "1 when the GPU NaN check runs (-gv_nanCheck=1 on a backend with compute)", &RendererWatchesInternal::tryGetNanCheckActive, Render );
+    SW_AUTOMATION_WATCH( gpuNanPixelCount, "GPU.NanPixelCount", "NaN and Inf texels found in pass outputs so far (read back a few frames late, no value while the check is off)",
+                         &RendererWatchesInternal::tryGetNanPixelCount, Render );
+    SW_AUTOMATION_WATCH( renderViewDrawnCount, "RenderView.DrawnCount", "Extra views drawn last frame after update rates and the budget (gv_renderViewBudget, gv_renderViewMegapixelBudget)",
+                         &RendererWatchesInternal::tryGetPacketValue<&RenderPacketViewSetup::getLastDrawnViewCount>, Render );
+    SW_AUTOMATION_WALL_WATCH( renderRealtimeReflectionUpdates, "Render.RealtimeReflectionUpdates", "Times a realtime reflection probe got newly captured data since the renderer started",
+                              &RendererWatchesInternal::tryGetPacketValue<&RenderPacketViewSetup::getRealtimeReflectionUpdateCount>, nullptr, Render );
     SW_AUTOMATION_WATCH( renderFogVolumeState, "Render.FogVolumeState", "FogVolumeState name of the main view volumetric fog last frame (Active when it ran)", &RendererWatchesInternal::tryGetFogVolumeState,
                          Render );
     SW_AUTOMATION_WATCH( gpuFrameMs, "GPU.FrameMs", "GPU time of the last measured frame in milliseconds (0 while the profiler is off - gpu.timings on)", &RendererWatchesInternal::tryGetGPUFrameMilliseconds,

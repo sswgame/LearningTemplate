@@ -48,7 +48,7 @@ namespace sw
 
     /**
      * @brief 기능이 씬 라이트 목록에 원소를 붙이는 자리입니다(`GameObjectManager::collectSubsystemLights`). 값의 순서가 목록의 순서입니다 — 상한을 넘으면 뒤에서부터 잘리므로 순서가 곧 뜻입니다.
-     *        라이트 컴포넌트 → `Particles` → 프로브 볼륨 · 반사 프로브 → `ShadowOccluders` 입니다(`collectSceneLights`).
+     *        라이트 컴포넌트 → `Particles` → 프로브 볼륨 · 반사 프로브 → `ShadowOccluders` 입니다(`GPULightBuffer::collectSceneLights`).
      */
     ENUM()
     enum class SceneLightPhase : uint8
@@ -112,8 +112,6 @@ namespace sw
         /** @brief 이번 프레임의 입자 그리기를 냅니다. */
         virtual void contributeParticles( ISceneParticleSink& /*sink*/ ) const {}
         // 씬에 하나뿐인 환경 상태(하늘 · 안개 · 표면 변형)는 여기 없다 — 환경 층의 칸 하나가 든다(`SceneEnvironmentSubsystem`, 먼저 맡은 서브시스템이 이기던 순회를 지웠다).
-
-        static constexpr MemoryTag kSubsystemMemoryTag = MemoryTag::Scene;
 
     protected:
         ISceneSubsystem()                                    = default;

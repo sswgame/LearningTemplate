@@ -41,11 +41,8 @@ namespace sw
             static int64 toExpireMilliseconds( Duration ttl ) { return ( ttl.toNanoseconds() - 1 ) / constant::time::kNanosecondsPerMillisecond + 1; }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
-    RESPCacheStore::RESPCacheStore( const IClock& clock )
+    RESPCacheStore::RESPCacheStore( ClockReference clock )
         : _clock{ clock }
         , _streamEvents{ *this }
         , _settings{}
@@ -71,7 +68,7 @@ namespace sw
         shutdown();
     }
 
-    expected<void> RESPCacheStore::initialize( unique_ptr<IStreamTransport> transport, const StreamTransportDesc& transportSettings, const RESPStoreDesc& settings,
+    expected<void> RESPCacheStore::initialize( unique_ptr<IStreamTransport> transport, const StreamTransportDesc& transportSettings, const RESPCacheStoreDesc& settings,
                                                unique_ptr<ITLSContext> tlsContext )
     {
         SW_ASSERT( _bInitialized == SW_FALSE );
@@ -214,7 +211,7 @@ namespace sw
                 handlePushValue( value );
             }
         }
-        return static_cast<int32>( _messageBuffer.moveAllTo( outListMessage ) );
+        return static_cast<int32>( _messageBuffer.takeAll( outListMessage ) );
     }
 
     void RESPCacheStore::shutdown()
@@ -435,7 +432,7 @@ namespace sw
             {
                 if ( value.isNull() || RESPCacheStoreInternal::isWrongType( value ) )
                     reply._result = ServiceStoreResult::NotFound; // 정렬 집합 키는 값으로는 없는 것이다. 메모리 구현과 같다
-                else if ( value._type != ResponseType::BulkString )
+                else if ( value._type != RESPValueKind::BulkString )
                     reply._result = ServiceStoreResult::Invalid;
                 else
                     accessValue( reply ).assign( value._bytes.data(), value._bytes.size() ); // 캐시 답 형식(`CacheReply`)은 저장소 공용이다. 둘 다 지우는 버퍼다
@@ -453,7 +450,7 @@ namespace sw
             case CacheOperation::Expire:
             case CacheOperation::ScoreRemove:
             {
-                if ( value._type != ResponseType::Integer )
+                if ( value._type != RESPValueKind::Integer )
                     reply._result = ServiceStoreResult::Invalid;
                 else if ( value._integer == 0 )
                     reply._result = ServiceStoreResult::NotFound;
@@ -472,7 +469,7 @@ namespace sw
             }
             case CacheOperation::ScoreSet:
             {
-                if ( value._type != ResponseType::Integer )
+                if ( value._type != RESPValueKind::Integer )
                     reply._result = ServiceStoreResult::Invalid; // WRONGTYPE
                 break;
             }
@@ -495,7 +492,7 @@ namespace sw
             }
             case CacheOperation::ScoreRange:
             {
-                if ( value._type != ResponseType::Array || value._listElement.size() % 2 != 0 )
+                if ( value._type != RESPValueKind::Array || value._listElement.size() % 2 != 0 )
                 {
                     reply._result = ServiceStoreResult::Invalid;
                     break;
@@ -515,7 +512,7 @@ namespace sw
             }
             case CacheOperation::Publish:
             {
-                if ( value._type == ResponseType::Integer )
+                if ( value._type == RESPValueKind::Integer )
                     reply._integer = value._integer;
                 else
                     reply._result = ServiceStoreResult::Invalid;
@@ -532,7 +529,7 @@ namespace sw
         const bool  bSingleCommand = operation._request._ttl <= Duration::zero();
         if ( bSingleCommand )
         {
-            if ( value._type == ResponseType::Integer )
+            if ( value._type == RESPValueKind::Integer )
                 reply._integer = value._integer;
             else
                 reply._result = ServiceStoreResult::Invalid; // 정수가 아닌 값이거나 범위를 넘었다
@@ -540,8 +537,8 @@ namespace sw
         }
         if ( step != RESPCacheStoreInternal::kStepFourth )
             return; // MULTI 와 QUEUED 의 답이다
-        const bool bExecuted = value._type == ResponseType::Array && value._listElement.size() == 2;
-        if ( bExecuted == false || value._listElement[1]._type != ResponseType::Integer )
+        const bool bExecuted = value._type == RESPValueKind::Array && value._listElement.size() == 2;
+        if ( bExecuted == false || value._listElement[1]._type != RESPValueKind::Integer )
         {
             reply._result = ServiceStoreResult::Invalid;
             return;
@@ -561,7 +558,7 @@ namespace sw
         }
         if ( step == RESPCacheStoreInternal::kStepFirst )
         {
-            if ( value._type == ResponseType::Integer )
+            if ( value._type == RESPValueKind::Integer )
                 reply._integer = value._integer;
             else
                 reply._result = ServiceStoreResult::Invalid; // WRONGTYPE
@@ -586,7 +583,7 @@ namespace sw
         if ( step == RESPCacheStoreInternal::kStepSecond ) // GET 의 답이다. 다음 명령을 정한다
         {
             const SecretBytes& expectedBytes = accessExpected( operation._request );
-            const bool         bMatches      = value._type == ResponseType::BulkString && SecureUtil::equalsConstantTime( value._bytes.view(), expectedBytes.revealText() ); // 메모리 저장소와 같이 시간이 값에 매이지 않게 견준다
+            const bool         bMatches      = value._type == RESPValueKind::BulkString && SecureUtil::equalsConstantTime( value._bytes.view(), expectedBytes.revealText() ); // 메모리 저장소와 같이 시간이 값에 매이지 않게 견준다
             if ( reply._result == ServiceStoreResult::Ok && bMatches == false )
                 reply._result = ServiceStoreResult::Conflict;
             if ( reply._result != ServiceStoreResult::Ok )
@@ -613,7 +610,7 @@ namespace sw
         }
         if ( step != RESPCacheStoreInternal::kStepCompareExec )
             return;
-        const bool bWritten = value._type == ResponseType::Array && value._listElement.size() == 1 && value._listElement[0].isError() == false;
+        const bool bWritten = value._type == RESPValueKind::Array && value._listElement.size() == 1 && value._listElement[0].isError() == false;
         if ( value.isNull() )
             reply._result = ServiceStoreResult::Conflict; // WATCH 뒤에 다른 곳에서 값을 바꿨다
         else if ( bWritten == false )

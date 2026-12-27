@@ -1,0 +1,65 @@
+<!-- 택틱스 SRPG 규칙 테스트 — 개별 차례. 기사(0) · 척후(1) 와 경비병(2) · 이동 4 인 약탈병(3). -->
+<Scene formatVersion="0" name="srpg_initiative">
+	<SceneSettings _bStreaming="false" _unloadMargin="0" _maxCellLoadsPerFrame="0" _addToWorldBudgetMicroseconds="0">
+		<_cellGrid _cellSize="0" _loadingRadius="0" />
+	</SceneSettings>
+	<gameObjects>
+		<node id="1" name="Camera">
+			<GameObject _schemaVersion="0" _name="Camera" _bActive="true">
+				<_listComponent>
+					<CameraComponent _localID="731520000000000201" _localPosition="4,9,-4"
+					                 _localRotation="1.1,0,0" />
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="2" name="Director">
+			<GameObject _schemaVersion="0" _name="Director" _bActive="true">
+				<_listComponent>
+					<SRPGGameModeComponent _localID="731520000000000203" _componentName="SRPGGameModeComponent"
+					                       _bActive="true"
+					                       _seed="7"
+					                       _floorCount="2"
+					                       _pilot="demo_pilot">
+						<_arrEventSound>
+							<entry key="PhaseStarted"></entry>
+							<entry key="UnitTurnStarted"></entry>
+							<entry key="Moved"></entry>
+							<entry key="Hit"></entry>
+							<entry key="Missed"></entry>
+							<entry key="Destroyed"></entry>
+							<entry key="PilotLevelUp"></entry>
+							<entry key="UnitLevelUp"></entry>
+							<entry key="Developed"></entry>
+							<entry key="Shoved"></entry>
+							<entry key="Fell"></entry>
+							<entry key="Burned"></entry>
+							<entry key="ExtraAction"></entry>
+							<entry key="MoraleTier"></entry>
+							<entry key="Supported"></entry>
+						</_arrEventSound>
+						<_aiSettings _counterRiskPercent="100" _killBonus="1000" _commanderBonus="500" />
+						<_listNodeRule>
+							<RunNodeRule _kind="Battle" _weight="1" _minFloor="0" _maxFloor="1" />
+						</_listNodeRule>
+						<_listRosterStart>
+							<SRPGRosterStart _unitID="rule_knight" />
+							<SRPGRosterStart _unitID="rule_scout" />
+						</_listRosterStart>
+						<_listMission>
+							<SRPGMissionLayout _kind="Battle" _width="8" _height="5" _defaultTerrain="plain">
+								<_listDeployCell>
+									<SRPGDeployCell _cell="0,0" />
+									<SRPGDeployCell _cell="0,2" />
+								</_listDeployCell>
+								<_listEnemyPlacement>
+									<SRPGUnitPlacement _unitID="rule_guard" _cell="2,1" />
+									<SRPGUnitPlacement _unitID="rule_raider" _cell="4,3" />
+								</_listEnemyPlacement>
+							</SRPGMissionLayout>
+						</_listMission>
+					</SRPGGameModeComponent>
+				</_listComponent>
+			</GameObject>
+		</node>
+	</gameObjects>
+</Scene>

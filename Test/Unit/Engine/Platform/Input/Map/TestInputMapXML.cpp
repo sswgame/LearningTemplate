@@ -1,6 +1,7 @@
 // InputMapXML · InputRemapSerializer — 바인딩 원소 스키마(InputMapParams.h)의 종류마다 왕복, 사용자 바인딩(기본에서 바뀐 액션만)의 저장 · 읽기 · 거절(nogpu).
 #include "pch.h"
 
+#include "Core/Container/EnumArray.h"
 #include "Core/File/FileUtil.h"
 
 #include "Engine/Platform/Input/Map/InputMap.h"
@@ -21,17 +22,18 @@ namespace
     {
         using namespace sw;
         map.bind( hashed_string( "Jump" ), Key::Space, ActionTrigger::Pressed, hashed_string( "Gameplay" ) );
-        map.bind( hashed_string( "Fire" ), InputSlot::fromGamepadButton( GamepadButton::RightShoulder, 1 ), ActionTrigger::HoldThreshold, hashed_string( "Gameplay" ) );
+        map.bind( hashed_string( "Fire" ), InputKey::fromGamepadButton( GamepadButton::RightShoulder, 1 ), ActionTrigger::HoldThreshold, hashed_string( "Gameplay" ) );
         (void)map.setBindingTriggerTime( hashed_string( "Fire" ), 0, Duration::fromSeconds( 0.4 ) );
         map.bindShortcut( hashed_string( "Save" ), Key::S, static_cast<uint8>( ModifierKey::Ctrl | ModifierKey::Shift ), ActionTrigger::Pressed, hashed_string( "Editor" ) );
-        map.bindAxis1DComposite( hashed_string( "Zoom" ), InputSlot::fromKey( Key::Q ), InputSlot::fromKey( Key::E ), hashed_string( "Gameplay" ), ActionTrigger::Down );
+        map.bindAxis1DComposite( hashed_string( "Zoom" ), InputKey::fromKey( Key::Q ), InputKey::fromKey( Key::E ), hashed_string( "Gameplay" ), ActionTrigger::Down );
         map.bindVector2D( hashed_string( "Move" ), Key::W, Key::S, Key::A, Key::D, 0.1f, hashed_string( "Gameplay" ) );
         map.bindGamepadStick2D( hashed_string( "Look" ), GamepadStick::Right, 0.2f, hashed_string( "Gameplay" ), 1, 0.9f, 2.0f, float2{ 1.0f, -1.0f }, true, GamepadStickAxis::Y );
         map.bindChord( hashed_string( "Reload" ), Key::LeftControl, Key::R, ActionTrigger::Pressed, hashed_string( "Debug" ) );
         map.bindMouseDelta( hashed_string( "Aim" ), 0.5f, hashed_string( "Gameplay" ) );
         map.bindMouseWheel( hashed_string( "Scroll" ), 2.0f, hashed_string( "Gameplay" ) );
         map.bindAnyKey( hashed_string( "Start" ), hashed_string( "Title" ) );
-        map.bindGamepadGyro( hashed_string( "GyroLook" ), 7.5f, 1.5f, GamepadButton::LeftShoulder, hashed_string( "Gameplay" ), 1 );
+        map.bind( hashed_string( "GyroHoldTest" ), InputKey::fromTouch( 1 ), ActionTrigger::Down, hashed_string( "Gameplay" ) );
+        map.bindGamepadGyro( hashed_string( "GyroLook" ), 7.5f, 1.5f, hashed_string( "GyroHoldTest" ), hashed_string( "Gameplay" ), 1 );
     }
 
     /** @brief 맵의 모든 액션을 `<action>` 원소로 쓴 글입니다. */
@@ -54,6 +56,32 @@ namespace
         return text;
     }
 } // namespace
+
+/**
+ * @brief [InputMapXMLTest] 종류 표의 줄이 종류와 맞는다 — 원소 이름은 그 종류로 돌아오고(단축키는 `bind` 라 단일 슬롯), 리바인드 슬롯은 충돌 슬롯 안이다
+ * @details 변이: 목록(`SW_BINDING_KIND_LIST`)의 줄 칸이 밀리면(이름 · 슬롯 수 · 장치) 아래 값이 달라진다.
+ */
+SW_TEST_CASE( InputMapXMLTest, BindingKindTableRowsMatchKinds )
+{
+    using namespace sw;
+    for ( const BindingKind kind : EnumRange<BindingKind>{} )
+    {
+        const string_view name{ BindingKinds::toName( kind ) };
+        SW_EXPECT_FALSE( name.empty() );
+        const BindingKind parsed       = BindingKinds::fromName( name );
+        const bool        bSharedName  = kind == BindingKind::Shortcut && parsed == BindingKind::SingleSlot;
+        const bool        bNameMatches = parsed == kind || bSharedName;
+        SW_EXPECT_TRUE( bNameMatches );
+        const optional<uint32> rebindSlot = BindingKinds::findRebindSlotIndex( kind );
+        SW_EXPECT_TRUE( rebindSlot.has_value() == false || *rebindSlot < BindingKinds::getConflictSlotCount( kind ) );
+    }
+    SW_EXPECT_EQUAL( uint32( 4 ), BindingKinds::getConflictSlotCount( BindingKind::Vector2DComposite ) );
+    SW_EXPECT_TRUE( BindingKinds::findRebindSlotIndex( BindingKind::Chord ) == optional<uint32>{ 1u } ); // 방아쇠 슬롯
+    SW_EXPECT_TRUE( BindingKinds::isRelative( BindingKind::MouseWheel1D ) );
+    SW_EXPECT_FALSE( BindingKinds::isRelative( BindingKind::GamepadStick2D ) );
+    SW_EXPECT_FALSE( BindingKinds::canHoldSlot( BindingKind::Chord, InputKey::fromGamepadButton( GamepadButton::RightShoulder, 0 ) ) );
+    SW_EXPECT_TRUE( BindingKinds::canHoldSlot( BindingKind::SingleSlot, InputKey::fromGamepadButton( GamepadButton::RightShoulder, 0 ) ) );
+}
 
 /**
  * @brief [InputMapXMLTest] 종류마다의 바인딩 원소가 같은 글로 왕복한다 — 장치 · 수정 키 · 스틱 칸 · 공통 칸(발화 시간)
@@ -108,12 +136,12 @@ SW_TEST_CASE( InputMapXMLTest, UserBindingsKeepOnlyRemappedActions )
     const sw::ActionBinding* pJump    = reread.getBinding( jump, 0 );
     const sw::ActionBinding* pDefault = reread.getDefaultBinding( jump, 0 );
     SW_REQUIRE_TRUE( pJump != nullptr && pDefault != nullptr );
-    SW_EXPECT_TRUE( pJump->_arrSlot[0] == sw::InputSlot::fromKey( sw::Key::J ) );
-    SW_EXPECT_TRUE( pDefault->_arrSlot[0] == sw::InputSlot::fromKey( sw::Key::Space ) );
+    SW_EXPECT_TRUE( pJump->_arrSlot[0] == sw::InputKey::fromKey( sw::Key::J ) );
+    SW_EXPECT_TRUE( pDefault->_arrSlot[0] == sw::InputKey::fromKey( sw::Key::Space ) );
     SW_EXPECT_EQUAL( first, saveText( reread, sw::test::makeScratchPath( "remapped_again.xml" ) ) );
 
     SW_EXPECT_TRUE( reread.resetActionToDefault( jump ) );
-    SW_EXPECT_TRUE( reread.getBinding( jump, 0 )->_arrSlot[0] == sw::InputSlot::fromKey( sw::Key::Space ) );
+    SW_EXPECT_TRUE( reread.getBinding( jump, 0 )->_arrSlot[0] == sw::InputKey::fromKey( sw::Key::Space ) );
     SW_EXPECT_FALSE( reread.isActionRemapped( jump ) );
 }
 
@@ -240,7 +268,7 @@ SW_TEST_CASE( InputMapXMLTest, FailedLoadLeavesTheMapUnchanged )
     map.bind( jump, sw::Key::Space, sw::ActionTrigger::Pressed, sw::hashed_string( "Gameplay" ) );
 
     SW_EXPECT_FALSE( sw::InputRemapSerializer::load( map, path ) );
-    SW_EXPECT_TRUE( map.getBinding( jump, 0 )->_arrSlot[0] == sw::InputSlot::fromKey( sw::Key::Space ) );
+    SW_EXPECT_TRUE( map.getBinding( jump, 0 )->_arrSlot[0] == sw::InputKey::fromKey( sw::Key::Space ) );
     SW_EXPECT_FALSE( map.hasAction( sw::hashed_string( "Broken" ) ) );
 }
 
@@ -258,7 +286,7 @@ SW_TEST_CASE( InputMapXMLTest, RemoveBindingKeepsDefaultsPaired )
     map.bind( jump, sw::Key::K, sw::ActionTrigger::Pressed, layer );
     SW_REQUIRE_TRUE( map.removeBinding( jump, 1 ) );
     SW_REQUIRE_TRUE( map.getBindingCount( jump ) == uint32{ 2 } );
-    SW_EXPECT_TRUE( map.getDefaultBinding( jump, 1 )->_arrSlot[0] == sw::InputSlot::fromKey( sw::Key::K ) );
+    SW_EXPECT_TRUE( map.getDefaultBinding( jump, 1 )->_arrSlot[0] == sw::InputKey::fromKey( sw::Key::K ) );
     SW_EXPECT_FALSE( map.isActionRemapped( jump ) );
 }
 
@@ -271,7 +299,7 @@ SW_TEST_CASE( InputMapXMLTest, RebindRejectsSlotTheKindCannotHold )
     const sw::hashed_string reload( "Reload" );
     sw::InputMap            map;
     map.bindChord( reload, sw::Key::LeftControl, sw::Key::R, sw::ActionTrigger::Pressed, sw::hashed_string( "Debug" ) );
-    SW_EXPECT_FALSE( map.rebindSlot( reload, sw::InputSlot::fromGamepadButton( sw::GamepadButton::A, 0 ) ) );
+    SW_EXPECT_FALSE( map.rebindSlot( reload, sw::InputKey::fromGamepadButton( sw::GamepadButton::A, 0 ) ) );
     SW_EXPECT_FALSE( map.isActionRemapped( reload ) );
 }
 
@@ -285,8 +313,8 @@ SW_TEST_CASE( InputMapXMLTest, WriteRejectsSlotTheElementCannotName )
     sw::ActionBinding chord;
     chord._layer      = sw::hashed_string( "Debug" );
     chord._kind       = sw::BindingKind::Chord;
-    chord._arrSlot[0] = sw::InputSlot::fromKey( sw::Key::LeftControl );
-    chord._arrSlot[1] = sw::InputSlot::fromGamepadButton( sw::GamepadButton::A, 0 );
+    chord._arrSlot[0] = sw::InputKey::fromKey( sw::Key::LeftControl );
+    chord._arrSlot[1] = sw::InputKey::fromGamepadButton( sw::GamepadButton::A, 0 );
     sw::vector<sw::ActionBinding> listBinding;
     listBinding.push_back( chord );
 

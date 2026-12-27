@@ -4,7 +4,7 @@
 
 #include "Core/Math/MathUtil.h"
 
-#include "mesh/mesh_modifier_math.hlsli" // 상자 좌표 식은 GPU 실행기와 한 벌
+#include "shared/mesh/mesh_modifier_math.hlsli" // 상자 좌표 식은 GPU 실행기와 한 벌
 
 namespace sw
 {
@@ -26,7 +26,7 @@ namespace sw
         }
     }
 
-    void LatticeDeform::buildIdentity( int32 countX, int32 countY, int32 countZ, vector<float3>& outListPoint )
+    void LatticeDeform::populateIdentity( int32 countX, int32 countY, int32 countZ, vector<float3>& outListPoint )
     {
         outListPoint.clear();
         outListPoint.reserve( static_cast<size_t>( countX ) * countY * countZ );

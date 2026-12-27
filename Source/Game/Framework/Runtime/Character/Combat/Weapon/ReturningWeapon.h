@@ -23,7 +23,7 @@ namespace sw
         Held = 0,
         Flying,
         Stuck,
-        Returning
+        Returning,
     };
 
     /** @brief 회수 무기의 조절 값입니다. */
@@ -72,6 +72,8 @@ namespace sw
     class SW_GAME_API ReturningWeapon
     {
     public:
+        static constexpr utf8 kDamageKind[] = "Weapon"; ///< 던진 무기가 장치에 주는 피해의 종류 이름
+
         ReturningWeapon();
 
         /** @brief 손에 있을 때만 @p origin 에서 @p direction(0 이 아니면 정규화한다) 쪽으로 던집니다. */

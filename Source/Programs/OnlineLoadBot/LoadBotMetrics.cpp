@@ -2,7 +2,7 @@
 
 #include "Programs/OnlineLoadBot/LoadBotMetrics.h"
 
-#include "Core/Algorithm/SampleStatistics.h"
+#include "Core/Algorithm/SampleStats.h"
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/Constants.h"
 #include "Core/Container/EnumArray.h"
@@ -15,7 +15,7 @@
 
 #include "Game/Framework/Runtime/Online/Service/OnlineMethodTable.h"
 
-#include "Foundation/Reflection/ReflectionMacros.h"
+#include "sw/config/ScriptReadMembers/LoadBotMetrics.gen.h" // 스크립트가 쓰는 멤버 이름을 바꾸면 여기서 컴파일이 멈춘다
 
 namespace sw
 {
@@ -72,64 +72,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-// 보고서 JSON 의 모양이다. 칸 이름이 곧 키라 키를 손으로 다시 적지 않는다(`JSONSerializer::serialize`).
-namespace sw
-{
-    /** @brief 연결 사건 수입니다. */
-    REFLECT()
-    struct LoadBotConnectionReport
-    {
-        REFLECT_BODY();
-        PROPERTY()
-        int64 _opened{ 0 };
-        PROPERTY()
-        int64 _failed{ 0 };
-        PROPERTY()
-        int64 _closed{ 0 };
-    };
-
-    /** @brief 보고서 JSON 하나입니다. */
-    REFLECT()
-    struct LoadBotReport
-    {
-        REFLECT_BODY();
-        PROPERTY()
-        string _scenario{};
-        PROPERTY()
-        int32 _botCount{ 0 };
-        PROPERTY()
-        string _pacing{}; ///< `open` · `closed` — 지연이 보내려던 시각 기준인지(열린 루프) 보고서만 보고 안다
-        PROPERTY()
-        int64 _elapsedMs{ 0 };
-        PROPERTY()
-        vector<LoadBotActionSummary> _listAction{};
-        PROPERTY()
-        map<string, int64> _mapError{};
-        PROPERTY()
-        map<string, int64> _mapPush{}; ///< 알림 종류 번호(글) → 받은 수
-        PROPERTY()
-        LoadBotConnectionReport _connection{};
-        PROPERTY()
-        int64 _matchCount{ 0 };
-        PROPERTY()
-        string _executor{}; ///< `constant_arrival_rate` · `per_vu_iterations`
-        PROPERTY()
-        int64 _droppedArrivalCount{ 0 };
-        PROPERTY()
-        int64 _busyCount{ 0 };
-        PROPERTY()
-        int64 _busyBasisPoints{ 0 }; ///< 만분율 — kBusy / 끝낸 동작
-        PROPERTY()
-        int64 _conflictRetryBasisPoints{ 0 }; ///< 만분율 — 저장소 충돌 / 커밋
-        PROPERTY()
-        LoadBotServerStats _server{};
-    };
-} // namespace sw
-
-namespace sw
-{
     LoadBotMetrics::LoadBotMetrics()
         : _listSampleByAction{}
         , _listErrorCountByAction{}
@@ -195,9 +138,9 @@ namespace sw
             LoadBotActionSummary& summary = outListSummary.emplace_back();
             summary._actionName           = toString( static_cast<LoadBotAction>( actionIndex ) );
             // 빈 표본은 위에서 건너뛰었다 — 백분위는 늘 있다.
-            summary._p50Us      = *SampleStatistics::findNearestRankPercentile( listSorted, SampleStatistics::kPercentMedian );
-            summary._p95Us      = *SampleStatistics::findNearestRankPercentile( listSorted, SampleStatistics::kPercentHigh );
-            summary._p99Us      = *SampleStatistics::findNearestRankPercentile( listSorted, SampleStatistics::kPercentTail );
+            summary._p50Us      = *SampleStats::findNearestRankPercentile( listSorted, SampleStats::kPercentMedian );
+            summary._p95Us      = *SampleStats::findNearestRankPercentile( listSorted, SampleStats::kPercentHigh );
+            summary._p99Us      = *SampleStats::findNearestRankPercentile( listSorted, SampleStats::kPercentTail );
             summary._maxUs      = listSorted.back();
             summary._count      = static_cast<int64>( listSorted.size() );
             summary._errorCount = _listErrorCountByAction[actionIndex];
@@ -245,6 +188,8 @@ namespace sw
                              server._commitCount, server._conflictCount, Internal::makePercentText( Internal::computeBasisPoints( server._conflictCount, server._commitCount ) ).c_str(),
                              server._bBalanced == SW_TRUE ? "balanced" : "NOT BALANCED", server._assetCount, server._mismatchedAssetCount, server._journalCount,
                              server._negativeEscrowCount, server._unreadableRecordCount );
+            text += arrLine;
+            formatTruncated( arrLine, constant::buffer::kMax512, "상주 메모리(봇 포함) 처음 %# 바이트, 끝 %# 바이트\n", server._residentStartBytes, server._residentEndBytes );
             text += arrLine;
         }
         else
@@ -329,5 +274,3 @@ namespace sw
         return static_cast<int64>( listMatchID.size() );
     }
 } // namespace sw
-
-#include "LoadBotMetrics.cpp.gen.inl"

@@ -18,7 +18,7 @@ namespace sw
     {
         struct RestaurantGameModeComponentInternal
         {
-            static constexpr FormatDesc kStateFormat{ "RSGM", 4 }; ///< 4: 가방 슬롯에 부옵션 · 강화 실패 누적. 옛 판은 읽지 않는다
+            static constexpr StateFormatDesc kStateFormat{ "RSGM" };
 
             static constexpr const utf8* kCookName   = "cook"; ///< 직원 이름(레벨 오름 알림의 id)
             static constexpr const utf8* kServerName = "server";
@@ -47,9 +47,11 @@ namespace sw
 
     RestaurantGameModeComponent::~RestaurantGameModeComponent() = default;
 
-    RestaurantSimulation RestaurantGameModeComponent::makeSimulation()
+    RestaurantSimulation RestaurantGameModeComponent::makeSimulation( const hashed_string& currency )
     {
-        return RestaurantSimulation{ *_pCatalog, *_pRecipes, *_pItemCatalog, *_pShops, _wallet, *_reputation, _clock, *_pantry, _settings };
+        RestaurantRules rules = _settings;
+        rules._currency       = currency;
+        return RestaurantSimulation{ *_pCatalog, *_pRecipes, *_pItemCatalog, *_pShops, _wallet, *_reputation, _clock, *_pantry, rules };
     }
 
     bool RestaurantGameModeComponent::startGame()
@@ -58,11 +60,21 @@ namespace sw
         const bool bCatalogsBound = acquireBoundCatalog( _pCatalog ) && acquireBoundCatalog( _pRecipes ) && acquireBoundCatalog( _pItemCatalog );
         if ( bCatalogsBound == false || acquireRequired( _shops.path(), _pShops ) == false )
             return false;
-        const bool bShopReady = _listIngredient.empty() == false && _pShops->find( _shop ) != nullptr;
-        if ( bShopReady == false || _pCatalog->getDishes().empty() )
+        const ShopDef* const pShop    = _pShops->find( _shop );
+        const bool           bHasMenu = _listIngredient.empty() == false && _pCatalog->getDishes().empty() == false;
+        if ( pShop == nullptr || bHasMenu == false )
         {
             SW_LOG_ERROR_ID( "Restaurant.SetupIncomplete", "Restaurant game mode: ingredients (%#), dishes (%#) and a known shop ('%#') are all required - the restaurant does not open", _listIngredient.size(),
                              _pCatalog->getDishes().size(), _shop.c_str() );
+            return false;
+        }
+        for ( const DishDef& dish : _pCatalog->getDishes() )
+        {
+            const RecipeDef* const pRecipe = _pRecipes->find( dish._recipeID );
+            if ( pRecipe == nullptr || pRecipe->_listTagInput.empty() )
+                continue;
+            // 식재료 원가 장부(`_stock`)는 id 로만 뺀다. 넘기면 태그 재료 없이 요리가 나간다
+            SW_LOG_ERROR_ID( "Restaurant.TagInputUnsupported", "[Restaurant] 요리 '%#' 의 레시피 '%#' 은 태그 재료를 쓸 수 없습니다", dish._id.c_str(), pRecipe->_id.c_str() );
             return false;
         }
         WorldClockRules clockSettings;
@@ -73,9 +85,9 @@ namespace sw
         if ( _reputationCatalog.empty() == false && acquireRequired( _reputationCatalog.path(), _pReputationCatalog ) == false )
             return false;
         _reputation.emplace( RestaurantGameModeComponentInternal::getReputationCatalog( _pReputationCatalog.get() ) );
+        RestaurantSimulation& simulation = _simulation.emplace( makeSimulation( pShop->_currency ) );
         if ( _startGold > 0 )
-            _wallet.add( Wallet::getDefaultCurrency(), _startGold );
-        RestaurantSimulation& simulation = _simulation.emplace( makeSimulation() );
+            _wallet.add( simulation.getCurrency(), _startGold );
         for ( const hashed_string& station : _listStation )
         {
             simulation.setStationCount( station, simulation.countStations( station ) + 1 );
@@ -98,7 +110,7 @@ namespace sw
 
     int32 RestaurantGameModeComponent::getGold() const
     {
-        return static_cast<int32>( _wallet.getBalance( Wallet::getDefaultCurrency() ) );
+        return _simulation.has_value() ? static_cast<int32>( _wallet.getBalance( _simulation->getCurrency() ) ) : 0;
     }
 
     hashed_string RestaurantGameModeComponent::findDishStation( int32 dishIndex ) const
@@ -119,7 +131,7 @@ namespace sw
     {
         const hashed_string station = findDishStation( dishIndex );
         const bool          bCanAdd = _phase == RestaurantPhase::Prepare && station.empty() == false;
-        const bool          bPaid   = bCanAdd && ( _stationPrice <= 0 || _wallet.trySpend( Wallet::getDefaultCurrency(), _stationPrice ) );
+        const bool          bPaid   = bCanAdd && ( _stationPrice <= 0 || _wallet.trySpend( requireSimulation().getCurrency(), _stationPrice ) );
         if ( bPaid == false )
             return false;
         RestaurantSimulation& simulation = requireSimulation();
@@ -351,11 +363,11 @@ namespace sw
         // 날 · 이익 합 · 단계 · 시계 · 지갑은 상태 칸이다(`GameModeComponent::serializeState`). 식당은 같은 카탈로그 · 설정으로 연 뒤에 읽는다(키트 계약) — 빌리는 창고 · 평판을 먼저 읽는다.
         if ( io.validateFilled( _simulation ) == false )
             return;
-        const bool bBorrowed = io.valueMade( _pantry, [this]()
+        const bool bBorrowed = io.optionalValue( _pantry, [this]
         { return optional<Inventory>{
               Inventory{ *_pItemCatalog, _pantrySlotCount }
  }; } ) &&
-                               io.valueMade( _reputation, [this]()
+                               io.optionalValue( _reputation, [this]
         { return optional<ReputationState>{ ReputationState{ RestaurantGameModeComponentInternal::getReputationCatalog( _pReputationCatalog.get() ) } }; } );
         if ( bBorrowed == false )
             return;
@@ -365,13 +377,13 @@ namespace sw
         }
         else
         {
-            RestaurantSimulation read = makeSimulation(); // 새로 지은 식당에 읽고 다 읽었을 때만 바꾼다
+            RestaurantSimulation read = makeSimulation( _simulation->getCurrency() ); // 새로 지은 식당에 읽고 다 읽었을 때만 바꾼다
             io.value( read );
             if ( io.isOk() == false )
                 return;
             _simulation = std::move( read );
         }
         io.end();
-        io.check( io.isWriting() || ( _day <= _dayCount && ( _phase == RestaurantPhase::Open ) == _simulation->isOpen() ) );
+        io.validate( io.isWriting() || ( _day <= _dayCount && ( _phase == RestaurantPhase::Open ) == _simulation->isOpen() ) );
     }
 } // namespace sw

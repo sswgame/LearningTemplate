@@ -32,10 +32,7 @@ namespace sw
 
     /** @brief 에디터 모듈 라이브러리의 ABI · API 표 심볼 이름입니다. 인스턴스 경로(`EditorHostModule`)와 헤드리스 작업(`Dev/Tools/Host/EditorModuleHeadlessSession`)이 같이 씁니다. */
     inline constexpr ModuleAPISymbols kEditorModuleSymbols{ config::kTargetEditorModule, "exportEditorAPI", "Editor" };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @struct ModuleInstanceUtil
      * @brief 모듈 라이브러리 → API 표 → 인스턴스의 공통 절차입니다. 내리는 순서(타입 등록 해제 뒤 서비스 떼기)가 에디터 · 게임에서 갈라지지 않게 한 곳에 둡니다.
@@ -49,14 +46,14 @@ namespace sw
         /**
          * @brief 모듈 라이브러리의 ABI 를 대조하고 API 표를 받습니다(에디터 · 게임 공통). 받지 못하면 @p outAPI 는 빈 표입니다.
          * @details 리로드 전 검사(`is*LibraryUsable`)와 바인딩(`bind*API`)이 같은 절차를 씁니다.
-         *          ABI 는 모든 동적 모듈과 같은 엔진 다이제스트로 대조한다(`engine::isModuleBuiltWithThisEngine`). `create` · `destroy` 가 있는지만 보면 막지 못한다 —
+         *          ABI 는 모든 동적 모듈과 같은 엔진 다이제스트로 대조한다(`engine::EngineABIUtil::isModuleBuiltWithThisEngine`). `create` · `destroy` 가 있는지만 보면 막지 못한다 —
          *          그 둘은 표 맨 앞이라 가운데에 칸을 끼워도 채워진다. 핫 리로드는 모듈만 다시 빌드해 이 어긋남이 생기는 바로 그 상황이다.
          */
         template <typename TAPI, typename TExportFn>
         [[nodiscard]] static bool exportAPIFromLibrary( DynamicLibraryView library, const ModuleAPISymbols& symbols, TAPI& outAPI )
         {
             outAPI = {};
-            if ( library.isValid() == false || engine::isModuleBuiltWithThisEngine( library, symbols._pModuleName ) == false )
+            if ( library.isValid() == false || engine::EngineABIUtil::isModuleBuiltWithThisEngine( library, symbols._pModuleName ) == false )
                 return false;
             const TExportFn pfnExport = reinterpret_cast<TExportFn>( library.findSymbol( symbols._pExportSymbol ) );
             if ( pfnExport == nullptr || pfnExport( &outAPI ) == false )

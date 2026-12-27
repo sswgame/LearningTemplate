@@ -1,0 +1,84 @@
+<Scene formatVersion="0" _base="guid:d23c8112e4cd8e4e73bdbb3575df4281" name="park_lab">
+	<!-- 시험용 배치(definitions/theme_park/lab.parklayout.xml)로 여는 공원 — ParkGameMode 의 배치 칸만 다르다. 컴포넌트는 통째로 바뀌므로 다른 칸은 park 와 같게 둔다. -->
+	<gameObjects>
+		<node id="18" name="ParkGameMode">
+			<GameObject _schemaVersion="0" _name="ParkGameMode" _bActive="true">
+				<_listComponent>
+					<SceneComponent _localID="12574257654564749349" _componentName="SceneComponent"
+					                _bActive="true"
+					                _localPosition="0,0,0"
+					                _localRotation="0,0,0"
+					                _localScale="1,1,1"
+					                _attachOwner="None"
+					                _attachOwnerID="0"
+					                _attachComponent="None" />
+					<!-- 월드 상태(GameStateComponent)를 두지 않는다 — 이 씬은 하위 레벨로 허브 · 스테이지 위에 얹히고 월드 상태는 씬에 하나라 바탕 씬의 것을 쓴다(공유 땅도 그 상태의 땅) -->
+						<ParkGameModeComponent _localID="7846510615290749096" _componentName="ParkGameModeComponent"
+					                       _bActive="true"
+					                       _parkDataPath="guid:edf477625ea916a60fcc891d2f6c940f"
+					                       _gate="4"
+					                       _autoBuildInterval="20"
+					                       _walkCellSize="1"
+					                       _walkClearance="1.2"
+					                       _bAutoPlay="false" _blockedSound="ParkBlocked" _builtSound="ParkBuilt">
+						<_listWalkBlocker>
+							<item>5</item>
+							<item>6</item>
+							<item>7</item>
+							<item>8</item>
+							<item>9</item>
+							<item>10</item>
+							<item>11</item>
+							<item>12</item>
+							<item>13</item>
+							<item>14</item>
+							<item>15</item>
+							<item>16</item>
+						</_listWalkBlocker>
+					</ParkGameModeComponent>
+					<ParkViewComponent _localID="6184027395518830417" _componentName="ParkViewComponent"
+					                   _bActive="true"
+					                   _guestPrefab="guid:54ee8ee63c5cd0d39a39de4c5065ef6a"
+					                   _markerPrefab="guid:db2c35a49a48ef6ff5f996ad3330e9f7"
+					                   _staffPrefab="guid:24d27f513bb94f799a9c9ce9f5d153f2"
+					                   _carFrontPrefab="guid:0387581112fae5da240a2bf963a5ba7a"
+					                   _carPrefab="guid:e10e1b7a524de7c36fb18505a605af5c"
+					                   _railPrefab="guid:94c7af9d2a79521e98ae320433386e47"
+					                   _supportPrefab="guid:bbf52b5ce424637af68dca4617e3c6d2"
+					                   _stationPrefab="guid:b38ec3a8bcbecad1365b6ca61355b745"
+					                   _rideEntrancePrefab="guid:ed185ea48083b52f8c2f0e832d4a5d4a"
+					                   _pathPrefab="guid:a2649ac7804e9be9cc5c11f539bd43b8"
+					                   _flatRidePrefab="guid:cc291151065e6b1172dc12accd7a43e5"
+					                   _happyColor="0.3,0.85,0.35,1"
+					                   _contentColor="0.95,0.85,0.25,1"
+					                   _unhappyColor="0.9,0.25,0.2,1"
+					                   _cameraRig="1"
+					                   _nextRideAction="Park.NextRide"
+					                   _toggleOpenAction="Park.ToggleOpen"
+					                   _priceDownAction="Park.PriceDown"
+					                   _priceUpAction="Park.PriceUp"
+					                   _feeDownAction="Park.FeeDown"
+					                   _feeUpAction="Park.FeeUp"
+					                   _buildAction="Park.Build"
+					                   _rideAction="Park.Ride"
+					                   _thoughtsAction="Park.Thoughts"
+					                   _statusAction="Park.Status"
+					                   _pickAction="Park.Pick"
+					                   _nextGuestAction="Park.NextGuest"
+					                   _hireHandymanAction="Park.HireHandyman"
+					                   _hireMechanicAction="Park.HireMechanic"
+					                   _hireEntertainerAction="Park.HireEntertainer"
+					                   _hireZookeeperAction="Park.HireZookeeper"
+					                   _buildExhibitAction="Park.BuildExhibit"
+					                   _improveExhibitAction="Park.ImproveExhibit"
+					                   _tiltShiftVolume="21"
+					                   _staffColor="0.25,0.45,0.95,1"
+					                   _litterColor="0.35,0.25,0.15,1"
+					                   _animalColor="1,1,1,1"
+					                   _selectSound="ParkSelect" />
+					<HUDControllerComponent _localID="6184027395518830418" _componentName="HUDControllerComponent" _bActive="true" _documentPath="guid:8d4e1b7a25c94f03a6b9e2c5071fd384" />
+				</_listComponent>
+			</GameObject>
+		</node>
+	</gameObjects>
+</Scene>

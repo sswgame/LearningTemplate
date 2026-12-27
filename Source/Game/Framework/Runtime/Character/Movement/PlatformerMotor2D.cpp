@@ -19,6 +19,7 @@ namespace sw
         struct PlatformerMotor2DInternal
         {
             static constexpr float32 kSkin           = 1.0e-3f;     ///< 벽에 붙일 때 남기는 틈
+            static constexpr float32 kGroundProbe    = 0.02f;       ///< 발밑에 바닥이 있는지 보는 깊이
             static constexpr float32 kSlopeSin       = 0.70710678f; ///< 45° 경사의 사인
             static constexpr float32 kSlopeStepSlack = 0.02f;       ///< 경사 끝에서 넘는 높이(몸 반폭)에 더하는 여유(칸 비율) — 빗변에 붙인 발 높이의 부동소수 오차
             static constexpr float32 kSlopeSnapTile  = 0.5f;        ///< 경사 빗변에 붙이는 범위(칸 비율) — 한 걸음(칸의 0.45 이하)보다 넓다
@@ -30,12 +31,11 @@ namespace sw
                 const float32 clampedX = MathUtil::clamp( localX, 0.0f, 1.0f );
                 return tile == PlatformTile::SlopeUp ? clampedX : 1.0f - clampedX;
             }
+
+            static bool isFloor( PlatformTile tile ) { return tile == PlatformTile::Solid || tile == PlatformTile::OneWay; }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     // ------------------------------------------------------------------------------
     // PlatformTileMap
     // ------------------------------------------------------------------------------
@@ -145,6 +145,54 @@ namespace sw
         return y < 0 ? PlatformTile::Empty : PlatformTile::Solid; // 아래는 구덩이, 옆과 위는 벽
     }
 
+    optional<PlatformTileHit> PlatformTileMap::findSolidOnSegment( const float2& from, const float2& to ) const
+    {
+        int32       tileX = computeTileX( from._x );
+        int32       tileY = computeTileY( from._y );
+        const int32 lastX = computeTileX( to._x );
+        const int32 lastY = computeTileY( to._y );
+        if ( getTile( tileX, tileY ) == PlatformTile::Solid )
+            return PlatformTileHit{ from, float2{} };
+        const float2 segment = to - from;
+        const int32  stepX   = tileX < lastX ? 1 : -1;
+        const int32  stepY   = tileY < lastY ? 1 : -1;
+        while ( tileX != lastX || tileY != lastY )
+        {
+            const bool bLeavesTheMap = tileY < 0 && lastY < 0;
+            if ( bLeavesTheMap )
+                return nullopt; // 아래쪽 밖은 끝까지 빈 칸이다
+            // 축마다 다음 칸 경계에 닿는 비율이다. 끝 칸에 이른 축은 더 넘을 경계가 없다.
+            constexpr float32 kArrived  = 2.0f;
+            const float32     ratioX    = tileX == lastX ? kArrived : ( getTileLeft( stepX > 0 ? tileX + 1 : tileX ) - from._x ) / segment._x;
+            const float32     ratioY    = tileY == lastY ? kArrived : ( getTileBottom( stepY > 0 ? tileY + 1 : tileY ) - from._y ) / segment._y;
+            const bool        bCrossesX = tileY == lastY || ( tileX != lastX && ratioX <= ratioY );
+            if ( bCrossesX )
+                tileX += stepX;
+            else
+                tileY += stepY;
+            if ( getTile( tileX, tileY ) != PlatformTile::Solid )
+                continue;
+            PlatformTileHit hit;
+            hit._position = from + segment * MathUtil::saturate( bCrossesX ? ratioX : ratioY );
+            hit._normal   = bCrossesX ? float2{ static_cast<float32>( -stepX ), 0.0f } : float2{ 0.0f, static_cast<float32>( -stepY ) };
+            return hit;
+        }
+        return nullopt;
+    }
+
+    float32 PlatformTileMap::computeWalkX( const float2& position, float32 delta, float32 halfWidth ) const
+    {
+        // shortcut: 칸 하나만 앞을 본다. 한 걸음에 한 칸 넘게 가거나 경사 · 계단을 오르는 적이 필요하면 `PlatformerMotor2D` 를 준다.
+        const float32      nextX    = position._x + delta;
+        const int32        frontX   = computeTileX( nextX + ( delta > 0.0f ? halfWidth : -halfWidth ) );
+        const int32        tileY    = computeTileY( position._y );
+        const PlatformTile front    = getTile( frontX, tileY );
+        const bool         bBlocked = front == PlatformTile::Solid || front == PlatformTile::Hazard;
+        const bool         bOnFloor = PlatformerMotor2DInternal::isFloor( getTile( computeTileX( position._x ), tileY - 1 ) );
+        const bool         bLedge   = bOnFloor && PlatformerMotor2DInternal::isFloor( getTile( frontX, tileY - 1 ) ) == false;
+        return bBlocked || bLedge ? position._x : nextX;
+    }
+
     int32 PlatformTileMap::computeTileX( float32 worldX ) const
     {
         return GridTopology::floorToCoordinate( ( worldX - _origin._x ) / _tileSize );
@@ -240,7 +288,7 @@ namespace sw
         return false;
     }
 
-    bool PlatformerMotor2D::findSlopeSurface( const PlatformTileMap& map, float32 snapUp, float32 snapDown, float32& outSurfaceY, int32& outRise ) const
+    bool PlatformerMotor2D::tryGetSlopeSurface( const PlatformTileMap& map, float32 snapUp, float32 snapDown, float32& outSurfaceY, int32& outRise ) const
     {
         // 상자 몸은 모서리로 빗변에 닿는다 — 왼쪽 끝 · 가운데 · 오른쪽 끝에서 빗변을 찾아 가장 높은 것에 붙인다. 가운데 한 점만 보면 경사 꼭대기에서 앞 모서리가
         // 끝 바닥 칸에 걸리고, 경사 바닥 · 칸 경계에서 몸이 빗변 위에 떠 공중 판정이 났다.
@@ -300,7 +348,7 @@ namespace sw
             // 경사 위에서만 — 평지에서 같은 들어 올림을 허락하면 벽을 오른다.
             float32 slopeSurfaceY = 0.0f;
             int32   slopeRise     = 0;
-            if ( bVertical == false && findSlopeSurface( map, PlatformerMotor2DInternal::kSlopeSnapTile * map.getTileSize(), PlatformerMotor2DInternal::kSkin, slopeSurfaceY, slopeRise ) )
+            if ( bVertical == false && tryGetSlopeSurface( map, PlatformerMotor2DInternal::kSlopeSnapTile * map.getTileSize(), PlatformerMotor2DInternal::kSkin, slopeSurfaceY, slopeRise ) )
             {
                 const float32 leadX     = step > 0.0f ? next._x + _settings._halfExtents._x - PlatformerMotor2DInternal::kSkin : next._x - _settings._halfExtents._x + PlatformerMotor2DInternal::kSkin;
                 const float32 bottom    = next._y - _settings._halfExtents._y;
@@ -369,7 +417,8 @@ namespace sw
         const bool bCanDash = _dashCooldown.isActive() == false && _dash.isActive() == false && ( bWasGrounded || _airDashesLeft > 0 );
         if ( input._bDashPressed == SW_FALSE || bCanDash == false )
             return;
-        float2 direction{ moveX, moveY };
+        // 땅에서 아래 성분은 버린다 — 바닥에 막힌 채 대시 시간과 재사용 대기만 쓰게 된다.
+        float2 direction{ moveX, bWasGrounded && moveY < 0.0f ? 0.0f : moveY };
         if ( direction.getLengthSquared() < 0.01f )
             direction = float2{ static_cast<float32>( _facing ), 0.0f };
         direction = direction * ( 1.0f / direction.getLength() );
@@ -485,7 +534,7 @@ namespace sw
         // 지난 틱 경사 위에 서 있었는가 — 경사 관성과, 경사 끝에서 평지로 내려설 때의 발 붙이기가 본다.
         float32    startSurfaceY = 0.0f;
         int32      startRise     = 0;
-        const bool bWasOnSlope   = bWasGrounded && findSlopeSurface( map, PlatformerMotor2DInternal::kSkin, PlatformerMotor2DInternal::kSkin, startSurfaceY, startRise );
+        const bool bWasOnSlope   = bWasGrounded && tryGetSlopeSurface( map, PlatformerMotor2DInternal::kSkin, PlatformerMotor2DInternal::kSkin, startSurfaceY, startRise );
 
         // 사다리는 위아래를 누르면 잡고, 점프로 놓는다.
         const bool bOnLadder = isTouching( map, PlatformTile::Ladder );
@@ -494,8 +543,10 @@ namespace sw
         else if ( MathUtil::abs( moveY ) > 0.5f && _dash.isActive() == false )
             _bClimbing = SW_TRUE;
 
-        // 아래와 점프를 함께 누르면 발판 아래로 내려간다.
-        const bool bDropThrough = bWasGrounded && moveY < -0.5f && input._bJumpPressed;
+        // 한 방향 발판만 딛고 서서 아래와 점프를 함께 누르면 발판 아래로 내려간다(벽 바닥에서는 평범한 점프다).
+        const float2 below{ _position._x, _position._y - PlatformerMotor2DInternal::kGroundProbe };
+        const bool   bOnOneWayOnly = isBlocked( map, below, true, _position._y - _settings._halfExtents._y ) && isBlocked( map, below, false, 0.0f ) == false;
+        const bool   bDropThrough  = bWasGrounded && moveY < -0.5f && input._bJumpPressed && bOnOneWayOnly;
         if ( bDropThrough )
         {
             _dropThrough.start( _settings._dropThroughTime );
@@ -520,7 +571,7 @@ namespace sw
             float32    slopeSurfaceY = 0.0f;
             int32      slopeRise     = 0;
             const bool bSlopeNoRise  = bWasOnSlope && _velocity._y <= 0.0f;
-            if ( bSlopeNoRise && findSlopeSurface( map, PlatformerMotor2DInternal::kSkin, PlatformerMotor2DInternal::kSkin, slopeSurfaceY, slopeRise ) )
+            if ( bSlopeNoRise && tryGetSlopeSurface( map, PlatformerMotor2DInternal::kSkin, PlatformerMotor2DInternal::kSkin, slopeSurfaceY, slopeRise ) )
                 _velocity._x += _settings._slopeInertia.computeAlongAcceleration( _velocity._x, static_cast<float32>( slopeRise ) * PlatformerMotor2DInternal::kSlopeSin, 0.0f, deltaTime ) * deltaTime;
         }
 
@@ -534,7 +585,7 @@ namespace sw
             float32       slopeSurfaceY = 0.0f;
             int32         slopeRise     = 0;
             // 빗변 자리가 막혔으면(몸 한쪽이 아직 경사 끝 바닥 칸 위다) 붙이지 않는다 — 내리면 몸이 바닥 칸에 파묻혀 다음 걸음의 벽 밀어내기가 되돌린다.
-            const bool bOnSlope = findSlopeSurface( map, snapRange, bWasGrounded ? snapRange : 0.0f, slopeSurfaceY, slopeRise ) &&
+            const bool bOnSlope = tryGetSlopeSurface( map, snapRange, bWasGrounded ? snapRange : 0.0f, slopeSurfaceY, slopeRise ) &&
                                   isBlocked( map, float2{ _position._x, slopeSurfaceY + _settings._halfExtents._y + PlatformerMotor2DInternal::kSkin }, false, 0.0f ) == false;
             if ( bOnSlope )
             {
@@ -556,7 +607,7 @@ namespace sw
         }
         // 위로 움직이지 않는 틱에는 발밑을 한 번 더 보고 서 있는지 정한다.
         const bool bSnapToGround = _bGrounded == SW_FALSE && _velocity._y <= 0.0f && _bClimbing == SW_FALSE &&
-                                   isBlocked( map, float2{ _position._x, _position._y - 0.02f }, true, _position._y - _settings._halfExtents._y );
+                                   isBlocked( map, float2{ _position._x, _position._y - PlatformerMotor2DInternal::kGroundProbe }, true, _position._y - _settings._halfExtents._y );
         if ( bSnapToGround )
             _bGrounded = SW_TRUE;
         if ( _bGrounded && bWasGrounded == false )

@@ -105,7 +105,45 @@ SW_TEST_CASE( HTTPClientTest, WaitForProgressWakesOnResponseAndDeadline )
     server.shutdown();
 }
 
-/** @brief [HTTPClientTest] 이름 해석을 기다리는 요청도 동시 상한에 든다. 상한 1 에서 이름 호스트 요청 둘을 맡기면 둘째는 바로 전송 실패다 */
+/** @brief [HTTPClientTest] 전송의 보낼 줄 상한(4 MiB)보다 큰 본문도 줄이 비는 만큼 나눠 실어 끝까지 간다. 크래시 덤프 묶음이 수십 MB 다 */
+SW_TEST_CASE( HTTPClientTest, BodyOverTheSendQueueLimitIsSentInSlices )
+{
+    LoopbackStreamNetwork network{ 7u };
+    ManualClock           clock{ MonotonicMilliseconds{ 0 } };
+    HTTPServer            server{ clock };
+    HTTPClient            client{ clock };
+    StreamTransportDesc   transportSettings;
+    transportSettings._ioThreadCount = 0;
+    const int32    bodyBytes         = transportSettings._maxQueuedSendBytes * 2 + 1;
+    HTTPServerDesc serverSettings;
+    serverSettings._maxRequestBodyBytes = bodyBytes;
+    serverSettings._requestTimeout      = Duration::fromSeconds( 60 );
+    SW_REQUIRE_TRUE( server.initialize( network.createTransport(), transportSettings, serverSettings, SW_DELEGATE_FUNCTION( HTTPRequestFunction, &answerOk ) ) );
+    SW_REQUIRE_TRUE( client.initialize( network.createTransport(), transportSettings, HTTPClientDesc{}, HTTP2ConnectionDesc::makeGameClient() ) );
+
+    HTTPClientRequest                       request;
+    StringBuilder<constant::buffer::kMax64> url;
+    url.appendFormat( "http://127.0.0.1:%#/crash", static_cast<int32>( server.getListenPort() ) );
+    request._method = HTTPMethod::Post;
+    request._url    = SecureURL::parseFromConfig( url.view() ).value();
+    (void)request._bodyBytes.resetForWrite( static_cast<size_t>( bodyBytes ) );
+    (void)client.submitRequest( request );
+
+    vector<HTTPClientResponse> listResponse;
+    for ( int32 turn = 0; turn < 1000 && listResponse.empty(); ++turn ) // 시계는 서 있다 — 이어 싣지 못하면 응답 없이 끝난다
+    {
+        client.update();
+        server.update();
+        (void)client.pollResponses( listResponse );
+    }
+    SW_REQUIRE_EQUAL( size_t{ 1 }, listResponse.size() );
+    SW_EXPECT_TRUE( listResponse[0].isSuccess() );
+
+    client.shutdown();
+    server.shutdown();
+}
+
+/** @brief [HTTPClientTest] 이름 해석을 기다리는 요청도 동시 상한에 든다.상한 1 에서 이름 호스트 요청 둘을 맡기면 둘째는 바로 전송 실패다 */
 SW_TEST_CASE( HTTPClientTest, ConcurrencyLimitCountsResolvingRequests )
 {
     LoopbackStreamNetwork network{ 7u };
@@ -178,9 +216,9 @@ SW_TEST_CASE( HTTPClientTest, StalledHandshakeIsDroppedAfterItsRequestsTimeOut )
     server.start( network );
     // 실제 클라이언트 컨텍스트다. 서버가 답하지 않아 핸드셰이크가 ClientHello 에서 멈춘다.
     TLSContextDesc tlsSettings;
-    SecretBuffer   privateKeyPem;
+    SecretBuffer   privateKeyPEM;
     tlsSettings._role = NetPeerRole::Client;
-    SW_REQUIRE_TRUE( pSecurity->tryMakeSelfSignedCertificate( "localhost", 1, tlsSettings._trustPem, privateKeyPem ) );
+    SW_REQUIRE_TRUE( pSecurity->tryMakeSelfSignedCertificate( "localhost", 1, tlsSettings._trustPEM, privateKeyPEM ) );
     expected<unique_ptr<ITLSContext>> tlsContext = pSecurity->createTLSContext( tlsSettings );
     SW_REQUIRE_TRUE( tlsContext.has_value() );
     HTTPClient          client{ clock };

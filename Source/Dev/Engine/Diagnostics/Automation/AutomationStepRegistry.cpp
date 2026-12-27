@@ -14,11 +14,8 @@ namespace sw
 {
     SW_DEFINE_REGISTRATION_LIST( AutomationStepRegistration::getEntries, const AutomationStepRegistration, "AutomationStepRegistry", RegistrationOrder::Insertion )
     SW_DEFINE_REGISTRATION_LIST( AutomationBlocker::getEntries, const AutomationBlocker, "AutomationBlocker", RegistrationOrder::Insertion )
-    SW_DEFINE_REGISTRATION_LIST( AutomationStageResetRegistration::getEntries, const AutomationStageResetRegistration, "AutomationStageResetRegistry", RegistrationOrder::Insertion )
-} // namespace sw
+    SW_DEFINE_REGISTRATION_LIST( AutomationScenarioResetRegistration::getEntries, const AutomationScenarioResetRegistration, "AutomationScenarioResetRegistry", RegistrationOrder::Insertion )
 
-namespace sw
-{
     AutomationWaitingCondition AutomationBlocker::findWaiting( AutomationBlockScope scope )
     {
         // `Finish` · `RenderStable` 은 넓은 범위에 들지 않는다(enum 순서가 그 아래다) — 같은 범위만 본다.
@@ -79,13 +76,13 @@ namespace sw
         return pEngineRenderer != nullptr ? pEngineRenderer->countPendingCaptureJobs( pManager ) : 0u;
     }
 
-    uint32 AutomationStageResetRegistry::resetAll()
+    uint32 AutomationScenarioResetRegistry::resetAll()
     {
-        const RegistrationList<const AutomationStageResetRegistration>& registrations = AutomationStageResetRegistration::getEntries();
+        const RegistrationList<const AutomationScenarioResetRegistration>& registrations = AutomationScenarioResetRegistration::getEntries();
         for ( uint32 index = 0; index < registrations.getCount(); ++index )
         {
-            const AutomationStageResetRegistration* pRegistration = registrations.getAt( index );
-            SW_LOG_INFO_ID( "AutomationStageReset.StageReset", "[Scenario] stage reset: %#", pRegistration->_pName );
+            const AutomationScenarioResetRegistration* pRegistration = registrations.getAt( index );
+            SW_LOG_INFO_ID( "AutomationScenarioReset.StageReset", "[Scenario] stage reset: %#", pRegistration->_pName );
             pRegistration->_pFunction();
         }
         return registrations.getCount();

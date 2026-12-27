@@ -1,6 +1,6 @@
 /**
  * @file ShortcutsPanel.h
- * @brief 단축키 편집기(Keyboard Shortcuts)입니다. 에디터 입력 맵(`EditorInputActionSubsystem`)의 액션마다 조합을 받아 바꾸고, 기본과 다른 것만 `LocalState/Editor/editorbindings.xml` 에 저장합니다.
+ * @brief 단축키 편집기(Keyboard Shortcuts)입니다. 에디터 입력 맵(`EditorInputActionSubsystem`)의 액션마다 조합을 받아 바꾸고, 기본과 다른 것만 `State/Editor/editorbindings.xml` 에 저장합니다.
  */
 #pragma once
 #include "Core/Base/TypeAliases.h"
@@ -29,7 +29,7 @@ namespace sw::editor
     class ShortcutsPanel final : public EditorPanel
     {
     public:
-        /** @brief 패널 id 입니다. 등록(`SW_EDITOR_PANEL`)과 조회(`EditorPanelRegistrySubsystem::findPanel<…>` · `setPanelOpen<…>`)가 모두 이 상수에서 온다. */
+        /** @brief 패널 id 입니다. 등록(`SW_EDITOR_PANEL`)과 조회(`EditorPanelCollectionSubsystem::findPanel<…>` · `setPanelOpen<…>`)가 모두 이 상수에서 온다. */
         static constexpr const utf8* kPanelID = "shortcuts";
 
         ShortcutsPanel();

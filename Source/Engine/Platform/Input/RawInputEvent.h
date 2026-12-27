@@ -20,15 +20,16 @@
 
 namespace sw
 {
-    namespace ModifierKey
+    /** @brief 수정 키 비트입니다. */
+    struct ModifierKey
     {
-        inline constexpr uint8 None  = 0;
-        inline constexpr uint8 Ctrl  = BitUtil::bit( 0 );
-        inline constexpr uint8 Shift = BitUtil::bit( 1 );
-        inline constexpr uint8 Alt   = BitUtil::bit( 2 );
-        inline constexpr uint8 Super = BitUtil::bit( 3 );
+        static constexpr uint8 None  = 0;
+        static constexpr uint8 Ctrl  = BitUtil::bit( 0 );
+        static constexpr uint8 Shift = BitUtil::bit( 1 );
+        static constexpr uint8 Alt   = BitUtil::bit( 2 );
+        static constexpr uint8 Super = BitUtil::bit( 3 );
         /** @brief 아는 수정 키 비트 전부입니다. 이보다 큰 마스크는 모르는 비트를 가진 것입니다(파일에서 읽은 마스크의 범위 검사). */
-        inline constexpr uint8 All = Ctrl | Shift | Alt | Super;
+        static constexpr uint8 All = Ctrl | Shift | Alt | Super;
 
         /** @brief 수정 키 하나의 비트 · 좌우 키 · 데이터 이름(`<bind modifier="Ctrl+Shift">`) · 화면 표기입니다. 판정 · 리매핑 파일 · 글리프가 이 표 하나를 본다. */
         struct Info
@@ -39,7 +40,7 @@ namespace sw
             const utf8* _pName;
             const utf8* _pGlyph;
         };
-        inline constexpr Info kArrInfo[] = {
+        static constexpr Info kArrInfo[] = {
             { Ctrl, Key::LeftControl, Key::RightControl,  "Ctrl",  "Ctrl"},
             {Shift,   Key::LeftShift,   Key::RightShift, "Shift", "Shift"},
             {  Alt,     Key::LeftAlt,     Key::RightAlt,   "Alt",   "Alt"},
@@ -47,7 +48,7 @@ namespace sw
         };
 
         /** @brief @p key 가 수정 키(좌우 어느 쪽이든)면 그 비트, 아니면 `None` 입니다. */
-        inline constexpr uint8 findBit( Key key )
+        static constexpr uint8 findBit( Key key )
         {
             for ( const Info& info : kArrInfo )
             {
@@ -56,36 +57,47 @@ namespace sw
             }
             return None;
         }
-    } // namespace ModifierKey
+    };
 
-    /** @brief 원시 입력 이벤트 종류입니다. */
+    // 원시 입력 이벤트 종류의 목록이다. 칸은 이름과, 그 종류가 페이로드에 싣는 실수 · 글 칸(`IntegerOnly` 는 정수 칸뿐)이다.
+    // 열거자(`RawInputEventKind`)와 바깥 파일에서 읽은 이벤트의 검사(`ReplayRawInputTrack.cpp` 의 `isPlayable<둘째 칸>`)가 여기서 나온다 —
+    // 종류를 더하면 여기 한 줄이고, 그 종류를 장치에 적용하는 일은 `InputSubsystem::dispatchRawEvent` 의 갈래에 적는다.
+    // 번호가 리플레이 파일에 저장되므로 뒤에만 더한다.
+    // clang-format off
+#define SW_RAW_INPUT_EVENT_KIND_LIST( X )                                                                                         \
+    X( None,                     IntegerOnly )                                                                                   \
+    X( KeyDown,                  IntegerOnly )                                                                                   \
+    X( KeyUp,                    IntegerOnly )                                                                                   \
+    X( MouseMove,                IntegerOnly )                                                                                   \
+    X( MouseButtonDown,          IntegerOnly )                                                                                   \
+    X( MouseButtonUp,            IntegerOnly )                                                                                   \
+    X( MouseDoubleClick,         IntegerOnly )                                                                                   \
+    X( MouseWheel,               Wheel )                                                                                         \
+    X( MouseWheelHorizontal,     Wheel )                                                                                         \
+    X( GamepadAxis,              Axis )                                                                                          \
+    X( GamepadButtonDown,        IntegerOnly )                                                                                   \
+    X( GamepadButtonUp,          IntegerOnly )                                                                                   \
+    X( GamepadConnectionChanged, IntegerOnly )                                                                                   \
+    X( TextInput,                Text )                                                                                          \
+    X( TextComposition,          Text )                                                                                          \
+    X( FocusGained,              IntegerOnly )                                                                                   \
+    X( FocusLost,                IntegerOnly )                                                                                   \
+    X( PointerEntered,           IntegerOnly )  /* 포인터가 창 안으로 들어왔습니다. */                                            \
+    X( PointerLeft,              IntegerOnly )  /* 포인터가 창 밖으로 나갔습니다. */                                              \
+    X( MouseRawDelta,            RawDelta )     /* 위치 없이 장치가 보고한 이동량(Win32 WM_INPUT)만 담습니다. 위치를 건드리지 않습니다. */ \
+    X( TouchDown,                IntegerOnly )  /* 손가락이 닿았습니다(`_touchData`). */                                          \
+    X( TouchMove,                IntegerOnly )  /* 닿은 손가락이 움직였습니다. */                                                 \
+    X( TouchUp,                  IntegerOnly )  /* 손가락이 떨어졌습니다. */
+    // clang-format on
+
+#define SW_RAW_INPUT_EVENT_KIND_ENUMERATOR( id, checkedPayload ) id,
+    /** @brief 원시 입력 이벤트 종류입니다(`SW_RAW_INPUT_EVENT_KIND_LIST`). */
     ENUM()
     enum class RawInputEventKind : uint8
     {
-        None = 0,
-        KeyDown,
-        KeyUp,
-        MouseMove,
-        MouseButtonDown,
-        MouseButtonUp,
-        MouseDoubleClick,
-        MouseWheel,
-        MouseWheelHorizontal,
-        GamepadAxis,
-        GamepadButtonDown,
-        GamepadButtonUp,
-        GamepadConnectionChanged,
-        TextInput,
-        TextComposition,
-        FocusGained,
-        FocusLost,
-        PointerEntered, ///< 포인터가 창 안으로 들어왔습니다. 값은 뒤에 덧붙입니다(리플레이 파일에 번호가 저장됩니다).
-        PointerLeft,    ///< 포인터가 창 밖으로 나갔습니다.
-        MouseRawDelta,  ///< 위치 없이 장치가 보고한 이동량(Win32 WM_INPUT)만 담습니다. 위치를 건드리지 않습니다.
-        TouchDown,      ///< 손가락이 닿았습니다(`_touchData`). 값은 뒤에 덧붙입니다(리플레이 파일에 번호가 남는다).
-        TouchMove,      ///< 닿은 손가락이 움직였습니다.
-        TouchUp,        ///< 손가락이 떨어졌습니다.
+        SW_RAW_INPUT_EVENT_KIND_LIST( SW_RAW_INPUT_EVENT_KIND_ENUMERATOR )
     };
+#undef SW_RAW_INPUT_EVENT_KIND_ENUMERATOR
 
     /**
      * @struct RawInputEvent
@@ -96,7 +108,7 @@ namespace sw
         RawInputEventKind      _type;
         InputDeviceKind        _deviceKind;
         uint8                  _deviceIndex;
-        [[maybe_unused]] uint8 _reservedLayout;     /**< 빈 칸. 원시 입력 리플레이 덩이가 이 배치를 바이트로 쓰므로(`ReplayRawInputTrack`) 칸을 빼면 `ReplayFile` 판을 올려야 한다(그 파일의 static_assert 가 크기 · 칸 자리를 묶는다). */
+        [[maybe_unused]] uint8 _reservedLayout;     /**< 빈 칸. 원시 입력 리플레이 덩이가 이 배치를 바이트로 쓰므로(`ReplayRawInputTrack`) 칸을 빼면 그 파일의 static_assert(크기 · 칸 자리)를 함께 고친다. */
         uint8                  _bRepeat        : 1; /**< 이미 눌린 키의 누름(자동 반복)입니다. 플랫폼이 아니라 `InputSubsystem::beginFrame` 이 키 상태로 채운다. */
         uint8                  _bSynthetic     : 1; /**< 가상 입력 원천(`IVirtualInputSource`)이 낸 이벤트입니다. `InputSubsystem::beginFrame` 이 켭니다. */
         [[maybe_unused]] uint8 _reservedFlag   : 1; /**< 빈 비트(옛 에디터 출처 표지 자리). 출처는 큐 칸이 든다(`InputSubsystem::postEditorRawEvent`). 리플레이 덩이가 배치를 바이트로 쓰므로 비트를 빼지 않는다. */
@@ -163,7 +175,72 @@ namespace sw
             , _timeMicroseconds{ 0 }
             , _payload{} {}
 
-        /** @brief 손가락 이벤트입니다. @p type 은 `TouchDown` · `TouchMove` · `TouchUp` 입니다. */
+        /** @brief @p other 가 같은 장치의 같은 키 · 버튼 · 축 · 손가락에 대한 이벤트인지입니다(누름 · 뗌 · 값 · 위치는 견주지 않는다). 그 밖의 종류는 false 입니다. */
+        bool isSameControl( const RawInputEvent& other ) const
+        {
+            const bool bSameDevice = _deviceKind == other._deviceKind && _deviceIndex == other._deviceIndex;
+            if ( getPressKind( _type ) != getPressKind( other._type ) || bSameDevice == false )
+                return false;
+            switch ( _type )
+            {
+                case RawInputEventKind::KeyDown:
+                case RawInputEventKind::KeyUp:
+                    return _payload._keyData._key == other._payload._keyData._key;
+                case RawInputEventKind::MouseButtonDown:
+                case RawInputEventKind::MouseButtonUp:
+                    return _payload._mouseData._button == other._payload._mouseData._button;
+                case RawInputEventKind::GamepadButtonDown:
+                case RawInputEventKind::GamepadButtonUp:
+                    return _payload._gamepadData._button == other._payload._gamepadData._button;
+                case RawInputEventKind::GamepadAxis:
+                    return _payload._gamepadData._axisIndex == other._payload._gamepadData._axisIndex;
+                case RawInputEventKind::TouchDown:
+                case RawInputEventKind::TouchMove:
+                case RawInputEventKind::TouchUp:
+                    return _payload._touchData._pointerIndex == other._payload._touchData._pointerIndex;
+                default:
+                    return false;
+            }
+        }
+
+        /** @brief 이 이벤트 뒤에 그 컨트롤이 쥔 채로 남으면 true 입니다(누름 · 닿아 있는 손가락 · 0 이 아닌 축). 뗌 · 축 0 · 순간 이벤트(이동 · 휠 · 글)는 false 입니다. */
+        bool isControlHeldAfter() const
+        {
+            switch ( _type )
+            {
+                case RawInputEventKind::KeyDown:
+                case RawInputEventKind::MouseButtonDown:
+                case RawInputEventKind::GamepadButtonDown:
+                case RawInputEventKind::TouchDown:
+                case RawInputEventKind::TouchMove:
+                    return true;
+                case RawInputEventKind::GamepadAxis:
+                    return _payload._gamepadData._axisValue != 0.0f;
+                default:
+                    return false;
+            }
+        }
+
+        /** @brief 뗌 · 손가락 이동을 그 누름 종류로 접습니다(`KeyUp` → `KeyDown`). 나머지는 그대로입니다. */
+        static RawInputEventKind getPressKind( RawInputEventKind type )
+        {
+            switch ( type )
+            {
+                case RawInputEventKind::KeyUp:
+                    return RawInputEventKind::KeyDown;
+                case RawInputEventKind::MouseButtonUp:
+                    return RawInputEventKind::MouseButtonDown;
+                case RawInputEventKind::GamepadButtonUp:
+                    return RawInputEventKind::GamepadButtonDown;
+                case RawInputEventKind::TouchMove:
+                case RawInputEventKind::TouchUp:
+                    return RawInputEventKind::TouchDown;
+                default:
+                    return type;
+            }
+        }
+
+        /** @brief 손가락 이벤트입니다. @p type 은`TouchDown` · `TouchMove` · `TouchUp` 입니다. */
         static RawInputEvent makeTouch( RawInputEventKind type, uint16 pointerIndex, int32 x, int32 y )
         {
             RawInputEvent event{};
@@ -346,12 +423,9 @@ namespace sw
             return event;
         }
     };
-} // namespace sw
 
-// 고르기 한 번이 앞 선택과 어떻게 합쳐지는지(선택 모드)와 수정 키 → 모드 변환입니다.
-// 에디터(씬 뷰 · 계층 · 미리보기 창 · 시퀀서 키 · Output Log 행)와 게임 키트(RTS 유닛 고르기)가 이 열거 하나로 고른다(언리얼 뷰포트 · 아웃라이너의 선택 연산, 유니티 `Selection` + `EventModifiers`).
-namespace sw
-{
+    // 고르기 한 번이 앞 선택과 어떻게 합쳐지는지(선택 모드)와 수정 키 → 모드 변환입니다.
+    // 에디터(씬 뷰 · 계층 · 미리보기 창 · 시퀀서 키 · Output Log 행)와 게임 키트(RTS 유닛 고르기)가 이 열거 하나로 고른다(언리얼 뷰포트 · 아웃라이너의 선택 연산, 유니티 `Selection` + `EventModifiers`).
     /** @brief 선택 모드입니다. 순서가 없는 선택(씬 오브젝트 · 애셋 집합 · 유닛)에는 범위가 없어 `Extend` · `ExtendAdd` 가 `Add` 와 같다. */
     ENUM()
     enum class SelectionMode : uint8
@@ -379,10 +453,7 @@ namespace sw
         /** @brief 범위 모드(`Extend` · `ExtendAdd`)이면 true 입니다. */
         [[nodiscard]] static constexpr bool isRange( SelectionMode mode ) { return mode == SelectionMode::Extend || mode == SelectionMode::ExtendAdd; }
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 가상 입력이 붙어 있는 동안 OS 입력을 어떻게 처리할지 정합니다. */
     ENUM()
     enum class VirtualInputMode : uint8

@@ -9,16 +9,24 @@
 
 #include "Game/Framework/Kits/Feature/Online/Economy/Runtime/CurrencyCatalog.h"
 #include "Game/Framework/Kits/Feature/Online/Economy/Server/EconomyDeliveryRecord.h"
-#include "Game/Framework/Runtime/Online/Ledger/Server/Ledger.h"
+#include "Game/Framework/Kits/Feature/Online/Economy/Server/EconomyStoreLogic.h"
+#include "Game/Framework/Runtime/Online/Ledger/Server/LedgerStore.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceCommitRunner.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceRecordCodec.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceRecordReader.h"
-#include "Game/Framework/Runtime/Online/Store/ServiceKeyUtil.h"
+#include "Game/Framework/Runtime/Online/Store/ServiceKey.h"
 
 namespace sw
 {
     namespace
     {
+        /** @brief 거래소 등록 `<판매처 키>/<등록 id>` 입니다. */
+        struct EconomyListingKeyLayout
+        {
+            static constexpr const utf8* kLayout = "%s/%s";
+        };
+        using EconomyListingKey = ServiceKey<EconomyListingKeyLayout>;
+
         struct EconomyMarketLogicInternal
         {
             static constexpr const utf8* kEscrowDomain     = "market";
@@ -32,34 +40,8 @@ namespace sw
                 return result;
             }
 
-            /** @brief 판매처 이름입니다. `.` 은 구분자라 받지 않는다(`a.b` + `c` 와 `a` + `b.c` 가 같은 범위가 된다). */
+            /** @brief 판매처 이름입니다. `-` 는 구분자라 받지 않는다(`a-b` + `c` 와 `a` + `b-c` 가 같은 범위가 된다). */
             [[nodiscard]] static bool isScopeName( string_view name ) { return StringUtil::isTokenText( name, kMaxScopeNameSize, "_" ); }
-
-            /** @brief 같은 분개 키가 이미 있으면 재시도다 — 같은 내용이면 Ok, 다른 내용에 쓴 키면 `kInvalidRequest` 다. */
-            [[nodiscard]] static optional<EconomyServiceResult> findReplay( IServiceStoreConnection& connection, string_view journalKey, string_view reason, string_view memo,
-                                                                            EconomyPurchaseReply& outReply )
-            {
-                LedgerJournalEntry       entry;
-                const ServiceStoreResult read = Ledger::findJournal( connection, journalKey, entry );
-                if ( read == ServiceStoreResult::NotFound )
-                    return nullopt;
-                if ( read != ServiceStoreResult::Ok )
-                    return EconomyServiceResult::fail( OnlineError::kUnavailable );
-                if ( entry._reason != reason || entry._memo != memo )
-                    return EconomyServiceResult::fail( OnlineError::kInvalidRequest );
-                outReply._bReplayed = SW_TRUE;
-                return EconomyServiceResult{ EconomyResult::Ok };
-            }
-
-            static string makeListingKey( string_view scopeKey, string_view listingID )
-            {
-                string key{ scopeKey };
-                key.push_back( '/' );
-                key.append( listingID );
-                return key;
-            }
-
-            static string getListingID( const string& listingKey ) { return listingKey.substr( listingKey.rfind( '/' ) + 1 ); }
 
             [[nodiscard]] static bool readSeller( IServiceStoreConnection& connection, uint64 accountID, EconomySellerRecord& outRecord, uint64& outVersion )
             {
@@ -79,63 +61,102 @@ namespace sw
                 return request;
             }
 
-            /** @brief 이동 @p request 와 레코드 쓰기 @p inoutTransaction 을 커밋합니다. 그사이 바뀌었으면 비어 있어 다시 읽는다. */
-            [[nodiscard]] static optional<EconomyServiceResult> commit( ServiceCommitAttempt& attempt, ServiceTransaction& inoutTransaction, const LedgerTransferRequest& request,
-                                                                        LedgerTransferResult& outLedger )
+            /** @brief 등록을 지우는 쓰기(등록 · 만료 색인 · 판 사람 목록)를 붙입니다. 팔림 · 거두기 · 만료가 같은 셋을 지운다. */
+            static void stageListingRemoval( const string& listingKey, const EconomyListingRecord& listing, uint64 listingVersion, EconomySellerRecord& inoutSeller, uint64 sellerVersion,
+                                             ServiceTransaction& inoutTransaction )
             {
-                const LedgerResult staged = Ledger::stageTransfer( attempt, request, inoutTransaction, outLedger );
-                if ( staged != LedgerResult::Ok )
-                    return Ledger::toRequestResult<EconomyResult>( staged );
-                if ( outLedger._bReplayed == SW_TRUE )
-                    return EconomyServiceResult{ EconomyResult::Ok }; // 같은 요청이 먼저 끝났다. 레코드를 다시 쓰지 않는다
-                const LedgerResult committed = Ledger::commitTransfer( attempt, inoutTransaction, request, outLedger );
-                if ( committed == LedgerResult::Conflict )
-                    return nullopt;
-                if ( committed != LedgerResult::Ok )
-                    return Ledger::toRequestResult<EconomyResult>( committed );
-                return EconomyServiceResult{ EconomyResult::Ok };
+                VectorUtil::removeIf( inoutSeller._listKey, [&listingKey]( const string& key )
+                { return key == listingKey; } );
+                inoutTransaction.erase( EconomyMarketLogic::getListingTable(), listingKey, listingVersion );
+                inoutTransaction.erase( EconomyMarketLogic::getExpiryTable(), ServiceTTLRule::makeTTLIndexKey( listing._expires, listingKey ) );
+                if ( sellerVersion != ServiceRecord::kAbsentVersion ) // 탈퇴 정리가 먼저 지운 판 사람 레코드를 다시 만들지 않는다
+                    inoutTransaction.put( EconomyMarketLogic::getSellerTable(), ServiceKeyUtil::makeHex64( listing._sellerID ), inoutSeller, sellerVersion );
             }
 
-            static void collectBalances( const LedgerTransferResult& ledger, uint64 accountID, vector<LedgerBalance>& outListBalance )
+            /**
+             * @brief 끝난 등록 하나를 판 사람에게 돌려줍니다. 이미 팔렸거나 거둔 등록이면 색인 줄만 지웁니다. 실패하면 색인이 남아 다음 정리가 다시 합니다.
+             * @details 분개 키에 만료 시각이 들어, 같은 id 로 다시 올린 등록은 앞 등록의 반환을 재생하지 않고 따로 돌려받는다.
+             */
+            [[nodiscard]] static bool returnExpired( IServiceStoreConnection& connection, const CurrencyCatalog& currencies, const string& indexKey, const string& listingKey, UnixMilliseconds now,
+                                                     EconomyMarketSweepStats& inoutStats )
             {
-                const LedgerHolder account = LedgerHolder::makeAccount( accountID );
-                for ( const LedgerTransferResult::HolderBalance& holderBalance : ledger._listHolderBalance )
+                const EconomyServiceResult result = ServiceCommitRunner::run<EconomyServiceResult>( connection, "Economy.ReturnListing", [&]( ServiceCommitAttempt& attempt ) -> optional<EconomyServiceResult>
                 {
-                    if ( holderBalance._holder == account )
-                        outListBalance.push_back( holderBalance._balance );
-                }
+                    EconomyListingRecord     listing;
+                    uint64                   listingVersion = ServiceRecord::kAbsentVersion;
+                    ServiceTransaction       transaction;
+                    const ServiceStoreResult read = EconomyMarketLogic::getListingTable().read( attempt, listingKey, listing, &listingVersion );
+                    if ( ServiceStoreResultInfo::isReadAnswered( read ) == false )
+                        return EconomyServiceResult::fail( OnlineError::kUnavailable );
+                    if ( read == ServiceStoreResult::NotFound || now < listing._expires )
+                    {
+                        transaction.erase( EconomyMarketLogic::getExpiryTable(), indexKey ); // 등록이 없거나, 같은 id 로 다시 올라 자기 색인 줄을 따로 가진다
+                        return attempt.commitAnswer( transaction, EconomyServiceResult{ EconomyResult::Ok } );
+                    }
+                    string_view           keyScope;
+                    string_view           listingID;
+                    LedgerTransferRequest request{ currencies.getLedgerPolicy() };
+                    const bool            bKeyOk = EconomyListingKey::tryParse( listingKey, keyScope, listingID ) &&
+                                                   LedgerJournalKey::tryMakeFromToken( "market.expire", ServiceTTLRule::makeTTLIndexKey( listing._expires, listingID ), request._journalKey );
+                    if ( bKeyOk == false )
+                        return EconomyServiceResult::fail( OnlineError::kInvalidRequest );
+                    EconomySellerRecord seller;
+                    uint64              sellerVersion = ServiceRecord::kAbsentVersion;
+                    if ( readSeller( attempt, listing._sellerID, seller, sellerVersion ) == false )
+                        return EconomyServiceResult::fail( OnlineError::kUnavailable );
+                    stageListingRemoval( listingKey, listing, listingVersion, seller, sellerVersion, transaction );
+                    request._reason         = "market.expire";
+                    request._memo           = string( listingID );
+                    request._time           = now;
+                    request._instigatorKind = LedgerInstigatorKind::System;
+                    request.addPosting( EconomyMarketLogic::makeEscrowHolder( listingID ), LedgerHolder::makeAccount( listing._sellerID ), listing._assetID, listing._amount );
+                    LedgerTransferResult ledger;
+                    bool                 bBurned = false;
+                    LedgerResult         moved   = LedgerStore::stageReturnOrBurn( attempt, "market.burn", request, transaction, ledger, bBurned );
+                    if ( moved == LedgerResult::Ok && ledger._bReplayed == SW_FALSE )
+                        moved = LedgerStore::commitTransfer( attempt, transaction, request, ledger );
+                    if ( moved == LedgerResult::Conflict || ledger._bReplayed == SW_TRUE )
+                        return nullopt; // 다른 서버가 먼저 돌려줬다. 이번에 돌려준 것으로 세지 않고 등록을 다시 읽는다 - 사라졌으면 색인만 지운다
+                    if ( moved != LedgerResult::Ok )
+                        return LedgerStore::toRequestResult<EconomyResult>( moved );
+                    if ( bBurned == false )
+                    {
+                        ledger.appendAccountChanges( inoutStats._listChange );
+                        ++inoutStats._returnedCount;
+                    }
+                    return EconomyServiceResult{ EconomyResult::Ok };
+                } );
+                return result == EconomyResult::Ok;
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
-    optional<string> EconomyMarketPolicy::makeScopeKey() const
+    optional<ServiceKeySegment> EconomyMarketSettings::makeScopeKey() const
     {
         const bool bPrices = _minPrice >= 1 && _maxPrice >= _minPrice;
         const bool bLimits = _maxListingCount >= 1 && _listingDuration > Duration::zero();
-        const bool bValues = bPrices && bLimits;
+        const bool bSweep  = _expirySweepInterval > Duration::zero() && _expirySweepMaxCount >= 1;
+        const bool bValues = bPrices && bLimits && bSweep;
         if ( isEnabled() == false || bValues == false )
             return nullopt;
         switch ( _scope )
         {
             case EconomyMarketScope::Global:
             {
-                return string{ "g" };
+                return ServiceKeySegment::tryMake( "g" );
             }
             case EconomyMarketScope::Server:
             {
                 if ( EconomyMarketLogicInternal::isScopeName( _worldName ) == false )
                     return nullopt;
-                return string{ "s." }.append( _worldName );
+                return ServiceKeySegment::tryMake( string{ "s-" }.append( _worldName ) );
             }
             case EconomyMarketScope::Channel:
             {
                 const bool bNames = EconomyMarketLogicInternal::isScopeName( _worldName ) && EconomyMarketLogicInternal::isScopeName( _channelName );
                 if ( bNames == false )
                     return nullopt;
-                return string{ "c." }.append( _worldName ).append( "." ).append( _channelName );
+                return ServiceKeySegment::tryMake( string{ "c-" }.append( _worldName ).append( "-" ).append( _channelName ) );
             }
         }
         return nullopt;
@@ -153,17 +174,23 @@ namespace sw
         return s_table;
     }
 
+    const ServiceIndexTable& EconomyMarketLogic::getExpiryTable()
+    {
+        static const ServiceIndexTable s_table{ "econ_listing_expiry" };
+        return s_table;
+    }
+
     LedgerHolder EconomyMarketLogic::makeEscrowHolder( string_view listingID )
     {
         return LedgerHolder::makeEscrow( EconomyMarketLogicInternal::kEscrowDomain, listingID );
     }
 
-    EconomyServiceResult EconomyMarketLogic::sell( IServiceStoreConnection& connection, const CurrencyCatalog& currencies, const EconomyMarketPolicy& policy,
+    EconomyServiceResult EconomyMarketLogic::sell( IServiceStoreConnection& connection, const CurrencyCatalog& currencies, const EconomyMarketSettings& policy,
                                                    const EconomyMarketInput& input, EconomyPurchaseReply& outReply )
     {
-        using Internal                  = EconomyMarketLogicInternal;
-        outReply                        = EconomyPurchaseReply{};
-        const optional<string> scopeKey = policy.makeScopeKey();
+        using Internal                             = EconomyMarketLogicInternal;
+        outReply                                   = EconomyPurchaseReply{};
+        const optional<ServiceKeySegment> scopeKey = policy.makeScopeKey();
         if ( scopeKey.has_value() == false )
             return Internal::finish( outReply, EconomyResult::MarketClosed );
         const bool bValidKey = input._accountID != 0 && LedgerJournalKey::isValid( input._journalKey ) && LedgerHolder::isValidEscrowToken( input._listingID );
@@ -172,7 +199,7 @@ namespace sw
         StringBuilder<constant::buffer::kMax256> memo;
         memo.appendFormat( "%#:%#:%#", input._assetID.getText(), input._amount, input._price );
         const string memoText = memo.toString();
-        if ( const optional<EconomyServiceResult> replayed = Internal::findReplay( connection, input._journalKey, "market.sell", memoText, outReply ) )
+        if ( const optional<EconomyServiceResult> replayed = EconomyStoreLogic::findReplay( connection, Internal::makeRequest( currencies, input, "market.sell", memoText ), input._accountID, outReply ) )
             return Internal::finish( outReply, *replayed );
         // 화폐끼리의 판매는 현금 거래 창구가 되고, 양도 불가 자산(유료 재화)은 계정 사이로 옮길 수 없다
         const bool bCurrency = input._assetID.getKind() == LedgerAssetKind::Currency;
@@ -184,9 +211,9 @@ namespace sw
         if ( currency.has_value() == false )
             return Internal::finish( outReply, EconomyResult::MarketClosed );
 
-        const string               listingKey = Internal::makeListingKey( *scopeKey, input._listingID );
+        const string               listingKey = EconomyListingKey{ *scopeKey, input._listingID }.str();
         const EconomyServiceResult result     = ServiceCommitRunner::run<EconomyServiceResult>( connection, "Economy.Sell", [&]( ServiceCommitAttempt& attempt ) -> optional<EconomyServiceResult>
-            {
+        {
             outReply._listBalance.clear();
             EconomySellerRecord seller;
             uint64              sellerVersion = ServiceRecord::kAbsentVersion;
@@ -206,35 +233,36 @@ namespace sw
             seller._listKey.push_back( listingKey );
             ServiceTransaction transaction;
             transaction.put( getListingTable(), listingKey, listing, ServiceRecord::kAbsentVersion );
+            transaction.put( getExpiryTable(), ServiceTTLRule::makeTTLIndexKey( listing._expires, listingKey ), ServiceRecord::kAbsentVersion );
             transaction.put( getSellerTable(), ServiceKeyUtil::makeHex64( input._accountID ), seller, sellerVersion );
             LedgerTransferResult                 ledger;
-            const optional<EconomyServiceResult> done = Internal::commit( attempt, transaction, request, ledger );
+            const optional<EconomyServiceResult> done = EconomyStoreLogic::stageAndCommit( attempt, transaction, request, ledger );
             if ( done.has_value() && *done == EconomyResult::Ok )
-                Internal::collectBalances( ledger, input._accountID, outReply._listBalance );
+                EconomyStoreLogic::collectAccountBalances( ledger, input._accountID, outReply._listBalance );
             return done;
         } );
         return Internal::finish( outReply, result );
     }
 
-    EconomyServiceResult EconomyMarketLogic::buy( IServiceStoreConnection& connection, const CurrencyCatalog& currencies, const EconomyMarketPolicy& policy,
+    EconomyServiceResult EconomyMarketLogic::buy( IServiceStoreConnection& connection, const CurrencyCatalog& currencies, const EconomyMarketSettings& policy,
                                                   const EconomyMarketInput& input, EconomyPurchaseReply& outReply, uint64& outSellerID, vector<LedgerBalance>& outListSellerChange )
     {
         using Internal = EconomyMarketLogicInternal;
         outReply       = EconomyPurchaseReply{};
         outSellerID    = 0;
         outListSellerChange.clear();
-        const optional<string> scopeKey = policy.makeScopeKey();
+        const optional<ServiceKeySegment> scopeKey = policy.makeScopeKey();
         if ( scopeKey.has_value() == false )
             return Internal::finish( outReply, EconomyResult::MarketClosed );
         const bool bValidKey = input._accountID != 0 && LedgerJournalKey::isValid( input._journalKey ) && LedgerHolder::isValidEscrowToken( input._listingID );
         if ( bValidKey == false )
             return Internal::finish( outReply, EconomyServiceResult::fail( OnlineError::kInvalidRequest ) );
-        if ( const optional<EconomyServiceResult> replayed = Internal::findReplay( connection, input._journalKey, "market.buy", input._listingID, outReply ) )
+        if ( const optional<EconomyServiceResult> replayed = EconomyStoreLogic::findReplay( connection, Internal::makeRequest( currencies, input, "market.buy", input._listingID ), input._accountID, outReply ) )
             return Internal::finish( outReply, *replayed );
 
-        const string               listingKey = Internal::makeListingKey( *scopeKey, input._listingID );
+        const string               listingKey = EconomyListingKey{ *scopeKey, input._listingID }.str();
         const EconomyServiceResult result     = ServiceCommitRunner::run<EconomyServiceResult>( connection, "Economy.Buy", [&]( ServiceCommitAttempt& attempt ) -> optional<EconomyServiceResult>
-            {
+        {
             outReply._listBalance.clear();
             outListSellerChange.clear();
             EconomyListingRecord     listing;
@@ -261,41 +289,38 @@ namespace sw
             if ( fee > 0 )
                 request.addPosting( buyer, LedgerHolder::makeSink(), listing._currencyID, fee );
             request.addPosting( makeEscrowHolder( input._listingID ), buyer, listing._assetID, listing._amount );
-            VectorUtil::removeIf( seller._listKey, [&listingKey]( const string& key )
-                { return key == listingKey; } );
             ServiceTransaction transaction;
-            transaction.erase( getListingTable(), listingKey, listingVersion );
-            transaction.put( getSellerTable(), ServiceKeyUtil::makeHex64( listing._sellerID ), seller, sellerVersion );
+            Internal::stageListingRemoval( listingKey, listing, listingVersion, seller, sellerVersion, transaction );
             LedgerTransferResult                 ledger;
-            const optional<EconomyServiceResult> done = Internal::commit( attempt, transaction, request, ledger );
+            const optional<EconomyServiceResult> done = EconomyStoreLogic::stageAndCommit( attempt, transaction, request, ledger );
             if ( done.has_value() && *done == EconomyResult::Ok )
             {
                 outSellerID = listing._sellerID;
-                Internal::collectBalances( ledger, input._accountID, outReply._listBalance );
-                Internal::collectBalances( ledger, listing._sellerID, outListSellerChange );
+                EconomyStoreLogic::collectAccountBalances( ledger, input._accountID, outReply._listBalance );
+                EconomyStoreLogic::collectAccountBalances( ledger, listing._sellerID, outListSellerChange );
             }
             return done;
         } );
         return Internal::finish( outReply, result );
     }
 
-    EconomyServiceResult EconomyMarketLogic::cancel( IServiceStoreConnection& connection, const CurrencyCatalog& currencies, const EconomyMarketPolicy& policy,
+    EconomyServiceResult EconomyMarketLogic::cancel( IServiceStoreConnection& connection, const CurrencyCatalog& currencies, const EconomyMarketSettings& policy,
                                                      const EconomyMarketInput& input, EconomyPurchaseReply& outReply )
     {
-        using Internal                  = EconomyMarketLogicInternal;
-        outReply                        = EconomyPurchaseReply{};
-        const optional<string> scopeKey = policy.makeScopeKey();
+        using Internal                             = EconomyMarketLogicInternal;
+        outReply                                   = EconomyPurchaseReply{};
+        const optional<ServiceKeySegment> scopeKey = policy.makeScopeKey();
         if ( scopeKey.has_value() == false )
             return Internal::finish( outReply, EconomyResult::MarketClosed );
         const bool bValidKey = input._accountID != 0 && LedgerJournalKey::isValid( input._journalKey ) && LedgerHolder::isValidEscrowToken( input._listingID );
         if ( bValidKey == false )
             return Internal::finish( outReply, EconomyServiceResult::fail( OnlineError::kInvalidRequest ) );
-        if ( const optional<EconomyServiceResult> replayed = Internal::findReplay( connection, input._journalKey, "market.cancel", input._listingID, outReply ) )
+        if ( const optional<EconomyServiceResult> replayed = EconomyStoreLogic::findReplay( connection, Internal::makeRequest( currencies, input, "market.cancel", input._listingID ), input._accountID, outReply ) )
             return Internal::finish( outReply, *replayed );
 
-        const string               listingKey = Internal::makeListingKey( *scopeKey, input._listingID );
+        const string               listingKey = EconomyListingKey{ *scopeKey, input._listingID }.str();
         const EconomyServiceResult result     = ServiceCommitRunner::run<EconomyServiceResult>( connection, "Economy.CancelListing", [&]( ServiceCommitAttempt& attempt ) -> optional<EconomyServiceResult>
-            {
+        {
             outReply._listBalance.clear();
             EconomyListingRecord     listing;
             uint64                   listingVersion = ServiceRecord::kAbsentVersion;
@@ -310,34 +335,30 @@ namespace sw
                 return EconomyServiceResult::fail( OnlineError::kUnavailable );
             LedgerTransferRequest request = Internal::makeRequest( currencies, input, "market.cancel", input._listingID );
             request.addPosting( makeEscrowHolder( input._listingID ), LedgerHolder::makeAccount( input._accountID ), listing._assetID, listing._amount );
-            VectorUtil::removeIf( seller._listKey, [&listingKey]( const string& key )
-                { return key == listingKey; } );
             ServiceTransaction transaction;
-            transaction.erase( getListingTable(), listingKey, listingVersion );
-            transaction.put( getSellerTable(), ServiceKeyUtil::makeHex64( input._accountID ), seller, sellerVersion );
+            Internal::stageListingRemoval( listingKey, listing, listingVersion, seller, sellerVersion, transaction );
             LedgerTransferResult                 ledger;
-            const optional<EconomyServiceResult> done = Internal::commit( attempt, transaction, request, ledger );
+            const optional<EconomyServiceResult> done = EconomyStoreLogic::stageAndCommit( attempt, transaction, request, ledger );
             if ( done.has_value() && *done == EconomyResult::Ok )
-                Internal::collectBalances( ledger, input._accountID, outReply._listBalance );
+                EconomyStoreLogic::collectAccountBalances( ledger, input._accountID, outReply._listBalance );
             return done;
         } );
         return Internal::finish( outReply, result );
     }
 
-    EconomyServiceResult EconomyMarketLogic::browse( IServiceStoreConnection& connection, const EconomyMarketPolicy& policy, uint64 accountID, const EconomyMarketRequest& request,
+    EconomyServiceResult EconomyMarketLogic::browse( IServiceStoreConnection& connection, const EconomyMarketSettings& policy, uint64 accountID, const EconomyMarketRequest& request,
                                                      UnixMilliseconds now, EconomyMarketReply& outReply )
     {
-        using Internal                  = EconomyMarketLogicInternal;
-        outReply                        = EconomyMarketReply{};
-        const optional<string> scopeKey = policy.makeScopeKey();
+        using Internal                             = EconomyMarketLogicInternal;
+        outReply                                   = EconomyMarketReply{};
+        const optional<ServiceKeySegment> scopeKey = policy.makeScopeKey();
         if ( scopeKey.has_value() == false )
             return Internal::finish( outReply, EconomyResult::MarketClosed );
-        const string prefix = Internal::makeListingKey( *scopeKey, "" );
 
-        const auto append = [&outReply, accountID]( const string& key, const EconomyListingRecord& listing )
+        const auto append = [&outReply, accountID]( string_view listingID, const EconomyListingRecord& listing )
         {
             EconomyListingView& view = outReply._listListing.emplace_back();
-            view._listingID          = Internal::getListingID( key );
+            view._listingID          = string( listingID );
             view._assetID            = listing._assetID;
             view._currencyID         = listing._currencyID;
             view._amount             = listing._amount;
@@ -354,28 +375,51 @@ namespace sw
                 return Internal::finish( outReply, EconomyServiceResult::fail( OnlineError::kUnavailable ) );
             for ( const string& key : seller._listKey )
             {
-                // 다른 판매처에 올린 것은 그 판매처에서 거둔다
-                EconomyListingRecord listing;
-                if ( StringUtil::startsWith( key, prefix ) && getListingTable().read( connection, key, listing ) == ServiceStoreResult::Ok )
-                    append( key, listing );
+                // 다른 판매처에 올린 것은 그 판매처에서 거둔다. 읽기는 계정당 등록 상한(`_maxListingCount`)만큼이다
+                string_view keyScope;
+                string_view listingID;
+                const bool  bHere = EconomyListingKey::tryParse( key, keyScope, listingID ) && keyScope == scopeKey->view();
+                if ( bHere == false )
+                    continue;
+                EconomyListingRecord     listing;
+                const ServiceStoreResult read = getListingTable().read( connection, key, listing );
+                if ( ServiceStoreResultInfo::isReadAnswered( read ) == false )
+                {
+                    outReply._listListing.clear(); // 읽지 못한 등록을 빼고 Ok 로 답하면 맡긴 자산이 사라진 것으로 보인다
+                    return Internal::finish( outReply, EconomyServiceResult::fail( OnlineError::kUnavailable ) );
+                }
+                if ( read == ServiceStoreResult::Ok ) // 목록을 읽은 뒤 팔린 등록은 뺀다
+                    append( listingID, listing );
             }
             return Internal::finish( outReply, EconomyResult::Ok );
         }
 
-        // shortcut: 기간이 끝난 남의 등록도 쪽에 세어 쪽이 덜 찰 수 있다. 만료 등록이 쌓이면 만료 색인(ServiceTTLRule)으로 판 사람에게 우편으로 돌려보낸다
+        // 기간이 끝난 등록은 다음 정리(`_expirySweepInterval`)까지만 남으므로 쪽이 덜 차는 것도 그동안이다
         const int32             maxCount = MathUtil::clamp( request._maxCount, 1, EconomyListingLimit::kMaxPageCount );
         vector<ServiceRecord>   listRecord;
-        const ServiceRecordPage page = ServiceRecordReader::readPage( connection, getListingTable(), prefix, request._cursor, maxCount, SortOrder::Ascending, listRecord );
+        const ServiceRecordPage page = ServiceRecordReader::readPage( connection, getListingTable(), EconomyListingKey::makePrefix( *scopeKey ), request._cursor, maxCount, SortOrder::Ascending, listRecord );
         if ( page.isOk() == false )
             return Internal::finish( outReply, EconomyServiceResult::fail( OnlineError::kUnavailable ) );
         for ( const ServiceRecord& record : listRecord )
         {
+            string_view          keyScope;
+            string_view          listingID;
             EconomyListingRecord listing;
-            if ( getListingTable().decode( record, listing ) && now < listing._expires )
-                append( record._key, listing );
+            const bool           bRead = EconomyListingKey::tryParse( record._key, keyScope, listingID ) && getListingTable().decode( record, listing );
+            if ( bRead && now < listing._expires )
+                append( listingID, listing );
         }
         outReply._nextCursor = page._nextCursor;
         return Internal::finish( outReply, EconomyResult::Ok );
+    }
+
+    void EconomyMarketLogic::sweepExpired( IServiceStoreConnection& connection, const CurrencyCatalog& currencies, UnixMilliseconds now, int32 maxCount, const ServiceTTLDuePass& pass,
+                                           EconomyMarketSweepStats& outStats )
+    {
+        outStats       = EconomyMarketSweepStats{};
+        outStats._pass = pass;
+        ServiceTTLRule::visitDue( connection, getExpiryTable(), now, maxCount, outStats._pass, [&]( const ServiceRecord& index, string_view listingKey )
+        { return EconomyMarketLogicInternal::returnExpired( connection, currencies, index._key, string( listingKey ), now, outStats ); } );
     }
 
     ServiceStoreResult EconomyMarketLogic::deleteAccount( IServiceStoreConnection& connection, uint64 accountID, UnixMilliseconds now )
@@ -387,15 +431,28 @@ namespace sw
             return ServiceStoreResult::Unavailable;
         for ( const string& key : seller._listKey )
         {
-            const string                             listingID = Internal::getListingID( key );
+            string_view keyScope;
+            string_view listingID;
+            if ( EconomyListingKey::tryParse( key, keyScope, listingID ) == false )
+            {
+                // 맡긴 자산을 가리킬 수 없다. 판 사람 레코드를 남겨 탈퇴 정리가 끝난 것으로 치지 않는다
+                SW_LOG_ERROR_ID( "EconomyMarketLogic.ListingKeyMalformed", "market listing key '%#' is malformed", key.c_str() );
+                return ServiceStoreResult::Corrupt;
+            }
+            EconomyListingRecord     listing;
+            const ServiceStoreResult read = getListingTable().read( connection, key, listing );
+            if ( read == ServiceStoreResult::Unavailable )
+                return read;
             StringBuilder<constant::buffer::kMax128> journalPrefix;
             journalPrefix.appendFormat( "%#/market.%#.", LedgerJournalKey::makeAccountScope( accountID ), listingID );
-            const ServiceStoreResult burned = Ledger::burnEscrow( connection, makeEscrowHolder( listingID ), journalPrefix.toString(), now );
+            const ServiceStoreResult burned = LedgerStore::burnEscrow( connection, makeEscrowHolder( listingID ), journalPrefix.toString(), now );
             if ( burned != ServiceStoreResult::Ok )
                 return burned;
-            ServiceTransaction erase;
-            erase.erase( getListingTable(), key );
-            const ServiceStoreResult erased = ServiceCommitRunner::commitRemaining( connection, erase );
+            ServiceTransaction removal;
+            removal.erase( getListingTable(), key );
+            if ( read == ServiceStoreResult::Ok ) // 만료를 읽지 못한 등록의 색인 줄은 만료 정리가 지운다
+                removal.erase( getExpiryTable(), ServiceTTLRule::makeTTLIndexKey( listing._expires, key ) );
+            const ServiceStoreResult erased = ServiceCommitRunner::commitRemaining( connection, removal );
             if ( erased != ServiceStoreResult::Ok )
                 return erased;
         }

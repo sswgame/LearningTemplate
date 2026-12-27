@@ -61,18 +61,64 @@ namespace sw
     private:
         TOwner* _pOwner;
     };
+
+    /**
+     * @brief 코드가 속성을 가리키는 이름입니다(언리얼 `GET_MEMBER_NAME_CHECKED` 와 `FName`). 글(`hashed_string` · 리터럴)과는 견줄 수 없습니다.
+     * @details 속성 이름은 `PROPERTY` 멤버 이름입니다. `onPropertyChanged` 는 이 형식을 받아 글자 비교를 컴파일할 수 없게 합니다.
+     *          코드는 `SW_PROPERTY_NAME( 형식, 멤버 )` 로 만들고, 편집기 · 애니메이션처럼 데이터에서 온 이름만 `fromData` 를 씁니다.
+     *          함수로 선언한 속성(`PROPERTY( Name = … )`)은 멤버가 없으니 `TypeInfo::requireCodeProperty( … ).getPropertyName()` 으로 얻습니다.
+     */
+    class PropertyName
+    {
+    public:
+        /** @brief 데이터(편집 경로 · 애니메이션 트랙 · 반사 목록)에서 온 이름으로 만듭니다. 코드가 이름을 적을 때는 `SW_PROPERTY_NAME` 입니다. */
+        static PropertyName fromData( const hashed_string& name ) { return PropertyName( name ); }
+
+        /** @brief `SW_PROPERTY_NAME_TEXT` 가 멤버 형식을 템플릿 인자로 넘겨 멤버가 있는지 컴파일러에게 묻는 자리입니다. 받은 이름을 그대로 돌려줍니다. */
+        template <typename MemberType>
+        static constexpr const utf8* getMemberName( const utf8* pName )
+        {
+            return pName;
+        }
+
+        /** @brief 이름 글입니다. 리플렉션 조회 · 데이터 경로에 넘길 때만 씁니다. */
+        const hashed_string& get() const { return _name; }
+
+        friend bool operator==( const PropertyName& lhs, const PropertyName& rhs ) { return lhs._name == rhs._name; }
+        friend bool operator!=( const PropertyName& lhs, const PropertyName& rhs ) { return lhs._name != rhs._name; }
+
+    private:
+        explicit PropertyName( const hashed_string& name )
+            : _name{ name }
+        {
+        }
+
+    private:
+        hashed_string _name;
+    };
 } // namespace sw
+
+/** @brief 멤버 @p member 의 이름 글(상수식)입니다. @p Type 에 그 멤버가 없거나 여기서 접근할 수 없으면 컴파일 오류입니다. 비트 필드도 됩니다. */
+#define SW_PROPERTY_NAME_TEXT( Type, member ) ::sw::PropertyName::getMemberName<decltype( Type::member )>( #member )
+
+/** @brief 멤버 @p member 의 `PropertyName` 입니다. 검사는 `SW_PROPERTY_NAME_TEXT` 와 같고 이름은 처음 한 번만 intern 합니다. */
+#define SW_PROPERTY_NAME( Type, member )                                                                                                       \
+    ( []() -> const ::sw::PropertyName&                                                                                                        \
+    {                                                                                                                                          \
+        static const ::sw::PropertyName s_name = ::sw::PropertyName::fromData( ::sw::hashed_string( SW_PROPERTY_NAME_TEXT( Type, member ) ) ); \
+        return s_name;                                                                                                                         \
+    }() )
 
 namespace sw::generated
 {
     /**
-     * @brief 생성 코드가 타입마다 특수화하는 등록기입니다. 선언만 여기 있고 정의는 .gen.cpp 가 냅니다.
-     * @details 등록기는 `offsetof( Foo, <private 멤버> )` 로 private 멤버를 만지므로 friend 여야 합니다.
-     *          등록기를 타입으로 특수화되는 템플릿으로 두면 타입마다 이름을 만들 필요가 없어
+     * @brief 생성 코드가 타입마다 특수화하는 서술자 공급자입니다(`getDesc` 가 상수 서술자를 돌려준다). 선언만 여기 있고 정의는 .gen.cpp 가 냅니다.
+     * @details 공급자는 `offsetof( Foo, <private 멤버> )` 로 private 멤버를 만지므로 friend 여야 합니다.
+     *          공급자를 타입으로 특수화되는 템플릿으로 두면 타입마다 이름을 만들 필요가 없어
      *          `template <typename> friend struct` 한 줄로 REFLECT_BODY() 안에 접힙니다(전방 선언도 필요 없습니다).
      */
     template <typename T>
-    struct Registrar;
+    struct DescProvider;
 
     /** @brief 생성 코드의 `revealHiddenEnum` 이 돌려주는 값입니다. 형식 이름만 나릅니다. */
     template <typename T>
@@ -130,7 +176,7 @@ namespace sw::generated
      */
     #define SW_REFLECT_BODY_MARK( Specifier )                                                                                           \
         template <typename>                                                                                                             \
-        friend struct ::sw::generated::Registrar;                                                                                       \
+        friend struct ::sw::generated::DescProvider;                                                                                    \
         template <typename>                                                                                                             \
         friend struct ::sw::ReflectAccess;                                                                                              \
         void                         __sw_reflect_body() __attribute__( ( annotate( SW_REFLECT_ANNOTATION_REFLECT_BODY Specifier ) ) ); \
@@ -160,7 +206,7 @@ namespace sw::generated
      */
     #define SW_REFLECT_BODY_()                                                                       \
         template <typename>                                                                          \
-        friend struct ::sw::generated::Registrar;                                                    \
+        friend struct ::sw::generated::DescProvider;                                                 \
         template <typename>                                                                          \
         friend struct ::sw::ReflectAccess;                                                           \
         static const ::sw::TypeInfo* StaticType()                                                    \

@@ -32,10 +32,7 @@ namespace sw
             return "unknown";
         }
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     bool IServerBusTransport::isValidTopic( string_view topic )
     {
         return StringUtil::isTokenText( topic, kMaxTopicSize, "_." );
@@ -59,7 +56,7 @@ namespace sw
 
     const SerializeContext& MixedBuildCodec::getReadContext()
     {
-        static const SerializeContext s_context = []()
+        static const SerializeContext s_context = []
         {
             SerializeContext context = SerializeContext::deriveFromDefault( SerializePurpose::Snapshot );
             context.setSkipUnknownProperties( true );

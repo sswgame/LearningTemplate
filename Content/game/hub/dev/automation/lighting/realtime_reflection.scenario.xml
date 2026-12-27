@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  실시간 반사 프로브(ReflectionProbeComponent::_bRealtime, RealtimeReflectionCapture) — 구운 데이터 없는 프로브가 도는 동안 둘레를 찍어, 카메라에 직접 보이지 않는 발광 벽을 켜면 거울 판의 그림이 바뀐다.
+  음성 대조: 프로브가 없으면 같은 벽을 켜도 그림이 그대로다(벽이 화면에 직접 들거나 다른 길로 판을 밝히면 첫 판정이 진다).
+  두 바퀴를 기다리는 까닭: 벽을 켠 때 찍던 바퀴에는 벽이 일부만 들어 있다. 한 번 찍고 멈추는 프로브면 마지막 판정이 0 이다.
+  실행: ctest -R Scenario.game.testbed.realtime_reflection
+-->
+<Scenario name="game.lighting.realtime_reflection" fixedDelta="0.0166667" timeoutFrames="1200" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+	<Launch variable="gv_firstScene" value="guid:5bbf94f80591a288fc975436babb72c0"/>
+	<Launch variable="gv_postQuality" value="2"/>
+	<Launch variable="gv_renderScale" value="1"/>
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
+	<DevCommand line="camera.cut"/> <!-- 비교할 두 사진을 같은 누적 출발점(지터 위상)에서 찍는다 -->
+	<Screenshot file="realtime_reflection_no_probe.ppm"/>
+	<DevCommand line="scene.layer Wall on"/>
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
+	<DevCommand line="camera.cut"/> <!-- 제자리 변화 뒤 컷 — 다음 사진이 TAA · 노출 기록을 버리고 새로 쌓는다 -->
+	<Screenshot file="realtime_reflection_no_probe_wall.ppm"/>
+	<DevCommand line="scene.layer Wall off"/>
+	<Store watch="Render.RealtimeReflectionUpdates" as="updates_before_probe"/>
+	<DevCommand line="scene.layer Probe on"/>
+	<!-- 그리며 기다린다 — 면 하나마다 그리기 · 되읽기가 몇 프레임이다. 찍기는 그린 프레임마다 나아가므로 게임 배속으로는 빨라지지 않는다 -->
+	<WaitUntil watch="Render.RealtimeReflectionUpdates" increaseFrom="updates_before_probe" increaseBy="1" timeoutWall="60"/>
+	<DevCommand line="camera.cut"/>
+	<Screenshot file="realtime_reflection_probe.ppm"/>
+	<DevCommand line="scene.layer Wall on"/>
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
+	<Store watch="Render.RealtimeReflectionUpdates" as="updates_before_wall"/>
+	<WaitUntil watch="Render.RealtimeReflectionUpdates" increaseFrom="updates_before_wall" increaseBy="2" timeoutWall="60"/>
+	<DevCommand line="camera.cut"/>
+	<Screenshot file="realtime_reflection_probe_wall.ppm"/>
+	<ExpectImagesDiffer first="realtime_reflection_no_probe.ppm" second="realtime_reflection_no_probe_wall.ppm" region="0.3,0.3,0.7,0.7" minDiffering="0" maxDiffering="0.01"/>
+	<ExpectImagesDiffer first="realtime_reflection_no_probe.ppm" second="realtime_reflection_probe.ppm" region="0.3,0.3,0.7,0.7" minDiffering="0.5"/>
+	<ExpectImagesDiffer first="realtime_reflection_probe.ppm" second="realtime_reflection_probe_wall.ppm" region="0.3,0.3,0.7,0.7" minDiffering="0.5"/>
+	<Pass/>
+</Scenario>

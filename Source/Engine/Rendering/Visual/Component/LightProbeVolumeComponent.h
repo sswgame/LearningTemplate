@@ -45,7 +45,7 @@ namespace sw
         /** @brief 볼륨 상자(반 크기)입니다. 격자는 축 정렬 상자에만 놓이므로 값 형식이 상자 하나다(`VolumeBox`). */
         const VolumeBox& getVolume() const { return _volume; }
         /** @brief 셀 나누기가 묻는 이 컴포넌트가 덮는 월드 상자입니다 — 피벗 셀이 아니라 덮는 자리가 로딩 반경에 들면 올라 있다. */
-        bool computeStreamingBounds( AABB& outBox ) const override;
+        bool tryComputeStreamingBounds( AABB& outBox ) const override;
         /** @brief 볼륨 상자를 설정합니다(인스펙터 편집과 같은 효과 — 간격을 프로브 상한에 맞춘다). */
         void setVolume( const VolumeBox& volume );
         /** @brief 프로브 사이 목표 간격(m)입니다. 축마다 실제 간격은 상자를 고르게 나눈 값입니다(`computeLayout`). */
@@ -89,7 +89,7 @@ namespace sw
         /**
          * @brief 지금 상자 · 칸 크기에 맞는 복셀 격자 캐시와 그것을 만들 때의 프리미티브 집합 세대 · 메시 변경 세대를 돌려줍니다. 없거나 상자 · 칸 크기가 바뀌었으면 nullptr 입니다.
          * @details 세대가 지금과 다르면 부르는 쪽이 그 사이 드나들거나 움직인 메시 칸만 다시 모으거나(`SceneVoxelizer::updateScene`) 다시 만들어 `setRealtimeVoxelScene` 로 넣는다.
-         *          수집 경로(`collectSceneLights`, 게임 스레드)에서만 부른다 — 캐시는 const 수집 길에서 채우므로 mutable 이다.
+         *          수집 경로(`GPULightBuffer::collectSceneLights`, 게임 스레드)에서만 부른다 — 캐시는 const 수집 길에서 채우므로 mutable 이다.
          */
         shared_ptr<const SceneVoxelizeInput> findRealtimeVoxelScene( uint64& outPrimitiveSetGeneration, uint64& outMeshChangeGeneration ) const;
         /** @brief `findRealtimeVoxelScene` 의 캐시를 채웁니다. 세대 둘은 만들 때의 프리미티브 집합 세대 · 메시 변경 세대(`PrimitiveRegistry::getMeshChangeGeneration`)입니다. */
@@ -115,7 +115,7 @@ namespace sw
         /** @brief 씬 · 프리팹에서 읽은 뒤 간격을 프로브 상한에 맞추고(`fitSpacingToProbeLimit`) 베이크 데이터를 읽습니다. */
         void onPostLoad() override;
         /** @brief 크기 · 간격이 바뀌면 간격을 프로브 상한에 맞추고, 경로가 바뀌면 베이크 데이터를 다시 읽습니다. */
-        void onPropertyChanged( hashed_string propertyName ) override;
+        void onPropertyChanged( PropertyName propertyName ) override;
 
     private:
         /**

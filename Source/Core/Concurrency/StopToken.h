@@ -7,7 +7,7 @@
  */
 #pragma once
 #include "Core/Base/StdHeaders.h"
-#include "Core/Concurrency/atomic.h"
+#include "Core/Base/atomic.h"
 
 #include <memory>
 

@@ -58,7 +58,7 @@ namespace sw::editor
         }
 
         vector<RHIResourceReleaseDelegate> listReady;
-        listFlush.extractAll( listReady );
+        listFlush.takeAll( listReady );
         for ( const RHIResourceReleaseDelegate& releaseDelegate : listReady )
         {
             releaseDelegate();

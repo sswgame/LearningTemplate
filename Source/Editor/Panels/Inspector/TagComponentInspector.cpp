@@ -6,9 +6,9 @@
 
 #include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
 #include "Editor/Common/Widgets/EditorWidgets.h"
+#include "Editor/Panels/Inspector/Model/ComponentInspectorSubsystem.h"
 #include "Editor/Panels/Inspector/Model/IComponentInspector.h"
-#include "Editor/Panels/Inspector/Model/InspectorComponentEdit.h"
-#include "Editor/Panels/Inspector/Model/InspectorComponentSubsystem.h"
+#include "Editor/Panels/Inspector/Model/InspectorComponentEditModel.h"
 
 #include <imgui.h>
 
@@ -22,7 +22,7 @@ namespace sw::editor
         public:
             void drawFooter( const EditorPropertyGridTarget& target ) override
             {
-                InspectorComponentEdit::collectTags( target, _listTag );
+                InspectorComponentEditModel::collectTags( target, _listTag );
                 EditorWidgets::drawChipsOnLine( _listTag, SW_THEME_COLOR( "Signal", "Success" ) );
             }
 
@@ -31,5 +31,5 @@ namespace sw::editor
         };
     } // namespace
 
-    SW_EDITOR_INSPECTOR( TagComponent, &InspectorComponentEdit::getTagComponentType, TagComponentInspector );
+    SW_EDITOR_INSPECTOR( TagComponent, &InspectorComponentEditModel::getTagComponentType, TagComponentInspector );
 } // namespace sw::editor

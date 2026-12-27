@@ -252,6 +252,7 @@ namespace
 SW_TEST_CASE( ShaderReflectionSPIRVTest, CapabilitiesBecomeDeviceFeatures )
 {
     SPIRVBuilder module;
+    module.add( SPIRVOp::Capability, { 0u } ); // Matrix — 기능 목록에서 capability 묶음이 비거나 하나뿐인 줄의 빈 칸 값(0)과 같다. 그 칸으로 짝지어지면 안 된다
     module.add( SPIRVOp::Capability, { 1u } );
     module.add( SPIRVOp::Capability, { word( SPIRVCapability::Geometry ) } );
     module.add( SPIRVOp::Capability, { word( SPIRVCapability::SampledCubeArray ) } );

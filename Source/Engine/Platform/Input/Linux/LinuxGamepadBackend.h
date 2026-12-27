@@ -6,6 +6,7 @@
 #include "Core/Base/Constants.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Container/vector.h"
 #include "Core/Time/Countdown.h"
 
 #include "Engine/Platform/Input/Devices/GamepadDevice.h"
@@ -18,9 +19,8 @@ namespace sw
      * @class LinuxGamepadBackend
      * @brief Linux 커널 조이스틱 API(/dev/input/jsN)로 하드웨어 게임패드를 폴링하는 `GamepadDevice` 의 백엔드입니다.
      *
-     * @note 버튼과 축 배치는 Xbox 호환 컨트롤러의 xpad 드라이버 규격을 기준으로 매핑합니다.
-     *       다른 드라이버와 컨트롤러는 배치가 다를 수 있으므로(SDL 의 게임패드 매핑 DB 같은 보정이 없습니다)
-     *       실제 하드웨어에서 확인한 뒤 필요하면 LinuxGamepadBackend.cpp 의 kAxisXxx 와 버튼 인덱스를 조정하십시오.
+     * @note 버튼과 축은 조이스틱 번호가 아니라 커널 코드(`JSIOCGBTNMAP` · `JSIOCGAXMAP`)로 옮깁니다(`EvdevGamepadLayout`).
+     *       xpad · hid-playstation · hid-nintendo 밖의 드라이버는 코드 배치가 다를 수 있습니다(SDL 의 게임패드 매핑 DB 같은 보정이 없습니다).
      * @note 커널 조이스틱 API 자체는 럼블(force feedback)을 지원하지 않습니다. setVibration() 은
      *       같은 물리 장치의 evdev(/dev/input/eventN) 노드를 sysfs 에서 찾아 EV_FF 로 시도하고,
      *       노드를 찾지 못하면 아무것도 하지 않고 true 를, 그 노드에 효과를 올리거나 재생하는 데 실패하면 false 를 반환합니다.
@@ -35,6 +35,13 @@ namespace sw
 
         bool setVibration( float32 leftMotor, float32 rightMotor ) override;
         void stopVibration() override;
+        /**
+         * @brief 늘 false 입니다. 커널 `hid-playstation` 이 DualSense 를 쥐고 진동은 EV_FF 로 내지만 방아쇠 효과는 evdev 로 내지 않습니다.
+         * @details hidraw 로 같은 장치에 출력 보고를 따로 쓰면 드라이버가 세는 블루투스 순번과 어긋나고 udev 권한도 필요해 열지 않았다.
+         */
+        bool setTriggerEffect( [[maybe_unused]] GamepadTrigger trigger, [[maybe_unused]] const GamepadTriggerEffect& effect ) override { return false; }
+        /** @brief 할 일이 없습니다. 진동은 `setVibration` 이 바로 evdev 에 씁니다. */
+        void flushOutput( [[maybe_unused]] float32 deltaTime ) override {}
 
         /**
          * @brief joydev 버튼 맵(JSIOCGBTNMAP 의 커널 키 코드)이 게임패드나 조이스틱인지 판정합니다.
@@ -82,7 +89,11 @@ namespace sw
         uint16                 _ffStrongMagnitude;     /**< 마지막으로 업로드한 강모터 세기입니다. 같은 값이면 다시 업로드하지 않습니다. */
         uint16                 _ffWeakMagnitude;       /**< 마지막으로 업로드한 약모터 세기입니다. */
         RealCountdown          _reconnectTimer;        /**< 연결되지 않은 상태에서 다시 열기까지 남은 시간입니다. XInput 과 같이 폴링 남발을 막습니다. */
+        vector<uint16>         _listButtonCode;        /**< 조이스틱 버튼 번호의 커널 `BTN_*` 코드입니다. */
+        vector<uint8>          _listAxisCode;          /**< 조이스틱 축 번호의 커널 `ABS_*` 코드입니다. */
+        uint16                 _vendorID;              /**< USB 제조사 번호입니다(얼굴 버튼 코드의 뜻과 자이로 축 순서). */
         uint8                  _bHasForceFeedback : 1; /**< _fdForceFeedback 이 유효하고 이펙트 업로드까지 성공했는지 나타냅니다. */
-        [[maybe_unused]] uint8 _reservedPad       : 7;
+        uint8                  _bAnalogTrigger    : 1; /**< 방아쇠 축(`ABS_Z`)이 있어 디지털 방아쇠 버튼을 버립니다. */
+        [[maybe_unused]] uint8 _reservedPad       : 6;
     };
 } // namespace sw

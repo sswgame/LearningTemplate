@@ -114,10 +114,10 @@ SW_TEST_CASE( ShaderIncludeRecordTest, ShadowedHeaderIsAProblem )
     const IncludeFixture fixture;
     SW_REQUIRE_TRUE( fixture.create() );
     vector<string> listProblem;
-    SW_EXPECT_TRUE( fixture.makeResolver().findShadowedHeaders( fixture._ownShaders, listProblem ) );
+    SW_EXPECT_TRUE( fixture.makeResolver().validateNoShadowedHeaders( fixture._ownShaders, listProblem ) );
     SW_EXPECT_TRUE( listProblem.empty() );
     SW_REQUIRE_TRUE( FileUtil::writeFile( fixture._ownShaders.join( "x.hlsli" ), "float4 x() { return 4; }\n" ).has_value() );
-    SW_EXPECT_FALSE( fixture.makeResolver().findShadowedHeaders( fixture._ownShaders, listProblem ) );
+    SW_EXPECT_FALSE( fixture.makeResolver().validateNoShadowedHeaders( fixture._ownShaders, listProblem ) );
     SW_EXPECT_EQUAL( size_t( 1 ), listProblem.size() );
 }
 
@@ -131,7 +131,7 @@ SW_TEST_CASE( ShaderIncludeRecordTest, ShadowedHeaderUnderBinFolderIsAProblem )
     SW_REQUIRE_TRUE( fixture.create() );
     SW_REQUIRE_TRUE( FileUtil::writeFile( fixture._ownShaders.join( "x.hlsli" ), "float4 x() { return 4; }\n" ).has_value() );
     vector<string> listProblem;
-    SW_EXPECT_FALSE( fixture.makeResolver().findShadowedHeaders( fixture._ownShaders, listProblem ) );
+    SW_EXPECT_FALSE( fixture.makeResolver().validateNoShadowedHeaders( fixture._ownShaders, listProblem ) );
     SW_EXPECT_EQUAL( size_t( 1 ), listProblem.size() );
 }
 

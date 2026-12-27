@@ -88,12 +88,18 @@ namespace sw
             static bool isAngularAtRest( float32 angular ) { return angular == 0.0f; }
             static bool hasTorque( const float3& torque ) { return torque.getLengthSquared() > 0.0f; }
             static bool hasTorque( float32 torque ) { return torque != 0.0f; }
+
+            /** @brief 바디 회전 칸입니다. 성분 넷을 그대로 싣는다(`Archive` 가 바이트 그대로 받는 형식에 쿼터니언이 없다). 스텝 상태를 싣는 차원(3D)의 것만 있다. */
+            static void serializeRotation( StateIO& io, quaternion& inoutRotation )
+            {
+                io.value( inoutRotation._x );
+                io.value( inoutRotation._y );
+                io.value( inoutRotation._z );
+                io.value( inoutRotation._w );
+            }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     template <typename TDimension>
     RigidBodyMotion<TDimension>::RigidBodyMotion( RigidBodyBaseComponent& owner )
         : _worldRotation{}
@@ -131,7 +137,7 @@ namespace sw
     template <typename TDimension>
     typename RigidBodyMotion<TDimension>::Scene* RigidBodyMotion<TDimension>::findScene() const
     {
-        const ScenePhysicsSubsystem* pPhysics = _owner.getScenePhysics();
+        const ScenePhysicsSubsystem* pPhysics = _owner.findScenePhysics();
         return pPhysics != nullptr ? pPhysics->findScene<TDimension>() : nullptr;
     }
 
@@ -170,6 +176,8 @@ namespace sw
     template <typename TDimension>
     void RigidBodyMotion<TDimension>::addForce( const Vector& force )
     {
+        if ( _owner.getOwner().isSteppedOut() )
+            return; // 힘 · 토크 · 표면 속도는 물리 프레임마다 쌓는 값이다 — 배속 걸음이 곱하지 않는다
         _pPosePage->editCommand( getPoseIndex(), [&force]( PhysicsBodyCommand<TDimension>& command )
         { command._force += force; } );
     }
@@ -184,6 +192,8 @@ namespace sw
     template <typename TDimension>
     void RigidBodyMotion<TDimension>::addTorque( const Angular& torque )
     {
+        if ( _owner.getOwner().isSteppedOut() )
+            return;
         _pPosePage->editCommand( getPoseIndex(), [&torque]( PhysicsBodyCommand<TDimension>& command )
         { command._torque += torque; } );
     }
@@ -218,6 +228,8 @@ namespace sw
     template <typename TDimension>
     void RigidBodyMotion<TDimension>::addSurfaceVelocity( const Vector& velocity )
     {
+        if ( _owner.getOwner().isSteppedOut() )
+            return;
         _pPosePage->editCommand( getPoseIndex(), [&velocity]( PhysicsBodyCommand<TDimension>& command )
         { command._surfaceVelocity += velocity; } );
     }
@@ -232,7 +244,7 @@ namespace sw
     }
 
     template <typename TDimension>
-    void RigidBodyMotion<TDimension>::serializeState( StateIO& io, const FormatDesc& format )
+    void RigidBodyMotion<TDimension>::serializeState( StateIO& io, const StateFormatDesc& format )
     {
         Vector     linear      = getLocalLinearVelocity(); // 싣는 값은 오브젝트 시간의 속도다 — 읽은 뒤의 배속이 다시 곱해진다
         Angular    angular     = getLocalAngularVelocity();
@@ -256,7 +268,7 @@ namespace sw
     }
 
     template <typename TDimension>
-    void RigidBodyMotion<TDimension>::foldStateHash( Hasher& inoutBuilder ) const
+    void RigidBodyMotion<TDimension>::hashCombineState( Hasher& inoutBuilder ) const
     {
         // 속도는 동적 바디만 상태다. 키네마틱 속도는 트랜스폼의 자세 열에서 백엔드가 낸 결과라 백엔드 부동소수 잡음(회전판 각속도의 아랫자리)만 실어
         // 키 복원 뒤 재생이 갈렸다. 키네마틱이 정말 다르게 움직이면 그 위의 동적 바디 해시가 잡는다(직렬화 `serializeState` 도 동적 바디 속도만 싣는다).
@@ -333,7 +345,7 @@ namespace sw
 
         const bool bTeleported = _owner.consumeTeleport();
         if ( bTeleported )
-            change = PhysicsTransformChange::makeWhole();
+            change = PhysicsTransformChange::makeAll();
         const bool bMoved = change.hasChanged();
         if ( bMoved && readWorldPose( position, rotation ) == false )
         {
@@ -421,7 +433,7 @@ namespace sw
             // 서 있는 키네마틱 바디(목표가 지금 자리이고 지난 스텝에 잠들어 있었다)는 스텝마다 백엔드를 부르지 않는다. 지난 스텝에 깨어 있었으면
             // 남은 속도를 0 으로 돌리려고 한 번 더 부른다.
             const bool bResting = _kinematicStartPosition == _kinematicTargetPosition && _kinematicStartRotation == _kinematicTargetRotation &&
-                                  _pPosePage->_arrMovedStep[index] != physics.getStepCount();
+                                  _pPosePage->_arrMovedStep[index] != context.getClockGroup()._lastStepSerial;
             if ( bResting )
                 return nullptr;
             // 프레임의 새 자세까지를 스텝 수로 나눠 간다 — 스텝마다 같은 목표로 가면 첫 스텝에 다 가고 나머지는 서 있다.
@@ -468,7 +480,7 @@ namespace sw
     {
         // 언리얼 CustomTimeDilation 은 시뮬레이션 바디를 늦추지 않는다(포럼 보고). 객체 정지 · 감속이 강체에도 보이게 속도 · 힘에 배율을 건다.
         // 키네마틱 · 정적 바디는 트랜스폼이 운동이라 틱 델타가 이미 배속을 건다.
-        const float32 scale = _owner._bodyType == PhysicsBodyType::Dynamic ? _owner.getOwner().computeTimeScale() : 1.0f;
+        const float32 scale = _owner._bodyType == PhysicsBodyType::Dynamic ? _owner.getOwner().computePhysicsTimeScale() : 1.0f;
         if ( scale == _timeScale )
             return;
         const Vector  linear  = getLocalLinearVelocity();
@@ -519,14 +531,15 @@ namespace sw
         if ( page._arrBody[index].isValid() == false || _owner._bodyType != PhysicsBodyType::Dynamic )
             return;
         // 마지막 스텝에 잠들어 있었으면(움직인 바디 목록에 없었다) 보간할 사이가 없다. 그 자세를 한 번 쓴 뒤로는 깰 때까지 트랜스폼을 건드리지 않는다.
-        const bool bMovedLastStep = page._arrMovedStep[index] == physics.getStepCount();
+        const bool bMovedLastStep = page._arrMovedStep[index] == context.getClockGroup()._lastStepSerial;
         if ( bMovedLastStep == false )
         {
             page.holdPose( index );
             if ( _bRestPoseWritten )
                 return;
         }
-        const float32    weight        = _owner._bInterpolate ? context.getAlpha() : 1.0f;
+        // 멈춘 자세는 보간하지 않는다 — 같은 두 자세의 보간도 반올림이 알파를 따라가, 키 복원 뒤 다시 쓴 멈춘 자세가 아랫자리에서 갈려 리플레이가 깨졌다.
+        const float32    weight        = _owner._bInterpolate && bMovedLastStep ? context.getAlpha() : 1.0f;
         const Vector     position      = Vector::lerp( page._arrPreviousPosition[index], page._arrCurrentPosition[index], weight );
         const Rotation   rotation      = RigidBodyBaseComponentInternal::interpolateRotation( page._arrPreviousRotation[index], page._arrCurrentRotation[index], weight );
         const float3     worldPosition = RigidBodyBaseComponentInternal::toWorldPosition( position, _worldPosition );
@@ -537,7 +550,7 @@ namespace sw
     }
 
     template <typename TDimension>
-    void RigidBodyMotion<TDimension>::shiftOrigin( const float3& delta )
+    void RigidBodyMotion<TDimension>::applyWorldOffset( const float3& delta )
     {
         const uint32                 index = getPoseIndex();
         PhysicsBodyPage<TDimension>& page  = *_pPosePage;
@@ -573,6 +586,50 @@ namespace sw
             return;
         _kinematicStartPosition = position;
         _kinematicStartRotation = rotation;
+    }
+
+    template <typename TDimension>
+    void RigidBodyMotion<TDimension>::serializeStepState( [[maybe_unused]] StateIO& io )
+    {
+        // 씬이 시뮬레이션 상태를 뜨지 못하는 차원(2D)은 바디가 트랜스폼에서 다시 선다 — 스텝 자세만 되돌리면 바디와 어긋나 싣지 않는다.
+        if constexpr ( TDimension::kSupportsSimulationState )
+        {
+            PhysicsBodyPage<TDimension>&       page     = *_pPosePage;
+            const uint32                       index    = getPoseIndex();
+            const ScenePhysicsSubsystem* const pPhysics = _owner.findScenePhysics();
+            const bool                         bNoBody  = pPhysics == nullptr || page._arrBody[index].isValid() == false || _owner._bodyType == PhysicsBodyType::Static;
+            if ( bNoBody )
+                return;
+            // 깨어 있음은 스텝 번호 비교다(`endFrame` · `stepKinematic`). 되돌리면 번호가 새로 매겨지므로 견준 답을 싣는다.
+            const uint64 lastStepSerial   = pPhysics->getLastStepSerial( _owner.getOwner().getTimeClock() );
+            uint8        bMovedLastStep   = page._arrMovedStep[index] == lastStepSerial ? SW_TRUE : SW_FALSE;
+            uint8        bRestPoseWritten = _bRestPoseWritten ? SW_TRUE : SW_FALSE;
+            // 잠들어 멈춘 자세를 이미 쓴 동적 바디와 서 있는 키네마틱은 `restoreFromBody` 가 세운 그대로다 — 큰 씬의 잠든 바디마다 칸을 쓰지 않는다.
+            const bool bAtRest = bMovedLastStep == SW_FALSE && ( bRestPoseWritten == SW_TRUE || _owner._bodyType != PhysicsBodyType::Dynamic );
+            if ( io.isWriting() && bAtRest )
+                return;
+            Vector   previousPosition = page._arrPreviousPosition[index];
+            Rotation previousRotation = page._arrPreviousRotation[index];
+            Vector   currentPosition  = page._arrCurrentPosition[index];
+            Rotation currentRotation  = page._arrCurrentRotation[index];
+            io.value( bMovedLastStep );
+            io.value( bRestPoseWritten );
+            io.value( previousPosition );
+            RigidBodyBaseComponentInternal::serializeRotation( io, previousRotation );
+            io.value( currentPosition );
+            RigidBodyBaseComponentInternal::serializeRotation( io, currentRotation );
+            const bool bFlagsInRange = bMovedLastStep <= SW_TRUE && bRestPoseWritten <= SW_TRUE;
+            if ( io.isWriting() || io.validate( bFlagsInRange ) == false )
+                return;
+            // 트랜스폼은 두 스텝 사이를 그린 값이고 `restoreFromBody` 는 두 자세를 마지막 스텝의 것 하나로 둔다 — 스텝이 없는 프레임의 `endFrame` 이 기록과 같은 두 끝을 보간하게 한다.
+            page._arrPreviousPosition[index] = previousPosition;
+            page._arrPreviousRotation[index] = previousRotation;
+            page._arrCurrentPosition[index]  = currentPosition;
+            page._arrCurrentRotation[index]  = currentRotation;
+            if ( bMovedLastStep == SW_TRUE )
+                page._arrMovedStep[index] = lastStepSerial;
+            _bRestPoseWritten = bRestPoseWritten == SW_TRUE;
+        }
     }
 
     template <typename TDimension>
@@ -654,10 +711,7 @@ namespace sw
 
     template class SW_API RigidBodyMotion<PhysicsDimension3D>;
     template class SW_API RigidBodyMotion<PhysicsDimension2D>;
-} // namespace sw
 
-namespace sw
-{
     RigidBodyBaseComponent::RigidBodyBaseComponent( GameObject& owner, const float32 defaultDamping )
         : PhysicsComponent{ owner, PhysicsComponentPhase::Body }
         , _linearDamping{ defaultDamping }
@@ -682,18 +736,17 @@ namespace sw
         PhysicsComponent::onUnregister( manager );
     }
 
-    void RigidBodyBaseComponent::onPropertyChanged( hashed_string propertyName )
+    void RigidBodyBaseComponent::onPropertyChanged( PropertyName propertyName )
     {
         PhysicsComponent::onPropertyChanged( propertyName );
-        static const hashed_string s_notifyContactStayName( "_bNotifyContactStay" );
-        if ( propertyName == s_notifyContactStayName )
+        if ( propertyName == SW_PROPERTY_NAME( RigidBodyBaseComponent, _bNotifyContactStay ) )
             applyContactStayListener();
     }
 
     void RigidBodyBaseComponent::applyContactStayListener()
     {
         _contactStaySubscription.reset();
-        ScenePhysicsSubsystem* pPhysics = getScenePhysics();
+        ScenePhysicsSubsystem* pPhysics = findScenePhysics();
         if ( pPhysics == nullptr || _bNotifyContactStay == SW_FALSE )
             return;
         // 유지 사건을 켜는 몫만 한다. 끌림 · 구름은 표면 반응 시스템이 같은 프레임 사건 목록에서 모든 몸을 한 차례로 판정한다(몸마다 부르지 않는다).

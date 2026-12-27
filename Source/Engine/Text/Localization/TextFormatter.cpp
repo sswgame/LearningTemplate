@@ -23,7 +23,7 @@ namespace sw
         {
             Format = 0, ///< 고른 분기만 풀어 씁니다.
             Validate,   ///< 쓰지 않고 구문만 봅니다.
-            Rebuild     ///< 구문은 그대로 두고 텍스트 조각만 바꿔 모든 분기를 다시 씁니다.
+            Rebuild,    ///< 구문은 그대로 두고 텍스트 조각만 바꿔 모든 분기를 다시 씁니다.
         };
 
         /** @brief 분기를 고르는 인자의 종류입니다. */
@@ -31,7 +31,7 @@ namespace sw
         {
             Select = 0, ///< 값(글)과 같은 이름의 분기
             Plural,     ///< 복수형 범주(`one` …)와 `=N`
-            Ordinal     ///< 서수 범주(`selectordinal`). `=N` 은 되지만 offset 은 없다
+            Ordinal,    ///< 서수 범주(`selectordinal`). `=N` 은 되지만 offset 은 없다
         };
 
         /**
@@ -63,7 +63,7 @@ namespace sw
                 _pArguments = pArguments;
                 _pCulture   = pCulture;
             }
-            void bindMap( TextLiteralMapFunc pfnMap ) { _pfnMap = pfnMap; }
+            void bindMap( TextLiteralMapFunction pfnMap ) { _pfnMap = pfnMap; }
 
             /** @brief 최상위 메시지를 훑습니다. 구문 오류가 없으면 true 입니다(인자 오류는 `_error` 에만 남긴다). */
             bool visit( string& outText )
@@ -303,7 +303,7 @@ namespace sw
                         break;
                     const size_t selectorStart = _cursor.getPosition();
                     (void)_cursor.consume( '=' );
-                    (void)_cursor.readWhile( isNameCharacter ); // 이름 글자를 건너뛸 뿐이다. 고른 말은 아래 selector 로 다시 잘라 본다
+                    _cursor.skipWhile( isNameCharacter ); // 고른 말은 아래 selector 로 다시 잘라 본다
                     const string_view selector = _cursor.sliceFrom( selectorStart );
                     if ( selector.empty() || selector == "=" )
                         return fail( "plural/select keyword expected" );
@@ -390,7 +390,7 @@ namespace sw
                         if ( StringUtil::parseDouble( exactText, exactValue ) && exactValue == outValue )
                             return index;
                     }
-                    wanted = categorySelector( argument, kind == TextChoiceKind::Ordinal, offset, outValue );
+                    wanted = selectPluralCategory( argument, kind == TextChoiceKind::Ordinal, offset, outValue );
                 }
                 else if ( argument._kind == TextArgumentKind::Text || argument._kind == TextArgumentKind::Integer )
                 {
@@ -413,13 +413,13 @@ namespace sw
             }
 
             /** @brief 복수형 범주 키워드입니다(offset 을 뺀 값으로 고른다). */
-            string categorySelector( const TextArgument& argument, bool bOrdinal, float64 offset, float64 value ) const
+            string selectPluralCategory( const TextArgument& argument, bool bOrdinal, float64 offset, float64 value ) const
             {
                 const float64 shown = value - offset;
                 // 무한대 · NaN 에는 범주가 없다(ICU `PluralRules::select` 도 other 다).
                 if ( _pCulture == nullptr || MathUtil::isFinite( shown ) == false )
                     return "other";
-                const optional<int64> shownInteger = findShownInteger( argument, offset );
+                const optional<int64> shownInteger = computeShownInteger( argument, offset );
                 const PluralOperands  operands     = shownInteger.has_value() ? PluralOperands::makeInteger( shownInteger.value() )
                                                                               : PluralOperands::makeDecimal( shown, CultureInfo::countVisibleFraction( shown, argument._minFraction, argument._maxFraction ) );
                 const PluralCategory  category     = bOrdinal ? _pCulture->selectOrdinal( operands ) : _pCulture->selectPlural( operands );
@@ -430,7 +430,7 @@ namespace sw
             {
                 if ( _pCulture == nullptr )
                     return {};
-                const optional<int64> shownInteger = findShownInteger( argument, offset );
+                const optional<int64> shownInteger = computeShownInteger( argument, offset );
                 if ( shownInteger.has_value() )
                     return _pCulture->formatInteger( shownInteger.value() );
                 return _pCulture->formatDecimal( shownValue, argument._minFraction, argument._maxFraction );
@@ -441,7 +441,7 @@ namespace sw
              * @details float64 로 빼면 2^53 위 자리가 반올림되어 `#` 이 다른 수를 쓴다. offset 은 번역 글의 실수(`offset:1e30`)라 범위 밖 실수를 int64 로 바꾸면 정의되지 않은 동작이다.
              *          없음이면 소수 길(float64)로 간다(ICU 도 offset 을 정수로 다룬다).
              */
-            static optional<int64> findShownInteger( const TextArgument& argument, float64 offset )
+            static optional<int64> computeShownInteger( const TextArgument& argument, float64 offset )
             {
                 const bool bIntegerOffset = PluralOperands::canMakeInteger( offset ) && MathUtil::floor( offset ) == offset;
                 if ( argument._kind != TextArgumentKind::Integer || bIntegerOffset == false )
@@ -546,14 +546,11 @@ namespace sw
             set<string>             _uniqueName;
             const TextArgumentList* _pArguments;
             const CultureInfo*      _pCulture;
-            TextLiteralMapFunc      _pfnMap;
+            TextLiteralMapFunction  _pfnMap;
             TextParseMode           _mode;
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     TextArgument& TextArgumentList::getOrCreateArgument( string_view name )
     {
         TextArgument* pFound = VectorUtil::findBy<&TextArgument::_name>( _listArgument, name );
@@ -650,7 +647,7 @@ namespace sw
         outListName.assign( traversal.getNames().begin(), traversal.getNames().end() );
     }
 
-    string TextFormatter::mapLiteralText( string_view pattern, TextLiteralMapFunc pfnMap )
+    string TextFormatter::mapLiteralText( string_view pattern, TextLiteralMapFunction pfnMap )
     {
         string           rebuilt;
         TextFormatParser traversal( pattern, TextParseMode::Rebuild );

@@ -23,6 +23,7 @@ namespace sw
 {
     class IAccountNameIndex;
     class ILedgerPolicy;
+    class IUserContentModeration;
     template <typename TRecord>
     class ServiceRecordTable;
 
@@ -50,15 +51,21 @@ namespace sw
         Duration _operatorMaxMatchBan{}; ///< Operator 가 걸 수 있는 매칭 제한의 최대 길이
         int64    _operatorMaxGrant{ 0 }; ///< Operator 가 명령 하나로 자산 하나에 만들어 낼 수 있는 최대 양
         int64    _superMaxGrant{ 0 };    ///< Super 가 명령 하나로 자산 하나에 만들어 낼 수 있는 최대 양
+        /** @brief 명령 하나가 받는 계정 하나에 발행하는 장비 개체 수의 최대치입니다. 장비 한 개는 값이 커 화폐와 같은 양 상한으로는 묶이지 않는다. */
+        int64 _operatorMaxEquipmentGrant{ 0 };
+        int64 _superMaxEquipmentGrant{ 0 };
         /** @brief 제재 종류별 최소 등급입니다. */
         AdminSanctionRoleTable _sanctionRole{};
         /** @brief 범위 제재 종류별 최소 등급입니다. */
         AdminScopedRoleTable _scopedRole{};
-        AdminRole            _rollbackRole{ AdminRole::None }; ///< 운영 롤백(미리 보기 · 적용)의 가장 낮은 등급(Operator 이상)
-        Duration             _rollbackMaxSpan{};               ///< 롤백 한 번이 고를 수 있는 가장 긴 기간
+        AdminRole            _rollbackRole{ AdminRole::None };        ///< 운영 롤백(미리 보기 · 적용)의 가장 낮은 등급(Operator 이상)
+        Duration             _rollbackMaxSpan{};                      ///< 롤백 한 번이 고를 수 있는 가장 긴 기간
+        AdminRole            _contentTakeDownRole{ AdminRole::None }; ///< 사용자 제작 콘텐츠 내리기의 가장 낮은 등급(Support 이상)
 
         /** @brief 롤백에 필요한 등급입니다. 설정이 Operator 아래면 누구도 가질 수 없는 등급(`Count`)입니다. */
         [[nodiscard]] AdminRole getRollbackRole() const { return _rollbackRole >= AdminRole::Operator ? _rollbackRole : AdminRole::Count; }
+        /** @brief 콘텐츠 내리기에 필요한 등급입니다. 설정이 Support 아래면 누구도 가질 수 없는 등급(`Count`)입니다. */
+        [[nodiscard]] AdminRole getContentTakeDownRole() const { return _contentTakeDownRole >= AdminRole::Support ? _contentTakeDownRole : AdminRole::Count; }
 
         /** @brief 상한이 모두 있으면 true 입니다. */
         [[nodiscard]] bool isSet() const
@@ -76,7 +83,10 @@ namespace sw
                     return false;
             }
             const bool bRollbackSet = getRollbackRole() < AdminRole::Count && _rollbackMaxSpan > Duration::zero();
-            return bLengthSet && bRollbackSet && _operatorMaxGrant > 0 && _superMaxGrant > 0;
+            const bool bGrantSet    = _operatorMaxGrant > 0 && _superMaxGrant > 0 && _operatorMaxEquipmentGrant > 0 && _superMaxEquipmentGrant > 0;
+            const bool bTakeDownSet = getContentTakeDownRole() < AdminRole::Count;
+            const bool bRoleSet     = bRollbackSet && bTakeDownSet;
+            return bLengthSet && bRoleSet && bGrantSet;
         }
         /** @brief Super 아래의 @p role 이 걸 수 있는 @p kind 제재의 최대 길이입니다. 걸 수 없는 조합은 0 이다. */
         [[nodiscard]] Duration getMaxSanction( AdminRole role, ServiceSanctionKind kind ) const
@@ -104,6 +114,13 @@ namespace sw
                 return _superMaxGrant;
             return role == AdminRole::Operator ? _operatorMaxGrant : 0;
         }
+        /** @brief @p role 이 명령 하나로 계정 하나에 발행할 수 있는 장비 개체 수입니다. 지급 명령을 쓸 수 없는 등급은 0 이다. */
+        [[nodiscard]] int64 getMaxEquipmentGrant( AdminRole role ) const
+        {
+            if ( role >= AdminRole::Super )
+                return _superMaxEquipmentGrant;
+            return role == AdminRole::Operator ? _operatorMaxEquipmentGrant : 0;
+        }
     };
 
     /**
@@ -112,20 +129,19 @@ namespace sw
      */
     struct AdminCommand
     {
-        const ILedgerPolicy&     _policy;
-        AdminRoleLimit           _roleLimit{};
-        AdminRequest             _request{};
-        const IAccountNameIndex* _pNameIndex{ nullptr }; ///< 이름으로 찾기(접속하지 않은 계정 포함)이다. 계정 키트가 없으면 null 이고 이름 찾기는 UnknownAccount 이다
-        AccountID                _adminID{ kInvalidAccountID };
-        uint64                   _keyHigh{ 0 }; ///< 멱등 키이다. 상태를 바꾸는 명령에는 필수이다
-        uint64                   _keyLow{ 0 };
-        UnixMilliseconds         _now{ 0 };
-        uint16                   _method{ 0 };
+        const ILedgerPolicy&          _policy;
+        AdminRoleLimit                _roleLimit{};
+        AdminRequest                  _request{};
+        const IAccountNameIndex*      _pNameIndex{ nullptr };         ///< 이름으로 찾기(접속하지 않은 계정 포함)이다. 계정 키트가 없으면 null 이고 이름 찾기는 UnknownAccount 이다
+        const IUserContentModeration* _pContentModeration{ nullptr }; ///< 콘텐츠 내리기이다. UserContent 키트가 없으면 null 이고 그 명령은 Unavailable 이다
+        AccountID                     _adminID{ kInvalidAccountID };
+        uint64                        _keyHigh{ 0 }; ///< 멱등 키이다. 상태를 바꾸는 명령에는 필수이다
+        uint64                        _keyLow{ 0 };
+        uint64                        _issueSeed{ 0 }; ///< 지급이 발행하는 장비 개체의 서버 보안 난수. 명령 지문에는 들지 않는다(재전송은 멱등 기록이 답한다)
+        UnixMilliseconds              _now{ 0 };
+        uint16                        _method{ 0 };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief GM 명령 저장 함수 모음입니다. 저장소 스레드에서 부릅니다. */
     struct SW_KIT_SERVER_API AdminStoreLogic
     {

@@ -28,7 +28,7 @@ namespace sw
     void RuleHealthViewComponent::applySnapshot( float32 health, float32 maxHealth )
     {
         const bool bFirst   = _bHasSnapshot == SW_FALSE;
-        const bool bChanged = MathUtil::nearEqual( _health, health ) == false || MathUtil::nearEqual( _maxHealth, maxHealth ) == false;
+        const bool bChanged = MathUtil::isNearlyEqual( _health, health ) == false || MathUtil::isNearlyEqual( _maxHealth, maxHealth ) == false;
         if ( bFirst == false && bChanged == false )
             return;
         _health       = health;

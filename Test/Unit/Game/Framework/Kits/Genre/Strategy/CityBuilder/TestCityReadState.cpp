@@ -29,9 +29,9 @@ namespace
     // CitySimulation 의 PROPERTY( RuntimeState ) 칸 이름
     constexpr const char* kFieldStepCount = "_stepCount";
 
-    sw::CityStep getStepCount( const sw::CitySimulation& city )
+    sw::CityStepCount getStepCount( const sw::CitySimulation& city )
     {
-        return sw::test::ReflectedFieldRead::readReference<sw::CityStep>( city, kFieldStepCount );
+        return sw::test::ReflectedFieldRead::readReference<sw::CityStepCount>( city, kFieldStepCount );
     }
 
     constexpr int32       kCitySize   = 4;
@@ -115,6 +115,7 @@ namespace
             written << kCitySize;
             writeRows( written, _pCatalog->getTerrainRows() );
             writeRows( written, _pCatalog->getServiceRows() );
+            writeRows( written, _pCatalog->getZones() );
             for ( const sw::CityTile& tile : _listTile )
             {
                 written << tile._buildingIndex;
@@ -122,6 +123,7 @@ namespace
                 written << tile._desirability;
                 written << tile._terrain;
                 written << tile._bRoad;
+                written << tile._zone;
             }
             written << static_cast<uint32>( _listBuilding.size() );
             for ( const sw::CityBuilding& building : _listBuilding )
@@ -174,7 +176,7 @@ namespace
             if ( made.has_value() == false )
                 return false;
             sw::CitySimulation&       reflected                                                 = *made;
-            sw::test::ReflectedFieldRead::edit<sw::CityStep>( reflected, "_stepCount" )   = sw::CityStep{ _stepTicks };
+            sw::test::ReflectedFieldRead::edit<sw::CityStepCount>( reflected, "_stepCount" )   = sw::CityStepCount{ _stepTicks };
             sw::test::ReflectedFieldRead::edit<float32>( reflected, "_floodFertility" )   = _floodFertility;
             sw::test::ReflectedFieldRead::edit<float32>( reflected, "_wageDebt" )         = _wageDebt;
             sw::test::ReflectedFieldRead::edit<int32>( reflected, "_monthIncome" )        = 0;
@@ -197,7 +199,7 @@ namespace
 
         SW_DECLARE_STATE_IO_IN_PLACE()
         {
-            if ( io.check( _city.has_value() ) == false )
+            if ( io.validate( _city.has_value() ) == false )
                 return;
             io.value( *_city );
             io.value( *_pWallet );
@@ -374,6 +376,62 @@ SW_TEST_CASE( CitySimulationTest, DemolishedStorageFreesProducerCart )
 }
 
 /**
+ * @brief [CitySimulationTest] 길 위의 수레가 창고 자리를 차지한다. 꽉 찰 창고로는 두 번째 수레가 나서지 않고, 중간에 쓰고 읽은 도시도 그렇다. 우물은 반경 안의 집에만 닿는다
+ */
+SW_TEST_CASE( CitySimulationTest, CartsReserveStorageAndWellsServeTheirRadius )
+{
+    constexpr const utf8* kXML = R"(<CityCatalog roadCost="1">
+  <Rules walkerSpeed="0.5" workerRatio="0.4" serviceDuration="30" immigrationInterval="1.5" immigrationJobMargin="4" immigrationMaxIdleRatio="0.25" floodFertilityStart="0.8" floodFertilityMin="0.4" floodFertilityMax="1" evolveDelay="3" wagePerWorkerPerMonth="0.5" fixedStep="0.25" serviceReach="2" goodsPerFourPeople="1" randomSeed="3100" currency="Deben"/>
+  <Terrain id="Grass" name="Grass" color="0.45,0.62,0.3,1"/>
+  <Good id="grain" name="Grain"/>
+  <Service id="Water" name="Water" color="0.1,0.4,0.9,1"/>
+  <Building modelTint="1,1,1,1" blockColor="0.5,0.4,0.3,1" id="hut" name="Hut" kind="House" size="1" cost="1"/>
+  <Building modelTint="1,1,1,1" blockColor="0.5,0.4,0.3,1" id="farm" name="Farm" kind="Producer" goods="grain" production="1" amount="4" size="1" cost="1"/>
+  <Building modelTint="1,1,1,1" blockColor="0.5,0.4,0.3,1" id="yard" name="Yard" kind="Storage" goods="grain" capacity="4" size="1" cost="1"/>
+  <Building modelTint="1,1,1,1" blockColor="0.5,0.4,0.3,1" id="well" name="Well" kind="Service" service="Water" delivery="Radius" range="2" size="1" cost="1"/>
+  <HouseLevel name="Hut" population="5"/>
+</CityCatalog>)";
+    sw::CityCatalog       catalog;
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kXML, "CitySimulationTest" ) );
+    sw::Wallet wallet;
+    wallet.add( catalog.getRules()._currency, 100 );
+    sw::optional<sw::CitySimulation> cityMade = sw::CitySimulation::make( catalog, 8, 6, wallet );
+    SW_REQUIRE_TRUE( cityMade.has_value() );
+    sw::CitySimulation& city = *cityMade;
+    SW_REQUIRE_EQUAL( 8, city.placeRoadLine( sw::int2{ 0, 0 }, sw::int2{ 7, 0 } ) );
+    SW_REQUIRE_TRUE( city.placeBuilding( "farm", 0, 1 ) == sw::CityPlaceResult::Ok );
+    SW_REQUIRE_TRUE( city.placeBuilding( "farm", 1, 1 ) == sw::CityPlaceResult::Ok );
+    SW_REQUIRE_TRUE( city.placeBuilding( "yard", 7, 1 ) == sw::CityPlaceResult::Ok );
+    SW_REQUIRE_TRUE( city.placeBuilding( "well", 3, 3 ) == sw::CityPlaceResult::Ok );
+    SW_REQUIRE_TRUE( city.placeBuilding( "hut", 5, 5 ) == sw::CityPlaceResult::Ok );
+    SW_REQUIRE_TRUE( city.placeBuilding( "hut", 6, 3 ) == sw::CityPlaceResult::Ok );
+    const auto run = []( sw::CitySimulation& target, int32 stepCount )
+    {
+        for ( int32 step = 0; step < stepCount; ++step )
+        {
+            (void)target.update( sw::GameSeconds{ 0.25f }, 1.0f );
+        }
+    };
+    run( city, 12 ); // 첫 짐은 1 초, 수레는 일곱 칸을 14 초에 간다
+    SW_EXPECT_EQUAL( size_t( 1 ), city.getWalkers().size() );
+    SW_EXPECT_EQUAL( 4, city.findBuildingAt( 7, 1 )->_incomingCargo );
+    SW_EXPECT_TRUE( city.isHouseServed( *city.findBuildingAt( 5, 5 ), 0 ) );
+    SW_EXPECT_FALSE( city.isHouseServed( *city.findBuildingAt( 6, 3 ), 0 ) );
+
+    sw::Archive written;
+    city.writeState( written );
+    sw::optional<sw::CitySimulation> restoredMade = sw::CitySimulation::make( catalog, 8, 6, wallet );
+    SW_REQUIRE_TRUE( restoredMade.has_value() );
+    sw::Archive reading( written.getData(), written.getSize() );
+    SW_REQUIRE_TRUE( restoredMade->readState( reading ) );
+    run( *restoredMade, 4 );
+    SW_EXPECT_EQUAL( size_t( 1 ), restoredMade->getWalkers().size() );
+
+    SW_REQUIRE_TRUE( city.demolish( 0, 1 ) ); // 보낸 쪽이 허물리면 수레와 잡아 둔 자리가 함께 풀린다
+    SW_EXPECT_EQUAL( 0, city.findBuildingAt( 7, 1 )->_incomingCargo );
+}
+
+/**
  * @brief [CityReadStateTest] 결함: 타일의 건물 번호를 타일 수로만 막아 건물 목록의 범위 밖을 읽었고, 살아 있는데 정의가 없는 건물은 `_pDef` 를 바로 찔렀고, 격자 밖 건물은 `demolish` 가 범위 밖에 썼다. 거절하고 도시를 둔다
  */
 SW_TEST_CASE_F( CityReadStateTest, RefusesTilesAndBuildingsThatDoNotMatch )
@@ -416,6 +474,8 @@ SW_TEST_CASE_F( CityReadStateTest, RefusesTilesAndBuildingsThatDoNotMatch )
 
     CityFixture componentBroken( _catalog );
     componentBroken._listTile[0]._roadComponent = -2;
+    SW_EXPECT_FALSE( componentBroken.readInto( *_city ) );
+    componentBroken._listTile[0]._roadComponent = 1 << 30; // 조각 수만큼 공급망 표를 잡으므로 타일 수를 넘는 번호는 깨진 상태다
     SW_EXPECT_FALSE( componentBroken.readInto( *_city ) );
 
     CityFixture aliveNoDef( _catalog );
@@ -795,6 +855,76 @@ SW_TEST_CASE( CityCatalogTest, IncompleteRowsAreRefused )
   <Terrain id="Grass" name="Grass" color="0.45,0.62,0.3,1"/>)" ),
                                                        "CityCatalogTest" ) );
     }
+}
+
+/**
+ * @brief [CitySimulationTest] 칠한 땅은 수요가 있으면 달 결산에서 도로 옆 첫 칸부터 선다. 공급망이 모자라면 그것을 바라는 집 단계에 오르지 못하고, 재난은 서비스를 받지 않는 집을 허문다
+ */
+SW_TEST_CASE( CitySimulationTest, ZonesDevelopUtilitiesGateAndDisastersStrike )
+{
+    constexpr const utf8* kXML = R"(<CityCatalog roadCost="1">
+  <Rules walkerSpeed="2.5" workerRatio="0.4" serviceDuration="30" immigrationInterval="0.5" immigrationJobMargin="50" immigrationMaxIdleRatio="1" floodFertilityStart="0.8" floodFertilityMin="0.4" floodFertilityMax="1" evolveDelay="1" wagePerWorkerPerMonth="0" fixedStep="0.25" serviceReach="2" goodsPerFourPeople="1" randomSeed="3100" currency="Deben"/>
+  <Terrain id="Grass" name="Grass" color="0.45,0.62,0.3,1"/>
+  <Utility id="Refuse" name="Refuse" perPerson="1"/>
+  <Disaster id="fire" name="Fire" radius="4" destroys="true" casualties="1"/>
+  <Building modelTint="1,1,1,1" blockColor="0.5,0.4,0.3,1" id="hut" name="Hut" kind="House" size="1" cost="1"/>
+  <Building modelTint="1,1,1,1" blockColor="0.5,0.4,0.3,1" id="dump" name="Dump" kind="Decoration" utility="Refuse" supply="3" size="1" cost="1"/>
+  <Zone id="homes" name="Homes" building="hut" demand="Residential" color="0.3,0.8,0.3,1" cost="2" base="5"/>
+  <HouseLevel name="Hut" population="5"/>
+  <HouseLevel name="Clean Hut" population="6" utilities="Refuse"/>
+</CityCatalog>)";
+    sw::CityCatalog catalog;
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kXML, "CitySimulationTest" ) );
+    sw::Wallet wallet;
+    wallet.add( catalog.getRules()._currency, 100 );
+    sw::optional<sw::CitySimulation> cityMade = sw::CitySimulation::make( catalog, 6, 4, wallet );
+    SW_REQUIRE_TRUE( cityMade.has_value() );
+    sw::CitySimulation& city = *cityMade;
+    SW_REQUIRE_EQUAL( 6, city.placeRoadLine( sw::int2{ 0, 0 }, sw::int2{ 5, 0 } ) );
+    SW_EXPECT_TRUE( city.placeZone( "homes", 0, 0 ) == sw::CityPlaceResult::Occupied ); // 도로 칸
+    SW_REQUIRE_TRUE( city.placeZone( "homes", 2, 1 ) == sw::CityPlaceResult::Ok );
+    SW_EXPECT_EQUAL( int64{ 100 - 6 - 2 }, wallet.getBalance( city.getCurrency() ) );
+    SW_EXPECT_EQUAL( 5, city.computeZoneDemand( 0 ) );
+
+    city.settleMonth( false );
+    SW_REQUIRE_TRUE( city.findBuildingAt( 2, 1 ) != nullptr );
+    SW_EXPECT_EQUAL( int64{ 100 - 6 - 2 }, wallet.getBalance( city.getCurrency() ) ); // 짓는 값은 시가 내지 않는다
+
+    const auto run = [&city]()
+    {
+        for ( int32 step = 0; step < 40; ++step )
+        {
+            (void)city.update( sw::GameSeconds{ 0.25f }, 1.0f );
+        }
+    };
+    run();
+    SW_EXPECT_EQUAL( 0, city.findBuildingAt( 2, 1 )->_level ); // 쓰레기망이 없다
+    SW_EXPECT_EQUAL( 1, city.getUtilityShortageCount() );
+    SW_REQUIRE_TRUE( city.placeBuilding( "dump", 4, 1 ) == sw::CityPlaceResult::Ok );
+    run();
+    SW_EXPECT_EQUAL( 0, city.findBuildingAt( 2, 1 )->_level ); // 다섯 사람에게 셋만 낸다
+    SW_REQUIRE_TRUE( city.demolish( 4, 1 ) );
+    SW_REQUIRE_TRUE( city.placeBuilding( "dump", 4, 1 ) == sw::CityPlaceResult::Ok );
+    SW_REQUIRE_TRUE( city.placeBuilding( "dump", 5, 1 ) == sw::CityPlaceResult::Ok );
+    run();
+    SW_EXPECT_EQUAL( 1, city.findBuildingAt( 2, 1 )->_level );
+
+    SW_EXPECT_FALSE( city.strikeDisaster( 1 ) );
+    SW_REQUIRE_TRUE( city.strikeDisaster( 0 ) );
+    SW_EXPECT_EQUAL( 1, city.getDisasterCount() );
+    SW_EXPECT_TRUE( city.findBuildingAt( 2, 1 ) == nullptr );
+    SW_EXPECT_EQUAL( 0, city.getPopulation() );
+    SW_EXPECT_TRUE( city.getCasualtyCount() > 0 );
+    SW_EXPECT_EQUAL( 1, city.getZonedTileCount() ); // 구역은 남아 다시 선다
+
+    sw::Archive written;
+    city.writeState( written );
+    sw::optional<sw::CitySimulation> restoredMade = sw::CitySimulation::make( catalog, 6, 4, wallet );
+    SW_REQUIRE_TRUE( restoredMade.has_value() );
+    sw::Archive reading( written.getData(), written.getSize() );
+    SW_REQUIRE_TRUE( restoredMade->readState( reading ) );
+    SW_EXPECT_EQUAL( 1, restoredMade->getZonedTileCount() );
+    SW_EXPECT_EQUAL( 1, restoredMade->getDisasterCount() );
 }
 
 SW_TEST_FILE_END()

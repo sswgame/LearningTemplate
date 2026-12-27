@@ -30,6 +30,8 @@ namespace sw
 {
     class IRHICommandList;
     class Texture2D;
+    struct FrameSkyState;
+    class Duration;
 
     /** @brief 첨부 풀 안에서 뷰가 그리는 구간입니다(원점 0,0, 픽셀). 언리얼 `FViewInfo::ViewRect` 자리다. */
     struct RenderViewRect
@@ -85,6 +87,34 @@ namespace sw
     };
 
     /**
+     * @struct CloudFarInputs
+     * @brief 먼 구름 맵(volumetric_clouds.hlsl 의 `SW_PASS_CLOUD_FAR_BAKE`)이 읽는 프레임 값입니다. 지난번 구운 값과 같으면 맵을 다시 굽지 않는다.
+     * @details 시선 · 카메라 · 기록 비율 · 지터는 읽지 않는다(층이 카메라를 따라온다). 바람은 흘린 거리를 맵 텍셀 폭의 칸 번호로 바꿔 담아, 칸이 바뀔 때만 다시 굽는다.
+     */
+    struct CloudFarInputs
+    {
+        /// @brief 값이 바뀌면 맵을 이 수의 열 묶음으로 나눠 한 프레임에 하나씩 굽는다(언리얼 실시간 스카이 캡처의 시간 분할). 맵이 없던 프레임은 통째로 굽는다.
+        static constexpr uint32 kColumnSliceCount = 8;
+
+        float4 _shape{};           ///< g_SkyCloudShape
+        float4 _wind{};            ///< g_SkyCloudWind
+        float4 _color{};           ///< g_SkyCloudColor
+        float4 _volume{};          ///< g_SkyCloudVolume(z 기록 비율은 0 — 맵이 읽지 않는다)
+        float4 _sun{};             ///< g_SkyCloudSun
+        float4 _ambient{};         ///< g_SkyCloudAmbient
+        float4 _ground{};          ///< g_SkyCloudGround
+        float4 _keyLightColor{};   ///< g_KeyLightColor
+        float4 _keyLight{};        ///< g_KeyLightDirIntensity
+        float4 _windStepAndMode{}; ///< x 바람이 흘린 칸 번호, y 대기 모드 값(g_SkyAtmosphereRayleigh.w), zw 0
+
+        /**
+         * @brief 이 프레임의 값을 모읍니다. @p materialClock 은 셰이더의 `g_SwMaterialTime` 과 같은 머티리얼 시계입니다.
+         * @param mapWidth 파이프라인 XML 이 정한 맵 첨부의 폭입니다(방위 텍셀 하나의 폭이 바람의 다시 굽기 칸이다). 맵이 없는 파이프라인은 0 입니다.
+         */
+        [[nodiscard]] static SW_API CloudFarInputs make( const FrameSkyState& sky, const float4& keyLightColor, const float4& keyLight, Duration materialClock, uint32 mapWidth );
+    };
+
+    /**
      * @brief 뷰 하나가 프레임을 넘어 유지하는 상태 가운데 트랜지언트 풀을 뺀 전부입니다. 추가 뷰의 컬링 입력, TAA 히스토리, 직렬 커맨드 리스트, 출력 텍스처가 들어 있습니다.
      * @details 풀은 뮤텍스를 들어 옮길 수 없으므로 `FrameViewTarget` 이 따로 든다. 이 부분은 옮길 수 있어 통째로 새 값으로 바꾼다(`FrameViewTarget::resetState`).
      *          멤버를 하나씩 되돌리는 목록은 새 기록 멤버를 빠뜨린다(지터 순번이 그랬다 — 골든이 체인 위치에 따라 1.8 % 갈렸다).
@@ -127,11 +157,11 @@ namespace sw
          * @details 깊이 히스토리와 수명이 같고 풀(텍스처) 크기의 배치로 만든다(`FrameViewResources::ensureHZB`). 한 프레임에 여러 번 덮어 짓는다(`HZBOcclusion` 머리말) —
          *          `_hzbLayout` · `_hzbViewProj` 는 지금 버퍼의 것(지은 깊이 사각형 · 그 깊이를 그린 뷰-투영)이고, `_bHZBValid` 는 이번 프레임에 지어 읽을 수 있는지다.
          */
-        RHIStructuredBuffer             _hzb;
-        HZBLayout                       _hzbLayout{};
-        float4x4                        _hzbViewProj{};
-        uint8                           _bHZBValid{ SW_FALSE };
-        RHIRetryTracker<RenderViewRect> _hzbCreate; ///< HZB · 가림 타일을 못 만든 깊이 크기. 같은 크기로는 다시 만들지 않는다(장치를 놓으면 지운다)
+        RHIStructuredBuffer                     _hzb;
+        HZBLayout                               _hzbLayout{};
+        float4x4                                _hzbViewProj{};
+        uint8                                   _bHZBValid{ SW_FALSE };
+        RHIRejectedRequestCache<RenderViewRect> _hzbCreate; ///< HZB · 가림 타일을 못 만든 깊이 크기. 같은 크기로는 다시 만들지 않는다(장치를 놓으면 지운다)
         /**
          * @brief 가림 타일 — HZB 의 16 px 밉(`HZBLayout::kTileMip`)의 최대 깊이를 타일 격자(`FrameRendererUtil::kOcclusionTileSize` px, 텍스처 크기 기준)로 옮긴 구조 버퍼(float, SRV + UAV)입니다.
          * @details 주 시점의 것을 게임 스레드가 몇 프레임 늦게 되읽는다(`HZBOcclusion::requestReadback`). HZB 와 수명이 같다. `_bOcclusionTilesThisFrame` 은 이번 프레임 처음 짓기에서 타일을 썼는지다.
@@ -169,9 +199,9 @@ namespace sw
         uint32     _skyCloudResolutionDivisor{ 0 };                     ///< 풀이 가진 볼륨 구름 첨부의 나눗수(`SkyCloudSettings::_resolutionDivisor`, 0이면 아직 없음). 품질이 바뀌면 풀을 다시 만든다.
         uint32     _transientAliasGeneration{ 0 };                      ///< 풀을 만들 때 따른 앨리어싱 계획의 세대(`FrameRenderState::_transientAliasGeneration`). 다르면 풀을 다시 만든다.
         uint32     _lightGridIndex{ constant::invalid_index::kUint32 }; ///< 이번 프레임 이 뷰의 라이트 그리드 번호(`GPULightBuffer::getGridBase`). 없으면 셰이더는 목록 전체를 돈다
-        /// @brief 지난번 이 뷰를 그린 뷰-투영입니다(모션 블러의 `g_PrevViewProj`). 지터 없는 것이다. 기록을 버리는 프레임(`_bHistoryReset`)은 이번 것으로 둔다(속도 0).
+        /// @brief 지난번 이 뷰를 그린 뷰-투영입니다(모션 블러의 `g_PreviousViewProj`). 지터 없는 것이다. 기록을 버리는 프레임(`_bHistoryReset`)은 이번 것으로 둔다(속도 0).
         float4x4 _previousViewProj{};
-        /// @brief 지난번 이 뷰를 그린 눈의 월드 위치입니다(`g_PrevViewPosition`). `_previousViewProj` 와 같은 때 바뀐다.
+        /// @brief 지난번 이 뷰를 그린 눈의 월드 위치입니다(`g_PreviousViewPosition`). `_previousViewProj` 와 같은 때 바뀐다.
         float3 _previousViewPosition{};
         /**
          * @brief 자동 노출의 적응 EV 기록 둘(1x1 R32 실수 RT — 히스토그램 컴퓨트가 도는 백엔드는 RW 도)입니다. 프레임마다 번갈아 한쪽을 읽고 다른 쪽에 씁니다.
@@ -203,14 +233,22 @@ namespace sw
         vector<uint8> _listPassDisabled;
         /// @brief 남은 출력을 다시 읽는 패스(`RenderPassKindInfo::getCacheInputs`)가 마지막으로 구운 값(`SkyLUTInputs` · 뷰-투영)과, 파이프라인 패스마다 그 값으로 구운 출력이 첨부에 남았으면 1 인 표입니다.
         ///        풀을 새로 만들거나 패스가 한 프레임이라도 빠지면 그 칸이 내린다. 나눠 쓰는 풀(추가 뷰)은 늘 0 이다.
-        SkyLUTInputs  _skyLUTInputs{};
-        float4x4      _skyLUTViewProj{};
+        SkyLUTInputs _skyLUTInputs{};
+        float4x4     _skyLUTViewProj{};
+        /// @brief 먼 구름 맵을 마지막으로 구운 값입니다(`_listPassCacheValid` 와 함께 본다).
+        CloudFarInputs _cloudFarInputs{};
+        /// @brief 이번 프레임에 구울 열 묶음입니다. `CloudFarInputs::kColumnSliceCount` 면 통째로 굽는다.
+        uint32 _cloudFarDrawSlice{ CloudFarInputs::kColumnSliceCount };
+        /// @brief 다음에 구울 열 묶음(돌려 가며 굽는다)과, 값이 바뀐 뒤 아직 굽지 않은 묶음 수입니다.
+        uint32        _cloudFarSliceCursor{ 0 };
+        uint32        _cloudFarPendingSlices{ 0 };
         vector<uint8> _listPassCacheValid;
         /**
-         * @brief FSR 1 의 중간 RT(EASU 출력 = Present 뷰포트 크기, RGBA8)입니다. 이 뷰가 FSR 로 키울 때만 있다(`prepareUpscale`).
+         * @brief FSR 1 의 중간 RT(EASU 출력 = Present 뷰포트 크기, RGB10A2)입니다. 이 뷰가 FSR 로 키울 때만 있다(`prepareUpscale`).
          * @details 크기는 Present 뷰포트(화면 사각형 · 자기 출력)다 — 풀(배율 크기)과 다르고 출력이 바뀌면 다시 만든다.
          */
         RHITextureSlot       _upscaleIntermediate;
+        uint64               _captureSerial{ 0 }; ///< 찍는 뷰의 그림 번호(`RenderViewRequest::_captureSerial`). 0 이면 보통 뷰다
         RenderViewOutputKind _outputKind{ RenderViewOutputKind::ScreenRect };
         uint8                _bRenderThisFrame{ SW_FALSE };
         uint8                _bSeenThisFrame{ SW_FALSE };
@@ -232,6 +270,7 @@ namespace sw
         uint8 _bPeriodicDraw{ SW_FALSE };     ///< 지난번과 이번에 그린 프레임이 모두 건너뛴 프레임 뒤다(갱신 주기를 낮춘 뷰). 누적이 쌓이지 않아 사진 앞 정착이 기다리지 않는다
         uint8 _bUpscaleThisFrame{ SW_FALSE }; ///< 이번 프레임에 Present 가 FSR 1(EASU + RCAS)로 키운다(`prepareUpscale`)
         uint8 _bDrawPending{ SW_FALSE };      ///< 스케줄러가 그리라고 한 뒤 아직 그리지 못했다(렌더 텍스처 · 컬링 버퍼 대기) — `acceptDrawRequest` · `isDrawPending`
+        uint8 _bTonemapToOutput{ SW_FALSE };  ///< 이번 프레임은 Tonemap 패스가 주 출력에 바로 그리고 Present 는 복사하지 않는다(`FrameRecorder::canDrawTonemapToOutput`)
         /// @brief 자동 렌더 배율이 줄이는 사각형 배율의 하한입니다. 카메라 풀 배율(`CameraRenderOutput::kMinResolutionScale`)과는 따로 정하는 값이다.
         static constexpr float32 kMinRectScale = 0.1f;
         /// @brief 이번 프레임 그리는 사각형입니다(`updateViewRect`) — 렌더 공간(장면 패스). 풀이 없으면 0 이다.
@@ -255,7 +294,7 @@ namespace sw
 
         /**
          * @brief 풀 밖의 상태를 갓 만든 값으로 되돌립니다. 주소는 그대로라 협력 객체(캡처의 풀 참조 · `FrameRecorder::_pActiveView`)가 쥔 포인터가 산다.
-         * @details GPU 자원은 놓지 않는다. 부르는 쪽이 먼저 놓는다(`FrameRenderer::discardViewTargets`). 풀도 그쪽이 비운다.
+         * @details GPU 자원은 놓지 않는다. 부르는 쪽이 먼저 놓는다(`FrameRenderer::resetViewTargets`). 풀도 그쪽이 비운다.
          */
         void resetState();
         /** @brief 이 뷰의 장면 깊이 첨부(`AttachmentNames::_sceneDepth`)입니다. 파이프라인이 두지 않았으면 텍스처가 빈 값입니다. */

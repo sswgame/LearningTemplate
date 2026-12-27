@@ -36,7 +36,7 @@ namespace sw::editor
         fixed_string<constant::buffer::kMax64> currentText; // 표시 글이라 길면 잘려도 된다(칸마다 프레임마다 힙 글을 짓지 않는다)
         currentText.assignTruncated( current );
         ImGui::SetNextItemWidth( -1.0f );
-        const EditorMenuScope combo = EditorWidgets::beginCombo( pID, current.empty() ? SW_LOCKEY( "EdCommon", "NoneChoice" ) : currentText.c_str() );
+        const ScopedEditorMenu combo = EditorWidgets::beginCombo( pID, current.empty() ? SW_LOCKEY( "EdCommon", "NoneChoice" ) : currentText.c_str() );
         if ( combo.isOpen() == false )
         {
             if ( _openID == comboID )
@@ -86,7 +86,7 @@ namespace sw::editor
                     outPicked = name;
                     bPicked   = true;
                 }
-                EditorAutomationMarks::recordFormat( "inspector.declaredname.choice.%#", pName );
+                EditorAutomationTags::recordFormat( "inspector.declaredname.choice.%#", pName );
             }
         }
         return bPicked;
@@ -108,21 +108,21 @@ namespace sw::editor
             // 뒤에서부터 넣어 자식 목록 · 뿌리 더미가 이름 역순이다 — 더미에서 꺼내면 이름순이 된다.
             vector<vector<uint32>> listChild( count );
             vector<uint32>         listDepth( count, 0 );
-            vector<uint32>         stack;
+            vector<uint32>         listStack;
             for ( uint32 index = count; index > 0; --index )
             {
                 const TName parent  = TName::Registry::getParent( _listName[index - 1] );
                 const auto  itFound = parent.isValid() ? mapIndex.find( parent.getID() ) : mapIndex.end();
                 if ( itFound == mapIndex.end() )
-                    stack.push_back( index - 1 ); // 뿌리(부모가 목록에 없으면 뿌리로 보인다)
+                    listStack.push_back( index - 1 ); // 뿌리(부모가 목록에 없으면 뿌리로 보인다)
                 else
                     listChild[itFound->second].push_back( index - 1 );
             }
             _listTreeRow.reserve( count );
-            while ( stack.empty() == false )
+            while ( listStack.empty() == false )
             {
-                const uint32 index = stack.back();
-                stack.pop_back();
+                const uint32 index = listStack.back();
+                listStack.pop_back();
                 const string_view fullName{ _listName[index].getString() };
                 const size_t      lastDot = fullName.rfind( '.' );
                 _listTreeRow.push_back( TreeRow{ _listName[index], listDepth[index], lastDot == string_view::npos ? 0u : static_cast<uint32>( lastDot + 1 ),
@@ -130,7 +130,7 @@ namespace sw::editor
                 for ( const uint32 child : listChild[index] )
                 {
                     listDepth[child] = listDepth[index] + 1;
-                    stack.push_back( child );
+                    listStack.push_back( child );
                 }
             }
         }
@@ -142,10 +142,10 @@ namespace sw::editor
         bool bPicked = false;
         if constexpr ( std::is_same_v<TName, TagID> )
         {
-            const optional<TName>       currentName = bRevealCurrent ? TName::Registry::find( current ) : nullopt;
-            constexpr uint32            kNoSkip     = constant::invalid_index::kUint32;
-            vector<EditorTreeNodeScope> listOpenNode;        // 연 노드(깊이만큼). 빼면 그 노드가 닫힌다
-            uint32                      skipDepth = kNoSkip; // 접힌 노드의 깊이 — 그보다 깊은 줄은 건너뛴다
+            const optional<TName>        currentName = bRevealCurrent ? TName::Registry::find( current ) : nullopt;
+            constexpr uint32             kNoSkip     = constant::invalid_index::kUint32;
+            vector<ScopedEditorTreeNode> listOpenNode;        // 연 노드(깊이만큼). 빼면 그 노드가 닫힌다
+            uint32                       skipDepth = kNoSkip; // 접힌 노드의 깊이 — 그보다 깊은 줄은 건너뛴다
             for ( const TreeRow& row : _listTreeRow )
             {
                 if ( skipDepth != kNoSkip && row._depth > skipDepth )
@@ -158,23 +158,23 @@ namespace sw::editor
                 // 노드는 화살표만 그리고(이름표 없음, 펼침은 ImGui 가 전체 이름 id 로 기억한다) 이름은 그 뒤의 고르기 줄이다.
                 // 화살표 누름은 펴고 접기만 하고, 이름 누름은 고르고 콤보를 닫는다.
                 const utf8*        pName = row._name.getString();
-                EditorTreeNodeDesc desc{ EditorTreeNodeShape::Node, "", EditorTreeNodeFlags::None, pName };
+                EditorTreeNodeDesc desc{ EditorTreeNodeKind::Node, "", EditorTreeNodeFlags::None, pName };
                 desc._bLeaf                   = row._bHasChildren == false;
                 const bool bAncestorOfCurrent = currentName.has_value() && currentName->getID() != row._name.getID() && currentName->isSubtagOf( row._name );
                 if ( desc._bLeaf == false && bAncestorOfCurrent )
                     desc._setOpen = true; // 연 프레임에 한 번 — 지금 값까지 펴 보인다
-                EditorTreeNodeScope node = EditorWidgets::drawTreeNode( desc );
+                ScopedEditorTreeNode node = EditorWidgets::drawTreeNode( desc );
                 ImGui::SameLine();
                 const bool bSelected = current == string_view( pName );
                 {
-                    const EditorIDScope rowID( pName ); // 부모와 자식의 마지막 마디가 같아도(`Ammo.Ammo`) 고르기 줄 id 가 겹치지 않게
+                    const ScopedEditorID rowID( pName ); // 부모와 자식의 마지막 마디가 같아도(`Ammo.Ammo`) 고르기 줄 id 가 겹치지 않게
                     if ( EditorWidgets::drawSelectable( { pName + row._leafOffset, bSelected } ) && bSelected == false )
                     {
                         outPicked = row._name;
                         bPicked   = true;
                     }
                 }
-                EditorAutomationMarks::recordFormat( "inspector.declaredname.choice.%#", pName );
+                EditorAutomationTags::recordFormat( "inspector.declaredname.choice.%#", pName );
                 if ( node.isOpen() )
                     listOpenNode.push_back( std::move( node ) ); // 잎도 쌓는다(깊이를 넣지 않아 빼도 닫을 것이 없다) — 형제 줄이 같은 깊이로 맞는다
                 else
@@ -196,8 +196,8 @@ namespace sw::editor
         public:
             bool draw( const PropertyValueRow& row, PropertyGridViewModel& model ) override
             {
-                const EditorIDScope idScope( row._propName.c_str() );
-                const utf8*         pCurrent = findCurrentName( row );
+                const ScopedEditorID idScope( row._propName.c_str() );
+                const utf8*          pCurrent = findCurrentName( row );
                 if ( row._bReadOnly != SW_FALSE )
                 {
                     ImGui::TextUnformatted( pCurrent );

@@ -55,7 +55,7 @@ namespace sw
     // 다른 인자의 값을 돌려준다. `getArgument(WIDTH)` 가 VSYNC 를 읽는 식이다. 비우고 시작하면 최악의 경우라도
     // "먼저 넣은 커스텀 인자가 사라진다" 로 끝나고, initialize 는 몇 번을 불러도 같은 표가 된다.
     //
-    // 개발 도구 · 테스트 · 서버의 인자는 이 표에 없다. 그 층이 `CommandLineOptionRegistrar` 로 올린 것을 핵심 표 뒤에 붙인다 — 그 이미지가 없는 구성(배포)에서 그 철자를 주면 parse 가 모르는 인자로 거절한다.
+    // 개발 도구 · 테스트 · 서버의 인자는 이 표에 없다. 그 층이 `CommandLineOptionAutoRegister` 로 올린 것을 핵심 표 뒤에 붙인다 — 그 이미지가 없는 구성(배포)에서 그 철자를 주면 parse 가 모르는 인자로 거절한다.
     // ============================================================================
     void CommandLine::initialize()
     {
@@ -86,17 +86,17 @@ namespace sw
         }
 
         // 층이 선언한 인자는 핵심 표 뒤에 붙는다(사슬은 읽기만 한다 — 다시 불러도 같은 표).
-        for ( const CommandLineOptionRegistrar* pRegistrar = CommandLineOptionRegistrar::getChain().getHead(); pRegistrar != nullptr; pRegistrar = pRegistrar->_pNext )
+        for ( const CommandLineOptionAutoRegister* pAutoRegister = CommandLineOptionAutoRegister::getChain().getHead(); pAutoRegister != nullptr; pAutoRegister = pAutoRegister->_pNext )
         {
-            addOption( *pRegistrar );
+            addOption( *pAutoRegister );
         }
     }
 
-    void CommandLine::addOption( const CommandLineOptionRegistrar& registrar )
+    void CommandLine::addOption( const CommandLineOptionAutoRegister& autoRegister )
     {
-        const CommandLineOption& option = registrar._option;
+        const CommandLineOption& option = autoRegister._option;
         SW_LOG_ASSERT( option._minValue <= option._maxValue, "A range needs Min <= Max: %#", option._pSpelling );
-        if ( addArgument( { string_view{ option._pSpelling } }, registrar._valueSample ) == false )
+        if ( addArgument( { string_view{ option._pSpelling } }, autoRegister._valueSample ) == false )
             return;
 
         ArgumentRecord& argument = _listArgument.back();
@@ -104,16 +104,17 @@ namespace sw
         argument._minValue       = option._minValue;
         argument._maxValue       = option._maxValue;
         argument._bUnattendedRun = option._runKind == CommandLineRunKind::Unattended ? SW_TRUE : SW_FALSE;
+        argument._bNonEmptyText  = option._textRule == CommandLineTextRule::NonEmpty ? SW_TRUE : SW_FALSE;
     }
 
-    CommandLineOptionRegistrar::CommandLineOptionRegistrar( const CommandLineOption& option, CommandLineValue valueSample ) noexcept
+    CommandLineOptionAutoRegister::CommandLineOptionAutoRegister( const CommandLineOption& option, CommandLineValue valueSample ) noexcept
         : _option{ option }
         , _valueSample{ std::move( valueSample ) }
         , _pNext{ getChain().pushFront( this ) }
     {
     }
 
-    SW_DEFINE_REGISTRATION_CHAIN( CommandLineOptionRegistrar::getChain, CommandLineOptionRegistrar )
+    SW_DEFINE_REGISTRATION_CHAIN( CommandLineOptionAutoRegister::getChain, CommandLineOptionAutoRegister )
 
     void CommandLine::assertRegistrationOrder( const CommandLineArgument expected, const utf8* pName ) const
     {
@@ -178,13 +179,15 @@ namespace sw
     // parse
     // 표준 C++ · Linux 의 UTF-8 argv 와 Windows(WinMain · wmain)의 UTF-16 argv 를 UTF-8 원본 인자로 모은 뒤 응답 파일을 펼쳐 파싱한다.
     // ============================================================================
-    void CommandLine::parse( const int32 argc, utf8* pPpArgv[], const AbsolutePath& baseFolder )
+    void CommandLine::parse( const int32 argc, utf8* pPpArgv[], const AbsolutePath& baseFolder, const AbsolutePath& outputFolder )
     {
+        _outputFolder = outputFolder;
         parseArgv( argc, pPpArgv, baseFolder );
     }
 
-    void CommandLine::parse( const int32 argc, utf16* pPpArgv[], const AbsolutePath& baseFolder )
+    void CommandLine::parse( const int32 argc, utf16* pPpArgv[], const AbsolutePath& baseFolder, const AbsolutePath& outputFolder )
     {
+        _outputFolder = outputFolder;
         parseArgv( argc, pPpArgv, baseFolder );
     }
 
@@ -194,24 +197,24 @@ namespace sw
         if ( argc < 2 || pPpArgv == nullptr )
             return;
 
-        const size_t firstIndex = _listOriginalArgument.size();
-        CommandLineInternal::appendOriginalArguments( _listOriginalArgument, argc, pPpArgv );
+        vector<string> listGivenArgument;
+        CommandLineInternal::appendOriginalArguments( listGivenArgument, argc, pPpArgv );
 
         // 응답 파일을 먼저 펼친다. 값이 다음 인자인 꼴(`--input <파일>`)은 펼친 뒤의 차례로 짝을 맞춘다(응답 파일 끝의 키가 다음 인자를 값으로 가져간다).
-        vector<string> listArgument;
-        for ( size_t index = firstIndex; index < _listOriginalArgument.size(); ++index )
+        // 원본 인자도 펼친 것이다. 그 목록을 자식 프로세스에 넘기거나 이름으로 거르는 쪽이 `@파일` 안의 인자를 놓치지 않는다.
+        const size_t firstIndex = _listOriginalArgument.size();
+        for ( string& argument : listGivenArgument )
         {
-            const string& argument = _listOriginalArgument[index];
             if ( argument.front() == '@' )
-                appendResponseFileArguments( string_view{ argument }.substr( 1 ), baseFolder, listArgument );
+                appendResponseFileArguments( string_view{ argument }.substr( 1 ), baseFolder, _listOriginalArgument );
             else
-                listArgument.push_back( argument );
+                _listOriginalArgument.push_back( std::move( argument ) );
         }
 
-        for ( size_t index = 0; index < listArgument.size(); ++index )
+        for ( size_t index = firstIndex; index < _listOriginalArgument.size(); ++index )
         {
-            const string* pNextArgument = index + 1 < listArgument.size() ? &listArgument[index + 1] : nullptr;
-            if ( parseArgumentLine( listArgument[index], pNextArgument, baseFolder ) )
+            const string* pNextArgument = index + 1 < _listOriginalArgument.size() ? &_listOriginalArgument[index + 1] : nullptr;
+            if ( parseArgumentLine( _listOriginalArgument[index], pNextArgument, baseFolder ) )
                 ++index;
         }
     }
@@ -378,7 +381,7 @@ namespace sw
         // 5단계: 타입별로 값을 넣는다. 값 없이 적은 것은 플래그이므로 true 로 켠다.
         if ( bHasValue )
         {
-            const expected<void> result = trySetValue( argument, valueString, baseFolder );
+            const expected<void> result = trySetValue( argument, valueString, baseFolder, _outputFolder );
             if ( result.has_value() == false )
             {
                 CommandLineInternal::appendParseError( _listParseError, "%#: %#", cleanKey, result.error() );
@@ -474,7 +477,7 @@ namespace sw
      * StringUtil::parse* 로 임시 문자열을 할당하지 않고 바로 변환합니다. 변환에 실패하면 0 이 조용히 들어가지 않도록
      * 경고를 남깁니다. `-W=abc` 가 아무 말 없이 폭 0 이 되면 창이 왜 뜨지 않는지 알 길이 없기 때문입니다.
      */
-    expected<void> CommandLine::trySetValue( ArgumentRecord& argument, string_view newValue, const AbsolutePath& baseFolder )
+    expected<void> CommandLine::trySetValue( ArgumentRecord& argument, string_view newValue, const AbsolutePath& baseFolder, const AbsolutePath& outputFolder )
     {
         if ( std::holds_alternative<bool>( argument._valueSample ) )
         {
@@ -512,8 +515,11 @@ namespace sw
         {
             if ( newValue.empty() )
                 return unexpected( Error{ ErrorKind::InvalidArgument, "the path is empty" } );
-            // 받는 자리에서 한 번 절대화한다(R5) - 기준은 기동 때 넘긴 폴더다.
-            const optional<AbsolutePath> resolved = AbsolutePath::tryResolve( newValue, baseFolder );
+            // 받는 자리에서 한 번 절대화한다(R5) - 기준은 기동 때 넘긴 폴더이고, 이름만 받은 출력은 `<폴더>` 다.
+            const CommandLineDiskPath*   pSample     = std::get_if<CommandLineDiskPath>( &argument._valueSample );
+            const bool                   bBareOutput = pSample != nullptr && pSample->_pOutputFolder != nullptr && outputFolder.empty() == false && newValue != "." && newValue != ".." &&
+                                                       newValue.find_first_of( "/\\:" ) == string_view::npos;
+            const optional<AbsolutePath> resolved    = AbsolutePath::tryResolve( newValue, bBareOutput ? outputFolder.join( pSample->_pOutputFolder ) : baseFolder );
             if ( resolved.has_value() == false )
                 return unexpected( Error{ ErrorKind::InvalidArgument, "neither absolute nor relative (drive-relative or rootless)", newValue } );
             CommandLineDiskPath diskPath;
@@ -535,6 +541,8 @@ namespace sw
             std::get<vector<string>>( argument._value ).emplace_back( newValue );
             return {};
         }
+        if ( argument._bNonEmptyText == SW_TRUE && newValue.empty() )
+            return unexpected( Error{ ErrorKind::InvalidArgument, "the text is empty" } );
         argument._value = string( newValue );
         return {};
     }

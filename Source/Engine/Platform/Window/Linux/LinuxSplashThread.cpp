@@ -79,9 +79,9 @@ namespace sw
         LinuxSplashThreadInternal::signal( _wakeFD );
     }
 
-    bool LinuxSplashChannel::waitUntilReported( Duration timeout, bool& outReady )
+    bool LinuxSplashChannel::waitUntilReported( Duration timeout, bool& outbReady )
     {
-        const bool bReported = _startup.waitUntilReported( timeout, outReady );
+        const bool bReported = _startup.waitUntilReported( timeout, outbReady );
         if ( bReported == false )
             request( LinuxSplashWakeReason::Quit, nullptr ); // 창 시스템 호출에서 돌아온 본문이 첫 `waitForEvents` 에 끝난다
         return bReported;

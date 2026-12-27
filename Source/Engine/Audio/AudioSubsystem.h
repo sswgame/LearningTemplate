@@ -12,7 +12,7 @@
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
-#include "Core/Concurrency/atomic.h"
+#include "Core/Base/atomic.h"
 #include "Core/Container/IDAllocator.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
@@ -36,7 +36,7 @@ namespace sw
     struct AudioSettings;
     class AudioSubsystem;
 
-    /** @brief 서비스 @p service 를 당길 출력 장치를 만듭니다(`AudioBackendRegistrar` — 장치는 만들 때 받은 서비스로 엔진을 당기고 유실을 알린다). */
+    /** @brief 서비스 @p service 를 당길 출력 장치를 만듭니다(`AudioBackendAutoRegister` — 장치는 만들 때 받은 서비스로 엔진을 당기고 유실을 알린다). */
     using AudioOutputDeviceCreateFunction = unique_ptr<IAudioOutputDevice> ( * )( AudioSubsystem& service );
 
     /**
@@ -52,7 +52,7 @@ namespace sw
         AudioSoundPlayer( const AudioSoundPlayer& )            = delete;
         AudioSoundPlayer& operator=( const AudioSoundPlayer& ) = delete;
 
-        SoundPlayingID     play( const AssetID& assetID, const hashed_string& bus ) override;
+        SoundPlayingID     play( const AssetID& assetID, const hashed_string& bus, const GameObject* pClockSource ) override;
         bool               playMusic( const AssetID& assetID ) override;
         [[nodiscard]] bool playAdaptiveMusic( const AssetID& assetID ) override;
         void               stopMusic() override;
@@ -65,13 +65,17 @@ namespace sw
         void               setParameter( const hashed_string& name, float32 value ) override;
         void               setSnapshotIntensity( const hashed_string& name, float32 intensity ) override;
         void               stop( SoundPlayingID playingID, Duration fadeSeconds ) override;
-        SoundEmitterID     postEventHeld( const hashed_string& eventName, const float3& position, SoundPlayingID& outPlayingID ) override;
-        void               updateHeldEmitter( SoundEmitterID emitterID, const float3& position, const hashed_string& parameter, float32 value ) override;
-        void               releaseHeldEmitter( SoundEmitterID emitterID, SoundPlayingID playingID, Duration fadeSeconds ) override;
+        HeldEmitterID      postEventHeld( const hashed_string& eventName, const float3& position, SoundPlayingID& outPlayingID ) override;
+        void               updateHeldEmitter( HeldEmitterID emitterID, const float3& position, const hashed_string& parameter, float32 value ) override;
+        void               releaseHeldEmitter( HeldEmitterID emitterID, SoundPlayingID playingID, Duration fadeSeconds ) override;
 
     private:
         /** @brief 오디오 엔진입니다. 서비스가 서지 않았으면 nullptr 입니다. */
         AudioEngine* findEngine() const;
+        /** @brief 한 번 쓰는 에미터를 @p position 에 세웁니다. @p pClockSource 가 있으면 그 배속으로 시작합니다. */
+        AudioEmitterID createOneShotEmitter( AudioEngine& engine, const float3& position, const GameObject* pClockSource );
+        /** @brief 낸 뒤의 마무리입니다. 따를 시계가 있으면 씬 오디오에 맡기고, 없으면 바로 지웁니다(엔진은 소리가 끝날 때까지 자리를 남긴다). */
+        static void finishOneShot( AudioEngine& engine, SoundPlayingID playingID, AudioEmitterID emitterID, const float3& position, const GameObject* pClockSource );
 
     private:
         /** @brief 한 번 쓰는 에미터 id 의 시작입니다 — 컴포넌트 id(작은 수부터 센다)와 겹치지 않는 높은 자리. */
@@ -90,10 +94,7 @@ namespace sw
         hashed_string _bus{};          ///< 버스 이름이다.
         float32       _volume{ 1.0f }; ///< 버스 볼륨이다([0, 1]).
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class AudioSubsystem
      * @brief 오디오 재생과 관리를 위한 서비스입니다. 플랫폼 장치(XAudio2 · ALSA · AAudio · AudioWorklet)는 멤버 `IAudioOutputDevice` 이고, 장치가 없으면(전용 서버 · 테스트) 그 칸이 빈다.
@@ -104,11 +105,9 @@ namespace sw
     {
     public:
         static constexpr SubsystemSimulationState kSimulationState = SubsystemSimulationState::presentation(); ///< 키에 싣지 않는다: 소리
-        /** @brief 엔진의 기본 믹서 그래프 경로입니다. 없거나 틀리면 `initialize` 가 실패합니다(코드 그래프로 대신하지 않습니다). */
-        static constexpr utf8 kDefaultMixerPath[] = "engine/audio/default.audiomixer.xml";
 
         /**
-         * @brief 이 빌드가 담은 플랫폼 장치 백엔드(`AudioBackendRegistrar` 로 오른 것 — Windows XAudio2 · 리눅스 ALSA · Android AAudio · 웹 AudioWorklet)를 만듭니다.
+         * @brief 이 빌드가 담은 플랫폼 장치 백엔드(`AudioBackendAutoRegister` 로 오른 것 — Windows XAudio2 · 리눅스 ALSA · Android AAudio · 웹 AudioWorklet)를 만듭니다.
          * @details 등록된 백엔드가 없거나 둘 이상이면 기동을 멈춘다(장치 없는 오디오로 몰래 바꾸지 않는다). 장치를 열지 않을 쪽(전용 서버 · 테스트)은 `createNull` 을 부른다.
          */
         static unique_ptr<AudioSubsystem> create();
@@ -126,7 +125,7 @@ namespace sw
         AudioSubsystem& operator=( AudioSubsystem&& )      = delete;
 
         /**
-         * @brief 출력 장치를 열고, 스피커 모드로 레이아웃을 정해 엔진을 만들고(기본 믹서 그래프), 장치가 엔진을 당기게 합니다.
+         * @brief 출력 장치를 열고, 스피커 모드로 레이아웃을 정해 엔진을 만들고(기본 믹서 그래프 — `EngineDefaultAssets::_audioMixer`), 장치가 엔진을 당기게 합니다.
          * @details 믹서 그래프를 못 읽거나, 장치가 명시 스피커 모드만큼의 채널을 갖지 않으면 실패입니다. 장치를 열지 못하는 것은 성공이며, 오프라인으로 진행합니다.
          *          @p config 는 장치를 잃었거나 없이 시작했을 때 다시 열어 보는 간격과 클립 캐시 예산이다(`EngineConfig::_audio`).
          *          상한이 첫 간격보다 작거나 캐시 예산이 0 이면 실패입니다.
@@ -136,16 +135,15 @@ namespace sw
         void shutdown();
 
         /** @brief 서브시스템 이름입니다(다른 선언의 의존 칸이 이 상수를 가리킨다). */
-        SW_SUBSYSTEM_NAME( IEngineAudio::kOwnerSubsystemName );
+        SW_SUBSYSTEM_NAME( IEngineAudio::kOwnerSubsystemName, MemoryTag::Audio );
         /** @brief 기동 순서의 자리 — 장치를 열지 못해도 오프라인으로 선다. 음성 스트리밍이 태스크를 쓴다(서버는 장치 없는 NullAudioBackend). */
         SubsystemInitResult     initializeSubsystem() override;
         void                    shutdownSubsystem() override { shutdown(); }
         void                    resetGameInstanceState( GameInstanceBoundary boundary ) override;
-        const utf8*             findGameInstanceState() const override;
+        const utf8*             findGameInstanceStateName() const override;
         span<const utf8* const> getSubsystemDependencies() const override;
         /** @brief 씬 매니저 · 사용자 설정은 오디오 뒤에 선다 — 오디오를 모르는 쪽이 기능 이름을 적지 않게 기능 쪽이 적는다(서버는 오디오를 짓지 않는다). */
-        span<const utf8* const>    getSubsystemDependents() const override;
-        static constexpr MemoryTag kSubsystemMemoryTag = MemoryTag::Audio;
+        span<const utf8* const> getSubsystemDependents() const override;
         /** @brief 초기화가 끝났는지 반환합니다. */
         bool isInitialized() const { return _bInitialized; }
         /** @brief 출력 장치가 엔진을 당기고 있는지입니다. false 면 `update` 가 렌더합니다. */
@@ -176,13 +174,13 @@ namespace sw
         /** @brief 지금 스피커 모드입니다. */
         AudioSpeakerMode getSpeakerMode() const { return _speakerMode; }
         /** @brief 열린 장치의 형식입니다. 장치가 없으면 채널 수 0 입니다. */
-        const AudioOutputDevice& getOutputDevice() const { return _device; }
+        const AudioOutputDeviceInfo& getOutputDevice() const { return _device; }
         /**
          * @brief 스피커 모드와 장치로 출력 레이아웃을 정합니다.
          * @details `Auto` 는 장치 마스크가 7.1 을 다 가지면 7.1, 5.1(뒤 또는 옆 서라운드)을 가지면 5.1, 아니면 스테레오다(장치 없음도 스테레오).
          *          명시값은 장치가 없으면 그 레이아웃(오프라인 렌더), 장치가 있으면 채널 수가 모자랄 때 false 다(몰래 낮추지 않는다).
          */
-        [[nodiscard]] static bool resolveLayout( AudioSpeakerMode mode, const AudioOutputDevice& device, AudioChannelLayout& outLayout );
+        [[nodiscard]] static bool resolveLayout( AudioSpeakerMode mode, const AudioOutputDeviceInfo& device, AudioChannelLayout& outLayout );
 
         /** @brief 게임이 일시정지했는지 받습니다(바뀐 때만 엔진에 넘긴다 — `AudioEngine::setGamePaused`). */
         void setGamePaused( bool bPaused );
@@ -192,9 +190,10 @@ namespace sw
         /**
          * @brief 클립 하나를 비동기로 재생합니다. 디코드는 워커에서 합니다.
          * @param bus 보낼 버스입니다. 비어 있으면 `sfx` 입니다(`voice`, `ambient`, `ui` 등).
+         * @param emitterID 시간 배속을 받을 에미터입니다. 0 이면 배속 없는 2D 입니다.
          * @return 재생 번호입니다. 경로가 비었거나 에셋이 없으면 0 을 반환합니다.
          */
-        SoundPlayingID play( const AssetID& assetID, const hashed_string& bus = hashed_string{} );
+        SoundPlayingID play( const AssetID& assetID, const hashed_string& bus = hashed_string{}, AudioEmitterID emitterID = AudioEmitterID{} );
 
         /**
          * @brief 소리를 지금 디코드해 캐시에 올립니다. 언리얼의 사운드 프리캐시, 유니티의 `AudioClip.LoadAudioData` 에 해당합니다.
@@ -225,7 +224,7 @@ namespace sw
 
         /**
          * @brief 그 경로가 지금 쓰는 오디오 데이터(믹서 그래프 · 이벤트 라이브러리 · 읽어 둔 소리 그래프)의 파일인지 반환합니다. 모르는 경로로 이름을 intern 하지 않습니다.
-         * @details 핫 리로드가 바뀐 파일마다 묻는 길이다(`AudioReloadCache`).
+         * @details 핫 리로드가 바뀐 파일마다 묻는 길이다(`AudioReloadAdapter`).
          */
         bool isDataFile( string_view assetPath ) const;
         /**
@@ -266,7 +265,7 @@ namespace sw
 
         /**
          * @brief 믹서 창(도구)이 버스 사용자 볼륨 · 음소거 · 솔로를 바꿉니다. 사용자 설정 칸(`setBusVolume` · `setMute`)은 건드리지 않는다.
-         * @details 도구 상태라 자동화 단계 사이에 지워지고, 다음 `update` 가 사용자 설정 값으로 믹서를 다시 건다. 설정 칸에 쓰면 `UserSettingsSubsystem::restoreStageBaseline` 이
+         * @details 도구 상태라 자동화 단계 사이에 지워지고, 다음 `update` 가 사용자 설정 값으로 믹서를 다시 건다. 설정 칸에 쓰면 `UserSettingsSubsystem::restoreScenarioBaseline` 이
          *          설정 값이 그대로라 다시 걸지 않아 다음 단계로 샜다.
          */
         void setToolBusVolume( const hashed_string& bus, float32 volume );
@@ -275,7 +274,7 @@ namespace sw
 
     private:
         // 장치 창구 — 장치가 없으면(전용 서버 · 테스트) 열리지 않고 아무것도 하지 않는다.
-        [[nodiscard]] bool openDevice( AudioOutputDevice& outDevice ) { return _pOutputDevice != nullptr && _pOutputDevice->openDevice( outDevice ); }
+        [[nodiscard]] bool openDevice( AudioOutputDeviceInfo& outDevice ) { return _pOutputDevice != nullptr && _pOutputDevice->openDevice( outDevice ); }
         [[nodiscard]] bool startOutput( AudioChannelLayout layout ) { return _pOutputDevice != nullptr && _pOutputDevice->startOutput( layout ); }
         void               stopOutput()
         {
@@ -333,14 +332,14 @@ namespace sw
         vector<float32>                _listOfflineBlock;     /**< 장치가 없을 때 렌더하는 버퍼입니다. */
         string                         _musicPath;            /**< 마지막으로 요청된 배경음악 경로입니다. */
         string                         _mixerPath;            /**< 마지막으로 읽은 믹서 그래프 경로입니다. */
-        AudioPlayingID                 _musicPlayingID;       /**< 배경음악 재생 id 입니다. */
+        SoundPlayingID                 _musicPlayingID;       /**< 배경음악 재생 id 입니다. */
         float64                        _offlineFrameDebt;     /**< 장치가 없을 때 아직 렌더하지 않은 프레임(소수)입니다. */
         float64                        _reopenSecondsLeft;    /**< 장치를 다시 열어 볼 때까지 남은 시간(초)입니다(`retryOpenOutput`). */
         ExponentialBackoff             _reopenBackoff;        /**< 장치 다시 열기의 간격입니다 — 성공하면 처음부터. `initialize` 가 설정의 첫 간격으로 만든다. */
         Duration                       _reopenMaxDelay;       /**< 장치 다시 열기 간격의 상한입니다(`EngineConfig::_audio._reopenMaxDelay`). */
         Duration                       _musicCrossfade;       /**< 곡을 바꿀 때의 크로스페이드 길이입니다(`EngineConfig::_audio._musicCrossfade`). */
         atomic<bool>                   _bOutputLost;          /**< 장치 출력이 죽었다는 알림입니다(`notifyOutputLost` — 아무 스레드). */
-        AudioOutputDevice              _device;               /**< 열린 장치의 형식입니다(장치가 없으면 채널 수 0). */
+        AudioOutputDeviceInfo          _device;               /**< 열린 장치의 형식입니다(장치가 없으면 채널 수 0). */
         ToolState<bool>                _bMixerToolEdited;     /**< 믹서 창이 버스 상태를 바꿨는지입니다. 되돌려지면 판이 바뀌어 `update` 가 설정 값으로 다시 건다. */
         uint32                         _appliedMixerRevision; /**< 엔진 믹서에 반영한 `_bMixerToolEdited` 의 판입니다. */
         AudioSpeakerMode               _speakerMode;          /**< 사용자가 고른 스피커 모드입니다. */
@@ -353,23 +352,20 @@ namespace sw
 
         SW_SUBSYSTEM_SLOT( AudioSubsystem, Optional, GameVisible );
     };
-} // namespace sw
 
-namespace sw
-{
     /**
-     * @struct AudioBackendRegistrar
-     * @brief 플랫폼 장치 백엔드가 스스로 오르는 정적 등록자입니다(`SW_REGISTER_AUDIO_BACKEND` — RHI 백엔드의 `RHIStaticBackendRegistrar` 와 같은 모양).
+     * @struct AudioBackendAutoRegister
+     * @brief 플랫폼 장치 백엔드가 스스로 오르는 정적 등록자입니다(`SW_REGISTER_AUDIO_BACKEND` — RHI 백엔드의 `RHIStaticBackendAutoRegister` 와 같은 모양).
      * @details 플랫폼 백엔드 파일(`Audio/Windows/` · `Audio/Linux/` · `Audio/Android/`)이 그 플랫폼 클라이언트 빌드에서만 등록자를 둔다 — 고르는 쪽(`AudioSubsystem::create`)에는 `#if` 가 없다.
      *          정적 초기화 때 머리에 이어 붙는다(배포의 정적 링크는 Engine 을 통째로 넣는다 — `cmake/Modules/Build/ExecutableTargets.cmake`).
      */
-    struct SW_API AudioBackendRegistrar
+    struct SW_API AudioBackendAutoRegister
     {
         const utf8*                     _pName;
         AudioOutputDeviceCreateFunction _pCreate;
-        const AudioBackendRegistrar*    _pNext;
+        const AudioBackendAutoRegister* _pNext;
 
-        AudioBackendRegistrar( const utf8* pName, AudioOutputDeviceCreateFunction pCreate );
+        AudioBackendAutoRegister( const utf8* pName, AudioOutputDeviceCreateFunction pCreate );
         /** @brief 장치 @p TBackend 를 만드는 함수입니다(`SW_REGISTER_AUDIO_BACKEND` 가 넘긴다). */
         template <typename TBackend>
         static unique_ptr<IAudioOutputDevice> createBackend( AudioSubsystem& service )
@@ -382,8 +378,8 @@ namespace sw
 /**
  * @brief 오디오 출력 장치 @p Type(`IAudioOutputDevice` 파생, `AudioSubsystem&` 하나를 받는 생성자)을 등록합니다. 그 백엔드의 `.cpp` 의 `namespace sw` 안, 익명 네임스페이스 밖에서 한 번 씁니다.
  */
-#define SW_REGISTER_AUDIO_BACKEND( Type )                           \
-    const ::sw::AudioBackendRegistrar s_audioBackendRegistrar##Type \
-    {                                                               \
-        #Type, &::sw::AudioBackendRegistrar::createBackend<Type>    \
+#define SW_REGISTER_AUDIO_BACKEND( Type )                                 \
+    const ::sw::AudioBackendAutoRegister s_audioBackendAutoRegister##Type \
+    {                                                                     \
+        #Type, &::sw::AudioBackendAutoRegister::createBackend<Type>       \
     }

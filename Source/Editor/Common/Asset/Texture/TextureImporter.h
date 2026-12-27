@@ -23,10 +23,7 @@ namespace sw::editor
     struct TextureImportRule;
 
     class TextureImportConfig;
-} // namespace sw::editor
 
-namespace sw::editor
-{
     /**
      * @struct TextureImporter
      * @brief DirectXTex 로 소스 이미지(PNG/JPG 등)를 DDS 텍스처(밉맵 · 압축)로 임포트하는 에디터 애셋 임포터입니다.
@@ -69,14 +66,14 @@ namespace sw::editor
          * @details 런타임은 DDS 만 읽으므로 소스 이미지는 임포트하는 것이 리로드다. 임포트한 DDS 를 쓰면 다음 감시 이벤트로 들어오고,
          *          텍스처 캐시가 다시 읽는다. 임포트 설정은 매번 읽으므로 규칙을 고치면 재시작 없이 반영된다.
          *          `.hdr` 는 부동소수점으로 읽어 BC6H 와 RGBA16F 로만 임포트한다. 규칙의 포맷이 8비트이면 실패한다. 원본 트리의 `textures/` 밖 소스 이미지는 경고만 한다.
-         *          바뀐 원본만 임포트한다(`AssetImportDigestUtil::importSources`). 루트 전체의 대조는 `importAllTextures`(`App --import-textures`)가 한다.
+         *          바뀐 원본만 임포트한다(`AssetImportPipeline::importSources`). 루트 전체의 대조는 `importAllTextures`(`App --import-textures`)가 한다.
          *          워커에서 불린다(`AssetHotReloadSubsystem` 의 임포트 잡) — UI 서브시스템을 건드리지 않고 공유 상태를 두지 않는다. 소스 이미지는 임포트했든 경고만 했든 처리한 것이고 `.dds` 는 처리하지 않은 것이다.
          */
         static void importChangedSources( AssetSourceBatch& batch );
 
         /**
-         * @brief 원본 트리(`Content_Raw`)의 모든 `textures/` 원본을 그 폴더의 `import.stamp` 와 대조합니다. @p mode 가 Apply 이면 어긋난 것을 임포트합니다.
-         * @details 절차는 `AssetImportDigestUtil::importAll` 을 따른다. 스탬프 한 줄은 `<원본 해시> <DDS 해시> <원본 폴더 기준 상대 경로>` 형식이다. 원본 해시는 원본 바이트와 적용한 규칙
+         * @brief 원본 도메인(`Content/<x>/raw`)의 모든 `textures/` 원본을 그 폴더의 `import.stamp` 와 대조합니다. @p mode 가 Apply 이면 어긋난 것을 임포트합니다.
+         * @details 절차는 `AssetImportPipeline::importAll` 을 따른다. 스탬프 한 줄은 `<원본 해시> <DDS 해시> <원본 폴더 기준 상대 경로>` 형식이다. 원본 해시는 원본 바이트와 적용한 규칙
          *          (`computeSourceHash`)으로 계산하므로 규칙만 바꿔도 어긋남이 된다. DDS 해시는 임포트된 결과 그대로이므로 손으로 바꾼 DDS 도 잡힌다.
          *          판정은 파일 시간이 아니라 내용으로 한다. 원본과 DDS 를 둘 다 커밋하므로 `git` 이 시간 순서를 임의로 뒤집기 때문이다.
          *          원본이 사라진 스탬프 줄도 어긋남이다. Apply 는 줄만 지우고 DDS 는 두므로, 남은 DDS 는 사람이 정리한다.
@@ -113,7 +110,7 @@ namespace sw::editor
 
         /**
          * @brief 접미사를 가진 묶음 @p family(ASTC · ETC2 — 모든 배포 대상의 합, `TextureFormatFamily::resolveCookFamilies`)로 모든 원본의 변형을 굽습니다(`App --cook-texture-variants` · `--check-texture-variants`).
-         * @details 임포트한 DDS 곁에 쓰고 원본 폴더의 `import<접미사>.stamp` 로 대조한다(`AssetImportDigestUtil`). 곁 파일 규칙으로 팩에 담긴다(`SW_ASSET_COMPANION`).
+         * @details 임포트한 DDS 곁에 쓰고 원본 폴더의 `import<접미사>.stamp` 로 대조한다(`AssetImportPipeline`). 곁 파일 규칙으로 팩에 담긴다(`SW_ASSET_COMPANION`).
          */
         [[nodiscard]] static AssetImportSummary cookTextureVariants( const AbsolutePath& contentRoot, const TextureImportConfig& config, const TextureFormatFamily& family, WriteMode mode );
 
@@ -121,14 +118,14 @@ namespace sw::editor
          * @brief 원본 id 에 해당하는 DDS id 를 만듭니다(`raw/<x>/textures/<y>.png` → `<x>/textures/<y>.dds`). 원본 트리의 `textures/` 아래가 아니면 빈 값입니다.
          */
         static string makeImportedTexturePath( string_view rawTexturePath );
-        /** @brief `makeImportedTexturePath` 의 디스크 경로 판입니다(콘텐츠 루트 @p contentRoot 기준, `Content_Raw/<x>/textures/<y>.png` → `Content/<x>/textures/<y>.dds`). */
+        /** @brief `makeImportedTexturePath` 의 디스크 경로 판입니다(콘텐츠 루트 @p contentRoot 기준, `Content/<x>/raw/textures/<y>.png` → `Content/<x>/resource/textures/<y>.dds`). */
         static AbsolutePath makeImportedTexturePath( const AbsolutePath& contentRoot, const AbsolutePath& rawTexturePath );
         /** @brief 텍스처 칸에 놓은 에셋 @p path 의 쿠킹본 에셋 id 입니다 — 쿠킹본이면 그대로, 원본 이미지면 임포트한 자리다. 산출물 자리가 없는 원본은 @p path 그대로라 칸의 종류 검사가 거절한다. */
         static string resolveTextureAsset( string_view path );
 
         /**
          * @brief 원본 바이트, 규칙(해석한 DXGI 포맷, 스위즐, 밉, sRGB, 그린 반전, 켠 후처리), 채널 팩 입력의 바이트, 임포터 버전을 섞어 FNV-1a 64 해시를 계산합니다. 원본이나 팩 입력을 읽지 못하면 0 입니다.
-         * @param outListInput 채널 팩 입력 파일의 자리를 더합니다(`IRawAssetImporter::computeSourceHash` 의 입력 기록).
+         * @param outListInput 채널 팩 입력 파일의 자리를 더합니다(`IAssetSourceImporter::computeSourceHash` 의 입력 기록).
          */
         static uint64 computeSourceHash( const AbsolutePath& sourcePath, const TextureImportRule& rule, vector<AbsolutePath>& outListInput );
         /** @brief 원본 해시에 섞는 규칙 글입니다(임포터 판 · 해석한 형식 · 스위즐 · 켠 후처리). 채널 팩 이름은 원본 곁 파일이라 `computeSourceHash` 가 덧붙인다. */

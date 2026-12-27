@@ -5,7 +5,7 @@
 #include "Core/Log/Logger.h"
 #include "Core/String/StringUtil.h"
 
-#include "Engine/Data/Content/AssetTypeRegistrar.h"
+#include "Engine/Data/Content/AssetTypeAutoRegister.h"
 #include "Engine/Data/Content/AssetTypeRegistry.h"
 #include "Engine/Data/Serialization/XML/ReflectedXMLFile.h"
 #include "Engine/System/Config/PackConfig.h"
@@ -31,5 +31,5 @@ namespace sw
     }
 
     /** @brief 팩 저장 방식 데이터 파일 종류입니다(스키마 테스트와 카탈로그 편집기가 이 줄로 파일을 읽는다). */
-    SW_ASSET_TYPE( PackStorage, AssetTypeDef::makeDataFile( "packstorage", AssetPathRule{ {}, {}, "packstorage.xml" }, AssetTypeLoader::of<PackStorageSettings>() ) );
+    SW_ASSET_TYPE( PackStorage, AssetTypeDesc::makeDataFile( "packstorage", AssetPathRule{ {}, {}, "pack_storage.xml" }, AssetTypeLoader::of<PackStorageSettings>() ) );
 } // namespace sw

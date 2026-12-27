@@ -12,8 +12,6 @@
     // 구성 때 wayland-scanner 가 만든다(cmake/Toolchain/Platform/Linux.cmake 의 프로토콜 XML 목록)
     #include "xdg-shell-client-protocol.h"
 
-    #include <cstring>
-
 namespace sw
 {
     /**
@@ -26,10 +24,7 @@ namespace sw
         WaylandTextPainter               _painter; ///< 상태 글을 그린다
         bool                             _bPainterReady{ false };
     };
-} // namespace sw
 
-namespace sw
-{
     namespace
     {
         struct WaylandSplashBackendInternal
@@ -134,7 +129,7 @@ namespace sw
             for ( size_t index = 0; index < pixelCount; ++index )
             {
                 uint32 pixel = 0;
-                std::memcpy( &pixel, frame._listScaledPixel.data() + index * 4u, sizeof( pixel ) );
+                Memory::copy( &pixel, frame._listScaledPixel.data() + index * 4u, sizeof( pixel ) );
                 pPixels[index] = pixel & 0x00FFFFFFu;
             }
         }

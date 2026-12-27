@@ -66,10 +66,7 @@ namespace sw
 
     using PhysicsContactEvent3D = PhysicsContactEvent<PhysicsDimension3D>;
     using PhysicsContactEvent2D = PhysicsContactEvent<PhysicsDimension2D>;
-} // namespace sw
 
-namespace sw
-{
     /** @brief 추적기가 바디 하나에 대해 기억하는 것입니다(바디가 사라진 뒤에도 끝 이벤트를 낼 수 있게). */
     struct PhysicsContactBody
     {
@@ -79,10 +76,7 @@ namespace sw
         bool              _bOverlapOnly{ false }; ///< 막지 않는 겹침 전용 바디다(트리거가 아닌 센서, `PhysicsBodyDesc::_bOverlapOnly`).
         hashed_string     _surface{};             ///< 닿은 셰이프의 물리 재질 이름(= 표면 종류 이름, 셰이프 서술의 `_material`). 백엔드가 시작 알림에 채운다.
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 바디 쌍 하나의 열쇠입니다. 작은 핸들이 `_first` 다(사건의 A · B 차례와 같다). 접촉 추적 · 표면 반응 · 2D 쌍 충돌 끄기가 쓴다. */
     struct PhysicsBodyPairKey
     {
@@ -93,7 +87,7 @@ namespace sw
         static PhysicsBodyPairKey make( PhysicsBodyHandle bodyA, PhysicsBodyHandle bodyB )
         {
             const bool bSwap = bodyB < bodyA;
-            return PhysicsBodyPairKey{ bSwap ? bodyB.packed() : bodyA.packed(), bSwap ? bodyA.packed() : bodyB.packed() };
+            return PhysicsBodyPairKey{ bSwap ? bodyB.getPacked() : bodyA.getPacked(), bSwap ? bodyA.getPacked() : bodyB.getPacked() };
         }
 
         bool operator==( const PhysicsBodyPairKey& other ) const noexcept { return _first == other._first && _second == other._second; }
@@ -102,10 +96,7 @@ namespace sw
         /** @brief 해시 컨테이너 열쇠의 해시입니다(`DefaultHash` 가 부른다). */
         uint64 computeHash() const noexcept { return static_cast<uint64>( Hash::compute<HashAlgorithm::Local>( _first, _second ) ); }
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 셰이프 쌍 단위 알림을 바디 쌍 단위의 시작, 유지, 끝으로 바꿉니다. 파일 머리말을 참고하세요. */
     template <typename TDimension>
     class PhysicsContactTracker
@@ -241,12 +232,12 @@ namespace sw
             _uniqueRemovedScratch.clear();
             for ( const PhysicsBodyHandle& body : listBody )
             {
-                _uniqueRemovedScratch.insert( body.packed() );
+                _uniqueRemovedScratch.insert( body.getPacked() );
             }
             for ( auto& [key, state] : _mapPair )
             {
-                const bool bFirstGone  = _uniqueRemovedScratch.find( state._first._body.packed() ) != _uniqueRemovedScratch.end();
-                const bool bSecondGone = _uniqueRemovedScratch.find( state._second._body.packed() ) != _uniqueRemovedScratch.end();
+                const bool bFirstGone  = _uniqueRemovedScratch.find( state._first._body.getPacked() ) != _uniqueRemovedScratch.end();
+                const bool bSecondGone = _uniqueRemovedScratch.find( state._second._body.getPacked() ) != _uniqueRemovedScratch.end();
                 if ( bFirstGone || bSecondGone )
                 {
                     state._subContactCount = 0;
@@ -274,8 +265,19 @@ namespace sw
             }
         }
 
-        /** @brief 이번 step 의 이벤트를 @p outListEvent 끝에 붙입니다. 끝난 쌍은 잊습니다. */
+        /**
+         * @brief 이번 step 의 이벤트를 @p outListEvent 끝에 붙입니다. 끝난 쌍은 잊습니다.
+         * @details 유지는 @p isStepped( first, second ) 가 참인 쌍만 냅니다 — 일부만 흐른 걸음에서 서 있던 쌍은 걸음을 지나지 않았습니다(`IPhysicsScene::beginPartialStep`).
+         */
         void flushEvents( vector<Event>& outListEvent )
+        {
+            flushEvents( outListEvent, []( PhysicsBodyHandle /*first*/, PhysicsBodyHandle /*second*/ )
+            { return true; } );
+        }
+
+        /** @brief 위와 같고 유지를 거릅니다. */
+        template <typename TPredicate>
+        void flushEvents( vector<Event>& outListEvent, const TPredicate& isStepped )
         {
             const size_t firstNew = outListEvent.size();
             _listRestartEnd.clear();
@@ -292,7 +294,8 @@ namespace sw
                 }
                 else if ( state._bWasActive && bActive )
                 {
-                    if ( state._bReportStay && state._subContactCount > 0 ) // 모두 쉬는(잠든) 쌍은 유지를 내지 않는다
+                    const bool bHeld = state._bReportStay && state._subContactCount > 0; // 모두 쉬는(잠든) 쌍은 유지를 내지 않는다
+                    if ( bHeld && isStepped( state._first._body, state._second._body ) )
                         outListEvent.push_back( makeEvent( state, PhysicsContactPhase::Stay ) );
                 }
                 else if ( state._bWasActive == false && bActive )
@@ -469,8 +472,8 @@ namespace sw
             event._bTriggerB  = state._second._bTrigger ? SW_TRUE : SW_FALSE;
             const bool bSolid = state._first._bTrigger == false && state._second._bTrigger == false && state._first._bOverlapOnly == false &&
                                 state._second._bOverlapOnly == false;
-            event._bOverlap = bSolid ? SW_FALSE : SW_TRUE;
-            event._impulse  = ( bSolid && phase != PhysicsContactPhase::End ) ? state._impulse : 0.0f;
+            event._bOverlap   = bSolid ? SW_FALSE : SW_TRUE;
+            event._impulse    = ( bSolid && phase != PhysicsContactPhase::End ) ? state._impulse : 0.0f;
             return event;
         }
 

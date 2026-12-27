@@ -9,7 +9,7 @@
 #include "Game/Framework/Plugin/Editor/MeshModifiers/Model/Stack/MeshModifier.h"
 #include "Game/Framework/Plugin/Editor/MeshModifiers/Model/Stack/MeshModifierRegistry.h"
 
-#include "mesh/mesh_modifier_math.hlsli" // 점 변형 식(GPU mesh_modifier.hlsli 와 한 벌)
+#include "shared/mesh/mesh_modifier_math.hlsli" // 점 변형 식(GPU mesh_modifier.hlsli 와 한 벌)
 
 namespace sw::editor
 {
@@ -37,5 +37,5 @@ namespace sw::editor
         uint32 _offsetParam;
     };
 
-    SW_MESH_MODIFIER( PivotAdjustModifier, "pivotadjust", "Pivot Adjust", "Transform", SW_MODIFIER_PIVOTADJUST );
+    SW_GAME_MESH_MODIFIER( PivotAdjustModifier, "pivotadjust", "Pivot Adjust", "Transform", SW_MODIFIER_PIVOTADJUST );
 } // namespace sw::editor

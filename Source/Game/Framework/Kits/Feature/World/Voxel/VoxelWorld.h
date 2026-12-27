@@ -35,7 +35,7 @@ namespace sw
         /** @brief 청크 안 블록 (@p localX, @p y, @p localZ) 의 인덱스 `(y × size + z) × size + x` 입니다. 생성 · 메싱 · 월드가 같은 식을 쓴다. */
         static constexpr size_t computeLocalIndex( int32 localX, int32 y, int32 localZ )
         {
-            return static_cast<size_t>( ( y * kVoxelChunkSize + localZ ) * kVoxelChunkSize + localX );
+            return ( static_cast<size_t>( y ) * kVoxelChunkSize + static_cast<size_t>( localZ ) ) * kVoxelChunkSize + static_cast<size_t>( localX );
         }
 
         vector<VoxelBlockIndex> _listBlock{};
@@ -50,12 +50,9 @@ namespace sw
         uint16          _count{ 0 };
     };
 
-    /** @brief 저장본이 없는 청크의 블록을 채우는 생성 훅입니다. @p outBlocks 는 `kVoxelChunkVolume` 칸 공기로 받아 채웁니다. 같은 입력이면 같은 블록이어야 합니다. */
-    SW_DECLARE_DELEGATE( void, VoxelChunkGenerator, const VoxelWorld& world, int32 chunkX, int32 chunkZ, vector<VoxelBlockIndex>& outBlocks );
-} // namespace sw
+    /** @brief 저장본이 없는 청크의 블록을 채우는 생성 훅입니다. @p outListBlock 는 `kVoxelChunkVolume` 칸 공기로 받아 채웁니다. 같은 입력이면 같은 블록이어야 합니다. */
+    SW_DECLARE_DELEGATE( void, VoxelChunkGenerator, const VoxelWorld& world, int32 chunkX, int32 chunkZ, vector<VoxelBlockIndex>& outListBlock );
 
-namespace sw
-{
     /**
      * @class VoxelWorld
      * @brief `chunkCountX × chunkCountZ` 청크(높이 `kVoxelChunkHeight`)로 이루어진 월드입니다. 좌표 (0,0,0) 은 첫 청크의 아래쪽 모서리입니다.
@@ -70,7 +67,7 @@ namespace sw
     class SW_KIT_API VoxelWorld
     {
     public:
-        static constexpr FormatDesc kStateFormat{ "VXWL" };
+        static constexpr StateFormatDesc kStateFormat{ "VXWL" };
 
         VoxelWorld();
 
@@ -135,6 +132,30 @@ namespace sw
                 }
             }
         }
+        /**
+         * @brief 저장본(바뀐 청크)의 공기가 아닌 블록마다 @p visit( 좌표, 블록 번호 ) 를 부릅니다. 청크가 올라와 있지 않아도 봅니다. 청크의 차례는 정해져 있지 않습니다.
+         * @details `readState` 바로 뒤에는 읽은 월드의 바뀐 청크가 모두 저장본에 있다 — 블록에서 다시 세우는 상태(회로 칸)가 여기서 모은다.
+         */
+        template <typename TVisit>
+        void forEachStoredBlock( const TVisit& visit ) const
+        {
+            constexpr int32 kLayerCount = kVoxelChunkSize * kVoxelChunkSize;
+            for ( const auto& [key, listRun] : _mapStoredChunk )
+            {
+                const int32 baseX = toChunkX( key ) * kVoxelChunkSize;
+                const int32 baseZ = toChunkZ( key ) * kVoxelChunkSize;
+                int32       index = 0; // `VoxelChunk::computeLocalIndex` 의 차례
+                for ( const VoxelBlockRun& run : listRun )
+                {
+                    const int32 end = index + run._count;
+                    for ( ; run._block != kVoxelAirBlock && index < end; ++index )
+                    {
+                        visit( VoxelCoord{ baseX + index % kVoxelChunkSize, index / kLayerCount, baseZ + ( index % kLayerCount ) / kVoxelChunkSize }, run._block );
+                    }
+                    index = end;
+                }
+            }
+        }
         /** @brief 블록 좌표 → 그 블록이 든 청크 좌표(내림 나눗셈 — 음수도 바르다)입니다. */
         static constexpr int32 toChunkCoord( int32 blockCoord ) { return static_cast<int32>( MathUtil::floorDivide( blockCoord, kVoxelChunkSize ) ); }
 
@@ -185,6 +206,8 @@ namespace sw
         void advanceChunkRevision( int32 chunkX, int32 chunkZ );
         /** @brief 청크를 올리거나 내릴 때 여덟 이웃의 판 번호를 올립니다. 이웃의 경계 면과 꼭짓점 그늘이 바뀐다. */
         void advanceNeighborRevision( int32 chunkX, int32 chunkZ );
+        /** @brief 블록 @p previous 를 @p next 로 바꾸면 광량(`VoxelLight` 가 읽는 가림 · 발광)이 달라질 수 있으면 true 입니다. 카탈로그가 없으면 모른다고 보고 true 입니다. */
+        bool hasLightChange( VoxelBlockIndex previous, VoxelBlockIndex next ) const;
         /** @brief `updateResidency` 의 인자 묶음입니다 — 같은 묶음으로 다 올렸는지를 `_lastFullTarget` 이 든다. */
         struct ResidencyTarget
         {
@@ -198,10 +221,10 @@ namespace sw
          * @brief 올라온 청크 사전(`_mapChunk`)을 바꾸는 길은 이 셋뿐이다 — 모두 `_lastFullTarget` 을 비워 거주 계산이 다음 호출에서 다시 돈다. 사전을 직접 바꾸지 않는다.
          */
         void insertChunk( uint64 key, VoxelChunk chunk );
-        void eraseChunk( uint64 key );
+        void removeChunk( uint64 key );
         void clearChunks();
-        /** @brief 생성 훅으로 @p outBlocks 를 채웁니다. 훅이 없으면 오류를 남기고 공기로 둔 채 false 입니다. */
-        [[nodiscard]] bool fillGeneratedBlocks( int32 chunkX, int32 chunkZ, vector<VoxelBlockIndex>& outBlocks ) const;
+        /** @brief 생성 훅으로 @p outListBlock 를 채웁니다. 훅이 없으면 오류를 남기고 공기로 둔 채 false 입니다. */
+        [[nodiscard]] bool fillGeneratedBlocks( int32 chunkX, int32 chunkZ, vector<VoxelBlockIndex>& outListBlock ) const;
 
     private:
         unordered_map<uint64, VoxelChunk>            _mapChunk;       ///< 올라온 청크 — 키는 `makeChunkKey`

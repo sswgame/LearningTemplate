@@ -2,7 +2,7 @@
  * @file OutfitAtlasDef.h
  * @brief 옷차림 아틀라스 임포트 — 부품 메시와 부품 텍스처를 읽어, 텍스처를 한 장에 모으고 UV 를 옮긴 병합 메시(`.mesh`)와 아틀라스 텍스처(DDS)를 씁니다.
  * @details 계산은 엔진의 `OutfitAtlasLayout` · `OutfitAtlasMergeHook` · `OutfitAtlasComposer` · `CharacterMeshUtil::mergeMeshes` 가 하고, 이 파일은 읽기 · 쓰기와 정의 파일만 맡는다.
- *          정의는 임포트 원본이다(`Content_Raw/<도메인>/outfit_atlases/<y>.outfitatlas.xml` → `Content/<도메인>/outfit_atlases/<y>.mesh`, 유니티 ScriptedImporter 자리). 일괄 임포트(`AssetImportDigestUtil`)가
+ *          정의는 임포트 원본이다(`Content/<도메인>/raw/outfit_atlases/<y>.outfitatlas.xml` → `Content/<도메인>/resource/outfit_atlases/<y>.mesh`, 유니티 ScriptedImporter 자리). 일괄 임포트(`AssetImportPipeline`)가
  *          스탬프로 대조하고, 원본 해시에는 정의 글 · 부품 메시 · 맵 원본 이미지 바이트 · 맵의 텍스처 규칙과 굽기 판(`kBakeVersion`)이 든다. 결과 경로는 정의 경로에서 나온다(정의에 적지 않는다).
  *          정의(`*.outfitatlas.xml`)의 예:
  *          @code
@@ -27,12 +27,12 @@
 #include "Core/Container/vector.h"
 #include "Core/String/Name/hashed_string.h"
 
-#include "Editor/Common/Asset/AssetImportDigestUtil.h"
+#include "Editor/Common/Asset/AssetImportPipeline.h"
 #include "Editor/Common/Asset/Texture/TextureImportConfig.h"
 
 #include "Engine/Base/EngineFwd.h"
 #include "Engine/Data/Asset/AssetRef.h"
-#include "Engine/Data/Asset/BakeStageList.h"
+#include "Engine/Data/Asset/BakeStepList.h"
 #include "Engine/Data/Serialization/Reference/DataPath.h"
 #include "Engine/Rendering/Graphics/Mesh/MeshAssetFormat.h"
 
@@ -61,10 +61,7 @@ namespace sw::editor
         PROPERTY( Required )
         AssetRef<MeshAssetFormat> _mesh;
     };
-} // namespace sw::editor
 
-namespace sw::editor
-{
     /** @brief 정의의 텍스처 하나입니다(부품과 이미지 경로). */
     REFLECT()
     struct OutfitAtlasSourceDef
@@ -76,10 +73,7 @@ namespace sw::editor
         PROPERTY( Required )
         DataPath _texture; ///< 이미지 원본(.png 등 — 아틀라스로 굽기 전 파일이라 쿠킹본 종류가 아니다)
     };
-} // namespace sw::editor
 
-namespace sw::editor
-{
     /** @brief 정의의 텍스처 종류 하나입니다(예: BaseColor) — 부품마다 이미지 하나로 아틀라스 텍스처 하나를 만든다. */
     REFLECT()
     struct OutfitAtlasMapDef
@@ -93,10 +87,7 @@ namespace sw::editor
         TextureKind                  _kind{ TextureKind::Color };
         vector<OutfitAtlasSourceDef> _listSource{};
     };
-} // namespace sw::editor
 
-namespace sw::editor
-{
     /** @brief 아틀라스 굽기 정의입니다. 수치의 기본값은 이 형식의 초기값이 정본입니다. */
     REFLECT()
     struct SW_EDITOR_API OutfitAtlasDef
@@ -117,7 +108,7 @@ namespace sw::editor
         static constexpr string_view kExtension = ".outfitatlas.xml";
         /** @brief 정의(임포트 원본, `raw/<x>/outfit_atlases/…`)와 병합 메시(`<x>/outfit_atlases/…`)가 함께 쓰는 폴더 이름입니다(정체성 규칙 `AssetIdentity.json` 의 산출물 폴더). */
         static constexpr string_view kImportFolder = "outfit_atlases";
-        /** @brief 굽기 판입니다. 결과 바이트가 바뀌는 수정이면 올린다 — 모든 정의의 스탬프가 어긋나 한 번 다시 굽는다(`BakeStageList.h`). */
+        /** @brief 굽기 판입니다. 결과 바이트가 바뀌는 수정이면 올린다 — 모든 정의의 스탬프가 어긋나 한 번 다시 굽는다(`BakeStepList.h`). */
         static constexpr uint32 kBakeVersion = 0;
 
         /** @brief XML 본문에서 정의를 읽습니다. 모르는 속성 · 원소, 빠진 필수 값, 부품에 없는 이름, 부품마다 텍스처가 하나씩 아닌 `Map` 은 오류입니다. */
@@ -125,7 +116,7 @@ namespace sw::editor
         /** @brief 에셋 경로의 정의 파일을 읽습니다. */
         [[nodiscard]] static bool loadFromAsset( const AssetID& assetID, OutfitAtlasDef& outDef );
         /**
-         * @brief 콘텐츠 루트 @p contentRoot 기준 정의 경로의 병합 메시 경로입니다(`Content_Raw/<x>/outfit_atlases/<y>.outfitatlas.xml` → `Content/<x>/outfit_atlases/<y>.mesh`).
+         * @brief 콘텐츠 루트 @p contentRoot 기준 정의 경로의 병합 메시 경로입니다(`Content/<x>/raw/outfit_atlases/<y>.outfitatlas.xml` → `Content/<x>/resource/outfit_atlases/<y>.mesh`).
          *        원본 폴더 아래가 아니거나 접미사가 다르면 빈 경로입니다.
          */
         [[nodiscard]] static AbsolutePath makeImportedPath( const AbsolutePath& contentRoot, const AbsolutePath& defFile );
@@ -140,7 +131,7 @@ namespace sw::editor
          * @param listCookFamily 쿠킹 묶음(`TextureFormatFamily::resolveCookFamilies`)입니다.
          * @return 읽을 수 없거나, 아틀라스에 다 앉지 않거나, 이미지 크기가 맞지 않거나, 0..1 밖 UV 가 있거나, 맵 규칙이 없거나, 쓸 수 없으면 오류를 남기고 false 입니다.
          */
-        [[nodiscard]] static bool bake( const BakeStageKey<OutfitAtlasDef>& key, const AssetPaths& assetPaths, const TextureImportConfig& textureConfig, const vector<TextureFormatFamily>& listCookFamily,
+        [[nodiscard]] static bool bake( const BakeStepKey<OutfitAtlasDef>& key, const AssetPaths& assetPaths, const TextureImportConfig& textureConfig, const vector<TextureFormatFamily>& listCookFamily,
                                         const OutfitAtlasDef& def, const AbsolutePath& meshFile, OutfitAtlasBakeResult& outResult );
         /**
          * @brief 콘텐츠 루트 아래 모든 정의를 스탬프와 대조하고, @p mode 가 Apply 이면 어긋난 것을 굽습니다. 모델 임포트(`--import-models` · `--check-models`)가 모델 다음에 부른다.
@@ -148,13 +139,10 @@ namespace sw::editor
          *          shortcut: 정의가 몇 개뿐이라 이 스레드에서 직렬로 돈다. 수십 개를 넘어 느려지면 작업 시스템을 넘긴다.
          */
         [[nodiscard]] static AssetImportSummary importAllAtlases( const AssetPaths& assetPaths, WriteMode mode );
-        /** @brief 핫 리로드 묶음의 정의를 굽습니다(`AssetImportDigestUtil::importChangedSources`). 워커에서 불린다. */
+        /** @brief 핫 리로드 묶음의 정의를 굽습니다(`AssetImportPipeline::importChangedSources`). 워커에서 불린다. */
         static void importChangedSources( AssetSourceBatch& batch );
     };
-} // namespace sw::editor
 
-namespace sw::editor
-{
     /** @brief 굽기 결과의 요약입니다. */
     struct OutfitAtlasBakeResult
     {

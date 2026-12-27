@@ -30,7 +30,7 @@ namespace sw
 {
     /** @brief GM 명령 메서드 이름입니다. 열거자 순서가 와이어 번호(`OnlineMethodTable`)이고, 이름의 snake_case 가 지표 라벨입니다. 새 메서드는 `Count` 앞에만 더합니다. */
     ENUM()
-    enum class AdminMethodName : uint8
+    enum class AdminMethodID : uint8
     {
         LookupAccount,
         AdjustAsset,
@@ -52,12 +52,10 @@ namespace sw
         SetChannelOperator,
         PreviewRollback,
         ApplyRollback,
+        TakeDownContent,
         Count,
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 권한 등급입니다. 큰 등급이 작은 등급을 포함합니다. 저장 값이므로 순서를 바꾸지 않습니다. `Count` 는 누구도 가질 수 없는 등급이며 와이어에 오르지 않습니다. */
     ENUM()
     enum class AdminRole : uint8
@@ -67,14 +65,11 @@ namespace sw
         Support,  ///< Viewer 권한에 채팅 금지와 신고 처리가 더해진다
         Operator, ///< Support 권한에 지급, 회수, 정지, 매칭 제한, 우편이 더해진다
         Super,    ///< Operator 권한에 영구 정지, 일괄 지급, 전체 우편, 권한 부여가 더해진다
-        Count
+        Count,
     };
 
     SW_KIT_API const utf8* toString( AdminRole role );
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief GM 명령 결과입니다. 와이어 값이므로 새 값은 끝에만 추가합니다.
      * @details 회수가 잔액보다 크면 `OnlineError::kInsufficientFunds`(환불 회수가 아니면 음수가 되지 않게 막는다), 상한을 넘으면 `kCapExceeded`,
@@ -86,7 +81,7 @@ namespace sw
         Ok = 0, ///< 0 이어야 한다 — 멱등 기록이 결과 한 바이트(`Ok`)를 저장소에 남긴다(`AdminStoreLogic::execute`)
         UnknownAccount,
         PreviewChanged, ///< 롤백 미리 보기 뒤 대상 분개가 바뀌었다 — 다시 미리 본다
-        Count
+        Count,
     };
 
     /** @brief 롤백 대상 분개 하나의 상태입니다. */
@@ -103,7 +98,7 @@ namespace sw
         ProtectedTarget,   ///< 자산이 줄어드는 계정의 GM 등급이 같거나 높다
         InsufficientFunds, ///< 이미 써서 잔액이 모자란다(빚을 만들지 않는다)
         CapExceeded,       ///< 돌려주면 계정 상한을 넘는다
-        Failed             ///< 원장이 거절했다(탈퇴한 상대 계정 등)
+        Failed,            ///< 원장이 거절했다(탈퇴한 상대 계정 등)
     };
 
     /**
@@ -112,10 +107,7 @@ namespace sw
      *          로그인 없음은 `kUnauthenticated` 이다. 서버 로직, 같은 프로세스 호출, 에디터 도구가 같은 형식을 쓴다.
      */
     using AdminServiceResult = OnlineServiceResult<AdminResult>;
-} // namespace sw
 
-namespace sw
-{
     /** @brief GM 명령 하나의 입력입니다. 명령마다 쓰는 필드만 채웁니다. 문구 상한(256)은 관리자 프로토콜 공통 값입니다. */
     REFLECT()
     struct AdminRequest
@@ -153,6 +145,8 @@ namespace sw
         string _eventJSON{}; ///< SetLiveEvent 의 정의(`LiveEventDef` 의 리플렉션 JSON)이다. 상한은 `AdminProtocol::kMaxEventJSONSize` 와 같다
         PROPERTY( MaxCount = ServiceReportConstant::kMaxReportKeySize )
         string _reportKey{}; ///< ResolveReport 의 대상이다. 상한은 `ServiceReportConstant::kMaxReportKeySize` 와 같다
+        PROPERTY( MaxCount = OnlineLimit::kMaxKeySize )
+        string _contentKey{}; ///< TakeDownContent 의 대상이다. 신고(`ServiceReportConstant::kUserContentCategory`)의 문맥 줄에 있다
         PROPERTY()
         AccountID _accountID{ kInvalidAccountID };
         PROPERTY()
@@ -190,10 +184,7 @@ namespace sw
         PROPERTY()
         uint64 _previewDigest{ 0 }; ///< ApplyRollback 이 되돌려 보내는 PreviewRollback 의 대상 요약이다
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 롤백 대상 분개 한 건과 거꾸로 적을 다리입니다. */
     REFLECT()
     struct AdminRollbackLine
@@ -210,10 +201,7 @@ namespace sw
         PROPERTY()
         AdminRollbackStatus _status{ AdminRollbackStatus::Ready };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 조회 결과의 분개 한 줄입니다. 그 계정 쪽의 자산별 순변화입니다. */
     REFLECT()
     struct AdminJournalLine
@@ -232,10 +220,7 @@ namespace sw
         PROPERTY()
         LedgerInstigatorKind _instigatorKind{ LedgerInstigatorKind::System };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 라이브 이벤트 정의 하나입니다. 가변 길이 글의 목록이라 원소를 구조체로 감쌌습니다. */
     REFLECT()
     struct AdminLiveEventView
@@ -244,10 +229,7 @@ namespace sw
         PROPERTY( MaxCount = AdminProtocol::kMaxEventJSONSize )
         string _definitionJSON{}; ///< 상한은 `AdminProtocol::kMaxEventJSONSize` 와 같다
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief GM 명령의 응답입니다. */
     REFLECT()
     struct AdminReply
@@ -287,34 +269,32 @@ namespace sw
         uint8 _bReplayed{ SW_FALSE };
         uint8 _bRevokeSessions{ SW_FALSE }; ///< 서버 안에서만 쓴다. 정지나 영구 정지가 걸렸다는 뜻이며 `PROPERTY` 가 아니어서 와이어에 싣지 않는다
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief Admin 메서드 표입니다. 번호는 열거자 순서에서 나오고, 요청 · 응답의 짝과 호출 규칙은 서술자가 정합니다. */
-    struct AdminMethod : OnlineMethodTable<AdminMethodName, OnlineMethodRange::kAdmin, OnlineNoPushName>
+    struct AdminMethod : OnlineMethodTable<AdminMethodID, OnlineMethodRange::kAdmin, OnlineNoPushID>
     {
-        using LookupAccount      = Method<MethodName::LookupAccount, AdminRequest, AdminReply, OnlineMethodFlag::ReadOnly>;
-        using AdjustAsset        = Method<MethodName::AdjustAsset, AdminRequest, AdminReply, OnlineMethodFlag::RequiresIdempotencyKey>;
-        using SetSanction        = Method<MethodName::SetSanction, AdminRequest, AdminReply, OnlineMethodFlag::RequiresIdempotencyKey>;
-        using SendMail           = Method<MethodName::SendMail, AdminRequest, AdminReply, OnlineMethodFlag::RequiresIdempotencyKey>;
-        using BulkMail           = Method<MethodName::BulkMail, AdminRequest, AdminReply, OnlineMethodFlag::RequiresIdempotencyKey>;
-        using CreateCampaign     = Method<MethodName::CreateCampaign, AdminRequest, AdminReply, OnlineMethodFlag::RequiresIdempotencyKey>;
-        using ListAudit          = Method<MethodName::ListAudit, AdminRequest, AdminReply, OnlineMethodFlag::ReadOnly>;
-        using SetRole            = Method<MethodName::SetRole, AdminRequest, AdminReply, OnlineMethodFlag::RequiresIdempotencyKey>;
-        using ListReports        = Method<MethodName::ListReports, AdminRequest, AdminReply, OnlineMethodFlag::ReadOnly>;                      ///< 신고 목록(`_reportStatus` 가 Open 이면 열린 것, 아니면 닫힌 것)을 최근 것부터
-        using ResolveReport      = Method<MethodName::ResolveReport, AdminRequest, AdminReply, OnlineMethodFlag::RequiresIdempotencyKey>;      ///< 열린 신고 `_reportKey` 를 `_reportStatus` 로 닫는다. 메모가 처리 메모다
-        using SetMaintenance     = Method<MethodName::SetMaintenance, AdminRequest, AdminReply, OnlineMethodFlag::RequiresIdempotencyKey>;     ///< 점검 창 `_scope` 를 건다(`_messageKey`, `_start`, `_end`, 허용 계정 `_listAccountID`)
-        using ClearMaintenance   = Method<MethodName::ClearMaintenance, AdminRequest, AdminReply, OnlineMethodFlag::RequiresIdempotencyKey>;   ///< 점검 창 `_scope` 를 푼다
-        using PostAnnouncement   = Method<MethodName::PostAnnouncement, AdminRequest, AdminReply, OnlineMethodFlag::RequiresIdempotencyKey>;   ///< 공지 `_announcementID` 를 게시한다(`_body`, `_start`, `_end`, `_priority`, `_bLiteralText`)
-        using RemoveAnnouncement = Method<MethodName::RemoveAnnouncement, AdminRequest, AdminReply, OnlineMethodFlag::RequiresIdempotencyKey>; ///< 공지 `_announcementID` 를 삭제한다
-        using ListLiveEvents     = Method<MethodName::ListLiveEvents, AdminRequest, AdminReply, OnlineMethodFlag::ReadOnly>;                   ///< 라이브 이벤트 정의를 JSON 글로 돌려준다(`_listLiveEvent`)
-        using SetLiveEvent       = Method<MethodName::SetLiveEvent, AdminRequest, AdminReply, OnlineMethodFlag::RequiresIdempotencyKey>;       ///< `_eventJSON` 정의 하나를 올리거나 덮어쓴다
-        using RemoveLiveEvent    = Method<MethodName::RemoveLiveEvent, AdminRequest, AdminReply, OnlineMethodFlag::RequiresIdempotencyKey>;    ///< 이벤트 `_eventID` 를 지운다
-        using SetChannelOperator = Method<MethodName::SetChannelOperator, AdminRequest, AdminReply, OnlineMethodFlag::RequiresIdempotencyKey>; ///< 계정 `_accountID` 를 채널 `_channelNumber` 운영자로 지정 · 해제한다(Super)
+        using LookupAccount      = Method<MethodID::LookupAccount, AdminRequest, AdminReply, OnlineMethodFlag::ReadOnly>;
+        using AdjustAsset        = Method<MethodID::AdjustAsset, AdminRequest, AdminReply, OnlineMethodFlag::RequiresIdempotencyKey>;
+        using SetSanction        = Method<MethodID::SetSanction, AdminRequest, AdminReply, OnlineMethodFlag::RequiresIdempotencyKey>;
+        using SendMail           = Method<MethodID::SendMail, AdminRequest, AdminReply, OnlineMethodFlag::RequiresIdempotencyKey>;
+        using BulkMail           = Method<MethodID::BulkMail, AdminRequest, AdminReply, OnlineMethodFlag::RequiresIdempotencyKey>;
+        using CreateCampaign     = Method<MethodID::CreateCampaign, AdminRequest, AdminReply, OnlineMethodFlag::RequiresIdempotencyKey>;
+        using ListAudit          = Method<MethodID::ListAudit, AdminRequest, AdminReply, OnlineMethodFlag::ReadOnly>;
+        using SetRole            = Method<MethodID::SetRole, AdminRequest, AdminReply, OnlineMethodFlag::RequiresIdempotencyKey>;
+        using ListReports        = Method<MethodID::ListReports, AdminRequest, AdminReply, OnlineMethodFlag::ReadOnly>;                      ///< 신고 목록(`_reportStatus` 가 Open 이면 열린 것, 아니면 닫힌 것)을 최근 것부터
+        using ResolveReport      = Method<MethodID::ResolveReport, AdminRequest, AdminReply, OnlineMethodFlag::RequiresIdempotencyKey>;      ///< 열린 신고 `_reportKey` 를 `_reportStatus` 로 닫는다. 메모가 처리 메모다
+        using SetMaintenance     = Method<MethodID::SetMaintenance, AdminRequest, AdminReply, OnlineMethodFlag::RequiresIdempotencyKey>;     ///< 점검 창 `_scope` 를 건다(`_messageKey`, `_start`, `_end`, 허용 계정 `_listAccountID`)
+        using ClearMaintenance   = Method<MethodID::ClearMaintenance, AdminRequest, AdminReply, OnlineMethodFlag::RequiresIdempotencyKey>;   ///< 점검 창 `_scope` 를 푼다
+        using PostAnnouncement   = Method<MethodID::PostAnnouncement, AdminRequest, AdminReply, OnlineMethodFlag::RequiresIdempotencyKey>;   ///< 공지 `_announcementID` 를 게시한다(`_body`, `_start`, `_end`, `_priority`, `_bLiteralText`)
+        using RemoveAnnouncement = Method<MethodID::RemoveAnnouncement, AdminRequest, AdminReply, OnlineMethodFlag::RequiresIdempotencyKey>; ///< 공지 `_announcementID` 를 삭제한다
+        using ListLiveEvents     = Method<MethodID::ListLiveEvents, AdminRequest, AdminReply, OnlineMethodFlag::ReadOnly>;                   ///< 라이브 이벤트 정의를 JSON 글로 돌려준다(`_listLiveEvent`)
+        using SetLiveEvent       = Method<MethodID::SetLiveEvent, AdminRequest, AdminReply, OnlineMethodFlag::RequiresIdempotencyKey>;       ///< `_eventJSON` 정의 하나를 올리거나 덮어쓴다
+        using RemoveLiveEvent    = Method<MethodID::RemoveLiveEvent, AdminRequest, AdminReply, OnlineMethodFlag::RequiresIdempotencyKey>;    ///< 이벤트 `_eventID` 를 지운다
+        using SetChannelOperator = Method<MethodID::SetChannelOperator, AdminRequest, AdminReply, OnlineMethodFlag::RequiresIdempotencyKey>; ///< 계정 `_accountID` 를 채널 `_channelNumber` 운영자로 지정 · 해제한다(Super)
 
-        using PreviewRollback = Method<MethodName::PreviewRollback, AdminRequest, AdminReply, OnlineMethodFlag::ReadOnly>;             ///< `_accountID` 의 [`_start`, `_end`) 분개 가운데 `_assetID`(비면 모두)에 닿는 것을 최근 것부터 보여 준다
-        using ApplyRollback   = Method<MethodName::ApplyRollback, AdminRequest, AdminReply, OnlineMethodFlag::RequiresIdempotencyKey>; ///< 미리 본 쪽(`_cursor`, `_previewDigest`)을 거꾸로 적는다
+        using PreviewRollback = Method<MethodID::PreviewRollback, AdminRequest, AdminReply, OnlineMethodFlag::ReadOnly>;               ///< `_accountID` 의 [`_start`, `_end`) 분개 가운데 `_assetID`(비면 모두)에 닿는 것을 최근 것부터 보여 준다
+        using ApplyRollback   = Method<MethodID::ApplyRollback, AdminRequest, AdminReply, OnlineMethodFlag::RequiresIdempotencyKey>;   ///< 미리 본 쪽(`_cursor`, `_previewDigest`)을 거꾸로 적는다
+        using TakeDownContent = Method<MethodID::TakeDownContent, AdminRequest, AdminReply, OnlineMethodFlag::RequiresIdempotencyKey>; ///< 사용자 제작 콘텐츠 `_contentKey` 를 내린다. 필요한 등급은 서버 설정이 정한다(`AdminRoleLimit::getContentTakeDownRole`)
 
         /** @brief 운영 롤백 명령이면 true 입니다. 필요한 등급은 서버 설정이 정합니다(`AdminRoleLimit::getRollbackRole`). */
         static constexpr bool isRollbackMethod( uint16 method ) { return method == PreviewRollback::kID || method == ApplyRollback::kID; }
@@ -328,10 +308,7 @@ namespace sw
         /** @brief 다른 키트에 넘기는 명령이면 true 입니다(저장소 작업은 등급과 형식만 확인한다). */
         static constexpr bool isForwardedMethod( uint16 method ) { return isDirectoryMethod( method ) || isLiveEventMethod( method ); }
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 제재 종류마다 그 제재를 걸거나 풀 수 있는 가장 낮은 등급입니다. 서버는 키트 설정에서 채웁니다. */
     using AdminSanctionRoleTable = EnumArray<ServiceSanctionKind, AdminRole>;
     /** @brief 범위 제재 종류마다 그 제재를 걸거나 풀 수 있는 가장 낮은 등급입니다. */
@@ -343,7 +320,7 @@ namespace sw
      */
     struct SW_KIT_API AdminProtocol
     {
-        using Table        = OnlineProtocolTable<AdminMethod, OnlineMethodList<AdminMethod::LookupAccount, AdminMethod::AdjustAsset, AdminMethod::SetSanction, AdminMethod::SendMail, AdminMethod::BulkMail, AdminMethod::CreateCampaign, AdminMethod::ListAudit, AdminMethod::SetRole, AdminMethod::ListReports, AdminMethod::ResolveReport, AdminMethod::SetMaintenance, AdminMethod::ClearMaintenance, AdminMethod::PostAnnouncement, AdminMethod::RemoveAnnouncement, AdminMethod::ListLiveEvents, AdminMethod::SetLiveEvent, AdminMethod::RemoveLiveEvent, AdminMethod::SetChannelOperator, AdminMethod::PreviewRollback, AdminMethod::ApplyRollback>, OnlinePushList<>>;
+        using Table        = OnlineProtocolTable<AdminMethod, OnlineMethodList<AdminMethod::LookupAccount, AdminMethod::AdjustAsset, AdminMethod::SetSanction, AdminMethod::SendMail, AdminMethod::BulkMail, AdminMethod::CreateCampaign, AdminMethod::ListAudit, AdminMethod::SetRole, AdminMethod::ListReports, AdminMethod::ResolveReport, AdminMethod::SetMaintenance, AdminMethod::ClearMaintenance, AdminMethod::PostAnnouncement, AdminMethod::RemoveAnnouncement, AdminMethod::ListLiveEvents, AdminMethod::SetLiveEvent, AdminMethod::RemoveLiveEvent, AdminMethod::SetChannelOperator, AdminMethod::PreviewRollback, AdminMethod::ApplyRollback, AdminMethod::TakeDownContent>, OnlinePushList<>>;
         using MessageTypes = Table::MessageTypes;
         using ResultName   = AdminResult;
 

@@ -7,6 +7,7 @@
 #include "Dev/Tools/Cook/CookCache.h"
 #include "Dev/Tools/Cook/SceneNavigationCooker.h"
 
+#include "Engine/Data/Content/AssetPaths.h"
 #include "Engine/World/Navigation/NavMeshAsset.h"
 #include "Engine/World/Object/GameObject/Subsystem/SceneEngineSubsystems.h"
 
@@ -18,6 +19,29 @@
 SW_TEST_FILE_BEGIN( TestSceneNavigationCooker )
 
 using namespace sw;
+
+namespace
+{
+    /**
+     * @brief 작업 도메인 아래 임시 콘텐츠 루트(`scratch/navmeshcook`)이고, 시작할 때와 사라질 때 지웁니다.
+     * @details 쿠커는 `<루트>/<도메인>/resource` 만 훑고, 거기서 얻은 id 를 엔진의 `AssetPaths` 로 다시 읽는다. 작업 도메인 아래 파일만 어느 루트에서 훑어도 제자리로 풀리는 id(`scratch/…`)를 얻는다.
+     */
+    struct ScratchContentRoot
+    {
+        AbsolutePath _folder;
+
+        ScratchContentRoot()
+            : _folder{ AssetPaths::getScratchFolderPath().join( "navmeshcook" ) }
+        {
+            (void)FileUtil::removeFolder( _folder ); // 앞 실행이 중단돼 남긴 것
+        }
+        ~ScratchContentRoot() { (void)FileUtil::removeFolder( _folder ); }
+        ScratchContentRoot( const ScratchContentRoot& )            = delete;
+        ScratchContentRoot& operator=( const ScratchContentRoot& ) = delete;
+
+        AbsolutePath getDomainFolder() const { return AssetPaths::joinContentPath( _folder, "common" ); }
+    };
+} // namespace
 
 /**
  * @brief [SceneNavigationCookerTest] 표면 컴포넌트가 프리팹 안에만 있고 씬 글에는 그 이름이 없어도 내비메시를 굽는다
@@ -34,19 +58,20 @@ SW_TEST_CASE( SceneNavigationCookerTest, SurfaceInsidePrefabIsCooked )
     SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "surface.prefab.xml" ), prefab.view() ).has_value() );
 
     StringBuilder<constant::buffer::kMax4096> scene;
-    scene.appendFormat( "<entities>"
-                        "<entity id=\"1\" name=\"Ground\"><GameObject _schemaVersion=\"0\" _name=\"Ground\" _bActive=\"true\"><_listComponent>"
+    scene.appendFormat( "<gameObjects>"
+                        "<node id=\"1\" name=\"Ground\"><GameObject _schemaVersion=\"0\" _name=\"Ground\" _bActive=\"true\"><_listComponent>"
                         "<RigidBodyComponent _localPosition=\"0,-0.5,0\" _localRotation=\"0,0,0\" _localScale=\"1,1,1\" _attachOwner=\"None\" _attachComponent=\"None\" _bodyType=\"Static\" "
                         "_layer=\"Default\" _material=\"None\" _mass=\"0\"><_listShape><PhysicsShapeDesc3D _type=\"Box\" _halfExtents=\"10,0.5,10\" _radius=\"0.5\" _halfHeight=\"0.5\" "
                         "_localPosition=\"0,0,0\" _localRotation=\"0,0,0\" _material=\"None\"><_listPoint /><_listIndex /></PhysicsShapeDesc3D></_listShape></RigidBodyComponent>"
-                        "</_listComponent></GameObject></entity>"
-                        "<entity id=\"2\" name=\"Surface\" prefab=\"%#\" /></entities>",
+                        "</_listComponent></GameObject></node>"
+                        "<node id=\"2\" name=\"Surface\" prefab=\"%#\" /></gameObjects>",
                         test::ScopedScratchDomain::makeID( "surface.prefab.xml" ).str() );
-    const string sceneXML = test::makeMinimalSceneXML( "NavPrefab", scene.view() );
+    const string sceneXML = test::SceneXMLTestUtil::makeMinimal( "NavPrefab", scene.view() );
     SW_REQUIRE_TRUE( sceneXML.find( "NavMeshSurfaceComponent" ) == string::npos ); // 씬 글에는 표면 이름이 없다
-    SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "navprefab.scene.xml" ), sceneXML ).has_value() );
+    const ScratchContentRoot content;
+    SW_REQUIRE_TRUE( FileUtil::ensureFolderExists( content.getDomainFolder() ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( content.getDomainFolder().join( "navprefab.scene.xml" ), sceneXML ).has_value() );
 
-    // 콘텐츠 루트를 도메인 폴더의 부모로 두면 씬의 상대 경로(`testproject/navprefab.scene.xml`)가 붙인 도메인의 id 다.
     const AbsolutePath cookedDir = test::makeScratchPath( "Cooked" );
     const AbsolutePath root      = test::makeScratchPath( "Store" );
     const CookCache    cookCache{
@@ -54,12 +79,10 @@ SW_TEST_CASE( SceneNavigationCookerTest, SurfaceInsidePrefabIsCooked )
             )
     };
     uint32       failedCount  = 0;
-    const uint32 writtenCount = SceneNavigationCooker::cookAll( SceneEngineSubsystems::makeFromBoundEngine(), domain.getFolder().getParent(), cookedDir, cookCache, 0, failedCount );
+    const uint32 writtenCount = SceneNavigationCooker::cookAll( SceneEngineSubsystems::makeFromBoundEngine(), content._folder, cookedDir, cookCache, 0, failedCount );
     SW_EXPECT_EQUAL( 0u, failedCount );
     SW_EXPECT_EQUAL( 1u, writtenCount );
-    StringBuilder<constant::buffer::kMax256> sceneID;
-    sceneID.appendFormat( "%#/navprefab.scene.xml", test::ScopedScratchDomain::kDomain );
-    SW_EXPECT_TRUE( FileUtil::exists( cookedDir.join( NavMeshAsset::makeCookedPath( sceneID.view() ) ) ) );
+    SW_EXPECT_TRUE( FileUtil::exists( cookedDir.join( NavMeshAsset::makeCookedPath( "scratch/navmeshcook/common/resource/navprefab.scene.xml" ) ) ) );
 }
 
 SW_TEST_FILE_END()

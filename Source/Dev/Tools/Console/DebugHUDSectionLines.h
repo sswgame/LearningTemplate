@@ -6,6 +6,7 @@
 #pragma once
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/Macros.h"
+#include "Core/Base/expected.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 
@@ -35,7 +36,7 @@ namespace sw
     {
         None,
         Label,
-        Value
+        Value,
     };
 
     /** @struct DebugHUDSectionLines @brief 파일 머리말 참고. */
@@ -49,6 +50,11 @@ namespace sw
         static bool isPlainFileName( string_view fileName );
         /** @brief @p writer 의 줄을 CSV 표(Section · Line · Value · Warning)로 바꿉니다. */
         static CSVTable makeTable( string_view sectionName, const DebugHUDSectionWriter& writer, string_view filter );
+        /**
+         * @brief @p table 을 `DebugStats/@p fileName` 에 쓰고 로그(`DebugStats.CSVWritten`)를 남깁니다. `hud.csv` 와 Debug Stats 창이 씁니다.
+         * @return 쓴 경로. 파일 이름이 `isPlainFileName` 이 아니거나 쓰지 못하면 이유입니다.
+         */
+        [[nodiscard]] static expected<string> writeCSVFile( string_view sectionName, const CSVTable& table, string_view fileName );
         /**
          * @brief @p writer 의 줄에서 @p filter 에 맞는 것을 @p sort · @p order 로 늘어놓습니다.
          * @details 값 정렬은 값 첫 낱말의 수로 견준다. 수가 아닌 값은 방향과 상관없이 뒤에 섹션 차례로 둔다.

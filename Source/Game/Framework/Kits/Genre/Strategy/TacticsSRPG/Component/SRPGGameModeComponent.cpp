@@ -23,7 +23,7 @@ namespace sw
     {
         struct SRPGGameModeComponentInternal
         {
-            static constexpr FormatDesc kStateFormat{ "KDTS" };
+            static constexpr StateFormatDesc kStateFormat{ "KDTS" };
 
             /** @brief 지도는 한 줄(열 · 길 하나)이다 — 갈림길을 고르는 입력이 없어 노드마다 갈 곳이 하나여야 한다. */
             static constexpr int32 kMapColumnCount = 1;
@@ -45,7 +45,7 @@ namespace sw
         , _campaign{}
         , _field{}
         , _ai{}
-        , _eventLease{}
+        , _eventToken{}
         , _listEvent{}
         , _growthLog{}
     {
@@ -188,7 +188,7 @@ namespace sw
         }
         _selectedUnit = constant::invalid_index::kInt32;
         _field->startBattle();
-        if ( bFirstMission && _field->acquireEventPoller().claim( _eventLease ) == false )
+        if ( bFirstMission && _field->makeEventPoller().claim( _eventToken ) == false )
             return false; // 이 디렉터의 표뿐이라 일어날 수 없다 — 둘째 소비자가 생기면 게이트가 어서션을 남긴다
         return claimFieldLand();
     }
@@ -221,6 +221,10 @@ namespace sw
             SW_LOG_ERROR_ID( "SRPG.FirstMissionAmbiguous", "SRPG game mode: the first floor has %# nodes, the campaign map is one node per floor - the campaign does not open", listChoice.size() );
             return false;
         }
+        // AI 걸음 간격을 둔 판만 배속이 있다. 간격이 0 이면 프레임마다 한 유닛이라 배율을 곱할 시간이 없다.
+        if ( _aiStepInterval > Duration::zero() && _speed.initialize( _speedRange ) == false )
+            return false; // 까닭은 배속이 남겼다
+        _aiStepTimer.start( _aiStepInterval );
         _ai.setSettings( _aiSettings );
         _listEvent.clear();
         _growthLog.clear();
@@ -234,7 +238,55 @@ namespace sw
 
     bool SRPGGameModeComponent::isAwaitingCommand() const
     {
-        return isMatchInProgress() && requireField().getPhaseTeam() == kSRPGPlayerTeam;
+        return isMatchInProgress() && isAITurn() == false;
+    }
+
+    bool SRPGGameModeComponent::isAITurn() const
+    {
+        return requireField().getPhaseTeam() != kSRPGPlayerTeam || isAutoBattleOn();
+    }
+
+    bool SRPGGameModeComponent::toggleAutoBattle()
+    {
+        if ( isMatchInProgress() == false )
+            return false;
+        _bAutoBattle  = _bAutoBattle == SW_TRUE ? SW_FALSE : SW_TRUE;
+        _selectedUnit = constant::invalid_index::kInt32; // 고르던 유닛은 놓는다. 자동이면 AI 가 고른다
+        _aiStepTimer.start( _aiStepInterval );           // 켠 뒤 첫 AI 걸음은 한 간격 뒤다(켜자마자 움직이지 않는다)
+        SW_LOG_INFO_ID( "SRPG.AutoBattle", "[SRPG] 자동 전투 %#", _bAutoBattle == SW_TRUE ? "켬" : "끔" );
+        return true;
+    }
+
+    bool SRPGGameModeComponent::skipAIPhase()
+    {
+        if ( isMatchInProgress() == false || isAITurn() == false )
+            return false;
+        // 유닛마다 행동은 한 번에 추가 행동 상한까지라, 그만큼 돌리고 페이즈를 넘기는 걸음 하나를 더하면 반드시 넘어간다.
+        const int32           team    = requireField().getPhaseTeam();
+        const optional<int32> mission = findMission();
+        const int32           limit   = static_cast<int32>( requireField().getUnits().size() ) * ( 1 + requireField().getSettings()._extraActionLimit ) + 1;
+        for ( int32 step = 0; step < limit; ++step )
+        {
+            // 판이 끝났거나 다음 작전이 열렸거나 페이즈가 넘어갔으면 멈춘다.
+            const bool bSamePhase = isMatchInProgress() && findMission() == mission && requireField().getPhaseTeam() == team;
+            if ( bSamePhase == false )
+                break;
+            runAIPhase();
+            settle();
+        }
+        _aiStepTimer.start( _aiStepInterval ); // 건너뛴 뒤의 AI 걸음은 한 간격 뒤다
+        return true;
+    }
+
+    optional<int32> SRPGGameModeComponent::findSelectedMoraleTier() const
+    {
+        const SRPGUnit* const pUnit = _field.has_value() ? _field->findUnit( _selectedUnit ) : nullptr;
+        return pUnit != nullptr ? optional<int32>( _field->getSettings().countMoraleTier( pUnit->_morale ) ) : nullopt;
+    }
+
+    bool SRPGGameModeComponent::submitTimeInput( GameSpeedCommand command )
+    {
+        return _speed.submitCommand( isMatchInProgress() && _aiStepInterval > Duration::zero(), command );
     }
 
     bool SRPGGameModeComponent::attackTarget( int32 targetIndex )
@@ -254,7 +306,9 @@ namespace sw
             if ( status != SRPGWeaponStatus::Ok )
                 continue;
             requireField().endUnitAction( _selectedUnit );
-            _selectedUnit = constant::invalid_index::kInt32;
+            // 격파로 추가 행동을 얻은 유닛은 고른 채 둔다. 그 밖에는 행동이 끝나 놓는다.
+            if ( requireField().canAct( _selectedUnit ) == false )
+                _selectedUnit = constant::invalid_index::kInt32;
             return true;
         }
         return false;
@@ -291,7 +345,7 @@ namespace sw
             _selectedUnit = constant::invalid_index::kInt32;
             bChanged      = true;
         }
-        else if ( bBothUnits && isHostileTeam( pSelected->_team, pTarget->_team ) )
+        else if ( bBothUnits && TeamAttitudeInfo::isHostileTeam( pSelected->_team, pTarget->_team ) )
         {
             bChanged = attackTarget( *cellUnit );
             if ( bChanged == false )
@@ -317,13 +371,13 @@ namespace sw
         return true;
     }
 
-    bool SRPGGameModeComponent::developSelected()
+    bool SRPGGameModeComponent::upgradeSelected()
     {
         if ( isAwaitingCommand() == false || _selectedUnit < 0 )
             return false;
         vector<hashed_string> listChoice;
         requireField().collectDevelopChoices( _selectedUnit, listChoice );
-        if ( listChoice.empty() || requireField().developUnit( _selectedUnit, listChoice.front() ) == false )
+        if ( listChoice.empty() || requireField().upgradeUnit( _selectedUnit, listChoice.front() ) == false )
         {
             SW_LOG_INFO_ID( "SRPG.CannotDevelop", "[SRPG] unit %# has no develop branch it can take (unit level too low or none defined)", _selectedUnit );
             return false;
@@ -346,19 +400,37 @@ namespace sw
         return true;
     }
 
+    bool SRPGGameModeComponent::drawUnit()
+    {
+        if ( isAwaitingCommand() == false )
+            return false;
+        const expected<hashed_string> drawn = _campaign.drawUnit( *_pCatalog, _pilot.key() );
+        if ( drawn.has_value() == false )
+        {
+            SW_LOG_INFO_ID( "SRPG.CannotDraw", "[SRPG] 뽑기를 할 수 없다(자금 %#): %#", _campaign.getFunds(), drawn.error() );
+            return false;
+        }
+        SW_LOG_INFO_ID( "SRPG.Drawn", "[SRPG] 뽑기에서 '%#' 이(가) 나와 명단에 들었다(남은 자금 %#)", drawn->c_str(), _campaign.getFunds() );
+        return true;
+    }
+
     void SRPGGameModeComponent::runAIPhase()
     {
-        const int32 team = requireField().getPhaseTeam();
-        (void)_ai.runPhase( requireField(), team );
-        // 움직일 수 없는 유닛만 남았으면(이동 0 · 칠 적 없음) AI 가 멈춘다 — 페이즈를 넘긴다.
-        if ( requireField().getPhaseTeam() == team )
-            requireField().endPhase();
+        // 걸음마다 한 유닛만 움직인다. 페이즈를 한 걸음에 다 돌리면 유닛 수만큼의 계획(설 칸 × 무기 × 표적)이 한 프레임에 몰린다.
+        // 누가 행동했는지는 전장 상태라 세이브 · 다시 읽기 뒤에도 이어진다.
+        SRPGBattlefield& field = requireField();
+        const int32      team  = field.getPhaseTeam();
+        if ( _ai.runNext( field, team ) )
+            return;
+        // 행동할 유닛이 없다(다 움직였거나 이동 0 · 칠 적 없는 유닛만 남았다) — 페이즈를 넘긴다.
+        if ( field.getPhaseTeam() == team )
+            field.endPhase();
     }
 
     void SRPGGameModeComponent::settle()
     {
         _listEvent.clear();
-        requireField().acquireEventPoller().moveAllTo( _eventLease, _listEvent );
+        requireField().makeEventPoller().takeAll( _eventToken, _listEvent );
         fixed_string<constant::buffer::kMax64> cause; // 레벨 오름의 출처 — 같은 이벤트 묶음에서 그 앞의 명중 · 격파다(전장은 경험치를 그 자리에서 준다)
         for ( const SRPGEvent& event : _listEvent )
         {
@@ -375,6 +447,12 @@ namespace sw
                 SW_LOG_INFO_ID( "SRPG.Fell", "[SRPG] unit %# fell and took %# damage", event._unit.value(), event._value );
             else if ( event._kind == SRPGEvent::Kind::Burned )
                 SW_LOG_INFO_ID( "SRPG.Burned", "[SRPG] unit %# burned for %# damage", event._unit.value(), event._value );
+            else if ( event._kind == SRPGEvent::Kind::ExtraAction )
+                SW_LOG_INFO_ID( "SRPG.ExtraAction", "[SRPG] 유닛 %# 이(가) 격파로 추가 행동을 얻었다(이번 차례 %# 번째)", event._unit.value(), event._value );
+            else if ( event._kind == SRPGEvent::Kind::MoraleTier )
+                SW_LOG_INFO_ID( "SRPG.MoraleTier", "[SRPG] 유닛 %# 의 사기 단계가 %# 이(가) 되었다", event._unit.value(), event._value );
+            else if ( event._kind == SRPGEvent::Kind::Supported )
+                SW_LOG_INFO_ID( "SRPG.Supported", "[SRPG] 지원 유닛 %# 이(가) 유닛 %# 을(를) 고쳤다(HP %#)", event._unit.value(), event._other.value(), event._value );
             if ( event._kind == SRPGEvent::Kind::Hit )
                 formatstring( cause, "hit unit %#", event._other.value() );
             else if ( event._kind == SRPGEvent::Kind::Destroyed )
@@ -390,7 +468,8 @@ namespace sw
         if ( isMatchEnded() )
             return;
         // 승패는 이 작전 전장의 작전 규칙이 정한다(기본 규칙은 적 전멸 승리 · 아군 전멸 패배). 패배를 먼저 본다.
-        MatchResult result = SRPGMissionRule::evaluate( requireField(), findMissionLayout( _campaign )->_missionRule ); // 작전을 열 때 전장 데이터가 있음을 보았다
+        const SRPGMissionRule& rule   = findMissionLayout( _campaign )->_missionRule; // 작전을 열 때 전장 데이터가 있음을 보았다
+        MatchResult            result = SRPGMissionRule::evaluate( requireField(), rule );
         // 승부가 난 전장은 페이즈 · 턴이 넘어가지 않아 규칙의 답이 더 변하지 않는다(턴 버티기 · 지점 도달이 영영 안 끝난다).
         // 패배는 위에서 이미 가려졌으니 여기서 남은 팀은 아군뿐이고, 규칙이 답을 못 낸 판은 적을 모두 이긴 것으로 끝낸다.
         if ( result == MatchResult::Ongoing && requireField().isBattleDecided() )
@@ -400,7 +479,13 @@ namespace sw
         // 작전 하나가 끝났다 — 명단(레벨 · 개발 · 잃음)을 캠페인으로 돌려 판이 이어지는지 본다.
         const int32 missionNumber = *findMission();
         const int32 endTurn       = requireField().getTurn();
-        _campaign.finishMission( requireField(), result );
+        const int32 fundsBefore   = _campaign.getFunds();
+        const int32 rosterBefore  = static_cast<int32>( _campaign.getRoster().size() );
+        _campaign.finishMission( requireField(), result, rule ); // 이긴 작전은 도전 조건 보상과 노획을 함께 받는다
+        const int32 earned   = _campaign.getFunds() - fundsBefore;
+        const int32 captured = static_cast<int32>( _campaign.getRoster().size() ) - rosterBefore;
+        if ( earned > 0 || captured > 0 )
+            SW_LOG_INFO_ID( "SRPG.MissionRewards", "[SRPG] 작전 %# 보상: 자금 %#(도전 조건), 노획 %# 기", missionNumber, earned, captured );
         if ( _campaign.getResult() == MatchResult::Ongoing )
         {
             SW_LOG_INFO_ID( "SRPG.MissionWon", "[SRPG] mission %# won on turn %#", missionNumber, endTurn );
@@ -420,11 +505,14 @@ namespace sw
             SW_LOG_INFO_ID( "SRPG.Defeat", "[SRPG] defeat on turn %#", endTurn );
     }
 
-    void SRPGGameModeComponent::updateMatch( GameSeconds /*frameTime*/ )
+    void SRPGGameModeComponent::updateMatch( GameSeconds frameTime )
     {
-        // 적 페이즈는 한 걸음에 끝난다
-        // 아군 페이즈는 명령(`confirmCell` · `endPlayerPhase`)이 진행한다. 디렉터는 적 · 제3세력 페이즈만 스스로 돈다.
-        if ( requireField().getPhaseTeam() == kSRPGPlayerTeam )
+        // 아군 페이즈는 명령(`confirmCell` · `endPlayerPhase`)이 진행한다. 디렉터는 적 · 제3세력 페이즈와 자동 전투의 아군 페이즈만 스스로 돈다.
+        if ( isAITurn() == false || _speed.isPaused() )
+            return;
+        // AI 는 걸음마다 한 유닛씩 돈다(`runAIPhase`). 걸음 간격이 있으면 배속을 곱한 시간으로 세고, 없으면(0) 프레임마다 한 유닛이다.
+        const bool bHasStepInterval = _aiStepInterval > Duration::zero();
+        if ( bHasStepInterval && _aiStepTimer.updateRepeat( frameTime * _speed.getTimeScale(), _aiStepInterval, true ) == false )
             return;
         runAIPhase();
         settle();
@@ -450,8 +538,11 @@ namespace sw
             if ( io.isOk() == false )
                 return;
             const SRPGMissionLayout* const pLayout = findMissionLayout( restoredCampaign );
-            if ( io.check( pLayout != nullptr ) == false )
+            if ( pLayout == nullptr )
+            {
+                io.fail();
                 return;
+            }
             // 같은 카탈로그 · 같은 크기로 새로 지은 전장에 읽고 끝까지 맞을 때만 갈아 끼운다(`StateIO::valueInitialized` 는 기본 생성을 요구해 못 쓴다).
             // 꺼내기 표는 대입이 옮기지 않아 이 디렉터의 표가 그대로다. 고른 유닛 · 결과는 상태 칸이다(`GameModeComponent::serializeState`).
             optional<SRPGBattlefield> restored;
@@ -462,7 +553,7 @@ namespace sw
             _field->releaseLand(); // 대입은 땅 바인딩을 비우므로 놓고 다시 빌린다(같은 주인의 칸이라 다시 빌릴 수 있다)
             _campaign = std::move( restoredCampaign );
             *_field   = std::move( *restored );
-            if ( io.check( claimFieldLand() ) == false )
+            if ( io.validate( claimFieldLand() ) == false )
                 return;
         }
         io.end();

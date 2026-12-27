@@ -9,6 +9,7 @@
 #include "Core/Container/vector.h"
 #include "Core/Math/Math.h"
 
+#include "Engine/Data/Asset/AssetRef.h"
 #include "Engine/Data/Asset/Cache/SharedAssetRef.h"
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
 #include "Engine/World/Object/Component/Component.h"
@@ -19,11 +20,13 @@
 #include "Game/Framework/Runtime/Gameplay/Gimmick/Combat/ProjectileCaptureSource.h"
 #include "Game/Framework/Runtime/Gameplay/Gimmick/Combat/TurretComponent.h"
 
+#include "Foundation/Object/GameObjectHandle.h"
 #include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {
-    struct SurfaceKindTable;
+    class Material;
+    struct SurfaceKindCatalog;
 
     /**
      * @class CaptureFieldComponent
@@ -31,8 +34,9 @@ namespace sw
      * @details 시전자에 붙이면(자식 오브젝트) 궤도가 손 · 몸을 따라간다. 판정은 CPU 의 고정 스텝(60 Hz)이 정본이다. 붙잡은 탄은 포탑에서 빼 오고(걷지 않으니 유도도 멈춘다)
      *          놓을 때 편 · 유도 대상을 바꿔 이 힘장이 걷는다. 붙잡은 강체는 키네마틱이고 놓을 때 종류를 되돌리고 속도를 준다. 쥔 지 `_holdDuration` 이 지나면 하나씩 놓고,
      *          `_bBurstOnOverflow` 면 넘치는 하나가 들어올 때 모두 밖으로 터뜨린다. 파티클 · 군집은 `ICaptureSource` 를 더해 붙인다.
+     *          `_distortionMaterialPath` 가 있으면 쥔 동안만 반지름 크기의 구를 왜곡 머티리얼로 그린다(오버워치 시그마 키네틱 그래스프처럼 잡는 동안만 보이는 장). 세기는 쥔 수에 비례한다.
      */
-    REFLECT( Category = "Gimmick", DisplayName = "Capture Field", Tooltip = "Grabs projectiles and dynamic bodies, spins them on a path and throws them back" )
+    REFLECT( TickMode = Main, Category = "Gimmick", DisplayName = "Capture Field", Tooltip = "Grabs projectiles and dynamic bodies, spins them on a path and throws them back" )
     class SW_GAME_API CaptureFieldComponent : public Component
     {
     public:
@@ -82,6 +86,8 @@ namespace sw
         void stepReleased( GameObjectManager& manager );
         /** @brief 쥔 것이 있으면 소용돌이 · 당김 힘장을 게시하고 없으면 거둡니다. 파티클 · 군집(`_fieldScale`)이 궤도를 따라 돕니다. */
         void publishForceField( GameObjectManager& manager );
+        /** @brief 왜곡 구를 @p center 에 맞추고 세기를 쥔 수 비율로 둡니다. 쥔 것이 없으면 끕니다. */
+        void updateDistortion( GameObjectManager& manager, const float3& center, bool bHasField );
         /** @brief 소유자 자리에서 가운데 · 앞 방향을 구합니다. 씬 컴포넌트가 없으면 false 입니다. */
         bool tryComputeFrame( float3& outCenter, float3& outAim ) const;
 
@@ -123,6 +129,10 @@ namespace sw
         float32 _hitRadius{ 0.6f };
         PROPERTY( Category = "Capture", DisplayName = "Team", Tooltip = "Team of the released shots" )
         int32 _team{ 0 };
+        PROPERTY( Category = "Distortion", DisplayName = "Distortion Material", Tooltip = "Distortion material on a sphere of the field radius while something is held, empty draws nothing" )
+        AssetRef<Material> _distortionMaterialPath;
+        PROPERTY( Category = "Distortion", DisplayName = "Distortion Strength", Min = 0.0, Max = 0.2, Tooltip = "Screen UV offset when the field holds its full capacity" )
+        float32 _distortionStrength{ 0.06f };
 
         PROPERTY( RuntimeState, Category = "Capture", DisplayName = "Held Count", Tooltip = "Runtime" )
         int32 _heldCount{ 0 };
@@ -136,6 +146,10 @@ namespace sw
         int32 _hitCount{ 0 };
         PROPERTY( RuntimeState, Category = "Capture", DisplayName = "Published Field Count", Tooltip = "Runtime" )
         int32 _publishedFieldCount{ 0 };
+        PROPERTY( RuntimeState, Category = "Distortion", DisplayName = "Distortion Intensity", Tooltip = "Runtime" )
+        float32 _distortionIntensity{ 0.0f }; ///< 지금 왜곡 세기(0 = 꺼짐)
+        PROPERTY( Transient )
+        GameObjectHandle _distortionObject{}; ///< 왜곡 구(시작할 때 꺼 둔 채 만든다)
 
         PROPERTY( RuntimeState )
         int32 _pendingStepCount{ 0 }; ///< 틱이 세고 `runPendingSteps` 가 걷는 걸음 수
@@ -146,9 +160,9 @@ namespace sw
         PROPERTY( CustomState )
         BodyCaptureSource _bodySource{};
         PROPERTY( Transient )
-        SharedAssetRef<SurfaceKindTable> _surfaceTableRef{};
+        SharedAssetRef<SurfaceKindCatalog> _surfaceTableRef{};
         PROPERTY( Transient )
-        vector<CaptureTaken> _listTakenScratch{};
+        vector<CapturedObject> _listTakenScratch{};
         PROPERTY( Transient )
         vector<float3> _listOrbitScratch{};
         PROPERTY( Transient )

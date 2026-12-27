@@ -5,6 +5,8 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Math/MathUtil.h"
 
+#include "Game/Framework/Runtime/Gameplay/Inventory/ItemCatalog.h"
+
 namespace sw
 {
     int64 BondValue::add( int64 delta, int32 minValue, int32 maxValue )
@@ -17,6 +19,15 @@ namespace sw
     const BondActivityDef* BondRules::findActivity( const hashed_string& activityID ) const
     {
         return VectorUtil::findBy<&BondActivityDef::_id>( _listActivity, activityID );
+    }
+
+    const BondTasteDef* BondRules::findTaste( const ItemDef& gift, int32 giftQuality ) const
+    {
+        const BondTasteDef* pByItem = VectorUtil::findBy<&BondTasteDef::_itemID>( _listTaste, CatalogKey<ItemDef>{ gift._id } );
+        if ( pByItem != nullptr )
+            return pByItem;
+        return VectorUtil::findIf( _listTaste, [&gift, giftQuality]( const BondTasteDef& taste )
+        { return taste._tag.isValid() && gift.matchesTag( taste._tag, taste._minQuality, giftQuality ); } );
     }
 
     optional<int32> BondRules::computeTierIndex( int32 value ) const
@@ -37,7 +48,7 @@ namespace sw
         const BondActivityDef* pActivity = findActivity( activityID );
         if ( pActivity == nullptr )
             return BondResult::UnknownActivity;
-        const BondUse* pUse = VectorUtil::findBy<&BondUse::_activityID>( bond._listUse, activityID );
+        const BondActivityRecord* pUse = VectorUtil::findBy<&BondActivityRecord::_activityID>( bond._listUse, activityID );
         if ( pUse != nullptr )
         {
             const bool bUsedToday = pUse->_day == day && pUse->_dayCount >= pActivity->_perDay;
@@ -54,18 +65,19 @@ namespace sw
         return bRaises && bFullToday ? BondResult::DailyCap : BondResult::Ok;
     }
 
-    BondResult BondRules::consume( BondValue& bond, const hashed_string& activityID, int32 day, const hashed_string& giftItemID, int32& outPoints ) const
+    BondResult BondRules::consume( BondValue& bond, const hashed_string& activityID, int32 day, const ItemDef* pGift, int32 giftQuality, int32& outPoints ) const
     {
-        outPoints               = 0;
-        const BondResult result = canPerform( bond, activityID, day );
-        if ( result != BondResult::Ok )
+        outPoints                              = 0;
+        const BondResult             result    = canPerform( bond, activityID, day );
+        const BondActivityDef* const pActivity = findActivity( activityID );
+        if ( result != BondResult::Ok || pActivity == nullptr ) // 모르는 활동은 `canPerform` 이 거절했다
             return result;
 
-        BondUse*   pUse   = VectorUtil::findBy<&BondUse::_activityID>( bond._listUse, activityID );
-        const bool bFirst = pUse == nullptr;
+        BondActivityRecord* pUse   = VectorUtil::findBy<&BondActivityRecord::_activityID>( bond._listUse, activityID );
+        const bool          bFirst = pUse == nullptr;
         if ( bFirst )
         {
-            bond._listUse.push_back( BondUse{} );
+            bond._listUse.push_back( BondActivityRecord{} );
             pUse              = &bond._listUse.back();
             pUse->_activityID = activityID;
             pUse->_day        = day;
@@ -79,14 +91,13 @@ namespace sw
         ++pUse->_weekCount;
         bond._bActive = true;
 
-        const BondTasteDef* pTaste = VectorUtil::findBy<&BondTasteDef::_itemID>( _listTaste, CatalogKey<ItemDef>{ giftItemID } );
-        outPoints                  = pTaste != nullptr ? pTaste->_points : findActivity( activityID )->_points;
-        const bool bGift           = giftItemID.empty() == false;
-        const bool bBirthdayGift   = bGift && day % _yearDays == _birthday;
+        const BondTasteDef* pTaste = pGift != nullptr ? findTaste( *pGift, giftQuality ) : nullptr;
+        outPoints                  = pTaste != nullptr ? pTaste->_points : pActivity->_points;
+        const bool bBirthdayGift   = pGift != nullptr && day % _yearDays == _birthday;
         if ( bBirthdayGift )
             outPoints *= _birthdayScale; // 싫어하는 선물도 생일에는 크게 깎는다
         if ( bFirst )
-            outPoints += findActivity( activityID )->_firstBonus;
+            outPoints += pActivity->_firstBonus;
         if ( _dailyCap > 0 && outPoints > 0 )
         {
             if ( bond._capDay != day )

@@ -25,9 +25,9 @@ namespace sw
                         return Key::LeftShift;
                 }
 
-                const bool left  = ( GetAsyncKeyState( VK_LSHIFT ) & kKeyDownBit ) != 0;
-                const bool right = ( GetAsyncKeyState( VK_RSHIFT ) & kKeyDownBit ) != 0;
-                if ( right && left == false )
+                const bool bLeft  = ( GetAsyncKeyState( VK_LSHIFT ) & kKeyDownBit ) != 0;
+                const bool bRight = ( GetAsyncKeyState( VK_RSHIFT ) & kKeyDownBit ) != 0;
+                if ( bRight && bLeft == false )
                     return Key::RightShift;
                 return Key::LeftShift;
             }
@@ -41,9 +41,9 @@ namespace sw
                     return Key::LeftControl;
                 }
 
-                const bool left  = ( GetAsyncKeyState( VK_LCONTROL ) & kKeyDownBit ) != 0;
-                const bool right = ( GetAsyncKeyState( VK_RCONTROL ) & kKeyDownBit ) != 0;
-                if ( right && left == false )
+                const bool bLeft  = ( GetAsyncKeyState( VK_LCONTROL ) & kKeyDownBit ) != 0;
+                const bool bRight = ( GetAsyncKeyState( VK_RCONTROL ) & kKeyDownBit ) != 0;
+                if ( bRight && bLeft == false )
                     return Key::RightControl;
                 return Key::LeftControl;
             }
@@ -57,9 +57,9 @@ namespace sw
                     return Key::LeftAlt;
                 }
 
-                const bool left  = ( GetAsyncKeyState( VK_LMENU ) & kKeyDownBit ) != 0;
-                const bool right = ( GetAsyncKeyState( VK_RMENU ) & kKeyDownBit ) != 0;
-                if ( right && left == false )
+                const bool bLeft  = ( GetAsyncKeyState( VK_LMENU ) & kKeyDownBit ) != 0;
+                const bool bRight = ( GetAsyncKeyState( VK_RMENU ) & kKeyDownBit ) != 0;
+                if ( bRight && bLeft == false )
                     return Key::RightAlt;
                 return Key::LeftAlt;
             }
@@ -178,10 +178,7 @@ namespace sw
             };
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     // 가상 키 코드에서 Key 로 가는 switch 표이고 케이스마다 한 줄이라 나누지 않는다.
     Key InputKeyTable::mapWin32VirtualKey( uintptr_t vk, intptr_t lParam )
     {

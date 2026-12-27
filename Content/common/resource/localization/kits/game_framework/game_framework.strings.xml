@@ -1,0 +1,417 @@
+<SourceStringTable culture="en">
+	<entries>
+		<entry key="Customization.Apply" source="Apply" />
+		<entry key="Customization.Cancel" source="Cancel" />
+		<entry key="Customization.Channel" source="{name} ({channel})">
+			<origins>
+				<item>Source/Game/Framework/Client/Appearance/CustomizationScreen.cpp</item>
+			</origins>
+		</entry>
+		<entry key="Customization.Mark.paint_war" source="War paint" />
+		<entry key="Customization.Mark.scar_cheek" source="Scar" />
+		<entry key="Customization.Mark.tattoo_rose" source="Tattoo" />
+		<entry key="Customization.MarkField.Angle" source="Mark angle" />
+		<entry key="Customization.MarkField.Size" source="Mark size" />
+		<entry key="Customization.MarkField.U" source="Mark position across" />
+		<entry key="Customization.MarkField.V" source="Mark position down" />
+		<entry key="Customization.Option.Bare" source="No hood" />
+		<entry key="Customization.Option.Bearded" source="Bearded" />
+		<entry key="Customization.Option.Bright" source="Bright" />
+		<entry key="Customization.Option.Buns" source="Buns" />
+		<entry key="Customization.Option.Buzzed" source="Buzzed" />
+		<entry key="Customization.Option.Deep" source="Deep" />
+		<entry key="Customization.Option.Default" source="Default" />
+		<entry key="Customization.Option.Heterochromia" source="Heterochromia" />
+		<entry key="Customization.Option.Hooded" source="Hood up" />
+		<entry key="Customization.Option.Long" source="Long" />
+		<entry key="Customization.Option.Natural" source="Natural" />
+		<entry key="Customization.Option.None" source="None" />
+		<entry key="Customization.Option.Off" source="Off" />
+		<entry key="Customization.Option.On" source="On" />
+		<entry key="Customization.Option.Peasant" source="Peasant clothes" />
+		<entry key="Customization.Option.Pointed" source="Pointed" />
+		<entry key="Customization.Option.Ranger" source="Ranger gear" />
+		<entry key="Customization.Option.Rough" source="Rough" />
+		<entry key="Customization.Option.Round" source="Round" />
+		<entry key="Customization.Option.SimpleParted" source="Side part" />
+		<entry key="Customization.Option.Straight" source="Straight" />
+		<entry key="Customization.Option.Swept" source="Swept" />
+		<entry key="Customization.Option.Thick" source="Thick" />
+		<entry key="Customization.Option.Thin" source="Thin" />
+		<entry key="Customization.Option.Tinted" source="Tinted" />
+		<entry key="Customization.Param.ArmLength" source="Arm length" />
+		<entry key="Customization.Param.DyeBoots" source="Boot dye" />
+		<entry key="Customization.Param.DyeCloth" source="Cloth dye" />
+		<entry key="Customization.Param.DyeLeather" source="Leather dye" />
+		<entry key="Customization.Param.DyeLegs" source="Legwear dye" />
+		<entry key="Customization.Param.DyeMetal" source="Metal dye" />
+		<entry key="Customization.Param.DyeTop" source="Top dye" />
+		<entry key="Customization.Param.DyeTrim" source="Trim dye" />
+		<entry key="Customization.Param.Dyed" source="Dye clothes" />
+		<entry key="Customization.Param.Ears" source="Ears" />
+		<entry key="Customization.Param.EyeColor" source="Eye color" />
+		<entry key="Customization.Param.Hair" source="Hairstyle" />
+		<entry key="Customization.Param.HairHighlight" source="Highlight color" />
+		<entry key="Customization.Param.HairHighlightAmount" source="Highlight amount" />
+		<entry key="Customization.Param.HairLength" source="Hair length" />
+		<entry key="Customization.Param.HairRoot" source="Root color" />
+		<entry key="Customization.Param.HairTip" source="Tip color" />
+		<entry key="Customization.Param.Hood" source="Hood" />
+		<entry key="Customization.Param.Horns" source="Horns" />
+		<entry key="Customization.Param.IrisColor" source="Iris color" />
+		<entry key="Customization.Param.IrisColorRight" source="Right iris color" />
+		<entry key="Customization.Param.LegLength" source="Leg length" />
+		<entry key="Customization.Param.Outfit" source="Outfit" />
+		<entry key="Customization.Param.ShoulderWidth" source="Shoulder width" />
+		<entry key="Customization.Param.Tail" source="Tail" />
+		<entry key="Customization.Param.Voice" source="Voice" />
+		<entry key="Customization.Swatch" source="Color {index} of {count}">
+			<origins>
+				<item>Source/Game/Framework/Client/Appearance/CustomizationScreen.cpp</item>
+			</origins>
+		</entry>
+		<entry key="Customization.Title" source="Wardrobe" />
+		<entry key="Enum.EnhanceResult.Destroyed" source="The item was destroyed.">
+			<origins>
+				<item>Source/Game/Framework/Runtime/Gameplay/Inventory/ItemWorkshop.h</item>
+			</origins>
+		</entry>
+		<entry key="Enum.EnhanceResult.Downgraded" source="Enhancement failed and the level dropped.">
+			<origins>
+				<item>Source/Game/Framework/Runtime/Gameplay/Inventory/ItemWorkshop.h</item>
+			</origins>
+		</entry>
+		<entry key="Enum.EnhanceResult.Kept" source="Enhancement failed. The level is unchanged.">
+			<origins>
+				<item>Source/Game/Framework/Runtime/Gameplay/Inventory/ItemWorkshop.h</item>
+			</origins>
+		</entry>
+		<entry key="Enum.EnhanceResult.None" source="No enhancement yet.">
+			<origins>
+				<item>Source/Game/Framework/Runtime/Gameplay/Inventory/ItemWorkshop.h</item>
+			</origins>
+		</entry>
+		<entry key="Enum.EnhanceResult.Success" source="Enhancement succeeded.">
+			<origins>
+				<item>Source/Game/Framework/Runtime/Gameplay/Inventory/ItemWorkshop.h</item>
+			</origins>
+		</entry>
+		<entry key="Enum.HeistHireResult.AlreadyHired" source="Already hired.">
+			<origins>
+				<item>Source/Game/Framework/Runtime/Gameplay/Interaction/HeistTargetComponent.h</item>
+			</origins>
+		</entry>
+		<entry key="Enum.HeistHireResult.Hired" source="Hired.">
+			<origins>
+				<item>Source/Game/Framework/Runtime/Gameplay/Interaction/HeistTargetComponent.h</item>
+			</origins>
+		</entry>
+		<entry key="Enum.HeistHireResult.NotEnoughMoney" source="Not enough money to hire.">
+			<origins>
+				<item>Source/Game/Framework/Runtime/Gameplay/Interaction/HeistTargetComponent.h</item>
+			</origins>
+		</entry>
+		<entry key="Enum.HeistHireResult.RoleTaken" source="That role is already filled.">
+			<origins>
+				<item>Source/Game/Framework/Runtime/Gameplay/Interaction/HeistTargetComponent.h</item>
+			</origins>
+		</entry>
+		<entry key="Enum.HeistHireResult.ShareOverLimit" source="The crew's shares would exceed the limit.">
+			<origins>
+				<item>Source/Game/Framework/Runtime/Gameplay/Interaction/HeistTargetComponent.h</item>
+			</origins>
+		</entry>
+		<entry key="Enum.HeistHireResult.UnknownMember" source="That member is not part of this job.">
+			<origins>
+				<item>Source/Game/Framework/Runtime/Gameplay/Interaction/HeistTargetComponent.h</item>
+			</origins>
+		</entry>
+		<entry key="Enum.InventoryCommandResult.EmptySlot" source="The slot is empty.">
+			<origins>
+				<item>Source/Game/Framework/Runtime/Gameplay/Inventory/InventoryCommand.h</item>
+			</origins>
+		</entry>
+		<entry key="Enum.InventoryCommandResult.InvalidCount" source="That amount is not possible.">
+			<origins>
+				<item>Source/Game/Framework/Runtime/Gameplay/Inventory/InventoryCommand.h</item>
+			</origins>
+		</entry>
+		<entry key="Enum.InventoryCommandResult.InvalidSlot" source="That slot cannot take it.">
+			<origins>
+				<item>Source/Game/Framework/Runtime/Gameplay/Inventory/InventoryCommand.h</item>
+			</origins>
+		</entry>
+		<entry key="Enum.InventoryCommandResult.NoRoom" source="Your bag is full.">
+			<origins>
+				<item>Source/Game/Framework/Runtime/Gameplay/Inventory/InventoryCommand.h</item>
+			</origins>
+		</entry>
+		<entry key="Enum.InventoryCommandResult.NotUsable" source="This cannot be used.">
+			<origins>
+				<item>Source/Game/Framework/Runtime/Gameplay/Inventory/InventoryCommand.h</item>
+			</origins>
+		</entry>
+		<entry key="Enum.InventoryCommandResult.Ok" source="Done.">
+			<origins>
+				<item>Source/Game/Framework/Runtime/Gameplay/Inventory/InventoryCommand.h</item>
+			</origins>
+		</entry>
+		<entry key="Enum.InventoryCommandResult.Refused" source="You cannot equip this there.">
+			<origins>
+				<item>Source/Game/Framework/Runtime/Gameplay/Inventory/InventoryCommand.h</item>
+			</origins>
+		</entry>
+		<entry key="Enum.MountGait.Canter" source="Canter">
+			<origins>
+				<item>Source/Game/Framework/Runtime/Gameplay/Vehicle/MountMovementComponent.h</item>
+			</origins>
+		</entry>
+		<entry key="Enum.MountGait.Gallop" source="Gallop">
+			<origins>
+				<item>Source/Game/Framework/Runtime/Gameplay/Vehicle/MountMovementComponent.h</item>
+			</origins>
+		</entry>
+		<entry key="Enum.MountGait.Idle" source="Standing">
+			<origins>
+				<item>Source/Game/Framework/Runtime/Gameplay/Vehicle/MountMovementComponent.h</item>
+			</origins>
+		</entry>
+		<entry key="Enum.MountGait.Trot" source="Trot">
+			<origins>
+				<item>Source/Game/Framework/Runtime/Gameplay/Vehicle/MountMovementComponent.h</item>
+			</origins>
+		</entry>
+		<entry key="Enum.MountGait.Walk" source="Walk">
+			<origins>
+				<item>Source/Game/Framework/Runtime/Gameplay/Vehicle/MountMovementComponent.h</item>
+			</origins>
+		</entry>
+		<entry key="Enum.ServerState.Draining" source="draining">
+			<origins>
+				<item>Source/Game/Framework/Runtime/Online/Directory/ServerRecord.h</item>
+			</origins>
+		</entry>
+		<entry key="Enum.ServerState.Maintenance" source="maintenance">
+			<origins>
+				<item>Source/Game/Framework/Runtime/Online/Directory/ServerRecord.h</item>
+			</origins>
+		</entry>
+		<entry key="Enum.ServerState.Open" source="open">
+			<origins>
+				<item>Source/Game/Framework/Runtime/Online/Directory/ServerRecord.h</item>
+			</origins>
+		</entry>
+		<entry key="Enum.ServerState.Starting" source="starting">
+			<origins>
+				<item>Source/Game/Framework/Runtime/Online/Directory/ServerRecord.h</item>
+			</origins>
+		</entry>
+		<entry key="Enum.ShopPurchaseStatus.AgeRestricted" source="Not available for your age.">
+			<origins>
+				<item>Source/Game/Framework/Runtime/Gameplay/Inventory/IShopPurchaseProvider.h</item>
+			</origins>
+		</entry>
+		<entry key="Enum.ShopPurchaseStatus.Busy" source="A purchase is still in progress.">
+			<origins>
+				<item>Source/Game/Framework/Runtime/Gameplay/Inventory/IShopPurchaseProvider.h</item>
+			</origins>
+		</entry>
+		<entry key="Enum.ShopPurchaseStatus.LimitReached" source="You cannot buy this any more.">
+			<origins>
+				<item>Source/Game/Framework/Runtime/Gameplay/Inventory/IShopPurchaseProvider.h</item>
+			</origins>
+		</entry>
+		<entry key="Enum.ShopPurchaseStatus.NoRoom" source="Your bag is full.">
+			<origins>
+				<item>Source/Game/Framework/Runtime/Gameplay/Inventory/IShopPurchaseProvider.h</item>
+			</origins>
+		</entry>
+		<entry key="Enum.ShopPurchaseStatus.NotEnoughMoney" source="Not enough money.">
+			<origins>
+				<item>Source/Game/Framework/Runtime/Gameplay/Inventory/IShopPurchaseProvider.h</item>
+			</origins>
+		</entry>
+		<entry key="Enum.ShopPurchaseStatus.OutOfStock" source="Sold out.">
+			<origins>
+				<item>Source/Game/Framework/Runtime/Gameplay/Inventory/IShopPurchaseProvider.h</item>
+			</origins>
+		</entry>
+		<entry key="Enum.ShopPurchaseStatus.Rejected" source="This cannot be bought now.">
+			<origins>
+				<item>Source/Game/Framework/Runtime/Gameplay/Inventory/IShopPurchaseProvider.h</item>
+			</origins>
+		</entry>
+		<entry key="Enum.ShopPurchaseStatus.ServerError"
+		       source="Could not reach the store. The wallet shows what the server holds.">
+			<origins>
+				<item>Source/Game/Framework/Runtime/Gameplay/Inventory/IShopPurchaseProvider.h</item>
+			</origins>
+		</entry>
+		<entry key="Enum.ShopPurchaseStatus.Succeeded" source="Bought.">
+			<origins>
+				<item>Source/Game/Framework/Runtime/Gameplay/Inventory/IShopPurchaseProvider.h</item>
+			</origins>
+		</entry>
+		<entry key="Enum.ShopPurchaseStatus.Unverified" source="The purchase reply did not match; your wallet was refreshed.">
+			<origins>
+				<item>Source/Game/Framework/Runtime/Gameplay/Inventory/IShopPurchaseProvider.h</item>
+			</origins>
+		</entry>
+		<entry key="Heist.HireJobDone" source="The job is already over.">
+			<origins>
+				<item>Source/Game/Framework/Runtime/Gameplay/Interaction/HeistHireComponent.cpp</item>
+			</origins>
+		</entry>
+		<entry key="Inventory.DisassembleAccept" source="Disassemble">
+			<origins>
+				<item>Source/Game/Framework/Client/Inventory/InventoryScreen.cpp</item>
+			</origins>
+		</entry>
+		<entry key="Inventory.DisassembleCancel" source="Keep">
+			<origins>
+				<item>Source/Game/Framework/Client/Inventory/InventoryScreen.cpp</item>
+			</origins>
+		</entry>
+		<entry key="Inventory.DisassembleMessage" source="The item turns into materials. This cannot be undone.">
+			<origins>
+				<item>Source/Game/Framework/Client/Inventory/InventoryScreen.cpp</item>
+			</origins>
+		</entry>
+		<entry key="Inventory.DisassembleTitle" source="Disassemble item?">
+			<origins>
+				<item>Source/Game/Framework/Client/Inventory/InventoryScreen.cpp</item>
+			</origins>
+		</entry>
+		<entry key="Inventory.DropTitle" source="Drop how many?">
+			<origins>
+				<item>Source/Game/Framework/Client/Inventory/InventoryScreen.cpp</item>
+			</origins>
+		</entry>
+		<entry key="Inventory.EnhanceChance" source="Enhancement chance: {percent}%">
+			<origins>
+				<item>Source/Game/Framework/Client/Inventory/InventoryScreen.cpp</item>
+			</origins>
+		</entry>
+		<entry key="Inventory.EquipLine" source="{slot}: {item}">
+			<origins>
+				<item>Source/Game/Framework/Client/Inventory/InventoryScreen.cpp</item>
+			</origins>
+		</entry>
+		<entry key="Inventory.ItemCount" source="{item} x{count}">
+			<origins>
+				<item>Source/Game/Framework/Client/Inventory/InventoryScreen.cpp</item>
+			</origins>
+		</entry>
+		<entry key="Inventory.Picked" source="Choose where to put it.">
+			<origins>
+				<item>Source/Game/Framework/Client/Inventory/InventoryScreen.cpp</item>
+			</origins>
+		</entry>
+		<entry key="Inventory.RerollLock" source="Keep the first {count} lines">
+			<origins>
+				<item>Source/Game/Framework/Client/Inventory/InventoryScreen.cpp</item>
+			</origins>
+		</entry>
+		<entry key="Inventory.SplitTitle" source="Split how many?">
+			<origins>
+				<item>Source/Game/Framework/Client/Inventory/InventoryScreen.cpp</item>
+			</origins>
+		</entry>
+		<entry key="Inventory.StatLine" source="{stat} {value}">
+			<origins>
+				<item>Source/Game/Framework/Client/Inventory/InventoryScreen.cpp</item>
+			</origins>
+		</entry>
+		<entry key="Notification.GameSaved" source="Game saved">
+			<origins>
+				<item>Source/Game/Framework/Runtime/Base/Save/AutosaveController.cpp</item>
+			</origins>
+		</entry>
+		<entry key="ReplayBar.Pause" source="Pause">
+			<origins>
+				<item>Source/Game/Framework/Client/Replay/ReplayBar.cpp</item>
+			</origins>
+		</entry>
+		<entry key="ReplayBar.Play" source="Play">
+			<origins>
+				<item>Source/Game/Framework/Client/Replay/ReplayBar.cpp</item>
+			</origins>
+		</entry>
+		<entry key="SaveGame.LoadFailedMessage" source="The saved game could not be loaded. Try again, or stay here.">
+			<origins>
+				<item>Source/Game/Framework/Client/Flow/LoadingScreenSubsystem.cpp</item>
+			</origins>
+		</entry>
+		<entry key="SaveGame.LoadFailedTitle" source="Load Failed">
+			<origins>
+				<item>Source/Game/Framework/Client/Flow/LoadingScreenSubsystem.cpp</item>
+			</origins>
+		</entry>
+		<entry key="SaveGame.SaveFailedMessage"
+		       source="The game could not be saved. Try again, or keep playing without saving.">
+			<origins>
+				<item>Source/Game/Framework/Client/Flow/LoadingScreenSubsystem.cpp</item>
+			</origins>
+		</entry>
+		<entry key="SaveGame.SaveFailedTitle" source="Save Failed">
+			<origins>
+				<item>Source/Game/Framework/Client/Flow/LoadingScreenSubsystem.cpp</item>
+			</origins>
+		</entry>
+		<entry key="SceneLoad.FailedMessage" source="The scene could not be opened. Try again, or stay here.">
+			<origins>
+				<item>Source/Game/Framework/Client/Flow/LoadingScreenSubsystem.cpp</item>
+			</origins>
+		</entry>
+		<entry key="SceneLoad.FailedTitle" source="Loading Failed">
+			<origins>
+				<item>Source/Game/Framework/Client/Flow/LoadingScreenSubsystem.cpp</item>
+			</origins>
+		</entry>
+		<entry key="SceneLoad.Retry" source="Try Again">
+			<origins>
+				<item>Source/Game/Framework/Client/Flow/LoadingScreenSubsystem.cpp</item>
+			</origins>
+		</entry>
+		<entry key="Shop.BalanceLine" source="{amount} {currency}">
+			<origins>
+				<item>Source/Game/Framework/Client/Shop/ShopScreen.cpp</item>
+			</origins>
+		</entry>
+		<entry key="Shop.ConfirmAccept" source="Buy">
+			<origins>
+				<item>Source/Game/Framework/Client/Shop/ShopScreen.cpp</item>
+			</origins>
+		</entry>
+		<entry key="Shop.ConfirmCancel" source="Cancel">
+			<origins>
+				<item>Source/Game/Framework/Client/Shop/ShopScreen.cpp</item>
+			</origins>
+		</entry>
+		<entry key="Shop.ConfirmMessage" source="Buy {item} for {price} {currency}?">
+			<origins>
+				<item>Source/Game/Framework/Client/Shop/ShopScreen.cpp</item>
+			</origins>
+		</entry>
+		<entry key="Shop.ConfirmTitle" source="Confirm Purchase">
+			<origins>
+				<item>Source/Game/Framework/Client/Shop/ShopScreen.cpp</item>
+			</origins>
+		</entry>
+		<entry key="Shop.OfferRow" source="{item}  {price} {currency}">
+			<origins>
+				<item>Source/Game/Framework/Client/Shop/ShopScreen.cpp</item>
+			</origins>
+		</entry>
+		<entry key="Shop.OfferRowStock" source="{offer}  ({stock})">
+			<origins>
+				<item>Source/Game/Framework/Client/Shop/ShopScreen.cpp</item>
+			</origins>
+		</entry>
+		<entry key="Shop.Purchasing" source="Purchasing...">
+			<origins>
+				<item>Source/Game/Framework/Client/Shop/ShopScreen.cpp</item>
+			</origins>
+		</entry>
+	</entries>
+</SourceStringTable>

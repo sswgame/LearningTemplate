@@ -8,7 +8,7 @@
  *     <MaterialGraphNodeLibraryDef formatVersion="0">
  *         <_listKind>
  *             <MaterialGraphNodeKindDef _name="HeightTint" _category="Hub" _inputs="Color:float3!|Height:float=0.5"
- *                                    _outputs="Out:float3=tintByHeight( $Color, $Height )" _include="dev/shaders/custom/wave_bands.hlsli" />
+ *                                    _outputs="Out:float3=tintByHeight( $Color, $Height )" _include="guid:<wave_bands.hlsli 의 32자>" />
  *         </_listKind>
  *     </MaterialGraphNodeLibraryDef>
  * @endcode
@@ -22,6 +22,7 @@
 #include "Core/Memory/Memory.h"
 
 #include "Engine/Data/Content/AssetTypeRegistry.h"
+#include "Engine/Data/Serialization/Reference/DataPath.h"
 #include "Engine/Data/Serialization/XML/ReflectedXMLFile.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
@@ -47,12 +48,9 @@ namespace sw
         PROPERTY( Meta = "NotLocalizable", Tooltip = "Settings 'Name:type=default', split by '|'" )
         string _settings{};
         PROPERTY( Tooltip = "Shader header (.hlsli under a shaders folder) whose functions the expressions call; pasted once into each material that uses the kind" )
-        string _include{};
+        DataPath _include{};
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 노드 종류 선언 파일 하나입니다(`*.matnodes.xml`). */
     REFLECT()
     struct SW_DEV_TOOLS_API MaterialGraphNodeLibraryDef : public ReflectedXMLAsset<MaterialGraphNodeLibraryDef>
@@ -63,7 +61,7 @@ namespace sw
             { kExtension, AssetSuffixRole::Plain },
         };
         /** @brief 등록은 `MaterialGraphNodeLibrary.cpp` 의 `SW_ASSET_TYPE`. 판 0. */
-        static constexpr AssetTypeDef kAssetType{ "MaterialGraphNodeLibrary", kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} };
+        static constexpr AssetTypeDesc kAssetType{ "MaterialGraphNodeLibrary", kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} };
 
         PROPERTY( Name = "formatVersion", Required, Tooltip = "Schema version of the file" )
         uint32 _formatVersion{ 0 };
@@ -73,10 +71,7 @@ namespace sw
         /** @brief 파일의 판이 지금 판인지 봅니다(읽기가 부른다). */
         void validate( ValidationContext& context ) const;
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class MaterialGraphNodeLibrary
      * @brief 읽은 팩 노드 종류를 가진 동안 등록표에 올려 둡니다. 사라지면 내립니다. 그래프를 컴파일하는 쪽(셰이더 쿠킹 전 생성 · 편집기 창)이 그동안 하나를 든다.

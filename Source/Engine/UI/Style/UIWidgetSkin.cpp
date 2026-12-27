@@ -149,10 +149,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     expected<UIWidgetSkin> UIWidgetSkin::build( const UIStyleSheetAsset& sheet )
     {
         using Reader = UIWidgetSkinInternal::Reader;
@@ -244,19 +241,6 @@ namespace sw
         return skin;
     }
 
-    const UIWidgetSkin& UIWidgetSkin::get()
-    {
-        UIWidgetSkinSubsystem& service = engine::getSubsystem<UIWidgetSkinSubsystem>();
-        // 기동 단계보다 먼저 위젯을 만드는 길(헤드리스 작업 — 단위 테스트 · UI 문서 도구는 `Headless` 단계 안에서 돈다)은 같은 시트를 그 자리에서 읽는다.
-        // 읽지 못하면 아래 `getSkin` 이 멈춘다 — 대신 쓸 값은 없다.
-        if ( service._skin == nullptr )
-            (void)service.applySheet();
-        return service.getSkin();
-    }
-} // namespace sw
-
-namespace sw
-{
     UIWidgetSkinSubsystem::UIWidgetSkinSubsystem()
         : _cache{ "UIWidgetSkin", "UI widget skin", &UIWidgetSkinInternal::parseSkin }
         , _skin{}
@@ -270,7 +254,7 @@ namespace sw
 
     SubsystemInitResult UIWidgetSkinSubsystem::initializeSubsystem()
     {
-        _assetCacheRegistration    = engine::getSubsystem<AssetManager>().registerAssetCache( &_cache, getAssetCacheReloadFunction<UITextAssetCache>() );
+        _assetCacheRegistration    = engine::getSubsystem<AssetManager>().registerAssetCache( &_cache, AssetCacheRegistrationUtil::getReloadFunction<UITextAssetCache>() );
         _sheetReloadedSubscription = _cache.onReloaded().add( SW_DELEGATE_METHOD( UIAssetReloadedDelegate, &UIWidgetSkinSubsystem::onSheetReloaded, this ) );
         // 위젯은 겉모습 수치를 들지 않는다 — 시트가 없거나 칸이 빠지면 대신 쓸 값이 없으므로 기동을 멈춘다.
         return applySheet() ? SubsystemInitResult::Succeeded : SubsystemInitResult::Failed;
@@ -290,10 +274,11 @@ namespace sw
         return kArrDependency;
     }
 
-    const UIWidgetSkin& UIWidgetSkinSubsystem::getSkin() const
+    const UIWidgetSkin& UIWidgetSkinSubsystem::acquireSkin()
     {
-        if ( _skin == nullptr )
-            reportFatalError( "UIWidgetSkin: a widget was created before the engine widget skin was loaded (or on a host without UI)" );
+        // 기동 단계보다 먼저 위젯을 만드는 길(헤드리스 작업 — 단위 테스트 · UI 문서 도구는 `Headless` 단계 안에서 돈다)은 같은 시트를 여기서 읽는다.
+        if ( _skin == nullptr && applySheet() == false )
+            reportFatalError( "UIWidgetSkin: the engine widget skin sheet could not be loaded (see the log)" ); // 대신 쓸 값은 없다
         return *_skin;
     }
 
@@ -315,10 +300,7 @@ namespace sw
         _skin = static_pointer_cast<const UIWidgetSkin>( *skin );
         return true;
     }
-} // namespace sw
 
-namespace sw
-{
     SW_ENGINE_SUBSYSTEM_SLOT( UIWidgetSkinSubsystem );
     SW_ENGINE_SUBSYSTEM( UIWidgetSkinSubsystem, Startup, engine::kDefaultSubsystemFactory );
 } // namespace sw

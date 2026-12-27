@@ -24,7 +24,7 @@ namespace sw::editor
             static constexpr float32 kCenterMarkHalfFontRatio = 0.25f;
 
             /** @brief 이번 프레임의 기즈모 조작(이동 · 회전 · 크기), 좌표계, 스냅 값입니다. 모은 값 · 툴바 설정에서 한 번 만듭니다. */
-            struct GizmoSetup
+            struct GizmoParams
             {
                 ImGuizmo::OPERATION _operation{ ImGuizmo::TRANSLATE };
                 ImGuizmo::MODE      _mode{ ImGuizmo::WORLD };
@@ -34,9 +34,9 @@ namespace sw::editor
             };
 
             /** @brief 조작과 좌표계, 툴바의 스냅 설정으로 설정을 만듭니다. */
-            static GizmoSetup makeSetup( const GizmoOperation operation, const bool bLocalSpace, const EditorViewportOverlayBars& overlayBars )
+            static GizmoParams makeParams( const GizmoOperation operation, const bool bLocalSpace, const EditorViewportOverlayBars& overlayBars )
             {
-                GizmoSetup setup;
+                GizmoParams setup;
                 setup._mode       = bLocalSpace ? ImGuizmo::LOCAL : ImGuizmo::WORLD;
                 float32 snapValue = 0.0f;
                 if ( operation == GizmoOperation::Rotate )
@@ -92,17 +92,17 @@ namespace sw::editor
 
         _lastDrawFrame   = ImGui::GetFrameCount();
         _lastObjectCount = static_cast<uint32>( state._listTarget.size() );
-        if ( pCenterMark != nullptr && EditorAutomationMarks::isEnabled() )
+        if ( pCenterMark != nullptr && EditorAutomationTags::isEnabled() )
             recordCenterMark( pCenterMark, state._center, pView, pProj, canvasPosition, canvasSize );
         ImGuizmo::SetDrawlist();
         ImGuizmo::SetRect( canvasPosition._x, canvasPosition._y, canvasSize._x, canvasSize._y );
         // beginFrame 이 프레임마다 끈다. 캔버스가 이번 프레임에 그려졌고 편집이 허용될 때(위에서 걸렀다)만 켠다. 꺼 둔 상태이면 그리기만 하고 조작을 받지 않는다.
         ImGuizmo::Enable( true );
 
-        const EditorViewportGizmoInternal::GizmoSetup setup = EditorViewportGizmoInternal::makeSetup( state._operation, state._bLocalSpace, overlayBars );
-        const float32*                                pSnap = setup.hasSnap() ? setup._arrSnap : nullptr;
-        const uint32                                  op    = static_cast<uint32>( setup._operation );
-        const uint32                                  mode  = static_cast<uint32>( setup._mode );
+        const EditorViewportGizmoInternal::GizmoParams setup = EditorViewportGizmoInternal::makeParams( state._operation, state._bLocalSpace, overlayBars );
+        const float32*                                 pSnap = setup.hasSnap() ? setup._arrSnap : nullptr;
+        const uint32                                   op    = static_cast<uint32>( setup._operation );
+        const uint32                                   mode  = static_cast<uint32>( setup._mode );
         if ( state._listTarget.size() > 1 )
         {
             manipulateGroup( state, pView, pProj, op, mode, pSnap );
@@ -179,6 +179,6 @@ namespace sw::editor
         if ( EditorViewportProjectionUtil::projectPoint( viewProjection, center, canvasPosition, canvasSize, screen ) == false )
             return;
         const float32 half = ImGui::GetFontSize() * EditorViewportGizmoInternal::kCenterMarkHalfFontRatio;
-        EditorAutomationMarks::recordRect( pMark, float2{ screen.x - half, screen.y - half }, float2{ screen.x + half, screen.y + half } );
+        EditorAutomationTags::recordRect( pMark, float2{ screen.x - half, screen.y - half }, float2{ screen.x + half, screen.y + half } );
     }
 } // namespace sw::editor

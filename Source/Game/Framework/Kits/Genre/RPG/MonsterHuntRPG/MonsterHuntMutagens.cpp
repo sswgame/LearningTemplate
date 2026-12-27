@@ -141,10 +141,10 @@ namespace sw
             {
                 if ( skillID.empty() )
                     continue;
-                if ( io.check( VectorUtil::addUnique( listSeenSkill, skillID ) ) == false ) // `equipSkill` 의 `AlreadyEquipped` 와 같은 약속 — 겹치면 색 맞춤을 두 번 센다
+                if ( io.validate( VectorUtil::addUnique( listSeenSkill, skillID ) ) == false ) // `equipSkill` 의 `AlreadyEquipped` 와 같은 약속 — 겹치면 색 맞춤을 두 번 센다
                     return;
             }
-            if ( io.check( saved._mutagenID.empty() || _pCatalog->findMutagen( saved._mutagenID ) != nullptr ) == false )
+            if ( io.validate( saved._mutagenID.empty() || _pCatalog->findMutagen( saved._mutagenID ) != nullptr ) == false )
                 return;
         }
         vector<Group> listFitted;

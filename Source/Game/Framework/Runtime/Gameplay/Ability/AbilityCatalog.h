@@ -40,21 +40,18 @@ namespace sw
     class AbilityCatalog;
 
     /** @brief 어빌리티 클래스 하나를 만드는 함수입니다(`AbilityClassRegistry::registerAbilityClass`). */
-    using AbilityFactoryFunc = unique_ptr<Ability> ( * )();
+    using AbilityFactoryFunction = unique_ptr<Ability> ( * )();
     /** @brief 어트리뷰트 세트 클래스 하나를 만드는 함수입니다(`AbilityClassRegistry::registerAttributeSetClass`). */
-    using AttributeSetFactoryFunc = unique_ptr<AttributeSet> ( * )();
+    using AttributeSetFactoryFunction = unique_ptr<AttributeSet> ( * )();
     /** @brief XML `<Execution class="...">` 노드로 실행 계산을 만드는 함수입니다(`AbilityCatalog::registerExecutionClass`). */
-    using ExecutionFactoryFunc = shared_ptr<const IGameplayEffectExecution> ( * )( const XMLNode& node );
-} // namespace sw
+    using ExecutionFactoryFunction = shared_ptr<const IAbilityEffectExecution> ( * )( const XMLNode& node );
 
-namespace sw
-{
     /**
-     * @brief 게임플레이 큐 하나가 무엇을 보여 줄지입니다(언리얼 `AbilityPresentationManager` 의 큐 태그 → 큐 노티파이에 해당). XML `<AbilityPresentation tag=… prefab=… sound=… shake=…/>`.
-     * @details 큐 태그의 가장 가까운 조상 정의가 맡는다("AbilityPresentation.Hit.Fire" 정의가 없으면 "AbilityPresentation.Hit"). 프리팹은 대상 자리에 스폰하고 소리는 그 자리에서 내며, 흔들림은 그 자리에서 씬의 흔들림 채널로 낸다
+     * @brief 게임플레이 큐 하나가 무엇을 보여 줄지입니다(언리얼 `AbilityCueManager` 의 큐 태그 → 큐 노티파이에 해당). XML `<AbilityCue tag=… prefab=… sound=… shake=…/>`.
+     * @details 큐 태그의 가장 가까운 조상 정의가 맡는다("AbilityCue.Hit.Fire" 정의가 없으면 "AbilityCue.Hit"). 프리팹은 대상 자리에 스폰하고 소리는 그 자리에서 내며, 흔들림은 그 자리에서 씬의 흔들림 채널로 낸다
      *          (카메라가 받는다 — 언리얼 GameplayCue 노티파이의 카메라 셰이크). 셋 다 비어 있는 정의는 로드 오류다. 큐는 연출 전용이라 서버(클라이언트 코드 없음)에서는 실행하지 않는다.
      */
-    struct AbilityPresentationDef
+    struct AbilityCueDef
     {
         TagID         _cueTag{};
         hashed_string _prefab{};               ///< 대상 자리에 스폰할 프리팹 에셋 경로(빈 이름이면 없음)
@@ -66,10 +63,7 @@ namespace sw
         float32       _shakeRadius{ 0.0f };    ///< 흔들림이 사라지는 반경(m, 0 이면 거리와 무관)
         uint8         _bPositional{ SW_TRUE }; ///< 소리를 대상 자리에서 낼지, 아니면 2D 로 낼지(`GameSound::postEvent` 의 위치 인자)
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 어빌리티 데이터(`<AbilityCatalog>`)의 원소마다 받는 칸입니다(파일 스키마 — 런타임 구조체로 옮기기 전의 글 그대로).
      * @details 초기값은 런타임 구조체의 초기값을 그대로 가져온다(기본값의 정본은 하나). 태그 자식 · 매개변수 · 실행 클래스의 인자는 원소마다 따로 읽는다.
@@ -118,7 +112,7 @@ namespace sw
         PROPERTY()
         float32 _perLevel{ AbilityEffectModifier{}._scalableMagnitude._perLevel };
         PROPERTY()
-        string _table{}; ///< 레벨 1 부터의 값 목록(`"0,20,45"`). 적으면 `magnitude` · `perLevel` 대신 쓴다
+        vector<float32> _table{}; ///< 레벨 1 부터의 값 목록(`"0,20,45"`). 적으면 `magnitude` · `perLevel` 대신 쓴다
         PROPERTY()
         float32 _coefficient{ AbilityEffectModifier{}._coefficient };
         PROPERTY()
@@ -169,9 +163,9 @@ namespace sw
         float32 _base{ 0.0f };
     };
 
-    /** @brief 게임플레이 큐 표현(`<AbilityPresentation …/>`)의 칸입니다. 프리팹 · 소리 · 흔들림 중 하나는 적는다(읽기가 본다). */
+    /** @brief 게임플레이 큐 표현(`<AbilityCue …/>`)의 칸입니다. 프리팹 · 소리 · 흔들림 중 하나는 적는다(읽기가 본다). */
     REFLECT()
-    struct SW_GAME_API AbilityPresentationParams
+    struct SW_GAME_API AbilityCueParams
     {
         REFLECT_BODY();
 
@@ -185,17 +179,17 @@ namespace sw
         PROPERTY( Units = m )
         float3 _offset{};
         PROPERTY()
-        bool _bOnRemoved{ AbilityPresentationDef{}._bOnRemoved != SW_FALSE };
+        bool _bOnRemoved{ AbilityCueDef{}._bOnRemoved != SW_FALSE };
         PROPERTY()
-        bool _bPositional{ AbilityPresentationDef{}._bPositional != SW_FALSE };
+        bool _bPositional{ AbilityCueDef{}._bPositional != SW_FALSE };
         /** @brief 카메라 흔들림의 크기(m)입니다. 0 이면 흔들지 않는다. 적으면 `_shakeDuration` 도 적는다. */
         PROPERTY( Min = 0, Units = m )
-        float32 _shake{ AbilityPresentationDef{}._shake };
+        float32 _shake{ AbilityCueDef{}._shake };
         PROPERTY( Min = 0, Units = s )
-        Duration _shakeDuration{ AbilityPresentationDef{}._shakeDuration };
+        Duration _shakeDuration{ AbilityCueDef{}._shakeDuration };
         /** @brief 흔들림이 거리로 약해져 사라지는 반경(m)입니다. 0 이면 거리와 무관하다. */
         PROPERTY( Min = 0, Units = m )
-        float32 _shakeRadius{ AbilityPresentationDef{}._shakeRadius };
+        float32 _shakeRadius{ AbilityCueDef{}._shakeRadius };
     };
 
     /** @brief 어빌리티(`<Ability id class cost cooldown retrigger activateOnGranted>`)의 칸입니다. */
@@ -257,20 +251,14 @@ namespace sw
         PROPERTY( Name = "max" )
         optional<float32> _maxValue{}; ///< 비면 위로 막지 않는다
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 세트가 붙일 어트리뷰트 세트 하나입니다. */
     struct AbilitySetAttributeSetEntry
     {
         hashed_string                    _className{}; ///< `registerAttributeSetClass` 로 등록한 이름("Combat", "Generic")
         vector<AbilitySetAttributeEntry> _listAttribute{};
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 세트가 줄 어빌리티 하나입니다. */
     REFLECT()
     struct SW_GAME_API AbilitySetAbilityEntry
@@ -284,10 +272,7 @@ namespace sw
         PROPERTY( Name = "input", Min = -1 )
         int32 _inputID{ AbilitySpecHandle::kNoInputID };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 세트가 시작할 때 걸 이펙트 하나입니다. */
     REFLECT()
     struct SW_GAME_API AbilitySetEffectEntry
@@ -299,10 +284,7 @@ namespace sw
         PROPERTY( Min = 1 )
         int32 _level{ 1 };
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 오브젝트 한 종류에 한 번에 주는 어빌리티 세트입니다(언리얼 Lyra 의 `ULyraAbilitySet` 에 해당). 어트리뷰트 세트, 어빌리티, 시작 이펙트, 태그가 들어 있습니다.
      * @details 컴포넌트의 `_abilitySetID` 가 이 세트를 가리키면 플레이를 시작할 때 한 번 받는다. 플레이어와 몬스터 종류마다 하나씩 둔다.
@@ -315,18 +297,15 @@ namespace sw
         vector<AbilitySetEffectEntry>       _listEffect{};
         TagContainer                        _looseTags{};
     };
-} // namespace sw
 
-namespace sw
-{
     // ------------------------------------------------------------------------------
     // 2) AbilityClassRegistry · AbilityCatalog
     // ------------------------------------------------------------------------------
     /**
      * @class AbilityClassRegistry
      * @brief 클래스 이름으로 어빌리티 · 어트리뷰트 세트를 만드는 레지스트리입니다. 게임 모듈의 코드(팩토리)이므로 데이터 카탈로그와 나눈다.
-     * @details 소유자: 게임이 하나 들고 게임 범위에 건다(게임 인스턴스 `registerScopedSubsystem` · 게임 기능 `GameFeatureScope::emplaceService`). 컴포넌트에 따로 정하지 않았으면 이 서비스를 쓴다.
-     *          키트의 클래스는 그 키트의 게임 기능이 켤 때 올리고 구독을 쥔다(`register…Class` · `GameFeatureScope::holdSubscription`) — 이름은 게임 하나에서 겹치지 않는다.
+     * @details 소유자: 게임이 하나 들고 게임 범위에 건다(게임 인스턴스 `registerScopedSubsystem` · 게임 기능 `ScopedGameFeature::emplaceService`). 컴포넌트에 따로 정하지 않았으면 이 서비스를 쓴다.
+     *          키트의 클래스는 그 키트의 게임 기능이 켤 때 올리고 구독을 쥔다(`register…Class` · `ScopedGameFeature::holdSubscription`) — 이름은 게임 하나에서 겹치지 않는다.
      *          예전에는 카탈로그가 팩토리를 함께 들어 카탈로그를 게임마다 사본으로 읽어야 했다 — 데이터는 공유 캐시의 한 벌(`SharedAssetCache<AbilityCatalog>`)이고 코드는 여기다.
      *          언리얼 GAS 도 어빌리티 클래스(코드)와 데이터 에셋을 나눈다(기억에 의존). 등록한 팩토리는 게임 모듈의 코드이므로 레지스트리의 수명은 게임 모듈과 같다.
      *          기본 등록: 어트리뷰트 세트는 "Generic"(`AttributeSet`, 어트리뷰트를 데이터가 정함)과 "Combat"(`CombatAttributeSet`), 어빌리티는 "ApplyEffects"(`ApplyEffectsAbility`)이다.
@@ -341,9 +320,9 @@ namespace sw
          * @brief 어빌리티 클래스를 올리고 그 등록을 소유하는 구독을 돌려줍니다 — 풀리면 내립니다(이미 만든 어빌리티는 그대로 돈다).
          * @return 이름이 비었거나 같은 이름이 이미 있으면 알리고(`Registration.EmptyName` · `Registration.DuplicateName`) 빈 구독입니다 — 뒤에 올린 것이 앞의 것을 소리 없이 바꾸지 않게.
          */
-        [[nodiscard]] Subscription registerAbilityClass( const hashed_string& className, AbilityFactoryFunc factory );
+        [[nodiscard]] Subscription registerAbilityClass( const hashed_string& className, AbilityFactoryFunction factory );
         /** @return `registerAbilityClass` 와 같은 규칙입니다. */
-        [[nodiscard]] Subscription registerAttributeSetClass( const hashed_string& className, AttributeSetFactoryFunc factory );
+        [[nodiscard]] Subscription registerAttributeSetClass( const hashed_string& className, AttributeSetFactoryFunction factory );
         /** @brief 어빌리티 클래스 T 를 이름으로 등록합니다. 기본 생성자로 만듭니다. */
         template <typename T>
         [[nodiscard]] Subscription registerAbilityClass( const hashed_string& className )
@@ -374,8 +353,8 @@ namespace sw
         }
 
     private:
-        RegistrationList<AbilityFactoryFunc>      _abilityFactories;      ///< 어빌리티 클래스 이름 → 팩토리(목록이 소유)
-        RegistrationList<AttributeSetFactoryFunc> _attributeSetFactories; ///< 어트리뷰트 세트 클래스 이름 → 팩토리(목록이 소유)
+        RegistrationList<AbilityFactoryFunction>      _abilityFactories;      ///< 어빌리티 클래스 이름 → 팩토리(목록이 소유)
+        RegistrationList<AttributeSetFactoryFunction> _attributeSetFactories; ///< 어트리뷰트 세트 클래스 이름 → 팩토리(목록이 소유)
     };
 
     /**
@@ -389,7 +368,7 @@ namespace sw
      *          데이터(파일은 공유 캐시, 글은 `loadFromDetachedText`): 루트 `<AbilityCatalog>` 아래에 `<AbilityEffect>`, `<Ability>`, `<AbilitySet>` 을 둔다.
      *          파일 안의 순서와 상관없이 이펙트, 어빌리티, 세트 순으로 읽는다. 그래서 비용 이펙트나 쿨다운 이펙트 같은 참조가 앞에 있지 않아도 된다.
      *          읽을 때마다 새 카탈로그에 읽어 통째로 바꾼다(`StagedRead`). 앞 글과 합치지 않는다. 한 글 안에서 같은 종류 id 를 두 번 적으면 오류이고 그 글은 읽히지 않는다(`GameDataXML.DuplicateID`).
-     *          연결(비용 · 쿨다운 이펙트, 부여 어빌리티, 세트의 어빌리티 · 이펙트)은 참조 표(`engine/settings/datacatalogreferences.xml`)가 보고 없으면 로드 실패다.
+     *          연결(비용 · 쿨다운 이펙트, 부여 어빌리티, 세트의 어빌리티 · 이펙트)은 참조 표(`engine/settings/data_catalog_references.xml`)가 보고 없으면 로드 실패다.
      */
     class SW_GAME_API AbilityCatalog : public XMLCatalog<AbilityCatalog>
     {
@@ -399,7 +378,7 @@ namespace sw
         /** @brief 데이터 종류 이름입니다(캐시 등록 줄과 팩 경로 `GamePackDataUtil::tryMakeKindPath` 가 이것을 쓴다). */
         static constexpr const utf8* kDataKind = "abilities";
         /** @brief 이 데이터 종류입니다(등록은 `AbilityCatalog.cpp` 의 공유 캐시 줄이 로더를 더한다). 공유 캐시의 종류 이름이 이 정의의 이름이다. */
-        static constexpr AssetTypeDef kAssetType = AssetTypeDef::makePackData( kDataKind, {} );
+        static constexpr AssetTypeDesc kAssetType = AssetTypeDesc::makePackData( kDataKind, {} );
 
         AbilityCatalog();
         ~AbilityCatalog();
@@ -420,7 +399,7 @@ namespace sw
          */
         [[nodiscard]] expected<int32> addAbilitySet( const AbilitySetDef& def );
         /** @brief 큐 정의를 추가하고 그 번호(읽은 순서)를 돌려줍니다. id 는 큐 태그다. */
-        [[nodiscard]] expected<int32> addCue( const AbilityPresentationDef& def ) { return _cues.tryAdd( def ); }
+        [[nodiscard]] expected<int32> addCue( const AbilityCueDef& def ) { return _cues.tryAdd( def ); }
         /** @brief 정의를 모두 지웁니다. 실행 계산 어휘는 그대로 둡니다. */
         void clearDefinitions();
 
@@ -431,7 +410,7 @@ namespace sw
         const AbilityDef*                  findAbility( const hashed_string& abilityID ) const;
         const AbilitySetDef*               findAbilitySet( const hashed_string& setID ) const;
         /** @brief @p cueTag 나 그 가장 가까운 조상 태그의 큐 정의입니다. 없으면 nullptr 입니다(그 큐는 연출 없이 이벤트만 나간다). */
-        const AbilityPresentationDef* findCue( TagID cueTag ) const;
+        const AbilityCueDef* findCue( TagID cueTag ) const;
 
         uint32 getEffectCount() const { return static_cast<uint32>( _effects.getCount() ); }
         uint32 getAbilityCount() const { return static_cast<uint32>( _abilities.getCount() ); }
@@ -443,7 +422,7 @@ namespace sw
 
     private:
         /** @brief 실행 계산 클래스를 이름으로 등록합니다(생성자가 기본 어휘를 올린다). */
-        void registerExecutionClass( const hashed_string& className, ExecutionFactoryFunc factory );
+        void registerExecutionClass( const hashed_string& className, ExecutionFactoryFunction factory );
         /** @brief `<AbilityCatalog>` 루트 하나를 읽습니다. 읽은 정의 수를 반환합니다. */
         XMLElementReadResult loadRoot( const XMLCatalogRoot& root, ValidationContext& context );
         [[nodiscard]] bool   loadEffect( const XMLNode& node, ValidationContext& context );
@@ -456,8 +435,8 @@ namespace sw
         [[nodiscard]] bool readAbility( const XMLNode& node, ValidationContext& context, AbilityDef& outDef ) const;
         /** @brief `<AbilitySet>` 하나를 읽습니다. */
         [[nodiscard]] bool readAbilitySet( const XMLNode& node, ValidationContext& context, AbilitySetDef& outDef ) const;
-        /** @brief `<AbilityPresentation>` 하나를 읽습니다. */
-        [[nodiscard]] static bool readCue( const XMLNode& node, ValidationContext& context, AbilityPresentationDef& outDef );
+        /** @brief `<AbilityCue>` 하나를 읽습니다. */
+        [[nodiscard]] static bool readCue( const XMLNode& node, ValidationContext& context, AbilityCueDef& outDef );
 
     private:
         /** @brief 이펙트 한 줄입니다. 정의는 공유 포인터로 준다(카탈로그를 다시 읽어도 쥔 쪽의 정의가 산다). */
@@ -468,11 +447,11 @@ namespace sw
         };
 
     private:
-        GameCatalog<EffectEntry>                                                                 _effects;
-        GameCatalog<AbilityDef>                                                                  _abilities;
-        GameCatalog<AbilitySetDef>                                                               _abilitySets;
-        GameCatalog<AbilityPresentationDef, GameCatalogNoBase, &AbilityPresentationDef::_cueTag> _cues; ///< 큐 태그 → 정의
-        unordered_map<hashed_string, ExecutionFactoryFunc>                                       _mapExecutionFactory;
+        GameCatalog<EffectEntry>                                               _effects;
+        GameCatalog<AbilityDef>                                                _abilities;
+        GameCatalog<AbilitySetDef>                                             _abilitySets;
+        GameCatalog<AbilityCueDef, GameCatalogNoBase, &AbilityCueDef::_cueTag> _cues; ///< 큐 태그 → 정의
+        unordered_map<hashed_string, ExecutionFactoryFunction>                 _mapExecutionFactory;
     };
 
     /** @brief 공유 캐시는 이 카탈로그의 .cpp 가 인스턴스화합니다. 쓰는 쪽은 사본을 읽지 않고 `SharedAssetCache<AbilityCatalog>::acquire` 로 한 벌을 받습니다. */

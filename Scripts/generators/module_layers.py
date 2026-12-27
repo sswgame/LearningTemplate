@@ -3,29 +3,34 @@
 """
 Scripts/generators/module_layers.py
 
-모듈 층 표(`Config/Rules/Layers/<모듈>Layers.toml`)를 CMake 가 읽는 `<모듈>Layers.cmake` 로 옮긴다. 표 하나가 모듈 폴더 하나를 맡는다(`LIST_LAYER_TABLE`):
+모듈 층 표(`Config/Build/Layers/<모듈>Layers.toml`)를 CMake 가 읽는 `<모듈>Layers.cmake` 로 옮긴다. 표 하나가 모듈 폴더 하나를 맡는다(`LIST_LAYER_TABLE`):
 Engine(`Source/Engine`)과 GameFramework 런타임(`Source/Game/Framework/Runtime`).
 
 파일마다 층을 표에서 정한다(키는 모듈 폴더 아래 경로 접두어, 가장 긴 것이 이긴다). 표에 없는 파일이 있으면 멈춘다(configure 가 서지 않는다).
 
-층 방향과 `[folderGuard]`(폴더 → 막는 헤더)는 린트 `layers`(`common/layer_boundary.py`)가 include 그래프를 끝까지 따라가 판정한다. 여기서는 표가 낡지 않았는지만 본다.
+층 방향과 `[folderGuard]`(폴더 → 막는 헤더)는 린트 `layers`(`common/layer_rules.py`)가 include 그래프를 끝까지 따라가 판정한다. 여기서는 표가 낡지 않았는지만 본다.
 
 """
 
 from __future__ import annotations
 
+import os
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Sequence
 
+from common.layer_rules import (COMPILED_SUFFIXES, FOLDER_GUARD_SECTION, MODULE_ROOT_FOLDER, find_core_layer, find_layer, get_layer_table_path,
+                                read_core_layer_map, read_layer_table)
 from common.project_constants import CPP_LAYERED_SUFFIXES
-from common.layer_table import MODULE_ROOT_FOLDER, find_core_layer, find_layer, get_layer_table_path, read_core_layer_map, read_layer_table
-from common.project_paths import list_files_under
-from common.project_paths import get_project_root
+from common.project_paths import get_project_root, list_relative_files_under
 from generators.generator_output import CodeGenerator, GeneratorError, write_generated_file
 
 TAG = "ModuleLayers"
-SOURCE_SUFFIX = {".cpp", ".c"}
+
+
+def _get_suffix(relative: str) -> str:
+    """경로 글의 확장자(`Path(relative).suffix` 와 같다 — `.h` 처럼 점으로 시작하는 이름은 확장자가 없다)."""
+    return os.path.splitext(relative)[1]
 
 
 @dataclass(frozen=True)
@@ -45,7 +50,7 @@ LIST_LAYER_TABLE = (
 )
 
 
-def find_layer_table(module: str) -> LayerTable:
+def _find_layer_table(module: str) -> LayerTable:
     for table in LIST_LAYER_TABLE:
         if table._module == module:
             return table
@@ -74,13 +79,10 @@ def require_no_stale_keys(map_layer: dict[str, int], list_root_dir: Sequence[Pat
         raise GeneratorError(rule_name, f"폴더 · 파일이 없는 층 표 줄: {', '.join(list_stale)} — [layer] 에서 지우세요")
 
 
-FOLDER_GUARD_SECTION = "folderGuard"
-
-
-def read_folder_guards(module: str) -> dict[str, list[str]]:
+def _read_folder_guards(module: str) -> dict[str, list[str]]:
     """`[folderGuard]` 폴더(모듈 폴더 기준 접두어) → 그 폴더의 .cpp 가 include 하지 못하는 헤더(Source 기준). 절이 없으면 빈 표다(층 표마다 고르는 절).
     폴더 · 헤더가 없거나 헤더 목록이 비었으면 멈춘다 — 옮긴 뒤 남은 줄이 아무것도 막지 않는 채로 지나가지 않게."""
-    table = find_layer_table(module)
+    table = _find_layer_table(module)
     rule_file = table.get_rule_file()
     map_guard: dict[str, list[str]] = dict(read_layer_table(module).get(FOLDER_GUARD_SECTION, {}))
     source_dir = get_project_root() / "Source"
@@ -95,38 +97,38 @@ def read_folder_guards(module: str) -> dict[str, list[str]]:
     return map_guard
 
 
-def collect_module_layers(module: str) -> tuple[list[int], dict[int, list[str]]]:
+def _collect_module_layers(module: str) -> tuple[list[int], dict[int, list[str]]]:
     """층 표 하나의 (층 번호, 층 → .cpp(저장소 기준 — 모듈 폴더와 단위 테스트 짝 `Test/Unit/<모듈 폴더>`)). 표에 없는 파일(헤더 포함) · 파일 없는 표 줄이 있으면 멈춘다."""
-    table = find_layer_table(module)
+    table = _find_layer_table(module)
     rule_file = table.get_rule_file()
     map_layer: dict[str, int] = read_layer_table(module)["layer"]
     project_root = get_project_root()
     source_dir = project_root / "Source"
     root_dir = source_dir / table._root_folder
     mirror_dir = project_root / "Test" / "Unit" / table._root_folder   # 단위 테스트 짝. 같은 모듈 경로 키로 층을 정한다
-    list_relative = [path.relative_to(root_dir).as_posix() for path in list_files_under(root_dir) if path.suffix in CPP_LAYERED_SUFFIXES]
-    list_mirror = [path.relative_to(mirror_dir).as_posix() for path in list_files_under(mirror_dir)
-                   if path.suffix in CPP_LAYERED_SUFFIXES] if mirror_dir.is_dir() else []
+    # 없는 짝 폴더는 빈 목록이다. 경로는 글자로만 다룬다 — 파일마다 `Path` 를 만들어 `relative_to` · `suffix` 를 물으면 층 표 하나에 0.2 초가 든다
+    list_relative = [relative for relative in list_relative_files_under(root_dir) if _get_suffix(relative) in CPP_LAYERED_SUFFIXES]
+    list_mirror = [relative for relative in list_relative_files_under(mirror_dir) if _get_suffix(relative) in CPP_LAYERED_SUFFIXES]
     map_source: dict[int, list[str]] = {}
     for relative, layer in assign_layers(map_layer, list_relative, rule_file.name, module).items():
-        if Path(relative).suffix in SOURCE_SUFFIX:
+        if _get_suffix(relative) in COMPILED_SUFFIXES:
             map_source.setdefault(layer, []).append(f"Source/{table._root_folder}/{relative}")
     for relative, layer in assign_layers(map_layer, list_mirror, rule_file.name, module).items():
-        if Path(relative).suffix in SOURCE_SUFFIX:
+        if _get_suffix(relative) in COMPILED_SUFFIXES:
             map_source.setdefault(layer, []).append(f"Test/Unit/{table._root_folder}/{relative}")
     require_no_stale_keys(map_layer, (root_dir, mirror_dir), rule_file.name)   # 테스트 파일 키(위 층을 픽스처로 쓰는 테스트)는 짝에만 있다
     return sorted(set(map_layer.values())), map_source
 
 
 def generate_module_layers(module: str, output_path: Path) -> None:
-    table = find_layer_table(module)
+    table = _find_layer_table(module)
     rule_file = table.get_rule_file()
-    list_layer, map_source = collect_module_layers(module)
-    read_folder_guards(module)   # 옮긴 폴더 · 헤더를 가리키는 [folderGuard] 줄은 configure 에서 멈춘다
+    list_layer, map_source = _collect_module_layers(module)
+    _read_folder_guards(module)   # 옮긴 폴더 · 헤더를 가리키는 [folderGuard] 줄은 configure 에서 멈춘다
     header = f"""# ==============================================================================
 # AUTO-GENERATED by Scripts/generators/module_layers.py — do not edit.
 #
-# 출처: Config/Rules/Layers/{rule_file.name} 의 [layer] 와 Source/{table._root_folder} 의 파일.
+# 출처: Config/Build/Layers/{rule_file.name} 의 [layer] 와 Source/{table._root_folder} 의 파일.
 # 쓰는 곳: {module} 의 CMakeLists — 층마다 부분을 짓는다.
 #   {table._var_prefix}_<N>_SOURCES : 그 층의 .cpp · .c(절대 경로)
 # =============================================================================="""
@@ -141,7 +143,7 @@ def generate_module_layers(module: str, output_path: Path) -> None:
 CORE_HEADER_SUFFIX = {".h", ".hpp", ".inl"}
 
 
-def collect_core_layers() -> tuple[dict, dict[int, list[str]], dict[int, list[str]]]:
+def _collect_core_layers() -> tuple[dict, dict[int, list[str]], dict[int, list[str]]]:
     """Core 층 표의 (표, 층 → .cpp(Source/Core 기준), 층 → 헤더(Source 기준)). 판정은 린트(`layers`)와 같은 함수(`find_core_layer`)다."""
     rule_file = get_layer_table_path("Core")
     data = read_layer_table("Core")
@@ -151,11 +153,11 @@ def collect_core_layers() -> tuple[dict, dict[int, list[str]], dict[int, list[st
     map_source: dict[int, list[str]] = {}
     map_header: dict[int, list[str]] = {}
     list_unknown: list[str] = []
-    for path in list_files_under(root_dir):
-        if path.suffix not in SOURCE_SUFFIX | CORE_HEADER_SUFFIX:
+    for relative in list_relative_files_under(root_dir):
+        suffix = _get_suffix(relative)
+        is_source = suffix in COMPILED_SUFFIXES
+        if not is_source and suffix not in CORE_HEADER_SUFFIX:
             continue
-        relative = path.relative_to(root_dir).as_posix()
-        is_source = path.suffix in SOURCE_SUFFIX
         layer = find_core_layer(map_layer, relative, is_source)
         if layer is None:
             if "/" in relative:
@@ -174,12 +176,12 @@ def generate_core_layers(output_path: Path) -> None:
     표에 없는 폴더의 파일이나 파일이 없는 표 줄이 있으면 멈춘다.
     """
     rule_file = get_layer_table_path("Core")
-    data, map_source, map_header = collect_core_layers()
+    data, map_source, map_header = _collect_core_layers()
     list_layer = sorted(set(map_source) | set(map_header))
     header = f"""# ==============================================================================
 # AUTO-GENERATED by Scripts/generators/module_layers.py — do not edit.
 #
-# 출처: Config/Rules/Layers/{rule_file.name} 의 [layer] · [sublayer] 와 Source/Core 의 파일(판정은 common/layer_table.find_core_layer — 린트와 같다).
+# 출처: Config/Build/Layers/{rule_file.name} 의 [layer] · [sublayer] 와 Source/Core 의 파일(판정은 common/layer_rules.find_core_layer — 린트와 같다).
 # 쓰는 곳: Source/Core/CMakeLists.txt — 층마다 OBJECT 부분 · 층별 pch.
 #   SW_CORE_LAYER_<N>_SOURCES : 그 층의 .cpp · .c(Source/Core 기준. 바로 아래 .cpp 는 맨 위 층)
 #   SW_CORE_LAYER_<N>_HEADERS : 그 층의 헤더(Source 기준 — include 줄과 같은 모양)

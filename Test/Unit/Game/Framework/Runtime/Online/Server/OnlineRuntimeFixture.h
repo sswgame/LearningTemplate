@@ -8,7 +8,6 @@
 #include "Core/Base/Macros.h"
 #include "Core/Memory/Memory.h"
 #include "Core/String/StringBuilder.h"
-#include "Core/Time/IClock.h"
 #include "Core/Time/TimePoint.h"
 
 #include "Engine/Diagnostics/Observability/MetricRegistry.h"
@@ -30,7 +29,6 @@ namespace sw::test
         static constexpr uint16 kPort = 7600;
 
         LoopbackStreamNetwork        _network{ 5u };
-        SystemMonotonicClock         _clock{};
         MetricRegistry               _metricRegistry{}; ///< 조립의 지표(키트가 센다). 조립보다 오래 산다
         unique_ptr<IStreamTransport> _serverTransport{ _network.createTransport() };
         OnlineServerRuntime          _runtime{};
@@ -45,20 +43,20 @@ namespace sw::test
             constexpr string_view                     kBaseJSON = R"( "_topology": "SingleServer", "_serverID": 1, "_serverKind": "game", "_region": "local", "_capacity": 100, "_maxConnections": 4096, "_ioThreadCount": 2, "_requestBurstPerRemote": 1000000, "_requestBurstPerAccount": 1000000,"_maxConnectionsPerRemote": 64, "_handshakeTimeout": 10, "_auditRetention": { "_expireAfterDays": 0, "_maxScanPerSweep": 1, "_maxDeletePerSweep": 1 },
 "_ledgerRetention": { "_expireAfterDays": 0, "_maxScanPerSweep": 1, "_maxDeletePerSweep": 1 },
 "_closedReportTTL": { "_expireAfterDays": 0, "_maxScanPerSweep": 1, "_maxDeletePerSweep": 1 },
-"_mailSentTTL": { "_expireAfterDays": 0, "_maxScanPerSweep": 1, "_maxDeletePerSweep": 1 }, "_scheduleRunTTL": { "_expireAfterDays": 0, "_maxScanPerSweep": 1, "_maxDeletePerSweep": 1 }, "_ttlSweepMinuteOfDay": 300, "_backfillRolloutHours": 0, "_maxPendingCallsPerService": 100000, "_maxDecompressRatio": 256, "_maxPingsPerSecond": 4, "_maxOutstandingPings": 4, "_maxRequestTimeout": 300, "_maxReadsPerEvent": 16, "_maxReadBytesPerEvent": 262144, "_maxHTTP2ControlRepliesPerSecond": 32, "_listTrustedProxy": [], "_seatReservation": 30,)";
+"_mailSentTTL": { "_expireAfterDays": 0, "_maxScanPerSweep": 1, "_maxDeletePerSweep": 1 }, "_scheduleRunTTL": { "_expireAfterDays": 0, "_maxScanPerSweep": 1, "_maxDeletePerSweep": 1 }, "_ttlSweepMinuteOfDay": 300, "_backfillRolloutHours": 0, "_maxPendingCallsPerService": 100000, "_maxTotalPendingReceiveBytes": 67108864, "_sendStallTimeout": 60, "_maxDecompressRatio": 256, "_maxPingsPerSecond": 4, "_maxOutstandingPings": 4, "_maxRequestTimeout": 300, "_maxReadsPerEvent": 16, "_maxReadBytesPerEvent": 262144, "_maxHTTP2ControlRepliesPerSecond": 32, "_listTrustedProxy": [], "_seatReservation": 30,)";
             StringBuilder<constant::buffer::kMax4096> text;
             text.appendFormat( "%#%# \"_storeWorkerCount\": %#, %#", onlineJSON.substr( 0, 1 ), kBaseJSON, storeWorkerCount, onlineJSON.substr( 1 ) );
             return string( text.view() );
         }
 
         /**
-         * @brief 서버 설정 글 @p serverJSON(`{` 로 시작) 맨 앞에 운영 정책 칸(`_ops` · `_admin` — 저장소 서버 설정과 같은 값)을 넣은 글입니다.
+         * @brief 서버 설정 글 @p serverJSON(`{` 로 시작) 맨 앞에 정책 칸(`_ops` · `_admin` · `_maxGameConnectionsPerShard` — 저장소 서버 설정과 같은 값)을 넣은 글입니다.
          * @details 그 칸들은 필수라(코드 기본값 없음) 관측을 띄우지 않는 끝단 테스트도 적어야 한다. 조립이 채워 주지 않는다 — `withBaseSettings` 와 같은 까닭이다.
          */
         static string withServerBaseSettings( string_view serverJSON )
         {
             constexpr string_view                     kBaseJSON = R"( "_ops": { "_maxConnections": 64, "_idleTimeout": 10, "_requestTimeout": 5000, "_processSampleInterval": 1000, "_minFrameDumpInterval": 10000, "_loadWarningInterval": 60000, "_crashTailTicks": 40, "_livenessTimeout": 10000 },
-"_admin": { "_idleTimeout": 300 },)";
+"_admin": { "_idleTimeout": 300 }, "_maxGameConnectionsPerShard": 128,)";
             StringBuilder<constant::buffer::kMax1024> text;
             text.appendFormat( "%#%#%#", serverJSON.substr( 0, 1 ), kBaseJSON, serverJSON.substr( 1 ) );
             return string( text.view() );

@@ -16,6 +16,7 @@
 #include "Engine/Platform/Input/Devices/GamepadDevice.h"
 #include "Engine/Platform/Input/Devices/KeyboardDevice.h"
 #include "Engine/Platform/Input/Devices/MouseDevice.h"
+#include "Engine/Platform/Input/Map/GameInputView.h"
 #include "Engine/Platform/Input/Map/InputMap.h"
 #include "Engine/Platform/Window/GenericWindow.h"
 #include "Engine/Platform/Window/MainWindowSubsystem.h"
@@ -33,7 +34,7 @@ namespace sw
 {
     namespace
     {
-        struct InputManagerInternal
+        struct InputSubsystemInternal
         {
             static constexpr uint32 kLeftTriggerBit  = EnumUtil::bit<uint32>( GamepadButton::Count );
             static constexpr uint32 kRightTriggerBit = kLeftTriggerBit << 1;
@@ -101,12 +102,17 @@ namespace sw
         , _listConnectedPad{}
         , _listMouseLockClaim{}
         , _lastMouseLockID{ 0 }
+        , _listTriggerEffectClaim{}
+        , _lastTriggerEffectID{ 0 }
         , _listSharedLayer{}
         , _lastSharedLayerID{ 0 }
         , _listPolledEvent{}
         , _listQueuedEvent{}
         , _listFramePress{}
         , _frameLookDelta{}
+        , _listHiddenFramePress{}
+        , _hiddenFrameLookDelta{}
+        , _hiddenEdgeDepth{ 0 }
         , _lastRawMouseAbsolute{ nullopt }
         , _pfnNow{ &MonotonicClock::now }
         , _frameEndMicroseconds{ 0 }
@@ -137,6 +143,7 @@ namespace sw
         , _bAccessibilityShortcutsDisabled{ SW_FALSE }
         , _bBackgroundGamepadInput{ SW_TRUE }
         , _mouseLockSubscriptions{ SW_DELEGATE_METHOD( SubscriptionList<>::ReleaseFunction, &InputSubsystem::releaseMouseLock, this ) }
+        , _triggerEffectSubscriptions{ SW_DELEGATE_METHOD( SubscriptionList<>::ReleaseFunction, &InputSubsystem::releaseTriggerEffects, this ) }
         , _sharedLayerSubscriptions{ SW_DELEGATE_METHOD( SubscriptionList<>::ReleaseFunction, &InputSubsystem::releaseSharedLayer, this ) }
         , _keyboardFocusSubscriptions{ SW_DELEGATE_METHOD( SubscriptionList<>::ReleaseFunction, &InputSubsystem::releaseKeyboardFocus, this ) }
         , _virtualInputSubscriptions{ SW_DELEGATE_METHOD( SubscriptionList<>::ReleaseFunction, &InputSubsystem::releaseVirtualInput, this ) }
@@ -152,7 +159,7 @@ namespace sw
         return SubsystemInitResult::Succeeded;
     }
 
-    const InputTriggerRules& InputSubsystem::getTriggerRules() const
+    const InputTriggerEvaluator& InputSubsystem::getTriggerRules() const
     {
         SW_ASSERT( _pTriggerRules != nullptr );
         return *_pTriggerRules;
@@ -168,7 +175,7 @@ namespace sw
         if ( _bInitialized == SW_TRUE )
             return true;
 
-        _pTriggerRules               = make_unique<InputTriggerRules>( settings );
+        _pTriggerRules               = make_unique<InputTriggerEvaluator>( settings );
         VirtualCursorSettings cursor = _virtualCursor.getSettings();
         cursor._speed                = settings._virtualCursorSpeed;
         cursor._deadzone             = settings._virtualCursorDeadzone;
@@ -196,7 +203,7 @@ namespace sw
 
         // 4) 통합 InputMap 인스턴스를 만들어 연결한다
         _pInputMap = make_unique<InputMap>();
-        _pInputMap->setInputManager( this );
+        _pInputMap->setInputSubsystem( this );
 
         _bInitialized = SW_TRUE;
         SW_LOG_INFO_ID( "InputSubsystem.InputManagerInitializedDevices", "InputSubsystem initialized with %# devices.", static_cast<int32>( _listDevice.size() ) );
@@ -210,6 +217,8 @@ namespace sw
 
         _mouseLockSubscriptions.detachAll();
         _listMouseLockClaim.clear();
+        _triggerEffectSubscriptions.detachAll();
+        _listTriggerEffectClaim.clear();
         _sharedLayerSubscriptions.detachAll();
         _listSharedLayer.clear();
         _keyboardFocusSubscriptions.detachAll();
@@ -276,7 +285,7 @@ namespace sw
     bool InputSubsystem::enqueueRawEvent( const RawInputEvent& rawEvent, uint32 inputFrame, RawEventOrigin origin )
     {
         QueuedRawEvent queued{ rawEvent, inputFrame, origin };
-        queued._event._timeMicroseconds = InputManagerInternal::toEventMicroseconds( _pfnNow() );
+        queued._event._timeMicroseconds = InputSubsystemInternal::toEventMicroseconds( _pfnNow() );
         const bool bPushed              = _queueRawEvent.enqueue( queued );
         if ( bPushed == false )
             _droppedRawEventCount.fetch_add( 1, std::memory_order_relaxed );
@@ -305,16 +314,16 @@ namespace sw
 
     void InputSubsystem::recordFramePress( const RawInputEvent& rawEvent )
     {
-        InputSlot  slot{};
+        InputKey   slot{};
         const bool bKeyPress     = rawEvent._type == RawInputEventKind::KeyDown && rawEvent._bRepeat == SW_FALSE;
         const bool bMousePress   = rawEvent._type == RawInputEventKind::MouseButtonDown || rawEvent._type == RawInputEventKind::MouseDoubleClick;
         const bool bGamepadPress = rawEvent._type == RawInputEventKind::GamepadButtonDown;
         if ( bKeyPress )
-            slot = InputSlot::fromKey( rawEvent._payload._keyData._key );
+            slot = InputKey::fromKey( rawEvent._payload._keyData._key );
         else if ( bMousePress )
-            slot = InputSlot::fromMouseButton( rawEvent._payload._mouseData._button );
+            slot = InputKey::fromMouseButton( rawEvent._payload._mouseData._button );
         else if ( bGamepadPress )
-            slot = InputSlot{ InputDeviceKind::Gamepad, rawEvent._deviceIndex, static_cast<uint16>( rawEvent._payload._gamepadData._button ) };
+            slot = InputKey{ InputDeviceKind::Gamepad, rawEvent._deviceIndex, static_cast<uint16>( rawEvent._payload._gamepadData._button ) };
         else
             return;
         for ( const FramePress& press : _listFramePress )
@@ -327,7 +336,7 @@ namespace sw
         } );
     }
 
-    bool InputSubsystem::tryGetPressInstant( const InputSlot& slot, InputPressInstant& outInstant ) const
+    bool InputSubsystem::tryGetPressInstant( const InputKey& slot, InputPressInstant& outInstant ) const
     {
         for ( const FramePress& press : _listFramePress )
         {
@@ -370,10 +379,10 @@ namespace sw
 
     void InputSubsystem::cacheFirstDevices()
     {
-        _pKeyboard = InputManagerInternal::findFirstDevice<KeyboardDevice>( _listDevice, InputDeviceKind::Keyboard );
-        _pMouse    = InputManagerInternal::findFirstDevice<MouseDevice>( _listDevice, InputDeviceKind::Mouse );
-        _pTouch    = InputManagerInternal::findFirstDevice<TouchDevice>( _listDevice, InputDeviceKind::Touch );
-        _pGamepad  = InputManagerInternal::findFirstDevice<GamepadDevice>( _listDevice, InputDeviceKind::Gamepad );
+        _pKeyboard = InputSubsystemInternal::findFirstDevice<KeyboardDevice>( _listDevice, InputDeviceKind::Keyboard );
+        _pMouse    = InputSubsystemInternal::findFirstDevice<MouseDevice>( _listDevice, InputDeviceKind::Mouse );
+        _pTouch    = InputSubsystemInternal::findFirstDevice<TouchDevice>( _listDevice, InputDeviceKind::Touch );
+        _pGamepad  = InputSubsystemInternal::findFirstDevice<GamepadDevice>( _listDevice, InputDeviceKind::Gamepad );
     }
 
     IInputDevice* InputSubsystem::getDevice( InputDeviceKind kind, uint32 deviceIndex ) const
@@ -422,9 +431,12 @@ namespace sw
             if ( pDev != nullptr )
             {
                 pDev->onFrameBegin( unscaledDeltaSeconds );
-                const bool bSkipPoll = bOSSuppressed || ( bPadSuppressed && pDev->getDeviceKind() == InputDeviceKind::Gamepad );
+                const bool bGamepad  = pDev->getDeviceKind() == InputDeviceKind::Gamepad;
+                const bool bSkipPoll = bOSSuppressed || ( bPadSuppressed && bGamepad );
                 if ( bSkipPoll == false )
                     pDev->poll( unscaledDeltaSeconds );
+                else if ( bGamepad )
+                    static_cast<GamepadDevice*>( pDev.get() )->pauseOutput( unscaledDeltaSeconds ); // 읽지 않는 패드는 진동 · 방아쇠도 끈다
                 pDev->onPolled();
             }
         }
@@ -435,7 +447,7 @@ namespace sw
         // 2) 락프리 큐에 비동기로 들어온 이번 입력 프레임의 원시 이벤트를 넣은 순서대로 꺼낸다. 뒤 프레임 번호가 붙은 칸(`postRawEventAt`)은 그 프레임까지 남긴다.
         //    번호를 먼저 올린다 — 올리기 전에 번호를 읽고 꺼낸 뒤에 넣은 이벤트는 지난 번호라 다음 프레임에 적용된다(잃지 않는다).
         const uint32 inputFrame = _collectingInputFrame.fetch_add( 1, std::memory_order_acq_rel );
-        _queueRawEvent.popAll( _listQueuedEvent );
+        _queueRawEvent.takeAll( _listQueuedEvent );
         _listPolledEvent.clear();
         size_t keptCount = 0;
         for ( const QueuedRawEvent& queued : _listQueuedEvent )
@@ -454,7 +466,7 @@ namespace sw
         }
         _listQueuedEvent.resize( keptCount );
         // OS 이벤트에 프레임 안 자리를 채운다(서브틱 입력). 가상 이벤트는 녹화된 자리를 그대로 쓴다 — 재생이 녹화와 같은 순간을 본다.
-        _frameEndMicroseconds = InputManagerInternal::toEventMicroseconds( _pfnNow() );
+        _frameEndMicroseconds = InputSubsystemInternal::toEventMicroseconds( _pfnNow() );
         assignFrameFractions( _listPolledEvent.size(), unscaledDeltaSeconds );
         // 2-1) 맨 위 가상 입력 원천의 이번 프레임 이벤트를 OS 이벤트 뒤에 붙인다. 같은 재생 경로(3)를 탄다. 멈춘 아래 원천도 프레임은 센다.
         if ( isVirtualInputAttached() )
@@ -552,12 +564,21 @@ namespace sw
         // 5) 통합 InputMap 을 이번 프레임 입력으로 갱신한다(게임플레이가 읽는 맵). 갱신은 맵의 주인이 한다.
         //    엔진 루프, 리플레이 재동기화, 테스트가 같은 경로를 탄다.
         pairLocalUsers();
+        // 건 방아쇠 효과를 지금의 짝 · 포커스 · UI 에 맞춘다(패드가 든 값과 같으면 아무것도 하지 않는다). 건 것이 없으면 패드를 건드리지 않는다.
+        if ( _listTriggerEffectClaim.empty() == false )
+            syncTriggerEffects();
         if ( _pInputMap != nullptr )
             _pInputMap->update( unscaledDeltaSeconds );
         for ( const unique_ptr<InputMap>& pUserMap : _listUserMap )
         {
             pUserMap->update( unscaledDeltaSeconds );
         }
+
+        // 자이로 조준을 끄지 않았을 때만 기기 · 패드 센서를 원한다. 설정 적용이 창보다 먼저일 수 있어 적용 시점이 아니라 프레임마다 맞춘다(같은 값이면 창이 아무것도 하지 않는다).
+        const MainWindowSubsystem* const pWindowHost = engine::findSubsystem<MainWindowSubsystem>();
+        GenericWindow* const             pWindow     = pWindowHost != nullptr ? pWindowHost->findWindow() : nullptr;
+        if ( pWindow != nullptr && _pInputMap != nullptr )
+            pWindow->requestMotionSensor( _pInputMap->getAccessibilitySettings()._gyroMode != GyroAimMode::Off );
     }
 
     bool InputSubsystem::openLocalUsers( uint32 userCount )
@@ -586,7 +607,7 @@ namespace sw
         for ( uint32 userIndex = 1; userIndex < userCount; ++userIndex )
         {
             unique_ptr<InputMap> pUserMap = make_unique<InputMap>();
-            pUserMap->setInputManager( this );
+            pUserMap->setInputSubsystem( this );
             if ( pUserMap->loadSourceTexts( listSource ) == false )
                 return false;                                    // 까닭은 맵이 남겼다
             pUserMap->shareAccessibilitySettings( *_pInputMap ); // 베끼면 열린 동안 바꾼 설정이 주 사용자에게만 듣는다
@@ -664,6 +685,16 @@ namespace sw
         if ( userIndex == 0 )
             return _pInputMap.get();
         return userIndex - 1 < _listUserMap.size() ? _listUserMap[userIndex - 1].get() : nullptr;
+    }
+
+    bool InputSubsystem::isLocalUserConnected( uint32 userIndex ) const
+    {
+        if ( userIndex == 0 )
+            return true;
+        if ( userIndex >= _listUserDevices.size() || _listUserDevices[userIndex]._padIndex.has_value() == false )
+            return false;
+        const GamepadDevice* const pPad = getGamepad( *_listUserDevices[userIndex]._padIndex );
+        return pPad != nullptr && pPad->isConnected();
     }
 
     void InputSubsystem::pairLocalUsers()
@@ -795,7 +826,7 @@ namespace sw
                 // 축 번호는 녹화 파일에서도 오는 값이라 모르는 번호는 버린다.
                 GamepadDevice* pPad       = getGamepad( rawEvent._deviceIndex );
                 const uint16   axisIndex  = rawEvent._payload._gamepadData._axisIndex;
-                const bool     bKnownAxis = axisIndex <= static_cast<uint16>( GamepadDevice::Axis::GyroRoll );
+                const bool     bKnownAxis = axisIndex <= static_cast<uint16>( GamepadDevice::Axis::DeviceGyroRoll );
                 if ( pPad != nullptr && bKnownAxis )
                     pPad->setAxis( static_cast<GamepadDevice::Axis>( axisIndex ), rawEvent._payload._gamepadData._axisValue );
                 break;
@@ -878,10 +909,53 @@ namespace sw
 
     void InputSubsystem::endFrame()
     {
+        const ScopedMemoryTag memoryScope{ kSubsystemMemoryTag };
         for ( unique_ptr<IInputDevice>& pDev : _listDevice )
         {
             if ( pDev != nullptr )
                 pDev->onFrameEnd();
+        }
+    }
+
+    void InputSubsystem::hideFrameEdges()
+    {
+        if ( _hiddenEdgeDepth++ > 0 )
+            return;
+        for ( unique_ptr<IInputDevice>& pDev : _listDevice )
+        {
+            if ( pDev != nullptr )
+                pDev->hideFrameEdges();
+        }
+        _listHiddenFramePress.clear();
+        _listHiddenFramePress.swap( _listFramePress );
+        _hiddenFrameLookDelta = _frameLookDelta;
+        _frameLookDelta       = float2{};
+        // 맵은 숨긴 장치를 다시 읽는다(장치보다 뒤).
+        if ( _pInputMap != nullptr )
+            _pInputMap->hideFrameEdges();
+        for ( const unique_ptr<InputMap>& pUserMap : _listUserMap )
+        {
+            pUserMap->hideFrameEdges();
+        }
+    }
+
+    void InputSubsystem::restoreFrameEdges()
+    {
+        SW_ASSERT( _hiddenEdgeDepth > 0 && "hideFrameEdges 없이 restoreFrameEdges 를 불렀다" );
+        if ( --_hiddenEdgeDepth > 0 )
+            return;
+        for ( unique_ptr<IInputDevice>& pDev : _listDevice )
+        {
+            if ( pDev != nullptr )
+                pDev->restoreFrameEdges();
+        }
+        _listFramePress.swap( _listHiddenFramePress );
+        _frameLookDelta = _hiddenFrameLookDelta;
+        if ( _pInputMap != nullptr )
+            _pInputMap->restoreFrameEdges();
+        for ( const unique_ptr<InputMap>& pUserMap : _listUserMap )
+        {
+            pUserMap->restoreFrameEdges();
         }
     }
 
@@ -895,8 +969,11 @@ namespace sw
     {
         for ( uint32 padIndex = 0; padIndex < kMaxGamepadSlot; ++padIndex )
         {
-            if ( GamepadDevice* const pPad = getGamepad( padIndex ) )
-                pPad->stopVibration();
+            GamepadDevice* const pPad = getGamepad( padIndex );
+            if ( pPad == nullptr )
+                continue;
+            pPad->stopVibration();
+            pPad->pauseOutput( 0.0f ); // 멈춘 동안은 프레임이 돌지 않아 끄기 명령을 지금 내보낸다. 돌아온 첫 폴링이 방아쇠 효과를 되돌린다
         }
         postWindowStateEvent( RawInputEvent::makeFocusChange( false ) );
     }
@@ -929,7 +1006,7 @@ namespace sw
         clearMouseClipSubRect();
     }
 
-    const utf8* InputSubsystem::findGameInstanceState() const
+    const utf8* InputSubsystem::findGameInstanceStateName() const
     {
         return _listUserDevices.empty() ? nullptr : "local users";
     }
@@ -962,7 +1039,8 @@ namespace sw
             return;
         _keyboardFocus = focus;
         // 글을 받는 포커스만 입력기를 켠다 - 게임이 키보드를 가진 동안 입력기가 WASD 를 조합으로 가져가지 않는다(언리얼 · SDL 도 글 칸에서만 켠다). 도구 창은 에디터가 글 칸마다 따로 알린다.
-        GenericWindow* const pWindow = MainWindowSubsystem::findMainWindow();
+        const MainWindowSubsystem* const pWindowHost = engine::findSubsystem<MainWindowSubsystem>();
+        GenericWindow* const             pWindow     = pWindowHost != nullptr ? pWindowHost->findWindow() : nullptr;
         if ( pWindow != nullptr )
             pWindow->requestTextInput( WindowTextInputClient::Engine, focus == InputKeyboardFocus::UI || focus == InputKeyboardFocus::DevConsole );
         // 개발 콘솔이나 텍스트 입력이 키보드를 가진 동안은 마우스도 놓는다(커서로 창 밖이나 제목 표시줄에 갈 수 있게).
@@ -985,7 +1063,7 @@ namespace sw
             return false;
         if ( deviceIndex >= kMaxGamepadSlot )
             return true;
-        return ( _arrCapturedGamepadMask[deviceIndex] & InputManagerInternal::makeGamepadControlBit( controlIndex ) ) == 0;
+        return ( _arrCapturedGamepadMask[deviceIndex] & InputSubsystemInternal::makeGamepadControlBit( controlIndex ) ) == 0;
     }
 
     void InputSubsystem::captureHeldGamepadControls()
@@ -994,7 +1072,7 @@ namespace sw
         {
             const GamepadDevice* pPad = getGamepad( padIndex );
             if ( pPad != nullptr )
-                _arrCapturedGamepadMask[padIndex] |= InputManagerInternal::collectDownMask( *pPad );
+                _arrCapturedGamepadMask[padIndex] |= InputSubsystemInternal::collectDownMask( *pPad );
         }
     }
 
@@ -1006,7 +1084,7 @@ namespace sw
                 continue;
             const GamepadDevice* pPad = getGamepad( padIndex );
             // 패드가 없어졌으면 가릴 컨트롤도 없다. 있으면 아직 누르고 있는 것만 남긴다.
-            _arrCapturedGamepadMask[padIndex] &= pPad != nullptr ? InputManagerInternal::collectDownMask( *pPad ) : 0u;
+            _arrCapturedGamepadMask[padIndex] &= pPad != nullptr ? InputSubsystemInternal::collectDownMask( *pPad ) : 0u;
         }
     }
 
@@ -1068,7 +1146,7 @@ namespace sw
         return false;
     }
 
-    bool InputSubsystem::findFirstPressedSlot( InputSlot& outSlot ) const
+    bool InputSubsystem::findFirstPressedSlot( InputKey& outSlot ) const
     {
         if ( _pKeyboard != nullptr && _keyboardFocus != InputKeyboardFocus::DevConsole )
         {
@@ -1076,7 +1154,7 @@ namespace sw
             {
                 if ( _pKeyboard->wasKeyPressed( static_cast<Key>( index ) ) )
                 {
-                    outSlot = InputSlot::fromKey( static_cast<Key>( index ) );
+                    outSlot = InputKey::fromKey( static_cast<Key>( index ) );
                     return true;
                 }
             }
@@ -1087,7 +1165,7 @@ namespace sw
             {
                 if ( _pMouse->wasButtonPressed( mouseButton ) )
                 {
-                    outSlot = InputSlot::fromMouseButton( mouseButton );
+                    outSlot = InputKey::fromMouseButton( mouseButton );
                     return true;
                 }
             }
@@ -1101,7 +1179,7 @@ namespace sw
             {
                 if ( pPad->wasButtonPressed( gamepadButton ) )
                 {
-                    outSlot = InputSlot::fromGamepadButton( gamepadButton, static_cast<uint8>( padIndex ) );
+                    outSlot = InputKey::fromGamepadButton( gamepadButton, static_cast<uint8>( padIndex ) );
                     return true;
                 }
             }
@@ -1159,7 +1237,8 @@ namespace sw
 
     void InputSubsystem::setTextInputArea( const WindowTextInputArea& area )
     {
-        GenericWindow* const pWindow = MainWindowSubsystem::findMainWindow();
+        const MainWindowSubsystem* const pWindowHost = engine::findSubsystem<MainWindowSubsystem>();
+        GenericWindow* const             pWindow     = pWindowHost != nullptr ? pWindowHost->findWindow() : nullptr;
         if ( pWindow != nullptr )
             pWindow->setTextInputArea( area );
     }
@@ -1359,18 +1438,9 @@ namespace sw
                 postWindowStateEvent( RawInputEvent::makePointerCrossing( input._kind == PlatformInputKind::PointerEnter ) );
                 break;
             }
-            case PlatformInputKind::KeyDown:
-            case PlatformInputKind::KeyUp:
-            case PlatformInputKind::TouchDown:
-            case PlatformInputKind::TouchMove:
-            case PlatformInputKind::TouchUp:
-            case PlatformInputKind::GamepadKeyDown:
-            case PlatformInputKind::GamepadKeyUp:
-            case PlatformInputKind::GamepadAxis:
-            case PlatformInputKind::GamepadConnected:
-            case PlatformInputKind::GamepadDisconnected:
+            default:
             {
-                break; // 부르는 쪽이 맡는다
+                break; // 포인터 · 창 상태가 아닌 종류(키 · 손가락 · 패드 · 자이로)는 부르는 쪽이 맡는다
             }
         }
     }
@@ -1387,6 +1457,66 @@ namespace sw
         (void)VectorUtil::removeIf( _listMouseLockClaim, [id]( const MouseLockClaim& claim )
         { return claim._id == id; } );
         syncMouseLockClaims();
+    }
+
+    Subscription InputSubsystem::claimTriggerEffects( uint32 userIndex, const GamepadTriggerEffect& left, const GamepadTriggerEffect& right )
+    {
+        TriggerEffectClaim claim;
+        claim._id                                                      = ++_lastTriggerEffectID;
+        claim._userIndex                                               = userIndex;
+        claim._arrEffect[static_cast<uint32>( GamepadTrigger::Left )]  = left;
+        claim._arrEffect[static_cast<uint32>( GamepadTrigger::Right )] = right;
+        _listTriggerEffectClaim.push_back( claim );
+        syncTriggerEffects();
+        return _triggerEffectSubscriptions.issue( _lastTriggerEffectID );
+    }
+
+    void InputSubsystem::releaseTriggerEffects( uint64 id )
+    {
+        (void)VectorUtil::removeIf( _listTriggerEffectClaim, [id]( const TriggerEffectClaim& claim )
+        { return claim._id == id; } );
+        syncTriggerEffects();
+    }
+
+    bool InputSubsystem::isUserGamepad( uint32 userIndex, uint32 padIndex ) const
+    {
+        if ( _listUserDevices.empty() )
+            return userIndex == 0;
+        if ( userIndex >= _listUserDevices.size() )
+            return false;
+        const optional<uint32>& pairedPad = _listUserDevices[userIndex]._padIndex;
+        return pairedPad.has_value() && *pairedPad == padIndex;
+    }
+
+    void InputSubsystem::syncTriggerEffects()
+    {
+        // 배타 가상 입력(시나리오 · 재생)은 창 포커스와 무관하게 게임을 조작한다 — 무인 실행은 창이 숨어 포커스가 없다. 그동안 실물 패드는 `GamepadDevice::pauseOutput` 이 꺼 둔다
+        const bool bPadOwned = _bWindowFocused == SW_TRUE || isOSInputSuppressed();
+        // 일시정지 메뉴는 모달이 아니라 커서를 바라는 화면이다 — 모달 · 로딩만 묻는 `isGameInputCaptured` 로는 걸리지 않아 둘 다 본다
+        const IInputCaptureQuery* const pCapture   = engine::findSubsystem<IInputCaptureQuery>();
+        const bool                      bUIOwned   = pCapture != nullptr && ( pCapture->isGameInputCaptured() || pCapture->shouldShowCursor() );
+        const bool                      bGameOwned = bPadOwned && bUIOwned == false;
+        for ( uint32 padIndex = 0; padIndex < kMaxGamepadSlot; ++padIndex )
+        {
+            GamepadDevice* const pPad = getGamepad( padIndex );
+            if ( pPad == nullptr )
+                continue;
+            // 이 패드를 쓰는 사용자가 마지막으로 건 것이 이긴다. 게임이 패드를 쥐지 않았으면 건 것이 없는 것과 같다
+            const TriggerEffectClaim* pClaim = nullptr;
+            for ( const TriggerEffectClaim& claim : _listTriggerEffectClaim )
+            {
+                if ( bGameOwned && isUserGamepad( claim._userIndex, padIndex ) )
+                    pClaim = &claim;
+            }
+            for ( uint32 triggerIndex = 0; triggerIndex < TriggerEffectClaim::kTriggerCount; ++triggerIndex )
+            {
+                const GamepadTrigger       trigger = static_cast<GamepadTrigger>( triggerIndex );
+                const GamepadTriggerEffect effect  = pClaim != nullptr ? pClaim->_arrEffect[triggerIndex] : GamepadTriggerEffect{};
+                // 적응형 방아쇠가 없는 패드는 거절하고 값만 든다 — 다음 프레임에는 같은 값이라 다시 묻지 않는다
+                if ( pPad->getTriggerEffect( trigger ) != effect )
+                    (void)pPad->setTriggerEffect( trigger, effect );
+            }
+        }
     }
 
     void InputSubsystem::syncMouseLockClaims()
@@ -1427,12 +1557,12 @@ namespace sw
         return id != 0 ? _virtualInputSubscriptions.issue( id ) : Subscription{};
     }
 
-    void InputSubsystem::runVirtualFrames( IVirtualInputSource& source, const vector<float32>& listDeltaSeconds )
+    void InputSubsystem::runVirtualFrames( IVirtualInputSource& source, const vector<float32>& listDeltaSecond )
     {
         const size_t index = _listVirtualInput.size();
         if ( pushVirtualInput( source, VirtualInputMode::Exclusive, true ) == 0 )
             return;
-        for ( const float32 deltaSeconds : listDeltaSeconds )
+        for ( const float32 deltaSeconds : listDeltaSecond )
         {
             beginFrame( RealSeconds{ deltaSeconds } ); // 가상 입력의 프레임도 실제 시간이다
             endFrame();
@@ -1440,7 +1570,7 @@ namespace sw
         popVirtualInputs( index, false );
         for ( VirtualInputAttachment& attachment : _listVirtualInput )
         {
-            attachment._frameIndex -= static_cast<uint32>( listDeltaSeconds.size() );
+            attachment._frameIndex -= static_cast<uint32>( listDeltaSecond.size() );
         }
     }
 
@@ -1552,10 +1682,7 @@ namespace sw
                 static_cast<GamepadDevice*>( pDev.get() )->setVirtualSession( bVirtual );
         }
     }
-} // namespace sw
 
-namespace sw
-{
     SW_ENGINE_SUBSYSTEM_SLOT( InputSubsystem );
     SW_ENGINE_SUBSYSTEM( InputSubsystem, Startup, engine::kDefaultSubsystemFactory );
 } // namespace sw

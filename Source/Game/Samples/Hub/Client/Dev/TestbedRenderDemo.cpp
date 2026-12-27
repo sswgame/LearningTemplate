@@ -5,6 +5,8 @@
 #include "Core/Math/Color.h"
 #include "Core/Math/MatrixMath.h"
 
+#include "Engine/Rendering/Graphics/Mesh/MeshAssetFormat.h"
+
 #include "Game/Samples/Hub/Client/Dev/StressTestSceneSettings.h"
 
 // 렌더러 헤더를 쓰는 시연이라 클라이언트 전용 소스(`Client/`)다 — 전용 서버는 짓지 않는다.
@@ -19,7 +21,7 @@ namespace sw
         ExtensionDrawElement makeCube( float32 x, float32 y, float32 z, const float4& color, uint32 instanceCount )
         {
             ExtensionDrawElement element;
-            element._mesh           = hashed_string( "Cube" ); // 엔진 내장 큐브(`PrimitiveMeshBuilder::acquirePrimitive`)
+            element._mesh           = hashed_string( MeshAssetFormat::kBuiltinCube ); // 엔진 내장 큐브(`PrimitiveMeshBuilder::acquirePrimitive`)
             element._world          = float4x4::makeTranslation( x, y, z );
             element._instanceCount  = instanceCount;
             element._arrConstant[0] = Color::decodeSRGB( color ); // extension_draw_demo.hlsl 이 요소 상수 0 번을 색으로 읽는다
@@ -27,11 +29,11 @@ namespace sw
         }
     } // namespace
 
-    void TestbedDrawDemoProxy::collectDrawElements( ExtensionDrawCollector& out, [[maybe_unused]] const ExtensionFrameContext& frame ) const
+    void TestbedDrawDemoProxy::collectDrawElements( ExtensionDrawCollector& outValue, [[maybe_unused]] const ExtensionFrameContext& frame ) const
     {
         for ( const ExtensionDrawElement& element : _listElement )
         {
-            (void)out.add( element );
+            (void)outValue.add( element );
         }
     }
 
@@ -40,23 +42,23 @@ namespace sw
         // 큐브 — 장면 색 · 깊이 위에 깊이 테스트로 그린다. 후처리(피사계 심도) 앞이라 뒤 효과가 큐브에도 걸린다.
         ExtensionPassParams drawParams;
         drawParams._name                 = "Testbed.DrawDemo";
-        drawParams._stage                = ExtensionHookStage::PrePostProcess;
+        drawParams._injectionPoint       = ExtensionInjectionPoint::PrePostProcess;
         drawParams._listWrite            = { "SceneColor" };
         drawParams._depthAttachment      = "SceneDepth";
         drawParams._program._shaderPath  = _drawShader;
         drawParams._program._bCullBack   = true;
         drawParams._program._bDepthWrite = true;
-        builder.addPass( std::move( drawParams ), ExtensionPassExecuteFn( []( ExtensionPassContext& context )
+        builder.addPass( std::move( drawParams ), ExtensionPassExecuteFunction( []( ExtensionPassContext& context )
         { (void)context.drawProxyElements( {} ); } ) );
 
         // 틴트 — 큐브까지 그려진 장면 색 위에 붉은 막을 비율 0.15 로 블렌드한다. 상수는 값이고, 그리는 일은 렌더러가 한다.
         ExtensionPassParams tintParams;
         tintParams._name                = "Testbed.TintDemo";
-        tintParams._stage               = ExtensionHookStage::PrePostProcess;
+        tintParams._injectionPoint      = ExtensionInjectionPoint::PrePostProcess;
         tintParams._listWrite           = { "SceneColor" };
         tintParams._program._shaderPath = _tintShader;
         tintParams._program._bBlend     = true;
-        builder.addPass( std::move( tintParams ), ExtensionPassExecuteFn(
+        builder.addPass( std::move( tintParams ), ExtensionPassExecuteFunction(
                                                       []( ExtensionPassContext& context )
         {
             const ExtensionConstant arrConstant[] = {
@@ -83,7 +85,7 @@ namespace sw
         listCube.push_back( makeCube( 2.0f, 0.5f, 2.0f, float4{ 0.2f, 0.4f, 0.9f, 1.0f }, 3 ) ); // 인스턴스 셋 — 셰이더가 X 로 펼친다
         // 목록을 값으로 캡처하면 인라인 버퍼(40 B)를 넘어 공유 사본으로 넘긴다.
         (void)_proxyRegistration.update(
-            ExtensionProxyUpdateFn( [pListCube = make_shared<const vector<ExtensionDrawElement>>( std::move( listCube ) )]( IExtensionSceneProxy& proxy )
+            ExtensionProxyUpdateFunction( [pListCube = make_shared<const vector<ExtensionDrawElement>>( std::move( listCube ) )]( IExtensionSceneProxy& proxy )
         { static_cast<TestbedDrawDemoProxy&>( proxy ).setElements( *pListCube ); } ) );
     }
 } // namespace sw

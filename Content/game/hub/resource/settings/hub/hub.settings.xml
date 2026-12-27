@@ -1,0 +1,89 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Hub 의 사용자 설정 — 엔진 스키마(engine/settings/engine.settings.xml) 위에 덧붙는다(*.gamesettings.xml 의 _userSettingsSchema). farm* 은 허브 농장(maps/harvest_valley)의 농사 키다.
+     조작 탭의 키 바인딩: 입력 맵 묶음(*.gamesettings.xml 의 inputMap 줄)의 액션마다 첫 바인딩을 다시 잡을 수 있다. 빈 default 는 "입력 맵의 기본 바인딩"이다.
+     text 를 적지 않았으므로 메뉴는 설정 id 를 보인다(표시 이름은 로컬라이제이션 수집 뒤에 text 키로 더한다). -->
+<UserSettingsSchema owner="game" version="0">
+	<!-- 미니게임 무대가 좁아 엔진의 110 도 화각은 벽 밖이 보인다. -->
+	<Override setting="gameplay.fieldOfView" min="60" max="100"/>
+	<Setting id="controls.farmSeedPrev" category="controls" type="KeyBinding" action="Farm.SeedPrevious" bindIndex="0" default=""/>
+	<Setting id="controls.farmSeedNext" category="controls" type="KeyBinding" action="Farm.SeedNext" bindIndex="0" default=""/>
+	<Setting id="controls.farmUse" category="controls" type="KeyBinding" action="Farm.Use" bindIndex="0" default=""/>
+	<Setting id="controls.farmShip" category="controls" type="KeyBinding" action="Farm.Ship" bindIndex="0" default=""/>
+	<Setting id="controls.farmBuy" category="controls" type="KeyBinding" action="Farm.Buy" bindIndex="0" default=""/>
+	<Setting id="controls.farmSleep" category="controls" type="KeyBinding" action="Farm.Sleep" bindIndex="0" default=""/>
+	<Setting id="controls.farmStatus" category="controls" type="KeyBinding" action="Status" bindIndex="0" default=""/>
+	<Setting id="controls.townTalk" category="controls" type="KeyBinding" action="CreatureTown.Talk" bindIndex="0" default=""/>
+	<Setting id="controls.townGift" category="controls" type="KeyBinding" action="CreatureTown.Gift" bindIndex="0" default=""/>
+	<Setting id="controls.townDeliver" category="controls" type="KeyBinding" action="CreatureTown.Deliver" bindIndex="0" default=""/>
+	<Setting id="controls.townForage" category="controls" type="KeyBinding" action="CreatureTown.Forage" bindIndex="0" default=""/>
+	<Setting id="controls.townBuild" category="controls" type="KeyBinding" action="CreatureTown.Build" bindIndex="0" default=""/>
+	<Setting id="controls.voxelJump" category="controls" type="KeyBinding" action="Voxel.Jump" bindIndex="0" default=""/>
+	<Setting id="controls.voxelSprint" category="controls" type="KeyBinding" action="Sprint" bindIndex="0" default=""/>
+	<Setting id="controls.voxelBreak" category="controls" type="KeyBinding" action="Voxel.Break" bindIndex="0" default=""/>
+	<Setting id="controls.voxelPlace" category="controls" type="KeyBinding" action="Voxel.Place" bindIndex="0" default=""/>
+	<Setting id="controls.frontierFastForward" category="controls" type="KeyBinding" action="FastForward" bindIndex="0" default=""/>
+	<Setting id="controls.skirmishSelect" category="controls" type="KeyBinding" action="Skirmish.Select" bindIndex="0" default=""/>
+	<Setting id="controls.skirmishOrder" category="controls" type="KeyBinding" action="Skirmish.Order" bindIndex="0" default=""/>
+	<Setting id="controls.skirmishSlower" category="controls" type="KeyBinding" action="Slower" bindIndex="0" default=""/>
+	<Setting id="controls.skirmishFaster" category="controls" type="KeyBinding" action="Faster" bindIndex="0" default=""/>
+	<Setting id="controls.skirmishPause" category="controls" type="KeyBinding" action="Pause" bindIndex="0" default=""/>
+	<Setting id="controls.skirmishAddToSelection" category="controls" type="KeyBinding" action="Skirmish.AddToSelection" bindIndex="0" default=""/>
+	<Setting id="controls.skirmishGroupModifier" category="controls" type="KeyBinding" action="Skirmish.GroupModifier" bindIndex="0" default=""/>
+	<Setting id="controls.skirmishAttackMove" category="controls" type="KeyBinding" action="Skirmish.AttackMove" bindIndex="0" default=""/>
+	<Setting id="controls.skirmishStop" category="controls" type="KeyBinding" action="Skirmish.Stop" bindIndex="0" default=""/>
+	<Setting id="controls.skirmishHold" category="controls" type="KeyBinding" action="Skirmish.Hold" bindIndex="0" default=""/>
+	<Setting id="controls.skirmishCancelTrain" category="controls" type="KeyBinding" action="Skirmish.CancelTrain" bindIndex="0" default=""/>
+	<Setting id="controls.skirmishCommand1" category="controls" type="KeyBinding" action="Skirmish.Command1" bindIndex="0" default=""/>
+	<Setting id="controls.skirmishCommand2" category="controls" type="KeyBinding" action="Skirmish.Command2" bindIndex="0" default=""/>
+	<Setting id="controls.skirmishCommand3" category="controls" type="KeyBinding" action="Skirmish.Command3" bindIndex="0" default=""/>
+	<Setting id="controls.skirmishBuildSupplyDepot" category="controls" type="KeyBinding" action="Skirmish.Build.SupplyDepot" bindIndex="0" default=""/>
+	<Setting id="controls.skirmishBuildBarracks" category="controls" type="KeyBinding" action="Skirmish.Build.Barracks" bindIndex="0" default=""/>
+	<Setting id="controls.skirmishBuildRefinery" category="controls" type="KeyBinding" action="Skirmish.Build.Refinery" bindIndex="0" default=""/>
+	<Setting id="controls.skirmishBuildAcademy" category="controls" type="KeyBinding" action="Skirmish.Build.Academy" bindIndex="0" default=""/>
+	<Setting id="controls.skirmishBuildFactory" category="controls" type="KeyBinding" action="Skirmish.Build.Factory" bindIndex="0" default=""/>
+	<Setting id="controls.skirmishBuildStarport" category="controls" type="KeyBinding" action="Skirmish.Build.Starport" bindIndex="0" default=""/>
+	<Setting id="controls.skirmishBuildBunker" category="controls" type="KeyBinding" action="Skirmish.Build.Bunker" bindIndex="0" default=""/>
+	<Setting id="controls.skirmishBuildPowerPlant" category="controls" type="KeyBinding" action="Skirmish.Build.PowerPlant" bindIndex="0" default=""/>
+	<Setting id="controls.skirmishBuildLaserTurret" category="controls" type="KeyBinding" action="Skirmish.Build.LaserTurret" bindIndex="0" default=""/>
+	<Setting id="controls.skirmishBuildMissileSilo" category="controls" type="KeyBinding" action="Skirmish.Build.MissileSilo" bindIndex="0" default=""/>
+	<Setting id="controls.skirmishPatrol" category="controls" type="KeyBinding" action="Skirmish.Patrol" bindIndex="0" default=""/>
+	<Setting id="controls.skirmishStance" category="controls" type="KeyBinding" action="Skirmish.Stance" bindIndex="0" default=""/>
+	<Setting id="controls.skirmishFormation" category="controls" type="KeyBinding" action="Skirmish.Formation" bindIndex="0" default=""/>
+	<Setting id="controls.skirmishUnload" category="controls" type="KeyBinding" action="Skirmish.Unload" bindIndex="0" default=""/>
+	<Setting id="controls.skirmishGate" category="controls" type="KeyBinding" action="Skirmish.Gate" bindIndex="0" default=""/>
+	<Setting id="controls.skirmishBuildWall" category="controls" type="KeyBinding" action="Skirmish.Build.Wall" bindIndex="0" default=""/>
+	<Setting id="controls.skirmishBuildGate" category="controls" type="KeyBinding" action="Skirmish.Build.Gate" bindIndex="0" default=""/>
+	<Setting id="controls.skirmishBuildShipyard" category="controls" type="KeyBinding" action="Skirmish.Build.Shipyard" bindIndex="0" default=""/>
+	<Setting id="controls.skirmishBuildMarket" category="controls" type="KeyBinding" action="Skirmish.Build.Market" bindIndex="0" default=""/>
+	<Setting id="controls.skirmishTrade" category="controls" type="KeyBinding" action="Skirmish.Trade" bindIndex="0" default=""/>
+	<Setting id="controls.skirmishReplay" category="controls" type="KeyBinding" action="Skirmish.Replay" bindIndex="0" default=""/>
+	<Setting id="controls.skirmishJumpToSelection" category="controls" type="KeyBinding" action="Skirmish.JumpToSelection" bindIndex="0" default=""/>
+	<Setting id="controls.nilePlace" category="controls" type="KeyBinding" action="Nile.Place" bindIndex="0" default=""/>
+	<Setting id="controls.nileDemolish" category="controls" type="KeyBinding" action="Nile.Demolish" bindIndex="0" default=""/>
+	<Setting id="controls.nileNextTool" category="controls" type="KeyBinding" action="Nile.NextTool" bindIndex="0" default=""/>
+	<Setting id="controls.nilePrevTool" category="controls" type="KeyBinding" action="Nile.PrevTool" bindIndex="0" default=""/>
+	<Setting id="controls.nileRoadTool" category="controls" type="KeyBinding" action="Nile.RoadTool" bindIndex="0" default=""/>
+	<Setting id="controls.nileToggleAutoPlan" category="controls" type="KeyBinding" action="Nile.ToggleAutoPlan" bindIndex="0" default=""/>
+	<Setting id="controls.parkNextRide" category="controls" type="KeyBinding" action="Park.NextRide" bindIndex="0" default=""/>
+	<Setting id="controls.parkToggleOpen" category="controls" type="KeyBinding" action="Park.ToggleOpen" bindIndex="0" default=""/>
+	<Setting id="controls.parkPriceDown" category="controls" type="KeyBinding" action="Park.PriceDown" bindIndex="0" default=""/>
+	<Setting id="controls.parkPriceUp" category="controls" type="KeyBinding" action="Park.PriceUp" bindIndex="0" default=""/>
+	<Setting id="controls.parkFeeDown" category="controls" type="KeyBinding" action="Park.FeeDown" bindIndex="0" default=""/>
+	<Setting id="controls.parkFeeUp" category="controls" type="KeyBinding" action="Park.FeeUp" bindIndex="0" default=""/>
+	<Setting id="controls.parkBuild" category="controls" type="KeyBinding" action="Park.Build" bindIndex="0" default=""/>
+	<Setting id="controls.parkRide" category="controls" type="KeyBinding" action="Park.Ride" bindIndex="0" default=""/>
+	<Setting id="controls.parkThoughts" category="controls" type="KeyBinding" action="Park.Thoughts" bindIndex="0" default=""/>
+	<Setting id="controls.parkStatus" category="controls" type="KeyBinding" action="Park.Status" bindIndex="0" default=""/>
+	<Setting id="controls.arenaMelee" category="controls" type="KeyBinding" action="Arena.Melee" bindIndex="0" default=""/>
+	<Setting id="controls.arenaFireball" category="controls" type="KeyBinding" action="Arena.Fireball" bindIndex="0" default=""/>
+	<Setting id="controls.arenaHeal" category="controls" type="KeyBinding" action="Arena.Heal" bindIndex="0" default=""/>
+	<Setting id="controls.arenaDash" category="controls" type="KeyBinding" action="Arena.Dash" bindIndex="0" default=""/>
+	<Setting id="controls.shooterFire" category="controls" type="KeyBinding" action="Fire" bindIndex="0" default=""/>
+	<Setting id="controls.shooterJump" category="controls" type="KeyBinding" action="Jump" bindIndex="0" default=""/>
+	<Setting id="controls.shooterReload" category="controls" type="KeyBinding" action="Reload" bindIndex="0" default=""/>
+	<Setting id="controls.shooterCycleCamera" category="controls" type="KeyBinding" action="CycleCamera" bindIndex="0" default=""/>
+	<Setting id="controls.shooterWeapon1" category="controls" type="KeyBinding" action="Weapon1" bindIndex="0" default=""/>
+	<Setting id="controls.shooterWeapon2" category="controls" type="KeyBinding" action="Weapon2" bindIndex="0" default=""/>
+	<Setting id="controls.shooterWeapon3" category="controls" type="KeyBinding" action="Weapon3" bindIndex="0" default=""/>
+	<Setting id="controls.shooterCameraLookHold" category="controls" type="KeyBinding" action="Camera.LookHold" bindIndex="0" default=""/>
+</UserSettingsSchema>

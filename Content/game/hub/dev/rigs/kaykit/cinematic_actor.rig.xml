@@ -1,0 +1,9 @@
+<!-- 컷 배우(maps/cutscene/cinematic 의 Actor)의 리그 — 시퀀스의 리그 슬롯 트랙(Elbow Guide)이 가중치를 정하는 노드 하나다. 스키닝되지 않는 안내 본이라 컷 그림은 바뀌지 않는다. -->
+<RigAsset>
+	<targets>
+		<item name="Marker" object="Marker" />
+	</targets>
+	<nodes>
+		<item type="Position" name="ElbowGuide" bone="elbowIK.l" target="Marker" weight_slot="ElbowGuide" />
+	</nodes>
+</RigAsset>

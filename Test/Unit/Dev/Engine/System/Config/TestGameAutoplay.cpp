@@ -1,4 +1,4 @@
-// GameAutoplay — 게임이 한 줄로 등록하는 자동 플레이 스위치: 툴바 · 콘솔의 스위치가 게임의 전역 변수를 표를 거쳐 바꾸고(변경 콜백), 내리면 등록이 사라진다(nogpu).
+// GameAutoplayRegistration — 게임이 한 줄로 등록하는 자동 플레이 스위치: 툴바 · 콘솔의 스위치가 게임의 전역 변수를 표를 거쳐 바꾸고(변경 콜백), 내리면 등록이 사라진다(nogpu).
 // 지금 실행에 게임 모듈이 올라 있을 수 있으므로 "등록 전에 쓰던 것" 을 기준으로 본다.
 #include "pch.h"
 
@@ -36,7 +36,7 @@ namespace
  */
 SW_TEST_CASE( GameAutoplayTest, FakeGameRegistersAndTheSwitchFlipsItsVariable )
 {
-    const GameAutoplayRegistration* pBefore = GameAutoplay::findActive(); // 올라 있는 게임의 등록(없으면 nullptr)
+    const GameAutoplayRegistration* pBefore = GameAutoplayRegistration::getEntries().findLast(); // 올라 있는 게임의 등록(없으면 nullptr)
 
     GlobalVariableManager& variables = engine::getSubsystem<GlobalVariableManager>();
     SW_REQUIRE_TRUE( variables.registerVariable( "gv_fakeGameAutoPlay", s_fakeGameAutoPlay, int32{ 0 }, "fake game autoplay", "", "GameAutoplayTest" ) );
@@ -44,26 +44,26 @@ SW_TEST_CASE( GameAutoplayTest, FakeGameRegistersAndTheSwitchFlipsItsVariable )
     SW_EXPECT_NOT_NULL( pInfo );
     if ( pInfo != nullptr )
     {
-        const Subscription changedSubscription = pInfo->registerOnValueChanged( SW_DELEGATE_FUNCTION( GlobalVariableChangedDelegate, &onFakeAutoPlayChanged ) );
+        const Subscription changedSubscription = pInfo->registerValueChanged( SW_DELEGATE_FUNCTION( GlobalVariableChangedDelegate, &onFakeAutoPlayChanged ) );
         s_autoPlayChangedCount                 = 0;
         {
             const GameAutoplayRegistration registration{ "FakeGame", "AI plays the fake game", "gv_fakeGameAutoPlay", &s_fakeGameAutoPlay };
-            const GameAutoplayRegistrar    registrar{ &registration };
-            SW_EXPECT_TRUE( GameAutoplay::findActive() == &registration ); // 나중에 오른 등록이 쓰인다
-            SW_EXPECT_FALSE( GameAutoplay::isOn() );
+            const GameAutoplayAutoRegister    autoRegister{ &registration };
+            SW_EXPECT_TRUE( GameAutoplayRegistration::getEntries().findLast() == &registration ); // 나중에 오른 등록이 쓰인다
+            SW_EXPECT_FALSE( registration.isEnabled() );
 
             // 명령줄 · 콘솔이 전역 변수를 켜면 스위치가 켜진 것이다.
             s_fakeGameAutoPlay = 1;
-            SW_EXPECT_TRUE( GameAutoplay::isOn() );
+            SW_EXPECT_TRUE( registration.isEnabled() );
 
             // 툴바 · 콘솔의 스위치는 전역 변수 표를 거쳐 쓴다 — 콜백이 불린다.
-            SW_EXPECT_TRUE( GameAutoplay::setOn( false ) );
+            registration.setEnabled( false );
             SW_EXPECT_EQUAL( 0, static_cast<int32>( s_fakeGameAutoPlay ) );
             SW_EXPECT_EQUAL( 1, s_autoPlayChangedCount );
-            SW_EXPECT_TRUE( GameAutoplay::setOn( true ) );
+            registration.setEnabled( true );
             SW_EXPECT_EQUAL( 1, static_cast<int32>( s_fakeGameAutoPlay ) );
         }
-        SW_EXPECT_TRUE_MSG( GameAutoplay::findActive() == pBefore, "the unloaded game's autoplay is still registered" );
+        SW_EXPECT_TRUE_MSG( GameAutoplayRegistration::getEntries().findLast() == pBefore, "the unloaded game's autoplay is still registered" );
     }
     variables.unregisterVariablesByModule( "GameAutoplayTest" );
     s_fakeGameAutoPlay = 0;

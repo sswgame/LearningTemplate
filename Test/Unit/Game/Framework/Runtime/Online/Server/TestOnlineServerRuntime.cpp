@@ -1,7 +1,6 @@
 #include "pch.h"
 
 #include "Core/Registry/RegistrationList.h"
-#include "Core/Time/IClock.h"
 
 #include "Engine/System/Config/ServerConfig.h"
 #include "Engine/Diagnostics/Observability/MetricRegistry.h"
@@ -9,6 +8,7 @@
 
 #include "Game/Framework/Runtime/Online/Cache/Server/CacheStoreRouter.h"
 #include "Game/Framework/Runtime/Online/Cache/Server/ICacheStoreDriver.h"
+#include "Game/Framework/Runtime/Online/Directory/Server/ServerRegistration.h"
 #include "Game/Framework/Runtime/Online/Directory/ServerRecord.h"
 #include "Game/Framework/Runtime/Online/Identity/Server/IAccountBlockList.h"
 #include "Game/Framework/Runtime/Online/Identity/Server/IAccountDeletionHook.h"
@@ -73,12 +73,12 @@ namespace
     class TestDirectory final : public ITestDirectory
     {
     public:
-        [[nodiscard]] bool findIdentity( AccountID accountID, AccountIdentity& outIdentity ) const override
+        [[nodiscard]] bool tryGetIdentity( AccountID accountID, AccountIdentity& outIdentity ) const override
         {
             outIdentity._accountID = accountID;
             return true;
         }
-        [[nodiscard]] bool findIdentityByDisplayName( string_view displayName, AccountIdentity& outIdentity ) const override
+        [[nodiscard]] bool tryGetIdentityByDisplayName( string_view displayName, AccountIdentity& outIdentity ) const override
         {
             outIdentity._displayName = string( displayName );
             return false;
@@ -357,7 +357,19 @@ namespace
         void         onReply( const CacheReply& reply )
         {
             ++_replyCount;
-            SW_EXPECT_TRUE( ServerRecord::decode( reply, _status ) );
+            SW_EXPECT_TRUE( ServerRegistration::decode( reply, _status ) );
+        }
+    };
+
+    /** @brief 캐시 읽기의 결과를 받아 둡니다. */
+    struct CacheResultProbe
+    {
+        int32              _replyCount{ 0 };
+        ServiceStoreResult _result{ ServiceStoreResult::Unavailable };
+        void               onReply( const CacheReply& reply )
+        {
+            ++_replyCount;
+            _result = reply._result;
         }
     };
 
@@ -365,9 +377,8 @@ namespace
     struct OnlineServerRuntimeTest
     {
 
-        const OnlineServerKitRegistrar<ConsumerTestKit> _consumer{ ConsumerTestKit::kName };
-        const OnlineServerKitRegistrar<ProviderTestKit> _provider{ ProviderTestKit::kName };
-        SystemMonotonicClock                            _clock{};
+        const OnlineServerKitAutoRegister<ConsumerTestKit> _consumer{ ConsumerTestKit::kName };
+        const OnlineServerKitAutoRegister<ProviderTestKit> _provider{ ProviderTestKit::kName };
         MetricRegistry                                  _metricRegistry{};
         LoopbackStreamNetwork                           _network{};
         unique_ptr<IStreamTransport>                    _transport{ _network.createTransport() };
@@ -379,7 +390,6 @@ namespace
         {
             OnlineServerRuntimeDesc settings;
             settings._bTLS                                    = SW_FALSE;
-            settings._pClock                                  = &_clock;
             settings._pMetricRegistry                         = &_metricRegistry;
             settings._pTransport                              = _transport.get();
             settings._config._ioThreadCount                   = 0;
@@ -388,11 +398,13 @@ namespace
             settings._config._capacity                        = 100;
             settings._config._maxConnections                  = 4096;
             settings._config._storeWorkerCount                = 4;
-            settings._config._requestBurstPerRemote           = 1000000; // 테스트 클라이언트는 모두 127.0.0.1 이고, 창은 벽시계로 도는 메모리 캐시에 센다
+            settings._config._requestBurstPerRemote           = 1000000; // 테스트 클라이언트는 모두 127.0.0.1 이고, 요청 창은 서비스 시각으로 닫히는데 케이스의 시각은 거의 흐르지 않는다
             settings._config._requestBurstPerAccount          = 1000000;
             settings._config._maxConnectionsPerRemote         = 64;
             settings._config._handshakeTimeout                = Duration::fromSeconds( 10 );
             settings._config._maxPendingCallsPerService       = 100000; // 온라인 서버 설정 파일의 값 — 필수 칸이다
+            settings._config._maxTotalPendingReceiveBytes     = 64 * 1024 * 1024;
+            settings._config._sendStallTimeout                = Duration::fromSeconds( 60 );
             settings._config._maxDecompressRatio              = 256;
             settings._config._maxPingsPerSecond               = 4;
             settings._config._maxOutstandingPings             = 4;
@@ -408,6 +420,23 @@ namespace
             }
             return settings;
         }
+
+        /** @brief 서비스 시각 @p now 에 캐시 키 @p key 를 읽은 결과입니다. 답이 올 때까지 같은 시각으로 돌린다. */
+        static ServiceStoreResult readCacheKey( OnlineServerRuntime& runtime, string_view key, UnixMilliseconds now )
+        {
+            runtime.update( now );
+            CacheStoreRouter&  router = *runtime.getContext()._pRouter;
+            const Subscription owner  = router.createReplySubscription();
+            CacheResultProbe   probe;
+            router.submit( CacheRequest::makeGet( key ), owner, [&probe]( const CacheReply& reply )
+            { probe.onReply( reply ); } );
+            for ( int32 tick = 0; tick < 10 && probe._replyCount == 0; ++tick )
+            {
+                runtime.update( now );
+            }
+            SW_EXPECT_EQUAL( probe._replyCount, int32( 1 ) );
+            return probe._result;
+        }
     };
 } // namespace
 
@@ -422,7 +451,7 @@ SW_TEST_CASE_F( OnlineServerRuntimeTest, KitsStartInOrderShareInterfacesAndStopI
         OnlineServerRuntime runtime;
         {
             const expected<void> result = runtime.initialize( settings, UnixMilliseconds{ 1000 } );
-            SW_REQUIRE_TRUE_MSG( result.has_value(), result.has_value() ? std::string_view{} : result.error().message() );
+            SW_REQUIRE_TRUE_MSG( result.has_value(), result.has_value() ? string_view{} : result.error().message() );
         }
         SW_EXPECT_EQUAL( runtime.getListenPort(), uint16( 7451 ) );
         vector<string> listKitName;
@@ -505,19 +534,19 @@ SW_TEST_CASE_F( OnlineServerRuntimeTest, ProviderKitNamesComeFromTheInterfaceTyp
 /** @brief [OnlineServerRuntimeTest] 여러 키트가 내는 인터페이스는 설정에 있는 제공 키트가 건 것을 모두 받고(설정 순서와 상관없이 먼저 선다), 없는 키트 몫은 빠진다 */
 SW_TEST_CASE_F( OnlineServerRuntimeTest, ImplementationListCollectsEveryListedProvider )
 {
-    const OnlineServerKitRegistrar<ImplementationTestKit<TestImplementationKitA>> implA{ TestImplementationKitA::kName };
-    const OnlineServerKitRegistrar<ImplementationTestKit<TestImplementationKitB>> implB{ TestImplementationKitB::kName };
-    const OnlineServerKitRegistrar<ImplementationListTestKit>                     receiver{ ImplementationListTestKit::kName };
+    const OnlineServerKitAutoRegister<ImplementationTestKit<TestImplementationKitA>> implA{ TestImplementationKitA::kName };
+    const OnlineServerKitAutoRegister<ImplementationTestKit<TestImplementationKitB>> implB{ TestImplementationKitB::kName };
+    const OnlineServerKitAutoRegister<ImplementationListTestKit>                     receiver{ ImplementationListTestKit::kName };
     {
         OnlineServerRuntime runtime;
         const expected<void> result = runtime.initialize( makeSettings( { ImplementationListTestKit::kName, TestImplementationKitB::kName, TestImplementationKitA::kName } ), UnixMilliseconds{ 1000 } );
-        SW_REQUIRE_TRUE_MSG( result.has_value(), result.has_value() ? std::string_view{} : result.error().message() );
+        SW_REQUIRE_TRUE_MSG( result.has_value(), result.has_value() ? string_view{} : result.error().message() );
         runtime.shutdown();
     }
     {
         OnlineServerRuntime runtime;
         const expected<void> result = runtime.initialize( makeSettings( { ImplementationListTestKit::kName, TestImplementationKitA::kName } ), UnixMilliseconds{ 1000 } );
-        SW_REQUIRE_TRUE_MSG( result.has_value(), result.has_value() ? std::string_view{} : result.error().message() );
+        SW_REQUIRE_TRUE_MSG( result.has_value(), result.has_value() ? string_view{} : result.error().message() );
         runtime.shutdown();
     }
     const vector<string>& listLine = getKitEventLog();
@@ -532,7 +561,7 @@ SW_TEST_CASE_F( OnlineServerRuntimeTest, ImplementationListCollectsEveryListedPr
 /** @brief [OnlineServerRuntimeTest] 제공 키트 목록에 없는 키트가 구현을 걸면 기동 오류다 — 받는 쪽보다 늦게 서서 몰래 빠지는 구현을 남기지 않는다 */
 SW_TEST_CASE_F( OnlineServerRuntimeTest, ImplementationFromAnUnlistedKitStopsStartup )
 {
-    const OnlineServerKitRegistrar<ImplementationTestKit<TestImplementationKitOther>> other{ TestImplementationKitOther::kName };
+    const OnlineServerKitAutoRegister<ImplementationTestKit<TestImplementationKitOther>> other{ TestImplementationKitOther::kName };
     {
         OnlineServerRuntime runtime;
         const expected<void> failed = runtime.initialize( makeSettings( { TestImplementationKitOther::kName } ), UnixMilliseconds{ 1000 } );
@@ -548,8 +577,8 @@ SW_TEST_CASE_F( OnlineServerRuntimeTest, ImplementationFromAnUnlistedKitStopsSta
 /** @brief [OnlineServerRuntimeTest] 제공 키트가 설정에 있어도 필수 인터페이스를 걸지 않았으면 받는 키트의 initialize 를 부르지 않고 기동 오류다(null 로 돌지 않는다) */
 SW_TEST_CASE_F( OnlineServerRuntimeTest, RequiredInterfaceTheProviderDidNotExposeStopsStartup )
 {
-    const OnlineServerKitRegistrar<SilentTestKit>      silent{ SilentTestKit::kName };
-    const OnlineServerKitRegistrar<NeedsSilentTestKit> needsSilent{ NeedsSilentTestKit::kName };
+    const OnlineServerKitAutoRegister<SilentTestKit>      silent{ SilentTestKit::kName };
+    const OnlineServerKitAutoRegister<NeedsSilentTestKit> needsSilent{ NeedsSilentTestKit::kName };
     {
         OnlineServerRuntime runtime;
         const expected<void> failed1 = runtime.initialize( makeSettings( { NeedsSilentTestKit::kName, SilentTestKit::kName } ), UnixMilliseconds{ 1000 } );
@@ -570,14 +599,14 @@ SW_TEST_CASE_F( OnlineServerRuntimeTest, RequiredInterfaceTheProviderDidNotExpos
 /** @brief [OnlineServerRuntimeTest] 순서 없는 목록은 의존이 아니어서 이름 역순으로 제공 키트보다 먼저 서도 start 에서는 그 인터페이스를 받는다 */
 SW_TEST_CASE_F( OnlineServerRuntimeTest, UnorderedInterfaceIsFoundAtStartWithoutOrdering )
 {
-    const OnlineServerKitRegistrar<UnorderedTestKit> unordered{ UnorderedTestKit::kName };
+    const OnlineServerKitAutoRegister<UnorderedTestKit> unordered{ UnorderedTestKit::kName };
     OnlineServerRuntimeDesc                          settings = makeSettings( { ProviderTestKit::kName, UnorderedTestKit::kName } );
     settings._bReverseIndependentKitOrder                     = SW_TRUE; // test.unordered 가 test.provider 보다 먼저 선다
     {
         OnlineServerRuntime runtime;
         {
             const expected<void> result = runtime.initialize( settings, UnixMilliseconds{ 1000 } );
-            SW_REQUIRE_TRUE_MSG( result.has_value(), result.has_value() ? std::string_view{} : result.error().message() );
+            SW_REQUIRE_TRUE_MSG( result.has_value(), result.has_value() ? string_view{} : result.error().message() );
         }
         runtime.shutdown();
     }
@@ -651,22 +680,6 @@ SW_TEST_CASE_F( OnlineServerRuntimeTest, KitStartFailureUnwindsEveryKit )
     SW_EXPECT_EQUAL( listLine[6], string( "test.provider:shutdown" ) );
 }
 
-/** @brief [OnlineServerRuntimeTest] 단조 시계가 없으면 아무것도 만들지 않고 기동 오류다(폴백 시계는 없다) */
-SW_TEST_CASE_F( OnlineServerRuntimeTest, MissingClockStopsStartup )
-{
-    OnlineServerRuntimeDesc settings = makeSettings( { ProviderTestKit::kName } );
-    settings._pClock                 = nullptr;
-    OnlineServerRuntime runtime;
-    const expected<void> failed1 = runtime.initialize( settings, UnixMilliseconds{ 1000 } );
-    SW_REQUIRE_FALSE( failed1.has_value() );
-    StringBuilder<constant::buffer::kMax512> error1Builder;
-    error1Builder.appendFormat( "%#", failed1.error() );
-    const sw::string error1( error1Builder.view() );
-    SW_EXPECT_TRUE( error1.find( "_pClock" ) != string::npos );
-    SW_EXPECT_FALSE( runtime.isInitialized() );
-    SW_EXPECT_TRUE( getKitEventLog().empty() );
-}
-
 /** @brief [OnlineServerRuntimeTest] 지표 레지스트리가 없으면 아무것도 만들지 않고 기동 오류다(세지 않고 서는 길은 없다) */
 SW_TEST_CASE_F( OnlineServerRuntimeTest, MissingMetricRegistryStopsStartup )
 {
@@ -697,14 +710,14 @@ SW_TEST_CASE_F( OnlineServerRuntimeTest, EmptyKitListStopsStartup )
 /** @brief [OnlineServerRuntimeTest] 서버끼리 나누는 인터페이스를 선택으로 받는 키트는 서버 한 대에서는 없이 서고, 여러 대 구성에서는 제공 키트가 설정에 없으면 기동 오류다 */
 SW_TEST_CASE_F( OnlineServerRuntimeTest, MultiServerNeedsTheKitOfASharedInterface )
 {
-    const OnlineServerKitRegistrar<OptionalSharedTestKit> optionalShared{ OptionalSharedTestKit::kName };
+    const OnlineServerKitAutoRegister<OptionalSharedTestKit> optionalShared{ OptionalSharedTestKit::kName };
     OptionalSharedTestKit                                 kit; // 이름 목록만 본다 — 표식 없는 선택 인터페이스는 들지 않는다
     SW_REQUIRE_EQUAL( kit.getMultiServerKits().size(), size_t( 1 ) );
     SW_EXPECT_EQUAL( string_view( kit.getMultiServerKits()[0] ), string_view( ITestSilent::kProviderKit ) );
     {
         OnlineServerRuntime runtime;
         const expected<void> started = runtime.initialize( makeSettings( { OptionalSharedTestKit::kName } ), UnixMilliseconds{ 1000 } );
-        SW_REQUIRE_TRUE_MSG( started.has_value(), started.has_value() ? std::string_view{} : started.error().message() );
+        SW_REQUIRE_TRUE_MSG( started.has_value(), started.has_value() ? string_view{} : started.error().message() );
         runtime.shutdown();
     }
     SW_REQUIRE_EQUAL( getKitEventLog().size(), size_t( 1 ) );
@@ -815,7 +828,7 @@ SW_TEST_CASE_F( OnlineServerRuntimeTest, GameServerIsInTheDirectoryBeforeTheFirs
     OnlineServerRuntime runtime;
     SW_REQUIRE_TRUE( runtime.initialize( settings, UnixMilliseconds{ 1000 } ).has_value() );
     CacheStoreRouter&   router = *runtime.getContext()._pRouter;
-    const Subscription  owner  = router.openReplyOwner();
+    const Subscription  owner  = router.createReplySubscription();
     DirectoryIndexProbe probe;
     router.submit( CacheRequest::makeScoreRange( ServerRecord::IndexKey{ settings._config._serverKind }.view(), 0, 16 ),
                    owner, [&probe]( const CacheReply& reply )
@@ -839,7 +852,7 @@ SW_TEST_CASE_F( OnlineServerRuntimeTest, DirectoryLoadIsTheGameConnectionCount )
     runtime.setGameConnectionCount( 3 );
     runtime.update( UnixMilliseconds{ 1001 } );
     CacheStoreRouter&    router = *runtime.getContext()._pRouter;
-    const Subscription   owner  = router.openReplyOwner();
+    const Subscription   owner  = router.createReplySubscription();
     DirectoryRecordProbe probe;
     router.submit( CacheRequest::makeGet( ServerRecord::RecordKey{ runtime.getContext()._serverID }.view() ),
                    owner, [&probe]( const CacheReply& reply )
@@ -850,6 +863,38 @@ SW_TEST_CASE_F( OnlineServerRuntimeTest, DirectoryLoadIsTheGameConnectionCount )
     }
     SW_REQUIRE_EQUAL( probe._replyCount, int32( 1 ) );
     SW_EXPECT_EQUAL( probe._status._load, int32( 3 ) );
+    runtime.shutdown();
+}
+
+/** @brief [OnlineServerRuntimeTest] 메모리 캐시의 시한은 서비스 시각으로 끝난다(결함: 캐시 시계를 따로 받아, 서비스 시각만 흐르는 실행에서 기록의 시한과 그 기록을 다시 쓰는 주기가 다른 시계로 흘렀다) */
+SW_TEST_CASE_F( OnlineServerRuntimeTest, MemoryCacheExpiresOnServiceTime )
+{
+    constexpr string_view  kKey = "test.ttl";
+    const UnixMilliseconds start{ 1000 };
+    const Duration         ttl = Duration::fromSeconds( 10 );
+    OnlineServerRuntime    runtime;
+    SW_REQUIRE_TRUE( runtime.initialize( makeSettings( { ProviderTestKit::kName } ), start ).has_value() );
+    runtime.getContext()._pRouter->submit( CacheRequest::makeSet( kKey, CacheValue::makeMarker(), ttl ) );
+    SW_EXPECT_TRUE( readCacheKey( runtime, kKey, start + ttl - Duration::fromMilliseconds( 1 ) ) == ServiceStoreResult::Ok );
+    SW_EXPECT_TRUE( readCacheKey( runtime, kKey, start + ttl ) == ServiceStoreResult::NotFound );
+    runtime.shutdown();
+}
+
+/** @brief [OnlineServerRuntimeTest] 서버 기록은 서비스 시각이 시한의 두 배를 흘러도 하트비트로 살아 있다 — 시한과 하트비트 주기가 한 시계라 갱신 전에 사라지지 않는다 */
+SW_TEST_CASE_F( OnlineServerRuntimeTest, RegistrationOutlivesItsTTLOnServiceTime )
+{
+    OnlineServerRuntimeDesc settings = makeSettings( { ConsumerTestKit::kName, ProviderTestKit::kName } );
+    settings._config._publicAddress  = "127.0.0.1";
+    OnlineServerRuntime runtime;
+    UnixMilliseconds    now{ 1000 };
+    SW_REQUIRE_TRUE( runtime.initialize( settings, now ).has_value() );
+    const ServerRecord::RecordKey recordKey{ runtime.getContext()._serverID };
+    for ( int32 second = 0; second < 30; ++second ) // 시한(15 초)의 두 배를 하트비트 주기(5 초)보다 짧은 걸음으로
+    {
+        now += Duration::fromSeconds( 1 );
+        runtime.update( now );
+    }
+    SW_EXPECT_TRUE( readCacheKey( runtime, recordKey.view(), now ) == ServiceStoreResult::Ok );
     runtime.shutdown();
 }
 

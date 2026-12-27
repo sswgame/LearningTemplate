@@ -25,7 +25,7 @@
 #include "Engine/World/Scene/Scene.h"
 #include "Engine/World/Scene/SceneSubsystem.h"
 
-#include "Game/Framework/Runtime/Base/Save/StatefulComponentRegistrar.h"
+#include "Game/Framework/Runtime/Base/Save/StatefulComponentAutoRegister.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Character/Camera/CameraManagerComponent.h"
 #include "Game/Framework/Runtime/Character/Camera/CameraPose.h"
@@ -52,13 +52,13 @@ namespace sw
             static string describePresetID( const hashed_string& id ) { return id.empty() ? string( "none" ) : string( id.c_str() ); }
 
             /** @brief 오브젝트의 월드 자리와 보는 쪽(요 · 피치)입니다. 씬 컴포넌트가 없으면 false 입니다. */
-            [[nodiscard]] static bool readFacing( const GameObject& object, float3& outPosition, float32& outYaw, float32& outPitch )
+            [[nodiscard]] static bool tryGetFacing( const GameObject& object, float3& outPosition, float32& outYaw, float32& outPitch )
             {
                 const SceneComponent* pScene = object.getComponent<SceneComponent>();
                 if ( pScene == nullptr )
                     return false;
                 const float4x4 world  = pScene->getWorldMatrix();
-                const float2   angles = computeLookAngles( float3::Zero, float3::transformVector( float3::Forward, world ) ); // 앞이 0 이면 (0, 0)
+                const float2   angles = CameraModeState::computeLookAngles( float3::Zero, float3::transformVector( float3::Forward, world ) ); // 앞이 0 이면 (0, 0)
                 outPosition           = world.getTranslation();
                 outYaw                = angles._x;
                 outPitch              = angles._y;
@@ -99,12 +99,9 @@ namespace sw
         };
 
         /** @brief 켠 프리셋과 블렌드 스택을 모든 게임의 상태 스냅샷에 싣습니다(게임마다 올리지 않는다). */
-        const StatefulComponentRegistrar<CameraDirectorComponent> s_cameraDirectorComponentStateRegistration{ "CameraDirectorComponent" };
+        const StatefulComponentAutoRegister<CameraDirectorComponent> s_cameraDirectorComponentStateRegistration{ "CameraDirectorComponent" };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     CameraDirectorComponent::CameraDirectorComponent( GameObject& owner )
         : Component{ owner }
         , _photoHiddenUILayers{ EnumUtil::setFlag( EnumUtil::setFlag( UILayerMask::HUD, UILayerMask::GameMenu ), UILayerMask::Overlay ) }
@@ -130,6 +127,7 @@ namespace sw
         , _listNearFadeObject{}
         , _inputCheckedPresetID{}
         , _contextPreset{}
+        , _listContextHold{}
         , _listHeldContext{}
         , _listActiveContext{}
         , _headHiddenTarget{}
@@ -161,15 +159,23 @@ namespace sw
         if ( pTargeted != nullptr || playerIndex != 0 )
             return pTargeted;
         return manager.getComponentRegistry().findUnique<CameraDirectorComponent>( [&manager]( const CameraDirectorComponent& director )
-        {
-            const CameraComponent* pCamera = director.getOwner().getComponent<CameraComponent>();
-            return pCamera != nullptr && ( pCamera->getRole() == CameraRole::Game || CameraManagerComponent::isViewTarget( manager, director.getOwner().getHandle() ) );
-        } );
+        { return director.isViewDirector( manager ); } );
+    }
+
+    bool CameraDirectorComponent::isViewDirector( const GameObjectManager& manager ) const
+    {
+        const CameraComponent* const pCamera = getOwner().getComponent<CameraComponent>();
+        return pCamera != nullptr && ( pCamera->getRole() == CameraRole::Game || CameraManagerComponent::isViewTarget( manager, getOwner().getHandle() ) );
+    }
+
+    bool CameraDirectorComponent::isFollowing( GameObjectHandle object ) const
+    {
+        return _target == object || VectorUtil::contains( _listGroupTarget, object );
     }
 
     optional<bool> CameraDirectorComponent::findViewDirectorPhotoMode()
     {
-        const GameObjectManager* const       pManager  = engine::findActiveObjectManager();
+        const GameObjectManager* const       pManager  = engine::ActiveSceneUtil::findActiveObjectManager();
         const CameraDirectorComponent* const pDirector = pManager != nullptr ? findViewDirector( *pManager ) : nullptr;
         if ( pDirector == nullptr )
             return nullopt;
@@ -246,7 +252,7 @@ namespace sw
         if ( pManager != nullptr )
         {
             _shakeSubscription = pManager->getCameraRegistry().getShakeChannel().add(
-                SW_DELEGATE_METHOD( CameraShakeRequestCallback, &CameraDirectorComponent::onCameraShakeRequested, this ) );
+                SW_DELEGATE_METHOD( CameraShakeRequestDelegate, &CameraDirectorComponent::onCameraShakeRequested, this ) );
         }
         if ( _catalogPath.empty() == false )
         {
@@ -373,7 +379,7 @@ namespace sw
         _contextPreset  = id;
     }
 
-    bool CameraDirectorComponent::findGroundPoint( const float2& mouseNormalized, float32 groundHeight, float3& outPoint ) const
+    bool CameraDirectorComponent::tryGetGroundPoint( const float2& mouseNormalized, float32 groundHeight, float3& outPoint ) const
     {
         if ( _director.hasPose() == false )
             return false;
@@ -390,15 +396,15 @@ namespace sw
 
     void CameraDirectorComponent::serializeState( StateIO& io )
     {
-        if ( io.isReading() && io.check( _pCatalog != nullptr ) == false )
+        if ( io.isReading() && io.validate( _pCatalog != nullptr ) == false )
             return; // 카탈로그 전에는 프리셋을 찾을 수 없다. `_restore` 는 카탈로그를 읽은 뒤에 연다
         // 고른 프리셋과 켜진 상황은 카메라 스택에서 되짚을 수 없다 — 상황(조준) 중에 뜬 스택의 활성 프리셋은 고른 것이 아니라 상황의 것이다.
         // 반사는 멤버에 바로 읽는다. 카탈로그에 없는 이름이나 스택을 못 읽으면 거절하고 OR_REVERT 가 앞 상태로 되돌린다.
         io.reflected( *this );
-        io.check( io.isWriting() || _selectedPreset.empty() || _pCatalog->find( _selectedPreset ) != nullptr );
+        io.validate( io.isWriting() || _selectedPreset.empty() || _pCatalog->find( _selectedPreset ) != nullptr );
         for ( const hashed_string& context : _listContext )
         {
-            io.check( io.isWriting() || _pCatalog->findContext( context ) != nullptr );
+            io.validate( io.isWriting() || _pCatalog->findContext( context ) != nullptr );
         }
         if ( io.isOk() == false )
             return;
@@ -482,11 +488,8 @@ namespace sw
 
     bool CameraDirectorComponent::setContext( const hashed_string& name, bool bActive )
     {
-        if ( _pCatalog->findContext( name ) == nullptr )
-        {
-            SW_LOG_ERROR_ID( "Camera.UnknownContext", "Camera context '%#' is not in '%#'", name.c_str(), _catalogPath.c_str() );
+        if ( isKnownContext( name ) == false )
             return false;
-        }
         const bool bWasActive = VectorUtil::contains( _listContext, name );
         if ( bActive == bWasActive )
             return true;
@@ -498,12 +501,39 @@ namespace sw
         return true;
     }
 
-    bool CameraDirectorComponent::isContextActive( const hashed_string& name ) const
+    bool CameraDirectorComponent::isKnownContext( const hashed_string& name ) const
     {
-        return VectorUtil::contains( _listContext, name ) || VectorUtil::contains( _listHeldContext, name );
+        if ( _pCatalog->findContext( name ) != nullptr )
+            return true;
+        SW_LOG_ERROR_ID( "Camera.UnknownContext", "Camera context '%#' is not in '%#'", name.c_str(), _catalogPath.c_str() );
+        return false;
     }
 
-    void CameraDirectorComponent::gatherContextInput()
+    void CameraDirectorComponent::holdContext( const ComponentHandle& source, const hashed_string& name )
+    {
+        const CameraContextHold hold{ source, name };
+        const optional<size_t>  index = VectorUtil::findIndexBy<&CameraContextHold::_source>( _listContextHold, source );
+        if ( index.has_value() && _listContextHold[*index]._name == name )
+            return;
+        (void)isKnownContext( name ); // 모르는 이름도 적어 둔다 — 붙든 쪽이 프레임마다 다시 불러도 오류는 한 번이다
+        if ( index.has_value() )
+            _listContextHold[*index] = hold;
+        else
+            _listContextHold.push_back( hold );
+    }
+
+    void CameraDirectorComponent::releaseContext( const ComponentHandle& source )
+    {
+        VectorUtil::removeSingleBy<&CameraContextHold::_source>( _listContextHold, source );
+    }
+
+    bool CameraDirectorComponent::isContextActive( const hashed_string& name ) const
+    {
+        const bool bHeldBySource = VectorUtil::containsBy<&CameraContextHold::_name>( _listContextHold, name );
+        return bHeldBySource || VectorUtil::contains( _listContext, name ) || VectorUtil::contains( _listHeldContext, name );
+    }
+
+    void CameraDirectorComponent::collectContextInput()
     {
         _listHeldContext.clear();
         const InputSubsystem* pInput = _bReadInput ? CameraDirectorComponentInternal::findLiveInput( *this ) : nullptr;
@@ -525,6 +555,10 @@ namespace sw
             return;
         _listActiveContext.assign( _listContext.begin(), _listContext.end() );
         _listActiveContext.insert( _listActiveContext.end(), _listHeldContext.begin(), _listHeldContext.end() );
+        for ( const CameraContextHold& hold : _listContextHold )
+        {
+            _listActiveContext.push_back( hold._name );
+        }
         const hashed_string target = _pCatalog->resolveContextPreset( _selectedPreset, _listActiveContext );
         if ( target == _contextPreset )
             return;
@@ -542,13 +576,13 @@ namespace sw
         // 포토 모드는 게임이 멈춰도 움직이므로 실제 경과로 돌고, 게임 카메라에는 입력을 주지 않는다.
         if ( _photoMode.isActive() )
         {
-            gatherPhotoModeInput( game::getSubsystem<GameTimeScaleSubsystem>().getUnscaledDeltaTime().count() );
+            collectPhotoModeInput( game::getSubsystem<GameTimeScaleSubsystem>().getUnscaledDeltaTime().count() );
         }
         else
         {
-            gatherContextInput();
+            collectContextInput();
             refreshContextPreset();
-            gatherInput( deltaTime );
+            collectInput( deltaTime );
         }
         // 틱 중이면 카메라 시스템이 늦은 틱 뒤에 푼다 — 대상의 이번 프레임 자리는 틱이 끝나야 적용된다. 여러 번 불려도 시간은 모아 한 번 쓴다.
         _pendingDeltaTime += MathUtil::max( 0.0f, deltaTime );
@@ -567,7 +601,7 @@ namespace sw
             resolveCamera();
     }
 
-    void CameraDirectorComponent::gatherInput( float32 deltaTime )
+    void CameraDirectorComponent::collectInput( float32 deltaTime )
     {
         const InputSubsystem* pInput = _bReadInput ? CameraDirectorComponentInternal::findLiveInput( *this ) : nullptr;
         if ( pInput == nullptr )
@@ -627,7 +661,7 @@ namespace sw
         }
     }
 
-    void CameraDirectorComponent::gatherPhotoModeInput( float32 unscaledDeltaTime )
+    void CameraDirectorComponent::collectPhotoModeInput( float32 unscaledDeltaTime )
     {
         const bool bPhotoInput = _bReadInput && _photoControls.isStarted();
         if ( bPhotoInput == false || game::findSubsystem<InputSubsystem>() == nullptr )
@@ -672,7 +706,7 @@ namespace sw
         bool                 bHideHead = ( view._mode == CameraPresetMode::FirstPerson || view._bHideTargetHead ) && _photoMode.isActive() == false;
         if ( bHideHead && pManager != nullptr )
         {
-            const CameraComponent* pFrame = pManager->getFrameCamera();
+            const CameraComponent* pFrame = pManager->findFrameCamera();
             // 화면 카메라가 이 카메라이거나, 화면 카메라의 매니저가 이 카메라를 따라갈 때다. 시퀀서 컷 카메라가 화면이면 매니저의 타깃이 그대로여도 머리가 남는다.
             const CameraManagerComponent* pScreenManager = pFrame != nullptr ? pFrame->getOwner().getComponent<CameraManagerComponent>() : nullptr;
             const bool                    bFollowed      = pScreenManager != nullptr && pScreenManager->getViewTarget() == owner.getHandle();
@@ -755,7 +789,7 @@ namespace sw
         float4     hole{ 0.0f, 0.0f, 0.0f, 0.0f };
         float2     screen{};
         const bool bHole = _occlusionFader.getMode() == CameraOcclusionMode::Hole && _occlusionFader.getOccluders().empty() == false;
-        if ( bHole && CameraPose::computeScreenPoint( inoutPose, target._aspectRatio, pivot, screen ) )
+        if ( bHole && CameraPose::tryComputeScreenPoint( inoutPose, target._aspectRatio, pivot, screen ) )
             hole = float4{ screen._x, screen._y, def._holeRadius, def._holeSoftness };
         inoutPose._occlusionHole = hole;
         const bool bNearFade     = _photoMode.isActive() == false;
@@ -880,7 +914,7 @@ namespace sw
                 float3            position{};
                 float32           yaw   = 0.0f;
                 float32           pitch = 0.0f;
-                if ( pObject != nullptr && CameraDirectorComponentInternal::readFacing( *pObject, position, yaw, pitch ) )
+                if ( pObject != nullptr && CameraDirectorComponentInternal::tryGetFacing( *pObject, position, yaw, pitch ) )
                     listPoint.push_back( position );
             }
             if ( listPoint.empty() == false )
@@ -892,7 +926,7 @@ namespace sw
         }
         if ( pTarget != nullptr )
             // 씬 컴포넌트가 없으면 target 의 기본 값을 그대로 쓴다
-            (void)CameraDirectorComponentInternal::readFacing( *pTarget, target._focus, target._yaw, target._pitch );
+            (void)CameraDirectorComponentInternal::tryGetFacing( *pTarget, target._focus, target._yaw, target._pitch );
         return target;
     }
 

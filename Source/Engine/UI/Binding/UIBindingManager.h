@@ -28,7 +28,7 @@ namespace sw
     {
         ViewModel, ///< `{bind:필드}` 입니다. 화면 뷰모델의 필드이며, 바뀐 필드 알림으로만 갱신합니다(UE5 MVVM).
         Poll,      ///< `{poll:필드}` 입니다. 화면 뷰모델의 필드를 매 프레임 비교합니다(개발 편의용이며 비용 카운터는 UI.PollBindings).
-        Setting    ///< `{setting:설정 id}` 입니다. 사용자 설정(`UserSettingsSubsystem`)의 값, 범위, 선택지, 사용 가능 여부입니다.
+        Setting,   ///< `{setting:설정 id}` 입니다. 사용자 설정(`UserSettingsSubsystem`)의 값, 범위, 선택지, 사용 가능 여부입니다.
     };
 
     /** @brief 값이 흐르는 방향입니다. 식의 `mode=` 값은 열거자 이름 그대로다. */
@@ -36,12 +36,9 @@ namespace sw
     enum class UIBindingMode : uint8
     {
         OneWay, ///< 소스에서 위젯으로만 흐릅니다.
-        TwoWay  ///< 소스에서 위젯으로 흐르고, 사용자가 위젯 값을 바꾸면 위젯에서 소스로도 흐릅니다(슬라이더, 체크, 콤보, 텍스트 입력).
+        TwoWay, ///< 소스에서 위젯으로 흐르고, 사용자가 위젯 값을 바꾸면 위젯에서 소스로도 흐릅니다(슬라이더, 체크, 콤보, 텍스트 입력).
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @struct UIBindingExpression
      * @brief 바인딩 식 하나를 해석한 결과입니다. 형식은 `{종류:경로[, 키=값]*}` 이고, 종류는 `bind`, `poll`, `setting`, 키는 `mode`(OneWay, TwoWay),
@@ -62,10 +59,7 @@ namespace sw
          */
         [[nodiscard]] static expected<void> parse( string_view text, UIBindingExpression& outExpression );
     };
-} // namespace sw
 
-namespace sw
-{
     struct UserSettingEvent;
 
     class LocalizationSubsystem;
@@ -82,10 +76,7 @@ namespace sw
         UserSettingsSubsystem*                     _pSettings{ nullptr };          ///< 설정 바인딩의 소스입니다(없으면 설정 바인딩은 오류입니다).
         bool                                       _bTextRevisionChanged{ false }; ///< 이번 프레임에 텍스트 버전이 바뀌었는지 나타냅니다. 바뀌었으면 형식 바인딩을 다시 씁니다.
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class UIBindingManager
      * @brief 화면(`UIScreen`) 하나의 바인딩입니다(UE5 MVVM 의 바인딩 목록, 유니티 런타임 바인딩에 해당).
@@ -161,7 +152,7 @@ namespace sw
         /** @brief 식 하나를 해석해 연결합니다. 연결할 수 없으면 그 이유입니다. 뷰모델이 없어 쉬는 식은 성공이며 연결하지 않습니다. */
         [[nodiscard]] expected<void> bindOne( const UIBindingDef& desc, const UIBindingContext& context );
         /** @brief 설정 바인딩의 소스 종류를 정하고 범위와 선택지 필드를 찾습니다. 설정이 없으면 그 이유입니다. */
-        [[nodiscard]] expected<void> bindSetting( ActiveBinding& binding, const Widget& widget, const UIBindingContext& context, ReflectBuiltinClass& outSourceKind ) const;
+        [[nodiscard]] expected<void> bindSetting( ActiveBinding& binding, const Widget& widget, const UIBindingContext& context, ReflectBuiltinKind& outSourceKind ) const;
         /** @brief 설정 바인딩의 값을 읽고 범위, 선택지, 사용 가능 여부를 위젯에 씁니다(범위가 값을 제한하므로 값 필드보다 먼저 씁니다). */
         UIBindingValue readSetting( const ActiveBinding& binding, Widget& widget, const UIBindingContext& context );
         /** @brief 사용자 입력을 설정의 보류 값으로 넣습니다. */

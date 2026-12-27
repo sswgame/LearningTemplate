@@ -27,10 +27,10 @@ namespace sw
 
     /**
      * @brief 아이템 하나와 뽑기 가중치만 적는 줄의 스키마입니다(`<Entry item="green" weight="40"/>`, `XMLFields::readProperties`).
-     * @details 카트 순위 테이블(`KartItemCatalog`)과 파티 아이템 스폰(`PartyItemSpawner`)이 읽는다. 통화 · 개수 · 하위 테이블까지 적는 전리품 줄은 아래 `LootEntryRowDef` 다.
+     * @details 카트 순위 테이블(`KartItemCatalog`)과 파티 아이템 스폰(`PartyItemSpawner`)이 읽는다. 통화 · 개수 · 하위 테이블까지 적는 전리품 줄은 아래 `LootEntryParams` 다.
      */
     REFLECT()
-    struct SW_GAME_API WeightedItemRowDef
+    struct SW_GAME_API WeightedItemParams
     {
         REFLECT_BODY();
 
@@ -46,7 +46,7 @@ namespace sw
      *          `item` · `currency` · `table` 중 정확히 하나를 적는다. 통화는 아이템이 아니라 지갑(`Wallet`)으로 가고, `min` · `max` 가 금액이다(Lyra 도 통화를 아이템 정의 밖에 둔다).
      */
     REFLECT()
-    struct LootEntryRowDef
+    struct LootEntryParams
     {
         REFLECT_BODY();
 
@@ -65,19 +65,18 @@ namespace sw
         PROPERTY( Min = 0 )
         optional<int32> _max{}; ///< 비면 `min` 과 같다. `min` 보다 작으면 오류다
     };
-} // namespace sw
 
-namespace sw
-{
     /**
-     * @brief `<Table>` 속성의 스키마입니다(`id` 는 `XMLReadUtil::findRequiredID` 가 따로 읽는다).
+     * @brief `<Table>` 속성의 스키마입니다.
      * @details `rollsMax` 를 적지 않으면 `rolls` 와 같습니다.
      */
     REFLECT()
-    struct LootTableRowDef
+    struct LootTableParams
     {
         REFLECT_BODY();
 
+        PROPERTY( Required )
+        hashed_string _id{};
         PROPERTY( Min = 0 )
         int32 _rolls{ 1 };
         PROPERTY( Min = 0 )
@@ -85,10 +84,7 @@ namespace sw
         PROPERTY( Min = 0 )
         float32 _none{ 0.0f }; ///< "아무것도 없음" 가중치
     };
-} // namespace sw
 
-namespace sw
-{
     struct DeterministicRandom32;
     class ItemStackList;
     class Wallet;
@@ -105,10 +101,7 @@ namespace sw
         int32         _minCount{ 1 };
         int32         _maxCount{ 1 };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 테이블 하나입니다. */
     struct LootTableDef
     {
@@ -119,10 +112,7 @@ namespace sw
         int32             _minRolls{ 1 };
         int32             _maxRolls{ 1 };
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class LootCatalog
      * @brief `<LootCatalog><Table id="wolf" rolls="1" rollsMax="2" none="10"><Entry item="pelt" weight="10" min="1" max="2"/><Entry table="gems" weight="1"/>
@@ -141,7 +131,7 @@ namespace sw
             { ".loot.xml", AssetSuffixRole::Plain },
         };
         /** @brief 이 에셋 종류입니다(등록은 `LootCatalog.cpp` 의 줄이 로더를 더한다). */
-        static constexpr AssetTypeDef kAssetType{ "LootCatalog", kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} };
+        static constexpr AssetTypeDesc kAssetType{ "LootCatalog", kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} };
 
         /** @brief 테이블 안의 테이블을 따라가는 깊이 상한입니다(뿌리 테이블이 깊이 0). 서로를 참조하는 테이블에서 멈춘다. */
         static constexpr ReadLimits kDepthLimits = ReadLimits::depthOnly( 8 );
@@ -162,6 +152,8 @@ namespace sw
         bool roll( const hashed_string& tableID, DeterministicRandom32& random, ItemStackList& outItems, float32 luck = 1.0f ) const;
         /** @brief 아이템 하나가 나올 확률의 근삿값입니다. 한 번 굴릴 때를 기준으로 하고, 테이블 안의 테이블과 항상 주는 항목을 포함합니다. 도감과 툴팁에 씁니다. */
         float32 computeDropChance( const hashed_string& tableID, const hashed_string& itemID ) const;
+        /** @brief 한 번 뽑을 때의 몫이 @p share 인 줄이 @p table 을 한 번 굴리는 동안 한 번도 뽑히지 않을 확률의 근삿값입니다. 굴림 수는 최소와 최대의 가운데로 친다. */
+        static float32 computeMissChance( const LootTableDef& table, float32 share );
 
     private:
         /** @brief 굴리기 한 번에 남은 판정 수입니다(`kMaxRollSteps`). */

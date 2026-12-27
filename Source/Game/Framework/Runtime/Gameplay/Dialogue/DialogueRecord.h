@@ -63,10 +63,7 @@ namespace sw
         PROPERTY()
         bool _bSuccess{ false };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 장 끝에 보이는 선택 통계입니다. */
     struct DialogueChapterStats
     {
@@ -78,10 +75,7 @@ namespace sw
         int32 _pressCount{ 0 };
         int32 _wrongPresentCount{ 0 };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 대화 기록 하나입니다. */
     REFLECT()
     class SW_GAME_API DialogueRecord
@@ -105,8 +99,8 @@ namespace sw
         void                                        setCheck( const DialogueCheckRecord& check );
         const vector<DialogueCheckRecord>&          getChecks() const { return _listCheck; }
 
-        void  addPress() { ++_pressCount; }
-        void  addWrongPresent( int32 penalty );
+        void  recordPress() { ++_pressCount; }
+        void  recordWrongPresent( int32 penalty );
         int32 getLostTrust() const { return _lostTrust; }
         void  resetLostTrust() { _lostTrust = 0; }
         void  restoreTrust( int32 amount ) { _lostTrust = amount < _lostTrust ? _lostTrust - amount : 0; }

@@ -27,7 +27,7 @@ namespace sw
         AlreadyMember,
         NotEnoughMoney,
         MissingItem, ///< 의뢰 물건이 모자라다
-        Count
+        Count,
     };
 
     /** @brief 길드의 규칙입니다. */
@@ -51,7 +51,7 @@ namespace sw
     class SW_GAME_API NPCGuild
     {
     public:
-        static constexpr FormatDesc kStateFormat{ "NPCG" };
+        static constexpr StateFormatDesc kStateFormat{ "NPCG" };
 
         explicit NPCGuild( const NPCGuildRules& rules );
 

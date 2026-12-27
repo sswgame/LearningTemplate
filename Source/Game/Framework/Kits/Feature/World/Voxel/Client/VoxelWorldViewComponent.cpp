@@ -21,7 +21,7 @@
 #include "Game/Framework/Kits/Feature/World/Voxel/Component/VoxelGameModeComponent.h"
 #include "Game/Framework/Kits/Feature/World/Voxel/VoxelBlockCatalog.h"
 #include "Game/Framework/Runtime/Base/GameMode/SimulationViewSync.h"
-#include "Game/Framework/Runtime/Base/Save/StatefulComponentRegistrar.h"
+#include "Game/Framework/Runtime/Base/Save/StatefulComponentAutoRegister.h"
 
 #include "Foundation/Object/GameObjectHandle.h"
 #include "Foundation/Reflection/ReflectionMacros.h"
@@ -53,6 +53,9 @@ namespace sw
 
         explicit VoxelWorldViewComponent( GameObject& owner );
         ~VoxelWorldViewComponent() override;
+
+        FUNCTION( Watch = "Voxel.PendingMeshes", Tooltip = "Drawn chunks whose mesh is older than the world" )
+        int32 getPendingMeshCount() const { return _pendingMeshCount; }
 
     protected:
         /** @brief 플레이가 끝날 때 세운 청크를 모두 걷습니다. 모습은 파생이라 상태를 실을 때 걷지 않는다(`SpawnLifetime::Derived`). */
@@ -90,7 +93,9 @@ namespace sw
         PROPERTY( Transient )
         vector<const VoxelChunk*> _listResidentChunk; ///< 이번 프레임 그릴 범위의 올라온 청크(없으면 nullptr, 칸은 z 행 × 한 변 + x). 다시 메싱 차례가 월드를 다시 찾지 않는다(용량 재사용)
         PROPERTY( Transient )
-        VoxelAtlasGridGate _atlasGate; ///< 블록 머티리얼 아틀라스 칸 검사(월드당 한 번). 카탈로그가 정본이다
+        int32 _pendingMeshCount; ///< 마지막 걸음에 아직 새 메시를 얻지 못한 청크 수
+        PROPERTY( Transient )
+        VoxelAtlasGridValidation _atlasGate; ///< 블록 머티리얼 아틀라스 칸 검사(월드당 한 번). 카탈로그가 정본이다
         PROPERTY( Transient )
         uint8                  _bPrefabInvalid : 1; ///< 청크 프리팹이 틀렸다고 이미 알렸다
         [[maybe_unused]] uint8 _reserved       : 7;
@@ -102,6 +107,7 @@ namespace sw
         , _mobViews{}
         , _cartViews{}
         , _listResidentChunk{}
+        , _pendingMeshCount{ 0 }
         , _atlasGate{}
         , _bPrefabInvalid{ SW_FALSE }
         , _reserved{ 0 }
@@ -130,6 +136,7 @@ namespace sw
         const int32 chunkCountX = world.getChunkCountX();
         const int32 side        = radius * 2 + 1;
         _listResidentChunk.clear();
+        _pendingMeshCount = 0;
         _chunkViews.beginCollect();
         for ( int32 chunkZ = centerZ - radius; chunkZ <= centerZ + radius; ++chunkZ )
         {
@@ -137,8 +144,10 @@ namespace sw
             {
                 const VoxelChunk* const pChunk = world.findChunk( chunkX, chunkZ );
                 _listResidentChunk.push_back( pChunk );
-                if ( pChunk != nullptr )
-                    _chunkViews.show( computeChunkIndex( world, chunkX, chunkZ ), chunkCountX );
+                if ( pChunk == nullptr )
+                    continue;
+                _chunkViews.show( computeChunkIndex( world, chunkX, chunkZ ), chunkCountX );
+                ++_pendingMeshCount; // 아래에서 새 메시를 이미 얻은 것을 뺀다
             }
         }
         _chunkViews.endCollect();
@@ -159,7 +168,7 @@ namespace sw
         {
             VoxelWorld::forEachRingChunk( centerX, centerZ, ring, [&]( int32 chunkX, int32 chunkZ )
             {
-                const VoxelChunk* const pChunk = _listResidentChunk[static_cast<size_t>( ( chunkZ - ( centerZ - radius ) ) * side + ( chunkX - ( centerX - radius ) ) )]; // 위 수집과 같은 칸 순서
+                const VoxelChunk* const pChunk = _listResidentChunk[MathUtil::multiplySize( chunkZ - ( centerZ - radius ), side ) + static_cast<size_t>( chunkX - ( centerX - radius ) )]; // 위 수집과 같은 칸 순서
                 if ( pChunk == nullptr )
                     return true;
                 VoxelChunkComponent* const pViewChunk = findChunk( manager, listSlot[computeChunkIndex( world, chunkX, chunkZ )]._object ); // 올라온 청크는 위에서 보였다
@@ -169,6 +178,8 @@ namespace sw
                 const bool              bFirstBuild = requested.has_value() == false;
                 const bool              bUpToDate   = bFirstBuild == false && *requested == pChunk->_revision;
                 const bool              bOverBudget = bFirstBuild == false && rebuiltCount >= _chunkBuildsPerFrame;
+                if ( bUpToDate && pViewChunk->hasPendingMesh() == false )
+                    --_pendingMeshCount;
                 if ( bUpToDate || bOverBudget )
                     return true;
                 pViewChunk->requestRebuild( pChunk->_revision );
@@ -201,7 +212,7 @@ namespace sw
 
     void VoxelWorldViewComponent::updateMobViews( GameObjectManager& manager, const VoxelGameModeComponent& director )
     {
-        const VoxelMobGroup&    mobs    = director.getMobs();
+        const VoxelMobManager&  mobs    = director.getMobs();
         const vector<VoxelMob>& listMob = mobs.getMobs();
         _mobViews.beginCollect();
         for ( size_t index = 0; index < listMob.size(); ++index )

@@ -5,13 +5,11 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Math/DeterministicRandom32.h"
 #include "Core/Math/MathUtil.h"
-#include "Core/String/StringUtil.h"
 
 #include "Engine/Data/Serialization/Serializer/Archive.h"
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
 #include "Engine/Data/Serialization/XML/XMLFields.h"
-#include "Engine/Data/Serialization/XML/XMLReadUtil.h"
 #include "Engine/Rendering/Graphics/Material/MaterialParameterCollection.h"
 #include "Engine/System/Module/ModuleSharedAssetCache.h"
 
@@ -26,7 +24,7 @@ namespace sw
         if ( _listSeasonWeight.empty() )
             return _weight;
         const WeatherSeasonWeight* const pSeasonWeight = VectorUtil::findBy<&WeatherSeasonWeight::_season>( _listSeasonWeight, season );
-        return pSeasonWeight != nullptr ? pSeasonWeight->_weight : 0.0f;
+        return pSeasonWeight != nullptr ? pSeasonWeight->_weight.value_or( _weight ) : 0.0f;
     }
 
     WeatherCatalogRootParams::WeatherCatalogRootParams() = default;
@@ -45,36 +43,21 @@ namespace sw
             Element::of<&WeatherCatalog::loadMaterialBinding>( "MaterialBinding" ),
             Element::of<&WeatherCatalog::loadSceneBinding>( "SceneBinding" ),
             Element::of<&WeatherCatalog::loadSoundBinding>( "SoundBinding" ),
+            Element::of<&WeatherCatalog::loadColorKey>( "ColorKey" ),
         };
-        return XMLCatalogLoader::readInDocumentOrder( *this, root, context, kArrElement );
+        const XMLElementReadResult result = XMLCatalogLoader::readInDocumentOrder( *this, root, context, kArrElement );
+        return validateColorKeys( context ) ? result : XMLElementReadResult::makeFailed();
     }
 
     bool WeatherCatalog::loadWeather( const XMLNode& node, ValidationContext& context )
     {
-        PropertyReadResult<WeatherDef> weatherRead = XMLFields::readProperties<WeatherDef>( node, context ); // 칸 · 범위는 WeatherDef 의 PROPERTY
-        WeatherDef&                    weather     = weatherRead._value;                                     // 람다가 잡는다 — C++17 은 구조적 바인딩을 람다로 잡지 못한다
-        bool                           bValid      = weatherRead._bValid;
-        const utf8*                    pID         = weather._id.c_str();
+        auto [weather, bValid] = XMLFields::readProperties<WeatherDef>( node, context ); // 칸 · 범위는 WeatherDef 의 PROPERTY
+        const utf8* pID        = weather._id.c_str();
         if ( bValid && weather._maxDuration < weather._minDuration )
         {
             context.addError( "WeatherState.WeatherDurationOrder", "weather '%#' needs maxDuration >= minDuration", pID );
             bValid = false;
         }
-        // "Spring:3,Summer:1" — 계절:가중치(가중치를 빼면 그 날씨의 `weight`). 읽히지 않거나 음수인 가중치는 오류다.
-        XMLReadUtil::forEachNamedNumber( node.getAttributeText( "seasons" ), weather._weight, XMLReadUtil::MissingValue::UseDefault,
-                                         [&]( string_view token, string_view seasonName, float32 weight, bool bNumberValid )
-        {
-            if ( bNumberValid == false || weight < 0.0f )
-            {
-                context.addError( "WeatherState.WeatherInvalidSeasonWeight", "weather '%#' has an invalid season weight '%#'", pID, token );
-                bValid = false;
-                return;
-            }
-            WeatherSeasonWeight seasonWeight;
-            seasonWeight._season = hashed_string( seasonName );
-            seasonWeight._weight = weight;
-            weather._listSeasonWeight.push_back( seasonWeight );
-        } );
         if ( bValid == false )
         {
             context.addError( "WeatherState.WeatherInvalidFieldsSkipped", "weather '%#' has invalid fields - skipped", pID );
@@ -117,6 +100,43 @@ namespace sw
             return false;
         _listSoundBinding.push_back( binding );
         return true;
+    }
+
+    bool WeatherCatalog::loadColorKey( const XMLNode& node, ValidationContext& context )
+    {
+        auto [key, bKeyRead] = XMLFields::readProperties<WeatherColorKey>( node, context );
+        if ( bKeyRead == false )
+            return false;
+        for ( const WeatherColorKey& other : _listColorKey )
+        {
+            if ( other._weather == key._weather && other._hour == key._hour )
+            {
+                context.addError( "WeatherState.ColorKeyDuplicate", "<ColorKey hour='%#' weather='%#'> is written twice", key._hour, key._weather.c_str() );
+                return false;
+            }
+        }
+        _listColorKey.push_back( key );
+        return true;
+    }
+
+    bool WeatherCatalog::validateColorKeys( ValidationContext& context ) const
+    {
+        if ( _listColorKey.empty() )
+            return true;
+        // 모르는 날씨를 가리키는 키는 참조 표(`data_catalog_references.xml`)가 본다. 여기는 색이 빠진 날씨만 본다.
+        const bool bHasCommonKey = VectorUtil::findBy<&WeatherColorKey::_weather>( _listColorKey, hashed_string{} ) != nullptr;
+        if ( bHasCommonKey )
+            return true;
+        bool bValid = true;
+        for ( const WeatherDef& weather : getAll() )
+        {
+            if ( VectorUtil::findBy<&WeatherColorKey::_weather>( _listColorKey, weather._id ) == nullptr )
+            {
+                context.addError( "WeatherState.ColorKeyMissing", "weather '%#' has no <ColorKey> and there is no common one (without weather)", weather._id.c_str() );
+                bValid = false;
+            }
+        }
+        return bValid;
     }
 
     WeatherState::WeatherState()
@@ -251,13 +271,9 @@ namespace sw
             return;
         _pCurrent  = currentID.empty() || _pCatalog == nullptr ? nullptr : _pCatalog->find( currentID );
         _pPrevious = previousID.empty() || _pCatalog == nullptr ? nullptr : _pCatalog->find( previousID );
-        io.check( ( currentID.empty() || _pCurrent != nullptr ) && ( previousID.empty() || _pPrevious != nullptr ) );
+        io.validate( ( currentID.empty() || _pCurrent != nullptr ) && ( previousID.empty() || _pPrevious != nullptr ) );
     }
 
-} // namespace sw
-
-namespace sw
-{
-    /** 쓰는 쪽은 공유 캐시의 한 벌을 받는다(`SharedAssetCache<WeatherCatalog>::acquire`). 경로 규칙 없이 접미사로 가르는 종류라 카탈로그 편집기에는 나오지 않는다. */
-    SW_MODULE_SHARED_ASSET_CACHE( WeatherCatalog, WeatherCatalog, SW_GAME_API, WeatherCatalog::kAssetType.withLoader( AssetTypeLoader::of<WeatherCatalog>( MemoryTag::Game ) ) );
+    /** 쓰는 쪽은 공유 캐시의 한 벌을 받는다(`SharedAssetCache<WeatherCatalog>::acquire`). */
+    SW_MODULE_SHARED_ASSET_CACHE( WeatherCatalog, WeatherCatalog, SW_GAME_API, WeatherCatalog::kAssetType.withSuffixPathRule().withLoader( AssetTypeLoader::of<WeatherCatalog>( MemoryTag::Game ) ) );
 } // namespace sw

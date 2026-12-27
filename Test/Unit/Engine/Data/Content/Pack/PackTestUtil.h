@@ -40,9 +40,9 @@ namespace sw
         }
 
         /** @brief @p listEntry 를 경로 해시 순으로 세워 @p packPath 에 씁니다. 실패하면 이유를 테스트 로그에 남기고 false 입니다. */
-        static bool writePack( const AbsolutePath& packPath, const PackWriterDesc& desc, vector<std::pair<string, vector<uint8>>> listEntry )
+        static bool writePack( const AbsolutePath& packPath, const PackWriterDesc& desc, vector<pair<string, vector<uint8>>> listEntry )
         {
-            VectorUtil::sort( listEntry, []( const std::pair<string, vector<uint8>>& left, const std::pair<string, vector<uint8>>& right )
+            VectorUtil::sort( listEntry, []( const pair<string, vector<uint8>>& left, const pair<string, vector<uint8>>& right )
             { return PackStreamWriter::makePathHash( left.first ) < PackStreamWriter::makePathHash( right.first ); } );
             PackStreamWriter writer;
             expected<void>   step = writer.open( packPath, desc );
@@ -57,10 +57,10 @@ namespace sw
         }
 
         /** @brief 글 항목으로 압축 없는 팩을 씁니다. @p mountDomain 이 비면 패치 팩이다(항목이 전체 경로). */
-        static bool writeTextPack( const AbsolutePath& packPath, string_view mountDomain, const vector<std::pair<string, string>>& listEntry )
+        static bool writeTextPack( const AbsolutePath& packPath, string_view mountDomain, const vector<pair<string, string>>& listEntry )
         {
-            vector<std::pair<string, vector<uint8>>> listByteEntry;
-            for ( const std::pair<string, string>& entry : listEntry )
+            vector<pair<string, vector<uint8>>> listByteEntry;
+            for ( const pair<string, string>& entry : listEntry )
             {
                 listByteEntry.emplace_back( entry.first, vector<uint8>( entry.second.begin(), entry.second.end() ) );
             }
@@ -70,7 +70,7 @@ namespace sw
         /** @brief 청크 목록 바이트(@p signatureHex 가 있으면 그 서명도)를 항목으로 담은 도메인 기본 팩을 씁니다. `data/a.txt` 하나를 함께 담는다. */
         static bool writeManifestPack( const AbsolutePath& packPath, string_view mountDomain, const vector<uint8>& manifestBytes, string_view signatureHex = {} )
         {
-            vector<std::pair<string, vector<uint8>>> listEntry{
+            vector<pair<string, vector<uint8>>> listEntry{
                 {                             "data/a.txt", vector<uint8>{ 'a' } },
                 { string{ PackChunkManifest::kEntryName },          manifestBytes }
             };

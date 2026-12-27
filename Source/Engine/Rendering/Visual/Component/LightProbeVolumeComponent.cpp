@@ -47,10 +47,7 @@ namespace sw
             static uint32 countProbes( const float3& extent, float32 spacing ) { return makeAxisLayout( extent, spacing ).getProbeCount(); }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     LightProbeVolumeComponent::LightProbeVolumeComponent( GameObject& owner )
         : SceneComponent{ owner }
         , _volume{ VolumeBox::make( float3{ 5.0f, 2.0f, 5.0f } ) }
@@ -67,7 +64,7 @@ namespace sw
     void LightProbeVolumeComponent::setRealtime( bool bRealtime )
     {
         _bRealtime = bRealtime ? SW_TRUE : SW_FALSE;
-        onPropertyChanged( hashed_string( "_bRealtime" ) );
+        onPropertyChanged( SW_PROPERTY_NAME( LightProbeVolumeComponent, _bRealtime ) );
     }
 
     AABB LightProbeVolumeComponent::computeRealtimeVoxelBounds() const
@@ -81,7 +78,7 @@ namespace sw
         const AABB bounds = computeRealtimeVoxelBounds();
         // 상자(볼륨을 옮기거나 키웠다) · 칸 크기가 그대로여야 캐시를 쓸 수 있다. 프리미티브 집합은 부르는 쪽이 세대로 따진다(바뀐 칸만 다시 칠한다).
         const bool bSameBounds    = _realtimeVoxelBounds._min == bounds._min && _realtimeVoxelBounds._max == bounds._max;
-        const bool bUsable        = _pRealtimeVoxelScene != nullptr && bSameBounds && MathUtil::nearEqual( _realtimeVoxelCellSize, _voxelSize );
+        const bool bUsable        = _pRealtimeVoxelScene != nullptr && bSameBounds && MathUtil::isNearlyEqual( _realtimeVoxelCellSize, _voxelSize );
         outPrimitiveSetGeneration = _realtimeVoxelSetGeneration;
         outMeshChangeGeneration   = _realtimeVoxelChangeGeneration;
         return bUsable ? _pRealtimeVoxelScene : nullptr;
@@ -96,7 +93,7 @@ namespace sw
         _realtimeVoxelCellSize         = _voxelSize;
     }
 
-    bool LightProbeVolumeComponent::computeStreamingBounds( AABB& outBox ) const
+    bool LightProbeVolumeComponent::tryComputeStreamingBounds( AABB& outBox ) const
     {
         outBox = _volume.computeBounds( getWorldPosition(), 0.0f );
         return true;
@@ -105,13 +102,13 @@ namespace sw
     void LightProbeVolumeComponent::setVolume( const VolumeBox& volume )
     {
         _volume = volume;
-        onPropertyChanged( hashed_string( "_volume" ) );
+        onPropertyChanged( SW_PROPERTY_NAME( LightProbeVolumeComponent, _volume ) );
     }
 
     void LightProbeVolumeComponent::setSpacing( float32 spacing )
     {
         _spacing = MathUtil::max( spacing, LightProbeVolumeComponentInternal::kMinSpacing );
-        onPropertyChanged( hashed_string( "_spacing" ) );
+        onPropertyChanged( SW_PROPERTY_NAME( LightProbeVolumeComponent, _spacing ) );
     }
 
     LightProbeGridLayout LightProbeVolumeComponent::computeLayout() const
@@ -161,12 +158,12 @@ namespace sw
         reloadProbeData();
     }
 
-    void LightProbeVolumeComponent::onPropertyChanged( hashed_string propertyName )
+    void LightProbeVolumeComponent::onPropertyChanged( PropertyName propertyName )
     {
         SceneComponent::onPropertyChanged( propertyName );
-        if ( propertyName == hashed_string( "_volume" ) || propertyName == hashed_string( "_spacing" ) )
+        if ( propertyName == SW_PROPERTY_NAME( LightProbeVolumeComponent, _volume ) || propertyName == SW_PROPERTY_NAME( LightProbeVolumeComponent, _spacing ) )
             fitSpacingToProbeLimit();
-        if ( propertyName == hashed_string( "_probeDataPath" ) )
+        if ( propertyName == SW_PROPERTY_NAME( LightProbeVolumeComponent, _probeDataPath ) )
             reloadProbeData();
     }
 

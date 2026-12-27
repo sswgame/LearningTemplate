@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  에디터 시나리오 — 카탈로그 칸 휠클릭 = 상속값으로(EditorUI R10 · 데이터 상속 _base). 아이템 표의 변형 행 helmet_knight_merged(_base="helmet_knight")가 적은 name 칸을
+  휠클릭하면 그 칸을 지워 부모 값을 물려받고(원문이 줄고 Catalog.TableEdited "Unset Item.name" 한 번), Undo 한 번에 적은 값이 돌아온다(원문 크기가 처음과 같다). 파일은 저장하지 않는다.
+  실행: App -EnableEditor -scenario=dev/editor/automation/engine/editor/catalog_cell_revert.scenario.xml -unattended
+-->
+<Scenario name="editor.catalog_cell_revert" fixedDelta="0.0166667" timeoutFrames="1200" startAfter="Immediately" input="exclusive">
+	<ResizeWindow width="1920" height="1080"/>
+	<Variable name="gv_editorUiScale" value="1"/>
+	<DevCommand line="layout.reset"/>
+	<EditorWaitStable/>
+	<DevCommand line="panel.focus catalog_editor"/>
+	<EditorWaitStable/>
+	<WaitUntil watch="Editor.CatalogFileCount" atLeast="1" timeoutFrames="800"/>
+	<EditorWaitStable/>
+	<EditorClick mark="catalog.filter"/>
+	<EditorWaitStable/>
+	<EditorText value="guid:4badc0e51625bfd6a27973c9146fa095"/>
+	<EditorWaitStable/>
+	<EditorClick mark="catalog.file.first"/>
+	<EditorWaitStable/>
+	<WaitUntil watch="Editor.CatalogRowCount" atLeast="1" timeoutFrames="300"/>
+	<EditorWaitStable/>
+	<Store watch="Editor.CatalogTextBytes" as="openedBytes"/>
+	<!-- 표가 길어 찾는 행이 화면 밖이다 — 행 검색으로 좁힌다 -->
+	<EditorClick mark="catalog.rowFilter"/>
+	<EditorWaitStable/>
+	<EditorText value="helmet_knight_merged"/>
+	<EditorWaitStable/>
+	<!-- ① 변형 행이 적은 칸을 휠클릭하면 지워져 부모 값을 물려받는다 -->
+	<EditorClick mark="catalog.revert.helmet_knight_merged.name" button="2"/>
+	<EditorWaitStable/>
+	<ExpectLog id="Catalog.TableEdited" contains="Unset Item.name" count="1"/>
+	<Expect watch="Editor.CatalogTextBytes" differsFrom="openedBytes"/>
+	<!-- ② 한 단계 되돌리기 -->
+	<EditorClick mark="catalog.undo"/>
+	<EditorWaitStable/>
+	<Expect watch="Editor.CatalogTextBytes" sameAs="openedBytes"/>
+	<Variable name="gv_editorUiScale" value="0"/>
+	<Pass/>
+</Scenario>

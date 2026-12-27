@@ -4,14 +4,16 @@
  */
 #include "pch.h"
 
-#include "Core/Concurrency/atomic.h"
+#include "Core/Base/atomic.h"
 #include "Core/File/FileUtil.h"
 #include "Core/File/PlatformFileUtil.h"
 #include "Core/String/StringBuilder.h"
+#include "Core/Time/MonotonicClock.h"
 
 #include "Editor/Common/Asset/EditorAssetIndex.h"
 
 #include "Engine/Data/Content/AssetIndex.h"
+#include "Engine/Data/Content/AssetPaths.h"
 #include "Engine/Data/Content/AssetScanCache.h"
 #include "Engine/Data/Serialization/Reference/AssetDatabase.h"
 
@@ -28,7 +30,7 @@ namespace
     {
         static void write( const AbsolutePath& root, string_view assetID, string_view text )
         {
-            const AbsolutePath absPath = root.join( assetID );
+            const AbsolutePath absPath = AssetPaths::joinContentPath( root, assetID );
             SW_EXPECT_TRUE( FileUtil::writeFile( absPath, text ).has_value() ); // 도우미라 REQUIRE(케이스 본문 전용)를 쓰지 않는다
         }
 
@@ -39,7 +41,7 @@ namespace
             write( root, AssetMeta::makePath( assetID ), AssetMeta::makeText( assetID, guid ) );
         }
 
-        static void remove( const AbsolutePath& root, string_view assetID ) { SW_EXPECT_TRUE( FileUtil::removeFile( root.join( assetID ) ).has_value() ); }
+        static void remove( const AbsolutePath& root, string_view assetID ) { SW_EXPECT_TRUE( FileUtil::removeFile( AssetPaths::joinContentPath( root, assetID ) ).has_value() ); }
 
         static EditorAssetIndex scan( const AbsolutePath& root )
         {
@@ -96,6 +98,25 @@ SW_TEST_CASE( EditorAssetIndexTest, AddedFileRefreshesIncrementally )
 }
 
 /**
+ * @brief [EditorAssetIndexTest] 의존 다이제스트는 자신과 사슬로 적은 대상이 바뀌거나 생길 때만 바뀌고 순환에서도 끝난다.
+ */
+SW_TEST_CASE( EditorAssetIndexTest, DependencyDigestFollowsTheReferenceChain )
+{
+    EditorAssetIndex index;
+    index.applyText( "game/a/unit.prefab.xml", "<Prefab>\n  <Mesh _material=\"game/a/skin.material\"/>\n</Prefab>\n", FileStat{ 1, 1 } );
+    index.applyText( "game/a/skin.material", "<MaterialDef _albedo=\"game/a/skin.png\" _owner=\"game/a/unit.prefab.xml\"/>\n", FileStat{ 1, 1 } );
+    const uint64 initial = index.computeDependencyDigest( "game/a/unit.prefab.xml" );
+
+    index.applyText( "game/a/other.xml", "<Data/>", FileStat{ 1, 1 } );
+    SW_EXPECT_EQUAL( initial, index.computeDependencyDigest( "game/a/unit.prefab.xml" ) );
+    index.applyText( "game/a/skin.png", {}, FileStat{ 1, 1 } ); // 적어 둔 대상이 생겼다
+    const uint64 withTexture = index.computeDependencyDigest( "game/a/unit.prefab.xml" );
+    SW_EXPECT_NOT_EQUAL( initial, withTexture );
+    index.applyText( "game/a/skin.png", {}, FileStat{ 1, 2 } );
+    SW_EXPECT_NOT_EQUAL( withTexture, index.computeDependencyDigest( "game/a/unit.prefab.xml" ) );
+}
+
+/**
  * @brief [EditorAssetIndexTest] 사라진 파일은 그 줄 · 그 파일이 적은 참조 · 정체성 줄이 빠진다. 사라진 폴더는 그 아래 줄이 모두 빠진다.
  */
 SW_TEST_CASE( EditorAssetIndexTest, RemovedFileDropsItsReferences )
@@ -127,7 +148,7 @@ SW_TEST_CASE( EditorAssetIndexTest, RemovedFileDropsItsReferences )
     index.findDependencies( "game/a/referrer.prefab.xml", listDependency );
     SW_EXPECT_TRUE( listDependency.empty() );
 
-    SW_REQUIRE_TRUE( FileUtil::removeFolder( root.join( "game/b" ) ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::removeFolder( AssetPaths::joinContentPath( root, "game/b" ) ).has_value() );
     index.applyChanges( root, { "game/b" } );
     SW_EXPECT_FALSE( index.containsFile( "game/b/one.png" ) );
     SW_EXPECT_FALSE( index.containsFile( "game/b/two.png" ) );
@@ -193,6 +214,15 @@ SW_TEST_CASE( EditorAssetIndexTest, ScratchCopiesAreReferenceDomains )
     SW_EXPECT_TRUE( listLink[1]._bInlined );
 }
 
+/** @brief [EditorAssetIndexTest] 32 자보다 긴 `guid:` 글은 참조가 아니다 — 앞 32 자만 참조로 세지 않는다 */
+SW_TEST_CASE( EditorAssetIndexTest, OverlongGUIDTextIsNotAReference )
+{
+    vector<EditorAssetLink> listLink;
+    EditorAssetIndex::extractLinks( "<A _a=\"guid:0000000000000000000000000000f00e0\" _b=\"guid:0000000000000000000000000000f00e\"/>", listLink );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, listLink.size() );
+    SW_EXPECT_EQUAL( string( "guid:0000000000000000000000000000f00e" ), listLink[0]._target );
+}
+
 /**
  * @brief [EditorAssetIndexTest] 주석 안에 적은 `_base` 는 상속 참조가 아니고, 주석이 닫힌 뒤 · 다시 열린 주석 뒤의 칸은 제 자리대로 가른다(글을 한 번 훑으며 주석 상태를 든다)
  */
@@ -207,6 +237,29 @@ SW_TEST_CASE( EditorAssetIndexTest, CommentedBaseIsNotInlined )
     SW_EXPECT_FALSE( listLink[2]._bInlined );
     SW_EXPECT_TRUE( listLink[3]._bInlined );
     SW_EXPECT_FALSE( listLink[4]._bInlined ); // 닫히지 않은 주석은 끝까지 주석이다
+}
+
+/**
+ * @brief [EditorAssetIndexTest] 참조는 적힌 원소의 `name` 을 칸 이름으로 싣는다 — 앞뒤 차례 · 따옴표 종류 · 값 안의 `>` 를 가리지 않고, `name` 이 없는 원소 · 태그 밖의 글 · 주석 · JSON 은 비었다
+ */
+SW_TEST_CASE( EditorAssetIndexTest, LinksCarryTheSlotTheyAreWrittenIn )
+{
+    vector<EditorAssetLink> listLink;
+    EditorAssetIndex::extractLinks( "<item name=\"_a\" assetPath=\"game/a.dds\"/>\n<item assetPath = 'game/b.dds'\n note=\"x > y\" name='_b'/>\n<Sprite _texture=\"game/c.dds\"/>\n"
+                                    "<item name=\"_d\">game/d.dds</item>\n<!-- <item name=\"_e\" assetPath=\"game/e.dds\"/> -->\n<item name=\"_f\" assetPath=\"guid:0123456789abcdef0000000000000002\"/>",
+                                    listLink );
+    SW_REQUIRE_EQUAL( size_t{ 6 }, listLink.size() );
+    SW_EXPECT_EQUAL( string( "_a" ), listLink[0]._slotName );
+    SW_EXPECT_EQUAL( string( "_b" ), listLink[1]._slotName );
+    SW_EXPECT_TRUE( listLink[2]._slotName.empty() );
+    SW_EXPECT_TRUE( listLink[3]._slotName.empty() );
+    SW_EXPECT_TRUE( listLink[4]._slotName.empty() );
+    SW_EXPECT_EQUAL( string( "_f" ), listLink[5]._slotName );
+
+    listLink.clear();
+    EditorAssetIndex::extractLinks( "{ \"name\": \"x\", \"note\": \"a < b\", \"path\": \"game/a.dds\" }", listLink );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, listLink.size() );
+    SW_EXPECT_TRUE( listLink[0]._slotName.empty() );
 }
 
 /**
@@ -276,7 +329,7 @@ SW_TEST_CASE( EditorAssetIndexTest, ScanCacheReopensOnlyChangedFiles )
     const auto         write     = [&root]( string_view assetID, string_view text, int64 ticks )
     {
         Internal::write( root, assetID, text );
-        SW_REQUIRE_TRUE( FileUtil::setFileWriteTime( root.join( assetID ), ticks ).has_value() );
+        SW_REQUIRE_TRUE( FileUtil::setFileWriteTime( AssetPaths::joinContentPath( root, assetID ), ticks ).has_value() );
     };
     const auto scan = [&root, &cachePath]()
     {
@@ -289,8 +342,8 @@ SW_TEST_CASE( EditorAssetIndexTest, ScanCacheReopensOnlyChangedFiles )
         index.assign( std::move( data ) );
         return index;
     };
-    const string_view sceneText = "<Scene>\n  <Sprite _texture=\"game/a/now.png\"/>\n</Scene>\n";
-    const string_view otherText = "<Scene>\n  <Sprite _texture=\"game/a/new.png\"/>\n</Scene>\n";
+    const string_view sceneText = "<Scene>\n  <Sprite name=\"_s\" _texture=\"game/a/now.png\"/>\n</Scene>\n";
+    const string_view otherText = "<Scene>\n  <Sprite name=\"_s\" _texture=\"game/a/new.png\"/>\n</Scene>\n";
     write( sceneID, sceneText, stable );
     write( spriteID, "png", stable );
     write( AssetMeta::makePath( spriteID ), AssetMeta::makeText( spriteID, first ), stable );
@@ -300,6 +353,10 @@ SW_TEST_CASE( EditorAssetIndexTest, ScanCacheReopensOnlyChangedFiles )
     const EditorAssetIndex cached = scan();
     SW_EXPECT_EQUAL( size_t{ 1 }, Internal::findReferrerIDs( cached, spriteID ).size() );
     SW_EXPECT_TRUE( cached.findGUID( spriteID ) == optional<AssetGUID>{ first } );
+    vector<EditorAssetReference> listCached;
+    cached.findDependencies( sceneID, listCached );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, listCached.size() );
+    SW_EXPECT_EQUAL( string( "_s" ), listCached[0]._slotName ); // 칸 이름도 캐시를 지난다
 
     write( sceneID, otherText, stable + FileUtil::kFileTimeTicksPerSecond );
     write( AssetMeta::makePath( spriteID ), AssetMeta::makeText( spriteID, second ), stable + FileUtil::kFileTimeTicksPerSecond );
@@ -317,7 +374,7 @@ namespace
         static void countFileOpened( void* pUser, const DiskPath& /*filePath*/, size_t /*byteCount*/ ) { static_cast<FileOpenCounter*>( pUser )->_openCount.fetch_add( 1, std::memory_order_relaxed ); }
 
         atomic<uint32>         _openCount{ 0 };
-        const FileReadObserver _observer{ this, &ignoreDeviceRead, &countFileOpened };
+        const FileReadListener _observer{ this, &ignoreDeviceRead, &countFileOpened };
     };
 
     /** @brief 색인이 아는 파일의 표기 목록과 디스크를 새로 훑은 목록이 같으면 true 입니다. */
@@ -354,7 +411,7 @@ SW_TEST_CASE( EditorAssetIndexTest, FolderMoveByFileEventsMatchesDisk )
     }
     Internal::write( root, "game/level.scene.xml", "<Scene>\n  <Sprite _texture=\"game/after/item0.png\"/>\n</Scene>\n" );
     EditorAssetIndex index = Internal::scan( root );
-    SW_REQUIRE_TRUE( FileUtil::renamePath( root.join( "game/before" ), root.join( "game/after" ) ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::renamePath( AssetPaths::joinContentPath( root, "game/before" ), AssetPaths::joinContentPath( root, "game/after" ) ).has_value() );
 
     vector<EditorAssetIndexChangeRequest> listRequest;
     index.makeChangeRequests( listChangedID, listRequest );
@@ -415,6 +472,99 @@ SW_TEST_CASE( EditorAssetIndexTest, BatchIsReadOffTheEditorThread )
         SW_EXPECT_TRUE( readOpenCount >= kCount );
     }
     SW_EXPECT_EQUAL( kCount, index.countReferrerFiles( "game/burst/target.png" ) );
+}
+
+// ------------------------------------------------------------------------------
+// 비용 — 합성 트리 크기별 전체 스캔과 파일 하나 바뀜(UI 스레드)의 ns. 전체 스캔은 캐시 없는 첫 스캔이다(다음부터는 훑기 캐시 `AssetScanCache`).
+// 재는 법: `App --test --test-filter=EditorAssetIndexTest.ScanCostBySize` 를 Release 로 5 번 돌려 로그 `EditorAssetIndexTest.ScanCost` 의 크기별 중앙값을 본다.
+// ------------------------------------------------------------------------------
+namespace
+{
+    struct EditorAssetIndexCostTestInternal
+    {
+        /** @brief 폴더 하나에 담는 파일 수입니다(실제 콘텐츠 폴더와 비슷하게 넓게 나눈다). */
+        static constexpr uint32 kFilePerFolder = 100;
+        /** @brief 파일 하나가 적는 참조 수입니다(설계의 평균 4). */
+        static constexpr uint32 kReferencePerFile = 4;
+
+        static string makeAssetID( uint32 fileIndex )
+        {
+            StringBuilder<constant::buffer::kMax256> builder;
+            builder.appendFormat( "game/bench/d%#/f%#.prefab.xml", fileIndex / kFilePerFolder, fileIndex );
+            return string( builder.view() );
+        }
+
+        /** @brief 파일 @p fileIndex 의 글입니다 — 앞 파일 넷을 경로로 적는다(맨 앞 파일들은 뒤를 감아 적는다). */
+        static string makeText( uint32 fileIndex, uint32 fileCount )
+        {
+            StringBuilder<constant::buffer::kMax1024> text;
+            text.append( "<Prefab formatVersion=\"0\">\n" );
+            for ( uint32 referenceIndex = 1; referenceIndex <= kReferencePerFile; ++referenceIndex )
+            {
+                const uint32 target = ( fileIndex + fileCount - referenceIndex ) % fileCount;
+                text.appendFormat( "  <Child _prefab=\"%#\"/>\n", makeAssetID( target ) );
+            }
+            text.append( "</Prefab>\n" );
+            return string( text.view() );
+        }
+
+        /** @brief @p root 아래 @p fileCount 개의 합성 트리를 씁니다. */
+        static bool writeTree( const AbsolutePath& root, uint32 fileCount )
+        {
+            for ( uint32 fileIndex = 0; fileIndex < fileCount; ++fileIndex )
+            {
+                const AbsolutePath absPath = root.join( makeAssetID( fileIndex ) );
+                if ( FileUtil::writeFile( absPath, makeText( fileIndex, fileCount ) ).has_value() == false )
+                    return false;
+            }
+            return true;
+        }
+    };
+} // namespace
+
+/**
+ * @brief [EditorAssetIndexTest] 합성 트리(1 만 · 10 만 파일, 참조 평균 4)의 전체 스캔과 파일 하나 바뀜의 ns 를 로그로 남깁니다. 시간 문턱은 두지 않는다.
+ * @details 전체 스캔은 작업 관리자 없이(호출 스레드 하나) 잰다 — 에디터는 워커로 나누므로 기동 시간의 상한이다. 파일 하나 바뀜은 UI 스레드가 하는 일 그대로다.
+ */
+SW_TEST_CASE( EditorAssetIndexTest, ScanCostBySize, ._tags = "bench", ._disabledReason = "bench - Release 에서 --test-run-disabled 로 돌린다" )
+{
+    using Internal                              = EditorAssetIndexCostTestInternal;
+    static constexpr uint32 kArrFileCount[]     = { 10000, 100000 };
+    static constexpr uint32 kRefreshRepeatCount = 16;
+
+    for ( const uint32 fileCount : kArrFileCount )
+    {
+        StringBuilder<constant::buffer::kMax64> folderName;
+        folderName.appendFormat( "tree%#", fileCount );
+        const AbsolutePath root = sw::test::makeScratchPath( folderName.view() );
+        SW_REQUIRE_TRUE( Internal::writeTree( root, fileCount ) );
+
+        EditorAssetIndexData       data{};
+        const MonotonicNanoseconds scanStart = MonotonicClock::now();
+        EditorAssetIndex::scan( root, {}, data, nullptr );
+        const int64 scanNanoseconds = ( MonotonicClock::now() - scanStart ).toNanoseconds();
+        SW_EXPECT_EQUAL( fileCount, data._scannedFileCount );
+        SW_EXPECT_EQUAL( static_cast<size_t>( fileCount ), data._mapReferrer.size() ); // 파일마다 넷이 가리킨다
+
+        EditorAssetIndex index;
+        index.assign( std::move( data ) );
+        const string changedID = Internal::makeAssetID( fileCount / 2 );
+        // 바뀐 파일을 실제로 다시 읽게 한다 — 크기 · 시각이 같으면 열지 않으므로 줄 끝 공백 수를 바꿔 크기를 바꾼다.
+        int64 refreshNanoseconds = 0;
+        for ( uint32 repeat = 0; repeat < kRefreshRepeatCount; ++repeat )
+        {
+            string changedText = Internal::makeText( fileCount / 2, fileCount );
+            changedText.append( repeat + 1, ' ' );
+            SW_REQUIRE_TRUE( FileUtil::writeFile( root.join( changedID ), changedText ).has_value() );
+            const MonotonicNanoseconds refreshStart = MonotonicClock::now();
+            index.applyChanges( root, { changedID } );
+            refreshNanoseconds += ( MonotonicClock::now() - refreshStart ).toNanoseconds();
+        }
+        refreshNanoseconds /= kRefreshRepeatCount;
+        SW_EXPECT_EQUAL( Internal::kReferencePerFile, index.countReferrerFiles( Internal::makeAssetID( fileCount / 2 - 1 ) ) );
+
+        SW_LOG_INFO_ID( "EditorAssetIndexTest.ScanCost", "Asset index: %# files -> full scan %# ns, one changed file %# ns (UI thread)", fileCount, scanNanoseconds, refreshNanoseconds );
+    }
 }
 
 SW_TEST_FILE_END()

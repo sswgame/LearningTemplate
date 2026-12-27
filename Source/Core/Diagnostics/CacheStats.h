@@ -9,8 +9,8 @@
  *          선언해야 지을 수 있어 "계측을 잊은 캐시" 가 생기지 않는다(`AssetCacheBase.h`).
  *
  *          비용. 카운터는 `relaxed` 원자 증가 하나이고 락 · 할당이 없습니다. Shipping 에서도 센다(보고만 Info 로그라 사라진다). 센 값은 모든 스레드가
- *          한 줄에 더하므로 경합이 큰 캐시는 칸 나눔(`ShardedCounter`)이 필요하지만, 지금 캐시는 게임 스레드가 대부분이고 워커는 로드 때만 더해 필요 없다.
- *          측정으로 경합이 보이면 이 클래스의 카운터만 `ShardedCounter` 로 바꾼다(호출부는 그대로).
+ *          한 줄에 더하므로 경합이 큰 캐시는 스레드마다 슬롯을 나눠야 하지만, 지금 캐시는 게임 스레드가 대부분이고 워커는 로드 때만 더해 필요 없다.
+ *          측정으로 경합이 보이면 이 클래스의 카운터만 `ShardArray`(`MemoryProfiler.h`) 꼴로 바꾼다(호출부는 그대로).
  *
  *          저장소는 힙이 아니라 고정 배열입니다. 캐시 구현은 센 칸의 핸들을 함수 정적 변수에 쥐는데, 엔진 수명 객체나 힙 레지스트리에 칸을
  *          두면 엔진을 다시 세울 때 그 핸들이 죽은 칸을 가리키고, 종료 누수 보고에도 오릅니다. 칸 수는 `kMaxCacheCount` 로 막고 넘치면 오류로 멈춘다(조용히 안 센다).
@@ -18,7 +18,7 @@
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
-#include "Core/Concurrency/atomic.h"
+#include "Core/Base/atomic.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Memory/Memory.h"
@@ -102,10 +102,7 @@ namespace sw
         uint64         _windowClearBase; ///< 같은 때의 비우기 수
         utf8           _arrName[kMaxNameLength + 1];
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class CacheStatsHandle
      * @brief 카운터 칸을 가리키는 값입니다. 올리지 못한 칸(이름 중복 · 칸 부족)의 핸들은 비어 있고, 기록은 아무 일도 하지 않습니다.
@@ -156,10 +153,7 @@ namespace sw
     private:
         CacheStatsCounters* _pCounters;
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 캐시 하나의 센 값을 한 시점에 읽은 것입니다(`CacheStats::collect`). 적중 · 실패 · 비우기는 측정 창 시작(`markWindowStart`) 뒤의 값입니다. */
     struct CacheStatsSnapshot
     {
@@ -170,10 +164,7 @@ namespace sw
         int64  _itemCount{ 0 };           ///< `_bItemCountKnown` 일 때만 뜻이 있다.
         bool   _bItemCountKnown{ false }; ///< 캐시가 항목 수를 이 레지스트리에 알렸는가(`addItemCount`). 아니면 보고하는 쪽이 캐시 자신에게 묻는다.
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class CacheStats
      * @brief 캐시 이름 → 카운터 칸 레지스트리입니다. 프로세스에 하나이고 모든 함수는 어느 스레드에서 불러도 됩니다.

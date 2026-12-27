@@ -226,7 +226,7 @@ SW_TEST_CASE( DialogueGraphTest, FollowsChoiceAndDefaultPins )
 }
 
 /**
- * @brief [DialogueGraphTest] XML 왕복과 파일 읽기(loadFromDiskFile)가 같은 결과를 내는지 검증
+ * @brief [DialogueGraphTest] XML 왕복과 파일 읽기(loadFromFile)가 같은 결과를 내는지 검증
  * @details 두 경로는 같은 읽기(`readText`)로 모인다. 두 경로의 결과가 같음을 못박아 둔다.
  */
 SW_TEST_CASE( DialogueGraphTest, XMLRoundTripAndLoadFromFileAgree )
@@ -245,7 +245,7 @@ SW_TEST_CASE( DialogueGraphTest, XMLRoundTripAndLoadFromFileAgree )
     SW_EXPECT_TRUE( source.saveToFile( filePath ) );
 
     DialogueGraphAsset loaded;
-    SW_REQUIRE_TRUE( loaded.loadFromDiskFile( filePath ) );
+    SW_REQUIRE_TRUE( loaded.loadFromFile( filePath ) );
     SW_EXPECT_EQUAL( static_cast<uint32>( parsed._listNode.size() ), static_cast<uint32>( loaded._listNode.size() ) );
     SW_EXPECT_EQUAL( static_cast<uint32>( parsed._listLink.size() ), static_cast<uint32>( loaded._listLink.size() ) );
     SW_EXPECT_EQUAL( parsed._listNode[1]._text, loaded._listNode[1]._text );

@@ -7,6 +7,7 @@
 #include "Core/Base/TypeAliases.h"
 
 #include "Engine/World/Object/Component/Component.h"
+#include "Engine/World/Object/Component/SceneComponent.h"
 
 #include "Game/Framework/Runtime/Base/GameMode/GameComponent.h"
 
@@ -44,5 +45,8 @@ namespace sw
 
         PROPERTY( Transient )
         float32 _angle;
+
+        PROPERTY( Transient )
+        SceneTransformSlotRef _transform; ///< 자기 메시
     };
 } // namespace sw

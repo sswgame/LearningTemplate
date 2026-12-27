@@ -20,7 +20,7 @@ namespace sw
     class HotReloadTestComponent : public Component
     {
     private:
-        /** @brief 모듈 판입니다 — `Scripts/verify/platform/hot_reload_debug_check.py` 가 이 줄의 숫자만 바꿔 다시 짓고 끝나면 되돌린다. */
+        /** @brief 모듈 판입니다 — `Scripts/verify/hot_reload_debug_check.py` 가 이 줄의 숫자만 바꿔 다시 짓고 끝나면 되돌린다. */
         static constexpr int32 kTestVersion = 100;
 
     public:
@@ -43,14 +43,14 @@ namespace sw
         // HOTRELOAD-LAYOUT
     };
 
-#if defined( SW_HOTRELOAD_PROBE_FOREIGN_REGISTRAR )
-    // probe-foreign 판(play_reload 음성 구간): 남의 모듈 이름을 단 전역 변수 등록자라 리로드 준비(`ModuleLibrary::open` 의 `verifyModuleRegistrars`)가
-    // 새 이미지를 거절하고 연쇄가 적용 전에 진다. 정의 매크로는 `SW_REGISTRAR_MODULE` 을 달므로 이 한 줄 동안만 그 이름을 바꾼다.
-    #pragma push_macro( "SW_REGISTRAR_MODULE" )
-    #undef SW_REGISTRAR_MODULE
-    #define SW_REGISTRAR_MODULE "HotReloadProbeForeign"
-    SW_TEST_GLOBAL_VARIABLE( int32, gv_hotReloadProbeForeign, 0, "probe-foreign variant: registrar stamped with another module's name" );
-    #pragma pop_macro( "SW_REGISTRAR_MODULE" )
+#if defined( SW_HOTRELOAD_PROBE_FOREIGN_AUTO_REGISTER )
+    // probe-foreign 판(play_reload 음성 구간): 남의 모듈 이름을 단 전역 변수 등록자라 리로드 준비(`ModuleLibrary::open` 의 `ModuleRegistrationUtil::verifyModuleAutoRegisterNames`)가
+    // 새 이미지를 거절하고 연쇄가 적용 전에 진다. 정의 매크로는 `SW_GAME_AUTO_REGISTER_MODULE` 을 달므로 이 한 줄 동안만 그 이름을 바꾼다.
+    #pragma push_macro( "SW_GAME_AUTO_REGISTER_MODULE" )
+    #undef SW_GAME_AUTO_REGISTER_MODULE
+    #define SW_GAME_AUTO_REGISTER_MODULE "HotReloadProbeForeign"
+    SW_TEST_GLOBAL_VARIABLE( int32, gv_hotReloadProbeForeign, 0, "probe-foreign variant: registration stamped with another module's name" );
+    #pragma pop_macro( "SW_GAME_AUTO_REGISTER_MODULE" )
 #endif
 
     HotReloadTestComponent::HotReloadTestComponent( GameObject& owner )

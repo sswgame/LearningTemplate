@@ -5,6 +5,7 @@
 #include "Core/Log/Logger.h"
 #include "Core/Math/Math.h"
 
+#include "Engine/Data/Asset/Cache/SharedAssetRef.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/Tick/ComponentFrameSystem.h"
 #include "Engine/World/Object/GameObject/Tick/TickContext.h"
@@ -19,10 +20,7 @@ namespace sw
         /** @brief 매니저의 프레임 시스템 키입니다. */
         static constexpr const utf8* kFrameSystemKey = "BombSiteSystem";
     };
-} // namespace sw
 
-namespace sw
-{
     BombSiteComponent::BombSiteComponent( GameObject& owner )
         : Component{ owner }
     {
@@ -61,7 +59,7 @@ namespace sw
             return;
         if ( _series.getPhase() == RoundSeriesPhase::Intermission )
         {
-            if ( _series.advanceTick() != RoundSeriesTick::RoundStarted )
+            if ( _series.step() != RoundSeriesStepResult::RoundStarted )
                 return;
             _elapsed      = 0.0f;
             _fuseProgress = 0.0f;
@@ -69,7 +67,7 @@ namespace sw
             return;
         }
 
-        BombRoundTimes times;
+        BombRoundRules times;
         times._round = _roundTime.toSecondsFloat32();
         times._fuse  = _fuseTime.toSecondsFloat32();
 
@@ -150,7 +148,7 @@ namespace sw
         else if ( _series.initialize( rules ) )
             (void)_series.start( 2 ); // 팀은 둘이라 실패하지 않는다
 
-        _completedSubscription = InteractableComponent::listenCompleted<&BombSiteComponent::onInteractionCompleted>( *this );
+        _completedSubscription = InteractableComponent::registerCompleted<&BombSiteComponent::onInteractionCompleted>( *this );
         if ( _completedSubscription.isActive() == false )
             SW_LOG_ERROR_ID( "BombSite.NeedsInteractable", "Bomb site '%#' has no InteractableComponent - nothing can be planted", getOwnerName().c_str() );
         if ( _attackerTags.getTagCount() == 0 || _defenderTags.getTagCount() == 0 )

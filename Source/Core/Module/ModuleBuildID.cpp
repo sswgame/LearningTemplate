@@ -102,10 +102,7 @@ namespace sw
 #endif
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     ModuleBuildID ModuleBuildID::find( [[maybe_unused]] const void* pAddressInside )
     {
         using Internal = ModuleBuildIDInternal;
@@ -159,20 +156,25 @@ namespace sw
 
     optional<uint64> ModuleBuildID::foldBuildID( const vector<const void*>& listImageAddress )
     {
-        vector<string> listKey;
-        listKey.reserve( listImageAddress.size() + 2 );
-        listKey.push_back( find( nullptr )._id );
-        listKey.push_back( find( reinterpret_cast<const void*>( &ModuleBuildID::find ) )._id );
+        vector<string> listImageKey;
+        listImageKey.reserve( listImageAddress.size() + 2 ); // 호스트 · 엔진 이미지는 `foldImageKeys` 가 더한다
         for ( const void* const pAddress : listImageAddress )
         {
-            listKey.push_back( find( pAddress )._id );
+            listImageKey.push_back( find( pAddress )._id );
         }
+        return foldImageKeys( std::move( listImageKey ) );
+    }
+
+    optional<uint64> ModuleBuildID::foldImageKeys( vector<string> listImageKey )
+    {
+        listImageKey.push_back( find( nullptr )._id );
+        listImageKey.push_back( find( reinterpret_cast<const void*>( &ModuleBuildID::find ) )._id );
         // 모듈 표는 해시 맵이라 차례가 실행마다 다를 수 있다. 열쇠로 정렬하고 겹친 것을 지운다(빈 열쇠가 있으면 맨 앞에 온다).
-        VectorUtil::sortUnique( listKey );
-        if ( listKey.front().empty() )
+        VectorUtil::sortUnique( listImageKey );
+        if ( listImageKey.front().empty() )
             return nullopt;
         Hasher hasher;
-        hasher.addEach( listKey, TextCase::Exact );
+        hasher.addEach( listImageKey, TextCase::Exact );
         return hasher.finish();
     }
 } // namespace sw

@@ -17,7 +17,7 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 
-#include "Foundation/Reflection/ReflectionEnumMacros.h"
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {
@@ -32,15 +32,37 @@ namespace sw
         Document, ///< `<Document root>`: 문서 하나가 항목 하나인 게임 · 키트 형식
     };
 
+    /** @brief 규칙 표의 줄(`<Catalog root>` · `<Document root>`)의 속성 스키마입니다. */
+    REFLECT()
+    struct DataInheritanceRuleRowDef
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Required )
+        string _root; ///< 규칙을 받는 문서의 루트 이름
+    };
+
+    /** @brief 규칙 표의 항목 종류 · 칸(`<Entry name key>` · `<Field name key>`)의 속성 스키마입니다. */
+    REFLECT()
+    struct DataInheritanceRuleFieldDef
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Required )
+        string _name; ///< 원소 이름
+        PROPERTY()
+        string _key; ///< 목록 원소의 열쇠 속성. `<Entry>` 는 꼭 적는다
+    };
+
     /**
      * @struct DataCatalogInheritance
      * @brief 카탈로그 문서의 펼치기입니다.
      */
     struct SW_API DataCatalogInheritance
     {
-        static constexpr const utf8* kTableAssetID  = "engine/settings/datacataloginheritance.xml"; ///< 규칙 표(에셋 id). 코드 뿌리로 엔진 팩에 담긴다
-        static constexpr utf8        kFileSeparator = '#';                                          ///< `_base` 에서 파일과 항목 id 를 가른다
-        static constexpr const utf8* kOpClear       = "Clear";                                      ///< 열쇠 없는 되풀이 원소: `<Requires _op="Clear" />` 는 물려받은 목록을 비운다
+        static constexpr const utf8* kTableAssetID  = "engine/settings/data_catalog_inheritance.xml"; ///< 규칙 표(에셋 id). 코드 뿌리로 엔진 팩에 담긴다
+        static constexpr utf8        kFileSeparator = '#';                                            ///< `_base` 에서 파일과 항목 id 를 가른다
+        static constexpr const utf8* kOpClear       = "Clear";                                        ///< 열쇠 없는 되풀이 원소: `<Requires _op="Clear" />` 는 물려받은 목록을 비운다
 
         /**
          * @brief 규칙 표 글에서 루트 @p rootName 의 @p kind 줄을 찾아 규칙으로 읽습니다.

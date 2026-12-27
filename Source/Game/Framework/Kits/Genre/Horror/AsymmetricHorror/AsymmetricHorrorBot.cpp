@@ -21,7 +21,7 @@ namespace sw
 
             static float3 directionTo( const float3& from, const float3& to )
             {
-                return ( to - from ).getHorizontal().normalizeOr( float3::Zero, MathUtil::kEpsilon );
+                return ( to - from ).getHorizontal().normalizedOr( float3::Zero, MathUtil::kEpsilon );
             }
 
             /** @brief @p listPosition 에서 @p from 에 가장 가까운 자리의 번호입니다. 비었으면 없음입니다. */
@@ -48,7 +48,7 @@ namespace sw
             }
 
             /** @brief 달아날 방향입니다. 경계에 막히면 무대 가운데 쪽으로 도는 옆 방향을 고릅니다. */
-            static float3 computeFleeDirection( const AsymmetricHorrorStage& stage, const float3& position, const float3& killer )
+            static float3 computeFleeDirection( const AsymmetricHorrorMapLayout& stage, const float3& position, const float3& killer )
             {
                 const float3 away    = directionTo( killer, position );
                 const float3 limited = stage.limitMove( position, away );
@@ -59,17 +59,14 @@ namespace sw
                 return bTowardCenter ? side : side * -1.0f;
             }
 
-            static void moveKillerTo( AsymmetricHorrorMatch& inoutMatch, const AsymmetricHorrorStage& stage, const float3& target, float32 deltaTime )
+            static void moveKillerTo( AsymmetricHorrorMatch& inoutMatch, const AsymmetricHorrorMapLayout& stage, const float3& target, float32 deltaTime )
             {
                 const float3 position = inoutMatch.getKiller()._position;
                 inoutMatch.moveKiller( stage.limitMove( position, directionTo( position, target ) ), deltaTime );
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     AsymmetricHorrorBot::AsymmetricHorrorBot()
         : _settings{}
         , _perception{}
@@ -93,7 +90,7 @@ namespace sw
         io.value( _perception );
     }
 
-    AsymmetricHorrorCommand AsymmetricHorrorBot::decideSurvivor( const AsymmetricHorrorMatch& match, const AsymmetricHorrorStage& stage, int32 survivor ) const
+    AsymmetricHorrorCommand AsymmetricHorrorBot::decideSurvivor( const AsymmetricHorrorMatch& match, const AsymmetricHorrorMapLayout& stage, int32 survivor ) const
     {
         using Internal = AsymmetricHorrorBotInternal;
         AsymmetricHorrorCommand               command;
@@ -118,7 +115,7 @@ namespace sw
         }
         const InteractionProgress* const pProgress  = match.findActivityProgress( survivor );
         const bool                       bSkillTime = pProgress != nullptr && pProgress->hasPendingSkillCheck() && pProgress->getSkillCheckParticipant() == static_cast<uint32>( survivor ) &&
-                                pProgress->getTime() >= pProgress->getSkillCheckTargetTime();
+                                                      pProgress->getTime() >= pProgress->getSkillCheckTargetTime();
         if ( bSkillTime )
         {
             command._bUseTriggered = SW_TRUE;
@@ -171,7 +168,7 @@ namespace sw
         return command;
     }
 
-    void AsymmetricHorrorBot::stepKiller( AsymmetricHorrorMatch& inoutMatch, const AsymmetricHorrorStage& stage, float32 deltaTime )
+    void AsymmetricHorrorBot::stepKiller( AsymmetricHorrorMatch& inoutMatch, const AsymmetricHorrorMapLayout& stage, float32 deltaTime )
     {
         const AsymmetricHorrorKiller& killer = inoutMatch.getKiller();
         inoutMatch.collectKillerStimuli( _listStimulus );
@@ -184,7 +181,7 @@ namespace sw
         patrol( inoutMatch, stage, deltaTime );
     }
 
-    bool AsymmetricHorrorBot::handleDowned( AsymmetricHorrorMatch& inoutMatch, const AsymmetricHorrorStage& stage, float32 deltaTime ) const
+    bool AsymmetricHorrorBot::handleDowned( AsymmetricHorrorMatch& inoutMatch, const AsymmetricHorrorMapLayout& stage, float32 deltaTime ) const
     {
         using Internal                       = AsymmetricHorrorBotInternal;
         const AsymmetricHorrorKiller& killer = inoutMatch.getKiller();
@@ -212,7 +209,7 @@ namespace sw
         return true;
     }
 
-    bool AsymmetricHorrorBot::chase( AsymmetricHorrorMatch& inoutMatch, const AsymmetricHorrorStage& stage, float32 deltaTime ) const
+    bool AsymmetricHorrorBot::chase( AsymmetricHorrorMatch& inoutMatch, const AsymmetricHorrorMapLayout& stage, float32 deltaTime ) const
     {
         using Internal                         = AsymmetricHorrorBotInternal;
         const AsymmetricHorrorKiller& killer   = inoutMatch.getKiller();
@@ -252,7 +249,7 @@ namespace sw
         return true;
     }
 
-    void AsymmetricHorrorBot::patrol( AsymmetricHorrorMatch& inoutMatch, const AsymmetricHorrorStage& stage, float32 deltaTime ) const
+    void AsymmetricHorrorBot::patrol( AsymmetricHorrorMatch& inoutMatch, const AsymmetricHorrorMapLayout& stage, float32 deltaTime ) const
     {
         for ( size_t pallet = 0; pallet < stage._listPallet.size(); ++pallet )
         {
@@ -272,18 +269,15 @@ namespace sw
         if ( float3::getHorizontalDistance( inoutMatch.getKiller()._position, target._position ) > inoutMatch.getInteractRange() )
             AsymmetricHorrorBotInternal::moveKillerTo( inoutMatch, stage, target._position, deltaTime );
     }
-} // namespace sw
 
-namespace sw
-{
-    bool AsymmetricHorrorStage::populate( AsymmetricHorrorMatch& inoutMatch ) const
+    bool AsymmetricHorrorMapLayout::populate( AsymmetricHorrorMatch& inoutMatch ) const
     {
         // 갈고리가 없으면 사물함에서 든 생존자를 걸 곳이 없어 살인마가 든 채 멈춘다 — 다른 필수 배치와 함께 거절한다.
         const bool bMissingPlace = _listSurvivorStart.empty() || _listGenerator.empty() || _listGate.empty() || _listHook.empty();
         const bool bEmptyExtent  = _halfExtent._x <= 0.0f || _halfExtent._y <= 0.0f;
         if ( bMissingPlace || bEmptyExtent )
         {
-            SW_LOG_ERROR_ID( "AsymmetricHorrorStage.Incomplete", "AsymmetricHorrorStage: the stage needs survivors (%#), generators (%#), gates (%#), hooks (%#) and a positive half extent (%#, %#)",
+            SW_LOG_ERROR_ID( "AsymmetricHorrorMapLayout.Incomplete", "AsymmetricHorrorMapLayout: the stage needs survivors (%#), generators (%#), gates (%#), hooks (%#) and a positive half extent (%#, %#)",
                              _listSurvivorStart.size(), _listGenerator.size(), _listGate.size(), _listHook.size(), _halfExtent._x, _halfExtent._y );
             return false;
         }
@@ -302,7 +296,7 @@ namespace sw
         }
         if ( bAccepted == false )
         {
-            SW_LOG_ERROR_ID( "AsymmetricHorrorStage.Refused", "AsymmetricHorrorStage: the match refused a survivor, generator or gate - check the health, repair, heal and gate rules of the catalog" );
+            SW_LOG_ERROR_ID( "AsymmetricHorrorMapLayout.Refused", "AsymmetricHorrorMapLayout: the match refused a survivor, generator or gate - check the health, repair, heal and gate rules of the catalog" );
             return false;
         }
         for ( const float3& position : _listHook )
@@ -326,7 +320,7 @@ namespace sw
         return true;
     }
 
-    float3 AsymmetricHorrorStage::limitMove( const float3& position, const float3& direction ) const
+    float3 AsymmetricHorrorMapLayout::limitMove( const float3& position, const float3& direction ) const
     {
         float3     limited  = direction.getHorizontal();
         const bool bLeavesX = ( position._x >= _halfExtent._x && limited._x > 0.0f ) || ( position._x <= -_halfExtent._x && limited._x < 0.0f );

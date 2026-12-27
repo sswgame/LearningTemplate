@@ -3,7 +3,7 @@
 #include "Engine/Text/Localization/LocalizedText.h"
 #include "Engine/Text/Localization/TextFormatter.h"
 
-#include "Game/Framework/Kits/Feature/Online/Admin/Editor/AdminToolSubsystem.h"
+#include "Game/Framework/Kits/Feature/Online/Admin/Editor/Model/AdminToolSubsystem.h"
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
@@ -213,7 +213,7 @@ SW_TEST_CASE( AdminToolSubsystemTest, ServerOnlyCommandsReportUnavailable )
 SW_TEST_CASE( AdminToolSubsystemTest, LiveProviderWithoutClientAnswersUnavailable )
 {
     AdminToolSubsystem session;
-    session.useLiveClient( nullptr );
+    session.useServerClient( nullptr );
     SW_EXPECT_TRUE( session.getProvider().isLive() );
     session.requestLookup( AdminToolSubsystemTestUtil::kPlayer );
     SW_EXPECT_TRUE( session.getLastResult().hasError( OnlineError::kUnavailable ) );
@@ -242,9 +242,9 @@ SW_TEST_CASE( AdminToolSubsystemTest, FailedConnectionCanBeRetried )
     SW_EXPECT_TRUE( session.getConnection().canOpen() );
     SW_EXPECT_FALSE( session.getProvider().isLive() );
     SW_EXPECT_EQUAL( SW_LOCKEYFORMAT( "EdPlugin", "AdminConnectFailed", TextArgumentList().addText( "reason", error1 ) ), session.getStatusLine() );
-    SW_EXPECT_NULL( session.getConnection().getAdminClient() );
+    SW_EXPECT_NULL( session.getConnection().findAdminClient() );
 
-    session.disconnectLive();
+    session.disconnectServer();
     SW_EXPECT_TRUE( session.getConnection().getState() == AdminToolConnectionState::Disconnected );
     SW_EXPECT_TRUE( session.getConnection().canOpen() );
 }
@@ -364,6 +364,7 @@ SW_TEST_CASE( AdminToolSubsystemTest, MethodNames )
     SW_EXPECT_EQUAL( string( "ResolveReport" ), string( AdminToolSubsystem::getMethodName( AdminMethod::ResolveReport::kID ) ) ); // 이름은 메서드 열거자 그대로다
     SW_EXPECT_EQUAL( string( "PostAnnouncement" ), string( AdminToolSubsystem::getMethodName( AdminMethod::PostAnnouncement::kID ) ) );
     SW_EXPECT_EQUAL( string( "SendMail" ), string( AdminToolSubsystem::getMethodName( AdminMethod::SendMail::kID ) ) );
+    SW_EXPECT_EQUAL( string( "TakeDownContent" ), string( AdminToolSubsystem::getMethodName( AdminMethod::TakeDownContent::kID ) ) );
     SW_EXPECT_EQUAL( string( "Unknown" ), string( AdminToolSubsystem::getMethodName( 0 ) ) );
 }
 

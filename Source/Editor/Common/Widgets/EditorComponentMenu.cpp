@@ -11,8 +11,8 @@
 #include "Editor/Common/GUI/EditorChrome.h"
 #include "Editor/Common/Input/EditorAutomationInput.h"
 #include "Editor/Common/Widgets/EditorWidgets.h"
-#include "Editor/Common/Widgets/Model/EditorComponentTypeItem.h"
 #include "Editor/Common/Widgets/Model/EditorListFilter.h"
+#include "Editor/Common/Widgets/Model/EditorWidgetStateSubsystem.h"
 
 #include "Engine/Text/Localization/LocalizedText.h"
 
@@ -22,7 +22,7 @@ namespace sw::editor
 {
     hashed_string EditorComponentMenu::drawComponentTypeList( fixed_string<constant::buffer::kMax64>& search, const utf8* pMarkPrefix, bool bFocusSearch )
     {
-        const EditorComponentTypeMenu&         menu     = EditorComponentTypeMenu::get();
+        const EditorComponentTypeMenu&         menu     = getInEditorScope<EditorWidgetStateSubsystem>().acquireComponentTypeMenu();
         const vector<EditorComponentTypeItem>& listItem = menu._listItem;
         if ( listItem.empty() )
         {
@@ -46,7 +46,7 @@ namespace sw::editor
             if ( EditorWidgets::drawMenuItem( { item._pDisplayName } ) )
                 picked = item._typeName;
             // 자동화 시나리오가 타입 이름으로 누른다(EditorClick mark="<머리>.<타입>")
-            EditorAutomationMarks::recordFormat( "%#.%#", markPrefix, item._typeName.c_str() );
+            EditorAutomationTags::recordFormat( "%#.%#", markPrefix, item._typeName.c_str() );
             if ( item._tooltip.empty() == false && EditorWidgets::isTooltipHovered() ) // 가리킬 때만 그린다(항목마다 프레임마다 글을 짓지 않는다)
                 EditorWidgets::showTooltip( item._tooltip );
         };
@@ -82,7 +82,7 @@ namespace sw::editor
                 }
                 continue;
             }
-            if ( const EditorMenuScope menu = EditorWidgets::beginMenu( category.c_str() ) )
+            if ( const ScopedEditorMenu menu = EditorWidgets::beginMenu( category.c_str() ) )
             {
                 for ( const size_t index : listIndex )
                 {

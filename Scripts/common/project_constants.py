@@ -6,6 +6,8 @@ Scripts/common/project_constants.py
 
 from __future__ import annotations
 
+from common.host_platform import is_windows_host
+
 # =============================================================================
 # --- 1. Config Directories & Files (설정 디렉터리 및 JSON/XML 파일 경로) -------
 # =============================================================================
@@ -23,59 +25,65 @@ FILE_SEARCH_PATHS_DEFAULTS = "SearchPaths.defaults.json"
 FILE_RUNTIME_ENGINE_CONFIG = "Config/Engine/EngineConfig.json"
 # 렌더 품질 단계 표 — 단계 이름마다 `EngineConfig._render` 의 덮어쓰기(바탕 → 플랫폼 → 단계 순으로 합친다, `RenderQualityOverride`). 정적 구성은 configure 가 굽는다.
 FILE_RUNTIME_RENDER_QUALITY = "Config/Engine/RenderQuality.json"
-# 빌드 구성(Debug · Release)이 함께 쓰는 폴더 둘 — 엔진 `ProcessRoots::_derivedData` · `_localState`. 소스 트리에서는 빌드 폴더(`DIR_BUILD`, 프리셋 `binaryDir`
+# 빌드 구성(Debug · Release)이 함께 쓰는 폴더 둘 — 엔진 `ProcessRoots::_cache` · `_state`. 소스 트리에서는 빌드 폴더(`DIR_BUILD`, 프리셋 `binaryDir`
 # 의 뿌리) 아래라 `.gitignore` 의 빌드 폴더 줄이 함께 가린다. 배포본은 사용자 데이터 폴더 아래 같은 폴더 이름(`*_NAME`)이다.
-# 그래서 빌드를 새로 지을 때는 `build/` 를 통째로 지우지 말고 프리셋 폴더(`build/<프리셋>`)만 지운다 — `build/LocalState` 는 지우면 잃는다.
-# `Saved` 는 실행 산출물(`<Bin>/Saved`, `ProcessRoots::_saved`)만 뜻한다. 프로젝트 루트에는 `Saved` 를 두지 않는다(언리얼 Saved · DerivedDataCache 분리, 유니티 Library · UserSettings 분리).
+# 그래서 빌드를 새로 지을 때는 `build/` 를 통째로 지우지 말고 프리셋 폴더(`build/<프리셋>`)만 지운다 — `build/State` 는 지우면 잃는다.
+# 실행 산출물(`ProcessRoots::_output` — 개발은 `<Bin>`, 배포본은 사용자 데이터 폴더)은 종류별 폴더(Logs · Crashes · Screenshots · BugReports · Automation …)에 둔다. 그 이름은 언리얼 `Saved/` 아래 이름을 따르고
+# 엔진만 쓰는 것은 `Core/Base/Constants.h` 가, 스크립트도 쓰는 것은 여기가 정본이다.
 # 파생물: 지워도 다시 만들어진다(DDC · 쿠킹 기록 · 스캔 캐시 · 파이프라인 캐시 · 개발 인증서 · 린트 · tidy · 셰이더 구문 · 바이트코드 캐시 · 패키지 산출). 정리는 `clean-dev-caches`.
+DIR_AUTOMATION = "Automation"                                    # 자동화 실행 산출물(`<Bin>/Automation`)
 DIR_BUILD = "build"
 DIR_BUILD_ENV = DIR_BUILD + "/Environment"                     # configure 가 만드는 기계별 환경 파일
-DIR_DERIVED_DATA_NAME = "DerivedData"                          # 폴더 이름
-DIR_DERIVED_DATA = DIR_BUILD + "/" + DIR_DERIVED_DATA_NAME     # 소스 트리(프로젝트 루트 기준)
+DIR_CACHE_NAME = "Cache"                                       # 폴더 이름
+DIR_CACHE = DIR_BUILD + "/" + DIR_CACHE_NAME                   # 소스 트리(프로젝트 루트 기준)
 # 프로젝트 상태: 지우면 잃는다(에디터 상태 · 파일 세션 복구 기록 · 받은 원본 저장소 · 검증 이력). 에디터 상태는 도킹 · 레이아웃 · 캔버스 · 테마 · gv 프리셋이고 사람이 쓰는 설정(Config/)과 나눈다.
-DIR_LOCAL_STATE_NAME = "LocalState"
-DIR_LOCAL_STATE = DIR_BUILD + "/" + DIR_LOCAL_STATE_NAME
+DIR_STATE_NAME = "State"
+DIR_STATE = DIR_BUILD + "/" + DIR_STATE_NAME
 # 에디터가 쓰는 상태 폴더(프로젝트 루트 기준). 에디터는 소스 트리에서만 돈다.
 DIR_EDITOR_STATE = "Editor"
-DIR_LOCAL_STATE_EDITOR = DIR_LOCAL_STATE + "/" + DIR_EDITOR_STATE
-# 게임 프리셋 폴더: 게임마다 `<게임>.json` 하나(팩 루트, 시작 씬은 팩의 gamesettings). Dev 는 빌드의 활성 게임(모듈 표의 `game` 줄), Shipping 은 구운 게임의 것을 쓴다.
+DIR_STATE_EDITOR = DIR_STATE + "/" + DIR_EDITOR_STATE
+# 게임 프리셋 폴더: 게임마다 `<게임>.json` 하나(팩 루트, 시작 씬은 팩의 gamesettings). 실행은 구운 게임 이름(`config::kGameName`)의 것을 쓴다.
 DIR_RUNTIME_GAME_PRESET = "Config/Game"
-# 하나뿐인 게임의 이름(Source/Game/Samples · Config/Game · Config/Server 의 파일 이름). CMake 는 `SW_GAME_NAME` 으로 읽고, 두 번째 게임은 configure 가 막는다(GenerateConfigConstants.cmake).
-# 게임을 인자 · 캐시 옵션으로 받는 명령은 없다. 모두 이 값을 쓴다.
+# 빌드가 고른 게임의 이름(Source/Game/Samples · Config/Game · Config/Server 의 파일 이름). CMake 는 `SW_GAME_NAME` 으로 읽고, 두 번째 게임은 configure 가 막는다(GenerateConfigConstants.cmake).
+# 게임을 인자 · 캐시 옵션으로 받는 명령은 없다. 모두 이 값을 쓴다. 게임 목록은 따로 적지 않고 프리셋 폴더에서 읽는다(`common.content_layout.list_game_names`).
 GAME_NAME = "Hub"
-# 스크립트가 부르는 CMakePresets.json 프리셋 이름은 모두 여기 둔다. `ALL_PRESETS` 의 이름마다 구성 · 빌드 프리셋이 둘 다 있는지 단위 테스트가 본다(test_cmake_build).
+# 스크립트가 부르는 CMakePresets.json 프리셋 이름은 모두 여기 둔다. `ALL_PRESETS` 의 이름마다 구성 · 빌드 프리셋이 둘 다 있는지 단위 테스트가 본다(test_script_command).
 DEBUG_PRESET = "Ninja-Debug"
 RELEASE_PRESET = "Ninja-Release"
 SANITIZER_PRESET = "Ninja-Release-ASan"
-RELEASE_SERVER_PRESET = "Ninja-Release-Server"
-# 배포 프리셋. 플레이어 Client 는 대상 종류를 비운 `Ninja-Shipping` 이 정적 구성에서 Client 로 풀린다(shipping_check.py 머리말).
-SHIPPING_CLIENT_PRESET = "Ninja-Shipping"
-SHIPPING_SERVER_PRESET = "Ninja-Shipping-Server"
-SHIPPING_PRESETS: tuple[str, ...] = (SHIPPING_CLIENT_PRESET, SHIPPING_SERVER_PRESET)
+# 배포 Client 와 전용 서버 프리셋은 호스트 OS 마다 다르다. Windows 것은 clang-cl · 유니티 빌드를 물려받아(`base-windows`) CMakePresets.json 이 Windows 호스트로 한정하고,
+# Linux 것은 장비의 것이다(서버 쌍은 x64 · ARM64 공용, ARM64 Linux 는 서버 타깃만 짓는다). 이 호스트의 것은 `HOST_*` 를 읽고 OS 를 다시 가르지 않는다.
+WINDOWS_SHIPPING_CLIENT_PRESET = "Ninja-Shipping"
+LINUX_SHIPPING_CLIENT_PRESET = "Linux-Shipping"
+HOST_SHIPPING_CLIENT_PRESET = WINDOWS_SHIPPING_CLIENT_PRESET if is_windows_host() else LINUX_SHIPPING_CLIENT_PRESET
+WINDOWS_RELEASE_SERVER_PRESET = "Ninja-Release-Server"
+WINDOWS_SHIPPING_SERVER_PRESET = "Ninja-Shipping-Server"
+LINUX_RELEASE_SERVER_PRESET = "Linux-Release-Server"
+LINUX_SHIPPING_SERVER_PRESET = "Linux-Shipping-Server"
+HOST_RELEASE_SERVER_PRESET = WINDOWS_RELEASE_SERVER_PRESET if is_windows_host() else LINUX_RELEASE_SERVER_PRESET
+HOST_SHIPPING_SERVER_PRESET = WINDOWS_SHIPPING_SERVER_PRESET if is_windows_host() else LINUX_SHIPPING_SERVER_PRESET
+#: 이 호스트의 배포 프리셋 둘(Client, 전용 서버).
+SHIPPING_PRESETS: tuple[str, ...] = (HOST_SHIPPING_CLIENT_PRESET, HOST_SHIPPING_SERVER_PRESET)
 WEB_SHIPPING_PRESET = "Web-Shipping"
 WEB_RELEASE_PRESET = "Web-Release"   # 웹 개발 구성(실행기 · 시나리오 팩이 든다)
 ANDROID_SHIPPING_PRESET = "Android-Shipping"
 ANDROID_RELEASE_PRESET = "Android-Release"
-ALL_PRESETS: tuple[str, ...] = (DEBUG_PRESET, RELEASE_PRESET, SANITIZER_PRESET, RELEASE_SERVER_PRESET, *SHIPPING_PRESETS,
-                                WEB_SHIPPING_PRESET, WEB_RELEASE_PRESET, ANDROID_SHIPPING_PRESET, ANDROID_RELEASE_PRESET)
+ALL_PRESETS: tuple[str, ...] = (DEBUG_PRESET, RELEASE_PRESET, SANITIZER_PRESET, WINDOWS_SHIPPING_CLIENT_PRESET, LINUX_SHIPPING_CLIENT_PRESET, WINDOWS_RELEASE_SERVER_PRESET,
+                                WINDOWS_SHIPPING_SERVER_PRESET, LINUX_RELEASE_SERVER_PRESET, LINUX_SHIPPING_SERVER_PRESET, WEB_SHIPPING_PRESET, WEB_RELEASE_PRESET, ANDROID_SHIPPING_PRESET, ANDROID_RELEASE_PRESET)
 # 호스트 설정의 플랫폼 덮어쓰기 폴더 — `<플랫폼>/EngineConfig.json`(플랫폼 이름은 SW_PLATFORM_NAME: Windows · Linux · Android · Web). 없으면 덮어쓰기가 없다.
 # 언리얼의 플랫폼 ini 층(`Config/<Platform>/<Platform>Engine.ini` 가 DefaultEngine.ini 를 덮는다)과 같은 자리. 정적 구성은 configure 가 굽는다.
 DIR_RUNTIME_PLATFORM_CONFIG = "Config/Platform"
 # 전용 서버 운영 설정 폴더 — `<게임>.json`(ServerConfig). Shipping 도 굽지 않고 디스크에서 읽는다.
 DIR_RUNTIME_SERVER_PRESET = "Config/Server"
-# 빌드의 활성 게임 이름을 담는 파일(Dev, `Bin/Modules/<이 이름>`) — `GameSelection` 이 읽는다. 엔진 TU 에 게임 이름을 굽지 않으려고 파일로 둔다.
-FILE_MODULE_TABLE = "ModuleTable.txt"
 # 모듈 빌드 성공 스탬프(Dev, `Bin/Modules/<이 이름>`) — 빌드가 동적 모듈을 모두 링크한 뒤에만 다시 쓴다(`sw_add_module_build_stamp`).
 # 바깥 빌드(터미널 · IDE)의 모듈 변경은 `ModuleHotReloadManager` 가 이 파일이 바뀔 때만 올린다(반쯤 링크된 집합을 올리지 않는다).
 FILE_MODULE_BUILD_MARKER = "ModuleBuild.stamp"
-# 이 빌드의 소스 트리 루트(절대 경로 한 줄)를 담는 파일(`Bin/<이 이름>`). configure 가 쓰고 `ProcessRoots::findSourceTreeRoot` 가 읽는다.
-# 패키지는 베끼지 않으므로(`build_package.py`) 없으면 배포본이다. 위쪽 폴더의 빌드 파일 이름으로 소스 트리를 짐작하지 않는다.
 # 사람이 쓰는 에디터 도구 값 — 기본값과 다른 값이 있을 때만 만든다(없으면 기본값).
 FILE_RUNTIME_EDITOR_TOOL_DEFAULTS = "Config/Editor/EditorToolDefaults.json"
 # 개발 전용 소스 자리(Dev · Editor 종류) 표. CMake(SourceFolderTable.cmake) · 생성기 · 린트 · 층 표가 이 한 파일을 읽는다.
-DEV_FOLDERS_FILE = "Config/Rules/Build/DevFolders.json"
-# 콘텐츠 뿌리(`_roots`)와 id 도메인 역할(`_domainRoles`) 표 — `common.content_roots` 가 읽는다.
-CONTENT_FOLDERS_FILE = "Config/Rules/Lint/ContentFolders.json"
+DEV_FOLDERS_FILE = "Config/Build/DevFolders.json"
+# 콘텐츠 배치(`_kindFolders` · `_domains`)와 id 도메인 역할(`_domainRoles`) 표 — `common.content_layout` 가 읽는다.
+CONTENT_FOLDERS_FILE = "Config/Build/ContentFolders.json"
 # 개발 도구 설정(캐시 크기 · 셰이더 구문 검사 등).
 DEV_CONFIG_FILE = "Config/Dev/DevConfig.json"
 CMAKE_PRESETS_FILE = "CMakePresets.json"
@@ -100,7 +108,7 @@ FILE_REFLECTED_TYPES_LIST = "ReflectedTypes.list"
 # 리플렉션 대상마다 파서가 쓰는 경로 칸 목록(`<이름>\t<대상>` 줄) — Scripts/generators/asset_reference_field_list.py 가 모은다
 FILE_ASSET_REFERENCE_FIELD_LIST = "AssetReferenceFields.list"
 # 그 목록을 주인별로 모은 경로 칸 표. 빌드가 만드는 생성물이라 커밋하지 않고, 구성들이 함께 쓰는 파생물 폴더에 둔다(워크트리는 메인 폴더 빌드의 것을 읽는다).
-FILE_ASSET_REFERENCE_FIELD_TABLE = DIR_DERIVED_DATA + "/AssetReferenceFields.generated.json"
+FILE_ASSET_REFERENCE_FIELD_TABLE = DIR_CACHE + "/AssetReferenceFields.generated.json"
 # 리플렉션 생성 계약: 파서(`sw::config`) · CMake(`SW_*`)가 이 표 하나를 쓴다(JSON `emit` · 파서 기본값 · CMake 글자에 나눠 두지 않는다).
 # 자리 표시자는 "스탬프 없음" 하나로 알아본다 — CMake 가 자리 표시자를 심을 때 스탬프(`<.gen.cpp><kExtReflectionManifest>`)를 지운다.
 EXT_REFLECTION_GEN_CPP = ".gen.cpp"
@@ -120,9 +128,14 @@ REFLECTION_MACRO_LINE_PATTERN = "^[ \t]*(REFLECT\\(|ENUM\\(|REFLECT_CONTAINER\\(
 FLAG_ENUM_LINE_PATTERN = "ENUM[ \t]*\\([^)\n]*Flags"
 # X11 헤더를 끌어오는 소스 — Linux 유니티 묶음에서 뺀다(X11 매크로가 묶인 다른 파일을 깨뜨린다).
 X11_INCLUDE_LINE_PATTERN = "^[ \t]*#[ \t]*include[ \t]*[<\"](X11/|GL/glx|vulkan/vulkan_xlib|Core/Base/X11Headers\\.h)"
+# `XMLCatalog` 프레임의 루트 선언(`static constexpr const utf8* kXMLRootName = "…";`) — configure 가 이 줄의 루트 이름을 팩 쿠커의 이진 쿠킹 루트 표
+# (sw/config/XMLCatalogRoots.gen.h, `generators/source_scan.py`)로 굽는다. 카탈로그를 더할 때 표에 줄을 적지 않는다. 이름은 `common.cpp_text.read_xml_catalog_roots` 가 읽는다.
+XML_CATALOG_ROOT_LINE_PATTERN = "^[ \t]*static constexpr const utf8[*][ \t]+kXMLRootName[ \t]*="
 
 TARGET_GAME_MODULE = "SWGame"
 TARGET_EDITOR_MODULE = "EditorModule"
+# 동적 모듈을 모두 지은 뒤 `FILE_MODULE_BUILD_MARKER` 를 쓰는 빌드 대상(`sw_add_module_build_stamp`). 에디터 안 빌드(`ModuleCompiler`)도 이 대상을 함께 짓는다.
+TARGET_MODULE_BUILD_MARKER = "ModuleBuildStamp"
 
 # C++ 파일 확장자 집합 (소스 / 전체)
 CPP_SOURCE_EXTENSIONS: set[str] = {".c", ".cpp", ".cc", ".cxx"}
@@ -147,6 +160,7 @@ SHADER_SOURCE_EXTENSIONS: set[str] = {".hlsl", ".hlsli"}
 MINIMUM_PYTHON_VERSION: tuple[int, int] = (3, 11)
 
 DIR_TOOLS_CACHE = "Tools/_cache"
+DIR_PYTHON_PACKAGES = "Tools/Python"   # `setup --install` 이 고정 휠을 인터프리터 판마다 푸는 자리(common/tool_download.py)
 
 # =============================================================================
 # --- 4. JSON Schema Keys & Environment Variables (JSON 필드명 및 환경변수 심볼) -
@@ -160,6 +174,7 @@ KEY_WINDOWS_SDK_VERSION = "windows_sdk_version"
 KEY_MANIFEST_TOOL_PATH = "manifest_tool_path"
 KEY_VCPKG_ROOT = "vcpkg_root"
 KEY_NINJA_PATH = "ninja_path"
+KEY_NINJA_VERSION = "ninja_version"
 
 # Search Roots & Downloads (SearchPaths.json)
 KEY_NINJA_TOOLS_SUBDIR = "ninja_tools_subdir"
@@ -173,8 +188,10 @@ KEY_LLVM_TOOLS_SUBDIR = "llvm_tools_subdir"
 KEY_LLVM_SEARCH_ROOTS = "llvm_search_roots"
 KEY_LLVM_DOWNLOAD_URLS = "llvm_download_urls"
 KEY_LLVM_SHA256 = "llvm_sha256"
+KEY_LLVM_VERSION = "llvm_version"
 KEY_CLANG_FORMAT_VERSION = "clang_format_version"
 KEY_CLANG_FORMAT_WHEEL_SHA256 = "clang_format_wheel_sha256"
+KEY_NUMPY_WHEEL_SHA256 = "numpy_wheel_sha256"
 KEY_LLVM_AUTO_BOOTSTRAP = "llvm_auto_bootstrap"
 # Windows lldb 의 liblldb.dll 이 import 하는 python3XX.dll 과 같은 판(임베드 패키지)이어야 한다 — `llvm.py` 의 `_ensure_debugger`.
 KEY_LLDB_ARCHIVE_URL = "lldb_archive_url"
@@ -186,7 +203,6 @@ KEY_LLDB_PYTHON_EMBED_SHA256 = "lldb_python_embed_sha256"
 KEY_VCPKG_TOOLS_SUBDIR = "vcpkg_tools_subdir"
 KEY_VCPKG_SEARCH_ROOTS = "vcpkg_search_roots"
 KEY_VCPKG_GIT_URL = "vcpkg_git_url"
-KEY_VCPKG_GIT_COMMIT = "vcpkg_git_commit"
 KEY_VCPKG_AUTO_BOOTSTRAP = "vcpkg_auto_bootstrap"
 
 # Environment Variables

@@ -38,10 +38,7 @@ namespace sw
         /** @brief 사람이 읽는 시각 `yyyy-MM-dd HH:mm:ss` 를 널로 끝나게 씁니다(로그 줄 · 자동화 보고). 자릿수 규칙은 `writeFileNameText` 와 같다. */
         void writeDisplayText( utf8 ( &outText )[kDisplayTextLength + 1] ) const noexcept;
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @struct WallClock
      * @brief UTC 벽시계입니다.

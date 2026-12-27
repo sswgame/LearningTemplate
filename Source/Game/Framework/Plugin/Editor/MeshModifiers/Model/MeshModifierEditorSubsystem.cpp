@@ -32,9 +32,9 @@
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 
 #include "Game/Framework/Plugin/Editor/MeshModifiers/Model/MeshModifierHandle.h"
-#include "Game/Framework/Plugin/Editor/MeshModifiers/Model/Modifiers/DeformableModifier.h"
+#include "Game/Framework/Plugin/Editor/MeshModifiers/Model/Modifiers/GroupModifier.h"
 #include "Game/Framework/Plugin/Editor/MeshModifiers/Model/Stack/MeshModifierGPUProgram.h"
-#include "Game/Framework/Plugin/Editor/MeshModifiers/Model/Stack/MeshModifierParamEdit.h"
+#include "Game/Framework/Plugin/Editor/MeshModifiers/Model/Stack/MeshModifierParamUtil.h"
 #include "Game/Framework/Runtime/World/Spline/SplineComponent.h"
 #include "Game/Framework/Runtime/World/Spline/SplinePath.h"
 
@@ -46,7 +46,7 @@ namespace sw::editor
         {
             static GameObject* findObjectByName( string_view name )
             {
-                GameObjectManager* pManager = getActiveObjectManager();
+                GameObjectManager* pManager = EditorSceneUtil::getActiveObjectManager();
                 if ( pManager == nullptr || name.empty() )
                     return nullptr;
                 return pManager->findGameObjectByName( hashed_string( name ) );
@@ -188,8 +188,8 @@ namespace sw::editor
 
             [[nodiscard]] static bool readNestedCount( const GameObjectManager*, float64& outValue )
             {
-                editor::MeshModifier*             pModifier   = findSelected();
-                const editor::DeformableModifier* pDeformable = pModifier != nullptr ? pModifier->asDeformable() : nullptr;
+                editor::MeshModifier*        pModifier   = findSelected();
+                const editor::GroupModifier* pDeformable = pModifier != nullptr ? pModifier->asGroup() : nullptr;
                 if ( pDeformable == nullptr )
                     return false;
                 outValue = static_cast<float64>( pDeformable->getStack().getModifierCount() );
@@ -235,33 +235,25 @@ namespace sw::editor
             }
         };
     } // namespace
-} // namespace sw::editor
-
-namespace sw::editor
-{
-    MeshModifierEditorSubsystem* MeshModifierEditorSubsystem::find()
-    {
-        return findSubsystem<MeshModifierEditorSubsystem>();
-    }
 
     expected<void> MeshModifierEditorSubsystem::setTargetFromSelection()
     {
-        return setTarget( editor::getMainSceneSelection().getPrimaryObject() );
+        return setTarget( editor::EditorFocusUtil::getMainSceneSelection().getPrimaryObject() );
     }
 
-    void MeshModifierEditorSubsystem::collectReferenceCandidates( const utf8* pRequiredComponentHint, vector<string>& outListName, bool& outAnyMatch ) const
+    void MeshModifierEditorSubsystem::collectReferenceCandidates( const utf8* pRequiredComponentHint, vector<string>& outListName, bool& outbAnyMatch ) const
     {
         outListName.clear();
-        outAnyMatch                  = false;
-        GameObjectManager*  pManager = getActiveObjectManager();
+        outbAnyMatch                 = false;
+        GameObjectManager*  pManager = EditorSceneUtil::getActiveObjectManager();
         vector<GameObject*> listObject;
         if ( pManager != nullptr )
             pManager->getAllGameObjects( DevSceneIterationAccess::getKey(), listObject );
         for ( const GameObject* pObject : listObject )
         {
-            if ( pObject != nullptr && MeshModifierParamEdit::matchesComponentHint( *pObject, pRequiredComponentHint ) )
+            if ( pObject != nullptr && MeshModifierParamUtil::matchesComponentHint( *pObject, pRequiredComponentHint ) )
             {
-                outAnyMatch = true;
+                outbAnyMatch = true;
                 break;
             }
         }
@@ -269,7 +261,7 @@ namespace sw::editor
         {
             if ( pObject == nullptr )
                 continue;
-            if ( outAnyMatch && MeshModifierParamEdit::matchesComponentHint( *pObject, pRequiredComponentHint ) == false )
+            if ( outbAnyMatch && MeshModifierParamUtil::matchesComponentHint( *pObject, pRequiredComponentHint ) == false )
                 continue;
             const utf8* pName = pObject->getName().c_str();
             if ( pName == nullptr || pName[0] == '\0' )
@@ -280,13 +272,13 @@ namespace sw::editor
 
     bool MeshModifierEditorSubsystem::tryPickSelectedReference( const utf8* pRequiredComponentHint, string& outName ) const
     {
-        const GameObject* pObject = editor::getMainSceneSelection().getPrimaryObject();
+        const GameObject* pObject = editor::EditorFocusUtil::getMainSceneSelection().getPrimaryObject();
         if ( pObject == nullptr )
         {
             SW_LOG_WARNING_ID( "MeshModifiersPanel.SelectObjectSceneFirst", "Select an object in the scene first" );
             return false;
         }
-        if ( MeshModifierParamEdit::matchesComponentHint( *pObject, pRequiredComponentHint ) == false )
+        if ( MeshModifierParamUtil::matchesComponentHint( *pObject, pRequiredComponentHint ) == false )
         {
             SW_LOG_WARNING_ID( "MeshModifiersPanel.ObjectNoComponent", "Object %# has no %# component", pObject->getName().c_str(), pRequiredComponentHint );
             return false;
@@ -439,7 +431,7 @@ namespace sw::editor
         MeshModifierStack restored;
         if ( hasTarget() == false || restored.readJSONText( text ) == false )
             return false;
-        applyEdit( [this, &restored]()
+        applyEdit( [this, &restored]
         {
             _stack = std::move( restored );
             _selectedIndex.clamp( static_cast<size_t>( _stack.getModifierCount() ) );
@@ -452,7 +444,7 @@ namespace sw::editor
         if ( hasTarget() == false || isStackUnsaved() == false )
             return;
         bool bRestored = false;
-        applyEdit( [this, &bRestored]()
+        applyEdit( [this, &bRestored]
         {
             bRestored = _savedStackText.has_value() && _stack.readJSONText( *_savedStackText );
             _selectedIndex.clamp( static_cast<size_t>( _stack.getModifierCount() ) );
@@ -509,12 +501,12 @@ namespace sw::editor
 
     GameObject* MeshModifierEditorSubsystem::findTarget() const
     {
-        return _target.isValid() ? findGameObject( _target ) : nullptr;
+        return _target.isValid() ? EditorSceneUtil::findGameObject( _target ) : nullptr;
     }
 
     void MeshModifierEditorSubsystem::runEdit( const Delegate<void()>& edit )
     {
-        (void)_history.getEditRecorder().edit( "Edit", [&edit]()
+        (void)_history.getEditRecorder().edit( "Edit", [&edit]
         {
             edit();
             return true;
@@ -627,7 +619,7 @@ namespace sw::editor
         }
         // 텍스처를 읽는 모디파이어가 있으면 프로그램이 정점 UV 표를 싣는다(원본 UV 와 같다 - UV 를 바꾸는 모디파이어는 GPU 로 못 옮기는 쪽이다)
         const vector<float2>* pListUV = _previewMesh.hasUV() ? &_previewMesh._listUV : nullptr;
-        if ( MeshModifierGPUProgram::make( _stack, evaluation, listInputBounds, &listInputWeight, static_cast<uint32>( _previewMesh._listPosition.size() ), pListUV, _listGPUProgram ) )
+        if ( MeshModifierGPUProgram::tryMake( _stack, evaluation, listInputBounds, &listInputWeight, static_cast<uint32>( _previewMesh._listPosition.size() ), pListUV, _listGPUProgram ) )
         {
             // 정점 색을 칠하는 모디파이어(Paint 색 대상)가 있으면 GPU 메시의 정점 스트림 색을 CPU 결과로 덮는다 - 모프 풀은 위치 · 법선 · 탄젠트만 바꾸고 색은 정점 스트림에서 읽는다.
             // 메시 하나를 동적 메시로 만들어 두고 색만 갱신한다(모프의 레스트는 처음 정점 그대로다). 색을 안 칠하는 스택이 되면 원본 색으로 한 번 되돌린다.
@@ -821,10 +813,11 @@ namespace sw::editor
         const optional<DiskPath> path = editor::getSubsystem<AssetPaths>().findLooseFile( MeshModifierStack::makeSidecarPath( _meshPath ) );
         if ( path.has_value() == false )
             return false;
-        // 기준은 읽은 뒤에 잡는다 — 읽지 못한 문서를 기준으로 두면 밖에서 바뀜 검사가 그 문서를 덮는 저장을 막지 않는다.
+        // 기준은 읽기 앞에 재고 읽은 뒤에만 받는다 — 읽지 못한 문서를 기준으로 두면 밖에서 바뀜 검사가 그 문서를 덮는 저장을 막지 않는다.
+        const AssetReadBaseline baseline{ *path };
         if ( _stack.loadFromFile( *path ) == false )
             return unexpected( Error{ ErrorKind::InvalidArgument, "the mesh modifier stack file could not be read - fix or remove it before editing this mesh", path->str() } );
-        _pDocument->getWriter().capture( *path );
+        _pDocument->getWriter().acceptRead( baseline );
         _savedStackText = _stack.makeJSONText( -1 );
         _pDocument->markSaved();
         _selectedIndex.select( _stack.getModifierCount() > 0 ? 0 : ListSelection::kNone );
@@ -835,7 +828,7 @@ namespace sw::editor
     bool MeshModifierEditorSubsystem::reloadSidecar()
     {
         expected<bool> loaded = false;
-        applyEdit( [this, &loaded]()
+        applyEdit( [this, &loaded]
         { loaded = loadSidecar(); } );
         if ( loaded.has_value() == false )
             SW_LOG_WARNING_ID( "MeshModifierEditorSubsystem.MeshModifierStackCould2", "Mesh modifier stack %# could not be read", loaded.error().detail() );
@@ -864,9 +857,9 @@ namespace sw::editor
         // 구운 메시도 원본 메시 파일 곁이다
         const optional<DiskPath> path = editor::getSubsystem<AssetPaths>().toDiskPath( _meshPath ).transform( []( const DiskPath& meshPath )
         { return DiskPath{ FileUtil::toDiskPath( MeshModifierStack::makeBakedMeshPath( meshPath.str() ) ) }; } );
-        AssetWriter              writer; // 구운 메시는 연 문서가 아니다 — 읽기 전용만 본다
+        AssetWriter              writer{ AssetWriteBaseline::None }; // 구운 메시는 연 문서가 아니다 — 읽기 전용만 본다
         const AssetWriteResult   saved = path.has_value() ? writer.save( *path, [&baked]( const AbsolutePath& writable )
-          { return MeshAssetFormat::saveToFile( writable, baked ); } )
+        { return MeshAssetFormat::saveToFile( writable, baked ); } )
                                                           : AssetWriteResult::Failed;
         if ( saved == AssetWriteResult::Refused )
             return false; // 문이 이미 알렸다

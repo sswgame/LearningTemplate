@@ -1,5 +1,6 @@
 #include "pch.h"
 
+#include "Engine/Rendering/Graphics/RHI/RHICapabilities.h"
 #include "Engine/Rendering/Graphics/RHI/RHIPipelineStateDesc.h"
 #include "Engine/Rendering/Graphics/Shader/Binding/ShaderBindingLayout.h"
 #include "Engine/Rendering/Graphics/Shader/Binding/ShaderBindingLayoutCache.h"
@@ -362,7 +363,7 @@ SW_TEST_CASE( ShaderBindingLayoutTest, EngineCbPlansFollowTheDeclaringBuffer )
 }
 
 /**
- * @brief [ShaderBindingLayoutTest] 자동 번호 키: 번호 칸 선언(shaderslot::tryParseBindlessIndexField)에 있는 엔진 텍스처 · 구조 버퍼 칸만이고, 칸은 그 선언의 열거자(역할 · 구조 버퍼)를 든다
+ * @brief [ShaderBindingLayoutTest] 자동 번호 키: 번호 칸 선언(shaderslot::BindlessIndexField::tryParse)에 있는 엔진 텍스처 · 구조 버퍼 칸만이고, 칸은 그 선언의 열거자(역할 · 구조 버퍼)를 든다
  * @details 이름이 Index 로 끝나도 선언에 없으면 대상이 아니다(`g_FooIndex` · `g_Index` · `g_WideIndex`). 변이: 접미사로 가르면 그 셋이 키를 받아 단언이 진다.
  */
 SW_TEST_CASE( ShaderBindingLayoutTest, AutoIndexKeyRules )
@@ -376,7 +377,7 @@ SW_TEST_CASE( ShaderBindingLayoutTest, AutoIndexKeyRules )
     cb._listVariable.push_back( Util::makeVariable( "g_FirstIndexOffset", 12, 4 ) );
     cb._listVariable.push_back( Util::makeVariable( "g_WideIndex", 16, 8 ) );
     cb._listVariable.push_back( Util::makeVariable( "g_Time", 24, 4 ) );
-    cb._listVariable.push_back( Util::makeVariable( "g_SwPrevInstanceWorldsIndex", 28, 4 ) );
+    cb._listVariable.push_back( Util::makeVariable( "g_SwPreviousInstanceWorldsIndex", 28, 4 ) );
     cb._listVariable.push_back( Util::makeVariable( "g_FooIndex", 32, 4 ) );
 
     const ShaderBindingLayout layout        = Util::makeSingleStage( reflection );
@@ -405,7 +406,7 @@ SW_TEST_CASE( ShaderBindingLayoutTest, AutoIndexKeyRules )
     };
 
     expectTexture( "g_ShadowMapIndex", EngineTextureRole::ShadowMap );
-    expectBuffer( "g_SwPrevInstanceWorldsIndex", EngineStructuredBuffer::PreviousInstanceWorlds ); // 구조 버퍼의 칸 — 레지스트리는 열거자로 찾는다
+    expectBuffer( "g_SwPreviousInstanceWorldsIndex", EngineStructuredBuffer::PreviousInstanceWorlds ); // 구조 버퍼의 칸 — 레지스트리는 열거자로 찾는다
     expectNone( "g_IndexCount" );
     expectNone( "g_FirstIndexOffset" );
     expectNone( "g_Index" );
@@ -423,7 +424,7 @@ SW_TEST_CASE( ShaderBindingLayoutTest, ResourceBindOpsCoverEngineStructuredBuffe
     using Util = ShaderBindingLayoutTestUtil;
     ShaderReflectionData reflection;
     Util::addResource( reflection, "g_SwMaterials", "StructuredBuffer", 0, 5 );
-    Util::addResource( reflection, "g_SwPrevInstanceWorlds", "StructuredBuffer", 0, 15 );
+    Util::addResource( reflection, "g_SwPreviousInstanceWorlds", "StructuredBuffer", 0, 15 );
     Util::addResource( reflection, "g_Particles", "StructuredBuffer", 0, 6 );
     Util::addResource( reflection, "ShadowMap", "Texture", 0, 7 );
     Util::addResource( reflection, "g_Write", "UAV", 0, 0 );
@@ -440,7 +441,7 @@ SW_TEST_CASE( ShaderBindingLayoutTest, ResourceBindOpsCoverEngineStructuredBuffe
     SW_EXPECT_EQUAL( 5u, listOp[0]._registerIndex );
 
     SW_EXPECT_TRUE( listOp[1]._buffer == EngineStructuredBuffer::PreviousInstanceWorlds );
-    SW_EXPECT_TRUE( listOp[1]._lookupKey == Util::name( "g_SwPrevInstanceWorlds" ) );
+    SW_EXPECT_TRUE( listOp[1]._lookupKey == Util::name( "g_SwPreviousInstanceWorlds" ) );
     SW_EXPECT_EQUAL( 15u, listOp[1]._registerIndex );
     SW_EXPECT_TRUE( layout.usesMaterialData() );
 }
@@ -473,8 +474,8 @@ SW_TEST_CASE( ShaderBindingLayoutTest, RebuiltLayoutAtSameAddressIsNewIdentity )
 SW_TEST_CASE( ShaderBindingLayoutTest, CacheKeyKeepsDefineBoundariesAndEntryPoints )
 {
     RHIPipelineStateDesc base;
-    base._vertexShaderPath      = "engine/shaders/forward_lit.hlsl";
-    base._pixelShaderPath       = "engine/shaders/forward_lit.hlsl";
+    base._vertexShaderPath      = "engine/shaders/surface/forward_lit.hlsl";
+    base._pixelShaderPath       = "engine/shaders/surface/forward_lit.hlsl";
     RHIPipelineStateDesc joined = base;
     RHIPipelineStateDesc split  = base;
     RHIPipelineStateDesc other  = base;
@@ -510,12 +511,12 @@ SW_TEST_CASE( ShaderBindingLayoutTest, ClearedCacheKeepsHandedOutLayouts )
 {
     ShaderBindingLayoutCache   cache;
     const RHIPipelineStateDesc desc{};
-    const ShaderBindingLayout& before   = cache.getOrCreate( desc, RHIBackend::Vulkan );
+    const ShaderBindingLayout& before   = cache.getOrCreate( desc, RHIBackend::Vulkan, RHICapabilities{} );
     const IdentityToken        identity = before.getIdentity();
     cache.clear();
     SW_EXPECT_TRUE( before.isEmpty() );
     SW_EXPECT_TRUE( before.getIdentity() == identity );
-    const ShaderBindingLayout& after = cache.getOrCreate( desc, RHIBackend::Vulkan );
+    const ShaderBindingLayout& after = cache.getOrCreate( desc, RHIBackend::Vulkan, RHICapabilities{} );
     SW_EXPECT_TRUE( &after != &before );
     SW_EXPECT_TRUE( after.getIdentity() != identity );
 }
@@ -545,6 +546,49 @@ SW_TEST_CASE( ShaderBindingLayoutTest, UsesMaterialDataOnlyWhenBound )
     Util::addConstantBuffer( materialCb, shaderslot::cbname::kMaterial, shaderslot::kMaterialConstantBuffer, 64 );
     SW_EXPECT_TRUE( Util::makeSingleStage( materialCb ).usesMaterialData() );
     SW_EXPECT_TRUE( Util::makeSingleStage( materialCb ).usesMaterialCb() );
+}
+
+/**
+ * @brief [ShaderBindingLayoutTest] 머티리얼 데이터는 읽는 쪽의 선언이 싼 쪽과 같을 때만 읽을 수 있다 — 크기 · 멤버 자리 · 형식이 다르거나 싼 쪽에 그 버퍼가 없으면 못 읽고, 읽지 않는 셰이더는 언제나 된다
+ * @details 변이: 크기만 견주면 같은 크기에서 멤버 차례를 바꾼 단언이, 이름 · 자리만 견주면 수 종류를 바꾼 단언이 진다. 머티리얼 CB 를 빼면 마지막 단언이 진다.
+ */
+SW_TEST_CASE( ShaderBindingLayoutTest, ReadsMaterialDataOnlyWithTheSameStruct )
+{
+    using Util                   = ShaderBindingLayoutTestUtil;
+    const utf8* const pMaterials = shaderslot::kEngineStructuredBufferNames[EngineStructuredBuffer::Materials];
+    const auto        makeLayout = [pMaterials]( uint32 totalSize, const vector<ShaderVariableInfo>& listMember )
+    {
+        ShaderReflectionData reflection;
+        Util::addResource( reflection, pMaterials, "StructuredBuffer", 0, 5 );
+        ShaderBufferInfo element{};
+        element._name         = pMaterials;
+        element._totalSize    = totalSize;
+        element._listVariable = listMember;
+        reflection._listStructuredElement.push_back( element );
+        return Util::makeSingleStage( reflection );
+    };
+    const vector<ShaderVariableInfo> listMember{ Util::makeVariable( "_roughness", 0, 4 ), Util::makeVariable( "_metallic", 4, 4 ) };
+    vector<ShaderVariableInfo>       listOtherType = listMember;
+    listOtherType[1]._scalar                       = ShaderScalarKind::Uint;
+    vector<ShaderVariableInfo> listUsed            = listMember;
+    listUsed[0]._usage                             = ShaderVariableUsage::Used;
+
+    const ShaderBindingLayout previous = makeLayout( 16, listMember );
+    SW_EXPECT_TRUE( previous.canReadMaterialDataPackedFor( makeLayout( 16, listMember ) ) );
+    SW_EXPECT_TRUE( previous.canReadMaterialDataPackedFor( makeLayout( 16, listUsed ) ) ); // 읽는지는 바이트 배치와 무관하다
+    SW_EXPECT_FALSE( previous.canReadMaterialDataPackedFor( makeLayout( 32, listMember ) ) );
+    SW_EXPECT_FALSE( previous.canReadMaterialDataPackedFor( makeLayout( 16, { Util::makeVariable( "_metallic", 0, 4 ), Util::makeVariable( "_roughness", 4, 4 ) } ) ) );
+    SW_EXPECT_FALSE( previous.canReadMaterialDataPackedFor( makeLayout( 16, listOtherType ) ) );
+
+    const ShaderBindingLayout noMaterial = Util::makeSingleStage( ShaderReflectionData{} );
+    SW_EXPECT_FALSE( previous.canReadMaterialDataPackedFor( noMaterial ) );
+    SW_EXPECT_TRUE( noMaterial.canReadMaterialDataPackedFor( previous ) );
+
+    ShaderReflectionData smallCb;
+    ShaderReflectionData largeCb;
+    Util::addConstantBuffer( smallCb, shaderslot::cbname::kMaterial, shaderslot::kMaterialConstantBuffer, 64 );
+    Util::addConstantBuffer( largeCb, shaderslot::cbname::kMaterial, shaderslot::kMaterialConstantBuffer, 80 );
+    SW_EXPECT_FALSE( Util::makeSingleStage( smallCb ).canReadMaterialDataPackedFor( Util::makeSingleStage( largeCb ) ) );
 }
 
 SW_TEST_FILE_END()

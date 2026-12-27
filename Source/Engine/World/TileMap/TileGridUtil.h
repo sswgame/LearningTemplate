@@ -22,10 +22,7 @@ namespace sw
         int32 _width{ 0 };
         int32 _height{ 0 };
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 격자 꼭짓점 좌표로 측정한 외곽선 한 토막입니다. 시작과 끝(꼭짓점, y 는 아래로)과 바깥쪽(단단한 셀에서 빈 셀 쪽) 방향을 담습니다.
      * @details 같은 방향을 보는 이웃 변은 한 토막으로 이어 붙인다. 바깥쪽 방향이 있어서 2D 그림자가 "빛을 등진 변"만 가림막으로 쓸 수 있다
@@ -37,10 +34,7 @@ namespace sw
         int2 _end{};
         int2 _outward{};
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @struct TileChunkGrid
      * @brief 타일 레이어를 한 변 `_chunkSize` 칸의 정사각 청크로 나눈 배치입니다. 오른쪽 · 아래 끝 청크는 남은 칸만큼 작습니다.
@@ -90,10 +84,7 @@ namespace sw
             return static_cast<uint32>( GridTopology( rect._width, rect._height ).toIndex( x - rect._x, y - rect._y ) );
         }
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @struct TileGridUtil
      * @brief 단단한 셀 표시(셀마다 0 또는 1, 행 우선)에서 물리, 그림자, 내비게이션이 쓰는 형태를 만듭니다.

@@ -22,10 +22,7 @@ namespace sw
             }
         }
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     WidgetTree::WidgetTree()
         : _root{}
         , _mapIDToWidget{}
@@ -86,13 +83,13 @@ namespace sw
         }
     }
 
-    WidgetTree::DispatchScope::DispatchScope( WidgetTree& tree )
+    WidgetTree::ScopedEventDispatch::ScopedEventDispatch( WidgetTree& tree )
         : _pTree{ &tree }
     {
         ++_pTree->_dispatchDepth;
     }
 
-    WidgetTree::DispatchScope::~DispatchScope()
+    WidgetTree::ScopedEventDispatch::~ScopedEventDispatch()
     {
         SW_ASSERT( _pTree->_dispatchDepth > 0 );
         --_pTree->_dispatchDepth;

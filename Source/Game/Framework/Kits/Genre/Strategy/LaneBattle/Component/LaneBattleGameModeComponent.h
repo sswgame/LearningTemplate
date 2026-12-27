@@ -58,8 +58,41 @@ namespace sw
         int32 countPlayerSwaps() const { return countPlayerCommands( LaneCommandKind::DraftSwap ); }
         FUNCTION( Watch = "LaneBattle.PlayerCasts", Tooltip = "Casts the match accepted from the local player's commands" )
         int32 countPlayerCasts() const { return countPlayerCommands( LaneCommandKind::Cast ); }
+        FUNCTION( Watch = "LaneBattle.PlayerGuards", Tooltip = "Guards the match accepted from the local player" )
+        int32 countPlayerGuards() const { return countPlayerCommands( LaneCommandKind::Guard ); }
         FUNCTION( Watch = "LaneBattle.LastCastX", Tooltip = "Board x of the local player's last accepted cast, -1 before the first" )
         float32 findLastCastX() const;
+        FUNCTION( Watch = "LaneBattle.PlayerZ", Tooltip = "Board y (scene z) of the player champion's body" )
+        optional<float32> findPlayerZ() const;
+        FUNCTION( Watch = "LaneBattle.PlayerRespawn", Tooltip = "Seconds until the dead player champion stands up again, 0 while alive" )
+        optional<float32> findPlayerRespawn() const;
+        FUNCTION( Watch = "LaneBattle.PlayerGold", Tooltip = "Gold of the player champion" )
+        optional<float32> findPlayerGold() const;
+        FUNCTION( Watch = "LaneBattle.PlayerAssists", Tooltip = "Assists of the player champion" )
+        optional<int32> findPlayerAssists() const;
+        FUNCTION( Watch = "LaneBattle.PlayerLastHits", Tooltip = "Minions and monsters the player champion finished" )
+        optional<int32> findPlayerLastHits() const;
+        FUNCTION( Watch = "LaneBattle.ItemPrice", Tooltip = "Gold the player pays now for the item key (its parts make it cheaper), -1 for an unknown item" )
+        optional<int32> findItemPrice( const hashed_string& item ) const;
+        FUNCTION( Watch = "LaneBattle.EnemySeen", Tooltip = "Living enemy champions the player's team sees (fog, brush, wards)" )
+        int32 countSeenEnemies() const;
+        FUNCTION( Watch = "LaneBattle.UnitTarget", Tooltip = "Unit index the unit key attacks, -1 for none" )
+        optional<int32> findUnitTarget( int32 unit ) const;
+
+        FUNCTION( DevCommand = "lanebattle.hold", Tooltip = "Stop every bot and hold the minion waves" )
+        [[nodiscard]] bool holdBots() { return _match.holdBots(); }
+        FUNCTION( DevCommand = "lanebattle.wave", Tooltip = "Send one minion wave for both teams on the next step" )
+        [[nodiscard]] bool spawnWave() { return _match.spawnWave(); }
+        FUNCTION( DevCommand = "lanebattle.place", Tooltip = "Move the unit index (champions come first, team 0 before team 1) to a board point" )
+        [[nodiscard]] bool placeUnit( int32 unit, float32 x, float32 z ) { return _match.placeUnit( unit, float2{ x, z } ); }
+        FUNCTION( DevCommand = "lanebattle.damage", Tooltip = "Damage the unit as a hit by the attacker unit; refused when the attacker's team cannot hit it" )
+        [[nodiscard]] bool applyDamage( int32 unit, float32 amount, int32 attacker ) { return _match.applyDamage( unit, amount, attacker ); }
+        FUNCTION( DevCommand = "lanebattle.gold", Tooltip = "Set the player champion's gold" )
+        [[nodiscard]] bool setPlayerGold( int32 gold ) { return _match.setGold( getLocalPlayer(), gold ); }
+        FUNCTION( DevCommand = "lanebattle.buy", Tooltip = "Submit a buy command of the player champion" )
+        [[nodiscard]] bool buyItem( const hashed_string& item );
+        FUNCTION( DevCommand = "lanebattle.cast", Tooltip = "Submit a cast command of the player champion: ability slot (4 spell, 5 ward) at a board point" )
+        [[nodiscard]] bool castAt( int32 slot, float32 x, float32 z );
 
     protected:
         [[nodiscard]] bool startGame() override;
@@ -68,10 +101,14 @@ namespace sw
         /** @brief 판을 @p frameTime 만큼 흘립니다. 결과 처리는 `updateMatch` 가 합니다. 넷 클라이언트는 서버가 알린 걸음까지만 흘립니다. */
         virtual void advanceMatch( GameSeconds frameTime );
         /** @brief 넷 디렉터가 서버 명령을 다시 넣는 판입니다. */
-        LaneBattleMatch& editMatch() { return _match; }
+        LaneBattleMatch& getMutableMatch() { return _match; }
 
     private:
         int32 countPlayerCommands( LaneCommandKind kind ) const;
+        /** @brief 플레이어의 챔피언입니다. 판이 열리지 않았으면 nullptr 입니다. */
+        const LaneChampion* findPlayerChampion() const;
+        /** @brief 플레이어 챔피언의 몸입니다. 전투 전이면 nullptr 입니다. */
+        const LaneUnit* findPlayerUnit() const;
         /** @brief 플레이어 챔피언을 봇이 모는지를 설정 · 자동 플레이에 맞춥니다. 판이 거절하면 false 입니다. */
         [[nodiscard]] bool applyPlayerBot();
 

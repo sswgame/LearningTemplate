@@ -50,12 +50,11 @@ namespace sw
         [[nodiscard]] uint32 getOwnTaskPendingCount() const;
 
         /** @brief 서브시스템 이름입니다(다른 선언의 의존 칸이 이 상수를 가리킨다). */
-        SW_SUBSYSTEM_NAME( "AssetStreaming" );
+        SW_SUBSYSTEM_NAME( "AssetStreaming", MemoryTag::Asset );
         /** @brief 기동 순서의 자리 — 종료가 걸린 읽기와 완료(태스크 워커)를 기다리므로 비동기 IO · 태스크가 이것보다 늦게 내려간다. */
-        SubsystemInitResult        initializeSubsystem() override;
-        void                       shutdownSubsystem() override { shutdown(); }
-        span<const utf8* const>    getSubsystemDependencies() const override;
-        static constexpr MemoryTag kSubsystemMemoryTag = MemoryTag::Asset;
+        SubsystemInitResult     initializeSubsystem() override;
+        void                    shutdownSubsystem() override { shutdown(); }
+        span<const utf8* const> getSubsystemDependencies() const override;
         /** @brief 엔진 프레임이 한 번에 부르는 완료 콜백 수의 상한입니다(`Engine` 이 `FrameCountLimit::fromCount` 로 넘긴다). */
         static constexpr uint32 kMaxCompletionsPerFrame = 32;
         /** @brief 끝난 요청의 완료 콜백을 @p maxCompletions 개까지 부릅니다. 기본값은 무제한입니다(테스트 · 도구의 펌프). */
@@ -167,7 +166,7 @@ namespace sw
          */
         vector<AsyncReadHandle> _listDetachedIO SW_GUARDED_BY( _mutex );
         /** @brief 이 큐가 낸 태스크(찾기)만 든다. `shutdown` 은 엔진 전체(`TaskSubsystem::waitAll`)가 아니라 이것만 기다린다 — 영구 태스크가 종료를 막지 않게. */
-        TaskStageHandle _taskStage SW_GUARDED_BY( _mutex ); ///< 이 큐가 낸 태스크의 스테이지(처음 낼 때 만든다 — 종료가 이것만 기다린다)
+        TaskGroupHandle _taskStage SW_GUARDED_BY( _mutex ); ///< 이 큐가 낸 태스크의 스테이지(처음 낼 때 만든다 — 종료가 이것만 기다린다)
         /**
          * @brief `update` 가 부를 완료 목록입니다. 크기 상한이 없다. 고정 용량 큐는 같은 경로에 콜백이 몰리면(편승 1024 개 초과) 넘친 완료를
          *        말없이 버린다.

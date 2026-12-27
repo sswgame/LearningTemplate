@@ -11,18 +11,19 @@ from dataclasses import dataclass
 from pathlib import Path
 
 _SESSIONS_FOLDER = Path(__file__).resolve().parent
-_NOT_TOOLS = frozenset({"__init__", "network_test_items","process_session"})   # 도구가 아니라 도구들이 쓰는 실행기
+_NOT_TOOLS = frozenset({"__init__", "network_test_items", "process_session", "resp_cache_server"})   # 도구가 아니라 도구들이 쓰는 실행기
 #: ctest 시한 가운데 세션 마감 뒤에 남겨 두는 초 — 남은 프로세스를 멈추고(프로세스마다 10 ~ 20 초) 판정 줄을 찍을 몫이다.
 SESSION_STOP_MARGIN_SECONDS = 60
 
 
 @dataclass(frozen=True)
 class CtestItem:
-    """항목 하나 — `py -3 -m Scripts` 뒤의 인자(명령 · 하위 명령), 시한, 띄우는 시나리오(`Content/` 기준)."""
+    """항목 하나 — `py -3 -m Scripts` 뒤의 인자(명령 · 하위 명령), 시한, 띄우는 시나리오(`Content/` 기준), 한때 함께 떠 있는 게임 · 서버 프로세스 수(ctest 의 `PROCESSORS`)."""
 
     arguments: tuple[str, ...]
     timeout_seconds: int
     scenarios: tuple[str, ...] = ()
+    processes: int = 2   # 서버(또는 호스트) 하나와 클라이언트 하나
 
     @property
     def session_seconds(self) -> float:

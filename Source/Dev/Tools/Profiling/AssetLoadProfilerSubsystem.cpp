@@ -37,10 +37,7 @@ namespace sw
          */
         SW_TEST_GLOBAL_VARIABLE( int32, gv_assetLoadProfile, 1, "에셋 로드 시간 · 바이트 기록 (0=끄기)" );
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     AssetLoadProfilerSubsystem::AssetLoadProfilerSubsystem()
         : _mutex{}
         , _listKind{}
@@ -143,7 +140,7 @@ namespace sw
                 pEntry = &_listKind.back();
             }
             AssetLoadKindSummary& summary = pEntry->_summary;
-            const uint64          total   = record.computeTotalNanos();
+            const uint64          total   = record.computeTotalNanoseconds();
             for ( const AssetLoadPhase phase : EnumRange<AssetLoadPhase>{} )
             {
                 summary._arrPhaseNanos[phase] += record._arrPhaseNanos[phase];
@@ -156,11 +153,11 @@ namespace sw
             summary._failedCount += record._bSucceeded == SW_FALSE ? 1u : 0u;
 
             // 가장 느린 것들 — 자리가 있거나 가장 빠른 것보다 느리면 넣고 다시 줄 세운다.
-            const bool bFits = _listSlowest.size() < kSlowestCount || total > _listSlowest.back().computeTotalNanos();
+            const bool bFits = _listSlowest.size() < kSlowestCount || total > _listSlowest.back().computeTotalNanoseconds();
             if ( bFits )
             {
                 _listSlowest.push_back( record );
-                VectorUtil::sort<SortStability::Stable>( _listSlowest, Descending<&AssetLoadRecord::computeTotalNanos>{} );
+                VectorUtil::sort<SortStability::Stable>( _listSlowest, Descending<&AssetLoadRecord::computeTotalNanoseconds>{} );
                 if ( _listSlowest.size() > kSlowestCount )
                     _listSlowest.resize( kSlowestCount );
             }
@@ -188,7 +185,7 @@ namespace sw
                     outListSummary.push_back( entry._summary );
             }
         }
-        VectorUtil::sort<SortStability::Stable>( outListSummary, Descending<&AssetLoadKindSummary::computeTotalNanos>{} );
+        VectorUtil::sort<SortStability::Stable>( outListSummary, Descending<&AssetLoadKindSummary::computeTotalNanoseconds>{} );
     }
 
     void AssetLoadProfilerSubsystem::collectSlowest( vector<AssetLoadRecord>& outListRecord ) const
@@ -213,7 +210,7 @@ namespace sw
         for ( const AssetLoadKindSummary& summary : listSummary )
         {
             SW_LOG_INFO_ID( "AssetLoadProfilerSubsystem.KindSummary", "[AssetLoad]   %# %# %# %# %# %# %# %# %# %#", summary._kind.c_str(), summary._count, summary._asyncCount, summary._failedCount,
-                            summary._bytes, Internal::toMillis( summary.computeTotalNanos() ),
+                            summary._bytes, Internal::toMillis( summary.computeTotalNanoseconds() ),
                             Internal::toMillis( summary._arrPhaseNanos[AssetLoadPhase::IO] ), Internal::toMillis( summary._arrPhaseNanos[AssetLoadPhase::Decode] ),
                             Internal::toMillis( summary._arrPhaseNanos[AssetLoadPhase::Upload] ), Internal::toMillis( summary._maxTotalNanos ) );
         }
@@ -222,7 +219,7 @@ namespace sw
         SW_LOG_INFO_ID( "AssetLoadProfilerSubsystem.SlowestTotalMsIo", "[AssetLoad] slowest — total_ms io_ms decode_ms upload_ms bytes async kind path" );
         for ( const AssetLoadRecord& record : listSlowest )
         {
-            SW_LOG_INFO_ID( "AssetLoadProfilerSubsystem.SlowestLoad", "[AssetLoad]   %# %# %# %# %# %# %# %#", Internal::toMillis( record.computeTotalNanos() ),
+            SW_LOG_INFO_ID( "AssetLoadProfilerSubsystem.SlowestLoad", "[AssetLoad]   %# %# %# %# %# %# %# %#", Internal::toMillis( record.computeTotalNanoseconds() ),
                             Internal::toMillis( record._arrPhaseNanos[AssetLoadPhase::IO] ), Internal::toMillis( record._arrPhaseNanos[AssetLoadPhase::Decode] ),
                             Internal::toMillis( record._arrPhaseNanos[AssetLoadPhase::Upload] ), record._bytes, record._bAsync != SW_FALSE ? "async" : "sync",
                             record._kind.c_str(), record._path.c_str() );
@@ -243,13 +240,10 @@ namespace sw
         _syncLoadTotal = SyncLoadTotal{};
         _uniqueSyncLoadPath.clear();
     }
-} // namespace sw
 
-namespace sw
-{
-    // 기록은 개발 도구가 들고, 엔진 창구 칸(`IAssetLoadListener` — 정의는 AssetLoadScope.cpp)에 엔진이 보는 면을 건다. 배포 구성은 이 줄이 없어 칸이 빈다.
+    // 기록은 개발 도구가 들고, 엔진 창구 칸(`IAssetLoadListener` — 정의는 ScopedAssetLoad.cpp)에 엔진이 보는 면을 건다. 배포 구성은 이 줄이 없어 칸이 빈다.
     SW_ENGINE_SUBSYSTEM_SLOT( AssetLoadProfilerSubsystem );
-    SW_ENGINE_SUBSYSTEM( AssetLoadProfilerSubsystem, Shared, []( engine::EngineSubsystemFactoryScope& scope, engine::EngineSubsystemBuild& /*build*/ )
+    SW_ENGINE_SUBSYSTEM( AssetLoadProfilerSubsystem, Shared, []( engine::ScopedEngineSubsystemFactory& scope, engine::EngineSubsystemFactoryContext& /*build*/ )
     {
         AssetLoadProfilerSubsystem& profiler = scope.emplaceSubsystem<AssetLoadProfilerSubsystem>();
         [[maybe_unused]] const bool bExposed = scope.exposeMember<IAssetLoadListener>( profiler, profiler.getAssetLoadListener() );

@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  폐허 시련(maps/ruin_trial)의 입력. 걷기는 공통 Move 축이다. 레이어 RuinTrial 은 꺼져 있고 미니게임의 inputContexts 가 켠다.
+-->
+<InputMap>
+	<layers>
+		<layer name="RuinTrial" enabled="0" blockLower="0"/>
+	</layers>
+	<action name="RuinTrial.Attack" layer="RuinTrial" trigger="Pressed">
+		<bind source="Key" code="J"/>
+		<bind source="Gamepad" code="X"/>
+	</action>
+	<action name="RuinTrial.Roll" layer="RuinTrial" trigger="Pressed">
+		<bind source="Key" code="Space"/>
+		<bind source="Gamepad" code="B"/>
+	</action>
+	<action name="RuinTrial.Guard" layer="RuinTrial" trigger="Down">
+		<bind source="Key" code="K"/>
+		<bind source="Gamepad" code="LeftShoulder"/>
+	</action>
+	<action name="RuinTrial.Mount" layer="RuinTrial" trigger="Pressed">
+		<bind source="Key" code="R"/>
+		<bind source="Gamepad" code="Y"/>
+	</action>
+	<action name="RuinTrial.Interact" layer="RuinTrial" trigger="Pressed">
+		<bind source="Key" code="E"/>
+		<bind source="Gamepad" code="A"/>
+	</action>
+	<action name="RuinTrial.Stance" layer="RuinTrial" trigger="Pressed">
+		<bind source="Key" code="Q"/>
+		<bind source="Gamepad" code="RightShoulder"/>
+	</action>
+	<action name="RuinTrial.Transform" layer="RuinTrial" trigger="Pressed">
+		<bind source="Key" code="Digit1"/>
+		<bind source="Gamepad" code="DPadUp"/>
+	</action>
+	<action name="RuinTrial.Clone" layer="RuinTrial" trigger="Pressed">
+		<bind source="Key" code="Digit2"/>
+		<bind source="Gamepad" code="DPadRight"/>
+	</action>
+	<action name="RuinTrial.Immobilize" layer="RuinTrial" trigger="Pressed">
+		<bind source="Key" code="Digit3"/>
+		<bind source="Gamepad" code="DPadDown"/>
+	</action>
+	<action name="RuinTrial.Standoff" layer="RuinTrial" trigger="Pressed">
+		<bind source="Key" code="F"/>
+		<bind source="Gamepad" code="RightThumb"/>
+	</action>
+	<action name="RuinTrial.Message" layer="RuinTrial" trigger="Pressed">
+		<bind source="Key" code="M"/>
+		<bind source="Gamepad" code="Back"/>
+	</action>
+	<action name="RuinTrial.Phrase" layer="RuinTrial" trigger="Pressed">
+		<bind source="Key" code="Digit4"/>
+		<bind source="Gamepad" code="DPadLeft"/>
+	</action>
+	<action name="RuinTrial.Word" layer="RuinTrial" trigger="Pressed">
+		<bind source="Key" code="Digit5"/>
+	</action>
+	<action name="RuinTrial.Flask" layer="RuinTrial" trigger="Pressed">
+		<bind source="Key" code="G"/>
+		<bind source="Gamepad" code="LeftThumb"/>
+	</action>
+	<action name="RuinTrial.Gear" layer="RuinTrial" trigger="Pressed">
+		<bind source="Key" code="T"/>
+	</action>
+	<action name="RuinTrial.Start" layer="RuinTrial" trigger="Pressed">
+		<bind source="Key" code="Enter"/>
+		<bind source="Gamepad" code="Start"/>
+	</action>
+	<action name="RuinTrial.Monochrome" layer="RuinTrial" trigger="Pressed">
+		<bind source="Key" code="V"/>
+	</action>
+</InputMap>

@@ -15,7 +15,7 @@ namespace sw
 {
     namespace
     {
-        struct UIEventRouterInternal
+        struct UIWidgetPathInternal
         {
             /** @brief 이 가시성의 위젯과 그 자손은 포인터 · 터치 판정에서 빠집니다. */
             static bool isSubtreeHitTestSkipped( WidgetVisibility visibility )
@@ -24,7 +24,7 @@ namespace sw
             }
 
             /** @param canvasDepth 지금까지 내려온 z 순서 패널의 수입니다. `UIWidgetPath::_listPaintOrderScratch` 의 칸 번호입니다. */
-            static bool hitTestRecursive( const Widget& widget, const float2& screenPoint, vector<WidgetID>& inoutListWidget, vector<vector<uint32>>& inoutScratch, uint32 canvasDepth )
+            static bool hitTestRecursive( const Widget& widget, const float2& screenPoint, vector<WidgetID>& inoutListWidget, vector<vector<uint32>>& inoutListScratch, uint32 canvasDepth )
             {
                 const WidgetVisibility visibility = widget.getVisibility();
                 if ( isSubtreeHitTestSkipped( visibility ) )
@@ -41,12 +41,12 @@ namespace sw
                 {
                     // z 순서를 쓰는 패널(캔버스)은 그리기 순서의 역순으로 본다.
                     // 깊이별 칸을 경로가 들고 있어 포인터 이벤트마다 벡터를 새로 만들지 않는다. 안쪽 재귀가 바깥 벡터를 키울 수 있어 칸은 매번 번호로 다시 찾는다.
-                    if ( inoutScratch.size() <= canvasDepth )
-                        inoutScratch.resize( canvasDepth + 1 );
-                    pPanel->collectPaintOrder( inoutScratch[canvasDepth] );
-                    for ( uint32 order = static_cast<uint32>( inoutScratch[canvasDepth].size() ); order > 0; --order )
+                    if ( inoutListScratch.size() <= canvasDepth )
+                        inoutListScratch.resize( canvasDepth + 1 );
+                    pPanel->collectPaintOrder( inoutListScratch[canvasDepth] );
+                    for ( uint32 order = static_cast<uint32>( inoutListScratch[canvasDepth].size() ); order > 0; --order )
                     {
-                        if ( hitTestRecursive( *pPanel->getChild( inoutScratch[canvasDepth][order - 1] ), screenPoint, inoutListWidget, inoutScratch, canvasDepth + 1 ) )
+                        if ( hitTestRecursive( *pPanel->getChild( inoutListScratch[canvasDepth][order - 1] ), screenPoint, inoutListWidget, inoutListScratch, canvasDepth + 1 ) )
                             return true;
                     }
                 }
@@ -54,7 +54,7 @@ namespace sw
                 {
                     for ( uint32 index = pPanel->getChildCount(); index > 0; --index ) // 나중에 그린 자식이 위에 있다
                     {
-                        if ( hitTestRecursive( *pPanel->getChild( index - 1 ), screenPoint, inoutListWidget, inoutScratch, canvasDepth ) )
+                        if ( hitTestRecursive( *pPanel->getChild( index - 1 ), screenPoint, inoutListWidget, inoutListScratch, canvasDepth ) )
                             return true;
                     }
                 }
@@ -102,7 +102,7 @@ namespace sw
             static UIReply route( WidgetTree& tree, const UIWidgetPath& path, const EventType& event, WidgetID& outHandler )
             {
                 outHandler = kInvalidWidgetID;
-                const WidgetTree::DispatchScope dispatch{ tree }; // 핸들러가 떼어 낸 위젯은 전달이 끝난 뒤 지운다
+                const WidgetTree::ScopedEventDispatch dispatch{ tree }; // 핸들러가 떼어 낸 위젯은 전달이 끝난 뒤 지운다
                 // 경로는 시작할 때 고정한다. 처리 중에 위젯이 떨어지면(목록을 지우는 핸들러) 그 번호만 건너뛴다.
                 const vector<WidgetID> listWidget = path._listWidget;
                 const uint32           count      = static_cast<uint32>( listWidget.size() );
@@ -134,10 +134,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     bool UIWidgetPath::contains( const WidgetID& id ) const
     {
         return VectorUtil::contains( _listWidget, id );
@@ -147,7 +144,7 @@ namespace sw
     {
         outPath._listWidget.clear();
         const Widget* pRoot = tree.getRoot();
-        return pRoot != nullptr && UIEventRouterInternal::hitTestRecursive( *pRoot, screenPoint, outPath._listWidget, outPath._listPaintOrderScratch, 0 );
+        return pRoot != nullptr && UIWidgetPathInternal::hitTestRecursive( *pRoot, screenPoint, outPath._listWidget, outPath._listPaintOrderScratch, 0 );
     }
 
     bool UIWidgetPath::hitTestTouch( const WidgetTree& tree, const float2& screenPoint, float32 minTargetSize, UIWidgetPath& outPath )
@@ -161,7 +158,7 @@ namespace sw
             return bHit;
         const Widget* pBest        = nullptr;
         float32       bestDistance = MathUtil::kMaxFloat;
-        UIEventRouterInternal::findNearestTouchTarget( *pRoot, screenPoint, minTargetSize, pBest, bestDistance );
+        UIWidgetPathInternal::findNearestTouchTarget( *pRoot, screenPoint, minTargetSize, pBest, bestDistance );
         if ( pBest == nullptr )
             return bHit;
         return makePathTo( tree, pBest->getID(), outPath );
@@ -183,11 +180,11 @@ namespace sw
 
     UIReply UIWidgetPath::routePointerEvent( WidgetTree& tree, const UIWidgetPath& path, const UIPointerEvent& event, WidgetID& outHandler )
     {
-        return UIEventRouterInternal::route<UIPointerEvent, &Widget::onPointerEvent>( tree, path, event, outHandler );
+        return UIWidgetPathInternal::route<UIPointerEvent, &Widget::onPointerEvent>( tree, path, event, outHandler );
     }
 
     UIReply UIWidgetPath::routeActionEvent( WidgetTree& tree, const UIWidgetPath& path, const UIActionEvent& event, WidgetID& outHandler )
     {
-        return UIEventRouterInternal::route<UIActionEvent, &Widget::onActionEvent>( tree, path, event, outHandler );
+        return UIWidgetPathInternal::route<UIActionEvent, &Widget::onActionEvent>( tree, path, event, outHandler );
     }
 } // namespace sw

@@ -6,7 +6,7 @@
 #include "Core/Math/DeterministicRandom32.h"
 #include "Core/Math/MathUtil.h"
 
-#include "Game/Framework/Runtime/Base/GameData/DepletingValue.h"
+#include "Game/Framework/Runtime/Base/GameData/DepletionUtil.h"
 
 namespace sw
 {
@@ -18,8 +18,7 @@ namespace sw
         , _beginCount{ 0 }
         , _stepIndex{ 0 }
         , _mashProgress{ 0.0f }
-        , _reactionTime{ 0.0f }
-        , _reactionOpenTime{ 0.0f }
+        , _reaction{}
         , _state{ InteractionSessionState::Idle }
     {
     }
@@ -38,9 +37,9 @@ namespace sw
         return true;
     }
 
-    InteractionDesc InteractionSession::makeHoldDesc( const InteractionStepDef& step )
+    InteractionRules InteractionSession::makeHoldDesc( const InteractionStepDef& step )
     {
-        InteractionDesc config;
+        InteractionRules config;
         config._duration          = step._duration;
         config._maxParticipants   = step._maxParticipants;
         config._bResetOnInterrupt = SW_TRUE;
@@ -77,8 +76,7 @@ namespace sw
             case InteractionInputMode::Reaction:
             {
                 DeterministicRandom32 random( RandomMix::hashCoord( static_cast<int32>( _beginCount ), _stepIndex, _participantID ) );
-                _reactionTime     = 0.0f;
-                _reactionOpenTime = random.nextRange( step._delayMin.toSecondsFloat32(), step._delayMax.toSecondsFloat32() );
+                _reaction.start( Duration::fromSeconds( random.nextRange( step._delayMin.toSecondsFloat32(), step._delayMax.toSecondsFloat32() ) ) );
                 break;
             }
         }
@@ -131,17 +129,16 @@ namespace sw
                 if ( bPressed )
                     _mashProgress += 1.0f / static_cast<float32>( MathUtil::max( 1, step._presses ) );
                 else
-                    (void)DepletingValue::take( _mashProgress, step._decay * deltaTime ); // 쉬면 줄고 0 에서 멈춘다(음수 감쇠는 깎지 않는다) — 깎은 양은 쓰지 않는다
+                    (void)DepletionUtil::take( _mashProgress, step._decay * deltaTime ); // 쉬면 줄고 0 에서 멈춘다(음수 감쇠는 깎지 않는다) — 깎은 양은 쓰지 않는다
                 if ( _mashProgress >= 1.0f - 1.0e-5f )
                     completeStep();
                 break;
             }
             case InteractionInputMode::Reaction:
             {
-                _reactionTime += deltaTime;
-                if ( bPressed && isReactionOpen() )
+                if ( _reaction.updateWithPress( frameTime, step._window, bPressed ) )
                     completeStep();
-                else if ( bPressed || _reactionTime > _reactionOpenTime + step._window.toSecondsFloat32() )
+                else if ( _reaction.isActive() == false )
                     cancel(); // 먼저 눌렀거나 놓쳤다
                 break;
             }
@@ -170,7 +167,7 @@ namespace sw
             case InteractionInputMode::Mash:
                 return MathUtil::saturate( _mashProgress );
             case InteractionInputMode::Reaction:
-                return isReactionOpen() ? 1.0f - MathUtil::saturate( ( _reactionTime - _reactionOpenTime ) / pStep->_window.toSecondsFloat32() ) : 0.0f;
+                return _reaction.getOpenRatio( pStep->_window );
         }
         return 0.0f;
     }
@@ -178,7 +175,7 @@ namespace sw
     bool InteractionSession::isReactionOpen() const
     {
         const InteractionStepDef* pStep = getStep();
-        return pStep != nullptr && pStep->_mode == InteractionInputMode::Reaction && _reactionOpenTime <= _reactionTime && _reactionTime <= _reactionOpenTime + pStep->_window.toSecondsFloat32();
+        return pStep != nullptr && pStep->_mode == InteractionInputMode::Reaction && _reaction.isOpen();
     }
 
     const InteractionStepDef* InteractionSession::getStep() const
@@ -190,7 +187,7 @@ namespace sw
 
     void InteractionSession::pollEvents( vector<InteractionSessionEvent>& outListEvent )
     {
-        _eventBuffer.moveAllTo( outListEvent );
+        _eventBuffer.takeAll( outListEvent );
     }
 
     void InteractionSession::serializeState( StateIO& io, shared_ptr<const InteractionDef> def )
@@ -200,8 +197,7 @@ namespace sw
         io.value( _beginCount );
         io.value( _stepIndex );
         io.value( _mashProgress );
-        io.value( _reactionTime );
-        io.value( _reactionOpenTime );
+        io.reflected( _reaction );
         // 꺼내지 않은 이벤트(틱 뒤 취소가 넣은 Cancelled 같은 것)는 다음 틱이 처리한다. 빠뜨리면 복원 뒤 그 처리가 사라진다.
         vector<InteractionSessionEvent> listEvent;
         if ( io.isWriting() )
@@ -217,9 +213,9 @@ namespace sw
                 _eventBuffer.push( event );
             }
             const bool bStepFits = _pDef != nullptr && 0 <= _stepIndex && _stepIndex < getStepCount();
-            io.check( _state != InteractionSessionState::Active || bStepFits );
+            io.validate( _state != InteractionSessionState::Active || bStepFits );
             // 꺼내지 않은 완료 · 취소 이벤트는 다음 틱이 정의의 효과를 건다. 끝나고 이벤트도 비운 세션만 정의 없이 받는다.
-            io.check( listEvent.empty() || _pDef != nullptr );
+            io.validate( listEvent.empty() || _pDef != nullptr );
         }
         // 누르고 있기 진행은 그 단계에서만 쓴다. 규칙은 단계가 정하므로 읽기 전에 단계 시작과 같은 규칙으로 초기화한다.
         const InteractionStepDef* pStep = io.isOk() ? getStep() : nullptr;

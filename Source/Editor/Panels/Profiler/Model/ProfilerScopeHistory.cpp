@@ -2,7 +2,7 @@
 
 #include "Editor/Panels/Profiler/Model/ProfilerScopeHistory.h"
 
-#include "Core/Algorithm/SampleStatistics.h"
+#include "Core/Algorithm/SampleStats.h"
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/StdHeaders.h"
 #include "Core/File/FileUtil.h"
@@ -26,10 +26,10 @@ namespace sw::editor
             static constexpr const utf8* kCaptureHeader = "SWProfilerCapture 0";
             /** @brief 읽는 캡처의 창 크기 상한(프레임)입니다 — 틀린 파일이 거대한 고리를 만들지 않게. */
             static constexpr uint64 kMaxLoadedWindow = 100000;
-            /** @brief 정렬된 표본에서 @p percent 백분위를 고릅니다(`SampleStatistics` 의 최근접 순위). 표본이 없으면 `kNoSample` 입니다. */
+            /** @brief 정렬된 표본에서 @p percent 백분위를 고릅니다(`SampleStats` 의 최근접 순위). 표본이 없으면 `kNoSample` 입니다. */
             static float64 pickPercentile( const vector<float32>& listSorted, uint32 percent )
             {
-                return static_cast<float64>( SampleStatistics::findNearestRankPercentile( listSorted, percent ).value_or( kNoSample ) );
+                return static_cast<float64>( SampleStats::findNearestRankPercentile( listSorted, percent ).value_or( kNoSample ) );
             }
 
             /** @brief 열의 값입니다. 이름 열은 따로 비교합니다. */
@@ -54,10 +54,7 @@ namespace sw::editor
             }
         };
     } // namespace
-} // namespace sw::editor
 
-namespace sw::editor
-{
     ProfilerScopeHistory::ProfilerScopeHistory( uint32 windowFrame )
         : _listTrack{}
         , _capturedFrameCount{ 0 }
@@ -233,7 +230,7 @@ namespace sw::editor
         const string_view windowLine       = StringUtil::trim( listLine[1] );
         const string_view capturedLine     = StringUtil::trim( listLine[2] );
         const bool        bMalformedHeader = windowLine.substr( 0, 7 ) != "window " || capturedLine.substr( 0, 9 ) != "captured " || StringUtil::parseUint64( windowLine.substr( 7 ), windowFrame ) == false ||
-                                      StringUtil::parseUint64( capturedLine.substr( 9 ), capturedFrame ) == false || windowFrame == 0 || windowFrame > ProfilerScopeHistoryInternal::kMaxLoadedWindow;
+                                             StringUtil::parseUint64( capturedLine.substr( 9 ), capturedFrame ) == false || windowFrame == 0 || windowFrame > ProfilerScopeHistoryInternal::kMaxLoadedWindow;
         if ( bMalformedHeader )
             return false;
 

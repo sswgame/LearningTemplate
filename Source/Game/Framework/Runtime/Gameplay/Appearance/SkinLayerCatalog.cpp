@@ -9,11 +9,10 @@
 
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
 #include "Engine/Data/Serialization/XML/XMLFields.h"
-#include "Engine/Rendering/Graphics/Texture/Texture2DAssetKind.h"
+#include "Engine/Rendering/Graphics/Texture/Texture2DAssetType.h"
 
 #include "Game/Framework/Runtime/Base/GameData/GameDataXML.h"
 #include "Game/Framework/Runtime/Base/GameData/XMLCatalogElement.h"
-#include "Game/Framework/Runtime/Gameplay/Appearance/AppearanceXMLUtil.h"
 
 #include "Foundation/Reflection/ReflectionValidation.h"
 
@@ -21,7 +20,7 @@ namespace sw
 {
     namespace
     {
-        struct SkinLayerInternal
+        struct SkinLayerCatalogInternal
         {
             static constexpr float32 kTexelMidpoint = 0.5f; ///< 번짐 이동 0 의 채널 값
 
@@ -44,10 +43,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     uint32 SkinLayerValue::encodeFine( float32 value, float32 minValue, float32 maxValue )
     {
         return unorm16::fromFloat( ( value - minValue ) / ( maxValue - minValue ) ).getRaw();
@@ -60,7 +56,7 @@ namespace sw
 
     void SkinLayerValue::quantize()
     {
-        using Internal = SkinLayerInternal;
+        using Internal = SkinLayerCatalogInternal;
         _color         = SRGBColor{ Internal::roundToByte( _color._r ), Internal::roundToByte( _color._g ), Internal::roundToByte( _color._b ), Internal::roundToByte( _color._a ) };
         _opacity       = Internal::roundToByte( _opacity );
         _offset        = float2{ decodeFine( encodeFine( _offset._x, 0.0f, 1.0f ), 0.0f, 1.0f ), decodeFine( encodeFine( _offset._y, 0.0f, 1.0f ), 0.0f, 1.0f ) };
@@ -212,7 +208,7 @@ namespace sw
 
     void SkinLayerSmearState::makeTexturePixels( float32 offsetRange, vector<uint8>& outListPixel ) const
     {
-        using Internal         = SkinLayerInternal;
+        using Internal         = SkinLayerCatalogInternal;
         const size_t cellCount = static_cast<size_t>( _resolution ) * _resolution;
         outListPixel.assign( cellCount * 4, 0 );
         const float32 scale = offsetRange > 0.0f ? Internal::kTexelMidpoint / offsetRange : 0.0f;
@@ -238,7 +234,7 @@ namespace sw
                 blended = float3{ below._x * layer._x, below._y * layer._y, below._z * layer._z };
                 break;
             case SkinLayerBlend::Overlay:
-                blended = float3{ SkinLayerInternal::applyOverlay( below._x, layer._x ), SkinLayerInternal::applyOverlay( below._y, layer._y ), SkinLayerInternal::applyOverlay( below._z, layer._z ) };
+                blended = float3{ SkinLayerCatalogInternal::applyOverlay( below._x, layer._x ), SkinLayerCatalogInternal::applyOverlay( below._y, layer._y ), SkinLayerCatalogInternal::applyOverlay( below._z, layer._z ) };
                 break;
         }
         return float3::lerp( below, blended, MathUtil::saturate( coverage ) );
@@ -261,8 +257,8 @@ namespace sw
     {
         clear();
         const size_t errorCountBefore = context.getIssues().size();
-        (void)AppearanceXMLUtil::reportUnknownAttributes( root, nullptr, 0, context, source );
-        (void)XMLCatalogEntryReader<SkinLayerDef>::readRoot<&SkinLayerInternal::readEntry>( _layerCatalog, root, "SkinLayer", context, source );
+        GameDataXML::reportRootAttributes( root, source, context );
+        (void)XMLCatalogEntryReader<SkinLayerDef>::readRoot<&SkinLayerCatalogInternal::readEntry>( _layerCatalog, root, "SkinLayer", context, source );
         return context.getIssues().size() == errorCountBefore;
     }
 

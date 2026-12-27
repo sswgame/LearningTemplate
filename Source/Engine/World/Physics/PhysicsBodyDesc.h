@@ -37,10 +37,7 @@ namespace sw
         /** @brief 이 차원이 만들 수 있는 관절 종류인지 봅니다. 3D 는 모든 종류를 만듭니다. */
         static constexpr bool supportsJoint( PhysicsJointType ) { return true; }
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 2D 물리의 차원 트레이트입니다. XY 평면이며, 회전은 Z 축 둘레의 각(라디안)입니다. */
     struct PhysicsDimension2D
     {
@@ -56,10 +53,7 @@ namespace sw
         /** @brief 이 차원이 만들 수 있는 관절 종류인지 봅니다. 평면에는 스윙이 없어 Cone 을, Box2D 3 에는 도르래 관절이 없어 Pulley 를 만들지 않습니다. */
         static constexpr bool supportsJoint( PhysicsJointType type ) { return type != PhysicsJointType::Cone && type != PhysicsJointType::Pulley; }
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 바디 하나를 만드는 값입니다.
      * @details 셰이프가 둘 이상이면 컴파운드 바디다. `_sharedShape` 가 유효하면 `_listShape` 대신 미리 만든 셰이프를 쓴다
@@ -117,10 +111,7 @@ namespace sw
     using PhysicsBodyDesc2D = PhysicsBodyDesc<PhysicsDimension2D>;
     extern template struct SW_API_EXTERN_TEMPLATE PhysicsBodyDesc<PhysicsDimension3D>;
     extern template struct SW_API_EXTERN_TEMPLATE PhysicsBodyDesc<PhysicsDimension2D>;
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 관절 하나를 만드는 값입니다. 위치와 축은 월드 공간입니다(만드는 순간의 두 바디 자세를 기준으로 고정됩니다).
      * @details 축 하나(`_axis`)가 종류마다 다른 뜻을 가진다. Hinge 는 회전축, Slider 는 이동축, Cone 은 비틀림 축(뼈 방향)이다.
@@ -150,8 +141,8 @@ namespace sw
         bool              _bCollideConnectedBodies{ false }; ///< 연결된 두 바디끼리 충돌한다(기본은 false 이며, 래그돌 이웃 뼈가 그렇다).
 
         /**
-         * @brief 이 차원이 만들 수 있는 종류인지(`TDimension::supportsJoint`), 점 · 축이 유한한지, 종류별 값이 백엔드가 받는 값인지(`isHingeUsable` · `isSliderUsable` ·
-         *        `isDistanceUsable` · `isConeAxesUsable` · `isConeLimitsUsable`) 봅니다. 아니면 오류(`PhysicsScene.*`)를 남기고 false 입니다. 바디 핸들은 씬이 본다.
+         * @brief 이 차원이 만들 수 있는 종류인지(`TDimension::supportsJoint`), 점 · 축이 유한한지, 종류별 값이 백엔드가 받는 값인지(`isHingeValid` · `isSliderValid` ·
+         *        `isDistanceValid` · `areConeAxesValid` · `areConeLimitsValid`) 봅니다. 아니면 오류(`PhysicsScene.*`)를 남기고 false 입니다. 바디 핸들은 씬이 본다.
          */
         [[nodiscard]] bool validate() const;
 
@@ -159,7 +150,7 @@ namespace sw
          * @brief Cone 관절이면 비틀림 축과 기준 축이 서로 수직인 단위 축인지 봅니다. 다른 종류는 true 입니다.
          * @details Jolt 5.6 `SwingTwistConstraint` 의 조건이다(2D 는 Cone 을 만들지 않아 `supportsJoint` 가 먼저 거절한다).
          */
-        [[nodiscard]] bool isConeAxesUsable() const
+        [[nodiscard]] bool areConeAxesValid() const
         {
             if ( _type != PhysicsJointType::Cone )
                 return true;
@@ -168,7 +159,7 @@ namespace sw
         }
 
         /** @brief Cone 관절이면 비틀림 한계가 [-π, π] 안의 아래 <= 위이고 스윙 반각이 [0, π] 인 유한한 값인지 봅니다. 다른 종류는 true 입니다. */
-        [[nodiscard]] bool isConeLimitsUsable() const
+        [[nodiscard]] bool areConeLimitsValid() const
         {
             if ( _type != PhysicsJointType::Cone )
                 return true;
@@ -178,10 +169,10 @@ namespace sw
 
         /**
          * @brief Distance 관절이면 두 점이 유한하고 0 보다 멀며, 한계를 켰으면 0 <= 아래 <= 위인 유한한 값인지 봅니다. 다른 종류는 true 입니다.
-         * @details 두 백엔드 입구(`createJoint`)가 같은 규칙으로 거절한다. Box2D 3.1 은 0 길이 · 무한 길이를 단언하고, Jolt 5.6 은 아래 > 위를 단언하며
+         * @details 두 백엔드 입구(`createJoint`)가 같은 규칙으로 거절한다. Box2D 3.2 는 0 이하 · 무한 길이를 거절하고, Jolt 5.6 은 아래 > 위를 단언하며
          *          음수 한계를 "지금 거리" 로 바꿔 읽는다(`DistanceConstraintSettings::mMinDistance`). 둘 다 Release 에서는 그대로 짓는다.
          */
-        [[nodiscard]] bool isDistanceUsable() const
+        [[nodiscard]] bool isDistanceValid() const
         {
             if ( _type != PhysicsJointType::Distance )
                 return true;
@@ -195,7 +186,7 @@ namespace sw
          * @brief Pulley 관절이면 바퀴 점이 유한하고 로프 길이가 있으며, 한계를 켰으면 0 <= 아래 <= 위 · 위 > 0 인 유한한 값인지 봅니다. 다른 종류는 true 입니다.
          * @details Jolt 5.6 `PulleyConstraint::SetLength` 는 0 <= 아래 <= 위를 단언한다.
          */
-        [[nodiscard]] bool isPulleyUsable() const
+        [[nodiscard]] bool isPulleyValid() const
         {
             if ( _type != PhysicsJointType::Pulley )
                 return true;
@@ -208,9 +199,9 @@ namespace sw
         /**
          * @brief Hinge 관절이고 한계를 켰으면 아래 [-0.99π, 0] · 위 [0, 0.99π] · 아래 < 위인 유한한 값인지 봅니다. 다른 종류 · 끈 한계는 true 입니다.
          * @details 두 백엔드가 다 받는 교집합이다. 0 은 지을 때의 각이다. Jolt 5.6 `HingeConstraint::SetLimits` 는 아래 [-π, 0] · 위 [0, π] 를, 생성자는 아래 != 위(같으면
-         *          Fixed 를 쓰라)를 단언하고, Box2D 3.1 `b2CreateRevoluteJoint` 는 ±0.99π 안의 아래 <= 위를 단언한다. 같은 한계는 Jolt 단언에 걸리므로 아래 < 위로 둔다.
+         *          Fixed 를 쓰라)를 단언하고, Box2D 3.2 `b2CreateRevoluteJoint` 는 아래 <= 위를 단언하고 ±0.99π 밖을 말없이 자른다. 같은 한계는 Jolt 단언에 걸리므로 아래 < 위로 둔다.
          */
-        [[nodiscard]] bool isHingeUsable() const
+        [[nodiscard]] bool isHingeValid() const
         {
             if ( _type != PhysicsJointType::Hinge || _bLimitsEnabled == false )
                 return true;
@@ -222,10 +213,10 @@ namespace sw
         /**
          * @brief Slider 관절이면 이동축이 유한하고 길이가 있으며, 한계를 켰으면 아래 <= 0 <= 위 · 아래 < 위인 유한한 값인지 봅니다. 다른 종류는 true 입니다.
          * @details 0 은 지을 때의 자리(저작한 자리)다. 두 백엔드 입구(`createJoint`)가 같은 규칙으로 거절한다. Jolt 5.6 은 `SliderConstraint::SetLimits` 에서 아래 <= 0 <= 위를,
-         *          생성자에서 아래 != 위를 단언하고 0 축은 `NormalizedOr` 로 Y 축이 된다. Box2D 3.1 은 아래 <= 위만 단언하고 0 축은 `b2Normalize` 가 0 으로 둔다.
+         *          생성자에서 아래 != 위를 단언하고 0 축은 `NormalizedOr` 로 Y 축이 된다. Box2D 3.2 는 아래 <= 위만 단언하고 0 축은 관절 프레임의 회전이 되지 못한다.
          *          언리얼 Prismatic 의 선형 한계는 기준 자리를 가운데 둔 대칭 범위라 늘 0 을 품는다. 유니티 SliderJoint2D 는 아무 범위나 받아 기준 밖이면 첫 스텝에 몸을 끌어당기므로, 두 백엔드가 다 받는 언리얼 쪽을 따른다.
          */
-        [[nodiscard]] bool isSliderUsable() const
+        [[nodiscard]] bool isSliderValid() const
         {
             if ( _type != PhysicsJointType::Slider )
                 return true;
@@ -240,10 +231,7 @@ namespace sw
     using PhysicsJointDesc2D = PhysicsJointDesc<PhysicsDimension2D>;
     extern template struct SW_API_EXTERN_TEMPLATE PhysicsJointDesc<PhysicsDimension3D>;
     extern template struct SW_API_EXTERN_TEMPLATE PhysicsJointDesc<PhysicsDimension2D>;
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 캐릭터 컨트롤러 하나를 만드는 값입니다. 캡슐은 위(+Y)로 섭니다. `_position` 은 캡슐 바닥(발)입니다.
      * @details 3D 는 계단을 오르고 바닥에 붙는 가상 캐릭터를, 2D 는 캡슐을 쓸어 닿은 평면을 푸는 무버를 쓴다.
@@ -280,10 +268,7 @@ namespace sw
     using PhysicsCharacterDesc2D = PhysicsCharacterDesc<PhysicsDimension2D>;
     extern template struct SW_API_EXTERN_TEMPLATE PhysicsCharacterDesc<PhysicsDimension3D>;
     extern template struct SW_API_EXTERN_TEMPLATE PhysicsCharacterDesc<PhysicsDimension2D>;
-} // namespace sw
 
-namespace sw
-{
     /** @brief 캐릭터 이동 한 번의 결과입니다. */
     template <typename TDimension>
     struct PhysicsCharacterState
@@ -319,10 +304,7 @@ namespace sw
 
     using PhysicsCharacterMove3D = PhysicsCharacterMove<PhysicsDimension3D>;
     using PhysicsCharacterMove2D = PhysicsCharacterMove<PhysicsDimension2D>;
-} // namespace sw
 
-namespace sw
-{
     /** @brief 스텝 뒤 바디 하나의 자세 · 속도입니다(`IPhysicsScene::readBodyStates`). */
     template <typename TDimension>
     struct PhysicsBodyState
@@ -335,10 +317,7 @@ namespace sw
 
     using PhysicsBodyState3D = PhysicsBodyState<PhysicsDimension3D>;
     using PhysicsBodyState2D = PhysicsBodyState<PhysicsDimension2D>;
-} // namespace sw
 
-namespace sw
-{
     /** @brief 바디 하나에 거는 부력 한 번입니다(`IPhysicsScene::applyBuoyancy`, 3D 만). 언리얼 Water 의 `BuoyancyComponent` 자리입니다. */
     struct PhysicsBuoyancyDesc
     {
@@ -349,10 +328,7 @@ namespace sw
         float32 _angularDrag{ 0.05f };              ///< 잠긴 몫의 회전 끌림(1/초)
         float3  _fluidVelocity{ 0.0f, 0.0f, 0.0f }; ///< 유체의 흐름(월드, 미터/초). 강물이 떠 있는 것을 끌고 간다
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 구동 차축 짝에서 바퀴가 없는 쪽입니다(외바퀴 차축). */
     inline constexpr int32 kPhysicsNoWheel = -1;
 
@@ -370,10 +346,7 @@ namespace sw
         float32 _maxBrakeTorque{ 1500.0f };    ///< N·m
         float32 _maxHandBrakeTorque{ 0.0f };   ///< N·m 이다. 0 이면 핸드브레이크가 걸리지 않는 바퀴다.
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 바퀴 차 하나입니다. 이미 만든 동적 차체 바디에 바퀴, 엔진, 변속, 디퍼렌셜을 붙입니다(언리얼 Chaos Vehicle).
      * @details 디퍼렌셜은 바퀴 둘씩(구동 바퀴 목록의 짝, 0 과 1 이 한 차축) 묶는다. 외바퀴 차축(이륜차)은 짝의 한쪽이 `kPhysicsNoWheel` 이다. 구동 목록이 비면 엔진이 바퀴에
@@ -399,10 +372,7 @@ namespace sw
          */
         [[nodiscard]] bool validate() const;
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 바퀴 차 하나의 최대 바퀴 수입니다(여섯 차축 트럭까지). 바퀴 자세 상태를 매 프레임 복사하므로 힙 없는 고정 배열이다. */
     inline constexpr uint32 kPhysicsMaxWheelPoseCount = 12;
 
@@ -435,20 +405,14 @@ namespace sw
             inoutSteer = MathUtil::clamp( inoutSteer * _steerScale + _steerBias, -1.0f, 1.0f );
         }
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 스킨 구속 정점 하나가 따르는 뼈 하나와 그 가중치입니다. */
     struct PhysicsSoftBodySkinWeight
     {
         uint32  _jointIndex{ 0 }; ///< `PhysicsSoftBodyDesc::_listInverseBind` 의 자리
         float32 _weight{ 0.0f };  ///< 0..1. 한 정점의 가중치 합은 1 이어야 한다(만들 때 확인한다)
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 스킨 구속 정점 하나입니다(헤어 카드 · 옷).
      * @details 매 스텝 그 정점의 스킨 위치(뼈 가중 합)에서 `_maxDistance` 안으로 끌어당긴다. 0 이면 스킨 위치에 붙는다(고정 정점과 같지만 여러 뼈를 따른다).
@@ -462,10 +426,7 @@ namespace sw
         uint32                    _weightCount{ 0 };
         float32                   _maxDistance{ 0.0f }; ///< 스킨 위치에서 벗어날 수 있는 거리(m)
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 소프트 바디 하나입니다(천 · 헤어 카드). 정점과 삼각형으로 주고, 변마다 늘어남 · 비틀림 · 굽힘 구속을 만듭니다(언리얼 Chaos Cloth). 3D 만 지원합니다.
      * @details 고정 정점(`_listPinnedVertex`)은 질량이 없어 시뮬레이션이 움직이지 않고, `setSoftBodyPinnedTransform` 이 준 자세를 따른다(유니티 Cloth 의

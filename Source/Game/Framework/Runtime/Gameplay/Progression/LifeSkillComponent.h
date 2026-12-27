@@ -31,7 +31,7 @@ namespace sw
         Alchemy,
         Hunting,
         Taming,
-        Trading ///< 마지막 — 개수를 여기서 센다
+        Trading, ///< 마지막 — 개수를 여기서 센다
     };
 
     /**
@@ -77,7 +77,7 @@ namespace sw
 
     private:
         /** @brief 곡선 값이 선언 범위 밖이면 false 입니다(`setFormula` 가 오류를 남긴다). */
-        [[nodiscard]] bool buildCurve( ExperienceCurve& outCurve ) const;
+        [[nodiscard]] bool rebuildCurve( ExperienceCurve& outCurve ) const;
 
     private:
         PROPERTY( RuntimeState )

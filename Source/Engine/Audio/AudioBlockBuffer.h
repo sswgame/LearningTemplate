@@ -69,10 +69,7 @@ namespace sw
             return peak;
         }
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class AudioBlockBuffer
      * @brief 평면 블록의 저장소입니다. 레이아웃의 채널 수만큼 한 번에 잡고, 블록마다 다시 잡지 않습니다.

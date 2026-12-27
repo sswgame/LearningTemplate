@@ -3,7 +3,8 @@
 #include "Game/Framework/Kits/Genre/Action/ActionPlatformer/ActionPlatformerCatalog.h"
 
 #include "Core/Algorithm/VectorUtil.h"
-#include "Core/Base/Constants.h"
+#include "Core/Log/Logger.h"
+#include "Core/Math/DeterministicRandom32.h"
 #include "Core/String/StringUtil.h"
 
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
@@ -11,28 +12,53 @@
 
 #include "Game/Framework/Runtime/Base/GameData/GameDataXML.h"
 #include "Game/Framework/Runtime/Base/GameData/XMLCatalogElement.h"
+#include "Game/Framework/Runtime/Gameplay/Progression/RunUpgradeCatalog.h"
 
 #include <algorithm>
 
 namespace sw
 {
-    optional<int32> ActionPatternDef::findStateIndex( const hashed_string& stateID ) const
+    namespace
     {
-        return VectorUtil::findIndexBy<&ActionPatternStateDef::_id, int32>( _listState, stateID );
+        struct ActionPlatformerCatalogInternal
+        {
+            static constexpr utf8 kWallTile = '#'; ///< 조각을 다 붙인 방의 오른쪽 끝을 막는 글자
+
+            /** @brief 줄마다의 @p bLast 이면 마지막, 아니면 첫 글자를 위에서부터 이은 이음 열입니다. 빈 줄은 이을 수 없으므로 빈 글로 답합니다. */
+            static string makeSeam( const vector<ActionRoomRowDef>& listRow, bool bLast )
+            {
+                string seam;
+                for ( const ActionRoomRowDef& row : listRow )
+                {
+                    if ( row._tiles.empty() || row._tiles.size() != listRow.front()._tiles.size() )
+                        return string{};
+                    seam += bLast ? row._tiles.back() : row._tiles.front();
+                }
+                return seam;
+            }
+        };
+    } // namespace
+
+    RunMapRules ActionRogueChapterDef::makeMapRules() const
+    {
+        return RunMapRules::make( _floorCount, _columnCount, _pathCount, _listNodeRule, _listForcedFloor );
     }
 
-    RunMapRules ActionRogueDef::buildMapRules() const
+    bool ActionRogueDef::validateFacilityUpgrades( const RunUpgradeCatalog& upgrades ) const
     {
-        RunMapRules rules;
-        rules._floorCount  = _floorCount;
-        rules._columnCount = _columnCount;
-        rules._pathCount   = _pathCount;
-        rules._listRule    = _listNodeRule;
-        for ( const RunForcedFloorDef& forced : _listForcedFloor )
+        bool bValid = true;
+        for ( const ActionRogueFacilityDef& facility : _listFacility )
         {
-            (void)rules.forceFloor( forced ); // 층 밖 번호는 읽을 때(`loadRogue`) 거절했다
+            for ( const CatalogKey<RunUpgradeDef>& upgradeKey : facility._listUpgrade )
+            {
+                const RunUpgradeDef* const pUpgrade = upgrades.find( upgradeKey );
+                if ( pUpgrade != nullptr && pUpgrade->_kind == RunUpgradeKind::Permanent )
+                    continue;
+                SW_LOG_ERROR_ID( "ActionPlatformer.FacilityUnknownUpgrade", "[ActionPlatformer] 판 '%#' 의 시설 '%#' 이 파는 '%#' 은 영구 강화가 아닙니다", _id.c_str(), facility._npcID.c_str(), upgradeKey.c_str() );
+                bValid = false;
+            }
         }
-        return rules;
+        return bValid;
     }
 
     optional<int32> ActionCutsceneDef::findPanelIndex( float32 elapsed ) const
@@ -47,9 +73,9 @@ namespace sw
         return nullopt;
     }
 
-    const ActionCutsceneInkDef* ActionCutsceneDef::findInk( utf8 key ) const
+    const ActionCutscenePaletteColorDef* ActionCutsceneDef::findPaletteColor( utf8 key ) const
     {
-        for ( const ActionCutsceneInkDef& ink : _listInk )
+        for ( const ActionCutscenePaletteColorDef& ink : _listInk )
         {
             if ( ink._key.empty() == false && ink._key[0] == key )
                 return &ink;
@@ -68,16 +94,76 @@ namespace sw
         return listRoom.empty() ? nullptr : listRoom[static_cast<size_t>( variant ) % listRoom.size()];
     }
 
+    optional<ActionRoomDef> ActionPlatformerCatalog::makeRoom( const hashed_string& kind, int32 variant, uint32 seed ) const
+    {
+        const ActionRoomDef* pRoom = findRoom( kind, variant );
+        if ( pRoom == nullptr )
+            return nullopt;
+        ActionRoomDef         room = *pRoom;
+        DeterministicRandom32 random{ seed };
+        if ( room._listFood.empty() == false )
+        {
+            const hashed_string foodID = room._listFood[static_cast<size_t>( random.nextInt( 0, static_cast<int32>( room._listFood.size() ) - 1 ) )];
+            room._listFood.clear();
+            room._listFood.push_back( foodID );
+        }
+        if ( room._piecePool.empty() )
+            return room;
+        vector<const ActionRoomPieceDef*> listPiece;
+        for ( const ActionRoomPieceDef& piece : _roomPieceCatalog.getAll() )
+        {
+            if ( piece._pool == room._piecePool )
+                listPiece.push_back( &piece );
+        }
+        random.shuffle( listPiece );
+        for ( int32 index = 0; index < room._pieceCount; ++index )
+        {
+            const ActionRoomPieceDef& piece = *listPiece[static_cast<size_t>( index ) % listPiece.size()];
+            const float32             left  = static_cast<float32>( room._listRow.front()._tiles.size() ); // 글자 하나가 1 m 칸이다
+            for ( ActionRoomEnemyDef enemy : piece._listEnemy )
+            {
+                enemy._x += left;
+                room._listEnemy.push_back( enemy );
+            }
+            for ( size_t row = 0; row < room._listRow.size(); ++row )
+            {
+                room._listRow[row]._tiles += piece._listRow[row]._tiles;
+            }
+        }
+        for ( ActionRoomRowDef& row : room._listRow )
+        {
+            row._tiles += ActionPlatformerCatalogInternal::kWallTile;
+        }
+        return room;
+    }
+
+    bool ActionPlatformerCatalog::validateFoodUpgrades( const RunUpgradeCatalog& upgrades ) const
+    {
+        bool bValid = true;
+        for ( const ActionFoodDef& food : _foodCatalog.getAll() )
+        {
+            if ( food._upgrade.empty() )
+                continue;
+            const RunUpgradeDef* const pUpgrade = upgrades.find( food._upgrade );
+            if ( pUpgrade != nullptr && pUpgrade->_kind == RunUpgradeKind::Passive )
+                continue;
+            SW_LOG_ERROR_ID( "ActionPlatformer.FoodUnknownUpgrade", "[ActionPlatformer] 음식 '%#' 의 강화 '%#' 은 Passive 강화가 아닙니다", food._id.c_str(), food._upgrade.c_str() );
+            bValid = false;
+        }
+        return bValid;
+    }
+
     ActionPlatformerCatalog::ActionPlatformerCatalog()
         : _stageCatalog{}
-        , _comboCatalog{}
         , _patternCatalog{}
         , _roomCatalog{}
+        , _roomPieceCatalog{}
+        , _foodCatalog{}
         , _spellCatalog{}
         , _cutsceneCatalog{}
         , _rogueCatalog{}
         , _grading{}
-        , _bodySettings{}
+        , _actionMotorSettings{}
         , _hook{}
         , _defense{}
         , _motorSettings{}
@@ -91,14 +177,15 @@ namespace sw
         using Element                          = XMLCatalogElement<ActionPlatformerCatalog>;
         static constexpr Element kArrElement[] = {
             Element::of<&ActionPlatformerCatalog::loadStage>( "Stage" ),
-            Element::of<&ActionPlatformerCatalog::loadCombo>( "Combo" ),
             Element::of<&ActionPlatformerCatalog::loadPattern>( "Pattern" ),
             Element::of<&ActionPlatformerCatalog::loadGrading>( "Grading" ),
-            Element::of<&ActionPlatformerCatalog::_bodySettings>( "Body" ),
+            Element::of<&ActionPlatformerCatalog::_actionMotorSettings>( "Body" ),
             Element::of<&ActionPlatformerCatalog::loadDefense>( "Defense" ),
             Element::of<&ActionPlatformerCatalog::loadMotor>( "Motor" ),
             Element::of<&ActionPlatformerCatalog::loadHook>( "Hook" ),
             Element::of<&ActionPlatformerCatalog::loadRoom>( "Room" ),
+            Element::of<&ActionPlatformerCatalog::loadRoomPiece>( "RoomPiece" ),
+            Element::of<&ActionPlatformerCatalog::loadFood>( "Food" ),
             Element::of<&ActionPlatformerCatalog::loadSpell>( "Spell" ),
             Element::of<&ActionPlatformerCatalog::loadCutscene>( "Cutscene" ),
             Element::of<&ActionPlatformerCatalog::loadRogue>( "Rogue" ),
@@ -116,7 +203,9 @@ namespace sw
             context.addError( "ActionPlatformerCatalog.MotorMissing", "needs one <Motor .../> line (every movement rule value is data)" );
             return XMLElementReadResult::makeFailed();
         }
-        if ( validateRogues( context ) == false )
+        const bool bRogues = validateRogues( context );
+        const bool bPieces = validateRoomPieces( context );
+        if ( bRogues == false || bPieces == false )
             return XMLElementReadResult::makeFailed();
         return result;
     }
@@ -132,7 +221,7 @@ namespace sw
 
     bool ActionPlatformerCatalog::loadHook( const XMLNode& node, ValidationContext& context )
     {
-        auto [hook, bHookRead] = XMLFields::readProperties<ActionHookDef>( node, context );
+        auto [hook, bHookRead] = XMLFields::readProperties<ActionGrapplingHookDef>( node, context );
         if ( bHookRead == false )
             return false;
         _hook = hook;
@@ -146,12 +235,34 @@ namespace sw
         bool                              bValid = read._bValid;
         bValid                                   = GameDataXML::readChildrenInto( node, "Row", context, room._listRow ) && bValid;
         bValid                                   = GameDataXML::readChildrenInto( node, "Enemy", context, room._listEnemy ) && bValid;
-        if ( room._listRow.empty() || room._listEnemy.empty() )
+        const bool bEnemies                      = room._listEnemy.empty() == false || room._piecePool.empty() == false; // 조각은 저마다 적을 가진다
+        if ( room._listRow.empty() || bEnemies == false )
         {
             context.addError( "ActionPlatformerCatalog.RoomIncomplete", "<Room id=\"%#\"> needs <Row> and <Enemy>", room._id.c_str() );
             bValid = false;
         }
         return bValid && GameDataXML::addUnique( room, context, _roomCatalog );
+    }
+
+    bool ActionPlatformerCatalog::loadRoomPiece( const XMLNode& node, ValidationContext& context )
+    {
+        PropertyReadResult<ActionRoomPieceDef> read   = XMLFields::readProperties<ActionRoomPieceDef>( node, context );
+        ActionRoomPieceDef&                    piece  = read._value;
+        bool                                   bValid = read._bValid;
+        bValid                                        = GameDataXML::readChildrenInto( node, "Row", context, piece._listRow ) && bValid;
+        bValid                                        = GameDataXML::readChildrenInto( node, "Enemy", context, piece._listEnemy ) && bValid;
+        if ( piece._listRow.empty() || piece._listEnemy.empty() )
+        {
+            context.addError( "ActionPlatformerCatalog.RoomPieceIncomplete", "<RoomPiece id=\"%#\"> 에 <Row> 와 <Enemy> 가 있어야 합니다", piece._id.c_str() );
+            bValid = false;
+        }
+        return bValid && GameDataXML::addUnique( piece, context, _roomPieceCatalog );
+    }
+
+    bool ActionPlatformerCatalog::loadFood( const XMLNode& node, ValidationContext& context )
+    {
+        auto [food, bFoodRead] = XMLFields::readProperties<ActionFoodDef>( node, context );
+        return bFoodRead && GameDataXML::addUnique( food, context, _foodCatalog );
     }
 
     bool ActionPlatformerCatalog::loadSpell( const XMLNode& node, ValidationContext& context )
@@ -187,24 +298,75 @@ namespace sw
         PropertyReadResult<ActionRogueDef> read   = XMLFields::readProperties<ActionRogueDef>( node, context );
         ActionRogueDef&                    rogue  = read._value;
         bool                               bValid = read._bValid;
-        bValid                                    = GameDataXML::readChildrenInto( node, "Node", context, rogue._listNodeRule ) && bValid;
-        bValid                                    = GameDataXML::readChildrenInto( node, "Floor", context, rogue._listForcedFloor ) && bValid;
-        const bool bPools                         = rogue._listCombo.empty() == false && rogue._listSpell.empty() == false;
-        if ( bPools == false || rogue._listNodeRule.empty() )
+        const bool                         bPools = rogue._listCombo.empty() == false && rogue._listSpell.empty() == false;
+        if ( bPools == false )
         {
-            context.addError( "ActionPlatformerCatalog.RogueIncomplete", "<Rogue id=\"%#\"> needs combos, spells and <Node>", rogue._id.c_str() );
+            context.addError( "ActionPlatformerCatalog.RogueIncomplete", "<Rogue id=\"%#\"> needs combos and spells", rogue._id.c_str() );
             bValid = false;
         }
-        RunMapRules mapRules;
-        mapRules._floorCount = rogue._floorCount;
-        for ( const RunForcedFloorDef& forced : rogue._listForcedFloor )
+        bValid                                   = loadChapters( node, context, rogue ) && bValid;
+        bValid                                   = GameDataXML::readChildrenInto( node, "Facility", context, rogue._listFacility ) && bValid;
+        const ActionRogueFacilityDef* pDuplicate = VectorUtil::findDuplicateBy<&ActionRogueFacilityDef::_npcID>( rogue._listFacility );
+        if ( pDuplicate != nullptr )
         {
-            if ( mapRules.forceFloor( forced ) )
+            context.addError( "ActionPlatformerCatalog.FacilityDuplicate", "<Rogue id=\"%#\"> 에 NPC '%#' 의 시설이 둘 있습니다", rogue._id.c_str(), pDuplicate->_npcID.c_str() );
+            bValid = false;
+        }
+        vector<CatalogKey<RunUpgradeDef>> listSold;
+        for ( const ActionRogueFacilityDef& facility : rogue._listFacility )
+        {
+            listSold.insert( listSold.end(), facility._listUpgrade.begin(), facility._listUpgrade.end() );
+            // 갈림길에 나올 수 없는 방을 적은 시설은 영영 열리지 않는다.
+            const bool bOnMap = ContainerUtil::containsIf( rogue._listChapter, [&facility]( const ActionRogueChapterDef& chapter )
+            { return chapter.makeMapRules().canAppear( facility._roomKind ); } );
+            if ( bOnMap && facility._listUpgrade.empty() == false )
                 continue;
-            context.addError( "ActionPlatformerCatalog.RogueFloorOutside", "<Rogue id=\"%#\"> fixes floor %# outside its %# floors", rogue._id.c_str(), forced._index, rogue._floorCount );
+            context.addError( "ActionPlatformerCatalog.FacilityUnreachable", "<Rogue id=\"%#\"> 의 시설 '%#' 은 갈림길에 있는 방 종류(room)와 강화(upgrades)가 있어야 합니다", rogue._id.c_str(), facility._npcID.c_str() );
+            bValid = false;
+        }
+        // 강화 하나를 여는 NPC 는 하나다 — 둘이 팔면 누구를 구해야 열리는지 정해지지 않는다.
+        const CatalogKey<RunUpgradeDef>* pSoldTwice = VectorUtil::findDuplicate( listSold );
+        if ( pSoldTwice != nullptr )
+        {
+            context.addError( "ActionPlatformerCatalog.FacilityUpgradeDuplicate", "<Rogue id=\"%#\"> 의 시설들이 강화 '%#' 을 두 번 팝니다", rogue._id.c_str(), pSoldTwice->c_str() );
             bValid = false;
         }
         return bValid && GameDataXML::addUnique( rogue, context, _rogueCatalog );
+    }
+
+    bool ActionPlatformerCatalog::loadChapters( const XMLNode& node, ValidationContext& context, ActionRogueDef& inoutRogue )
+    {
+        bool bValid = GameDataXML::readChildrenInto( node, "Chapter", inoutRogue._listChapter, [&]( const XMLNode& chapterNode )
+        {
+            PropertyReadResult<ActionRogueChapterDef> read    = XMLFields::readProperties<ActionRogueChapterDef>( chapterNode, context );
+            ActionRogueChapterDef&                    chapter = read._value;
+            read._bValid                                      = GameDataXML::readChildrenInto( chapterNode, "Node", context, chapter._listNodeRule ) && read._bValid;
+            read._bValid                                      = GameDataXML::readChildrenInto( chapterNode, "Floor", context, chapter._listForcedFloor ) && read._bValid;
+            if ( read._bValid == false )
+                return read; // 범위 밖 층 수로 지도를 긋지 않는다
+            RunMapRules mapRules;
+            mapRules._floorCount = chapter._floorCount;
+            for ( const RunForcedFloorDef& forced : chapter._listForcedFloor )
+            {
+                if ( mapRules.forceFloor( forced ) )
+                    continue;
+                context.addError( "ActionPlatformerCatalog.RogueFloorOutside", "<Rogue id=\"%#\"> fixes floor %# outside its %# floors", inoutRogue._id.c_str(), forced._index, chapter._floorCount );
+                read._bValid = false;
+            }
+            RunMap map;
+            if ( read._bValid && map.generate( chapter.makeMapRules(), 1 ) == false )
+            {
+                context.addError( "ActionPlatformerCatalog.RogueChapterMap", "<Rogue id=\"%#\"> 의 <Chapter> 로 갈림길 지도를 그을 수 없습니다", inoutRogue._id.c_str() );
+                read._bValid = false;
+            }
+            return read;
+        } );
+        if ( inoutRogue._listChapter.empty() )
+        {
+            context.addError( "ActionPlatformerCatalog.RogueNoChapter", "<Rogue id=\"%#\"> 에 <Chapter> 가 하나 이상 있어야 합니다", inoutRogue._id.c_str() );
+            bValid = false;
+        }
+        return bValid;
     }
 
     bool ActionPlatformerCatalog::validateRogues( ValidationContext& context ) const
@@ -221,31 +383,59 @@ namespace sw
         for ( const ActionRogueDef& rogue : _rogueCatalog.getAll() )
         {
             vector<hashed_string> listMissing;
-            for ( const hashed_string& comboID : rogue._listCombo )
-            {
-                if ( _comboCatalog.find( comboID ) == nullptr )
-                    listMissing.push_back( comboID );
-            }
             for ( const hashed_string& spellID : rogue._listSpell )
             {
                 if ( _spellCatalog.find( spellID ) == nullptr )
                     listMissing.push_back( spellID );
             }
-            for ( const RunNodeRule& rule : rogue._listNodeRule )
+            for ( const ActionRogueChapterDef& chapter : rogue._listChapter )
             {
-                if ( findRoom( rule._kind, 0 ) == nullptr )
-                    listMissing.push_back( rule._kind );
-            }
-            for ( const RunForcedFloorDef& forced : rogue._listForcedFloor )
-            {
-                if ( findRoom( forced._kind, 0 ) == nullptr )
-                    listMissing.push_back( forced._kind );
+                for ( const RunNodeRule& rule : chapter._listNodeRule )
+                {
+                    if ( findRoom( rule._kind, 0 ) == nullptr )
+                        VectorUtil::addUnique( listMissing, rule._kind );
+                }
+                for ( const RunForcedFloorDef& forced : chapter._listForcedFloor )
+                {
+                    if ( findRoom( forced._kind, 0 ) == nullptr )
+                        VectorUtil::addUnique( listMissing, forced._kind );
+                }
             }
             for ( const hashed_string& missing : listMissing )
             {
-                context.addError( "ActionPlatformerCatalog.RogueUnknownName", "<Rogue id=\"%#\"> names '%#' that no <Combo>, <Spell> or <Room> declares", rogue._id.c_str(), missing.c_str() );
+                context.addError( "ActionPlatformerCatalog.RogueUnknownName", "<Rogue id=\"%#\"> names '%#' that no <Spell> or <Room> declares", rogue._id.c_str(), missing.c_str() );
                 bValid = false;
             }
+        }
+        return bValid;
+    }
+
+    bool ActionPlatformerCatalog::validateRoomPieces( ValidationContext& context ) const
+    {
+        bool bValid = true;
+        for ( const ActionRoomDef& room : _roomCatalog.getAll() )
+        {
+            if ( room._piecePool.empty() )
+                continue;
+            const string seam       = ActionPlatformerCatalogInternal::makeSeam( room._listRow, true );
+            bool         bPoolFound = false;
+            for ( const ActionRoomPieceDef& piece : _roomPieceCatalog.getAll() )
+            {
+                if ( piece._pool != room._piecePool )
+                    continue;
+                bPoolFound        = true;
+                const bool bLeft  = ActionPlatformerCatalogInternal::makeSeam( piece._listRow, false ) == seam;
+                const bool bRight = ActionPlatformerCatalogInternal::makeSeam( piece._listRow, true ) == seam;
+                const bool bFits  = bLeft && bRight;
+                if ( bFits && seam.empty() == false )
+                    continue;
+                context.addError( "ActionPlatformerCatalog.RoomPieceSeam", "<RoomPiece id=\"%#\"> 의 줄 수나 양 끝 열이 <Room id=\"%#\"> 의 오른쪽 끝 열과 다릅니다", piece._id.c_str(), room._id.c_str() );
+                bValid = false;
+            }
+            if ( bPoolFound && room._pieceCount > 0 )
+                continue;
+            context.addError( "ActionPlatformerCatalog.RoomPieceMissing", "<Room id=\"%#\"> 의 묶음 '%#' 에 <RoomPiece> 가 없거나 pieceCount 가 0 입니다", room._id.c_str(), room._piecePool.c_str() );
+            bValid = false;
         }
         return bValid;
     }
@@ -310,52 +500,12 @@ namespace sw
         return GameDataXML::addUnique( stage, context, _stageCatalog );
     }
 
-    bool ActionPlatformerCatalog::loadCombo( const XMLNode& node, ValidationContext& context )
-    {
-        auto [combo, bComboRead] = XMLFields::readProperties<ActionComboDef>( node, context );
-        if ( bComboRead == false )
-            return false;
-        if ( combo._listMove.empty() )
-        {
-            context.addError( "ActionPlatformerCatalog.ComboIdNeedsMoves", "<Combo id=\"%#\"> needs moves=\"...\" with at least one move", combo._id.c_str() );
-            return false;
-        }
-        return GameDataXML::addUnique( combo, context, _comboCatalog );
-    }
-
     bool ActionPlatformerCatalog::loadPattern( const XMLNode& node, ValidationContext& context )
     {
-        auto [pattern, bValid] = XMLFields::readProperties<ActionPatternDef>( node, context );
-        bValid                 = GameDataXML::readChildrenInto( node, "State", context, pattern._listState ) && bValid;
-        if ( pattern._listState.empty() )
-        {
-            context.addError( "ActionPlatformerCatalog.PatternIdNoState", "<Pattern id=\"%#\"> has no <State>", pattern._id.c_str() );
-            bValid = false;
-        }
-        bValid = GameDataXML::readChildrenInto( node, "Phase", context, pattern._listPhase ) && bValid;
-        for ( size_t index = 1; index < pattern._listPhase.size(); ++index )
-        {
-            if ( pattern._listPhase[index]._below < pattern._listPhase[index - 1]._below )
-                continue;
-            context.addError( "ActionPlatformerCatalog.PhaseOrder", "<Pattern id=\"%#\"> lists <Phase> out of order (below must go down)", pattern._id.c_str() );
-            bValid = false;
-        }
-        // 같은 id 의 상태는 뒤의 것에 영영 가지 못한다.
-        const ActionPatternStateDef* pDuplicateState = VectorUtil::findDuplicateBy<&ActionPatternStateDef::_id>( pattern._listState );
-        if ( pDuplicateState != nullptr )
-        {
-            context.addError( "ActionPlatformerCatalog.PatternDuplicateState", "<Pattern id=\"%#\"> has two states named '%#'", pattern._id.c_str(), pDuplicateState->_id.c_str() );
-            bValid = false;
-        }
-        // 시작 · 이어지는 상태 이름은 참조 표(`datacatalogreferences.xml` 의 `ActionPlatformer` — 같은 패턴 안, inEntry)가 본다. 틀리면 카탈로그 읽기와 쿠킹이 실패한다.
-        if ( bValid == false )
-            return false;
-        return GameDataXML::addUnique( pattern, context, _patternCatalog );
+        auto [pattern, bPatternRead] = AIPatternDef::readXML( node, context );
+        return bPatternRead && GameDataXML::addUnique( pattern, context, _patternCatalog );
     }
-} // namespace sw
 
-namespace sw
-{
-    /** 쓰는 쪽은 공유 캐시의 한 벌을 받는다(`SharedAssetCache<ActionPlatformerCatalog>::acquire`). 경로 규칙 없이 접미사로 가르는 종류라 카탈로그 편집기에는 나오지 않는다. */
+    /** 쓰는 쪽은 공유 캐시의 한 벌을 받는다(`SharedAssetCache<ActionPlatformerCatalog>::acquire`). */
     SW_MODULE_SHARED_ASSET_CACHE( ActionPlatformerCatalog, ActionPlatformerCatalog, SW_KIT_API, ActionPlatformerCatalog::kAssetType.withLoader( AssetTypeLoader::of<ActionPlatformerCatalog>( MemoryTag::Game ) ) );
 } // namespace sw

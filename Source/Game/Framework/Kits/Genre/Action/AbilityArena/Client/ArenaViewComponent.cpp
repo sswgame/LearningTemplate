@@ -14,7 +14,7 @@
 #include "Engine/World/Object/Prefab/PrefabAsset.h"
 
 #include "Game/Framework/Client/View/GameModeViewComponent.h"
-#include "Game/Framework/Kits/Genre/Action/AbilityArena/ArenaUnitView.h"
+#include "Game/Framework/Kits/Genre/Action/AbilityArena/ArenaUnitSnapshot.h"
 #include "Game/Framework/Kits/Genre/Action/AbilityArena/Client/ArenaProjectileComponent.h"
 #include "Game/Framework/Kits/Genre/Action/AbilityArena/Component/ArenaGameModeComponent.h"
 #include "Game/Framework/Runtime/Base/GameMode/PrefabPool.h"
@@ -152,7 +152,7 @@ namespace sw
     void ArenaViewComponent::syncProjectiles( GameObjectManager& manager, const ArenaGameModeComponent& director )
     {
         // 다 쓴 모습은 틱에서 스스로 숨는다(`ArenaProjectileComponent::isFinished`). 끄기는 구조 변경이라 여기(틱 밖)서 풀에 돌려주고, 새 탄이 다시 쓴다.
-        _projectilePool.releaseBusyIf( manager, []( const GameObject& object )
+        _projectilePool.releaseIf( manager, []( const GameObject& object )
         {
             const ArenaProjectileComponent* pView = object.getComponent<ArenaProjectileComponent>();
             return pView == nullptr || pView->isFinished();

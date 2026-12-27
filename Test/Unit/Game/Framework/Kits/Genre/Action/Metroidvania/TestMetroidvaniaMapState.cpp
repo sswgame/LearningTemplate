@@ -1,5 +1,7 @@
 #include "pch.h"
 
+#include "Core/Math/MathUtil.h"
+
 #include "Engine/Data/Serialization/Serializer/Archive.h"
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
 
@@ -13,7 +15,7 @@
 
 SW_TEST_FILE_BEGIN( TestMetroidvaniaMapState )
 
-// MetroidvaniaMapStateTest — 지도: 지도 사기와 통화, 지도 없으면 안 그려짐, 아이템 표시 세 조건, 줍기, 지점 열기와 빠른 이동, 탐색 · 수집 · 완료율, 세이브 순서와 왕복.
+// MetroidvaniaMapStateTest — 지도: 지도 사기와 통화, 쉴 때만 적히는 지도, 지도 없으면 안 그려짐, 아이템 표시 세 조건, 줍기, 지점 열기와 빠른 이동, 탐색 · 수집 · 완료율, 세이브 순서와 왕복.
 // 코드를 읽고 경계를 맞춰 봤으나 결함은 찾지 못했다. 키트 Game_Metroidvania(nogpu).
 
 namespace
@@ -43,7 +45,7 @@ namespace
     const sw::hashed_string kMask{ "mask" };
     const sw::hashed_string kVessel{ "vessel" };
 
-    constexpr float32 kMapTolerance = 1.0e-3f;
+    constexpr float32 kMapTolerance = sw::MathUtil::kCoarseEpsilon;
 
     /** @brief 방 넷: 교차로 지역에 hall · cave, 깊은 지역에 pit, 무료 지역에 glade 입니다. 연결은 없어서 들어가도 이웃이 드러나지 않습니다. */
     struct MapBench
@@ -76,10 +78,10 @@ namespace
     {
         /** @brief `MetroidvaniaMapState::writeState` 와 같은 모양의 바이트입니다. 리플렉션 머리는 정상 `writeState` 바이트에서 가져온다 — 손으로 짜면 다른 이유로 거절되어 거짓 통과한다. */
         static void writeListBytes( sw::Archive& outArchive, const sw::MetroidvaniaMapState& state, const sw::vector<sw::hashed_string>& listRegion, const sw::vector<sw::hashed_string>& listSite,
-                                    const sw::vector<sw::hashed_string>& listPickup )
+                                    const sw::vector<sw::hashed_string>& listPickup, const sw::vector<sw::hashed_string>& listMapArea )
         {
             sw::StateBytesTestUtil::appendHeader( outArchive, state );
-            for ( const sw::vector<sw::hashed_string>* pList : { &listRegion, &listSite, &listPickup } )
+            for ( const sw::vector<sw::hashed_string>* pList : { &listRegion, &listSite, &listPickup, &listMapArea } )
             {
                 outArchive << static_cast<uint32>( pList->size() );
                 for ( const sw::hashed_string& name : *pList )
@@ -245,10 +247,11 @@ SW_TEST_CASE( MetroidvaniaMapStateTest, StateRoundTripAndRejection )
     MapBench restored;
     SW_REQUIRE_TRUE( restored.setUp() );
     SW_REQUIRE_NOT_NULL( restored._map.collectPickup( kVessel ) );
-    const auto expectRejected = [&restored]( const sw::vector<sw::hashed_string>& listRegion, const sw::vector<sw::hashed_string>& listSite, const sw::vector<sw::hashed_string>& listPickup )
+    const auto expectRejected = [&restored]( const sw::vector<sw::hashed_string>& listRegion, const sw::vector<sw::hashed_string>& listSite, const sw::vector<sw::hashed_string>& listPickup,
+                                             const sw::vector<sw::hashed_string>& listMapArea )
     {
         sw::Archive bytes;
-        MetroidvaniaMapTestUtil::writeListBytes( bytes, restored._map, listRegion, listSite, listPickup );
+        MetroidvaniaMapTestUtil::writeListBytes( bytes, restored._map, listRegion, listSite, listPickup, listMapArea );
         sw::Archive reading( bytes.getData(), bytes.getSize() );
         SW_EXPECT_FALSE( restored._map.readState( reading ) );
         SW_EXPECT_TRUE( restored._map.isCollected( kVessel ) );
@@ -256,17 +259,19 @@ SW_TEST_CASE( MetroidvaniaMapStateTest, StateRoundTripAndRejection )
         SW_EXPECT_FALSE( restored._graph.isDiscovered( kPitArea ) ); // 앞 목록이 맞아도 드러내지 않는다
     };
     const sw::hashed_string ghost{ "ghost" };
-    expectRejected( { ghost }, {}, {} );
-    expectRejected( { kDeep, kDeep }, {}, {} );
-    expectRejected( { kDeep }, { ghost }, {} );
-    expectRejected( { kDeep }, { kBenchSite, kBenchSite }, {} );
-    expectRejected( { kDeep }, {}, { ghost } );
-    expectRejected( { kDeep }, {}, { kMask, kMask } );
+    expectRejected( { ghost }, {}, {}, {} );
+    expectRejected( { kDeep, kDeep }, {}, {}, {} );
+    expectRejected( { kDeep }, { ghost }, {}, {} );
+    expectRejected( { kDeep }, { kBenchSite, kBenchSite }, {}, {} );
+    expectRejected( { kDeep }, {}, { ghost }, {} );
+    expectRejected( { kDeep }, {}, { kMask, kMask }, {} );
+    expectRejected( { kDeep }, {}, {}, { ghost } );
+    expectRejected( { kDeep }, {}, {}, { kHallArea, kHallArea } );
     // 대조: 같은 도우미로 짠 맞는 목록은 읽힌다(위 거절이 바이트 모양 탓이 아님을 본다).
     MapBench control;
     SW_REQUIRE_TRUE( control.setUp() );
     sw::Archive controlBytes;
-    MetroidvaniaMapTestUtil::writeListBytes( controlBytes, control._map, { kDeep }, { kBenchSite }, { kMask } );
+    MetroidvaniaMapTestUtil::writeListBytes( controlBytes, control._map, { kDeep }, { kBenchSite }, { kMask }, { kHallArea } );
     sw::Archive controlReading( controlBytes.getData(), controlBytes.getSize() );
     SW_EXPECT_TRUE( control._map.readState( controlReading ) );
     sw::Archive truncated( written.getData(), written.getSize() - 1 );
@@ -280,6 +285,43 @@ SW_TEST_CASE( MetroidvaniaMapStateTest, StateRoundTripAndRejection )
     SW_EXPECT_TRUE( restored._map.isSiteActive( kBenchSite ) );
     SW_EXPECT_TRUE( restored._map.isCollected( kMask ) );
     SW_EXPECT_FALSE( restored._map.isCollected( kVessel ) );
+}
+
+/**
+ * @brief [MetroidvaniaMapStateTest] `mapVisitedOnRest` 판은 지도를 사도 드러나지 않고, 적을 때까지 방문한 방만 그려지며, 적은 방은 상태를 왕복해도 남는다
+ */
+SW_TEST_CASE( MetroidvaniaMapStateTest, VisitedRoomsAreDrawnOnlyAfterRecording )
+{
+    sw::string xml( kMapXML );
+    xml.insert( xml.find( "</Metroidvania>" ), "<Rules mapVisitedOnRest=\"true\"/>" );
+    const auto setUp = [&xml]( MapBench& bench )
+    { return bench.setUp() && bench._catalog.loadFromDetachedText( xml, "MetroidvaniaMapStateTest" ); };
+    MapBench original;
+    SW_REQUIRE_TRUE( setUp( original ) );
+    original._wallet.add( kCurrency, 40 );
+    SW_REQUIRE_TRUE( original._map.buyRegionMap( kCrossroads, original._wallet, kCurrency ) == sw::MetroidvaniaMapPurchase::Bought );
+    SW_EXPECT_FALSE( original._graph.isDiscovered( kCaveArea ) );
+    SW_REQUIRE_TRUE( original._map.enterArea( kHallArea ) );
+    SW_EXPECT_FALSE( original._map.isShownOnMap( kHallArea ) ); // 다녀왔어도 아직 적지 않았다
+    SW_EXPECT_EQUAL( 0, original._map.computeShownAreaCount() );
+
+    original._map.recordVisitedAreas();
+    SW_EXPECT_TRUE( original._map.isShownOnMap( kHallArea ) );
+    SW_REQUIRE_TRUE( original._map.enterArea( kCaveArea ) );
+    SW_REQUIRE_TRUE( original._map.enterArea( kPitArea ) );
+    SW_EXPECT_EQUAL( 1, original._map.computeShownAreaCount() );
+    original._map.recordVisitedAreas();
+    SW_EXPECT_EQUAL( 2, original._map.computeShownAreaCount() ); // 깊은 지역(pit)은 지도가 없다
+
+    sw::Archive written;
+    original._map.writeState( written );
+    MapBench restored;
+    SW_REQUIRE_TRUE( setUp( restored ) );
+    sw::Archive reading( written.getData(), written.getSize() );
+    SW_REQUIRE_TRUE( restored._map.readState( reading ) );
+    SW_EXPECT_EQUAL( 2, restored._map.computeShownAreaCount() );
+    SW_EXPECT_TRUE( restored._map.isShownOnMap( kCaveArea ) );
+    SW_EXPECT_FALSE( restored._graph.isDiscovered( kCaveArea ) ); // 산 지역을 드러내지 않는다
 }
 
 SW_TEST_FILE_END()

@@ -2,6 +2,7 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Math/DeterministicRandom32.h"
+#include "Core/Math/MathUtil.h"
 
 #include "Engine/Data/Serialization/Serializer/Archive.h"
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
@@ -118,7 +119,7 @@ namespace
   <Skill id="upper_b" cost="1" spent="1"/>
 </Tree></SkillTreeCatalog>)";
 
-    constexpr float32 kMonsterHuntTolerance = 1.0e-3f;
+    constexpr float32 kMonsterHuntTolerance = sw::MathUtil::kCoarseEpsilon;
 
     // MonsterHuntCombat · MonsterHuntInvestigation 의 PROPERTY( RuntimeState ) 칸 이름
     constexpr const utf8* kAdrenalineField = "_adrenaline";
@@ -691,25 +692,25 @@ SW_TEST_CASE_F( MonsterHuntCombatTest, AdrenalinePointsAccumulateAndClamp )
 {
     for ( int32 hit = 0; hit < 10; ++hit )
     {
-        _combat->registerHitLanded();
+        _combat->recordHitLanded();
     }
     SW_EXPECT_EQUAL( 1, _combat->getAdrenalinePoints() );
     SW_EXPECT_NEAR( 1.1f, _combat->computeDamageScale(), kMonsterHuntTolerance );
 
     for ( int32 hit = 0; hit < 5; ++hit )
     {
-        _combat->registerHitLanded();
+        _combat->recordHitLanded();
     }
     SW_EXPECT_EQUAL( 1, _combat->consumeAdrenalinePoints() );
     SW_EXPECT_NEAR( 0.5f, readAdrenaline( *_combat ), kMonsterHuntTolerance );
     SW_EXPECT_EQUAL( 0, _combat->consumeAdrenalinePoints() );
 
-    _combat->registerHitTaken();
+    _combat->recordHitTaken();
     SW_EXPECT_NEAR( 0.0f, readAdrenaline( *_combat ), kMonsterHuntTolerance );
 
     for ( int32 hit = 0; hit < 50; ++hit )
     {
-        _combat->registerHitLanded();
+        _combat->recordHitLanded();
     }
     SW_EXPECT_NEAR( 3.0f, readAdrenaline( *_combat ), kMonsterHuntTolerance );
     SW_EXPECT_EQUAL( 3, _combat->getAdrenalinePoints() );
@@ -1229,7 +1230,8 @@ SW_TEST_CASE_F( SkillTreeStateTest, InitializeStartsOver )
  */
 SW_TEST_CASE( SkillTreeCatalogTest, ReportsBrokenSkills )
 {
-    SW_EXPECT_LOG( "SkillTree.SkillInvalidRequirement" );
+    SW_EXPECT_LOG( "Serialization.ValueOutOfRange" );
+    SW_EXPECT_LOG( "XMLFields.ValueOutOfRange" );
     SW_EXPECT_LOG( "SkillTree.SkillInvalidFieldsSkipped" );
     SW_EXPECT_LOG( "SkillTree.SkillDuplicateSkipped" );
     SW_EXPECT_LOG( "XMLCatalog.UnknownReference" );
@@ -1427,9 +1429,9 @@ SW_TEST_CASE_F( MonsterHuntCombatTest, CombatDeterminism )
         if ( stepIndex % 13 == 7 )
             (void)combat.castSign( "quen", false, nullptr, _stats, &_chart );
         if ( stepIndex % 8 == 5 )
-            combat.registerHitLanded();
+            combat.recordHitLanded();
         if ( stepIndex % 23 == 11 )
-            combat.registerHitTaken();
+            combat.recordHitTaken();
         if ( stepIndex % 40 == 39 )
             (void)combat.consumeAdrenalinePoints();
         combat.update( sw::GameSeconds{ 1.0f / 30.0f } );

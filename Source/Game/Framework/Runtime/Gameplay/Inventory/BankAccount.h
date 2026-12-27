@@ -28,11 +28,11 @@ namespace sw
         OverLoanLimit,
         NoDebt,
         Overflow, ///< 받는 쪽 잔액이 int64 를 넘는다
-        Count
+        Count,
     };
 
     /** @brief 계좌의 통화 · 이율 · 대출 한도입니다. 이율은 하루 만분율(100 = 1%)입니다. */
-    struct BankTerms
+    struct BankRules
     {
         hashed_string _currency{};
         int64         _loanLimit{ 0 };
@@ -47,11 +47,11 @@ namespace sw
     class SW_GAME_API BankAccount
     {
     public:
-        static constexpr FormatDesc kStateFormat{ "BANK" };
+        static constexpr StateFormatDesc kStateFormat{ "BANK" };
         /** @brief 만분율의 분모입니다. */
         static constexpr int64 kRateScale = 10000;
 
-        explicit BankAccount( const BankTerms& terms );
+        explicit BankAccount( const BankRules& terms );
 
         BankResult deposit( Wallet& wallet, int64 amount );
         BankResult withdraw( Wallet& wallet, int64 amount );
@@ -73,7 +73,7 @@ namespace sw
         static int64 addInterest( int64 amount, int32 rate, bool bRoundUp );
 
     private:
-        BankTerms _terms;
+        BankRules _terms;
         int64     _savings;
         int64     _debt;
     };

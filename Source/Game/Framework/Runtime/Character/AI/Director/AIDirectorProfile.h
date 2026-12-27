@@ -37,13 +37,9 @@ namespace sw
     {
         Impulse = 0, ///< `addSignal( 양 )` 한 번에 양 × scale 이 더해진다(입은 피해, 가까이서 쓰러뜨림)
         Rate,        ///< `setSignal( 값 )` 이 유지되는 동안 초마다 값 × scale 이 더해진다(가까운 적 수)
-        Level        ///< 긴장도의 하한이다. 긴장도는 Σ 값 × scale(각각 max 까지) 아래로 내려가지 않는다(자원 부족)
+        Level,       ///< 긴장도의 하한이다. 긴장도는 Σ 값 × scale(각각 max 까지) 아래로 내려가지 않는다(자원 부족)
     };
 
-} // namespace sw
-
-namespace sw
-{
     /** @brief 긴장도 신호 하나(`<Signal>`)입니다. */
     REFLECT()
     struct AIDirectorSignalDef
@@ -61,13 +57,10 @@ namespace sw
         PROPERTY( Tooltip = "A combat signal resets the time since combat and stops the decay" )
         bool _bCombat{ false };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 기본 긴장도 모델(`AIDirectorIntensityModel`)의 설정(`<Intensity>`)입니다. 신호는 `<Signal>` 자식에서 읽습니다. */
     REFLECT()
-    struct AIDirectorIntensityDef
+    struct SW_GAME_API AIDirectorIntensityDef
     {
         REFLECT_BODY();
 
@@ -82,10 +75,7 @@ namespace sw
         /** @brief 신호 @p signalID 의 차례입니다. 없으면 비어 있습니다. 프로필 읽기와 긴장도 모델이 함께 쓴다. */
         [[nodiscard]] optional<int32> findSignalIndex( const hashed_string& signalID ) const;
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 단계에서 나가는 길 하나(`<Exit>`)입니다. 적은 절이 모두 참이어야 나가며, 적지 않은 절은 늘 참으로 봅니다. */
     REFLECT()
     struct AIDirectorExitDef
@@ -104,10 +94,7 @@ namespace sw
         PROPERTY( Min = 0.0, Tooltip = "This long has passed since the last combat", Units = s )
         Duration _calmFor{};
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 페이싱 단계 하나(`<Phase>`)입니다. 쌓기, 절정, 쉼 같은 이름과 단계의 수는 데이터가 정합니다. `spawnTags` 와 `<Curve>` · `<Exit>` 는 손으로 읽습니다. */
     REFLECT()
     struct AIDirectorPhaseDef
@@ -125,16 +112,13 @@ namespace sw
         PROPERTY( Min = 0.0 )
         float32 _rewardScale{ 1.0f };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 풀이 내는 것의 종류입니다. 게임이 받는 이벤트의 종류와 같습니다. */
     ENUM()
     enum class AIDirectorPoolKind : uint8
     {
         Encounter = 0, ///< 조우나 사건(호드, 매복, 길가의 낯선 이)
-        Reward         ///< 보상이나 보급(탄약, 회복, 상자). 예산 풀은 단계의 rewardScale 만큼 쌓인다
+        Reward,        ///< 보상이나 보급(탄약, 회복, 상자). 예산 풀은 단계의 rewardScale 만큼 쌓인다
     };
 
     /** @brief 풀이 항목을 고르는 때입니다. */
@@ -143,13 +127,9 @@ namespace sw
     {
         PhaseEnter = 0, ///< 단계(`phase`)에 들어설 때 `picks` 번
         Interval,       ///< `interval` 초마다 `chance` 확률로 한 번
-        Budget          ///< 예산이 `perMinute` × 단계 배율 × (1 + needScale × 필요 신호) 로 쌓이고, 고른 것의 `cost` 에 닿으면 낸다
+        Budget,         ///< 예산이 `perMinute` × 단계 배율 × (1 + needScale × 필요 신호) 로 쌓이고, 고른 것의 `cost` 에 닿으면 낸다
     };
 
-} // namespace sw
-
-namespace sw
-{
     /** @brief 풀의 항목 하나(`<Encounter>`)입니다. 조우, 이벤트, 보상 중 하나이며 id 의 뜻은 게임이 압니다. 일정 조건 속성은 손으로 읽습니다. */
     REFLECT()
     struct SW_GAME_API AIDirectorEncounterDef
@@ -191,10 +171,7 @@ namespace sw
         /** @brief 긴장도 @p intensity 가 위 끝을 넘었는지입니다(위 끝이 없으면 늘 아니다). */
         bool isAboveMaxIntensity( float32 intensity ) const { return _maxIntensity.has_value() && intensity > *_maxIntensity; }
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 가중 풀 하나(`<Pool>`)입니다. `kind` · `trigger` · `pacing` 은 손으로 읽습니다. */
     REFLECT()
     struct AIDirectorPoolDef
@@ -230,10 +207,17 @@ namespace sw
         PROPERTY( Required )
         AIDirectorPoolTrigger _trigger{ AIDirectorPoolTrigger::Interval };
     };
-} // namespace sw
 
-namespace sw
-{
+    /** @brief `<AIDirector>` 루트의 속성입니다. */
+    REFLECT()
+    struct AIDirectorRootParams
+    {
+        REFLECT_BODY();
+
+        PROPERTY()
+        hashed_string _startPhase{}; ///< 비면 첫 `<Phase>`
+    };
+
     /**
      * @class AIDirectorProfile
      * @brief `*.director.xml` 하나입니다.
@@ -247,7 +231,7 @@ namespace sw
      *         <Signal id="lowResources" kind="Level" scale="0.3"/>
      *       </Intensity>
      *       <Phase id="BuildUp" spawnScale="1" spawnTags="Common">
-     *         <Curve time="0" scale="0.5"/><Curve time="40" scale="1.5"/>
+     *         <Curve><Key time="0" value="0.5"/><Key time="40" value="1.5"/></Curve>
      *         <Exit to="Peak" intensityAbove="0.8" minTime="5"/><Exit to="Peak" minTime="90"/>
      *       </Phase>
      *       <Phase id="Peak" spawnScale="2"><Exit to="Relax" minTime="5"/></Phase>
@@ -270,7 +254,7 @@ namespace sw
 
     public:
         /** @brief 이 데이터 종류입니다(등록은 `AIDirectorProfile.cpp` 의 줄이 로더를 더한다). 타입 있는 참조 `AssetRef<AIDirectorProfile>` 는 경로 규칙으로 가른다. */
-        static constexpr AssetTypeDef kAssetType = AssetTypeDef::makeDataFile( "aidirector", AssetPathRule{ {}, {}, ".director.xml" }, {} );
+        static constexpr AssetTypeDesc kAssetType = AssetTypeDesc::makeDataFile( "aidirector", AssetPathRule{ {}, {}, ".director.xml" }, {} );
 
         AIDirectorProfile();
 

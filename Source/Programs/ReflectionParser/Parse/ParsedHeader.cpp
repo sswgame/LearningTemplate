@@ -55,10 +55,7 @@ namespace sw
         condition._subject = bNegate ? StringUtil::trim( subject.substr( 1 ) ) : subject;
         return condition;
     }
-} // namespace sw
 
-namespace sw
-{
     ParsedContainerNode::ParsedContainerNode() noexcept
         : _containerType{}
         , _typeName{}
@@ -73,6 +70,11 @@ namespace sw
         , _reserved{ 0 }
         , _padding{ 0 }
     {
+    }
+
+    bool ParsedContainerNode::isFlatOrderedSequence() const
+    {
+        return _bIsContainer == SW_TRUE && _containerKind == ContainerKind::Sequence && _keyTypeName.empty() && _elementNested == nullptr && _bInPlaceElementWrite == SW_TRUE;
     }
 
     ParsedEnumeratorInfo::ParsedEnumeratorInfo() noexcept
@@ -154,6 +156,7 @@ namespace sw
         , _catalogKeyTag{}
         , _repNotify{}
         , _nameSource{}
+        , _itemElement{}
         , _editCondition{}
         , _fileFilter{}
         , _watch{}
@@ -187,8 +190,14 @@ namespace sw
         , _bRequiredAtRoot{ SW_FALSE }
         , _bInheritParent{ SW_FALSE }
         , _bLooseNumber{ SW_FALSE }
-        , _bHandRead{ SW_FALSE }
+        , _bExtraAttributes{ SW_FALSE }
+        , _bChildElement{ SW_FALSE }
+        , _bRepeatedElement{ SW_FALSE }
+        , _bNonEmpty{ SW_FALSE }
+        , _bElementText{ SW_FALSE }
+        , _bRawJSON{ SW_FALSE }
         , _bHideInInspector{ SW_FALSE }
+        , _bInspectorExtension{ SW_FALSE }
         , _bIsAccessor{ SW_FALSE }
         , _bReplicated{ SW_FALSE }
         , _bSaveGame{ SW_FALSE }

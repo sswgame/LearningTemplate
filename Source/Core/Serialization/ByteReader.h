@@ -138,7 +138,7 @@ namespace sw
     private:
         void writeLengthPrefixed( const uint8* pData, size_t byteCount )
         {
-            const optional<uint32> length = narrowLength<uint32>( byteCount );
+            const optional<uint32> length = WriteLimits::narrowLength<uint32>( byteCount );
             if ( length.has_value() == false )
             {
                 _bFailed = SW_TRUE;
@@ -152,10 +152,7 @@ namespace sw
         vector<uint8>& _bytes;
         uint8          _bFailed;
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class ByteReader
      * @brief 빌린 바이트를 앞에서부터 리틀 엔디언 값으로 읽습니다. 남은 바이트가 모자라면 읽지 않고 실패로 표시합니다.

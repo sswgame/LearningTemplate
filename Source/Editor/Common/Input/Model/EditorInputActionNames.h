@@ -1,7 +1,7 @@
 /**
  * @file EditorInputActionNames.h
  * @brief 명령이 아닌 에디터 입력 액션(코드가 `EditorInputGUI::wasActionTriggered` · `isActionDown` 으로 읽는 것)의 열거와 이름입니다.
- * @details 단축키 데이터(`Content/editor/input/editor.input.xml`)의 액션은 명령의 액션(`*.commands.xml` 의 `_inputAction`)이거나 여기 이름이어야 한다 —
+ * @details 단축키 데이터(`Content/editor/resource/input/editor.input.xml`)의 액션은 명령의 액션(`*.commands.xml` 의 `_inputAction`)이거나 여기 이름이어야 한다 —
  *          에디터가 명령 표를 맞출 때 둘 다 아닌 액션(오타 · 지운 명령의 남은 줄)과 입력 맵에 없는 여기 이름을 오류로 멈춘다(`EditorDefaultCommands`).
  *          언리얼은 단축키가 C++ 명령 멤버(`TCommands<>`)를 가리켜 오타가 컴파일 오류이고, 여기는 단축키가 데이터라 읽을 때 대조한다.
  *          코드는 열거자로 묻고 이름(`hashed_string`)은 주인(`EditorShortcutMap`)이 한 번 만든다 — 묻는 곳마다 글을 intern 하지 않는다.
@@ -71,7 +71,7 @@ namespace sw::editor
 #define SW_EDITOR_INPUT_ACTION_ENUMERATOR( id, text ) id,
         SW_EDITOR_INPUT_ACTION_LIST( SW_EDITOR_INPUT_ACTION_ENUMERATOR )
 #undef SW_EDITOR_INPUT_ACTION_ENUMERATOR
-            Count
+        Count,
     };
 } // namespace sw::editor
 
@@ -99,12 +99,12 @@ namespace sw::editor::editorinput
         return kArrActionName[static_cast<uint32>( action )];
     }
     /** @brief 북마크 칸 @p slot(0 부터)으로 가는 액션입니다. */
-    constexpr EditorInputAction getViewportBookmark( uint32 slot )
+    constexpr EditorInputAction getViewportBookmarkAction( uint32 slot )
     {
         return static_cast<EditorInputAction>( static_cast<uint32>( EditorInputAction::ViewportBookmark1 ) + slot );
     }
     /** @brief 북마크 칸 @p slot(0 부터)에 저장하는 액션입니다. */
-    constexpr EditorInputAction getViewportSetBookmark( uint32 slot )
+    constexpr EditorInputAction getViewportSetBookmarkAction( uint32 slot )
     {
         return static_cast<EditorInputAction>( static_cast<uint32>( EditorInputAction::ViewportSetBookmark1 ) + slot );
     }

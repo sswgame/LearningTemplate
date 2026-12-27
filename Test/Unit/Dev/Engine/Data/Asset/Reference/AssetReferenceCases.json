@@ -1,9 +1,9 @@
 {
-    "_comment": "에셋 참조 칸 추출의 공통 사례 — C++ AssetReferenceFields::extract(Test/Unit/Dev/Engine/Data/Asset/Reference/TestAssetReferenceFields.cpp 의 SharedCasesMatchThePythonTool)와 파이썬 extract_references(Scripts/assets/tests/test_asset_reference_cases.py)가 같은 파일을 읽어 같은 참조를 내는지 본다. 칸 이름은 리플렉션이 낸 표(build/DerivedData/AssetReferenceFields.generated.json), 규칙은 Config/Dev/AssetReferenceFields.json 이다. _offset · _length 는 글자 자리라 글은 ASCII 로만 쓴다. GUID 참조(guid:)는 경로 칸이 아니라 색인의 일이라 파이썬은 내지 않고 C++ 테스트는 견주지 않는다. CMake 인자 값을 따옴표로 감싼 꼴(--render-portraits=\"…\")은 두 쪽 모두 뽑지 않는다 — CMake 는 따옴표 없는 인자 안의 따옴표를 글자 그대로 넘겨 App 이 받는 값이 에셋 id 가 아니고, 실제 테스트 CMake 도 따옴표 없이 적는다(Test/Integration/CMakeLists.txt).",
+    "_comment": "에셋 참조 칸 추출의 공통 사례 — C++ AssetReferenceFields::extract(Test/Unit/Dev/Engine/Data/Asset/Reference/TestAssetReferenceFields.cpp 의 SharedCasesMatchThePythonTool)와 파이썬 extract_references(Scripts/assets/tests/test_asset_reference_cases.py)가 같은 파일을 읽어 같은 참조를 내는지 본다. 칸 이름은 리플렉션이 낸 표(build/Cache/AssetReferenceFields.generated.json), 규칙은 Config/Dev/AssetReferenceFields.json 이다. _offset · _length 는 글자 자리라 글은 ASCII 로만 쓴다. GUID 참조(guid:)는 경로 칸 · 글 칸 어디서든 색인의 일이라 파이썬은 내지 않고 C++ 테스트는 견주지 않는다(글 칸의 guid: 는 GUIDReferencesInTagAttributesAreFollowed 가 본다). 따옴표(')로 감싼 경로는 따옴표 밖의 낱말이다(로그 글 contains=\"'경로' (2 objects)\"). CMake 인자 값을 따옴표로 감싼 꼴(--render-portraits=\"…\")은 두 쪽 모두 뽑지 않는다 — CMake 는 따옴표 없는 인자 안의 따옴표를 글자 그대로 넘겨 App 이 받는 값이 에셋 id 가 아니고, 실제 테스트 CMake 도 따옴표 없이 적는다(Test/Integration/CMakeLists.txt).",
     "_listCase": [
         {
             "_syntax": "XML",
-            "_path": "Content/game/x/b.prefab.xml",
+            "_path": "Content/game/hub/resource/x/b.prefab.xml",
             "_text": "<?note > <Mesh _albedoTexture=\"common/textures/hidden.dds\" /> ?>\n<Prefab>\n\t<Mesh _albedoTexture=\"common/textures/rock.dds\" />\n</Prefab>\n",
             "_listReference": [
                 {
@@ -17,7 +17,7 @@
         },
         {
             "_syntax": "XML",
-            "_path": "Content/game/x/a.prefab.xml",
+            "_path": "Content/game/hub/resource/x/a.prefab.xml",
             "_text": "<?xml version=\"1.0\" encoding=\"utf-8\"           ?>\n<Prefab formatVersion=\"0\">\n\t<Mesh _albedoTexture=\"common/textures/rock.dds\" _note=\"common/textures/not_a_field.dds\" />\n\t<!-- <Mesh _albedoTexture=\"common/textures/commented.dds\" /> -->\n\t<_listCliffPrefab>\n\t\t<item>game/x/prefabs/cliff_a.prefab.xml</item>\n\t\t<item>GAME/X/Prefabs/Cliff_B.prefab.xml</item>\n\t</_listCliffPrefab>\n\t<Spawn _defaultMap=\"game/x/scenes/hub.scene.xml; game/x/scenes/arena.scene.xml\" />\n\t<Spawn _defaultMap=\"guid:0123456789abcdef0000000000000002\" />\n</Prefab>\n",
             "_listReference": [
                 {
@@ -88,21 +88,21 @@
         {
             "_syntax": "CMake",
             "_path": "Test/Integration/CMakeLists.txt",
-            "_text": "add_test(NAME x COMMAND App -scenario=dev/automation/x/a.scenario.xml --render-portraits=\"common/prefabs/p.prefab.xml\")\nadd_test(NAME y COMMAND App -scenarioX=dev/automation/x/b.scenario.xml)\n",
+            "_text": "add_test(NAME x COMMAND App -scenario=dev/engine/automation/x/a.scenario.xml --render-portraits=\"common/prefabs/p.prefab.xml\")\nadd_test(NAME y COMMAND App -scenarioX=dev/engine/automation/x/b.scenario.xml)\n",
             "_listReference": [
                 {
                     "_line": 1,
                     "_field": "-scenario",
                     "_offset": 38,
-                    "_length": 31,
-                    "_path": "dev/automation/x/a.scenario.xml"
+                    "_length": 38,
+                    "_path": "dev/engine/automation/x/a.scenario.xml"
                 }
             ]
         },
         {
             "_syntax": "XML",
-            "_path": "Content_Dev/automation/x/a.scenario.xml",
-            "_text": "<Scenario>\n\t<Launch variable=\"gv_firstScene\" value=\"game/x/maps/a.scene.xml\"/>\n\t<Launch variable=\"gv_firstMinigame\" value=\"hub\"/>\n\t<Mesh value=\"game/x/maps/b.scene.xml\"/>\n</Scenario>\n",
+            "_path": "Content/engine/dev/automation/x/a.scenario.xml",
+            "_text": "<Scenario>\n\t<Launch variable=\"gv_firstScene\" value=\"game/x/maps/a.scene.xml\"/>\n\t<Launch variable=\"gv_firstMinigame\" value=\"hub\"/>\n\t<Mesh value=\"game/x/maps/b.scene.xml\"/>\n\t<Launch variable=\"gv_renderPipeline\" value=\"guid:0123456789abcdef0000000000000003\"/>\n\t<DevCommand line=\"netplay.start dedicated 1 scene=guid:0123456789abcdef0000000000000004\"/>\n\t<ExpectLog id=\"Scene.Opened\" contains=\"'game/x/maps/c.scene.xml' (2 objects)\" count=\"1\"/>\n\t<Expect watch=\"VFX.PoolPlayed\" key=\"game/x/vfx/d.vfx.xml\" atLeast=\"1\"/>\n\t<Variable name=\"gv_editorWatchAsset\" value=\"game/x/materials/e.material\"/>\n</Scenario>\n",
             "_listReference": [
                 {
                     "_line": 2,
@@ -110,12 +110,33 @@
                     "_offset": 52,
                     "_length": 23,
                     "_path": "game/x/maps/a.scene.xml"
+                },
+                {
+                    "_line": 7,
+                    "_field": "contains",
+                    "_offset": 390,
+                    "_length": 23,
+                    "_path": "game/x/maps/c.scene.xml"
+                },
+                {
+                    "_line": 8,
+                    "_field": "key",
+                    "_offset": 477,
+                    "_length": 20,
+                    "_path": "game/x/vfx/d.vfx.xml"
+                },
+                {
+                    "_line": 9,
+                    "_field": "value",
+                    "_offset": 558,
+                    "_length": 27,
+                    "_path": "game/x/materials/e.material"
                 }
             ]
         },
         {
             "_syntax": "XML",
-            "_path": "Content/common/zones/a.zone.xml",
+            "_path": "Content/common/resource/zones/a.zone.xml",
             "_text": "<Zone>\n\t<ZoneCaseDef _do=\"object.replace(prefab=common/p/a.prefab.xml)\"/>\n</Zone>\n",
             "_listReference": [
                 {
@@ -126,17 +147,59 @@
                     "_path": "common/p/a.prefab.xml"
                 }
             ]
+        },
+        {
+            "_syntax": "XML",
+            "_path": "Content/common/resource/x/text_fields.xml",
+            "_text": "<Scenario>\n\t<GimmickNodeDesc _kind=\"Spawner\" _params=\"maxCount=3; prefab=common/p/a.prefab.xml; offset=0 1 0\"/>\n\t<EditorText value=\"common/data/a.items.xml\"/>\n\t<EditorText value=\"knight\"/>\n\t<MaterialGraphValue _name=\"File\" _value=\"dev/engine/shaders/custom/a.hlsli\"/>\n\t<Node id=\"s\" kind=\"Spawner\" prefab=\"common/p/b.prefab.xml\"/>\n\t<Node id=\"b\" kind=\"Sound\" sound=\"common/s/c.ogg\"/>\n</Scenario>\n",
+            "_listReference": [
+                {
+                    "_line": 2,
+                    "_field": "_params",
+                    "_offset": 73,
+                    "_length": 21,
+                    "_path": "common/p/a.prefab.xml"
+                },
+                {
+                    "_line": 3,
+                    "_field": "value",
+                    "_offset": 132,
+                    "_length": 23,
+                    "_path": "common/data/a.items.xml"
+                },
+                {
+                    "_line": 5,
+                    "_field": "_value",
+                    "_offset": 231,
+                    "_length": 33,
+                    "_path": "dev/engine/shaders/custom/a.hlsli"
+                },
+                {
+                    "_line": 6,
+                    "_field": "prefab",
+                    "_offset": 305,
+                    "_length": 21,
+                    "_path": "common/p/b.prefab.xml"
+                },
+                {
+                    "_line": 7,
+                    "_field": "sound",
+                    "_offset": 364,
+                    "_length": 14,
+                    "_path": "common/s/c.ogg"
+                }
+            ]
         }
     ],
     "_listPatternCase": [
         {
-            "_comment": "음성 대조 - 공유 저장소를 models/_shared 에서 _store 로 옮긴 뒤에도 옛 자리를 가리키는 게임 설정의 뺄 패턴 줄(8bc0cd635e 가 손으로 고친 꼴). 옛 자리 패턴과 담기 패턴 밖만 가리키는 뺄 패턴이 걸리고, 담기 패턴 안의 뺄 패턴과 산출물로 맞는 담기 패턴은 통과한다. 규칙은 Config/Dev/AssetReferenceFields.json 의 _listConfigPattern(Config/Game/*.json 줄)이다.",
+            "_comment": "음성 대조 - models/_shared 폴더를 옮긴 뒤에도 옛 자리를 가리키는 게임 설정의 뺄 패턴 줄(8bc0cd635e 가 손으로 고친 꼴). 옛 자리 패턴과 담기 패턴 밖만 가리키는 뺄 패턴이 걸리고, 담기 패턴 안의 뺄 패턴과 산출물로 맞는 담기 패턴은 통과한다. 규칙은 Config/Dev/AssetReferenceFields.json 의 _listConfigPattern(Config/Game/*.json 줄)이다.",
             "_path": "Config/Game/x.json",
-            "_text": "{\n    \"_packRoot\": \"game/x\",\n    \"_cookRules\": {\n        \"_listAlwaysCook\": [\n            { \"_name\": \"Units\", \"_listPattern\": [ \"game/x/unit/models/**\" ], \"_bAutomationOnly\": false,\n              \"_listExcludePattern\": [ \"game/x/unit/models/_shared/**\", \"game/x/unit/imported/**\", \"game/x/unit/models/b/**\" ] }\n        ]\n    }\n}\n",
-            "_listAsset": [ "game/x/unit/models/a.mesh", "game/x/unit/models/b/c.mesh", "game/x/unit/materials/imported/m.material", "raw/game/x/unit/models/a.glb" ],
+            "_text": "{\n    \"_packRoot\": \"game/x\",\n    \"_cookRules\": {\n        \"_listAlwaysCook\": [\n            { \"_name\": \"Units\", \"_listPattern\": [ \"game/x/unit/models/**\" ], \"_bAutomationOnly\": false,\n              \"_listExcludePattern\": [ \"game/x/unit/models/_shared/**\", \"game/x/unit/materials/**\", \"game/x/unit/models/b/**\" ] }\n        ]\n    }\n}\n",
+            "_listAsset": [ "game/x/unit/models/a.mesh", "game/x/unit/models/b/c.mesh", "game/x/unit/materials/a/skin.material", "raw/game/x/unit/models/a.glb" ],
             "_listMiss": [
                 { "_keyPath": "_cookRules._listAlwaysCook._listExcludePattern", "_pattern": "game/x/unit/models/_shared/**" },
-                { "_keyPath": "_cookRules._listAlwaysCook._listExcludePattern", "_pattern": "game/x/unit/imported/**" }
+                { "_keyPath": "_cookRules._listAlwaysCook._listExcludePattern", "_pattern": "game/x/unit/materials/**" }
             ]
         }
     ],

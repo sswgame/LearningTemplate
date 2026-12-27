@@ -2,16 +2,17 @@
  * @file RenderDiagnosticsVariables.cpp
  * @brief 렌더러 진단 정책(`RenderDiagnosticsPolicy`)을 채우는 개발 변수들입니다 — 실행 인자 · 콘솔 · 에디터 창(볼륨 안개)이 바꾸고, 렌더러는 `RenderDiagnostics::get` 으로만 묻는다.
  * @details 예전에는 이 변수들이 런타임 파일(GPUAssert · GPUNanCheck · FrameRenderer · FrameFog · BindlessIndexValidator · ShaderCacheSubsystem)에 흩어져 배포 바이너리에 이름이 남았다.
- *          이름은 그대로라 시나리오 · 스크립트의 `-gv_…` 는 바뀌지 않는다. `fill` 은 게임 스레드의 `RenderDiagnostics::publish`(프레임마다)만 부르고, 렌더 쪽은 그 사본을 읽는다(실행 중에 바꾼 값이 다음 프레임부터 든다) —
- *          셰이더 assert · NaN 감시는 렌더러 초기화 때 PSO · 버퍼를 정하므로 명령줄로 준다.
+ *          이름은 그대로라 시나리오 · 스크립트의 `-gv_…` 는 바뀌지 않는다. `fill` 은 게임 스레드의 `RenderDiagnostics::publish`(프레임마다)만 부르고, 렌더 쪽은 그 사본을 읽는다(실행 중에 바꾼 값이 다음 프레임부터 든다).
+ *          셰이더 메시지 · NaN 감시도 그렇다. 바뀐 프레임에 렌더러가 버퍼와 PSO 를 다시 맞춘다.
  */
 #include "pch.h"
+
+#include "Dev/Tools/Client/Render/RenderDiagnosticsVariables.h"
 
 #include "Core/Base/BuildConfig.h"
 #include "Core/GlobalVariable/GlobalVariableManager.h"
 #include "Core/Math/MathUtil.h"
 
-#include "Engine/Rendering/Graphics/Debug/RenderDiagnostics.h"
 #include "Engine/Rendering/Graphics/RHI/RHISurfaceTransform.h"
 
 #include <limits>
@@ -31,10 +32,10 @@ namespace sw
     } // namespace
 
     /**
-     * @brief `-gv_gpuMessages=1`: 메시지를 가진 셰이더(`RenderPassTraitFlag::kGPUMessageTarget`)를 `SW_GPU_MESSAGES_ENABLED` 변형으로 컴파일하고 링 버퍼를 건다 — assert · 출력 · 로그를 CPU 가 몇 프레임 뒤 로그로 낸다.
-     * @details 출력(`SW_GPU_PRINT`)은 `gpu.inspect x y` · `gpu.thread n` 이 고른 픽셀 · 스레드만 적는다.
+     * @brief `-gv_gpuMessages=1`: 모든 패스의 셰이더를 `SW_GPU_MESSAGES_ENABLED` 변형으로 컴파일하고 링 버퍼를 건다 — assert · 출력 · 로그를 CPU 가 몇 프레임 뒤 로그로 낸다.
+     * @details 출력(`SW_GPU_PRINT_TEXT`)은 `gpu.inspect x y` · `gpu.thread n` · `gpu.vertex n` · `gpu.primitive n` 이 고른 픽셀 · 스레드 · 정점 · 프리미티브만 적는다.
      */
-    SW_TEST_GLOBAL_VARIABLE( bool, gv_gpuMessages, false, "셰이더 메시지(SW_GPU_PRINT · SW_GPU_LOG · SW_GPU_ASSERT) 를 켠다 - 셰이더가 UAV 링에 기록하고 CPU 가 몇 프레임 뒤 로그로 낸다" );
+    SW_TEST_GLOBAL_VARIABLE( bool, gv_gpuMessages, false, "셰이더 메시지(SW_GPU_PRINT_TEXT · SW_GPU_LOG · SW_GPU_ASSERT) 를 켠다 - 셰이더가 UAV 링에 기록하고 CPU 가 몇 프레임 뒤 로그로 낸다" );
     /** @brief `-gv_gpuMessageLogBudget=N`: `SW_GPU_LOG` 가 메시지 id 하나당 한 프레임에 적는 기록 수(언리얼 ShaderPrint 의 최대 글자 수와 같은 상한). */
     SW_TEST_GLOBAL_VARIABLE_RANGE( int32, gv_gpuMessageLogBudget, RenderDiagnosticsPolicy{}._gpuMessageLogBudget, "SW_GPU_LOG 가 메시지 id 하나당 한 프레임에 적는 기록 수 (0 .. 255)", kUint8FieldMin,
                                    kUint8FieldMax );
@@ -51,7 +52,7 @@ namespace sw
                              "셰이더에 넘기는 bindless 인덱스 검사 (Off / DeadIndex=죽은 번호, Debug 기본 / TraceAbsent='없음' 번호가 가는 자리까지)" );
     /** @brief `-gv_lightCulling=<생산자>`: 라이트 그리드 생산자 — None 은 그리드 없이 목록 전체(비교 기준), CPU 는 CPU 클러스터 그리드, GPU(기본 · 배포)는 컴퓨트 그리드. 학습용으로 셋을 나란히 본다. */
     SW_TEST_GLOBAL_VARIABLE( LightGridProducer, gv_lightCulling, LightGridProducer::GPU, "라이트 컬링 (None=그리드 없이 목록 전체, CPU=CPU 클러스터 그리드, GPU=GPU 클러스터 그리드)" );
-    /** @brief `-gv_fogDebugView=<보기>`: 안개 패스의 진단 보기. 에디터의 볼륨 안개 창이 이 이름으로 고른다. */
+    /** @brief `-gv_fogDebugView=<보기>`: 안개 패스의 진단 보기. 에디터의 볼륨 안개 창도 이 변수로 고른다. */
     SW_TEST_GLOBAL_VARIABLE( FogDebugView, gv_fogDebugView, FogDebugView::None, "안개 진단 보기 (None / Compare=왼쪽 볼륨 · 오른쪽 평범 / Scattering / Transmittance=froxel 단면)" );
     /** @brief `-gv_fogDebugSlice=N`: 진단 단면의 거리 조각(큰 번호가 먼 조각, 그 조각까지 누적한 값). 범위 밖은 렌더러가 froxel 조각 수로 자른다. */
     SW_TEST_GLOBAL_VARIABLE_RANGE( int32, gv_fogDebugSlice, RenderDiagnosticsPolicy{}._fogDebugSlice, "안개 진단 단면의 거리 조각 (0 .. 31, 큰 번호가 먼 조각)", kUint8FieldMin, kUint8FieldMax );

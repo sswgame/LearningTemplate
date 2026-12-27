@@ -5,13 +5,13 @@
 
 #include "Editor/Viewport/EditorDebugHUDView.h"
 #include "Editor/Viewport/EditorViewportAssetPlacement.h"
-#include "Editor/Viewport/EditorViewportCamera.h"
 #include "Editor/Viewport/EditorViewportGizmo.h"
 #include "Editor/Viewport/EditorViewportGuides.h"
 #include "Editor/Viewport/EditorViewportOverlays.h"
 #include "Editor/Viewport/EditorViewportPicker.h"
 #include "Editor/Viewport/EditorViewportVisualizer.h"
 #include "Editor/Viewport/Model/EditorDebugHUDViewModel.h"
+#include "Editor/Viewport/Model/EditorViewportCamera.h"
 #include "Editor/Viewport/Model/EditorViewportOverlayBars.h"
 #include "Editor/Viewport/Model/Visualizers/EditorVisualizerDrawList.h"
 
@@ -52,13 +52,15 @@ namespace sw::editor
         const EditorGridStats& getGridStats() const { return _canvasOverlay.getGridStats(); }
         /** @brief 시각화(`debug_draw` · 물리 셰이프 · 내비메시)가 마지막으로 그린 양입니다. 감시 값과 자체 테스트가 읽습니다. */
         const EditorVisualizerStats& getVisualizerStats() const { return _visualizerStats; }
+        /** @brief 마지막 그리기에 모은 시각화 도형 값입니다. */
+        const EditorVisualizerDrawList& getVisualizerDrawList() const { return _visualizerDrawList; }
         /** @brief 애셋 배치가 마지막으로 한 일(고스트 · 놓은 자리 · 거절)입니다. 감시 값 `Editor.Placement*` 가 읽습니다. */
         const EditorPlacementStats& getPlacementStats() const { return _assetPlacement.getStats(); }
 
         /** @brief 현재 선택한 GameObject 가 화면에 들어오도록 카메라를 맞춥니다(F 키). */
         void frameSelected() { _camera.frameSelected(); }
         /** @brief 에디터 카메라가 @p target 을 반지름 @p radius 의 물체처럼 화면에 담도록 현재 방향 그대로 물러납니다. `frameSelected` 의 위치 버전입니다. */
-        void focusOnPoint( const float3& target, float32 radius ) { _camera.focusOnPoint( target, radius ); }
+        void framePoint( const float3& target, float32 radius ) { _camera.framePoint( target, radius ); }
 
         const float3& getCameraPosition() const { return _camera.getPosition(); }
         /** @brief 씬 뷰 카메라의 궤도 거리(m)입니다. 감시 값 `Editor.SceneViewOrbitDistance` 가 읽습니다. */

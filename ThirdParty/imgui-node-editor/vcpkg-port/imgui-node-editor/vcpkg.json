@@ -1,7 +1,6 @@
 {
   "name": "imgui-node-editor",
-  "version": "0.9.3",
-  "port-version": 6,
+  "version": "0.9.4",
   "description": "Node Editor built using Dear ImGui",
   "homepage": "https://github.com/thedmd/imgui-node-editor",
   "license": "MIT",

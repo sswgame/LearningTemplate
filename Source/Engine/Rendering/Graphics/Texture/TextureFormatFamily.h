@@ -19,10 +19,7 @@ namespace sw
     class IRHIDevice;
 
     struct TextureFormatSettings;
-} // namespace sw
 
-namespace sw
-{
     /** @brief 텍스처의 용도입니다. 임포트 규칙의 형식에서 나오고(`TextureImportFormatTable::getUsage`) 묶음마다 쓸 형식을 정합니다. */
     ENUM()
     enum class TextureFormatUsage : uint8
@@ -52,7 +49,7 @@ namespace sw
          * @brief 표에서 대상 @p targetName 의 묶음을 우선순위대로 @p outListFamily 에 풉니다.
          * @return 모르는 대상 · 묶음 · 형식 이름이 있으면 오류를 남기고 false 입니다(반쯤 푼 목록을 남기지 않는다).
          */
-        [[nodiscard]] static bool resolveTarget( const TextureFormatSettings& settings, string_view targetName, vector<TextureFormatFamily>& outListFamily );
+        [[nodiscard]] static bool tryResolveTarget( const TextureFormatSettings& settings, string_view targetName, vector<TextureFormatFamily>& outListFamily );
         /**
          * @brief 빌드 플랫폼 @p platformName(`build::kPlatformName`)이 쓰는 대상의 이름입니다. 실행은 이 대상의 묶음에서 고른다.
          * @return 그 플랫폼을 적은 대상이 없거나 둘 이상이면 오류를 남기고 빈 글입니다(데스크톱 대상으로 대신 고르지 않는다).

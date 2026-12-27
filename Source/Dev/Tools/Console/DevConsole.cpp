@@ -316,7 +316,7 @@ namespace sw
 
         const string_view      partial      = bAppend ? string_view{} : string_view{ listToken.back() };
         GlobalVariableManager* pVariables   = findVariables();
-        const auto             addVariables = [pVariables, &partial, &outListCandidate]()
+        const auto             addVariables = [pVariables, &partial, &outListCandidate]
         {
             if ( pVariables == nullptr )
                 return;

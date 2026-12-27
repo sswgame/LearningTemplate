@@ -6,7 +6,7 @@
 #include "Core/Base/AsyncLoadState.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
-#include "Core/Concurrency/atomic.h"
+#include "Core/Base/atomic.h"
 #include "Core/Delegate/Delegate.h"
 
 namespace sw
@@ -26,11 +26,11 @@ namespace sw
      */
     enum class TaskThreadAffinity : uint8
     {
-        Any,       ///< 워커 풀의 아무 유휴 스레드에서나 실행한다
-        MainThread ///< 메인 스레드(렌더 · UI · 엔진 메인 루프)에서만 실행한다(dispatchMainThreadTasks 를 부를 때)
+        Any,        ///< 워커 풀의 아무 유휴 스레드에서나 실행한다
+        MainThread, ///< 메인 스레드(렌더 · UI · 엔진 메인 루프)에서만 실행한다(dispatchMainThreadTasks 를 부를 때)
     };
 
-    struct StageNode;
+    struct TaskGroup;
     struct TaskNode;
 
     class TaskSubsystem;
@@ -121,7 +121,7 @@ namespace sw
          * @brief 태스크의 본문과, 본문 안에서 만든 자식 태스크가 모두 끝났는지 반환합니다. 기다리지 않고 묻기만 합니다.
          * @details UE 의 `FGraphEvent::IsComplete()` · Unity 의 `JobHandle.IsCompleted` 에 해당합니다. 취소된 태스크도 실행 차례가
          *          지나면 끝난 것으로 봅니다. true 를 본 스레드에는 그 태스크(와 자식)가 쓴 것이 보입니다. 빈 핸들은 기다릴
-         *          것이 없으므로 true 입니다(`isStageComplete` 와 같습니다).
+         *          것이 없으므로 true 입니다(`isTaskGroupComplete` 와 같습니다).
          */
         bool isCompleted() const;
 
@@ -137,25 +137,25 @@ namespace sw
     };
 
     /**
-     * @struct TaskStageHandle
+     * @struct TaskGroupHandle
      * @brief 여러 태스크를 하나의 논리적 단계(stage)로 묶어 관리하고 동기화하는 스테이지 핸들입니다.
-     * @details 스테이지 안의 모든 태스크가 끝날 때까지 `waitStage()` 로 블로킹 대기할 수 있습니다. 스테이지는 남은 수만
+     * @details 스테이지 안의 모든 태스크가 끝날 때까지 `waitTaskGroup()` 로 블로킹 대기할 수 있습니다. 스테이지는 남은 수만
      *          세고 태스크를 붙들지 않습니다. `addTask` 는 태스크를 제출하기 전에 부르십시오.
      */
-    struct SW_API TaskStageHandle
+    struct SW_API TaskGroupHandle
     {
         friend class TaskSubsystem;
 
-        constexpr TaskStageHandle() = default;
-        TaskStageHandle( const TaskStageHandle& other );
-        TaskStageHandle( TaskStageHandle&& other ) noexcept;
-        TaskStageHandle& operator=( const TaskStageHandle& other );
-        TaskStageHandle& operator=( TaskStageHandle&& other ) noexcept;
-        ~TaskStageHandle();
+        constexpr TaskGroupHandle() = default;
+        TaskGroupHandle( const TaskGroupHandle& other );
+        TaskGroupHandle( TaskGroupHandle&& other ) noexcept;
+        TaskGroupHandle& operator=( const TaskGroupHandle& other );
+        TaskGroupHandle& operator=( TaskGroupHandle&& other ) noexcept;
+        ~TaskGroupHandle();
 
         bool isValid() const { return _pNode != nullptr; }
 
-        TaskStageHandle& addTask( const TaskHandle& task );
+        TaskGroupHandle& addTask( const TaskHandle& task );
 
     private:
         /**
@@ -163,10 +163,10 @@ namespace sw
          * @details `TaskHandle` 처럼 침입형 참조 계수이고 노드는 매니저의 풀에서 옵니다(렌더 그래프는 프레임마다 레벨 수만큼 스테이지를
          *          만듭니다). 그래서 프레임이 안정된 상태에서는 스테이지를 디스패치해도 힙을 건드리지 않습니다.
          */
-        explicit TaskStageHandle( StageNode* pNode ) noexcept
+        explicit TaskGroupHandle( TaskGroup* pNode ) noexcept
             : _pNode{ pNode } {}
 
     private:
-        StageNode* _pNode{ nullptr };
+        TaskGroup* _pNode{ nullptr };
     };
 } // namespace sw

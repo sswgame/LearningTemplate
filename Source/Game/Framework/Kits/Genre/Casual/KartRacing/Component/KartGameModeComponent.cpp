@@ -3,6 +3,8 @@
 #include "Game/Framework/Kits/Genre/Casual/KartRacing/Component/KartGameModeComponent.h"
 
 #include "Core/Delegate/Delegate.h"
+#include "Core/Math/MathUtil.h"
+#include "Core/Math/OrientationUtil.h"
 #include "Core/String/StringBuilder.h"
 
 #include "Engine/Base/FormatDesc.h"
@@ -21,30 +23,46 @@
 #include "Game/Framework/Runtime/World/Spline/SplineComponent.h"
 #include "Game/Framework/Runtime/World/Spline/SplineRoadComponent.h"
 
+#include "Foundation/Reflection/EnumNameCache.h"
+
 namespace sw
 {
     namespace
     {
         struct KartGameModeComponentInternal
         {
-            static constexpr FormatDesc kStateFormat{ "KRGM", 3 }; ///< 3: 탈락 칸과 풍선 · 코인 · 뒤 바람 · 막기 칸을 함께 싣는다. 옛 판은 읽지 않는다
+            static constexpr StateFormatDesc kStateFormat{ "KRGM" };
 
             static constexpr int32 kFirstPlace = 1;
 
             static constexpr LocalStoreSeal kGhostSeal = LocalStoreSeal::None; ///< 읽을 때 `KartGhost::deserialize` 가 범위를 검사한다 — 사람이 열어 볼 기록이라 CRC 만
 
-            /** @brief 트랙 @p trackID 의 최고 기록 슬롯 이름(`ghost/kart_<트랙>` — 트랙마다 하나)입니다. 슬롯 이름 규칙(`ILocalStore::isValidSlotName`)을 어기면(트랙 id 가 대문자 · 긴 이름) 오류를 남기고 비어 있습니다. */
-            [[nodiscard]] static optional<string> makeGhostSlot( const utf8* trackID )
+            /** @brief 트랙 @p pTrackID 의 최고 기록 슬롯 이름(`ghost/kart_<트랙>` — 트랙마다 하나)입니다. 슬롯 이름 규칙(`ILocalStore::isValidSlotName`)을 어기면(트랙 id 가 대문자 · 긴 이름) 오류를 남기고 비어 있습니다. */
+            [[nodiscard]] static optional<string> makeGhostSlot( const utf8* pTrackID )
             {
                 StringBuilder<constant::buffer::kMax256> slotBuilder;
-                slotBuilder.appendFormat( "ghost/kart_%#", trackID );
+                slotBuilder.appendFormat( "ghost/kart_%#", pTrackID );
                 string slot = slotBuilder.toString();
                 if ( ILocalStore::isValidSlotName( slot ) == false )
                 {
-                    SW_LOG_ERROR_ID( "KartRacing.GhostSlotInvalid", "Kart race game mode: track '%#' makes the ghost slot '%#' which breaks the local store slot name rule - no ghost this race", trackID, slot.c_str() );
+                    SW_LOG_ERROR_ID( "KartRacing.GhostSlotInvalid", "Kart race game mode: track '%#' makes the ghost slot '%#' which breaks the local store slot name rule - no ghost this race", pTrackID, slot.c_str() );
                     return nullopt;
                 }
                 return optional<string>{ std::move( slot ) };
+            }
+
+            /** @brief @p race 의 카트 가운데 @p predicate 가 참인 수입니다. */
+            template <typename TPredicate>
+            static int32 countRacerIf( const KartRace& race, TPredicate predicate )
+            {
+                int32 count = 0;
+                for ( int32 racer = 0; racer < race.getRacerCount(); ++racer )
+                {
+                    const KartRacer* const pRacer = race.findRacer( racer );
+                    if ( pRacer != nullptr && predicate( *pRacer ) )
+                        ++count;
+                }
+                return count;
             }
         };
     } // namespace
@@ -220,12 +238,8 @@ namespace sw
 
     int32 KartGameModeComponent::getGuardHeldCount() const
     {
-        int32 count = 0;
-        for ( int32 racer = 0; racer < _race.getRacerCount(); ++racer )
-        {
-            count += _race.findRacer( racer )->_input._bGuardItem != SW_FALSE ? 1 : 0;
-        }
-        return count;
+        return KartGameModeComponentInternal::countRacerIf( _race, []( const KartRacer& racer )
+        { return racer._input._bGuardItem != SW_FALSE; } );
     }
 
     bool KartGameModeComponent::isDriving( int32 player ) const
@@ -290,14 +304,8 @@ namespace sw
 
     int32 KartGameModeComponent::getAirborneCount() const
     {
-        int32 count = 0;
-        for ( int32 racer = 0; racer < _race.getRacerCount(); ++racer )
-        {
-            const KartRacer* const pRacer = _race.findRacer( racer );
-            if ( pRacer != nullptr && pRacer->_motor.isAirborne() )
-                ++count;
-        }
-        return count;
+        return KartGameModeComponentInternal::countRacerIf( _race, []( const KartRacer& racer )
+        { return racer._motor.isAirborne(); } );
     }
 
     int32 KartGameModeComponent::sumByRacer( int32 KartRacer::* pCount ) const
@@ -309,6 +317,65 @@ namespace sw
             sum += pRacer != nullptr ? pRacer->*pCount : 0;
         }
         return sum;
+    }
+
+    float32 KartGameModeComponent::getTopSpeedScale() const
+    {
+        float32 topScale = 0.0f;
+        for ( int32 racer = 0; racer < _race.getRacerCount(); ++racer )
+        {
+            topScale = MathUtil::max( topScale, _race.findRacer( racer )->_speedScale );
+        }
+        return topScale;
+    }
+
+    optional<hashed_string> KartGameModeComponent::findPlayerItem() const
+    {
+        const KartRacer* const pPlayer = _race.findRacer( kPlayerRacer );
+        return pPlayer != nullptr ? optional<hashed_string>{ pPlayer->_itemID } : nullopt; // 빈손은 빈 이름이다
+    }
+
+    bool KartGameModeComponent::isPlayerSpinning() const
+    {
+        const KartRacer* const pPlayer = _race.findRacer( kPlayerRacer );
+        return pPlayer != nullptr && pPlayer->_spinTime.isActive();
+    }
+
+    int32 KartGameModeComponent::getPlayerLap() const
+    {
+        const KartRacer* const pPlayer = _race.findRacer( kPlayerRacer );
+        return pPlayer != nullptr ? pPlayer->_lap : 0;
+    }
+
+    optional<float32> KartGameModeComponent::findPlayerBestLap() const
+    {
+        const KartRacer* const pPlayer = _race.findRacer( kPlayerRacer );
+        return pPlayer != nullptr ? pPlayer->_bestLapTime : nullopt;
+    }
+
+    optional<int32> KartGameModeComponent::findPlayerEventCount( const hashed_string& kindName ) const
+    {
+        const optional<KartRaceEventKind> kind = tryParseEnum<KartRaceEventKind>( kindName.c_str() );
+        return kind.has_value() && *kind != KartRaceEventKind::Count ? optional<int32>{ _arrPlayerEventCount[*kind] } : nullopt;
+    }
+
+    bool KartGameModeComponent::giveRacerItem( int32 racer, const hashed_string& itemID )
+    {
+        const bool bKnownItem = _pItemCatalog.get() != nullptr && _pItemCatalog->findFragment<KartItemFragment>( itemID ) != nullptr;
+        if ( bKnownItem == false || _race.findRacer( racer ) == nullptr )
+            return false;
+        _race.giveItem( racer, itemID );
+        return true;
+    }
+
+    bool KartGameModeComponent::placeRacerOnTrack( int32 racer, float32 trackRatio, float32 offset, int32 facing )
+    {
+        const bool bFacingValid = MathUtil::abs( facing ) == 1;
+        if ( bFacingValid == false || _race.findRacer( racer ) == nullptr )
+            return false;
+        const KartTrackFrame frame = _track.sample( trackRatio * _track.getLength() );
+        _race.placeRacer( racer, frame.makePoint( offset ), OrientationUtil::computeYaw( frame._tangent * static_cast<float32>( facing ) ) );
+        return true;
     }
 
     int32 KartGameModeComponent::getBalloonLostCount() const
@@ -325,19 +392,13 @@ namespace sw
 
     int32 KartGameModeComponent::countByZone( KartZoneKind kind ) const
     {
-        int32 count = 0;
-        for ( int32 racer = 0; racer < _race.getRacerCount(); ++racer )
-        {
-            const KartRacer* const pRacer = _race.findRacer( racer );
-            if ( pRacer != nullptr && _track.findZoneAt( pRacer->_motor.getPosition(), kind ) != nullptr )
-                ++count;
-        }
-        return count;
+        return KartGameModeComponentInternal::countRacerIf( _race, [this, kind]( const KartRacer& racer )
+        { return _track.findZoneAt( racer._motor.getPosition(), kind ) != nullptr; } );
     }
 
-    bool KartGameModeComponent::readCameraFocus( GameObjectHandle& outFocusObject, float3& outFocusPosition ) const
+    bool KartGameModeComponent::tryGetCameraFocus( GameObjectHandle& outFocusObject, float3& outFocusPosition ) const
     {
-        return answerCameraFocus( getRacerPosition( kPlayerRacer )._value, outFocusObject, outFocusPosition );
+        return tryMakeCameraFocus( getRacerPosition( kPlayerRacer )._value, outFocusObject, outFocusPosition );
     }
 
     void KartGameModeComponent::queuePlayerSound( const KartRaceEvent& event )
@@ -358,7 +419,10 @@ namespace sw
         for ( const KartRaceEvent& event : _listEvent )
         {
             if ( event._racer == optional<int32>{ kPlayerRacer } )
+            {
                 queuePlayerSound( event );
+                ++_arrPlayerEventCount[event._kind];
+            }
             if ( event._kind == KartRaceEvent::Kind::RaceStarted )
             {
                 getSoundQueue().queueEvent( _goSound );
@@ -371,6 +435,10 @@ namespace sw
             else if ( event._kind == KartRaceEvent::Kind::Finished && event._racer.has_value() )
             {
                 SW_LOG_INFO_ID( "KartRacing.Finished", "[KartRacing] kart %# took place %# in %# s", *event._racer, event._value, event._time );
+            }
+            else if ( event._kind == KartRaceEvent::Kind::Hit && event._racer.has_value() )
+            {
+                SW_LOG_INFO_ID( "KartRacing.Hit", "[KartRacing] kart %# was hit by kart %# with '%#'", *event._racer, event._other.value_or( constant::invalid_index::kInt32 ), event._itemID.c_str() );
             }
             else if ( event._kind == KartRaceEvent::Kind::RaceEnded )
             {
@@ -405,7 +473,7 @@ namespace sw
         if ( io.isOk() == false )
             return;
         // 열린 판만 쓰고 읽는다. 열리지 않은 판은 트랙 카탈로그도 차 설정도 없어(`startGame` 이 받는다) 어느 쪽이든 거절이다.
-        if ( io.check( isStarted() ) == false )
+        if ( io.validate( isStarted() ) == false )
             return;
         // 경기는 같은 트랙 · 같은 차 수로 연 뒤에 읽는다(키트 계약).
         if ( io.valueInitialized( _race, [this]( KartRace& race )

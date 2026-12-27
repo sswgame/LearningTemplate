@@ -42,10 +42,7 @@ namespace sw
         /** @brief @p cipherSize 는 태그 포함입니다. @p pOut 은 cipherSize - kAEADTagSize 바이트. 태그가 틀리면 false 이고 @p pOut 은 믿지 않는다. */
         [[nodiscard]] virtual bool open( const uint8* pNonce, const uint8* pAad, int32 aadSize, const uint8* pCipher, int32 cipherSize, uint8* pOut ) = 0;
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class ITLSSession
      * @brief 메모리 위의 TLS 세션입니다 — 소켓을 모른다. 받은 암호문을 넣고 평문을 꺼내고, 평문을 넣고 보낼 암호문을 꺼냅니다.
@@ -75,10 +72,7 @@ namespace sw
         /** @brief 핸드셰이크가 끝난 뒤 협상된 ALPN 프로토콜 이름입니다. 협상하지 않았거나 합의가 없으면 빈 문자열(`TLSContextDesc::_listALPNProtocol`). */
         virtual string getNegotiatedProtocol() const = 0;
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class ITLSContext
      * @brief TLS 컨텍스트(인증서 · 신뢰 · 판)입니다 — 연결마다 세션을 만듭니다. `createSession` 은 아무 스레드에서나.
@@ -95,10 +89,7 @@ namespace sw
         virtual unique_ptr<ITLSSession> createSession() = 0;
         virtual NetPeerRole             getRole() const = 0;
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class INetSecurityProvider
      * @brief 암호 원시 연산의 API 입니다. 모든 함수는 아무 스레드에서나 부른다(구현이 스레드 안전). `subscribeRetiring` · `retire` 만 게임 스레드다.
@@ -127,49 +118,49 @@ namespace sw
         [[nodiscard]] virtual bool fillRandomBytes( uint8* pOut, int32 size )           = 0;
         [[nodiscard]] virtual bool tryMakeX25519KeyPair( NetX25519KeyPair& outKeyPair ) = 0;
         /** @brief X25519 공유 비밀 32 바이트입니다. 작은 차수 점(공유 비밀이 0)이면 false. */
-        [[nodiscard]] virtual bool computeX25519SharedSecret( const uint8* pPrivateKey, const uint8* pPeerPublicKey, uint8* pOutSecret ) = 0;
+        [[nodiscard]] virtual bool tryComputeX25519SharedSecret( const uint8* pPrivateKey, const uint8* pPeerPublicKey, uint8* pOutSecret ) = 0;
         /** @brief HKDF-SHA256(RFC 5869) — 소금 · 정보는 비워도 된다(크기 0). */
-        [[nodiscard]] virtual bool computeHKDFSHA256( const uint8* pSecret, int32 secretSize, const uint8* pSalt, int32 saltSize, const uint8* pInfo, int32 infoSize,
-                                                      uint8* pOut, int32 outSize ) = 0;
+        [[nodiscard]] virtual bool tryComputeHKDFSHA256( const uint8* pSecret, int32 secretSize, const uint8* pSalt, int32 saltSize, const uint8* pInfo, int32 infoSize,
+                                                         uint8* pOut, int32 outSize ) = 0;
         /**
          * @brief 느린 비밀번호 해시 Argon2id(RFC 9106) → @p outSize 바이트입니다.
          * @details 느리다(기본 매개변수로 수십 ms · 19 MiB) — 게임 스레드에서 부르지 않는다(계정 서버는 저장소 워커에서). 비밀번호 · 소금 외의 입력(비밀 · 연관 자료)은 쓰지 않는다.
          */
-        [[nodiscard]] virtual bool computePasswordHash( const uint8* pPassword, int32 passwordSize, const uint8* pSalt, int32 saltSize, const NetPasswordHashParams& params,
-                                                        uint8* pOut, int32 outSize ) = 0;
+        [[nodiscard]] virtual bool tryComputePasswordHash( const uint8* pPassword, int32 passwordSize, const uint8* pSalt, int32 saltSize, const NetPasswordHashParams& params,
+                                                           uint8* pOut, int32 outSize ) = 0;
         /** @brief 키를 박은 AEAD 를 만듭니다(@p pKey 는 kAEADKeySize 바이트). 실패하면 nullptr. */
         virtual unique_ptr<INetAEAD> createAEAD( NetAEADAlgorithm algorithm, const uint8* pKey ) = 0;
 
         /** @brief TLS 컨텍스트를 만듭니다. 실패하면 오류(바깥 라이브러리 실패는 `ErrorKind::ExternalFailure`, 대상은 그 쪽 오류 글)입니다. */
         virtual expected<unique_ptr<ITLSContext>> createTLSContext( const TLSContextDesc& settings ) = 0;
-        /** @brief 개발용 자체 서명 인증서(EC P-256, SAN = @p commonName · localhost · 127.0.0.1)와 키를 PEM 으로 만듭니다. 키는 지우는 그릇에만 담는다(`TLSContextDesc::_privateKeyPem` 과 같은 형식). */
-        [[nodiscard]] virtual bool tryMakeSelfSignedCertificate( string_view commonName, int32 validDays, string& outCertificatePem, SecretBuffer& outPrivateKeyPem ) = 0;
+        /** @brief 개발용 자체 서명 인증서(EC P-256, SAN = @p commonName · localhost · 127.0.0.1)와 키를 PEM 으로 만듭니다. 키는 지우는 그릇에만 담는다(`TLSContextDesc::_privateKeyPEM` 과 같은 형식). */
+        [[nodiscard]] virtual bool tryMakeSelfSignedCertificate( string_view commonName, int32 validDays, string& outCertificatePEM, SecretBuffer& outPrivateKeyPEM ) = 0;
         /** @brief PEM 인증서(첫 장)의 DER SHA-256 을 소문자 16 진 64 자로 줍니다. */
-        [[nodiscard]] virtual bool computeCertificateSHA256( const string& certificatePem, string& outHex ) = 0;
+        [[nodiscard]] virtual bool tryComputeCertificateSHA256( const string& certificatePEM, string& outHex ) = 0;
         /** @brief SHA-256 다이제스트(32 B)입니다 — PKCE 코드 확인 · 내용 해시. */
-        [[nodiscard]] virtual bool computeSHA256( const uint8* pData, int32 dataSize, uint8* pOutDigest ) = 0;
+        [[nodiscard]] virtual bool tryComputeSHA256( const uint8* pData, int32 dataSize, uint8* pOutDigest ) = 0;
         /**
          * @brief 서명을 확인합니다(외부 로그인 ID 토큰). 키 구성 요소가 틀렸거나 서명이 맞지 않으면 false 입니다.
          * @details ES256 서명은 JWS 형식(r ‖ s, 64 B)이다. RSA 는 2048 비트 미만 키를 거절한다.
          */
         [[nodiscard]] virtual bool verifySignature( const NetPublicKey& publicKey, const uint8* pData, int32 dataSize, const uint8* pSignature, int32 signatureSize ) = 0;
         /** @brief 서명 키 쌍을 만듭니다 — 비밀 키는 PEM(PKCS#8), 공개 키는 구성 요소. 테스트의 가짜 발급자 · 개발 서버가 쓴다. */
-        [[nodiscard]] virtual bool tryMakeSigningKeyPair( NetSignatureAlgorithm algorithm, string& outPrivateKeyPem, NetPublicKey& outPublicKey ) = 0;
+        [[nodiscard]] virtual bool tryMakeSigningKeyPair( NetSignatureAlgorithm algorithm, string& outPrivateKeyPEM, NetPublicKey& outPublicKey ) = 0;
         /** @brief PEM 비밀 키로 서명합니다(ES256 은 r ‖ s 64 B) — 클라이언트 비밀 JWT(애플) · 테스트 발급자. 키는 보기로 받아 지우는 형식(`SecretText`)에서 사본 없이 넘긴다. */
-        [[nodiscard]] virtual bool signData( NetSignatureAlgorithm algorithm, string_view privateKeyPem, const uint8* pData, int32 dataSize, vector<uint8>& outSignatureBytes ) = 0;
+        [[nodiscard]] virtual bool signData( NetSignatureAlgorithm algorithm, string_view privateKeyPEM, const uint8* pData, int32 dataSize, vector<uint8>& outSignatureBytes ) = 0;
         /**
-         * @brief 인증서 사슬(DER, 리프가 먼저)이 신뢰 루트(@p trustedRootsPem — PEM 여러 장)까지 이어지고 시각 @p unixSeconds 에 유효한지 확인해 리프의 공개 키를 꺼냅니다(스토어가 JWS 의 `x5c` 로 주는 사슬).
+         * @brief 인증서 사슬(DER, 리프가 먼저)이 신뢰 루트(@p trustedRootsPEM — PEM 여러 장)까지 이어지고 시각 @p unixSeconds 에 유효한지 확인해 리프의 공개 키를 꺼냅니다(스토어가 JWS 의 `x5c` 로 주는 사슬).
          * @param leafRequiredOid 비어 있지 않으면 리프가 이 OID 의 확장을 가져야 합니다. @param issuerRequiredOid 비어 있지 않으면 리프를 발급한 인증서가 가져야 합니다(애플의 사슬 표지).
          * @details 지원하지 않는 제공자도 직접 false 를 돌려준다(확인한 것처럼 true 를 주지 않는다). 순수 가상이라 새 제공자가 이 판정을 빠뜨릴 수 없다. 사슬 길이는 8 장까지.
          */
-        [[nodiscard]] virtual bool verifyCertificateChain( const vector<vector<uint8>>& listChainDer, const string& trustedRootsPem, int64 unixSeconds, string_view leafRequiredOid,
+        [[nodiscard]] virtual bool verifyCertificateChain( const vector<vector<uint8>>& listChainDer, const string& trustedRootsPEM, int64 unixSeconds, string_view leafRequiredOid,
                                                            string_view issuerRequiredOid, NetPublicKey& outLeafPublicKey ) = 0;
         /**
          * @brief 루트 → 중간 → 리프(EC P-256) 인증서 사슬과 리프의 서명 키를 만듭니다 — 사슬을 확인하는 코드의 테스트가 가짜 스토어의 서명자로 씁니다.
-         * @param outListChainPem 리프, 중간, 루트 순(PEM). @param leafOid · @param issuerOid 는 비어 있지 않으면 리프 · 중간 인증서에 그 OID 의 확장을 넣는다.
+         * @param outListChainPEM 리프, 중간, 루트 순(PEM). @param leafOid · @param issuerOid 는 비어 있지 않으면 리프 · 중간 인증서에 그 OID 의 확장을 넣는다.
          */
-        [[nodiscard]] virtual bool tryMakeTestCertificateChain( int32 validDays, string_view leafOid, string_view issuerOid, vector<string>& outListChainPem,
-                                                                string& outLeafPrivateKeyPem ) = 0;
+        [[nodiscard]] virtual bool tryMakeTestCertificateChain( int32 validDays, string_view leafOid, string_view issuerOid, vector<string>& outListChainPEM,
+                                                                string& outLeafPrivateKeyPEM ) = 0;
 
     private:
         MulticastDelegate<void()> _onRetiring; ///< 쥔 쪽이 놓을 일(`subscribeRetiring`)

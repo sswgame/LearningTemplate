@@ -127,14 +127,14 @@ namespace sw
             if ( fnBegin( job ) == false )
             {
                 ring.getAllocator().free( std::move( span ) );
-                return RHITransferSubmit::rejected();
+                return RHITransferSubmit::makeRejected();
             }
             fnRecord( job );
             const uint64 serial = fnSubmit( job );
             if ( serial == 0 )
             {
                 ring.getAllocator().free( std::move( span ) );
-                return RHITransferSubmit::rejected();
+                return RHITransferSubmit::makeRejected();
             }
             if ( bReleaseSpanAtSerial )
                 ring.getAllocator().markSubmitted( std::move( span ), serial );

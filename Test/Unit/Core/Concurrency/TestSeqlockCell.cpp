@@ -2,13 +2,12 @@
 #include "pch.h"
 
 #include "Core/Concurrency/SeqlockCell.h"
-#include "Core/Concurrency/atomic.h"
+#include "Core/Base/atomic.h"
 #include "Core/Container/vector.h"
 
 #include "Framework/ScopedAssertCapture.h"
 #include "Framework/TestCaseRegistration.h"
-
-#include <thread>
+#include "Framework/ThreadTestAccess.h"
 
 SW_TEST_FILE_BEGIN( TestSeqlockCell )
 
@@ -70,7 +69,7 @@ SW_TEST_CASE( SeqlockCellTest, SingleWriterAssertsOnASecondWriterThread )
     {
         SW_EXPECT_LOG( SW_ASSERT_LOG_ID );
         const test::ScopedAssertCapture capture;
-        std::thread                     otherWriter( [&cell]()
+        thread                     otherWriter( ThreadTestAccess::getKey(), "TestWorker", [&cell]()
         { cell.write( 2 ); } );
         otherWriter.join();
         SW_EXPECT_EQUAL( 1u, capture.getCount() );
@@ -89,10 +88,10 @@ SW_TEST_CASE( SeqlockCellTest, MultipleWritersNeverMixValues )
     SeqlockCell<Internal::CheckedValue, SeqlockWriters::Multiple> cell;
     atomic<uint32>                                                writerDoneCount{ 0 };
     atomic<uint32>                                                writtenCount{ 0 };
-    vector<std::thread>                                           listThread;
+    vector<thread>                                           listThread;
     for ( uint32 threadIndex = 0; threadIndex < Internal::kThreadCount; ++threadIndex )
     {
-        listThread.emplace_back( [&cell, &writerDoneCount, &writtenCount, threadIndex]()
+        listThread.emplace_back( ThreadTestAccess::getKey(), "TestWorker", [&cell, &writerDoneCount, &writtenCount, threadIndex]()
         {
             for ( uint32 writeIndex = 0; writeIndex < Internal::kWriteCount; ++writeIndex )
             {
@@ -100,7 +99,7 @@ SW_TEST_CASE( SeqlockCellTest, MultipleWritersNeverMixValues )
                 value._value   = ( static_cast<uint64>( threadIndex ) << 32 ) | writeIndex;
                 value._inverse = ~value._value;
                 value._copy    = value._value;
-                if ( cell.tryWriteWithoutWaiting( value ) )
+                if ( cell.tryWrite( value ) )
                     writtenCount.fetch_add( 1 );
             }
             writerDoneCount.fetch_add( 1 );
@@ -113,9 +112,9 @@ SW_TEST_CASE( SeqlockCellTest, MultipleWritersNeverMixValues )
         if ( cell.tryRead( value ) && value.isWhole() == false )
             ++mixedCount;
     }
-    for ( std::thread& thread : listThread )
+    for ( thread& worker : listThread )
     {
-        thread.join();
+        worker.join();
     }
     SW_EXPECT_EQUAL( 0u, mixedCount );
     SW_EXPECT_TRUE( writtenCount.load() > 0 );
@@ -134,7 +133,7 @@ SW_TEST_CASE( SeqlockCellTest, MultipleWritersSerializedWriteKeepsTheGivenSequen
     SW_EXPECT_FALSE( cell.tryRead( value, 2 ) );
     SW_REQUIRE_TRUE( cell.tryRead( value, 3 ) );
     SW_EXPECT_EQUAL( uint64( 5 ), value );
-    SW_EXPECT_TRUE( cell.tryWriteWithoutWaiting( 6 ) ); // 다툼이 없으면 시도 쓰기는 늘 쓴다
+    SW_EXPECT_TRUE( cell.tryWrite( 6 ) ); // 다툼이 없으면 시도 쓰기는 늘 쓴다
     SW_REQUIRE_TRUE( cell.tryRead( value, 4 ) );        // 앞 번호 + 1
     SW_EXPECT_EQUAL( uint64( 6 ), value );
 }
@@ -173,10 +172,10 @@ SW_TEST_CASE( SeqlockCellTest, MultipleWritersWriteRetryingKeepsEveryWrite )
     using Internal = SeqlockCellTestInternal;
     SeqlockCell<Internal::CheckedValue, SeqlockWriters::Multiple> cell;
     atomic<uint32>                                                writerDoneCount{ 0 };
-    vector<std::thread>                                           listThread;
+    vector<thread>                                           listThread;
     for ( uint32 threadIndex = 0; threadIndex < Internal::kThreadCount; ++threadIndex )
     {
-        listThread.emplace_back( [&cell, &writerDoneCount, threadIndex]()
+        listThread.emplace_back( ThreadTestAccess::getKey(), "TestWorker", [&cell, &writerDoneCount, threadIndex]()
         {
             for ( uint32 writeIndex = 0; writeIndex < Internal::kWriteCount; ++writeIndex )
             {
@@ -196,9 +195,9 @@ SW_TEST_CASE( SeqlockCellTest, MultipleWritersWriteRetryingKeepsEveryWrite )
         if ( cell.readRetrying( value ) && value.isWhole() == false )
             ++mixedCount;
     }
-    for ( std::thread& thread : listThread )
+    for ( thread& worker : listThread )
     {
-        thread.join();
+        worker.join();
     }
     SW_EXPECT_EQUAL( 0u, mixedCount );
     Internal::CheckedValue last;

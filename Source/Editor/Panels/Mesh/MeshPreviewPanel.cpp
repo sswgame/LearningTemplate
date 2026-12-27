@@ -32,15 +32,20 @@ namespace sw::editor
     /**
      * @class MeshPreviewPanel
      * @brief 연 메시를 미리보기 씬의 오브젝트 하나(`MeshComponent`)로 보이고, 단계별 정점 수와 임계값 표에서 LOD 를 골라 그 단계만 그리게 합니다.
-     * @details 보기 전용이다. `.mesh` 는 모델 임포트의 산출물이라 이 창이 저장하지 않는다(원본을 다시 임포트하면 덮인다). Mesh 종류 중 `.mesh` 만 문서로 받는다
+     * @details 보기 전용이다. `.mesh` 는 모델 임포트의 산출물이라 이 창이 저장하지 않는다(원본을 다시 임포트하면 덮인다). Mesh 종류 중 `.mesh` 와 가닥 그룸 `.groom` 만 문서로 받는다
      *          (`canAcceptDocumentPath`: 같은 종류에 모델 원본 `.fbx` · `.gltf` 도 있다). LOD 는 씬 단위로 고정한다(`MeshLODSubsystem::setForcedLOD`) — 화면 크기로 고르는 자동 선택은
-     *          창이 "Auto" 일 때만 돈다.
+     *          창이 "Auto" 일 때만 돈다. 그룸을 열면 LOD 표 대신 가닥 수 · 가닥당 점 수와 미리보기 굵기를 보인다(언리얼 Groom 에디터의 가닥 통계 · 굵기 미리보기 자리).
      */
     class MeshPreviewPanel : public EditorPreviewPanel
     {
     private:
         /// @brief 메시를 읽기 전 카메라가 담을 반지름(미터)입니다 — 읽힌 뒤 메시 경계로 다시 맞춘다.
         static constexpr float32 kDefaultFrameRadius = 1.0f;
+        /// @brief 가닥 굵기 슬라이더의 범위(밀리미터)입니다 — 머리카락 한 올(0.1 mm)에서 굵은 털 묶음(20 mm)까지.
+        static constexpr float32 kMinGroomWidthMillimeters = 0.1f;
+        static constexpr float32 kMaxGroomWidthMillimeters = 20.0f;
+        /// @brief 미터를 밀리미터로 바꾸는 배율입니다(굵기는 컴포넌트가 미터로 든다).
+        static constexpr float32 kMillimetersPerMeter = 1000.0f;
 
     public:
         /** @brief 패널 id 입니다. 등록(`SW_EDITOR_PANEL`)과 조회가 모두 이 상수에서 온다. */
@@ -54,6 +59,8 @@ namespace sw::editor
         [[nodiscard]] bool findPreviewVertexCount( uint32& outCount ) const;
         /** @brief 미리보기 메시가 지금 그리는 LOD 단계입니다. 없으면 false 입니다(감시 값 `Editor.MeshPreviewDrawnLOD`). */
         [[nodiscard]] bool findPreviewDrawnLOD( uint32& outLOD ) const;
+        /** @brief 연 그룸의 가닥 수입니다. 연 문서가 그룸이 아니거나 읽지 못했으면 false 입니다(감시 값 `Editor.MeshPreviewGroomStrands`). */
+        [[nodiscard]] bool tryGetPreviewGroomStrandCount( uint32& outCount ) const;
 
     protected:
         void               drawDocumentContent() override;
@@ -68,25 +75,24 @@ namespace sw::editor
         void populatePreviewScene( Scene& scene ) override;
 
         /** @brief 맞춤(F)과 창을 처음 열 때의 카메라가 담을 구입니다. */
-        bool findPreviewFrameSphere( float3& outCenter, float32& outRadius ) const override;
+        bool tryGetPreviewFrameSphere( float3& outCenter, float32& outRadius ) const override;
 
     private:
         ToolAssetLoadResult loadDocument( string_view path ) override;
         /** @brief 미리보기 메시가 지금 문서를 그리게 하고 읽힌 뒤 한 번 카메라를 맞춥니다. */
         void syncPreviewSubject();
         void drawLODTable();
+        /** @brief 연 그룸의 가닥 수 · 가닥당 점 수와 미리보기 굵기 슬라이더를 그립니다. */
+        void drawGroomInfo();
 
     private:
-        MeshPreviewViewModel _model;
-        float3               _frameCenter; ///< 맞춤(F)이 담을 구의 중심 — 대상을 바꿀 때 그 경계 구로 정한다
-        float32              _frameRadius;
-        MeshPreviewLODState  _lodState; ///< 프레임마다 다시 채운다(LOD 표가 그린다)
+        MeshPreviewViewModel  _model;
+        float3                _frameCenter; ///< 맞춤(F)이 담을 구의 중심 — 대상을 바꿀 때 그 경계 구로 정한다
+        float32               _frameRadius;
+        MeshPreviewLODState   _lodState;   ///< 프레임마다 다시 채운다(LOD 표가 그린다)
+        MeshPreviewGroomState _groomState; ///< 프레임마다 다시 채운다(그룸 문서일 때 그린다)
     };
 
-} // namespace sw::editor
-
-namespace sw::editor
-{
     SW_EDITOR_PANEL( MeshPreviewPanel, MeshPreviewPanel::kPanelID, EditorPanelCategory::Tool, MeshPreview );
     SW_AUTOMATION_PANEL_WATCH( editorMeshPreviewVertexCount, "Editor.MeshPreviewVertexCount",
                                "LOD 0 vertices of the mesh in the Mesh Preview panel (fails while the panel is closed, has no preview scene or the mesh is not read yet)",
@@ -95,6 +101,9 @@ namespace sw::editor
                                MeshPreviewPanel, &MeshPreviewPanel::findPreviewDrawnLOD, Render );
     SW_AUTOMATION_PANEL_WATCH( editorMeshPreviewSceneFrames, "Editor.MeshPreviewSceneFrames", "Frames the Mesh Preview panel asked the renderer to draw its preview scene",
                                MeshPreviewPanel, &EditorPreviewPanel::getPreviewSceneFrameCount, Render );
+    SW_AUTOMATION_PANEL_WATCH( editorMeshPreviewGroomStrands, "Editor.MeshPreviewGroomStrands",
+                               "Strands of the groom open in the Mesh Preview panel (fails while the panel is closed, the document is a mesh or the groom was not read)", MeshPreviewPanel,
+                               &MeshPreviewPanel::tryGetPreviewGroomStrandCount, Simulation );
 
     MeshPreviewPanel::MeshPreviewPanel()
         : EditorPreviewPanel{ EditorAssetType{ MeshAssetFormat::kAssetType }, EditorDocumentLoadPolicy::OnFocus }
@@ -102,6 +111,7 @@ namespace sw::editor
         , _frameCenter{}
         , _frameRadius{ kDefaultFrameRadius }
         , _lodState{}
+        , _groomState{}
     {
     }
 
@@ -114,7 +124,7 @@ namespace sw::editor
 
         if ( getLoadedAssetPath().empty() )
         {
-            EditorWidgets::drawEmptyHint( SW_LOCKEY( "EdLabel", "OpenAMeshAssetToLookAtIt" ) );
+            drawEmptyState( SW_LOCKEY( "EdLabel", "OpenAMeshAssetToLookAtIt" ) );
             return;
         }
 
@@ -123,14 +133,17 @@ namespace sw::editor
             _model.requestResync(); // 다시 임포트한 메시를 미리보기에 다시 건다
 
         syncPreviewSubject();
+        _model.gatherGroom( getPreviewScene(), _groomState );
         _model.gatherLOD( getPreviewScene(), _lodState );
-        if ( _lodState._bHasSubject != SW_FALSE )
+        if ( _groomState._bGroom != SW_FALSE )
+            drawGroomInfo(); // 그룸에는 LOD 가 없다 — 표 대신 가닥 값을 보인다
+        else if ( _lodState._bHasSubject != SW_FALSE )
             drawLODTable();
         _model.applyLODChoice( getPreviewScene() );
 
         const float2 viewSize = computeViewportFillSize();
         drawPreviewViewport( viewSize, false ); // 기즈모가 없다
-        EditorAutomationMarks::record( "mesh.previewScene" );
+        EditorAutomationTags::record( "mesh.previewScene" );
         EditorWidgets::drawPanelStatus( _model.getStatus().c_str() );
     }
 
@@ -143,7 +156,7 @@ namespace sw::editor
         }
 
         int32& lodChoice = _model.editLODChoice();
-        if ( EditorWidgets::drawToggle( { EditorToggleShape::Radio, EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdWidget", "Auto" ), "Auto" ), nullptr, lodChoice == MeshPreviewViewModel::kAutoLOD } ) )
+        if ( EditorWidgets::drawToggle( { EditorToggleKind::Radio, EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdWidget", "Auto" ), "Auto" ), nullptr, lodChoice == MeshPreviewViewModel::kAutoLOD } ) )
             lodChoice = MeshPreviewViewModel::kAutoLOD;
         EditorWidgets::drawTooltip( SW_LOCKEY( "EdTip", "PickTheLevelByTheScreenSize" ) );
         const uint32 lodCount = _lodState._lodCount;
@@ -152,7 +165,7 @@ namespace sw::editor
             fixed_string<constant::buffer::kMax32> label;
             formatstring( label, "LOD %#", lod );
             EditorChrome::sameLineIfFits( EditorChrome::measureCheckbox( label.c_str() ) );
-            if ( EditorWidgets::drawToggle( { EditorToggleShape::Radio, label.c_str(), nullptr, lodChoice == static_cast<int32>( lod ) } ) )
+            if ( EditorWidgets::drawToggle( { EditorToggleKind::Radio, label.c_str(), nullptr, lodChoice == static_cast<int32>( lod ) } ) )
                 lodChoice = static_cast<int32>( lod );
         }
         ImGui::TextUnformatted( SW_LOCKEYFORMAT( "EdFormat", "DrawingLOD", TextArgumentList().addInteger( "lod", static_cast<int64>( _lodState._drawnLOD ) ).addInteger( "count", lodCount ) ).c_str() );
@@ -166,6 +179,36 @@ namespace sw::editor
         }
         if ( lodCount == 1 )
             ImGui::TextDisabled( "%s", SW_LOCKEY( "EdText", "ThisMeshHasOneLevelSetLODRatios" ) );
+    }
+
+    void MeshPreviewPanel::drawGroomInfo()
+    {
+        if ( _groomState._bRead == SW_FALSE )
+        {
+            ImGui::TextDisabled( "%s", SW_LOCTEXT( "EditorMeshPreview", "GroomReadFailed", "The groom could not be read - see the log" ) );
+            return;
+        }
+        ImGui::BulletText( "%s", SW_LOCFORMAT( "EditorMeshPreview", "GroomStrands", "{strandCount} strands  {pointCount} points per strand",
+                                               TextArgumentList().addInteger( "strandCount", static_cast<int64>( _groomState._strandCount ) ).addInteger( "pointCount", static_cast<int64>( _groomState._pointCount ) ) )
+                                     .c_str() );
+        // 굵기는 그룸 에셋이 아니라 그리는 컴포넌트의 값이다 — 미리보기에서만 바꿔 보고 저장하지 않는다(쓰는 씬의 Strand Hair 컴포넌트가 제 굵기를 든다).
+        EditorWidgets::drawInlineLabel( SW_LOCTEXT( "EditorMeshPreview", "GroomWidth", "Strand width (mm)" ),
+                                        SW_LOCTEXT( "EditorMeshPreview", "GroomWidthTip", "Root width of the previewed strands. Preview only - a scene's Strand Hair component keeps its own width" ) );
+        float32 widthMillimeters = _groomState._width * kMillimetersPerMeter;
+        EditorWidth::fill().applyToNextItem();
+        if ( EditorWidgets::sliderFloat( SW_WIDGET_ID( "##groomWidth" ), &widthMillimeters, kMinGroomWidthMillimeters, kMaxGroomWidthMillimeters, "%.2f" ) )
+            _model.setGroomWidth( getPreviewScene(), widthMillimeters / kMillimetersPerMeter );
+        EditorAutomationTags::record( "mesh.groomWidth" );
+    }
+
+    bool MeshPreviewPanel::tryGetPreviewGroomStrandCount( uint32& outCount ) const
+    {
+        MeshPreviewGroomState state;
+        _model.gatherGroom( getPreviewScene(), state );
+        if ( state._bRead == SW_FALSE )
+            return false;
+        outCount = state._strandCount;
+        return true;
     }
 
     bool MeshPreviewPanel::findPreviewVertexCount( uint32& outCount ) const
@@ -190,7 +233,7 @@ namespace sw::editor
 
     bool MeshPreviewPanel::canAcceptDocumentPath( string_view assetPath ) const
     {
-        return MeshAssetFormat::isMeshAssetPath( assetPath );
+        return MeshAssetFormat::isMeshAssetPath( assetPath ) || MeshPreviewViewModel::isGroomPath( assetPath );
     }
 
     ToolAssetLoadResult MeshPreviewPanel::loadDocument( string_view path )
@@ -226,7 +269,7 @@ namespace sw::editor
         getPreviewViewport().frameSphere( center, radius );
     }
 
-    bool MeshPreviewPanel::findPreviewFrameSphere( float3& outCenter, float32& outRadius ) const
+    bool MeshPreviewPanel::tryGetPreviewFrameSphere( float3& outCenter, float32& outRadius ) const
     {
         outCenter = _frameCenter;
         outRadius = _frameRadius;

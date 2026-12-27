@@ -44,10 +44,7 @@ namespace sw
         /** @brief 기본 인자가 있으면 true 입니다. */
         bool hasDefaultValue() const noexcept { return _defaultValue.empty() == false; }
     };
-} // namespace sw
 
-namespace sw
-{
     /// @brief 리플렉션 메서드의 정보입니다. 이름, 시그니처, invoker 를 담습니다.
     struct SW_API FunctionInfo
     {
@@ -76,10 +73,7 @@ namespace sw
         /** @brief 커스텀 메타데이터 태그를 조회합니다. */
         const string* findCustomMeta( const hashed_string& key ) const noexcept;
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 리플렉션 이벤트입니다. `PROPERTY()` 를 붙인 멀티캐스트 델리게이트 필드(`MulticastDelegate<void( Args... )>`)가 이벤트가 됩니다.
      * @details 이벤트는 값이 아니라 구독 목록이라서 직렬화와 인스펙터의 값 편집 대상이 아니다. 이름으로 찾은 뒤(`TypeInfo::findEvent`)

@@ -8,6 +8,7 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/Task/TaskSubsystem.h"
 
+#include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Base/EngineThreadAccess.h"
 #include "Engine/Diagnostics/Profiling/FrameProfilerSubsystem.h"
 #include "Engine/Rendering/Graphics/Canvas/CanvasDrawList.h"
@@ -27,11 +28,38 @@
 
 namespace sw
 {
-    /** @struct UIPaintLayoutBatch @brief 병렬 글 배치의 요청 목록과 스레드 칸마다의 배치기입니다(`UIPaintScratch` 가 쥔다). */
-    struct UIPaintLayoutBatch
+    /** @struct UIPaintRepaintItem @brief 다시 칠할 위젯 하나와 그때의 칠하기 상태입니다. */
+    struct UIPaintRepaintItem
     {
+        Widget*              _pWidget{ nullptr };
+        CanvasPainter::State _state{};                 ///< 조상의 자르기 · 앵커(자기 자르기는 들어 있지 않다)
+        uint32               _deferredGlyphCount{ 0 }; ///< 칠하며 미룬 글리프 수(칠한 스레드가 적는다)
+    };
+
+    /** @struct UIPaintAppendItem @brief 프레임 목록에 이어 붙일 위젯 캐시 하나입니다. */
+    struct UIPaintAppendItem
+    {
+        const CanvasDrawList* _pList{ nullptr };
+        float32               _opacity{ 1.0f };
+    };
+
+    /** @struct UIPaintWorker @brief 스레드 칸 하나의 칠하기 도구입니다. 글리프 캐시는 읽기만 합니다. */
+    struct UIPaintWorker
+    {
+        CanvasDrawList _unused{}; ///< 만들 때 받는 목록(칠할 때마다 위젯 캐시로 바꾼다)
+        CanvasPainter  _painter{ _unused, 1.0f };
+
+        UIPaintWorker() { _painter.setGlyphLookupOnly( true ); }
+    };
+
+    /** @struct UIPaintPass @brief 순회 한 번이 모은 목록과, 다시 쓰는 배치기 · 칠하기 도구입니다(`UIPaintScratch` 가 쥔다). */
+    struct UIPaintPass
+    {
+        vector<UIPaintRepaintItem>           _listRepaint{}; ///< 그리기 순서(부모가 자식보다 앞)
+        vector<UIPaintAppendItem>            _listAppend{};  ///< 그리기 순서(자식 아래 목록, 자손, 자식 위 목록)
         vector<UITextLayoutRequest>          _listRequest{};
         vector<unique_ptr<TextLayoutEngine>> _listEngine{};              ///< 번호 = `engine::getParallelScratchSlot()`
+        vector<unique_ptr<UIPaintWorker>>    _listWorker{};              ///< 번호 = `engine::getParallelScratchSlot()`
         FontSubsystem*                       _pFontSubsystem{ nullptr }; ///< 배치기가 읽는 글꼴 서비스(달라지면 다시 만든다)
 
         /** @brief 요청 하나를 지금 스레드의 배치기로 돕니다. 읽는 것은 위젯의 글과 열어 둔 글꼴이고, 쓰는 것은 제 배치기의 스크래치와 그 위젯의 배치 캐시뿐입니다. */
@@ -41,21 +69,18 @@ namespace sw
     UIPaintScratch::UIPaintScratch()
         : _listPaintOrderByDepth{}
         , _paintOrderDepth{ 0 }
-        , _listGlyphRetryWidget{}
-        , _pLayoutBatch{}
+        , _pPass{}
+        , _pScheduleClock{ nullptr }
     {
     }
 
     UIPaintScratch::~UIPaintScratch()                                      = default;
     UIPaintScratch::UIPaintScratch( UIPaintScratch&& ) noexcept            = default;
     UIPaintScratch& UIPaintScratch::operator=( UIPaintScratch&& ) noexcept = default;
-} // namespace sw
 
-namespace sw
-{
     namespace
     {
-        struct UIPaintPassInternal
+        struct UIPaintContextInternal
         {
             /** @brief 이 위젯만 다시 칠하게 하는 무효화입니다. `kStyle` 은 스타일 순회가 먼저 비우고 필요하면 `kPaint` 를 겁니다. 순회 없이 칠하는 쪽(테스트)에서는 이 비트가 남아 있으므로 그리기가 처리합니다. */
             static constexpr uint32 kSelfPaintBits = WidgetDirty::kPaint | WidgetDirty::kTransform | WidgetDirty::kStyle | WidgetDirty::kVisibility;
@@ -69,51 +94,13 @@ namespace sw
             /** @brief 보이는 자식 범위를 이분 탐색으로 찾는 자식 수 임계값입니다. 그보다 적으면 자식마다 자르기 검사하는 편이 더 쌉니다. */
             static constexpr uint32 kVisibleRangeSearchMinChildCount = 64;
 
-            /** @brief 바뀐 위젯이 이보다 적으면 배치를 미리 나누지 않는다(모으는 비용이 더 크다). */
-            static constexpr uint32 kParallelLayoutMinCount = 8;
-
-            /** @brief @p widget 을 순회가 칠하게 되면 true 입니다 — 자신과 조상이 모두 보이고 자르는 조상 밖에 통째로 있지 않다(`paintChild` 와 같은 판정). */
-            [[nodiscard]] static bool isReachedByPaint( Widget& widget, CanvasPainter& painter )
-            {
-                Widget* arrChain[Widget::kTreeLimits._maxDepth]{};
-                uint32  depth = 0;
-                for ( Widget* pNode = &widget; pNode != nullptr && depth < Widget::kTreeLimits._maxDepth; pNode = pNode->getParent() )
-                {
-                    arrChain[depth++] = pNode;
-                }
-                uint32 clipCount = 0;
-                bool   bReached  = true;
-                for ( uint32 index = depth; bReached && index > 0; --index )
-                {
-                    Widget&               node      = *arrChain[index - 1];
-                    const WidgetGeometry& geometry  = node.getGeometry();
-                    const CanvasTransform transform = UIPaintContext::makeWidgetTransform( geometry );
-                    bReached                        = node.isVisible() && ( index == depth || painter.isOutsideClip( transform, geometry._size ) == false );
-                    const PanelWidget* pPanel       = node.asPanel();
-                    const bool         bClips       = pPanel != nullptr && pPanel->shouldClipChildren();
-                    const bool         bHasBelow    = bReached && index > 1; // 아래에 이어 볼 자손이 있다
-                    if ( bHasBelow && bClips )
-                    {
-                        painter.pushTransform( transform );
-                        painter.pushClip( float2{}, geometry._size, 0.0f );
-                        painter.popTransform();
-                        ++clipCount;
-                    }
-                }
-                for ( uint32 index = 0; index < clipCount; ++index )
-                {
-                    painter.popClip();
-                }
-                return bReached;
-            }
-
             /**
              * @brief 자식 슬롯이 위에서 아래로 놓인 패널에서 자르기 안에 들 수 있는 자식 범위 [@p outBegin, @p outEnd) 를 찾습니다.
              * @details 슬롯 위 변(`_lastSlotPosition._y`, 패널 로컬)이 자식 순서대로 같거나 커지므로, 위 변이 (자르기 위 − 최대 슬롯 높이) 보다 작은 자식은
              *          아래 변도 자르기 위에 있다. 끝은 위 변이 자르기 아래를 넘는 첫 자식이다. 탐색이 Collapsed 자식(지난 슬롯이 낡았다)을 만나면
              *          범위를 줄이지 않는다(0 부터 자식 수까지). 패널 기하가 축 정렬이 아니거나 자르기가 없으면 false 를 반환한다.
              */
-            [[nodiscard]] static bool findVisibleChildRange( const PanelWidget& panel, const CanvasPainter& painter, uint32& outBegin, uint32& outEnd )
+            [[nodiscard]] static bool tryGetVisibleChildRange( const PanelWidget& panel, const CanvasPainter& painter, uint32& outBegin, uint32& outEnd )
             {
                 outBegin           = 0;
                 outEnd             = panel.getChildCount();
@@ -161,10 +148,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     bool UIPaintContext::canReuseOutput( const WidgetTree& tree, const UIPaintContext& context, const float2& targetSize )
     {
         if ( tree._paintOutput == nullptr )
@@ -194,11 +178,26 @@ namespace sw
         }
         output.clear();
         output._targetSize = outCanvas._targetSize;
-        layoutDirtyText( tree, context, painter );
-        uint32  paintedCount = 0;
-        Widget* pRoot        = tree.getRoot();
+        if ( context._pScratch->_pPass == nullptr )
+            context._pScratch->_pPass = make_unique<UIPaintPass>();
+        UIPaintPass& pass = *context._pScratch->_pPass;
+        pass._listRepaint.clear();
+        pass._listAppend.clear();
+        Widget* pRoot = tree.getRoot();
         if ( pRoot != nullptr )
-            paintedCount = paintWidget( *pRoot, context, painter, output, 1.0f, bScaleChanged, bAtlasChanged );
+        {
+            SW_PROFILE_SCOPE( "Job.UI.Paint.Collect" );
+            collectWidget( *pRoot, context, painter, pass, 1.0f, bScaleChanged, bAtlasChanged );
+        }
+        prepareText( context, pass );
+        repaintWidgets( context, pass, output._targetSize );
+        {
+            SW_PROFILE_SCOPE( "Job.UI.Paint.Append" );
+            for ( const UIPaintAppendItem& item : pass._listAppend )
+            {
+                output.appendDrawList( *item._pList, item._opacity );
+            }
+        }
         painter.setDrawList( outCanvas );
         outCanvas.appendDrawList( output );
         tree._bPaintOutputStale = SW_FALSE;
@@ -206,63 +205,89 @@ namespace sw
         tree._listPaintDirty.clear();
         tree._listStyleDirty.clear();
         // 글리프 래스터화 예산이 차서 글리프를 미룬 위젯은 다음 프레임에 다시 칠한다. 위 비움 뒤에 무효화해야 목록과 트리의 "바뀜" 표시가 남는다.
-        vector<WidgetID>& listRetry = context._pScratch->_listGlyphRetryWidget;
-        for ( const WidgetID& retryID : listRetry )
+        for ( const UIPaintRepaintItem& item : pass._listRepaint )
         {
-            Widget* pRetry = tree.findWidgetByID( retryID );
-            if ( pRetry != nullptr )
-                pRetry->invalidate( WidgetDirty::kPaint );
+            if ( item._deferredGlyphCount == 0 )
+                continue;
+            painter.addDeferredGlyphCount( item._deferredGlyphCount );
+            item._pWidget->invalidate( WidgetDirty::kPaint );
         }
-        listRetry.clear();
-        return paintedCount;
+        return static_cast<uint32>( pass._listRepaint.size() );
     }
 
-    void UIPaintContext::layoutDirtyText( const WidgetTree& tree, const UIPaintContext& context, CanvasPainter& painter )
+    void UIPaintContext::prepareText( const UIPaintContext& context, UIPaintPass& pass )
     {
-        if ( context._pTextLayout == nullptr || tree._listPaintDirty.size() < UIPaintPassInternal::kParallelLayoutMinCount )
+        if ( context._pTextLayout == nullptr )
             return;
-        SW_PROFILE_SCOPE( "Job.UI.Paint.TextLayout" );
-        UIPaintScratch& scratch = *context._pScratch;
-        if ( scratch._pLayoutBatch == nullptr )
-            scratch._pLayoutBatch = make_unique<UIPaintLayoutBatch>();
-        UIPaintLayoutBatch& batch = *scratch._pLayoutBatch;
-        batch._listRequest.clear();
-        // 모으기는 직렬이다 — 글 해석과 면 열기는 공유 상태를 고친다.
-        for ( const WidgetID& widgetID : tree._listPaintDirty )
         {
-            TextWidget* pText = castTo<TextWidget>( tree.findWidgetByID( widgetID ) );
-            if ( pText == nullptr || UIPaintPassInternal::isReachedByPaint( *pText, painter ) == false )
-                continue;
-            UITextLayoutRequest request{};
-            if ( pText->prepareTextLayout( context, request ) == false )
-                continue;
-            context._pTextLayout->openFaces( request._style, request._pListSpan );
-            batch._listRequest.push_back( std::move( request ) );
+            SW_PROFILE_SCOPE( "Job.UI.Paint.TextLayout" );
+            pass._listRequest.clear();
+            // 모으기는 직렬이다 — 글 해석과 면 열기는 공유 상태를 고친다.
+            for ( const UIPaintRepaintItem& item : pass._listRepaint )
+            {
+                const TextWidget*   pText = castTo<TextWidget>( item._pWidget );
+                UITextLayoutRequest request{};
+                if ( pText == nullptr || pText->prepareTextLayout( context, request ) == false )
+                    continue;
+                context._pTextLayout->openFaces( request._style, request._pListSpan );
+                pass._listRequest.push_back( std::move( request ) );
+            }
+            if ( pass._listRequest.empty() == false )
+            {
+                FontSubsystem& fontSubsystem = context._pTextLayout->getFontSubsystem();
+                if ( pass._pFontSubsystem != &fontSubsystem )
+                {
+                    pass._listEngine.clear();
+                    pass._pFontSubsystem = &fontSubsystem;
+                }
+                const uint32 slotCount = engine::getParallelScratchSlotCount();
+                while ( pass._listEngine.size() < slotCount )
+                {
+                    pass._listEngine.push_back( make_unique<TextLayoutEngine>( fontSubsystem ) );
+                }
+                // 작은 묶음은 `byCost` 가 이 스레드에서 끝낸다.
+                engine::parallelFor( span<UITextLayoutRequest>( pass._listRequest ), ParallelSchedule::byCost( context._pScratch->_pScheduleClock ),
+                                     [&pass]( uint32 index, UITextLayoutRequest& request )
+                { pass.runRequest( index, request ); } );
+                pass._listRequest.clear(); // 위젯이 든 글을 가리키는 값은 이 호출 밖에 남기지 않는다
+            }
         }
-        if ( batch._listRequest.empty() )
-            return;
+        // 글리프 캐시(래스터화 순서 · LRU · 시간 예산)는 호출 순서에 결과가 달려 있어 그리기 순서로 여기서 고친다. 병렬 칠하기는 읽기만 한다.
+        SW_PROFILE_SCOPE( "Job.UI.Paint.Glyphs" );
+        for ( const UIPaintRepaintItem& item : pass._listRepaint )
+        {
+            if ( const TextWidget* pText = castTo<TextWidget>( item._pWidget ) )
+                pText->prepareGlyphs( context );
+        }
+    }
 
-        FontSubsystem& fontSubsystem = context._pTextLayout->getFontSubsystem();
-        if ( batch._pFontSubsystem != &fontSubsystem )
-        {
-            batch._listEngine.clear();
-            batch._pFontSubsystem = &fontSubsystem;
-        }
+    void UIPaintContext::repaintWidgets( const UIPaintContext& context, UIPaintPass& pass, const float2& targetSize )
+    {
+        if ( pass._listRepaint.empty() )
+            return;
+        SW_PROFILE_SCOPE( "Job.UI.Paint.Repaint" );
         const uint32 slotCount = engine::getParallelScratchSlotCount();
-        while ( batch._listEngine.size() < slotCount )
+        while ( pass._listWorker.size() < slotCount )
         {
-            batch._listEngine.push_back( make_unique<TextLayoutEngine>( fontSubsystem ) );
+            pass._listWorker.push_back( make_unique<UIPaintWorker>() );
         }
-        // 작은 묶음은 `byCost` 가 이 스레드에서 끝낸다.
-        engine::parallelFor( span<UITextLayoutRequest>( batch._listRequest ), ParallelSchedule::byCost(),
-                             [&batch]( uint32 index, UITextLayoutRequest& request )
-        { batch.runRequest( index, request ); } );
-        batch._listRequest.clear(); // 위젯이 든 글을 가리키는 값은 이 호출 밖에 남기지 않는다
+        // 본문이 읽는 것은 위젯 트리와 문맥 · 만들어 둔 글리프이고, 쓰는 것은 제 칸의 칠하기 도구, 제 항목, 그 위젯의 캐시뿐이다.
+        engine::parallelFor( span<UIPaintRepaintItem>( pass._listRepaint ), ParallelSchedule::byCost( context._pScratch->_pScheduleClock ),
+                             [&context, &pass, &targetSize]( uint32 /*index*/, UIPaintRepaintItem& item )
+        {
+            CanvasPainter& painter = pass._listWorker[engine::getParallelScratchSlot()]->_painter;
+            painter.restoreState( item._state );
+            const uint32      deferredBefore = painter.getDeferredGlyphCount();
+            WidgetPaintCache& cache          = *item._pWidget->_paintCache;
+            repaintCache( *item._pWidget, context, painter, targetSize, cache._under, false );
+            repaintCache( *item._pWidget, context, painter, targetSize, cache._over, true );
+            item._deferredGlyphCount = painter.getDeferredGlyphCount() - deferredBefore;
+        } );
     }
 
     void UIPaintContext::paintFocusRing( const Widget& widget, CanvasPainter& painter )
     {
-        const UIWidgetSkin::FocusRing& skin     = UIWidgetSkin::get()._focusRing;
+        const UIWidgetSkin::FocusRing& skin     = engine::getSubsystem<UIWidgetSkinSubsystem>().acquireSkin()._focusRing;
         const WidgetGeometry&          geometry = widget.getGeometry();
         CanvasBrush                    ring{};
         ring._color                   = float4{};
@@ -284,12 +309,12 @@ namespace sw
         return transform;
     }
 
-    uint32 UIPaintContext::paintWidget( Widget& widget, const UIPaintContext& context, CanvasPainter& painter, CanvasDrawList& outCanvas, float32 parentOpacity,
-                                        bool bForce, bool bAtlasChanged )
+    void UIPaintContext::collectWidget( Widget& widget, const UIPaintContext& context, CanvasPainter& painter, UIPaintPass& pass, float32 parentOpacity, bool bForce,
+                                        bool bAtlasChanged )
     {
-        using Internal = UIPaintPassInternal;
+        using Internal = UIPaintContextInternal;
         if ( widget.isVisible() == false )
-            return 0;
+            return;
 
         const uint32 flags       = widget._dirtyFlags;
         const bool   bNoCache    = widget._paintCache == nullptr;
@@ -297,9 +322,7 @@ namespace sw
         const bool   bChildForce = bForce || ( flags & Internal::kSubtreePaintBits ) != 0;
         if ( bNoCache )
             widget._paintCache = make_unique<WidgetPaintCache>();
-        WidgetPaintCache& cache          = *widget._paintCache;
-        uint32            paintedCount   = 0;
-        bool              bGlyphDeferred = false; // 이 위젯이 자기 캐시를 칠하다 글리프를 미뤘는지(자손이 미룬 것은 자손이 적는다)
+        const WidgetPaintCache& cache = *widget._paintCache;
 
         // 화면 앵커 — 이 아래 사각형은 앵커 점 기준이다. 대상 픽셀의 가위는 앵커를 따라가지 않으므로 앵커 위와 아래에 자르기가 없어야 한다.
         const uint32 previousAnchor = painter.getAnchor();
@@ -310,14 +333,8 @@ namespace sw
         }
         const float32 opacity = parentOpacity * MathUtil::saturate( widget.computeEffectiveOpacity() );
         if ( bSelfDirty )
-        {
-            const uint32 deferredBefore = painter.getDeferredGlyphCount();
-            repaintCache( widget, context, painter, outCanvas, cache._under, false );
-            bGlyphDeferred = painter.getDeferredGlyphCount() != deferredBefore;
-            ++paintedCount;
-        }
-        if ( cache._under.isEmpty() == false )
-            outCanvas.appendDrawList( cache._under, opacity );
+            pass._listRepaint.push_back( UIPaintRepaintItem{ &widget, painter.captureState(), 0 } );
+        pass._listAppend.push_back( UIPaintAppendItem{ &cache._under, opacity } );
 
         PanelWidget* const pPanel = widget.asPanel();
         if ( pPanel != nullptr && pPanel->getChildCount() > 0 )
@@ -343,7 +360,7 @@ namespace sw
                 for ( uint32 order = 0; order < orderCount; ++order )
                 {
                     const uint32 index = scratch._listPaintOrderByDepth[depth][order];
-                    paintedCount += paintChild( *pPanel->getChild( index ), context, painter, outCanvas, opacity, bChildForce, bAtlasChanged );
+                    collectChild( *pPanel->getChild( index ), context, painter, pass, opacity, bChildForce, bAtlasChanged );
                 }
                 --scratch._paintOrderDepth;
             }
@@ -353,7 +370,7 @@ namespace sw
                 uint32     begin    = 0;
                 uint32     end      = pPanel->getChildCount();
                 const bool bRepaint = bChildForce || bAtlasChanged;
-                if ( Internal::findVisibleChildRange( *pPanel, painter, begin, end ) && bRepaint )
+                if ( Internal::tryGetVisibleChildRange( *pPanel, painter, begin, end ) && bRepaint )
                 {
                     for ( uint32 index = 0; index < begin; ++index )
                     {
@@ -366,30 +383,20 @@ namespace sw
                 }
                 for ( uint32 index = begin; index < end; ++index )
                 {
-                    paintedCount += paintChild( *pPanel->getChild( index ), context, painter, outCanvas, opacity, bChildForce, bAtlasChanged );
+                    collectChild( *pPanel->getChild( index ), context, painter, pass, opacity, bChildForce, bAtlasChanged );
                 }
             }
             if ( bClip )
                 painter.popClip();
         }
 
-        if ( bSelfDirty )
-        {
-            const uint32 deferredBefore = painter.getDeferredGlyphCount();
-            repaintCache( widget, context, painter, outCanvas, cache._over, true );
-            bGlyphDeferred = bGlyphDeferred || painter.getDeferredGlyphCount() != deferredBefore;
-        }
-        if ( cache._over.isEmpty() == false )
-            outCanvas.appendDrawList( cache._over, opacity );
+        pass._listAppend.push_back( UIPaintAppendItem{ &cache._over, opacity } );
         painter.setAnchor( previousAnchor );
         widget._dirtyFlags &= ~Internal::kClearBits;
-        if ( bGlyphDeferred )
-            context._pScratch->_listGlyphRetryWidget.push_back( widget.getID() );
-        return paintedCount;
     }
 
-    uint32 UIPaintContext::paintChild( Widget& widget, const UIPaintContext& context, CanvasPainter& painter, CanvasDrawList& outCanvas, float32 parentOpacity,
-                                       bool bForce, bool bAtlasChanged )
+    void UIPaintContext::collectChild( Widget& widget, const UIPaintContext& context, CanvasPainter& painter, UIPaintPass& pass, float32 parentOpacity, bool bForce,
+                                       bool bAtlasChanged )
     {
         // 자르는 조상 밖에 통째로 있는 자식은 순회하지 않는다. 더티 비트와 강제 칠하기는 위젯에 남아 다시 보일 때 칠한다(스크롤 목록 1 만 칸 중 보이는 칸만큼만 처리한다).
         // 강제(배율이나 아틀라스가 바뀜)는 순회하지 않은 위젯에 비트로 남긴다. 다음에 보일 때 그 그리기 캐시는 옛 배율이므로 다시 칠해야 한다.
@@ -398,17 +405,17 @@ namespace sw
         if ( bOutside )
         {
             if ( bForce || bAtlasChanged )
-                widget._dirtyFlags |= UIPaintPassInternal::kCulledRepaintBits;
-            return 0;
+                widget._dirtyFlags |= UIPaintContextInternal::kCulledRepaintBits;
+            return;
         }
-        return paintWidget( widget, context, painter, outCanvas, parentOpacity, bForce, bAtlasChanged );
+        collectWidget( widget, context, painter, pass, parentOpacity, bForce, bAtlasChanged );
     }
 
-    void UIPaintContext::repaintCache( const Widget& widget, const UIPaintContext& context, CanvasPainter& painter, const CanvasDrawList& outCanvas,
-                                       CanvasDrawList& outCache, bool bOver )
+    void UIPaintContext::repaintCache( const Widget& widget, const UIPaintContext& context, CanvasPainter& painter, const float2& targetSize, CanvasDrawList& outCache,
+                                       bool bOver )
     {
         outCache.clear();
-        outCache._targetSize = outCanvas._targetSize;
+        outCache._targetSize = targetSize;
         painter.setDrawList( outCache );
         painter.pushTransform( makeWidgetTransform( widget.getGeometry() ) );
         if ( bOver )

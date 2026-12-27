@@ -3,13 +3,11 @@
 #include "Engine/World/Destruction/DestructionProfile.h"
 
 #include "Core/Math/MathUtil.h"
-#include "Core/String/StringUtil.h"
 
 #include "Engine/Data/Asset/Cache/SharedAssetCacheSubsystem.h"
 #include "Engine/Data/Content/AssetID.h"
 #include "Engine/Data/Content/AssetTypeRegistry.h"
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
-#include "Engine/Data/Serialization/XML/XMLReadUtil.h"
 #include "Engine/World/Character/CharacterDataReader.h"
 
 namespace sw
@@ -18,8 +16,6 @@ namespace sw
     {
         struct DestructionProfileInternal
         {
-            static constexpr const utf8* kArrStrainAttribute[] = { "thresholds" };
-
             /** @brief 같은 원소가 두 번 나오면 오류입니다(뒤 것이 앞 것을 조용히 덮지 않게). */
             static bool claimElement( const XMLNode& node, CharacterDataReader& reader, uint8& inoutSeen )
             {
@@ -33,10 +29,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     float32 DestructionProfile::getStrainThreshold( uint32 depth ) const
     {
         SW_ASSERT( _listStrainThreshold.empty() == false && "readRoot refuses an empty threshold table" );
@@ -45,12 +38,12 @@ namespace sw
 
     bool DestructionProfile::loadFromDetachedText( string_view xmlText, string_view sourceName )
     {
-        return CharacterDataReader::loadStaged( CharacterDataSource::fromDetachedText( xmlText, sourceName ), "DestructionProfile", *this, &DestructionProfile::readRoot );
+        return CharacterDataReader::loadStaged( CharacterDataSource::loadFromDetachedText( xmlText, sourceName ), kRootElement, *this, &DestructionProfile::readRoot );
     }
 
     bool DestructionProfile::loadFromAsset( const AssetID& assetID )
     {
-        return CharacterDataReader::loadStaged( CharacterDataSource::fromAsset( assetID ), "DestructionProfile", *this, &DestructionProfile::readRoot );
+        return CharacterDataReader::loadStaged( CharacterDataSource::loadFromAsset( assetID ), kRootElement, *this, &DestructionProfile::readRoot );
     }
 
     void DestructionProfile::readRoot( const XMLNode& root, CharacterDataReader& reader )
@@ -64,48 +57,41 @@ namespace sw
         uint8 bNetworkSeen = SW_FALSE;
         for ( const XMLNode child : root.children() )
         {
-            if ( child.isNamed( "Strain" ) )
+            if ( child.isNamed( kStrainElement ) )
             {
                 if ( Internal::claimElement( child, reader, bStrainSeen ) == false )
                     continue;
-                reader.reportUnknownAttributes( child, Internal::kArrStrainAttribute );
-                const utf8* pText = child.findAttribute( "thresholds" );
-                if ( pText == nullptr )
-                {
-                    reader.addError( "Destruction.ThresholdsMissing", child, "needs thresholds" );
-                    continue;
-                }
+                const DestructionStrainParams strain = reader.readProperties<DestructionStrainParams>( child )._value;
                 _listStrainThreshold.clear();
-                for ( const string_view token : StringUtil::split( pText, XMLReadUtil::kListSeparators, StringUtil::kSplitDropEmpty ) )
+                for ( const float32 value : strain._listThreshold )
                 {
-                    float32 value = 0.0f;
-                    if ( StringUtil::parseFloat( token, value ) == false || value <= 0.0f )
-                        reader.addError( "Destruction.ThresholdInvalid", child, "threshold '%#' is not a positive number", token );
+                    if ( value <= 0.0f )
+                        reader.addError( "Destruction.ThresholdInvalid", child, "threshold '%#' is not a positive number", value );
                     else
                         _listStrainThreshold.push_back( value );
                 }
                 if ( _listStrainThreshold.empty() )
                     reader.addError( "Destruction.ThresholdsMissing", child, "needs at least one threshold" );
             }
-            else if ( child.isNamed( "Links" ) )
+            else if ( child.isNamed( kLinksElement ) )
             {
                 if ( Internal::claimElement( child, reader, bLinkSeen ) == false )
                     continue;
                 (void)reader.overlayProperties( child, _link );
             }
-            else if ( child.isNamed( "Impact" ) )
+            else if ( child.isNamed( kImpactElement ) )
             {
                 if ( Internal::claimElement( child, reader, bImpactSeen ) == false )
                     continue;
                 (void)reader.overlayProperties( child, _impact );
             }
-            else if ( child.isNamed( "Debris" ) )
+            else if ( child.isNamed( kDebrisElement ) )
             {
                 if ( Internal::claimElement( child, reader, bDebrisSeen ) == false )
                     continue;
                 (void)reader.overlayProperties( child, _debris );
             }
-            else if ( child.isNamed( "Network" ) )
+            else if ( child.isNamed( kNetworkElement ) )
             {
                 if ( Internal::claimElement( child, reader, bNetworkSeen ) == false )
                     continue;

@@ -152,11 +152,7 @@ namespace sw::editor
         { return _text; } ),
                      SW_DELEGATE_LAMBDA( ApplyDelegate, [this]( const string& snapshot )
         {
-            // 깨진 원문도 문서 상태다(오류를 보이며 고친다) — 받은 글을 그대로 들었으면 적용한 것이다
-            _text = snapshot;
-            rebuildFromText();
-            if ( _onUndoApplied.isBound() )
-                _onUndoApplied();
+            assignText( snapshot ); // 깨진 원문도 문서 상태다(오류를 보이며 고친다) — 받은 글을 그대로 들었으면 적용한 것이다
             return true;
         } ),
                      std::move( readInteraction ) );
@@ -171,6 +167,25 @@ namespace sw::editor
         return _parsed.isParsed();
     }
 
+    void CatalogDocument::assignText( string_view text )
+    {
+        _text = string( text );
+        rebuildFromText();
+        if ( _onUndoApplied.isBound() )
+            _onUndoApplied();
+    }
+
+    void CatalogDocument::applyText( string_view text )
+    {
+        const bool bChanged = text != string_view( _text );
+        assignText( text );
+        if ( bChanged == false )
+            return;
+        _state.markUnsaved(); // 새 단계로 간다. 지금 단계를 바로 저장 지점으로 삼으면 그 단계로 다시 온 다른 글이 깨끗해 보인다
+        if ( _text == _state.getSaved() )
+            _state.markSaved( _text );
+    }
+
     void CatalogDocument::markSaved()
     {
         _state.markSaved( _text );
@@ -181,7 +196,7 @@ namespace sw::editor
     {
         if ( isUnsaved() == false )
             return;
-        (void)_state.getEditRecorder().edit( "Revert", [this]()
+        (void)_state.getEditRecorder().edit( "Revert", [this]
         {
             _text = _state.getSaved();
             rebuildFromText();
@@ -192,7 +207,7 @@ namespace sw::editor
 
     void CatalogDocument::replaceSavedText( string_view text )
     {
-        (void)_state.getEditRecorder().edit( "Reload", [this, text]()
+        (void)_state.getEditRecorder().edit( "Reload", [this, text]
         {
             _text = string( text );
             _inheritance.clearParentFiles();
@@ -364,7 +379,7 @@ namespace sw::editor
 
     bool CatalogDocument::replaceTextChecked( string_view text )
     {
-        return _state.getEditRecorder().edit( "Edit Catalog", [this, text]()
+        return _state.getEditRecorder().edit( "Edit Catalog", [this, text]
         { return applyParsedText( text ); } );
     }
 
@@ -531,7 +546,7 @@ namespace sw::editor
     {
         if ( string_view( _text ) == text )
             return;
-        (void)_state.getEditRecorder().edit( "Edit Text", [this, text]()
+        (void)_state.getEditRecorder().edit( "Edit Text", [this, text]
         {
             _text = string( text );
             rebuildFromText();
@@ -542,7 +557,7 @@ namespace sw::editor
     bool CatalogDocument::commitChildEdit( string_view text )
     {
         const bool bHadError = _inheritance.getError().empty() == false;
-        return _state.getEditRecorder().edit( "Edit Child", [this, text, bHadError]()
+        return _state.getEditRecorder().edit( "Edit Child", [this, text, bHadError]
         {
             const string before = _text; // 펼치지 못하는 글이면 돌린다 — 끄는 구간을 쥔 동안 맨 위 단계를 되돌려 거절할 수 없다
             if ( applyParsedText( text ) == false )
@@ -649,7 +664,7 @@ namespace sw::editor
             const string          keyName{ keyAttribute };
             const XMLNode         flatOwner  = CatalogInheritanceView::findByPath( _inheritance.findFlatEntry( row ), ownerPath );
             const string          key        = EditorNaming::makeUnique( "new", "_", [&]( string_view candidate )
-                            {
+            {
                 for ( const XMLNode child : flatOwner.children( nameText.c_str() ) )
                 {
                     if ( child.getAttributeText( keyName.c_str() ) == candidate )
@@ -737,7 +752,7 @@ namespace sw::editor
             const int32   ownerIndex     = draft.find( ownerPath ).value(); // 지운 원소를 담던 원소다
             const XMLNode parentOwner    = parentEntry.isValid() ? CatalogInheritanceView::findByPath( parentEntry, ownerPath ) : XMLNode{};
             const bool    bAnyLeft       = ContainerUtil::containsIf( draft.get( ownerIndex )._listChild, [&]( int32 childIndex )
-                     { return draft.get( childIndex )._name == path.back()._name; } );
+            { return draft.get( childIndex )._name == path.back()._name; } );
             const bool    bParentHasKind = bAnyLeft == false && parentOwner.isValid() && parentOwner.findChild( path.back()._name.c_str() ).isValid();
             if ( bParentHasKind &&
                  draft.appendChild( ownerIndex, path.back()._name, {

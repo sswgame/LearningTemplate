@@ -9,6 +9,7 @@
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Path/AbsolutePath.h"
+#include "Core/Time/TimePoint.h"
 
 #include "Engine/Diagnostics/Telemetry/IUploader.h"
 #include "Engine/Net/Network/SecureURL.h"
@@ -27,18 +28,12 @@ namespace sw
         string               _sessionID{};
         string               _manifest{}; ///< manifest.json 의 글
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 보고 프로세스(`App -crash-reporter=<폴더>`)에서 막고 돌아 게임 프로세스를 세우지 않습니다. */
     extern template class SW_API_EXTERN_TEMPLATE IUploader<CrashReportPayload>; // 인스턴스화는 ICrashReportUploader.cpp 한 곳(IUploader.h 와 같은 까닭)
     using ICrashReportUploader    = IUploader<CrashReportPayload>;
     using NullCrashReportUploader = NullUploader<CrashReportPayload>;
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class HTTPCrashReportUploader
      * @brief `POST <endpoint>` 한 번 — `multipart/form-data` 로 `manifest`(JSON)와 파일마다 한 부분. 덤프는 `upload_file_minidump` 이름으로 넣는다
@@ -54,6 +49,8 @@ namespace sw
          * @details 덤프가 가장 크다. Windows 덤프는 `MiniDumpWithDataSegs | MiniDumpWithIndirectlyReferencedMemory` 라 모듈 데이터 구간을 다 담아 수십 MB 가 되므로 넉넉히 잡는다(전체 메모리 덤프는 쓰지 않는다).
          */
         static constexpr uint64 kMaxFileBytes = uint64{ 256 } * 1024u * 1024u;
+        /// 올리기 한 번의 시한. 덤프가 수십 MB 라 공용 기본값(10 초)으로는 회선이 느리면 늘 진다. Crashpad 업로드 스레드와 같은 60 초다.
+        static constexpr Duration kUploadTimeout = Duration::fromSeconds( 60 );
 
         /** @param endpoint 기동이 설정 글을 한 번 읽어 담은 주소입니다(`SecureURL::parseFromConfig` — 평문은 개발 빌드의 루프백만). */
         HTTPCrashReportUploader( IHTTPClient& client, const SecureURL& endpoint );

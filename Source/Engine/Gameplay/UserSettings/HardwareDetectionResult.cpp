@@ -17,7 +17,7 @@ namespace sw
 {
     namespace
     {
-        struct HardwareDetectionInternal
+        struct HardwareDetectionResultInternal
         {
             /** @brief OS 가 건 메모리 한도(컨트롤 그룹 · Job Object, 도커 `--memory` · 부하 검증의 하드웨어 흉내) @p limitBytes 가 있으면 그것이 이 프로세스의 메모리다. */
             static void applyMemoryLimit( HardwareDetectionResult& result, const optional<uint64>& limitBytes )
@@ -36,7 +36,7 @@ namespace sw
              * @brief 기본 어댑터(RHI 가 고르는 0 번)의 이름과 전용 메모리를 읽습니다. dxgi.dll 을 링크하지 않고 올려 쓴다 — Engine 은 DXGI 를 링크하지 않는다.
              * @details 이미 올라와 있어도 `DynamicLibrary::loadSystem` 으로 참조를 하나 가진다(프로세스 끝까지 둔다). `GetModuleHandleW` 로 빌리면 다른 코드가 내릴 때 함수 포인터가 허공을 가리킨다.
              */
-            static void probeAdapter( HardwareDetectionResult& result )
+            static void detectAdapter( HardwareDetectionResult& result )
             {
                 const DynamicLibraryView dxgi = DynamicLibrary::loadSystem( "dxgi.dll" ).leakForProcessLifetime(); // 팩토리 함수 포인터가 기대므로 프로세스 끝까지 둔다
                 if ( dxgi.isValid() == false )
@@ -59,7 +59,7 @@ namespace sw
             }
 #elif defined( SW_PLATFORM_LINUX )
             /** @brief amdgpu 드라이버가 sysfs 에 내는 전용 비디오 메모리(바이트)를 읽습니다. 다른 드라이버는 아직 읽지 않는다(0). */
-            static void probeAdapter( HardwareDetectionResult& result )
+            static void detectAdapter( HardwareDetectionResult& result )
             {
                 for ( int32 cardIndex = 0; cardIndex < 8; ++cardIndex )
                 {
@@ -79,7 +79,7 @@ namespace sw
                 }
             }
 #elif defined( SW_PLATFORM_POSIX )
-            static void probeAdapter( HardwareDetectionResult& /*result*/ )
+            static void detectAdapter( HardwareDetectionResult& /*result*/ )
             {
             }
 #else
@@ -88,7 +88,7 @@ namespace sw
         };
     } // namespace
 
-    HardwareDetectionResult HardwareDetectionResult::probe()
+    HardwareDetectionResult HardwareDetectionResult::detect()
     {
         HardwareDetectionResult result;
         result._logicalCoreCount = Process::getUsableProcessorCount();
@@ -107,8 +107,8 @@ namespace sw
 #else
     #error "Unsupported platform"
 #endif
-        HardwareDetectionInternal::applyMemoryLimit( result, Process::readMemoryLimit() );
-        HardwareDetectionInternal::probeAdapter( result );
+        HardwareDetectionResultInternal::applyMemoryLimit( result, Process::readMemoryLimit() );
+        HardwareDetectionResultInternal::detectAdapter( result );
         result._platformName    = build::kPlatformName;
         result._rhiCapabilities = RHIAvailability::getStaticCapabilities( RHIAvailability::getPlatformDefaultBackend() );
         return result;

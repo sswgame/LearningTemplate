@@ -1,0 +1,114 @@
+{
+ "asset": {
+  "version": "2.0"
+ },
+ "scene": 0,
+ "scenes": [
+  {
+   "nodes": [
+    0
+   ]
+  }
+ ],
+ "nodes": [
+  {
+   "mesh": 0,
+   "name": "mech_flamingo"
+  }
+ ],
+ "meshes": [
+  {
+   "name": "mech_flamingo",
+   "primitives": [
+    {
+     "attributes": {
+      "POSITION": 0,
+      "NORMAL": 1,
+      "COLOR_0": 2
+     },
+     "indices": 3,
+     "material": 0
+    }
+   ]
+  }
+ ],
+ "materials": [
+  {
+   "name": "vertex_color",
+   "pbrMetallicRoughness": {
+    "baseColorFactor": [
+     1,
+     1,
+     1,
+     1
+    ],
+    "metallicFactor": 0,
+    "roughnessFactor": 0.8
+   }
+  }
+ ],
+ "buffers": [
+  {
+   "uri": "mech_flamingo.bin",
+   "byteLength": 222228
+  }
+ ],
+ "bufferViews": [
+  {
+   "buffer": 0,
+   "byteOffset": 0,
+   "byteLength": 57732
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 57732,
+   "byteLength": 57732
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 115464,
+   "byteLength": 57732
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 173196,
+   "byteLength": 49032
+  }
+ ],
+ "accessors": [
+  {
+   "bufferView": 0,
+   "componentType": 5126,
+   "count": 4811,
+   "type": "VEC3",
+   "min": [
+    -0.49999999999999994,
+    -0.5,
+    -0.4055896905042227
+   ],
+   "max": [
+    0.49999999999999994,
+    0.4721773642938501,
+    0.4055896905042227
+   ]
+  },
+  {
+   "bufferView": 1,
+   "componentType": 5126,
+   "count": 4811,
+   "type": "VEC3"
+  },
+  {
+   "bufferView": 2,
+   "componentType": 5126,
+   "count": 4811,
+   "type": "VEC3"
+  },
+  {
+   "bufferView": 3,
+   "componentType": 5125,
+   "count": 12258,
+   "type": "SCALAR"
+  }
+ ]
+}

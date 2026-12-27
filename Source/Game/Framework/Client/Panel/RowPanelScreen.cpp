@@ -51,19 +51,30 @@ namespace sw
 
     RowPanelScreen::~RowPanelScreen() = default;
 
-    UIScreenHandle RowPanelScreen::open( UISubsystem& ui, string_view documentPath, const RowSource& source, const RowAction& action )
+    optional<int32> RowPanelScreen::findNthRow( const vector<PanelRow>& listRow, int32 verb, int32 nth )
     {
-        return open( ui, documentPath, source, action, RowRevision{} );
+        int32 seen = 0;
+        for ( int32 row = 0; row < static_cast<int32>( listRow.size() ); ++row )
+        {
+            if ( listRow[static_cast<size_t>( row )]._command == verb && seen++ == nth )
+                return row;
+        }
+        return nullopt;
     }
 
-    UIScreenHandle RowPanelScreen::open( UISubsystem& ui, string_view documentPath, const RowSource& source, const RowAction& action, const RowRevision& revision )
+    UIScreenHandle RowPanelScreen::open( UISubsystem& ui, string_view documentPath, const FillRowsDelegate& source, const RowClickedDelegate& action )
+    {
+        return open( ui, documentPath, source, action, RowRevisionDelegate{} );
+    }
+
+    UIScreenHandle RowPanelScreen::open( UISubsystem& ui, string_view documentPath, const FillRowsDelegate& source, const RowClickedDelegate& action, const RowRevisionDelegate& revision )
     {
         return ui.openScreen<RowPanelScreen>( documentPath, [&source, &action, &revision]( RowPanelScreen& screen )
         {
             screen._source   = source;
             screen._action   = action;
             screen._revision = revision;
-            return screen.buildList();
+            return screen.populateList();
         } );
     }
 
@@ -74,7 +85,7 @@ namespace sw
             refresh();
     }
 
-    bool RowPanelScreen::buildList()
+    bool RowPanelScreen::populateList()
     {
         ListViewWidget* const pRows = findListView( kRowsName );
         if ( pRows == nullptr )
@@ -87,7 +98,7 @@ namespace sw
                 return;
             const PanelRow& panelRow = _listRow[itemIndex];
             ButtonWidget&   button   = static_cast<ButtonWidget&>( row );
-            button.setEnabled( panelRow._bEnabled && panelRow._verb != 0 );
+            button.setEnabled( panelRow._bEnabled && panelRow._command != 0 );
             BoxPanel&    box   = static_cast<BoxPanel&>( *button.getChild( 0 ) );
             ImageWidget& image = static_cast<ImageWidget&>( *box.getChild( 0 ) );
             image.setImagePath( panelRow._iconPath );

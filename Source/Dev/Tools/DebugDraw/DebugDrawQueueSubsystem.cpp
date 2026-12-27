@@ -18,7 +18,7 @@ namespace sw
         struct DebugDrawQueueSubsystemInternal
         {
             /** @brief 이보다 짧은 축 · 선은 0 으로 봅니다. */
-            static constexpr float32 kDegenerateLength = 1e-6f;
+            static constexpr float32 kDegenerateLength = MathUtil::kEpsilon;
 
             /** @brief 구를 그리는 단위 원의 꼭짓점입니다(`kSphereCircleSegmentCount` 칸 + 닫는 점). 한 번 풀어 모든 구 · 축이 같이 읽는다. */
             struct UnitCircle
@@ -91,12 +91,14 @@ namespace sw
                         (void)item._lifetime.update( deltaTime );
                     const bool bAlive   = bPaused || item._lifetime.isActive();
                     const bool bVisible = uniqueDisabled.find( item._category ) == uniqueDisabled.end();
-                    if ( bVisible && bAlive )
-                        outListVisible.push_back( item );
-                    else if ( bVisible )
-                        outListVisible.push_back( std::move( item ) );
                     if ( bAlive == false )
+                    {
+                        if ( bVisible )
+                            outListVisible.push_back( std::move( item ) );
                         continue;
+                    }
+                    if ( bVisible )
+                        outListVisible.push_back( item );
                     if ( keepCount != index )
                         inoutList[keepCount] = std::move( item );
                     ++keepCount;
@@ -128,10 +130,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     DebugDrawQueueSubsystem::DebugDrawQueueSubsystem()
         : _mutex{}
         , _listLine{}
@@ -168,7 +167,7 @@ namespace sw
             clear(); // 카테고리 켜짐은 도구 설정이라 남는다
     }
 
-    const utf8* DebugDrawQueueSubsystem::findGameInstanceState() const
+    const utf8* DebugDrawQueueSubsystem::findGameInstanceStateName() const
     {
         ScopedLock<mutex> lock{ _mutex };
         return _listLine.empty() && _listSphere.empty() && _listText.empty() ? nullptr : "debug shapes";
@@ -215,7 +214,7 @@ namespace sw
         drawText( origin.toLocal( position ), text, color, durationSeconds, category );
     }
 
-    void DebugDrawQueueSubsystem::shiftOrigin( const float3& delta )
+    void DebugDrawQueueSubsystem::applyWorldOffset( const float3& delta )
     {
         using Internal = DebugDrawQueueSubsystemInternal;
         ScopedLock<mutex> lock{ _mutex };
@@ -310,7 +309,7 @@ namespace sw
         const float32 planarLength = MathUtil::sqrt( direction._x * direction._x + direction._y * direction._y );
         const float3  sideA        = planarLength > DebugDrawQueueSubsystemInternal::kDegenerateLength ? float3{ -direction._y / planarLength, direction._x / planarLength, 0.0f }
                                                                                                        : float3{ 1.0f, 0.0f, 0.0f };
-        const float3  sideB        = direction.cross( sideA ).normalize();
+        const float3  sideB        = direction.cross( sideA ).normalized();
         const float32 headLength   = length * kArrowHeadRatio;
         const float32 headWidth    = headLength * 0.5f;
         const float3  headBase     = to - direction * headLength;
@@ -341,12 +340,12 @@ namespace sw
         ScopedLock<mutex>   lock{ _mutex };
         const hashed_string resolved = registerCategoryLocked( category );
         _uniqueDisabledCategory.edit(
-            [&]( unordered_set<hashed_string>& inoutSet )
+            [&]( unordered_set<hashed_string>& inoutUniqueSet )
         {
             if ( bEnabled )
-                inoutSet.erase( resolved );
+                inoutUniqueSet.erase( resolved );
             else
-                inoutSet.insert( resolved );
+                inoutUniqueSet.insert( resolved );
         } );
     }
 
@@ -431,13 +430,10 @@ namespace sw
         const unordered_set<hashed_string>& uniqueDisabled = _uniqueDisabledCategory.get();
         return uniqueDisabled.find( category ) == uniqueDisabled.end();
     }
-} // namespace sw
 
-namespace sw
-{
     // 큐는 개발 도구가 들고, 엔진 창구 칸(`IDebugDrawQueue` — 정의는 Engine.cpp)에 엔진이 보는 면을 건다. 배포 구성은 이 줄이 없어 칸이 빈다.
     SW_ENGINE_SUBSYSTEM_SLOT( DebugDrawQueueSubsystem );
-    SW_ENGINE_SUBSYSTEM( DebugDrawQueueSubsystem, Shared, []( engine::EngineSubsystemFactoryScope& scope, engine::EngineSubsystemBuild& /*build*/ )
+    SW_ENGINE_SUBSYSTEM( DebugDrawQueueSubsystem, Shared, []( engine::ScopedEngineSubsystemFactory& scope, engine::EngineSubsystemFactoryContext& /*build*/ )
     {
         DebugDrawQueueSubsystem&    queue    = scope.emplaceSubsystem<DebugDrawQueueSubsystem>();
         [[maybe_unused]] const bool bExposed = scope.exposeMember<IDebugDrawQueue>( queue, queue.getEngineDebugDrawQueue() );

@@ -12,7 +12,7 @@ namespace sw
 {
     namespace
     {
-        struct ShaderReflectionSPIRVInternal
+        struct ShaderReflectionUtilSPIRVInternal
         {
             struct SPIRVType
             {
@@ -30,8 +30,8 @@ namespace sw
                     Image,
                     Sampler,
                     SampledImage,
-                    Array,       ///< OpTypeArray. _subTypeID 원소, _count 길이(상수 id 를 풀어 둔 값), _arrayStride
-                    RuntimeArray ///< OpTypeRuntimeArray. 무제한 배열(bindless `T name[]`)
+                    Array,        ///< OpTypeArray. _subTypeID 원소, _count 길이(상수 id 를 풀어 둔 값), _arrayStride
+                    RuntimeArray, ///< OpTypeRuntimeArray. 무제한 배열(bindless `T name[]`)
                 };
 
                 Kind              _kind  = Kind::Unknown;
@@ -79,11 +79,11 @@ namespace sw
                 /**
                  * @brief 변수의 포인터 → 배열(무제한/고정) → 구조체 순으로 벗겨 "블록 구조체" 타입 id 를 반환합니다.
                  * @details bindless `ConstantBuffer<T> name[]` 는 Uniform 포인터 → OpTypeRuntimeArray → Block 구조체다.
-                 *          @p outIsArray 는 무제한/고정 배열이었으면 true 다(bindCount 0 으로 보고한다).
+                 *          @p outbArray 는 무제한/고정 배열이었으면 true 다(bindCount 0 으로 보고한다).
                  */
-                uint32 resolveBlockStruct( uint32 pointerTypeID, bool& outIsArray ) const
+                uint32 resolveBlockStruct( uint32 pointerTypeID, bool& outbArray ) const
                 {
-                    outIsArray         = false;
+                    outbArray          = false;
                     auto pointerTypeIt = _mapType.find( pointerTypeID );
                     if ( pointerTypeIt == _mapType.end() || pointerTypeIt->second._kind != SPIRVType::Kind::Pointer )
                         return 0;
@@ -95,8 +95,8 @@ namespace sw
                             return 0;
                         if ( it->second._kind == SPIRVType::Kind::RuntimeArray || it->second._kind == SPIRVType::Kind::Array )
                         {
-                            outIsArray = true;
-                            typeID     = it->second._subTypeID;
+                            outbArray = true;
+                            typeID    = it->second._subTypeID;
                             continue;
                         }
                         break;
@@ -134,15 +134,15 @@ namespace sw
                     const SPIRVType* pStruct = findStructType( structTypeID );
                     if ( pStruct == nullptr )
                         return;
-                    const unordered_map<uint32, string>& memberNameMap   = _mapMemberName[structTypeID];
-                    const unordered_map<uint32, uint32>& memberOffsetMap = _mapMemberOffset[structTypeID];
+                    const unordered_map<uint32, string>& mapMemberNameMap   = _mapMemberName[structTypeID];
+                    const unordered_map<uint32, uint32>& mapMemberOffsetMap = _mapMemberOffset[structTypeID];
 
                     uint32 memberIndex{ 0 };
                     for ( uint32 memberTypeID : pStruct->_listMemberTypeID )
                     {
                         ShaderVariableInfo varInfo{};
-                        auto               mNameIt = memberNameMap.find( memberIndex );
-                        if ( mNameIt != memberNameMap.end() )
+                        auto               mNameIt = mapMemberNameMap.find( memberIndex );
+                        if ( mNameIt != mapMemberNameMap.end() )
                         {
                             varInfo._name = mNameIt->second;
                         }
@@ -153,8 +153,8 @@ namespace sw
                             varInfo._name = nameBuilder.toString();
                         }
 
-                        auto mOffIt     = memberOffsetMap.find( memberIndex );
-                        varInfo._offset = baseOffset + ( ( mOffIt != memberOffsetMap.end() ) ? mOffIt->second : 0 );
+                        auto mOffIt     = mapMemberOffsetMap.find( memberIndex );
+                        varInfo._offset = baseOffset + ( ( mOffIt != mapMemberOffsetMap.end() ) ? mOffIt->second : 0 );
                         resolveSPIRVType( memberTypeID, _mapType, varInfo, 0 );
 
                         outBuffer._listVariable.push_back( varInfo );
@@ -180,9 +180,9 @@ namespace sw
                         appendStructMembers( blockTypeID, 0, outBuffer );
                         return true;
                     }
-                    const unordered_map<uint32, uint32>& offsetMap  = _mapMemberOffset[blockTypeID];
-                    const auto                           offIt      = offsetMap.find( 0u ); // 키가 uint32 다. 부호 있는 리터럴이면 이종 키 오버로드로 샌다
-                    const uint32                         baseOffset = ( offIt != offsetMap.end() ) ? offIt->second : 0;
+                    const unordered_map<uint32, uint32>& mapOffsetMap = _mapMemberOffset[blockTypeID];
+                    const auto                           offIt        = mapOffsetMap.find( 0u ); // 키가 uint32 다. 부호 있는 리터럴이면 이종 키 오버로드로 샌다
+                    const uint32                         baseOffset   = ( offIt != mapOffsetMap.end() ) ? offIt->second : 0;
                     appendStructMembers( innerID, baseOffset, outBuffer );
                     return true;
                 }
@@ -622,71 +622,42 @@ namespace sw
                 }
             }
 
+            /** @brief 표 기능 하나와 그 기능을 요구하는 capability 들입니다(기능 목록 `SW_RHI_DEVICE_FEATURE_LIST` 의 셋째 칸). */
+            struct FeatureCapabilities
+            {
+                static constexpr uint32 kMaxCapabilityCount = 2;
+
+                RHIDeviceFeature _feature;
+                SPIRVCapability  _arrCapability[kMaxCapabilityCount];
+                uint32           _capabilityCount;
+            };
+            /** @brief 목록의 capability 묶음(`( A, B )` · `()`)을 인자로 받아 한 줄을 짓습니다. 묶음이 `kMaxCapabilityCount` 를 넘으면 컴파일되지 않습니다. */
+            template <RHIDeviceFeature kFeature, typename... TCapability>
+            static constexpr FeatureCapabilities makeFeatureCapabilities( TCapability... capability )
+            {
+                return FeatureCapabilities{ kFeature, { capability... }, static_cast<uint32>( sizeof...( capability ) ) };
+            }
+
             /**
              * @brief capability 를 장치 기능으로 옮깁니다. Vulkan 명세 부록 "SPIR-V Capabilities" 표다(https://docs.vulkan.org/spec/latest/appendices/spirvenv.html).
-             * @details 표에 없는 capability 는 기능이 필요 없다(코어 · ShaderNonUniform 처럼 1.2 코어인 것).
+             * @details 짝은 기능 목록(`SW_RHI_DEVICE_FEATURE_LIST`)의 셋째 칸이고 여기서만 펼친다. 목록에 없는 capability 는 기능이 필요 없다(코어 · ShaderNonUniform 처럼 1.2 코어인 것).
              */
-            static bool findCapabilityFeature( SPIRVCapability capability, RHIDeviceFeature& outFeature )
+            static bool tryGetCapabilityFeature( SPIRVCapability capability, RHIDeviceFeature& outFeature )
             {
-                struct Pair
-                {
-                    SPIRVCapability  _capability;
-                    RHIDeviceFeature _feature;
+                static constexpr FeatureCapabilities kArrFeatureCapabilities[] = {
+#define SW_RHI_DEVICE_FEATURE_CAPABILITIES( id, vulkanSlot, spirvCapabilities ) makeFeatureCapabilities<RHIDeviceFeature::id> spirvCapabilities,
+                    SW_RHI_DEVICE_FEATURE_LIST( SW_RHI_DEVICE_FEATURE_CAPABILITIES )
+#undef SW_RHI_DEVICE_FEATURE_CAPABILITIES
                 };
-                static constexpr Pair kPairs[] = {
-                    // 코어 기능 구조체(VkPhysicalDeviceFeatures)
-                    {                                 SPIRVCapability::Geometry,                            RHIDeviceFeature::ShaderGeometry},
-                    {                             SPIRVCapability::Tessellation,                        RHIDeviceFeature::ShaderTessellation},
-                    {                        SPIRVCapability::GeometryPointSize,                           RHIDeviceFeature::ShaderPointSize},
-                    {                    SPIRVCapability::TessellationPointSize,                           RHIDeviceFeature::ShaderPointSize},
-                    {                                  SPIRVCapability::Float64,                             RHIDeviceFeature::ShaderFloat64},
-                    {                                    SPIRVCapability::Int64,                               RHIDeviceFeature::ShaderInt64},
-                    {                                    SPIRVCapability::Int16,                               RHIDeviceFeature::ShaderInt16},
-                    {                             SPIRVCapability::ClipDistance,                        RHIDeviceFeature::ShaderClipDistance},
-                    {                             SPIRVCapability::CullDistance,                        RHIDeviceFeature::ShaderCullDistance},
-                    {                        SPIRVCapability::SampleRateShading,                          RHIDeviceFeature::ShaderSampleRate},
-                    {                           SPIRVCapability::ImageCubeArray,                      RHIDeviceFeature::ShaderImageCubeArray},
-                    {                         SPIRVCapability::SampledCubeArray,                      RHIDeviceFeature::ShaderImageCubeArray},
-                    {                      SPIRVCapability::ImageGatherExtended,                 RHIDeviceFeature::ShaderImageGatherExtended},
-                    {                                   SPIRVCapability::MinLOD,                      RHIDeviceFeature::ShaderResourceMinLOD},
-                    {                  SPIRVCapability::StorageImageMultisample,             RHIDeviceFeature::ShaderStorageImageMultisample},
-                    {            SPIRVCapability::StorageImageReadWithoutFormat,            RHIDeviceFeature::ShaderStorageImageReadNoFormat},
-                    {           SPIRVCapability::StorageImageWriteWithoutFormat,           RHIDeviceFeature::ShaderStorageImageWriteNoFormat},
-                    {                            SPIRVCapability::MultiViewport,                       RHIDeviceFeature::ShaderMultiViewport},
-                    // 1.1 · 1.2 기능 구조체
-                    {                           SPIRVCapability::DrawParameters,                      RHIDeviceFeature::ShaderDrawParameters},
-                    {                 SPIRVCapability::StorageBuffer16BitAccess,                  RHIDeviceFeature::StorageBuffer16BitAccess},
-                    {       SPIRVCapability::UniformAndStorageBuffer16BitAccess,        RHIDeviceFeature::UniformAndStorageBuffer16BitAccess},
-                    {                    SPIRVCapability::StoragePushConstant16,                     RHIDeviceFeature::StoragePushConstant16},
-                    {                     SPIRVCapability::StorageInputOutput16,                      RHIDeviceFeature::StorageInputOutput16},
-                    {                                SPIRVCapability::MultiView,                           RHIDeviceFeature::ShaderMultiview},
-                    {            SPIRVCapability::VariablePointersStorageBuffer,             RHIDeviceFeature::VariablePointersStorageBuffer},
-                    {                         SPIRVCapability::VariablePointers,                          RHIDeviceFeature::VariablePointers},
-                    {                                  SPIRVCapability::Float16,                             RHIDeviceFeature::ShaderFloat16},
-                    {                                     SPIRVCapability::Int8,                                RHIDeviceFeature::ShaderInt8},
-                    {                  SPIRVCapability::StorageBuffer8BitAccess,                   RHIDeviceFeature::StorageBuffer8BitAccess},
-                    {        SPIRVCapability::UniformAndStorageBuffer8BitAccess,         RHIDeviceFeature::UniformAndStorageBuffer8BitAccess},
-                    {                     SPIRVCapability::StoragePushConstant8,                      RHIDeviceFeature::StoragePushConstant8},
-                    {                             SPIRVCapability::Int64Atomics,                        RHIDeviceFeature::ShaderInt64Atomics},
-                    {                              SPIRVCapability::ShaderLayer,                         RHIDeviceFeature::ShaderOutputLayer},
-                    {                      SPIRVCapability::ShaderViewportIndex,                 RHIDeviceFeature::ShaderOutputViewportIndex},
-                    {                   SPIRVCapability::RuntimeDescriptorArray,                    RHIDeviceFeature::RuntimeDescriptorArray},
-                    {     SPIRVCapability::UniformBufferArrayNonUniformIndexing,      RHIDeviceFeature::UniformBufferArrayNonUniformIndexing},
-                    {      SPIRVCapability::SampledImageArrayNonUniformIndexing,       RHIDeviceFeature::SampledImageArrayNonUniformIndexing},
-                    {     SPIRVCapability::StorageBufferArrayNonUniformIndexing,      RHIDeviceFeature::StorageBufferArrayNonUniformIndexing},
-                    {      SPIRVCapability::StorageImageArrayNonUniformIndexing,       RHIDeviceFeature::StorageImageArrayNonUniformIndexing},
-                    {SPIRVCapability::UniformTexelBufferArrayNonUniformIndexing, RHIDeviceFeature::UniformTexelBufferArrayNonUniformIndexing},
-                    {SPIRVCapability::StorageTexelBufferArrayNonUniformIndexing, RHIDeviceFeature::StorageTexelBufferArrayNonUniformIndexing},
-                    {                        SPIRVCapability::VulkanMemoryModel,                         RHIDeviceFeature::VulkanMemoryModel},
-                    {             SPIRVCapability::VulkanMemoryModelDeviceScope,                         RHIDeviceFeature::VulkanMemoryModel}, // 표 기능 하나가 두 비트를 함께 켠다
-                    {           SPIRVCapability::PhysicalStorageBufferAddresses,                       RHIDeviceFeature::BufferDeviceAddress},
-                };
-                for ( const Pair& pair : kPairs )
+                for ( const FeatureCapabilities& row : kArrFeatureCapabilities )
                 {
-                    if ( pair._capability != capability )
-                        continue;
-                    outFeature = pair._feature;
-                    return true;
+                    for ( uint32 index = 0; index < row._capabilityCount; ++index )
+                    {
+                        if ( row._arrCapability[index] != capability )
+                            continue;
+                        outFeature = row._feature;
+                        return true;
+                    }
                 }
                 return false;
             }
@@ -731,7 +702,7 @@ namespace sw
                     const bool bDerivedPointer = ( op == SPIRVOp::AccessChain || op == SPIRVOp::InBoundsAccessChain || op == SPIRVOp::PtrAccessChain || op == SPIRVOp::CopyObject ) && count >= 4;
                     const bool bPointerStore   = ( op == SPIRVOp::Store || op == SPIRVOp::AtomicStore || op == SPIRVOp::AtomicFlagClear ) && count >= 2;
                     const bool bAtomic         = op == SPIRVOp::AtomicLoad || ( SPIRVOp::AtomicExchange <= op && op <= SPIRVOp::AtomicXor ) || op == SPIRVOp::AtomicFlagTestAndSet ||
-                                         op == SPIRVOp::AtomicFMinEXT || op == SPIRVOp::AtomicFMaxEXT || op == SPIRVOp::AtomicFAddEXT;
+                                                 op == SPIRVOp::AtomicFMinEXT || op == SPIRVOp::AtomicFMaxEXT || op == SPIRVOp::AtomicFAddEXT;
                     if ( bDerivedPointer && isStorage( pInst[3] ) )
                         uniqueStoragePointer.insert( pInst[2] ); // (결과 타입, 결과, 바탕, …) — 저장 자원 안을 가리키는 포인터도 저장 자원이다
                     else if ( op == SPIRVOp::ImageTexelPointer && count >= 3 )
@@ -747,13 +718,10 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     expected<ShaderReflectionData> ShaderReflectionUtil::reflectSPIRV( const vector<uint8>& bytecode )
     {
-        using Internal         = ShaderReflectionSPIRVInternal;
+        using Internal         = ShaderReflectionUtilSPIRVInternal;
         const size_t wordCount = getValidSPIRVWordCount( bytecode );
         if ( wordCount == 0 )
             return unexpected( Error{ ErrorKind::InvalidArgument, "not a SPIR-V module (size or magic)" } );
@@ -790,7 +758,7 @@ namespace sw
 
     RHIDeviceFeatureMask ShaderReflectionUtil::findSPIRVDeviceFeatures( const vector<uint8>& bytecode )
     {
-        using Internal         = ShaderReflectionSPIRVInternal;
+        using Internal         = ShaderReflectionUtilSPIRVInternal;
         const size_t wordCount = getValidSPIRVWordCount( bytecode );
         if ( wordCount == 0 )
             return 0;
@@ -802,7 +770,7 @@ namespace sw
         for ( const SPIRVCapability capability : module._listCapability )
         {
             RHIDeviceFeature feature{};
-            if ( Internal::findCapabilityFeature( capability, feature ) )
+            if ( Internal::tryGetCapabilityFeature( capability, feature ) )
                 features |= RHIDeviceFeatureTable::makeBit( feature );
         }
         if ( Internal::hasStorageWrite( pWords, wordCount, module ) == false )

@@ -7,7 +7,7 @@
 
 #include "Engine/Rendering/Graphics/Shader/Binding/GPULight.h"
 
-#include "light_grid_common.hlsli" // 칸 · 조각 식은 셰이더와 같은 글 한 벌(sw::shadermath::LightGrid)
+#include "shared/lighting/light_grid_common.hlsli" // 칸 · 조각 식은 셰이더와 같은 글 한 벌(sw::shadermath::LightGrid)
 
 namespace sw
 {
@@ -19,10 +19,7 @@ namespace sw
             static float4 computeClip( const float3& position, const float4x4& matrix ) { return float4::transform( float4{ position._x, position._y, position._z, 1.0f }, matrix ); }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     bool LightGrid::computeSlicing( const float4x4& viewProj, LightGridSlicing& outSlicing )
     {
         outSlicing               = LightGridSlicing{};

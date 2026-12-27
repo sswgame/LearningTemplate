@@ -26,8 +26,8 @@ from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 
 from common.script_command import Command, ScriptContext
-from common.exit_code import ExitCode
-from common.http_server import QuietRequestHandler, make_server as make_threading_server
+from common.run_process import ExitCode
+from common.app_run import QuietRequestHandler, make_server as make_threading_server
 
 DEFAULT_PORT = 1112
 DEFAULT_BIND = "127.0.0.1"
@@ -41,7 +41,7 @@ _WINDOWS_DEVICE_NAMES = frozenset({"CON", "PRN", "AUX", "NUL", *(f"COM{n}" for n
 class FileServerError(Exception):
     """요청을 거절하는 까닭(HTTP 상태와 짧은 글)."""
 
-    def __init__(self, status: int, text: str):
+    def __init__(self, status: int, text: str) -> None:
         super().__init__(text)
         self.status = status
         self.text = text
@@ -110,7 +110,7 @@ def _read_int(query: dict[str, list[str]], name: str) -> int:
     return int(values[0])
 
 
-def make_handler(root: Path) -> type[QuietRequestHandler]:
+def _make_handler(root: Path) -> type[QuietRequestHandler]:
     """루트 `root` 를 내주는 요청 처리기 형식."""
 
     class FileServerHandler(QuietRequestHandler):
@@ -156,12 +156,11 @@ def make_server(root: Path, bind: str, port: int) -> http.server.ThreadingHTTPSe
     """서버를 만든다(띄우지 않는다). 루트가 폴더가 아니면 ValueError."""
     if root.is_dir() is False:
         raise ValueError(f"fileserve root is not a folder: {root}")
-    return make_threading_server(make_handler(root), bind, port)
+    return make_threading_server(_make_handler(root), bind, port)
 
 
 class FileServerCommand(Command):
     name = "pack-file-server"
-    help = "장치 대상으로 쿠킹한 팩 폴더를 읽기 전용 HTTP 로 내준다(개발 전용 — 장치는 App -fileserve=<주소>, 기본 127.0.0.1:1112 + adb reverse)"
 
     def add_arguments(self, parser: argparse.ArgumentParser) -> None:
         parser.add_argument("--root", required=True, help="내줄 폴더(장치 대상으로 쿠킹한 팩 폴더)")

@@ -11,6 +11,7 @@
 
 #include "Editor/Common/Widgets/Model/EditorNodeGraphRules.h"
 
+#include "Engine/Data/Content/AssetIndex.h"
 #include "Engine/Data/Reflection/InstancedStruct.h"
 #include "Engine/Data/Serialization/Serializer/XMLSerializer.h"
 
@@ -56,10 +57,7 @@ namespace sw::editor
             }
         };
     } // namespace
-} // namespace sw::editor
 
-namespace sw::editor
-{
     GimmickGraphEditModel::GimmickGraphEditModel( const GimmickNodeRegistry& registry )
         : _pRegistry{ &registry }
         , _listNode{}
@@ -335,7 +333,11 @@ namespace sw::editor
         vector<string>    listName;
         vector<string>    listValue;
         parseParams( node._params, listName, listValue );
-        const optional<size_t> found = GimmickGraphEditModelInternal::findParamIndex( listName, name );
+        const optional<size_t> found      = GimmickGraphEditModelInternal::findParamIndex( listName, name );
+        const GimmickNodeKind* pKind      = findKind( node );
+        const optional<uint32> paramIndex = pKind != nullptr ? pKind->findParam( hashed_string( name ) ) : nullopt;
+        const bool             bAsset     = paramIndex.has_value() && pKind->_listParam[*paramIndex]._type == GimmickParamKind::Asset;
+        const string           written    = bAsset ? AssetIndex::makeIndexedReferenceText( value ) : string( value );
         if ( value.empty() )
         {
             if ( found.has_value() == false )
@@ -345,12 +347,12 @@ namespace sw::editor
         }
         else if ( found.has_value() )
         {
-            listValue[*found] = string( value );
+            listValue[*found] = written;
         }
         else
         {
             listName.push_back( string( name ) );
-            listValue.push_back( string( value ) );
+            listValue.push_back( written );
         }
         node._params = formatParams( listName, listValue );
         return true;
@@ -463,19 +465,25 @@ namespace sw::editor
                 listRowOfLevel.resize( level + 1, 0 );
             GimmickGraphNode& node = _listNode[index];
             node._position         = float2{ static_cast<float32>( level ) * GimmickGraphEditModelInternal::kColumnWidth,
-                                     static_cast<float32>( listRowOfLevel[level] ) * GimmickGraphEditModelInternal::kRowHeight };
+                                             static_cast<float32>( listRowOfLevel[level] ) * GimmickGraphEditModelInternal::kRowHeight };
             node._bPlaced          = false;
             ++listRowOfLevel[level];
         }
     }
 
-    string GimmickGraphEditModel::readParam( string_view params, string_view name )
+    string GimmickGraphEditModel::readParam( string_view params, const GimmickParamInfo& paramInfo )
     {
         vector<string> listName;
         vector<string> listValue;
         parseParams( params, listName, listValue );
-        const optional<size_t> found = GimmickGraphEditModelInternal::findParamIndex( listName, name );
-        return found.has_value() ? listValue[*found] : string();
+        const optional<size_t> found = GimmickGraphEditModelInternal::findParamIndex( listName, paramInfo._name.view() );
+        if ( found.has_value() == false )
+            return string();
+        const string& written = listValue[*found];
+        if ( paramInfo._type != GimmickParamKind::Asset )
+            return written;
+        const expected<AssetReferenceTarget> target = AssetIndex::readReferenceText( written ); // 매개변수 값은 참조 하나다
+        return target.has_value() ? target->_path : written;
     }
 
     void GimmickGraphEditModel::parseParams( string_view params, vector<string>& outListName, vector<string>& outListValue )

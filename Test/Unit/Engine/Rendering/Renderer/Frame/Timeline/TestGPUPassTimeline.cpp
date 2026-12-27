@@ -3,7 +3,7 @@
 #include "Engine/Rendering/Graphics/RHI/Diagnostics/GPUTimestampSlotMask.h"
 #include "Engine/Rendering/Graphics/RHI/Diagnostics/RHITimestampFrame.h"
 #include "Engine/Diagnostics/Profiling/FrameProfilerSubsystem.h"
-#include "Engine/Rendering/Renderer/Frame/Timeline/GPUFrameClock.h"
+#include "Engine/Rendering/Renderer/Frame/Timeline/GPUFrameTimer.h"
 #include "Engine/Rendering/Renderer/Frame/Timeline/GPUPassTimeline.h"
 #include "Engine/Rendering/Renderer/Frame/Timeline/GPUTimelineExporter.h"
 #include "Engine/Rendering/Renderer/Frame/Timeline/GPUTimestampSlotLayout.h"
@@ -128,17 +128,17 @@ SW_TEST_CASE( GPUPassTimelineTest, ReportsAsyncPassGraphicsOverlap )
 SW_TEST_CASE( GPUPassTimelineTest, BusyTimeSkipsQueueGaps )
 {
     vector<float32> listMicro( constant::render::kMaxGPUTimestampSlot, -1.0f );
-    SW_EXPECT_NEAR( 100.0f, GPUFrameClock::measureBusyMicro( listMicro, 0.0f, 100.0f ), 1e-3f ); // 적힌 구간이 없으면 전체
+    SW_EXPECT_NEAR( 100.0f, GPUFrameTimer::measureBusyMicro( listMicro, 0.0f, 100.0f ), 1e-3f ); // 적힌 구간이 없으면 전체
 
     listMicro[GPUTimestampSlotLayout::kQueueGapSlotBegin]      = 20.0f;
     listMicro[GPUTimestampSlotLayout::kQueueGapSlotBegin + 1u] = 60.0f;
-    SW_EXPECT_NEAR( 60.0f, GPUFrameClock::measureBusyMicro( listMicro, 0.0f, 100.0f ), 1e-3f );
+    SW_EXPECT_NEAR( 60.0f, GPUFrameTimer::measureBusyMicro( listMicro, 0.0f, 100.0f ), 1e-3f );
 
     listMicro[GPUTimestampSlotLayout::kAsyncSpanSlotBegin]      = 10.0f; // 빈 구간과 겹치는 것은 20 ~ 35
     listMicro[GPUTimestampSlotLayout::kAsyncSpanSlotBegin + 1u] = 35.0f;
-    SW_EXPECT_NEAR( 75.0f, GPUFrameClock::measureBusyMicro( listMicro, 0.0f, 100.0f ), 1e-3f );
+    SW_EXPECT_NEAR( 75.0f, GPUFrameTimer::measureBusyMicro( listMicro, 0.0f, 100.0f ), 1e-3f );
     // 구간 밖의 빈 구간은 빼지 않는다.
-    SW_EXPECT_NEAR( 30.0f, GPUFrameClock::measureBusyMicro( listMicro, 70.0f, 100.0f ), 1e-3f );
+    SW_EXPECT_NEAR( 30.0f, GPUFrameTimer::measureBusyMicro( listMicro, 70.0f, 100.0f ), 1e-3f );
 }
 
 namespace

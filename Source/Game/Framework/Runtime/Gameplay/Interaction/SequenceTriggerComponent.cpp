@@ -11,7 +11,7 @@
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 #include "Engine/World/Object/GameObject/Registry/ComponentRegistry.h"
-#include "Engine/World/Object/GameObject/Subsystem/SceneNetLinkSubsystem.h"
+#include "Engine/World/Object/GameObject/Subsystem/SceneNetContextSubsystem.h"
 
 #include "Game/Framework/Runtime/Base/Condition/GameFlags.h"
 #include "Game/Framework/Runtime/Character/Control/Controller/PlayerStateComponent.h"
@@ -89,7 +89,7 @@ namespace sw
     bool SequenceTriggerComponent::isRemotePlay( const GameObjectManager& manager, const GameObject& activator ) const
     {
         // 혼자 도는 월드 · 리슨 서버 호스트의 폰은 이 월드의 화면이 본다 — 씬의 디렉터가 튼다.
-        if ( _audience != SequenceTriggerAudience::Activator || manager.getSubsystem<SceneNetLinkSubsystem>().isBound() == false )
+        if ( _audience != SequenceTriggerAudience::Activator || manager.getSubsystem<SceneNetContextSubsystem>().isBound() == false )
             return false;
         const PawnComponent* pPawn = activator.getComponent<PawnComponent>();
         return pPawn != nullptr && pPawn->findInputConnection().has_value();

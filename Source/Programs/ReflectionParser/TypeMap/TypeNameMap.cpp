@@ -28,7 +28,7 @@ namespace sw
     }
 
     void TypeNameMap::registerEntry( const string& canonical, const string& nameSpace,
-                                     const vector<string>& aliases )
+                                     const vector<string>& listAlias )
     {
         if ( canonical.empty() )
             return;
@@ -37,7 +37,7 @@ namespace sw
         if ( nameSpace.empty() == false )
             addKey( TypeSpelling::joinScope( nameSpace, canonical ), canonical );
 
-        for ( const string& alias : aliases )
+        for ( const string& alias : listAlias )
         {
             addKey( alias, canonical );
             if ( nameSpace.empty() == false )
@@ -134,12 +134,12 @@ namespace sw
             if ( itStripped != _mapAliasToCanonical.end() )
                 result = itStripped->second;
             else
-                result = string{ TypeSpelling::scopeLeaf( result ) };
+                result = string{ TypeSpelling::getScopeLeaf( result ) };
             return result;
         }
 
-        // 5) 마지막으로 scopeLeaf 로 다시 찾는다
-        const string_view bare = TypeSpelling::scopeLeaf( result );
+        // 5) 마지막으로 getScopeLeaf 로 다시 찾는다
+        const string_view bare = TypeSpelling::getScopeLeaf( result );
         if ( bare != result )
         {
             const auto itBare = ContainerUtil::find( _mapAliasToCanonical, bare );
@@ -174,13 +174,10 @@ namespace sw
         const size_t      open     = spelling.find( '<' );
         if ( open == string_view::npos )
             return nullptr;
-        const string_view templateName = TypeSpelling::scopeLeaf( spelling.substr( 0, open ) );
+        const string_view templateName = TypeSpelling::getScopeLeaf( spelling.substr( 0, open ) );
         return templateName.empty() ? nullptr : findByMatch( templateName );
     }
-} // namespace sw
 
-namespace sw
-{
     BuiltinTypeTraits::BuiltinTypeTraits()
         : _listMember{}
         , _layout{ ReflectBuiltinLayout::None }

@@ -15,7 +15,7 @@
 
 #include "Game/Framework/Runtime/Base/Condition/GameConditions.h"
 #include "Game/Framework/Runtime/Base/Condition/GameFlags.h"
-#include "Game/Framework/Runtime/Base/Save/StatefulComponentRegistrar.h"
+#include "Game/Framework/Runtime/Base/Save/StatefulComponentAutoRegister.h"
 #include "Game/Framework/Runtime/Character/Control/Controller/PlayerStateComponent.h"
 #include "Game/Framework/Runtime/Gameplay/GameState/GameStateComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/InventoryComponent.h"
@@ -29,10 +29,10 @@ namespace sw
 {
     namespace
     {
-        const StatefulComponentRegistrar<RaisingComponent> s_raisingStateRegistration{ "RaisingComponent" };
+        const StatefulComponentAutoRegister<RaisingComponent> s_raisingStateRegistration{ "RaisingComponent" };
 
         /** @brief 조건 `raisingStat` 이 읽는 육성 대상입니다. */
-        struct RaisingSubjectSlot
+        struct RaisingSubjectContextKey
         {
             using Type                      = const RaisingComponent;
             static constexpr uint32 kSlotID = ByteOrderCodec::makeFourCC( "RAIS" );
@@ -40,19 +40,16 @@ namespace sw
 
         struct RaisingComponentInternal
         {
-            static float64 readStat( const GameplayContext& context, const ConditionNameArgument& args )
+            static float64 readStat( const GameplayContext& context, const ConditionNameParams& args )
             {
-                const RaisingComponent* pSubject = context.find<RaisingSubjectSlot>();
+                const RaisingComponent* pSubject = context.find<RaisingSubjectContextKey>();
                 return pSubject != nullptr ? static_cast<float64>( pSubject->findStat( args._name ) ) : 0.0;
             }
         };
 
-        SW_CONDITION( raisingStat, ConditionNameArgument, &RaisingComponentInternal::readStat );
+        SW_CONDITION( raisingStat, ConditionNameParams, &RaisingComponentInternal::readStat );
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     RaisingComponent::RaisingComponent( GameObject& owner )
         : Component{ owner }
     {
@@ -179,7 +176,7 @@ namespace sw
         for ( const RaisingStatValue& mine : listParent )
         {
             const int64 sum   = static_cast<int64>( mine._value ) + partner.findStat( mine._statID );
-            const int32 value = static_cast<int32>( sum * _inheritPercent / ( kPercent * kParentCount ) ) + rollNext( _inheritSpread + 1 );
+            const int32 value = static_cast<int32>( sum * _inheritPercent / ( int64{ kPercent } * kParentCount ) ) + rollNext( _inheritSpread + 1 );
             listChild.push_back( RaisingStatValue{ mine._statID, value } );
         }
         const int32 generation = MathUtil::max( _generation, partner._generation ) + 1;
@@ -214,16 +211,16 @@ namespace sw
         if ( expr.isEmpty() )
             return true;
         GameplayContext context;
-        context.set<RaisingSubjectSlot>( this );
+        context.set<RaisingSubjectContextKey>( this );
         const GameStateComponent* const pWorld = GameStateComponent::findOpen( findManager() );
         const PlayerStateComponent*     pState = getOwner().getComponent<PlayerStateComponent>();
         if ( pWorld != nullptr )
-            context.set<GameFlagsSlot>( &pWorld->getFlags() );
+            context.set<GameFlagsContextKey>( &pWorld->getFlags() );
         else if ( pState != nullptr )
-            context.set<GameFlagsSlot>( &pState->getProgressFlags() );
+            context.set<GameFlagsContextKey>( &pState->getProgressFlags() );
         const ReputationComponent* pReputation = getOwner().getComponent<ReputationComponent>();
         if ( pReputation != nullptr && pReputation->isOpen() )
-            context.set<ReputationSlot>( const_cast<ReputationState*>( &pReputation->requireReputation() ) );
+            context.set<ReputationContextKey>( const_cast<ReputationState*>( &pReputation->requireReputation() ) );
         return expr.evaluate( context );
     }
 

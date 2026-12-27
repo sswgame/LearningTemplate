@@ -7,7 +7,8 @@
 #include "Core/Base/TypeAliases.h"
 
 #include "Editor/Common/GUI/Panel/EditorPanel.h"
-#include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"
+#include "Editor/Common/GUI/Panel/EditorPanelCollectionSubsystem.h"
+#include "Editor/Common/GUI/Panel/EditorPanelWatch.h"
 #include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
 #include "Editor/Common/Input/EditorAutomationInput.h"
 #include "Editor/Common/Widgets/EditorVirtualList.h"
@@ -31,6 +32,8 @@ namespace sw::editor
         DataLayersPanel();
 
         const utf8* getPanelTitle() const override { return "Data Layers"; }
+        /** @brief 마지막으로 그린 레이어 줄 수입니다. */
+        size_t getLayerCount() const { return _viewState._listRow.size(); }
 
     protected:
         void drawContent() override;
@@ -41,6 +44,7 @@ namespace sw::editor
     };
 
     SW_EDITOR_PANEL( DataLayersPanel, DataLayersPanel::kPanelID, EditorPanelCategory::Tool, DataLayers );
+    SW_AUTOMATION_PANEL_WATCH( editorDataLayerCount, "Editor.DataLayerCount", "Data layers the Data Layers panel lists (fails while the panel is closed)", DataLayersPanel, &DataLayersPanel::getLayerCount, Simulation );
 
     DataLayersPanel::DataLayersPanel()
         : EditorPanel( EditorPanelOpenState::Closed ) // 필요할 때 여는 도구라 닫힌 채 시작한다
@@ -54,17 +58,17 @@ namespace sw::editor
         gatherViewState( _viewModel, _viewState );
         if ( _viewState._content == DataLayersContent::NoActiveScene )
         {
-            EditorWidgets::drawEmptyHint( SW_LOCKEY( "EdCommon", "NoActiveScene" ) );
+            drawEmptyState( SW_LOCKEY( "EdCommon", "NoActiveScene" ) );
             return;
         }
         if ( _viewState._content == DataLayersContent::NoLayers )
         {
-            EditorWidgets::drawEmptyHint( SW_LOCKEY( "EditorDataLayers", "NoLayers" ) );
+            drawEmptyState( SW_LOCKEY( "EditorDataLayers", "NoLayers" ) );
             return;
         }
 
         constexpr ImGuiTableFlags kTableFlags = ImGuiTableFlags_Borders | ImGuiTableFlags_RowBg | ImGuiTableFlags_Resizable | ImGuiTableFlags_ScrollY | ImGuiTableFlags_SizingStretchProp;
-        const EditorTableScope    table       = EditorWidgets::beginHeaderTable( "##data_layers",
+        const ScopedEditorTable   table       = EditorWidgets::beginHeaderTable( "##data_layers",
                                                                                  { EditorTableColumn::stretch( "Layer", 1.0f ),
                                                                                    EditorTableColumn::stretch( "Shown", 0.4f ),
                                                                                    EditorTableColumn::stretch( "On at load", 0.4f ),
@@ -77,20 +81,20 @@ namespace sw::editor
         {
             for ( int32 rowIndex = virtualList.getBegin(); rowIndex < virtualList.getEnd(); ++rowIndex )
             {
-                const DataLayerRow& row = _viewState._listRow[static_cast<size_t>( rowIndex )];
-                const EditorIDScope idScope( row._name.c_str() );
+                const DataLayerRow&  row = _viewState._listRow[static_cast<size_t>( rowIndex )];
+                const ScopedEditorID idScope( row._name.c_str() );
                 ImGui::TableNextRow();
                 ImGui::TableSetColumnIndex( 0 );
                 ImGui::TextUnformatted( row._name.c_str() );
                 ImGui::TableSetColumnIndex( 1 );
                 bool bShown = row._bShown != SW_FALSE;
-                if ( EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, "##shown", &bShown } ) )
+                if ( EditorWidgets::drawToggle( { EditorToggleKind::Checkbox, "##shown", &bShown } ) )
                     _viewModel.setLayerShown( row._name, bShown );
                 EditorWidgets::drawTooltip( SW_LOCKEY( "EditorDataLayers", "ShownTip" ) );
-                EditorAutomationMarks::recordFormat( "dataLayers.shown.%#", row._name );
+                EditorAutomationTags::recordFormat( "dataLayers.shown.%#", row._name );
                 ImGui::TableSetColumnIndex( 2 );
                 bool bInitiallyActive = row._bInitiallyActive != SW_FALSE;
-                if ( EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, "##initial", &bInitiallyActive } ) )
+                if ( EditorWidgets::drawToggle( { EditorToggleKind::Checkbox, "##initial", &bInitiallyActive } ) )
                     _viewModel.setLayerInitiallyActive( row._name, bInitiallyActive );
                 EditorWidgets::drawTooltip( SW_LOCKEY( "EditorDataLayers", "InitialTip" ) );
                 ImGui::TableSetColumnIndex( 3 );

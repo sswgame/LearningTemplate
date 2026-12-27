@@ -60,10 +60,20 @@ namespace sw
         Stay,
         End,
     };
-} // namespace sw
 
-namespace sw
-{
+    /**
+     * @brief 물리 컴포넌트(`PhysicsComponent`)가 도는 단계입니다. 관절은 바디가 있어야 만들 수 있어 그 뒤입니다.
+     * @details 씬 물리(`ScenePhysicsSubsystem`)가 단계마다 컴포넌트 목록을 든다 — 그 헤더가 컴포넌트 헤더 없이 단계 수를 읽게 여기 둔다.
+     */
+    ENUM()
+    enum class PhysicsComponentPhase : uint8
+    {
+        Body = 0,
+        Joint,
+        Character,
+        Count,
+    };
+
     /**
      * @brief 소프트 바디(천 · 헤어 카드처럼 정점마다 움직이는 바디) 핸들의 태그입니다.
      * @details 다른 핸들과 달리 `Engine/Base/PhysicsHandle.h` 에 두지 않는다 — 컴포넌트 모델 코어가 들 일이 없다(물리 폴더 안에서만 쓴다).
@@ -73,10 +83,7 @@ namespace sw
     };
 
     using PhysicsSoftBodyHandle = PhysicsHandle<PhysicsSoftBodyTag>;
-} // namespace sw
 
-namespace sw
-{
     /** @brief 관절 하나의 모터입니다. Hinge(각), Slider(거리), Distance(거리)가 씁니다. */
     struct PhysicsJointMotor
     {

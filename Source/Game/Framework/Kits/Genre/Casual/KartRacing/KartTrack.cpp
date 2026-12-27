@@ -21,7 +21,7 @@ namespace sw
     {
         struct KartTrackInternal
         {
-            static constexpr float32 kMinSegmentLength = 1.0e-4f;
+            static constexpr float32 kMinSegmentLength = MathUtil::kLooseEpsilon;
 
             /** @brief 중심선 꺾은선 투영을 트랙 투영(옆 비킴 포함)으로 바꿉니다. */
             static KartTrackProjection toTrackProjection( const SplineProjection& hit, const float3& position )
@@ -39,10 +39,7 @@ namespace sw
             static float32 computeFlatCross( float32 ax, float32 az, float32 bx, float32 bz ) { return ax * bz - az * bx; }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     KartTrack::KartTrack()
         : _def{}
         , _spline{}
@@ -419,10 +416,7 @@ namespace sw
         }
         return bValid && GameDataXML::addUnique( def, context, *this );
     }
-} // namespace sw
 
-namespace sw
-{
-    /** 쓰는 쪽은 공유 캐시의 한 벌을 받는다(`SharedAssetCache<KartTrackCatalog>::acquire`). 경로 규칙 없이 접미사로 가르는 종류라 카탈로그 편집기에는 나오지 않는다. */
+    /** 쓰는 쪽은 공유 캐시의 한 벌을 받는다(`SharedAssetCache<KartTrackCatalog>::acquire`). */
     SW_MODULE_SHARED_ASSET_CACHE( KartTrackCatalog, KartTrackCatalog, SW_KIT_API, KartTrackCatalog::kAssetType.withLoader( AssetTypeLoader::of<KartTrackCatalog>( MemoryTag::Game ) ) );
 } // namespace sw

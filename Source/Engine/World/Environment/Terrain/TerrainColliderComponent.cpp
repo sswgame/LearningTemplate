@@ -21,7 +21,7 @@ namespace sw
     namespace
     {
         /** @brief 셀 사각형 [@p cellMinX, @p cellEndX) × [@p cellMinZ, @p cellEndZ) 를 삼각형 메시로 만듭니다. 점은 그 셀들의 샘플만이고 샘플 (0, 0) 기준입니다. */
-        bool makeCellMesh( const TerrainHeightfield& heightfield, uint32 cellMinX, uint32 cellMinZ, uint32 cellEndX, uint32 cellEndZ, PhysicsShapeDesc3D& outShape )
+        bool tryMakeCellMesh( const TerrainHeightfield& heightfield, uint32 cellMinX, uint32 cellMinZ, uint32 cellEndX, uint32 cellEndZ, PhysicsShapeDesc3D& outShape )
         {
             outShape           = PhysicsShapeDesc3D{};
             outShape._type     = PhysicsShapeType3D::TriangleMesh;
@@ -80,12 +80,9 @@ namespace sw
             return false;
         }
         const uint32 cells = layout._chunkCells;
-        return makeCellMesh( heightfield, chunkX * cells, chunkZ * cells, ( chunkX + 1 ) * cells, ( chunkZ + 1 ) * cells, outShape );
+        return tryMakeCellMesh( heightfield, chunkX * cells, chunkZ * cells, ( chunkX + 1 ) * cells, ( chunkZ + 1 ) * cells, outShape );
     }
-} // namespace sw
 
-namespace sw
-{
     TerrainColliderComponent::TerrainColliderComponent( GameObject& owner )
         : PhysicsComponent{ owner, PhysicsComponentPhase::Body }
         , _listBody{}

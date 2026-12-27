@@ -1,7 +1,7 @@
 /**
  * @file ServiceReport.h
  * @brief 플레이어 신고 레코드입니다. 신고한 순간의 문맥(채팅이면 그 메시지와 앞 메시지들)을 스냅숏으로 남기고, GM 도구가 열린 신고를 읽어 처리합니다.
- * @details - 신고를 쓰는 키트(채팅)와 처리하는 키트(GM)가 서로 include 하지 않도록 형식을 기반 `Online/` 에 둡니다. 제재(`ServiceSanction`)와 같은 구조입니다.
+ * @details - 신고를 쓰는 키트(채팅)와 처리하는 키트(GM)가 서로 include 하지 않도록 형식을 기반 `Online/` 에 둡니다. 제재(`ServiceSanctionStore`)와 같은 구조입니다.
  *          - 테이블 `service_report` 의 키는 `<상태>/<만든 시각 16진>/<신고자 16진>.<고유 16진>` 이며 상태는 `open` 과 `closed` 입니다.
  *            키 순서가 시간 순서라 GM 도구는 `open/` 을 최근 것부터 읽습니다. 처리하면 같은 트랜잭션에서 `open/` 키를 지우고 `closed/` 키로 옮깁니다.
  *          - 값은 버전 헤더가 붙은 자기 기술형(A, `ServiceRecordUtil`)입니다. 문맥 줄은 신고할 때의 사본이라 원본 기록이 보존 기간으로 지워져도 남습니다.
@@ -29,13 +29,10 @@ namespace sw
     enum class ServiceReportStatus : uint8
     {
         Open = 0,
-        Resolved, ///< 조치했다(제재 등은 GM 이 따로 건다)
-        Dismissed ///< 조치할 것이 없다
+        Resolved,  ///< 조치했다(제재 등은 GM 이 따로 건다)
+        Dismissed, ///< 조치할 것이 없다
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 신고 문맥 한 줄입니다. 채팅이면 메시지 하나이며 상한은 채팅 메시지(`ChatMessage`)와 같습니다. */
     REFLECT()
     struct SW_GAME_API ServiceReportLine
@@ -50,10 +47,7 @@ namespace sw
         PROPERTY( Name = "_sentMs" )
         UnixMilliseconds _sent{};
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 신고 하나입니다. 저장소 레코드(A)이고 GM 목록 응답에는 스키마 결합형으로 실립니다.
      * @details `_listLine` 의 마지막 줄이 신고한 대상입니다. 상한 값은 `ServiceReportConstant` 와 같습니다.
@@ -89,13 +83,12 @@ namespace sw
         /// 이 빌드가 모르는 칸(배포 중 새 빌드가 더한 칸)이다. PROPERTY 가 아니다 — 영속 읽기가 담고 쓰기가 그대로 싣는다(`ServiceRecordUtil`).
         ServiceRecordUnknownFields _unknownProperties{};
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 신고의 상한 값들입니다. `PROPERTY( MaxCount )` 가 이 이름을 씁니다. */
     struct ServiceReportConstant
     {
+        static constexpr const utf8* kUserContentCategory = "usercontent"; ///< 사용자 제작 콘텐츠 신고의 종류. 문맥 첫 줄의 글이 콘텐츠 키라 GM 도구가 이 종류에만 내리기 버튼을 낸다
+
         static constexpr int32 kMaxLineCount     = 20;
         static constexpr int32 kMaxLineTextSize  = 512; ///< 문맥 줄의 글. 채팅 메시지(`ChatLimit::kMaxTextSize`)의 상한과 같다
         static constexpr int32 kMaxCategorySize  = 32;

@@ -33,8 +33,15 @@ namespace sw
 
         const GlobalValue<int32>* _pEnemiesOff{ nullptr }; ///< 감독이 적을 내지 않을 스위치입니다(`-gv_shooterNoEnemies` — 두 사람 대전 시나리오). 판이 시작할 때 본다
 
+        /**
+         * @brief 산탄총을 고르지 않고 소총만 쓸 스위치입니다(블랙보드 `CloseRangeDistance` 0, `-gv_shooterAutoRifle`). 날아가는 탄 시나리오가 씁니다.
+         * @details 자동 플레이는 교전 거리 안에서 산탄총만 쏘아, 소총에 장전한 탄이 거의 나가지 않았다.
+         */
+        const GlobalValue<int32>* _pForceRifle{ nullptr };
+
         bool isEnemiesOff() const;
         bool isMeleeForced() const;
+        bool isRifleForced() const;
     };
 
     /**
@@ -53,8 +60,6 @@ namespace sw
     public:
         REFLECT_BODY();
 
-        static constexpr float32 kDefaultChestHeight = 0.55f; ///< `_chestHeight` 의 기본값. 치트 `cheat.shooter.aim enemy` 도 이 높이를 겨눈다
-
         explicit ShooterAutoAimControllerComponent( GameObject& owner );
         ~ShooterAutoAimControllerComponent() override = default;
 
@@ -68,8 +73,6 @@ namespace sw
         float32 _closeRangeDistance{ 8.0f };
         PROPERTY( Category = "Auto Play", DisplayName = "Aim Tolerance", Tooltip = "Fires when the aim is off by less than this (blackboard AimTolerance, radians)", Min = 0.0 )
         Radians _aimTolerance{ Radians::fromDegrees( 3.0f ) };
-        PROPERTY( Category = "Auto Play", DisplayName = "Chest Height", Tooltip = "Fraction of the enemy's height aimed at", Min = 0.0, Max = 1.0, Units = ratio )
-        float32 _chestHeight{ kDefaultChestHeight };
         PROPERTY( Category = "Auto Play", DisplayName = "Circle Tangent", Tooltip = "Sideways part of the circling move, multiplied by the position", Min = 0.0 )
         float32 _circleTangent{ 0.08f };
         PROPERTY( Category = "Auto Play", DisplayName = "Circle Inward", Tooltip = "Part of the circling move that pulls toward the centre, multiplied by the position", Min = 0.0 )

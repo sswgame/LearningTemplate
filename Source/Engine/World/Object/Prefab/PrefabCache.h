@@ -6,7 +6,7 @@
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
-#include "Core/Concurrency/atomic.h"
+#include "Core/Base/atomic.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/Container/string.h"
 #include "Core/Container/unordered_map.h"
@@ -17,7 +17,7 @@
 #include "Engine/Data/Asset/AssetHandle.h"
 #include "Engine/Data/Asset/Cache/AssetCacheBase.h"
 #include "Engine/World/Object/Prefab/PrefabAsset.h"
-#include "Engine/World/Object/Prefab/PrefabOverrides.h"
+#include "Engine/World/Object/Prefab/Serialization/PrefabOverrides.h"
 #include "Engine/World/Object/Prefab/SpawnLifetime.h"
 
 namespace sw
@@ -28,10 +28,7 @@ namespace sw
     template <typename TPolicy>
     class AssetLoadTable;
     struct PrefabLoadPolicy; // 정의는 PrefabCache.cpp(표 `AssetLoadTable` 의 정책 — 강한 참조)
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class PrefabLoadOperation
      * @brief 프리팹 로드 하나의 공유 상태입니다. 로드 단계에서 파일을 읽고 중첩 원본을 확인해 캐시에 넣습니다(완료 단계 없음).
@@ -57,10 +54,7 @@ namespace sw
         PrefabCache*                  _pCache;
         shared_ptr<const PrefabAsset> _pAsset;
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 중첩 부품 스폰(`PrefabCache::spawnNestedInstances`)의 결과입니다.
      * @details 건너뛴 노드(원본을 못 읽음 · 상태나 덮어쓴 것을 못 얹음 · 순환 · 부모를 건너뜀)를 센다. 노드마다 경고만 하면 부르는 쪽 · 서버는 부품이 빠진 것을 알 수 없다.
@@ -138,7 +132,7 @@ namespace sw
          *          노드 오버라이드 안의 `<Part>` 는 그 노드 아래 부품에, @p listPartOverride 는 @p pRoot 아래 부품에 얹는다 — 바깥 것이 나중에 얹혀 이긴다.
          * @param listPartOverride 인스턴스가 부품에 덮어쓴 것(씬 씬 오브젝트의 `<Part>`, `PrefabOverrides::collectPartOverrides`)입니다. 스폰한 부품에 닿지 않은 항목은 경고합니다.
          * @param pOwnerBatch 부품에 덮어쓴 것이 가리키는 다른 오브젝트를 저장된 id 로 찾을 배치(@p pRoot 를 읽은 씬 로드)입니다. 없으면 바깥 참조가 없는 스폰이다(nullptr).
-         * @param savedIDScope 덮어쓴 것의 참조 id 에 XOR 하는 값입니다(`SceneObjectNode::_idScope`). @p pOwnerBatch 가 있을 때만 뜻이 있다.
+         * @param savedIDScope 덮어쓴 것의 참조 id 에 XOR 하는 값입니다(`GameObjectNode::_idScope`). @p pOwnerBatch 가 있을 때만 뜻이 있다.
          * @return 만든 부품 수와 건너뛴 노드 수입니다.
          */
         NestedSpawnResult spawnNestedInstances( GameObject* pRoot, const PrefabAsset& asset, const vector<PrefabPartOverride>& listPartOverride, const ObjectStateBatch* pOwnerBatch, uint64 savedIDScope );
@@ -199,8 +193,8 @@ namespace sw
     private:
         friend class PrefabLoadOperation;
 
-        /** @brief `request` 와 `loadPrefab` 의 본문입니다. 새 로드를 @p placement 에서 시작합니다(동기 API 는 이 자리에서 읽는다 — `ExecutionPlacement`). */
-        PrefabHandle requestWith( string_view assetRelativePath, ExecutionPlacement placement );
+        /** @brief `request` 와 `loadPrefab` 의 본문입니다. 새 로드를 @p placement 에서 시작합니다(동기 API 는 이 자리에서 읽는다 — `TaskExecutionThread`). */
+        PrefabHandle requestWith( string_view assetRelativePath, TaskExecutionThread placement );
 
         /**
          * @brief 캐시를 보고 없으면 이 스레드에서 읽어 넣습니다(로드 단계 본문 · 중첩 원본). 읽지 못하면 nullptr 입니다.

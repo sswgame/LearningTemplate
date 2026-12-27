@@ -29,7 +29,7 @@ namespace
         static constexpr const utf8* kRelative = "tests_domain_roundtrip/shared.txt";
         static constexpr const utf8* kGamePack = "game"; ///< 테스트 호스트의 활성 팩(`AssetEntryRefusesOSPathsInEveryContentSource` 와 같은 팩)
 
-        static AbsolutePath makeDomainFolder( const string& domain ) { return ProcessRoots::get()._content.join( domain ).join( kFolder ); }
+        static AbsolutePath makeDomainFolder( const string& domain ) { return AssetPaths::joinContentPath( ProcessRoots::get()._content, domain ).join( kFolder ); }
         static string       makeID( const string& domain )
         {
             StringBuilder<constant::buffer::kMax128> builder;
@@ -40,7 +40,7 @@ namespace
         static string readDisk( const string& domain )
         {
             string text;
-            (void)FileUtil::readTextFile( makeDomainFolder( domain ).join( "shared.txt" ), text );
+            (void)FileUtil::readTextFile( makeDomainFolder( domain ).join( "shared.txt" ), text ); // 못 읽으면 빈 글이라 부르는 쪽의 비교가 진다
             return text;
         }
     };

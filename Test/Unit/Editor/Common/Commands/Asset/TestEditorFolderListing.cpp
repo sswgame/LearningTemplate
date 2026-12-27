@@ -1,11 +1,22 @@
-// EditorFolderListingTest — 콘텐츠 브라우저 목록: 원본 폴더 목록에 붙인 콘텐츠의 임포트 산출물은 같은 목록의 원본 아래 하위 에셋으로 묶인다(nogpu, 디스크 없음).
+// EditorFolderListingTest — 콘텐츠 브라우저 목록: 원본 폴더 목록에 붙인 콘텐츠의 임포트 산출물은 같은 목록의 원본 아래 하위 에셋으로 묶인다(nogpu). 목록 · 색인 · 종류 판정이 워커에서 도는지도 본다.
 #include "pch.h"
 
-#include "Editor/Common/Commands/Asset/EditorFolderListing.h"
+#define SW_TEST_INTERNAL // 엔진 서비스(`AssetPaths`)를 직접 쓴다
 
+#include "Core/File/FileUtil.h"
+
+#include "Editor/Common/Asset/EditorAssetIndex.h"
+#include "Editor/Common/Commands/Asset/EditorFolderListing.h"
+#include "Editor/Common/Workspace/Asset/EditorAssetTypeRegistry.h"
+#include "Editor/Common/Workspace/EditorSubsystems.h"
+
+#include "Engine/Base/EngineSubsystems.h"
+#include "Engine/Data/Content/AssetPaths.h"
 #include "Engine/Data/Serialization/Reference/AssetDatabase.h"
 
+#include "Framework/ScopedAssertCapture.h"
 #include "Framework/TestCaseRegistration.h"
+#include "Framework/ThreadTestAccess.h"
 
 SW_TEST_FILE_BEGIN( TestEditorFolderListing )
 
@@ -20,8 +31,8 @@ namespace
         {
             AssetIdentityRules rules;
             rules._listImportedFolder = {
-                AssetImportedFolder{  "models", { ".glb" }, { ".mesh", ".material" },  true, false, ".material", "materials"},
-                AssetImportedFolder{"textures", { ".png" },               { ".dds" }, false},
+                AssetImportedFolder{  "models", { ".glb" }, { ".mesh", ".material" },  true, false, { AssetFormatFolder{ ".material", "materials" } }},
+                AssetImportedFolder{"textures", { ".png" },               { ".dds" }, false, false, {}},
             };
             return rules;
         }
@@ -94,6 +105,39 @@ SW_TEST_CASE( EditorFolderListingTest, OutputsOfOtherKindsDoNotAttach )
     SW_REQUIRE_EQUAL( size_t{ 2 }, listEntry.size() );
     SW_EXPECT_EQUAL( 1u, Util::find( listEntry, "raw/x/textures/brick.png" )->_subAssetCount );
     SW_EXPECT_EQUAL( string{ "raw/x/textures/brick.png" }, Util::find( listEntry, "x/textures/brick.dds" )->_ownerSourceID );
+}
+
+/**
+ * @brief [EditorFolderListingTest] 에디터 범위가 떠 있는 동안 색인 스캔 · 원본 폴더 목록 · 종류 판정을 다른 스레드에서 돌려도 에디터 범위를 찾지 않는다
+ * @details 셋 다 에디터가 워커에 넘기는 일이고 기동 설정(에셋 정체성 규칙 · 참조 도메인)을 읽는다. 에디터 범위는 등록한 스레드만 찾을 수 있어(`assertEditorThread`) 거기서 찾으면 에디터가 첫 스캔에서 멈춘다.
+ */
+SW_TEST_CASE( EditorFolderListingTest, WorkersDoNotLookUpTheEditorScope )
+{
+    const AbsolutePath root = sw::test::makeScratchPath( "worker" );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( AssetPaths::joinContentPath( root, "game/a/scene.scene.xml" ), "<Scene>\n  <Sprite _texture=\"game/a/now.png\"/>\n</Scene>\n" ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( AssetPaths::joinContentPath( root, "game/a/now.png" ), "png" ).has_value() );
+    const AssetPaths&  assetPaths   = engine::getSubsystem<AssetPaths>();
+    const AbsolutePath sourceFolder = AssetPaths::joinContentPath( assetPaths.getRootFolderPath(), "raw/common/heightfields" ); // 원본 폴더라야 산출물 규칙까지 지난다
+
+    SubsystemCollection                 scope;
+    const ScopedEditorScope             scopedEditor( scope );
+    const sw::test::ScopedAssertCapture capture;
+    EditorAssetIndexData                data{};
+    vector<EditorFolderListingEntry>    listEntry;
+    bool                                bKnownKind = false;
+    thread                              worker( ThreadTestAccess::getKey(), "TestWorker", [&root, &assetPaths, &sourceFolder, &data, &listEntry, &bKnownKind]()
+    {
+        EditorAssetIndex::scan( root, {}, data, nullptr );
+        EditorFolderListing::collectFolderListing( assetPaths, sourceFolder, listEntry, ScanDepth::TopOnly );
+        bKnownKind = EditorAssetTypeRegistry::findKind( "raw/common/textures/rock.png" ).isUnknown() == false;
+    } );
+    worker.join();
+    SW_EXPECT_EQUAL( 0u, capture.getCount() );
+    SW_EXPECT_FALSE( listEntry.empty() );
+    SW_EXPECT_TRUE( bKnownKind );
+    EditorAssetIndex index;
+    index.assign( std::move( data ) );
+    SW_EXPECT_EQUAL( 1u, index.countReferrerFiles( "game/a/now.png" ) );
 }
 
 SW_TEST_FILE_END()

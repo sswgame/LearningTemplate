@@ -26,16 +26,13 @@ namespace sw::editor
             static hashed_string mirrorNameOrSame( const MirrorNameRules& rules, const hashed_string& name )
             {
                 string mirrored;
-                if ( name.empty() == false && rules.findMirrorName( name.view(), mirrored ) )
+                if ( name.empty() == false && rules.tryGetMirrorName( name.view(), mirrored ) )
                     return makeName( mirrored );
                 return name;
             }
         };
     } // namespace
-} // namespace sw::editor
 
-namespace sw::editor
-{
     SocketEditModel::SocketEditModel( CommandStack& stack, InteractionDelegate readInteraction )
         : _sockets{}
         , _kinds{}
@@ -249,11 +246,11 @@ namespace sw::editor
             return unexpected( Error{ ErrorKind::NotFound, "Socket does not exist", name.view() } );
         const float3 scaleDelta    = scale - pSocket->_scale;
         const bool   bScaleChanged = MathUtil::abs( scaleDelta._x ) > MathUtil::kLooseEpsilon || MathUtil::abs( scaleDelta._y ) > MathUtil::kLooseEpsilon ||
-                                   MathUtil::abs( scaleDelta._z ) > MathUtil::kLooseEpsilon;
-        const uint16 fieldBits = static_cast<uint16>( SocketFieldBit::kTranslation | SocketFieldBit::kRotation | ( bScaleChanged ? SocketFieldBit::kScale : 0u ) );
-        SocketDef    socket    = *pSocket;
-        socket._translation    = translation;
-        socket._rotation       = rotation;
+                                     MathUtil::abs( scaleDelta._z ) > MathUtil::kLooseEpsilon;
+        const uint16 fieldBits     = static_cast<uint16>( SocketFieldBit::kTranslation | SocketFieldBit::kRotation | ( bScaleChanged ? SocketFieldBit::kScale : 0u ) );
+        SocketDef    socket        = *pSocket;
+        socket._translation        = translation;
+        socket._rotation           = rotation;
         if ( bScaleChanged )
             socket._scale = scale;
         commitField( "Move Socket", socket, fieldBits );
@@ -291,7 +288,7 @@ namespace sw::editor
         const SocketDef& source = *copied;
 
         string mirrorText;
-        if ( _mirrorRules.findMirrorName( name.view(), mirrorText ) == false )
+        if ( _mirrorRules.tryGetMirrorName( name.view(), mirrorText ) == false )
             return unexpected( Error{ ErrorKind::InvalidArgument, "Socket has no left or right token in its name", name.view() } );
 
         SocketDef mirrored = source;
@@ -299,8 +296,8 @@ namespace sw::editor
         mirrored._parent   = SocketEditModelInternal::mirrorNameOrSame( _mirrorRules, source._parent );
         if ( isParentAllowed( mirrored._parent ) == false )
             return unexpected( Error{ ErrorKind::NotFound, "Mirrored parent is not a bone of this skeleton", mirrored._parent.view() } );
-        mirrored._translation = mirrorTranslation( source._translation, _mirrorAxis );
-        mirrored._rotation    = mirrorRotation( source._rotation, _mirrorAxis );
+        mirrored._translation = MirrorPoseUtil::mirrorTranslation( source._translation, _mirrorAxis );
+        mirrored._rotation    = MirrorPoseUtil::mirrorRotation( source._rotation, _mirrorAxis );
         for ( hashed_string& fallback : mirrored._listFallback )
         {
             fallback = SocketEditModelInternal::mirrorNameOrSame( _mirrorRules, fallback );
@@ -312,7 +309,7 @@ namespace sw::editor
 
     void SocketEditModel::commitSocket( string_view label, const SocketDef& socket )
     {
-        (void)_state.getEditRecorder().edit( label, [this, &socket]()
+        (void)_state.getEditRecorder().edit( label, [this, &socket]
         {
             _sockets.addSocket( socket );
             ++_revision;
@@ -322,7 +319,7 @@ namespace sw::editor
 
     void SocketEditModel::commitSockets( string_view label, const vector<SocketDef>& listSocket )
     {
-        (void)_state.getEditRecorder().edit( label, [this, &listSocket]()
+        (void)_state.getEditRecorder().edit( label, [this, &listSocket]
         {
             replaceSockets( listSocket );
             ++_revision;

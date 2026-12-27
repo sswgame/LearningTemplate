@@ -7,7 +7,7 @@
 #include "Engine/Rendering/Graphics/RHI/Transfer/RHIStagingAllocator.h"
 
 #include "Framework/TestCaseRegistration.h"
-#include "Unit/Foundation/Reflection/ReflectedMethod.h"
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 
 #include <utility>
 
@@ -20,7 +20,7 @@ namespace
     struct RHIStagingAllocatorTestAccess
     {
         /** @brief 아직 돌려받지 않은 구간 수입니다(시리얼을 붙였지만 워터마크가 아직 지나지 않은 구간과 단독 구간 포함). */
-        static uint32 getLiveCount( RHIStagingAllocator& allocator ) { return test::reflectedField<uint32>( allocator, "_liveCount" ); }
+        static uint32 getLiveCount( RHIStagingAllocator& allocator ) { return test::ReflectedFieldRead::read<uint32>( allocator, "_liveCount" ); }
     };
 } // namespace
 

@@ -15,9 +15,9 @@ namespace sw
 {
     namespace
     {
-        /// 칸 역할마다 파이프라인 첨부가 맡을 수 있는지입니다. 줄마다 열거자를 적어(makeKeyedEnumTable) 새 칸을 더하면 여기서 정하게 한다.
-        /// false 인 칸은 프레임이 스스로 건다(쿠키 아틀라스 · 노출 · 그레이딩 LUT · 먼지 마스크 · 표면 변형 · 비 가림).
-        constexpr auto s_arrAttachmentRole = makeKeyedEnumTable<EngineTextureRole, bool>( {
+        /// 칸 역할마다 파이프라인 첨부가 맡을 수 있는지입니다. 줄마다 열거자를 적어(EnumArray::makeKeyed) 새 칸을 더하면 여기서 정하게 한다.
+        /// false 인 칸은 프레임이 스스로 건다(쿠키 아틀라스 · 노출 · 그레이딩 LUT · 먼지 마스크 · 표면 변형 · 비 가림 · 물 잔물결 · 가상 그림자 풀).
+        constexpr auto s_arrAttachmentRole = EnumArray<EngineTextureRole, bool>::makeKeyed( {
             {           EngineTextureRole::ShadowMap,  true},
             {         EngineTextureRole::SourceColor,  true},
             {       EngineTextureRole::GBufferAlbedo,  true},
@@ -50,6 +50,9 @@ namespace sw
             {EngineTextureRole::SkyAerialPerspective,  true},
             {         EngineTextureRole::CloudShadow,  true},
             {           EngineTextureRole::FogVolume,  true},
+            {         EngineTextureRole::WaterRipple, false},
+            {        EngineTextureRole::ShadowMoment,  true},
+            {   EngineTextureRole::VirtualShadowPool, false},
         } );
     } // namespace
 
@@ -60,7 +63,7 @@ namespace sw
 
     bool tryParseAttachmentRole( string_view roleName, EngineTextureRole& outRole )
     {
-        return tryFindEnumIf( [roleName]( EngineTextureRole role )
+        return EnumTableUtil::tryGetEnumIf( [roleName]( EngineTextureRole role )
         { return s_arrAttachmentRole[role] && roleName == getEnumName( role ); }, outRole );
     }
 
@@ -79,7 +82,7 @@ namespace sw
             return true;
         }
         shaderslot::BindlessIndexField field{};
-        const bool                     bTextureField = shaderslot::tryParseBindlessIndexField( variableName, field ) && field._source == shaderslot::BindlessIndexField::Source::EngineTexture;
+        const bool                     bTextureField = shaderslot::BindlessIndexField::tryParse( variableName, field ) && field._source == shaderslot::BindlessIndexField::Source::EngineTexture;
         if ( bTextureField == false )
             return false;
         const EngineTextureRole role = static_cast<EngineTextureRole>( field._ordinal );
@@ -101,7 +104,7 @@ namespace sw
         return std::find( _arrRequired, pRequiredEnd, role ) != pRequiredEnd;
     }
 
-    const RenderPassInputSignature* RenderPassInputSignature::find( RenderPassKind type )
+    const RenderPassInputSignature* RenderPassInputSignature::find( hashed_string type )
     {
         const RenderPassKindInfo& info = RenderPassKindInfo::find( type );
         return info.hasInputContract() ? &info.getInputContract() : nullptr;

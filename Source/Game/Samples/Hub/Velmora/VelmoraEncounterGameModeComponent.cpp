@@ -21,6 +21,9 @@ namespace sw
     {
         struct VelmoraEncounterGameModeComponentInternal
         {
+            /** @brief 맨손 피해입니다. 룸의 방어 공식은 0 이면 피해를 주지 않으므로(`DamageMath::applyArmor`) 최소 피해가 나게 1 을 싣는다. */
+            static constexpr float32 kBareHandDamage = 1.0f;
+
             /** @brief 지역 표의 배치 줄을 액션 룸의 배치 줄로 옮깁니다(두 키트는 서로의 형식을 모른다). */
             static vector<ActionCombatRoomSpawnDef> makeRoomSpawns( const vector<AdventureSpawnDef>& listSpawn )
             {
@@ -44,6 +47,25 @@ namespace sw
                 layout._listHallSpawn = makeRoomSpawns( region._listHallSpawn );
                 layout._listBossSpawn = makeRoomSpawns( region._listBossSpawn );
                 return layout;
+            }
+
+            /** @brief 이번에 휘두를 무기 칸입니다. 산(서버) 무기가 먼저이고, 부서진 서버 무기는 다른 것이 없을 때만 씁니다. */
+            static optional<int32> findWeaponSlot( const Inventory& bag, const hashed_string& itemID )
+            {
+                optional<int32> local;
+                optional<int32> broken;
+                for ( int32 slot = 0; slot < bag.getSlotCount(); ++slot )
+                {
+                    const InventorySlot& held = bag.getSlot( slot );
+                    if ( held.isEmpty() || held._itemID != itemID )
+                        continue;
+                    if ( held.isServerItem() && held._durability > 0.0f )
+                        return slot;
+                    optional<int32>& candidate = held.isServerItem() ? broken : local;
+                    if ( candidate.has_value() == false )
+                        candidate = slot;
+                }
+                return local.has_value() ? local : broken;
             }
         };
     } // namespace
@@ -153,8 +175,8 @@ namespace sw
 
     void VelmoraEncounterGameModeComponent::applyWeaponStrike( GameSeconds frameTime, ActionCombatRoomFrameInput& input )
     {
-        if ( input._bAttackPressed == SW_FALSE || _room.isAttackReadyAfter( frameTime ) == false )
-            return;
+        if ( _room.willAttackHit( frameTime, input ) == false )
+            return; // 허공을 가른 휘두름은 무기가 닳지 않는다
         InventoryComponent* const pBag = findOnPlayerState<InventoryComponent>();
         if ( pBag == nullptr )
         {
@@ -164,14 +186,14 @@ namespace sw
         const AdventureGameModeComponent* const pDirector = getOwner().getComponent<AdventureGameModeComponent>();
         if ( pDirector != nullptr && pDirector->getStowedValue() != 0 )
         {
-            input._attackDamage = 0.0f; // 장비를 넣었다 — 맨손
+            input._attackDamage = VelmoraEncounterGameModeComponentInternal::kBareHandDamage; // 장비를 넣었다 — 맨손
             return;
         }
         Inventory&            bag  = pBag->requireInventory();
-        const optional<int32> slot = bag.findFirstSlot( _weaponItem.key() );
+        const optional<int32> slot = VelmoraEncounterGameModeComponentInternal::findWeaponSlot( bag, _weaponItem.key() );
         if ( slot.has_value() == false )
         {
-            input._attackDamage = 0.0f; // 부서져 가방에 없다 — 맨손
+            input._attackDamage = VelmoraEncounterGameModeComponentInternal::kBareHandDamage; // 부서져 가방에 없다 — 맨손
             return;
         }
         AdventureWeaponWear weaponWear;
@@ -218,6 +240,30 @@ namespace sw
         return true;
     }
 
+    optional<float32> VelmoraEncounterGameModeComponent::findWeaponDurability() const
+    {
+        const GameObject* const         pPlayer = findPlayerState();
+        const InventoryComponent* const pBag    = pPlayer != nullptr ? pPlayer->getComponent<InventoryComponent>() : nullptr;
+        if ( pBag == nullptr || pBag->isOpen() == false )
+            return nullopt;
+        const Inventory&      bag  = pBag->requireInventory();
+        const optional<int32> slot = bag.findFirstSlot( _weaponItem.key() );
+        return slot.has_value() ? bag.getSlot( *slot )._durability : 0.0f;
+    }
+
+    bool VelmoraEncounterGameModeComponent::wearWeapon( float32 amount )
+    {
+        InventoryComponent* const pBag = findOnPlayerState<InventoryComponent>();
+        if ( pBag == nullptr || pBag->isOpen() == false )
+            return false;
+        Inventory&            bag  = pBag->requireInventory();
+        const optional<int32> slot = bag.findFirstSlot( _weaponItem.key() );
+        if ( slot.has_value() == false )
+            return false;
+        (void)bag.reduceSlotDurability( *slot, amount ); // 부서졌는지는 감시 값이 0 으로 답한다
+        return true;
+    }
+
     void VelmoraEncounterGameModeComponent::stopEncounter()
     {
         _room.clear();
@@ -241,9 +287,9 @@ namespace sw
             if ( pMonster == nullptr )
                 continue;
             SW_LOG_INFO_ID( "Velmora.MonsterDefeated", "[Velmora] '%#' fell (bounty %# gold)", pMonster->_name, pMonster->getDrop( hashed_string( AdventureCampaign::kRewardGold ) ) );
-            for ( const auto& [rewardID, amount] : pMonster->_mapDrop )
+            for ( const MonsterDropDef& drop : pMonster->_listDrop )
             {
-                director.grantReward( rewardID, amount, monsterID );
+                director.grantReward( drop._rewardID, drop._amount, monsterID );
             }
         }
     }
@@ -356,7 +402,7 @@ namespace sw
         {
             const AdventureGameModeComponent* const pDirector = getOwner().getComponent<AdventureGameModeComponent>();
             const AdventureRegionCatalog* const     pRegions  = pDirector != nullptr ? pDirector->findRegions() : nullptr;
-            if ( io.check( pRegions != nullptr ) == false )
+            if ( io.validate( pRegions != nullptr ) == false )
                 return; // 판이 열리지 않은 디렉터에는 읽지 않는다
             pRegion = pRegions->find( _region );
             if ( pRegion == nullptr )
@@ -364,7 +410,7 @@ namespace sw
                 // 확장 팩을 끈 판: 그 지역의 적 종을 모를 수 있어 룸 구간을 길이로 건너뛰고 싸움을 닫는다. 디렉터도 빠진 지역의 전투를 닫는다.
                 SW_LOG_WARNING_ID( "Velmora.EncounterRegionGone", "Velmora: the loaded fight is in region '%#', which is not in the region catalog (expansion off?) - the fight closes",
                                    _region.c_str() );
-                io.check( StateIO::readSection( io.getArchive() ).has_value() );
+                io.validate( StateIO::readSection( io.getArchive() ).has_value() );
                 io.end();
                 if ( io.isOk() )
                     stopEncounter();

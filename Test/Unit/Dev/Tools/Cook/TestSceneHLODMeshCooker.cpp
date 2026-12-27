@@ -33,8 +33,8 @@ namespace
         static string makeMesh( const utf8* pID, const utf8* pMesh, const utf8* pPosition )
         {
             StringBuilder<constant::buffer::kMax1024> builder;
-            builder.appendFormat( "<entity id=\"%#\" name=\"M%#\"><GameObject _schemaVersion=\"0\" _name=\"M%#\" _bActive=\"true\"><_listComponent><MeshComponent _localPosition=\"%#\" _localRotation=\"0,0,0\" "
-                                  "_localScale=\"1,1,1\" _attachOwner=\"None\" _attachComponent=\"None\" _meshID=\"%#\" _bStatic=\"true\" _bVisible=\"true\" /></_listComponent></GameObject></entity>",
+            builder.appendFormat( "<node id=\"%#\" name=\"M%#\"><GameObject _schemaVersion=\"0\" _name=\"M%#\" _bActive=\"true\"><_listComponent><MeshComponent _localPosition=\"%#\" _localRotation=\"0,0,0\" "
+                                  "_localScale=\"1,1,1\" _attachOwner=\"None\" _attachComponent=\"None\" _meshID=\"%#\" _bStatic=\"true\" _bVisible=\"true\" /></_listComponent></GameObject></node>",
                                   pID, pID, pID, pPosition, pMesh );
             return string( builder.view() );
         }
@@ -58,8 +58,8 @@ namespace
             settings._cellSize                     = 10;
             settings._loadingRadius                = 10;
             settings._extraAttributes              = "_hlodMergeMaxInstanceCount=\"2\"";
-            const string scene                     = test::makeSceneObjectsXML( "HLODMesh", { makeMesh( "1", "Cube", "2,0,2" ), makeMesh( "2", "Sphere", "5,0,5" ), makeMesh( "3", "Cube", "22,0,2" ), makeMesh( "4", "Cube", "26,0,6" ) }, settings );
-            return FileUtil::writeFile( domain.makeDiskPath( "hlodmesh.scene.xml" ), scene ).has_value() && outDoc.loadFromDiskFile( domain.makeDiskPath( "hlodmesh.scene.xml" ) ) &&
+            const string scene                     = test::SceneXMLTestUtil::makeGameObjectsXML( "HLODMesh", { makeMesh( "1", "Cube", "2,0,2" ), makeMesh( "2", "Sphere", "5,0,5" ), makeMesh( "3", "Cube", "22,0,2" ), makeMesh( "4", "Cube", "26,0,6" ) }, settings );
+            return FileUtil::writeFile( domain.makeDiskPath( "hlodmesh.scene.xml" ), scene ).has_value() && outDoc.loadFromFile( domain.makeDiskPath( "hlodmesh.scene.xml" ) ) &&
                    SceneCellSplitter::split( SceneEngineSubsystems::makeFromBoundEngine(), outDoc, "hlodmesh.scene.xml" );
         }
     };

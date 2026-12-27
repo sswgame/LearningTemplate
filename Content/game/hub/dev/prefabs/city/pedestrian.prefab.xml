@@ -1,0 +1,10 @@
+<Prefab formatVersion="0" name="CityPedestrian">
+	<!-- 인구가 세우는 보행자 하나. 목적지는 PopulationComponent 가 준다. -->
+	<GameObject _schemaVersion="0" _name="CityPedestrian" _bActive="true">
+		<_listComponent>
+			<SceneComponent _localID="12574257654564749349" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
+			<MeshComponent _localID="163493842152903304" _localPosition="0,0.9,0" _localRotation="0,0,0" _localScale="0.6,0.9,0.6" _attachOwner="None" _attachComponent="#ae80bcb72e918025" _meshID="Capsule" _materialPath="guid:0e23c2ee4018be638b51655cf03239d2" _boundsRadius="0.866" />
+			<NavMeshAgentComponent _localID="1184447121065519204" _agentType="Humanoid" _maxSpeed="1.6" _maxAcceleration="6" _stoppingDistance="0.3" _radius="0" _separationWeight="2" _avoidanceQuality="Medium" _turnRate="8" _driveMode="Transform" _bUpdateRotation="true" />
+		</_listComponent>
+	</GameObject>
+</Prefab>

@@ -8,8 +8,6 @@
 #include "Editor/Common/Backend/EditorUICaptureSubsystem.h"
 
 #include <imgui.h>
-#include <algorithm>
-#include <cstring>
 #include <imgui_internal.h>
 
 namespace sw::editor
@@ -24,7 +22,7 @@ namespace sw::editor
             {
                 outDestination.resize( source.Size );
                 if ( source.Size > 0 )
-                    std::memcpy( outDestination.Data, source.Data, static_cast<size_t>( source.Size ) * sizeof( T ) );
+                    Memory::copy( outDestination.Data, source.Data, static_cast<size_t>( source.Size ) * sizeof( T ) );
             }
 
             /**
@@ -165,10 +163,7 @@ namespace sw::editor
             }
         };
     } // namespace
-} // namespace sw::editor
 
-namespace sw::editor
-{
     struct EditorDrawDataSnapshot::Impl
     {
         ImDrawData                                                              _mainDrawData;
@@ -242,7 +237,7 @@ namespace sw::editor
             {
                 const ImGuiViewport* const pViewport = platformIO.Viewports[index];
                 const bool                 bDrawable = ( pViewport->Flags & ImGuiViewportFlags_IsMinimized ) == 0 && pViewport->RendererUserData != nullptr && pViewport->DrawData != nullptr &&
-                                       pViewport->DrawData->Valid;
+                                                       pViewport->DrawData->Valid;
                 if ( bDrawable == false )
                     continue;
                 if ( _pImpl->_platformWindowCount == _pImpl->_listPlatformWindow.size() )

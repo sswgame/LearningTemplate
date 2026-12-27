@@ -64,10 +64,7 @@ namespace sw::editor
         command._kind = kind;
         return command;
     }
-} // namespace sw::editor
 
-namespace sw::editor
-{
     EditorUICommandQueueSubsystem::EditorUICommandQueueSubsystem()
         : _queue{}
         , _collectingFrame{ 1 }
@@ -108,7 +105,7 @@ namespace sw::editor
     {
         outList.clear();
         const uint32 frame = _collectingFrame.fetch_add( 1, std::memory_order_acq_rel );
-        _queue.popAll( _listTaken );
+        _queue.takeAll( _listTaken );
         size_t keptCount = 0;
         for ( const QueuedCommand& queued : _listTaken )
         {
@@ -119,13 +116,10 @@ namespace sw::editor
         }
         _listTaken.resize( keptCount );
     }
-} // namespace sw::editor
 
-namespace sw::editor
-{
     namespace
     {
-        struct EditorUICommandApplyInternal
+        struct EditorUICommandQueueSubsystemInternal
         {
             /** @brief 재생을 시작합니다. 카메라에서 시작은 멈춤에서 시작할 때만 정한다(Simulate 는 옮길 플레이어가 없지만 시작 위치는 세션 값이라 같이 지운다). */
             static void start( const EditorPlaySessionWriteKey& key, const EditorUICommand& command )
@@ -133,7 +127,7 @@ namespace sw::editor
                 PlaySessionData* pData = EditorPlaySessionSubsystem::findData( key );
                 if ( pData != nullptr && EditorPlaySessionSubsystem::isStopped() )
                 {
-                    const CameraComponent* pEditorCamera = EditorCamera::find( editor::getActiveScene() );
+                    const CameraComponent* pEditorCamera = EditorCamera::find( editor::EditorSceneUtil::getActiveScene() );
                     if ( command._bStartAtCamera != SW_FALSE && pEditorCamera != nullptr )
                         EditorPlaySessionSubsystem::setStartPosition( *pData, pEditorCamera->getWorldPosition() );
                     else
@@ -177,7 +171,7 @@ namespace sw::editor
                 if ( bNoActivePlaySession )
                     return;
                 vector<GameObject*> listSelected;
-                editor::getMainSceneSelection().getSelectedObjects( listSelected );
+                editor::EditorFocusUtil::getMainSceneSelection().getSelectedObjects( listSelected );
                 uint32 keptCount{ 0 };
                 for ( const GameObject* pObject : listSelected )
                 {
@@ -219,7 +213,7 @@ namespace sw::editor
 
     void EditorUICommand::apply() const
     {
-        using Internal                          = EditorUICommandApplyInternal;
+        using Internal                          = EditorUICommandQueueSubsystemInternal;
         const EditorUICommand&          command = *this;
         const EditorPlaySessionWriteKey key{}; // 게임 스레드 입구 — 아래 적용만 세션을 바꾼다
         switch ( _kind )

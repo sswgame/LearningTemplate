@@ -40,17 +40,14 @@ namespace sw
             _pPool->free( this );
     }
 
-    void StageNode::release()
+    void TaskGroup::release()
     {
         if ( _refCount.fetch_sub( 1, std::memory_order_acq_rel ) != 1 )
             return;
         if ( _pPool != nullptr )
             _pPool->freeStage( this );
     }
-} // namespace sw
 
-namespace sw
-{
     TaskNodePool::TaskNodePool( TaskSubsystem* pOwner )
         : _pOwner{ pOwner }
         , _freeQueue{}
@@ -157,7 +154,7 @@ namespace sw
         releaseLiveReference(); // 자유 목록에 넣은 뒤에 내린다. 이것이 마지막이면 풀이 지워져 그 뒤로는 풀을 만질 수 없다
     }
 
-    string TaskNodePool::describeFirstUnfinished( [[maybe_unused]] const StageNode* pStage )
+    string TaskNodePool::describeFirstUnfinished( [[maybe_unused]] const TaskGroup* pStage )
     {
 #if !defined( SW_SHIPPING )
         // 이름은 참조를 잡은 뒤에 읽는다. 참조가 있는 노드는 풀로 돌아가 이름을 지우거나 다시 쓰이지 않는다. 제출됐다(`_bScheduled`, 이름은 제출 전에 정해진다)는 것도
@@ -177,7 +174,7 @@ namespace sw
                         continue;
                     if ( node.tryRetain() == false )
                         continue;
-                    // 스테이지를 주면 그 스테이지에 든 태스크만 본다(주인의 기한 대기 진단 — `TaskSubsystem::waitStage`).
+                    // 스테이지를 주면 그 스테이지에 든 태스크만 본다(주인의 기한 대기 진단 — `TaskSubsystem::waitTaskGroup`).
                     const bool bInStage         = pStage == nullptr || node._parentStage == pStage;
                     const bool bStillUnfinished = bInStage && node._bScheduled.load( std::memory_order_acquire ) && node._pendingChildren.load( std::memory_order_acquire ) > 0;
                     if ( bStillUnfinished && node._name.c_str()[0] != '\0' )
@@ -207,9 +204,9 @@ namespace sw
 #endif
     }
 
-    StageNode* TaskNodePool::allocateStage()
+    TaskGroup* TaskNodePool::allocateStage()
     {
-        StageNode* pStage{ nullptr };
+        TaskGroup* pStage{ nullptr };
         {
             ScopedLock<mutex> lock{ _stageMutex };
             if ( _listStageFree.empty() == false )
@@ -220,7 +217,7 @@ namespace sw
         }
         if ( pStage == nullptr )
         {
-            unique_ptr<StageNode> uniqueStage = make_unique<StageNode>();
+            unique_ptr<TaskGroup> uniqueStage = make_unique<TaskGroup>();
             pStage                            = uniqueStage.get();
             ScopedLock<mutex> lock{ _stageMutex };
             _listStageAll.push_back( std::move( uniqueStage ) );
@@ -232,7 +229,7 @@ namespace sw
         return pStage;
     }
 
-    void TaskNodePool::freeStage( StageNode* pStage )
+    void TaskNodePool::freeStage( TaskGroup* pStage )
     {
         {
             ScopedLock<mutex> lock{ _stageMutex };
@@ -245,16 +242,16 @@ namespace sw
     {
         // 남은 태스크가 있는 스테이지만 그 참조(스테이지가 스스로 잡은 참조 하나)을 놓는다. 핸들이 쥔 참조는 그대로 둔다 —
         // 0 으로 덮으면 그 핸들이 나중에 놓을 때 이미 재사용된 스테이지의 수를 내린다.
-        vector<StageNode*> listPending;
+        vector<TaskGroup*> listPending;
         {
             ScopedLock<mutex> lock{ _stageMutex };
-            for ( const unique_ptr<StageNode>& uniqueStage : _listStageAll )
+            for ( const unique_ptr<TaskGroup>& uniqueStage : _listStageAll )
             {
                 if ( uniqueStage != nullptr && uniqueStage->_join.getPending() > 0 )
                     listPending.push_back( uniqueStage.get() );
             }
         }
-        for ( StageNode* pStage : listPending )
+        for ( TaskGroup* pStage : listPending )
         {
             pStage->_join.reset();
             pStage->release();
@@ -272,7 +269,7 @@ namespace sw
     void TaskNodePool::releaseLiveReference()
     {
         if ( _liveCount.fetch_sub( 1, std::memory_order_acq_rel ) == ( kDetachedBit | 1u ) )
-            sw_delete( this );
+            Memory::destroy( this );
     }
 
     ParallelGroup* TaskNodePool::allocateGroup()
@@ -290,6 +287,6 @@ namespace sw
         if ( _groupPool.isOwnerOf( pGroup ) )
             _groupPool.free( pGroup );
         else
-            sw_delete( pGroup );
+            Memory::destroy( pGroup );
     }
 } // namespace sw

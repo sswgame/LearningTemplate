@@ -1,0 +1,212 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  밤 떼 몰이의 판 규칙: 쓰러짐과 인연, 다시 뽑기 · 제외, 진화와 합동 축복, 갈림길 종류(성소 · 혼돈 · 정예 · 보스), 승리, 열기 보상.
+  뽑기의 난수는 적이 태어날 때마다 넘어가므로, 고를 것이 정해진 수만 남게 나머지를 먼저 최대 랭크로 올리고 개수로 본다.
+  실행: App -scenario=dev/game/automation/survivors/night_swarm_rules.scenario.xml -unattended
+-->
+<Scenario name="game.survivors.night_swarm_rules" fixedDelta="0.0166667" timeoutFrames="9000" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+	<Launch variable="gv_firstMinigame" value="nightswarm"/>
+	<Launch variable="gv_hubAutoPlay" value="0"/>
+	<WaitUntil watch="Survivors.Phase" is="Prepare" timeoutFrames="120"/>
+
+	<!-- 쓰러짐: 첫 대사가 나오고, 지니고 끝낸 장신구의 인연이 오른다 -->
+	<DevCommand line="survivors.reset_progress Director"/>
+	<DevCommand line="survivors.hurt Director 1" expect="Failed"/> <!-- 준비에는 맞을 판이 없다 -->
+	<ActionAxis name="Move" x="1" holdTime="0.1"/>
+	<WaitUntil watch="Survivors.SelectedSlot" equals="1" timeoutFrames="30"/>
+	<Action name="Swarm.Confirm"/>
+	<WaitUntil watch="Survivors.Keepsake" equals="1" timeoutFrames="30"/>
+	<ActionAxis name="Move" x="-1" holdTime="0.1"/>
+	<WaitUntil watch="Survivors.SelectedSlot" equals="0" timeoutFrames="30"/>
+	<Action name="Swarm.Confirm"/>
+	<WaitUntil watch="Survivors.Phase" is="Playing" timeoutFrames="30"/>
+	<Expect watch="Survivors.PlayerHealth" near="110" tolerance="0.1"/> <!-- 100 + 등지기의 방울 10 -->
+	<DevCommand line="survivors.hurt Director 100000"/>
+	<WaitUntil watch="Survivors.Phase" is="Fallen" timeoutFrames="10"/>
+	<Expect watch="Survivors.Deaths" equals="1"/>
+	<Expect watch="Survivors.Keepsake" equals="2"/>
+	<ExpectLog id="Survivors.Fallen" contains="불씨는 내가 지켰네" atLeast="1"/>
+	<Expect watch="Match.Result" is="Ongoing"/> <!-- 쓰러져도 미니게임은 이어진다 -->
+	<AdvanceSimulation frames="1"/>
+	<Action name="Swarm.Confirm"/>
+	<WaitUntil watch="Survivors.Phase" is="Prepare" timeoutFrames="30"/>
+
+	<!-- 다시 뽑기 · 제외: 향로와 자철석만 두 랭크씩 남긴다 -->
+	<DevCommand line="survivors.reset_progress Director"/>
+	<AdvanceSimulation frames="2"/>
+	<Action name="Swarm.Confirm"/>
+	<WaitUntil watch="Survivors.Phase" is="Playing" timeoutFrames="30"/>
+	<Expect watch="Survivors.Rerolls" equals="2"/>
+	<Expect watch="Survivors.Banishes" equals="1"/>
+	<DevCommand line="survivors.take Director knife 4"/> <!-- 시작 무기라 랭크 1 이 있다 -->
+	<DevCommand line="survivors.take Director whetstone 3"/>
+	<DevCommand line="survivors.take Director star_knives 1"/>
+	<DevCommand line="survivors.take Director tide_blessing 3"/>
+	<DevCommand line="survivors.take Director ember_blessing 3"/>
+	<DevCommand line="survivors.take Director steam_pact 1"/>
+	<DevCommand line="survivors.take Director starless_gift 1"/>
+	<DevCommand line="survivors.take Director censer 3"/>
+	<DevCommand line="survivors.take Director lodestone 1"/>
+	<DevCommand line="survivors.take Director knife 1" expect="Failed"/> <!-- 진화가 대신한 무기는 다시 얻지 못한다 -->
+	<DevCommand line="survivors.spawn Director 8 2"/>
+	<WaitUntil watch="Survivors.Phase" is="LevelUp" timeoutFrames="300"/>
+	<Expect watch="Survivors.Choices" equals="2"/>
+	<AdvanceSimulation frames="1"/>
+	<Action name="Swarm.Reroll"/>
+	<WaitUntil watch="Survivors.Rerolls" equals="1" timeoutFrames="30"/>
+	<Expect watch="Survivors.Choices" equals="2"/>
+	<AdvanceSimulation frames="1"/>
+	<Action name="Swarm.Banish"/>
+	<WaitUntil watch="Survivors.Banishes" equals="0" timeoutFrames="30"/>
+	<Expect watch="Survivors.Choices" equals="1"/>
+	<AdvanceSimulation frames="1"/>
+	<Action name="Swarm.Banish"/> <!-- 남은 횟수가 없으면 아무것도 빼지 않는다 -->
+	<AdvanceSimulation frames="3"/>
+	<Expect watch="Survivors.Choices" equals="1"/>
+	<AdvanceSimulation frames="1"/>
+	<Action name="Swarm.Confirm"/>
+	<WaitUntil watch="Survivors.Phase" is="Playing" timeoutFrames="30"/>
+	<!-- 남은 하나에 아직 한 랭크가 있다. 제외한 것이 돌아왔으면 2 다 -->
+	<DevCommand line="survivors.spawn Director 20 2"/>
+	<WaitUntil watch="Survivors.Phase" is="LevelUp" timeoutFrames="300"/>
+	<Expect watch="Survivors.Choices" equals="1"/>
+
+	<!-- 진화 · 합동 축복: 재료를 갖추면 그 둘만 남는다 -->
+	<DevCommand line="survivors.reset_progress Director"/>
+	<AdvanceSimulation frames="2"/>
+	<Action name="Swarm.Confirm"/>
+	<WaitUntil watch="Survivors.Phase" is="Playing" timeoutFrames="30"/>
+	<DevCommand line="survivors.take Director star_knives 1" expect="Failed"/> <!-- 재료가 없으면 진화하지 않는다 -->
+	<DevCommand line="survivors.take Director steam_pact 1" expect="Failed"/>
+	<DevCommand line="survivors.take Director knife 4"/>
+	<DevCommand line="survivors.take Director whetstone 3"/>
+	<DevCommand line="survivors.take Director censer 5"/>
+	<DevCommand line="survivors.take Director lodestone 3"/>
+	<DevCommand line="survivors.take Director tide_blessing 3"/>
+	<DevCommand line="survivors.take Director ember_blessing 3"/>
+	<DevCommand line="survivors.take Director starless_gift 1"/>
+	<Expect watch="Survivors.Rank" key="knife" equals="5"/>
+	<DevCommand line="survivors.spawn Director 8 2"/>
+	<WaitUntil watch="Survivors.Phase" is="LevelUp" timeoutFrames="300"/>
+	<Expect watch="Survivors.Choices" equals="2"/>
+	<AdvanceSimulation frames="1"/>
+	<Action name="Swarm.Confirm"/>
+	<WaitUntil watch="Survivors.Phase" is="Playing" timeoutFrames="30"/>
+	<DevCommand line="survivors.spawn Director 20 2"/>
+	<WaitUntil watch="Survivors.Phase" is="LevelUp" timeoutFrames="300"/>
+	<Expect watch="Survivors.Choices" equals="1"/>
+	<AdvanceSimulation frames="1"/>
+	<Action name="Swarm.Confirm"/>
+	<WaitUntil watch="Survivors.Phase" is="Playing" timeoutFrames="30"/>
+	<Expect watch="Survivors.Rank" key="star_knives" equals="1"/>
+	<Expect watch="Survivors.Rank" key="knife" equals="0"/>
+	<Expect watch="Survivors.Rank" key="steam_pact" equals="1"/>
+
+	<!-- 갈림길: 씨앗 10 의 지도는 무리 → 성소 → (혼돈 | 정예) → 보스다 -->
+	<DevCommand line="survivors.reset_progress Director"/>
+	<DevCommand line="survivors.seed Director 10"/>
+	<AdvanceSimulation frames="2"/>
+	<Action name="Swarm.Confirm"/>
+	<WaitUntil watch="Survivors.Phase" is="Playing" timeoutFrames="30"/>
+	<Expect watch="Survivors.Floor" equals="0"/>
+	<Expect watch="Survivors.NodeKind" is="Horde"/>
+	<!-- 처치 5 마다 금화 1. 향로가 한 번에 여덟을 친다 -->
+	<DevCommand line="survivors.take Director censer 5"/>
+	<DevCommand line="survivors.spawn Director 8 2"/>
+	<WaitUntil watch="Survivors.Phase" is="LevelUp" timeoutFrames="600"/>
+	<Expect watch="Survivors.Kills" atLeast="6"/>
+	<AdvanceSimulation frames="1"/>
+	<Action name="Swarm.Confirm"/>
+	<WaitUntil watch="Survivors.Phase" is="Playing" timeoutFrames="30"/>
+	<DevCommand line="survivors.hurt Director 50"/>
+	<Expect watch="Survivors.PlayerHealth" atMost="70"/>
+	<DevCommand line="survivors.end_segment Director"/>
+	<WaitUntil watch="Survivors.Phase" is="Path" timeoutFrames="10"/>
+	<Expect watch="Survivors.Choices" equals="1"/>
+	<Expect watch="Survivors.Enemies" equals="0"/>
+	<AdvanceSimulation frames="1"/>
+	<Action name="Swarm.Confirm"/>
+	<WaitUntil watch="Survivors.Phase" is="Playing" timeoutFrames="30"/>
+	<Expect watch="Survivors.Floor" equals="1"/>
+	<Expect watch="Survivors.NodeKind" is="Shrine"/>
+	<Expect watch="Survivors.PlayerHealth" atLeast="100"/> <!-- 성소는 상처까지 아문다 -->
+	<DevCommand line="survivors.end_segment Director"/>
+	<WaitUntil watch="Survivors.Phase" is="Path" timeoutFrames="10"/>
+	<Expect watch="Survivors.Choices" equals="2"/>
+	<AdvanceSimulation frames="1"/>
+	<Action name="Swarm.Confirm"/>
+	<WaitUntil watch="Survivors.Phase" is="Playing" timeoutFrames="30"/>
+	<Expect watch="Survivors.Floor" equals="2"/>
+	<Expect watch="Survivors.NodeKind" is="Chaos"/>
+	<Expect watch="Survivors.Rank" key="starless_gift" equals="1"/> <!-- 저주가 붙은 축복을 바로 받는다 -->
+	<DevCommand line="survivors.end_segment Director"/>
+	<WaitUntil watch="Survivors.Phase" is="Path" timeoutFrames="10"/>
+	<Expect watch="Survivors.Choices" equals="1"/>
+	<AdvanceSimulation frames="1"/>
+	<Action name="Swarm.Confirm"/>
+	<WaitUntil watch="Survivors.Phase" is="Playing" timeoutFrames="30"/>
+	<Expect watch="Survivors.Floor" equals="3"/>
+	<Expect watch="Survivors.NodeKind" is="Boss"/>
+	<Expect watch="Survivors.Enemies" atLeast="3"/>
+	<!-- 승리: 열기 0 이면 처치로 번 금화뿐이다 -->
+	<DevCommand line="survivors.end_segment Director"/>
+	<WaitUntil watch="Survivors.Phase" is="Victory" timeoutFrames="10"/>
+	<Expect watch="Match.Result" is="Win"/>
+	<Expect watch="Survivors.Gold" atLeast="1"/>
+	<Expect watch="Survivors.Gold" atMost="20"/>
+	<WaitUntil watch="Minigame.Active" is="none" timeoutFrames="600"/>
+	<WaitUntil watch="Scene.Transitioning" equals="0" timeoutWall="60"/>
+
+	<!-- 열기: 질긴 가죽 하나로 적 체력이 1.3 배, 처음 넘긴 열기는 금화 50 -->
+	<DevCommand line="minigame.enter nightswarm"/>
+	<WaitUntil watch="Survivors.Phase" is="Prepare" timeoutWall="60"/>
+	<DevCommand line="survivors.reset_progress Director"/>
+	<DevCommand line="survivors.seed Director 10"/>
+	<ActionAxis name="Move" x="1" holdTime="0.1"/>
+	<WaitUntil watch="Survivors.SelectedSlot" equals="1" timeoutFrames="30"/>
+	<AdvanceSimulation frames="2"/>
+	<ActionAxis name="Move" x="1" holdTime="0.1"/>
+	<WaitUntil watch="Survivors.SelectedSlot" equals="2" timeoutFrames="30"/>
+	<AdvanceSimulation frames="2"/>
+	<ActionAxis name="Move" x="1" holdTime="0.1"/>
+	<WaitUntil watch="Survivors.SelectedSlot" equals="3" timeoutFrames="30"/>
+	<Action name="Swarm.Confirm"/>
+	<WaitUntil watch="Survivors.Heat" equals="1" timeoutFrames="30"/>
+	<AdvanceSimulation frames="2"/>
+	<ActionAxis name="Move" x="-1" holdTime="0.1"/>
+	<WaitUntil watch="Survivors.SelectedSlot" equals="2" timeoutFrames="30"/>
+	<AdvanceSimulation frames="2"/>
+	<ActionAxis name="Move" x="-1" holdTime="0.1"/>
+	<WaitUntil watch="Survivors.SelectedSlot" equals="1" timeoutFrames="30"/>
+	<AdvanceSimulation frames="2"/>
+	<ActionAxis name="Move" x="-1" holdTime="0.1"/>
+	<WaitUntil watch="Survivors.SelectedSlot" equals="0" timeoutFrames="30"/>
+	<Action name="Swarm.Confirm"/>
+	<WaitUntil watch="Survivors.Phase" is="Playing" timeoutFrames="30"/>
+	<DevCommand line="survivors.spawn Director 1 8"/>
+	<Expect watch="Survivors.EnemyHealth" near="13" tolerance="0.01"/>
+	<DevCommand line="survivors.end_segment Director"/>
+	<WaitUntil watch="Survivors.Phase" is="Path" timeoutFrames="10"/>
+	<AdvanceSimulation frames="1"/>
+	<Action name="Swarm.Confirm"/>
+	<WaitUntil watch="Survivors.Phase" is="Playing" timeoutFrames="30"/>
+	<DevCommand line="survivors.end_segment Director"/>
+	<WaitUntil watch="Survivors.Phase" is="Path" timeoutFrames="10"/>
+	<AdvanceSimulation frames="2"/>
+	<ActionAxis name="Move" x="1" holdTime="0.1"/>
+	<WaitUntil watch="Survivors.SelectedSlot" equals="1" timeoutFrames="30"/>
+	<Action name="Swarm.Confirm"/>
+	<WaitUntil watch="Survivors.Phase" is="Playing" timeoutFrames="30"/>
+	<Expect watch="Survivors.NodeKind" is="Elite"/>
+	<Expect watch="Survivors.Enemies" atLeast="3"/>
+	<Expect watch="Survivors.EnemyHealth" near="65" tolerance="0.05"/> <!-- 정예 5 배 -->
+	<DevCommand line="survivors.end_segment Director"/>
+	<WaitUntil watch="Survivors.Phase" is="Path" timeoutFrames="10"/>
+	<AdvanceSimulation frames="1"/>
+	<Action name="Swarm.Confirm"/>
+	<WaitUntil watch="Survivors.NodeKind" is="Boss" timeoutFrames="30"/>
+	<DevCommand line="survivors.end_segment Director"/>
+	<WaitUntil watch="Survivors.Phase" is="Victory" timeoutFrames="10"/>
+	<Expect watch="Survivors.Gold" atLeast="50"/>
+	<Pass/>
+</Scenario>

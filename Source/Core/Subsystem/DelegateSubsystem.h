@@ -24,13 +24,14 @@ namespace sw
         using StartDelegate = Delegate<bool()>;
         using StopDelegate  = Delegate<void()>;
 
+        static constexpr MemoryTag kSubsystemMemoryTag = MemoryTag::EngineMisc; ///< 짝 객체 자체의 용도다. 시작이 할당하는 용도는 생성자의 `memoryTag` 가 정한다
+
         /**
-         * @param pName 프로그램 내내 사는 글(의존 선언이 이 글로 찾는다) @param listDependency 프로세스 수명 배열(`static constexpr`)
+         * @param pName 프로그램 내내 사는 글(의존 선언이 이 글로 찾는다) @param memoryTag 시작이 할당하는 용도(`Subsystem::getSubsystemMemoryTag`, 예: 에디터 기동 단계는 `MemoryTag::Editor`)
+         * @param listDependency 프로세스 수명 배열(`static constexpr`)
          * @param listDependent 이것 뒤에 서야 하는 이름(역방향 의존, `Subsystem::getSubsystemDependents`). 프로세스 수명 배열
-         * @param memoryTag 시작 · 정지가 할당하는 용도(`Subsystem::getSubsystemMemoryTag`, 예: 에디터 기동 단계는 `MemoryTag::Editor`)
          */
-        DelegateSubsystem( const utf8* pName, span<const utf8* const> listDependency, StartDelegate onStart, StopDelegate onStop, span<const utf8* const> listDependent = {},
-                           MemoryTag memoryTag = Subsystem::kSubsystemMemoryTag );
+        DelegateSubsystem( const utf8* pName, MemoryTag memoryTag, span<const utf8* const> listDependency, StartDelegate onStart, StopDelegate onStop, span<const utf8* const> listDependent = {} );
 
         SubsystemInitResult     initializeSubsystem() override;
         void                    shutdownSubsystem() override;
@@ -55,7 +56,8 @@ namespace sw
     class SW_API DelegateGameInstanceSubsystem final : public Subsystem
     {
     public:
-        static constexpr SubsystemSimulationState kSimulationState = SubsystemSimulationState::presentation(); ///< 키에 싣지 않는다: 주인의 그리기 · 진단 값
+        static constexpr SubsystemSimulationState kSimulationState    = SubsystemSimulationState::presentation(); ///< 키에 싣지 않는다: 주인의 그리기 · 진단 값
+        static constexpr MemoryTag                kSubsystemMemoryTag = MemoryTag::EngineMisc;                    ///< 짝 객체 자체의 용도다(초기화가 할당하지 않는다)
 
         using ResetDelegate = Delegate<void( GameInstanceBoundary )>;
         using FindDelegate  = Delegate<const utf8*()>;
@@ -70,7 +72,7 @@ namespace sw
         span<const utf8* const> getSubsystemDependencies() const override { return _listDependency; }
         SubsystemHostMask       getSubsystemHost() const override { return _host; }
         void                    resetGameInstanceState( GameInstanceBoundary boundary ) override;
-        const utf8*             findGameInstanceState() const override;
+        const utf8*             findGameInstanceStateName() const override;
 
     private:
         const utf8*             _pName;

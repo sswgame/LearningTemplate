@@ -3,13 +3,14 @@
 #include "Engine/Rendering/Graphics/Material/Material.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Base/ScopedRollback.h"
 #include "Core/Container/unordered_set.h"
 #include "Core/Hash/Hash.h"
 
 #include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Base/EngineThreadAccess.h"
-#include "Engine/Data/Asset/AssetLoadScope.h"
 #include "Engine/Data/Asset/AssetManager.h"
+#include "Engine/Data/Asset/ScopedAssetLoad.h"
 #include "Engine/Data/Content/AssetIO.h"
 #include "Engine/Data/Content/AssetIndex.h"
 #include "Engine/Data/Serialization/Compose/AssetComposer.h"
@@ -17,6 +18,7 @@
 #include "Engine/Data/Serialization/Inherit/DataInheritance.h"
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
 #include "Engine/Data/Serialization/XML/XMLFields.h"
+#include "Engine/Rendering/Graphics/Material/IMaterialChangeListener.h"
 #include "Engine/Rendering/Graphics/Material/MaterialCache.h"
 #include "Engine/Rendering/Graphics/Material/MaterialInstance.h"
 #include "Engine/Rendering/Graphics/Material/MaterialPacking.h"
@@ -204,9 +206,9 @@ namespace sw
     Material::~Material()
     {
         // 색 공간 알림을 기다리던 중이면 지켜보기에서 먼저 뺀다. 다른 스레드의 묻기가 아래에서 놓는 텍스처를 읽지 않는다(`MaterialInstance` 소멸자와 같다).
-        MaterialCache* const pCache = MaterialCache::findBound();
+        MaterialCache* const pCache = AssetManager::findAssetCache<MaterialCache>( engine::findSubsystem<AssetManager>() );
         if ( pCache != nullptr )
-            pCache->getCompletionWatch().unwatch( this );
+            pCache->getCompletionWatch().untrack( this );
         if ( _pRHIDevice != nullptr )
             releaseRHI( _pRHIDevice );
     }
@@ -219,20 +221,17 @@ namespace sw
 
         // 결과가 정해지기 전에는 그릴 수 없다. 어느 실패 경로로 나가든 마지막 값은 아래 `finishInitState` 가 정한다.
         setInitState( AsyncLoadState::Pending );
-        struct InitStateFinish
-        {
-            Material& _material;
-            bool      _bSucceeded{ false };
-            ~InitStateFinish() { _material.setInitState( _bSucceeded ? AsyncLoadState::Ready : AsyncLoadState::Failed ); }
-        } finishInitState{ *this };
+        bool            bSucceeded = false;
+        const ScopeExit finishInitState{ [this, &bSucceeded]
+        { setInitState( bSucceeded ? AsyncLoadState::Ready : AsyncLoadState::Failed ); } };
 
         _pRHIDevice  = pRHI;
         _assetPath   = assetRelativePath;
         _assetIDHash = assetRelativePath.empty() ? 0u : Hash::compute( assetRelativePath, TextCase::IgnoreCase );
 
         // 못 읽은 머티리얼은 빈 값으로 올리지 않고 실패한다. 대신 그릴 것(마젠타 `missingmaterial`)은 부르는 쪽 한 곳이 정한다(`MeshComponent::resolveMaterialAsset`).
-        AssetLoadScope loadScope( kAssetType.getNameText(), assetRelativePath );
-        const bool     bLoaded = assetText.has_value() && loadAssetText( *assetText, assetID );
+        ScopedAssetLoad loadScope( kAssetType.getNameText(), assetRelativePath );
+        const bool      bLoaded = assetText.has_value() && loadAssetText( *assetText, assetID );
         if ( bLoaded == false )
         {
             SW_LOG_ERROR_ID( "Material.MaterialFileCouldNot", "Material file '%#' could not be loaded", assetRelativePath );
@@ -257,7 +256,7 @@ namespace sw
         SW_LOG_INFO_ID( "Material.InitializedBytes", "Initialized '%#' (%# bytes, element stride %#)", _desc._name.c_str(), _data._bytes.size(), _elementStride );
         loadScope.setBytes( _data._bytes.size() );
         loadScope.setSucceeded();
-        finishInitState._bSucceeded = true;
+        bSucceeded = true;
         return true;
     }
 
@@ -265,13 +264,13 @@ namespace sw
     {
         if ( pRHI == nullptr || engine::isEveryEngineSubsystemBound() == false )
             return true; // 엔진 서비스 없이 도는 도구 · 테스트는 텍스처를 풀지 않는다(텍스처 캐시가 없다)
-        // 빌린 장치는 빌리는 이 자리에서 적는다. 늦은 색 공간 알림의 표지 다시 담기(`syncTextureDisplaySignals`)와 인스턴스 덮어쓰기(`getRHIDevice`)가 이 값을 본다.
+        // 빌린 장치는 빌리는 이 자리에서 적는다. 늦은 색 공간 알림의 표지 다시 담기(`syncTextureDisplaySignals`)와 인스턴스 덮어쓰기(`findRHIDevice`)가 이 값을 본다.
         _pRHIDevice = pRHI;
 
         // DX12 · Vulkan 은 셰이더가 전역 bindless 인덱스로 힙 · 배열을 직접 읽는다. DX11 · GL 은 그게 안 되므로
         // (SM5.0 은 리소스 배열 동적 인덱싱이 없고, GL 은 SPIR-V 라 ARB_bindless_texture 를 못 쓴다) 엔진이
         // 머티리얼 텍스처를 t16..t31 고정 슬롯에 바인딩하고 CB 에는 서수를 넣는다.
-        // 서수는 텍스처 프로퍼티의 차례(빈 칸 포함)로 고정한다 — 셰이더 변형이 그 수만큼만 칸을 선언하고(MATERIAL_TEXTURE_COUNT, 웹 단계 텍스처 한도),
+        // 서수는 텍스처 프로퍼티의 차례(빈 칸 포함)로 고정한다 — 에뮬 셰이더 변형이 그 수만큼만 칸을 읽고(MATERIAL_TEXTURE_COUNT),
         // 인스턴스가 빈 칸을 덮어써도 같은 서수다(언리얼 머티리얼의 텍스처 매개변수가 컴파일 때 칸을 받는 것과 같다).
         const bool    bNativeBindless = pRHI->supportsNativeBindlessSampling();
         TextureCache& textures        = engine::getSubsystem<AssetManager>().getAssetCache<TextureCache>();
@@ -308,7 +307,7 @@ namespace sw
             // 진짜 텍스처는 늘 워커가 읽는다. 캐시가 로드를 시작할 때 번호를 예약해 로드 중 텍스처(회색)를 가리키게 하고, 업로드가 끝나면 같은 번호를 진짜 텍스처로,
             // 실패하면 마젠타 체커로 다시 묶는다(R-6) — 그 번호를 한 번 받아 쥐면 된다(밉 올리기 · 핫 리로드도 같은 번호). 언리얼 · 유니티도 스트리밍이 끝날 때까지
             // 기본 텍스처를 그린다(초기화하는 스레드가 디스크를 기다리지 않는다).
-            TextureHandle      load = textures.request( prop._assetPath, ExecutionPlacement::Worker, TextureStreamingGroup::Streamable );
+            TextureHandle      load = textures.request( prop._assetPath, TaskExecutionThread::Worker, TextureStreamingGroup::Streamable );
             string             borrowedPath;
             RHITextureSRVIndex srv = load.isValid() ? load.getOperation()->getStableSRV() : kInvalidDescriptorIndex;
             if ( srv == kInvalidDescriptorIndex )
@@ -335,11 +334,11 @@ namespace sw
             slotAt( ordinal ) = TextureSlot{ propName, srv, prop._assetPath, std::move( load ), std::move( borrowedPath ), AssetIndex::toCacheKey( prop._assetPath ) };
             setTextureParameter( propName, Texture2D::getMaterialTextureIndex( *pRHI, srv, ordinal, pLoadedTexture ) );
         }
-        MaterialCache* const pCache = MaterialCache::findBound();
+        MaterialCache* const pCache = AssetManager::findAssetCache<MaterialCache>( engine::findSubsystem<AssetManager>() );
         if ( _bAwaitingColorSpace != SW_FALSE && pCache != nullptr )
         {
-            pCache->getCompletionWatch().watch( this, []( void* pOwner )
-            { return static_cast<const Material*>( pOwner )->hasTextureAwaitingColorSpace() ? MaterialCompletionWatch::PollResult::Pending : MaterialCompletionWatch::PollResult::Complete; } );
+            pCache->getCompletionWatch().track( this, []( void* pOwner )
+            { return static_cast<const Material*>( pOwner )->hasTextureAwaitingColorSpace() ? MaterialPendingLoadTracker::PollResult::Pending : MaterialPendingLoadTracker::PollResult::Complete; } );
         }
         return true;
     }
@@ -490,19 +489,10 @@ namespace sw
             const uint32 collectionGeneration = binding._collection->getGeneration();
             if ( binding._appliedGeneration == collectionGeneration && binding._handle._layoutGeneration == _layoutGeneration )
                 continue; // 값도 배치도 그대로다
-            const float4*           pValue = binding._collection->findValue( binding._parameter );
-            const MaterialProperty* pProp  = resolveProperty( binding._property, binding._handle );
-            uint32                  count{ 0 };
-            if ( pProp != nullptr )
-            {
-                const bool bScalar = pProp->_type == MaterialPropertyKind::Float || pProp->_type == MaterialPropertyKind::Range;
-                const bool bVector = pProp->_type == MaterialPropertyKind::Float4 || pProp->_type == MaterialPropertyKind::Color;
-                count              = bScalar ? 1u : pProp->_type == MaterialPropertyKind::Float2 ? 2u
-                                              : pProp->_type == MaterialPropertyKind::Float3     ? 3u
-                                              : bVector                                          ? 4u
-                                                                                                 : 0u;
-            }
-            const bool bNoFloatValue = pValue == nullptr || count == 0;
+            const float4*           pValue        = binding._collection->findValue( binding._parameter );
+            const MaterialProperty* pProp         = resolveProperty( binding._property, binding._handle );
+            const uint32            count         = pProp != nullptr ? MaterialPacking::getFloatComponentCount( pProp->_type ) : 0u;
+            const bool              bNoFloatValue = pValue == nullptr || count == 0;
             if ( bNoFloatValue || binding._collection->isGlobal( binding._parameter ) )
             {
                 SW_LOG_ERROR_ID( "Material.CollectionBindingInvalid", "Material '%#': property '%#' binds '%#' of '%#' - no such parameter, a shader global (the shader reads it from PassCB), or the property is not a float, vector or colour", _desc._name, binding._property.c_str(), binding._parameter.c_str(), binding._path );
@@ -605,7 +595,12 @@ namespace sw
 
     vector<string> Material::getShaderLayoutDefines() const
     {
-        return { MaterialPermutation::makeTextureCountDefine( getTextureSlotCount() ) };
+        vector<string> listDefine{ MaterialPermutation::makeTextureCountDefine( getTextureSlotCount() ) };
+        for ( const string& define : getPermutations()._listAlwaysDefine )
+        {
+            MaterialPermutation::mergeDefine( listDefine, define );
+        }
+        return listDefine;
     }
 
     shared_ptr<const ShaderReflectionData> Material::reflectMaterialSchema( RHIBackend targetFormat ) const
@@ -731,7 +726,7 @@ namespace sw
         // 셰이더 구조체엔 있는데 머티리얼에 없는 필드는 값을 적은 사람이 없다 — 0 으로 채우지 않고 알린다(텍스처 인덱스의 0 은 Vulkan 의 첫 실제 텍스처다).
         for ( const ShaderVariableInfo& var : schema._listVariable )
         {
-            bool bListed = shaderslot::isMaterialPaddingField( var._name ); // 채움 칸(SW_MATERIAL_PADDING)은 적지 않는다
+            bool bListed = shaderslot::ShaderFieldNameUtil::isMaterialPaddingField( var._name ); // 채움 칸(SW_MATERIAL_PADDING)은 적지 않는다
             for ( const MaterialProperty& prop : _data._listProperty )
             {
                 if ( prop._name == var._name )
@@ -805,10 +800,10 @@ namespace sw
 
     bool Material::resetParameterToDefault( hashed_string name )
     {
-        MaterialProperty* prop = findProperty( name );
-        if ( prop == nullptr )
+        MaterialProperty* pProp = findProperty( name );
+        if ( pProp == nullptr )
             return false;
-        return setParameter( name, prop->_defaultValue );
+        return setParameter( name, pProp->_defaultValue );
     }
 
     bool Material::packTextureIntoBuffer( const MaterialParameterHandle& handle, uint32 shaderTextureIndex, vector<uint8>& inoutBuffer ) const
@@ -827,20 +822,24 @@ namespace sw
 
     bool Material::setParameter( hashed_string name, string_view value )
     {
-        MaterialProperty* prop = findProperty( name );
-        if ( prop == nullptr )
+        MaterialProperty* pProp = findProperty( name );
+        if ( pProp == nullptr )
             return false;
+        const bool                 bKeyword = pProp->_type == MaterialPropertyKind::Keyword || pProp->_type == MaterialPropertyKind::Bool;
+        const MaterialChangeKind   kind     = bKeyword ? MaterialChangeKind::Permutation : MaterialChangeKind::Parameter;
+        const ScopedMaterialChange change( kind, this, getName(), name, [pProp]
+        { return pProp->_value.empty() == false ? pProp->_value : pProp->_defaultValue; } );
         // 쓰지 못한 글(모르는 enum 이름 등)은 프로퍼티 값으로도 남기지 않는다 — 버퍼와 저장되는 값이 어긋나지 않게.
-        string previousValue = std::move( prop->_value );
-        prop->_value         = value;
-        if ( MaterialPacking::packPropertyIntoBuffer( *prop, _data._bytes ) == false )
+        string previousValue = std::move( pProp->_value );
+        pProp->_value        = value;
+        if ( MaterialPacking::packPropertyIntoBuffer( *pProp, _data._bytes ) == false )
         {
-            prop->_value = std::move( previousValue );
+            pProp->_value = std::move( previousValue );
             return false;
         }
         _bufferGeneration.bump( this );
 
-        if ( prop->_type == MaterialPropertyKind::Keyword || prop->_type == MaterialPropertyKind::Bool )
+        if ( bKeyword )
             _defineCache.markChanged( this ); // 키워드 · 불 프로퍼티는 define 이다 — 이 머티리얼을 쓰는 칸이 해시를 다시 구한다
 
         return true;
@@ -878,6 +877,8 @@ namespace sw
         }
         if ( pSwitch->_bEnabled != ( bEnabled ? 1 : 0 ) )
         {
+            const ScopedMaterialChange change( MaterialChangeKind::Permutation, this, getName(), name, [pSwitch]
+            { return string( pSwitch->_bEnabled ? "on" : "off" ); } );
             pSwitch->_bEnabled = bEnabled ? 1 : 0;
             _defineCache.markChanged( this );
         }
@@ -966,7 +967,8 @@ namespace sw
         }
 
         MaterialPermutation::appendSurfaceModelDefines( desc._surfaceModel, outListDefine );
-        MaterialPermutation::appendQualityDefines( permutationDesc._quality, qualityLevel, outListDefine );
+        if ( permutationDesc.hasAlwaysDefine( kMaterialQualitySwitchDefine ) ) // 품질을 읽지 않는 셰이더의 머티리얼은 단계마다 변형을 가르지 않는다
+            MaterialPermutation::appendQualityDefines( permutationDesc._quality, qualityLevel, outListDefine );
         MaterialPermutation::appendShaderLODDefine( permutationDesc._shaderLOD, maxShaderLOD, outListDefine );
         MaterialPermutation::appendUsageDefines( permutationDesc._usage, outListDefine );
 
@@ -1100,7 +1102,7 @@ namespace sw
         return loadComposed( assetText, assetID.view(), AssetComposeContext::forSchema( &MaterialXML::makeInheritanceSchema ).withAsset( assetID ) );
     }
 
-    bool Material::loadFromDiskFile( const AbsolutePath& diskPath )
+    bool Material::loadFromFile( const AbsolutePath& diskPath )
     {
         XMLDocument doc;
         if ( doc.loadFromFile( diskPath ) == false )
@@ -1142,7 +1144,7 @@ namespace sw
         XMLNode     root = doc.appendRoot( "MaterialDef" );
 
         AssetXMLFormat::writeXMLVersion( root, Material::kAssetType._formatVersion );
-        // 루트 칸은 기본값도 모두 쓴다 — 부모와 다른 칸만 남기는 차이(`DataInheritance::makeDelta`)가 적지 않은 칸을 부모 값으로 읽는다.
+        // 루트의 속성 칸은 기본값도 모두 쓴다 — 부모와 다른 칸만 남기는 차이(`DataInheritance::makeDelta`)가 적지 않은 칸을 부모 값으로 읽는다. 자식 원소는 아래 `append…` 가 쓴다.
         MaterialRootParams rootParams;
         rootParams._name              = _desc._name;
         rootParams._shaderPath        = _desc._shaderPath;
@@ -1159,67 +1161,10 @@ namespace sw
                 cutoff = _desc._alphaCutoff;
             rootParams._alphaCutoff = cutoff;
         }
-        XMLFields::writeEveryField( root, rootParams );
+        XMLFields::writeEveryAttribute( root, rootParams );
         MaterialXML::appendRenderProperties( root, _desc );
 
-        XMLNode props = root.appendChild( "_properties" );
-
-        for ( const MaterialProperty& prop : _data._listProperty )
-        {
-            XMLNode item = props.appendChild( kXMLItemTag );
-
-            MaterialXML::appendAttribute( item, "name", prop._name );
-            MaterialXML::appendAttribute( item, "type", MaterialPacking::typeToString( prop._type ) );
-            if ( prop._defaultValue.empty() == false )
-                MaterialXML::appendAttribute( item, "defaultValue", prop._defaultValue );
-            if ( prop._value.empty() == false && prop._value != prop._defaultValue )
-                MaterialXML::appendAttribute( item, "value", prop._value );
-            if ( prop._assetPath.empty() == false )
-                MaterialXML::appendReference( item, "assetPath", prop._assetPath );
-            if ( prop._enumType.empty() == false )
-                MaterialXML::appendAttribute( item, "enumType", prop._enumType );
-            if ( prop._displayName.empty() == false )
-                MaterialXML::appendAttribute( item, "displayName", prop._displayName );
-            if ( prop._group.empty() == false )
-                MaterialXML::appendAttribute( item, "group", prop._group );
-            if ( prop._tooltip.empty() == false )
-                MaterialXML::appendAttribute( item, "tooltip", prop._tooltip );
-            if ( prop._shaderKeyword.empty() == false )
-                MaterialXML::appendAttribute( item, "shaderKeyword", prop._shaderKeyword );
-            if ( prop._collectionPath.empty() == false )
-            {
-                MaterialXML::appendReference( item, "collection", prop._collectionPath );
-                MaterialXML::appendAttribute( item, "collectionParameter", prop._collectionParameter );
-            }
-            if ( prop._type == MaterialPropertyKind::Range )
-            {
-                item.setAttribute( "min", prop._min );
-                item.setAttribute( "max", prop._max );
-            }
-            if ( prop._type == MaterialPropertyKind::Color )
-            {
-                item.setAttribute( "bHdr", prop._bHDR != SW_FALSE ); // 비트 필드는 bool 로 바꿔 넘긴다(정수 오버로드는 "1" 로 쓴다)
-                item.setAttribute( "bSrgb", prop._bSRGB != SW_FALSE );
-            }
-            if ( MaterialPacking::isTextureType( prop._type ) )
-                item.setAttribute( "bSrgb", prop._bSRGB != SW_FALSE );
-            if ( prop._bHidden )
-                item.setAttribute( "bHidden", true );
-            if ( prop._bAdvanced )
-                item.setAttribute( "bAdvanced", true );
-
-            if ( prop._listEnumEntry.empty() == false )
-            {
-                XMLNode list = item.appendChild( "_enumEntries" );
-                for ( const MaterialEnumEntry& enumEntry : prop._listEnumEntry )
-                {
-                    XMLNode eItem = list.appendChild( kXMLItemTag );
-                    MaterialXML::appendAttribute( eItem, "name", enumEntry._name );
-                    eItem.setAttribute( "value", enumEntry._value );
-                }
-            }
-        }
-
+        MaterialXML::appendPropertyNodes( root, _data._listProperty );
         MaterialXML::appendPermutationNode( root, _desc._permutations );
         return doc.saveToString();
     }
@@ -1248,35 +1193,30 @@ namespace sw
         if ( AssetXMLFormat::upgradeToCurrentXMLVersion( Material::kAssetType, root ) == false )
             return false;
 
-        // 루트 칸(이름 · 셰이더 · 알파 모드)은 스키마로 읽는다 — 적지 않은 알파 모드는 불투명이고, 모르는 이름은 로드 오류다(불투명으로 조용히 가지 않는다). 렌더 상태 칸은 뒤의 `parseRenderProperties` 가 읽는다.
-        const string_view                      sourceName{ root.getAttributeText( "name" ) };
-        PropertyReadResult<MaterialRootParams> rootRead = XMLFields::readPropertiesAndReport<MaterialRootParams>( root, sourceName, &MaterialXML::isRenderStateAttribute );
+        // 루트 칸(이름 · 셰이더 · 알파 모드)과 자식 원소(프로퍼티 · 순열 · 블렌드 타깃)는 스키마 하나로 읽는다 — 적지 않은 알파 모드는 불투명이고, 모르는 이름 · 원소는 로드 오류다(불투명으로 조용히 가지 않는다).
+        // 렌더 상태 칸은 뒤의 `parseRenderProperties` 가 읽는다.
+        PropertyReadResult<MaterialRootParams> rootRead = XMLFields::readPropertiesAndReport<MaterialRootParams>( root, sourceLabel, &MaterialXML::isRenderStateAttribute );
         if ( rootRead._bValid == false )
             return false;
         const MaterialRootParams& rootParams = rootRead._value; // 람다가 잡는다 — C++17 은 구조적 바인딩을 람다로 잡지 못한다
+        const string_view         sourceName = rootParams._name;
         // 정의는 새 값에 읽고 다 읽었을 때만 옮긴다. 진 다시 읽기(에디터 미리보기)가 그리던 머티리얼을 반쯤 바꾸지 않게.
         vector<MaterialProperty> listProperty;
         const bool               bRead = StagedRead::into( _desc, [&]( MaterialDef& desc )
-                      {
+        {
             desc._name       = rootParams._name;
             desc._parentPath = parentPath;
             desc._shaderPath = _desc._shaderPath; // 옮긴 뒤 setShaderPath 가 바꾼다. 경로 해시 표시가 함께 가야 한다
 
-            XMLNode props = root.findChild( "_properties" );
-            if ( props.isValid() )
+            for ( const MaterialPropertyParams& params : rootParams._listProperty )
             {
-                for ( const XMLNode item : props.children( kXMLItemTag ) )
-                {
-                    MaterialProperty prop{};
-                    if ( MaterialXML::parsePropertyNode( item, prop ) == false )
-                        return false;
-                    if ( prop._name.empty() == false )
-                        listProperty.push_back( std::move( prop ) );
-                }
+                optional<MaterialProperty> prop = MaterialXML::makeProperty( params );
+                if ( prop.has_value() == false )
+                    return false;
+                listProperty.push_back( std::move( *prop ) );
             }
 
-            if ( MaterialXML::parsePermutationNode( root, desc._permutations ) == false )
-                return false;
+            desc._permutations = MaterialXML::makePermutation( rootParams._permutations );
             if ( MaterialXML::parseRenderProperties( root, rootParams, sourceName, desc ) == false )
                 return false;
             // 그리기 목록과 셰이더가 어긋난 머티리얼은 읽지 않는다 — 블렌드 define 과 알파 모드가 다르면 알파가 새거나 불투명 목록에서 섞인다. 나머지 기능 조합은 아래 `validateFeatures` 가 본다.
@@ -1314,7 +1254,7 @@ namespace sw
             if ( textureCount > shaderslot::kMaterialTextureCount )
             {
                 SW_LOG_ERROR_ID( "Material.TooManyTextures", "Material '%#' (%#): %# texture properties - DX11, OpenGL and WebGPU bind at most %#", desc._name, sourceLabel, textureCount,
-                                               shaderslot::kMaterialTextureCount );
+                                 shaderslot::kMaterialTextureCount );
                 return false;
             }
             vector<vector<string>> listVariantDefine;

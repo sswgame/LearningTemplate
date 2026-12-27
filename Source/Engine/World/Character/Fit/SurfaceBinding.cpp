@@ -11,7 +11,7 @@ namespace sw
 {
     namespace
     {
-        struct SurfaceTransferInternal
+        struct SurfaceBindingInternal
         {
             static constexpr uint32 kMaxBlendedJoint = CharacterGeometryConstant::kMaxSkinInfluence * 3;
 
@@ -27,10 +27,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     void SurfaceBinding::bindPoints( const AppearanceGeometry& source, const SurfaceBVH& sourceBVH, vector_reference<const float3> listPoint, float32 maxDistance,
                                      vector<SurfaceBinding>& outListBinding )
     {
@@ -48,7 +45,7 @@ namespace sw
             const uint32 indexA     = source.getCornerVertexIndex( closest->_triangle, 0 );
             const uint32 indexB     = source.getCornerVertexIndex( closest->_triangle, 1 );
             const uint32 indexC     = source.getCornerVertexIndex( closest->_triangle, 2 );
-            const float3 normal     = SurfaceTransferInternal::computeInterpolatedNormal( source, indexA, indexB, indexC, closest->_baryU, closest->_baryV );
+            const float3 normal     = SurfaceBindingInternal::computeInterpolatedNormal( source, indexA, indexB, indexC, closest->_baryU, closest->_baryV );
             binding._normalOffset   = ( listPoint[pointIndex] - closest->_point ).dot( normal );
             binding._bBound         = SW_TRUE;
         }
@@ -61,7 +58,7 @@ namespace sw
         const uint32 indexC = source.getCornerVertexIndex( binding._triangle, 2 );
         const float3 surfacePoint =
             CharacterGeometryUtil::interpolateBarycentric( source._listPosition[indexA], source._listPosition[indexB], source._listPosition[indexC], binding._baryU, binding._baryV );
-        const float3 normal = SurfaceTransferInternal::computeInterpolatedNormal( source, indexA, indexB, indexC, binding._baryU, binding._baryV );
+        const float3 normal = SurfaceBindingInternal::computeInterpolatedNormal( source, indexA, indexB, indexC, binding._baryU, binding._baryV );
         return surfacePoint + normal * binding._normalOffset;
     }
 
@@ -111,8 +108,8 @@ namespace sw
             const SurfaceBinding& binding = listBinding[vertex];
             if ( binding._bBound == SW_FALSE )
                 continue;
-            uint16        arrJoint[SurfaceTransferInternal::kMaxBlendedJoint]{};
-            float32       arrWeight[SurfaceTransferInternal::kMaxBlendedJoint]{};
+            uint16        arrJoint[SurfaceBindingInternal::kMaxBlendedJoint]{};
+            float32       arrWeight[SurfaceBindingInternal::kMaxBlendedJoint]{};
             uint32        jointCount         = 0;
             const float32 arrCornerWeight[3] = { 1.0f - binding._baryU - binding._baryV, binding._baryU, binding._baryV };
             for ( uint32 corner = 0; corner < 3; ++corner )

@@ -10,10 +10,9 @@
 #include "Engine/World/Object/Component/SceneComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
-#include "Engine/World/Scene/Scene.h"
-#include "Engine/World/Scene/SceneSubsystem.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Editor/Common/Workspace/EditorTestWorkspace.h"
 
 SW_TEST_FILE_BEGIN( TestEditorGizmoDragTracker )
 
@@ -107,26 +106,15 @@ SW_TEST_CASE( EditorGizmoDragTrackerTest, GroupToSingleClosesGroupDrag )
  */
 SW_TEST_CASE( EditorGizmoDragTrackerTest, GroupDragIsOneUndoStep )
 {
-    SW_REQUIRE_NOT_NULL( sw::editor::findEditorScope() ); // 헤드리스 에디터의 서비스 범위 안에서 돈다
-    sw::SceneSubsystem* pSceneManager = sw::editor::findSubsystem<sw::SceneSubsystem>();
-    SW_REQUIRE_NOT_NULL( pSceneManager );
-    sw::Scene* pScene = pSceneManager->createPreviewScene( "GizmoGroupPreview" );
-    SW_REQUIRE_NOT_NULL( pScene );
-    sw::GameObjectManager& manager = *pScene->getObjectManager();
-
-    sw::GameObject* pFirst  = manager.createGameObject( sw::hashed_string( "GizmoGroupFirst" ) );
-    sw::GameObject* pSecond = manager.createGameObject( sw::hashed_string( "GizmoGroupSecond" ) );
-    SW_REQUIRE_NOT_NULL( pFirst );
-    SW_REQUIRE_NOT_NULL( pSecond );
-    (void)pFirst->addComponent<sw::SceneComponent>();
-    (void)pSecond->addComponent<sw::SceneComponent>();
-
-    sw::CommandStack stack{
-        sw::UndoBufferLimit{ 128u, 1ull << 20 }
-    };
+    sw::test::EditorTestWorkspace::runWithPreviewSelection( "GizmoGroupPreview", []( sw::GameObjectManager& manager, sw::editor::EditorSelectionSubsystem& selection, sw::CommandStack& stack )
     {
-        sw::editor::EditorSelectionSubsystem selection;
-        selection.linkPreviewScope( *pScene, stack );
+        sw::GameObject* pFirst  = manager.createGameObject( sw::hashed_string( "GizmoGroupFirst" ) );
+        sw::GameObject* pSecond = manager.createGameObject( sw::hashed_string( "GizmoGroupSecond" ) );
+        SW_REQUIRE_NOT_NULL( pFirst );
+        SW_REQUIRE_NOT_NULL( pSecond );
+        (void)pFirst->addComponent<sw::SceneComponent>();
+        (void)pSecond->addComponent<sw::SceneComponent>();
+
         sw::editor::EditorGizmoViewModel gizmo;
 
         sw::float4x4 moved{};
@@ -146,8 +134,7 @@ SW_TEST_CASE( EditorGizmoDragTrackerTest, GroupDragIsOneUndoStep )
         SW_EXPECT_TRUE( group._label == "Gizmo Transform" );
         SW_REQUIRE_NOT_NULL( group._listChild.get() );
         SW_EXPECT_EQUAL( size_t{ 2 }, group._listChild->size() );
-    }
-    SW_EXPECT_TRUE( pSceneManager->destroyPreviewScene( pScene ) );
+    } );
 }
 
 /**
@@ -156,27 +143,16 @@ SW_TEST_CASE( EditorGizmoDragTrackerTest, GroupDragIsOneUndoStep )
  */
 SW_TEST_CASE( EditorGizmoDragTrackerTest, GatherRebuildsTargetsOnlyAfterAChange )
 {
-    SW_REQUIRE_NOT_NULL( sw::editor::findEditorScope() );
-    sw::SceneSubsystem* pSceneManager = sw::editor::findSubsystem<sw::SceneSubsystem>();
-    SW_REQUIRE_NOT_NULL( pSceneManager );
-    sw::Scene* pScene = pSceneManager->createPreviewScene( "GizmoGatherPreview" );
-    SW_REQUIRE_NOT_NULL( pScene );
-    sw::GameObjectManager& manager = *pScene->getObjectManager();
-
-    sw::GameObject* pFirst  = manager.createGameObject( sw::hashed_string( "GizmoGatherFirst" ) );
-    sw::GameObject* pSecond = manager.createGameObject( sw::hashed_string( "GizmoGatherSecond" ) );
-    SW_REQUIRE_NOT_NULL( pFirst );
-    SW_REQUIRE_NOT_NULL( pSecond );
-    sw::SceneComponent* pFirstScene = pFirst->addComponent<sw::SceneComponent>();
-    SW_REQUIRE_NOT_NULL( pFirstScene );
-    (void)pSecond->addComponent<sw::SceneComponent>();
-
-    sw::CommandStack stack{
-        sw::UndoBufferLimit{ 128u, 1ull << 20 }
-    };
+    sw::test::EditorTestWorkspace::runWithPreviewSelection( "GizmoGatherPreview", []( sw::GameObjectManager& manager, sw::editor::EditorSelectionSubsystem& selection, sw::CommandStack& )
     {
-        sw::editor::EditorSelectionSubsystem selection;
-        selection.linkPreviewScope( *pScene, stack );
+        sw::GameObject* pFirst  = manager.createGameObject( sw::hashed_string( "GizmoGatherFirst" ) );
+        sw::GameObject* pSecond = manager.createGameObject( sw::hashed_string( "GizmoGatherSecond" ) );
+        SW_REQUIRE_NOT_NULL( pFirst );
+        SW_REQUIRE_NOT_NULL( pSecond );
+        sw::SceneComponent* pFirstScene = pFirst->addComponent<sw::SceneComponent>();
+        SW_REQUIRE_NOT_NULL( pFirstScene );
+        (void)pSecond->addComponent<sw::SceneComponent>();
+
         selection.selectObjects( { pFirst, pSecond } );
         manager.flushSceneTransforms();
 
@@ -197,8 +173,7 @@ SW_TEST_CASE( EditorGizmoDragTrackerTest, GatherRebuildsTargetsOnlyAfterAChange 
         selection.selectObject( pSecond );
         sw::editor::EditorGizmoViewModel::gather( selection, state );
         SW_EXPECT_EQUAL( size_t{ 1 }, state._listTarget.size() );
-    }
-    SW_EXPECT_TRUE( pSceneManager->destroyPreviewScene( pScene ) );
+    } );
 }
 
 SW_TEST_FILE_END()

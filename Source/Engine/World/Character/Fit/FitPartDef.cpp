@@ -23,18 +23,15 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     bool FitPartDef::loadFromDetachedText( string_view xmlText, string_view sourceName )
     {
-        return CharacterDataReader::loadStaged( CharacterDataSource::fromDetachedText( xmlText, sourceName ), "PartFit", *this, &FitPartDef::readRoot );
+        return CharacterDataReader::loadStaged( CharacterDataSource::loadFromDetachedText( xmlText, sourceName ), "PartFit", *this, &FitPartDef::readRoot );
     }
 
     bool FitPartDef::loadFromAsset( const AssetID& assetID )
     {
-        return CharacterDataReader::loadStaged( CharacterDataSource::fromAsset( assetID ), "PartFit", *this, &FitPartDef::readRoot );
+        return CharacterDataReader::loadStaged( CharacterDataSource::loadFromAsset( assetID ), "PartFit", *this, &FitPartDef::readRoot );
     }
 
     void FitPartDef::readRoot( const XMLNode& root, CharacterDataReader& reader )

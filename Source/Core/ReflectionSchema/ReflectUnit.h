@@ -31,7 +31,7 @@ namespace sw
         Force,
         Torque,
         Impulse,
-        Temperature, ///< 색온도 · 온도(K) — 화이트 밸런스(`PostProcessValues::_whiteTemperature`)
+        Temperature, ///< 색온도 · 온도(K) — 화이트 밸런스(`PostProcessSettings::_whiteTemperature`)
         Luminance,   ///< 휘도(nits = cd/m²) — 화면 출력(`DisplayOutputDesc`)
     };
 
@@ -79,7 +79,7 @@ namespace sw
         None,
 #define SW_REFLECT_UNIT_KIND( kind, name, dimension, toBase ) kind,
         SW_REFLECT_UNIT_LIST( SW_REFLECT_UNIT_KIND )
-#undef SW_REFLECT_UNIT_KIND
+#undef SW_REFLECT_UNIT_KIND,
     };
 
     /** @brief 단위 하나 — 종류 · 철자 · 차원 · 기준 단위로의 배율(값 × 배율 = 기준 단위 값). */
@@ -120,10 +120,7 @@ namespace sw
          */
         [[nodiscard]] static bool parseValueInUnit( const string_view text, const string_view storedUnit, float64& outValue );
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 리플렉션 프로퍼티에서 사용할 수 있는 단위입니다(`SW_REFLECT_UNIT_LIST` 의 행, `findUnit( kind )` 가 `kind - 1` 로 짚는다). */
     inline constexpr ReflectUnit kArrReflectUnit[] = {
 #define SW_REFLECT_UNIT_ROW( kind, name, dimension, toBase ) { ReflectUnitKind::kind, name, ReflectUnitDimension::dimension, toBase },
@@ -194,10 +191,10 @@ namespace sw
         size_t            split   = 0;
         while ( split < trimmed.size() )
         {
-            const utf8 character = trimmed[split];
-            const bool bDigit    = CharUtil::isDigit( character );
-            const bool bExponent = ( character == 'e' || character == 'E' ) && split + 1 < trimmed.size() &&
-                                   ( CharUtil::isDigit( trimmed[split + 1] ) || trimmed[split + 1] == '-' || trimmed[split + 1] == '+' );
+            const utf8 character    = trimmed[split];
+            const bool bDigit       = CharUtil::isDigit( character );
+            const bool bExponent    = ( character == 'e' || character == 'E' ) && split + 1 < trimmed.size() &&
+                                      ( CharUtil::isDigit( trimmed[split + 1] ) || trimmed[split + 1] == '-' || trimmed[split + 1] == '+' );
             const bool bNumberEnded = bDigit == false && bExponent == false && character != '.' && character != '+' && character != '-';
             if ( bNumberEnded )
                 break;

@@ -28,10 +28,10 @@ namespace sw
         MatchmakingClient();
 
         /** @brief 파티 · 초대 · 로비 · 매칭 결과를 꺼내는 창구입니다. 버퍼마다 표가 따로이고, 한 버퍼는 클라이언트마다 한 곳만 받을 수 있습니다. */
-        NotificationPoller<PartySnapshot>   acquirePartyPoller() { return NotificationPoller<PartySnapshot>{ _partyBuffer }; }
-        NotificationPoller<PartyInvite>     acquireInvitePoller() { return NotificationPoller<PartyInvite>{ _inviteBuffer }; }
-        NotificationPoller<LobbySnapshot>   acquireLobbyPoller() { return NotificationPoller<LobbySnapshot>{ _lobbyBuffer }; }
-        NotificationPoller<MatchAssignment> acquireMatchPoller() { return NotificationPoller<MatchAssignment>{ _matchBuffer }; }
+        NotificationPoller<PartySnapshot>   makePartyPoller() { return NotificationPoller<PartySnapshot>{ _partyBuffer }; }
+        NotificationPoller<PartyInvite>     makeInvitePoller() { return NotificationPoller<PartyInvite>{ _inviteBuffer }; }
+        NotificationPoller<LobbySnapshot>   makeLobbyPoller() { return NotificationPoller<LobbySnapshot>{ _lobbyBuffer }; }
+        NotificationPoller<MatchAssignment> makeMatchPoller() { return NotificationPoller<MatchAssignment>{ _matchBuffer }; }
 
         // OnlineProtocolClient 의 훅
         void onPush( MatchmakingMethod::Party, const PartySnapshot& body );

@@ -41,10 +41,7 @@ namespace sw
         /** @brief 팩 안 경로 @p relativePath 의 저장 방식입니다. `.dds` 가 `Stored` 목록에 없으면 오류(`PackEntryStorageRule.CompressedTextureEntry`)를 남기고 실패입니다. */
         [[nodiscard]] static expected<PackEntryStorage> select( string_view relativePath, const vector<string>& listStoredExtension );
     };
-} // namespace sw
 
-namespace sw
-{
     struct PackWriterDesc;
 
     /**
@@ -73,10 +70,7 @@ namespace sw
         /** @brief 코덱 · 레벨 · 블록 크기 · 쓰기 창을 쓰기 설정 @p inoutDesc 에 옮깁니다. 도메인 팩과 패치 팩이 같은 압축을 쓴다. */
         void applyTo( PackWriterDesc& inoutDesc ) const;
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @struct PackLayoutSettings
      * @brief 팩 페이로드 배치(`PackStreamWriter` 의 `PackLayoutMode`)와 슬롯 배치의 빈 자리 한도입니다.
@@ -93,10 +87,7 @@ namespace sw
         PROPERTY( Required, Min = 0, Max = 100 )
         int32 _maxHolePercent{ 25 }; ///< `Slot` 에서 페이로드 영역의 빈 자리가 이 비율(%)을 넘으면 앞 빌드를 버리고 촘촘히 다시 배치한다
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @struct PackChunkRule
      * @brief 이름 붙은 청크 하나입니다 — 패턴에 맞는 항목은 도메인의 기본 팩이 아니라 이 청크의 팩(`<도메인>.<청크>.<번호>.pack`)에 담는다(언리얼 IoStore 의 청크 · 컨테이너 자리).
@@ -176,10 +167,7 @@ namespace sw
         /** @brief 제외 폴더를 찾는 깊이입니다. 설정 칸이 bool 인 것은 `ScanDepth` 가 리플렉션이 보지 않는 Core 열거라서다 — 이 읽기 경계에서 한 번 바꾼다. */
         [[nodiscard]] ScanDepth getDepth() const;
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @struct PackEntryCatalog
      * @brief 항목 단위로 고르는 카탈로그 파일 하나입니다 — 쓰는 항목이 가리키는 에셋만 담는다(파일 자체는 통째로 담긴다. 런타임이 표를 읽어 id 로 찾는다).
@@ -214,7 +202,7 @@ namespace sw
 
     /**
      * @struct PackCookRules
-     * @brief 무엇을 담을지의 뿌리 규칙입니다 — 쓰는 것만 담는다(`PackReachableSet`).
+     * @brief 무엇을 담을지의 뿌리 규칙입니다 — 쓰는 것만 담는다(`PackDependencySet`).
      * @details 담는 것은 뿌리(항상 담기 묶음 · 팩 매니페스트의 줄 · 게임 설정의 필수 데이터)에서 참조 칸(`AssetReferenceFields`)과 곁 파일(`SW_ASSET_COMPANION`)을 따라 닿는 파일이다.
      *          언리얼 쿠커가 맵 · Primary Asset 에서 참조된 패키지만 쿠킹하는 것과 같다. 닿는 참조가 가리키는 파일이 없으면 쿠킹 오류다(조용히 빼지 않는다).
      */
@@ -246,10 +234,7 @@ namespace sw
          */
         [[nodiscard]] bool mergeGameRules( const vector<string>& listGamePackRoot, const GameCookRules& gameRules );
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @struct PackConfig
      * @brief `Config/Engine/PackConfig.json` 이 담는 팩 쿠킹 설정입니다. 파일 머리말 참고.

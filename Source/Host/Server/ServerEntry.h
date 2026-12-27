@@ -23,10 +23,7 @@ namespace sw
 
 #undef SW_REGISTER_ARGUMENT
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 진입점이 부르는 서버 수명 한 벌입니다(본체 `ServerApp` 은 `ServerApp.cpp` 안에만 있다). */
     struct ServerEntry
     {
@@ -35,7 +32,7 @@ namespace sw
          * @param stopTimeoutMilliseconds 정지 요청 뒤 끝나기까지 걸릴 수 있는 시간(`ServerConfig::getStopTimeout`). 서비스 호스트의 정지 대기 힌트다.
          */
         using ReadyFunction = void ( * )( uint32 stopTimeoutMilliseconds );
-        /** @brief 프로세스 본문입니다(콘솔 실행 · Windows 서비스 공용). 정상 종료면 0 입니다. */
+        /** @brief 프로세스 본문입니다(콘솔 실행 · Windows 서비스 공용). 정상 종료면 0 이고, 엔진 · 게임이 끝내기를 청했으면 그 코드입니다(리플레이가 갈라짐 · 기록을 쓰지 못함 10, 기록을 못 읽음 11). */
         static int32 run( int32 argc, utf8* pArgv[], ReadyFunction pfnOnReady );
     };
 } // namespace sw

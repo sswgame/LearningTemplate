@@ -50,7 +50,7 @@ namespace sw
         Day,
         Week, ///< 월요일 0 시(UTC)에 바뀝니다
         Month,
-        Count
+        Count,
     };
 
     /** @brief 확률 상품의 항목 하나입니다(`<Drop asset amount weight/>`). 구매마다 서버가 항목 하나를 가중치 비율로 뽑아 지급합니다. */
@@ -65,10 +65,7 @@ namespace sw
         PROPERTY( Name = "weight", Required, Min = 1, Max = 1000000 )
         int32 _weight{ 0 };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 상품 하나입니다. */
     REFLECT()
     struct SW_KIT_API OfferDef
@@ -120,10 +117,7 @@ namespace sw
         int64 computeLimitPeriodIndex( UnixMilliseconds now ) const;
         bool  isOnSale( UnixMilliseconds now ) const { return now.isWithinPeriod( _start, _end ); } // 시작은 음수가 없어(`addOffer`) 0 이 곧 열린 시작이다
     };
-} // namespace sw
 
-namespace sw
-{
     /** @class OfferCatalog @brief 상품 모음입니다. 읽은 뒤에는 바꾸지 않습니다. 저장소 스레드가 읽기 때문입니다. */
     class SW_KIT_API OfferCatalog : public XMLCatalog<OfferCatalog>
     {
@@ -135,7 +129,7 @@ namespace sw
             { ".offers.xml", AssetSuffixRole::Plain },
         };
         /** @brief 이 에셋 종류입니다(등록은 `OfferCatalog.cpp` 의 줄이 로더를 더한다). */
-        static constexpr AssetTypeDef kAssetType{ "OfferCatalog", kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} };
+        static constexpr AssetTypeDesc kAssetType{ "OfferCatalog", kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} };
 
         const OfferDef*         findOffer( string_view id ) const;
         const OfferDef*         findOfferByProduct( string_view storeName, string_view productID ) const;
@@ -149,6 +143,9 @@ namespace sw
          */
         [[nodiscard]] optional<string> findUndefinedAsset( const CurrencyCatalog& currencies, const ItemCatalog* pItems ) const;
 
+        /** @brief 구매 한 번이 발행하는 장비 개체의 상한입니다. 원장 한 이동의 다리 수(`LedgerConstant::kMaxPostingCount`)에서 가격 다리 몫을 남긴다. */
+        static constexpr int64 kMaxEquipmentPerPurchase = 8;
+
     private:
         static constexpr const utf8* kXMLRootName = "OfferCatalog";
         /** @brief 틀린 행이 하나라도 있으면 실패입니다(파일째 받지 않는다). */
@@ -157,6 +154,8 @@ namespace sw
         [[nodiscard]] bool loadOffer( const XMLNode& node, ValidationContext& context );
         /** @brief 상품을 추가합니다. 규칙을 어기면 false 를 반환합니다. 규칙은 가격과 스토어 상품 중 하나만 있을 것, 지급이 하나 이상일 것, id 에 쓸 수 있는 글자만 쓸 것, 같은 id 가 없을 것입니다. */
         [[nodiscard]] bool addOffer( const OfferDef& def );
+        /** @brief 장비 개체(`ItemDef::hasInstanceData`)를 주지 않거나 개체를 발행할 수 있는 꼴의 상품이면 true 입니다. `findUndefinedAsset` 가 기동 · 핫 리로드 검사에서 함께 본다. */
+        [[nodiscard]] static bool isEquipmentShapeValid( const OfferDef& def, const CurrencyCatalog& currencies, const ItemCatalog* pItems );
 
     private:
         vector<OfferDef> _listOffer{};

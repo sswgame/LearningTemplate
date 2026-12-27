@@ -60,38 +60,38 @@ namespace sw
         /** @brief UAV 칸 @p entry 를 등록합니다. 표가 차면 kInvalidDescriptorIndex 다. */
         [[nodiscard]] RHIDescriptorIndex registerUAV( const TUAVEntry& entry ) { return allocateIn( _uav, entry ); }
         /** @brief 텍스처 번호 @p index 를 비웁니다. 산 칸이 아니면(이중 해제 · 다른 공간의 번호) false 다. */
-        [[nodiscard]] bool releaseTexture( RHIDescriptorIndex index )
+        [[nodiscard]] bool unregisterTexture( RHIDescriptorIndex index )
         {
             static_assert( TReuse == RHIBindlessReuse::Immediately, "AfterFence 표는 펜스 뒤 회수 콜백을 받는 꼴을 쓴다" );
             return releaseIn( _texture, index, []( RHIDescriptorIndex ) {} );
         }
         /** @brief 버퍼 번호 @p index 를 비웁니다. 산 칸이 아니면 false 다. */
-        [[nodiscard]] bool releaseBuffer( RHIDescriptorIndex index )
+        [[nodiscard]] bool unregisterBuffer( RHIDescriptorIndex index )
         {
             static_assert( TReuse == RHIBindlessReuse::Immediately, "AfterFence 표는 펜스 뒤 회수 콜백을 받는 꼴을 쓴다" );
             return releaseIn( _buffer, index, []( RHIDescriptorIndex ) {} );
         }
         /** @brief UAV 번호 @p index 를 비웁니다. 산 칸이 아니면 false 다. */
-        [[nodiscard]] bool releaseUAV( RHIDescriptorIndex index )
+        [[nodiscard]] bool unregisterUAV( RHIDescriptorIndex index )
         {
             static_assert( TReuse == RHIBindlessReuse::Immediately, "AfterFence 표는 펜스 뒤 회수 콜백을 받는 꼴을 쓴다" );
             return releaseIn( _uav, index, []( RHIDescriptorIndex ) {} );
         }
         /** @brief 텍스처 번호를 비우고, 비웠으면 같은 배타 잠금 아래에서 @p fnFreed( index ) 를 부릅니다(`AfterFence` 의 회수 예약). */
         template <typename FnFreed>
-        [[nodiscard]] bool releaseTexture( RHIDescriptorIndex index, FnFreed&& fnFreed )
+        [[nodiscard]] bool unregisterTexture( RHIDescriptorIndex index, FnFreed&& fnFreed )
         {
             return releaseIn( _texture, index, fnFreed );
         }
         /** @brief 버퍼 번호 판입니다. */
         template <typename FnFreed>
-        [[nodiscard]] bool releaseBuffer( RHIDescriptorIndex index, FnFreed&& fnFreed )
+        [[nodiscard]] bool unregisterBuffer( RHIDescriptorIndex index, FnFreed&& fnFreed )
         {
             return releaseIn( _buffer, index, fnFreed );
         }
         /** @brief UAV 번호 판입니다. */
         template <typename FnFreed>
-        [[nodiscard]] bool releaseUAV( RHIDescriptorIndex index, FnFreed&& fnFreed )
+        [[nodiscard]] bool unregisterUAV( RHIDescriptorIndex index, FnFreed&& fnFreed )
         {
             return releaseIn( _uav, index, fnFreed );
         }
@@ -127,8 +127,8 @@ namespace sw
             static_assert( TReuse == RHIBindlessReuse::Immediately, "AfterFence 표는 펜스 뒤 회수 콜백 둘을 받는 꼴을 쓴다" );
             UniqueLock<RHIBindlessMutex> lock{ _mutex };
             const auto                   ignore = []( RHIDescriptorIndex ) {};
-            _buffer.releaseBuffer( TReuse, buffer, ignore );
-            _uav.releaseBuffer( TReuse, buffer, ignore );
+            _buffer.unregisterBuffer( TReuse, buffer, ignore );
+            _uav.unregisterBuffer( TReuse, buffer, ignore );
             fnUnderLock();
         }
         /** @brief 텍스처 @p texture 가 가진 텍스처 · UAV 번호를 모두 비웁니다(텍스처를 부술 때). @p fnUnderLock 은 버퍼 판과 같다. */
@@ -138,30 +138,30 @@ namespace sw
             static_assert( TReuse == RHIBindlessReuse::Immediately, "AfterFence 표는 펜스 뒤 회수 콜백 둘을 받는 꼴을 쓴다" );
             UniqueLock<RHIBindlessMutex> lock{ _mutex };
             const auto                   ignore = []( RHIDescriptorIndex ) {};
-            _texture.releaseTexture( TReuse, texture, ignore );
-            _uav.releaseTexture( TReuse, texture, ignore );
+            _texture.unregisterTexture( TReuse, texture, ignore );
+            _uav.unregisterTexture( TReuse, texture, ignore );
             fnUnderLock();
         }
         template <typename THandle>
         void releaseOwnedBy( THandle handle )
         {
-            releaseOwnedBy( handle, []() {} );
+            releaseOwnedBy( handle, [] {} );
         }
         /** @brief 버퍼의 번호를 모두 비우며 비운 칸마다 @p fnFreedBuffer · @p fnFreedUAV( index ) 를 배타 잠금 아래에서 부릅니다(`AfterFence` 의 회수 예약). */
         template <typename FnFreedBuffer, typename FnFreedUAV>
         void releaseOwnedBy( RHIBufferHandle buffer, FnFreedBuffer&& fnFreedBuffer, FnFreedUAV&& fnFreedUAV )
         {
             UniqueLock<RHIBindlessMutex> lock{ _mutex };
-            _buffer.releaseBuffer( TReuse, buffer, fnFreedBuffer );
-            _uav.releaseBuffer( TReuse, buffer, fnFreedUAV );
+            _buffer.unregisterBuffer( TReuse, buffer, fnFreedBuffer );
+            _uav.unregisterBuffer( TReuse, buffer, fnFreedUAV );
         }
         /** @brief 텍스처 판입니다. */
         template <typename FnFreedTexture, typename FnFreedUAV>
         void releaseOwnedBy( RHITextureHandle texture, FnFreedTexture&& fnFreedTexture, FnFreedUAV&& fnFreedUAV )
         {
             UniqueLock<RHIBindlessMutex> lock{ _mutex };
-            _texture.releaseTexture( TReuse, texture, fnFreedTexture );
-            _uav.releaseTexture( TReuse, texture, fnFreedUAV );
+            _texture.unregisterTexture( TReuse, texture, fnFreedTexture );
+            _uav.unregisterTexture( TReuse, texture, fnFreedUAV );
         }
         /** @brief 텍스처 번호 하나만 받습니다(칸 값은 그대로라 기록 경로의 풀이에 닿지 않는다 — 어느 스레드든). 표가 차면 kInvalidDescriptorIndex 다. */
         [[nodiscard]] RHIDescriptorIndex reserveTextureIndex()
@@ -175,13 +175,13 @@ namespace sw
             ScopedSharedLock<RHIBindlessMutex> lock{ _mutex };
             return space == RHIBindlessIndexSpace::Texture ? _texture.isLive( index ) : _buffer.isLive( index );
         }
-        /** @brief 표 셋의 점유를 @p out 에 더합니다(`IRHIDevice::collectBindlessOccupancy`). */
-        void collectOccupancy( RHIBindlessSpaceOccupancy& out ) const
+        /** @brief 표 셋의 점유를 @p outValue 에 더합니다(`IRHIDevice::collectBindlessOccupancy`). */
+        void collectOccupancy( RHIBindlessSpaceOccupancy& outValue ) const
         {
             ScopedSharedLock<RHIBindlessMutex> lock{ _mutex };
-            out.addReadRegistry( _texture.getOccupancy() );
-            out.addReadRegistry( _buffer.getOccupancy() );
-            out.addUAVRegistry( _uav.getOccupancy() );
+            outValue.addReadRegistry( _texture.getOccupancy() );
+            outValue.addReadRegistry( _buffer.getOccupancy() );
+            outValue.addUAVRegistry( _uav.getOccupancy() );
         }
 
     private:

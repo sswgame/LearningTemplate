@@ -2,12 +2,15 @@
 
 #include "Game/Framework/Kits/Genre/Action/ActionPlatformer/ActionRogueRun.h"
 
-#include "Core/Base/Constants.h"
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Math/MathUtil.h"
-#include "Core/String/StringBuilder.h"
 
+#include "Engine/Text/Localization/LocalizedText.h"
+
+#include "Game/Framework/Kits/Genre/Action/ActionPlatformer/ActionGrapplingHook.h"
 #include "Game/Framework/Kits/Genre/Action/ActionPlatformer/ActionPlatformerCatalog.h"
-#include "Game/Framework/Runtime/Base/GameData/DepletingValue.h"
+#include "Game/Framework/Runtime/Base/GameData/DepletionUtil.h"
+#include "Game/Framework/Runtime/Gameplay/Progression/RunAccountProgress.h"
 
 namespace sw
 {
@@ -18,10 +21,6 @@ namespace sw
             static constexpr int32 kBoonCount = 3;
 
             static constexpr const utf8* kStartChoiceID = "start";
-            static constexpr const utf8* kStatHealth    = "health";
-            static constexpr const utf8* kStatMana      = "mana";
-            static constexpr const utf8* kStatTaken     = "taken";
-            static constexpr const utf8* kStatGold      = "gold";
         };
     } // namespace
 
@@ -36,7 +35,32 @@ namespace sw
         _random.setSeed( seed );
         _health = def._health;
         _mana   = def._mana;
-        openPrepare( upgrades );
+        openPreparePhase( def, upgrades );
+    }
+
+    RunAccountProgress ActionRogueRun::captureProgress() const
+    {
+        RunAccountProgress progress;
+        progress._permanent   = _permanent;
+        progress._gold        = _gold;
+        progress._runCount    = _runCount;
+        progress._listRescued = _listRescued;
+        return progress;
+    }
+
+    bool ActionRogueRun::applyProgress( const ActionRogueDef& def, const RunUpgradeCatalog& upgrades, const RunAccountProgress& progress )
+    {
+        for ( const hashed_string& npcID : progress._listRescued )
+        {
+            if ( VectorUtil::containsBy<&ActionRogueFacilityDef::_npcID>( def._listFacility, npcID ) == false )
+                return false;
+        }
+        _permanent   = progress._permanent;
+        _gold        = progress._gold;
+        _runCount    = progress._runCount;
+        _listRescued = progress._listRescued;
+        openPreparePhase( def, upgrades );
+        return true;
     }
 
     bool ActionRogueRun::choose( const ActionRogueDef& def, const RunUpgradeCatalog& upgrades, int32 slot )
@@ -62,7 +86,8 @@ namespace sw
                 if ( slot >= static_cast<int32>( listNode.size() ) || _map.moveTo( listNode[static_cast<size_t>( slot )] ) == false )
                     return false;
                 _listChoice.clear();
-                _phase = ActionRoguePhase::Room;
+                _roomSeed = DeterministicRandom32::deriveSeed( _random.getState(), static_cast<uint32>( _map.getCurrent() ) ); // 판의 수열을 쓰지 않는다 — 방의 모습이 바뀌어도 축복 · 지도가 그대로다
+                _phase    = ActionRoguePhase::Room;
                 return true;
             }
             case ActionRoguePhase::Boon:
@@ -71,7 +96,7 @@ namespace sw
                     return false;
                 _health = MathUtil::min( _health, getMaxHealth( def, upgrades ) );
                 _mana   = MathUtil::min( _mana, getMaxMana( def, upgrades ) );
-                openPath();
+                openPath( def, upgrades );
                 return true;
             }
             case ActionRoguePhase::Room:
@@ -85,33 +110,55 @@ namespace sw
 
     void ActionRogueRun::startRun( const ActionRogueDef& def, const RunUpgradeCatalog& upgrades )
     {
-        const uint32 mapSeed = _random.nextUint() | 1u; // 지도 시드는 0 이 아니어야 한다
-        const bool   bPools  = def._listCombo.empty() == false && def._listSpell.empty() == false;
-        if ( bPools == false || _map.generate( def.buildMapRules(), mapSeed ) == false )
+        const bool bPools = def._listCombo.empty() == false && def._listSpell.empty() == false;
+        if ( bPools == false || openChapter( def, 0 ) == false )
             return; // 준비 단계에 남는다. 까닭은 지도 · 카탈로그 읽기가 남긴다
         _build.clear();
+        _listFood.clear();
+        _satiety = 0;
         _comboID = def._listCombo[static_cast<size_t>( _random.nextInt( 0, static_cast<int32>( def._listCombo.size() ) - 1 ) )];
         _spellID = def._listSpell[static_cast<size_t>( _random.nextInt( 0, static_cast<int32>( def._listSpell.size() ) - 1 ) )];
         _health  = getMaxHealth( def, upgrades );
         _mana    = getMaxMana( def, upgrades );
         ++_runCount;
-        openPath();
+        openPath( def, upgrades );
     }
 
-    void ActionRogueRun::openPrepare( const RunUpgradeCatalog& upgrades )
+    void ActionRogueRun::openPreparePhase( const ActionRogueDef& def, const RunUpgradeCatalog& upgrades )
     {
+        vector<CatalogKey<RunUpgradeDef>> listLocked;
+        for ( const ActionRogueFacilityDef& facility : def._listFacility )
+        {
+            if ( VectorUtil::contains( _listRescued, facility._npcID ) == false )
+                listLocked.insert( listLocked.end(), facility._listUpgrade.begin(), facility._listUpgrade.end() );
+        }
         _phase = ActionRoguePhase::Prepare;
         _listChoice.clear();
         _listChoice.push_back( hashed_string( ActionRogueRunInternal::kStartChoiceID ) );
         for ( const RunUpgradeDef& upgrade : upgrades.getAll() )
         {
-            if ( upgrade._kind == RunUpgradeKind::Permanent )
+            if ( upgrade._kind == RunUpgradeKind::Permanent && VectorUtil::contains( listLocked, CatalogKey<RunUpgradeDef>{ upgrade._id } ) == false )
                 _listChoice.push_back( upgrade._id );
         }
     }
 
-    void ActionRogueRun::openPath()
+    bool ActionRogueRun::openChapter( const ActionRogueDef& def, int32 chapterIndex )
     {
+        const ActionRogueChapterDef* const pChapter = VectorUtil::findAt( def._listChapter, chapterIndex );
+        const uint32                       mapSeed  = _random.nextUint() | 1u; // 지도 시드는 0 이 아니어야 한다
+        if ( pChapter == nullptr || _map.generate( pChapter->makeMapRules(), mapSeed ) == false )
+            return false;
+        _chapterIndex = chapterIndex;
+        return true;
+    }
+
+    void ActionRogueRun::openPath( const ActionRogueDef& def, const RunUpgradeCatalog& upgrades )
+    {
+        if ( _map.isFinished() && openChapter( def, _chapterIndex + 1 ) == false )
+        {
+            fail( def, upgrades ); // 카탈로그 읽기가 모든 챕터의 지도를 그어 봤다 — 갈 곳 없는 갈림길에 세우지 않는다
+            return;
+        }
         _phase = ActionRoguePhase::Path;
         _listChoice.clear();
         vector<int32> listNode;
@@ -127,9 +174,20 @@ namespace sw
     {
         if ( _phase != ActionRoguePhase::Room )
             return;
-        _gold += def._gold + getBonus( upgrades, hashed_string( ActionRogueRunInternal::kStatGold ) );
+        _gold += def._gold + getBonus( upgrades, hashed_string( ActionRogueStat::kGold ) );
         _build.clearRoom();
-        if ( _map.isFinished() )
+        _satiety = MathUtil::max( 0, _satiety - def._satietyPerRoom );
+        // 방 하나에서 한 명만 구한다 — 같은 종류의 방에 적은 시설은 문서 순서로 하나씩 열린다.
+        const hashed_string roomKind = getRoomKind();
+        for ( const ActionRogueFacilityDef& facility : def._listFacility )
+        {
+            if ( facility._roomKind != roomKind || VectorUtil::contains( _listRescued, facility._npcID ) )
+                continue;
+            _listRescued.push_back( facility._npcID );
+            break;
+        }
+        const bool bLastChapter = _chapterIndex + 1 >= static_cast<int32>( def._listChapter.size() );
+        if ( bLastChapter && _map.isFinished() )
         {
             _listChoice.clear();
             _phase = ActionRoguePhase::Won;
@@ -137,20 +195,22 @@ namespace sw
         }
         _build.roll( upgrades, RunBuild::makeMask( RunUpgradeKind::Boon ), ActionRogueRunInternal::kBoonCount, _random, _listChoice );
         if ( _listChoice.empty() )
-            openPath();
+            openPath( def, upgrades );
         else
             _phase = ActionRoguePhase::Boon;
     }
 
-    void ActionRogueRun::fail( const RunUpgradeCatalog& upgrades )
+    void ActionRogueRun::fail( const ActionRogueDef& def, const RunUpgradeCatalog& upgrades )
     {
         _build.clear();
-        openPrepare( upgrades );
+        _listFood.clear();
+        _satiety = 0;
+        openPreparePhase( def, upgrades );
     }
 
     void ActionRogueRun::hurt( const RunUpgradeCatalog& upgrades, int32 damage )
     {
-        (void)DepletingValue::take( _health, MathUtil::max( 0, damage + getBonus( upgrades, hashed_string( ActionRogueRunInternal::kStatTaken ) ) ) );
+        (void)DepletionUtil::take( _health, MathUtil::max( 0, damage + getBonus( upgrades, hashed_string( ActionRogueStat::kTaken ) ) ) );
     }
 
     bool ActionRogueRun::spendMana( int32 cost )
@@ -166,6 +226,32 @@ namespace sw
         _mana = MathUtil::min( _mana + def._manaPerKill, getMaxMana( def, upgrades ) );
     }
 
+    void ActionRogueRun::takeFood( const hashed_string& foodID )
+    {
+        _listFood.push_back( foodID );
+    }
+
+    const ActionFoodDef* ActionRogueRun::eatFood( const ActionRogueDef& def, const RunUpgradeCatalog& upgrades, const ActionPlatformerCatalog& catalog )
+    {
+        if ( _phase == ActionRoguePhase::Prepare || _phase == ActionRoguePhase::Won )
+            return nullptr;
+        for ( size_t index = 0; index < _listFood.size(); ++index )
+        {
+            const ActionFoodDef* pFood = catalog.findFood( _listFood[index] );
+            const bool           bFits = pFood != nullptr && _satiety + pFood->_satiety <= def._satietyMax;
+            if ( bFits == false )
+                continue;
+            _listFood.erase( _listFood.begin() + static_cast<ptrdiff_t>( index ) );
+            _satiety += pFood->_satiety;
+            if ( pFood->_upgrade.empty() == false )
+                (void)_build.take( upgrades, pFood->_upgrade.key() ); // 최대 랭크면 회복만 한다
+            _health = MathUtil::min( _health + pFood->_heal, getMaxHealth( def, upgrades ) );
+            _mana   = MathUtil::min( _mana, getMaxMana( def, upgrades ) );
+            return pFood;
+        }
+        return nullptr;
+    }
+
     int32 ActionRogueRun::getBonus( const RunUpgradeCatalog& upgrades, const hashed_string& stat ) const
     {
         StatBlock stats;
@@ -176,12 +262,12 @@ namespace sw
 
     int32 ActionRogueRun::getMaxHealth( const ActionRogueDef& def, const RunUpgradeCatalog& upgrades ) const
     {
-        return MathUtil::max( 1, def._health + getBonus( upgrades, hashed_string( ActionRogueRunInternal::kStatHealth ) ) );
+        return MathUtil::max( 1, def._health + getBonus( upgrades, hashed_string( ActionRogueStat::kHealth ) ) );
     }
 
     int32 ActionRogueRun::getMaxMana( const ActionRogueDef& def, const RunUpgradeCatalog& upgrades ) const
     {
-        return MathUtil::max( 0, def._mana + getBonus( upgrades, hashed_string( ActionRogueRunInternal::kStatMana ) ) );
+        return MathUtil::max( 0, def._mana + getBonus( upgrades, hashed_string( ActionRogueStat::kMana ) ) );
     }
 
     void ActionRogueRun::describeChoices( const RunUpgradeCatalog& upgrades, vector<string>& outListText ) const
@@ -195,14 +281,13 @@ namespace sw
                 outListText.push_back( string( choice.c_str() ) );
                 continue;
             }
-            StringBuilder<constant::buffer::kMax128> builder;
+            // 이름은 원문이 키다(`*.runupgrades.xml` 수집 규칙). 값 · 저주 문구는 메시지라 그릴 때 지금 언어로 풀린다.
             if ( pDef->_kind == RunUpgradeKind::Permanent )
-                builder.appendFormat( "%# (%# gold)", pDef->_name.c_str(), pDef->_price );
+                outListText.push_back( SW_LOCALIZED_MESSAGE( "ActionPlatformer", "ChoicePrice" ).addKey( "name", pDef->_name ).addInteger( "price", pDef->_price ).str() );
             else if ( pDef->_curseRooms > 0 )
-                builder.appendFormat( "%# (cursed for %# rooms)", pDef->_name.c_str(), pDef->_curseRooms );
+                outListText.push_back( SW_LOCALIZED_MESSAGE( "ActionPlatformer", "ChoiceCursed" ).addKey( "name", pDef->_name ).addInteger( "rooms", pDef->_curseRooms ).str() );
             else
-                builder.appendFormat( "%#", pDef->_name.c_str() );
-            outListText.push_back( string( builder.view() ) );
+                outListText.push_back( pDef->_name );
         }
     }
 
@@ -218,31 +303,19 @@ namespace sw
         return pNode != nullptr ? pNode->_floor + pNode->_column : 0;
     }
 
-    void ActionRogueRun::findSpellTargets( const ActionSpellDef& spell, const float2& origin, int32 facing, float32 height, const vector<float2>& listPosition, vector<int32>& outListIndex )
+    void ActionRogueRun::findSpellTargets( const ActionSpellDef& spell, const float2& origin, const float2& aim, float32 width, const vector<float2>& listPosition, vector<int32>& outListIndex )
     {
         outListIndex.clear();
-        optional<int32> nearest;
-        float32         nearestDistance = spell._range;
-        for ( size_t index = 0; index < listPosition.size(); ++index )
+        if ( spell._kind == ActionSpellKind::Nova )
         {
-            const float2& position = listPosition[index];
-            const float32 distance = float2::getDistance( origin, position );
-            if ( distance > spell._range )
-                continue;
-            if ( spell._kind == ActionSpellKind::Nova )
+            for ( size_t index = 0; index < listPosition.size(); ++index )
             {
-                outListIndex.push_back( static_cast<int32>( index ) );
-                continue;
+                if ( float2::getDistance( origin, listPosition[index] ) <= spell._range )
+                    outListIndex.push_back( static_cast<int32>( index ) );
             }
-            const bool bAhead      = ( position._x - origin._x ) * static_cast<float32>( facing ) >= 0.0f;
-            const bool bSameHeight = MathUtil::abs( position._y - origin._y ) <= height;
-            const bool bCloser     = bAhead && bSameHeight && distance <= nearestDistance;
-            if ( bCloser )
-            {
-                nearest         = static_cast<int32>( index );
-                nearestDistance = distance;
-            }
+            return;
         }
+        const optional<int32> nearest = ActionGrapplingHook::findTarget( origin, aim, spell._range, width, true, listPosition );
         if ( nearest.has_value() )
             outListIndex.push_back( *nearest );
     }

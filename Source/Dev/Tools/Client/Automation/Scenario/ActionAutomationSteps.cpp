@@ -69,7 +69,7 @@ namespace sw
             static expected<void> validateAction( const AutomationStep& step )
             {
                 return step.readProperties<AutomationActionParams>().and_then( []( const AutomationActionParams& params )
-                { return validateDurationChoice( params._hold, params._holdTime, "hold", "holdTime" ).and_then( [&]()
+                { return validateDurationChoice( params._hold, params._holdTime, "hold", "holdTime" ).and_then( [&]
                   { return validateDurationChoice( params._interval, params._intervalTime, "interval", "intervalTime" ); } ); } );
             }
 
@@ -119,11 +119,8 @@ namespace sw
                     return unexpected( Error{ ErrorKind::InvalidArgument, "interval must be longer than hold to press again", framesBuilder.view() } );
                 }
                 connectGamepad( runner.getInputScript(), step._frameIndex, pBinding->_arrSlot[0] );
-                for ( uint32 pressIndex = 0; pressIndex < params._count; ++pressIndex )
-                {
-                    if ( runner.getInputScript().addTap( step._frameIndex + pressIndex * intervalFrames, pBinding->_arrSlot[0], holdFrames ) == false )
-                        return unexpected( Error{ ErrorKind::Unsupported, "the slot cannot be pressed", InputSlot::toText( pBinding->_arrSlot[0] ) } );
-                }
+                if ( runner.getInputScript().addRepeatedTap( step._frameIndex, pBinding->_arrSlot[0], holdFrames, params._count, intervalFrames ) == false )
+                    return unexpected( Error{ ErrorKind::Unsupported, "the slot cannot be pressed", InputKey::toText( pBinding->_arrSlot[0] ) } );
                 return {};
             }
 
@@ -139,11 +136,11 @@ namespace sw
                 connectGamepad( runner.getInputScript(), step._frameIndex, pBinding->_arrSlot[0] );
                 if ( runner.getInputScript().addSlot( step._frameIndex, pBinding->_arrSlot[0], bPressed ) )
                     return {};
-                return unexpected( Error{ ErrorKind::Unsupported, "the slot cannot be pressed", InputSlot::toText( pBinding->_arrSlot[0] ) } );
+                return unexpected( Error{ ErrorKind::Unsupported, "the slot cannot be pressed", InputKey::toText( pBinding->_arrSlot[0] ) } );
             }
 
             /** @brief 슬롯이 패드 단추면 그 패드를 먼저 연결합니다(`VirtualInputScript::addGamepadConnection`). */
-            static void connectGamepad( VirtualInputScript& script, uint32 frameIndex, const InputSlot& slot )
+            static void connectGamepad( VirtualInputScript& script, uint32 frameIndex, const InputKey& slot )
             {
                 if ( slot._deviceKind == InputDeviceKind::Gamepad )
                     script.addGamepadConnection( frameIndex, slot._deviceIndex );
@@ -203,13 +200,18 @@ namespace sw
                     }
                     case BindingKind::GamepadGyro2D:
                     {
-                        // 값은 도/초이고 방향은 마우스와 같다(x 오른쪽, y 아래). 조준 버튼이 걸린 바인딩은 그 버튼을 함께 누른다.
+                        // 값은 도/초이고 방향은 마우스와 같다(x 오른쪽, y 아래). 조준 액션이 걸린 바인딩은 그 액션의 패드 버튼을 함께 누른다.
                         const uint8 pad = pBinding->_deviceIndex;
                         script.addGamepadConnection( first, pad );
                         script.addGamepadAxisHold( first, frames, static_cast<uint16>( GamepadDevice::Axis::GyroYaw ), valueX, pad );
                         script.addGamepadAxisHold( first, frames, static_cast<uint16>( GamepadDevice::Axis::GyroPitch ), -valueY, pad );
-                        if ( pBinding->_arrSlot[0]._deviceKind == InputDeviceKind::Gamepad )
-                            bOk = script.addTap( first, pBinding->_arrSlot[0], frames );
+                        if ( pBinding->_holdAction.empty() == false )
+                        {
+                            // 바인딩을 찾은 맵이라 입력 관리자는 있다
+                            const InputMap&            inputMap = runner.findInputManager()->getInputMap();
+                            const ActionBinding* const pHold    = inputMap.findFirstBinding( pBinding->_holdAction, &ActionBinding::isButton, InputDeviceKind::Gamepad );
+                            bOk                                 = pHold != nullptr && script.addTap( first, pHold->_arrSlot[0], frames );
+                        }
                         break;
                     }
                     default:
@@ -229,8 +231,8 @@ namespace sw
     } // namespace
 
     // 액션 단계는 입력 단계처럼 시작할 때 가상 입력으로 옮겨진다(프레임에 할 일이 없다).
-    SW_AUTOMATION_STEP( actionTap, "Action", nullptr, &ActionAutomationStepsInternal::validateAction, AutomationStepDesc{}.withPrepare( &ActionAutomationStepsInternal::prepareAction ), Simulation );
-    SW_AUTOMATION_STEP( actionPress, "ActionPress", nullptr, &AutomationStep::validateProperties<AutomationActionButtonParams>, AutomationStepDesc{}.withPrepare( &ActionAutomationStepsInternal::prepareButtonEdge<true> ), Simulation );
-    SW_AUTOMATION_STEP( actionRelease, "ActionRelease", nullptr, &AutomationStep::validateProperties<AutomationActionButtonParams>, AutomationStepDesc{}.withPrepare( &ActionAutomationStepsInternal::prepareButtonEdge<false> ), Simulation );
-    SW_AUTOMATION_STEP( actionAxis, "ActionAxis", nullptr, &ActionAutomationStepsInternal::validateAxis, AutomationStepDesc{}.withPrepare( &ActionAutomationStepsInternal::prepareAxis ), Simulation );
+    SW_AUTOMATION_STEP( actionTap, "Action", nullptr, AutomationStepSchema::of<AutomationActionParams>( &ActionAutomationStepsInternal::validateAction ), AutomationStepDesc{}.withPrepare( &ActionAutomationStepsInternal::prepareAction ).withActionPress(), Simulation );
+    SW_AUTOMATION_STEP( actionPress, "ActionPress", nullptr, AutomationStepSchema::of<AutomationActionButtonParams>(), AutomationStepDesc{}.withPrepare( &ActionAutomationStepsInternal::prepareButtonEdge<true> ), Simulation );
+    SW_AUTOMATION_STEP( actionRelease, "ActionRelease", nullptr, AutomationStepSchema::of<AutomationActionButtonParams>(), AutomationStepDesc{}.withPrepare( &ActionAutomationStepsInternal::prepareButtonEdge<false> ), Simulation );
+    SW_AUTOMATION_STEP( actionAxis, "ActionAxis", nullptr, AutomationStepSchema::of<AutomationActionAxisParams>( &ActionAutomationStepsInternal::validateAxis ), AutomationStepDesc{}.withPrepare( &ActionAutomationStepsInternal::prepareAxis ), Simulation );
 } // namespace sw

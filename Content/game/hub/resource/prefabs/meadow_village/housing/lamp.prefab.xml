@@ -1,0 +1,21 @@
+<Prefab formatVersion="0" name="HousingLamp">
+	<GameObject _schemaVersion="0" _name="HousingLamp" _bActive="true">
+		<_listComponent>
+			<SceneComponent _localID="12574257654564749349" _localPosition="0,0,0"
+			                _localRotation="0,0,0"
+			                _localScale="1,1,1"
+			                _attachOwner="None"
+			                _attachComponent="None" />
+			<MeshComponent _localID="7100000000000003000" _localPosition="0,0,0"
+			               _localRotation="0,0,0"
+			               _localScale="0.35,0.645,0.35"
+			               _attachOwner="None"
+			               _attachComponent="#ae80bcb72e918025"
+			               _meshID="guid:6c95de36517dca76ef61dae2d49c3258"
+			               _materialPath="guid:013d461677af91548a619d5234951063"
+			               _boundsRadius="2.617"
+			               _gpuSpinSeed="0"
+			               _bVisible="true" />
+		</_listComponent>
+	</GameObject>
+</Prefab>

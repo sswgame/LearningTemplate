@@ -545,7 +545,7 @@ SW_TEST_CASE( CompressionTest, FetchedCodecOutlivesReplacementAndRelease )
 SW_TEST_CASE( CompressionTest, FindCodecFailsWithoutRegistry )
 {
     // 호스트가 건 레지스트리를 떼어 활성 레지스트리가 없는 실행을 만든다.
-    const sw::CompressionCodecRegistrySubsystem::ActiveSuspension noRegistry = sw::CompressionCodecRegistrySubsystem::suspendActive();
+    const sw::CompressionCodecRegistrySubsystem::ScopedActiveSuspension noRegistry = sw::CompressionCodecRegistrySubsystem::suspendActive();
 
     SW_EXPECT_LOG( "Compression.NoRegistry" ); // 배선이 빠진 실행을 알리는 오류가 이 케이스가 보려는 동작이다
     SW_EXPECT_TRUE( sw::CompressionCodecRegistrySubsystem::findCodec( sw::CompressionCodecKind::RLE ) == nullptr );
@@ -608,6 +608,36 @@ SW_TEST_CASE( CompressionTest, SourceAboveStreamLimitIsNotWritten )
     const uint8       oneByte = 0;
     sw::vector<uint8> stream;
     SW_EXPECT_FALSE( sw::CompressionStream::compressBuffer( &oneByte, static_cast<size_t>( sw::CompressionStream::kMaxUncompressedSize ) + 1, stream ) );
+    SW_EXPECT_TRUE( stream.empty() );
+}
+
+/**
+ * @brief [CompressionTest] 원본 크기 0 을 적은 머리는 두 해제 길이 모두 거절한다(감사 W — 벡터 길은 체크섬을 보지 않고 성공했고 고정 버퍼 길은 코덱까지 갔다)
+ * @details 쓰는 쪽은 빈 원본에 머리를 쓰지 않는다. 머리가 없는 빈 입력은 전처럼 빈 출력으로 성공한다.
+ */
+SW_TEST_CASE( CompressionTest, HeaderClaimingZeroBytesIsRejectedOnBothPaths )
+{
+    SW_EXPECT_LOG( "Compression.InvalidHeader" ); // 벡터로 푸는 길이 남긴다
+
+    const sw::string  original( 64, 'Z' );
+    sw::vector<uint8> stream;
+    SW_REQUIRE_TRUE( sw::CompressionStream::compressBuffer( original.data(), original.size(), stream, sw::CompressionCodecKind::RLE ) );
+    reinterpret_cast<sw::CompressionHeader*>( stream.data() )->_uncompressedSize = 0;
+
+    sw::CompressionHeader parsed{};
+    SW_EXPECT_FALSE( sw::CompressionStream::verifyHeader( stream.data(), stream.size(), parsed ) );
+
+    sw::vector<uint8> restored;
+    SW_EXPECT_FALSE( sw::CompressionStream::decompressBuffer( stream.data(), stream.size(), restored ) );
+    SW_EXPECT_TRUE( restored.empty() );
+
+    uint8  arrBuffer[64] = {};
+    size_t restoredSize  = 7;
+    SW_EXPECT_FALSE( sw::CompressionStream::decompressBuffer( stream.data(), stream.size(), arrBuffer, sizeof( arrBuffer ), restoredSize ) );
+    SW_EXPECT_EQUAL( size_t{ 0 }, restoredSize );
+
+    SW_EXPECT_TRUE( sw::CompressionStream::decompressBuffer( nullptr, 0, restored ) );
+    SW_EXPECT_TRUE( sw::CompressionStream::compressBuffer( nullptr, 0, stream ) );
     SW_EXPECT_TRUE( stream.empty() );
 }
 

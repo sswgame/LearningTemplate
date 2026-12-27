@@ -132,17 +132,32 @@ namespace sw::constant::network
 
 namespace sw::constant::path
 {
-    /** @brief 기본 저장 폴더 이름입니다. */
-    inline constexpr const utf8* kSavedFolder = "Saved";
-    /** @brief 기본 로그 폴더 이름입니다. */
-    inline constexpr const utf8* kLogsFolder = "Logs";
+    // 실행 산출물 폴더(`ProcessRoots::_output` 아래). 언리얼 `Saved/` 아래 이름을 따른다. 스크립트도 쓰는 `Automation` 은 생성 상수 `config::kDirAutomation` 이다.
+    // 폴더를 더하면 여기 한 줄이다 — 상수 `k<이름>Folder` 와 목록 `kListOutputFolder` 가 함께 나온다. 몇 개를 남길지는 데이터(`Config/Dev/DevConfig.json:_outputCleanup`)가 정하고,
+    // 제 규칙이 없는 폴더는 그 데이터의 기본 수(`_defaultKeepCount`)로 청소된다.
+#define SW_OUTPUT_FOLDER_LIST( X )            \
+    X( Logs )                                 \
+    X( Crashes ) /* 크래시 보고 묶음 */       \
+    X( Screenshots )                          \
+    X( BugReports )                           \
+    X( Traces )                               \
+    X( MemorySnapshots )                      \
+    X( DebugStats ) /* 디버그 HUD 통계 CSV */ \
+    X( Test )       /* 테스트 실행의 쓰기 폴더 */
+
+#define SW_OUTPUT_FOLDER_CONSTANT( name ) inline constexpr const utf8* k##name##Folder = #name;
+    SW_OUTPUT_FOLDER_LIST( SW_OUTPUT_FOLDER_CONSTANT )
+#undef SW_OUTPUT_FOLDER_CONSTANT
+    /** @brief 위 산출물 폴더 전부입니다(`Automation` 은 빼고). 산출물 청소는 이 폴더들만 비운다(`Config/Dev/DevConfig.json:_outputCleanup`). */
+    inline constexpr const utf8* kListOutputFolder[] = {
+#define SW_OUTPUT_FOLDER_ENTRY( name ) k##name##Folder,
+        SW_OUTPUT_FOLDER_LIST( SW_OUTPUT_FOLDER_ENTRY )
+#undef SW_OUTPUT_FOLDER_ENTRY
+    };
+    /** @brief 사용자 데이터 폴더(`UserDataPath::getDataFolder`) 아래 세이브 폴더입니다. */
+    inline constexpr const utf8* kSaveGamesFolder = "SaveGames";
     /** @brief 콘텐츠 루트 폴더 이름입니다(프로젝트 루트 아래). `ProcessRoots` 가 프로젝트 루트를 이 폴더로 알아본다. */
     inline constexpr const utf8* kContentFolder = "Content";
-    /**
-     * @brief 임포트 원본 루트 폴더 이름입니다(프로젝트 루트 아래, `Content` 의 이웃). 원본은 산출물과 같은 상대 경로에 둔다(`Content_Raw/<경로>.png` → `Content/<경로>.dds`).
-     * @details 언리얼이 원본 아트를 Content 밖에 두는 것과 같은 자리다. 팩 쿠킹은 Content 만 훑으므로 원본이 팩에 섞일 길이 없다. 배포 패키지에는 없다.
-     */
-    inline constexpr const utf8* kContentRawFolder = "Content_Raw";
     /** @brief 구운 팩 폴더 이름입니다(바이너리 폴더 아래 - `ProcessRoots::_packs`). 패키지에는 `Content` 없이 이것만 있다. */
     inline constexpr const utf8* kPacksFolder = "Packs";
     /** @brief 모듈 DLL · 활성 게임 파일 폴더 이름입니다(바이너리 폴더 아래 - `DynamicLibrary::getModuleFolder`). `ProcessRoots` 가 서기 전에도 읽어 낮은 층에 둔다. */

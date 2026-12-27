@@ -33,10 +33,7 @@
 namespace sw
 {
     class INetPeers;
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 락스텝 설정입니다. 범위는 칸의 `PROPERTY( Min · Max )` 이고, 벗어난 값은 `LockstepSession::initialize` 가 오류로 거절합니다(`ConfigRangeUtil`).
      * @details 예전에는 지연을 범위 안으로 조용히 맞췄다(폴백 금지 원칙). `Max` 는 `LockstepSession::kMaxInputDelay` 상수 이름이라 세션의 지연 상한과 어긋나지 않는다.
@@ -52,10 +49,7 @@ namespace sw
         PROPERTY()
         bool _bMatchFollowsWorld{ false }; ///< 판 번호가 서버 월드의 세대다(`NetMessageRouter::getWorldGeneration`) — 먼저 열려 옛 세대를 든 클라이언트가 새 세대를 받아 갈아 끼운다
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class LockstepSession
      * @brief 락스텝 세션입니다. 플레이어 번호는 서버가 0이고, 클라이언트는 서버의 연결 id + 1입니다.

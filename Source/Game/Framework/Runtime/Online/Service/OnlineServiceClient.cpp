@@ -27,10 +27,7 @@ namespace sw
             static constexpr Duration kHelloTimeout    = Duration::fromSeconds( 10 );
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     OnlineServiceClient::OnlineServiceClient()
         : _settings{ OnlineClientSecurity::sharedEndpoint(), OnlineRetryPolicy::none() }
         , _listService{}
@@ -134,7 +131,7 @@ namespace sw
         _ownedEndpoint                          = sw::make_unique<StreamMessageEndpoint>();
         _ownedRequestClient                     = sw::make_unique<NetRequestClient>();
         const bool bTransportStartFailed        = pTransport == nullptr || _ownedEndpoint->initialize( pTransport, endpointSettings ) == false ||
-                                           pTransport->initialize( _ownedEndpoint.get(), settings._transportSettings ) == false;
+                                                  pTransport->initialize( _ownedEndpoint.get(), settings._transportSettings ) == false;
         if ( bTransportStartFailed )
             return unexpected( Error{ ErrorKind::ExternalFailure, "online service client could not start its stream transport" } );
         _ownedRequestClient->initialize( _ownedEndpoint.get() );
@@ -177,7 +174,12 @@ namespace sw
             _ownedEndpoint->shutdown();
         }
         _mapPendingCall.clear();
-        _state = OnlineClientState::Disconnected;
+        // 이쪽에서 닫으면 엔드포인트의 닫힘 알림이 오지 않는다. 연결이 있던 키트에 여기서 알려야 로그인 상태가 남지 않는다
+        const bool bNotifyDisconnected = _connection.isValid() && isStopped() == false;
+        _connection                    = StreamConnectionHandle{};
+        _state                         = OnlineClientState::Disconnected;
+        if ( bNotifyDisconnected )
+            notifyServices( &OnlineClientService::onClientDisconnected );
     }
 
     void OnlineServiceClient::update( MonotonicMilliseconds now )
@@ -483,7 +485,10 @@ namespace sw
             return false;
         if ( inoutCall._retryCount == 0 )
             inoutCall._retryBackoff = ExponentialBackoff::createWithRandomSeed( OnlineServiceClientInternal::kFirstRetryDelay ); // 클라이언트마다 지터 수열이 다르다
-        const MonotonicMilliseconds retryAt = _now + inoutCall._retryBackoff.takeDelay( _settings._maxBackoff );
+        Duration delay = inoutCall._retryBackoff.takeDelay( _settings._maxBackoff );
+        if ( errorCode == OnlineError::kRateLimited )
+            delay += OnlineError::readRetryAfter( response._pBody + 2, response._bodySize - 2 ); // 창이 닫히기 전에 보내면 또 거절된다. 지터는 그 뒤에 더해 한꺼번에 돌아오지 않게 한다
+        const MonotonicMilliseconds retryAt = _now + delay;
         if ( retryAt >= inoutCall._deadline )
             return false; // 시한 안에 다시 할 수 없다 — 받은 답으로 끝낸다
         ++inoutCall._retryCount;
@@ -496,7 +501,7 @@ namespace sw
     {
         const MonotonicMilliseconds now     = _now;
         vector<QueuedCall>          listDue = VectorUtil::extractIf( _listRetryCall, [now]( const QueuedCall& call )
-                 { return call._retryAtMs <= now; } );
+        { return call._retryAtMs <= now; } );
         const bool                  bMoved  = listDue.empty() == false;
         for ( QueuedCall& call : listDue )
         {

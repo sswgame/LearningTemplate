@@ -5,6 +5,8 @@
 #include "Core/File/FileUtil.h"
 #include "Core/File/ProcessRoots.h"
 
+#include "Engine/Data/Serialization/Compose/AssetComposer.h"
+#include "Engine/Data/Serialization/Compose/AssetTags.h"
 #include "Engine/Data/Serialization/JSON/JSONDocument.h"
 #include "Engine/Gameplay/UserSettings/UserSettingsHost.h"
 #include "Engine/Gameplay/UserSettings/UserSettingsSchema.h"
@@ -39,6 +41,22 @@ namespace
     static_assert( std::is_invocable_v<decltype( &UserSettingsHost::update ), UserSettingsHost&, RealSeconds> );
     static_assert( std::is_invocable_v<decltype( &UserSettingsHost::update ), UserSettingsHost&, GameSeconds> == false );
     static_assert( std::is_invocable_v<decltype( &UserSettingsHost::update ), UserSettingsHost&, float32> == false );
+
+    /** @brief 커밋된 엔진 설정 스키마를 @p pPlatformTag 기기가 읽는 글(`_when` 을 푼 것)입니다. 읽지 못하면 빈 글입니다. */
+    string readEngineSchemaText( const char* pPlatformTag )
+    {
+        string text;
+        if ( FileUtil::readTextFile( ProcessRoots::get()._project.join( "Content/engine/resource/settings/engine.settings.xml" ), text ).has_value() == false )
+            return {};
+        AssetTagSet tags;
+        tags.add( pPlatformTag );
+        string         resolvedText;
+        bool           bChanged = false;
+        vector<string> listLoadTag;
+        if ( AssetComposer::resolveConditions( text, "engine.settings.xml", AssetTagTiming::Load, tags, resolvedText, bChanged, listLoadTag ) == false )
+            return {};
+        return bChanged ? resolvedText : text;
+    }
 } // namespace
 
 /**
@@ -86,10 +104,10 @@ SW_TEST_CASE( UserSettingsScalabilityTest, GameDefaultPresetMovesBundledDefaults
  */
 SW_TEST_CASE( UserSettingsScalabilityTest, HubSchemaOverridesEngineFieldOfView )
 {
-    string engineText;
-    string hubText;
-    SW_REQUIRE_TRUE( FileUtil::readTextFile( ProcessRoots::get()._project.join( "Content/engine/settings/engine.settings.xml" ), engineText ).has_value() );
-    SW_REQUIRE_TRUE( FileUtil::readTextFile( ProcessRoots::get()._project.join( "Content/game/settings/hub/hub.settings.xml" ), hubText ).has_value() );
+    const string engineText = readEngineSchemaText( "platform.windows" );
+    string       hubText;
+    SW_REQUIRE_TRUE( engineText.empty() == false );
+    SW_REQUIRE_TRUE( FileUtil::readTextFile( ProcessRoots::get()._project.join( "Content/game/hub/resource/settings/hub/hub.settings.xml" ), hubText ).has_value() );
     UserSettingsSchema schema;
     SW_REQUIRE_TRUE( schema.loadFromDetachedText( engineText, "engine.settings.xml" ) );
     SW_REQUIRE_TRUE( schema.loadFromDetachedText( hubText, "hub.settings.xml" ) );
@@ -104,8 +122,8 @@ SW_TEST_CASE( UserSettingsScalabilityTest, HubSchemaOverridesEngineFieldOfView )
  */
 SW_TEST_CASE( UserSettingsScalabilityTest, RenderQualityOptionNamesAreTierNames )
 {
-    string schemaText;
-    SW_REQUIRE_TRUE( FileUtil::readTextFile( ProcessRoots::get()._project.join( "Content/engine/settings/engine.settings.xml" ), schemaText ).has_value() );
+    const string schemaText = readEngineSchemaText( "platform.windows" );
+    SW_REQUIRE_TRUE( schemaText.empty() == false );
     UserSettingsSchema schema;
     SW_REQUIRE_TRUE( schema.loadFromDetachedText( schemaText, "engine.settings.xml" ) );
     const UserSettingDef* pSetting = schema.findSetting( hashed_string( "graphics.renderQuality" ) );
@@ -141,6 +159,27 @@ SW_TEST_CASE( UserSettingsScalabilityTest, RenderQualityOptionNamesAreTierNames 
         }
     }
     SW_EXPECT_TRUE( bFoundGroup );
+}
+
+/**
+ * @brief [UserSettingsScalabilityTest] 자이로 조준의 커밋된 기본값은 기기 종류를 따른다 — 데스크톱은 "조준하는 동안", Android · 웹은 끔
+ * @details 변이: `<_when>` 줄을 지우면 폰 · 웹이 "조준하는 동안" 으로 떠 센서를 켜고 웹은 모션 권한을 청한다.
+ */
+SW_TEST_CASE( UserSettingsScalabilityTest, GyroAimDefaultFollowsDeviceKind )
+{
+    constexpr const char* kPlatformAndDefault[][2] = {
+        { "platform.windows", "WhileAiming" }, { "platform.linux", "WhileAiming" }, { "platform.android", "Off" }, { "platform.web", "Off" }
+    };
+    for ( const auto& [pPlatformTag, pExpected] : kPlatformAndDefault )
+    {
+        const string text = readEngineSchemaText( pPlatformTag );
+        SW_REQUIRE_TRUE_MSG( text.empty() == false, pPlatformTag );
+        UserSettingsSchema schema;
+        SW_REQUIRE_TRUE_MSG( schema.loadFromDetachedText( text, "engine.settings.xml" ), pPlatformTag );
+        const UserSettingDef* pSetting = schema.findSetting( hashed_string( "controls.gyroAim" ) );
+        SW_REQUIRE_NOT_NULL( pSetting );
+        SW_EXPECT_TRUE_MSG( pSetting->_defaultValue == pExpected, pPlatformTag );
+    }
 }
 
 SW_TEST_FILE_END()

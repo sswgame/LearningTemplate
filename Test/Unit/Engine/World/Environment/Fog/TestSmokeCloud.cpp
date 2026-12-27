@@ -3,10 +3,10 @@
 
 #include "Core/Time/TimeSeconds.h"
 
-#include "Engine/World/Character/Hit/CharacterRayHit.h"
+#include "Engine/World/Character/Hit/CharacterHitResult.h"
 #include "Engine/World/Environment/Fog/SmokeCloudComponent.h"
-#include "Engine/World/Environment/Fog/SmokeSubsystem.h"
-#include "Engine/World/Physics/Smoke/SmokeHoleSubsystem.h"
+#include "Engine/World/Environment/Fog/SmokeCloudSubsystem.h"
+#include "Engine/World/Physics/Smoke/SmokeHoleQueueSubsystem.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 
@@ -36,7 +36,7 @@ namespace
             return pCloud;
         }
 
-        static void step( GameObjectManager& manager, float32 seconds ) { manager.getSubsystem<SmokeSubsystem>().update( GameSeconds{ seconds } ); }
+        static void step( GameObjectManager& manager, float32 seconds ) { manager.getSubsystem<SmokeCloudSubsystem>().update( GameSeconds{ seconds } ); }
 
         /** @brief x = @p offset 의 앞뒤 10 m 선분을 지나는 투과율입니다. */
         static float32 look( const GameObjectManager& manager, float32 offset )
@@ -65,7 +65,7 @@ SW_TEST_CASE( SmokeCloudTest, ShotOpensAThinTunnelThatRefills )
     SW_REQUIRE_NOT_NULL( pCloud );
 
     HitInfo hit;
-    (void)CharacterRayHit::traceWeaponHit( manager, float3{}, float3{ 0.0f, 0.0f, 1.0f }, 10.0f, CharacterRayHit::kAllLayers, nullptr, 1.0f, 0.0f, false, hit );
+    (void)CharacterHitResult::traceWeaponHit( manager, float3{}, float3{ 0.0f, 0.0f, 1.0f }, 10.0f, CharacterHitResult::kAllLayers, nullptr, 1.0f, 0.0f, false, hit );
     Util::step( manager, 0.01f );
     SW_EXPECT_EQUAL( 1u, pCloud->getHoleCount() );
     SW_EXPECT_TRUE( Util::look( manager, 0.0f ) > 0.9f );
@@ -83,7 +83,7 @@ SW_TEST_CASE( SmokeCloudTest, BlastOpensASphereThatRefills )
     SmokeCloudComponent* pCloud = Util::addCloud( manager );
     SW_REQUIRE_NOT_NULL( pCloud );
 
-    SmokeHoleSubsystem::addHole( manager, SmokeHole::makeBlast( float3{ 0.0f, 0.0f, 5.0f }, 3.0f ) );
+    SmokeHoleQueueSubsystem::addHole( manager, SmokeHole::makeBlast( float3{ 0.0f, 0.0f, 5.0f }, 3.0f ) );
     Util::step( manager, 0.01f );
     SW_EXPECT_TRUE( Util::look( manager, 0.0f ) > 0.5f );
     SW_EXPECT_TRUE( Util::look( manager, 1.0f ) > 0.5f );
@@ -99,13 +99,13 @@ SW_TEST_CASE( SmokeCloudTest, HoleListIsBounded )
     SmokeCloudComponent* pCloud = Util::addCloud( manager );
     SW_REQUIRE_NOT_NULL( pCloud );
 
-    SmokeHoleSubsystem::addHole( manager, SmokeHole::makeBlast( float3{ 100.0f, 0.0f, 0.0f }, 1.0f ) );
+    SmokeHoleQueueSubsystem::addHole( manager, SmokeHole::makeBlast( float3{ 100.0f, 0.0f, 0.0f }, 1.0f ) );
     Util::step( manager, 0.01f );
     SW_EXPECT_EQUAL( 0u, pCloud->getHoleCount() );
 
     for ( uint32 index = 0; index < SmokeCloudComponent::kMaxHoleCount + 8u; ++index )
     {
-        SmokeHoleSubsystem::addHole( manager, SmokeHole::makeBlast( float3{ 0.0f, 0.0f, 5.0f }, 1.0f + static_cast<float32>( index ) * 0.001f ) );
+        SmokeHoleQueueSubsystem::addHole( manager, SmokeHole::makeBlast( float3{ 0.0f, 0.0f, 5.0f }, 1.0f + static_cast<float32>( index ) * 0.001f ) );
     }
     Util::step( manager, 0.01f );
     SW_REQUIRE_EQUAL( SmokeCloudComponent::kMaxHoleCount, pCloud->getHoleCount() );
@@ -126,7 +126,7 @@ SW_TEST_CASE( SmokeCloudTest, HoleOrderDoesNotDependOnSubmitOrder )
         for ( uint32 index = 0; index < kCount; ++index )
         {
             const uint32 step = order == 0u ? index : kCount - 1u - index;
-            SmokeHoleSubsystem::addHole( arrManager[order], SmokeHole::makeBlast( float3{ 0.0f, 0.0f, 5.0f }, 1.0f + static_cast<float32>( step ) * 0.001f ) );
+            SmokeHoleQueueSubsystem::addHole( arrManager[order], SmokeHole::makeBlast( float3{ 0.0f, 0.0f, 5.0f }, 1.0f + static_cast<float32>( step ) * 0.001f ) );
         }
         Util::step( arrManager[order], 0.01f );
         SW_REQUIRE_EQUAL( SmokeCloudComponent::kMaxHoleCount, pCloud->getHoleCount() );

@@ -88,7 +88,7 @@ namespace sw
          */
         ExposureFalseColor ENUMERATOR( DisplayName = "Exposure False Color" ),
 
-        Count
+        Count,
     };
 
     /**
@@ -114,8 +114,8 @@ namespace sw
     enum class RenderViewModePass : uint8
     {
         Any,          ///< 장면 지오메트리 패스만으로 보인다(표면 define · PSO 조정).
-        ScreenBuffer, ///< 화면 버퍼를 합성하는 패스(`RenderGraphPassDesc::supportsScreenBufferView`). 톤맵 패스이거나 톤맵 없이 표시 부호화만 하는 Present 다.
-        Tonemap,      ///< 노출을 거는 톤맵 패스(`RenderGraphPassDesc::usesTonemap`). 표시 부호화만 하는 Present 는 노출을 걸지 않으므로 맞지 않는다.
+        ScreenBuffer, ///< 화면 버퍼를 합성하는 패스(`RenderGraphPassDesc::supportsScreenBufferView`). 톤맵 패스이거나 톤맵 없이 표시 부호화만 하는 Tonemap · Present 다.
+        Tonemap,      ///< 노출을 거는 톤맵 패스(`RenderGraphPassDesc::usesTonemap`). 표시 부호화만 하는 패스는 노출을 걸지 않으므로 맞지 않는다.
     };
 
     /** @brief 보기 모드 하나의 테이블 항목입니다. 셰이더 define, PSO 조정, 후처리가 한 항목에 들어 있습니다. 이름은 리플렉션 열거자 이름(`getEnumName`)이다. */
@@ -158,7 +158,7 @@ namespace sw
     };
 
     /** @brief 보기 모드 테이블입니다. 쿠커, PSO 변형, 툴바가 모두 이것을 읽습니다. 항목 순서가 열거값입니다. */
-    inline constexpr auto kArrRenderViewModeInfo = makeKeyedEnumTable<RenderViewMode, RenderViewModeInfo>( {
+    inline constexpr auto kArrRenderViewModeInfo = EnumArray<RenderViewMode, RenderViewModeInfo>::makeKeyed( {
         {               RenderViewMode::Lit,                                                                               { nullptr, false, false, false, false }},
         {             RenderViewMode::Unlit,                                                                 { "SW_VIEWMODE_UNLIT=1", false, false, false, false }},
         {         RenderViewMode::Wireframe,                                                                                { nullptr, true, false, false, false }},
@@ -181,7 +181,7 @@ namespace sw
         {          RenderViewMode::Velocity,           { nullptr, false, false, false, false, RenderViewScreenBuffer::Velocity, RenderViewModePass::ScreenBuffer }},
         {RenderViewMode::PreTonemapHDRColor, { nullptr, false, false, false, false, RenderViewScreenBuffer::PreTonemapHDRColor, RenderViewModePass::ScreenBuffer }},
         {RenderViewMode::ExposureFalseColor,      { nullptr, false, false, false, false, RenderViewScreenBuffer::ExposureFalseColor, RenderViewModePass::Tonemap }},
-    } ); // 보기 모드를 늘리고 줄을 잊거나 순서를 틀리면 makeKeyedEnumTable 이 컴파일을 멈춘다
+    } ); // 보기 모드를 늘리고 줄을 잊거나 순서를 틀리면 EnumArray::makeKeyed 이 컴파일을 멈춘다
 
     // 표가 줄 형식 뒤에 있어 정적 함수 몸통은 표 뒤에 둔다.
     inline bool RenderViewModeInfo::isValidMode( int32 value )

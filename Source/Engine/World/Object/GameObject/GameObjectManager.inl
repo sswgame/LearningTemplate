@@ -55,7 +55,7 @@ namespace sw
     void GameObjectManager::forEachComponentOfType( const SceneIterationKey& /*key*/, Func&& func )
     {
         static_assert( std::is_base_of_v<Component, TComponent>, "TComponent must derive from sw::Component" );
-        visitComponentsOfType( findStaticType<TComponent>(), []( void* pContext, Component* pComp )
+        visitComponentsOfType( TypeCastUtil::findStaticType<TComponent>(), []( void* pContext, Component* pComp )
         { ( *static_cast<std::remove_reference_t<Func>*>( pContext ) )( static_cast<TComponent*>( pComp ) ); },
                                const_cast<void*>( static_cast<const void*>( std::addressof( func ) ) ) );
     }
@@ -64,7 +64,7 @@ namespace sw
     void GameObjectManager::forEachComponentOfType( const SceneIterationKey& /*key*/, Func&& func ) const
     {
         static_assert( std::is_base_of_v<Component, TComponent>, "TComponent must derive from sw::Component" );
-        visitComponentsOfType( findStaticType<TComponent>(), []( void* pContext, Component* pComp )
+        visitComponentsOfType( TypeCastUtil::findStaticType<TComponent>(), []( void* pContext, Component* pComp )
         { ( *static_cast<std::remove_reference_t<Func>*>( pContext ) )( static_cast<const TComponent*>( pComp ) ); },
                                const_cast<void*>( static_cast<const void*>( std::addressof( func ) ) ) );
     }

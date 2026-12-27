@@ -22,7 +22,7 @@ namespace sw::editor
 {
     /**
      * @struct AssetSourceStoreConfig
-     * @brief 원본 저장소의 자리입니다 — `_root`(`<프로젝트>/build/LocalState` 아래 — 받은 원본은 지우면 다시 받아야 하는 상태다) 또는 `_rootEnvironment`(절대 경로를 담은 환경 변수) 중 정확히 하나를 적는다.
+     * @brief 원본 저장소의 자리입니다 — `_root`(`<프로젝트>/build/State` 아래 — 받은 원본은 지우면 다시 받아야 하는 상태다) 또는 `_rootEnvironment`(절대 경로를 담은 환경 변수) 중 정확히 하나를 적는다.
      */
     REFLECT()
     struct AssetSourceStoreConfig
@@ -64,7 +64,7 @@ namespace sw::editor
         [[nodiscard]] static bool readBytes( const DiskPath& sourcePath, vector<uint8>& outBytes );
 
         /**
-         * @brief `readBytes` 가 읽을 바이트의 해시입니다(`AssetImportDigestUtil::computeFileHash`) — 바뀌지 않은 원본은 읽지 않는다. 풀지 못했거나 읽지 못했거나 비었으면 0 이고 로그는 `readBytes` 와 같다.
+         * @brief `readBytes` 가 읽을 바이트의 해시입니다(`AssetImportPipeline::computeFileHash`) — 바뀌지 않은 원본은 읽지 않는다. 풀지 못했거나 읽지 못했거나 비었으면 0 이고 로그는 `readBytes` 와 같다.
          * @details 0 은 "이 원본을 쓸 수 없음" 이다. 원본 해시를 짓는 쪽은 0 을 받으면 자기 해시도 0(읽지 못함)으로 돌려 일괄 임포트가 문제로 알리게 한다.
          */
         [[nodiscard]] static uint64 computeHash( const DiskPath& sourcePath );

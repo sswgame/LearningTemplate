@@ -19,7 +19,6 @@
 #include "Editor/Panels/RenderTarget/Model/RenderTargetViewParams.h"
 
 #include "Engine/Rendering/Graphics/Debug/RenderTargetInfo.h"
-#include "Engine/Rendering/Graphics/Texture/TextureCache.h"
 #include "Engine/Rendering/Renderer/Debug/FrameDebugDrawEvent.h"
 #include "Engine/Rendering/Renderer/Pipeline/GBufferLayout.h"
 
@@ -50,7 +49,7 @@ namespace sw::editor
     };
 
     /** @brief 미리보기 위 한 픽셀을 읽은 결과입니다(값만). */
-    struct RenderTargetPixelProbe
+    struct RenderTargetInspectedPixel
     {
         int2                        _texel{};
         float4                      _value{};
@@ -85,7 +84,7 @@ namespace sw::editor
          * @brief 지금 고른 이미지 · 보기에서 센 분포면 true 입니다. 아니면 창에 보이지도, 고정 범위를 채우지도 않는다.
          * @details 채널 · 선형화 · 고정 범위 켜기는 세는 값을 바꾼다. 노출 · 범위 값 · 깊이 면은 끌어서 고치므로 비교하지 않고, 다시 셀 때까지 지난 분포를 둔다(버리면 끄는 동안 분포가 없다).
          */
-        bool isCountOf( RHITextureHandle texture, uint32 mip, const RenderTargetViewParams& viewParams ) const
+        bool isHistogramCurrent( RHITextureHandle texture, uint32 mip, const RenderTargetViewParams& viewParams ) const
         {
             const bool bSameImage = _texture == texture && _mip == mip;
             const bool bSameValue = _viewParams._channel == viewParams._channel && _viewParams._bLinearizeDepth == viewParams._bLinearizeDepth;
@@ -139,7 +138,7 @@ namespace sw::editor
          * @brief 고른 타깃의 스냅샷에서 미리보기 좌표 @p localPosition (그린 크기 @p drawSize 안)의 픽셀을 읽어 @p outProbe 에 채웁니다. 마지막 읽은 값으로도 남긴다.
          * @return 스냅샷이 없거나 좌표가 밖이면 false 입니다.
          */
-        [[nodiscard]] bool probePixel( const float2& localPosition, const float2& drawSize, RenderTargetPixelProbe& outProbe );
+        [[nodiscard]] bool inspectPixel( const float2& localPosition, const float2& drawSize, RenderTargetInspectedPixel& outProbe );
 
     private:
         /** @brief 고른 타깃입니다. 없으면 nullptr 입니다. */
@@ -160,10 +159,6 @@ namespace sw::editor
         void syncHistogram();
         /** @brief 분포 잡의 본문입니다(워커). */
         static optional<RenderTargetHistogramResult> countHistogram( const RenderTargetHistogramInput& input, const StopToken& stopToken );
-        /** @brief 엔진이 스냅샷 텍스처를 올렸으면 ImGui 에 등록합니다. */
-        void applySnapshotTextureIfReady();
-        /** @brief 스냅샷 미리보기 텍스처와 그 ImGui 등록을 해제합니다. */
-        void releaseSnapshotTexture();
 
     private:
         vector<RenderTargetInfo> _listTarget;
@@ -173,7 +168,7 @@ namespace sw::editor
         /** @brief 마지막으로 읽은 레지스트리 세대입니다. 값이 같으면 다시 읽지 않습니다. */
         uint64 _lastGeneration;
         /** @brief 고른 타깃의 ImGui 등록입니다. 선택이 바뀌면 놓고 다시 등록합니다. */
-        EditorViewImageSlot _previewImage;
+        EditorViewImageRegistration _previewImage;
 
         RenderTargetViewParams _viewParams;
         /**
@@ -181,17 +176,11 @@ namespace sw::editor
          *        분포 잡이 같이 읽으므로 고쳐 쓰지 않고 새로 읽을 때마다 바꿔 낍니다.
          */
         shared_ptr<const RenderTargetReadback> _pSnapshot;
-        /**
-         * @brief 스냅샷으로 만든 미리보기 RGBA8 이미지의 엔진 CPU 텍스처(`cpu/editor/…`) 경로와 로드 핸들입니다. GPU 자원은 엔진이 렌더 쪽에서 올린다 —
-         *        에디터는 RHI 를 부르지 않는다(유니티 `Texture2D.SetPixels` · `Apply` 와 같은 자리).
-         */
-        string        _snapshotPath;
-        TextureHandle _snapshotHandle;
-        uint32        _snapshotSerial;
-        void*         _pSnapshotTextureID;
+        /** @brief 스냅샷으로 만든 미리보기 이미지입니다. */
+        EditorViewCPUImage _snapshotImage;
         /** @brief 미리보기 이미지를 만들 때 쓴 깊이 범위입니다. 회색 0 ~ 1 에 대응합니다. */
         float2 _snapshotDepthRange;
-        /** @brief 마지막으로 센 분포입니다. 새 스냅샷 · 보기 설정 바뀜에 워커가 다시 센다. 지금 것인지는 `isCountOf` 가 정한다. */
+        /** @brief 마지막으로 센 분포입니다. 새 스냅샷 · 보기 설정 바뀜에 워커가 다시 센다. 지금 것인지는 `isHistogramCurrent` 가 정한다. */
         RenderTargetHistogramResult                                                  _histogramResult;
         EditorBackgroundJob<RenderTargetHistogramInput, RenderTargetHistogramResult> _histogramJob;
         float4                                                                       _probedPixel;

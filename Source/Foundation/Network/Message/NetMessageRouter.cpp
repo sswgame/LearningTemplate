@@ -28,10 +28,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     NetMessageRouter::NetMessageRouter()
         : _listHandler{}
         , _listNewHandler{}
@@ -215,7 +212,7 @@ namespace sw
             const uint32 wireVersion = handler.getWireVersion();
             const uint8  rangeBase   = handler.getMessageRangeBase();
             const bool   bListed     = ContainerUtil::containsIf( listOwn, [rangeBase]( const PeerWireVersion& entry )
-                  { return entry._rangeBase == rangeBase; } );
+            { return entry._rangeBase == rangeBase; } );
             if ( wireVersion != INetMessageHandler::kNoMessageTable && bListed == false )
                 listOwn.push_back( PeerWireVersion{ wireVersion, rangeBase } );
         } );
@@ -268,9 +265,14 @@ namespace sw
         return ahead <= kCycle / 2 ? WorldOrder::Later : WorldOrder::Earlier;
     }
 
-    bool NetMessageRouter::isFromOtherWorld( const INetMessageHandler& handler, const uint8* pData, int32 size ) const
+    bool NetMessageRouter::isFromOtherWorld( const INetPeers& peers, int32 connectionID, const INetMessageHandler& handler, const uint8* pData, int32 size ) const
     {
-        return handler.isWorldScoped() && size > 1 && pData[1] != _worldGeneration;
+        if ( handler.isWorldScoped() == false || size <= 1 )
+            return false;
+        // 세대 바이트는 보낸 쪽이 적은 값이다. 서버는 들어온 연결(`receivePresence`)인지도 본다 — 나간 뒤 보낸 것은 `onPeerLeftWorld` 가 다시 오지 않아 처리기에 남는다
+        const bool bServerWorld = peers.isServer() && _worldGeneration != 0;
+        const bool bNotEntered  = bServerWorld && peers.isInWorld( connectionID ) == false;
+        return bNotEntered || pData[1] != _worldGeneration;
     }
 
     bool NetMessageRouter::isLaterWorld( uint8 generation ) const
@@ -496,7 +498,7 @@ namespace sw
         return false;
     }
 
-    void NetMessageRouter::holdMessage( INetPeers& peers, const NetInboundMessage& message, const uint8* pData, uint64 key, Duration hold, HoldReason reason )
+    void NetMessageRouter::deferMessage( INetPeers& peers, const NetInboundMessage& message, const uint8* pData, uint64 key, Duration hold, HoldReason reason )
     {
         SW_ASSERT( message._connectionID >= 0 ); // 부르는 쪽이 거른다(처리기 없는 보류는 `deliverOrHold`, 나머지는 `dispatch` 가 음수를 Malformed 로)
         const size_t connectionIndex = static_cast<size_t>( message._connectionID );
@@ -570,18 +572,18 @@ namespace sw
             const bool bHold = missingHandler == MissingHandlerAction::Hold && bReliable && message._size > 0 && pData[0] >= NetMessageRange::kFramework && message._connectionID >= 0;
             if ( bHold == false )
                 return NetHandleResult::NotMine;
-            holdMessage( peers, message, pData, 0, kMissingHandlerHold, HoldReason::MissingHandler );
+            deferMessage( peers, message, pData, 0, kMissingHandlerHold, HoldReason::MissingHandler );
             return NetHandleResult::NotReady;
         }
         const uint8 rangeBase = pHandler->getMessageRangeBase();
-        if ( isFromOtherWorld( *pHandler, pData, message._size ) )
+        if ( isFromOtherWorld( peers, message._connectionID, *pHandler, pData, message._size ) )
         {
             _otherWorldCount.add(); // 월드가 바뀌는 사이 날아오던 것이다 — 번호가 같은 다른 것에 닿지 않는다. 들어오면 서버가 처음부터 보낸다
             return NetHandleResult::Handled;
         }
         if ( bReliable && isBlockedByMissingHandler( message._connectionID, rangeBase ) )
         {
-            holdMessage( peers, message, pData, 0, kMissingHandlerHold, HoldReason::MissingHandler ); // 처리기를 기다리던 앞 메시지를 앞지르지 않는다
+            deferMessage( peers, message, pData, 0, kMissingHandlerHold, HoldReason::MissingHandler ); // 처리기를 기다리던 앞 메시지를 앞지르지 않는다
             return NetHandleResult::NotReady;
         }
         const int32  headSize         = pHandler->getHeaderSize();
@@ -589,14 +591,16 @@ namespace sw
         const uint64 key              = holdMilliseconds != 0u && message._size >= headSize ? pHandler->readMessageHoldKey( pData[0], BitReader( pData + headSize, message._size - headSize ) ) : 0u;
         if ( holdMilliseconds != 0u && isBlockedByHeld( message._connectionID, rangeBase, key ) )
         {
-            holdMessage( peers, message, pData, key, Duration::fromMilliseconds( holdMilliseconds ), HoldReason::HoldKey ); // 같은 대상의 앞 메시지가 기다린다 — 앞지르지 않는다
+            deferMessage( peers, message, pData, key, Duration::fromMilliseconds( holdMilliseconds ), HoldReason::HoldKey ); // 같은 대상의 앞 메시지가 기다린다 — 앞지르지 않는다
             return NetHandleResult::NotReady;
         }
-        const NetHandleResult result = dispatch( role, context, pData, message._size );
-        if ( result != NetHandleResult::NotReady )
+        const uint32          sessionSerial = _sessionSerial;
+        const NetHandleResult result        = dispatch( role, context, pData, message._size );
+        // 처리기가 그 안에서 세션을 닫았으면 아직이라 답해도 세우지 않는다 — 닫힌 세션의 메시지가 다음 세션의 처리기에 닿는다.
+        if ( result != NetHandleResult::NotReady || _sessionSerial != sessionSerial )
             return result;
         if ( holdMilliseconds != 0u )
-            holdMessage( peers, message, pData, key, Duration::fromMilliseconds( holdMilliseconds ), HoldReason::HoldKey );
+            deferMessage( peers, message, pData, key, Duration::fromMilliseconds( holdMilliseconds ), HoldReason::HoldKey );
         else if ( bReliable )
             SW_LOG_ERROR_ID( "Net.RouterHoldNotDeclared", "NetMessageRouter: the handler of kind 0x%02x is not ready but its message does not declare a hold (NetHeldMessageDesc) - dropped", static_cast<int32>( pData[0] ) );
         return result;
@@ -607,7 +611,8 @@ namespace sw
         // 연결마다 줄을 떼어 앞에서부터 다시 준다. 아직이면 새 시한 없이 다시 세워야 하므로 시한은 여기서 지킨다.
         // 떼어 낸 뒤의 연결 줄에는 이번에 다시 세운 앞 메시지만 있어, 앞지르기 검사가 연결 줄 하나만 본다(연결 수에 비례하지 않는다).
         vector<HeldMessage>        listRetry;
-        const MonotonicNanoseconds now = _pClock();
+        const MonotonicNanoseconds now           = _pClock();
+        const uint32               sessionSerial = _sessionSerial;
         for ( size_t connectionIndex = 0; connectionIndex < _listHeldByConnection.size(); ++connectionIndex )
         {
             if ( _listHeldByConnection[connectionIndex].empty() )
@@ -615,11 +620,14 @@ namespace sw
             listRetry.clear();
             listRetry.swap( _listHeldByConnection[connectionIndex] );
             retryConnectionHeldMessages( peers, role, now, connectionIndex, listRetry );
+            if ( _sessionSerial != sessionSerial )
+                return; // 처리기가 세션을 닫았다 — 닫기가 남은 연결의 줄도 비웠다
         }
     }
 
     void NetMessageRouter::retryConnectionHeldMessages( INetPeers& peers, NetPeerRole role, MonotonicNanoseconds now, size_t connectionIndex, vector<HeldMessage>& listRetry )
     {
+        const uint32 sessionSerial = _sessionSerial;
         for ( HeldMessage& held : listRetry )
         {
             INetMessageHandler* const pHandler = _arrKind[held._buffer.data()[0]]._pHandler;
@@ -629,9 +637,9 @@ namespace sw
             {
                 const int32 size     = static_cast<int32>( held._buffer.size() );
                 const int32 headSize = pHandler->getHeaderSize();
-                if ( isFromOtherWorld( *pHandler, held._buffer.data(), size ) )
+                if ( isFromOtherWorld( peers, held._connectionID, *pHandler, held._buffer.data(), size ) )
                 {
-                    reportDeliveryFailed( peers, held, NetDeliveryFailure::WorldChanged ); // 기다리는 사이 월드가 바뀌었다
+                    reportDeliveryFailed( peers, held, NetDeliveryFailure::WorldChanged ); // 기다리는 사이 월드가 바뀌었거나 보낸 쪽이 나갔다
                     continue;
                 }
                 if ( held._reason == HoldReason::MissingHandler )
@@ -653,12 +661,15 @@ namespace sw
                 if ( bBlocked == false )
                     result = dispatch( role, NetMessageContext{ held._buffer.data(), size, held._connectionID, held._channel, held._buffer.data()[0] }, held._buffer.data(), size );
             }
+            // 처리기가 그 안에서 세션을 닫았다. 이 메시지와 떼어 둔 나머지는 닫힌 세션의 것이라 버린다 — 다시 세우면 다음 세션의 처리기에 닿는다.
+            if ( _sessionSerial != sessionSerial )
+                return;
             if ( result != NetHandleResult::NotReady )
                 continue;
             if ( bExpired )
                 reportDeliveryFailed( peers, held, NetDeliveryFailure::TimedOut );
             else
-                _listHeldByConnection[connectionIndex].push_back( std::move( held ) ); // 처리기가 그 안에서 `closeSession` 을 불러도 바깥 줄은 줄지 않는다(안쪽만 비운다)
+                _listHeldByConnection[connectionIndex].push_back( std::move( held ) ); // 바깥 줄은 줄지 않는다(`closeSession` 도 안쪽만 비운다)
         }
     }
 
@@ -838,7 +849,8 @@ namespace sw
         peers.pollInbound( _inbound );
         _listRejectedConnection.clear();
         std::fill( _listPollCount.begin(), _listPollCount.end(), uint16{ 0 } );
-        const NetPeerRole role = peers.isServer() ? NetPeerRole::Server : NetPeerRole::Client;
+        const NetPeerRole role          = peers.isServer() ? NetPeerRole::Server : NetPeerRole::Client;
+        const uint32      sessionSerial = _sessionSerial; // 처리기가 이 `poll` 안에서 세션을 닫았는지 본다
         announceEnteredPeers( peers );
         for ( const NetEndpointEvent& event : _inbound._listEvent )
         {
@@ -892,6 +904,9 @@ namespace sw
         retryHeldMessages( peers, role ); // 앞서 온 것이 새 메시지보다 먼저다
         for ( const NetInboundMessage& message : _inbound._listMessage )
         {
+            // 처리기가 이번 `poll` 안에서 세션을 닫았다. 함께 받은 나머지는 닫힌 세션의 것이라 넘기지도 세우지도 않는다(세우면 다음 세션의 처리기에 닿는다).
+            if ( _sessionSerial != sessionSerial )
+                break;
             const uint8* pData = _inbound._bytes.data() + message._offset;
             _kindStats.add( pData, message._size );
             if ( VectorUtil::contains( _listRejectedConnection, message._connectionID ) )

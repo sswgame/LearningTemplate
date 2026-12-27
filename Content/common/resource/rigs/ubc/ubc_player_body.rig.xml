@@ -1,0 +1,64 @@
+<!-- 사격장 플레이어 몸(Quaternius UBC). 보폭 워핑 뒤 발 디딤이 발을 땅(물리 광선, 제 몸 바디는 거른다)에 올리고, 시선은 등뼈 · 목 · 머리가 나눠 카메라 앞 10 m 를 본다.
+     LookSource 는 ShooterPlayerComponent 가 몸을 세울 때 linkObject 로 플레이어 오브젝트(1인칭 카메라가 주 장면 컴포넌트)를 건다 — 이름이 같은 다른 오브젝트를 찾지 않게 명시로 건다.
+     UBC 뼈의 로컬 축을 가정하지 않으려고 조준 축은 모델 공간(+Z 앞, aim_axis_in_model)으로 적는다.
+     두 손 무기(*.weapons.xml twoHanded)는 슬롯 TwoHandHold 가 켠다: 상체를 오른쪽으로 돌려 왼어깨를 내밀고(TwoHandTorso), 오른손을 가슴 앞 견착 자리(spine_03 기준)에 총열이 앞(+Z)을 보게 두면(RightHandHold),
+     왼손이 총의 SupportHand 를 잡는다(LeftHandGrip). 상체 층(rifle_aim · rifle_shoot)은 왼손이 총열을 아래에서 받치는 손 회전 · 손가락 쥠과 반동을 준다.
+     값은 개머리가 어깨에 닿고 총열이 +Z 를 보는 총 자리에서 거꾸로 풀었다 — 상체 층 클립이나 손의 Gun 소켓이 바뀌면 다시 푼다.
+     1인칭(슬롯 FirstPersonHands)은 두 손이 카메라 자식인 시점 총(ViewWeapon)의 Grip · SupportHand 를 잡는다. 시점 총은 카메라 앞 0.42 m 라 소총 SupportHand 가
+     서 있는 몸의 왼어깨에서 팔 길이(0.55 m)보다 0.17 m 멀다 — ViewTorso 가 상체를 숙이고(20 도) 돌려(30 도) 왼어깨를 총 쪽으로 낸다(언리얼 True First Person 의
+     1인칭 몸 보정 자리). 머리를 숨겨 1인칭에서는 돌린 상체가 거의 보이지 않는다. 시점 총을 당기면 총이 화면 아래로 빠져 그 길은 버렸다.
+     값은 bodyviews 의 Shooter.HandReachError(≤ 0.03 m)와 아래 보기 사진으로 맞췄다.
+     사격 반동(슬롯 GunKick — 가중치가 반동 정도 0 ~ 1)은 총을 쥔 오른손에 건다: RightHandKick 이 견착 · 조준 클립이 둔 오른손을 총열 뒤로 민다(대상 GunKick 은 오른손 자신 기준이고,
+     손의 Gun 소켓이 피치 80 도라 총의 뒤(+Z) · 위(+Y)가 손 공간에서 (0,-0.985,0.174) · (0,0.174,0.985)다 — 가장 큰 반동이 뒤 4 cm · 위 0.8 cm). 총은 그 손의 소켓에 붙어 따라가고,
+     뒤에 오는 LeftHandGrip 이 왼손을 밀린 총의 SupportHand 에 다시 붙인다 — 그래서 RightHandKick 은 RightHandHold 뒤 · LeftHandGrip 앞이어야 한다. 1인칭은 시점 총이 밀리고
+     (FirstPersonCameraComponent 의 Kick Offset) RightHandView · LeftHandView 가 그 소켓을 따라간다. -->
+<RigAsset>
+	<targets>
+		<item name="LookTarget" object="LookSource" translation="0,0,10" />
+		<item name="TorsoTurn" bone="spine_01" rotation="0,10,0" />
+		<item name="ViewTorsoTurn" bone="spine_01" rotation="20,30,0" />
+		<item name="TwoHandHold" bone="spine_03" translation="-0.044,0.061,0.204" rotation="-71.781,145.307,-11.25" />
+		<item name="TwoHandElbow" bone="spine_03" translation="0.333,-0.244,0.398" />
+		<item name="GunKick" bone="hand_r" translation="0,-0.038,0.015" />
+		<item name="Grip" skeletalMesh="MainHand" socket="SupportHand" space="hand_r" />
+		<item name="ViewGrip" skeletalMesh="ViewWeapon" socket="Grip" />
+		<item name="ViewSupport" skeletalMesh="ViewWeapon" socket="SupportHand" />
+	</targets>
+	<nodes>
+		<item type="StrideWarping" name="Stride" pelvis="pelvis" min_scale="0.6" max_scale="1.6" max_pelvis_drop="0.2">
+			<feet>
+				<item root="thigh_l" mid="calf_l" end="foot_l" />
+				<item root="thigh_r" mid="calf_r" end="foot_r" />
+			</feet>
+		</item>
+		<item type="FootPlacement"
+		      name="Feet"
+		      pelvis="pelvis"
+		      trace_up="0.5"
+		      trace_down="0.5"
+		      max_pelvis_drop="0.3"
+		      max_raise="0.35"
+		      interp_speed="12"
+		      max_align_degrees="25"
+		      max_lod="1">
+			<feet>
+				<item root="thigh_l" mid="calf_l" end="foot_l" />
+				<item root="thigh_r" mid="calf_r" end="foot_r" />
+			</feet>
+		</item>
+		<item type="Rotation" name="ViewTorso" bone="spine_01" target="ViewTorsoTurn" weight_slot="FirstPersonHands" />
+		<item type="Rotation" name="TwoHandTorso" bone="spine_01" target="TorsoTurn" weight_slot="TwoHandHold" />
+		<item type="Aim" name="LookAt" bone="Head" target="LookTarget" aim_axis="0,0,1" aim_axis_in_model="true" max_degrees="70" max_lod="1">
+			<chain>
+				<item bone="spine_03" weight="0.2" max_degrees="15" />
+				<item bone="neck_01" weight="0.35" max_degrees="30" />
+			</chain>
+		</item>
+		<item type="TwoBoneIK" name="RightHandHold" root="upperarm_r" mid="lowerarm_r" end="hand_r" target="TwoHandHold" pole="TwoHandElbow" match_rotation="true" weight_slot="TwoHandHold" />
+		<item type="TwoBoneIK" name="RightHandKick" root="upperarm_r" mid="lowerarm_r" end="hand_r" target="GunKick" weight_slot="GunKick" />
+		<item type="TwoBoneIK" name="LeftHandGrip" root="upperarm_l" mid="lowerarm_l" end="hand_l" target="Grip" weight_slot="ThirdPersonHands" />
+		<item type="TwoBoneIK" name="RightHandView" root="upperarm_r" mid="lowerarm_r" end="hand_r" target="ViewGrip" weight_slot="FirstPersonHands" />
+		<item type="TwoBoneIK" name="LeftHandView" root="upperarm_l" mid="lowerarm_l" end="hand_l" target="ViewSupport" weight_slot="FirstPersonHands" />
+		<item type="ScaleBone" name="HideHead" bone="Head" weight_slot="FirstPersonHead" />
+	</nodes>
+</RigAsset>

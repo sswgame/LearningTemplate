@@ -48,26 +48,23 @@ namespace sw
         /** @brief 스킨이 있으면 true 입니다. */
         bool hasSkin() const { return _skinBinding.hasSkinFor( _listSkinVertex.size(), _listVertex.size() ); }
     };
-} // namespace sw
 
-/**
- * @brief 내장 도형의 목록입니다(이름, 생성 식). 이름 표(`MeshAssetFormat::kArrBuiltinName`)와 생성 함수 표(`PrimitiveMeshBuilder.cpp`)가 이 한 벌을 펼친다.
- * @details 생성 식은 `PrimitiveMeshBuilder.cpp` 에서만 펼치므로 그 파일의 이름을 쓴다.
- */
-#define SW_BUILTIN_MESH_LIST( X )                                                                         \
-    X( "Cube", PrimitiveMeshBuilder::createUnitCube() )                                                   \
-    X( "Quad", createBuiltinQuad() )                                                                      \
-    X( "Sprite", createBuiltinSprite() )                                                                  \
-    X( "Plane", PrimitiveMeshBuilder::createPlane() )                                                     \
-    X( "PlaneDense", PrimitiveMeshBuilder::createPlane( PrimitiveMeshBuilder::kDensePlaneSegmentCount ) ) \
-    X( "Sphere", createBuiltinSphere( kSphereStackCount, kRoundSliceCount ) )                             \
-    X( "Cylinder", createBuiltinCylinder( kRoundSliceCount ) )                                            \
-    X( "Capsule", createBuiltinCapsule( kCapsuleStackCount, kRoundSliceCount ) )                          \
-    X( "Cone", createBuiltinCone( kRoundSliceCount ) )                                                    \
-    X( "GrassClump", createBuiltinGrassClump( kGrassBladeCount ) )
+    /**
+     * @brief 내장 도형의 목록입니다(이름, 생성 식). 이름 상수(`MeshAssetFormat::kBuiltinCube` 등) · 이름 표(`MeshAssetFormat::kArrBuiltinName`)와 생성 함수 표(`PrimitiveMeshBuilder.cpp`)가 이 한 벌을 펼친다.
+     * @details 생성 식은 `PrimitiveMeshBuilder.cpp` 에서만 펼치므로 그 파일의 이름을 쓴다.
+     */
+#define SW_BUILTIN_MESH_LIST( X )                                                                              \
+    X( Cube, PrimitiveMeshBuilder::createBuiltinCube() )                                                       \
+    X( Quad, createBuiltinQuad() )                                                                             \
+    X( Sprite, createBuiltinSprite() )                                                                         \
+    X( Plane, PrimitiveMeshBuilder::createBuiltinPlane() )                                                     \
+    X( PlaneDense, PrimitiveMeshBuilder::createBuiltinPlane( PrimitiveMeshBuilder::kDensePlaneSegmentCount ) ) \
+    X( Sphere, createBuiltinSphere( kSphereStackCount, kRoundSliceCount ) )                                    \
+    X( Cylinder, createBuiltinCylinder( kRoundSliceCount ) )                                                   \
+    X( Capsule, createBuiltinCapsule( kCapsuleStackCount, kRoundSliceCount ) )                                 \
+    X( Cone, createBuiltinCone( kRoundSliceCount ) )                                                           \
+    X( GrassClump, createBuiltinGrassClump( kGrassBladeCount ) )
 
-namespace sw
-{
     /**
      * @struct MeshAssetFormat
      * @brief `.mesh` 파일은 헤더(44바이트), 고유 정점 배열, (스킨이 있으면) 정점별 스킨 가중치, 인덱스(삼각형마다 셋 — 폭은 `getIndexBytes`)로 이루어집니다. 모든 값은 리틀 엔디언입니다.
@@ -115,16 +112,20 @@ namespace sw
         static constexpr AssetSuffix kArrAssetSuffix[] = {
             { kExtension, AssetSuffixRole::Plain },
         };
+        /** @brief 내장 도형 하나하나의 이름 상수(`kBuiltinCube` …)입니다. 코드가 내장 도형을 고를 때 이름 글을 다시 적지 않고 이것을 쓴다. */
+#define SW_BUILTIN_MESH_CONSTANT( name, createExpression ) static constexpr string_view kBuiltin##name = #name;
+        SW_BUILTIN_MESH_LIST( SW_BUILTIN_MESH_CONSTANT )
+#undef SW_BUILTIN_MESH_CONSTANT
         /**
          * @brief 파일이 아니라 엔진이 만드는 내장 도형의 이름입니다(`PrimitiveMeshBuilder::createPrimitive` 가 이 표의 철자 그대로만 받는다). 메시 칸(`AssetRef<MeshAssetFormat>`)은 `.mesh` 경로나 이 이름을 받는다.
          * @details 언리얼은 내장 도형을 엔진 콘텐츠의 에셋(`/Engine/BasicShapes/Cube`)으로 두고 Godot 은 `PrimitiveMesh` 리소스로 둔다(기억에 의존) — 여기는 파일이 없어 종류가 이름을 가진다.
          */
-#define SW_BUILTIN_MESH_NAME( name, createExpression ) name,
+#define SW_BUILTIN_MESH_NAME( name, createExpression ) kBuiltin##name,
         static constexpr string_view kArrBuiltinName[] = { SW_BUILTIN_MESH_LIST( SW_BUILTIN_MESH_NAME ) };
 #undef SW_BUILTIN_MESH_NAME
         /** @brief 이 에셋 종류입니다(등록은 `MeshAssetFormat.cpp` 의 `SW_ASSET_TYPE`). */
-        static constexpr AssetTypeDef kAssetType =
-            AssetTypeDef{ "MeshAssetFormat", kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} }.withBuiltinNames( kArrBuiltinName );
+        static constexpr AssetTypeDesc kAssetType =
+            AssetTypeDesc{ "MeshAssetFormat", kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} }.withBuiltinNames( kArrBuiltinName );
 
         /** @brief 경로가 메시 에셋(`.mesh`)을 가리키는지 확인합니다. 내장 도형 이름("Cube" 등)은 해당하지 않습니다. */
         static bool isMeshAssetPath( string_view path );

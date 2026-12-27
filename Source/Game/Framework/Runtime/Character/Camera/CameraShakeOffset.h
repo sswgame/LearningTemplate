@@ -18,10 +18,7 @@
 namespace sw
 {
     struct CameraShakeRequest;
-} // namespace sw
 
-namespace sw
-{
     struct CameraNoiseDef;
 
     /** @brief 포즈에 더할 흔들림입니다. 위치는 카메라의 오른쪽, 위, 앞(m) 방향이고, 회전은 피치, 요, 롤(rad)입니다. */
@@ -40,10 +37,7 @@ namespace sw
         /** @brief 위치와 회전에 @p scale 을 곱한 흔들림입니다(사용자 설정의 흔들림 배율). */
         CameraShakeOffset operator*( float32 scale ) const { return CameraShakeOffset{ _position * scale, _rotation * scale }; }
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 충격 하나의 모양입니다. 크기, 길이, 진동수, 감쇠 시간, 거리 감쇠 반지름을 담습니다.
      * @details 크기는 `amplitude × 남은 비율 × e^(-t/decaySeconds)` 으로 줄어 길이 끝에서 정확히 0 이 된다. 그래서 툭 끊기지 않는다.
@@ -59,10 +53,7 @@ namespace sw
         float32  _falloffRadius{ 0.0f };                    ///< 거리 감쇠 반지름(m). 0 이면 거리와 상관없다
         float32  _rotationScale{ 0.0f };                    ///< 회전 흔들림은 위치 흔들림 × 이 값(rad/m)이다
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 진행 중인 충격 하나입니다. */
     struct SW_GAME_API CameraImpulse
     {
@@ -76,10 +67,7 @@ namespace sw
         /** @brief 거리 감쇠와 시간 감쇠를 뺀 지금의 크기 비율(0..1)입니다. */
         float32 computeEnvelope() const;
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class CameraImpulseListener
      * @brief 충격들을 받아 시간을 흘리고, 충격을 받는 위치에서의 합을 냅니다. 디렉터와 카메라 매니저가 하나씩 보관합니다.
@@ -105,10 +93,7 @@ namespace sw
     private:
         vector<CameraImpulse> _listImpulse;
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 시야각 킥 · 줌 펀치 하나의 모양입니다. 언리얼 Camera Modifier 의 FOV 효과, Cinemachine Impulse 의 렌즈 채널에 해당합니다.
      * @details 시야각(직교는 화면 높이)에 `1 + amount × 포락선` 을 곱한다. + 는 넓어지고(달리기나 부스트 킥), - 는 좁아진다(사격이나 착탄 줌 펀치).
@@ -122,10 +107,7 @@ namespace sw
         Duration _holdTime{ Duration::zero() };            ///< 최대를 버티는 시간
         Duration _release{ Duration::fromSeconds( 0.3 ) }; ///< 최대에서 0 까지
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 진행 중인 시야각 킥 하나입니다. */
     struct SW_GAME_API CameraFieldOfViewKick
     {
@@ -136,10 +118,7 @@ namespace sw
         /** @brief 지금의 포락선(0..1)입니다. 끝났으면 0 입니다. */
         float32 computeEnvelope() const;
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class CameraFieldOfViewKickListener
      * @brief 시야각 킥들을 받아 시간을 흘리고, 섞인 포즈의 시야각 · 직교 높이에 곱할 배율을 냅니다. 디렉터가 하나 듭니다.

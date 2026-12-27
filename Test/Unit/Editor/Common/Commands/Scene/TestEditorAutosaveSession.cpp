@@ -108,7 +108,7 @@ SW_TEST_CASE( EditorAutosaveSessionTest, EndedSessionIsRecoveredAndRemovedWithRe
     const Session recoveringSession{ recoveringFileSession.getID() };
     SW_REQUIRE_TRUE( recoveringSession.open( root, sessionsRoot, listRecoveredFolder ) );
     SW_REQUIRE_TRUE( listRecoveredFolder.size() == 1 );
-    SW_EXPECT_TRUE( sw::PathText::isSameDiskPath( listRecoveredFolder[0].str(), endedSession.makeFolder( root ).str() ) );
+    SW_EXPECT_TRUE( sw::PathUtil::isSameDiskPath( listRecoveredFolder[0].str(), endedSession.makeFolder( root ).str() ) );
     sw::string ownerID;
     SW_REQUIRE_TRUE( Session::readOwner( listRecoveredFolder[0], ownerID ) );
     SW_EXPECT_TRUE( ownerID == recoveringSession._sessionID );

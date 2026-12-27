@@ -8,12 +8,13 @@
 #include "Core/String/Name/hashed_string.h"
 #include "Core/Task/TaskArgs.h"
 
+#include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Data/Serialization/Serializer/SerializeContext.h"
 
 #include "Foundation/Reflection/ReflectedValue.h"
+#include "Foundation/Reflection/TypeRegistry.h"
 #include "Framework/TestCaseRegistration.h"
 
-#include <cstring>
 #include <limits>
 
 SW_TEST_FILE_BEGIN( TestPackedTypeSerialization )
@@ -23,21 +24,21 @@ using namespace sw;
 namespace
 {
     /** @brief 압축 타입 직렬화 테스트의 도우미입니다. */
-    struct PackedSerializationTestInternal
+    struct PackedTypeSerializationTestInternal
     {
         /** @brief 두 값의 바이트가 같은지입니다(압축 타입은 비트 복사 가능하고 패딩이 없다). */
         template <typename T>
         static bool hasSameBits( const T& left, const T& right )
         {
-            return std::memcmp( &left, &right, sizeof( T ) ) == 0;
+            return Memory::compare( &left, &right, sizeof( T ) ) == 0;
         }
 
         /** @brief 이진 처리기로 쓰고 읽어 같은 비트인지 봅니다. 크기는 `sizeof( T )` 이어야 한다. */
         template <typename T>
         static void expectBinaryRoundTrip( const SerializeContext& context, const utf8* pTypeName, const T& value )
         {
-            const SerializeContext::BinaryWriteFn* pWriter = context.findBinaryWriter( hashed_string( pTypeName ) );
-            const SerializeContext::BinaryReadFn*  pReader = context.findBinaryReader( hashed_string( pTypeName ) );
+            const SerializeContext::BinaryWriteFunction* pWriter = context.findBinaryWriter( hashed_string( pTypeName ) );
+            const SerializeContext::BinaryReadFunction*  pReader = context.findBinaryReader( hashed_string( pTypeName ) );
             SW_EXPECT_NOT_NULL( pWriter );
             SW_EXPECT_NOT_NULL( pReader );
             if ( pWriter == nullptr || pReader == nullptr )
@@ -56,8 +57,8 @@ namespace
         template <typename T>
         static void expectTextRoundTrip( const SerializeContext& context, const utf8* pTypeName, const T& value, string& outText )
         {
-            const SerializeContext::TextWriteFn* pWriter = context.findTextWriter( hashed_string( pTypeName ) );
-            const SerializeContext::TextReadFn*  pReader = context.findTextReader( hashed_string( pTypeName ) );
+            const SerializeContext::TextWriteFunction* pWriter = context.findTextWriter( hashed_string( pTypeName ) );
+            const SerializeContext::TextReadFunction*  pReader = context.findTextReader( hashed_string( pTypeName ) );
             SW_EXPECT_NOT_NULL( pWriter );
             SW_EXPECT_NOT_NULL( pReader );
             if ( pWriter == nullptr || pReader == nullptr )
@@ -79,7 +80,7 @@ namespace
         template <typename T>
         static void expectTextRejected( const SerializeContext& context, const utf8* pTypeName, const T& original, const utf8* pText )
         {
-            const SerializeContext::TextReadFn* pReader = context.findTextReader( hashed_string( pTypeName ) );
+            const SerializeContext::TextReadFunction* pReader = context.findTextReader( hashed_string( pTypeName ) );
             SW_EXPECT_NOT_NULL( pReader );
             if ( pReader == nullptr )
                 return;
@@ -119,7 +120,7 @@ SW_TEST_CASE( PackedValueSerializationTest, EveryBuiltinTypeHasBinaryAndTextHand
 SW_TEST_CASE( PackedValueSerializationTest, BinaryRoundTripKeepsEveryBit )
 {
     const SerializeContext context = SerializeContext::deriveFromDefault( SerializePurpose::Authoring );
-    using Test                     = PackedSerializationTestInternal;
+    using Test                     = PackedTypeSerializationTestInternal;
 
     Test::expectBinaryRoundTrip( context, "half", half::fromBits( 0x7C01u ) ); // 신호 NaN 페이로드는 글로는 못 가지만 이진은 비트 그대로다
     Test::expectBinaryRoundTrip( context, "half", half::fromBits( 0xFC00u ) );
@@ -148,8 +149,8 @@ SW_TEST_CASE( PackedValueSerializationTest, BinaryRoundTripKeepsEveryBit )
 SW_TEST_CASE( PackedValueSerializationTest, TextRoundTripKeepsEveryFiniteHalf )
 {
     const SerializeContext               context = SerializeContext::deriveFromDefault( SerializePurpose::Authoring );
-    const SerializeContext::TextWriteFn* pWriter = context.findTextWriter( hashed_string( "half" ) );
-    const SerializeContext::TextReadFn*  pReader = context.findTextReader( hashed_string( "half" ) );
+    const SerializeContext::TextWriteFunction* pWriter = context.findTextWriter( hashed_string( "half" ) );
+    const SerializeContext::TextReadFunction*  pReader = context.findTextReader( hashed_string( "half" ) );
     SW_REQUIRE_NOT_NULL( pWriter );
     SW_REQUIRE_NOT_NULL( pReader );
 
@@ -168,7 +169,7 @@ SW_TEST_CASE( PackedValueSerializationTest, TextRoundTripKeepsEveryFiniteHalf )
     SW_EXPECT_EQUAL( uint32{ 0 }, mismatchCount );
 
     // 무한대 글은 실수 읽기가 유한한 값만 받아 거절된다 - 값은 그대로다(이진은 비트 그대로, 위 테스트).
-    PackedSerializationTestInternal::expectTextRejected( context, "half", half::fromFloat( 2.0f ), "inf" );
+    PackedTypeSerializationTestInternal::expectTextRejected( context, "half", half::fromFloat( 2.0f ), "inf" );
 }
 
 /**
@@ -178,7 +179,7 @@ SW_TEST_CASE( PackedValueSerializationTest, TextRoundTripKeepsEveryFiniteHalf )
 SW_TEST_CASE( PackedValueSerializationTest, TextRoundTripKeepsNormalizedAndPackedBits )
 {
     const SerializeContext context = SerializeContext::deriveFromDefault( SerializePurpose::Authoring );
-    using Test                     = PackedSerializationTestInternal;
+    using Test                     = PackedTypeSerializationTestInternal;
 
     for ( uint32 raw = 0; raw <= 255; ++raw )
     {
@@ -246,7 +247,7 @@ SW_TEST_CASE( PackedValueSerializationTest, TextRoundTripKeepsNormalizedAndPacke
 SW_TEST_CASE( PackedValueSerializationTest, TextReadRejectsWrongCountOutOfRangeAndNonNumbers )
 {
     const SerializeContext context = SerializeContext::deriveFromDefault( SerializePurpose::Authoring );
-    using Test                     = PackedSerializationTestInternal;
+    using Test                     = PackedTypeSerializationTestInternal;
 
     SW_EXPECT_LOG( "Serialization.PackedValueOutOfRange" ); // 범위를 넘는 성분은 이유를 남긴다(개수 · 숫자가 틀린 글은 말없이 거절한다)
     {
@@ -264,7 +265,7 @@ SW_TEST_CASE( PackedValueSerializationTest, TextReadRejectsWrongCountOutOfRangeA
     }
 
     // 경계 값과 앞뒤 공백은 받는다.
-    const SerializeContext::TextReadFn* pReadUnorm = context.findTextReader( hashed_string( "unorm8" ) );
+    const SerializeContext::TextReadFunction* pReadUnorm = context.findTextReader( hashed_string( "unorm8" ) );
     SW_REQUIRE_NOT_NULL( pReadUnorm );
     unorm8 value{};
     SW_EXPECT_TRUE( ( *pReadUnorm )( &value, " 1 " ) );
@@ -282,7 +283,7 @@ SW_TEST_CASE( PackedValueSerializationTest, ArgumentConversionReadsAndWritesPack
     TaskValue converted;
 
     // 같은 이름 - 압축 타입의 이름은 표의 정규 이름이다.
-    SW_EXPECT_TRUE( getReflectTypeName<unorm8x4>() == hashed_string( "unorm8x4" ) );
+    SW_EXPECT_TRUE( ReflectBuiltinInfo::getReflectTypeName<unorm8x4>() == hashed_string( "unorm8x4" ) );
     SW_EXPECT_TRUE( ReflectBuiltinOf<OctahedralNormal>::kIndex == ReflectBuiltinIndex::kOctahedralNormal );
 
     // 글 -> half (숫자 글)
@@ -320,7 +321,7 @@ SW_TEST_CASE( PackedValueSerializationTest, ArgumentConversionReadsAndWritesPack
 SW_TEST_CASE( PackedValueSerializationTest, NumberListRejectsExtraAndMissingCells )
 {
     const SerializeContext context = SerializeContext::deriveFromDefault( SerializePurpose::Authoring );
-    using Test                     = PackedSerializationTestInternal;
+    using Test                     = PackedTypeSerializationTestInternal;
 
     const float3 original{ 7.0f, 8.0f, 9.0f };
     Test::expectTextRejected( context, "float3", original, "1,2,3,4" );
@@ -332,7 +333,7 @@ SW_TEST_CASE( PackedValueSerializationTest, NumberListRejectsExtraAndMissingCell
     Test::expectTextRejected( context, "quaternion", quaternion{}, "0,0,0,1,1" );
     Test::expectTextRejected( context, "float4x4", float4x4{}, "1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1,1" );
 
-    const SerializeContext::TextReadFn* pReadFloat3 = context.findTextReader( hashed_string( "float3" ) );
+    const SerializeContext::TextReadFunction* pReadFloat3 = context.findTextReader( hashed_string( "float3" ) );
     SW_REQUIRE_NOT_NULL( pReadFloat3 );
     float3 value{};
     SW_EXPECT_TRUE( ( *pReadFloat3 )( &value, "1, 2 ,3" ) );
@@ -376,20 +377,20 @@ SW_TEST_CASE( PackedValueSerializationTest, FloatArgumentConversionRejectsNonFin
 SW_TEST_CASE( PackedValueSerializationTest, BuiltinClassFollowsTheTable )
 {
     const auto getClassOf = []( const utf8* pName )
-    { return ReflectBuiltinInfo::getBuiltinClass( ReflectBuiltinInfo::findBuiltinIndex( hashed_string( pName ) ) ); };
+    { return ReflectBuiltinInfo::getBuiltinKind( ReflectBuiltinInfo::findBuiltinIndex( hashed_string( pName ), engine::getSubsystem<TypeRegistry>() ) ); };
     for ( const utf8* pName : { "int8", "uint64", "float32", "float64", "half", "unorm8", "unorm16", "snorm8", "snorm16" } )
     {
-        SW_EXPECT_TRUE_MSG( getClassOf( pName ) == ReflectBuiltinClass::Number, pName );
+        SW_EXPECT_TRUE_MSG( getClassOf( pName ) == ReflectBuiltinKind::Number, pName );
     }
     for ( const utf8* pName : { "half2", "half3", "half4", "unorm8x4", "snorm8x4", "unorm16x2", "snorm16x2", "snorm16x4", "OctahedralNormal", "RGB10A2", "float2", "float3",
                                 "float4", "float4x4", "quaternion", "int2", "TagID", "ComponentHandle", "atomic_bool" } )
     {
-        SW_EXPECT_TRUE_MSG( getClassOf( pName ) == ReflectBuiltinClass::Other, pName );
+        SW_EXPECT_TRUE_MSG( getClassOf( pName ) == ReflectBuiltinKind::Other, pName );
     }
-    SW_EXPECT_TRUE( getClassOf( "bool" ) == ReflectBuiltinClass::Bool );
-    SW_EXPECT_TRUE( getClassOf( "string" ) == ReflectBuiltinClass::Text );
-    SW_EXPECT_TRUE( getClassOf( "hashed_string" ) == ReflectBuiltinClass::Text );
-    SW_EXPECT_TRUE( ReflectBuiltinInfo::getBuiltinClass( ReflectBuiltinIndex::kNone ) == ReflectBuiltinClass::Other );
+    SW_EXPECT_TRUE( getClassOf( "bool" ) == ReflectBuiltinKind::Bool );
+    SW_EXPECT_TRUE( getClassOf( "string" ) == ReflectBuiltinKind::Text );
+    SW_EXPECT_TRUE( getClassOf( "hashed_string" ) == ReflectBuiltinKind::Text );
+    SW_EXPECT_TRUE( ReflectBuiltinInfo::getBuiltinKind( ReflectBuiltinIndex::kNone ) == ReflectBuiltinKind::Other );
 }
 
 /**
@@ -400,7 +401,7 @@ SW_TEST_CASE( PackedValueSerializationTest, ReadNumberFollowsTheBuiltinTable )
 {
     const auto getIndexOf = []( const utf8* pName )
     {
-        const ReflectBuiltinIndex builtinIndex = ReflectBuiltinInfo::findBuiltinIndex( hashed_string( pName ) );
+        const ReflectBuiltinIndex builtinIndex = ReflectBuiltinInfo::findBuiltinIndex( hashed_string( pName ), engine::getSubsystem<TypeRegistry>() );
         SW_ASSERT( builtinIndex != ReflectBuiltinIndex::kNone );
         return builtinIndex;
     };
@@ -425,10 +426,10 @@ SW_TEST_CASE( PackedValueSerializationTest, ReadNumberFollowsTheBuiltinTable )
 
     // 숫자가 아닌 갈래(bool · 글 · 성분이 여럿인 압축 타입)와 표 밖 자리는 읽지 않고 값을 그대로 둔다.
     number                = -1.0;
-    const bool   flag     = true;
+    const bool   bFlag     = true;
     const string text     = "3";
     const half2  halfPair = half2::fromFloat2( float2{ 0.25f, 0.5f } );
-    SW_EXPECT_FALSE( ReflectBuiltinInfo::readNumber( getIndexOf( "bool" ), &flag, number ) );
+    SW_EXPECT_FALSE( ReflectBuiltinInfo::readNumber( getIndexOf( "bool" ), &bFlag, number ) );
     SW_EXPECT_FALSE( ReflectBuiltinInfo::readNumber( getIndexOf( "string" ), &text, number ) );
     SW_EXPECT_FALSE( ReflectBuiltinInfo::readNumber( getIndexOf( "half2" ), &halfPair, number ) );
     SW_EXPECT_FALSE( ReflectBuiltinInfo::readNumber( ReflectBuiltinIndex::kNone, &floatValue, number ) );
@@ -439,7 +440,7 @@ SW_TEST_CASE( PackedValueSerializationTest, ReadNumberFollowsTheBuiltinTable )
     const int16 smallValue = -7;
     SW_EXPECT_TRUE( ReflectBuiltinInfo::readInteger( getIndexOf( "int16" ), &smallValue, integer ) );
     SW_EXPECT_EQUAL( int64{ -7 }, integer );
-    SW_EXPECT_TRUE( ReflectBuiltinInfo::readInteger( getIndexOf( "bool" ), &flag, integer ) );
+    SW_EXPECT_TRUE( ReflectBuiltinInfo::readInteger( getIndexOf( "bool" ), &bFlag, integer ) );
     SW_EXPECT_EQUAL( int64{ 1 }, integer );
     SW_EXPECT_FALSE( ReflectBuiltinInfo::readInteger( getIndexOf( "float32" ), &floatValue, integer ) );
     SW_EXPECT_FALSE( ReflectBuiltinInfo::readInteger( getIndexOf( "half" ), &halfValue, integer ) );
@@ -457,7 +458,7 @@ SW_TEST_CASE( PackedValueSerializationTest, WriteNumberRoundsAndRejectsWhatTheTy
 {
     const auto getIndexOf = []( const utf8* pName )
     {
-        const ReflectBuiltinIndex builtinIndex = ReflectBuiltinInfo::findBuiltinIndex( hashed_string( pName ) );
+        const ReflectBuiltinIndex builtinIndex = ReflectBuiltinInfo::findBuiltinIndex( hashed_string( pName ), engine::getSubsystem<TypeRegistry>() );
         SW_ASSERT( builtinIndex != ReflectBuiltinIndex::kNone );
         return builtinIndex;
     };
@@ -487,9 +488,9 @@ SW_TEST_CASE( PackedValueSerializationTest, WriteNumberRoundsAndRejectsWhatTheTy
     SW_EXPECT_EQUAL( uint8{ 255 }, unitValue.getRaw() );
 
     // 숫자가 아닌 갈래는 쓰지 않는다.
-    bool flag = false;
-    SW_EXPECT_FALSE( ReflectBuiltinInfo::writeNumber( getIndexOf( "bool" ), &flag, 1.0 ) );
-    SW_EXPECT_FALSE( flag );
+    bool bFlag = false;
+    SW_EXPECT_FALSE( ReflectBuiltinInfo::writeNumber( getIndexOf( "bool" ), &bFlag, 1.0 ) );
+    SW_EXPECT_FALSE( bFlag );
 }
 
 /**
@@ -499,13 +500,13 @@ SW_TEST_CASE( PackedValueSerializationTest, WriteNumberRoundsAndRejectsWhatTheTy
 SW_TEST_CASE( PackedValueSerializationTest, RadiansIsDegreesOutsideAndRadiansInside )
 {
     const SerializeContext context = SerializeContext::deriveFromDefault( SerializePurpose::Authoring );
-    using Test                     = PackedSerializationTestInternal;
+    using Test                     = PackedTypeSerializationTestInternal;
 
     Test::expectBinaryRoundTrip( context, "Radians", Radians::fromRadians( 0.123456789f ) );
     Test::expectBinaryRoundTrip( context, "EulerAngles", EulerAngles::fromRadians( float3{ 0.1f, -0.2f, 0.3f } ) );
 
-    const SerializeContext::TextReadFn*  pReader = context.findTextReader( hashed_string( "Radians" ) );
-    const SerializeContext::TextWriteFn* pWriter = context.findTextWriter( hashed_string( "Radians" ) );
+    const SerializeContext::TextReadFunction*  pReader = context.findTextReader( hashed_string( "Radians" ) );
+    const SerializeContext::TextWriteFunction* pWriter = context.findTextWriter( hashed_string( "Radians" ) );
     SW_REQUIRE_NOT_NULL( pReader );
     SW_REQUIRE_NOT_NULL( pWriter );
     Radians angle{};
@@ -519,15 +520,15 @@ SW_TEST_CASE( PackedValueSerializationTest, RadiansIsDegreesOutsideAndRadiansIns
     Test::expectTextRejected( context, "Radians", Radians::fromDegrees( 10.0f ), "1e9" );
     Test::expectTextRejected( context, "Radians", Radians::fromDegrees( 10.0f ), "ten" );
 
-    const SerializeContext::TextReadFn* pEulerReader = context.findTextReader( hashed_string( "EulerAngles" ) );
+    const SerializeContext::TextReadFunction* pEulerReader = context.findTextReader( hashed_string( "EulerAngles" ) );
     SW_REQUIRE_NOT_NULL( pEulerReader );
     EulerAngles euler{};
     SW_EXPECT_TRUE( ( *pEulerReader )( &euler, "0 -90 2.5" ) ); // 손으로 쓰는 파일은 공백으로도 가른다
     SW_EXPECT_TRUE( euler == EulerAngles::fromDegrees( float3{ 0.0f, -90.0f, 2.5f } ) );
 
-    const ReflectBuiltinIndex index = ReflectBuiltinInfo::findBuiltinIndex( hashed_string( "Radians" ) );
+    const ReflectBuiltinIndex index = ReflectBuiltinInfo::findBuiltinIndex( hashed_string( "Radians" ), engine::getSubsystem<TypeRegistry>() );
     SW_REQUIRE_TRUE( index != ReflectBuiltinIndex::kNone );
-    SW_EXPECT_TRUE( ReflectBuiltinInfo::getBuiltinClass( index ) == ReflectBuiltinClass::Number );
+    SW_EXPECT_TRUE( ReflectBuiltinInfo::getBuiltinKind( index ) == ReflectBuiltinKind::Number );
     const Radians right = Radians::fromDegrees( 90.0f );
     float64       number{ 0.0 };
     SW_EXPECT_TRUE( ReflectBuiltinInfo::readNumber( index, &right, number ) );
@@ -544,12 +545,12 @@ SW_TEST_CASE( PackedValueSerializationTest, RadiansIsDegreesOutsideAndRadiansIns
 SW_TEST_CASE( PackedValueSerializationTest, Int2KeepsExactIntegersAndRejectsFractions )
 {
     const SerializeContext context = SerializeContext::deriveFromDefault( SerializePurpose::Authoring );
-    using Test                     = PackedSerializationTestInternal;
+    using Test                     = PackedTypeSerializationTestInternal;
 
     Test::expectBinaryRoundTrip( context, "int2", int2{ -16777215, 16777215 } );
     Test::expectTextRoundTrip( context, "int2", int2{ 3, -7 } );
-    const SerializeContext::TextReadFn*  pReader = context.findTextReader( hashed_string( "int2" ) );
-    const SerializeContext::TextWriteFn* pWriter = context.findTextWriter( hashed_string( "int2" ) );
+    const SerializeContext::TextReadFunction*  pReader = context.findTextReader( hashed_string( "int2" ) );
+    const SerializeContext::TextWriteFunction* pWriter = context.findTextWriter( hashed_string( "int2" ) );
     SW_REQUIRE_NOT_NULL( pReader );
     SW_REQUIRE_NOT_NULL( pWriter );
     int2 cell{};
@@ -570,11 +571,11 @@ SW_TEST_CASE( PackedValueSerializationTest, Int2KeepsExactIntegersAndRejectsFrac
 SW_TEST_CASE( PackedValueSerializationTest, SrgbColorKeepsFourChannelsInUnitRange )
 {
     const SerializeContext context = SerializeContext::deriveFromDefault( SerializePurpose::Authoring );
-    using Test                     = PackedSerializationTestInternal;
+    using Test                     = PackedTypeSerializationTestInternal;
 
     Test::expectBinaryRoundTrip( context, "SRGBColor", SRGBColor{ 0.1f, 0.2f, 0.3f, 0.4f } );
     Test::expectTextRoundTrip( context, "SRGBColor", SRGBColor{ 0.484529f, 0.634253f, 0.34919f, 1.0f } );
-    const SerializeContext::TextReadFn* pReader = context.findTextReader( hashed_string( "SRGBColor" ) );
+    const SerializeContext::TextReadFunction* pReader = context.findTextReader( hashed_string( "SRGBColor" ) );
     SW_REQUIRE_NOT_NULL( pReader );
     SRGBColor color{};
     SW_EXPECT_TRUE( ( *pReader )( &color, "0.5 0.25 1 0.75" ) );

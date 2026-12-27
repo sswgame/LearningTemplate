@@ -28,10 +28,7 @@ namespace sw
         /** @brief 크기가 없으면 true 입니다. */
         bool isEmpty() const { return _size._x <= 0 || _size._y <= 0; }
     };
-} // namespace sw
 
-namespace sw
-{
     class GamepadDevice;
 
     /** @brief 가상 커서의 설정입니다. */
@@ -47,10 +44,7 @@ namespace sw
         float32 _deadzone{ 0.0f };    ///< 스틱 안쪽 데드존(반경). 엔진 입력 설정 `_virtualCursorDeadzone`
         float32 _exponent{ 0.0f };    ///< 응답 곡선 지수. 1 보다 크면 스틱을 조금 밀었을 때 정밀하게 움직인다. 엔진 입력 설정 `_virtualCursorExponent`
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class VirtualCursor
      * @brief 패드 스틱과 버튼을 마우스 이동 · 버튼 이벤트로 바꿔 `InputSubsystem` 가 OS 이벤트와 같은 경로로 적용하게 합니다.

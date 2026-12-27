@@ -543,7 +543,7 @@ namespace sw
                 AudioPCM      pcm;
                 AudioClipData clip;
                 const bool    bDecoded = AssetIO::readBinaryAsset( AssetID{ path.get() }, ByteRange::whole(), bytes ) && AudioPCM::decode( path.get(), bytes.data(), bytes.size(), pcm ) &&
-                                      AudioClipData::convertPCM( pcm, clip );
+                                         AudioClipData::convertPCM( pcm, clip );
                 if ( bDecoded == false || clip._frameCount == 0 )
                 {
                     SW_LOG_ERROR_ID( "AudioEffect.ConvolutionReverbCouldNotRead", "ConvolutionReverb could not read the impulse response '%#'", path.get() );
@@ -564,8 +564,8 @@ namespace sw
                 _partitionCount = MathUtil::max( 1u, ( frameCount + kPartitionFrames - 1 ) / kPartitionFrames );
                 for ( uint32 impulseChannel = 0; impulseChannel < channelCount; ++impulseChannel )
                 {
-                    vector<AudioComplex>& spectrum = _arrImpulseSpectrum[impulseChannel];
-                    spectrum.assign( static_cast<size_t>( _partitionCount ) * kFFTSize, AudioComplex{} );
+                    vector<AudioComplex>& listSpectrum = _arrImpulseSpectrum[impulseChannel];
+                    listSpectrum.assign( static_cast<size_t>( _partitionCount ) * kFFTSize, AudioComplex{} );
                     for ( uint32 frameIndex = 0; frameIndex < frameCount; ++frameIndex )
                     {
                         const float64 source   = static_cast<float64>( frameIndex ) * ratio;
@@ -576,11 +576,11 @@ namespace sw
                         const float32 sampleB  = clip._listSample[static_cast<size_t>( next ) * channelCount + impulseChannel];
                         const uint32  part     = frameIndex / kPartitionFrames;
                         // 조각마다 앞 절반에 응답, 뒤 절반은 0(overlap-save 의 영 채우기)이다.
-                        spectrum[static_cast<size_t>( part ) * kFFTSize + frameIndex % kPartitionFrames]._real = sampleA + ( sampleB - sampleA ) * fraction;
+                        listSpectrum[static_cast<size_t>( part ) * kFFTSize + frameIndex % kPartitionFrames]._real = sampleA + ( sampleB - sampleA ) * fraction;
                     }
                     for ( uint32 part = 0; part < _partitionCount; ++part )
                     {
-                        _fft.forward( spectrum.data() + static_cast<size_t>( part ) * kFFTSize );
+                        _fft.forward( listSpectrum.data() + static_cast<size_t>( part ) * kFFTSize );
                     }
                 }
                 for ( uint32 channel = 0; channel < _channelCount; ++channel )
@@ -678,11 +678,11 @@ namespace sw
                     {
                         value = AudioComplex{};
                     }
-                    const vector<AudioComplex>& impulse = _arrImpulseSpectrum[wet._impulseChannel];
+                    const vector<AudioComplex>& listImpulse = _arrImpulseSpectrum[wet._impulseChannel];
                     for ( uint32 part = 0; part < _partitionCount; ++part )
                     {
                         const AudioComplex* pInput   = wet._ringHistory[_partitionCount - 1 - part].data();
-                        const AudioComplex* pImpulse = impulse.data() + static_cast<size_t>( part ) * kFFTSize;
+                        const AudioComplex* pImpulse = listImpulse.data() + static_cast<size_t>( part ) * kFFTSize;
                         // 입력과 응답이 실수라 스펙트럼은 켤레 대칭이다 — 절반(0..N/2)만 곱하고 나머지는 아래에서 베낀다
                         for ( uint32 bin = 0; bin <= kPartitionFrames; ++bin )
                         {
@@ -806,10 +806,7 @@ namespace sw
             };
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     AudioEffect::AudioEffect( const AudioEffectTypeInfo& typeInfo, AudioChannelLayout layout )
         : _pTypeInfo{ &typeInfo }
         , _listParameter{}

@@ -20,11 +20,11 @@ namespace sw
         struct JRPGCatalogInternal
         {
             /** @brief 최대 HP 는 1 이상이어야 합니다(0 이면 처음부터 쓰러진 상태다). 성장치도 같은 `JRPGStats` 라 칸의 `Min` 은 0 이다. */
-            [[nodiscard]] static bool validateMaxHP( const JRPGStats& stats, const XMLNode& node, ValidationContext& context )
+            [[nodiscard]] static bool validateMaxHP( const JRPGStats& stats, const XMLNode& node, const hashed_string& id, ValidationContext& context )
             {
                 if ( stats._maxHP >= 1 )
                     return true;
-                context.addError( "JRPGCatalog.IdNeedsHpMore", "<%# id=\"%#\"> needs hp of 1 or more", node.getName(), node.getAttributeText( "id" ) );
+                context.addError( "JRPGCatalog.IdNeedsHpMore", "<%# id=\"%#\"> needs hp of 1 or more", node.getName(), id.c_str() );
                 return false;
             }
         };
@@ -62,6 +62,9 @@ namespace sw
         , _enemyCatalog{}
         , _areaCatalog{}
         , _curve{}
+        , _passiveCatalog{}
+        , _passiveRules{}
+        , _currency{}
     {
     }
 
@@ -74,10 +77,17 @@ namespace sw
         _enemyCatalog.clear();
         _areaCatalog.clear();
         _curve = ExperienceCurve{};
+        _passiveCatalog.clear();
+        _passiveRules = PassiveRules{};
+        _currency     = hashed_string{};
     }
 
     XMLElementReadResult JRPGCatalog::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
     {
+        auto [rootDef, bRootRead] = root.readProperties<JRPGCatalogRootDef>( context );
+        if ( bRootRead == false )
+            return XMLElementReadResult::makeFailed();
+        _currency = rootDef._currency;
         // 칸의 기본값은 Def 의 초기값, 범위는 `PROPERTY( Min · Max )` 다. 범위 밖 · 모르는 속성 · 깨진 값은 그 원소를 넣지 않고 오류다(readProperties 가 남긴다).
         using Element                          = XMLCatalogElement<JRPGCatalog>;
         static constexpr Element kArrElement[] = {
@@ -85,13 +95,14 @@ namespace sw
             Element::of<&JRPGCatalog::loadClass>( "Class" ),
             Element::of<&JRPGCatalog::_spellCatalog>( "Spell" ),
             Element::of<&JRPGCatalog::loadCombo>( "Combo" ),
-            Element::of<&JRPGCatalog::loadManual>( "Manual" ),
+            Element::of<&JRPGCatalog::loadSkillBook>( "Manual" ),
             Element::of<&JRPGCatalog::loadEnemy>( "Enemy" ),
             Element::of<&JRPGCatalog::loadArea>( "Area" ),
+            Element::of<&JRPGCatalog::loadPassive>( "Passive" ),
         };
         const XMLElementReadResult result = XMLCatalogLoader::readInDocumentOrder( *this, root, context, kArrElement );
 
-        // 전투는 모르는 주문을 위력 0 으로 터뜨린다 — 오타가 말없이 시전만 하는 적이 되지 않게 참조 표(`engine/settings/datacatalogreferences.xml`)가 로드를 멈춘다.
+        // 전투는 모르는 주문을 위력 0 으로 터뜨린다 — 오타가 말없이 시전만 하는 적이 되지 않게 참조 표(`engine/settings/data_catalog_references.xml`)가 로드를 멈춘다.
         return result;
     }
 
@@ -104,7 +115,7 @@ namespace sw
         const XMLNode growth = node.findChild( "Growth" );
         if ( growth.isValid() )
             bValid = XMLFields::overlayProperties( growth, def._growth, context ) && bValid;
-        bValid = Internal::validateMaxHP( def._base, node, context ) && bValid;
+        bValid = Internal::validateMaxHP( def._base, node, def._id, context ) && bValid;
         bValid = GameDataXML::readChildrenInto( node, "Learn", context, def._listLearn ) && bValid;
         bValid = GameDataXML::readChildrenInto( node, "Require", context, def._listRequire ) && bValid;
         return bValid && GameDataXML::addUnique( def, context, _classCatalog );
@@ -123,9 +134,9 @@ namespace sw
         return GameDataXML::addUnique( def, context, _comboCatalog );
     }
 
-    bool JRPGCatalog::loadManual( const XMLNode& node, ValidationContext& context )
+    bool JRPGCatalog::loadSkillBook( const XMLNode& node, ValidationContext& context )
     {
-        auto [def, bValid] = XMLFields::readProperties<JRPGManualDef>( node, context );
+        auto [def, bValid] = XMLFields::readProperties<JRPGSkillBookDef>( node, context );
         bValid             = GameDataXML::readChildrenInto( node, "Stage", context, def._listStage ) && bValid;
         return bValid && GameDataXML::addUnique( def, context, _manualCatalog );
     }
@@ -135,7 +146,7 @@ namespace sw
         using Internal     = JRPGCatalogInternal;
         auto [def, bValid] = XMLFields::readProperties<JRPGEnemyDef>( node, context, &XMLFields::isFieldName<JRPGStats> );
         bValid             = XMLFields::overlayProperties( node, def._stats, context, &XMLFields::isFieldName<JRPGEnemyDef> ) && bValid;
-        bValid             = Internal::validateMaxHP( def._stats, node, context ) && bValid;
+        bValid             = Internal::validateMaxHP( def._stats, node, def._id, context ) && bValid;
         bValid             = GameDataXML::readChildrenInto( node, "Hit", context, def._listHit ) && bValid;
         return bValid && GameDataXML::addUnique( def, context, _enemyCatalog );
     }
@@ -156,12 +167,30 @@ namespace sw
             return read;
         };
         bValid = GameDataXML::readChildrenInto( node, "Group", def._listGroup, readGroup ) && bValid;
+        if ( def._minSteps > def._maxSteps && def._maxSteps > 0 )
+        {
+            context.addError( "JRPGCatalog.AreaStepRangeInverted", "지역 '%#' 의 stepsMin 이 stepsMax 보다 크다", def._id.c_str() );
+            bValid = false;
+        }
         return bValid && GameDataXML::addUnique( def, context, _areaCatalog );
     }
-} // namespace sw
 
-namespace sw
-{
-    /** 쓰는 쪽은 공유 캐시의 한 벌을 받는다(`SharedAssetCache<JRPGCatalog>::acquire`). 경로 규칙 없이 접미사로 가르는 종류라 카탈로그 편집기에는 나오지 않는다. */
+    bool JRPGCatalog::loadPassive( const XMLNode& node, ValidationContext& context )
+    {
+        auto [def, bDefRead] = XMLFields::readProperties<JRPGPassiveDef>( node, context );
+        if ( bDefRead == false )
+            return false;
+        if ( def._item.empty() == def._classID.empty() )
+        {
+            context.addError( "JRPGCatalog.PassiveNeedsOneSource", "passive '%#' needs exactly one of item=\"...\" or class=\"...\"", def._id.c_str() );
+            return false;
+        }
+        if ( GameDataXML::addUnique( def, context, _passiveCatalog ) == false )
+            return false;
+        _passiveRules._listPassive.push_back( PassiveDef{ def._id, def._cost, def._battlesToLearn } );
+        return true;
+    }
+
+    /** 쓰는 쪽은 공유 캐시의 한 벌을 받는다(`SharedAssetCache<JRPGCatalog>::acquire`). */
     SW_MODULE_SHARED_ASSET_CACHE( JRPGCatalog, JRPGCatalog, SW_KIT_API, JRPGCatalog::kAssetType.withLoader( AssetTypeLoader::of<JRPGCatalog>( MemoryTag::Game ) ) );
 } // namespace sw

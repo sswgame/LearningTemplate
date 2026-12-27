@@ -23,7 +23,7 @@ namespace sw
     class Inventory;
 
     /** @brief 아이템 id 를 원장 자산 id 로 바꿉니다. 거래할 수 없는 아이템이면 false 를 반환합니다. 게임이 경제 키트의 카탈로그로 연결합니다(키트끼리는 서로 모른다). */
-    using AssetIDFromItem = bool ( * )( const hashed_string& itemID, string& outAssetID );
+    using ItemAssetIDResolver = bool ( * )( const hashed_string& itemID, string& outAssetID );
     /** @brief 거래 클라이언트 응답 하나입니다. */
     struct TradeClientReply
     {
@@ -35,10 +35,7 @@ namespace sw
         uint16                _errorCode{ 0 }; ///< 전송 오류나 공통 범주(`OnlineError`)이다. 0이 아니면 `_result` 는 뜻이 없다
         TradeResult           _result{ TradeResult::Ok };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 거래 알림 하나입니다. */
     struct TradeClientUpdate
     {
@@ -46,10 +43,7 @@ namespace sw
         vector<LedgerBalance> _listBalance{};
         uint16                _kind{ 0 }; ///< `TradeMethod` 의 `Invited`, `Update`, `Closed` 번호(`kKind`) 중 하나이다
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class TradeClient
      * @brief 거래 클라이언트입니다.
@@ -59,10 +53,11 @@ namespace sw
     public:
         /**
          * @brief 거래 화면이 인벤토리 슬롯 @p listSlot 에서 거래 항목을 만듭니다. 슬롯을 (원장 자산 id, 수량)으로 바꾸며 같은 아이템의 슬롯은 한 항목으로 합칩니다.
-         * @details 빈 슬롯 · 범위 밖 · 같은 슬롯 두 번은 공통 범주 `kInvalidRequest` 이고, 인스턴스 상태가 있는 슬롯(꾸미기, 떨어진 부품, 외형 피해, 내구도, 강화, 끼운 것)이나 귀속(`ItemDef::_bBound`) · 바꿀 수 없는 아이템은 NotTradable 입니다.
-         *          인벤토리 슬롯에는 서버의 인스턴스 아이템 id 가 없기 때문이다. 인스턴스 아이템(`LedgerAssetKind::ItemInstance`)은 게임이 그 자산 id 와 양 1 로 다리를 직접 만든다.
+         * @details 빈 슬롯 · 범위 밖 · 같은 슬롯 두 번은 공통 범주 `kInvalidRequest` 이고, 귀속(`ItemDef::_bBound`) · 바꿀 수 없는 아이템은 NotTradable 입니다.
+         *          서버 개체 슬롯(`InventorySlot::_instanceID`)은 `item.<정의>-<개체 id>` 양 1 이 됩니다. 서버 id 없이 인스턴스 상태(꾸미기, 떨어진 부품, 외형 피해, 내구도, 강화, 끼운 것)만 있는 슬롯은
+         *          원장이 상태를 모르므로 NotTradable 입니다.
          */
-        static TradeServiceResult makeLegs( const Inventory& inventory, const vector<int32>& listSlot, AssetIDFromItem pAssetIDFromItem, vector<LedgerAssetAmount>& outListLeg );
+        static TradeServiceResult makeLegs( const Inventory& inventory, const vector<int32>& listSlot, ItemAssetIDResolver pAssetIDFromItem, vector<LedgerAssetAmount>& outListLeg );
 
         TradeClient();
 

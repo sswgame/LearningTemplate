@@ -9,7 +9,7 @@
 #include "Core/String/StringUtil.h"
 
 #include "Editor/Common/GUI/EditorChrome.h"
-#include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"
+#include "Editor/Common/GUI/Panel/EditorPanelCollectionSubsystem.h"
 #include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
 #include "Editor/Common/Input/EditorAutomationInput.h"
 #include "Editor/Common/Input/EditorInputGUI.h"
@@ -84,14 +84,14 @@ namespace sw::editor
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorRenderTarget", "ZoomTip" ) );
 
         // 채널 · 깊이 · 픽셀 값은 CPU 로 읽은 스냅샷이다. 다시 읽기는 GPU 를 기다리므로 누를 때(또는 Auto 간격)만 한다.
-        if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonShape::Text, SW_LOCKEY( "EdVerb", "Refresh" ), SW_LOCKEY( "EditorRenderTarget", "RefreshTip" ) ) ) )
+        if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonKind::Text, SW_LOCKEY( "EdVerb", "Refresh" ), SW_LOCKEY( "EditorRenderTarget", "RefreshTip" ) ) ) )
             _viewModel.requestRefresh();
-        EditorAutomationMarks::record( "renderTargets.refresh" );
+        EditorAutomationTags::record( "renderTargets.refresh" );
         bool bAuto = _viewState._bAutoRefresh != SW_FALSE;
         EditorChrome::sameLineIfFits( EditorChrome::measureCheckbox( SW_LOCKEY( "EdLabel", "Auto" ) ) );
-        if ( EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, SW_LOCKEY( "EdLabel", "Auto" ), &bAuto } ) )
+        if ( EditorWidgets::drawToggle( { EditorToggleKind::Checkbox, SW_LOCKEY( "EdLabel", "Auto" ), &bAuto } ) )
             _viewModel.setAutoRefresh( bAuto );
-        EditorAutomationMarks::record( "renderTargets.auto" );
+        EditorAutomationTags::record( "renderTargets.auto" );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorRenderTarget", "AutoRefreshTip" ) );
     }
 
@@ -99,8 +99,8 @@ namespace sw::editor
     {
         const EditorListFilter filter{ _searchFilter.c_str() };
 
-        const EditorChildScope childScope = EditorWidgets::beginChild( "##rtlist", EditorSize{ EditorWidth::columns( kListColumns ), EditorHeight::inherit() }, ImGuiChildFlags_Borders );
-        uint32                 shownCount = 0;
+        const ScopedEditorChild childScope = EditorWidgets::beginChild( "##rtlist", EditorSize{ EditorWidth::columns( kListColumns ), EditorHeight::inherit() }, ImGuiChildFlags_Borders );
+        uint32                  shownCount = 0;
         for ( const RenderTargetInfo& info : _viewState._listTarget )
         {
             // 포맷 이름으로도 찾을 수 있어야 한다. "이 파이프라인의 HDR 타깃이 뭐지" 가 실제로 나오는 질문이다.
@@ -112,7 +112,7 @@ namespace sw::editor
             const bool bSelected = ( info._name == _viewState._selectedName );
             if ( EditorWidgets::drawSelectable( { info._name.c_str(), bSelected } ) )
                 _viewModel.selectTarget( info._name );
-            EditorAutomationMarks::recordFormat( "renderTargets.row.%#", info._name );
+            EditorAutomationTags::recordFormat( "renderTargets.row.%#", info._name );
 
             if ( info._bDepth != SW_FALSE )
             {
@@ -142,7 +142,7 @@ namespace sw::editor
             int32 mip = static_cast<int32>( _viewState._mip );
             if ( EditorWidgets::sliderInt( SW_WIDGET_ID( "##Mip" ), &mip, 0, static_cast<int32>( selected._mipCount ) - 1 ) )
                 _viewModel.setMip( static_cast<uint32>( mip ) );
-            EditorAutomationMarks::record( "renderTargets.mip" );
+            EditorAutomationTags::record( "renderTargets.mip" );
             ImGui::SameLine();
             ImGui::TextDisabled( "%ux%u", MathUtil::getMipExtent( selected._width, _viewState._mip ), MathUtil::getMipExtent( selected._height, _viewState._mip ) );
         }
@@ -152,14 +152,14 @@ namespace sw::editor
             const RenderTargetViewParams& viewParams = _viewState._viewParams;
             bool                          bLinearize = viewParams._bLinearizeDepth != SW_FALSE;
             bool                          bAutoRange = viewParams._bAutoDepthRange != SW_FALSE;
-            if ( EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, SW_LOCKEY( "EdLabel", "Linearize" ), &bLinearize } ) )
+            if ( EditorWidgets::drawToggle( { EditorToggleKind::Checkbox, SW_LOCKEY( "EdLabel", "Linearize" ), &bLinearize } ) )
                 _viewModel.setLinearizeDepth( bLinearize );
-            EditorAutomationMarks::record( "renderTargets.linearize" );
+            EditorAutomationTags::record( "renderTargets.linearize" );
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorRenderTarget", "LinearizeTip" ) );
             EditorChrome::sameLineIfFits( EditorChrome::measureCheckbox( SW_LOCKEY( "EdLabel", "AutoRange" ) ) );
-            if ( EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, SW_LOCKEY( "EdLabel", "AutoRange" ), &bAutoRange } ) )
+            if ( EditorWidgets::drawToggle( { EditorToggleKind::Checkbox, SW_LOCKEY( "EdLabel", "AutoRange" ), &bAutoRange } ) )
                 _viewModel.setAutoDepthRange( bAutoRange );
-            EditorAutomationMarks::record( "renderTargets.autoRange" );
+            EditorAutomationTags::record( "renderTargets.autoRange" );
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorRenderTarget", "AutoRangeTip" ) );
             if ( bLinearize )
             {
@@ -184,10 +184,10 @@ namespace sw::editor
             const RenderTargetChannel channel = static_cast<RenderTargetChannel>( channelIndex );
             if ( channelIndex > 0 )
                 EditorChrome::sameLineIfFits( EditorChrome::measureCheckbox( RenderTargetViewParams::getChannelLabel( channel ) ) );
-            if ( EditorWidgets::drawToggle( { EditorToggleShape::Radio, RenderTargetViewParams::getChannelLabel( channel ), nullptr, _viewState._viewParams._channel == channel } ) )
+            if ( EditorWidgets::drawToggle( { EditorToggleKind::Radio, RenderTargetViewParams::getChannelLabel( channel ), nullptr, _viewState._viewParams._channel == channel } ) )
                 _viewModel.setChannel( channel );
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorRenderTarget", "ChannelTip" ) );
-            EditorAutomationMarks::recordFormat( "renderTargets.channel.%#", RenderTargetViewParams::getChannelLabel( channel ) );
+            EditorAutomationTags::recordFormat( "renderTargets.channel.%#", RenderTargetViewParams::getChannelLabel( channel ) );
         }
         // 노출(EV): HDR 타깃(장면 색 · HDR 장면 출력 RT)의 1 넘는 값을 내려 보고 어두운 값을 올려 본다. 0 이 아니면 CPU 스냅숏으로 보인다.
         ImGui::SameLine();
@@ -197,7 +197,7 @@ namespace sw::editor
         if ( EditorWidgets::sliderFloat( SW_WIDGET_ID( "##Exposure" ), &exposure, -RenderTargetViewParams::kMaxExposure, RenderTargetViewParams::kMaxExposure, "%+.1f EV" ) )
             _viewModel.setExposure( exposure );
         _viewModel.setExposureDragging( ImGui::IsItemActive() ); // 끄는 동안은 분포를 다시 세지 않는다
-        EditorAutomationMarks::record( "renderTargets.exposure" );
+        EditorAutomationTags::record( "renderTargets.exposure" );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorRenderTarget", "ExposureTip" ) );
     }
 
@@ -206,13 +206,13 @@ namespace sw::editor
         // 값 범위 고정(RenderDoc 텍스처 보기의 범위): 그 범위를 검정 ~ 흰색으로 본다. 켤 때는 지금 분포의 범위에서 시작한다(깊이 거리는 0..1 이 아니다).
         const RenderTargetViewParams& viewParams = _viewState._viewParams;
         bool                          bFixed     = viewParams._bFixedRange != SW_FALSE;
-        if ( EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, SW_LOCKEY( "EditorRenderTarget", "FixedRange" ), &bFixed } ) )
+        if ( EditorWidgets::drawToggle( { EditorToggleKind::Checkbox, SW_LOCKEY( "EditorRenderTarget", "FixedRange" ), &bFixed } ) )
         {
             if ( bFixed && _viewState._bHasHistogram != SW_FALSE )
                 _viewModel.setValueRange( _viewState._histogram._low, _viewState._histogram._high );
             _viewModel.setFixedRange( bFixed );
         }
-        EditorAutomationMarks::record( "renderTargets.fixedRange" );
+        EditorAutomationTags::record( "renderTargets.fixedRange" );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorRenderTarget", "FixedRangeTip" ) );
         if ( bFixed == false )
             return;
@@ -221,7 +221,7 @@ namespace sw::editor
         float32 arrRange[2]{ viewParams._rangeLow, viewParams._rangeHigh };
         if ( EditorWidgets::dragFloat2( SW_WIDGET_ID( "##ValueRange" ), arrRange, kRangeDragSpeed, -kRangeLimit, kRangeLimit, "%.4f" ) )
             _viewModel.setValueRange( arrRange[0], arrRange[1] );
-        EditorAutomationMarks::record( "renderTargets.valueRange" );
+        EditorAutomationTags::record( "renderTargets.valueRange" );
     }
 
     void RenderTargetPanel::drawHistogram() const
@@ -241,7 +241,7 @@ namespace sw::editor
         const ImVec2 size{ ImGui::GetContentRegionAvail().x, ImGui::GetTextLineHeight() * kHistogramLines };
         EditorWidgets::plotHistogram( "##rthistogram", arrHeight, static_cast<int32>( RenderTargetHistogram::kBucketCount ), 0, nullptr, 0.0f,
                                       static_cast<float32>( MathUtil::max( histogram._peakCount, 1u ) ), EditorSize::measured( size ) );
-        EditorAutomationMarks::record( "renderTargets.histogram" );
+        EditorAutomationTags::record( "renderTargets.histogram" );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorRenderTarget", "HistogramTip" ) );
         if ( bCounted == false )
         {
@@ -273,7 +273,7 @@ namespace sw::editor
             stopLabel = stop._stopDraw == MathUtil::kMaxUInt32 ? stop._stopPass : SW_LOCKEYFORMAT( "EditorRenderTarget", "StopDraw", TextArgumentList().addText( "pass", stop._stopPass.c_str() ).addInteger( "draw", static_cast<int64>( stop._stopDraw ) ) );
         EditorWidgets::drawInlineLabel( SW_LOCKEY( "EditorRenderTarget", "FrameUpTo" ) );
         EditorChrome::setNextItemWidthColumns( kStopComboColumns );
-        if ( const EditorMenuScope combo = EditorWidgets::beginCombo( "##FrameUpTo", stopLabel.c_str() ) )
+        if ( const ScopedEditorMenu combo = EditorWidgets::beginCombo( "##FrameUpTo", stopLabel.c_str() ) )
         {
             if ( EditorWidgets::drawSelectable( { SW_LOCKEY( "EditorRenderTarget", "WholeFrame" ), bStopped == false } ) )
                 _viewModel.setStopAfterPass( string{} );
@@ -286,19 +286,19 @@ namespace sw::editor
                     _viewModel.setStopAfterPass( passName );
             }
         }
-        EditorAutomationMarks::record( "renderTargets.frameUpTo" );
+        EditorAutomationTags::record( "renderTargets.frameUpTo" );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorRenderTarget", "FrameUpToTip" ) );
     }
 
-    void RenderTargetPanel::probeHoveredPixel( const float2& imageMin, const float2& imageSize )
+    void RenderTargetPanel::inspectHoveredPixel( const float2& imageMin, const float2& imageSize )
     {
         if ( ImGui::IsItemHovered() == false || hasSnapshot() == false )
             return;
         const ImVec2 mouse = ImGui::GetMousePos();
-        if ( _viewModel.probePixel( float2{ mouse.x - imageMin._x, mouse.y - imageMin._y }, imageSize, _probe ) == false )
+        if ( _viewModel.inspectPixel( float2{ mouse.x - imageMin._x, mouse.y - imageMin._y }, imageSize, _probe ) == false )
             return;
 
-        const EditorPopupScope tooltip = EditorInputGUI::beginTooltip();
+        const ScopedEditorPopup tooltip = EditorInputGUI::beginTooltip();
         if ( tooltip.isOpen() == false )
             return;
         ImGui::Text( "(%d, %d)", _probe._texel._x, _probe._texel._y );
@@ -340,7 +340,7 @@ namespace sw::editor
 
     void RenderTargetPanel::drawPreview()
     {
-        const EditorChildScope childScope = EditorWidgets::beginChild( "##rtpreview", EditorSize::inherit(), ImGuiChildFlags_Borders );
+        const ScopedEditorChild childScope = EditorWidgets::beginChild( "##rtpreview", EditorSize::inherit(), ImGuiChildFlags_Borders );
 
         const RenderTargetInfo* pSelected = _viewState.findSelected();
         if ( pSelected == nullptr )
@@ -429,8 +429,8 @@ namespace sw::editor
 
         const ImVec2 imageMin = ImGui::GetCursorScreenPos();
         EditorWidgets::image( pTextureID, EditorSize::measured( drawWidth, drawHeight ) );
-        EditorAutomationMarks::record( "renderTargets.preview" );
-        probeHoveredPixel( float2{ imageMin.x, imageMin.y }, float2{ drawWidth, drawHeight } );
+        EditorAutomationTags::record( "renderTargets.preview" );
+        inspectHoveredPixel( float2{ imageMin.x, imageMin.y }, float2{ drawWidth, drawHeight } );
     }
 
     void RenderTargetPanel::drawContent()

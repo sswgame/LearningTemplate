@@ -26,6 +26,7 @@ namespace sw
                 {"TotalCount", MemoryColumnKind::Count, MemoryColumnRole::Value},
             };
             static constexpr MemoryColumn kArrSiteColumn[] = {
+                {       "Tag",  MemoryColumnKind::Text,   MemoryColumnRole::Key},
                 {  "Location",  MemoryColumnKind::Text,   MemoryColumnRole::Key},
                 {      "Live", MemoryColumnKind::Bytes, MemoryColumnRole::Value},
                 { "LiveCount", MemoryColumnKind::Count, MemoryColumnRole::Value},
@@ -66,17 +67,17 @@ namespace sw
             };
 
             /** @brief 시트 종류마다의 서술입니다. */
-            static constexpr EnumArray<MemorySheetKind, MemorySheetSchema> kArrSchema = makeKeyedEnumTable<MemorySheetKind, MemorySheetSchema>( {
-                {           MemorySheetKind::Tags,              { "Tags", kArrTagColumn, static_cast<uint32>( SW_COUNT_OF( kArrTagColumn ) ), 1, kMemoryNoColumn }},
-                {MemorySheetKind::AllocationSites, { "AllocationSites", kArrSiteColumn, static_cast<uint32>( SW_COUNT_OF( kArrSiteColumn ) ), 1, kMemoryNoColumn }},
-                {         MemorySheetKind::Assets,                      { "Assets", kArrAssetColumn, static_cast<uint32>( SW_COUNT_OF( kArrAssetColumn ) ), 2, 0 }},
-                {   MemorySheetKind::GPUResources,                    { "GPUResources", kArrGPUColumn, static_cast<uint32>( SW_COUNT_OF( kArrGPUColumn ) ), 8, 2 }},
-                {          MemorySheetKind::Types,                         { "Types", kArrTypeColumn, static_cast<uint32>( SW_COUNT_OF( kArrTypeColumn ) ), 3, 0 }},
-                {         MemorySheetKind::Caches,        { "Caches", kArrCacheColumn, static_cast<uint32>( SW_COUNT_OF( kArrCacheColumn ) ), 1, kMemoryNoColumn }},
+            static constexpr EnumArray<MemorySheetKind, MemorySheetSchema> kArrSchema = EnumArray<MemorySheetKind, MemorySheetSchema>::makeKeyed( {
+                {           MemorySheetKind::Tags,       { "Tags", kArrTagColumn, static_cast<uint32>( SW_COUNT_OF( kArrTagColumn ) ), 1, kMemoryNoColumn }},
+                {MemorySheetKind::AllocationSites,        { "AllocationSites", kArrSiteColumn, static_cast<uint32>( SW_COUNT_OF( kArrSiteColumn ) ), 2, 0 }},
+                {         MemorySheetKind::Assets,               { "Assets", kArrAssetColumn, static_cast<uint32>( SW_COUNT_OF( kArrAssetColumn ) ), 2, 0 }},
+                {   MemorySheetKind::GPUResources,             { "GPUResources", kArrGPUColumn, static_cast<uint32>( SW_COUNT_OF( kArrGPUColumn ) ), 8, 2 }},
+                {          MemorySheetKind::Types,                  { "Types", kArrTypeColumn, static_cast<uint32>( SW_COUNT_OF( kArrTypeColumn ) ), 3, 0 }},
+                {         MemorySheetKind::Caches, { "Caches", kArrCacheColumn, static_cast<uint32>( SW_COUNT_OF( kArrCacheColumn ) ), 1, kMemoryNoColumn }},
             } );
 
             /** @brief 전송 글의 첫 줄입니다(판이 바뀌면 숫자를 올린다). */
-            static constexpr string_view kTextMagic = "swmem 1";
+            static constexpr string_view kTextMagic = "swmem 2";
 
             /** @brief 전송 글에서 `\` 뒤 글자로 바뀌는 글자입니다(탭 · 줄바꿈 · 역슬래시). 쓰기와 읽기가 이 두 줄 하나를 같이 읽는다. */
             static constexpr string_view kEscapedChars  = "\\\t\n\r";
@@ -165,7 +166,7 @@ namespace sw
 
     bool MemorySheetSchema::findKind( string_view name, MemorySheetKind& outKind )
     {
-        return tryFindEnumIf( [name]( MemorySheetKind kind )
+        return EnumTableUtil::tryGetEnumIf( [name]( MemorySheetKind kind )
         { return name == MemorySnapshotInternal::kArrSchema[kind]._pName; }, outKind );
     }
 
@@ -211,11 +212,11 @@ namespace sw
             return false;
         string     cpuText;
         string     gpuBytesText;
-        const bool bHeader = MemorySnapshotInternal::readHeaderField( text, offset, "label", outSnapshot._label ) &&
-                             MemorySnapshotInternal::readHeaderField( text, offset, "source", outSnapshot._source ) &&
-                             MemorySnapshotInternal::readHeaderField( text, offset, "gpu", outSnapshot._gpuDescription ) &&
-                             MemorySnapshotInternal::readHeaderField( text, offset, "cpu", cpuText ) &&
-                             MemorySnapshotInternal::readHeaderField( text, offset, "gpubytes", gpuBytesText );
+        const bool bHeader        = MemorySnapshotInternal::readHeaderField( text, offset, "label", outSnapshot._label ) &&
+                                    MemorySnapshotInternal::readHeaderField( text, offset, "source", outSnapshot._source ) &&
+                                    MemorySnapshotInternal::readHeaderField( text, offset, "gpu", outSnapshot._gpuDescription ) &&
+                                    MemorySnapshotInternal::readHeaderField( text, offset, "cpu", cpuText ) &&
+                                    MemorySnapshotInternal::readHeaderField( text, offset, "gpubytes", gpuBytesText );
         const bool bLiveBytesRead = bHeader && StringUtil::parseUint64( cpuText, outSnapshot._cpuLiveBytes ) && StringUtil::parseUint64( gpuBytesText, outSnapshot._gpuLiveBytes );
         if ( bLiveBytesRead == false )
             return false;

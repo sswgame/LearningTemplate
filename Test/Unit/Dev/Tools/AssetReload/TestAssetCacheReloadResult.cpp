@@ -26,13 +26,13 @@ using namespace sw;
 
 namespace
 {
-    constexpr const utf8* kMaterialXML = "<MaterialDef formatVersion=\"0\" name=\"Probe\" shaderPath=\"engine/shaders/forward_lit.hlsl\" surfaceModel=\"Lit\" alphaMode=\"Opaque\"><_properties>"
+    constexpr const utf8* kMaterialXML = "<MaterialDef formatVersion=\"0\" name=\"Probe\" shaderPath=\"engine/shaders/surface/forward_lit.hlsl\" surfaceModel=\"Lit\" alphaMode=\"Opaque\"><_properties>"
                                          "<item name=\"_roughness\" type=\"Range\" defaultValue=\"0.3\" min=\"0.0\" max=\"1.0\" /></_properties></MaterialDef>";
     // 뿌리 요소가 틀린 머티리얼 — 저장 도중 다른 글이 덮인 파일과 같다(읽기는 "MaterialDef 뿌리 없음" 으로 진다).
     constexpr const utf8* kBrokenMaterialXML = "<NotAMaterial name=\"Probe\" />";
     // 브러시 목록(카탈로그) 하나 — 공유 에셋 캐시(`SharedAssetCache`)로 도는 데이터 파일의 대표다. 키트 카탈로그(몬스터 · 상점 · 하우징)가 같은 캐시 틀이다.
-    constexpr const utf8* kCatalogXML       = "<TileSet atlas=\"engine/textures/test/quadrants.dds\" columns=\"4\" rows=\"4\" tileSize=\"1\"><Tile name=\"grass\" cell=\"0\"/></TileSet>";
-    constexpr const utf8* kBrokenCatalogXML = "<TileSet atlas=\"engine/textures/test/quadrants.dds\" columns=\"4\" rows=\"4\" tileSize=\"1\"><Tile name=\"grass\"/></TileSet>"; // 모습(cell · frames) 없는 칸
+    constexpr const utf8* kCatalogXML       = "<TileSet atlas=\"dev/engine/textures/test/quadrants.dds\" columns=\"4\" rows=\"4\" tileSize=\"1\"><Tile name=\"grass\" cell=\"0\"/></TileSet>";
+    constexpr const utf8* kBrokenCatalogXML = "<TileSet atlas=\"dev/engine/textures/test/quadrants.dds\" columns=\"4\" rows=\"4\" tileSize=\"1\"><Tile name=\"grass\"/></TileSet>"; // 모습(cell · frames) 없는 칸
 
     /** @brief 코드로 짓는 값 표의 정책입니다(리로드 함수가 없는 쪽). */
     struct BuiltValueCachePolicy
@@ -41,6 +41,7 @@ namespace
         using ValueType                                              = float32;
         [[maybe_unused]] static constexpr const utf8* kAssetKindName = "TestBuiltValue"; // 정책의 필수 칸이지만 이 테스트는 형식 이름으로만 부른다
         static constexpr AssetCacheSource             kSource        = AssetCacheSource::Built;
+        static constexpr MemoryTag                    kMemoryTag     = MemoryTag::EngineMisc;
     };
 
     /** @brief 레지스트리에서 그 종류의 리로드 함수를 찾아 부릅니다(`AssetHotReloadSubsystem` 의 길과 같다). */
@@ -124,8 +125,8 @@ SW_TEST_CASE( AssetCacheReloadResultTest, UnheldPathIsNotTracked )
 /** @brief [AssetCacheReloadResultTest] 코드로 짓는 값 표(`AssetCacheSource::Built`)는 리로드 함수가 없고, 파일 캐시는 있다. 등록 줄이 적지 않고 형식이 정한다 */
 SW_TEST_CASE( AssetCacheReloadResultTest, ValueTablesHaveNoReloadFunction )
 {
-    SW_EXPECT_TRUE( getAssetCacheReloadFunction<AssetCache<BuiltValueCachePolicy>>() == nullptr );
-    SW_EXPECT_TRUE( getAssetCacheReloadFunction<AssetCache<MaterialParameterCollectionCachePolicy>>() != nullptr );
+    SW_EXPECT_TRUE( AssetCacheRegistrationUtil::getReloadFunction<AssetCache<BuiltValueCachePolicy>>() == nullptr );
+    SW_EXPECT_TRUE( AssetCacheRegistrationUtil::getReloadFunction<AssetCache<MaterialParameterCollectionCachePolicy>>() != nullptr );
     SW_EXPECT_TRUE( MaterialCache::kReloadable );
     SW_EXPECT_TRUE( engine::getSubsystem<AssetManager>().findReloadFunction( engine::getSubsystem<AssetManager>().findAssetCache( MaterialCache::kAssetKindName ) ) != nullptr );
 }

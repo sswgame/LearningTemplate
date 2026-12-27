@@ -3,12 +3,12 @@
 #include "Core/File/PlatformFileUtil.h"
 
 #include "Core/Base/Constants.h"
+#include "Core/Base/atomic.h"
 #include "Core/Concurrency/ScopedLock.h"
-#include "Core/Concurrency/atomic.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/Container/unordered_set.h"
 #include "Core/Encoding/PercentUtil.h"
-#include "Core/File/PathText.h"
+#include "Core/File/PathUtil.h"
 #include "Core/File/UserDataPath.h"
 #include "Core/Path/AbsolutePath.h"
 #include "Core/Process/Process.h"
@@ -27,6 +27,7 @@
     #include <cerrno>
     #include <ctime>
     #include <fcntl.h>
+    #include <sys/mman.h>
     #include <sys/stat.h>
     #include <unistd.h>
     #if defined( SW_PLATFORM_LINUX ) || defined( SW_PLATFORM_ANDROID )
@@ -45,9 +46,9 @@ namespace sw
             /** @brief 읽으려고 연 파일 수입니다(`recordFileOpenedForRead`). */
             inline static atomic<uint64> s_fileOpenCount{ 0 };
             /** @brief 걸린 읽기 관찰자입니다(`registerReadObserver`). */
-            inline static ObserverSlot<const FileReadObserver> s_readObserverSlot{};
+            inline static ObserverSlot<const FileReadListener> s_readObserverSlot{};
             /** @brief 걸린 쓰기 관찰자입니다(`registerWriteObserver`). */
-            inline static ObserverSlot<const FileWriteObserver> s_writeObserverSlot{};
+            inline static ObserverSlot<const FileWriteListener> s_writeObserverSlot{};
 
 #if defined( SW_PLATFORM_POSIX )
             /** @brief 파일을 만들 때의 권한입니다(umask 가 깎는다). 배타 파일 · 크래시 경로의 쓰기 파일이 같다. */
@@ -108,7 +109,7 @@ namespace sw
             }
 
             /** @brief 절대 경로의 부모 폴더입니다(`/a/b` → `/a`, `/a` → `/`). */
-            static string getParentFolder( const string& path ) { return string( PathText::getFolderPart( path ) ); }
+            static string getParentFolder( const string& path ) { return string( PathUtil::getFolderPart( path ) ); }
 
             /**
              * @brief @p path 를 rename 으로 옮길 수 있는 휴지통 폴더입니다(freedesktop 휴지통 규격). 홈 휴지통과 같은 파일 시스템이면 홈 휴지통이고,
@@ -161,7 +162,7 @@ namespace sw
             [[nodiscard]] static bool moveToTrash( const string& path, const string& trashFolder )
             {
                 static constexpr int32 kMaxNameAttempt = 1000;
-                const string_view      baseName        = PathText::getFileNamePart( path );
+                const string_view      baseName        = PathUtil::getFileNamePart( path );
                 utf8                   arrDate[32]{};
                 const time_t           deletionTime = ::time( nullptr );
                 tm                     localTime{};
@@ -206,7 +207,7 @@ namespace sw
              * @brief 이 스레드의 읽기 이벤트(수동 리셋)입니다. 동기 위치 읽기가 완료를 기다린다. 처음 부를 때 만들고 스레드가 끝나면 닫힌다.
              *        만들지 못하면 nullptr 이고 다음 호출이 다시 만든다.
              */
-            static HANDLE getThreadReadEvent()
+            static HANDLE getOrCreateThreadReadEvent()
             {
                 thread_local ScopedWindowsHandle t_readEvent{};
                 if ( t_readEvent.isValid() == false )
@@ -216,24 +217,21 @@ namespace sw
 #endif
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     void PlatformFileUtil::recordDeviceRead( size_t byteCount )
     {
-        if ( const FileReadObserver* const pObserver = PlatformFileUtilInternal::s_readObserverSlot.get() )
+        if ( const FileReadListener* const pObserver = PlatformFileUtilInternal::s_readObserverSlot.get() )
             pObserver->_pRecordDeviceRead( pObserver->_pUser, byteCount );
     }
 
     void PlatformFileUtil::recordFileOpenedForRead( const DiskPath& filePath, size_t byteCount )
     {
         PlatformFileUtilInternal::s_fileOpenCount.fetch_add( 1, std::memory_order_relaxed );
-        if ( const FileReadObserver* const pObserver = PlatformFileUtilInternal::s_readObserverSlot.get() )
+        if ( const FileReadListener* const pObserver = PlatformFileUtilInternal::s_readObserverSlot.get() )
             pObserver->_pRecordFileOpenedForRead( pObserver->_pUser, filePath, byteCount );
     }
 
-    PlatformFileUtil::ReadObserverSubscription PlatformFileUtil::registerReadObserver( const FileReadObserver* pObserver )
+    PlatformFileUtil::ReadObserverSubscription PlatformFileUtil::registerReadObserver( const FileReadListener* pObserver )
     {
         return PlatformFileUtilInternal::s_readObserverSlot.bind( pObserver );
     }
@@ -245,11 +243,11 @@ namespace sw
 
     void PlatformFileUtil::recordFileWritten( const AbsolutePath& filePath )
     {
-        if ( const FileWriteObserver* const pObserver = PlatformFileUtilInternal::s_writeObserverSlot.get() )
+        if ( const FileWriteListener* const pObserver = PlatformFileUtilInternal::s_writeObserverSlot.get() )
             pObserver->_pRecordFileWritten( pObserver->_pUser, filePath );
     }
 
-    PlatformFileUtil::WriteObserverSubscription PlatformFileUtil::registerWriteObserver( const FileWriteObserver* pObserver )
+    PlatformFileUtil::WriteObserverSubscription PlatformFileUtil::registerWriteObserver( const FileWriteListener* pObserver )
     {
         return PlatformFileUtilInternal::s_writeObserverSlot.bind( pObserver );
     }
@@ -572,6 +570,40 @@ namespace sw
 #endif
     }
 
+    // 비춘 보기는 제 매핑 객체를 쥐므로 만든 뒤 매핑 핸들과 파일 핸들을 닫아도 된다.
+    // 출처: https://learn.microsoft.com/en-us/windows/win32/api/memoryapi/nf-memoryapi-unmapviewoffile ("... an application may close ... file mapping object handle ... and views remain valid")
+    //       https://man7.org/linux/man-pages/man2/mmap.2.html ("After the mmap() call has returned, the file descriptor, fd, can be closed immediately without invalidating the mapping.")
+    const uint8* PlatformFileUtil::mapNativeFile( NativeFileHandle handle, size_t size )
+    {
+        if ( handle == kInvalidNativeFileHandle || size == 0 )
+            return nullptr;
+#if defined( SW_PLATFORM_WINDOWS )
+        const HANDLE              hFile = reinterpret_cast<HANDLE>( static_cast<intptr_t>( handle ) );
+        const ScopedWindowsHandle mapping{ CreateFileMappingW( hFile, nullptr, PAGE_READONLY, 0, 0, nullptr ) };
+        if ( mapping.isValid() == false )
+            return nullptr;
+        return static_cast<const uint8*>( MapViewOfFile( mapping.get(), FILE_MAP_READ, 0, 0, size ) );
+#elif defined( SW_PLATFORM_POSIX )
+        void* const pMapped = ::mmap( nullptr, size, PROT_READ, MAP_PRIVATE, static_cast<int32>( handle ), 0 );
+        return pMapped != MAP_FAILED ? static_cast<const uint8*>( pMapped ) : nullptr;
+#else
+    #error "Unsupported platform"
+#endif
+    }
+
+    void PlatformFileUtil::unmapNativeFile( const uint8* pBytes, [[maybe_unused]] size_t size )
+    {
+        if ( pBytes == nullptr )
+            return;
+#if defined( SW_PLATFORM_WINDOWS )
+        (void)UnmapViewOfFile( pBytes );
+#elif defined( SW_PLATFORM_POSIX )
+        (void)::munmap( const_cast<uint8*>( pBytes ), size );
+#else
+    #error "Unsupported platform"
+#endif
+    }
+
     bool PlatformFileUtil::truncateNativeFile( NativeFileHandle handle )
     {
         if ( handle == kInvalidNativeFileHandle )
@@ -660,7 +692,7 @@ namespace sw
             const size_t chunkBytes = remaining < constant::file::kMaxFileReadChunkBytes ? remaining : constant::file::kMaxFileReadChunkBytes;
             const uint64 position   = offset + outReadBytes;
 #if defined( SW_PLATFORM_WINDOWS )
-            const HANDLE hEvent = PlatformFileUtilInternal::getThreadReadEvent();
+            const HANDLE hEvent = PlatformFileUtilInternal::getOrCreateThreadReadEvent();
             if ( hEvent == nullptr )
                 return false;
             OVERLAPPED overlapped{};

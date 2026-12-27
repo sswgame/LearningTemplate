@@ -5,8 +5,8 @@
  */
 #pragma once
 #include "Core/Base/Macros.h"
+#include "Core/Base/atomic.h"
 #include "Core/Concurrency/DevCounter.h"
-#include "Core/Concurrency/atomic.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
@@ -19,10 +19,7 @@
 namespace sw
 {
     class GameObjectManager;
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class SceneValidationIssuesSubsystem
      * @brief 월드(씬)마다 하나 있는 검증 결과 표입니다. 결과를 출처(오브젝트)마다 모으고, 같은 출처를 다시 검증하면 그 출처의 결과를 바꿉니다.
@@ -36,7 +33,7 @@ namespace sw
         static constexpr SubsystemSimulationState kSimulationState = SubsystemSimulationState::presentation(); ///< 키에 싣지 않는다: 검사 결과는 에디터 · 진단만 읽는다.
         /** @brief 이 서비스의 등록 줄입니다(`SW_SCENE_SUBSYSTEM` 가 정의한다). */
         static const SceneSubsystemRegistration& getSceneSubsystemRegistration();
-        SW_SUBSYSTEM_NAME( "SceneValidationIssuesSubsystem" );
+        SW_SUBSYSTEM_NAME( "SceneValidationIssuesSubsystem", MemoryTag::Scene );
 
         explicit SceneValidationIssuesSubsystem( GameObjectManager& manager );
 

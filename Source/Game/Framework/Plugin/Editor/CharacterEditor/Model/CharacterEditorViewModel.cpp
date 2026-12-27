@@ -49,10 +49,7 @@ namespace sw::editor
             }
         };
     } // namespace
-} // namespace sw::editor
 
-namespace sw::editor
-{
     CharacterEditorViewModel::CharacterEditorViewModel( AssetWriter& writer, CommandStack& stack, const InteractionDelegate& readInteraction )
         : _sockets{ stack, readInteraction }
         , _skeleton{}
@@ -178,7 +175,7 @@ namespace sw::editor
         _previewPresetID         = hashed_string( string_view( data._previewPresetID ) );
         _previewWipeEvent        = data._wipeEvent.empty() ? hashed_string{} : hashed_string( string_view( data._wipeEvent ) );
         // 프리셋 내보내기 폴더는 외형 폴더에서 파생한다(기준은 팩 데이터의 외형 폴더 하나).
-        const string exportFolder = PathText::joinPath( data._appearanceFolder.get(), AppearanceDatabase::kPresetFolder );
+        const string exportFolder = PathUtil::joinPath( data._appearanceFolder.get(), AppearanceDatabase::kPresetFolder );
         _paths._exportFolder      = string_view( exportFolder );
         MirrorNameRules rules;
         if ( rules.loadFromAsset( AssetID{ data._mirrorNames.get() } ) )
@@ -205,20 +202,21 @@ namespace sw::editor
     {
         if ( path.empty() )
             return ToolAssetLoadResult::Missing;
-        outStaged._readPath = editor::getSubsystem<AssetPaths>().findLooseFile( path );
-        if ( outStaged._readPath.has_value() == false )
+        const optional<DiskPath> readPath = editor::getSubsystem<AssetPaths>().findLooseFile( path );
+        if ( readPath.has_value() == false )
             return ToolAssetLoadResult::Missing; // 새 소켓 파일 — 저장하면 만든다
-        if ( _sockets.readFile( *outStaged._readPath, outStaged._sockets ) )
+        outStaged._baseline.emplace( *readPath );
+        if ( _sockets.readFile( *readPath, outStaged._sockets ) )
             return ToolAssetLoadResult::Loaded;
-        outStatus = SW_LOCKEYFORMAT( "EdPlugin", "CharEdSocketFileUnreadable", TextArgumentList().addText( "path", outStaged._readPath->str() ) );
+        outStatus = SW_LOCKEYFORMAT( "EdPlugin", "CharEdSocketFileUnreadable", TextArgumentList().addText( "path", readPath->str() ) );
         return ToolAssetLoadResult::Malformed;
     }
 
     void CharacterEditorViewModel::applyDocument( string_view path, CharacterSocketDocument&& staged, ToolAssetLoadResult /*result*/ ) noexcept
     {
         _sockets.applyLoaded( std::move( staged._sockets ) );
-        if ( staged._readPath.has_value() )
-            _writer.capture( *staged._readPath );
+        if ( staged._baseline.has_value() )
+            _writer.acceptRead( *staged._baseline );
         _paths._socketPath = path;
         _status.clear();
         _selectedSocket  = hashed_string{};
@@ -286,6 +284,7 @@ namespace sw::editor
                 inoutOpenedAsset = assetPath; // 같은 디스크 파일이 다른 id 로 열려 있었다 — 이 id 로 기억한다
             return;                           // 고친 파일은 다시 읽지 않는다 — 같은 파일은 이미 열렸다
         }
+        const AssetReadBaseline baseline{ *diskPath };
         if ( model.openFile( *diskPath ) == false )
         {
             inoutOpenedAsset = assetPath;
@@ -293,15 +292,15 @@ namespace sw::editor
             return;
         }
         inoutOpenedAsset = assetPath;
-        _writer.capture( *diskPath );
+        _writer.acceptRead( baseline );
     }
 
     void CharacterEditorViewModel::openBodyData( const hashed_string& bodyShapesAsset )
     {
         const string_view folder( _paths._appearanceFolder.c_str() );
         openBodyDataFile( _bodyShapes, bodyShapesAsset.view(), _bodyShapesOpenedAsset );
-        openBodyDataFile( _bodyProfiles, folder.empty() ? string_view{} : string_view( PathText::joinPath( folder, AppearanceDatabase::kBodyProfilesFile ) ), _bodyProfilesOpenedAsset );
-        openBodyDataFile( _visuals, folder.empty() ? string_view{} : string_view( PathText::joinPath( folder, AppearanceDatabase::kItemVisualsFile ) ), _visualsOpenedAsset );
+        openBodyDataFile( _bodyProfiles, folder.empty() ? string_view{} : string_view( PathUtil::joinPath( folder, AppearanceDatabase::kBodyProfilesFile ) ), _bodyProfilesOpenedAsset );
+        openBodyDataFile( _visuals, folder.empty() ? string_view{} : string_view( PathUtil::joinPath( folder, AppearanceDatabase::kItemVisualsFile ) ), _visualsOpenedAsset );
     }
 
     bool CharacterEditorViewModel::saveBodyData( AssetWriter& writer )
@@ -501,8 +500,8 @@ namespace sw::editor
         const bool bNone = completion._result == LocalStoreResult::NotFound;
         const bool bRead = completion._result == LocalStoreResult::Ok &&
                            _presetStore.loadFromDetachedText( string_view( reinterpret_cast<const utf8*>( completion._bytes.data() ), completion._bytes.size() ) );
-        _bSaveAfterRead = SW_FALSE;
-        _bPresetsRead   = bNone || bRead ? SW_TRUE : SW_FALSE; // 읽지 못한 슬롯은 덮어쓰지 않는다
+        _bSaveAfterRead  = SW_FALSE;
+        _bPresetsRead    = bNone || bRead ? SW_TRUE : SW_FALSE; // 읽지 못한 슬롯은 덮어쓰지 않는다
         if ( bNone )
             _presetStore.clear();
         if ( _bPresetsRead == SW_FALSE )
@@ -653,11 +652,11 @@ namespace sw::editor
         }
         StringBuilder<constant::buffer::kMax256> presetFile;
         presetFile.appendFormat( "%#%#", presetID.c_str(), AppearanceDatabase::kPresetExtension );
-        const string             assetID   = PathText::joinPath( string_view( _paths._exportFolder.c_str() ), presetFile.view() );
+        const string             assetID   = PathUtil::joinPath( string_view( _paths._exportFolder.c_str() ), presetFile.view() );
         const optional<DiskPath> writePath = editor::getSubsystem<AssetPaths>().toDiskPath( assetID );
-        AssetWriter              writer; // 내보내기는 연 문서가 아니다 — 읽기 전용만 본다
+        AssetWriter              writer{ AssetWriteBaseline::None }; // 내보내기는 연 문서가 아니다 — 읽기 전용만 본다
         const bool               bWritten = writePath.has_value() && writer.save( *writePath, [&doc]( const AbsolutePath& writable )
-                      { return doc.saveCompleteToFile( writable ); } ) == AssetWriteResult::Written;
+        { return doc.saveCompleteToFile( writable ); } ) == AssetWriteResult::Written;
         if ( bWritten == false )
         {
             _status = SW_LOCKEYFORMAT( "EdPlugin", "CharEdDataPresetWriteFailed", TextArgumentList().addText( "path", assetID ) );
@@ -768,10 +767,7 @@ namespace sw::editor
     {
         _status = result.has_value() ? string{} : toString( result.error() );
     }
-} // namespace sw::editor
 
-namespace sw::editor
-{
     FitCheckSummary FitCheckSummary::fromResult( const FitResult& result )
     {
         FitCheckSummary summary;

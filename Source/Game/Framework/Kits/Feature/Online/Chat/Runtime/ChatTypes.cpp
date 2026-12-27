@@ -14,31 +14,28 @@
 namespace sw
 {
     // Chat 키트의 글(엔진 현지화 폴더의 `kits/chat/`) — 이 모듈이 올라온 동안 조회 사슬에 든다(언리얼 플러그인 현지화 타깃)
-    SW_LOCALIZATION_PROJECT( ChatKit, "engine/localization/kits/chat/chat.locproject.xml" );
-} // namespace sw
+    SW_LOCALIZATION_PROJECT( ChatKit, "common/localization/kits/chat/chat.locproject.xml" );
 
-namespace sw
-{
     namespace
     {
-        struct ChatWorldChannelShape
+        struct ChatWorldChannelLayout
         {
             static constexpr const utf8* kLayout = "world.%s";
         };
-        struct ChatGuildChannelShape
+        struct ChatGuildChannelLayout
         {
             static constexpr const utf8* kLayout = "guild.%x";
         };
-        struct ChatPartyChannelShape
+        struct ChatPartyChannelLayout
         {
             static constexpr const utf8* kLayout = "party.%x";
         };
-        struct ChatCustomChannelShape
+        struct ChatCustomChannelLayout
         {
             static constexpr const utf8* kLayout = "custom.%s";
         };
         /** @brief 귓속말 기록 키 `whisper.<작은 계정>.<큰 계정>` 입니다. */
-        struct ChatWhisperChannelShape
+        struct ChatWhisperChannelLayout
         {
             static constexpr const utf8* kLayout = "whisper.%x.%x";
         };
@@ -69,25 +66,22 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     bool ChatChannelID::tryParse( string_view channelID, ChatChannelKind& outKind )
     {
         if ( StringUtil::isTokenText( channelID, ChatLimit::kMaxChannelIDSize, "_." ) == false )
             return false;
         using Internal = ChatTypesInternal;
         // 종류마다 그 모양을 읽는 함수다. 줄 순서는 `ChatChannelKind` 열거자 순서이고, 종류를 더하면 줄 수가 어긋나 컴파일이 멈춘다.
-        static constexpr auto kArrMatch = makeKeyedEnumTable<ChatChannelKind, Internal::MatchFunction>( {
-            {  ChatChannelKind::World,       &Internal::isNamed<ChatWorldChannelShape>},
-            {  ChatChannelKind::Guild,    &Internal::isNumbered<ChatGuildChannelShape>},
-            {  ChatChannelKind::Party,    &Internal::isNumbered<ChatPartyChannelShape>},
-            { ChatChannelKind::Custom,      &Internal::isNamed<ChatCustomChannelShape>},
-            {ChatChannelKind::Whisper,                            &Internal::isWhisper},
-            {ChatChannelKind::Channel, &Internal::isNumbered<ServiceChannelScopeShape>},
+        static constexpr auto kArrMatch = EnumArray<ChatChannelKind, Internal::MatchFunction>::makeKeyed( {
+            {  ChatChannelKind::World,       &Internal::isNamed<ChatWorldChannelLayout>},
+            {  ChatChannelKind::Guild,    &Internal::isNumbered<ChatGuildChannelLayout>},
+            {  ChatChannelKind::Party,    &Internal::isNumbered<ChatPartyChannelLayout>},
+            { ChatChannelKind::Custom,      &Internal::isNamed<ChatCustomChannelLayout>},
+            {ChatChannelKind::Whisper,                             &Internal::isWhisper},
+            {ChatChannelKind::Channel, &Internal::isNumbered<ServiceChannelScopeFormat>},
         } );
-        return tryFindEnumIf( [channelID]( ChatChannelKind kind )
+        return EnumTableUtil::tryGetEnumIf( [channelID]( ChatChannelKind kind )
         { return kArrMatch[kind]( channelID ); }, outKind );
     }
 
@@ -96,7 +90,7 @@ namespace sw
         AccountID low  = kInvalidAccountID;
         AccountID high = kInvalidAccountID;
         // `makeWhisper` 는 두 계정을 오름차순으로 넣고 같은 계정끼리는 만들지 않는다. 순서가 다른 id 는 같은 쌍의 다른 채널이 되므로 받지 않는다
-        if ( ServiceKey<ChatWhisperChannelShape>::tryParse( channelID, low, high ) == false || low >= high )
+        if ( ServiceKey<ChatWhisperChannelLayout>::tryParse( channelID, low, high ) == false || low >= high )
             return false;
         outLow  = low;
         outHigh = high;
@@ -105,28 +99,28 @@ namespace sw
 
     string ChatChannelID::makeGuild( uint64 guildID )
     {
-        return ServiceKey<ChatGuildChannelShape>{ guildID }.str();
+        return ServiceKey<ChatGuildChannelLayout>{ guildID }.str();
     }
 
     string ChatChannelID::makeParty( uint64 partyID )
     {
-        return ServiceKey<ChatPartyChannelShape>{ partyID }.str();
+        return ServiceKey<ChatPartyChannelLayout>{ partyID }.str();
     }
 
     string ChatChannelID::makeChannel( uint64 channelNumber )
     {
-        return ServiceKey<ServiceChannelScopeShape>{ channelNumber }.str();
+        return ServiceKey<ServiceChannelScopeFormat>{ channelNumber }.str();
     }
 
     string ChatChannelID::makeWhisper( AccountID first, AccountID second )
     {
         const AccountID low  = first < second ? first : second;
         const AccountID high = first < second ? second : first;
-        return ServiceKey<ChatWhisperChannelShape>{ low, high }.str();
+        return ServiceKey<ChatWhisperChannelLayout>{ low, high }.str();
     }
 
     string ChatChannelID::makeWhisperPrefix()
     {
-        return ServiceKey<ChatWhisperChannelShape>::makePrefix();
+        return ServiceKey<ChatWhisperChannelLayout>::makePrefix();
     }
 } // namespace sw

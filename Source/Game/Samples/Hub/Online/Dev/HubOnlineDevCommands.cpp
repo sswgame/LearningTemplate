@@ -13,8 +13,9 @@
 #include "Dev/Engine/Diagnostics/Automation/AutomationWatchRegistration.h"
 #include "Dev/Engine/System/Console/DevCommandRegistrySubsystem.h"
 
-#include "Engine/Data/Serialization/JSON/JSONDocument.h"
+#include "Engine/Data/Serialization/JSON/JSONFields.h"
 #include "Engine/System/Config/ConfigSubsystem.h"
+#include "Engine/System/Config/Serialization/ConfigText.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 
@@ -23,31 +24,52 @@
 #include "Game/Framework/Kits/Feature/Online/Leaderboard/Runtime/LeaderboardClient.h"
 #include "Game/Framework/Kits/Feature/Online/Mailbox/Runtime/MailboxClient.h"
 #include "Game/Framework/Runtime/Base/GameData/GameSettings.h"
-#include "Game/Samples/Hub/Online/Dev/HubOnlineDevParts.h"
+#include "Game/Samples/Hub/Online/Dev/HubOnlineDevContext.h"
 
 #include "Foundation/Network/NetAddress.h"
 #include "Foundation/Reflection/EnumNameCache.h"
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {
+    /** @brief 온라인 설정의 시드 계정 한 칸입니다. 칸의 정본은 서버 키트의 `AccountSeedEntry` 이고, 클라이언트는 서버 헤더를 볼 수 없어 같은 키를 읽습니다. */
+    REFLECT()
+    struct HubSeedAccountParams
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Required, ExternalKey = "_loginName" )
+        string _loginName{};
+        PROPERTY( Required, ExternalKey = "_password" )
+        string _password{};
+    };
+
     namespace
     {
         /** @brief 개발 명령과 감시 값입니다. 세션과 흐름은 게임 범위에서 찾습니다. */
         struct HubOnlineDevCommandsInternal
         {
             /** @brief 개발 계정을 시드하는 온라인 설정입니다. 이름 · 비밀번호는 이 파일의 계정 키트 `_listSeedTestAccount` 가 정본이다(코드에 사본을 두지 않는다). */
-            static constexpr const utf8* kSeedConfigPath = "Config/Server/Online/Hub.online.json";
+            static constexpr const utf8* kSeedConfigPath  = "Config/Server/Online/Hub.online.json";
+            static constexpr const utf8* kSeedAccountPath = "_mapKit.account._listSeedTestAccount"; ///< 계정 키트 설정의 시드 계정 목록
 
             /** @brief 시드 계정 @p number(1 부터)의 이름 · 비밀번호를 설정 파일에서 읽습니다. 파일 · 키트 · 계정이 없으면 오류입니다(다른 계정으로 대신하지 않는다). */
             [[nodiscard]] static expected<void> readSeedAccount( int32 number, string& outLoginName, string& outPassword )
             {
-                JSONDocument document;
-                if ( document.loadFromFile( ConfigSubsystem::resolveConfigPath( kSeedConfigPath ) ) == false )
-                    return unexpected( Error{ ErrorKind::NotFound, "cannot read the seed account config", document.getLastError() } );
-                const JSONValue account    = document.getRoot().get( "_mapKit" ).get( "account" ).get( "_listSeedTestAccount" ).at( static_cast<size_t>( number - 1 ) );
-                const bool      bLoginRead = account.isObject() && account.readMember( "_loginName", Requirement::Required, outLoginName );
-                if ( bLoginRead == false || account.readMember( "_password", Requirement::Required, outPassword ) == false )
-                    return unexpected( Error{ ErrorKind::NotFound, "the config has no such seed account (_mapKit.account._listSeedTestAccount)", kSeedConfigPath } );
+                string jsonText;
+                if ( ConfigSubsystem::readConfigText( ConfigSubsystem::resolveConfigPath( kSeedConfigPath ), jsonText ) != ReadResult::Read )
+                    return unexpected( Error{ ErrorKind::NotFound, "cannot read the seed account config", kSeedConfigPath } );
+                const expected<string> listText = ConfigText::extractValue( jsonText, kSeedConfigPath, kSeedAccountPath );
+                if ( listText.has_value() == false )
+                    return unexpected( listText.error() );
+                vector<HubSeedAccountParams> listAccount;
+                if ( JSONFields::readListText( *listText, kSeedAccountPath, listAccount ) == false )
+                    return unexpected( Error{ ErrorKind::InvalidArgument, "the seed account list is broken (the log names the key)", kSeedAccountPath } );
+                const size_t accountIndex = static_cast<size_t>( number - 1 );
+                if ( accountIndex >= listAccount.size() )
+                    return unexpected( Error{ ErrorKind::NotFound, "the config has no such seed account", kSeedAccountPath } );
+                outLoginName = std::move( listAccount[accountIndex]._loginName );
+                outPassword  = std::move( listAccount[accountIndex]._password );
                 return {};
             }
 
@@ -61,8 +83,8 @@ namespace sw
                     return DevCommandFailure::invalidArguments();
                 OnlineSessionSubsystem* pSession = nullptr;
                 HubOnlineFlow*          pFlow    = nullptr;
-                if ( HubOnlineDevParts::tryFindParts( pSession, pFlow ) == false )
-                    return DevCommandFailure::make( HubOnlineDevParts::kNoGameReply );
+                if ( HubOnlineDevContext::tryGetContext( pSession, pFlow ) == false )
+                    return DevCommandFailure::make( HubOnlineDevContext::kNoGameReply );
                 string loginName;
                 string password;
                 if ( bGiven )
@@ -89,8 +111,8 @@ namespace sw
                     return DevCommandFailure::invalidArguments();
                 OnlineSessionSubsystem* pSession = nullptr;
                 HubOnlineFlow*          pFlow    = nullptr;
-                if ( HubOnlineDevParts::tryFindParts( pSession, pFlow ) == false )
-                    return DevCommandFailure::make( HubOnlineDevParts::kNoGameReply );
+                if ( HubOnlineDevContext::tryGetContext( pSession, pFlow ) == false )
+                    return DevCommandFailure::make( HubOnlineDevContext::kNoGameReply );
                 pFlow->requestSendParcel( *pSession, listArgument[0], amount, bCashOnDelivery );
                 return DevCommandReply::ok( "hub.online: parcel sent" );
             }
@@ -104,8 +126,8 @@ namespace sw
                     return DevCommandFailure::invalidArguments();
                 OnlineSessionSubsystem* pSession = nullptr;
                 HubOnlineFlow*          pFlow    = nullptr;
-                if ( HubOnlineDevParts::tryFindParts( pSession, pFlow ) == false )
-                    return DevCommandFailure::make( HubOnlineDevParts::kNoGameReply );
+                if ( HubOnlineDevContext::tryGetContext( pSession, pFlow ) == false )
+                    return DevCommandFailure::make( HubOnlineDevContext::kNoGameReply );
                 pFlow->requestStashMove( *pSession, amount, Deposit );
                 return DevCommandReply::ok( "hub.online: stash move sent" );
             }
@@ -174,8 +196,8 @@ namespace sw
             {
                 OnlineSessionSubsystem* pSession = nullptr;
                 HubOnlineFlow*          pFlow    = nullptr;
-                if ( HubOnlineDevParts::tryFindParts( pSession, pFlow ) == false )
-                    return DevCommandFailure::make( HubOnlineDevParts::kNoGameReply );
+                if ( HubOnlineDevContext::tryGetContext( pSession, pFlow ) == false )
+                    return DevCommandFailure::make( HubOnlineDevContext::kNoGameReply );
                 (void)pSession->get<EconomyClient>().call<EconomyMethod::GetWallet>( OnlineReplyDelegate<EconomyMethod::GetWallet>{} );
                 return DevCommandReply::ok( "hub.online.wallet: sent" );
             }
@@ -184,8 +206,8 @@ namespace sw
             {
                 OnlineSessionSubsystem* pSession = nullptr;
                 HubOnlineFlow*          pFlow    = nullptr;
-                if ( HubOnlineDevParts::tryFindParts( pSession, pFlow ) == false )
-                    return DevCommandFailure::make( HubOnlineDevParts::kNoGameReply );
+                if ( HubOnlineDevContext::tryGetContext( pSession, pFlow ) == false )
+                    return DevCommandFailure::make( HubOnlineDevContext::kNoGameReply );
                 (void)pSession->get<AccountClient>().logout();
                 return DevCommandReply::ok( "hub.online: logout sent" );
             }
@@ -195,8 +217,8 @@ namespace sw
             {
                 OnlineSessionSubsystem* pSession = nullptr;
                 HubOnlineFlow*          pFlow    = nullptr;
-                if ( HubOnlineDevParts::tryFindParts( pSession, pFlow ) == false )
-                    return DevCommandFailure::make( HubOnlineDevParts::kNoGameReply );
+                if ( HubOnlineDevContext::tryGetContext( pSession, pFlow ) == false )
+                    return DevCommandFailure::make( HubOnlineDevContext::kNoGameReply );
                 if ( listArgument.size() == 1 && listArgument[0] == "read" )
                 {
                     pFlow->requestSanctions( *pSession );
@@ -216,13 +238,13 @@ namespace sw
             static DevCommandResult runSessionKick( const vector<string>& listArgument )
             {
                 int32                      memberIndex = 0;
-                const bool                 bIndexRead  = listArgument.size() == 2 && DevCommandRegistrySubsystem::readIntArgument( listArgument[0], 0, KickBallot::kMaxVoteCount - 1, memberIndex );
+                const bool                 bIndexRead  = listArgument.size() == 2 && DevCommandRegistrySubsystem::readIntArgument( listArgument[0], 0, VoteKickState::kMaxVoteCount - 1, memberIndex );
                 const optional<KickReason> reason      = bIndexRead ? tryParseEnum<KickReason>( listArgument[1] ) : nullopt;
                 if ( reason.has_value() == false )
                     return DevCommandFailure::invalidArguments();
                 HubOnlineFlow* const pFlow = game::findSubsystem<HubOnlineFlow>();
                 if ( pFlow == nullptr )
-                    return DevCommandFailure::make( HubOnlineDevParts::kNoGameReply );
+                    return DevCommandFailure::make( HubOnlineDevContext::kNoGameReply );
                 if ( pFlow->requestSessionKick( memberIndex, *reason ) == false )
                     return DevCommandFailure::makeFormat( "hub.session.kick: no member %# in this session", memberIndex );
                 return DevCommandReply::ok( "hub.session.kick: sent" );
@@ -235,19 +257,6 @@ namespace sw
                 if ( pFlow == nullptr )
                     return false;
                 outValue = static_cast<float64>( ( pFlow->getSessionKick().*Getter )() );
-                return true;
-            }
-
-            [[nodiscard]] static bool readAccountResult( const AutomationWatchQuery& /*query*/, AutomationWatchValue& outValue )
-            {
-                const HubOnlineFlow* const pFlow = game::findSubsystem<HubOnlineFlow>();
-                if ( pFlow == nullptr )
-                    return false;
-                const LoginServiceResult& result = pFlow->getLastAccountResult();
-                if ( result.isFailed() )
-                    outValue.setText( OnlineError::getName( result._errorCode ) );
-                else
-                    outValue.setEnum( result._result );
                 return true;
             }
 
@@ -275,8 +284,8 @@ namespace sw
             {
                 OnlineSessionSubsystem* pSession = nullptr;
                 HubOnlineFlow*          pFlow    = nullptr;
-                if ( HubOnlineDevParts::tryFindParts( pSession, pFlow ) == false )
-                    return DevCommandFailure::make( HubOnlineDevParts::kNoGameReply );
+                if ( HubOnlineDevContext::tryGetContext( pSession, pFlow ) == false )
+                    return DevCommandFailure::make( HubOnlineDevContext::kNoGameReply );
                 if constexpr ( std::is_member_function_pointer_v<decltype( Request )> )
                     ( pFlow->*Request )( *pSession );
                 else
@@ -291,8 +300,8 @@ namespace sw
                     return DevCommandFailure::invalidArguments();
                 OnlineSessionSubsystem* pSession = nullptr;
                 HubOnlineFlow*          pFlow    = nullptr;
-                if ( HubOnlineDevParts::tryFindParts( pSession, pFlow ) == false )
-                    return DevCommandFailure::make( HubOnlineDevParts::kNoGameReply );
+                if ( HubOnlineDevContext::tryGetContext( pSession, pFlow ) == false )
+                    return DevCommandFailure::make( HubOnlineDevContext::kNoGameReply );
                 pFlow->requestSubmitKills( *pSession, kills );
                 return DevCommandReply::ok( "hub.online: score sent" );
             }
@@ -301,8 +310,8 @@ namespace sw
             {
                 OnlineSessionSubsystem* pSession = nullptr;
                 HubOnlineFlow*          pFlow    = nullptr;
-                if ( HubOnlineDevParts::tryFindParts( pSession, pFlow ) == false )
-                    return DevCommandFailure::make( HubOnlineDevParts::kNoGameReply );
+                if ( HubOnlineDevContext::tryGetContext( pSession, pFlow ) == false )
+                    return DevCommandFailure::make( HubOnlineDevContext::kNoGameReply );
                 pFlow->requestTopKills( *pSession, listArgument.empty() ? string_view{} : string_view{ listArgument[0] } );
                 return DevCommandReply::ok( "hub.online: top scores sent" );
             }
@@ -314,8 +323,8 @@ namespace sw
                     return DevCommandFailure::invalidArguments();
                 OnlineSessionSubsystem* pSession = nullptr;
                 HubOnlineFlow*          pFlow    = nullptr;
-                if ( HubOnlineDevParts::tryFindParts( pSession, pFlow ) == false )
-                    return DevCommandFailure::make( HubOnlineDevParts::kNoGameReply );
+                if ( HubOnlineDevContext::tryGetContext( pSession, pFlow ) == false )
+                    return DevCommandFailure::make( HubOnlineDevContext::kNoGameReply );
                 if ( ( pFlow->requestJoinHub( *pSession, address ) ) == false )
                     return DevCommandFailure::make( "hub.online: joining the hub is refused" );
                 return DevCommandReply::ok( "hub.online: hub ticket sent" );
@@ -425,10 +434,10 @@ namespace sw
                     (&HubOnlineDevCommandsInternal::runRequest<static_cast<void ( HubOnlineFlow::* )( OnlineSessionSubsystem& )>( &HubOnlineFlow::requestClaimParcel ), HubOnlineDevCommandsInternal::kClaimParcelReply>));
     SW_DEV_COMMAND( HubOnlineReturnParcel, "hub.online.returnparcel", "hub.online.returnparcel", "Return the first parcel of the cached mail list to its sender",
                     (&HubOnlineDevCommandsInternal::runRequest<static_cast<void ( HubOnlineFlow::* )( OnlineSessionSubsystem& )>( &HubOnlineFlow::requestReturnParcel ), HubOnlineDevCommandsInternal::kReturnParcelReply>));
-    SW_AUTOMATION_WATCH( hubOnlineParcelSent, "Hub.OnlineParcelSent", "Parcels the server accepted", &HubOnlineDevParts::readFlowGetter<&HubOnlineFlow::getParcelSentCount>, Simulation );
-    SW_AUTOMATION_WATCH( hubOnlineParcelClaimed, "Hub.OnlineParcelClaimed", "Parcels claimed one by one", &HubOnlineDevParts::readFlowGetter<&HubOnlineFlow::getParcelClaimedCount>, Simulation );
-    SW_AUTOMATION_WATCH( hubOnlineParcelReturned, "Hub.OnlineParcelReturned", "Parcels returned to their sender", &HubOnlineDevParts::readFlowGetter<&HubOnlineFlow::getParcelReturnedCount>, Simulation );
-    SW_AUTOMATION_WATCH( hubOnlineParcelRefused, "Hub.OnlineParcelRefused", "Parcel requests the server refused (or had no parcel to act on)", &HubOnlineDevParts::readFlowGetter<&HubOnlineFlow::getParcelRefusedCount>, Simulation );
+    SW_AUTOMATION_WATCH( hubOnlineParcelSent, "Hub.OnlineParcelSent", "Parcels the server accepted", &HubOnlineDevContext::readFlowGetter<&HubOnlineFlow::getParcelSentCount>, Simulation );
+    SW_AUTOMATION_WATCH( hubOnlineParcelClaimed, "Hub.OnlineParcelClaimed", "Parcels claimed one by one", &HubOnlineDevContext::readFlowGetter<&HubOnlineFlow::getParcelClaimedCount>, Simulation );
+    SW_AUTOMATION_WATCH( hubOnlineParcelReturned, "Hub.OnlineParcelReturned", "Parcels returned to their sender", &HubOnlineDevContext::readFlowGetter<&HubOnlineFlow::getParcelReturnedCount>, Simulation );
+    SW_AUTOMATION_WATCH( hubOnlineParcelRefused, "Hub.OnlineParcelRefused", "Parcel requests the server refused (or had no parcel to act on)", &HubOnlineDevContext::readFlowGetter<&HubOnlineFlow::getParcelRefusedCount>, Simulation );
     SW_DEV_COMMAND( HubOnlineStash, "hub.online.getstash", "hub.online.getstash", "Ask the economy kit for the account-shared stash",
                     (&HubOnlineDevCommandsInternal::runRequest<&HubOnlineFlow::requestStash, HubOnlineDevCommandsInternal::kStashReply>));
     SW_DEV_COMMAND( HubOnlineStashPut, "hub.online.stashput", "hub.online.stashput <amount>", "Deposit soft currency into the account-shared stash", &HubOnlineDevCommandsInternal::runStashMove<true> );
@@ -437,11 +446,12 @@ namespace sw
                     (&HubOnlineDevCommandsInternal::runRequest<&HubOnlineFlow::requestStashExpand, HubOnlineDevCommandsInternal::kStashReply>));
     SW_AUTOMATION_WATCH( hubOnlineStashGold, "Hub.OnlineStashGold", "Gold in the stash of the economy kit client's cache", &HubOnlineDevCommandsInternal::readStashGold, Simulation );
     SW_AUTOMATION_WATCH( hubOnlineStashSlots, "Hub.OnlineStashSlots", "Stash slot count of the last stash reply", &HubOnlineDevCommandsInternal::readStashSlots, Simulation );
-    SW_AUTOMATION_WATCH( hubOnlineStashDone, "Hub.OnlineStashDone", "Stash requests the server applied", &HubOnlineDevParts::readFlowGetter<&HubOnlineFlow::getStashDoneCount>, Simulation );
-    SW_AUTOMATION_WATCH( hubOnlineStashRefused, "Hub.OnlineStashRefused", "Stash requests the server refused", &HubOnlineDevParts::readFlowGetter<&HubOnlineFlow::getStashRefusedCount>, Simulation );
+    SW_AUTOMATION_WATCH( hubOnlineStashDone, "Hub.OnlineStashDone", "Stash requests the server applied", &HubOnlineDevContext::readFlowGetter<&HubOnlineFlow::getStashDoneCount>, Simulation );
+    SW_AUTOMATION_WATCH( hubOnlineStashRefused, "Hub.OnlineStashRefused", "Stash requests the server refused", &HubOnlineDevContext::readFlowGetter<&HubOnlineFlow::getStashRefusedCount>, Simulation );
     SW_AUTOMATION_WATCH( hubOnlineGuildDone, "Hub.OnlineGuildDone", "Guild requests the server applied", &HubOnlineDevCommandsInternal::readGuild<&HubGuildModel::getDoneCount>, Simulation );
     SW_AUTOMATION_WATCH( hubOnlineGuildRefused, "Hub.OnlineGuildRefused", "Guild requests the server refused", &HubOnlineDevCommandsInternal::readGuild<&HubGuildModel::getRefusedCount>, Simulation );
     SW_AUTOMATION_WATCH( hubOnlineGuildMembers, "Hub.OnlineGuildMembers", "Members of the own guild (0 without a guild)", &HubOnlineDevCommandsInternal::readGuild<&HubGuildModel::getMemberCount>, Simulation );
+    SW_AUTOMATION_WATCH( hubOnlineGuildOfficers, "Hub.OnlineGuildOfficers", "Officers of the own guild", &HubOnlineDevCommandsInternal::readGuild<&HubGuildModel::getOfficerCount>, Simulation );
     SW_AUTOMATION_WATCH( hubOnlineGuildApplications, "Hub.OnlineGuildApplications", "Join applications the own guild can answer", &HubOnlineDevCommandsInternal::readGuild<&HubGuildModel::getApplicationCount>, Simulation );
     SW_AUTOMATION_WATCH( hubOnlineGuildFunds, "Hub.OnlineGuildFunds", "Funds of the own guild", &HubOnlineDevCommandsInternal::readGuild<&HubGuildModel::getFunds>, Simulation );
     SW_AUTOMATION_WATCH( hubOnlineGuildStorage, "Hub.OnlineGuildStorage", "Amount held in the own guild storage", &HubOnlineDevCommandsInternal::readGuild<&HubGuildModel::getStorageAmount>, Simulation );
@@ -469,7 +479,9 @@ namespace sw
                     (&HubOnlineDevCommandsInternal::runRequest<&HubOnlineFlow::requestServiceStatus, HubOnlineDevCommandsInternal::kServiceStatusReply>));
 
     SW_AUTOMATION_WATCH( hubOnlineLoggedIn, "Hub.OnlineLoggedIn", "1 while the account kit client is logged in", &HubOnlineDevCommandsInternal::readLoggedIn, Simulation );
-    SW_AUTOMATION_QUERY_WATCH( hubAccountResult, "Hub.AccountResult", "Result of the last account request: a LoginResult name or an OnlineError name", &HubOnlineDevCommandsInternal::readAccountResult, false, false, Simulation );
+    SW_AUTOMATION_QUERY_WATCH( hubAccountResult, "Hub.AccountResult", "Result of the last account request: a LoginResult name or an OnlineError name", &HubOnlineDevContext::readFlowResult<&HubOnlineFlow::getLastAccountResult>, false, false, Simulation );
+    SW_AUTOMATION_WATCH( hubAccountLastMethod, "Hub.AccountLastMethod", "AccountMethodID name of the last answered account request", &HubOnlineDevContext::readFlowGetter<&HubOnlineFlow::getLastAccountMethod>, Simulation );
+    SW_AUTOMATION_WATCH( hubRevokedReason, "Hub.RevokedReason", "LoginRevokeReason name of the last time the server ended this login (None never)", &HubOnlineDevContext::readFlowGetter<&HubOnlineFlow::getRevokeReason>, Simulation );
     SW_AUTOMATION_WATCH( hubAppealCount, "Hub.AppealCount", "Appeals counted on the first sanction this player last read", &HubOnlineDevCommandsInternal::readAppealCount, Simulation );
     SW_AUTOMATION_WATCH( hubSessionMembers, "Hub.SessionMembers", "Other members of this game server session as the server last listed them", &HubOnlineDevCommandsInternal::readSessionKick<&HubSessionKickClient::getMemberCount>, Simulation );
     SW_AUTOMATION_WATCH( hubRemovedReason, "Hub.RemovedReason", "KickReason number of the last removal from a game server session (0 never)", &HubOnlineDevCommandsInternal::readSessionKick<&HubSessionKickClient::getRemovedReason>, Simulation );
@@ -480,10 +492,12 @@ namespace sw
     SW_AUTOMATION_WATCH( hubOnlineGem, "Hub.OnlineGem", "Gem balance in the economy kit client's cache", &HubOnlineDevCommandsInternal::readBalance<&GameSettings::_onlineHardCurrency>, Simulation );
     SW_AUTOMATION_WATCH( hubOnlinePaidGem, "Hub.OnlinePaidGem", "Paid gem balance in the economy kit client's cache", &HubOnlineDevCommandsInternal::readPaidGem, Simulation );
     SW_AUTOMATION_WATCH( hubOnlineMatchFound, "Hub.OnlineMatchFound", "1 once the matchmaking kit assigned this player a match", &HubOnlineDevCommandsInternal::readMatchFound, Simulation );
-    SW_AUTOMATION_WATCH( hubMatchState, "Hub.MatchState", "HubMatchState name of the match session step", &HubOnlineDevParts::readFlowGetter<&HubOnlineFlow::getMatchState>, Simulation );
+    SW_AUTOMATION_WATCH( hubMatchState, "Hub.MatchState", "HubMatchState name of the match session step", &HubOnlineDevContext::readFlowGetter<&HubOnlineFlow::getMatchState>, Simulation );
     SW_AUTOMATION_WATCH( hubOnlineTopKillsScore, "Hub.OnlineTopKillsScore", "Best score in the last arena_kills top list", &HubOnlineDevCommandsInternal::readTopKillsScore, Simulation );
-    SW_AUTOMATION_WATCH( hubOnlineSubmittedScoreCount, "Hub.OnlineSubmittedScoreCount", "Leaderboard score submits the server has applied", &HubOnlineDevParts::readFlowGetter<&HubOnlineFlow::getSubmittedScoreCount>, Simulation );
-    SW_AUTOMATION_WATCH( hubOnlineRefusedScoreCount, "Hub.OnlineRefusedScoreCount", "Client score submits the board refused (server submits only)", &HubOnlineDevParts::readFlowGetter<&HubOnlineFlow::getRefusedScoreCount>, Simulation );
+    SW_AUTOMATION_WATCH( hubOnlineSubmittedScoreCount, "Hub.OnlineSubmittedScoreCount", "Leaderboard score submits the server has applied", &HubOnlineDevContext::readFlowGetter<&HubOnlineFlow::getSubmittedScoreCount>, Simulation );
+    SW_AUTOMATION_WATCH( hubOnlineRefusedScoreCount, "Hub.OnlineRefusedScoreCount", "Client score submits the board refused (server submits only)", &HubOnlineDevContext::readFlowGetter<&HubOnlineFlow::getRefusedScoreCount>, Simulation );
     SW_AUTOMATION_WATCH( hubOnlineTopKillsCount, "Hub.OnlineTopKillsCount", "Entries in the last arena_kills top list", &HubOnlineDevCommandsInternal::readTopKillsCount, Simulation );
-    SW_AUTOMATION_WATCH( hubOnlineSelfMailSent, "Hub.OnlineSelfMailSent", "Development mails the in-process server's store has written", &HubOnlineDevParts::readFlowGetter<&HubOnlineFlow::getSelfMailSentCount>, Simulation );
+    SW_AUTOMATION_WATCH( hubOnlineSelfMailSent, "Hub.OnlineSelfMailSent", "Development mails the in-process server's store has written", &HubOnlineDevContext::readFlowGetter<&HubOnlineFlow::getSelfMailSentCount>, Simulation );
 } // namespace sw
+
+#include "HubOnlineDevCommands.cpp.gen.inl"

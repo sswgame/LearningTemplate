@@ -1,12 +1,12 @@
 /**
  * @file ReplayPlayer.h
- * @brief 리플레이 재생기입니다. `.swreplay`(`ReplayFile`)의 틱을 세계(`IIntentRewindWorld`)에 다시 돌리며 틱마다 기록한 상태 해시와 견주고, 갈라지면 멈춥니다.
- * @details 세계가 의도를 싣는다. 장면 세계(`ControlSceneRewindWorld`)는 파일에서 읽은 의도 기록(`ControlIntentHistory::readChunks`)으로 폰을 몬다. 재생기는 시간만 다룬다.
+ * @brief 리플레이 재생기입니다. `.swreplay`(`ReplayFile`)의 틱을 세계(`IIntentRewindTarget`)에 다시 돌리며 틱마다 기록한 상태 해시와 견주고, 갈라지면 멈춥니다.
+ * @details 세계가 의도를 싣는다. 장면 세계(`ControlSceneRewindTarget`)는 파일에서 읽은 의도 기록(`ControlIntentHistory::readChunks`)으로 폰을 몬다. 재생기는 시간만 다룬다.
  *          - 배속: 렌더 프레임 하나에 돌 기록 틱 수(`setTicksPerFrame`, 0 이면 멈춤). 시간 배율을 쓰지 않는다. 고정 틱이 그대로여야 같은 궤적이라서다
  *            (언리얼 `UDemoNetDriver` 는 월드 시간 배율로 배속을 내 물리 스텝이 바뀐다).
  *          - 탐색: 목표 이하의 가장 가까운 키 스냅샷으로 되돌린 뒤 목표까지 렌더 프레임마다 정한 틱 수만큼 나눠 다시 돈다. 앞으로 가는 탐색도 목표 앞의 키가 지금보다 뒤면 그 키로 건너뛴다.
  *          - 시간: 틱마다 기록한 dt(`FrameDelta` 덩이)로 돈다. 기록 구간 안에 dt 가 빠진 틱이 있으면 열지 않는다(고정 dt 로 메우면 궤적이 말없이 달라진다).
- *          - 검증: 틱마다 세계가 그 틱 안의 해시 자리(기록과 같은 지점, `IIntentRewindWorld::stepReplayTick`)에서 잰 해시를 그 틱의 `StateHash` 덩이와 견준다
+ *          - 검증: 틱마다 세계가 그 틱 안의 해시 자리(기록과 같은 지점, `IIntentRewindTarget::stepReplayTick`)에서 잰 해시를 그 틱의 `StateHash` 덩이와 견준다
  *            (키로 되돌린 직후의 틱도 견주어 복원이 같은 상태인지 본다). 다르면 `Replay.Diverged`(기록에 오브젝트 요약이 있으면 다른 오브젝트 이름까지)를 남기고 그 틱을 돈 자리에서 멈춘다.
  *            결정성 락스텝 도구(Photon Quantum 의 체크섬 갈림 덤프)처럼 틀린 틱에서 바로 범위를 좁히되, 상대 프로세스가 없으니 기록이 오브젝트 해시를 들고 온다.
  *            갈라진 뒤의 그림은 기록과 다른 게임이라 보여 줄 까닭이 없다.
@@ -24,7 +24,7 @@
 
 namespace sw
 {
-    class IIntentRewindWorld;
+    class IIntentRewindTarget;
     class ReplayFile;
 
     /**
@@ -44,12 +44,12 @@ namespace sw
         ReplayPlayer();
 
         /**
-         * @brief @p file 을 @p pWorld 에 엽니다. 세계가 파일의 트랙을 읽고(`IIntentRewindWorld::loadRecording`) 기록을 시작한 틱의 키로 되돌아간다. 세계가 어느 틱에 서 있었는지는 상관없다.
+         * @brief @p file 을 @p pWorld 에 엽니다. 세계가 파일의 트랙을 읽고(`IIntentRewindTarget::loadRecording`) 기록을 시작한 틱의 키로 되돌아간다. 세계가 어느 틱에 서 있었는지는 상관없다.
          * @param maxSeekTicksPerFrame 탐색 중 렌더 프레임 하나에 돌 틱 수의 상한(0 이면 거절)
          * @return 세계가 없거나, 상한이 0 이거나, dt 덩이가 없거나 · 틱이 빠지거나 겹치거나 · 값이 양의 유한수가 아니거나, 첫 dt 틱의 키가 없거나,
          *         세계가 트랙을 읽지 못하거나 첫 키로 되돌리지 못하면 오류를 남기고 false 입니다. 재생기는 이전 상태 그대로입니다.
          */
-        [[nodiscard]] bool open( const ReplayFile& file, IIntentRewindWorld* pWorld, uint32 maxSeekTicksPerFrame );
+        [[nodiscard]] bool open( const ReplayFile& file, IIntentRewindTarget* pWorld, uint32 maxSeekTicksPerFrame );
         /** @brief 렌더 프레임 하나에 돌 기록 틱 수입니다. 0 이면 멈춥니다. */
         void   setTicksPerFrame( uint32 ticksPerFrame ) { _ticksPerFrame = ticksPerFrame; }
         uint32 getTicksPerFrame() const { return _ticksPerFrame; }
@@ -70,7 +70,7 @@ namespace sw
         uint32 getDivergedTick() const { return _divergedTick; }
         /**
          * @brief 갈라진 틱에서 기록과 다른 오브젝트 이름을 쉼표로 이은 글입니다(`Replay.Diverged` 에 싣는 글과 같다). 갈라지지 않았으면 빈 글입니다.
-         * @details 기록의 오브젝트 요약(`ReplayTrack::ObjectHashes`)과 세계의 목록(`IIntentRewindWorld::findTickObjectHashes`)을 견준다. 둘 중 하나가 없으면(배포 기록) 모른다고 적는다.
+         * @details 기록의 오브젝트 요약(`ReplayTrack::ObjectHashes`)과 세계의 목록(`IIntentRewindTarget::findTickObjectHashes`)을 견준다. 둘 중 하나가 없으면(배포 기록) 모른다고 적는다.
          */
         const string& getDivergedObjects() const { return _divergedObjects; }
         /** @brief 기록을 시작한 틱(dt 가 있는 첫 틱)입니다. */
@@ -116,21 +116,21 @@ namespace sw
             uint32 _tick{ 0 };
             size_t _chunkIndex{ 0 };
         };
-        const ReplayFile*   _pFile;
-        IIntentRewindWorld* _pWorld;
-        vector<KeyEntry>    _listKey;       ///< 틱 오름차순
-        vector<KeyEntry>    _listRestore;   ///< 복원 표시의 틱과 돌아갈 키 덩이(틱 오름차순)
-        vector<HashEntry>   _listHash;      ///< 틱 오름차순
-        vector<float32>     _listDelta;     ///< 틱 `_firstTick + 자리` 의 기록 dt(빈틈 없음)
-        vector<Duration>    _listTickStart; ///< 틱 `_firstTick + 자리` 가 시작하는 기록 시간(앞 dt 의 합, 끝 틱까지 `_listDelta` 보다 하나 많다). 막대가 프레임마다 묻는 시간을 dt 전부를 더하지 않고 찾는다
-        uint32              _firstTick;     ///< dt 가 있는 첫 틱(기록을 시작한 틱)
-        uint32              _endTick;
-        uint32              _ticksPerFrame;
-        uint32              _maxSeekTicksPerFrame;
-        uint32              _seekTarget;
-        uint32              _divergedTick;
-        string              _divergedObjects; ///< `getDivergedObjects`
-        uint8               _bSeeking  : 1;
-        uint8               _bDiverged : 1;
+        const ReplayFile*    _pFile;
+        IIntentRewindTarget* _pWorld;
+        vector<KeyEntry>     _listKey;       ///< 틱 오름차순
+        vector<KeyEntry>     _listRestore;   ///< 복원 표시의 틱과 돌아갈 키 덩이(틱 오름차순)
+        vector<HashEntry>    _listHash;      ///< 틱 오름차순
+        vector<float32>      _listDelta;     ///< 틱 `_firstTick + 자리` 의 기록 dt(빈틈 없음)
+        vector<Duration>     _listTickStart; ///< 틱 `_firstTick + 자리` 가 시작하는 기록 시간(앞 dt 의 합, 끝 틱까지 `_listDelta` 보다 하나 많다). 막대가 프레임마다 묻는 시간을 dt 전부를 더하지 않고 찾는다
+        uint32               _firstTick;     ///< dt 가 있는 첫 틱(기록을 시작한 틱)
+        uint32               _endTick;
+        uint32               _ticksPerFrame;
+        uint32               _maxSeekTicksPerFrame;
+        uint32               _seekTarget;
+        uint32               _divergedTick;
+        string               _divergedObjects; ///< `getDivergedObjects`
+        uint8                _bSeeking  : 1;
+        uint8                _bDiverged : 1;
     };
 } // namespace sw

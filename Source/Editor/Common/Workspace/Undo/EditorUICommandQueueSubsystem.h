@@ -10,8 +10,8 @@
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Base/atomic.h"
 #include "Core/Concurrency/Queue/ConcurrentQueue.h"
-#include "Core/Concurrency/atomic.h"
 #include "Core/Container/vector.h"
 
 #include "Editor/Common/EditorSubsystem.h"
@@ -41,7 +41,7 @@ namespace sw::editor
          * 고른 오브젝트는 적용할 때(게임 틱 시작) 읽는다 — UI 가 보낸 프레임과 적용 사이에 씬이 틱하지 않는다(UI 프레임 뒤 · 씬 틱 앞).
          */
         KeepSelectedChanges,
-        Count
+        Count,
     };
 
     /** @brief UI 명령 하나입니다 — 값만 든다(포인터 없음). 종류마다 쓰는 칸은 `EditorUICommandKind` 에 적었다. */
@@ -77,7 +77,7 @@ namespace sw::editor
     class SW_EDITOR_API EditorUICommandQueueSubsystem final : public EditorSubsystem
     {
     public:
-        SW_SUBSYSTEM_NAME( "EditorUICommandQueueSubsystem" );
+        SW_SUBSYSTEM_NAME( "EditorUICommandQueueSubsystem", MemoryTag::Editor );
         void resetToFreshEditor() override;
         /** @brief 적용하지 않은 명령을 버립니다(모듈 리로드 · 종료 — 적용할 엔진 상태가 내려간다). */
         void shutdownSubsystem() override;

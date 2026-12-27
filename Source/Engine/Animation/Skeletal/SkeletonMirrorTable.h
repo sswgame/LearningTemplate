@@ -57,7 +57,7 @@ namespace sw
             { kExtension, AssetSuffixRole::Plain },
         };
         /** @brief 이 에셋 종류입니다(등록은 SkeletonMirrorTable.cpp 끝의 공유 캐시 줄 — 스켈레톤 · 본 LOD 와 같은 자리). */
-        static constexpr AssetTypeDef kAssetType{ "SkeletonMirrorTable", kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} };
+        static constexpr AssetTypeDesc kAssetType{ "SkeletonMirrorTable", kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} };
 
         /** @brief XML 본문을 읽습니다. 모르는 키 · 빠진 칸이면 오류를 남기고 false 이며 표는 부르기 전 그대로입니다(`StagedRead::into`). */
         [[nodiscard]] bool loadFromDetachedText( string_view xml, string_view sourceLabel );
@@ -84,10 +84,7 @@ namespace sw
         vector<SkeletonMirrorPair> _listPair;
         IdentityToken              _revision; ///< 읽을 때마다 새로 받는다(`getRevision`)
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class SkeletonMirrorBoneMap
      * @brief 스켈레톤 하나와 그 미러 표로 만든 본마다 짝 본 번호(`SkeletonMirrorTable::tryMakeBoneMap`)를 들고, 표가 다시 읽히거나 스켈레톤이 바뀌면 다시 만듭니다.

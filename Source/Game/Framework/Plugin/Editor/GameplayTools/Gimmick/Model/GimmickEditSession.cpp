@@ -23,10 +23,10 @@ namespace sw::editor
     namespace
     {
         /**
-         * @struct GimmickGraphBridge
+         * @struct GimmickGraphUtil
          * @brief 모델 ↔ 컴포넌트 변환입니다.
          */
-        struct GimmickGraphBridge
+        struct GimmickGraphUtil
         {
             /** @brief 컴포넌트의 저장 목록 넷(비공개 PROPERTY)입니다. */
             struct Lists
@@ -50,10 +50,7 @@ namespace sw::editor
             static uint64 computeSignature( GimmickComponent& component );
         };
     } // namespace
-} // namespace sw::editor
 
-namespace sw::editor
-{
     namespace
     {
         struct GimmickEditSessionInternal
@@ -61,7 +58,7 @@ namespace sw::editor
             /** @brief 겨누는 창의 선택에서 회로를 가진 첫 오브젝트의 회로입니다 — 고른 오브젝트의 컴포넌트를 고치는 창(디테일 패널의 확장)이라 미리보기 창의 오브젝트도 편집한다. */
             [[nodiscard]] static GimmickComponent* findSelectedCircuit()
             {
-                const EditorSelectionSubsystem* pSelection = editor::getFocusedSelection();
+                const EditorSelectionSubsystem* pSelection = editor::EditorFocusUtil::getFocusedSelection();
                 if ( pSelection == nullptr )
                     return nullptr;
                 const GameObject* pObject = pSelection->findSelectedCandidate( []( const GameObject& object )
@@ -71,13 +68,13 @@ namespace sw::editor
 
             [[nodiscard]] static GimmickComponent* findHeldCircuit( const GameObjectHandle& ownerHandle )
             {
-                GameObject* pOwner = ownerHandle.isValid() ? findGameObject( ownerHandle ) : nullptr;
+                GameObject* pOwner = ownerHandle.isValid() ? EditorSceneUtil::findGameObject( ownerHandle ) : nullptr;
                 return pOwner != nullptr ? pOwner->getComponent<GimmickComponent>() : nullptr;
             }
         };
     } // namespace
 
-    GimmickSync GimmickEditSession::sync( GimmickGraphEditModel& outModel, uint64 signature )
+    GimmickSyncResult GimmickEditSession::sync( GimmickGraphEditModel& outModel, uint64 signature )
     {
         // 선택에 회로가 없으면 보던 회로를 이어서 본다 - 대상 오브젝트를 고르려고 다른 오브젝트를 고른 경우다
         GimmickComponent* pCircuit = GimmickEditSessionInternal::findSelectedCircuit();
@@ -86,40 +83,40 @@ namespace sw::editor
         if ( pCircuit == nullptr )
         {
             _ownerHandle = GameObjectHandle{};
-            return GimmickSync::NoCircuit;
+            return GimmickSyncResult::NoCircuit;
         }
 
         const GameObjectHandle handle = pCircuit->getOwner().getHandle();
-        GimmickSync            result = GimmickSync::Unchanged;
+        GimmickSyncResult      result = GimmickSyncResult::Unchanged;
         if ( handle != _ownerHandle )
         {
-            result = GimmickSync::OwnerChanged;
+            result = GimmickSyncResult::OwnerChanged;
         }
         else if ( pCircuit->getContentRevision() != _seenRevision )
         {
             // 판이 바뀐 프레임에만 내용을 대조한다. 판은 상태 쓰기처럼 목록을 안 바꾸는 알림에도 바뀌므로, 내용이 같으면 다시 읽지 않아 끌던 배치를 잃지 않는다.
             _seenRevision = pCircuit->getContentRevision();
-            if ( GimmickGraphBridge::computeSignature( *pCircuit ) != signature )
-                result = GimmickSync::Reloaded; // 되돌리기나 인스펙터가 바깥에서 바꿨다
+            if ( GimmickGraphUtil::computeSignature( *pCircuit ) != signature )
+                result = GimmickSyncResult::Reloaded; // 되돌리기나 인스펙터가 바깥에서 바꿨다
         }
-        if ( result == GimmickSync::Unchanged )
+        if ( result == GimmickSyncResult::Unchanged )
             return result;
 
         _ownerHandle  = handle;
         _seenRevision = pCircuit->getContentRevision();
-        GimmickGraphBridge::load( *pCircuit, outModel );
+        GimmickGraphUtil::load( *pCircuit, outModel );
         return result;
     }
 
     string GimmickEditSession::getOwnerName() const
     {
         string name;
-        return findObjectName( _ownerHandle, name ) ? name : string{};
+        return tryGetObjectName( _ownerHandle, name ) ? name : string{};
     }
 
-    bool GimmickEditSession::findObjectName( const GameObjectHandle& handle, string& outName ) const
+    bool GimmickEditSession::tryGetObjectName( const GameObjectHandle& handle, string& outName ) const
     {
-        const GameObject* pObject = handle.isValid() ? findGameObject( handle ) : nullptr;
+        const GameObject* pObject = handle.isValid() ? EditorSceneUtil::findGameObject( handle ) : nullptr;
         if ( pObject == nullptr )
             return false;
         outName = pObject->getName().c_str();
@@ -129,7 +126,7 @@ namespace sw::editor
     GameObjectHandle GimmickEditSession::findFirstSelectedObject() const
     {
         // 회로(`sync`)와 같은 선택에서 고른다 — 대상은 회로와 같은 씬에 있어야 한다.
-        const EditorSelectionSubsystem* pSelection = editor::getFocusedSelection();
+        const EditorSelectionSubsystem* pSelection = editor::EditorFocusUtil::getFocusedSelection();
         const GameObject*               pFirst     = pSelection != nullptr ? pSelection->findSelectedObject( []( const GameObject& )
         { return true; } )
                                                                            : nullptr;
@@ -142,20 +139,17 @@ namespace sw::editor
         if ( pCircuit == nullptr )
             return false;
         EditorTransaction transaction; // 씬을 바꾸는 기록은 거래 구간 안에서만 한다(`EditorTransaction` 의 기록 함수는 인스턴스 멤버다)
-        const bool        bCommitted = transaction.modify( &pCircuit->getOwner(), pLabel, [pCircuit, &model]()
-               {
-            GimmickGraphBridge::apply( *pCircuit, model );
+        const bool        bCommitted = transaction.modify( &pCircuit->getOwner(), pLabel, [pCircuit, &model]
+        {
+            GimmickGraphUtil::apply( *pCircuit, model );
             return true;
         } );
         if ( bCommitted )
             _seenRevision = pCircuit->getContentRevision(); // 방금 쓴 내용은 창의 모델과 같다 — 다음 `sync` 가 이 판의 바뀜을 바깥 변경으로 읽지 않는다
         return bCommitted;
     }
-} // namespace sw::editor
 
-namespace sw::editor
-{
-    GimmickGraphBridge::Lists GimmickGraphBridge::requireLists( GimmickComponent& component )
+    GimmickGraphUtil::Lists GimmickGraphUtil::requireLists( GimmickComponent& component )
     {
         const TypeInfo& type      = *component.getTypeInfo();
         void* const     pInstance = &component;
@@ -170,23 +164,23 @@ namespace sw::editor
         return lists;
     }
 
-    void GimmickGraphBridge::load( GimmickComponent& component, GimmickGraphEditModel& outModel )
+    void GimmickGraphUtil::load( GimmickComponent& component, GimmickGraphEditModel& outModel )
     {
         const Lists lists = requireLists( component );
         outModel.populate( *lists._pListNode, *lists._pListTarget, *lists._pListWire, *lists._pListComment );
     }
 
-    uint64 GimmickGraphBridge::computeSignature( GimmickComponent& component )
+    uint64 GimmickGraphUtil::computeSignature( GimmickComponent& component )
     {
         GimmickGraphEditModel scratch( game::getSubsystem<GimmickNodeRegistrySubsystem>().getRegistry() );
         load( component, scratch );
         return scratch.computeSignature();
     }
 
-    void GimmickGraphBridge::apply( GimmickComponent& component, const GimmickGraphEditModel& model )
+    void GimmickGraphUtil::apply( GimmickComponent& component, const GimmickGraphEditModel& model )
     {
         const Lists lists = requireLists( component );
         model.exportTo( *lists._pListNode, *lists._pListTarget, *lists._pListWire, *lists._pListComment );
-        component.onPropertyChanged( hashed_string( "_listNode" ) ); // 인스펙터가 속성을 고쳤을 때와 같은 알림 - 회로를 다시 짓는다
+        component.onPropertyChanged( component.getTypeInfo()->requireCodeProperty( hashed_string( "_listNode" ) ).getPropertyName() ); // 인스펙터가 속성을 고쳤을 때와 같은 알림 - 회로를 다시 짓는다
     }
 } // namespace sw::editor

@@ -58,7 +58,7 @@ namespace sw
          * @brief 리로드 배치 직전 콜백을 겁니다(전용 서버가 모듈 안의 서버 서비스를 먼저 멈춘다). 배치 콜백은 나중에 건 것이 먼저 불립니다.
          * @return 구독입니다. 매니저가 없으면(배포, `initialize` 앞) 빈 구독이고 콜백은 불리지 않습니다.
          */
-        [[nodiscard]] Subscription addOnBeforeReloadBatch( BeforeReloadBatchDelegate onBeforeBatch );
+        [[nodiscard]] Subscription subscribeBeforeReloadBatch( BeforeReloadBatchDelegate onBeforeBatch );
 
         /** @brief @p pModuleName 모듈과 그것에 의존하는 모듈의 리로드를 요청합니다(단축키 · 개발 명령). 실제 교체는 `update` 가 합니다. */
         void requestReload( const utf8* pModuleName );
@@ -81,7 +81,7 @@ namespace sw
         [[nodiscard]] bool queueReload( const utf8* pModuleName );
         /**
          * @brief 시나리오 단계 `<RebuildModule>` — 실린 모듈 타깃을 다시 짓고(빌드 도구를 부르는 `ModuleCompiler`), 성공하면 매니저가 그 모듈을 갈아 끼웁니다.
-         * @details 컴파일러는 이 컨트롤러가 처음 부를 때 매니저에게서 받는다(`createModuleCompiler` — 빌드 시작 · 끝을 매니저에 알린다). 끝은 `isReloadPending` 으로 본다:
+         * @details 컴파일러는 이 컨트롤러가 처음 부를 때 만든다(빌드 시작 · 끝을 매니저의 빌드 감시에 알린다). 끝은 `isReloadPending` 으로 본다:
          *          빌드 중이면 true, 빌드가 실패하면 false(옛 이미지로 계속 돈다 — 실패는 매니저가 리로드 집계에 적는다), 성공하면 교체가 끝날 때까지 true 다.
          * @return 그 이름의 모듈이 실려 있지 않거나 이미 빌드 중이면 false 입니다.
          */

@@ -13,20 +13,14 @@
 namespace sw
 {
     struct Ray;
-} // namespace sw
 
-namespace sw::editor
-{
-    struct EditorPlacementHit;
-} // namespace sw::editor
-
-namespace sw
-{
     class GameObjectManager;
 } // namespace sw
 
 namespace sw::editor
 {
+    struct EditorPlacementHit;
+
     /** @brief 표면을 찾는 데 쓰는 입력입니다. 물리 사본이 없으면(2D · 물리 서비스 없음) 콜라이더 표면은 건너뛴다. */
     struct EditorPlacementQuery
     {

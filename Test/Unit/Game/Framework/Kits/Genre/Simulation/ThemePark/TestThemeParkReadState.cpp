@@ -27,9 +27,9 @@ namespace
     // ThemeParkSimulation 의 PROPERTY( RuntimeState ) 칸 이름
     constexpr const char* kFieldStepCount = "_stepCount";
 
-    sw::ParkStep getStepCount( const sw::ThemeParkSimulation& park )
+    sw::ParkStepCount getStepCount( const sw::ThemeParkSimulation& park )
     {
-        return sw::test::ReflectedFieldRead::readReference<sw::ParkStep>( park, kFieldStepCount );
+        return sw::test::ReflectedFieldRead::readReference<sw::ParkStepCount>( park, kFieldStepCount );
     }
 
     /** @brief 놀이기구 하나,줄 선 손님 1 번, 타고 있는 손님 2 번인 공원을 꾸밉니다. */
@@ -58,6 +58,12 @@ namespace
             queuing._cash            = 10;
             queuing._targetRideIndex = 0;
             queuing._state           = sw::ParkGuestState::Queuing;
+            queuing._needs._listValue.resize( 3 );
+            queuing._needs._listValue[0]._id    = sw::ParkGuest::getHappinessName();
+            queuing._needs._listValue[0]._value = 0.7f;
+            queuing._needs._listValue[1]._id    = sw::ParkGuest::getNauseaName();
+            queuing._needs._listValue[2]._id    = sw::ParkGuest::getEnergyName();
+            queuing._needs._listValue[2]._value = 1.0f;
             _listGuest.push_back( queuing );
 
             sw::ParkGuest riding = queuing;
@@ -74,7 +80,7 @@ namespace
             sw::ThemeParkSimulation   reflected;
             sw::test::ReflectedFieldRead::edit<sw::vector<sw::ParkRide>>( reflected, "_listRide" )   = _listRide;
             sw::test::ReflectedFieldRead::edit<sw::vector<sw::ParkGuest>>( reflected, "_listGuest" ) = _listGuest;
-            sw::test::ReflectedFieldRead::edit<sw::ParkStep>( reflected, "_stepCount" )              = sw::ParkStep{ _stepTicks };
+            sw::test::ReflectedFieldRead::edit<sw::ParkStepCount>( reflected, "_stepCount" )              = sw::ParkStepCount{ _stepTicks };
             sw::test::ReflectedFieldRead::edit<int32>( reflected, "_parkRating" )                    = _parkRating;
             sw::test::ReflectedFieldRead::edit<sw::IDAllocator<uint32>>( reflected, "_guestIDAllocator" ).restore( _nextGuestID );
             sw::test::ReflectedFieldRead::edit<uint32>( reflected, "_totalVisitorCount" )                  = _totalVisitorCount;
@@ -325,16 +331,20 @@ SW_TEST_CASE_F( ThemeParkReadStateTest, RefusesOutOfRangeValues )
     SW_EXPECT_FALSE( cashNegative.readInto( _park ) );
 
     ThemeParkFixture happinessOver;
-    happinessOver._listGuest[0]._happiness = 1.5f;
+    happinessOver._listGuest[0]._needs._listValue[0]._value = 1.5f;
     SW_EXPECT_FALSE( happinessOver.readInto( _park ) );
 
     ThemeParkFixture nauseaNegative;
-    nauseaNegative._listGuest[0]._nausea = -0.5f;
+    nauseaNegative._listGuest[0]._needs._listValue[1]._value = -0.5f;
     SW_EXPECT_FALSE( nauseaNegative.readInto( _park ) );
 
     ThemeParkFixture energyOver;
-    energyOver._listGuest[0]._energy = 1.5f;
+    energyOver._listGuest[0]._needs._listValue[2]._value = 1.5f;
     SW_EXPECT_FALSE( energyOver.readInto( _park ) );
+
+    ThemeParkFixture needMissing;
+    needMissing._listGuest[0]._needs._listValue.pop_back();
+    SW_EXPECT_FALSE( needMissing.readInto( _park ) );
 
     ThemeParkFixture intensityFlipped;
     intensityFlipped._listGuest[0]._minIntensity = 7.0f;
@@ -383,6 +393,174 @@ SW_TEST_CASE( ThemeParkSimulationTest, RejectsZeroDivisorSettings )
     noSeed._randomSeed        = 0; // 씨앗 없는 설정 — 코드가 지어낸 씨앗으로 돌지 않는다
     SW_EXPECT_FALSE( park.initialize( noSeed, wallet, walkGrid ) );
     SW_EXPECT_TRUE( park.initialize( sw::ThemeParkTestRules::make(), wallet, walkGrid ) );
+}
+
+/** @brief [ThemeParkSimulationTest] 청소부는 내린 손님이 버린 쓰레기를 치우고, 정비공은 고장 난 놀이기구의 남은 수리 시간을 줄인다 */
+SW_TEST_CASE( ThemeParkSimulationTest, StaffCleanLitterAndShortenRepair )
+{
+    sw::ThemeParkRules settings   = sw::ThemeParkTestRules::make();
+    settings._litterChance        = 1.0f;
+    settings._rideBreakdownChance = 1.0f;
+    settings._rideRepairTime      = sw::Duration::fromSeconds( 1000 );
+    settings._mechanicRepairScale = 0.0f;
+    ThemeParkRun run;
+    run._wallet.add( settings._currency, 100000 );
+    SW_REQUIRE_TRUE( run._park.initialize( settings, run._wallet, run._walkGrid ) );
+    sw::ParkRide wheel;
+    wheel._id        = "wheel";
+    wheel._cycleTime = sw::Duration::fromSeconds( 2 );
+    wheel._entrance  = sw::float3{ 10.0f, 0.0f, 0.0f };
+    SW_REQUIRE_TRUE( run._park.buildRide( wheel, 0 ) == 0 );
+    SW_REQUIRE_TRUE( run._park.hireStaff( sw::ParkStaffRole::Handyman ) );
+    SW_REQUIRE_TRUE( run._park.hireStaff( sw::ParkStaffRole::Mechanic ) );
+    SW_REQUIRE_TRUE( run._park.admitGuest( 50, 0.0f, 10.0f, 1.0f ) );
+    for ( int32 step = 0; step < 200; ++step )
+    {
+        run._park.update( sw::GameSeconds{ 0.5f } );
+    }
+    SW_EXPECT_TRUE( run._park.getLitterCleanedCount() >= 1 );
+    SW_EXPECT_TRUE( run._park.getRides()[0]._breakdownCount >= 1 );
+    SW_EXPECT_FALSE( run._park.getRides()[0].isBroken() && run._park.getRides()[0]._bMechanicArrived == SW_FALSE );
+}
+
+/** @brief [ThemeParkSimulationTest] 결함: 겹침을 자리로 봐, 입구 한 점에 쌓인 쓰레기 여럿을 청소부 한 명만 맡고 나머지는 섰다. 같은 자리의 쓰레기도 청소부마다 하나씩 맡는다 */
+SW_TEST_CASE( ThemeParkSimulationTest, HandymenShareLitterAtOneSpot )
+{
+    ThemeParkRun run;
+    SW_REQUIRE_TRUE( run._park.initialize( sw::ThemeParkTestRules::make(), run._wallet, run._walkGrid ) );
+    SW_REQUIRE_TRUE( run._park.hireStaff( sw::ParkStaffRole::Handyman ) );
+    SW_REQUIRE_TRUE( run._park.hireStaff( sw::ParkStaffRole::Handyman ) );
+    const sw::float3 gate = run._park.getSettings()._gatePosition;
+    const sw::float3 spot = gate + sw::float3{ 10.0f, 0.0f, 0.0f };
+    sw::test::ReflectedFieldRead::edit<sw::vector<sw::float3>>( run._park, "_listLitter" ).assign( 3, spot );
+
+    run._park.update( sw::GameSeconds{ 0.5f } );
+    SW_REQUIRE_EQUAL( size_t( 2 ), run._park.getStaff().size() );
+    SW_EXPECT_TRUE( run._park.getStaff()[0]._position._x > gate._x );
+    SW_EXPECT_TRUE( run._park.getStaff()[1]._position._x > gate._x );
+}
+
+/** @brief [ThemeParkSimulationTest] 결함: 정비공 · 재미꾼 · 사육사가 모두 같은 대상으로 몰렸다. 같은 일을 하는 직원은 서로 다른 놀이기구로 간다 */
+SW_TEST_CASE( ThemeParkSimulationTest, SameRoleStaffSpreadOverRides )
+{
+    sw::ThemeParkRules settings   = sw::ThemeParkTestRules::make();
+    settings._mechanicRepairScale = 1.0f;
+    ThemeParkRun run;
+    run._wallet.add( settings._currency, 100000 );
+    SW_REQUIRE_TRUE( run._park.initialize( settings, run._wallet, run._walkGrid ) );
+    sw::ParkRide east;
+    east._id       = "east";
+    east._entrance = settings._gatePosition + sw::float3{ 30.0f, 0.0f, 0.0f };
+    sw::ParkRide west;
+    west._id       = "west";
+    west._entrance = settings._gatePosition + sw::float3{ -30.0f, 0.0f, 0.0f };
+    SW_REQUIRE_TRUE( run._park.buildExhibit( east, sw::ParkExhibit{}, 0 ) == 0 );
+    SW_REQUIRE_TRUE( run._park.buildExhibit( west, sw::ParkExhibit{}, 0 ) == 1 );
+    for ( sw::ParkRide& ride : sw::test::ReflectedFieldRead::edit<sw::vector<sw::ParkRide>>( run._park, "_listRide" ) )
+    {
+        ride._repairTimer.start( sw::Duration::fromSeconds( 1000 ) );
+    }
+    for ( const sw::ParkStaffRole role : { sw::ParkStaffRole::Mechanic, sw::ParkStaffRole::Mechanic, sw::ParkStaffRole::Zookeeper, sw::ParkStaffRole::Zookeeper } )
+    {
+        SW_REQUIRE_TRUE( run._park.hireStaff( role ) );
+    }
+
+    run._park.update( sw::GameSeconds{ 0.5f } );
+    const sw::vector<sw::ParkStaff>& listStaff = run._park.getStaff();
+    SW_REQUIRE_EQUAL( size_t( 4 ), listStaff.size() );
+    SW_EXPECT_TRUE( listStaff[0]._target._x * listStaff[1]._target._x < 0.0f );
+    SW_EXPECT_TRUE( listStaff[2]._target._x * listStaff[3]._target._x < 0.0f );
+}
+
+/** @brief [ThemeParkSimulationTest] 결함: 정비공 없이 끝난 수리가 점검 경과를 0 으로 돌리지 않아 고친 직후 사고 판정에 걸렸다. 수리가 끝나면 점검한 것으로 센다 */
+SW_TEST_CASE( ThemeParkSimulationTest, RepairWithoutMechanicCountsAsInspection )
+{
+    ThemeParkRun run;
+    run._wallet.add( sw::ThemeParkTestRules::make()._currency, 100000 );
+    SW_REQUIRE_TRUE( run._park.initialize( sw::ThemeParkTestRules::make(), run._wallet, run._walkGrid ) );
+    sw::ParkRide wheel;
+    wheel._id = "wheel";
+    SW_REQUIRE_TRUE( run._park.buildRide( wheel, 0 ) == 0 );
+    sw::ParkRide& ride    = sw::test::ReflectedFieldRead::edit<sw::vector<sw::ParkRide>>( run._park, "_listRide" )[0];
+    ride._sinceInspection = 1000.0f;
+    ride._repairTimer.start( sw::Duration::fromSeconds( 2 ) );
+    run._park.update( sw::GameSeconds{ 1.0f } );
+    SW_EXPECT_TRUE( ride.isBroken() );
+    SW_EXPECT_TRUE( ride._sinceInspection > 1000.0f );
+    run._park.update( sw::GameSeconds{ 2.0f } );
+    SW_EXPECT_FALSE( ride.isBroken() );
+    SW_EXPECT_TRUE( ride._sinceInspection <= 1.5f );
+}
+
+/** @brief [ThemeParkSimulationTest] 점검 주기를 넘긴 놀이기구는 사고가 나고, 탄 손님은 돌아가며 공원 평가가 깎인다 */
+SW_TEST_CASE( ThemeParkSimulationTest, OverdueRideCrashes )
+{
+    sw::ThemeParkRules settings  = sw::ThemeParkTestRules::make();
+    settings._inspectionInterval = sw::Duration::fromSeconds( 1 );
+    settings._accidentChance     = 1.0f;
+    ThemeParkRun run;
+    run._wallet.add( settings._currency, 100000 );
+    SW_REQUIRE_TRUE( run._park.initialize( settings, run._wallet, run._walkGrid ) );
+    sw::ParkRide wheel;
+    wheel._id       = "wheel";
+    wheel._entrance = sw::float3{ 10.0f, 0.0f, 0.0f };
+    SW_REQUIRE_TRUE( run._park.buildRide( wheel, 0 ) == 0 );
+    SW_REQUIRE_TRUE( run._park.admitGuest( 50, 0.0f, 10.0f, 1.0f ) );
+    for ( int32 step = 0; step < 60 && run._park.getAccidentCount() == 0; ++step )
+    {
+        run._park.update( sw::GameSeconds{ 0.5f } );
+    }
+    SW_EXPECT_EQUAL( uint32( 1 ), run._park.getAccidentCount() );
+    SW_EXPECT_TRUE( run._park.getRides()[0].isBroken() );
+    SW_EXPECT_EQUAL( uint32( 1 ), run._park.countGuestsThinking( sw::ParkGuestThought::Accident ) );
+}
+
+/** @brief [ThemeParkSimulationTest] 좁고 어긋난 우리는 동물이 탈출하고, 돌아온다. 구성을 고치면 적합도가 오르며, 우리 · 직원이 든 상태는 왕복한다 */
+SW_TEST_CASE( ThemeParkSimulationTest, PoorExhibitEscapesAndHabitatImproves )
+{
+    sw::ThemeParkRules settings = sw::ThemeParkTestRules::make();
+    settings._welfareRate       = 1.0f;
+    settings._escapeTime        = sw::Duration::fromSeconds( 5 );
+    settings._escapeReturnTime  = sw::Duration::fromSeconds( 20 );
+    ThemeParkRun run;
+    run._wallet.add( settings._currency, 100000 );
+    SW_REQUIRE_TRUE( run._park.initialize( settings, run._wallet, run._walkGrid ) );
+    sw::ParkRide viewing;
+    viewing._id       = "pen";
+    viewing._entrance = sw::float3{ 10.0f, 0.0f, 0.0f };
+    sw::ParkExhibit pen;
+    pen._area              = 10.0f;
+    pen._spacePerAnimal    = 20.0f;
+    pen._animalCount       = 3;
+    pen._preferred._grass  = 1.0f;
+    pen._habitat._grass    = 0.0f;
+    SW_REQUIRE_TRUE( run._park.buildExhibit( viewing, pen, 0 ) == 0 );
+    const float32 poorWelfare = run._park.getExhibits()[0].computeWelfare();
+    SW_REQUIRE_TRUE( run._park.improveHabitat( 0 ) );
+    SW_EXPECT_TRUE( run._park.getExhibits()[0].computeWelfare() > poorWelfare );
+    SW_REQUIRE_TRUE( run._park.hireStaff( sw::ParkStaffRole::Entertainer ) );
+    for ( int32 step = 0; step < 16; ++step )
+    {
+        run._park.update( sw::GameSeconds{ 0.5f } );
+    }
+    SW_EXPECT_EQUAL( uint32( 1 ), run._park.getEscapeCount() );
+    SW_EXPECT_EQUAL( 2, run._park.getExhibits()[0]._animalCount );
+    SW_EXPECT_TRUE( run._park.getRides()[0].isStopped() );
+
+    sw::Archive written;
+    run._park.writeState( written );
+    sw::ThemeParkSimulation restored;
+    SW_REQUIRE_TRUE( restored.initialize( settings, run._wallet, run._walkGrid ) );
+    sw::Archive reading( written.getData(), written.getSize() );
+    SW_REQUIRE_TRUE( restored.readState( reading ) );
+    SW_EXPECT_EQUAL( size_t( 1 ), restored.getExhibits().size() );
+    SW_EXPECT_EQUAL( size_t( 1 ), restored.getStaff().size() );
+
+    for ( int32 step = 0; step < 40; ++step )
+    {
+        run._park.update( sw::GameSeconds{ 0.5f } );
+    }
+    SW_EXPECT_EQUAL( 3, run._park.getExhibits()[0]._animalCount );
 }
 
 SW_TEST_FILE_END()

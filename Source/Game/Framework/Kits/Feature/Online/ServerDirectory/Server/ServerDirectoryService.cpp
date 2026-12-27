@@ -12,15 +12,18 @@
 #include "Game/Framework/Kits/Feature/Online/ServerDirectory/Runtime/ServerDirectoryProtocol.h"
 #include "Game/Framework/Kits/Feature/Online/ServerDirectory/Server/ServerDirectoryLogic.h"
 #include "Game/Framework/Runtime/Online/Bus/ServerBusTopic.h"
-#include "Game/Framework/Runtime/Online/Sanction/Server/ServiceSanction.h"
+#include "Game/Framework/Runtime/Online/Sanction/Server/ServiceSanctionStore.h"
 #include "Game/Framework/Runtime/Online/Store/ServiceKey.h"
 
 namespace sw
 {
     namespace
     {
-        struct ChannelServiceInternal
+        struct ServerDirectoryServiceInternal
         {
+            static constexpr size_t kRecheckBatchSize = 64; ///< 저장 일 하나가 다시 읽는 계정 수이다. 틱마다 하나씩이라 20Hz 서버에서 초당 1,280 명이다
+            static constexpr size_t kMaxMoveLogCount  = 8;  ///< 한 번에 이보다 많이 옮기면(채널 비우기) 사람마다 적지 않고 한 줄로 묶는다
+
             /** @brief 저장소 스레드의 입장 금지 읽기 결과입니다. 하나라도 못 읽으면 모두 거절합니다. */
             struct EntryBans
             {
@@ -35,23 +38,22 @@ namespace sw
                 uint8         _bFailed{ SW_FALSE };
             };
 
-            static EntryBans readBans( IServiceStoreConnection& connection, const vector<AccountID>& listAccount, const vector<uint32>& listNumber, uint64 serverID,
-                                       UnixMilliseconds now )
+            static EntryBans readBans( IServiceStoreConnection& connection, const vector<ChannelSeat>& listSeat, uint64 serverID, UnixMilliseconds now )
             {
-                const ServiceKey<ServiceServerScopeShape> serverScope{ serverID };
-                EntryBans                                 bans;
-                for ( size_t index = 0; index < listAccount.size(); ++index )
+                const ServiceKey<ServiceServerScopeFormat> serverScope{ serverID };
+                EntryBans                                  bans;
+                for ( const ChannelSeat& seat : listSeat )
                 {
                     ServiceSanctionState state;
-                    if ( ServiceSanction::readState( connection, listAccount[index], state ) != ServiceStoreResult::Ok )
+                    if ( ServiceSanctionStore::readState( connection, seat._accountID, state ) != ServiceStoreResult::Ok )
                     {
                         bans._bFailed = SW_TRUE;
                         return bans;
                     }
-                    const ServiceKey<ServiceChannelScopeShape> scope{ static_cast<uint64>( listNumber[index] ) };
-                    const UnixMilliseconds                     until = ServiceSanction::getScopedUntil( state, ServiceScopedSanctionKind::EntryBan, scope.view(), serverScope.view(), now );
+                    const ServiceKey<ServiceChannelScopeFormat> scope{ static_cast<uint64>( seat._number ) };
+                    const UnixMilliseconds                      until = ServiceSanctionStore::getScopedUntil( state, ServiceScopedSanctionKind::EntryBan, scope.view(), serverScope.view(), now );
                     if ( until > now )
-                        bans._listBanned.push_back( listAccount[index] );
+                        bans._listBanned.push_back( seat._accountID );
                 }
                 return bans;
             }
@@ -70,7 +72,8 @@ namespace sw
         , _listMoveScratch{}
         , _nextTag{ 1 }
         , _now{}
-        , _nextRecheck{}
+        , _listMaintenanceScope{}
+        , _bRecheckPending{ SW_FALSE }
         , _pService{ nullptr }
     {
     }
@@ -81,12 +84,19 @@ namespace sw
         initializeCalls( metricRegistry, OnlineServerKitName::kFolder, pService != nullptr );
     }
 
-    expected<void> ServerDirectoryService::initializeChannels( const ChannelPolicy& policy, const ChannelDependencies& dependencies )
+    expected<void> ServerDirectoryService::initializeChannels( const ChannelSettings& policy, const ChannelDependencies& dependencies )
     {
         if ( policy._listChannel.empty() == false && dependencies._pStore == nullptr )
             return unexpected( Error{ ErrorKind::InvalidArgument, "game channels need a store for sanctions, operators and audit" } );
         _channelDependencies = dependencies;
         _store.linkStore( dependencies._pStore );
+        _listMaintenanceScope.clear();
+        for ( const ChannelDef& def : policy._listChannel )
+        {
+            StringBuilder<constant::buffer::kMax32> scope;
+            scope.appendFormat( "channel-%#", def._number );
+            _listMaintenanceScope.push_back( scope.toString() );
+        }
         return _channels.initialize( policy );
     }
 
@@ -149,10 +159,10 @@ namespace sw
         _now = context._now;
         if ( _channels.findDef( request._number ) == nullptr )
         {
-            (void)respond( call, ChannelServiceInternal::makeReply( ChannelResult::UnknownChannel, _channels.getChannelOf( context._accountID ) ) );
+            (void)respond( call, ServerDirectoryServiceInternal::makeReply( ChannelResult::UnknownChannel, _channels.getChannelOf( context._accountID ) ) );
             return;
         }
-        const PendingEnter pending{ call, context._accountID, request._number };
+        const PendingEnter pending{ call, context._accountID, request._number, request._bAutoAssign };
         if ( _channelDependencies._pParty == nullptr )
         {
             submitEnter( pending, { context._accountID } );
@@ -163,7 +173,7 @@ namespace sw
         _channelDependencies._pParty->requestParty( context._accountID, tag, SW_DELEGATE_METHOD( PartyQueryDelegate, &ServerDirectoryService::onPartyFound, this ) );
     }
 
-    void ServerDirectoryService::onPartyFound( uint64 tag, const PartyQueryAnswer& answer )
+    void ServerDirectoryService::onPartyFound( uint64 tag, const PartyQueryResult& answer )
     {
         const auto pendingIt = _mapTagToEnter.find( tag );
         if ( pendingIt == _mapTagToEnter.end() )
@@ -183,7 +193,7 @@ namespace sw
             for ( const AccountID memberID : answer._listMemberID )
             {
                 StreamConnectionHandle connection;
-                if ( memberID != pending._accountID && pHost->findConnection( memberID, connection ) )
+                if ( memberID != pending._accountID && pHost->tryGetConnection( memberID, connection ) )
                     listMember.push_back( memberID );
             }
         }
@@ -192,12 +202,16 @@ namespace sw
 
     void ServerDirectoryService::submitEnter( const PendingEnter& pending, vector<AccountID> listMember )
     {
-        const vector<uint32>   listNumber( listMember.size(), pending._number );
+        vector<ChannelSeat> listSeat;
+        for ( const AccountID memberID : listMember )
+        {
+            listSeat.push_back( ChannelSeat{ memberID, pending._number } );
+        }
         const uint64           serverID = _channelDependencies._serverID;
         const UnixMilliseconds now      = _now;
-        _store.submit( [listMember, listNumber, serverID, now]( IServiceStoreConnection& connection )
-        { return ChannelServiceInternal::readBans( connection, listMember, listNumber, serverID, now ); },
-                       [this, pending, listMember]( ChannelServiceInternal::EntryBans bans )
+        _store.submit( [listSeat, serverID, now]( IServiceStoreConnection& connection )
+        { return ServerDirectoryServiceInternal::readBans( connection, listSeat, serverID, now ); },
+                       [this, pending, listMember]( ServerDirectoryServiceInternal::EntryBans bans )
         {
             const ChannelDef* const pDef = _channels.findDef( pending._number );
             if ( bans._bFailed == SW_TRUE || pDef == nullptr )
@@ -209,9 +223,16 @@ namespace sw
             // 저장소를 다녀오는 사이 끊긴 계정은 앉히지 않는다(onAccountLeft 는 이미 지나갔다)
             OnlineServiceHost* const pHost = getAttachedHost();
             StreamConnectionHandle   connection;
-            if ( pHost != nullptr && pHost->findConnection( accountID, connection ) == false )
+            if ( pHost != nullptr && pHost->tryGetConnection( accountID, connection ) == false )
             {
                 (void)fail( pending._call, OnlineError::kUnavailable );
+                return;
+            }
+            // 앉히는 지금 고른다. 클라이언트가 목록을 읽은 뒤 · 저장소를 다녀오는 사이에 플레이어가 고른 채널이 자동 배정을 이긴다
+            const optional<ChannelReply> chosen = pending._bAutoAssign == SW_TRUE ? _channels.findSeat( accountID ) : nullopt;
+            if ( chosen.has_value() )
+            {
+                (void)respond( pending._call, *chosen );
                 return;
             }
             ChannelResult result = ChannelResult::Ok;
@@ -226,7 +247,7 @@ namespace sw
                 for ( const AccountID memberID : listMember )
                 {
                     const bool bRefused   = VectorUtil::contains( bans._listBanned, memberID ) || _channels.isKicked( memberID, pending._number, _now );
-                    const bool bPresent   = pHost == nullptr || pHost->findConnection( memberID, connection );
+                    const bool bPresent   = pHost == nullptr || pHost->tryGetConnection( memberID, connection );
                     const bool bCandidate = memberID != accountID && bRefused == false && bPresent;
                     if ( bCandidate && isQualified( memberID, *pDef ) )
                         listEntering.push_back( memberID );
@@ -234,7 +255,7 @@ namespace sw
                 result = _channels.enter( listEntering, pending._number, _now, queuePosition );
             }
             const uint32 number = result == ChannelResult::Queued ? pending._number : _channels.getChannelOf( accountID );
-            (void)respond( pending._call, ChannelServiceInternal::makeReply( result, number, queuePosition ) );
+            (void)respond( pending._call, ServerDirectoryServiceInternal::makeReply( result, number, queuePosition ) );
             applyMoves();
         } );
     }
@@ -246,13 +267,13 @@ namespace sw
         int64 value = 0;
         // 못 읽었거나 통계가 없으면 거절한다(클라이언트가 준 값은 받지 않는다)
         const IAccountStatSource* const pStats = _channelDependencies._pStats;
-        return pStats != nullptr && pStats->findStat( accountID, def._requiredStat, value ) == AccountStatLookup::Found && value >= def._requiredStatValue;
+        return pStats != nullptr && pStats->findStat( accountID, def._requiredStat, value ) == AccountStatLookupResult::Found && value >= def._requiredStatValue;
     }
 
     void ServerDirectoryService::handleCall( OnlineServerCall<ServerDirectoryMethod::LeaveChannel> call, const OnlineCallContext& context, const OnlineNoBody& /*request*/ )
     {
         _channels.leave( context._accountID );
-        (void)respond( call, ChannelServiceInternal::makeReply( ChannelResult::Ok, 0 ) );
+        (void)respond( call, ServerDirectoryServiceInternal::makeReply( ChannelResult::Ok, 0 ) );
         applyMoves();
     }
 
@@ -263,18 +284,18 @@ namespace sw
         const ChannelResult checked      = _channels.evaluateModeration( instigatorID, request );
         if ( checked != ChannelResult::Ok )
         {
-            (void)respond( call, ChannelServiceInternal::makeReply( checked, number ) );
+            (void)respond( call, ServerDirectoryServiceInternal::makeReply( checked, number ) );
             return;
         }
         const IStaffDirectory* const pStaff = _channelDependencies._pStaff;
         const UnixMilliseconds       now    = context._now;
         _store.submit( [pStaff, instigatorID, request, now]( IServiceStoreConnection& connection )
         {
-            ChannelServiceInternal::Moderation moderation;
-            const ServiceStoreResult           status = ChannelModeration::apply( connection, pStaff, instigatorID, request, now, moderation._result );
-            moderation._bFailed                       = status == ServiceStoreResult::Ok ? SW_FALSE : SW_TRUE;
+            ServerDirectoryServiceInternal::Moderation moderation;
+            const ServiceStoreResult                   status = ChannelModeration::apply( connection, pStaff, instigatorID, request, now, moderation._result );
+            moderation._bFailed                               = status == ServiceStoreResult::Ok ? SW_FALSE : SW_TRUE;
             return moderation;
-        }, [this, call, request, number, now]( ChannelServiceInternal::Moderation moderation )
+        }, [this, call, request, number, now]( ServerDirectoryServiceInternal::Moderation moderation )
         {
             if ( moderation._bFailed == SW_TRUE )
             {
@@ -287,10 +308,10 @@ namespace sw
                 _channels.kick( request._targetID, now );
             const bool bMuted = bDone && request._action == ChannelModerateAction::Mute;
             if ( bMuted && _channelDependencies._pChat != nullptr )
-                _channelDependencies._pChat->refreshSanction( request._targetID );
+                _channelDependencies._pChat->invalidateSanctionCache( request._targetID );
             if ( bMuted && _channelDependencies._pBus != nullptr )
                 (void)ServiceSanctionBus::kChangedTopic.publish( *_channelDependencies._pBus, ServiceSanctionChanged{ request._targetID } ); // 실패는 발행이 로그로 남겼다
-            (void)respond( call, ChannelServiceInternal::makeReply( moderation._result, number ) );
+            (void)respond( call, ServerDirectoryServiceInternal::makeReply( moderation._result, number ) );
             applyMoves();
         } );
     }
@@ -303,40 +324,40 @@ namespace sw
 
     void ServerDirectoryService::updateChannels( UnixMilliseconds now )
     {
-        _now                        = now;
-        const ChannelPolicy& policy = _channels.getPolicy();
+        _now                          = now;
+        const ChannelSettings& policy = _channels.getPolicy();
         if ( policy._listChannel.empty() )
             return;
         // 점검 창의 범위 `channel-<번호>`(또는 `all`)로 채널을 비운다
-        for ( const ChannelDef& def : policy._listChannel )
+        for ( size_t index = 0; index < policy._listChannel.size(); ++index )
         {
-            StringBuilder<constant::buffer::kMax32> scope;
-            scope.appendFormat( "channel-%#", def._number );
-            _channels.setClosed( def._number, _pService->isBlockedByMaintenance( scope.view(), kInvalidAccountID, now ), now );
+            _channels.setClosed( policy._listChannel[index]._number, _pService->isBlockedByMaintenance( _listMaintenanceScope[index], kInvalidAccountID, now ), now );
         }
         _channels.update( now );
         applyMoves();
-        if ( now < _nextRecheck )
+        submitRecheck( now );
+    }
+
+    void ServerDirectoryService::submitRecheck( UnixMilliseconds now )
+    {
+        if ( _bRecheckPending == SW_TRUE )
             return;
-        _nextRecheck = now + policy._sanctionRecheck;
-        vector<AccountID> listAccount;
-        _channels.getSeatedAccounts( listAccount );
-        if ( listAccount.empty() )
+        vector<ChannelSeat> listSeat;
+        _channels.takeRecheckSeats( now, ServerDirectoryServiceInternal::kRecheckBatchSize, listSeat );
+        if ( listSeat.empty() )
             return;
-        vector<uint32> listNumber;
-        for ( const AccountID accountID : listAccount )
-        {
-            listNumber.push_back( _channels.getChannelOf( accountID ) );
-        }
+        _bRecheckPending      = SW_TRUE;
         const uint64 serverID = _channelDependencies._serverID;
-        _store.submit( [listAccount, listNumber, serverID, now]( IServiceStoreConnection& connection )
-        { return ChannelServiceInternal::readBans( connection, listAccount, listNumber, serverID, now ); },
-                       [this]( ChannelServiceInternal::EntryBans bans )
+        _store.submit( [listSeat, serverID, now]( IServiceStoreConnection& connection )
+        { return ServerDirectoryServiceInternal::readBans( connection, listSeat, serverID, now ); },
+                       [this, listSeat]( ServerDirectoryServiceInternal::EntryBans bans )
         {
+            _bRecheckPending = SW_FALSE;
             // 못 읽으면 앉은 사람은 두고 다음 주기에 다시 읽는다(새 입장은 입장 때 거절된다)
-            for ( const AccountID accountID : bans._listBanned )
+            for ( const ChannelSeat& seat : listSeat )
             {
-                _channels.leave( accountID );
+                if ( VectorUtil::contains( bans._listBanned, seat._accountID ) )
+                    _channels.leaveSeat( seat );
             }
             applyMoves();
         } );
@@ -350,17 +371,21 @@ namespace sw
     void ServerDirectoryService::applyMoves()
     {
         _channels.takeMoves( _listMoveScratch );
-        OnlineServiceHost* const       pHost = getAttachedHost();
-        IGroupChannelMembership* const pChat = _channelDependencies._pChat;
+        OnlineServiceHost* const       pHost    = getAttachedHost();
+        IGroupChannelMembership* const pChat    = _channelDependencies._pChat;
+        const bool                     bLogEach = _listMoveScratch.size() <= ServerDirectoryServiceInternal::kMaxMoveLogCount;
+        if ( bLogEach == false )
+            SW_LOG_INFO_ID( "ServerDirectory.ChannelsMoved", "계정 %# 개가 한 번에 채널을 옮겼습니다", _listMoveScratch.size() );
         for ( const ChannelMove& move : _listMoveScratch )
         {
-            SW_LOG_INFO_ID( "ServerDirectory.ChannelMoved", "account %# moved from channel %# to %#", move._accountID, move._from, move._to );
+            if ( bLogEach )
+                SW_LOG_INFO_ID( "ServerDirectory.ChannelMoved", "account %# moved from channel %# to %#", move._accountID, move._from, move._to );
             if ( pChat != nullptr && move._from != 0 )
                 pChat->removeGroupMember( GroupChannelKind::Channel, move._from, move._accountID );
             if ( pChat != nullptr && move._to != 0 )
                 pChat->addGroupMember( GroupChannelKind::Channel, move._to, move._accountID, _now );
             if ( pHost != nullptr )
-                sendPushOrRelay( *pHost, nullptr, move._accountID, ServerDirectoryMethod::ChannelChanged::kName, ChannelServiceInternal::makeReply( ChannelResult::Ok, move._to ) );
+                sendPushOrRelay( *pHost, nullptr, move._accountID, ServerDirectoryMethod::ChannelChanged::kName, ServerDirectoryServiceInternal::makeReply( ChannelResult::Ok, move._to ) );
         }
     }
 

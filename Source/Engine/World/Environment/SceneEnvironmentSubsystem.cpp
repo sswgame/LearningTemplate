@@ -12,6 +12,7 @@
 #include "Engine/System/Config/EngineDefaultAssets.h"
 #include "Engine/World/Environment/EnvironmentUtil.h"
 #include "Engine/World/Environment/Fog/FogComponent.h"
+#include "Engine/World/Environment/Foliage/FoliageInfluencerComponent.h"
 #include "Engine/World/Environment/Rain/RainOcclusionComponent.h"
 #include "Engine/World/Environment/Sky/SkyComponent.h"
 #include "Engine/World/Environment/Water/WaterBodyComponent.h"
@@ -24,6 +25,7 @@ namespace sw
 
     SceneEnvironmentSubsystem::SceneEnvironmentSubsystem( GameObjectManager& manager )
         : _manager{ manager }
+        , _identity{ IdentityToken::make() }
         , _surfaceDeform{}
         , _environment{}
         , _globalParameters{}
@@ -34,7 +36,7 @@ namespace sw
 
     bool SceneEnvironmentSubsystem::isEnvironmentTimeFrozen()
     {
-        return engine::getRunPolicy().shouldFreezeEnvironmentTime();
+        return DeterministicRunUtil::getRunPolicy().shouldFreezeEnvironmentTime();
     }
 
     void SceneEnvironmentSubsystem::update( GameSeconds deltaTime )
@@ -51,6 +53,7 @@ namespace sw
 
     void SceneEnvironmentSubsystem::onSceneCleared()
     {
+        _identity = IdentityToken::make();
         clearSurfaceDeform();
         _environment = float4{};
         _globalParameters.reset();
@@ -98,10 +101,11 @@ namespace sw
             _globalParameters           = MaterialParameterCollection::acquire( AssetID{ engine::getSubsystem<EngineDefaultAssets>()._materialGlobals.get() } ); // 읽지 못하면 받기가 오류를 남긴다
         }
         MaterialGlobals globals;
-        globals._environment = _environment;
+        globals._arrValue[MaterialGlobal::Environment] = _environment;
         WindSettings wind;
         if ( WindComponent::findWind( _manager, wind ) )
-            globals._wind = float4{ wind._direction._x, wind._direction._y, wind._speed, wind._strength };
+            globals._arrValue[MaterialGlobal::Wind] = float4{ wind._direction._x, wind._direction._y, wind._speed, wind._strength };
+        FoliageInfluencerComponent::collectNearest( _manager, float3{ _environment._x, _environment._y, _environment._z }, globals );
         if ( _globalParameters != nullptr && _globalParameters->writeGlobals( globals ) == false )
             SW_LOG_ERROR_ONCE_ID( "SceneEnvironmentSubsystem.MaterialGlobalMissing", "The material globals collection (EngineDefaultAssets _materialGlobals) does not feed every MaterialGlobalSlot - the missing globals stay zero" );
         return globals;

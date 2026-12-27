@@ -3,6 +3,7 @@
 #include "Editor/Panels/OutputLog/Model/EditorSourceLocation.h"
 
 #include "Core/Base/CharUtil.h"
+#include "Core/File/ProcessRoots.h"
 #include "Core/Log/Logger.h"
 #include "Core/Path/AbsolutePath.h"
 #include "Core/Process/Process.h"
@@ -17,7 +18,7 @@ namespace sw::editor
 {
     namespace
     {
-        struct EditorLogCommandsInternal
+        struct EditorSourceLocationInternal
         {
             /** @brief 경로를 끝내는 문자입니다(공백 · 따옴표 · 괄호 · 꺾쇠 · 대괄호). */
             static bool isPathBoundary( utf8 ch )
@@ -72,10 +73,7 @@ namespace sw::editor
             }
         };
     } // namespace
-} // namespace sw::editor
 
-namespace sw::editor
-{
     bool EditorSourceLocation::parseSourceLocation( string_view text, EditorSourceLocation& outLocation )
     {
         for ( size_t index = 0; index < text.size(); ++index )
@@ -86,14 +84,14 @@ namespace sw::editor
 
             uint32 line = 0;
             size_t end  = 0;
-            if ( EditorLogCommandsInternal::readNumber( text, index + 1, line, end ) == false || line == 0 )
+            if ( EditorSourceLocationInternal::readNumber( text, index + 1, line, end ) == false || line == 0 )
                 continue;
             // `경로(줄)` 은 닫는 괄호나 열 번호(`,`)가 뒤따라야 한다.
             const bool bLineClosed = end < text.size() && ( text[end] == ')' || text[end] == ',' );
             if ( ch == '(' && bLineClosed == false )
                 continue;
 
-            const string_view path = EditorLogCommandsInternal::readPathBefore( text, index );
+            const string_view path = EditorSourceLocationInternal::readPathBefore( text, index );
             if ( path.empty() )
                 continue;
             outLocation._file = string( path );
@@ -138,7 +136,7 @@ namespace sw::editor
 
     string EditorSourceLocation::getOpenCommandTemplate()
     {
-        const string& configured = getPreferences<EditorGeneralPreferences>()._ideOpenCommand;
+        const string& configured = getInEditorScope<EditorPreferencesFile>().get<EditorGeneralPreferences>()._ideOpenCommand;
         if ( configured.empty() == false )
             return configured;
 #if defined( SW_PLATFORM_WINDOWS )
@@ -150,7 +148,13 @@ namespace sw::editor
 
     bool EditorSourceLocation::openInIDE( const EditorSourceLocation& location )
     {
-        const expected<ProcessCommand> command = makeOpenCommand( getOpenCommandTemplate(), location );
+        // 로그를 쓴 위치(`source_location::file_name()`)는 저장소 루트 기준 상대 경로라 IDE 에 넘기기 전에 루트 아래로 푼다(에디터의 작업 폴더에 기대지 않는다).
+        EditorSourceLocation         resolved = location;
+        const optional<AbsolutePath> filePath = AbsolutePath::tryResolve( location._file, ProcessRoots::get()._project );
+        if ( filePath.has_value() )
+            resolved._file = filePath->str();
+
+        const expected<ProcessCommand> command = makeOpenCommand( getOpenCommandTemplate(), resolved );
         if ( command.has_value() == false )
         {
             SW_LOG_WARNING_ID( "EditorLog.OpenIDENoCommand", "Open in IDE: %#", command.error() );

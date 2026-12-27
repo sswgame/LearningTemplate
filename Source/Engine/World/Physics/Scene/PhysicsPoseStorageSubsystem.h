@@ -58,9 +58,10 @@ namespace sw
         using Owner   = PhysicsComponent; ///< `ComponentDataPool` 페이지 계약
         using Command = TCommand;
 
-        static constexpr uint32 kSlotShift = 8;
-        static constexpr uint32 kSlotCount = 1u << kSlotShift;
-        static constexpr uint32 kSlotMask  = kSlotCount - 1u;
+        static constexpr MemoryTag kMemoryTag = MemoryTag::Physics; ///< 페이지를 세는 용도(`ComponentDataPool` 페이지 계약)
+        static constexpr uint32    kSlotShift = 8;
+        static constexpr uint32    kSlotCount = 1u << kSlotShift;
+        static constexpr uint32    kSlotMask  = kSlotCount - 1u;
 
         Command           _arrCommand[kSlotCount];     ///< 다음 물리 프레임 입력(`_arrCommandLock` 아래)
         SpinLock          _arrCommandLock[kSlotCount]; ///< 아무 스레드의 입력(`addForce` · `jump` …) → 물리 프레임의 꺼내기를 지킨다
@@ -112,7 +113,7 @@ namespace sw
         Rotation          _arrCurrentRotation[kSlotCount];
         Vector            _arrLinearVelocity[kSlotCount];  ///< 마지막 스텝 뒤 선속도
         Angular           _arrAngularVelocity[kSlotCount]; ///< 마지막 스텝 뒤 각속도
-        uint64            _arrMovedStep[kSlotCount];       ///< 바디가 마지막으로 깨어 있던 스텝 번호(`ScenePhysicsSubsystem::getStepCount`)
+        uint64            _arrMovedStep[kSlotCount];       ///< 바디가 마지막으로 깨어 있던 스텝의 일련번호(`FixedStepClockGroup::_lastStepSerial` 과 견준다)
 
         /** @brief 받은 칸을 기본값으로 채웁니다(`ComponentDataPool` 페이지 계약). */
         void initializeSlot( uint32 pageIndex, PhysicsComponent* pOwner )
@@ -199,6 +200,28 @@ namespace sw
             kept._verticalMoveSpeed = _verticalMoveSpeed;
             *this                   = kept;
         }
+
+        /**
+         * @brief 칸을 선언 차례로 싣고 되읽습니다(리플레이 키의 물리 입력 — `PhysicsComponent::serializeInputState`). 칸을 더하면 여기에도 더한다.
+         * @details @p io 는 `StateIO` 다. 이 헤더가 직렬화 헤더를 끌지 않게 형식을 미룬다.
+         */
+        template <typename TStateIO>
+        void serializeCommand( TStateIO& io )
+        {
+            io.value( _moveVelocity );
+            io.value( _pendingRootMotion );
+            io.value( _pendingSurfaceVelocity );
+            io.value( _pendingLaunch );
+            _pendingField.serializeSample( io );
+            io.value( _pendingMoveScale );
+            io.value( _pendingJumpSpeed );
+            io.value( _pendingClimbVelocity );
+            io.value( _pendingDriveVelocity );
+            io.value( _verticalMoveSpeed );
+            io.value( _bPendingClimb );
+            io.value( _bPendingDrive );
+            io.value( _bPendingStop );
+        }
     };
 
     /** @struct CharacterCommand2D @brief 2D 캐릭터 컨트롤러가 다음 물리 프레임에 받을 입력입니다(이동 요청 · 점프 · 오르기 대기 — `CharacterCommand3D` 와 같은 계약). */
@@ -218,6 +241,19 @@ namespace sw
             CharacterCommand2D kept{};
             kept._moveVelocity = _moveVelocity;
             *this              = kept;
+        }
+
+        /** @brief 칸을 선언 차례로 싣고 되읽습니다(`CharacterCommand3D::serializeCommand` 와 같은 계약). 칸을 더하면 여기에도 더한다. */
+        template <typename TStateIO>
+        void serializeCommand( TStateIO& io )
+        {
+            io.value( _pendingClimbVelocity );
+            io.value( _pendingLaunch );
+            io.value( _moveVelocity );
+            io.value( _pendingJumpSpeed );
+            io.value( _pendingSurfaceVelocity );
+            io.value( _bPendingClimb );
+            io.value( _bPendingStop );
         }
     };
 
@@ -245,7 +281,7 @@ namespace sw
     class SW_API PhysicsPoseStorageSubsystem final : public Subsystem
     {
     public:
-        SW_SUBSYSTEM_NAME( "PhysicsPoseStorageSubsystem" );
+        SW_SUBSYSTEM_NAME( "PhysicsPoseStorageSubsystem", MemoryTag::Physics );
 
         /** @brief 차원마다 페이지 표의 칸 수입니다(위 설명). */
         static constexpr uint32 kMaxPageCount = 4096;

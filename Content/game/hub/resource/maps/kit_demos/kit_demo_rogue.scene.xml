@@ -1,0 +1,93 @@
+<Scene formatVersion="0" name="KitDemoRogue">
+	<SceneSettings _bStreaming="false" _unloadMargin="0" _maxCellLoadsPerFrame="0" _addToWorldBudgetMicroseconds="0">
+		<_cellGrid _cellSize="0" _loadingRadius="0" />
+	</SceneSettings>
+	<gameObjects>
+		<node id="1" name="Camera">
+			<GameObject _schemaVersion="0" _name="Camera" _bActive="true">
+				<_listComponent>
+					<CameraComponent _localID="17709685451340727998" _localPosition="16,4,-20"
+					                 _localRotation="0,0,0"
+					                 _localScale="1,1,1"
+					                 _attachOwner="None"
+					                 _attachComponent="None"
+					                 _fovY="40.107045"
+					                 _nearZ="0.1"
+					                 _farZ="100"
+					                 _orthoHeight="18"
+					                 _priority="0"
+					                 _role="Game"
+					                 _bOrthographic="true" />
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="2" name="Director">
+			<GameObject _schemaVersion="0" _name="Director" _bActive="true">
+				<_listComponent>
+					<ActionPlatformerGameModeComponent _localID="4169608954724604248" _componentName="ActionPlatformerGameModeComponent"
+					                                   _bActive="true"
+					                                   _stageID="rogue-1"
+					                                   _startPosition="1.5,1.6"
+					                                   _goalX="40"
+					                                   _fallY="-3"
+					                                   _pickupRadius="0.6"
+					                                   _comboID="slash"
+					                                   _moveDataPath="guid:3619c921b61f4f53aec89588484139d3"
+                                   _rogueID="descent"
+                                   _progressFile="rogue.descent.progress"
+                                   _upgradeDataPath="guid:dc4d8a4a454ad338476c471f61444cf3"
+                                   _rogueSeed="1">
+						<_listTerrainRow>
+							<item>........................</item>
+							<item>#......................#</item>
+							<item>#......................#</item>
+							<item>########################</item>
+						</_listTerrainRow>
+					</ActionPlatformerGameModeComponent>
+					<HUDControllerComponent _localID="7401958266113029751" _componentName="HUDControllerComponent" _bActive="true" _documentPath="guid:cbb1e14b1023cbaa436fc2f4b48c005e" />
+					<ActionPlatformerViewComponent _localID="6094217358812046127" _componentName="ActionPlatformerViewComponent"
+					                                 _bActive="true"
+					                                 _moveAction="Move"
+					                                 _jumpAction="KitDemo.Jump"
+					                                 _dashAction="KitDemo.Dash"
+					                                 _grappleAction="KitDemo.Grapple"
+					                                 _aimAction="KitDemo.Aim"
+                                 _spellAction="KitDemo.Spell"
+                                 _choice1Action="KitDemo.Choice1"
+                                 _choice2Action="KitDemo.Choice2"
+                                 _choice3Action="KitDemo.Choice3"
+					                                 _attackAction="KitDemo.Attack"
+					                                 _cubePrefab="guid:f6418ed33e7a72367fdefc36aae0f8d5"
+					                                 _spherePrefab="guid:b92426b2b59ef865478a176cc6ad30e7"
+					                                 _tileColor="0.45,0.4,0.35,1"
+					                                 _secretColor="1,0.85,0.2,1"
+					                                 _playerColor="0.2,0.6,1,1"
+					                                 _goalColor="0.3,1,0.4,1"
+					                                 _enemyColor="0.9,0.25,0.2,1"
+					                                 _projectileColor="1,0.9,0.3,1"
+					                                 _strikeColor="1,1,1,1" />
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="3" name="Sun">
+			<GameObject _schemaVersion="0" _name="Sun" _bActive="true">
+				<_listComponent>
+					<DirectionalLightComponent _localID="51927904365891271" _componentName="DirectionalLightComponent"
+					                           _bActive="true"
+					                           _localPosition="0,0,0"
+					                           _localRotation="0.8,0.5,0"
+					                           _localScale="1,1,1"
+					                           _attachOwner="None"
+					                           _attachOwnerID="0"
+					                           _attachComponent="None"
+					                           _color="1,0.95,0.88,1"
+					                           _intensity="1.3"
+					                           _ambient="0.35"
+					                           _shadowExtent="30"
+					                           _shadowDistance="60"
+					                           _bCastShadow="true" />
+				</_listComponent>
+			</GameObject>
+		</node>
+	</gameObjects>
+</Scene>

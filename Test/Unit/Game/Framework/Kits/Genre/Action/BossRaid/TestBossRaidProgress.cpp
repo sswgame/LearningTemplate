@@ -2,6 +2,8 @@
 
 #include "Core/Container/string.h"
 
+#include "Engine/Data/Serialization/Serializer/Archive.h"
+
 #include "Game/Framework/Kits/Genre/Action/BossRaid/BossRaidCatalog.h"
 #include "Game/Framework/Kits/Genre/Action/BossRaid/BossRaidProgress.h"
 
@@ -34,21 +36,21 @@ SW_TEST_CASE( BossRaidProgressTest, WeeklyRewardOnceAndGatesOpenInOrder )
     progress.reset( catalog );
     progress.advanceTo( catalog, kWeek * 10 );
 
-    SW_EXPECT_TRUE( progress.getEntry( catalog, 1 ) == BossRaidEntry::ItemLevelTooLow );
+    SW_EXPECT_TRUE( progress.getEntry( catalog, 1 ) == BossRaidEntryResult::ItemLevelTooLow );
     SW_EXPECT_TRUE( progress.settleClear( catalog, 0 ) );
     SW_EXPECT_FALSE( progress.settleClear( catalog, 0 ) );
     SW_EXPECT_EQUAL( 1000, progress.getGold() );
     SW_EXPECT_EQUAL( 110, progress.getItemLevel() );
-    SW_EXPECT_TRUE( progress.getEntry( catalog, 1 ) == BossRaidEntry::Open );
+    SW_EXPECT_TRUE( progress.getEntry( catalog, 1 ) == BossRaidEntryResult::Open );
 
     // 다음 주에는 앞 관문부터 다시 깨고 보상도 다시 받는다
     progress.advanceTo( catalog, kWeek * 11 );
-    SW_EXPECT_TRUE( progress.getEntry( catalog, 1 ) == BossRaidEntry::PreviousGateNotCleared );
+    SW_EXPECT_TRUE( progress.getEntry( catalog, 1 ) == BossRaidEntryResult::PreviousGateNotCleared );
     SW_EXPECT_TRUE( progress.settleClear( catalog, 0 ) );
     SW_EXPECT_EQUAL( 2000, progress.getGold() );
 }
 
-SW_TEST_CASE( BossRaidProgressTest, SavedTextRoundTripsAndRefusesGarbage )
+SW_TEST_CASE( BossRaidProgressTest, SavedBytesRoundTripAndRefuseDamage )
 {
     BossRaidCatalog catalog;
     SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kRaidXML, "BossRaidTest" ) );
@@ -57,11 +59,15 @@ SW_TEST_CASE( BossRaidProgressTest, SavedTextRoundTripsAndRefusesGarbage )
     progress.advanceTo( catalog, kWeek * 10 );
     SW_REQUIRE_TRUE( progress.settleClear( catalog, 0 ) );
 
+    Archive written;
+    progress.writeState( written );
     BossRaidProgress loaded;
-    SW_REQUIRE_TRUE( loaded.fromText( progress.toText() ) );
+    Archive          reading( written.getData(), written.getSize() );
+    SW_REQUIRE_TRUE( loaded.readState( reading ) );
     SW_EXPECT_EQUAL( 1000, loaded.getGold() );
     SW_EXPECT_TRUE( loaded.isCleared( 0 ) );
-    SW_EXPECT_FALSE( loaded.fromText( "gold=abc" ) );
+    Archive truncated( written.getData(), written.getSize() - 1 );
+    SW_EXPECT_FALSE( loaded.readState( truncated ) );
     SW_EXPECT_EQUAL( 1000, loaded.getGold() );
 }
 

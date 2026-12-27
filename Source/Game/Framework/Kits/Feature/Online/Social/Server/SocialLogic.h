@@ -18,6 +18,7 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Concurrency/Queue/LockedSwapQueue.h"
 #include "Core/Concurrency/mutex.h"
+#include "Core/Container/DeadlineQueue.h"
 #include "Core/Container/IDAllocator.h"
 #include "Core/Container/string.h"
 #include "Core/Container/unordered_map.h"
@@ -59,12 +60,9 @@ namespace sw
         CacheStoreRouter*        _pRouter{ nullptr };    ///< 접속 상태에 쓴다. null 이면 이 서버의 계정만 다룬다
         ServerBus*               _pBus{ nullptr };       ///< null 이면 서버가 한 대이다
         const IAccountNameIndex* _pNameIndex{ nullptr }; ///< 이름으로 친구 신청할 때와 id 로 받은 신청 · 차단 상대가 있는 계정인지 볼 때 쓴다. null 이면 둘 다 NotFound 로 끝낸다
-        SocialLinkPolicy         _linkPolicy{};          ///< 필수이다 — 관계 수 상한(서버 설정 `SocialKitConfig::_links`)
+        SocialLinkSettings       _linkPolicy{};          ///< 필수이다 — 관계 수 상한(서버 설정 `SocialKitConfig::_links`)
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 요청 하나의 완료입니다. */
     struct SocialCompletion
     {
@@ -74,20 +72,14 @@ namespace sw
         AccountID              _otherID{ kInvalidAccountID }; ///< 관계를 바꾼 상대이다. 이름으로 찾았으면 찾은 계정이다
         SocialServiceResult    _result{ SocialResult::Ok };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 버스 주제입니다. 내보내는 클래스의 정적 멤버로 두지 않습니다. 지연 로드 모듈에서는 데이터를 가져올 수 없기 때문입니다. */
     struct SocialBus
     {
         static constexpr ServerBusTopic<SocialLinkChanged> kLinksTopic{ "social.links" };       ///< 관계가 바뀐 두 사람이다
         static constexpr ServerBusTopic<SocialPresence>    kPresenceTopic{ "social.presence" }; ///< 접속 상태이다
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class SocialLogic
      * @brief 친구 로직입니다. 서비스 스레드에서 씁니다.
@@ -148,8 +140,8 @@ namespace sw
         /** @brief 다른 서버가 낸 버스 메시지를 처리합니다. `SocialBus` 주제이며 자기 서버가 낸 것은 호출하는 쪽이 거릅니다. */
         void handleBusMessage( const ServerBus& bus, const ServerBusMessage& message );
 
-        void  takeCompletions( vector<SocialCompletion>& outListCompletion ) { _completionBuffer.moveAllTo( outListCompletion ); }
-        void  pollNotifications( vector<SocialNotification>& outListNotification ) { _notificationBuffer.moveAllTo( outListNotification ); }
+        void  takeCompletions( vector<SocialCompletion>& outListCompletion ) { _completionBuffer.takeAll( outListCompletion ); }
+        void  pollNotifications( vector<SocialNotification>& outListNotification ) { _notificationBuffer.takeAll( outListNotification ); }
         int32 getPendingCount() const { return _store.getOpenCount(); }
 
     private:
@@ -160,13 +152,11 @@ namespace sw
         {
             vector<SocialLink>   _listLink{}; ///< `replaceLinks` 로만 바꾼다(떠날 때는 `removeFriendWatcher` 뒤 항목째 지운다) — 친구 역색인이 함께 바뀐다
             string               _activity{};
-            UnixMilliseconds     _presenceWritten{};
             SocialPresenceStatus _status{ SocialPresenceStatus::Offline };
             uint8                _bLoaded{ SW_FALSE };
             uint8                _bLoading{ SW_FALSE };
             uint8                _bReloadPending{ SW_FALSE }; ///< 읽는 도중 관계가 바뀌었다. 끝나면 다시 읽는다
-            uint8                _bLoadFailed{ SW_FALSE };    ///< 마지막 읽기가 실패했다. `update` 가 `_loadRetryAt` 부터 다시 읽는다(첫 읽기면 차단 조회가 Unknown 에 머물고, 다시 읽기면 막음이 빠진 옛 목록이 남는다)
-            UnixMilliseconds     _loadRetryAt{};              ///< 실패한 읽기를 다시 맡길 수 있는 시각
+            UnixMilliseconds     _loadRetriedAt{};            ///< 실패한 읽기를 마지막으로 다시 맡긴 시각. 읽기가 또 실패하면 이 시각에서 간격 뒤로 `_loadRetryQueue` 에 오른다
         };
 
         struct PresenceQuery
@@ -176,6 +166,10 @@ namespace sw
             int32                  _outstandingCount{ 0 };
         };
 
+        /** @brief 캐시에 쓴 때가 연장 간격을 넘긴 계정의 시한을 늘립니다. 한 번에 묶음 상한까지다. */
+        void refreshPresence( UnixMilliseconds now );
+        /** @brief 실패한 관계 읽기를 다시 맡깁니다. 한 번에 묶음 상한까지다. 차단 조회(`queryBlockLocal`)는 읽기만 해서 스스로 다시 읽지 못한다. */
+        void          retryFailedLoads( UnixMilliseconds now );
         LocalAccount& ensureLocal( AccountID accountID );
         void          startLoad( AccountID accountID, uint64 requestTag );
         void          reloadIfLocal( AccountID accountID );
@@ -193,6 +187,9 @@ namespace sw
 
     private:
         unordered_map<AccountID, LocalAccount> _mapAccountToLocal;
+        DeadlineQueue<AccountID>               _presenceRefreshQueue; ///< 접속 상태를 캐시에 쓴 계정과 그 값을 연장할 시각이다. 떠난 계정은 뺀다
+        /// 마지막 관계 읽기가 실패한 계정과 다시 읽을 시각이다(첫 읽기면 차단 조회가 Unknown 에 머물고, 다시 읽기면 막음이 빠진 옛 목록이 남는다)
+        DeadlineQueue<AccountID> _loadRetryQueue;
         /// 친구 id → 그를 친구(`Friend`)로 둔 이 서버 계정들이다. 접속 상태 한 건의 전달 비용을 그 계정의 관계 수에 맞춘다(Nakama status follow · EOS Presence 의 구독자 역색인).
         /// 집합이라 관계 하나를 뺄 때 지켜보는 계정 수와 무관하다(유명한 계정 하나를 수천이 친구로 둬도 떠날 때마다 훑지 않는다)
         unordered_map<AccountID, unordered_set<AccountID>> _mapFriendToWatchers;

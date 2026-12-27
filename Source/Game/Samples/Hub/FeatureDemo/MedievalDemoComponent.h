@@ -1,7 +1,7 @@
 /**
  * @file MedievalDemoComponent.h
  * @brief 사실주의 중세 RPG 규칙의 게임 연결입니다. 방향 방어 · 반격 · 연속기 · 기력, 겹 갑옷, 때 · 피 · 차림새와 NPC, 글 배우기, 손 연금 · 단조 · 숫돌, 아이템 저장을 폰 버튼으로 돌립니다.
- * @details 시나리오: `dev/automation/testbed/medieval.scenario.xml`(무대 maps/medieval). 폰 · 가방 · 캐릭터 외형이 있는 오브젝트에 붙인다.
+ * @details 시나리오: `dev/game/automation/gameplay/medieval.scenario.xml`(무대 maps/gameplay/medieval). 폰 · 가방 · 캐릭터 외형이 있는 오브젝트에 붙인다.
  */
 #pragma once
 #include "Core/Base/Duration.h"
@@ -82,6 +82,8 @@ namespace sw
 
         PROPERTY( Category = "Fight", DisplayName = "Combo", Tooltip = "Command 1 is Med.Jab, 2 is Med.Heavy" )
         vector<CommandMoveDef> _listCombo{};
+        PROPERTY( Required, Category = "Fight", DisplayName = "Move Data", Tooltip = "Move table holding the frames and cancel windows of the combo moves" )
+        AssetRef<MoveCatalog> _moveDataPath;
         PROPERTY( Category = "Fight", DisplayName = "Stamina" )
         RegenGaugeRules _staminaRules{};
         PROPERTY( Category = "Fight", DisplayName = "Attack Stamina", Min = 0.0 )
@@ -107,6 +109,10 @@ namespace sw
         GameObjectHandle _npcObject{};
         PROPERTY( Category = "Social", DisplayName = "Speech", Min = 0.0 )
         float32 _speech{ 5.0f };
+        PROPERTY( DefaultName, Category = "Social", DisplayName = "Dirt Channel", Tooltip = "Surface channel of the appearance data the mud raises and washing clears" )
+        hashed_string _dirtChannel{ "Dirt" };
+        PROPERTY( DefaultName, Category = "Social", DisplayName = "Strike Channel", Tooltip = "Surface channel of the appearance data a received strike raises and washing clears" )
+        hashed_string _strikeChannel{ "Blood" };
 
         PROPERTY( Category = "Craft", DisplayName = "Book" )
         hashed_string _bookItem{};
@@ -124,6 +130,7 @@ namespace sw
         hashed_string _saveItem{};
 
         BoundAssetRef<RecipeCatalog> _pRecipes{};
+        BoundAssetRef<MoveCatalog>   _pMoves{};
         PROPERTY( CustomState )
         optional<Crafter> _crafter{};
         // 아래 넷은 싣지 않는다 — `startGame` 이 PROPERTY 에서 다시 채우거나 비운다(진행 중인 기술도 저장하지 않는다).

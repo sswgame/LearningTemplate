@@ -3,7 +3,7 @@
  * @brief 액션 플랫포머의 싸움입니다. 근접 콤보(기반 `MoveTimeline` 을 쓰며, 다음 기술은 캔슬 창에서 나가고 공격을 미리 누를 수 있음), 총(기반 `WeaponState` 를 쓰며 연사, 탄창, 재장전을 처리하고 탄은 공통 발사체),
  *        패리 반사(창 안의 적 탄을 되받아침), 히트스톱(맞힌 순간 세상이 멈춤)을 다룹니다.
  * @details 한 번 호출할 때 한 프레임(`advanceFrame`)씩 진행한다. 시간 단위가 프레임이므로 결정적이다. 히트스톱 동안은 탄, 패리 창, 공격 기억이 모두 멈추고, 기술은 자기 히트스톱만 줄인다.
- *          맞았는지(히트박스 겹침)는 게임이 확인해서 `registerMeleeContact` 로 알려 준다.
+ *          맞았는지(히트박스 겹침)는 게임이 확인해서 `onMeleeContact` 로 알려 준다.
  *          탄은 단일 발사체 시뮬레이션(`ProjectileSimulation`)을 화면 평면(XY, z = 0)에 묶어 돌린다. 2D 를 따로 두지 않는 까닭은 그 헤더에 있다. 편은 `ProjectileState::_team`(`kPlayerTeam` · `kEnemyTeam`)이다.
  */
 #pragma once
@@ -25,16 +25,13 @@
 
 namespace sw
 {
-    struct ActionComboDef;
+    struct MoveComboDef;
 
     class ActionPlatformerCatalog;
     class Archive;
     class PlatformTileMap;
     class WorldSeed;
-} // namespace sw
 
-namespace sw
-{
     /** @brief 싸움 알림의 종류입니다. */
     enum class ActionPlatformerCombatEventKind : uint8
     {
@@ -44,7 +41,7 @@ namespace sw
         ParryStarted,
         ProjectileReflected, ///< `_value` 는 탄 id
         HitstopStarted,      ///< `_value` 는 프레임 수
-        ComboSwitched        ///< `_id` 는 바꾼 콤보이고 `_value` 는 그때까지 이어 낸 기술 수
+        ComboSwitched,       ///< `_id` 는 바꾼 콤보이고 `_value` 는 그때까지 이어 낸 기술 수
     };
 
     /** @brief 싸움 알림 하나입니다. */
@@ -54,10 +51,7 @@ namespace sw
         int32                           _value{ 0 };
         ActionPlatformerCombatEventKind _type{ ActionPlatformerCombatEventKind::MoveStarted };
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class ActionPlatformerCombatSimulation
      * @brief 플레이어 하나의 근접, 총, 패리와 화면 위의 투사체입니다.
@@ -79,7 +73,7 @@ namespace sw
         /** @brief 화면 평면 위의 탄 하나입니다(적의 탄 · 테스트). 수명 @p lifetimeSeconds 가 지나면 사라집니다. @p team 은 `kPlayerTeam` · `kEnemyTeam` 입니다. */
         [[nodiscard]] static ProjectileState makeProjectile( const float2& position, const float2& velocity, int32 team, float32 damage, Duration lifetimeSeconds );
 
-        /** @brief 사용할 콤보를 정하고 판을 비웁니다. 모르는 콤보이거나 콤보가 기술 테이블에 없는 기술을 들면 false 를 반환합니다(근접 없이 총과 패리만 씁니다). */
+        /** @brief 사용할 콤보를 정하고 판을 비웁니다. 모르는 콤보면 false 를 반환합니다(근접 없이 총과 패리만 씁니다). */
         [[nodiscard]] bool initialize( const hashed_string& comboID );
         /**
          * @brief 무기 전환입니다. 콤보를 @p comboID 로 바꿉니다. 탄 · 무기 상태와 이어 낸 기술 수는 그대로입니다.
@@ -87,8 +81,6 @@ namespace sw
          * @return 모르는 콤보, 지금 콤보, 쿨다운 중, 창이 닫힌 때면 false 이며 그대로입니다.
          */
         [[nodiscard]] bool switchCombo( const hashed_string& comboID );
-        /** @brief @p comboID 가 카탈로그에 있고 그 기술이 모두 기술 테이블에 있으면 true 입니다. 모르는 기술은 오류를 남깁니다. */
-        [[nodiscard]] bool canPlayCombo( const hashed_string& comboID ) const { return findPlayableCombo( comboID ) != nullptr; }
         /** @brief 지금 콤보의 id 입니다. 콤보가 없으면 빈 이름입니다. */
         hashed_string getComboID() const;
         /**
@@ -112,13 +104,15 @@ namespace sw
         /** @brief 적의 탄 같은 투사체를 놓고 id 를 반환합니다(`makeProjectile`). */
         uint32 spawnProjectile( const ProjectileState& projectile );
         /** @brief 지금 기술이 맞았음을 알립니다(게임이 히트박스 겹침을 확인해서 호출합니다). 기술의 히트스톱을 겁니다. */
-        void registerMeleeContact( bool bBlocked );
+        void onMeleeContact( bool bBlocked );
         /**
          * @brief 한 프레임 진행합니다.
          * @param map 투사체가 이 지형의 벽 칸에 닿으면 없앤다
          */
         void advanceFrame( const PlatformTileMap& map, const float2& playerPosition );
-        /** @brief @p team 편의 투사체 중 @p center 를 중심으로 반경 @p radius 안에 있는 것을 꺼내고(맞은 것), 꺼낸 수를 반환합니다. */
+        /** @brief 하던 동작(기술 · 콤보 · 공격 기억 · 방어 · 히트스톱)을 끊습니다. 쓰러진 몸이 다시 설 때 옛 휘두름이 이어지지 않게 게임이 부릅니다. 탄 · 총 · 전환 쿨다운은 그대로입니다. */
+        void cancelActions();
+        /** @brief @p team 편의 투사체 중 이번 프레임에 지난 길이 @p center 를 중심으로 반경 @p radius 안에 든 것을 꺼내고(맞은 것), 꺼낸 수를 반환합니다. */
         int32 takeProjectileHits( int32 team, const float2& center, float32 radius, vector<ProjectileState>& outListHit );
         void  pollEvents( vector<ActionPlatformerCombatEvent>& outListEvent );
 
@@ -137,9 +131,8 @@ namespace sw
     private:
         [[nodiscard]] bool startMove( int32 comboIndex );
         /** @brief 기술을 내고 콤보 차례를 @p comboIndex 로 적습니다(전환 진입 공격은 −1). */
-        [[nodiscard]] bool    playMove( const hashed_string& moveID, int32 comboIndex );
-        const ActionComboDef* findPlayableCombo( const hashed_string& comboID ) const;
-        void                  startHitstop( int32 frames );
+        [[nodiscard]] bool playMove( const hashed_string& moveID, int32 comboIndex );
+        void               startHitstop( int32 frames );
         /** @brief 시간을 60Hz 프레임 수로 반올림합니다(창 · 히트스톱은 데이터에 초로 적는다). */
         static int32 toFrames( Duration duration );
         void         pushEvent( ActionPlatformerCombatEventKind type, const hashed_string& id, int32 value );
@@ -147,13 +140,15 @@ namespace sw
     private:
         const ActionPlatformerCatalog* _pCatalog;
         const MoveCatalog*             _pMoves;
-        const ActionComboDef*          _pCombo;
+        const MoveComboDef*            _pCombo;
         PROPERTY( CustomState )
         MoveTimeline _timeline; ///< 손 본문이 싣는다 — 기술을 `initialize` 의 기술 표에서 id 로 다시 찾는다
         PROPERTY( RuntimeState )
         ProjectileSimulation _projectiles{}; ///< 값 코덱(탄 수치 · id 검사)이 싣고, 편 · 화면 평면은 손 본문이 읽은 뒤 본다
         PROPERTY( RuntimeState )
         WeaponState _gun{}; ///< `equipGun` 이 세운 무기 정의와 id 를 견주는 검사는 WeaponState 의 읽기 검사가 한다(읽기 전에 장비한다)
+        PROPERTY( Transient )
+        vector<ProjectileState> _listEndedShot; ///< 이번 프레임에 벽 · 사거리에서 끝난 탄. 끝나기 전에 지난 몸을 `takeProjectileHits` 가 마저 본다
         PROPERTY( Transient )
         NotificationBuffer<ActionPlatformerCombatEvent> _eventBuffer;
         PROPERTY( RuntimeState, Min = -1 )

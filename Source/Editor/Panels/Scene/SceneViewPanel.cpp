@@ -9,7 +9,7 @@
 
 #include "Editor/Common/Config/EditorIconGlyphTable.h"
 #include "Editor/Common/GUI/EditorChrome.h"
-#include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"
+#include "Editor/Common/GUI/Panel/EditorPanelCollectionSubsystem.h"
 #include "Editor/Common/GUI/Panel/EditorViewSurface.h"
 #include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
 #include "Editor/Common/Input/EditorAutomationInput.h"
@@ -53,7 +53,7 @@ namespace sw::editor
                 case SceneViewRequestKind::CameraFocus:
                 {
                     const float32* pFocus = request._arrPose;
-                    _viewportClient.focusOnPoint( float3{ pFocus[0], pFocus[1], pFocus[2] }, pFocus[3] );
+                    _viewportClient.framePoint( float3{ pFocus[0], pFocus[1], pFocus[2] }, pFocus[3] );
                     break;
                 }
             }
@@ -72,15 +72,15 @@ namespace sw::editor
         if ( bFocused )
             EditorViewSurface::recordFocusedView( EditorViewKind::Scene );
 
-        if ( const EditorChromeScope toolbar = EditorChrome::beginToolbar() )
+        if ( const ScopedEditorChrome toolbar = EditorChrome::beginToolbar() )
         {
-            if ( EditorWidgets::drawButton( { EditorButtonShape::Text, EditorThemeUtil::makeIconLabel( SW_EDITOR_ICON( "Camera" ), "##SceneViewScreenshot" ) } ) )
+            if ( EditorWidgets::drawButton( { EditorButtonKind::Text, EditorThemeUtil::makeIconLabel( SW_EDITOR_ICON( "Camera" ), "##SceneViewScreenshot" ) } ) )
                 EditorViewSurface::captureScreenshot( EditorViewKind::Scene );
-            EditorAutomationMarks::record( "sceneView.screenshot" );
+            EditorAutomationTags::record( "sceneView.screenshot" );
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorScene", "SceneViewScreenshot" ) );
             EditorWidgets::drawToolbarSeparator();
 
-            if ( EditorWidgets::drawButton( { EditorButtonShape::Text, EditorThemeUtil::makeIconLabel( SW_EDITOR_ICON( "Bug" ), SW_LOCKEY( "EdButton", "DebugDraw" ), "Debug Draw" ) } ) ) // 예전 "Dbg Cat" — 줄임말이 무엇을 거르는지 말하지 않았다
+            if ( EditorWidgets::drawButton( { EditorButtonKind::Text, EditorThemeUtil::makeIconLabel( SW_EDITOR_ICON( "Bug" ), SW_LOCKEY( "EdButton", "DebugDraw" ), "Debug Draw" ) } ) ) // 예전 "Dbg Cat" — 줄임말이 무엇을 거르는지 말하지 않았다
                 EditorInputGUI::openPopup( "##DebugDrawCategories" );
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorScene", "DebugDrawCategories" ) );
             drawDebugCategoryPopup();
@@ -105,7 +105,7 @@ namespace sw::editor
 
     void SceneViewPanel::drawDebugCategoryPopup()
     {
-        const EditorPopupScope popupScope = EditorInputGUI::beginPopup( "##DebugDrawCategories" );
+        const ScopedEditorPopup popupScope = EditorInputGUI::beginPopup( "##DebugDrawCategories" );
         if ( popupScope.isOpen() == false )
             return;
         SceneViewModel::gatherDebugCategories( _listDebugCategory );
@@ -114,7 +114,7 @@ namespace sw::editor
         for ( const SceneViewDebugCategoryRow& row : _listDebugCategory )
         {
             bool bEnabled = row._bEnabled;
-            if ( EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, row._name.c_str(), &bEnabled } ) )
+            if ( EditorWidgets::drawToggle( { EditorToggleKind::Checkbox, row._name.c_str(), &bEnabled } ) )
                 SceneViewModel::setDebugCategoryEnabled( row._name, bEnabled );
         }
     }

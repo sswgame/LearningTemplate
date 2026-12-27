@@ -7,7 +7,7 @@
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
 
-#include "vfx/vfx_module_math.hlsli"
+#include "shared/effects/vfx_module_math.hlsli"
 
 namespace sw
 {
@@ -33,10 +33,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     VFXCPUSimulation::VFXCPUSimulation( shared_ptr<const VFXEmitterDef> pDef, uint64 seed, float32 spawnScale )
         : _clock{ std::move( pDef ), spawnScale }
         , _seed{ seed }
@@ -80,6 +77,20 @@ namespace sw
         for ( uint32 stepIndex = 0; stepIndex < stepCount; ++stepIndex )
         {
             step( constant::time::kDefaultFixedStepSeconds, pCollision );
+        }
+    }
+
+    void VFXCPUSimulation::rewind( Duration rewound, const IVFXCollisionScene* pCollision )
+    {
+        const optional<uint64> target = _clock.rewind( rewound );
+        if ( target.has_value() == false )
+            return;
+        _listParticle.clear();
+        resetFreeSlots();
+        const float32 stepSeconds = constant::time::kDefaultFixedStepSeconds;
+        for ( uint64 done = _clock.skipExpiredSteps( 0u, *target, stepSeconds ); done < *target; ++done )
+        {
+            step( stepSeconds, pCollision );
         }
     }
 
@@ -129,7 +140,7 @@ namespace sw
             VFXCollisionHit roof{};
             const bool      bLooksUp = def._collision._openSkyDistance > 0.0f && pCollision != nullptr;
             const float3    sky      = particle._position + float3{ 0.0f, def._collision._openSkyDistance, 0.0f };
-            if ( bLooksUp && pCollision->castSegment( particle._position, sky, def._collision._layerMask, roof ) )
+            if ( bLooksUp && pCollision->raycastSegment( particle._position, sky, def._collision._layerMask, roof ) )
                 continue;
             (void)_freeSlot.tryPop( particle._instanceSlot ); // spawnCount 가 빈 칸 수 이하라 늘 있다
             _listParticle.push_back( particle );
@@ -168,17 +179,18 @@ namespace sw
 
     void VFXCPUSimulation::applyForceEnvironment( Particle& particle, float32 stepSeconds ) const
     {
-        const VFXForceDef& force = getDef()._force;
+        const VFXForceDef& force      = getDef()._force;
+        const uint32       fieldCount = force.computeFieldCount( static_cast<uint32>( _environment._listField.size() ) );
         // GPU 와 같이, 받을 것이 없으면 행렬 왕복도 하지 않는다.
-        if ( force._windResponse <= 0.0f && _environment._listField.empty() )
+        if ( force._windResponse <= 0.0f && fieldCount == 0u )
             return;
         const float3 position = float3::transform( particle._position, _simulationToWorld );
         const float3 gravity  = float3::transformVector( getDef()._gravity, _simulationToWorld );
         float3       velocity = float3::transformVector( particle._velocity, _simulationToWorld );
         velocity              = shadermath::VFXModuleMath::applyWind( velocity, _environment._windVelocity, force._windResponse, stepSeconds );
-        for ( const shadermath::VFXForceField& field : _environment._listField )
+        for ( uint32 fieldIndex = 0; fieldIndex < fieldCount; ++fieldIndex )
         {
-            velocity = shadermath::VFXModuleMath::applyField( field, position, velocity, gravity, force._fieldScale, stepSeconds );
+            velocity = shadermath::VFXModuleMath::applyField( _environment._listField[fieldIndex], position, velocity, gravity, force._fieldScale, stepSeconds );
         }
         particle._velocity = float3::transformVector( velocity, _worldToSimulation );
     }
@@ -187,7 +199,7 @@ namespace sw
     {
         const VFXEmitterDef& def = getDef();
         VFXCollisionHit      hit{};
-        if ( collision.castSegment( from, particle._position, def._collision._layerMask, hit ) == false )
+        if ( collision.raycastSegment( from, particle._position, def._collision._layerMask, hit ) == false )
             return true;
         if ( def._collision._mode == VFXCollisionMode::Kill )
             return false;

@@ -31,7 +31,7 @@
 namespace sw
 {
     // OpenWorldWestern 키트의 글(엔진 현지화 폴더의 `kits/open_world_western/`) — 이 모듈이 올라온 동안 조회 사슬에 든다(언리얼 플러그인 현지화 타깃)
-    SW_LOCALIZATION_PROJECT( OpenWorldWesternKit, "engine/localization/kits/open_world_western/open_world_western.locproject.xml" );
+    SW_LOCALIZATION_PROJECT( OpenWorldWesternKit, "common/localization/kits/open_world_western/open_world_western.locproject.xml" );
 
     /**
      * @class WesternRiderViewComponent
@@ -151,8 +151,12 @@ namespace sw
         const SceneComponent* const    pPlayerRoot = playerPawn.findOwnerScene();
         if ( pRig == nullptr || pPlayerRoot == nullptr )
             return;
-        const float3 position = pPlayerRoot->getWorldPosition();
-        pRig->setFocusPoint( float3{ position._x, 0.0f, position._z } );
+        // 높이는 걸으면 기수 발, 탔으면 말 발이다 - 0 으로 두면 언덕에서 카메라가 기수를 놓친다.
+        const VehicleSeatComponent* const pSeat       = VehicleSeatComponent::findSeatOf( playerPawn );
+        const SceneComponent* const       pMountRoot  = pSeat != nullptr ? pSeat->findOwnerScene() : nullptr;
+        const SceneComponent&             groundScene = pMountRoot != nullptr ? *pMountRoot : *pPlayerRoot;
+        const float3                      position    = pPlayerRoot->getWorldPosition();
+        pRig->setFocusPoint( float3{ position._x, groundScene.getWorldPosition()._y, position._z } );
     }
 
     optional<string> WesternRiderViewComponent::findOutlawStatus() const

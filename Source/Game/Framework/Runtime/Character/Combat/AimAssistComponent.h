@@ -9,6 +9,7 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
 #include "Core/Math/Math.h"
+#include "Core/Math/Radians.h"
 
 #include "Engine/World/Object/Component/Component.h"
 
@@ -29,10 +30,7 @@ namespace sw
         bool    _bAim{ false };
         bool    _bGamepad{ false }; ///< 마지막으로 쓴 장치가 패드다
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class AimAssistComponent
      * @brief 조준하는 폰에 붙습니다. `update` 는 조종 회전에 더할 만큼만 돌려주고 맞음 판정은 바꾸지 않습니다(온라인은 서버가 그 조준으로 판정한다).
@@ -58,8 +56,8 @@ namespace sw
         bool hasTarget() const { return _selector.hasTarget(); }
         FUNCTION( Watch = "AimAssist.AimError", Tooltip = "Radians between the view and the held target (-1 without a target)" )
         float32 getAimError() const { return _aimError; }
-        /** @brief 겨눌 높이(대상 키의 비율)입니다. 후보의 자리를 낼 때 게임이 씁니다. */
-        float32 getTargetHeight() const { return _targetHeight; }
+        /** @brief 쥔 대상까지의 거리(m)입니다. 대상이 있을 때만(`hasTarget`) 뜻이 있습니다 — 매크로의 거리 조건에 씁니다. */
+        float32 getTargetDistance() const { return _targetDistance; }
         /** @brief 록온한 대상 위에 띄울 표시입니다(잡거나 넘긴 순간 한 번). 그리기는 게임이 합니다. */
         const float4& getMarkerColor() const { return _markerColor; }
         float32       getMarkerSize() const { return _markerSize; }
@@ -70,15 +68,13 @@ namespace sw
         PROPERTY( Category = "Aim Assist", DisplayName = "Max Distance", Tooltip = "Targets farther than this are ignored", Min = 1.0, Units = m )
         float32 _maxDistance{ 40.0f };
         PROPERTY( Category = "Aim Assist", DisplayName = "Acquire Angle", Tooltip = "Degrees from the screen center a new target may be", Min = 1.0, Max = 90.0 )
-        float32 _acquireAngle{ 20.0f };
+        Radians _acquireAngle{ Radians::fromDegrees( 20.0f ) };
         PROPERTY( Category = "Aim Assist", DisplayName = "Release Angle", Tooltip = "Degrees of turning away that drop the held target", Min = 1.0, Max = 180.0 )
-        float32 _releaseAngle{ 35.0f };
+        Radians _releaseAngle{ Radians::fromDegrees( 35.0f ) };
         PROPERTY( Category = "Aim Assist", DisplayName = "Center Weight", Tooltip = "How much the screen center counts against distance when picking", Min = 0.0 )
         float32 _centerWeight{ 3.0f };
         PROPERTY( Category = "Aim Assist", DisplayName = "Pull Rate", Tooltip = "Radians per second the view is pulled toward the target (0: selection only)", Min = 0.0 )
         float32 _pullRate{ 1.2f };
-        PROPERTY( Category = "Aim Assist", DisplayName = "Target Height", Tooltip = "Aim point as a fraction of the target's height", Min = 0.0, Max = 1.0 )
-        float32 _targetHeight{ 0.6f };
         PROPERTY( Category = "Aim Assist", DisplayName = "Gamepad Pull Only", Tooltip = "Pull the view only when the last used device is a gamepad" )
         uint8                  _bGamepadPullOnly : 1;
         [[maybe_unused]] uint8 _reserved         : 7;
@@ -95,5 +91,7 @@ namespace sw
         LockOnSelector _selector{};
         PROPERTY( Transient )
         float32 _aimError{ -1.0f };
+        PROPERTY( Transient )
+        float32 _targetDistance{ 0.0f };
     };
 } // namespace sw

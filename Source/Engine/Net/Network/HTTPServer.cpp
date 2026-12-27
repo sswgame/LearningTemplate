@@ -2,12 +2,10 @@
 
 #include "Engine/Net/Network/HTTPServer.h"
 
-#include "Core/Time/IClock.h"
-
 namespace sw
 {
-    HTTPServer::HTTPServer( const IClock& clock )
-        : _pClock{ &clock }
+    HTTPServer::HTTPServer( ClockReference clock )
+        : _clock{ clock }
         , _mutex{}
         , _mapPeer{}
         , _listReady{}
@@ -80,11 +78,11 @@ namespace sw
         }
         for ( ReadyRequest& ready : listReady )
         {
-            answer( ready );
+            respond( ready );
         }
     }
 
-    void HTTPServer::answer( ReadyRequest& ready )
+    void HTTPServer::respond( ReadyRequest& ready )
     {
         HTTPServerResponse response;
         if ( ready._failureStatus != 0 )
@@ -100,16 +98,16 @@ namespace sw
             (void)HTTPServerResponse::write( failure, bytes ); // 사용자 머리가 없어 늘 쓴다
         }
         ScopedLock<mutex> lock{ _mutex };
-        const auto        peerIt = _mapPeer.find( ready._handle.packed() );
+        const auto        peerIt = _mapPeer.find( ready._handle.getPacked() );
         if ( peerIt == _mapPeer.end() )
             return; // 그새 끊겼다
-        const bool bWritten = peerIt->second->_link->writePlain( *_transport.get(), bytes.data(), bytes.size() );
+        const bool bWritten = isQueued( peerIt->second->_link->writePlain( *_transport.get(), bytes.data(), bytes.size() ) );
         _transport->close( ready._handle, bWritten ? StreamCloseMode::Graceful : StreamCloseMode::Abort );
     }
 
     void HTTPServer::collectExpiredLocked( vector<ReadyRequest>& outListExpired )
     {
-        const MonotonicNanoseconds now = _pClock->now();
+        const MonotonicNanoseconds now = _clock.now();
         for ( auto& entry : _mapPeer )
         {
             Peer& peer = *entry.second;
@@ -141,8 +139,8 @@ namespace sw
             return;
         }
         peer->_parser.reset( HTTPMessageKind::Request, _settings->_maxRequestBodyBytes, _settings->_maxRequestHeadBytes );
-        peer->_deadline           = _pClock->now() + _settings->_requestTimeout;
-        _mapPeer[handle.packed()] = std::move( peer );
+        peer->_deadline              = _clock.now() + _settings->_requestTimeout;
+        _mapPeer[handle.getPacked()] = std::move( peer );
     }
 
     void HTTPServer::onStreamReceived( StreamConnectionHandle handle, const uint8* pData, int32 size )
@@ -150,12 +148,12 @@ namespace sw
         ReadyRequest ready;
         {
             ScopedLock<mutex> lock{ _mutex };
-            const auto        peerIt = _mapPeer.find( handle.packed() );
+            const auto        peerIt = _mapPeer.find( handle.getPacked() );
             if ( peerIt == _mapPeer.end() || peerIt->second->_bComplete == SW_TRUE )
                 return;
             Peer& peer = *peerIt->second;
             // 조금씩 흘리는 연결은 바이트가 올 때마다 idle 시한을 되살리므로 받을 때도 마감을 본다(조용한 연결은 `update` 가 본다)
-            const bool        bExpired = _pClock->now() >= peer._deadline;
+            const bool        bExpired = _clock.now() >= peer._deadline;
             StreamParseResult state    = StreamParseResult::Failed;
             if ( bExpired == false )
             {
@@ -184,12 +182,12 @@ namespace sw
                 return;
             }
         }
-        answer( ready );
+        respond( ready );
     }
 
     void HTTPServer::onStreamClosed( StreamConnectionHandle handle, StreamCloseReason /*reason*/ )
     {
         ScopedLock<mutex> lock{ _mutex };
-        _mapPeer.erase( handle.packed() );
+        _mapPeer.erase( handle.getPacked() );
     }
 } // namespace sw

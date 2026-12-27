@@ -10,6 +10,7 @@ namespace sw
         (void)SW_SET_VIEW_MODEL_SHOWN( _exploreVisibility, bOngoing && phase == JRPGGamePhase::Explore );
         (void)SW_SET_VIEW_MODEL_SHOWN( _battleVisibility, bOngoing && phase == JRPGGamePhase::Battle );
         (void)SW_SET_VIEW_MODEL_SHOWN( _timingVisibility, bOngoing && phase == JRPGGamePhase::Timing );
+        (void)SW_SET_VIEW_MODEL_SHOWN( _worldMapVisibility, bOngoing && phase == JRPGGamePhase::WorldMap );
         (void)SW_SET_VIEW_MODEL_SHOWN( _victoryVisibility, result == MatchResult::Win );
         (void)SW_SET_VIEW_MODEL_SHOWN( _defeatVisibility, result == MatchResult::Lose );
     }
@@ -48,5 +49,17 @@ namespace sw
     void JRPGBattleHUDViewModel::setRestShown( bool bShown )
     {
         (void)SW_SET_VIEW_MODEL_SHOWN( _restVisibility, bShown );
+    }
+
+    void JRPGBattleHUDViewModel::setMessage( string_view message )
+    {
+        (void)SW_SET_VIEW_MODEL_FIELD( _message, message );
+    }
+
+    void JRPGBattleHUDViewModel::setPlace( string_view placeName, string_view destinationName, bool bGateShown )
+    {
+        (void)SW_SET_VIEW_MODEL_FIELD( _placeName, placeName );
+        (void)SW_SET_VIEW_MODEL_FIELD( _destinationName, destinationName );
+        (void)SW_SET_VIEW_MODEL_SHOWN( _gateVisibility, bGateShown );
     }
 } // namespace sw

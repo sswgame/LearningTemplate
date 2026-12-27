@@ -23,10 +23,7 @@ namespace sw
         static constexpr uint16 kNoGroup          = 0xFFFF; ///< 정점 그룹이나 몸 영역이 없음을 나타낸다.
         static constexpr uint16 kNoPart           = 0xFFFF; ///< 삼각형의 부품 번호가 없음을 나타낸다.
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 정점 하나의 스킨 가중치입니다. 가중치 합은 1 이고, 쓰지 않는 슬롯은 가중치가 0 입니다. */
     struct SW_API SkinInfluence
     {
@@ -36,10 +33,7 @@ namespace sw
         /** @brief 가중치가 가장 큰 본입니다. 가중치가 모두 0 이면 비어 있습니다. */
         optional<uint32> findDominantJoint() const;
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 모프 대상 하나입니다. 이름과 정점마다의 위치와 법선 델타를 담습니다(형상의 정점 수와 같은 길이입니다). */
     struct GeometryMorphTarget
     {
@@ -47,10 +41,7 @@ namespace sw
         vector<float3> _listPositionDelta{};
         vector<float3> _listNormalDelta{};
     };
-} // namespace sw
 
-namespace sw
-{
     struct BodyMorphWeight;
     struct CharacterBoneArray;
 
@@ -124,10 +115,7 @@ namespace sw
         /** @brief 같은 위치의 정점을 하나로 보고(용접), 모든 모서리를 정확히 두 삼각형이 나누면 true 를 반환합니다(닫힌 형상). */
         static bool isClosed( const AppearanceGeometry& geometry );
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 본 배열입니다. 이름, 부모, 로컬 변환, 모델(유닛 루트 기준) 변환을 담습니다. 부모는 항상 자기보다 앞에 옵니다.
      * @details 행 벡터 규칙이라 모델 = 로컬 × 부모 모델이다. 2D 본은 Z 축 회전과 Z = 0 인 같은 배열을 쓴다.
@@ -150,10 +138,7 @@ namespace sw
         /** @brief 로컬 변환에서 모델 변환을 다시 계산합니다. */
         void computeModelTransforms();
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 광선이 삼각형에 맞은 지점입니다. */
     struct GeometryRayHit
     {
@@ -165,10 +150,7 @@ namespace sw
         uint16  _part{ 0 };              ///< 삼각형이 속한 표면(부품) 번호다. `SurfaceBVH::addSurface` 에 준 값이다.
         uint8   _bFrontFace{ SW_FALSE }; ///< 광선이 면의 앞(법선 쪽)에서 들어왔는지 나타낸다.
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 표면 위에서 한 점에 가장 가까운 지점입니다. */
     struct GeometryClosestPoint
     {
@@ -180,10 +162,7 @@ namespace sw
         float32 _baryV{ 0.0f };    ///< 무게중심 좌표다(세 번째 정점 가중치).
         uint16  _part{ 0 };        ///< 삼각형이 속한 표면(부품) 번호다.
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 형상 계산의 작은 수학 도우미입니다(전부 static). */
     struct SW_API CharacterGeometryUtil
     {

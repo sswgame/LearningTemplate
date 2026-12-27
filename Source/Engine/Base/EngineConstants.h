@@ -8,10 +8,9 @@
 #pragma once
 #include "Core/Base/Constants.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Math/MathUtil.h"
 
 #include "Foundation/Reflection/ReflectionEnumMacros.h"
-
-#include <cmath>
 
 namespace sw
 {
@@ -54,12 +53,7 @@ namespace sw
         inline constexpr const utf8* kGamePack = "game";
         /** @brief 에디터 전용 에셋 팩입니다. */
         inline constexpr const utf8* kEditorPack = "editor";
-        /** @brief 개발 전용 팩입니다(뿌리 `Content_Dev/`, 자동화를 담는 쿠킹만 굽는다). 이름은 `ContentFolders.json` 의 `_roots` 와 같아야 한다(`AssetPaths.cpp` 의 `static_assert`). */
-        inline constexpr const utf8* kDevelopmentPack = "dev";
-        /**
-         * @brief 게임 팩(`game`) 앞에 오는 공용 팩입니다(낮은 우선순위가 앞). 쿠커 · 셰이더 include 루트 · 개발 명령이 이 목록 하나를 쓴다.
-         * @details 개발 정책의 도메인 목록(`AssetReferenceFields` 의 `_listDomain`)에 모두 있어야 한다(`AssetReferenceFields::load` 가 본다). 배포 쿠커는 개발 정책 파일을 읽지 않아 컴파일 상수로 둔다.
-         */
+        /** @brief 게임 팩(`game`) 앞에 오는 공용 팩입니다. 쿠커 · 셰이더 include 루트 · 개발 명령이 이 목록 하나를 쓴다. */
         inline constexpr const utf8* kArrSharedPack[] = { kEnginePack, kCommonPack };
 
         /** @brief 셰이더 폴더 이름입니다. */
@@ -67,14 +61,14 @@ namespace sw
         /** @brief 씬(맵) 폴더 이름입니다. */
         inline constexpr const utf8* kMapsFolder = "maps";
         /** @brief 데이터 테이블 폴더 이름입니다. */
-        inline constexpr const utf8* kDataFolder = "data";
+        inline constexpr const utf8* kDefinitionsFolder = "definitions";
         /** @brief 현지화 폴더 이름입니다. */
         inline constexpr const utf8* kLocalizationFolder = "localization";
         /** @brief 프리셋 폴더 이름입니다. */
         inline constexpr const utf8* kPresetsFolder = "presets";
 
         /** @brief 엔진 셸 기동 XML 입니다(Content 기준 상대 경로). */
-        inline constexpr const utf8* kEngineDefaultAssets = "engine/data/engine.defaultassets.xml";
+        inline constexpr const utf8* kEngineDefaultAssets = "engine/definitions/catalogs/engine.defaultassets.xml";
         /** @brief 팩 매니페스트(`ContentPackManifest`)가 게임 설정 파일을 적는 종류 이름입니다. 런타임은 이 줄로 설정 파일을 찾는다. */
         inline constexpr const utf8* kGameSettingsKind = "gamesettings";
     } // namespace constant::path
@@ -151,7 +145,7 @@ namespace sw
     enum class TextDirection : uint8
     {
         LeftToRight,
-        RightToLeft
+        RightToLeft,
     };
 
     // ------------------------------------------------------------------------------
@@ -177,7 +171,7 @@ namespace sw
     /**
      * @brief 두 값의 비교입니다. 리플렉션 열거(애니메이션 그래프 XML "op" · 머티리얼 · 파이프라인 XML 의 깊이 · 스텐실 비교가 이름으로 적는다)입니다.
      * @details 조건식 · 애니메이션 전이 · 행동 트리 블랙보드 조건과 GPU 깊이 · 스텐실 비교가 같은 열거를 쓴다. 유니티 `UnityEngine.Rendering.CompareFunction` 이 깊이 · 스텐실 ·
-     *          셰이더 속성에 한 열거인 자리다. 열거자 순서는 Vulkan `VkCompareOp` · D3D `D3D12_COMPARISON_FUNC`(1 부터) 순서다. 백엔드 표는 `makeKeyedEnumTable` 이라
+     *          셰이더 속성에 한 열거인 자리다. 열거자 순서는 Vulkan `VkCompareOp` · D3D `D3D12_COMPARISON_FUNC`(1 부터) 순서다. 백엔드 표는 `EnumArray::makeKeyed` 라
      *          순서가 틀려도 컴파일이 잡는다.
      */
     ENUM()
@@ -206,7 +200,7 @@ namespace sw
         {
             if ( op == CompareOp::Always )
                 return true;
-            if ( std::isnan( lhs ) || std::isnan( rhs ) )
+            if ( MathUtil::isNan( lhs ) || MathUtil::isNan( rhs ) )
                 return false;
             const float64 distance = lhs > rhs ? lhs - rhs : rhs - lhs;
             const bool    bEqual   = lhs == rhs || distance < equalTolerance;

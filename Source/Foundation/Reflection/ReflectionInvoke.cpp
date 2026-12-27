@@ -15,11 +15,11 @@ namespace sw
     {
         struct ReflectionInvokeInternal
         {
-            /** @brief 숫자 · bool 로 서로 바꿀 수 있는 내장 타입인지 봅니다. 갈래는 내장 표(`ReflectBuiltinClass`)가 정하고, atomic 은 표에서 Other 라 따로 받는다. */
+            /** @brief 숫자 · bool 로 서로 바꿀 수 있는 내장 타입인지 봅니다. 갈래는 내장 표(`ReflectBuiltinKind`)가 정하고, atomic 은 표에서 Other 라 따로 받는다. */
             static bool isNumericBuiltin( const ReflectBuiltinIndex builtinIndex ) noexcept
             {
-                const ReflectBuiltinClass builtinClass = ReflectBuiltinInfo::getBuiltinClass( builtinIndex );
-                return builtinClass == ReflectBuiltinClass::Number || builtinClass == ReflectBuiltinClass::Bool || builtinIndex == ReflectBuiltinIndex::katomic_bool;
+                const ReflectBuiltinKind builtinClass = ReflectBuiltinInfo::getBuiltinKind( builtinIndex );
+                return builtinClass == ReflectBuiltinKind::Number || builtinClass == ReflectBuiltinKind::Bool || builtinIndex == ReflectBuiltinIndex::katomic_bool;
             }
 
             /** @brief 인자 하나를 넘길 수 있는지 — 이름이 같거나, 둘 다 숫자 · bool 이거나, 받는 쪽이 글입니다. */
@@ -48,10 +48,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     ReflectCallResult ReflectionInvoke::makeArguments( const FunctionInfo& function, const vector<ReflectedValue>& listArgument, TaskArgs& outArgs )
     {
         const vector<FunctionParameterInfo>& listParameter = function._listParameter;
@@ -102,8 +99,11 @@ namespace sw
 
     ReflectCallResult ReflectionInvoke::callWithText( const FunctionInfo& function, void* pInstance, const vector<string>& listArgumentText, ReflectedValue* pOutResult, size_t firstArgument )
     {
+        // 건너뛸 수가 글 수보다 크면 넘길 인자가 없다. 그대로 빼면 감겨서 `reserve` 가 터무니없는 크기를 잡는다.
+        SW_ASSERT( firstArgument <= listArgumentText.size() && "callWithText: 건너뛸 수가 받은 글 수보다 크다" );
+        const size_t           argumentCount = firstArgument < listArgumentText.size() ? listArgumentText.size() - firstArgument : 0;
         vector<ReflectedValue> listArgument;
-        listArgument.reserve( listArgumentText.size() - firstArgument );
+        listArgument.reserve( argumentCount );
         for ( size_t index = firstArgument; index < listArgumentText.size(); ++index )
         {
             listArgument.push_back( ReflectedValue::makeText( listArgumentText[index] ) );

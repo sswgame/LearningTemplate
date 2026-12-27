@@ -5,10 +5,6 @@
 
 include("${CMAKE_CURRENT_LIST_DIR}/../../Modules/Config/Log.cmake")
 
-if(NOT CMAKE_CXX_COMPILER_ID STREQUAL "Clang")
-	return()
-endif()
-
 add_library(sw_compiler_clang INTERFACE)
 
 # ------------------------------------------------------------------------------
@@ -22,6 +18,20 @@ else()
 	set(CMAKE_INCLUDE_SYSTEM_FLAG_C "-isystem ")
 	set(CMAKE_INCLUDE_SYSTEM_FLAG_CXX "-isystem ")
 endif()
+
+# ------------------------------------------------------------------------------
+# 소스 경로 — `__FILE__` · `__builtin_FILE`(source_location) · 함수 이름 속 람다 위치를 저장소 루트 기준 상대 경로(`Source/…` · `Test/…`)로 적는다.
+# 없으면 배포 바이너리에 빌드 기계의 절대 경로가 남는다(shipping-check 가 본다). -ffile-prefix-map 은 쓰지 않는다 — 디버그 정보(PDB · DWARF)까지 바뀌어
+# 디버거가 소스를 못 찾는다. 디버그 정보는 배포물 밖이다(PDB 는 /PDBALTPATH, ELF 는 sw_split_shipping_debug_info).
+# Windows 대상의 `__FILE__` 구분자는 `\` 다(이 플래그가 -ffile-reproducible 을 함께 켠다).
+# 인터페이스 타깃이 아니라 add_compile_options — 서드파티 · 생성 소스까지 이 빌드의 모든 C · C++ TU 가 받는다(RC 는 뺀다).
+# https://releases.llvm.org/20.1.0/tools/clang/docs/ClangCommandLineReference.html (-fmacro-prefix-map)
+# ------------------------------------------------------------------------------
+set(source_prefix_map "-fmacro-prefix-map=${CMAKE_SOURCE_DIR}/=")
+if(MSVC)
+	set(source_prefix_map "-clang:${source_prefix_map}")
+endif()
+add_compile_options("$<$<COMPILE_LANGUAGE:C,CXX>:${source_prefix_map}>")
 
 # ------------------------------------------------------------------------------
 # 컴파일 — 드라이버 공통 → clang-cl(MSVC 드라이버) → GNU 드라이버
@@ -83,7 +93,7 @@ target_compile_options(sw_compiler_clang INTERFACE
 	-fno-pch-timestamp
 )
 
-# 부동소수점 축약(a * b + c 를 FMA 한 번으로 합치기)은 모든 TU 에서 끈다. Release 의 Haswell 수준(X64.cmake) · arm64 는 합치고 Debug 는 합치지 않아,
+# 부동소수점 축약(a * b + c 를 FMA 한 번으로 합치기)은 모든 TU 에서 끈다. Release 의 Haswell 수준(Architecture.cmake) · arm64 는 합치고 Debug 는 합치지 않아,
 # 입력만 주고받는 롤백 · 파괴 · 락스텝의 비트가 구성 · 플랫폼마다 갈린다. 파일 표로 고르면 새 시뮬레이션 파일 · 헤더 인라인이 조용히 빠진다(유니티 Burst 도 결정성 모드를 모듈 통째로 건다).
 if(MSVC)
 	# clang-cl — MSVC 호환 드라이버
@@ -168,7 +178,7 @@ if(MSVC)
 		$<$<CONFIG:Release>:/OPT:REF> # 미참조 함수 및 데이터 제거
 	)
 	# 배포만 같은 기계어 함수를 합친다(/OPT:ICF — 링크가 모든 함수 내용을 견주어 느리다). 개발 Release 는 증분 되풀이가 일이라 ICF 를 빼고
-	# 형식 레코드를 해시로 합친다(/DEBUG:GHASH — Debug 와 같다). 언리얼도 Shipping 이 아니면 ICF 를 끈다. LTO 를 배포에만 둔 것과 같은 결정(OutputLayout.cmake).
+	# 형식 레코드를 해시로 합친다(/DEBUG:GHASH — Debug 와 같다). 언리얼도 Shipping 이 아니면 ICF 를 끈다. LTO 를 배포에만 둔 것과 같은 결정(BuildOptions.cmake 의 SW_SHIPPING_LTO).
 	if(SW_SHIPPING_BUILD)
 		target_link_options(sw_compiler_clang INTERFACE $<$<CONFIG:Release>:/DEBUG:FULL> $<$<CONFIG:Release>:/OPT:ICF>)
 	else()

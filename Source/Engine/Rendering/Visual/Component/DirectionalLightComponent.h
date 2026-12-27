@@ -31,10 +31,7 @@ namespace sw
         float32 _splitDepth{ kUnboundedDepth }; ///< 이 캐스케이드가 맡는 카메라 뷰 깊이(m)의 끝 — 셰이더는 클립 w 로 비교한다
         float32 _texelWorldSize{ 0.0f };        ///< 이 캐스케이드 텍셀 하나의 월드 길이(m)
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 방향광 그림자 투영 하나입니다 — 행렬과, 바이어스를 월드 단위로 환산하는 데 필요한 볼륨 크기, 그리고 캐스케이드들입니다.
      * @details 바이어스를 NDC 상수로 두면 볼륨이 커질수록 월드 길이도 커진다 — 깊이 360 m 볼륨에서 0.02 는 7.2 m 라, 받는 면 위 2.5 m 미만의
@@ -72,10 +69,7 @@ namespace sw
          */
         static float32 computeFadeStartDepth( float32 nearDepth, float32 endDepth, float32 fadeFraction );
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class DirectionalLightComponent
      * @brief 방향광 하나입니다. 빛 방향은 이 컴포넌트의 월드 트랜스폼에서 나옵니다.
@@ -101,7 +95,7 @@ namespace sw
         [[nodiscard]] static DirectionalLightComponent* findActive( const GameObjectManager* pObjectManager );
         /**
          * @brief 그림자 맵을 가져가는 방향광입니다 — 켜져 있고 그림자를 드리우는 방향광 가운데 가장 밝은 것(같으면 컴포넌트 번호가 작은 것). 없으면 nullptr 입니다.
-         * @details 그림자 행렬을 만드는 쪽과 그림자 플래그를 싣는 쪽(`collectSceneLights`)이 둘 다 이것을 부릅니다. 주의: 둘이 따로 고르면 주광이 그림자를 끄고
+         * @details 그림자 행렬을 만드는 쪽과 그림자 플래그를 싣는 쪽(`GPULightBuffer::collectSceneLights`)이 둘 다 이것을 부릅니다. 주의: 둘이 따로 고르면 주광이 그림자를 끄고
          *          다른 빛이 켤 때 행렬은 비고 플래그는 뒤의 빛에 붙어, 그림자를 드리우는 빛에 그림자가 지지 않는다. 방향 · 색 · 앰비언트는 그대로 주광에서 옵니다.
          */
         [[nodiscard]] static DirectionalLightComponent* findShadowCasting( const GameObjectManager* pObjectManager );
@@ -124,7 +118,7 @@ namespace sw
         void setShadowExtent( float32 extent );
 
         /** @brief 그림자 카메라를 원점에서 얼마나 뒤로 뺄지입니다. */
-        float32 getShadowDistance() const { return _shadowDistance; }
+        float32 getShadowCameraOffset() const { return _shadowDistance; }
         /** @brief 그림자 카메라 거리를 설정합니다. */
         void setShadowDistance( float32 distance );
 

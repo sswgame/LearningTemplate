@@ -39,7 +39,7 @@
 #include "Engine/World/Object/Prefab/PrefabCache.h"
 #include "Engine/World/Scene/Scene.h"
 #include "Engine/World/Scene/SceneSubsystem.h"
-#include "Engine/World/TileMap/TileMapXMLData.h"
+#include "Engine/World/TileMap/TileMapData.h"
 #include "Engine/World/TileMap/TileSetAsset.h"
 
 #include "Foundation/Reflection/PropertyEditorMetadata.h"
@@ -60,7 +60,7 @@ namespace sw::editor
         struct ToolDocumentDef
         {
             const utf8* _pLabel;           ///< "animation graph" 처럼 로그와 상태 문구에 들어가는 이름
-            const utf8* _pDefaultFileName; ///< 경로가 비었을 때 여는 기본 파일(`LocalState/Editor` 아래 이름). nullptr 이면 기본 문서가 없다
+            const utf8* _pDefaultFileName; ///< 경로가 비었을 때 여는 기본 파일(`State/Editor` 아래 이름). nullptr 이면 기본 문서가 없다
         };
 
         constexpr ToolDocumentDef kAnimationGraphDocument{ "animation graph", EditorPaths::kAnimationGraphDocumentFileName };
@@ -70,7 +70,7 @@ namespace sw::editor
         constexpr ToolDocumentDef kTileSetDocument{ "tile set", nullptr };
         constexpr ToolDocumentDef kSequenceDocument{ "sequence", nullptr };
 
-        struct EditorToolAssetInternal
+        struct EditorToolAssetCommandsInternal
         {
             static constexpr const utf8* kProbeFileSuffix = ".savecheck"; ///< 저장 전 읽어 보는 사본의 꼬리(종류 표에 없어 핫 리로드가 보지 않는다)
 
@@ -91,7 +91,7 @@ namespace sw::editor
                 if ( path.empty() )
                     return {};
                 if ( AbsolutePath::isStrictAbsolute( path ) )
-                    return FileUtil::toDiskPath( PathText::normalizeSeparators( path ) );
+                    return FileUtil::toDiskPath( PathUtil::normalizeSeparators( path ) );
                 const AssetPaths&        paths    = editor::getSubsystem<AssetPaths>();
                 const optional<DiskPath> diskPath = use == DocumentUse::Read ? paths.findLooseFile( path ) : paths.toDiskPath( path );
                 return diskPath.has_value() ? *diskPath : DiskPath{};
@@ -111,11 +111,11 @@ namespace sw::editor
                 return EditorPaths::resolveEditorStateFile( desc._pDefaultFileName );
             }
 
-            // 도구 문서는 디스크 파일이다(받은 에셋 id 를 낱개 파일로 풀었거나 `LocalState/Editor` 기본 문서) — 디스크 입구로 읽는다. 저장(`writeDocument`)도 디스크다.
+            // 도구 문서는 디스크 파일이다(받은 에셋 id 를 낱개 파일로 풀었거나 `State/Editor` 기본 문서) — 디스크 입구로 읽는다. 저장(`writeDocument`)도 디스크다.
             template <typename TAsset>
             [[nodiscard]] static bool readDocument( TAsset& outData, const DiskPath& resolved )
             {
-                return outData.loadFromDiskFile( resolved );
+                return outData.loadFromFile( resolved );
             }
 
             template <typename TAsset>
@@ -140,7 +140,7 @@ namespace sw::editor
                 return FileUtil::writeFile( resolved, data.saveToString() ).has_value();
             }
 
-            [[nodiscard]] static bool writeDocument( const TileMapXMLData& data, const AbsolutePath& resolved )
+            [[nodiscard]] static bool writeDocument( const TileMapData& data, const AbsolutePath& resolved )
             {
                 return data.save( resolved );
             }
@@ -191,7 +191,7 @@ namespace sw::editor
                 // 다시 읽지 못할 문서가 멀쩡한 파일을 덮지 않게, 옆에 써서 읽어 본 뒤에 덮는다(쓰기는 값을 검사하지 않고 읽기가 검사한다).
                 bool                   bReadsBack = true;
                 const AssetWriteResult saved      = writer.save( resolved, [&data, &bReadsBack]( const AbsolutePath& writable )
-                     {
+                {
                     const AbsolutePath probePath = writable.appendSuffix( kProbeFileSuffix );
                     TAsset             readBack;
                     const bool         bProbeWritten = writeDocument( data, probePath );
@@ -226,16 +226,13 @@ namespace sw::editor
             // 문서 형식마다 종류 기술자 하나. 표에 없는 형식은 공개 템플릿이 컴파일되지 않는다.
             static const ToolDocumentDef& getDocumentDef( const AnimationGraphAsset& /*data*/ ) { return kAnimationGraphDocument; }
             static const ToolDocumentDef& getDocumentDef( const DialogueGraphAsset& /*data*/ ) { return kDialogueGraphDocument; }
-            static const ToolDocumentDef& getDocumentDef( const TileMapXMLData& /*data*/ ) { return kTileMapDocument; }
+            static const ToolDocumentDef& getDocumentDef( const TileMapData& /*data*/ ) { return kTileMapDocument; }
             static const ToolDocumentDef& getDocumentDef( const TileSetContent& /*data*/ ) { return kTileSetDocument; }
             static const ToolDocumentDef& getDocumentDef( const SpriteClipAsset& /*data*/ ) { return kSpriteClipDocument; }
             static const ToolDocumentDef& getDocumentDef( const SequenceAsset& /*data*/ ) { return kSequenceDocument; }
         };
     } // namespace
-} // namespace sw::editor
 
-namespace sw::editor
-{
     template <typename TDocument>
     ToolAssetLoadResult EditorToolAssetCommands::loadToolDocument( TDocument& outData, string_view path, string* pOutStatus )
     {
@@ -243,7 +240,7 @@ namespace sw::editor
         {
             outData.clear();
             // 클립 문서가 아닌 이미지는 문서로 읽지 않는다. 그 이미지를 아틀라스로 삼아 새 클립을 시작한다.
-            if ( EditorToolAssetInternal::isAtlasImagePath( path ) )
+            if ( EditorToolAssetCommandsInternal::isAtlasImagePath( path ) )
             {
                 outData._atlasPath = string{ path };
                 if ( pOutStatus != nullptr )
@@ -251,32 +248,32 @@ namespace sw::editor
                 return ToolAssetLoadResult::Loaded;
             }
         }
-        return EditorToolAssetInternal::loadToolDocument( EditorToolAssetInternal::getDocumentDef( outData ), outData, path, pOutStatus );
+        return EditorToolAssetCommandsInternal::loadToolDocument( EditorToolAssetCommandsInternal::getDocumentDef( outData ), outData, path, pOutStatus );
     }
 
     template <typename TDocument>
     bool EditorToolAssetCommands::saveToolDocument( AssetWriter& writer, const TDocument& data, string_view path )
     {
-        return EditorToolAssetInternal::saveToolDocument( writer, EditorToolAssetInternal::getDocumentDef( data ), data, path );
+        return EditorToolAssetCommandsInternal::saveToolDocument( writer, EditorToolAssetCommandsInternal::getDocumentDef( data ), data, path );
     }
 
     // 헤더에는 선언만 있어 문서 형식 여섯을 여기서 실체화한다(`getDocumentDef` 표와 같은 목록).
     template ToolAssetLoadResult EditorToolAssetCommands::loadToolDocument( AnimationGraphAsset&, string_view, string* );
     template ToolAssetLoadResult EditorToolAssetCommands::loadToolDocument( DialogueGraphAsset&, string_view, string* );
-    template ToolAssetLoadResult EditorToolAssetCommands::loadToolDocument( TileMapXMLData&, string_view, string* );
+    template ToolAssetLoadResult EditorToolAssetCommands::loadToolDocument( TileMapData&, string_view, string* );
     template ToolAssetLoadResult EditorToolAssetCommands::loadToolDocument( TileSetContent&, string_view, string* );
     template ToolAssetLoadResult EditorToolAssetCommands::loadToolDocument( SpriteClipAsset&, string_view, string* );
     template ToolAssetLoadResult EditorToolAssetCommands::loadToolDocument( SequenceAsset&, string_view, string* );
     template bool                EditorToolAssetCommands::saveToolDocument( AssetWriter&, const AnimationGraphAsset&, string_view );
     template bool                EditorToolAssetCommands::saveToolDocument( AssetWriter&, const DialogueGraphAsset&, string_view );
-    template bool                EditorToolAssetCommands::saveToolDocument( AssetWriter&, const TileMapXMLData&, string_view );
+    template bool                EditorToolAssetCommands::saveToolDocument( AssetWriter&, const TileMapData&, string_view );
     template bool                EditorToolAssetCommands::saveToolDocument( AssetWriter&, const TileSetContent&, string_view );
     template bool                EditorToolAssetCommands::saveToolDocument( AssetWriter&, const SpriteClipAsset&, string_view );
     template bool                EditorToolAssetCommands::saveToolDocument( AssetWriter&, const SequenceAsset&, string_view );
 
     bool EditorToolAssetCommands::hasToolDocument( string_view path )
     {
-        const DiskPath resolved = EditorToolAssetInternal::resolveToolDocumentPath( path, EditorToolAssetInternal::DocumentUse::Read );
+        const DiskPath resolved = EditorToolAssetCommandsInternal::resolveToolDocumentPath( path, EditorToolAssetCommandsInternal::DocumentUse::Read );
         return resolved.empty() == false && FileUtil::isRegularFile( resolved );
     }
 
@@ -294,11 +291,11 @@ namespace sw::editor
     }
 
     void EditorToolAssetCommands::collectPrefabOverrides( GameObject* pObject, string_view focusedPrefabPath, string& outPrefabPath,
-                                                          string& outInstanceName, vector<PrefabOverrideItem>& outOverride,
-                                                          vector<string>& outNestedPrefab )
+                                                          string& outInstanceName, vector<PrefabOverrideItem>& outListOverride,
+                                                          vector<string>& outListNestedPrefab )
     {
-        outOverride.clear();
-        outNestedPrefab.clear();
+        outListOverride.clear();
+        outListNestedPrefab.clear();
         const string      instancePath = findInstancePrefabPath( pObject );
         GameObject* const pInstance    = instancePath.empty() ? nullptr : pObject; // 프리팹 인스턴스가 아닌 오브젝트는 비교할 원형이 없다
         outInstanceName                = pInstance != nullptr ? string{ pInstance->getName().c_str() } : string{};
@@ -311,13 +308,13 @@ namespace sw::editor
         if ( pLoaded == nullptr || pLoaded->isValid() == false )
             return;
 
-        pLoaded->collectReferencedPrefabPaths( outNestedPrefab );
+        pLoaded->collectReferencedPrefabPaths( outListNestedPrefab );
 
         if ( pInstance == nullptr )
             return;
 
         // 비교용 원형은 속성 격자의 기본값과 같은 하나다(`EditorDefaultObjectSubsystem` 가 씬 밖에 펼쳐 두고, 프리팹을 다시 읽으면 새로 펼친다).
-        collectComponentOverrides( pInstance, editor::getSubsystem<EditorDefaultObjectSubsystem>().findPrefabDefaultObject( outPrefabPath ), outOverride );
+        collectComponentOverrides( pInstance, editor::getSubsystem<EditorDefaultObjectSubsystem>().findPrefabDefaultObject( outPrefabPath ), outListOverride );
     }
 
     void EditorToolAssetCommands::collectComponentOverrides( GameObject* pInstance, const GameObject* pCdo, vector<PrefabOverrideItem>& outListOverride )
@@ -372,7 +369,7 @@ namespace sw::editor
         Component*       pInstanceComponent   = ComponentStableKey::findComponent( pInstance, item._componentKey );
         const Component* pCdoComp             = ComponentStableKey::findComponent( pCdo, item._componentKey );
         const bool       bNoMatchingComponent = pInstanceComponent == nullptr || pCdoComp == nullptr || pInstanceComponent->getTypeInfo() == nullptr ||
-                                          pInstanceComponent->getTypeInfo() != pCdoComp->getTypeInfo();
+                                                pInstanceComponent->getTypeInfo() != pCdoComp->getTypeInfo();
         if ( bNoMatchingComponent )
         {
             SW_LOG_WARNING_ID( "EditorToolAssetCommands.PrefabOverrideNoMatching", "Prefab override '%#.%#' has no matching component to revert", item._componentKey.c_str(), item._propertyName.c_str() );
@@ -383,11 +380,11 @@ namespace sw::editor
             return false;
 
         // 값을 옮기지 못했으면 되돌렸다고 표시하지 않고 되돌리기 기록도 남기지 않는다.
-        const bool bReverted = transaction.modify( pInstance, "Revert Prefab Override", [pProp, pCdoComp, pInstanceComponent]()
+        const bool bReverted = transaction.modify( pInstance, "Revert Prefab Override", [pProp, pCdoComp, pInstanceComponent]
         {
             if ( PropertySerializer::copyPropertyValue( *pProp, ObjectAddress{ pCdoComp }, MutableObjectAddress{ pInstanceComponent }, SerializeContext::getDefault( SerializePurpose::Authoring ) ) == false )
                 return false;
-            pInstanceComponent->onPropertyChanged( pProp->_name );
+            pInstanceComponent->onPropertyChanged( pProp->getPropertyName() );
             return true;
         } );
         if ( bReverted == false )
@@ -400,7 +397,7 @@ namespace sw::editor
         return true;
     }
 
-    bool EditorToolAssetCommands::applyPrefabOverridesToTemplate( GameObject* pInstance )
+    bool EditorToolAssetCommands::applyPrefabOverridesToAsset( GameObject* pInstance )
     {
         const string prefabPath = findInstancePrefabPath( pInstance );
         return prefabPath.empty() == false && EditorInspectorCommands::applyToPrefab( pInstance, AssetID{ prefabPath } );

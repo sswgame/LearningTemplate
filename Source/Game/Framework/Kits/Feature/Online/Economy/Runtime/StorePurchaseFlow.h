@@ -32,12 +32,9 @@ namespace sw
         Purchased = 0, ///< 결제됐다. `_receiptPayload` 가 있다
         Pending,       ///< 결제 수단을 기다린다(구글의 보류 구매 등). 끝나면 다리가 다시 낸다
         Cancelled,     ///< 사용자가 취소했다
-        Failed         ///< 스토어가 실패했다. `_failureText` 가 있다
+        Failed,        ///< 스토어가 실패했다. `_failureText` 가 있다
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 다리에 넘기는 구매 요청입니다. */
     struct StoreBillingRequest
     {
@@ -52,10 +49,7 @@ namespace sw
         string             _failureText{};    ///< 로그용 문자열이며 영어로 쓴다
         StoreBillingStatus _status{ StoreBillingStatus::Failed };
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class IStoreBillingBridge
      * @brief 플랫폼 결제 SDK 를 쥔 쪽이 구현하는 다리입니다. 게임 스레드에서만 부릅니다.
@@ -78,10 +72,7 @@ namespace sw
         /** @brief 지급이 끝난 거래를 마칩니다(구글 `consumeAsync` · `acknowledgePurchase`, 애플 `Transaction.finish`). */
         virtual void finishPurchase( string_view receiptPayload ) = 0;
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 구매 하나의 끝을 게임에 알립니다. */
     struct StorePurchaseReport
     {
@@ -92,10 +83,7 @@ namespace sw
         EconomyServiceResult _result{ EconomyServiceResult::fail( OnlineError::kUnavailable ) }; ///< 서버의 지급 결과(`_billing` 이 Purchased 일 때). 공통 범주(장애 · 충돌 · 로그인)는 `_errorCode`
         uint8                _bRetryable{ SW_FALSE };                                            ///< 같은 영수증으로 다시 내면 된다(`retryRedeem`)
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class StorePurchaseFlow
      * @brief 스토어 결제 흐름입니다. 다리와 경제 클라이언트는 빌려 쓰며 이 객체보다 오래 살아야 합니다.

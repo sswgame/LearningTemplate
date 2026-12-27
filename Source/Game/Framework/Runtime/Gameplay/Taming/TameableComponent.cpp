@@ -9,11 +9,11 @@
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.inl"
 #include "Engine/World/Object/GameObject/GameObjectManagerResolve.inl"
-#include "Engine/World/Object/GameObject/Subsystem/SceneNetLinkSubsystem.h"
 #include "Engine/World/Object/GameObject/Tick/TickContext.h"
 #include "Engine/World/Object/Prefab/PrefabCache.h"
 
 #include "Game/Framework/Runtime/Base/Random/WorldSeed.h"
+#include "Game/Framework/Runtime/Base/Trigger/GameplayAuthority.h"
 #include "Game/Framework/Runtime/Character/AI/AIStimulusSourceComponent.h"
 #include "Game/Framework/Runtime/Character/Control/Pawn/PawnComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Ability/AbilitySystemComponent.h"
@@ -142,7 +142,7 @@ namespace sw
             return finish( TamingResult::NotAuthorized );
         if ( tamer.getHandle() != _tamer || isObedient() == false )
             return false;
-        _order = static_cast<PartyOrder>( ( static_cast<uint32>( _order ) + 1 ) % static_cast<uint32>( PartyOrder::Count ) );
+        _order = computeNextPartyOrder( _order );
         SW_LOG_INFO_ID( "Taming.OrderChanged", "'%#' 명령 %#", getOwner().getName().c_str(), getEnumName( _order ) );
         return true;
     }
@@ -163,6 +163,7 @@ namespace sw
         _loyalty            = record._loyalty;
         _pendingExperience  = record._experience;
         _pendingHealthRatio = record._healthRatio;
+        _pendingLevel       = record._level;
         _bPendingHealth     = SW_TRUE;
         _evolution          = record._evolution;
     }
@@ -177,7 +178,7 @@ namespace sw
         record._affinity    = _affinity;
         record._loyalty     = _loyalty;
         record._order       = _order;
-        record._level       = getGrowthLevel();
+        record._level       = _pendingExperience > 0 ? _pendingLevel : getGrowthLevel(); // 경험치를 더하기 전의 성장 레벨은 프리팹 값이다
         record._evolution   = _evolution;
         return record;
     }
@@ -199,6 +200,12 @@ namespace sw
             pRoot->setLocalPosition( position );
         pTameable->restoreTamed( owner, record );
         return pCreature;
+    }
+
+    void TameableComponent::destroyAfterTransfer( GameObjectManager& manager, DestroyUndo undo )
+    {
+        releaseControl( manager );
+        manager.destroyGameObjectAfterTransfer( &getOwner(), std::move( undo ) );
     }
 
     void TameableComponent::releaseControl( GameObjectManager& manager )
@@ -243,6 +250,9 @@ namespace sw
 
     optional<float32> TameableComponent::findHealthRatio() const
     {
+        // 다시 세운 직후(어트리뷰트를 열기 전)는 기록의 비율이 지금 값이다 - 읽으면 없거나 가득 찬 프리팹 값이라 보관이 거절되거나 상처가 나았다.
+        if ( _bPendingHealth == SW_TRUE )
+            return _pendingHealthRatio;
         const AbilitySystemComponent* const pAbility = getOwner().getComponent<AbilitySystemComponent>();
         if ( pAbility == nullptr )
             return nullopt;
@@ -367,6 +377,8 @@ namespace sw
 
     bool TameableComponent::evolveIfReady( GameObjectManager& manager )
     {
+        if ( getOwner().isDestroyed() )
+            return false; // 이미 진화 · 보관돼 되감기가 꺼 두었다
         if ( isRidden() )
             return false; // 내린 뒤의 틱이 다시 본다
         _checkedLevel   = getGrowthLevel();
@@ -385,13 +397,13 @@ namespace sw
         TamedCreatureRecord record = makeRecord( *ratio );
         if ( record._evolution.commit( *pEvolution, _speciesID, nullptr, false ) == false )
             return false;
-        record._speciesID                     = pEvolution->_targetID;
-        const TamingSpeciesDef* const pTarget = pCatalog->findSpecies( record._speciesID ); // 로드가 대상 종을 보장한다
-        if ( spawnFromRecord( manager, *pTarget, record, _tamer, pRoot->getWorldPosition(), "Evolved" ) == nullptr )
+        record._speciesID                      = pEvolution->_targetID;
+        const TamingSpeciesDef* const pTarget  = pCatalog->findSpecies( record._speciesID ); // 로드가 대상 종을 보장한다
+        const GameObject* const       pEvolved = spawnFromRecord( manager, *pTarget, record, _tamer, pRoot->getWorldPosition(), "Evolved" );
+        if ( pEvolved == nullptr )
             return false;
         SW_LOG_INFO_ID( "Taming.Evolved", "'%#' 가 종 '%#' 로 진화했다", getOwner().getName().c_str(), record._speciesID.c_str() );
-        releaseControl( manager );
-        manager.destroyGameObject( &getOwner() );
+        destroyAfterTransfer( manager, GameObjectManager::makeReplacementUndo( pEvolved->getHandle() ) );
         return true;
     }
 
@@ -418,7 +430,7 @@ namespace sw
     bool TameableComponent::hasAuthority() const
     {
         const GameObjectManager* const pManager = findManager();
-        return pManager != nullptr && pManager->getSubsystem<SceneNetLinkSubsystem>().hasAuthority();
+        return pManager != nullptr && GameplayAuthorityInfo::hasAuthority( GameplayAuthority::Server, *pManager );
     }
 
     float32 TameableComponent::computeDistance( const GameObject& tamer ) const

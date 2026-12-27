@@ -5,7 +5,7 @@
 #include "Core/Base/CharUtil.h"
 #include "Core/String/StringUtil.h"
 
-#include "Engine/Data/Content/AssetTypeRegistrar.h"
+#include "Engine/Data/Content/AssetTypeAutoRegister.h"
 #include "Engine/Data/Content/AssetTypeRegistry.h"
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
 #include "Engine/Data/Serialization/XML/XMLFields.h"
@@ -23,8 +23,8 @@ namespace sw::editor
             {
                 const size_t end = position + token.size();
 
-                const bool bLeftOK = position == 0 || isSeparator( token.front() ) || isSeparator( name[position - 1] ) ||
-                                     ( CharUtil::isUpper( token.front() ) && ( CharUtil::isLower( name[position - 1] ) || CharUtil::isDigit( name[position - 1] ) ) );
+                const bool bLeftOK  = position == 0 || isSeparator( token.front() ) || isSeparator( name[position - 1] ) ||
+                                      ( CharUtil::isUpper( token.front() ) && ( CharUtil::isLower( name[position - 1] ) || CharUtil::isDigit( name[position - 1] ) ) );
                 const bool bRightOK = end == name.size() || isSeparator( token.back() ) || isSeparator( name[end] ) || CharUtil::isUpper( name[end] ) || CharUtil::isDigit( name[end] );
                 return bLeftOK && bRightOK;
             }
@@ -69,18 +69,15 @@ namespace sw::editor
             }
         };
     } // namespace
-} // namespace sw::editor
 
-namespace sw::editor
-{
     bool MirrorNameRules::loadFromDetachedText( string_view xmlText, string_view sourceName )
     {
-        return CharacterDataReader::loadStaged( CharacterDataSource::fromDetachedText( xmlText, sourceName ), "MirrorNames", *this, &MirrorNameRulesInternal::readRoot );
+        return CharacterDataReader::loadStaged( CharacterDataSource::loadFromDetachedText( xmlText, sourceName ), "MirrorNames", *this, &MirrorNameRulesInternal::readRoot );
     }
 
     bool MirrorNameRules::loadFromAsset( const AssetID& assetID )
     {
-        return CharacterDataReader::loadStaged( CharacterDataSource::fromAsset( assetID ), "MirrorNames", *this, &MirrorNameRulesInternal::readRoot );
+        return CharacterDataReader::loadStaged( CharacterDataSource::loadFromAsset( assetID ), "MirrorNames", *this, &MirrorNameRulesInternal::readRoot );
     }
 
     string MirrorNameRules::saveToString() const
@@ -103,7 +100,7 @@ namespace sw::editor
         return true;
     }
 
-    bool MirrorNameRules::findMirrorName( string_view name, string& outMirrorName ) const
+    bool MirrorNameRules::tryGetMirrorName( string_view name, string& outMirrorName ) const
     {
         for ( const MirrorTokenPair& pair : _listPair )
         {
@@ -114,11 +111,8 @@ namespace sw::editor
         }
         return false;
     }
-} // namespace sw::editor
 
-namespace sw::editor
-{
-    float3 mirrorTranslation( const float3& translation, CoordinateAxis axis )
+    float3 MirrorPoseUtil::mirrorTranslation( const float3& translation, CoordinateAxis axis )
     {
         float3 mirrored = translation;
         switch ( axis )
@@ -142,7 +136,7 @@ namespace sw::editor
         return mirrored;
     }
 
-    quaternion mirrorRotation( const quaternion& rotation, CoordinateAxis axis )
+    quaternion MirrorPoseUtil::mirrorRotation( const quaternion& rotation, CoordinateAxis axis )
     {
         switch ( axis )
         {
@@ -157,5 +151,5 @@ namespace sw::editor
     }
 
     /** @brief `MirrorNameRules` 의 데이터 파일 종류입니다(스키마 테스트와 카탈로그 편집기가 이 줄로 어떤 파일을 어떻게 읽는지 압니다). */
-    SW_ASSET_TYPE( MirrorNames, AssetTypeDef::makeDataFile( "mirrornames", AssetPathRule{ {}, {}, ".mirrornames.xml" }, AssetTypeLoader::of<MirrorNameRules>() ) );
+    SW_ASSET_TYPE( MirrorNames, AssetTypeDesc::makeDataFile( "mirrornames", AssetPathRule{ {}, {}, ".mirrornames.xml" }, AssetTypeLoader::of<MirrorNameRules>() ) );
 } // namespace sw::editor

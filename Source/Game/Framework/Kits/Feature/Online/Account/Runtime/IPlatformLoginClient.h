@@ -1,9 +1,9 @@
 /**
  * @file IPlatformLoginClient.h
  * @brief 외부 로그인의 클라이언트 쪽입니다. "구글로 로그인" 을 누르면 제공자 티켓(ID 토큰, 액세스 토큰)을 얻어 계정 서버의 외부 로그인(`AccountMethod::PlatformLogin`)에 넘깁니다.
- * @details - 모바일은 모바일 빌드가 생기면 플랫폼 SDK 를 쓴다. PC 는 시스템 브라우저, 루프백 리다이렉트, PKCE 를 쓰며(RFC 8252, 임베드 웹뷰 금지) `LoopbackPkceLoginClient` 가 맡는다.
+ * @details - 모바일은 모바일 빌드가 생기면 플랫폼 SDK 를 쓴다. PC 는 시스템 브라우저, 루프백 리다이렉트, PKCE 를 쓰며(RFC 8252, 임베드 웹뷰 금지) `LoopbackPKCELoginClient` 가 맡는다.
  *          - 시스템 브라우저는 `IExternalBrowser` 로 연다. OS 구현은 아래 `SystemExternalBrowser` 이고 테스트에서는 가짜를 쓴다. 가짜 로그인 클라이언트는 배포에 들지 않게 테스트가 제 파일에 둔다.
- *          - OIDC 제공자의 티켓은 `ID 토큰|nonce` 형식이다. 서버의 `OidcLoginProvider` 가 nonce 를 확인해 티켓의 재사용을 막는다.
+ *          - OIDC 제공자의 티켓은 `ID 토큰|nonce` 형식이다. 서버의 `OIDCLoginProvider` 가 nonce 를 확인해 티켓의 재사용을 막는다.
  */
 #pragma once
 #include "Core/Base/Macros.h"
@@ -29,10 +29,7 @@ namespace sw
         uint8        _bSucceeded{ SW_FALSE };
         uint8        _bCancelled{ SW_FALSE }; ///< 사용자가 거절했거나(`error=access_denied`) 시한이 지났다
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class IPlatformLoginClient
      * @brief 외부 로그인 티켓을 얻는 인터페이스입니다. 모든 호출은 한 스레드(게임 스레드)에서 해야 합니다.
@@ -54,10 +51,7 @@ namespace sw
         virtual void   update( MonotonicMilliseconds now )                                                          = 0;
         virtual int32  pollResults( vector<PlatformLoginClientResult>& outListResult )                              = 0;
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class IExternalBrowser
      * @brief 시스템 기본 브라우저로 주소를 엽니다. 사용자가 저장해 둔 로그인, 비밀번호 관리자, 2단계 인증을 그대로 쓸 수 있습니다.

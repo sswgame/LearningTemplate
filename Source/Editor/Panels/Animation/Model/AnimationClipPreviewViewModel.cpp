@@ -63,13 +63,13 @@ namespace sw::editor
 
     SkeletalAnimatorComponent* AnimationClipPreviewViewModel::findAnimator( Scene* pScene ) const
     {
-        GameObject* pBody = findObjectInScene( pScene, _body.getObject() );
+        GameObject* pBody = EditorSceneUtil::findObjectInScene( pScene, _body.getObject() );
         return pBody != nullptr ? pBody->getComponent<SkeletalAnimatorComponent>() : nullptr;
     }
 
     const AnimationClip* AnimationClipPreviewViewModel::findOpenClip( const SkeletalAnimatorComponent& animator, string_view clipPath )
     {
-        return animator.findClip( hashed_string( PathText::removeExtension( clipPath ) ) ); // `playClip` 이 이 열쇠로 파일을 읽어 두었다(`preloadClipFile`)
+        return animator.findClip( hashed_string( PathUtil::removeExtension( clipPath ) ) ); // `playClip` 이 이 열쇠로 파일을 읽어 두었다(`preloadClipFile`)
     }
 
     void AnimationClipPreviewViewModel::syncBody( Scene* pScene, string_view clipPath )
@@ -106,9 +106,9 @@ namespace sw::editor
     {
         _playedClipPath = clipPath; // 실패해도 같은 클립을 매 프레임 다시 읽지 않는다(Restart 나 다른 클립)
         _clipLength     = Duration::zero();
-        // 클립은 공유 저장소에 키 이름으로 있어 폴더가 묶음이 아니다 — 고른 파일 하나를 경로로 재생한다.
-        const string         stem{ PathText::removeExtension( PathText::getFileNamePart( clipPath ) ) };
-        const hashed_string  clipName{ PathText::removeExtension( clipPath ) };
+        // 셋에 없는 클립도 미리 본다 — 고른 파일 하나를 경로로 재생한다.
+        const string         stem{ PathUtil::removeExtension( PathUtil::getFileNamePart( clipPath ) ) };
+        const hashed_string  clipName{ PathUtil::removeExtension( clipPath ) };
         const AnimationClip* pClip = animator.preloadClipFile( clipName, AssetID{ clipPath } ) ? animator.findClip( clipName ) : nullptr;
         if ( pClip == nullptr )
         {
@@ -145,11 +145,11 @@ namespace sw::editor
         const SkeletalAnimatorComponent* const pAnimator = findAnimator( pScene );
         if ( pAnimator == nullptr || _clipLength <= Duration::zero() )
             return false;
-        outSeconds = foldPlayTime( pAnimator->getStateTime(), _clipLength.toSecondsFloat32(), _loopMode );
+        outSeconds = wrapPlayTime( pAnimator->getStateTime(), _clipLength.toSecondsFloat32(), _loopMode );
         return true;
     }
 
-    float32 AnimationClipPreviewViewModel::foldPlayTime( float32 stateTime, float32 length, LoopMode loopMode )
+    float32 AnimationClipPreviewViewModel::wrapPlayTime( float32 stateTime, float32 length, LoopMode loopMode )
     {
         // 상태 시간은 끝을 지나도 는다. 반복은 길이로 감고, 한 번 재생은 끝에 머문다(감으면 끝난 클립의 막대가 처음으로 돌아간다).
         // PingPong 은 애니메이터가 거절해 재생되지 않는다.

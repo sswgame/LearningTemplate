@@ -12,7 +12,7 @@
  *
  *          스레드. 씬 하나는 한 스레드(게임 스레드)에서 다룬다. `step` 안에서만 백엔드가 작업을 나눠 돌린다. step 중에 다른 스레드가 바디를
  *          만들거나 지우면 안 된다. 스텝 밖에서 워커가 읽기만 함께 할 때는 `ScenePhysicsSubsystem::openReadScope` 의 읽기 창(`const IPhysicsScene*`)을 쓰고,
- *          닫아 받은 증표(`WorkerReadFence`)가 스텝을 연다. const 함수는 씬을 고치지 않으므로 여러 워커가 함께 불러도 된다.
+ *          닫아 받은 증표(`WorkerIdleKey`)가 스텝을 연다. const 함수는 씬을 고치지 않으므로 여러 워커가 함께 불러도 된다.
  *
  *          핸들. 무효 핸들이나 지워진 핸들을 받은 함수는 아무것도 하지 않고 false, 0, 기본값을 반환한다(세대가 다르면 지워진 핸들이다).
  *
@@ -58,6 +58,34 @@ namespace sw
     };
 
     /**
+     * @class IPhysicsStepFilter
+     * @brief 일부만 흐르는 고정 걸음(`IPhysicsScene::beginPartialStep`)에서 시간이 흐르는 바디를 고릅니다.
+     * @details 규칙: 다른 시간의 바디끼리 닿으면, 그 걸음에 시간이 흐르지 않는 쪽은 속도 0 으로 서 있는 벽이고 받은 반작용은 버립니다(1 배속 기준이 없는 상황).
+     */
+    class IPhysicsStepFilter
+    {
+    public:
+        virtual ~IPhysicsStepFilter() = default;
+        /** @brief 사용자 값(소유 오브젝트 id) @p userData 의 바디에 이번 걸음의 시간이 흐르는가입니다. */
+        virtual bool isStepped( uint64 userData ) const = 0;
+        /**
+         * @brief 두 바디 쌍의 접촉이 이번 걸음에 갱신되는가입니다. 한쪽만 흐르면, 흐르는 쪽이 정적이 아니고 (흐르는 쪽이 동적이거나 서 있는 쪽이 동적이 아닐) 때입니다.
+         * @details 빠른 캐릭터의 속 바디는 서 있는 트리거를 그 걸음에 밟는다. 흐르는 쪽이 정적이면 백엔드가 쌍을 보지 않으므로(서 있는 바디는 잠든다) 접촉을 떠 두었다가 되돌린다.
+         */
+        bool isPairStepped( uint64 userDataA, PhysicsBodyType typeA, uint64 userDataB, PhysicsBodyType typeB ) const
+        {
+            const bool bSteppedA = isStepped( userDataA );
+            const bool bSteppedB = isStepped( userDataB );
+            if ( bSteppedA == bSteppedB )
+                return bSteppedA;
+            const PhysicsBodyType steppedType  = bSteppedA ? typeA : typeB;
+            const PhysicsBodyType standingType = bSteppedA ? typeB : typeA;
+            const bool            bCanReach    = steppedType == PhysicsBodyType::Dynamic || standingType != PhysicsBodyType::Dynamic;
+            return steppedType != PhysicsBodyType::Static && bCanReach;
+        }
+    };
+
+    /**
      * @brief 물리 씬 하나입니다. 차원 트레이트(`PhysicsDimension3D`, `PhysicsDimension2D`)만 다르고 함수는 같습니다.
      * @details 만드는 함수(`createShape` · `createCompoundShape` · `createBody` · `createBodies` · `setBodyShape` · `createJoint` · `createCharacter` ·
      *          `setCharacterSize` · `createWheeledVehicle` · `createSoftBody`)는 비가상 입구다. 서술자 검증(`validate`)을 여기 한 곳에서 하고 통과한 것만
@@ -94,6 +122,13 @@ namespace sw
          * @details 가변 프레임 시간은 호출하는 쪽이 `FixedStepTimer` 로 고정 스텝 수로 바꾼다. 같은 스텝 크기와 같은 입력이면 같은 결과가 나온다.
          */
         virtual void step( float32 fixedDeltaTime ) = 0;
+        /**
+         * @brief 다음 `step` 하나를 일부만 흐르게 합니다. `endPartialStep` 까지 @p filter 가 흐르지 않는다고 한 바디는 속도 0 으로 서고, 끝에 자세 · 속도 · 접촉 상태가 되돌아옵니다.
+         * @details 객체 시계가 세계보다 빠를 때 그 객체만 추가 걸음을 받게 하는 자리입니다. @p filter 는 `endPartialStep` 까지 살아야 합니다. 바디에 힘을 거는 훅보다 먼저 부릅니다.
+         */
+        virtual void beginPartialStep( const IPhysicsStepFilter& filter ) = 0;
+        /** @brief 서 있던 바디를 `beginPartialStep` 때의 상태로 되돌립니다. 그 사이에 받은 힘 · 충격은 버립니다. */
+        virtual void endPartialStep() = 0;
         /** @brief 마지막 `step` 이 낸 접촉과 트리거 이벤트를 반환합니다(결정적 순서, `PhysicsContactTracker`). 다음 `step` 까지 그대로입니다. */
         virtual const vector<ContactEvent>& getContactEvents() const = 0;
         /**
@@ -120,7 +155,7 @@ namespace sw
          */
         PhysicsShapeHandle createShape( span<const ShapeDesc> listShape, const hashed_string& material )
         {
-            return BodyDesc::validateShapes( listShape ) ? createValidShape( listShape, material ) : PhysicsShapeHandle{};
+            return BodyDesc::validateShapes( listShape ) ? createShapeImpl( listShape, material ) : PhysicsShapeHandle{};
         }
         /**
          * @brief 이미 만든 셰이프 여럿을 바디 원점에 그대로 묶은 컴파운드를 만듭니다(자식의 로컬 위치와 재질은 자식의 것을 씁니다).
@@ -129,14 +164,14 @@ namespace sw
          */
         PhysicsShapeHandle createCompoundShape( span<const PhysicsShapeHandle> listChild )
         {
-            return BodyDesc::validateCompoundChildren( listChild ) ? createValidCompoundShape( listChild ) : PhysicsShapeHandle{};
+            return BodyDesc::validateCompoundChildren( listChild ) ? createCompoundShapeImpl( listChild ) : PhysicsShapeHandle{};
         }
         virtual void destroyShape( PhysicsShapeHandle shape ) = 0;
 
         // --- 바디 — 유니티 `Rigidbody` 자리 ----------------------------------------------------------------------------------
 
         /** @brief 바디 하나를 만들어 시뮬레이션에 넣습니다. 셰이프가 없거나 만들 수 없으면 오류를 남기고 무효 핸들입니다. */
-        PhysicsBodyHandle createBody( const BodyDesc& desc ) { return desc.validate() ? createValidBody( desc ) : PhysicsBodyHandle{}; }
+        PhysicsBodyHandle createBody( const BodyDesc& desc ) { return desc.validate() ? createBodyImpl( desc ) : PhysicsBodyHandle{}; }
         /**
          * @brief 바디 여럿을 한 번에 만듭니다. @p outListBody 에 서술자 순서대로 핸들을 붙입니다(실패한 항목은 무효 핸들).
          * @details 백엔드가 묶어서 넣는다(Jolt `AddBodiesPrepare/Finalize`, 넓은 단계 트리를 한 번만 고친다). 파괴나 래그돌처럼 수십에서 수천 개를 한
@@ -160,7 +195,7 @@ namespace sw
          */
         [[nodiscard]] bool setBodyShape( PhysicsBodyHandle body, span<const ShapeDesc> listShape, const hashed_string& material, float32 mass )
         {
-            return BodyDesc::validateShapes( listShape ) && setValidBodyShape( body, listShape, material, mass );
+            return BodyDesc::validateShapes( listShape ) && setBodyShapeImpl( body, listShape, material, mass );
         }
         /** @brief 바디를 시뮬레이션에서 빼거나 다시 넣습니다. 지우지는 않으며, 풀에 넣어 둔 파편을 다시 쓸 때 씁니다. 뺀 바디는 질의와 접촉에서 제외됩니다. */
         virtual void setBodyEnabled( PhysicsBodyHandle body, bool bEnabled ) = 0;
@@ -189,9 +224,9 @@ namespace sw
         virtual void setBodyTransform( PhysicsBodyHandle body, const Vector& position, const Rotation& rotation ) = 0;
         /**
          * @brief 모든 바디 · 캐릭터 · 소프트 바디를 @p delta 만큼 옮깁니다(월드 원점 이동, 스텝 밖에서 부른다). 깨우지 않고 속도 · 접촉은 그대로입니다.
-         * @details 컴포넌트가 주인이 아닌 바디(래그돌 · 파편 · 천 · 지형 청크)도 함께 옮는다. 컴포넌트의 순간이동은 뒤에 같은 자리를 다시 적을 뿐이다. PhysX `PxScene::shiftOrigin` 자리.
+         * @details 컴포넌트가 주인이 아닌 바디(래그돌 · 파편 · 천 · 지형 청크)도 함께 옮는다. 컴포넌트의 순간이동은 뒤에 같은 자리를 다시 적을 뿐이다. PhysX `PxScene::applyWorldOffset` 자리.
          */
-        virtual void shiftOrigin( const Vector& delta ) = 0;
+        virtual void applyWorldOffset( const Vector& delta ) = 0;
         /** @brief 키네마틱 바디가 @p deltaTime 뒤에 목표 자세에 닿도록 속도를 줍니다(밀린 동적 바디가 그 속도를 받는다). */
         virtual void moveKinematic( PhysicsBodyHandle body, const Vector& targetPosition, const Rotation& targetRotation, float32 deltaTime ) = 0;
 
@@ -240,7 +275,7 @@ namespace sw
             return pRecord != nullptr && pRecord->_bTrigger;
         }
         /** @brief 두 바디의 충돌을 켜거나 끕니다(`PhysicsPairFilter`). 레이어 테이블보다 좁은 예외입니다. */
-        virtual void setPairCollision( PhysicsBodyHandle bodyA, PhysicsBodyHandle bodyB, bool bCollide ) = 0;
+        virtual void setPairCollisionEnabled( PhysicsBodyHandle bodyA, PhysicsBodyHandle bodyB, bool bCollide ) = 0;
 
         // --- 관절 — 언리얼 Chaos 의 구속(`FConstraintInstance`), 유니티의 `Joint` 자리 ----------------------------------------
 
@@ -250,7 +285,7 @@ namespace sw
          */
         static constexpr bool supportsJoint( PhysicsJointType type ) { return TDimension::supportsJoint( type ); }
         /** @brief 관절을 만듭니다. `supportsJoint` 가 거짓인 종류(`PhysicsJointDesc::validate`)거나 바디가 무효면 오류를 남기고 무효 핸들입니다. */
-        PhysicsJointHandle createJoint( const JointDesc& desc ) { return desc.validate() ? createValidJoint( desc ) : PhysicsJointHandle{}; }
+        PhysicsJointHandle createJoint( const JointDesc& desc ) { return desc.validate() ? createJointImpl( desc ) : PhysicsJointHandle{}; }
         virtual void       destroyJoint( PhysicsJointHandle joint )       = 0;
         virtual bool       isJointValid( PhysicsJointHandle joint ) const = 0;
         /** @brief 모터를 바꿉니다(Hinge, Slider, Distance). */
@@ -267,7 +302,7 @@ namespace sw
         // --- 캐릭터 — 언리얼 `UCharacterMovementComponent` 의 쓸기 이동, 유니티 `CharacterController` 자리 ------------------------
 
         /** @brief 캐릭터를 만듭니다. 캡슐을 지을 수 없으면(`PhysicsCharacterDesc::validate`) 오류를 남기고 무효 핸들입니다. */
-        PhysicsCharacterHandle createCharacter( const CharacterDesc& desc ) { return desc.validate() ? createValidCharacter( desc ) : PhysicsCharacterHandle{}; }
+        PhysicsCharacterHandle createCharacter( const CharacterDesc& desc ) { return desc.validate() ? createCharacterImpl( desc ) : PhysicsCharacterHandle{}; }
         virtual void           destroyCharacter( PhysicsCharacterHandle character ) = 0;
         /**
          * @brief 캐릭터를 @p velocity 로 @p deltaTime 만큼 움직입니다. 벽에서 미끄러지고, 턱(`_stepHeight`)을 오르고, 가파른 비탈(`_maxSlopeAngle`)은
@@ -301,7 +336,7 @@ namespace sw
          */
         [[nodiscard]] bool setCharacterSize( PhysicsCharacterHandle character, float32 radius, float32 halfHeight )
         {
-            return CharacterDesc::validateCapsule( radius, halfHeight ) && setValidCharacterSize( character, radius, halfHeight );
+            return CharacterDesc::validateCapsule( radius, halfHeight ) && setCharacterSizeImpl( character, radius, halfHeight );
         }
         bool getCharacterState( PhysicsCharacterHandle character, CharacterState& outState ) const
         {
@@ -344,14 +379,14 @@ namespace sw
         virtual const CharacterState* findCharacterState( PhysicsCharacterHandle character ) const = 0;
 
         // 아래는 공통 입구가 서술자 검증을 마친 뒤에만 부른다. 핸들 · 재질 · 백엔드 고유 실패만 오류를 남기고 무효(false)다.
-        virtual PhysicsShapeHandle     createValidShape( span<const ShapeDesc> listShape, const hashed_string& material )                                        = 0;
-        virtual PhysicsShapeHandle     createValidCompoundShape( span<const PhysicsShapeHandle> listChild )                                                      = 0;
-        virtual PhysicsBodyHandle      createValidBody( const BodyDesc& desc )                                                                                   = 0;
-        virtual void                   createValidBodies( span<const BodyDesc> listDesc, vector<PhysicsBodyHandle>& outListBody )                                = 0;
-        virtual bool                   setValidBodyShape( PhysicsBodyHandle body, span<const ShapeDesc> listShape, const hashed_string& material, float32 mass ) = 0;
-        virtual PhysicsJointHandle     createValidJoint( const JointDesc& desc )                                                                                 = 0;
-        virtual PhysicsCharacterHandle createValidCharacter( const CharacterDesc& desc )                                                                         = 0;
-        virtual bool                   setValidCharacterSize( PhysicsCharacterHandle character, float32 radius, float32 halfHeight )                             = 0;
+        virtual PhysicsShapeHandle     createShapeImpl( span<const ShapeDesc> listShape, const hashed_string& material )                                        = 0;
+        virtual PhysicsShapeHandle     createCompoundShapeImpl( span<const PhysicsShapeHandle> listChild )                                                      = 0;
+        virtual PhysicsBodyHandle      createBodyImpl( const BodyDesc& desc )                                                                                   = 0;
+        virtual void                   createBodiesImpl( span<const BodyDesc> listDesc, vector<PhysicsBodyHandle>& outListBody )                                = 0;
+        virtual bool                   setBodyShapeImpl( PhysicsBodyHandle body, span<const ShapeDesc> listShape, const hashed_string& material, float32 mass ) = 0;
+        virtual PhysicsJointHandle     createJointImpl( const JointDesc& desc )                                                                                 = 0;
+        virtual PhysicsCharacterHandle createCharacterImpl( const CharacterDesc& desc )                                                                         = 0;
+        virtual bool                   setCharacterSizeImpl( PhysicsCharacterHandle character, float32 radius, float32 halfHeight )                             = 0;
     };
 
     template <typename TDimension>
@@ -364,7 +399,7 @@ namespace sw
         }
         if ( firstInvalid == listDesc.size() )
         {
-            createValidBodies( listDesc, outListBody );
+            createBodiesImpl( listDesc, outListBody );
             return;
         }
         // 드문 길: 맞는 서술만 모아 한 번에 만들고, 틀린 자리에는 무효 핸들을 끼운다. 검증은 서술마다 한 번(오류도 한 번)이다.
@@ -378,7 +413,7 @@ namespace sw
                 listValidDesc.push_back( listDesc[index] );
         }
         vector<PhysicsBodyHandle> listCreated;
-        createValidBodies( span<const BodyDesc>{ listValidDesc.data(), listValidDesc.size() }, listCreated );
+        createBodiesImpl( span<const BodyDesc>{ listValidDesc.data(), listValidDesc.size() }, listCreated );
         size_t createdIndex = 0;
         for ( const uint8 bValid : listValid )
         {
@@ -433,7 +468,7 @@ namespace sw
          */
         PhysicsVehicleHandle createWheeledVehicle( PhysicsBodyHandle chassis, const PhysicsWheeledVehicleDesc& desc )
         {
-            return desc.validate() ? createValidWheeledVehicle( chassis, desc ) : PhysicsVehicleHandle{};
+            return desc.validate() ? createWheeledVehicleImpl( chassis, desc ) : PhysicsVehicleHandle{};
         }
         virtual void destroyVehicle( PhysicsVehicleHandle vehicle )       = 0;
         virtual bool isVehicleValid( PhysicsVehicleHandle vehicle ) const = 0;
@@ -447,11 +482,11 @@ namespace sw
          * @brief 소프트 바디를 만듭니다. 서술이 틀리면(`PhysicsSoftBodyDesc::validate`) 오류를 남기고 무효 핸들을 반환합니다.
          * @details 검증은 여기 한 곳에서 하고 백엔드는 통과한 서술만 받는다. 백엔드를 바꿔도 거절 규칙 · 로그 id 가 같다.
          */
-        PhysicsSoftBodyHandle createSoftBody( const PhysicsSoftBodyDesc& desc ) { return desc.validate() ? createValidSoftBody( desc ) : PhysicsSoftBodyHandle{}; }
+        PhysicsSoftBodyHandle createSoftBody( const PhysicsSoftBodyDesc& desc ) { return desc.validate() ? createSoftBodyImpl( desc ) : PhysicsSoftBodyHandle{}; }
         virtual void          destroySoftBody( PhysicsSoftBodyHandle softBody )       = 0;
         virtual bool          isSoftBodyValid( PhysicsSoftBodyHandle softBody ) const = 0;
         /** @brief 정점의 지금 월드 위치를 만든 순서대로 채웁니다(비우고 채웁니다). 무효 핸들이면 false 입니다. */
-        virtual bool getSoftBodyVertices( PhysicsSoftBodyHandle softBody, vector<float3>& outListPosition ) const = 0;
+        virtual bool tryGetSoftBodyVertices( PhysicsSoftBodyHandle softBody, vector<float3>& outListPosition ) const = 0;
         /**
          * @brief 고정 정점을 새 자세에 둡니다. 고정 정점 하나하나가 서술자의 로컬 위치를 이 자세로 옮긴 곳에 놓입니다. 나머지 정점은 구속을 따라 끌려옵니다.
          * @details 천을 단 오브젝트가 움직일 때 프레임마다 부른다(유니티 Cloth 가 트랜스폼을 따르는 것과 같다). 자는 바디는 깨운다.
@@ -490,14 +525,11 @@ namespace sw
 
     private:
         /** @brief 차체가 없거나 동적 바디가 아니면 오류를 남기고 무효 핸들입니다. */
-        virtual PhysicsVehicleHandle createValidWheeledVehicle( PhysicsBodyHandle chassis, const PhysicsWheeledVehicleDesc& desc ) = 0;
+        virtual PhysicsVehicleHandle createWheeledVehicleImpl( PhysicsBodyHandle chassis, const PhysicsWheeledVehicleDesc& desc ) = 0;
         /** @brief 백엔드 고유 실패(바디 수 상한 등)만 오류를 남기고 무효 핸들입니다. */
-        virtual PhysicsSoftBodyHandle createValidSoftBody( const PhysicsSoftBodyDesc& desc ) = 0;
+        virtual PhysicsSoftBodyHandle createSoftBodyImpl( const PhysicsSoftBodyDesc& desc ) = 0;
     };
-} // namespace sw
 
-namespace sw
-{
     struct PhysicsSettings;
 
     /**
@@ -515,7 +547,9 @@ namespace sw
         static void shutdown3D();
         /** @brief 설정(중력, 레이어 테이블, 재질)으로 3D 씬 하나를 만듭니다. 올라와 있지 않으면 nullptr 입니다. */
         static unique_ptr<IPhysicsScene3D> createScene3D( const PhysicsSettings& settings );
-        /** @brief 설정(중력, 레이어 테이블, 재질, 서브 스텝)으로 2D 씬 하나를 만듭니다. 2D 백엔드는 전역 상태가 없다(월드마다 따로 있다). */
+        /** @brief 2D 백엔드의 할당을 엔진 할당기로 돌립니다. 첫 2D 씬보다 먼저 부릅니다(씬이 있는 동안 바꾸면 남의 힙을 푼다). 다른 전역 상태는 없어 내릴 것이 없다. */
+        static void initialize2D();
+        /** @brief 설정(중력, 레이어 테이블, 재질, 서브 스텝)으로 2D 씬 하나를 만듭니다. */
         static unique_ptr<IPhysicsScene2D> createScene2D( const PhysicsSettings& settings );
     };
 } // namespace sw

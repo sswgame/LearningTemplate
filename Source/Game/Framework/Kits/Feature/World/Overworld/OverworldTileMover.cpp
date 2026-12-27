@@ -83,9 +83,9 @@ namespace sw
 
     bool OverworldTileMover::consumeMovedFlag()
     {
-        const bool v = _bMoved != SW_FALSE;
-        _bMoved      = SW_FALSE;
-        return v;
+        const bool bV = _bMoved != SW_FALSE;
+        _bMoved       = SW_FALSE;
+        return bV;
     }
 
     bool OverworldTileMover::consumeWarpRequest( string& outMapPath, int32& outSpawnX, int32& outSpawnY )
@@ -102,16 +102,16 @@ namespace sw
 
     bool OverworldTileMover::consumeEncounterRequest()
     {
-        const bool v       = _bEncounterPending != SW_FALSE;
+        const bool bV      = _bEncounterPending != SW_FALSE;
         _bEncounterPending = SW_FALSE;
-        return v;
+        return bV;
     }
 
     bool OverworldTileMover::consumeInteractRequest()
     {
-        const bool v      = _bInteractPending != SW_FALSE;
+        const bool bV     = _bInteractPending != SW_FALSE;
         _bInteractPending = SW_FALSE;
-        return v;
+        return bV;
     }
 
     void OverworldTileMover::getFacingTile( int32& outX, int32& outY ) const
@@ -149,7 +149,7 @@ namespace sw
         const TileWarp* pWarp = _pTileMap->findWarp( _tile._x, _tile._y );
         if ( pWarp != nullptr )
         {
-            _pendingWarpMap      = pWarp->_targetMap;
+            _pendingWarpMap      = pWarp->_targetMap.path();
             _pendingWarpSpawn._x = pWarp->_targetTileX;
             _pendingWarpSpawn._y = pWarp->_targetTileY;
             _bWarpPending        = SW_TRUE;

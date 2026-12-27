@@ -20,25 +20,22 @@ namespace sw
             static constexpr uint32 kSpinCount = 64;
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     Box2DWorkerPool::Box2DWorkerPool( uint32 workerCount, const ThreadCreationKey& key )
         : _listThread{}
         , _stepThread{}
         , _listTask{}
         , _listFreeTask{}
-        , _listRange{}
+        , _listQueued{}
         , _spinLock{}
         , _wakeWord{ 0 }
-        , _nextRangeIndex{ 0 }
+        , _nextQueuedIndex{ 0 }
         , _workerCount{ workerCount < 2 ? 2u : workerCount }
     {
         _listThread.reserve( _workerCount - 1 );
-        for ( uint32 workerIndex = 1; workerIndex < _workerCount; ++workerIndex )
+        for ( uint32 threadIndex = 1; threadIndex < _workerCount; ++threadIndex )
         {
-            _listThread.push_back( sw::thread( key, "Box2DWorker", &Box2DWorkerPool::runWorker, this, workerIndex ) );
+            _listThread.push_back( sw::thread( key, "Box2DWorker", &Box2DWorkerPool::runWorker, this ) );
         }
     }
 
@@ -56,25 +53,22 @@ namespace sw
         }
     }
 
-    void* Box2DWorkerPool::enqueueTask( b2TaskCallback* pTask, int32 itemCount, int32 minRange, void* pTaskContext, void* pUserContext )
+    void* Box2DWorkerPool::enqueueTask( b2TaskCallbackFcn* pTask, void* pTaskContext, void* pUserContext )
     {
         Box2DWorkerPool& pool = *static_cast<Box2DWorkerPool*>( pUserContext );
-        pool._stepThread.assumeHeld(); // Box2D 는 이 콜백을 스텝(`b2World_Step`)을 부른 스레드에서만 부른다
-        return pool.enqueue( pTask, itemCount, minRange, pTaskContext );
+        pool._stepThread.assertHeld(); // Box2D 는 이 콜백을 스텝(`b2World_Step`)을 부른 스레드에서만 부른다
+        return pool.enqueue( pTask, pTaskContext );
     }
 
     void Box2DWorkerPool::finishTask( void* pUserTask, void* pUserContext )
     {
         Box2DWorkerPool& pool = *static_cast<Box2DWorkerPool*>( pUserContext );
-        pool._stepThread.assumeHeld(); // Box2D 는 이 콜백을 스텝(`b2World_Step`)을 부른 스레드에서만 부른다
+        pool._stepThread.assertHeld(); // Box2D 는 이 콜백을 스텝(`b2World_Step`)을 부른 스레드에서만 부른다
         pool.finish( static_cast<Task*>( pUserTask ) );
     }
 
-    Box2DWorkerPool::Task* Box2DWorkerPool::enqueue( b2TaskCallback* pTask, int32 itemCount, int32 minRange, void* pTaskContext )
+    Box2DWorkerPool::Task* Box2DWorkerPool::enqueue( b2TaskCallbackFcn* pTask, void* pTaskContext )
     {
-        if ( itemCount <= 0 )
-            return nullptr; // 할 일이 없다 — nullptr 은 Box2D 에게 "끝났다" 는 뜻이다
-
         Task* pRecord = nullptr;
         if ( _listFreeTask.empty() )
         {
@@ -87,32 +81,15 @@ namespace sw
             _listFreeTask.pop_back();
         }
 
-        // 조각 수: 일꾼 수를 넘지 않고, 한 조각이 minRange 보다 작아지지 않게 나눈다. 솔버 태스크(항목 하나)는 조각 하나다.
-        const int32 safeMinRange  = minRange < 1 ? 1 : minRange;
-        const int32 maxRangeCount = ( itemCount + safeMinRange - 1 ) / safeMinRange;
-        const int32 rangeCount    = maxRangeCount < static_cast<int32>( _workerCount ) ? maxRangeCount : static_cast<int32>( _workerCount );
-        const int32 itemsPerRange = itemCount / rangeCount;
-        const int32 remainder     = itemCount - itemsPerRange * rangeCount;
-        pRecord->_pCallback       = pTask;
-        pRecord->_pContext        = pTaskContext;
-        pRecord->_remainingRangeCount.store( static_cast<uint32>( rangeCount ), std::memory_order_relaxed );
+        pRecord->_pCallback = pTask;
+        pRecord->_pContext  = pTaskContext;
+        pRecord->_bDone.store( false, std::memory_order_relaxed );
         {
             ScopedLock<SpinLock> lock{ _spinLock };
-            int32                startIndex = 0;
-            for ( int32 rangeIndex = 0; rangeIndex < rangeCount; ++rangeIndex )
-            {
-                const int32 endIndex = startIndex + itemsPerRange + ( rangeIndex < remainder ? 1 : 0 );
-                _listRange.push_back( Range{ pRecord, startIndex, endIndex } );
-                startIndex = endIndex;
-            }
+            _listQueued.push_back( pRecord );
             _wakeWord.fetch_add( 1, std::memory_order_release );
         }
-        // 조각 수만큼(전용 스레드 수 이하) 깨운다. 스텝 스레드는 finishTask 에서 함께 꺼낸다.
-        const uint32 wakeCount = static_cast<uint32>( rangeCount ) < _workerCount - 1 ? static_cast<uint32>( rangeCount ) : _workerCount - 1;
-        for ( uint32 wakeIndex = 0; wakeIndex < wakeCount; ++wakeIndex )
-        {
-            Futex::wakeOne( _wakeWord );
-        }
+        Futex::wakeOne( _wakeWord ); // 스텝 스레드는 finishTask 에서 함께 꺼낸다
         return pRecord;
     }
 
@@ -120,47 +97,47 @@ namespace sw
     {
         if ( pTask == nullptr )
             return;
-        // 스텝 스레드는 일꾼 0 이다. 기다리는 동안 대기열(다른 태스크의 조각 포함)을 함께 비운다.
-        while ( pTask->_remainingRangeCount.load( std::memory_order_acquire ) != 0 )
+        // 기다리는 동안 스텝 스레드가 대기열(다른 태스크 포함)을 함께 비운다.
+        while ( pTask->_bDone.load( std::memory_order_acquire ) == false )
         {
-            if ( tryRunOne( 0 ) == false )
+            if ( tryRunOne() == false )
                 ThreadUtil::yield();
         }
         _listFreeTask.push_back( pTask );
     }
 
-    bool Box2DWorkerPool::tryRunOne( uint32 workerIndex )
+    bool Box2DWorkerPool::tryRunOne()
     {
-        Range range;
+        Task* pTask = nullptr;
         {
             ScopedLock<SpinLock> lock{ _spinLock };
-            if ( _nextRangeIndex >= _listRange.size() )
+            if ( _nextQueuedIndex >= _listQueued.size() )
                 return false;
-            range = _listRange[_nextRangeIndex];
-            ++_nextRangeIndex;
-            if ( _nextRangeIndex == _listRange.size() )
+            pTask = _listQueued[_nextQueuedIndex];
+            ++_nextQueuedIndex;
+            if ( _nextQueuedIndex == _listQueued.size() )
             {
                 // 다 꺼냈으면 처음으로 되돌린다(용량은 남아 다음 스텝이 할당하지 않는다).
-                _listRange.clear();
-                _nextRangeIndex = 0;
+                _listQueued.clear();
+                _nextQueuedIndex = 0;
             }
         }
-        range._pTask->_pCallback( range._startIndex, range._endIndex, workerIndex, range._pTask->_pContext );
-        range._pTask->_remainingRangeCount.fetch_sub( 1, std::memory_order_acq_rel );
+        pTask->_pCallback( pTask->_pContext );
+        pTask->_bDone.store( true, std::memory_order_release ); // 이 뒤로는 기록을 건드리지 않는다(스텝 스레드가 다시 쓴다)
         return true;
     }
 
-    void Box2DWorkerPool::runWorker( uint32 workerIndex, const StopToken& stopToken )
+    void Box2DWorkerPool::runWorker( const StopToken& stopToken )
     {
         while ( stopToken.isStopRequested() == false )
         {
             const uint32 seenWake = _wakeWord.load( std::memory_order_acquire );
-            if ( tryRunOne( workerIndex ) )
+            if ( tryRunOne() )
                 continue;
             bool bRan = false;
             for ( uint32 spin = 0; spin < Box2DWorkerPoolInternal::kSpinCount && stopToken.isStopRequested() == false; ++spin )
             {
-                if ( tryRunOne( workerIndex ) )
+                if ( tryRunOne() )
                 {
                     bRan = true;
                     break;

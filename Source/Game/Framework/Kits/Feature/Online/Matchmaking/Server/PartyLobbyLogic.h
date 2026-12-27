@@ -33,7 +33,7 @@ namespace sw
 {
     /** @brief 파티 · 로비 · 초대 레코드가 캐시에 남는 시간입니다(서버 설정 `MatchmakingKitConfig::_partyLobby` — 값이 없으면 기동 오류). 여러 서버가 같은 값을 써야 합니다. */
     REFLECT()
-    struct PartyLobbyPolicy
+    struct PartyLobbySettings
     {
         REFLECT_BODY();
         /** @brief 파티 레코드의 수명(밀리초)입니다. 바뀔 때마다 연장합니다. */
@@ -46,16 +46,13 @@ namespace sw
         PROPERTY( Required, Min = 1000, Units = ms )
         Duration _inviteTTL{};
         /** @brief 투표 추방에 필요한 표의 하한입니다. 대상을 뺀 멤버의 과반도 함께 넘어야 합니다. */
-        PROPERTY( Required, Min = KickBallot::kMinVoteFloor )
+        PROPERTY( Required, Min = VoteKickState::kMinVoteFloor )
         int32 _minKickVote{ 0 };
         /** @brief 로비 하나의 재입장 차단 목록 크기입니다. 차면 가장 오래된 것을 지웁니다. */
-        PROPERTY( Required, Min = 1, Max = KickBallot::kMaxBanCount )
+        PROPERTY( Required, Min = 1, Max = VoteKickState::kMaxBanCount )
         int32 _maxLobbyBan{ 0 };
     };
-} // namespace sw
 
-namespace sw
-{
     class CacheStoreRouter;
     class ICacheRecordMutation;
     struct CacheReply;
@@ -81,12 +78,9 @@ namespace sw
         LobbyStart,
         LobbyReopen, ///< 배정에 실패했을 때 쓰며 완료는 없다
         LobbyKick,
-        LobbyVoteKick
+        LobbyVoteKick,
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 요청 하나의 완료입니다. 요청 태그가 0인 요청도 오며, 계정이 떠나서 서버가 낸 요청이 그렇습니다. */
     struct PartyLobbyCompletion
     {
@@ -97,26 +91,20 @@ namespace sw
         MatchmakingServiceResult _result{ MatchmakingResult::Ok };
         PartyLobbyOperation      _operation{ PartyLobbyOperation::PartyCreate };
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 받는 계정들에게 같은 내용으로 갈 알림입니다. `_pushName` 이 무엇을 싣는지 정하며 파티 스냅샷, 로비 스냅샷, 초대 중 하나입니다.
      * @details 스냅샷은 한 번만 담고 바인딩이 한 번 인코딩해 받는 계정마다 보낸다. 멤버마다 스냅샷을 복사하면 로비(최대 32 명) 변경 하나가 멤버 수의 제곱만큼 복사가 된다.
      */
     struct PartyLobbyNotification
     {
-        PartySnapshot       _party{};
-        LobbySnapshot       _lobby{};
-        PartyInvite         _invite{};
-        vector<AccountID>   _listRecipientID{};
-        MatchmakingPushName _pushName{ MatchmakingPushName::Party };
+        PartySnapshot     _party{};
+        LobbySnapshot     _lobby{};
+        PartyInvite       _invite{};
+        vector<AccountID> _listRecipientID{};
+        MatchmakingPushID _pushName{ MatchmakingPushID::Party };
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class PartyLobbyLogic
      * @brief 파티와 로비 로직입니다.
@@ -169,7 +157,7 @@ namespace sw
          *          예전에는 범위 안으로 조용히 맞췄다(폴백 금지 원칙).
          * @param pStore 초대의 차단 읽기(`setBlockList`)를 맡길 저장소입니다. 빌려 쓰며 null 이면 차단을 보지 않습니다.
          */
-        [[nodiscard]] bool initialize( CacheStoreRouter* pRouter, ServiceStore* pStore, uint64 serverID, const PartyLobbyPolicy& policy, int32 maxPartySize );
+        [[nodiscard]] bool initialize( CacheStoreRouter* pRouter, ServiceStore* pStore, uint64 serverID, const PartyLobbySettings& policy, int32 maxPartySize );
         /** @brief 기다리던 캐시 요청을 취소하고 맡긴 차단 읽기를 거둡니다. 라우터 · 저장소보다 먼저 종료될 때 부릅니다. */
         void shutdown();
         /**
@@ -228,12 +216,12 @@ namespace sw
         /** @brief 계정이 이 서버에서 떠났을 때 부릅니다. 파티와, 이 서버가 들여보낸 로비에서 뺍니다. */
         void removeAccount( AccountID accountID );
 
-        void takeCompletions( vector<PartyLobbyCompletion>& outListCompletion ) { _completionBuffer.moveAllTo( outListCompletion ); }
-        void pollNotifications( vector<PartyLobbyNotification>& outListNotification ) { _notificationBuffer.moveAllTo( outListNotification ); }
+        void takeCompletions( vector<PartyLobbyCompletion>& outListCompletion ) { _completionBuffer.takeAll( outListCompletion ); }
+        void pollNotifications( vector<PartyLobbyNotification>& outListNotification ) { _notificationBuffer.takeAll( outListNotification ); }
         /** @brief 시작한 로비입니다. 대기열 서비스의 전용 서버 배정이 받으며, 실패하면 `reopenLobby` 를 부릅니다. */
-        void pollLobbyStarts( vector<LobbySnapshot>& outListLobby ) { _lobbyStartBuffer.moveAllTo( outListLobby ); }
+        void pollLobbyStarts( vector<LobbySnapshot>& outListLobby ) { _lobbyStartBuffer.takeAll( outListLobby ); }
         /** @brief 멤버가 바뀌어 대기열에서 빠져야 할 파티 티켓입니다. */
-        void pollBrokenTickets( vector<uint64>& outListTicketID ) { _brokenTicketBuffer.moveAllTo( outListTicketID ); }
+        void pollBrokenTickets( vector<uint64>& outListTicketID ) { _brokenTicketBuffer.takeAll( outListTicketID ); }
 
         int32 getPendingCount() const;
 
@@ -242,7 +230,7 @@ namespace sw
         void  finishLobby( const Request& request, MatchmakingServiceResult result, const LobbySnapshot& lobby, AccountID removedID, bool bErased );
         int32 getMaxPartySize() const { return _maxPartySize; }
         /** @brief 운영 값입니다(`initialize`). */
-        const PartyLobbyPolicy& getPolicy() const { return _policy; }
+        const PartyLobbySettings& getPolicy() const { return _policy; }
 
     private:
         ENUM()
@@ -253,7 +241,7 @@ namespace sw
             InviteRead,       ///< 초대 키를 읽는다. 수락에서 쓴다
             PartyRead,        ///< 파티를 읽는다. 찾기에서 쓴다
             ListRange,        ///< 로비 목록 정렬 집합을 읽는다
-            ListGet           ///< 목록의 로비 하나를 읽는다
+            ListGet,          ///< 목록의 로비 하나를 읽는다
         };
 
         struct PendingStep
@@ -284,6 +272,8 @@ namespace sw
         void handleListGet( uint64 listID, int32 slot, const CacheReply& reply );
         void startPartyMutation( const Request& request );
         void startLobbyMutation( const Request& request );
+        /** @brief 내보내기(@p operation 은 방장의 `LobbyKick` 또는 투표 `LobbyVoteKick`) 요청을 만들어 시작합니다. */
+        void startLobbyKick( PartyLobbyOperation operation, AccountID accountID, uint64 lobbyID, AccountID targetID, KickReason reason, uint64 requestTag );
         /**
          * @brief @p key 의 기록을 @p mutation 으로 바꿉니다. 읽기, 바꾸기, CompareAndSet 순서이고 없던 기록은 IfAbsent Set, 지우기는 CompareAndErase 입니다.
          *        어긋나면 `kMaxRecordAttempt` 번까지 다시 읽습니다. 새로 쓰는 값의 만료 시간은 @p ttl 입니다(EOS · PlayFab 로비의 etag 조건 쓰기와 같은 구조).
@@ -301,7 +291,7 @@ namespace sw
         /** @brief 계정의 로비를 기록합니다. 다른 로비에 있었으면 거기서 뺍니다. */
         void moveAccountToLobby( AccountID accountID, uint64 lobbyID );
         /** @brief 서버 전체 초대 창의 판정이 허용이 아니면 그 사유(`kRateLimited` · `kUnavailable`)로 끝내고 true 입니다. */
-        [[nodiscard]] bool finishInviteIfRejected( const Request& request, const SharedWindowReply& windowReply );
+        [[nodiscard]] bool finishInviteIfRejected( const Request& request, const SharedWindowDecision& windowReply );
         /** @brief 받는 계정이 보낸 계정을 막았는지 저장소에서 읽고 다음 단계로 갑니다. 막혔으면 받는 창을 건너뛰고 기록 없이 끝낼 요청으로 갑니다. */
         void readInviteBlock( const Request& request );
         /** @brief 받는 계정의 초대 창을 세고, 넘지 않았으면 파티장 인덱스를 읽습니다. */
@@ -322,7 +312,7 @@ namespace sw
         ServiceStoreTracker                 _store;        ///< 초대의 차단 읽기를 맡긴 저장소다(`initialize`)
         const IAccountBlockList*            _pBlockList;   ///< 친구 키트의 차단 목록이다. 없으면 null 이다
         int32                               _maxPartySize;
-        PartyLobbyPolicy                    _policy; ///< 레코드 수명(`initialize`)
+        PartyLobbySettings                  _policy; ///< 레코드 수명(`initialize`)
         uint32                              _sequence;
     };
 } // namespace sw

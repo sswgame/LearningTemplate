@@ -127,8 +127,6 @@ namespace sw
 
         /** @brief 시트의 규칙에서 칸을 모두 채웁니다. 빠진 칸이 있으면 첫 칸의 이름(`ButtonWidget:hover _backgroundColor`)을 적은 오류입니다 — 대신 쓸 값이 없다. */
         [[nodiscard]] static expected<UIWidgetSkin> build( const UIStyleSheetAsset& sheet );
-        /** @brief 지금 엔진 겉모습입니다(`UIWidgetSkinSubsystem::getSkin`). 시트를 읽지 못했으면 멈춥니다. */
-        static const UIWidgetSkin& get();
         /**
          * @brief 위젯 부품의 상태 색입니다. 켜져 있으면 그대로, 꺼졌으면 알파에 시트의 `:disabled` `_opacity`(@p disabledOpacity)를 곱합니다.
          * @details CSS `opacity` · 유니티 USS `opacity` · UMG RenderOpacity 처럼 곱한다. 같은 시트 칸을 위젯마다 상한이나 배율로 달리 읽지 않게 여기 하나에 둔다.
@@ -138,10 +136,7 @@ namespace sw
             return float4{ color._x, color._y, color._z, bEnabled ? color._w : color._w * disabledOpacity };
         }
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class UIWidgetSkinSubsystem
      * @brief 엔진 기본 스타일 시트를 읽어 `UIWidgetSkin` 으로 드는 엔진 범위 서브시스템입니다. 기동이 읽고, 읽지 못하거나 칸이 빠지면 기동을 멈춥니다.
@@ -157,20 +152,18 @@ namespace sw
 
         // Subsystem
         /** @brief 서브시스템 이름입니다. */
-        SW_SUBSYSTEM_NAME( "UIWidgetSkin" );
+        SW_SUBSYSTEM_NAME( "UIWidgetSkin", MemoryTag::UI );
         SubsystemInitResult     initializeSubsystem() override;
         void                    shutdownSubsystem() override;
         span<const utf8* const> getSubsystemDependencies() const override;
         SubsystemHostMask       getSubsystemHost() const override { return EngineSubsystemHost::kClient; }
 
-        /** @brief 지금 겉모습입니다. 서지 않았으면(시트를 읽지 못한 기동 · 클라이언트가 아닌 호스트) 멈춥니다. */
-        const UIWidgetSkin& getSkin() const;
+        /** @brief 지금 겉모습입니다. 기동 단계보다 먼저 물으면(헤드리스 작업) 시트를 그 자리에서 읽습니다. 읽지 못하면 멈춥니다. */
+        const UIWidgetSkin& acquireSkin();
         /** @brief 시트를 다시 읽어 겉모습이 바뀌었다는 알림입니다. */
         MulticastDelegate<void()>& onSkinChanged() { return _onSkinChanged; }
 
     private:
-        friend struct UIWidgetSkin; // 기동 단계 앞에서 만든 위젯이 시트를 그 자리에서 읽는다(`UIWidgetSkin::get`)
-
         void onSheetReloaded( string_view sheetPath );
         /** @brief 캐시의 시트를 `_skin` 에 겁니다. 실패하면 오류를 남기고 false 입니다(앞 겉모습은 그대로). */
         [[nodiscard]] bool applySheet();

@@ -53,10 +53,7 @@ namespace sw
             return 0;
         }
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class GPUTransparentSorter
      * @brief 투명 정렬의 규칙과 작업 배열입니다. 게임 스레드 전용입니다.

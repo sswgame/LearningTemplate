@@ -34,10 +34,7 @@ namespace sw
     private:
         string _text;
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class JSONWriter
      * @brief `beginObject` · `key` · `value*` · `beginArray` 로 JSON 을 스트림처럼 씁니다.
@@ -70,7 +67,7 @@ namespace sw
         void key( string_view name );
 
         void valueString( string_view value );
-        void valueBool( bool value );
+        void valueBool( bool bValue );
         void valueInt( int64 value );
         void valueUint( uint64 value );
         void valueFloat( float64 value );
@@ -107,7 +104,7 @@ namespace sw
         JSONWriter( string* pString, utf8* pBuffer, uint32 capacity, int32 indent );
 
         /** @brief 열린 객체 · 배열 하나입니다. */
-        struct Scope
+        struct ScopedElement
         {
             bool _bObject{ false };
             bool _bHasItem{ false };
@@ -128,16 +125,16 @@ namespace sw
         void               fail();
 
     private:
-        string  _ownedText; ///< `JSONWriter( indent )` 가 쓰는 버퍼(`finish` 가 꺼낸다)
-        string* _pString;
-        utf8*   _pBuffer;
-        uint32  _capacity;
-        int32   _indent;
-        size_t  _writtenSize;
-        Scope   _arrScope[WriteLimits::kMaxWriterDepth];
-        uint32  _depth;
-        uint8   _bAfterKey    : 1;
-        uint8   _bRootWritten : 1;
-        uint8   _bFailed      : 1;
+        string        _ownedText; ///< `JSONWriter( indent )` 가 쓰는 버퍼(`finish` 가 꺼낸다)
+        string*       _pString;
+        utf8*         _pBuffer;
+        uint32        _capacity;
+        int32         _indent;
+        size_t        _writtenSize;
+        ScopedElement _arrScope[WriteLimits::kMaxWriterDepth];
+        uint32        _depth;
+        uint8         _bAfterKey    : 1;
+        uint8         _bRootWritten : 1;
+        uint8         _bFailed      : 1;
     };
 } // namespace sw

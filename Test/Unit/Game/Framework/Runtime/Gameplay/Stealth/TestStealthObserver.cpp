@@ -47,10 +47,10 @@ SW_TEST_CASE( StealthObserverTest, AlarmReachesOnlyNearbyWorkingTeammates )
     pOff->disable();
 
     test::ReflectedMethod<void( GameObjectManager&, const float3& )>::call( *pCaller, "raiseAlarm", manager, float3{} );
-    SW_EXPECT_TRUE( pNear->getAwareness()._stage == AwarenessStage::Searching );
-    SW_EXPECT_TRUE( pFar->getAwareness()._stage == AwarenessStage::Unaware );
-    SW_EXPECT_TRUE( pStranger->getAwareness()._stage == AwarenessStage::Unaware );
-    SW_EXPECT_TRUE( pOff->getAwareness()._stage == AwarenessStage::Unaware );
+    SW_EXPECT_TRUE( pNear->getAwareness()._stage == AwarenessLevel::Searching );
+    SW_EXPECT_TRUE( pFar->getAwareness()._stage == AwarenessLevel::Unaware );
+    SW_EXPECT_TRUE( pStranger->getAwareness()._stage == AwarenessLevel::Unaware );
+    SW_EXPECT_TRUE( pOff->getAwareness()._stage == AwarenessLevel::Unaware );
 }
 
 SW_TEST_CASE( StealthObserverTest, PatrolsToTheOffsetAndBack )

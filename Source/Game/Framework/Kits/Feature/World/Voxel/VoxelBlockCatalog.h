@@ -9,6 +9,7 @@
 #include "Core/Container/vector.h"
 #include "Core/Math/Color.h"
 #include "Core/Math/VectorMath.h"
+#include "Core/Spatial/GridTopology.h"
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Data/Asset/Cache/SharedAssetCache.h"
@@ -38,7 +39,7 @@ namespace sw
         PositiveY, ///< 윗면
         NegativeY, ///< 아랫면
         PositiveZ,
-        NegativeZ
+        NegativeZ,
     };
 
     /** @brief 면의 개수입니다. */
@@ -55,7 +56,7 @@ namespace sw
         WireOn,
         Piston,
         PistonOn,
-        Sensor
+        Sensor,
     };
 
     /** @brief 정수 블록 좌표입니다. 월드 단위이며 블록 하나가 1입니다. */
@@ -65,16 +66,19 @@ namespace sw
         int32 _y{ 0 };
         int32 _z{ 0 };
 
+        /** @brief 면이 바라보는 방향(단위 정수 벡터)입니다. */
+        SW_KIT_API static VoxelCoord getFaceOffset( VoxelFace face );
+
+        /** @brief 월드 위치 @p position 이 든 블록입니다. */
+        static VoxelCoord fromPosition( const float3& position )
+        {
+            return VoxelCoord{ GridTopology::floorToCoordinate( position._x ), GridTopology::floorToCoordinate( position._y ), GridTopology::floorToCoordinate( position._z ) };
+        }
+
         constexpr bool       operator==( const VoxelCoord& other ) const { return _x == other._x && _y == other._y && _z == other._z; }
         constexpr bool       operator!=( const VoxelCoord& other ) const { return ( *this == other ) == false; }
         constexpr VoxelCoord operator+( const VoxelCoord& other ) const { return VoxelCoord{ _x + other._x, _y + other._y, _z + other._z }; }
     };
-} // namespace sw
-
-namespace sw
-{
-    /** @brief 면이 바라보는 방향(단위 정수 벡터)입니다. */
-    SW_KIT_API VoxelCoord getVoxelFaceOffset( VoxelFace face );
 
     /**
      * @brief 블록 한 종입니다.
@@ -92,16 +96,16 @@ namespace sw
         PROPERTY( Required )
         string          _name{};
         VoxelBlockIndex _index{ kVoxelAirBlock };        ///< 카탈로그가 붙인다(읽은 순서)
-        int32           _arrFaceTile[kVoxelFaceCount]{}; ///<`tile` 하나 또는 `top` · `bottom` · `side` 셋을 손으로 읽는다
-        // 면 타일 속성 넷은 서로 배타라(`tile` 하나 또는 나머지 셋) 카탈로그가 손으로 읽어 `_arrFaceTile` 에 편다. 아래 칸은 그 속성 이름의 선언이다.
-        PROPERTY( HandRead )
-        int32 _tile{ 0 };
-        PROPERTY( HandRead )
-        int32 _top{ 0 };
-        PROPERTY( HandRead )
-        int32 _bottom{ 0 };
-        PROPERTY( HandRead )
-        int32 _side{ 0 };
+        int32           _arrFaceTile[kVoxelFaceCount]{}; ///< 읽기가 아래 네 칸에서 만든다
+        // 면 타일은 `tile` 하나 또는 나머지 셋을 모두 적는다(섞거나 빼면 오류).
+        PROPERTY( Min = 0 )
+        optional<int32> _tile{};
+        PROPERTY( Min = 0 )
+        optional<int32> _top{};
+        PROPERTY( Min = 0 )
+        optional<int32> _bottom{};
+        PROPERTY( Min = 0 )
+        optional<int32> _side{};
         PROPERTY()
         SRGBColor _color{ 1.0f, 1.0f, 1.0f, 1.0f }; ///< `r,g,b,a` 네 성분을 모두 적는다
         PROPERTY( Min = 0.0 )
@@ -127,10 +131,7 @@ namespace sw
         PROPERTY( Name = "station" )
         hashed_string _station{}; ///< 우클릭하면 여는 작업대 이름(레시피의 `station`)
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief `<VoxelBlockCatalog>` 루트 속성의 스키마입니다. */
     REFLECT()
     struct VoxelBlockCatalogRootDef
@@ -144,10 +145,7 @@ namespace sw
         PROPERTY( Min = 1 )
         int32 _tileTexels{ 16 }; ///< 아틀라스 타일 한 변의 텍셀 수
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class VoxelBlockCatalog
      * @brief 블록 카탈로그입니다. 아래 형식의 XML 을 읽습니다.
@@ -164,7 +162,7 @@ namespace sw
         /** @brief 데이터 종류 이름입니다(`SW_ASSET_TYPE` 등록 줄과 팩 경로 `GamePackDataUtil::tryMakeKindPath` 가 이것을 쓴다). */
         static constexpr const utf8* kDataKind = "voxelblocks";
         /** @brief 이 데이터 종류입니다(등록은 `VoxelBlockCatalog.cpp` 의 공유 캐시 줄이 로더를 더한다). 공유 캐시의 종류 이름이 이 정의의 이름이다. */
-        static constexpr AssetTypeDef kAssetType = AssetTypeDef::makePackData( kDataKind, {} );
+        static constexpr AssetTypeDesc kAssetType = AssetTypeDesc::makePackData( kDataKind, {} );
 
         VoxelBlockCatalog();
 
@@ -203,18 +201,18 @@ namespace sw
     };
 
     /**
-     * @struct VoxelAtlasGridGate
+     * @struct VoxelAtlasGridValidation
      * @brief 월드 하나의 블록 머티리얼 아틀라스 칸 검사입니다. 머티리얼이 모두 준비되면 한 번만 견주고 결과를 쥡니다.
      * @details 견주기 전(`Pending`)과 다를 때(`Differs`)는 블록 메시를 그리지 않는다 — 검사 없이 그리는 때가 없고, 오류는 월드당 한 줄이다.
      */
-    struct SW_KIT_API VoxelAtlasGridGate
+    struct SW_KIT_API VoxelAtlasGridValidation
     {
         ENUM()
         enum class State : uint8
         {
             Pending, ///< 머티리얼이 아직 준비되지 않았다
             Matches,
-            Differs
+            Differs,
         };
 
         State _state{ State::Pending };

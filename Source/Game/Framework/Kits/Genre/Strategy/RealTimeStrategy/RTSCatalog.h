@@ -30,14 +30,19 @@ namespace sw
         Unit = 0, ///< 움직이는 정의이다
         Building, ///< 격자 셀을 막는다
         Resource, ///< 광물이나 가스이며 주인이 없다
-        Research  ///< 건물이 연구하는 업그레이드 · 시대 발전이다. 판에 놓이지 않고 끝나면 플레이어에게 남는다
+        Research, ///< 건물이 연구하는 업그레이드 · 시대 발전이다. 판에 놓이지 않고 끝나면 플레이어에게 남는다
     };
 
     /** @brief 값 한 줄(`cost="Minerals:400,Gas:100"` 의 한 항목)입니다. 자원 id 는 `<Rules resources="…">` 가 선언한 지갑 통화입니다. */
+    REFLECT()
     struct RTSResourceAmount
     {
+        REFLECT_BODY();
+
+        PROPERTY( Required )
         hashed_string _resource{};
-        int32         _amount{ 0 };
+        PROPERTY( Required, Min = 0 )
+        int32 _amount{ 0 };
     };
 
     /** @brief 공격할 수 있는 대상입니다(`<Unit targets="Ground,Air">`). */
@@ -83,8 +88,7 @@ namespace sw
         PROPERTY( Min = 0.1, Units = s )
         Duration _gatherTime{ Duration::fromSeconds( 2.8 ) };
         PROPERTY( Name = "cost" )
-        string                    _costText{}; ///< 값(`자원:양` 목록). 읽기가 아래 목록을 만든다. 비면 공짜다
-        vector<RTSResourceAmount> _listCost{};
+        vector<RTSResourceAmount> _listCost{}; ///< 비면 공짜다
         PROPERTY( Name = "supply", Min = 0 )
         int32 _supplyCost{ 0 };
         PROPERTY( Name = "provides", Min = 0 )
@@ -112,7 +116,7 @@ namespace sw
         PROPERTY()
         bool _bNaval{ false }; ///< 유닛: 물 위에서만 다닌다. 이 유닛을 만드는 건물은 물에 닿은 곳에만 짓는다
         PROPERTY( Name = "targets" )
-        vector<RTSAttackTarget> _listTarget{}; ///< 적었으면 그것만 공격한다(비면 지상). 읽기가 아래 두 깃발을 만든다
+        vector<RTSAttackTarget> _listTarget{ RTSAttackTarget::Ground }; ///< 적으면 그것만 공격한다. 읽기가 아래 두 깃발을 만든다
         bool                    _bTargetsGround{ true };
         bool                    _bTargetsAir{ false };
         PROPERTY()
@@ -166,10 +170,7 @@ namespace sw
         bool canAttack() const { return _damage > 0.0f; }
         bool isMobile() const { return _kind == RTSUnitKind::Unit; }
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 규칙의 수치입니다. 시간 단위는 게임 초입니다.
      * @details 규칙 자산이다 — 유닛 카탈로그의 `<Rules …/>` 한 줄이 모든 칸을 적는다(`Required`, 없으면 카탈로그 로드가 실패한다). 월드는 카탈로그에서만 받으므로
@@ -224,6 +225,8 @@ namespace sw
         float32 _spyStealRatio{ 0.5f }; ///< 첩보원이 적 본진에서 훔치는 광물 · 가스 비율
         PROPERTY( Min = 0.0, Units = s )
         Duration _spyBlackoutDuration{ Duration::fromSeconds( 30 ) }; ///< 첩보원이 끊은 전력이 돌아오기까지
+        PROPERTY( Min = 0.0, Max = 2.0, Units = s )
+        Duration _autoTargetInterval{}; ///< 목표가 없는 유닛이 둘레의 적을 찾는 간격(0 은 걸음마다). 유닛마다 다른 걸음에 찾아 한 걸음에 몰리지 않는다
 
         bool hasResource( const hashed_string& resource ) const
         {
@@ -245,10 +248,6 @@ namespace sw
         }
     };
 
-} // namespace sw
-
-namespace sw
-{
     /** @brief `<RTSCatalog>` 루트 속성의 스키마입니다. */
     REFLECT()
     struct RTSCatalogRootDef
@@ -258,13 +257,10 @@ namespace sw
         PROPERTY( Min = 1 )
         int32 _supplyMax{ 200 }; ///< 보급 상한
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class RTSCatalog
-     * @brief `<RTSCatalog supplyMax="200"><Rules fixedStep="0.05" .../><Unit id="worker" kind="Unit" hp="45" .../></RTSCatalog>` 를 읽습니다. `<Rules>` 는 꼭 한 줄이다. 키는 `Content/game/data/star_skirmish/star_skirmish.rtsunits.xml` 입니다.
+     * @brief `<RTSCatalog supplyMax="200"><Rules fixedStep="0.05" .../><Unit id="worker" kind="Unit" hp="45" .../></RTSCatalog>` 를 읽습니다. `<Rules>` 는 꼭 한 줄이다. 키는 `Content/game/hub/resource/definitions/star_skirmish/star_skirmish.rtsunits.xml` 입니다.
      */
     class SW_KIT_API RTSCatalog : public GameCatalog<RTSUnitDef, XMLCatalog<RTSCatalog>>
     {
@@ -274,7 +270,7 @@ namespace sw
         /** @brief 데이터 종류 이름입니다(`SW_ASSET_TYPE` 등록 줄과 팩 경로 `GamePackDataUtil::tryMakeKindPath` 가 이것을 쓴다). */
         static constexpr const utf8* kDataKind = "rtsunits";
         /** @brief 이 데이터 종류입니다(등록은 `RTSCatalog.cpp` 의 공유 캐시 줄이 로더를 더한다). 접미사가 없어 타입 있는 참조 `AssetRef<RTSCatalog>` 는 경로 규칙으로 가른다. */
-        static constexpr AssetTypeDef kAssetType = AssetTypeDef::makePackData( kDataKind, {} );
+        static constexpr AssetTypeDesc kAssetType = AssetTypeDesc::makePackData( kDataKind, {} );
 
         RTSCatalog();
 
@@ -293,6 +289,18 @@ namespace sw
                     return true;
             }
             return false;
+        }
+
+        /** @brief 움직이는 유닛의 가장 큰 몸 반지름입니다. */
+        [[nodiscard]] float32 computeMaxMobileRadius() const
+        {
+            float32 radius = 0.0f;
+            for ( const RTSUnitDef& def : getAll() )
+            {
+                if ( def.isMobile() && radius < def._radius )
+                    radius = def._radius;
+            }
+            return radius;
         }
 
     private:

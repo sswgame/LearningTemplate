@@ -36,10 +36,7 @@ namespace sw
         listSubscription.push_back( inoutRegistry.registerCodec( make_unique<ZlibCompressionCodec>() ) );
         return listSubscription;
     }
-} // namespace sw
 
-namespace sw
-{
     namespace
     {
         /**
@@ -65,7 +62,7 @@ namespace sw
                 return make_unique<TContext>();
             }
 
-            void give( unique_ptr<TContext> pContext )
+            void release( unique_ptr<TContext> pContext )
             {
                 ScopedLock<mutex> lock{ _mutex };
                 _listIdle.push_back( std::move( pContext ) );
@@ -76,10 +73,7 @@ namespace sw
             vector<unique_ptr<TContext>> _listIdle SW_GUARDED_BY( _mutex );
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     CompressionCodecKind LZ4CompressionCodec::getCodecType() const
     {
         return CompressionCodecKind::LZ4;
@@ -187,10 +181,7 @@ namespace sw
         outUncompressedSize = static_cast<size_t>( written );
         return true;
     }
-} // namespace sw
 
-namespace sw
-{
     namespace
     {
         struct ZstdCompressionCodecInternal
@@ -227,10 +218,7 @@ namespace sw
         CompressionContextPool<ZstdCompressContext>   _compress;
         CompressionContextPool<ZstdDecompressContext> _decompress;
     };
-} // namespace sw
 
-namespace sw
-{
     ZstdCompressionCodec::ZstdCompressionCodec()
         : _pState{ make_unique<State>() }
     {
@@ -290,7 +278,7 @@ namespace sw
         }
 
         if ( ZSTD_sizeof_CCtx( pContext->_pContext ) <= ZstdCompressionCodecInternal::kMaxPooledContextBytes )
-            _pState->_compress.give( std::move( pContext ) );
+            _pState->_compress.release( std::move( pContext ) );
         outCompressedSize = result;
         return true;
     }
@@ -322,14 +310,11 @@ namespace sw
             return false;
         }
 
-        _pState->_decompress.give( std::move( pContext ) );
+        _pState->_decompress.release( std::move( pContext ) );
         outUncompressedSize = result;
         return true;
     }
-} // namespace sw
 
-namespace sw
-{
     namespace
     {
         /**
@@ -491,10 +476,7 @@ namespace sw
         CompressionContextPool<ZlibDeflateStream> _compress;
         CompressionContextPool<ZlibInflateStream> _decompress;
     };
-} // namespace sw
 
-namespace sw
-{
     ZlibCompressionCodec::ZlibCompressionCodec()
         : _pState{ make_unique<State>() }
     {
@@ -564,7 +546,7 @@ namespace sw
             return false;
         }
 
-        _pState->_compress.give( std::move( pContext ) );
+        _pState->_compress.release( std::move( pContext ) );
         outCompressedSize = written;
         return true;
     }
@@ -602,7 +584,7 @@ namespace sw
             return false;
         }
 
-        _pState->_decompress.give( std::move( pContext ) );
+        _pState->_decompress.release( std::move( pContext ) );
         outUncompressedSize = written;
         return true;
     }

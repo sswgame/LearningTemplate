@@ -30,6 +30,15 @@ namespace sw
                 // 걸음마다 난수를 하나 쓴다(유예 중에는 쓰지 않는다). 끄는 값(0 이하)도 난수를 쓴다 — 예전 JRPG 판정과 같은 바이트를 낸다.
                 return pRandom != nullptr && pRandom->nextChance( rule._rate );
             }
+            case StepEncounterMode::Range:
+            {
+                if ( rule._maxSteps <= 0 )
+                    return false;
+                // 조우한 적이 없으면 첫 걸음부터 센다. 지난 조우가 난 걸음이 뽑기의 소금이라 다음 조우까지 같은 수가 나오고, 저장한 셈 둘만으로 이어진다.
+                const int32  sinceSteps = MathUtil::min( _stepsSinceEncounter, _totalSteps );
+                const uint32 salt       = static_cast<uint32>( _totalSteps - sinceSteps );
+                return sinceSteps >= DeterministicRandom32::mapToRange( DeterministicRandom32::deriveSeed( rule._seed, salt ), rule._minSteps, rule._maxSteps );
+            }
         }
         return false;
     }

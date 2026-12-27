@@ -1,6 +1,6 @@
 /**
  * @file TrapComponent.h
- * @brief 바닥 함정(덫 · 가시 · 지뢰)입니다. 위협(`ThreatComponent`)이 반경 안으로 들어서면 체력 · 다리를 깎고 한 번씩 닳습니다.
+ * @brief 바닥 함정(덫 · 가시 · 지뢰)입니다. 위협(`InfectedComponent`)이 반경 안으로 들어서면 체력 · 다리를 깎고 한 번씩 닳습니다.
  */
 #pragma once
 #include "Core/Base/Macros.h"

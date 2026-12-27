@@ -8,6 +8,7 @@
 #include "Editor/Common/Asset/AssetWriter.h"
 #include "Editor/Common/GUI/Panel/EditorDocumentPanel.h"
 #include "Editor/Common/GUI/Panel/EditorGraphDocumentPanel.h"
+#include "Editor/Common/GUI/Panel/EditorPanelCollectionSubsystem.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Common/Workspace/EditorWorkspaceSubsystem.h"
 #include "Editor/Common/Workspace/Undo/CommandStack.h"
@@ -232,6 +233,86 @@ SW_TEST_CASE( EditorDocumentPanelStackTest, AFailedSwitchKeepsTheOpenPath )
     SW_EXPECT_FALSE( panel.isDocumentLoadFailed() );
     SW_EXPECT_TRUE( panel.getLoadedAssetPath() == good );
     workspace.setFocusedAssetPath( focusBefore.c_str() );
+}
+
+namespace
+{
+    /** @brief 받는 접미사와 넓이만 정해 둔 Data 문서 패널입니다(여는 창 고르기 테스트). */
+    class ScopeProbePanel final : public EditorDocumentPanel
+    {
+    public:
+        ScopeProbePanel( const utf8* pSuffix, EditorDocumentScope scope )
+            : EditorDocumentPanel{ EditorAssetType{ EditorAssetTypeIDs::kData }, EditorDocumentLoadPolicy::OnFocus }
+            , _pSuffix{ pSuffix }
+            , _scope{ scope }
+        {
+        }
+
+        EditorDocumentScope getDocumentScope() const override { return _scope; }
+
+    protected:
+        void drawDocumentContent() override {}
+        bool canAcceptDocumentPath( string_view assetPath ) const override { return StringUtil::endsWith( assetPath, _pSuffix ); }
+
+    private:
+        ToolAssetLoadResult loadDocument( string_view /*path*/ ) override { return ToolAssetLoadResult::Loaded; }
+
+    private:
+        const utf8*         _pSuffix;
+        EditorDocumentScope _scope;
+    };
+} // namespace
+
+/** @brief [EditorDocumentPanelStackTest] 한 파일을 여러 창이 받으면 전용 창 → 열린 범용 창 → 좁은 범용 창 차례로 연다. 등록 차례와 무관하고, 받는 창이 없으면 고르지 않는다 */
+SW_TEST_CASE( EditorDocumentPanelStackTest, TheNarrowestPanelOpensADataFile )
+{
+    ScopeProbePanel            table{ ".xml", EditorDocumentScope::AnyData };
+    ScopeProbePanel            catalog{ "s.xml", EditorDocumentScope::Catalog };
+    ScopeProbePanel            dedicated{ ".boards.xml", EditorDocumentScope::Dedicated };
+    const vector<EditorPanel*> listPanel{ &table, &catalog, &dedicated };
+
+    const auto choose = [&listPanel]( string_view path )
+    { return EditorPanelCollectionSubsystem::choosePanelForDocument( listPanel, path ); };
+
+    SW_EXPECT_TRUE( choose( "game/a.boards.xml" ) == &dedicated );
+    SW_EXPECT_TRUE( choose( "game/a.items.xml" ) == &catalog );
+    SW_EXPECT_TRUE( choose( "game/a.xml" ) == &table );
+    SW_EXPECT_TRUE( choose( "game/a.json" ) == nullptr );
+    SW_EXPECT_TRUE( choose( "" ) == nullptr );
+
+    table.setOpen( true ); // 표로 보던 사람의 창을 두고 새 창을 열지 않는다. 전용 창은 닫혀 있어도 먼저다
+    SW_EXPECT_TRUE( choose( "game/a.items.xml" ) == &table );
+    SW_EXPECT_TRUE( choose( "game/a.boards.xml" ) == &dedicated );
+    catalog.setOpen( true );
+    SW_EXPECT_TRUE( choose( "game/a.items.xml" ) == &catalog );
+}
+
+/** @brief [EditorDocumentPanelStackTest] 패널을 모두 되돌리면 새 프로세스의 가시성이다 — 열린 채 시작하는 도구 패널도 열린다. 도구만 되돌리면 도구는 모두 닫힌다 */
+SW_TEST_CASE( EditorDocumentPanelStackTest, ResetAllPanelsRestoresTheStartVisibility )
+{
+    EditorPanelCollectionSubsystem panels;
+    panels.registerDefaultPanels();
+    SW_REQUIRE_FALSE( panels.getPanels().empty() );
+    bool bToolStartsOpen{ false };
+    for ( const EditorPanelEntry& entry : panels.getPanels() )
+    {
+        SW_REQUIRE_NOT_NULL( entry._pInstance.get() );
+        bToolStartsOpen = bToolStartsOpen || ( entry._category != EditorPanelCategory::Core && entry._bOpenByDefault );
+        entry._pInstance->setOpen( entry._bOpenByDefault == false );
+    }
+    SW_EXPECT_TRUE( bToolStartsOpen ); // Prefab Overrides — 없어지면 아래 비교가 이 경우를 보지 못한다
+
+    (void)panels.resetAllPanels();
+    for ( const EditorPanelEntry& entry : panels.getPanels() )
+    {
+        SW_EXPECT_EQUAL( entry._bOpenByDefault, entry._pInstance->isOpen() );
+    }
+
+    (void)panels.resetOptionalPanels();
+    for ( const EditorPanelEntry& entry : panels.getPanels() )
+    {
+        SW_EXPECT_EQUAL( entry._category == EditorPanelCategory::Core && entry._bOpenByDefault, entry._pInstance->isOpen() );
+    }
 }
 
 namespace

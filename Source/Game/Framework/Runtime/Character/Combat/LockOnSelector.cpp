@@ -28,10 +28,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     float32 LockOnSelector::computeYawOffset( const float3& eye, const float3& forward, const float3& position )
     {
         const float32 forwardYaw = OrientationUtil::computeYaw( forward );

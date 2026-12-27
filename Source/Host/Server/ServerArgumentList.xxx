@@ -13,7 +13,7 @@
 SW_REGISTER_ARGUMENT( ServerConfig, CommandLineDiskPath{}, "server-config" )
 
 // 전용 서버가 설정(`-server-config`)을 읽고 칸 사이 규칙(운영 포트 바인드 · 토큰, 관리 채널 토큰, 크래시 동의)을 본 뒤 포트를 열지 않고 끝낸다.
-// 맞으면 종료 0, 틀리면 종료 11(`LoadError`) — 배포 이미지 빌드(`Scripts/packaging/server_image.py`)와 CI 가 돌린다
+// 맞으면 종료 0, 틀리면 종료 11(`LoadError`) — 배포 묶음 만들기(`Scripts/packaging/server_image.py`)와 CI 가 돌린다
 SW_REGISTER_ARGUMENT( CheckConfig, false, "check-config" )
 
 // 전용 서버를 Windows 서비스(SCM)로 돈다(`Server --service`). SCM 이 띄운 프로세스만 된다.

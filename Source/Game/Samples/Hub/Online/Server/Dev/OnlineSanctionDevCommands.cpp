@@ -13,7 +13,7 @@
 
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Online/Identity/Server/IAccountNameIndex.h"
-#include "Game/Framework/Runtime/Online/Sanction/Server/ServiceSanction.h"
+#include "Game/Framework/Runtime/Online/Sanction/Server/ServiceSanctionStore.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceCommitRunner.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceReadSetConnection.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceStore.h"
@@ -55,12 +55,12 @@ namespace sw
                 if ( _pNameIndex->readIdentityByDisplayName( connection, _displayName, identity ) != ServiceStoreResult::Ok )
                     return;
                 ServiceSanctionState state;
-                if ( ServiceSanction::readState( connection, identity._accountID, state ) != ServiceStoreResult::Ok )
+                if ( ServiceSanctionStore::readState( connection, identity._accountID, state ) != ServiceStoreResult::Ok )
                     return;
                 state._arrUntil[ServiceSanctionKind::Suspend] = ServiceSanctionState::kPermanent;
                 state._reasonCode                             = "dev.suspend";
                 ServiceTransaction transaction;
-                ServiceSanction::stageWrite( transaction, identity._accountID, state );
+                ServiceSanctionStore::stageWrite( transaction, identity._accountID, state );
                 _bSuspended = ServiceCommitRunner::commitOnce( connection, transaction ) == ServiceStoreResult::Ok ? SW_TRUE : SW_FALSE;
             }
 
@@ -106,11 +106,11 @@ namespace sw
                     return;
                 ServiceChannelOperatorRecord record;
                 uint64                       version = 0;
-                if ( ServiceSanction::readOperator( connection, instigator._accountID, record, version ) != ServiceStoreResult::Ok )
+                if ( ServiceSanctionStore::readOperator( connection, instigator._accountID, record, version ) != ServiceStoreResult::Ok )
                     return;
                 record._listChannel = { _channelNumber };
                 ServiceTransaction transaction;
-                ServiceSanction::stageOperator( transaction, instigator._accountID, record, version );
+                ServiceSanctionStore::stageOperator( transaction, instigator._accountID, record, version );
                 _targetID  = target._accountID;
                 _bAssigned = ServiceCommitRunner::commitOnce( connection, transaction ) == ServiceStoreResult::Ok ? SW_TRUE : SW_FALSE;
             }
@@ -125,7 +125,7 @@ namespace sw
         };
 
         /** @brief 개발 명령 `hub.online.suspend` · `hub.online.channeloperator` 입니다. */
-        struct OnlineSanctionInternal
+        struct OnlineSanctionDevCommandsInternal
         {
             static DevCommandResult runSuspend( const vector<string>& listArgument )
             {
@@ -153,7 +153,7 @@ namespace sw
         };
     } // namespace
 
-    SW_DEV_COMMAND( HubOnlineSuspend, "hub.online.suspend", "hub.online.suspend <display name>", "Suspend an account in the dedicated server's store (development)", &OnlineSanctionInternal::runSuspend );
+    SW_DEV_COMMAND( HubOnlineSuspend, "hub.online.suspend", "hub.online.suspend <display name>", "Suspend an account in the dedicated server's store (development)", &OnlineSanctionDevCommandsInternal::runSuspend );
     SW_DEV_COMMAND( HubOnlineChannelOperator, "hub.online.channeloperator", "hub.online.channeloperator <display name> <channel> <target display name>",
-                    "Make an account the operator of a channel in the dedicated server's store (development)", &OnlineSanctionInternal::runChannelOperator );
+                    "Make an account the operator of a channel in the dedicated server's store (development)", &OnlineSanctionDevCommandsInternal::runChannelOperator );
 } // namespace sw

@@ -1,0 +1,110 @@
+<!--
+	"종탑의 은종" 사건(자체 창작). 조사 → 감식 → 마음의 자물쇠 → 거짓말 버릇 → 판결.
+	조사 지점 하나가 노드 하나다(씬의 InvestigationComponent 가 번호로 가리킨다). 감식 · 3D 살피기는 증거 설명을 개정한다.
+	자물쇠 문장 30(2겹) → 33(1겹) → 버릇 문장 40 → 판결 45. 신뢰가 다 닳으면 50.
+-->
+<DialogueGraphAsset _maxTrust="3" _gameOverNode="50">
+	<_listSpeaker>
+		<DialogueSpeaker _id="1" _name="Sexton" />
+		<DialogueSpeaker _id="2" _name="Clockmaker" />
+		<DialogueSpeaker _id="3" _name="Magistrate" />
+	</_listSpeaker>
+	<_listEvidence>
+		<DialogueRecordItem _id="print" _name="Print on the rope">
+			<_listDescription>
+				<item>A smudged print on the bell rope, not yet read.</item>
+				<item>The print on the rope is the clockmaker's right thumb.</item>
+			</_listDescription>
+		</DialogueRecordItem>
+		<DialogueRecordItem _id="cloth" _name="Stained cloth">
+			<_listDescription>
+				<item>A cloth with a dried red mark, found under the stairs.</item>
+				<item>The reagent stays dark: the mark is red clock oil, not blood.</item>
+			</_listDescription>
+		</DialogueRecordItem>
+		<DialogueRecordItem _id="cylinder" _name="Wax cylinder">
+			<_listDescription>
+				<item>A wax cylinder that recorded the tower during the fair.</item>
+				<item>Under the chimes a man counts aloud: ten, eleven.</item>
+			</_listDescription>
+		</DialogueRecordItem>
+		<DialogueRecordItem _id="film" _name="Fair-day film">
+			<_listDescription>
+				<item>A reel of the fair, shot from the square.</item>
+				<item>One frame shows a long coat on the tower stairs at eleven.</item>
+			</_listDescription>
+		</DialogueRecordItem>
+		<DialogueRecordItem _id="key" _name="Small brass key" _detailYaw="180" _detailPitch="0" _detailTolerance="30" _detailRevision="1">
+			<_listDescription>
+				<item>A small brass key left in the workshop drawer.</item>
+				<item>Engraved on the back: the clockmaker's own mark. It opens the belfry.</item>
+			</_listDescription>
+		</DialogueRecordItem>
+		<DialogueRecordItem _id="oiled" _name="Oiled hands">
+			<_listDescription>
+				<item>The man who pulled the rope had clock oil on his hands.</item>
+			</_listDescription>
+		</DialogueRecordItem>
+	</_listEvidence>
+	<_listNode>
+		<DialogueAssetNode _id="1" _type="Start" _position="40,40" />
+		<DialogueAssetNode _id="2" _type="Dialogue" _speaker="1" _text="The silver hand bell is gone. It was in the belfry at noon." _position="220,40" />
+		<DialogueAssetNode _id="10" _type="Dialogue" _text="Claw marks on the window ledge. Someone leaned out from here." _position="40,160" />
+		<DialogueAssetNode _id="11" _type="Dialogue" _text="The rope is cut clean, and a print is left on the hemp." _grant="print" _position="220,160" />
+		<DialogueAssetNode _id="12" _type="Dialogue" _text="A cloth with a red mark lies under the stairs." _grant="cloth" _position="400,160" />
+		<DialogueAssetNode _id="13" _type="Dialogue" _speaker="1" _text="Ask what you like. My apprentice was asleep by nine." _position="580,160" />
+		<DialogueAssetNode _id="14" _type="Dialogue" _speaker="1" _text="I heard the bell ring once at eleven. Then nothing." _grant="cylinder" _position="760,160" />
+		<DialogueAssetNode _id="15" _type="Dialogue" _speaker="1" _text="That means nothing to me." _position="940,160" />
+		<DialogueAssetNode _id="16" _type="Dialogue" _text="A wound spool sits in a box beside the lathe." _grant="film" _position="40,280" />
+		<DialogueAssetNode _id="17" _type="Dialogue" _text="The drawer holds a small brass key." _grant="key" _position="220,280" />
+		<DialogueAssetNode _id="18" _type="Dialogue" _speaker="2" _text="I mend clocks. I do not climb towers." _position="400,280" />
+		<DialogueAssetNode _id="19" _type="Dialogue" _speaker="2" _text="Why would I have such a thing?" _position="580,280" />
+		<DialogueAssetNode _id="20" _type="Dialogue" _text="The oil on the cloth and the print on the rope belong to the same hand." _grant="oiled" _shout="Gotcha!" _position="760,280" />
+		<DialogueAssetNode _id="30" _type="Statement" _speaker="2" _text="I have never touched that rope in my life." _evidence="print" _locks="2" _position="40,420" />
+		<DialogueAssetNode _id="31" _type="Choice" _speaker="2" _text="You are welcome to look at my hands." _position="220,420">
+			<_listChoice>
+				<item>Keep pressing</item>
+				<item>Come back later</item>
+			</_listChoice>
+		</DialogueAssetNode>
+		<DialogueAssetNode _id="32" _type="Dialogue" _speaker="3" _text="Objection sustained. One lock gives way." _shout="Objection!" _shake="0.3" _position="400,420" />
+		<DialogueAssetNode _id="33" _type="Statement" _speaker="2" _text="I had no way into the belfry after the doors closed." _evidence="key" _locks="1" _position="580,420" />
+		<DialogueAssetNode _id="34" _type="Choice" _speaker="2" _text="The doors were shut. Everyone knows it." _position="760,420">
+			<_listChoice>
+				<item>Keep pressing</item>
+				<item>Come back later</item>
+			</_listChoice>
+		</DialogueAssetNode>
+		<DialogueAssetNode _id="35" _type="Dialogue" _speaker="3" _text="The last lock opens. Take a breath, counsel." _shout="Hold it!" _trustRestore="1" _position="940,420" />
+		<DialogueAssetNode _id="40" _type="Statement" _speaker="2" _text="I spent the whole evening at the fair, watching the lanterns with my neighbours." _tellFrom="0.25" _tellTo="0.9" _position="40,560" />
+		<DialogueAssetNode _id="41" _type="Choice" _speaker="2" _text="Ask anyone in the square." _position="220,560">
+			<_listChoice>
+				<item>Keep pressing</item>
+				<item>Come back later</item>
+			</_listChoice>
+		</DialogueAssetNode>
+		<DialogueAssetNode _id="45" _type="Dialogue" _speaker="3" _text="His hand shook at the word evening. The bell will be searched for in the workshop." _shout="There!" _position="400,560" />
+		<DialogueAssetNode _id="46" _type="End" _position="580,560" />
+		<DialogueAssetNode _id="50" _type="Dialogue" _speaker="3" _text="Enough guessing. The court cannot hear you any further." _trustRestore="3" _position="760,560" />
+	</_listNode>
+	<_listLink>
+		<DialogueAssetLink _id="1" _fromPin="102" _toPin="201" />
+		<DialogueAssetLink _id="15" _fromPin="202" _toPin="1301" />
+		<DialogueAssetLink _id="2" _fromPin="3002" _toPin="3101" />
+		<DialogueAssetLink _id="3" _fromPin="3110" _toPin="3001" />
+		<DialogueAssetLink _id="16" _fromPin="3111" _toPin="4601" />
+		<DialogueAssetLink _id="4" _fromPin="3006" _toPin="3201" />
+		<DialogueAssetLink _id="5" _fromPin="3202" _toPin="3301" />
+		<DialogueAssetLink _id="6" _fromPin="3302" _toPin="3401" />
+		<DialogueAssetLink _id="7" _fromPin="3410" _toPin="3301" />
+		<DialogueAssetLink _id="17" _fromPin="3411" _toPin="4601" />
+		<DialogueAssetLink _id="8" _fromPin="3306" _toPin="3501" />
+		<DialogueAssetLink _id="9" _fromPin="3502" _toPin="4001" />
+		<DialogueAssetLink _id="10" _fromPin="4002" _toPin="4101" />
+		<DialogueAssetLink _id="11" _fromPin="4110" _toPin="4001" />
+		<DialogueAssetLink _id="18" _fromPin="4111" _toPin="4601" />
+		<DialogueAssetLink _id="12" _fromPin="4006" _toPin="4501" />
+		<DialogueAssetLink _id="13" _fromPin="4502" _toPin="4601" />
+		<DialogueAssetLink _id="14" _fromPin="5002" _toPin="4601" />
+	</_listLink>
+</DialogueGraphAsset>

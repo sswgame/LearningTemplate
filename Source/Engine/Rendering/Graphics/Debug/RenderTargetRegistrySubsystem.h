@@ -19,12 +19,13 @@
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Base/atomic.h"
 #include "Core/Base/expected.h"
-#include "Core/Concurrency/atomic.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Math/VectorMath.h"
+#include "Core/String/Name/hashed_string.h"
 #include "Core/Subsystem/Subsystem.h"
 #include "Core/Subsystem/SubsystemSlot.h"
 
@@ -43,9 +44,10 @@ namespace sw
     {
     public:
         /** @brief 서브시스템 이름입니다. 초기화하거나 종료할 것이 없고, 수명만 컬렉션이 정합니다. 서비스 범위는 엔진 범위보다 먼저 생성되고 나중에 사라집니다. */
-        SW_SUBSYSTEM_NAME( "RenderTargetRegistrySubsystem" );
+        SW_SUBSYSTEM_NAME( "RenderTargetRegistrySubsystem", MemoryTag::RenderCPU );
 
-        static constexpr MemoryTag kSubsystemMemoryTag = MemoryTag::RenderCPU;
+        /** @brief 창이 마지막으로 알린 뒤 보는 첨부를 지키는 프레임 수입니다. */
+        static constexpr uint32 kExtractedTargetFrames = 60;
 
         RenderTargetRegistrySubsystem()                                                  = default;
         ~RenderTargetRegistrySubsystem() override                                        = default;
@@ -78,6 +80,13 @@ namespace sw
         uint32 requestReadback( RHITextureHandle texture, uint32 mip );
         /** @brief 처리할 요청을 꺼냅니다(렌더 스레드). 없으면 false 입니다. */
         [[nodiscard]] bool takeReadbackRequest( RHITextureHandle& outTexture, uint32& outMip, uint32& outSerial );
+        /**
+         * @brief 렌더 타깃 창이 보는 첨부 이름입니다(UI 스레드, 그 창이 그리는 프레임마다). 렌더러는 그 첨부를 그래프 밖에서 읽는 것으로 보고 쓰기를 생략하거나 버리지 않습니다.
+         * @details 톤맵은 덧그릴 것이 없으면 주 출력에 바로 그린다 — 보는 창이 알리지 않으면 목록의 첨부는 한 번도 쓰지 않은 메모리다. 창이 닫히면 `kExtractedTargetFrames` 뒤에 풀린다.
+         */
+        void setExtractedTarget( string_view name );
+        /** @brief 프레임을 시작합니다(렌더 스레드). 보는 첨부의 이름(없으면 빈 이름)을 주고, 그때까지 온 읽기 요청을 이 프레임 끝에 처리할 수 있게 합니다. */
+        [[nodiscard]] hashed_string beginFrame();
         /** @brief 읽은 결과를 저장합니다(렌더 스레드). 이전 결과는 버립니다. */
         void publishReadback( RenderTargetReadback readback );
         /** @brief 마지막 결과의 번호입니다. 0 이면 아직 결과가 없습니다. */
@@ -91,12 +100,15 @@ namespace sw
         atomic<uint64>                       _generation{ 0 };
 
         mutable mutex                            _readbackMutex;
-        RenderTargetReadback _readback           SW_GUARDED_BY( _readbackMutex );      ///< 마지막 결과(`_readbackMutex`)
-        RHITextureHandle _pendingReadbackTexture SW_GUARDED_BY( _readbackMutex ){ 0 }; ///< 처리할 요청(0 이면 없음, `_readbackMutex`)
-        uint32 _pendingReadbackMip               SW_GUARDED_BY( _readbackMutex ){ 0 }; ///< 그 요청의 밉(`_readbackMutex`)
-        uint32 _pendingReadbackSerial            SW_GUARDED_BY( _readbackMutex ){ 0 }; ///< 그 요청의 번호(`_readbackMutex`)
-        uint32 _lastRequestSerial                SW_GUARDED_BY( _readbackMutex ){ 0 }; ///< 마지막으로 낸 요청 번호(`_readbackMutex`)
-        atomic<uint32>                           _readbackSerial{ 0 };                 ///< 마지막 결과의 번호
+        RenderTargetReadback _readback           SW_GUARDED_BY( _readbackMutex );          ///< 마지막 결과(`_readbackMutex`)
+        RHITextureHandle _pendingReadbackTexture SW_GUARDED_BY( _readbackMutex ){ 0 };     ///< 처리할 요청(0 이면 없음, `_readbackMutex`)
+        uint32 _pendingReadbackMip               SW_GUARDED_BY( _readbackMutex ){ 0 };     ///< 그 요청의 밉(`_readbackMutex`)
+        uint32 _pendingReadbackSerial            SW_GUARDED_BY( _readbackMutex ){ 0 };     ///< 그 요청의 번호(`_readbackMutex`)
+        uint32 _lastRequestSerial                SW_GUARDED_BY( _readbackMutex ){ 0 };     ///< 마지막으로 낸 요청 번호(`_readbackMutex`)
+        hashed_string _extractedTarget           SW_GUARDED_BY( _readbackMutex );          ///< 렌더 타깃 창이 보는 첨부(`_readbackMutex`)
+        uint32 _extractedFrameCount              SW_GUARDED_BY( _readbackMutex ){ 0 };     ///< 그 첨부를 더 지킬 프레임 수(`_readbackMutex`)
+        bool _bReadbackRecorded                  SW_GUARDED_BY( _readbackMutex ){ false }; ///< 요청 뒤에 시작한 프레임이 있다 — 보는 첨부가 쓰인 뒤에만 읽는다(`_readbackMutex`)
+        atomic<uint32>                           _readbackSerial{ 0 };                     ///< 마지막 결과의 번호
 
         SW_SUBSYSTEM_SLOT( RenderTargetRegistrySubsystem, Optional, HostOnly );
     };

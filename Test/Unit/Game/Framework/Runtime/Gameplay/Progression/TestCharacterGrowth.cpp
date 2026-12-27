@@ -23,6 +23,7 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Framework/TestTags.h"
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 #include "Unit/Game/Framework/Runtime/Gameplay/Ability/CombatAttributeTestUtil.h"
 
 SW_TEST_FILE_BEGIN( TestCharacterGrowth )
@@ -79,8 +80,8 @@ namespace
         GrowthFixture()
             : _waitClass( _registry.registerAbilityClass( hashed_string( "WaitTest" ), &WaitTestAbility::create ) )
         {
-            (void)_catalog.loadFromDetachedText( kAbilityXML, "growth test abilities" );
-            (void)_skills.loadFromDetachedText( kSkillXML, "growth test skills" );
+            (void)_catalog.loadFromDetachedText( kAbilityXML, "growth test abilities" ); // 지면 오류 로그가 테스트를 깬다
+            (void)_skills.loadFromDetachedText( kSkillXML, "growth test skills" ); // 위와 같다
         }
 
         AbilitySystemComponent* makeHero( const utf8* pName )
@@ -213,7 +214,7 @@ SW_TEST_CASE( AbilityLevelTest, ActiveEffectLevelRecomputesInPlace )
 {
     Rig                           rig;
     AbilitySystemComponent* const pHero  = rig.makeHero( "Hero" );
-    const ActiveEffectHandle      handle = pHero->applyGameplayEffectToSelf( hashed_string( "GE_Grow" ), 2 );
+    const ActiveEffectHandle      handle = pHero->applyEffectToSelf( hashed_string( "GE_Grow" ), 2 );
     SW_REQUIRE_TRUE( handle.isValid() );
     SW_EXPECT_NEAR( 120.0f, Rig::maxHealth( *pHero ), 1.0e-4f );
     SW_REQUIRE_TRUE( pHero->setAttributeBaseValue( CombatAttributes::health(), 120.0f ) );
@@ -230,10 +231,10 @@ SW_TEST_CASE( AbilityLevelTest, StackingKeepsTheHigherLevel )
 {
     Rig                           rig;
     AbilitySystemComponent* const pHero = rig.makeHero( "Hero" );
-    (void)pHero->applyGameplayEffectToSelf( hashed_string( "GE_Stack" ), 2 );
-    (void)pHero->applyGameplayEffectToSelf( hashed_string( "GE_Stack" ), 1 );
+    (void)pHero->applyEffectToSelf( hashed_string( "GE_Stack" ), 2 );
+    (void)pHero->applyEffectToSelf( hashed_string( "GE_Stack" ), 1 );
     SW_EXPECT_NEAR( 12.0f, Rig::attack( *pHero ), 1.0e-4f );
-    (void)pHero->applyGameplayEffectToSelf( hashed_string( "GE_Stack" ), 4 );
+    (void)pHero->applyEffectToSelf( hashed_string( "GE_Stack" ), 4 );
     SW_EXPECT_NEAR( 14.0f, Rig::attack( *pHero ), 1.0e-4f );
     SW_EXPECT_EQUAL( 1u, pHero->getActiveEffectCount() );
 }
@@ -391,18 +392,19 @@ SW_TEST_CASE( CharacterGrowthTest, ExtraTreeResetCostAndPresets )
     CharacterGrowthComponent* const pGrowth = rig.addGrowth( *pHero );
     pGrowth->addExtraSkillTreeID( hashed_string( "scout" ) );
     WalletComponent* const pWallet = pHero->getOwner().addComponent<WalletComponent>();
+    test::ReflectedFieldRead::edit<hashed_string>( *pWallet, "_currency" ) = hashed_string( "Gold" );
     (void)pGrowth->addExperience( 300 );
     SW_REQUIRE_TRUE( pGrowth->rankUpSkill( hashed_string( "sprint" ) ) == SkillResult::Ok );
     SW_REQUIRE_TRUE( pGrowth->rankUpSkill( hashed_string( "dash" ) ) == SkillResult::Ok );
-    SW_EXPECT_EQUAL( 1, pGrowth->acquireSkillTree( 1 )->computeDepth( hashed_string( "dash" ) ) );
+    SW_EXPECT_EQUAL( 1, pGrowth->acquireSkillTreeDef( 1 )->computeDepth( hashed_string( "dash" ) ) );
     SW_REQUIRE_TRUE( pGrowth->saveSkillPreset( 0 ) );
 
     SW_EXPECT_FALSE( pGrowth->resetSkills( 1 ) ); // 지갑이 비었다
     SW_EXPECT_EQUAL( 1, pGrowth->findSkillRank( hashed_string( "dash" ) ) );
-    pWallet->getWallet().setBalance( Wallet::getDefaultCurrency(), 50 );
+    pWallet->getWallet().setBalance( pWallet->getCurrency(), 50 );
     SW_REQUIRE_TRUE( pGrowth->resetSkills( 1 ) );
     SW_EXPECT_EQUAL( 0, pGrowth->findSkillRank( hashed_string( "sprint" ) ) );
-    SW_EXPECT_EQUAL( 20, static_cast<int32>( pWallet->getWallet().getBalance( Wallet::getDefaultCurrency() ) ) );
+    SW_EXPECT_EQUAL( 20, static_cast<int32>( pWallet->getWallet().getBalance( pWallet->getCurrency() ) ) );
 
     SW_REQUIRE_TRUE( pGrowth->applySkillPreset( 0 ) ); // 올리기만 하면 거저다
     SW_EXPECT_EQUAL( 1, pGrowth->findSkillRank( hashed_string( "dash" ) ) );

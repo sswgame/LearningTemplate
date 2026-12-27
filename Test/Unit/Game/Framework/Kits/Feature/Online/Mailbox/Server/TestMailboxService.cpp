@@ -13,8 +13,8 @@
 #include "Game/Framework/Kits/Feature/Online/Mailbox/Server/MailboxService.h"
 #include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/AccountPresence.h"
 #include "Game/Framework/Runtime/Online/Identity/Server/IOfflinePushSink.h"
-#include "Game/Framework/Runtime/Online/Ledger/Server/Ledger.h"
-#include "Game/Framework/Runtime/Online/Mail/Server/ServiceMail.h"
+#include "Game/Framework/Runtime/Online/Ledger/Server/LedgerStore.h"
+#include "Game/Framework/Runtime/Online/Mail/Server/ServiceMailStore.h"
 #include "Game/Framework/Runtime/Online/Mail/Server/ServiceMailCampaign.h"
 #include "Game/Framework/Runtime/Online/Scheduler/Server/ServiceScheduler.h"
 #include "Game/Framework/Runtime/Online/Store/Server/MemoryServiceStore.h"
@@ -75,7 +75,7 @@ namespace
 
         ~MailboxFixture() { _service.shutdown(); }
 
-        void update( UnixMilliseconds now = kNow ) { test::updateAll( { &_rig._server }, _rig._clients, test::OnlineTestClock{ now } ); }
+        void update( UnixMilliseconds now = kNow ) { test::OnlineTestUtil::updateAll( { &_rig._server }, _rig._clients, test::OnlineTestClock{ now } ); }
 
         template <typename TMethod>
         OnlineResult<typename TMethod::Reply> call( const typename TMethod::Request& request, const NetIdempotencyKey& key = NetIdempotencyKey{}, UnixMilliseconds now = kNow )
@@ -121,11 +121,11 @@ namespace
             message._recipientAccountID = kPlayer;
             message._created            = kNow;
             message._expires            = expires;
-            message._expiryAction       = ServiceMail::getDefaultExpiryAction( message._fundingHolder );
+            message._expiryAction       = ServiceMailStore::getDefaultExpiryAction( message._fundingHolder );
             ServiceTransaction transaction;
             string             mailKey;
             bool               bReplayed = false;
-            SW_EXPECT_TRUE( ServiceMail::stageSend( _rig._database, message, transaction, mailKey, bReplayed ) == LedgerResult::Ok );
+            SW_EXPECT_TRUE( ServiceMailStore::stageSend( _rig._database, message, transaction, mailKey, bReplayed ) == LedgerResult::Ok );
             SW_EXPECT_TRUE( _rig._database.commit( transaction ) == ServiceStoreResult::Ok );
             return mailKey;
         }
@@ -404,10 +404,10 @@ SW_TEST_CASE( MailboxServiceTest, SweepRemovesClaimedMail )
     SW_EXPECT_TRUE( rig.call<MailboxMethod::Claim>( MailboxServiceTestUtil::makeMailRequest( mailKey ) ).isOk() );
     MailboxServiceTestAccess::requestSweep( rig._service );
     rig.update( kNow + Duration::fromMilliseconds( 11 ) );
-    SW_EXPECT_EQUAL( 1, rig._rig._database.countRecords( ServiceMail::getMailTable() ) ); // 원래 만료가 지났어도 보관 기간까지 남는다
+    SW_EXPECT_EQUAL( 1, rig._rig._database.countRecords( ServiceMailStore::getMailTable() ) ); // 원래 만료가 지났어도 보관 기간까지 남는다
     MailboxServiceTestAccess::requestSweep( rig._service );
     rig.update( kNow + kClaimedRetention );
-    SW_EXPECT_EQUAL( 0, rig._rig._database.countRecords( ServiceMail::getMailTable() ) );
+    SW_EXPECT_EQUAL( 0, rig._rig._database.countRecords( ServiceMailStore::getMailTable() ) );
     SW_EXPECT_EQUAL( int64( 5 ), rig.getBalanceOf( kPlayer ) );
 }
 
@@ -443,10 +443,10 @@ SW_TEST_CASE( MailboxServiceTest, NewMailPushReachesTheClient )
     const string   mailKey = rig.sendMail( 5 );
     rig.update( kNow + Duration::fromMilliseconds( 10 ) );
 
-    ConsumerLease lease;
-    SW_REQUIRE_TRUE( rig._client.acquireNewMailPoller().claim( lease ) );
+    ConsumerToken token;
+    SW_REQUIRE_TRUE( rig._client.makeNewMailPoller().claim( token ) );
     vector<MailboxNewMail> listNewMail;
-    rig._client.acquireNewMailPoller().moveAllTo( lease, listNewMail );
+    rig._client.makeNewMailPoller().takeAll( token, listNewMail );
     SW_REQUIRE_EQUAL( size_t( 1 ), listNewMail.size() );
     SW_EXPECT_EQUAL( mailKey, listNewMail[0]._mailKey );
 }
@@ -540,7 +540,7 @@ SW_TEST_CASE( MailboxServiceTest, ServerAssembledFromConfigServesTheClient )
     test::OnlineRuntimeFixture rig;
     {
         const expected<void> result = rig.fromConfig( test::OnlineRuntimeFixture::withServerBaseSettings( kServerJSON ), test::OnlineRuntimeFixture::withBaseSettings( onlineJSON.view() ), kNow );
-        SW_REQUIRE_TRUE_MSG( result.has_value(), result.has_value() ? std::string_view{} : result.error().message() );
+        SW_REQUIRE_TRUE_MSG( result.has_value(), result.has_value() ? string_view{} : result.error().message() );
     }
     const int32 clientIndex = rig._clients.connect( test::OnlineRuntimeFixture::kPort, { &client } );
     client.initialize( &rig._clients.getClient( clientIndex ) );

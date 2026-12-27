@@ -24,10 +24,10 @@ namespace sw
     {
         Attack = 0, ///< 공격한다
         Awaken,     ///< 각성 상태를 연다
-        SwapWeapon  ///< 다음 무기로 바꾼다(후딜 중이면 무기 교체 캔슬 — 던전앤파이터 · 건즈)
+        SwapWeapon, ///< 다음 무기로 바꾼다(후딜 중이면 무기 교체 캔슬 — 던전앤파이터 · 건즈)
     };
 
-    /** @brief 커맨드 기술 하나입니다. 프레임 수는 60 Hz 걸음 기준입니다. */
+    /** @brief 커맨드 기술 하나입니다. 프레임 수와 후딜 캔슬 창은 같은 id 의 `MoveCatalog` 기술(`<Move>` · `<Cancel>`, 60 Hz 걸음)이 정합니다. */
     REFLECT()
     struct SW_GAME_API CommandMoveDef
     {
@@ -37,23 +37,12 @@ namespace sw
         hashed_string _id{};
         PROPERTY( Required, Tooltip = "Command notation such as 1, f,f+1 or 1+2 (InputCommandParser)" )
         string _command{};
-        PROPERTY( Min = 1 )
-        int32 _startup{ 1 };
-        PROPERTY( Min = 1 )
-        int32 _active{ 1 };
-        PROPERTY( Min = 0 )
-        int32 _recovery{ 0 };
         PROPERTY( Min = 0.0, Tooltip = "Damage multiplier over the basic attack" )
         float32 _damageScale{ 1.0f };
-        PROPERTY( Tooltip = "Moves that may interrupt the recovery of this move" )
-        vector<hashed_string> _listCancelInto{};
         PROPERTY( Tooltip = "What the move does when it becomes active" )
         CommandMoveEffect _effect{ CommandMoveEffect::Attack };
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class CommandMoveRunner
      * @brief 걸음마다 입력을 받아 완성된 커맨드의 기술을 진행합니다. 진행 중이면 후딜 캔슬 창에 든 기술만 끼어듭니다.
@@ -63,8 +52,8 @@ namespace sw
     public:
         CommandMoveRunner();
 
-        /** @brief 기술 목록을 겁니다. 커맨드를 읽지 못하는 기술이 하나라도 있으면 오류를 남기고 false 이며 비웁니다. */
-        [[nodiscard]] bool setMoves( const vector<CommandMoveDef>& listMove );
+        /** @brief 기술 목록을 겁니다. 프레임 데이터는 @p moves 에서 베껴 둡니다. 커맨드를 읽지 못하거나 표에 없는 기술이 하나라도 있으면 오류를 남기고 false 이며 비웁니다. */
+        [[nodiscard]] bool setMoves( const vector<CommandMoveDef>& listMove, const MoveCatalog& moves );
         /** @brief 쌓인 입력과 진행 중인 기술을 버립니다(기술 목록은 남는다). */
         void reset();
         /**
@@ -83,6 +72,7 @@ namespace sw
     private:
         vector<CommandMoveDef> _listMove;
         vector<InputCommand>   _listCommand; ///< `_listMove` 와 같은 순서
+        vector<MoveFrameData>  _listFrame;   ///< `_listMove` 와 같은 순서
         InputCommandBuffer     _buffer;
         MoveTimeline           _timeline;
         int32                  _playing; ///< `_listMove` 의 순번. 진행 중이 아니면 -1

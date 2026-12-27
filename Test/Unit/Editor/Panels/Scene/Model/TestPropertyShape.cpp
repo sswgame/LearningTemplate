@@ -37,7 +37,7 @@ namespace
 
     struct PropertyShapeTestInternal
     {
-        static constexpr float32 kTolerance = 1.0e-4f;
+        static constexpr float32 kTolerance = sw::MathUtil::kLooseEpsilon;
 
         /** @brief 원점 (1, 2, 3) 에 놓인 회전 없는 모양 값입니다. */
         static PropertyShapeValue makeValue( PropertyShapeKind kind )
@@ -294,8 +294,8 @@ SW_TEST_CASE( PropertyShapeTest, ApplyDragWritesOnlyThePickedPoint )
  */
 SW_TEST_CASE( PropertyShapeTest, LightComponentsDeclareTheirShapes )
 {
-    const sw::TypeInfo* pPointType = sw::findStaticType<sw::PointLightComponent>();
-    const sw::TypeInfo* pSpotType  = sw::findStaticType<sw::SpotLightComponent>();
+    const sw::TypeInfo* pPointType = sw::TypeCastUtil::findStaticType<sw::PointLightComponent>();
+    const sw::TypeInfo* pSpotType  = sw::TypeCastUtil::findStaticType<sw::SpotLightComponent>();
     SW_REQUIRE_NOT_NULL( pPointType );
     SW_REQUIRE_NOT_NULL( pSpotType );
 
@@ -420,8 +420,8 @@ SW_TEST_CASE( PropertyShapeTest, BaseCapsuleHandlesAndHeightDrag )
  */
 SW_TEST_CASE( PropertyShapeTest, DeclarationParamsAreRead )
 {
-    const sw::TypeInfo* pCharacterType = sw::findStaticType<sw::CharacterControllerComponent>();
-    const sw::TypeInfo* pVolumeType    = sw::findStaticType<sw::VolumeShape>();
+    const sw::TypeInfo* pCharacterType = sw::TypeCastUtil::findStaticType<sw::CharacterControllerComponent>();
+    const sw::TypeInfo* pVolumeType    = sw::TypeCastUtil::findStaticType<sw::VolumeShape>();
     SW_REQUIRE_NOT_NULL( pCharacterType );
     SW_REQUIRE_NOT_NULL( pVolumeType );
 
@@ -504,7 +504,7 @@ SW_TEST_CASE( PropertyShapeTest, ScaledBaseCapsuleHandlesAndDrags )
  */
 SW_TEST_CASE( PropertyShapeTest, CharacterCapsuleUsesThePhysicsScaleRule )
 {
-    const sw::TypeInfo* pType = sw::findStaticType<sw::CharacterControllerComponent>();
+    const sw::TypeInfo* pType = sw::TypeCastUtil::findStaticType<sw::CharacterControllerComponent>();
     SW_REQUIRE_NOT_NULL( pType );
     sw::vector<sw::editor::PropertyShapeInfo> listDecl;
     SW_REQUIRE_TRUE( sw::editor::PropertyShapeInfo::collect( *pType, listDecl ).has_value() );
@@ -555,7 +555,7 @@ SW_TEST_CASE( PropertyShapeTest, CylinderHandlesWriteRadiusToXAndHalfHeightToY )
  */
 SW_TEST_CASE( PropertyShapeTest, PhysicsShapeDeclaresBoxSphereAndCapsuleBySelector )
 {
-    const sw::TypeInfo* pType = sw::findStaticType<sw::PhysicsShapeDesc3D>();
+    const sw::TypeInfo* pType = sw::TypeCastUtil::findStaticType<sw::PhysicsShapeDesc3D>();
     SW_REQUIRE_NOT_NULL( pType );
     sw::vector<sw::editor::PropertyShapeInfo> listDecl;
     SW_REQUIRE_TRUE( sw::editor::PropertyShapeInfo::collect( *pType, listDecl ).has_value() );
@@ -709,7 +709,7 @@ SW_TEST_CASE( PropertyShapeTest, StructFieldHandlesWriteIntoTheField )
     sw::GameObject zoneOwner;
     sw::AudioReverbZoneComponent zone{ zoneOwner };
     zone.setVolume( sw::VolumeShape::makeBox( sw::float3{ 1.0f, 1.0f, 1.0f } ), 0.0f, 1.0f, 0.0f );
-    const sw::TypeInfo* pType = sw::findStaticType<sw::AudioReverbZoneComponent>();
+    const sw::TypeInfo* pType = sw::TypeCastUtil::findStaticType<sw::AudioReverbZoneComponent>();
     SW_REQUIRE_NOT_NULL( pType );
     sw::editor::PropertyShapeHandleSession session;
     sw::vector<PropertyShapeHandle>        listHandle;
@@ -737,7 +737,7 @@ SW_TEST_CASE( PropertyShapeTest, StructFieldHandlesWriteIntoTheField )
 SW_TEST_CASE( PropertyShapeTest, PlanarShapeUsesFloat2ValueCenterAndAngle )
 {
     using Internal            = PropertyShapeTestInternal;
-    const sw::TypeInfo* pType = sw::findStaticType<sw::PhysicsShapeDesc2D>();
+    const sw::TypeInfo* pType = sw::TypeCastUtil::findStaticType<sw::PhysicsShapeDesc2D>();
     SW_REQUIRE_NOT_NULL( pType );
     sw::vector<sw::editor::PropertyShapeInfo> listDecl;
     SW_REQUIRE_TRUE( sw::editor::PropertyShapeInfo::collect( *pType, listDecl ).has_value() );
@@ -779,7 +779,7 @@ SW_TEST_CASE( PropertyShapeTest, PlanarShapeUsesFloat2ValueCenterAndAngle )
 SW_TEST_CASE( PropertyShapeTest, NumberShapeOnAVectorUsesItsX )
 {
     using Internal            = PropertyShapeTestInternal;
-    const sw::TypeInfo* pType = sw::findStaticType<sw::NavMeshObstacleComponent>();
+    const sw::TypeInfo* pType = sw::TypeCastUtil::findStaticType<sw::NavMeshObstacleComponent>();
     SW_REQUIRE_NOT_NULL( pType );
     const sw::PropertyInfo* pProp = pType->findProperty( sw::hashed_string( "_halfExtents" ) );
     SW_REQUIRE_NOT_NULL( pProp );
@@ -854,7 +854,7 @@ SW_TEST_CASE( PropertyShapeTest, TransformScaledSphereAndCylinderAreEllipses )
 SW_TEST_CASE( PropertyShapeTest, NavObstacleShapeFollowsSelectorCenterAndYaw )
 {
     using Internal            = PropertyShapeTestInternal;
-    const sw::TypeInfo* pType = sw::findStaticType<sw::NavMeshObstacleComponent>();
+    const sw::TypeInfo* pType = sw::TypeCastUtil::findStaticType<sw::NavMeshObstacleComponent>();
     SW_REQUIRE_NOT_NULL( pType );
     sw::vector<sw::editor::PropertyShapeInfo> listDecl;
     SW_REQUIRE_TRUE( sw::editor::PropertyShapeInfo::collect( *pType, listDecl ).has_value() );
@@ -901,16 +901,16 @@ SW_TEST_CASE( PropertyShapeTest, NavObstacleShapeFollowsSelectorCenterAndYaw )
  */
 SW_TEST_CASE( PropertyShapeTest, ChangedDragThatCannotBeRecordedIsLost )
 {
-    using sw::editor::PropertyShapeDragEnd;
+    using sw::editor::PropertyShapeDragResult;
     using sw::editor::PropertyShapeHandleViewModel;
     using Route = sw::editor::EditorSceneEditRoute;
-    SW_EXPECT_TRUE( PropertyShapeHandleViewModel::decideEnd( true, true, true, Route::Record, true ) == PropertyShapeDragEnd::Record );
-    SW_EXPECT_TRUE( PropertyShapeHandleViewModel::decideEnd( true, true, false, Route::Record, true ) == PropertyShapeDragEnd::Lost );
-    SW_EXPECT_TRUE( PropertyShapeHandleViewModel::decideEnd( true, true, true, Route::Refused, true ) == PropertyShapeDragEnd::Lost );
-    SW_EXPECT_TRUE( PropertyShapeHandleViewModel::decideEnd( true, true, true, Route::PlayCopy, true ) == PropertyShapeDragEnd::Lost ); // 끄는 중에 플레이가 시작됐다
-    SW_EXPECT_TRUE( PropertyShapeHandleViewModel::decideEnd( false, true, true, Route::Refused, true ) == PropertyShapeDragEnd::Lost );
-    SW_EXPECT_TRUE( PropertyShapeHandleViewModel::decideEnd( true, false, true, Route::Record, true ) == PropertyShapeDragEnd::None );
-    SW_EXPECT_TRUE( PropertyShapeHandleViewModel::decideEnd( false, true, true, Route::Record, false ) == PropertyShapeDragEnd::None );
+    SW_EXPECT_TRUE( PropertyShapeHandleViewModel::computeDragResult( true, true, true, Route::Record, true ) == PropertyShapeDragResult::Record );
+    SW_EXPECT_TRUE( PropertyShapeHandleViewModel::computeDragResult( true, true, false, Route::Record, true ) == PropertyShapeDragResult::Lost );
+    SW_EXPECT_TRUE( PropertyShapeHandleViewModel::computeDragResult( true, true, true, Route::Refused, true ) == PropertyShapeDragResult::Lost );
+    SW_EXPECT_TRUE( PropertyShapeHandleViewModel::computeDragResult( true, true, true, Route::PlayCopy, true ) == PropertyShapeDragResult::Lost ); // 끄는 중에 플레이가 시작됐다
+    SW_EXPECT_TRUE( PropertyShapeHandleViewModel::computeDragResult( false, true, true, Route::Refused, true ) == PropertyShapeDragResult::Lost );
+    SW_EXPECT_TRUE( PropertyShapeHandleViewModel::computeDragResult( true, false, true, Route::Record, true ) == PropertyShapeDragResult::None );
+    SW_EXPECT_TRUE( PropertyShapeHandleViewModel::computeDragResult( false, true, true, Route::Record, false ) == PropertyShapeDragResult::None );
 }
 
 SW_TEST_FILE_END()

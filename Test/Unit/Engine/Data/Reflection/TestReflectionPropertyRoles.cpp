@@ -14,12 +14,14 @@
 #include "Foundation/Reflection/PropertyMetadata.h"
 #include "Foundation/Reflection/PropertyRoleUtil.h"
 #include "Foundation/Reflection/ReflectedValue.h"
-#include "Foundation/Reflection/TextAddress.h"
+#include "Foundation/Reflection/TypedAddress.h"
 #include "Foundation/Reflection/TypeInfo.h"
 #include "Foundation/Reflection/TypeRegistry.h"
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Data/Reflection/ReflectionTestSamples.h"
 #include "Unit/Engine/Data/Reflection/TypeInfoTestAccess.h"
+
+#include <limits>
 
 SW_TEST_FILE_BEGIN( TestReflectionPropertyRoles )
 
@@ -217,23 +219,23 @@ SW_TEST_CASE( ReflectionPropertyRoleTest, InterpBlendsNumbersVectorsAndRotations
     sw::PropertyRoleSubject subject;
     const float32           opacityFrom = 0.0f;
     const float32           opacityTo   = 1.0f;
-    SW_REQUIRE_TRUE( sw::PropertyRoleUtil::applyInterpolated( *pOpacity, sw::MutableObjectAddress{ &subject }, sw::ValueAddress{ &opacityFrom }, sw::ValueAddress{ &opacityTo }, 0.25f ) );
+    SW_REQUIRE_TRUE( sw::PropertyRoleUtil::applyInterpolated( *pOpacity, sw::MutableObjectAddress{ &subject }, sw::ValueAddress{ &opacityFrom }, sw::ValueAddress{ &opacityTo }, 0.25f, sw::engine::getSubsystem<sw::TypeRegistry>() ) );
     SW_EXPECT_NEAR( 0.25f, subject._opacity, 1e-5f );
 
     const int32 stepFrom = 0;
     const int32 stepTo   = 10;
-    SW_REQUIRE_TRUE( sw::PropertyRoleUtil::applyInterpolated( *pStep, sw::MutableObjectAddress{ &subject }, sw::ValueAddress{ &stepFrom }, sw::ValueAddress{ &stepTo }, 0.46f ) );
+    SW_REQUIRE_TRUE( sw::PropertyRoleUtil::applyInterpolated( *pStep, sw::MutableObjectAddress{ &subject }, sw::ValueAddress{ &stepFrom }, sw::ValueAddress{ &stepTo }, 0.46f, sw::engine::getSubsystem<sw::TypeRegistry>() ) );
     SW_EXPECT_EQUAL( 5, subject._step );
 
     const sw::float3 offsetFrom( 0.0f, 0.0f, 0.0f );
     const sw::float3 offsetTo( 2.0f, 4.0f, -8.0f );
-    SW_REQUIRE_TRUE( sw::PropertyRoleUtil::applyInterpolated( *pOffset, sw::MutableObjectAddress{ &subject }, sw::ValueAddress{ &offsetFrom }, sw::ValueAddress{ &offsetTo }, 0.5f ) );
+    SW_REQUIRE_TRUE( sw::PropertyRoleUtil::applyInterpolated( *pOffset, sw::MutableObjectAddress{ &subject }, sw::ValueAddress{ &offsetFrom }, sw::ValueAddress{ &offsetTo }, 0.5f, sw::engine::getSubsystem<sw::TypeRegistry>() ) );
     SW_EXPECT_NEAR( 1.0f, subject._offset._x, 1e-5f );
     SW_EXPECT_NEAR( -4.0f, subject._offset._z, 1e-5f );
 
     const sw::quaternion rotationFrom = sw::quaternion::Identity;
     const sw::quaternion rotationTo   = sw::quaternion::makeFromYawPitchRoll( sw::float3( 1.0f, 0.0f, 0.0f ) );
-    SW_REQUIRE_TRUE( sw::PropertyRoleUtil::applyInterpolated( *pRotation, sw::MutableObjectAddress{ &subject }, sw::ValueAddress{ &rotationFrom }, sw::ValueAddress{ &rotationTo }, 1.0f ) );
+    SW_REQUIRE_TRUE( sw::PropertyRoleUtil::applyInterpolated( *pRotation, sw::MutableObjectAddress{ &subject }, sw::ValueAddress{ &rotationFrom }, sw::ValueAddress{ &rotationTo }, 1.0f, sw::engine::getSubsystem<sw::TypeRegistry>() ) );
     SW_EXPECT_NEAR( rotationTo._w, subject._rotation._w, 1e-4f );
 
     // 글은 섞지 않는다
@@ -244,7 +246,7 @@ SW_TEST_CASE( ReflectionPropertyRoleTest, InterpBlendsNumbersVectorsAndRotations
     sw::SampleTestSubject textSubject;
     const sw::string      textFrom( "a" );
     const sw::string      textTo( "b" );
-    SW_EXPECT_FALSE( sw::PropertyRoleUtil::applyInterpolated( *pName, sw::MutableObjectAddress{ &textSubject }, sw::ValueAddress{ &textFrom }, sw::ValueAddress{ &textTo }, 0.5f ) );
+    SW_EXPECT_FALSE( sw::PropertyRoleUtil::applyInterpolated( *pName, sw::MutableObjectAddress{ &textSubject }, sw::ValueAddress{ &textFrom }, sw::ValueAddress{ &textTo }, 0.5f, sw::engine::getSubsystem<sw::TypeRegistry>() ) );
 
     size_t interpCount = 0;
     for ( const sw::PropertyInfo& prop : pType->getProperties() )
@@ -264,8 +266,94 @@ SW_TEST_CASE( ReflectionPropertyRoleTest, InterpBlendsRadians )
     const sw::Radians from = sw::Radians::fromDegrees( 40.0f );
     const sw::Radians to   = sw::Radians::fromDegrees( 80.0f );
     sw::Radians       out{};
-    SW_REQUIRE_TRUE( sw::PropertyRoleUtil::applyInterpolated( angleProp, sw::MutableObjectAddress{ &out }, sw::ValueAddress{ &from }, sw::ValueAddress{ &to }, 0.5f ) );
+    SW_REQUIRE_TRUE( sw::PropertyRoleUtil::applyInterpolated( angleProp, sw::MutableObjectAddress{ &out }, sw::ValueAddress{ &from }, sw::ValueAddress{ &to }, 0.5f, sw::engine::getSubsystem<sw::TypeRegistry>() ) );
     SW_EXPECT_NEAR( sw::Radians::fromDegrees( 60.0f ).radians(), out.radians(), 1e-6f );
+}
+
+/**
+ * @brief [ReflectionPropertyRoleTest] 2^53 을 넘는 64 비트 정수도 끝점에서는 그 값 그대로이고 사이 값은 두 끝 사이의 정수다(감사 AC)
+ * @details 값을 float64 로 바꿔 섞던 때는 alpha 0 에서도 2^53 + 1 이 2^53 이 됐고, uint64 끝 가까이는 실수 → 정수 변환이 범위를 넘었다(정의되지 않음).
+ */
+SW_TEST_CASE( ReflectionPropertyRoleTest, InterpKeepsWideIntegersExact )
+{
+    const sw::PropertyInfo signedProp( sw::hashed_string( "_wide" ), sw::hashed_string( "int64" ), 0 ); // 오프셋 0 — 인스턴스 주소가 곧 값 주소다
+    constexpr int64        kWide    = ( int64{ 1 } << 53 ) + 1;
+    const int64            wideFrom = kWide;
+    const int64            wideTo   = kWide + 1000;
+    int64                  wideOut  = 0;
+    const auto             blendSigned = [&signedProp, &wideOut]( const int64& from, const int64& to, float32 alpha )
+    {
+        wideOut = 0;
+        return sw::PropertyRoleUtil::applyInterpolated( signedProp, sw::MutableObjectAddress{ &wideOut }, sw::ValueAddress{ &from }, sw::ValueAddress{ &to }, alpha, sw::engine::getSubsystem<sw::TypeRegistry>() );
+    };
+    SW_REQUIRE_TRUE( blendSigned( wideFrom, wideTo, 0.0f ) );
+    SW_EXPECT_EQUAL( wideFrom, wideOut );
+    SW_REQUIRE_TRUE( blendSigned( wideFrom, wideTo, 1.0f ) );
+    SW_EXPECT_EQUAL( wideTo, wideOut );
+    SW_REQUIRE_TRUE( blendSigned( wideFrom, wideTo, 0.5f ) );
+    SW_EXPECT_EQUAL( wideFrom + 500, wideOut );
+    SW_REQUIRE_TRUE( blendSigned( wideTo, wideFrom, 0.25f ) ); // 내려가는 방향
+    SW_EXPECT_EQUAL( wideTo - 250, wideOut );
+
+    // 형식의 두 끝 사이도 넘치지 않는다
+    constexpr int64 kMin = std::numeric_limits<int64>::min();
+    constexpr int64 kMax = std::numeric_limits<int64>::max();
+    SW_REQUIRE_TRUE( blendSigned( kMin, kMax, 0.0f ) );
+    SW_EXPECT_EQUAL( kMin, wideOut );
+    SW_REQUIRE_TRUE( blendSigned( kMin, kMax, 1.0f ) );
+    SW_EXPECT_EQUAL( kMax, wideOut );
+    SW_REQUIRE_TRUE( blendSigned( kMin, kMax, 0.5f ) );
+    SW_EXPECT_EQUAL( int64{ 0 }, wideOut );
+
+    const sw::PropertyInfo unsignedProp( sw::hashed_string( "_wideUnsigned" ), sw::hashed_string( "uint64" ), 0 );
+    constexpr uint64       kUnsignedMax = ~uint64{ 0 };
+    const uint64           nearMax      = kUnsignedMax - 10;
+    uint64                 unsignedOut  = 0;
+    SW_REQUIRE_TRUE( sw::PropertyRoleUtil::applyInterpolated( unsignedProp, sw::MutableObjectAddress{ &unsignedOut }, sw::ValueAddress{ &nearMax }, sw::ValueAddress{ &kUnsignedMax }, 1.0f, sw::engine::getSubsystem<sw::TypeRegistry>() ) );
+    SW_EXPECT_EQUAL( kUnsignedMax, unsignedOut );
+    SW_REQUIRE_TRUE( sw::PropertyRoleUtil::applyInterpolated( unsignedProp, sw::MutableObjectAddress{ &unsignedOut }, sw::ValueAddress{ &nearMax }, sw::ValueAddress{ &kUnsignedMax }, 0.5f, sw::engine::getSubsystem<sw::TypeRegistry>() ) );
+    SW_EXPECT_EQUAL( kUnsignedMax - 5, unsignedOut );
+    SW_REQUIRE_TRUE( sw::PropertyRoleUtil::applyInterpolated( unsignedProp, sw::MutableObjectAddress{ &unsignedOut }, sw::ValueAddress{ &nearMax }, sw::ValueAddress{ &kUnsignedMax }, 0.0f, sw::engine::getSubsystem<sw::TypeRegistry>() ) );
+    SW_EXPECT_EQUAL( nearMax, unsignedOut );
+}
+
+/**
+ * @brief [ReflectionPropertyRoleTest] `blendProperties` 는 섞을 수 있는 칸을 모두 섞고 섞을 수 없는 칸(글)은 건드리지 않는다. `blendValues` 는 그 칸을 절반에서 바꾼다
+ */
+SW_TEST_CASE( ReflectionPropertyRoleTest, BlendPropertiesMixesBlendableValuesAndLeavesTheRest )
+{
+    const sw::TypeInfo* pType = sw::PropertyRoleSubject::StaticType();
+    SW_REQUIRE_NOT_NULL( pType );
+
+    sw::PropertyRoleSubject from;
+    from._opacity  = 0.0f;
+    from._step     = 0;
+    from._health   = 10;
+    from._heroName = "from";
+    from._offset   = sw::float3( 0.0f, 0.0f, 0.0f );
+    sw::PropertyRoleSubject to;
+    to._opacity  = 1.0f;
+    to._step     = 10;
+    to._health   = 30;
+    to._heroName = "to";
+    to._offset   = sw::float3( 2.0f, 4.0f, -8.0f );
+
+    sw::PropertyRoleSubject out;
+    out._heroName = "untouched";
+    sw::PropertyRoleUtil::blendProperties( *pType, sw::ObjectAddress{ &from }, sw::ObjectAddress{ &to }, 0.5f, sw::MutableObjectAddress{ &out }, sw::engine::getSubsystem<sw::TypeRegistry>() );
+    SW_EXPECT_NEAR( 0.5f, out._opacity, 1e-6f );
+    SW_EXPECT_EQUAL( 5, out._step );
+    SW_EXPECT_EQUAL( 20, out._health ); // `Interp` 를 적지 않았어도 섞을 수 있는 형식의 칸은 섞는다
+    SW_EXPECT_NEAR( 1.0f, out._offset._x, 1e-6f );
+    SW_EXPECT_NEAR( -4.0f, out._offset._z, 1e-6f );
+    SW_EXPECT_EQUAL( sw::string( "untouched" ), out._heroName );
+
+    const sw::PropertyRoleSubject early = sw::PropertyRoleUtil::blendValues( from, to, 0.25f, sw::engine::getSubsystem<sw::TypeRegistry>() );
+    const sw::PropertyRoleSubject late  = sw::PropertyRoleUtil::blendValues( from, to, 0.75f, sw::engine::getSubsystem<sw::TypeRegistry>() );
+    SW_EXPECT_EQUAL( sw::string( "from" ), early._heroName );
+    SW_EXPECT_EQUAL( sw::string( "to" ), late._heroName );
+    SW_EXPECT_NEAR( 0.25f, early._opacity, 1e-6f );
+    SW_EXPECT_NEAR( 0.75f, late._opacity, 1e-6f );
 }
 
 /**
@@ -290,7 +378,8 @@ SW_TEST_CASE( ReflectionPropertyRoleTest, EveryRegisteredRolePropertyIsUsable )
 }
 
 /**
- * @brief [ReflectionPropertyRoleTest] 내장 표의 Layout 이 성분 수와 크기를 정한다 — f32 · i32 는 멤버 수 × 4 바이트가 등록된 크기이고, num · angle 은 성분 하나, none 은 0 이다
+ * @brief [ReflectionPropertyRoleTest] 내장 표의 Layout 이 성분 수와 크기를 정한다 — f32 · i32 는 멤버 수 × 4 바이트가 등록된 크기이고, num · angle 은 성분 하나, none · ticks 는 0 이다
+ * @details 모양마다의 성분 수는 목록(`SW_REFLECT_BUILTIN_LAYOUT_LIST`)의 칸이다. 여기서는 크기 규칙이 있는 모양(f32 · i32 · ticks)과 모양마다 한 줄씩의 수를 본다.
  */
 SW_TEST_CASE( ReflectionPropertyRoleTest, BuiltinLayoutGivesComponentCountAndSize )
 {
@@ -311,17 +400,6 @@ SW_TEST_CASE( ReflectionPropertyRoleTest, BuiltinLayoutGivesComponentCountAndSiz
                 SW_EXPECT_TRUE_MSG( count > 0 && pType->_size == static_cast<size_t>( count ) * sizeof( float32 ), typeName.c_str() );
                 break;
             }
-            case sw::ReflectBuiltinLayout::Number:
-            case sw::ReflectBuiltinLayout::Angle:
-            {
-                SW_EXPECT_TRUE_MSG( count == 1, typeName.c_str() );
-                break;
-            }
-            case sw::ReflectBuiltinLayout::None:
-            {
-                SW_EXPECT_TRUE_MSG( count == 0, typeName.c_str() );
-                break;
-            }
             case sw::ReflectBuiltinLayout::Ticks: // 성분으로 섞지 않는 int64 틱 하나다
             {
                 const sw::TypeInfo* pType = registry.findType( typeName );
@@ -329,8 +407,18 @@ SW_TEST_CASE( ReflectionPropertyRoleTest, BuiltinLayoutGivesComponentCountAndSiz
                 SW_EXPECT_TRUE_MSG( count == 0 && pType->_size == sizeof( int64 ), typeName.c_str() );
                 break;
             }
+            default: // 크기 규칙이 없는 모양(none · num · angle)
+            {
+                SW_EXPECT_TRUE_MSG( count <= 1, typeName.c_str() );
+                break;
+            }
         }
     }
+    SW_EXPECT_EQUAL( static_cast<uint8>( 1 ), sw::ReflectBuiltinInfo::getBuiltinComponentCount( sw::ReflectBuiltinIndex::kfloat32 ) );
+    SW_EXPECT_EQUAL( static_cast<uint8>( 1 ), sw::ReflectBuiltinInfo::getBuiltinComponentCount( sw::ReflectBuiltinIndex::kRadians ) );
+    SW_EXPECT_EQUAL( static_cast<uint8>( 0 ), sw::ReflectBuiltinInfo::getBuiltinComponentCount( sw::ReflectBuiltinIndex::kbool ) );
+    SW_EXPECT_EQUAL( static_cast<uint8>( 0 ), sw::ReflectBuiltinInfo::getBuiltinComponentCount( sw::ReflectBuiltinIndex::khalf2 ) );
+    SW_EXPECT_EQUAL( static_cast<uint8>( 3 ), sw::ReflectBuiltinInfo::getBuiltinComponentCount( sw::ReflectBuiltinIndex::kEulerAngles ) );
     SW_EXPECT_EQUAL( static_cast<uint8>( 2 ), sw::ReflectBuiltinInfo::getBuiltinComponentCount( sw::ReflectBuiltinIndex::kint2 ) );
     SW_EXPECT_TRUE( sw::ReflectBuiltinTraitTable::get( sw::ReflectBuiltinIndex::kint2 )._layout == sw::ReflectBuiltinLayout::Int32 );
     SW_EXPECT_EQUAL( static_cast<uint8>( 16 ), sw::ReflectBuiltinInfo::getBuiltinComponentCount( sw::ReflectBuiltinIndex::kfloat4x4 ) );
@@ -376,7 +464,7 @@ SW_TEST_CASE( ReflectionPropertyRoleTest, StateSequenceIsTheOrderedFlatSequence 
 }
 
 /**
- * @brief [ReflectionPropertyRoleTest] State 줄은 모두 실릴 길이 있다 — 손 처리기 목록(`hasStateHandHandler`)의 줄은 State 이고 Layout 이 none 이며, 각(angle)은 State 가 아니다
+ * @brief [ReflectionPropertyRoleTest] State 줄은 모두 실릴 길이 있다 — 손 처리기 목록(`hasStateHandHandler`)의 줄은 State 이고 Layout 이 none 이며, 시각(ticks)은 State 가 아니다
  * @details 손 처리기 목록은 하나다. 상태 직렬화 · 상태 해시 · 테스트 값 바꾸기가 같은 목록을 보고, `ReflectedValue.cpp` 가 줄마다 `isStateCarried` 를 컴파일 때 본다.
  */
 SW_TEST_CASE( ReflectionPropertyRoleTest, StateRowsHaveOneHandHandlerList )
@@ -389,7 +477,7 @@ SW_TEST_CASE( ReflectionPropertyRoleTest, StateRowsHaveOneHandHandlerList )
         SW_EXPECT_TRUE_MSG( sw::ReflectBuiltinTraitTable::isStateCarried( builtinIndex ), typeName.c_str() );
         if ( sw::ReflectBuiltinTraitTable::hasStateHandHandler( builtinIndex ) )
             SW_EXPECT_TRUE_MSG( traits.hasRole( sw::ReflectBuiltinRole::State ) && traits._layout == sw::ReflectBuiltinLayout::None, typeName.c_str() );
-        if ( traits._layout == sw::ReflectBuiltinLayout::Angle )
+        if ( traits._layout == sw::ReflectBuiltinLayout::Ticks )
             SW_EXPECT_FALSE_MSG( traits.hasRole( sw::ReflectBuiltinRole::State ), typeName.c_str() );
     }
 }
@@ -409,26 +497,6 @@ SW_TEST_CASE( ReflectionPropertyRoleTest, HandlesAreSavedByStableKey )
     const sw::SerializeContext saveContext = makeSaveContext();
     SW_EXPECT_TRUE( sw::PropertySerializer::shouldSerializeProperty( *pOwner, handleProp, saveContext ) );
     SW_EXPECT_TRUE( sw::PropertySerializer::shouldSerializeProperty( *pOwner, handleListProp, saveContext ) );
-}
-
-/**
- * @brief [ReflectionPropertyRoleTest] 손 읽기 칸(`PROPERTY( HandRead )`)은 어느 목적의 직렬화에도 실리지 않고 보통 칸은 그대로 실린다
- * @details 결함이면 이름만 선언한 칸이 저장 · 와이어 · 스냅숏에 실려 스키마 해시와 파일이 달라진다.
- */
-SW_TEST_CASE( ReflectionPropertyRoleTest, HandReadPropertiesAreNeverSerialized )
-{
-    const sw::TypeInfo* pOwner = sw::HandReadSubject::StaticType();
-    SW_REQUIRE_NOT_NULL( pOwner );
-    const sw::SerializeContext saveContext = makeSaveContext();
-    uint32                     handReadCount{ 0 };
-    uint32                     plainCount{ 0 };
-    for ( const sw::PropertyInfo& prop : pOwner->getProperties() )
-    {
-        const bool bHandRead = prop._metadata->hasFlag( sw::PropertyMetadataFlag::kHandRead );
-        SW_EXPECT_EQUAL( bHandRead == false, sw::PropertySerializer::shouldSerializeProperty( *pOwner, prop, saveContext ) );
-        ( bHandRead ? handReadCount : plainCount ) += 1;
-    }
-    SW_EXPECT_TRUE( handReadCount > 0 && plainCount > 0 ); // 두 갈래 모두 본 표본이어야 한다
 }
 
 SW_TEST_FILE_END()

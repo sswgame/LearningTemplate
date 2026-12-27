@@ -6,7 +6,7 @@
 #include "Core/Serialization/BitWriter.h"
 
 #include "Game/Framework/Kits/Feature/Online/Matchmaking/Server/MatchSanctionSource.h"
-#include "Game/Framework/Kits/Feature/Online/Matchmaking/Server/MatchServerAgent.h"
+#include "Game/Framework/Kits/Feature/Online/Matchmaking/Server/MatchServerRoster.h"
 #include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/AccountPresence.h"
 #include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/IGroupChannelMembership.h"
 #include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/OnlinePushRelay.h"
@@ -23,10 +23,7 @@ namespace sw
             static constexpr Duration kDefaultReconnectGrace = Duration::fromSeconds( 60 ); ///< 모바일 앱 전환과 짧은 끊김을 넘길 만큼이다
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     MatchmakingService::MatchmakingService()
         : _listPartyCompletionScratch{}
         , _listPartyNotificationScratch{}
@@ -40,7 +37,7 @@ namespace sw
         , _pQueue{ nullptr }
         , _pAgent{ nullptr }
         , _mapCallToLobbyEntry{}
-        , _mapAccountToGraceEnd{}
+        , _graceQueue{}
         , _presenceFinds{}
         , _pGroupChannels{ nullptr }
         , _now{ 0 }
@@ -48,7 +45,7 @@ namespace sw
     {
     }
 
-    void MatchmakingService::initialize( PartyLobbyLogic* pPartyLobby, MatchQueueLogic* pQueue, MatchServerAgent* pAgent, AccountPresence* pPresence, MetricRegistry& metricRegistry )
+    void MatchmakingService::initialize( PartyLobbyLogic* pPartyLobby, MatchQueueLogic* pQueue, MatchServerRoster* pAgent, AccountPresence* pPresence, MetricRegistry& metricRegistry )
     {
         _pPartyLobby = pPartyLobby;
         _pQueue      = pQueue;
@@ -60,14 +57,15 @@ namespace sw
     void MatchmakingService::shutdown()
     {
         _presenceFinds.unlink(); // 기다리던 찾기가 이 객체를 부르지 않게 한다. 답을 못 받은 계정은 취소 완료가 유예를 지금 끝낸다(`handleGracePresenceResult`)
+        vector<AccountID> listGrace;
+        _graceQueue.takeAll( listGrace );
         if ( _pPartyLobby != nullptr )
         {
-            for ( [[maybe_unused]] const auto& [accountID, graceEnd] : _mapAccountToGraceEnd )
+            for ( const AccountID accountID : listGrace )
             {
                 _pPartyLobby->removeAccount( accountID ); // 종료하는 서버는 유예를 지킬 수 없다. 남기면 파티 기록의 시한(30분)까지 빈 슬롯이 된다
             }
         }
-        _mapAccountToGraceEnd.clear();
         _mapCallToLobbyEntry.clear();  // 늦게 온 확인 답은 태그를 찾지 못한다
         _mapTopicSubscription.clear(); // 구독이 사라지며 버스 구독을 끊는다
         _calls.clear();
@@ -97,7 +95,7 @@ namespace sw
         const AccountID                targetID = request._id;
         StreamConnectionHandle         localConnection;
         const OnlineServiceHost* const pHost        = getAttachedHost();
-        const bool                     bLocalTarget = pHost != nullptr && pHost->findConnection( targetID, localConnection );
+        const bool                     bLocalTarget = pHost != nullptr && pHost->tryGetConnection( targetID, localConnection );
         const bool                     bEmptyOrSelf = targetID == kInvalidAccountID || targetID == leaderID;
         if ( bLocalTarget || bEmptyOrSelf )
         {
@@ -106,9 +104,9 @@ namespace sw
         }
         const UnixMilliseconds now      = context._now;
         const uint64           callID   = call._callID;
-        const bool             bFinding = _presenceFinds.findByAccount( targetID, leaderID, [this, leaderID, targetID, now, callID]( const AccountPresenceResult& result, PendingRequestEnd end )
-                    {
-            const bool bLobbyGone = end == PendingRequestEnd::Cancelled || _pPartyLobby == nullptr;
+        const bool             bFinding = _presenceFinds.findByAccount( targetID, leaderID, [this, leaderID, targetID, now, callID]( const AccountPresenceResult& result, PendingRequestEndReason end )
+        {
+            const bool bLobbyGone = end == PendingRequestEndReason::Cancelled || _pPartyLobby == nullptr;
             if ( bLobbyGone || result.isLookupFailed() )
             {
                 (void)failCall( callID, OnlineError::kUnavailable );
@@ -190,7 +188,7 @@ namespace sw
         _mapCallToLobbyEntry.erase( entryIt );
         StreamConnectionHandle         connection;
         const OnlineServiceHost* const pHost = getAttachedHost();
-        if ( pHost != nullptr && pHost->findConnection( entry._accountID, connection ) == false )
+        if ( pHost != nullptr && pHost->tryGetConnection( entry._accountID, connection ) == false )
         {
             (void)failCall( callID, OnlineError::kUnavailable ); // 확인을 기다리는 동안 떠난 계정을 로비에 넣지 않는다
             return;
@@ -280,12 +278,12 @@ namespace sw
         _pPartyLobby->pollNotifications( _listPartyNotificationScratch );
         for ( const PartyLobbyNotification& notification : _listPartyNotificationScratch )
         {
-            if ( notification._pushName == MatchmakingPushName::PartyInvite )
+            if ( notification._pushName == MatchmakingPushID::PartyInvite )
             {
                 // 초대한 사람을 막은 계정에게는 가지 않는다. 초대한 쪽은 그대로 Ok 를 받아 막음을 알지 못한다(길드 초대와 같은 규칙)
                 push( host, notification._invite._inviterID, notification._listRecipientID, notification._pushName, notification._invite );
             }
-            else if ( notification._pushName == MatchmakingPushName::Lobby )
+            else if ( notification._pushName == MatchmakingPushID::Lobby )
             {
                 push( host, kInvalidAccountID, notification._listRecipientID, notification._pushName, notification._lobby );
             }
@@ -302,7 +300,7 @@ namespace sw
         _pQueue->pollNotifications( _listQueueNotificationScratch );
         for ( const MatchQueueNotification& notification : _listQueueNotificationScratch )
         {
-            push( host, kInvalidAccountID, span<const AccountID>( &notification._recipientID, 1 ), MatchmakingPushName::Match, notification._assignment );
+            push( host, kInvalidAccountID, span<const AccountID>( &notification._recipientID, 1 ), MatchmakingPushID::Match, notification._assignment );
         }
 
         _listTopicChangeScratch.clear();
@@ -312,7 +310,7 @@ namespace sw
 
     void MatchmakingService::onAccountJoined( OnlineServiceHost& /*host*/, AccountID accountID )
     {
-        _mapAccountToGraceEnd.erase( accountID ); // 유예 안에 이 서버로 돌아왔다
+        _graceQueue.erase( accountID ); // 유예 안에 이 서버로 돌아왔다
         if ( _pPartyLobby != nullptr && _pGroupChannels != nullptr )
             _pPartyLobby->findPartyOfAccount( accountID, accountID, SW_DELEGATE_METHOD( PartyLobbyLogic::PartyFoundDelegate, &MatchmakingService::onPartyFound, this ) );
     }
@@ -328,37 +326,32 @@ namespace sw
             _pPartyLobby->removeAccount( accountID );
             return;
         }
-        _mapAccountToGraceEnd[accountID] = _now + _reconnectGrace;
+        _graceQueue.set( accountID, _now, _reconnectGrace );
     }
 
     void MatchmakingService::expireGrace( UnixMilliseconds now )
     {
-        for ( auto graceIt = _mapAccountToGraceEnd.begin(); graceIt != _mapAccountToGraceEnd.end(); )
+        vector<AccountID> listExpired; // 찾기의 답이 유예를 다시 적을 수 있어(`handleGracePresenceResult`) 모두 꺼낸 뒤에 묻는다
+        _graceQueue.takeDue( now, listExpired );
+        for ( const AccountID accountID : listExpired )
         {
-            if ( now < graceIt->second )
-            {
-                ++graceIt;
-                continue;
-            }
-            const AccountID accountID = graceIt->first;
-            graceIt                   = _mapAccountToGraceEnd.erase( graceIt );
-            const bool bFinding       = _presenceFinds.findByAccount( accountID, accountID, [this, accountID]( const AccountPresenceResult& result, PendingRequestEnd end )
-                  { handleGracePresenceResult( accountID, result, end ); } );
+            const bool bFinding = _presenceFinds.findByAccount( accountID, accountID, [this, accountID]( const AccountPresenceResult& result, PendingRequestEndReason end )
+            { handleGracePresenceResult( accountID, result, end ); } );
             if ( bFinding == false )
                 _pPartyLobby->removeAccount( accountID ); // 서버가 한 대이고 돌아오지 않았다
         }
     }
 
-    void MatchmakingService::handleGracePresenceResult( AccountID accountID, const AccountPresenceResult& result, PendingRequestEnd end )
+    void MatchmakingService::handleGracePresenceResult( AccountID accountID, const AccountPresenceResult& result, PendingRequestEndReason end )
     {
-        if ( end == PendingRequestEnd::Cancelled )
+        if ( end == PendingRequestEndReason::Cancelled )
         {
-            _mapAccountToGraceEnd[accountID] = _now; // 내려가는 서버는 유예를 지킬 수 없다 — 아래 정리가 뺀다
+            _graceQueue.set( accountID, _now, Duration::zero() ); // 내려가는 서버는 유예를 지킬 수 없다 — 아래 정리가 뺀다
             return;
         }
         if ( result.isLookupFailed() )
         {
-            _mapAccountToGraceEnd[accountID] = _now + _reconnectGrace; // 돌아왔는지 모른다 — 빼지 않고 유예를 한 번 더 둔 뒤 다시 찾는다
+            _graceQueue.set( accountID, _now, _reconnectGrace ); // 돌아왔는지 모른다 — 빼지 않고 유예를 한 번 더 둔 뒤 다시 찾는다
             return;
         }
         if ( result.isOnline() || _pPartyLobby == nullptr )
@@ -401,7 +394,7 @@ namespace sw
     {
         StreamConnectionHandle         connection;
         const OnlineServiceHost* const pHost     = getAttachedHost();
-        const bool                     bLocal    = pHost != nullptr && pHost->findConnection( recipientID, connection );
+        const bool                     bLocal    = pHost != nullptr && pHost->tryGetConnection( recipientID, connection );
         const bool                     bSyncHere = _pGroupChannels != nullptr && bLocal && party._partyID != 0;
         if ( bSyncHere == false )
             return; // 다른 서버의 멤버는 그 서버가 맞춘다
@@ -433,7 +426,7 @@ namespace sw
     }
 
     template <typename TBody>
-    void MatchmakingService::push( OnlineServiceHost& host, AccountID senderID, span<const AccountID> listRecipientID, MatchmakingPushName pushName, const TBody& message )
+    void MatchmakingService::push( OnlineServiceHost& host, AccountID senderID, span<const AccountID> listRecipientID, MatchmakingPushID pushName, const TBody& message )
     {
         BitWriter body;
         if ( MatchmakingProtocol::MessageTypes::write( body, message ) == false )
@@ -447,10 +440,7 @@ namespace sw
                 (void)_presenceFinds.getPresence()->sendRemotePushFrom( senderID, accountID, pushName, message );
         }
     }
-} // namespace sw
 
-namespace sw
-{
     // 다른 서버에 접속한 계정에게 가는 알림이다. 받는 서버가 이 항목으로 자기 빌드의 번호와 B 를 만든다(OnlinePushRelay.h).
     const OnlinePushRelayEntry kMatchmakingPartyRelay{ "Matchmaking.Party", MatchmakingMethod::Party{}, MatchmakingProtocol::MessageTypes{} };
     const OnlinePushRelayEntry kMatchmakingPartyInviteRelay{ "Matchmaking.PartyInvite", MatchmakingMethod::PartyInvited{}, MatchmakingProtocol::MessageTypes{} };

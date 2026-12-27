@@ -2,9 +2,11 @@
 #include "pch.h"
 
 #include "Engine/Data/Serialization/Serializer/Archive.h"
+#include "Engine/World/Object/Component/ComponentStateCodec.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 
+#include "Game/Framework/Runtime/Gameplay/Appearance/CharacterEquipmentComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Party/PartyComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Progression/CharacterGrowthComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Progression/LevelProgress.h"
@@ -98,6 +100,32 @@ SW_TEST_CASE( PartyComponentTest, OrdersCycleAndMembersRoundTrip )
     SW_EXPECT_TRUE( pParty->findOrder( hashed_string( "a" ) ) == optional<PartyOrder>( PartyOrder::Wait ) );
 }
 
+/** @brief [PartyComponentTest] 지목한 대상은 상태 바이트를 왕복하고, 읽을 때 사라진 대상은 지목 없는 공격이 된다 */
+SW_TEST_CASE( PartyComponentTest, AttackTargetRoundTripsByObjectID )
+{
+    GameObjectManager manager;
+    PartyComponent*   pParty = Util::spawnParty( manager );
+    SW_REQUIRE_TRUE( pParty->recruit( hashed_string( "a" ) ) == PartyResult::Joined );
+    GameObject* const      pFoe      = manager.createGameObject( hashed_string( "Foe" ) );
+    const GameObjectHandle foeHandle = pFoe->getHandle();
+    manager.mergePendingAdds();
+    pParty->orderAttack( foeHandle );
+
+    Archive written;
+    pParty->writeState( written );
+    pParty->orderFollow();
+    Archive reading( written.getData(), written.getSize() );
+    SW_REQUIRE_TRUE( pParty->readState( reading ) );
+    SW_EXPECT_TRUE( pParty->findMember( hashed_string( "a" ) )->_attackTarget == foeHandle );
+
+    manager.destroyGameObject( pFoe );
+    manager.mergePendingAdds();
+    Archive afterDestroy( written.getData(), written.getSize() );
+    SW_REQUIRE_TRUE( pParty->readState( afterDestroy ) );
+    SW_EXPECT_TRUE( pParty->findOrder( hashed_string( "a" ) ) == optional<PartyOrder>( PartyOrder::Attack ) );
+    SW_EXPECT_TRUE( manager.resolveGameObject( pParty->findMember( hashed_string( "a" ) )->_attackTarget ) == nullptr );
+}
+
 /** @brief [PartyComponentTest] 보내기 명령은 대기와 갈 자리를 남기고 다음 명령 바꾸기가 거둔다 */
 SW_TEST_CASE( PartyComponentTest, SendToPostsUntilTheNextCycle )
 {
@@ -167,6 +195,24 @@ SW_TEST_CASE( PartyComponentTest, BodyGrowthSurvivesRespawn )
     SW_EXPECT_EQUAL( level, pRestored->getLevel() );
 }
 
+/** @brief [PartyComponentTest] 시작 전인 새 몸의 장비 상태는 버리지 않고 들고 있다(시작할 때 적용) */
+SW_TEST_CASE( PartyComponentTest, BodyEquipmentWaitsForBeginPlay )
+{
+    GameObjectManager manager;
+    PartyComponent*   pParty = Util::spawnParty( manager );
+    SW_REQUIRE_TRUE( pParty->recruit( hashed_string( "a" ) ) == PartyResult::Joined );
+    GameObjectManager   bodies; // 시작하지 않는 월드
+    const vector<uint8> saved{ 1, 2, 3 };
+
+    CharacterEquipmentComponent* pFirst = bodies.createGameObject( hashed_string( "First" ) )->addComponent<CharacterEquipmentComponent>();
+    ComponentStateCodec::restoreComponent( *pFirst, vector<uint8>( saved ) );
+    pParty->storeBody( hashed_string( "a" ), pFirst->getOwner() );
+
+    CharacterEquipmentComponent* pSecond = bodies.createGameObject( hashed_string( "Second" ) )->addComponent<CharacterEquipmentComponent>();
+    pParty->restoreBody( hashed_string( "a" ), pSecond->getOwner() );
+    SW_EXPECT_TRUE( pSecond->getDeferredStateRestore().getHeldBytes() == saved );
+}
+
 /** @brief [PartyComponentTest] 평판 · 퀘스트 조건은 거짓일 때 거절하고 참이 되면 받으며, 이탈 조건이 참인 일원은 나간다 */
 SW_TEST_CASE( PartyComponentTest, ConditionsOpenRecruitAndDriveLeave )
 {
@@ -228,8 +274,8 @@ SW_TEST_CASE( PartyComponentTest, RecruitQuestAndSharedDays )
 
     listDefinition[0]._recruitQuest = CatalogKey<QuestDef>();
     SW_REQUIRE_TRUE( pParty->recruit( hashed_string( "a" ) ) == PartyResult::Joined );
-    pParty->shareDay( 1 );
-    pParty->shareDay( 1 ); // 하루 한 번
+    pParty->recordSharedActivity( 1 );
+    pParty->recordSharedActivity( 1 ); // 하루 한 번
     SW_EXPECT_EQUAL( 4, pReputation->requireReputation().getValue( hashed_string( "a" ) ) );
 }
 

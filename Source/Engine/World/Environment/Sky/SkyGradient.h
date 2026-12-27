@@ -15,7 +15,7 @@
 #include "Core/Memory/Memory.h"
 #include "Core/String/Name/hashed_string.h"
 
-#include "sky_atmosphere.hlsli"
+#include "shared/sky/sky_atmosphere.hlsli"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 
@@ -23,10 +23,7 @@ namespace sw
 {
     struct SkyCloudSettings;
     struct SkyAtmosphereTables;
-} // namespace sw
 
-namespace sw
-{
     /** @brief 하늘을 어떻게 그리는가입니다. */
     ENUM()
     enum class SkyMode : uint8
@@ -35,10 +32,7 @@ namespace sw
         Atmosphere,   ///< 레일리 · 미 · 오존 산란과 다중 산란 LUT(`SkyAtmosphere::evaluateScattering`) — 시간대는 방향광 방향이 정한다
         Hdri,         ///< 등장방형 HDR 텍스처(`sky.hlsl` 의 evaluateHdri, 언리얼 HDRI Backdrop · 유니티 Skybox/Panoramic). 간접 조명은 원본을 투영한 SH9 계수다
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 구름을 어떻게 그리는가입니다. 값은 셰이더 상수 `g_SkyCloudColor.w` 다. */
     ENUM()
     enum class SkyCloudMode : uint8
@@ -47,10 +41,7 @@ namespace sw
         Layer,      ///< 평면 노이즈 층(sky.hlsl — 유니티 HDRP Cloud Layer 자리). 레이마치가 없다
         Volumetric, ///< 두께 있는 층의 레이마치(volumetric_clouds.hlsl — 언리얼 Volumetric Cloud · 유니티 HDRP Volumetric Clouds 자리). 품질(`SkyCloudSettings`)이 끄면 Layer 로 그린다
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 대기 산란의 값과 식입니다(Hillaire 2020 "A Scalable and Production Ready Sky and Atmosphere Rendering Technique" — 언리얼 SkyAtmosphere 와 같은 자리). 거리 단위는 km 입니다.
      * @details 매질은 레일리(산란 계수 `computeRayleighBeta`, 규모 높이 `kRayleighScaleHeightKm`) · 미(`computeMieBeta`, `kMieScaleHeightKm`, 소멸 = 산란 × `kMieExtinctionRatio`,
@@ -127,10 +118,7 @@ namespace sw
          */
         [[nodiscard]] float3 evaluateScattering( const float3& direction, const float3& toSun, const float3& groundAlbedo, const SkyAtmosphereTables& tables ) const;
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 대기의 CPU LUT 둘입니다 — 전달률 T(r, μ)와 다중 산란 Ψ(h, μs). GPU 패스(sky.hlsl)와 같은 크기 · 같은 매개화 · 같은 적분이다.
      * @details 텍셀은 행 우선(가로가 빠르다)이고 읽기는 클램프 쌍선형이다(GPU 엔진 텍스처 샘플러와 같다). 구운 매질 값을 함께 들어 맞는지 스스로 답한다(`matches`).
@@ -156,10 +144,7 @@ namespace sw
         /** @brief 높이 @p heightKm · 해 천정 코사인 @p cosSunZenith 의 다중 산란 Ψ 입니다(해 복사휘도 1, 산란 계수를 곱하기 전). */
         [[nodiscard]] float3 sampleMultiScattering( float32 heightKm, float32 cosSunZenith ) const;
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 구름 층입니다 — 눈 위 고정 고도에 노이즈를 놓고 바람으로 흘립니다. 평면이면 sky.hlsl 이, 볼륨이면 volumetric_clouds.hlsl 이 그린다.
      * @details 볼륨은 `_altitudeKm` 부터 `_thicknessKm` 만큼 두께 있는 층을 걷고 소멸 계수 `_extinctionPerKm` 로 빛을 줄인다. 나머지 값은 두 종류가 함께 쓴다.
@@ -209,10 +194,7 @@ namespace sw
         /** @brief 품질 값 @p config 를 싣습니다 — 볼륨을 끈 품질이면 볼륨 구름을 평면 구름으로 바꿉니다. 볼륨인데 걸음 수 · 산란 옥타브 수가 없으면 멈춥니다(폴백 없음). */
         void applyQuality( const SkyCloudSettings& config );
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 볼륨 구름이 해 말고 받는 빛입니다(선형 RGB). 반구 하나의 등방 산란 몫 1/2 을 곱한 값이다(`SkyGradient::computeCloudLighting`). */
     struct SkyCloudLighting
     {
@@ -244,7 +226,7 @@ namespace sw
         float3                                _sunColor{};                         ///< 해 색(선형 RGB, 세기 곱하기 전). 0 이면 해가 없다
         hashed_string                         _hdriTexture{};                      ///< HDRI 모드의 등장방형 텍스처 경로
         float32                               _hdriRotation{ 0.0f };               ///< HDRI 모드에서 하늘을 Y 축으로 돌리는 각(라디안)
-        SH9Color                              _hdriAmbient{};                      ///< HDRI 모드의 저주파 빛(원본의 SH9 투영, `Scripts/content_baking/make_sky_hdri_prefabs.py`). CPU 는 텍스처를 읽지 않는다
+        SH9Color                              _hdriAmbient{};                      ///< HDRI 모드의 저주파 빛(원본의 SH9 투영, `Scripts/assets/make_sky_hdri_prefabs.py`). CPU 는 텍스처를 읽지 않는다
         hashed_string                         _hdriRadianceMap{};                  ///< HDRI 모드의 옥타헤드럴 원본(`.radiancemap` — `OctahedralRadianceMap`). 스카이 라이트가 읽어 반사를 거른다(같은 스크립트가 쓴다)
         uint64                                _sourceID{ 0 };                      ///< 이 값을 낸 `SkyComponent` 의 번호(컴포넌트가 아니면 0). 스카이 라이트가 "다른 하늘" 과 "같은 하늘의 값이 바뀜" 을 가린다
         shared_ptr<const SkyAtmosphereTables> _pAtmosphereTables;                  ///< 대기 모드의 CPU LUT(`prepareAtmosphereTables`). 패킷 사본은 포인터만 나눈다

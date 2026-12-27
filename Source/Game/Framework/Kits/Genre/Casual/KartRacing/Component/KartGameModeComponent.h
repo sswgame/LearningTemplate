@@ -5,12 +5,13 @@
  *          이 디렉터의 명령 · 읽기 API 로만 다룬다 — 전용 서버는 그 모듈을 짓지 않는다. 자동 플레이(`isAutoPlayOn`)면 사람 차도 AI 가 몬다.
  *          트랙 좌표는 절대 자리다(씬의 원점이 옮겨져도 경기는 그대로다). 트랙은 게임 기능이 건 카탈로그(`KartTrackCatalog`), 아이템 표 · 차 튜닝은 이 칸들이 고른다.
  *          순위가 정해지면 결과를 잠시 보이고 미니게임을 끝낸다 — 1 등이면 `win`, 아니면 `lose` 이고 순위 상금을 결과 값으로 낸다.
- *          시나리오: `dev/automation/kart_racing/kart_racing.scenario.xml`.
+ *          시나리오: `dev/game/automation/kart_racing/kart_racing.scenario.xml`.
  */
 #pragma once
 #include "Core/Base/Constants.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Base/expected.h"
 #include "Core/Container/EnumArray.h"
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Subscription.h"
@@ -55,7 +56,7 @@ namespace sw
         ~KartGameModeComponent() override;
 
         void               collectExtraResult( vector<MinigameResultValue>& outListValue ) const override;
-        [[nodiscard]] bool readCameraFocus( GameObjectHandle& outFocusObject, float3& outFocusPosition ) const;
+        [[nodiscard]] bool tryGetCameraFocus( GameObjectHandle& outFocusObject, float3& outFocusPosition ) const;
 
         // ---- 명령(게임 스레드) ----
         /** @brief 사람 @p player(0 부터, 차 번호와 같다)의 이번 프레임 입력입니다(눌림은 다음 고정 걸음까지 남는다 — `KartRace::setInput`). 그 사람이 몰지 않거나 입력을 받지 않는 때면 false 입니다. */
@@ -93,6 +94,20 @@ namespace sw
         int32 getSlipstreamCount() const { return sumByRacer( &KartRacer::_slipstreamCount ); }
         FUNCTION( Watch = "KartRacing.StartBoostCount", Tooltip = "Karts that got a start boost" )
         int32 getStartBoostCount() const { return sumByRacer( &KartRacer::_startBoostCount ); }
+        FUNCTION( Watch = "KartRacing.SpinBoostCount", Tooltip = "Boosts given by karts touching in an anti-gravity zone" )
+        int32 getSpinBoostCount() const { return sumByRacer( &KartRacer::_spinBoostCount ); }
+        FUNCTION( Watch = "KartRacing.TopSpeedScale", Tooltip = "Highest rubber-band speed scale of the karts right now (1 = no help)" )
+        float32 getTopSpeedScale() const;
+        FUNCTION( Watch = "KartRacing.PlayerItem", Tooltip = "Item id the player kart holds (empty text when it holds nothing)" )
+        optional<hashed_string> findPlayerItem() const;
+        FUNCTION( Watch = "KartRacing.PlayerSpinning", Tooltip = "1 while the player kart spins from a hit" )
+        bool isPlayerSpinning() const;
+        FUNCTION( Watch = "KartRacing.PlayerLap", Tooltip = "Lap the player kart is on (0 before the start line)" )
+        int32 getPlayerLap() const;
+        FUNCTION( Watch = "KartRacing.PlayerBestLap", Tooltip = "Best lap time of the player kart in seconds (none until a lap is done)" )
+        optional<float32> findPlayerBestLap() const;
+        FUNCTION( Watch = "KartRacing.PlayerEventCount", Tooltip = "Race events of the player kart so far; key: KartRaceEventKind name" )
+        optional<int32> findPlayerEventCount( const hashed_string& kindName ) const;
         FUNCTION( Watch = "KartRacing.CoinCount", Tooltip = "Coins the karts hold" )
         int32 getCoinCount() const { return sumByRacer( &KartRacer::_coinCount ); }
         FUNCTION( Watch = "KartRacing.GuardHeldCount", Tooltip = "Drivers holding the guard button" )
@@ -107,6 +122,10 @@ namespace sw
         int32 getBalloonLostCount() const;
         FUNCTION( Watch = "KartRacing.EliminatedCount", Tooltip = "Karts knocked out of a knockout race or a battle" )
         int32 getEliminatedCount() const;
+
+        // ---- 개발 명령 ----
+        [[nodiscard]] FUNCTION( DevCommand = "kart.giveitem", Tooltip = "Put an item in the hands of a kart (0 is the player)" ) bool giveRacerItem( int32 racer, const hashed_string& itemID );
+        [[nodiscard]] FUNCTION( DevCommand = "kart.place", Tooltip = "Stop a kart and put it on the track: racer, place on the centre line (0..1), offset to the right (m), 1 to face forward or -1 backward" ) bool placeRacerOnTrack( int32 racer, float32 trackRatio, float32 offset, int32 facing );
 
     protected:
         [[nodiscard]] bool startGame() override;
@@ -197,6 +216,8 @@ namespace sw
         Subscription    _ghostWriteRequest;
         PROPERTY( Transient )
         vector<KartRaceEvent> _listEvent;
+        PROPERTY( Transient )
+        EnumArray<KartRaceEventKind, int32> _arrPlayerEventCount{}; ///< 사람 차의 알림을 종류마다 센 수
 
     private:
         PROPERTY( Interface = ICameraFocusSource )

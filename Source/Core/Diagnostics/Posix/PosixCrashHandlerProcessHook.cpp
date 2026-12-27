@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#include "Core/Concurrency/atomic.h"
+#include "Core/Base/atomic.h"
 #include "Core/Concurrency/thread.h"
 #include "Core/Diagnostics/CallStackCapture.h"
 #include "Core/Diagnostics/CrashHandler.h"
@@ -29,7 +29,7 @@ namespace sw
         atomic<uint32> s_seenReportProgress{ 0 };
 
         /** @brief POSIX 훅의 도우미입니다. 시그널 처리기와 그 뒤의 보고 단계입니다(주인 타입은 크로스 플랫폼이라 시그널 형식을 들 수 없다). */
-        struct PosixCrashHandlerInternal
+        struct PosixCrashHandlerProcessHookInternal
         {
             static constexpr int32  kArrFatalSignal[] = { SIGSEGV, SIGBUS, SIGILL, SIGFPE, SIGABRT };
             static constexpr size_t kFatalSignalCount = sizeof( kArrFatalSignal ) / sizeof( kArrFatalSignal[0] );
@@ -50,7 +50,7 @@ namespace sw
              * @brief 현재 스레드의 64비트 ID 입니다.
              * @details Linux 의 `pthread_t` 는 정수라 그대로 캐스팅합니다.
              */
-            static uint64 currentThreadID64() { return static_cast<uint64>( ::pthread_self() ); }
+            static uint64 getCurrentThreadID() { return static_cast<uint64>( ::pthread_self() ); }
 
             /**
              * @brief 시한(`alarm`)이 닿았다 — 그동안 보고가 나아갔으면 시한을 다시 걸고, 한 걸음도 나아가지 않았으면 보고를 버리고 곧장 끝냅니다.
@@ -84,7 +84,7 @@ namespace sw
                     const timespec waitStep{ 0, 10 * constant::time::kNanosecondsPerMillisecond };
                     ::nanosleep( &waitStep, nullptr );
                 };
-                if ( CrashHandlerProcessHook::tryClaimReport( currentThreadID64(), fnSleep ) == false )
+                if ( CrashHandlerProcessHook::tryClaimReport( getCurrentThreadID(), fnSleep ) == false )
                     return;
 
                 // 시한을 설정한다(CrashHandler::setReportDeadline). 보고는 죽어 가는 프로세스 안에서 돈다 — glibc 는 힙 손상을 malloc 의 락을
@@ -105,7 +105,7 @@ namespace sw
                 // POSIX 에는 미니덤프가 없다. 코어 덤프는 `ulimit -c` 와 `kernel.core_pattern` 이 정하는 것이라 프로세스가 만들 수
                 // 없다. 그래서 컨텍스트와 심볼 변환한 스택을 파일로 남기는 것이 여기서 할 수 있는 전부이고, 코어 덤프가 켜져
                 // 있으면 세션 ID 로 그것과 짝지을 수 있다.
-                handler.writeContextFile( pReason, pFaultAddress, static_cast<uint64>( ::getpid() ), currentThreadID64() );
+                handler.writeContextFile( pReason, pFaultAddress, static_cast<uint64>( ::getpid() ), getCurrentThreadID() );
 
                 // 본문은 세 플랫폼이 함께 쓴다(CrashHandler.cpp). 미니덤프는 여기서 만들 수 없으므로 목록에도 넣지 않는다.
                 handler.writeReport( pReason, pFaultAddress, pPlatformContext, false );
@@ -116,7 +116,7 @@ namespace sw
             }
 
             /** @brief 시그널 번호를 이름으로 바꿉니다. */
-            static const utf8* signalName( int32 signalNumber )
+            static const utf8* getSignalName( int32 signalNumber )
             {
                 switch ( signalNumber )
                 {
@@ -145,7 +145,7 @@ namespace sw
                 const void*         pFaultAddress = ( pSignalInfo != nullptr ) ? pSignalInfo->si_addr : nullptr;
                 CrashHandler* const pHandler      = CrashHandlerProcessHook::findInstalled();
                 if ( pHandler != nullptr )
-                    reportCrash( *pHandler, signalNumber, signalName( signalNumber ), pFaultAddress, pPlatformContext );
+                    reportCrash( *pHandler, signalNumber, getSignalName( signalNumber ), pFaultAddress, pPlatformContext );
 
                 // 앞 처리기(없으면 기본 동작)로 되돌려 시그널을 다시 올린다 — debuggerd · 새니타이저가 이어 받고, 기본 동작이면 코어 덤프가 그때 남는다.
                 for ( size_t index = 0; index < kFatalSignalCount; ++index )
@@ -170,14 +170,14 @@ namespace sw
         // SA_ONSTACK 은 대체 스택을 깐 스레드에서만 효과가 있다. 설치한 스레드는 `CrashHandler::install` 이 깔고, `sw::thread` 는 진입점이
         // `ThreadCrashStack::initializeCurrentThread` 로 깐다. 깔지 않은 스레드(`sw::thread` 밖)는 평소 스택에서 핸들러를 돈다.
         struct sigaction action{};
-        action.sa_sigaction = &PosixCrashHandlerInternal::onFatalSignal;
+        action.sa_sigaction = &PosixCrashHandlerProcessHookInternal::onFatalSignal;
         sigemptyset( &action.sa_mask );
         action.sa_flags = SA_SIGINFO | SA_RESTART | SA_ONSTACK;
 
-        for ( size_t index = 0; index < PosixCrashHandlerInternal::kFatalSignalCount; ++index )
+        for ( size_t index = 0; index < PosixCrashHandlerProcessHookInternal::kFatalSignalCount; ++index )
         {
-            const int32 signalNumber = PosixCrashHandlerInternal::kArrFatalSignal[index];
-            if ( sigaction( signalNumber, &action, &PosixCrashHandlerInternal::s_arrPreviousAction[index] ) != 0 )
+            const int32 signalNumber = PosixCrashHandlerProcessHookInternal::kArrFatalSignal[index];
+            if ( sigaction( signalNumber, &action, &PosixCrashHandlerProcessHookInternal::s_arrPreviousAction[index] ) != 0 )
                 SW_LOG_WARNING_ID( "PosixCrashHandler.SigactionFailedSignalNot", "sigaction(%#) failed - this signal will not be recorded.", signalNumber );
         }
 
@@ -186,9 +186,9 @@ namespace sw
 
     void CrashHandlerProcessHook::uninstall()
     {
-        for ( size_t index = 0; index < PosixCrashHandlerInternal::kFatalSignalCount; ++index )
+        for ( size_t index = 0; index < PosixCrashHandlerProcessHookInternal::kFatalSignalCount; ++index )
         {
-            PosixCrashHandlerInternal::restorePreviousAction( index );
+            PosixCrashHandlerProcessHookInternal::restorePreviousAction( index );
         }
 
         // 이 스레드의 대체 스택도 해제한다. 커널이 보관한 등록을 지워 두는 편이 뒤에 오는 핸들러(테스트 · 도구)와 엉키지 않는다.

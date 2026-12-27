@@ -23,10 +23,7 @@
 namespace sw
 {
     class InputMap;
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 로컬 플레이어의 빙의가 바뀌었습니다(`PlayerControllerComponent`). 놓기만 했으면 `_pawn` 이 무효입니다.
      * @details "game" 채널(`GameEventUtil::send`)에 냅니다. 미니맵(`MinimapComponent`)이 받아 조종하는 폰을 따라갑니다.

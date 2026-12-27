@@ -1,7 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<!--
-  월드 보스 — 라이브 이벤트 world_boss 가 열린 동안에만 줄을 받는다(매칭 모드 world_boss). 채널 · 서버를 가리지 않고 모여 전용 인스턴스(서버 종류 world_boss)에서 무리를 잡고 world_boss_kills 에 올린다.
-  허브 입구는 없다. `py -3 -m Scripts online-service-session world_boss` 가 일정의 열림 · 닫힘을 본다(automation/testbed/net_pair/world_boss_schedule).
-  shortcut: 아레나와 적은 통합 레이드와 같다, 전용 보스 맵이 생기면 map 만 바꾼다.
--->
-<Minigame name="shooter3d_world_boss" map="guid:12d39350b79eb1e5903098fceef6374f" entry="SceneSwitch" saveAllowed="false" matchMode="world_boss" matchBoard="world_boss_kills" matchScore="kills" inputContexts="Movement,Traversal,Look,Camera,CameraOrbit,Shooter"/>

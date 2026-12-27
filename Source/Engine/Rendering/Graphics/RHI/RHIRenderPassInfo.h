@@ -24,6 +24,7 @@ namespace sw
         uint8                _clearStencil{ 0 };
         RHIRenderPassLoadOp  _loadOp{ RHIRenderPassLoadOp::Clear };
         RHIRenderPassStoreOp _storeOp{ RHIRenderPassStoreOp::Store };
+        uint8                _sampleCount{ 1 }; ///< 텍셀 하나의 샘플 수(`RHITextureDesc::_sampleCount`)
 
         /**
          * @brief 지난 프레임의 내용을 이어 쓰는 첨부(`Load`)면 true 입니다.

@@ -25,15 +25,6 @@
 
 namespace sw
 {
-    // ------------------------------------------------------------------------------
-    // 1) 채널: EventDispatcherSubsystem "game"
-    // ------------------------------------------------------------------------------
-    /** @brief 게임플레이 이벤트가 오가는 채널 이름("game")을 반환합니다. */
-    inline hashed_string gameEventChannel()
-    {
-        static const hashed_string kChannel{ "game" };
-        return kChannel;
-    }
 
     // ------------------------------------------------------------------------------
     // 2) 세이브와 로드: GameInstance
@@ -45,10 +36,7 @@ namespace sw
         bool   _bSuccess{ true }; ///< 슬롯을 끝까지 썼으면 true
         SW_DECLARE_GAMEPLAY_EVENT( SaveGameSavedEvent );
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 게임 상태 불러오기(`SaveGameSubsystem::load`)가 끝났음을 알립니다. 실패는 `LoadingScreenSubsystem` 가 대화 상자로 알린다. 되살린 상태는 컴포넌트가 복원 길로 직접 받는다. */
     struct SW_GAME_API SaveGameLoadedEvent final : EventBase
     {
@@ -58,10 +46,7 @@ namespace sw
         Duration _awayTime{};           ///< 이 세이브를 쓴 뒤 게임이 꺼져 있던 시간입니다. 같은 실행에서 읽었거나 실패면 0 입니다(방치 진행)
         SW_DECLARE_GAMEPLAY_EVENT( SaveGameLoadedEvent );
     };
-} // namespace sw
 
-namespace sw
-{
     // ------------------------------------------------------------------------------
     // 3) 레벨(씬) 로드: GameInstance
     // ------------------------------------------------------------------------------
@@ -75,7 +60,7 @@ namespace sw
 
     /**
      * @struct GameEventUtil
-     * @brief 게임플레이 이벤트를 "game" 채널(`gameEventChannel`)에 냅니다.
+     * @brief 게임플레이 이벤트를 "game" 채널(`GameEventUtil::getChannel`)에 냅니다.
      * @details 언리얼의 델리게이트(`OnTakeAnyDamage`, GameMode 의 브로드캐스트)처럼 즉시 알리는 것이 기본입니다(`publish`). HP 바,
      *          피해 숫자가 같은 프레임에 받습니다. 버스(구독 · 발행)는 큐를 비우는 스레드 전용이라(`EventDispatcherSubsystem::isBusThread`), 다른 스레드에서
      *          불리면 큐에 싣습니다(`push`, 다음 `processEvents`). 틱 본문(이 스레드의 틱 표지가 선 동안)도 게임 스레드든 워커든 큐에 싣는다.
@@ -92,9 +77,19 @@ namespace sw
             if ( pDispatcher == nullptr )
                 return;
             if ( pDispatcher->isBusThread() && StructuralChangeBuffer::getTickingObject() == nullptr )
-                pDispatcher->publish( gameEventChannel(), event );
+                pDispatcher->publish( GameEventUtil::getChannel(), event );
             else
-                pDispatcher->push( gameEventChannel(), event );
+                pDispatcher->push( GameEventUtil::getChannel(), event );
+        }
+
+        // ------------------------------------------------------------------------------
+        // 1) 채널: EventDispatcherSubsystem "game"
+        // ------------------------------------------------------------------------------
+        /** @brief 게임플레이 이벤트가 오가는 채널 이름("game")을 반환합니다. */
+        static hashed_string getChannel()
+        {
+            static const hashed_string kChannel{ "game" };
+            return kChannel;
         }
     };
 } // namespace sw

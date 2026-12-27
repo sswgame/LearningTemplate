@@ -104,7 +104,7 @@ namespace sw
         /** @brief @p serial 과 자손을 닫는 차례(깊은 것부터)로 모읍니다. */
         void collectCloseOrder( uint32 serial, vector<uint32>& outListSerial ) const;
         /** @brief 영역 하나를 지웁니다(자손은 먼저 지운다). */
-        void erase( uint32 serial );
+        void remove( uint32 serial );
 
         DomainState*       find( uint32 serial );
         const DomainState* find( uint32 serial ) const;
@@ -114,6 +114,8 @@ namespace sw
         uint32 findWorld( GameObjectHandle object ) const;
         /** @brief 영역 @p serial 의 참가자가 사는 세계입니다. 제자리 영역은 부모의 세계입니다. */
         uint32 findWorldOfDomain( uint32 serial ) const;
+        /** @brief 영역 @p serial 의 자손 가운데 다른 세계(더 깊은 새 세계)에 사는 영역의 참가자를 정렬해 모읍니다. 그들은 @p serial 의 경계를 보지 않습니다. */
+        void collectNestedWorldMembers( uint32 serial, vector<GameObjectHandle>& outListObject ) const;
         /** @brief @p caster 가 연 가장 깊은 영역입니다(없으면 0). */
         uint32 findByCaster( GameObjectHandle caster ) const;
         /** @brief 영역 @p serial 의 시전자가 그 영역의 참가자면 true 입니다. 열린 영역이 이것을 잃으면 닫습니다. */
@@ -125,6 +127,9 @@ namespace sw
 
     private:
         bool isAncestor( uint32 ancestorSerial, uint32 serial ) const;
+        /** @brief @p isMatch 인 영역 중 가장 깊은 것의 번호입니다(없으면 0). 정의와 호출은 `DomainTree.cpp` 뿐이다. */
+        template <typename TMatch>
+        uint32 findDeepestDomain( TMatch&& isMatch ) const;
 
     private:
         // 핸들을 든 형식이라 상태 바이트 역할을 두지 않는다. 저장은 이 형식을 든 컴포넌트 칸(`RuntimeState`)이 맡는다.

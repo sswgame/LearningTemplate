@@ -5,7 +5,7 @@
  *          무엇을 했는지는 판 상태의 깃발에 남긴다. 깃발은 지역 표가 지역마다 적은 선언된 플래그다(`visitedFlag` · `beaconFlag` · `clearedFlag`, `AdventureRegionDef`).
  *          한 월드 상태를 여러 판이 나눠 쓰면 각 표가 겹치지 않는 이름을 적는다(`LockDef` 의 공유 플래그와 같은 규칙). 확장 팩 지역이 빠진 판을 불러도 그 깃발은 그대로 남고 다시 켜면 이어진다(세이브 승계).
  *          퀘스트에는 일어난 일만 알린다(`Enter` 지역 · `Light` 봉화 · `Clear` 지역 · `DefeatSpecies` 보스 종).
- *          보상은 퀘스트 단계 보상의 값 이름이 정한다 — `gold`(지갑의 기본 통화) · `heart`(하트 그릇). 모르는 이름은 경고한다(데이터 오타가 보상을 조용히 지우지 않게).
+ *          보상은 퀘스트 단계 보상의 값 이름이 정한다 — `gold`(부르는 쪽이 넘긴 통화) · `heart`(하트 그릇) · `stamina`(지구력 그릇) · `magic`(두 배 마법). 모르는 이름은 경고한다(데이터 오타가 보상을 조용히 지우지 않게).
  */
 #pragma once
 #include "Core/Base/Macros.h"
@@ -38,8 +38,10 @@ namespace sw
     public:
         REFLECT_BODY();
 
-        static constexpr const utf8* kRewardGold  = "gold";  ///< 퀘스트 보상 값 이름 — 지갑의 기본 통화
-        static constexpr const utf8* kRewardHeart = "heart"; ///< 퀘스트 보상 값 이름 — 하트 그릇 수
+        static constexpr const utf8* kRewardGold    = "gold";    ///< 퀘스트 보상 값 이름 — 부르는 쪽이 넘긴 통화
+        static constexpr const utf8* kRewardHeart   = "heart";   ///< 퀘스트 보상 값 이름 — 하트 그릇 수
+        static constexpr const utf8* kRewardStamina = "stamina"; ///< 퀘스트 보상 값 이름 — 지구력 그릇 수
+        static constexpr const utf8* kRewardMagic   = "magic";   ///< 퀘스트 보상 값 이름 — 두 배 마법(한 번)
 
         AdventureCampaign();
 
@@ -65,12 +67,12 @@ namespace sw
          * @brief 퀘스트 일지 알림을 보상으로 바꿉니다 — 단계에 들어설 때의 보상 값(`gold` · `heart`)을 지갑 · 몸에 준다.
          * @return 이번 알림에서 끝난 퀘스트 수입니다.
          */
-        int32 applyQuestEvents( const vector<QuestEvent>& listEvent, Wallet& wallet );
+        int32 applyQuestEvents( const vector<QuestEvent>& listEvent, Wallet& wallet, const hashed_string& currency );
         /**
-         * @brief 보상 한 줄을 지갑 · 몸에 줍니다 — 퀘스트 단계 보상의 값과 몬스터 처치 보상(`<Drop gold="2"/>`)이 같은 이름(`gold` · `heart`)을 쓴다.
+         * @brief 보상 한 줄을 지갑 · 몸에 줍니다 — 퀘스트 단계 보상의 값과 몬스터 처치 보상(`drop="gold:2"`)이 같은 이름(`gold` · `heart`)을 쓴다.
          * @param pSourceID 경고에 붙일 출처(퀘스트 · 몬스터 id)입니다. 모르는 이름은 경고하고 주지 않는다(데이터 오타가 보상을 조용히 지우지 않게).
          */
-        void applyReward( const hashed_string& rewardID, int32 amount, Wallet& wallet, const utf8* pSourceID );
+        void applyReward( const hashed_string& rewardID, int32 amount, Wallet& wallet, const hashed_string& currency, const utf8* pSourceID );
 
         const AdventureVitals& getVitals() const { return _vitals; }
         /** @brief 플레이어의 몸입니다(피해 `applyDamage` · 일어서기 `revive` · 체력 알림 `pollHealthEvents`). 일어설 자리는 `getRespawnRegion` 지역의 일어설 자리다. */

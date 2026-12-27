@@ -35,7 +35,8 @@ namespace sw
             return false;
         }
         // 레벨마다 이 값 이하면 누적(`computeTotalXP` · `computeLevel`)도 int64 에 든다. 무한 · NaN 은 int64 로 바꿀 수 없다.
-        const float64 levelLimit = static_cast<float64>( MathUtil::kMaxInt64 / params._maxLevel );
+        const int64   levelLimitXP = MathUtil::kMaxInt64 / params._maxLevel;
+        const float64 levelLimit   = static_cast<float64>( levelLimitXP );
         for ( int32 level = 1; level < params._maxLevel; ++level )
         {
             const float64 value = static_cast<float64>( params.computeXP( level ) );
@@ -161,7 +162,7 @@ namespace sw
     void LevelProgress::serializeState( StateIO& io )
     {
         io.reflected( *this );
-        io.check( _xp <= _totalXP ); // 칸 사이 검사만 손으로 — 칸마다의 범위는 `PROPERTY( Min )` 이 지킨다
+        io.validate( _xp <= _totalXP ); // 칸 사이 검사만 손으로 — 칸마다의 범위는 `PROPERTY( Min )` 이 지킨다
     }
 
 } // namespace sw

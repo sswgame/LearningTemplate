@@ -8,9 +8,9 @@
  */
 #pragma once
 #include "Core/Base/TypeAliases.h"
+#include "Core/Base/atomic.h"
 #include "Core/Concurrency/ScopedLock.h"
 #include "Core/Concurrency/SpinLock.h"
-#include "Core/Concurrency/atomic.h"
 #include "Core/Container/vector.h"
 
 #include "Engine/Rendering/Graphics/RHI/RHIBufferTransition.h"

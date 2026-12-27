@@ -17,11 +17,11 @@
 #include "Editor/Common/Widgets/PropertyGrid/Model/PropertyEditRequest.h"
 #include "Editor/Common/Widgets/PropertyGrid/Model/PropertyGridLayout.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
-#include "Editor/Common/Workspace/Layout/EditorStateSubsystem.h"
 #include "Editor/Common/Workspace/Play/EditorPlaySessionSubsystem.h"
 #include "Editor/Common/Workspace/Selection/EditorSelectionSubsystem.h"
 #include "Editor/Common/Workspace/Undo/EditorTransaction.h"
 #include "Editor/Common/Workspace/Undo/ObjectSnapshot.h"
+#include "Editor/Panels/Scene/Model/SceneViewSubsystem.h"
 #include "Editor/Viewport/EditorViewportVisualizer.h"
 #include "Editor/Viewport/Model/Visualizers/EditorVisualizerDrawList.h"
 
@@ -95,7 +95,7 @@ namespace sw::editor
                     inoutFrame._axisZ = float3::UnitZ;
                     return;
                 }
-                const float3 flatX = float3{ inoutFrame._axisX._x, 0.0f, inoutFrame._axisX._z }.normalizeOr( float3::UnitX, MathUtil::kEpsilon );
+                const float3 flatX = float3{ inoutFrame._axisX._x, 0.0f, inoutFrame._axisX._z }.normalizedOr( float3::UnitX, MathUtil::kEpsilon );
                 inoutFrame._axisX  = flatX;
                 inoutFrame._axisY  = float3::UnitY;
                 inoutFrame._axisZ  = float3{ -flatX._z, 0.0f, flatX._x };
@@ -111,7 +111,7 @@ namespace sw::editor
                     return;
                 if ( rule == PropertyShapeScaleRule::Transform )
                 {
-                    // 월드 행렬 그대로 — 쓰는 쪽이 로컬 공간에서 판정한다(지역 볼륨 `sampleInWorld`). 구 · 원기둥은 축마다 다른 배율이 타원이 된다.
+                    // 월드 행렬 그대로 — 쓰는 쪽이 로컬 공간에서 판정한다(지역 볼륨 `trySampleInWorld`). 구 · 원기둥은 축마다 다른 배율이 타원이 된다.
                     if ( inoutValue._kind == PropertyShapeKind::Sphere )
                     {
                         inoutValue._axisScale = scale;
@@ -251,9 +251,9 @@ namespace sw::editor
                 const float3       axisZ = float3::transformVector( float3::UnitZ, world );
                 PropertyShapeFrame frame{};
                 frame._origin = pScene->getWorldPosition();
-                frame._axisX  = axisX.normalizeOr( float3::UnitX, MathUtil::kEpsilon );
-                frame._axisY  = axisY.normalizeOr( float3::UnitY, MathUtil::kEpsilon );
-                frame._axisZ  = axisZ.normalizeOr( float3::UnitZ, MathUtil::kEpsilon );
+                frame._axisX  = axisX.normalizedOr( float3::UnitX, MathUtil::kEpsilon );
+                frame._axisY  = axisY.normalizedOr( float3::UnitY, MathUtil::kEpsilon );
+                frame._axisZ  = axisZ.normalizedOr( float3::UnitZ, MathUtil::kEpsilon );
                 frame._scale  = world.getAxisLengths(); // 그리기 · 손잡이 전용이라 축 길이 근사로 충분하다
                 return frame;
             }
@@ -352,11 +352,12 @@ namespace sw::editor
             static optional<PropertyShapeValue> findFirstShapeValue( bool ( *pAccept )( PropertyShapeKind ) )
             {
                 optional<PropertyShapeValue>          found;
-                const EditorSelectionSubsystem* const pSelection = editor::findMainSceneSelection();
+                const EditorSelectionSubsystem* const pSelection = editor::EditorFocusUtil::findMainSceneSelection();
                 const GameObject*                     pObject    = pSelection != nullptr ? pSelection->getPrimaryObject() : nullptr;
-                if ( pObject == nullptr )
+                SceneViewSubsystem* const             pSceneView = editor::findSubsystem<SceneViewSubsystem>();
+                if ( pObject == nullptr || pSceneView == nullptr )
                     return found;
-                forEachShape( *pObject, PropertyShapeHandleSession::get(), [&]( const Component& /*component*/, const PropertyShapeInfo& /*decl*/, const PropertyShapeValue& value, const PropertyShapeOwner& /*owner*/ )
+                forEachShape( *pObject, pSceneView->getPropertyShapeSession(), [&]( const Component& /*component*/, const PropertyShapeInfo& /*decl*/, const PropertyShapeValue& value, const PropertyShapeOwner& /*owner*/ )
                 {
                     if ( found.has_value() == false && pAccept( value._kind ) )
                         found = value;
@@ -396,13 +397,19 @@ namespace sw::editor
 
             [[nodiscard]] static bool tryGetCommitCount( const GameObjectManager* /*pManager*/, float64& outValue )
             {
-                outValue = static_cast<float64>( PropertyShapeHandleSession::get()._viewModel.getCommitCount() );
+                SceneViewSubsystem* const pSceneView = editor::findSubsystem<SceneViewSubsystem>();
+                if ( pSceneView == nullptr )
+                    return false;
+                outValue = static_cast<float64>( pSceneView->getPropertyShapeSession()._viewModel.getCommitCount() );
                 return true;
             }
 
             [[nodiscard]] static bool tryGetDrawnHandleCount( const GameObjectManager* /*pManager*/, float64& outValue )
             {
-                outValue = static_cast<float64>( PropertyShapeHandleSession::get()._drawnHandleCount );
+                SceneViewSubsystem* const pSceneView = editor::findSubsystem<SceneViewSubsystem>();
+                if ( pSceneView == nullptr )
+                    return false;
+                outValue = static_cast<float64>( pSceneView->getPropertyShapeSession()._drawnHandleCount );
                 return true;
             }
         };
@@ -462,7 +469,7 @@ namespace sw::editor
             }
             const bool    bSelected = decl._pSelectorProperty != nullptr;
             const bool    bRange    = ContainerUtil::containsIf( listKind, []( PropertyShapeKind kind )
-                  { return Internal::usesRange( kind ); } );
+            { return Internal::usesRange( kind ); } );
             const string* pRange    = prop.findCustomMeta( s_rangeKey );
             if ( bRange )
             {
@@ -514,14 +521,14 @@ namespace sw::editor
             {
                 const optional<PropertyShapeScaleRule> rule      = tryParseEnum<PropertyShapeScaleRule>( *pScale );
                 const bool                             bScalable = ContainerUtil::containsIf( listKind, []( PropertyShapeKind kind ) // 반각 · 방향은 배율과 상관없다
-                                            { return kind == PropertyShapeKind::Cone || kind == PropertyShapeKind::Arrow; } ) == false;
+                { return kind == PropertyShapeKind::Cone || kind == PropertyShapeKind::Arrow; } ) == false;
                 const bool                             bPoints   = VectorUtil::contains( listKind, PropertyShapeKind::Points );
                 // 월드 행렬 그대로(Transform)는 축마다 배율을 받을 수 있는 모양만이다 — 원 · 캡슐은 쓰는 쪽(물리)이 한 배율만 먹인다.
                 const bool bPerAxisScale = ContainerUtil::containsIf( listKind, []( PropertyShapeKind kind )
                 { return kind != PropertyShapeKind::Points && kind != PropertyShapeKind::Box && kind != PropertyShapeKind::Sphere &&
                          kind != PropertyShapeKind::Cylinder; } ) == false;
                 const bool bFits         = rule.has_value() &&
-                                   ( *rule == PropertyShapeScaleRule::None || ( *rule == PropertyShapeScaleRule::Transform ? bPerAxisScale : bPoints == false ) );
+                                           ( *rule == PropertyShapeScaleRule::None || ( *rule == PropertyShapeScaleRule::Transform ? bPerAxisScale : bPoints == false ) );
                 if ( bFits == false || bScalable == false )
                 {
                     return unexpected( Error{ ErrorKind::InvalidArgument,
@@ -622,19 +629,18 @@ namespace sw::editor
 
     PropertyShapeHandleViewModel::~PropertyShapeHandleViewModel() = default;
 
-    void PropertyShapeHandleViewModel::gather( GameObjectHandle dragged, PropertyShapeHandleViewState& outState )
+    void PropertyShapeHandleViewModel::gather( PropertyShapeHandleSession& session, GameObjectHandle dragged, PropertyShapeHandleViewState& outState )
     {
         outState._object = GameObjectHandle{};
         outState._listHandle.clear();
         GameObject* pObject = nullptr;
         if ( dragged.isValid() )
-            pObject = editor::findGameObject( dragged );
-        else if ( editor::getMainSceneSelection().getSelectedObjectCount() == 1 )
-            pObject = editor::getMainSceneSelection().getPrimaryObject();
+            pObject = editor::EditorSceneUtil::findGameObject( dragged );
+        else if ( editor::EditorFocusUtil::getMainSceneSelection().getSelectedObjectCount() == 1 )
+            pObject = editor::EditorFocusUtil::getMainSceneSelection().getPrimaryObject();
         const bool bLive = pObject != nullptr && pObject->isPendingDestroy() == false;
         if ( bLive == false || EditorPlaySessionSubsystem::allowsSceneEdits() == false )
             return;
-        PropertyShapeHandleSession& session = PropertyShapeHandleSession::get();
         PropertyShapeViewModelInternal::forEachShape( *pObject, session,
                                                       [&]( const Component& component, const PropertyShapeInfo& decl, const PropertyShapeValue& value, const PropertyShapeOwner& owner )
         { PropertyShapeViewModelInternal::appendHandles( component.getComponentID(), decl, value, owner, outState._listHandle ); } );
@@ -734,7 +740,7 @@ namespace sw::editor
         if ( pType == nullptr || applyDragTo( MutableObjectAddress{ &component }, *pType, handle, ray, registry ) == false )
             return false;
         // 인스펙터의 쓰기 길(`PropertyGridViewModel` 의 씬 편집 적용)과 같다 — 알림을 빠뜨리면 값에 반응하는 상태(렌더 · 물리)가 어긋난다.
-        component.onPropertyChanged( handle.getRootProperty() );
+        component.onPropertyChanged( PropertyName::fromData( handle.getRootProperty() ) );
         (void)ObjectValidation::reportGameObject( component.getOwner(), false );
         return true;
     }
@@ -760,7 +766,7 @@ namespace sw::editor
 
     void PropertyShapeHandleViewModel::capture( const PropertyShapeHandleCommand& command )
     {
-        GameObject*         pObject    = editor::findGameObject( command._object );
+        GameObject*         pObject    = editor::EditorSceneUtil::findGameObject( command._object );
         const Component*    pComponent = pObject != nullptr ? pObject->findComponentByID( command._handle._componentID ) : nullptr;
         const TypeInfo*     pType      = pComponent != nullptr ? pComponent->getTypeInfo() : nullptr;
         const bool          bElement   = command._handle._listProperty.empty() == false;
@@ -777,33 +783,33 @@ namespace sw::editor
 
     void PropertyShapeHandleViewModel::drag( const PropertyShapeHandleCommand& command )
     {
-        GameObject* pObject    = editor::findGameObject( command._object );
+        GameObject* pObject    = editor::EditorSceneUtil::findGameObject( command._object );
         Component*  pComponent = pObject != nullptr ? pObject->findComponentByID( command._handle._componentID ) : nullptr;
         if ( pComponent != nullptr && applyDrag( *pComponent, command._handle, command._ray, editor::getSubsystem<TypeRegistry>() ) )
             _bChanged = 1;
     }
 
-    PropertyShapeDragEnd PropertyShapeHandleViewModel::decideEnd( bool bCommit, bool bChanged, bool bSnapshot, EditorSceneEditRoute route, bool bObjectAlive )
+    PropertyShapeDragResult PropertyShapeHandleViewModel::computeDragResult( bool bCommit, bool bChanged, bool bSnapshot, EditorSceneEditRoute route, bool bObjectAlive )
     {
         if ( bChanged == false || bObjectAlive == false )
-            return PropertyShapeDragEnd::None;
-        return bCommit && bSnapshot && route == EditorSceneEditRoute::Record ? PropertyShapeDragEnd::Record : PropertyShapeDragEnd::Lost;
+            return PropertyShapeDragResult::None;
+        return bCommit && bSnapshot && route == EditorSceneEditRoute::Record ? PropertyShapeDragResult::Record : PropertyShapeDragResult::Lost;
     }
 
     void PropertyShapeHandleViewModel::end( bool bCommit )
     {
-        GameObject* const pObject  = editor::findGameObject( _object );
+        GameObject* const pObject  = editor::EditorSceneUtil::findGameObject( _object );
         const bool        bChanged = _bChanged != 0 && pObject != nullptr;
         // 바뀐 끌기만 길을 묻는다. 거절 이유 로그(`Editor.SceneEditRefused`)는 잃을 편집이 있을 때만 남긴다.
-        const EditorSceneEditRoute route  = bChanged ? EditorPlaySessionSubsystem::routeSceneEdit( _undoLabel.c_str() ) : EditorSceneEditRoute::Refused;
-        const PropertyShapeDragEnd action = decideEnd( bCommit, _bChanged != 0, _pBefore != nullptr && _pBefore->has_value(), route, pObject != nullptr );
-        if ( action == PropertyShapeDragEnd::Record )
+        const EditorSceneEditRoute    route  = bChanged ? EditorPlaySessionSubsystem::routeSceneEdit( _undoLabel.c_str() ) : EditorSceneEditRoute::Refused;
+        const PropertyShapeDragResult action = computeDragResult( bCommit, _bChanged != 0, _pBefore != nullptr && _pBefore->has_value(), route, pObject != nullptr );
+        if ( action == PropertyShapeDragResult::Record )
         {
             EditorTransaction transaction;
             EditorSceneCommands::commitModify( transaction, pObject, *_pBefore, _undoLabel );
             ++_commitCount;
         }
-        else if ( action == PropertyShapeDragEnd::Lost )
+        else if ( action == PropertyShapeDragResult::Lost )
         {
             // 값은 `applyDrag` 로 이미 바뀌었다. 기록 없이 조용히 넘기면 Ctrl+Z 로 돌릴 수 없는 편집이 남는다.
             SW_LOG_ERROR_ID( "PropertyShape.DragNotRecorded", "'%#' was changed by a shape handle drag but no undo step was recorded (%#)", pObject->getName().c_str(),
@@ -813,11 +819,6 @@ namespace sw::editor
         _object = GameObjectHandle{};
         _pBefore.reset();
         _bChanged = 0;
-    }
-
-    PropertyShapeHandleSession& PropertyShapeHandleSession::get()
-    {
-        return getEditorState<PropertyShapeHandleSession>();
     }
 
     const vector<PropertyShapeInfo>& PropertyShapeHandleSession::collectDeclarations( const TypeInfo& type )
@@ -840,15 +841,15 @@ namespace sw::editor
         const expected<void>      result = PropertyShapeInfo::collect( type, listDecl );
         if ( result.has_value() )
         {
-            vector<PropertyShapeInfo>& stored = _mapDeclaration[&type];
-            stored                            = std::move( listDecl );
-            return stored;
+            vector<PropertyShapeInfo>& listStored = _mapDeclaration[&type];
+            listStored                            = std::move( listDecl );
+            return listStored;
         }
-        vector<PropertyShapeInfo>& stored = _mapDeclaration[&type]; // 틀린 선언은 빈 목록으로 둔다. 오류는 한 번만 알린다
-        stored.clear();
+        vector<PropertyShapeInfo>& listStored = _mapDeclaration[&type]; // 틀린 선언은 빈 목록으로 둔다. 오류는 한 번만 알린다
+        listStored.clear();
         if ( VectorUtil::addUnique( _listReportedType, &type ) )
             SW_LOG_ERROR_ID( "PropertyShape.InvalidDeclaration", "%#: %# - no shape is drawn for this type", type._fullyQualifiedName.c_str(), result.error() );
-        return stored;
+        return listStored;
     }
 
     const vector<PropertyShapeNestedField>& PropertyShapeHandleSession::collectNestedProperties( const TypeInfo& type )
@@ -921,8 +922,8 @@ namespace sw::editor
         prototype._thickness                      = PropertyShapeViewModelInternal::kLineThickness;
         prototype._colorRole                      = EditorVisualizerColorRole::SelectionOutline; // 선택한 오브젝트의 값이다 — 강조색은 선택에만(에디터 화면 규칙)
         prototype._color._w                       = PropertyShapeViewModelInternal::kLineAlpha;
-        PropertyShapeHandleSession&     session   = PropertyShapeHandleSession::get();
-        const EditorSelectionSubsystem& selection = editor::getMainSceneSelection();
+        PropertyShapeHandleSession&     session   = editor::getSubsystem<SceneViewSubsystem>().getPropertyShapeSession();
+        const EditorSelectionSubsystem& selection = editor::EditorFocusUtil::getMainSceneSelection();
         for ( const GameObjectHandle handle : session.collectShapeOwners( *args._pObjectManager, selection.getSelectedHandles(), selection.getRevision() ) )
         {
             const GameObject* pObject = args._pObjectManager->resolveGameObject( handle );

@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  부하 시나리오 — 표면 변형 도장(눈 · 모래 자국)의 CPU 비용을 잰다(무대 load/surface_stamps/surface_stamps_load): 걷는 것 {scale} 개가 프레임마다 띠 도장 하나씩을 찍는다.
+  512 개면 초당 약 3 만 개이고, 실제 걸음(0.1 m 마다 한 번)으로는 2 천 명쯤에 해당하는 상한이다.
+  볼 값: GT.SurfaceDeform.stampTrails(도장 찍기) · GT.Scene.service.SurfaceDeformSubsystem(칸 메우기 · 바뀐 칸 올리기). 이 값이 1 ms 를 넘으면 도장 · 메우기를
+  컴퓨트로 옮기고(docs/NEXT.md 컴퓨트 셰이더 후보), 아니면 CPU 격자를 그대로 둔다. 걷는 것은 오브젝트가 아니라 자리 계산이라 생성 · 삭제 단계가 없다.
+  실행: ctest -L ^load$ -R testbed.load.surface_stamps · App -scenario=dev/game/automation/testbed/load/surface_stamps.scenario.xml -scenario-scale=512 -memory-tracking -unattended
+-->
+<Scenario name="game.testbed.load.surface_stamps" fixedDelta="0.0166667" startAfter="ScenePlaying" startTimeoutFrames="1800" input="exclusive">
+	<Launch variable="gv_firstScene" value="guid:89ee83d24e1b41a391840ab4af78757c"/>
+	<Launch variable="gv_stressTestSurfaceTrailWalkers" value="{scale}"/>
+	<Load frames="900" scales="128,512" scope="GT.SurfaceDeform.stampTrails,GT.Scene.service.SurfaceDeformSubsystem"/>
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
+	<!-- 모두가 원 한 바퀴(0.3 m 반지름, 초속 1.5 m 로 76 프레임)를 돌아 닿을 칸이 다 데워진 뒤 잰다 -->
+	<WaitUntil watch="Surface.DeformStamps" atLeast="{scale*80}" timeoutFrames="200"/>
+	<BeginLoadWindow/>
+	<AdvanceSimulation frames="960" render="true"/>
+	<!-- 창 동안 프레임마다 모두 찍혔다 -->
+	<Expect watch="Surface.DeformStamps" atLeast="{scale*980}"/>
+</Scenario>

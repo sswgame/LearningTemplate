@@ -11,9 +11,10 @@
 #include "Engine/World/Object/GameObject/Tick/TickContext.h"
 
 #include "Game/Framework/Kits/Genre/RPG/OpenWorldWestern/Component/WesternGameModeComponent.h"
-#include "Game/Framework/Runtime/Base/Save/StatefulComponentRegistrar.h"
+#include "Game/Framework/Runtime/Base/Save/StatefulComponentAutoRegister.h"
 #include "Game/Framework/Runtime/Base/Trigger/GameplayAuthority.h"
 #include "Game/Framework/Runtime/Character/Control/Pawn/PawnComponent.h"
+#include "Game/Framework/Runtime/Gameplay/Progression/RaisingComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Vehicle/MountMovementComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Vehicle/VehicleSeatComponent.h"
 
@@ -24,7 +25,7 @@ namespace sw
     namespace
     {
         /** @brief 말 상태(스태미나 · 유대)를 모든 게임의 상태 스냅샷에 싣습니다(게임마다 올리지 않는다). */
-        const StatefulComponentRegistrar<WesternHorseComponent> s_horseStateRegistration{ "WesternHorseComponent" };
+        const StatefulComponentAutoRegister<WesternHorseComponent> s_horseStateRegistration{ "WesternHorseComponent" };
 
         /** @brief 말 사건을 한 줄 로그로 남깁니다(유대 단계 · 능력 · 지침 · 겁). */
         void logHorseEvent( const utf8* pHorseName, const WesternHorseEvent& horseEvent )
@@ -59,10 +60,7 @@ namespace sw
             }
         }
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     WesternHorseComponent::WesternHorseComponent( GameObject& owner )
         : GameComponent{ owner }
         , _horse{}
@@ -117,6 +115,17 @@ namespace sw
             SW_LOG_ERROR_ID( "WesternHorse.HorseNoWesternCatalog", "[Western] horse '%#' has no western catalog - %#", pName, pGameMode == nullptr ? "Game Mode does not point at a western game mode" : "the game mode did not start" );
             return false;
         }
+        // 모르는 활동은 돌봄이 말없이 건너뛴다. 씬 데이터 오류라 말을 열 때 멈춘다.
+        if ( const RaisingComponent* const pRaising = getOwner().getComponent<RaisingComponent>() )
+        {
+            for ( const RaisingActivityDef& activity : pRaising->getActivities() )
+            {
+                if ( WesternHorse::isCareActivity( activity._id ) )
+                    continue;
+                SW_LOG_ERROR_ID( "WesternHorse.UnknownCareActivity", "[Western] 말 '%#' 의 RaisingComponent 활동 '%#' 은 말이 모르는 돌봄입니다", pName, activity._id.c_str() );
+                return false;
+            }
+        }
         _horse = WesternHorse::make( *pCatalog, *pItems, _breed.key(), static_cast<uint32>( _seed ) );
         if ( _horse.has_value() == false )
         {
@@ -146,11 +155,41 @@ namespace sw
         }
     }
 
+    hashed_string WesternHorseComponent::care( const hashed_string& foodID )
+    {
+        if ( _horse.has_value() == false )
+            return {};
+        RaisingComponent* const pRaising = getOwner().getComponent<RaisingComponent>();
+        if ( pRaising == nullptr )
+        {
+            SW_LOG_ERROR_ID( "WesternHorse.NoRaising", "[Western] 말 '%#' 에 RaisingComponent 가 없어 돌볼 수 없다", getOwner().getName().c_str() );
+            return {};
+        }
+        for ( const RaisingActivityDef& activity : pRaising->getActivities() )
+        {
+            if ( _horse->canCare( activity._id, foodID ) == false )
+                continue;
+            if ( pRaising->perform( activity._id ) != RaisingResult::Done )
+                continue;
+            const bool bApplied = _horse->applyCare( activity._id, foodID );
+            return bApplied ? activity._id : hashed_string{};
+        }
+        return {};
+    }
+
     bool WesternHorseComponent::grantBond( int32 experience )
     {
         if ( _horse.has_value() == false || experience <= 0 )
             return false;
         _horse->addBondXP( static_cast<float32>( experience ) );
+        return true;
+    }
+
+    bool WesternHorseComponent::scare( float32 amount )
+    {
+        if ( _horse.has_value() == false || amount <= 0.0f )
+            return false;
+        (void)frighten( amount ); // 반응은 말의 이벤트 로그와 좌석이 보인다
         return true;
     }
 
@@ -189,7 +228,7 @@ namespace sw
     {
         GameObject&        owner    = getOwner();
         GameObjectManager* pManager = findMutableManager();
-        if ( pManager == nullptr || GameplayAuthorityRule::hasAuthority( GameplayAuthority::Server, *pManager ) == false )
+        if ( pManager == nullptr || GameplayAuthorityInfo::hasAuthority( GameplayAuthority::Server, *pManager ) == false )
             return; // 탑승은 서버가 정해 복제하는 상태라 접속한 클라이언트의 월드는 바꾸지 않는다
         // 이 말 오브젝트의 좌석만 훑는다(씬 전체 좌석을 보지 않는다). 내린 탑승자를 먼저 모은 뒤에 내린다.
         vector<GameObjectHandle> listRider;

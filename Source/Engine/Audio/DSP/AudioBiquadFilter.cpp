@@ -56,7 +56,7 @@ namespace sw
         {
             const float64 cosOmega      = term._cosOmega;
             const float64 amplitude     = term._amplitude;
-            const float64 twoSqrtAAlpha = 2.0 * std::sqrt( amplitude ) * term._alpha;
+            const float64 twoSqrtAAlpha = 2.0 * MathUtil::sqrt( amplitude ) * term._alpha;
             return BiquadRaw{
                 amplitude * ( ( amplitude + 1.0 ) - ( amplitude - 1.0 ) * cosOmega + twoSqrtAAlpha ),
                 2.0 * amplitude * ( ( amplitude - 1.0 ) - ( amplitude + 1.0 ) * cosOmega ),
@@ -71,7 +71,7 @@ namespace sw
         {
             const float64 cosOmega      = term._cosOmega;
             const float64 amplitude     = term._amplitude;
-            const float64 twoSqrtAAlpha = 2.0 * std::sqrt( amplitude ) * term._alpha;
+            const float64 twoSqrtAAlpha = 2.0 * MathUtil::sqrt( amplitude ) * term._alpha;
             return BiquadRaw{
                 amplitude * ( ( amplitude + 1.0 ) + ( amplitude - 1.0 ) * cosOmega + twoSqrtAAlpha ),
                 -2.0 * amplitude * ( ( amplitude - 1.0 ) + ( amplitude + 1.0 ) * cosOmega ),
@@ -84,7 +84,7 @@ namespace sw
 
         using BiquadFormula = BiquadRaw ( * )( const BiquadTerm& );
 
-        constexpr auto kArrBiquadFormula = makeKeyedEnumTable<AudioBiquadKind, BiquadFormula>( {
+        constexpr auto kArrBiquadFormula = EnumArray<AudioBiquadKind, BiquadFormula>::makeKeyed( {
             {  AudioBiquadKind::LowPass,   &makeLowPass},
             { AudioBiquadKind::HighPass,  &makeHighPass},
             { AudioBiquadKind::BandPass,  &makeBandPass},
@@ -103,7 +103,7 @@ namespace sw
         const float64 sinOmega  = MathUtil::sin( omega );
         const float64 cosOmega  = MathUtil::cos( omega );
         const float64 alpha     = sinOmega / ( 2.0 * safeQ );
-        const float64 amplitude = std::pow( 10.0, static_cast<float64>( gainDb ) / 40.0 );
+        const float64 amplitude = MathUtil::pow( 10.0, static_cast<float64>( gainDb ) / 40.0 );
 
         const BiquadRaw raw = kArrBiquadFormula[type]( BiquadTerm{ cosOmega, alpha, amplitude } );
 
@@ -128,8 +128,8 @@ namespace sw
         const float64 numeratorImag = -( static_cast<float64>( _b1 ) * sin1 + static_cast<float64>( _b2 ) * sin2 );
         const float64 denomReal     = 1.0 + static_cast<float64>( _a1 ) * cos1 + static_cast<float64>( _a2 ) * cos2;
         const float64 denomImag     = -( static_cast<float64>( _a1 ) * sin1 + static_cast<float64>( _a2 ) * sin2 );
-        const float64 numerator     = std::sqrt( numeratorReal * numeratorReal + numeratorImag * numeratorImag );
-        const float64 denominator   = std::sqrt( denomReal * denomReal + denomImag * denomImag );
+        const float64 numerator     = MathUtil::sqrt( numeratorReal * numeratorReal + numeratorImag * numeratorImag );
+        const float64 denominator   = MathUtil::sqrt( denomReal * denomReal + denomImag * denomImag );
         return denominator <= 0.0 ? 0.0f : static_cast<float32>( numerator / denominator );
     }
 

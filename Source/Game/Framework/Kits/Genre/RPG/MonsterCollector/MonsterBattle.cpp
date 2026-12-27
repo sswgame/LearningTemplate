@@ -10,7 +10,7 @@
 #include "Engine/Data/Serialization/Serializer/Archive.h"
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
 
-#include "Game/Framework/Runtime/Base/GameData/DepletingValue.h"
+#include "Game/Framework/Runtime/Base/GameData/DepletionUtil.h"
 #include "Game/Framework/Runtime/Character/Combat/Damage/ElementChart.h"
 
 #include "Foundation/Reflection/EnumNameCache.h"
@@ -41,10 +41,7 @@ namespace sw
             static constexpr int32  kHalf            = 2;
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     MonsterBattle::MonsterBattle( const MonsterCollectorCatalog& catalog, const ElementChart& chart, uint32 seed )
         : _eventBuffer{}
         , _pCatalog{ &catalog }
@@ -142,6 +139,7 @@ namespace sw
 
     bool MonsterBattle::isStanding( int32 position ) const
     {
+        // NOLINTNEXTLINE(clang-analyzer-security.ArrayBound): `_slotCount` 는 `kMaxSlotCount` 이하다(`start` 가 자르고 상태 읽기는 PROPERTY 범위로 거절한다). `isPositionUsed` 가 참이면 배열 안이다
         const bool bOccupied = isPositionUsed( position ) && _arrPosition[position]._activeIndex >= 0;
         return bOccupied && getActive( position ).isFainted() == false;
     }
@@ -215,7 +213,8 @@ namespace sw
                     return false;
                 if ( action._targetSlot < 0 || action._targetSlot >= _slotCount )
                     return false;
-                if ( getActive( position )._arrMove[action._index].isEmpty() )
+                // 쓸 기술이 하나도 없으면 어느 칸이든 발버둥이다. 막으면 볼 · 도망이 없는 트레이너전이 끝나지 않는다.
+                if ( getActive( position )._arrMove[action._index].isEmpty() && getActive( position ).hasUsableMove() )
                     return false;
                 break;
             }
@@ -397,15 +396,19 @@ namespace sw
         // 노린 자리가 비었거나 쓰러졌으면 남은 상대에게 간다(3 세대 이후의 2:2).
         if ( _slotCount > 1 && isStanding( foePosition ) == false )
             foePosition = computePosition( foeTeam, _slotCount - 1 - action._targetSlot );
-        MonsterInstance&      attacker = getActiveMutable( position );
-        MonsterMoveSlot&      moveSlot = attacker._arrMove[action._index];
-        const MonsterMoveDef* pMove    = _pCatalog->findMove( moveSlot._moveID );
-        if ( pMove == nullptr || moveSlot._pp <= 0 )
+        MonsterInstance&      attacker  = getActiveMutable( position );
+        MonsterMoveSlot&      moveSlot  = attacker._arrMove[action._index];
+        const bool            bStruggle = attacker.hasUsableMove() == false;
+        const MonsterMoveDef  struggle  = bStruggle ? getRules().makeStruggleMove() : MonsterMoveDef{};
+        const MonsterMoveDef* pMove     = bStruggle ? &struggle : _pCatalog->findMove( moveSlot._moveID );
+        const bool            bNoPp     = bStruggle == false && moveSlot._pp <= 0;
+        if ( pMove == nullptr || bNoPp )
         {
             pushEvent( MonsterBattleEvent::Kind::NoPp, position, 0, moveSlot._moveID );
             return;
         }
-        --moveSlot._pp;
+        if ( bStruggle == false )
+            --moveSlot._pp;
         pushEvent( MonsterBattleEvent::Kind::MoveUsed, position, action._index, pMove->_id );
 
         // 모르는 날씨는 카탈로그 읽기가 이미 오류로 알렸다.
@@ -448,14 +451,23 @@ namespace sw
             if ( input._bCritical )
                 pushEvent( MonsterBattleEvent::Kind::Critical, position, 0, pMove->_id );
             applyDamage( foePosition, computeDamage( getRules(), input ), MonsterBattleEvent::Kind::Damage, pMove->_id, typeMultiplier );
-            if ( getActive( foePosition ).isFainted() )
+            const bool bFoeFainted = getActive( foePosition ).isFainted(); // 쓰러진 자리는 `handleFaint` 가 비울 수 있다
+            if ( bFoeFainted )
             {
                 // 쓰는 쪽 능력 변화(인파이트의 방어 하락)는 상대가 쓰러져도 건다(3 세대 이후). 상대 대상 효과만 건너뛴다.
                 if ( bSelfStat && _random.nextInt( 1, MonsterBattleInternal::kPercent ) <= pMove->_statChance )
                     applyStatChange( position, pMove->_changedStat, pMove->_statStages );
                 handleFaint( foePosition );
-                return;
             }
+            // 반동이 있어 서로 발버둥만 쳐도 전투가 끝난다. 상대를 쓰러뜨려 이긴 뒤에는 받지 않는다.
+            if ( bStruggle && _result == MatchResult::Ongoing )
+            {
+                applyDamage( position, MathUtil::max( 1, attacker.getMaxHP() / getRules()._struggleRecoilDivisor ), MonsterBattleEvent::Kind::Damage, pMove->_id );
+                if ( attacker.isFainted() )
+                    handleFaint( position );
+            }
+            if ( bStruggle || bFoeFainted )
+                return;
         }
 
         const bool bStatusProcs = pMove->_status != MonsterStatus::None && pMove->_statusChance > 0 && _random.nextInt( 1, MonsterBattleInternal::kPercent ) <= pMove->_statusChance;
@@ -567,7 +579,7 @@ namespace sw
     void MonsterBattle::applyDamage( int32 position, int32 amount, MonsterBattleEvent::Kind kind, const hashed_string& id, float32 multiplier )
     {
         MonsterInstance& target = getActiveMutable( position );
-        const int32      dealt  = DepletingValue::take( target._hp, amount )._taken;
+        const int32      dealt  = DepletionUtil::take( target._hp, amount )._taken;
         pushEvent( kind, position, dealt, id, multiplier );
 
         const MonsterTraitDef* const pHeld    = _pCatalog->findTrait( target._heldItemID );
@@ -928,7 +940,7 @@ namespace sw
 
     void MonsterBattle::pollEvents( vector<MonsterBattleEvent>& outListEvent )
     {
-        _eventBuffer.moveAllTo( outListEvent );
+        _eventBuffer.takeAll( outListEvent );
     }
 
     void MonsterBattle::serializeState( StateIO& io )
@@ -941,20 +953,20 @@ namespace sw
         {
             for ( const MonsterInstance& monster : team._listMonster )
             {
-                io.check( monster.isKnownTo( *_pCatalog ) );
+                io.validate( monster.isKnownTo( *_pCatalog ) );
             }
         }
         // 날씨가 없으면 턴도 0 이고, 있으면 남은 턴이거나 끝없음(-1)이다.
-        io.check( _weatherID.empty() ? _weatherTurns == 0 : ( _pCatalog->findWeather( _weatherID ) != nullptr && ( _weatherTurns == kEndlessWeather || _weatherTurns > 0 ) ) );
-        io.check( isCaptured() == false || ( _result == MatchResult::Win && _captured.isKnownTo( *_pCatalog ) ) );
+        io.validate( _weatherID.empty() ? _weatherTurns == 0 : ( _pCatalog->findWeather( _weatherID ) != nullptr && ( _weatherTurns == kEndlessWeather || _weatherTurns > 0 ) ) );
+        io.validate( isCaptured() == false || ( _result == MatchResult::Win && _captured.isKnownTo( *_pCatalog ) ) );
         for ( int32 position = 0; position < kPositionCount; ++position )
         {
-            io.check( isPositionStateValid( position ) );
+            io.validate( isPositionStateValid( position ) );
         }
         // 진행 중인 편에는 서 있거나 채우기를 기다리는 자리가 있다.
         for ( int32 team = 0; team < kTeamCount && isInProgress(); ++team )
         {
-            io.check( countStanding( team ) > 0 || findSwitchPosition( team ).has_value() );
+            io.validate( countStanding( team ) > 0 || findSwitchPosition( team ).has_value() );
         }
         _eventBuffer.clear();
     }

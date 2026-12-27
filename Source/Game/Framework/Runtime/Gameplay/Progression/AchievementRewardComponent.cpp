@@ -6,7 +6,7 @@
 
 #include "Engine/World/Object/GameObject/GameObject.h"
 
-#include "Game/Framework/Runtime/Base/Save/StatefulComponentRegistrar.h"
+#include "Game/Framework/Runtime/Base/Save/StatefulComponentAutoRegister.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/IItemCollector.h"
 #include "Game/Framework/Runtime/Gameplay/Progression/AchievementTracker.h"
@@ -19,7 +19,7 @@ namespace sw
 {
     namespace
     {
-        const StatefulComponentRegistrar<AchievementRewardComponent> s_achievementRewardStateRegistration{ "AchievementRewardComponent" };
+        const StatefulComponentAutoRegister<AchievementRewardComponent> s_achievementRewardStateRegistration{ "AchievementRewardComponent" };
     } // namespace
 
     AchievementRewardComponent::AchievementRewardComponent( GameObject& owner )

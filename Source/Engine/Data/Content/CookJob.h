@@ -18,6 +18,7 @@
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Container/span.h"
 #include "Core/Container/string.h"
 #include "Core/Container/unordered_set.h"
 #include "Core/Container/vector.h"
@@ -43,10 +44,7 @@ namespace sw
         Skipped, ///< 이 출력은 만들지 않는다(쿠킹 대상이 아니거나 바꿀 것이 없다). 기록을 남기지 않는다
         Failed,  ///< 베이크하지 못했다(이유는 함수가 오류로 남긴다)
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 쿠킹 기록 · 작업 키의 형식입니다. 기록 줄 모양이나 키 기준 글을 바꾸면 판(`_version`) 하나를 올린다(언리얼 DDC 의 형식 버전 GUID 자리).
      * @details 작업 키 기준 글(`CookJob::makeKeyDescription`)과 기록 머리 줄(`CookRecord`)에는 판만 든다. 표 'SWCK' 는 글에 적지 않고, 판을 다른 저장 형식과 같은 `FormatDesc` 선언에 두려고 붙인 이름이다.
@@ -61,7 +59,7 @@ namespace sw
         Asset,    ///< 에셋 하나의 내용(`_source` 는 에셋 id - 다시 풀 때 검색 순서로 이긴 파일). 없으면 해시 없음
         DiskFile, ///< 콘텐츠 루트 밖 디스크 파일 하나의 내용(`_source` 는 절대 경로). 없으면 해시 없음
         Listing,  ///< 폴더(`_source`, 절대 경로) 아래(하위 폴더 포함) 확장자(`_extension`)가 같은 파일의 상대 경로 목록. 폴더가 없으면 해시 없음
-        Count     // 이진 기록 읽기(`CookInput::read`)의 범위 검사 끝
+        Count,    // 이진 기록 읽기(`CookInput::read`)의 범위 검사 끝
     };
 
     /** @struct CookInput @brief 작업이 읽은 입력 하나(종류 · 출처와 그때의 내용 해시)입니다. */
@@ -103,10 +101,7 @@ namespace sw
         /** @brief `write` 가 쓴 한 줄을 읽습니다. 모르는 종류 · 깨진 값이면 false 입니다. */
         [[nodiscard]] SW_API bool read( ByteReader& reader );
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class CookJobDesc
      * @brief 작업 키에 들어가는 쿠커 쪽 값입니다.
@@ -133,7 +128,7 @@ namespace sw
 
     public:
         /**
-         * @brief 쿠커 @p cooker 의 작업 값입니다. 코드 지문은 입력 목록(`Config/Dev/CookCodeInputs.json`)에서 찾고, 목록에 없거나 셰이더면 계약 위반으로 멈춘다.
+         * @brief 쿠커 @p cooker 의 작업 값입니다. 코드 지문은 입력 목록(`Config/Build/CookCodeInputs.json`)에서 찾고, 목록에 없거나 셰이더면 계약 위반으로 멈춘다.
          * @param settingsHash 쿠킹 설정의 해시입니다. 설정이 없는 쿠커도 0 을 적어 넘긴다.
          * @param target 대상 플랫폼 · 백엔드입니다. 대상을 가리지 않는 쿠커는 `"Any"` 이고, 팩은 빌드 대상과 셰이더 폴더다.
          */
@@ -160,10 +155,7 @@ namespace sw
         CookerID _cooker;
         uint64   _codeDigest;
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class CookSession
      * @brief 쿠킹 세션입니다. 살아 있는 동안 작업 범위(`CookJob`) 밖의 에셋 읽기가 오류가 되고, 쿠킹 폴더가 콘텐츠 루트 위에 읽기 전용으로 덮입니다. 쿠킹 진입점(`--cook-scenes` 등)이 하나 둡니다.
@@ -187,14 +179,11 @@ namespace sw
         AssetPaths& _assetPaths;
         uint8       _bOpen : 1;
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class CookJob
      * @brief 파일 머리말 참고. 스택에 만들고 범위가 끝나면 사라집니다.
-     * @details 이 스레드의 작업 사슬(`findCurrent` · `_pOuter`)의 한 고리라 만든 스레드에서 만든 순서의 거꾸로 사라져야 한다. 힙에 두면 다른 스레드 · 다른 순서로
+     * @details 이 스레드의 작업 사슬(`_pOuter`)의 한 고리라 만든 스레드에서 만든 순서의 거꾸로 사라져야 한다. 힙에 두면 다른 스레드 · 다른 순서로
      *          소멸해 사슬이 죽은 객체를 가리키므로 `new` 를 막고, 소멸자는 자기가 사슬의 맨 안쪽이 아니면 계약 위반으로 멈춘다.
      */
     class SW_API CookJob
@@ -207,8 +196,8 @@ namespace sw
         static void* operator new( size_t )      = delete;
         static void* operator new[]( size_t )    = delete;
 
-        /** @brief 이 스레드의 가장 안쪽 작업입니다. 없으면 nullptr 입니다. */
-        static CookJob* findCurrent();
+        /** @brief 이 스레드가 작업 범위 안이면 true 입니다. 작업 자체는 내주지 않는다 — 입력은 아래 정적 기록 함수가 가장 안쪽 작업에 적는다. */
+        [[nodiscard]] static bool isInsideJob();
 
         /**
          * @brief 에셋 읽기 하나를 받아들입니다(`AssetIO` 가 읽은 바이트와 함께 부른다).
@@ -270,7 +259,7 @@ namespace sw
          * @brief 앞서 받아 둔 입력 @p listInput 을 이 스레드의 가장 안쪽 작업에 다시 기록합니다. 작업이 없으면 아무것도 하지 않습니다.
          * @details 한 번 읽은 것을 여러 작업이 나눠 쓰는 묶음(쿠커)이 부른다 — 첫 작업만 입력을 가지면 나머지 작업은 그 파일이 바뀌어도 다시 굽지 않는다.
          */
-        static void replayInputs( const vector<CookInput>& listInput );
+        static void replayInputs( span<const CookInput> listInput );
 
         const CookJobDesc&       getDesc() const { return _desc; }
         const vector<CookInput>& getInputs() const { return _listInput; }

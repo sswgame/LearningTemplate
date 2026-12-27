@@ -27,10 +27,7 @@ namespace sw::editor
         Component*  _pComponent{ nullptr };
         float32     _distance{ 0.0f }; ///< 레이 원점에서의 거리
     };
-} // namespace sw::editor
 
-namespace sw::editor
-{
     /**
      * @class EditorViewportRayPick
      * @brief 뷰포트 피킹 로직입니다. 경계는 컴포넌트가 선언하고(`SceneComponent::getWorldBounds`), 같은 거리에서 어느 종류가 이기는지는 이 클래스 안의 테이블이 정합니다.

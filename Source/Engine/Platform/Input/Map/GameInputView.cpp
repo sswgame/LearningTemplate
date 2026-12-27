@@ -44,10 +44,7 @@ namespace sw
     {
         return isActionBlocked( action ) ? float2{} : _inputMap.getVector2D( action );
     }
-} // namespace sw
 
-namespace sw
-{
     // `IInputCaptureQuery` 칸의 등록 — 구현(`UISubsystem`)이 범위에 인터페이스로 건다. 게임 모듈도 읽는다. Input 폴더에 두어 UI 폴더를 짓지 않는 구성에서도 링크된다.
     SW_ENGINE_SUBSYSTEM_SLOT( IInputCaptureQuery );
 } // namespace sw

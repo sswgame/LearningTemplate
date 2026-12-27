@@ -18,8 +18,6 @@
 #include "Foundation/Reflection/TypeRegistry.h"
 #include "Framework/TestCaseRegistration.h"
 
-#include <cstring>
-
 namespace sw
 {
     /** @brief 유닛 id 하나와 그 시퀀스를 상태 칸으로 든 형식입니다(디렉터가 드는 유닛 id · 명령의 유닛 목록 꼴). */
@@ -63,10 +61,10 @@ SW_TEST_CASE( RTSUnitIDStateTest, GeneratedCodeBindsAndRoundTripsTheIDCodec )
 
     // 머리 뒤 본문은 손 본문(`RTSSimulation` 의 유닛 칸)이 쓰던 바이트와 같다
     sw::Archive expected;
-    expected << state._unit.packed() << uint32{ 2 } << state._listUnit[0].packed() << state._listUnit[1].packed();
+    expected << state._unit.getPacked() << uint32{ 2 } << state._listUnit[0].getPacked() << state._listUnit[1].getPacked();
     SW_REQUIRE_EQUAL( size_t{ sw::StateIO::kReflectedHeaderBytes + expected.getSize() }, size_t{ written.getSize() } );
     const uint8* pBody = static_cast<const uint8*>( written.getData() ) + sw::StateIO::kReflectedHeaderBytes;
-    SW_EXPECT_TRUE( std::memcmp( expected.getData(), pBody, expected.getSize() ) == 0 );
+    SW_EXPECT_TRUE( sw::Memory::compare( expected.getData(), pBody, expected.getSize() ) == 0 );
 
     sw::Archive                 reading( written.getData(), written.getSize() );
     sw::RTSUnitIDStateTestState restored;

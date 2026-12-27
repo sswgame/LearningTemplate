@@ -30,16 +30,13 @@ namespace sw
         PROPERTY( Min = 0.0 )
         float32 _autoOpenHeight{ 100.0f }; ///< 땅 위 이 높이에서 낙하산이 저절로 펴진다
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 낙하 단계입니다. */
-    enum class SkydiveStage : uint8
+    enum class SkydivePhase : uint8
     {
         FreeFall = 0,
         Parachute,
-        Landed
+        Landed,
     };
 
     /**
@@ -62,19 +59,19 @@ namespace sw
         void serializeState( StateIO& io );
 
         /** @brief @p stage 의 속도(수직은 아래가 음수)입니다. 착지했으면 0 입니다. */
-        static float3 computeVelocity( const SkydiveDef& settings, const float2& steer, SkydiveStage stage );
+        static float3 computeVelocity( const SkydiveDef& settings, const float2& steer, SkydivePhase stage );
         /** @brief 지금부터 @p steer 로 계속 조종하면 내릴 위치(높이는 땅 높이)를 예측합니다. */
-        static float3 predictLanding( const SkydiveDef& settings, const float3& position, float32 groundHeight, const float2& steer, SkydiveStage stage );
+        static float3 predictLanding( const SkydiveDef& settings, const float3& position, float32 groundHeight, const float2& steer, SkydivePhase stage );
 
         const float3& getPosition() const { return _position; }
-        SkydiveStage  getStage() const { return _stage; }
-        bool          isLanded() const { return _stage == SkydiveStage::Landed; }
+        SkydivePhase  getStage() const { return _stage; }
+        bool          isLanded() const { return _stage == SkydivePhase::Landed; }
         float3        predictLanding( const float2& steer ) const { return predictLanding( _settings, _position, _groundHeight, steer, _stage ); }
 
     private:
         SkydiveDef   _settings;
         float3       _position;
         float32      _groundHeight;
-        SkydiveStage _stage;
+        SkydivePhase _stage;
     };
 } // namespace sw

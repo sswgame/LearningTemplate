@@ -60,12 +60,12 @@ SW_TEST_CASE( RenderFramePacketDeltasTest, UndrawnPacketScreenshotStillCompletes
     SW_REQUIRE_TRUE( queue.requestForNextPacket( PacketScreenshotRequest{ shotPath, PacketScreenshotExposure::AsDrawn } ) );
     packet._screenshot = queue.takeForPacket();
     unbound.executeInline( packet );
-    SW_EXPECT_EQUAL( 1u, queue.getCompletedPacketSerial() );
+    SW_EXPECT_EQUAL( 1u, queue.getCompletedPacketCount() );
 
     SW_REQUIRE_TRUE( queue.requestForNextPacket( PacketScreenshotRequest{ shotPath, PacketScreenshotExposure::AsDrawn } ) );
     packet._screenshot = queue.takeForPacket(); // 제출하지 못한 채(장치 없는 submit) 다음 프레임이 패킷을 다시 채운다
     packet.resetForFrame();
-    SW_EXPECT_EQUAL( 2u, queue.getCompletedPacketSerial() );
+    SW_EXPECT_EQUAL( 2u, queue.getCompletedPacketCount() );
 }
 
 SW_TEST_FILE_END()

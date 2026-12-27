@@ -10,10 +10,12 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
+#include "Core/Math/Radians.h"
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Data/Asset/Cache/SharedAssetCache.h"
 #include "Engine/Data/Content/AssetTypeRegistry.h"
+#include "Engine/Data/Serialization/XML/XMLElementReadResult.h"
 
 #include "Game/Framework/Runtime/Base/GameData/GameCatalog.h"
 #include "Game/Framework/Runtime/Base/GameData/StatBlock.h"
@@ -27,14 +29,30 @@
 
 namespace sw
 {
+    /** @brief 전투가 읽는 각인 · 스킬 갈래 능력치의 이름입니다. 그 밖의 이름을 적은 각인은 카탈로그가, 갈래는 판을 열 때 거절한다. */
+    struct BossRaidStat
+    {
+        static constexpr utf8 kDamage[]      = "damage";
+        static constexpr utf8 kStagger[]     = "stagger";
+        static constexpr utf8 kCooldown[]    = "cooldown";
+        static constexpr utf8 kRange[]       = "range";
+        static constexpr utf8 kDestruction[] = "destruction";
+        static constexpr utf8 kCounter[]     = "counter"; ///< 0 보다 크면 반격할 수 있는 스킬이 된다
+        static constexpr utf8 kBack[]        = "back";    ///< 등 뒤 피해 배율. 사람의 값이라 각인만 준다
+        static constexpr utf8 kHealth[]      = "health";  ///< 최대 체력 배율. 사람의 값이라 각인만 준다
+
+        static constexpr const utf8* kArrSkillName[]     = { kDamage, kStagger, kCooldown, kRange, kDestruction, kCounter };
+        static constexpr const utf8* kArrEngravingName[] = { kDamage, kStagger, kCooldown, kRange, kDestruction, kCounter, kBack, kHealth };
+    };
+
     /** @brief 단계 기믹의 종류입니다. 실패하면 전멸합니다. */
     ENUM()
-    enum class BossRaidGimmickKind : uint8
+    enum class BossRaidMechanicKind : uint8
     {
         Position = 0, ///< 제한 시간 끝에 모두가 안전 자리 안에 있어야 한다
         Order,        ///< 플레이어가 기둥을 알려 준 순서대로 밟는다
         Color,        ///< 각자 받은 색 자리에 서 있어야 한다
-        Stagger       ///< 제한 시간 안에 무력화 게이지를 깨야 한다
+        Stagger,      ///< 제한 시간 안에 무력화 게이지를 깨야 한다
     };
 
     /** @brief 장판을 놓는 방법입니다. */
@@ -43,7 +61,17 @@ namespace sw
     {
         Front = 0, ///< 보스 자리에서 보스가 보는 쪽
         Target,    ///< 고른 공격대원의 자리(원) 또는 그쪽(부채꼴 · 직선)
-        Around     ///< 보스를 가운데에 둔다
+        Around,    ///< 보스를 가운데에 둔다
+    };
+
+    /** @brief `<Skill>` 의 `<Tripod>` 한 줄입니다. */
+    REFLECT()
+    struct BossRaidSkillModifierParams
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Required )
+        hashed_string _node{};
     };
 
     /** @brief 스킬 하나입니다. `<Skill>` 아래의 `<Tripod node="…"/>` 는 스킬 트리 마디입니다. */
@@ -95,7 +123,7 @@ namespace sw
         vector<BossRaidSkillDef> _listSkill{};
     };
 
-    /** @brief 각인 하나입니다. `<Stats>` 는 단계 하나의 보정입니다(damage · back · stagger · cooldown · health). */
+    /** @brief 각인 하나입니다. `<Stats>` 는 단계 하나의 보정입니다(이름은 `BossRaidStat::kArrEngravingName`). */
     REFLECT()
     struct BossRaidEngravingDef
     {
@@ -128,7 +156,7 @@ namespace sw
         PROPERTY( Min = 0.0 )
         float32 _innerRadius{ 0.0f };
         PROPERTY( Min = 1.0, Max = 180.0 )
-        float32 _halfAngle{ 45.0f }; ///< 부채꼴 반각(도)
+        Radians _halfAngle{ Radians::fromDegrees( 45.0f ) }; ///< 부채꼴 반각
         PROPERTY( Min = 0.1 )
         float32 _width{ 2.0f };
         PROPERTY( Min = 0.1, Units = s )
@@ -143,14 +171,14 @@ namespace sw
 
     /** @brief 단계 기믹 하나입니다. */
     REFLECT()
-    struct BossRaidGimmickDef
+    struct BossRaidMechanicDef
     {
         REFLECT_BODY();
 
         PROPERTY( Required )
         hashed_string _id{};
         PROPERTY()
-        BossRaidGimmickKind _kind{ BossRaidGimmickKind::Position };
+        BossRaidMechanicKind _kind{ BossRaidMechanicKind::Position };
         PROPERTY( Min = 0.0, Max = 1.0 )
         float32 _healthBelow{ 0.5f };
         PROPERTY( Min = 0.1, Units = s )
@@ -186,10 +214,10 @@ namespace sw
         PROPERTY( Min = 0 )
         int32 _revives{ 1 };
 
-        HealthRules                _health{};
-        StrikeRules                _strike{};
-        vector<BossRaidPatternDef> _listPattern{};
-        vector<BossRaidGimmickDef> _listGimmick{};
+        HealthRules                 _health{};
+        StrikeRules                 _strike{};
+        vector<BossRaidPatternDef>  _listPattern{};
+        vector<BossRaidMechanicDef> _listGimmick{};
     };
 
     /** @brief 루트 `<BossRaidCatalog>` 의 속성입니다. */
@@ -245,12 +273,12 @@ namespace sw
         friend class XMLCatalog<BossRaidCatalog>;
 
     public:
-        static constexpr const utf8* kDataKind         = "BossRaidCatalog";
+        static constexpr const utf8* kDataKind         = "raid";
         static constexpr AssetSuffix kArrAssetSuffix[] = {
             { ".raid.xml", AssetSuffixRole::Plain },
         };
-        static constexpr AssetTypeDef kAssetType =
-            AssetTypeDef{ kDataKind, kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} }.withPackDeclaration();
+        static constexpr AssetTypeDesc kAssetType =
+            AssetTypeDesc{ kDataKind, kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} }.withPackDeclaration();
 
         BossRaidCatalog();
 

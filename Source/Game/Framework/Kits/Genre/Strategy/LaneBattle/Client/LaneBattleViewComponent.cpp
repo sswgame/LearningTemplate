@@ -6,7 +6,10 @@
 #include "Core/String/StringBuilder.h"
 
 #include "Engine/Base/WorldOrigin.h"
+#include "Engine/Data/Asset/AssetRef.h"
 #include "Engine/Platform/Input/Map/GameInputView.h"
+#include "Engine/Rendering/Graphics/Mesh/MeshAssetFormat.h"
+#include "Engine/Rendering/Visual/Component/MeshComponent.h"
 #include "Engine/World/Object/Component/CameraComponent.h"
 #include "Engine/World/Object/Component/SceneComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
@@ -28,6 +31,7 @@ namespace sw
      * @brief 공격로 대전의 클라이언트 몫 — 입력 맵 액션을 플레이어 명령으로 바꾸고, 씬의 표지 오브젝트를 챔피언 · 건물 · 그 밖의 유닛 자리에 놓고, 겨눔 범위와 HUD 를 보입니다.
      * @details 겨눔은 마우스가 가리키는 땅이다(카메라가 없으면 가장 가까운 보이는 적). 대상 겨눔은 그 지점에서 가장 가까운 보이는 적이다.
      *          어빌리티 키를 누르고 있으면 범위를 보이고 떼면 쓴다(LoL 의 표시 뒤 빠른 시전). 밴픽에서는 Q 가 남은 첫 챔피언을 금지하거나 고르고, W 가 내 자리와 다음 자리를 바꾼다.
+     *          상점 화면(상점 액션)이 열려 있으면 Q 가 다음 아이템, W 가 사기, E 가 팔기이고 어빌리티는 쓰지 않는다(LoL 의 상점 화면 · 추천 아이템).
      *          shortcut: 게임패드 겨눔은 없다(마우스 자리를 읽는다). 패드 조작을 다듬을 때 오른쪽 스틱 겨눔을 더한다.
      */
     REFLECT( Category = "LaneBattle", DisplayName = "Lane Battle View", Tooltip = "Client side of a lane battle: aims and sends input commands to the Lane Battle Game Mode, places unit markers, draws the range preview and the HUD" )
@@ -49,6 +53,10 @@ namespace sw
         int32 getPreviewShown() const { return _bPreviewShown; }
         FUNCTION( Watch = "LaneBattle.HUD", Tooltip = "1 once the HUD lines are written" )
         int32 getHUDShown() const { return _hudViewModel != nullptr ? 1 : 0; }
+        FUNCTION( Watch = "LaneBattle.ShopOpen", Tooltip = "1 while the shop screen is open" )
+        int32 getShopOpen() const { return _bShopOpen; }
+        FUNCTION( Watch = "LaneBattle.ShopItem", Tooltip = "Catalog index of the item selected on the shop screen" )
+        int32 getShopItem() const { return _shopItem; }
 
     protected:
         void destroyViews( GameObjectManager& manager ) override;
@@ -57,9 +65,13 @@ namespace sw
         void updateView( GameObjectManager& manager, LaneBattleGameModeComponent& director );
         void submitInput( const GameModeInput& input, LaneBattleGameModeComponent& director );
         void submitDraftInput( const GameModeInput& input, LaneBattleGameModeComponent& director ) const;
-        void placeMarkers( GameObjectManager& manager, const LaneBattleMatch& match, int32 team );
-        void placePreview( GameObjectManager& manager, const LaneBattleMatch& match, int32 player );
-        void updateHUD( const LaneBattleMatch& match, int32 player );
+        void submitShopInput( const GameModeInput& input, LaneBattleGameModeComponent& director );
+        /** @brief 상점 화면의 두 줄(아이템 목록, 선택한 아이템의 값 · 재료)을 씁니다. 추천은 살 수 있는 것 중 가장 비싼, 아직 없는 아이템입니다. */
+        void                             writeShopLines( const LaneBattleMatch& match, int32 player, StringBuilder<constant::buffer::kMax512>& outList, StringBuilder<constant::buffer::kMax512>& outDetail ) const;
+        void                             placeMarkers( GameObjectManager& manager, const LaneBattleMatch& match, int32 team );
+        void                             placePreview( GameObjectManager& manager, const LaneBattleMatch& match, int32 player );
+        void                             updateHUD( const LaneBattleMatch& match, int32 player );
+        const AssetRef<MeshAssetFormat>& findUnitMesh( LaneUnitKind kind ) const;
 
         static bool submitCommand( LaneBattleGameModeComponent& director, LaneCommandKind kind, int32 slot, int32 value, const float2& point, const hashed_string& id );
         /** @brief @p point 에 가장 가까운, @p team 이 보는 적입니다. @p origin 에서 겨눔 거리 밖은 보지 않습니다. */
@@ -100,10 +112,24 @@ namespace sw
         hashed_string _recallAction{};
         PROPERTY( Required, Category = "Input", DisplayName = "Buy Action", Tooltip = "Buys the first item the champion can afford" )
         hashed_string _buyAction{};
+        PROPERTY( Required, Category = "Input", DisplayName = "Guard Action", Tooltip = "Raises the guard; the match judges guard and parry" )
+        hashed_string _guardAction{};
+        PROPERTY( Required, Category = "Input", DisplayName = "Shop Action", Tooltip = "Opens and closes the shop screen" )
+        hashed_string _shopAction{};
         PROPERTY( Category = "Scene", DisplayName = "Champion Markers", Tooltip = "Objects shown as the champions, in champion order" )
         vector<GameObjectHandle> _listChampionMarker{};
         PROPERTY( Category = "Scene", DisplayName = "Unit Markers", Tooltip = "Objects shown as the other living units; units beyond the count are not shown" )
         vector<GameObjectHandle> _listUnitMarker{};
+        PROPERTY( Required, Category = "Scene", DisplayName = "Minion Mesh", Tooltip = "Unit-box mesh a unit marker takes for a minion" )
+        AssetRef<MeshAssetFormat> _minionMesh{};
+        PROPERTY( Required, Category = "Scene", DisplayName = "Turret Mesh", Tooltip = "Unit-box mesh a unit marker takes for a turret" )
+        AssetRef<MeshAssetFormat> _turretMesh{};
+        PROPERTY( Required, Category = "Scene", DisplayName = "Nexus Mesh", Tooltip = "Unit-box mesh a unit marker takes for a nexus" )
+        AssetRef<MeshAssetFormat> _nexusMesh{};
+        PROPERTY( Required, Category = "Scene", DisplayName = "Monster Mesh", Tooltip = "Unit-box mesh a unit marker takes for a jungle monster" )
+        AssetRef<MeshAssetFormat> _monsterMesh{};
+        PROPERTY( Required, Category = "Scene", DisplayName = "Ward Mesh", Tooltip = "Unit-box mesh a unit marker takes for a ward" )
+        AssetRef<MeshAssetFormat> _wardMesh{};
         PROPERTY( Category = "Scene", DisplayName = "Camera", Tooltip = "Fixed camera the pointer aim is read through" )
         GameObjectHandle _cameraObject{};
         PROPERTY( Category = "Scene", DisplayName = "Range Preview", Tooltip = "Object with an Area Indicator that shows the range of the held ability" )
@@ -119,6 +145,10 @@ namespace sw
         int32 _bCursorAim{ 0 };
         PROPERTY( Transient )
         int32 _bPreviewShown{ 0 };
+        PROPERTY( Transient )
+        int32 _bShopOpen{ 0 };
+        PROPERTY( Transient )
+        int32 _shopItem{ 0 };
     };
 
     LaneBattleViewComponent::LaneBattleViewComponent( GameObject& owner )
@@ -141,6 +171,25 @@ namespace sw
         placeMarkers( manager, match, match.getChampions()[static_cast<size_t>( player )]._team );
         placePreview( manager, match, player );
         updateHUD( match, player );
+    }
+
+    const AssetRef<MeshAssetFormat>& LaneBattleViewComponent::findUnitMesh( LaneUnitKind kind ) const
+    {
+        switch ( kind )
+        {
+            case LaneUnitKind::Champion: // 챔피언 표지는 씬의 캐릭터다. 유닛 표지에는 오지 않는다
+            case LaneUnitKind::Minion:
+                return _minionMesh;
+            case LaneUnitKind::Turret:
+                return _turretMesh;
+            case LaneUnitKind::Nexus:
+                return _nexusMesh;
+            case LaneUnitKind::Monster:
+                return _monsterMesh;
+            case LaneUnitKind::Ward:
+                return _wardMesh;
+        }
+        return _minionMesh;
     }
 
     void LaneBattleViewComponent::placeMarkers( GameObjectManager& manager, const LaneBattleMatch& match, int32 team )
@@ -167,7 +216,14 @@ namespace sw
             const bool    bBuilding = unit._kind == LaneUnitKind::Turret || unit._kind == LaneUnitKind::Nexus;
             const float32 height    = bBuilding ? kBuildingTall : kUnitTall;
             const float32 width     = bBuilding ? kBuildingWidth : kUnitWidth;
-            placeRoot( manager, _listUnitMarker[marker++], AbsolutePosition::fromGround( unit._position, height * 0.5f ), float3( width, height, width ) );
+            // 표지 하나를 종류가 섞인 유닛이 돌려 쓰므로 자리를 줄 때 메시를 맞춘다.
+            const GameObjectHandle& handle  = _listUnitMarker[marker++];
+            GameObject* const       pObject = handle.isValid() ? manager.resolveGameObject( handle ) : nullptr;
+            MeshComponent* const    pMesh   = pObject != nullptr ? pObject->getComponent<MeshComponent>() : nullptr;
+            const string&           mesh    = findUnitMesh( unit._kind ).path();
+            if ( pMesh != nullptr && pMesh->getMeshID() != mesh )
+                pMesh->setMeshID( mesh );
+            placeRoot( manager, handle, AbsolutePosition::fromGround( unit._position, height * 0.5f ), float3( width, height, width ) );
         }
         for ( ; marker < _listUnitMarker.size(); ++marker )
         {
@@ -263,6 +319,13 @@ namespace sw
                     choice.appendFormat( " (%#s)", static_cast<int32>( champion._cooldown[slot].toSecondsFloat32() ) + 1 );
                 choice.append( "  " );
             }
+            if ( _bShopOpen != 0 )
+            {
+                choice = StringBuilder<constant::buffer::kMax512>{};
+                writeShopLines( match, player, choice, info );
+                ensureHUDViewModel( _hudViewModel ).setLines( status.toString(), choice.toString(), info.toString() );
+                return;
+            }
             // 상점: 아직 없는 첫 아이템과 지금 치를 값(가진 재료만큼 싸다).
             for ( const LaneItemDef& item : catalog.getItems().getAll() )
             {
@@ -287,6 +350,54 @@ namespace sw
             }
         }
         ensureHUDViewModel( _hudViewModel ).setLines( status.toString(), choice.toString(), info.toString() );
+    }
+
+    void LaneBattleViewComponent::writeShopLines( const LaneBattleMatch& match, int32 player, StringBuilder<constant::buffer::kMax512>& outList,
+                                                  StringBuilder<constant::buffer::kMax512>& outDetail ) const
+    {
+        const vector<LaneItemDef>& listItem     = match.getCatalog()->getItems().getAll();
+        const LaneChampion&        champion     = match.getChampions()[static_cast<size_t>( player )];
+        const LaneItemDef*         pRecommended = nullptr;
+        for ( const LaneItemDef& item : listItem )
+        {
+            const bool bOwned      = champion._items.hasItem( item._id );
+            const bool bAffordable = static_cast<float32>( match.computePrice( player, item._id ) ) <= champion._gold;
+            if ( bOwned || bAffordable == false )
+                continue;
+            if ( pRecommended == nullptr || item._cost > pRecommended->_cost )
+                pRecommended = &item;
+        }
+        outList.appendFormat( "Shop (Q next, W buy, E sell, recommended %#):", pRecommended != nullptr ? pRecommended->_id.c_str() : "-" );
+        for ( int32 index = 0; index < static_cast<int32>( listItem.size() ); ++index )
+        {
+            const LaneItemDef& item = listItem[static_cast<size_t>( index )];
+            outList.appendFormat( " %#%# %#g", index == _shopItem ? ">" : "", item._id.c_str(), match.computePrice( player, item._id ) );
+        }
+        if ( _shopItem >= static_cast<int32>( listItem.size() ) )
+            return;
+        const LaneItemDef& selected = listItem[static_cast<size_t>( _shopItem )];
+        outDetail.appendFormat( "%#: atk %# hp %# owned %#", selected._id.c_str(), static_cast<int32>( selected._attack ), static_cast<int32>( selected._health ),
+                                champion._items.hasItem( selected._id ) ? "yes" : "no" );
+        for ( const hashed_string& part : { selected._from, selected._from2 } )
+        {
+            if ( part.empty() == false )
+                outDetail.appendFormat( "  from %#", part.c_str() );
+        }
+    }
+
+    void LaneBattleViewComponent::submitShopInput( const GameModeInput& input, LaneBattleGameModeComponent& director )
+    {
+        const vector<LaneItemDef>& listItem = director.getMatch().getCatalog()->getItems().getAll();
+        const int32                count    = static_cast<int32>( listItem.size() );
+        if ( count == 0 )
+            return;
+        if ( input.wasActionTriggered( _qAction ) )
+            _shopItem = ( _shopItem + 1 ) % count;
+        const hashed_string id = listItem[static_cast<size_t>( _shopItem % count )]._id;
+        if ( input.wasActionTriggered( _wAction ) )
+            (void)submitCommand( director, LaneCommandKind::Buy, 0, 0, float2{}, id ); // 값 · 자리는 판이 거절한다
+        if ( input.wasActionTriggered( _eAction ) )
+            (void)submitCommand( director, LaneCommandKind::Sell, 0, 0, float2{}, id );
     }
 
     bool LaneBattleViewComponent::submitCommand( LaneBattleGameModeComponent& director, LaneCommandKind kind, int32 slot, int32 value, const float2& point, const hashed_string& id )
@@ -327,16 +438,12 @@ namespace sw
         for ( int32 index = 0; index < static_cast<int32>( match.getUnits().size() ); ++index )
         {
             const LaneUnit& unit    = match.getUnits()[static_cast<size_t>( index )];
-            const float32   fromX   = unit._position._x - origin._x;
-            const float32   fromY   = unit._position._y - origin._y;
-            const bool      bReach  = fromX * fromX + fromY * fromY <= kAimRange * kAimRange;
+            const bool      bReach  = float2::getDistanceSquared( origin, unit._position ) <= kAimRange * kAimRange;
             const bool      bEnemy  = unit.isAlive() && unit._team != team;
             const bool      bTarget = bEnemy && bReach;
             if ( bTarget == false || match.isVisible( team, index ) == false )
                 continue;
-            const float32 dx       = unit._position._x - point._x;
-            const float32 dy       = unit._position._y - point._y;
-            const float32 distance = dx * dx + dy * dy;
+            const float32 distance = float2::getDistanceSquared( point, unit._position );
             if ( distance >= best )
                 continue;
             target = index;
@@ -356,6 +463,8 @@ namespace sw
             submitDraftInput( input, director );
             return;
         }
+        if ( input.wasActionTriggered( _shopAction ) )
+            _bShopOpen = _bShopOpen == 0 ? 1 : 0;
         const int32         player   = director.getLocalPlayer();
         const LaneChampion& champion = match.getChampions()[static_cast<size_t>( player )];
         const LaneUnit&     self     = match.getUnits()[static_cast<size_t>( champion._unit )];
@@ -366,10 +475,19 @@ namespace sw
             (void)submitCommand( director, LaneCommandKind::Move, 0, 0, goal, hashed_string{} );
         }
 
+        if ( input.wasActionTriggered( _guardAction ) )
+            (void)submitCommand( director, LaneCommandKind::Guard, 0, 0, float2{}, hashed_string{} );
+        if ( _bShopOpen != 0 )
+        {
+            _aimSlot = kNoSlot; // 상점이 열린 동안 Q · W · E 는 상점의 것이다
+            submitShopInput( input, director );
+            return;
+        }
+
         GameObject* const            pCameraObject = _cameraObject.isValid() ? input.getManager().resolveGameObject( _cameraObject ) : nullptr;
         const CameraComponent* const pCamera       = pCameraObject != nullptr ? pCameraObject->getComponent<CameraComponent>() : nullptr;
         float3                       cursor{};
-        _bCursorAim  = pCamera != nullptr && input.tryFindCursorPoint( *pCamera, cursor ) ? 1 : 0;
+        _bCursorAim  = pCamera != nullptr && input.tryGetCursorPoint( *pCamera, cursor ) ? 1 : 0;
         int32 target = kNoLaneIndex;
         if ( _bCursorAim != 0 )
         {

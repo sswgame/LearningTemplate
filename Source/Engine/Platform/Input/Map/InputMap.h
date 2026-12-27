@@ -33,7 +33,7 @@
 #include "Engine/Platform/Input/Core/Key.h"
 #include "Engine/Platform/Input/IInputDevice.h"
 #include "Engine/Platform/Input/Map/ActionBinding.h"
-#include "Engine/Platform/Input/Map/InputTriggerRules.h"
+#include "Engine/Platform/Input/Map/InputTriggerEvaluator.h"
 
 #include "Foundation/Reflection/ReflectionEnumMacros.h"
 #include "Foundation/Reflection/ReflectionMacros.h"
@@ -49,14 +49,14 @@ namespace sw
     enum class DeadzoneShape : uint8
     {
         Radial = 0, ///< 360도 원형 거리 기반 데드존(자유 이동).
-        Axial       ///< X/Y 독립 십자형 데드존(4방향 그리드, 플랫포머).
+        Axial,      ///< X/Y 독립 십자형 데드존(4방향 그리드, 플랫포머).
     };
 
     ENUM()
     enum class DigitalNormalization : uint8
     {
-        Circular = 0,   ///< 대각선 입력의 반경을 1.0 으로 정규화한다(표준 3D/FPS 액션).
-        IndependentAxes ///< X/Y 를 각각 독립적으로 1.0 까지 유지한다(2D 그리드, 탑다운).
+        Circular = 0,    ///< 대각선 입력의 반경을 1.0 으로 정규화한다(표준 3D/FPS 액션).
+        IndependentAxes, ///< X/Y 를 각각 독립적으로 1.0 까지 유지한다(2D 그리드, 탑다운).
     };
 
     /** @brief 자이로 조준을 언제 쓰는지입니다(`controls.gyroAim`). */
@@ -67,10 +67,7 @@ namespace sw
         WhileAiming, ///< 바인딩의 `hold` 버튼을 누른 동안만. `hold` 가 없는 바인딩은 늘 씁니다.
         Always,
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class InputAccessibilitySettings
      * @brief 플레이어마다의 입력 설정입니다. 값 칸은 그대로 읽고 쓰고, 토글 액션 목록만 함수로 바꿉니다.
@@ -101,17 +98,14 @@ namespace sw
     private:
         vector<hashed_string> _listToggleAction; ///< 토글 액션 이름. 몇 개뿐이라 선형으로 찾는다
     };
-} // namespace sw
 
-// 선입력 버퍼와 격투 게임식 커맨드 판정(최근 트리거된 액션 이력)을 담습니다. `InputMap` 이 한 개를 들고 프레임마다 진행합니다.
-// - `bufferAction` · `consumeBufferedAction`: 공격 버튼을 살짝 일찍 눌러도 인정해 주는 선입력 유예 링 버퍼입니다.
-// - `wasCommandSequenceTriggered`: 최근 트리거된 액션 이력에서 주어진 순서가 시간 창 안에 나왔는지 검사합니다.
-// - `wasCommandPatternTriggered`: "236P"(하, 우하, 우 + 펀치) 같은 넘패드 표기를 액션 이름 시퀀스로 바꿔 위 판정에 맡깁니다.
-// 매핑(바인딩 · 레이어 · 평가)과 갈라 둔 까닭은 상태와 수명이 다르기 때문입니다. 매핑은 데이터에서 오고, 이 버퍼는 게임플레이가 프레임마다 쓰고 비웁니다.
-// 언리얼은 Enhanced Input 이 매핑을 맡고 콤보 · 선입력은 게임플레이 쪽(GAS 의 입력 버퍼 등)이 맡는 것과 같은 나눔입니다.
-// 틱 단위로 결정적인 격투 커맨드(롤백 넷코드, 바라보는 쪽 뒤집기)는 GameFramework 의 `InputCommandBuffer` 가 맡습니다. 이 버퍼는 실시간 액션 이력입니다.
-namespace sw
-{
+    // 선입력 버퍼와 격투 게임식 커맨드 판정(최근 트리거된 액션 이력)을 담습니다. `InputMap` 이 한 개를 들고 프레임마다 진행합니다.
+    // - `bufferAction` · `consumeBufferedAction`: 공격 버튼을 살짝 일찍 눌러도 인정해 주는 선입력 유예 링 버퍼입니다.
+    // - `wasCommandSequenceTriggered`: 최근 트리거된 액션 이력에서 주어진 순서가 시간 창 안에 나왔는지 검사합니다.
+    // - `wasCommandPatternTriggered`: "236P"(하, 우하, 우 + 펀치) 같은 넘패드 표기를 액션 이름 시퀀스로 바꿔 위 판정에 맡깁니다.
+    // 매핑(바인딩 · 레이어 · 평가)과 갈라 둔 까닭은 상태와 수명이 다르기 때문입니다. 매핑은 데이터에서 오고, 이 버퍼는 게임플레이가 프레임마다 쓰고 비웁니다.
+    // 언리얼은 Enhanced Input 이 매핑을 맡고 콤보 · 선입력은 게임플레이 쪽(GAS 의 입력 버퍼 등)이 맡는 것과 같은 나눔입니다.
+    // 틱 단위로 결정적인 격투 커맨드(롤백 넷코드, 바라보는 쪽 뒤집기)는 GameFramework 의 `InputCommandBuffer` 가 맡습니다. 이 버퍼는 실시간 액션 이력입니다.
     /**
      * @class InputActionBuffer
      * @brief 선입력 링 버퍼와 커맨드 이력 링 버퍼입니다.
@@ -156,20 +150,14 @@ namespace sw
         RingBuffer<CommandHistoryEntry, kMaxCommandHistory> _listCommandHistory; ///< 가득 차면 가장 오래된 이력을 덮는다
         float32                                             _elapsedSeconds;
     };
-} // namespace sw
 
-namespace sw
-{
     struct InputPressInstant;
 
     class GamepadDevice;
     class InputSubsystem;
     class XMLDocument;
     class XMLNode;
-} // namespace sw
 
-namespace sw
-{
     /**
      * @struct DebugActionState
      * @brief 디버깅과 온스크린 뷰어에 쓰는 실시간 액션 평가 상태입니다.
@@ -193,10 +181,7 @@ namespace sw
         string _assetPath;
         string _text;
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class InputMap
      * @brief 액션, 레이어, 바인딩을 보관하고 매 프레임 평가하는 통합 액션 맵입니다.
@@ -213,7 +198,7 @@ namespace sw
             { ".input.xml", AssetSuffixRole::Plain },
         };
         /** @brief 입력 맵 에셋 종류입니다(등록은 `InputMap.cpp` 의 `SW_ASSET_TYPE` 가 로더를 더한다). 입력 맵 창이 이 접미사 표로 문서를 가른다. */
-        static constexpr AssetTypeDef kAssetType{ "InputMap", kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} };
+        static constexpr AssetTypeDesc kAssetType{ "InputMap", kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} };
 
         InputMap();
 
@@ -278,14 +263,21 @@ namespace sw
         [[nodiscard]] bool loadFromDetachedText( string_view xmlText, string_view sourceAssetPath );
         /** @brief 한 프레임의 입력 상태를 평가하고 델리게이트를 디스패치합니다. */
         void update( float32 deltaSeconds );
+        /**
+         * @brief 이번 프레임의 액션 값을 따로 두고, 순간 값이 없는 장치 상태로 다시 평가합니다. 장치를 숨긴 뒤 `InputSubsystem::hideFrameEdges` 가 부릅니다.
+         * @details 눌림 · 뗌 · 상대 이동(마우스 · 휠)은 사라지고 누르고 있는 값은 남습니다 — 1 배속의 다음 프레임이 보는 값이다.
+         */
+        void hideFrameEdges();
+        /** @brief `hideFrameEdges` 가 따로 둔 액션 값을 되돌립니다(콜백은 다시 부르지 않는다). */
+        void restoreFrameEdges();
 
         // ------------------------------------------------------------------------------
-        // 3) 통합 바인딩 API: InputSlot, 키, 패드, 마우스, 1D 합성, 2D 합성, 스틱, 조합 키
+        // 3) 통합 바인딩 API: InputKey, 키, 패드, 마우스, 1D 합성, 2D 합성, 스틱, 조합 키
         // ------------------------------------------------------------------------------
         /** @brief 바인딩 없이 액션 이름과 값 타입만 등록합니다. 에디터에서 이름만 먼저 만들고 바인딩은 나중에 추가할 때 씁니다. */
         void createAction( const hashed_string& action, InputActionValueType valueType = InputActionValueType::Boolean );
         // 아래 bind* 는 레이어를 늘 받는다(빈 이름은 단언). 맵이 정하는 기본 레이어는 없다 — 언리얼 Enhanced Input 도 매핑은 늘 컨텍스트에 속한다.
-        void bind( const hashed_string& action, InputSlot slot, ActionTrigger trigger, const hashed_string& layer );
+        void bind( const hashed_string& action, InputKey slot, ActionTrigger trigger, const hashed_string& layer );
         void bind( const hashed_string& action, Key key, ActionTrigger trigger, const hashed_string& layer );
         void bind( const hashed_string& action, GamepadButton button, ActionTrigger trigger, const hashed_string& layer );
         void bind( const hashed_string& action, MouseButton mouse, ActionTrigger trigger, const hashed_string& layer );
@@ -301,7 +293,7 @@ namespace sw
          * @brief 위와 같지만 슬롯 둘을 받습니다. 게임패드 버튼 둘(D 패드 위, 아래로 확대)처럼 키가 아닌 장치도 한 축으로 묶을 수 있습니다.
          * @details 두 슬롯이 같은 장치여야 저장된다(`<axis1d source="Gamepad">`). 언리얼 Enhanced Input 의 Axis1D 액션에 버튼 둘(한쪽 Negate)을 매핑하는 것에 해당한다.
          */
-        void    bindAxis1DComposite( const hashed_string& action, InputSlot negativeSlot, InputSlot positiveSlot, const hashed_string& layer,
+        void    bindAxis1DComposite( const hashed_string& action, InputKey negativeSlot, InputKey positiveSlot, const hashed_string& layer,
                                      ActionTrigger trigger = ActionTrigger::Down );
         float32 getAxis1D( const hashed_string& action ) const;
 
@@ -320,9 +312,9 @@ namespace sw
         /**
          * @brief 패드 자이로를 2D 이동량으로 등록합니다. 값은 이번 프레임에 돈 각(도)에 @p scale 을 곱한 것이라 마우스 이동과 같은 액션에 합쳐집니다.
          * @param deadzone 이 각속도(도/초)보다 느린 움직임은 0 입니다(손 떨림 · 센서 바이어스).
-         * @param holdButton 조준 중(`GyroAimMode::WhileAiming`)을 판정할 패드 버튼입니다. 없으면 늘 읽습니다.
+         * @param holdAction 조준 중(`GyroAimMode::WhileAiming`)을 판정할 액션입니다. 비면 늘 읽습니다. 이 액션을 자이로보다 앞에 두면 같은 프레임에 판정합니다.
          */
-        void bindGamepadGyro( const hashed_string& action, float32 scale, float32 deadzone, optional<GamepadButton> holdButton, const hashed_string& layer, uint8 padIndex = 0 );
+        void bindGamepadGyro( const hashed_string& action, float32 scale, float32 deadzone, const hashed_string& holdAction, const hashed_string& layer, uint8 padIndex = 0 );
         /** @brief 마우스 휠을 1D 축으로 등록합니다. 값은 이번 프레임 휠 이동량(한 칸 = 1, 위가 +)에 @p scale 을 곱한 값이며, 휠을 굴린 프레임에만 0 이 아닙니다. */
         void bindMouseWheel( const hashed_string& action, float32 scale, const hashed_string& layer );
         /** @brief 마우스 드래그로 움직이는 가상 조이스틱 2D 축 바인딩을 등록합니다(앵커는 activationButton 을 누른 지점에 놓입니다). */
@@ -356,8 +348,8 @@ namespace sw
         // ------------------------------------------------------------------------------
         // 4) LIFO 컨텍스트 스택, 모달/비모달 제어
         // ------------------------------------------------------------------------------
-        void registerLayer( const hashed_string& name, int32 priority = 0, bool enabled = true, bool blockLower = false, bool alwaysOn = false );
-        void setLayerEnabled( const hashed_string& layer, bool enabled );
+        void registerLayer( const hashed_string& name, int32 priority = 0, bool bEnabled = true, bool bBlockLower = false, bool bAlwaysOn = false );
+        void setLayerEnabled( const hashed_string& layer, bool bEnabled );
         /**
          * @brief 레이어를 스택에 넣어 켭니다. 돌려준 구독이 넣은 쪽의 것이며, 풀리면 그 칸만 빠집니다(언리얼 Enhanced Input 의 Add/RemoveMappingContext).
          * @details 같은 레이어를 여럿이 넣으면 칸도 여럿이다 — 한쪽이 빼도 남은 칸이 켜 둔다. 켬은 칸이 소유하므로(파일의 `enabled` 는 바꾸지 않는다) 빈 스택이 push 로 켠 레이어를 살려 두지 않는다.
@@ -370,8 +362,10 @@ namespace sw
         [[nodiscard]] Subscription enableLayer( const hashed_string& layer );
         /** @brief 지금 LIFO 스택 맨 위 레이어 이름을 반환합니다. 스택이 비었으면 빈 이름입니다. */
         string_view getCurrentTopLayer() const;
-        /** @brief LIFO 레이어 스택의 이름들입니다(아래부터). 게임 기능 범위의 해제 검사가 켜기 전후를 견준다. */
+        /** @brief LIFO 레이어 스택의 이름들입니다(아래부터). */
         void collectLayerStack( vector<hashed_string>& outListLayer ) const;
+        /** @brief 스택 칸마다의 `pushLayer` 요청 id 입니다(`collectLayerStack` 과 같은 순서). 같은 이름을 여럿이 밀 수 있어, 게임 기능 범위의 해제 검사는 누가 민 칸인지를 이 값으로 가린다. */
+        void collectLayerRequestIDs( vector<uint64>& outListRequestID ) const;
         /** @brief 스택 · `enableLayer` 와 무관하게 켜진(파일 · `setLayerEnabled`) 레이어 이름들입니다(등록 순서, 항상 켜짐 포함). 게임 기능 범위의 해제 검사가 "스택에는 없는데 켜진 레이어"를 찾는다. */
         void collectEnabledLayers( vector<hashed_string>& outListLayer ) const;
         /** @brief @p layer 와 늘 켜지는 레이어만 켭니다(파일의 켬 — 스택에 넣은 칸은 건드리지 않는다). */
@@ -413,8 +407,8 @@ namespace sw
          *          가상 커서가 마우스로 바꾸는 패드 버튼으로 바꾸려 해도 거절한다(맵 읽기와 같은 검사, `reportVirtualCursorConflict`).
          */
         [[nodiscard]] bool rebindKey( const hashed_string& action, Key newKey, uint32 bindIndex = 0 );
-        [[nodiscard]] bool rebindSlot( const hashed_string& action, InputSlot slot, uint32 bindIndex = 0 );
-        [[nodiscard]] bool rebindWithResolution( const hashed_string& action, InputSlot newSlot, ConflictResolution strategy = ConflictResolution::Swap, uint32 bindIndex = 0 );
+        [[nodiscard]] bool rebindSlot( const hashed_string& action, InputKey slot, uint32 bindIndex = 0 );
+        [[nodiscard]] bool rebindWithResolution( const hashed_string& action, InputKey newSlot, ConflictResolution strategy = ConflictResolution::Swap, uint32 bindIndex = 0 );
         /**
          * @brief 키보드 바인딩 @p bindIndex 를 키 + 수정 키 마스크로 바꿉니다(단축키 재배치 — 수정 키도 바꾼다). 마스크가 0 이면 단일 키, 아니면 단축키가 됩니다.
          * @details 키보드의 단일 키 · 단축키 바인딩만 바꾼다. `rebindSlot` 은 방아쇠 키만 바꿔 Ctrl+D 를 Ctrl+Shift+D 로 옮길 수 없다.
@@ -443,13 +437,13 @@ namespace sw
          * @brief 바인딩 @p bindIndex 가 리바인딩으로 바꾸는 슬롯(`BindingKinds::findRebindSlotIndex`)의 현재 키를 반환합니다.
          * @return 액션이나 바인딩이 없거나 키 하나로 바꿀 수 없는 종류면 false 입니다.
          */
-        [[nodiscard]] bool findRebindSlot( const hashed_string& action, uint32 bindIndex, InputSlot& outSlot ) const;
+        [[nodiscard]] bool findRebindSlot( const hashed_string& action, uint32 bindIndex, InputKey& outSlot ) const;
         /** @brief 위와 같지만 처음 등록한 기본 바인딩(`resetActionToDefault` 가 되돌리는 대상)의 키를 반환합니다. */
-        [[nodiscard]] bool findDefaultRebindSlot( const hashed_string& action, uint32 bindIndex, InputSlot& outSlot ) const;
+        [[nodiscard]] bool findDefaultRebindSlot( const hashed_string& action, uint32 bindIndex, InputKey& outSlot ) const;
         /** @brief 바인딩 @p bindIndex 가 속한 레이어 이름을 반환합니다. 없으면 빈 이름입니다. */
         hashed_string findBindingLayer( const hashed_string& action, uint32 bindIndex ) const;
         /** @brief @p layer 와 함께 발화할 수 있는 레이어(`canLayersFireTogether`)에서 다른 액션이 이미 그 슬롯을 점유하고 있는지 검사합니다. */
-        bool hasBindingConflict( const InputSlot& slot, const hashed_string& layer, string& outConflictingAction ) const;
+        bool hasBindingConflict( const InputKey& slot, const hashed_string& layer, string& outConflictingAction ) const;
         /** @brief 지정 액션의 바인딩을 처음 등록한 기본 바인딩으로 되돌립니다. */
         bool resetActionToDefault( const hashed_string& action );
         /** @brief 모든 액션의 바인딩을 기본값으로 한꺼번에 되돌립니다. 플레이어 리매핑 파일의 쓰기 · 읽기는 `InputRemapSerializer` 가 맡는다. */
@@ -458,7 +452,7 @@ namespace sw
         // ------------------------------------------------------------------------------
         // 8) 입력 장치 연결, 임계값, 디버그
         // ------------------------------------------------------------------------------
-        void setInputManager( InputSubsystem* pInput ) { _pInput = pInput; }
+        void setInputSubsystem( InputSubsystem* pInput ) { _pInput = pInput; }
         /**
          * @brief 이 맵이 입력 사용자 한 명의 장치만 읽게 합니다(로컬 멀티 — `InputSubsystem::openLocalUsers`). 없음이면 모든 장치를 읽습니다(혼자 하는 게임의 기본).
          * @details 바인딩의 패드 번호 0("내 패드")은 짝지은 패드로 읽는다 — 사용자마다 맵 파일을 따로 두지 않는다(유니티 `InputUser.AssociateActionsWithUser` 가 장치로 거르는 자리).
@@ -489,7 +483,7 @@ namespace sw
         InputMapVirtualCursor getVirtualCursorStick() const;
         void                  setVirtualCursorStick( InputMapVirtualCursor stick ) { _def._virtualCursorStick = stick; }
         /** @brief 붙은 입력 서비스입니다. 판정 문턱은 맵이 아니라 그 서비스의 것이다(`InputSubsystem::getTriggerRules`). */
-        InputSubsystem* getInputManager() const { return _pInput; }
+        InputSubsystem* getInputSubsystem() const { return _pInput; }
 
         /** @brief 실시간 액션 평가 상태를 덤프합니다(HUD, 에디터 인스펙터용). */
         void getDebugActionStates( vector<DebugActionState>& outListState ) const;
@@ -587,8 +581,8 @@ namespace sw
         ENUM()
         enum class SlotRead : uint8
         {
-            Game,  ///< 게임이 보는 값. 콘솔이 쥔 키는 "안 눌림" 이다(`isSlotHiddenByConsole`).
-            Device ///< 가림과 상관없는 장치 값. 바인딩이 "보이게 되는 순간" 이미 눌려 있었는지 추적하는 데만 쓴다.
+            Game,   ///< 게임이 보는 값. 콘솔이 쥔 키는 "안 눌림" 이다(`isSlotHiddenByConsole`).
+            Device, ///< 가림과 상관없는 장치 값. 바인딩이 "보이게 되는 순간" 이미 눌려 있었는지 추적하는 데만 쓴다.
         };
 
         /** @brief 액션 하나의 정의입니다 — 맵 파일 · 리바인드 · 패널 편집이 정하고 프레임은 바꾸지 않는다(언리얼 `UInputAction` + 매핑 컨텍스트의 몫). 바인딩은 `ActionEntry::_listBinding` 이다. */
@@ -652,6 +646,7 @@ namespace sw
             ActionDef               _definition;
             vector<BindingEntry>    _listBinding;
             ActionFrameState        _state;
+            ActionFrameState        _hiddenState; ///< `hideFrameEdges` 가 따로 둔 값(칸 안에 두어 액션이 늘고 줄어도 어긋나지 않는다)
             static constexpr size_t kPhaseCount = static_cast<size_t>( ActionPhase::Canceled ) + 1;
 
             MulticastDelegate<void()> _onTriggered; ///< `bindActionCallback`
@@ -665,6 +660,7 @@ namespace sw
                 : _definition{}
                 , _listBinding{}
                 , _state{}
+                , _hiddenState{}
                 , _onTriggered{}
                 , _arrOnPhase{}
                 , _onVector2D{}
@@ -735,7 +731,7 @@ namespace sw
         /** @brief `saveToAsset` · `saveToString` 의 본문입니다 — 맵 전체를 `<InputMap>` 문서로 채운다. 형식이 담지 못하는 바인딩이 있으면 false 입니다. */
         [[nodiscard]] bool fillMapDocument( XMLDocument& outDoc ) const;
         /** @brief `loadDefinition` 의 맵 전체 값(`virtualCursor`) 단계입니다. 깨졌거나 앞 파일이 이미 적었으면 false 입니다. */
-        [[nodiscard]] bool readMapSettings( const XMLNode& root, ValidationContext& context );
+        [[nodiscard]] bool readMapSettings( const XMLNode& root, ValidationContext& context, bool& outbVirtualCursorWritten );
         /** @brief `loadDefinition` 의 레이어 단계입니다. `<layers>` 블록의 레이어를 등록합니다. 깨진 값은 @p inoutbValid 를 내립니다. */
         void readLayerDefinitions( const XMLNode& root, ValidationContext& context, bool bAppend, bool& inoutbValid );
         /**
@@ -749,6 +745,8 @@ namespace sw
         [[nodiscard]] uint32 countSameLayerInputConflicts( string_view sourceName, const hashed_string& action ) const;
         /** @brief 맵 전체의 같은 레이어 겹침을 짝마다 한 번 알리고 그 수를 반환합니다(`loadSources`). */
         [[nodiscard]] uint32 countAllSameLayerInputConflicts( string_view sourceName ) const;
+        /** @brief 없는 액션을 조준 중 판정(자이로의 hold)에 적은 바인딩을 알리고 그 수를 반환합니다. */
+        [[nodiscard]] uint32 countUnknownHoldActions( string_view sourceName ) const;
         /** @brief 차이 원소(`<override>` · `<remove>`)가 가리키는 액션을 찾습니다. 앞 파일에 없거나 이미 덮였거나 이 파일의 것이면 알리고 nullptr 입니다. */
         [[nodiscard]] ActionEntry* findDiffTarget( const XMLNode& node, const hashed_string& action, ValidationContext& context );
         /** @brief 지금 정의를 정의한 파일의 기록에 남깁니다(뒤 파일이 덮거나 지우기 직전). */
@@ -796,22 +794,22 @@ namespace sw
         /** @brief 포커스를 무시하는 맵이 지금 키보드를 보지 않아야 하면 true 입니다 — 도구 포커스 동안 도구 맵이 아닌 맵(`setToolKeyboardReader`). */
         bool isToolKeyboardHidden() const;
         /** @brief 슬롯 하나의 눌림입니다. 키보드 슬롯은 `isKeyboardKeyDown` 과 같은 규칙을 따릅니다. */
-        bool isSlotDown( const InputSlot& slot, SlotRead read = SlotRead::Game ) const;
+        bool isSlotDown( const InputKey& slot, SlotRead read = SlotRead::Game ) const;
         /** @brief 이 맵의 사용자가 쓰는 슬롯입니다(`setUserDevices` — 패드는 짝지은 패드로 바꾼다). 사용자의 장치가 아니면 없음입니다. */
-        optional<InputSlot> findUserSlot( const InputSlot& slot ) const;
+        optional<InputKey> findUserSlot( const InputKey& slot ) const;
         /** @brief 액션 하나가 비지 않았고 이 맵에 있는지 봅니다(`hasAllActions`). 아니면 오류를 남기고 false 입니다. */
         [[nodiscard]] bool hasActionChecked( const hashed_string& action, string_view ownerName ) const;
         /** @brief 이 맵의 사용자가 키보드 · 마우스를 쓰면 true 입니다. */
         bool usesKeyboardMouse() const { return _userDevices.has_value() == false || _userDevices->_bKeyboardMouse == SW_TRUE; }
-        bool wasSlotPressed( const InputSlot& slot, SlotRead read = SlotRead::Game ) const;
+        bool wasSlotPressed( const InputKey& slot, SlotRead read = SlotRead::Game ) const;
         /**
          * @brief 슬롯이 이 프레임에 눌려 있었는지입니다(`isSlotDown` 이거나 `wasSlotPressed`).
          * @details `isSlotDown` 만 보면 같은 프레임 안에서 Down 과 Up 이 모두 처리된 탭(매크로 주입, 초고속 입력, 가상 입력 hold=0)을 놓친다.
          *          그 프레임에는 "눌렸었다" 로 취급한다. 단일 키와 합성(axis1d, vector2d) 모두 같은 규칙이다.
          */
-        bool isSlotHeldThisFrame( const InputSlot& slot, SlotRead read = SlotRead::Game ) const;
+        bool isSlotHeldThisFrame( const InputKey& slot, SlotRead read = SlotRead::Game ) const;
         /** @brief 개발 콘솔이 입력을 쥐어 이 맵이 슬롯을 "안 눌림" 으로 봐야 하면 true 입니다(키보드와 패드 슬롯). 키보드 포커스를 무시하는 맵(디버그 키 맵, UI 맵)은 늘 false 입니다. */
-        bool isSlotHiddenByConsole( const InputSlot& slot ) const;
+        bool isSlotHiddenByConsole( const InputKey& slot ) const;
         /**
          * @brief 바인딩 값을 합쳐 액션 값을 계산합니다.
          * @details 축, 버튼, 스틱 몫(@p bounded)은 축 반전을 적용한 뒤 [-1, 1](또는 원)에 묶는다.
@@ -826,7 +824,7 @@ namespace sw
          */
         bool         hasActiveChord( const hashed_string& action, bool bTriggerJustPressed ) const;
         void         ensureActionListed( const hashed_string& action );
-        LayerDef&    ensureLayer( const hashed_string& name, int32 priority = 0, bool enabled = true, bool blockLower = false, bool alwaysOn = false );
+        LayerDef&    ensureLayer( const hashed_string& name, int32 priority = 0, bool bEnabled = true, bool bBlockLower = false, bool bAlwaysOn = false );
         ActionEntry& getOrCreateAction( const hashed_string& action, InputActionValueType valueType = InputActionValueType::Boolean );
         /**
          * @brief 바인딩 하나를 만들 때 공통으로 거치는 앞부분입니다. 레이어를 보장하고 액션을 목록에 올린 뒤, 레이어 인덱스를 캐시한 빈 바인딩을 반환합니다.
@@ -861,7 +859,7 @@ namespace sw
         /** @brief @p cursor 가 켜져 있을 때 바인딩 하나가 한 입력을 두 입력으로 만드는지 보고, 그러면 알리고 true 를 반환합니다. @p cursor 가 끔이면 false 입니다. */
         [[nodiscard]] static bool reportCursorBinding( InputMapVirtualCursor cursor, string_view sourceName, const hashed_string& action, const ActionBinding& binding );
         /** @brief 바인딩 하나와 함께 켜질 수 있는 가상 커서입니다 — 맵 전체 값이 없으면 그 바인딩의 레이어와 함께 발화하는 레이어(`canLayersFireTogether`)의 값입니다. */
-        InputMapVirtualCursor findVirtualCursorBeside( const hashed_string& layer ) const;
+        InputMapVirtualCursor findConflictingVirtualCursor( const hashed_string& layer ) const;
         /**
          * @brief @p source 에 읽은 사용자 바인딩으로 액션마다 현재 바인딩을 통째로 바꿉니다. 기본 바인딩은 그대로라 `resetActionToDefault` 가 되돌린다.
          * @details 이 맵에 없는 액션, 값 종류나 바인딩 수가 다른 액션, 이 맵에 없는 레이어나 가상 커서와 겹치는 바인딩을 가진 액션은 알리고 건너뛴다.

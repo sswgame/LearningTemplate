@@ -28,7 +28,7 @@ namespace
     struct WorldOriginTestUtil
     {
         /** @brief 씬 컴포넌트의 로컬 id 를 1 로 둔 줄입니다(붙이기 칸 @p attach 가 그 id 를 가리킨다). */
-        static SceneDocument::SceneObjectNode makeNode( uint64 fileID, string_view name, string_view position, string_view attach = {} )
+        static SceneDocument::GameObjectNode makeNode( uint64 fileID, string_view name, string_view position, string_view attach = {} )
         {
             StringBuilder<constant::buffer::kMax256> attributes;
             attributes.appendFormat( "_localID=\"1\" %# ", attach );
@@ -41,11 +41,11 @@ namespace
             SceneDocument doc{};
             doc._name   = "Origin";
             doc._bValid = true;
-            doc._listSceneObjectNode.push_back( makeNode( 1, "Ground", "1000,0,500" ) );
-            doc._listSceneObjectNode.push_back( makeNode( 2, "Lid", "0,2,0", "_attachOwner=\"Ground\" _attachOwnerID=\"1\" _attachComponent=\"#0000000000000001\"" ) );
-            SceneDocument::SceneObjectNode snow = makeNode( 3, "Snow", "5,0,0" );
+            doc._listGameObjectNode.push_back( makeNode( 1, "Ground", "1000,0,500" ) );
+            doc._listGameObjectNode.push_back( makeNode( 2, "Lid", "0,2,0", "_attachOwner=\"Ground\" _attachOwnerID=\"1\" _attachComponent=\"#0000000000000001\"" ) );
+            SceneDocument::GameObjectNode snow = makeNode( 3, "Snow", "5,0,0" );
             snow._listDataLayer.push_back( "Winter" );
-            doc._listSceneObjectNode.push_back( std::move( snow ) );
+            doc._listGameObjectNode.push_back( std::move( snow ) );
             SceneDataLayerDef winter{};
             winter._name             = "Winter";
             winter._bInitiallyActive = true;
@@ -158,14 +158,14 @@ SW_TEST_CASE( WorldOriginTest, HeldStateRebuildsAtItsAbsolutePosition )
 /** @brief [WorldOriginTest] 세이브 씬 오브젝트 목록은 런타임 칸(읽을 목적 · 쿠킹 상태 범위 · 월드 원점)을 씬 오브젝트마다 싣고 그대로 읽는다 */
 SW_TEST_CASE( WorldOriginTest, SavedNodesCarryRuntimeState )
 {
-    vector<SceneDocument::SceneObjectNode> listNode;
+    vector<SceneDocument::GameObjectNode> listNode;
     listNode.push_back( Util::makeNode( 7, "Crate", "1,2,3" ) );
     listNode[0]._statePurpose       = SerializePurpose::Snapshot;
     listNode[0]._cookedStateIDScope = 0x1234u;
     listNode[0]._worldOrigin        = double3{ 2048.0, 0.0, -4096.0 };
     vector<uint8> bytes;
     SW_REQUIRE_TRUE( SceneDocument::writeSavedNodes( listNode, bytes ) );
-    vector<SceneDocument::SceneObjectNode> listRead;
+    vector<SceneDocument::GameObjectNode> listRead;
     SW_REQUIRE_TRUE( SceneDocument::readSavedNodes( bytes.data(), bytes.size(), listRead, "test" ) );
     SW_REQUIRE_EQUAL( size_t{ 1 }, listRead.size() );
     SW_EXPECT_TRUE( listRead[0]._statePurpose == SerializePurpose::Snapshot );
@@ -178,16 +178,16 @@ SW_TEST_CASE( WorldOriginTest, SavedNodesCarryRuntimeState )
 SW_TEST_CASE( WorldOriginTest, SavedNodesRejectZeroAndDuplicateFileIDs )
 {
     vector<uint8>                          bytes;
-    vector<SceneDocument::SceneObjectNode> listRead;
+    vector<SceneDocument::GameObjectNode> listRead;
 
-    vector<SceneDocument::SceneObjectNode> listZero;
+    vector<SceneDocument::GameObjectNode> listZero;
     listZero.push_back( Util::makeNode( 0, "Crate", "1,2,3" ) );
     SW_REQUIRE_TRUE( SceneDocument::writeSavedNodes( listZero, bytes ) );
     SW_EXPECT_LOG( "SceneDocument.InstanceIDCollision" );
     SW_EXPECT_FALSE( SceneDocument::readSavedNodes( bytes.data(), bytes.size(), listRead, "test" ) );
     SW_EXPECT_TRUE( listRead.empty() );
 
-    vector<SceneDocument::SceneObjectNode> listDuplicate;
+    vector<SceneDocument::GameObjectNode> listDuplicate;
     listDuplicate.push_back( Util::makeNode( 7, "Crate", "1,2,3" ) );
     listDuplicate.push_back( Util::makeNode( 7, "Barrel", "4,5,6" ) );
     SW_REQUIRE_TRUE( SceneDocument::writeSavedNodes( listDuplicate, bytes ) );
@@ -199,8 +199,8 @@ SW_TEST_CASE( WorldOriginTest, SavedNodesRejectZeroAndDuplicateFileIDs )
 SW_TEST_CASE( WorldOriginTest, SubLevelPlacementIsAbsolute )
 {
     const test::ScopedScratchDomain domain;
-    const string                    inner = test::makeMinimalSceneXML( "Shop", "<entities><entity id=\"1\" name=\"Box\"><GameObject _schemaVersion=\"0\" _name=\"Box\" "
-                                                                                                  "_bActive=\"true\"><_listComponent><SceneComponent _localPosition=\"0,1,0\" /></_listComponent></GameObject></entity></entities>" );
+    const string                    inner = test::SceneXMLTestUtil::makeMinimal( "Shop", "<gameObjects><node id=\"1\" name=\"Box\"><GameObject _schemaVersion=\"0\" _name=\"Box\" "
+                                                                                                  "_bActive=\"true\"><_listComponent><SceneComponent _localPosition=\"0,1,0\" /></_listComponent></GameObject></node></gameObjects>" );
     SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "shop.scene.xml" ), inner ).has_value() );
     Scene scene{ "Origin" };
     SW_REQUIRE_TRUE( scene.instantiate( Util::makeDocument() ) );

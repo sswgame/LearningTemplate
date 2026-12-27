@@ -22,14 +22,11 @@ namespace sw::editor
             /** @brief 오버라이드를 볼 프리팹 인스턴스 — 메인 씬에 놓인 인스턴스다(언리얼 레벨의 프리팹 · 블루프린트 인스턴스 패널처럼 레벨 선택). */
             static GameObject* getPrefabTargetInstance()
             {
-                return editor::getMainSceneSelection().getPrimaryObject();
+                return editor::EditorFocusUtil::getMainSceneSelection().getPrimaryObject();
             }
         };
     } // namespace
-} // namespace sw::editor
 
-namespace sw::editor
-{
     PrefabOverridesViewModel::PrefabOverridesViewModel()
         : _selectedPrefabPath{}
         , _selectedInstanceName{}
@@ -65,7 +62,7 @@ namespace sw::editor
 
     void PrefabOverridesViewModel::applyAllToTemplate()
     {
-        if ( EditorToolAssetCommands::applyPrefabOverridesToTemplate( PrefabOverridesViewModelInternal::getPrefabTargetInstance() ) )
+        if ( EditorToolAssetCommands::applyPrefabOverridesToAsset( PrefabOverridesViewModelInternal::getPrefabTargetInstance() ) )
             SW_LOG_TRACE_ID( "PrefabTool.AppliedAllInstanceOverrides", "Applied all instance overrides back to template %#", _selectedPrefabPath.c_str() );
         else
             SW_LOG_ERROR_ID( "PrefabTool.CouldNotApplyOverrides", "Could not apply overrides to template %#", _selectedPrefabPath.c_str() );

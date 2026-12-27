@@ -1,0 +1,15 @@
+<Scene formatVersion="0" name="SceneLinkCellsAnnex">
+	<!-- 스트리밍하는 별관. 개발 실행의 XML 에는 셀이 없어 모두 상시 멤버다 — 셀 격자의 판정은 SceneSubLevelTest 가 쿠킹본 꼴로 한다 -->
+	<SceneSettings _bStreaming="true" _unloadMargin="0" _maxCellLoadsPerFrame="2" _addToWorldBudgetMicroseconds="2000">
+		<_cellGrid _cellSize="16" _loadingRadius="32" />
+	</SceneSettings>
+	<gameObjects>
+		<node id="1" name="Exit">
+			<GameObject _schemaVersion="0" _name="Exit" _bActive="true">
+				<_listComponent>
+					<SceneComponent _localID="6301528874120931040" _localPosition="0,1,0" />
+				</_listComponent>
+			</GameObject>
+		</node>
+	</gameObjects>
+</Scene>

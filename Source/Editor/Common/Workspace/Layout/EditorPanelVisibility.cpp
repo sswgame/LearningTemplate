@@ -19,12 +19,12 @@ namespace sw::editor
         return ConfigSubsystem::readConfigFile( *this, absPath ); // 새 값에 읽어 옮긴다 — 지면 지금 표가 그대로다
     }
 
-    bool EditorPanelVisibility::findOpen( string_view panelID, bool& outOpen ) const
+    bool EditorPanelVisibility::findOpen( string_view panelID, bool& outbOpen ) const
     {
         const auto iter = _mapOpen.find( panelID );
         if ( iter == _mapOpen.end() )
             return false;
-        outOpen = iter->second;
+        outbOpen = iter->second;
         return true;
     }
 } // namespace sw::editor

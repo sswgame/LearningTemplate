@@ -17,31 +17,31 @@ namespace sw
         };
     } // namespace
 
-    uint32 computeVehicleLampFlags( const VehicleLampInput& input )
+    uint32 VehicleLampInput::computeFlags() const
     {
         using Internal = VehicleLampInternal;
         uint32 flags   = 0;
-        if ( input._bDark )
+        if ( _bDark )
             flags |= toVehicleLampFlag( VehicleLamp::Headlight ) | toVehicleLampFlag( VehicleLamp::Tail );
 
-        const bool bPullBack  = input._throttle < -Internal::kInputDeadZone;
-        const bool bForward   = input._forwardSpeed > Internal::kMovingSpeed;
-        const bool bBraking   = input._brake > Internal::kInputDeadZone;
+        const bool bPullBack  = _throttle < -Internal::kInputDeadZone;
+        const bool bForward   = _forwardSpeed > Internal::kMovingSpeed;
+        const bool bBraking   = _brake > Internal::kInputDeadZone;
         const bool bSlowsDown = bPullBack && bForward;
         if ( bBraking || bSlowsDown )
             flags |= toVehicleLampFlag( VehicleLamp::Brake );
         if ( bPullBack && bForward == false )
             flags |= toVehicleLampFlag( VehicleLamp::Reverse );
 
-        int32      turn       = input._turnIntent;
-        const bool bSharp     = MathUtil::abs( input._steer ) >= Internal::kTurnSteer;
-        const bool bSlow      = MathUtil::abs( input._forwardSpeed ) < Internal::kTurnSignalSpeed;
+        int32      turn       = _turnIntent;
+        const bool bSharp     = MathUtil::abs( _steer ) >= Internal::kTurnSteer;
+        const bool bSlow      = MathUtil::abs( _forwardSpeed ) < Internal::kTurnSignalSpeed;
         const bool bAutomatic = turn == 0 && bSharp;
         if ( bAutomatic && bSlow )
-            turn = input._steer > 0.0f ? 1 : -1;
-        if ( turn < 0 || input._bHazard )
+            turn = _steer > 0.0f ? 1 : -1;
+        if ( turn < 0 || _bHazard )
             flags |= toVehicleLampFlag( VehicleLamp::TurnLeft );
-        if ( turn > 0 || input._bHazard )
+        if ( turn > 0 || _bHazard )
             flags |= toVehicleLampFlag( VehicleLamp::TurnRight );
         return flags;
     }

@@ -35,10 +35,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     ReceiptPollSpan::ReceiptPollSpan( Duration interval, Duration lookback, Duration maxAge )
         : _interval{ interval }
         , _lookback{ lookback }
@@ -67,7 +64,7 @@ namespace sw
         return true;
     }
 
-    UnixMilliseconds ReceiptPollSpan::getFrom() const
+    UnixMilliseconds ReceiptPollSpan::getQueryStartTime() const
     {
         if ( _cursor != UnixMilliseconds{} )
             return _cursor;
@@ -111,10 +108,7 @@ namespace sw
         _next      = UnixMilliseconds{};
         _bInFlight = SW_FALSE;
     }
-} // namespace sw
 
-namespace sw
-{
     StoreReceiptValidator::StoreReceiptValidator( ReceiptBuyerRule buyerRule, ReceiptPollSpan refundPollSpan, HTTPClient* pHTTPClient )
         : _buyerRule{ std::move( buyerRule ) }
         , _refundPollSpan{ refundPollSpan }
@@ -144,20 +138,13 @@ namespace sw
         if ( _bCursorMoved == SW_FALSE )
             return false;
         _bCursorMoved = SW_FALSE;
-        outLastRead   = _refundPollSpan.getLastRead();
+        outLastRead   = _refundPollSpan.getLastReadTime();
         return true;
     }
 
     bool StoreReceiptValidator::isNumericID( string_view text )
     {
-        if ( text.empty() || text.size() > StoreReceiptValidatorInternal::kMaxNumericIDSize )
-            return false;
-        for ( const utf8 character : text )
-        {
-            if ( CharUtil::isDigit( character ) == false )
-                return false;
-        }
-        return true;
+        return CharUtil::isBoundedText( text, StoreReceiptValidatorInternal::kMaxNumericIDSize, &CharUtil::isDigit<utf8> );
     }
 
     ReceiptResponseKind StoreReceiptValidator::classifyResponse( const HTTPClientResponse& response )
@@ -481,7 +468,7 @@ namespace sw
 
     void StoreReceiptValidator::pollDeliveryResults( vector<ReceiptDeliveryResult>& outListServiceResult )
     {
-        _deliveryResultBuffer.moveAllTo( outListServiceResult );
+        _deliveryResultBuffer.takeAll( outListServiceResult );
     }
 
     void StoreReceiptValidator::finishRefundPage( const ReceiptCall& call, const HTTPClientResponse& response, UnixMilliseconds now )
@@ -516,7 +503,7 @@ namespace sw
         }
         if ( page._bTruncated == SW_TRUE )
         {
-            if ( page._cursor > _refundPollSpan.getFrom() )
+            if ( page._cursor > _refundPollSpan.getQueryStartTime() )
             {
                 _refundPollSpan.continueFrom( page._cursor ); // 다음 틱에 이어 읽는다. 읽지 못한 것이 있었으면 끝난 뒤에 구간을 묶는다
                 return;
@@ -583,12 +570,12 @@ namespace sw
 
     void StoreReceiptValidator::pollCompletions( vector<ReceiptValidationResult>& outListResult )
     {
-        _completionBuffer.moveAllTo( outListResult );
+        _completionBuffer.takeAll( outListResult );
     }
 
     void StoreReceiptValidator::pollRefunds( vector<ReceiptRefundNotification>& outListNotification )
     {
-        _refundBuffer.moveAllTo( outListNotification );
+        _refundBuffer.takeAll( outListNotification );
     }
 
     void StoreReceiptValidator::shutdown()

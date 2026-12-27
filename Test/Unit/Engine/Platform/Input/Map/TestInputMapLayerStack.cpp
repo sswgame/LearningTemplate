@@ -132,7 +132,7 @@ SW_TEST_CASE( InputMapBindingRevisionTest, RebindAdvancesTheRevision )
 {
     InputMap            map;
     const hashed_string jump( "Jump" );
-    map.bind( jump, InputSlot::fromKey( Key::Space ), ActionTrigger::Pressed, hashed_string( "Gameplay" ) );
+    map.bind( jump, InputKey::fromKey( Key::Space ), ActionTrigger::Pressed, hashed_string( "Gameplay" ) );
     uint32 revision = map.getBindingRevision();
     SW_REQUIRE_TRUE( map.rebindKey( jump, Key::J, 0 ) );
     SW_EXPECT_TRUE( map.getBindingRevision() != revision );

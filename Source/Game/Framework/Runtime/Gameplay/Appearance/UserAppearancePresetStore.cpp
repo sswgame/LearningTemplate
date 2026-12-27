@@ -32,10 +32,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     void UserAppearancePresetFile::validate( ValidationContext& context ) const
     {
         for ( size_t index = 0; index < _listPreset.size(); ++index )

@@ -37,7 +37,7 @@ namespace sw
         , _bFocused{ SW_FALSE }
         , _bSurfaceLost{ SW_FALSE }
         , _bAppSuspended{ SW_FALSE }
-        , _reserved{ 0 }
+        , _bMotionSensorWanted{ SW_FALSE }
         , _displayMode{ WindowDisplayMode::Windowed }
         , _textInputClientMask{ 0 }
         , _arrReserved{}
@@ -52,8 +52,17 @@ namespace sw
         , _onModalLoopUpdate{}
         , _bResizePending{ SW_FALSE }
         , _bInModalLoopUpdate{ SW_FALSE }
+        , _bPlatformFocused{ SW_FALSE }
         , _reservedResize{ 0 }
     {
+    }
+
+    void GenericWindow::syncPlatformFocus( const bool bPlatformFocused )
+    {
+        if ( ( _bPlatformFocused == SW_TRUE ) == bPlatformFocused )
+            return;
+        _bPlatformFocused = bPlatformFocused ? SW_TRUE : SW_FALSE;
+        setFocusState( bPlatformFocused );
     }
 
     void GenericWindow::notifyResized( const uint32 width, const uint32 height )
@@ -146,6 +155,14 @@ namespace sw
         _textInputClientMask   = bWanted ? static_cast<uint8>( _textInputClientMask | clientBit ) : static_cast<uint8>( _textInputClientMask & ~clientBit );
         if ( isTextInputWanted() != bWasWanted )
             applyTextInputWanted( isTextInputWanted() );
+    }
+
+    void GenericWindow::requestMotionSensor( bool bWanted )
+    {
+        if ( isMotionSensorWanted() == bWanted )
+            return;
+        _bMotionSensorWanted = bWanted ? SW_TRUE : SW_FALSE;
+        applyMotionSensorWanted( bWanted );
     }
 
     void GenericWindow::setTextInputArea( const WindowTextInputArea& area )
@@ -254,7 +271,7 @@ namespace sw
         WindowTileSlot slot;
         const bool     bTile     = bHasTile || bHasTileColumns;
         const bool     bTileRead = bHasTile && bHasTileColumns && commandLine.getArgument( EngineDevArguments::kWindowTile, slot._index ) &&
-                               commandLine.getArgument( EngineDevArguments::kWindowTileColumns, slot._columnCount ) && slot.isValid();
+                                   commandLine.getArgument( EngineDevArguments::kWindowTileColumns, slot._columnCount ) && slot.isValid();
         if ( bTile && bTileRead == false )
         {
             SW_LOG_ERROR_ID( "Window.WindowTileNeedsBoth", "Window tile needs both -WinTile=<index 0..%#> and -WinTileColumns=<count 1..%#> - the window is not created",
@@ -324,7 +341,7 @@ namespace sw
             SW_LOG_ERROR_ID( "Window.WindowTitleBytesMust", "Window title is %# bytes - it must be shorter than %# bytes (GenericWindow::kTitleCapacity)", length, kTitleCapacity );
             return false;
         }
-        std::memcpy( _arrTitle, pSource, length + 1 );
+        Memory::copy( _arrTitle, pSource, length + 1 );
         return true;
     }
 
@@ -339,7 +356,7 @@ namespace sw
         if ( getSurfaceKind() != NativeSurfaceKind::X11 )
             return false;
         X11SurfaceHandles handles;
-        handles._pDisplay = getNativeDisplay();
+        handles._pDisplay = findNativeDisplay();
         handles._window   = static_cast<uint64>( reinterpret_cast<uintptr_t>( getNativeHandle() ) );
         if ( handles._pDisplay == nullptr || handles._window == 0 )
             return false;
@@ -368,7 +385,7 @@ namespace sw
     {
         if ( _arrTitle[0] == '\0' )
             return false;
-        // 모달 루프 틱 안에서 창을 부수면 그 창에서 도는 OS 모달 루프가 사라진 창을 붙든다 — 부르는 쪽(`App::runFrame`)이 건너뛴다.
+        // 모달 루프 틱 안에서 창을 부수면 그 창에서 도는 OS 모달 루프가 사라진 창을 붙든다 — 부르는 쪽(`App::Frame::applyDeviceChange`)이 건너뛴다.
         SW_ASSERT( isInModalLoopUpdate() == false );
 
         // 다시 만들어도 보이던 창은 보여야 한다. 빠뜨리면 백엔드 교체 뒤 창이 사라진다.
@@ -390,7 +407,7 @@ namespace sw
 
         // 플랫폼의 `initializeWindow` 가 제목을 `_arrTitle` 에 다시 담으므로 사본으로 넘긴다(같은 버퍼를 읽으며 쓰지 않게).
         utf8 arrTitle[kTitleCapacity];
-        std::memcpy( arrTitle, _arrTitle, kTitleCapacity );
+        Memory::copy( arrTitle, _arrTitle, kTitleCapacity );
         const bool bOk = initializeWindow( arrTitle, width, height );
         // 새 창은 늘 창 모드로 선다. 전체 화면이던 창은 보이기 전에 같은 방식으로 되돌린다(크기 통보는 `_bRecreating` 이 삼킨다).
         if ( bOk && _displayMode != WindowDisplayMode::Windowed )

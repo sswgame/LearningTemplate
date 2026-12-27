@@ -3,11 +3,13 @@
 #include "pch.h"
 
 #include "Core/Concurrency/Futex.h"
-#include "Core/Concurrency/atomic.h"
+#include "Core/Base/atomic.h"
 #include "Core/File/FileUtil.h"
 #include "Core/String/StringUtil.h"
 
 #include "Engine/Base/EngineSubsystems.h"
+#include "Engine/Data/Content/AssetPaths.h"
+#include "Engine/Data/Serialization/Serializer/StateIO.h"
 #include "Engine/World/Object/Component/SceneComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
@@ -16,7 +18,6 @@
 #include "Engine/World/Scene/SceneDocument.h"
 #include "Engine/World/Scene/SceneStreamingSubsystem.h"
 #include "Engine/World/Scene/SceneSubLevelSubsystem.h"
-#include "Engine/Data/Serialization/Serializer/StateIO.h"
 
 #include "Foundation/File/AsyncFileIOSubsystem.h"
 #include "Foundation/File/IContentFileSource.h"
@@ -41,13 +42,13 @@ namespace
     {
         static constexpr uint32 kWholeBudgetMicroseconds = 1'000'000'000u; ///< 한 프레임에 모두 짓는 예산
         static constexpr uint32 kCellCount               = 3;
-        static constexpr uint32 kSceneObjectsPerCell     = 2;
+        static constexpr uint32 kGameObjectsPerCell     = 2;
 
         /**
          * @brief 셀 (0,0) · (1,0) · … 에 씬 오브젝트 @p sceneObjectsPerCell 개씩(파일 id 1 부터)인 스트리밍 문서입니다. 셀 한 변 10 m, 로딩 반경 6 m.
          * @details 셀 x 의 씬 오브젝트는 x*10+2 · x*10+8 · 그 뒤는 x*10+3..7 자리(z 5)다.
          */
-        static SceneDocument makeDocument( uint32 budgetMicroseconds, uint32 cellCount = kCellCount, uint32 sceneObjectsPerCell = kSceneObjectsPerCell )
+        static SceneDocument makeDocument( uint32 budgetMicroseconds, uint32 cellCount = kCellCount, uint32 sceneObjectsPerCell = kGameObjectsPerCell )
         {
             SceneDocument doc{};
             doc._name                                        = "Streamed";
@@ -63,14 +64,14 @@ namespace
             {
                 SceneDocument::StreamingCell cell{};
                 cell._cell = StreamingCellCoord{ x, 0 };
-                for ( uint32 sceneObjectIndex = 0; sceneObjectIndex < sceneObjectsPerCell; ++sceneObjectIndex )
+                for ( uint32 gameObjectIndex = 0; gameObjectIndex < sceneObjectsPerCell; ++gameObjectIndex )
                 {
-                    const int32                            offset = sceneObjectIndex == 0 ? 2 : ( sceneObjectIndex == 1 ? 8 : 3 + static_cast<int32>( sceneObjectIndex % 5 ) );
+                    const int32                            offset = gameObjectIndex == 0 ? 2 : ( gameObjectIndex == 1 ? 8 : 3 + static_cast<int32>( gameObjectIndex % 5 ) );
                     fixed_string<constant::buffer::kMax32> position;
                     formatstring( position, "%#,0,5", static_cast<int64>( x * 10 + offset ) );
                     fixed_string<constant::buffer::kMax32> name;
                     formatstring( name, "Crate%#", static_cast<int64>( fileID ) );
-                    cell._listSceneObjectNode.push_back( test::SceneTestNode::make( fileID, name, position ) );
+                    cell._listGameObjectNode.push_back( test::SceneTestNode::make( fileID, name, position ) );
                     fileID += 1;
                 }
                 doc._listStreamingCell.push_back( std::move( cell ) );
@@ -172,20 +173,20 @@ namespace
  */
 SW_TEST_CASE( SceneStreamingTest, SmallBudgetSplitsCellAcrossFramesHiddenUntilDone )
 {
-    constexpr uint32              kSceneObjectCount = 24;
+    constexpr uint32              kGameObjectCount = 24;
     const test::ScopedDeterministicRunPolicy policy{ false };
     const float3                  source{ 5.0f, 0.0f, 5.0f }; // 셀 (0,0) 하나뿐이다
     const StreamingCellCoord      cell{ 0, 0 };
 
     Scene sliced{ "Sliced" };
-    SW_REQUIRE_TRUE( sliced.instantiate( Util::makeDocument( 1u, 1, kSceneObjectCount ) ) ); // 씬 오브젝트 하나가 1 us 보다 오래 걸린다 — 프레임마다 하나씩 짓는다
+    SW_REQUIRE_TRUE( sliced.instantiate( Util::makeDocument( 1u, 1, kGameObjectCount ) ) ); // 씬 오브젝트 하나가 1 us 보다 오래 걸린다 — 프레임마다 하나씩 짓는다
     SceneStreamingSubsystem& slicedStreaming = sliced.getObjectManager()->getSubsystem<SceneStreamingSubsystem>();
     Util::setSource( slicedStreaming, source );
     slicedStreaming.update( GameSeconds{ 0.0f } );
     SW_EXPECT_FALSE( slicedStreaming.isCellLoaded( cell ) );
     SW_EXPECT_TRUE( Util::findByFileID( sliced, 1 ) == nullptr ); // 지었지만 드러나지 않았다(순회 밖)
     uint32 frameCount = 1;
-    while ( slicedStreaming.isCellLoaded( cell ) == false && frameCount < kSceneObjectCount + 2 )
+    while ( slicedStreaming.isCellLoaded( cell ) == false && frameCount < kGameObjectCount + 2 )
     {
         slicedStreaming.update( GameSeconds{ 0.0f } );
         frameCount += 1;
@@ -194,13 +195,13 @@ SW_TEST_CASE( SceneStreamingTest, SmallBudgetSplitsCellAcrossFramesHiddenUntilDo
     SW_EXPECT_TRUE( frameCount > 1 );
 
     Scene whole{ "Whole" };
-    SW_REQUIRE_TRUE( whole.instantiate( Util::makeDocument( Util::kWholeBudgetMicroseconds, 1, kSceneObjectCount ) ) );
+    SW_REQUIRE_TRUE( whole.instantiate( Util::makeDocument( Util::kWholeBudgetMicroseconds, 1, kGameObjectCount ) ) );
     SceneStreamingSubsystem& wholeStreaming = whole.getObjectManager()->getSubsystem<SceneStreamingSubsystem>();
     Util::setSource( wholeStreaming, source );
     wholeStreaming.update( GameSeconds{ 0.0f } );
     SW_REQUIRE_TRUE( wholeStreaming.isCellLoaded( cell ) );
 
-    for ( uint64 fileID = 1; fileID <= kSceneObjectCount; ++fileID )
+    for ( uint64 fileID = 1; fileID <= kGameObjectCount; ++fileID )
     {
         const GameObject* pSliced = Util::findByFileID( sliced, fileID );
         const GameObject* pWhole  = Util::findByFileID( whole, fileID );
@@ -219,11 +220,11 @@ SW_TEST_CASE( SceneStreamingTest, SmallBudgetSplitsCellAcrossFramesHiddenUntilDo
  */
 SW_TEST_CASE( SceneStreamingTest, ModuleUnloadAbandonsCellBuild )
 {
-    constexpr uint32              kSceneObjectCount = 6;
+    constexpr uint32              kGameObjectCount = 6;
     const test::ScopedDeterministicRunPolicy policy{ false };
     const StreamingCellCoord      cell{ 0, 0 };
     Scene                         scene{ "Sliced" };
-    SW_REQUIRE_TRUE( scene.instantiate( Util::makeDocument( 1u, 1, kSceneObjectCount ) ) ); // 프레임마다 씬 오브젝트 하나
+    SW_REQUIRE_TRUE( scene.instantiate( Util::makeDocument( 1u, 1, kGameObjectCount ) ) ); // 프레임마다 씬 오브젝트 하나
     GameObjectManager&       objects   = *scene.getObjectManager();
     SceneStreamingSubsystem& streaming = objects.getSubsystem<SceneStreamingSubsystem>();
     Util::setSource( streaming, float3{ 5.0f, 0.0f, 5.0f } );
@@ -236,13 +237,13 @@ SW_TEST_CASE( SceneStreamingTest, ModuleUnloadAbandonsCellBuild )
     SW_EXPECT_EQUAL( 0u, Util::countNamed( objects, "Crate1" ) );
 
     uint32 frameCount = 0;
-    while ( streaming.isCellLoaded( cell ) == false && frameCount < kSceneObjectCount * 4 )
+    while ( streaming.isCellLoaded( cell ) == false && frameCount < kGameObjectCount * 4 )
     {
         streaming.update( GameSeconds{ 0.0f } );
         frameCount += 1;
     }
     SW_REQUIRE_TRUE( streaming.isCellLoaded( cell ) );
-    for ( uint64 fileID = 1; fileID <= kSceneObjectCount; ++fileID )
+    for ( uint64 fileID = 1; fileID <= kGameObjectCount; ++fileID )
     {
         SW_EXPECT_TRUE( Util::findByFileID( scene, fileID ) != nullptr );
     }
@@ -335,14 +336,14 @@ SW_TEST_CASE( SceneStreamingTest, CookedReadRejectsBadBoundsAndFileIDs )
     SW_EXPECT_FALSE( saveAndLoad( infiniteBounds, "infinitebounds.scene.bin" ) );
 
     SceneDocument repeatedID = Util::makeDocument( Util::kWholeBudgetMicroseconds );
-    repeatedID._listSceneObjectNode.push_back( test::SceneTestNode::make( 100, "AlwaysA", "0,0,0" ) );
-    repeatedID._listSceneObjectNode.push_back( test::SceneTestNode::make( 100, "AlwaysB", "1,0,0" ) );
+    repeatedID._listGameObjectNode.push_back( test::SceneTestNode::make( 100, "AlwaysA", "0,0,0" ) );
+    repeatedID._listGameObjectNode.push_back( test::SceneTestNode::make( 100, "AlwaysB", "1,0,0" ) );
     SW_EXPECT_FALSE( saveAndLoad( repeatedID, "repeatedid.scene.bin" ) );
     SW_EXPECT_TRUE( saveAndLoad( Util::makeDocument( Util::kWholeBudgetMicroseconds ), "valid.scene.bin" ) ); // 손대지 않은 쿠킹본은 읽힌다
 
     vector<uint8> cellBytes;
-    SW_REQUIRE_TRUE( SceneDocument::writeStreamingCellContent( vector<SceneDocument::SceneObjectNode>{ test::SceneTestNode::make( 0, "NoID", "0,0,0" ) }, cellBytes ) );
-    vector<SceneDocument::SceneObjectNode> listCellNode;
+    SW_REQUIRE_TRUE( SceneDocument::writeStreamingCellContent( vector<SceneDocument::GameObjectNode>{ test::SceneTestNode::make( 0, "NoID", "0,0,0" ) }, cellBytes ) );
+    vector<SceneDocument::GameObjectNode> listCellNode;
     SW_EXPECT_FALSE( SceneDocument::readStreamingCellContent( cellBytes.data(), cellBytes.size(), listCellNode, "test" ) );
 
     StreamingCellGrid    grid;
@@ -380,11 +381,12 @@ SW_TEST_CASE( SceneStreamingTest, UnloadWhileReadingCancelsWithoutLeak )
     SW_REQUIRE_TRUE( cooked.load( test::ScopedScratchDomain::makeID( kFileName ), SerializeFormat::Binary ) );
     SW_REQUIRE_EQUAL( size_t{ Util::kCellCount }, cooked._listStreamingCell.size() );
     SW_EXPECT_TRUE( cooked._listStreamingCell[0].hasFileContent() );
-    SW_EXPECT_TRUE( cooked._listStreamingCell[0]._listSceneObjectNode.empty() ); // 색인만 상주한다
+    SW_EXPECT_TRUE( cooked._listStreamingCell[0]._listGameObjectNode.empty() ); // 색인만 상주한다
 
-    LatchedContentFileSource      latched{ IContentFileSource::getCurrent(), kFileName };
-    const IContentFileSource::CurrentSubscription contentSource = IContentFileSource::setCurrent( &latched );
-    Scene                         scene{ "Cooked" };
+    AssetPaths&                              paths = engine::getSubsystem<AssetPaths>();
+    LatchedContentFileSource                 latched{ paths.getFileSource(), kFileName };
+    const AssetPaths::FileSourceSubscription contentSource = paths.setFileSource( &latched );
+    Scene                                    scene{ "Cooked" };
     SW_REQUIRE_TRUE( scene.instantiate( cooked ) );
     SceneStreamingSubsystem& streaming = scene.getObjectManager()->getSubsystem<SceneStreamingSubsystem>();
 
@@ -523,7 +525,7 @@ SW_TEST_CASE( SceneStreamingTest, RuntimeSpawnJoinsTheCellOfItsPosition )
  * @brief [SceneStreamingTest] 쿠킹본 머리는 셀 씬 오브젝트의 가장 큰 파일 id 를 싣고, 셀을 하나도 읽지 않은 씬이 새 오브젝트에 주는 파일 id 는 그 위다 — 내려간 셀의 씬 오브젝트와 겹치지 않는다.
  *        셀 색인의 파일 id 만 내려가 있음으로 답한다(그 아래의 빈 id 는 모르는 것이다).
  */
-SW_TEST_CASE( SceneStreamingTest, NewFileIDSkipsUnreadCellSceneObjects )
+SW_TEST_CASE( SceneStreamingTest, NewFileIDSkipsUnreadCellGameObjects )
 {
     constexpr const utf8*           kFileName = "streammaxid.scene.bin";
     const test::ScopedDeterministicRunPolicy   policy{ false };
@@ -531,12 +533,12 @@ SW_TEST_CASE( SceneStreamingTest, NewFileIDSkipsUnreadCellSceneObjects )
     const optional<AbsolutePath>    binPath = AbsolutePath::tryMake( domain.makeDiskPath( kFileName ).str() );
     SW_REQUIRE_TRUE( binPath.has_value() );
     SceneDocument source = Util::makeDocument( Util::kWholeBudgetMicroseconds );
-    source._listStreamingCell[1]._listSceneObjectNode.pop_back(); // 파일 id 4 를 지운 씬 — 상한(6) 아래의 빈 id 다
+    source._listStreamingCell[1]._listGameObjectNode.pop_back(); // 파일 id 4 를 지운 씬 — 상한(6) 아래의 빈 id 다
     SW_REQUIRE_TRUE( source.save( *binPath, SerializeFormat::Binary ) );
 
     SceneDocument cooked{};
     SW_REQUIRE_TRUE( cooked.load( test::ScopedScratchDomain::makeID( kFileName ), SerializeFormat::Binary ) );
-    SW_EXPECT_EQUAL( uint64{ Util::kCellCount } * Util::kSceneObjectsPerCell, cooked._maxCellFileID ); // 셀 셋 × 씬 오브젝트 둘 — 파일 id 1..6
+    SW_EXPECT_EQUAL( uint64{ Util::kCellCount } * Util::kGameObjectsPerCell, cooked._maxCellFileID ); // 셀 셋 × 씬 오브젝트 둘 — 파일 id 1..6
     SW_REQUIRE_EQUAL( size_t{ Util::kCellCount }, cooked._listStreamingCell.size() );
     SW_EXPECT_TRUE( cooked._listStreamingCell[0]._listFileID == vector<uint64>( { 1, 2 } ) ); // 색인이 셀마다 파일 id 를 싣는다
 
@@ -549,7 +551,7 @@ SW_TEST_CASE( SceneStreamingTest, NewFileIDSkipsUnreadCellSceneObjects )
     GameObject* pFresh = scene.getObjectManager()->createGameObject( hashed_string( "Fresh" ) );
     SW_REQUIRE_NOT_NULL( pFresh );
     scene.getObjectManager()->mergePendingAdds();
-    SW_EXPECT_EQUAL( uint64{ Util::kCellCount * Util::kSceneObjectsPerCell + 1 }, scene.getOrAssignFileID( pFresh->getObjectID() ) );
+    SW_EXPECT_EQUAL( uint64{ Util::kCellCount * Util::kGameObjectsPerCell + 1 }, scene.getOrAssignFileID( pFresh->getObjectID() ) );
 }
 
 /** @brief [SceneStreamingTest] 내렸다 다시 올린 셀은 런타임 칸(`RuntimeState`)까지 지킨다 — 떠 둔 상태의 목적이 스냅숏이다(저작 목적이면 처음 값으로 돌아온다) */
@@ -643,7 +645,7 @@ SW_TEST_CASE( SceneStreamingTest, SaveStateRestoresCellsOverAClearedManager )
 
 /**
  * @brief [SceneStreamingTest] 복원은 찍을 때 올라 있던 셀만 갱신을 기다리지 않고 그 자리에서 짓는다 — 떠 두고 내린 셀은 내려간 채 남는다
- * @details 리플레이 키 복원이 첫 물리 스텝 앞에 셀 바디를 세우는 길이다(`buildRestoredCells`). 셀은 다시 지어 새 오브젝트 id 를 받고, 파일 id 로 찾는다.
+ * @details 리플레이 키 복원이 첫 물리 스텝 앞에 셀 바디를 세우는 길이다(`instantiateRestoredCells`). 셀은 다시 지어 새 오브젝트 id 를 받고, 파일 id 로 찾는다.
  */
 SW_TEST_CASE( SceneStreamingTest, RestoredSaveBuildsLoadedCellsAtOnce )
 {
@@ -670,7 +672,7 @@ SW_TEST_CASE( SceneStreamingTest, RestoredSaveBuildsLoadedCellsAtOnce )
     scene.rebindRestoredFileIDs( {} );
     streaming.applySaveState( std::move( state ) );
     SW_EXPECT_EQUAL( 0u, streaming.getLoadedCellCount() ); // 얹기만 해서는 짓지 않는다
-    streaming.buildRestoredCells();
+    streaming.instantiateRestoredCells();
     SW_EXPECT_FALSE( streaming.isCellLoaded( StreamingCellCoord{ 0, 0 } ) );
     SW_REQUIRE_TRUE( streaming.isCellLoaded( StreamingCellCoord{ 1, 0 } ) );
     SW_EXPECT_TRUE( scene.findObjectIDByFileID( 3 ) != 0 );
@@ -683,10 +685,10 @@ SW_TEST_CASE( SceneStreamingTest, RestoredSaveBuildsLoadedCellsAtOnce )
  */
 SW_TEST_CASE( SceneStreamingTest, ObjectArrivingAtABuildingCellIsBuiltWithIt )
 {
-    constexpr uint32              kSceneObjectsPerCell = 4;
+    constexpr uint32              kGameObjectsPerCell = 4;
     const test::ScopedDeterministicRunPolicy policy{ false };
     Scene                         scene{ "Arriving" };
-    SW_REQUIRE_TRUE( scene.instantiate( Util::makeDocument( 1u, Util::kCellCount, kSceneObjectsPerCell ) ) ); // 씬 오브젝트 하나가 1 us 보다 오래 걸린다
+    SW_REQUIRE_TRUE( scene.instantiate( Util::makeDocument( 1u, Util::kCellCount, kGameObjectsPerCell ) ) ); // 씬 오브젝트 하나가 1 us 보다 오래 걸린다
     SceneStreamingSubsystem& streaming   = scene.getObjectManager()->getSubsystem<SceneStreamingSubsystem>();
     const StreamingSource    arrSource[] = {
         StreamingSource{ float3{ 5.0f, 0.0f, 5.0f }, streaming.getLoadingRadius(), Priority::Normal},
@@ -696,7 +698,7 @@ SW_TEST_CASE( SceneStreamingTest, ObjectArrivingAtABuildingCellIsBuiltWithIt )
     const StreamingCellCoord buildingCell{ 2, 0 };
     SW_REQUIRE_TRUE( streaming.setExternalSources( span<const StreamingSource>( arrSource, 2 ) ) );
     uint32 frameCount = 0;
-    while ( streaming.isCellLoaded( startCell ) == false && frameCount < kSceneObjectsPerCell * 4 )
+    while ( streaming.isCellLoaded( startCell ) == false && frameCount < kGameObjectsPerCell * 4 )
     {
         streaming.update( GameSeconds{ 0.0f } );
         frameCount += 1;
@@ -711,7 +713,7 @@ SW_TEST_CASE( SceneStreamingTest, ObjectArrivingAtABuildingCellIsBuiltWithIt )
     pMover->getPrimarySceneComponent()->setLocalPosition( float3{ 24.0f, 0.0f, 5.0f } );
     SW_REQUIRE_TRUE( streaming.setExternalSources( span<const StreamingSource>( &arrSource[1], 1 ) ) );
     frameCount = 0;
-    while ( streaming.isCellLoaded( buildingCell ) == false && frameCount < kSceneObjectsPerCell * 4 )
+    while ( streaming.isCellLoaded( buildingCell ) == false && frameCount < kGameObjectsPerCell * 4 )
     {
         streaming.update( GameSeconds{ 0.0f } );
         frameCount += 1;
@@ -730,9 +732,9 @@ SW_TEST_CASE( SceneStreamingTest, ObjectArrivingAtABuildingCellIsBuiltWithIt )
 /** @brief [SceneStreamingTest] 앵커에서 뗀 하위 레벨 멤버는 자리가 있는 루트여도 셀에 들지 않는다 — 셀과 함께 지워지지 않고 하위 레벨 몫으로 남는다 */
 SW_TEST_CASE( SceneStreamingTest, DetachedSubLevelMemberStaysOutOfCells )
 {
-    const string shopScene = test::makeMinimalSceneXML(
-        "Shop", "<entities><entity id=\"1\" name=\"Box\"><GameObject _schemaVersion=\"0\" _name=\"Box\" _bActive=\"true\"><_listComponent><SceneComponent _localID=\"1\" "
-                "_localPosition=\"0,1,0\" /></_listComponent></GameObject></entity></entities>" );
+    const string shopScene = test::SceneXMLTestUtil::makeMinimal(
+        "Shop", "<gameObjects><node id=\"1\" name=\"Box\"><GameObject _schemaVersion=\"0\" _name=\"Box\" _bActive=\"true\"><_listComponent><SceneComponent _localID=\"1\" "
+                "_localPosition=\"0,1,0\" /></_listComponent></GameObject></node></gameObjects>" );
     const test::ScopedDeterministicRunPolicy   policy{ false };
     const test::ScopedScratchDomain domain;
     SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "streamshop.scene.xml" ), shopScene ).has_value() );

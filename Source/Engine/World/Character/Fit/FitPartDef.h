@@ -59,10 +59,7 @@ namespace sw
         PROPERTY( Min = 0.0, Units = m )
         float32 _width{ 0.02f };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 피팅 부품 파일 루트(`<PartFit layer profile>`)의 칸입니다. */
     REFLECT()
     struct SW_API FitPartRootParams
@@ -96,10 +93,7 @@ namespace sw
         PROPERTY( Required )
         uint32 _vertex{ 0 };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 손 수정 델타 조각 하나입니다. 모프가 비면 항상 적용하고, 있으면 그 체형 모프의 가중치만큼 적용합니다(체형별 보정). */
     REFLECT()
     struct SW_API FitCorrectiveDef
@@ -110,10 +104,7 @@ namespace sw
         hashed_string              _morph{};
         vector<FitCorrectiveDelta> _listDelta{};
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 부품 하나의 피팅 데이터입니다. */
     class SW_API FitPartDef
     {
@@ -125,7 +116,7 @@ namespace sw
             { ".partfit.xml", AssetSuffixRole::Plain },
         };
         /** @brief 이 에셋 종류입니다(등록은 `CharacterDataCache.cpp` 의 줄이 로더를 더한다). */
-        static constexpr AssetTypeDef kAssetType{ "FitPartDef", kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} };
+        static constexpr AssetTypeDesc kAssetType{ "FitPartDef", kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} };
 
         /** @brief XML 텍스트에서 읽습니다. 모르는 속성 · 원소와 빠진 값은 오류입니다. 겹 · 프로필 · 영역 이름은 피팅 표와 만나는 곳에서 `validateNames` 로 대조합니다. */
         [[nodiscard]] bool loadFromDetachedText( string_view xmlText, string_view sourceName );

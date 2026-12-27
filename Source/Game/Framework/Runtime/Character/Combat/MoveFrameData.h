@@ -38,7 +38,7 @@ namespace sw
         High = 0,
         Mid,
         Low,
-        Throw
+        Throw,
     };
 
     /** @brief 히트박스의 모양입니다. */
@@ -46,7 +46,7 @@ namespace sw
     enum class HitboxShape : uint8
     {
         Box = 0, ///< 중심 (x, y), 크기 (w, h)
-        Capsule  ///< 중심 (x, y), 크기 (w, h) 의 끝이 둥근 상자. 반지름은 min(w, h) / 2 다
+        Capsule, ///< 중심 (x, y), 크기 (w, h) 의 끝이 둥근 상자. 반지름은 min(w, h) / 2 다
     };
 
     /** @brief 프레임 구간 하나의 히트박스입니다. 좌표는 기술을 쓰는 쪽 기준(x 가 앞, y 가 위)이고, 단위는 게임이 정합니다. */
@@ -70,10 +70,7 @@ namespace sw
         PROPERTY()
         HitboxShape _shape{ HitboxShape::Box };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 캔슬 창 하나입니다. 이 프레임 구간에 이어 낼 수 있는 기술을 담습니다. */
     REFLECT()
     struct SW_GAME_API MoveCancelWindow
@@ -91,10 +88,7 @@ namespace sw
 
         MoveCancelWindow();
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 기술 하나의 프레임 데이터입니다. 프레임 수는 모두 정수, 피해는 게임이 정한 단위입니다. */
     REFLECT()
     struct SW_GAME_API MoveFrameData
@@ -147,17 +141,37 @@ namespace sw
         /** @brief 마지막 지속 프레임 번호입니다. */
         int32 getLastActiveFrame() const { return _startup + _active - 1; }
     };
-} // namespace sw
 
-namespace sw
-{
+    /**
+     * @brief 콤보 하나입니다. 같은 `MoveCatalog` 의 기술 id 를 순서대로 연결하며, 다음 기술로 가려면 그 기술의 캔슬 창이 열려 있어야 합니다.
+     * @details 키트마다 콤보 형식을 따로 두지 않는다. 액션 플랫포머의 무기 콤보와 메카의 근접 콤보가 이 표를 읽는다.
+     *          대전 키트는 이 줄을 장비로 읽는다 — `moves` 는 순서 없이 그 장비를 들었을 때만 나가는 기술이고 `buffer` 는 쓰지 않는다(`FighterDef::_listWeapon`).
+     */
+    REFLECT()
+    struct SW_GAME_API MoveComboDef
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Required )
+        hashed_string _id{};
+        PROPERTY( Name = "moves" )
+        vector<hashed_string> _listMove{}; ///< 속성 `moves`(하나 이상, 모두 이 카탈로그의 기술)
+        PROPERTY( Name = "buffer", Min = 0 )
+        int32 _attackBufferFrames{ 8 }; ///< 공격 버튼을 이 프레임 수만큼 기억한다(콤보를 미리 누를 수 있다)
+        PROPERTY( Name = "switchMove" )
+        hashed_string _switchMove{}; ///< 기술 중 이 콤보로 전환할 때 내는 진입 공격. 비면 쉬는 중에만 전환한다
+        PROPERTY( Name = "switchCooldown", Min = 0 )
+        int32 _switchCooldownFrames{ 0 }; ///< 이 콤보로 전환한 뒤 다시 전환하지 못하는 프레임 수
+    };
+
     /**
      * @class MoveCatalog
-     * @brief 기술의 프레임 데이터 표(`<MoveCatalog>`)를 읽습니다.
+     * @brief 기술의 프레임 데이터와 콤보 표(`<MoveCatalog>`)를 읽습니다.
      * @code
      *     <MoveCatalog><Move id=".." startSound=".." hitSound=".." blockSound=".." startup="10" active="2" recovery="15" damage="12" chip="2" hitstun="20" blockstun="12" hitstop="8"
      *         height="Mid" launcher="false" knockdown="false" wallSplat="false" unblockable="false">
-     *         <Hitbox from="10" to="11" x=".." y=".." w=".." h=".." shape="Box"/><Cancel from="12" to="20" moves="a,b" onHit="true"/></Move></MoveCatalog>
+     *         <Hitbox from="10" to="11" x=".." y=".." w=".." h=".." shape="Box"/><Cancel from="12" to="20" moves="a,b" onHit="true"/></Move>
+     *         <Combo id="sword" moves="a,b" buffer="8" switchMove="a" switchCooldown="30"/></MoveCatalog>
      * @endcode
      */
     class SW_GAME_API MoveCatalog : public GameCatalog<MoveFrameData, XMLCatalog<MoveCatalog>>
@@ -170,22 +184,26 @@ namespace sw
             { ".moves.xml", AssetSuffixRole::Plain },
         };
         /** @brief 이 에셋 종류입니다(등록은 `MoveFrameData.cpp` 의 줄이 로더를 더한다). */
-        static constexpr AssetTypeDef kAssetType{ "MoveCatalog", kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} };
+        static constexpr AssetTypeDesc kAssetType{ "MoveCatalog", kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} };
 
         MoveCatalog();
+
+        /** @brief 콤보입니다. 없으면 nullptr 입니다. 있는 콤보의 기술은 모두 이 카탈로그에 있습니다(읽을 때 봅니다). */
+        const MoveComboDef* findCombo( const hashed_string& id ) const { return _comboCatalog.find( id ); }
 
     private:
         static constexpr const utf8* kXMLRootName = "MoveCatalog"; ///< 루트 원소(`XMLCatalog`)
         XMLElementReadResult         loadRoot( const XMLCatalogRoot& root, ValidationContext& context );
         [[nodiscard]] bool           loadMove( const XMLNode& node, ValidationContext& context );
+        [[nodiscard]] bool           loadCombo( const XMLNode& node, ValidationContext& context );
+
+    private:
+        GameCatalog<MoveComboDef> _comboCatalog;
     };
 
     /** @brief 공유 캐시는 이 카탈로그의 .cpp 가 인스턴스화합니다. 쓰는 쪽은 사본을 읽지 않고 `SharedAssetCache<MoveCatalog>::acquire` 로 한 벌을 받습니다. */
     SW_DECLARE_SHARED_ASSET_CACHE( SW_GAME_API_EXTERN_TEMPLATE, MoveCatalog );
-} // namespace sw
 
-namespace sw
-{
     /** @brief 기술이 진행되는 위상입니다. */
     enum class MovePhase : uint8
     {
@@ -193,7 +211,7 @@ namespace sw
         Startup,
         Active,
         Recovery,
-        Finished ///< 마지막 프레임이 지났다(다음 기술 · 중립으로)
+        Finished, ///< 마지막 프레임이 지났다(다음 기술 · 중립으로)
     };
 
     /**
@@ -242,7 +260,7 @@ namespace sw
         bool                 isPlaying() const { return _bPlaying == SW_TRUE; }
         bool                 hasContact() const { return _bContact == SW_TRUE; }
         bool                 wasBlocked() const { return _bBlocked == SW_TRUE; }
-        bool                 isInHitstop() const { return _hitStop.isActive(); }
+        bool                 isInHitStop() const { return _hitStop.isActive(); }
         /** @brief 이 기술의 멈춤 시계입니다. */
         const HitStopClock& getHitStop() const { return _hitStop; }
         /** @brief 지금 프레임에 켜진 히트박스를 @p outListHitbox 에 채우고(먼저 비웁니다) 그 개수를 반환합니다. */

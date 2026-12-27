@@ -25,7 +25,7 @@ namespace sw
     enum class SortOrder : uint8
     {
         Ascending = 0,
-        Descending ///< 큰 것부터("마지막 N 개" · 표의 큰 값 위)
+        Descending, ///< 큰 것부터("마지막 N 개" · 표의 큰 값 위)
     };
 
     /** @brief 정렬이 같은 원소의 원래 순서를 지킬지입니다(`VectorUtil::sort` · `sortRange` 의 템플릿 인자). */
@@ -42,7 +42,7 @@ namespace sw
         bool  _bTied{ false };                           ///< 같은 최고 점수를 낸 번호가 둘 이상이다
 
         /** @brief 최고 점수가 하나뿐일 때만 그 번호이고, 후보가 없거나 동점이면 -1 입니다. */
-        [[nodiscard]] int32 getUniqueIndex() const { return _bTied ? constant::invalid_index::kInt32 : _index; }
+        [[nodiscard]] int32 findUniqueIndex() const { return _bTied ? constant::invalid_index::kInt32 : _index; }
     };
 
     /**
@@ -139,6 +139,24 @@ namespace sw
         {
             SW_ASSERT( index < list.size() );
             list.erase( list.begin() + static_cast<ptrdiff_t>( index ) );
+        }
+
+        /** @brief 뒤에서 @p maxCount 개만 남기고 앞(오래된 것)을 지웁니다. 0 이하면 비웁니다. */
+        template <typename TVector, typename TCount>
+        static void keepLast( TVector& list, TCount maxCount )
+        {
+            static_assert( std::is_integral_v<TCount>, "keepLast: 개수는 정수다" );
+            const size_t kept = maxCount > 0 ? static_cast<size_t>( maxCount ) : 0;
+            if ( list.size() > kept )
+                list.erase( list.begin(), list.begin() + static_cast<ptrdiff_t>( list.size() - kept ) );
+        }
+
+        /** @brief 끝에 더하되 길이가 @p maxCount 를 넘지 않게 앞(오래된 것)부터 버립니다. 상한이 1 보다 작으면 1 로 봅니다(새 원소는 늘 남는다). */
+        template <typename TVector, typename TCount>
+        static void pushKeepingLast( TVector& list, typename TVector::value_type element, TCount maxCount )
+        {
+            keepLast( list, maxCount > 1 ? static_cast<size_t>( maxCount ) - 1 : size_t{ 0 } );
+            list.push_back( std::move( element ) );
         }
 
         /**
@@ -552,14 +570,23 @@ namespace sw
         {
             sortRange<kStability>( first, last, std::less<>{} );
         }
-        /** @brief [@p first, @p last) 부분만 `compare` 로 정렬합니다. 같은 원소의 순서는 @p kStability 가 정합니다. */
+        /**
+         * @brief [@p first, @p last) 부분만 `compare` 로 정렬합니다. 같은 원소의 순서는 @p kStability 가 정합니다.
+         * @details 안정 정렬은 이미 차례대로면 그대로 둔다 — `std::stable_sort` 는 정렬된 입력에도 임시 버퍼(원소 절반)를 잡고, 프레임마다 정렬하는 목록(데칼 · 그리기 차례)은
+         *          대개 지난 프레임 차례 그대로다. 결과는 같다(정렬된 입력의 안정 정렬은 입력 그대로다).
+         */
         template <SortStability kStability = SortStability::Unstable, typename TIterator, typename TCompare>
         static void sortRange( TIterator first, TIterator last, TCompare compare )
         {
             if constexpr ( kStability == SortStability::Stable )
-                std::stable_sort( first, last, compare );
+            {
+                if ( std::is_sorted( first, last, compare ) == false )
+                    std::stable_sort( first, last, compare );
+            }
             else
+            {
                 std::sort( first, last, compare );
+            }
         }
         /** @brief 순서를 뒤집습니다. */
         template <typename TVector>

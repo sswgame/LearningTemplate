@@ -19,7 +19,7 @@ namespace sw
          * @brief 프로젝트 하나를 올린 관리자입니다. 문화권마다 올리지 않고 처음 굽는 표에서 한 번 올려 나눠 쓴다(올리기는 모든 문화권의 표 파일을 읽는다).
          * @details 올리며 읽은 입력은 따로 받아 두었다가 표를 굽는 작업마다 다시 기록한다 — 첫 작업만 입력을 가지면 나머지 문화권은 표가 바뀌어도 다시 굽지 않는다.
          */
-        struct LocalizationCookMount
+        struct LocalizationSourceCache
         {
             LocalizationSubsystem _manager{}; // 프로젝트 하나만 — 엔진 관리자의 언어 · 낱개 표가 섞이지 않는다
             vector<CookInput>     _listInput{};
@@ -70,12 +70,13 @@ namespace sw
                 inoutPass.addFailure();
                 return;
             }
-            LocalizationCookMount mount;
+            LocalizationSourceCache mount;
             for ( const string& culture : project.collectCookedCultures() )
             {
                 const string       outputID   = project.makeCookedTablePath( projectID, culture );
                 const AbsolutePath outputPath = cookedDir.join( outputID );
-                inoutPass.addOutput( cookCache.cookFile( desc, outputID, outputPath, [&]()
+                // 표는 프로젝트 · 원문 · 번역 글만 읽어 만든다(오브젝트를 짓지 않고 코드가 태그를 묻지 않는다) — 그 글이 조건을 쓰지 않으면 클라이언트 · 서버 · 플랫폼이 한 출력을 나눠 쓴다.
+                inoutPass.addOutput( cookCache.cookFile( desc, outputID, outputPath, [&]
                 {
                     vector<uint8> bytes;
                     if ( mount.cookCulture( desc, AssetID{ projectID }, culture, bytes ) == false )
@@ -87,7 +88,7 @@ namespace sw
                         return CookOutputResult::Failed;
                     }
                     return CookOutputResult::Written;
-                } ) );
+                }, CookTagUse::InputCondition ) );
             }
         } );
         return pass.report( "Localization cook", sourceRoot, outFailedCount );

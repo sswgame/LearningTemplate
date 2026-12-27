@@ -83,14 +83,14 @@ namespace sw
         Duration _commit;  ///< 옛 라이브러리 언로드 · 교체 · 리로드 직후 콜백(인스턴스 다시 세우기 · 상태 되찾기)
 
         /** @brief 단계 @p pPhase 의 길이를 밀리초 수(실수)로 셉니다. 감시 값 · 로그가 ms 수로 내는 환산은 여기 하나다. */
-        [[nodiscard]] float64 getPhaseMs( Duration ModuleReloadPhases::* pPhase ) const { return ( this->*pPhase ).toKeyUnit( constant::time::kNanosecondsPerMillisecond ); }
+        [[nodiscard]] float64 getPhaseMilliseconds( Duration ModuleReloadPhases::* pPhase ) const { return ( this->*pPhase ).toKeyUnit( constant::time::kNanosecondsPerMillisecond ); }
     };
 
     /** @brief `HotReloadTrackerSubsystem::formatReport` 가 줄로 적을 경로입니다. 맨 위 요약 줄은 늘 모든 경로를 셉니다. */
     enum class HotReloadReportFilter : uint8
     {
         All = 0,
-        StaleOnly ///< 낡은 경로만(`reload.status stale`)
+        StaleOnly, ///< 낡은 경로만(`reload.status stale`)
     };
 
     /**
@@ -100,7 +100,7 @@ namespace sw
     class SW_DEV_TOOLS_API HotReloadTrackerSubsystem final : public Subsystem
     {
     public:
-        SW_SUBSYSTEM_NAME( "HotReloadTrackerSubsystem" );
+        SW_SUBSYSTEM_NAME( "HotReloadTrackerSubsystem", MemoryTag::Asset );
         static constexpr SubsystemModuleVisibility kModuleVisibility = SubsystemModuleVisibility::HostModules; ///< 에디터 에셋 리로드가 결과를 적는다(`AssetHotReloadSubsystem`)
         /** @brief 기억하는 경로 수의 상한입니다(고정 용량 — 체크아웃 한 번에 수천 파일이 바뀌어도 이 이상 쌓지 않는다). */
         static constexpr uint32 kMaxPathCount = 256;

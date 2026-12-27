@@ -57,10 +57,7 @@ namespace sw
         PROPERTY()
         float3 _landOrigin{};
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class GameStateComponent
      * @brief 키트 디렉터 여럿이 함께 쓰는 월드 상태(씬에 하나 — 둘째는 `onRegister` 가 거절한다)입니다. 같은 오브젝트에 디렉터들과 함께 두고 맨 앞에 붙입니다.
@@ -71,7 +68,7 @@ namespace sw
      *          - 여는 쪽: 같은 오브젝트의 첫 디렉터가 `startGame` 에서 `initialize` 를 부른다. 디렉터가 열지 않는 씬(시연 · 테스트 · 땅만 차지하는 키트)은 `_bOpenAtBeginPlay` 로 `_openSettings` 를 담아 연다. 시작값(공유 상태를 건드리는 시작 배치 포함)은
      *            `isFreshGame()` 일 때만 넣는다. 복원한 판 위에 시작값이 중복으로 쌓이지 않게 하기 위해서다.
      *          - 세이브: 플래그 · 시계 · 땅은 `PROPERTY( RuntimeState )` 칸이라 `io.reflected` 가 싣고, 날씨는 카탈로그 id 로 다시 찾는 손 줄이다. 하나라도 읽지 못하면 로드 전체가 실패하고 상태는 앞 판으로 돌아간다(조용히 새 판으로 두지 않는다).
-     *            정의한 .cpp 가 `StatefulComponentRegistrar` 로 모든 게임의 스냅샷에 올린다(게임마다 적던 줄을 빠뜨린 게임은 시계 · 날씨 · 플래그를 조용히 잃었다) — 게임의 디렉터보다 먼저 복원 바이트를 받는다.
+     *            정의한 .cpp 가 `StatefulComponentAutoRegister` 로 모든 게임의 스냅샷에 올린다(게임마다 적던 줄을 빠뜨린 게임은 시계 · 날씨 · 플래그를 조용히 잃었다) — 게임의 디렉터보다 먼저 복원 바이트를 받는다.
      */
     REFLECT( Category = "Framework", DisplayName = "Game State", Tooltip = "World state, one per scene (flags, clock, weather, land) used by the kit directors on the same object" )
     class SW_GAME_API GameStateComponent : public Component
@@ -147,6 +144,8 @@ namespace sw
          * @details 씬을 훑지 않고 컴포넌트 레지스트리를 읽는다 — 잠금 없는 읽기라 병렬 틱에서도 부를 수 있고, 틱마다 불려도 할당하지 않는다.
          */
         [[nodiscard]] static GameStateComponent* findOpen( const GameObjectManager* pManager );
+        /** @brief 씬 @p pManager 의 열린 판 상태의 날짜입니다. 시계가 없는 씬은 0 일입니다(날이 넘어가지 않는다). */
+        [[nodiscard]] static int32 readDay( const GameObjectManager* pManager );
         /**
          * @brief 씬 @p manager 의 지금 날씨 값 @p valueName(카탈로그 `<Values>`)입니다. 날씨를 연 판 상태가 없는 씬은 0 입니다. 병렬 틱에서도 부를 수 있다.
          * @details 날씨를 자기 값으로 읽는 쪽(강수 · 젖음 · 파도 · 데칼 씻김)의 한 길이다. 빛의 어둠은 읽지 않는다 — 날씨가 해 · 하늘에 배율로 쓰므로(`<SceneBinding>`) 빛의 세기를 읽으면 이미 들어 있다
@@ -156,15 +155,17 @@ namespace sw
 
         // 감시 값은 이 컴포넌트가 있는 씬의 열린 판 상태(`findOpen`)를 읽는다. 반사가 고른 인스턴스가 거절된 둘째여도 열린 것을 읽고, 열린 것이 없으면 값이 없다.
         FUNCTION( Watch = "Clock.Hour", Tooltip = "Hour of day (0..24, fractional) of the active scene's game clock (GameStateComponent)" )
-        optional<float32> findOpenHour() const;
+        optional<float32> findGameHour() const;
         FUNCTION( Watch = "Clock.Day", Tooltip = "Day counted from 0 of the active scene's game clock (GameStateComponent)" )
-        optional<int32> findOpenDay() const;
+        optional<int32> findGameDay() const;
         FUNCTION( Watch = "Session.Flag", Tooltip = "Value of the flag named by key in the active scene's shared flags (0 when never set); no value for an undeclared flag" )
-        optional<int32> findOpenFlag( string_view flag ) const;
+        optional<int32> findGameFlag( string_view flag ) const;
         FUNCTION( Watch = "Weather.SoundPlaying", Tooltip = "1 while the weather sound event named key plays" )
-        optional<bool> findOpenSoundPlaying( string_view event ) const;
+        optional<bool> findSoundPlaying( string_view event ) const;
         FUNCTION( Watch = "Weather.SkyOpenness", Tooltip = "Share of the sky open above the listener while a weather sound plays (0 indoors, 1 open)" )
-        optional<float32> findOpenSkyOpenness() const;
+        optional<float32> findSkyOpenness() const;
+        FUNCTION( Watch = "Weather.TintWarmth", Tooltip = "Red minus blue of the hour x weather tint named key (fog, ambient, gain); above 0 is warm, below 0 is cool" )
+        optional<float32> findTintWarmth( string_view tint ) const;
 
     protected:
         /**

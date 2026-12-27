@@ -128,17 +128,17 @@ namespace sw
             }
             // 갈래는 내장 타입 표 한 곳(`reflect` 이름공간)이 정한다 — 숫자 · bool 은 수, 글 갈래는 글로 읽는다.
             // Other 가 아닌 갈래는 내장 타입에서만 나오므로 아래 갈래 안에서는 자리가 있다.
-            const ReflectValueFacts   facts        = pProperty->resolveValueFacts( engine::getSubsystem<TypeRegistry>() );
-            const ReflectBuiltinIndex builtinIndex = facts._builtinIndex;
-            const ReflectBuiltinClass builtinClass = ReflectBuiltinInfo::getBuiltinClass( builtinIndex );
-            const void* const         pValue       = pProperty->getRawPointer( static_cast<const void*>( pComponent ) );
-            float64                   number{ 0.0 };
+            const ReflectValueTypeInfo facts        = pProperty->resolveValueTypes( engine::getSubsystem<TypeRegistry>() );
+            const ReflectBuiltinIndex  builtinIndex = facts._builtinIndex;
+            const ReflectBuiltinKind   builtinClass = ReflectBuiltinInfo::getBuiltinKind( builtinIndex );
+            const void* const          pValue       = pProperty->getRawPointer( static_cast<const void*>( pComponent ) );
+            float64                    number{ 0.0 };
             // 수 · bool · 비트필드 깃발은 칸 주인 형식이 읽는다. 비트필드는 pValue 가 nullptr 라 아래 글 갈래로 새지 않는다.
             if ( pProperty->readObjectNumber( builtinIndex, static_cast<const void*>( pComponent ), number ) )
             {
                 outValue.setNumber( number );
             }
-            else if ( builtinClass == ReflectBuiltinClass::Text && pValue != nullptr )
+            else if ( builtinClass == ReflectBuiltinKind::Text && pValue != nullptr )
             {
                 outValue.setText( ReflectBuiltinInfo::formatBuiltin( builtinIndex, pValue ) );
             }
@@ -152,7 +152,7 @@ namespace sw
             }
             else if ( facts._pEnum != nullptr && pValue != nullptr )
             {
-                outValue.setText( facts._pEnum->toStringFlags( facts._pEnum->readValueFromMemory( pValue ) ) ); // 열거는 열거자 이름 글이다(XML 과 같은 글)
+                outValue.setText( facts._pEnum->getFlagsStringByValue( facts._pEnum->readValueFromMemory( pValue ) ) ); // 열거는 열거자 이름 글이다(XML 과 같은 글)
             }
             else
             {
@@ -181,7 +181,7 @@ namespace sw
         /** @brief 감시 값 `Camera.FrameObject` 입니다. 이번 프레임에 화면을 그리는 게임 카메라의 오브젝트 이름입니다(시퀀서 컷이 덮으면 컷 카메라). 카메라가 없으면 값이 없습니다. */
         [[nodiscard]] bool tryGetFrameCameraObject( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
         {
-            const CameraComponent* pCamera = query._pManager != nullptr ? query._pManager->getFrameCamera() : nullptr;
+            const CameraComponent* pCamera = query._pManager != nullptr ? query._pManager->findFrameCamera() : nullptr;
             const GameObject*      pOwner  = pCamera != nullptr ? &pCamera->getOwner() : nullptr;
             if ( pOwner == nullptr )
             {
@@ -191,6 +191,25 @@ namespace sw
             outValue.setText( pOwner->getName().c_str() );
             return true;
         }
+        /**
+         * @brief 감시 값 `Camera.DrawnAspect` 입니다. 대상 오브젝트의 카메라가 마지막으로 그린 뷰의 가로세로 비입니다(0 = 그린 적 없음).
+         * @details 패킷 짓기가 호스트 프레임마다 한 번 적어 `HostFrame` 이다 — 반사 감시 값(`FUNCTION( Watch )`)은 읽는 원천이 `Simulation` 하나라 여기서 등록한다.
+         */
+        [[nodiscard]] bool tryGetDrawnAspect( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
+        {
+            const GameObject* pTarget = query.findTargetObject( outValue );
+            if ( pTarget == nullptr )
+                return false;
+            const CameraComponent* pCamera = pTarget->getComponent<CameraComponent>();
+            if ( pCamera == nullptr )
+            {
+                outValue.setText( "target object has no camera" );
+                return false;
+            }
+            outValue.setNumber( pCamera->getDrawnAspect() );
+            return true;
+        }
+
         /** @brief 감시 값 `Camera.FrameViewCount` 입니다. 이번 프레임의 화면 뷰 수(주 화면 + 화면 사각형 카메라)입니다. */
         [[nodiscard]] bool tryGetFrameViewCount( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
         {
@@ -224,6 +243,7 @@ namespace sw
                                &tryGetObjectProperty, true, true, Simulation );
     SW_AUTOMATION_QUERY_WATCH( objectDistanceTo, "Object.DistanceTo", "World distance from the target object to the object named key (m)", &tryGetObjectDistanceTo, true, true, Simulation );
     SW_AUTOMATION_QUERY_WATCH( cameraFrameObject, "Camera.FrameObject", "Name of the object whose camera draws this frame (a sequencer cut camera while one covers the frame)", &tryGetFrameCameraObject, false, false, Simulation );
+    SW_AUTOMATION_QUERY_WATCH( cameraDrawnAspect, "Camera.DrawnAspect", "Width over height of the view the target object's camera drew last (0 = never drawn)", &tryGetDrawnAspect, true, false, HostFrame );
     SW_AUTOMATION_QUERY_WATCH( cameraFrameViewCount, "Camera.FrameViewCount", "Screen views this frame (the game camera plus screen-rect cameras; streaming loads around each)", &tryGetFrameViewCount, false, false, Simulation );
     SW_AUTOMATION_QUERY_WATCH( cameraPendingViewObject, "Camera.PendingViewObject", "Name of the object whose camera the view list holds for the next cut; none without one", &tryGetPendingViewObject, false, false, Simulation );
 } // namespace sw

@@ -64,10 +64,7 @@ namespace sw
     private:
         void* _pAttr{ nullptr };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief `XMLNode::readAttribute` · `readChild` 가 받는 값 형식 목록입니다. 형식 판정(`kIsReadableValue`) · extern 선언 · 명시적 인스턴스화가 이 한 목록을 펼친다. */
 #define SW_XML_READABLE_VALUE_LIST( X ) X( int32 ) X( uint32 ) X( float32 ) X( bool ) X( string )
 
@@ -254,7 +251,7 @@ namespace sw
         /** @brief 기존 속성 값을 바꾸거나, 없으면 추가합니다. */
         void setAttribute( const utf8* pName, string_view value ) const;
         /** @brief bool 속성(1/0)을 설정합니다. */
-        void setAttribute( const utf8* pName, bool value ) const;
+        void setAttribute( const utf8* pName, bool bValue ) const;
         /** @brief 숫자 속성을 설정합니다(int32, uint32, float32). */
         template <typename T, typename = std::enable_if_t<std::is_arithmetic_v<T>>>
         void setAttribute( const utf8* pName, T value ) const
@@ -269,7 +266,7 @@ namespace sw
         /** @brief 노드 값을 설정합니다. */
         void setValue( string_view value ) const;
         /** @brief 노드 값을 bool(1/0)로 설정합니다. */
-        void setValue( bool value ) const;
+        void setValue( bool bValue ) const;
         /** @brief 노드 값을 숫자로 설정합니다(int32, uint32, float32). */
         template <typename T, typename = std::enable_if_t<std::is_arithmetic_v<T>>>
         void setValue( T value ) const
@@ -387,10 +384,7 @@ namespace sw
     extern template SW_API_EXTERN_TEMPLATE ReadResult XMLNode::parseChildValue<Type>( const utf8*, Type&, ValidationContext& ) const;
     SW_XML_READABLE_VALUE_LIST( SW_XML_EXTERN_READ )
 #undef SW_XML_EXTERN_READ
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class XMLDocument
      * @brief pugixml 문서 트리입니다. TypeInfo 없이 손으로 읽을 때 씁니다.
@@ -460,10 +454,11 @@ namespace sw
         /**
          * @brief `loadAsset` 와 같되 합치기 규칙을 읽는 쪽이 고릅니다(@p context — 카탈로그 표에 없는 손 형식 · 리플렉션 형식의 부모와 층).
          * @param pOutBaseID 펼치기 전 원문의 `_base` 입니다(저장이 부모와의 차이로 쓰려고 든다. 펼친 글에는 없다).
+         * @param pOutContentHash 펼치기 전 파일 바이트(BOM 포함)의 해시입니다. 파싱한 바로 그 읽기의 값이라 읽은 뒤 디스크가 바뀌었는지 `ContentHash::computeFile` 과 견줄 수 있습니다.
          */
-        [[nodiscard]] bool loadAssetAs( const AssetID& assetID, const AssetComposeContext& context, AssetReadOrigin* pOutOrigin = nullptr, string* pOutBaseID = nullptr );
+        [[nodiscard]] bool loadAssetAs( const AssetID& assetID, const AssetComposeContext& context, AssetReadOrigin* pOutOrigin = nullptr, string* pOutBaseID = nullptr, uint64* pOutContentHash = nullptr );
 
-        /** @brief 디스크의 절대 경로를 그대로 읽고 파싱합니다. 팩을 보지 않습니다(도구 · 설정 · Saved 파일용). */
+        /** @brief 디스크의 절대 경로를 그대로 읽고 파싱합니다. 팩을 보지 않습니다(도구 · 설정 · 산출물 파일용). */
         [[nodiscard]] bool loadFromFile( const DiskPath& absPath );
         /** @brief `loadFromFile` 의 데이터 문서 판입니다(`parseData`). 에셋 id 가 아니라 디스크 경로로 고른 데이터 파일을 에셋 읽기와 같은 길로 읽습니다. */
         [[nodiscard]] bool loadDataFile( const AbsolutePath& absPath );
@@ -473,8 +468,9 @@ namespace sw
         /**
          * @brief 에셋 id · OS 절대 경로 · 작업 경로를 `AssetIO::readTextAsset` 로 읽고 `parseData` 합니다(낱개 파일 · 팩).
          * @details 디스크를 먼저 보는 별도 입구를 두지 않는다 — 낱개 파일 허용 정책은 `AssetIO` 한 곳이 본다.
+         * @param pOutContentHash `loadAssetAs` 의 것과 같습니다.
          */
-        [[nodiscard]] bool loadAsset( const AssetID& assetID, AssetReadOrigin* pOutOrigin = nullptr );
+        [[nodiscard]] bool loadAsset( const AssetID& assetID, AssetReadOrigin* pOutOrigin = nullptr, uint64* pOutContentHash = nullptr );
 
         /**
          * @brief 마지막 parse 나 load 가 실패한 이유입니다. 성공했으면 빈 문자열입니다.
@@ -561,7 +557,7 @@ namespace sw
         string_view _text; ///< 문서를 파싱한 원문. 펼친 글이면 비운다
 
         /** @brief 문서 @p document 를 연 문맥에 적는 원문입니다(경로는 문맥의 출처 이름). 문서를 여는 자리가 만들어 표 읽기에 넘긴다. */
-        [[nodiscard]] static XMLSourceText of( const XMLDocument& document ) { return XMLSourceText{ {}, document.getSourceText() }; }
+        [[nodiscard]] static XMLSourceText make( const XMLDocument& document ) { return XMLSourceText{ {}, document.getSourceText() }; }
         /** @brief @p node 의 줄(1 부터)입니다. 모르면 0 입니다. */
         [[nodiscard]] uint32 findLine( const XMLNode& node ) const { return _text.empty() ? 0 : XMLDocument::computeLineNumber( _text, node.getSourceOffset() ); }
         /** @brief @p node 에서 난 읽기 오류를 id @p pLogID 로 @p context 에 적습니다. */
@@ -600,5 +596,8 @@ namespace sw
         {
             return _source.addErrorFormat( context, _pLogID, node, format, std::forward<Args>( args )... );
         }
+
+        /** @brief 루트가 스키마 판(`_schemaVersion`) 하나만 적었고 그 값이 @p expectedVersion 인지 봅니다. 아니면 까닭마다 오류를 적고 false 입니다. 이전 형식 리더는 없다(UI 문서 · 스타일 시트). */
+        SW_API bool validateSchemaVersion( ValidationContext& context, const XMLNode& root, uint32 expectedVersion ) const;
     };
 } // namespace sw

@@ -4,21 +4,22 @@ Scripts/common — 공용 라이브러리 층(층 0). 위 층(lint · 명령)을
 패키지는 아무 이름도 다시 내보내지 않는다. 쓰는 쪽은 모듈을 이름으로 부른다(`from common.run_process import run_process`) — 어느 모듈에 기대는지가
 import 줄에 보이고, 프로세스마다 쓰지 않는 모듈까지 읽지 않는다. 모듈마다 하는 일은 그 파일 머리말에 있다.
 
-이 파일이 하는 일은 다섯이다: 콘솔 인코딩을 UTF-8 로 맞추고, 파이썬 최소 버전을 확인하고, 바이트코드 캐시를 `build/DerivedData/PyCache` 한 곳에 모으고, 물려받은 git 저장소
-환경 변수를 떼어 두고, 읽기만 하는 git 이 색인 잠금을 잡지 않게 한다. 진입점은 모듈 수준에서 `common` 을 import 해 이것들을 받는다.
+이 파일이 하는 일은 일곱이다: 콘솔 인코딩을 UTF-8 로 맞추고, 파이썬 최소 버전을 확인하고, 바이트코드 캐시를 `build/Cache/PyCache` 한 곳에 모으고, 물려받은 git 저장소
+환경 변수를 떼어 두고, 읽기만 하는 git 이 색인 잠금을 잡지 않게 하고, 멈춘 git 내려받기가 끊기게 하고, `setup --install` 이 깐 패키지 폴더를 `sys.path` 에 올린다.
+진입점은 모듈 수준에서 `common` 을 import 해 이것들을 받는다.
 """
 
 from __future__ import annotations
 
 import sys as _sys
 
-# 바이트코드 캐시는 폴더마다의 `__pycache__` 대신 `build/DerivedData/PyCache` 한 곳에 둔다(진입점이 이 패키지를 먼저 import 하므로 그 뒤 모듈에 적용된다).
+# 바이트코드 캐시는 폴더마다의 `__pycache__` 대신 `build/Cache/PyCache` 한 곳에 둔다(진입점이 이 패키지를 먼저 import 하므로 그 뒤 모듈에 적용된다).
 # 캐시를 끄면 `py -3 -m Scripts` 프로세스마다 불러오는 모듈을 모두 다시 컴파일한다. 묶음 검증 한 번이 스크립트 프로세스를 수십 개 띄운다.
 from pathlib import Path as _Path
 
-from .project_constants import DIR_DERIVED_DATA as _DIR_DERIVED_DATA
+from .project_constants import DIR_CACHE as _DIR_CACHE
 
-_sys.pycache_prefix = str(_Path(__file__).resolve().parents[2] / _DIR_DERIVED_DATA / "PyCache")
+_sys.pycache_prefix = str(_Path(__file__).resolve().parents[2] / _DIR_CACHE / "PyCache")
 
 # ------------------------------------------------------------------------------
 # git 저장소 환경 변수 — 프로세스 시작에 떼어 둔다
@@ -27,7 +28,7 @@ _sys.pycache_prefix = str(_Path(__file__).resolve().parents[2] / _DIR_DERIVED_DA
 # 그 git 을 부르는 자식(cmake · 셸)이 훅의 저장소를 가리킨다(임시 저장소 `git init` 이 공용 config 에 core.bare 를 썼다). 예전에는 git 을 띄우는 자리마다
 # 떼어 냈다(`run_git` 의 환경, 린트 자체 검사의 손 정리) — 한 자리라도 빠뜨리면 같은 결함이라 여기서 한 번 뗀다. 지금 커밋하는 인덱스를 봐야 하는
 # 커밋 훅 린트만 `git.run_git_in_hook_repository` 로 떼어 둔 값을 되돌려 쓴다. 이름은 `git rev-parse --local-env-vars`(git 이 서브모듈에 들어갈 때
-# 스스로 지우는 목록)와 같다 — 테스트 `common/tests/test_git_environment.py` 가 그 출력과 견준다.
+# 스스로 지우는 목록)와 같다 — 테스트 `common/tests/test_git.py` 가 그 출력과 견준다.
 # ------------------------------------------------------------------------------
 import os as _os
 
@@ -36,8 +37,13 @@ REPOSITORY_ENVIRONMENT_NAMES = ("GIT_ALTERNATE_OBJECT_DIRECTORIES", "GIT_CONFIG"
                                 "GIT_PREFIX", "GIT_SHALLOW_FILE", "GIT_COMMON_DIR")
 HOOK_GIT_ENVIRONMENT: dict[str, str] = {_name: _os.environ.pop(_name) for _name in REPOSITORY_ENVIRONMENT_NAMES if _name in _os.environ}
 
-# 읽기만 하는 git(status · diff)도 색인을 새로 쓰려고 `index.lock` 을 잡는다 — 그때 강제로 끝나면(시한 · 중단) 빈 잠금이 남아 다음 커밋 · 병합이 멈춘다(`verify/preflight/find_git_locks.py`).
+# 읽기만 하는 git(status · diff)도 색인을 새로 쓰려고 `index.lock` 을 잡는다 — 그때 강제로 끝나면(시한 · 중단) 빈 잠금이 남아 다음 커밋 · 병합이 멈춘다(`environment_setup/find_git_locks.py`).
 _os.environ["GIT_OPTIONAL_LOCKS"] = "0"
+
+# git 의 HTTP 전송에는 기본 시한이 없어 멈춘 clone · fetch 가 끝나지 않는다. 초당 1 바이트 미만이 300 초 이어지면 끊는다(서버가 팩을 만드는 동안의 keepalive 는 지난다).
+# 환경 변수라 vcpkg 처럼 자식이 띄우는 git 도 받는다. https://git-scm.com/docs/git-config 의 http.lowSpeedLimit · http.lowSpeedTime
+_os.environ.setdefault("GIT_HTTP_LOW_SPEED_LIMIT", "1")
+_os.environ.setdefault("GIT_HTTP_LOW_SPEED_TIME", "300")
 
 # ------------------------------------------------------------------------------
 # 콘솔 인코딩 — 이 저장소의 스크립트 메시지는 한국어다
@@ -73,3 +79,7 @@ if _sys.version_info[:2] < _MINIMUM_PYTHON_VERSION:
         f"[Scripts] Python {_MINIMUM_PYTHON_VERSION[0]}.{_MINIMUM_PYTHON_VERSION[1]} 이상이 필요합니다. "
         f"지금 인터프리터는 {_sys.version.split()[0]} 입니다 ({_sys.executable})."
     )
+
+from .project_paths import add_package_path as _add_package_path
+
+_add_package_path()

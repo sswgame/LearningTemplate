@@ -84,42 +84,44 @@ namespace sw
 
     // 휘발성 저장 호출의 결과는 영속 저장소와 같은 `ServiceStoreResult` 다. 뜻도 같다(NotFound = 키 · 멤버 없음, Conflict = 조건 어긋남, Invalid = 키 규칙 · 상한 · 점수 범위 위반).
     // 깨진 레코드 값은 `Corrupt` 가 아니다. 레코드 표 읽기(`CacheRecordTable::decode`)가 없는 것으로 보고 false 를 돌려준다(캐시는 다시 만든다).
-} // namespace sw
 
-namespace sw
-{
     /** @brief `Set` 의 조건입니다. */
     enum class CacheCondition : uint8
     {
         Always = 0,
-        IfAbsent, ///< 없을 때만(임대 얻기)
-        IfPresent ///< 있을 때만
+        IfAbsent,  ///< 없을 때만(임대 얻기)
+        IfPresent, ///< 있을 때만
     };
-} // namespace sw
 
-namespace sw
-{
-    /** @brief 연산 종류입니다. */
+    // 연산의 목록이다. 칸은 이름, 맡기기 전에 검사하는 칸(`CacheRequest::isWellFormed` — `ICacheStore.cpp` 의 `isWellFormed<칸>` 에서만 펼친다),
+    // 키의 종류(값 · 정렬 집합 · 채널. 메모리 저장소가 `MemoryCacheStore.cpp` 의 `execute<종류>` 로 가른다)다.
+    // 열거자(`CacheOperation`) · 요청 검사 · 키 종류 갈래가 여기서 나온다 — 연산을 더하면 여기 한 줄이고, 그 연산이 하는 일은 저장소마다의 갈래에 적는다
+    // (메모리 `MemoryCacheDatabase::execute<종류>`, RESP `RESPCacheStore::sendOperation` · `handleReply`). 요청을 짓는 `CacheRequest::make<연산>` 도 함께 더한다.
+    // clang-format off
+#define SW_CACHE_OPERATION_LIST( X )                                                                                                                    \
+    X( Get,             KeyOnly,     Value   )                                                                                                          \
+    X( Set,             TTL,         Value   ) /* _value, _ttl(0 이면 만료 없음), _condition */                                                         \
+    X( Erase,           KeyOnly,     Value   )                                                                                                          \
+    X( CompareAndSet,   TTL,         Value   ) /* 지금 값이 _expected 일 때만 _value 로(임대 연장), 만료는 _ttl 로 */                                   \
+    X( CompareAndErase, KeyOnly,     Value   ) /* 지금 값이 _expected 일 때만 지운다(임대 해제. 다른 쪽의 임대를 지우지 않는다) */                      \
+    X( Increment,       TTL,         Value   ) /* _delta 를 더하고 새 값(_integer). 새로 생긴 키면 _ttl 을 설정한다(고정 창 카운터) */                  \
+    X( Expire,          KeyOnly,     Value   ) /* 만료를 _ttl 로 다시(0 이하면 바로 지운다) */                                                          \
+    X( ScoreSet,        MemberScore, Score   ) /* 정렬 집합 _key 의 _member 점수를 _score 로 */                                                         \
+    X( ScoreAdd,        MemberScore, Score   ) /* _member 점수에 _score 를 더하고 새 점수(_integer · _score) */                                         \
+    X( ScoreRemove,     Member,      Score   )                                                                                                          \
+    X( ScoreRank,       Member,      Score   ) /* 큰 것부터 0 기준 순위(_integer)와 점수(_score). 없으면 NotFound */                                    \
+    X( ScoreRange,      Range,       Score   ) /* 큰 것부터 [_offset, _offset + _count) 의 멤버 · 점수(_listMember) */                                  \
+    X( Publish,         KeyOnly,     Publish ) /* 채널 _key 에 _value 를 발행한다. 받은 구독자 수(_integer, 서버 전체)를 돌려준다 */
+    // clang-format on
+
+#define SW_CACHE_OPERATION_ENUMERATOR( id, carried, keyKind ) id,
+    /** @brief 연산 종류입니다(`SW_CACHE_OPERATION_LIST`). */
     enum class CacheOperation : uint8
     {
-        Get = 0,
-        Set, ///< _value, _ttl(0 이면 만료 없음), _condition
-        Erase,
-        CompareAndSet,   ///< 지금 값이 _expected 일 때만 _value 로(임대 연장), 만료는 _ttl 로
-        CompareAndErase, ///< 지금 값이 _expected 일 때만 지운다(임대 해제. 다른 쪽의 임대를 지우지 않는다)
-        Increment,       ///< _delta 를 더하고 새 값(_integer). 새로 생긴 키면 _ttl 을 설정한다(고정 창 카운터)
-        Expire,          ///< 만료를 _ttl 로 다시(0 이하면 바로 지운다)
-        ScoreSet,        ///< 정렬 집합 _key 의 _member 점수를 _score 로
-        ScoreAdd,        ///< _member 점수에 _score 를 더하고 새 점수(_integer · _score)
-        ScoreRemove,
-        ScoreRank,  ///< 큰 것부터 0 기준 순위(_integer)와 점수(_score). 없으면 NotFound
-        ScoreRange, ///< 큰 것부터 [_offset, _offset + _count) 의 멤버 · 점수(_listMember)
-        Publish     ///< 채널 _key 에 _value 를 발행한다. 받은 구독자 수(_integer, 서버 전체)를 돌려준다
+        SW_CACHE_OPERATION_LIST( SW_CACHE_OPERATION_ENUMERATOR )
     };
-} // namespace sw
+#undef SW_CACHE_OPERATION_ENUMERATOR
 
-namespace sw
-{
     /** @brief 요청 하나입니다. `make*` 로 만듭니다. */
     REFLECT( DevOnly )
     struct SW_GAME_API CacheRequest
@@ -164,20 +166,14 @@ namespace sw
         SecretBytes _value{}; ///< `CacheValue::_bytes` 와 같다. 테스트만 개발 구성 칸으로 쓴다
         SecretBytes _expected{};
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 정렬 집합의 멤버 하나입니다. */
     struct CacheScoredMember
     {
         string _member{};
         int64  _score{ 0 };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 답 하나입니다. */
     REFLECT( DevOnly )
     struct CacheReply
@@ -208,10 +204,7 @@ namespace sw
         PROPERTY( Transient )
         SecretBuffer _value{}; ///< Get 의 값(세션 자료가 실린다). 값 형식이 읽는다. 복사가 막혀 답은 옮기기만 한다. 테스트만 개발 구성 칸으로 읽고 쓴다
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 구독한 채널에 온 메시지입니다. */
     REFLECT( DevOnly )
     struct CacheMessage
@@ -227,10 +220,7 @@ namespace sw
         PROPERTY( Transient )
         SecretBuffer _bytes{}; ///< 버스 메시지가 실린다. 답과 같이 옮기기만 한다. 테스트만 개발 구성 칸으로 읽는다
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class ICacheStore
      * @brief 휘발성 저장의 앞입니다. 서비스 스레드 하나가 맡기고 거둡니다.

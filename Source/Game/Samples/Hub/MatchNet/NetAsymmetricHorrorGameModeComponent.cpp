@@ -47,10 +47,7 @@ namespace sw
         PROPERTY( Transient )
         HubMatchNetSession _session; ///< 넷 세션이 열렸을 때의 처리기. 판 상태가 아니라 세이브에 싣지 않는다
     };
-} // namespace sw
 
-namespace sw
-{
     NetAsymmetricHorrorGameModeComponent::NetAsymmetricHorrorGameModeComponent( GameObject& owner )
         : AsymmetricHorrorGameModeComponent{ owner }
         , _session{}
@@ -77,7 +74,7 @@ namespace sw
             return;
         AsymmetricHorrorSnapshot snapshot;
         getMatch().makeSnapshot( snapshot );
-        _session.sendHorror( snapshot );
+        _session.sendHorror( snapshot, isMatchEnded() );
     }
 
     optional<int32> NetAsymmetricHorrorGameModeComponent::findNetSnapshotTick() const

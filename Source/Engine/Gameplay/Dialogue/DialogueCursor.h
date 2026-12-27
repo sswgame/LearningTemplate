@@ -18,10 +18,7 @@ namespace sw
         bool            _bPress{ false };        /**< Statement 를 추궁했습니다. */
         bool            _bPresent{ false };      /**< Statement 에 맞는 증거를 내밀었습니다. */
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class DialogueCursor
      * @brief 대화 진행 규칙입니다. 다음 노드는 이 함수 하나가 정합니다.

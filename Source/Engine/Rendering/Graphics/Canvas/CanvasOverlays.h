@@ -30,7 +30,7 @@ namespace sw
     enum class CanvasOverlayLayer : uint8
     {
         MainOutput, ///< 주 출력(UI 위) — 사진 캡처 · `<ExpectImage>` 골든에 든다. 그림 자체가 확인 대상일 때만 쓴다(캔버스 테스트 그림).
-        DevOverlay  ///< 개발 겹치기 층(`CanvasFrameData::getDevOverlay`). 사진 캡처 뒤에 화면에만 합친다. 디버그 HUD · 개발 콘솔 · 디버그 드로우 같은 개발 그림의 자리다.
+        DevOverlay, ///< 개발 겹치기 층(`CanvasFrameData::getDevOverlay`). 사진 캡처 뒤에 화면에만 합친다. 디버그 HUD · 개발 콘솔 · 디버그 드로우 같은 개발 그림의 자리다.
     };
 
     /** @struct CanvasOverlayContext @brief 겹치기 하나에 넘기는 이번 프레임 값입니다(게임 스레드, 패킷을 채우는 동안만 유효). */
@@ -98,10 +98,7 @@ namespace sw
         /** @brief 등록 목록입니다((순서, 이름) 순). Engine 이미지의 함수 정적이라 등록한 이미지(개발 도구)보다 오래 산다. */
         SW_API static RegistrationList<const CanvasOverlayRegistration>& getEntries();
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class CanvasOverlays
      * @brief 캔버스 겹치기 레지스트리입니다. 같은 이름이 둘이면 뒤의 것을 거절하고 오류를 남깁니다. 목록은 (순서, 이름) 순입니다. 게임 스레드와 정적 초기화에서만 쓴다.
@@ -116,9 +113,9 @@ namespace sw
     };
 
     /** @brief `SW_CANVAS_OVERLAY` 가 두는 정적 등록자입니다. */
-    SW_DEFINE_NAMED_ENTRY_REGISTRAR( CanvasOverlayRegistrar, CanvasOverlayRegistration );
+    SW_DEFINE_NAMED_ENTRY_AUTO_REGISTER( CanvasOverlayAutoRegister, CanvasOverlayRegistration );
 } // namespace sw
 
 /** @brief 캔버스 겹치기를 등록합니다(.cpp 의 파일 범위, `namespace sw` 안). @p id 는 정적 이름을 만드는 식별자입니다. */
 #define SW_CANVAS_OVERLAY( id, pName, order, layer, pFunction ) \
-    SW_STATIC_REGISTRATION( canvasOverlay, ::sw::CanvasOverlayRegistration, ::sw::CanvasOverlayRegistrar, id, pName, order, layer, pFunction )
+    SW_STATIC_REGISTRATION( canvasOverlay, ::sw::CanvasOverlayRegistration, ::sw::CanvasOverlayAutoRegister, id, pName, order, layer, pFunction )

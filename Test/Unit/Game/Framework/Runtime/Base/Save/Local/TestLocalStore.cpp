@@ -8,7 +8,7 @@
 
 #include "Game/Framework/Runtime/Base/Save/Local/FileLocalStoreBackend.h"
 #include "Game/Framework/Runtime/Base/Save/Local/LocalDeviceKeyProvider.h"
-#include "Game/Framework/Runtime/Base/Save/Local/LocalStoreFactory.h"
+#include "Game/Framework/Runtime/Base/Save/Local/LocalStoreBackendDesc.h"
 #include "Game/Framework/Runtime/Base/Save/Local/MemoryLocalStoreBackend.h"
 #include "Game/Framework/Runtime/Base/Save/Local/ThreadedLocalStore.h"
 
@@ -144,30 +144,30 @@ SW_TEST_CASE( LocalStoreFileTest, FactoryBuildsFileAndMemoryAndRefusesUnknownBac
     const AbsolutePath           root     = test::makeScratchPath( "local_store_factory" );
     const optional<AbsolutePath> rootPath = AbsolutePath::tryMake( root.str() );
     SW_REQUIRE_TRUE( rootPath.has_value() );
-    LocalStoreDesc                    settings{ LocalStoreFactory::kFileBackendName, LocalStoreLocation::absolute( *rootPath ) };
-    expected<unique_ptr<ILocalStore>> fileStore = LocalStoreFactory::createLocalStore( "UnitGame", settings, context );
+    LocalStoreDesc                    settings{ LocalStoreBackendDesc::kFileBackendName, LocalStoreLocation::absolute( *rootPath ) };
+    expected<unique_ptr<ILocalStore>> fileStore = LocalStoreBackendDesc::createLocalStore( "UnitGame", settings, context );
     SW_REQUIRE_TRUE_MSG( fileStore.has_value(), fileStore.has_value() ? string_view{} : fileStore.error().message() );
     SW_EXPECT_TRUE( test::LocalStoreContract::write( **fileStore, "cfg/a", test::LocalStoreContract::makeText( "1" ) ) == LocalStoreResult::Ok );
     SW_EXPECT_TRUE( FileUtil::isRegularFile( root.join( "cfg/a.swls" ) ) );
 
-    LocalStoreDesc                    memorySettings{ LocalStoreFactory::kMemoryBackendName, LocalStoreLocation::memory() };
-    expected<unique_ptr<ILocalStore>> memoryStore = LocalStoreFactory::createLocalStore( "UnitGame", memorySettings, context );
+    LocalStoreDesc                    memorySettings{ LocalStoreBackendDesc::kMemoryBackendName, LocalStoreLocation::memory() };
+    expected<unique_ptr<ILocalStore>> memoryStore = LocalStoreBackendDesc::createLocalStore( "UnitGame", memorySettings, context );
     SW_REQUIRE_TRUE( memoryStore.has_value() );
     SW_EXPECT_TRUE( test::LocalStoreContract::read( **memoryStore, "cfg/a" )._result == LocalStoreResult::NotFound ); // 따로 사는 메모리
 
     LocalStoreDesc                          cloudSettings{ "cloud", LocalStoreLocation::memory() };
-    const expected<unique_ptr<ILocalStore>> cloudStore = LocalStoreFactory::createLocalStore( "UnitGame", cloudSettings, context );
+    const expected<unique_ptr<ILocalStore>> cloudStore = LocalStoreBackendDesc::createLocalStore( "UnitGame", cloudSettings, context );
     SW_REQUIRE_FALSE( cloudStore.has_value() );
     SW_EXPECT_TRUE( cloudStore.error().detail() == "cloud" );
     {
         // 기반 이름은 키트가 덮지 못한다. 기반 백엔드도 같은 표에 있어 이름 중복으로 거절된다(정적 등록이면 시작 검사가 멈추고, 여기서는 손으로 올려 세지 않는다).
         SW_EXPECT_LOG( "Registration.DuplicateName" );
-        const LocalStoreFactory reserved{ LocalStoreFactory::kFileBackendName, &createNeverUsedLocalStorage };
-        const Subscription      rejected = NamedEntryRegistry<LocalStoreFactory>::subscribeEntry( &reserved );
+        const LocalStoreBackendDesc reserved{ LocalStoreBackendDesc::kFileBackendName, &createNeverUsedLocalStorage };
+        const Subscription      rejected = NamedEntryRegistry<LocalStoreBackendDesc>::subscribeEntry( &reserved );
         SW_EXPECT_FALSE( rejected.isActive() );
-        SW_EXPECT_TRUE( LocalStoreFactory::createLocalStore( "UnitGame", settings, context ) ); // 기반 파일 백엔드가 그대로 만든다
+        SW_EXPECT_TRUE( LocalStoreBackendDesc::createLocalStore( "UnitGame", settings, context ) ); // 기반 파일 백엔드가 그대로 만든다
     }
-    SW_EXPECT_TRUE( LocalStoreFactory::createLocalStore( "UnitGame", settings, context ) ); // 거절된 등록이 사라져도 기반 백엔드는 남는다
+    SW_EXPECT_TRUE( LocalStoreBackendDesc::createLocalStore( "UnitGame", settings, context ) ); // 거절된 등록이 사라져도 기반 백엔드는 남는다
 }
 
 namespace
@@ -194,7 +194,7 @@ namespace
         uint8                  arrReloadedKey[ILocalStoreKeyProvider::kKeySize]{};
         LocalDeviceKeyProvider restarted{ keyPath, &provider };
         SW_REQUIRE_TRUE( restarted.tryGetSealKey( arrReloadedKey ) );
-        SW_EXPECT_TRUE( std::memcmp( arrKey, arrReloadedKey, sizeof( arrKey ) ) == 0 );
+        SW_EXPECT_TRUE( Memory::compare( arrKey, arrReloadedKey, sizeof( arrKey ) ) == 0 );
     }
 } // namespace
 

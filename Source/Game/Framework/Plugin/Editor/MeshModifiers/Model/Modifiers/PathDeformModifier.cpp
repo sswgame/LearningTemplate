@@ -17,7 +17,7 @@
 #include "Game/Framework/Plugin/Editor/MeshModifiers/Model/Stack/MeshModifierRegistry.h"
 #include "Game/Framework/Runtime/World/Spline/SplinePath.h"
 
-#include "mesh/mesh_modifier_math.hlsli" // 점 변형 식 · 호 길이 감기(GPU mesh_modifier.hlsli 와 한 벌)
+#include "shared/mesh/mesh_modifier_math.hlsli" // 점 변형 식 · 호 길이 감기(GPU mesh_modifier.hlsli 와 한 벌)
 
 #include "Foundation/Reflection/ReflectionEnumMacros.h"
 
@@ -192,9 +192,9 @@ namespace sw::editor
                 // 에디터에서는 월드 경로가 얼려 있지 않을 수 있어 로컬 경로를 오브젝트 월드 변환으로 옮긴다
                 const SplineSample point         = _curve._pPath->sampleAtFraction( MathUtil::saturate( fraction ) );
                 const float3       worldPosition = float3::transform( point._position, _curve._world );
-                const float3       worldTangent  = ( float3::transformVector( point._tangent, _curve._world ) ).normalizeOr( point._tangent, MathUtil::kEpsilon );
+                const float3       worldTangent  = ( float3::transformVector( point._tangent, _curve._world ) ).normalizedOr( point._tangent, MathUtil::kEpsilon );
                 outPosition                      = float3::transform( worldPosition, _worldToSpace );
-                outTangent                       = ( float3::transformVector( worldTangent, _worldToSpace ) ).normalizeOr( float3::UnitY, MathUtil::kEpsilon );
+                outTangent                       = ( float3::transformVector( worldTangent, _worldToSpace ) ).normalizedOr( float3::UnitY, MathUtil::kEpsilon );
             }
 
             /** @brief 비율 @p fraction 의 (위치, 접선) 에 맞는 프레임을 바로 앞 표본에서 한 걸음 옮겨 냅니다. */
@@ -222,15 +222,15 @@ namespace sw::editor
             float3 projected = reference - tangent * reference.dot( tangent );
             if ( projected.getLength() > MathUtil::kCoarseEpsilon )
             {
-                outAxisV = projected.normalize();
-                outAxisU = ( outAxisV.cross( tangent ) ).normalizeOr( float3::UnitX, MathUtil::kEpsilon );
+                outAxisV = projected.normalized();
+                outAxisU = ( outAxisV.cross( tangent ) ).normalizedOr( float3::UnitX, MathUtil::kEpsilon );
                 return;
             }
             float3 fallback{ 0.0f, 0.0f, 0.0f };
             MeshModifier::setComponent( fallback, ( axisIndex + 1 ) % 3, 1.0f );
             projected = fallback - tangent * fallback.dot( tangent );
-            outAxisU  = projected.normalizeOr( float3::UnitX, MathUtil::kEpsilon );
-            outAxisV  = ( tangent.cross( outAxisU ) ).normalizeOr( float3::UnitZ, MathUtil::kEpsilon );
+            outAxisU  = projected.normalizedOr( float3::UnitX, MathUtil::kEpsilon );
+            outAxisV  = ( tangent.cross( outAxisU ) ).normalizedOr( float3::UnitZ, MathUtil::kEpsilon );
         }
 
         /**
@@ -255,8 +255,8 @@ namespace sw::editor
             const float32 turnSq = turn.dot( turn );
             if ( turnSq > kMinSquared )
                 axisV = axisV - turn * ( 2.0f * turn.dot( axisV ) / turnSq );
-            outAxisV = ( axisV - toTangent * axisV.dot( toTangent ) ).normalizeOr( fromAxisV, MathUtil::kEpsilon );
-            outAxisU = ( outAxisV.cross( toTangent ) ).normalizeOr( float3::UnitX, MathUtil::kEpsilon );
+            outAxisV = ( axisV - toTangent * axisV.dot( toTangent ) ).normalizedOr( fromAxisV, MathUtil::kEpsilon );
+            outAxisU = ( outAxisV.cross( toTangent ) ).normalizedOr( float3::UnitX, MathUtil::kEpsilon );
         }
 
         /** @brief 표본 (위치, 단위 접선) 목록을 따라 회전 최소화 프레임을 전파합니다. 첫 프레임은 `makeFrame` 이고 두 목록의 크기는 같습니다. */
@@ -282,10 +282,7 @@ namespace sw::editor
         PathSpace              _space;
         mutable uint8          _bApplying : 1;
     };
-} // namespace sw::editor
 
-namespace sw::editor
-{
     /** @brief 경로 따라 휘기입니다. 자기 공간 경로면 시작 자리가 경로 길이에 대한 비율이고, 월드 경로면 거리(m)다. */
     class PathDeformModifier final : public PathFollowModifier
     {
@@ -349,10 +346,7 @@ namespace sw::editor
         uint32 _twistParam;
         uint32 _loopParam;
     };
-} // namespace sw::editor
 
-namespace sw::editor
-{
     /** @brief 밧줄 감기입니다. 메시를 경로 전체 길이에 맞춰 늘여 반경 있는 밧줄 · 튜브로 감는다. 경로는 월드에서 읽는다. */
     class RopeDeformModifier final : public PathFollowModifier
     {
@@ -390,10 +384,7 @@ namespace sw::editor
         uint32 _startParam;
         uint32 _endParam;
     };
-} // namespace sw::editor
 
-namespace sw::editor
-{
     namespace
     {
         unique_ptr<MeshModifier> createWorldPathDeform()
@@ -402,9 +393,9 @@ namespace sw::editor
         }
     } // namespace
 
-    SW_MESH_MODIFIER( PathDeformModifier, "pathdeform", "Path Deform", "Path", SW_MODIFIER_PATHDEFORM );
-    SW_MESH_MODIFIER_PRESET( WorldPathDeform, "worldpathdeform", "World Path Deform", "Path", &createWorldPathDeform, SW_MODIFIER_WORLDPATHDEFORM );
-    SW_MESH_MODIFIER( RopeDeformModifier, "ropedeform", "Rope Deform", "Path", SW_MODIFIER_ROPEDEFORM );
+    SW_GAME_MESH_MODIFIER( PathDeformModifier, "pathdeform", "Path Deform", "Path", SW_MODIFIER_PATHDEFORM );
+    SW_GAME_MESH_MODIFIER_PRESET( WorldPathDeform, "worldpathdeform", "World Path Deform", "Path", &createWorldPathDeform, SW_MODIFIER_WORLDPATHDEFORM );
+    SW_GAME_MESH_MODIFIER( RopeDeformModifier, "ropedeform", "Rope Deform", "Path", SW_MODIFIER_ROPEDEFORM );
 } // namespace sw::editor
 
 #include "PathDeformModifier.cpp.gen.inl"

@@ -54,7 +54,7 @@ namespace sw
         const CityBuildInputComponent* pBuildInput = findGameMode<CityBuildInputComponent>();
         int2                           tile{};
         int32                          size   = 1;
-        const bool                     bShown = pBuildInput != nullptr && pBuildInput->findCursor( tile, size );
+        const bool                     bShown = pBuildInput != nullptr && pBuildInput->tryGetCursor( tile, size );
         pMesh->setVisible( bShown );
         if ( bShown == false )
             return;

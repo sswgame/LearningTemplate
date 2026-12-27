@@ -36,10 +36,7 @@ namespace sw
         Interior = 1, ///< 쪼개면서 생긴 안쪽 면이다.
         Count,
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 조각(잎) 하나의 데이터 구간입니다. */
     struct FracturePiece
     {
@@ -50,10 +47,7 @@ namespace sw
         uint32 _firstHullPoint{ 0 }; ///< `FractureAsset::_listHullPoint` 안의 첫 점이다.
         uint32 _hullPointCount{ 0 };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief `.fracture` 하나의 내용입니다. 파일 머리말을 참고하세요. */
     struct SW_API FractureAsset
     {
@@ -69,7 +63,7 @@ namespace sw
             { kExtension, AssetSuffixRole::Plain },
         };
         /** @brief 이 에셋 종류입니다(등록은 `FractureAsset.cpp` 의 `SW_ASSET_TYPE`). */
-        static constexpr AssetTypeDef kAssetType{ "FractureAsset", kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} };
+        static constexpr AssetTypeDesc kAssetType{ "FractureAsset", kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} };
 
         FractureGraph         _graph;
         vector<FracturePiece> _listPiece;        ///< 잎마다 하나다.

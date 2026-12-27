@@ -34,9 +34,9 @@ namespace sw
         shared_ptr<const MeshDynamicVertices> _pDynamicVertices{};
 
         /** @brief 격자에 칠하는 칸이면 true 입니다. */
-        bool isPainted() const { return _mesh != nullptr; }
+        bool hasMesh() const { return _mesh != nullptr; }
         /** @brief 칠한 결과가 같은 원천이면 true 입니다(메시 내용 · 자리 · 구간 · 발광). */
-        bool isSamePaint( const SceneVoxelSource& other ) const;
+        bool hasSameVoxelization( const SceneVoxelSource& other ) const;
     };
 
     /** @brief 움직이는 원천 하나 — 메시 칸과 지금 칠할 값입니다(격자 밖이면 칠하지 않는 원천). */

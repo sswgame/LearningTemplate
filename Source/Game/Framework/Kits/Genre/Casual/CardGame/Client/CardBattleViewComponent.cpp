@@ -14,7 +14,7 @@
 #include "Engine/World/Object/Prefab/PrefabAsset.h"
 
 #include "Game/Framework/Client/View/GameModeViewComponent.h"
-#include "Game/Framework/Client/View/PrefabViewBatch.h"
+#include "Game/Framework/Client/View/PrefabViewPool.h"
 #include "Game/Framework/Kits/Genre/Casual/CardGame/Client/CardBattleHUDViewModel.h"
 #include "Game/Framework/Kits/Genre/Casual/CardGame/Component/CardBattleGameModeComponent.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
@@ -91,9 +91,9 @@ namespace sw
         SRGBColor _enemyColor{};
 
         PROPERTY( Transient )
-        PrefabViewBatch _cardViews;
+        PrefabViewPool _cardViews;
         PROPERTY( Transient )
-        PrefabViewBatch _enemyViews;
+        PrefabViewPool _enemyViews;
         PROPERTY( Transient )
         unique_ptr<CardBattleHUDViewModel> _hudViewModel; ///< HUD 가 보는 값(이 컴포넌트가 소유하고 HUD 는 빌려 쓴다)
         PROPERTY( Transient, ReadOnly, Watch = "CardBattle.SelectedCard", Tooltip = "Picked hand slot (0 = leftmost)" )

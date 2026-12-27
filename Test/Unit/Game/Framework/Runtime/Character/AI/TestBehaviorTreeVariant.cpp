@@ -5,6 +5,7 @@
 #include "Game/Framework/Runtime/Base/Condition/GameConditions.h"
 #include "Game/Framework/Runtime/Base/Condition/GameFlags.h"
 #include "Game/Framework/Runtime/Character/AI/BehaviorTreeAsset.h"
+#include "Game/Framework/Runtime/Character/AI/BehaviorTreeNodeData.h"
 #include "Game/Framework/Runtime/Character/AI/Blackboard.h"
 
 #include "Framework/TestCaseRegistration.h"
@@ -37,8 +38,8 @@ namespace
         static void tickOnce( const BehaviorTree& tree, GameFlags& flags )
         {
             GameplayContext world;
-            world.set<GameFlagsSlot>( &flags );
-            world.set<GameFlagsWriteSlot>( &flags );
+            world.set<GameFlagsContextKey>( &flags );
+            world.set<GameFlagsWriteContextKey>( &flags );
             BehaviorTreeRunner runner;
             runner.initialize( &tree );
             runner.setGameplayContext( world );
@@ -116,8 +117,8 @@ SW_TEST_CASE( BehaviorTreeVariantTest, SubTreeExpandsAndSlotsFill )
     SW_REQUIRE_TRUE( fill.loadFromDetachedText( R"(<BehaviorTree><Action task="flag.set" flag="fought"/></BehaviorTree>)", "fill.bt.xml", source ) );
     GameFlags       slotFlags;
     GameplayContext world;
-    world.set<GameFlagsSlot>( &slotFlags );
-    world.set<GameFlagsWriteSlot>( &slotFlags );
+    world.set<GameFlagsContextKey>( &slotFlags );
+    world.set<GameFlagsWriteContextKey>( &slotFlags );
     BehaviorTreeRunner runner;
     runner.initialize( &host.getTree() );
     runner.setGameplayContext( world );
@@ -125,6 +126,30 @@ SW_TEST_CASE( BehaviorTreeVariantTest, SubTreeExpandsAndSlotsFill )
     Blackboard blackboard;
     SW_EXPECT_TRUE( runner.tick( blackboard, nullptr, 0.0f ) == ActionResult::Succeeded );
     SW_EXPECT_EQUAL( 1, slotFlags.getFlag( sw::test::declareTestFlag( "fought" ) ) );
+}
+
+/**
+ * @brief [BehaviorTreeVariantTest] 종류마다 읽고 쓰는 칸 구조체는 종류 목록의 칸에서 온다 — 시간 칸을 쓰는 셋은 같은 구조체, 칸이 없는 종류는 빈 구조체
+ * @details 변이: 목록(`SW_BEHAVIOR_NODE_KIND_LIST`)의 칸 구조체가 바뀌면 그 종류의 칸을 찾지 못한다.
+ */
+SW_TEST_CASE( BehaviorTreeVariantTest, NodeParamsFollowTheKindList )
+{
+    BehaviorTreeNodeData data;
+    for ( const BehaviorNodeKind type : { BehaviorNodeKind::Cooldown, BehaviorNodeKind::TimeLimit, BehaviorNodeKind::Wait } )
+    {
+        BehaviorTreeXML::resetNodeProperties( type, data );
+        SW_EXPECT_TRUE( data._type == type );
+        SW_EXPECT_TRUE( data._params.find<BehaviorTimedParams>() != nullptr );
+    }
+    BehaviorTreeXML::resetNodeProperties( BehaviorNodeKind::Selector, data );
+    SW_EXPECT_TRUE( data._params.find<BehaviorSelectorParams>() != nullptr );
+    BehaviorTreeXML::resetNodeProperties( BehaviorNodeKind::MoveTo, data );
+    SW_EXPECT_TRUE( data._params.find<BehaviorMoveToParams>() != nullptr );
+    for ( const BehaviorNodeKind type : { BehaviorNodeKind::Sequence, BehaviorNodeKind::Inverter, BehaviorNodeKind::ForceSuccess } )
+    {
+        BehaviorTreeXML::resetNodeProperties( type, data );
+        SW_EXPECT_TRUE( data._params.find<EmptyParams>() != nullptr );
+    }
 }
 
 SW_TEST_FILE_END()

@@ -11,7 +11,7 @@
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
 
 #include "Game/Framework/Runtime/Base/Condition/GameFlags.h"
-#include "Game/Framework/Runtime/Base/GameData/DepletingValue.h"
+#include "Game/Framework/Runtime/Base/GameData/DepletionUtil.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Inventory.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/ItemCatalog.h"
@@ -44,7 +44,7 @@ namespace sw
             }
 
             /** @brief 정신력은 밝은 곳에서 지연 뒤에 차고 어둠(환경 값 `darkness`)이 깎는 욕구 수치입니다. */
-            [[nodiscard]] static bool buildNeedCatalog( const SurvivalHorrorRules& rules, NeedCatalog& outCatalog )
+            [[nodiscard]] static bool tryMakeNeedCatalog( const SurvivalHorrorRules& rules, NeedCatalog& outCatalog )
             {
                 NeedStressDef darkness{};
                 darkness._input = getDarknessName();
@@ -84,7 +84,7 @@ namespace sw
                     io.value( name );
                     if ( io.isReading() == false )
                         continue;
-                    if ( io.isOk() == false || io.check( uniqueName.insert( name ).second ) == false )
+                    if ( io.isOk() == false || io.validate( uniqueName.insert( name ).second ) == false )
                         return;
                 }
             }
@@ -113,16 +113,13 @@ namespace sw
                     io.value( value );
                     if ( io.isReading() == false )
                         continue;
-                    if ( io.isOk() == false || io.check( mapNameToCount.emplace( name, value ).second ) == false )
+                    if ( io.isOk() == false || io.validate( mapNameToCount.emplace( name, value ).second ) == false )
                         return;
                 }
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     SurvivalHorrorSession::SurvivalHorrorSession( const SurvivalHorrorCatalog& catalog, AreaGraph& areaGraph, GameFlags& flags, GridInventory& inventory, Inventory& itemBox )
         : _uniqueSeenMonster{}
         , _uniqueReadDocument{}
@@ -155,7 +152,7 @@ namespace sw
         // 따로 만들어 둘 다 받아들여질 때만 바꾼다 — 하나라도 거절되면 아무것도 돌려주지 않는다.
         NeedCatalog needCatalog;
         RegenGauge  battery;
-        if ( SurvivalHorrorSessionInternal::buildNeedCatalog( rules, needCatalog ) == false || battery.initialize( SurvivalHorrorSessionInternal::makeBatterySettings( rules ) ) == false )
+        if ( SurvivalHorrorSessionInternal::tryMakeNeedCatalog( rules, needCatalog ) == false || battery.initialize( SurvivalHorrorSessionInternal::makeBatterySettings( rules ) ) == false )
             return nullopt;
         if ( inventory.initialize( items.makeShapeLookup(), rules._gridWidth, rules._gridHeight ) == false )
             return nullopt;
@@ -233,11 +230,12 @@ namespace sw
         const bool      bInvalidMoveRequest = pItem == nullptr || count <= 0 || pItem->_count < count;
         if ( bInvalidMoveRequest )
             return false;
-        const hashed_string itemID = pItem->_itemID;
-        if ( _pItemBox->hasRoomFor( itemID, count ) == false )
+        const hashed_string itemID  = pItem->_itemID;
+        const int32         quality = pItem->_quality; // 다 빼면 `pItem` 이 사라지므로 먼저 읽는다
+        if ( _pItemBox->hasRoomFor( itemID, count, quality ) == false )
             return false;
         const int32 taken = _pInventory->takeFromInstance( instanceID, count );
-        const int32 added = _pItemBox->addItem( itemID, taken );
+        const int32 added = _pItemBox->addItem( itemID, taken, quality );
         return taken == count && added == taken;
     }
 
@@ -259,10 +257,18 @@ namespace sw
         const int32 wanted = MathUtil::min( count, _pItemBox->getItemCount( itemID ) );
         if ( wanted <= 0 )
             return 0;
-        const int32 added = _pInventory->addItem( itemID, wanted );
-        if ( added > 0 )
-            (void)_pItemBox->consumeItem( itemID, added ); // added 는 상자에 있던 수 이하이므로 항상 빠진다. 격자 가방은 개체 상태가 없고(id · 개수 — 바이오하자드 상자 · 가방과 같다), 상자에는 가방에서 온 것만 든다
-        return added;
+        // 상자의 칸을 뒤쪽부터 품질째 옮기고, 가방에 들어간 만큼만 상자에서 뺀다. 격자 가방은 개체 상태가 없고(id · 개수 · 품질 — 바이오하자드 상자 · 가방과 같다), 상자에는 가방에서 온 것만 든다
+        int32 left = wanted;
+        for ( int32 slot = _pItemBox->getSlotCount(); slot > 0 && left > 0; --slot )
+        {
+            const InventorySlot* const pStack = _pItemBox->findFilledSlot( slot - 1 );
+            if ( pStack == nullptr || pStack->isLocalItem( itemID ) == false )
+                continue;
+            const int32 moved = _pInventory->addItem( itemID, MathUtil::min( left, pStack->_count ), pStack->_quality );
+            (void)_pItemBox->takeFromSlot( slot - 1, moved ); // 0 이면 빼지 않는다
+            left -= moved;
+        }
+        return wanted - left;
     }
 
     bool SurvivalHorrorSession::combineItems( uint32 firstInstanceID, uint32 secondInstanceID )
@@ -273,7 +279,7 @@ namespace sw
             return false;
         if ( firstInstanceID == secondInstanceID && pFirst->_count < 2 )
             return false;
-        const RecipeDef* pRecipe = _pCatalog->findCombine( pFirst->_itemID, pSecond->_itemID );
+        const RecipeDef* pRecipe = _pCatalog->findRecipe( pFirst->_itemID, pSecond->_itemID );
         if ( pRecipe == nullptr || pRecipe->_outputs.isEmpty() )
             return false;
 
@@ -313,7 +319,7 @@ namespace sw
         const float32 maxHealth = _pCatalog->getRules()._maxHealth;
         _health                 = MathUtil::min( maxHealth, _health + pDef->_healAmount );
         if ( pDef->_sanityAmount > 0.0f )
-            (void)_needs.change( _needCatalog, SurvivalHorrorSessionInternal::getSanityName(), pDef->_sanityAmount );
+            (void)_needs.addValue( _needCatalog, SurvivalHorrorSessionInternal::getSanityName(), pDef->_sanityAmount );
         if ( pDef->_batteryAmount > 0.0f )
             _battery.restore( pDef->_batteryAmount );
         (void)_pInventory->takeFromInstance( instanceID, 1 );
@@ -323,14 +329,16 @@ namespace sw
 
     void SurvivalHorrorSession::applyDamage( float32 amount )
     {
-        DepletingValue::take( _health, amount );
+        DepletionUtil::take( _health, amount );
     }
 
-    SurvivalHorrorSaveResult SurvivalHorrorSession::trySave()
+    SurvivalHorrorSaveResult SurvivalHorrorSession::trySave( const WriteSaveFunction& writeSave )
     {
         const SurvivalHorrorRules& rules = _pCatalog->getRules();
         if ( rules._saveMode == SurvivalHorrorSaveMode::Limited && _saveCount >= rules._maxSaves )
             return SurvivalHorrorSaveResult::NoSavesLeft;
+        ScopedRollback<GridInventory> bagRollback{ *_pInventory };
+        ScopedRollback<int32>         countRollback{ _saveCount };
         if ( rules._saveMode == SurvivalHorrorSaveMode::InkRibbon )
         {
             // 가방에서 처음 찾은 SaveItem 하나를 쓴다(놓은 순서이므로 결정적이다).
@@ -349,6 +357,10 @@ namespace sw
             (void)_pInventory->takeFromInstance( ribbonInstance, 1 );
         }
         ++_saveCount;
+        if ( writeSave() == false )
+            return SurvivalHorrorSaveResult::WriteFailed;
+        bagRollback.commit();
+        countRollback.commit();
         pushEvent( SurvivalHorrorEvent::Kind::Saved, hashed_string(), static_cast<float32>( _saveCount ) );
         return SurvivalHorrorSaveResult::Ok;
     }
@@ -377,7 +389,7 @@ namespace sw
     {
         if ( amount <= 0.0f )
             return;
-        const float32 lost = -_needs.change( _needCatalog, SurvivalHorrorSessionInternal::getSanityName(), -amount );
+        const float32 lost = -_needs.addValue( _needCatalog, SurvivalHorrorSessionInternal::getSanityName(), -amount );
         if ( lost <= 0.0f )
             return;
         pushEvent( SurvivalHorrorEvent::Kind::SanityLost, cause, lost );
@@ -507,12 +519,12 @@ namespace sw
             hashed_string puzzleID = io.isWriting() ? _pCatalog->getSequenceDefs()[entry]._id : hashed_string{};
             io.value( puzzleID );
             const optional<int32> index = io.isReading() ? _pCatalog->findSequenceIndex( puzzleID ) : optional<int32>{ static_cast<int32>( entry ) };
-            if ( io.check( index.has_value() && static_cast<size_t>( *index ) < _listSequence.size() ) == false )
+            if ( io.validate( index.has_value() && static_cast<size_t>( *index ) < _listSequence.size() ) == false )
                 return;
             const size_t slot = static_cast<size_t>( *index );
             if ( io.isReading() )
             {
-                if ( io.check( listRead[slot] == SW_FALSE ) == false )
+                if ( io.validate( listRead[slot] == SW_FALSE ) == false )
                     return;
                 listRead[slot] = SW_TRUE;
             }
@@ -595,7 +607,7 @@ namespace sw
 
     void SurvivalHorrorSession::pollEvents( vector<SurvivalHorrorEvent>& outListEvent )
     {
-        _eventBuffer.moveAllTo( outListEvent );
+        _eventBuffer.takeAll( outListEvent );
     }
 
     void SurvivalHorrorSession::serializeState( StateIO& io )
@@ -609,7 +621,7 @@ namespace sw
         serializeSequenceStates( io );
         if ( io.isReading() && io.isOk() )
         {
-            io.check( isStateConsistent() );
+            io.validate( isStateConsistent() );
             _eventBuffer.clear();
         }
     }

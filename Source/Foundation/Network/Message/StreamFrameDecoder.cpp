@@ -45,7 +45,7 @@ namespace sw
         outFrame._bodySize = static_cast<int32>( length ) - 2;
         outFrame._kind     = static_cast<StreamFrameKind>( kind );
         outFrame._flags    = flags;
-        _bytes.markRead( 4 + static_cast<size_t>( length ) );
+        _bytes.consume( 4 + static_cast<size_t>( length ) );
         return FrameDecodeResult::Frame;
     }
 } // namespace sw

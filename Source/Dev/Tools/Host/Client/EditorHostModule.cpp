@@ -13,9 +13,9 @@
 #include "Engine/Rendering/Graphics/View/FrameViewports.h"
 #include "Engine/Rendering/Renderer/RenderThread.h"
 #include "Engine/System/Launch/Engine.h"
+#include "Engine/System/Module/ModuleAutoRegisterHeads.h"
 #include "Engine/System/Module/ModuleCatalog.h"
 #include "Engine/System/Module/ModuleInstanceUtil.h"
-#include "Engine/System/Module/ModuleRegistrarHeads.h"
 #include "Engine/World/Object/Component/CameraComponent.h"
 
 #include "sw/config/ConfigConstants.h"
@@ -86,7 +86,7 @@ namespace sw
         _bRenderHooksBound = bRegister ? SW_TRUE : SW_FALSE;
     }
 
-    bool EditorHostModule::isEditorReloadHeld() const
+    bool EditorHostModule::isEditorReloadLocked() const
     {
         return _editorAPI.isReloadHeld != nullptr && _editorAPI.isReloadHeld();
     }
@@ -211,21 +211,21 @@ namespace sw
     // HotReload 콜백. 에디터.
     // ======================================================================
 
-    void EditorHostModule::onAfterEditorReload( DynamicLibraryView library )
+    expected<void> EditorHostModule::onAfterEditorReload( DynamicLibraryView library )
     {
         const ScopedMemoryTag moduleMemoryTag{ kEditorModuleMemoryTag }; // 다시 올린 모듈의 서비스 묶기(표의 `registerService`)가 모듈 코드다
         if ( linkEditorAPI( library ) == false )
         {
-            _loop.markReloadGraphBroken( "EditorAPI bind failed after reload" );
-            return;
+            _editorAPI = {};
+            return unexpected( Error{ ErrorKind::Unsupported, "the editor API table could not be bound (see the log)" } );
         }
 
         if ( createEditorInstance() == false )
         {
             _editorAPI = {};
-            _loop.markReloadGraphBroken( "Editor create/initialize failed after reload" );
-            return;
+            return unexpected( Error{ ErrorKind::ExternalFailure, "the editor instance could not be created (see the log)" } );
         }
+        return {};
     }
 
     bool EditorHostModule::isEditorLibraryUsable( DynamicLibraryView library ) const
@@ -250,7 +250,7 @@ namespace sw
     {
         if ( hasEditor() == false )
             return false;
-        // 리로드 · 백엔드 교체는 플레이(PIE)를 잇는다. 세션은 에디터 인스턴스가 내려가며 호스트에 맡기고(`EditorPlaySessionSubsystem::carryOut` — 상태는 `IModuleStateTable`,
+        // 리로드 · 백엔드 교체는 플레이(PIE)를 잇는다. 세션은 에디터 인스턴스가 내려가며 호스트에 맡기고(`EditorPlaySessionSubsystem::saveSessionState` — 상태는 `IModuleStateTable`,
         // 롤백 스냅샷은 씬 관리자) 새 인스턴스가 되찾는다. 월드 · 씬 오브젝트 · 게임 인스턴스는 처음부터 호스트 것이라 옮길 것이 없다. 언리얼 Live Coding 이 PIE 를 잇는 자리다.
         const bool bCarrySession = reason == FlushReason::Reload || reason == FlushReason::BackendSwap;
         if ( bCarrySession )
@@ -290,8 +290,10 @@ namespace sw
         // 테이블이 비어 있으면 모듈에서 다시 바인딩해야 한다 — 리로드 경로가 그 일을 한다. 핸들은 리로드 매니저가 든 것이다.
         if ( _editorAPI.create == nullptr || _editorAPI.initialize == nullptr )
         {
-            onAfterEditorReload( _reloadManager.getModuleHandle( sw::config::kTargetEditorModule ) );
-            return _editor != nullptr;
+            const expected<void> started = onAfterEditorReload( _reloadManager.getModuleHandle( sw::config::kTargetEditorModule ) );
+            if ( started.has_value() == false )
+                SW_LOG_ERROR_ID( "EditorHostModule.EditorNotRecreated", "The editor could not be created again after the device change: %#", started.error() );
+            return started.has_value();
         }
         return createEditorInstance();
     }
@@ -306,7 +308,7 @@ namespace sw
         // 이번 프레임에 샘플한 게임 뷰 · 씬 뷰 RT 는 이 인스턴스가 가진 텍스처다. 리로드는 샘플(`updateHostModuleUI`) 뒤 · 엔진 갱신 앞에 일어나므로,
         // 비우지 않으면 같은 프레임의 `Engine::update` 가 부서진 핸들에 그린다(포맷 Unknown — 출력 PSO 조회가 멈춘다). 새 인스턴스는 다음 샘플에서 채운다.
         _loop.getMutableViews() = FrameViewports{};
-        ModuleInstanceUtil::destroyInstance( _editorAPI, _editor, bReleaseAPITable, [this]()
+        ModuleInstanceUtil::destroyInstance( _editorAPI, _editor, bReleaseAPITable, [this]
         { _reloadManager.unregisterModuleTypes( sw::config::kTargetEditorModule ); } );
     }
 
@@ -317,7 +319,7 @@ namespace sw
             RHI* const pRHI = _loop.getRHI();
             return _editorAPI.initialize( pHandle, _loop.getWindow(), pRHI != nullptr && pRHI->hasDevice() ? &pRHI->getDevice() : nullptr );
         };
-        const auto linkEditorSubsystemSlots = [this]()
+        const auto linkEditorSubsystemSlots = [this]
         { relinkEditorSubsystems(); };
         const bool bCreated   = ModuleInstanceUtil::createInstance( _editorAPI, _editor, linkEditorSubsystemSlots, initializeEditor, _loop.getRHI(), true, "Editor" );
         _bFreshEditorInstance = bCreated ? SW_TRUE : SW_FALSE;
@@ -343,7 +345,7 @@ namespace sw
             // 등록이 곧 첫 로드의 "리로드 직후" 다 — 주인 창구를 먼저 걸어 그때 에디터 인스턴스가 선다.
             _listReloadSubscription.push_back( reloadManager.registerModuleClient( config::kTargetEditorModule, _editorReloadClient ) );
             // 편집기 코드가 다른 스레드에서 돌고 있으면(열린 파일 대화상자) 닫힐 때까지 리로드를 기다린다 — 변경은 버리지 않는다.
-            _listReloadSubscription.push_back( reloadManager.addReloadHold( SW_DELEGATE_METHOD( ModuleHotReloadManager::ReloadHoldDelegate, &EditorHostModule::isEditorReloadHeld, this ) ) );
+            _listReloadSubscription.push_back( reloadManager.addReloadLock( SW_DELEGATE_METHOD( ModuleHotReloadManager::ReloadLockDelegate, &EditorHostModule::isEditorReloadLocked, this ) ) );
             if ( reloadManager.registerModule( config::kTargetEditorModule ) == false )
             {
                 SW_LOG_ERROR_ID( "EditorHostModule.FailedLoadEditorModule", "Failed to load the Editor Module." );

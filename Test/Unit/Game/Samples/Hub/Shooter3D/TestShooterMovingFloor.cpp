@@ -12,6 +12,7 @@
 #include "Game/Framework/Runtime/Character/Control/Controller/RemoteControllerComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Gimmick/Movement/InterpToMovementComponent.h"
 #include "Game/Samples/Hub/Shooter3D/ShooterBodyMovementComponent.h"
+#include "Game/Samples/Hub/Shooter3D/ShooterViewComponent.h"
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Foundation/Network/LoopbackCluster.h"
@@ -127,15 +128,15 @@ SW_TEST_CASE( ShooterFloorStepTest, BodiesStepOnAcrossAndOff )
 
     walker._state                 = ShooterMoveState{};
     walker._state._position       = float3{ 0.0f, 1.25f, 2.0f };
-    vector<ShooterFloorStep> tall = { makeFloorStep( float3{ 0.0f, 1.0f, 2.0f }, float3{ 0.0f, 1.0f, 2.0f }, halfSize ) };
-    walker.step( tall );
+    vector<ShooterFloorStep> listTall = { makeFloorStep( float3{ 0.0f, 1.0f, 2.0f }, float3{ 0.0f, 1.0f, 2.0f }, halfSize ) };
+    walker.step( listTall );
     SW_EXPECT_NEAR( 1.25f, walker._state._position._y, 1.0e-4f );
-    tall.front()._halfSize = float3{}; // 사라졌다 — 번호는 남는다
-    walker.step( tall );
+    listTall.front()._halfSize = float3{}; // 사라졌다 — 번호는 남는다
+    walker.step( listTall );
     SW_EXPECT_TRUE( walker._state._bOnGround == SW_FALSE );
     for ( int32 step = 0; step < 30; ++step )
     {
-        walker.step( tall );
+        walker.step( listTall );
     }
     SW_EXPECT_NEAR( 0.0f, walker._state._position._y, 1.0e-4f );
 
@@ -221,7 +222,7 @@ namespace
             for ( Side& side : _arrSide )
             {
                 side._manager.endPlay();
-                side._manager.getSubsystem<SceneNetLinkSubsystem>().unlink();
+                side._manager.getSubsystem<SceneNetContextSubsystem>().unlink();
             }
         }
 
@@ -232,11 +233,11 @@ namespace
         void start( int32 sideIndex )
         {
             Side&        side = _arrSide[sideIndex];
-            NetLinkValue link;
+            SceneNetContext link;
             link._pPeers  = &_cluster.getEndpoint( sideIndex );
             link._pRouter = &side._router;
             link._role    = sideIndex == 0 ? NetPeerRole::Server : NetPeerRole::Client;
-            SW_REQUIRE_TRUE( side._manager.getSubsystem<SceneNetLinkSubsystem>().link( link, 0 ) );
+            SW_REQUIRE_TRUE( side._manager.getSubsystem<SceneNetContextSubsystem>().link( link, 0 ) );
             if ( sideIndex != 0 )
             {
                 side._pRemoteController = RemoteControllerComponent::spawnForConnection( side._manager, hashed_string( "RemoteController" ), 0, *side._pPlayer->getComponent<PawnComponent>() );
@@ -365,6 +366,21 @@ SW_TEST_CASE( ShooterMovingFloorNetTest, RidersStayTogetherOnEveryScreen, ._time
     SW_EXPECT_TRUE( worstSlip < 0.1f );
     SW_EXPECT_TRUE( rig.getClient( 0 )._pNetPawn->getCorrectionCount() <= firstCount + 1u );
     SW_EXPECT_TRUE( rig.getClient( 1 )._pNetPawn->getCorrectionCount() <= secondCount + 1u );
+    // 남의 몸이 제 틱에서 읽는 자세(`tryComputeRemotePose`)는 그 프레임에 표가 적은 자리와 같다 — 따로 받아 둔 사본이 없다. 두 자리 번호 가운데 남의 것만 읽히고, 아무도 쏘지 않은 판은 반동이 없다.
+    for ( int32 clientIndex = 0; clientIndex < ShooterNetRig::kClientCount; ++clientIndex )
+    {
+        ShooterNetRig::Side& client = rig.getClient( clientIndex );
+        ShooterAvatarPose    arrPose[2]{};
+        const bool           bSceneBody = client._pNetPawn->tryComputeRemotePose( ShooterNetPawnComponent::kPawnNetObjectID, arrPose[0] );
+        const bool           bGuestBody = client._pNetPawn->tryComputeRemotePose( ShooterNetPawnComponent::kPawnNetObjectID + 1u, arrPose[1] );
+        SW_REQUIRE_TRUE( bSceneBody != bGuestBody );
+        const ShooterAvatarPose&         pose  = bSceneBody ? arrPose[0] : arrPose[1];
+        const optional<AbsolutePosition> other = client._pNetPawn->findNearestRemotePawn( client._pMovement->getFeetPosition() );
+        SW_REQUIRE_TRUE( other.has_value() );
+        SW_EXPECT_TRUE( ( pose._feet._value - other->_value ).getLength() < 1.0e-3f );
+        SW_EXPECT_TRUE( pose._timeSinceShot >= 0.9f ); // 복제 범위의 상한(1 초)에서 멈춘 값이다
+        SW_EXPECT_EQUAL( 0.0f, pose._gunKick );
+    }
 }
 
 /** @brief [ShooterMovingFloorNetTest] 바닥에서 옆 바닥으로 옮겨 타고 땅으로 뛰어내렸다가 다시 뛰어 올라타도 예측이 서버와 맞는다 */

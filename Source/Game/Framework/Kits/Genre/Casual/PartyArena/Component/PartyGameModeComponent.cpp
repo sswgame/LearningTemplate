@@ -14,13 +14,15 @@
 #include "Game/Framework/Kits/Genre/Casual/PartyArena/TrampolineArena.h"
 #include "Game/Framework/Runtime/Base/GameMode/GameSound.h"
 
+#include "Foundation/Reflection/EnumNameCache.h"
+
 namespace sw
 {
     namespace
     {
         struct PartyGameModeComponentInternal
         {
-            static constexpr FormatDesc kStateFormat{ "PTGM" };
+            static constexpr StateFormatDesc kStateFormat{ "PTGM" };
         };
     } // namespace
 
@@ -34,21 +36,23 @@ namespace sw
         , _listArenaEvent{}
         , _listItemEvent{}
         , _listSeriesEvent{}
+        , _bBotsFrozen{ SW_FALSE }
+        , _reserved{ 0 }
     {
     }
 
     PartyGameModeComponent::~PartyGameModeComponent() = default;
 
-    optional<PartySeriesProgress> PartyGameModeComponent::makeSeries() const
+    optional<PartySeriesState> PartyGameModeComponent::makeSeries() const
     {
         // 진행은 공유 카탈로그를 빌려 읽는다(우승 점수는 카탈로그 읽기가 1 이상으로 본다).
-        optional<PartySeriesProgress> series = PartySeriesProgress::make( *_pCatalog, _botCount + 1 );
+        optional<PartySeriesState> series = PartySeriesState::make( *_pCatalog, _botCount + 1 );
         if ( series.has_value() == false )
             SW_LOG_ERROR_ID( "PartyArena.SeriesUnusable", "Party game mode: the series catalog has no round or no usable win score - the series does not open" );
         return series;
     }
 
-    bool PartyGameModeComponent::startRound( const PartySeriesProgress& series, TrampolineArena& outArena ) const
+    bool PartyGameModeComponent::startRound( const PartySeriesState& series, TrampolineArena& outArena ) const
     {
         const PartyRoundDef& round = series.getCurrentRound();
         // 라운드마다 다른 아이템 순서가 나오게 씨앗을 라운드 번호만큼 민다.
@@ -64,14 +68,16 @@ namespace sw
         const bool bItemDataBound = _items.empty() || ( acquireRequired( _items, _pItems ) && acquireBoundCatalog( _pItemCatalog ) );
         if ( bItemDataBound == false )
             return false;
-        optional<PartySeriesProgress> series = makeSeries();
-        TrampolineArena               arena;
+        optional<PartySeriesState> series = makeSeries();
+        TrampolineArena            arena;
         if ( series.has_value() == false || startRound( *series, arena ) == false )
             return false;
         _series.emplace( std::move( *series ) );
         _arena = std::move( arena );
         _arena.start();
         _phaseTimer.clear();
+        _playerHitCount      = 0;
+        _arrPlayerEventCount = EnumArray<TrampolineEventKind, int32>{};
         return true;
     }
 
@@ -110,6 +116,45 @@ namespace sw
         return true;
     }
 
+    bool PartyGameModeComponent::givePlayerItem( int32 player, const hashed_string& itemID )
+    {
+        return isAcceptingInput() && _arena.giveItem( player, itemID );
+    }
+
+    bool PartyGameModeComponent::placePlayerAt( int32 player, float32 x, float32 y, float32 z )
+    {
+        return isAcceptingInput() && _arena.placePlayer( player, float3{ x, y, z } );
+    }
+
+    bool PartyGameModeComponent::freezeBots( int32 frozen )
+    {
+        _bBotsFrozen = frozen != 0 ? SW_TRUE : SW_FALSE;
+        return isStarted();
+    }
+
+    int32 PartyGameModeComponent::getPlayerCombo() const
+    {
+        const TrampolinePlayer* const pPlayer = _arena.findPlayer( kLocalPlayer );
+        return pPlayer != nullptr ? pPlayer->_combo : 0;
+    }
+
+    float32 PartyGameModeComponent::getPlayerHeight() const
+    {
+        return getPlayerPosition( kLocalPlayer )._value._y;
+    }
+
+    int32 PartyGameModeComponent::getPlayerInvulnerable() const
+    {
+        const TrampolinePlayer* const pPlayer = _arena.findPlayer( kLocalPlayer );
+        return pPlayer != nullptr && pPlayer->_invulnerableTimer.isActive() ? 1 : 0;
+    }
+
+    optional<int32> PartyGameModeComponent::findPlayerEventCount( const hashed_string& kindName ) const
+    {
+        const optional<TrampolineEventKind> kind = tryParseEnum<TrampolineEventKind>( kindName.c_str() );
+        return kind.has_value() && *kind != TrampolineEventKind::Count ? optional<int32>{ _arrPlayerEventCount[*kind] } : nullopt;
+    }
+
     AbsolutePosition PartyGameModeComponent::getPlayerPosition( int32 player ) const
     {
         const TrampolinePlayer* const pPlayer = _arena.findPlayer( player );
@@ -131,13 +176,17 @@ namespace sw
         {
             if ( pManager != nullptr )
                 getSoundQueue().queueEvent( _arrEventSound[event._kind], pManager->getWorldOrigin().toLocal( getPlayerPosition( event._player ) ) );
+            if ( event._player == kLocalPlayer )
+                ++_arrPlayerEventCount[event._kind];
+            if ( event._kind == TrampolineEvent::Kind::Hit && event._other == kLocalPlayer )
+                ++_playerHitCount;
             if ( event._kind != TrampolineEvent::Kind::RingOut )
                 continue;
             _playerRingOutCount += event._player == kLocalPlayer ? 1 : 0;
             SW_LOG_INFO_ID( "PartyArena.RingOut", "[PartyArena] player %# fell, point to %#", event._player, event._other.has_value() ? *event._other : kNoWinner );
         }
         _listItemEvent.clear();
-        PartyItemSpawnProgress* const pItemSpawner = _arena.findItemSpawner(); // 아이템 없는 판은 아이템 알림이 없다
+        PartyItemSpawnState* const pItemSpawner = _arena.findItemSpawner(); // 아이템 없는 판은 아이템 알림이 없다
         if ( pItemSpawner != nullptr )
             pItemSpawner->pollEvents( _listItemEvent );
         for ( const PartyItemEvent& event : _listItemEvent )
@@ -164,9 +213,9 @@ namespace sw
 
     int32 PartyGameModeComponent::findLeader() const
     {
-        int32                      leader = kNoWinner;
-        int32                      best   = 0;
-        const PartySeriesProgress& series = requireSeries();
+        int32                   leader = kNoWinner;
+        int32                   best   = 0;
+        const PartySeriesState& series = requireSeries();
         for ( int32 player = 0; player < series.getPlayerCount(); ++player )
         {
             const int32 total = series.getTotal( player );
@@ -193,9 +242,9 @@ namespace sw
 
     void PartyGameModeComponent::settleRound()
     {
-        PartySeriesProgress& series      = requireSeries();
-        const int32          playedRound = series.getRoundNumber();
-        vector<int32>        listScore;
+        PartySeriesState& series      = requireSeries();
+        const int32       playedRound = series.getRoundNumber();
+        vector<int32>     listScore;
         _arena.computeRoundScores( listScore );
         if ( series.reportRound( listScore ) == false )
         {
@@ -225,7 +274,7 @@ namespace sw
             {
                 for ( int32 player = isAutoPlayOn() ? kLocalPlayer : kLocalPlayer + 1; player < _arena.getPlayerCount(); ++player )
                 {
-                    _arena.setInput( player, _arena.computeBotInput( player ) );
+                    _arena.setInput( player, _bBotsFrozen == SW_TRUE ? TrampolineInput{} : _arena.makeBotInput( player ) );
                 }
                 (void)_arena.update( frameTime ); // 걸음 수는 쓰지 않는다
                 reportEvents();
@@ -265,7 +314,7 @@ namespace sw
         if ( io.validateFilled( _series ) == false )
             return;
         // 시리즈는 같은 카탈로그 · 같은 사람 수로, 무대는 읽은 시리즈의 라운드로 연 뒤에 읽는다(키트 계약).
-        if ( io.valueMade( _series, [this]()
+        if ( io.optionalValue( _series, [this]
         { return makeSeries(); } ) == false )
             return;
         if ( io.valueInitialized( _arena, [this]( TrampolineArena& arena )

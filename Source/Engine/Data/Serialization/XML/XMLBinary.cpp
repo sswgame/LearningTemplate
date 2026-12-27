@@ -8,8 +8,6 @@
 
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
 
-#include <cstring>
-
 namespace sw
 {
     namespace
@@ -97,10 +95,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     static_assert( sizeof( XMLBinaryHeader ) == 5 * sizeof( uint32 ) && sizeof( XMLBinaryNode ) == 6 * sizeof( uint32 ) && sizeof( XMLBinaryAttribute ) == 4 * sizeof( uint32 ),
                    "the cooked document is its records in memory - no padding" );
 
@@ -109,7 +104,7 @@ namespace sw
         uint32 magic = 0;
         if ( bytes.size() < sizeof( XMLBinaryHeader ) )
             return false;
-        std::memcpy( &magic, bytes.data(), sizeof( magic ) );
+        Memory::copy( &magic, bytes.data(), sizeof( magic ) );
         return magic == kFormat._tag;
     }
 
@@ -147,12 +142,12 @@ namespace sw
     {
         if ( isBinary( bytes ) == false || reinterpret_cast<uintptr_t>( bytes.data() ) % alignof( XMLBinaryHeader ) != 0 )
             return false;
-        const XMLBinaryHeader& header        = *reinterpret_cast<const XMLBinaryHeader*>( bytes.data() );
-        const uint64           expectedBytes = sizeof( XMLBinaryHeader ) + uint64{ header._nodeCount } * sizeof( XMLBinaryNode ) + uint64{ header._attributeCount } * sizeof( XMLBinaryAttribute ) +
-                                     header._stringBytes;
-        const bool bHeaderInvalid = header._version != kFormat._version || header._nodeCount == 0 || header._stringBytes == 0 ||
-                                    XMLBinaryInternal::isWithinDocumentLimits( header._nodeCount, header._attributeCount, header._stringBytes ) == false;
-        const bool bSizeInvalid = expectedBytes != bytes.size() || bytes.back() != 0;
+        const XMLBinaryHeader& header         = *reinterpret_cast<const XMLBinaryHeader*>( bytes.data() );
+        const uint64           expectedBytes  = sizeof( XMLBinaryHeader ) + uint64{ header._nodeCount } * sizeof( XMLBinaryNode ) + uint64{ header._attributeCount } * sizeof( XMLBinaryAttribute ) +
+                                                header._stringBytes;
+        const bool             bHeaderInvalid = header._version != kFormat._version || header._nodeCount == 0 || header._stringBytes == 0 ||
+                                                XMLBinaryInternal::isWithinDocumentLimits( header._nodeCount, header._attributeCount, header._stringBytes ) == false;
+        const bool             bSizeInvalid   = expectedBytes != bytes.size() || bytes.back() != 0;
         if ( bHeaderInvalid || bSizeInvalid )
             return false;
         const XMLBinaryNode*      pNodes      = XMLBinaryInternal::getNodes( header );
@@ -175,8 +170,8 @@ namespace sw
         {
             const XMLBinaryNode& node   = pNodes[index];
             const bool           bValid = node._headerDistance == sizeof( XMLBinaryHeader ) + index * sizeof( XMLBinaryNode ) && node._name < header._stringBytes && node._text < header._stringBytes &&
-                                ( node._firstAttribute == kNone || node._firstAttribute < header._attributeCount ) && isLater( node._firstChild, index, header._nodeCount ) &&
-                                isLater( node._nextSibling, index, header._nodeCount );
+                                          ( node._firstAttribute == kNone || node._firstAttribute < header._attributeCount ) && isLater( node._firstChild, index, header._nodeCount ) &&
+                                          isLater( node._nextSibling, index, header._nodeCount );
             // 차지하기는 앞 검사가 통과한 번호에만 한다 — 차례 그대로 이어 부른다.
             const bool bLinksFree = bValid && claim( listNodeUsed, node._firstChild ) && claim( listNodeUsed, node._nextSibling );
             if ( bLinksFree == false || claim( listAttributeUsed, node._firstAttribute ) == false )
@@ -193,7 +188,7 @@ namespace sw
         {
             const XMLBinaryAttribute& attribute = pAttributes[index];
             const bool                bValid    = attribute._headerDistance == attributeBase + index * sizeof( XMLBinaryAttribute ) && attribute._name < header._stringBytes &&
-                                attribute._value < header._stringBytes && isLater( attribute._next, index, header._attributeCount );
+                                                  attribute._value < header._stringBytes && isLater( attribute._next, index, header._attributeCount );
             if ( bValid == false || claim( listAttributeUsed, attribute._next ) == false )
                 return false;
         }

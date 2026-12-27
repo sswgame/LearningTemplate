@@ -12,6 +12,7 @@
 #include "Engine/Data/Content/Pack/PackManager.h"
 #include "Engine/Data/Content/Pack/PackPatchManifest.h"
 
+#include "Foundation/File/IContentFileSource.h"
 #include "Foundation/Network/Security/INetSecurityProvider.h"
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Data/Content/Pack/PackTestUtil.h"
@@ -37,7 +38,7 @@ namespace
         static constexpr string_view kPublicKeyYFileName = "signing.y";
         static constexpr string_view kNewBuild           = "2"; // RunMakePatch.cmake 의 -pack-build 와 같다
 
-        static bool writePack( const AbsolutePath& folder, const vector<std::pair<string, string>>& listEntry )
+        static bool writePack( const AbsolutePath& folder, const vector<pair<string, string>>& listEntry )
         {
             return PackTestUtil::writeTextPack( folder.join( "game" ).join( "game.pack" ), "game", listEntry );
         }
@@ -51,11 +52,12 @@ namespace
         /** @brief 팩 폴더 @p folder 를 훑어 새 관리자에 마운트합니다. @p pTrust 가 있으면 서명 채널입니다. */
         [[nodiscard]] static bool mountFolder( const AbsolutePath& folder, const PackPatchTrust* pTrust )
         {
-            PackManager    packs;
+            const DiskContentFileSource diskSource;
+            PackManager                 packs{ diskSource };
             PackFolderScan scan;
             if ( pTrust != nullptr && packs.setPatchTrust( *pTrust ) == false )
                 return false;
-            return PackFolderScan::readFolder( folder, scan ) && packs.mountPackFolder( scan ).has_value();
+            return PackFolderScan::readFolder( diskSource, folder, scan ) && packs.mountPackFolder( scan ).has_value();
         }
     };
     using Util = PackPatchCommandLineTestUtil;
@@ -82,10 +84,10 @@ SW_TEST_CHILD_ROLE( PackPatchCommandLineTest, WriteInputs )
     } ) );
     SW_REQUIRE_TRUE( PackPatchBuilder::writeBuildRecord( oldFolder, "1", oldFolder.join( PackBuildRecord::kFileName ) ) );
 
-    string       privateKeyPem;
+    string       privateKeyPEM;
     NetPublicKey publicKey;
-    SW_REQUIRE_TRUE( pProvider->tryMakeSigningKeyPair( NetSignatureAlgorithm::EcdsaP256Sha256, privateKeyPem, publicKey ) );
-    SW_REQUIRE_TRUE( FileUtil::writeFile( root.join( Util::kKeyFileName ), privateKeyPem ).has_value() );
+    SW_REQUIRE_TRUE( pProvider->tryMakeSigningKeyPair( NetSignatureAlgorithm::EcdsaP256Sha256, privateKeyPEM, publicKey ) );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( root.join( Util::kKeyFileName ), privateKeyPEM ).has_value() );
     SW_REQUIRE_TRUE( FileUtil::writeFile( root.join( Util::kPublicKeyXFileName ), HexUtil::encodeBytes( publicKey._x.data(), publicKey._x.size() ) ).has_value() );
     SW_REQUIRE_TRUE( FileUtil::writeFile( root.join( Util::kPublicKeyYFileName ), HexUtil::encodeBytes( publicKey._y.data(), publicKey._y.size() ) ).has_value() );
 }
@@ -121,10 +123,11 @@ SW_TEST_CHILD_ROLE( PackPatchCommandLineTest, CheckPatch )
     const AbsolutePath oldFolder = root.join( Util::kOldFolder );
     SW_REQUIRE_TRUE( FileUtil::copyFile( outFolder.join( manifest._packFileName ), oldFolder.join( manifest._packFileName ) ).has_value() );
     SW_REQUIRE_TRUE( FileUtil::copyFile( outFolder.join( manifestName ), oldFolder.join( manifestName ) ).has_value() );
-    PackManager    packs;
+    const DiskContentFileSource diskSource;
+    PackManager                 packs{ diskSource };
     PackFolderScan folder;
     SW_REQUIRE_TRUE( packs.setPatchTrust( trust ) );
-    SW_REQUIRE_TRUE( PackFolderScan::readFolder( oldFolder, folder ) && packs.mountPackFolder( folder ) );
+    SW_REQUIRE_TRUE( PackFolderScan::readFolder( diskSource, oldFolder, folder ) && packs.mountPackFolder( folder ) );
     SW_EXPECT_EQUAL( string( "same" ), Util::read( packs, "game/keep.txt" ) );
     SW_EXPECT_EQUAL( string( "new" ), Util::read( packs, "game/edit.txt" ) );
     SW_EXPECT_EQUAL( string( "hi" ), Util::read( packs, "game/made.txt" ) );
@@ -140,9 +143,9 @@ SW_TEST_CHILD_ROLE( PackPatchCommandLineTest, CheckPatch )
     SW_EXPECT_EQUAL( 3u, static_cast<uint32>( record._listEntry.size() ) );
 
     // 청크 목록도 같은 키로 서명해 도메인 기본 팩에 담는다. 서명 채널의 마운트는 서명한 목록만 받고, 바이트가 바뀌었거나 서명이 없는 목록은 거절한다.
-    string keyPem;
-    SW_REQUIRE_TRUE( FileUtil::readTextFile( root.join( Util::kKeyFileName ), keyPem ).has_value() );
-    const PackPatchSigner signer{ *pProvider, keyPem };
+    string keyPEM;
+    SW_REQUIRE_TRUE( FileUtil::readTextFile( root.join( Util::kKeyFileName ), keyPEM ).has_value() );
+    const PackPatchSigner signer{ *pProvider, keyPEM };
     const AbsolutePath    signedFolder = root.join( Util::kSignedFolder );
     const AbsolutePath    basePack     = signedFolder.join( "game" ).join( "game.pack" );
     PackChunkManifest     chunkManifest;

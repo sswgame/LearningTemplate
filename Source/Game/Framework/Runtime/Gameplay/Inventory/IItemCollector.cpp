@@ -10,14 +10,19 @@
 
 namespace sw
 {
-    IItemCollector* IItemCollector::findForTarget( const GameObject& target )
+    const GameObject* IItemCollector::findBagObject( const GameObject& target )
     {
-        IItemCollector* pOwn = target.findInterface<IItemCollector>();
-        if ( pOwn != nullptr )
-            return pOwn;
+        if ( target.findInterface<IItemCollector>() != nullptr )
+            return &target;
         const GameObjectManager* pManager          = target.getManager();
         const GameObject*        pControllerObject = pManager != nullptr ? PawnComponent::findControllerObject( *pManager, target ) : nullptr;
-        return pControllerObject != nullptr ? pControllerObject->findInterface<IItemCollector>() : nullptr;
+        return pControllerObject != nullptr && pControllerObject->findInterface<IItemCollector>() != nullptr ? pControllerObject : nullptr;
+    }
+
+    IItemCollector* IItemCollector::findForTarget( const GameObject& target )
+    {
+        const GameObject* const pBagObject = findBagObject( target );
+        return pBagObject != nullptr ? pBagObject->findInterface<IItemCollector>() : nullptr;
     }
 
     ItemGrantResult IItemCollector::addItemToBag( Inventory* pBag, const hashed_string& item, int32 count )

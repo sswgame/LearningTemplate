@@ -1,11 +1,15 @@
 {
   "name": "sw-engine",
   "version-string": "1.0.0",
-  "builtin-baseline": "0699a19d0c6386247ce50d4dedbb8217d484d536",
+  "builtin-baseline": "93b43bed9b476f9a4d0b49137cb3f419073f2dfe",
   "dependencies": [
     {
+      "name": "alembic",
+      "platform": "(windows & !uwp) | linux"
+    },
+    {
       "name": "astc-encoder",
-      "platform": "windows | linux"
+      "platform": "windows | (linux & x64)"
     },
     "box2d",
     "cgltf",
@@ -34,20 +38,20 @@
           "platform": "linux"
         }
       ],
-      "platform": "(windows & !uwp) | linux | emscripten"
+      "platform": "(windows & !uwp) | (linux & x64) | emscripten"
     },
     {
       "name": "directx-dxc",
-      "platform": "windows | linux"
+      "platform": "windows | (linux & x64)"
     },
     {
       "name": "directxtex",
       "default-features": false,
-      "platform": "windows | linux"
+      "platform": "windows | (linux & x64)"
     },
     {
       "name": "etcpak",
-      "platform": "windows | linux"
+      "platform": "windows | (linux & x64)"
     },
     "freetype",
     {
@@ -88,6 +92,7 @@
     "nfrechette-acl",
     "nlohmann-json",
     "openssl",
+    "opus",
     "pugixml",
     "recastnavigation",
     "sqlite3",
@@ -113,7 +118,7 @@
           "platform": "linux"
         }
       ],
-      "platform": "!android & !emscripten"
+      "platform": "!android & !emscripten & !(linux & arm64)"
     },
     {
       "name": "vulkan-memory-allocator",

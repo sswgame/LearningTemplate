@@ -29,19 +29,19 @@ namespace sw
         uint64 _readbackRingBytes{ 0 };
         /// @brief 링보다 큰 전송 한 장을 링 밖의 일회성 버퍼로 받는 상한(바이트)입니다(`_rhi._stagingSingleMaxMegabytes`). 링 백엔드가 업로드 · 되읽기 링에, DX11 이 업로드 예산에 같이 쓰고,
         ///        0 이면 링보다 큰 한 장은 `Rejected` 입니다. 리플렉션하지 않는다.
-        uint64 _stagingSoloMaxBytes{ 0 };
+        uint64 _stagingDedicatedMaxBytes{ 0 };
         /// @brief 업로드 스테이징 블록 크기(바이트)입니다(`EngineConfig::_rhi._uploadStagingMegabytes`). 블록을 나눠 쓰는 백엔드(Vulkan)는 0 이면 초기화를 거절한다. 리플렉션하지 않는다.
         uint64 _uploadStagingBytes{ 0 };
         /// @brief 쓰지 않은 업로드 스테이징 블록을 놓기까지의 프레임 수입니다(`EngineConfig::_rhi._uploadStagingIdleFrames`). 블록을 나눠 쓰는 백엔드(Vulkan)는 0 이면 초기화를 거절한다.
         uint32 _uploadStagingIdleFrames{ 0 };
-        /// @brief 파이프라인 캐시 저장 주기입니다(`EngineConfig::_rhi._pipelineCacheSaveInterval`). 캐시를 디스크에 두는 백엔드(Vulkan · DX12)는 0 이하면 초기화를 거절한다. 리플렉션하지 않는다.
+        /// @brief 파이프라인 캐시 저장 주기입니다(`EngineConfig::_rhi._pipelineCacheSaveInterval`). 캐시를 디스크에 두는 백엔드(Vulkan · DX12 · OpenGL)는 0 이하면 초기화를 거절한다. 리플렉션하지 않는다.
         Duration _pipelineCacheSaveInterval{};
         uint8    _bSoftwareAdapter    : 1; ///< 소프트웨어 래스터라이저로 띄운다(DX12, DX11 WARP, Vulkan CPU 디바이스). CI 러너와 같은 조건을 재현하는 진단 스위치다.
         uint8    _bPreferMinimumPower : 1; ///< 하드웨어 어댑터를 저전력 순서로 고른다(하이브리드 노트북의 내장 GPU — 언리얼 -preferIntel 자리). 기본은 고성능 순서(제조사와 무관)
-        /// @brief 그래픽 API 검증 층(D3D 디버그 레이어 · Vulkan 검증 레이어)을 켭니다(`resolveRHIDiagnosticSwitch` — EngineConfig `_rhi._validationLayer`, `-rhi-validation`).
+        /// @brief 그래픽 API 검증 층(D3D 디버그 레이어 · Vulkan 검증 레이어)을 켭니다(`RHIDiagnosticSwitches::resolveSwitch` — EngineConfig `_rhi._validationLayer`, `-rhi-validation`).
         ///        배포가 아닌 구성(`SW_DO_CHECKS`)에서만 백엔드가 듣는다. 리플렉션하지 않는다.
         uint8 _bValidationLayer : 1;
-        /// @brief D3D12 DRED(자동 브레드크럼 · 페이지 폴트)를 켭니다(`resolveRHIDiagnosticSwitch` — EngineConfig `_rhi._dred`, `-rhi-dred`). 배포 구성에서도 듣는다. 리플렉션하지 않는다.
+        /// @brief D3D12 DRED(자동 브레드크럼 · 페이지 폴트)를 켭니다(`RHIDiagnosticSwitches::resolveSwitch` — EngineConfig `_rhi._dred`, `-rhi-dred`). 배포 구성에서도 듣는다. 리플렉션하지 않는다.
         uint8 _bDRED : 1;
         /// @brief GPU 기반 검증을 켭니다(`EngineConfig::_rhi._bGPUBasedValidation`, 디버그 레이어가 켜진 실행만). 리플렉션하지 않는다.
         uint8 _bGPUBasedValidation : 1;

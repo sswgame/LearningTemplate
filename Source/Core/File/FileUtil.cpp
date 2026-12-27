@@ -3,7 +3,7 @@
 #include "Core/File/FileUtil.h"
 
 #include "Core/Algorithm/VectorUtil.h"
-#include "Core/Concurrency/DiskIOForbiddenScope.h"
+#include "Core/Concurrency/ThreadRole.h"
 #include "Core/Concurrency/thread.h"
 #include "Core/File/FileSession.h"
 #include "Core/File/FileWritePolicy.h"
@@ -85,12 +85,12 @@ namespace sw
              */
             [[nodiscard]] static bool findEntryIgnoringCase( const DiskPath& folder, string_view component, string& outName )
             {
-                const PathKey lowerComponent = PathText::normalizePath( component );
+                const PathKey lowerComponent = PathUtil::normalizePath( component );
                 outName.clear();
                 (void)FileUtil::forEachFolderEntry( folder, ScanDepth::TopOnly, [&outName, &lowerComponent]( const FolderEntry& entry )
                 {
-                    const string_view name      = PathText::getFileNamePart( entry._path );
-                    const bool        bSameName = PathText::normalizePath( name ) == lowerComponent;
+                    const string_view name      = PathUtil::getFileNamePart( entry._path );
+                    const bool        bSameName = PathUtil::normalizePath( name ) == lowerComponent;
                     const bool        bEarlier  = outName.empty() || name < string_view( outName );
                     if ( bSameName && bEarlier )
                         outName = string( name );
@@ -177,7 +177,7 @@ namespace sw
             static expected<void> copyIntoTarget( const DiskPath& source, const FileWriteTarget& target, const PlatformFileUtil::ReplaceMode mode )
             {
                 string realSource;
-                if ( PlatformFileSystem::makeCanonical( source.str(), realSource ) && PathText::isSameDiskPath( realSource, target.getRealPath().str() ) )
+                if ( PlatformFileSystem::makeCanonical( source.str(), realSource ) && PathUtil::isSameDiskPath( realSource, target.getRealPath().str() ) )
                     return unexpected( Error{ ErrorKind::InvalidArgument, "the destination is the source" } );
                 // 읽기 전용 대상은 덮지 않는다(POSIX 이름 바꾸기는 대상 권한을 보지 않는다 — `prepareAtomicWrite` 와 같다). 대상 폴더는 만들지 않는다.
                 if ( target.hasParent() == false )
@@ -187,7 +187,7 @@ namespace sw
                 const expected<AbsolutePath> recordedTemp = FileSession::get().beginTemp( target.getPath() );
                 if ( recordedTemp.has_value() == false )
                     return unexpected( recordedTemp.error() );
-                const string tempName{ PathText::getFileNamePart( recordedTemp->str() ) };
+                const string tempName{ PathUtil::getFileNamePart( recordedTemp->str() ) };
                 if ( PlatformFileSystem::copyFileToChild( source.str(), target.getFolder(), tempName ) &&
                      PlatformFileSystem::renameChild( target.getFolder(), tempName, target.getFolder(), target.getName(), mode == PlatformFileUtil::ReplaceMode::Replace ) )
                 {
@@ -205,7 +205,7 @@ namespace sw
              */
             static void discardTempFile( const FileWriteTarget& target, const AbsolutePath& tempPath )
             {
-                const string                   tempName{ PathText::getFileNamePart( tempPath.str() ) };
+                const string                   tempName{ PathUtil::getFileNamePart( tempPath.str() ) };
                 PlatformFileSystem::FileStatus status{};
                 if ( PlatformFileSystem::removeChild( target.getFolder(), tempName ) )
                 {
@@ -240,10 +240,10 @@ namespace sw
                 return result;
             }
 
-            /** @brief 디스크 IO 를 금지한 구간(`DiskIOForbiddenScope` — 렌더 스레드의 패킷 실행)에서 파일 @p path 를 만지면 단언합니다. */
+            /** @brief 디스크 IO 를 금지한 구간(`ScopedDisallowDiskIO` — 렌더 스레드의 패킷 실행)에서 파일 @p path 를 만지면 단언합니다. */
             static void requireDiskIOAllowed( [[maybe_unused]] string_view path )
             {
-                SW_LOG_ASSERT( DiskIOForbiddenScope::isActive() == false, "Disk IO inside a section that forbids it (render thread packet): %#", path );
+                SW_LOG_ASSERT( ScopedDisallowDiskIO::isActive() == false, "Disk IO inside a section that forbids it (render thread packet): %#", path );
             }
 
             /** @brief `writeAtomically` 의 본체입니다 — 실패를 로그 없이 결과로 돌려준다(게이트 거절은 `FileWritePolicy::validateWriteAllowed` 가 남긴다). 설명은 `writeAtomically`. */
@@ -282,7 +282,7 @@ namespace sw
             [[nodiscard]] static FILE* createTempFile( const FileWriteTarget& target, const AbsolutePath& tempPath, const FileCreateAccess access )
             {
                 const uint32 posixMode = access == FileCreateAccess::OwnerOnly ? PlatformFileSystem::kOwnerOnlyFileMode : PlatformFileSystem::kDefaultFileMode;
-                return PlatformFileSystem::createChildFile( target.getFolder(), PathText::getFileNamePart( tempPath.str() ), posixMode );
+                return PlatformFileSystem::createChildFile( target.getFolder(), PathUtil::getFileNamePart( tempPath.str() ), posixMode );
             }
 
             /** @brief 거절 · 교체 실패를 오류로 남깁니다(로그 있는 입구 `writeAtomically` · `AtomicFileWriter` · `FileUtil::replaceFile` 이 함께 쓴다). 쓰기 실패는 부르는 쪽이 크기와 함께 남긴다. */
@@ -352,7 +352,7 @@ namespace sw
              */
             [[nodiscard]] static AtomicWriteResult replaceAtomicallyQuiet( const FileWriteTarget& target, const AbsolutePath& tempPath, FileSyncMode durability )
             {
-                const string_view tempName = PathText::getFileNamePart( tempPath.str() );
+                const string_view tempName = PathUtil::getFileNamePart( tempPath.str() );
                 // 다른 프로세스(파일 감시 · 백신 · 에디터)가 대상을 잠깐 쥐고 있으면 Windows 의 바꿔치기가 실패한다. 그 실패만 잠깐 기다렸다 다시 한다 —
                 // 폴더 대상 · 권한 · 다른 파일 시스템 같은 실패는 다시 해도 같아 200 ms 를 헛되이 자지 않는다.
                 constexpr uint32 kReplaceAttemptCount = 10;
@@ -500,11 +500,11 @@ namespace sw
             /** @brief 재귀 순회가 폴더마다 쓰는 상태입니다. */
             struct WalkContext
             {
-                string             _folder; ///< `/` 구분, 끝에 구분자 없음
-                ScanDepth          _depth{ ScanDepth::TopOnly };
-                FolderEntryVisitFn _visit{ nullptr };
-                void*              _pContext{ nullptr };
-                bool               _bStopped{ SW_FALSE }; ///< 콜백이 멈췄다
+                string                   _folder; ///< `/` 구분, 끝에 구분자 없음
+                ScanDepth                _depth{ ScanDepth::TopOnly };
+                FolderEntryVisitFunction _visit{ nullptr };
+                void*                    _pContext{ nullptr };
+                bool                     _bStopped{ SW_FALSE }; ///< 콜백이 멈췄다
             };
 
             /** @brief 폴더 바로 아래 항목 하나입니다(`walkSorted` 는 이름 순으로 줄 세우고, `removeTree` 는 지울 것을 모은다). */
@@ -650,7 +650,7 @@ namespace sw
 
     expected<void> FileUtil::writeFile( const AbsolutePath& fileName, const uint8* pData, const uint64 size, const FileWriteParams params )
     {
-        if ( params.getPlacement() == FileWritePlacement::Append )
+        if ( params.getPlacement() == FileWriteMode::Append )
         {
             const bool bMissingData = pData == nullptr && size != 0;
             if ( size > static_cast<uint64>( std::numeric_limits<size_t>::max() ) || bMissingData )
@@ -662,7 +662,7 @@ namespace sw
 
     expected<void> FileUtil::writeFile( const AbsolutePath& fileName, const string_view text, const FileWriteParams params )
     {
-        if ( params.getPlacement() == FileWritePlacement::Append )
+        if ( params.getPlacement() == FileWriteMode::Append )
             return FileUtilInternal::appendBytes( fileName, text.data(), text.size(), params.getSync() );
         return FileUtilInternal::toWriteResult( FileUtilInternal::writeAtomically( fileName, text.data(), text.size(), params.getSync(), params.getAccess(), params.getFailureLog() ),
                                                 "writeFile", fileName.str() );
@@ -752,13 +752,13 @@ namespace sw
         {
             for ( size_t index = 0; index < filterCount; ++index )
             {
-                if ( PathText::hasExtension( path, pFilterExtension[index] ) )
+                if ( PathUtil::hasExtension( path, pFilterExtension[index] ) )
                     return true;
             }
             return filterCount == 0;
         };
         const bool bWalked  = forEachFolderEntry( folder, depth, [&outListFilePath, &isWanted, stopToken]( const FolderEntry& entry )
-         {
+        {
             if ( stopToken.isStopRequested() )
                 return false;
             if ( entry._bFolder || isWanted( entry._path ) == false )
@@ -821,10 +821,6 @@ namespace sw
         return collectFoldersInto( folder, outListFolder, depth );
     }
 
-} // namespace sw
-
-namespace sw
-{
     bool FileUtil::makeRelativePath( const DiskPath& rootDir, const DiskPath& path, string& outResult )
     {
         if ( rootDir.empty() || path.empty() )
@@ -838,9 +834,9 @@ namespace sw
         const vector<string_view> listRoot = StringUtil::split( absoluteRoot, "/", StringUtil::kSplitDropEmpty );
         const vector<string_view> listPath = StringUtil::split( absolutePath, "/", StringUtil::kSplitDropEmpty );
 
-        const size_t shorterCount = std::min( listRoot.size(), listPath.size() );
+        const size_t shorterCount = MathUtil::min( listRoot.size(), listPath.size() );
         size_t       commonCount  = 0;
-        while ( commonCount < shorterCount && PathText::isSameDiskPath( listRoot[commonCount], listPath[commonCount] ) )
+        while ( commonCount < shorterCount && PathUtil::isSameDiskPath( listRoot[commonCount], listPath[commonCount] ) )
         {
             ++commonCount;
         }
@@ -902,7 +898,7 @@ namespace sw
             PlatformFileSystem::FileStatus status{};
             if ( PlatformFileSystem::queryStatus( existing.str(), status ) || status._bLink )
                 return nullopt;
-            listMissing.emplace_back( PathText::getFileNamePart( existing.str() ) );
+            listMissing.emplace_back( PathUtil::getFileNamePart( existing.str() ) );
             existing = existing.getParent();
         }
         return nullopt;
@@ -911,12 +907,12 @@ namespace sw
     bool FileUtil::isPathUnderFolder( const AbsolutePath& folder, const AbsolutePath& path )
     {
         const bool bEitherEmpty = folder.empty() || path.empty();
-        if ( bEitherEmpty || PathText::isPathUnderRoot( folder.str(), path.str(), RootInclusion::ExcludeRoot ) == false )
+        if ( bEitherEmpty || PathUtil::isPathUnderRoot( folder.str(), path.str(), RootInclusion::ExcludeRoot ) == false )
             return false;
         // 글 판정과 링크를 푼 판정이 모두 참이어야 한다. 풀 수 없으면 거절한다(허용 판정이라 닫힌 쪽으로 진다).
         const optional<AbsolutePath> realFolder = resolveRealPath( folder );
         const optional<AbsolutePath> realPath   = resolveRealPath( path );
-        return realFolder.has_value() && realPath.has_value() && PathText::isPathUnderRoot( realFolder->str(), realPath->str(), RootInclusion::ExcludeRoot );
+        return realFolder.has_value() && realPath.has_value() && PathUtil::isPathUnderRoot( realFolder->str(), realPath->str(), RootInclusion::ExcludeRoot );
     }
 
     expected<void> FileUtil::ensureFolderExists( const AbsolutePath& folderPath )
@@ -1038,7 +1034,7 @@ namespace sw
         if ( collectFolders( root, listFolder, ScanDepth::TopOnly ) == false || listFolder.empty() )
             return {};
         return *std::max_element( listFolder.begin(), listFolder.end(), []( const AbsolutePath& left, const AbsolutePath& right )
-        { return isReservedNameBefore( PathText::getFileNamePart( left.str() ), PathText::getFileNamePart( right.str() ) ); } );
+        { return isReservedNameBefore( PathUtil::getFileNamePart( left.str() ), PathUtil::getFileNamePart( right.str() ) ); } );
     }
 
     bool FileUtil::exists( const DiskPath& path )
@@ -1131,7 +1127,7 @@ namespace sw
     {
         const optional<FileWriteTarget> target = FileUtilInternal::beginAtomicWrite( targetPath );
         // 임시는 대상과 같은 폴더에 있어야 쥔 폴더 안에서 바꿔 끼운다(`FileSession::beginTemp` 는 이름 뒤에 덧붙인다).
-        if ( target.has_value() == false || PathText::getFolderPart( tempPath.str() ) != PathText::getFolderPart( targetPath.str() ) ) // 뷰로 견준다(부모 경로 둘을 짓지 않는다)
+        if ( target.has_value() == false || PathUtil::getFolderPart( tempPath.str() ) != PathUtil::getFolderPart( targetPath.str() ) ) // 뷰로 견준다(부모 경로 둘을 짓지 않는다)
         {
             FileSession::get().discardTemp( tempPath );
             return FileUtilInternal::toWriteResult( AtomicWriteResult::Refused, "replaceFile", targetPath.str() ); // 쓰기 정책 · 읽기 전용 대상이 막았다
@@ -1232,25 +1228,22 @@ namespace sw
         string temp;
         if ( PlatformFileSystem::getTempFolder( temp ) == false )
             return {};
-        return toDiskPath( PathText::trimTrailingSlashes( temp ) ); // OS 가 준 끝 구분자는 여기서 한 규칙으로 뗀다(드라이브 루트는 남긴다)
+        return toDiskPath( PathUtil::trimTrailingSlashes( temp ) ); // OS 가 준 끝 구분자는 여기서 한 규칙으로 뗀다(드라이브 루트는 남긴다)
     }
 
-    bool FileUtil::forEachFolderEntry( const DiskPath& folder, const ScanDepth depth, const FolderEntryVisitFn visit, void* pContext )
+    bool FileUtil::forEachFolderEntry( const DiskPath& folder, const ScanDepth depth, const FolderEntryVisitFunction visit, void* pContext )
     {
         if ( visit == nullptr || folder.empty() )
             return false;
 
         FileUtilInternal::WalkContext walk;
-        walk._folder   = PathText::trimTrailingSlashes( folder.str() );
+        walk._folder   = PathUtil::trimTrailingSlashes( folder.str() );
         walk._depth    = depth;
         walk._visit    = visit;
         walk._pContext = pContext;
         return FileUtilInternal::walkSorted( walk );
     }
-} // namespace sw
 
-namespace sw
-{
     AtomicFileWriter::AtomicFileWriter()
         : _pFile{ nullptr }
         , _target{}

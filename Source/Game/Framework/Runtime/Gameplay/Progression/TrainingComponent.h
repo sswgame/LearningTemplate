@@ -94,7 +94,7 @@ namespace sw
         hashed_string _id{};
         PROPERTY( Tooltip = "Game time the drill takes", Min = 0.0, Units = s )
         Duration _duration{ Duration::fromMilliseconds( 10000 ) };
-        PROPERTY( Min = 0, Tooltip = "Money paid to start (default currency)" )
+        PROPERTY( Min = 0, Tooltip = "Money paid to start, in the currency of the trainee's wallet" )
         int64 _cost{ 0 };
         PROPERTY( Min = 0, Max = 100, Tooltip = "Fatigue added on completion" )
         int32 _fatigue{ 10 };
@@ -145,7 +145,7 @@ namespace sw
         RankTooLow,   ///< 승급이 모자란다
         NoTrainer,    ///< 스승 · 수련장이 가까이 없다
         NoTrialDummy, ///< 시험 표적이 없다
-        NotEnoughMoney
+        NotEnoughMoney,
     };
 
     /**

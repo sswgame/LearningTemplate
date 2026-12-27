@@ -36,10 +36,7 @@ namespace sw
         /** @brief 점 (x, z) 를 포함하도록 넓힙니다. */
         void include( uint32 sampleX, uint32 sampleZ );
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class TerrainHeightfield
      * @brief 높이장을 월드에 놓은 것입니다. 샘플 (0, 0) 이 `_origin` 이고 x 와 z 방향으로 `_size` 만큼 펼쳐집니다(회전과 크기 변환은 없습니다).
@@ -151,9 +148,9 @@ namespace sw
         bool isHoleCell( uint32 cellX, uint32 cellZ ) const;
 
         /** @brief 월드 (x, z) 의 높이입니다. 지형 밖이거나 구멍이면 false 입니다. */
-        [[nodiscard]] bool findHeightAt( float32 worldX, float32 worldZ, float32& outHeight ) const;
+        [[nodiscard]] bool tryGetHeightAt( float32 worldX, float32 worldZ, float32& outHeight ) const;
         /** @brief 월드 (x, z) 의 노멀을 구합니다. 지형 밖이면 false 를 반환합니다(구멍이어도 값은 줍니다). */
-        [[nodiscard]] bool findNormalAt( float32 worldX, float32 worldZ, float3& outNormal ) const;
+        [[nodiscard]] bool tryGetNormalAt( float32 worldX, float32 worldZ, float3& outNormal ) const;
         /** @brief 월드 (x, z) 가 구멍 셀이면 true 를 반환합니다(지형 밖은 false 입니다). */
         bool isHoleAt( float32 worldX, float32 worldZ ) const;
         /**
@@ -184,10 +181,7 @@ namespace sw
         TerrainLayerRule _arrLayerRule[SurfaceLayerWeights::kLayerCount]; ///< 레이어마다의 자동 규칙(`setLayerRules`, 기본은 끔)
         uint8            _bAnyLayerRule : 1;                              ///< 켠 규칙이 하나라도 있다 — 없으면 월드 질의가 높이 · 노멀을 읽지 않는다
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class TerrainPlacementSurface
      * @brief 지형을 배치 표면으로 쓰는 어댑터입니다. 평면 좌표 (u, v) 가 월드 (x, z) 이며, 구멍은 놓을 수 없는 위치입니다.

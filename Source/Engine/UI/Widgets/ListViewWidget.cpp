@@ -130,13 +130,15 @@ namespace sw
 
     void ListViewWidget::arrangeChildren( const UILayoutContext& context, const float2& size )
     {
-        _viewportHeight          = size._y;
-        _scrollOffset            = getScrollRange().clampOffset( _scrollOffset );
-        const uint32 visibleRows = MathUtil::roundToIntClamped<uint32>( MathUtil::ceil( size._y / _rowHeight ) ) + 1;
-        ensureRowCount( MathUtil::min( visibleRows, _itemCount ) );
+        _viewportHeight         = size._y;
+        _scrollOffset           = getScrollRange().clampOffset( _scrollOffset );
+        const uint32 windowRows = MathUtil::roundToIntClamped<uint32>( MathUtil::floor( size._y / _rowHeight ) ) + 2;
+        ensureRowCount( MathUtil::min( windowRows, _itemCount ) );
 
+        // 줄 경계에 맞은 스크롤이면 바로 윗줄부터 맡는다. 위젯이 없는 줄로는 포커스 탐색이 가지 못해, 보이는 첫 줄에서 위로 올라갈 수 없다.
         const uint32 rowCount  = static_cast<uint32>( _listRowItem.size() );
-        const uint32 firstItem = static_cast<uint32>( _scrollOffset / _rowHeight );
+        const uint32 rowsAbove = MathUtil::roundToIntClamped<uint32>( MathUtil::ceil( _scrollOffset / _rowHeight ) );
+        const uint32 firstItem = rowsAbove > 0 ? rowsAbove - 1 : 0;
         for ( uint32 rowIndex = 0; rowIndex < rowCount; ++rowIndex )
         {
             Widget& row = *getChild( rowIndex );
@@ -161,10 +163,7 @@ namespace sw
             arrangeChild( context, row, float2{ 0.0f, top }, float2{ size._x, _rowHeight } );
         }
     }
-} // namespace sw
 
-namespace sw
-{
     void ListViewWidget::describeAccessible( AccessibleInfo& outInfo )
     {
         outInfo._role = AccessibleRole::List;

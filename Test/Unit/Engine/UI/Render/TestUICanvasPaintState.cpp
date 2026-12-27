@@ -1,12 +1,16 @@
 // UICanvasPaintStateTest — 화면 UI 그리기 목록의 공유 출력(내용이 바뀔 때만 새 목록 · 번호), 레이어 숨김 요청 수, 지난 목록 재사용 판정(nogpu).
 #include "pch.h"
 
+#include "Core/Time/IClock.h"
+
+#include "Engine/Base/EngineThreadAccess.h"
 #include "Engine/Data/Content/AssetID.h"
 #include "Engine/Platform/Input/InputSubsystem.h"
 #include "Engine/Rendering/Graphics/Canvas/CanvasPainter.h"
 #include "Engine/Text/GlyphAtlas.h"
 #include "Engine/Text/TextLayoutEngine.h"
 #include "Engine/UI/Layout/CanvasPanel.h"
+#include "Engine/UI/Layout/ScrollPanel.h"
 #include "Engine/UI/Layout/UILayoutPass.h"
 #include "Engine/UI/Render/UICanvasPaintState.h"
 #include "Engine/UI/Render/UIPaintContext.h"
@@ -41,6 +45,20 @@ namespace
         }
     };
     using Util = UICanvasPaintStateTestUtil;
+
+    /** @brief 부를 때마다 1 ms 흐르는 시계입니다. `ParallelSchedule::byCost` 가 첫 항목 뒤에 나누기로 정합니다(멈춘 `ManualClock` 은 늘 직렬). */
+    class UIPaintSlowClock final : public IClock
+    {
+    public:
+        MonotonicNanoseconds now() const noexcept override
+        {
+            _nowNanoseconds += constant::time::kNanosecondsPerMillisecond;
+            return MonotonicNanoseconds{ _nowNanoseconds };
+        }
+
+    private:
+        mutable int64 _nowNanoseconds{ 0 };
+    };
 } // namespace
 
 /** @brief [UICanvasPaintStateTest] 같은 내용을 다시 칠하면 낸 목록 · 번호가 그대로고, 내용이나 대상 크기가 바뀌면 새 목록이다. 밖에서 쥔 지난 목록은 바뀌지 않는다 */
@@ -207,7 +225,7 @@ SW_TEST_CASE( UICanvasPaintStateTest, PreparedTextLayoutMatchesSerialPaint )
     TextLayoutEngine textLayout( *fixture._fontService );
     GlyphCache&      glyphCache = fixture._fontService->getGlyphCache();
 
-    static constexpr uint32 kTextCount    = 16; // 병렬 배치 하한(8)보다 많게
+    static constexpr uint32 kTextCount    = 16; // 한 번에 배치할 글이 여럿
     static constexpr uint32 kVisibleCount = 12;
     const float2            viewport{ 200.0f, 240.0f }; // 높이 20 인 글 12 개가 보인다
 
@@ -257,7 +275,7 @@ SW_TEST_CASE( UICanvasPaintStateTest, PreparedTextLayoutMatchesSerialPaint )
     CanvasDrawList serialList{};
     buildScene( serial );
     paintScene( serial, serialList );
-    for ( uint32 index = 0; index < kTextCount; ++index ) // 한 번에 하나씩 — 하한 아래라 순회가 배치한다
+    for ( uint32 index = 0; index < kTextCount; ++index ) // 한 번에 하나씩 — 직렬 기준 목록
     {
         serial._arrText[index]->setText( makeText( index ) );
         paintScene( serial, serialList );
@@ -271,14 +289,79 @@ SW_TEST_CASE( UICanvasPaintStateTest, PreparedTextLayoutMatchesSerialPaint )
     {
         prepared._arrText[index]->setText( makeText( index ) );
     }
-    prepared._scratch = UIPaintScratch{}; // 첫 칠하기가 만든 배치 묶음을 버려 아래 단언이 글을 바꾼 칠하기를 본다
     paintScene( prepared, preparedList );
 
-    SW_EXPECT_TRUE( prepared._scratch._pLayoutBatch != nullptr ); // 미리 배치하는 길을 지났다
     SW_EXPECT_FALSE( preparedList.isEmpty() );
     SW_EXPECT_TRUE( preparedList.isSameContent( serialList ) );
     SW_EXPECT_FALSE( prepared._arrText[kVisibleCount - 1]->getLastLayout()._listGlyph.empty() );
     SW_EXPECT_TRUE( prepared._arrText[kTextCount - 1]->getLastLayout()._listGlyph.empty() );
+}
+
+/** @brief [UICanvasPaintStateTest] 워커에 나눠 다시 칠한 목록은 호출 스레드에서 칠한 목록과 같다 — 자르기, 둥근 모서리, 불투명도, 글, 자식 위 그림(스크롤 막대)을 거친다 */
+SW_TEST_CASE( UICanvasPaintStateTest, ParallelRepaintMatchesSerialPaint )
+{
+    SW_REQUIRE_TRUE( engine::isEveryEngineSubsystemBound() ); // 아니면 둘 다 직렬이라 늘 같다
+    sw::test::FakeFontSubsystemFixture fixture{};
+    FontCatalogDef                     catalog = sw::test::FakeFontSubsystemFixture::makeCatalog( "Body" );
+    sw::test::FakeFontSubsystemFixture::addFamily( catalog, "Body", "fonts/body.ttf" );
+    SW_REQUIRE_TRUE( fixture.initialize( catalog ) );
+    fixture.beginFrame();
+    TextLayoutEngine textLayout( *fixture._fontService );
+    GlyphCache&      glyphCache = fixture._fontService->getGlyphCache();
+
+    static constexpr uint32 kCellCount = 96;
+    const float2            viewport{ 200.0f, 240.0f };
+
+    const auto paintScene = [&textLayout, &glyphCache, &viewport]( const IClock& clock, CanvasDrawList& outList )
+    {
+        WidgetTree              tree;
+        unique_ptr<ScrollPanel> root = make_unique<ScrollPanel>();
+        unique_ptr<CanvasPanel> grid = make_unique<CanvasPanel>();
+        for ( uint32 index = 0; index < kCellCount; ++index )
+        {
+            unique_ptr<BorderPanel> cell = make_unique<BorderPanel>();
+            cell->setBackground( UIBrush::makeSolid( float4{ 0.1f * static_cast<float32>( index % 7 ), 0.5f, 0.5f, 1.0f }, 4.0f ) );
+            cell->setOpacity( index % 2 == 0 ? 1.0f : 0.5f );
+            unique_ptr<TextWidget> text = make_unique<TextWidget>();
+            text->setText( string( 1 + index % 4, static_cast<char>( 'A' + index % 26 ) ) );
+            (void)cell->addChild( std::move( text ) );
+            WidgetLayoutSlot slot{};
+            slot._offsetMin = float2{ 100.0f * static_cast<float32>( index % 2 ), 20.0f * static_cast<float32>( index / 2 ) };
+            slot._offsetMax = float2{ slot._offsetMin._x + 96.0f, slot._offsetMin._y + 20.0f };
+            cell->setLayoutSlot( slot );
+            (void)grid->addChild( std::move( cell ) );
+        }
+        (void)root->addChild( std::move( grid ) );
+        tree.setRoot( std::move( root ) );
+
+        UILayoutContext layout{};
+        layout._viewportSize = viewport;
+        (void)UILayoutPass::update( tree, layout );
+        UIPaintScratch scratch{};
+        scratch._pScheduleClock = &clock;
+        UIPaintContext context{};
+        context._pScratch        = &scratch;
+        context._pTextLayout     = &textLayout;
+        context._pGlyphCache     = &glyphCache;
+        context._frameIndex      = glyphCache.getFrameIndex();
+        context._atlasGeneration = glyphCache.getAtlas().getGeneration();
+        outList.clear();
+        outList._targetSize = viewport;
+        CanvasPainter painter( outList, 1.0f );
+        return UIPaintContext::paint( tree, context, painter, outList );
+    };
+
+    const ManualClock      stopped{ MonotonicMilliseconds{ 0 } };
+    const UIPaintSlowClock slow;
+    CanvasDrawList         serialList{};
+    CanvasDrawList         parallelList{};
+    const uint32           serialCount   = paintScene( stopped, serialList );
+    const uint32           parallelCount = paintScene( slow, parallelList );
+
+    SW_EXPECT_TRUE( serialCount > 8u );
+    SW_EXPECT_EQUAL( serialCount, parallelCount );
+    SW_EXPECT_FALSE( serialList.isEmpty() );
+    SW_EXPECT_TRUE( parallelList.isSameContent( serialList ) );
 }
 
 SW_TEST_FILE_END()

@@ -53,7 +53,7 @@ namespace sw::editor
         recorder.notifyEdited( "Add Animation Graph Node" );
     }
 
-    void AnimationGraphEditModel::addLink( AnimationGraphAsset& inoutGraph, const DocumentEditRecorder& recorder, const AnimationGraphLink& link )
+    void AnimationGraphEditModel::addLink( AnimationGraphAsset& inoutGraph, const DocumentEditRecorder& recorder, const AnimationStateTransition& link )
     {
         inoutGraph._listLink.push_back( link );
         recorder.notifyEdited( "Link Animation Graph Nodes" );
@@ -78,7 +78,7 @@ namespace sw::editor
         {
             const string& name      = listNode[nodeIndex]._name;
             const bool    bRepeated = std::any_of( listNode.begin(), listNode.begin() + static_cast<ptrdiff_t>( nodeIndex ), [&name]( const AnimationGraphNode& earlier )
-               { return earlier._name == name; } );
+            { return earlier._name == name; } );
             if ( bRepeated == false )
                 continue;
             listNode[nodeIndex]._name = EditorNaming::makeUnique( name, "", [&inoutGraph]( string_view candidate )
@@ -101,6 +101,17 @@ namespace sw::editor
             inoutGraph._entryNode.clear();
         else if ( inoutGraph.findEntryNode() == nullptr )
             inoutGraph._entryNode = inoutGraph._listNode.front()._name;
+    }
+
+    void AnimationGraphEditModel::ensureDefaultState( AnimationGraphAsset& inoutGraph )
+    {
+        if ( inoutGraph._listNode.empty() == false )
+            return;
+        AnimationGraphNode node{};
+        node._id   = 1;
+        node._name = kNewStateName;
+        inoutGraph._listNode.push_back( std::move( node ) );
+        fitEntryNode( inoutGraph );
     }
 
     void AnimationGraphEditModel::setStateLoopMode( optional<LoopMode>& inoutLoopMode, const DocumentEditRecorder& recorder, const optional<LoopMode>& loopMode )
@@ -222,13 +233,13 @@ namespace sw::editor
         return count;
     }
 
-    void AnimationGraphEditModel::collectParameterUseCounts( const AnimationGraphAsset& graph, unordered_map<hashed_string, uint32>& outCounts )
+    void AnimationGraphEditModel::collectParameterUseCounts( const AnimationGraphAsset& graph, unordered_map<hashed_string, uint32>& outMapCount )
     {
-        outCounts.clear();
-        graph.forEachParameterUse( [&outCounts]( const hashed_string& use, AnimationParameterKind, AnimationParameterKind, const utf8*, string_view, uint32 )
+        outMapCount.clear();
+        graph.forEachParameterUse( [&outMapCount]( const hashed_string& use, AnimationParameterKind, AnimationParameterKind, const utf8*, string_view, uint32 )
         {
             if ( use.empty() == false )
-                ++outCounts[use];
+                ++outMapCount[use];
         } );
     }
 

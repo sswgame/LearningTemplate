@@ -1,7 +1,7 @@
 /**
  * @file WaterSurfaceBuilder.h
  * @brief 물(`WaterBodyComponent`)의 수면 메시 짓기와, 그것을 쓰는 두 자리(미리보기 창구 · 씬 쿠킹 변환)입니다. 개발 전용 폴더라 배포 구성은 짓지 않는다.
- * @details 미리보기는 `IWaterSurfacePreview` 로, 쿠킹 변환은 `SceneCookTransform` 목록(쿠커 `kCookTransform`)으로 이 파일의 .cpp 가 정적 등록한다.
+ * @details 미리보기는 `IWaterSurfacePreview` 로, 쿠킹 변환은 `SceneCookProcessor` 목록(쿠커 `kCookTransform`)으로 이 파일의 .cpp 가 정적 등록한다.
  *          쿠킹 변환은 쿠킹본(씬 · 프리팹)의 물마다 구운 수면의 구간을 적고, 곁 출력 작업이 그 물 전부를 파일 하나(`<씬>.scene.water.mesh`)로 굽는다.
  *          언리얼 Water 의 수면 메시를 쿠킹 때 굽는 자리다. 깊이(정점 색 알파)는 쿠킹 씬의 지형(길 높이 레이어까지 얹힌 값)에서 굽는다.
  */
@@ -13,7 +13,7 @@
 #include "Core/Math/Math.h"
 #include "Core/String/Name/hashed_string.h"
 
-#include "Dev/Engine/World/Scene/SceneCookTransform.h"
+#include "Dev/Engine/World/Scene/SceneCookProcessor.h"
 
 namespace sw
 {
@@ -43,7 +43,7 @@ namespace sw
         /** @brief 쿠킹 키 @p key 인 오브젝트의 @p index 번째 물이 구운 수면에서 쓰는 구간 이름입니다. */
         static hashed_string makeBakedSectionName( uint64 key, uint32 index );
         /** @brief 쿠킹 변환의 오브젝트 고치기입니다. 물마다 구운 수면 @p outputID 와 구간을 적습니다. 물이 없으면 `Unchanged` 입니다. */
-        static SceneCookTransformResult bakeObject( GameObject& object, uint64 key, string_view outputID );
+        static SceneCookProcessorResult bakeObject( GameObject& object, uint64 key, string_view outputID );
         /** @brief 쿠킹 변환의 곁 출력입니다. 대상 오브젝트의 물을 모두 지어 파일 하나에 씁니다. 물이 없으면 건너뛰고, 지을 수 없는 물이 있으면 오류다. */
         static CookOutputResult writeBakedSurface( const vector<SceneCookObject>& listObject, const AbsolutePath& outputPath );
     };

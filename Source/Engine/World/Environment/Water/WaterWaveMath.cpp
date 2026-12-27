@@ -2,7 +2,7 @@
 
 #include "Engine/World/Environment/Water/WaterWaveMath.h"
 
-#include "gerstner.hlsli" // 파도 항 · 변위 · 접선 몫은 셰이더와 같은 글이다(부력이 GPU 수면과 같은 값을 읽는다)
+#include "shared/surface/gerstner_math.hlsli" // 파도 항 · 변위 · 접선 몫은 셰이더와 같은 글이다(부력이 GPU 수면과 같은 값을 읽는다)
 
 namespace sw
 {
@@ -43,7 +43,7 @@ namespace sw
             tangentX += float3{ -slope._crestXX, slope._riseX, -slope._crestXZ };
             tangentZ += float3{ -slope._crestXZ, slope._riseZ, -slope._crestZZ };
         }
-        return tangentZ.cross( tangentX ).normalize();
+        return tangentZ.cross( tangentX ).normalized();
     }
 
     float32 WaterWaveMath::computeSurfaceHeight( const float2& position, float32 time, float32 gravity, const float4 ( &arrWave )[kMaxWaveCount], uint32 iterationCount, float2* pOutOrigin )

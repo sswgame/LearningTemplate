@@ -19,7 +19,7 @@ namespace sw
     class XMLNode;
     class XMLCatalogRoot;
     class XMLElementReadResult;
-    struct GameDataValueRead;
+    struct GameDataValueReader;
     template <typename TReader, typename TValueRead>
     struct XMLElementRow;
 
@@ -30,7 +30,7 @@ namespace sw
      *          성공은 루트 읽기의 답(`isLoaded` 오버로드)이 참이고 문맥에 오류가 없을 때뿐이다(전부 아니면 없음 — 언리얼 `UDataTable` 가져오기처럼 틀린 행이 있는 표는 받지 않는다).
      *          루트 표 읽기(`readInDocumentOrder` · `readInTableOrder`)는 엔진 표 읽기의 결과(`XMLElementReadResult`)를 그대로 돌려주고, 빈 파일 경고(`XMLCatalog.NoEntries`)만 더한다.
      *          선언은 여기, 몸통은 표 줄(`XMLCatalogElement`)과 함께 `XMLCatalogElement.h` 에 둔다(몸통은 XML 헤더를 끌어온다).
-     *          루트 읽기 뒤에 카탈로그 참조 규칙(데이터 표 `engine/settings/datacatalogreferences.xml` — `DataCatalogReferenceRules`)을 보고 필수 참조가 깨졌으면 실패다.
+     *          루트 읽기 뒤에 카탈로그 참조 규칙(데이터 표 `engine/settings/data_catalog_references.xml` — `DataCatalogReferenceRules`)을 보고 필수 참조가 깨졌으면 실패다.
      *          쿠커가 팩에 담기 전에 같은 표로 같은 검사를 한다 — 에디터 · 쿠커 · 런타임이 같은 답을 낸다. 팩의 카탈로그는 이진 쿠킹본(`XMLBinary`)이라 배포 읽기는 글자 해석도 이 검사도 하지 않는다.
      *          `GameDataXML::loadFromAsset` · `loadFromDetachedText`(다른 카탈로그를 함께 받는 문맥 버전 포함)도 이 몸통을 쓴다 — 문서 열기 · 루트 찾기는 여기 하나다.
      */
@@ -38,12 +38,16 @@ namespace sw
     {
         using ReadRootFunction = bool ( * )( void* pCatalog, const XMLCatalogRoot& root, ValidationContext& context );
 
-        /** @brief 글로 읽은 루트가 쿠킹 표(`<Cooked root>`)에 줄을 가져야 하는지입니다. 카탈로그 프레임(`XMLCatalog`)의 루트는 `Require` 다(배포본만 글 해석으로 남는 카탈로그가 없게). */
+        /**
+         * @brief 글로 읽은 루트가 쿠킹 루트(`DataCatalogReferenceRules::isCookedRoot`)여야 하는지입니다. 카탈로그 프레임(`XMLCatalog`)의 루트는 `Require` 다(배포본만 글 해석으로 남는 카탈로그가 없게).
+         * @details 프레임 루트는 `kXMLRootName` 선언을 configure 가 표로 굽는다(`XMLCatalogRoots.gen.h`). 걸리면 선언을 줄 규칙이 읽지 못한 꼴로 적었거나, 있던 파일에 선언을 더하거나
+         *          이름을 바꾼 뒤 configure 가 돌지 않은 것이다(새 파일은 configure 를 다시 돌린다).
+         */
         ENUM()
         enum class CookedRowCheck : uint8
         {
             Skip,
-            Require
+            Require,
         };
 
         /** @brief 에셋 경로의 XML 을 열어 @p pRootName 루트를 `readAndValidate` 로 읽습니다. */
@@ -55,11 +59,11 @@ namespace sw
         /** @brief 루트의 자식 원소를 적힌 순서대로 표로 읽습니다. 세는 원소를 하나도 읽지 못했으면 빈 파일 경고(`XMLCatalog.NoEntries`)를 적습니다. */
         template <typename TCatalog, size_t Count>
         [[nodiscard]] static XMLElementReadResult readInDocumentOrder( TCatalog& catalog, const XMLCatalogRoot& root, ValidationContext& context,
-                                                                       const XMLElementRow<TCatalog, GameDataValueRead> ( &arrElement )[Count] );
+                                                                       const XMLElementRow<TCatalog, GameDataValueReader> ( &arrElement )[Count] );
         /** @brief 표의 줄 순서대로, 같은 줄의 원소는 적힌 순서대로 읽습니다. 파일 안의 순서와 상관없이 앞 줄이 먼저 다 읽힙니다. */
         template <typename TCatalog, size_t Count>
         [[nodiscard]] static XMLElementReadResult readInTableOrder( TCatalog& catalog, const XMLCatalogRoot& root, ValidationContext& context,
-                                                                    const XMLElementRow<TCatalog, GameDataValueRead> ( &arrElement )[Count] );
+                                                                    const XMLElementRow<TCatalog, GameDataValueReader> ( &arrElement )[Count] );
 
         /**
          * @brief 표로 읽은 루트의 결과를 성공 여부로 바꿉니다. 틀린 원소가 하나라도 있거나 읽은 것이 없으면 실패입니다.
@@ -78,20 +82,19 @@ namespace sw
                                                    ValidationContext& context );
         template <typename TCatalog, size_t Count>
         [[nodiscard]] static XMLElementReadResult finishRoot( const XMLNode& root, ValidationContext& context, XMLElementReadResult result,
-                                                              const XMLElementRow<TCatalog, GameDataValueRead> ( &arrElement )[Count] );
+                                                              const XMLElementRow<TCatalog, GameDataValueReader> ( &arrElement )[Count] );
         /** @brief 세는 원소를 하나도 읽지 못한 파일을 @p context 에 경고로 적습니다(`XMLCatalog.NoEntries`). 결과는 읽은 것이 없어 실패입니다. */
         static void reportNoEntries( ValidationContext& context, const utf8* pRootName );
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class XMLCatalog
      * @brief 카탈로그가 물려받으면 종류의 로더가 부르는 `loadFromAsset( path )` 와 공개 `loadFromDetachedText( xmlText, sourceName )` 가 생깁니다.
      * @details 카탈로그는 루트 원소 이름 `kXMLRootName` 과 루트 읽기 `loadRoot( const XMLCatalogRoot&, ValidationContext& context )` 만 두면 된다(결과는 문맥에 적는다). 루트 읽기는 원소를 손으로 고르지 않고 `XMLCatalogElement` 표로 돌린다(`XMLCatalogElement.h`).
      *          항목을 읽는 루트 읽기는 `XMLElementReadResult` 를 돌려준다. 항목을 세지 않는 설정 루트만 성공 여부(`bool`)를 돌려준다.
      *          둘 다 비공개로 두고 베이스를 friend 로 연다.
+     *          루트 이름은 아래 예처럼 `static constexpr const utf8* kXMLRootName = "…";` 한 줄로 적는다 — configure 가 이 줄을 읽어 팩 쿠커의 이진 쿠킹 루트 표로 굽는다
+     *          (`XMLCatalogRoots.gen.h`, `Scripts/generators/source_scan.py`). 표에 줄을 따로 적지 않는다.
      *          다른 카탈로그를 함께 받는 루트 읽기(기술, 코스터 설계)는 `GameDataXML::loadFromAsset` 의 문맥 버전을 그대로 쓴다.
      *          사본을 만들지 않는다. 파일에서 읽는 길은 공유 캐시 하나다 — 그 카탈로그의 .cpp 가 캐시를 인스턴스화하고(`SW_MODULE_SHARED_ASSET_CACHE`, 헤더에 `extern template`) 쓰는 쪽은
      *          `SharedAssetCache<카탈로그>::acquire` · `request` 로 같은 경로의 한 벌을 쥔다. 그래서 `loadFromAsset` 은 비공개이고 종류의 로더(`AssetTypeLoader`)만 friend 다 —

@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  풀에서 다시 꺼낸 적 — 왼팔이 잘리고 래그돌로 쓰러진 해골을 풀에 돌려준 뒤 같은 자리에 다시 세우면, 새로 만든 것이 아닌데도(Shooter.EnemyCreatedCount 그대로) 갓 스폰한 적과 같다:
+  래그돌이 풀리고, 팔이 돌아오고(조각 0), 무기를 다시 들고, 조종자가 다시 붙어 걸어오며, 같은 때의 머리 높이가 처음과 같다.
+  몸 · 부품 · 절단은 컴포넌트마다 따로 되돌리고 바디와 부품은 다음 프레임에 다시 서므로 몇 프레임 안을 본다. 뒤집힌 자세 · 바닥에 누운 채 도는 몸은 머리 높이가 가린다.
+  실행: App -scenario=dev/game/automation/shooter_3d/shooter_3d_enemy_reuse.scenario.xml -unattended (체인: ctest -R Scenario.hub.shooter3d)
+-->
+<Scenario name="game.shooter_3d.shooter_3d_enemy_reuse" fixedDelta="0.0166667" timeoutFrames="2400" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+	<Launch variable="gv_firstMinigame" value="shooter3d"/>
+	<Launch variable="gv_hubAutoPlay" value="0"/>
+	<Launch variable="gv_shooterNoEnemies" value="1"/>
+	<WaitUntil watch="Object.Y" target="Player" near="1.69" tolerance="0.05" timeoutFrames="30"/>
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
+	<DevCommand line="cheat.shooter.god"/>
+	<DevCommand line="shooter.spawn ShooterGameMode SkeletonMinion 8 -14.8"/>
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
+	<WaitUntil watch="Shooter.EnemyPhase" target="SkeletonMinion" is="Chasing" timeout="4"/>
+	<AdvanceSimulation frames="30"/> <!-- 일어서는 클립에서 걷기로 섞이는 시간. 두 번째도 같은 때에 잰다 -->
+	<Store watch="Animation.BoneY" target="SkeletonMinion" key="head" as="standHead"/>
+	<Store watch="Shooter.EnemyCreatedCount" as="created"/>
+	<Expect watch="Shooter.EnemyCreatedCount" atLeast="1"/>
+	<Expect watch="Appearance.PartCount" target="SkeletonMinion" key="MainHand" equals="1"/>
+	<Expect watch="Ragdoll.State" target="SkeletonMinion" is="Animated"/>
+
+	<DevCommand line="combat.hit SkeletonMinion upperarm.l 100000"/>
+	<WaitUntil watch="SkeletalDismemberment.SeveredCount" target="SkeletonMinion" equals="1" timeoutFrames="5"/>
+	<Expect watch="Ragdoll.State" target="SkeletonMinion" is="Ragdoll"/>
+	<WaitUntil watch="Animation.BoneY" target="SkeletonMinion" key="head" atMost="1" timeout="3"/> <!-- 정말 넘어졌다 -->
+	<WaitUntil watch="Shooter.EnemyCount" equals="0" timeout="6"/>
+
+	<DevCommand line="shooter.spawn ShooterGameMode SkeletonMinion 8 -14.8"/>
+	<Expect watch="Shooter.EnemyCreatedCount" sameAs="created"/>
+	<WaitUntil watch="Ragdoll.State" target="SkeletonMinion" is="Animated" timeoutFrames="2"/>
+	<WaitUntil watch="SkeletalDismemberment.SeveredCount" target="SkeletonMinion" equals="0" timeoutFrames="2"/>
+	<WaitUntil watch="Object.Exists" target="SkeletonMinion_Arm_L" equals="0" timeoutFrames="2"/>
+	<WaitUntil watch="Appearance.PartCount" target="SkeletonMinion" key="MainHand" equals="1" timeoutFrames="5"/>
+	<Expect watch="Shooter.EnemyPhase" target="SkeletonMinion" is="Rising"/>
+	<WaitUntil watch="Shooter.EnemyPhase" target="SkeletonMinion" is="Chasing" timeout="4"/>
+	<AdvanceSimulation frames="30"/> <!-- 처음과 같은 때 -->
+	<Expect watch="Animation.BoneY" target="SkeletonMinion" key="head" sameAs="standHead" tolerance="0.1"/>
+	<Expect watch="Ragdoll.State" target="SkeletonMinion" is="Animated"/>
+	<WaitUntil watch="Object.X" target="SkeletonMinion" atMost="6" timeout="4"/> <!-- 조종자가 다시 붙어 걸어온다 -->
+	<Pass/>
+</Scenario>

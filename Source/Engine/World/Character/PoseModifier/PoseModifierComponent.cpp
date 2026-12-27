@@ -11,6 +11,7 @@
 #include "Engine/Animation/Component/SkeletalAnimatorComponent.h"
 #include "Engine/Animation/Component/SkeletalMeshComponent.h"
 #include "Engine/Animation/Rig/RigAsset.h"
+#include "Engine/Animation/Rig/RigNodeParams.h"
 #include "Engine/Animation/Skeletal/Skeleton.h"
 #include "Engine/World/Character/CharacterDataCache.h"
 #include "Engine/World/Character/Socket/ResolvedSocketTable.h"
@@ -102,10 +103,7 @@ namespace sw
             };
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     bool PoseModifierComponent::isAnimationActive() const
     {
         return _bRigEnabled == SW_TRUE && _instance.isInitialized();
@@ -156,7 +154,7 @@ namespace sw
             {
                 const uint32 skeletalMeshIndex = pTable->getSocketUnit( socketID );
                 const bool   bOwnUnit          = skeletalMeshIndex < _owner._listTableUnit.size() && _owner._phaseTaskLink.findSkeletalMesh() != nullptr &&
-                                      _owner._listTableUnit[skeletalMeshIndex] == _owner._phaseTaskLink.findSkeletalMesh()->getHandle();
+                                                 _owner._listTableUnit[skeletalMeshIndex] == _owner._phaseTaskLink.findSkeletalMesh()->getHandle();
                 if ( bOwnUnit == false )
                     return RigSocketLookup::OtherUnit;
                 // 표면 기준 소켓은 체형 보정을 더한 로컬이다(테이블이 계산해 둔다).
@@ -227,17 +225,14 @@ namespace sw
         Component::onEndPlay();
     }
 
-    void PoseModifierComponent::onPropertyChanged( hashed_string propertyName )
+    void PoseModifierComponent::onPropertyChanged( PropertyName propertyName )
     {
         Component::onPropertyChanged( propertyName );
-        static const hashed_string s_rigPathName( "_rigPath" );
-        static const hashed_string s_socketPathName( "_socketSetPath" );
-        static const hashed_string s_physicsPathName( "_physicsAssetPath" );
-        if ( propertyName == s_rigPathName )
+        if ( propertyName == SW_PROPERTY_NAME( PoseModifierComponent, _rigPath ) )
             setRigPath( _rigPath );
-        else if ( propertyName == s_socketPathName )
+        else if ( propertyName == SW_PROPERTY_NAME( PoseModifierComponent, _socketSetPath ) )
             setSocketSetPath( _socketSetPath );
-        else if ( propertyName == s_physicsPathName )
+        else if ( propertyName == SW_PROPERTY_NAME( PoseModifierComponent, _physicsAssetPath ) )
             setPhysicsAssetPath( _physicsAssetPath );
     }
 
@@ -796,9 +791,9 @@ namespace sw
         const LocomotionWarpingComponent* pWarping = getOwner().getComponent<LocomotionWarpingComponent>();
         if ( pWarping != nullptr )
         {
-            static const hashed_string kStrideScale( "stride_scale" );
-            static const hashed_string kDirectionX( "direction_x" );
-            static const hashed_string kDirectionZ( "direction_z" );
+            static const hashed_string kStrideScale( RigStrideWarpingParams::kStrideScaleControl );
+            static const hashed_string kDirectionX( RigStrideWarpingParams::kDirectionXControl );
+            static const hashed_string kDirectionZ( RigStrideWarpingParams::kDirectionZControl );
             const float3               direction = float3::transformVector( pWarping->getMeasuredVelocity(), _worldFromModel.inverseAffine() );
             for ( uint32 nodeIndex = 0; nodeIndex < _instance.getNodeCount(); ++nodeIndex )
             {

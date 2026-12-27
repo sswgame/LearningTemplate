@@ -21,7 +21,7 @@ namespace sw
      * @class PathTextureSet
      * @brief 경로 → 텍스처 로드 핸들 목록입니다(렌더 스레드). 렌더 스레드는 디스크를 기다리지 않는다 — 읽는 동안 그 그리기는 빠진다(하늘 HDRI · 2D 빛 쿠키와 같은 규칙).
      * @details 텍스처는 `TextureCache` 가 소유하고 핸들이 참조를 쥔다(놓으면 캐시에 돌려준다). 못 읽은 경로도 실패한 핸들을 쥐어 프레임마다 다시 읽지 않는다.
-     *          쓰는 곳: 후처리 값의 텍스처(컬러 그레이딩 LUT · 블룸 먼지 마스크) · 데칼 · 렌즈 플레어(`FrameRenderState::_pathTextures`), 캔버스의 경로 이미지(`CanvasTextureLeases`),
+     *          쓰는 곳: 후처리 값의 텍스처(컬러 그레이딩 LUT · 블룸 먼지 마스크) · 데칼 · 렌즈 플레어(`FrameRenderState::_pathTextures`), 캔버스의 경로 이미지(`CanvasTextureReferences`),
      *          입자 텍스처(`VFXParticleRenderer`). 캔버스 그림이 늘면 항목도 느니 글 해시 색인으로 찾는다. 언리얼 Slate 의 브러시도 텍스처가 스트리밍되는 동안 비어 있다.
      *          청하기(`request` · `requestReady`)는 기록 전에만 한다 — 텍스처 생성과 bindless 등록은 기록 중에 할 수 없다. 기록 중에는 `findReady` 만 부른다.
      */

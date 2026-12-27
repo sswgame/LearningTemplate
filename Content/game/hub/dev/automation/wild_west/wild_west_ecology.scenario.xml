@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  생태. 영양 무리(2)는 첫 서식지의 먹이(8, 안 자람)를 이틀에 다 먹고 남쪽 서식지로 옮긴다. 늑대가 있으면 사흘째에 한 마리를 잃고, 늑대를 잡으면 다시 늘어난다.
+  실행: App -scenario=dev/game/automation/wild_west/wild_west_ecology.scenario.xml -unattended (체인: ctest -R Scenario.hub)
+-->
+<Scenario name="game.wild_west.wild_west_ecology" fixedDelta="0.0166667" timeoutFrames="900" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+	<Launch variable="gv_firstScene" value="guid:efba2ec29be47bca685fe4f466e144fa"/>
+	<Variable name="gv_hubAutoPlay" value="0"/>
+	<WaitUntil watch="Pawn.Controller" target="Player" is="PlayerController" timeoutFrames="60"/>
+	<WaitUntil watch="Wildlife.Living" target="PronghornHerd" equals="2" timeoutFrames="30"/>
+	<WaitUntil watch="Animation.State" target="Pronghorn" is="idle" timeoutWall="30"/>
+	<WaitUntil watch="Animation.State" target="Wolf" is="wolfarmature_idle" timeoutWall="30"/>
+	<Expect watch="Wildlife.Habitat" target="PronghornHerd" equals="0"/>
+	<AdvanceGameTime hours="24"/>
+	<AdvanceSimulation frames="5"/>
+	<Expect watch="Wildlife.Habitat" target="PronghornHerd" equals="0"/>
+	<AdvanceGameTime hours="24"/>
+	<WaitUntil watch="Wildlife.Habitat" target="PronghornHerd" equals="1" timeoutFrames="30"/>
+	<WaitUntil watch="Object.Z" target="Pronghorn" near="-70" tolerance="0.5" timeoutFrames="30"/>
+	<Expect watch="Wildlife.Living" target="PronghornHerd" equals="2"/>
+	<AdvanceGameTime hours="24"/>
+	<WaitUntil watch="Wildlife.Living" target="PronghornHerd" equals="1" timeoutFrames="30"/>
+	<DevCommand line="teleport Player 40 0.05 -49"/>
+	<WaitUntil watch="Object.Z" target="Player" near="-49" tolerance="0.05" timeoutFrames="10"/>
+	<Tap slot="Key.G" hold="1"/>
+	<WaitUntil watch="Wildlife.Living" target="WolfHerd" equals="0" timeoutFrames="30"/>
+	<AdvanceGameTime hours="24"/>
+	<WaitUntil watch="Wildlife.Living" target="PronghornHerd" equals="2" timeoutFrames="30"/>
+	<Pass/>
+</Scenario>

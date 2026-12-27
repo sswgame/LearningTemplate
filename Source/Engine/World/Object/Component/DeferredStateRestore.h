@@ -25,7 +25,7 @@ namespace sw
         Fresh = 0,          ///< 새 판이다. 여는 디렉터가 시작값(시작 돈, 첫 플래그)을 넣는다
         Restored,           ///< 보관하고 있던 세이브나 핫 리로드 바이트로 복원했다. 시작값은 넣지 않는다
         AlreadyInitialized, ///< 앞 디렉터가 이미 열었다. 설정은 무시하며, 새 판인지는 `isFreshGame` 으로 확인한다
-        Refused             ///< 설정이 선언된 범위 밖이라 열지 않았다(오류를 남겼다). 여는 디렉터는 시작을 멈춘다
+        Refused,            ///< 설정이 선언된 범위 밖이라 열지 않았다(오류를 남겼다). 여는 디렉터는 시작을 멈춘다
     };
 
     /**
@@ -117,7 +117,7 @@ namespace sw
         {
             binding.relink( [this, &component, &reopen]( const auto& catalog )
             {
-                this->rebind( component, [&reopen, &catalog]() // 제네릭 람다 안의 의존 호출은 `this->` 가 없으면 clang 이 this 를 쓰지 않는다고 본다
+                this->rebind( component, [&reopen, &catalog] // 제네릭 람다 안의 의존 호출은 `this->` 가 없으면 clang 이 this 를 쓰지 않는다고 본다
                 { reopen( catalog ); } );
             } );
         }
@@ -132,10 +132,25 @@ namespace sw
         {
             if ( io.isReading() || _bOpen == SW_TRUE )
                 return false;
-            // shortcut: 열기 전에 다시 뜨면 옮기기 전의 id 가 그대로 실리고 id 기록에도 들지 않는다. 복원 루프의 BeginPlay 가 열므로 창은 한 프레임 안이다. 열기를 더 늦추는 컴포넌트가 생기면 뜰 때 옮긴다.
+            // shortcut: 열기 전에 다시 뜨면 옮기기 전의 id 가 그대로 실리고 id 기록에도 들지 않는다. 협동 자리가 세운 플레이어의 일지 · 가방은 다시 앉을 때까지 닫혀 있어 창에 끝이 없지만
+            // 두 상태에는 오브젝트 id 가 없다. id 를 싣는 컴포넌트의 열기가 복원 루프의 BeginPlay 뒤로 밀리면 뜰 때 옮긴다.
             if ( _heldBytes.empty() == false )
                 io.getArchive().writeBytes( _heldBytes.data(), _heldBytes.size() );
             return true;
+        }
+
+        /**
+         * @brief 리플렉션 칸 뒤에 열 때 만드는 상태 @p slot 하나만 싣는 컴포넌트(가방 · 일지 · 평판 · 원소)의 `serializeState` 몸통입니다.
+         * @param makeValue 읽을 때 빈 상태를 만드는 함수입니다(`StateIO::optionalValue`).
+         */
+        template <typename TComponent, typename TState, typename TMake>
+        void serializeSlot( StateIO& io, TComponent& component, optional<TState>& slot, TMake&& makeValue ) const
+        {
+            if ( writeBeforeOpen( io ) )
+                return;
+            io.reflected( component );
+            if ( io.optionalValue( slot, std::forward<TMake>( makeValue ) ) )
+                io.end();
         }
 
     private:

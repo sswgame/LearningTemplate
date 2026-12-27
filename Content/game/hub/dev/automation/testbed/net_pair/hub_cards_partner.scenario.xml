@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  카드 탁자 재입장의 짝(hub_cards_return 참고) — 탁자에 남아 상대가 돌아올 때까지 기다린다. 상대가 끊긴 동안에도 판은 그대로이고, 상대가 돌아와 뽑으면 내 차례가 된다.
+-->
+<Scenario name="game.testbed.netpair.hub_cards_partner" fixedDelta="0.0166667" timeoutFrames="36000" startAfter="ScenePlaying" startTimeoutFrames="900">
+	<DevCommand line="online.connect"/>
+	<WaitUntil watch="Online.SessionState" isOneOf="Ready,VersionMismatch,HandshakeFailed" timeoutWall="30"/>
+	<DevCommand line="hub.online.login hub_kick2 hub_kick2_pw_1"/>
+	<WaitUntil watch="Hub.OnlineLoggedIn" equals="1" timeout="30"/>
+	<DevCommand line="hub.online.joinhub {gv_gameServerAddress}"/>
+	<WaitUntil watch="Hub.PawnPredicted" equals="1" timeout="60"/>
+	<DevCommand line="hub.cards join"/>
+	<WaitUntil watch="Hub.CardsStarted" equals="1" timeout="90"/>
+	<Expect watch="Hub.CardsSeat" equals="1"/>
+	<WaitUntil watch="Hub.CardsHand" atLeast="7" timeout="20"/>
+	<WaitUntil watch="Hub.CardsMyTurn" equals="1" timeout="60"/>
+	<DevCommand line="hub.cards draw"/>
+	<WaitUntil watch="Hub.CardsMyTurn" equals="0" timeout="20"/>
+	<!-- 상대가 회선을 잃고(5 초) 다시 붙어 뽑는다 -->
+	<WaitUntil watch="Hub.CardsMyTurn" equals="1" timeout="120"/>
+	<Expect watch="Hub.CardsStarted" equals="1"/>
+	<DevCommand line="hub.cards draw"/>
+	<WaitUntil watch="Hub.CardsActions" atLeast="4" timeout="20"/>
+	<Expect watch="Hub.CardsRejected" equals="0"/>
+	<DevCommand line="hub.cards leave"/>
+	<WaitUntil watch="Hub.CardsSeat" equals="-1" timeout="10"/>
+	<DevCommand line="online.disconnect"/>
+	<Pass/>
+</Scenario>

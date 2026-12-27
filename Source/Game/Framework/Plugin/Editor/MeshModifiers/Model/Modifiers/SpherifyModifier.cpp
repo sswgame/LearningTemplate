@@ -7,7 +7,7 @@
 #include "Game/Framework/Plugin/Editor/MeshModifiers/Model/Stack/MeshModifier.h"
 #include "Game/Framework/Plugin/Editor/MeshModifiers/Model/Stack/MeshModifierRegistry.h"
 
-#include "mesh/mesh_modifier_math.hlsli" // 점 변형 식(GPU mesh_modifier.hlsli 와 한 벌)
+#include "shared/mesh/mesh_modifier_math.hlsli" // 점 변형 식(GPU mesh_modifier.hlsli 와 한 벌)
 
 namespace sw::editor
 {
@@ -43,11 +43,8 @@ namespace sw::editor
         uint32 _percentParam;
     };
 
-    SW_MESH_MODIFIER( SpherifyModifier, "spherify", "Spherify", "Deform", SW_MODIFIER_SPHERIFY );
-} // namespace sw::editor
+    SW_GAME_MESH_MODIFIER( SpherifyModifier, "spherify", "Spherify", "Deform", SW_MODIFIER_SPHERIFY );
 
-namespace sw::editor
-{
     /**
      * @brief 정점을 주축 중심의 원통면(반경 고정) 쪽으로 비율만큼 끌어당기는 모디파이어입니다. 주축 좌표는 그대로입니다.
      * @details 비율 0 이면 항등, 1 이면 모든 정점이 원통면 위에 놓인다. 축 위의 정점은 방향이 없어 그대로 둔다.
@@ -78,11 +75,8 @@ namespace sw::editor
         uint32 _radiusParam;
     };
 
-    SW_MESH_MODIFIER( CylindrifyModifier, "cylindrify", "Cylindrify", "Deform", SW_MODIFIER_CYLINDRIFY );
-} // namespace sw::editor
+    SW_GAME_MESH_MODIFIER( CylindrifyModifier, "cylindrify", "Cylindrify", "Deform", SW_MODIFIER_CYLINDRIFY );
 
-namespace sw::editor
-{
     /**
      * @brief 정점을 기즈모 중심의 고정 반경 구면 쪽으로 비율만큼 끌어당기는 모디파이어입니다.
      * @details Spherify 는 반경을 메시 상자에서 정하지만 Globe 는 사용자가 준 반경을 쓴다. 비율 0 이면 항등이다. 중심의 정점은 그대로 둔다.
@@ -113,5 +107,5 @@ namespace sw::editor
         uint32 _radiusParam;
     };
 
-    SW_MESH_MODIFIER( GlobeModifier, "globe", "Globe", "Deform", SW_MODIFIER_GLOBE );
+    SW_GAME_MESH_MODIFIER( GlobeModifier, "globe", "Globe", "Deform", SW_MODIFIER_GLOBE );
 } // namespace sw::editor

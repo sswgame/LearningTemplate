@@ -4,19 +4,22 @@
 
 #include "Core/Base/CharUtil.h"
 #include "Core/File/FileUtil.h"
+#include "Core/Log/Logger.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 #include "Core/String/TextCursor.h"
 #include "Core/String/fixed_string.h"
 
-#include "Engine/Data/Content/AssetTypeRegistrar.h"
-#include "Engine/Data/Serialization/Format/SchemaOrphanValue.h"
+#include "Engine/Data/Content/AssetIO.h"
+#include "Engine/Data/Content/AssetTypeAutoRegister.h"
+#include "Engine/Data/Serialization/Compose/AssetComposer.h"
 #include "Engine/Data/Serialization/Inherit/DataInheritance.h"
 #include "Engine/Data/Serialization/Serializer/PropertySerializer.h"
 #include "Engine/Data/Serialization/Serializer/SerializeContext.h"
 #include "Engine/Data/Serialization/Serializer/ValueSerializer.h"
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
 #include "Engine/Data/Serialization/XML/XMLElementRow.h"
+#include "Engine/Data/Serialization/XML/XMLFields.h"
 #include "Engine/UI/Animation/UIStyleTransitionState.h"
 #include "Engine/UI/WidgetTree/PanelWidget.h"
 #include "Engine/UI/WidgetTree/Widget.h"
@@ -28,50 +31,38 @@ namespace sw
 {
     namespace
     {
-        struct UIStyleSheetInternal
+        struct UIStyleSheetAssetInternal
         {
             static constexpr utf8 kVariableElement[]  = "Variable";
             static constexpr utf8 kRuleElement[]      = "Rule";
             static constexpr utf8 kVariationElement[] = "TypeVariation";
-            static constexpr utf8 kExtendsAttribute[] = "_extends";
-            static constexpr utf8 kNameAttribute[]    = "_name";
-            static constexpr utf8 kValueAttribute[]   = "_value";
-            static constexpr utf8 kSelectorKey[]      = "_selector";
             static constexpr utf8 kVariablePrefix     = '$';
 
             /** @brief 특정도 항목(이름, 클래스와 상태, 타입)의 비트 이동량입니다. */
             static constexpr uint32 kNameShift  = 16;
             static constexpr uint32 kClassShift = 8;
 
-            struct Variable
-            {
-                string _name;
-                string _value;
-            };
-
             static constexpr const utf8* kLogID = "UIStyleSheet.Invalid";
 
             /** @brief 파싱 한 번의 문맥입니다. */
             struct ParseContext : XMLSourceReporter
             {
-                vector<Variable>   _listVariable;
-                UIStyleSheetAsset* _pSheet;
+                vector<UIStyleVariableDef> _listVariable;
+                UIStyleSheetAsset*         _pSheet;
 
                 /**
-                 * @brief 형식 변형 하나를 규칙으로 풉니다. @p baseClass 를 쓰는 모든 규칙(`:hover` 같은 상태와 자손 선택자 포함)을 @p variationClass 로 바꿔 복제해 시트 맨 앞에 둡니다.
+                 * @brief 형식 변형 하나를 규칙으로 풉니다. `_extends` 클래스를 쓰는 모든 규칙(`:hover` 같은 상태와 자손 선택자 포함)을 `_name` 클래스로 바꿔 복제해 시트 맨 앞에 둡니다.
                  * @details 맨 앞이라 같은 특정도에서 시트에 적은 변형 자신의 규칙이 이긴다 — 차이만 적으면 된다(Godot Theme Type Variation 의 base type, USS 는 이 기능이 없어 클래스를 둘 다 적는다).
                  *          읽을 때 끝나므로 선택자 비교 · 위젯 쪽 코드가 변형을 모른다. 앞서 푼 변형의 복제도 다시 보므로 변형의 변형은 선언 순서대로 적는다.
                  * @return 부모 클래스를 쓰는 규칙이 없으면(철자 오류) 그 오류입니다.
                  */
                 [[nodiscard]] bool expandTypeVariation( const XMLNode& element, ValidationContext& context ) const
                 {
-                    const utf8* pName        = element.findAttribute( kNameAttribute );
-                    const utf8* pExtends     = element.findAttribute( kExtendsAttribute );
-                    const bool  bNameMissing = StringUtil::isNullOrEmpty( pName ) || StringUtil::isNullOrEmpty( pExtends );
-                    if ( bNameMissing || StringUtil::equals( pName, pExtends ) )
+                    const auto [def, bRead] = XMLFields::readProperties<UIStyleTypeVariationDef>( element, _source, context );
+                    if ( bRead == false )
+                        return false;
+                    if ( def._name == def._extends )
                         return fail( context, element, "TypeVariation needs _name and a different _extends" );
-                    const hashed_string variationClass( pName );
-                    const hashed_string baseClass( pExtends );
                     vector<UIStyleRule> listRule;
                     for ( const UIStyleRule& rule : _pSheet->_listRule )
                     {
@@ -81,9 +72,9 @@ namespace sw
                         {
                             for ( hashed_string& className : part._listClass )
                             {
-                                if ( className == baseClass )
+                                if ( className == def._extends )
                                 {
-                                    className = variationClass;
+                                    className = def._name;
                                     bUses     = true;
                                 }
                             }
@@ -92,7 +83,7 @@ namespace sw
                             listRule.push_back( std::move( clone ) );
                     }
                     if ( listRule.empty() )
-                        return failFormat( context, element, "TypeVariation '%#' extends class '%#' that no rule uses", pName, pExtends );
+                        return failFormat( context, element, "TypeVariation '%#' extends class '%#' that no rule uses", def._name.c_str(), def._extends.c_str() );
                     for ( UIStyleRule& rule : _pSheet->_listRule )
                     {
                         listRule.push_back( std::move( rule ) );
@@ -102,7 +93,7 @@ namespace sw
                 }
 
                 /** @brief 값 텍스트의 `$변수` 를 해석합니다. 모르는 변수면 false 입니다. */
-                [[nodiscard]] bool resolveValue( const utf8* pValue, string& outText ) const
+                [[nodiscard]] bool tryResolveValue( const utf8* pValue, string& outText ) const
                 {
                     if ( pValue == nullptr || pValue[0] != kVariablePrefix )
                     {
@@ -110,7 +101,7 @@ namespace sw
                         return true;
                     }
                     const string_view name( pValue + 1 );
-                    for ( const Variable& variable : _listVariable )
+                    for ( const UIStyleVariableDef& variable : _listVariable )
                     {
                         if ( variable._name == name )
                         {
@@ -130,7 +121,7 @@ namespace sw
                     assignment._property = PropertyHandle::of( *WidgetStyle::StaticType(), property );
                     if ( pNested != nullptr )
                         assignment._nestedProperty = PropertyHandle::of( *pNestedType, *pNested );
-                    if ( resolveValue( pValue, assignment._text ) == false )
+                    if ( tryResolveValue( pValue, assignment._text ) == false )
                         return failFormat( context, node, "Rule uses unknown variable '%#'", pValue );
                     WidgetStyle scratch{};
                     void*       pTarget = pNested != nullptr ? property.getRawPointer( &scratch ) : &scratch;
@@ -151,11 +142,12 @@ namespace sw
                 /** @brief 변수 원소 하나를 읽습니다. */
                 [[nodiscard]] bool readVariable( const XMLNode& element, ValidationContext& context )
                 {
-                    const utf8* pName  = element.findAttribute( kNameAttribute );
-                    const utf8* pValue = element.findAttribute( kValueAttribute );
-                    if ( StringUtil::isNullOrEmpty( pName ) || pValue == nullptr )
-                        return fail( context, element, "Variable needs _name and _value" );
-                    _listVariable.push_back( Variable{ string( pName ), string( pValue ) } );
+                    auto [variable, bRead] = XMLFields::readProperties<UIStyleVariableDef>( element, _source, context );
+                    if ( bRead == false )
+                        return false;
+                    if ( variable._name.empty() )
+                        return fail( context, element, "Variable needs a non-empty _name" );
+                    _listVariable.push_back( std::move( variable ) );
                     return true;
                 }
 
@@ -163,25 +155,26 @@ namespace sw
                 [[nodiscard]] bool readRule( const XMLNode& element, ValidationContext& context ) const
                 {
                     UIStyleRule rule{};
-                    rule._sourceLine      = findLine( element );
-                    const utf8* pSelector = element.findAttribute( kSelectorKey );
-                    if ( StringUtil::isNullOrEmpty( pSelector ) )
+                    rule._sourceLine = findLine( element );
+                    // 선택자 밖의 속성은 스타일 필드라 열린 이름 목록(`UIStyleRuleDef::_listEntry`)이 받는다.
+                    const auto [def, bRead] = XMLFields::readProperties<UIStyleRuleDef>( element, _source, context );
+                    if ( bRead == false )
+                        return false;
+                    if ( def._selector.empty() )
                         return fail( context, element, "Rule needs _selector" );
-                    const expected<void> selector = UIStyleSelector::parse( pSelector, rule._selector );
+                    const expected<void> selector = UIStyleSelector::parse( def._selector, rule._selector );
                     if ( selector.has_value() == false )
                         return failFormat( context, element, "%#", selector.error() );
 
                     const TypeInfo& styleType = *WidgetStyle::StaticType();
-                    for ( XMLAttribute attribute = element.getFirstAttribute(); attribute.isValid(); attribute = attribute.getNext() )
+                    for ( const NamedText& entry : def._listEntry )
                     {
-                        const utf8* pName = attribute.getName();
-                        if ( XMLNode::isSameName( pName, kSelectorKey ) )
-                            continue;
+                        const utf8*         pName = entry._name.c_str();
                         UIStyleField        field{};
                         const PropertyInfo* pProperty = styleType.findPropertyByNameText( pName );
-                        if ( pProperty == nullptr || UIStyleFieldTable::tryFindField( pName, field ) == false )
+                        if ( pProperty == nullptr || UIStyleFieldTable::tryGetField( pName, field ) == false )
                             return failFormat( context, element, "Rule has unknown style property '%#'", pName );
-                        if ( addAssignment( element, rule, field, *pProperty, nullptr, nullptr, pName, attribute.getValue(), context ) == false )
+                        if ( addAssignment( element, rule, field, *pProperty, nullptr, nullptr, pName, entry._value.c_str(), context ) == false )
                             return false;
                     }
                     for ( const XMLNode child : element.children() )
@@ -190,14 +183,17 @@ namespace sw
                         UIStyleField        field{};
                         const PropertyInfo* pProperty = styleType.findPropertyByNameText( pName );
                         const TypeInfo*     pNested   = pProperty != nullptr ? ValueSerializer::findNestedObjectType( pProperty->_typeName, pProperty->findValueBinding(), SerializeContext::getDefault( SerializePurpose::Authoring ) ) : nullptr;
-                        if ( pNested == nullptr || UIStyleFieldTable::tryFindField( pName, field ) == false )
+                        if ( pNested == nullptr || UIStyleFieldTable::tryGetField( pName, field ) == false )
                             return failFormat( context, child, "Rule has unknown style element <%#>", pName );
-                        for ( XMLAttribute attribute = child.getFirstAttribute(); attribute.isValid(); attribute = attribute.getNext() )
+                        const auto [nested, bNestedRead] = XMLFields::readProperties<UIStyleNestedDef>( child, _source, context );
+                        if ( bNestedRead == false )
+                            return false;
+                        for ( const NamedText& entry : nested._listEntry )
                         {
-                            const PropertyInfo* pInner = pNested->findPropertyByNameText( attribute.getName() );
+                            const PropertyInfo* pInner = pNested->findPropertyByNameText( entry._name.c_str() );
                             if ( pInner == nullptr )
-                                return failFormat( context, child, "<%#> has unknown attribute '%#'", pName, attribute.getName() );
-                            if ( addAssignment( child, rule, field, *pProperty, pNested, pInner, attribute.getName(), attribute.getValue(), context ) == false )
+                                return failFormat( context, child, "<%#> has unknown attribute '%#'", pName, entry._name.c_str() );
+                            if ( addAssignment( child, rule, field, *pProperty, pNested, pInner, entry._name.c_str(), entry._value.c_str(), context ) == false )
                                 return false;
                         }
                     }
@@ -205,6 +201,21 @@ namespace sw
                     return true;
                 }
             };
+
+            /** @brief 종류의 로더입니다(카탈로그 편집기 · 맵 검사의 검증). 화면은 `UITextAssetCache` 가 같은 문맥과 같은 `parse` 로 읽는다. */
+            [[nodiscard]] static bool loadSheet( const AssetID& assetID, UIStyleSheetAsset& outSheet )
+            {
+                string text;
+                if ( AssetIO::readTextAsset( assetID, text ) == false )
+                {
+                    SW_LOG_ERROR_ID( "UIStyleSheet.CouldNotRead", "[UI] 스타일 시트를 읽지 못했습니다: %#", assetID.view() );
+                    return false;
+                }
+                const expected<void> parsed = UIStyleSheetAsset::parse( text, assetID.view(), AssetComposeContext::forDocument().withAsset( assetID ), outSheet );
+                if ( parsed.has_value() == false )
+                    SW_LOG_ERROR_ID( "UIStyleSheet.LoadFailed", "[UI] 스타일 시트가 올바르지 않습니다: %#", parsed.error() );
+                return parsed.has_value();
+            }
 
             /** @brief 선택자의 이름 글자를 읽습니다(CSS 처럼 `-` 를 받는다). 하나도 없으면 빈 글입니다. */
             static string_view readIdentifier( TextCursor& cursor )
@@ -274,17 +285,14 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     expected<void> UIStyleSelector::parse( string_view text, UIStyleSelector& outSelector )
     {
         outSelector = UIStyleSelector{};
         for ( const string_view token : StringUtil::split( text, " ", StringUtil::kSplitDropEmpty ) )
         {
             UIStyleSelectorPart part{};
-            expected<void>      parsed = UIStyleSheetInternal::parsePart( token, part, outSelector._specificity );
+            expected<void>      parsed = UIStyleSheetAssetInternal::parsePart( token, part, outSelector._specificity );
             if ( parsed.has_value() == false )
                 return parsed;
             outSelector._listPart.push_back( std::move( part ) );
@@ -306,7 +314,7 @@ namespace sw
             return false;
         for ( const hashed_string& className : part._listClass )
         {
-            if ( UIStyleSheetInternal::hasStyleClass( widget.getStyleClass(), className ) == false )
+            if ( UIStyleSheetAssetInternal::hasStyleClass( widget.getStyleClass(), className ) == false )
                 return false;
         }
         if ( part._stateMask == 0 )
@@ -338,11 +346,11 @@ namespace sw
 
     expected<void> UIStyleSheetAsset::parse( string_view text, string_view path, const AssetComposeContext& composeContext, UIStyleSheetAsset& outSheet )
     {
-        using Internal = UIStyleSheetInternal;
+        using Internal = UIStyleSheetAssetInternal;
         UIStyleSheetAsset sheet{};
-        sheet._path = PathText::normalizePath( path ).str();
+        sheet._path = PathUtil::normalizePath( path ).str();
         XMLDocument document;
-        // 부모(`_base`)는 데이터 읽기가 펼친다 — 규칙은 `Content/engine/settings/datacataloginheritance.xml` 한 줄이고 합치기 코드는 여기 없다.
+        // 부모(`_base`)는 데이터 읽기가 펼친다 — 규칙은 `Content/engine/resource/settings/data_catalog_inheritance.xml` 한 줄이고 합치기 코드는 여기 없다.
         if ( document.parseComposed( text, path, composeContext ) == false )
             return unexpected( Error{ ErrorKind::InvalidArgument, "the UI style sheet is not well-formed XML", document.getLastError() } );
         Internal::ParseContext context{
@@ -354,25 +362,7 @@ namespace sw
         if ( root.isValid() == false || root.isNamed( UIStyleSheetAsset::kRootElementName ) == false )
             return unexpected( Error{ ErrorKind::InvalidArgument, "the UI style sheet is invalid", XMLDocument::makeSourceError( path, 1, "the root element must be <UIStyleSheet>" ) } );
         ValidationContext issues;
-        bool              bVersioned{ false };
-        for ( XMLAttribute attribute = root.getFirstAttribute(); attribute.isValid(); attribute = attribute.getNext() )
-        {
-            if ( attribute.isNamed( sw::kSchemaVersionKey ) == false )
-            {
-                context.failFormat( issues, root, "UIStyleSheet has unknown attribute '%#'", attribute.getName() );
-                continue;
-            }
-            int32 version{ 0 };
-            if ( StringUtil::parseInt( string( attribute.getValue() ), version ) == false || version != static_cast<int32>( UIStyleSheetAsset::kVersion ) )
-            {
-                StringBuilder<constant::buffer::kMax256> textBuilder;
-                textBuilder.appendFormat( "_schemaVersion '%#' is not supported (expected %#)", attribute.getValue(), UIStyleSheetAsset::kVersion );
-                context.fail( issues, root, textBuilder.view() );
-            }
-            bVersioned = true;
-        }
-        if ( bVersioned == false )
-            context.fail( issues, root, "UIStyleSheet needs _schemaVersion" );
+        (void)context.validateSchemaVersion( issues, root, UIStyleSheetAsset::kVersion );
 
         // 표 순서로 읽는다. 변수는 시트 어디에 적든 쓰므로 먼저 모으고, 변형은 규칙이 다 모인 뒤에 푼다.
         using Element                          = XMLElementRow<Internal::ParseContext>;
@@ -405,9 +395,6 @@ namespace sw
         void* pNested = pProperty->getRawPointer( &inoutStyle );
         (void)PropertySerializer::applyPropertyText( *pNestedProperty, MutableObjectAddress{ pNested }, assignment._text, SerializeContext::getDefault( SerializePurpose::Authoring ) ); // 읽을 때 이미 확인했다
     }
-} // namespace sw
 
-namespace sw
-{
-    SW_ASSET_TYPE( UIStyleSheetAsset, UIStyleSheetAsset::kAssetType );
+    SW_ASSET_TYPE( UIStyleSheetAsset, UIStyleSheetAsset::kAssetType.withSuffixPathRule().withLoader( AssetTypeLoader::with<UIStyleSheetAsset, &UIStyleSheetAssetInternal::loadSheet>( MemoryTag::UI ) ) );
 } // namespace sw

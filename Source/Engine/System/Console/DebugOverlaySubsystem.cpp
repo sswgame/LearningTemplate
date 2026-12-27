@@ -56,7 +56,7 @@ namespace sw
             clear();
     }
 
-    const utf8* DebugOverlaySubsystem::findGameInstanceState() const
+    const utf8* DebugOverlaySubsystem::findGameInstanceStateName() const
     {
         return _mapFloat.empty() && _mapString.empty() ? nullptr : "overlay values";
     }
@@ -78,10 +78,7 @@ namespace sw
         }
         VectorUtil::sort( outListRow, Ascending<&DebugOverlayRow::_key>{} );
     }
-} // namespace sw
 
-namespace sw
-{
     SW_ENGINE_SUBSYSTEM_SLOT( DebugOverlaySubsystem );
     SW_ENGINE_SUBSYSTEM( DebugOverlaySubsystem, Shared, engine::kDefaultSubsystemFactory );
 } // namespace sw

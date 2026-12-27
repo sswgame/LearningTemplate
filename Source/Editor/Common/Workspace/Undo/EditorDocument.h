@@ -18,7 +18,7 @@ namespace sw::editor
         /** @brief 빈 기록으로 시작합니다. 한도는 설정 값이다(`EditorUndoHistorySubsystem::makeConfiguredLimit`). */
         explicit EditorDocument( const UndoBufferLimit& limit )
             : _stack{ limit }
-            , _writer{}
+            , _writer{ AssetWriteBaseline::Captured }
         {
         }
         EditorDocument( const EditorDocument& )            = delete;
@@ -28,7 +28,8 @@ namespace sw::editor
         CommandStack&       getStack() { return _stack; }
         const CommandStack& getStack() const { return _stack; }
         /** @brief 이 문서가 읽은(쓴) 파일의 기준을 든 쓰기 문입니다. */
-        AssetWriter& getWriter() { return _writer; }
+        AssetWriter&       getWriter() { return _writer; }
+        const AssetWriter& getWriter() const { return _writer; }
 
         /** @brief 저장한 뒤 바뀐 것이 있으면 true 입니다(판 번호 != 저장 지점). */
         bool isUnsaved() const { return _stack.isAtSavePoint() == false; }

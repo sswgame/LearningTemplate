@@ -43,7 +43,7 @@ namespace sw::editor
     {
     public:
         /** @brief 역할마다 한 칸입니다(창이 프리팹 경로를 고친다). */
-        vector<PairedAnimationRoleSlot>&       editSlots() { return _listSlot; }
+        vector<PairedAnimationRoleSlot>&       getMutableSlots() { return _listSlot; }
         const vector<PairedAnimationRoleSlot>& getSlots() const { return _listSlot; }
         /** @brief 새 미리보기 씬이 섰다 — 놓은 오브젝트를 잊습니다(옛 씬과 함께 사라졌다). */
         void clearSpawned();
@@ -52,9 +52,9 @@ namespace sw::editor
         /**
          * @brief 역할 프리팹을 (다시) 놓고, 기즈모가 옮긴 오프셋을 @p model 에 넣고, 스크럽 시각의 자세 · 자리를 맞춥니다. 씬이 없으면 아무것도 하지 않습니다.
          * @param inoutStatus 프리팹 · 클립을 못 읽었을 때 이유를 씁니다.
-         * @param outEdited 기즈모가 옮긴 오프셋을 모델에 넣었으면 true 이고, 그 결과가 @p outEdit 입니다.
+         * @param outbEdited 기즈모가 옮긴 오프셋을 모델에 넣었으면 true 이고, 그 결과가 @p outEdit 입니다.
          */
-        void sync( Scene* pScene, PairedAnimationEditModel& model, string& inoutStatus, bool& outEdited, expected<void>& outEdit );
+        void sync( Scene* pScene, PairedAnimationEditModel& model, string& inoutStatus, bool& outbEdited, expected<void>& outEdit );
 
     private:
         /** @brief 역할의 미리보기 오브젝트를 놓습니다(프리팹이 바뀌었으면 옛 것을 지우고). */

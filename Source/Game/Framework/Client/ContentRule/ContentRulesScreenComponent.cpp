@@ -59,7 +59,7 @@ namespace sw
     {
         Component::onTick( context );
         // shortcut: 이용 시간 초과는 이 화면이 있는 씬에서만 안내를 연다. 게임 전체를 세우려면 게임 흐름이 읽게 한다.
-        const ContentRatingSubsystem* const pRating   = ContentRatingSubsystem::find();
+        const ContentRatingSubsystem* const pRating   = game::findSubsystem<ContentRatingSubsystem>();
         const bool                          bExceeded = pRating != nullptr && pRating->isPlayTimeExceeded();
         const bool                          bNotify   = bExceeded && _bPlayTimeShown == SW_FALSE;
         _bPlayTimeShown                               = bExceeded ? SW_TRUE : SW_FALSE;
@@ -79,14 +79,14 @@ namespace sw
         if ( bReady == false || isScreenOpen() )
             return false;
         // 화면은 `_screen` 이 쥐고 이 컴포넌트와 함께 닫히므로 this 를 그대로 붙인다.
-        const RowPanelScreen::RowSource source = SW_DELEGATE_METHOD( RowPanelScreen::RowSource, &ContentRulesScreenComponent::buildRows, this );
-        const RowPanelScreen::RowAction action = SW_DELEGATE_METHOD( RowPanelScreen::RowAction, &ContentRulesScreenComponent::handleRow, this );
+        const RowPanelScreen::FillRowsDelegate   source = SW_DELEGATE_METHOD( RowPanelScreen::FillRowsDelegate, &ContentRulesScreenComponent::populateRows, this );
+        const RowPanelScreen::RowClickedDelegate action = SW_DELEGATE_METHOD( RowPanelScreen::RowClickedDelegate, &ContentRulesScreenComponent::handleRow, this );
 
         _screen = UIOwnedScreen( *pUI, RowPanelScreen::open( *pUI, _panelDocument.path(), source, action ) );
         return _screen.isHeld();
     }
 
-    void ContentRulesScreenComponent::buildRows( vector<PanelRow>& outListRow )
+    void ContentRulesScreenComponent::populateRows( vector<PanelRow>& outListRow )
     {
         outListRow.clear();
         const ContentRulesComponent* const pRules = getOwner().getComponent<ContentRulesComponent>();
@@ -94,7 +94,7 @@ namespace sw
             return;
         if ( _entry != Entry::None )
         {
-            buildKeypadRows( outListRow );
+            populateKeypadRows( outListRow );
             return;
         }
         const bool                               bCanEdit = pRules->hasWorldAuthority(); // 온라인 클라이언트의 줄은 눌리지 않는다
@@ -111,36 +111,36 @@ namespace sw
                 builder.append( value );
             if ( value != pRules->getChosenValue( rule ) )
                 builder.appendFormat( "   (age limit %#)", pRules->getAllowedAge() );
-            // `_verb` 0 은 누를 수 없는 머리 줄이라 1 을 준다
+            // `_command` 0 은 누를 수 없는 머리 줄이라 1 을 준다
             outListRow.push_back( PanelRow{ string( builder.view() ), rule._id, 1, 0, bCanEdit } );
         }
 
         // 기기 주인의 연령 확인 · 보호자 줄. 줄 자리는 고정이다(자동화가 번호로 누른다)
-        const ContentRatingSubsystem* const pRating = ContentRatingSubsystem::find();
+        const ContentRatingSubsystem* const pRating = game::findSubsystem<ContentRatingSubsystem>();
         if ( pRating == nullptr )
             return;
         const ContentAgeProfile& profile   = pRating->getProfile();
         const bool               bAnswered = profile._band != ContentAgeProfile::kUnknown;
         const bool               bHasPin   = profile.hasPin();
-        const auto               addRow    = [&outListRow]( const utf8* pLabel, Verb verb, bool bEnabled )
+        const auto               addRow    = [&outListRow]( const utf8* pLabel, Command verb, bool bEnabled )
         { outListRow.push_back( PanelRow{ string( pLabel ), hashed_string{}, static_cast<int32>( verb ), 0, bEnabled } ); };
-        addRow( bAnswered ? "Reset age check (PIN)" : "Age check: enter your birth date", bAnswered ? Verb::ResetAge : Verb::AgeCheck, bAnswered == false || bHasPin );
-        addRow( bHasPin ? "Change parental PIN" : "Set parental PIN", Verb::SetPin, true );
+        addRow( bAnswered ? "Reset age check (PIN)" : "Age check: enter your birth date", bAnswered ? Command::ResetAge : Command::AgeCheck, bAnswered == false || bHasPin );
+        addRow( bHasPin ? "Change parental PIN" : "Set parental PIN", Command::SetPin, true );
         builder.clear();
         builder.append( "Parental limit: " );
         if ( profile._lockAge == ContentAgeProfile::kUnknown )
             builder.append( "none (PIN)" );
         else
             builder.appendFormat( "%# (PIN)", profile._lockAge );
-        addRow( builder.c_str(), Verb::ParentalLimit, bHasPin );
-        addRow( "Extend play time (PIN)", Verb::ExtendPlayTime, bHasPin && pRating->isPlayTimeExceeded() );
+        addRow( builder.c_str(), Command::ParentalLimit, bHasPin );
+        addRow( "Extend play time (PIN)", Command::ExtendPlayTime, bHasPin && pRating->isPlayTimeExceeded() );
         if ( pRating->isPlayTimeExceeded() )
             outListRow.push_back( PanelRow{ string( "Play time is over for today." ) } );
         if ( _status.empty() == false )
             outListRow.push_back( PanelRow{ _status } );
     }
 
-    void ContentRulesScreenComponent::buildKeypadRows( vector<PanelRow>& outListRow ) const
+    void ContentRulesScreenComponent::populateKeypadRows( vector<PanelRow>& outListRow ) const
     {
         const utf8* pTitle = "PIN";
         if ( _entry == Entry::BirthYear )
@@ -161,56 +161,56 @@ namespace sw
         {
             builder.clear();
             builder.append( digit );
-            outListRow.push_back( PanelRow{ string( builder.view() ), hashed_string{}, static_cast<int32>( Verb::Digit ), digit } );
+            outListRow.push_back( PanelRow{ string( builder.view() ), hashed_string{}, static_cast<int32>( Command::Digit ), digit } );
         }
-        outListRow.push_back( PanelRow{ string( "Erase" ), hashed_string{}, static_cast<int32>( Verb::Erase ) } );
-        outListRow.push_back( PanelRow{ string( "OK" ), hashed_string{}, static_cast<int32>( Verb::Confirm ) } );
-        outListRow.push_back( PanelRow{ string( "Cancel" ), hashed_string{}, static_cast<int32>( Verb::Cancel ) } );
+        outListRow.push_back( PanelRow{ string( "Erase" ), hashed_string{}, static_cast<int32>( Command::Clear ) } );
+        outListRow.push_back( PanelRow{ string( "OK" ), hashed_string{}, static_cast<int32>( Command::Confirm ) } );
+        outListRow.push_back( PanelRow{ string( "Cancel" ), hashed_string{}, static_cast<int32>( Command::Cancel ) } );
     }
 
     bool ContentRulesScreenComponent::pickRatingRow( const PanelRow& row )
     {
-        const Verb verb = static_cast<Verb>( row._verb );
+        const Command verb = static_cast<Command>( row._command );
         switch ( verb )
         {
-            case Verb::Digit:
+            case Command::Digit:
             {
                 constexpr size_t kMaxDigits = 8; // 연도 네 자리 · PIN 자리수보다 넉넉한 입력 상한
                 if ( _digits.size() < kMaxDigits )
                     _digits.push_back( static_cast<utf8>( '0' + row._argument ) );
                 return true;
             }
-            case Verb::Erase:
+            case Command::Clear:
             {
                 _digits.clear();
                 return true;
             }
-            case Verb::Confirm:
+            case Command::Confirm:
             {
                 confirmEntry();
                 return true;
             }
-            case Verb::Cancel:
+            case Command::Cancel:
             {
                 _entry = Entry::None;
                 _digits.clear();
                 _oldPin.clear();
                 return true;
             }
-            case Verb::AgeCheck:
+            case Command::AgeCheck:
             {
                 _entry = Entry::BirthYear;
                 break;
             }
-            case Verb::SetPin:
+            case Command::SetPin:
             {
-                const ContentRatingSubsystem* const pRating = ContentRatingSubsystem::find();
+                const ContentRatingSubsystem* const pRating = game::findSubsystem<ContentRatingSubsystem>();
                 _entry                                      = pRating != nullptr && pRating->getProfile().hasPin() ? Entry::OldPin : Entry::Pin;
                 break;
             }
-            case Verb::ParentalLimit:
-            case Verb::ResetAge:
-            case Verb::ExtendPlayTime:
+            case Command::ParentalLimit:
+            case Command::ResetAge:
+            case Command::ExtendPlayTime:
             {
                 _entry = Entry::Pin;
                 break;
@@ -225,7 +225,7 @@ namespace sw
 
     void ContentRulesScreenComponent::confirmEntry()
     {
-        ContentRatingSubsystem* const pRating = ContentRatingSubsystem::find();
+        ContentRatingSubsystem* const pRating = game::findSubsystem<ContentRatingSubsystem>();
         const string                  digits  = _digits;
         const Entry                   entry   = _entry;
         _digits.clear();
@@ -241,7 +241,7 @@ namespace sw
         if ( entry == Entry::BirthMonth )
         {
             int32      month = 0;
-            const bool bSet  = StringUtil::parseInt( digits, month ) && pRating->answerBirth( _birthYear, month );
+            const bool bSet  = StringUtil::parseInt( digits, month ) && pRating->submitBirthDate( _birthYear, month );
             _birthYear       = 0; // 생년월일은 남기지 않는다
             _status          = bSet ? "Age confirmed." : "That date is not valid.";
             return;
@@ -253,19 +253,19 @@ namespace sw
             return;
         }
         bool bDone = false;
-        if ( _pendingVerb == Verb::SetPin )
+        if ( _pendingVerb == Command::SetPin )
         {
             bDone = pRating->setParentalPin( _oldPin, digits );
         }
-        else if ( _pendingVerb == Verb::ResetAge )
+        else if ( _pendingVerb == Command::ResetAge )
         {
             bDone = pRating->resetAgeAnswer( digits );
         }
-        else if ( _pendingVerb == Verb::ExtendPlayTime )
+        else if ( _pendingVerb == Command::ExtendPlayTime )
         {
             bDone = pRating->extendPlayTime( digits );
         }
-        else if ( _pendingVerb == Verb::ParentalLimit )
+        else if ( _pendingVerb == Command::ParentalLimit )
         {
             // 누를 때마다 없음 → 높은 값 → 낮은 값 → 없음. 낮추기는 PIN, 풀기는 신뢰한 PIN 이 한다
             const ContentRatingPolicy policy = pRating->getPolicy();
@@ -286,8 +286,8 @@ namespace sw
         if ( _entry == Entry::None && row < static_cast<int32>( pRules->getRules().size() ) )
             return pRules->cycleRule( pRules->getRules()[static_cast<size_t>( row )]._id );
         vector<PanelRow> listRow;
-        buildRows( listRow );
-        const bool bCanPress = row < static_cast<int32>( listRow.size() ) && listRow[static_cast<size_t>( row )]._verb != 0 && listRow[static_cast<size_t>( row )]._bEnabled;
+        populateRows( listRow );
+        const bool bCanPress = row < static_cast<int32>( listRow.size() ) && listRow[static_cast<size_t>( row )]._command != 0 && listRow[static_cast<size_t>( row )]._bEnabled;
         return bCanPress && pickRatingRow( listRow[static_cast<size_t>( row )] );
     }
 

@@ -14,7 +14,7 @@ namespace sw
 {
     namespace
     {
-        struct DebugLevelMapInternal
+        struct DebugLevelMapDataInternal
         {
             /** @brief 긴 축이 칸에서 차지하는 비율입니다(가장자리 점이 테두리에 걸리지 않게). */
             static constexpr float32 kFillRatio = 0.9f;
@@ -75,8 +75,8 @@ namespace sw
     {
         const float32 spanX = _max._x - _min._x;
         const float32 spanZ = _max._y - _min._y;
-        const float32 span  = MathUtil::max( MathUtil::max( spanX, spanZ ), DebugLevelMapInternal::kMinSpan );
-        const float32 scale = DebugLevelMapInternal::kFillRatio / span;
+        const float32 span  = MathUtil::max( MathUtil::max( spanX, spanZ ), DebugLevelMapDataInternal::kMinSpan );
+        const float32 scale = DebugLevelMapDataInternal::kFillRatio / span;
         const float32 x     = ( position._x - ( _min._x + spanX * 0.5f ) ) * scale;
         const float32 z     = ( position._y - ( _min._y + spanZ * 0.5f ) ) * scale;
         return float2{ 0.5f + x, 0.5f - z };

@@ -8,6 +8,7 @@
  * @note 루프는 Engine 의 창구 `IHostLoop` 로만 본다(DevTools 는 층 격자상 Host 칸 헤더를 보지 않는다).
  */
 #pragma once
+#include "Core/Base/expected.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Subscription.h"
@@ -88,15 +89,15 @@ namespace sw
 
     private:
         // HotReload 콜백 · API 바인딩 — 중첩 `EditorReloadClient` 와 리로드 잡음 델리게이트만 부른다(밖에서 부르는 곳이 없다).
-        /** @brief 에디터 모듈이 다시 로드된 직후에 불립니다. API 를 다시 바인딩하고 인스턴스를 만듭니다. */
-        void onAfterEditorReload( DynamicLibraryView library );
+        /** @brief 에디터 모듈이 다시 로드된 직후에 불립니다. API 를 다시 바인딩하고 인스턴스를 만듭니다. 지면 까닭이고 API 표는 비어 있습니다. */
+        [[nodiscard]] expected<void> onAfterEditorReload( DynamicLibraryView library );
         /**
          * @brief 새 에디터 이미지가 이 호스트와 같은 API 테이블로 빌드됐는지 확인합니다(ABI 버전, 지문, `exportEditorAPI`). 옛 이미지를 언로드하기 전에 불립니다.
          * @details 여기서 거절하면 옛 에디터가 그대로 돈다. 같은 검사를 옛 이미지를 언로드한 뒤(`onAfterEditorReload`)에야 하면 거절이 곧 에디터를 잃는 일이 된다.
          */
         bool isEditorLibraryUsable( DynamicLibraryView library ) const;
-        /** @brief 편집기 모듈을 지금 내리면 안 되는지입니다(편집기 API `isReloadHeld` — 열린 파일 대화상자). 리로드 잡음(`ModuleHotReloadManager::addReloadHold`)으로 건다. */
-        bool isEditorReloadHeld() const;
+        /** @brief 편집기 모듈을 지금 내리면 안 되는지입니다(편집기 API `isReloadHeld` — 열린 파일 대화상자). 리로드 잡음(`ModuleHotReloadManager::addReloadLock`)으로 건다. */
+        bool isEditorReloadLocked() const;
         /**
          * @brief 새 에디터 모듈이 리로드 직후 결함을 냈을 때 불립니다. 인스턴스와 API 테이블을 모듈을 부르지 않고 버립니다.
          * @param faultCode 예외 코드(Windows) 또는 시그널 번호(리눅스)
@@ -158,10 +159,10 @@ namespace sw
         public:
             explicit EditorReloadClient( EditorHostModule& owner )
                 : _owner( owner ) {}
-            void               onBeforeReload() override { _owner._loop.suspendModules( ModuleScope::Host, true, FlushReason::Reload ); }
-            void               onAfterReload( DynamicLibraryView library ) override { _owner.onAfterEditorReload( library ); }
-            void               onReloadFault( uint32 faultCode ) override { _owner.onEditorReloadFault( faultCode ); }
-            [[nodiscard]] bool isLibraryUsable( DynamicLibraryView library ) override { return _owner.isEditorLibraryUsable( library ); }
+            void                         onBeforeReload() override { _owner._loop.suspendModules( ModuleScope::Host, true, FlushReason::Reload ); }
+            [[nodiscard]] expected<void> onAfterReload( DynamicLibraryView library ) override { return _owner.onAfterEditorReload( library ); }
+            void                         onReloadFault( uint32 faultCode ) override { _owner.onEditorReloadFault( faultCode ); }
+            [[nodiscard]] bool           isLibraryUsable( DynamicLibraryView library ) override { return _owner.isEditorLibraryUsable( library ); }
 
         private:
             EditorHostModule& _owner;

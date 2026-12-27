@@ -64,10 +64,7 @@ namespace sw
         PROPERTY( Tooltip = "Twist (Cone) / angle (Hinge) upper limit" )
         Radians _twistMax{ Radians::fromRadians( 0.3f ) };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 바디의 히트 존입니다. 맞은 바디로 부위와 피해 배율을 고릅니다(히트박스). 이름이 비어 있으면 히트 존이 아닙니다. */
     REFLECT()
     struct SW_API PhysicsHitZoneDef
@@ -79,10 +76,7 @@ namespace sw
         PROPERTY( Min = 0.0, Tooltip = "Damage multiplier for hits on this body" )
         float32 _damageMultiplier{ 1.0f };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 뼈 하나의 바디입니다. */
     REFLECT()
     struct SW_API PhysicsAssetBodyDef
@@ -105,10 +99,7 @@ namespace sw
         PROPERTY( Tooltip = "Hit zone of this body" )
         PhysicsHitZoneDef _hitZone{};
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 충돌을 끈 뼈 쌍입니다(관절로 연결하지 않은 이웃, 예를 들어 골반과 반대쪽 허벅지). */
     REFLECT()
     struct SW_API PhysicsAssetPairDef
@@ -120,10 +111,7 @@ namespace sw
         PROPERTY()
         hashed_string _boneB{};
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 물리 에셋 하나입니다. 파일 머리말 참고. */
     REFLECT()
     struct SW_API PhysicsAsset
@@ -139,7 +127,7 @@ namespace sw
             { kExtension, AssetSuffixRole::Plain },
         };
         /** @brief 이 에셋 종류입니다(등록은 `CharacterDataCache.cpp` 의 공유 캐시 줄). 타입 있는 참조 `AssetRef<PhysicsAsset>` 가 접미사로 가른다. */
-        static constexpr AssetTypeDef kAssetType{ "PhysicsAsset", kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} };
+        static constexpr AssetTypeDesc kAssetType{ "PhysicsAsset", kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} };
 
         PROPERTY( DefaultName, Tooltip = "Collision layer of bodies that do not name one" )
         hashed_string _defaultLayer{ "Ragdoll" };

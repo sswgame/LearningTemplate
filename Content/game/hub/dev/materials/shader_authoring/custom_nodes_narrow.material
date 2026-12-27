@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- custom_nodes 그래프 머티리얼의 값 변형 — 띠 수(_frequency)만 6 → 3 으로 바꾼다. 시나리오 testbed/shader_authoring 의 음성 대조다. -->
+<MaterialDef formatVersion="0" name="custom_nodes_narrow" _base="guid:ff87edbeb17241dbdbf30b5c100f53fe">
+	<_properties>
+		<item name="_frequency" defaultValue="3"/>
+	</_properties>
+</MaterialDef>

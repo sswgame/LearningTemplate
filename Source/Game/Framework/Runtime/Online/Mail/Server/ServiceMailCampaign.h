@@ -13,7 +13,7 @@
 #include "Core/String/Name/hashed_string.h"
 #include "Core/Time/TimePoint.h"
 
-#include "Game/Framework/Runtime/Online/Mail/Server/ServiceMail.h"
+#include "Game/Framework/Runtime/Online/Mail/Server/ServiceMailStore.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceStore.h"
 #include "Game/Framework/Runtime/Online/Store/ServiceRecordUnknownFields.h"
 
@@ -29,18 +29,18 @@ namespace sw
     class ServiceKey;
 
     /** @brief 캠페인(`mail_campaign`) 키 `<캠페인 16진>` 입니다. 캠페인 TTL 색인 줄의 끝 칸이기도 하다. */
-    struct ServiceMailCampaignKeyShape
+    struct ServiceMailCampaignKeyLayout
     {
         static constexpr const utf8* kLayout = "%x";
     };
-    using ServiceMailCampaignKey = ServiceKey<ServiceMailCampaignKeyShape>;
+    using ServiceMailCampaignKey = ServiceKey<ServiceMailCampaignKeyLayout>;
 
     /** @brief 캠페인 수령 표식(`mail_campaign_claim`) 키 `<캠페인 16진>/<계정 16진>` 입니다. 앞부분 `<캠페인>/` 이 수령 표식 묶음 TTL 색인의 접두어다. */
-    struct ServiceMailCampaignClaimKeyShape
+    struct ServiceMailCampaignClaimKeyLayout
     {
         static constexpr const utf8* kLayout = "%x/%x";
     };
-    using ServiceMailCampaignClaimKey = ServiceKey<ServiceMailCampaignClaimKeyShape>;
+    using ServiceMailCampaignClaimKey = ServiceKey<ServiceMailCampaignClaimKeyLayout>;
 
     /** @brief 캠페인 하나입니다. 캠페인 표(`mail_campaign`)의 레코드 형식이기도 하다. */
     REFLECT()

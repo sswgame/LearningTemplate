@@ -22,7 +22,7 @@
 #include "Core/Container/KeyedRingBuffer.h"
 #include "Core/Container/vector.h"
 
-#include "Engine/World/Scene/SceneObjectHash.h"
+#include "Engine/World/Scene/GameObjectHash.h"
 
 #include "Game/Framework/Kits/Feature/Network/NetKitMessageRange.h"
 #include "Game/Framework/Kits/Feature/Network/NetLockstep/NetLockstepMessage.h"
@@ -54,10 +54,7 @@ namespace sw
         /** @brief 한 프레임을 진행합니다. 입력은 플레이어 순서입니다. @p bResimulating 이 true 이면 소리와 이펙트를 내지 않습니다. */
         virtual void advanceFrame( const vector<uint8>& listInput, bool bResimulating ) = 0;
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 롤백 설정입니다. 범위는 칸의 `PROPERTY( Min · Max )` 이고, 벗어난 값은 `RollbackSession::initialize` 가 오류로 거절합니다(`ConfigRangeUtil`).
      * @details 예전에는 범위 안으로 조용히 맞췄다. 그러면 지연 20을 준 게임이 8로 돌면서도 아무도 몰랐다(폴백 금지 원칙).
@@ -78,10 +75,7 @@ namespace sw
         PROPERTY()
         bool _bMatchFollowsWorld{ false }; ///< 판 번호가 서버 월드의 세대다(`NetMessageRouter::getWorldGeneration`) — 먼저 열려 옛 세대를 든 클라이언트가 새 세대를 받아 갈아 끼운다(`LockstepDesc` 와 같다)
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class RollbackSession
      * @brief 롤백 세션입니다. 입력 하나는 1바이트(버튼 비트)이며 격투 게임 입력에 충분합니다.
@@ -89,18 +83,22 @@ namespace sw
      *          망은 스타 토폴로지이다. 서버가 클라이언트의 메시지를 다른 클라이언트에 그대로 다시 보내며, 확인과 이점도 함께 전달된다.
      */
     REFLECT( DevOnly )
-    class SW_KIT_API RollbackSession : public NetTableHandler<RollbackSession, NetLockstepMessage::Table, NetLockstepMessage::RollbackInput>
+    class SW_KIT_API RollbackSession : public NetTableHandler<RollbackSession, NetLockstepMessage::Table, NetLockstepMessage::RollbackInput, NetLockstepMessage::RollbackState>
     {
     public:
         REFLECT_BODY( DevOnly );
 
         static constexpr int32 kHistorySize = 128;
         /** @brief 받는 입력 프레임 창 [지금 − 창, 지금 + 창) 이자 메시지 하나에 싣는 입력의 상한입니다. 창 밖 입력은 링 버퍼 슬롯을 덮어쓰지 않게 버립니다. */
-        static constexpr int32 kFrameWindow   = kHistorySize / 2;
+        static constexpr int32 kFrameWindow = RollbackLimit::kFrameWindow;
+        static_assert( kFrameWindow * 2 == kHistorySize, "the frame window must fill the ring from both sides" );
         static constexpr int32 kMaxPrediction = 16;
         static constexpr int32 kMaxInputDelay = 8;
-        /** @brief 롤백 입력 묶음의 전송 형식입니다. 버튼 1바이트를 길이 필드 없이 담으며, 메시지 하나에 `kFrameWindow` 개까지 들어갑니다. */
-        static constexpr NetInputFormat kInputFormat{ 1, 1, kFrameWindow };
+        /** @brief 서버가 확정 상태를 보내는 간격(프레임)이자 받는 상태의 크기 상한입니다. */
+        static constexpr int32  kStateInterval = 60;
+        static constexpr uint32 kMaxStateBytes = static_cast<uint32>( RollbackLimit::kMaxStateBytes );
+        /** @brief 롤백 입력 한 프레임의 크기 규칙입니다(버튼 1바이트). */
+        static constexpr NetInputFormat kInputFormat{ 1, 1 };
         // 확인되지 않은 내 입력은 (예측 + 지연) × 2 + 1 프레임을 넘지 않는다. 메시지 하나와 받는 창 안에 들어야 다시 보낼 수 있기 때문이다.
         static_assert( 2 * ( kMaxPrediction + kMaxInputDelay ) + 1 < kFrameWindow, "unacknowledged inputs must fit one message and the receive window" );
 
@@ -111,14 +109,21 @@ namespace sw
         RollbackSession& operator=( const RollbackSession& ) = delete;
 
         /**
-         * @brief 세션을 시작합니다. 게임이 없거나, 플레이어 수가 1보다 작거나, 내 번호가 범위 밖이거나, 설정이 범위 밖이면 오류를 남기고 false 를 반환합니다.
+         * @brief 세션을 시작합니다. 게임이 없거나, 플레이어 수가 1 ~ `RollbackLimit::kMaxPlayers` 밖이거나, 내 번호가 범위 밖이거나, 설정이 범위 밖이면 오류를 남기고 false 를 반환합니다.
          * @details 실패한 세션은 시작하지 않은 것과 같다. `advanceFrame` 이 false 를 반환한다.
          */
         [[nodiscard]] bool initialize( INetPeers* pHost, IRollbackGame* pGame, int32 playerCount, int32 localPlayer, const RollbackDesc& settings );
         /** @brief 이번 프레임의 내 입력을 넣고 한 프레임 진행합니다. 필요하면 먼저 되감습니다. 너무 앞서 멈췄거나 시간 동기로 쉬었으면 false 를 반환합니다. */
         bool advanceFrame( uint8 localInput );
+        /**
+         * @brief 진단용 — 마지막 확정 프레임을 내 입력의 @p inputMask 비트만 뒤집어 다시 돌려, 이 프로세스의 상태를 상대와 일부러 갈라놓습니다(서버 정정을 테스트한다).
+         * @details 확정된 프레임은 다시 되감지 않으므로 갈라진 상태가 예측 정정에 지워지지 않는다. 뒤집은 입력이 상태를 바꾸지 못했거나 확정된 기록이 없으면 그대로 두고 false 입니다.
+         */
+        [[nodiscard]] bool corruptConfirmedFrame( uint8 inputMask );
         /** @brief 롤백 입력을 받습니다(표의 메시지). 같은 영역의 락스텝 메시지는 `LockstepSession` 이 받는다. */
-        NetHandleResult receive( NetLockstepMessage::RollbackInput, const NetMessageContext& context, BitReader& body );
+        NetHandleResult receive( NetLockstepMessage::RollbackInput, const NetMessageContext& context, const RollbackInputBody& body );
+        /** @brief 서버의 확정 상태를 받습니다(표의 메시지). */
+        NetHandleResult receive( NetLockstepMessage::RollbackState, const NetMessageContext& context, const RollbackStateBody& body );
         /** @brief 서버 월드의 세대를 받았습니다. `_bMatchFollowsWorld` 인 세션이 아직 한 프레임도 못 냈으면 판 번호를 그 세대로 바꿉니다(보낼 입력은 번호만 바꿔 다시 실린다). */
         void onWorldOpened( uint32 generation ) override;
 
@@ -131,14 +136,14 @@ namespace sw
          * @details 예측 중인 현재 상태는 상대 입력이 오면 바뀌므로 남기지 않는다 — 확인된 프레임의 상태는 두 쪽에서 같아야 하고, 두 쪽의 이력을 프레임 번호로 견주면 처음 갈린 프레임이 나온다.
          *          게임이 `StateHashHistorySubsystem::registerChannel( "rollback", &session.getStateHashProvider() )` 로 등록한다. 시작 전이거나 확인된 프레임이 기록 밖이면 false 입니다.
          */
-        [[nodiscard]] bool sampleStateHash( uint64 hostTick, StateHashSample& outSample ) const;
-        /** @brief 해시 이력에 등록할 제공자입니다(`sampleStateHash` 로 넘긴다). 이 세션과 수명이 같습니다. */
+        [[nodiscard]] bool trySampleStateHash( uint64 hostTick, StateHashSample& outSample ) const;
+        /** @brief 해시 이력에 등록할 제공자입니다(`trySampleStateHash` 로 넘긴다). 이 세션과 수명이 같습니다. */
         const IStateHashProvider& getStateHashProvider() const { return _stateHashChannel; }
         /** @brief 가장 뒤처진 상대보다 앞선 프레임 수의 추정값입니다. (내 이점 − 상대 이점) / 2 의 최댓값이며, 알림을 받은 상대가 없으면 0입니다. */
         int32 computeFrameLead() const;
 
     private:
-        /** @brief 세션의 `sampleStateHash` 를 해시 이력의 제공자로 내보입니다. 세션이 멤버로 들어 수명이 같다. */
+        /** @brief 세션의 `trySampleStateHash` 를 해시 이력의 제공자로 내보입니다. 세션이 멤버로 들어 수명이 같다. */
         class StateHashChannel final : public IStateHashProvider
         {
         public:
@@ -147,7 +152,7 @@ namespace sw
             {
             }
 
-            [[nodiscard]] bool sampleStateHash( uint64 hostTick, StateHashSample& outSample ) const override { return _session.sampleStateHash( hostTick, outSample ); }
+            [[nodiscard]] bool trySampleStateHash( uint64 hostTick, StateHashSample& outSample ) const override { return _session.trySampleStateHash( hostTick, outSample ); }
 
         private:
             const RollbackSession& _session;
@@ -178,13 +183,16 @@ namespace sw
         uint8 predictInput( int32 player, int32 frame ) const;
         void  sendLocalInputs();
         void  rollbackTo( int32 frame );
+        /** @brief 서버 - `kStateInterval` 프레임마다 확정된 프레임의 상태를 보냅니다. 판정의 정본은 서버입니다. */
+        void sendHostState();
+        /** @brief 클라이언트 - 서버의 확정 상태와 다르면 그 상태를 받아 그 프레임부터 다시 돌립니다. */
+        void applyHostState();
 
     private:
-        KeyedRingBuffer<FrameRecord>  _listRecord;          ///< 프레임마다 시작 전 상태와 쓴 입력. 최근 `kHistorySize` 프레임만 보관하며 이것이 되감기 한도이다
-        vector<NetInputReceiveBuffer> _listReceive;         ///< 플레이어마다 받은 입력(내 것 포함). 빈틈없이 받은 다음 프레임이 확인 프레임이다
-        vector<PeerState>             _listPeer;            ///< 플레이어 순서이다. 내 항목은 쓰지 않는다
-        vector<uint32>                _listNewFrameScratch; ///< 메시지 하나에서 새로 받은 프레임. 버퍼를 재사용한다
-        NetInputSendWindow            _sendWindow;          ///< 내 입력. 모두가 확인한 다음 프레임부터 싣는다
+        KeyedRingBuffer<FrameRecord>  _listRecord;  ///< 프레임마다 시작 전 상태와 쓴 입력. 최근 `kHistorySize` 프레임만 보관하며 이것이 되감기 한도이다
+        vector<NetInputReceiveBuffer> _listReceive; ///< 플레이어마다 받은 입력(내 것 포함). 빈틈없이 받은 다음 프레임이 확인 프레임이다
+        vector<PeerState>             _listPeer;    ///< 플레이어 순서이다. 내 항목은 쓰지 않는다
+        NetInputSendWindow            _sendWindow;  ///< 내 입력. 모두가 확인한 다음 프레임부터 싣는다
         RollbackDesc                  _settings;
         INetPeers*                    _pHost;
         IRollbackGame*                _pGame;
@@ -198,5 +206,12 @@ namespace sw
         int32            _stallCount;
         NetMessageWriter _messageWriter;    ///< 보낼 메시지. 버퍼를 재사용한다
         StateHashChannel _stateHashChannel; ///< 해시 줄 `rollback` 의 제공자(`getStateHashProvider`)
+        vector<uint8>    _listHostState;    ///< 클라이언트 - 서버가 보낸, 아직 견주지 않은 확정 상태
+        int32            _hostStateFrame;   ///< 그 상태의 프레임. 없으면 -1이다
+        int32            _sentStateFrame;   ///< 서버 - 마지막으로 보낸 확정 상태의 프레임
+        PROPERTY( Transient )
+        DevCounter             _correctionCount;
+        uint8                  _bStateTooLargeReported : 1; ///< 서버 - 상한을 넘는 상태를 이 판에서 한 번 알렸다
+        [[maybe_unused]] uint8 _reserved               : 7;
     };
 } // namespace sw

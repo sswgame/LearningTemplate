@@ -173,10 +173,7 @@ namespace sw
     {
         return _state->_listFailed;
     }
-} // namespace sw
 
-namespace sw
-{
     AssetPinSet::AssetPinSet( uint64 budgetBytes )
         : _mapEntry{}
         , _budgetBytes{ budgetBytes }
@@ -190,7 +187,7 @@ namespace sw
     {
         if ( pin == nullptr )
             return false;
-        const string key = PathText::normalizePath( path ).str();
+        const string key = PathUtil::normalizePath( path ).str();
         if ( _mapEntry.touch( key ) != nullptr )
             return true;
         if ( costBytes > _budgetBytes )
@@ -209,12 +206,12 @@ namespace sw
 
     void AssetPinSet::touch( string_view path )
     {
-        (void)_mapEntry.touch( PathText::normalizePath( path ).str() ); // 붙들지 않은 경로면 할 일이 없다
+        (void)_mapEntry.touch( PathUtil::normalizePath( path ).str() ); // 붙들지 않은 경로면 할 일이 없다
     }
 
     bool AssetPinSet::remove( string_view path )
     {
-        const string key    = PathText::normalizePath( path ).str();
+        const string key    = PathUtil::normalizePath( path ).str();
         const Entry* pEntry = _mapEntry.find( key );
         if ( pEntry == nullptr )
             return false;
@@ -230,7 +227,7 @@ namespace sw
 
     bool AssetPinSet::contains( string_view path ) const
     {
-        return _mapEntry.find( PathText::normalizePath( path ).str() ) != nullptr;
+        return _mapEntry.find( PathUtil::normalizePath( path ).str() ) != nullptr;
     }
 
     void AssetPinSet::evictOverBudget()

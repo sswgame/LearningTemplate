@@ -18,7 +18,7 @@
 #include "Core/Base/Macros.h"
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Subscription.h"
-#include "Core/Registry/StaticRegistrar.h"
+#include "Core/Registry/StaticAutoRegister.h"
 
 #include <type_traits>
 
@@ -56,7 +56,7 @@ namespace sw
             if ( isEntryAccepted( pEntry ) == false )
                 return {};
             const auto& entryName = pEntry->getEntryName(); // 값으로 짓는 이름(`FormatUpgradeStep`)도 이 함수 끝까지 산다
-            return TEntry::getEntries().addSubscribed( pEntry, TEntry::kEntryKind, internal::toRegistrationName( entryName ), getOrder( *pEntry ) );
+            return TEntry::getEntries().subscribe( pEntry, TEntry::kEntryKind, RegistrationUtil::toName( entryName ), getOrder( *pEntry ) );
         }
 
         /** @brief 이름의 등록 줄입니다. 없으면 nullptr 입니다(대소문자 규칙은 목록이 정한다). */
@@ -92,7 +92,7 @@ namespace sw
                 else
                     return true;
             };
-            return validateRegistration( pEntry, TEntry::kEntryKind, getName, isComplete );
+            return RegistrationUtil::validate( pEntry, TEntry::kEntryKind, getName, isComplete );
         }
         static int32 getOrder( const TEntry& entry )
         {
@@ -105,16 +105,16 @@ namespace sw
 } // namespace sw
 
 /**
- * @brief `NamedEntryRegistry<EntryType>` 에 올리는 정적 등록자 형식 @p RegistrarType 을 정의합니다(헤더, `namespace sw` 안).
+ * @brief `NamedEntryRegistry<EntryType>` 에 올리는 정적 등록자 형식 @p AutoRegisterType 을 정의합니다(헤더, `namespace sw` 안).
  * @details 생성자가 템플릿이라(기본 인자 `TRegistry`) 구독 함수(`subscribeEntry`)의 주소는 등록자를 만드는 TU 에서만 잡힌다. 일반 생성자면 헤더를 읽는 TU 마다
  *          함수 몸통이 만들어져 모두 목록 본문(`RegistrationList.h`)을 읽어야 했다.
  */
-#define SW_DEFINE_NAMED_ENTRY_REGISTRAR( RegistrarType, EntryType )                                                             \
-    struct RegistrarType final : ::sw::StaticRegistrar<const EntryType*>                                                        \
-    {                                                                                                                           \
-        template <typename TRegistry = ::sw::NamedEntryRegistry<EntryType>>                                                     \
-        explicit RegistrarType( const EntryType* pEntry, ::sw::SourceLocation site = ::sw::SourceLocation::current() ) noexcept \
-            : ::sw::StaticRegistrar<const EntryType*>{ pEntry, &TRegistry::subscribeEntry, site }                               \
-        {                                                                                                                       \
-        }                                                                                                                       \
+#define SW_DEFINE_NAMED_ENTRY_AUTO_REGISTER( AutoRegisterType, EntryType )                                                           \
+    struct AutoRegisterType final : ::sw::StaticAutoRegister<const EntryType*>                                                       \
+    {                                                                                                                                \
+        template <typename TRegistry = ::sw::NamedEntryRegistry<EntryType>>                                                          \
+        explicit AutoRegisterType( const EntryType* pEntry, ::sw::source_location site = ::sw::source_location::current() ) noexcept \
+            : ::sw::StaticAutoRegister<const EntryType*>{ pEntry, &TRegistry::subscribeEntry, site }                                 \
+        {                                                                                                                            \
+        }                                                                                                                            \
     }

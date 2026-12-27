@@ -6,13 +6,11 @@
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
-#include "Engine/Data/Serialization/JSON/JSONDocument.h"
-#include "Engine/Data/Serialization/JSON/JSONFields.h"
 #include "Engine/Net/Network/HTTPMessageParser.h"
 
 #include "Game/Framework/Kits/Feature/Online/Account/Runtime/AccountTypes.h"
 #include "Game/Framework/Kits/Feature/Online/Account/Server/Platform/AppleLoginProvider.h"
-#include "Game/Framework/Kits/Feature/Online/Account/Server/Platform/OidcLoginProvider.h"
+#include "Game/Framework/Kits/Feature/Online/Account/Server/Platform/OIDCLoginProvider.h"
 #include "Game/Framework/Kits/Feature/Online/Account/Server/Platform/ProfileAPILoginProvider.h"
 #include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/OnlineProviderGroup.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
@@ -22,13 +20,13 @@
 #include "Foundation/Reflection/EnumNameCache.h"
 #include "Foundation/Reflection/ReflectionMacros.h"
 
-// 제공자 파일의 항목은 방식(`kind`)마다 반사 구조체 하나로 읽는다(`JSONFields`). 받는 키는 그 구조체의 칸과 `kind` 뿐이라 다른 방식의 키도 철자 오류와 같이 거절된다.
+// 제공자 파일의 항목은 방식(`kind`)마다 반사 구조체 하나로 읽는다(`OnlineProviderEntry::readSettings`). 받는 키는 그 구조체의 칸과 `kind` 뿐이라 다른 방식의 키도 철자 오류와 같이 거절된다.
 // 주체 경로의 기본값은 방식마다 다르다(OIDC 토큰은 `sub`, 프로필 응답은 `id`). 빈 글 · 이름 규칙 · 주소 규칙은 읽은 뒤 `isValidSettings` · `parseURL` 이 본다.
 namespace sw
 {
-    /** @brief `Oidc` 항목입니다. */
+    /** @brief `OIDC` 항목입니다. */
     REFLECT()
-    struct OidcLoginEntry
+    struct OIDCLoginEntry
     {
         REFLECT_BODY();
         PROPERTY( Required )
@@ -49,7 +47,7 @@ namespace sw
 
     /** @brief `AppleSignIn` 항목입니다. OIDC 칸에 client secret 서명 키와 교환 · 철회 주소가 붙는다(`JSONFields` 는 기반 칸도 읽는다). */
     REFLECT()
-    struct AppleSignInLoginEntry : public OidcLoginEntry
+    struct AppleSignInLoginEntry : public OIDCLoginEntry
     {
         REFLECT_BODY();
         PROPERTY( Required, Name = "teamId" )
@@ -114,7 +112,7 @@ namespace sw
 
     namespace
     {
-        struct PlatformLoginProviderSettingsInternal
+        struct PlatformLoginProviderConfigInternal
         {
 
             /**
@@ -130,8 +128,8 @@ namespace sw
                        VectorUtil::contains( kArrUnverifiedAudienceHost, StringUtil::toLower( settings._profileURL.getAddress()._host ) );
             }
 
-            /** @brief 읽은 주소 글 @p url(칸 @p key)을 나눕니다. 빈 글은 빈 주소이고, 규칙 밖 글이면 제공자 이름을 붙인 오류입니다. */
-            [[nodiscard]] static expected<void> parseURL( const string& url, const utf8* key, const string& providerName, SecureURL& outURL )
+            /** @brief 읽은 주소 글 @p url(칸 @p pKey)을 나눕니다. 빈 글은 빈 주소이고, 규칙 밖 글이면 제공자 이름을 붙인 오류입니다. */
+            [[nodiscard]] static expected<void> parseURL( const string& url, const utf8* pKey, const string& providerName, SecureURL& outURL )
             {
                 outURL = SecureURL{};
                 if ( url.empty() )
@@ -140,14 +138,14 @@ namespace sw
                 if ( parsed.has_value() == false )
                 {
                     Error error{ ErrorKind::InvalidArgument, "the login provider URL must be https", providerName };
-                    error.appendDetail( " " ).appendDetail( key );
+                    error.appendDetail( " " ).appendDetail( pKey );
                     return unexpected( error );
                 }
                 outURL = std::move( *parsed );
                 return {};
             }
 
-            [[nodiscard]] static expected<void> apply( const OidcLoginEntry& entry, PlatformLoginProviderConfig& outSettings )
+            [[nodiscard]] static expected<void> apply( const OIDCLoginEntry& entry, PlatformLoginProviderConfig& outSettings )
             {
                 outSettings._issuer        = entry._issuer;
                 outSettings._listClientID  = entry._listClientID;
@@ -160,7 +158,7 @@ namespace sw
                 outSettings._teamID               = entry._teamID;
                 outSettings._signingKeyID         = entry._signingKeyID;
                 outSettings._keySecretEnvironment = entry._keySecretEnvironment;
-                return apply( static_cast<const OidcLoginEntry&>( entry ), outSettings )
+                return apply( static_cast<const OIDCLoginEntry&>( entry ), outSettings )
                     .and_then( [&]
                 { return parseURL( entry._tokenURL, "tokenUrl", entry._name, outSettings._tokenURL ); } )
                     .and_then( [&]
@@ -188,13 +186,13 @@ namespace sw
 
             /** @brief 항목을 방식의 구조체 @p TEntry 로 읽어 @p outSettings 에 담습니다. 모르는 키 · 빠진 필수 키 · 읽지 못한 값은 로그에 키 이름이 남고 오류입니다. */
             template <typename TEntry>
-            [[nodiscard]] static expected<void> readAs( const JSONValue& entry, const string& providerName, PlatformLoginProviderConfig& outSettings )
+            [[nodiscard]] static expected<void> readAs( const OnlineProviderEntry& entry, PlatformLoginProviderConfig& outSettings )
             {
                 StringBuilder<constant::buffer::kMax128> sourceBuilder;
-                sourceBuilder.appendFormat( "login provider '%#'", providerName );
-                const auto [read, bValid] = JSONFields::readProperties<TEntry>( entry, sourceBuilder.view() );
+                sourceBuilder.appendFormat( "login provider %#", entry._kind );
+                const auto [read, bValid] = entry.readSettings<TEntry>( sourceBuilder.view() );
                 if ( bValid == false )
-                    return unexpected( Error{ ErrorKind::InvalidArgument, "the login provider has an unknown, unreadable or missing setting", providerName } );
+                    return unexpected( Error{ ErrorKind::InvalidArgument, "the login provider has an unknown, unreadable or missing setting (the log names the key)", read._name } );
                 outSettings._name            = read._name;
                 outSettings._subjectPath     = read._subjectPath;
                 outSettings._displayNamePath = read._displayNamePath;
@@ -202,20 +200,17 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     unique_ptr<IPlatformLoginProvider> PlatformLoginProviderConfig::create( const PlatformLoginProviderConfig& settings, INetSecurityProvider* pProvider,
                                                                             HTTPClient* pHTTPClient )
     {
         if ( isValidSettings( settings ) == false || pHTTPClient == nullptr )
             return nullptr;
-        if ( settings._kind == PlatformLoginProviderKind::Oidc )
+        if ( settings._kind == PlatformLoginProviderKind::OIDC )
         {
             if ( pProvider == nullptr )
                 return nullptr;
-            return make_unique<OidcLoginProvider>( settings, pProvider, pHTTPClient );
+            return make_unique<OIDCLoginProvider>( settings, pProvider, pHTTPClient );
         }
         if ( settings._kind == PlatformLoginProviderKind::AppleSignIn )
             return nullptr;                                              // HTTP 클라이언트가 둘 필요해 `createProvider` 가 `AppleLoginProvider::create` 로 만든다
@@ -249,33 +244,27 @@ namespace sw
         return AppleLoginProvider::create( settings, pSecurity, &oidcClient.get(), &exchangeClient.get() );
     }
 
-    expected<void> PlatformLoginProviderConfig::readEntry( const JSONValue& entry, PlatformLoginProviderConfig& outSettings )
+    expected<void> PlatformLoginProviderConfig::readEntry( const OnlineProviderEntry& entry, PlatformLoginProviderConfig& outSettings )
     {
-        using Internal                                     = PlatformLoginProviderSettingsInternal;
-        const string                              name     = OnlineProviderFile::readText( entry, "name" ); // 아래 오류 글의 대상이다. 값은 방식의 구조체가 읽는다
-        const string                              kindText = OnlineProviderFile::readText( entry, "kind" );
-        const optional<PlatformLoginProviderKind> kind     = tryParseEnum<PlatformLoginProviderKind>( kindText );
+        using Internal                                 = PlatformLoginProviderConfigInternal;
+        const optional<PlatformLoginProviderKind> kind = tryParseEnum<PlatformLoginProviderKind>( entry._kind );
         if ( kind.has_value() == false )
-        {
-            Error error{ ErrorKind::InvalidArgument, "the login provider has an unknown kind (Oidc, AccessTokenProfile, TicketQuery, AppleSignIn)", name };
-            error.appendDetail( " " ).appendDetail( kindText );
-            return unexpected( error );
-        }
+            return unexpected( Error{ ErrorKind::InvalidArgument, "the login provider has an unknown kind (OIDC, AccessTokenProfile, TicketQuery, AppleSignIn)", entry._kind } );
         outSettings._kind = *kind;
         expected<void> read{};
         switch ( *kind )
         {
-            case PlatformLoginProviderKind::Oidc:
-                read = Internal::readAs<OidcLoginEntry>( entry, name, outSettings );
+            case PlatformLoginProviderKind::OIDC:
+                read = Internal::readAs<OIDCLoginEntry>( entry, outSettings );
                 break;
             case PlatformLoginProviderKind::AccessTokenProfile:
-                read = Internal::readAs<AccessTokenProfileLoginEntry>( entry, name, outSettings );
+                read = Internal::readAs<AccessTokenProfileLoginEntry>( entry, outSettings );
                 break;
             case PlatformLoginProviderKind::TicketQuery:
-                read = Internal::readAs<TicketQueryLoginEntry>( entry, name, outSettings );
+                read = Internal::readAs<TicketQueryLoginEntry>( entry, outSettings );
                 break;
             case PlatformLoginProviderKind::AppleSignIn:
-                read = Internal::readAs<AppleSignInLoginEntry>( entry, name, outSettings );
+                read = Internal::readAs<AppleSignInLoginEntry>( entry, outSettings );
                 break;
         }
         if ( read.has_value() == false )
@@ -292,13 +281,13 @@ namespace sw
         if ( StringUtil::isTokenText( settings._name, LoginConstant::kMaxProviderNameSize, "_" ) == false || settings._subjectPath.empty() )
             return false;
         // 빈 글 검사는 `PROPERTY( Required )`(키가 있는지)와 다른 사실이고, 코드가 채운 설정(`create`)도 지난다.
-        const bool bOidcOk = settings._issuer.empty() == false && settings._jwksURL.empty() == false && settings._listClientID.empty() == false;
-        if ( settings._kind == PlatformLoginProviderKind::Oidc )
-            return bOidcOk;
+        const bool bOIDCOk = settings._issuer.empty() == false && settings._jwksURL.empty() == false && settings._listClientID.empty() == false;
+        if ( settings._kind == PlatformLoginProviderKind::OIDC )
+            return bOIDCOk;
         if ( settings._kind == PlatformLoginProviderKind::AppleSignIn )
         {
             const bool bKeyOk = settings._teamID.empty() == false && settings._signingKeyID.empty() == false && settings._keySecretEnvironment.empty() == false;
-            return bOidcOk && bKeyOk;
+            return bOIDCOk && bKeyOk;
         }
         if ( settings._kind == PlatformLoginProviderKind::TicketQuery )
         {
@@ -311,7 +300,7 @@ namespace sw
         }
         // AccessTokenProfile — 토큰을 받은 앱을 확인할 경로와 받아들일 앱 id 가 없거나, 앱 id 칸을 문서로 확인하지 못한 호스트면 제공자를 세우지 않는다(폴백 없음).
         return settings._profileURL.empty() == false && settings._audiencePath.empty() == false && settings._listClientID.empty() == false &&
-               PlatformLoginProviderSettingsInternal::hasUnverifiedAudience( settings ) == false;
+               PlatformLoginProviderConfigInternal::hasUnverifiedAudience( settings ) == false;
     }
 } // namespace sw
 

@@ -8,7 +8,10 @@
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
-#include "Engine/Data/Content/AssetTypeRegistrar.h"
+#include "Editor/Common/Workspace/EditorSubsystems.h"
+
+#include "Engine/Data/Asset/EngineDefaultAssetsSubsystem.h"
+#include "Engine/Data/Content/AssetTypeAutoRegister.h"
 #include "Engine/Data/Serialization/Reference/AssetDatabase.h"
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
 #include "Engine/Data/Serialization/XML/XMLFields.h"
@@ -69,10 +72,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     expected<void> TranslationMemory::loadFromDetachedText( string_view xmlText, string_view sourceName )
     {
         XMLDocument document;
@@ -85,33 +85,18 @@ namespace sw
         }
         // 모르는 이름은 문맥에 적고 오류 값을 돌려주기 전에 낸다.
         ValidationContext context( sourceName );
-        const XMLNode     entries    = root.findChild( "entries" );
-        const bool        bRootRead  = XMLFields::readProperties<TranslationMemoryFileShape>( root, context )._bValid;
-        const bool        bValidRoot = bRootRead && XMLFields::hasOnlyFieldChildren<TranslationMemoryFileShape>( root, context ) && entries.isValid();
-        if ( bValidRoot == false )
+        const auto        rootRead = XMLFields::readProperties<TranslationMemoryFileData>( root, context );
+        if ( rootRead._bValid == false )
         {
-            (void)context.report();
-            return unexpected( Error{ ErrorKind::InvalidArgument, "needs <TranslationMemory culture=\"…\"><entries>…</entries></TranslationMemory> and nothing else", sourceName } );
+            (void)context.report(); // 어느 칸 · 원소가 틀렸는지는 로그에 있다
+            return unexpected( Error{ ErrorKind::InvalidArgument, "needs <TranslationMemory culture=\"…\"><entries><entry source=\"…\" text=\"…\"/></entries></TranslationMemory> and nothing else", sourceName } );
         }
-
         map<string, Entry> mapPair;
-        size_t             index{ 0 };
-        for ( const XMLNode entry : entries.children() )
+        for ( const TranslationMemoryEntryData& entry : rootRead._value._entries )
         {
-            const bool bEntryShape     = entry.isNamed( "entry" ) && XMLFields::readProperties<TranslationMemoryEntryShape>( entry, context )._bValid;
-            const bool bMalformedEntry = bEntryShape == false || XMLFields::hasOnlyFieldChildren<TranslationMemoryEntryShape>( entry, context ) == false;
-            if ( bMalformedEntry )
-            {
-                (void)context.report();
-                StringBuilder<constant::buffer::kMax256> detail;
-                detail.appendFormat( "%#: entries[%#]", sourceName, static_cast<uint64>( index ) );
-                return unexpected( Error{ ErrorKind::InvalidArgument, "an entry needs exactly \"source\" and \"text\"", detail.view() } );
-            }
-            const string_view source  = entry.getAttributeText( "source" );
-            mapPair[string{ source }] = Entry{ string{ entry.getAttributeText( "text" ) }, normalizeSource( source ) };
-            ++index;
+            mapPair[entry._source] = Entry{ entry._text, normalizeSource( entry._source ) };
         }
-        _culture         = CultureTable::normalizeCode( root.getAttributeText( "culture" ) );
+        _culture         = CultureTable::normalizeCode( rootRead._value._culture );
         _mapSourceToText = std::move( mapPair );
         return {};
     }
@@ -126,22 +111,22 @@ namespace sw
 
     string TranslationMemory::saveToString() const
     {
-        XMLDocument   document;
-        const XMLNode root = document.appendRoot( "TranslationMemory" );
-        root.setAttribute( "culture", string_view{ _culture } );
-        const XMLNode entries = root.appendChild( "entries" );
+        XMLDocument               document;
+        const XMLNode             root = document.appendRoot( "TranslationMemory" );
+        TranslationMemoryFileData file;
+        file._culture = _culture;
+        file._entries.reserve( _mapSourceToText.size() );
         for ( const auto& [source, stored] : _mapSourceToText )
         {
-            const XMLNode entry = entries.appendChild( "entry" );
-            entry.setAttribute( "source", string_view{ source } );
-            entry.setAttribute( "text", string_view{ stored._text } );
+            file._entries.push_back( TranslationMemoryEntryData{ source, stored._text } );
         }
+        XMLFields::writeProperties( root, file );
         return document.saveToString();
     }
 
     bool TranslationMemory::saveToFile( const AbsolutePath& absolutePath ) const
     {
-        return AssetIdentityRules::getProjectRules().writeAssetText( absolutePath, saveToString() );
+        return getSubsystemFrom<EngineDefaultAssetsSubsystem>( editor::findHostSubsystems() ).getIdentityRules().writeAssetText( absolutePath, saveToString() );
     }
 
     bool TranslationMemory::addPair( string_view source, string_view text )
@@ -250,9 +235,6 @@ namespace sw
     {
         _culture = CultureTable::normalizeCode( culture );
     }
-} // namespace sw
 
-namespace sw
-{
     SW_ASSET_TYPE( TranslationMemory, TranslationMemory::kAssetType );
 } // namespace sw

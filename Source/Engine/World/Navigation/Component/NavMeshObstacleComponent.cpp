@@ -42,10 +42,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     NavMeshObstacleComponent::NavMeshObstacleComponent( GameObject& owner )
         : Component{ owner }
         , _volume{}
@@ -73,7 +70,7 @@ namespace sw
         Component::onUnregister( manager );
     }
 
-    void NavMeshObstacleComponent::onPropertyChanged( hashed_string propertyName )
+    void NavMeshObstacleComponent::onPropertyChanged( PropertyName propertyName )
     {
         Component::onPropertyChanged( propertyName );
         _bShapeDirty = SW_TRUE;

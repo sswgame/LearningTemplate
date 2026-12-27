@@ -5,23 +5,26 @@
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Container/string.h"
 #include "Core/Delegate/Subscription.h"
 #include "Core/Math/Math.h"
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Data/Serialization/Reference/CatalogKey.h"
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
+#include "Engine/Gameplay/Time/RewindComponent.h"
 
 #include "Game/Framework/Runtime/Base/Trigger/TriggerComponent.h"
 #include "Game/Framework/Runtime/Character/AI/Blackboard.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Inventory.h"
+#include "Game/Framework/Runtime/Gameplay/Inventory/InventoryCommand.h"
 
+#include "Foundation/Object/GameObjectHandle.h"
 #include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {
     class GameObject;
-    class GameObjectHandle;
     class GameObjectManager;
     struct ItemDef;
 
@@ -77,15 +80,24 @@ namespace sw
         /** @brief 든 조각을 정합니다. 시작 전에 부릅니다(`spawn` · 테스트). */
         void setItem( const InventorySlot& item );
 
-        /** @brief 가방 @p bag(캐릭터의 것 — `InventoryCommandKind::PickUp` 명령이 입구를 지난 뒤 장비 컴포넌트가 넘긴다)에 이 조각을 모두 넣고 오브젝트를 없앱니다. 다 들어가지 않으면 아무것도 바꾸지 않고 false 입니다. */
-        [[nodiscard]] bool pickUp( Inventory& bag );
+        /**
+         * @brief 가방 @p bag(캐릭터의 것 — `InventoryCommandKind::PickUp` 명령이 입구를 지난 뒤 장비 컴포넌트가 넘긴다)에 이 조각을 모두 넣고 오브젝트를 없앱니다.
+         * @details @p bagObject 는 그 가방의 주인 오브젝트다(되감기가 그 `IItemCollector` 에서 도로 뺀다). 다 들어가지 않으면 `NoRoom`, 전리품을 서버가 지급하는
+         *          협동 클라이언트(`CoopGroupComponent::canGrantLoot`)면 `NotUsable` 이고 아무것도 바꾸지 않는다. 협동 파티의 서버에서는 `giveTo` 와 같이 전리품 규칙이 고른 사람의 가방에 들어간다.
+         */
+        [[nodiscard]] InventoryCommandResult pickUp( Inventory& bag, const GameObject& bagObject );
         /**
          * @brief @p target 이 받을 가방(`IItemCollector::findForTarget`)에 이 조각을 모두 넣고 오브젝트를 없앱니다. 받을 가방이 없거나 차면 경고를 남기고 그대로 둡니다(false).
          * @details 게임 스레드(틱 밖)에서 부른다 — 가방은 다른 오브젝트의 상태다.
          */
         [[nodiscard]] bool giveTo( const GameObject& target );
+        /** @brief 개발 명령 `pickup.give <object> <target>` — 이름 @p targetName 의 오브젝트가 이 조각을 줍습니다(`giveTo`). 시나리오가 입력 없이 줍기를 만든다. */
+        FUNCTION( DevCommand = "pickup.give", Tooltip = "Make the named object pick this world item up" )
+        bool giveToNamed( const hashed_string& targetName );
 
         const InventorySlot& getItem() const { return _item; }
+        /** @brief `spawn` 이 이것을 세운 프리팹 경로입니다. 씬에 둔 것은 비어 있습니다 — 복제가 씬 픽업(두 쪽에 이미 있다)과 플레이 중 생긴 것(클라이언트에 세워야 한다)을 이것으로 가릅니다. */
+        const string& getSpawnPrefab() const { return _spawnPrefab; }
 
         /** @brief 든 조각의 개체 상태(내구도 · 꾸미기 · 뗀 부품)까지입니다(`Inventory::serializeSlot`). id · 수만 실리면 주운 물건이 새것이 된다. */
         SW_DECLARE_STATE_IO_OR_REVERT();
@@ -97,18 +109,34 @@ namespace sw
     private:
         /** @brief 상호작용을 끝낸 쪽이 줍습니다. */
         void handleUsed( const GameObject& user );
-        /** @brief 조각을 비우고 오브젝트를 없앱니다. */
-        void consume();
+        /** @brief 조각을 비우고 오브젝트를 없앱니다. 가방 주인 @p bagObject 와 넘긴 조각을 적어 두어 파괴를 되감을 때 도로 거둡니다(`undoPickUp`). */
+        void consume( const GameObject& bagObject, bool bLootTurnTaken );
+        /**
+         * @brief 주워 간 조각을 가방에서 도로 거둡니다(`DestroyUndo`). 넘긴 협동 파티의 줍기 차례도 되돌립니다.
+         * @details 가방 주인이 되감기 기록을 가졌으면 손으로 빼지 않고, 그 기록이 주운 순간 앞으로 돌아갔을 때만 `Undone` 이다. 예산이 다했거나 막혀 돌아가지 못한 가방에는
+         *          조각이 남으므로 `NotYet` 으로 답해 이 오브젝트가 되살아나지 않는다(조각이 둘이 되지 않는다).
+         */
+        DestroyUndoResult undoPickUp( GameObjectManager& manager, const ObjectRemovalKey& key );
 
     private:
         Subscription _usedSubscription; ///< 같은 오브젝트의 상호작용 완료 구독
+        PROPERTY( Transient )
+        InventorySlot _taken{}; ///< 주워 간 조각. 델리게이트 인라인 버퍼(40 B)에 담지 못해 여기 둔다 — 같은 id 의 다른 개체를 빼지 않게 내용째 든다
+        PROPERTY( Transient )
+        GameObjectHandle _takenBy{}; ///< 조각을 받은 가방 주인 오브젝트
+        PROPERTY( Transient )
+        optional<RewindMark> _takenMark{}; ///< 가방 주인이 되감기 기록을 가졌으면 주운 순간의 표시
         PROPERTY( RuntimeState )
         InventorySlot _item{}; ///< 든 조각(개체 상태째)
+        PROPERTY( RuntimeState )
+        string _spawnPrefab{}; ///< 세운 프리팹(`getSpawnPrefab`). 세이브에서 되살린 떨군 것도 다시 복제된다
         PROPERTY( DisplayName = "Item", Tooltip = "Item id of the stack (scene data; a dropped stack keeps its own instance)" )
         CatalogKey<ItemDef> _itemID{};
         PROPERTY( DisplayName = "Count", Min = 1 )
         int32 _count{ 1 };
         PROPERTY( DisplayName = "Pick Up On Touch", Tooltip = "Touching it picks it up (needs a trigger body); off: only this object's interaction" )
         uint8 _bPickUpOnTouch : 1;
+        PROPERTY( Transient )
+        uint8 _bLootTurnTaken : 1; ///< 주울 때 협동 파티의 줍기 차례를 넘겼다(되감으면 되돌린다)
     };
 } // namespace sw

@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  비대칭 공포의 추격 소품: 판자로 기절시키기 → 창틀 넘기 → 발전기 걷어차기 → 사물함에 숨었다가 끌려 나오기 → 몸부림으로 풀려나기.
+  씬 estate: 발전기 0 (16,8) · 1 (-16,1.5) · 2 (-16,-11.5), 갈고리 (0,±6), 판자 (-6,4), 창틀 (8,4), 사물함 (10,-10), 문 (±22,0), 해치 (0,12). 개발 명령의 번호: 0 플레이어 · 1 동료 봇 · -1 살인마(플레이어를 본다). 닿는 거리 2 m.
+  창틀은 걸어서 1.2 초(건너편 = 창틀을 사이에 둔 맞은편), 걷어차기는 진행 0.05 를 깎는다, 몸부림은 10 초 누르고 있으면 풀리며 살인마가 2 초 기절한다.
+  실행: App -scenario=dev/game/automation/asymmetric_horror/asymmetric_horror_chase_props.scenario.xml -unattended
+-->
+<Scenario name="game.asymmetric_horror.asymmetric_horror_chase_props" fixedDelta="0.0166667" timeoutFrames="3600" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+	<Launch variable="gv_firstMinigame" value="asymmetrichorror"/>
+	<Launch variable="gv_hubAutoPlay" value="0"/>
+	<WaitUntil watch="AsymmetricHorror.PlayerX" near="-16" tolerance="0.01" timeoutFrames="120"/>
+	<DevCommand line="asymhorror.freezekiller Match 1"/>
+	<DevCommand line="asymhorror.freezebots Match 1"/>
+	<!-- 판자 — 곁에 선 살인마가 맞는다 -->
+	<DevCommand line="asymhorror.place Match 0 -6 3"/>
+	<DevCommand line="asymhorror.place Match -1 -6 5"/>
+	<Expect watch="AsymmetricHorror.PalletsDropped" equals="0"/>
+	<Action name="AsymmetricHorror.Use"/>
+	<WaitUntil watch="AsymmetricHorror.PalletsDropped" equals="1" timeoutFrames="20"/>
+	<Expect watch="AsymmetricHorror.KillerStunned" equals="1"/>
+	<WaitUntil watch="AsymmetricHorror.KillerStunned" equals="0" timeout="3"/>
+	<!-- 창틀 -->
+	<DevCommand line="asymhorror.place Match -1 20 0"/>
+	<DevCommand line="asymhorror.place Match 0 7 4"/>
+	<Action name="AsymmetricHorror.Use"/>
+	<WaitUntil watch="AsymmetricHorror.PlayerActivity" is="Vaulting" timeoutFrames="20"/>
+	<WaitUntil watch="AsymmetricHorror.PlayerX" near="9" tolerance="0.05" timeout="2"/>
+	<!-- 손을 뗀 발전기를 살인마가 찬다 — 생존자 둘은 시야(14 m) 밖에 둔다 -->
+	<DevCommand line="asymhorror.place Match 0 -16 0.5"/>
+	<Action name="AsymmetricHorror.Use"/>
+	<WaitUntil watch="AsymmetricHorror.RepairProgress" atLeast="0.15" timeout="3"/>
+	<DevCommand line="asymhorror.place Match 0 20 -12"/>
+	<DevCommand line="asymhorror.place Match 1 22 12"/>
+	<DevCommand line="asymhorror.place Match -1 -16 3"/>
+	<Expect watch="AsymmetricHorror.KickedGenerators" equals="0"/>
+	<DevCommand line="asymhorror.freezekiller Match 0"/>
+	<WaitUntil watch="AsymmetricHorror.KickedGenerators" equals="1" timeoutFrames="20"/>
+	<DevCommand line="asymhorror.freezekiller Match 1"/>
+	<Expect watch="AsymmetricHorror.RepairProgress" atMost="0.13"/>
+	<!-- 사물함 — 보던 생존자가 숨으면 곁의 사물함을 뒤진다 -->
+	<DevCommand line="asymhorror.place Match 0 10 -9"/>
+	<DevCommand line="asymhorror.place Match -1 10 -3"/>
+	<DevCommand line="asymhorror.freezekiller Match 0"/>
+	<WaitUntil watch="AsymmetricHorror.KillerTargets" atLeast="1" timeoutFrames="20"/>
+	<DevCommand line="asymhorror.freezekiller Match 1"/>
+	<Action name="AsymmetricHorror.Use"/>
+	<WaitUntil watch="AsymmetricHorror.PlayerActivity" is="InLocker" timeoutFrames="20"/>
+	<DevCommand line="asymhorror.place Match -1 10 -8.5"/>
+	<DevCommand line="asymhorror.freezekiller Match 0"/>
+	<WaitUntil watch="AsymmetricHorror.PlayerState" is="Carried" timeout="2"/>
+	<DevCommand line="asymhorror.freezekiller Match 1"/>
+	<!-- 몸부림 -->
+	<ActionPress name="AsymmetricHorror.Use"/>
+	<WaitUntil watch="AsymmetricHorror.PlayerState" is="Injured" timeout="12"/>
+	<ActionRelease name="AsymmetricHorror.Use"/>
+	<Expect watch="AsymmetricHorror.KillerStunned" equals="1"/>
+	<Expect watch="AsymmetricHorror.HookStage" equals="0"/>
+	<Pass/>
+</Scenario>

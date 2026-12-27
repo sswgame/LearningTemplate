@@ -2,13 +2,10 @@
 
 #include "Core/Base/Constants.h"
 
-#include "Engine/Base/DeterministicRunSubsystem.h"
-#include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Platform/Window/FramePacer.h"
 #include "Engine/Platform/Window/GenericWindow.h"
 
 #include "Framework/TestCaseRegistration.h"
-#include "Unit/Engine/Base/ScopedDeterministicRunPolicy.h"
 #include "Unit/Engine/Platform/Window/FakeWindow.h"
 
 SW_TEST_FILE_BEGIN( TestFramePacer )
@@ -96,27 +93,14 @@ SW_TEST_CASE( FramePacerTest, EditorIdleNeedsStableQuietFrames )
     SW_EXPECT_TRUE( FramePacer::resolve( makeInputs( true, false, false, false ), FramePacingRequest::WindowState, FramePacer::kEditorIdleStabilityFrames ) == FramePacingState::EditorIdle );
 }
 
-/** @brief [FramePacerTest] 벽시계로 도는 시나리오는 포커스와 상관없이 그 프레임 상한까지만 돈다 — 고정 시간 시나리오는 전속이다 */
-SW_TEST_CASE( FramePacerTest, RealTimeScenarioKeepsItsFrameRate )
+/** @brief [FramePacerTest] 시나리오 실행은 포커스와 상관없이 전속이다 — 여러 프로세스의 빠르기는 프레임 장벽이 맞춘다 */
+SW_TEST_CASE( FramePacerTest, AutomationRunsWithoutLimit )
 {
-    const test::ScopedDeterministicRunPolicy restore;
-    DeterministicRunSubsystem&               run    = engine::getSubsystem<DeterministicRunSubsystem>();
-    DeterministicRunPolicy                   policy = run.getPolicy();
-    policy.setRealTimeFrameRate( 60 );
-    run.setPolicy( policy );
-
-    PacingRecordWindow      window;
-    FramePacer              pacer;
-    const FramePacingInputs inputs = makeInputs( true, false, false, false );
+    PacingRecordWindow window;
+    FramePacer         pacer;
     pacer.markFrameStart();
-    pacer.beginFrame( inputs );
+    pacer.beginFrame( makeInputs( true, false, false, false ) );
     SW_EXPECT_TRUE( pacer.getState() == FramePacingState::Automation );
-    pacer.endFrame( window );
-    SW_EXPECT_TRUE( window._frameStart + Duration::fromSeconds( 1 ) / 60 == window._deadline );
-
-    policy.setRealTimeFrameRate( 0 );
-    run.setPolicy( policy );
-    pacer.beginFrame( inputs );
     pacer.endFrame( window );
     SW_EXPECT_TRUE( window._frameStart == window._deadline );
 }

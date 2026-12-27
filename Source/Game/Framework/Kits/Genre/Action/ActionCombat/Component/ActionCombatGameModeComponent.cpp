@@ -3,9 +3,10 @@
 #include "Game/Framework/Kits/Genre/Action/ActionCombat/Component/ActionCombatGameModeComponent.h"
 
 #include "Engine/Base/FormatDesc.h"
+#include "Engine/Data/Asset/Cache/SharedAssetCache.h"
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
 
-#include "Game/Framework/Runtime/Base/GameData/DepletingValue.h"
+#include "Game/Framework/Runtime/Base/GameData/DepletionUtil.h"
 #include "Game/Framework/Runtime/Base/Minigame/MinigameStack.h"
 
 namespace sw
@@ -14,7 +15,7 @@ namespace sw
     {
         struct ActionCombatGameModeComponentInternal
         {
-            static constexpr FormatDesc kStateFormat{ "KDAC", 1 };
+            static constexpr StateFormatDesc kStateFormat{ "KDAC" };
 
             static constexpr const utf8* kHealValue = "heal"; ///< 승리 결과 값 이름 — 허브 캐릭터의 보상 표(`MinigameRewardComponent`)가 같은 이름을 적는다
 
@@ -51,8 +52,9 @@ namespace sw
             _room.startEntrance();
             _phase = ActionCombatPhase::Entrance;
         }
-        _facing   = FacingDirection::Right;
-        _playerHP = _playerMaxHP;
+        _facing         = FacingDirection::Right;
+        _playerHP       = _playerMaxHP;
+        _playerHitCount = 0;
         _bossDelay.clear();
         _commandMove   = float2{ 0.0f, 0.0f };
         _bAttackQueued = SW_FALSE;
@@ -70,7 +72,15 @@ namespace sw
                 return false;
             }
         }
-        return _moveRunner.setMoves( _listCommandMove );
+        return bindCommandMoves();
+    }
+
+    bool ActionCombatGameModeComponent::bindCommandMoves()
+    {
+        _moveRunner = CommandMoveRunner{};
+        if ( _listCommandMove.empty() )
+            return true;
+        return acquireRequired( _moveDataPath, _pMoves ) && _moveRunner.setMoves( _listCommandMove, *_pMoves );
     }
 
     void ActionCombatGameModeComponent::onGameStarted()
@@ -136,7 +146,7 @@ namespace sw
         else if ( _commandMove._x < -0.5f )
             frame._direction = 4;
         const int32 facing    = _facing == FacingDirection::Left ? -1 : 1;
-        const int32 stepCount = _moveTimer.consume( frameTime );
+        const int32 stepCount = _moveTimer.consume( frameTime ).getCount();
         for ( int32 step = 0; step < stepCount; ++step )
         {
             frame._buttons                  = _pendingButtons;
@@ -167,7 +177,9 @@ namespace sw
     {
         _awakening.addHits( _awakeningRules, result._hitCount );
         _awakening.addDamageTaken( _awakeningRules, result._damageToPlayer );
-        if ( DepletingValue::take( _playerHP, result._damageToPlayer )._bDepleted == SW_TRUE )
+        if ( result._damageToPlayer > 0 )
+            ++_playerHitCount;
+        if ( DepletionUtil::take( _playerHP, result._damageToPlayer )._bDepleted == SW_TRUE )
         {
             _room.onPlayerDefeated();
             finishMatch( MatchResult::Lose );
@@ -243,7 +255,7 @@ namespace sw
         if ( bRoom == false )
             return;
         // 새로 만든 컴포넌트가 상태를 읽는 길에도 기술 목록이 있어야 옛 단일 공격으로 돌아가지 않는다
-        if ( io.isReading() && _moveRunner.setMoves( _listCommandMove ) == false )
+        if ( io.isReading() && bindCommandMoves() == false )
             return;
         // 보스 지연 · 자리 · 방향 · HP · 단계는 상태 칸이다(`GameModeComponent::serializeState`). 손 본문은 룸만.
         io.end();

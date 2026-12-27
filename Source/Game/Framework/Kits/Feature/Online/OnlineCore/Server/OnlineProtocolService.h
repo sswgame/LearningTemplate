@@ -50,10 +50,7 @@ namespace sw
     {
         uint64 _callID{ 0 };
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class OnlineServerCallTable
      * @brief 응답을 기다리는 호출(토큰, 받은 시각, 메서드 번호)의 표입니다. 응답 타입을 모르며, 타입 있는 앞은 `OnlineProtocolService` 입니다.
@@ -189,10 +186,7 @@ namespace sw
         IDAllocator<uint64>         _callIDAllocator;
         unordered_map<uint64, Call> _mapCall;
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 서비스 @p TService 에 `fillReply( TReply&, TCompletion& )` 가 있는지입니다. 클래스 밖에 두어 파생이 완성된 뒤(호출 자리)에 평가된다. */
     struct OnlineFillReplyTraits
     {
@@ -207,10 +201,7 @@ namespace sw
         {
         };
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class OnlineLocalCallTable
      * @brief 호스트 없이 같은 프로세스에서 온 호출(서버 코드 · 테스트)의 표입니다. 응답은 델리게이트로 한 번 갑니다. 저장소 작업을 공유하는 키트(경제 · GM)가 씁니다.
@@ -248,10 +239,7 @@ namespace sw
         PendingRequestTable<uint64, TReply> _calls{};
         uint64                              _lastID{ 0 };
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class OnlineProtocolService
      * @brief 프로토콜 표로 선 키트 서버의 공통 기반입니다. 호스트 콜백은 `IOnlineServerService` 그대로이고, 요청 받기만 이 기반이 닫습니다.
@@ -414,7 +402,7 @@ namespace sw
          * @details 본문을 쓰지 못하면(범위 밖 값 — `write` 가 로그를 남긴다) 보내지 않는다. 그 알림은 클라이언트의 다음 조회가 대신한다.
          */
         template <typename TBody>
-        void sendPushOrRelay( OnlineServiceHost& host, AccountPresence* pPresence, AccountID accountID, typename TProtocol::Table::MethodTable::PushName pushName, const TBody& body )
+        void sendPushOrRelay( OnlineServiceHost& host, AccountPresence* pPresence, AccountID accountID, typename TProtocol::Table::MethodTable::PushID pushName, const TBody& body )
         {
             BitWriter writer;
             if ( TProtocol::MessageTypes::write( writer, body ) == false )
@@ -429,7 +417,7 @@ namespace sw
          */
         void initializeCalls( MetricRegistry& registry, const utf8* pServiceName, bool bReady )
         {
-            _calls.template initializeWithErrors<typename TProtocol::Table::MethodTable::MethodName, typename TProtocol::ResultName>( registry, pServiceName );
+            _calls.template initializeWithErrors<typename TProtocol::Table::MethodTable::MethodID, typename TProtocol::ResultName>( registry, pServiceName );
             setReady( bReady );
         }
 

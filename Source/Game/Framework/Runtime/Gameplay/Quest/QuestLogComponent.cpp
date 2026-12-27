@@ -12,7 +12,7 @@
 
 #include "Game/Framework/Runtime/Base/Condition/GameConditions.h"
 #include "Game/Framework/Runtime/Base/Flow/GameEventUtil.h"
-#include "Game/Framework/Runtime/Base/Save/StatefulComponentRegistrar.h"
+#include "Game/Framework/Runtime/Base/Save/StatefulComponentAutoRegister.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Character/Control/Pawn/PawnComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Ability/AbilityEventData.h"
@@ -32,7 +32,7 @@ namespace sw
     namespace
     {
         /** @brief 퀘스트 일지를 모든 게임의 상태 스냅샷에 싣습니다(게임마다 올리지 않는다 — 형제 `PlayerStateComponent` 와 같다). */
-        const StatefulComponentRegistrar<QuestLogComponent> s_questLogStateRegistration{ "QuestLogComponent" };
+        const StatefulComponentAutoRegister<QuestLogComponent> s_questLogStateRegistration{ "QuestLogComponent" };
     } // namespace
 
     QuestLogComponent::QuestLogComponent( GameObject& owner )
@@ -81,14 +81,14 @@ namespace sw
         GameStateComponent* const pState = GameStateComponent::findOpen( pManager );
         if ( pState != nullptr )
         {
-            world.set<GameFlagsSlot>( &pState->getFlags() );
-            world.set<GameFlagsWriteSlot>( &pState->getFlags() );
+            world.set<GameFlagsContextKey>( &pState->getFlags() );
+            world.set<GameFlagsWriteContextKey>( &pState->getFlags() );
         }
-        world.set<PlayerWorldSlot>( pState );
+        world.set<PlayerWorldContextKey>( pState );
         if ( pReputation != nullptr && pReputation->isOpen() )
         {
-            world.set<ReputationSlot>( &pReputation->requireReputation() );
-            world.set<ReputationWriteSlot>( &pReputation->requireReputation() );
+            world.set<ReputationContextKey>( &pReputation->requireReputation() );
+            world.set<ReputationWriteContextKey>( &pReputation->requireReputation() );
         }
         log.setActionContext( world );
     }
@@ -112,9 +112,9 @@ namespace sw
         EventDispatcherSubsystem* const pDispatcher = game::findSubsystem<EventDispatcherSubsystem>();
         if ( pDispatcher == nullptr )
             return;
-        _ownerDiedSubscription            = pDispatcher->subscribe<AbilityOwnerDiedEvent, &QuestLogComponent::handleOwnerDied>( gameEventChannel(), this );
-        _interactionCompletedSubscription = pDispatcher->subscribe<InteractionCompletedEvent, &QuestLogComponent::handleInteractionCompleted>( gameEventChannel(), this );
-        _cueSubscription                  = pDispatcher->subscribe<GimmickCueEvent, &QuestLogComponent::handleCue>( gameEventChannel(), this );
+        _ownerDiedSubscription            = pDispatcher->subscribe<AbilityOwnerDiedEvent, &QuestLogComponent::handleOwnerDied>( GameEventUtil::getChannel(), this );
+        _interactionCompletedSubscription = pDispatcher->subscribe<InteractionCompletedEvent, &QuestLogComponent::handleInteractionCompleted>( GameEventUtil::getChannel(), this );
+        _cueSubscription                  = pDispatcher->subscribe<GimmickCueEvent, &QuestLogComponent::handleCue>( GameEventUtil::getChannel(), this );
     }
 
     void QuestLogComponent::onUnregister( GameObjectManager& manager )
@@ -162,7 +162,7 @@ namespace sw
         const GameObject* const        pTarget  = pManager->resolveGameObject( event._target );
         if ( pTarget == nullptr )
             return;
-        const hashed_string defeatKind = QuestObjective::getCountedKindName( QuestCountedKind::Defeat );
+        const hashed_string defeatKind = QuestObjective::getCountedKindName( QuestTrackedObjectiveKind::Defeat );
         for ( const TagID tag : pTarget->getTags().getTags() )
         {
             (void)_questLog->notifyTag( defeatKind, tag );
@@ -174,7 +174,7 @@ namespace sw
         const bool bOpenAndNamed = _restore.isOpen() && event._request._interaction.empty() == false;
         if ( bOpenAndNamed == false || isOwnedPawn( event._request._interactor ) == false )
             return;
-        (void)_questLog->notify( QuestObjective::getCountedKindName( QuestCountedKind::Interact ), event._request._interaction );
+        (void)_questLog->notify( QuestObjective::getCountedKindName( QuestTrackedObjectiveKind::Interact ), event._request._interaction );
     }
 
     void QuestLogComponent::handleCue( const GimmickCueEvent& event )
@@ -182,17 +182,12 @@ namespace sw
         const bool bOpenAndNamed = _restore.isOpen() && event._cue.empty() == false;
         if ( bOpenAndNamed == false || isOwnedPawn( event._target ) == false )
             return;
-        (void)_questLog->notify( QuestObjective::getCountedKindName( QuestCountedKind::Cue ), event._cue );
+        (void)_questLog->notify( QuestObjective::getCountedKindName( QuestTrackedObjectiveKind::Cue ), event._cue );
     }
 
     void QuestLogComponent::serializeState( StateIO& io )
     {
-        if ( _restore.writeBeforeOpen( io ) )
-            return;
-        io.reflected( *this );
-        if ( io.valueMade( _questLog, [this]()
-        { return makeQuestLog(); } ) == false )
-            return;
-        io.end();
+        _restore.serializeSlot( io, *this, _questLog, [this]
+        { return makeQuestLog(); } );
     }
 } // namespace sw

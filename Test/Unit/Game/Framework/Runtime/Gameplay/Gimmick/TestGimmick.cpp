@@ -2,6 +2,7 @@
 
 #include "Core/Math/MathUtil.h"
 
+#include "Engine/Data/Asset/PrefabAssetType.h"
 #include "Engine/Gameplay/Behavior/GameActionCall.h"
 #include "Engine/World/Object/Component/ComponentStateCodec.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
@@ -23,6 +24,8 @@
 #include "Foundation/Reflection/ReflectionValidation.h"
 #include "Framework/TestCaseRegistration.h"
 #include "Framework/TestFlags.h"
+#include "Unit/Engine/Data/Content/ScopedAssetIndex.h"
+#include "Unit/Engine/World/Physics/Component/PhysicsTestBodies.h"
 
 SW_TEST_FILE_BEGIN( TestGimmick )
 
@@ -377,6 +380,64 @@ SW_TEST_CASE( GimmickTest, ParameterValuesAreRead )
     SW_EXPECT_NEAR( 2.5f, rig._circuit.getParamNumber( *amount ), 1e-5f );
     SW_EXPECT_NEAR( 3.0f, rig._circuit.getParamVector( *move )._y, 1e-5f ); // 기본값
     SW_EXPECT_TRUE( rig._circuit.getParamText( *label ) == "door" );
+}
+
+// 에셋 매개변수는 정체성 참조를 지금 경로로 푼다. 틀린 참조 · 색인에 없는 참조 · 다른 종류의 에셋이면 회로를 만들지 않고, 글 칸으로는 읽히지 않는다.
+SW_TEST_CASE( GimmickTest, AssetParameterResolvesTheReferenceAndItsType )
+{
+    vector<AssetIndexLayer> listLayer;
+    listLayer.push_back( AssetIndexLayer{
+        "test", { AssetIndexEntry{ *AssetGUID::tryParse( "0000000000000000000000000000f1e3" ), "game/x/prefabs/barrel.prefab.xml" }, AssetIndexEntry{ *AssetGUID::tryParse( "0000000000000000000000000000f1e4" ), "game/x/sounds/bang.ogg" } }
+    } );
+    const test::ScopedAssetIndex scope{ std::move( *AssetIndex::merge( listLayer ) ) };
+    GimmickNodeRegistry          registry;
+    GimmickNodeRegistry::registerBuiltinKinds( registry );
+    // 노드 하나짜리 회로를 만들어 매개변수 @p pParam 이 가리키는 에셋을 돌려준다. 거절되면 비어 있다.
+    const auto readAsset = [&registry]( const utf8* pKind, const utf8* pParam, const utf8* pText ) -> sw::optional<string>
+    {
+        GimmickDef def;
+        def.addNode( hashed_string( "n" ), hashed_string( pKind ) ).setParam( hashed_string( pParam ), pText );
+        Gimmick           circuit;
+        ValidationContext issues;
+        if ( circuit.populate( def, registry, issues ) == false )
+            return sw::nullopt;
+        const sw::optional<sw::GimmickParamSlot> slot = circuit.resolveParam( 0, hashed_string( pParam ) );
+        SW_EXPECT_TRUE( slot.has_value() );
+        if ( slot.has_value() == false )
+            return sw::nullopt;
+        SW_EXPECT_TRUE( circuit.getParamText( *slot ).empty() );
+        return string( circuit.getParamAsset( *slot ).str() );
+    };
+    SW_EXPECT_TRUE( readAsset( "Spawner", "prefab", "guid:0000000000000000000000000000f1e3" ) == string( "game/x/prefabs/barrel.prefab.xml" ) );
+    SW_EXPECT_TRUE( readAsset( "Spawner", "prefab", "game/x/prefabs/barrel.prefab.xml" ) == string( "game/x/prefabs/barrel.prefab.xml" ) );
+    SW_EXPECT_TRUE( readAsset( "Sound", "sound", "guid:0000000000000000000000000000f1e4" ) == string( "game/x/sounds/bang.ogg" ) );
+    SW_EXPECT_TRUE( readAsset( "Spawner", "prefab", "" ) == string() ); // 비우면 가리키지 않음이다
+    SW_EXPECT_FALSE( readAsset( "Spawner", "prefab", "guid:NOPE" ).has_value() );
+    SW_EXPECT_FALSE( readAsset( "Spawner", "prefab", "guid:0000000000000000000000000000dead" ).has_value() );
+    SW_EXPECT_FALSE( readAsset( "Spawner", "prefab", "guid:0000000000000000000000000000f1e4" ).has_value() ); // 소리는 프리팹이 아니다
+}
+
+// 대상 종류를 선언하지 않은 에셋 매개변수와, 에셋이 아닌데 대상 종류를 단 매개변수는 등록되지 않는다.
+SW_TEST_CASE( GimmickTest, AssetParameterWithoutATypeIsNotRegistered )
+{
+    GimmickNodeRegistry registry;
+    GimmickNodeKind     kind;
+    kind._name  = hashed_string( "Untyped" );
+    kind._pStep = &GimmickTestKinds::stepNothing;
+    GimmickParamInfo paramInfo;
+    paramInfo._name = hashed_string( "model" );
+    paramInfo._type = GimmickParamKind::Asset;
+    kind._listParam = { paramInfo };
+    SW_EXPECT_FALSE( registry.registerKind( kind ) );
+
+    paramInfo._type       = GimmickParamKind::Text;
+    paramInfo._pAssetType = &PrefabAssetType::kAssetType;
+    kind._listParam       = { paramInfo };
+    SW_EXPECT_FALSE( registry.registerKind( kind ) );
+
+    paramInfo._type = GimmickParamKind::Asset; // 짝이 맞으면 등록된다 — 위 둘을 막은 것은 이 조건이다
+    kind._listParam = { paramInfo };
+    SW_EXPECT_TRUE( registry.registerKind( kind ) );
 }
 
 // 종류가 선언하지 않은 이름은 칸이 되지 않는다. 읽는 쪽이 기본값을 대신 쓸 길이 없다.
@@ -967,6 +1028,10 @@ SW_TEST_CASE( GimmickTest, ActuatorOutputPortRelinksAfterRebuild )
     GameObject*       pDoor  = manager.createGameObject( hashed_string( "Door" ) );
     pDoor->setActive( false );
     pOwner->addComponent<GimmickTriggerComponent>();
+    // Hazard 노드는 대상의 겹친 것을 읽어 감지 트리거를 요구한다(`OccupantIndex::requireOverlapSensor`).
+    RigidBodyComponent* pSensor = test::PhysicsTestBodies::addBox( *pOwner, float3{}, float3{ 0.5f, 0.5f, 0.5f }, PhysicsBodyType::Static );
+    SW_REQUIRE_NOT_NULL( pSensor );
+    pSensor->setTrigger( true );
     GimmickComponent* pGimmick = pOwner->addComponent<GimmickComponent>();
     pGimmick->addNode( hashed_string( "hazard" ), hashed_string( "Hazard" ), "" );
     SW_REQUIRE_TRUE( pGimmick->rebuild() );
@@ -1008,7 +1073,7 @@ SW_TEST_CASE( GimmickTest, CircuitActionsPickTheGimmickByName )
     GimmickCheckpointRig rig( true );
     const uint64         initialHash = rig._pGimmick->getCircuit().computeStateHash();
     ActionContext        context;
-    context._world.set<ActionTargetSlot>( rig._manager.createGameObject( hashed_string( "Visitor" ) ) );
+    context._world.set<ActionTargetContextKey>( rig._manager.createGameObject( hashed_string( "Visitor" ) ) );
     const auto run = [&context]( string_view text )
     {
         GameActionCall call;

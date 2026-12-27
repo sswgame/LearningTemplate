@@ -11,7 +11,7 @@
 namespace sw
 {
     EnvironmentMaterial::EnvironmentMaterial()
-        : _materialLease{}
+        : _materialHandle{}
         , _instance{}
     {
     }
@@ -26,10 +26,10 @@ namespace sw
         release();
         if ( path.empty() || engine::isEveryEngineSubsystemBound() == false )
             return false;
-        _materialLease = engine::getSubsystem<AssetManager>().getAssetCache<MaterialCache>().acquireForDraw( path );
-        if ( _materialLease.get() == nullptr )
+        _materialHandle = engine::getSubsystem<AssetManager>().getAssetCache<MaterialCache>().acquireForDraw( path );
+        if ( _materialHandle.get() == nullptr )
             return false;
-        _instance = MaterialInstance::create( _materialLease.get() );
+        _instance = MaterialInstance::create( _materialHandle.get() );
         return true;
     }
 
@@ -37,7 +37,7 @@ namespace sw
     {
         // 인스턴스를 먼저 해제한다. 머티리얼을 해제하는 순간 캐시가 지울 수 있다.
         _instance.reset();
-        _materialLease.reset();
+        _materialHandle.reset();
     }
 
     void EnvironmentMaterial::setVector( const hashed_string& name, const float4& value )

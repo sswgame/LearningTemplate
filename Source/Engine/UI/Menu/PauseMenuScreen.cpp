@@ -24,10 +24,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     PauseMenuScreen::PauseMenuScreen( const UIScreenDef& desc, unique_ptr<Widget> root )
         : UIScreen{ desc, std::move( root ) }
     {
@@ -44,7 +41,7 @@ namespace sw
         }
         if ( command == hashed_string( OptionsMenuScreen::kOpenCommand ) )
         {
-            UISubsystem* pUI = getUISystem();
+            UISubsystem* pUI = getUISubsystem();
             if ( pUI != nullptr )
                 (void)OptionsMenuScreen::open( *pUI ); // 핸들은 쓰지 않는다. 열지 못하면 open 이 오류를 남긴다
             return true;
@@ -54,7 +51,7 @@ namespace sw
         {
             if ( command != sessionCommand )
                 continue;
-            if ( getUISystem() == nullptr )
+            if ( getUISubsystem() == nullptr )
                 return false; // 화면 스택 밖의 화면이다 — 화면 디스패치가 경고한다
             UIGlobalCommandRegistrySubsystem& commands = engine::getSubsystem<UIGlobalCommandRegistrySubsystem>();
             if ( commands.hasCommand( command ) == false )
@@ -68,7 +65,7 @@ namespace sw
     void PauseMenuScreen::onTick( float32 deltaSeconds )
     {
         UIScreen::onTick( deltaSeconds );
-        if ( getUISystem() == nullptr )
+        if ( getUISubsystem() == nullptr )
             return;
         const UIGlobalCommandRegistrySubsystem& commands = engine::getSubsystem<UIGlobalCommandRegistrySubsystem>();
         for ( const hashed_string& sessionCommand : PauseMenuScreenInternal::getSessionCommands() )

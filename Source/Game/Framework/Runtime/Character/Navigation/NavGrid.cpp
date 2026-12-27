@@ -124,7 +124,7 @@ namespace sw
         return true;
     }
 
-    bool NavGrid::findNearestWalkable( const int2& cell, int32 maxRadius, int2& outCell ) const
+    bool NavGrid::tryGetNearestWalkable( const int2& cell, int32 maxRadius, int2& outCell ) const
     {
         if ( isWalkable( cell ) )
         {

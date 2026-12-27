@@ -36,7 +36,7 @@ namespace sw
         uint64              _shaderPathHash{ 0 };   ///< `Material::getShaderPathHash`
         uint64              _permutationHash{ 0 };  ///< `Material::getPermutationHash`(define · 렌더 칸 해시)
         RenderStateOverride _renderStateOverride{}; ///< `Material::getRenderStateOverride`
-        bool                _bTransparent{ false };
+        BlendMode           _blendMode{ BlendMode::Opaque };
         bool                _bBaseVariant{ false }; ///< 기본 변형(`Material::computeBaseShaderDefines`)이다 — 미리 만들기가 급한 줄에 넣어 다른 변형보다 먼저 만든다(그동안 대신 그린다)
     };
 
@@ -60,19 +60,19 @@ namespace sw
     {
     public:
         /**
-         * @class Lease
+         * @class Handle
          * @brief 그릴 머티리얼 하나를 빌린 값입니다(`acquireForDraw`). 놓을 때 · 다른 값을 옮겨 받을 때 반납합니다.
          * @details 옮겨 받는 자리는 새 값을 이미 쥔 뒤라, 머티리얼을 바꾸는 쪽이 새 포인터를 넘긴 다음 옛 머티리얼이 캐시에서 지워진다.
          *          머티리얼 포인터를 쥔 것(배치 · 인스턴스)은 이 값보다 먼저 놓는다.
          */
-        class SW_API Lease
+        class SW_API Handle
         {
         public:
-            Lease() = default;
-            ~Lease() { reset(); }
-            Lease( const Lease& )            = delete;
-            Lease& operator=( const Lease& ) = delete;
-            Lease( Lease&& other ) noexcept
+            Handle() = default;
+            ~Handle() { reset(); }
+            Handle( const Handle& )            = delete;
+            Handle& operator=( const Handle& ) = delete;
+            Handle( Handle&& other ) noexcept
                 : _pCache{ other._pCache }
                 , _pMaterial{ other._pMaterial }
                 , _path{ std::move( other._path ) }
@@ -80,11 +80,11 @@ namespace sw
                 other._pCache    = nullptr;
                 other._pMaterial = nullptr;
             }
-            Lease& operator=( Lease&& other ) noexcept
+            Handle& operator=( Handle&& other ) noexcept
             {
                 if ( this != &other )
                 {
-                    Lease previous{ std::move( *this ) }; // 옛 값은 새 값을 쥔 뒤(이 함수를 나갈 때) 놓인다
+                    Handle previous{ std::move( *this ) }; // 옛 값은 새 값을 쥔 뒤(이 함수를 나갈 때) 놓인다
                     _pCache          = other._pCache;
                     _pMaterial       = other._pMaterial;
                     _path            = std::move( other._path );
@@ -138,7 +138,7 @@ namespace sw
          *          화면에서 빠진 것을 알 수 없다(유니티의 마젠타 오류 셰이더 자리). 디바이스 없는 `acquire` 는 파일을 읽지 않아 늘 성공하므로 없는 파일은 여기서 가린다.
          *          파일은 있는데 내용이 틀린 머티리얼은 GPU 에 올릴 때(`Material::initialize`) 실패해 그려지지 않고 오류가 남는다.
          */
-        [[nodiscard]] Lease acquireForDraw( string_view relativePath );
+        [[nodiscard]] Handle acquireForDraw( string_view relativePath );
         /**
          * @brief 경로의 Material 을 다시 로드합니다(붙은 디바이스가 없으면 올리지 않는다 — NotTracked).
          * @details 파일을 먼저 빈 머티리얼에 읽어 본다 — 읽지 못하면 쥔 머티리얼을 건드리지 않고 Failed 다(이전 판으로 계속 그린다). 언리얼 리임포트도 실패하면 옛 에셋을 둔다.
@@ -198,11 +198,6 @@ namespace sw
         void takePSOWarmEntries( vector<MaterialPSOWarmEntry>& outListEntry );
 
         /**
-         * @brief 엔진에 묶인 머티리얼 캐시입니다. 엔진 서비스가 묶이지 않았으면(엔진 없는 도구 · 테스트) nullptr 입니다.
-         * @details 세대를 읽는 쪽(`MaterialRenderInputs::capture` · 장면 빌더)도 같은 캐시를 보므로, 없을 때 올리지 않은 변경은 읽는 쪽도 "모름" 으로 다룬다.
-         */
-        [[nodiscard]] static MaterialCache* findBound();
-        /**
          * @brief 렌더 값 변경 기록입니다(`MaterialRenderVersion::bump` 가 바꾼 머티리얼 · 인스턴스를 적는다). 세대가 같으면 어느 머티리얼 · 인스턴스 · 묶음의 렌더 값도 바뀌지 않았다.
          * @details 머티리얼 틱(물 · 식생)이 워커에서 값을 넣을 수 있어 잠금 고리다. 세대는 1 부터라 0 은 "모름" 이다. 프로세스 정적 칸이 아니라 이 캐시(엔진 범위)의 칸이다 —
          *          엔진을 다시 세우면 새로 시작한다. 장면 빌더는 바뀐 주인의 원소만 다시 맞춘다(`GPUMaterialRegistry::refreshMaterialBindings` — 유니티 SRP Batcher 의 바뀐 CBUFFER 만 올리기).
@@ -213,7 +208,7 @@ namespace sw
         MaterialChangeLog&       getPermutationLog() { return _permutationLog; }
         const MaterialChangeLog& getPermutationLog() const { return _permutationLog; }
         /** @brief 늦게 끝나는 일(덮어쓴 텍스처 로드)을 기다리는 주인입니다. 끝나면 렌더 값 변경 기록에 적힌다 — `initializePending` 이 프레임마다 묻는다. */
-        MaterialCompletionWatch& getCompletionWatch() { return _completionWatch; }
+        MaterialPendingLoadTracker& getCompletionWatch() { return _completionWatch; }
 
     private:
         struct Impl;
@@ -226,23 +221,18 @@ namespace sw
         };
         /** @brief `acquire` 의 몸통입니다. 캐시 키(`AssetIndex::toCacheKey`)를 이미 가진 호출이 키를 다시 만들지 않고, @p request 가 `Queue` 면 같은 잠금에서 `requestInitialize` 몫까지 한다. */
         Material* acquireByKey( const string& key, InitRequest request );
-        /** @brief 항목이 아직 초기화 전(`Idle`)이면 줄에 넣습니다. `_impl->_mutex` 를 쥔 채 부른다. */
-        void queueInitializeLocked( const string& key, Material& material );
         /** @brief 초기화를 마친 고정 머티리얼의 PSO 미리 만들기 값을 만들어 렌더 스레드가 꺼낼 줄로 옮깁니다(게임 스레드, `initializePending`). */
         void promoteReadyPSOWarmKeys();
         /** @brief 막 초기화한 @p material 의 런타임 스위치 조합(지금 상태 밖)을 PSO 미리 만들기 값으로 올립니다(`takePSOWarmEntries` 가 꺼낸다). 게임 스레드. */
         void appendRuntimeSwitchWarmEntries( const Material& material );
 
     private:
-        unique_ptr<Impl>        _impl;
-        MaterialChangeLog       _renderValueLog;  ///< `getRenderValueLog`
-        MaterialChangeLog       _permutationLog;  ///< `getPermutationLog`
-        MaterialCompletionWatch _completionWatch; ///< `getCompletionWatch`
+        unique_ptr<Impl>           _impl;
+        MaterialChangeLog          _renderValueLog;  ///< `getRenderValueLog`
+        MaterialChangeLog          _permutationLog;  ///< `getPermutationLog`
+        MaterialPendingLoadTracker _completionWatch; ///< `getCompletionWatch`
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief `AssetRef<Material>` 은 머티리얼 캐시로 간다. 소유권은 캐시가 갖고 받은 쪽이 `release` 한다. 비동기 요청은 없다(GPU 초기화를 게임 스레드가 한다 — `MaterialCache`). */
     template <>
     struct SW_API AssetRefCache<Material>

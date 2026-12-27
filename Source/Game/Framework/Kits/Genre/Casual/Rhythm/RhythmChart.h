@@ -26,7 +26,7 @@ namespace sw
     enum class RhythmScrollMode : uint8
     {
         ConstantSpeed = 0, ///< 시간 기반이다. BPM 이 바뀌어도 내려오는 빠르기가 같고, 정지에서도 계속 내려온다
-        FollowBpm          ///< 박 기반이다. 빠른 구간은 빨리, 정지에서는 멈춘다(비트매니아 기본)
+        FollowBpm,         ///< 박 기반이다. 빠른 구간은 빨리, 정지에서는 멈춘다(비트매니아 기본)
     };
 
     /** @brief 노트 하나입니다. 시각은 채보를 읽을 때 박에서 계산해 둡니다(채보 오프셋을 포함한 음악 시각입니다). */
@@ -39,10 +39,7 @@ namespace sw
         int32   _lane{ 0 };
         uint8   _bLong{ SW_FALSE };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief `<Chart>` 루트 속성의 스키마입니다. `bpm` 은 `<Bpm>` 원소가 하나도 없을 때의 한 박자 빠르기입니다. */
     REFLECT()
     struct RhythmChartRootDef
@@ -61,30 +58,24 @@ namespace sw
         int32 _level{ 0 };
         PROPERTY( Name = "lanes", Min = 1, Max = 16 )
         int32 _laneCount{ 7 };
-        PROPERTY( HandRead )
-        float32 _baseBpm{ 0.0f }; ///< 적지 않으면 0 박의 BPM 이라(변속 표를 읽은 뒤에야 안다) 차트가 손으로 읽는다
+        PROPERTY( Min = 1.0 )
+        optional<float32> _baseBpm{}; ///< 스크롤 기준 BPM 이다. 비면 0 박의 BPM 이다(변속 표를 읽은 뒤에야 안다)
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief `<Note lane="0" beat="4" endBeat="6"/>` — 노트 하나입니다. `endBeat` 를 적으면 롱노트이고 `beat` 보다 앞일 수 없습니다. */
     REFLECT()
     struct RhythmNoteDef
     {
         REFLECT_BODY();
 
-        PROPERTY( Required, HandRead )
-        int32 _lane{ 0 }; ///< 상한이 차트의 레인 수라 차트가 손으로 읽는다
+        PROPERTY( Required, Min = 0 )
+        int32 _lane{ 0 }; ///< 차트의 레인 수보다 작아야 한다(차트가 본다)
         PROPERTY( Required, Min = 0.0 )
         float32 _beat{ 0.0f };
         PROPERTY()
         optional<float32> _endBeat{}; ///< 적으면 롱노트의 끝 박이다
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief BPM 변화입니다. */
     REFLECT()
     struct RhythmBpmChange
@@ -96,10 +87,7 @@ namespace sw
         PROPERTY( Required, Min = 1.0 )
         float32 _bpm{ 120.0f };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 정지입니다. 이 박에서 음악은 흐르지만 박은 `_seconds` 동안 멈춥니다. */
     REFLECT()
     struct RhythmStop
@@ -111,10 +99,7 @@ namespace sw
         PROPERTY( Required, Min = 0.001 )
         float32 _seconds{ 0.0f };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 변박입니다. 이 박에서 새 마디가 시작되고 마디 길이가 `_beatsPerMeasure` 박이 됩니다. */
     REFLECT()
     struct RhythmMeasureChange
@@ -126,10 +111,7 @@ namespace sw
         PROPERTY( Min = 0.001 )
         float32 _beatsPerMeasure{ 4.0f };
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 박과 초를 변환하는 테이블의 한 점입니다. 이 박부터 다음 점까지 박마다 `_secondsPerBeat` 초이고, 이 박에서 먼저 `_stop` 만큼 멈춥니다.
      * @details 이 박 위에 놓인 노트는 정지가 시작될 때(`_time`) 친다(스텝매니아와 BMS 도 같다).
@@ -141,10 +123,7 @@ namespace sw
         float32  _secondsPerBeat{ 0.5f };
         Duration _stop{};
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class RhythmChart
      * @brief `<Chart title=".." artist=".." level="12" lanes="7" offset="0.05"><Bpm beat="0" bpm="140"/><Stop beat="16" seconds="0.5"/>
@@ -166,7 +145,7 @@ namespace sw
             { ".chart.xml", AssetSuffixRole::Plain },
         };
         /** @brief 이 에셋 종류입니다(등록은 `RhythmChart.cpp` 의 줄이 로더를 더한다). */
-        static constexpr AssetTypeDef kAssetType{ "RhythmChart", kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} };
+        static constexpr AssetTypeDesc kAssetType{ "RhythmChart", kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} };
 
         RhythmChart();
 

@@ -13,8 +13,6 @@ namespace sw
     {
         struct ColorInternal
         {
-            /** @brief 색상환의 구간 수입니다(빨강 → 노랑 → 초록 → 청록 → 파랑 → 자홍). */
-            static constexpr float32 kHueSectorCount = 6.0f;
             /** @brief 초록 · 파랑이 가장 큰 채널일 때 색상이 시작하는 구간입니다. */
             static constexpr float32 kGreenSector = 2.0f;
             static constexpr float32 kBlueSector  = 4.0f;
@@ -38,7 +36,7 @@ namespace sw
                 uint8 _secondChannel;
             };
 
-            /** @brief 구간마다의 채널입니다. 줄 수가 구간 수와 다르면 아래 static_assert 가 멈춘다. */
+            /** @brief 구간마다의 채널입니다. */
             static constexpr HueSectorChannel kArrHueSectorChannel[] = {
                 {0, 1}, // 빨강 → 노랑
                 {1, 0}, // 노랑 → 초록
@@ -47,7 +45,8 @@ namespace sw
                 {2, 0}, // 파랑 → 자홍
                 {0, 2}, // 자홍 → 빨강
             };
-            static_assert( SW_COUNT_OF( kArrHueSectorChannel ) == static_cast<size_t>( kHueSectorCount ), "a channel row per hue sector" );
+            /** @brief 색상환의 구간 수입니다(표의 줄 수). */
+            static constexpr float32 kHueSectorCount = static_cast<float32>( SW_COUNT_OF( kArrHueSectorChannel ) );
 
             /**
              * @brief 색상(0~1) · 채도 폭(span: 가장 큰 채널 − 가장 작은 채널) · 밝기 바닥(@p minimum)에서 RGB 를 만듭니다. HSV 는 폭 = 명도 × 채도, 바닥 = 명도 − 폭이다.
@@ -187,10 +186,10 @@ namespace sw
         return float3{ ColorInternal::computeHue( *this, maximum, span ), maximum > 0.0f ? span / maximum : 0.0f, maximum };
     }
 
-    bool Color::nearEqual( const Color& other, const float32 tolerance ) const noexcept
+    bool Color::isNearlyEqual( const Color& other, const float32 tolerance ) const noexcept
     {
-        return MathUtil::nearEqual( _r, other._r, tolerance ) && MathUtil::nearEqual( _g, other._g, tolerance ) && MathUtil::nearEqual( _b, other._b, tolerance ) &&
-               MathUtil::nearEqual( _a, other._a, tolerance );
+        return MathUtil::isNearlyEqual( _r, other._r, tolerance ) && MathUtil::isNearlyEqual( _g, other._g, tolerance ) && MathUtil::isNearlyEqual( _b, other._b, tolerance ) &&
+               MathUtil::isNearlyEqual( _a, other._a, tolerance );
     }
 
     void Color::toHex( utf8 ( &outText )[10] ) const noexcept
@@ -229,14 +228,14 @@ namespace sw
     {
         if ( srgb <= 0.04045f )
             return srgb / 12.92f;
-        return std::pow( ( srgb + 0.055f ) / 1.055f, 2.4f );
+        return MathUtil::pow( ( srgb + 0.055f ) / 1.055f, 2.4f );
     }
 
     float32 Color::encodeSRGB( const float32 linear ) noexcept
     {
         if ( linear <= 0.0031308f )
             return linear * 12.92f;
-        return 1.055f * std::pow( linear, 1.0f / 2.4f ) - 0.055f;
+        return 1.055f * MathUtil::pow( linear, 1.0f / 2.4f ) - 0.055f;
     }
 
     float4 SRGBColor::toLinear() const noexcept

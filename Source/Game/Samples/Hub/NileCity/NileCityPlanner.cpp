@@ -10,7 +10,7 @@
 #include "Engine/Data/Serialization/Serializer/Archive.h"
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
 #include "Engine/Data/Serialization/XML/XMLReadUtil.h"
-#include "Engine/World/TileMap/TileMapXMLData.h"
+#include "Engine/World/TileMap/TileMapData.h"
 
 #include "Game/Framework/Kits/Genre/Strategy/CityBuilder/CitySimulation.h"
 #include "Game/Framework/Runtime/Base/GameData/GameDataXML.h"
@@ -58,10 +58,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     NileCityPlanner::NileCityPlanner()
         : _listStep{}
     {
@@ -70,10 +67,10 @@ namespace sw
     void NileCityPlanner::serializeState( StateIO& io )
     {
         io.reflected( *this );
-        io.check( _nextStep <= static_cast<int32>( _listStep.size() ) ); // 계획표와의 검사만 손으로 — 칸마다의 범위는 `PROPERTY( Min )` 이 지킨다
+        io.validate( _nextStep <= static_cast<int32>( _listStep.size() ) ); // 계획표와의 검사만 손으로 — 칸마다의 범위는 `PROPERTY( Min )` 이 지킨다
     }
 
-    bool NileCityPlanner::paintTerrain( CitySimulation& city, const TileMapXMLData& tileMap, const vector<hashed_string>& listTerrain )
+    bool NileCityPlanner::paintTerrain( CitySimulation& city, const TileMapData& tileMap, const vector<hashed_string>& listTerrain )
     {
         const optional<uint32> layer     = tileMap.findDataLayer( kTerrainLayer );
         const bool             bSameSize = tileMap._width == city.getWidth() && tileMap._height == city.getHeight();

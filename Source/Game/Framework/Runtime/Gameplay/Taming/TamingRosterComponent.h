@@ -10,6 +10,7 @@
 
 #include "Engine/Data/Asset/AssetRef.h"
 #include "Engine/World/Object/Component/Component.h"
+#include "Engine/World/Object/Component/IDestroyHandler.h"
 
 #include "Game/Framework/Runtime/Gameplay/Taming/TameableComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Taming/TamingCatalog.h"
@@ -48,12 +49,17 @@ namespace sw
         /** @brief 기록 @p index 를 앞 종으로 되돌립니다. 되돌릴 것이 없으면 false 입니다. 되돌린 생물은 레벨이 더 오를 때까지 저절로 진화하지 않습니다. */
         [[nodiscard]] FUNCTION( DevCommand = "taming.devolve", Tooltip = "Revert the stored creature at the given index to its previous species" ) bool devolve( int32 index );
 
+        /** @brief 보관으로 지운 생물을 되감기가 되살릴 때 그 기록을 뺍니다. 소환했거나 다른 종으로 진화시켰으면 false 입니다. */
+        [[nodiscard]] bool takeBackStored( uint64 receipt, const hashed_string& speciesID );
+
         FUNCTION( Watch = "Taming.StoredCount", Tooltip = "Number of creatures stored on target" )
         int32 getStoredCount() const { return static_cast<int32>( _listRecord.size() ); }
 
     private:
         /** @brief 이 월드가 상태를 정하는 쪽(혼자 하는 판 · 서버)이면 true 입니다. */
         bool hasAuthority() const;
+        /** @brief 보관으로 지운 생물을 되감기가 되살릴 때 @p record 를 도로 빼는 일입니다. */
+        [[nodiscard]] DestroyUndo makeStoreUndo( const TamedCreatureRecord& record ) const;
 
     private:
         PROPERTY( Category = "Taming", DisplayName = "Catalog", Tooltip = "Taming rules (*.taming.xml)" )

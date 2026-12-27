@@ -43,17 +43,14 @@ namespace sw
         ServerBus*          _pBus{ nullptr };          ///< 서버가 한 대이면 null 이다. 바꾼 뒤 알리기만 하며, 받기는 바인딩이 구독한다
         const RemoteConfig* _pRemoteConfig{ nullptr }; ///< null 이면 '@' 값은 그대로 두고 긴급 스위치도 없다
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 라이브 이벤트 시작 푸시의 약속입니다(OnlineKits G5). 서버와 앱이 같은 이름을 씁니다.
      * @details 이벤트 매개변수에 `push.title` · `push.body`(현지화 키, 원격 설정 `@키` 가능)가 있으면 이벤트가 열릴 때 지역 토픽으로 한 번 보낸다. `push.link` 는 앱이 열 화면이다.
      *          토픽은 지역마다 `liveops.<지역>`, 지역 제한이 없는 이벤트는 `liveops.all` 이다 — 앱이 자기 지역의 토픽을 구독한다. 문구는 현지화 키라 기기가 자기 언어로 풀어서
      *          언어 토픽은 따로 두지 않는다. 계정마다 보내지 않으므로 계정 도배 제한은 적용하지 않는다.
      */
-    struct LiveOpsPush
+    struct LiveOpsPushConstant
     {
         static constexpr const utf8* kTitleParameter = "push.title";
         static constexpr const utf8* kBodyParameter  = "push.body";
@@ -69,10 +66,7 @@ namespace sw
             return topic.toString();
         }
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 방금 열린 이벤트 창 하나의 시작 푸시입니다(`LiveOpsLogic::takeStartedEvents`). 문구는 이벤트 매개변수 `push.*` 를 풀어 채웁니다. */
     struct LiveEventStart
     {
@@ -81,10 +75,7 @@ namespace sw
         string                  _eventID{};
         UnixMilliseconds        _windowEnd{}; ///< 이 창을 가르는 값이다(같은 창은 서버 여럿이 한 번만 알린다)
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 라이브 운영 정의를 바꿨다는 버스 신호의 본문입니다. 필드가 없고 받는 서버가 다시 읽습니다. */
     REFLECT()
     struct SW_KIT_SERVER_API LiveOpsChanged
@@ -92,10 +83,7 @@ namespace sw
         REFLECT_BODY();
         static constexpr uint32 kBusVersion = 0; ///< 의미 버전
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 서버 간 버스 주제와 플래그입니다. 다른 모듈이 값으로 읽으므로 내보내는 클래스 밖에 둡니다. */
     struct LiveOpsBus
     {
@@ -103,10 +91,7 @@ namespace sw
         static constexpr const utf8*                    kKillSwitchFlag = "feature.liveops"; ///< 꺼지면 아무 이벤트도 보이지 않는다
         static constexpr Duration                       kReloadPeriod   = Duration::fromSeconds( 30 );
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class LiveOpsLogic
      * @brief 라이브 운영 로직입니다. 서비스 스레드 하나에서 씁니다.
@@ -131,7 +116,7 @@ namespace sw
         [[nodiscard]] bool takeStateChange();
         /**
          * @brief 지난번 이후 새로 열린 이벤트 창 중 시작 푸시를 달아 둔 것(`push.title` 또는 `push.body`)을 @p outListStart 뒤에 붙이고 비웁니다.
-         * @details 열린 지 `LiveOpsPush::kStartGrace` 가 지난 창은 알리지 않는다 — 서버가 다시 떠서 이미 열려 있던 이벤트를 새로 알리지 않는다.
+         * @details 열린 지 `LiveOpsPushConstant::kStartGrace` 가 지난 창은 알리지 않는다 — 서버가 다시 떠서 이미 열려 있던 이벤트를 새로 알리지 않는다.
          *          같은 창을 서버 여럿이 보지 않게 하는 일은 부르는 쪽이다(발송기의 `notifyTopicOnce`).
          */
         void takeStartedEvents( vector<LiveEventStart>& outListStart );
@@ -140,16 +125,16 @@ namespace sw
         void computeActiveEvents( AccountID accountID, string_view region, uint32 buildVersion, UnixMilliseconds now, bool bClientOnly, vector<LiveEventState>& outListEvent ) const;
         bool isEventActive( string_view eventID, AccountID accountID, string_view region, uint32 buildVersion, UnixMilliseconds now ) const;
         /** @brief 매개변수 값을 반환합니다. 원격 설정까지 해석한 값이며 이벤트나 키가 없으면 false 를 반환합니다. */
-        [[nodiscard]] bool findParameter( string_view eventID, string_view key, string& outValue ) const;
+        [[nodiscard]] bool tryGetParameter( string_view eventID, string_view key, string& outValue ) const;
 
-        // 운영 함수들이다. Game_Admin 은 서버 조립 문맥의 `ILiveEventControl` 로 부르고 완료를 `takeControlCompletions` 로 받는다.
+        // 운영 함수들이다. Game_Admin 은 서버 조립 문맥의 `ILiveEventControl` 로 부르고 완료를 `pollControlCompletions` 로 받는다.
         // 같은 프로세스의 코드와 테스트는 직접 부르고 `takeCompletions` 로 받는다. 한 서비스의 완료를 두 쪽이 함께 거두지 않는다. @p instigatorID 는 감사 기록의 GM 계정이며 0이면 system 이다.
         void setEvent( const LiveEventDef& definition, const ServiceOperator& instigator, string_view memo, UnixMilliseconds now, uint64 requestTag );
         void removeEvent( string_view eventID, const ServiceOperator& instigator, string_view memo, UnixMilliseconds now, uint64 requestTag ) override;
         // ILiveEventControl
         void  setEventJSON( string_view definitionJSON, const ServiceOperator& instigator, string_view memo, UnixMilliseconds now, uint64 requestTag ) override;
         void  collectEventJSON( vector<string>& outListJSON ) const override;
-        void  takeControlCompletions( vector<ServiceControlCompletion>& outListCompletion ) override { _writeQueue.takeControlCompletions( outListCompletion ); }
+        void  pollControlCompletions( vector<ServiceControlCompletion>& outListCompletion ) override { _writeQueue.pollControlCompletions( outListCompletion ); }
         void  takeCompletions( vector<LiveOpsCompletion>& outListCompletion ) { _writeQueue.takeCompletions( outListCompletion ); }
         int32 getPendingCount() const { return _store.getOpenCount(); }
 

@@ -45,8 +45,8 @@ namespace sw
 
     UIPointerResult UIPointerState::process( WidgetTree& tree, const UIPointerEvent& event, UIWidgetPath* pHitPath )
     {
-        const WidgetTree::DispatchScope dispatch{ tree }; // 들고 남(hover)과 경로 전달이 한 구간이다
-        UIPointerResult                 result{};
+        const WidgetTree::ScopedEventDispatch dispatch{ tree }; // 들고 남(hover)과 경로 전달이 한 구간이다
+        UIPointerResult                       result{};
         // 잡은 위젯이 떨어졌으면 잡기를 해제한다.
         const bool bCaptureLost = _captured != kInvalidWidgetID && ( _pCaptureTree == nullptr || _pCaptureTree->findWidgetByID( _captured ) == nullptr );
         if ( bCaptureLost )
@@ -99,7 +99,7 @@ namespace sw
         Widget* const     pWidget = setCapture( nullptr, kInvalidWidgetID );
         if ( pWidget == nullptr )
             return;
-        const WidgetTree::DispatchScope dispatch{ *pTree };
+        const WidgetTree::ScopedEventDispatch dispatch{ *pTree };
         pWidget->onPointerCaptureLost();
     }
 
@@ -164,7 +164,7 @@ namespace sw
         // 빠진 쪽: 잎부터 Leave.
         if ( _pHoverTree != nullptr )
         {
-            const WidgetTree::DispatchScope dispatch{ *_pHoverTree };
+            const WidgetTree::ScopedEventDispatch dispatch{ *_pHoverTree };
             for ( uint32 index = static_cast<uint32>( _hoverPath._listWidget.size() ); index > common; --index )
             {
                 Widget* pWidget = _pHoverTree->findWidgetByID( _hoverPath._listWidget[index - 1] );
@@ -178,7 +178,7 @@ namespace sw
         // 새로 든 쪽: 루트부터 Enter.
         if ( pTree != nullptr )
         {
-            const WidgetTree::DispatchScope dispatch{ *pTree };
+            const WidgetTree::ScopedEventDispatch dispatch{ *pTree };
             for ( uint32 index = common; index < static_cast<uint32>( newPath._listWidget.size() ); ++index )
             {
                 Widget* pWidget = pTree->findWidgetByID( newPath._listWidget[index] );

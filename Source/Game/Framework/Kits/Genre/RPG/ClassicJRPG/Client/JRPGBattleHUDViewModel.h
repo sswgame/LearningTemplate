@@ -1,6 +1,6 @@
 /**
  * @file JRPGBattleHUDViewModel.h
- * @brief 클래식 JRPG HUD 문서가 보이는 값(파티 · 명령 멤버 · 고른 적 · 돈 · 단계마다의 묶음 보임)입니다 — `JRPGAvatarComponent` 는 세터만 부르고, 문서의 `{bind:필드}` 가 위젯 칸에 잇습니다.
+ * @brief 클래식 JRPG HUD 문서가 보이는 값(파티 · 명령 멤버 · 고른 적 · 돈 · 단계마다의 묶음 보임)입니다 — `JRPGViewComponent` 는 세터만 부르고, 문서의 `{bind:필드}` 가 위젯 칸에 잇습니다.
  */
 #pragma once
 #include "Core/Base/Macros.h"
@@ -18,7 +18,7 @@ namespace sw
 {
     /**
      * @class JRPGBattleHUDViewModel
-     * @brief 클래식 JRPG HUD 의 뷰모델입니다. `JRPGAvatarComponent` 가 소유하고 `IHUDViewModelBinder` 로 HUD 화면에 겁니다.
+     * @brief 클래식 JRPG HUD 의 뷰모델입니다. `JRPGViewComponent` 가 소유하고 `IHUDViewModelBinder` 로 HUD 화면에 겁니다.
      * @details 글은 문서에 있다(키트 코드는 글을 짓지 않는다) — 이름 칸은 카탈로그의 원문(현지화 키)이고 나머지 글은 단계마다 보이는 위젯 묶음이다.
      *          세터는 값이 같으면 알리지 않으므로 매 프레임 불러도 바인딩은 바뀐 칸만 씁니다. 게임 스레드만.
      */
@@ -41,8 +41,22 @@ namespace sw
         void setLeaderAttack( int32 attack );
         /** @brief 쉼터 안내를 보이거나 숨깁니다. */
         void setRestShown( bool bShown );
+        /** @brief 필드 커맨드 · 파티 대화의 글(현지화 키 · 원문)입니다. 빈 글이면 줄이 비어 보입니다. */
+        void setMessage( string_view message );
+        /** @brief 지금 있는 장소와 세계 지도에서 고른 장소의 이름(현지화 키 · 원문), 문 안내를 보일지입니다. 장소가 없는 판은 빈 글 · false 입니다. */
+        void setPlace( string_view placeName, string_view destinationName, bool bGateShown );
 
     private:
+        PROPERTY( DisplayName = "Place Name", Tooltip = "Localization key (the source text when the table has no entry)" )
+        string _placeName{};
+        PROPERTY( DisplayName = "Destination Name", Tooltip = "Localization key (the source text when the table has no entry)" )
+        string _destinationName{};
+        PROPERTY( DisplayName = "Gate Visibility" )
+        WidgetVisibility _gateVisibility{ WidgetVisibility::Collapsed };
+        PROPERTY( DisplayName = "World Map Visibility" )
+        WidgetVisibility _worldMapVisibility{ WidgetVisibility::Collapsed };
+        PROPERTY( DisplayName = "Message", Tooltip = "Localization key (the source text when the table has no entry)" )
+        string _message{};
         PROPERTY( DisplayName = "Member Name", Tooltip = "Localization key (the source text when the table has no entry)" )
         string _memberName{};
         PROPERTY( DisplayName = "Target Name", Tooltip = "Localization key (the source text when the table has no entry)" )

@@ -5,7 +5,7 @@
  *          무기가 어떤 탄을 받는지는 조합 표가 아니라 탄의 태그에 대한 조건식이다(`WeaponDef::_accepts`). 표로 적으면 M × N 이 그대로 돌아온다.
  *          맞음 효과는 탄과 표면의 조합이라 탄이 들지 않고 표면 종류 표의 반응 표(`SurfaceKindDef::findReaction`, 사건 `ProjectileHit`, 탄 태그 조건)에서 찾는다
  *          (언리얼 Physical Material 의 Surface Type 에 거는 반응과 같은 자리).
- *          탄 항목은 `_base` 로 다른 탄을 물려받는다(`Content/engine/settings/datacataloginheritance.xml` 의 `ProjectileCatalog` 줄).
+ *          탄 항목은 `_base` 로 다른 탄을 물려받는다(`Content/engine/resource/settings/data_catalog_inheritance.xml` 의 `ProjectileCatalog` 줄).
  */
 #pragma once
 #include "Core/Base/Duration.h"
@@ -48,7 +48,7 @@ namespace sw
         Pierce,
         Bounce,
         BlastRadius,
-        HeadshotMultiplier
+        HeadshotMultiplier,
     };
 
     /** @brief 수정자가 값을 바꾸는 방법입니다. */
@@ -56,7 +56,7 @@ namespace sw
     enum class ShotModifierOp : uint8
     {
         Add = 0,
-        Multiply
+        Multiply,
     };
 
     /**
@@ -94,10 +94,7 @@ namespace sw
         ConditionExpr  _when{};
         GameActionCall _call{};
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 날아가는 것 한 종류입니다. 각도는 도, 시간은 초, 거리는 m 입니다.
      * @details 속도 0 은 광선(히트스캔)이다. 사거리 · 수명 0 은 그 제한이 없다는 뜻이다(놓인 바나나처럼 맞기 전까지 남는 탄).
@@ -165,10 +162,7 @@ namespace sw
         /** @brief 맞은 쪽 문맥 @p context 로 맞음 동작을 차례로 부릅니다. 조건이 거짓인 줄은 건너뜁니다. */
         static void runHitActions( const vector<ProjectileHitAction>& listHitAction, ActionContext& context );
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class ProjectileCatalog
      * @brief `<ProjectileCatalog><Projectile id="rifle_round" tags="Ammo.Rifle" damage="14" range="90"/></ProjectileCatalog>` 를 읽습니다.
@@ -182,7 +176,7 @@ namespace sw
         /** @brief 데이터 종류 이름입니다(공유 캐시 등록 줄과 팩 경로가 이것을 쓴다). */
         static constexpr const utf8* kDataKind = "projectiles";
         /** @brief 이 데이터 종류입니다(등록은 `ProjectileDef.cpp` 의 공유 캐시 줄이 로더를 더한다). 공유 캐시의 종류 이름이 이 정의의 이름이다. */
-        static constexpr AssetTypeDef kAssetType = AssetTypeDef::makePackData( kDataKind, {} );
+        static constexpr AssetTypeDesc kAssetType = AssetTypeDesc::makePackData( kDataKind, {} );
 
     private:
         static constexpr const utf8* kXMLRootName = "ProjectileCatalog"; ///< 루트 원소(`XMLCatalog`)

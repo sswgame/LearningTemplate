@@ -106,7 +106,7 @@ namespace sw::editor
         const float32 slope          = bLeave ? key._leaveTangent : key._arriveTangent;
         float32       directionX     = pixelsPerTime;
         float32       directionY     = -slope * pixelsPerValue;
-        const float32 length         = std::sqrt( directionX * directionX + directionY * directionY );
+        const float32 length         = MathUtil::sqrt( directionX * directionX + directionY * directionY );
         if ( length <= 0.0f )
             return toScreen( key._time, key._value );
         const float32 sign  = bLeave ? 1.0f : -1.0f;
@@ -167,7 +167,7 @@ namespace sw::editor
         if ( bInvalidGridInputs )
             return 1.0f;
         const float32 rawStep = span * minPixels / pixels;
-        const float32 power   = std::pow( 10.0f, std::floor( std::log10( rawStep ) ) );
+        const float32 power   = MathUtil::pow( 10.0f, MathUtil::floor( std::log10( rawStep ) ) );
         for ( const float32 multiplier : { 1.0f, 2.0f, 5.0f, 10.0f } )
         {
             if ( power * multiplier >= rawStep )
@@ -184,7 +184,7 @@ namespace sw::editor
         // float64 가 정수를 정확히 담는 2^53 을 넘는 번호(와 NaN)는 눈금 사이가 무너진 범위라 그리지 않는다.
         constexpr float64 kMaxExactTick = 9007199254740992.0;
         const float64     stepWide      = static_cast<float64>( step );
-        const float64     firstTick     = std::ceil( static_cast<float64>( rangeMin ) / stepWide );
+        const float64     firstTick     = MathUtil::ceil( static_cast<float64>( rangeMin ) / stepWide );
         const bool        bTickExact    = MathUtil::abs( firstTick ) <= kMaxExactTick && MathUtil::abs( static_cast<float64>( rangeMax ) / stepWide ) <= kMaxExactTick;
         if ( bTickExact == false )
             return;
@@ -218,5 +218,14 @@ namespace sw::editor
             outMax              = MathUtil::max( outMax, value );
         }
         return true;
+    }
+
+    FloatCurve EditorCurveView::makeEasingPreview( BlendCurve easing )
+    {
+        FloatCurve curve;
+        (void)curve.addKey( 0.0f, 0.0f, CurveInterpolation::Eased );
+        (void)curve.addKey( 1.0f, 1.0f, CurveInterpolation::Eased );
+        curve._listKey.front()._easing = easing;
+        return curve;
     }
 } // namespace sw::editor

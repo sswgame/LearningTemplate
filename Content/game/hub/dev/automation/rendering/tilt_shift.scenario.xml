@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  틸트 시프트 후처리 머티리얼(post_process_tilt_shift.hlsl).
+  무대: tilt_shift.scene.xml — 가까운 · 가운데 · 먼 구 셋과 무한 후처리 볼륨. 후처리 머티리얼 패스가 있는 디퍼드 파이프라인으로 띄운다.
+  판정: 빠진 배치 0, 위 · 아래가 흐리고 가운데가 선명한 골든.
+  실행: ctest -R Scenario.game.hub
+-->
+<Scenario name="game.rendering.tilt_shift" fixedDelta="0.0166667" timeoutFrames="900" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+	<Launch variable="gv_firstScene" value="guid:e6676694b96a248c12bf6f6fb68938de"/>
+	<Launch variable="gv_renderPipeline" value="guid:0aedcbdbe6498f757ed2418be6656a47"/>
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
+	<DevCommand line="camera.cut"/>
+	<Screenshot file="tilt_shift.ppm"/>
+	<Expect watch="Assets.Pending" equals="0"/>
+	<ExpectImage file="tilt_shift.ppm" golden="tilt_shift"/>
+
+	<!-- 음성 대조 — 볼륨을 끄면 초점 띠 밖(먼 구)만 달라지고 띠 안(가운데 구)은 그대로다 -->
+	<DevCommand line="object.active TiltShiftVolume 0"/>
+	<DevCommand line="camera.cut"/>
+	<Screenshot file="tilt_shift_off.ppm"/>
+	<ExpectImagesDiffer first="tilt_shift.ppm" second="tilt_shift_off.ppm" region="0.55,0.14,0.65,0.3" minDiffering="0.03"/>
+	<ExpectImagesDiffer first="tilt_shift.ppm" second="tilt_shift_off.ppm" region="0.48,0.46,0.52,0.52" minDiffering="0" maxDiffering="0.02"/>
+	<Pass/>
+</Scenario>

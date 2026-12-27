@@ -23,7 +23,15 @@ namespace sw::editor
     {
         Nothing,  ///< 쓸 것이 없다(깨끗하다 · 지난 사본과 같다 · 사본을 두지 않는 문서)
         Deferred, ///< 끌기 · 글 칸 같은 상호작용 구간 중이다 — 구간 중간 상태를 사본으로 두지 않게 다음 프레임으로 미룬다
-        Ready     ///< 사본으로 쓸 문서 id 와 글을 꺼냈다
+        Ready,    ///< 사본으로 쓸 문서 id 와 글을 꺼냈다
+    };
+
+    /** @brief 문서 패널이 받는 문서의 넓이입니다. 한 파일을 여러 패널이 받으면 좁은 쪽이 연다(`EditorPanelCollectionSubsystem::choosePanelForDocument`). 값이 작을수록 좁다. */
+    enum class EditorDocumentScope : uint8
+    {
+        Dedicated, ///< 그 종류만 다루는 전용 창
+        Catalog,   ///< 등록된 카탈로그 종류를 모두 받는 창(카탈로그 편집기)
+        AnyData,   ///< 데이터 XML 이면 모두 받는 창(데이터 테이블)
     };
 
     /**
@@ -44,7 +52,7 @@ namespace sw::editor
          *          종료 확인에는 나타나지 않는 반쪽짜리 구현이 불가능하다.
          */
         bool isDocumentDirty() const;
-        /** @brief 이 문서의 되돌리기 스택이다(`getEditorDocument`). 창에 포커스가 오면 Ctrl+Z 가 이리 간다(`EditorPanelRegistrySubsystem::updateFocusedCommandStack`). */
+        /** @brief 이 문서의 되돌리기 스택이다(`getEditorDocument`). 창에 포커스가 오면 Ctrl+Z 가 이리 간다(`EditorPanelCollectionSubsystem::updateFocusedCommandStack`). */
         CommandStack* findPanelCommandStack() final;
         /**
          * @brief 마지막 편집 알림이 문서 전체 글을 만든 시간(us)입니다(감시 값 `Editor.DocumentCaptureUs`). 만든 적이 없으면 0 입니다.
@@ -92,6 +100,10 @@ namespace sw::editor
          *          빠뜨리면 그 파일은 확인 없이 Core 원자적 쓰기에서 알림 없이 진다. 유니티 `AssetModificationProcessor.OnWillSaveAssets( paths )` 가 저장할 경로 목록으로 체크아웃을 묻는 자리다.
          */
         virtual void collectFilesToSave( vector<DiskPath>& outListPath ) const = 0;
+        /** @brief @p assetPath(에셋 id)를 이 패널이 문서로 받으면 true 입니다. 연 문서 경로가 없는 상태 문서는 늘 false 입니다. */
+        [[nodiscard]] virtual bool isDocumentPathAccepted( string_view /*assetPath*/ ) const { return false; }
+        /** @brief 받는 문서의 넓이입니다. 기본은 전용이고, 여러 종류를 받는 창(카탈로그 편집기 · 데이터 테이블)만 재정의합니다. */
+        virtual EditorDocumentScope getDocumentScope() const { return EditorDocumentScope::Dedicated; }
         /** @brief 저장하지 않은 문서의 글입니다(글이 없는 문서는 빈 글). 옮기기 계획이 디스크에 없는 새 참조를 여기서 찾는다(`EditorOpenDocument`). */
         virtual string captureUnsavedText() const { return {}; }
         /** @brief 닫기 확인(Save / Don't Save / Cancel)을 기다리는 중이면 true 입니다. */
@@ -140,7 +152,7 @@ namespace sw::editor
         CommandStack& getDocumentCommandStack();
         /**
          * @brief 문서 스택을 한 단계 되돌리거나 다시 합니다. 창의 Undo · Redo 단추가 부른다(View 는 스택 헤더를 보지 않는다).
-         * @details Ctrl+Z · History 창과 같은 길이다. 되돌린 뒤 할 일은 단추가 아니라 기록기의 넣기 콜백에 둔다(`CatalogDocument::registerUndoApplied`). 단추에 두면 Ctrl+Z 로는 돌지 않는다.
+         * @details Ctrl+Z · History 창과 같은 길이다. 되돌린 뒤 할 일은 단추가 아니라 기록기의 넣기 콜백에 둔다(`CatalogDocument::setUndoAppliedDelegate`). 단추에 두면 Ctrl+Z 로는 돌지 않는다.
          *          언리얼 · Godot 에셋 편집기의 되돌리기도 창(문서) 단위 하나다. 모델마다 되돌리기를 두면 창 스택 맨 위(다른 파일의 편집일 수 있다)를 되돌린다.
          */
         bool canUndoDocument() const;
@@ -184,8 +196,6 @@ namespace sw::editor
         [[nodiscard]] virtual bool saveDocument( AssetWriter& writer ) = 0;
         /** @brief 이 문서가 읽은(쓴) 파일의 기준을 든 쓰기 문입니다(`getEditorDocument`). */
         AssetWriter& getAssetWriter();
-        /** @brief 문서가 디스크와 같아졌을 때(읽은 직후) 저장이 쓸 파일의 지금 내용을 기준으로 적습니다(`AssetWriter::capture`). */
-        void captureDiskBaseline();
         /**
          * @brief 지금 저장해도 되면 true 입니다. false 이면 `saveDocumentAndClearDirty` 가 `saveDocument` 를 호출하지 않고 false 를 반환합니다.
          * @details 문서를 읽지 못한 패널(깨졌거나 새 형식)은 이전 문서의 데이터를 가지고 있다. 그대로 쓰면 읽지 못한 파일을 이전 문서로 덮어쓴다.

@@ -14,7 +14,7 @@ namespace sw
 {
     enum class AnimationBlendMode : uint8;
 
-    struct AnimationGraphLink;
+    struct AnimationStateTransition;
     struct AnimationGraphNode;
 
     class AnimationGraphAsset;
@@ -34,10 +34,7 @@ namespace sw
         /** @brief 이름의 재생할 것입니다. 없으면 nullptr 입니다. 돌려준 것은 다음 `findPlayable` 까지 살아 있어야 합니다. */
         virtual const IAnimationPlayable* findPlayable( const hashed_string& name ) const = 0;
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @struct AnimationGraphPlayerState
      * @brief `AnimationGraphPlayer` 의 되살릴 값입니다(지금 상태 이름과 재생 슬롯). 노드 id 는 이름에서 다시 구한다.
@@ -107,7 +104,7 @@ namespace sw
 
     private:
         /** @brief 링크가 정한 방식(크로스페이드 길이 또는 inertialization 반감기)으로 노드로 넘어갑니다. @p loopWhenUnspecified 는 노드에 "loopMode" 가 없을 때의 반복 방식이고, 비면 재생할 것의 기본값입니다. */
-        bool enterNodeThroughLink( const AnimationGraphNode& node, const AnimationGraphLink& link, optional<LoopMode> loopWhenUnspecified );
+        bool enterNodeThroughTransition( const AnimationGraphNode& node, const AnimationStateTransition& link, optional<LoopMode> loopWhenUnspecified );
         /** @brief 노드로 넘어갑니다. 크로스페이드에서 @p blendSeconds 가 비면 기본값입니다. inertialization 이면 @p blendSeconds 는 반감기입니다. */
         bool enterNode( const AnimationGraphNode& node, optional<LoopMode> loopWhenUnspecified, AnimationBlendMode blendMode, optional<Duration> blendSeconds );
         /** @brief 이름으로 재생할 것을 찾아 재생(크로스페이드 또는 inertialization)합니다. */

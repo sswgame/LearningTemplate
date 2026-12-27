@@ -18,7 +18,7 @@ namespace sw
 {
     namespace
     {
-        struct SpriteMeshBuilderInternal
+        struct SlicedSpriteDefInternal
         {
             /** @brief 한 축의 구간 하나입니다. 위치 [start, end] 와 그 구간이 읽는 프레임 좌표 [uvStart, uvEnd] 를 가집니다. */
             struct Span
@@ -118,6 +118,7 @@ namespace sw
                 using ValueType                                  = Mesh;
                 static constexpr const utf8*      kAssetKindName = "SlicedSpriteMesh";
                 static constexpr AssetCacheSource kSource        = AssetCacheSource::Built;
+                static constexpr MemoryTag        kMemoryTag     = PrimitiveMeshBuilder::kMemoryTag;
             };
 
             /** @brief 값에 맞는 정점을 만들어 메시 하나로 만듭니다. 정점이 없으면(크기 0) nullptr 입니다. */
@@ -136,10 +137,7 @@ namespace sw
             static AssetCache<SlicedMeshCachePolicy>& getSlicedMeshCache() { return engine::getSubsystem<AssetManager>().getAssetCache<AssetCache<SlicedMeshCachePolicy>>(); }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     bool SlicedSpriteDef::operator==( const SlicedSpriteDef& other ) const
     {
         return Memory::compare( &_size, &other._size, sizeof( _size ) ) == 0 && Memory::compare( &_border, &other._border, sizeof( _border ) ) == 0 &&
@@ -167,7 +165,7 @@ namespace sw
 
     void SlicedSpriteDef::makeSlicedVertices( const SlicedSpriteDef& desc, vector<MeshVertex>& outListVertex )
     {
-        using Internal = SpriteMeshBuilderInternal;
+        using Internal = SlicedSpriteDefInternal;
         outListVertex.clear();
         const float32 width  = MathUtil::max( desc._size._x, 0.0f );
         const float32 height = MathUtil::max( desc._size._y, 0.0f );
@@ -204,12 +202,8 @@ namespace sw
 
     shared_ptr<Mesh> SlicedSpriteDef::acquireSlicedMesh( const SlicedSpriteDef& desc )
     {
-        const ScopedMemoryTag memoryScope{ PrimitiveMeshBuilder::kMemoryTag };
-        return SpriteMeshBuilderInternal::getSlicedMeshCache().acquire( desc, &SpriteMeshBuilderInternal::createSlicedMesh );
+        return SlicedSpriteDefInternal::getSlicedMeshCache().acquire( desc, &SlicedSpriteDefInternal::createSlicedMesh );
     }
-} // namespace sw
 
-namespace sw
-{
-    SW_BUILT_IN_ASSET_CACHE( SlicedSpriteMeshCache, AssetCache<SpriteMeshBuilderInternal::SlicedMeshCachePolicy> );
+    SW_BUILT_IN_ASSET_CACHE( SlicedSpriteMeshCache, AssetCache<SlicedSpriteDefInternal::SlicedMeshCachePolicy> );
 } // namespace sw

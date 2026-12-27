@@ -8,6 +8,7 @@
 #include "Game/Framework/Kits/Genre/Strategy/RealTimeStrategy/SkirmishMatch.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Game/Framework/Kits/Genre/Strategy/RealTimeStrategy/RTSTestWorld.h"
 
 SW_TEST_FILE_BEGIN( TestSkirmishMatch )
 
@@ -15,23 +16,19 @@ using namespace sw;
 
 namespace
 {
-    constexpr const utf8* kSkirmishUnitXML = R"(<RTSCatalog supplyMax="200">
-  <Rules fixedStep="0.05" minimumDamage="0.5" repathInterval="0.5" visionInterval="0.25" interactSlack="0.35" resourceSearchRadius="8" constructionStartRatio="0.1" underAttackCooldown="10" autoTargetLeashScale="1.5" productionQueueMax="5" flowFieldGroupSize="6" bucketSize="4" resources="Minerals,Gas"/>
+    constexpr const utf8* kSkirmishUnitXML = R"(
   <Unit id="minerals" name="minerals" kind="Resource" resource="Minerals" amount="1500" footprint="1"/>
   <Unit id="rich_minerals" name="rich_minerals" kind="Resource" resource="Minerals" amount="900" footprint="1"/>
   <Unit id="geyser" name="geyser" kind="Resource" resource="Gas" amount="2500" footprint="2" needsExtractor="true"/>
   <Unit id="command_center" name="command_center" kind="Building" hp="1500" armor="1" footprint="4" depot="true" provides="10" producedBy="worker" buildTime="75" sight="10" cost="Minerals:400"/>
-  <Unit id="worker" name="worker" hp="60" speed="2.8" radius="0.35" damage="5" range="0.2" cooldown="1.1" worker="true" producedBy="command_center" supply="1" buildTime="13" gatherTime="2.8" cargo="8" sight="7" cost="Minerals:50"/>
-</RTSCatalog>)";
+  <Unit id="worker" name="worker" hp="60" speed="2.8" radius="0.35" damage="5" range="0.2" cooldown="1.1" worker="true" producedBy="command_center" supply="1" buildTime="13" gatherTime="2.8" cargo="8" sight="7" cost="Minerals:50"/>)";
 
     /** @brief 간헐천이 없는 카탈로그 — 맵 배치가 놓는 유닛이 빠졌다. */
-    constexpr const utf8* kNoGeyserUnitXML = R"(<RTSCatalog supplyMax="200">
-  <Rules fixedStep="0.05" minimumDamage="0.5" repathInterval="0.5" visionInterval="0.25" interactSlack="0.35" resourceSearchRadius="8" constructionStartRatio="0.1" underAttackCooldown="10" autoTargetLeashScale="1.5" productionQueueMax="5" flowFieldGroupSize="6" bucketSize="4" resources="Minerals,Gas"/>
+    constexpr const utf8* kNoGeyserUnitXML = R"(
   <Unit id="minerals" name="minerals" kind="Resource" resource="Minerals" amount="1500" footprint="1"/>
   <Unit id="rich_minerals" name="rich_minerals" kind="Resource" resource="Minerals" amount="900" footprint="1"/>
   <Unit id="command_center" name="command_center" kind="Building" hp="1500" armor="1" footprint="4" depot="true" provides="10" producedBy="worker" buildTime="75" sight="10" cost="Minerals:400"/>
-  <Unit id="worker" name="worker" hp="60" speed="2.8" radius="0.35" damage="5" range="0.2" cooldown="1.1" worker="true" producedBy="command_center" supply="1" buildTime="13" gatherTime="2.8" cargo="8" sight="7" cost="Minerals:50"/>
-</RTSCatalog>)";
+  <Unit id="worker" name="worker" hp="60" speed="2.8" radius="0.35" damage="5" range="0.2" cooldown="1.1" worker="true" producedBy="command_center" supply="1" buildTime="13" gatherTime="2.8" cargo="8" sight="7" cost="Minerals:50"/>)";
 
     constexpr uint8   kBothHuman      = SkirmishMatch::kHumanPlayer0 | SkirmishMatch::kHumanPlayer1;
     constexpr int32   kStartMinerals  = 50;
@@ -46,7 +43,7 @@ namespace
     struct SkirmishTestMap
     {
         SkirmishMap    _map;
-        TileMapXMLData _tileMap;
+        TileMapData _tileMap;
 
         SkirmishTestMap()
         {
@@ -125,7 +122,7 @@ namespace
 SW_TEST_CASE( SkirmishMatchTest, MatchOpensFromTheMapData )
 {
     RTSCatalog catalog;
-    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kSkirmishUnitXML, "SkirmishMatchTest" ) );
+    SW_REQUIRE_TRUE( test::RTSTestWorld::loadUnits( catalog, kSkirmishUnitXML ) );
     SkirmishMatch         match;
     const SkirmishTestMap map;
     SW_REQUIRE_TRUE( map.open( match, catalog, kBothHuman, makeSettings() ) );
@@ -164,7 +161,7 @@ SW_TEST_CASE( SkirmishMatchTest, MatchOpensFromTheMapData )
 SW_TEST_CASE( SkirmishMatchTest, MissingLayoutUnitRefusesTheMatch )
 {
     RTSCatalog catalog;
-    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kNoGeyserUnitXML, "SkirmishMatchTest" ) );
+    SW_REQUIRE_TRUE( test::RTSTestWorld::loadUnits( catalog, kNoGeyserUnitXML ) );
     SW_EXPECT_LOG( "SkirmishMatch.MapLayoutPlacesBut" );
     SkirmishTestMap map;
     map.add( "geyser", RTSSimulation::kNoOwner, int2{ 8, 2 } );
@@ -178,7 +175,7 @@ SW_TEST_CASE( SkirmishMatchTest, MissingLayoutUnitRefusesTheMatch )
 SW_TEST_CASE( SkirmishMatchTest, IncompleteMapRefusesTheMatch )
 {
     RTSCatalog catalog;
-    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kSkirmishUnitXML, "SkirmishMatchTest" ) );
+    SW_REQUIRE_TRUE( test::RTSTestWorld::loadUnits( catalog, kSkirmishUnitXML ) );
     const auto isRefused = [&catalog]( const SkirmishTestMap& map )
     {
         SkirmishMatch match;
@@ -223,7 +220,7 @@ SW_TEST_CASE( SkirmishMatchTest, IncompleteMapRefusesTheMatch )
 SW_TEST_CASE( SkirmishMatchTest, ChangingTheMapChangesTheMatch )
 {
     RTSCatalog catalog;
-    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kSkirmishUnitXML, "SkirmishMatchTest" ) );
+    SW_REQUIRE_TRUE( test::RTSTestWorld::loadUnits( catalog, kSkirmishUnitXML ) );
     SkirmishTestMap threePlayers;
     threePlayers.addStart( 2, float2{ 30.0f, 8.0f } );
     threePlayers.addBase( 2, int2{ 28, 6 } );
@@ -255,7 +252,7 @@ SW_TEST_CASE( SkirmishMatchTest, ChangingTheMapChangesTheMatch )
 SW_TEST_CASE( SkirmishMatchTest, LockstepAndStateRoundTripKeepTheChecksum )
 {
     RTSCatalog catalog;
-    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kSkirmishUnitXML, "SkirmishMatchTest" ) );
+    SW_REQUIRE_TRUE( test::RTSTestWorld::loadUnits( catalog, kSkirmishUnitXML ) );
     const SkirmishTestMap map;
     SkirmishMatch         host;
     SkirmishMatch         client;
@@ -282,7 +279,7 @@ SW_TEST_CASE( SkirmishMatchTest, LockstepAndStateRoundTripKeepTheChecksum )
 SW_TEST_CASE( SkirmishMatchTest, PausedFramesKeepTheChecksum )
 {
     RTSCatalog catalog;
-    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kSkirmishUnitXML, "SkirmishMatchTest" ) );
+    SW_REQUIRE_TRUE( test::RTSTestWorld::loadUnits( catalog, kSkirmishUnitXML ) );
     const SkirmishTestMap map;
     SkirmishMatch         host;
     SkirmishMatch         client;
@@ -303,7 +300,7 @@ SW_TEST_CASE( SkirmishMatchTest, PausedFramesKeepTheChecksum )
 SW_TEST_CASE( SkirmishMatchTest, MissionTriggersFireOnceAndDeclareTheWinner )
 {
     RTSCatalog catalog;
-    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kSkirmishUnitXML, "SkirmishMatchTest" ) );
+    SW_REQUIRE_TRUE( test::RTSTestWorld::loadUnits( catalog, kSkirmishUnitXML ) );
     SkirmishTestMap map;
     SkirmishTrigger wave;
     wave._id        = hashed_string( "wave" );
@@ -356,7 +353,7 @@ SW_TEST_CASE( SkirmishMatchTest, MissionTriggersFireOnceAndDeclareTheWinner )
 SW_TEST_CASE( SkirmishMatchTest, ReplayReproducesTheMatch )
 {
     RTSCatalog catalog;
-    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kSkirmishUnitXML, "SkirmishMatchTest" ) );
+    SW_REQUIRE_TRUE( test::RTSTestWorld::loadUnits( catalog, kSkirmishUnitXML ) );
     const SkirmishTestMap map;
     SkirmishMatch         played;
     SW_REQUIRE_TRUE( map.open( played, catalog, kBothHuman, makeSettings() ) );
@@ -372,9 +369,15 @@ SW_TEST_CASE( SkirmishMatchTest, ReplayReproducesTheMatch )
     run( played, 60 );
     SW_REQUIRE_TRUE( played.canReplay() );
 
+    // 새 판을 열지 못해 되돌린 기록으로도 같은 리플레이가 된다.
+    played.restoreReplayLog( played.takeReplayLog() );
+    SW_EXPECT_FALSE( played.isReplaying() );
+    SW_REQUIRE_TRUE( played.canReplay() );
+
     SkirmishMatch replayed;
     SW_REQUIRE_TRUE( map.open( replayed, catalog, kBothHuman, makeSettings() ) );
     replayed.playReplay( played.takeReplayLog() );
+    SW_EXPECT_EQUAL( 1, replayed.countPendingReplay() );
     SW_EXPECT_EQUAL( 0, replayed.applyCommand( 0, command ) );
     run( replayed, 100 );
     SW_EXPECT_EQUAL( 0, replayed.countPendingReplay() );

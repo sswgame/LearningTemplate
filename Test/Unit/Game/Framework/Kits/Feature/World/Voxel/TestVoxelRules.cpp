@@ -9,13 +9,14 @@
 #include "Game/Framework/Kits/Feature/World/Voxel/VoxelBlockCatalog.h"
 #include "Game/Framework/Kits/Feature/World/Voxel/VoxelBlueprint.h"
 #include "Game/Framework/Kits/Feature/World/Voxel/VoxelBody.h"
+#include "Game/Framework/Kits/Feature/World/Voxel/Component/VoxelGameModeComponent.h"
 #include "Game/Framework/Kits/Feature/World/Voxel/VoxelLight.h"
 #include "Game/Framework/Kits/Feature/World/Voxel/VoxelMob.h"
 #include "Game/Framework/Kits/Feature/World/Voxel/VoxelRailCart.h"
 #include "Game/Framework/Kits/Feature/World/Voxel/VoxelFluid.h"
 #include "Game/Framework/Kits/Feature/World/Voxel/VoxelRayHit.h"
 #include "Game/Framework/Kits/Feature/World/Voxel/VoxelSignal.h"
-#include "Game/Framework/Kits/Feature/World/Voxel/VoxelSurvival.h"
+#include "Game/Framework/Kits/Feature/World/Voxel/VoxelSurvivalState.h"
 #include "Game/Framework/Kits/Feature/World/Voxel/VoxelTerrainRules.h"
 #include "Game/Framework/Kits/Feature/World/Voxel/VoxelWorld.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/ItemCatalog.h"
@@ -23,6 +24,7 @@
 #include "Game/Framework/Runtime/Gameplay/Needs/NeedCatalog.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Data/Serialization/Serializer/StateBytesTestUtil.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 
 #include <limits>
@@ -290,18 +292,18 @@ SW_TEST_CASE( VoxelBlockCatalogTest, MaterialAtlasGridMustMatchTheCatalog )
     const float4                   catalogGrid{ static_cast<float32>( rootDefaults._atlasColumns ), static_cast<float32>( rootDefaults._atlasRows ), static_cast<float32>( rootDefaults._tileTexels ), 0.0f };
     const float4                   otherGrid{ catalogGrid._x + 1.0f, catalogGrid._y, catalogGrid._z, 0.0f };
 
-    VoxelAtlasGridGate same;
+    VoxelAtlasGridValidation same;
     SW_EXPECT_FALSE( same.update( rig._catalog, false, nullptr, nullptr, "same.material" ) ); // 준비 전 — 견주지 않고 그리지 않는다
     SW_EXPECT_TRUE( same.isPending() );
     SW_EXPECT_TRUE( same.update( rig._catalog, true, &catalogGrid, &catalogGrid, "same.material" ) );
 
     SW_EXPECT_LOG( "VoxelBlockCatalog.AtlasGridMismatch" ); // 한 줄 — 아래에서 거듭 불러도 다시 견주지 않는다
-    VoxelAtlasGridGate other;
+    VoxelAtlasGridValidation other;
     SW_EXPECT_FALSE( other.update( rig._catalog, true, &otherGrid, &otherGrid, "other.material" ) );
     SW_EXPECT_FALSE( other.update( rig._catalog, true, &catalogGrid, &catalogGrid, "other.material" ) );
     SW_EXPECT_FALSE( other.isPending() );
 
-    VoxelAtlasGridGate missing; // 머티리얼에 칸이 없으면 다른 것이다
+    VoxelAtlasGridValidation missing; // 머티리얼에 칸이 없으면 다른 것이다
     SW_EXPECT_FALSE( missing.update( rig._catalog, true, &catalogGrid, nullptr, "missing.material" ) );
 }
 
@@ -352,22 +354,45 @@ SW_TEST_CASE( VoxelWorldTest, BoundaryBlockAlsoAdvancesItsNeighborRevision )
     VoxelFixture                              rig;
     const VoxelFixture::ChunkRevisionSnapshot loaded( rig._world );
     SW_REQUIRE_TRUE( rig._world.setBlock( 5, 0, 5, rig._stone ) );
+    // 광량이 청크를 넘어 번지므로 둘레 여덟 청크의 판도 오른다(VoxelWorld::setBlock).
     SW_EXPECT_TRUE( loaded.hasChanged( rig._world, 0, 0 ) );
-    SW_EXPECT_FALSE( loaded.hasChanged( rig._world, 1, 0 ) );
+    SW_EXPECT_TRUE( loaded.hasChanged( rig._world, 1, 0 ) );
+    SW_EXPECT_TRUE( loaded.hasChanged( rig._world, 0, 1 ) );
+    SW_EXPECT_TRUE( loaded.hasChanged( rig._world, 1, 1 ) );
 
-    const VoxelFixture::ChunkRevisionSnapshot inner( rig._world );
+    const VoxelFixture::ChunkRevisionSnapshot same( rig._world );
     SW_REQUIRE_TRUE( rig._world.setBlock( 5, 0, 5, rig._stone ) ); // 같은 값은 판을 올리지 않는다
-    SW_EXPECT_FALSE( inner.hasChanged( rig._world, 0, 0 ) );
+    SW_EXPECT_FALSE( same.hasChanged( rig._world, 0, 0 ) );
+    SW_EXPECT_FALSE( same.hasChanged( rig._world, 1, 0 ) );
+}
 
-    SW_REQUIRE_TRUE( rig._world.setBlock( kVoxelChunkSize - 1, 0, 3, rig._stone ) );
-    SW_EXPECT_TRUE( inner.hasChanged( rig._world, 1, 0 ) );
+// 가림 · 발광이 그대로인 편집(공기 ↔ 물)은 빛이 번지지 않으니 제 청크와, 가장자리 칸이면 맞닿은 이웃만 다시 메싱한다.
+SW_TEST_CASE( VoxelWorldTest, EditThatKeepsTheLightAdvancesOnlyTouchingChunks )
+{
+    VoxelFixture                              rig;
+    const VoxelFixture::ChunkRevisionSnapshot inner( rig._world );
+    SW_REQUIRE_TRUE( rig._world.setBlock( 5, 1, 5, rig._water ) );
+    SW_EXPECT_TRUE( inner.hasChanged( rig._world, 0, 0 ) );
+    SW_EXPECT_FALSE( inner.hasChanged( rig._world, 1, 0 ) );
     SW_EXPECT_FALSE( inner.hasChanged( rig._world, 0, 1 ) );
+    SW_EXPECT_FALSE( inner.hasChanged( rig._world, 1, 1 ) );
 
     const VoxelFixture::ChunkRevisionSnapshot edge( rig._world );
-    SW_REQUIRE_TRUE( rig._world.setBlock( kVoxelChunkSize, 0, kVoxelChunkSize, rig._stone ) ); // 청크 (1, 1) 의 모서리
-    SW_EXPECT_TRUE( edge.hasChanged( rig._world, 0, 1 ) );
+    SW_REQUIRE_TRUE( rig._world.setBlock( 15, 1, 5, rig._water ) ); // 청크 (1, 0) 과 맞닿은 칸
+    SW_EXPECT_TRUE( edge.hasChanged( rig._world, 0, 0 ) );
     SW_EXPECT_TRUE( edge.hasChanged( rig._world, 1, 0 ) );
-    SW_EXPECT_FALSE( edge.hasChanged( rig._world, 0, 0 ) );
+    SW_EXPECT_FALSE( edge.hasChanged( rig._world, 0, 1 ) );
+    SW_EXPECT_FALSE( edge.hasChanged( rig._world, 1, 1 ) );
+
+    const VoxelFixture::ChunkRevisionSnapshot corner( rig._world );
+    SW_REQUIRE_TRUE( rig._world.setBlock( 15, 1, 15, rig._water ) ); // 모서리 칸은 대각선 이웃의 꼭짓점 그늘에도 닿는다
+    SW_EXPECT_TRUE( corner.hasChanged( rig._world, 1, 0 ) );
+    SW_EXPECT_TRUE( corner.hasChanged( rig._world, 0, 1 ) );
+    SW_EXPECT_TRUE( corner.hasChanged( rig._world, 1, 1 ) );
+
+    const VoxelFixture::ChunkRevisionSnapshot opaque( rig._world );
+    SW_REQUIRE_TRUE( rig._world.setBlock( 5, 1, 5, rig._stone ) ); // 가림이 바뀌면 둘레 청크의 광량이 바뀐다
+    SW_EXPECT_TRUE( opaque.hasChanged( rig._world, 1, 1 ) );
 }
 
 // 내렸다 다시 올리거나 월드를 다시 연 청크는 앞 판의 번호를 되풀이하지 않는다 — 뷰가 옛 메시를 같은 판으로 보지 않게.
@@ -408,6 +433,73 @@ SW_TEST_CASE( VoxelWorldTest, StateRoundTripsAndBumpsRevisions )
     SW_EXPECT_EQUAL( uint32( 32 * 32 ), countWorldBlocks( restored._world, restored._stone ) );
     SW_EXPECT_TRUE( before.hasChanged( restored._world, 1, 1 ) ); // 이미 만든 메시가 낡은 것이 된다
     SW_EXPECT_TRUE( VoxelFixture::save( restored._world ) == listSaved );
+}
+
+SW_TEST_CASE( VoxelWorldTest, IslandBytesLoadOnlyOnTheSameSeed )
+{
+    VoxelFixture rig;
+    SW_REQUIRE_TRUE( rig._world.setBlock( 20, 9, 20, rig._glass ) );
+    vector<uint8> bytes;
+    VoxelGameModeComponent::writeIsland( rig._world, 7, bytes );
+
+    VoxelFixture restored;
+    SW_EXPECT_FALSE( VoxelGameModeComponent::readIsland( bytes, 8, restored._world ) );
+    SW_EXPECT_TRUE( restored._world.getBlock( 20, 9, 20 ) == kVoxelAirBlock );
+    SW_REQUIRE_TRUE( VoxelGameModeComponent::readIsland( bytes, 7, restored._world ) );
+    SW_EXPECT_TRUE( restored._world.getBlock( 20, 9, 20 ) == restored._glass );
+}
+
+// 온라인으로 받은 섬은 남이 만든 바이트다. 어느 길이에서 잘렸든, 시드 뒤가 다른 형식의 바이트든 거절하고 월드를 그대로 둔다(구간 · 팔레트 · 청크 좌표는 `CraftedStateLeavesTheWorldAlone`).
+SW_TEST_CASE( VoxelWorldTest, BrokenIslandBytesAreRefused )
+{
+    constexpr uint32 kSeed = 7;
+    VoxelFixture     rig;
+    rig.layFloor( 2 );
+    SW_REQUIRE_TRUE( rig._world.setBlock( 20, 9, 20, rig._glass ) );
+    vector<uint8> bytes;
+    VoxelGameModeComponent::writeIsland( rig._world, kSeed, bytes );
+
+    VoxelFixture target;
+    SW_REQUIRE_TRUE( target._world.setBlock( 2, 2, 2, target._stone ) );
+    const vector<uint8> listBefore = VoxelFixture::save( target._world );
+    for ( size_t size = 0; size < bytes.size(); ++size )
+    {
+        const vector<uint8> listTruncated( bytes.begin(), bytes.begin() + static_cast<ptrdiff_t>( size ) );
+        SW_EXPECT_FALSE( VoxelGameModeComponent::readIsland( listTruncated, kSeed, target._world ) );
+    }
+
+    // 멀쩡한 섬 뒤에 다른 바이트를 붙였다
+    vector<uint8> listTrailing = bytes;
+    listTrailing.push_back( uint8( 0 ) );
+    SW_EXPECT_FALSE( VoxelGameModeComponent::readIsland( listTrailing, kSeed, target._world ) );
+
+    // 시드는 맞지만 그 뒤가 섬 상태가 아니다(다른 파일을 올렸다)
+    SW_EXPECT_LOG( "StateIO.HeaderTagMismatch" );
+    vector<uint8> listForeign( bytes.size(), uint8( 0xA5 ) );
+    Memory::copy( listForeign.data(), bytes.data(), sizeof( uint32 ) );
+    SW_EXPECT_FALSE( VoxelGameModeComponent::readIsland( listForeign, kSeed, target._world ) );
+
+    SW_EXPECT_TRUE( VoxelFixture::save( target._world ) == listBefore ); // 거절은 월드를 바꾸지 않는다
+    SW_REQUIRE_TRUE( VoxelGameModeComponent::readIsland( bytes, kSeed, target._world ) );
+    SW_EXPECT_TRUE( target._world.getBlock( 20, 9, 20 ) == target._glass );
+}
+
+SW_TEST_CASE( VoxelWorldTest, IslandSlotsCycleBackToTheFirst )
+{
+    SW_EXPECT_EQUAL( VoxelGameModeComponent::computeNextIslandSlot( 0 ), 1 );
+    SW_EXPECT_EQUAL( VoxelGameModeComponent::computeNextIslandSlot( VoxelGameModeComponent::kIslandSlotCount - 1 ), 0 );
+}
+
+SW_TEST_CASE( VoxelBodyTest, BuriedBodyIsLiftedOnTopOfTheBlocks )
+{
+    VoxelFixture rig;
+    SW_REQUIRE_TRUE( rig._world.setBlock( 5, 3, 5, rig._stone ) );
+    SW_REQUIRE_TRUE( rig._world.setBlock( 5, 4, 5, rig._stone ) );
+    VoxelBody body = VoxelBodyTestUtil::makeBody();
+    body.setPosition( float3{ 5.5f, 3.2f, 5.5f } );
+    body.liftOutOfBlocks( rig._world );
+    SW_EXPECT_NEAR( 5.0f, body.getPosition()._y, 0.01f );
+    SW_EXPECT_FALSE( body.isBlockedAt( rig._world, body.getPosition() ) );
 }
 
 SW_TEST_CASE( VoxelWorldTest, CraftedStateLeavesTheWorldAlone )
@@ -475,8 +567,8 @@ SW_TEST_CASE( VoxelWorldTest, ResidencyLoadsOnlyTheRadiusNearestFirst )
     VoxelFixture rig;
     VoxelWorld   world;
     SW_REQUIRE_TRUE( world.initialize( 8, 8, rig._catalog ) );
-    world.setChunkGenerator( [&rig]( const VoxelWorld&, int32, int32, vector<VoxelBlockIndex>& outBlocks )
-    { outBlocks[0] = rig._stone; } ); // 청크마다 모서리 블록 하나
+    world.setChunkGenerator( [&rig]( const VoxelWorld&, int32, int32, vector<VoxelBlockIndex>& outListBlock )
+    { outListBlock[0] = rig._stone; } ); // 청크마다 모서리 블록 하나
     SW_EXPECT_EQUAL( uint32( 3 ), world.updateResidency( 4, 4, 2, 3 ) );
     SW_EXPECT_EQUAL( uint32( 3 ), world.getResidentChunkCount() );
     SW_EXPECT_TRUE( world.isChunkResident( 4, 4 ) ); // 가운데가 먼저다
@@ -522,10 +614,10 @@ SW_TEST_CASE( VoxelWorldTest, UnloadStoresOnlyChangedChunksAndReloadRestoresThem
     VoxelWorld   world;
     int32        generatedCount = 0;
     SW_REQUIRE_TRUE( world.initialize( 4, 4, rig._catalog ) );
-    world.setChunkGenerator( [&rig, &generatedCount]( const VoxelWorld&, int32, int32, vector<VoxelBlockIndex>& outBlocks )
+    world.setChunkGenerator( [&rig, &generatedCount]( const VoxelWorld&, int32, int32, vector<VoxelBlockIndex>& outListBlock )
     {
         ++generatedCount;
-        outBlocks[0] = rig._stone;
+        outListBlock[0] = rig._stone;
     } );
     (void)world.updateResidency( 1, 1, 1, 100 );
     SW_REQUIRE_EQUAL( 9, generatedCount );
@@ -845,7 +937,7 @@ namespace
         ItemCatalog   _items;
         RecipeCatalog _recipes;
         NeedCatalog   _needs;
-        VoxelSurvival _survival;
+        VoxelSurvivalState _survival;
 
         VoxelSurvivalFixture()
         {
@@ -857,10 +949,25 @@ namespace
     };
 } // namespace
 
+/** @brief [VoxelSurvivalTest] 아이템 표의 능력치 이름은 아이템과 강화 단계 모두 본다 */
+SW_TEST_CASE( VoxelSurvivalTest, ItemStatNamesAreChecked )
+{
+    VoxelSurvivalFixture rig;
+    SW_EXPECT_TRUE( rig._items.validateStatNames( VoxelItemStat::kArrName ) );
+
+    SW_EXPECT_LOG( "StatBlock.UnknownName" );
+    ItemCatalog itemTypo;
+    SW_REQUIRE_TRUE( itemTypo.loadFromDetachedText( R"(<ItemCatalog><Item id="pick"><Stats teir="2"/></Item></ItemCatalog>)", "VoxelSurvivalTest" ) );
+    SW_EXPECT_FALSE( itemTypo.validateStatNames( VoxelItemStat::kArrName ) );
+    ItemCatalog levelTypo;
+    SW_REQUIRE_TRUE( levelTypo.loadFromDetachedText( R"(<ItemCatalog><Item id="ingot"/><EnhanceTable id="tool"><Level success="1"><Stats sped="4"/><Material item="ingot" count="1"/></Level></EnhanceTable></ItemCatalog>)", "VoxelSurvivalTest" ) );
+    SW_EXPECT_FALSE( levelTypo.validateStatNames( VoxelItemStat::kArrName ) );
+}
+
 SW_TEST_CASE( VoxelSurvivalTest, StarvingDrainsHealthAndEatingStopsIt )
 {
     VoxelSurvivalFixture rig;
-    VoxelSurvival&       survival = rig._survival;
+    VoxelSurvivalState&       survival = rig._survival;
     SW_EXPECT_EQUAL( 2, survival.give( hashed_string( "apple" ), 2 ) );
     SW_EXPECT_FALSE( survival.eatSelected() ); // 가득 차 있으면 먹지 않는다
     survival.advanceNeeds( 25.0f ); // 허기가 바닥난다
@@ -881,10 +988,10 @@ SW_TEST_CASE( VoxelSurvivalTest, StarvingDrainsHealthAndEatingStopsIt )
 SW_TEST_CASE( VoxelSurvivalTest, BagSwapBringsStoredStacksToTheSelectedSlot )
 {
     VoxelSurvivalFixture rig;
-    VoxelSurvival&       survival = rig._survival;
+    VoxelSurvivalState&       survival = rig._survival;
     SW_EXPECT_EQUAL( 0, survival.getSelectedIndex() );
     SW_EXPECT_FALSE( survival.swapSelectedWithBag() ); // 가방이 비었다
-    for ( int32 slot = 0; slot < VoxelSurvival::kHotbarSlotCount; ++slot )
+    for ( int32 slot = 0; slot < VoxelSurvivalState::kHotbarSlotCount; ++slot )
     {
         SW_EXPECT_EQUAL( 64, survival.give( hashed_string( "stone" ), 64 ) );
     }
@@ -894,15 +1001,15 @@ SW_TEST_CASE( VoxelSurvivalTest, BagSwapBringsStoredStacksToTheSelectedSlot )
     SW_EXPECT_EQUAL( 9 * 64, survival.countItem( hashed_string( "stone" ) ) );
 
     survival.selectRelative( -1 );
-    SW_EXPECT_EQUAL( VoxelSurvival::kHotbarSlotCount - 1, survival.getSelectedIndex() );
+    SW_EXPECT_EQUAL( VoxelSurvivalState::kHotbarSlotCount - 1, survival.getSelectedIndex() );
     survival.select( 99 );
-    SW_EXPECT_EQUAL( VoxelSurvival::kHotbarSlotCount - 1, survival.getSelectedIndex() );
+    SW_EXPECT_EQUAL( VoxelSurvivalState::kHotbarSlotCount - 1, survival.getSelectedIndex() );
 }
 
 SW_TEST_CASE( VoxelSurvivalTest, ToolTierDecidesDropAndSpeedAndWearsTheTool )
 {
     VoxelSurvivalFixture rig;
-    VoxelSurvival&       survival = rig._survival;
+    VoxelSurvivalState&       survival = rig._survival;
     VoxelBlockDef        stone;
     stone._id       = hashed_string( "stone" );
     stone._hardness = 2.0f;
@@ -933,7 +1040,7 @@ SW_TEST_CASE( VoxelSurvivalTest, ToolTierDecidesDropAndSpeedAndWearsTheTool )
 SW_TEST_CASE( VoxelSurvivalTest, HandCraftIsImmediateAndFurnaceWaitsInTheQueue )
 {
     VoxelSurvivalFixture rig;
-    VoxelSurvival&       survival = rig._survival;
+    VoxelSurvivalState&       survival = rig._survival;
     SW_EXPECT_EQUAL( 1, survival.give( hashed_string( "log" ), 1 ) );
     SW_EXPECT_EQUAL( 2, survival.give( hashed_string( "ore" ), 2 ) );
     SW_EXPECT_TRUE( survival.craft( hashed_string{} ) == CraftResult::Ok );
@@ -954,7 +1061,7 @@ SW_TEST_CASE( VoxelSurvivalTest, HandCraftIsImmediateAndFurnaceWaitsInTheQueue )
 SW_TEST_CASE( VoxelSurvivalTest, EnchantNeedsMaterialAndStateRoundTrips )
 {
     VoxelSurvivalFixture rig;
-    VoxelSurvival&       survival = rig._survival;
+    VoxelSurvivalState&       survival = rig._survival;
     SW_EXPECT_EQUAL( 1, survival.give( hashed_string( "pick" ), 1 ) );
     SW_EXPECT_TRUE( survival.enchant() != InventoryCommandResult::Ok ); // 재료가 없다
     SW_EXPECT_EQUAL( 1, survival.give( hashed_string( "ingot" ), 1 ) );
@@ -967,20 +1074,17 @@ SW_TEST_CASE( VoxelSurvivalTest, EnchantNeedsMaterialAndStateRoundTrips )
     SW_EXPECT_NEAR( 0.25f, survival.evaluateMining( stone )._seconds, 0.001f ); // 속도 4 + 강화 4
 
     survival.select( 3 );
-    Archive writing;
-    survival.writeState( writing );
-    const vector<uint8> listSaved( writing.getData(), writing.getData() + writing.getSize() );
+    Archive written;
+    survival.writeState( written );
 
-    VoxelSurvival restored;
+    VoxelSurvivalState restored;
     restored.initialize( rig._items, rig._recipes, rig._needs );
-    Archive reading( listSaved.data(), listSaved.size() );
-    SW_REQUIRE_TRUE( restored.readState( reading ) );
+    SW_REQUIRE_TRUE( StateBytesTestUtil::readFrom( written, restored ) );
     SW_EXPECT_EQUAL( 3, restored.getSelectedIndex() );
     SW_EXPECT_EQUAL( 1, restored.countItem( hashed_string( "pick" ) ) );
 
-    VoxelSurvival unopened;
-    Archive       readingUnopened( listSaved.data(), listSaved.size() );
-    SW_EXPECT_FALSE( unopened.readState( readingUnopened ) );
+    VoxelSurvivalState unopened;
+    SW_EXPECT_FALSE( StateBytesTestUtil::readFrom( written, unopened ) );
 }
 
 // ---- 지형 ----
@@ -1193,6 +1297,35 @@ SW_TEST_CASE( VoxelFluidTest, WaterSpreadsToItsReachAndDriesWithoutASource )
     SW_EXPECT_EQUAL( kVoxelAirBlock, rig._world.getBlock( 20, 1, 16 ) );
 }
 
+// 이웃 청크가 내려가 있는 가장자리의 흐름은 마르거나 멈춘 채 잊히지 않고, 이웃이 올라오면 이어서 흐른다.
+SW_TEST_CASE( VoxelFluidTest, EdgeFlowWaitsForTheNeighborChunk )
+{
+    VoxelFixture rig;
+    rig.layFloor( 0 );
+    VoxelFluid fluid;
+    fluid.setBlocks( VoxelFluidBlocks{ rig._water, kVoxelAirBlock, kVoxelAirBlock } );
+    (void)rig._world.updateResidency( 0, 0, 0, 4 ); // 청크 (0, 0) 만 남긴다
+    SW_REQUIRE_TRUE( rig._world.isAwaitingChunk( 16, 8 ) );
+    const VoxelCoord source{ 13, 1, 8 };
+    SW_REQUIRE_TRUE( rig._world.setBlock( source, rig._water ) );
+    fluid.notifyEdit( source );
+    for ( int32 step = 0; step < 16; ++step )
+    {
+        (void)fluid.step( rig._world );
+    }
+    SW_EXPECT_EQUAL( uint8( 2 ), fluid.getLevel( VoxelCoord{ 15, 1, 8 } ) );
+    SW_EXPECT_EQUAL( rig._water, rig._world.getBlock( 15, 1, 8 ) );
+
+    (void)rig._world.updateResidency( 0, 0, 2, 4 ); // 이웃이 올라온다(바닥은 저장본에서 돌아온다)
+    for ( int32 step = 0; step < 16; ++step )
+    {
+        (void)fluid.step( rig._world );
+    }
+    SW_EXPECT_EQUAL( rig._water, rig._world.getBlock( 16, 1, 8 ) );
+    SW_EXPECT_EQUAL( uint8( 7 ), fluid.getLevel( VoxelCoord{ 20, 1, 8 } ) );
+    SW_EXPECT_EQUAL( kVoxelAirBlock, rig._world.getBlock( 21, 1, 8 ) );
+}
+
 SW_TEST_CASE( VoxelFluidTest, LavaHardensNextToWaterAndFallsFirst )
 {
     VoxelFixture          rig;
@@ -1239,7 +1372,7 @@ SW_TEST_CASE( VoxelMobTest, NightSpawnsMobsThatChaseStrikeAndBurnAtDawn )
     rules._spawnMinDistance = 4.0f;
     rules._spawnMaxDistance = 6.0f;
     rules._spawnMaxLight    = 7;
-    VoxelMobGroup mobs;
+    VoxelMobManager mobs;
     mobs.initialize( table, rules, 7u );
     const float3 target{ 16.5f, 1.01f, 16.5f };
     mobs.update( rig._world, target, true, VoxelLight::kMaxLevel, 1.5f );
@@ -1257,13 +1390,9 @@ SW_TEST_CASE( VoxelMobTest, NightSpawnsMobsThatChaseStrikeAndBurnAtDawn )
     SW_REQUIRE_TRUE( spawnID != 0 );
     SW_EXPECT_NEAR( 3.0f - rules._body._halfWidth, distance, 0.01f );
 
-    Archive writing;
-    mobs.writeState( writing );
-    const vector<uint8> listSaved( writing.getData(), writing.getData() + writing.getSize() );
-    VoxelMobGroup       restored;
+    VoxelMobManager restored;
     restored.initialize( table, rules, 7u );
-    Archive reading( listSaved.data(), listSaved.size() );
-    SW_REQUIRE_TRUE( restored.readState( reading ) );
+    SW_REQUIRE_TRUE( StateBytesTestUtil::roundTrips( mobs, restored ) );
     SW_EXPECT_EQUAL( 1, restored.getCount() );
 
     mobs.update( rig._world, target, true, VoxelLight::kMaxLevel, 0.05f );
@@ -1272,6 +1401,14 @@ SW_TEST_CASE( VoxelMobTest, NightSpawnsMobsThatChaseStrikeAndBurnAtDawn )
     SW_EXPECT_EQUAL( 1, restored.getCount() );
     SW_REQUIRE_TRUE( restored.hit( spawnID, 3 ) );
     SW_EXPECT_EQUAL( 0, restored.getCount() );
+
+    // 섬을 불러오면 앞 섬의 몹을 걷는다. 준 피해의 합은 남아 플레이어가 줄어든 만큼 회복하지 않는다.
+    mobs.add( 98u, target );
+    mobs.add( 99u, target );
+    SW_EXPECT_EQUAL( 2, mobs.getCount() );
+    mobs.removeAll();
+    SW_EXPECT_EQUAL( 0, mobs.getCount() );
+    SW_EXPECT_EQUAL( 2, mobs.getDealtDamage() );
 }
 
 namespace
@@ -1341,13 +1478,9 @@ SW_TEST_CASE( VoxelRailCartTest, RollsBackDownAndStopsWhenTheRailIsRemoved )
     }
     SW_REQUIRE_TRUE( cart.getPosition()._y >= 1.3f );
 
-    Archive writing;
-    cart.writeState( writing );
-    const vector<uint8> listSaved( writing.getData(), writing.getData() + writing.getSize() );
-    VoxelRailCart       restored;
+    VoxelRailCart restored;
     restored.initialize( VoxelRailCartTestUtil::makeRules() );
-    Archive reading( listSaved.data(), listSaved.size() );
-    SW_REQUIRE_TRUE( restored.readState( reading ) );
+    SW_REQUIRE_TRUE( StateBytesTestUtil::roundTrips( cart, restored ) );
     SW_EXPECT_TRUE( restored.isRidden() );
     SW_EXPECT_TRUE( VoxelRailCartTestUtil::isAt( restored, cart.getPosition() ) );
 
@@ -1429,26 +1562,116 @@ SW_TEST_CASE( VoxelSignalTest, LeverPowersWireAndStickyPistonLiftsTheBlockAbove 
         SW_REQUIRE_TRUE( rig._world.setBlock( coord, block ) );
         signal.notifyEdit( rig._world, coord );
     };
-    const VoxelCoord farFeet{ 20, 1, 20 };
+    const VoxelCoord   farFeet{ 20, 1, 20 };
+    vector<VoxelCoord> listMoved;
     place( VoxelCoord{ 2, 1, 2 }, leverOff );
     place( VoxelCoord{ 3, 1, 2 }, wire );
     place( VoxelCoord{ 4, 1, 2 }, piston );
     SW_REQUIRE_TRUE( rig._world.setBlock( 4, 2, 2, rig._stone ) );
 
-    signal.step( rig._world, farFeet );
+    signal.step( rig._world, farFeet, listMoved );
     SW_EXPECT_EQUAL( uint32( 0 ), signal.getPoweredCount() );
+    SW_EXPECT_TRUE( listMoved.empty() );
 
     place( VoxelCoord{ 2, 1, 2 }, VoxelSignal::findToggled( rig._catalog, leverOff ).value() );
-    signal.step( rig._world, farFeet );
+    signal.step( rig._world, farFeet, listMoved );
     SW_EXPECT_EQUAL( uint32( 3 ), signal.getPoweredCount() );
     SW_EXPECT_TRUE( rig._world.getBlock( VoxelCoord{ 3, 1, 2 } ) == wireOn );
     SW_EXPECT_TRUE( rig._world.getBlock( VoxelCoord{ 4, 1, 2 } ) == pistonOn );
     SW_EXPECT_TRUE( rig._world.getBlock( VoxelCoord{ 4, 3, 2 } ) == rig._stone );
+    // 옮긴 두 칸을 알린다 — 부르는 쪽이 유체의 흐름 단계를 고친다
+    SW_REQUIRE_TRUE( listMoved.size() == 2 );
+    SW_EXPECT_TRUE( listMoved[0] == ( VoxelCoord{ 4, 2, 2 } ) && listMoved[1] == ( VoxelCoord{ 4, 3, 2 } ) );
+
+    // 입력이 그대로인 걸음은 아무것도 바꾸지 않고 켜진 수를 그대로 둔다
+    signal.step( rig._world, farFeet, listMoved );
+    signal.step( rig._world, farFeet, listMoved );
+    SW_EXPECT_TRUE( listMoved.empty() );
+    SW_EXPECT_EQUAL( uint32( 3 ), signal.getPoweredCount() );
 
     place( VoxelCoord{ 2, 1, 2 }, VoxelSignal::findToggled( rig._catalog, leverOn ).value() );
-    signal.step( rig._world, farFeet );
+    signal.step( rig._world, farFeet, listMoved );
     SW_EXPECT_TRUE( rig._world.getBlock( VoxelCoord{ 4, 1, 2 } ) == piston );
     SW_EXPECT_TRUE( rig._world.getBlock( VoxelCoord{ 4, 2, 2 } ) == rig._stone );
+}
+
+// 섬 바이트에는 회로 칸이 없다. 불러온 월드에서 칸을 다시 모으면 손대지 않아도 회로가 돈다.
+SW_TEST_CASE( VoxelSignalTest, LoadedIslandCircuitRunsWithoutAnEdit )
+{
+    VoxelFixture rig;
+    rig.layFloor( 0 );
+    const auto addRole = [&rig]( const utf8* pID, VoxelSignalRole role )
+    {
+        VoxelBlockDef block;
+        block._id     = hashed_string( pID );
+        block._name   = pID;
+        block._signal = role;
+        return rig._catalog.addBlock( block ).value();
+    };
+    const VoxelBlockIndex leverOn = addRole( "lever_on", VoxelSignalRole::LeverOn );
+    const VoxelBlockIndex wire    = addRole( "wire", VoxelSignalRole::Wire );
+    const VoxelBlockIndex wireOn  = addRole( "wire_on", VoxelSignalRole::WireOn );
+    SW_REQUIRE_TRUE( rig._world.setBlock( 2, 3, 5, leverOn ) );
+    SW_REQUIRE_TRUE( rig._world.setBlock( 3, 3, 5, wire ) );
+    Archive written;
+    rig._world.writeState( written );
+    Archive reader( written.getData(), written.getSize() );
+    SW_REQUIRE_TRUE( rig._world.readState( reader ) );
+
+    VoxelSignal signal;
+    signal.setBlocks( rig._catalog );
+    signal.collectCells( rig._world );
+    vector<VoxelCoord> listMoved;
+    signal.step( rig._world, VoxelCoord{ 20, 1, 20 }, listMoved );
+    SW_EXPECT_EQUAL( uint32( 2 ), signal.getPoweredCount() );
+    SW_EXPECT_TRUE( rig._world.getBlock( VoxelCoord{ 3, 3, 5 } ) == wireOn );
+}
+
+// 피스톤은 단단하고 부술 수 있는 블록만 옮긴다. 기반암과 물은 밀리지 않고, 막고 있던 것이 사라지면 다음 걸음에 펴진다.
+SW_TEST_CASE( VoxelSignalTest, PistonLeavesBedrockAndWaterInPlace )
+{
+    VoxelFixture rig;
+    rig.layFloor( 0 );
+    const VoxelBlockIndex bedrock = rig.tryAddBlock( "bedrock", true, true, false ).value();
+    const auto            addRole = [&rig]( const utf8* pID, VoxelSignalRole role )
+    {
+        VoxelBlockDef block;
+        block._id     = hashed_string( pID );
+        block._name   = pID;
+        block._signal = role;
+        return rig._catalog.addBlock( block ).value();
+    };
+    const VoxelBlockIndex leverOn  = addRole( "lever_on", VoxelSignalRole::LeverOn );
+    const VoxelBlockIndex piston   = addRole( "piston", VoxelSignalRole::Piston );
+    const VoxelBlockIndex pistonOn = addRole( "piston_on", VoxelSignalRole::PistonOn );
+    VoxelSignal           signal;
+    signal.setBlocks( rig._catalog );
+    const auto place = [&rig, &signal]( const VoxelCoord& coord, VoxelBlockIndex block )
+    {
+        SW_REQUIRE_TRUE( rig._world.setBlock( coord, block ) );
+        signal.notifyEdit( rig._world, coord );
+    };
+    const VoxelCoord   farFeet{ 20, 1, 20 };
+    vector<VoxelCoord> listMoved;
+    place( VoxelCoord{ 2, 1, 2 }, leverOn );
+    place( VoxelCoord{ 3, 1, 2 }, piston );
+    place( VoxelCoord{ 2, 1, 6 }, leverOn );
+    place( VoxelCoord{ 3, 1, 6 }, piston );
+    SW_REQUIRE_TRUE( rig._world.setBlock( 3, 2, 2, bedrock ) );
+    SW_REQUIRE_TRUE( rig._world.setBlock( 3, 2, 6, rig._water ) );
+
+    signal.step( rig._world, farFeet, listMoved );
+    SW_EXPECT_TRUE( listMoved.empty() );
+    SW_EXPECT_TRUE( rig._world.getBlock( VoxelCoord{ 3, 2, 2 } ) == bedrock );
+    SW_EXPECT_TRUE( rig._world.getBlock( VoxelCoord{ 3, 1, 2 } ) == piston );
+    SW_EXPECT_TRUE( rig._world.getBlock( VoxelCoord{ 3, 2, 6 } ) == rig._water );
+    SW_EXPECT_TRUE( rig._world.getBlock( VoxelCoord{ 3, 1, 6 } ) == piston );
+
+    // 물이 마르면(회로 블록이 아닌 칸이라 알림이 없다) 피스톤 위 칸이 입력이라 다음 걸음이 다시 계산한다
+    SW_REQUIRE_TRUE( rig._world.setBlock( 3, 2, 6, kVoxelAirBlock ) );
+    signal.step( rig._world, farFeet, listMoved );
+    SW_EXPECT_TRUE( rig._world.getBlock( VoxelCoord{ 3, 1, 6 } ) == pistonOn );
+    SW_EXPECT_TRUE( rig._world.getBlock( VoxelCoord{ 3, 1, 2 } ) == piston );
 }
 
 SW_TEST_FILE_END()

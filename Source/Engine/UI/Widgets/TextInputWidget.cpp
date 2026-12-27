@@ -22,6 +22,7 @@
 #include "Engine/UI/WidgetTree/WidgetTree.h"
 #include "Engine/UI/Widgets/TextWidget.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
 #include "Foundation/Reflection/TypeInfo.h"
 
 namespace sw
@@ -66,7 +67,7 @@ namespace sw
                 {
                     const size_t start     = offset;
                     const uint32 codepoint = StringUtil::decodeUTF8( text, offset );
-                    if ( WindowTextInputEvent::isControlCodepoint( codepoint ) ) // 한 줄 필드는 줄 바꿈 · 탭도 넣지 않는다
+                    if ( WindowTextInputEvent::isControlCodePoint( codepoint ) ) // 한 줄 필드는 줄 바꿈 · 탭도 넣지 않는다
                         continue;
                     result.append( text.data() + start, offset - start );
                 }
@@ -74,10 +75,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     TextInputWidget::TextInputWidget()
         : BorderPanel{}
         , _onTextChanged{}
@@ -89,13 +87,13 @@ namespace sw
         , _bKeepCaretOnFocus{ SW_FALSE }
         , _bHintShown{ SW_FALSE }
         , _bLocalized{ SW_TRUE }
-        , _textColor{ UIWidgetSkin::get()._textInput._textColor }
-        , _hintColor{ UIWidgetSkin::get()._textInput._hintColor }
-        , _selectionColor{ UIWidgetSkin::get()._textInput._selectionColor }
-        , _caretColor{ UIWidgetSkin::get()._textInput._caretColor }
+        , _textColor{ engine::getSubsystem<UIWidgetSkinSubsystem>().acquireSkin()._textInput._textColor }
+        , _hintColor{ engine::getSubsystem<UIWidgetSkinSubsystem>().acquireSkin()._textInput._hintColor }
+        , _selectionColor{ engine::getSubsystem<UIWidgetSkinSubsystem>().acquireSkin()._textInput._selectionColor }
+        , _caretColor{ engine::getSubsystem<UIWidgetSkinSubsystem>().acquireSkin()._textInput._caretColor }
     {
-        setBackground( UIWidgetSkin::get()._textInput._background );
-        setContentPadding( UIWidgetSkin::get()._textInput._padding );
+        setBackground( engine::getSubsystem<UIWidgetSkinSubsystem>().acquireSkin()._textInput._background );
+        setContentPadding( engine::getSubsystem<UIWidgetSkinSubsystem>().acquireSkin()._textInput._padding );
         unique_ptr<TextWidget> display = make_unique<TextWidget>();
         TextLayoutStyle        style   = display->getTextStyle();
         style._bWrap                   = false;
@@ -220,7 +218,7 @@ namespace sw
     {
         refreshDisplay();
         _onTextChanged.broadcast( _text );
-        notifyValueEdited( "_text" );
+        notifyValueEdited( SW_PROPERTY_NAME( TextInputWidget, _text ) );
     }
 
     int32 TextInputWidget::resolveHorizontalStep( bool bScreenLeft ) const
@@ -420,7 +418,7 @@ namespace sw
                 _onCommitted.broadcast( _text );
                 continue;
             }
-            if ( WindowTextInputEvent::isControlCodepoint( codepoint ) )
+            if ( WindowTextInputEvent::isControlCodePoint( codepoint ) )
                 continue; // 탭은 포커스 이동(UI.FocusNext)이고, Ctrl 조합 글자(Ctrl+A 의 0x01)는 편집 액션이 처리한다
             pending.append( event._text.data() + start, offset - start );
         }
@@ -507,24 +505,23 @@ namespace sw
             const float32 last  = computeEdgeX( _caretByte + static_cast<uint32>( _composition.size() ) );
             CanvasBrush   underline{};
             underline._color = _caretColor;
-            painter.fillRect( float2{ MathUtil::min( first, last ), top + display._size._y - UIWidgetSkin::get()._textInput._underlineThickness },
-                              float2{ MathUtil::abs( last - first ), UIWidgetSkin::get()._textInput._underlineThickness }, underline );
+            painter.fillRect( float2{ MathUtil::min( first, last ), top + display._size._y - engine::getSubsystem<UIWidgetSkinSubsystem>().acquireSkin()._textInput._underlineThickness },
+                              float2{ MathUtil::abs( last - first ), engine::getSubsystem<UIWidgetSkinSubsystem>().acquireSkin()._textInput._underlineThickness }, underline );
         }
         // 커서는 조합 중이면 조합 글 끝에 둔다.
         const uint32 caretDisplayByte = _caretByte + static_cast<uint32>( _composition.size() );
         CanvasBrush  caret{};
         caret._color = _caretColor;
-        painter.fillRect( float2{ computeEdgeX( caretDisplayByte ), top }, float2{ UIWidgetSkin::get()._textInput._caretWidth, display._size._y }, caret );
+        painter.fillRect( float2{ computeEdgeX( caretDisplayByte ), top }, float2{ engine::getSubsystem<UIWidgetSkinSubsystem>().acquireSkin()._textInput._caretWidth, display._size._y }, caret );
     }
-} // namespace sw
 
-namespace sw
-{
     void TextInputWidget::describeAccessible( AccessibleInfo& outInfo )
     {
         outInfo._role  = AccessibleRole::TextInput;
         outInfo._bLeaf = true;
         outInfo._name  = getAccessibleName();
+        if ( outInfo._name.empty() && getAccessibleLabelledBy().empty() )
+            outInfo._name = LocalizedText::resolveNow( _hintText ); // 이름이 따로 없는 입력란은 힌트가 화면에 보이는 유일한 이름이다(웹 placeholder 와 같다)
         outInfo._value = _text;
     }
 } // namespace sw

@@ -64,10 +64,10 @@ namespace
         {
             ++_submitCount;
             if ( _bRejectSubmit )
-                return RHITransferSubmit::rejected();
+                return RHITransferSubmit::makeRejected();
             if ( _submitCount <= _busyCountBeforeAccept )
-                return RHITransferSubmit::busy();
-            return RHITransferSubmit::accepted( _submitCount, kFakeDeviceGeneration );
+                return RHITransferSubmit::makeBusy();
+            return RHITransferSubmit::makeAccepted( _submitCount, kFakeDeviceGeneration );
         }
 
         // 기반에서 공개인 전송 훅
@@ -302,13 +302,13 @@ SW_TEST_CASE( RHITransferTest, TicketAndSubmitShape )
     SW_EXPECT_TRUE( ( RHITransferTicket{ 7, 2 } ) != ( RHITransferTicket{ 8, 2 } ) );
     SW_EXPECT_TRUE( ( RHITransferTicket{ 7, 2 } ) != ( RHITransferTicket{ 7, 3 } ) ); // 같은 시리얼이라도 다른 장치의 티켓이다
 
-    const RHITransferSubmit accepted = RHITransferSubmit::accepted( 5, 3 );
+    const RHITransferSubmit accepted = RHITransferSubmit::makeAccepted( 5, 3 );
     SW_EXPECT_TRUE( accepted.isAccepted() );
     SW_EXPECT_EQUAL( uint64( 5 ), accepted._ticket._serial );
     SW_EXPECT_EQUAL( 3u, accepted._ticket._deviceGeneration );
-    SW_EXPECT_FALSE( RHITransferSubmit::busy().isAccepted() );
-    SW_EXPECT_FALSE( RHITransferSubmit::busy()._ticket.isValid() );
-    SW_EXPECT_FALSE( RHITransferSubmit::rejected().isAccepted() );
+    SW_EXPECT_FALSE( RHITransferSubmit::makeBusy().isAccepted() );
+    SW_EXPECT_FALSE( RHITransferSubmit::makeBusy()._ticket.isValid() );
+    SW_EXPECT_FALSE( RHITransferSubmit::makeRejected().isAccepted() );
     SW_EXPECT_FALSE( RHITransferSubmit{}.isAccepted() ); // 기본값은 Rejected
 }
 
@@ -318,11 +318,11 @@ SW_TEST_CASE( RHITransferTest, TicketAndSubmitShape )
 SW_TEST_CASE( RHITransferTest, AcceptingSerialZeroTripsAnAssert )
 {
     test::ScopedAssertCapture assertCapture;
-    const RHITransferSubmit   zeroSerial = RHITransferSubmit::accepted( 0, 1 );
+    const RHITransferSubmit   zeroSerial = RHITransferSubmit::makeAccepted( 0, 1 );
     if constexpr ( test::ScopedAssertCapture::kAssertsAreActive )
         SW_EXPECT_EQUAL( 1u, assertCapture.getCount() );
     SW_EXPECT_FALSE( zeroSerial.isAccepted() ); // 단언 뒤에도 무효 티켓이라 받아들인 것으로 치지 않는다
-    const RHITransferSubmit zeroGeneration = RHITransferSubmit::accepted( 4, 0 );
+    const RHITransferSubmit zeroGeneration = RHITransferSubmit::makeAccepted( 4, 0 );
     if constexpr ( test::ScopedAssertCapture::kAssertsAreActive )
         SW_EXPECT_EQUAL( 2u, assertCapture.getCount() );
     (void)zeroGeneration; // 세대 0 은 단언만 확인한다
@@ -371,7 +371,7 @@ SW_TEST_CASE( RHITransferTest, SubmitWhileBusyRetriesBusyButNotRejected )
     int32             submitCount{ 0 };
     RHITransferSubmit accepted{};
     SW_EXPECT_TRUE( RHITransferUtil::submitWhileBusy( [&submitCount]()
-    { return ++submitCount >= 3 ? RHITransferSubmit::accepted( 9, 1 ) : RHITransferSubmit::busy(); }, accepted ) );
+    { return ++submitCount >= 3 ? RHITransferSubmit::makeAccepted( 9, 1 ) : RHITransferSubmit::makeBusy(); }, accepted ) );
     SW_EXPECT_TRUE( accepted.isAccepted() );
     SW_EXPECT_EQUAL( 3, submitCount );
 
@@ -380,14 +380,14 @@ SW_TEST_CASE( RHITransferTest, SubmitWhileBusyRetriesBusyButNotRejected )
     SW_EXPECT_TRUE( RHITransferUtil::submitWhileBusy( [&submitCount]()
     {
         ++submitCount;
-        return RHITransferSubmit::rejected();
+        return RHITransferSubmit::makeRejected();
     }, rejected ) );
     SW_EXPECT_FALSE( rejected.isAccepted() );
     SW_EXPECT_EQUAL( 1, submitCount );
 
     RHITransferSubmit stuck{};
     SW_EXPECT_FALSE( RHITransferUtil::submitWhileBusy( []()
-    { return RHITransferSubmit::busy(); }, stuck, Duration::zero() ) );
+    { return RHITransferSubmit::makeBusy(); }, stuck, Duration::zero() ) );
     SW_EXPECT_TRUE( stuck._result == RHISubmitResult::Busy ); // Rejected 로 바꿔 쓰지 않는다
 }
 
@@ -527,20 +527,20 @@ SW_TEST_CASE( RHITransferTest, FenceQueueStopsAtTheSlowerOfTwoQueues )
 SW_TEST_CASE( RHITransferTest, TransferJobPoolKeepsQueueKindsApart )
 {
     RHITransferJobPool<uint32> pool;
-    pool.give( true, 7u );
-    pool.give( false, 3u ); // 한 목록이면 맨 뒤의 이것이 먼저 나온다
+    pool.release( true, 7u );
+    pool.release( false, 3u ); // 한 목록이면 맨 뒤의 이것이 먼저 나온다
 
     uint32 job{ 0 };
-    SW_EXPECT_TRUE( pool.tryTake( true, job ) );
+    SW_EXPECT_TRUE( pool.tryAcquire( true, job ) );
     SW_EXPECT_EQUAL( 7u, job );
-    SW_EXPECT_FALSE( pool.tryTake( true, job ) );
+    SW_EXPECT_FALSE( pool.tryAcquire( true, job ) );
     SW_EXPECT_EQUAL( 7u, job );
 
-    pool.give( true, 9u );
+    pool.release( true, 9u );
     vector<uint32> listTaken;
     pool.takeAll( listTaken );
     SW_EXPECT_EQUAL( size_t{ 2 }, listTaken.size() );
-    SW_EXPECT_FALSE( pool.tryTake( false, job ) );
+    SW_EXPECT_FALSE( pool.tryAcquire( false, job ) );
 }
 
 /**

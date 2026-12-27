@@ -7,7 +7,7 @@
  *            예전에는 이름의 32 비트 해시에서 맨 위 비트를 끈 31 비트라 이름이 다른 오브젝트 수천 개에서 겹칠 확률이 무시할 수 없었다(겹치면 둘 다 복제를 잃는다) —
  *            번호 형식(`NetObjectID`)을 64 비트로 넓혀 10 만 개에서도 약 10^-9 다. 서버와 클라이언트가 같은 씬
  *            문서를 읽으므로 같은 번호다. 예전처럼 "이름순 몇 번째" 가 아니어서 한쪽에만 있는 오브젝트가 다른 번호를 밀지 않는다(언리얼의 정적 액터 경로 이름과 같다).
- *            씬 오브젝트는 `captureSceneObjects` 가 그때 있는 오브젝트로 잡는다 — 그 뒤에 생긴 오브젝트는 씬 번호를 받지 않는다. 이름(해시)이 같은 씬 오브젝트가
+ *            씬 오브젝트는 `captureGameObjects` 가 그때 있는 오브젝트로 잡는다 — 그 뒤에 생긴 오브젝트는 씬 번호를 받지 않는다. 이름(해시)이 같은 씬 오브젝트가
  *            둘 이상이면 그 번호는 아무도 갖지 않고 오류를 남긴다(다른 오브젝트에 조용히 묶지 않는다).
  *          - 생성 번호: 플레이 중에 생긴 오브젝트(투사체, 스폰한 파괴물)는 서버가 `registerSpawned` 로 맨 아래 비트가 켜진 새 번호(일련번호 × 2 + 1)를 받고, 게임의 스폰 복제가 그 번호를
  *            클라이언트에 알려 `registerSpawnedWithID` 로 로컬 오브젝트에 묶는다(언리얼의 동적 NetGUID). 표는 스폰을 복제하지 않는다 — 무엇을 어떻게 스폰하는지는 게임이 안다.
@@ -15,7 +15,7 @@
  *          클라이언트-서버 · MMO 키트의 씬 오브젝트 번호(`ReplicationServer::setNetObject` · `MMOReplicator`)는 서버가 매겨 스냅숏마다 싣는 것이라 순서로 세지 않는다(같은 결함이 아니다).
  *          그 씬 오브젝트를 클라이언트가 로컬 오브젝트로 세울 때 서버의 생성 번호를 씬 오브젝트 상태에 실어 `registerSpawnedWithID` 로 묶으면 파괴 · 페어드 복제가 같은 오브젝트를 부른다.
  *
- *          표를 쓰는 기능은 시작할 때 `captureSceneObjects` 를 부르고, 생성 번호가 늘었는지는 `getSpawnedRevision` 으로 본다. 씬을 비우면 모두 지운다.
+ *          표를 쓰는 기능은 시작할 때 `captureGameObjects` 를 부르고, 생성 번호가 늘었는지는 `getSpawnedRevision` 으로 본다. 씬을 비우면 모두 지운다.
  *          잡기는 씬 전체를 돌아 순회 열쇠를 받는다. 넷 키트는 GameFramework 넷 세션 컴포넌트(`NetSessionComponent`)의 시작 훅이 넘긴 열쇠를 쓴다(틱에서는 열쇠가 없다).
  */
 #pragma once
@@ -46,7 +46,7 @@ namespace sw
     public:
         static constexpr SubsystemSimulationState kSimulationState = SubsystemSimulationState::derived(); ///< 키에 싣지 않는다: 네트 id 표는 오브젝트에서 다시 짓는다.
         /** @brief 서브시스템 이름입니다. */
-        SW_SUBSYSTEM_NAME( "NetObjectTableSubsystem" );
+        SW_SUBSYSTEM_NAME( "NetObjectTableSubsystem", MemoryTag::Scene );
 
         /** @brief 생성 번호에 켜는 비트입니다(맨 아래 — 생성 번호가 가변 길이 정수로 짧다). 씬 번호는 이 비트가 꺼져 있습니다. 0 은 번호 없음입니다. */
         static constexpr NetObjectID kSpawnedBit = 1u;
@@ -67,7 +67,7 @@ namespace sw
          * @details 씬 문서의 오브젝트가 모두 선 뒤(플레이 시작)에 부르고, 하위 레벨 · 셀을 다시 지은 뒤에도 부른다. 이름이 겹친 번호는 이때 오류로 알린다.
          *          지워진 오브젝트의 씬 번호는 이때 놓아 같은 이름으로 다시 선 오브젝트가 받는다(겹친 번호는 남는다).
          */
-        void captureSceneObjects( const SceneIterationKey& key );
+        void captureGameObjects( const SceneIterationKey& key );
         /** @brief 이름의 씬 번호입니다(64 비트 해시의 위 62 비트를 한 칸 올린 값, 그 값이 0 이면 2). 잡혀 있는지는 보지 않습니다. */
         static NetObjectID computeSceneID( const GameObject& object );
 

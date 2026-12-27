@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  카트 경기 미니게임(maps/kart_racing)이 함께 쓰는 코스 목록 — 맵마다 KartGameModeComponent 의 _trackID 로 고른다. 팩 매니페스트에는 종류마다 소유 없는 줄이 하나라 코스는 이 파일 하나에 모은다.
+  sunny_oval(맵 circuit · split): 두 바퀴 타원 길(약 280 m). 체크포인트 둘 · 아이템 상자 셋 · 부스트 패드 · 모래 구간.
+  grand_tour(녹아웃 투어, 맵 grand_tour): 초원 · 모래 · 바위 지대를 잇는 약 1.3 km 한 바퀴. checkpointKnockout 은 탈락을 체크포인트마다 정하고 출발부터 켠다(체크포인트 셋 = 8 → 6 → 4 → 2, 마지막 구간은 둘의 승부).
+-->
+<KartTrackCatalog>
+	<Track id="sunny_oval" name="Sunny Oval" width="11" laps="2" samples="12" offroadScale="0.5">
+		<Point x="50" z="0"/><Point x="38" z="28"/><Point x="0" z="40"/><Point x="-38" z="28"/><Point x="-50" z="0"/><Point x="-38" z="-28"/><Point x="0" z="-40"/><Point x="38" z="-28"/>
+		<Checkpoint at="0.33"/><Checkpoint at="0.66"/>
+		<Coin at="0.03"/><Coin at="0.06"/><Coin at="0.3"/><Coin at="0.33"/><Coin at="0.7"/>
+		<ItemBox at="0.2" offset="-2.5"/><ItemBox at="0.45" offset="2.5"/><ItemBox at="0.8" offset="0"/>
+		<BoostPad at="0.55" offset="0" length="4" width="4" duration="1"/>
+		<!-- 활공 판 — 타원의 완만한 구간에서 1 초쯤 뜬다 -->
+		<BoostPad at="0.24" offset="0" length="4" width="6" duration="0.5" launchSpeed="5" glideGravity="10"/>
+		<Surface from="0.7" to="0.74" minOffset="2" maxOffset="6" scale="0.6" rollingResistance="0.1"/>
+	</Track>
+	<!-- 산호 고리 — 0.1~0.45 는 반중력, 0.55~0.85 는 수중 -->
+	<Track id="reef_loop" name="Reef Loop" width="12" laps="2" samples="12" offroadScale="0.5">
+		<Point x="46" z="0"/><Point x="30" z="34"/><Point x="-8" z="30"/><Point x="-48" z="36"/><Point x="-52" z="-4"/><Point x="-28" z="-36"/><Point x="6" z="-24"/><Point x="36" z="-34"/>
+		<Checkpoint at="0.33"/><Checkpoint at="0.66"/>
+		<ItemBox at="0.05" offset="0"/><ItemBox at="0.5" offset="-2.5"/><ItemBox at="0.9" offset="2.5"/>
+		<Surface from="0.1" to="0.45" kind="AntiGravity" spinBoost="0.8"/>
+		<Surface from="0.55" to="0.85" kind="Water" scale="0.8" gravity="0.35"/>
+	</Track>
+	<!-- 배틀용 작은 고리 — 차가 자주 마주치고 상자가 촘촘하다 -->
+	<Track id="balloon_bowl" name="Balloon Bowl" width="14" laps="1" samples="12" offroadScale="0.5">
+		<Point x="18" z="0"/><Point x="0" z="18"/><Point x="-18" z="0"/><Point x="0" z="-18"/>
+		<ItemBox at="0.1" offset="-3"/><ItemBox at="0.3" offset="3"/><ItemBox at="0.55" offset="-3"/><ItemBox at="0.8" offset="3"/>
+	</Track>
+	<Track id="grand_tour" name="Grand Tour" width="13" laps="1" samples="12" offroadScale="0.5" checkpointKnockout="true">
+		<Point x="200" z="0"/><Point x="180" z="90"/><Point x="100" z="150"/><Point x="0" z="130"/><Point x="-90" z="190"/><Point x="-190" z="140"/><Point x="-220" z="30"/><Point x="-160" z="-60"/><Point x="-200" z="-160"/><Point x="-80" z="-200"/><Point x="20" z="-140"/><Point x="110" z="-190"/><Point x="190" z="-110"/>
+		<Checkpoint at="0.25"/><Checkpoint at="0.5"/><Checkpoint at="0.75"/>
+		<ItemBox at="0.08" offset="-3"/><ItemBox at="0.18" offset="3"/><ItemBox at="0.33" offset="0"/><ItemBox at="0.42" offset="-3"/>
+		<ItemBox at="0.58" offset="3"/><ItemBox at="0.68" offset="0"/><ItemBox at="0.83" offset="-3"/><ItemBox at="0.92" offset="3"/>
+		<BoostPad at="0.12" offset="0" length="4" width="5" duration="1"/>
+		<BoostPad at="0.47" offset="0" length="4" width="6" duration="0.5" launchSpeed="5" glideGravity="10"/>
+		<BoostPad at="0.88" offset="0" length="4" width="5" duration="1"/>
+		<!-- 모래 지대의 흘러든 모래와 바위 지대의 자갈 -->
+		<Surface from="0.36" to="0.44" minOffset="1" maxOffset="7" scale="0.6" rollingResistance="0.1"/>
+		<Surface from="0.62" to="0.68" minOffset="-7" maxOffset="-1" scale="0.7" rollingResistance="0.08"/>
+	</Track>
+</KartTrackCatalog>

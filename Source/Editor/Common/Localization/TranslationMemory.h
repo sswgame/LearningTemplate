@@ -24,7 +24,7 @@ namespace sw
     class DiskPath;
     /** @brief 번역 메모리 파일의 `<entry source text>` 한 줄입니다. */
     REFLECT()
-    struct TranslationMemoryEntryShape
+    struct TranslationMemoryEntryData
     {
         REFLECT_BODY();
 
@@ -34,16 +34,16 @@ namespace sw
         string _text{};
     };
 
-    /** @brief 번역 메모리 파일 루트(`<TranslationMemory culture><entries>`)의 모양입니다. 항목 목록은 원문마다 손으로 읽는다. */
+    /** @brief 번역 메모리 파일 루트(`<TranslationMemory culture><entries><entry …/></entries>`)입니다. 빈 메모리도 `<entries>` 는 적는다. */
     REFLECT()
-    struct TranslationMemoryFileShape
+    struct TranslationMemoryFileData
     {
         REFLECT_BODY();
 
         PROPERTY( Required )
         string _culture{};
-        PROPERTY( HandRead )
-        vector<TranslationMemoryEntryShape> _entries{};
+        PROPERTY( ChildElement, Required, ItemElement = "entry" )
+        vector<TranslationMemoryEntryData> _entries{};
     };
 
     /** @brief 번역 메모리에서 찾은 것입니다. */
@@ -54,10 +54,7 @@ namespace sw
         float32 _score{ 0.0f }; ///< 1 이면 정확히 같습니다.
         bool    _bExact{ false };
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class TranslationMemory
      * @brief 문화권 하나의 원문 → 번역 쌍입니다. `<TranslationMemory culture="ko"><entries><entry source="…" text="…" /></entries></TranslationMemory>`
@@ -71,9 +68,9 @@ namespace sw
             { kExtension, AssetSuffixRole::Plain },
         };
         /** @brief 이 에셋 종류입니다(등록은 `TranslationMemory.cpp` 의 `SW_ASSET_TYPE`). */
-        static constexpr AssetTypeDef kAssetType{ "TranslationMemory", kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} };
-        static constexpr const utf8*  kFolderName     = "tm";
-        static constexpr float32      kFuzzyThreshold = 0.75f;
+        static constexpr AssetTypeDesc kAssetType{ "TranslationMemory", kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} };
+        static constexpr const utf8*   kFolderName     = "tm";
+        static constexpr float32       kFuzzyThreshold = 0.75f;
 
         /** @brief 글을 읽습니다. 틀리면 그 까닭이고 내용은 그대로입니다. */
         [[nodiscard]] expected<void> loadFromDetachedText( string_view xmlText, string_view sourceName );

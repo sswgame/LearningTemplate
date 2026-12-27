@@ -100,10 +100,7 @@ namespace sw
         const float32 deltaY = pTo->_y - pFrom->_y;
         return MathUtil::sqrt( deltaX * deltaX + deltaY * deltaY );
     }
-} // namespace sw
 
-namespace sw
-{
     /** @brief `EstateCatalog` 의 데이터 파일 종류입니다. */
     SW_MODULE_SHARED_ASSET_CACHE( Estate, EstateCatalog, SW_KIT_API, EstateCatalog::kAssetType.withLoader( AssetTypeLoader::of<EstateCatalog>( MemoryTag::Game ) ) );
 } // namespace sw

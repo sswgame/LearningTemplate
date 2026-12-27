@@ -1,0 +1,435 @@
+<Scene formatVersion="0" name="MaterialLibrary">
+	<!-- 시나리오 automation/materiallibrary 의 첫 무대 — 외형 라이브러리 불투명 프리셋을 9 열로 세운다(왼쪽 위부터 아래 목록 차례). 털 둘은 껍질 8 장씩이다. -->
+	<SceneSettings _bStreaming="false" _unloadMargin="0" _maxCellLoadsPerFrame="0" _addToWorldBudgetMicroseconds="0">
+		<_cellGrid _cellSize="0" _loadingRadius="0" />
+	</SceneSettings>
+	<gameObjects>
+		<node id="1" name="GameCamera">
+			<GameObject _schemaVersion="0" _name="GameCamera" _bActive="true">
+				<_listComponent>
+					<CameraComponent _localID="17709685451340727998" _localPosition="0,3,-8.2" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _fovY="45.836624" _nearZ="0.1" _farZ="80" _orthoHeight="10" _priority="0" _role="Game" _bOrthographic="false" />
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="2" name="Sun">
+			<GameObject _schemaVersion="0" _name="Sun" _bActive="true">
+				<_listComponent>
+					<DirectionalLightComponent _localID="51927904365891271" _localPosition="0,0,0" _localRotation="0.53912,-0.19917,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _color="1,0.97,0.92,1" _intensity="1.2" _ambient="0.25" _shadowExtent="8" _shadowDistance="30" _bCastShadow="true" />
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="3" name="BackLight">
+			<GameObject _schemaVersion="0" _name="BackLight" _bActive="true">
+				<_listComponent>
+					<PointLightComponent _localID="6048688584444471341" _localPosition="0,3,4" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _color="1,0.9,0.8,1" _intensity="3" _radius="14" />
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="4" name="Ground">
+			<GameObject _schemaVersion="0" _name="Ground" _bActive="true">
+				<_listComponent>
+					<MeshComponent _localID="163493842152903304" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="14,1,10" _attachOwner="None" _attachComponent="None" _meshID="Plane" _materialPath="guid:d53115c7802b1e1eb5caeca24bafda2a" _boundsRadius="9.00" />
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="5" name="skin_light">
+			<GameObject _schemaVersion="0" _name="skin_light" _bActive="true">
+				<_listComponent>
+					<MeshComponent _localID="163493842152903304" _localPosition="-4.80,5.40,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _meshID="Sphere" _materialPath="guid:05c14bb3dad0f968b4caf8540baa7dbb" _boundsRadius="0.90" />
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="6" name="skin_medium">
+			<GameObject _schemaVersion="0" _name="skin_medium" _bActive="true">
+				<_listComponent>
+					<MeshComponent _localID="163493842152903304" _localPosition="-3.60,5.40,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _meshID="Sphere" _materialPath="guid:b544a37bde21f2024776ebee9fa6759b" _boundsRadius="0.90" />
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="7" name="skin_deep">
+			<GameObject _schemaVersion="0" _name="skin_deep" _bActive="true">
+				<_listComponent>
+					<MeshComponent _localID="163493842152903304" _localPosition="-2.40,5.40,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _meshID="Sphere" _materialPath="guid:7821ccab64bf6fe2bca6c6ad4fe8ca27" _boundsRadius="0.90" />
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="8" name="skin_oily">
+			<GameObject _schemaVersion="0" _name="skin_oily" _bActive="true">
+				<_listComponent>
+					<MeshComponent _localID="163493842152903304" _localPosition="-1.20,5.40,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _meshID="Sphere" _materialPath="guid:044281c881731967a5f351b6b9ccc78b" _boundsRadius="0.90" />
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="9" name="lips_gloss">
+			<GameObject _schemaVersion="0" _name="lips_gloss" _bActive="true">
+				<_listComponent>
+					<MeshComponent _localID="163493842152903304" _localPosition="0.00,5.40,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _meshID="Sphere" _materialPath="guid:bc3513100466c684ff6e755c25145cec" _boundsRadius="0.90" />
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="10" name="skin_wet">
+			<GameObject _schemaVersion="0" _name="skin_wet" _bActive="true">
+				<_listComponent>
+					<MeshComponent _localID="163493842152903304" _localPosition="1.20,5.40,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _meshID="Sphere" _materialPath="guid:357091b98d4202833a56b17575b044a3" _boundsRadius="0.90" />
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="11" name="oily_glaze">
+			<GameObject _schemaVersion="0" _name="oily_glaze" _bActive="true">
+				<_listComponent>
+					<MeshComponent _localID="163493842152903304" _localPosition="2.40,5.40,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _meshID="Sphere" _materialPath="guid:d932995fdaea8546de41fb5f5a53d682" _boundsRadius="0.90" />
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="12" name="wet_surface">
+			<GameObject _schemaVersion="0" _name="wet_surface" _bActive="true">
+				<_listComponent>
+					<MeshComponent _localID="163493842152903304" _localPosition="3.60,5.40,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _meshID="Sphere" _materialPath="guid:4cc82d8d1bb9377d2f8e584830f32b88" _boundsRadius="0.90" />
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="13" name="dried_tear_trail">
+			<GameObject _schemaVersion="0" _name="dried_tear_trail" _bActive="true">
+				<_listComponent>
+					<MeshComponent _localID="163493842152903304" _localPosition="4.80,5.40,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _meshID="Sphere" _materialPath="guid:3726ac9280aa67363f4f89ce3ed9678f" _boundsRadius="0.90" />
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="14" name="cotton">
+			<GameObject _schemaVersion="0" _name="cotton" _bActive="true">
+				<_listComponent>
+					<MeshComponent _localID="163493842152903304" _localPosition="-4.80,4.20,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _meshID="Sphere" _materialPath="guid:ad2b8dd5126840f936cf6eb1ecdf3e9e" _boundsRadius="0.90" />
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="15" name="wool">
+			<GameObject _schemaVersion="0" _name="wool" _bActive="true">
+				<_listComponent>
+					<MeshComponent _localID="163493842152903304" _localPosition="-3.60,4.20,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _meshID="Sphere" _materialPath="guid:60a9c780abc7868df180f0a230c928b8" _boundsRadius="0.90" />
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="16" name="velvet">
+			<GameObject _schemaVersion="0" _name="velvet" _bActive="true">
+				<_listComponent>
+					<MeshComponent _localID="163493842152903304" _localPosition="-2.40,4.20,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _meshID="Sphere" _materialPath="guid:221e2d770465c901d0dcc7672c2732a9" _boundsRadius="0.90" />
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="17" name="denim">
+			<GameObject _schemaVersion="0" _name="denim" _bActive="true">
+				<_listComponent>
+					<MeshComponent _localID="163493842152903304" _localPosition="-1.20,4.20,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _meshID="Sphere" _materialPath="guid:5c95c7b48804b1067086a9ac1430342f" _boundsRadius="0.90" />
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="18" name="silk">
+			<GameObject _schemaVersion="0" _name="silk" _bActive="true">
+				<_listComponent>
+					<MeshComponent _localID="163493842152903304" _localPosition="0.00,4.20,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _meshID="Sphere" _materialPath="guid:0261918719f56796a1624a0ad658d65b" _boundsRadius="0.90" />
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="19" name="satin">
+			<GameObject _schemaVersion="0" _name="satin" _bActive="true">
+				<_listComponent>
+					<MeshComponent _localID="163493842152903304" _localPosition="1.20,4.20,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _meshID="Sphere" _materialPath="guid:0d1ff8d535a0e31eb3ce591c20f20380" _boundsRadius="0.90" />
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="20" name="leather_rough">
+			<GameObject _schemaVersion="0" _name="leather_rough" _bActive="true">
+				<_listComponent>
+					<MeshComponent _localID="163493842152903304" _localPosition="2.40,4.20,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _meshID="Sphere" _materialPath="guid:9836acc7a3bc4fc7dcd1e81c1e403c79" _boundsRadius="0.90" />
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="21" name="leather_polished">
+			<GameObject _schemaVersion="0" _name="leather_polished" _bActive="true">
+				<_listComponent>
+					<MeshComponent _localID="163493842152903304" _localPosition="3.60,4.20,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _meshID="Sphere" _materialPath="guid:3052985df7ab4e438ec3575708241568" _boundsRadius="0.90" />
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="22" name="leaf">
+			<GameObject _schemaVersion="0" _name="leaf" _bActive="true">
+				<_listComponent>
+					<MeshComponent _localID="163493842152903304" _localPosition="4.80,4.20,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _meshID="Sphere" _materialPath="guid:9221ae22f22a064889cec0f9be2632e0" _boundsRadius="0.90" />
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="23" name="fishnet_over_skin">
+			<GameObject _schemaVersion="0" _name="fishnet_over_skin" _bActive="true">
+				<_listComponent>
+					<MeshComponent _localID="163493842152903304" _localPosition="-4.80,3.00,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _meshID="Sphere" _materialPath="guid:cf8795ccf59ef64de469afdb89939c64" _boundsRadius="0.90" />
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="24" name="lace_over_skin">
+			<GameObject _schemaVersion="0" _name="lace_over_skin" _bActive="true">
+				<_listComponent>
+					<MeshComponent _localID="163493842152903304" _localPosition="-3.60,3.00,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _meshID="Sphere" _materialPath="guid:38bb9d3f74f3fa3f9f073840594dc123" _boundsRadius="0.90" />
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="25" name="lace_white">
+			<GameObject _schemaVersion="0" _name="lace_white" _bActive="true">
+				<_listComponent>
+					<MeshComponent _localID="163493842152903304" _localPosition="-2.40,3.00,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _meshID="Sphere" _materialPath="guid:706063a5edde919c11992bb500f51d6c" _boundsRadius="0.90" />
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="26" name="fishnet_black">
+			<GameObject _schemaVersion="0" _name="fishnet_black" _bActive="true">
+				<_listComponent>
+					<MeshComponent _localID="163493842152903304" _localPosition="-1.20,3.00,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _meshID="Sphere" _materialPath="guid:851239a893619c7af9380d6f72ba4c05" _boundsRadius="0.90" />
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="27" name="paper">
+			<GameObject _schemaVersion="0" _name="paper" _bActive="true">
+				<_listComponent>
+					<MeshComponent _localID="163493842152903304" _localPosition="0.00,3.00,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _meshID="Sphere" _materialPath="guid:71b0cf6fd73611805d3461682450e6cc" _boundsRadius="0.90" />
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="28" name="mother_of_pearl">
+			<GameObject _schemaVersion="0" _name="mother_of_pearl" _bActive="true">
+				<_listComponent>
+					<MeshComponent _localID="163493842152903304" _localPosition="1.20,3.00,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _meshID="Sphere" _materialPath="guid:8dd6c525aef1f0e65c99db47ef7465ad" _boundsRadius="0.90" />
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="29" name="pearl">
+			<GameObject _schemaVersion="0" _name="pearl" _bActive="true">
+				<_listComponent>
+					<MeshComponent _localID="163493842152903304" _localPosition="2.40,3.00,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _meshID="Sphere" _materialPath="guid:c1fcdf03b4ae0d418d88934f195c1e8a" _boundsRadius="0.90" />
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="30" name="reptile_scales">
+			<GameObject _schemaVersion="0" _name="reptile_scales" _bActive="true">
+				<_listComponent>
+					<MeshComponent _localID="163493842152903304" _localPosition="3.60,3.00,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _meshID="Sphere" _materialPath="guid:4152a810e20c2854bbe06d0dcc072711" _boundsRadius="0.90" />
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="31" name="fish_scales">
+			<GameObject _schemaVersion="0" _name="fish_scales" _bActive="true">
+				<_listComponent>
+					<MeshComponent _localID="163493842152903304" _localPosition="4.80,3.00,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _meshID="Sphere" _materialPath="guid:accbbc1a8fb57c369915910bce461287" _boundsRadius="0.90" />
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="32" name="steel">
+			<GameObject _schemaVersion="0" _name="steel" _bActive="true">
+				<_listComponent>
+					<MeshComponent _localID="163493842152903304" _localPosition="-4.80,1.80,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _meshID="Sphere" _materialPath="guid:4b26cdf1670700d1a8341b7b1f28671a" _boundsRadius="0.90" />
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="33" name="iron">
+			<GameObject _schemaVersion="0" _name="iron" _bActive="true">
+				<_listComponent>
+					<MeshComponent _localID="163493842152903304" _localPosition="-3.60,1.80,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _meshID="Sphere" _materialPath="guid:0b94291ac355fa6e39996e36eb068eba" _boundsRadius="0.90" />
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="34" name="gold">
+			<GameObject _schemaVersion="0" _name="gold" _bActive="true">
+				<_listComponent>
+					<MeshComponent _localID="163493842152903304" _localPosition="-2.40,1.80,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _meshID="Sphere" _materialPath="guid:c977e28701f8f72db1cc320f09da5d53" _boundsRadius="0.90" />
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="35" name="bronze">
+			<GameObject _schemaVersion="0" _name="bronze" _bActive="true">
+				<_listComponent>
+					<MeshComponent _localID="163493842152903304" _localPosition="-1.20,1.80,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _meshID="Sphere" _materialPath="guid:e029f692a7bbfb56977776a5b482472c" _boundsRadius="0.90" />
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="36" name="mirror">
+			<GameObject _schemaVersion="0" _name="mirror" _bActive="true">
+				<_listComponent>
+					<MeshComponent _localID="163493842152903304" _localPosition="0.00,1.80,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _meshID="Sphere" _materialPath="guid:afd883721425c984402a6dd055f9bd9f" _boundsRadius="0.90" />
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="37" name="blade_steel">
+			<GameObject _schemaVersion="0" _name="blade_steel" _bActive="true">
+				<_listComponent>
+					<MeshComponent _localID="163493842152903304" _localPosition="1.20,1.80,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _meshID="Sphere" _materialPath="guid:0af65a6b60fdac6647007356642d518d" _boundsRadius="0.90" />
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="38" name="rusty_scrap">
+			<GameObject _schemaVersion="0" _name="rusty_scrap" _bActive="true">
+				<_listComponent>
+					<MeshComponent _localID="163493842152903304" _localPosition="2.40,1.80,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _meshID="Sphere" _materialPath="guid:f9e01a8ffafa021f7f7ac7e1a7f87568" _boundsRadius="0.90" />
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="39" name="rust_heavy">
+			<GameObject _schemaVersion="0" _name="rust_heavy" _bActive="true">
+				<_listComponent>
+					<MeshComponent _localID="163493842152903304" _localPosition="3.60,1.80,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _meshID="Sphere" _materialPath="guid:f5e4e85664afbcc617fdbdd79c40f626" _boundsRadius="0.90" />
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="40" name="wood_raw">
+			<GameObject _schemaVersion="0" _name="wood_raw" _bActive="true">
+				<_listComponent>
+					<MeshComponent _localID="163493842152903304" _localPosition="4.80,1.80,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _meshID="Sphere" _materialPath="guid:c7f45386382e4d9bb34d199c3cd3fcc1" _boundsRadius="0.90" />
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="41" name="wood_painted">
+			<GameObject _schemaVersion="0" _name="wood_painted" _bActive="true">
+				<_listComponent>
+					<MeshComponent _localID="163493842152903304" _localPosition="-4.80,0.60,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _meshID="Sphere" _materialPath="guid:661bbead70e32fed87cc32efeea86ebf" _boundsRadius="0.90" />
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="42" name="wood_varnished">
+			<GameObject _schemaVersion="0" _name="wood_varnished" _bActive="true">
+				<_listComponent>
+					<MeshComponent _localID="163493842152903304" _localPosition="-3.60,0.60,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _meshID="Sphere" _materialPath="guid:e6ea23d9722427065cd85da68d0627ef" _boundsRadius="0.90" />
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="43" name="granite">
+			<GameObject _schemaVersion="0" _name="granite" _bActive="true">
+				<_listComponent>
+					<MeshComponent _localID="163493842152903304" _localPosition="-2.40,0.60,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _meshID="Sphere" _materialPath="guid:61d0cac7f7f34e462eddb82d2119c3ad" _boundsRadius="0.90" />
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="44" name="marble_polished">
+			<GameObject _schemaVersion="0" _name="marble_polished" _bActive="true">
+				<_listComponent>
+					<MeshComponent _localID="163493842152903304" _localPosition="-1.20,0.60,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _meshID="Sphere" _materialPath="guid:5037f3adeb11b105b77d555324a32a61" _boundsRadius="0.90" />
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="45" name="stone_wet">
+			<GameObject _schemaVersion="0" _name="stone_wet" _bActive="true">
+				<_listComponent>
+					<MeshComponent _localID="163493842152903304" _localPosition="0.00,0.60,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _meshID="Sphere" _materialPath="guid:5d11753e17ed88684b866ae9a65f7a94" _boundsRadius="0.90" />
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="46" name="fur_short_shell0">
+			<GameObject _schemaVersion="0" _name="fur_short_shell0" _bActive="true">
+				<_listComponent>
+					<MeshComponent _localID="163493842152903304" _localPosition="1.20,0.60,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _meshID="Sphere" _materialPath="guid:24acfae0224c19cae2fa509bba879c48" _boundsRadius="0.90" _customData0="0,0.0000,0.0000,0" />
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="47" name="fur_short_shell1">
+			<GameObject _schemaVersion="0" _name="fur_short_shell1" _bActive="true">
+				<_listComponent>
+					<MeshComponent _localID="163493842152903304" _localPosition="1.20,0.60,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _meshID="Sphere" _materialPath="guid:24acfae0224c19cae2fa509bba879c48" _boundsRadius="0.90" _customData0="0,0.1429,0.0057,0" />
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="48" name="fur_short_shell2">
+			<GameObject _schemaVersion="0" _name="fur_short_shell2" _bActive="true">
+				<_listComponent>
+					<MeshComponent _localID="163493842152903304" _localPosition="1.20,0.60,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _meshID="Sphere" _materialPath="guid:24acfae0224c19cae2fa509bba879c48" _boundsRadius="0.90" _customData0="0,0.2857,0.0114,0" />
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="49" name="fur_short_shell3">
+			<GameObject _schemaVersion="0" _name="fur_short_shell3" _bActive="true">
+				<_listComponent>
+					<MeshComponent _localID="163493842152903304" _localPosition="1.20,0.60,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _meshID="Sphere" _materialPath="guid:24acfae0224c19cae2fa509bba879c48" _boundsRadius="0.90" _customData0="0,0.4286,0.0171,0" />
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="50" name="fur_short_shell4">
+			<GameObject _schemaVersion="0" _name="fur_short_shell4" _bActive="true">
+				<_listComponent>
+					<MeshComponent _localID="163493842152903304" _localPosition="1.20,0.60,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _meshID="Sphere" _materialPath="guid:24acfae0224c19cae2fa509bba879c48" _boundsRadius="0.90" _customData0="0,0.5714,0.0229,0" />
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="51" name="fur_short_shell5">
+			<GameObject _schemaVersion="0" _name="fur_short_shell5" _bActive="true">
+				<_listComponent>
+					<MeshComponent _localID="163493842152903304" _localPosition="1.20,0.60,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _meshID="Sphere" _materialPath="guid:24acfae0224c19cae2fa509bba879c48" _boundsRadius="0.90" _customData0="0,0.7143,0.0286,0" />
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="52" name="fur_short_shell6">
+			<GameObject _schemaVersion="0" _name="fur_short_shell6" _bActive="true">
+				<_listComponent>
+					<MeshComponent _localID="163493842152903304" _localPosition="1.20,0.60,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _meshID="Sphere" _materialPath="guid:24acfae0224c19cae2fa509bba879c48" _boundsRadius="0.90" _customData0="0,0.8571,0.0343,0" />
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="53" name="fur_short_shell7">
+			<GameObject _schemaVersion="0" _name="fur_short_shell7" _bActive="true">
+				<_listComponent>
+					<MeshComponent _localID="163493842152903304" _localPosition="1.20,0.60,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _meshID="Sphere" _materialPath="guid:24acfae0224c19cae2fa509bba879c48" _boundsRadius="0.90" _customData0="0,1.0000,0.0400,0" />
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="54" name="fur_long_shell0">
+			<GameObject _schemaVersion="0" _name="fur_long_shell0" _bActive="true">
+				<_listComponent>
+					<MeshComponent _localID="163493842152903304" _localPosition="2.40,0.60,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _meshID="Sphere" _materialPath="guid:00a11d78bb5d351d29960bc896e3746a" _boundsRadius="0.90" _customData0="0,0.0000,0.0000,0" />
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="55" name="fur_long_shell1">
+			<GameObject _schemaVersion="0" _name="fur_long_shell1" _bActive="true">
+				<_listComponent>
+					<MeshComponent _localID="163493842152903304" _localPosition="2.40,0.60,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _meshID="Sphere" _materialPath="guid:00a11d78bb5d351d29960bc896e3746a" _boundsRadius="0.90" _customData0="0,0.1429,0.0129,0" />
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="56" name="fur_long_shell2">
+			<GameObject _schemaVersion="0" _name="fur_long_shell2" _bActive="true">
+				<_listComponent>
+					<MeshComponent _localID="163493842152903304" _localPosition="2.40,0.60,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _meshID="Sphere" _materialPath="guid:00a11d78bb5d351d29960bc896e3746a" _boundsRadius="0.90" _customData0="0,0.2857,0.0257,0" />
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="57" name="fur_long_shell3">
+			<GameObject _schemaVersion="0" _name="fur_long_shell3" _bActive="true">
+				<_listComponent>
+					<MeshComponent _localID="163493842152903304" _localPosition="2.40,0.60,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _meshID="Sphere" _materialPath="guid:00a11d78bb5d351d29960bc896e3746a" _boundsRadius="0.90" _customData0="0,0.4286,0.0386,0" />
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="58" name="fur_long_shell4">
+			<GameObject _schemaVersion="0" _name="fur_long_shell4" _bActive="true">
+				<_listComponent>
+					<MeshComponent _localID="163493842152903304" _localPosition="2.40,0.60,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _meshID="Sphere" _materialPath="guid:00a11d78bb5d351d29960bc896e3746a" _boundsRadius="0.90" _customData0="0,0.5714,0.0514,0" />
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="59" name="fur_long_shell5">
+			<GameObject _schemaVersion="0" _name="fur_long_shell5" _bActive="true">
+				<_listComponent>
+					<MeshComponent _localID="163493842152903304" _localPosition="2.40,0.60,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _meshID="Sphere" _materialPath="guid:00a11d78bb5d351d29960bc896e3746a" _boundsRadius="0.90" _customData0="0,0.7143,0.0643,0" />
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="60" name="fur_long_shell6">
+			<GameObject _schemaVersion="0" _name="fur_long_shell6" _bActive="true">
+				<_listComponent>
+					<MeshComponent _localID="163493842152903304" _localPosition="2.40,0.60,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _meshID="Sphere" _materialPath="guid:00a11d78bb5d351d29960bc896e3746a" _boundsRadius="0.90" _customData0="0,0.8571,0.0771,0" />
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="61" name="fur_long_shell7">
+			<GameObject _schemaVersion="0" _name="fur_long_shell7" _bActive="true">
+				<_listComponent>
+					<MeshComponent _localID="163493842152903304" _localPosition="2.40,0.60,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _meshID="Sphere" _materialPath="guid:00a11d78bb5d351d29960bc896e3746a" _boundsRadius="0.90" _customData0="0,1.0000,0.0900,0" />
+				</_listComponent>
+			</GameObject>
+		</node>
+	</gameObjects>
+</Scene>

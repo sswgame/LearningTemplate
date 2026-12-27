@@ -7,6 +7,7 @@
 
 #include "Engine/Rendering/Graphics/RHI/RHIGeometryBindings.h"
 #include "Engine/Rendering/Graphics/RHI/RHIHandle.h"
+#include "Engine/Rendering/Graphics/RHI/RHISlotMask.h"
 #include "Engine/Rendering/Graphics/Shader/Binding/ShaderBindingSlots.h"
 
 #include "Foundation/Reflection/ReflectionEnumMacros.h"
@@ -95,14 +96,16 @@ namespace sw
         static constexpr uint32 kConstantBufferCount  = shaderslot::kConstantBufferSlotCount;
         static constexpr uint32 kBufferResourceCount  = shaderslot::kSRVSlotCount;
         static constexpr uint32 kShaderResourceCount  = shaderslot::kEngineTexture0 + shaderslot::kEngineTextureCount;
-        static constexpr uint32 kUnorderedAccessCount = shaderslot::kComputeTextureUAV0 + shaderslot::kComputeTextureUAVSlotCount;
+        static constexpr uint32 kUnorderedAccessCount = shaderslot::kComputeUAVSlotCount;
         static constexpr uint32 kKindCount            = static_cast<uint32>( RHIShaderSlotKind::Count );
-        static_assert( kShaderResourceCount <= std::numeric_limits<uint64>::digits, "t 슬롯 비트가 uint64 에 들어가야 한다" );
         static_assert( kBufferResourceCount <= shaderslot::kMaterialTexture0, "버퍼 슬롯 띠는 텍스처 슬롯 앞에서 끝난다" );
 
+        /// @brief 종류 하나의 칸 비트입니다. 폭은 가장 넓은 t 를 따른다.
+        using Mask = RHISlotMask<kShaderResourceCount>;
+
         RHIDescriptorIndex _arrIndex[kKindCount][kShaderResourceCount];
-        uint64             _arrBoundMask[kKindCount]{}; ///< 걸린 칸
-        uint64             _arrDirtyMask[kKindCount]{}; ///< 마지막으로 낸 뒤 바뀐 칸(걸림 · 뗌 모두)
+        Mask               _arrBoundMask[kKindCount]{}; ///< 걸린 칸
+        Mask               _arrDirtyMask[kKindCount]{}; ///< 마지막으로 낸 뒤 바뀐 칸(걸림 · 뗌 모두)
 
         RHIShaderSlots();
 
@@ -115,33 +118,30 @@ namespace sw
         /** @brief 걸린 칸 하나를 다시 냅니다(네이티브에서 그 칸만 뗐다). */
         void markDirty( RHIShaderSlotKind kind, uint32 slot );
 
-        [[nodiscard]] bool isBound( RHIShaderSlotKind kind, uint32 slot ) const { return ( _arrBoundMask[static_cast<uint32>( kind )] & ( uint64{ 1 } << slot ) ) != 0; }
-        [[nodiscard]] bool isDirty( RHIShaderSlotKind kind ) const { return _arrDirtyMask[static_cast<uint32>( kind )] != 0; }
+        [[nodiscard]] bool isBound( RHIShaderSlotKind kind, uint32 slot ) const { return _arrBoundMask[static_cast<uint32>( kind )].test( slot ); }
+        [[nodiscard]] bool isDirty( RHIShaderSlotKind kind ) const { return _arrDirtyMask[static_cast<uint32>( kind )].any(); }
         /** @brief 칸에 건 번호입니다. 걸리지 않았으면 무효 번호입니다. */
         [[nodiscard]] RHIDescriptorIndex get( RHIShaderSlotKind kind, uint32 slot ) const { return _arrIndex[static_cast<uint32>( kind )][slot]; }
 
         /** @brief 종류를 가리지 않고 바뀐 칸이 있었는지 돌려주고 바뀐 비트를 모두 지웁니다. 칸마다 내지 않고 슬롯 전부로 그룹 하나를 짓는 백엔드(WebGPU)가 쓴다. */
         [[nodiscard]] bool consumeDirty()
         {
-            uint64 dirty = 0;
-            for ( uint64& mask : _arrDirtyMask )
+            Mask dirty{};
+            for ( Mask& mask : _arrDirtyMask )
             {
                 dirty |= mask;
-                mask = 0;
+                mask = Mask{};
             }
-            return dirty != 0;
+            return dirty.any();
         }
         /** @brief 바뀐 칸마다 @p visit( 칸 번호, 번호 )를 부르고 바뀐 비트를 지웁니다. 뗀 칸은 무효 번호로 옵니다. 템플릿이라 간접 호출이 없습니다. */
         template <typename VisitFn>
         void flush( RHIShaderSlotKind kind, VisitFn&& visit )
         {
-            uint64 dirty                               = _arrDirtyMask[static_cast<uint32>( kind )];
-            _arrDirtyMask[static_cast<uint32>( kind )] = 0;
-            for ( uint32 slot = 0; dirty != 0; ++slot, dirty >>= 1 )
-            {
-                if ( ( dirty & 1u ) != 0 )
-                    visit( slot, get( kind, slot ) );
-            }
+            const Mask dirty                           = _arrDirtyMask[static_cast<uint32>( kind )];
+            _arrDirtyMask[static_cast<uint32>( kind )] = Mask{};
+            dirty.forEachSet( [this, kind, &visit]( uint32 slot )
+            { visit( slot, get( kind, slot ) ); } );
         }
     };
 

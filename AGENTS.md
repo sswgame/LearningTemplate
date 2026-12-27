@@ -1,6 +1,6 @@
 # SW Engine Project Instructions
 
-아래 공통 규칙과 빌드 명령을 지키고, 세부 규칙은 표에서 일에 맞는 `docs/agents/` 파일만 읽는다(30KB 넘는 `.md` 는 제목 `## …` 을 검색해 그 절만 연다). 경로로 정해지는 줄(C++ · 에디터 · 렌더 · 플랫폼 · 테스트 · 새 파일, 이름은 Scripts · cmake · HLSL 편집 때만. C++ 이름은 린트 `naming-words` 가 본다)은 그 경로를 고치기 전에 문서를 Read 했는지 도구 정책 훅이 본다(`.claude/hooks/HookRules.json` 의 `doc-*` 규칙). 린트 · 훅 · 컴파일이 강제하는 규칙은 "강제" 로 표시돼 있다. 사용자가 따로 요청하지 않으면 기존 프로젝트 관례를 지킨다.
+아래 공통 규칙과 빌드 명령을 지키고, 세부 규칙은 표에서 일에 맞는 `docs/agents/` 파일만 읽는다(30KB 넘는 `.md` 는 제목 `## …` 을 검색해 그 절만 연다). 경로로 정해지는 줄(C++ · 에디터 · 렌더 · 플랫폼 · 테스트 · 새 파일, 이름은 Scripts · cmake · HLSL 편집 때만. C++ 이름은 린트 `naming-words` 가 본다)은 그 경로를 고치기 전에 Read 한다. 그 경로에 처음 닿으면 훅이 문서 이름을 알린다(`.claude/hooks/HookRules.json` 의 `_advise`). 린트 · 훅 · 컴파일이 강제하는 규칙은 "강제" 로 표시돼 있다. 사용자가 따로 요청하지 않으면 기존 프로젝트 관례를 지킨다.
 
 ## 규칙 파일 — 일에 맞는 하나만 읽는다
 
@@ -22,12 +22,12 @@
 ## 구조 규칙
 
 - **Dev** 빌드는 에디터 도구와 `HotReload`(동적 DLL)를 담고, **Shipping** 은 에디터 코드를 빼고 실행 파일 하나에 정적으로 링크한다.
-- Engine · GameFramework 의 `Runtime/` 폴더는 층으로 나뉜다(`Config/Rules/Layers/*.toml`). 위층 include 는 린트 `layers` 가 막는다. 기능 폴더가 자기 컴포넌트를 갖는다(`Physics/Component`).
+- Engine · GameFramework 의 `Runtime/` 폴더는 층으로 나뉜다(`Config/Build/Layers/*.toml`). 위층 include 는 린트 `layers` 가 막는다. 기능 폴더가 자기 컴포넌트를 갖는다(`Physics/Component`).
 - 모듈 C-ABI 계약(`Engine/Base/Module` 의 `GameAPI` · `EditorAPI` · `ModuleABIMacros`)은 헤더만 둔다. 아래 층(DevTools · Editor · 게임 모듈)이 보는 호스트 창구는 Engine 에 두고 `Source/Host` 에 두지 않는다.
 - **에디터 기능은 모두 `Source/Editor` 나 키트의 `Editor/` 에 둔다.** Engine · Core 는 에디터만 부르는 함수를 두지 않는다(`WITH_EDITOR` 없음). 에디터는 데이터 사본을 고쳐 엔진 직렬화기로 쓰고, 런타임이 다시 읽는다. 모듈을 다시 읽어도 살아야 하는 상태는 바이트로 `IModuleStateTable` 을 지나고, 되돌리기 단계는 데이터다(`SW_UNDO_STEP`).
 - 게임은 Hub 하나다: `Scripts/common/project_constants.py` 의 `GAME_NAME`(CMake 는 `SW_GAME_NAME` 으로 읽는다). 게임을 고르는 명령 · 캐시 옵션은 없다.
 
-- 플랫폼은 Windows · Linux · Android, 웹은 WebGPU 하나다. 에셋 라이선스는 [FolderLayout](docs/agents/FolderLayout.md) "5 콘텐츠" 를 따른다(CC0 우선, MIT 류는 고지. 출처는 `Content/common/credits.md`). 새 게임 폴더를 만들지 않고 허브 월드의 미니게임(Experience)으로 키트를 테스트한다.
+- 플랫폼은 Windows · Linux · Android, 웹은 WebGPU 하나다. 에셋 라이선스는 [FolderLayout](docs/agents/FolderLayout.md) "5 콘텐츠" 를 따른다(CC0 우선, MIT 류 · OFL-1.1 · Apache-2.0 은 고지. 출처는 `Content/common/resource/credits.md`). 새 게임 폴더를 만들지 않고 허브 월드의 미니게임(Experience)으로 키트를 테스트한다.
 - 모바일 · Vulkan 하한은 [Platform](docs/agents/Platform.md).
 - 네이버 액세스 토큰 로그인은 설정에서 거절한 채 둔다. 실제 서비스 테스트 때 공식 문서로 검증 방식을 확인하고 푼다.
 
@@ -43,4 +43,4 @@ cmake --build --preset Ninja-Debug
 
 ## 쓰기
 
-새로 쓰는 로그 · 단언 문자열은 한국어로 쓰고, 이미 영어로 적힌 것은 고치지 않는다. `docs/NEXT.md` 한 줄을 끝내는 커밋은 꼬리말 `NEXT: <그 줄 첫 낱말> 끝` 으로 맺는다(줄마다 하나). 그 줄이 남아 있으면 `py -3 -m Scripts check-next-done` 이 preflight 를 멈춘다. 구현 작업자는 `docs/NEXT.md` 를 고치지 않는다. 띄운 쪽이 갈래가 끝나는 대로(병합 전이라도) 끝난 줄을 지우고 남은 몫으로 줄인다(사용자 결정 2026-12-24, 감사 줄은 커밋 메시지에 `감사 <ID>` 를 적고, 주석의 `감사 <ID>` 는 `git log --grep` 으로 찾는다).
+새로 쓰는 로그 · 단언 문자열은 한국어로 쓰고, 이미 영어로 적힌 것은 고치지 않는다. `docs/NEXT.md` 한 줄을 끝내는 커밋은 꼬리말 `NEXT: <그 줄 첫 낱말> 끝` 으로 맺는다(줄마다 하나). 그 줄이 남아 있으면 `py -3 -m Scripts check-next-done` 이 preflight 를 멈춘다. 구현 작업자는 `docs/NEXT.md` 를 고치지 않는다. 띄운 쪽은 사용자 지시를 받은 턴에 해당 절에 적고, 끝난 줄은 갈래가 main 에 들어간 뒤에 지운다. 병합 전에는 「병합 대기 갈래」 절에 남긴다(사용자 지적 2026-12-26, 감사 줄은 커밋 메시지에 `감사 <ID>` 를 적고, 주석의 `감사 <ID>` 는 `git log --grep` 으로 찾는다).

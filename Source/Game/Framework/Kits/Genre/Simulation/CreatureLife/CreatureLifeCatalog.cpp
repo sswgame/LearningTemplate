@@ -37,20 +37,25 @@ namespace sw
                 vector<SymbolKey> listKey;
                 for ( const XMLNode keyNode : node.children( "Key" ) )
                 {
-                    const string_view symbol = keyNode.getAttributeText( "symbol" );
-                    if ( symbol.size() != 1 || symbol[0] == '.' )
+                    const auto [key, bKeyRead] = XMLFields::readProperties<HabitatKeyParams>( keyNode, context );
+                    if ( bKeyRead == false )
+                        return false;
+                    if ( key._symbol.size() != 1 || key._symbol[0] == '.' )
                     {
                         context.addError( "CreatureLifeCatalog.HabitatKeyWhoseSymbol", "habitat '%#' has a key whose symbol is not one character (or is '.')", pHabitatID );
                         return false;
                     }
-                    listKey.push_back( SymbolKey{ parseObject( keyNode.getAttributeText( "object" ) ), symbol[0] } );
+                    listKey.push_back( SymbolKey{ parseObject( key._object ), key._symbol[0] } );
                 }
                 outHabitat._listCell.clear();
                 int32 width  = 0;
                 int32 height = 0;
                 for ( const XMLNode rowNode : node.children( "Row" ) )
                 {
-                    const string_view cells = rowNode.getAttributeText( "cells" );
+                    const auto [row, bRowRead] = XMLFields::readProperties<HabitatRowParams>( rowNode, context );
+                    if ( bRowRead == false )
+                        return false;
+                    const string_view cells = row._cells;
                     if ( height == 0 )
                         width = static_cast<int32>( cells.size() );
                     if ( cells.empty() || static_cast<int32>( cells.size() ) != width )
@@ -89,10 +94,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     int32 HabitatDef::countClaimedCells() const
     {
         return ContainerUtil::countIf( _listCell, []( const HabitatCell& cell )
@@ -217,8 +219,8 @@ namespace sw
 
     bool CreatureLifeCatalog::loadSpecies( const XMLNode& node, ValidationContext& context )
     {
-        auto [species, bValid] = XMLFields::readProperties<CreatureSpeciesDef>( node, context, &ScheduleCondition::isConditionAttribute ); // 방문 조건 속성은 아래 조건 읽기 몫이다
-        bValid                 = species._visitCondition.load( node, ScheduleConditionSchema{}, context, species._id.view() ) && bValid;   // 적은 `weathers` · `phases` 만 절이 된다
+        auto [species, bValid] = XMLFields::readProperties<CreatureSpeciesDef>( node, context, &XMLFields::isFieldName<ScheduleConditionParams> ); // 방문 조건 속성은 아래 조건 읽기 몫이다
+        bValid                 = species._visitCondition.load( node, ScheduleConditionSchema{}, context, species._id.view() ) && bValid;           // 적은 `weathers` · `phases` 만 절이 된다
         if ( species._listHabitat.empty() )
         {
             context.addError( "CreatureLifeCatalog.SpeciesLikesNoHabitat", "species '%#' likes no habitat - it would never come", species._id.c_str() );
@@ -243,10 +245,7 @@ namespace sw
         _appeal = appeal;
         return true;
     }
-} // namespace sw
 
-namespace sw
-{
     /** @brief `CreatureLifeCatalog` 의 데이터 파일 종류입니다(스키마 테스트와 카탈로그 편집기가 이 줄로 어떤 파일을 어떻게 읽는지 압니다). */
     SW_MODULE_SHARED_ASSET_CACHE( Creatures, CreatureLifeCatalog, SW_KIT_API, CreatureLifeCatalog::kAssetType.withLoader( AssetTypeLoader::of<CreatureLifeCatalog>( MemoryTag::Game ) ) );
 } // namespace sw

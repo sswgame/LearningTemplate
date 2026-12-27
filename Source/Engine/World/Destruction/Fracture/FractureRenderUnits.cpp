@@ -117,10 +117,7 @@ namespace sw
         }
         _bBaked = bBaked ? SW_TRUE : SW_FALSE;
     }
-} // namespace sw
 
-namespace sw
-{
     namespace
     {
         struct FractureRenderUnitsInternal
@@ -204,7 +201,7 @@ namespace sw
                     const float3 local    = baked.getPosition() - centroid;
                     const float3 position = float3::transform( float3::multiply( local, pose._scale ), pose._rotation ) +
                                             pose._translation;
-                    const float3 normal = float3::transform( baked.getNormal(), pose._rotation );
+                    const float3 normal   = float3::transform( baked.getNormal(), pose._rotation );
                     baked.setPosition( position );
                     baked.setNormal( normal );
                     listVertex.push_back( baked );

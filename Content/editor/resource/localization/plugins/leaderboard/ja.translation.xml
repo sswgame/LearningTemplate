@@ -1,0 +1,22 @@
+<TranslationTable culture="ja">
+	<entries>
+		<entry key="EdLeaderboard.Achievements" text="実績" sourceHash="bd007d9e47e04731" />
+		<entry key="EdLeaderboard.AddAchievement" text="実績を追加" sourceHash="b5fe69e79af3961b" />
+		<entry key="EdLeaderboard.AddBoard" text="ボードを追加" sourceHash="dc8394803cb7ba64" />
+		<entry key="EdLeaderboard.AddReward" text="報酬区間を追加" sourceHash="6b00c599d44940d5" />
+		<entry key="EdLeaderboard.AddSeason" text="シーズンを追加" sourceHash="8f3ddde51d386251" />
+		<entry key="EdLeaderboard.Boards" text="ボード" sourceHash="dd993c0758fd2048" />
+		<entry key="EdLeaderboard.NoFileHint"
+		       text="Open... でリーダーボードのカタログ(*.leaderboards.xml)を開くとボードを編集できます。"
+		       sourceHash="fe5f98faeb39a1b6" />
+		<entry key="EdLeaderboard.NoSeasonHint"
+		       text="reset を Season にするとシーズンと報酬を設定できます。"
+		       sourceHash="23bce3f90555f6c7" />
+		<entry key="EdLeaderboard.PickItemHint"
+		       text="一覧からボードか実績を選んでください。"
+		       sourceHash="581e106a6220df3d" />
+		<entry key="EdLeaderboard.RewardRank" text="報酬の順位" sourceHash="a1d6e2591ac36efd" />
+		<entry key="EdLeaderboard.Season" text="シーズン" sourceHash="67cda8f167d85ed8" />
+		<entry key="EdLeaderboard.Seasons" text="シーズン" sourceHash="3ad4bd3374a8dc91" />
+	</entries>
+</TranslationTable>

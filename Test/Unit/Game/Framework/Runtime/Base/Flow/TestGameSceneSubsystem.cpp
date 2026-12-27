@@ -4,7 +4,7 @@
 #include "Game/Framework/Runtime/Base/Flow/GameSceneSubsystem.h"
 #include "Game/Framework/Runtime/Base/Flow/ScreenTransitionSubsystem.h"
 #include "Game/Framework/Runtime/Base/GameData/GameSettings.h"
-#include "Game/Framework/Runtime/Base/Save/SaveLock.h"
+#include "Game/Framework/Runtime/Base/Save/SaveBlockList.h"
 
 #include "Framework/TestCaseRegistration.h"
 
@@ -19,15 +19,11 @@ using namespace sw;
 SW_TEST_CASE( GameSceneSubsystemTest, TitleSceneMatchesAsAssetID )
 {
     GameSettings settings;
-    SW_REQUIRE_TRUE( settings.loadFromDetachedText( "<GameSettings>"
-                                                    "<startMap>game/probe/maps/start.scene.xml</startMap>"
-                                                    "<titleScene>game/probe/maps/title.scene.xml</titleScene>"
-                                                    "<defaultLanguage>ko_kr</defaultLanguage>"
-                                                    "</GameSettings>",
+    SW_REQUIRE_TRUE( settings.loadFromDetachedText( "<GameSettings startMap=\"game/probe/maps/start.scene.xml\" titleScene=\"game/probe/maps/title.scene.xml\" defaultLanguage=\"ko_kr\" />",
                                                     "GameSceneSubsystemTest" ) );
     ScreenTransitionSubsystem transition;
-    SaveLock                  saveLock;
-    const GameSceneSubsystem  flow( settings, transition, nullptr, saveLock );
+    SaveBlockList                  saveBlockList;
+    const GameSceneSubsystem  flow( settings, transition, nullptr, saveBlockList );
 
     SW_EXPECT_TRUE( flow.isTitleScene( "game/probe/maps/title.scene.xml" ) );
     SW_EXPECT_TRUE( flow.isTitleScene( "Game/Probe/Maps/Title.scene.xml" ) );

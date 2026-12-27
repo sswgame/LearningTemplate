@@ -11,7 +11,7 @@
 
 #include "Editor/Common/Input/Model/EditorShortcutMap.h"
 #include "Editor/Common/Workspace/View/EditorViewRect.h"
-#include "Editor/Viewport/ViewportInputOverlay.h"
+#include "Editor/Viewport/Model/ViewportInputOverlayState.h"
 
 #include "Engine/Platform/Window/CursorShape.h"
 #include "Engine/Rendering/Graphics/RHI/RHIHandle.h"
@@ -70,13 +70,13 @@ namespace sw::editor
         static RHITextureHandle findDevOverlayTexture();
         /** @brief 게임 UI 가 호버한 위젯의 커서 모양(손 · 글 상자 …)을 @p outShape 에 담습니다. 입력 관리자가 없으면 false 입니다(View 는 입력 관리자를 쥐지 않는다). */
         [[nodiscard]] static bool tryGetGameCursorShape( CursorShape& outShape );
-        /** @brief 뷰포트 입력 오버레이(눌린 키 · 패드 표시)입니다. 없으면 nullptr 입니다. */
-        static ViewportInputOverlay* findInputOverlay();
+        /** @brief 뷰포트 입력 오버레이의 보기 설정입니다. 에디터 서브시스템이 없으면 nullptr 입니다. */
+        static ViewportInputOverlayConfig* findInputOverlay();
         /**
-         * @brief 오버레이 @p overlay 가 켜졌으면 이번 프레임의 입력 값을 모아 돌려줍니다(View 는 입력 관리자 대신 이 값을 그린다). 꺼졌거나 입력 관리자가 없으면 nullptr 입니다.
+         * @brief 오버레이 설정 @p config 가 켜져 있으면 이번 프레임의 입력 값을 모아 돌려줍니다(View 는 입력 관리자 대신 이 값을 그린다). 꺼졌거나 입력 관리자가 없으면 nullptr 입니다.
          * @details 값은 이 모델이 들고 프레임마다 다시 쓴다(액션 목록 용량은 남는다).
          */
-        const ViewportInputOverlayState* gatherInputOverlay( const ViewportInputOverlay& overlay );
+        const ViewportInputOverlayState* gatherInputOverlay( const ViewportInputOverlayConfig& config );
         /** @brief 게임 뷰가 그리는 카메라(활성 씬의 게임 카메라)의 월드 위치를 @p outPosition 에 담습니다. 없으면 false 입니다(감시 값이 읽는다). */
         [[nodiscard]] static bool findCameraPosition( float3& outPosition );
 

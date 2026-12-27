@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  클래식 JRPG 의 성장: 장신구 패시브를 낀 채 이기면 영구히 익혀 끼우고, 직업 패시브는 두 번째 승리에 익힌다. 공격이 직업 자원을 쌓고, 쉼터에서 부직업을 정한다.
+  감시 값: JRPG.LeaderResource · JRPG.LearnedPassives · JRPG.EquippedPassives · JRPG.SubJobs. 실행: ctest -R Scenario.hub
+-->
+<Scenario name="game.classic_jrpg.classic_jrpg_growth" fixedDelta="0.0166667" timeoutFrames="2400" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+	<Launch variable="gv_firstMinigame" value="classicjrpg"/>
+	<Variable name="gv_hubAutoPlay" value="0"/>
+	<WaitUntil watch="JRPG.Gold" equals="10" timeoutFrames="120"/>
+	<DevCommand line="jrpg.resetStory Director"/> <!-- 앞 실행의 패시브 숙련을 지운다 -->
+	<Expect watch="JRPG.LearnedPassives" equals="0"/>
+	<!-- 검 · 로브 · 장신구를 차례로 앞 멤버가 낀다 -->
+	<Action name="JRPG.Equip"/>
+	<AdvanceSimulation frames="2"/>
+	<Action name="JRPG.Equip"/>
+	<AdvanceSimulation frames="2"/>
+	<Action name="JRPG.Equip"/>
+	<AdvanceSimulation frames="2"/>
+	<ExpectLog id="JRPG.Equipped" count="3"/>
+	<!-- 첫 전투: 공격 한 번에 자원 1, 장신구 패시브를 익힌다 -->
+	<ActionAxis name="Move" x="1" holdTime="1.2"/>
+	<WaitUntil watch="JRPG.Phase" is="Battle" timeoutFrames="120"/>
+	<AdvanceSimulation frames="30"/> <!-- 누른 이동이 끝나는 시간(시간이 내용) -->
+	<Action name="JRPG.Attack"/>
+	<WaitUntil watch="JRPG.CommandMember" equals="1" timeoutFrames="30"/>
+	<Action name="JRPG.Attack"/>
+	<WaitUntil watch="JRPG.Phase" is="Explore" timeoutFrames="240"/>
+	<Expect watch="JRPG.LeaderResource" equals="1"/>
+	<Expect watch="JRPG.LearnedPassives" equals="1"/>
+	<Action name="JRPG.EquipPassive"/>
+	<WaitUntil watch="JRPG.EquippedPassives" equals="1" timeoutFrames="30"/>
+	<!-- 둘째 전투: 뒤 멤버가 직업 패시브를 익힌다 -->
+	<ActionAxis name="Move" x="1" holdTime="1.2"/>
+	<WaitUntil watch="JRPG.Phase" is="Battle" timeoutFrames="120"/>
+	<AdvanceSimulation frames="30"/> <!-- 누른 이동이 끝나는 시간(시간이 내용) -->
+	<Action name="JRPG.Attack"/>
+	<WaitUntil watch="JRPG.CommandMember" equals="1" timeoutFrames="30"/>
+	<Action name="JRPG.Attack"/>
+	<WaitUntil watch="JRPG.Phase" is="Explore" timeoutFrames="240"/>
+	<Expect watch="JRPG.LearnedPassives" equals="2"/>
+	<DevCommand line="jrpg.equipPassive Director"/>
+	<Expect watch="JRPG.EquippedPassives" equals="2"/>
+	<!-- x 8 은 쉼터(8, 0.8) 안 — 두 사람에게 부직업을 준다(키와 개발 명령) -->
+	<Action name="JRPG.SubJob"/>
+	<WaitUntil watch="JRPG.SubJobs" equals="1" timeoutFrames="30"/>
+	<DevCommand line="jrpg.subJob Director 0"/>
+	<Expect watch="JRPG.SubJobs" equals="2"/>
+	<!-- 보스: 첫 라운드의 공격이 자원을 쌓고, 둘째 라운드의 전용 기술이 모두 쓴다 -->
+	<ActionAxis name="Move" x="1" holdTime="1"/>
+	<WaitUntil watch="JRPG.Phase" is="Battle" timeoutFrames="120"/>
+	<AdvanceSimulation frames="30"/> <!-- 누른 이동이 끝나는 시간(시간이 내용) -->
+	<Action name="JRPG.Attack"/>
+	<WaitUntil watch="JRPG.CommandMember" equals="1" timeoutFrames="30"/>
+	<Action name="JRPG.Attack"/>
+	<WaitUntil watch="JRPG.BattleRound" equals="1" timeoutFrames="300"/>
+	<WaitUntil watch="JRPG.CommandMember" equals="0" timeoutFrames="30"/>
+	<Expect watch="JRPG.LeaderResource" equals="1"/>
+	<DevCommand line="jrpg.skill Director 0"/>
+	<WaitUntil watch="JRPG.CommandMember" equals="1" timeoutFrames="30"/>
+	<Action name="JRPG.Attack"/>
+	<WaitUntil watch="JRPG.LeaderResource" equals="0" timeoutFrames="300"/>
+	<DevCommand line="jrpg.resetStory Director"/> <!-- 다음 실행에 패시브 · 장을 남기지 않는다 -->
+	<Expect watch="JRPG.EquippedPassives" equals="0"/>
+	<Pass/>
+</Scenario>

@@ -12,6 +12,8 @@
 
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceTTLRule.h"
 
+#include "sw/config/ScriptReadMembers/OnlineServerConfig.gen.h" // 스크립트가 쓰는 멤버 이름을 바꾸면 여기서 컴파일이 멈춘다
+
 #include "Foundation/Reflection/TypeInfo.h"
 
 namespace sw
@@ -24,10 +26,7 @@ namespace sw
             static constexpr string_view kOnlineExtension = ".online.json";
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     Duration ServiceTTLConfig::getExpireAfter() const
     {
         return Duration::fromSeconds( static_cast<int64>( _expireAfterDays ) * constant::time::kSecondsPerDay );

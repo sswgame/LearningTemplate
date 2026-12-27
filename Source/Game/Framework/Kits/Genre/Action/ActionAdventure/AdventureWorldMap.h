@@ -32,7 +32,7 @@ namespace sw
     enum class AdventureLandmarkKind : uint8
     {
         Tower = 0,
-        Shrine
+        Shrine,
     };
 
     /** @brief 탑이나 사당 하나입니다. 종류는 원소 이름(`<Tower>` · `<Shrine>`)입니다. */
@@ -47,10 +47,7 @@ namespace sw
         hashed_string         _region{}; ///< 탑이면 드러낼 지역(탑은 반드시 적는다), 사당이면 사당이 놓인 지역
         AdventureLandmarkKind _kind{ AdventureLandmarkKind::Shrine };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 루트 `<AdventureWorld>` 의 속성입니다. */
     REFLECT()
     struct AdventureWorldRootDef
@@ -60,15 +57,13 @@ namespace sw
         PROPERTY( Min = 1 )
         int32 _orbsPerExchange{ 4 };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 증표로 바꿀 대상입니다. */
+    ENUM()
     enum class AdventureOrbReward : uint8
     {
         HeartContainer = 0,
-        StaminaVessel
+        StaminaVessel,
     };
 
     /** @brief 증표 교환 결과입니다. */
@@ -77,7 +72,7 @@ namespace sw
     {
         Ok = 0,
         NotEnoughOrbs,
-        AtLimit ///< 하트나 스태미나가 이미 최대라서 교환하지 않았고, 증표는 그대로다
+        AtLimit, ///< 하트나 스태미나가 이미 최대라서 교환하지 않았고, 증표는 그대로다
     };
 
     /**
@@ -98,7 +93,7 @@ namespace sw
             { ".worldmap.xml", AssetSuffixRole::Plain },
         };
         /** @brief 이 에셋 종류입니다(등록은 `AdventureWorldMap.cpp` 의 줄이 로더를 더한다). */
-        static constexpr AssetTypeDef kAssetType{ "AdventureWorldMap", kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} };
+        static constexpr AssetTypeDesc kAssetType{ "AdventureWorldMap", kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} };
 
         AdventureWorldMap();
 

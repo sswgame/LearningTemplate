@@ -17,6 +17,7 @@
 
 namespace sw
 {
+    class IContentFileSource;
     class INetSecurityProvider;
 
     /**
@@ -65,11 +66,13 @@ namespace sw
 
         /**
          * @brief .pack 파일을 열고 헤더와 FAT · 블록 표 · 스트링 풀을 메모리에 로드합니다.
+         * @param source 파일을 여는 콘텐츠 소스. 여는 동안만 쓴다
          * @param packFilePath .pack 파일의 실제 경로
          * @param pTrust 서명 채널이면 믿을 색인 요약. 있으면 색인 구역의 SHA-256 이 같고 블록 해시 표가 있을 때만 열고, 읽을 때 블록 요약을 견준다
          * @return 유효한 SWPK 아카이브이고 인덱스를 읽었으면 true 입니다. FAT 이 경로 해시 오름차순이 아니면(같은 해시 둘 포함) 거절합니다.
+         *         DLC 팩(`AssetPaths::isDLCPack`)인데 헤더에 AppID 가 없거나, DLC 팩이 아닌데 있어도 거절합니다.
          */
-        [[nodiscard]] bool open( const DiskPath& packFilePath, const PackIndexTrust* pTrust = nullptr );
+        [[nodiscard]] bool open( const IContentFileSource& source, const DiskPath& packFilePath, const PackIndexTrust* pTrust = nullptr );
 
         /**
          * @brief @p pData(@p size 바이트)의 SHA-256 을 @p outDigest 에 담습니다. 색인 요약 · 청크 목록의 팩 요약이 같은 셈을 쓴다.

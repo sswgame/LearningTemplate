@@ -4,7 +4,7 @@
 #include "Core/Event/EventDispatcherSubsystem.h"
 #include "Core/Subsystem/SubsystemCollection.h"
 
-#include "Engine/World/Character/Hit/CharacterRayHit.h"
+#include "Engine/World/Character/Hit/CharacterHitResult.h"
 #include "Engine/World/Object/Component/Component.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectEvents.h"
@@ -113,7 +113,7 @@ namespace
             modifier._op                           = AttributeModOp::Add;
             modifier._scalableMagnitude._baseValue = amount;
             pDef->_listModifier.push_back( modifier );
-            return _pAbilities->applyGameplayEffectSpecToSelf( _pAbilities->makeOutgoingSpec( pDef ) );
+            return _pAbilities->applyEffectSpecToSelf( _pAbilities->makeOutgoingSpec( pDef ) );
         }
     };
 } // namespace
@@ -378,7 +378,7 @@ SW_TEST_CASE( CombatAttributeSetTest, DamageThatEmptiesDebuffedHealthKills )
 }
 
 /**
- * @brief [CombatAttributeSetTest] 맞음 사건(무기 · 근접 · 장치가 보내는 `CharacterRayHit::deliverHit` 길)이 피해 이펙트로 체력을 깎는다 — 피해 × 히트 존 배율, 방어 감쇠
+ * @brief [CombatAttributeSetTest] 맞음 사건(무기 · 근접 · 장치가 보내는 `CharacterHitResult::deliverHit` 길)이 피해 이펙트로 체력을 깎는다 — 피해 × 히트 존 배율, 방어 감쇠
  * @details 결함: 어빌리티 시스템이 체력 원천이면서 맞음 사건을 듣지 않아, 어빌리티 체력 캐릭터(허브 플레이어)는 무기 · 장치에 다치지 않았다.
  */
 SW_TEST_CASE( CombatAttributeSetTest, HitEventDamagesThroughTheDamageEffect )
@@ -390,19 +390,19 @@ SW_TEST_CASE( CombatAttributeSetTest, HitEventDamagesThroughTheDamageEffect )
     hit._kind             = hashed_string( "Hazard" );
     hit._damage           = 10.0f;
     hit._damageMultiplier = 2.0f;
-    CharacterRayHit::deliverHit( rig._pAbilities->getOwner(), hit );
+    CharacterHitResult::deliverHit( rig._pAbilities->getOwner(), hit );
     SW_EXPECT_EQUAL( 80.0f, rig.current( CombatAttributes::health() ) );
     SW_EXPECT_EQUAL( 0.0f, rig.base( CombatAttributes::incomingDamage() ) );
     SW_EXPECT_EQUAL( 20.0f, rig._lastHitMagnitude );
     SW_EXPECT_TRUE( rig._lastHitInstigator == pAttacker->getHandle() );
 
     SW_EXPECT_TRUE( rig._pAbilities->setAttributeBaseValue( CombatAttributes::armor(), 100.0f ) ); // 피해 공식은 어빌리티 피해와 같다 — 방어 100 이면 절반
-    CharacterRayHit::deliverHit( rig._pAbilities->getOwner(), hit );
+    CharacterHitResult::deliverHit( rig._pAbilities->getOwner(), hit );
     SW_EXPECT_EQUAL( 70.0f, rig.current( CombatAttributes::health() ) );
 }
 
 /**
- * @brief [CombatAttributeSetTest] 맞음으로 쓰러지면 맞음 사건은 한 번, 치명 사건(`CharacterRayHit::deliverFatalHit`)도 한 번 온다
+ * @brief [CombatAttributeSetTest] 맞음으로 쓰러지면 맞음 사건은 한 번, 치명 사건(`CharacterHitResult::deliverFatalHit`)도 한 번 온다
  * @details 결함: 치명 표시를 단 사본을 맞음 사건으로 다시 내서 치명타가 맞음 사건에 두 번 왔다. 사본을 거르지 않는 반응(`CharacterBodyDynamicsComponent` 의 몸 흔들림)은
  *          치명타에 충격을 두 번 더했다.
  */
@@ -423,7 +423,7 @@ SW_TEST_CASE( CombatAttributeSetTest, LethalHitSendsOneHitAndOneFatalHit )
     HitInfo            hit;
     hit._damage    = 500.0f;
     hit._direction = float3{ 1.0f, 0.0f, 0.0f };
-    CharacterRayHit::deliverHit( owner, hit );
+    CharacterHitResult::deliverHit( owner, hit );
     SW_EXPECT_EQUAL( 0.0f, rig.current( CombatAttributes::health() ) );
     SW_EXPECT_TRUE( rig.isDead() );
     SW_EXPECT_EQUAL( 1u, hitCount );
@@ -432,7 +432,7 @@ SW_TEST_CASE( CombatAttributeSetTest, LethalHitSendsOneHitAndOneFatalHit )
     SW_REQUIRE_EQUAL( size_t( 2 ), rig._listEventTag.size() );
     SW_EXPECT_TRUE( rig._listEventTag[1] == CombatAttributeSet::getDeathEventTag() );
 
-    CharacterRayHit::deliverHit( owner, hit ); // 쓰러진 뒤의 맞음 — 다시 죽지 않고 치명 사건도 없다
+    CharacterHitResult::deliverHit( owner, hit ); // 쓰러진 뒤의 맞음 — 다시 죽지 않고 치명 사건도 없다
     SW_EXPECT_EQUAL( 2u, hitCount );
     SW_EXPECT_EQUAL( 1u, fatalCount );
     SW_EXPECT_EQUAL( size_t( 2 ), rig._listEventTag.size() );
@@ -465,7 +465,7 @@ SW_TEST_CASE( CombatAttributeSetTest, LethalHitInOwnTickDefersFatalHitAndDamageE
         ++fatalCount;
         pFatalInstigator = received._pInstigator;
     } );
-    const Subscription damageSubscription = dispatcher.subscribe<DamageAppliedEvent>( gameEventChannel(), [&damageEventCount]( const DamageAppliedEvent& ) { ++damageEventCount; } );
+    const Subscription damageSubscription = dispatcher.subscribe<DamageAppliedEvent>( GameEventUtil::getChannel(), [&damageEventCount]( const DamageAppliedEvent& ) { ++damageEventCount; } );
 
     uint32 fatalCountInTick  = 99;
     uint32 damageCountInTick = 99;
@@ -475,7 +475,7 @@ SW_TEST_CASE( CombatAttributeSetTest, LethalHitInOwnTickDefersFatalHitAndDamageE
         HitInfo hit;
         hit._pInstigator = pAttacker;
         hit._damage      = 500.0f;
-        CharacterRayHit::deliverHit( owner, hit );
+        CharacterHitResult::deliverHit( owner, hit );
         fatalCountInTick  = fatalCount;
         damageCountInTick = damageEventCount;
     };

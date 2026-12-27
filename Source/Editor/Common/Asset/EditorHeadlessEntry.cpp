@@ -1,7 +1,7 @@
 /**
  * @file EditorHeadlessEntry.cpp
  * @brief 에디터 모듈의 헤드리스 진입점 셋(`EditorHeadlessEntry`)입니다.
- * @details - 에셋 임포트(`EditorAPI::importAssets`): `App --import-textures` · `--check-textures` · `--import-models` · `--check-models`(모델 · 옷차림 아틀라스 · 립싱크 트랙) ·
+ * @details - 에셋 임포트(`EditorAPI::importAssets`): `App --import-textures` · `--check-textures` · `--import-models` · `--check-models`(모델 · 옷차림 아틀라스 · 립싱크 트랙 · 머리카락 그룸) ·
  *            `--import-heightfields` · `--check-heightfields`.
  *          - 로컬라이제이션(`EditorAPI::runLocalizationTask`): `App --gather-text` · `--check-text` · `--import-po=<파일>` · `--export-po`.
  *          - 에셋 참조 검사(`EditorAPI::validateAssetReferences`): `App --check-asset-refs`(ctest `ToolCheckAssetRefs`). 두 가지를 본다.
@@ -24,13 +24,14 @@
 
 #include "Dev/Engine/Data/Asset/Reference/AssetReferenceFields.h"
 
-#include "Editor/Common/Asset/AssetImportDigestUtil.h"
+#include "Editor/Common/Asset/AssetImportPipeline.h"
 #include "Editor/Common/Asset/AssetSourceLocator.h"
 #include "Editor/Common/Asset/EditorContentScan.h"
 #include "Editor/Common/Asset/LipSyncImporter.h"
 #include "Editor/Common/Asset/ModelImport/ModelImportConfig.h"
 #include "Editor/Common/Asset/ModelImport/ModelImporter.h"
 #include "Editor/Common/Asset/OutfitAtlasDef.h"
+#include "Editor/Common/Asset/StrandGroomImporter.h"
 #include "Editor/Common/Asset/Texture/HeightfieldImporter.h"
 #include "Editor/Common/Asset/Texture/TextureImportConfig.h"
 #include "Editor/Common/Asset/Texture/TextureImporter.h"
@@ -38,6 +39,7 @@
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 
 #include "Engine/Base/Module/EditorAPI.h"
+#include "Engine/Data/Asset/EngineDefaultAssetsSubsystem.h"
 #include "Engine/Data/Content/AssetPaths.h"
 #include "Engine/Data/Serialization/Reference/AssetDatabase.h"
 #include "Engine/Rendering/Graphics/Texture/TextureFormatFamily.h"
@@ -56,24 +58,24 @@ namespace sw::editor
             static constexpr int32 kFailed = -1;
 
             /** @brief 인스턴스가 없는 헤드리스 호출이라 에디터 서비스 범위(작업 시스템 · 로거 같은 엔진 서비스)를 이 객체가 사는 동안만 묶습니다. @p pService 가 없으면 묶지 않는다. */
-            struct ServiceScope
+            struct ScopedHeadlessService
             {
                 const ISubsystemLocator* _pService;
 
-                explicit ServiceScope( const ISubsystemLocator* pService )
+                explicit ScopedHeadlessService( const ISubsystemLocator* pService )
                     : _pService{ pService }
                 {
                     if ( _pService != nullptr )
                         linkEditorSubsystems( *_pService );
                 }
-                ~ServiceScope()
+                ~ScopedHeadlessService()
                 {
                     if ( _pService != nullptr )
                         unlinkEditorSubsystems();
                 }
 
-                ServiceScope( const ServiceScope& )            = delete;
-                ServiceScope& operator=( const ServiceScope& ) = delete;
+                ScopedHeadlessService( const ScopedHeadlessService& )            = delete;
+                ScopedHeadlessService& operator=( const ScopedHeadlessService& ) = delete;
             };
 
             /** @brief 종류 하나를 대조하거나 임포트해 @p outSummary 에 담습니다. 반환은 로그에 쓸 종류 이름이고, 설정을 읽지 못하거나 모르는 종류면 nullptr 입니다(까닭은 로그로 남겼다). */
@@ -114,6 +116,8 @@ namespace sw::editor
                         outSummary.append( OutfitAtlasDef::importAllAtlases( assetPaths, mode ) );
                         // 립싱크 트랙은 얼굴(모델 결과)과 함께 쓰는 산출물이라 모델 종류에 붙인다 — 종류를 새로 두면 모듈 C-ABI(`Engine/Base/Module/EditorAPI.h`)를 바꿔야 한다.
                         outSummary.append( LipSyncImporter::importAllLipSync( assetPaths, mode ) );
+                        // DCC 머리카락도 모델 종류에 붙인다(같은 까닭).
+                        outSummary.append( StrandGroomImporter::importAllGrooms( assetPaths, mode ) );
                         return "Model";
                     }
                     case EditorImportKind::Heightfield:
@@ -274,21 +278,14 @@ namespace sw::editor
                     return nullopt;
                 uint32 problemCount = validateReflectedProperties( params );
 
-                // 뿌리 셋(콘텐츠 · 원본 · 개발 전용)의 파일이 있는 것이다. 산출물도 커밋한 파일이 있어야 한다. 참조자는 그 가운데 글 에셋이다(임포터가 맞추는 산출물은 뺀다).
+                // 콘텐츠 루트(배포 · 원본 · 개발 전용)의 파일이 있는 것이다. 산출물도 커밋한 파일이 있어야 한다. 참조자는 그 가운데 글 에셋이다(임포터가 맞추는 산출물은 뺀다).
                 const AbsolutePath&       contentRoot   = editor::getSubsystem<AssetPaths>().getRootFolderPath();
-                const AssetIdentityRules& identityRules = AssetIdentityRules::getProjectRules();
+                const AssetIdentityRules& identityRules = getSubsystemFrom<EngineDefaultAssetsSubsystem>( editor::findHostSubsystems() ).getIdentityRules();
                 vector<AbsolutePath>      listFile;
-                vector<AbsolutePath>      listRoot{ contentRoot };
-                AssetPaths::collectSiblingRoots( contentRoot, listRoot );
-                for ( const AbsolutePath& root : listRoot )
+                if ( EditorContentScan::collectFiles( contentRoot, "", listFile, ScanDepth::Recursive ) == false )
                 {
-                    // 이웃 뿌리가 없는 체크아웃은 그 몫이 비었다.
-                    const bool bRootExists = root == contentRoot || FileUtil::isFolder( root );
-                    if ( bRootExists && EditorContentScan::collectFiles( root, "", listFile, ScanDepth::Recursive ) == false )
-                    {
-                        SW_LOG_ERROR_ID( "AssetReferenceCheck.ContentUnlisted", "Asset reference check: the files under %# could not be listed", root.str() );
-                        return nullopt;
-                    }
+                    SW_LOG_ERROR_ID( "AssetReferenceCheck.ContentUnlisted", "Asset reference check: the files under %# could not be listed", contentRoot.str() );
+                    return nullopt;
                 }
                 AssetSourceLocator::collectStoredSources( contentRoot, listFile ); // 저장소 밖 원본의 산출물도 있는 것이다
                 AssetIDSet                         assets;
@@ -331,10 +328,7 @@ namespace sw::editor
             }
         };
     } // namespace
-} // namespace sw::editor
 
-namespace sw::editor
-{
     int32 EditorHeadlessEntry::importAssets( uint32 kind, uint32 writeMode, const ISubsystemLocator* pService )
     {
         if ( writeMode > static_cast<uint32>( WriteMode::CheckOnly ) )
@@ -342,22 +336,22 @@ namespace sw::editor
             SW_LOG_ERROR_ID( "AssetImportEntry.UnknownWriteMode", "Unknown asset import write mode %#", writeMode );
             return EditorHeadlessEntryInternal::kFailed;
         }
-        const EditorHeadlessEntryInternal::ServiceScope serviceScope{ pService };
+        const EditorHeadlessEntryInternal::ScopedHeadlessService serviceScope{ pService };
         return EditorHeadlessEntryInternal::importAssets( static_cast<EditorImportKind>( kind ), static_cast<WriteMode>( writeMode ) );
     }
 
     int32 EditorHeadlessEntry::runLocalizationTask( uint32 task, const utf8* pPoPath, const utf8* pProjectArgument, const ISubsystemLocator* pService )
     {
-        const EditorHeadlessEntryInternal::ServiceScope serviceScope{ pService };
-        const bool                                      bSucceeded = EditorHeadlessEntryInternal::runTask( static_cast<EditorLocalizationTask>( task ), pPoPath != nullptr ? FileUtil::toDiskPath( pPoPath ) : AbsolutePath{},
-                                                                      pProjectArgument != nullptr ? pProjectArgument : "" );
+        const EditorHeadlessEntryInternal::ScopedHeadlessService serviceScope{ pService };
+        const bool                                               bSucceeded = EditorHeadlessEntryInternal::runTask( static_cast<EditorLocalizationTask>( task ), pPoPath != nullptr ? FileUtil::toDiskPath( pPoPath ) : AbsolutePath{},
+                                                                                                                    pProjectArgument != nullptr ? pProjectArgument : "" );
         return bSucceeded ? 0 : 1;
     }
 
     int32 EditorHeadlessEntry::validateAssetReferences( const ISubsystemLocator* pService )
     {
-        const EditorHeadlessEntryInternal::ServiceScope serviceScope{ pService };
-        const optional<uint32>                          problemCount = EditorHeadlessEntryInternal::validateAssetReferences();
+        const EditorHeadlessEntryInternal::ScopedHeadlessService serviceScope{ pService };
+        const optional<uint32>                                   problemCount = EditorHeadlessEntryInternal::validateAssetReferences();
         return problemCount.has_value() ? static_cast<int32>( *problemCount ) : EditorHeadlessEntryInternal::kFailed;
     }
 } // namespace sw::editor

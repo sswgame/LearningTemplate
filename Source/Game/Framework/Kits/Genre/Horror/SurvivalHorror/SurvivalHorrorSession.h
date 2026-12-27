@@ -10,6 +10,7 @@
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/unordered_set.h"
 #include "Core/Container/vector.h"
+#include "Core/Delegate/Delegate.h"
 #include "Core/Event/EventBuffer.h"
 #include "Core/String/Name/hashed_string.h"
 #include "Core/Time/TimeSeconds.h"
@@ -39,21 +40,22 @@ namespace sw
     enum class SurvivalHorrorPuzzleResult : uint8
     {
         Solved = 0,
-        Progress,       ///< 순서 퍼즐에서 맞는 한 걸음이다
-        Wrong,          ///< 틀렸다(벌칙이 있으면 받았다)
-        AlreadySolved,  ///< 이미 풀었다(아무 일도 없다)
-        LockedOut,      ///< 시도 횟수를 다 써서 더는 할 수 없다
-        MissingItem,    ///< 열쇠가 없거나 추리에 쓸 단서가 없다
-        Unknown,        ///< 그런 정의가 없다
-        ConditionNotMet ///< 자물쇠의 조건식(`requires`)이 거짓이다
+        Progress,        ///< 순서 퍼즐에서 맞는 한 걸음이다
+        Wrong,           ///< 틀렸다(벌칙이 있으면 받았다)
+        AlreadySolved,   ///< 이미 풀었다(아무 일도 없다)
+        LockedOut,       ///< 시도 횟수를 다 써서 더는 할 수 없다
+        MissingItem,     ///< 열쇠가 없거나 추리에 쓸 단서가 없다
+        Unknown,         ///< 그런 정의가 없다
+        ConditionNotMet, ///< 자물쇠의 조건식(`requires`)이 거짓이다
     };
 
     /** @brief 세이브 결과입니다. */
     enum class SurvivalHorrorSaveResult : uint8
     {
         Ok = 0,
-        NoSaveItem, ///< 잉크 리본이 없다
-        NoSavesLeft ///< 정해진 횟수를 다 썼다
+        NoSaveItem,  ///< 잉크 리본이 없다
+        NoSavesLeft, ///< 정해진 횟수를 다 썼다
+        WriteFailed, ///< 쓰기가 거절됐다(저장 아이템과 횟수는 그대로다)
     };
 
     /** @brief `SurvivalHorrorEvent` 의 종류입니다(`SurvivalHorrorEvent::Kind`). 사건별 소리 표(`EnumArray`)의 키라 리플렉션합니다. */
@@ -73,7 +75,7 @@ namespace sw
         Combined, ///< `_id` 는 만든 아이템이다
         Saved,    ///< `_value` 는 이번까지 한 세이브 수이다
         AreaEntered,
-        Count
+        Count,
     };
 
     /** @brief 한 판에서 일어난 일을 알리는 이벤트입니다. */
@@ -85,10 +87,7 @@ namespace sw
         hashed_string _id{};
         float32       _value{ 0.0f };
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class SurvivalHorrorSession
      * @brief 플레이어 한 명의 생존 공포 상태입니다. 카탈로그와 지도는 빌려 쓰므로 이 객체보다 오래 살아야 합니다.
@@ -132,8 +131,13 @@ namespace sw
         /** @brief 회복, 진정, 배터리 아이템 하나를 씁니다. 쓸 수 없는 아이템이거나 이미 죽었으면 false 를 반환합니다. */
         [[nodiscard]] bool tryUseItem( uint32 instanceID );
         void               applyDamage( float32 amount );
-        /** @brief 세이브합니다(타자기). 규칙의 제한(횟수, 잉크 리본)을 따릅니다. */
-        [[nodiscard]] SurvivalHorrorSaveResult trySave();
+        /** @brief 세이브를 실제로 쓰는 함수입니다. 쓰지 못하면 false 입니다. */
+        using WriteSaveFunction = Delegate<bool()>;
+        /**
+         * @brief 세이브합니다(타자기). 규칙의 제한(횟수, 잉크 리본)을 따릅니다.
+         * @details 저장 아이템과 횟수를 먼저 쓰고 @p writeSave 를 부른다(세이브에는 쓴 뒤의 상태가 담겨야 불러와서 아이템을 되찾지 못한다). 쓰기가 실패하면 둘 다 되돌리고 `WriteFailed` 다.
+         */
+        [[nodiscard]] SurvivalHorrorSaveResult trySave( const WriteSaveFunction& writeSave );
 
         // ── 공포, 빛 ─────────────────────────────────────────────────────
         /** @brief 손전등을 켜고 끕니다. 배터리가 없으면 켜지지 않고 false 를 반환합니다. */

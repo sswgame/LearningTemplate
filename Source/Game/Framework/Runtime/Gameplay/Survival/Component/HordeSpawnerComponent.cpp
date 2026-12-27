@@ -15,31 +15,31 @@
 #include "Engine/World/Object/GameObject/Tick/TickContext.h"
 #include "Engine/World/Object/Prefab/PrefabCache.h"
 
-#include "Game/Framework/Runtime/Base/Save/StatefulComponentRegistrar.h"
+#include "Game/Framework/Runtime/Base/Save/StatefulComponentAutoRegister.h"
 #include "Game/Framework/Runtime/Gameplay/GameState/GameStateComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Needs/NeedsComponent.h"
-#include "Game/Framework/Runtime/Gameplay/Survival/Component/RetryPointComponent.h"
-#include "Game/Framework/Runtime/Gameplay/Survival/Component/ThreatComponent.h"
+#include "Game/Framework/Runtime/Gameplay/Survival/Component/CheckpointRetryComponent.h"
+#include "Game/Framework/Runtime/Gameplay/Survival/Component/InfectedComponent.h"
 #include "Game/Framework/Runtime/World/Query/ScenePhysicsRaycastQuery.h"
 
 namespace sw
 {
     namespace
     {
-        const StatefulComponentRegistrar<HordeSpawnerComponent> s_hordeStateRegistration{ "HordeSpawnerComponent" };
+        const StatefulComponentAutoRegister<HordeSpawnerComponent> s_hordeStateRegistration{ "HordeSpawnerComponent" };
 
-        struct HordeSpawnerInternal
+        struct HordeSpawnerComponentInternal
         {
-            static constexpr FormatDesc kStateFormat{ "HRDE", 1 };
-            static constexpr float32    kGoldenAngle  = 2.399963f; ///< 후보 각 — 이어지는 번호가 고리에 고르게 퍼진다
-            static constexpr int32      kAttemptCount = 16;        ///< 한 마리에 살펴보는 후보 수
+            static constexpr StateFormatDesc kStateFormat{ "HRDE" };
+            static constexpr float32         kGoldenAngle  = 2.399963f; ///< 후보 각 — 이어지는 번호가 고리에 고르게 퍼진다
+            static constexpr int32           kAttemptCount = 16;        ///< 한 마리에 살펴보는 후보 수
 
             /** @brief 쓰러지지 않고 깨어 있는 감염체가 하나라도 있으면 true 입니다. */
-            static bool hasLivingThreat( const GameObjectManager& manager )
+            static bool hasLivingInfected( const GameObjectManager& manager )
             {
-                for ( const ThreatComponent* pThreat : manager.getComponentRegistry().getAll<ThreatComponent>() )
+                for ( const InfectedComponent* pThreat : manager.getComponentRegistry().getAll<InfectedComponent>() )
                 {
-                    if ( pThreat->isDead() == false && pThreat->isDormant() == false )
+                    if ( pThreat->isHarmless() == false )
                         return true;
                 }
                 return false;
@@ -50,15 +50,15 @@ namespace sw
             {
                 for ( const NeedsComponent* pNeeds : manager.getComponentRegistry().getAll<NeedsComponent>() )
                 {
-                    const GameObject&      owner   = pNeeds->getOwner();
-                    const ThreatComponent* pThreat = owner.getComponent<ThreatComponent>();
-                    const SceneComponent*  pScene  = owner.getPrimarySceneComponent();
-                    const bool             bTurned = pThreat != nullptr && pThreat->isDormant() == false;
+                    const GameObject&        owner   = pNeeds->getOwner();
+                    const InfectedComponent* pThreat = owner.getComponent<InfectedComponent>();
+                    const SceneComponent*    pScene  = owner.getPrimarySceneComponent();
+                    const bool               bTurned = pThreat != nullptr && pThreat->isDormant() == false;
                     if ( pScene == nullptr || bTurned )
                         continue;
                     const float3 position = pScene->getWorldPosition();
                     const float3 forward  = float3::transformVector( float3{ 0.0f, 0.0f, 1.0f }, pScene->getWorldMatrix() );
-                    const bool   bFacing  = ThreatComponent::isFacing( position, forward, point, halfAngle );
+                    const bool   bFacing  = InfectedComponent::isFacing( position, forward, point, halfAngle );
                     if ( bFacing && ScenePhysicsRaycastQuery{ manager }.hasLineOfSight( position, point, owner.getObjectID(), 0 ) )
                         return true;
                 }
@@ -83,7 +83,7 @@ namespace sw
     void HordeSpawnerComponent::serializeState( StateIO& io )
     {
         bindPacing();
-        io.header( HordeSpawnerInternal::kStateFormat );
+        io.header( HordeSpawnerComponentInternal::kStateFormat );
         if ( _pProfile != nullptr )
             io.value( _director );
     }
@@ -96,19 +96,21 @@ namespace sw
             return;
         const float3 center = pScene->getWorldPosition();
         int32        near   = 0;
-        for ( const ThreatComponent* pThreat : manager.getComponentRegistry().getAll<ThreatComponent>() )
+        InfectedComponent::collectNear( manager, center, _spawnRadius, _listNearScratch );
+        for ( const Component* pKey : _listNearScratch )
         {
-            const SceneComponent* pOther    = pThreat->getOwner().getPrimarySceneComponent();
-            const bool            bHarmless = pThreat->isDead() || pThreat->isDormant();
-            if ( pOther == nullptr || bHarmless )
+            const InfectedComponent* pThreat = static_cast<const InfectedComponent*>( pKey );
+            const SceneComponent*    pOther  = pThreat->getOwner().getPrimarySceneComponent();
+            const bool               bCounts = pThreat->isHarmless() == false && pThreat->isPendingDestroy() == false;
+            if ( pOther == nullptr || bCounts == false )
                 continue;
             if ( float3::getHorizontalDistance( center, pOther->getWorldPosition() ) <= _spawnRadius )
                 ++near;
         }
-        (void)_director.getBuiltinIntensityModel().setSignal( hashed_string( "enemiesNear" ), static_cast<float32>( near ) );
+        (void)_director.getBuiltinIntensityModel().setSignal( hashed_string( AIDirectorIntensityModel::kEnemiesNearSignal ), static_cast<float32>( near ) );
         _director.update( _frameTime );
-        vector<AIDirectorEvent> listEvent; // 단계 알림은 쓰지 않는다 — 쌓이지 않게 비운다
-        _director.pollEvents( listEvent );
+        _listEventScratch.clear();
+        _director.pollEvents( _listEventScratch ); // 단계 알림은 쓰지 않는다 — 쌓이지 않게 비운다
     }
 
     int32 HordeSpawnerComponent::computeBatch() const
@@ -132,11 +134,11 @@ namespace sw
         if ( pScene == nullptr )
             return nullopt;
         const float3 center = pScene->getWorldPosition();
-        for ( int32 attempt = 0; attempt < HordeSpawnerInternal::kAttemptCount; ++attempt )
+        for ( int32 attempt = 0; attempt < HordeSpawnerComponentInternal::kAttemptCount; ++attempt )
         {
-            const float32 angle = static_cast<float32>( index + attempt ) * HordeSpawnerInternal::kGoldenAngle;
+            const float32 angle = static_cast<float32>( index + attempt ) * HordeSpawnerComponentInternal::kGoldenAngle;
             const float3  point = center + float3{ MathUtil::sin( angle ), 0.0f, MathUtil::cos( angle ) } * _spawnRadius;
-            if ( HordeSpawnerInternal::isSeen( manager, point, _viewHalfAngle ) == false )
+            if ( HordeSpawnerComponentInternal::isSeen( manager, point, _viewHalfAngle ) == false )
                 return point;
         }
         return nullopt;
@@ -167,7 +169,7 @@ namespace sw
             return;
         const int32 waveSize     = _count + ( _wave - 1 ) * _waveGrowth;
         const bool  bWaveSpawned = _spawnedCount >= waveSize;
-        if ( bWaveSpawned && HordeSpawnerInternal::hasLivingThreat( manager ) == false )
+        if ( bWaveSpawned && HordeSpawnerComponentInternal::hasLivingInfected( manager ) == false )
         {
             if ( _wave >= _waveCount )
             {
@@ -195,7 +197,7 @@ namespace sw
             if ( pBody == nullptr )
                 return; // 까닭은 스폰이 남겼다
             pBody->setWorldPosition( *point );
-            ThreatComponent* pThreat = pObject->getComponent<ThreatComponent>();
+            InfectedComponent* pThreat = pObject->getComponent<InfectedComponent>();
             if ( pThreat != nullptr && pScene != nullptr )
                 pThreat->setGoal( pScene->getWorldPosition() );
             ++_spawnedCount;
@@ -210,13 +212,13 @@ namespace sw
         for ( NeedsComponent* pNeeds : manager.getComponentRegistry().getAll<NeedsComponent>() )
         {
             // 감염체가 된 몸(과 감염 중인 사람)은 생존자로 세지 않는다.
-            if ( pNeeds->getOwner().getComponent<ThreatComponent>() == nullptr && pNeeds->getRatio( _downNeed ) <= 0.0f )
+            if ( pNeeds->getOwner().getComponent<InfectedComponent>() == nullptr && pNeeds->getRatio( _downNeed ) <= 0.0f )
                 pDown = pNeeds;
         }
         if ( pDown == nullptr )
             return false;
         vector<GameObject*> listThreat;
-        for ( ThreatComponent* pThreat : manager.getComponentRegistry().getAll<ThreatComponent>() )
+        for ( InfectedComponent* pThreat : manager.getComponentRegistry().getAll<InfectedComponent>() )
         {
             if ( pThreat->isDormant() == false )
                 listThreat.push_back( &pThreat->getOwner() );
@@ -227,7 +229,7 @@ namespace sw
         }
         if ( _recoverAction.empty() == false )
             (void)pDown->applyAction( _recoverAction ); // 실패는 컴포넌트가 알린다
-        if ( RetryPointComponent* pRetry = pDown->getOwner().getComponent<RetryPointComponent>() )
+        if ( CheckpointRetryComponent* pRetry = pDown->getOwner().getComponent<CheckpointRetryComponent>() )
             pRetry->retry();
         ++_lossCount;
         _wave         = 1;

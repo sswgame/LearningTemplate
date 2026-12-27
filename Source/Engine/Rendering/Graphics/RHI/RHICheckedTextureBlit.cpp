@@ -80,7 +80,14 @@ namespace sw
             Internal::report( pCaller, sourceTexture, destinationTexture, "the destination", pProblem );
             return blit;
         }
-        const bool bFormatAllowed = isFormatPairAllowed( pSourceInfo->_format, pDestinationInfo->_format, bChannelSwizzle );
+        if ( pDestinationInfo->_sampleCount != 1 )
+        {
+            Internal::report( pCaller, sourceTexture, destinationTexture, "the destination", "a multisample texture" );
+            return blit;
+        }
+        // 리졸브는 채널 순서를 바꾸지 못한다.
+        const bool bResolve       = pSourceInfo->_sampleCount != 1;
+        const bool bFormatAllowed = isFormatPairAllowed( pSourceInfo->_format, pDestinationInfo->_format, bChannelSwizzle && bResolve == false );
         const bool bSameSize      = pSourceInfo->_width == pDestinationInfo->_width && pSourceInfo->_height == pDestinationInfo->_height;
         if ( bFormatAllowed == false || bSameSize == false )
         {
@@ -96,6 +103,7 @@ namespace sw
         blit._width           = pSourceInfo->_width;
         blit._height          = pSourceInfo->_height;
         blit._bChannelSwizzle = pSourceInfo->_format != pDestinationInfo->_format ? SW_TRUE : SW_FALSE;
+        blit._bResolve        = bResolve ? SW_TRUE : SW_FALSE;
         return blit;
     }
 } // namespace sw

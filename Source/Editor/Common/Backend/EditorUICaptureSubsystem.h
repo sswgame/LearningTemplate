@@ -18,7 +18,7 @@
  */
 #pragma once
 #include "Core/Base/TypeAliases.h"
-#include "Core/Concurrency/atomic.h"
+#include "Core/Base/atomic.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/Container/IDAllocator.h"
 #include "Core/Container/string.h"
@@ -46,10 +46,7 @@ namespace sw
 namespace sw::editor
 {
     class ImGuiRenderer;
-} // namespace sw::editor
 
-namespace sw::editor
-{
     /** @struct EditorUICaptureJob @brief UI 스레드가 렌더 스레드로 넘기는 캡처 한 건입니다. 잘림 지표는 UI 스레드가 ImGui 를 닫을 때 측정한 값입니다. */
     struct EditorUICaptureJob
     {
@@ -61,10 +58,7 @@ namespace sw::editor
         vector<uint64> _listExcludedTexture{};         ///< 다시 그리지 않을 ImGui 텍스처 ID(`EditorUICaptureSubsystem::setTextureExcluded` — 게임 뷰 위 개발 겹치기). `takeJob` 이 넣은 사본이다
         bool           _bFromStartupArgument{ false }; ///< `-gv_screenshotEditor` 가 요청한 건이다(`-gv_screenshotQuit` 이 이 건의 결과로 앱을 끝낸다).
     };
-} // namespace sw::editor
 
-namespace sw::editor
-{
     /** @struct EditorUICaptureResult @brief 캡처 한 건의 결과입니다. */
     struct EditorUICaptureResult
     {
@@ -78,10 +72,7 @@ namespace sw::editor
         uint32                              _height{ 0 };
         uint8                               _bCaptured{ SW_FALSE }; ///< GPU 에서 읽었으면 SW_TRUE. 워커의 풀기 · 쓰기 실패는 로그로 남고 마젠타 값이 빠진다
     };
-} // namespace sw::editor
 
-namespace sw::editor
-{
     /** @struct EditorUICaptureWrite @brief 읽은 캡처 한 장의 뒤의 일(풀기 · 뒤집기 · 마젠타 비율 · 파일 쓰기)입니다. 렌더 스레드가 만들고 워커가 한다. */
     struct EditorUICaptureWrite
     {
@@ -92,10 +83,7 @@ namespace sw::editor
         StartupCaptureSubsystem*            _pStartupCapture{ nullptr }; ///< `-gv_screenshotEditor` 건이면 다 쓴 뒤 알릴 시작 인자 사진 장부(UI 스레드가 넘길 때 찾는다)
         RHIFormat                           _format{ RHIFormat::R8G8B8A8_UNORM };
     };
-} // namespace sw::editor
 
-namespace sw::editor
-{
     /**
      * @class EditorUICaptureSubsystem
      * @brief 에디터 UI 캡처의 요청 · 렌더 · 결과를 맡는 에디터 서브시스템입니다. 요청과 결과 조회는 UI(게임) 스레드, 렌더와 읽기는 렌더 스레드입니다.
@@ -103,7 +91,7 @@ namespace sw::editor
     class EditorUICaptureSubsystem final : public EditorSubsystem
     {
     public:
-        SW_SUBSYSTEM_NAME( "EditorUICaptureSubsystem" );
+        SW_SUBSYSTEM_NAME( "EditorUICaptureSubsystem", MemoryTag::Editor );
         void resetToFreshEditor() override {} // 캡처 요청은 번호로 묶이고 낸 쪽이 결과를 기다린다 — 남은 요청을 버리면 쓰는 중인 파일만 잃는다
 
         // ------------------------------------------------------------------------------

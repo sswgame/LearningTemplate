@@ -29,32 +29,43 @@ namespace sw
     class Blackboard;
     class StateIO;
 
-    /** @brief 노드 종류입니다. 이름이 데이터 파일의 노드 원소 이름이다(`BehaviorTreeXML`). */
+    // 노드 종류의 목록이다. 칸은 이름(데이터 파일의 노드 원소 이름이다, `BehaviorTreeXML`), 자식 규칙으로 가른 분류(`BehaviorNodeCategory`),
+    // 데이터 파일에서 그 종류가 읽고 쓰는 칸 구조체(`BehaviorTreeNodeData.h` — 그 헤더를 포함한 `BehaviorTreeAsset.cpp` · `BehaviorTree.cpp` 에서만 펼친다)다.
+    // 열거자(`BehaviorNodeKind`) · 분류(`BehaviorTree::getCategory`) · 종류와 칸 구조체의 짝(`BehaviorTreeXML`) · 시간 칸을 쓰는 종류(`BehaviorTree::addTimedNode`)가 여기서 나온다 — 종류를 더하면 여기 한 줄이고,
+    // 그 종류가 틱마다 하는 일(`BehaviorTreeRunner::tickNode`)과 읽은 칸으로 노드를 짓는 일(`BehaviorTreeAsset.cpp` 의 `BehaviorTreeReader::addNode`)은 각자의 갈래에 적는다.
+    // clang-format off
+#define SW_BEHAVIOR_NODE_KIND_LIST( X )                                                                                                                                      \
+    X( Selector,            Composite, BehaviorSelectorParams )           /* 자식을 차례로 돌린다. 하나가 성공하면 성공 */                                                    \
+    X( Sequence,            Composite, EmptyParams )                      /* 자식을 차례로 돌린다. 하나가 실패하면 실패 */                                                    \
+    X( Inverter,            Decorator, EmptyParams )                      /* 자식의 성공과 실패를 뒤집는다 */                                                                \
+    X( ForceSuccess,        Decorator, EmptyParams )                      /* 끝나면 늘 성공 */                                                                              \
+    X( Repeat,              Decorator, BehaviorRepeatParams )             /* 자식을 `_count` 번 돌린다(0 이면 실패할 때까지). 한 틱에 한 번만 돌린다 */                        \
+    X( Cooldown,            Decorator, BehaviorTimedParams )              /* 끝난 뒤 `_duration` 동안은 실패 */                                                             \
+    X( TimeLimit,           Decorator, BehaviorTimedParams )              /* `_duration` 안에 안 끝나면 중단하고 실패 */                                                     \
+    X( BlackboardCondition, Decorator, BehaviorConditionDecoratorParams ) /* 블랙보드 값이 조건에 맞을 때만 자식을 돌린다 */                                                  \
+    X( Action,              Leaf,      BehaviorActionParams )             /* 작업 함수 */                                                                                   \
+    X( Condition,           Leaf,      BehaviorConditionParams )          /* 조건 함수(성공 또는 실패) */                                                                    \
+    X( Wait,                Leaf,      BehaviorTimedParams )              /* `_duration` 기다린다 */                                                                        \
+    X( MoveTo,              Leaf,      BehaviorMoveToParams )             /* 블랙보드 벡터 `_key` 로 러너의 `INavMover` 를 보낸다. 닿으면 성공, 경로가 없으면 실패 */           \
+    X( SubTree,             Leaf,      BehaviorSubTreeParams )            /* 데이터의 `<SubTree slot="…"/>`: 쓰는 쪽이 채운 트리를 돌린다(언리얼 Run Behavior Dynamic). `<SubTree tree="…"/>` 는 읽을 때 펼쳐 실행에는 없다 */
+    // clang-format on
+
+#define SW_BEHAVIOR_NODE_KIND_ENUMERATOR( id, category, paramsType ) id,
+    /** @brief 노드 종류입니다(`SW_BEHAVIOR_NODE_KIND_LIST`). 이름이 데이터 파일의 노드 원소 이름이다(`BehaviorTreeXML`). */
     ENUM()
     enum class BehaviorNodeKind : uint8
     {
-        Selector = 0,        ///< 자식을 차례로 돌린다. 하나가 성공하면 성공
-        Sequence,            ///< 자식을 차례로 돌린다. 하나가 실패하면 실패
-        Inverter,            ///< 자식의 성공과 실패를 뒤집는다
-        ForceSuccess,        ///< 끝나면 늘 성공
-        Repeat,              ///< 자식을 `_count` 번 돌린다(0 이면 실패할 때까지). 한 틱에 한 번만 돌린다
-        Cooldown,            ///< 끝난 뒤 `_duration` 동안은 실패
-        TimeLimit,           ///< `_duration` 안에 안 끝나면 중단하고 실패
-        BlackboardCondition, ///< 블랙보드 값이 조건에 맞을 때만 자식을 돌린다
-        Action,              ///< 작업 함수
-        Condition,           ///< 조건 함수(성공 또는 실패)
-        Wait,                ///< `_duration` 기다린다
-        MoveTo,              ///< 블랙보드 벡터 `_key` 로 러너의 `INavMover` 를 보낸다. 닿으면 성공, 경로가 없으면 실패
-        SubTree              ///< 데이터의 `<SubTree slot="…"/>`: 쓰는 쪽이 채운 트리를 돌린다(언리얼 Run Behavior Dynamic). `<SubTree tree="…"/>` 는 읽을 때 펼쳐 실행에는 없다
+        SW_BEHAVIOR_NODE_KIND_LIST( SW_BEHAVIOR_NODE_KIND_ENUMERATOR )
     };
+#undef SW_BEHAVIOR_NODE_KIND_ENUMERATOR
 
-    /** @brief 자식 규칙으로 가른 노드 종류의 갈래입니다(`BehaviorTree::getShape`). 이름은 에디터 노드 목록의 분류 글이다. */
+    /** @brief 자식 규칙으로 가른 노드 종류의 분류입니다(`BehaviorTree::getCategory`). 이름은 에디터 노드 목록의 분류 글이다. */
     ENUM()
-    enum class BehaviorNodeShape : uint8
+    enum class BehaviorNodeCategory : uint8
     {
         Composite = 0, ///< 자식 하나 이상(선택 · 순서)
         Decorator,     ///< 자식 정확히 하나
-        Leaf           ///< 자식 없음(작업 · 조건 · 대기 · 이동 · 하위 트리)
+        Leaf,          ///< 자식 없음(작업 · 조건 · 대기 · 이동 · 하위 트리)
     };
 
     /**
@@ -69,7 +80,7 @@ namespace sw
         None = 0,
         Self,
         LowerPriority,
-        Both
+        Both,
     };
 
     struct BehaviorContext;
@@ -93,10 +104,7 @@ namespace sw
         uint8       _bJustStarted; ///< 이 작업이 이번 틱에 시작했다. 목적지 정하기처럼 처음 한 번 할 일에 쓴다
         uint8       _bAborted;     ///< 중단되어 불렸다. 돌려준 값은 쓰지 않는다
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 트리의 노드 하나입니다. 정의일 뿐이며 상태는 없습니다. */
     struct BehaviorNode
     {
@@ -117,22 +125,22 @@ namespace sw
     };
 
     /** @brief 동작 칸 하나가 부르는 블랙보드 키에 바라는 종류입니다. */
-    enum class BlackboardKeyNeed : uint8
+    enum class BlackboardKeyRequirement : uint8
     {
-        Any = 0,        ///< 선언만 돼 있으면 된다
-        Number,         ///< 실수 · 정수 · 참거짓
-        Vector,         ///< 위치
-        SameKindAsFirst ///< 같은 줄의 첫 칸 키와 같은 종류(`blackboard.copy` 의 받는 쪽)
+        Any = 0,         ///< 선언만 돼 있으면 된다
+        Number,          ///< 실수 · 정수 · 참거짓
+        Vector,          ///< 위치
+        SameKindAsFirst, ///< 같은 줄의 첫 칸 키와 같은 종류(`blackboard.copy` 의 받는 쪽)
     };
 
     /** @brief 동작 칸 구조체의 키 칸 하나입니다. `make` 가 칸을 읽는 함수를 컴파일 때 짓는다. */
     struct BlackboardKeyParam
     {
         const hashed_string& ( *_pRead )( const void* pParams );
-        BlackboardKeyNeed _need;
+        BlackboardKeyRequirement _need;
 
         template <typename TParams, hashed_string TParams::* pMember>
-        static constexpr BlackboardKeyParam make( BlackboardKeyNeed need )
+        static constexpr BlackboardKeyParam make( BlackboardKeyRequirement need )
         {
             return BlackboardKeyParam{ &readMember<TParams, pMember>, need };
         }
@@ -162,21 +170,18 @@ namespace sw
         SW_GAME_API static LockedRegistrationList<const BlackboardActionKeys>& getEntries();
     };
 
-    SW_DEFINE_NAMED_ENTRY_REGISTRAR( BlackboardActionKeysRegistrar, BlackboardActionKeys );
-} // namespace sw
+    SW_DEFINE_NAMED_ENTRY_AUTO_REGISTER( BlackboardActionKeysAutoRegister, BlackboardActionKeys );
 
-/**
- * @brief 동작 @p pAction 의 블랙보드 키 칸을 그 동작의 .cpp 에서 올립니다(`namespace sw` 안, `SW_GAME_ACTION` 옆). 나머지 인자는 `BlackboardKeyParam::make` 줄입니다.
- * @code SW_BLACKBOARD_ACTION_KEYS( AIMoveTo, "ai.moveTo", AIMoveToParams, BlackboardKeyParam::make<AIMoveToParams, &AIMoveToParams::_key>( BlackboardKeyNeed::Vector ) ); @endcode
- */
-#define SW_BLACKBOARD_ACTION_KEYS( varName, pAction, TParams, ... )                                                                  \
-    static constexpr ::sw::BlackboardKeyParam sw_blackboardKeyParams_##varName[] = { __VA_ARGS__ };                                  \
-    SW_STATIC_REGISTRATION( blackboardActionKeys, ::sw::BlackboardActionKeys, ::sw::BlackboardActionKeysRegistrar, varName, pAction, \
-                            &::sw::InstancedStructOps::of<TParams>(), sw_blackboardKeyParams_##varName,                              \
+    /**
+     * @brief 동작 @p pAction 의 블랙보드 키 칸을 그 동작의 .cpp 에서 올립니다(`namespace sw` 안, `SW_GAME_ACTION` 옆). 나머지 인자는 `BlackboardKeyParam::make` 줄입니다.
+     * @code SW_GAME_BLACKBOARD_ACTION_KEYS( AIMoveTo, "ai.moveTo", AIMoveToParams, BlackboardKeyParam::make<AIMoveToParams, &AIMoveToParams::_key>( BlackboardKeyRequirement::Vector ) ); @endcode
+     */
+#define SW_GAME_BLACKBOARD_ACTION_KEYS( varName, pAction, TParams, ... )                                                                \
+    static constexpr ::sw::BlackboardKeyParam sw_blackboardKeyParams_##varName[] = { __VA_ARGS__ };                                     \
+    SW_STATIC_REGISTRATION( blackboardActionKeys, ::sw::BlackboardActionKeys, ::sw::BlackboardActionKeysAutoRegister, varName, pAction, \
+                            &::sw::InstancedStructOps::of<TParams>(), sw_blackboardKeyParams_##varName,                                 \
                             static_cast<uint32>( SW_COUNT_OF( sw_blackboardKeyParams_##varName ) ) )
 
-namespace sw
-{
     /**
      * @class BehaviorTree
      * @brief 트리 정의입니다. 여러 행위자가 같은 트리를 나눠 쓰고, 상태는 `BehaviorTreeRunner` 가 행위자마다 보관합니다.
@@ -238,14 +243,14 @@ namespace sw
         /** @brief 트리가 올바르면 true 입니다. 루트가 있고, 데코레이터는 자식이 꼭 하나, 컴포짓은 하나 이상, 작업과 조건은 함수가 있어야 합니다. */
         bool isValid() const;
         /**
-         * @brief 트리가 이름으로 부르는 블랙보드 키(조건 `blackboard` · `hasBlackboard`, 키 칸을 올린 동작(`SW_BLACKBOARD_ACTION_KEYS`), 이동 노드)가 @p blackboard 에 선언돼 있고 종류가 맞는지 봅니다.
+         * @brief 트리가 이름으로 부르는 블랙보드 키(조건 `blackboard` · `hasBlackboard`, 키 칸을 올린 동작(`SW_GAME_BLACKBOARD_ACTION_KEYS`), 이동 노드)가 @p blackboard 에 선언돼 있고 종류가 맞는지 봅니다.
          * @details 트리를 쓰는 쪽이 붙일 때 부른다(언리얼 BT 가 BlackboardAsset 의 키를 고르는 자리). 틀린 키마다 오류를 남기고 하나라도 틀리면 false 다.
          */
         [[nodiscard]] bool  validateBlackboard( const Blackboard& blackboard, string_view treeName ) const;
         const BehaviorNode& getNode( int32 index ) const { return _listNode[static_cast<size_t>( index )]; }
         int32               getNodeCount() const { return static_cast<int32>( _listNode.size() ); }
-        /** @brief @p type 의 갈래입니다. 분류의 정본은 이 함수 하나이고 런타임 검사 · 로더 · 에디터가 함께 본다. */
-        static BehaviorNodeShape getShape( BehaviorNodeKind type );
+        /** @brief @p type 의 분류입니다. 정본은 이 함수 하나이고 런타임 검사 · 로더 · 에디터가 함께 본다. */
+        static BehaviorNodeCategory getCategory( BehaviorNodeKind type );
         /** @brief @p type 노드가 자식 @p childCount 개를 가질 수 있으면 true 입니다(합성 하나 이상, 데코레이터 정확히 하나, 잎 0 개). */
         static bool isChildCountValid( BehaviorNodeKind type, size_t childCount );
 
@@ -257,10 +262,7 @@ namespace sw
     private:
         vector<BehaviorNode> _listNode;
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 실행기 하나의 되살릴 값입니다(`BehaviorTreeRunner::captureState` · `restoreState`). 목록은 노드 번호 차례라 같은 트리에만 되돌린다.
      * @details 언리얼 `UBehaviorTreeComponent` 는 세이브에 블랙보드만 싣지만, 리플레이 키에서 다음 판단이 기록과 같으려면 도는 가지의 커서 · 대기 타이머 · 쿨다운 ·

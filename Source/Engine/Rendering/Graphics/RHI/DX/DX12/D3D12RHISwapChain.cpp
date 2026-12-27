@@ -48,7 +48,7 @@ namespace sw
         // VSync 를 끄려면 티어링 허용 스왑체인이어야 한다. 동기화 간격 0 만으로는 DWM 합성이
         // vblank 에 맞춰 넘겨 주므로 화면 주사율에 그대로 붙는다(RHIDxgiTearing.h). VSync 는 실행 중에도 바뀌므로(`IRHIDevice::setVSync`)
         // 지원하면 항상 티어링 허용으로 만든다. 켜진 VSync 는 Present( 1, 0 ) 이라 이 플래그와 상관없다.
-        const uint32 swapChainFlags = queryDXGIAllowTearing() ? static_cast<uint32>( DXGI_SWAP_CHAIN_FLAG_ALLOW_TEARING ) : 0u;
+        const uint32 swapChainFlags = DXGITearingUtil::queryAllowTearing() ? static_cast<uint32>( DXGI_SWAP_CHAIN_FLAG_ALLOW_TEARING ) : 0u;
 
         DXGI_SWAP_CHAIN_DESC1 scDesc{};
         scDesc.BufferCount      = _bufferCount;
@@ -64,7 +64,7 @@ namespace sw
         if ( isHrSuccess( pFactory->CreateSwapChainForHwnd( pQueue, hWnd, &scDesc, nullptr, nullptr, swapChain1.GetAddressOf() ), "CreateSwapChainForHwnd" ) == false )
             return false;
 
-        if ( disableDXGIWindowChanges( swapChain1.Get(), hWnd ) == false )
+        if ( DXGITearingUtil::disableDXGIWindowChanges( swapChain1.Get(), hWnd ) == false )
             return false; // 이유는 안에서 남겼다
         Microsoft::WRL::ComPtr<IDXGISwapChain3> swapChain3;
         swapChain1.As( &swapChain3 );
@@ -86,7 +86,7 @@ namespace sw
 
     void D3D12RHISwapChain::shutdown()
     {
-        _renderThread.assumeHeld(); // 렌더 스레드의 프레임 진행(그 병렬 기록 태스크 포함)에서, 또는 렌더 스레드를 세운 뒤(초기화 · 종료 · resize) 불린다
+        _renderThread.assertHeld(); // 렌더 스레드의 프레임 진행(그 병렬 기록 태스크 포함)에서, 또는 렌더 스레드를 세운 뒤(초기화 · 종료 · resize) 불린다
         releaseBackBuffers();
         releaseNative();
         _ownedRTVHeap.Reset();
@@ -96,7 +96,7 @@ namespace sw
 
     void D3D12RHISwapChain::createBackBuffers( ID3D12Device* pDevice, ID3D12DescriptorHeap* pRTVHeap, uint32 rtvDescriptorSize )
     {
-        _renderThread.assumeHeld(); // 렌더 스레드의 프레임 진행(그 병렬 기록 태스크 포함)에서, 또는 렌더 스레드를 세운 뒤(초기화 · 종료 · resize) 불린다
+        _renderThread.assertHeld(); // 렌더 스레드의 프레임 진행(그 병렬 기록 태스크 포함)에서, 또는 렌더 스레드를 세운 뒤(초기화 · 종료 · resize) 불린다
         const bool bCannotCreateBackBuffers = isValid() == false || pDevice == nullptr || pRTVHeap == nullptr;
         if ( bCannotCreateBackBuffers )
             return;
@@ -122,7 +122,7 @@ namespace sw
 
     void D3D12RHISwapChain::releaseBackBuffers()
     {
-        _renderThread.assumeHeld(); // 렌더 스레드의 프레임 진행(그 병렬 기록 태스크 포함)에서, 또는 렌더 스레드를 세운 뒤(초기화 · 종료 · resize) 불린다
+        _renderThread.assertHeld(); // 렌더 스레드의 프레임 진행(그 병렬 기록 태스크 포함)에서, 또는 렌더 스레드를 세운 뒤(초기화 · 종료 · resize) 불린다
         for ( Microsoft::WRL::ComPtr<ID3D12Resource>& backBuffer : _listBackBuffer )
         {
             backBuffer.Reset();
@@ -153,7 +153,7 @@ namespace sw
 
     void D3D12RHISwapChain::acquireNextImage()
     {
-        _renderThread.assumeHeld(); // 렌더 스레드의 프레임 진행(그 병렬 기록 태스크 포함)에서, 또는 렌더 스레드를 세운 뒤(초기화 · 종료 · resize) 불린다
+        _renderThread.assertHeld(); // 렌더 스레드의 프레임 진행(그 병렬 기록 태스크 포함)에서, 또는 렌더 스레드를 세운 뒤(초기화 · 종료 · resize) 불린다
         if ( isValid() == false )
             return;
         _backBufferIndex = getNative()->GetCurrentBackBufferIndex();
@@ -173,7 +173,7 @@ namespace sw
         if ( _pBarrierWatcher != nullptr )
             _pBarrierWatcher->reportBarrierDuringRecording( "swapChain.transitionTo" );
 
-        const D3D12_RESOURCE_BARRIER barrier = D3D12RHIResourcePreset::transitionBarrier( _listBackBuffer[_backBufferIndex].Get(), stateBefore, stateAfter );
+        const D3D12_RESOURCE_BARRIER barrier = D3D12RHIResourcePreset::makeTransitionBarrier( _listBackBuffer[_backBufferIndex].Get(), stateBefore, stateAfter );
         pCmdList->ResourceBarrier( 1, &barrier );
     }
 

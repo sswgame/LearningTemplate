@@ -76,10 +76,7 @@ namespace sw
         /** @brief 필드 하나의 값을 @p source 에서 이 스타일로 옮깁니다(수치 필드는 표의 성분으로, 폰트 · 전환은 값째). 상속(`UIStyleResolver`)이 씁니다. */
         void copyFieldFrom( const WidgetStyle& source, UIStyleField field );
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief `WidgetStyle` 의 필드 번호입니다(PROPERTY 선언 순서와 같으며, 계산된 스타일의 "정한 필드" 비트 위치입니다).
      * @details 필드 이름(`_backgroundColor`)은 리플렉션 PROPERTY 이름이 기준이다 — `_` + 열거자 이름(첫 글자 소문자)과 같아야 한다
@@ -105,13 +102,13 @@ namespace sw
         Opacity,
         Transition,
         Size,
-        Count
+        Count,
     };
 
     /**
      * @struct UIStyleFieldTable
      * @brief 필드마다 바뀌면 무엇을 다시 하는지, 물려받는지를 정의한 서술자 표입니다(CSS 의 상속 속성과 레이아웃에 닿는 속성에 해당).
-     * @details 이름은 표에 두지 않는다 — `WidgetStyle` 리플렉션의 PROPERTY 이름을 읽는다(`tryFindField`).
+     * @details 이름은 표에 두지 않는다 — `WidgetStyle` 리플렉션의 PROPERTY 이름을 읽는다(`tryGetField`).
      *          줄마다 플래그 · 멤버 오프셋 · 성분 수가 있어 수치 필드의 읽기 · 쓰기(`WidgetStyle::readComponents` · `writeComponents`) · 같음 · 성분 수는 표에서 나온다. 수치가 아닌 필드(폰트 · 전환)는 성분 수가 0 이다.
      */
     struct SW_API UIStyleFieldTable
@@ -125,14 +122,11 @@ namespace sw
         /** @brief 필드의 float32 성분 수입니다(4 · 2 · 1, 보간되지 않는 필드는 0). */
         static uint32 getComponentCount( UIStyleField field );
         /** @brief `WidgetStyle` 의 PROPERTY 이름(`_backgroundColor`, 대소문자 무시 — `hashed_string::matchesWrittenName`)에 해당하는 필드를 찾습니다. 없으면 false 입니다. */
-        [[nodiscard]] static bool tryFindField( string_view name, UIStyleField& outField );
+        [[nodiscard]] static bool tryGetField( string_view name, UIStyleField& outField );
         /** @brief 비트 하나(칸 하나)입니다. */
         static constexpr uint32 makeBit( UIStyleField field ) { return EnumUtil::bit<uint32>( field ); }
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 필드 번호 → `WidgetStyle` 멤버와 플래그입니다(형식 `Type`, 멤버 포인터 `kMember`, 오프셋 `kOffset`, `UIStyleFieldTable` 플래그 `kFlags`).
      * @details 서술자 표(`UIStyleFieldTable`)의 플래그 · 오프셋 · 성분 수와 `UIOwnStyle::set` 의 형식 검사가 모두 이 줄에서 나온다 — 필드마다 줄 하나에
@@ -169,10 +163,7 @@ namespace sw
     SW_UI_STYLE_FIELD_MEMBER( Transition, _transition, 0 );
     SW_UI_STYLE_FIELD_MEMBER( Size, _size, UIStyleFieldTable::kAffectsLayout );
 #undef SW_UI_STYLE_FIELD_MEMBER
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class UIOwnStyle
      * @brief 위젯이 자기 필드로 그리는 겉모습과 그 필드 비트입니다(`Widget::fillOwnStyle` 의 출력).
@@ -197,10 +188,7 @@ namespace sw
         WidgetStyle _value{};
         uint32      _setMask{ 0 };
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @struct UIComputedStyle
      * @brief 위젯 하나의 계산된 스타일입니다. 값과 "규칙이 정했거나 물려받은 필드" 비트를 가집니다. 정하지 않은 필드는 위젯 자기 필드(코드나 문서가 넣은 기본 겉모습)를 씁니다.

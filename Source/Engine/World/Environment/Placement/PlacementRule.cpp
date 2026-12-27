@@ -53,7 +53,7 @@ namespace sw
                 vector<float2> _listPoint;
 
                 /** @param pointCount 놓을 수 있는 점 수의 상한입니다. 점이 적으면 셀을 키워 빈 셀을 잡지 않는다. */
-                void init( const AABB2D& region, float32 minDistance, uint32 pointCount )
+                void initialize( const AABB2D& region, float32 minDistance, uint32 pointCount )
                 {
                     const uint32  cellLimit = MathUtil::min( kMaxCellCount, MathUtil::max( kMinCellLimit, pointCount * kCellsPerPoint ) );
                     const float32 width     = MathUtil::max( region._max._x - region._min._x, 0.0f );
@@ -108,17 +108,17 @@ namespace sw
                 }
             };
 
-            /** @brief 밀도 × 면적의 후보 수입니다. 영역이 비었거나 밀도가 0 이면 0 이고, 상한을 넘으면 잘라 @p outClamped 를 켭니다. */
-            static uint32 computeCandidateCount( const PlacementRule& rule, const AABB2D& region, bool& outClamped )
+            /** @brief 밀도 × 면적의 후보 수입니다. 영역이 비었거나 밀도가 0 이면 0 이고, 상한을 넘으면 잘라 @p outbClamped 를 켭니다. */
+            static uint32 computeCandidateCount( const PlacementRule& rule, const AABB2D& region, bool& outbClamped )
             {
-                outClamped         = false;
+                outbClamped        = false;
                 const float32 area = ( region._max._x - region._min._x ) * ( region._max._y - region._min._y );
                 if ( area <= 0.0f || rule._density <= 0.0f )
                     return 0;
                 const float64 wantedCount = static_cast<float64>( rule._density ) * static_cast<float64>( area );
                 if ( wantedCount < static_cast<float64>( PlacementScatter::kMaxCandidateCount ) )
                     return MathUtil::roundToIntClamped<uint32>( MathUtil::ceil( wantedCount ) );
-                outClamped = true;
+                outbClamped = true;
                 return PlacementScatter::kMaxCandidateCount;
             }
 
@@ -185,10 +185,7 @@ namespace sw
             };
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     uint32 PlacementScatter::hashCandidate( uint32 seed, uint32 candidateIndex, uint32 stream )
     {
         // murmur3 의 마무리 섞기를 세 값에 차례로 적용한다. 이웃한 번호와 셀이 이웃한 값을 받지 않는다.
@@ -278,7 +275,7 @@ namespace sw
         const bool            bPoisson = rule._minDistance > 0.0f;
         Internal::PoissonGrid grid;
         if ( bPoisson )
-            grid.init( region, rule._minDistance, passedCount );
+            grid.initialize( region, rule._minDistance, passedCount );
 
         const float32 scaleMin       = MathUtil::min( rule._scaleMin, rule._scaleMax );
         const float32 scaleMax       = MathUtil::max( rule._scaleMin, rule._scaleMax );
@@ -320,8 +317,8 @@ namespace sw
             return yawScale * float4x4::makeTranslation( position );
 
         // 위쪽을 (위쪽에서 노멀로 가는 회전)만큼 alignToNormal 로 돌린다. 요는 기울이기 전에 적용한다(기울어진 축이 아니라 표면 위에서 돈다).
-        const float3  normal = instance._normal.normalize();
-        const float3  target = ( float3::Up * ( 1.0f - instance._alignToNormal ) + normal * instance._alignToNormal ).normalize();
+        const float3  normal = instance._normal.normalized();
+        const float3  target = ( float3::Up * ( 1.0f - instance._alignToNormal ) + normal * instance._alignToNormal ).normalized();
         const float3  axis   = float3::Up.cross( target );
         const float32 sine   = axis.getLength();
         if ( sine <= MathUtil::kEpsilon )

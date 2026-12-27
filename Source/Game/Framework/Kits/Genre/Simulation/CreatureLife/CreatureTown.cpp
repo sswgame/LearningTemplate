@@ -15,6 +15,7 @@
 
 #include "Game/Framework/Kits/Genre/Simulation/CreatureLife/CreatureLifeCatalog.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Inventory.h"
+#include "Game/Framework/Runtime/Gameplay/Inventory/ItemCatalog.h"
 #include "Game/Framework/Runtime/Gameplay/Progression/ReputationCatalog.h"
 #include "Game/Framework/Runtime/Gameplay/Quest/QuestLog.h"
 
@@ -35,11 +36,6 @@ namespace sw
             }
 
             static constexpr int32 kRotationCount = 4;
-
-            // 마을이 하는 호감도 활동이다(점수 · 횟수는 호감도 데이터의 `<Activity id>`)
-            static constexpr const utf8* kTalkActivity    = "talk";
-            static constexpr const utf8* kGiftActivity    = "gift";
-            static constexpr const utf8* kRequestActivity = "request";
 
             /** @brief 회전한 패턴의 가로와 세로를 반환합니다(홀수 회전이면 서로 바뀝니다). */
             static int2 computeRotatedSize( const HabitatDef& habitat, int32 rotation )
@@ -67,10 +63,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     CreatureTown::CreatureTown( const CreatureLifeCatalog& catalog, ReputationState& reputation, QuestLog& questLog, const WorldClock& clock, int32 width, int32 height )
         : _listObject{}
         , _listHabitat{}
@@ -98,14 +91,8 @@ namespace sw
         }
         for ( const CreatureSpeciesDef& species : catalog.getSpecies() )
         {
-            const hashed_string factionID = CreatureTownInternal::makeFactionID( species._id );
-            for ( const utf8* pActivityID : { CreatureTownInternal::kTalkActivity, CreatureTownInternal::kGiftActivity, CreatureTownInternal::kRequestActivity } )
-            {
-                if ( reputation.canPerform( factionID, hashed_string( pActivityID ), clock.getDay() ) != BondResult::UnknownActivity )
-                    continue;
-                SW_LOG_ERROR_ID( "CreatureTown.FriendshipActivityMissing", "[CreatureTown] 호감도 데이터의 세력 '%#' 에 활동 '%#' 이 없습니다", factionID.c_str(), pActivityID );
+            if ( reputation.hasRequiredActivities( CreatureTownInternal::makeFactionID( species._id ), { BondRules::kTalkActivity, BondRules::kGiftActivity, BondRules::kRequestActivity } ) == false )
                 return nullopt;
-            }
         }
         return CreatureTown{ catalog, reputation, questLog, clock, width, height };
     }
@@ -126,7 +113,7 @@ namespace sw
             const hashed_string& object = _listObject[static_cast<size_t>( index )];
             const int2           cell   = _topology.toCell( index );
             if ( object.empty() == false )
-                (void)binding.claimRect( cell._x, cell._y, cell._x, cell._y, isBlockingObject( object ) ? LandClaim::Blocking : LandClaim::Walkable );
+                (void)binding.claimRect( cell._x, cell._y, cell._x, cell._y, isBlockingObject( object ) ? LandTraversal::Blocking : LandTraversal::Walkable );
         }
         _land = binding;
         return true;
@@ -166,7 +153,7 @@ namespace sw
             return PlaceResult::Unchanged;
         if ( object.empty() )
             _land.releaseRect( x, y, x, y );
-        else if ( _land.claimRect( x, y, x, y, isBlockingObject( object ) ? LandClaim::Blocking : LandClaim::Walkable ) == false )
+        else if ( _land.claimRect( x, y, x, y, isBlockingObject( object ) ? LandTraversal::Blocking : LandTraversal::Walkable ) == false )
             return PlaceResult::Refused;
         tileObject = object;
         return PlaceResult::Changed;
@@ -230,7 +217,7 @@ namespace sw
         // 부탁의 `Talk` 목표는 하루 호감도와 따로 센다 — 오늘 이미 말을 걸었어도 세인다
         if ( _pQuestLog->notify( hashed_string{ "Talk" }, speciesID, 1 ) > 0 )
             collectCompletedRequests();
-        const bool bDone = performActivity( speciesID, CreatureTownInternal::kTalkActivity );
+        const bool bDone = performActivity( speciesID, BondRules::kTalkActivity );
         return bDone ? CreatureInteractResult::Ok : CreatureInteractResult::LimitReached;
     }
 
@@ -239,12 +226,14 @@ namespace sw
         if ( findCreatureIndex( speciesID ).has_value() == false )
             return CreatureInteractResult::UnknownCreature;
         // 아이템을 빼기 전에 오늘 줄 수 있는지 본다
-        const hashed_string giftActivity{ CreatureTownInternal::kGiftActivity };
+        const hashed_string giftActivity{ BondRules::kGiftActivity };
         if ( _pReputation->canPerform( CreatureTownInternal::makeFactionID( speciesID ), giftActivity, getDay() ) != BondResult::Ok )
             return CreatureInteractResult::LimitReached;
-        if ( inventory.consumeItem( itemID, 1 ) == false )
+        const optional<int32> giftSlot = inventory.findBestSlot( itemID ); // 취향이 건넨 조각의 품질을 보므로 가장 좋은 묶음의 하나를 건넨다
+        if ( giftSlot.has_value() == false )
             return CreatureInteractResult::MissingItem;
-        (void)performActivity( speciesID, CreatureTownInternal::kGiftActivity, itemID ); // 위에서 Ok 를 확인했다
+        const int32 giftQuality = inventory.takeFromSlot( *giftSlot, 1 )._quality;
+        (void)performActivity( speciesID, BondRules::kGiftActivity, inventory.getCatalog().find( itemID ), giftQuality ); // 위에서 Ok 를 확인했다
         return CreatureInteractResult::Ok;
     }
 
@@ -406,7 +395,7 @@ namespace sw
 
     void CreatureTown::pollEvents( vector<CreatureTownEvent>& outListEvent )
     {
-        _eventBuffer.moveAllTo( outListEvent );
+        _eventBuffer.takeAll( outListEvent );
     }
 
     const hashed_string* CreatureTown::findObject( int32 x, int32 y ) const
@@ -524,7 +513,7 @@ namespace sw
             {
                 const HabitatInstance& old                = _listHabitat[oldIndex];
                 const bool             bMatchesOldHabitat = listKept[oldIndex] == SW_FALSE && old._habitatID == match._habitatID && old._rotation == match._rotation && old._origin._x == match._origin._x &&
-                                                old._origin._y == match._origin._y;
+                                                            old._origin._y == match._origin._y;
                 if ( bMatchesOldHabitat )
                 {
                     match._id          = old._id;
@@ -619,11 +608,11 @@ namespace sw
         }
     }
 
-    bool CreatureTown::performActivity( const hashed_string& speciesID, const utf8* pActivityID, const hashed_string& giftItemID )
+    bool CreatureTown::performActivity( const hashed_string& speciesID, const utf8* pActivityID, const ItemDef* pGift, int32 giftQuality )
     {
         const hashed_string   factionID  = CreatureTownInternal::makeFactionID( speciesID );
         const optional<int32> tierBefore = _pReputation->getTierIndex( factionID );
-        if ( _pReputation->perform( factionID, hashed_string( pActivityID ), getDay(), giftItemID ) != BondResult::Ok )
+        if ( _pReputation->perform( factionID, hashed_string( pActivityID ), getDay(), pGift, giftQuality ) != BondResult::Ok )
             return false;
         if ( _pReputation->getTierIndex( factionID ) != tierBefore )
             _eventBuffer.push( CreatureTownEvent{ speciesID, _pReputation->getTierName( factionID ), _pReputation->getValue( factionID ), CreatureTownEvent::Kind::FriendshipTierChanged } );
@@ -661,7 +650,7 @@ namespace sw
             if ( pSpecies == nullptr || pSpecies->canOfferRequest( questID ) == false )
                 continue;
             _eventBuffer.push( CreatureTownEvent{ creature._speciesID, questID, 0, CreatureTownEvent::Kind::RequestCompleted } );
-            (void)performActivity( creature._speciesID, CreatureTownInternal::kRequestActivity ); // 상한을 채운 날의 보상은 호감도를 더하지 않는다
+            (void)performActivity( creature._speciesID, BondRules::kRequestActivity ); // 상한을 채운 날의 보상은 호감도를 더하지 않는다
             return true;
         }
         return false;
@@ -715,17 +704,17 @@ namespace sw
             {
                 io.value( tileIndex );
                 const bool bTileInRange = 0 <= tileIndex && tileIndex < tileCount;
-                if ( io.isWriting() || io.check( bTileInRange ) == false )
+                if ( io.isWriting() || io.validate( bTileInRange ) == false )
                     return;
                 // 저장된 크기의 셀 번호 → 좌표 → 지금 셀 번호. 줄어든 마을 밖이면 서식지를 버리지 않고 거절한다.
                 const optional<int32> currentIndex = _topology.findIndex( savedTopology.toCell( tileIndex ) );
-                if ( io.check( currentIndex.has_value() ) )
+                if ( io.validate( currentIndex.has_value() ) )
                     tileIndex = *currentIndex;
             } );
             // 서식지는 적어도 한 셀을 차지하고 번호는 1 부터이다(`matchesAt`, `_nextHabitatID`). 회전은 해시와 맞춤에 그대로 쓴다.
             // 자리(패턴의 왼쪽 아래)는 차지한 셀보다 앞이라 셀이 마을 안이면 자리도 안이다. 방문 굴림이 자리를 셀 번호로 섞으므로(`attractVisitorsAt`) 밖이면 거절한다.
-            io.check( habitat._listTile.empty() == false && habitat._id != HabitatInstance::kNoHabitat && 0 <= habitat._rotation && habitat._rotation < CreatureTownInternal::kRotationCount &&
-                      _topology.isInside( habitat._origin ) );
+            io.validate( habitat._listTile.empty() == false && habitat._id != HabitatInstance::kNoHabitat && 0 <= habitat._rotation && habitat._rotation < CreatureTownInternal::kRotationCount &&
+                         _topology.isInside( habitat._origin ) );
         } );
         // 생물 · 집 · 열린 부탁 · 다음 서식지 번호 · 마지막 방문 굴림은 리플렉션 상태 칸이다(칸마다의 범위는 `PROPERTY( Min )`). 서식지는 크기 맞춤이 든 손 본문이다.
         io.reflected( *this );
@@ -733,9 +722,9 @@ namespace sw
             return;
         for ( const CreatureHouse& house : _listHouse )
         {
-            io.check( _topology.isInside( house._tile ) ); // 마을 크기가 정하는 범위만 손으로
+            io.validate( _topology.isInside( house._tile ) ); // 마을 크기가 정하는 범위만 손으로
         }
-        io.check( isEveryLinkValid() );
+        io.validate( isEveryLinkValid() );
         _eventBuffer.clear();
         updateAppealTier();
         _eventBuffer.clear(); // 복원한 단계는 알리지 않는다

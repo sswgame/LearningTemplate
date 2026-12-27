@@ -29,6 +29,7 @@ namespace sw
     {
         string         _xml;
         ObjectIdentity _identity;
+        uint64         _prefabSourceHash{ 0 }; ///< 찍을 때 이 인스턴스가 나온 프리팹의 판(`EditorWorkspaceSubsystem::findPrefabSourceHash`). 상태를 옛 판으로 되돌리면 판도 함께 돌아간다
 
         // 오브젝트 편집을 `CommandStack` 의 데이터 명령으로 만듭니다(UE `FTransaction` 의 오브젝트 레코드 자리).
         /**
@@ -53,15 +54,12 @@ namespace sw
          */
         static CommandStack::Command makeSiblingOrder( SceneSubsystem& sceneManager, const GameObject& object, uint32 beforeKey, uint32 afterKey, string_view label );
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 오브젝트 수명 편집의 방향입니다. 어느 쪽이 "복원하기" 인지를 정합니다. */
     enum class ObjectLifetimeEdit : uint8
     {
         Created = 0, ///< 방금 만들었습니다. Undo 가 없애고 Redo 가 복원합니다
-        Destroyed    ///< 방금 지웠습니다. Undo 가 복원하고 Redo 가 없앱니다
+        Destroyed,   ///< 방금 지웠습니다. Undo 가 복원하고 Redo 가 없앱니다
     };
 
 } // namespace sw

@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  깊이 선행 모바일 포워드(forward_mobile_prepass_pipeline.xml)가 모바일 포워드와 같은 그림을 내는지 본다(타일 GPU 용 렌더 패스 묶음 위에 프리패스와 DBuffer 를 얹은 판이다).
+  파이프라인이 실제로 바뀐 것은 GPU.DepthPrepass 구간으로 본다. 골든은 통합에서 기록한다.
+  실행: App -scenario=dev/game/automation/rendering/forward_mobile_prepass.scenario.xml -unattended (체인: ctest -R Scenario.hub)
+-->
+<Scenario name="game.rendering.forward_mobile_prepass" fixedDelta="0.0166667" timeoutFrames="900" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+	<Launch variable="gv_firstScene" value="guid:b3fdbd2e29297cae9d6c89508393807e"/>
+	<Launch variable="gv_renderPipeline" value="guid:4248b9e805b846afb1d9485068611db6"/>
+	<Launch variable="gv_postQuality" value="1"/> <!-- 화면 공간 가림(품질 2 부터, 프리패스 판에만 있다)을 빼고 견준다 -->
+	<Launch variable="gv_renderScale" value="1"/>
+	<Launch variable="gv_viewDistanceScale" value="1"/>
+	<DevCommand line="gpu.timings on"/> <!-- GPU 패스 구간은 계측이 켜졌을 때만 쌓인다 -->
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
+	<DevCommand line="object.active DitherCube 0"/> <!-- 나타남 디더는 시각에 따라 그림이 다르다 -->
+	<DevCommand line="camera.cut"/>
+	<WaitRenderStable/>
+	<!-- 프리패스 판을 먼저 그린다 — 구간은 한 번 돈 뒤에야 값이 있어, 돌기 전의 0 은 읽지 못한다 -->
+	<Screenshot file="forward_mobile_prepass.ppm"/>
+	<!-- GPU 구간은 타임스탬프가 읽힌 창에만 값이 있다(몇 프레임 늦다) — 그 창을 기다린다 -->
+	<WaitUntil watch="Profile.ScopeCalls" key="GPU.DepthPrepass" atLeast="1" timeoutFrames="60"/>
+	<Variable name="gv_renderPipeline" value="guid:e5965185bb2be0abebadf7169d26afbb"/>
+	<DevCommand line="camera.cut"/>
+	<WaitRenderStable/>
+	<Screenshot file="forward_mobile_prepass_base.ppm"/>
+	<WaitUntil watch="Profile.ScopeCalls" key="GPU.DepthPrepass" equals="0" timeoutFrames="60"/> <!-- 바꾼 판의 프레임이 읽힌 창의 0 -->
+	<DevCommand line="gpu.timings off"/>
+	<ExpectImagesDiffer first="forward_mobile_prepass_base.ppm" second="forward_mobile_prepass.ppm" region="0,0,1,1" minDiffering="0" maxDiffering="0.002"/>
+	<ExpectImage file="forward_mobile_prepass.ppm" golden="forward_mobile_prepass"/>
+	<Pass/>
+</Scenario>

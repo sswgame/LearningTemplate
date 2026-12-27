@@ -37,10 +37,7 @@ namespace sw
         SW_NO_UNIQUE_ADDRESS T1 _first{};
         SW_NO_UNIQUE_ADDRESS T2 _second{};
     };
-} // namespace sw
 
-namespace sw
-{
     // ------------------------------------------------------------------------------
     // 1) pair. first, second 를 늘 데이터 멤버로 둔다(std::pair 와 같다)
     // ------------------------------------------------------------------------------

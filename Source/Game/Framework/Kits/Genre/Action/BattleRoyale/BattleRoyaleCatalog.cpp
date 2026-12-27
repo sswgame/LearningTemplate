@@ -57,7 +57,7 @@ namespace sw
             Element::of<&BattleRoyaleCatalog::_sense>( "Sense" ),
             Element::of<&BattleRoyaleCatalog::loadBombing>( "Bombing" ),
             Element::of<&BattleRoyaleCatalog::_vehicle>( "Vehicle" ),
-            Element::of<&BattleRoyaleCatalog::_season>( "Season" ),
+            Element::of<&BattleRoyaleCatalog::loadSeason>( "Season" ),
         };
         const XMLElementReadResult result = XMLCatalogLoader::readInDocumentOrder( *this, root, context, kArrElement );
         if ( _zone._listPhase.empty() )
@@ -94,13 +94,25 @@ namespace sw
         _bombing = bombing;
         return true;
     }
-} // namespace sw
 
-namespace sw
-{
-    SW_ITEM_FRAGMENT( BattleRoyaleArmor, BattleRoyaleArmorFragment );
-    SW_ITEM_FRAGMENT( BattleRoyaleBackpack, BattleRoyaleBackpackFragment );
+    bool BattleRoyaleCatalog::loadSeason( const XMLNode& node, ValidationContext& context )
+    {
+        auto [season, bValid] = XMLFields::readProperties<BattleRoyaleSeasonDef>( node, context );
+        bValid                = GameDataXML::readChildrenInto( node, "Reward", context, season._listReward ) && bValid;
+        if ( bValid == false )
+            return false;
+        for ( const BattleRoyaleSeasonRewardDef& reward : season._listReward )
+        {
+            if ( reward._lastTier > season._maxTier )
+                context.addWarning( "BattleRoyaleCatalog.SeasonRewardPastMaxTier", "보상 줄의 lastTier 가 maxTier 를 넘습니다. 넘은 단계의 보상은 나오지 않습니다" );
+        }
+        _season = season;
+        return true;
+    }
 
-    /** 쓰는 쪽은 공유 캐시의 한 벌을 받는다(`SharedAssetCache<BattleRoyaleCatalog>::acquire`). 경로 규칙 없이 접미사로 가르는 종류라 카탈로그 편집기에는 나오지 않는다. */
+    SW_GAME_ITEM_FRAGMENT( BattleRoyaleArmor, BattleRoyaleArmorFragment );
+    SW_GAME_ITEM_FRAGMENT( BattleRoyaleBackpack, BattleRoyaleBackpackFragment );
+
+    /** 쓰는 쪽은 공유 캐시의 한 벌을 받는다(`SharedAssetCache<BattleRoyaleCatalog>::acquire`). */
     SW_MODULE_SHARED_ASSET_CACHE( BattleRoyaleCatalog, BattleRoyaleCatalog, SW_KIT_API, BattleRoyaleCatalog::kAssetType.withLoader( AssetTypeLoader::of<BattleRoyaleCatalog>( MemoryTag::Game ) ) );
 } // namespace sw

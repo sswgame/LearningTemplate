@@ -28,7 +28,7 @@ namespace sw
         ~BombMissionGameModeComponent() override = default;
 
         /** @brief 매치 승자 @p matchWinner 를 @p playerTeam 의 결과로 옮깁니다. 승자가 없으면 `Ongoing` 입니다. */
-        static MatchResult findResultFor( int32 matchWinner, int32 playerTeam )
+        static MatchResult toTeamResult( int32 matchWinner, int32 playerTeam )
         {
             if ( matchWinner == kNoTeam )
                 return MatchResult::Ongoing;

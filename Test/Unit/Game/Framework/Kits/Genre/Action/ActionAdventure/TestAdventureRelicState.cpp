@@ -2,6 +2,7 @@
 #include "pch.h"
 
 #include "Game/Framework/Kits/Genre/Action/ActionAdventure/AdventureRegionCatalog.h"
+#include "Game/Framework/Runtime/Base/Condition/GameFlags.h"
 
 #include "Framework/TestCaseRegistration.h"
 #include "Framework/TestFlags.h"
@@ -21,6 +22,7 @@ namespace
         AdventureRelicState    _relicState;
         float2                 _position{ 0.0f, 0.0f };
         float2                 _forward{ 1.0f, 0.0f };
+        AdventureLiftInput     _lift{};
         bool                   _bMetalGear{ false };
         int32                  _struckPlayerCount{ 0 };
         int32                  _struckGroundCount{ 0 };
@@ -63,9 +65,10 @@ namespace
         {
             for ( float32 elapsed = 0.0f; elapsed < seconds; elapsed += kStep )
             {
-                const AdventureRelicTick tick = _relicState.update( _rules, _regions, _position, _forward, kStep, _bMetalGear );
+                const AdventureRelicStepResult tick = _relicState.update( _rules, _regions, _position, _forward, kStep, _bMetalGear );
                 _struckPlayerCount += tick._bStruckPlayer ? 1 : 0;
                 _struckGroundCount += tick._bStruckGround ? 1 : 0;
+                _relicState.updateAltitude( _rules, _position, _lift, kStep );
             }
         }
 
@@ -82,7 +85,7 @@ SW_TEST_CASE( AdventureRelicStateTest, MagnetCarriesMetalOntoThePlate )
 {
     RelicBench bench;
     SW_REQUIRE_TRUE( bench.open() );
-    const AdventurePlateDef& plate = bench._regions.getAll().front()._listPlate.front();
+    const AdventurePuzzleDef& plate = bench._regions.getAll().front()._listPlate.front();
     SW_EXPECT_TRUE( bench.use()._result == AdventureRelicResult::Grabbed );
     bench._position = float2{ -1.5f, 0.0f };
     bench._forward  = float2{ -1.0f, 0.0f };
@@ -122,7 +125,8 @@ SW_TEST_CASE( AdventureRelicStateTest, BombBreaksRock )
     bench._position = float2{ 2.0f, -1.0f };
     SW_EXPECT_TRUE( bench.use()._result == AdventureRelicResult::BombPlaced );
     SW_EXPECT_TRUE( bench.use()._result == AdventureRelicResult::BombBurst );
-    SW_EXPECT_EQUAL( 1, bench._relicState.countBroken() );
+    SW_EXPECT_EQUAL( 1, bench._relicState.getBrokenCount() );
+    SW_EXPECT_TRUE( bench._relicState.findProp( hashed_string( "rock" ) ) == nullptr );
     SW_EXPECT_FALSE( bench._relicState.isBlocked( float2{ 2.0f, 0.0f }, float2{ 2.0f, -2.0f } ) );
 }
 
@@ -181,6 +185,85 @@ SW_TEST_CASE( AdventureRelicStateTest, FuseAddsDamageAndPillarsAreCapped )
     SW_EXPECT_EQUAL( 3, bench._relicState.countPillar() );
 }
 
+/** @brief [AdventureRelicStateTest] 녹은 기둥은 목록에 남지 않아, 아무리 세워도 판 상태가 커지지 않는다 */
+SW_TEST_CASE( AdventureRelicStateTest, MeltedPillarsLeaveTheList )
+{
+    RelicBench bench;
+    SW_REQUIRE_TRUE( bench.open() );
+    const size_t placedCount = bench._relicState.getProps().size();
+    for ( int32 index = 0; index < 200; ++index )
+    {
+        bench._relicState.raisePillar( float2{ 5.0f, 4.0f } );
+    }
+    SW_EXPECT_EQUAL( 3, bench._relicState.countPillar() );
+    SW_EXPECT_EQUAL( placedCount + 3, bench._relicState.getProps().size() );
+}
+
+/** @brief [AdventureRelicStateTest] 바위에 매달려 오르면 윗면에 서고, 벗어나면 땅으로 떨어진다 */
+SW_TEST_CASE( AdventureRelicStateTest, ClimbingEndsOnTopOfTheRock )
+{
+    RelicBench bench;
+    SW_REQUIRE_TRUE( bench.open() );
+    const float2 rock{ 2.0f, -2.0f };
+    bench._position        = float2{ 2.0f, -1.3f };
+    bench._lift._bClimbing = true;
+    SW_EXPECT_TRUE( bench._relicState.isBlocked( bench._position, rock ) );
+    bench.run( 1.0f );
+    SW_EXPECT_FALSE( bench._relicState.isBlocked( bench._position, rock ) );
+    const float32 topHeight = bench._relicState.getAltitude();
+    bench._position         = rock;
+    bench._lift._bClimbing  = false;
+    bench.run( 0.5f );
+    SW_EXPECT_NEAR( topHeight, bench._relicState.getAltitude(), 0.001f );
+    bench._position = float2{ 2.0f, 0.0f };
+    bench.run( 0.5f );
+    SW_EXPECT_NEAR( 0.0f, bench._relicState.getAltitude(), 0.001f );
+}
+
+/** @brief [AdventureRelicStateTest] 상승 기류는 몸을 띄우고, 벗어나면 활공해 천천히 내려오고, 지구력이 다하면 바로 떨어진다 */
+SW_TEST_CASE( AdventureRelicStateTest, UpdraftLiftsThenGlidesDown )
+{
+    RelicBench bench;
+    SW_REQUIRE_TRUE( bench.open() );
+    bench._lift._bUpdraft = true;
+    bench.run( 2.0f );
+    SW_EXPECT_NEAR( bench._rules._updraftHeight, bench._relicState.getAltitude(), 0.001f );
+    SW_EXPECT_TRUE( bench._relicState.isGliding() );
+    bench._lift._bUpdraft = false;
+    bench.run( 1.0f );
+    SW_EXPECT_NEAR( bench._rules._updraftHeight - bench._rules._glideFallSpeed, bench._relicState.getAltitude(), 0.05f );
+    SW_EXPECT_TRUE( bench._relicState.isGliding() );
+    bench._lift._bCanGlide = false;
+    bench.run( 0.5f );
+    SW_EXPECT_FALSE( bench._relicState.isGliding() );
+    SW_EXPECT_NEAR( 0.0f, bench._relicState.getAltitude(), 0.001f );
+    // 지구력이 없으면 기류 위에 서도 뜨지 않는다.
+    bench._lift._bUpdraft = true;
+    bench.run( 0.5f );
+    SW_EXPECT_NEAR( 0.0f, bench._relicState.getAltitude(), 0.001f );
+}
+
+/** @brief [AdventureRelicStateTest] 걸음의 지구력 행동은 매달리기 · 활공 · 헤엄 · 질주 차례로 고르고, 떠 있는 동안은 헤엄 · 질주가 아니다 */
+SW_TEST_CASE( AdventureRelicStateTest, StaminaActionFollowsTheBody )
+{
+    RelicBench bench;
+    SW_REQUIRE_TRUE( bench.open() );
+    AdventureBodyInput input;
+    SW_EXPECT_TRUE( bench._relicState.chooseStaminaAction( input ) == AdventureStaminaAction::Idle );
+    input._bSprint = true;
+    SW_EXPECT_TRUE( bench._relicState.chooseStaminaAction( input ) == AdventureStaminaAction::Sprint );
+    input._bInWater = true;
+    SW_EXPECT_TRUE( bench._relicState.chooseStaminaAction( input ) == AdventureStaminaAction::Swim );
+    bench._lift._bUpdraft = true;
+    bench.run( 0.2f );
+    SW_EXPECT_TRUE( bench._relicState.chooseStaminaAction( input ) == AdventureStaminaAction::Glide );
+    input._bClimbing = true;
+    SW_EXPECT_TRUE( bench._relicState.chooseStaminaAction( input ) == AdventureStaminaAction::Climb );
+    bench._relicState.land();
+    input._bClimbing = false;
+    SW_EXPECT_TRUE( bench._relicState.chooseStaminaAction( input ) == AdventureStaminaAction::Swim );
+}
+
 /** @brief [AdventureRelicStateTest] 정해진 날수가 지나면 물체가 처음 자리로 돌아간다 */
 SW_TEST_CASE( AdventureRelicStateTest, DaysRunOutAndTheWorldReturns )
 {
@@ -222,7 +305,7 @@ SW_TEST_CASE( AdventureRelicStateTest, RaceNeedsTheEndInTime )
 {
     RelicBench bench;
     SW_REQUIRE_TRUE( bench.open() );
-    AdventurePlateDef race;
+    AdventurePuzzleDef race;
     race._id        = hashed_string( "race" );
     race._end       = float2{ 6.0f, 0.0f };
     race._timeLimit = Duration::fromSeconds( 2 );
@@ -286,6 +369,55 @@ SW_TEST_CASE( AdventureRelicStateTest, ShieldSurfSpeedsUpThenWears )
     SW_EXPECT_TRUE( bench.use()._result == AdventureRelicResult::ShieldWorn );
 }
 
+/** @brief [AdventureRelicStateTest] 천장 뚫기는 시간을 두고 오르내리고, 천장에서 멀어지면 떨어진다 */
+SW_TEST_CASE( AdventureRelicStateTest, AscendMovesUpOverTimeAndDropsOutsideTheCeiling )
+{
+    test::declareTestFlags( { "adventureRelicTest.visited" } );
+    RelicBench bench;
+    SW_REQUIRE_TRUE( bench._regions.loadFromDetachedText( "<AdventureRegionCatalog><Region id=\"a\" min=\"-10,-8\" max=\"10,8\" respawn=\"0,0\" visitedFlag=\"adventureRelicTest.visited\">"
+                                                          "<Prop id=\"arch\" at=\"0,0\" kind=\"Ceiling\"/></Region></AdventureRegionCatalog>",
+                                                          "AdventureRelicStateTest" ) );
+    bench._relicState.reset( bench._regions, bench._rules );
+    bench.select( AdventurePower::Ascend );
+    SW_EXPECT_TRUE( bench.use()._result == AdventureRelicResult::Ascended );
+    bench.run( RelicBench::kStep );
+    SW_EXPECT_FALSE( bench._relicState.isHigh() );
+    SW_EXPECT_TRUE( bench._relicState.getAltitude() > 0.0f );
+    bench.run( 0.5f );
+    SW_EXPECT_TRUE( bench._relicState.isHigh() );
+    SW_EXPECT_NEAR( bench._rules._ascendHeight, bench._relicState.getAltitude(), 0.001f );
+    bench._position = float2{ bench._rules._reach + 1.0f, 0.0f };
+    bench.run( 0.5f );
+    SW_EXPECT_FALSE( bench._relicState.isHigh() );
+    SW_EXPECT_NEAR( 0.0f, bench._relicState.getAltitude(), 0.001f );
+}
+
+/** @brief [AdventureRelicStateTest] 막힌 길은 열리기 전에 들어서는 걸음만 막고, 도구 없는 막힌 길 줄은 거절한다 */
+SW_TEST_CASE( AdventureRelicStateTest, BarrierBlocksEnteringUntilItsFlagIsSet )
+{
+    test::declareTestFlags( { "adventureRelicTest.visited", "adventureRelicTest.opened", "adventureRelicTest.tool" } );
+    AdventureRegionCatalog regions;
+    SW_REQUIRE_TRUE( regions.loadFromDetachedText( "<AdventureRegionCatalog><Region id=\"a\" min=\"-10,-8\" max=\"10,8\" respawn=\"0,0\" visitedFlag=\"adventureRelicTest.visited\">"
+                                                   "<Barrier id=\"b\" min=\"-10,-6\" max=\"10,-5\" flag=\"adventureRelicTest.opened\" needs=\"adventureRelicTest.tool\"/>"
+                                                   "</Region></AdventureRegionCatalog>",
+                                                   "AdventureRelicStateTest" ) );
+    GameFlags    flags;
+    const float2 outside{ 0.0f, -4.9f };
+    const float2 inside{ 0.0f, -5.1f };
+    const AdventureBarrierDef* const pBarrier = regions.findClosedBarrier( outside, inside, flags );
+    SW_REQUIRE_TRUE( pBarrier != nullptr );
+    SW_EXPECT_TRUE( regions.findClosedBarrier( inside, outside, flags ) == nullptr );
+    flags.setFlag( pBarrier->_flag );
+    SW_EXPECT_TRUE( regions.findClosedBarrier( outside, inside, flags ) == nullptr );
+
+    SW_EXPECT_LOG( "XMLFields.RequiredFieldMissing" );
+    SW_EXPECT_LOG( "Adventure.RegionSkipped" );
+    AdventureRegionCatalog broken;
+    SW_EXPECT_FALSE( broken.loadFromDetachedText( "<AdventureRegionCatalog><Region id=\"a\" min=\"-10,-8\" max=\"10,8\" respawn=\"0,0\" visitedFlag=\"adventureRelicTest.visited\">"
+                                                  "<Barrier id=\"b\" min=\"0,0\" max=\"1,1\" flag=\"adventureRelicTest.opened\"/></Region></AdventureRegionCatalog>",
+                                                  "AdventureRelicStateTest" ) );
+}
+
 /** @brief [AdventureRelicStateTest] 지역의 `<Cell>` 을 읽고, 시간이 없는 달리기 발판은 표 전체를 거절한다 */
 SW_TEST_CASE( AdventureRelicStateTest, RegionReadsCellsAndRefusesRaceWithoutTime )
 {
@@ -299,6 +431,7 @@ SW_TEST_CASE( AdventureRelicStateTest, RegionReadsCellsAndRefusesRaceWithoutTime
     SW_EXPECT_TRUE( region._listCell.front()._material == AdventureMaterial::Water );
     SW_EXPECT_NEAR( 2.5f, region._listCell.front()._position._y, 0.001f );
     SW_EXPECT_LOG( "Adventure.RaceWithoutTime" );
+    SW_EXPECT_LOG( "Adventure.RegionSkipped" );
     AdventureRegionCatalog broken;
     SW_EXPECT_FALSE( broken.loadFromDetachedText( "<AdventureRegionCatalog><Region id=\"a\" min=\"-10,-8\" max=\"10,8\" respawn=\"0,0\" visitedFlag=\"adventureRelicTest.visited\">"
                                                   "<Plate id=\"race\" at=\"0,0\" radius=\"1\" flag=\"adventureRelicTest.plate\" kind=\"Race\" end=\"2,0\"/></Region></AdventureRegionCatalog>",

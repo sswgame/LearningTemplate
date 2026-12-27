@@ -13,15 +13,14 @@ import subprocess
 from pathlib import Path
 from typing import Sequence
 
-from . import HOOK_GIT_ENVIRONMENT
-from .condition_wait import wait_until
-from .host_platform import is_windows_host
-from .run_process import ProcessResult, run_process
+from common import HOOK_GIT_ENVIRONMENT
+from common.run_process import ProcessResult, run_process, wait_until
+from common.host_platform import is_windows_host
 
 MOVE_LOCK_TIMEOUT_SECONDS = 10.0   # IDE 의 git 이 잠깐 잡은 index.lock 이 풀리기를 기다리는 시한
 
 
-def resolve_git_executable() -> str | None:
+def _resolve_git_executable() -> str | None:
     """
     시스템 PATH 및 Windows 기본 설치 폴더(Program Files, LocalAppData 등)에서 git 실행 파일(git.exe)을 찾습니다.
     (CMake Tools나 IDE 터미널 등 PATH 환경변수가 축소된 환경에서도 Git for Windows를 안정적으로 찾아냅니다.)
@@ -49,7 +48,7 @@ def ensure_git_on_path() -> str | None:
     git 실행 파일을 찾아 프로세스 환경변수(PATH)에 등록하고 실행 파일 경로를 반환합니다.
     (git을 찾지 못한 경우 None을 반환합니다.)
     """
-    git_path = resolve_git_executable()
+    git_path = _resolve_git_executable()
     if git_path is None:
         return None
 
@@ -73,7 +72,7 @@ def run_git(args: Sequence[str], *, cwd: Path | None = None) -> ProcessResult:
     저장소는 `cwd`(없으면 이 프로세스의 폴더)가 고른다 — 물려받은 `GIT_DIR` · `GIT_INDEX_FILE` · `GIT_WORK_TREE` 등은 `common/__init__.py` 가 프로세스
     시작에 떼어 두었다. Scripts 는 git 을 이 입구(또는 `run_git_in_hook_repository` · `run_git_bytes`)로만 부른다 — 린트 `code-patterns` 의 platformChains 가 subprocess 로 직접 부르는 것을 막는다.
     """
-    git_exe = resolve_git_executable() or "git"
+    git_exe = _resolve_git_executable() or "git"
     return run_process([git_exe, *args], cwd=cwd)
 
 
@@ -97,9 +96,12 @@ def checkout_pin_commit(repository: Path, commit: str, *, shallow: bool) -> None
     """
     @p repository(`origin` 이 있는 git 트리)를 @p commit 으로 detach 한다. 그 커밋이 없으면 origin 에서 그 커밋만 받는다(@p shallow 면 깊이 1).
     끝에 `rev-parse HEAD` 가 @p commit 이 아니면 RuntimeError. 태그는 옮겨질 수 있어 커밋으로만 고정한다.
+    바뀐 파일이 모두 줄 끝만 다르면 되돌린 뒤 옮긴다 — 전역 `core.autocrlf` 로 받은 트리는 상류가 뒤에 `-text` 를 붙이면 손대지 않아도 그렇게 된다. 내용이 바뀐 파일은 git 이 거절한다.
     """
     folder = str(repository)
     if run_git(["-C", folder, "rev-parse", "HEAD"]).stdout.strip() != commit:
+        if run_git_or_raise(["-C", folder, "diff", "--name-only"]).strip() and not run_git_or_raise(["-C", folder, "diff", "--ignore-space-at-eol", "--numstat"]).strip():
+            run_git_or_raise(["-C", folder, "checkout", "-q", "--", "."])
         if run_git(["-C", folder, "checkout", "-q", "--detach", commit]).return_code != 0:
             run_git_or_raise(["-C", folder, "fetch", "-q", *(["--depth", "1"] if shallow else []), "origin", commit])
             run_git_or_raise(["-C", folder, "checkout", "-q", "--detach", commit])
@@ -115,12 +117,6 @@ def get_main_working_tree(project_root: Path) -> Path:
     프로세스 안에서 답이 바뀌지 않아 한 번만 묻는다(묶음 검증 한 번이 열아홉 번 물었다, git 한 번에 50 ms 남짓).
     """
     return Path(run_git_or_raise(["rev-parse", "--path-format=absolute", "--git-common-dir"], cwd=project_root).strip()).parent
-
-
-def list_worktree_roots(cwd: Path) -> list[Path]:
-    """저장소의 작업 폴더(본 트리와 워크트리) 모두."""
-    text = run_git_or_raise(["worktree", "list", "--porcelain"], cwd=cwd)
-    return [Path(line.removeprefix("worktree ")) for line in text.splitlines() if line.startswith("worktree ")]
 
 
 # Scripts 가 자주 묻는 git 질문 다섯. 인자를 자리마다 다시 적으면 `-z` 하나가 빠져 한글 경로가 따옴표에 싸여 나온다.
@@ -147,6 +143,11 @@ def list_changed_files(cwd: Path, *revisions: str, pathspec: Sequence[str] = (),
     option = [f"--diff-filter={diff_filter}"] if diff_filter else []
     return [path for path in run_git_or_raise(["diff", "--name-only", "-z", "--no-renames", *option, *revisions, "--", *pathspec], cwd=cwd).split("\0")
             if path]
+
+
+def list_tree_changes(cwd: Path, *pathspec: str) -> list[str]:
+    """추적 파일의 고친 것 · 무시되지 않은 새 파일(`git status` 의 줄, `git diff` 는 새 파일을 못 본다) — 있으면 그 트리는 HEAD 커밋이 아니다. @p pathspec 이 없으면 모두."""
+    return run_git_or_raise(["status", "--porcelain", "--untracked-files=normal", "--", *pathspec], cwd=cwd).splitlines()
 
 
 def search_tracked_files(cwd: Path, *arguments: str) -> str:
@@ -179,13 +180,13 @@ def run_git_in_hook_repository(args: Sequence[str], *, cwd: Path) -> ProcessResu
     물려받은 git 환경 변수를 그대로 둔 git — 커밋 훅 린트가 지금 커밋하는 인덱스를 볼 때만 쓴다. `git commit -a` · `git commit <경로>` 는 임시 인덱스를
     `GIT_INDEX_FILE` 로 넘기므로, 빼면 스테이지 목록 · 블롭이 커밋 내용과 어긋난다. 훅 밖에서는 `run_git` 과 같다.
     """
-    git_exe = resolve_git_executable() or "git"
+    git_exe = _resolve_git_executable() or "git"
     return run_process([git_exe, *args], cwd=cwd, environment=make_hook_environment())
 
 
 def run_git_bytes(args: Sequence[str], *, cwd: Path, input_bytes: bytes, hook_repository: bool) -> tuple[int, bytes, str]:
     """표준 입력을 넘기고 바이트 출력을 받는 git(`cat-file --batch`) — (종료 코드, 출력, 오류 글). 환경은 `hook_repository` 가 고른다(위 두 입구와 같은 뜻)."""
-    completed = subprocess.run([resolve_git_executable() or "git", *args], input=input_bytes, cwd=cwd, capture_output=True, check=False,
+    completed = subprocess.run([_resolve_git_executable() or "git", *args], input=input_bytes, cwd=cwd, capture_output=True, check=False,
                                env=make_hook_environment() if hook_repository else None)
     return completed.returncode, completed.stdout, completed.stderr.decode("utf-8", "replace")
 

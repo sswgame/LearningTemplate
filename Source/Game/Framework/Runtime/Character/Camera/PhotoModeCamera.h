@@ -29,10 +29,7 @@ namespace sw
         float32 _zoomNotches{ 0.0f };   ///< 휠 칸 수(위로 굴리면 +, 가까이)
         float32 _exposureSteps{ 0.0f }; ///< 노출 보정 단계 수(+ 는 밝게)
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 포토 모드의 조절 값입니다. 기본값은 일반적인 자유 카메라 감각입니다. 디렉터 컴포넌트가 이 값 하나를 속성으로 듭니다. */
     REFLECT()
     struct PhotoModeSettings
@@ -64,10 +61,7 @@ namespace sw
         PROPERTY( Min = 0.0, Tooltip = "Pitch limit (+/- rad) so the view does not flip over the vertical" )
         float32 _pitchLimit{ 1.55f };
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class PhotoModeCamera
      * @brief 켤 때의 포즈에서 시작해 입력으로 위치, 방향, 시야각(직교면 화면 높이), 노출 보정을 바꾸고, 바탕 포즈 위에 덮은 포즈를 냅니다.

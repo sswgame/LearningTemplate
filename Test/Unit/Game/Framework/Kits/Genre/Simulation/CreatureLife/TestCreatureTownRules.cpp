@@ -273,7 +273,7 @@ SW_TEST_CASE_F( CreatureTownRulesTest, PlacementCheckMatchesSetObject )
     sw::LandRegistry land;
     land.initialize( kRulesTownSize, kRulesTownSize, 1.0f, sw::AbsolutePosition{} );
     const uint16 farmOwner = land.registerOwner( "Farming" );
-    SW_REQUIRE_TRUE( land.claimRect( farmOwner, 1, 1, 1, 1, sw::LandClaim::Walkable ) );
+    SW_REQUIRE_TRUE( land.claimRect( farmOwner, 1, 1, 1, 1, sw::LandTraversal::Walkable ) );
     SW_REQUIRE_TRUE( _town.setObject( 0, 0, "tree" ) );
     SW_REQUIRE_TRUE( _town.claimLand( land, sw::int2{ 0, 0 } ) );
 

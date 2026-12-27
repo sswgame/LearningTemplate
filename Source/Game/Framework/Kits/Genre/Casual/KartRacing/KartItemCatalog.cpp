@@ -131,7 +131,7 @@ namespace sw
         vector<LootEntry> listEntry;
         for ( const XMLNode entryNode : node.children( "Entry" ) )
         {
-            auto [entry, bEntryRead] = XMLFields::readProperties<WeightedItemRowDef>( entryNode, context );
+            auto [entry, bEntryRead] = XMLFields::readProperties<WeightedItemParams>( entryNode, context );
             if ( bEntryRead == false )
             {
                 bValid = false;
@@ -147,14 +147,11 @@ namespace sw
             context.addError( "KartItems.RankTableNeedsEntryChildren", "<RankTable from=\"%#\"> needs <Entry> children", range._fromPlace );
             bValid = false;
         }
-        return bValid && GameDataXML::isAdded( addRankTable( range._fromPlace, range._toPlace, listEntry ), context );
+        return bValid && GameDataXML::validateAdded( addRankTable( range._fromPlace, range._toPlace, listEntry ), context );
     }
-} // namespace sw
 
-namespace sw
-{
-    SW_ITEM_FRAGMENT( KartItem, KartItemFragment );
+    SW_GAME_ITEM_FRAGMENT( KartItem, KartItemFragment );
 
-    /** 쓰는 쪽은 공유 캐시의 한 벌을 받는다(`SharedAssetCache<KartItemCatalog>::acquire`). 경로 규칙 없이 접미사로 가르는 종류라 카탈로그 편집기에는 나오지 않는다. */
-    SW_MODULE_SHARED_ASSET_CACHE( KartItemCatalog, KartItemCatalog, SW_KIT_API, KartItemCatalog::kAssetType.withLoader( AssetTypeLoader::of<KartItemCatalog>( MemoryTag::Game ) ) );
+    /** 쓰는 쪽은 공유 캐시의 한 벌을 받는다(`SharedAssetCache<KartItemCatalog>::acquire`). */
+    SW_MODULE_SHARED_ASSET_CACHE( KartItemCatalog, KartItemCatalog, SW_KIT_API, KartItemCatalog::kAssetType.withSuffixPathRule().withLoader( AssetTypeLoader::of<KartItemCatalog>( MemoryTag::Game ) ) );
 } // namespace sw

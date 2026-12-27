@@ -38,7 +38,7 @@ namespace sw::editor
         Middle,
         Back,    ///< 뒤로 단추(X1)
         Forward, ///< 앞으로 단추(X2)
-        Count
+        Count,
     };
 
     /**
@@ -72,10 +72,7 @@ namespace sw::editor
         bool wasClickedWithoutDrag( EditorMouseButton button ) const { return _arrClickedWithoutDrag[static_cast<size_t>( button )]; }
         bool hasModifier( uint8 modifierBit ) const { return ( _modifierMask & modifierBit ) != 0; }
     };
-} // namespace sw::editor
 
-namespace sw::editor
-{
     struct EditorCommandDesc;
 
     /**
@@ -91,7 +88,7 @@ namespace sw::editor
         static constexpr const utf8* kGlobalLayer = "Editor.Global";
         /** @brief 패널 레이어 이름의 앞부분입니다. 레이어 이름은 이 뒤에 패널 id(`EditorPanelEntry::_id`)를 붙인 것입니다. */
         static constexpr const utf8* kPanelLayerPrefix = "Editor.Panel.";
-        /** @brief 사용자 재배치 파일 이름입니다(에디터 상태 폴더 — `LocalState/Editor`). 형식은 디버그 키 · 게임 재배치와 같은 `<UserBindings>` 다(`InputRemapSerializer`). */
+        /** @brief 사용자 재배치 파일 이름입니다(에디터 상태 폴더 — `State/Editor`). 형식은 디버그 키 · 게임 재배치와 같은 `<UserBindings>` 다(`InputRemapSerializer`). */
         static constexpr const utf8* kUserBindingsFileName = "editorbindings.xml";
 
         EditorShortcutMap();
@@ -147,7 +144,7 @@ namespace sw::editor
         bool isShortcutModified( string_view action ) const;
         /** @brief 기본과 다른 액션 수입니다(감시 값 `Editor.ShortcutOverrideCount`). */
         uint32 countModifiedShortcuts() const;
-        /** @brief 사용자 재배치 파일 경로입니다(`LocalState/Editor/editorbindings.xml`). */
+        /** @brief 사용자 재배치 파일 경로입니다(`State/Editor/editorbindings.xml`). */
         static AbsolutePath getUserBindingsPath();
 
     private:
@@ -164,10 +161,7 @@ namespace sw::editor
         string        _focusedPanelID;                           ///< `_focusedPanelLayer` 를 정할 때의 패널 id. 같은 id 가 다시 오면 레이어를 다시 찾지 않는다(레이어 표는 `rebuildMap` 만 바꾼다)
         hashed_string _arrActionName[editorinput::kActionCount]; ///< 코드 액션 이름(열거자 차례). 만들 때 한 번 intern 한다 — 이름 풀이 선 뒤라 정적 상수로 둘 수 없다
     };
-} // namespace sw::editor
 
-namespace sw::editor
-{
     /**
      * @class HeldKeyForwarder
      * @brief 에디터 창의 키 사건을 엔진 입력에 넣으면서 "누름을 넣고 아직 뗌을 넣지 않은 키" 를 기억해, 큐가 뗌을 거절하거나 포커스를 잃어도 짝 뗌을 넣게 합니다.

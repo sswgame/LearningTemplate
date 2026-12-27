@@ -42,10 +42,7 @@ namespace sw
         /** @brief @p viewModel 이 지워집니다. 묶은 것을 풉니다. */
         virtual void onViewModelDestroyed( UIViewModel& viewModel ) = 0;
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class UIViewModel
      * @brief 화면이 보여 주는 데이터입니다. 필드는 리플렉션 PROPERTY 이고, 바뀐 필드를 알리면 그 필드에 묶인 위젯 필드만 다음 바인딩 단계에서 갱신합니다.
@@ -103,7 +100,7 @@ namespace sw
         uint64 findFieldChangeSerial( const hashed_string& field ) const;
 
         /** @brief 이 뷰모델을 보는 쪽(바인딩 집합 · HUD)을 등록하고 그 구독을 돌려줍니다(지울 때 알립니다). 받는 쪽 하나에 구독 하나입니다. 구독이 사라지면 빠진다. */
-        [[nodiscard]] Subscription registerObserver( IUIViewModelListener& listener )
+        [[nodiscard]] Subscription subscribeListener( IUIViewModelListener& listener )
         {
             return _onDestroyed.add( SW_DELEGATE_METHOD( DestroyedFunction, &IUIViewModelListener::onViewModelDestroyed, &listener ) );
         }

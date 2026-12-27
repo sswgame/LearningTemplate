@@ -14,7 +14,7 @@
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 #include "Engine/World/Object/GameObject/Tick/TickContext.h"
-#include "Engine/World/Object/GameObject/Tick/TickTurn.h"
+#include "Engine/World/Object/GameObject/Tick/TickSchedule.h"
 #include "Engine/World/Significance/Component/SignificanceComponent.h"
 
 namespace sw
@@ -36,7 +36,7 @@ namespace sw
     {
     }
 
-    bool SpriteAnimatorLODClient::findAnimationLODBounds( float3& outCenter, float32& outRadius ) const
+    bool SpriteAnimatorLODClient::tryGetAnimationLODBounds( float3& outCenter, float32& outRadius ) const
     {
         const SpriteComponent* pSprite = _owner.findSprite();
         return pSprite != nullptr && pSprite->getWorldBounds( outCenter, outRadius );
@@ -44,7 +44,7 @@ namespace sw
 
     bool SpriteAnimatorLODClient::isRendered() const
     {
-        // 스프라이트가 없으면 경계도 없어 늘 보이는 쪽으로 판정한다(`findAnimationLODBounds`) — 그와 같은 답이다.
+        // 스프라이트가 없으면 경계도 없어 늘 보이는 쪽으로 판정한다(`tryGetAnimationLODBounds`) — 그와 같은 답이다.
         const SpriteComponent* pSprite = _owner.findSprite();
         return pSprite == nullptr || pSprite->isVisible();
     }
@@ -193,7 +193,7 @@ namespace sw
 
         // LOD: 안 보이거나 주기 밖이면 스프라이트에 넘기지 않는다(시간 · 상태는 위에서 흘렀다). 보이게 되면 그 틱에 맞춘다.
         const uint64 frameIndex = ( _pAnimationSystem != nullptr ) ? _pAnimationSystem->getUpdateFrame() : 0u;
-        const bool   bOnRate    = TickTurn::isOnFrame( frameIndex, _updatePhase, MathUtil::max( _lodState._updateRateDivisor, 1u ) );
+        const bool   bOnRate    = TickSchedule::isOnFrame( frameIndex, _updatePhase, MathUtil::max( _lodState._updateRateDivisor, 1u ) );
         if ( _lodState._bVisible == SW_FALSE || bOnRate == false )
         {
             if ( _currentFrame != previousFrame )
@@ -207,11 +207,10 @@ namespace sw
         applyTransformKeys( pSprite );
     }
 
-    void SpriteAnimatorComponent::onPropertyChanged( hashed_string propertyName )
+    void SpriteAnimatorComponent::onPropertyChanged( PropertyName propertyName )
     {
         Component::onPropertyChanged( propertyName );
-        static const hashed_string s_graphPathName( "_animationGraphPath" );
-        if ( propertyName != s_graphPathName )
+        if ( propertyName != SW_PROPERTY_NAME( SpriteAnimatorComponent, _animationGraphPath ) )
             return;
 
         const float32 resumeTime  = _graphPlayer.getPlayer().getCurrentTime();

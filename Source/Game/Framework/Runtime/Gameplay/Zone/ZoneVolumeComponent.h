@@ -23,7 +23,7 @@
 #include "Engine/Data/Asset/AssetRef.h"
 #include "Engine/World/Object/Component/SceneComponent.h"
 
-#include "Game/Framework/Runtime/Gameplay/Zone/ZoneCompiledModule.h"
+#include "Game/Framework/Runtime/Gameplay/Zone/ZoneCompiledBehavior.h"
 #include "Game/Framework/Runtime/Gameplay/Zone/ZoneOccupantIndex.h"
 #include "Game/Framework/Runtime/Gameplay/Zone/ZoneProfile.h"
 #include "Game/Framework/Runtime/Gameplay/Zone/ZoneTracker.h"
@@ -38,9 +38,9 @@ namespace sw
     ENUM()
     enum class ZoneVolumeShape : uint8
     {
-        Box = 0, ///< 반 크기 `_halfExtents`(x · y · z). 깊이는 수평 두 축 중 가장자리에 가까운 쪽
-        Sphere,  ///< 반지름 `_halfExtents.x`
-        Cylinder ///< 반지름 `_halfExtents.x`, 반 높이 `_halfExtents.y`. 깊이는 수평 거리
+        Box = 0,  ///< 반 크기 `_halfExtents`(x · y · z). 깊이는 수평 두 축 중 가장자리에 가까운 쪽
+        Sphere,   ///< 반지름 `_halfExtents.x`
+        Cylinder, ///< 반지름 `_halfExtents.x`, 반 높이 `_halfExtents.y`. 깊이는 수평 거리
     };
 
     /**
@@ -63,7 +63,7 @@ namespace sw
         /** @brief 월드 경계 상자의 수평 반 크기 중 큰 쪽(퍼짐 · 회전 · 배율 포함, m)입니다. */
         float32 getHorizontalReach() const;
         /** @brief 셀 나누기가 묻는 이 컴포넌트가 덮는 월드 상자입니다 — 피벗 셀이 아니라 덮는 자리가 로딩 반경에 들면 올라 있다. */
-        bool computeStreamingBounds( AABB& outBox ) const override;
+        bool tryComputeStreamingBounds( AABB& outBox ) const override;
         /** @brief 이 볼륨이 건 효과의 출처(`volume:<오브젝트 이름>`)입니다. 준비되기 전(`_bReady` 가 꺼짐)에는 빈 이름입니다. */
         const hashed_string&       getSourceName() const { return _sourceName; }
         const ZoneTracker&         getTracker() const { return _tracker; }
@@ -71,8 +71,8 @@ namespace sw
         /** @brief 지금 퍼진 크기(m, 반 크기 · 반지름에 더한다)입니다. */
         float32 getGrowthDistance() const { return _growth; }
         /** @brief 덮어쓰기 목록입니다(인스펙터가 물려받은 값과 바꾼 값을 가른다). */
-        const vector<ZoneModuleDef>& getModuleOverrides() const { return _listModuleOverride; }
-        vector<ZoneModuleDef>&       getModuleOverrides() { return _listModuleOverride; }
+        const vector<ZoneBehaviorDef>& getModuleOverrides() const { return _listModuleOverride; }
+        vector<ZoneBehaviorDef>&       getModuleOverrides() { return _listModuleOverride; }
         /** @brief 참조한 프로필 경로입니다. */
         const AssetRef<ZoneProfile>& getProfileRef() const { return _zoneProfile; }
 
@@ -92,7 +92,7 @@ namespace sw
         /** @brief 든 대상을 모두 내보냅니다(이탈 할 일이 돈다). 꺼진 볼륨에 `ZoneSystem` 이 프레임마다 부른다 — 다시 켜지면 다음 `updateZone` 에서 진입한다(다시 켜짐은 나타남이다). */
         void releaseOccupants( GameObjectManager& manager );
         /** @brief 월드 점 @p position(발)이 안이면 위치 값을 채우고 true 입니다. @p bodyHeight 는 잠긴 비율의 분모입니다. */
-        [[nodiscard]] bool sampleAt( const float3& position, float32 bodyHeight, ZoneSample& outSample ) const;
+        [[nodiscard]] bool trySampleAt( const float3& position, float32 bodyHeight, ZoneSample& outSample ) const;
 
     protected:
         /** @brief 씬의 컴포넌트 레지스트리에 오르고 씬 공간 색인의 물리 층 사용자로 세며(`ZoneOccupantIndex::addLayerReader`) 지역 프레임 시스템(`ZoneSystem`)을 붙입니다. */
@@ -111,17 +111,17 @@ namespace sw
         AABB computeWorldBounds( const float4x4& world ) const;
         /** @brief 처리기가 낸 힘장을 `ForceFieldSubsystem` 에 이 오브젝트 이름으로 게시합니다(이펙트 · 천이 읽는다). */
         void publishForceFieldList( GameObjectManager& manager, const float4x4& world ) const;
-        /** @brief `sampleAt` 의 본문입니다 — 오너 월드 행렬 @p world 와 그 역 @p worldInverse 를 받는다(`updateZone` 이 프레임에 한 번 푼다). */
-        [[nodiscard]] bool sampleInWorld( const float4x4& world, const float4x4& worldInverse, const float3& position, float32 bodyHeight, ZoneSample& outSample ) const;
+        /** @brief `trySampleAt` 의 본문입니다 — 오너 월드 행렬 @p world 와 그 역 @p worldInverse 를 받는다(`updateZone` 이 프레임에 한 번 푼다). */
+        [[nodiscard]] bool trySampleInWorld( const float4x4& world, const float4x4& worldInverse, const float3& position, float32 bodyHeight, ZoneSample& outSample ) const;
 
     private:
         PROPERTY( Required, Category = "Zone", DisplayName = "Zone Profile", Tooltip = "Zone profile (*.zone.xml) this volume runs" )
         AssetRef<ZoneProfile> _zoneProfile;
         PROPERTY( Category = "Zone", DisplayName = "Module Overrides", Tooltip = "This placement's changes: modules by name (_op Merge/Replace/Remove), only the fields that differ" )
-        vector<ZoneModuleDef> _listModuleOverride{};
+        vector<ZoneBehaviorDef> _listModuleOverride{};
         PROPERTY( Category = "Shape", DisplayName = "Shape" )
         ZoneVolumeShape _shape{ ZoneVolumeShape::Box };
-        // 판정은 오너 로컬 공간이다(`sampleInWorld`). 모양도 월드 행렬 그대로(Transform) 그려 늘인 구 · 원기둥이 타원체 · 타원 기둥으로 보인다.
+        // 판정은 오너 로컬 공간이다(`trySampleInWorld`). 모양도 월드 행렬 그대로(Transform) 그려 늘인 구 · 원기둥이 타원체 · 타원 기둥으로 보인다.
         PROPERTY( Category = "Shape", DisplayName = "Half Extents", Min = 0.01, Units = m, Tooltip = "Box half size; x is the radius of a sphere or cylinder, y the cylinder half height",
                   Meta = "Shape=Box|Sphere|Cylinder, ShapeSelector=_shape, ShapeScale=Transform" )
         float3 _halfExtents{ 2.0f, 1.0f, 2.0f };

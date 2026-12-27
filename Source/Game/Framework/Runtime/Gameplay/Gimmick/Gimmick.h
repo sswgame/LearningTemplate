@@ -34,7 +34,7 @@ namespace sw
     {
         Exact = 0,      ///< 회로의 모든 노드가 저장 상태에 있고 남는 저장 노드도 없다
         NodeSetChanged, ///< 노드가 늘거나 줄었다. 짝이 맞는 노드만 옮기고, 새 노드는 처음 상태, 저장에만 있는 노드는 버린다
-        Mismatch        ///< 같은 id 인데 종류, 상태 버전, 슬롯 수가 다르거나 슬롯 값이 범위 밖(`GimmickNodeKind::_pIsStateInRange`)인 노드가 있거나, 저장 상태에 같은 id 가 둘이다. 아무것도 옮기지 않는다
+        Mismatch,       ///< 같은 id 인데 종류, 상태 버전, 슬롯 수가 다르거나 슬롯 값이 범위 밖(`GimmickNodeKind::_pIsStateInRange`)인 노드가 있거나, 저장 상태에 같은 id 가 둘이다. 아무것도 옮기지 않는다
     };
 
     /** @brief `Gimmick::loadState` 의 결과입니다. */
@@ -44,10 +44,7 @@ namespace sw
         optional<int32>   _changedNode{};     ///< `Mismatch` 일 때 종류 · 상태 뜻이 바뀌었거나 슬롯 값이 범위 밖인 이 회로의 노드 번호. 저장 상태 자체가 깨졌으면(같은 id 둘) 비어 있다
         bool              _bApplied{ false }; ///< 상태를 옮겼는지. 받아들이는 한계보다 약하게 맞으면 false 이고 회로는 그대로다
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 노드 출력이 바뀐 일 하나입니다(런타임 기믹 디버거가 읽는다 — `Gimmick::collectRecentTransitions`). */
     struct GimmickOutputTransition
     {
@@ -56,10 +53,7 @@ namespace sw
         uint32 _beforeBits{ 0 }; ///< 바뀌기 전 출력 비트
         uint32 _afterBits{ 0 };  ///< 바뀐 뒤 출력 비트
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 만들어진 회로의 매개변수 칸 하나입니다. 값이 있는 칸은 `Gimmick::resolveParam` 만 만든다(선언된 이름만 칸이 된다).
      * @details 기본 생성은 묶기 전의 빈 칸이고, 읽으면 단언으로 멈춘다. 블루프린트 핀처럼 이름은 묶을 때 한 번 대조하고 실행 중에는 번호로 읽는다.
@@ -92,7 +86,7 @@ namespace sw
 
         /**
          * @brief 정의를 검증하고 회로를 만듭니다. 문제는 하나에서 멈추지 않고 모두 @p context 에 적습니다. 노드의 문제는 출처 id(`_sourceID`)가 그 노드 id 의 해시이고, 회로 전체의 문제는 0 입니다. 문제가 하나라도 있으면 false 를 반환하고 회로는 비어 있습니다.
-         * @details 검증 항목은 다음과 같다. 비어 있거나 겹치는 노드 id, 알 수 없는 종류, 알 수 없는 매개변수, 숫자가 아닌 숫자 매개변수, 배선의 알 수 없는 노드와 포트(출력에서 입력 방향),
+         * @details 검증 항목은 다음과 같다. 비어 있거나 겹치는 노드 id, 알 수 없는 종류, 알 수 없는 매개변수, 숫자가 아닌 숫자 매개변수, 풀 수 없거나 종류가 다른 에셋 매개변수, 배선의 알 수 없는 노드와 포트(출력에서 입력 방향),
          *          종류의 초기화가 거절한 매개변수, 지연(Delay)을 지나지 않는 고리, 상태가 담을 수 있는 노드 수(`GimmickState::kMaxNodeCount`)를 넘는 회로이다.
          *          슬롯 수 상한은 종류를 등록할 때 이미 막았다(`GimmickNodeRegistry::registerKind`). 레지스트리는 소유하지 않고 참조만 하므로 회로보다 오래 살아 있어야 한다.
          */
@@ -156,6 +150,8 @@ namespace sw
         const string&                            getParamText( GimmickParamSlot slot ) const;
         /** @brief 플래그 매개변수(`GimmickParamKind::Flag`)의 선언된 플래그입니다. 다른 형식의 칸이면 빈 플래그입니다. */
         const FlagName& getParamFlag( GimmickParamSlot slot ) const;
+        /** @brief 에셋 매개변수(`GimmickParamKind::Asset`)가 가리키는 에셋입니다. 적지 않았거나 다른 형식의 칸이면 빈 id 입니다. */
+        const AssetID& getParamAsset( GimmickParamSlot slot ) const;
 
         /**
          * @brief 상태 전체를 씁니다. 스텝 번호, 누적 시간, 노드마다 id, 종류, 상태 버전, 출력, 지난 입력, 트리거 값, 상태 슬롯이 들어 있습니다.
@@ -221,7 +217,7 @@ namespace sw
             uint8  _bInvert{ SW_FALSE };
         };
 
-        uint32             gatherInputs( const NodeInstance& node ) const;
+        uint32             collectInputs( const NodeInstance& node ) const;
         GimmickNodeContext makeContext( NodeInstance& node );
         /** @brief `populate` 1 단계입니다. 노드의 id, 종류, 매개변수를 읽고 상태 슬롯을 나눠 줍니다. */
         void populateNodes( const GimmickDef& def, const GimmickNodeRegistry& registry, ValidationContext& context );
@@ -253,10 +249,7 @@ namespace sw
         float32                                                  _stepTime;
         RingBuffer<GimmickOutputTransition, kTransitionCapacity> _listTransition; ///< 최근 출력 전이 고리(진단 — 상태가 아니다)
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 회로의 `Flag` 노드 하나와 그 게임 플래그 이름입니다. 회로를 돌리는 쪽(던전 장치, 생존 공포 순서 퍼즐, 씬 `GimmickComponent`)이 모두 이것으로 플래그를 쓴다.
      * @details 플래그의 주인은 회로다. 스텝 뒤에 플래그를 On 출력 수준에 맞추므로, 다른 곳에서 바꾼 값은 다음 맞춤에서 회로 값으로 돌아간다(소스 엔진 env_global 이 전역 상태를 쥐는 자리).

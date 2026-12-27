@@ -2,6 +2,7 @@
 
 #include "Game/Framework/Runtime/Gameplay/Defense/DefenseState.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Math/MathUtil.h"
 
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
@@ -55,12 +56,7 @@ namespace sw
 
     const DefenseCueDef* DefenseRules::findCue( DefenseKind kind ) const
     {
-        for ( const DefenseCueDef& cue : _listCue )
-        {
-            if ( cue._kind == kind )
-                return &cue;
-        }
-        return nullptr;
+        return VectorUtil::findBy<&DefenseCueDef::_kind>( _listCue, kind );
     }
 
     void DefenseRules::presentCue( DefenseKind kind, const GameObjectManager& manager, const float3& position ) const
@@ -73,7 +69,7 @@ namespace sw
         if ( pCueSink == nullptr )
             return;
         // 어빌리티 게임플레이 큐와 같은 연출 창구를 쓴다. 소리는 키트의 소리 줄이 낸다.
-        AbilityPresentationDef presentation;
+        AbilityCueDef presentation;
         presentation._prefab        = pCue->_prefab;
         presentation._shake         = pCue->_shake;
         presentation._shakeDuration = pCue->_shakeDuration;
@@ -146,7 +142,7 @@ namespace sw
 
         const bool bStanceCovers = ( _stance == DefenseStance::Standing && ( height == AttackHeight::High || height == AttackHeight::Mid ) ) ||
                                    ( _stance == DefenseStance::Crouching && height == AttackHeight::Low );
-        const bool bCovers = bStanceCovers && bFront && attack._bUnblockable == SW_FALSE && _brokenSpan.isActive() == false;
+        const bool bCovers       = bStanceCovers && bFront && attack._bUnblockable == SW_FALSE && _brokenSpan.isActive() == false;
 
         const bool         bJustAllowed = bFront && attack._bUnblockable == SW_FALSE && ( bCovers || rules._bJustGuardNeedsGuard == false );
         const TimingResult justGuard    = _sincePress.has_value() && bJustAllowed ? rules._justGuard.judge( 0.0f, pressTime ) : TimingResult{};

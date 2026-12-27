@@ -1,0 +1,72 @@
+<Scene formatVersion="0" name="VfxGPULights128">
+	<!-- 슬롯 스윕(VfxGPULightSlotSweep)의 측정 씬 — vfx_gpu_lights 와 같은 무대이고 효과만 파티클 라이트 슬롯 128 짜리(engine/vfx/gpu/spark_lights128)다. 시나리오는 없다(측정 전용).
+	     성능 비교 사례 vfxGpuLights128 이 RT.VFX.Simulate 를 슬롯 32(vfx_gpu_lights)와 견주게 한다. -->
+	<SceneSettings _bStreaming="false" _unloadMargin="0" _maxCellLoadsPerFrame="0" _addToWorldBudgetMicroseconds="0">
+		<_cellGrid _cellSize="0" _loadingRadius="0" />
+	</SceneSettings>
+	<gameObjects>
+		<node id="1" name="GameCamera">
+			<GameObject _schemaVersion="0" _name="GameCamera" _bActive="true">
+				<_listComponent>
+					<CameraComponent _localID="17709685451340727998" _localPosition="0,2.5,-3"
+					                 _localRotation="0.5,0,0"
+					                 _localScale="1,1,1"
+					                 _attachOwner="None"
+					                 _attachComponent="None"
+					                 _fovY="51.5662"
+					                 _nearZ="0.1"
+					                 _farZ="60"
+					                 _orthoHeight="10"
+					                 _priority="0"
+					                 _role="Game"
+					                 _bOrthographic="false" />
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="2" name="Sun">
+			<GameObject _schemaVersion="0" _name="Sun" _bActive="true">
+				<_listComponent>
+					<DirectionalLightComponent _localID="51927904365891271" _localPosition="0,0,0"
+					                           _localRotation="0.628882,0.93002,0"
+					                           _localScale="1,1,1"
+					                           _attachOwner="None"
+					                           _attachComponent="None"
+					                           _color="1,0.96,0.9,1"
+					                           _intensity="0.05"
+					                           _ambient="0.02"
+					                           _shadowExtent="8"
+					                           _shadowDistance="20"
+					                           _bCastShadow="false" />
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="3" name="Ground">
+			<GameObject _schemaVersion="0" _name="Ground" _bActive="true">
+				<_listComponent>
+					<MeshComponent _localID="163493842152903304" _localPosition="0,0,2"
+					               _localRotation="0,0,0"
+					               _localScale="16,1,16"
+					               _attachOwner="None"
+					               _attachComponent="None"
+					               _meshID="Plane"
+					               _materialPath="guid:8c9750760f544d393d0405c50debad00"
+					               _boundsRadius="12" />
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="4" name="Effect">
+			<GameObject _schemaVersion="0" _name="Effect" _bActive="true">
+				<_listComponent>
+					<VFXComponent _localID="7647927963071728401" _localPosition="0,0.5,2"
+					              _localRotation="0,0,0"
+					              _localScale="1,1,1"
+					              _attachOwner="None"
+					              _attachComponent="None"
+					              _effectPath="guid:2e110d73e29ffbe74e2f37e38c465067"
+					              _seed="1"
+					              _bPlayOnBegin="true" />
+				</_listComponent>
+			</GameObject>
+		</node>
+	</gameObjects>
+</Scene>

@@ -2,7 +2,7 @@
 // 상한이 빠지면 기동 오류다. 해시는 진짜 작업 풀(`TaskSubsystem`)에서 돈다. 온라인 키트라 `UnitTests.OnlineKits` 가 돌린다(nogpu).
 #include "pch.h"
 
-#include "Core/Concurrency/atomic.h"
+#include "Core/Base/atomic.h"
 #include "Core/Task/TaskSubsystem.h"
 
 #include "Game/Framework/Kits/Feature/Online/Account/Server/LoginLogicDesc.h"
@@ -10,6 +10,7 @@
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Base/ScopedDeterministicRunPolicy.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 #include "Unit/Game/Framework/Kits/Feature/Online/Account/Server/FakeLoginCrypto.h"
 
@@ -34,7 +35,7 @@ namespace
         public:
             atomic<int32> _callCount{ 0 };
 
-            bool computePasswordHash( string_view password, const uint8* /*pSalt*/, int32 /*saltSize*/, const NetPasswordHashParams& /*params*/, uint8* pOut, int32 outSize ) override
+            bool tryComputePasswordHash( string_view password, const uint8* /*pSalt*/, int32 /*saltSize*/, const NetPasswordHashParams& /*params*/, uint8* pOut, int32 outSize ) override
             {
                 _callCount.fetch_add( 1, std::memory_order_relaxed );
                 for ( int32 index = 0; index < outSize; ++index )
@@ -73,14 +74,14 @@ SW_TEST_CASE( PasswordHashQueueTest, TicketBoundsInFlightAndQueued )
     PasswordHashQueue        queue;
     SW_REQUIRE_TRUE( queue.initialize( *pTaskManager, hasher, Internal::makeLimits( 1, 1 ) ).has_value() );
 
-    optional<PasswordHashTicket> first  = queue.tryReserve();
-    optional<PasswordHashTicket> second = queue.tryReserve();
+    optional<PasswordHashReservation> first  = queue.tryReserve();
+    optional<PasswordHashReservation> second = queue.tryReserve();
     SW_REQUIRE_TRUE( first.has_value() && second.has_value() );
     SW_EXPECT_FALSE( queue.tryReserve().has_value() ); // 돌기 1 + 기다리기 1 이 찼다
     SW_EXPECT_EQUAL( 2, queue.getOpenCount() );
     second.reset(); // 쓰지 않은 티켓은 자리를 돌려준다
     SW_EXPECT_EQUAL( 1, queue.getOpenCount() );
-    optional<PasswordHashTicket> third = queue.tryReserve();
+    optional<PasswordHashReservation> third = queue.tryReserve();
     SW_REQUIRE_TRUE( third.has_value() );
 
     const uint64 firstJob = queue.submit( std::move( *first ), Internal::makeRequest( "abc" ) );
@@ -114,8 +115,8 @@ SW_TEST_CASE( PasswordHashQueueTest, ShutdownFinishesRunningAndCancelsQueued )
     Internal::CountingHasher hasher;
     PasswordHashQueue        queue;
     SW_REQUIRE_TRUE( queue.initialize( *pTaskManager, hasher, Internal::makeLimits( 1, 1 ) ).has_value() );
-    optional<PasswordHashTicket> running = queue.tryReserve();
-    optional<PasswordHashTicket> waiting = queue.tryReserve();
+    optional<PasswordHashReservation> running = queue.tryReserve();
+    optional<PasswordHashReservation> waiting = queue.tryReserve();
     SW_REQUIRE_TRUE( running.has_value() && waiting.has_value() );
     const uint64 runningJob = queue.submit( std::move( *running ), Internal::makeRequest( "run" ) );
     const uint64 waitingJob = queue.submit( std::move( *waiting ), Internal::makeRequest( "wait" ) );
@@ -130,6 +131,31 @@ SW_TEST_CASE( PasswordHashQueueTest, ShutdownFinishesRunningAndCancelsQueued )
     SW_EXPECT_EQUAL( waitingJob, listCompletion[1]._jobID );
     SW_EXPECT_TRUE( listCompletion[1]._bCancelled == SW_TRUE && listCompletion[1]._bComputed == SW_FALSE );
     SW_EXPECT_EQUAL( 1, hasher._callCount.load() ); // 기다리던 해시는 돌지 않았다
+    SW_EXPECT_EQUAL( 0, queue.getOpenCount() );
+}
+
+/** @brief [PasswordHashQueueTest] 고정 걸음 실행에서는 맡긴 해시를 다음 거두기가 끝까지 기다린다 — 로그인에 드는 시뮬레이션 시간이 기계 속도에 달리지 않는다 */
+SW_TEST_CASE( PasswordHashQueueTest, FixedStepRunFinishesHashesInOnePoll )
+{
+    using Internal              = PasswordHashQueueTestInternal;
+    TaskSubsystem* pTaskManager = game::findSubsystem<TaskSubsystem>();
+    SW_REQUIRE_NOT_NULL( pTaskManager );
+    test::ScopedDeterministicRunPolicy policyGuard;
+    DeterministicRunPolicy             policy = game::getSubsystem<DeterministicRunSubsystem>().getPolicy();
+    policy.setFixedFrameDelta( Duration::fromMilliseconds( 16 ) );
+    game::getSubsystem<DeterministicRunSubsystem>().setPolicy( policy );
+
+    Internal::CountingHasher hasher;
+    PasswordHashQueue        queue;
+    SW_REQUIRE_TRUE( queue.initialize( *pTaskManager, hasher, Internal::makeLimits( 2, 1 ) ).has_value() );
+    for ( int32 index = 0; index < 2; ++index )
+    {
+        optional<PasswordHashReservation> ticket = queue.tryReserve();
+        SW_REQUIRE_TRUE( ticket.has_value() );
+        (void)queue.submit( std::move( *ticket ), Internal::makeRequest( "abc" ) );
+    }
+    vector<PasswordHashCompletion> listCompletion;
+    SW_EXPECT_EQUAL( 2, queue.pollCompletions( listCompletion ) );
     SW_EXPECT_EQUAL( 0, queue.getOpenCount() );
 }
 

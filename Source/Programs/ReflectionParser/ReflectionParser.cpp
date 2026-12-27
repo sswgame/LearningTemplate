@@ -1,8 +1,10 @@
 #include "pch.h"
 
 #include "Core/Base/Constants.h"
+#include "Core/Base/ScopedRollback.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Diagnostics/DataRaceReporter.h"
+#include "Core/File/ProcessRoots.h"
 #include "Core/Log/Backend/AsyncLogBackend.h"
 #include "Core/Log/Logger.h"
 #include "Core/Time/MonotonicClock.h"
@@ -17,34 +19,12 @@ namespace sw
 {
     namespace
     {
-        /**
-         * @brief main 이 어디서 빠져나가든 로거를 내립니다.
-         * @details 로거는 비동기라 내리지 않으면 마지막 메시지를 잃는데, 실패 경로일수록 그 메시지가 필요합니다. 조기 반환마다
-         *          손으로 내리면 새 조기 반환을 넣는 사람이 잊습니다.
-         */
-        class LoggerScope
-        {
-        public:
-            LoggerScope()
-                : _logger{ sw::make_unique<sw::AsyncLogBackend>() }
-            {
-                _logger->initialize();
-            }
-            ~LoggerScope() { _logger->shutdown(); }
-
-            LoggerScope( const LoggerScope& )            = delete;
-            LoggerScope& operator=( const LoggerScope& ) = delete;
-
-        private:
-            sw::unique_ptr<sw::AsyncLogBackend> _logger;
-        };
-
         /** @brief 내장 표로 `ReflectBuiltins.gen.cpp` 를 씁니다(글은 `CodeGenerator`, 쓰기는 `GeneratedFileUtil`). */
         [[nodiscard]] bool writeReflectBuiltinsGen( const ParserParams& params )
         {
             if ( GeneratedFileUtil::writeIfChanged( params._emitBuiltinsGenPath, CodeGenerator::makeReflectBuiltinsText( params._moduleName ) ) == false )
                 return false;
-            SW_LOG_TRACE_ID( "ReflectBuiltinsLoader.EmittedTYPERegistrars", "Emitted TYPE registrars → %#", params._emitBuiltinsGenPath.str() );
+            SW_LOG_TRACE_ID( "ReflectBuiltinsLoader.EmittedTypeRegistrations", "Emitted TYPE registrations → %#", params._emitBuiltinsGenPath.str() );
             return true;
         }
     } // namespace
@@ -64,9 +44,14 @@ int32 main( int32 argc, utf8* argv[] )
 {
     // 단계 시간 로그(`ReflectionParser.PhaseTime`)의 setup 과 끝 로그의 전체 시간은 프로세스 시작부터 잰다(실행마다 치르는 비용이다).
     const sw::Stopwatch timer;
+    sw::ProcessRoots::declareToolSourceRoot( SW_TOOL_SOURCE_ROOT ); // 로거가 루트 표를 세우기 전이어야 한다
     // Core STATIC 을 링크하므로 보고기의 정적 등록 목적 파일이 빠질 수 있다 — 직접 건다.
     sw::DataRaceReporter::install();
-    const sw::LoggerScope loggerScope;
+    // main 이 어디서 빠져나가든 로거를 내린다. 로거는 비동기라 내리지 않으면 마지막 메시지를 잃는데, 실패 경로일수록 그 메시지가 필요하다.
+    const sw::unique_ptr<sw::AsyncLogBackend> pLogger = sw::make_unique<sw::AsyncLogBackend>();
+    pLogger->initialize();
+    const sw::ScopeExit shutdownLogger{ [&pLogger]()
+    { pLogger->shutdown(); } };
 
     sw::ParserParams params;
     if ( params.parse( argc, argv ) == false )

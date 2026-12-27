@@ -24,7 +24,7 @@ namespace sw
             uint8  _bits;
         };
 
-        struct HPACKInternal
+        struct HPACKDecoderInternal
         {
             static constexpr uint32 kStaticCount = 61;
 
@@ -358,7 +358,7 @@ namespace sw
             static constexpr uint32 kEntryOverhead   = 32; ///< 항목 크기 = 이름 + 값 + 32 (RFC 7541 4.1)
             static constexpr uint32 kMaxIntegerShift = 28; ///< 이어지는 바이트로 늘어나는 정수의 상한 자리(32 비트 안)
 
-            static uint32 entrySize( const HTTPHeader& header ) { return static_cast<uint32>( header._name.size() + header._value.size() ) + kEntryOverhead; }
+            static uint32 computeEntrySize( const HTTPHeader& header ) { return static_cast<uint32>( header._name.size() + header._value.size() ) + kEntryOverhead; }
 
             static void writeString( const string& text, SecretBuffer& outListBlock )
             {
@@ -381,13 +381,13 @@ namespace sw
         };
 
         /** @brief 허프만 부호를 (비트 수, 부호) 순으로 정렬한 목록을 만듭니다. 항목은 `(비트 수 << 32 | 부호) << 9 | 기호` 다. 부호가 접두사 코드라 한 비트씩 늘려 가며 찾으면 처음 맞는 것이 기호다. */
-        vector<uint64> buildHuffmanLookup()
+        vector<uint64> makeHuffmanLookup()
         {
             vector<uint64> listLookup;
-            listLookup.reserve( HPACKInternal::kSymbolCount );
-            for ( int32 symbol = 0; symbol < HPACKInternal::kSymbolCount; ++symbol )
+            listLookup.reserve( HPACKDecoderInternal::kSymbolCount );
+            for ( int32 symbol = 0; symbol < HPACKDecoderInternal::kSymbolCount; ++symbol )
             {
-                const HPACKHuffmanCode& entry = HPACKInternal::kArrHuffmanCode[symbol];
+                const HPACKHuffmanCode& entry = HPACKDecoderInternal::kArrHuffmanCode[symbol];
                 listLookup.push_back( ( ( ( static_cast<uint64>( entry._bits ) << 32 ) | entry._code ) << 9 ) | static_cast<uint64>( symbol ) );
             }
             VectorUtil::sort( listLookup );
@@ -396,7 +396,7 @@ namespace sw
 
         const vector<uint64>& getHuffmanLookup()
         {
-            static const vector<uint64> s_listLookup = buildHuffmanLookup();
+            static const vector<uint64> s_listLookup = makeHuffmanLookup();
             return s_listLookup;
         }
     } // namespace
@@ -421,7 +421,7 @@ namespace sw
 
     bool HPACKEncoder::encode( const vector<HTTPHeader>& listHeader, SecretBuffer& outListBlock )
     {
-        using Internal = HPACKInternal;
+        using Internal = HPACKDecoderInternal;
         for ( const HTTPHeader& header : listHeader )
         {
             if ( header._name.empty() || Internal::hasUppercase( header._name ) )
@@ -433,11 +433,11 @@ namespace sw
             uint32 fullIndex = 0;
             for ( uint32 index = 0; index < Internal::kStaticCount; ++index )
             {
-                if ( header._name != HPACKInternal::kArrStaticEntry[index]._pName )
+                if ( header._name != HPACKDecoderInternal::kArrStaticEntry[index]._pName )
                     continue;
                 if ( nameIndex == 0 )
                     nameIndex = index + 1;
-                if ( header._value == HPACKInternal::kArrStaticEntry[index]._pValue )
+                if ( header._value == HPACKDecoderInternal::kArrStaticEntry[index]._pValue )
                 {
                     fullIndex = index + 1;
                     break;
@@ -475,7 +475,7 @@ namespace sw
 
     expected<uint32> HPACKDecoder::readInteger( const uint8*& pCursor, const uint8* pEnd, int32 prefixBits ) const
     {
-        using Internal = HPACKInternal;
+        using Internal = HPACKDecoderInternal;
         if ( pCursor >= pEnd )
             return unexpected( Error{ ErrorKind::InvalidArgument, "HPACK integer is cut off" } );
         const uint32 prefixMax = ( 1u << prefixBits ) - 1u;
@@ -523,7 +523,7 @@ namespace sw
                 if ( found == listLookup.end() || ( *found >> 9 ) != ( key >> 9 ) )
                     continue;
                 const int32 symbol = static_cast<int32>( *found & 0x1FFu );
-                if ( symbol == HPACKInternal::kEndOfString )
+                if ( symbol == HPACKDecoderInternal::kEndOfString )
                     return unexpected( Error{ ErrorKind::InvalidArgument, "HPACK Huffman string contains the end-of-string symbol" } );
                 outText.push_back( static_cast<utf8>( symbol ) );
                 code     = 0;
@@ -559,13 +559,13 @@ namespace sw
 
     expected<void> HPACKDecoder::findEntry( uint32 index, HTTPHeader& outHeader ) const
     {
-        using Internal = HPACKInternal;
+        using Internal = HPACKDecoderInternal;
         if ( index == 0 )
             return unexpected( Error{ ErrorKind::InvalidArgument, "HPACK index 0 is not valid" } );
         if ( index <= Internal::kStaticCount )
         {
-            outHeader._name  = HPACKInternal::kArrStaticEntry[index - 1]._pName;
-            outHeader._value = HPACKInternal::kArrStaticEntry[index - 1]._pValue;
+            outHeader._name  = HPACKDecoderInternal::kArrStaticEntry[index - 1]._pName;
+            outHeader._value = HPACKDecoderInternal::kArrStaticEntry[index - 1]._pValue;
             return {};
         }
         const uint32 dynamicIndex = index - Internal::kStaticCount - 1;
@@ -579,14 +579,14 @@ namespace sw
     {
         while ( _dynamicSize > size && _listDynamic.empty() == false )
         {
-            _dynamicSize -= HPACKInternal::entrySize( _listDynamic.back() );
+            _dynamicSize -= HPACKDecoderInternal::computeEntrySize( _listDynamic.back() );
             _listDynamic.pop_back();
         }
     }
 
     void HPACKDecoder::insert( const HTTPHeader& header )
     {
-        const uint32 size = HPACKInternal::entrySize( header );
+        const uint32 size = HPACKDecoderInternal::computeEntrySize( header );
         shrinkTo( size > _currentLimit ? 0 : _currentLimit - size ); // 표보다 큰 항목은 표를 비우고 들어가지 않는다 (RFC 7541 4.4)
         if ( size > _currentLimit )
             return;
@@ -619,7 +619,7 @@ namespace sw
                 expected<void>         found = index.has_value() ? findEntry( *index, header ) : expected<void>{ unexpected( index.error() ) };
                 if ( found.has_value() == false )
                     return found;
-                listBytes += HPACKInternal::entrySize( header );
+                listBytes += HPACKDecoderInternal::computeEntrySize( header );
                 if ( listBytes > _maxHeaderListBytes )
                     return unexpected( Error{ ErrorKind::InvalidArgument, "HPACK header list is larger than the limit" } );
                 outListHeader.push_back( std::move( header ) );
@@ -648,7 +648,7 @@ namespace sw
                 read = readString( pCursor, pEnd, header._value );
             if ( read.has_value() == false )
                 return read;
-            listBytes += HPACKInternal::entrySize( header );
+            listBytes += HPACKDecoderInternal::computeEntrySize( header );
             if ( listBytes > _maxHeaderListBytes )
                 return unexpected( Error{ ErrorKind::InvalidArgument, "HPACK header list is larger than the limit" } );
             if ( bIncremental )

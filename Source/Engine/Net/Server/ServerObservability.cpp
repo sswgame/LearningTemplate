@@ -10,7 +10,6 @@
 #include "Core/Time/MonotonicClock.h"
 #include "Core/Time/WallClock.h"
 
-#include "Engine/Base/DeterministicRunSubsystem.h"
 #include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Data/Serialization/Serializer/SecretText.h"
 #include "Engine/Diagnostics/Observability/MetricRegistry.h"
@@ -30,7 +29,7 @@ namespace sw
     {
         struct ServerObservabilityInternal
         {
-            /** @brief 프레임 이력 덤프(`dumpFrameHistory`)가 놓이는 폴더 이름입니다. 로그 폴더(`Saved/Logs`) 옆에 둔다(`CrashReports` 묶음 폴더와 같은 자리). */
+            /** @brief 프레임 이력 덤프(`dumpFrameHistory`)가 놓이는 폴더 이름입니다. 로그 폴더(`Logs`) 옆에 둔다(`Crashes` 묶음 폴더와 같은 자리). */
             static constexpr const utf8* kServerReportsFolderName = "ServerReports";
         };
     } // namespace
@@ -120,7 +119,7 @@ namespace sw
         transportSettings._maxConnections = config._ops._maxConnections;
         transportSettings._idleTimeout    = config._ops._idleTimeout;
         opsSettings._requestTimeout       = config._ops._requestTimeout;
-        _opsEndpoint                      = make_unique<OpsHTTPEndpoint>( engine::getSubsystem<DeterministicRunSubsystem>().getClock() );
+        _opsEndpoint                      = make_unique<OpsHTTPEndpoint>( ClockReference::realTime() ); // 바깥 감시자의 소켓을 기다린다 — 배속 실행의 엔진 시계로 재면 요청이 오기 전에 마감이 지난다
         if ( _opsEndpoint->initialize( std::move( opsTransport ), transportSettings, opsSettings, *_metricRegistry, _healthRegistry.get() ) == false )
         {
             _opsEndpoint.reset();

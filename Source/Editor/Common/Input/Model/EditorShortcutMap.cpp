@@ -39,19 +39,19 @@ namespace sw::editor
 
     bool EditorShortcutMap::connect( InputSubsystem& input )
     {
-        _map.setInputManager( &input );
+        _map.setInputSubsystem( &input );
         // 게임 뷰가 포커스여도(F8 플레이 빠져나오기 · F9 스크린샷) 에디터 도구 창이 포커스여도 키를 본다. 셸 · UI 맵은 도구 포커스 동안 키를 보지 않는다.
         _map.setKeyboardFocusIgnored( true );
         _map.setToolKeyboardReader( true );
         if ( rebuildMap() )
             return true;
-        _map.setInputManager( nullptr );
+        _map.setInputSubsystem( nullptr );
         return false;
     }
 
     void EditorShortcutMap::disconnect()
     {
-        _map.setInputManager( nullptr );
+        _map.setInputSubsystem( nullptr );
     }
 
     bool EditorShortcutMap::rebuildMap()
@@ -162,7 +162,7 @@ namespace sw::editor
         {
             const string_view name   = action.view();
             const bool        bKnown = VectorUtil::contains( listCodeAction, name ) || ContainerUtil::containsIf( listCommand, [name]( const EditorCommandDesc& desc )
-                   { return desc._inputAction == name; } );
+            { return desc._inputAction == name; } );
             if ( bKnown == false )
                 outListUnknown.push_back( string{ name } );
         }

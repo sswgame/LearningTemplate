@@ -19,10 +19,7 @@ namespace sw
             static constexpr Duration kDefaultResultHoldSeconds = Duration::fromSeconds( 3 );
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     MatchGameModeComponent::MatchGameModeComponent( GameObject& owner )
         : MatchGameModeComponent( owner, MatchGameModeComponentInternal::kDefaultResultHoldSeconds )
     {
@@ -93,8 +90,13 @@ namespace sw
                              getTypeName().c_str(), findResultName( _matchResult ) );
             return;
         }
-        vector<MinigameResultValue> listValue;
-        collectMinigameResult( listValue );
-        pFlow->requestLeave( hashed_string( findResultName( _matchResult ) ), std::move( listValue ) );
+        // 바탕 디렉터의 결과로 그 위에 얹힌 미니게임을 끝내지 않는다.
+        if ( MinigameSubsystem::isInMinigame( pFlow->getStack().findTop()->_returnPoint, getOwner() ) == false )
+        {
+            SW_LOG_ERROR_ID( "GameMode.FinishUnderAnotherMinigame", "GameMode '%#' 의 판이 결과 '%#' 로 끝났지만 맨 위 미니게임 '%#' 의 디렉터가 아니다 - 그 미니게임을 끝내지 않는다", getTypeName().c_str(),
+                             findResultName( _matchResult ), pFlow->findActiveDefinition()->_name.c_str() );
+            return;
+        }
+        pFlow->requestLeave( hashed_string( findResultName( _matchResult ) ) );
     }
 } // namespace sw

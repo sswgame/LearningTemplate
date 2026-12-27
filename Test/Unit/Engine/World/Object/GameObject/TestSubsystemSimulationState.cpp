@@ -47,12 +47,12 @@ namespace
     class StateProbeSubsystem : public ISceneSubsystem
     {
     public:
-        static constexpr SubsystemSimulationState kSimulationState = SubsystemSimulationState::carried( 0 );
+        static constexpr SubsystemSimulationState kSimulationState = SubsystemSimulationState::snapshotted( 0 );
 
         uint32 _value{ 0 }; ///< 키에 싣는 값
 
         explicit StateProbeSubsystem( GameObjectManager& manager ) { (void)manager; }
-        SW_SUBSYSTEM_NAME( "StateProbeSubsystem" );
+        SW_SUBSYSTEM_NAME( "StateProbeSubsystem", MemoryTag::Scene );
         void        onSceneCleared() override {}
 
         bool writeSimulationState( vector<uint8>& outBytes ) const
@@ -71,7 +71,7 @@ namespace
     class StateProbeV1Subsystem final : public StateProbeSubsystem
     {
     public:
-        static constexpr SubsystemSimulationState kSimulationState = SubsystemSimulationState::carried( 1 );
+        static constexpr SubsystemSimulationState kSimulationState = SubsystemSimulationState::snapshotted( 1 );
 
         using StateProbeSubsystem::StateProbeSubsystem;
     };
@@ -83,7 +83,7 @@ namespace
         static constexpr SubsystemSimulationState kSimulationState = SubsystemSimulationState::derived();
 
         explicit QuietProbeSubsystem( GameObjectManager& manager ) { (void)manager; }
-        SW_SUBSYSTEM_NAME( "QuietProbeSubsystem" );
+        SW_SUBSYSTEM_NAME( "QuietProbeSubsystem", MemoryTag::Scene );
         void        onSceneCleared() override {}
     };
 
@@ -92,7 +92,7 @@ namespace
     {
     public:
         explicit UndeclaredProbeSubsystem( GameObjectManager& manager ) { (void)manager; }
-        SW_SUBSYSTEM_NAME( "UndeclaredProbeSubsystem" );
+        SW_SUBSYSTEM_NAME( "UndeclaredProbeSubsystem", MemoryTag::Scene );
         void        onSceneCleared() override {}
     };
 
@@ -103,7 +103,7 @@ namespace
         static constexpr SubsystemSimulationState kSimulationState = SubsystemSimulationState::derived();
 
         explicit MismatchedProbeSubsystem( GameObjectManager& manager ) { (void)manager; }
-        SW_SUBSYSTEM_NAME( "MismatchedProbeSubsystem" );
+        SW_SUBSYSTEM_NAME( "MismatchedProbeSubsystem", MemoryTag::Scene );
         void        onSceneCleared() override {}
         bool        writeSimulationState( vector<uint8>& outBytes ) const
         {
@@ -131,11 +131,11 @@ namespace
     class InstanceStateProbeSubsystem final : public Subsystem
     {
     public:
-        static constexpr SubsystemSimulationState kSimulationState = SubsystemSimulationState::carried( 2 );
+        static constexpr SubsystemSimulationState kSimulationState = SubsystemSimulationState::snapshotted( 2 );
 
         uint32 _value{ 0 }; ///< 키에 싣는 값
 
-        SW_SUBSYSTEM_NAME( "InstanceStateProbe" );
+        SW_SUBSYSTEM_NAME( "InstanceStateProbe", MemoryTag::EngineMisc );
 
         bool writeSimulationState( vector<uint8>& outBytes ) const
         {
@@ -153,9 +153,9 @@ namespace
     class RejectingStateProbeSubsystem final : public Subsystem
     {
     public:
-        static constexpr SubsystemSimulationState kSimulationState = SubsystemSimulationState::carried( 0 );
+        static constexpr SubsystemSimulationState kSimulationState = SubsystemSimulationState::snapshotted( 0 );
 
-        SW_SUBSYSTEM_NAME( "RejectingStateProbe" );
+        SW_SUBSYSTEM_NAME( "RejectingStateProbe", MemoryTag::EngineMisc );
 
         bool writeSimulationState( vector<uint8>& outBytes ) const
         {
@@ -170,7 +170,7 @@ namespace
         }
     };
 
-    /** @brief @p collection 의 초기화된 서브시스템을 늘어놓습니다(`ControlSceneRewindWorld` 가 엔진 · 게임 범위를 걷는 길). 선언은 컬렉션이 넣을 때 붙였다. */
+    /** @brief @p collection 의 초기화된 서브시스템을 늘어놓습니다(`ControlSceneRewindTarget` 가 엔진 · 게임 범위를 걷는 길). 선언은 컬렉션이 넣을 때 붙였다. */
     vector<Subsystem*> collectScopeEntries( const SubsystemCollection& collection )
     {
         vector<Subsystem*> listSubsystem;
@@ -178,22 +178,10 @@ namespace
         return listSubsystem;
     }
 
-    /** @brief 테스트 동안만 등록 줄을 올립니다. */
-    struct ScopedSubsystemRegistration
-    {
-        Subscription _binding;
-
-        explicit ScopedSubsystemRegistration( const SceneSubsystemRegistration& registration )
-            : _binding{ SceneSubsystemRegistry::subscribeEntry( &registration ) }
-        {
-            SW_ASSERT( _binding.isActive() );
-        }
-    };
-
     SceneSubsystemRegistration makeProbeLine( uint32 version )
     {
         SW_ASSERT( version <= 1 );
-        const CreateSceneSubsystemFunction pCreate = version == 0 ? &createSceneSubsystem<StateProbeSubsystem> : &createSceneSubsystem<StateProbeV1Subsystem>;
+        const CreateSceneSubsystemFunction pCreate = version == 0 ? &SceneSubsystemRegistration::createSubsystem<StateProbeSubsystem> : &SceneSubsystemRegistration::createSubsystem<StateProbeV1Subsystem>;
         return SceneSubsystemRegistration{ "StateProbeSubsystem", pCreate, SceneFrameStep::Animation, SceneFrameAccess{}, SceneFrameStep::Count, SceneFrameAccess{} };
     }
 
@@ -201,7 +189,9 @@ namespace
     bool captureWithProbe( uint32 value, vector<uint8>& outBytes )
     {
         const SceneSubsystemRegistration  line = makeProbeLine( 0 );
-        const ScopedSubsystemRegistration scope{ line };
+        const Subscription scope = SceneSubsystemRegistry::subscribeEntry( &line );
+        if ( scope.isActive() == false )
+            return false;
         GameObjectManager                 manager;
         manager.getSubsystem<StateProbeSubsystem>()._value = value;
         return manager.writeSimulationState( outBytes );
@@ -214,7 +204,8 @@ SW_TEST_CASE( SceneSimulationStateTest, RegisteredChunkRoundTrips )
     vector<uint8> bytes;
     SW_REQUIRE_TRUE( captureWithProbe( 0x5eedu, bytes ) );
     const SceneSubsystemRegistration    line = makeProbeLine( 0 );
-    const ScopedSubsystemRegistration   scope{ line };
+    const Subscription scope = SceneSubsystemRegistry::subscribeEntry( &line );
+    SW_REQUIRE_TRUE( scope.isActive() );
     GameObjectManager                   manager;
     const unordered_map<uint64, uint64> mapObjectID;
     SW_REQUIRE_TRUE( manager.restoreSimulationState( span<const uint8>{ bytes.data(), bytes.size() }, SubsystemSimulationRestoreContext{ mapObjectID } ) );
@@ -241,7 +232,8 @@ SW_TEST_CASE( SceneSimulationStateTest, MissingChunkIsRejected )
         SW_REQUIRE_TRUE( recorded.writeSimulationState( bytes ) );
     }
     const SceneSubsystemRegistration  line = makeProbeLine( 0 );
-    const ScopedSubsystemRegistration scope{ line };
+    const Subscription scope = SceneSubsystemRegistry::subscribeEntry( &line );
+    SW_REQUIRE_TRUE( scope.isActive() );
     GameObjectManager                 manager;
     manager.getSubsystem<StateProbeSubsystem>()._value = 3u;
     const unordered_map<uint64, uint64> mapObjectID;
@@ -293,7 +285,8 @@ SW_TEST_CASE( SceneSimulationStateTest, OtherVersionIsRejected )
     vector<uint8> bytes;
     SW_REQUIRE_TRUE( captureWithProbe( 9u, bytes ) );
     const SceneSubsystemRegistration    line = makeProbeLine( 1 );
-    const ScopedSubsystemRegistration   scope{ line };
+    const Subscription scope = SceneSubsystemRegistry::subscribeEntry( &line );
+    SW_REQUIRE_TRUE( scope.isActive() );
     GameObjectManager                   manager;
     const unordered_map<uint64, uint64> mapObjectID;
     SW_EXPECT_LOG( "SubsystemSimulationChunks.Version" );

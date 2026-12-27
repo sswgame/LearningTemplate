@@ -16,10 +16,7 @@ namespace sw
             static constexpr float32 kUnreached = -1.0f;
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     FlowField::FlowField()
         : _listDistance{}
         , _listDirection{}
@@ -108,7 +105,7 @@ namespace sw
     {
         int2 target = goal;
         // 근처에 걸을 셀이 없으면 막힌 목표 그대로다 — compute 가 막힌 목표를 건너뛰어 빈 흐름장이 된다.
-        (void)grid.findNearestWalkable( goal, 16, target );
+        (void)grid.tryGetNearestWalkable( goal, 16, target );
         vector<int2> listGoal;
         listGoal.push_back( target );
         return compute( grid, listGoal );
@@ -147,7 +144,7 @@ namespace sw
             return float3{ 0.0f, 0.0f, 0.0f };
         // 다음 칸 가운데를 향한다 — 칸 안의 어디에 있든 칸 사이를 미끄러지지 않고 가운데로 모인다.
         const float3 toNext = grid.computeCellCenter( getNextCell( cell ) ) - worldPosition;
-        return float3{ toNext._x, 0.0f, toNext._z }.normalizeOr( float3{}, MathUtil::kEpsilon );
+        return float3{ toNext._x, 0.0f, toNext._z }.normalizedOr( float3{}, MathUtil::kEpsilon );
     }
 
     bool FlowField::isStale( const NavGrid& grid ) const

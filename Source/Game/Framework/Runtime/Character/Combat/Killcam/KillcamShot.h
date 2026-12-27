@@ -93,10 +93,7 @@ namespace sw
         /** @brief 길이 안(@p seconds 는 0..길이)의 카메라입니다. */
         static KillcamPose sampleClamped( const KillcamShot& shot, const KillcamSettings& settings, float32 seconds );
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 킬캠 연출의 값입니다(데이터 — 킬캠 컴포넌트의 PROPERTY). */
     REFLECT()
     struct SW_GAME_API KillcamSettings

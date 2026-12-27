@@ -6,6 +6,7 @@
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
+#include "Core/Math/MathUtil.h"
 #include "Core/String/Name/hashed_string.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
@@ -19,7 +20,7 @@ namespace sw
         Empty = 0,
         Item,    ///< 가방의 아이템(id). 쓰면 하나를 소비한다
         Ability, ///< 어빌리티(id)
-        Macro    ///< 매크로(이름)
+        Macro,   ///< 매크로(이름)
     };
 
     /** @struct QuickSlotEntry @brief 칸 하나입니다. */
@@ -95,7 +96,7 @@ namespace sw
         }
 
         /** @brief 쪽을 @p direction 만큼 넘깁니다(끝에서 처음으로 돕니다). */
-        void cyclePage( int32 direction ) { _activePage = ( ( _activePage + direction ) % kPageCount + kPageCount ) % kPageCount; }
+        void cyclePage( int32 direction ) { _activePage = MathUtil::wrapIndex( _activePage + direction, kPageCount ); }
 
         bool isEmpty() const
         {

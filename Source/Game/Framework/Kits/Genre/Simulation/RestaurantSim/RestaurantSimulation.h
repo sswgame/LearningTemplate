@@ -22,7 +22,7 @@
 #include "Game/Framework/Kits/Genre/Simulation/RestaurantSim/IngredientStock.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/RecipeCatalog.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/ShopCatalog.h"
-#include "Game/Framework/Runtime/Gameplay/Inventory/Wallet.h"
+#include "Game/Framework/Runtime/Gameplay/Needs/VisitorPatience.h"
 #include "Game/Framework/Runtime/Gameplay/Progression/LevelProgress.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
@@ -47,6 +47,7 @@ namespace sw
 
         PROPERTY( DefaultName )
         hashed_string _reputationFaction{ "restaurant.guests" }; ///< 빌린 평판의 세력 id 이다(키트 접두어를 붙인 `<키트>.<이름>` 형식)
+        hashed_string _currency{};                               ///< 손님이 내고 재료 · 품삯 · 조리대 값을 치르는 통화. 데이터 칸이 아니다 — 디렉터가 재료 가게의 통화(`ShopDef::_currency`)를 넣는다
         PROPERTY( Min = 0.0 )
         float32 _serveMinutes{ 2.0f }; ///< 서버가 요리 하나를 나르는 시간(분)
         PROPERTY( Min = 0.0 )
@@ -80,17 +81,14 @@ namespace sw
         PROPERTY( Min = 1 )
         uint32 _randomSeed{ 5150u }; ///< 손님 성향, 요리 고르기, 시세에 쓰는 난수 시드
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 직원의 역할입니다. */
     ENUM()
     enum class StaffRole : uint8
     {
         Cook = 0,
         Server,
-        Cashier ///< 없으면 쉬는 서버가 계산한다
+        Cashier, ///< 없으면 쉬는 서버가 계산한다
     };
 
     /** @brief 직원 하나입니다. */
@@ -114,10 +112,7 @@ namespace sw
         PROPERTY( Min = 0, Max = 1 )
         uint8 _bHired{ SW_TRUE };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 손님의 상태입니다. */
     ENUM()
     enum class CustomerState : uint8
@@ -127,7 +122,7 @@ namespace sw
         Eating,
         WaitingCheckout,
         Paid,
-        Left ///< 기다리다 떠났거나 고를 요리가 없었다
+        Left, ///< 기다리다 떠났거나 고를 요리가 없었다
     };
 
     /** @brief 손님 하나입니다. */
@@ -142,8 +137,8 @@ namespace sw
         hashed_string _typeID{};
         PROPERTY()
         hashed_string _dishID{};
-        PROPERTY( Min = 0 )
-        float32 _waited{ 0.0f }; ///< 자리나 요리를 기다린 시간(분)
+        PROPERTY()
+        VisitorPatience _wait{}; ///< 자리나 요리를 기다린 시간(분)
         PROPERTY( Min = 0 )
         float32 _patience{ 30.0f };
         PROPERTY()
@@ -163,10 +158,7 @@ namespace sw
         PROPERTY( Min = 0, Max = 1 )
         uint8 _bCheckingOut{ SW_FALSE };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 주방 주문 하나입니다. */
     REFLECT()
     struct KitchenOrder
@@ -191,10 +183,7 @@ namespace sw
         /** @brief 요리사가 맡아 아직 다 되지 않은 주문인지입니다. */
         bool isCooking() const { return _cook >= 0 && _bReady == SW_FALSE; }
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 메뉴의 한 줄입니다. 가격은 바꿀 수 있습니다. */
     struct MenuEntry
     {
@@ -202,10 +191,7 @@ namespace sw
         int64         _price{ 0 };
         uint8         _bOnMenu{ SW_TRUE };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 하루 결산입니다. 이익 = 매출 + 팁 - 재료비 - 급여 - 버린 재료입니다. */
     REFLECT()
     struct RestaurantDaySummary
@@ -237,10 +223,7 @@ namespace sw
         PROPERTY()
         int32 _unservedAtClose{ 0 }; ///< 닫을 때 아직 기다리던 손님 수이다(평판은 그대로이다)
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief `RestaurantEvent` 의 종류입니다(`RestaurantEvent::Kind`). 사건별 소리 표(`EnumArray`)의 키라 리플렉션합니다. */
     ENUM()
     enum class RestaurantEventKind : uint8
@@ -252,7 +235,7 @@ namespace sw
         CustomerLeft,        ///< `_id` 는 성향이다
         StaffLevelUp,        ///< `_id` 는 직원 이름, `_value` 는 새 레벨이다
         IngredientSpoiled,   ///< `_id` 는 재료, `_value` 는 개수이다
-        Count
+        Count,
     };
 
     /** @brief 식당에서 일어난 일을 알리는 이벤트입니다. */
@@ -264,10 +247,7 @@ namespace sw
         optional<uint32> _customerID{}; ///< 손님과 상관없는 일(재료 상함 · 직원 레벨 업)은 없음
         Kind             _kind{ Kind::CustomerArrived };
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class RestaurantSimulation
      * @brief 셰프 RPG 류의 식당 경영을 구현합니다. 시드와 고정 1분 걸음을 쓰므로 결과가 결정적입니다.
@@ -357,12 +337,12 @@ namespace sw
         /** @brief 요리사 가운데 가장 높은 레벨입니다(요리사가 없으면 0). */
         int32                             findBestCookLevel() const;
         const vector<StaffMember>&        getStaff() const { return _listStaff; }
-        const vector<RestaurantCustomer>& getCustomers() const { return _listCustomer; }
+        const vector<RestaurantCustomer>& getCustomers() const { return _listCustomer; } ///< 안에 있는 손님입니다(나간 손님은 그 걸음 끝에 빠진다)
         const deque<KitchenOrder>&        getOrders() const { return _listOrder; }
         const RestaurantDaySummary&       getToday() const { return _today; }
         const IngredientStock&            getStock() const { return _stock; }
         const ShopManager&                getMarket() const { return _market; }
-        hashed_string                     getCurrency() const { return Wallet::getDefaultCurrency(); }
+        hashed_string                     getCurrency() const { return _settings._currency; }
         bool                              isOpen() const { return _bOpen != SW_FALSE; }
 
         /** @brief 조리 스테이션 종류 하나의 수입니다(리플렉션 상태 칸의 원소). */

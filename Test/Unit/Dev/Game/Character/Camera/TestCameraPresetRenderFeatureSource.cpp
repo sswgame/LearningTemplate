@@ -4,7 +4,7 @@
 #include "Core/Registry/NamedEntryRegistry.h"
 #include "Core/Registry/RegistrationList.h"
 
-#include "Dev/Engine/World/Scene/SceneCookTransform.h"
+#include "Dev/Engine/World/Scene/SceneCookProcessor.h"
 
 #include "Engine/System/Config/PackEngineSettings.h"
 

@@ -14,6 +14,7 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Framework/TestTags.h"
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 #include "Unit/Game/Framework/Runtime/Gameplay/Ability/CombatAttributeTestUtil.h"
 
 SW_TEST_FILE_BEGIN( TestTraining )
@@ -33,7 +34,6 @@ namespace
 
         TrainingFixture()
         {
-            (void)_catalog.loadFromDetachedText( "<AbilityCatalog/>", "training test abilities" );
             GameObject* const pDummyObject = _manager.createGameObject( hashed_string( "Dummy" ) );
             _pDummyAbility                 = pDummyObject->addComponent<AbilitySystemComponent>();
             _pDummyAbility->setCatalog( &_catalog );
@@ -43,13 +43,14 @@ namespace
             GameObject* const pHero = _manager.createGameObject( hashed_string( "Hero" ) );
             _pTraining              = pHero->addComponent<TrainingComponent>();
             _pWallet                = pHero->addComponent<WalletComponent>();
-            _pWallet->getWallet().setBalance( Wallet::getDefaultCurrency(), 100 );
+            test::ReflectedFieldRead::edit<hashed_string>( *_pWallet, "_currency" ) = hashed_string( "Gold" );
+            _pWallet->getWallet().setBalance( _pWallet->getCurrency(), 100 );
             _manager.beginPlay();
         }
 
         vector<TrainingDrillDef>& drillList()
         {
-            return *_pTraining->getTypeInfo()->requireCodeProperty( hashed_string( "_listDrill" ) ).getValuePointer<vector<TrainingDrillDef>>( static_cast<void*>( _pTraining ) );
+            return test::ReflectedFieldRead::edit<vector<TrainingDrillDef>>( *_pTraining, "_listDrill" );
         }
 
         void addDrill( const utf8* pID, int64 cost, int32 fatigue )
@@ -95,7 +96,7 @@ SW_TEST_CASE( TrainingTest, DrillTakesTimeCostAndFatigue )
     SW_EXPECT_TRUE( rig._pTraining->start( hashed_string( "nothing" ) ) == TrainingResult::UnknownDrill );
     SW_EXPECT_TRUE( rig._pTraining->start( hashed_string( "drill" ) ) == TrainingResult::Started );
     SW_EXPECT_TRUE( rig._pTraining->start( hashed_string( "drill" ) ) == TrainingResult::Busy );
-    SW_EXPECT_EQUAL( 70, rig._pWallet->getWallet().getBalance( Wallet::getDefaultCurrency() ) );
+    SW_EXPECT_EQUAL( 70, rig._pWallet->getWallet().getBalance( rig._pWallet->getCurrency() ) );
     rig.run( 0.5f );
     SW_EXPECT_TRUE( rig._pTraining->isTraining() );
     rig.run( 0.6f );
@@ -107,8 +108,23 @@ SW_TEST_CASE( TrainingTest, DrillTakesTimeCostAndFatigue )
     SW_EXPECT_TRUE( rig._pTraining->start( hashed_string( "drill" ) ) == TrainingResult::Started );
     SW_REQUIRE_TRUE( rig._pTraining->cancel() );
     rig.run( 40.0f );
-    rig._pWallet->getWallet().setBalance( Wallet::getDefaultCurrency(), 0 );
+    rig._pWallet->getWallet().setBalance( rig._pWallet->getCurrency(), 0 );
     SW_EXPECT_TRUE( rig._pTraining->start( hashed_string( "drill" ) ) == TrainingResult::NotEnoughMoney );
+}
+
+/** @brief [TrainingTest] 수련 비용은 지갑이 적은 통화로 낸다. 결함: 비용이 늘 "Gold" 여서 다른 통화를 쓰는 게임은 수련하지 못했다 */
+SW_TEST_CASE( TrainingTest, DrillCostIsPaidInTheWalletCurrency )
+{
+    TrainingFixture     rig;
+    const hashed_string gold = rig._pWallet->getCurrency();
+    const hashed_string token( "Token" );
+    test::ReflectedFieldRead::edit<hashed_string>( *rig._pWallet, "_currency" ) = token;
+    rig.addDrill( "drill", 30, 0 );
+    SW_EXPECT_TRUE( rig._pTraining->start( hashed_string( "drill" ) ) == TrainingResult::NotEnoughMoney ); // 옛 통화 100 은 쓰지 않는다
+    rig._pWallet->getWallet().setBalance( token, 40 );
+    SW_EXPECT_TRUE( rig._pTraining->start( hashed_string( "drill" ) ) == TrainingResult::Started );
+    SW_EXPECT_EQUAL( 10, rig._pWallet->getWallet().getBalance( token ) );
+    SW_EXPECT_EQUAL( 100, rig._pWallet->getWallet().getBalance( gold ) );
 }
 
 SW_TEST_CASE( TrainingTest, TrialPromotesOnlyWithTheRecord )
@@ -146,7 +162,7 @@ SW_TEST_CASE( TrainingTest, OfflineTimeFinishesRepeatingDrills )
     rig._pTraining->advanceOffline( Duration::fromSeconds( 100.0f ) );
     SW_EXPECT_EQUAL( 2, rig._pTraining->getOfflineCompletedCount() ); // 피로 40 + 40, 셋째는 지친다
     SW_EXPECT_FALSE( rig._pTraining->isTraining() );
-    SW_EXPECT_EQUAL( 40, rig._pWallet->getWallet().getBalance( Wallet::getDefaultCurrency() ) );
+    SW_EXPECT_EQUAL( 40, rig._pWallet->getWallet().getBalance( rig._pWallet->getCurrency() ) );
     SW_EXPECT_EQUAL( 0, rig._pTraining->getFatigue() ); // 남은 시간은 쉰다
 
     rig.addDrill( "trial", 0, 0 );

@@ -15,6 +15,7 @@
 #include "Engine/System/Config/EngineDefaultAssets.h"
 #include "Engine/Text/Localization/LocalizedText.h"
 #include "Engine/UI/Screen/UIScreen.h"
+#include "Engine/UI/Style/WidgetStyle.h"
 #include "Engine/UI/UISubsystem.h"
 #include "Engine/UI/Widgets/BorderPanel.h"
 #include "Engine/UI/Widgets/TextWidget.h"
@@ -56,10 +57,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     UISubtitleSubsystem::UISubtitleSubsystem()
         : _subtitleSink{ *this }
         , _config{}
@@ -186,7 +184,7 @@ namespace sw
             clear();
     }
 
-    const utf8* UISubtitleSubsystem::findGameInstanceState() const
+    const utf8* UISubtitleSubsystem::findGameInstanceStateName() const
     {
         return _listActive.empty() && _listQueued.empty() ? nullptr : "subtitles";
     }
@@ -256,7 +254,7 @@ namespace sw
         const uint32      visibleCount  = MathUtil::min( static_cast<uint32>( _listActive.size() ), _config._maxVisibleLineCount );
         for ( uint32 slot = 0; slot < visibleCount; ++slot )
         {
-            const Internal::SlotWidgets slotWidgets = Internal::findSlot( tree, &_listSlotName[slot * Internal::kSlotNameCount] );
+            const Internal::SlotWidgets slotWidgets = Internal::findSlot( tree, &_listSlotName[size_t{ slot } * Internal::kSlotNameCount] );
             const BorderPanel*          pBack       = slotWidgets._pBack;
             const TextWidget*           pText       = slotWidgets._pText;
             if ( pBack == nullptr || pText == nullptr )
@@ -271,6 +269,8 @@ namespace sw
             report._bOverflow           = report._bOverflow || layout._bTruncated == SW_TRUE || bTextWider || bOffScreen;
             report._maxWrappedLineCount = MathUtil::max( report._maxWrappedLineCount, static_cast<uint32>( layout._listLine.size() ) );
             report._newestTextFontSize  = pText->getTextStyle()._fontSize;
+            // 위젯 자기 값에는 시트가 정한 글꼴이 없다 — 칠하기와 같은 규칙으로 고른다.
+            report._newestTextFontFamily = UIComputedStyle::pick<UIStyleField::Font>( pText->getComputedStyle(), pText->getTextStyle()._font )._family;
         }
         return report;
     }
@@ -286,7 +286,7 @@ namespace sw
         const WidgetTree& tree = pScreen->getTree();
         for ( uint32 slot = 0; slot < _config._maxVisibleLineCount; ++slot )
         {
-            if ( Internal::findSlot( tree, &_listSlotName[slot * Internal::kSlotNameCount] ).isComplete() == false )
+            if ( Internal::findSlot( tree, &_listSlotName[size_t{ slot } * Internal::kSlotNameCount] ).isComplete() == false )
             {
                 SW_LOG_ERROR_ID( "UISubtitle.SubtitleScreenLacksLineSlot", "[UI] Subtitle screen '%#' lacks Line%# / Speaker%# / Text%# for %# visible lines (EngineConfig _subtitles) - subtitles are not shown",
                                  _pUI->getEngineDefaultAssets()._uiSubtitles.get().c_str(), slot, slot, slot, _config._maxVisibleLineCount );
@@ -304,7 +304,7 @@ namespace sw
 
     void UISubtitleSubsystem::applySlot( UIScreen& screen, uint32 slot, const UISubtitleLine* pLine, float32 sizeScale, float32 backgroundOpacity )
     {
-        const UISubtitleSubsystemInternal::SlotWidgets slotWidgets = UISubtitleSubsystemInternal::findSlot( screen.getTree(), &_listSlotName[slot * UISubtitleSubsystemInternal::kSlotNameCount] );
+        const UISubtitleSubsystemInternal::SlotWidgets slotWidgets = UISubtitleSubsystemInternal::findSlot( screen.getTree(), &_listSlotName[size_t{ slot } * UISubtitleSubsystemInternal::kSlotNameCount] );
         if ( slotWidgets.isComplete() == false )
             return;
         BorderPanel* pBack = slotWidgets._pBack;
@@ -338,12 +338,9 @@ namespace sw
             pText->setTextStyle( textStyle );
         }
     }
-} // namespace sw
 
-namespace sw
-{
     SW_ENGINE_SUBSYSTEM_SLOT( UISubtitleSubsystem );
-    SW_ENGINE_SUBSYSTEM( UISubtitleSubsystem, Startup, []( engine::EngineSubsystemFactoryScope& scope, engine::EngineSubsystemBuild& /*build*/ )
+    SW_ENGINE_SUBSYSTEM( UISubtitleSubsystem, Startup, []( engine::ScopedEngineSubsystemFactory& scope, engine::EngineSubsystemFactoryContext& /*build*/ )
     {
         UISubtitleSubsystem&        service  = scope.emplaceSubsystem<UISubtitleSubsystem>();
         [[maybe_unused]] const bool bExposed = scope.exposeMember<ISubtitleSink>( service, service.getSubtitleSink() );

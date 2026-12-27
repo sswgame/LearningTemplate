@@ -1,6 +1,6 @@
 /**
  * @file ArenaEnemyAIComponent.h
- * @brief 적 유닛의 AI 조종자 — 감각(대상 · 거리)만 냅니다. 판단은 행동 트리 데이터(`data/ai/grunt.bt.xml` · `caster.bt.xml`)이고, 폰(`ArenaUnitComponent`)과 따로 살며 의도만 냅니다.
+ * @brief 적 유닛의 AI 조종자 — 감각(대상 · 거리)만 냅니다. 판단은 행동 트리 데이터(`ai/ability_arena/grunt.bt.xml` · `caster.bt.xml`)이고, 폰(`ArenaUnitComponent`)과 따로 살며 의도만 냅니다.
  */
 #pragma once
 #include "Core/Base/Macros.h"
@@ -29,9 +29,7 @@ namespace sw
     public:
         REFLECT_BODY();
 
-        static constexpr BlackboardKey<float3>  kSelfPositionKey{ "SelfPosition" };
-        static constexpr BlackboardKey<float3>  kTargetPositionKey{ "TargetPosition" };
-        static constexpr BlackboardKey<float32> kTargetDistanceKey{ "TargetDistance" };
+        static constexpr BlackboardKey<float3> kSelfPositionKey{ "SelfPosition" };
 
         explicit ArenaEnemyAIComponent( GameObject& owner );
         ~ArenaEnemyAIComponent() override = default;
@@ -41,6 +39,8 @@ namespace sw
          * @return 자기 자리를 찾았으면 true 입니다. 못 찾으면 아무것도 적지 않습니다. 자동 전투 AI(`ArenaAutoBattleAIComponent`)도 같은 감각을 이것으로 적는다.
          */
         static bool writeTargetSense( Blackboard& blackboard, const ArenaGameModeComponent& gameMode, GameObjectHandle self );
+        /** @brief 대상 자리 · 거리 키를 지웁니다(감각이 대상을 못 정한 틱). */
+        static void clearTargetSense( Blackboard& blackboard );
 
     protected:
         void updateBlackboard( const ControlFrameContext& context, const PawnComponent& pawn ) override;

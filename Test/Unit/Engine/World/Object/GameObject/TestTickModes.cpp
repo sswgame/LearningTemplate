@@ -11,14 +11,14 @@
 #include "Engine/World/Object/GameObject/Tick/ISceneFrameSystem.h"
 #include "Engine/World/Object/GameObject/Tick/StructuralChangeBuffer.h"
 #include "Engine/World/Object/GameObject/Tick/TickBatchRegistrySubsystem.h"
-#include "Engine/World/Scene/SceneObjectHash.h"
+#include "Engine/World/Scene/GameObjectHash.h"
 
 #include "Framework/ScopedAssertCapture.h"
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/World/Object/Component/ComponentTestAccess.h"
 #include "Unit/Engine/World/Object/GameObject/SceneIterationTestAccess.h"
 #include "Unit/Engine/World/Object/GameObject/TickModeMoverTestComponent.h"
-#include "Unit/Foundation/Reflection/ReflectedMethod.h"
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 
 SW_TEST_FILE_BEGIN( TestTickModes )
 
@@ -32,8 +32,8 @@ struct TickBatchRegistryTestAccess
 
     static uint32 getRegisteredCount( TickBatchRegistrySubsystem& registry )
     {
-        ScopedLock<mutex> lock{ test::reflectedField<mutex>( registry, kMutexField ) };
-        return test::reflectedField<RegistrationList<TickBatchRegistrySubsystem::Entry>>( registry, kListEntryField ).getCount();
+        ScopedLock<mutex> lock{ test::ReflectedFieldRead::edit<mutex>( registry, kMutexField ) };
+        return test::ReflectedFieldRead::edit<RegistrationList<TickBatchRegistrySubsystem::Entry>>( registry, kListEntryField ).getCount();
     }
 };
 
@@ -97,7 +97,7 @@ namespace
         uint64 computeHash() const
         {
             Hasher builder;
-            builder.add( SceneObjectHash::compute( SceneIterationTestAccess::getKey(), _manager ) );
+            builder.add( GameObjectHash::compute( SceneIterationTestAccess::getKey(), _manager ) );
             for ( const TickModeMoverTestComponent* pMover : _listMover )
             {
                 builder.add( static_cast<float32>( pMover->_value ) );
@@ -134,6 +134,27 @@ namespace
         }
         return count;
     }
+
+    /** @brief 그룹의 일괄 목록이 정렬 키 순이고 빈 자리 · 병합 전 원소가 없는지 보고, 키를 파도 · 목록 순으로 이어 돌려줍니다. */
+    vector<uint64> collectSortedKeys( const TickRegistry& registry, uint32 group )
+    {
+        vector<uint64> listAllKey;
+        for ( const TickWave& wave : registry.getWaves( group ) )
+        {
+            for ( const TickBatchList& batchList : wave._listBatch )
+            {
+                SW_EXPECT_TRUE( batchList._listPending.empty() );
+                SW_EXPECT_EQUAL( batchList._listElement.size(), batchList._listSortKey.size() );
+                for ( size_t index = 0; index < batchList._listSortKey.size(); ++index )
+                {
+                    SW_EXPECT_TRUE( batchList._listElement[index]._pComponent != nullptr );
+                    SW_EXPECT_TRUE( index == 0 || batchList._listSortKey[index - 1] < batchList._listSortKey[index] );
+                    listAllKey.push_back( batchList._listSortKey[index] );
+                }
+            }
+        }
+        return listAllKey;
+    }
 } // namespace
 
 /**
@@ -154,6 +175,75 @@ SW_TEST_CASE( TickModesTest, WavePathMatchesObjectEntryPath )
     SW_EXPECT_TRUE( registry.getEntries( group ).empty() );
     SW_EXPECT_TRUE( countWaveElements( registry, group ) >= TickModeRig::kMoverCount * 3 );
     SW_EXPECT_TRUE( reference._manager.getTickRegistry().getWaves( group ).empty() );
+}
+
+/**
+ * @brief [TickModesTest] 일괄 목록은 풀 칸 번호 순이다 — 파괴 · 재생성 · 다시 짓기를 거쳐도 순서가 유지되고, 같은 이력의 두 씬은 같은 키 열을 낸다
+ */
+SW_TEST_CASE( TickModesTest, BatchListsStayInPoolOrder )
+{
+    const SceneEngineSubsystems services = SceneEngineSubsystems::makeFromBoundEngine();
+    TickModeRig                 first{ services, true };
+    TickModeRig                 second{ services, true };
+    const uint32                group = static_cast<uint32>( TickGroup::DuringPhysics );
+    for ( TickModeRig* pRig : { &first, &second } )
+    {
+        pRig->run( 2 );
+        // 팔로워가 기다리지 않는 무버(5 의 배수가 아닌 칸)를 지우고 새로 만든다. 남은 무버 하나는 다시 짓게 표시한다.
+        for ( const uint32 index : { 7u, 2u, 31u } )
+        {
+            pRig->_manager.destroyGameObject( &pRig->_listMover[index]->getOwner() );
+        }
+        pRig->_manager.processDeferredDestruction();
+        for ( uint32 index = 0; index < 2; ++index )
+        {
+            GameObject* pObject = pRig->_manager.createGameObject( hashed_string( "Late" ) );
+            (void)pObject->addComponent<SceneComponent>();
+            (void)pObject->addComponent<TickModeMoverTestComponent>();
+        }
+        pRig->_manager.getTickRegistry().markObjectDirty( &pRig->_listMover[13]->getOwner() );
+        pRig->_manager.update( GameSeconds{ TickModeRig::kDeltaTime } );
+    }
+    const vector<uint64> listFirstKey = collectSortedKeys( first._manager.getTickRegistry(), group );
+    SW_EXPECT_FALSE( listFirstKey.empty() );
+    SW_EXPECT_TRUE( listFirstKey == collectSortedKeys( second._manager.getTickRegistry(), group ) );
+}
+
+/**
+ * @brief [TickModesTest] 칸 참조(`SceneTransformSlotRef`)의 틱 중 쓰기는 세터와 같은 값을 남긴다 — 남의 오브젝트는 쓰기 큐로 가고, 파괴된 대상은 칸을 새 주인이 받아도 건드리지 않는다
+ */
+SW_TEST_CASE( TickModesTest, SlotRefWritesLikeTheSetterAndDropsDestroyedTarget )
+{
+    GameObjectManager     manager{ SceneEngineSubsystems::makeFromBoundEngine() };
+    GameObject*           pOwnObject   = manager.createGameObject( hashed_string( "Own" ) );
+    SceneComponent* const pOwnRoot     = pOwnObject->addComponent<SceneComponent>();
+    GameObject*           pTarget      = manager.createGameObject( hashed_string( "Target" ) );
+    SceneComponent* const pTargetRoot  = pTarget->addComponent<SceneComponent>();
+    TickSlotWriteTestComponent* pOwnWriter   = pOwnObject->addComponent<TickSlotWriteTestComponent>();
+    TickSlotWriteTestComponent* pOtherWriter = manager.createGameObject( hashed_string( "Other" ) )->addComponent<TickSlotWriteTestComponent>();
+    pOwnWriter->_target.link( *pOwnRoot );
+    SW_EXPECT_TRUE( pOtherWriter->_target.tryLink( pTargetRoot ) );
+    pOwnWriter->_bWritesRotation   = SW_TRUE;
+    pOtherWriter->_bWritesRotation = SW_TRUE;
+    SceneTransformSlotRef unlinked;
+    SW_EXPECT_FALSE( unlinked.tryLink( nullptr ) );
+    SW_EXPECT_FALSE( unlinked.isTargetAlive() );
+    manager.beginPlay();
+    manager.update( GameSeconds{ TickModeRig::kDeltaTime } );
+    SW_EXPECT_EQUAL( pOwnWriter->_elapsed, pOwnRoot->getLocalPosition()._x );
+    SW_EXPECT_EQUAL( pOtherWriter->_elapsed, pTargetRoot->getLocalPosition()._x );
+    SW_EXPECT_EQUAL( pOwnWriter->_elapsed, pOwnRoot->getLocalRotation()._y );
+    SW_EXPECT_EQUAL( pOtherWriter->_elapsed, pTargetRoot->getLocalRotation()._y );
+
+    const uint32 targetSlot = pTargetRoot->getTransformSlot();
+    manager.destroyGameObject( pTarget );
+    manager.processDeferredDestruction();
+    SW_EXPECT_FALSE( pOtherWriter->_target.isTargetAlive() );
+    const SceneComponent* const pReused = manager.createGameObject( hashed_string( "Reused" ) )->addComponent<SceneComponent>();
+    SW_EXPECT_EQUAL( targetSlot, pReused->getTransformSlot() ); // 놓인 칸을 다시 받았다
+    manager.update( GameSeconds{ TickModeRig::kDeltaTime } );
+    SW_EXPECT_EQUAL( 0.0f, pReused->getLocalPosition()._x );
+    SW_EXPECT_EQUAL( pOwnWriter->_elapsed, pOwnRoot->getLocalPosition()._x );
 }
 
 /**
@@ -181,8 +271,8 @@ SW_TEST_CASE( TickModesTest, DeclaredModesRunWhereDeclared )
         const TickRegistry& registry = batched._manager.getTickRegistry();
         const uint32        group    = static_cast<uint32>( TickGroup::DuringPhysics );
         SW_EXPECT_EQUAL( size_t{ 2 }, registry.getMainEntries( group ).size() );
-        SW_EXPECT_TRUE( pMain->_tickCount > 0 && pMain->_tickThread == std::this_thread::get_id() );
-        SW_EXPECT_TRUE( pDerived->_tickCount > 0 && pDerived->_tickThread == std::this_thread::get_id() );
+        SW_EXPECT_TRUE( pMain->_tickCount > 0 && pMain->_tickThread == ThreadUtil::getCurrentThreadID() );
+        SW_EXPECT_TRUE( pDerived->_tickCount > 0 && pDerived->_tickThread == ThreadUtil::getCurrentThreadID() );
 
         // 무버의 주 틱 · 서브틱 목록은 등록한 함수를 든다(가상 호출 함수가 아니다).
         bool bTypedList = false;
@@ -237,12 +327,12 @@ SW_TEST_CASE( TickModesTest, TickGroupComesFromTheType )
 }
 
 /**
- * @brief [TickModesTest] 모드 없는 등록 줄(`makeDeclaredTickEntry`)은 직접 선언한 형식만 Batch 줄로 오르고, 물려받은 형식의 줄은 레지스트리가 받지 않는다
+ * @brief [TickModesTest] 모드 없는 등록 줄(`TickBatchOf::makeDeclaredTickEntry`)은 직접 선언한 형식만 Batch 줄로 오르고, 물려받은 형식의 줄은 레지스트리가 받지 않는다
  */
 SW_TEST_CASE( TickModesTest, DeclaredTickEntryRegistersOnlyDeclaringType )
 {
     TickBatchRegistrySubsystem        registry;
-    TickBatchRegistrySubsystem::Entry declared = makeDeclaredTickEntry<TickModeMoverTestComponent, kMoverBatchScopeName>();
+    TickBatchRegistrySubsystem::Entry declared = TickBatchOf<TickModeMoverTestComponent, kMoverBatchScopeName>::makeDeclaredTickEntry();
     SW_EXPECT_TRUE( declared._pStaticType == &TickModeMoverTestComponent::StaticType );
     SW_EXPECT_TRUE( ( declared._pFunction == &TickBatchOf<TickModeMoverTestComponent, kMoverBatchScopeName>::tickRange ) );
     SW_EXPECT_TRUE( declared._mode == TickMode::Batch );
@@ -250,7 +340,7 @@ SW_TEST_CASE( TickModesTest, DeclaredTickEntryRegistersOnlyDeclaringType )
     SW_EXPECT_TRUE( declaredBinding.isActive() );
     const uint32 generationAfterAdd = registry.getGeneration();
 
-    TickBatchRegistrySubsystem::Entry inherited = makeDeclaredTickEntry<TickModeMainDerivedTestComponent, kMoverBatchScopeName>();
+    TickBatchRegistrySubsystem::Entry inherited = TickBatchOf<TickModeMainDerivedTestComponent, kMoverBatchScopeName>::makeDeclaredTickEntry();
     SW_EXPECT_TRUE( inherited._bInheritsTick );
     SW_EXPECT_FALSE( registry.subscribeEntry( inherited ).isActive() );
     SW_EXPECT_FALSE( registry.subscribeEntry( declared ).isActive() ); // 이미 오른 줄은 먼저 받은 구독이 쥔다

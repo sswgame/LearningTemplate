@@ -33,7 +33,7 @@ namespace sw::editor
         class EditorSelfTestSessionSubsystem final : public EditorSubsystem
         {
         public:
-            SW_SUBSYSTEM_NAME( "EditorSelfTestSessionSubsystem" );
+            SW_SUBSYSTEM_NAME( "EditorSelfTestSessionSubsystem", MemoryTag::Editor );
 
             EditorSelfTestSessionSubsystem()
                 : _pRun{}
@@ -49,9 +49,6 @@ namespace sw::editor
                 , _bStopping{ SW_FALSE }
             {
             }
-
-            /** @brief 지금 에디터 범위의 세션입니다. 에디터 범위가 없으면 nullptr 입니다. */
-            static EditorSelfTestSessionSubsystem* find() { return editor::findSubsystem<EditorSelfTestSessionSubsystem>(); }
 
             bool                                isRunning() const { return _pRun != nullptr; }
             const vector<EditorSelfTestResult>& getResults() const { return _listResult; }
@@ -69,9 +66,9 @@ namespace sw::editor
                 _failedCount       = 0;
                 _skippedCount      = 0;
                 _bStableForPending = SW_FALSE;
-                // 테스트가 도는 동안 패널이 누를 위젯의 레이블을 적는다(EditorAutomationMarks::note). 끝나면 시작 전 상태로 되돌린다.
-                _bMarksWereEnabled = EditorAutomationMarks::isEnabled() ? SW_TRUE : SW_FALSE;
-                (void)EditorAutomationMarks::setEnabled( true ); // 이 서브시스템이 있으니 에디터 범위도 있다
+                // 테스트가 도는 동안 패널이 누를 위젯의 레이블을 적는다(EditorAutomationTags::note). 끝나면 시작 전 상태로 되돌린다.
+                _bMarksWereEnabled = EditorAutomationTags::isEnabled() ? SW_TRUE : SW_FALSE;
+                (void)EditorAutomationTags::setEnabled( true ); // 이 서브시스템이 있으니 에디터 범위도 있다
                 SW_LOG_INFO_ID( "EditorSelfTest.RunningEditorSelfTests", "Running editor self tests matching '%#'", _filter.c_str() );
 
                 test::TestRunParams params;
@@ -112,7 +109,7 @@ namespace sw::editor
                 // 정지를 기다리는 동안은 본문을 부르지 않는다. 진행 중인 일에는 시한이 없고(`ScreenStabilityState`), 할 일 없이 화면이 계속 움직이면 맡긴 케이스의 실패다.
                 if ( _stabilityWait.has_value() )
                 {
-                    const AutomationReadiness readiness = _stabilityWait->advance( editor::getActiveObjectManager() );
+                    const AutomationReadiness readiness = _stabilityWait->advance( editor::EditorSceneUtil::getActiveObjectManager() );
                     const bool                bStalled  = readiness.isWaiting() && _stabilityWait->isStalled();
                     if ( readiness.isWaiting() && bStalled == false )
                         return;
@@ -159,7 +156,7 @@ namespace sw::editor
                     _bStopping = SW_FALSE;
                     _stabilityWait.reset();
                     _bStableForPending = SW_FALSE;
-                    (void)EditorAutomationMarks::setEnabled( _bMarksWereEnabled == SW_TRUE );
+                    (void)EditorAutomationTags::setEnabled( _bMarksWereEnabled == SW_TRUE );
                 }
                 _listResult.clear();
                 ++_resultRevision;
@@ -203,7 +200,7 @@ namespace sw::editor
             {
                 const bool bPassed = _pRun->hasPassed() && _failedCount == 0;
                 _pRun.reset();
-                (void)EditorAutomationMarks::setEnabled( _bMarksWereEnabled == SW_TRUE );
+                (void)EditorAutomationTags::setEnabled( _bMarksWereEnabled == SW_TRUE );
                 utf8 arrLine[constant::buffer::kMax256];
                 test::TestResultLine::format( arrLine, constant::buffer::kMax256, test::TestResultKind::EditorTest, bPassed ? "PASSED" : "FAILED",
                                               {
@@ -231,33 +228,30 @@ namespace sw::editor
             uint8                              _bStopping         : 1; ///< 남은 실행을 거두는 중이다(그동안 알려 오는 케이스 판정은 버린다)
         };
     } // namespace
-} // namespace sw::editor
 
-namespace sw::editor
-{
     SW_EDITOR_SUBSYSTEM( EditorSelfTestSessionSubsystem, 9500 );
 
     bool EditorSelfTestRunner::requestRun( string_view filter )
     {
-        EditorSelfTestSessionSubsystem* pSession = EditorSelfTestSessionSubsystem::find();
+        EditorSelfTestSessionSubsystem* pSession = findSubsystem<EditorSelfTestSessionSubsystem>();
         return pSession != nullptr && pSession->requestRun( filter );
     }
 
     bool EditorSelfTestRunner::isRunning()
     {
-        const EditorSelfTestSessionSubsystem* pSession = EditorSelfTestSessionSubsystem::find();
+        const EditorSelfTestSessionSubsystem* pSession = findSubsystem<EditorSelfTestSessionSubsystem>();
         return pSession != nullptr && pSession->isRunning();
     }
 
     string EditorSelfTestRunner::describeProgress()
     {
-        const EditorSelfTestSessionSubsystem* pSession = EditorSelfTestSessionSubsystem::find();
+        const EditorSelfTestSessionSubsystem* pSession = findSubsystem<EditorSelfTestSessionSubsystem>();
         return pSession != nullptr ? pSession->describeProgress() : string( "not running" );
     }
 
     vector_reference<const EditorSelfTestResult> EditorSelfTestRunner::getResults()
     {
-        const EditorSelfTestSessionSubsystem* pSession = EditorSelfTestSessionSubsystem::find();
+        const EditorSelfTestSessionSubsystem* pSession = findSubsystem<EditorSelfTestSessionSubsystem>();
         if ( pSession == nullptr )
             return {};
         return pSession->getResults();
@@ -265,13 +259,13 @@ namespace sw::editor
 
     uint32 EditorSelfTestRunner::getResultRevision()
     {
-        const EditorSelfTestSessionSubsystem* pSession = EditorSelfTestSessionSubsystem::find();
+        const EditorSelfTestSessionSubsystem* pSession = findSubsystem<EditorSelfTestSessionSubsystem>();
         return pSession != nullptr ? pSession->getResultRevision() : 0u;
     }
 
     void EditorSelfTestRunner::runFrame()
     {
-        EditorSelfTestSessionSubsystem* pSession = EditorSelfTestSessionSubsystem::find();
+        EditorSelfTestSessionSubsystem* pSession = findSubsystem<EditorSelfTestSessionSubsystem>();
         if ( pSession != nullptr ) // 에디터 범위가 없으면 돌릴 실행도 없다
             pSession->advanceFrame();
     }

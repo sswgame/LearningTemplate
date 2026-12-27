@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 힘장 마당(maps/simulation/force_field)의 날씨 — 시나리오가 cheat.weather 로 모래폭풍을 켠다(무게 0 이라 저절로 오지 않는다).
+     모래폭풍은 안개를 짙게 하고 시야(AI · 플레이어가 보는 거리)를 줄이며 바람을 세게 해 바디 · 캐릭터를 민다. dust 는 모래 알갱이의 세기다(PrecipitationComponent). -->
+<WeatherCatalog transition="1">
+	<SceneBinding target="FogDensity" value="fog" atZero="1" atOne="8"/>
+	<SceneBinding target="SightRange" value="fog" atZero="1" atOne="0.35"/>
+	<SceneBinding target="WindSpeed" value="wind" atZero="1" atOne="10"/>
+	<SceneBinding target="WindBodyPush" value="wind" atZero="0" atOne="1"/>
+	<Weather id="clear" weight="1" minDuration="100000" maxDuration="100000">
+		<Values dust="0" wind="0" fog="0"/>
+	</Weather>
+	<Weather id="sandstorm" weight="0" minDuration="100000" maxDuration="100000">
+		<Values dust="1" wind="1" fog="1"/>
+	</Weather>
+</WeatherCatalog>

@@ -18,7 +18,7 @@ namespace sw
     enum class NetAddressFamily : uint8
     {
         Ipv4 = 0,
-        Ipv6
+        Ipv6,
     };
 
     /** @brief `host[:port]` 글을 가른 결과입니다(`NetAddress::splitHostPort`). 보기는 원래 글을 가리킵니다. */
@@ -218,7 +218,7 @@ namespace sw
         {
             static_assert( kByteCount == 2 * sizeof( uint64 ) );
             uint64 arrWord[2]{};
-            std::memcpy( arrWord, _arrByte, kByteCount );
+            Memory::copy( arrWord, _arrByte, kByteCount );
             return static_cast<size_t>( Hash::compute<HashAlgorithm::Local>( _family, arrWord[0], arrWord[1], _port ) );
         }
     };
@@ -230,16 +230,13 @@ namespace sw
         const uint8* _pData{ nullptr };
         int32        _size{ 0 };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 연결의 보호 수준입니다. 인증서만 보고 이름을 보지 않는 TLS(libpq `verify-ca` · `require`)는 `Plaintext` 로 친다. 가로채는 쪽이 제 인증서를 내밀 수 있다. */
     ENUM()
     enum class TransportProtection : uint8
     {
         Plaintext = 0,
-        VerifiedTLS ///< 신뢰 체인과 서버 이름(또는 고정한 인증서)을 확인한다
+        VerifiedTLS, ///< 신뢰 체인과 서버 이름(또는 고정한 인증서)을 확인한다
     };
 
     /**

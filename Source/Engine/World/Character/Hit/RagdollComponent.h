@@ -55,10 +55,7 @@ namespace sw
         Partial,      ///< 부분 래그돌이다. 물리 에셋의 `_partialRootBone` 아래만 동적이다.
         BlendingBack, ///< 래그돌 자세에서 애니메이션(기상 클립)으로 섞으며 돌아가는 중이다. 바디는 키네마틱이다.
     };
-} // namespace sw
 
-namespace sw
-{
     /** @class RagdollComponent @brief 파일 머리말 참고. 같은 오브젝트의 `SkeletalMeshComponent`(유닛)와 그 스켈레톤을 씁니다. */
     REFLECT( Category = "Physics", DisplayName = "Ragdoll", Tooltip = "Physics asset hitboxes driven by animation; ragdoll on death, hit reactions, partial ragdoll and get-up blend" )
     class SW_API RagdollComponent : public PhysicsComponent
@@ -71,7 +68,7 @@ namespace sw
 
         void onBeginPlay() override;
         void onEndPlay() override;
-        void onPropertyChanged( hashed_string propertyName ) override;
+        void onPropertyChanged( PropertyName propertyName ) override;
         /**
          * @brief 풀 반환: 애니메이션 히트박스(`Animated`)로 돌립니다 — 가중치 · 반응 · 움찔 · 기상 · 쌓인 충격을 비우고, 래그돌이 끈 컨트롤러를 다시 켭니다.
          * @details 바디가 있으면 물리 에셋을 다시 읽어 다음 물리 프레임이 바디째 다시 세운다 — 절단이 뗀 바디 · 지운 관절(`detachBoneBodies`)이 돌아온다. 바디를 세우기 전(갓 스폰)이면 바꿀 것이 없다.
@@ -93,10 +90,11 @@ namespace sw
         /** @brief 물리 에셋 경로를 바꿉니다(바디를 다시 만듭니다). */
         void setPhysicsAssetPath( string_view path );
         /** @brief 물리 에셋입니다(없으면 nullptr). */
-        const PhysicsAsset* getPhysicsAsset() const { return _asset.get(); }
+        const PhysicsAsset* findPhysicsAsset() const { return _asset.get(); }
         /** @brief 만든 바디들을 반환합니다(시작 전이거나 에셋이 없으면 비어 있습니다). */
         const PhysicsRagdoll& getRagdoll() const { return _ragdoll; }
         /** @brief 지금 상태입니다. */
+        FUNCTION( Watch = "Ragdoll.State", Tooltip = "Ragdoll state of the object on target (Animated, Ragdoll, Partial, BlendingBack)" )
         RagdollState getState() const { return _state; }
         /** @brief 기상 클립(누움, 엎드림)과 끝난 뒤 상태를 정합니다(코드와 테스트용이며, 보통은 PROPERTY 데이터입니다). */
         void setGetUpClips( const hashed_string& faceUpClip, const hashed_string& faceDownClip, const hashed_string& exitState );
@@ -114,9 +112,17 @@ namespace sw
         /** @brief 부분 래그돌을 끝내고 `_blendBack` 동안 애니메이션으로 섞어 돌아갑니다. */
         void stopPartialRagdoll();
         /** @brief 바디가 가라앉았는지입니다(래그돌 상태에서 모든 바디가 `_sleepSpeed` 보다 느리게 `_sleep` 동안). */
-        bool isAsleep() const { return _bAsleep; }
+        bool isSleeping() const { return _bAsleep; }
+        /**
+         * @brief 히트 존 바디를 쥘 상태인지입니다. 깨어 있거나(래그돌 · 부분 · 돌아가기 · 맞음 반응 · 움찔 · 기상 · 줄 충격이 남음) 오브젝트가 중요도의 간이 단계가 아니면 true 입니다.
+         * @details 거짓이면 다음 물리 프레임이 바디를 놓고, 참으로 돌아오면 그 프레임의 포즈에서 다시 세운다 — 쉬는 먼 군중이 바디 상한(`PhysicsSettings::_maxBodyCount`)과
+         *          스텝마다의 키네마틱 이동을 쓰지 않는다. 그 동안의 맞음은 바디 번호 없이 오고(캡슐에 맞는다), 부분 래그돌은 바디가 없어 걸리지 않는다(`startPartialRagdoll` 의 경고).
+         *          단계는 게임 입력만으로 정해져(`SignificanceSubsystem`) 서버 · 클라이언트 · 리플레이가 같은 프레임에 놓고 세운다. `SignificanceComponent` 가 없는 오브젝트는 늘 쥔다.
+         *          언리얼 Mass 가 먼 개체를 액터 대신 충돌 없는 인스턴스 표현으로 내리는 자리다.
+         */
+        bool isHitZoneActive() const;
         /** @brief 치명 사건(`GameObjectEvents::_fatalHitReceived`)에서 래그돌로 넘어가는지입니다. 쓰러짐을 치명 사건으로 넘기는 쪽(체력 원천)이 데이터를 확인할 때 씁니다. */
-        bool isRagdollOnFatalHit() const { return _bRagdollOnFatalHit; }
+        bool isRagdollOnFatalHitEnabled() const { return _bRagdollOnFatalHit; }
         /**
          * @brief 기상입니다. 오브젝트를 골반 아래로 옮겨 기상 클립(엎드림이나 누움에 따라)의 첫 자세에 맞추고, 래그돌 자세에서 그 클립으로 섞어 돌아갑니다.
          * @return 래그돌이 아니거나 기상 클립이 없으면 false 를 반환합니다.

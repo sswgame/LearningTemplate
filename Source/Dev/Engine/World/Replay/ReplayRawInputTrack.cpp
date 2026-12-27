@@ -36,7 +36,7 @@ namespace sw
             using MouseData   = decltype( RawInputEvent::_payload._mouseData );
             using GamepadData = decltype( RawInputEvent::_payload._gamepadData );
             using TouchData   = decltype( RawInputEvent::_payload._touchData );
-            // 덩이는 RawInputEvent 를 바이트 그대로 싣는다. 크기나 칸 자리가 바뀌면 옛 녹화를 말없이 다르게 읽으므로, 컴파일을 멈추고 `ReplayFile` 판을 올린 뒤 녹화 값을 고친다.
+            // 덩이는 RawInputEvent 를 바이트 그대로 싣는다. 크기나 칸 자리가 바뀌면 컴파일을 멈춘다. 파일 바이트가 바뀌는 것을 확인하고 기록 값을 고친다(다른 빌드의 녹화는 `ReplayFile` 의 빌드 id 가 거절한다).
             static constexpr LayoutField kArrRecordedLayout[] = {
                 { sizeof( RawInputEvent ), 56 },
                 { sizeof( RawInputEvent::_payload ), 32 },
@@ -65,9 +65,21 @@ namespace sw
                 return true;
             }
 
+            // 종류가 싣는 실수 · 글 칸(목록 `SW_RAW_INPUT_EVENT_KIND_LIST` 의 둘째 칸)마다의 검사다. 이름은 `isPlayable<둘째 칸>` 이고 목록이 새 칸 이름을 적으면 여기서 컴파일이 멈춘다.
+            /** @brief 실수 · 글 칸이 없는 종류입니다. 정수 칸(키 · 버튼 · 패드 · 손가락 번호)은 장치가 범위를 본다. */
+            static bool isPlayableIntegerOnly( const RawInputEvent& ) { return true; }
+            static bool isPlayableWheel( const RawInputEvent& event ) { return MathUtil::isFinite( event._payload._mouseData._wheelDelta ); }
+            static bool isPlayableRawDelta( const RawInputEvent& event )
+            {
+                return MathUtil::isFinite( event._payload._mouseData._rawDelta._x ) && MathUtil::isFinite( event._payload._mouseData._rawDelta._y );
+            }
+            static bool isPlayableAxis( const RawInputEvent& event ) { return MathUtil::isFinite( event._payload._gamepadData._axisValue ); }
+            /** @brief 글 칸에 NUL 이 없으면 녹화기(`makeTextInput`)가 쓴 것이 아니다. */
+            static bool isPlayableText( const RawInputEvent& event ) { return event.getText().size() <= RawInputEvent::kMaxTextBytes; }
+
             /**
              * @brief 파일에서 바이트 그대로 읽은 이벤트를 장치에 넣어도 되는지 봅니다.
-             * @details 실수 칸의 NaN · 무한대는 장치 상태(패드 축 · 휠 · 원시 이동)를 거쳐 게임플레이로 번진다. 글 칸에 NUL 이 없으면 녹화기(`makeTextInput`)가 쓴 것이 아니다.
+             * @details 실수 칸의 NaN · 무한대는 장치 상태(패드 축 · 휠 · 원시 이동)를 거쳐 게임플레이로 번진다. 종류가 싣는 칸은 목록의 둘째 칸이 정한다.
              */
             static bool isPlayableEvent( const RawInputEvent& event )
             {
@@ -75,35 +87,11 @@ namespace sw
                     return false;
                 switch ( event._type )
                 {
-                    case RawInputEventKind::MouseWheel:
-                    case RawInputEventKind::MouseWheelHorizontal:
-                        return MathUtil::isFinite( event._payload._mouseData._wheelDelta );
-                    case RawInputEventKind::MouseRawDelta:
-                        return MathUtil::isFinite( event._payload._mouseData._rawDelta._x ) && MathUtil::isFinite( event._payload._mouseData._rawDelta._y );
-                    case RawInputEventKind::GamepadAxis:
-                        return MathUtil::isFinite( event._payload._gamepadData._axisValue );
-                    case RawInputEventKind::TextInput:
-                    case RawInputEventKind::TextComposition:
-                        return event.getText().size() <= RawInputEvent::kMaxTextBytes;
-                    // 실수 · 글 칸이 없는 종류다. 정수 칸(키 · 버튼 · 패드 · 손가락 번호)은 장치가 범위를 본다. 새 종류는 여기서 컴파일이 멈춘다(`default` 없음).
-                    case RawInputEventKind::None:
-                    case RawInputEventKind::KeyDown:
-                    case RawInputEventKind::KeyUp:
-                    case RawInputEventKind::MouseMove:
-                    case RawInputEventKind::MouseButtonDown:
-                    case RawInputEventKind::MouseButtonUp:
-                    case RawInputEventKind::MouseDoubleClick:
-                    case RawInputEventKind::GamepadButtonDown:
-                    case RawInputEventKind::GamepadButtonUp:
-                    case RawInputEventKind::GamepadConnectionChanged:
-                    case RawInputEventKind::FocusGained:
-                    case RawInputEventKind::FocusLost:
-                    case RawInputEventKind::PointerEntered:
-                    case RawInputEventKind::PointerLeft:
-                    case RawInputEventKind::TouchDown:
-                    case RawInputEventKind::TouchMove:
-                    case RawInputEventKind::TouchUp:
-                        return true;
+#define SW_RAW_INPUT_EVENT_PLAYABLE( id, checkedPayload ) \
+    case RawInputEventKind::id:                           \
+        return isPlayable##checkedPayload( event );
+                    SW_RAW_INPUT_EVENT_KIND_LIST( SW_RAW_INPUT_EVENT_PLAYABLE )
+#undef SW_RAW_INPUT_EVENT_PLAYABLE
                 }
                 return false; // 파일의 종류 바이트가 열거 밖이다
             }
@@ -175,17 +163,17 @@ namespace sw
         // 원시 이벤트는 누름과 뗌처럼 방향이 있는 전이라 목표 프레임만 다시 넣으면 상태가 틀린다. 처음부터 그 프레임 직전까지 다시 재생한다.
         SW_ASSERT( input.isVirtualInputAttached( *this ) == false ); // 시작 프레임을 바꾸므로 재생 중이면 붙임을 먼저 푼다
         VirtualInputScript prefix;
-        vector<float32>    listDeltaSeconds;
-        listDeltaSeconds.reserve( endIndex );
+        vector<float32>    listDeltaSecond;
+        listDeltaSecond.reserve( endIndex );
         for ( uint32 index = 0; index < endIndex; ++index )
         {
             for ( const RawInputEvent& event : _listFrame[index]._listRawEvent )
             {
                 prefix.addEvent( index, event );
             }
-            listDeltaSeconds.push_back( _listFrame[index]._deltaTime );
+            listDeltaSecond.push_back( _listFrame[index]._deltaTime );
         }
-        input.runVirtualFrames( prefix, listDeltaSeconds );
+        input.runVirtualFrames( prefix, listDeltaSecond );
         _startFrameIndex = endIndex;
     }
 
@@ -217,8 +205,8 @@ namespace sw
             frame._deltaTime        = reader.readFloat32();
             const uint32 eventCount = reader.readUint32();
             const bool   bRead      = chunk._tick == listFrame.size() && reader.hasFailed() == false && frame._deltaTime >= 0.0f &&
-                               reader.readPodList( frame._listRawEvent, eventCount ) && reader.getRemainingByteCount() == 0 &&
-                               VectorUtil::allOf( frame._listRawEvent, &ReplayRawInputTrackInternal::isPlayableEvent );
+                                      reader.readPodList( frame._listRawEvent, eventCount ) && reader.getRemainingByteCount() == 0 &&
+                                      VectorUtil::allOf( frame._listRawEvent, &ReplayRawInputTrackInternal::isPlayableEvent );
             if ( bRead == false )
             {
                 SW_LOG_ERROR_ID( "Replay.RawInputChunkBroken", "Replay '%#': raw input chunk of frame %# is broken (expected frame %#)", sourceName, chunk._tick, static_cast<uint32>( listFrame.size() ) );

@@ -15,6 +15,7 @@
 #include "Editor/Common/Workspace/Asset/ReflectedXMLDocument.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Panels/Scene/Model/PropertyShapeViewModel.h"
+#include "Editor/Panels/Scene/Model/SceneViewSubsystem.h"
 
 #include "Engine/Animation/Component/SkeletalMeshComponent.h"
 #include "Engine/Animation/Skeletal/Skeleton.h"
@@ -34,6 +35,7 @@
 #include "Engine/World/Scene/Scene.h"
 
 #include "Foundation/Reflection/EnumNameCache.h"
+#include "Foundation/Reflection/ReflectionMacros.h"
 #include "Foundation/Reflection/TypeInfo.h"
 #include "Foundation/Reflection/TypeRegistry.h"
 
@@ -43,9 +45,9 @@ namespace sw::editor
     {
         struct RagdollPreviewViewModelInternal
         {
-            /// @brief 에셋 문서의 바디 목록 칸과 바디의 열쇠 칸입니다(`PhysicsAsset::_listBody` · `PhysicsAssetBodyDef::_bone`).
-            static constexpr string_view kBodyList = "_listBody";
-            static constexpr string_view kBodyKey  = "_bone";
+            /// @brief 에셋 문서의 바디 목록 칸과 바디의 열쇠 칸입니다.
+            static constexpr string_view kBodyList = SW_PROPERTY_NAME_TEXT( PhysicsAsset, _listBody );
+            static constexpr string_view kBodyKey  = SW_PROPERTY_NAME_TEXT( PhysicsAssetBodyDef, _bone );
 
             static void fillRows( const PhysicsAsset& asset, vector<RagdollPreviewBodyRow>& outListRow )
             {
@@ -72,10 +74,7 @@ namespace sw::editor
             static constexpr float3 kFloorHalfExtents{ 3.0f, 0.5f, 3.0f };
         };
     } // namespace
-} // namespace sw::editor
 
-namespace sw::editor
-{
     RagdollPreviewViewModel::RagdollPreviewViewModel()
         : EditorReflectedItemModel{ RagdollPreviewViewModelInternal::kBodyList, RagdollPreviewViewModelInternal::kBodyKey }
         , _loadedDiskPath{}
@@ -192,7 +191,7 @@ namespace sw::editor
         frame._axisX  = rotation.getRightVector();
         frame._axisY  = rotation.getUpVector();
         frame._axisZ  = rotation.getForwardVector();
-        PropertyShapeHandleSession::get().collectInstanceHandles( *getBodyType(), editSelectedBody(), frame, 0, outListHandle );
+        editor::getSubsystem<SceneViewSubsystem>().getPropertyShapeSession().collectInstanceHandles( *getBodyType(), editSelectedBody(), frame, 0, outListHandle );
     }
 
     void RagdollPreviewViewModel::dragShapeHandle( const PropertyShapeHandle& handle, const Ray& ray )
@@ -205,8 +204,7 @@ namespace sw::editor
 
     void RagdollPreviewViewModel::commitShapeDrag()
     {
-        static const hashed_string s_shapeList( "_listShape" );
-        const PropertyInfo*        pProp = getBodyType()->findProperty( s_shapeList );
+        const PropertyInfo* pProp = getBodyType()->findProperty( SW_PROPERTY_NAME( PhysicsAssetBodyDef, _listShape ).get() );
         if ( pProp != nullptr )
             commitBodyProperty( *pProp );
     }
@@ -244,14 +242,12 @@ namespace sw::editor
         RigidBodyComponent* pBody    = pFloor != nullptr ? pFloor->addComponent<RigidBodyComponent>() : nullptr;
         if ( pBody != nullptr )
         {
-            // 보이는 바닥(환경)과 같은 높이의 정적 바디다 — 몸이 그 위에 쓰러진다.
+            // 보이는 바닥(환경)과 같은 높이의 정적 바디다 — 몸이 그 위에 쓰러진다. 층 · 재질은 컴포넌트 기본값을 쓴다.
             PhysicsShapeDesc3D floorBox;
             floorBox._halfExtents   = RagdollPreviewViewModelInternal::kFloorHalfExtents;
             floorBox._localPosition = float3{ 0.0f, -RagdollPreviewViewModelInternal::kFloorHalfExtents._y, 0.0f };
             pBody->setShape( floorBox );
             pBody->setBodyType( PhysicsBodyType::Static );
-            pBody->setLayer( hashed_string( "Static" ) );
-            pBody->setMaterial( hashed_string( "Stone" ) );
         }
         _body.resetForNewScene(); // 새 씬에는 몸이 없다
     }
@@ -263,7 +259,7 @@ namespace sw::editor
 
     RagdollComponent* RagdollPreviewViewModel::findRagdoll( Scene* pScene ) const
     {
-        GameObject* pBody = findObjectInScene( pScene, _body.getObject() );
+        GameObject* pBody = EditorSceneUtil::findObjectInScene( pScene, _body.getObject() );
         return pBody != nullptr ? pBody->getComponent<RagdollComponent>() : nullptr;
     }
 
@@ -318,7 +314,7 @@ namespace sw::editor
             return;
         outState._pStateName    = getEnumName( pRagdoll->getState() );
         outState._state         = pRagdoll->getState();
-        outState._bAsleep       = pRagdoll->isAsleep() ? SW_TRUE : SW_FALSE;
+        outState._bAsleep       = pRagdoll->isSleeping() ? SW_TRUE : SW_FALSE;
         const size_t builtCount = pRagdoll->getRagdoll()._listBody.size();
         for ( size_t bodyIndex = 0; bodyIndex < builtCount; ++bodyIndex )
         {

@@ -19,6 +19,7 @@
 
 #include "Core/Algorithm/ContainerUtil.h"
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Base/EnumUtil.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/Container/EnumArray.h"
 #include "Core/Container/unordered_map.h"
@@ -36,17 +37,18 @@
 #include "Core/Time/MonotonicClock.h"
 
 #include "Dev/Tools/Client/Cook/ShaderCookRequestCollector.h"
-#include "Dev/Tools/Material/MaterialGraphGeneratedPaths.h"
+#include "Dev/Tools/Material/MaterialGraphCooker.h"
 
 #include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Base/EngineThreadAccess.h"
-#include "Engine/Base/PathRemoval.h"
+#include "Engine/Base/PathRemovalKind.h"
 #include "Engine/Data/Content/AssetPaths.h"
 #include "Engine/Data/Content/ContentHash.h"
 #include "Engine/Data/Serialization/JSON/JSONDocument.h"
 #include "Engine/Rendering/Graphics/RHI/RHIBackendInfo.h"
 #include "Engine/Rendering/Graphics/RHI/RHICapabilities.h"
-#include "Engine/Rendering/Graphics/Shader/Binding/ShaderBindingValidatorIssue.h"
+#include "Engine/Rendering/Graphics/Shader/Binding/ShaderBindingSlots.h"
+#include "Engine/Rendering/Graphics/Shader/Binding/ShaderBindingValidator.h"
 #include "Engine/Rendering/Graphics/Shader/Compile/ShaderBackendRunResult.h"
 #include "Engine/Rendering/Graphics/Shader/Compile/ShaderCacheSubsystem.h"
 #include "Engine/Rendering/Graphics/Shader/Compile/ShaderCooker.h"
@@ -56,6 +58,8 @@
 #include "Engine/Rendering/Renderer/Pipeline/RenderPassKindInfo.h"
 #include "Engine/System/Config/ConfigSubsystem.h"
 
+#include "sw/config/ScriptReadKeys.gen.h"
+
 #include "Foundation/Reflection/ReflectionValidation.h"
 
 #include <algorithm>
@@ -64,8 +68,8 @@ namespace sw
 {
     namespace
     {
-        /** @brief `cookAllShaders` 의 단계들과 단계 사이에 넘기는 쿠킹 상태입니다. */
-        struct ShaderBatchCookerInternal
+        /** @brief `cookAllShaders` 의 단계들과 단계 사이에 넘기는 쿠킹 상태입니다. 쿠킹은 명시한 굽기라 컴파일 증표(`ShaderCompileKey`)를 여기서 낸다. */
+        struct ShaderBatchCookerInternal : private PassKeyAccess<ShaderCompileKey>
         {
             /** @brief 쿠킹 한 번의 누적 상태입니다. 병렬 구간에서는 읽기만 하고(`_resolver`), 나머지는 직렬 단계가 씁니다. */
             struct CookState
@@ -195,7 +199,7 @@ namespace sw
                     if ( reflected.has_value() )
                     {
                         // 쿠킹된 바이너리를 계약과 대조한다. 셰이더 헤더와 백엔드 상수가 한쪽만 바뀌면 여기서 이름과 숫자로 드러난다.
-                        entry._violationCount = ShaderBindingValidatorIssue::validate( *reflected, format, source.str(), binaryPath ) + countGroupSizeOverFloor( *reflected, binaryPath );
+                        entry._violationCount = ShaderBindingValidator::validate( *reflected, format, source.str(), binaryPath ) + countGroupSizeOverFloor( *reflected, binaryPath );
                         // 모든 목표 장치가 주는 groupshared 만 쓴다. 넘는 셰이더는 모바일 · 웹에서 PSO 가 서지 않으므로 굽기에서 막는다(장치 고르기도 같은 값을 요구한다).
                         if ( reflected->_groupSharedBytes > RHIDeviceLimits::kMinComputeSharedMemoryBytes )
                         {
@@ -221,7 +225,7 @@ namespace sw
             /**
              * @brief 쿠킹 한 번의 묶음 컴파일 결과를 사슬마다 작업 결과로 바꿉니다(`ShaderCompiler::compileBatch` 의 변환 — 워커에서 동시에 불린다). 컴파일 요청 하나가 사슬(같은 바이너리 파일을 만드는 작업의 묶음) 하나라 두 스레드가 한 파일을 쓰지 않습니다.
              *        반환값은 compileBatch 가 사슬 칸에 둔다 — 이 형식은 결과 칸을 쥐지 않는다.
-             * @details `ContentHash` · `ShaderCooker::writeBinary` · `ShaderReflectionData::reflect` · `ShaderBindingValidatorIssue::validate` 가 스레드 안전해야 하고,
+             * @details `ContentHash` · `ShaderCooker::writeBinary` · `ShaderReflectionData::reflect` · `ShaderBindingValidator::validate` 가 스레드 안전해야 하고,
              *          그 확인은 각 함수의 주석에 있다.
              */
             struct BatchReceiver
@@ -272,14 +276,14 @@ namespace sw
                 vector<AbsolutePath> listStale;
                 for ( const AbsolutePath& filePath : listFile )
                 {
-                    const string fileName{ PathText::getFileNamePart( filePath.str() ) };
+                    const string fileName{ PathUtil::getFileNamePart( filePath.str() ) };
                     if ( fileName == ShaderReflectionLibrary::getManifestFileName() || manifest.find( fileName ) != manifest.end() )
                         continue;
                     listStale.push_back( filePath );
                 }
                 // 옛 바이너리는 수천 개일 수 있어 한꺼번에 병렬로 지운다
                 vector<uint8> listRemoved;
-                ioRemovedCount += engine::removePaths( listStale, engine::PathRemoval::File, listRemoved );
+                ioRemovedCount += engine::PathRemovalUtil::removePaths( listStale, engine::PathRemovalKind::File, listRemoved );
                 bool bAllRemoved = true;
                 for ( size_t index = 0; index < listStale.size(); ++index )
                 {
@@ -320,7 +324,7 @@ namespace sw
                 unordered_set<string> uniqueCookedSource;
                 for ( const AbsolutePath& filePath : listFile )
                 {
-                    const string fileName{ PathText::getFileNamePart( filePath.str() ) };
+                    const string fileName{ PathUtil::getFileNamePart( filePath.str() ) };
                     if ( fileName == ShaderReflectionLibrary::getManifestFileName() )
                         continue;
                     const auto requestIt = mapRequest.find( fileName );
@@ -455,7 +459,7 @@ namespace sw
                 }
                 BatchReceiver        receiver{ &listTask, &listChain, &listDesc };
                 vector<FormatResult> listChainResult =
-                    ShaderCompiler::compileBatch( listDesc, ShaderRecordScope::Source, SW_DELEGATE_METHOD( ShaderCompileTransform<FormatResult>, &BatchReceiver::finishChain, &receiver ) );
+                    ShaderCompiler::compileBatch( makeKey(), listDesc, ShaderRecordScope::Source, SW_DELEGATE_METHOD( ShaderCompileTransform<FormatResult>, &BatchReceiver::finishChain, &receiver ) );
                 // 사슬의 첫 작업이 결과를 갖고, 같은 바이너리를 만드는 나머지 작업은 실패만 함께 센다(한 스레드 — 묶음 뒤).
                 for ( size_t chainIndex = 0; chainIndex < listChain.size(); ++chainIndex )
                 {
@@ -553,6 +557,90 @@ namespace sw
                 }
             }
 
+            /** @brief 칸 형식(GL · WebGPU)의 @p reflection 이 읽는 엔진 텍스처 역할의 비트입니다. 결합 샘플러의 이름은 형식마다 달라 칸 번호로 본다. */
+            static uint64 makeEngineTextureMask( const ShaderReflectionData& reflection )
+            {
+                uint64 mask = 0;
+                for ( const ShaderReflectedBinding& binding : reflection._listResource )
+                {
+                    if ( binding._kind != ShaderBindingKind::Texture && binding._kind != ShaderBindingKind::Sampler )
+                        continue;
+                    for ( const EngineTextureRole role : EnumRange<EngineTextureRole>{} )
+                    {
+                        if ( binding._bindPoint == shaderslot::emulated::getSlot( role ) )
+                            mask |= EnumUtil::bit<uint64>( role );
+                    }
+                }
+                return mask;
+            }
+
+            /**
+             * @brief 웹 단계 텍스처 한도(16) 때문에 조명 픽셀 셰이더에서 빠진 엔진 텍스처를 셰이더마다 한 줄로 남깁니다(common.hlsli 의 단계 텍스처 예산).
+             * @details 웹 리플렉션만으로는 예산이 뺀 읽기와 셰이더가 본디 하지 않는 읽기를 가르지 못한다. 같은 변형을 한도가 넉넉한 GL 로도 컴파일해 견준다.
+             *          웹에서 읽는 역할이 같은 변형은 대표 하나만 컴파일한다. 기록은 요청마다 둔다(소스마다 두면 GL 쿠킹의 기록을 덮는다).
+             *          shortcut: 대표가 묶음의 손실을 대신한다, 웹에서 읽는 역할은 같고 GL 에서 읽는 역할이 다른 변형이 생기면 묶음 열쇠에 define 을 더할지 정한다.
+             */
+            static void logWebTextureLoss( const vector<FormatTask>& listTask, const vector<FormatResult>& listResult, const ShaderEnginePolicy& enginePolicy )
+            {
+                struct VariantGroup
+                {
+                    const FormatTask* _pTask{ nullptr };
+                    uint64            _webMask{ 0 };
+                    uint32            _variantCount{ 0 };
+                };
+                vector<VariantGroup>          listGroup;
+                vector<ShaderCompileDesc>     listDesc; // `listGroup` 과 짝
+                unordered_map<string, size_t> mapGroupIndex;
+                for ( size_t index = 0; index < listTask.size(); ++index )
+                {
+                    const FormatTask&        task      = listTask[index];
+                    const ShaderCookRequest& request   = *task._pRequest;
+                    const bool               bWebPixel = task._format == RHIBackend::WebGPU && request._stage == ShaderStage::Pixel;
+                    if ( bWebPixel == false || listResult[index]._pReflection == nullptr )
+                        continue;
+                    const uint64 webMask = makeEngineTextureMask( *listResult[index]._pReflection );
+                    if ( ( webMask & EnumUtil::bit<uint64>( EngineTextureRole::ShadowMap ) ) == 0 )
+                        continue; // 조명하지 않는 셰이더는 예산이 고르는 읽기가 없다
+                    StringBuilder<constant::buffer::kMax256> key;
+                    key.appendFormat( "%# %# %#", task._source.c_str(), request._entryPoint, webMask );
+                    const auto [iter, bInserted] = mapGroupIndex.emplace( key.toString(), listGroup.size() );
+                    if ( bInserted )
+                    {
+                        listGroup.push_back( VariantGroup{ &task, webMask, 0 } );
+                        listDesc.push_back( ShaderCooker::makeCompileDesc( task._source, request._entryPoint, request._stage, RHIBackend::OpenGL, enginePolicy, request._listPermutation ) );
+                    }
+                    ++listGroup[iter->second]._variantCount;
+                }
+                if ( listGroup.empty() )
+                    return;
+
+                const vector<ShaderCompileResult> listFull = ShaderCompiler::compileBatch( makeKey(), listDesc, ShaderRecordScope::Request );
+                for ( size_t index = 0; index < listGroup.size(); ++index )
+                {
+                    const VariantGroup&                  group     = listGroup[index];
+                    const expected<ShaderReflectionData> reflected = ShaderReflectionData::reflect( listFull[index]._bytecode, RHIBackend::OpenGL );
+                    if ( reflected.has_value() == false )
+                    {
+                        SW_LOG_WARNING_ID( "ShaderCooker.WebTextureLossUnknown", "웹에서 빠진 텍스처 읽기를 견주지 못했다: %# %# - OpenGL 판을 얻지 못했다: %# %#", group._pTask->_source.c_str(),
+                                           group._pTask->_pRequest->_entryPoint, listFull[index]._errorMessage, reflected.error() );
+                        continue;
+                    }
+                    const uint64   lostMask = makeEngineTextureMask( *reflected ) & ~group._webMask;
+                    vector<string> listLost;
+                    for ( const EngineTextureRole role : EnumRange<EngineTextureRole>{} )
+                    {
+                        // 가상 그림자는 웹 전체가 끄고 실행 중에 따로 알린다(`FrameRenderer.VirtualShadowUnsupported`)
+                        if ( role != EngineTextureRole::VirtualShadowPool && ( lostMask & EnumUtil::bit<uint64>( role ) ) != 0 )
+                            listLost.emplace_back( getEngineTextureRoleName( role ) );
+                    }
+                    if ( listLost.empty() == false )
+                    {
+                        SW_LOG_INFO_ID( "ShaderCooker.WebTextureLoss", "웹 텍스처 한도로 빠진 읽기: %# %# 변형 %# 개 - %#", group._pTask->_source.c_str(), group._pTask->_pRequest->_entryPoint,
+                                        group._variantCount, StringUtil::join( listLost, ", " ) );
+                    }
+                }
+            }
+
             /**
              * @brief RHI 폴더별 리플렉션 매니페스트를 쓰고, 그 매니페스트에 없는 옛 파일을 지웁니다. 매니페스트를 못 쓴 폴더는 지우지 않습니다(다음 쿠킹이 다시 판정한다).
              * @details 옛 바이너리를 지우는 것은 쿠커의 일이다: 이 쿠킹은 요청을 모두 훑어 매니페스트를 새로 썼으므로 매니페스트 밖의 바이너리는 어떤 요청도 만들지 않는 것이다
@@ -607,7 +695,7 @@ namespace sw
                 // 생성된 셰이더 소스(머티리얼 그래프)를 먼저 맞춘다 — 그 뒤로는 손으로 쓴 셰이더 · 머티리얼과 같은 입력이다(컴파일 기록이 내용 해시로 추적한다).
                 // 쿠커와 컴파일러가 모두 DevTools 라 직접 부른다(생성기가 하나뿐이다 — 언리얼 쿠커도 머티리얼 번역기를 직접 부른다).
                 uint32 generatedCount = 0;
-                if ( MaterialGraphGeneratedPaths::refreshAll( engine::getSubsystem<AssetPaths>(), rootDir, WriteMode::Apply, &generatedCount ) == false )
+                if ( MaterialGraphCooker::cookAll( engine::getSubsystem<AssetPaths>(), rootDir, WriteMode::Apply, &generatedCount ) == false )
                     return false; // 낡은 생성물을 쿠킹하지 않는다
 
                 // 렌더 파이프라인 에셋과 엔진 데이터로 요청을 한꺼번에 모은다
@@ -643,7 +731,7 @@ namespace sw
                 {
                     const optional<DiskPath> shadersFolder = resolver->findDomainShadersFolder( domain );
                     if ( shadersFolder.has_value() )
-                        (void)resolver->getIncludeResolver().findShadowedHeaders( *shadersFolder, outListProblem );
+                        (void)resolver->getIncludeResolver().validateNoShadowedHeaders( *shadersFolder, outListProblem );
                 }
                 const ShaderEnginePolicy enginePolicy = ShaderEnginePolicy::capture();
                 for ( const RHIBackend targetFormat : listTargetFormat )
@@ -693,13 +781,56 @@ namespace sw
                         continue;
                     // 바이너리 이름에 경로 · 진입점 · 스테이지 · 퍼뮤테이션이 다 들어 요청 하나가 바이너리 하나다. 그래도 출처는 합쳐 둔다(같은 이름이면 같은 바이너리).
                     // 묶음은 요청과 같이 든다. 글 목록을 복사하면 바이너리 × 묶음마다 할당이 쌓인다.
-                    PackShaderBinary& binary = outMapBinaryOrigin[PathText::normalizePath( PathText::joinPath( slot->_binFolder, slot->_fileName ) ).str()];
-                    binary._sourceID         = PathText::normalizePath( request._shaderPath ).str();
+                    PackShaderBinary& binary = outMapBinaryOrigin[PathUtil::normalizePath( PathUtil::joinPath( slot->_binFolder, slot->_fileName ) ).str()];
+                    binary._sourceID         = PathUtil::normalizePath( request._shaderPath ).str();
                     binary._listOrigin.insert( binary._listOrigin.end(), request._listOrigin.begin(), request._listOrigin.end() );
                 }
             }
+
+            /** @brief 굽기 결과에서 졌는지만 남깁니다(워커에서 불린다 — `ShaderBatchCooker::bakeDevelopmentShaders`). */
+            static uint8 isBakeFailed( uint32 /*requestIndex*/, const ShaderCompileResult& result ) { return result._bSuccess ? SW_FALSE : SW_TRUE; }
+
+            /** @brief 요청들을 셰이더 DDC 에만 굽습니다(`ShaderBatchCooker::bakeDevelopmentShaders` 의 본체). */
+            [[nodiscard]] static bool bakeRequests( const vector<ShaderCookRequest>& listRequest )
+            {
+                const Stopwatch           watch;
+                const ShaderEnginePolicy  enginePolicy = ShaderEnginePolicy::capture();
+                vector<ShaderCompileDesc> listDesc;
+                for ( const ShaderCookRequest& request : listRequest )
+                {
+                    for ( const RHIBackend backend : RHIAvailability::getScenarioBackends() )
+                    {
+                        if ( findBinarySlot( request, backend ).has_value() )
+                            listDesc.push_back( ShaderCooker::makeCompileDesc( ShaderSourceID{ request._shaderPath }, request._entryPoint, request._stage, backend, enginePolicy, request._listPermutation ) );
+                    }
+                }
+                const vector<uint8> listFailed  = ShaderCompiler::compileBatch( makeKey(), listDesc, ShaderRecordScope::Request, SW_DELEGATE_FUNCTION( ShaderCompileTransform<uint8>, &isBakeFailed ) );
+                uint32              failedCount = 0;
+                for ( size_t index = 0; index < listDesc.size(); ++index )
+                {
+                    if ( listFailed[index] == SW_FALSE )
+                        continue;
+                    ++failedCount;
+                    SW_LOG_ERROR_ID( "ShaderCooker.DevelopmentShaderFailed", "Shader does not compile: '%#' %# (%#)", listDesc[index]._source.str(), listDesc[index]._entryPoint,
+                                     ShaderCooker::getSubfolderForFormat( listDesc[index]._targetFormat ) );
+                }
+                SW_LOG_INFO_ID( "ShaderCooker.DevelopmentShadersBaked", "Development shaders baked for every scenario backend: %# request(s) from %# variant(s), %# failed, %# ms", listDesc.size(), listRequest.size(), failedCount,
+                                watch.getElapsed().toMilliseconds() );
+                return failedCount == 0;
+            }
         };
     } // namespace
+
+    bool ShaderBatchCooker::bakeDevelopmentShaders()
+    {
+        vector<ShaderCookRequest> listRequest;
+        if ( ShaderCookRequestCollector::collectAllRequests( engine::getSubsystem<AssetPaths>().getRootFolderPath(), listRequest, ShaderRequestUse::Development ) == false )
+        {
+            SW_LOG_ERROR_ID( "ShaderCooker.DevelopmentRequestsUnavailable", "The development shader requests could not be collected (see the error above)" );
+            return false;
+        }
+        return ShaderBatchCookerInternal::bakeRequests( listRequest );
+    }
 
     ShaderCookSummary ShaderBatchCooker::cookAllShaders( const AbsolutePath&       cookedDir,
                                                          const AbsolutePath&       contentRoot,
@@ -853,7 +984,8 @@ namespace sw
         const AbsolutePath&                  contentRoot = assetPaths.getRootFolderPath();
         const optional<ShaderSourceResolver> resolver    = ShaderSourceResolver::make( assetPaths );
         vector<ShaderCookRequest>            listRequest;
-        if ( resolver.has_value() == false || ShaderCookRequestCollector::collectAllRequests( contentRoot, listRequest ) == false )
+        // 개발 요청은 배포 요청을 품고 보기 모드 · 메시지 변형을 더 든다 — 문법 검사(`shader-syntax-check`)가 그 define 도 한 번씩 컴파일한다.
+        if ( resolver.has_value() == false || ShaderCookRequestCollector::collectAllRequests( contentRoot, listRequest, ShaderRequestUse::Development ) == false )
         {
             SW_LOG_ERROR_ID( "ShaderCooker.CompilePlanUnavailable", "The shader compile plan cannot be made: the include roots or the cook requests could not be resolved (see the error above)" );
             return false;
@@ -865,33 +997,33 @@ namespace sw
         writer.key( "contentRoot" );
         writer.valueString( contentRoot.str() );
         // include 검색 순서의 루트 도메인(소스 폴더 다음) — 콘텐츠 루트 기준 상대 경로라 워크트리의 같은 자리로 옮겨 읽는다.
-        writer.key( "includeRoots" );
+        writer.key( ShaderPlanKey::kIncludeRoots );
         writer.beginArray();
         for ( const ShaderIncludeRootDomain& rootDomain : resolver->getIncludeResolver().getRootDomains() )
         {
             string relative;
-            if ( PathText::tryMakePathUnderRoot( contentRoot.str(), rootDomain._shadersFolder.str(), relative ) == false )
+            if ( PathUtil::tryMakePathUnderRoot( contentRoot.str(), rootDomain._shadersFolder.str(), relative ) == false )
             {
                 SW_LOG_ERROR_ID( "ShaderCooker.CompilePlanIncludeOutside", "The shader include root '%#' is not under the content root '%#'", rootDomain._shadersFolder.str(), contentRoot.str() );
                 return false;
             }
-            writer.valueString( PathText::normalizePath( relative ).str() );
+            writer.valueString( PathUtil::normalizePath( relative ).str() );
         }
         writer.endArray();
         vector<ShaderMacroDefine> listEngineDefine;
         ShaderCompiler::appendEngineDefines( listEngineDefine, enginePolicy );
-        writer.key( "engineDefines" );
+        writer.key( ShaderPlanKey::kEngineDefines );
         ShaderBatchCookerInternal::writeDefineArray( writer, listEngineDefine );
-        writer.key( "stages" );
+        writer.key( ShaderPlanKey::kStages );
         writer.beginObject();
         for ( const ShaderStage stage : EnumRange<ShaderStage>{} )
         {
             const ShaderStageInfo& info = ShaderStageInfo::find( stage );
             writer.key( info._pTag );
             writer.beginObject();
-            writer.key( "macro" );
+            writer.key( ShaderPlanKey::kMacro );
             writer.valueString( info._pStageMacro );
-            writer.key( "entry" );
+            writer.key( ShaderPlanKey::kEntry );
             writer.valueString( info._pEntryPoint );
             writer.endObject();
         }
@@ -900,10 +1032,10 @@ namespace sw
         vector<RHIBackend> listFormat;
         for ( const RHIBackend format : EnumRange<RHIBackend>{} )
         {
-            if ( ShaderBackendCall::makeCommandLineArguments( ShaderStage::Vertex, format ).empty() == false )
+            if ( ShaderBackendParams::makeCommandLineArguments( ShaderStage::Vertex, format ).empty() == false )
                 listFormat.push_back( format );
         }
-        writer.key( "formats" );
+        writer.key( ShaderPlanKey::kFormats );
         writer.beginObject();
         for ( const RHIBackend format : listFormat )
         {
@@ -913,7 +1045,7 @@ namespace sw
             {
                 writer.key( ShaderStageInfo::find( stage )._pTag );
                 writer.beginArray();
-                for ( const string& argument : ShaderBackendCall::makeCommandLineArguments( stage, format ) )
+                for ( const string& argument : ShaderBackendParams::makeCommandLineArguments( stage, format ) )
                 {
                     writer.valueString( argument );
                 }
@@ -922,7 +1054,7 @@ namespace sw
             writer.endObject();
         }
         writer.endObject();
-        writer.key( "formatDefines" );
+        writer.key( ShaderPlanKey::kFormatDefines );
         writer.beginObject();
         for ( const RHIBackend format : listFormat )
         {
@@ -932,33 +1064,36 @@ namespace sw
             ShaderBatchCookerInternal::writeDefineArray( writer, listTargetDefine );
         }
         writer.endObject();
-        writer.key( "wgslFormat" );
+        writer.key( ShaderPlanKey::kWgslFormat );
         writer.valueString( ShaderCooker::getSubfolderForFormat( RHIBackend::WebGPU ) );
-        writer.key( "tint" );
+        // 헤더 단독 검사(shader-syntax-check --headers)가 빈 진입점을 컴파일하는 스테이지
+        writer.key( ShaderPlanKey::kPixelStage );
+        writer.valueString( ShaderStageInfo::find( ShaderStage::Pixel )._pTag );
+        writer.key( ShaderPlanKey::kTint );
         writer.beginArray();
-        for ( const string& argument : ShaderBackendCall::makeTintArguments() )
+        for ( const string& argument : ShaderBackendParams::makeTintArguments() )
         {
             writer.valueString( argument );
         }
         writer.endArray();
         // define 은 쿠커가 컴파일에 넣는 것 그대로다(`ShaderCooker::makeCompileDesc`, 엔진 define · 스테이지 매크로 · 형식 define 은 위 칸).
         // 요청의 `formats` 는 쿠커가 그 요청을 굽는 형식 폴더다(`findBinarySlot`). shader-syntax-check 는 거기 없는 형식으로 컴파일하지 않는다.
-        writer.key( "requests" );
+        writer.key( ShaderPlanKey::kRequests );
         writer.beginArray();
         for ( const ShaderCookRequest& request : listRequest )
         {
             const ShaderCompileDesc desc = ShaderCooker::makeCompileDesc( ShaderSourceID{ request._shaderPath }, request._entryPoint, request._stage, RHIBackend::DirectX12, enginePolicy,
                                                                           request._listPermutation );
             writer.beginObject();
-            writer.key( "source" );
+            writer.key( ShaderPlanKey::kSource );
             writer.valueString( desc._source.str() );
-            writer.key( "entry" );
+            writer.key( ShaderPlanKey::kEntry );
             writer.valueString( desc._entryPoint );
-            writer.key( "stage" );
+            writer.key( ShaderPlanKey::kStage );
             writer.valueString( ShaderStageInfo::find( desc._stage )._pTag );
-            writer.key( "defines" );
+            writer.key( ShaderPlanKey::kDefines );
             ShaderBatchCookerInternal::writeDefineArray( writer, desc._listDefine );
-            writer.key( "formats" );
+            writer.key( ShaderPlanKey::kFormats );
             writer.beginArray();
             for ( const RHIBackend format : listFormat )
             {
@@ -1022,6 +1157,7 @@ namespace sw
         Internal::cookTasks( listTask, state, listResult );
         state._summary._compile = batchWatch.getElapsed();
         Internal::logVariantOverlap( listTask, listResult );
+        Internal::logWebTextureLoss( listTask, listResult, state._enginePolicy );
         Internal::mergeResults( listTask, listResult, state );
         Internal::writeManifests( state );
         state._summary._total = totalWatch.getElapsed();

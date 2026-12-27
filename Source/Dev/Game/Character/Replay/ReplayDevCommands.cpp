@@ -14,8 +14,8 @@
 
 #include "Dev/Engine/System/Console/DevCommandRegistrySubsystem.h"
 
+#include "Engine/World/Scene/GameObjectHash.h"
 #include "Engine/World/Scene/Scene.h"
-#include "Engine/World/Scene/SceneObjectHash.h"
 #include "Engine/World/Scene/SceneSubsystem.h"
 
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
@@ -43,7 +43,7 @@ namespace sw
                 return pReplay;
             }
 
-            /** @brief 디스크 경로 인자 하나를 이 빌드의 리플레이로 읽습니다(`ReplaySubsystem::readFile`). 못 읽으면 까닭을 담은 실패입니다. */
+            /** @brief 디스크 경로 인자 하나를 리플레이로 읽습니다(`ReplaySubsystem::readFile`). 못 읽으면 까닭을 담은 실패입니다. */
             static expected<ReplayFile, DevCommandFailure> readReplay( const string& argument )
             {
                 const expected<AbsolutePath, DevCommandFailure> path = DevCommandRegistrySubsystem::readDiskPathArgument( argument );
@@ -83,7 +83,7 @@ namespace sw
              * @brief @p file 을 틀어 틱 @p tick 까지 그 자리에서 돌고(프레임을 기다리지 않는다) 활성 장면의 오브젝트 해시를 모읍니다. 끝나면 재생을 멈춥니다.
              * @return 모은 해시. 열거나 탐색하지 못했거나 가는 길에 기록과 갈라졌으면 까닭을 담은 실패입니다.
              */
-            static expected<vector<SceneObjectHash>, DevCommandFailure> collectObjectsAt( ReplaySubsystem& replay, ReplayFile file, uint32 tick, const utf8* pLabel )
+            static expected<vector<GameObjectHash>, DevCommandFailure> collectObjectsAt( ReplaySubsystem& replay, ReplayFile file, uint32 tick, const utf8* pLabel )
             {
                 expected<void> played = replay.startPlayback( std::move( file ) );
                 if ( played.has_value() )
@@ -98,13 +98,13 @@ namespace sw
                 {
                     replay.update( GameSeconds{} );
                 }
-                const GameObjectManager* const pManager = game::findActiveObjectManager();
+                const GameObjectManager* const pManager = game::ActiveSceneUtil::findActiveObjectManager();
                 if ( replay.isPlaying() == false || pManager == nullptr )
                 {
                     replay.stopPlayback();
                     return DevCommandFailure::makeFormat( "replay: %# did not reach tick %# (it diverged from its own record or the scene went away - see the log)", pLabel, tick );
                 }
-                vector<SceneObjectHash> listObject;
+                vector<GameObjectHash> listObject;
                 ControlSystem::collectStateObjects( *pManager, listObject );
                 replay.stopPlayback();
                 return listObject;
@@ -191,15 +191,15 @@ namespace sw
                     return fail( "compare", mismatch.error() );
                 if ( mismatch->has_value() == false )
                     return DevCommandReply::ok( "replay: no tick differs where both records have a state hash" );
-                const uint32                                               tick     = **mismatch;
-                const expected<vector<SceneObjectHash>, DevCommandFailure> listLeft = collectObjectsAt( **replay, std::move( *left ), tick, "play the first record" );
+                const uint32                                              tick     = **mismatch;
+                const expected<vector<GameObjectHash>, DevCommandFailure> listLeft = collectObjectsAt( **replay, std::move( *left ), tick, "play the first record" );
                 if ( listLeft.has_value() == false )
                     return DevCommandFailure::make( listLeft.error() );
-                const expected<vector<SceneObjectHash>, DevCommandFailure> listRight = collectObjectsAt( **replay, std::move( *right ), tick, "play the second record" );
+                const expected<vector<GameObjectHash>, DevCommandFailure> listRight = collectObjectsAt( **replay, std::move( *right ), tick, "play the second record" );
                 if ( listRight.has_value() == false )
                     return DevCommandFailure::make( listRight.error() );
                 vector<string> listName;
-                (void)SceneObjectHash::findDifferingObjects( *listLeft, *listRight, listName );
+                (void)GameObjectHash::findDifferingObjects( *listLeft, *listRight, listName );
                 DevCommandReply reply = DevCommandReply::ok();
                 reply.appendFormat( "replay: the records first differ at tick %#; ", tick );
                 if ( listName.empty() )

@@ -69,10 +69,10 @@ SW_TEST_CASE( GPUBatchHighlightMaskTest, HighlightPassesSkipBatchesWithoutTheirS
     GPUMeshBatch silhouette        = test::GPUTestBatch::make( 5u, 1u );
     silhouette._highlightStyleMask = Util::bit( InstanceHighlightStyle::OccludedOutline );
 
-    const uint8 outlinePass  = RenderPassKindInfo::find( RenderPassKind::HighlightOutline ).getHighlightStyleMask();
-    const uint8 occludedPass = RenderPassKindInfo::find( RenderPassKind::HighlightOccluded ).getHighlightStyleMask();
-    const uint8 maskPass     = RenderPassKindInfo::find( RenderPassKind::HighlightOccludedMask ).getHighlightStyleMask();
-    const uint8 opaquePass   = RenderPassKindInfo::find( RenderPassKind::ForwardOpaque ).getHighlightStyleMask();
+    const uint8 outlinePass  = RenderPassKindInfo::find( "HighlightOutline" ).getHighlightStyleMask();
+    const uint8 occludedPass = RenderPassKindInfo::find( "HighlightOccluded" ).getHighlightStyleMask();
+    const uint8 maskPass     = RenderPassKindInfo::find( "HighlightOccludedMask" ).getHighlightStyleMask();
+    const uint8 opaquePass   = RenderPassKindInfo::find( "ForwardOpaque" ).getHighlightStyleMask();
     SW_EXPECT_EQUAL( 0u, static_cast<uint32>( opaquePass ) );
     SW_EXPECT_EQUAL( static_cast<uint32>( occludedPass ), static_cast<uint32>( maskPass ) );
 

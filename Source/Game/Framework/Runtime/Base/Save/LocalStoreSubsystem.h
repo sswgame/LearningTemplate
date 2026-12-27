@@ -28,16 +28,15 @@ namespace sw
     {
     public:
         static constexpr SubsystemSimulationState kSimulationState = SubsystemSimulationState::presentation(); ///< 키에 싣지 않는다: 세이브 저장소(플랫폼)
-        SW_SUBSYSTEM_NAME( "LocalStoreSubsystem" );
-        /** @brief 게임 인스턴스가 여는 저장소의 자리입니다 - 그 게임의 사용자 데이터 폴더 아래 `saves`(슬롯 `save/slot0` 은 `saves/save/slot0.swls`). */
-        static constexpr const utf8* kSaveFolder = "saves";
+        SW_SUBSYSTEM_NAME( "LocalStoreSubsystem", MemoryTag::Game );
+        /** @brief 게임 인스턴스가 여는 저장소의 자리입니다 - 그 게임의 사용자 데이터 폴더 아래 `SaveGames`(슬롯 `save/slot0` 은 `SaveGames/save/slot0.swls`). */
         /** @brief 게임 상태 세이브 · 자동 저장 슬롯의 봉인입니다. 쓰기와 읽기가 이 값 하나를 쓴다(사람이 열어 볼 세이브라 CRC 만). */
         static constexpr LocalStoreSeal kGameSaveSeal = LocalStoreSeal::None;
 
         /** @brief 끝난 요청 하나를 받습니다. */
         using CompletionFunction = LocalStoreChannel::CompletionFunction;
 
-        /** @brief 게임 인스턴스가 쓴다 - `initializeSubsystem` 이 파일 백엔드를 `kSaveFolder` 에 연다(장치 키 · 암호 제공자로 봉인한다). */
+        /** @brief 게임 인스턴스가 쓴다 - `initializeSubsystem` 이 파일 백엔드를 `constant::path::kSaveGamesFolder` 에 연다(장치 키 · 암호 제공자로 봉인한다). */
         LocalStoreSubsystem();
         /** @brief 이미 연 프런트(테스트의 `test::ImmediateLocalStore`)를 받습니다. 수명 함수(`initializeSubsystem`)를 거쳐도 다시 열지 않는다 — 게임 인스턴스에 넘겨 세울 수 있다. */
         explicit LocalStoreSubsystem( unique_ptr<ILocalStore> store );

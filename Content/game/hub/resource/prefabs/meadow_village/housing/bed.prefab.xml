@@ -1,0 +1,21 @@
+<Prefab formatVersion="0" name="HousingBed">
+	<GameObject _schemaVersion="0" _name="HousingBed" _bActive="true">
+		<_listComponent>
+			<SceneComponent _localID="12574257654564749349" _localPosition="0,0,0"
+			                _localRotation="0,0,0"
+			                _localScale="1,1,1"
+			                _attachOwner="None"
+			                _attachComponent="None" />
+			<MeshComponent _localID="7100000000000000000" _localPosition="0,0.1,0"
+			               _localRotation="0,0,0"
+			               _localScale="0.613,0.6,0.633"
+			               _attachOwner="None"
+			               _attachComponent="#ae80bcb72e918025"
+			               _meshID="guid:58b527f71acae0a48549dd81d5da8a26"
+			               _materialPath="guid:013d461677af91548a619d5234951063"
+			               _boundsRadius="2.377"
+			               _gpuSpinSeed="0"
+			               _bVisible="true" />
+		</_listComponent>
+	</GameObject>
+</Prefab>

@@ -39,10 +39,7 @@ namespace sw
         /** @brief 빠졌거나 낡았거나 검토가 남은 번역 수입니다. */
         uint32 countIncomplete() const { return _staleCount + _reviewCount + _missingCount; }
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 프로젝트 하나의 수집 결과입니다. */
     struct LocalizationGatherResult
     {
@@ -54,10 +51,7 @@ namespace sw
         bool                              _bOutOfDate{ false }; ///< 디스크의 테이블이 수집 결과와 다르다. 확인 모드의 실패 이유다
         bool                              _bWritten{ false };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief PO 내보내기나 가져오기 한 번의 결과입니다. */
     struct LocalizationExchangeResult
     {
@@ -69,10 +63,7 @@ namespace sw
         uint32   _fuzzyCount{ 0 };      ///< 검토 표시가 붙은 항목 수
         uint32   _unknownKeyCount{ 0 }; ///< 가져오기에서 원문 테이블에 없는 키의 수다. 건너뛴다
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @struct LocalizationTools
      * @brief 상태 없는 도구 함수 모음입니다. 헤드리스 진입점(`EditorAPI::runLocalizationTask`)과 테스트가 호출합니다. 헤드리스 진입점은 App 이 에디터 모듈을 로드한 뒤 호출합니다.
@@ -83,7 +74,7 @@ namespace sw
         static constexpr const utf8* kAllProjects = "all";
 
         /**
-         * @brief 기본 대상 프로젝트를 절대 경로로 반환합니다. 엔진 프로젝트와 활성 게임 팩의 `localization` 프로젝트 파일이며, @p bAllGames 이면 `Content/game/localization` 아래 모두를 포함합니다.
+         * @brief 기본 대상 프로젝트를 절대 경로로 반환합니다. 엔진 · 공용(키트) · 에디터(플러그인) 프로젝트와 활성 게임이 싣는 팩의 `localization` 프로젝트 파일이며, @p bAllGames 이면 활성 게임 대신 게임 도메인(개발 전용 · DLC 포함) 전부입니다.
          */
         static void collectProjectPaths( vector<string>& outListProjectPath, bool bAllGames = false );
         /**
@@ -91,7 +82,10 @@ namespace sw
          * @return 프로젝트나 테이블을 읽지 못했으면 false 입니다. 수집 오류는 결과의 보고에 있습니다.
          */
         [[nodiscard]] static bool gatherProject( string_view projectPath, const DiskPath& repositoryRoot, WriteMode mode, LocalizationGatherResult& outResult );
-        /** @brief 에셋 파일 하나를 프로젝트 규칙으로 스캔합니다. 대화, 규칙 XML, 리플렉션 XML 이 대상입니다. */
+        /**
+         * @brief 에셋 파일 하나를 프로젝트 규칙으로 스캔합니다. 대화, 규칙 XML, 리플렉션 XML 이 대상입니다.
+         * @details 카탈로그 파일(쿠킹 루트 표의 루트)은 규칙 줄(`assetRules`)이 없는 속성 값이 사람이 읽는 글로 보이면 경고한다 — 확인 모드가 져서 새 카탈로그의 화면 글이 번역 표 밖에 남지 않는다.
+         */
         static void gatherAssetFile( const LocalizationProject& project, TextGatherer& gatherer, string_view fileText, string_view origin );
         /** @brief 결과를 로그로 남깁니다. 사람이 읽는 보고입니다. */
         static void logGatherResult( const LocalizationGatherResult& result );

@@ -60,9 +60,18 @@ namespace sw
         void onBeginPlay() override;
 
         /** @brief 유닛 주인(또는 자원 종류)과 선택 여부의 색 인스턴스입니다. 아직 없으면 비어 있습니다. */
-        const shared_ptr<MaterialInstance>& findUnitLook( const RTSUnit& unit, bool bSelected ) const;
-        /** @brief `findUnitLook` 이 곱하는 색입니다(임포스터 카드의 색 — 머티리얼 인스턴스가 카드 셰이더와 다르다). */
+        const shared_ptr<MaterialInstance>& findUnitVisual( const RTSUnit& unit, bool bSelected ) const;
+        /** @brief `findUnitVisual` 이 곱하는 색입니다(임포스터 카드의 색 — 머티리얼 인스턴스가 카드 셰이더와 다르다). */
         SRGBColor computeUnitTint( const RTSUnit& unit, bool bSelected ) const;
+
+        /** @brief 슬롯에 보이는 유닛입니다. 다시 연 판은 유닛 번호를 처음부터 다시 쓰므로 종류까지 견줍니다(번호만 보면 앞 판의 모델이 남는다). */
+        struct UnitView
+        {
+            RTSUnitID         _id{};
+            const RTSUnitDef* _pDef{ nullptr };
+
+            bool operator==( const UnitView& other ) const { return _id == other._id && _pDef == other._pDef; }
+        };
 
     protected:
         /** @brief 플레이가 끝날 때 세운 모습을 걷고 유닛 모델 표를 놓습니다. */
@@ -116,7 +125,7 @@ namespace sw
         PROPERTY( Transient )
         optional<PrefabPool> _unitViewPool;
         PROPERTY( Transient )
-        SimulationViewSync<RTSUnitID> _unitViews; ///< 유닛 슬롯 번호 → 보일 유닛(죽음 · 안개면 없다)
+        SimulationViewSync<UnitView> _unitViews; ///< 유닛 슬롯 번호 → 보일 유닛(죽음 · 안개면 없다)
         PROPERTY( Transient )
         vector<GameObjectHandle> _listCliff;
         PROPERTY( Transient )

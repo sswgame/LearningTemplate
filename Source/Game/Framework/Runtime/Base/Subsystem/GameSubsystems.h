@@ -40,19 +40,11 @@ namespace sw
          */
         SW_GAME_API void setGameScope( SubsystemCollection* pScope );
 
-        /** @brief 게임 수명의 찾기입니다. 지금 게임 범위(그 상위까지)에서 먼저 찾고, 없으면 호스트 서브시스템 표를 본다(`SubsystemLookup`). */
-        struct GameSubsystemLookup : SubsystemLookup<GameSubsystemLookup>
-        {
-            static SubsystemCollection*     findCurrent() { return findGameScope(); }
-            static void                     setCurrent( SubsystemCollection* pCollection ) { setGameScope( pCollection ); }
-            static const ISubsystemLocator* findHost() { return internal::findHostSubsystems(); }
-        };
-
         /** @brief 게임 서브시스템을 찾습니다. 없으면 nullptr 이므로 받는 쪽이 확인해야 합니다. 짝인 `editor::findSubsystem<T>()` · `engine::findSubsystem<T>()` 와 같은 계약이다. */
         template <typename T>
         T* findSubsystem()
         {
-            return GameSubsystemLookup::find<T>();
+            return findSubsystemFrom<T>( findGameScope(), internal::findHostSubsystems() );
         }
 
         /**
@@ -62,15 +54,27 @@ namespace sw
         template <typename T>
         T& getSubsystem()
         {
-            return GameSubsystemLookup::get<T>();
+            return ::sw::internal::LowLevelReportUtil::requireNonNull( game::findSubsystem<T>(), SW_FUNCTION_SIGNATURE );
         }
 
-        /** @brief 게임 창구로 찾은 씬 매니저(`SceneSubsystem`)의 활성 씬입니다. 씬 매니저나 활성 씬이 없으면 nullptr 입니다. 짝인 `engine::findActiveScene()` 와 같은 계약이다. */
-        SW_GAME_API Scene* findActiveScene();
-        /** @brief 게임 창구로 찾은 활성 씬의 오브젝트 매니저입니다. 씬 매니저나 활성 씬이 없으면 nullptr 입니다. */
-        SW_GAME_API GameObjectManager* findActiveObjectManager();
+        /** @brief 게임 창구로 지금 활성 씬을 찾습니다. 짝은 `engine::ActiveSceneUtil` 이다. */
+        struct SW_GAME_API ActiveSceneUtil
+        {
+            /** @brief 게임 창구로 찾은 씬 매니저(`SceneSubsystem`)의 활성 씬입니다. 씬 매니저나 활성 씬이 없으면 nullptr 입니다. 짝인 `engine::ActiveSceneUtil::findActiveScene()` 와 같은 계약이다. */
+            static Scene* findActiveScene();
+
+            /** @brief 게임 창구로 찾은 활성 씬의 오브젝트 매니저입니다. 씬 매니저나 활성 씬이 없으면 nullptr 입니다. */
+            static GameObjectManager* findActiveObjectManager();
+        };
 
         /** @brief 범위를 이 객체가 사는 동안 "지금 게임 범위" 로 겁니다. 게임 인스턴스 없이 도는 테스트가 쓴다(`ScopedSubsystemCollection`). */
-        using ScopedGameScope = ScopedSubsystemCollection<GameSubsystemLookup>;
+        class ScopedGameScope : public ScopedSubsystemCollection
+        {
+        public:
+            explicit ScopedGameScope( SubsystemCollection& scope )
+                : ScopedSubsystemCollection{ scope, findGameScope(), &setGameScope }
+            {
+            }
+        };
     } // namespace game
 } // namespace sw

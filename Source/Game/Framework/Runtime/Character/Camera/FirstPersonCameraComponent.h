@@ -74,10 +74,6 @@ namespace sw
     class MeshComponent;
     class PawnComponent;
 
-} // namespace sw
-
-namespace sw
-{
     /**
      * @class FirstPersonCameraComponent
      * @brief 같은 오브젝트의 `CameraComponent` 를 1인칭 원근 시점으로 둡니다. 슈터, 복셀 샌드박스, 걷는 시뮬레이터가 함께 씁니다.
@@ -128,6 +124,11 @@ namespace sw
         const FirstPersonLook& getLook() const { return _look; }
         /** @brief 뷰 모델(같은 오브젝트의 메시 컴포넌트 이름)과 눈 기준 오프셋(오른쪽, 위, 앞), 앞을 맞추는 요를 정합니다. */
         void setViewModel( const hashed_string& componentName, const float3& offset, float32 yawOffset );
+        /**
+         * @brief 뷰 모델이 반동으로 밀린 정도(0 = 제자리, 1 = `_viewModelKickOffset` · `_viewModelKickPitch` 만큼)를 정합니다. 다음 `applyToCamera`(`setEyePosition`)가 뷰 모델을 그만큼 옮깁니다.
+         * @details 뷰 모델을 잡은 손은 리그의 손 IK 가 뷰 모델의 소켓을 따라와 함께 밀린다(언리얼 1인칭 팔의 절차 반동 자리 — 여기는 총이 앞서고 손이 IK 로 따른다).
+         */
+        void setViewModelKick( float32 kick );
         /** @brief 지금 값으로 같은 오브젝트의 카메라와 뷰 모델을 둡니다. 틱 밖에서 부르면 바로 보입니다. */
         void applyToCamera();
         /** @brief 화면 확대 배율(1 = 그대로, 쌍안경 · 조준경)입니다. 1 보다 크면 뷰 모델을 숨기고 카메라를 바로 다시 둡니다. */
@@ -159,6 +160,10 @@ namespace sw
         float3 _viewModelOffset{ 0.0f, 0.0f, 0.0f };
         PROPERTY( Category = "View Model", DisplayName = "Yaw Offset", Tooltip = "Turns the model so its front faces the view (180 when the muzzle is -Z)" )
         Radians _viewModelYawOffset{};
+        PROPERTY( Category = "View Model", DisplayName = "Kick Offset", Tooltip = "How far the fullest recoil kick moves the model: right, up and forward of the eye", Units = m )
+        float3 _viewModelKickOffset{ 0.0f, 0.005f, -0.05f };
+        PROPERTY( Category = "View Model", DisplayName = "Kick Pitch", Tooltip = "How far the fullest recoil kick tips the front of the model up", Min = 0.0, Max = 45.0 )
+        Radians _viewModelKickPitch{ Radians::fromDegrees( 4.0f ) };
         PROPERTY( Category = "Head Bob", DisplayName = "Head Bob", Tooltip = "Walking bob of the view; zero amplitude turns it off" )
         CameraHeadBobDef _headBob{};
 
@@ -175,5 +180,8 @@ namespace sw
         float32 _pendingDeltaTime; ///< 틱이 흘린 시간. 다음 `applyToCamera` 가 머리 흔들림에 쓰고 비운다
         PROPERTY( RuntimeState )
         float32 _magnification{ 1.0f };
+        // 싣지 않는다 — 든 쪽(슈터 플레이어)이 틱마다 제 상태(마지막 발사 뒤 시간)에서 다시 내 넣는다.
+        PROPERTY( Transient )
+        float32 _viewModelKick{ 0.0f }; ///< 뷰 모델이 반동으로 밀린 정도(0 ~ 1, `setViewModelKick`)
     };
 } // namespace sw

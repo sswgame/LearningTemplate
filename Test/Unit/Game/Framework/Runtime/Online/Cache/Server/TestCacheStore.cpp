@@ -9,7 +9,7 @@
 #include "Game/Framework/Runtime/Online/Service/OnlineLimit.h"
 
 #include "Framework/TestCaseRegistration.h"
-#include "Unit/Foundation/Reflection/ReflectedMethod.h"
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 #include "Unit/Game/Framework/Runtime/Online/Cache/Server/CacheStoreTestAccess.h"
 #include "Unit/Game/Framework/Runtime/Online/Cache/Server/MemoryCacheRig.h"
 
@@ -41,9 +41,9 @@ namespace
         /** @brief 들고 있는 값 · 정렬 집합 키 수입니다(만료됐지만 아직 지우지 않은 키도 센다). */
         static size_t getStoredKeyCount( sw::MemoryCacheDatabase& database )
         {
-            sw::ScopedLock<sw::mutex> lock{ sw::test::reflectedField<sw::mutex>( database, kMutexField ) };
-            return sw::test::reflectedField<sw::unordered_map<sw::string, sw::MemoryCacheDatabase::ValueEntry>>( database, kMapValueField ).size()
-                 + sw::test::reflectedField<sw::unordered_map<sw::string, sw::MemoryCacheDatabase::ScoreSetEntry>>( database, kMapScoreField ).size();
+            sw::ScopedLock<sw::mutex> lock{ sw::test::ReflectedFieldRead::edit<sw::mutex>( database, kMutexField ) };
+            return sw::test::ReflectedFieldRead::edit<sw::unordered_map<sw::string, sw::MemoryCacheDatabase::ValueEntry>>( database, kMapValueField ).size()
+                 + sw::test::ReflectedFieldRead::edit<sw::unordered_map<sw::string, sw::MemoryCacheDatabase::ScoreSetEntry>>( database, kMapScoreField ).size();
         }
     };
 
@@ -89,6 +89,14 @@ SW_TEST_CASE( CacheStoreTest, MalformedRequestsAreInvalidAndNotExecuted )
     SW_EXPECT_TRUE( rig.result( sw::CacheRequest::makeScoreSet( "board", "m", sw::ICacheStore::kMaxAbsScore + 1 ) ) == sw::ServiceStoreResult::Invalid );
     SW_EXPECT_TRUE( rig.result( sw::CacheRequest::makeScoreRange( "board", -1, 5 ) ) == sw::ServiceStoreResult::Invalid );
     SW_EXPECT_TRUE( rig.result( sw::CacheRequest::makeScoreRange( "board", 0, -1 ) ) == sw::ServiceStoreResult::Invalid );
+    // 검사는 연산 목록(`SW_CACHE_OPERATION_LIST`)의 둘째 칸이다 — 같은 칸을 적은 연산은 같은 것을 거절한다
+    SW_EXPECT_TRUE( rig.result( sw::CacheRequest::makeCompareAndSet( "neg", makeValue( "a" ), makeValue( "b" ), sw::Duration::fromMilliseconds( -1 ) ) ) == sw::ServiceStoreResult::Invalid );
+    SW_EXPECT_TRUE( rig.result( sw::CacheRequest::makeScoreAdd( "board", "", 1 ) ) == sw::ServiceStoreResult::Invalid );
+    SW_EXPECT_TRUE( rig.result( sw::CacheRequest::makeScoreAdd( "board", "m", sw::ICacheStore::kMaxAbsScore + 1 ) ) == sw::ServiceStoreResult::Invalid );
+    SW_EXPECT_TRUE( rig.result( sw::CacheRequest::makeScoreRemove( "board", "" ) ) == sw::ServiceStoreResult::Invalid );
+    SW_EXPECT_TRUE( rig.result( sw::CacheRequest::makeScoreRank( "board", "" ) ) == sw::ServiceStoreResult::Invalid );
+    // 만료 다시 걸기는 음수 만료를 받는다(바로 지운다) — 없는 키라 NotFound 다
+    SW_EXPECT_TRUE( rig.result( sw::CacheRequest::makeExpire( "neg", sw::Duration::fromMilliseconds( -1 ) ) ) == sw::ServiceStoreResult::NotFound );
 
     // 실행하지 않았다 — 아무 키도 생기지 않았다
     SW_EXPECT_TRUE( rig.result( sw::CacheRequest::makeGet( "big" ) ) == sw::ServiceStoreResult::NotFound );
@@ -449,7 +457,7 @@ SW_TEST_CASE( CacheStoreTest, ShutdownAnswersUnavailableAndDropsSubscriptions )
     listReply.clear();
     SW_REQUIRE_EQUAL( 2, storeA.pollReplies( listReply ) );
     SW_EXPECT_TRUE( listReply[0]._result == sw::ServiceStoreResult::NotFound ); // 내린 앞의 Set 은 실행되지 않았다
-    SW_EXPECT_EQUAL( int64( 0 ), listReply[1]._integer );                       // B 의 받은편지함은 지워졌다
+    SW_EXPECT_EQUAL( int64( 0 ), listReply[1]._integer );                       // B 의 구독자는 지워졌다
     sw::vector<sw::CacheMessage> listMessage;
     SW_EXPECT_EQUAL( 0, storeB.pollMessages( listMessage ) );
 }
@@ -465,7 +473,7 @@ SW_TEST_CASE( CacheStoreTest, RouterDispatchesRepliesToLiveOwnersOnly )
 
     int32             callCount = 0;
     sw::vector<uint8> listGotValue;
-    sw::Subscription  owner = router.openReplyOwner();
+    sw::Subscription  owner = router.createReplySubscription();
     router.submit( sw::CacheRequest::makeSet( "k", makeValue( "v" ), sw::Duration::zero() ), owner, [&callCount]( const sw::CacheReply& reply )
     {
         ++callCount;
@@ -509,7 +517,7 @@ SW_TEST_CASE( CacheStoreTest, RouterRefusesDeadOwnerEmptyDelegateAndEarlySubscri
     router.initialize( rig._store );
 
     sw::CacheStoreRouter   otherRouter;
-    const sw::Subscription foreignOwner = otherRouter.openReplyOwner(); // 다른 라우터의 몫
+    const sw::Subscription foreignOwner = otherRouter.createReplySubscription(); // 다른 라우터의 몫
     sw::Subscription       deadOwner;
     int32                  unavailableCount = 0;
     for ( const sw::Subscription* pOwner : { static_cast<const sw::Subscription*>( &deadOwner ), &foreignOwner } )
@@ -573,7 +581,7 @@ SW_TEST_CASE( CacheStoreTest, RouterShutdownAnswersPendingExactlyOnce )
     CacheFixture         rig;
     sw::CacheStoreRouter router;
     router.initialize( rig._store );
-    const sw::Subscription owner   = router.openReplyOwner();
+    const sw::Subscription owner   = router.createReplySubscription();
     sw::Subscription       channel = router.subscribe( "chan", []( const sw::CacheMessage& ) {} );
 
     int32 unavailableCount = 0;

@@ -22,19 +22,16 @@ namespace sw
     ENUM()
     enum class UIScaleRule : uint8
     {
-        ShortestSide,      ///< 짧은 변 / 기준 짧은 변입니다(가로와 세로 화면 모두 같은 크기이며 기본값입니다).
-        Width,             ///< 너비 / 기준 너비입니다.
-        Height,            ///< 높이 / 기준 높이입니다.
-        Fixed,             ///< 항상 1 입니다(픽셀 그대로).
-        MatchWidthOrHeight ///< 너비 배율과 높이 배율을 `_matchWidthOrHeight` 로 섞습니다(0 이면 너비, 1 이면 높이, 그 사이는 로그 공간 보간).
+        ShortestSide,       ///< 짧은 변 / 기준 짧은 변입니다(가로와 세로 화면 모두 같은 크기이며 기본값입니다).
+        Width,              ///< 너비 / 기준 너비입니다.
+        Height,             ///< 높이 / 기준 높이입니다.
+        Fixed,              ///< 항상 1 입니다(픽셀 그대로).
+        MatchWidthOrHeight, ///< 너비 배율과 높이 배율을 `_matchWidthOrHeight` 로 섞습니다(0 이면 너비, 1 이면 높이, 그 사이는 로그 공간 보간).
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @struct UIScaleSettings
-     * @brief 해상도에서 UI 배율을 구하는 규칙입니다(팩 설정 `PackEngineSettings::_uiScaleSettings` 가 가리키는 파일, 엔진 판은 `engine/ui/ui_scale.xml`).
+     * @brief 해상도에서 UI 배율을 구하는 규칙입니다(팩 설정 `PackEngineSettings::_uiScaleSettings` 가 가리키는 파일, 엔진 판은 `engine/settings/ui_scale.xml`).
      * @details 레이아웃은 UI 단위(기준 해상도의 픽셀)로 하고, 화면에 낼 때 배율을 곱한다. 배율 = clamp( 규칙( 물리 크기 ), 최소, 최대 ) × gv_uiScale
      *          (`_bApplyContentScale` 일 때만 × 창 콘텐츠 배율)이다. 게임 창은 해상도 규칙이 이미 창 크기를 따르므로 OS 배율까지 곱하면 두 번 곱하게 된다(UMG 기본과 같다).
      */

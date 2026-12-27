@@ -36,10 +36,7 @@ namespace sw
             }
         }
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     int32 MonsterInstance::countMoves() const
     {
         int32 count = 0;
@@ -48,6 +45,16 @@ namespace sw
             count += slot.isEmpty() ? 0 : 1;
         }
         return count;
+    }
+
+    bool MonsterInstance::hasUsableMove() const
+    {
+        for ( const MonsterMoveSlot& slot : _arrMove )
+        {
+            if ( slot.isEmpty() == false && slot._pp > 0 )
+                return true;
+        }
+        return false;
     }
 
     optional<int32> MonsterInstance::findMoveSlot( const hashed_string& moveID ) const
@@ -282,7 +289,7 @@ namespace sw
         return hashed_string{};
     }
 
-    bool MonsterInstance::evolve( const MonsterCollectorCatalog& catalog, MonsterInstance& inoutMonster, const hashed_string& targetSpeciesID )
+    bool MonsterInstance::evolve( const MonsterCollectorCatalog& catalog, MonsterInstance& inoutMonster, const hashed_string& targetSpeciesID, vector<MonsterGrowthEvent>& outListEvent )
     {
         const MonsterSpeciesDef* pFrom = catalog.findSpecies( inoutMonster._speciesID );
         const MonsterSpeciesDef* pTo   = catalog.findSpecies( targetSpeciesID );
@@ -293,8 +300,7 @@ namespace sw
             inoutMonster._nickname = pTo->_name;
         inoutMonster._speciesID = targetSpeciesID;
         computeStats( catalog, inoutMonster );
-        vector<MonsterGrowthEvent> listEvent; // 배운 알림은 쓰는 곳이 없다
-        learnLevelMoves( catalog, *pTo, inoutMonster, inoutMonster._level, listEvent );
+        learnLevelMoves( catalog, *pTo, inoutMonster, inoutMonster._level, outListEvent );
         return true;
     }
 
@@ -324,17 +330,17 @@ namespace sw
         if ( bSharedGroup == false )
             return nullopt;
 
-        // 진화 전 형태를 거슬러 간다. 종 수만큼만 돌아 순환 데이터에서도 멈춘다.
+        // 진화 전 형태를 거슬러 간다. 여러 종이 같은 종으로 진화하면 카탈로그에서 먼저 적은 종이 조상이다. 종 수만큼만 돌아 순환 데이터에서도 멈춘다.
         hashed_string baseID = first._speciesID;
         for ( size_t step = 0; step < catalog.getSpecies().size(); ++step )
         {
             const hashed_string previous = baseID;
             for ( const MonsterSpeciesDef& species : catalog.getSpecies() )
             {
-                for ( const EvolutionDef& evolution : species._listEvolution )
+                if ( VectorUtil::findBy<&EvolutionDef::_targetID>( species._listEvolution, previous ) != nullptr )
                 {
-                    if ( evolution._targetID == previous )
-                        baseID = species._id;
+                    baseID = species._id;
+                    break;
                 }
             }
             if ( baseID == previous )
@@ -475,22 +481,22 @@ namespace sw
         if ( io.isWriting() || io.isOk() == false )
             return;
         // 개체의 칸 사이 검사는 읽기 검사(`MonsterInstance::validateRead`)가 원소마다 했다. 카탈로그 검사만 여기서 한다. 박스 정원은 설정이다.
-        io.check( _listParty.size() <= static_cast<size_t>( kPartySize ) && _listBox.size() <= static_cast<size_t>( _boxCapacity ) );
+        io.validate( _listParty.size() <= static_cast<size_t>( kPartySize ) && _listBox.size() <= static_cast<size_t>( _boxCapacity ) );
         for ( const MonsterInstance& monster : _listParty )
         {
-            io.check( monster.isKnownTo( *_pCatalog ) );
+            io.validate( monster.isKnownTo( *_pCatalog ) );
         }
         for ( const MonsterInstance& monster : _listBox )
         {
-            io.check( monster.isKnownTo( *_pCatalog ) );
+            io.validate( monster.isKnownTo( *_pCatalog ) );
         }
         for ( const hashed_string& speciesID : _listSeen )
         {
-            io.check( _pCatalog->findSpecies( speciesID ) != nullptr );
+            io.validate( _pCatalog->findSpecies( speciesID ) != nullptr );
         }
         for ( const hashed_string& speciesID : _listCaught )
         {
-            io.check( VectorUtil::contains( _listSeen, speciesID ) );
+            io.validate( VectorUtil::contains( _listSeen, speciesID ) );
         }
     }
 

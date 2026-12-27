@@ -41,7 +41,7 @@ namespace sw
          * @brief 모듈 PCH(`pch.h`)를 굽는 번역 단위 수의 하한입니다(`tuning.min_translation_units_for_pch`, 필수 · 2 이상).
          * @details 번역 단위가 적으면 굽기 · 저장 · 읽기 비용이 아낀 파싱보다 크다 — 헤더 묶음 하나와 .cpp 하나인 키트는 PCH 로 3.5~4.2 초가 들었다(통합 측정, 대부분 pch).
          */
-        uint32 _minTranslationUnitsForPch;
+        uint32 _minTranslationUnitsForPCH;
 
         ParserConfig() noexcept;
 
@@ -71,10 +71,7 @@ namespace sw
          */
         [[nodiscard]] bool appendResourceDir();
     };
-} // namespace sw
 
-namespace sw
-{
     // ------------------------------------------------------------------------------
     // parse — CLI 플래그 (cmake/Modules/Build/ReflectionCodeGen.cmake 계약)
     // ------------------------------------------------------------------------------
@@ -95,10 +92,7 @@ namespace sw
         inline constexpr const utf8* kDump            = "--dump";
         inline constexpr const utf8* kHelp            = "--help";
     } // namespace cli
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief ReflectionParser 의 명령줄 인자입니다. 플래그 하나는 ParserConfig.cpp 의 표 한 줄입니다.
      * @details 표 한 줄이 `CommandLine` 등록 · 읽기와 사용법을 함께 만듭니다. 사용법 문구를 따로 손으로 적으면 플래그가 빠집니다.

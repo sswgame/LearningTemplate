@@ -138,7 +138,7 @@ namespace
             for ( const sw::string& tier : tiers.getRoot().getMemberNames() )
             {
                 sw::ConfigSubsystem                             manager;
-                const bool                                      bRead = manager.loadHostConfig<sw::EngineConfig>( sw::ConfigSource::disk( enginePath ).withRenderQuality( absolutePath.str(), tier ) ) != nullptr;
+                const bool                                      bRead = manager.loadHostConfig<sw::EngineConfig>( sw::ConfigSource::makeFromDisk( enginePath ).withRenderQuality( absolutePath.str(), tier ) ) != nullptr;
                 sw::fixed_string<sw::constant::buffer::kMax512> message;
                 formatTruncated( message, "%#: tier '%#' does not load over the engine config", absolutePath.str(), tier );
                 SW_EXPECT_TRUE_MSG( bRead, message );
@@ -147,13 +147,13 @@ namespace
             return bAllRead;
         }
 
-        /** @brief 플랫폼 덮어쓰기를 실제 로드 길로 읽습니다 — 커밋된 엔진 설정 위에 덮은 글(`ConfigSource::disk` 의 덮어쓰기)을 엄격하게 읽는다(바뀌는 키만 적으므로 혼자서는 형식이 서지 않는다). */
+        /** @brief 플랫폼 덮어쓰기를 실제 로드 길로 읽습니다 — 커밋된 엔진 설정 위에 덮은 글(`ConfigSource::makeFromDisk` 의 덮어쓰기)을 엄격하게 읽는다(바뀌는 키만 적으므로 혼자서는 형식이 서지 않는다). */
         [[nodiscard]] static bool loadPlatformOverride( const sw::AbsolutePath& absolutePath )
         {
             // Config/Platform/<플랫폼>/EngineConfig.json → Config/Engine/EngineConfig.json
             const sw::AbsolutePath enginePath = absolutePath.getParent().getParent().getParent().join( "Engine/EngineConfig.json" );
             sw::ConfigSubsystem    manager;
-            return manager.loadHostConfig<sw::EngineConfig>( sw::ConfigSource::disk( enginePath.str(), absolutePath.str() ) ) != nullptr;
+            return manager.loadHostConfig<sw::EngineConfig>( sw::ConfigSource::makeFromDisk( enginePath.str(), absolutePath.str() ) ) != nullptr;
         }
 
         /** @brief 앞의 줄이 먼저 맞습니다. */
@@ -161,20 +161,22 @@ namespace
             {              "Config/Engine/EngineConfig.json",                                                                                     "", &loadBaseLayer<sw::EngineConfig>},
             {                "Config/Engine/PackConfig.json",                                                                                     "",   &loadBaseLayer<sw::PackConfig>},
             {             "Config/Engine/RenderQuality.json",                                                                                     "",               &loadRenderQuality},
-            {              "Config/Engine/CookContract.json",                                       "Scripts/generators/run_generators.py (configure)",                          nullptr},
-            {          "Config/Engine/ProcessExitCodes.json",                                       "Scripts/generators/exit_codes_header.py (configure)",                          nullptr},
+            {              "Config/Build/CookContract.json",                                       "Scripts/generators/run_generators.py (configure)",                          nullptr},
+            {          "Config/Build/ProcessExitCodes.json",                                       "Scripts/generators/exit_codes_header.py (configure)",                          nullptr},
             {                             "Config/Platform/",                                                                                     "",            &loadPlatformOverride},
             {                                 "Config/Game/",                                                                                     "",      &loadStrict<sw::GameConfig>},
-            {          "Config/Server/ChatBannedWords.txt",                                               "chat word filter (word list, not keys)",                          nullptr},
-            {    "Config/Server/ChatIgnoredCharacters.txt",           "chat text normalizer (U+XXXX list, not keys - ChatModerationTest reads it)",                          nullptr},
+            {          "Config/Server/Online/ChatBannedWords.txt",                                               "chat word filter (word list, not keys)",                          nullptr},
+            {    "Config/Server/Online/ChatIgnoredCharacters.txt",           "chat text normalizer (U+XXXX list, not keys - ChatModerationTest reads it)",                          nullptr},
             {         "Config/Server/Online/Hub.online.json",                 "online kit settings: GameFramework types are not in the Engine image",                          nullptr},
-            {"Config/Server/Online/Hub.external.online.json",                 "online kit settings: GameFramework types are not in the Engine image",                          nullptr},
+            {     "Config/Server/Online/Hub.dev.online.json",                 "online kit settings: GameFramework types are not in the Engine image",                          nullptr},
+            {"Config/Server/Online/Hub.external.online.json",                "online kit settings: GameFramework types are not in the Engine image",                          nullptr},
             {              "Config/Server/Online/Providers/", "provider lists: the kits read them (GameFramework types are not in the Engine image)",                          nullptr},
             {                               "Config/Server/",                                                                                     "",    &loadStrict<sw::ServerConfig>},
             {                          "Config/Environment/",                                   "setup · packaging scripts and ReflectionParser read them, not the engine",                          nullptr},
             {                               "Config/Editor/",                "EditorConfigFileSchemaTest (editor types are not in the Engine image)",                          nullptr},
             {                                  "Config/Dev/",              "EditorConfigFileSchemaTest (DevTools types are not in the Engine image)",                          nullptr},
-            {                                "Config/Rules/",      "code rule tables: the build (layers) and Scripts/lint read them, not the engine",                          nullptr},
+            {                                "Config/Build/",                   "configure reads them (code generators · folder and layer tables), not the engine",                          nullptr},
+            {                               "Config/Verify/",                                    "Scripts/verify and the test CMake read them, not the engine",                          nullptr},
         };
 
         static const ConfigKind* findKind( sw::string_view relativePath )
@@ -205,7 +207,7 @@ SW_TEST_CASE( ConfigFileSchemaTest, EveryConfigFileLoadsStrictly )
     uint32 loadedCount{ 0 };
     for ( const sw::AbsolutePath& filePath : listFilePath )
     {
-        const sw::string normalized = sw::PathText::normalizeSeparators( filePath.str() );
+        const sw::string normalized = sw::PathUtil::normalizeSeparators( filePath.str() );
         SW_REQUIRE_TRUE_MSG( sw::StringUtil::startsWith( normalized, projectRoot.str() ), normalized.c_str() );
         sw::string relative = normalized.substr( projectRoot.str().size() );
         while ( relative.empty() == false && relative.front() == '/' )

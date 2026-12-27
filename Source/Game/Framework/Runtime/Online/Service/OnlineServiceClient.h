@@ -60,7 +60,7 @@ namespace sw
     enum class OnlineRequestKind : uint8
     {
         Session = 0, ///< 로그인한 주체가 필요하다(기본값)
-        Anonymous    ///< 로그인 없이 부른다(로그인 · 재접속). 보류 중에도 바로 간다
+        Anonymous,   ///< 로그인 없이 부른다(로그인 · 재접속). 보류 중에도 바로 간다
     };
 
     /** @brief 서비스 요청의 옵션입니다. 전송 옵션에 요청 종류를 더합니다. 키트 클라이언트(`OnlineProtocolClient::call`)가 메서드 서술자의 `kAnonymous` 로 채웁니다. */
@@ -68,10 +68,7 @@ namespace sw
     {
         OnlineRequestKind _kind{ OnlineRequestKind::Session };
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class OnlineClientService
      * @brief 클라이언트 쪽 키트 하나(계정, 거래, 채팅 등의 클라이언트)입니다. 그 영역의 요청을 보내고 알림을 받습니다.
@@ -97,7 +94,7 @@ namespace sw
         virtual void                       onServicePush( uint16 kind, BitReader& body ) = 0;
         /** @brief Hello 가 끝났을 때(처음 연결과 다시 연결) 불립니다. 계정 키트는 여기서 재접속 요청을 보냅니다. */
         virtual void onClientReady( OnlineServiceClient& /*client*/ ) {}
-        /** @brief 연결이 끊겼을 때 불립니다. 다시 연결을 기다리며, 계정 키트는 로그인 상태를 해제합니다. */
+        /** @brief 연결이 끊겼을 때 불립니다(이쪽에서 `shutdown` 으로 닫을 때도). 계정 키트는 로그인 상태를 해제합니다. */
         virtual void onClientDisconnected( OnlineServiceClient& /*client*/ ) {}
         /**
          * @brief 이 연결에서 로그인한 계정이 다른 계정으로 바뀌었을 때 불립니다(계정 키트가 알린다). 계정의 데이터를 캐시 · 버퍼에 두는 키트는 모두 비운다.
@@ -114,10 +111,7 @@ namespace sw
         uint16               _registeredRange{ 0 };         ///< 올릴 때의 영역. 기반 소멸자에서는 가상 함수를 부를 수 없어 담아 둔다
         uint32               _accountRevision{ 0 };         ///< `getAccountRevision`
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 온라인 연결 상태입니다. 진단 글의 이름은 `getEnumName` 입니다. */
     ENUM()
     enum class OnlineClientState : uint8
@@ -127,7 +121,7 @@ namespace sw
         Negotiating, ///< 열렸고 Hello 를 기다린다
         Ready,
         VersionMismatch, ///< 온라인 스키마 해시가 다르다. 다시 연결하지 않는다
-        HandshakeFailed  ///< Hello 응답이 예상 밖이다(다른 오류 코드). 같은 빌드에서는 결함이므로 다시 연결하지 않는다
+        HandshakeFailed, ///< Hello 응답이 예상 밖이다(다른 오류 코드). 같은 빌드에서는 결함이므로 다시 연결하지 않는다
     };
 
     /**
@@ -143,7 +137,7 @@ namespace sw
         {
             Tls,
             SharedEndpoint,
-            PlaintextLoopback
+            PlaintextLoopback,
         };
 
         /** @brief 이 컨텍스트로 모든 연결을 TLS 로 맺는다. 컨텍스트는 클라이언트보다 오래 산다. */
@@ -171,6 +165,7 @@ namespace sw
      * @brief 서버가 "다시 하라" 고 답한 요청의 재시도 정책입니다. 기본값이 없어 연결을 세우는 쪽이 반드시 고릅니다(`OnlineServiceClientDesc` 생성자).
      * @details - 다시 보내는 범주: `kBusy`(저장소 대기 상한 · 버전 충돌 — 적용하지 않았다), `kRateLimited`(받기 전에 거절), `kUnavailable` 은 멱등 키가 있는 요청만(커밋이 적용됐는지 모른다).
      *          - 대기는 지터를 섞은 지수 백오프(`ExponentialBackoff`, 상한 `_maxBackoff`)이고, 요청 시한 안에서만 다시 한다. 같은 요청 id · 멱등 키로 보내며 콜백은 마지막 답으로 한 번 불린다.
+     *          - `kRateLimited` 는 서버가 답에 실은 기다릴 시간(창이 닫힐 때까지)을 백오프에 더한다. 그보다 일찍 보내면 재시도를 다 써도 거절된다(HTTP 429 `Retry-After`).
      *          - 지터가 없으면 과부하로 거절된 클라이언트가 한꺼번에 돌아와 같은 폭주를 되풀이한다(AWS SDK · gRPC 재시도 정책의 지터 백오프 · 최대 시도 수).
      */
     struct SW_GAME_API OnlineRetryPolicy
@@ -210,10 +205,7 @@ namespace sw
             return settings;
         }
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class OnlineServiceClient
      * @brief 서비스 틀 클라이언트입니다.

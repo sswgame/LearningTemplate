@@ -55,7 +55,7 @@ namespace sw
 #endif
             }
 
-            /** @brief OS 사용자 폴더를 모를 때 멈춥니다 - 작업 폴더의 `Saved` 로 대신하면(옛 폴백) 세이브 · 설정이 띄운 자리마다 갈렸다. */
+            /** @brief OS 사용자 폴더를 모를 때 멈춥니다 - 작업 폴더로 대신하면(옛 폴백) 세이브 · 설정이 띄운 자리마다 갈렸다. */
             [[noreturn]] static void failUnknownUserFolder()
             {
                 reportFatalError( "The user data folder is unknown (no LOCALAPPDATA / XDG_*_HOME / HOME) - set %# to choose it", kUserDataRootVariable );
@@ -77,10 +77,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     AbsolutePath UserDataPath::getDataFolder( string_view gameName )
     {
         AbsolutePath folder = findDataFolder( gameName );
@@ -131,10 +128,6 @@ namespace sw
         return home.has_value() ? home->join( pHomeRelative ) : AbsolutePath{};
     }
 
-} // namespace sw
-
-namespace sw
-{
     LocalStoreLocation::LocalStoreLocation( Kind kind, string path )
         : _path{ std::move( path ) }
         , _kind{ kind }
@@ -149,7 +142,7 @@ namespace sw
     optional<LocalStoreLocation> LocalStoreLocation::tryUnderUserData( string_view relativePath )
     {
         // 느슨한 판정(`isAbsolutePath`)으로 거른다 - 드라이브 상대 · 드라이브 없는 루트도 데이터 폴더 아래 상대 경로가 아니다.
-        const bool bLeavesDataFolder = PathText::isAbsolutePath( relativePath ) || PathText::hasParentComponent( relativePath );
+        const bool bLeavesDataFolder = PathUtil::isAbsolutePath( relativePath ) || PathUtil::hasParentComponent( relativePath );
         if ( relativePath.empty() || bLeavesDataFolder )
             return nullopt; // `..` 는 데이터 폴더 밖으로 나간다
         return LocalStoreLocation( Kind::UnderUserData, string( relativePath ) );

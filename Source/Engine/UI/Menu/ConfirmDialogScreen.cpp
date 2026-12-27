@@ -17,15 +17,15 @@ namespace sw
         (void)SW_SET_VIEW_MODEL_FIELD( _cancelText, desc._cancelText );
     }
 
-    AnswerDialogScreen::AnswerDialogScreen( const UIScreenDef& desc, unique_ptr<Widget> root )
+    ModalDialogScreen::ModalDialogScreen( const UIScreenDef& desc, unique_ptr<Widget> root )
         : UIScreen{ desc, std::move( root ) }
         , _bFinished{ SW_FALSE }
     {
     }
 
-    AnswerDialogScreen::~AnswerDialogScreen() = default;
+    ModalDialogScreen::~ModalDialogScreen() = default;
 
-    bool AnswerDialogScreen::onCommand( const hashed_string& command, Widget& source )
+    bool ModalDialogScreen::onCommand( const hashed_string& command, Widget& source )
     {
         if ( command == hashed_string( kAcceptCommand ) )
         {
@@ -40,13 +40,13 @@ namespace sw
         return UIScreen::onCommand( command, source );
     }
 
-    bool AnswerDialogScreen::onBack()
+    bool ModalDialogScreen::onBack()
     {
         finish( ConfirmDialogResult::Cancelled );
         return true;
     }
 
-    void AnswerDialogScreen::finish( ConfirmDialogResult result )
+    void ModalDialogScreen::finish( ConfirmDialogResult result )
     {
         if ( _bFinished == SW_TRUE )
             return; // 답은 한 번 — 닫기 애니메이션 중 다시 누른 것 · 같은 프레임의 두 번째 단추
@@ -55,7 +55,7 @@ namespace sw
     }
 
     ConfirmDialogScreen::ConfirmDialogScreen( const UIScreenDef& desc, unique_ptr<Widget> root )
-        : AnswerDialogScreen{ desc, std::move( root ) }
+        : ModalDialogScreen{ desc, std::move( root ) }
         , _viewModel{}
         , _onResult{}
     {

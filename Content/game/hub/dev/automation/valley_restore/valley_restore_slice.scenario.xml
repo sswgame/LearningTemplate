@@ -1,0 +1,182 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  골짜기 복구 미니게임(maps/valley_restore/valley · 데이터 definitions/valley_restore) — 이기는 판과 지는 판.
+  이기는 판은 새 규칙을 차례로 지난다: 날마다 물을 받은 작물을 품질 2 로 거둔다 → 봄 6 일 품평회에 내 리본을 받는다 → 다음 날 편지함에 온 널빤지 · 묘목 편지를 읽는다 →
+  다리를 놓는다 → 묘목을 심고 이레 뒤 품질 1 열매를 딴다 → 품질 조건 레시피로 과수원 절임을 담근다 → 물뿌리개 · 곡괭이를 고쳐 복구 셋을 채운다.
+  지는 판은 아무것도 하지 않고 봄 28 일을 넘긴다. 걷기 · 도구는 허브 농장과 같은 입력(input/harvest_valley/farm.input.xml)이고, 밭 밖 지점은 farm.goto 로 선다.
+  구리 막대와 약초는 farm.give 로 받는다 — 광산 · 용광로 · 채집은 automation/harvest_valley/harvest_valley_gather 가 본다.
+  감시 값: Match.Result · FarmLife.ItemQuality(가방 칸의 가장 높은 품질) · FarmLife.TreeProduce(과수 자리의 열매 수) · FarmLife.UnreadLetters · FarmLife.ProjectsDone.
+  실행: App -scenario=dev/game/automation/valley_restore/valley_restore_slice.scenario.xml -unattended (체인: ctest -R Scenario.game.valley_restore)
+-->
+<Scenario name="game.valley_restore.valley_restore_slice" fixedDelta="0.0166667" timeoutFrames="3600" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+	<Launch variable="gv_firstMinigame" value="valleyrestore"/>
+	<Variable name="gv_hubAutoPlay" value="0"/>
+	<WaitUntil watch="Minigame.Active" is="valleyrestore" timeoutWall="60"/>
+	<WaitUntil watch="Farm.FarmerControllerKind" is="Player" timeoutFrames="60"/>
+	<WaitUntil watch="Object.Exists" target="Villager.maren" equals="1" timeoutFrames="60"/>
+	<Expect watch="Match.Result" is="Ongoing"/>
+	<Expect watch="Object.Exists" target="Mailbox" equals="1"/>
+	<Expect watch="Object.Exists" target="FairStand" equals="1"/>
+
+	<!-- 수확 품질: 밭 한 칸을 갈고(오른쪽 0.5 초 · 위 0.45 초 — harvest_valley_actions 와 같은 걸음), 비가 날마다 물을 주는 동안 이슬뿌리(자라는 데 3 일)를 키운다. 하루도 거르지 않아 품질 2 다 -->
+	<ActionAxis name="Move" x="1" holdTime="0.5"/>
+	<WaitUntil watch="Farm.FarmerWalking" equals="0" timeout="2"/>
+	<ActionAxis name="Move" y="1" holdTime="0.45"/>
+	<WaitUntil watch="Farm.FarmerWalking" equals="0" timeout="2"/>
+	<Action name="Farm.Use"/>
+	<WaitUntil watch="Farm.TilledCount" equals="1" timeoutFrames="60"/>
+	<DevCommand line="cheat.weather rain 864000"/>
+	<WaitUntil watch="Farm.Raining" equals="1" timeoutFrames="30"/>
+	<Store watch="Clock.Day" as="firstDay"/>
+	<Action name="Farm.Sleep"/>
+	<WaitUntil watch="Farm.WateredCount" equals="1" timeoutFrames="60"/>
+	<ActionAxis name="Move" x="1" holdTime="0.5"/>
+	<WaitUntil watch="Farm.FarmerWalking" equals="0" timeout="2"/>
+	<ActionAxis name="Move" y="1" holdTime="0.45"/>
+	<WaitUntil watch="Farm.FarmerWalking" equals="0" timeout="2"/>
+	<Action name="Farm.Tool3"/>
+	<WaitUntil watch="Farm.FarmerTool" is="Seeds" timeoutFrames="30"/>
+	<Action name="Farm.Use"/>
+	<WaitUntil watch="Farm.CropCount" equals="1" timeoutFrames="60"/>
+	<Action name="Farm.Sleep"/>
+	<WaitUntil watch="Clock.Day" increaseFrom="firstDay" increaseBy="2" timeoutFrames="30"/>
+	<AdvanceSimulation frames="3"/> <!-- 누름 사이(프레임 경계) -->
+	<Action name="Farm.Sleep"/>
+	<WaitUntil watch="Clock.Day" increaseFrom="firstDay" increaseBy="3" timeoutFrames="30"/>
+	<AdvanceSimulation frames="3"/> <!-- 누름 사이(프레임 경계) -->
+	<Action name="Farm.Sleep"/>
+	<WaitUntil watch="Clock.Day" increaseFrom="firstDay" increaseBy="4" timeoutFrames="30"/>
+	<ActionAxis name="Move" x="1" holdTime="0.5"/>
+	<WaitUntil watch="Farm.FarmerWalking" equals="0" timeout="2"/>
+	<ActionAxis name="Move" y="1" holdTime="0.45"/>
+	<WaitUntil watch="Farm.FarmerWalking" equals="0" timeout="2"/>
+	<Action name="Farm.Tool4"/>
+	<WaitUntil watch="Farm.FarmerTool" is="Hand" timeoutFrames="30"/>
+	<Action name="Farm.Use"/>
+	<WaitUntil watch="Farm.CropCount" equals="0" timeoutFrames="60"/>
+	<ExpectLog id="FarmGameMode.HarvestedXBag" contains="dewroot x1" count="1"/>
+	<Expect watch="FarmLife.ItemCount" key="dewroot" equals="1"/>
+	<Expect watch="FarmLife.ItemQuality" key="dewroot" equals="2"/>
+
+	<!-- 품평회: 봄 5 일에는 열리지 않는다. 물건은 남는다 -->
+	<DevCommand line="farm.hold FarmGameMode dewroot"/>
+	<WaitUntil watch="FarmLife.HeldItem" is="dewroot" timeoutFrames="10"/>
+	<DevCommand line="farm.goto FarmGameMode sprout_fair"/>
+	<Action name="Farm.Interact"/>
+	<AdvanceSimulation frames="10"/> <!-- 닫힌 품평회에서 누른 것이 처리되는 시간 -->
+	<ExpectLog id="FarmLife.FairEntry" contains="Closed" count="1"/>
+	<Expect watch="FarmLife.ItemCount" key="dewroot" equals="1"/>
+	<!-- 봄 6 일 10 시: 이웃 셋이 품평회 마당에 모이고, 품질 2 이슬뿌리가 리본을 받는다 -->
+	<Action name="Farm.Sleep"/>
+	<WaitUntil watch="Clock.Day" increaseFrom="firstDay" increaseBy="5" timeoutFrames="30"/>
+	<AdvanceGameTime toHour="10"/>
+	<WaitUntil watch="Schedule.Activity" target="maren" is="Attend" timeoutFrames="10"/>
+	<Expect watch="Schedule.Activity" target="odo" is="Attend"/>
+	<Expect watch="Schedule.Activity" target="tilde" is="Attend"/>
+	<Expect watch="Schedule.DistanceToPlace" target="maren" key="fair_green" atMost="3"/>
+	<DevCommand line="farm.goto FarmGameMode sprout_fair"/>
+	<Action name="Farm.Interact"/>
+	<WaitUntil watch="FarmLife.ItemCount" key="fair_ribbon" equals="1" timeoutFrames="10"/>
+	<Expect watch="FarmLife.ItemCount" key="dewroot" equals="0"/>
+	<ExpectLog id="FarmLife.FairEntry" contains="Won" count="1"/>
+
+	<!-- 편지함: 입상한 날에는 편지가 없고, 다음 날 두 통이 와 있다. 적은 순서로 한 통씩 읽는다 -->
+	<Expect watch="FarmLife.UnreadLetters" equals="0"/>
+	<DevCommand line="farm.goto FarmGameMode mailbox"/>
+	<AdvanceSimulation frames="3"/> <!-- 누름 사이(프레임 경계) -->
+	<Action name="Farm.Interact"/>
+	<AdvanceSimulation frames="10"/> <!-- 빈 편지함에서 누른 것이 처리되는 시간 -->
+	<ExpectLog id="FarmLife.LetterRead" count="0"/>
+	<Action name="Farm.Sleep"/>
+	<WaitUntil watch="Clock.Day" increaseFrom="firstDay" increaseBy="6" timeoutFrames="30"/>
+	<WaitUntil watch="FarmLife.UnreadLetters" equals="2" timeoutFrames="30"/>
+	<DevCommand line="farm.goto FarmGameMode mailbox"/>
+	<Action name="Farm.Interact"/>
+	<WaitUntil watch="FarmLife.ItemCount" key="plank" equals="4" timeoutFrames="10"/>
+	<Expect watch="FarmLife.UnreadLetters" equals="1"/>
+	<AdvanceSimulation frames="3"/> <!-- 누름 사이(프레임 경계) -->
+	<Action name="Farm.Interact"/>
+	<WaitUntil watch="FarmLife.ItemCount" key="stonefruit_sapling" equals="1" timeoutFrames="10"/>
+	<Expect watch="FarmLife.UnreadLetters" equals="0"/>
+
+	<!-- 첫 복구: 편지로 온 널빤지 넷과 약초 둘로 다리를 놓으면 광산이 열린다 -->
+	<DevCommand line="farm.give FarmGameMode wild_herb 2"/>
+	<DevCommand line="farm.goto FarmGameMode bridge"/>
+	<Action name="Farm.Interact"/>
+	<WaitUntil watch="FarmLife.ProjectsDone" equals="1" timeoutFrames="10"/>
+	<DevCommand line="farm.goto FarmGameMode mine"/>
+	<AdvanceSimulation frames="3"/> <!-- 누름 사이(프레임 경계) -->
+	<Action name="Farm.Interact"/>
+	<WaitUntil watch="FarmLife.MineFloor" equals="1" timeoutFrames="10"/>
+
+	<!-- 과수: 묘목을 심는다. 저장한 뒤 이레를 넘기면 열매 셋이 달리고(나흘째부터 하루 하나, 상한 셋), 불러오면 갓 심은 나무와 읽은 편지로 돌아간다 -->
+	<DevCommand line="farm.goto FarmGameMode orchard_north"/>
+	<WaitUntil watch="FarmLife.MineFloor" equals="0" timeoutFrames="10"/>
+	<Action name="Farm.Interact"/>
+	<WaitUntil watch="FarmLife.ItemCount" key="stonefruit_sapling" equals="0" timeoutFrames="10"/>
+	<Expect watch="FarmLife.TreeProduce" key="orchard_north" equals="0"/>
+	<DevCommand line="game.save valleyrestore/slice"/>
+	<WaitUntil watch="Save.Written" atLeast="1" timeoutWall="10"/>
+	<AdvanceGameTime hours="168"/>
+	<WaitUntil watch="FarmLife.TreeProduce" key="orchard_north" equals="3" timeoutFrames="30"/>
+	<DevCommand line="game.load valleyrestore/slice"/>
+	<WaitUntil watch="Save.Loaded" atLeast="1" timeoutWall="10"/>
+	<Expect watch="FarmLife.TreeProduce" key="orchard_north" equals="0"/>
+	<Expect watch="FarmLife.UnreadLetters" equals="0"/>
+	<Expect watch="FarmLife.ProjectsDone" equals="1"/>
+	<Expect watch="FarmLife.ItemCount" key="fair_ribbon" equals="1"/>
+	<AdvanceGameTime hours="168"/>
+	<WaitUntil watch="FarmLife.TreeProduce" key="orchard_north" equals="3" timeoutFrames="30"/>
+	<!-- 다 자란 뒤 사흘이 지난 나무라 열매가 품질 1 이다 -->
+	<DevCommand line="farm.goto FarmGameMode orchard_north"/>
+	<Action name="Farm.Interact"/>
+	<WaitUntil watch="FarmLife.ItemCount" key="stonefruit" equals="3" timeoutFrames="10"/>
+	<Expect watch="FarmLife.ItemQuality" key="stonefruit" equals="1"/>
+	<Expect watch="FarmLife.TreeProduce" key="orchard_north" equals="0"/>
+
+	<!-- 가공의 품질 조건: 절임 통은 품질 1 이상 열매를 먼저 적은 레시피로 받아 잼이 아니라 과수원 절임을 낸다 -->
+	<DevCommand line="farm.goto FarmGameMode preserves"/>
+	<AdvanceSimulation frames="3"/> <!-- 누름 사이(프레임 경계) -->
+	<Action name="Farm.Interact"/>
+	<WaitUntil watch="FarmLife.ItemCount" key="stonefruit" equals="2" timeoutFrames="10"/>
+	<AdvanceGameTime hours="2"/>
+	<AdvanceSimulation frames="2"/> <!-- 넣기와 꺼내기가 따로 눌리게 키를 뗀다(같은 프레임의 두 번은 한 번이다) -->
+	<Action name="Farm.Interact"/>
+	<WaitUntil watch="FarmLife.ItemCount" key="orchard_preserve" equals="1" timeoutFrames="10"/>
+	<Expect watch="FarmLife.ItemCount" key="jam" equals="0"/>
+
+	<!-- 남은 복구 둘: 물뿌리개는 구리 막대 둘과 리본, 곡괭이는 구리 막대 셋과 절임. 둘째까지는 판이 끝나지 않고 셋째에서 이긴다 -->
+	<DevCommand line="farm.give FarmGameMode copper_bar 5"/>
+	<DevCommand line="farm.goto FarmGameMode watering_can_upgrade"/>
+	<AdvanceSimulation frames="3"/> <!-- 누름 사이(프레임 경계) -->
+	<Action name="Farm.Interact"/>
+	<WaitUntil watch="FarmLife.ProjectsDone" equals="2" timeoutFrames="10"/>
+	<Expect watch="FarmLife.ItemCount" key="fair_ribbon" equals="0"/>
+	<AdvanceSimulation frames="5"/>
+	<Expect watch="Match.Result" is="Ongoing"/>
+	<DevCommand line="farm.goto FarmGameMode pickaxe_upgrade"/>
+	<Action name="Farm.Interact"/>
+	<WaitUntil watch="FarmLife.ProjectsDone" equals="3" timeoutFrames="10"/>
+	<WaitUntil watch="Match.Result" is="Win" timeoutFrames="10"/>
+	<WaitUntil watch="Minigame.Active" is="none" timeoutFrames="600"/>
+	<WaitUntil watch="Minigame.LastResult" is="win" timeoutWall="60"/>
+
+	<!-- 지는 판: 다시 들어간 판은 지난 판의 깃발 · 편지 · 복구로 시작하지 않는다. 봄 마지막 날(28 일)까지는 돌고, 여름 첫날에 진다 -->
+	<DevCommand line="minigame.enter valleyrestore"/>
+	<WaitUntil watch="Minigame.Active" is="valleyrestore" timeoutWall="60"/>
+	<WaitUntil watch="Match.Result" is="Ongoing" timeoutWall="60"/>
+	<AdvanceSimulation frames="5"/>
+	<Expect watch="FarmLife.ProjectsDone" equals="0"/>
+	<Expect watch="FarmLife.UnreadLetters" equals="0"/>
+	<Expect watch="FarmLife.TreeProduce" key="orchard_north" equals="0"/>
+	<Expect watch="Match.Result" is="Ongoing"/>
+	<AdvanceGameTime hours="648"/>
+	<AdvanceSimulation frames="5"/>
+	<Expect watch="Clock.Day" equals="27"/>
+	<Expect watch="Match.Result" is="Ongoing"/>
+	<AdvanceGameTime hours="24"/>
+	<WaitUntil watch="Match.Result" is="Lose" timeoutFrames="10"/>
+	<WaitUntil watch="Minigame.Active" is="none" timeoutFrames="600"/>
+	<WaitUntil watch="Minigame.LastResult" is="lose" timeoutWall="60"/>
+	<Pass/>
+</Scenario>

@@ -10,7 +10,7 @@ namespace sw
 {
     namespace
     {
-        constexpr float32 kSeamDistance = 1.0e-6f; ///< 같은 위치로 보는 거리(m)
+        constexpr float32 kSeamDistance = MathUtil::kEpsilon; ///< 같은 위치로 보는 거리(m)
 
         /**
          * @brief 자른 위치와 같은 위치의 정점을 표시합니다(UV 이음매로 갈라진 같은 위치 정점도 표시합니다).
@@ -34,10 +34,7 @@ namespace sw
             }
         }
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     bool DismemberResult::severRegions( const AppearanceGeometry& body, vector_reference<const uint16> listVertexRegion, vector_reference<const uint16> listSeveredRegion,
                                         DismemberResult& outResult )
     {
@@ -88,7 +85,7 @@ namespace sw
             if ( listUsedByKept[vertex] == SW_TRUE && listUsedBySevered[vertex] == SW_TRUE )
                 listSeamPosition.push_back( body._listPosition[vertex] );
         }
-        std::sort( listSeamPosition.begin(), listSeamPosition.end(), []( const float3& lhs, const float3& rhs )
+        VectorUtil::sort( listSeamPosition, []( const float3& lhs, const float3& rhs )
         { return lhs._x < rhs._x; } );
         vector<uint8> listSeamFlag;
         flagSeamVertices( outResult._remaining, listSeamPosition, listSeamFlag );

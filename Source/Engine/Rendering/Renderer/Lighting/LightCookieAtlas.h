@@ -53,7 +53,7 @@ namespace sw
 
         /**
          * @brief 이번 프레임의 쿠키에 칸을 나누고 @p inoutListLight 의 그 원소에 칸 번호(`_extra.w`)를 적습니다. 아틀라스 렌더 타깃이 없으면 만듭니다.
-         * @param listCookie `collectSceneLights` 가 모은 쿠키 목록(원소 번호 · 경로)
+         * @param listCookie `GPULightBuffer::collectSceneLights` 가 모은 쿠키 목록(원소 번호 · 경로)
          */
         void assignCells( IRHIDevice* pDevice, const vector<GPULightCookie>& listCookie, vector<GPULight>& inoutListLight );
         /** @brief 이번 프레임에 그릴 칸들입니다(새 칸 · 다시 읽힌 텍스처). `clearPendingDraws` 까지 남습니다. */
@@ -87,12 +87,12 @@ namespace sw
         uint32 findFreeCell() const;
 
     private:
-        vector<Entry>         _listEntry;
-        vector<CellDraw>      _listPendingDraw;
-        unique_ptr<Texture2D> _atlas;
-        RHITextureHandle      _drawnAtlasHandle{ 0 }; ///< 칸을 그린 때의 아틀라스 핸들 — 디바이스 교체로 바뀌면(내용이 비었다) 모든 칸을 다시 그린다
-        uint8                 _bHasCookies{ SW_FALSE };
-        uint8                 _bOverflowReported{ SW_FALSE };
-        RHIRetryTracker<>     _atlasCreate; ///< 이 장치에서 아틀라스를 못 만들었으면 `release` 까지 다시 만들지 않는다
+        vector<Entry>             _listEntry;
+        vector<CellDraw>          _listPendingDraw;
+        unique_ptr<Texture2D>     _atlas;
+        RHITextureHandle          _drawnAtlasHandle{ 0 }; ///< 칸을 그린 때의 아틀라스 핸들 — 디바이스 교체로 바뀌면(내용이 비었다) 모든 칸을 다시 그린다
+        uint8                     _bHasCookies{ SW_FALSE };
+        uint8                     _bOverflowReported{ SW_FALSE };
+        RHIRejectedRequestCache<> _atlasCreate; ///< 이 장치에서 아틀라스를 못 만들었으면 `release` 까지 다시 만들지 않는다
     };
 } // namespace sw

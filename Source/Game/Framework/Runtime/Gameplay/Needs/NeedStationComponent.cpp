@@ -16,7 +16,7 @@ namespace sw
     void NeedStationComponent::onBeginPlay()
     {
         Component::onBeginPlay();
-        _usedSubscription = InteractableComponent::listenCompleted<&NeedStationComponent::handleUsed>( *this );
+        _usedSubscription = InteractableComponent::registerCompleted<&NeedStationComponent::handleUsed>( *this );
     }
 
     bool NeedStationComponent::applyTo( GameObject& target )

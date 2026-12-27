@@ -11,7 +11,7 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Math/Math.h"
 
-#include "Engine/Rendering/Graphics/View/PostProcessValues.h"
+#include "Engine/Rendering/Graphics/View/PostProcessSettings.h"
 #include "Engine/World/Object/Component/Component.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
@@ -43,6 +43,8 @@ namespace sw
         void onTick( TickContext& context ) override;
         /** @brief 걸어 둔 화면 · 소리를 풉니다. */
         void onEndPlay() override;
+        /** @brief 걸린 섬광을 풀고 스폰 상태로 되돌립니다(프리팹 풀). */
+        [[nodiscard]] SpawnStateReset resetToSpawnState() override;
 
         /** @brief 섬광 하나를 받습니다(게임 스레드, 틱 밖). 지금보다 약한 섬광은 남은 것을 줄이지 않습니다. */
         void applyFlash( float32 screenIntensity, float32 deafness );
@@ -53,7 +55,7 @@ namespace sw
         float32 getBlindness() const { return _blindness; }
         FUNCTION( Watch = "Flash.Deafness", Tooltip = "Bang deafness of the target object (0..1)" )
         float32 getDeafness() const { return _deafness; }
-        /** @brief 광과민 설정을 입힌 화면 덧칠의 무게입니다. */
+        FUNCTION( Watch = "Flash.ScreenWeight", Tooltip = "White-out weight on the screen of the target object after the photosensitivity setting (0..1)" )
         float32 getScreenWeight() const { return _screenWeight; }
         bool    isBlinded() const { return _blindness >= kSenseBlockThreshold; }
         bool    isDeafened() const { return _deafness >= kSenseBlockThreshold; }
@@ -77,7 +79,7 @@ namespace sw
         PROPERTY( Category = "Flash", DisplayName = "Deaf Duration", Min = 0.0, Units = s, Tooltip = "How long a full-strength bang deafens; the second half fades out" )
         Duration _deafDuration{ Duration::fromSeconds( 6 ) };
         PROPERTY( Category = "Flash", DisplayName = "Whiteout", Tooltip = "Look of the screen at full blindness (white-out and washed afterimage)" )
-        PostProcessValues _whiteout{};
+        PostProcessSettings _whiteout{};
         PROPERTY( Category = "Flash", DisplayName = "Shake Amplitude", Min = 0.0, Units = m, Tooltip = "Camera shake of the view following this object at full strength; fades with the flash" )
         float32 _shakeAmplitude{ 0.15f };
 

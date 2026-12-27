@@ -22,35 +22,35 @@ namespace sw
     struct ViewGraphResource
     {
         /** @brief 지난 프레임의 노출 기록(읽는 칸)입니다 — 톤맵하는 패스가 읽는다. */
-        static const RenderGraphTextureSRV& autoExposureHistory() { return handles()._autoExposureHistory; }
+        static const RenderGraphTextureSRV& getAutoExposureHistory() { return getHandles()._autoExposureHistory; }
         /** @brief 이번 프레임의 노출 기록(쓰는 칸)입니다 — 톤맵하는 패스가 히스토그램 컴퓨트(UAV) 또는 1 px 그리기(렌더 타깃)로 쓰고 같은 패스가 셰이더 읽기로 읽는다. */
-        static const RenderGraphTextureUAV& autoExposureTarget() { return handles()._autoExposureTarget; }
+        static const RenderGraphTextureUAV& getAutoExposureTarget() { return getHandles()._autoExposureTarget; }
         /** @brief FSR 1 의 EASU 출력(중간 RT)입니다 — Present 가 그리고 같은 패스의 RCAS 가 읽는다. */
-        static const RenderGraphRenderTarget& upscaleIntermediate() { return handles()._upscaleIntermediate; }
+        static const RenderGraphRenderTarget& getUpscaleIntermediate() { return getHandles()._upscaleIntermediate; }
         /** @brief 점광 · 스폿 그림자 캐시 층입니다 — 다시 그리는 프레임에만 등록한다(그림자 패스가 깊이로 그리고 같은 패스의 복원이 셰이더 읽기로 읽는다). */
-        static const RenderGraphDepthWrite& shadowCacheLayer() { return handles()._shadowCacheLayer; }
+        static const RenderGraphDepthWrite& getShadowCacheLayer() { return getHandles()._shadowCacheLayer; }
         /** @brief 같은 자리 후처리 머티리얼의 앞 결과 사본(톤맵 앞)입니다 — 출력을 복사해 다음 머티리얼이 읽는다. */
-        static const RenderGraphTextureCopyDestination& postProcessChainBeforeTonemap() { return handles()._postProcessChainBeforeTonemap; }
+        static const RenderGraphTextureCopyDestination& getPostProcessChainBeforeTonemap() { return getHandles()._postProcessChainBeforeTonemap; }
         /** @brief 같은 자리 후처리 머티리얼의 앞 결과 사본(톤맵 뒤)입니다. */
-        static const RenderGraphTextureCopyDestination& postProcessChainAfterTonemap() { return handles()._postProcessChainAfterTonemap; }
+        static const RenderGraphTextureCopyDestination& getPostProcessChainAfterTonemap() { return getHandles()._postProcessChainAfterTonemap; }
         /** @brief 뷰의 깊이 사본(R32 — 이번 프레임 장면 깊이를 옮겨 HZB 를 짓는다)입니다. 2 단계 가림의 뒤 단계 · 화면 공간 반사가 그리고(렌더 타깃) RW 텍스처로 읽는다. */
-        static const RenderGraphRenderTarget& depthHistory() { return handles()._depthHistory; }
+        static const RenderGraphRenderTarget& getDepthHistory() { return getHandles()._depthHistory; }
         /** @brief 뷰의 HZB 피라미드입니다(프레임 그래프 `HZB` 의 이 뷰 칸). */
-        static const RenderGraphBufferUAV& hzb() { return handles()._hzb; }
+        static const RenderGraphBufferUAV& getHZB() { return getHandles()._hzb; }
         /** @brief 뷰의 가림 타일입니다(프레임 그래프 `OcclusionTiles` 의 이 뷰 칸). */
-        static const RenderGraphBufferUAV& occlusionTiles() { return handles()._occlusionTiles; }
+        static const RenderGraphBufferUAV& getOcclusionTiles() { return getHandles()._occlusionTiles; }
         /** @brief 주 시점 컬링 슬롯의 간접 인자입니다(프레임 그래프 `CullArgs` 의 슬롯 0). 2 단계 가림의 뒤 단계가 개수를 더한다. */
-        static const RenderGraphBufferUAV& cullArgs() { return handles()._cullArgs; }
+        static const RenderGraphBufferUAV& getCullArgs() { return getHandles()._cullArgs; }
         /** @brief 주 시점 컬링 슬롯의 가시 목록입니다(프레임 그래프 `CullVisibleInstances` 의 슬롯 0). */
-        static const RenderGraphBufferUAV& cullVisibleInstances() { return handles()._cullVisibleInstances; }
+        static const RenderGraphBufferUAV& getCullVisibleInstances() { return getHandles()._cullVisibleInstances; }
         /** @brief 주 시점 컬링 슬롯의 LOD 전환 상태입니다(프레임 그래프 `CullLODState` 의 슬롯 0 — 그 슬롯에 상태가 있을 때만). */
-        static const RenderGraphBufferUAV& cullLODState() { return handles()._cullLODState; }
+        static const RenderGraphBufferUAV& getCullLODState() { return getHandles()._cullLODState; }
         /** @brief 뷰의 디퍼드 조명 타일 간접 인자입니다 — 분류를 돌릴 수 있는 뷰만 등록한다(조명 패스가 컴퓨트로 쓰고 같은 패스가 간접 그리기로 읽는다). */
-        static const RenderGraphBufferUAV& deferredTileArgs() { return handles()._deferredTileArgs; }
+        static const RenderGraphBufferUAV& getDeferredTileArgs() { return getHandles()._deferredTileArgs; }
         /** @brief 뷰의 디퍼드 조명 타일 목록입니다(타일 그리기의 정점 셰이더가 읽는다). */
-        static const RenderGraphBufferUAV& deferredTileList() { return handles()._deferredTileList; }
+        static const RenderGraphBufferUAV& getDeferredTileList() { return getHandles()._deferredTileList; }
         /** @brief 2 단계 가림의 차례 표시입니다(프레임 그래프 `OccludedOrders`). */
-        static const RenderGraphBufferUAV& occludedOrders() { return handles()._occludedOrders; }
+        static const RenderGraphBufferUAV& getOccludedOrders() { return getHandles()._occludedOrders; }
 
         /**
          * @brief 종류 표가 고른 엔진 자원 @p resource 의 그래프 접근입니다(`RenderGraphPassDesc::usesEngineResource`).
@@ -64,8 +64,8 @@ namespace sw
          */
         static void declarePersistentResources( RenderGraph& graph )
         {
-            graph.declareResource( autoExposureHistory()._name, RenderGraphResourceKind::Persistent );
-            graph.declareResource( autoExposureTarget()._name, RenderGraphResourceKind::Persistent );
+            graph.declareResource( getAutoExposureHistory()._name, RenderGraphResourceKind::Persistent );
+            graph.declareResource( getAutoExposureTarget()._name, RenderGraphResourceKind::Persistent );
             for ( uint32 index = 0; index < kEngineResourceCount; ++index )
             {
                 const EngineResourceRow row = getEngineResourceRow( static_cast<RenderPassEngineResource>( index ) );
@@ -75,7 +75,7 @@ namespace sw
         }
 
     private:
-        /** @brief 핸들 전부를 한 번에 intern 해 두는 표입니다. 이름마다 함수 정적 지역을 두지 않고 초기화 가드는 `handles()` 하나다. */
+        /** @brief 핸들 전부를 한 번에 intern 해 두는 표입니다. 이름마다 함수 정적 지역을 두지 않고 초기화 가드는 `getHandles()` 하나다. */
         struct Handles
         {
             RenderGraphTextureSRV             _autoExposureHistory{ hashed_string( "AutoExposureHistory" ) };
@@ -95,7 +95,7 @@ namespace sw
             RenderGraphBufferUAV              _occludedOrders{ hashed_string( "OccludedOrders" ) };
         };
 
-        static const Handles& handles()
+        static const Handles& getHandles()
         {
             static const Handles s_handles{};
             return s_handles;
@@ -118,55 +118,55 @@ namespace sw
             {
                 case RenderPassEngineResource::UpscaleIntermediate:
                 {
-                    return { upscaleIntermediate(), kPersistent };
+                    return { getUpscaleIntermediate(), kPersistent };
                 }
                 case RenderPassEngineResource::DeferredTileArgs:
                 {
-                    return { deferredTileArgs(), kTransient };
+                    return { getDeferredTileArgs(), kTransient };
                 }
                 case RenderPassEngineResource::DeferredTileList:
                 {
-                    return { deferredTileList(), kTransient };
+                    return { getDeferredTileList(), kTransient };
                 }
                 case RenderPassEngineResource::ShadowCacheLayer:
                 {
-                    return { shadowCacheLayer(), kPersistent };
+                    return { getShadowCacheLayer(), kPersistent };
                 }
                 case RenderPassEngineResource::PostProcessChainBeforeTonemap:
                 {
-                    return { postProcessChainBeforeTonemap(), kPersistent };
+                    return { getPostProcessChainBeforeTonemap(), kPersistent };
                 }
                 case RenderPassEngineResource::PostProcessChainAfterTonemap:
                 {
-                    return { postProcessChainAfterTonemap(), kPersistent };
+                    return { getPostProcessChainAfterTonemap(), kPersistent };
                 }
                 case RenderPassEngineResource::DepthHistory:
                 {
-                    return { depthHistory(), kPersistent };
+                    return { getDepthHistory(), kPersistent };
                 }
                 case RenderPassEngineResource::HZB:
                 {
-                    return { hzb(), kPersistent };
+                    return { getHZB(), kPersistent };
                 }
                 case RenderPassEngineResource::HZBTiles:
                 {
-                    return { occlusionTiles(), kPersistent };
+                    return { getOcclusionTiles(), kPersistent };
                 }
                 case RenderPassEngineResource::CullArgs:
                 {
-                    return { cullArgs(), kPersistent };
+                    return { getCullArgs(), kPersistent };
                 }
                 case RenderPassEngineResource::CullVisibleInstances:
                 {
-                    return { cullVisibleInstances(), kPersistent };
+                    return { getCullVisibleInstances(), kPersistent };
                 }
                 case RenderPassEngineResource::CullLODState:
                 {
-                    return { cullLODState(), kPersistent };
+                    return { getCullLODState(), kPersistent };
                 }
                 case RenderPassEngineResource::OccludedOrders:
                 {
-                    return { occludedOrders(), kPersistent };
+                    return { getOccludedOrders(), kPersistent };
                 }
                 case RenderPassEngineResource::SceneDepthAttachment:
                 case RenderPassEngineResource::Count:
@@ -175,7 +175,7 @@ namespace sw
                 }
             }
             SW_ASSERT( false );
-            return { upscaleIntermediate(), kPersistent };
+            return { getUpscaleIntermediate(), kPersistent };
         }
     };
 } // namespace sw

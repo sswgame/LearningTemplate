@@ -30,10 +30,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     HidingSpotComponent::HidingSpotComponent( GameObject& owner )
         : Component{ owner }
         , _usedSubscription{}
@@ -77,8 +74,8 @@ namespace sw
     void HidingSpotComponent::onBeginPlay()
     {
         Component::onBeginPlay();
-        setCanEverTick( _listOccupant.empty() == false );                                                      // 숨은 채 되살아났다
-        _usedSubscription = InteractableComponent::listenCompleted<&HidingSpotComponent::handleUsed>( *this ); // 상호작용이 없는 곳은 코드(`enter` · `exit`)가 부른다
+        setCanEverTick( _listOccupant.empty() == false );                                                        // 숨은 채 되살아났다
+        _usedSubscription = InteractableComponent::registerCompleted<&HidingSpotComponent::handleUsed>( *this ); // 상호작용이 없는 곳은 코드(`enter` · `exit`)가 부른다
     }
 
     void HidingSpotComponent::onEndPlay()
@@ -99,17 +96,9 @@ namespace sw
     void HidingSpotComponent::onTick( TickContext& context )
     {
         Component::onTick( context );
-        const GameObjectManager& manager = context.getManager();
-        const bool               bGone   = ContainerUtil::containsIf( _listOccupant, [this, &manager]( const GameObjectHandle& occupant )
-                        {
-            const GameObject* const pWho = manager.resolveGameObject( occupant );
-            return pWho == nullptr || hasWalkedAway( *pWho );
-        } );
-        if ( bGone )
-        {
-            context.deferPostTickOnComponent( *this, []( HidingSpotComponent& component )
-            { component.releaseGoneOccupants(); } );
-        }
+        // 걸어 나갔는지는 숨은 쪽(남의 오브젝트)을 읽어야 안다 — 판정까지 틱 뒤에 한다.
+        context.deferPostTickOnComponent( *this, []( HidingSpotComponent& component )
+        { component.releaseGoneOccupants(); } );
     }
 
     bool HidingSpotComponent::hasWalkedAway( const GameObject& who ) const

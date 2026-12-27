@@ -107,7 +107,7 @@ namespace sw
     void SpanAllocator::retireDeferred( uint64 fenceValue )
     {
         _listReadySpan.clear();
-        _listDeferredSpan.extractReady( fenceValue, _listReadySpan ); // 넣은 순서 그대로, 남는 것도 순서를 지킨다
+        _listDeferredSpan.takeReady( fenceValue, _listReadySpan ); // 넣은 순서 그대로, 남는 것도 순서를 지킨다
         for ( const Span& span : _listReadySpan )
         {
             free( span._offset, span._count );

@@ -36,7 +36,7 @@ namespace sw
         /** @brief 이번 프레임에 넣은 것과 남은 것을 보이는 목록으로 확정하고 시간을 흘립니다. 엔진 루프가 프레임 끝에 한 번 부릅니다(게임 스레드). 0 이면(일시정지) 아무것도 빼지 않는다. */
         virtual void endFrame( GameSeconds deltaTime ) = 0;
         /** @brief 남은 도형을 @p delta 만큼 옮깁니다(월드 원점이 옮겨졌을 때 — 게임 스레드). */
-        virtual void shiftOrigin( const float3& delta ) = 0;
+        virtual void applyWorldOffset( const float3& delta ) = 0;
 
     private:
         SW_SUBSYSTEM_SLOT( IDebugDrawQueue, Optional, GameVisible );

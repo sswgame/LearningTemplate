@@ -11,7 +11,7 @@
 
 #include "Game/Framework/Runtime/Base/Subsystem/GameInstanceSubsystem.h"
 
-#include "Foundation/Reflection/ReflectionEnumMacros.h"
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {
@@ -24,7 +24,7 @@ namespace sw
         Idle = 0,
         FadingOut,
         HoldBlack,
-        FadingIn
+        FadingIn,
     };
 
     /** @brief 페이드 길이의 기본값입니다. */
@@ -57,19 +57,19 @@ namespace sw
         float32   _alpha; ///< 0=투명, 1=검정
         FadePhase _phase;
     };
-} // namespace sw
 
-namespace sw
-{
     // ------------------------------------------------------------------------------
     // 2) ScreenTransitionSubsystem: 페이드 효과와 결합된 범용 화면 전환 관리자
     // ------------------------------------------------------------------------------
     /** @brief 화면 페이드와 연동해 씬 전환 시퀀스(FadeOut → Execute → FadeIn)를 한곳에서 관리합니다. */
+    REFLECT()
     class SW_GAME_API ScreenTransitionSubsystem final : public GameInstanceSubsystem
     {
     public:
+        REFLECT_BODY();
+
         static constexpr SubsystemSimulationState kSimulationState = SubsystemSimulationState::presentation(); ///< 키에 싣지 않는다: 화면 전환
-        SW_SUBSYSTEM_NAME( "ScreenTransitionSubsystem" );
+        SW_SUBSYSTEM_NAME( "ScreenTransitionSubsystem", MemoryTag::Game );
         /** @brief 게임 인스턴스가 내려갈 때 전환 상태를 지웁니다. */
         void shutdownSubsystem() override { reset(); }
 
@@ -80,7 +80,7 @@ namespace sw
             None = 0,
             FadeOut,
             Loading,
-            FadeIn
+            FadeIn,
         };
 
         /** @brief 초기 상태로 만듭니다. */
@@ -108,7 +108,10 @@ namespace sw
          */
         void fadeInFromBlack( Duration duration );
         /** @brief 페이드 서비스를 반환합니다(읽기 전용). */
-        const ScreenFade& fade() const { return _fade; }
+        const ScreenFade& getFade() const { return _fade; }
+        /** @brief 화면을 덮은 검은 페이드의 불투명도입니다(0 = 걷힘, 1 = 완전 검정). 시나리오가 씬 전환 뒤 덮개가 걷히는 것을 본다. */
+        FUNCTION( Watch = "Screen.CoverAlpha", Tooltip = "Opacity of the black screen fade (0 clear, 1 black)" )
+        float32 getCoverAlpha() const { return _fade.getOverlayAlpha(); }
 
     private:
         ScreenFade             _fade;

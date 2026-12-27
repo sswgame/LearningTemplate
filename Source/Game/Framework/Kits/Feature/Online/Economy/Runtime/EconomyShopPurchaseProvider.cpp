@@ -2,6 +2,7 @@
 
 #include "Game/Framework/Kits/Feature/Online/Economy/Runtime/EconomyShopPurchaseProvider.h"
 
+#include "Core/Algorithm/ContainerUtil.h"
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/Constants.h"
 #include "Core/Container/EnumArray.h"
@@ -79,6 +80,20 @@ namespace sw
             {
                 for ( const LedgerBalance& after : reply._listBalance )
                 {
+                    if ( after._assetID.getKind() == LedgerAssetKind::ItemInstance )
+                    {
+                        // 장비는 지급이 개체(`item.<정의>-<id>`, 양 1)로 온다 — 상품이 그 정의를 주는지만 보고 수는 아래에서 센다
+                        const LedgerAssetID        definition = after._assetID.getDefinitionID();
+                        const LedgerBalance* const pGrant     = VectorUtil::findBy<&LedgerBalance::_assetID>( listChange, definition );
+                        const bool                 bIssued    = pGrant != nullptr && pGrant->_amount > 0 && after._amount == 1;
+                        if ( bIssued == false )
+                            return false;
+                        const int64 issuedCount = ContainerUtil::countIf( reply._listBalance, [&definition]( const LedgerBalance& issued )
+                        { return issued._assetID.getKind() == LedgerAssetKind::ItemInstance && issued._assetID.getDefinitionID() == definition; } );
+                        if ( reply._bReplayed != SW_TRUE && issuedCount != pGrant->_amount )
+                            return false;
+                        continue;
+                    }
                     const LedgerBalance* pChange  = VectorUtil::findBy<&LedgerBalance::_assetID>( listChange, after._assetID );
                     const bool           bInRange = -LedgerConstant::kMaxAmount <= after._amount && after._amount <= LedgerConstant::kMaxAmount;
                     if ( pChange == nullptr || bInRange == false )
@@ -94,7 +109,7 @@ namespace sw
             }
 
             /** @brief 서버에 보내지 않고 @p status 로 바로 답합니다(중복 누름 · 검사 실패). */
-            static void refuse( ShopPurchaseReceipt& inoutRefused, ShopPurchaseStatus status, const ShopPurchaseDelegate& onFinished )
+            static void reject( ShopPurchaseReceipt& inoutRefused, ShopPurchaseStatus status, const ShopPurchaseDelegate& onFinished )
             {
                 inoutRefused._status = status;
                 if ( onFinished.isBound() )
@@ -104,7 +119,7 @@ namespace sw
             static ShopPurchaseStatus toStatus( EconomyResult result )
             {
                 // 줄 순서는 `EconomyResult` 열거자 순서다. 열거자를 더하면 항목 수가 어긋나 컴파일이 멈춘다.
-                static constexpr auto kArrStatus = makeKeyedEnumTable<EconomyResult, ShopPurchaseStatus>( {
+                static constexpr auto kArrStatus = EnumArray<EconomyResult, ShopPurchaseStatus>::makeKeyed( {
                     {               EconomyResult::Ok,    ShopPurchaseStatus::Succeeded},
                     {     EconomyResult::UnknownOffer,     ShopPurchaseStatus::Rejected},
                     {        EconomyResult::NotOnSale,     ShopPurchaseStatus::Rejected},
@@ -134,6 +149,10 @@ namespace sw
                     {       EconomyResult::OwnListing,     ShopPurchaseStatus::Rejected},
                     {      EconomyResult::NotListable,     ShopPurchaseStatus::Rejected},
                     {     EconomyResult::MarketClosed,     ShopPurchaseStatus::Rejected},
+                    {   EconomyResult::WorkshopClosed,     ShopPurchaseStatus::Rejected},
+                    {     EconomyResult::ItemNotOwned,     ShopPurchaseStatus::Rejected},
+                    { EconomyResult::ActionNotAllowed,     ShopPurchaseStatus::Rejected},
+                    {         EconomyResult::ItemUsed,     ShopPurchaseStatus::Rejected},
                 } );
                 return kArrStatus[result];
             }
@@ -149,7 +168,7 @@ namespace sw
 
     EconomyShopPurchaseProvider::~EconomyShopPurchaseProvider() = default;
 
-    bool EconomyShopPurchaseProvider::makeOffer( const OfferDef& def, ShopOffer& outOffer )
+    bool EconomyShopPurchaseProvider::tryMakeOffer( const OfferDef& def, ShopOffer& outOffer )
     {
         const bool bHasReward       = def._listGrant.empty() == false || def.isRandom();
         const bool bOneVirtualPrice = def.isRealMoney() == false && def._listPrice.size() == 1 && bHasReward;
@@ -174,7 +193,7 @@ namespace sw
         {
             // 분류가 있는 상품은 캐시 상점 화면이 진열한다(입어 보기 · 선물 · 환불)
             ShopOffer offer{};
-            if ( def._category.empty() && makeOffer( def, offer ) )
+            if ( def._category.empty() && tryMakeOffer( def, offer ) )
                 outListOffer.push_back( std::move( offer ) );
         }
     }
@@ -202,7 +221,7 @@ namespace sw
         refused._count   = count;
         if ( _state->_bPending == SW_TRUE )
         {
-            Internal::refuse( refused, ShopPurchaseStatus::Busy, onFinished );
+            Internal::reject( refused, ShopPurchaseStatus::Busy, onFinished );
             return;
         }
         // 화면이 넘긴 줄이 아니라 카탈로그의 정의로 다시 셈한다 — 줄의 값 · 최대 수를 믿지 않는다.
@@ -210,17 +229,17 @@ namespace sw
         ShopOffer             checked{};
         int64                 total = 0;
         vector<LedgerBalance> listChange;
-        const bool            bValid = pDef != nullptr && makeOffer( *pDef, checked ) && checked.computeTotal( count, total ) && Internal::collectExpectedChanges( *pDef, count, nullptr, listChange );
+        const bool            bValid = pDef != nullptr && tryMakeOffer( *pDef, checked ) && checked.tryComputeTotal( count, total ) && Internal::collectExpectedChanges( *pDef, count, nullptr, listChange );
         if ( bValid == false )
         {
-            Internal::refuse( refused, ShopPurchaseStatus::Rejected, onFinished );
+            Internal::reject( refused, ShopPurchaseStatus::Rejected, onFinished );
             return;
         }
         // 확률 상품은 연령 규칙(`commerce.lootbox`)이 꺼진 기기에서 팔지 않는다(확인하지 않은 나이는 막는다). 연령 기록은 기기에만 있어 서버는 모른다
         static const hashed_string s_lootboxRule( "commerce.lootbox" );
         if ( pDef->isRandom() && ContentRatingSubsystem::isAllowed( s_lootboxRule ) == false )
         {
-            Internal::refuse( refused, ShopPurchaseStatus::AgeRestricted, onFinished );
+            Internal::reject( refused, ShopPurchaseStatus::AgeRestricted, onFinished );
             return;
         }
         // 뽑힌 항목은 답을 받아야 알므로, 대조할 이전 잔액은 모든 항목의 자산을 담는다

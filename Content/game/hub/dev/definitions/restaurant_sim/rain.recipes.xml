@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 항구 식당 시험판(restaurantsimrain)의 레시피 — 매니페스트의 한 에셋은 소유가 하나라 항구 식당의 파일을 함께 쓰지 못한다. -->
+<RecipeCatalog>
+	<Recipe id="broth_bowl" station="Stove" time="3"><In item="broth_noodle"/><Out item="broth_bowl"/></Recipe>
+</RecipeCatalog>

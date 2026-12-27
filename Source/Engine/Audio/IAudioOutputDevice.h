@@ -15,15 +15,15 @@
 namespace sw
 {
     /** @brief 장치가 연 출력의 형식입니다. 채널 수 0 은 "장치 없음"입니다. */
-    struct AudioOutputDevice
+    struct AudioOutputDeviceInfo
     {
         uint32 _channelCount{ 0 }; ///< 장치의 채널 수다.
         uint32 _channelMask{ 0 };  ///< 장치의 WAV 채널 마스크다(`AudioChannelLayoutInfo::kSpeaker*`).
 
         /** @brief 스피커 배치를 알려 주지 않는 장치(AAudio · 웹 · ALSA 기본 장치)가 보고하는 스테레오 형식입니다. */
-        [[nodiscard]] static AudioOutputDevice makeStereo()
+        [[nodiscard]] static AudioOutputDeviceInfo makeStereo()
         {
-            return AudioOutputDevice{ AudioChannelLayoutInfo::kStereoChannelCount, AudioChannelLayoutInfo::getChannelMask( AudioChannelLayout::Stereo ) };
+            return AudioOutputDeviceInfo{ AudioChannelLayoutInfo::kStereoChannelCount, AudioChannelLayoutInfo::getChannelMask( AudioChannelLayout::Stereo ) };
         }
     };
 
@@ -40,7 +40,7 @@ namespace sw
          * @brief 출력 장치를 열고 그 형식(채널 수 · 마스크)을 @p outDevice 에 적습니다. 아직 엔진을 당기지 않습니다.
          * @return 장치가 없으면 false 를 반환합니다(그때는 서비스의 `update` 가 렌더합니다). 실패하면 잡은 것을 스스로 놓습니다.
          */
-        [[nodiscard]] virtual bool openDevice( AudioOutputDevice& outDevice ) = 0;
+        [[nodiscard]] virtual bool openDevice( AudioOutputDeviceInfo& outDevice ) = 0;
         /** @brief 열린 장치에 @p layout 형식의 스트림을 열고, 장치 스레드에서 엔진의 `render` 를 부르기 시작합니다. 실패하면 false 입니다. */
         [[nodiscard]] virtual bool startOutput( AudioChannelLayout layout ) = 0;
         /** @brief 스트림을 닫습니다. 돌아온 뒤에는 장치 스레드가 `render` 를 부르지 않습니다(장치는 열려 있습니다). */

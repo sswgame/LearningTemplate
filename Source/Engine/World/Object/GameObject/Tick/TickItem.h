@@ -21,14 +21,17 @@ namespace sw
      */
     struct TickItem
     {
+        /** @brief 파도의 일괄 목록에 없다는 표시입니다(`_batchKey`). */
+        static constexpr uint64 kNotInBatch = constant::invalid_index::kUint64;
+
         Component* _pComponent{ nullptr };
-        Duration   _interval{}; ///< 주기. 0 이면 매 프레임(`TickTurn.h`)
+        Duration   _interval{}; ///< 주기. 0 이면 매 프레임(`TickSchedule.h`)
         uint32     _subTickID{ 0 };
-        uint8      _group{ 0 };                                     ///< `TickGroup`
-        uint8      _orderKey{ 64 };                                 ///< `TickPhase` + 우선순위(0..63)
-        uint8      _bHasPrerequisite{ SW_FALSE };                   ///< 선행 조건을 가진 틱(주 틱 · 서브틱)이다. 기본 경로가 아니라 스테이지에서 처리한다
-        uint8      _waveOrdinal{ 0 };                               ///< 같은 그룹 · 같은 순서 키인 앞 항목의 수(파도 키의 둘째 칸) — Batch 모드에서만 쓴다
-        uint32     _batchIndex{ constant::invalid_index::kUint32 }; ///< 파도의 일괄 목록 안 위치다. 파도에 없으면 무효 값이다(레지스트리만 쓴다)
+        uint8      _group{ 0 };                   ///< `TickGroup`
+        uint8      _orderKey{ 64 };               ///< `TickPhase` + 우선순위(0..63)
+        uint8      _bHasPrerequisite{ SW_FALSE }; ///< 선행 조건을 가진 틱(주 틱 · 서브틱)이다. 기본 경로가 아니라 스테이지에서 처리한다
+        uint8      _waveOrdinal{ 0 };             ///< 같은 그룹 · 같은 순서 키인 앞 항목의 수(파도 키의 둘째 칸) — Batch 모드에서만 쓴다
+        uint64     _batchKey{ kNotInBatch };      ///< 파도의 일괄 목록 안 정렬 키(타입 등록 번호, 풀 블록 번호)다(레지스트리만 쓴다)
     };
 
     /**

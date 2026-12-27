@@ -24,10 +24,10 @@ SW_TEST_CASE( AreaGraphTest, WalkEntersAnOpenNeighbour )
     test::declareTestFlags( { "vaultOpen" } );
     SW_REQUIRE_TRUE( graph.loadFromDetachedText( kAreaWalkXML, "AreaGraphTest" ) );
     const GameFlags flags;
-    const AreaWalk  inside = graph.walk( hashed_string( "hall" ), float2{ 1.0f, 1.0f }, float2{ 1.0f, 0.0f }, flags );
+    const AreaWalkResult  inside = graph.walk( hashed_string( "hall" ), float2{ 1.0f, 1.0f }, float2{ 1.0f, 0.0f }, flags );
     SW_EXPECT_NEAR( 2.0f, inside._position._x, 0.001f );
     SW_EXPECT_NULL( inside._pEntered );
-    const AreaWalk crossing = graph.walk( hashed_string( "hall" ), float2{ 1.0f, 3.5f }, float2{ 0.0f, 1.0f }, flags );
+    const AreaWalkResult crossing = graph.walk( hashed_string( "hall" ), float2{ 1.0f, 3.5f }, float2{ 0.0f, 1.0f }, flags );
     SW_REQUIRE_NOT_NULL( crossing._pEntered );
     SW_EXPECT_TRUE( crossing._pEntered->_id == hashed_string( "yard" ) );
     SW_EXPECT_NEAR( 4.5f, crossing._position._y, 0.001f );
@@ -40,18 +40,49 @@ SW_TEST_CASE( AreaGraphTest, WalkStopsAtALockedLinkAndAtAWall )
     test::declareTestFlags( { "vaultOpen" } );
     SW_REQUIRE_TRUE( graph.loadFromDetachedText( kAreaWalkXML, "AreaGraphTest" ) );
     GameFlags      flags;
-    const AreaWalk locked = graph.walk( hashed_string( "hall" ), float2{ 3.5f, 1.0f }, float2{ 1.0f, 0.0f }, flags );
+    const AreaWalkResult locked = graph.walk( hashed_string( "hall" ), float2{ 3.5f, 1.0f }, float2{ 1.0f, 0.0f }, flags );
     SW_REQUIRE_NOT_NULL( locked._pBlocked );
     SW_EXPECT_TRUE( locked._pBlocked->_kind == hashed_string( "vaultDoor" ) );
     SW_EXPECT_NULL( locked._pEntered );
     SW_EXPECT_TRUE( locked._position._x < 4.0f );
     flags.setFlag( sw::test::declareTestFlag( "vaultOpen" ) );
-    const AreaWalk opened = graph.walk( hashed_string( "hall" ), float2{ 3.5f, 1.0f }, float2{ 1.0f, 0.0f }, flags );
+    const AreaWalkResult opened = graph.walk( hashed_string( "hall" ), float2{ 3.5f, 1.0f }, float2{ 1.0f, 0.0f }, flags );
     SW_EXPECT_NOT_NULL( opened._pEntered );
-    const AreaWalk wall = graph.walk( hashed_string( "hall" ), float2{ 0.5f, 1.0f }, float2{ -1.0f, 0.0f }, flags );
+    const AreaWalkResult wall = graph.walk( hashed_string( "hall" ), float2{ 0.5f, 1.0f }, float2{ -1.0f, 0.0f }, flags );
     SW_EXPECT_NULL( wall._pBlocked );
     SW_EXPECT_NULL( wall._pEntered );
     SW_EXPECT_TRUE( wall._position._x > 0.0f );
+}
+
+/** @brief [AreaGraphTest] 한 번 만든 길 묶음은 모든 방의 걸음 수와 다음 방을 `tryGetPath` 와 같게 답하고, 잠긴 방 · 일방통행 반대쪽 · 모르는 방은 닿지 않는다 */
+SW_TEST_CASE( AreaGraphTest, RoutesAnswerEveryAreaFromOneSearch )
+{
+    AreaGraph graph;
+    test::declareTestFlags( { "vaultOpen" } );
+    SW_REQUIRE_TRUE( graph.loadFromDetachedText( R"(<AreaGraph><Area id="hall"/><Area id="yard"/><Area id="shed"/><Area id="vault"/><Area id="cliff"/>
+  <Link from="hall" to="yard"/><Link from="yard" to="shed"/><Link from="shed" to="vault" requires="vaultOpen"/><Link from="cliff" to="hall" oneWay="true"/></AreaGraph>)",
+                                                 "AreaGraphTest" ) );
+    GameFlags        flags;
+    const AreaRoutes locked = graph.computeRoutes( hashed_string( "hall" ), flags );
+    SW_EXPECT_EQUAL( 0, locked.findStepCount( hashed_string( "hall" ) ).value_or( -1 ) );
+    SW_EXPECT_EQUAL( 2, locked.findStepCount( hashed_string( "shed" ) ).value_or( -1 ) );
+    SW_EXPECT_TRUE( locked.findNextArea( hashed_string( "shed" ) ) == hashed_string( "yard" ) );
+    SW_EXPECT_TRUE( locked.findNextArea( hashed_string( "hall" ) ).empty() );
+    SW_EXPECT_FALSE( locked.findStepCount( hashed_string( "vault" ) ).has_value() );
+    SW_EXPECT_FALSE( locked.findStepCount( hashed_string( "cliff" ) ).has_value() );
+    SW_EXPECT_FALSE( locked.findStepCount( hashed_string( "attic" ) ).has_value() );
+    SW_EXPECT_FALSE( graph.computeRoutes( hashed_string( "attic" ), flags ).findStepCount( hashed_string( "hall" ) ).has_value() );
+
+    flags.setFlag( sw::test::declareTestFlag( "vaultOpen" ) );
+    const AreaRoutes opened = graph.computeRoutes( hashed_string( "hall" ), flags );
+    for ( const AreaDef& area : graph.getAreas() )
+    {
+        vector<hashed_string> listArea;
+        const bool            bPath = graph.tryGetPath( hashed_string( "hall" ), area._id, flags, listArea );
+        SW_EXPECT_EQUAL( bPath, opened.findStepCount( area._id ).has_value() );
+        SW_EXPECT_EQUAL( static_cast<int32>( listArea.size() ) - 1, opened.findStepCount( area._id ).value_or( -1 ) );
+        SW_EXPECT_TRUE( opened.findNextArea( area._id ) == ( listArea.size() > 1 ? listArea[1] : hashed_string{} ) );
+    }
 }
 
 /** @brief [AreaGraphTest] 연결 조건의 플래그는 그냥 이름이든 `flag( … )` 호출이든 팩의 플래그 표에 선언한 것만 읽는다. 선언하지 않은 이름(오타)은 잠긴 연결로 남지 않고 읽기 오류다 */

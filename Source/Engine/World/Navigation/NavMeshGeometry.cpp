@@ -65,7 +65,7 @@ namespace sw
             };
 
             /** @brief 셰이프 점들의 로컬 경계 상자의 반 크기와 중심을 구합니다. 점이 없으면 false 를 반환합니다. */
-            static bool computePointBox( const vector<float3>& listPoint, float3& outCenter, float3& outHalfExtents )
+            static bool tryComputePointBox( const vector<float3>& listPoint, float3& outCenter, float3& outHalfExtents )
             {
                 if ( listPoint.empty() )
                     return false;
@@ -80,10 +80,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     AABB NavConvexVolume::computeBounds() const
     {
         AABB bounds = AABB::empty();
@@ -104,19 +101,13 @@ namespace sw
         }
         return bValid;
     }
-} // namespace sw
 
-namespace sw
-{
     AABB NavOffMeshLink::computeBounds() const
     {
         const float3 reach{ _radius, _radius, _radius };
         return AABB{ float3::min( _start, _end ) - reach, float3::max( _start, _end ) + reach };
     }
-} // namespace sw
 
-namespace sw
-{
     NavMeshGeometry::NavMeshGeometry()
         : _listVertex{}
         , _listIndex{}
@@ -252,6 +243,8 @@ namespace sw
             float3{-halfExtents._x,  halfExtents._y,  halfExtents._z},
         };
         // 바깥을 보는 면이다(위에서 보아 시계 반대 방향이며, 윗면의 법선이 +Y 다). 베이크하는 쪽은 법선으로 경사를 측정한다.
+        // 서식기를 끈다. 한 줄이 한 면이다.
+        // clang-format off
         const uint32 arrIndex[36] = {
             4, 7, 6, 4, 6, 5, // 위
             0, 1, 2, 0, 2, 3, // 아래
@@ -260,6 +253,7 @@ namespace sw
             3, 7, 4, 3, 4, 0, // -X
             1, 5, 6, 1, 6, 2, // +X
         };
+        // clang-format on
         return addTriangles( arrCorner, 8, sizeof( float3 ), arrIndex, 36, world, area );
     }
 
@@ -286,7 +280,7 @@ namespace sw
             {
                 float3 center{};
                 float3 halfExtents{};
-                if ( Internal::computePointBox( shape._listPoint, center, halfExtents ) == false )
+                if ( Internal::tryComputePointBox( shape._listPoint, center, halfExtents ) == false )
                     return false;
                 return addBox( halfExtents, float4x4::makeTrs( center, float3{}, float3{ 1.0f, 1.0f, 1.0f } ) * world, area );
             }

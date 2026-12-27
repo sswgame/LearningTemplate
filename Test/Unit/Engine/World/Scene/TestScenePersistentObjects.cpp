@@ -36,7 +36,7 @@ namespace
             doc._bValid                                      = true;
             SceneDocument::StreamingCell cell{};
             cell._cell = StreamingCellCoord{ 0, 0 };
-            cell._listSceneObjectNode.push_back( test::SceneTestNode::make( 1, "Music", "2,0,5" ) );
+            cell._listGameObjectNode.push_back( test::SceneTestNode::make( 1, "Music", "2,0,5" ) );
             doc._listStreamingCell.push_back( std::move( cell ) );
             return doc;
         }
@@ -73,7 +73,7 @@ SW_TEST_CASE( ScenePersistentObjectsTest, CarryKeepsStateAndAbsolutePlace )
     SW_REQUIRE_TRUE( pFrom->shiftWorldOrigin( double3{ 1000.0, 0.0, 0.0 } ) );
     SW_EXPECT_NEAR( -990.0f, pRootScene->getLocalPosition()._x, 0.01f );
 
-    sceneManager.setWorldPlaying( true );
+    sceneManager.setScenePlaying( true );
     sceneManager.markPersistent( pRoot );
     const uint64 rootID = pRoot->getObjectID();
     const uint64 partID = pPart->getObjectID();
@@ -85,7 +85,7 @@ SW_TEST_CASE( ScenePersistentObjectsTest, CarryKeepsStateAndAbsolutePlace )
     SW_EXPECT_NEAR( 10.0f, pCarried->getPrimarySceneComponent()->getLocalPosition()._x, 0.01f );                                                 // 들어온 씬의 원점은 0 이다
     SW_EXPECT_TRUE( ( test::ScopedSceneStateRegistration::s_listRestored == vector<uint8>{ test::ScopedSceneStateRegistration::kStateByte } ) ); // 한 번, 뜬 값 그대로 되돌렸다
     SW_EXPECT_TRUE( pTo->getObjectManager()->findGameObjectByID( partID ) == nullptr );
-    sceneManager.setWorldPlaying( false );
+    sceneManager.setScenePlaying( false );
 }
 
 /** @brief [ScenePersistentObjectsTest] 셀에 든 오브젝트를 표시하면 셀이 내려가도 같은 오브젝트로 남는다 */
@@ -99,7 +99,7 @@ SW_TEST_CASE( ScenePersistentObjectsTest, MarkedObjectStaysWhenItsCellUnloads )
     SW_REQUIRE_TRUE( pMusic != nullptr );
     const uint64 musicID = pMusic->getObjectID();
 
-    sceneManager.setWorldPlaying( true );
+    sceneManager.setScenePlaying( true );
     sceneManager.markPersistent( pMusic );
     Util::streamAround( *pScene, float3{ 500.0f, 0.0f, 5.0f } );
     SW_EXPECT_EQUAL( 0u, pScene->getObjectManager()->getSubsystem<SceneStreamingSubsystem>().getLoadedCellCount() );
@@ -111,7 +111,7 @@ SW_TEST_CASE( ScenePersistentObjectsTest, MarkedObjectStaysWhenItsCellUnloads )
     vector<GameObject*> listMusic;
     pScene->getObjectManager()->findGameObjectsByBaseName( "Music", listMusic );
     SW_EXPECT_EQUAL( size_t{ 1 }, listMusic.size() );
-    sceneManager.setWorldPlaying( false );
+    sceneManager.setScenePlaying( false );
 }
 
 /** @brief [ScenePersistentObjectsTest] 하던 게임이 끝나면(타이틀로) 표시를 잊는다 — 다음 씬으로 옮기지 않는다 */
@@ -121,7 +121,7 @@ SW_TEST_CASE( ScenePersistentObjectsTest, EndedGameInstanceForgetsTheMarks )
     Scene* const   pFrom = sceneManager.createEmptyActiveScene( "From" );
     SW_REQUIRE_TRUE( pFrom != nullptr );
     GameObject* const pRoot = pFrom->getObjectManager()->createGameObject( hashed_string( "Keeper" ) );
-    sceneManager.setWorldPlaying( true );
+    sceneManager.setScenePlaying( true );
     sceneManager.markPersistent( pRoot );
     SW_EXPECT_TRUE( sceneManager.isPersistent( pRoot ) );
     const uint64 rootID = pRoot->getObjectID();
@@ -130,7 +130,7 @@ SW_TEST_CASE( ScenePersistentObjectsTest, EndedGameInstanceForgetsTheMarks )
     Scene* const pTo = sceneManager.createEmptyActiveScene( "To" );
     SW_REQUIRE_TRUE( pTo != nullptr );
     SW_EXPECT_TRUE( pTo->getObjectManager()->findGameObjectByID( rootID ) == nullptr );
-    sceneManager.setWorldPlaying( false );
+    sceneManager.setScenePlaying( false );
 }
 
 SW_TEST_FILE_END()

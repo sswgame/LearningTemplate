@@ -25,15 +25,12 @@ namespace sw
     {
         struct RigidBodyComponentInternal
         {
-            static constexpr FormatDesc kStateFormat{ "RBST" };
+            static constexpr StateFormatDesc kStateFormat{ "RBST" };
             /** @brief 감쇠 기본값입니다(Jolt `BodyCreationSettings` 의 기본 감쇠). */
             static constexpr float32 kDefaultDamping = 0.05f;
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     RigidBodySocketPhysics::RigidBodySocketPhysics( RigidBodyComponent& owner )
         : _owner{ owner }
     {
@@ -54,7 +51,7 @@ namespace sw
         _owner.setBodyType( PhysicsBodyType::Kinematic );
     }
 
-    bool RigidBodySocketPhysics::findBodyWorldTransform( float4x4& outWorldTransform ) const
+    bool RigidBodySocketPhysics::tryGetBodyWorldTransform( float4x4& outWorldTransform ) const
     {
         if ( _owner.getBodyHandle().isValid() == false )
             return false;
@@ -85,6 +82,8 @@ namespace sw
 
     void RigidBodyComponent::applyPhysicsField( const PhysicsFieldSample& sample )
     {
+        if ( getOwner().isSteppedOut() )
+            return; // 가속 · 흐름은 합이다(`PhysicsFieldSample::combine`)
         // 필드도 명령과 같은 칸 잠금 아래다(`_pendingField` 설명).
         ScopedLock<SpinLock> lock{ _motion.getCommandLock() };
         _pendingField.combine( sample );
@@ -106,13 +105,13 @@ namespace sw
         _motion.serializeState( io, RigidBodyComponentInternal::kStateFormat );
     }
 
-    void RigidBodyComponent::foldStateHash( Hasher& inoutBuilder ) const
+    void RigidBodyComponent::hashCombineState( Hasher& inoutBuilder ) const
     {
-        RigidBodyBaseComponent::foldStateHash( inoutBuilder );
-        _motion.foldStateHash( inoutBuilder );
+        RigidBodyBaseComponent::hashCombineState( inoutBuilder );
+        _motion.hashCombineState( inoutBuilder );
     }
 
-    bool RigidBodyComponent::computeStreamingBounds( AABB& outBox ) const
+    bool RigidBodyComponent::tryComputeStreamingBounds( AABB& outBox ) const
     {
         const float4x4 world  = getWorldMatrix();
         AABB           bounds = AABB::empty();
@@ -192,8 +191,8 @@ namespace sw
     {
         if ( &traveler != &getOwner() || getBodyType() != PhysicsBodyType::Dynamic )
             return;
-        _motion.setLinearVelocity( link.mapDirection( _motion.getLinearVelocity() ) );
-        _motion.setAngularVelocity( link.mapDirection( _motion.getAngularVelocity() ) );
+        _motion.setLinearVelocity( link.transformDirection( _motion.getLinearVelocity() ) );
+        _motion.setAngularVelocity( link.transformDirection( _motion.getAngularVelocity() ) );
     }
 
     void RigidBodyComponent::onRegister( GameObjectManager& manager )
@@ -262,7 +261,7 @@ namespace sw
         // 백엔드가 이미 중력 × `_gravityFactor` 를 준다 — 필드 배율의 차이만 더한다. 부력은 잠긴 비율 × 유체 밀도 ÷ 바디 밀도만큼 위로 민다.
         float3       acceleration = gravity * ( getGravityFactor() * ( field._gravityScale - 1.0f ) ) + field._acceleration;
         const bool   bOwnUp       = field._gravityUp.getLengthSquared() > MathUtil::kEpsilon;
-        const float3 fieldUp      = bOwnUp ? field._gravityUp.normalize() : up;
+        const float3 fieldUp      = bOwnUp ? field._gravityUp.normalized() : up;
         if ( bOwnUp ) // 백엔드가 준 장면 중력을 지우고 지역의 방향으로 당긴다
             acceleration = field._acceleration - ( gravity + fieldUp * ( gravityLength * field._gravityScale ) ) * getGravityFactor();
         acceleration = acceleration + fieldUp * field.computeBuoyancy( gravityLength, computeRelativeDensity( physics ) );
@@ -271,9 +270,6 @@ namespace sw
             acceleration = acceleration + ( field._flowVelocity - scene.getLinearVelocity( getBodyHandle() ) ) * MathUtil::min( field._drag, 1.0f / fixedDeltaTime );
         return acceleration * scene.getBodyMass( getBodyHandle() );
     }
-} // namespace sw
 
-namespace sw
-{
     SW_COMPONENT_STATE_CODEC( RigidBodyComponent )
 } // namespace sw

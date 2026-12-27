@@ -123,10 +123,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     UIInputRouter::UIInputRouter()
         : _focus{}
         , _pointer{}
@@ -175,7 +172,7 @@ namespace sw
             _uiInputMap.reset();
             return false;
         }
-        _uiInputMap->setInputManager( _pInput );
+        _uiInputMap->setInputSubsystem( _pInput );
         return true;
     }
 
@@ -265,7 +262,7 @@ namespace sw
             return false;
         _inputMode = mode;
         // :focus-visible 은 입력 방식을 따르므로 포커스 위젯을 다시 맞춘다.
-        WidgetTree* pFocusTree = _focus.getFocusedTree();
+        WidgetTree* pFocusTree = _focus.findFocusedTree();
         Widget*     pFocused   = pFocusTree != nullptr ? pFocusTree->findWidgetByID( _focus.getFocusedWidget() ) : nullptr;
         if ( pFocused != nullptr )
             pFocused->invalidate( WidgetDirty::kStyle );
@@ -504,10 +501,10 @@ namespace sw
     {
         WidgetTree& tree = screen.getTree();
         // 포커스가 없으면 첫 탐색 입력은 기본 포커스를 잡는 데 쓴다(어디로 갈지 모르는 채 옮기지 않는다).
-        if ( _focus.getFocusedTree() != &tree || _focus.getFocusedWidget() == kInvalidWidgetID )
+        if ( hasFocusIn( screen ) == false )
         {
             restoreFocus( screen );
-            return _focus.getFocusedTree() == &tree;
+            return _focus.findFocusedTree() == &tree;
         }
         if ( _bFocusOnlyThisFrame == SW_TRUE )
             return true; // 이 입력이 탐색 방식으로 바꾸며 기본 포커스를 잡았다 — 옮기지 않는다
@@ -556,7 +553,7 @@ namespace sw
         // 포커스가 이 화면에 있으면 포커스 경로(목록 안의 버튼, 그 목록)로, 없으면 포인터가 올라간 경로로 보낸다.
         UIWidgetPath path{};
         _focus.makeFocusPath( screen.getTree(), path );
-        if ( path.isEmpty() && _pointer.getHoverTree() == &screen.getTree() )
+        if ( path.isEmpty() && _pointer.findHoverTree() == &screen.getTree() )
             path = _pointer.getHoverPath();
         if ( routeActionAlong( screen, path, scrollAction, value ) )
             consumeAction( *_uiInputMap, scrollAction );
@@ -587,8 +584,8 @@ namespace sw
     void UIInputRouter::updateKeyboardFocus( const UIViewport& viewport )
     {
         const Widget* pFocused = nullptr;
-        if ( _focus.getFocusedTree() != nullptr )
-            pFocused = _focus.getFocusedTree()->findWidgetByID( _focus.getFocusedWidget() );
+        if ( _focus.findFocusedTree() != nullptr )
+            pFocused = _focus.findFocusedTree()->findWidgetByID( _focus.getFocusedWidget() );
         const bool bWantsText = pFocused != nullptr && pFocused->supportsTextInput();
         if ( bWantsText == false )
         {
@@ -619,15 +616,20 @@ namespace sw
 
     void UIInputRouter::dispatchTextEvent( string_view text, bool bComposition )
     {
-        WidgetTree* pTree   = _focus.getFocusedTree();
+        WidgetTree* pTree   = _focus.findFocusedTree();
         Widget*     pWidget = pTree != nullptr ? pTree->findWidgetByID( _focus.getFocusedWidget() ) : nullptr;
         if ( pWidget == nullptr || pWidget->supportsTextInput() == false )
             return;
         UITextEvent event{};
         event._text         = string{ text };
         event._bComposition = bComposition ? SW_TRUE : SW_FALSE;
-        const WidgetTree::DispatchScope dispatch{ *pTree };
+        const WidgetTree::ScopedEventDispatch dispatch{ *pTree };
         (void)pWidget->onTextEvent( event );
+    }
+
+    bool UIInputRouter::hasFocusIn( const UIScreen& screen ) const
+    {
+        return _focus.findFocusedTree() == &screen.getTree() && _focus.getFocusedWidget() != kInvalidWidgetID;
     }
 
     void UIInputRouter::restoreFocus( UIScreen& screen )
@@ -654,7 +656,7 @@ namespace sw
     void UIInputRouter::removeScreen( UIScreen& screen )
     {
         _pointer.removeTree( screen.getTree() );
-        if ( _focus.getFocusedTree() == &screen.getTree() )
+        if ( _focus.findFocusedTree() == &screen.getTree() )
             _focus.clearFocus();
     }
 

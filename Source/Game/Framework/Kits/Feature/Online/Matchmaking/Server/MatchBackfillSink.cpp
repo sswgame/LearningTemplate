@@ -3,7 +3,7 @@
 #include "Game/Framework/Kits/Feature/Online/Matchmaking/Server/MatchBackfillSink.h"
 
 #include "Game/Framework/Kits/Feature/Online/Matchmaking/Server/MatchQueueLogic.h"
-#include "Game/Framework/Kits/Feature/Online/Matchmaking/Server/MatchServerAgent.h"
+#include "Game/Framework/Kits/Feature/Online/Matchmaking/Server/MatchServerRoster.h"
 
 namespace sw
 {
@@ -14,7 +14,7 @@ namespace sw
     {
     }
 
-    void MatchBackfillSink::initialize( MatchQueueLogic* pQueue, MatchServerAgent* pAgent, ServerDescriptor& descriptor )
+    void MatchBackfillSink::initialize( MatchQueueLogic* pQueue, MatchServerRoster* pAgent, ServerDescriptor& descriptor )
     {
         SW_ASSERT( pQueue != nullptr && pAgent != nullptr );
         _pQueue      = pQueue;
@@ -42,7 +42,7 @@ namespace sw
     MatchmakingServiceResult MatchBackfillSink::submitPlayerLeft( AccountID leftAccountID, UnixMilliseconds now )
     {
         SW_ASSERT( _pAgent != nullptr ); // `initialize` 전에 부르지 않는다
-        MatchSeat seat;
+        MatchPlayerSlot seat;
         if ( _pAgent->takeSeat( leftAccountID, seat ) == false )
             return MatchmakingResult::NotQueued; // 명단에 없거나 이미 맡긴 자리다
         if ( _pAgent->getSeatCount( seat._matchID ) == 0 )
@@ -56,11 +56,11 @@ namespace sw
         return submitBackfill( slots, now );
     }
 
-    void MatchBackfillSink::setSeatCapacity( int32 seatCount )
+    void MatchBackfillSink::setPlayerCapacity( int32 seatCount )
     {
         SW_ASSERT( _pAgent != nullptr && seatCount > 0 ); // `initialize` 전에 부르지 않는다
         _pDescriptor->_capacity = seatCount;              // 런타임이 다음 갱신에 디렉터리에 올린다
-        _pAgent->setSeatCapacity( seatCount );
+        _pAgent->setPlayerCapacity( seatCount );
     }
 
     bool MatchBackfillSink::isMatchOwner( AccountID callerID, AccountID targetID ) const
@@ -69,10 +69,10 @@ namespace sw
         return _pAgent->isMatchOwner( callerID, targetID );
     }
 
-    optional<vector<LobbySetting>> MatchBackfillSink::findSeatSettings( AccountID accountID ) const
+    optional<vector<LobbySetting>> MatchBackfillSink::findMatchSettings( AccountID accountID ) const
     {
         SW_ASSERT( _pAgent != nullptr ); // `initialize` 전에 부르지 않는다
-        const MatchSeat* const pSeat = _pAgent->findSeat( accountID );
+        const MatchPlayerSlot* const pSeat = _pAgent->findSeat( accountID );
         if ( pSeat == nullptr )
             return nullopt;
         return pSeat->_listSetting;

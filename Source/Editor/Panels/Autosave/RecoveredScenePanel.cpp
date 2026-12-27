@@ -12,7 +12,7 @@
 
 #include "Editor/Common/GUI/EditorChrome.h"
 #include "Editor/Common/GUI/Panel/EditorPanel.h"
-#include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"
+#include "Editor/Common/GUI/Panel/EditorPanelCollectionSubsystem.h"
 #include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
 #include "Editor/Common/Input/EditorAutomationInput.h"
 #include "Editor/Common/Widgets/EditorVirtualList.h"
@@ -61,7 +61,7 @@ namespace sw::editor
         {
             constexpr bool            kCopies     = std::is_same_v<TRow, RecoveredSceneRow>; // 문서는 가장 새 사본 하나만 둔다
             constexpr ImGuiTableFlags kTableFlags = ImGuiTableFlags_BordersInnerH | ImGuiTableFlags_Resizable | ImGuiTableFlags_SizingStretchProp;
-            const EditorTableScope    table       = kCopies ? EditorWidgets::beginHeaderTable( desc._pTableID,
+            const ScopedEditorTable   table       = kCopies ? EditorWidgets::beginHeaderTable( desc._pTableID,
                                                                                                { EditorTableColumn::stretch( desc._pNameHeader, kNameWeight ),
                                                                                                  EditorTableColumn::fixed( "Saved", EditorWidth::px( kSavedWidth ) ),
                                                                                                  EditorTableColumn::fixed( "Copies", EditorWidth::px( kCopiesWidth ) ),
@@ -81,9 +81,9 @@ namespace sw::editor
             {
                 for ( int32 visibleIndex = virtualList.getBegin(); visibleIndex < virtualList.getEnd(); ++visibleIndex )
                 {
-                    const uint32        rowIndex = static_cast<uint32>( visibleIndex );
-                    const TRow&         row      = listRow[rowIndex];
-                    const EditorIDScope idScope( visibleIndex );
+                    const uint32         rowIndex = static_cast<uint32>( visibleIndex );
+                    const TRow&          row      = listRow[rowIndex];
+                    const ScopedEditorID idScope( visibleIndex );
                     ImGui::TableNextRow();
                     ImGui::TableNextColumn();
                     ImGui::TextUnformatted( getRowName( row ).c_str() );
@@ -105,17 +105,17 @@ namespace sw::editor
                         ImGui::TextColored( EditorColorUtil::toImVec4( SW_THEME_COLOR( "Signal", "Warning" ) ), "%s", row._refusal.c_str() ); // 색과 함께 이유를 글로 적는다
                     ImGui::TableNextColumn();
                     {
-                        const EditorChromeScope disabledScope = EditorChrome::beginDisabled( row._refusal.empty() == false );
-                        if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdButton", "Restore" ) } ) )
+                        const ScopedEditorChrome disabledScope = EditorChrome::beginDisabled( row._refusal.empty() == false );
+                        if ( EditorWidgets::drawButton( { EditorButtonKind::SmallText, SW_LOCKEY( "EdButton", "Restore" ) } ) )
                             outRestoreIndex = rowIndex;
                     }
                     EditorWidgets::drawTooltip( desc._pRestoreTooltip );
-                    EditorAutomationMarks::recordFormat( desc._pRestoreMark, rowIndex );
+                    EditorAutomationTags::recordFormat( desc._pRestoreMark, rowIndex );
                     ImGui::SameLine();
-                    if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdButton", "Discard" ) } ) )
+                    if ( EditorWidgets::drawButton( { EditorButtonKind::SmallText, SW_LOCKEY( "EdButton", "Discard" ) } ) )
                         outDiscardIndex = rowIndex;
                     EditorWidgets::drawTooltip( desc._pDiscardTooltip );
-                    EditorAutomationMarks::recordFormat( desc._pDiscardMark, rowIndex );
+                    EditorAutomationTags::recordFormat( desc._pDiscardMark, rowIndex );
                 }
             }
         }
@@ -152,7 +152,7 @@ namespace sw::editor
         if ( _viewState._listRow.empty() && _viewState._listDocumentRow.empty() )
         {
             // 빈 칸은 틀을 두고 왜 비었는지 한 문장으로 말한다
-            EditorWidgets::drawEmptyHint( SW_LOCKEY( "EditorAutosave", "NothingToRecover" ) );
+            drawEmptyState( SW_LOCKEY( "EditorAutosave", "NothingToRecover" ) );
             return;
         }
         ImGui::TextWrapped( "%s", SW_LOCKEY( "EditorAutosave", "RecoveryIntro" ) );

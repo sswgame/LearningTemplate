@@ -27,11 +27,10 @@ namespace sw
         loadSocketSet();
     }
 
-    void SocketSetComponent::onPropertyChanged( hashed_string propertyName )
+    void SocketSetComponent::onPropertyChanged( PropertyName propertyName )
     {
         Component::onPropertyChanged( propertyName );
-        static const hashed_string s_pathName( "_socketSetPath" );
-        if ( propertyName == s_pathName )
+        if ( propertyName == SW_PROPERTY_NAME( SocketSetComponent, _socketSetPath ) )
             loadSocketSet();
     }
 
@@ -71,6 +70,8 @@ namespace sw
         const SkeletalMeshComponent* pUnit = getOwner().getComponent<SkeletalMeshComponent>();
         if ( _socketSet == nullptr || pUnit == nullptr )
             return;
+        if ( pUnit->hasDataSkeleton() == false )
+            return; // 데이터 스켈레톤을 받지 않은 유닛(전용 서버)은 견줄 뼈가 없다 — 암묵 스켈레톤의 뼈 하나와 견주면 모든 소켓이 틀렸다고 나온다
         CharacterBoneArray bones;
         CharacterPoseUtil::makeBindBones( pUnit->getSkeleton(), bones );
         ValidationContext issues;
@@ -114,7 +115,7 @@ namespace sw
         return socket.makeLocalTransform() * *parent;
     }
 
-    bool SocketSetComponent::findSocketWorldTransform( const GameObject& object, const hashed_string& name, float4x4& outWorldTransform )
+    bool SocketSetComponent::tryGetSocketWorldTransform( const GameObject& object, const hashed_string& name, float4x4& outWorldTransform )
     {
         const SkeletalMeshComponent* pUnit  = object.getComponent<SkeletalMeshComponent>();
         const SceneComponent*        pFrame = pUnit != nullptr ? pUnit : object.getPrimarySceneComponent();
@@ -123,7 +124,7 @@ namespace sw
         const SocketSetComponent* pSockets = object.getComponent<SocketSetComponent>();
         float4x4                  unitTransform;
         const bool                bFound = ( pSockets != nullptr && pSockets->computeSocketUnitTransform( name, pUnit, unitTransform ) ) ||
-                            ( pUnit != nullptr && ( pUnit->findSkeletonSocketTransform( name, unitTransform ) || pUnit->findBoneModelTransform( name, unitTransform ) ) );
+                                           ( pUnit != nullptr && ( pUnit->findSkeletonSocketTransform( name, unitTransform ) || pUnit->findBoneModelTransform( name, unitTransform ) ) );
         if ( bFound == false )
             return false;
         outWorldTransform = unitTransform * pFrame->getWorldMatrix();
@@ -133,7 +134,7 @@ namespace sw
     bool SocketSetComponent::findSocketWorldPosition( const GameObject& object, const hashed_string& name, float3& outPosition )
     {
         float4x4 world;
-        if ( findSocketWorldTransform( object, name, world ) )
+        if ( tryGetSocketWorldTransform( object, name, world ) )
         {
             outPosition = world.getTranslation();
             return true;

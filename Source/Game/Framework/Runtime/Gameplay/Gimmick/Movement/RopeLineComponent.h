@@ -42,7 +42,7 @@ namespace sw
         /** @brief 지금 로프의 두 끝으로 메시를 늘입니다(게임 스레드). */
         void place();
         /** @brief 부모가 내는 로프의 두 끝입니다. 로프가 없으면 false 입니다. */
-        [[nodiscard]] bool tryFindEnds( float3& outFrom, float3& outTo ) const;
+        [[nodiscard]] bool tryGetEnds( float3& outFrom, float3& outTo ) const;
 
     private:
         PROPERTY( Category = "Rope Line", DisplayName = "Thickness", Units = m, Min = 0.001 )

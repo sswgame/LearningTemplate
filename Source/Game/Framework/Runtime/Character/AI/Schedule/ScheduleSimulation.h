@@ -29,8 +29,8 @@
 #include "Engine/Gameplay/Behavior/GameplayContext.h"
 #include "Engine/World/Object/Component/TagContainer.h"
 
-#include "Game/Framework/Runtime/Character/AI/Schedule/IScheduleActivityLocator.h"
 #include "Game/Framework/Runtime/Character/AI/Schedule/ISchedulePathing.h"
+#include "Game/Framework/Runtime/Character/AI/Schedule/IScheduleSlotProvider.h"
 #include "Game/Framework/Runtime/World/Environment/WorldClock.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
@@ -53,7 +53,7 @@ namespace sw
     enum class ScheduleLOD : uint8
     {
         Near = 0, ///< 화면 안. 고운 경로 위 위치를 쓴다
-        Far       ///< 화면 밖이거나 로드되지 않음. 지역 단위로 다루고 상태 사건은 굵은 시간 간격으로 낸다
+        Far,      ///< 화면 밖이거나 로드되지 않음. 지역 단위로 다루고 상태 사건은 굵은 시간 간격으로 낸다
     };
 
     /** @brief NPC 가 지금 하는 일입니다. */
@@ -62,7 +62,7 @@ namespace sw
     {
         Traveling = 0, ///< 다음 블록의 위치로 가는 중
         Performing,    ///< 블록의 위치에서 활동 중
-        Interrupted    ///< 끼어들기(말 걸기, 전투, 경보) 중. 일정 시계는 그대로 흐른다
+        Interrupted,   ///< 끼어들기(말 걸기, 전투, 경보) 중. 일정 시계는 그대로 흐른다
     };
 
     /** @brief 계획 구간의 출처입니다. 진단 글의 이름은 `getEnumName` 입니다. */
@@ -72,13 +72,9 @@ namespace sw
         Idle = 0, ///< 어느 블록도 없는 시간. NPC 의 `idle` 활동(집)을 한다
         Routine,
         Event,
-        Appointment
+        Appointment,
     };
 
-} // namespace sw
-
-namespace sw
-{
     /** @brief 그날 계획의 구간 하나입니다. 시각은 그날의 분입니다. */
     struct ScheduleSegment
     {
@@ -102,10 +98,7 @@ namespace sw
         int32 getArriveMinute() const { return _departMinute + _travelMinutes; }
         bool  isFromAppointment( int32 appointmentIndex ) const { return _source == ScheduleSegmentSource::Appointment && _ownerIndex == appointmentIndex; }
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 게임이 읽는 NPC 의 지금 모습입니다. */
     struct NPCScheduleView
     {
@@ -119,10 +112,7 @@ namespace sw
         NPCSchedulePhase _phase{ NPCSchedulePhase::Performing };
         ScheduleLOD      _lod{ ScheduleLOD::Far };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 일정 이벤트입니다(`pollEvents`). */
     struct ScheduleEvent
     {
@@ -137,7 +127,7 @@ namespace sw
             Resumed,           ///< 끼어들기가 모두 끝나 일정으로 돌아갔다
             AppointmentMet,    ///< 약속의 참가자가 모두 모였다(`_sourceID` = 약속 id, NPC 는 마지막에 온 이)
             AppointmentBroken, ///< 기다려도 모두 오지 않아 그날 약속이 깨졌다
-            Snapped            ///< 시간을 건너뛰었거나 화면 안으로 들어와 그 시각의 위치로 옮겨졌다
+            Snapped,           ///< 시간을 건너뛰었거나 화면 안으로 들어와 그 시각의 위치로 옮겨졌다
         };
         hashed_string _activity{};
         hashed_string _animation{};
@@ -147,10 +137,6 @@ namespace sw
         Kind          _kind{ Kind::Departed };
     };
 
-} // namespace sw
-
-namespace sw
-{
     /**
      * @brief 시스템 설정입니다.
      * @details 범위는 필드의 `PROPERTY( Min )` 이고(시계 설정 안까지), 벗어나면 `ScheduleSimulation::initialize` 가 오류로 거절한다(`ConfigRangeUtil`).
@@ -167,10 +153,7 @@ namespace sw
         PROPERTY( Min = 1 )
         int32 _farStepMinutes{ 15 }; ///< 화면 밖 NPC 의 상태 사건 간격(계획 · 판정에는 영향이 없다)
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class ScheduleSimulation
      * @brief 카탈로그의 NPC 모두의 하루 일정을 돌립니다.
@@ -226,7 +209,7 @@ namespace sw
          */
         void setPathing( const ISchedulePathing* pPlanning, const ISchedulePathing* pFine );
         /** @brief 스마트 오브젝트 슬롯 제공자를 정합니다. 비면 카탈로그 `<Spot>` 의 기본 제공자를 씁니다. */
-        void setActivityLocator( IScheduleActivityLocator* pLocator );
+        void setActivityLocator( IScheduleSlotProvider* pLocator );
         /** @brief 플래그 조건이 읽는 플래그입니다. 리비전이 바뀌면 다음 시간 흐름에서 계획을 다시 세웁니다. */
         void setFlags( const GameFlags* pFlags );
         /** @brief 칸의 시작 · 끝 동작이 쓸 문맥의 바탕입니다(쓰기 플래그 같은 칸). 값을 복사합니다. 달력 · 태그 칸은 부를 때 얹습니다. */
@@ -361,11 +344,11 @@ namespace sw
         /** @brief 빌려 쓰는 바깥 서비스입니다. 경로 둘과 자리 제공자는 비지 않는다 — 바깥이 주지 않으면 아래 기본 제공자를 가리킨다(생성자 · 설정 함수가 지킨다). */
         struct Services
         {
-            const ISchedulePathing*   _pPlanning;
-            const ISchedulePathing*   _pFine;
-            IScheduleActivityLocator* _pLocator;
-            const GameFlags*          _pFlags{ nullptr };
-            const TagContainer*       _pWorldTags{ nullptr };
+            const ISchedulePathing* _pPlanning;
+            const ISchedulePathing* _pFine;
+            IScheduleSlotProvider*  _pLocator;
+            const GameFlags*        _pFlags{ nullptr };
+            const TagContainer*     _pWorldTags{ nullptr };
         };
 
         // 계획
@@ -407,7 +390,7 @@ namespace sw
         const ScheduleCatalog*            _pCatalog;
         Services                          _services;
         ScheduleSubsystem*                _pLiveRegistry;  ///< 생성자가 오른 살아 있는 목록(모듈 서브시스템). 없으면(게임 서비스 없는 테스트) nullptr — 소멸자가 같은 목록에서 빠진다
-        ScheduleSpotLocator               _defaultLocator; ///< 카탈로그 `<Spot>` 제공자
+        ScheduleSpotSlotProvider          _defaultLocator; ///< 카탈로그 `<Spot>` 제공자
         StraightSchedulePathing           _defaultPathing; ///< 곧은 선
         ScheduleSimulationRules           _settings;
         vector<NPCState>                  _listNPC;

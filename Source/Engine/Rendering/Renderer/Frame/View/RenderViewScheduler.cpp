@@ -18,10 +18,7 @@ namespace sw
             static constexpr float64 kNeverRenderedOverdue = 1.0e30;
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     RenderViewScheduler::RenderViewScheduler()
         : _listEntry{}
         , _listScratchListOverdue{}

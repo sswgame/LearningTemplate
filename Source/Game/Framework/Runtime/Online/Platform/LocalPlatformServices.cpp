@@ -15,12 +15,12 @@ namespace sw
     {
         struct LocalPlatformServicesInternal
         {
-            /** @brief 업적 슬롯의 틀입니다: 머리 · 개수 · (글 길이 + 글) 반복. 옛 판을 읽지 않는다(배포 전이라 글 줄 형식의 호환 껍데기를 두지 않는다). */
-            static constexpr FormatDesc kAchievementsFormat{ "SWPA" };
+            /** @brief 업적 슬롯의 틀입니다: 머리 · 개수 · (글 길이 + 글) 반복. */
+            static constexpr StateFormatDesc kAchievementsFormat{ "SWPA" };
             /** @brief 통계 슬롯의 틀입니다: 머리 · 개수 · (글 길이 + 글 + int64) 반복. */
-            static constexpr FormatDesc kStatsFormat{ "SWPS" };
-            static constexpr size_t     kMinAchievementBytes = sizeof( uint32 );                   ///< 빈 글의 길이 칸
-            static constexpr size_t     kMinStatBytes        = sizeof( uint32 ) + sizeof( int64 ); ///< 빈 이름의 길이 칸 + 값
+            static constexpr StateFormatDesc kStatsFormat{ "SWPS" };
+            static constexpr size_t          kMinAchievementBytes = sizeof( uint32 );                   ///< 빈 글의 길이 칸
+            static constexpr size_t          kMinStatBytes        = sizeof( uint32 ) + sizeof( int64 ); ///< 빈 이름의 길이 칸 + 값
 
             struct StatEntry
             {
@@ -113,7 +113,7 @@ namespace sw
     LocalStoreCompletion LocalPlatformServices::readSlot( string_view slot )
     {
         const uint64                 requestID = _store->submitRead( slot, LocalStoreSeal::None );
-        const Deadline               deadline  = Deadline::after( SystemMonotonicClock::get(), Duration::fromMilliseconds( kReadTimeoutMs ) );
+        const Deadline               deadline  = Deadline::after( ClockReference::realTime(), Duration::fromMilliseconds( kReadTimeoutMs ) );
         vector<LocalStoreCompletion> listCompletion;
         while ( true )
         {
@@ -172,7 +172,7 @@ namespace sw
             return false;
         vector<string> listLoaded;
         const bool     bRead = reader.readCountedList( listLoaded, Internal::kMinAchievementBytes, [&reader]( string& outID )
-            { outID = reader.readString(); } );
+        { outID = reader.readString(); } );
         if ( bRead == false || reader.isFullyRead() == false )
         {
             SW_LOG_ERROR_ID( "LocalPlatformServices.SlotNotParsed", "Local platform: slot '%#' is cut or malformed - it is left untouched and changes of this run are not saved", kAchievementsSlot );
@@ -199,7 +199,7 @@ namespace sw
             return false;
         vector<Internal::StatEntry> listLoaded;
         const bool                  bRead = reader.readCountedList( listLoaded, Internal::kMinStatBytes, [&reader]( Internal::StatEntry& outStat )
-                         {
+        {
             outStat._id    = reader.readString();
             outStat._value = reader.readInt64();
         } );

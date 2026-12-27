@@ -28,13 +28,13 @@ namespace
     };
 
     /**
-     * @brief 내려받은 스캔 에셋처럼 이미지를 원본 옆이 아닌 텍스처 원본 폴더(`Content_Raw` 의 `textures/`)에 두고 `../` 로 가리키는 glTF 를 만들어 읽습니다.
+     * @brief 내려받은 스캔 에셋처럼 이미지를 원본 옆이 아닌 텍스처 원본 폴더(`raw/engine/textures/`)에 두고 `../` 로 가리키는 glTF 를 만들어 읽습니다.
      * @param bOcclusionInORM true 면 가림 텍스처가 ORM 과 같은 이미지다(glTF 의 ORM 묶음), false 면 가림이 없다(Poly Haven).
      */
     bool parseScanLikeGltf( const AbsolutePath& root, bool bOcclusionInORM, ParsedGltf& outParsed, AbsolutePath& outSourcePath )
     {
-        const AbsolutePath textureFolder = root.join( "Content_Raw/textures/scan" );
-        if ( FileUtil::ensureFolderExists( textureFolder ).has_value() == false || FileUtil::ensureFolderExists( root.join( "Content_Raw/models" ) ).has_value() == false )
+        const AbsolutePath textureFolder = root.join( "Content/engine/raw/textures/scan" );
+        if ( FileUtil::ensureFolderExists( textureFolder ).has_value() == false || FileUtil::ensureFolderExists( root.join( "Content/engine/raw/models" ) ).has_value() == false )
             return false;
         for ( const utf8* pName : { "crate_diff_2k.jpg", "crate_nor_gl_2k.jpg", "crate_arm_2k.jpg" } )
         {
@@ -53,7 +53,7 @@ namespace
                              "pbrMetallicRoughness": { "baseColorTexture": { "index": 0 }, "metallicRoughnessTexture": { "index": 2 },
                                                        "baseColorFactor": [ 1, 0.5, 0.25, 1 ], "metallicFactor": 0.2, "roughnessFactor": 0.9 }%# } ] })",
                            occlusion );
-        outSourcePath = root.join( "Content_Raw/models/crate.gltf" );
+        outSourcePath = root.join( "Content/engine/raw/models/crate.gltf" );
         cgltf_options params{};
         return cgltf_parse( &params, json.c_str(), json.size(), &outParsed._pData ) == cgltf_result_success;
     }
@@ -75,14 +75,14 @@ SW_TEST_CASE( ModelImportPBRTest, ReadsFirstTexturedMaterialWithResolvedImagePat
     const ModelImportPBRMaterial& pbr = result._pbrMaterial;
     SW_REQUIRE_TRUE( pbr._bPresent == SW_TRUE );
     SW_EXPECT_EQUAL( string( "wooden_crate" ), pbr._name );
-    SW_EXPECT_EQUAL( string( "wooden_crate_albedo" ), pbr._albedo._fileStem );
-    SW_EXPECT_EQUAL( string( "wooden_crate_normal" ), pbr._normal._fileStem );
-    SW_EXPECT_EQUAL( string( "wooden_crate_orm" ), pbr._orm._fileStem );
-    SW_EXPECT_TRUE( pbr._albedo._sourcePath.find( ".." ) == string::npos );
-    SW_EXPECT_TRUE( StringUtil::endsWith( pbr._albedo._sourcePath, "/Content_Raw/textures/scan/crate_diff_2k.jpg" ) );
-    SW_EXPECT_EQUAL( string( ".jpg" ), pbr._orm._extension );
+    SW_EXPECT_EQUAL( string( "wooden_crate_albedo" ), pbr._arrTexture[PBRTextureSlot::Albedo]._fileStem );
+    SW_EXPECT_EQUAL( string( "wooden_crate_normal" ), pbr._arrTexture[PBRTextureSlot::Normal]._fileStem );
+    SW_EXPECT_EQUAL( string( "wooden_crate_orm" ), pbr._arrTexture[PBRTextureSlot::Orm]._fileStem );
+    SW_EXPECT_TRUE( pbr._arrTexture[PBRTextureSlot::Albedo]._sourcePath.find( ".." ) == string::npos );
+    SW_EXPECT_TRUE( StringUtil::endsWith( pbr._arrTexture[PBRTextureSlot::Albedo]._sourcePath, "/Content/engine/raw/textures/scan/crate_diff_2k.jpg" ) );
+    SW_EXPECT_EQUAL( string( ".jpg" ), pbr._arrTexture[PBRTextureSlot::Orm]._extension );
     const string expectedBytes = "crate_arm_2k.jpg";
-    SW_EXPECT_TRUE( pbr._orm._bytes == vector<uint8>( expectedBytes.begin(), expectedBytes.end() ) );
+    SW_EXPECT_TRUE( pbr._arrTexture[PBRTextureSlot::Orm]._bytes == vector<uint8>( expectedBytes.begin(), expectedBytes.end() ) );
     SW_EXPECT_NEAR( 0.5f, pbr._baseColor._y, 1e-6f );
     SW_EXPECT_NEAR( 0.2f, pbr._metallic, 1e-6f );
     SW_EXPECT_NEAR( 0.9f, pbr._roughness, 1e-6f );
@@ -115,23 +115,23 @@ SW_TEST_CASE( ModelImportPBRTest, OcclusionPackedInORMKeepsStrength )
 SW_TEST_CASE( ModelImportPBRTest, ReadsEmbeddedAndPercentEncodedImages )
 {
     const AbsolutePath root = test::makeScratchPath( "ModelImportPbrURI" );
-    SW_REQUIRE_TRUE( FileUtil::ensureFolderExists( root.join( "Content_Raw/models" ) ).has_value() );
-    SW_REQUIRE_TRUE( FileUtil::writeFile( root.join( "Content_Raw/models/my tex.png" ), "png" ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::ensureFolderExists( root.join( "Content/engine/raw/models" ) ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( root.join( "Content/engine/raw/models/my tex.png" ), "png" ).has_value() );
     const string_view  json       = R"({ "asset": { "version": "2.0" },
         "images": [ { "uri": "data:image/jpeg;base64,YWJj" }, { "uri": "my%20tex.png" } ],
         "textures": [ { "source": 0 }, { "source": 1 } ],
         "materials": [ { "name": "Embedded", "normalTexture": { "index": 1 }, "pbrMetallicRoughness": { "baseColorTexture": { "index": 0 } } } ] })";
-    const AbsolutePath sourcePath = root.join( "Content_Raw/models/embedded.gltf" );
+    const AbsolutePath sourcePath = root.join( "Content/engine/raw/models/embedded.gltf" );
     ParsedGltf         parsed;
     cgltf_options      params{};
     SW_REQUIRE_TRUE( cgltf_parse( &params, json.data(), json.size(), &parsed._pData ) == cgltf_result_success );
 
     ModelImportResult result;
     SW_REQUIRE_TRUE( ModelImportMaterial::readPBRMaterial( *parsed._pData, sourcePath, result ) );
-    SW_EXPECT_TRUE( result._pbrMaterial._albedo._bytes == ( vector<uint8>{ 'a', 'b', 'c' } ) );
-    SW_EXPECT_EQUAL( string( ".jpg" ), result._pbrMaterial._albedo._extension );
-    SW_EXPECT_TRUE( result._pbrMaterial._normal._bytes == ( vector<uint8>{ 'p', 'n', 'g' } ) );
-    SW_EXPECT_TRUE( StringUtil::endsWith( result._pbrMaterial._normal._sourcePath, "/Content_Raw/models/my tex.png" ) );
+    SW_EXPECT_TRUE( result._pbrMaterial._arrTexture[PBRTextureSlot::Albedo]._bytes == ( vector<uint8>{ 'a', 'b', 'c' } ) );
+    SW_EXPECT_EQUAL( string( ".jpg" ), result._pbrMaterial._arrTexture[PBRTextureSlot::Albedo]._extension );
+    SW_EXPECT_TRUE( result._pbrMaterial._arrTexture[PBRTextureSlot::Normal]._bytes == ( vector<uint8>{ 'p', 'n', 'g' } ) );
+    SW_EXPECT_TRUE( StringUtil::endsWith( result._pbrMaterial._arrTexture[PBRTextureSlot::Normal]._sourcePath, "/Content/engine/raw/models/my tex.png" ) );
 }
 
 /**
@@ -141,20 +141,20 @@ SW_TEST_CASE( ModelImportPBRTest, ReadsEmbeddedAndPercentEncodedImages )
 SW_TEST_CASE( ModelImportPBRTest, SourceHashFollowsExternalImages )
 {
     const AbsolutePath root = test::makeScratchPath( "ModelImportPbrHash" );
-    SW_REQUIRE_TRUE( FileUtil::ensureFolderExists( root.join( "Content_Raw/models" ) ).has_value() && FileUtil::ensureFolderExists( root.join( "Content_Raw/textures" ) ).has_value() );
-    SW_REQUIRE_TRUE( FileUtil::writeFile( root.join( "Content_Raw/models/side tex.png" ), "one" ).has_value() );
-    SW_REQUIRE_TRUE( FileUtil::writeFile( root.join( "Content_Raw/textures/shared.png" ), "one" ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::ensureFolderExists( root.join( "Content/engine/raw/models" ) ).has_value() && FileUtil::ensureFolderExists( root.join( "Content/engine/raw/textures" ) ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( root.join( "Content/engine/raw/models/side tex.png" ), "one" ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( root.join( "Content/engine/raw/textures/shared.png" ), "one" ).has_value() );
     const string_view    json = R"({ "asset": { "version": "2.0" }, "images": [ { "uri": "side%20tex.png" }, { "uri": "../textures/shared.png" } ] })";
     const vector<uint8>  bytes( json.begin(), json.end() );
-    const AbsolutePath   sourcePath = root.join( "Content_Raw/models/side.gltf" );
+    const AbsolutePath   sourcePath = root.join( "Content/engine/raw/models/side.gltf" );
     vector<AbsolutePath> listInput;
     const uint64         before = ModelImportUtil::mixExternalFiles( sourcePath, bytes, 1, listInput );
     SW_REQUIRE_EQUAL( static_cast<size_t>( 1 ), listInput.size() );
-    SW_EXPECT_TRUE( PathText::getFileNamePart( listInput[0].str() ) == "side tex.png" );
+    SW_EXPECT_TRUE( PathUtil::getFileNamePart( listInput[0].str() ) == "side tex.png" );
 
-    SW_REQUIRE_TRUE( FileUtil::writeFile( root.join( "Content_Raw/textures/shared.png" ), "two" ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( root.join( "Content/engine/raw/textures/shared.png" ), "two" ).has_value() );
     SW_EXPECT_EQUAL( before, ModelImportUtil::mixExternalFiles( sourcePath, bytes, 1, listInput ) );
-    SW_REQUIRE_TRUE( FileUtil::writeFile( root.join( "Content_Raw/models/side tex.png" ), "two" ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( root.join( "Content/engine/raw/models/side tex.png" ), "two" ).has_value() );
     SW_EXPECT_TRUE( before != ModelImportUtil::mixExternalFiles( sourcePath, bytes, 1, listInput ) );
 }
 
@@ -167,7 +167,7 @@ SW_TEST_CASE( ModelImportPBRTest, MissingImageFileFails )
     ParsedGltf         parsed;
     AbsolutePath       sourcePath;
     SW_REQUIRE_TRUE( parseScanLikeGltf( root, false, parsed, sourcePath ) );
-    SW_REQUIRE_TRUE( FileUtil::removeFile( root.join( "Content_Raw/textures/scan/crate_nor_gl_2k.jpg" ) ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::removeFile( root.join( "Content/engine/raw/textures/scan/crate_nor_gl_2k.jpg" ) ).has_value() );
 
     ModelImportResult result;
     SW_EXPECT_LOG( "ModelImport.ImageFileMissing" );

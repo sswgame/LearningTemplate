@@ -8,6 +8,7 @@
 #include "Core/Base/expected.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
+#include "Core/Math/MathUtil.h"
 
 #include "Engine/Data/Asset/AssetRef.h"
 
@@ -29,15 +30,12 @@ namespace sw
     {
         Debt = 0, ///< 지급한 만큼 모두 회수한다. 이미 쓴 몫은 빚(음수 잔액)이 되고 빚이 있는 재화로는 살 수 없다
         Unspent,  ///< 남은 잔액 안에서만 회수한다. 빚을 만들지 않는다(이미 쓴 몫은 운영이 따로 처리한다)
-        Count     ///< 정하지 않음 — 서비스가 기동을 거절한다
+        Count,    ///< 정하지 않음 — 서비스가 기동을 거절한다
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 환불 · 지급 알림 · 보존 검사 · 영수증 요청 창의 운영 값입니다. 코드 기본값이 없다. */
     REFLECT()
-    struct SW_KIT_SERVER_API EconomyPolicy
+    struct SW_KIT_SERVER_API EconomySettings
     {
         REFLECT_BODY();
         PROPERTY( Required, Min = 0, Units = ms )
@@ -58,13 +56,10 @@ namespace sw
         PROPERTY( Required, Min = 1 )
         int32 _receiptRedeemLimit{ 0 };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 계정 공유 창고의 칸(담는 자산 종류)과 확장 값입니다. 코드 기본값이 없다. */
     REFLECT()
-    struct SW_KIT_SERVER_API EconomyStashPolicy
+    struct SW_KIT_SERVER_API EconomyStashSettings
     {
         REFLECT_BODY();
         PROPERTY( Required, Min = 1, Max = OnlineLimit::kMaxBalanceCount )
@@ -83,22 +78,21 @@ namespace sw
         /** @brief 끝까지 확장한 칸 수가 응답 목록 상한 안이면 true 입니다. */
         [[nodiscard]] bool isValidTotalSlotCount() const { return static_cast<int64>( _slotsPerExpansion ) * _maxExpansionCount + _baseSlotCount <= OnlineLimit::kMaxBalanceCount; }
     };
-} // namespace sw
 
-namespace sw
-{
+    class ServiceKeySegment;
+
     /** @brief 거래소 판매처의 범위입니다. 같은 저장소를 쓰는 서버들 가운데 누구까지 같은 목록을 보는지 정합니다. */
     ENUM()
     enum class EconomyMarketScope : uint8
     {
         Channel = 0, ///< 같은 월드의 같은 채널
         Server,      ///< 같은 월드(서버)의 모든 채널
-        Global       ///< 모든 월드(통합 거래소)
+        Global,      ///< 모든 월드(통합 거래소)
     };
 
     /** @brief 거래소(위탁 판매)의 운영 값입니다. `_priceCurrency` 가 비면(설정에 `_market` 이 없으면) 거래소를 열지 않습니다. */
     REFLECT()
-    struct SW_KIT_SERVER_API EconomyMarketPolicy
+    struct SW_KIT_SERVER_API EconomyMarketSettings
     {
         REFLECT_BODY();
         static constexpr int64 kPercentScale = 100;
@@ -106,7 +100,7 @@ namespace sw
         PROPERTY()
         EconomyMarketScope _scope{ EconomyMarketScope::Server };
         PROPERTY()
-        string _worldName{}; ///< 이 서버의 월드 이름(`[0-9a-z_.]`). `Channel` · `Server` 범위에 필요합니다
+        string _worldName{}; ///< 이 서버의 월드 이름(`[0-9a-z_]`). `Channel` · `Server` 범위에 필요합니다
         PROPERTY()
         string _channelName{}; ///< 이 서버의 채널 이름. `Channel` 범위에 필요합니다
         PROPERTY()
@@ -120,18 +114,36 @@ namespace sw
         PROPERTY( Min = 0, Max = 100 )
         int32 _maxListingCount{ 0 }; ///< 계정 하나가 동시에 올릴 수 있는 수
         PROPERTY( Min = 0, Units = ms )
-        Duration _listingDuration{}; ///< 판매 기간. 끝난 등록은 살 수 없고 판 사람이 거둡니다
+        Duration _listingDuration{}; ///< 판매 기간. 끝난 등록은 살 수 없고, 다음 정리가 맡긴 자산을 판 사람에게 돌려줍니다
+        PROPERTY( Min = 0, Units = ms )
+        Duration _expirySweepInterval{}; ///< 끝난 등록을 돌려주는 정리의 간격
+        PROPERTY( Min = 0, Max = OnlineLimit::kMaxListPage )
+        int32 _expirySweepMaxCount{ 0 }; ///< 정리 한 번에 돌려주는 등록 수. 더 남았으면 다음 틱에 잇습니다
 
         bool isEnabled() const { return _priceCurrency.empty() == false; }
-        /** @brief 이 서버의 판매처 키입니다. 설정이 틀리면(이름 · 값 · 기간) 비어 있습니다. */
-        [[nodiscard]] optional<string> makeScopeKey() const;
+        /** @brief 이 서버의 판매처 키입니다(`g` · `s-<월드>` · `c-<월드>-<채널>`). 설정이 틀리면(이름 · 값 · 기간 · 정리) 비어 있습니다. */
+        [[nodiscard]] optional<ServiceKeySegment> makeScopeKey() const;
         /** @brief 수수료입니다(내림). */
         int64 computeFee( int64 price ) const { return price * _feePercent / kPercentScale; }
     };
-} // namespace sw
 
-namespace sw
-{
+    /** @brief 장비 작업장(강화 · 진화 · 내구도)의 운영 값입니다. `_currency` 가 비면(설정에 `_workshop` 이 없으면) 작업장을 열지 않습니다. 강화 · 진화의 재료와 확률은 아이템 카탈로그가 정합니다. */
+    REFLECT()
+    struct SW_KIT_SERVER_API EconomyWorkshopSettings
+    {
+        REFLECT_BODY();
+        PROPERTY()
+        string _currency{}; ///< 강화 · 수리 값을 치르는 화폐(유료도 가상도 아닌 것 — 강화 표의 `gold` 는 게임 안 통화다)
+        PROPERTY( Min = 0, Max = 1000000 )
+        int64 _repairPrice{ 0 }; ///< 내구도 1 을 채우는 값. 0 이면 공짜다
+        PROPERTY( Min = 0.0 )
+        float32 _maxWearPerReport{ 0.0f }; ///< 마모 보고 한 번이 깎는 상한. 변조한 요청 하나가 장비를 못 쓰게 만들지 못하게 한다
+
+        bool isEnabled() const { return _currency.empty() == false; }
+        /** @brief 모자란 내구도 @p missingDurability 를 채우는 값입니다(내구도를 올림한다). */
+        int64 computeRepairPrice( float32 missingDurability ) const { return static_cast<int64>( MathUtil::ceil( missingDurability ) ) * _repairPrice; }
+    };
+
     /** @brief 경제 키트의 서버 설정입니다. 파일 경로는 프로젝트 루트 기준이고, 기동 때 절대 경로로 풀며 못 풀면 기동 실패입니다. */
     REFLECT()
     struct EconomyKitConfig
@@ -163,12 +175,15 @@ namespace sw
         string _receiptTrustFile{};
         /** @brief 환불 · 지급 알림 · 보존 검사의 운영 값입니다. */
         PROPERTY( Required )
-        EconomyPolicy _policy{};
+        EconomySettings _policy{};
         /** @brief 계정 공유 창고의 칸과 확장 값입니다. */
         PROPERTY( Required )
-        EconomyStashPolicy _stash{};
+        EconomyStashSettings _stash{};
         /** @brief 거래소(위탁 판매)입니다. 없으면 거래소를 열지 않습니다. */
         PROPERTY()
-        EconomyMarketPolicy _market{};
+        EconomyMarketSettings _market{};
+        /** @brief 장비 작업장입니다. 없으면 강화 · 진화 · 내구도 명령을 받지 않습니다. 있으면 `_itemCatalog` 가 필요합니다. */
+        PROPERTY()
+        EconomyWorkshopSettings _workshop{};
     };
 } // namespace sw

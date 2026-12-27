@@ -71,12 +71,12 @@ namespace sw
         const float32 lengthSquaredA = getLengthSquared();
         const float32 lengthSquaredB = other.getLengthSquared();
 
-        SW_LOW_LEVEL_ASSERT( MathUtil::nearEqual( lengthSquaredA, 0.f ) == false, "Length is 0" );
-        SW_LOW_LEVEL_ASSERT( MathUtil::nearEqual( lengthSquaredB, 0.f ) == false, "Length is 0" );
+        SW_LOW_LEVEL_ASSERT( MathUtil::isNearlyEqual( lengthSquaredA, 0.f ) == false, "Length is 0" );
+        SW_LOW_LEVEL_ASSERT( MathUtil::isNearlyEqual( lengthSquaredB, 0.f ) == false, "Length is 0" );
 
-        const float32 dotProduct   = dot( other );
-        const bool    isUnitLength = MathUtil::nearEqual( lengthSquaredA, 1.f ) && MathUtil::nearEqual( lengthSquaredB, 1.f );
-        if ( isUnitLength )
+        const float32 dotProduct  = dot( other );
+        const bool    bUnitLength = MathUtil::isNearlyEqual( lengthSquaredA, 1.f ) && MathUtil::isNearlyEqual( lengthSquaredB, 1.f );
+        if ( bUnitLength )
             return MathUtil::acos( MathUtil::clamp( dotProduct, -1.0f, 1.0f ) );
 
         const float32 length = MathUtil::sqrt( lengthSquaredA ) * MathUtil::sqrt( lengthSquaredB );

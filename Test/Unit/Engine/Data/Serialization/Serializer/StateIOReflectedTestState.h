@@ -204,7 +204,7 @@ namespace sw
         void serializeState( StateIO& io )
         {
             io.value( _value );
-            io.check( _value % 2 == 0 );
+            io.validate( _value % 2 == 0 );
         }
     };
 
@@ -236,7 +236,7 @@ namespace sw
         {
             io.reflected( *this );
             io.value( _handOnly );
-            io.check( _handOnly <= _limit );
+            io.validate( _handOnly <= _limit );
         }
 
         PROPERTY( RuntimeState )

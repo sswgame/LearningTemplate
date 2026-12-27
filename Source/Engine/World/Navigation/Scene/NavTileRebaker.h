@@ -69,7 +69,7 @@ namespace sw
          *          기하를 다시 모을 때 메시를 아직 읽는 중이면(@p arrival 이 `Defer`) 옛 기하를 그대로 두고 알린 영역 · 기하 표시를 다음 갱신으로 넘긴다.
          */
         void processDirtyAreas( const vector<unique_ptr<NavMeshState>>& listRuntime, const vector<NavMeshObstacleComponent*>& listObstacle,
-                                GameObjectManager& manager, const NavMeshSettings& settings, const vector<INavGeometrySource*>& listSource, NavMeshArrival arrival );
+                                GameObjectManager& manager, const NavMeshSettings& settings, const vector<INavGeometrySource*>& listSource, NavPendingMeshPolicy arrival );
         /** @brief 끝난 일의 타일을 내비메시에 끼웁니다(질의가 없는 구간에서만 — 갱신 첫머리). */
         void applyFinishedBakes( const vector<unique_ptr<NavMeshState>>& listRuntime, const NavMeshWriteAccess& access );
 

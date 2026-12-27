@@ -24,23 +24,17 @@ namespace sw
         Medium   = 500,
         SemiBold = 600,
         Bold     = 700,
-        Black    = 900
+        Black    = 900,
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 폰트 기울기입니다. 패밀리에 기운 면이 없으면 배치가 기울여 그립니다(가짜 이탤릭). */
     ENUM()
     enum class FontSlant : uint8
     {
         Upright,
-        Italic
+        Italic,
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 로드한 폰트 면(파일 하나 + 면 번호) 하나를 가리키는 번호입니다. 래스터라이저가 1 부터 부여합니다. */
     using FontFaceID = TypedID<struct FontFaceIDTag, uint32>;
     /** @brief 면이 없음을 뜻하는 번호입니다(래스터라이저가 주는 번호는 1 부터다). */
@@ -55,10 +49,7 @@ namespace sw
         float32 _underlinePosition{ 0.0f };  ///< 밑줄 중심(음수 = 기준선 아래)
         float32 _underlineThickness{ 0.0f }; ///< 밑줄 두께입니다.
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 글리프 하나의 메트릭입니다(em 비율). */
     struct GlyphMetrics
     {
@@ -66,10 +57,7 @@ namespace sw
         float2  _size{};          ///< 그리기 상자 크기입니다.
         float32 _advance{ 0.0f }; ///< 다음 글리프 원점까지의 거리입니다.
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 글리프 아틀라스에 담는 거리장 종류입니다(폰트 카탈로그 `_glyphField`).
      * @details `Sdf` 는 단일 채널 R8(FreeType `sdf` 렌더러, 결정 R2)이고 `MSDF` 는 RGBA8 이다 — RGB 가 멀티채널 거리장, A 가 일반 SDF 다. MSDF 는 큰 글자의 모서리가 날카롭지만
@@ -79,7 +67,7 @@ namespace sw
     enum class GlyphFieldKind : uint8
     {
         Sdf,
-        MSDF
+        MSDF,
     };
 
     /** @brief 거리장 한 종류의 텍셀당 바이트 수입니다(`Sdf` 1, `MSDF` 4). */
@@ -87,20 +75,14 @@ namespace sw
     {
         return kind == GlyphFieldKind::MSDF ? 4u : 1u;
     }
-} // namespace sw
 
-namespace sw
-{
     /** @brief SDF 래스터화 인자입니다. */
     struct SDFRasterParams
     {
         uint32 _pixelSize{ 48 }; ///< em 하나의 래스터 픽셀 수입니다.
         uint32 _spreadPx{ 6 };   ///< 윤곽에서 이 픽셀 거리까지 거리값을 담는다(0.5 ± 0.5 로 정규화)
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 거리장 글리프 비트맵입니다(SDF 는 1 채널 8 비트, MSDF 는 RGBA 4 채널 8 비트 — 128 = 윤곽, 큰 값 = 안쪽).
      * @details 비트맵은 윤곽 둘레로 `_spreadPx` 만큼 넓다. 빈 글리프(공백)는 크기 0 이고 `_advancePx` 만 있다.

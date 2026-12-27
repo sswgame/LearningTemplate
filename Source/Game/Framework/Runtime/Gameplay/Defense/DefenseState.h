@@ -34,9 +34,9 @@ namespace sw
     ENUM()
     enum class DefenseStance : uint8
     {
-        None = 0, ///< 가드하지 않는다(공격 중, 후딜 중, 앞으로 걷는 중)
-        Standing, ///< 서서 가드(상단 · 중단을 막는다)
-        Crouching ///< 앉아 가드(하단을 막고 상단 · 잡기를 피한다)
+        None = 0,  ///< 가드하지 않는다(공격 중, 후딜 중, 앞으로 걷는 중)
+        Standing,  ///< 서서 가드(상단 · 중단을 막는다)
+        Crouching, ///< 앉아 가드(하단을 막고 상단 · 잡기를 피한다)
     };
 
     /** @brief 공격을 받은 결과입니다. */
@@ -50,7 +50,7 @@ namespace sw
         Parried,     ///< 패리(피해가 없고 반격 창이 열린다)
         GuardBroken, ///< 게이지가 모자라 가드가 깨졌다(그대로 맞는다)
         Ignored,     ///< 죽었거나 무적이라 아무 일도 없다
-        Count
+        Count,
     };
 
     /** @brief 맞는 쪽에서 본 공격 방향입니다. 방향 방어(`DefenseRules::_bDirectionalGuard`)는 가드 방향이 같아야 받아냅니다. */
@@ -60,7 +60,7 @@ namespace sw
         None = 0, ///< 방향이 없는 공격(어느 가드 방향으로도 받아낸다)
         Up,
         Left,
-        Right
+        Right,
     };
 
     /** @brief 들어오는 공격 하나입니다. */
@@ -81,10 +81,7 @@ namespace sw
         float32       _poiseScale{ 1.0f };
         DefenseKind   _kind{ DefenseKind::Hit };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 결과 하나의 연출입니다(`<Cue kind="Parried" hitstop="0.1" sound="..." shake="0.2" shakeDuration="0.15"/>`). */
     REFLECT()
     struct DefenseCueDef
@@ -104,10 +101,7 @@ namespace sw
         PROPERTY( Min = 0.0, Units = s )
         Duration _shakeDuration{};
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 방어 규칙입니다(`<Defense>` 원소 하나). 창 · 배율 · 연출은 모두 여기 데이터입니다.
      * @details 속성은 아래 칸, 자식은 `<Parry>` · `<JustGuard>`(각각 `<Window grade early late/>` 목록)와 `<Cue/>` 입니다. 창이 없으면 그 판정은 없습니다.
@@ -159,10 +153,7 @@ namespace sw
         /** @brief @p kind 의 VFX · 카메라 흔들림을 @p position 에 냅니다. 전용 서버는 연출 창구가 없어 아무 일도 없습니다(소리 · 히트스톱은 키트가 `findCue` 로 낸다). */
         void presentCue( DefenseKind kind, const GameObjectManager& manager, const float3& position ) const;
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class DefenseState
      * @brief 전투원 하나의 방어 상태입니다. 자세, 누른 뒤 시간, 반사 · 반격 · 가드 브레이크 창과 장비 · 성장이 바꾸는 배율을 듭니다.

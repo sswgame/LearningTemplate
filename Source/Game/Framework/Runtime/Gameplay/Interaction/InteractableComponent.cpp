@@ -25,12 +25,13 @@ namespace sw
     InteractableComponent::InteractableComponent( GameObject& owner )
         : Component{ owner }
         , _bEnabled{ SW_TRUE }
+        , _bCooldownCatchUp{ SW_TRUE }
         , _pDef{}
         , _catalogReload{}
         , _appliedHighlight{}
         , _completed{}
         , _completedCount{ 0 }
-        , _bHighlightRequested{ SW_FALSE }
+        , _highlightSources{ 0 }
         , _bHasOverride{ SW_FALSE }
         , _arrSpatialEntry{}
     {
@@ -138,7 +139,7 @@ namespace sw
             resolveDefinition();
     }
 
-    void InteractableComponent::onPropertyChanged( hashed_string propertyName )
+    void InteractableComponent::onPropertyChanged( PropertyName propertyName )
     {
         Component::onPropertyChanged( propertyName );
         resolveDefinition();
@@ -152,6 +153,12 @@ namespace sw
             resolveDefinition();
         (void)_cooldownLeft.update( context.getDeltaTime() ); // 끝난 걸음에 할 일이 없다 — 남았는지는 `findBlockReason` 이 본다
         applyHighlightToMeshes();
+    }
+
+    void InteractableComponent::catchUpTime( GameSeconds away )
+    {
+        if ( _bCooldownCatchUp )
+            (void)_cooldownLeft.update( away );
     }
 
     void InteractableComponent::applyHighlightToMeshes()
@@ -223,7 +230,7 @@ namespace sw
         return InteractionBlockReason::None;
     }
 
-    bool InteractableComponent::computeAlignmentPoint( float3& outPosition, float32& outYaw ) const
+    bool InteractableComponent::tryComputeAlignmentPoint( float3& outPosition, float32& outYaw ) const
     {
         const GameObject&     owner  = getOwner();
         const SceneComponent* pScene = findOwnerScene();
@@ -237,7 +244,7 @@ namespace sw
         const InteractionDef* pDef  = getDefinition();
         float4x4              world = pScene->getWorldMatrix();
         const bool            bMarker =
-            pDef != nullptr && pDef->_alignmentMarker.empty() == false && SocketSetComponent::findSocketWorldTransform( owner, pDef->_alignmentMarker, world );
+            pDef != nullptr && pDef->_alignmentMarker.empty() == false && SocketSetComponent::tryGetSocketWorldTransform( owner, pDef->_alignmentMarker, world );
         if ( bMarker == false )
             world = pScene->getWorldMatrix();
         outPosition = world.getTranslation();
@@ -248,7 +255,7 @@ namespace sw
     InstanceHighlightStyle InteractableComponent::getHighlightRequest() const
     {
         const InteractionDef* pDef = getDefinition();
-        if ( pDef == nullptr || _bHighlightRequested.load( std::memory_order_relaxed ) == SW_FALSE )
+        if ( pDef == nullptr || _highlightSources.load( std::memory_order_relaxed ) == 0 )
             return InstanceHighlightStyle::None;
         return pDef->_highlight;
     }

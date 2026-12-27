@@ -46,7 +46,7 @@ SW_TEST_CASE( ShooterArenaBoxTest, RayOnATurnedBoxReturnsTheTurnedFaceNormal )
 
     // 비스듬히 맞아도 맞은 면의 법선이다(면 위 다른 자리).
     ray._origin    = box._center + box._axisZ * 3.0f + box._axisX * 0.8f + float3{ 0.0f, 0.3f, 0.0f };
-    ray._direction = ( box._axisZ * -1.0f + box._axisX * 0.2f ).normalize();
+    ray._direction = ( box._axisZ * -1.0f + box._axisX * 0.2f ).normalized();
     SW_EXPECT_TRUE( box.intersectRay( ray, 10.0f, distance, normal ) );
     SW_EXPECT_NEAR( 1.0f, normal.dot( box._axisZ ), 1.0e-4f );
 
@@ -99,13 +99,13 @@ SW_TEST_CASE( ShooterArenaBoxTest, CoverFaceSnapsBodyToTheSide )
     box._halfSize = float3{ 1.0f, 0.5f, 0.25f };
     float3 point{};
     float3 normal{};
-    SW_REQUIRE_TRUE( box.tryFindCoverFace( float3{ 0.5f, 0.0f, -1.0f }, 0.35f, 1.2f, 0.6f, point, normal ) );
+    SW_REQUIRE_TRUE( box.tryGetCoverFace( float3{ 0.5f, 0.0f, -1.0f }, 0.35f, 1.2f, 0.6f, point, normal ) );
     SW_EXPECT_NEAR( 0.5f, point._x, 1.0e-4f );
     SW_EXPECT_NEAR( -0.6f, point._z, 1.0e-4f );
     SW_EXPECT_NEAR( -1.0f, normal._z, 1.0e-4f );
-    SW_EXPECT_FALSE( box.tryFindCoverFace( float3{ 0.5f, 0.0f, -1.0f }, 0.35f, 1.2f, 1.5f, point, normal ) ); // 낮은 상자
-    SW_EXPECT_FALSE( box.tryFindCoverFace( float3{ 1.5f, 0.0f, -1.0f }, 0.35f, 1.2f, 0.6f, point, normal ) ); // 모서리 바깥
-    SW_EXPECT_FALSE( box.tryFindCoverFace( float3{ 0.5f, 0.0f, -3.0f }, 0.35f, 1.2f, 0.6f, point, normal ) ); // 멀다
+    SW_EXPECT_FALSE( box.tryGetCoverFace( float3{ 0.5f, 0.0f, -1.0f }, 0.35f, 1.2f, 1.5f, point, normal ) ); // 낮은 상자
+    SW_EXPECT_FALSE( box.tryGetCoverFace( float3{ 1.5f, 0.0f, -1.0f }, 0.35f, 1.2f, 0.6f, point, normal ) ); // 모서리 바깥
+    SW_EXPECT_FALSE( box.tryGetCoverFace( float3{ 0.5f, 0.0f, -3.0f }, 0.35f, 1.2f, 0.6f, point, normal ) ); // 멀다
 }
 
 SW_TEST_FILE_END()

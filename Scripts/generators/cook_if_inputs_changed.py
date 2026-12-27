@@ -31,23 +31,23 @@ LIST_BINARY_SUFFIX = {"", ".exe", ".dll", ".json"}
 COMMAND_SEPARATOR = "--then"
 
 
-def is_cooker_binary(name: str) -> bool:
+def _is_cooker_binary(name: str) -> bool:
     return Path(name).suffix.lower() in LIST_BINARY_SUFFIX or ".so" in Path(name).suffixes
 
 
 def compute_inputs_digest(list_path: Sequence[Path], list_flat: Sequence[Path] = ()) -> str:
     """
-    경로들(폴더면 그 아래 모든 파일)과 바로 아래 파일만 볼 폴더들(`list_flat` — 실행 파일 폴더: 그 아래 `Saved/` 같은 실행 산출물 20 만 개를 훑지 않는다)의
-    (경로, 크기, 수정 시각) 목록 지문. 없는 경로도 '없음' 으로 들어간다(생기면 바뀐다).
+    경로들(폴더면 그 아래 모든 파일)과 바로 아래 파일만 볼 폴더들(`list_flat` — 실행 파일 폴더: 그 아래 실행 산출물 폴더의 20 만 개를 훑지 않는다)의
+    (경로, 크기, 수정 시각) 목록 지문. 없는 경로(`list_path`)도 '없음' 으로 들어간다(생기면 바뀐다).
+    없는 실행 파일 폴더(`list_flat`)는 빈 폴더와 같다 — 쿠커 파일이 없기는 같고, 배포 구성은 `Bin/ThirdParty` · `Bin/Modules/<성격>` 을 만들지 않는다(빈 폴더를 지워도 다시 굽지 않는다).
     """
     digest = hashlib.sha256()
     for folder in list_flat:
         digest.update(f"flat {folder.as_posix()}\n".encode("utf-8"))
         if not folder.is_dir():
-            digest.update(b"missing\n")
             continue
         for entry in sorted(os.scandir(folder), key=lambda item: item.name):
-            if entry.is_file() and is_cooker_binary(entry.name):
+            if entry.is_file() and _is_cooker_binary(entry.name):
                 stat = entry.stat()
                 digest.update(f"{entry.name} {stat.st_size} {stat.st_mtime_ns}\n".encode("utf-8"))
     for root in list_path:
@@ -87,8 +87,8 @@ def split_commands(list_argument: Sequence[str]) -> list[list[str]]:
     return list_command
 
 
-def run(stamp: Path, list_input: Sequence[Path], list_binary: Sequence[Path], list_output: Sequence[Path],
-        list_command: Sequence[Sequence[str]]) -> int:
+def _run(stamp: Path, list_input: Sequence[Path], list_binary: Sequence[Path], list_output: Sequence[Path],
+         list_command: Sequence[Sequence[str]]) -> int:
     list_watched = [*list_input, *list_output]
     before = compute_inputs_digest(list_watched, list_binary)
     if stamp.is_file() and stamp.read_text(encoding="utf-8").strip() == before:
@@ -108,7 +108,6 @@ def run(stamp: Path, list_input: Sequence[Path], list_binary: Sequence[Path], li
 
 class CookIfInputsChangedCommand(Command):
     name = "cook-if-inputs-changed"
-    help = "쿠킹 입력 · 출력 지문이 같으면 쿠킹 명령을 건너뛴다(빌드 단계)"
 
     def add_arguments(self, parser: argparse.ArgumentParser) -> None:
         parser.add_argument("--stamp", type=Path, required=True, help="지문 파일 — 출력 폴더 밖(안에 두면 쓴 지문이 다음 지문을 바꾼다)")
@@ -122,5 +121,5 @@ class CookIfInputsChangedCommand(Command):
             list_command = split_commands(args.commands)
         except ValueError as error:
             self.parser.error(str(error))
-        return run(args.stamp, args.input, args.binaries, args.output, list_command)
+        return _run(args.stamp, args.input, args.binaries, args.output, list_command)
 

@@ -11,8 +11,8 @@
 #include "Core/Base/Macros.h"
 #include "Core/Base/ReadResult.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Base/atomic.h"
 #include "Core/Base/expected.h"
-#include "Core/Concurrency/atomic.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/CoreFwd.h"
@@ -64,10 +64,7 @@ namespace sw
         /** @brief 실행 파일을 포함해 CommandLineToArgvW 규칙으로 인용한 명령줄입니다. Windows 가 `CreateProcessW` 에 넘기는 글이고, 양쪽 모두 로그에 씁니다. */
         [[nodiscard]] string toCommandLine() const;
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 프로세스 출력 한 줄을 받는 콜백입니다.
      * @details 표준 에러는 표준 출력에 합쳐져 들어옵니다. 두 구현 모두 일부러 그렇게 합니다(Windows 는
@@ -76,20 +73,14 @@ namespace sw
      *          온 줄인지 가려낼 방법은 없습니다.
      */
     using ProcessOutputDelegate = Delegate<void( string_view line )>;
-} // namespace sw
 
-namespace sw
-{
     /** @brief 자식에게 줄 환경 변수 한 개(이름 · 값)입니다. 값이 비어도 "빈 값으로 정함" 이다. */
     struct ProcessEnvironmentEntry
     {
         string _name{};
         string _value{};
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief `Process` 가 아직 도는 자식을 놓을 때(소멸 · 다시 `launch`) 하는 일입니다. 어느 쪽이든 자식을 거둔 뒤 놓는다 — 좀비를 남기지 않는다.
      * @details 언리얼 `FProcState`(Linux)도 도는 자식의 핸들을 닫을 때 끝날 때까지 기다린다. 기다리지 않고 버릴 실행은 `Process::launchDetached`(두 번 fork — init 이 거둔다)다.
@@ -133,10 +124,7 @@ namespace sw
         /** @brief 아직 도는 자식을 놓을 때 할 일입니다(`ProcessReleaseMode`). `launchDetached` 는 쓰지 않는다(놓을 자식이 없다). */
         ProcessReleaseMode _releaseMode{ ProcessReleaseMode::WaitForExit };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 분리 실행한 프로세스의 id 입니다 — Windows 는 띄운 프로세스, POSIX 는 두 번 fork 한 손자(실제로 명령을 도는 쪽)의 id 다(`Process::launchDetached`). */
     struct DetachedProcessID
     {

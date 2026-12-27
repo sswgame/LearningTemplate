@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  지하 등불 미니게임(maps/lantern_deep)의 규칙 — 게임 기능 Metroidvania 가 미니게임 범위에 건다. 방 그래프는 definitions/lantern_deep/deep.areas.xml(디렉터의 _areaDataPath).
+  뜀(2단 점프)은 저수조 문턱 4 m 를, 돌진은 가시 굴의 구덩이 5 칸을 연다. 한 번 점프는 3.2 m, 돌진 없이는 2단 점프로도 구덩이 끝에 닿지 않는다.
+  등불이 세 번 꺼지면 판을 진다(deathLimit). 지도는 공짜지만 쉴 때까지 다녀온 방만 적힌다(mapVisitedOnRest).
+-->
+<Metroidvania currency="ember">
+	<BaseMotor halfExtents="0.35,0.45" runSpeed="7" groundAcceleration="70" airAcceleration="40" jumpHeight="3.2" timeToApex="0.38" fallGravityScale="1.6" jumpCutRatio="0.45" maxFallSpeed="18" coyoteTime="0.1" jumpBufferTime="0.12" wallSlideSpeed="2.5" wallJumpSpeedX="7.5" wallJumpSpeedY="12" wallJumpLockTime="0.15" dashSpeed="18" dashDuration="0.15" dashCooldown="0.3" climbSpeed="4" dropThroughTime="0.25" dashEndSpeedScale="0.4" climbJumpScale="0.8" climbSideScale="0.5" moveDeadzone="0.1" extraJumpCount="0" airDashCount="1" wallJump="true"/>
+	<Rules flaskCharges="2" flaskMaxCharges="3" flaskHeal="40" attackStamina="12" heavyAttackStamina="24" dodgeStamina="20" corpseRadius="1.5" soulMax="99" soulPerHit="17" focusCost="33" focusHeal="30" focusTime="0.9" pogoSpeed="11" deathLimit="3" mapVisitedOnRest="true"/>
+	<Health maxHealth="100" poiseMax="40" poiseRegenDelay="2" poiseRegenRate="20" poiseBreakDuration="1.2"/>
+	<Stamina max="100" regenRate="30" regenDelay="0.6"/>
+	<Defense guardArc="180" guardCost="4" guardChip="0.25" guardPoise="0.5" guardBreakTime="0.8" justGuardChip="0" riposteMultiplier="2" riposteTime="1" parryStagger="1.6">
+		<Parry><Window grade="Perfect" early="0.2" late="0.05"/></Parry>
+		<JustGuard><Window grade="Just" early="0.35" late="0.05"/></JustGuard>
+		<Cue kind="Hit" sound="MetroidvaniaPlayerHit"/>
+		<Cue kind="Blocked" sound="MetroidvaniaBlocked"/>
+		<Cue kind="JustBlocked" sound="MetroidvaniaBlocked" hitstop="0.05"/>
+		<Cue kind="GuardBroken" sound="MetroidvaniaPlayerHit" hitstop="0.15" shake="0.2" shakeDuration="0.2"/>
+		<Cue kind="Parried" sound="MetroidvaniaParried" hitstop="0.1" shake="0.1" shakeDuration="0.15"/>
+	</Defense>
+	<Ability id="leap" name="Lamp Leap" flag="ability_lantern_leap"><Motor extraJumpCount="1"/></Ability>
+	<Ability id="dash" name="Lamp Dash" flag="ability_lantern_dash"><Motor dash="1" airDashCount="1"/></Ability>
+	<Map region="lantern_deep" price="0"/>
+	<Site id="refuge_lamp" area="refuge" rest="true"/>
+	<Site id="hall_lamp" area="lamp_hall" rest="true"/>
+	<Pickup id="leap" area="gallery" ability="leap"/>
+	<Pickup id="dash" area="cistern" ability="dash"/>
+	<Pickup id="oil" area="cistern" flaskChargeUpgrades="1"/>
+	<!-- 허물은 등불(플레이어)을 보면 걸어와 베고, 맞으면 비틀거린다. 간격은 패턴 상태의 프레임이다(준비 동작 0.5 초는 디렉터의 _enemyStartup). -->
+	<Enemy id="ember_moth" currency="5" pattern="moth" moveSpeed="2.4"/>
+	<Enemy id="deep_keeper" boss="true" flag="boss_lantern_keeper" currency="40" pattern="keeper" moveSpeed="3"/>
+	<Pattern id="moth" start="rest">
+		<State id="rest" near="7" onNear="stalk"/>
+		<State id="stalk" moveX="1" near="1.5" onNear="slash" frames="180" next="rest" onHit="flinch"/>
+		<State id="slash" attack="true" frames="50" next="stalk" onHit="flinch"/>
+		<State id="flinch" frames="30" next="stalk"/>
+	</Pattern>
+	<!-- 심층의 파수꾼: 앞 단계는 걸어와 한 번 베고 쉬며, 체력이 반 아래면 빠르게 다가와 두 번 잇따라 벤다. -->
+	<Pattern id="keeper" start="watch">
+		<State id="watch" near="8" onNear="stride"/>
+		<State id="stride" moveX="0.6" near="1.6" onNear="cut"/>
+		<State id="cut" attack="true" frames="20" next="breathe"/>
+		<State id="breathe" frames="50" next="stride"/>
+		<State id="rush" moveX="1" near="1.6" onNear="first_cut"/>
+		<State id="first_cut" attack="true" frames="8" next="second_cut"/>
+		<State id="second_cut" attack="true" frames="20" next="pant"/>
+		<State id="pant" frames="40" next="rush"/>
+		<Phase below="0.5" start="rush"/>
+	</Pattern>
+</Metroidvania>

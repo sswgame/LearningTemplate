@@ -37,24 +37,21 @@ namespace sw
         Damage = 0, ///< 상대의 방어를 먼저 깎고, 남은 만큼 체력을 깎는다
         Block,      ///< 내 방어를 올린다(내 다음 턴이 시작되면 사라진다)
         Draw,
-        Energy
+        Energy,
     };
 
-    /** @brief 효과 하나입니다. */
+    /** @brief 효과 하나입니다. 데이터는 `종류:양` 이다(`effects="Damage:6,Block:4"`). */
     REFLECT()
     struct CardBattleEffect
     {
         REFLECT_BODY();
 
-        PROPERTY( Min = 0 )
-        int32 _amount{ 0 }; ///< 음수 공격은 `endTurn` 의 빼기가 더하기로 뒤집혀 체력과 방어를 채운다 — 읽기는 `Min` 이 거절한다
-        PROPERTY()
+        PROPERTY( Required )
         CardBattleEffectKind _kind{ CardBattleEffectKind::Damage };
+        PROPERTY( Required, Min = 0 )
+        int32 _amount{ 0 }; ///< 음수 공격은 `endTurn` 의 빼기가 더하기로 뒤집혀 체력과 방어를 채운다 — 읽기는 `Min` 이 거절한다
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 카드 정의입니다. */
     REFLECT()
     struct CardBattleCardDef
@@ -65,8 +62,8 @@ namespace sw
         hashed_string _id{};
         PROPERTY( Required )
         string _name{};
-        PROPERTY( HandRead, Name = "effects" )
-        vector<CardBattleEffect> _listEffect{}; ///< `종류:양` 목록 글이라 카탈로그가 손으로 푼다
+        PROPERTY( Name = "effects" )
+        vector<CardBattleEffect> _listEffect{};
         PROPERTY( Min = 0 )
         int32 _cost{ 1 };
         PROPERTY()
@@ -86,10 +83,7 @@ namespace sw
         PROPERTY()
         CardBattleEffect _effect{};
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 덱 하나입니다(`<Deck id="starter" cards="strike,strike,defend"/>`). */
     REFLECT()
     struct CardBattleDeckDef
@@ -99,12 +93,9 @@ namespace sw
         PROPERTY( Required )
         hashed_string _id{};
         PROPERTY( Name = "cards", Required )
-        vector<hashed_string> _listCard{}; ///< 카드 정의 id(같은 카드는 장수만큼 적는다) — 카탈로그의 카드인지는 참조 표(`datacatalogreferences.xml`)가 본다
+        vector<hashed_string> _listCard{}; ///< 카드 정의 id(같은 카드는 장수만큼 적는다) — 카탈로그의 카드인지는 참조 표(`data_catalog_references.xml`)가 본다
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 상대 하나입니다(`<Enemy id="slime" name="Slime" hp="30" intents="Damage:6,Block:4"/>`). */
     REFLECT()
     struct CardBattleEnemyDef
@@ -115,15 +106,12 @@ namespace sw
         hashed_string _id{};
         PROPERTY( Required )
         string _name{};
-        PROPERTY( HandRead, Name = "intents" )
-        vector<CardBattleEffect> _listIntent{}; ///< 턴마다 차례대로 하는 일(Damage · Block, `종류:양` 목록 글이라 카탈로그가 손으로 푼다)
+        PROPERTY( Name = "intents" )
+        vector<CardBattleEffect> _listIntent{}; ///< 턴마다 차례대로 하는 일(Damage · Block)
         PROPERTY( Name = "hp", Required, Min = 1 )
         int32 _hp{ 1 };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief `<Encounter kind="Battle" enemy="slime"/>` — 노드 종류에서 나오는 상대 하나입니다. */
     REFLECT()
     struct CardRunEncounterDef
@@ -138,7 +126,7 @@ namespace sw
 
     /**
      * @brief 갈림길 한 판(`<Run id="descent" deck="starter" maxHP="40" restHeal="12" floors="4" columns="1" paths="1" rewards="strike,bite">`)입니다.
-     * @details 자식은 `RunMap` 의 `<Node>` · `<Floor>` 와 `<Encounter>` 이다. 노드 종류 `Rest` · `Altar` 는 상대가 없고 그 밖의 종류는 `<Encounter>` 가 있어야 한다.
+     * @details 자식은 `RunMap` 의 `<Node>` · `<Floor>` 와 `<Encounter>` 이다. 쉼터(`restKind`)와 제단(`altarKind`) 종류는 상대가 없고, `<Node>` · `<Floor>` 의 그 밖의 종류는 `<Encounter>` 가 있어야 한다.
      */
     REFLECT()
     struct CardRunDef
@@ -162,13 +150,19 @@ namespace sw
         PROPERTY( Name = "rewards" )
         vector<hashed_string> _listReward{}; ///< 전투를 이기면 이 가운데 셋까지 보여 준다
         PROPERTY( Name = "secret" )
-        hashed_string               _secretCardID{}; ///< 방의 금고에 든 카드. 없으면 이 판에는 방이 없다
+        hashed_string _secretCardID{}; ///< 방의 금고에 든 카드. 없으면 이 판에는 방이 없다
+        PROPERTY( DefaultName )
+        hashed_string _restKind{ "Rest" }; ///< 회복하거나 카드를 더는 노드 종류
+        PROPERTY( DefaultName )
+        hashed_string               _altarKind{ "Altar" }; ///< 카드를 새기는 노드 종류
         vector<RunNodeRule>         _listNodeRule{};
         vector<RunForcedFloorDef>   _listForcedFloor{};
         vector<CardRunEncounterDef> _listEncounter{};
 
         /** @brief 이 판의 지도 설정입니다(음수 층 번호는 끝에서 센다). */
-        RunMapRules buildMapRules() const;
+        RunMapRules makeMapRules() const;
+        /** @brief 노드 종류 @p kind 에서 싸우는지입니다(쉼터 · 제단이 아니다). */
+        bool isBattleKind( const hashed_string& kind ) const { return kind != _restKind && kind != _altarKind; }
     };
 
     /**
@@ -182,15 +176,15 @@ namespace sw
         friend class XMLCatalog<CardBattleCatalog>;
 
     public:
-        /** @brief 데이터 종류 이름입니다. 게임 기능이 팩의 `*.deckbattle.xml` 을 게임 범위에 건다(`GameFeatureScope::registerCatalog`). */
-        static constexpr const utf8* kDataKind = "CardBattleCatalog";
+        /** @brief 데이터 종류 이름입니다. 게임 기능이 팩의 `*.deckbattle.xml` 을 게임 범위에 건다(`ScopedGameFeature::registerCatalog`). */
+        static constexpr const utf8* kDataKind = "deckbattle";
         /** @brief 이 에셋 종류의 접미사입니다(종류 표 `AssetTypeRegistry`). 타입 있는 참조 `AssetRef<CardBattleCatalog>` 가 접미사로 가른다. */
         static constexpr AssetSuffix kArrAssetSuffix[] = {
             { ".deckbattle.xml", AssetSuffixRole::Plain },
         };
         /** @brief 이 에셋 종류입니다(등록은 `CardBattle.cpp` 의 줄이 로더를 더한다). 팩의 `*.deckbattle.xml` 은 경로 규칙으로 가른다. */
-        static constexpr AssetTypeDef kAssetType =
-            AssetTypeDef{ kDataKind, kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} }.withPackDeclaration();
+        static constexpr AssetTypeDesc kAssetType =
+            AssetTypeDesc{ kDataKind, kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} }.withPackDeclaration();
 
         CardBattleCatalog();
 
@@ -202,7 +196,6 @@ namespace sw
         static constexpr const utf8* kXMLRootName = "CardBattleCatalog"; ///< XML 루트 원소 이름이다(`XMLCatalog` 이 사용한다)
         XMLElementReadResult         loadRoot( const XMLCatalogRoot& root, ValidationContext& context );
         [[nodiscard]] bool           loadCard( const XMLNode& node, ValidationContext& context );
-        [[nodiscard]] bool           loadEnemy( const XMLNode& node, ValidationContext& context );
         [[nodiscard]] bool           loadRun( const XMLNode& node, ValidationContext& context );
 
     private:
@@ -213,10 +206,7 @@ namespace sw
 
     /** @brief 공유 캐시는 이 카탈로그의 .cpp 가 인스턴스화합니다. 쓰는 쪽은 사본을 읽지 않고 `SharedAssetCache<CardBattleCatalog>::acquire` 로 한 벌을 받습니다. */
     SW_DECLARE_SHARED_ASSET_CACHE( SW_KIT_API_EXTERN_TEMPLATE, CardBattleCatalog );
-} // namespace sw
 
-namespace sw
-{
     /** @brief 전투 설정입니다. 값은 데이터(디렉터의 `_battleSettings`)에 있고 코드에는 기본값이 없다 — 디렉터가 그대로 넘긴다. */
     REFLECT()
     struct SW_KIT_API CardBattleRules
@@ -231,10 +221,7 @@ namespace sw
         PROPERTY( Required, Min = 1 )
         int32 _handLimit{ 0 }; ///< 손이 넘치게 뽑은 패는 바로 버린 더미로 간다
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 적 하나입니다. 의도는 턴마다 차례대로 돌아갑니다. */
     REFLECT()
     struct CardBattleEnemy
@@ -256,10 +243,7 @@ namespace sw
             return _listIntent.empty() ? nullptr : &_listIntent[static_cast<size_t>( _intentIndex ) % _listIntent.size()];
         }
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class CardBattle
      * @brief 한 전투를 진행합니다. 카드 한 장은 `Card` 이고 번호는 이 전투 안에서의 카드 index 입니다. 정의는 `findCardDef` 로 찾습니다. 시드를 쓰므로 결과가 결정적입니다.
@@ -284,6 +268,8 @@ namespace sw
         [[nodiscard]] bool playCard( int32 handIndex, const vector<int32>& listTributeHandIndex = {} );
         /** @brief 손의 @p handIndex 번째 패를 지금 낼 수 있는지(진행 중 · 손 안 · 에너지 · 바칠 패 충분)입니다. */
         bool canPlay( int32 handIndex ) const;
+        /** @brief 카탈로그의 카드 @p cardID 한 장을 덱에 더해 손에 쥐여 줍니다(뽑을 더미의 순서는 그대로다). 진행 중이 아니거나 없는 카드이거나 손이 찼으면 false 입니다. */
+        [[nodiscard]] bool addCardToHand( const hashed_string& cardID );
         /** @brief 턴을 마칩니다. 손을 버리고, 적이 의도를 실행하고, 살아 있으면 다음 턴을 시작합니다(방어 초기화, 에너지, 뽑기). */
         void endTurn();
 
@@ -297,6 +283,7 @@ namespace sw
         const CardPile&          getDrawPile() const { return _drawPile; }
         const CardPile&          getHand() const { return _hand; }
         const CardPile&          getDiscardPile() const { return _discardPile; }
+        const CardPile&          getExhaustPile() const { return _exhaustPile; }
         const CardBattleEnemy&   getEnemy() const { return _enemy; }
         int32                    getPlayerHP() const { return _playerHP; }
         int32                    getPlayerBlock() const { return _playerBlock; }

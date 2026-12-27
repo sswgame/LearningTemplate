@@ -24,7 +24,7 @@ namespace sw
     {
         Body = 0,
         Head,
-        Limb
+        Limb,
     };
 
     /** @brief 입은 방어구 슬롯 하나입니다. */
@@ -36,10 +36,7 @@ namespace sw
 
         bool isEmpty() const { return _pDef == nullptr; }
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 방어구가 받은 한 방의 결과입니다. */
     struct BattleRoyaleArmorResult
     {
@@ -47,10 +44,7 @@ namespace sw
         float32 _absorbed{ 0.0f }; ///< 방어구가 줄인 양
         uint8   _bBroken{ SW_FALSE };
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class BattleRoyaleLoadout
      * @brief 한 사람의 헬멧, 조끼, 가방입니다. 카탈로그는 빌려 씁니다(방어구 · 가방 수치는 아이템 카탈로그의 조각).

@@ -1,5 +1,7 @@
 #include "pch.h"
 
+#include "Core/Math/MathUtil.h"
+
 #include "Engine/Data/Serialization/Serializer/Archive.h"
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
 
@@ -34,7 +36,7 @@ namespace
     const sw::hashed_string kGradeS{ "S" };
     const sw::hashed_string kGradeC{ "C" };
 
-    constexpr float32 kStageTolerance = 1.0e-3f;
+    constexpr float32 kStageTolerance = sw::MathUtil::kCoarseEpsilon;
 
     /** @brief 이번 판의 경과 시간(초)입니다(`_elapsed` 는 `PROPERTY( RuntimeState )` 칸). */
     float32 getElapsed( const sw::ActionStageRun& run ) { return sw::test::ReflectedFieldRead::read<float32>( run, "_elapsed" ); }
@@ -101,7 +103,7 @@ SW_TEST_CASE( ActionStageRunTest, ScoreAveragesThreePartsAndGradeHasNoFallback )
     run.update( 20.0f ); // 기준 시간의 두 배 → 시간 점수 0.5
     SW_REQUIRE_TRUE( run.collectSecret( kSecret1 ) );
     SW_REQUIRE_TRUE( run.reachCheckpoint( kCheckpoint1 ) ); // 비밀 하나 확정 → 수집 점수 0.5
-    run.registerHit();
+    run.recordHit();
     SW_EXPECT_EQUAL( kCheckpoint1, run.die() ); // 피격 1 + 죽음 1 = 2, 허용 4 → 피격 점수 0.5
 
     sw::ActionStageResult result = run.computeResult();
@@ -113,7 +115,7 @@ SW_TEST_CASE( ActionStageRunTest, ScoreAveragesThreePartsAndGradeHasNoFallback )
     SW_EXPECT_EQUAL( 1, result._hitCount );
     SW_EXPECT_EQUAL( 1, result._deathCount );
 
-    run.registerHit(); // 피격 점수 0.25 → 41.67 점은 어떤 등급의 최소 점수에도 못 미친다
+    run.recordHit(); // 피격 점수 0.25 → 41.67 점은 어떤 등급의 최소 점수에도 못 미친다
     result = run.computeResult();
     SW_EXPECT_NEAR( 125.0f / 3.0f, result._score, kStageTolerance );
     SW_EXPECT_TRUE( result._grade.empty() );
@@ -143,7 +145,7 @@ SW_TEST_CASE( ActionStageRunTest, ClearCommitsPendingSecretsAndFreezesTheRun )
     SW_EXPECT_EQUAL( kGradeS, result._grade );
 
     run.update( 5.0f );
-    run.registerHit();
+    run.recordHit();
     SW_EXPECT_NEAR( 10.0f, getElapsed( run ), kStageTolerance );
     SW_EXPECT_EQUAL( 0, run.computeResult()._hitCount );
     SW_EXPECT_FALSE( run.clearStage() );
@@ -162,9 +164,9 @@ SW_TEST_CASE( ActionStageRunTest, ScoresStayInsideTheirRange )
     run.update( -5.0f );
     run.update( 0.0f );
     SW_EXPECT_NEAR( 0.0f, getElapsed( run ), kStageTolerance );
-    run.registerHit();
-    run.registerHit();
-    run.registerHit();
+    run.recordHit();
+    run.recordHit();
+    run.recordHit();
     const sw::ActionStageResult result = run.computeResult();
     SW_EXPECT_NEAR( 0.0f, result._hitScore, kStageTolerance );
     SW_EXPECT_NEAR( 1.0f, result._collectScore, kStageTolerance );
@@ -266,7 +268,7 @@ SW_TEST_CASE( ActionStageRunTest, StartRejectsUnknownStage )
     SW_EXPECT_TRUE( run.getState() == sw::ActionStageState::NotStarted );
     SW_EXPECT_TRUE( run.die().empty() );
     SW_EXPECT_FALSE( run.collectSecret( kSecret1 ) );
-    run.registerHit();
+    run.recordHit();
     SW_EXPECT_NEAR( 0.0f, run.computeResult()._score, kStageTolerance );
 
     SW_EXPECT_FALSE( run.start( sw::hashed_string( "nowhere" ) ) );
@@ -289,7 +291,7 @@ SW_TEST_CASE( ActionStageRunTest, StateRoundTripKeepsTheRun )
     sw::ActionStageRun original{ catalog };
     SW_REQUIRE_TRUE( original.start( kStage1 ) );
     original.update( 12.0f );
-    original.registerHit();
+    original.recordHit();
     SW_REQUIRE_TRUE( original.collectSecret( kSecret1 ) );
     SW_REQUIRE_TRUE( original.reachCheckpoint( kCheckpoint2 ) );
     SW_REQUIRE_TRUE( original.collectSecret( kSecret2 ) );
@@ -461,7 +463,7 @@ SW_TEST_CASE( ActionPlatformerCatalogTest, GradingIsRequired )
 SW_TEST_CASE( ActionPlatformerCatalogTest, DuplicateNamesAreRejected )
 {
     SW_EXPECT_LOG( "ActionPlatformerCatalog.StageDuplicateName" );
-    SW_EXPECT_LOG( "ActionPlatformerCatalog.PatternDuplicateState" );
+    SW_EXPECT_LOG( "AIPatternDef.DuplicateState" );
 
     sw::ActionPlatformerCatalog catalog;
     SW_EXPECT_FALSE( catalog.loadFromDetachedText( R"(<ActionPlatformer>
@@ -487,23 +489,21 @@ SW_TEST_CASE( ActionPlatformerCatalogTest, DuplicateNamesAreRejected )
 }
 
 /**
- * @brief [ActionPlatformerCatalogTest] 빈 콤보, 모르는 원소는 오류를 남기고 파일째 거절한다(카탈로그는 전부 아니면 없음)
+ * @brief [ActionPlatformerCatalogTest] 모르는 원소(기술 표로 옮긴 `<Combo>` 도)는 오류를 남기고 파일째 거절한다(카탈로그는 전부 아니면 없음)
  */
 SW_TEST_CASE( ActionPlatformerCatalogTest, BrokenElementsAreSkipped )
 {
-    SW_EXPECT_LOG( "ActionPlatformerCatalog.ComboIdNeedsMoves" );
     SW_EXPECT_LOG( "Xml.UnknownElement" );
 
     sw::ActionPlatformerCatalog catalog;
     SW_EXPECT_FALSE( catalog.loadFromDetachedText( R"(<ActionPlatformer>
   <Motor halfExtents="0.35,0.45" runSpeed="7" groundAcceleration="70" airAcceleration="40" jumpHeight="3.2" timeToApex="0.38" fallGravityScale="1.6" jumpCutRatio="0.45" maxFallSpeed="18" coyoteTime="0.1" jumpBufferTime="0.12" wallSlideSpeed="2.5" wallJumpSpeedX="7.5" wallJumpSpeedY="12" wallJumpLockTime="0.15" dashSpeed="18" dashDuration="0.15" dashCooldown="0.3" climbSpeed="4" dropThroughTime="0.25" dashEndSpeedScale="0.4" climbJumpScale="0.8" climbSideScale="0.5" moveDeadzone="0.1" extraJumpCount="0" airDashCount="1" wallJump="true"/>
   <Grading><Grade id="S" min="90"/></Grading>
-  <Combo id="empty"/>
+  <Combo id="moved" moves="a"/>
   <Pattern id="fine" start="a"><State id="a"/></Pattern>
   <Mystery/>
 </ActionPlatformer>)",
                                                    "broken" ) );
-    SW_EXPECT_TRUE( catalog.findCombo( sw::hashed_string( "empty" ) ) == nullptr );
     SW_EXPECT_TRUE( catalog.findPattern( sw::hashed_string( "fine" ) ) == nullptr );
 }
 
@@ -513,7 +513,7 @@ SW_TEST_CASE( ActionPlatformerCatalogTest, BrokenElementsAreSkipped )
  */
 SW_TEST_CASE( ActionPlatformerCatalogTest, DanglingTransitionsFailTheLoad )
 {
-    SW_EXPECT_LOG( "ActionPlatformerCatalog.PatternIdNoState" );
+    SW_EXPECT_LOG( "AIPatternDef.NoState" );
     SW_EXPECT_LOG( "XMLCatalog.UnknownReference" );
     SW_EXPECT_LOG( "XMLCatalog.UnknownReference" );
     SW_EXPECT_LOG( "XMLCatalog.UnknownReference" );

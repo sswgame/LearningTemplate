@@ -57,7 +57,7 @@ namespace sw
         {
             if ( blendable.isActive() == false )
                 continue;
-            Entry* pEntry = getOrCreateEntry( blendable._materialPath.key() );
+            Entry* pEntry = getOrCreateEntry( blendable._materialPath.getKey() );
             if ( pEntry == nullptr )
                 continue;
             pEntry->_lastUsedFrame = _frame;

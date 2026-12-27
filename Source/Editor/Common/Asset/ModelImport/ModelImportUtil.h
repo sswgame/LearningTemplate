@@ -31,21 +31,13 @@ namespace sw::editor
         static constexpr string_view kImportDigestHeader = "SWMODELIMPORT 0";
 
         /** @brief 임포터 버전입니다. 같은 원본에서 다른 결과가 나오게 바꿨다면 올립니다. 원본 해시에 섞입니다. */
-        static constexpr uint32 kImporterVersion = 1;
+        static constexpr uint32 kImporterVersion = 3;
 
         /** @brief 원본 옆에 두는 부가 데이터(클립 반복, 알림, 커브) 파일의 접미사입니다. */
         static constexpr string_view kClipDataSuffix = ".clips.json";
 
-        /** @brief 스킨드 모델 옆 폴더에서 부착 메시와 클립을 담는 폴더 이름입니다. */
+        /** @brief 스킨드 모델 옆 폴더에서 부착 메시를 담는 폴더 이름입니다. */
         static constexpr string_view kPartFolder = "parts";
-
-        static constexpr string_view kClipFolder = "animation";
-
-        /** @brief 공유 저장소(`ImportedAssetStore`)에서 내용이 같은 스켈레톤을 한 벌로 두는 종류 폴더 이름입니다. */
-        static constexpr string_view kSkeletonFolder = "rigs";
-
-        /** @brief 슬롯 머티리얼 · 꺼낸 손 머티리얼을 담는 형식 폴더 이름입니다. */
-        static constexpr string_view kMaterialFolder = "materials";
 
         /** @brief 정점 하나가 받는 본 영향 수입니다(`JOINTS_0`, `WEIGHTS_0`). */
         static constexpr uint32 kInfluenceCount = 4;
@@ -107,11 +99,11 @@ namespace sw::editor
          * @brief 원본 @p sourcePath 옆 URI @p pURI 의 디스크 경로입니다 — 퍼센트 표기(`%20`)와 `../` 를 풉니다.
          * @details glTF 의 URI 는 RFC 3986 이라 공백 · 한글이 든 파일 이름이 퍼센트 표기로 온다. 버퍼 · 이미지를 여는 곳과 해시를 재는 곳이 모두 이것을 지난다.
          *          받아 온 원본은 믿지 않는다: 풀어 낸 자리(링크까지 푼 실제 자리)가 원본이 든 뿌리(`findSourceTreeRoot`) 밖이면 오류를 남기고 빈 경로다.
-         *          가두지 않으면 `../../.ssh/id_rsa` · 절대 경로를 가리킨 glTF 한 벌이 그 파일을 공유 원본으로 꺼내 커밋하게 한다.
+         *          가두지 않으면 `../../.ssh/id_rsa` · 절대 경로를 가리킨 glTF 한 벌이 그 파일을 텍스처 원본으로 꺼내 커밋하게 한다.
          */
         [[nodiscard]] static AbsolutePath resolveURI( const AbsolutePath& sourcePath, const utf8* pURI );
         /**
-         * @brief 원본 @p sourcePath 가 든 원본 트리입니다 — 가장 가까운 `models`(`ModelImporter::kImportFolder`) 조상의 부모(`Content_Raw/common`).
+         * @brief 원본 @p sourcePath 가 든 원본 트리입니다 — 가장 가까운 `models`(`ModelImporter::kImportFolder`) 조상의 부모(`Content/common/raw`).
          *        그런 조상이 없으면 원본의 폴더다(`../` 를 받지 않는다).
          */
         [[nodiscard]] static AbsolutePath findSourceTreeRoot( const AbsolutePath& sourcePath );
@@ -122,8 +114,8 @@ namespace sw::editor
         [[nodiscard]] static bool areBufferFilesConfined( const cgltf_data& data, const AbsolutePath& sourcePath );
         /**
          * @brief 원본 바이트 @p listByte 가 가리키는 바깥 파일(버퍼 · 이미지)의 내용을 @p hash 에 섞습니다.
-         * @details 텍스처 원본 폴더(`Content_Raw/<x>/textures/`)의 이미지는 섞지 않는다 — 결과는 그 텍스처의 경로만 적고 내용은 텍스처 임포트가 따라간다. 없는 파일은 임포트가 오류로 알린다.
-         * @param outListInput 섞은 바깥 파일의 자리를 더합니다(입력 기록 — `IRawAssetImporter::computeSourceHash`).
+         * @details 텍스처 원본 폴더(`Content/<x>/raw/textures/`)의 이미지는 섞지 않는다 — 결과는 그 텍스처의 경로만 적고 내용은 텍스처 임포트가 따라간다. 채널을 다시 묶는 이미지(`ModelImportMaterial::isPackedImage`)는 섞는다. 없는 파일은 임포트가 오류로 알린다.
+         * @param outListInput 섞은 바깥 파일의 자리를 더합니다(입력 기록 — `IAssetSourceImporter::computeSourceHash`).
          */
         [[nodiscard]] static uint64 mixExternalFiles( const AbsolutePath& sourcePath, const vector<uint8>& listByte, uint64 hash, vector<AbsolutePath>& outListInput );
 
@@ -174,10 +166,10 @@ namespace sw::editor
         static AbsolutePath makeSidePath( const AbsolutePath& sideFolder, string_view stem, string_view extension );
 
         /**
-         * @brief 이미 쓴 이름(@p inoutUsedStem)과 겹치지 않는 파일 이름을 고르고 그 집합에 더합니다. 처음이면 @p baseStem, 쓰였으면 `_1` 부터 번호를 붙인다("sword", "sword_1").
+         * @brief 이미 쓴 이름(@p inoutUniqueUsedStem)과 겹치지 않는 파일 이름을 고르고 그 집합에 더합니다. 처음이면 @p baseStem, 쓰였으면 `_1` 부터 번호를 붙인다("sword", "sword_1").
          * @details 번호를 바탕 이름의 쓰인 수로 매기면 원본에 이미 있는 `a_1` 과 두 번째 `a` 가 같은 `a_1` 이 된다(a, a, a_1). 지어 낸 이름까지 집합으로 본다(`EditorNaming::makeNumbered` 와 같은 꼴).
          */
-        static string makeUniqueStem( string_view baseStem, unordered_set<string>& inoutUsedStem );
+        static string makeUniqueStem( string_view baseStem, unordered_set<string>& inoutUniqueUsedStem );
 
         /** @brief 머티리얼 XML 에 쓰는 수입니다(소수 여섯 자리까지). 음의 0 은 0 으로 쓴다(부호를 뒤집은 0 이 "-0" 으로 남지 않게 — -0 + 0 = +0). */
         static string formatMaterialNumber( float32 value );

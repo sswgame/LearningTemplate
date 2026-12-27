@@ -1,6 +1,6 @@
 /**
  * @file SceneWatches.cpp
- * @brief 씬의 자동화 감시 값입니다(`Scene.*`: 오브젝트 수 · 올라 있는 스트리밍 셀 수 · 로드 큐 · HLOD 대리 · 전환 중 · 트랜스폼 해시 · 게임 카메라 요). 감시 값 레지스트리(`Dev/Engine/Diagnostics/Automation/AutomationWatchRegistry`)가 Scene 보다 아래라 실행기가 대신 정의하지 않고 씬이 자기 감시 값을 등록합니다.
+ * @brief 씬의 자동화 감시 값입니다(`Scene.*`: 오브젝트 수 · 프리미티브 수 · 올라 있는 스트리밍 셀 수 · 로드 큐 · HLOD 대리 · 전환 중 · 트랜스폼 해시 · 게임 카메라 요). 감시 값 레지스트리(`Dev/Engine/Diagnostics/Automation/AutomationWatchRegistry`)가 Scene 보다 아래라 실행기가 대신 정의하지 않고 씬이 자기 감시 값을 등록합니다.
  * @details 감시 값과 결정성 진단 스위치(`gv_automationHashDump`)만 든 개발 장치라 DevTools 에 둔다 — 배포 구성은 이 파일을 짓지 않는다(`SW_DEV_ONLY_SOURCE_PATTERNS`).
  */
 #include "pch.h"
@@ -15,12 +15,15 @@
 
 #include "Dev/Engine/Diagnostics/Automation/AutomationWatchRegistration.h"
 #include "Dev/Engine/World/Scene/DevSceneIterationAccess.h"
+#include "Dev/Tools/DevToolsVariables.h"
 
 #include "Engine/Base/EngineSubsystems.h"
 #include "Engine/World/Object/Component/CameraComponent.h"
+#include "Engine/World/Object/Component/MissingComponent.h"
 #include "Engine/World/Object/Component/SceneComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.inl"
+#include "Engine/World/Object/GameObject/Registry/PrimitiveRegistry.h"
 #include "Engine/World/Scene/Scene.h"
 #include "Engine/World/Scene/SceneStreamingSubsystem.h"
 #include "Engine/World/Scene/SceneSubLevelSubsystem.h"
@@ -42,7 +45,7 @@ namespace sw
          * @brief 위치 한 축을 1 mm 칸 수로 바꿉니다. 물리가 터져 NaN · 무한대 · 터무니없이 먼 값이 오면 int64 변환이 미정의라 끝값으로 묶는다(NaN 은 음의 끝).
          * @details 범위 안 값은 예전과 같은 float32 계산이라 기록해 둔 해시(`<Record>`)가 그대로다.
          */
-        [[nodiscard]] int64 toHashUnits( float32 meters )
+        [[nodiscard]] int64 quantizeCoordinate( float32 meters )
         {
             const float32 units = meters * kHashUnitsPerMeter;
             if ( -kMaxHashUnits < units && units < kMaxHashUnits )
@@ -51,13 +54,37 @@ namespace sw
         }
 
         /** @brief 감시 값 `Scene.ObjectCount` 입니다. 활성 씬의 오브젝트 수입니다(핫 리로드 · 백엔드 교체 앞뒤로 씬이 그대로인지 볼 때 씁니다). */
-        [[nodiscard]] bool tryGetSceneObjectCount( const GameObjectManager* pManager, float64& outValue )
+        [[nodiscard]] bool tryGetGameObjectCount( const GameObjectManager* pManager, float64& outValue )
         {
             if ( pManager == nullptr )
                 return false;
             uint32 count = 0;
             pManager->forEachGameObject( DevSceneIterationAccess::getKey(), [&count]( const GameObject* /*pObject*/ )
             { ++count; } );
+            outValue = static_cast<float64>( count );
+            return true;
+        }
+
+        /** @brief 감시 값 `Scene.PrimitiveCount` 입니다. 등록된 메시 컴포넌트와 인스턴스 배치 항목의 수입니다 — 인스턴스는 오브젝트가 아니라 `Scene.ObjectCount` 에 들지 않는다. */
+        [[nodiscard]] bool tryGetPrimitiveCount( const GameObjectManager* pManager, float64& outValue )
+        {
+            if ( pManager == nullptr )
+                return false;
+            outValue = static_cast<float64>( pManager->getPrimitiveRegistry().getLiveSlotCount() );
+            return true;
+        }
+
+        /** @brief 감시 값 `Scene.MissingComponentCount` 입니다. 모르는 타입이라 원문만 맡아 둔 컴포넌트(`MissingComponent`) 수입니다. */
+        [[nodiscard]] bool tryGetMissingComponentCount( const GameObjectManager* pManager, float64& outValue )
+        {
+            if ( pManager == nullptr )
+                return false;
+            uint32 count = 0;
+            pManager->forEachGameObject( DevSceneIterationAccess::getKey(), [&count]( const GameObject* pObject )
+            {
+                pObject->forEachComponentOfType<MissingComponent>( [&count]( const MissingComponent* /*pMissing*/ )
+                { ++count; } );
+            } );
             outValue = static_cast<float64>( count );
             return true;
         }
@@ -76,7 +103,7 @@ namespace sw
         template <float64 double3::* kAxis>
         [[nodiscard]] bool tryGetSceneWorldOrigin( const GameObjectManager* /*pManager*/, float64& outValue )
         {
-            const Scene* pScene = engine::findActiveScene();
+            const Scene* pScene = engine::ActiveSceneUtil::findActiveScene();
             if ( pScene == nullptr )
                 return false;
             outValue = pScene->getWorldOrigin().*kAxis;
@@ -113,7 +140,7 @@ namespace sw
          */
         [[nodiscard]] bool tryGetSceneCameraYaw( const GameObjectManager* /*pManager*/, float64& outValue )
         {
-            const Scene*           pScene  = engine::findActiveScene();
+            const Scene*           pScene  = engine::ActiveSceneUtil::findActiveScene();
             const CameraComponent* pCamera = pScene != nullptr ? pScene->getActiveGameCamera() : nullptr;
             if ( pCamera == nullptr )
                 return false;
@@ -138,9 +165,9 @@ namespace sw
                 const float3          position = pScene != nullptr ? pScene->getWorldPosition() : float3{};
                 // 이름 해시를 첫 상태로 둔다. 시나리오가 기록한 값(`<Record>`)이 그대로다.
                 Hasher hasher{ static_cast<uint64>( pObject->getName().getHash() ) };
-                hasher.add( toHashUnits( position._x ) );
-                hasher.add( toHashUnits( position._y ) );
-                hasher.add( toHashUnits( position._z ) );
+                hasher.add( quantizeCoordinate( position._x ) );
+                hasher.add( quantizeCoordinate( position._y ) );
+                hasher.add( quantizeCoordinate( position._z ) );
                 sum += static_cast<uint32>( RandomMix::mix64( hasher.finish() ) );
                 if ( gv_automationHashDump != 0 )
                     SW_LOG_INFO_ID( "Automation.HashItem", "[Scenario] hash item %# %# %# %#", pObject->getName().c_str(), position._x, position._y, position._z );
@@ -150,7 +177,10 @@ namespace sw
         }
     } // namespace
 
-    SW_AUTOMATION_WATCH( sceneObjectCount, "Scene.ObjectCount", "Objects in the active scene", &tryGetSceneObjectCount, Simulation );
+    SW_AUTOMATION_WATCH( gameObjectCount, "Scene.ObjectCount", "Objects in the active scene", &tryGetGameObjectCount, Simulation );
+    SW_AUTOMATION_WATCH( scenePrimitiveCount, "Scene.PrimitiveCount", "Mesh components and mesh instance batch entries registered in the active scene", &tryGetPrimitiveCount, Simulation );
+    SW_AUTOMATION_WATCH( sceneMissingComponentCount, "Scene.MissingComponentCount", "Components of the active scene whose type is unknown and whose saved text is kept", &tryGetMissingComponentCount,
+                         Simulation );
     // 셀 경계 시나리오가 원점을 옮긴 뒤 셀이 오르고 내렸는지를 기다린다. 셀을 스트리밍하지 않으면 0 이다.
     SW_AUTOMATION_WATCH( sceneLoadedCellCount, "Scene.LoadedCellCount", "Streaming cell fragments of the active scene that are loaded (built and shown) - 0 when it does not stream cells",
                          (&tryGetSceneSubsystemCount<SceneStreamingSubsystem, &SceneStreamingSubsystem::getLoadedCellCount>), Simulation );

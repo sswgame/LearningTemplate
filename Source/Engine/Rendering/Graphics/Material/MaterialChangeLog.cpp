@@ -45,7 +45,7 @@ namespace sw
         return true;
     }
 
-    void MaterialCompletionWatch::watch( void* pOwner, PollFn poll )
+    void MaterialPendingLoadTracker::track( void* pOwner, PollFunction poll )
     {
         SW_ASSERT( pOwner != nullptr && poll != nullptr );
         ScopedLock<SpinLock> guard( _lock );
@@ -57,7 +57,7 @@ namespace sw
         _listEntry.push_back( Entry{ pOwner, poll } );
     }
 
-    void MaterialCompletionWatch::unwatch( const void* pOwner )
+    void MaterialPendingLoadTracker::untrack( const void* pOwner )
     {
         for ( ;; )
         {
@@ -75,10 +75,10 @@ namespace sw
         }
     }
 
-    uint32 MaterialCompletionWatch::pollAll( MaterialChangeLog& log )
+    uint32 MaterialPendingLoadTracker::pollAll( MaterialChangeLog& log )
     {
         // 대기 항목마다 목록을 선형으로 찾아 O(N^2) 다. 로드 중 N 이 큰 프레임의 시간은 이 구간으로 잰다.
-        SW_PROFILE_SCOPE( "GT.MaterialCompletionWatch" );
+        SW_PROFILE_SCOPE( "GT.MaterialPendingLoadTracker" );
         vector<Entry> listEntry;
         {
             ScopedLock<SpinLock> guard( _lock );
@@ -90,7 +90,7 @@ namespace sw
             {
                 ScopedLock<SpinLock> guard( _lock );
                 SW_ASSERT( _pPolling == nullptr ); // 묻는 스레드는 하나다
-                // 사본을 뜬 뒤 `unwatch` 된 주인은 이미 사라졌을 수 있다. 목록에 남은 주인만 묻는다.
+                // 사본을 뜬 뒤 `untrack` 된 주인은 이미 사라졌을 수 있다. 목록에 남은 주인만 묻는다.
                 if ( VectorUtil::containsBy<&Entry::_pOwner>( _listEntry, entry._pOwner ) == false )
                     continue;
                 _pPolling = entry._pOwner;
@@ -115,7 +115,7 @@ namespace sw
         return completeCount;
     }
 
-    uint32 MaterialCompletionWatch::getWatchCount() const
+    uint32 MaterialPendingLoadTracker::getTrackedCount() const
     {
         ScopedLock<SpinLock> guard( _lock );
         return static_cast<uint32>( _listEntry.size() );

@@ -17,7 +17,7 @@
 #include "Engine/Data/Content/AssetTypeRegistry.h"
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
 #include "Engine/Data/Serialization/XML/XMLElementReadResult.h"
-#include "Engine/Rendering/Graphics/Texture/Texture2DAssetKind.h"
+#include "Engine/Rendering/Graphics/Texture/Texture2DAssetType.h"
 
 #include "Game/Framework/Runtime/Base/GameData/GameCatalog.h"
 #include "Game/Framework/Runtime/Base/GameData/XMLCatalog.h"
@@ -37,7 +37,7 @@ namespace sw
         Counter = 0, ///< 더하기만 한다(처치 수, 걸음 수). 줄지 않는다
         Max,         ///< 가장 큰 값을 남긴다(최고 점수, 최대 콤보)
         Min,         ///< 가장 작은 값을 남긴다(최단 기록). 아직 없으면 첫 값을 그대로 쓴다
-        Time         ///< 초를 더한다(플레이 시간, 그 무기를 든 시간)
+        Time,        ///< 초를 더한다(플레이 시간, 그 무기를 든 시간)
     };
 
     /** @brief 통계 하나의 정의입니다. */
@@ -55,10 +55,7 @@ namespace sw
         PROPERTY()
         StatKind _kind{ StatKind::Counter };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 업적을 푸는 조건 하나(`<Condition statID threshold>`)입니다. */
     REFLECT()
     struct SW_GAME_API AchievementCondition
@@ -100,10 +97,7 @@ namespace sw
 
         vector<AchievementCondition> _listCondition{}; ///< 자식 `<Condition>`
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 값이 바뀐 변화 하나입니다. `PlayerStats` 가 알립니다. */
     struct StatChange
     {
@@ -112,10 +106,7 @@ namespace sw
         float64       _newValue{ 0.0 };
         StatKind      _kind{ StatKind::Counter };
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class StatCatalog
      * @brief `<StatCatalog><Stat id="enemies_killed" kind="Counter" name="Enemies" max="1000000"/><Achievement id="first_blood"><Condition statID="enemies_killed" threshold="1"/></Achievement>…</StatCatalog>` 를 읽습니다.
@@ -131,7 +122,7 @@ namespace sw
             { ".stats.xml", AssetSuffixRole::Plain },
         };
         /** @brief 이 에셋 종류입니다(등록은 `PlayerStats.cpp` 의 줄이 로더를 더한다). */
-        static constexpr AssetTypeDef kAssetType{ "StatCatalog", kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} };
+        static constexpr AssetTypeDesc kAssetType{ "StatCatalog", kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} };
 
         StatCatalog();
 
@@ -154,10 +145,7 @@ namespace sw
 
     /** @brief 공유 캐시는 이 카탈로그의 .cpp 가 인스턴스화합니다. 쓰는 쪽은 사본을 읽지 않고 `SharedAssetCache<StatCatalog>::acquire` 로 한 벌을 받습니다. */
     SW_DECLARE_SHARED_ASSET_CACHE( SW_GAME_API_EXTERN_TEMPLATE, StatCatalog );
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class PlayerStats
      * @brief 프로필 하나의 통계 값입니다. 정의는 카탈로그가 주며 소유하지 않고 참조만 합니다. 값은 id 로 보관합니다.

@@ -70,7 +70,7 @@ SW_TEST_CASE( GPUTimingRowTest, FrameAndComputeTotalsStayOutOfPassRows )
     float64 milliseconds = 0;
     SW_EXPECT_FALSE( GPUTimingRow::findMilliseconds( *pProfiler, "Frame", milliseconds ) );
     SW_EXPECT_FALSE( GPUTimingRow::findMilliseconds( *pProfiler, "Compute", milliseconds ) );
-    SW_REQUIRE_TRUE( GPUTimingRow::tryFindFrameMilliseconds( *pProfiler, milliseconds ) );
+    SW_REQUIRE_TRUE( GPUTimingRow::tryGetFrameMilliseconds( *pProfiler, milliseconds ) );
     SW_EXPECT_NEAR( 4.0, milliseconds, 1e-9 );
 }
 
@@ -124,7 +124,7 @@ SW_TEST_CASE( GPUTimingRowTest, FrameScopeRegistersAfterManyScopes )
     pProfiler->endFrame();
 
     float64 milliseconds = 0;
-    SW_REQUIRE_TRUE( GPUTimingRow::tryFindFrameMilliseconds( *pProfiler, milliseconds ) );
+    SW_REQUIRE_TRUE( GPUTimingRow::tryGetFrameMilliseconds( *pProfiler, milliseconds ) );
     SW_EXPECT_NEAR( 2.5, milliseconds, 1e-9 );
 }
 

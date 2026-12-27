@@ -64,7 +64,7 @@ namespace sw
             return;
         }
         AccountIdentity identity;
-        if ( _pDirectory == nullptr || _pDirectory->findIdentity( context._accountID, identity ) == false )
+        if ( _pDirectory == nullptr || _pDirectory->tryGetIdentity( context._accountID, identity ) == false )
             identity._displayName.clear();
         _pService->submitScore( request._boardID, context._accountID, identity._displayName, request._score, context._idempotencyKey, context._now, call._callID );
     }
@@ -152,7 +152,11 @@ namespace sw
             if ( completion._requestTag == LeaderboardScoreSink::kRequestTag )
             {
                 // 게임 서버의 제출이라 답할 호출이 없다 — 남지 못한 점수를 소리 없이 잃지 않게 로그에 남긴다.
-                if ( completion._result == LeaderboardResult::Ok )
+                if ( completion._result == LeaderboardResult::Ok && completion._operation == LeaderboardOperation::StatChange )
+                {
+                    SW_LOG_INFO_ID( "Leaderboard.ServerStatStored", "Leaderboard: 게임 서버의 통계를 저장했다 - 누적 %#", completion._score );
+                }
+                else if ( completion._result == LeaderboardResult::Ok )
                 {
                     SW_LOG_INFO_ID( "Leaderboard.ServerScoreStored", "Leaderboard: the game server's score is stored - best %#", completion._score );
                 }
@@ -170,13 +174,10 @@ namespace sw
         _pService->pollAchievementUnlocks( _listUnlockScratch );
         for ( const AchievementUnlock& unlock : _listUnlockScratch )
         {
-            sendPushOrRelay( host, _pPresence, unlock._accountID, LeaderboardPushName::Achievement, unlock._state );
+            sendPushOrRelay( host, _pPresence, unlock._accountID, LeaderboardPushID::Achievement, unlock._state );
         }
     }
-} // namespace sw
 
-namespace sw
-{
     // 다른 서버에 접속한 계정에게 가는 알림이다. 받는 서버가 이 항목으로 자기 빌드의 번호와 B 를 만든다(OnlinePushRelay.h).
     const OnlinePushRelayEntry kLeaderboardAchievementRelay{ "Leaderboard.Achievement", LeaderboardMethod::Achievement{}, LeaderboardProtocol::MessageTypes{} };
 } // namespace sw

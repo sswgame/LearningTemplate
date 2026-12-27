@@ -28,10 +28,7 @@ namespace sw
         float32 _priority{ 0.0f };    ///< 클수록 먼저(보스 · 위협)
         uint8   _bVisible{ SW_TRUE }; ///< 가려지지 않았다(시선 판정은 게임이)
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 록온 설정입니다. 각도는 도입니다. */
     struct LockOnRules
     {
@@ -56,10 +53,7 @@ namespace sw
             return rules;
         }
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class LockOnSelector
      * @brief 대상 하나를 쥡니다. 매 틱 `update` 로 유지 여부를 보고, `pickBest` · `cycle` 로 고릅니다. 좌표는 +Y 위입니다.

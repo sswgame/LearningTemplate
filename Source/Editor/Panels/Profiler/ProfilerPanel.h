@@ -9,6 +9,7 @@
  */
 #pragma once
 #include "Core/Base/Constants.h"
+#include "Core/Base/Macros.h"
 #include "Core/Container/vector.h"
 #include "Core/CoreFwd.h"
 #include "Core/Diagnostics/MemoryProfiler.h"
@@ -20,15 +21,17 @@
 #include "Editor/Panels/Profiler/Model/ProfilerTimelineViewModel.h"
 #include "Editor/Panels/Profiler/Model/ProfilerViewModel.h"
 
+#include "Engine/Diagnostics/Profiling/ProfileKey.h"
+
 namespace sw::editor
 {
-    class EditorPanelRegistrySubsystem;
+    class EditorPanelCollectionSubsystem;
 
     /** @brief 메모리와 성능 프로파일러 탭을 보여 주는 에디터 도구 창입니다. */
     class ProfilerPanel : public EditorPanel
     {
     public:
-        /** @brief 패널 id 입니다. 등록(`SW_EDITOR_PANEL`)과 조회(`EditorPanelRegistrySubsystem::findPanel<…>` · `setPanelOpen<…>`)가 모두 이 상수에서 온다. */
+        /** @brief 패널 id 입니다. 등록(`SW_EDITOR_PANEL`)과 조회(`EditorPanelCollectionSubsystem::findPanel<…>` · `setPanelOpen<…>`)가 모두 이 상수에서 온다. */
         static constexpr const utf8* kPanelID = "profiler";
 
         /** @brief 프로파일러 창을 만듭니다. */
@@ -98,7 +101,7 @@ namespace sw::editor
          * @brief Profiler 창을 열고 @p path 를 불러와 다음 그리기에서 Timeline 탭을 고릅니다. 창이 없거나 불러오지 못하면 false 입니다(이유는 로그 · 상태 줄에 남는다).
          * @details 멀티 프로세스 재생의 Stop 뒤에 합친 트레이스를 저절로 여는 곳이다(`EditorNetPlaySessionSubsystem::takeUnopenedMergedTrace`, 이 창의 프레임 단계가 부른다 — 창이 닫혀 있어도 돈다).
          */
-        [[nodiscard]] static bool openTraceInTimeline( EditorPanelRegistrySubsystem& panelManager, const AbsolutePath& path );
+        [[nodiscard]] static bool openTraceInTimeline( EditorPanelCollectionSubsystem& panelManager, const AbsolutePath& path );
 
     protected:
         /** @brief 프로파일러 UI를 그립니다. */
@@ -112,13 +115,15 @@ namespace sw::editor
         void drawSceneDistributionSection();
 
     private:
-        ProfilerCaptureViewModel     _capture;                             ///< 구간 탭의 수집 · 정지 · 캡처 파일 · 고른 프레임
-        ProfilerTimelineViewModel    _timeline;                            ///< Timeline · Call Tree 탭의 녹화 사건 · 보이는 범위 · 불러온 트레이스
-        EditorTimelineState          _timelineState;                       ///< Timeline 탭 시간축 위젯의 프레임 사이 값
-        ProfilerPerformanceViewModel _performance;                         ///< Performance 탭의 프레임 시간 · 에셋 종류별 개수
-        ProfilerViewModel            _viewModel;                           ///< 서비스 · 활성 씬 · Tracy 열기
-        ProfilerSceneViewState       _sceneState;                          ///< 활성 씬 분포(섹션을 펼쳤을 때 `gatherScene` 이 채운다)
-        static constexpr uint32      kFrameSeriesCount = 3;                ///< 프레임 그래프 줄 수(GT · RT · GPU)
+        ProfilerCaptureViewModel     _capture;       ///< 구간 탭의 수집 · 정지 · 캡처 파일 · 고른 프레임
+        ProfilerTimelineViewModel    _timeline;      ///< Timeline · Call Tree 탭의 녹화 사건 · 보이는 범위 · 불러온 트레이스
+        EditorTimelineState          _timelineState; ///< Timeline 탭 시간축 위젯의 프레임 사이 값
+        ProfilerPerformanceViewModel _performance;   ///< Performance 탭의 프레임 시간 · 에셋 종류별 개수
+        ProfilerViewModel            _viewModel;     ///< 서비스 · 활성 씬 · Tracy 열기
+        ProfilerSceneViewState       _sceneState;    ///< 활성 씬 분포(섹션을 펼쳤을 때 `gatherScene` 이 채운다)
+        /** @brief 프레임 그래프의 줄(게임 스레드 · 렌더 스레드 · GPU)입니다. 같은 축(ms)으로 그려야 어느 쪽이 프레임 시간을 정하는지 보인다. */
+        static constexpr const utf8* kArrFrameSeriesName[] = { ProfileKey::kGameFrame.c_str(), ProfileKey::kRenderFrame.c_str(), ProfileKey::kGPUFrame.c_str() };
+        static constexpr uint32      kFrameSeriesCount     = static_cast<uint32>( SW_COUNT_OF( kArrFrameSeriesName ) );
         vector<float32>              _arrScratchSeries[kFrameSeriesCount]; ///< 그래프 값(프레임마다 다시 채운다)
         utf8                         _arrFilter[constant::buffer::kMax128];
         ProfilerMemoryViewState      _memoryState;    ///< Memory 탭의 값(벡터 재사용 — `ProfilerViewModel::gatherMemory`)

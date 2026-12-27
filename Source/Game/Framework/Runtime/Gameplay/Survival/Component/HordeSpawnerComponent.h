@@ -8,13 +8,14 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/expected.h"
 #include "Core/Container/string.h"
+#include "Core/Container/vector.h"
 #include "Core/Math/Math.h"
 #include "Core/Math/Radians.h"
 #include "Core/Memory/Memory.h"
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Data/Asset/AssetRef.h"
-#include "Engine/Data/Asset/PrefabAssetKind.h"
+#include "Engine/Data/Asset/PrefabAssetType.h"
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
 #include "Engine/World/Object/Component/Component.h"
 
@@ -115,5 +116,9 @@ namespace sw
         uint8 _bCleared{ SW_FALSE };
         PROPERTY( Transient )
         float32 _frameTime{ 0.0f };
+        PROPERTY( Transient )
+        vector<Component*> _listNearScratch{};
+        PROPERTY( Transient )
+        vector<AIDirectorEvent> _listEventScratch{};
     };
 } // namespace sw

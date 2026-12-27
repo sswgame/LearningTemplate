@@ -44,10 +44,7 @@ namespace sw
         resultBuilder.appendFormat( "surface/%#/%#/mask%#_", ownerKey, part, pack );
         return resultBuilder.toString();
     }
-} // namespace sw
 
-namespace sw
-{
     CharacterSurfaceBinding::~CharacterSurfaceBinding()
     {
         releaseTextures();

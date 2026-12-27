@@ -3,7 +3,7 @@
 
 #include "Core/Math/MathUtil.h"
 
-#include "Editor/Viewport/EditorViewportCamera.h"
+#include "Editor/Viewport/Model/EditorViewportCamera.h"
 
 #include "Framework/TestCaseRegistration.h"
 
@@ -41,11 +41,11 @@ SW_TEST_CASE( EditorViewportCameraTest, FocusDistanceFollowsRadius )
 {
     sw::editor::EditorViewportCamera camera;
     const sw::float3                 target{ 4.0f, 1.0f, -2.0f };
-    camera.focusOnPoint( target, 4.0f );
+    camera.framePoint( target, 4.0f );
     SW_EXPECT_NEAR( 10.0f, camera.getOrbitDistance(), 1e-4f );
     expectNear( target, computeLookPoint( camera ) );
 
-    camera.focusOnPoint( target, 0.0f );
+    camera.framePoint( target, 0.0f );
     SW_EXPECT_NEAR( 0.5f, camera.getOrbitDistance(), 1e-4f );
     expectNear( target, computeLookPoint( camera ) );
 }
@@ -97,7 +97,7 @@ SW_TEST_CASE( EditorViewportCameraTest, OrthographicFocusFitsTheScreenHeight )
     constexpr float32                kViewportHeight = 100.0f;
     sw::editor::EditorViewportCamera camera;
     camera.setOrthographicView( 90.0f, 0.0f );
-    camera.focusOnPoint( sw::float3{ 0.0f, 0.0f, 0.0f }, 50.0f );
+    camera.framePoint( sw::float3{ 0.0f, 0.0f, 0.0f }, 50.0f );
     const sw::float3 before = camera.getPosition();
     camera.pan( 0.0f, kViewportHeight, kViewportHeight ); // 화면 높이만큼 끈다
     SW_EXPECT_NEAR( 150.0f, ( camera.getPosition() - before ).getLength(), 1e-2f );

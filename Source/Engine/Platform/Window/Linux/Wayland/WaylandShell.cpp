@@ -138,7 +138,7 @@ namespace sw
         // `wl_display_dispatch` 는 시한 없이 막는다. 읽기 준비 → poll(남은 시간) → 읽기 · 취소로 나눠 기다림을 묶는다.
         // 출처: https://wayland.freedesktop.org/docs/html/apb.html (wl_display_prepare_read_queue 의 예 — 준비했으면 read_events 나 cancel_read 둘 중 하나를 꼭 부른다)
         using Internal          = WaylandShellInternal;
-        const Deadline deadline = Deadline::after( SystemMonotonicClock::get(), Internal::kFirstConfigureTimeout );
+        const Deadline deadline = Deadline::after( ClockReference::realTime(), Internal::kFirstConfigureTimeout );
         while ( _bConfigured == false )
         {
             if ( prepareRead() == false )

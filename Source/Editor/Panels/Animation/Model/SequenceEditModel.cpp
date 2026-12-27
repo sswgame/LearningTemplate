@@ -165,7 +165,7 @@ namespace sw::editor
 
     bool SequenceEditModel::renameBinding( uint32 bindingID, string_view name )
     {
-        return getEditRecorder().edit( "Rename Sequence Binding", [&]()
+        return getEditRecorder().edit( "Rename Sequence Binding", [&]
         {
             if ( name.empty() )
                 return false;
@@ -182,7 +182,7 @@ namespace sw::editor
 
     bool SequenceEditModel::removeBinding( uint32 bindingID )
     {
-        return getEditRecorder().edit( "Delete Sequence Binding", [&]()
+        return getEditRecorder().edit( "Delete Sequence Binding", [&]
         {
             if ( _asset.findBinding( bindingID ) == nullptr || _asset.countBindingUses( bindingID ) > 0 )
                 return false;
@@ -197,6 +197,8 @@ namespace sw::editor
     bool SequenceEditModel::isItemAcceptable( const SequenceTrackItem& item ) const
     {
         if ( item.findFieldIssue() != SequenceItemFieldIssue::None )
+            return false;
+        if ( item.isEaseWithinSpan() == false )
             return false;
         return item._binding == kSequenceNoBinding || _asset.findBinding( item._binding ) != nullptr;
     }
@@ -261,9 +263,25 @@ namespace sw::editor
             _itemEdit = _asset._listItem[static_cast<size_t>( _itemSelection.get() )];
     }
 
+    FloatCurve SequenceEditModel::makeEaseWeightPreview( const SequenceTrackItem& item )
+    {
+        FloatCurve curve;
+        if ( item._easeInFrames <= 0 && item._easeOutFrames <= 0 )
+            return curve;
+        constexpr int32 kMaxPreviewSteps = 64;
+        const int32     span             = item._end - item._start;
+        const int32     stepCount        = MathUtil::clamp( span, 1, kMaxPreviewSteps );
+        for ( int32 step = 0; step <= stepCount; ++step )
+        {
+            const int32 frame = item._start + static_cast<int32>( static_cast<int64>( span ) * step / stepCount );
+            (void)curve.addKey( static_cast<float32>( frame ), item.computeEaseWeight( frame ), CurveInterpolation::Linear );
+        }
+        return curve;
+    }
+
     bool SequenceEditModel::commitItemEdit()
     {
-        return getEditRecorder().edit( "Edit Sequence Item", [&]()
+        return getEditRecorder().edit( "Edit Sequence Item", [&]
         {
             if ( isDraftingItem() || hasSelectedItem() == false )
                 return false;
@@ -271,6 +289,8 @@ namespace sw::editor
             SequenceTrackItem  candidate = item;
             candidate._name              = _itemEdit._name;
             candidate._binding           = _itemEdit._binding;
+            candidate._easeInFrames      = _itemEdit._easeInFrames;
+            candidate._easeOutFrames     = _itemEdit._easeOutFrames;
             // 글 칸은 종류 표의 칸 목록 그대로 옮긴다(칸을 하나 더해도 여기를 고치지 않는다).
             for ( const SequenceItemField field : EnumRange<SequenceItemField>{} )
             {
@@ -311,7 +331,7 @@ namespace sw::editor
         return static_cast<int32>( _asset._listItem.size() ) - 1;
     }
 
-    void SequenceEditModel::collectCutLane( vector<int32>& outListItemIndex ) const
+    void SequenceEditModel::collectCameraCutTrack( vector<int32>& outListItemIndex ) const
     {
         outListItemIndex.clear();
         for ( int32 itemIndex = 0; itemIndex < static_cast<int32>( _asset._listItem.size() ); ++itemIndex )
@@ -332,7 +352,7 @@ namespace sw::editor
             if ( bInvalid )
                 return unexpected( Error{ ErrorKind::InvalidArgument, "no binding is selected or the frame is outside the timeline" } );
             vector<int32> listCut;
-            collectCutLane( listCut );
+            collectCameraCutTrack( listCut );
             // 거절은 문서를 고치기 전에 한다 — 겹친 컷(파일에서 온 항목)이 있으면 앞 컷을 줄인 뒤에 거절해 되돌리기 없는 편집이 남았다.
             for ( const int32 cutIndex : listCut )
             {
@@ -350,7 +370,7 @@ namespace sw::editor
                 }
                 // 이 프레임을 덮던 컷은 여기 앞에서 끝난다.
                 if ( frame <= cut._end )
-                    cut._end = frame - 1;
+                    cut.setSpan( cut._start, frame - 1 );
             }
             SequenceTrackItem item{};
             item._kind    = SequenceItemKind::CameraCut;
@@ -367,7 +387,7 @@ namespace sw::editor
 
     bool SequenceEditModel::addTrack( SequenceTrackKind kind )
     {
-        return getEditRecorder().edit( "Add Sequence Track", [&]()
+        return getEditRecorder().edit( "Add Sequence Track", [&]
         {
             if ( _asset.findBinding( _selectedBinding ) == nullptr || SequenceKeyTrack::getChannelCount( kind ) == 0 )
                 return false;
@@ -384,7 +404,7 @@ namespace sw::editor
 
     bool SequenceEditModel::removeSelectedTrack()
     {
-        return getEditRecorder().edit( "Delete Sequence Track", [&]()
+        return getEditRecorder().edit( "Delete Sequence Track", [&]
         {
             if ( findSelectedTrack() == nullptr )
                 return false;
@@ -424,7 +444,7 @@ namespace sw::editor
     void SequenceEditModel::selectKey( int32 trackIndex, float32 frame, SelectionMode mode )
     {
         auto       itFound   = std::find_if( _listSelectedKey.begin(), _listSelectedKey.end(), [trackIndex, frame]( const SequenceKeyRef& key )
-                { return key._track == trackIndex && SequenceKeyTrack::isSameKeyFrame( key._frame, frame ); } );
+        { return key._track == trackIndex && SequenceKeyTrack::isSameKeyFrame( key._frame, frame ); } );
         const bool bSelected = itFound != _listSelectedKey.end();
         switch ( mode )
         {
@@ -475,7 +495,7 @@ namespace sw::editor
 
     bool SequenceEditModel::moveSelectedKeys( int32 frameDelta )
     {
-        return getEditRecorder().edit( "Move Sequence Keys", [&]()
+        return getEditRecorder().edit( "Move Sequence Keys", [&]
         {
             if ( frameDelta == 0 || _listSelectedKey.empty() )
                 return false;
@@ -484,7 +504,7 @@ namespace sw::editor
             {
                 const float32 target   = MathUtil::round( key._frame + delta );
                 const bool    bOutside = key._track < 0 || key._track >= static_cast<int32>( _asset._listTrack.size() ) || target < static_cast<float32>( _asset._frameMin ) ||
-                                      target > static_cast<float32>( _asset._frameMax );
+                                         target > static_cast<float32>( _asset._frameMax );
                 if ( bOutside )
                     return false;
             }
@@ -504,7 +524,7 @@ namespace sw::editor
 
     uint32 SequenceEditModel::removeSelectedKeys()
     {
-        return getEditRecorder().edit( "Delete Sequence Keys", [&]()
+        return getEditRecorder().edit( "Delete Sequence Keys", [&]
         {
             uint32 removedCount = 0;
             for ( const SequenceKeyRef& key : _listSelectedKey )
@@ -625,9 +645,9 @@ namespace sw::editor
                 if ( bHit == false )
                     continue;
                 SequenceTrackItem tail = cut;
-                tail._start            = frame;
-                tail._name             = SequenceEditModelInternal::makeNumberedName( _asset._listItem, "Cut" );
-                cut._end               = frame - 1;
+                tail.setSpan( frame, cut._end );
+                tail._name = SequenceEditModelInternal::makeNumberedName( _asset._listItem, "Cut" );
+                cut.setSpan( cut._start, frame - 1 );
                 _asset._listItem.push_back( std::move( tail ) );
                 _itemSelection.select( static_cast<int32>( _asset._listItem.size() ) - 1 );
                 return _itemSelection.get();
@@ -638,7 +658,7 @@ namespace sw::editor
 
     bool SequenceEditModel::removeCameraCut( int32 itemIndex )
     {
-        return getEditRecorder().edit( "Delete Camera Cut", [&]()
+        return getEditRecorder().edit( "Delete Camera Cut", [&]
         {
             const bool bInRange = VectorUtil::isValidIndex( _asset._listItem, itemIndex );
             if ( bInRange == false )
@@ -649,12 +669,12 @@ namespace sw::editor
                 return false;
             // 바로 앞에 붙어 있던 컷이 빈 자리를 덮는다 — 앞 컷이 없으면(첫 컷) 다음 컷이 앞으로 늘지 않는다(그 구간은 게임 카메라다).
             vector<int32> listCut;
-            collectCutLane( listCut );
+            collectCameraCutTrack( listCut );
             for ( const int32 cutIndex : listCut )
             {
                 SequenceTrackItem& cut = _asset._listItem[static_cast<size_t>( cutIndex )];
                 if ( cutIndex != itemIndex && cut._end == removed._start - 1 )
-                    cut._end = removed._end;
+                    cut.setSpan( cut._start, removed._end );
             }
             return removeItem( itemIndex );
         } );
@@ -662,7 +682,7 @@ namespace sw::editor
 
     bool SequenceEditModel::setCutCamera( int32 itemIndex, uint32 bindingID )
     {
-        return getEditRecorder().edit( "Set Camera Cut Camera", [&]()
+        return getEditRecorder().edit( "Set Camera Cut Camera", [&]
         {
             const bool bInRange = VectorUtil::isValidIndex( _asset._listItem, itemIndex );
             if ( bInRange == false || _asset.findBinding( bindingID ) == nullptr )
@@ -678,7 +698,7 @@ namespace sw::editor
 
     bool SequenceEditModel::moveTrack( int32 fromIndex, int32 toIndex )
     {
-        return getEditRecorder().edit( "Move Sequence Track", [&]()
+        return getEditRecorder().edit( "Move Sequence Track", [&]
         {
             const int32 count  = static_cast<int32>( _asset._listTrack.size() );
             const bool  bValid = 0 <= fromIndex && fromIndex < count && 0 <= toIndex && toIndex < count && fromIndex != toIndex;
@@ -822,9 +842,8 @@ namespace sw::editor
                 return unexpected( Error{ ErrorKind::InvalidArgument, "a spawn item cannot be pasted" } ); // 두 스폰이 한 바인딩을 채우면 파일이 읽히지 않는다(`duplicateItem` 과 같다)
             SequenceTrackItem pasted = _copiedItem;
             const int32       length = pasted._end - pasted._start;
-            pasted._start            = frame;
-            pasted._end              = MathUtil::min( frame + length, _asset._frameMax );
-            pasted._name             = SequenceEditModelInternal::makeCopyName( _asset._listItem, pasted._name );
+            pasted.setSpan( frame, MathUtil::min( frame + length, _asset._frameMax ) );
+            pasted._name = SequenceEditModelInternal::makeCopyName( _asset._listItem, pasted._name );
             if ( isItemAcceptable( pasted ) == false )
                 return unexpected( Error{ ErrorKind::InvalidArgument, "the copied item no longer fits the sequence" } ); // 복사한 뒤 바인딩을 지웠으면 대상이 없다
             _asset._listItem.push_back( std::move( pasted ) );
@@ -902,7 +921,7 @@ namespace sw::editor
 
     bool SequenceEditModel::removeKeysAt( SequenceKeyTrack& track, float32 frame )
     {
-        return getEditRecorder().edit( "Delete Sequence Key", [&]()
+        return getEditRecorder().edit( "Delete Sequence Key", [&]
         {
             if ( track.removeKeysAt( frame ) == false )
                 return false;
@@ -913,7 +932,7 @@ namespace sw::editor
 
     bool SequenceEditModel::setPropertyChannelCount( SequenceKeyTrack& track, uint32 channelCount )
     {
-        return getEditRecorder().edit( "Edit Sequence Track", [&]()
+        return getEditRecorder().edit( "Edit Sequence Track", [&]
         {
             if ( SequenceKeyTrack::supportsChannelCount( track._kind, channelCount ) == false || track._listChannel.size() == channelCount )
                 return false;
@@ -925,7 +944,7 @@ namespace sw::editor
 
     bool SequenceEditModel::setChannelValue( SequenceKeyTrack& track, uint32 channelIndex, float32 frame, float32 displayValue )
     {
-        return getEditRecorder().edit( "Edit Sequence Key", [&]()
+        return getEditRecorder().edit( "Edit Sequence Key", [&]
         { return setChannelDisplayValue( track, channelIndex, frame, displayValue ); } );
     }
 

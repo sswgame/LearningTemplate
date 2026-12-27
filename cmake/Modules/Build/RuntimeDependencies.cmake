@@ -1,7 +1,6 @@
 # ==============================================================================
 # @file cmake/Modules/Build/RuntimeDependencies.cmake
-# @brief project() 이후: vcpkg include/bin 경로 조회 + 런타임 DLL 복사 헬퍼 · 실행 파일 폴더 아래 배치(sw_deploy_runtime_dependencies)
-# @note OutputLayout.cmake 의 sw_queue_runtime_copy 이후에 include 할 것
+# @brief project() 이후: vcpkg include/bin 경로 조회 + 런타임 파일 복사 큐 · 런타임 DLL 복사 헬퍼 · 실행 파일 폴더 아래 배치(sw_deploy_runtime_dependencies)
 # ==============================================================================
 
 include("${CMAKE_CURRENT_LIST_DIR}/../Config/Log.cmake")
@@ -41,11 +40,8 @@ function(sw_link_vcpkg_header_only_target TARGET_NAME)
 endfunction()
 
 # ------------------------------------------------------------------------------
-# 3) 런타임 복사 큐 — 실제 POST_BUILD는 sw_apply_runtime_copies
-# sw_copy_vcpkg_file_internal: bin 디렉터리의 지정 파일
-# sw_copy_vcpkg_shared_lib_internal: 플랫폼별 .dll / .so
+# 3) sw_copy_vcpkg_file_internal — vcpkg bin 의 지정 파일을 런타임 복사 큐에 넣는다. 못 찾으면 구성 오류.
 # ------------------------------------------------------------------------------
-# vcpkg bin의 지정 파일을 런타임 복사 큐에 넣습니다. 못 찾으면 구성 오류.
 function(sw_copy_vcpkg_file_internal TARGET_NAME FILE_NAME SUBDIR)
 	sw_get_vcpkg_paths(inc_dirs bin_dirs)
 	set(found_file "")
@@ -64,22 +60,14 @@ function(sw_copy_vcpkg_file_internal TARGET_NAME FILE_NAME SUBDIR)
 	endif()
 endfunction()
 
-# 플랫폼 접두사/접미사를 붙여 sw_copy_vcpkg_file_internal에 위임합니다.
-function(sw_copy_vcpkg_shared_lib_internal TARGET_NAME LIB_BASE_NAME SUBDIR)
-	set(lib_name "${CMAKE_SHARED_LIBRARY_PREFIX}${LIB_BASE_NAME}${CMAKE_SHARED_LIBRARY_SUFFIX}")
-
-	sw_copy_vcpkg_file_internal(${TARGET_NAME} "${lib_name}" "${SUBDIR}")
-endfunction()
-
 # ------------------------------------------------------------------------------
-# 4) sw_copy_vulkan_validation_runtime_internal — Khronos validation(mimalloc 은 레이어에 정적으로 들어 있다 — ThirdParty/mimalloc/vcpkg-port)
+# 4) sw_copy_vulkan_validation_runtime_internal — Khronos validation(mimalloc · SPIRV-Tools · 유틸은 레이어에 정적으로 들어 있다 — ThirdParty/mimalloc · ThirdParty/vulkan 의 vcpkg-port)
 # 레이어는 vcpkg.json 이 Windows 에서만 받는다(Linux · Android · 웹은 시스템 · 없음) — 그 밖에서는 부르지 않는다.
 # ------------------------------------------------------------------------------
-# 매니페스트(.json)와 DLL 은 `Bin/ThirdParty/VulkanLayers/` 한 폴더에 둔다 — 로더는 매니페스트를 `VK_LAYER_PATH` 폴더에서 찾고 그 안 `library_path` 가 매니페스트 옆 DLL 을 가리킨다.
-# 폴더 이름은 `VulkanRHIDevice.cpp` 의 `kValidationLayerFolder` 와 같아야 한다. `Bin` 최상위에는 JSON 을 두지 않는다.
+# 매니페스트(.json)와 DLL 은 다른 서드파티 DLL 과 같은 `Bin/ThirdParty` 에 둔다 — 로더는 매니페스트를 `VK_LAYER_PATH` 폴더(`VulkanRHIDevice.cpp`)에서 찾고 그 안 `library_path` 가 매니페스트 옆 DLL 을 가리킨다.
 function(sw_copy_vulkan_validation_runtime_internal TARGET_NAME)
-	sw_copy_vcpkg_shared_lib_internal(${TARGET_NAME} "VkLayer_khronos_validation" ${SW_THIRD_PARTY_FOLDER_NAME}/VulkanLayers)
-	sw_copy_vcpkg_file_internal(${TARGET_NAME} "VkLayer_khronos_validation.json" ${SW_THIRD_PARTY_FOLDER_NAME}/VulkanLayers)
+	sw_copy_vcpkg_file_internal(${TARGET_NAME} "VkLayer_khronos_validation.dll" ${SW_THIRD_PARTY_FOLDER_NAME})
+	sw_copy_vcpkg_file_internal(${TARGET_NAME} "VkLayer_khronos_validation.json" ${SW_THIRD_PARTY_FOLDER_NAME})
 endfunction()
 
 # ------------------------------------------------------------------------------
@@ -105,7 +93,76 @@ function(sw_copy_tracy_runtime TARGET_NAME)
 endfunction()
 
 # ------------------------------------------------------------------------------
-# 실행 파일 폴더 아래(`Bin/ThirdParty` · 검증 레이어는 `Bin/ThirdParty/VulkanLayers`)에 놓을 런타임 DLL — 구성마다 실제로 쓰는 것만. `Bin` 최상위에는 두지 않는다(ModuleOutputs.cmake 머리말).
+# 6) 런타임 파일 복사 큐 — POST_BUILD는 sw_apply_runtime_copies 가 한 번에 붙인다
+# ------------------------------------------------------------------------------
+# 실행 파일 폴더 아래 SUBDIR 하위 폴더에 놓는다(서드파티 DLL 의 `ThirdParty`. 최상위면 ""). 항목은 `<하위 폴더>|<원본>` 글로 쌓는다.
+function(sw_queue_runtime_copy TARGET_NAME SRC_FILE SUBDIR)
+	if(NOT TARGET ${TARGET_NAME})
+		sw_log(Build FATAL_ERROR "sw_queue_runtime_copy: target '${TARGET_NAME}' does not exist")
+	endif()
+
+	# 없는 파일은 구성 오류 — 조용히 넘기면 실행 때(검증 레이어 LAYER_NOT_PRESENT · DLL 없음)에야 드러난다. 선택 파일은 부르는 쪽이 거른다.
+	if(NOT SRC_FILE OR NOT EXISTS "${SRC_FILE}")
+		sw_log(Build FATAL_ERROR "sw_queue_runtime_copy: '${SRC_FILE}' for ${TARGET_NAME} does not exist")
+	endif()
+
+	set_property(TARGET ${TARGET_NAME} APPEND PROPERTY SW_RUNTIME_COPY_FILES "${SUBDIR}|${SRC_FILE}")
+	set_property(TARGET ${TARGET_NAME} APPEND PROPERTY LINK_DEPENDS "${SRC_FILE}")   # 복사는 링크 뒤에 돈다 — 링크하지 않는 DLL(검증 레이어)만 바뀌어도 다시 링크해 옛 사본이 남지 않게
+endfunction()
+
+function(sw_apply_runtime_copies TARGET_NAME)
+	if(NOT TARGET ${TARGET_NAME})
+		sw_log(Build FATAL_ERROR "sw_apply_runtime_copies: target '${TARGET_NAME}' does not exist")
+	endif()
+
+	get_property(already TARGET ${TARGET_NAME} PROPERTY SW_RUNTIME_COPIES_EMITTED)
+
+	if(already)
+		return()
+	endif()
+
+	get_property(files TARGET ${TARGET_NAME} PROPERTY SW_RUNTIME_COPY_FILES)
+
+	if(NOT files)
+		return()
+	endif()
+
+	list(REMOVE_DUPLICATES files)
+	set(names "")
+	set(commands "")
+
+	foreach(entry IN LISTS files)
+		string(FIND "${entry}" "|" separator)
+		string(SUBSTRING "${entry}" 0 ${separator} subdir)
+		math(EXPR source_start "${separator} + 1")
+		string(SUBSTRING "${entry}" ${source_start} -1 source)
+		get_filename_component(name "${source}" NAME)
+		set(destination_dir "$<TARGET_FILE_DIR:${TARGET_NAME}>")
+		if(subdir)
+			set(destination_dir "${destination_dir}/${subdir}")
+			list(APPEND names "${subdir}/${name}")
+			list(APPEND commands COMMAND ${CMAKE_COMMAND} -E make_directory "${destination_dir}")
+		else()
+			list(APPEND names "${name}")
+		endif()
+		list(APPEND commands
+			COMMAND ${CMAKE_COMMAND} -E copy_if_different
+			"${source}"
+			"${destination_dir}/${name}"
+		)
+	endforeach()
+
+	list(JOIN names ", " summary)
+	add_custom_command(TARGET ${TARGET_NAME} POST_BUILD
+		${commands}
+		COMMENT "[${TARGET_NAME}] Runtime deps: ${summary}"
+		VERBATIM
+	)
+	set_property(TARGET ${TARGET_NAME} PROPERTY SW_RUNTIME_COPIES_EMITTED TRUE)
+endfunction()
+
+# ------------------------------------------------------------------------------
+# 7) sw_deploy_runtime_dependencies — 실행 파일 폴더 아래(`Bin/ThirdParty`)에 놓을 런타임 DLL. 구성마다 실제로 쓰는 것만이고 `Bin` 최상위에는 두지 않는다(ModuleOutputs.cmake 머리말).
 #   DXC        : 개발 구성만 — 런타임 HLSL 컴파일 · DXIL 리플렉션 · 셰이더 쿠킹(배포 팩도 호스트 개발 빌드가 굽는다). 배포 구성은 컴파일러를 쓰지 않는다(언리얼도 셰이더 컴파일러는 쿠커 쪽에만 둔다).
 #   검증 레이어 : SW_VULKAN_VALIDATION 인 Windows 구성만(OutputLayout.cmake 의 정의 하나를 VulkanRHIDevice 도 매크로로 읽는다)
 #   Tracy      : 개발 빌드 · Windows · SW_ENABLE_TRACY (함수 안에서 거른다)

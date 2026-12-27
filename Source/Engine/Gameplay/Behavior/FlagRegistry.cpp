@@ -12,10 +12,7 @@ namespace sw
     {
         using FlagNameTable = DeclaredNameRegistry<FlagName, hashed_string::computeHash( "Flag" )>;
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     expected<DeclaredNameResult<FlagName>> FlagRegistry::declare( const hashed_string& name )
     {
         if ( name.empty() )

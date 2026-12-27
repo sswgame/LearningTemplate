@@ -6,6 +6,7 @@
 
 #include "Editor/Common/Asset/ModelImport/ModelImportAnimation.h"
 
+#include "Core/Container/map.h"
 #include "Core/Container/unordered_set.h"
 #include "Core/File/FileUtil.h"
 #include "Core/Log/Logger.h"
@@ -18,25 +19,78 @@
 #include "Editor/Common/Asset/ModelImport/ModelImporter.h"
 
 #include "Engine/Animation/Skeletal/Skeleton.h"
-#include "Engine/Data/Serialization/JSON/JSONDocument.h"
 #include "Engine/Data/Serialization/JSON/JSONFields.h"
 
-#include "Foundation/Reflection/EnumNameCache.h"
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 #include <algorithm>
 
 namespace sw::editor
 {
+    /** @brief 클립 부가 데이터의 알림 하나입니다. 이름과 시각이 필수라 `AnimationNotifyEvent`(스프라이트 클립은 같은 칸을 생략할 수 있다)와 따로 둔다. */
+    REFLECT()
+    struct ModelClipDataNotify
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Required )
+        hashed_string _name{};
+        PROPERTY( Required, Units = s )
+        float32 _time{ 0.0f };
+        PROPERTY( Min = 0.0, Units = s )
+        Duration _duration{};
+    };
+
+    /** @brief 클립 부가 데이터의 곡선 키 하나입니다. */
+    REFLECT()
+    struct ModelClipDataCurveKey
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Required, Units = s )
+        float32 _time{ 0.0f };
+        PROPERTY( Required )
+        float32 _value{ 0.0f };
+    };
+
+    /** @brief 클립 부가 데이터의 곡선 하나입니다. */
+    REFLECT()
+    struct ModelClipDataCurve
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Name = "keys", Required )
+        vector<ModelClipDataCurveKey> _listKey{};
+    };
+
+    /** @brief 클립 부가 데이터의 클립 하나입니다. */
+    REFLECT()
+    struct ModelClipDataClip
+    {
+        REFLECT_BODY();
+
+        PROPERTY()
+        optional<LoopMode> _loopMode{};
+        PROPERTY( Name = "notifies" )
+        vector<ModelClipDataNotify> _listNotify{};
+        PROPERTY( Name = "curves" )
+        map<string, ModelClipDataCurve> _mapCurve{}; ///< 키는 곡선 이름
+    };
+
+    /** @brief 클립 부가 데이터 파일(`<y>.clips.json`)의 뿌리입니다. */
+    REFLECT()
+    struct ModelClipDataFile
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Name = "clips", Required )
+        map<string, ModelClipDataClip> _mapClip{}; ///< 키는 클립 이름
+    };
+
     namespace
     {
         struct ModelImportAnimationInternal
         {
-            /** @brief @p count 개의 숫자 배열을 읽습니다. 배열이 아니거나 길이나 원소 종류가 다르면 false 를 반환합니다. */
-            [[nodiscard]] static bool readFloats( const JSONValue& value, float32* pOutValue, uint32 count )
-            {
-                return value.isArray() && value.size() == count && value.readFloats( 0, pOutValue, count );
-            }
-
             /** @brief 입력 접근자 @p pInput 을 키 시각으로 읽고 `isValidNextKeyTime` 으로 순서를 봅니다. 관절 채널과 모프 가중치 채널이 함께 쓴다. */
             [[nodiscard]] static bool readKeyTimes( const cgltf_accessor* pInput, vector<float32>& outListTime )
             {
@@ -55,6 +109,18 @@ namespace sw::editor
                 }
                 return true;
             }
+
+            /** @brief 0 초부터 끝 시각 @p lastTime 까지를 @p intervalCount 구간으로 나눈 표본 @p sampleIndex 의 시각입니다. 마지막 표본은 끝 시각 그대로다 — 곱하고 나누면 1 ulp 짧아질 수 있고, 그러면 계단 채널이 마지막 키의 값을 놓친다. */
+            static float32 computeSampleTime( float32 lastTime, uint32 sampleIndex, uint32 intervalCount )
+            {
+                return sampleIndex >= intervalCount ? lastTime : lastTime * static_cast<float32>( sampleIndex ) / static_cast<float32>( intervalCount );
+            }
+
+            /** @brief 계단 곡선에서 새 값 키 @p time 바로 앞에 앞 값을 붙들어 두는 키의 시각입니다. 간격은 0.1 ms 이고, 긴 클립에서는 float32 간격보다 넓게 시각의 백만분의 일이다. */
+            static float32 computeStepHoldTime( float32 time )
+            {
+                return time - MathUtil::max( MathUtil::kLooseEpsilon, time * MathUtil::kEpsilon );
+            }
         };
     } // namespace
 
@@ -71,7 +137,7 @@ namespace sw::editor
         if ( node.has_translation != 0 )
             transform._translation = float3{ node.translation[0], node.translation[1], node.translation[2] };
         if ( node.has_rotation != 0 )
-            transform._rotation = quaternion{ node.rotation[0], node.rotation[1], node.rotation[2], node.rotation[3] }.normalize();
+            transform._rotation = quaternion{ node.rotation[0], node.rotation[1], node.rotation[2], node.rotation[3] }.normalized();
         if ( node.has_scale != 0 )
             transform._scale = float3{ node.scale[0], node.scale[1], node.scale[2] };
         return transform;
@@ -168,7 +234,7 @@ namespace sw::editor
         if ( evaluateChannel( channels._translation, time, false, arrValue ) )
             sample._translation = float3{ arrValue };
         if ( evaluateChannel( channels._rotation, time, true, arrValue ) )
-            sample._rotation = quaternion{ arrValue }.normalize();
+            sample._rotation = quaternion{ arrValue }.normalized();
         if ( evaluateChannel( channels._scale, time, false, arrValue ) )
             sample._scale = float3{ arrValue };
         return sample;
@@ -231,7 +297,7 @@ namespace sw::editor
         outRawClip._listSample.resize( static_cast<size_t>( outRawClip._sampleCount ) * boneCount );
         for ( uint32 sampleIndex = 0; sampleIndex < outRawClip._sampleCount; ++sampleIndex )
         {
-            const float32 time = intervalCount > 0 ? duration * static_cast<float32>( sampleIndex ) / static_cast<float32>( intervalCount ) : 0.0f;
+            const float32 time = ModelImportAnimationInternal::computeSampleTime( duration, sampleIndex, intervalCount );
             for ( uint32 boneIndex = 0; boneIndex < boneCount; ++boneIndex )
             {
                 BoneTransform sample = ModelImportUtil::convertTransformToEngineSpace( sampleJoint( listChannel[boneIndex], listRest[boneIndex], time ) );
@@ -253,7 +319,7 @@ namespace sw::editor
         {
             const cgltf_animation_channel& channel                = animation.channels[channelIndex];
             const bool                     bNotMorphWeightChannel = channel.target_path != cgltf_animation_path_type_weights || channel.sampler == nullptr || channel.target_node == nullptr ||
-                                                channel.target_node->mesh == nullptr || channel.sampler->input == nullptr || channel.sampler->output == nullptr;
+                                                                    channel.target_node->mesh == nullptr || channel.sampler->input == nullptr || channel.sampler->output == nullptr;
             if ( bNotMorphWeightChannel )
                 continue;
             const cgltf_mesh& mesh        = *channel.target_node->mesh;
@@ -282,7 +348,7 @@ namespace sw::editor
                 }
                 for ( uint32 sampleIndex = 0; sampleIndex <= *intervalCount; ++sampleIndex )
                 {
-                    listTime.push_back( lastTime * static_cast<float32>( sampleIndex ) / static_cast<float32>( *intervalCount ) );
+                    listTime.push_back( ModelImportAnimationInternal::computeSampleTime( lastTime, sampleIndex, *intervalCount ) );
                 }
             }
             // 곡선을 낼 타깃(이름이 처음 나온 것)을 먼저 정하고 시각마다 채널을 한 번 평가해 곡선마다 나눠 넣는다. 타깃마다 평가하면 키 수 × 타깃 수 × 타깃 수다.
@@ -300,6 +366,9 @@ namespace sw::editor
             }
             if ( listTarget.empty() )
                 continue;
+            // 계단 채널은 다음 키까지 값을 지킨다. 런타임 곡선(`AnimationClipCurve::evaluate`)은 키 사이를 선형으로 잇기 때문에, 값이 바뀌기 바로 앞에 앞 값을 한 번 더 적어 계단을 만든다.
+            // 같은 시각에 적으면 그 시각의 값이 앞 값이라, 끝 시각에 멈추는 재생(`LoopMode::Once`)이 마지막 값을 내지 못한다.
+            const bool      bStep = data._interpolation == cgltf_interpolation_type_step;
             vector<float32> listValue( targetCount );
             for ( const float32 time : listTime )
             {
@@ -312,7 +381,12 @@ namespace sw::editor
                 }
                 for ( size_t curveIndex = 0; curveIndex < listTarget.size(); ++curveIndex )
                 {
-                    outListCurve[firstCurve + curveIndex]._listKey.push_back( AnimationClipCurveKey{ time, listValue[listTarget[curveIndex]] } );
+                    vector<AnimationClipCurveKey>& listKey         = outListCurve[firstCurve + curveIndex]._listKey;
+                    const float32                  value           = listValue[listTarget[curveIndex]];
+                    const bool                     bStepToNewValue = bStep && listKey.empty() == false && listKey.back()._value != value;
+                    if ( bStepToNewValue )
+                        listKey.push_back( AnimationClipCurveKey{ MathUtil::max( listKey.back()._time, ModelImportAnimationInternal::computeStepHoldTime( time ) ), listKey.back()._value } );
+                    listKey.push_back( AnimationClipCurveKey{ time, value } );
                 }
             }
         }
@@ -323,90 +397,46 @@ namespace sw::editor
     {
         outMapExtra.clear();
         const AbsolutePath clipDataPath = ModelImporter::makeClipDataPath( sourcePath );
-        if ( FileUtil::exists( clipDataPath ) == false )
-            return true;
-        JSONDocument document;
-        if ( document.loadFromFile( clipDataPath ) == false ) // 원본 모델 옆 디스크 파일이라 디스크 입구로 읽는다
-        {
-            SW_LOG_ERROR_ID( "ModelImporter.ClipDataNotValid", "Clip data '%#' is not valid JSON", clipDataPath.c_str() );
+        string             text;
+        const ReadResult   fileRead = FileUtil::readOptionalTextFile( clipDataPath, text ); // 원본 모델 옆 디스크 파일이라 디스크 입구로 읽는다
+        if ( fileRead != ReadResult::Read )
+            return fileRead == ReadResult::Missing;
+        const auto [file, bRead] = JSONFields::readText<ModelClipDataFile>( text, clipDataPath.str() );
+        if ( bRead == false )
             return false;
-        }
-        const JSONValue root = document.getRoot();
-        if ( JSONFields::hasOnlyKnownKeys( root, { "clips" }, clipDataPath.str() ) == false || root.get( "clips" ).isObject() == false )
-            return false;
-        const JSONValue clips = root.get( "clips" );
-        for ( const string& clipName : clips.getMemberNames() )
+        for ( const auto& [clipName, clip] : file._mapClip )
         {
-            const JSONValue clipValue = clips.get( clipName );
-            if ( JSONFields::hasOnlyKnownKeys( clipValue, { "loopMode", "notifies", "curves" }, clipDataPath.str() ) == false )
-                return false;
             ClipExtra extra{};
-            if ( clipValue.has( "loopMode" ) )
+            extra._loopMode = clip._loopMode;
+            // 쿠킹된 클립은 반복 여부 한 비트만 담으므로 왕복은 받지 않는다.
+            if ( clip._loopMode == LoopMode::PingPong )
             {
-                string loopText;
-                if ( clipValue.readMember( "loopMode", Requirement::Required, loopText ) == false )
-                    return false;
-                extra._loopMode = tryParseEnum<LoopMode>( loopText );
-                // 쿠킹된 클립은 반복 여부 한 비트만 담으므로 왕복은 받지 않는다.
-                if ( extra._loopMode.has_value() == false || *extra._loopMode == LoopMode::PingPong )
-                {
-                    SW_LOG_ERROR_ID( "ModelImporter.ClipDataLoopModeNot", "Clip data '%#': loopMode '%#' of '%#' must be Once or Loop", clipDataPath.str(), loopText, clipName );
-                    return false;
-                }
-            }
-            // 형식이 틀린 칸을 건너뛰면 적은 알림 · 곡선이 말없이 빠진다.
-            const JSONValue notifies = clipValue.get( "notifies" );
-            if ( clipValue.has( "notifies" ) && notifies.isArray() == false )
-            {
-                SW_LOG_ERROR_ID( "ModelImporter.ClipDataNotifiesNotArray", "클립 데이터 '%#': '%#' 의 notifies 는 배열이어야 합니다", clipDataPath.str(), clipName );
+                SW_LOG_ERROR_ID( "ModelImporter.ClipDataLoopModeNot", "Clip data '%#': loopMode of '%#' must be Once or Loop", clipDataPath.str(), clipName );
                 return false;
             }
-            for ( size_t notifyIndex = 0; notifies.isArray() && notifyIndex < notifies.size(); ++notifyIndex )
+            for ( const ModelClipDataNotify& notify : clip._listNotify )
             {
-                const JSONValue notify = notifies.at( notifyIndex );
-                // 이름과 시각은 여기서 필수다(스프라이트 클립은 같은 칸을 생략할 수 있어 구조체에 필수를 달지 않는다).
-                auto [event, bEventRead]  = JSONFields::readProperties<AnimationNotifyEvent>( notify, clipDataPath.str() );
-                const bool bInvalidNotify = bEventRead == false || notify.has( "name" ) == false || notify.has( "time" ) == false;
-                if ( bInvalidNotify )
-                {
-                    SW_LOG_ERROR_ID( "ModelImporter.ClipDataNotifyNeeds", "Clip data '%#': notify %# of '%#' needs a name and a time", clipDataPath.str(), static_cast<uint32>( notifyIndex ), clipName );
-                    return false;
-                }
-                extra._listNotify.push_back( event );
+                AnimationNotifyEvent event{};
+                event._name     = notify._name;
+                event._time     = notify._time;
+                event._duration = notify._duration;
+                extra._listNotify.push_back( std::move( event ) );
             }
-            const JSONValue curves = clipValue.get( "curves" );
-            if ( clipValue.has( "curves" ) && curves.isObject() == false )
+            for ( const auto& [curveName, curveData] : clip._mapCurve )
             {
-                SW_LOG_ERROR_ID( "ModelImporter.ClipDataCurvesNotObject", "클립 데이터 '%#': '%#' 의 curves 는 곡선 이름을 키로 둔 객체여야 합니다", clipDataPath.str(), clipName );
-                return false;
-            }
-            for ( const string& curveName : curves.isObject() ? curves.getMemberNames() : vector<string>{} )
-            {
-                const JSONValue    keys = curves.get( curveName );
                 AnimationClipCurve curve{};
                 curve._name = hashed_string( curveName );
-                if ( keys.isArray() == false )
+                for ( const ModelClipDataCurveKey& key : curveData._listKey )
                 {
-                    SW_LOG_ERROR_ID( "ModelImporter.ClipDataCurveKeys", "Clip data '%#': curve '%#' keys must be [time, value] pairs", clipDataPath.c_str(), curveName.c_str() );
-                    return false;
-                }
-                for ( size_t keyIndex = 0; keyIndex < keys.size(); ++keyIndex )
-                {
-                    float32 arrKey[2]{};
-                    if ( ModelImportAnimationInternal::readFloats( keys.at( keyIndex ), arrKey, 2 ) == false )
-                    {
-                        SW_LOG_ERROR_ID( "ModelImporter.ClipDataCurveKeys", "Clip data '%#': curve '%#' keys must be [time, value] pairs", clipDataPath.c_str(), curveName.c_str() );
-                        return false;
-                    }
                     // 곡선 평가는 시각 순서를 믿고 이분 탐색한다. 값도 유한해야 한다.
                     const float32* pPrevious = curve._listKey.empty() ? nullptr : &curve._listKey.back()._time;
-                    if ( isValidNextKeyTime( pPrevious, arrKey[0] ) == false || MathUtil::isFinite( arrKey[1] ) == false )
+                    if ( isValidNextKeyTime( pPrevious, key._time ) == false || MathUtil::isFinite( key._value ) == false )
                     {
                         SW_LOG_ERROR_ID( "ModelImporter.ClipDataCurveKeyTime", "클립 데이터 '%#': 곡선 '%#' 의 키 %# 은 시각이 0 이상 %# 초 이하로 앞 키보다 크고 값이 유한해야 합니다", clipDataPath.str(), curveName,
-                                         static_cast<uint32>( keyIndex ), kMaxKeyTime.toSecondsFloat32() );
+                                         static_cast<uint32>( curve._listKey.size() ), kMaxKeyTime.toSecondsFloat32() );
                         return false;
                     }
-                    curve._listKey.push_back( AnimationClipCurveKey{ arrKey[0], arrKey[1] } );
+                    curve._listKey.push_back( AnimationClipCurveKey{ key._time, key._value } );
                 }
                 extra._listCurve.push_back( std::move( curve ) );
             }
@@ -415,3 +445,5 @@ namespace sw::editor
         return true;
     }
 } // namespace sw::editor
+
+#include "ModelImportAnimation.cpp.gen.inl"

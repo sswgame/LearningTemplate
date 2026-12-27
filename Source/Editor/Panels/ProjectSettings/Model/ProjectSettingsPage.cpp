@@ -43,18 +43,18 @@ namespace sw::editor
             string relativePath;
             if ( FileUtil::makeRelativePath( projectRoot, FileUtil::toDiskPath( resolvedPath ), relativePath ) == false )
                 return;
-            relativePath = PathText::normalizeSeparators( relativePath );
+            relativePath = PathUtil::normalizeSeparators( relativePath );
             if ( isEditableLocation( relativePath ) == false )
                 return;
             ProjectSettingsEntry entry{};
             entry._page     = string( typeName.c_str() );
             entry._typeName = entry._page;
             // 게임별 프리셋(`Config/Game` · `Config/Server` 의 `<게임>.json`)은 목록 이름에 게임을 붙인다 — 게임은 하나라 폴더마다 이 파일 하나다.
-            const string folder = PathText::normalizeSeparators( PathText::getFolderPart( relativePath ) );
-            if ( folder == PathText::normalizeSeparators( config::kDirRuntimeGamePreset ) || folder == PathText::normalizeSeparators( config::kDirRuntimeServerPreset ) )
-                entry._gameName = PathText::removeExtension( PathText::getFileNamePart( relativePath ) );
+            const string folder = PathUtil::normalizeSeparators( PathUtil::getFolderPart( relativePath ) );
+            if ( folder == PathUtil::normalizeSeparators( config::kDirRuntimeGamePreset ) || folder == PathUtil::normalizeSeparators( config::kDirRuntimeServerPreset ) )
+                entry._gameName = PathUtil::removeExtension( PathUtil::getFileNamePart( relativePath ) );
             entry._relativePath = std::move( relativePath );
-            entry._absolutePath = FileUtil::toDiskPath( PathText::normalizeSeparators( resolvedPath ) );
+            entry._absolutePath = FileUtil::toDiskPath( PathUtil::normalizeSeparators( resolvedPath ) );
             outListEntry.push_back( std::move( entry ) );
         } );
         VectorUtil::sort( outListEntry, []( const ProjectSettingsEntry& lhs, const ProjectSettingsEntry& rhs )
@@ -74,20 +74,20 @@ namespace sw::editor
         unordered_set<string> uniqueTypedPath; // 이 OS 의 경로 비교 규칙으로 접은 글(`DiskPath::isSamePath` 와 같은 판정)
         for ( const ProjectSettingsEntry& typed : listTyped )
         {
-            uniqueTypedPath.insert( PathText::makeComparableDiskPath( typed._absolutePath.str() ).str() );
+            uniqueTypedPath.insert( PathUtil::makeComparableDiskPath( typed._absolutePath.str() ).str() );
         }
         for ( const DiskPath& absolutePath : listPath )
         {
             // 반사 형식 페이지가 있는 파일은 그 페이지가 고친다(형식 검사 · 기본값 차이 쓰기) — 같은 파일을 두 페이지가 들지 않는다.
-            if ( uniqueTypedPath.count( PathText::makeComparableDiskPath( absolutePath.str() ).str() ) != 0 )
+            if ( uniqueTypedPath.count( PathUtil::makeComparableDiskPath( absolutePath.str() ).str() ) != 0 )
                 continue;
             string relativePath;
             if ( FileUtil::makeRelativePath( projectRoot, absolutePath, relativePath ) == false )
                 continue;
             ProjectSettingsEntry entry{};
-            entry._relativePath = PathText::normalizeSeparators( relativePath );
+            entry._relativePath = PathUtil::normalizeSeparators( relativePath );
             entry._absolutePath = absolutePath;
-            // 목록 이름은 `Config/` 아래 경로에서 `.json` 을 뗀 것이다(`Rules/Lint/NamingWords`) — 줄기 이름만이면 `Game/Hub` 와 `Server/Hub` 가 겹친다.
+            // 목록 이름은 `Config/` 아래 경로에서 `.json` 을 뗀 것이다(`Verify/ScenarioChains`) — 줄기 이름만이면 `Game/Hub` 와 `Server/Hub` 가 겹친다.
             entry._page = entry._relativePath.substr( string_view( kTableFolder ).size() + 1 );
             entry._page.resize( entry._page.size() - string_view( ".json" ).size() );
             outListEntry.push_back( std::move( entry ) );
@@ -100,7 +100,7 @@ namespace sw::editor
     void ProjectSettingsPage::open( AssetWriter& writer )
     {
         _bOpened = true;
-        writer.capture( _entry._absolutePath );
+        writer.acceptRead( AssetReadBaseline{ _entry._absolutePath } ); // 읽기 앞이다 — 읽지 못해도 저장은 문서(`_document` · `_tableDocument`)가 막는다
         if ( _entry.isTable() )
         {
             const expected<void> opened = _tableDocument.open( _entry._absolutePath );
@@ -119,16 +119,16 @@ namespace sw::editor
             SW_LOG_WARNING_ID( "ProjectSettingsPanel.ProjectSettingsCouldNot", "Project settings: %# could not be opened - see the errors above", _entry._absolutePath.c_str() );
     }
 
-    bool ProjectSettingsPage::saveDocument( AssetWriter& writer, bool& outApplied )
+    bool ProjectSettingsPage::saveDocument( AssetWriter& writer, bool& outbApplied )
     {
-        outApplied        = false;
+        outbApplied       = false;
         const bool bSaved = _entry.isTable() ? _tableDocument.saveDocument( writer ) : _document.saveDocument( writer );
         if ( bSaved == false )
             return false;
         // 호스트가 파일에서 읽은 설정(EngineConfig · GameConfig …)이면 제자리에서 다시 읽는다.
         // 방금 쓴 파일을 다시 읽지 못하면(Failed) 읽는 쪽이 오류를 남겼다 — 적용되지 않은 것이다.
         ConfigHotReloadSubsystem* pConfigReload = editor::findSubsystem<ConfigHotReloadSubsystem>();
-        outApplied                              = pConfigReload != nullptr && pConfigReload->reloadChangedFile( _entry._absolutePath.str() ) == ReloadResult::Reloaded;
+        outbApplied                             = pConfigReload != nullptr && pConfigReload->reloadChangedFile( _entry._absolutePath ) == ReloadResult::Reloaded;
         return true;
     }
 
@@ -151,7 +151,7 @@ namespace sw::editor
 
     void ProjectSettingsPage::revert( AssetWriter& writer )
     {
-        writer.capture( _entry._absolutePath ); // 디스크에서 다시 읽는다
+        writer.acceptRead( AssetReadBaseline{ _entry._absolutePath } ); // 디스크에서 다시 읽기 앞이다
         if ( _entry.isTable() )
         {
             const expected<void> reverted = _tableDocument.revert();
@@ -196,20 +196,21 @@ namespace sw::editor
         // 유니티 · 언리얼의 Project Settings 처럼 열린 프로젝트(활성 게임) 하나만 고친다.
         // 설정 파일은 팩 매니페스트의 gamesettings 줄이 가리킨다(경로를 짓지 않는다). 못 찾았는데 빈 경로로 열면 작업 폴더의 파일을 열고 쓴다 — 페이지를 만들지 않고 알린다.
         const DataPath&          packRoot     = editor::getSubsystem<const GameConfig>()._packRoot;
-        const expected<string>   packFileID   = packRoot.isSet() ? ContentPackManifest::resolveKind( packRoot.get(), constant::path::kGameSettingsKind, {} ) : expected<string>{ string{} };
+        const expected<string>   packFileID   = packRoot.isSet() ? ContentPackManifest::resolveType( packRoot.get(), constant::path::kGameSettingsKind, {} ) : expected<string>{ string{} };
         const optional<DiskPath> packFilePath = packFileID.has_value() && packFileID->empty() == false ? editor::getSubsystem<AssetPaths>().toDiskPath( *packFileID ) : nullopt;
         if ( packRoot.isSet() && packFilePath.has_value() == false )
         {
             SW_LOG_ERROR_ID( "ProjectSettingsPanel.ProjectSettingsActivePack", "Project settings: the settings file of the active pack '%#' was not found (%#) - its <Engine> settings page is not listed",
                              packRoot.get().c_str(), packFileID.has_value() ? string_view{ *packFileID } : packFileID.error().message() );
         }
-        if ( packFilePath.has_value() )
+        string packRelativePath;
+        if ( packFilePath.has_value() && FileUtil::makeRelativePath( ProcessRoots::get()._project, *packFilePath, packRelativePath ) )
         {
             unique_ptr<ProjectSettingsPage> pPackPage = make_unique<ProjectSettingsPage>( stack, readInteraction );
             pPackPage->_entry._page                   = string( PackEngineSettings::StaticType()->_name.c_str() );
             pPackPage->_entry._typeName               = pPackPage->_entry._page;
             pPackPage->_entry._elementName            = PackEngineSettings::kElementName;
-            pPackPage->_entry._relativePath           = PathText::joinPath( constant::path::kContentFolder, *packFileID );
+            pPackPage->_entry._relativePath           = PathUtil::normalizeSeparators( packRelativePath );
             pPackPage->_entry._absolutePath           = *packFilePath;
             pPackPage->_bTypeFound                    = registry.findType( PackEngineSettings::StaticType()->_name ) != nullptr;
             outListPage.push_back( std::move( pPackPage ) );

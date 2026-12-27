@@ -1,6 +1,7 @@
 #include "pch.h"
 
 #include "Core/Math/DeterministicRandom32.h"
+#include "Core/Math/MathUtil.h"
 
 #include "Engine/Data/Serialization/Serializer/Archive.h"
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
@@ -10,8 +11,8 @@
 #include "Game/Framework/Kits/Genre/Action/Metroidvania/Component/MetroidvaniaGameModeComponent.h"
 #include "Game/Framework/Kits/Genre/Action/Metroidvania/MetroidvaniaCatalog.h"
 #include "Game/Framework/Runtime/Base/ContentRule/ContentRulesComponent.h"
-#include "Game/Framework/Kits/Genre/Action/Metroidvania/MetroidvaniaDeathRestState.h"
-#include "Game/Framework/Kits/Genre/Action/Metroidvania/MetroidvaniaDuelist.h"
+#include "Game/Framework/Kits/Genre/Action/Metroidvania/MetroidvaniaRespawnState.h"
+#include "Game/Framework/Kits/Genre/Action/Metroidvania/MetroidvaniaCombatant.h"
 #include "Game/Framework/Runtime/Base/Condition/GameFlags.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/ItemStackList.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/LootCatalog.h"
@@ -24,7 +25,6 @@
 #include "Unit/Engine/Data/Serialization/Serializer/StateIOTestUtil.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 
-#include <cstring>
 #include <limits>
 
 SW_TEST_FILE_BEGIN( TestMetroidvaniaDeathRest )
@@ -34,13 +34,13 @@ SW_TEST_FILE_BEGIN( TestMetroidvaniaDeathRest )
 
 namespace
 {
-    constexpr const utf8* kKillListField     = "_listKill"; ///< `MetroidvaniaDeathRestState` 의 `PROPERTY( RuntimeState )` 칸
+    constexpr const utf8* kKillListField     = "_listKill"; ///< `MetroidvaniaRespawnState` 의 `PROPERTY( RuntimeState )` 칸
     constexpr const utf8* kLostCurrencyField = "_lostCurrency";
 
-    size_t countKills( const sw::MetroidvaniaDeathRestState& state ) { return sw::test::ReflectedFieldRead::readReference<sw::vector<sw::MetroidvaniaKillRecord>>( state, kKillListField ).size(); }
-    int32  getLostCurrency( const sw::MetroidvaniaDeathRestState& state ) { return sw::test::ReflectedFieldRead::read<int32>( state, kLostCurrencyField ); }
-    bool   isRiposteReady( const sw::MetroidvaniaDuelist& duelist ) { return duelist.getDefense().isRiposteReady(); }
-    bool   isGuarding( const sw::MetroidvaniaDuelist& duelist ) { return duelist.getDefense().getStance() == sw::DefenseStance::Standing; }
+    size_t countKills( const sw::MetroidvaniaRespawnState& state ) { return sw::test::ReflectedFieldRead::readReference<sw::vector<sw::MetroidvaniaKillRecord>>( state, kKillListField ).size(); }
+    int32  getLostCurrency( const sw::MetroidvaniaRespawnState& state ) { return sw::test::ReflectedFieldRead::read<int32>( state, kLostCurrencyField ); }
+    bool   isRiposteReady( const sw::MetroidvaniaCombatant& duelist ) { return duelist.getDefense().isRiposteReady(); }
+    bool   isGuarding( const sw::MetroidvaniaCombatant& duelist ) { return duelist.getDefense().getStance() == sw::DefenseStance::Standing; }
 
     // 시간은 2 의 거듭제곱 분수라 float 오차가 없다.
     constexpr const utf8* kDuelXML = R"(<Metroidvania currency="geo"><BaseMotor halfExtents="0.35,0.45" runSpeed="7" groundAcceleration="70" airAcceleration="40" jumpHeight="3.2" timeToApex="0.38" fallGravityScale="1.6" jumpCutRatio="0.45" maxFallSpeed="18" coyoteTime="0.1" jumpBufferTime="0.12" wallSlideSpeed="2.5" wallJumpSpeedX="7.5" wallJumpSpeedY="12" wallJumpLockTime="0.15" dashSpeed="18" dashDuration="0.15" dashCooldown="0.3" climbSpeed="4" dropThroughTime="0.25" dashEndSpeedScale="0.4" climbJumpScale="0.8" climbSideScale="0.5" moveDeadzone="0.1" extraJumpCount="0" airDashCount="1" wallJump="true"/>
@@ -74,15 +74,15 @@ namespace
     const sw::hashed_string kSpawnA{ "spawnA" };
     const sw::hashed_string kSpawnB{ "spawnB" };
 
-    constexpr float32 kDuelTolerance = 1.0e-3f;
+    constexpr float32 kDuelTolerance = sw::MathUtil::kCoarseEpsilon;
 
     /** @brief 카탈로그, 지갑, 체력, 상태를 묶은 한 판입니다. */
     struct DeathRestBench
     {
         sw::MetroidvaniaCatalog                      _catalog;
         sw::Wallet                                   _wallet;
-        sw::HealthStateMachine                       _healthMachine;
-        sw::optional<sw::MetroidvaniaDeathRestState> _state; ///< `setUp` 가 카탈로그 · 지갑 · 전리품으로 만든다(기본 생성이 없다)
+        sw::HealthStateMachine                       _healthStateMachine;
+        sw::optional<sw::MetroidvaniaRespawnState> _state; ///< `setUp` 가 카탈로그 · 지갑 · 전리품으로 만든다(기본 생성이 없다)
         sw::GameFlags                                _flags;
         sw::LootCatalog                              _loot;
         sw::DeterministicRandom32                    _random{ 7u };
@@ -92,8 +92,8 @@ namespace
         {
             if ( loadDuelCatalog( _catalog, "MetroidvaniaDeathRestTest" ) == false || _loot.loadFromDetachedText( kDuelLootXML, "loot" ) == false )
                 return false;
-            _state = sw::MetroidvaniaDeathRestState::make( _catalog, _wallet, &_loot );
-            return _state.has_value() && _healthMachine.initialize( _catalog.getRules()._health );
+            _state = sw::MetroidvaniaRespawnState::make( _catalog, _wallet, &_loot );
+            return _state.has_value() && _healthStateMachine.initialize( _catalog.getRules()._health );
         }
 
         int32 kill( const sw::hashed_string& spawnID, const sw::hashed_string& enemyID ) { return _state->recordKill( spawnID, enemyID, _flags, _random, _drops ); }
@@ -115,21 +115,21 @@ namespace
     /** @brief 전투원 하나를 `make` 로 만들어 쥡니다(기본 생성이 없다). */
     struct MetroidvaniaDuelistBench
     {
-        sw::optional<sw::MetroidvaniaDuelist> _duelist;
+        sw::optional<sw::MetroidvaniaCombatant> _duelist;
 
         explicit MetroidvaniaDuelistBench( const sw::MetroidvaniaCatalog& catalog )
-            : _duelist{ sw::MetroidvaniaDuelist::make( catalog ) }
+            : _duelist{ sw::MetroidvaniaCombatant::make( catalog ) }
         {
         }
 
         [[nodiscard]] bool isReady() const { return _duelist.has_value(); }
         /** @brief `isReady` 가 참일 때만 부른다. */
-        sw::MetroidvaniaDuelist& get() { return *_duelist; }
+        sw::MetroidvaniaCombatant& get() { return *_duelist; }
     };
 
     // 카탈로그 없는 상태는 만들 수 없다(그래서 "열기 전" 케이스가 없다).
-    static_assert( std::is_default_constructible_v<sw::MetroidvaniaDuelist> == false, "MetroidvaniaDuelist 는 `make` 로만 만든다" );
-    static_assert( std::is_default_constructible_v<sw::MetroidvaniaDeathRestState> == false, "MetroidvaniaDeathRestState 는 `make` 로만 만든다" );
+    static_assert( std::is_default_constructible_v<sw::MetroidvaniaCombatant> == false, "MetroidvaniaCombatant 는 `make` 로만 만든다" );
+    static_assert( std::is_default_constructible_v<sw::MetroidvaniaRespawnState> == false, "MetroidvaniaRespawnState 는 `make` 로만 만든다" );
 
     struct MetroidvaniaDeathRestTestUtil
     {
@@ -150,8 +150,8 @@ namespace
             sw::StateBytesTestUtil::appendBody( outArchive, checkpoints );
         }
 
-        /** @brief `MetroidvaniaDeathRestState::writeState` 와 같은 모양의 바이트입니다. 리플렉션 머리는 @p state 의 정상 `writeState` 바이트에서 가져온다 — 손으로 짜면 다른 이유로 거절되어 거짓 통과한다(머리는 형식에만 달려 있다). */
-        static void writeStateBytes( sw::Archive& outArchive, const sw::MetroidvaniaDeathRestState& state, const sw::vector<sw::hashed_string>& listSpawn, float32 corpseX, const sw::hashed_string& respawnSite, int32 flaskCharges, int32 flaskMaxCharges )
+        /** @brief `MetroidvaniaRespawnState::writeState` 와 같은 모양의 바이트입니다. 리플렉션 머리는 @p state 의 정상 `writeState` 바이트에서 가져온다 — 손으로 짜면 다른 이유로 거절되어 거짓 통과한다(머리는 형식에만 달려 있다). */
+        static void writeStateBytes( sw::Archive& outArchive, const sw::MetroidvaniaRespawnState& state, const sw::vector<sw::hashed_string>& listSpawn, float32 corpseX, const sw::hashed_string& respawnSite, int32 flaskCharges, int32 flaskMaxCharges )
         {
             sw::StateBytesTestUtil::appendHeader( outArchive, state );
             outArchive << static_cast<uint32>( listSpawn.size() );
@@ -180,19 +180,19 @@ SW_TEST_CASE( MetroidvaniaDeathRestTest, RestingRefreshesTheWorld )
 {
     DeathRestBench bench;
     SW_REQUIRE_TRUE( bench.setUp() );
-    SW_EXPECT_FALSE( bench._state->rest( sw::hashed_string( "sign" ), bench._healthMachine ) );
-    SW_EXPECT_FALSE( bench._state->rest( sw::hashed_string( "ghost" ), bench._healthMachine ) );
+    SW_EXPECT_FALSE( bench._state->rest( sw::hashed_string( "sign" ), bench._healthStateMachine ) );
+    SW_EXPECT_FALSE( bench._state->rest( sw::hashed_string( "ghost" ), bench._healthStateMachine ) );
     SW_EXPECT_TRUE( bench._state->getRespawnSite().empty() );
 
-    (void)bench._healthMachine.applyDamage( 60.0f );
-    SW_REQUIRE_TRUE( bench._state->drinkFlask( bench._healthMachine ) );
+    (void)bench._healthStateMachine.applyDamage( 60.0f );
+    SW_REQUIRE_TRUE( bench._state->drinkFlask( bench._healthStateMachine ) );
     SW_EXPECT_EQUAL( 5, bench.kill( kSpawnA, kHusk ) );
     SW_EXPECT_EQUAL( 300, bench.kill( kSpawnB, kHornet ) );
     SW_EXPECT_FALSE( bench._state->isSpawnAlive( kSpawnA ) );
     (void)bench.countEvents( sw::MetroidvaniaDeathRestEventKind::Rested );
 
-    SW_EXPECT_TRUE( bench._state->rest( kBench, bench._healthMachine ) );
-    SW_EXPECT_NEAR( 100.0f, bench._healthMachine.getHealth(), kDuelTolerance );
+    SW_EXPECT_TRUE( bench._state->rest( kBench, bench._healthStateMachine ) );
+    SW_EXPECT_NEAR( 100.0f, bench._healthStateMachine.getHealth(), kDuelTolerance );
     SW_EXPECT_EQUAL( 2, bench._state->getFlaskCharges() );
     SW_EXPECT_EQUAL( kBench, bench._state->getRespawnSite() );
     SW_EXPECT_TRUE( bench._state->isSpawnAlive( kSpawnA ) );
@@ -207,16 +207,16 @@ SW_TEST_CASE( MetroidvaniaDeathRestTest, DeathDropsACorpse )
 {
     DeathRestBench bench;
     SW_REQUIRE_TRUE( bench.setUp() );
-    SW_REQUIRE_TRUE( bench._state->rest( kBench, bench._healthMachine ) );
-    bench._healthMachine.kill( sw::nullopt );
+    SW_REQUIRE_TRUE( bench._state->rest( kBench, bench._healthStateMachine ) );
+    bench._healthStateMachine.kill( sw::nullopt );
 
-    SW_EXPECT_EQUAL( kBench, bench._state->die( kCave, sw::float2{ 1.0f, 2.0f }, bench._healthMachine ) ); // 빈손
+    SW_EXPECT_EQUAL( kBench, bench._state->die( kCave, sw::float2{ 1.0f, 2.0f }, bench._healthStateMachine ) ); // 빈손
     SW_EXPECT_TRUE( bench._state->getCorpse()._bActive == SW_FALSE );
-    SW_EXPECT_TRUE( bench._healthMachine.isAlive() );
+    SW_EXPECT_TRUE( bench._healthStateMachine.isAlive() );
 
     bench._wallet.add( kGeo, 120 );
     (void)bench.kill( kSpawnA, kHusk );
-    SW_EXPECT_EQUAL( kBench, bench._state->die( kCave, sw::float2{ 3.0f, 4.0f }, bench._healthMachine ) );
+    SW_EXPECT_EQUAL( kBench, bench._state->die( kCave, sw::float2{ 3.0f, 4.0f }, bench._healthStateMachine ) );
     const sw::MetroidvaniaCorpse& corpse = bench._state->getCorpse();
     SW_EXPECT_TRUE( corpse._bActive == SW_TRUE );
     SW_EXPECT_EQUAL( 125, corpse._currency );
@@ -233,16 +233,16 @@ SW_TEST_CASE( MetroidvaniaDeathRestTest, DeathWithoutPenaltyKeepsCurrencyAndCorp
     DeathRestBench bench;
     SW_REQUIRE_TRUE( bench.setUp() );
     bench._wallet.add( kGeo, 40 );
-    bench._healthMachine.kill( sw::nullopt );
-    (void)bench._state->die( kCave, sw::float2{ 1.0f, 2.0f }, bench._healthMachine );
+    bench._healthStateMachine.kill( sw::nullopt );
+    (void)bench._state->die( kCave, sw::float2{ 1.0f, 2.0f }, bench._healthStateMachine );
     bench._wallet.add( kGeo, 7 );
-    bench._healthMachine.kill( sw::nullopt );
+    bench._healthStateMachine.kill( sw::nullopt );
 
-    (void)bench._state->die( kHall, sw::float2{}, bench._healthMachine, false );
+    (void)bench._state->die( kHall, sw::float2{}, bench._healthStateMachine, false );
     SW_EXPECT_EQUAL( int64( 7 ), bench._wallet.getBalance( kGeo ) );
     SW_EXPECT_EQUAL( 40, bench._state->getCorpse()._currency );
     SW_EXPECT_EQUAL( kCave, bench._state->getCorpse()._area );
-    SW_EXPECT_TRUE( bench._healthMachine.isAlive() );
+    SW_EXPECT_TRUE( bench._healthStateMachine.isAlive() );
 }
 
 /** @brief [MetroidvaniaDeathRestTest] 콘텐츠 규칙 difficulty 값이 받는 피해 배율 표의 줄을 고른다. 선언이 없으면 1 이다 */
@@ -280,16 +280,16 @@ SW_TEST_CASE( MetroidvaniaDeathRestTest, SecondDeathLosesTheFirstCorpse )
     DeathRestBench bench;
     SW_REQUIRE_TRUE( bench.setUp() );
     bench._wallet.add( kGeo, 100 );
-    SW_EXPECT_TRUE( bench._state->die( kHall, sw::float2{}, bench._healthMachine ).empty() );
+    SW_EXPECT_TRUE( bench._state->die( kHall, sw::float2{}, bench._healthStateMachine ).empty() );
 
     bench._wallet.add( kGeo, 30 );
-    (void)bench._state->die( kCave, sw::float2{}, bench._healthMachine );
+    (void)bench._state->die( kCave, sw::float2{}, bench._healthStateMachine );
     SW_EXPECT_EQUAL( 100, getLostCurrency( *bench._state ) );
     SW_EXPECT_EQUAL( 30, bench._state->getCorpse()._currency );
     SW_EXPECT_EQUAL( kCave, bench._state->getCorpse()._area );
     SW_EXPECT_EQUAL( 1, bench.countEvents( sw::MetroidvaniaDeathRestEventKind::CurrencyLost ) );
 
-    (void)bench._state->die( kCave, sw::float2{}, bench._healthMachine );
+    (void)bench._state->die( kCave, sw::float2{}, bench._healthStateMachine );
     SW_EXPECT_EQUAL( 130, getLostCurrency( *bench._state ) );
     SW_EXPECT_TRUE( bench._state->getCorpse()._bActive == SW_FALSE );
 }
@@ -303,7 +303,7 @@ SW_TEST_CASE( MetroidvaniaDeathRestTest, CorpseRecoveryNeedsSameAreaAndRadius )
     SW_REQUIRE_TRUE( bench.setUp() );
     SW_EXPECT_FALSE( bench._state->tryRecoverCorpse( kCave, sw::float2{} ) ); // 시체 없음
     bench._wallet.add( kGeo, 50 );
-    (void)bench._state->die( kCave, sw::float2{ 10.0f, 0.0f }, bench._healthMachine );
+    (void)bench._state->die( kCave, sw::float2{ 10.0f, 0.0f }, bench._healthStateMachine );
 
     SW_EXPECT_FALSE( bench._state->tryRecoverCorpse( kHall, sw::float2{ 10.0f, 0.0f } ) );
     SW_EXPECT_FALSE( bench._state->tryRecoverCorpse( kCave, sw::float2{ 12.5f, 0.0f } ) );
@@ -322,13 +322,13 @@ SW_TEST_CASE( MetroidvaniaDeathRestTest, FlaskChargesAndUpgrades )
 {
     DeathRestBench bench;
     SW_REQUIRE_TRUE( bench.setUp() );
-    (void)bench._healthMachine.applyDamage( 90.0f );
-    SW_EXPECT_TRUE( bench._state->drinkFlask( bench._healthMachine ) );
-    SW_EXPECT_NEAR( 40.0f, bench._healthMachine.getHealth(), kDuelTolerance );
-    SW_EXPECT_TRUE( bench._state->drinkFlask( bench._healthMachine ) );
-    SW_EXPECT_FALSE( bench._state->drinkFlask( bench._healthMachine ) );
+    (void)bench._healthStateMachine.applyDamage( 90.0f );
+    SW_EXPECT_TRUE( bench._state->drinkFlask( bench._healthStateMachine ) );
+    SW_EXPECT_NEAR( 40.0f, bench._healthStateMachine.getHealth(), kDuelTolerance );
+    SW_EXPECT_TRUE( bench._state->drinkFlask( bench._healthStateMachine ) );
+    SW_EXPECT_FALSE( bench._state->drinkFlask( bench._healthStateMachine ) );
     SW_EXPECT_EQUAL( 0, bench._state->getFlaskCharges() );
-    SW_EXPECT_NEAR( 70.0f, bench._healthMachine.getHealth(), kDuelTolerance );
+    SW_EXPECT_NEAR( 70.0f, bench._healthStateMachine.getHealth(), kDuelTolerance );
 
     SW_EXPECT_TRUE( bench._state->upgradeFlaskCharges() );
     SW_EXPECT_EQUAL( 1, bench._state->getFlaskCharges() );
@@ -338,8 +338,8 @@ SW_TEST_CASE( MetroidvaniaDeathRestTest, FlaskChargesAndUpgrades )
     bench._state->upgradeFlaskPotency();
     SW_EXPECT_NEAR( 40.0f, bench._state->computeFlaskHeal(), kDuelTolerance );
 
-    bench._healthMachine.kill( sw::nullopt );
-    SW_EXPECT_FALSE( bench._state->drinkFlask( bench._healthMachine ) );
+    bench._healthStateMachine.kill( sw::nullopt );
+    SW_EXPECT_FALSE( bench._state->drinkFlask( bench._healthStateMachine ) );
     SW_EXPECT_EQUAL( 1, bench._state->getFlaskCharges() ); // 죽어서 못 마신 충전은 그대로다
 }
 
@@ -376,12 +376,12 @@ SW_TEST_CASE( MetroidvaniaDeathRestTest, LootTablesNeedALootCatalog )
     SW_EXPECT_LOG( "MetroidvaniaDeathRest.EnemyNoLootTable" );
     DeathRestBench bench;
     SW_REQUIRE_TRUE( bench.setUp() );
-    SW_EXPECT_FALSE( sw::MetroidvaniaDeathRestState::make( bench._catalog, bench._wallet, nullptr ).has_value() );
+    SW_EXPECT_FALSE( sw::MetroidvaniaRespawnState::make( bench._catalog, bench._wallet, nullptr ).has_value() );
     const sw::LootCatalog empty{};
-    SW_EXPECT_FALSE( sw::MetroidvaniaDeathRestState::make( bench._catalog, bench._wallet, &empty ).has_value() );
+    SW_EXPECT_FALSE( sw::MetroidvaniaRespawnState::make( bench._catalog, bench._wallet, &empty ).has_value() );
 
     const sw::MetroidvaniaCatalog plain{}; // 적이 없다
-    SW_EXPECT_TRUE( sw::MetroidvaniaDeathRestState::make( plain, bench._wallet, nullptr ).has_value() );
+    SW_EXPECT_TRUE( sw::MetroidvaniaRespawnState::make( plain, bench._wallet, nullptr ).has_value() );
 }
 
 /**
@@ -392,8 +392,8 @@ SW_TEST_CASE( MetroidvaniaDeathRestTest, StateRoundTripResumes )
     DeathRestBench original;
     SW_REQUIRE_TRUE( original.setUp() );
     original._wallet.add( kGeo, 40 );
-    SW_REQUIRE_TRUE( original._state->rest( sw::hashed_string( "second" ), original._healthMachine ) );
-    (void)original._state->die( kCave, sw::float2{ 5.0f, 6.0f }, original._healthMachine );
+    SW_REQUIRE_TRUE( original._state->rest( sw::hashed_string( "second" ), original._healthStateMachine ) );
+    (void)original._state->die( kCave, sw::float2{ 5.0f, 6.0f }, original._healthStateMachine );
     (void)original.kill( kSpawnB, kHornet );
     (void)original.kill( kSpawnA, kHusk );
     original._state->upgradeFlaskPotency();
@@ -414,7 +414,7 @@ SW_TEST_CASE( MetroidvaniaDeathRestTest, StateRoundTripResumes )
     SW_EXPECT_EQUAL( 3, restored._state->getFlaskMaxCharges() );
     SW_EXPECT_NEAR( 40.0f, restored._state->computeFlaskHeal(), kDuelTolerance );
 
-    SW_REQUIRE_TRUE( restored._state->rest( kBench, restored._healthMachine ) ); // 보스 표시도 이어졌다
+    SW_REQUIRE_TRUE( restored._state->rest( kBench, restored._healthStateMachine ) ); // 보스 표시도 이어졌다
     SW_EXPECT_TRUE( restored._state->isSpawnAlive( kSpawnA ) );
     SW_EXPECT_FALSE( restored._state->isSpawnAlive( kSpawnB ) );
 }
@@ -426,7 +426,7 @@ SW_TEST_CASE( MetroidvaniaDeathRestTest, ReadRejectsBrokenBytes )
 {
     DeathRestBench bench;
     SW_REQUIRE_TRUE( bench.setUp() );
-    SW_REQUIRE_TRUE( bench._state->rest( kBench, bench._healthMachine ) );
+    SW_REQUIRE_TRUE( bench._state->rest( kBench, bench._healthStateMachine ) );
 
     const auto expectRejected = [&bench]( const sw::Archive& bytes )
     {
@@ -473,7 +473,7 @@ SW_TEST_CASE( MetroidvaniaDuelistTest, ActionsSpendStamina )
     SW_REQUIRE_TRUE( loadDuelCatalog( catalog, "MetroidvaniaDuelistTest" ) );
     MetroidvaniaDuelistBench bench{ catalog };
     SW_REQUIRE_TRUE( bench.isReady() );
-    sw::MetroidvaniaDuelist& duelist = bench.get();
+    sw::MetroidvaniaCombatant& duelist = bench.get();
     SW_EXPECT_TRUE( duelist.tryAttack() );
     SW_EXPECT_NEAR( 85.0f, duelist.getStamina().getValue(), kDuelTolerance );
     SW_EXPECT_TRUE( duelist.tryDodge() );
@@ -485,8 +485,8 @@ SW_TEST_CASE( MetroidvaniaDuelistTest, ActionsSpendStamina )
 
     MetroidvaniaDuelistBench deadBench{ catalog };
     SW_REQUIRE_TRUE( deadBench.isReady() );
-    sw::MetroidvaniaDuelist& dead = deadBench.get();
-    dead.getHealthMachine().kill( sw::nullopt );
+    sw::MetroidvaniaCombatant& dead = deadBench.get();
+    dead.getHealthStateMachine().kill( sw::nullopt );
     SW_EXPECT_FALSE( dead.tryAttack() );
     SW_EXPECT_FALSE( dead.tryDodge() );
 }
@@ -500,7 +500,7 @@ SW_TEST_CASE( MetroidvaniaDuelistTest, ParryWindowBoundaries )
     SW_REQUIRE_TRUE( loadDuelCatalog( catalog, "MetroidvaniaDuelistTest" ) );
     MetroidvaniaDuelistBench bench{ catalog };
     SW_REQUIRE_TRUE( bench.isReady() );
-    sw::MetroidvaniaDuelist& duelist = bench.get();
+    sw::MetroidvaniaCombatant& duelist = bench.get();
 
     SW_EXPECT_TRUE( duelist.receiveAttack( 10.0f, 0.0f )._defense._kind == sw::DefenseKind::Hit );
     duelist.pressGuard();
@@ -509,8 +509,8 @@ SW_TEST_CASE( MetroidvaniaDuelistTest, ParryWindowBoundaries )
     SW_EXPECT_TRUE( result._defense._kind == sw::DefenseKind::Parried );
     SW_EXPECT_EQUAL( sw::hashed_string( "Perfect" ), result._defense._grade );
     SW_EXPECT_NEAR( 0.0f, result._healthDamage, kDuelTolerance );
-    SW_EXPECT_NEAR( 90.0f, duelist.getHealthMachine().getHealth(), kDuelTolerance );
-    SW_EXPECT_NEAR( 30.0f, duelist.getHealthMachine().getPoise(), kDuelTolerance ); // 패리는 강인도 피해도 없다
+    SW_EXPECT_NEAR( 90.0f, duelist.getHealthStateMachine().getHealth(), kDuelTolerance );
+    SW_EXPECT_NEAR( 30.0f, duelist.getHealthStateMachine().getPoise(), kDuelTolerance ); // 패리는 강인도 피해도 없다
     SW_EXPECT_TRUE( isRiposteReady( duelist ) );
     SW_EXPECT_TRUE( duelist.receiveAttack( 10.0f, 0.0f )._defense._kind == sw::DefenseKind::Hit ); // 한 번만 쓴다
 
@@ -534,26 +534,26 @@ SW_TEST_CASE( MetroidvaniaDuelistTest, GuardSpendsStaminaAndCanBreak )
     SW_REQUIRE_TRUE( loadDuelCatalog( catalog, "MetroidvaniaDuelistTest" ) );
     MetroidvaniaDuelistBench bench{ catalog };
     SW_REQUIRE_TRUE( bench.isReady() );
-    sw::MetroidvaniaDuelist& duelist = bench.get();
+    sw::MetroidvaniaCombatant& duelist = bench.get();
 
     duelist.setDamageTakenScale( 2.0f );
     sw::MetroidvaniaHitResult result = duelist.receiveAttack( 5.0f, 4.0f );
     SW_EXPECT_TRUE( result._defense._kind == sw::DefenseKind::Hit );
     SW_EXPECT_NEAR( 10.0f, result._healthDamage, kDuelTolerance );
-    SW_EXPECT_NEAR( 26.0f, duelist.getHealthMachine().getPoise(), kDuelTolerance );
+    SW_EXPECT_NEAR( 26.0f, duelist.getHealthStateMachine().getPoise(), kDuelTolerance );
     duelist.setDamageTakenScale( 0.0f ); // 0 이하는 배율 없음
     duelist.setDamageTakenScale( -3.0f );
     SW_EXPECT_NEAR( 5.0f, duelist.receiveAttack( 5.0f, 0.0f )._healthDamage, kDuelTolerance );
 
     duelist.setGuarding( true );
     SW_EXPECT_TRUE( isGuarding( duelist ) );
-    const float32 healthBefore = duelist.getHealthMachine().getHealth();
+    const float32 healthBefore = duelist.getHealthStateMachine().getHealth();
     result                     = duelist.receiveAttack( 40.0f, 8.0f );
     SW_EXPECT_TRUE( result._defense._kind == sw::DefenseKind::Blocked );
     SW_EXPECT_NEAR( 10.0f, result._healthDamage, kDuelTolerance ); // 40 × 0.25
-    SW_EXPECT_NEAR( healthBefore - 10.0f, duelist.getHealthMachine().getHealth(), kDuelTolerance );
+    SW_EXPECT_NEAR( healthBefore - 10.0f, duelist.getHealthStateMachine().getHealth(), kDuelTolerance );
     SW_EXPECT_NEAR( 60.0f, duelist.getStamina().getValue(), kDuelTolerance );
-    SW_EXPECT_NEAR( 22.0f, duelist.getHealthMachine().getPoise(), kDuelTolerance ); // 8 의 절반
+    SW_EXPECT_NEAR( 22.0f, duelist.getHealthStateMachine().getPoise(), kDuelTolerance ); // 8 의 절반
 
     result = duelist.receiveAttack( 60.0f, 0.0f ); // 스태미나 정확히 60 — 막는다
     SW_EXPECT_TRUE( result._defense._kind == sw::DefenseKind::Blocked );
@@ -565,7 +565,7 @@ SW_TEST_CASE( MetroidvaniaDuelistTest, GuardSpendsStaminaAndCanBreak )
     SW_EXPECT_TRUE( result._defense._kind == sw::DefenseKind::GuardBroken );
     SW_EXPECT_NEAR( 20.0f, result._healthDamage, kDuelTolerance ); // 다 맞는다(health 는 남아 있다)
     SW_EXPECT_NEAR( 0.0f, duelist.getStamina().getValue(), kDuelTolerance );
-    SW_EXPECT_NEAR( 20.0f, duelist.getHealthMachine().getPoise(), kDuelTolerance ); // 강인도도 그대로 깎인다
+    SW_EXPECT_NEAR( 20.0f, duelist.getHealthStateMachine().getPoise(), kDuelTolerance ); // 강인도도 그대로 깎인다
 }
 
 /**
@@ -577,7 +577,7 @@ SW_TEST_CASE( MetroidvaniaDuelistTest, InvalidDamageDoesNotBreakTheGuard )
     SW_REQUIRE_TRUE( loadDuelCatalog( catalog, "MetroidvaniaDuelistTest" ) );
     MetroidvaniaDuelistBench bench{ catalog };
     SW_REQUIRE_TRUE( bench.isReady() );
-    sw::MetroidvaniaDuelist& duelist = bench.get();
+    sw::MetroidvaniaCombatant& duelist = bench.get();
     duelist.setGuarding( true );
 
     const float32 arrDamage[] = { -50.0f, std::numeric_limits<float32>::quiet_NaN() };
@@ -587,8 +587,8 @@ SW_TEST_CASE( MetroidvaniaDuelistTest, InvalidDamageDoesNotBreakTheGuard )
         SW_EXPECT_TRUE( result._defense._kind == sw::DefenseKind::Blocked );
         SW_EXPECT_NEAR( 0.0f, result._healthDamage, kDuelTolerance );
         SW_EXPECT_NEAR( 100.0f, duelist.getStamina().getValue(), kDuelTolerance );
-        SW_EXPECT_NEAR( 100.0f, duelist.getHealthMachine().getHealth(), kDuelTolerance );
-        SW_EXPECT_NEAR( 30.0f, duelist.getHealthMachine().getPoise(), kDuelTolerance );
+        SW_EXPECT_NEAR( 100.0f, duelist.getHealthStateMachine().getHealth(), kDuelTolerance );
+        SW_EXPECT_NEAR( 30.0f, duelist.getHealthStateMachine().getPoise(), kDuelTolerance );
     }
 }
 
@@ -601,20 +601,20 @@ SW_TEST_CASE( MetroidvaniaDuelistTest, IgnoredAttacksCostNothing )
     SW_REQUIRE_TRUE( loadDuelCatalog( catalog, "MetroidvaniaDuelistTest" ) );
     MetroidvaniaDuelistBench bench{ catalog };
     SW_REQUIRE_TRUE( bench.isReady() );
-    sw::MetroidvaniaDuelist& duelist = bench.get();
+    sw::MetroidvaniaCombatant& duelist = bench.get();
     duelist.setGuarding( true );
     duelist.pressGuard();
-    duelist.getHealthMachine().setInvulnerable( sw::Duration::fromSeconds( 1 ) );
+    duelist.getHealthStateMachine().setInvulnerable( sw::Duration::fromSeconds( 1 ) );
     SW_EXPECT_TRUE( duelist.receiveAttack( 10.0f, 5.0f )._defense._kind == sw::DefenseKind::Ignored );
     SW_EXPECT_NEAR( 100.0f, duelist.getStamina().getValue(), kDuelTolerance );
     SW_EXPECT_FALSE( isRiposteReady( duelist ) );
     SW_EXPECT_TRUE( duelist.receiveAttack( 10.0f, 5.0f )._defense._kind == sw::DefenseKind::Ignored ); // 패리 누름도 남아 있다
-    duelist.getHealthMachine().setInvulnerable( sw::Duration::zero() );
+    duelist.getHealthStateMachine().setInvulnerable( sw::Duration::zero() );
 
     MetroidvaniaDuelistBench deadBench{ catalog };
     SW_REQUIRE_TRUE( deadBench.isReady() );
-    sw::MetroidvaniaDuelist& dead = deadBench.get();
-    dead.getHealthMachine().kill( sw::nullopt );
+    sw::MetroidvaniaCombatant& dead = deadBench.get();
+    dead.getHealthStateMachine().kill( sw::nullopt );
     SW_EXPECT_TRUE( dead.receiveAttack( 10.0f, 5.0f )._defense._kind == sw::DefenseKind::Ignored );
 }
 
@@ -628,8 +628,8 @@ SW_TEST_CASE( MetroidvaniaDuelistTest, RiposteAndStaggerMultiplyOnce )
     MetroidvaniaDuelistBench attackerBench{ catalog };
     MetroidvaniaDuelistBench targetBench{ catalog };
     SW_REQUIRE_TRUE( attackerBench.isReady() && targetBench.isReady() );
-    sw::MetroidvaniaDuelist& attacker = attackerBench.get();
-    sw::MetroidvaniaDuelist& target   = targetBench.get();
+    sw::MetroidvaniaCombatant& attacker = attackerBench.get();
+    sw::MetroidvaniaCombatant& target   = targetBench.get();
     SW_EXPECT_NEAR( 10.0f, attacker.applyRiposteMultiplier( 10.0f, target ), kDuelTolerance );
 
     attacker.pressGuard();
@@ -654,7 +654,7 @@ SW_TEST_CASE( MetroidvaniaDuelistTest, RiposteAndStaggerMultiplyOnce )
     SW_EXPECT_NEAR( 30.0f, attacker.applyRiposteMultiplier( 10.0f, target ), kDuelTolerance ); // 둘 다여도 3 배 한 번
 
     target.update( sw::GameSeconds{ 1.0f } );
-    SW_EXPECT_FALSE( target.getHealthMachine().isPoiseBroken() );
+    SW_EXPECT_FALSE( target.getHealthStateMachine().isPoiseBroken() );
     SW_EXPECT_NEAR( 10.0f, attacker.applyRiposteMultiplier( 10.0f, target ), kDuelTolerance );
 }
 
@@ -667,7 +667,7 @@ SW_TEST_CASE( MetroidvaniaDuelistTest, StateRoundTripAndRejection )
     SW_REQUIRE_TRUE( loadDuelCatalog( catalog, "MetroidvaniaDuelistTest" ) );
     MetroidvaniaDuelistBench originalBench{ catalog };
     SW_REQUIRE_TRUE( originalBench.isReady() );
-    sw::MetroidvaniaDuelist& original = originalBench.get();
+    sw::MetroidvaniaCombatant& original = originalBench.get();
     original.update( sw::GameSeconds{ 1.0f } );
     SW_REQUIRE_TRUE( original.tryAttack() );
     (void)original.receiveAttack( 10.0f, 5.0f );
@@ -678,22 +678,22 @@ SW_TEST_CASE( MetroidvaniaDuelistTest, StateRoundTripAndRejection )
     sw::Archive written;
     original.writeState( written );
 
-    // 리플렉션 머리 뒤 체력 · 지구력(안쪽 구조체라 머리 없이), 받는 피해 배율(4), 방어 상태(누른 뒤 시간 원소 수 4 + 값 4, 반사 · 반격 · 브레이크 창 4 씩, 창 · 비용 배율 4 씩, 자세 8)가 끝이다.
-    const size_t nestedBytes = sw::StateIOTestUtil::computeReflectedBytes( original.getHealthMachine() ) + sw::StateIOTestUtil::computeReflectedBytes( original.getStamina() ) -
+    // 리플렉션 머리 뒤 체력 · 지구력(안쪽 구조체라 머리 없이), 받는 피해 배율(4), 방어 상태(누른 뒤 시간 원소 수 4 + 값 4, 반사 · 반격 · 브레이크 창 4 씩, 창 · 비용 배율 4 씩, 자세 8, 가드 방향 8)가 끝이다.
+    const size_t nestedBytes = sw::StateIOTestUtil::computeReflectedBytes( original.getHealthStateMachine() ) + sw::StateIOTestUtil::computeReflectedBytes( original.getStamina() ) -
                                2 * sw::StateIO::kReflectedHeaderBytes;
     const size_t size      = static_cast<size_t>( written.getSize() );
     const size_t scaleAt   = sw::StateIO::kReflectedHeaderBytes + nestedBytes;
     const size_t sinceAt   = scaleAt + 4 + 4;
     const size_t riposteAt = sinceAt + 4 + 4;
     const size_t stanceAt  = sinceAt + 24;
-    SW_REQUIRE_EQUAL( stanceAt + 8, sw::StateIOTestUtil::computeReflectedBytes( original ) );
+    SW_REQUIRE_EQUAL( stanceAt + 8 + 8, sw::StateIOTestUtil::computeReflectedBytes( original ) );
     MetroidvaniaDuelistBench targetBench{ catalog };
     SW_REQUIRE_TRUE( targetBench.isReady() );
-    sw::MetroidvaniaDuelist& target         = targetBench.get();
+    sw::MetroidvaniaCombatant& target         = targetBench.get();
     const auto               expectRejected = [&]( size_t offset, auto value )
     {
         sw::vector<uint8> listByte( written.getData(), written.getData() + size );
-        std::memcpy( listByte.data() + offset, &value, sizeof( value ) );
+        sw::Memory::copy( listByte.data() + offset, &value, sizeof( value ) );
         sw::Archive reading( listByte.data(), listByte.size() );
         SW_EXPECT_FALSE( target.readState( reading ) );
         SW_EXPECT_NEAR( 100.0f, target.getStamina().getValue(), kDuelTolerance );
@@ -701,7 +701,7 @@ SW_TEST_CASE( MetroidvaniaDuelistTest, StateRoundTripAndRejection )
     const float32 nan        = std::numeric_limits<float32>::quiet_NaN();
     const float32 infinity   = std::numeric_limits<float32>::infinity();
     uint32        sinceCount = 0;
-    std::memcpy( &sinceCount, written.getData() + sinceAt - 4, sizeof( sinceCount ) );
+    sw::Memory::copy( &sinceCount, written.getData() + sinceAt - 4, sizeof( sinceCount ) );
     SW_REQUIRE_EQUAL( uint32{ 1 }, sinceCount ); // 눌러 둔 패리가 있다
     expectRejected( sinceAt, -1.0f );
     expectRejected( sinceAt, nan );
@@ -717,7 +717,7 @@ SW_TEST_CASE( MetroidvaniaDuelistTest, StateRoundTripAndRejection )
 
     sw::Archive reading( written.getData(), written.getSize() );
     SW_REQUIRE_TRUE( target.readState( reading ) );
-    SW_EXPECT_NEAR( 90.0f, target.getHealthMachine().getHealth(), kDuelTolerance );
+    SW_EXPECT_NEAR( 90.0f, target.getHealthStateMachine().getHealth(), kDuelTolerance );
     SW_EXPECT_NEAR( 85.0f, target.getStamina().getValue(), kDuelTolerance );
     SW_EXPECT_TRUE( isGuarding( target ) );
     SW_EXPECT_TRUE( target.receiveAttack( 10.0f, 0.0f )._defense._kind == sw::DefenseKind::Parried ); // 눌러 둔 패리가 이어졌다
@@ -731,7 +731,7 @@ SW_TEST_CASE( MetroidvaniaDuelistTest, DuelistDeterminism )
 {
     sw::MetroidvaniaCatalog catalog;
     SW_REQUIRE_TRUE( loadDuelCatalog( catalog, "MetroidvaniaDuelistTest" ) );
-    const auto step = []( sw::MetroidvaniaDuelist& duelist, const sw::MetroidvaniaDuelist& target, int32 stepIndex )
+    const auto step = []( sw::MetroidvaniaCombatant& duelist, const sw::MetroidvaniaCombatant& target, int32 stepIndex )
     {
         if ( stepIndex % 9 == 0 )
             (void)duelist.tryAttack();
@@ -757,7 +757,7 @@ SW_TEST_CASE( MetroidvaniaDuelistTest, DuelistDeterminism )
 
     constexpr int32 kStepCount = 160;
     constexpr int32 kSavedStep = kStepCount / 2;
-    const sw::MetroidvaniaDuelist& rOther     = other.get();
+    const sw::MetroidvaniaCombatant& rOther     = other.get();
     for ( int32 stepIndex = 0; stepIndex < kStepCount; ++stepIndex )
     {
         step( first.get(), rOther, stepIndex );

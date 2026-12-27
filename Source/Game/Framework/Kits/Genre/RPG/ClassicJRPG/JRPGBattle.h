@@ -28,11 +28,12 @@ namespace sw
     class Archive;
 
     /**
-     * @class JRPGEncounterWalker
+     * @class JRPGRandomEncounter
      * @brief 걸음을 세어 조우를 정합니다. 시드와 걸음이 같으면 같은 걸음에서 같은 무리를 만납니다.
+     * @details 지역이 `stepsMax` 를 적었으면 걸은 거리로 정하고(`StepEncounterMode::Range`), 아니면 걸음마다 `rate` 확률이다(`Chance`).
      */
     REFLECT( DevOnly )
-    class SW_KIT_API JRPGEncounterWalker
+    class SW_KIT_API JRPGRandomEncounter
     {
     public:
         REFLECT_BODY( DevOnly );
@@ -40,7 +41,7 @@ namespace sw
         static constexpr int32 kNoEncounterYet = StepEncounterCounter::kNoEncounterYet;
 
         /** @brief 카탈로그를 빌려(걷는 쪽보다 오래 살아야 합니다) 시드로 시작합니다. 카탈로그 없는 걸음이 형식으로 없으므로 기본 생성자가 없다. */
-        JRPGEncounterWalker( const JRPGCatalog& catalog, uint32 seed );
+        JRPGRandomEncounter( const JRPGCatalog& catalog, uint32 seed );
 
         /** @brief @p areaID 에서 한 걸음 걷습니다. 조우하면 그 무리를 반환하고, 아니면 nullptr 을 반환합니다(모르는 지역이나 무리가 없는 지역도 nullptr 입니다). */
         const JRPGEncounterGroup* step( const hashed_string& areaID );
@@ -55,13 +56,11 @@ namespace sw
     private:
         DeterministicRandom32 _random;
         const JRPGCatalog*    _pCatalog;
+        uint32                _seed; ///< 걸은 거리 조우가 걸음 수를 뽑는 씨앗. 주인이 같은 씨앗으로 다시 만들므로 싣지 않는다
         PROPERTY( Transient )
-        StepEncounterCounter _counter; ///< 기반 걸음 조우 셈(확률 + 유예 판정은 `StepEncounterRule::Chance`). 테스트가 반사 칸으로 읽는다
+        StepEncounterCounter _counter; ///< 기반 걸음 조우 셈(판정은 `StepEncounterCounter::roll`). 테스트가 반사 칸으로 읽는다
     };
-} // namespace sw
 
-namespace sw
-{
     class Archive;
     class ElementChart;
     class JRPGCatalog;
@@ -77,7 +76,7 @@ namespace sw
         Spell,  ///< `_id` 는 주문, 특기, 초식이고 `_target` 은 적 인덱스(피해) 또는 멤버 인덱스(회복과 부활)
         Combo,  ///< `_id` 는 합동기이며 참여 멤버의 이번 라운드 행동을 함께 쓴다
         Defend, ///< 먼저 움직이고 이번 라운드에 받는 피해를 줄인다
-        Shot    ///< 부스트 점수 1 을 써 `_target` 적을 조준 사격한다. 조준 타이밍이 맞으면 급소다
+        Shot,   ///< 부스트 점수 1 을 써 `_target` 적을 조준 사격한다. 조준 타이밍이 맞으면 급소다
     };
 
     /** @brief 멤버 하나의 이번 라운드 명령입니다. */
@@ -101,16 +100,13 @@ namespace sw
         static JRPGCommand makeDefend() { return JRPGCommand{ hashed_string{}, 0, JRPGCommandKind::Defend }; }
         static JRPGCommand makeShot( int32 enemyIndex ) { return JRPGCommand{ hashed_string{}, enemyIndex, JRPGCommandKind::Shot }; }
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 타이밍 입력을 묻는 때입니다. */
     enum class JRPGTimingKind : uint8
     {
         Attack = 0, ///< 멤버가 기본 공격을 휘두를 때이며, 맞으면 추가 타격이 들어간다
         Block,      ///< 멤버가 맞을 때이며, 맞으면 피해가 줄어든다
-        Aim         ///< 조준 사격이며, 맞으면 급소 배율이 붙는다
+        Aim,        ///< 조준 사격이며, 맞으면 급소 배율이 붙는다
     };
 
     /** @brief 연속 공격 한 타를 받는 방법입니다. */
@@ -118,7 +114,7 @@ namespace sw
     {
         Parry = 0, ///< 좁은 창, 맞으면 피해가 없고 반격 조건이 된다
         Dodge,     ///< 넓은 창(`_dodgeWindowScale`), 피해만 없다
-        Jump       ///< 바닥을 쓰는 공격을 넘는다(반격 조건)
+        Jump,      ///< 바닥을 쓰는 공격을 넘는다(반격 조건)
     };
 
     /**
@@ -135,14 +131,11 @@ namespace sw
         IJRPGTimingInput& operator=( const IJRPGTimingInput& ) = default;
 
         /** @brief 눌렀으면 어긋난 시간(초, 음수면 일찍 누른 것)을 @p outOffset 에 두고 true 를 반환하며, 누르지 않았으면 false 를 반환합니다. */
-        [[nodiscard]] virtual bool findPressOffset( JRPGTimingKind kind, int32 memberIndex, float32& outOffset ) const = 0;
+        [[nodiscard]] virtual bool tryGetPressOffset( JRPGTimingKind kind, int32 memberIndex, float32& outOffset ) const = 0;
         /** @brief 연속 공격의 @p hitIndex 번째 타를 무엇으로 언제 받았는지입니다. 받지 않았으면 false(기본). */
-        [[nodiscard]] virtual bool findHitResponse( int32 /*hitIndex*/, JRPGDefenseResponse& /*outResponse*/, float32& /*outOffset*/ ) const { return false; }
+        [[nodiscard]] virtual bool tryGetHitResponse( int32 /*hitIndex*/, JRPGDefenseResponse& /*outResponse*/, float32& /*outOffset*/ ) const { return false; }
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 전투 규칙의 수치입니다. 디렉터가 씬 데이터로 정합니다(`JRPGGameModeComponent::_battleSettings`). */
     REFLECT()
     struct SW_KIT_API JRPGBattleRules
@@ -193,6 +186,8 @@ namespace sw
         float32 _boostSpellBonus{ 0.5f }; ///< 피해 주문에 쓴 점수 하나마다 위력이 느는 비율
         PROPERTY( Min = 0.0 )
         float32 _shotRatio{ 0.6f }; ///< 조준 사격의 공격력 비율
+        PROPERTY( DefaultName )
+        hashed_string _shotDamageType{ "Shot" }; ///< 조준 사격의 피해 유형(상성표 `ElementChart` 의 공격 쪽 · 적의 잠금이 보는 이름). 규칙이 없는 유형은 1 배다
         PROPERTY( Min = 1 )
         int32 _breakTurns{ 1 }; ///< 실드가 깨진 적이 쉬는 제 차례 수
         PROPERTY( Min = 1.0 )
@@ -206,10 +201,7 @@ namespace sw
         PROPERTY()
         bool _bWuxia{ false }; ///< 무협 옵션이다(내공 게이지와 초식 내공 비용을 쓴다) NOLINT(sw-bool-flag): 집합체다(중괄호 · 지정 초기화로 만든다) — C++17 비트필드는 기본값을 둘 수 없어 `T x;` 가 값을 남기지 않는다
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 전투 중 적 하나입니다. */
     REFLECT()
     struct JRPGEnemyState
@@ -238,10 +230,7 @@ namespace sw
         bool isAlive() const { return _hp > 0; }
         bool isCasting() const { return _castTurnsLeft > 0; }
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief `JRPGBattleEvent` 의 종류입니다(`JRPGBattleEvent::Kind`). 사건별 소리 표(`EnumArray`)의 키라 리플렉션합니다. */
     ENUM()
     enum class JRPGBattleEventKind : uint8
@@ -276,7 +265,7 @@ namespace sw
         Recovered,        ///< 브레이크가 풀렸다
         Shot,             ///< 조준 사격
         Ultimate,         ///< 궁극기(차례를 쓰지 않는다)
-        Count
+        Count,
     };
 
     // 전투의 두 편은 판의 int32 팀 번호다(`TeamAttitude.h`, 언리얼 Lyra 의 int32 TeamId 자리).
@@ -294,10 +283,7 @@ namespace sw
         Kind            _kind{ Kind::Attack };
         int32           _combatantTeam{ kJRPGPartyTeam };
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class JRPGBattle
      * @brief 전투 하나를 진행합니다. 파티는 빌려 쓰므로 HP, MP, 내공, 숙련이 그대로 남고, 적은 전투가 만들어 가지고 있습니다.
@@ -331,6 +317,8 @@ namespace sw
         int32 getBoostPoint( int32 memberIndex ) const;
         /** @brief 멤버의 궁극기 게이지입니다. */
         int32 getGauge( int32 memberIndex ) const;
+        /** @brief 멤버가 모은 직업 고유 자원입니다(`JRPGClassDef::_resourceMax`). */
+        int32 getResource( int32 memberIndex ) const;
         /**
          * @brief 도망칩니다. 성공하면 전투가 끝나고(Fled), 실패하면 이번 라운드의 멤버 명령을 모두 버리고 적만 행동합니다. 보스가 있으면 항상 실패합니다.
          * @return 도망쳤으면 true 입니다.
@@ -356,6 +344,7 @@ namespace sw
         /** @brief 멤버 인덱스마다의 이번 라운드 명령입니다. */
         const vector<JRPGCommand>& getCommands() const { return _listCommand; }
         int32                      getRound() const { return _round; }
+        int32                      getComboPoints() const { return _comboPoints; }
         int64                      getRewardXP() const { return _rewardExp; }
         int64                      getRewardGold() const { return _rewardGold; }
 
@@ -378,6 +367,11 @@ namespace sw
         void breakShield( int32 memberIndex, int32 enemyIndex );
         void addBoostPoint( int32 memberIndex, int32 amount );
         void addGauge( int32 memberIndex );
+        void addResource( int32 memberIndex, int32 amount );
+        /** @brief 실드가 깨져 있는 적의 번호입니다. */
+        vector<int32> collectBrokenEnemies() const;
+        /** @brief 방금 행동한 멤버가 새로 브레이크한 적에게 추가 공격 패시브(`JRPGPassiveEffect::FollowUp`)를 냅니다. 궁극기 · 반격의 브레이크는 세지 않는다. */
+        void executeFollowUp( int32 memberIndex, const vector<int32>& listBrokenBefore );
         /** @brief 적에게 피해를 주고 잠금을 깹니다. 유형이 약점이면 배율을 곱합니다. */
         void hitEnemy( int32 memberIndex, int32 enemyIndex, int32 damage, const vector<hashed_string>& listDamageType );
         /** @brief 전체면 산 적 모두, 아니면 @p preferred(쓰러졌으면 산 첫 적)에게 편차를 굴린 피해를 줍니다. */
@@ -393,7 +387,7 @@ namespace sw
         /** @brief 멤버의 기본 공격 피해 유형을 @p outListType 에 담고 @p enemyIndex 번 적에게 줄 피해를 굴립니다. */
         int32 rollAttackDamage( int32 memberIndex, int32 enemyIndex, vector<hashed_string>& outListType );
         void  addComboPoints( int32 amount );
-        void  addInner( int32 memberIndex, int32 amount );
+        void  addInnerEnergy( int32 memberIndex, int32 amount );
         bool  isTimed( JRPGTimingKind kind, int32 memberIndex ) const;
         /** @brief @p preferred 가 살아 있으면 그것, 아니면 살아 있는 첫 적입니다. 모두 쓰러졌으면 비어 있습니다. */
         optional<int32> findLivingEnemy( int32 preferred ) const;
@@ -410,6 +404,8 @@ namespace sw
         vector<int32> _listBoostPoint{}; ///< 멤버 인덱스마다 모은 부스트 점수
         PROPERTY( RuntimeState, Min = 0 )
         vector<int32> _listGauge{}; ///< 멤버 인덱스마다의 궁극기 게이지
+        PROPERTY( RuntimeState, Min = 0 )
+        vector<int32> _listResource{}; ///< 멤버 인덱스마다의 직업 고유 자원
         PROPERTY( Transient )
         NotificationBuffer<JRPGBattleEvent> _eventBuffer;
         PROPERTY( Transient )

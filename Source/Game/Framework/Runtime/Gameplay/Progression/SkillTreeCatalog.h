@@ -6,6 +6,7 @@
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/expected.h"
+#include "Core/Container/span.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/String/Name/hashed_string.h"
@@ -33,13 +34,10 @@ namespace sw
 
         PROPERTY()
         hashed_string _skillID{};
-        PROPERTY()
+        PROPERTY( Min = 1 )
         int32 _rank{ 1 };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 스킬(또는 스킬이 주는 어빌리티) 하나와 그 랭크입니다. */
     REFLECT()
     struct SW_GAME_API SkillRank
@@ -66,8 +64,8 @@ namespace sw
         hashed_string _ability{}; ///< 랭크 1 부터 주는 어빌리티 id. 게임이 `AbilitySystemComponent` 에 부여한다
         PROPERTY()
         string _name{}; ///< 적지 않으면 id
-        PROPERTY( HandRead, Name = "requires" )
-        vector<SkillRequirement> _listRequirement{}; ///< `requires="basic:2,stance"` 는 `스킬:랭크` 목록 글이라 카탈로그가 손으로 푼다
+        PROPERTY( Name = "requires" )
+        vector<SkillRequirement> _listRequirement{}; ///< `requires="basic:2,stance"`(`스킬:랭크`, 랭크를 빼면 1)
         StatBlock                _statsPerRank{};    ///< `<Stats …/>`
         /** @brief `<Evolve to="어빌리티 id" …/>` 분기입니다. 배운 스킬이 `_ability` 대신 그 어빌리티를 줍니다. 조건의 레벨은 `_ability` 의 숙련 레벨이다. */
         vector<EvolutionDef> _listEvolution{};
@@ -100,19 +98,16 @@ namespace sw
 
     /** @brief 스킬 트리 머리(`<Tree id>`)의 칸입니다. */
     REFLECT()
-    struct SW_GAME_API SkillTreeHeadParams
+    struct SW_GAME_API SkillTreeHeaderParams
     {
         REFLECT_BODY();
 
         PROPERTY( Required )
         hashed_string _id{};
         PROPERTY( Name = "resetCost", Min = 0 )
-        int64 _resetCost{ 0 }; ///< 랭크를 되돌릴 때 내는 기본 화폐(디아블로 · WoW 의 특성 초기화 비용)
+        int64 _resetCost{ 0 }; ///< 랭크를 되돌릴 때 내는 돈. 지갑의 통화로 낸다(디아블로 · WoW 의 특성 초기화 비용)
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 트리 하나입니다. */
     struct SW_GAME_API SkillTreeDef
     {
@@ -125,11 +120,10 @@ namespace sw
         int32 computeDepth( const hashed_string& skillID ) const;
         /** @brief 영원히 배울 수 없는 스킬의 id 입니다. 선행이 없거나, 선행의 최대 랭크보다 높은 랭크를 요구하거나, 순환이거나, 그런 스킬에 기대는 경우입니다. */
         vector<hashed_string> collectUnlearnableSkills() const;
+        /** @brief 스킬의 능력치 이름이 모두 @p listName 안인지 봅니다. 아닌 것마다 @p context 에 오류를 적고 false 입니다. */
+        [[nodiscard]] bool validateStatNames( vector_reference<const utf8* const> listName, ValidationContext& context ) const;
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class SkillTreeCatalog
      * @brief `<SkillTreeCatalog><Tree id="combat"><Skill id="power" maxRank="3" cost="1" level="2" spent="0" requires="basic:1,stance"
@@ -145,7 +139,10 @@ namespace sw
             { ".skilltrees.xml", AssetSuffixRole::Plain },
         };
         /** @brief 이 에셋 종류입니다(등록은 `SkillTreeCatalog.cpp` 의 줄이 로더를 더한다). */
-        static constexpr AssetTypeDef kAssetType{ "SkillTreeCatalog", kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} };
+        static constexpr AssetTypeDesc kAssetType{ "SkillTreeCatalog", kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} };
+
+        /** @brief 모든 트리의 능력치 이름이 읽는 쪽이 아는 @p listName 안인지 봅니다. 아닌 것마다 오류 로그를 남기고 false 입니다(판을 열지 않는다). */
+        [[nodiscard]] bool validateStatNames( vector_reference<const utf8* const> listName ) const;
 
     private:
         static constexpr const utf8* kXMLRootName = "SkillTreeCatalog"; ///< 루트 원소(`XMLCatalog`)
@@ -155,10 +152,7 @@ namespace sw
 
     /** @brief 공유 캐시는 이 카탈로그의 .cpp 가 인스턴스화합니다. 쓰는 쪽은 사본을 읽지 않고 `SharedAssetCache<SkillTreeCatalog>::acquire` 로 한 벌을 받습니다. */
     SW_DECLARE_SHARED_ASSET_CACHE( SW_GAME_API_EXTERN_TEMPLATE, SkillTreeCatalog );
-} // namespace sw
 
-namespace sw
-{
     /** @brief 랭크 올리기의 결과입니다. */
     ENUM()
     enum class SkillResult : uint8
@@ -169,9 +163,9 @@ namespace sw
         NotEnoughPoints,
         LevelTooLow,
         RequirementMissing,
-        TierLocked,     ///< 트리에 쓴 점수가 모자란다
-        GroupTaken,     ///< 같은 그룹의 다른 스킬을 배웠다
-        RequiredByOther ///< 내리기에서 쓴다. 다른 스킬이 이 랭크를 요구한다
+        TierLocked,      ///< 트리에 쓴 점수가 모자란다
+        GroupTaken,      ///< 같은 그룹의 다른 스킬을 배웠다
+        RequiredByOther, ///< 내리기에서 쓴다. 다른 스킬이 이 랭크를 요구한다
     };
 
     /**

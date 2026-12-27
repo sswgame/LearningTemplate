@@ -4,7 +4,7 @@
  * @details 공통 규약(락 · 세대 · 완료 플래그)은 `EditorBackgroundJob` 에 있고 이 잡은 입력 형식과 본문(`EditorFileCollectInput::collect`)만 가진다.
  *          드는 쪽은 `start<&EditorFileCollectInput::collect>( "EditorFileCollect", 입력 )` 으로 낸다.
  *          헤더는 잡 뼈대만 include 한다 — 패널 Model 이 잡을 값으로 들어도 커맨드 동작이 View 로 새지 않는다
- *          (`Config/Rules/Layers/EditorLayers.toml` 의 `[panelViewAllowed]`). 본문이 부르는 파일 함수는 .cpp 가 include 한다.
+ *          (`Config/Build/Layers/EditorLayers.toml` 의 `[panelViewAllowed]`). 본문이 부르는 파일 함수는 .cpp 가 include 한다.
  */
 #pragma once
 #include "Core/Base/TypeAliases.h"

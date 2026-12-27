@@ -36,7 +36,7 @@ namespace sw
                     return;
                 writer.setRemainingLineLimit( GameplayDebugTarget::kMaxLines - 1 ); // 첫 줄(target)을 뺀 몫
                 uint32 effectLineCount = 0;
-                for ( const unique_ptr<ActiveGameplayEffect>& pEffect : pAbility->getActiveEffects() )
+                for ( const unique_ptr<ActiveEffect>& pEffect : pAbility->getActiveEffects() )
                 {
                     const bool bLiveEffect = pEffect != nullptr && pEffect->_bPendingRemove != SW_TRUE && pEffect->_spec._pDef != nullptr;
                     if ( bLiveEffect == false )

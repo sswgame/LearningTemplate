@@ -10,7 +10,7 @@
 #include "Core/Container/vector.h"
 
 #include "Engine/Rendering/Graphics/RHI/RHIConstantBuffer.h"
-#include "Engine/Rendering/Renderer/Scene/GPUMeshMorphPool.h"
+#include "Engine/Rendering/Renderer/Scene/GPUDeformPool.h"
 #include "Engine/Rendering/Renderer/Scene/GPUVertexAnimationPool.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
@@ -38,8 +38,8 @@ namespace sw
         RHIConstantBuffer _instanceAnimationCb{}; ///< 인스턴스 애니메이션(instance_animation.hlsl) 상수 버퍼다.
         RHIConstantBuffer _meshMorphCb{};         ///< 모프 디스패치 상수 버퍼다.
         RHIConstantBuffer _meshSkinCb{};          ///< 스킨 디스패치 상수 버퍼다.
-        /// @brief GPU 가 변형한 정점 풀입니다. RT 가 소유합니다(GPUMeshMorphPool 참고).
-        GPUMeshMorphPool _meshMorphPool{};
+        /// @brief GPU 가 변형한 정점 풀입니다. RT 가 소유합니다(GPUDeformPool 참고).
+        GPUDeformPool _meshMorphPool{};
         /// @brief 정점 애니메이션(VAT) 테이블 풀입니다. RT 가 소유합니다(GPUVertexAnimationPool 참고).
         GPUVertexAnimationPool _vertexAnimationPool{};
         /// @brief 진단(`-gv_meshMorphDebugMode=SkipDispatch`)이 결과 버퍼에 올리는 레스트 결과입니다. 스크래치이므로 프레임 밖에서는 의미가 없습니다.
@@ -47,9 +47,10 @@ namespace sw
         /// @brief 이번 프레임 모프 대상 메시입니다. 프레임마다 할당하지 않으려고 보관합니다.
         vector<Mesh*> _listScratchMorphMesh{};
         /// @brief 이번 프레임 스킨 인스턴스(칸)의 메시와 칸입니다(같은 순서). 모프 풀의 스킨 구간 순서이며 프레임마다 재사용합니다.
-        vector<Mesh*>                _listScratchSkinMesh{};
-        vector<AnimationSkinSlotKey> _listScratchSkinSlot{}; ///< 칸마다 번호 + 세대(`GPUSkinPalette::_skinSlot`)
-        vector<uint32>               _listScratchSkinLOD{};  ///< 칸마다 변형할 단계(`GPUSkinPalette::_lodIndex`)
+        vector<Mesh*>                      _listScratchSkinMesh{};
+        vector<AnimationSkinAllocationKey> _listScratchSkinSlot{};     ///< 칸마다 번호 + 세대(`GPUSkinPalette::_skinSlot`)
+        vector<uint32>                     _listScratchSkinLOD{};      ///< 칸마다 변형할 단계(`GPUSkinPalette::_lodIndex`)
+        vector<uint8>                      _listScratchSkinOptional{}; ///< 칸마다 결과가 없어도 되는지(`GPUSkinPalette::_bOptional`)
         /// @brief 이번 프레임 인스턴스가 그리는 스킨 칸 표시입니다(칸 번호가 자리). 그리지 않는 칸(숨은 유닛)은 스키닝하지 않는다.
         vector<uint8> _listScratchDrawnSkinSlot{};
         /// @brief 이번 프레임 VAT 메시 목록입니다. 프레임마다 재사용합니다.

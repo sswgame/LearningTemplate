@@ -1,7 +1,7 @@
 /**
  * @file SquadBattle.h
  * @brief 수집형 분대전 규칙입니다(니케 · 붕괴 스타레일). 분대원 총(`WeaponState`)과 엄폐물(`SquadCover`), 조종 분대원 교체, 자동 · 수동 조준, 부위가 있는 보스, 버스트 연계를 한 상태로 돌립니다.
- * @details 정의(`SquadSetup`)는 부르는 쪽이 들고 상태만 여기 둔다. 탄도는 계산하지 않고 거리 하나(`_distance`)의 감쇠 · 스위트 구간(`ResolvedShot`)으로 피해를 냅니다.
+ * @details 정의(`SquadBattleDef`)는 부르는 쪽이 들고 상태만 여기 둔다. 탄도는 계산하지 않고 거리 하나(`_distance`)의 감쇠 · 스위트 구간(`ResolvedShot`)으로 피해를 냅니다.
  *          shortcut: 상태 바이트를 되읽으면 `WeaponState` 의 무기 · 탄 정의는 다시 묶어야 한다. 저장 · 복제하는 분대전이 생기면 `rebind` 를 둔다.
  */
 #pragma once
@@ -56,10 +56,7 @@ namespace sw
         PROPERTY( Min = 1 )
         int32 _memberHP{ 100 };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 보스 부위 하나입니다. */
     REFLECT()
     struct SW_GAME_API SquadPartDef
@@ -79,13 +76,10 @@ namespace sw
         PROPERTY()
         bool _bCore{ false }; ///< 코어가 부서지면 이긴다 NOLINT(sw-bool-flag): 데이터 집합체다
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 분대전 한 판의 정의입니다. */
     REFLECT()
-    struct SW_GAME_API SquadSetup
+    struct SW_GAME_API SquadBattleDef
     {
         REFLECT_BODY();
 
@@ -108,10 +102,7 @@ namespace sw
         PROPERTY( Min = 0 )
         int32 _syncTopCount{ 3 }; ///< 동기화 장치가 따라가는 상위 인원
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 축복 · 층 난이도가 판에 얹는 배율입니다. */
     struct SquadModifiers
     {
@@ -127,12 +118,9 @@ namespace sw
     {
         Ongoing = 0,
         Win,
-        Lose
+        Lose,
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 분대원 하나의 상태입니다. */
     REFLECT()
     struct SW_GAME_API SquadMemberState
@@ -148,10 +136,7 @@ namespace sw
         PROPERTY( RuntimeState )
         bool _bTriggerHeld{ false }; ///< 앞 걸음에 방아쇠를 눌렀나(반자동 총의 새로 누름) NOLINT(sw-bool-flag): 상태 칸 집합체다
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 분대전 상태입니다. */
     REFLECT()
     class SW_GAME_API SquadBattle
@@ -160,22 +145,22 @@ namespace sw
         REFLECT_BODY();
 
         /** @brief 새 판을 엽니다. 분대 · 부위가 비었거나 무기 · 탄을 못 찾으면 false 이며 판이 없습니다. */
-        [[nodiscard]] bool start( const SquadSetup& setup, const WeaponCatalog& weapons, const ProjectileCatalog& projectiles, const SquadModifiers& modifiers, uint32 seed );
+        [[nodiscard]] bool start( const SquadBattleDef& setup, const WeaponCatalog& weapons, const ProjectileCatalog& projectiles, const SquadModifiers& modifiers, uint32 seed );
 
         /**
          * @brief 한 걸음입니다. 조종 분대원은 @p bFire 를 누른 동안 엄폐에서 나와 쏘고(떼면 숨는다), 나머지는 스스로 쏩니다.
          * @param pChart 속성 배율 · 원소 반응 표. nullptr 이면 속성을 보지 않습니다. 부위에 붙은 속성에 다른 속성이 닿으면 반응 배율을 곱합니다.
          */
-        void update( const SquadSetup& setup, const ElementChart* pChart, bool bFire, GameSeconds frameTime );
+        void update( const SquadBattleDef& setup, const ElementChart* pChart, bool bFire, GameSeconds frameTime );
 
         /** @brief 다음 산 분대원을 조종합니다(전투 중 교체). */
         void switchControlled();
         /** @brief 자동 ↔ 수동 조준을 바꿉니다. */
         void toggleAimMode() { _bManualAim = _bManualAim == false; }
         /** @brief 수동 조준의 다음 산 부위를 고릅니다. */
-        void cycleAim( const SquadSetup& setup );
+        void cycleAim( const SquadBattleDef& setup );
         /** @brief 다음 버스트 단계를 맡은 산 분대원이 발동합니다. */
-        [[nodiscard]] bool burst( const SquadSetup& setup );
+        [[nodiscard]] bool burst( const SquadBattleDef& setup );
         /** @brief 조종 분대원이 재장전합니다. */
         void reload();
 
@@ -183,12 +168,12 @@ namespace sw
         int32       getControlled() const { return _controlled; }
         bool        isManualAim() const { return _bManualAim; }
         bool        isFullBurst() const { return _burst.isFullBurst(); }
-        int32       getBurstStage() const { return _burst.getStage(); }
+        int32       getBurstPhase() const { return _burst.getStage(); }
         /** @brief 지금 쏘면 맞는 부위입니다. 산 부위가 없으면 비어 있습니다. */
-        [[nodiscard]] optional<int32> findAimedPart( const SquadSetup& setup ) const;
+        [[nodiscard]] optional<int32> findAimedPart( const SquadBattleDef& setup ) const;
         int32                         getPartHP( int32 part ) const;
         int32                         countBrokenParts() const;
-        int32                         computeBossAttack( const SquadSetup& setup ) const;
+        int32                         computeBossAttack( const SquadBattleDef& setup ) const;
         /** @brief 이 판에서 보스에게 준 피해의 합입니다(협동 보스 순위의 점수). */
         int32 getTotalDamage() const { return _totalDamage; }
         /** @brief 이 판에서 일어난 원소 반응 수입니다. */
@@ -198,16 +183,16 @@ namespace sw
 
     private:
         /** @brief 분대원이 한 걸음 동안 방아쇠를 다룹니다. */
-        void updateMember( const SquadSetup& setup, const ElementChart* pChart, int32 member, bool bFire, GameSeconds frameTime );
+        void updateMember( const SquadBattleDef& setup, const ElementChart* pChart, int32 member, bool bFire, GameSeconds frameTime );
         /** @brief 쏜 한 발의 알들을 부위에 넣습니다. */
-        void applyShot( const SquadSetup& setup, const ElementChart* pChart, int32 member, int32 pelletCount, float32 scale );
+        void applyShot( const SquadBattleDef& setup, const ElementChart* pChart, int32 member, int32 pelletCount, float32 scale );
         /** @brief @p part 에 피해를 넣고, 깨지면 추가 공격을 잇습니다. */
-        void                          damagePart( const SquadSetup& setup, const ElementChart* pChart, int32 member, int32 part, float32 damage, bool bAllowFollowUp );
-        void                          attackSquad( const SquadSetup& setup );
+        void                          damagePart( const SquadBattleDef& setup, const ElementChart* pChart, int32 member, int32 part, float32 damage, bool bAllowFollowUp );
+        void                          attackSquad( const SquadBattleDef& setup );
         int32                         getMemberCount() const { return static_cast<int32>( _listMember.size() ); }
         bool                          isMemberAlive( int32 member ) const { return _listMember[static_cast<size_t>( member )]._cover._memberHP > 0; }
         [[nodiscard]] optional<int32> findAliveMember( int32 first ) const;
-        int32                         computeSyncedLevel( const SquadSetup& setup, int32 member ) const;
+        int32                         computeSyncedLevel( const SquadBattleDef& setup, int32 member ) const;
 
     private:
         PROPERTY( RuntimeState )

@@ -14,7 +14,7 @@ SW_TEST_FILE_BEGIN( TestOnlineServiceTable )
 
 namespace
 {
-    enum class TestMethodName : uint8
+    enum class TestMethodID : uint8
     {
         Login,
         Logout,
@@ -22,13 +22,13 @@ namespace
         Count
     };
 
-    enum class TestPushName : uint8
+    enum class TestPushID : uint8
     {
         Kicked,
         Count
     };
 
-    using TestMethod = sw::OnlineMethodTable<TestMethodName, sw::OnlineMethodRange::kAccount, TestPushName>;
+    using TestMethod = sw::OnlineMethodTable<TestMethodID, sw::OnlineMethodRange::kAccount, TestPushID>;
 
     enum class TestResult : uint8
     {
@@ -59,11 +59,11 @@ SW_TEST_CASE( OnlineServiceTableTest, MethodRangeSplitsMethodAndPushHalves )
  */
 SW_TEST_CASE( OnlineServiceTableTest, MethodTableNumbersFollowEnumeratorOrder )
 {
-    SW_EXPECT_EQUAL( uint16( 0x0101 ), TestMethod::toMethod( TestMethodName::Login ) );
-    SW_EXPECT_EQUAL( uint16( 0x0103 ), TestMethod::toMethod( TestMethodName::Refresh ) );
-    SW_EXPECT_EQUAL( uint16( 0x0180 ), TestMethod::toPush( TestPushName::Kicked ) );
-    SW_EXPECT_TRUE( sw::OnlineMethodRange::isMethod( TestMethod::toMethod( TestMethodName::Refresh ) ) );
-    SW_EXPECT_FALSE( sw::OnlineMethodRange::isMethod( TestMethod::toPush( TestPushName::Kicked ) ) );
+    SW_EXPECT_EQUAL( uint16( 0x0101 ), TestMethod::toMethod( TestMethodID::Login ) );
+    SW_EXPECT_EQUAL( uint16( 0x0103 ), TestMethod::toMethod( TestMethodID::Refresh ) );
+    SW_EXPECT_EQUAL( uint16( 0x0180 ), TestMethod::toPush( TestPushID::Kicked ) );
+    SW_EXPECT_TRUE( sw::OnlineMethodRange::isMethod( TestMethod::toMethod( TestMethodID::Refresh ) ) );
+    SW_EXPECT_FALSE( sw::OnlineMethodRange::isMethod( TestMethod::toPush( TestPushID::Kicked ) ) );
 
     SW_EXPECT_EQUAL( 0, TestMethod::toIndex( 0x0101 ) );
     SW_EXPECT_EQUAL( 2, TestMethod::toIndex( 0x0103 ) );

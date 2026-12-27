@@ -23,7 +23,7 @@ namespace
     {
     public:
         explicit AccessProbeSubsystem( GameObjectManager& manager ) { (void)manager; }
-        SW_SUBSYSTEM_NAME( "AccessProbeSubsystem" );
+        SW_SUBSYSTEM_NAME( "AccessProbeSubsystem", MemoryTag::Scene );
         void        onSceneCleared() override {}
     };
 
@@ -32,24 +32,12 @@ namespace
     {
     public:
         explicit AccessProbeJobSubsystem( GameObjectManager& manager ) { (void)manager; }
-        SW_SUBSYSTEM_NAME( "AccessProbeJobSubsystem" );
+        SW_SUBSYSTEM_NAME( "AccessProbeJobSubsystem", MemoryTag::Scene );
         void        onSceneCleared() override {}
         FrameJob*   findFrameJob() override { return &_job; }
 
     private:
         FrameJob _job{ "AccessProbeJob" };
-    };
-
-    /** @brief 테스트 동안만 등록 줄을 올립니다. */
-    struct ScopedSubsystemRegistration
-    {
-        Subscription _binding;
-
-        explicit ScopedSubsystemRegistration( const SceneSubsystemRegistration& registration )
-            : _binding{ SceneSubsystemRegistry::subscribeEntry( &registration ) }
-        {
-            SW_ASSERT( _binding.isActive() );
-        }
     };
 } // namespace
 
@@ -57,19 +45,22 @@ namespace
 SW_TEST_CASE( SceneSubsystemAccessTest, UpdateInsideFrameJobWindowIsChecked )
 {
     // 일: Navigation 단계 끝에 넘겨 FlushPostAnimation 앞에서 마친다(그 사이 Animation 단계가 돈다). 일은 HitRecord 를 쓴다.
-    const SceneSubsystemRegistration  jobLine{ "AccessProbeJobSubsystem", &createSceneSubsystem<AccessProbeJobSubsystem>, SceneFrameStep::Navigation, SceneFrameAccess{}, SceneFrameStep::FlushPostAnimation,
+    const SceneSubsystemRegistration  jobLine{ "AccessProbeJobSubsystem", &SceneSubsystemRegistration::createSubsystem<AccessProbeJobSubsystem>, SceneFrameStep::Navigation, SceneFrameAccess{}, SceneFrameStep::FlushPostAnimation,
                                               SceneFrameAccess::make( SceneDataKindSet{ SceneDataKind::HitRecord }, SceneDataKindSet{}, SceneDataKindSet{} ) };
-    const ScopedSubsystemRegistration jobScope{ jobLine };
+    const Subscription jobScope = SceneSubsystemRegistry::subscribeEntry( &jobLine );
+    SW_REQUIRE_TRUE( jobScope.isActive() );
     {
-        const SceneSubsystemRegistration  quietLine{ "AccessProbeSubsystem", &createSceneSubsystem<AccessProbeSubsystem>, SceneFrameStep::Animation,
+        const SceneSubsystemRegistration  quietLine{ "AccessProbeSubsystem", &SceneSubsystemRegistration::createSubsystem<AccessProbeSubsystem>, SceneFrameStep::Animation,
                                                     SceneFrameAccess::make( SceneDataKindSet{ SceneDataKind::AnimatorState }, SceneDataKindSet{}, SceneDataKindSet{} ), SceneFrameStep::Count, SceneFrameAccess{} };
-        const ScopedSubsystemRegistration quietScope{ quietLine };
+        const Subscription quietScope = SceneSubsystemRegistry::subscribeEntry( &quietLine );
+        SW_REQUIRE_TRUE( quietScope.isActive() );
         GameObjectManager                 manager; // 겹치지 않는다 — 로그가 없다
     }
     {
-        const SceneSubsystemRegistration  racingLine{ "AccessProbeSubsystem", &createSceneSubsystem<AccessProbeSubsystem>, SceneFrameStep::Animation,
+        const SceneSubsystemRegistration  racingLine{ "AccessProbeSubsystem", &SceneSubsystemRegistration::createSubsystem<AccessProbeSubsystem>, SceneFrameStep::Animation,
                                                      SceneFrameAccess::make( SceneDataKindSet{}, SceneDataKindSet{}, SceneDataKindSet{ SceneDataKind::HitRecord } ), SceneFrameStep::Count, SceneFrameAccess{} };
-        const ScopedSubsystemRegistration racingScope{ racingLine };
+        const Subscription racingScope = SceneSubsystemRegistry::subscribeEntry( &racingLine );
+        SW_REQUIRE_TRUE( racingScope.isActive() );
         SW_EXPECT_LOG( "GameObjectManager.ServiceUpdateDuringFrameJob" );
         GameObjectManager manager; // 일이 쓰는 것을 창 안에서 읽는다
     }
@@ -79,34 +70,36 @@ SW_TEST_CASE( SceneSubsystemAccessTest, UpdateInsideFrameJobWindowIsChecked )
 SW_TEST_CASE( SceneSubsystemAccessTest, NextFrameJobMustDeclareNoSceneAccess )
 {
     {
-        const SceneSubsystemRegistration  copyLine{ "AccessProbeJobSubsystem", &createSceneSubsystem<AccessProbeJobSubsystem>, SceneFrameStep::FlushEnd, SceneFrameAccess{}, SceneFrameStep::FlushEnd, SceneFrameAccess{} };
-        const ScopedSubsystemRegistration copyScope{ copyLine };
+        const SceneSubsystemRegistration  copyLine{ "AccessProbeJobSubsystem", &SceneSubsystemRegistration::createSubsystem<AccessProbeJobSubsystem>, SceneFrameStep::FlushEnd, SceneFrameAccess{}, SceneFrameStep::FlushEnd, SceneFrameAccess{} };
+        const Subscription copyScope = SceneSubsystemRegistry::subscribeEntry( &copyLine );
+        SW_REQUIRE_TRUE( copyScope.isActive() );
         GameObjectManager                 manager; // 사본만 읽는다 — 로그가 없다
     }
-    const SceneSubsystemRegistration  liveLine{ "AccessProbeJobSubsystem", &createSceneSubsystem<AccessProbeJobSubsystem>, SceneFrameStep::FlushEnd, SceneFrameAccess{}, SceneFrameStep::FlushEnd,
+    const SceneSubsystemRegistration  liveLine{ "AccessProbeJobSubsystem", &SceneSubsystemRegistration::createSubsystem<AccessProbeJobSubsystem>, SceneFrameStep::FlushEnd, SceneFrameAccess{}, SceneFrameStep::FlushEnd,
                                                SceneFrameAccess::make( SceneDataKindSet{}, SceneDataKindSet{ SceneDataKind::Transform }, SceneDataKindSet{} ) };
-    const ScopedSubsystemRegistration liveScope{ liveLine };
+    const Subscription liveScope = SceneSubsystemRegistry::subscribeEntry( &liveLine );
+    SW_REQUIRE_TRUE( liveScope.isActive() );
     SW_EXPECT_LOG( "GameObjectManager.NextFrameJobAccess" );
     GameObjectManager manager;
 }
 
 /**
  * @brief [SceneSubsystemAccessTest] 프레임 일을 띄우는 서비스는 같은 단계(`FlushEnd`)의 다른 서비스보다 먼저 돈다 — 띄운 일이 뒤 서비스의 직렬 일과 겹친다
- * @details 변이: `GameObjectManager` 가 의존을 더하지 않으면 이름순이라 `FractureLeafShapeTableSubsystem` 이 앞에 선다.
+ * @details 변이: `GameObjectManager` 가 의존을 더하지 않으면 이름순이라 `FractureLeafShapeCacheSubsystem` 이 앞에 선다.
  */
 SW_TEST_CASE( SceneSubsystemAccessTest, JobServicesRunBeforePlainServicesOfTheStep )
 {
     const GameObjectManager    manager;
     const SubsystemCollection& scope = manager.getSceneScope();
-    const vector<uint32>&      order = scope.getInitializeOrder();
+    const vector<uint32>&      listOrder = scope.getInitializeOrder();
     size_t                     lastJobAt{ 0 };
-    size_t                     firstPlainAt{ order.size() };
+    size_t                     firstPlainAt{ listOrder.size() };
     uint32                     jobCount{ 0 };
-    for ( size_t position = 0; position < order.size(); ++position )
+    for ( size_t position = 0; position < listOrder.size(); ++position )
     {
-        const string_view name{ scope.getSubsystem( order[position] ).getSubsystemName() };
+        const string_view name{ scope.getSubsystem( listOrder[position] ).getSubsystemName() };
         const bool        bJob   = name == "MeshLODSubsystem" || name == "TextureStreamingSubsystem";
-        const bool        bPlain = name == "FractureLeafShapeTableSubsystem" || name == "NetObjectTableSubsystem" || name == "SurfaceDeformSubsystem";
+        const bool        bPlain = name == "FractureLeafShapeCacheSubsystem" || name == "NetObjectTableSubsystem" || name == "SurfaceDeformSubsystem";
         if ( bJob )
         {
             lastJobAt = position;
@@ -116,7 +109,7 @@ SW_TEST_CASE( SceneSubsystemAccessTest, JobServicesRunBeforePlainServicesOfTheSt
             firstPlainAt = position;
     }
     SW_REQUIRE_EQUAL( 2u, jobCount );
-    SW_REQUIRE_TRUE( firstPlainAt < order.size() );
+    SW_REQUIRE_TRUE( firstPlainAt < listOrder.size() );
     SW_EXPECT_TRUE( lastJobAt < firstPlainAt );
 }
 

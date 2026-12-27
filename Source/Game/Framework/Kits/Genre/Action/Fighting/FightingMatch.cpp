@@ -13,7 +13,7 @@
 #include "Engine/Data/Serialization/Serializer/PropertyConstraints.h"
 
 #include "Game/Framework/Runtime/Base/GameData/ConfigRangeUtil.h"
-#include "Game/Framework/Runtime/Base/GameData/DepletingValue.h"
+#include "Game/Framework/Runtime/Base/GameData/DepletionUtil.h"
 
 #include "Foundation/Reflection/EnumNameCache.h"
 #include "Foundation/Reflection/ReflectionValidation.h"
@@ -26,12 +26,46 @@ namespace sw
     {
         struct FightingMatchInternal
         {
-            static constexpr uint16  kButtonMask    = 0x0F;    ///< 1바이트 입력에 담는 버튼 4개
-            static constexpr float32 kRoundingSlack = 1.0e-3f; ///< 0.55 × 10 같은 반올림 경계가 부동소수 오차 때문에 내려가지 않게 하는 여유값
+            static constexpr uint16  kButtonMask    = 0x0F;                     ///< 1바이트 입력에 담는 버튼 4개
+            static constexpr float32 kRoundingSlack = MathUtil::kCoarseEpsilon; ///< 0.55 × 10 같은 반올림 경계가 부동소수 오차 때문에 내려가지 않게 하는 여유값
 
             static bool isGuardDirectionBack( uint8 relativeDirection ) { return relativeDirection == 4 || relativeDirection == 7; }
 
             static bool isCrouchDirection( uint8 relativeDirection ) { return 1 <= relativeDirection && relativeDirection <= 3; }
+
+            // 넘패드의 윗줄이다(좌우를 뒤집어도 윗줄은 윗줄이다).
+            static constexpr uint8 kUpBack    = 7;
+            static constexpr uint8 kUp        = 8;
+            static constexpr uint8 kUpForward = 9;
+
+            static bool isUpDirection( uint8 direction ) { return kUpBack <= direction && direction <= kUpForward; }
+
+            /** @brief 공중에서 앞뒤로 흐르는 속도를 점프의 것(걸음 @p step: −1 뒤 · 0 제자리 · 1 앞)으로 놓습니다. */
+            static void setJumpCarry( FighterInstance& fighter, int32 step )
+            {
+                const float32 frames = static_cast<float32>( fighter._pDef->_jumpFrames );
+                const float32 scale  = static_cast<float32>( step );
+                fighter._carryX      = fighter._dirX * fighter._pDef->_jumpDistance / frames * scale;
+                fighter._carryZ      = fighter._dirZ * fighter._pDef->_jumpDistance / frames * scale;
+            }
+
+            /** @brief 두 캐릭터가 한 대전에 설 수 있는지 봅니다 — 평면 여부가 같고, 연쇄 제한을 켰으면 기술이 마스크 안이어야 합니다. 아니면 오류를 남기고 false 입니다. */
+            [[nodiscard]] static bool validateFighters( const FighterDef& fighter0, const FighterDef& fighter1, const FightingRules& settings )
+            {
+                if ( fighter0._bPlanar != fighter1._bPlanar )
+                {
+                    SW_LOG_ERROR_ID( "FightingMatch.PlanarMismatch", "격투 대전: 캐릭터 '%#' 와 '%#' 의 평면 여부가 다르다 - 대전을 열지 않는다", fighter0._id.c_str(), fighter1._id.c_str() );
+                    return false;
+                }
+                const bool bTooManyMoves = fighter0._listMove.size() > FightingMatch::kChainMoveLimit || fighter1._listMove.size() > FightingMatch::kChainMoveLimit;
+                if ( settings._bChainMoveOnce == SW_TRUE && bTooManyMoves )
+                {
+                    SW_LOG_ERROR_ID( "FightingMatch.ChainMoveLimit", "격투 대전: 연쇄 제한을 켠 대전의 캐릭터 기술은 %# 개까지다('%#' · '%#') - 대전을 열지 않는다",
+                                     static_cast<int32>( FightingMatch::kChainMoveLimit ), fighter0._id.c_str(), fighter1._id.c_str() );
+                    return false;
+                }
+                return true;
+            }
 
             /** @brief 재생 중인 타임라인에 지금 기술의 정의를 다시 붙입니다. 기술이 없거나 프레임이 그 기술 밖이면 false 이고 타임라인은 그대로입니다. */
             [[nodiscard]] static bool relinkTimeline( FighterInstance& fighter )
@@ -50,22 +84,22 @@ namespace sw
                 return MathUtil::max( settings._juggleMinScale, 1.0f - settings._juggleDecayPerHit * static_cast<float32>( airHits ) );
             }
 
-            /** @brief 격투의 라운드 규칙입니다. 라운드 승은 1위가 1점이고(순위 점수 목록은 없다), 둘이 함께 선승 조건에 닿으면 무승부입니다. 시간과 대기가 최소 1프레임인 것은 `FightingRules` 의 범위가 지킨다. */
+            /**
+             * @brief 격투의 라운드 규칙입니다. 라운드 승은 1위가 1점이고(순위 점수 목록은 없다), 둘이 함께 선승 조건에 닿으면 무승부입니다. 시간과 대기가 최소 1프레임인 것은 `FightingRules` 의 범위가 지킨다.
+             *        훈련 대전은 라운드 시간이 없다(`RoundSeriesRules::_roundTicks` 의 0).
+             */
             static RoundSeriesRules makeSeriesSettings( const FightingRules& settings )
             {
                 RoundSeriesRules series;
                 series._winScore          = settings._roundsToWin;
-                series._roundTicks        = settings._roundFrames;
+                series._roundTicks        = settings._bTraining == SW_TRUE ? 0 : settings._roundFrames;
                 series._intermissionTicks = settings._roundOverFrames;
                 series._tieRule           = RoundSeriesTieRule::Draw;
                 return series;
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     // ------------------------------------------------------------------------------
     // FighterInstance
     // ------------------------------------------------------------------------------
@@ -86,7 +120,9 @@ namespace sw
 
     bool FightingMatch::initialize( const FighterDef& fighter0, const FighterDef& fighter1, const FightingRules& settings )
     {
-        if ( ConfigRangeUtil::acceptRanges( settings, "FightingMatch" ) == false )
+        if ( ConfigRangeUtil::validateRanges( settings, "FightingMatch" ) == false )
+            return false;
+        if ( FightingMatchInternal::validateFighters( fighter0, fighter1, settings ) == false )
             return false;
         if ( _series.initialize( FightingMatchInternal::makeSeriesSettings( settings ) ) == false )
             return false;
@@ -133,22 +169,29 @@ namespace sw
         fighter._health            = fighter._pDef != nullptr ? fighter._pDef->_health : 1;
         fighter._stateFrames       = 0;
         fighter._hitStop.clear();
-        fighter._moveIndex       = constant::invalid_index::kInt32;
-        fighter._bufferedMove    = constant::invalid_index::kInt32;
-        fighter._bufferedAge     = 0;
-        fighter._stanceIndex     = constant::invalid_index::kInt32;
-        fighter._stanceFrames    = 0;
-        fighter._heatFrames      = 0;
-        fighter._sidestepSign    = 0;
-        fighter._breakButtons    = 0;
-        fighter._state           = FighterState::Neutral;
-        fighter._posture         = FighterPosture::Standing;
-        fighter._guard           = DefenseStance::Standing;
-        fighter._bAirborne       = SW_FALSE;
-        fighter._bRage           = SW_FALSE;
-        fighter._bRageUsed       = SW_FALSE;
-        fighter._bHeatUsed       = SW_FALSE;
-        fighter._bThrowAttempted = SW_FALSE;
+        fighter._projectile           = FighterProjectile{};
+        fighter._moveIndex            = constant::invalid_index::kInt32;
+        fighter._bufferedMove         = constant::invalid_index::kInt32;
+        fighter._bufferedAge          = 0;
+        fighter._stanceIndex          = constant::invalid_index::kInt32;
+        fighter._stanceFrames         = 0;
+        fighter._heatFrames           = 0;
+        fighter._weaponIndex          = 0;
+        fighter._switchCooldownFrames = 0;
+        fighter._airJumpsUsed         = 0;
+        fighter._airDashesUsed        = 0;
+        fighter._airDashFrames        = 0;
+        fighter._chainMask            = 0;
+        fighter._sidestepSign         = 0;
+        fighter._breakButtons         = 0;
+        fighter._state                = FighterState::Neutral;
+        fighter._posture              = FighterPosture::Standing;
+        fighter._guard                = DefenseStance::Standing;
+        fighter._bAirborne            = SW_FALSE;
+        fighter._bRage                = SW_FALSE;
+        fighter._bRageUsed            = SW_FALSE;
+        fighter._bHeatUsed            = SW_FALSE;
+        fighter._bThrowAttempted      = SW_FALSE;
         resetCombo( player );
     }
 
@@ -177,13 +220,14 @@ namespace sw
 
         if ( _series.getPhase() == RoundSeriesPhase::Intermission )
         {
-            if ( _series.advanceTick() == RoundSeriesTick::RoundStarted )
+            if ( _series.step() == RoundSeriesStepResult::RoundStarted )
                 startRound();
             return;
         }
 
         for ( int32 player = 0; player < kPlayerCount; ++player )
         {
+            updateProjectile( player ); // 주인이 멈춰 있어도(히트스톱 · K.O.) 날아간다
             updateFighter( player, arrPressed[player] );
         }
         for ( int32 player = 0; player < kPlayerCount; ++player )
@@ -210,6 +254,8 @@ namespace sw
         }
         if ( state != FighterState::Neutral && state != FighterState::Blockstun )
             fighter._guard = DefenseStance::None;
+        if ( state != FighterState::Jump )
+            fighter._airDashFrames = 0; // 공중 대시는 점프(와 그 위의 공중 기술) 동안만 간다. 맞아 뜨면 저글 물리로 떨어진다
     }
 
     void FightingMatch::resetCombo( int32 player )
@@ -220,6 +266,8 @@ namespace sw
         fighter._bScrewUsed      = SW_FALSE;
         fighter._bBoundUsed      = SW_FALSE;
         fighter._bWallSplatUsed  = SW_FALSE;
+        if ( _settings._bTraining == SW_TRUE && fighter._pDef != nullptr )
+            fighter._health = fighter._pDef->_health; // 훈련: 콤보가 끝나면 체력이 찬다
     }
 
     void FightingMatch::updateFighter( int32 player, uint16 pressedButtons )
@@ -232,6 +280,8 @@ namespace sw
             return;
         if ( fighter._heatFrames > 0 )
             --fighter._heatFrames;
+        if ( fighter._switchCooldownFrames > 0 )
+            --fighter._switchCooldownFrames;
 
         switch ( fighter._state )
         {
@@ -337,17 +387,53 @@ namespace sw
     {
         FighterInstance& fighter   = _arrFighter[player];
         const bool       bAdvanced = fighter._timeline.advanceFrame();
-        if ( fighter._bAirborne == SW_TRUE && fighter._timeline.isInHitstop() == false )
+        if ( fighter._bAirborne == SW_TRUE && fighter._timeline.isInHitStop() == false )
             updateAirMotion( player );
         if ( fighter._timeline.isPlaying() == false )
         {
             finishMove( player );
             return;
         }
-        const FighterMove* pMove                = fighter.findCurrentMove();
-        const bool         bShouldAimAtOpponent = bAdvanced && pMove != nullptr && pMove->_bTracking;
-        if ( bShouldAimAtOpponent )
+        const FighterMove* pMove = fighter.findCurrentMove();
+        if ( bAdvanced == false || pMove == nullptr )
+            return;
+        if ( pMove->_bTracking )
             aimAtOpponent( player );
+        // 투사체는 첫 지속 프레임에 들어선 걸음에 한 번 쏜다(발생이 2 프레임 이상인 것은 카탈로그 읽기가 지킨다).
+        if ( pMove->isProjectile() && fighter._timeline.getFrame() == pMove->_frame._startup )
+            fireProjectile( player, *pMove );
+    }
+
+    void FightingMatch::fireProjectile( int32 player, const FighterMove& move )
+    {
+        FighterInstance& fighter = _arrFighter[player];
+        SW_ASSERT( move._frame._listHitbox.empty() == false ); // 카탈로그 읽기가 상자 하나 이상을 지킨다
+        if ( move._frame._listHitbox.empty() )
+            return;
+        const MoveHitbox&  hitbox     = move._frame._listHitbox.front();
+        FighterProjectile& projectile = fighter._projectile;
+        projectile._x                 = fighter._x + fighter._dirX * hitbox._x;
+        projectile._z                 = fighter._z + fighter._dirZ * hitbox._x;
+        projectile._y                 = fighter._y + hitbox._y;
+        projectile._dirX              = fighter._dirX;
+        projectile._dirZ              = fighter._dirZ;
+        projectile._framesLeft        = move._projectileFrames;
+        projectile._moveIndex         = fighter._moveIndex;
+    }
+
+    void FightingMatch::updateProjectile( int32 player )
+    {
+        FighterInstance&   fighter    = _arrFighter[player];
+        FighterProjectile& projectile = fighter._projectile;
+        if ( projectile.isActive() == false )
+            return;
+        const FighterMove& move = fighter._pDef->_listMove[static_cast<size_t>( projectile._moveIndex )];
+        projectile._x += projectile._dirX * move._projectileSpeed;
+        projectile._z += projectile._dirZ * move._projectileSpeed;
+        --projectile._framesLeft;
+        const bool bOutside = MathUtil::abs( projectile._x ) > _settings._stageHalfSize || MathUtil::abs( projectile._z ) > _settings._stageHalfSize;
+        if ( bOutside || projectile._framesLeft <= 0 )
+            projectile = FighterProjectile{}; // 수명이 다했거나 무대를 벗어났다
     }
 
     void FightingMatch::updateSidestep( int32 player )
@@ -426,6 +512,14 @@ namespace sw
         fighter._x += fighter._carryX;
         fighter._z += fighter._carryZ;
         clampToStage( player );
+        if ( fighter._airDashFrames > 0 )
+        {
+            // 공중 대시 중에는 높이가 그대로다. 끝나면 점프의 앞 속도로 돌아가 떨어진다.
+            --fighter._airDashFrames;
+            if ( fighter._airDashFrames == 0 )
+                FightingMatchInternal::setJumpCarry( fighter, 1 );
+            return;
+        }
         fighter._y += fighter._velocityY;
         fighter._velocityY -= fighter._gravity;
         if ( fighter._y <= 0.0f && fighter._velocityY < 0.0f )
@@ -481,6 +575,10 @@ namespace sw
             // 스트링과 캔슬은 지금 기술의 캔슬 창 안에서만 가능하다.
             if ( fighter._timeline.canCancelInto( move._frame._id ) == false )
                 return false;
+            // 연쇄 제한: 이번 연쇄에 이미 낸 기술로는 캔슬하지 못한다(기술 수가 마스크 안인 것은 `initialize` 가 지켰다).
+            const bool bUsedInChain = _settings._bChainMoveOnce == SW_TRUE && ( fighter._chainMask & ( 1u << static_cast<uint32>( moveIndex ) ) ) != 0;
+            if ( bUsedInChain )
+                return false;
         }
         else
         {
@@ -501,6 +599,10 @@ namespace sw
                     return false;
             }
         }
+        if ( fighter._pDef->allowsWeaponMove( fighter._weaponIndex, move._frame._id, fighter._switchCooldownFrames == 0 ) == false )
+            return false;
+        if ( move.isProjectile() && fighter._projectile.isActive() )
+            return false; // 캐릭터마다 투사체는 한 발이다
         if ( move._bGroundHit && other._state != FighterState::Down )
             return false;
         if ( move._bNearWall && isNearWall( 1 - player ) == false )
@@ -534,10 +636,17 @@ namespace sw
 
     void FightingMatch::startMove( int32 player, int32 moveIndex )
     {
-        FighterInstance&   fighter = _arrFighter[player];
-        const FighterMove& move    = fighter._pDef->_listMove[static_cast<size_t>( moveIndex )];
+        FighterInstance&   fighter  = _arrFighter[player];
+        const FighterMove& move     = fighter._pDef->_listMove[static_cast<size_t>( moveIndex )];
+        const bool         bChained = fighter._state == FighterState::Attacking; // 캔슬로 이어 낸 기술이다
         if ( fighter._timeline.start( move._frame ) == false )
             return;
+        if ( _settings._bChainMoveOnce == SW_TRUE )
+        {
+            // 새 연쇄는 이 기술 하나로 시작하고, 캔슬로 이으면 낸 기술이 쌓인다.
+            const uint32 moveBit = 1u << static_cast<uint32>( moveIndex );
+            fighter._chainMask   = bChained ? ( fighter._chainMask | moveBit ) : moveBit;
+        }
         fighter._moveIndex    = moveIndex;
         fighter._state        = FighterState::Attacking;
         fighter._stateFrames  = 0;
@@ -553,6 +662,14 @@ namespace sw
         }
         aimAtOpponent( player ); // 공격 방향은 여기서 고정한다(추적 기술만 다시 겨눈다)
         pushEvent( FightingEvent::Kind::MoveStarted, player, moveIndex, move._frame._id );
+        const optional<int32> enteredWeapon = fighter._pDef->findWeaponEnteredBy( move._frame._id );
+        if ( enteredWeapon.has_value() )
+        {
+            const MoveComboDef& weapon    = fighter._pDef->_listWeapon[static_cast<size_t>( *enteredWeapon )];
+            fighter._weaponIndex          = *enteredWeapon;
+            fighter._switchCooldownFrames = weapon._switchCooldownFrames;
+            pushEvent( FightingEvent::Kind::WeaponSwitched, player, *enteredWeapon, weapon._id );
+        }
         if ( move._bRageArt )
         {
             fighter._bRage     = SW_FALSE;
@@ -597,14 +714,20 @@ namespace sw
             startMove( player, *moveIndex );
             return;
         }
+        if ( fighter._state == FighterState::Jump )
+        {
+            updateAirControl( player, input );
+            return;
+        }
         if ( fighter._state != FighterState::Neutral )
             return;
 
-        // 2) 횡이동과 점프를 처리한다.
+        // 2) 횡이동과 점프를 처리한다. 평면 대전에는 횡이동이 없다.
         const uint8 relative      = InputCommandBuffer::mirrorDirection( input._direction, fighter._side );
         const bool  bFloor        = fighter._posture != FighterPosture::Airborne;
-        const bool  bSidestepUp   = bFloor && fighter._inputBuffer.isCompleted( fighter._pDef->_sidestepUp, fighter._side );
-        const bool  bSidestepDown = bFloor && bSidestepUp == false && fighter._inputBuffer.isCompleted( fighter._pDef->_sidestepDown, fighter._side );
+        const bool  bSidestepFree = bFloor && isPlanar() == false;
+        const bool  bSidestepUp   = bSidestepFree && fighter._inputBuffer.isCompleted( fighter._pDef->_sidestepUp, fighter._side );
+        const bool  bSidestepDown = bSidestepFree && bSidestepUp == false && fighter._inputBuffer.isCompleted( fighter._pDef->_sidestepDown, fighter._side );
         if ( bSidestepUp || bSidestepDown )
         {
             enterState( player, FighterState::Sidestep, fighter._pDef->_sidestepFrames );
@@ -614,17 +737,16 @@ namespace sw
             pushEvent( FightingEvent::Kind::Sidestep, player, fighter._sidestepSign ); // 값은 옆걸음 방향(-1 · 1)이다
             return;
         }
-        if ( bFloor && fighter._inputBuffer.isCompleted( fighter._pDef->_jump, fighter._side ) )
+        const optional<int32> jumpStep = bFloor ? findJumpStep( player, input, false ) : nullopt;
+        if ( jumpStep.has_value() )
         {
-            const float32 frames = static_cast<float32>( fighter._pDef->_jumpFrames );
             enterState( player, FighterState::Jump, 0 );
-            fighter._bAirborne   = SW_TRUE;
-            fighter._posture     = FighterPosture::Airborne;
-            fighter._stanceIndex = constant::invalid_index::kInt32;
-            fighter._velocityY   = 4.0f * fighter._pDef->_jumpHeight / frames;
-            fighter._gravity     = 8.0f * fighter._pDef->_jumpHeight / ( frames * frames );
-            fighter._carryX      = fighter._dirX * fighter._pDef->_jumpDistance / frames;
-            fighter._carryZ      = fighter._dirZ * fighter._pDef->_jumpDistance / frames;
+            fighter._bAirborne     = SW_TRUE;
+            fighter._posture       = FighterPosture::Airborne;
+            fighter._stanceIndex   = constant::invalid_index::kInt32;
+            fighter._airJumpsUsed  = 0;
+            fighter._airDashesUsed = 0;
+            startJump( player, *jumpStep );
             return;
         }
 
@@ -654,6 +776,52 @@ namespace sw
         }
     }
 
+    optional<int32> FightingMatch::findJumpStep( int32 player, const InputFrame& input, bool bNewPressOnly ) const
+    {
+        const FighterInstance& fighter = _arrFighter[player];
+        if ( isPlanar() == false )
+            return fighter._inputBuffer.isCompleted( fighter._pDef->_jump, fighter._side ) ? optional<int32>( 1 ) : nullopt; // 3D 는 앞 점프 하나다
+        const uint8 relative = InputCommandBuffer::mirrorDirection( input._direction, fighter._side );
+        const bool  bHeld    = FightingMatchInternal::isUpDirection( fighter._inputBuffer.getFrame( 1 )._direction ); // 앞 프레임에도 위를 쥐고 있었다
+        const bool  bJump    = FightingMatchInternal::isUpDirection( relative ) && ( bNewPressOnly == false || bHeld == false );
+        return bJump ? optional<int32>( static_cast<int32>( relative ) - FightingMatchInternal::kUp ) : nullopt; // 7 뒤(−1) · 8 제자리(0) · 9 앞(1)
+    }
+
+    void FightingMatch::startJump( int32 player, int32 step )
+    {
+        FighterInstance& fighter = _arrFighter[player];
+        const float32    frames  = static_cast<float32>( fighter._pDef->_jumpFrames );
+        fighter._velocityY       = 4.0f * fighter._pDef->_jumpHeight / frames;
+        fighter._gravity         = 8.0f * fighter._pDef->_jumpHeight / ( frames * frames );
+        FightingMatchInternal::setJumpCarry( fighter, step );
+    }
+
+    void FightingMatch::updateAirControl( int32 player, const InputFrame& input )
+    {
+        FighterInstance&  fighter = _arrFighter[player];
+        const FighterDef& def     = *fighter._pDef;
+        // 공중 대시가 먼저다. 대시 커맨드가 끝난 프레임의 방향은 앞이라 위(점프)와 겹치지 않는다.
+        const bool bDash = fighter._airDashesUsed < def._airDashes && fighter._inputBuffer.isCompleted( def._airDash, fighter._side );
+        if ( bDash )
+        {
+            const float32 speed = def._airDashDistance / static_cast<float32>( def._airDashFrames );
+            ++fighter._airDashesUsed;
+            fighter._airDashFrames = def._airDashFrames;
+            fighter._velocityY     = 0.0f;
+            fighter._carryX        = fighter._dirX * speed;
+            fighter._carryZ        = fighter._dirZ * speed;
+            return;
+        }
+        if ( fighter._airJumpsUsed >= def._airJumps )
+            return;
+        const optional<int32> jumpStep = findJumpStep( player, input, true );
+        if ( jumpStep.has_value() == false )
+            return;
+        ++fighter._airJumpsUsed;
+        fighter._airDashFrames = 0;
+        startJump( player, *jumpStep );
+    }
+
     // ------------------------------------------------------------------------------
     // 공간
     // ------------------------------------------------------------------------------
@@ -661,7 +829,7 @@ namespace sw
     {
         FighterInstance& fighter = _arrFighter[player];
         const float2     facing{ fighter._dirX, fighter._dirZ };
-        const float2     direction = ( _arrFighter[1 - player].getGroundPosition() - fighter.getGroundPosition() ).normalizeOr( facing, 1.0e-5f );
+        const float2     direction = ( _arrFighter[1 - player].getGroundPosition() - fighter.getGroundPosition() ).normalizedOr( facing, 1.0e-5f );
         fighter._dirX              = direction._x;
         fighter._dirZ              = direction._y;
     }
@@ -685,7 +853,7 @@ namespace sw
         if ( length < minimum )
         {
             // 한 자리에 겹쳐 서면 x 축으로 벌린다.
-            const float2 push = delta.normalizeOr( float2::UnitX, 1.0e-5f ) * ( ( minimum - length ) * 0.5f );
+            const float2 push = delta.normalizedOr( float2::UnitX, 1.0e-5f ) * ( ( minimum - length ) * 0.5f );
             first._x -= push._x;
             first._z -= push._y;
             second._x += push._x;
@@ -721,7 +889,7 @@ namespace sw
         if ( player < 0 || player >= kPlayerCount )
             return;
         _arrFighter[player]._x = x;
-        _arrFighter[player]._z = z;
+        _arrFighter[player]._z = isPlanar() ? 0.0f : z;
         clampToStage( player );
         aimAtOpponent( 0 );
         aimAtOpponent( 1 );
@@ -746,14 +914,44 @@ namespace sw
     bool FightingMatch::testHit( int32 attacker )
     {
         const FighterInstance& fighter    = _arrFighter[attacker];
-        const FighterInstance& other      = _arrFighter[1 - attacker];
-        const bool             bCannotHit = fighter._state != FighterState::Attacking || fighter._timeline.isInHitstop() || fighter._timeline.hasContact() ||
-                                fighter._timeline.getPhase() != MovePhase::Active;
+        const bool             bCannotHit = fighter._state != FighterState::Attacking || fighter._timeline.isInHitStop() || fighter._timeline.hasContact() ||
+                                            fighter._timeline.getPhase() != MovePhase::Active;
         if ( bCannotHit )
             return false;
         const FighterMove* pMove = fighter.findCurrentMove();
-        if ( pMove == nullptr )
+        // 투사체 기술은 몸의 상자로 때리지 않는다 — 판정은 날아가는 투사체가 한다.
+        const bool bBodyHit = pMove != nullptr && pMove->isProjectile() == false && canHitOpponent( attacker, *pMove );
+        if ( bBodyHit == false )
             return false;
+        const float3 origin{ fighter._x, fighter._y, fighter._z };
+        const float2 direction{ fighter._dirX, fighter._dirZ };
+        (void)fighter._timeline.collectActiveHitboxes( _listHitboxScratch ); // 모은 수는 목록 크기로 본다
+        for ( const MoveHitbox& hitbox : _listHitboxScratch )
+        {
+            if ( overlapsOpponent( attacker, hitbox, origin, direction ) )
+                return true;
+        }
+        return false;
+    }
+
+    bool FightingMatch::testProjectileHit( int32 attacker ) const
+    {
+        const FighterInstance&   fighter    = _arrFighter[attacker];
+        const FighterProjectile& projectile = fighter._projectile;
+        if ( projectile.isActive() == false )
+            return false;
+        const FighterMove& move = fighter._pDef->_listMove[static_cast<size_t>( projectile._moveIndex )];
+        if ( canHitOpponent( attacker, move ) == false )
+            return false;
+        MoveHitbox hitbox = move._frame._listHitbox.front(); // 상자의 크기만 쓴다 — 자리는 투사체가 든다
+        hitbox._x         = 0.0f;
+        hitbox._y         = 0.0f;
+        return overlapsOpponent( attacker, hitbox, float3{ projectile._x, projectile._y, projectile._z }, float2{ projectile._dirX, projectile._dirZ } );
+    }
+
+    bool FightingMatch::canHitOpponent( int32 attacker, const FighterMove& move ) const
+    {
+        const FighterInstance& other = _arrFighter[1 - attacker];
         switch ( other._state )
         {
             case FighterState::Wakeup:
@@ -765,7 +963,7 @@ namespace sw
             }
             case FighterState::Down:
             {
-                if ( pMove->_bGroundHit == false )
+                if ( move._bGroundHit == false )
                     return false;
                 break;
             }
@@ -775,9 +973,19 @@ namespace sw
             }
         }
         const bool bOtherInAir = other._bAirborne == SW_TRUE || other._state == FighterState::Juggle;
-        if ( pMove->_frame._height == AttackHeight::Throw && bOtherInAir )
-            return false; // 공중에 있는 상대는 잡을 수 없다
+        return move._frame._height != AttackHeight::Throw || bOtherInAir == false; // 공중에 있는 상대는 잡을 수 없다
+    }
 
+    bool FightingMatch::isShieldActive( int32 player ) const
+    {
+        const FighterInstance& fighter = _arrFighter[player];
+        const FighterMove*     pMove   = fighter._state == FighterState::Attacking ? fighter.findCurrentMove() : nullptr;
+        return pMove != nullptr && pMove->_bShield && fighter._timeline.getPhase() == MovePhase::Active;
+    }
+
+    bool FightingMatch::overlapsOpponent( int32 attacker, const MoveHitbox& hitbox, const float3& origin, const float2& direction ) const
+    {
+        const FighterInstance& other = _arrFighter[1 - attacker];
         // 허트 캡슐은 바닥 원(반지름)과 높이 구간으로 만든다. 높이는 자세와 상태로 정한다.
         float32 bodyHeight = other._pDef->_standHeight;
         if ( other._state == FighterState::Juggle )
@@ -791,27 +999,20 @@ namespace sw
         const float32 radius     = other._pDef->_hurtRadius;
 
         // 공격 방향 기준으로 앞 거리와 옆 거리를 구한다. 옆으로 벌어진 각이 크면 옆 거리가 반지름을 넘는다.
-        const float32 relX    = other._x - fighter._x;
-        const float32 relZ    = other._z - fighter._z;
-        const float32 forward = relX * fighter._dirX + relZ * fighter._dirZ;
-        const float32 lateral = MathUtil::abs( relX * fighter._dirZ - relZ * fighter._dirX );
+        const float32 relX    = other._x - origin._x;
+        const float32 relZ    = other._z - origin._z;
+        const float32 forward = relX * direction._x + relZ * direction._y;
+        const float32 lateral = MathUtil::abs( relX * direction._y - relZ * direction._x );
 
-        (void)fighter._timeline.collectActiveHitboxes( _listHitboxScratch ); // 모은 수는 목록 크기로 본다
-        for ( const MoveHitbox& hitbox : _listHitboxScratch )
-        {
-            const float32 halfWidth       = hitbox._width * 0.5f;
-            const float32 halfHeight      = hitbox._height * 0.5f;
-            const float32 thickness       = hitbox._shape == HitboxShape::Capsule ? MathUtil::min( hitbox._width, hitbox._height ) * 0.5f : 0.0f;
-            const float32 boxBottom       = fighter._y + hitbox._y - halfHeight;
-            const float32 boxTop          = fighter._y + hitbox._y + halfHeight;
-            const bool    bReach          = hitbox._x - halfWidth <= forward + radius && forward - radius <= hitbox._x + halfWidth;
-            const bool    bSide           = lateral <= radius + thickness;
-            const bool    bHeightBand     = boxBottom <= bodyTop && bodyBottom <= boxTop;
-            const bool    bHitboxOverlaps = bReach && bSide && bHeightBand;
-            if ( bHitboxOverlaps )
-                return true;
-        }
-        return false;
+        const float32 halfWidth   = hitbox._width * 0.5f;
+        const float32 halfHeight  = hitbox._height * 0.5f;
+        const float32 thickness   = hitbox._shape == HitboxShape::Capsule ? MathUtil::min( hitbox._width, hitbox._height ) * 0.5f : 0.0f;
+        const float32 boxBottom   = origin._y + hitbox._y - halfHeight;
+        const float32 boxTop      = origin._y + hitbox._y + halfHeight;
+        const bool    bReach      = hitbox._x - halfWidth <= forward + radius && forward - radius <= hitbox._x + halfWidth;
+        const bool    bSide       = lateral <= radius + thickness;
+        const bool    bHeightBand = boxBottom <= bodyTop && bodyBottom <= boxTop;
+        return bReach && bSide && bHeightBand;
     }
 
     int32 FightingMatch::computeDamage( int32 attacker, float32 baseDamage, bool bComboScaled ) const
@@ -833,26 +1034,33 @@ namespace sw
     void FightingMatch::applyDamage( int32 defender, int32 damage )
     {
         FighterInstance& fighter = _arrFighter[defender];
-        DepletingValue::take( fighter._health, damage );
+        DepletionUtil::take( fighter._health, damage );
+        if ( _settings._bTraining == SW_TRUE && fighter._health < 1 )
+            fighter._health = 1; // 훈련: 피해로는 쓰러지지 않는다
     }
 
     void FightingMatch::resolveHits()
     {
         // 두 쪽을 먼저 모두 판정한 뒤 함께 적용한다. 기술은 판정할 때 잡아 둔다 — 맞으면 기술이 끊겨, 적용할 때 지금 기술을 찾으면 뒤쪽 기술이 사라진다(0 번이 늘 이겼다).
-        const FighterMove* arrContact[kPlayerCount] = { nullptr, nullptr };
-        bool               arrThrow[kPlayerCount]   = { false, false };
+        const FighterMove* arrContact[kPlayerCount]    = { nullptr, nullptr };
+        bool               arrThrow[kPlayerCount]      = { false, false };
+        bool               arrProjectile[kPlayerCount] = { false, false };
         for ( int32 player = 0; player < kPlayerCount; ++player )
         {
+            arrProjectile[player] = testProjectileHit( player );
             if ( testHit( player ) == false )
                 continue;
             arrContact[player] = _arrFighter[player].findCurrentMove();
             arrThrow[player]   = arrContact[player]->_frame._height == AttackHeight::Throw;
         }
-        // 타격이 먼저다. 둘 다 타격이면 둘 다 맞는다.
+        // 타격이 먼저다. 둘 다 타격이면 둘 다 맞는다. 닿은 투사체도 타격이다(쏜 기술은 투사체가 기억한다 — 주인의 지금 기술이 아니다).
         for ( int32 player = 0; player < kPlayerCount; ++player )
         {
+            FighterInstance& fighter = _arrFighter[player];
             if ( arrContact[player] != nullptr && arrThrow[player] == false )
-                applyHit( player, *arrContact[player] );
+                applyHit( player, *arrContact[player], nullptr );
+            if ( arrProjectile[player] )
+                applyHit( player, fighter._pDef->_listMove[static_cast<size_t>( fighter._projectile._moveIndex )], &fighter._projectile );
         }
         // 잡기는 그다음이다. 타격에 맞아 끊겼으면 들어가지 않고, 잡기끼리는 둘 다 헛친다 — 순서로 정하면 0 번이 늘 잡는다.
         if ( arrThrow[0] && arrThrow[1] )
@@ -860,20 +1068,33 @@ namespace sw
         for ( int32 player = 0; player < kPlayerCount; ++player )
         {
             if ( arrThrow[player] && _arrFighter[player]._state == FighterState::Attacking )
-                applyHit( player, *arrContact[player] );
+                applyHit( player, *arrContact[player], nullptr );
         }
     }
 
-    void FightingMatch::applyHit( int32 attacker, const FighterMove& move )
+    void FightingMatch::finishContact( int32 attacker, FighterProjectile* pProjectile, bool bBlocked )
+    {
+        if ( pProjectile != nullptr )
+            *pProjectile = FighterProjectile{};
+        else
+            _arrFighter[attacker]._timeline.registerContact( bBlocked );
+    }
+
+    void FightingMatch::applyHit( int32 attacker, const FighterMove& move, FighterProjectile* pProjectile )
     {
         FighterInstance&     fighter   = _arrFighter[attacker];
         FighterInstance&     other     = _arrFighter[1 - attacker];
         const int32          defender  = 1 - attacker;
         const MoveFrameData& frameData = move._frame;
-        const bool           bInCombo =
-            other._state == FighterState::Juggle || other._state == FighterState::WallSplat || other._state == FighterState::Down;
-        const bool          bCanGuard = other._state == FighterState::Neutral || other._state == FighterState::Blockstun;
-        const DefenseStance stance    = bCanGuard ? other._guard : DefenseStance::None;
+        // 밀림 · 띄움의 방향은 몸의 타격이면 공격 방향, 투사체면 날아온 방향이다. 투사체는 닿으면 지워지므로 먼저 받아 둔다.
+        const float2 direction = pProjectile != nullptr ? float2{ pProjectile->_dirX, pProjectile->_dirZ } : float2{ fighter._dirX, fighter._dirZ };
+        const bool   bInCombo  = other._state == FighterState::Juggle || other._state == FighterState::WallSplat || other._state == FighterState::Down;
+        const bool   bCanGuard = other._state == FighterState::Neutral || other._state == FighterState::Blockstun;
+        const bool   bShield   = isShieldActive( defender );
+        // 실드는 가드와 같은 높이 규칙이다 — 선 실드는 상단 · 중단, 앉은 실드는 하단을 받아낸다(공중은 선 것으로 본다).
+        const DefenseStance shieldStance = other._posture == FighterPosture::Crouching ? DefenseStance::Crouching : DefenseStance::Standing;
+        const DefenseStance guardStance  = bCanGuard ? other._guard : DefenseStance::None;
+        const DefenseStance stance       = bShield ? shieldStance : guardStance;
         // 격투의 가드는 자세와 높이만 본다(창 · 게이지 없음 — 규칙 기본값). 칩 피해와 경직은 기술 프레임 데이터가 정한다.
         DefenseState guard;
         guard.setStance( stance );
@@ -884,8 +1105,16 @@ namespace sw
         if ( defense == DefenseKind::Evaded )
             return; // 높이가 맞지 않아 헛쳤다(앉은 상대에게 상단 기술이나 잡기). 지속 프레임 동안 다시 판정한다
 
-        const float32 pushX = fighter._dirX * move._pushback;
-        const float32 pushZ = fighter._dirZ * move._pushback;
+        const float32 pushX = direction._x * move._pushback;
+        const float32 pushZ = direction._y * move._pushback;
+        if ( defense == DefenseKind::Blocked && bShield )
+        {
+            // 실드로 받아냈다: 피해 · 경직 · 밀림이 없다. 받아낸 실드 기술은 닿은 것으로 쳐 `onHit` 캔슬 창(반격)을 연다.
+            other._timeline.registerContact( false );
+            finishContact( attacker, pProjectile, true );
+            pushEvent( FightingEvent::Kind::Blocked, attacker, 0, frameData._id );
+            return;
+        }
         if ( defense == DefenseKind::Blocked )
         {
             const int32 chip = computeDamage( attacker, frameData._chipDamage, false );
@@ -897,7 +1126,7 @@ namespace sw
             other._z += pushZ;
             clampToStage( defender );
             resetCombo( defender );
-            fighter._timeline.registerContact( true );
+            finishContact( attacker, pProjectile, true );
             pushEvent( FightingEvent::Kind::Blocked, attacker, chip, frameData._id );
             return;
         }
@@ -910,7 +1139,7 @@ namespace sw
 
         const int32 damage = computeDamage( attacker, frameData._damage, bInCombo );
         applyDamage( defender, damage );
-        fighter._timeline.registerContact( false );
+        finishContact( attacker, pProjectile, false );
         (void)other._hitStop.request( frameData._hitstop );
         other._bufferedMove = constant::invalid_index::kInt32;
         ++other._comboHits;
@@ -918,7 +1147,7 @@ namespace sw
         const bool bWallSplat = frameData._bWallSplat == SW_TRUE && isNearWall( defender ) && other._bWallSplatUsed == SW_FALSE;
         if ( other._state == FighterState::Juggle )
         {
-            hitAirborneOpponent( attacker, move );
+            hitAirborneOpponent( attacker, move, direction );
         }
         else if ( other._state == FighterState::WallSplat || other._state == FighterState::Down )
         {
@@ -933,8 +1162,8 @@ namespace sw
             other._posture   = FighterPosture::Standing;
             other._velocityY = bLaunch ? _settings._launchVelocity : 0.0f;
             other._gravity   = _settings._gravity;
-            other._carryX    = fighter._dirX * _settings._juggleCarrySpeed;
-            other._carryZ    = fighter._dirZ * _settings._juggleCarrySpeed;
+            other._carryX    = direction._x * _settings._juggleCarrySpeed;
+            other._carryZ    = direction._y * _settings._juggleCarrySpeed;
             other._airHits   = 1;
         }
         else if ( bWallSplat )
@@ -976,18 +1205,17 @@ namespace sw
         pushEvent( FightingEvent::Kind::ThrowGrab, attacker, 0, frameData._id );
     }
 
-    void FightingMatch::hitAirborneOpponent( int32 attacker, const FighterMove& move )
+    void FightingMatch::hitAirborneOpponent( int32 attacker, const FighterMove& move, const float2& direction )
     {
-        const FighterInstance& fighter   = _arrFighter[attacker];
-        FighterInstance&       other     = _arrFighter[1 - attacker];
-        const MoveFrameData&   frameData = move._frame;
+        FighterInstance&     other     = _arrFighter[1 - attacker];
+        const MoveFrameData& frameData = move._frame;
         if ( move._bScrew && other._bScrewUsed == SW_FALSE )
         {
             // 스크류는 상대를 다시 띄워 멀리 밀어낸다. 한 콤보에 한 번만 쓸 수 있다.
             other._bScrewUsed = SW_TRUE;
             other._velocityY  = _settings._screwVelocity;
-            other._carryX     = fighter._dirX * _settings._screwCarrySpeed;
-            other._carryZ     = fighter._dirZ * _settings._screwCarrySpeed;
+            other._carryX     = direction._x * _settings._screwCarrySpeed;
+            other._carryZ     = direction._y * _settings._screwCarrySpeed;
             pushEvent( FightingEvent::Kind::Screw, attacker, 0, frameData._id );
         }
         else if ( move._bBound && other._bBoundUsed == SW_FALSE )
@@ -999,8 +1227,8 @@ namespace sw
         else
         {
             other._velocityY = _settings._juggleHitVelocity * FightingMatchInternal::computeJuggleScale( _settings, other._airHits );
-            other._carryX    = fighter._dirX * _settings._juggleCarrySpeed;
-            other._carryZ    = fighter._dirZ * _settings._juggleCarrySpeed;
+            other._carryX    = direction._x * _settings._juggleCarrySpeed;
+            other._carryZ    = direction._y * _settings._juggleCarrySpeed;
         }
         ++other._airHits;
     }
@@ -1046,7 +1274,7 @@ namespace sw
             }
         }
 
-        if ( _series.advanceTick() != RoundSeriesTick::TimeUp )
+        if ( _series.step() != RoundSeriesStepResult::TimeUp )
             return;
         // 시간이 초과되면 체력 비율이 높은 쪽이 이긴다(정수 교차 곱으로 정확히 비교한다).
         const int64 left  = static_cast<int64>( _arrFighter[0]._health ) * MathUtil::max( 1, _arrFighter[1]._pDef->_health );
@@ -1091,7 +1319,7 @@ namespace sw
 
     void FightingMatch::pollEvents( vector<FightingEvent>& outListEvent )
     {
-        _eventBuffer.moveAllTo( outListEvent );
+        _eventBuffer.takeAll( outListEvent );
     }
 
     // ------------------------------------------------------------------------------
@@ -1149,7 +1377,7 @@ namespace sw
         }
         // 세이브에 없는 필드(정의 포인터, 설정)는 사본에서 이어진다. 선언된 `Min` · `Max` 와 읽기 검사(이 타입과 값으로 든 고리 버퍼 · 라운드 시리즈의 `ReadValidate`)는
         // 읽기 공통 끝이 본다(`PropertyConstraints::isReadAccepted`).
-        if ( io.check( BinarySerializer::deserialize( this, *StaticType(), io.getArchive(), SerializeReadParams::versioned( StaticType()->_metadata->getVersion(), ReadStrictness::Soft ) ).isRead() ) )
+        if ( io.validate( BinarySerializer::deserialize( this, *StaticType(), io.getArchive(), SerializeReadParams::versioned( StaticType()->_metadata->getVersion(), ReadStrictness::Soft ) ).isRead() ) )
             completeLoad();
     }
 
@@ -1176,6 +1404,13 @@ namespace sw
             const bool  bBadIndex   = fighter._moveIndex >= moveCount || fighter._bufferedMove >= moveCount || fighter._stanceIndex >= stanceCount;
             if ( bBadIndex )
                 context.addError( "move or stance index is outside the fighter definition" );
+            const int32 weaponCount = static_cast<int32>( fighter._pDef->_listWeapon.size() );
+            if ( fighter._weaponIndex >= MathUtil::max( 1, weaponCount ) )
+                context.addError( "weapon index is outside the fighter definition" );
+            const int32 projectileMove  = fighter._projectile._moveIndex;
+            const bool  bProjectileMove = 0 <= projectileMove && projectileMove < moveCount && fighter._pDef->_listMove[static_cast<size_t>( projectileMove )].isProjectile();
+            if ( fighter._projectile.isActive() && bProjectileMove == false )
+                context.addError( "날아가는 투사체가 그 캐릭터의 투사체 기술을 가리키지 않는다" );
             FighterInstance relinked = fighter; // 붙여 볼 수 있는지만 본다
             if ( FightingMatchInternal::relinkTimeline( relinked ) == false )
                 context.addError( "playing timeline does not fit the current move" );

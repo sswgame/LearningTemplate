@@ -46,8 +46,8 @@ namespace sw
          */
         SW_API int32 formatTag( utf8* pOutBuffer, int32 capacity ) const;
 
-        /** @brief 이 스레드의 문맥입니다(없으면 빈 문맥). */
-        SW_API static const LogContext& getCurrent();
+        /** @brief 이 스레드의 문맥을 복사해 돌려줍니다(없으면 빈 문맥). 바꾸는 길은 `ScopedLogContext` 하나다. */
+        SW_API static LogContext getCurrent();
     };
 
     /** @class ScopedLogContext @brief 사는 동안 이 스레드의 문맥을 바꾸고, 사라질 때 앞의 문맥으로 되돌립니다. */
@@ -63,10 +63,7 @@ namespace sw
     private:
         LogContext _previous;
     };
-} // namespace sw
 
-namespace sw
-{
     // ------------------------------------------------------------------------------
     // 1) LogLevel / LogEvent / LogEntry / LogRecord — 심각도 · 남긴 순간의 사건 · 리스너가 받는 줄 · 비동기 큐 레코드
     // ------------------------------------------------------------------------------
@@ -80,14 +77,14 @@ namespace sw
         Warning = SW_LOG_VERBOSITY_WARNING, /**< 경고. 잠재적인 문제가 있다 */
         Info    = SW_LOG_VERBOSITY_INFO,    /**< 일반 정보(초기화, 종료 등) */
         Trace   = SW_LOG_VERBOSITY_TRACE,   /**< 자세한 디버그 추적 정보 */
-        Count                               /**< 로그 수준의 개수 */
+        Count,                              /**< 로그 수준의 개수 */
     };
 
     /** @brief 로그 줄에 붙는 호스트 시계의 종류입니다(`Logger::setClockNumber`). */
     enum class LogClock : uint8
     {
         Tick = 0, ///< 고정 틱(전용 서버) — `[tick=N]`
-        Frame     ///< 가변 프레임(리슨 호스트 App) — `[frame=N]`
+        Frame,    ///< 가변 프레임(리슨 호스트 App) — `[frame=N]`
     };
 
     /**
@@ -117,10 +114,7 @@ namespace sw
         /** @brief @p line 이 로그 줄 모양이면 수준 · id · 본문을 @p outLine 에 담고 true 입니다. 로그 줄이 아니면(소스 위치 줄 ` -> `, 맨 출력) false 입니다. */
         [[nodiscard]] static bool tryParse( string_view line, ParsedLogLine& outLine );
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 줄을 남긴 순간의 시각 · 순번 · 시계 · 스레드 · 문맥입니다. 재는 곳은 `LogEvent` 의 생성자 하나다(`captureNow` 는 비공개).
      * @details 미룬 줄(`ScopedDeferredLog`) · 백엔드 앞의 backlog · 비동기 큐가 모두 이 값을 나른다 — 쓰는 순간에 다시 재면 늦게 쓴 줄의 시각 · 프레임이 틀린다.
@@ -162,7 +156,7 @@ namespace sw
         /** @brief 빈 칸입니다(고정 배열의 자리). 줄이 아니다 — 순번이 0 이다. */
         constexpr LogEvent() noexcept = default;
         /** @brief 지금 이 스레드가 남기는 줄입니다. 시각 · 순번 · 시계 · 스레드 · 문맥을 여기서 정합니다. */
-        LogEvent( LogLevel level, const utf8* pTag, const utf8* pMessage, SourceLocation location, const utf8* pID = nullptr );
+        LogEvent( LogLevel level, const utf8* pTag, const utf8* pMessage, source_location location, const utf8* pID = nullptr );
 
         /** @brief 본문 포인터만 바꾼 같은 사건입니다. */
         [[nodiscard]] LogEvent withMessage( const utf8* pMessage ) const
@@ -172,10 +166,7 @@ namespace sw
             return event;
         }
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 백엔드 · 리스너에 넘기는 로그 한 줄입니다. */
     struct LogEntry
     {
@@ -195,10 +186,7 @@ namespace sw
             return id.substr( 0, id.find( '.' ) );
         }
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 로그 한 줄의 완성된 글입니다. 짧은 줄(대부분)은 레코드 안 고정 칸에, 칸을 넘는 긴 줄만 힙 글에 둡니다.
      * @details 줄마다 `string` 을 할당하면 로그 한 줄이 힙 할당 하나였고, 크래시 처리기가 큐를 비울 때(`AsyncLogBackend::flushForCrash`) 레코드 소멸이 힙을 불렀다 —

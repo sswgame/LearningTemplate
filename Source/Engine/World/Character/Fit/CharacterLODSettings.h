@@ -3,7 +3,7 @@
  * @brief 실행 중에 조립한 캐릭터 메시(합친 외형)의 낮은 상세 단계(LOD)를 만듭니다 — 단계마다 구간을 그대로 두고 구간마다 따로 단순화합니다.
  * @details 외형은 부품을 굽고 합쳐 실행 중에 만들어지므로(`CharacterMeshUtil::mergeMeshes`) 임포트가 만든 LOD 를 쓸 수 없다. 합친 결과에서 한 번 만들고 합친 메시와 함께 캐시한다.
  *          언리얼 스켈레탈 메시 LOD 처럼 단계마다 섹션 목록이 LOD 0 과 같고(`MeshLODSectionRange`), 구간마다 단순화해 머티리얼 경계가 섞이지 않는다.
- *          단계는 그 단계가 쓰는 정점만 가진다 — 고른 단계 하나만 스키닝하므로(`GPUMeshMorphPool`) 먼 캐릭터일수록 스키닝 · 그리기가 준다.
+ *          단계는 그 단계가 쓰는 정점만 가진다 — 고른 단계 하나만 스키닝하므로(`GPUDeformPool`) 먼 캐릭터일수록 스키닝 · 그리기가 준다.
  *          표(단계마다 삼각형 비율 · 허용 오차)는 데이터(`engine/characters/character_lod.xml`)다. 단계를 언제 그릴지는 단순화가 낸 오차로 런타임이 정한다(`MeshLODSubsystem`).
  */
 #pragma once
@@ -20,11 +20,9 @@
 namespace sw
 {
     struct CharacterLODSectionRule;
+    class EngineDefaultAssetsSubsystem;
     class ValidationContext;
-} // namespace sw
 
-namespace sw
-{
     class Mesh;
     class XMLNode;
 
@@ -37,7 +35,7 @@ namespace sw
         PROPERTY( Name = "triangle_ratio", Required, Min = 0.0, Max = 1.0 )
         float32 _triangleRatio{ 0.0f }; ///< LOD 0 삼각형 수 대비 목표 비율(0..1, 단계마다 작아진다)
         PROPERTY( Name = "max_error", Required, Min = 0.0 )
-        float32 _maxError{ 0.0f }; ///< 허용 오차 상한(메시 크기 대비 비율, `meshopt_simplify` 의 target_error). 단계 오차(`MeshLODLevel::_error`)는 목표에 닿은 구간들이 정한다(`buildLODs`)
+        float32 _maxError{ 0.0f }; ///< 허용 오차 상한(메시 크기 대비 비율, `meshopt_simplify` 의 target_error). 단계 오차(`MeshLODLevel::_error`)는 목표에 닿은 구간들이 정한다(`populateLODs`)
         PROPERTY( Name = "lock_border", Required )
         bool _bLockBorder{ false }; ///< 열린 가장자리(소매 · 머리카락 · 숨긴 몸의 경계)를 옮기지 않는다 — 가까운 단계에서 옷과 몸 사이 틈을 막는다(`meshopt_SimplifyLockBorder`)
         PROPERTY( Required )
@@ -50,14 +48,14 @@ namespace sw
      * @struct CharacterLODSettings
      * @brief 조립한 캐릭터 메시의 LOD 표입니다(데이터 `engine/characters/character_lod.xml`):
      *        `<CharacterLODSettings><Level triangle_ratio="0.5" max_error="0.01" lock_border="true" permissive="false" prune="false"/>…</CharacterLODSettings>`.
-     * @details 리플렉션 칸이 파일 루트의 모양(받는 자식 원소 `Level`)이다. 단계는 차례를 보며 `parseRoot` 가 손으로 읽는다.
+     * @details 리플렉션 칸이 파일 루트다(되풀이하는 자식 원소 `Level`). `parseRoot` 는 읽은 단계의 차례(비율이 줄어드는지)만 본다.
      */
     REFLECT()
     struct SW_API CharacterLODSettings
     {
         REFLECT_BODY();
 
-        PROPERTY( HandRead, Name = "Level" )
+        PROPERTY( RepeatedElement, Name = "Level" )
         vector<CharacterLODLevelRule> _listLevel{};
 
         /** @brief XML 을 읽습니다. 모르는 이름, 범위 밖 값, 앞 단계보다 크거나 같은 비율은 오류이고 false 입니다(표는 부르기 전 그대로다). */
@@ -65,7 +63,7 @@ namespace sw
         /** @brief 에셋 경로의 파일을 읽습니다. */
         [[nodiscard]] bool loadFromAsset( const AssetID& assetID );
         /** @brief 기동이 읽어 둔 엔진 기본 표(`EngineDefaultAssets::_characterLODSettings`)입니다. 못 읽으면 기동이 멈춘다(`EngineDefaultSettings`). 부품별 차이는 `CharacterLODSectionRule` 이다. */
-        static const CharacterLODSettings& getDefault();
+        static const CharacterLODSettings& getLoaded( const EngineDefaultAssetsSubsystem& startup );
 
     private:
         /** @brief 찾은 루트를 새 값에 읽습니다. 글 입구와 에셋 입구가 `XMLReadUtil` 의 문서 읽기로 함께 쓴다. */
@@ -80,7 +78,7 @@ namespace sw
          *          단계 오차는 목표 삼각형 수에 닿은 구간들의 가장 큰 오차다. 허용 오차에 막혀 목표에 못 닿은 구간은 그 오차로 다시 줄여 삼각형을 더 남긴다(구간 하나가 단계 오차를 끌어올리지 않게).
          * @return 표가 비었으면 아무것도 하지 않고 true 입니다. 어느 단계가 삼각형을 줄이지 못하거나 `setLODs` 가 거절하면 오류를 남기고 LOD 없이 false 입니다.
          */
-        static bool buildLODs( Mesh& inoutMesh, const CharacterLODSettings& settings, const vector<CharacterLODSectionRule>& listRule );
+        static bool populateLODs( Mesh& inoutMesh, const CharacterLODSettings& settings, const vector<CharacterLODSectionRule>& listRule );
     };
 
     /**

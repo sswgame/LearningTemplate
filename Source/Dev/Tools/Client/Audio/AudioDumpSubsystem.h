@@ -19,6 +19,6 @@ namespace sw
     public:
         vector<float32> _listSample;
 
-        SW_SUBSYSTEM_NAME( "AudioDumpSubsystem" );
+        SW_SUBSYSTEM_NAME( "AudioDumpSubsystem", MemoryTag::Audio );
     };
 } // namespace sw

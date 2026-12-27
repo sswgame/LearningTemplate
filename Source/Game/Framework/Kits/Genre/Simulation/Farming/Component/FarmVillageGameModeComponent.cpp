@@ -16,9 +16,9 @@
 #include "Engine/Data/Serialization/Serializer/SerializeContext.h"
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
 #include "Engine/World/Object/Component/SceneComponent.h"
-#include "Engine/World/Object/GameObject/DerivedKey.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
+#include "Engine/World/Object/GameObject/SpawnedChildKey.h"
 #include "Engine/World/Physics/Component/RigidBodyComponent.h"
 #include "Engine/World/Significance/SignificanceSubsystem.h"
 
@@ -37,19 +37,16 @@ namespace sw
     {
         struct FarmVillageGameModeComponentInternal
         {
-            static constexpr FormatDesc kStateFormat{ "FVIL" };
+            static constexpr StateFormatDesc kStateFormat{ "FVIL" };
 
             /** @brief 시계의 지금 시각을 0 일 0:00 부터 센 분으로 바꿉니다(일정 시스템의 시간 축). */
             static int32 computeAbsoluteMinute( const WorldClock& clock )
             {
-                return clock.getDay() * constant::time::kMinutesPerDay + clock.getHourInt() * constant::time::kMinutesPerHour + clock.getMinute();
+                return clock.getDay() * constant::time::kMinutesPerDay + clock.getWholeHour() * constant::time::kMinutesPerHour + clock.getMinute();
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     FarmVillageGameModeComponent::FarmVillageGameModeComponent( GameObject& owner )
         : GameModeComponent{ owner }
         , _pCatalog{}
@@ -126,7 +123,7 @@ namespace sw
     bool FarmVillageGameModeComponent::talkToVillager( const float3& position )
     {
         const optional<int32> nearest = findNearestVillagerIndex( position );
-        if ( nearest.has_value() == false || _schedule.pushInterruption( *nearest, hashed_string( "Talk" ) ) == false )
+        if ( nearest.has_value() == false || _schedule.pushInterruption( *nearest, _talkInterrupt ) == false )
             return false;
         const hashed_string npcID = _schedule.getNPCID( *nearest );
         SW_LOG_INFO_ID( "FarmVillageGameMode.Talk", "[Village] %# 에게 말을 걸었다", npcID.c_str() );
@@ -136,7 +133,7 @@ namespace sw
         const bool                      bHasReputation = pReputation != nullptr && pReputation->isOpen();
         if ( pState != nullptr && bHasReputation )
         {
-            const BondResult result = pReputation->requireReputation().perform( npcID, hashed_string{ "talk" }, pState->getClock().getDay() );
+            const BondResult result = pReputation->requireReputation().performRequired( npcID, BondRules::kTalkActivity, pState->getClock().getDay() );
             SW_LOG_INFO_ID( "FarmVillageGameMode.TalkBond", "[Village] %# 호감 대화: %#", npcID.c_str(), getEnumName( result ) );
         }
         return true;
@@ -145,7 +142,7 @@ namespace sw
     void FarmVillageGameModeComponent::registerSignificancePolicy( GameObjectManager& manager )
     {
         SignificancePolicy policy{};
-        policy._tag         = hashed_string( "villager" );
+        policy._tag         = _villagerTag;
         policy._table       = _villagerSignificance;
         policy._score       = SW_DELEGATE_METHOD( Delegate<float32( const SignificanceScoreInput& )>, &FarmVillageGameModeComponent::computeVillagerScore, this );
         policy._onAssigned  = SW_DELEGATE_METHOD( Delegate<void( SignificanceComponent& )>, &FarmVillageGameModeComponent::applyVillagerSignificance, this );
@@ -183,6 +180,15 @@ namespace sw
             SW_LOG_ERROR_ID( "FarmVillageGameMode.ReadButListsNo", "[Village] %# was read but lists no villager - the villagers stay home", _scheduleDataPath.c_str() );
             return false;
         }
+        const ReputationComponent* const pReputation = findOnPlayerState<ReputationComponent>();
+        if ( pReputation != nullptr && pReputation->isOpen() )
+        {
+            for ( const NPCScheduleDef& npc : _pCatalog->getNPCs() )
+            {
+                if ( pReputation->requireReputation().hasRequiredActivities( npc._id, { BondRules::kTalkActivity, BondRules::kGiftActivity } ) == false )
+                    return false; // 선물은 `FarmLifeGameModeComponent` 가 같은 주민에게 한다
+            }
+        }
         if ( rebuildNavGrid() == false )
             return false;
         const WorldClock& clock = pState->getClock();
@@ -196,7 +202,7 @@ namespace sw
             _bHasPendingSave = false;
         }
         showAllNPCs();
-        SW_LOG_INFO_ID( "FarmVillageGameMode.VillagerFollowDay", "[Village] %# villager(s) follow %# from day %# %#:%#", _schedule.getNPCCount(), _scheduleDataPath.c_str(), clock.getDay(), clock.getHourInt(),
+        SW_LOG_INFO_ID( "FarmVillageGameMode.VillagerFollowDay", "[Village] %# villager(s) follow %# from day %# %#:%#", _schedule.getNPCCount(), _scheduleDataPath.c_str(), clock.getDay(), clock.getWholeHour(),
                         clock.getMinute() );
         return true;
     }
@@ -204,7 +210,6 @@ namespace sw
     void FarmVillageGameModeComponent::serializeGameState( StateIO& io )
     {
         using Internal = FarmVillageGameModeComponentInternal;
-        // 판이 정확히 같을 때만 읽는다(첫 출시 전이라 옛 판 리더가 없다).
         io.header( Internal::kStateFormat );
         if ( io.isOk() == false )
             return;
@@ -221,7 +226,7 @@ namespace sw
             return;
         }
         // 임시에 끝까지 읽은 뒤에만 바꾼다(반쯤 읽은 상태를 남기지 않는다).
-        if ( io.check( BinarySerializer::deserialize( &state, *ScheduleSaveState::StaticType(), io.getArchive(), {}, SerializeContext::getDefault( SerializePurpose::SaveGame ) ).isRead() ) == false )
+        if ( io.validate( BinarySerializer::deserialize( &state, *ScheduleSaveState::StaticType(), io.getArchive(), {}, SerializeContext::getDefault( SerializePurpose::SaveGame ) ).isRead() ) == false )
         {
             SW_LOG_ERROR_ID( "FarmVillageGameMode.ScheduleSaveStateCould2", "[Village] the schedule save state could not be read" );
             return;
@@ -234,7 +239,7 @@ namespace sw
             {
                 const GameStateComponent* const pState          = GameStateComponent::findOnOwner( *this );
                 const bool                      bScheduleOpened = _pCatalog->getNPCs().empty() == false && pState != nullptr && initializeSchedule( pState->getClock() );
-                if ( io.check( bScheduleOpened ) == false )
+                if ( io.validate( bScheduleOpened ) == false )
                     return;
             }
             _schedule.restoreSaveState( state );
@@ -275,8 +280,7 @@ namespace sw
         float32         nearestDistance = _talkRadius;
         for ( int32 npcIndex = 0; npcIndex < static_cast<int32>( _listPosition.size() ); ++npcIndex )
         {
-            const float3  spot     = _listPosition[static_cast<size_t>( npcIndex )];
-            const float32 distance = float3{ spot._x - position._x, 0.0f, spot._z - position._z }.getLength();
+            const float32 distance = float3::getHorizontalDistance( position, _listPosition[static_cast<size_t>( npcIndex )] );
             if ( distance <= nearestDistance )
             {
                 nearest         = npcIndex;
@@ -309,7 +313,7 @@ namespace sw
             // 이름은 `Villager.<NPC id>` — 시나리오가 `Object.*` 감시 값의 target 으로 쓴다.
             StringBuilder<constant::buffer::kMax128> name;
             name.appendFormat( "Villager.%#", _schedule.getNPCID( npcIndex ).c_str() );
-            GameObject* pVillager = spawnPrefab( manager, _villagerPrefab, DerivedKey::make( 0, static_cast<uint32>( npcIndex ) ), name.c_str() ); // 일정의 NPC 칸은 판 안에서 지우지 않는다
+            GameObject* pVillager = spawnPrefab( manager, _villagerPrefab, SpawnedChildKey::make( 0, static_cast<uint32>( npcIndex ) ), name.c_str() ); // 일정의 NPC 칸은 판 안에서 지우지 않는다
             if ( pVillager == nullptr )
                 continue;
             // 일정 NPC 정체는 이름이 아니라 칸으로 잇는다(디버그 HUD · 상호작용 끼어들기가 읽는다).

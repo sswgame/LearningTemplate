@@ -103,7 +103,7 @@ namespace sw
         ModDigestEntry entry;
         vector<uint8>  listHashByte;
         const bool     bRead = ModManifest::isValidID( idText ) && ModuleVersion::parse( versionText, entry._version ) && contentHashText.size() == kHashTextLength &&
-                           HexUtil::decodeBytes( contentHashText, listHashByte ) && listHashByte.size() == sizeof( entry._contentHash._arrByte );
+                               HexUtil::decodeBytes( contentHashText, listHashByte ) && listHashByte.size() == sizeof( entry._contentHash._arrByte );
         if ( bRead == false )
             return false;
         Memory::copy( entry._contentHash._arrByte, listHashByte.data(), listHashByte.size() );

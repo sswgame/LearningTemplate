@@ -29,7 +29,7 @@ namespace sw
         Crew,
         Sheriff, ///< 처치할 수 있다. 시민 편을 쏘면 함께 쓰러진다
         Impostor,
-        Vulture ///< 시신을 정한 수만큼 먹으면 혼자 이긴다
+        Vulture, ///< 시신을 정한 수만큼 먹으면 혼자 이긴다
     };
 
     ENUM()
@@ -38,7 +38,7 @@ namespace sw
         Lobby = 0, ///< 희망 역할을 고른다
         Playing,
         Meeting, ///< 토론 뒤 투표
-        Finished
+        Finished,
     };
 
     /** @brief 화면에 보일 마지막 사건입니다. */
@@ -54,7 +54,7 @@ namespace sw
         LightsSabotaged,
         LightsFixed,
         BodyEaten,
-        Spoke
+        Spoke,
     };
 
     ENUM()
@@ -63,7 +63,7 @@ namespace sw
         None = 0,
         Crew,
         Impostor,
-        Vulture
+        Vulture,
     };
 
     /** @brief 벽 하나(축 정렬 상자)입니다. 시야와 살아 있는 사람의 걸음 · 목소리를 막습니다. */
@@ -197,8 +197,11 @@ namespace sw
         void update( const HiddenRoleRules& rules, GameSeconds deltaTime, bool bControlLocal );
         /** @brief 사람의 걸음입니다(길이 1 이하). */
         void move( const HiddenRoleRules& rules, int32 playerIndex, const float2& direction, GameSeconds deltaTime );
+        /** @brief 사람 @p playerIndex 가 @p position 에서 @p direction 으로 @p seconds 동안 걸은 자리입니다(벽을 따라 미끄러지고 유령은 지난다). 규칙과 클라이언트의 자기 몸 예측이 함께 쓴다. */
+        float2 computeMove( const HiddenRoleRules& rules, int32 playerIndex, const float2& position, const float2& direction, float32 seconds ) const;
         /** @brief 자리에서 할 수 있는 일 하나를 합니다: 독수리는 시신 먹기, 신고, 긴급 회의, 조명 고치기, 환풍구, 임무 시작. */
-        [[nodiscard]] bool interact( const HiddenRoleRules& rules, int32 playerIndex );
+        /** @brief @p bMayCallMeeting 이 false 면 긴급 회의는 부르지 않습니다(다른 일을 하러 버튼 앞을 지나는 봇). */
+        [[nodiscard]] bool interact( const HiddenRoleRules& rules, int32 playerIndex, bool bMayCallMeeting = true );
         /** @brief 살인자 · 보안관이 가장 가까운 사람을 쓰러뜨립니다. */
         [[nodiscard]] bool attack( const HiddenRoleRules& rules, int32 playerIndex );
         /** @brief 살인자가 조명을 끕니다. */
@@ -211,6 +214,8 @@ namespace sw
         void downPlayer( const HiddenRoleRules& rules, int32 playerIndex );
         /** @brief 개발 명령 · 시나리오가 사람을 놓는 자리입니다. */
         void placePlayer( int32 playerIndex, const float2& position );
+        /** @brief 플레이어 0 을 뺀 산 사람이 모두 @p suspect 를 범인으로 알게 합니다(개발 명령의 판 만들기 — 회의의 봇 표가 그 사람에게 간다). */
+        void setSuspect( int32 suspect );
         void setBotsFrozen( bool bFrozen ) { _bBotsFrozen = bFrozen; }
         /** @brief 접속한 사람이 쥔 자리의 비트 마스크입니다. 그 자리는 봇이 몰지 않습니다. */
         void setHumanMask( uint32 mask ) { _humanMask = mask; }
@@ -225,6 +230,8 @@ namespace sw
         int32 countListeners( const HiddenRoleRules& rules, int32 speakerIndex ) const;
         /** @brief 아직 안 한 임무 자리입니다. */
         optional<int32> findNextTask( int32 playerIndex ) const;
+        /** @brief 플레이어 0 을 뺀 산 사람 가운데 @p role 인 첫 번째입니다. */
+        optional<int32> findLivingOther( HiddenRoleRole role ) const;
         /** @brief 남은 시신 가운데 첫 번째의 주인입니다. */
         optional<int32> findBody() const;
 

@@ -67,10 +67,7 @@ namespace sw
             static constexpr const utf8* kDashName     = "dash";
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     MetroidvaniaAbilitySet::MetroidvaniaAbilitySet( const MetroidvaniaCatalog& catalog )
         : _pCatalog{ &catalog }
         , _baseSettings{ catalog.getBaseMotor() }

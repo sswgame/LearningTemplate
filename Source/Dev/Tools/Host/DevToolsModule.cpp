@@ -44,7 +44,7 @@ namespace sw
         class DevConsoleHostSubsystem final : public Subsystem
         {
         public:
-            SW_SUBSYSTEM_NAME( "DevConsole" );
+            SW_SUBSYSTEM_NAME( "DevConsole", MemoryTag::EngineMisc );
 
             /** @brief @p pDevTools 는 개발 계층의 칸을 가리킨다 — 호스트 범위를 세울 때 채워지고, 이 서비스는 그 뒤에 선다. */
             DevConsoleHostSubsystem( DevToolsHostSubsystem* const& pDevTools, const utf8* pGameServiceName, HostKind hostKind )
@@ -123,7 +123,7 @@ namespace sw
             unique_ptr<IHostModule> createEditorHostModule( IHostLoop& loop ) override
             {
                 // 에디터 호스트 모듈은 클라이언트 전용 소스에 있다(`Host/Client/`). 전용 서버에는 그 부분이 없다.
-                IDevToolsClientSubsystem* const pClientSubsystem = IDevToolsClientSubsystem::find();
+                IDevToolsClientSubsystem* const pClientSubsystem = _pDevTools->findClientSubsystem();
                 if ( pClientSubsystem == nullptr )
                 {
                     SW_LOG_ERROR_ID( "DevToolsModule.EnableEditorNeedsClient", "-EnableEditor needs the client part of the dev tools, which this host does not build" );
@@ -131,7 +131,7 @@ namespace sw
                 }
                 return pClientSubsystem->createEditorHostModule( loop, *_pEngine, getReloadManager() );
             }
-            Subscription addOnBeforeReloadBatch( BeforeReloadBatchDelegate onBeforeBatch ) override { return _moduleReload.addOnBeforeReloadBatch( onBeforeBatch ); }
+            Subscription subscribeBeforeReloadBatch( BeforeReloadBatchDelegate onBeforeBatch ) override { return _moduleReload.subscribeBeforeReloadBatch( onBeforeBatch ); }
             void         requestReload( const utf8* pModuleName ) override { _moduleReload.requestReload( pModuleName ); }
             void         updateModuleReload() override { _moduleReload.update(); }
 #else
@@ -143,7 +143,7 @@ namespace sw
             }
             unique_ptr<IGameModuleLoader> createGameModuleLoader( IHostLoop& /*loop*/ ) override
             {
-                internal::reportContractViolation( SW_FUNCTION_SIGNATURE ); // 정적 구성의 루프는 정적 적재기를 직접 든다(`HostLaunch::makeHostLoop`)
+                internal::LowLevelReportUtil::reportContractViolation( SW_FUNCTION_SIGNATURE ); // 정적 구성의 루프는 정적 적재기를 직접 든다(`HostLaunch::makeHostLoop`)
                 return nullptr;
             }
             unique_ptr<IHostModule> createEditorHostModule( IHostLoop& /*loop*/ ) override
@@ -153,7 +153,7 @@ namespace sw
                                  "-EnableEditor needs the editor module, which a build with statically linked modules (Web, Android) does not have - run it from a desktop Dev build." );
                 return nullptr;
             }
-            Subscription addOnBeforeReloadBatch( BeforeReloadBatchDelegate ) override { return Subscription{}; }
+            Subscription subscribeBeforeReloadBatch( BeforeReloadBatchDelegate ) override { return Subscription{}; }
             void         requestReload( const utf8* pModuleName ) override
             {
                 SW_LOG_WARNING_ID( "DevToolsModule.ReloadStaticModules", "Module reload of %# is not available - this build links its modules statically", pModuleName != nullptr ? pModuleName : "" );
@@ -200,7 +200,7 @@ namespace sw
             HostTaskResult runAfterHostSubsystems( const CommandLine& commandLine ) override
             {
                 // 지금은 초상화 굽기 하나다. 렌더러가 없는 전용 서버에는 클라이언트 부분이 없다.
-                IDevToolsClientSubsystem* const pClientSubsystem = IDevToolsClientSubsystem::find();
+                IDevToolsClientSubsystem* const pClientSubsystem = _pDevTools->findClientSubsystem();
                 return pClientSubsystem != nullptr ? pClientSubsystem->runPortraitBake( *_pEngine, commandLine ) : HostTaskResult::NotRequested;
             }
 
@@ -239,7 +239,7 @@ namespace sw
             /** @brief 핫 리로드 매니저입니다. `initializeModuleReload` 가 성공한 뒤에만 부른다(호스트의 부팅 열 차례). 없으면 부른 쪽의 잘못이라 모든 구성에서 멈춘다. */
             ModuleHotReloadManager& getReloadManager()
             {
-                return internal::requireNonNull( _moduleReload.findModuleHotReloadManager(), SW_FUNCTION_SIGNATURE );
+                return internal::LowLevelReportUtil::requireNonNull( _moduleReload.findModuleHotReloadManager(), SW_FUNCTION_SIGNATURE );
             }
 #endif
 

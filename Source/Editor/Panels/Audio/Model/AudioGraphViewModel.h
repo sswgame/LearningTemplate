@@ -189,7 +189,7 @@ namespace sw::editor
         /** @brief 핀 id 의 노드 번호와 방향입니다. 모르는 핀이면 false 입니다(소스 노드의 들어오는 핀 포함). */
         [[nodiscard]] bool tryDecodePinID( uint32 pinID, uint32& outNodeIndex, bool& outbInput ) const;
         /** @brief 링크 id 의 받는 노드와 입력 자리입니다. 지금 모델에 없는 링크면 false 입니다. */
-        [[nodiscard]] bool tryDecodeLinkID( uint32 linkID, uint32& outReaderIndex, uint32& outInputSlot ) const;
+        [[nodiscard]] bool tryDecodeLinkID( uint32 linkID, uint32& outReaderIndex, uint32& outInputKey ) const;
 
         /** @brief 받는 노드의 입력 자리 하나를 지웁니다. 자리가 없으면 false 입니다. */
         [[nodiscard]] static bool disconnect( AudioGraphDef& inoutDef, uint32 readerIndex, uint32 inputSlot );
@@ -203,7 +203,7 @@ namespace sw::editor
         AudioGraphDef          _editGraph;         ///< 고치는 중인 그래프 사본(파일에서 읽음)
         EditorGraphNodeIDTable _nodeIDs;           ///< 노드 번호 → 캔버스 id(`rebuildNodeIDs` 가 맞춘다)
         vector<uint32>         _listOrder;         ///< 처리 순서 버퍼
-        AudioPlayingID         _previewID;         ///< 미리 듣기의 재생 id 다(0 = 없음).
+        SoundPlayingID         _previewID;         ///< 미리 듣기의 재생 id 다(0 = 없음).
         const utf8*            _pPendingEditLabel; ///< 아직 알리지 않은 편집의 되돌리기 이름(nullptr = 없음)
         ListSelection          _selectedNode;      ///< 고른 노드 번호(-1 = 없음)
         int32                  _pendingPlacedNode; ///< 다음 캔버스 프레임에서 위치를 정할 새 노드 번호(-1 = 없음)

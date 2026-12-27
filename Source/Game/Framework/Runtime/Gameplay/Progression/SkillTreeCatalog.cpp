@@ -5,14 +5,14 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/Constants.h"
 #include "Core/Math/MathUtil.h"
-#include "Core/String/StringUtil.h"
 
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
 #include "Engine/Data/Serialization/XML/XMLFields.h"
-#include "Engine/Data/Serialization/XML/XMLReadUtil.h"
 #include "Engine/System/Module/ModuleSharedAssetCache.h"
 
 #include "Game/Framework/Runtime/Base/GameData/XMLCatalogElement.h"
+
+#include "Foundation/Reflection/ReflectionValidation.h"
 
 namespace sw
 {
@@ -74,9 +74,29 @@ namespace sw
         return listUnlearnable;
     }
 
+    bool SkillTreeDef::validateStatNames( vector_reference<const utf8* const> listName, ValidationContext& context ) const
+    {
+        bool bValid = true;
+        for ( const SkillDef& skill : _listSkill )
+        {
+            bValid = skill._statsPerRank.validateNames( listName, skill._id.c_str(), context ) && bValid;
+        }
+        return bValid;
+    }
+
     // ------------------------------------------------------------------------------
     // SkillTreeCatalog
     // ------------------------------------------------------------------------------
+
+    bool SkillTreeCatalog::validateStatNames( vector_reference<const utf8* const> listName ) const
+    {
+        ValidationContext context( kXMLRootName );
+        for ( const SkillTreeDef& tree : getAll() )
+        {
+            (void)tree.validateStatNames( listName, context ); // 틀린 이름을 모두 적고 끝에서 판정한다
+        }
+        return context.report();
+    }
 
     XMLElementReadResult SkillTreeCatalog::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
     {
@@ -90,7 +110,7 @@ namespace sw
     bool SkillTreeCatalog::loadTree( const XMLNode& treeNode, ValidationContext& context )
     {
 
-        auto [head, bHeadRead] = XMLFields::readProperties<SkillTreeHeadParams>( treeNode, context );
+        auto [head, bHeadRead] = XMLFields::readProperties<SkillTreeHeaderParams>( treeNode, context );
         if ( bHeadRead == false )
             return false;
         SkillTreeDef tree;
@@ -100,30 +120,13 @@ namespace sw
         for ( const XMLNode node : treeNode.children( "Skill" ) )
         {
             // 적지 않은 칸은 SkillDef 의 초기값이다. 깨진 값 · 범위 밖 값은 그 스킬을 넣지 않는 오류다(자르지 않는다).
-            PropertyReadResult<SkillDef> skillRead = XMLFields::readProperties<SkillDef>( node, context );
-            SkillDef&                    skill     = skillRead._value; // 람다가 잡는다 — C++17 은 구조적 바인딩을 람다로 잡지 못한다
-            bool                         bValid    = skillRead._bValid;
+            auto [skill, bSkillRead] = XMLFields::readProperties<SkillDef>( node, context );
             if ( skill._id.empty() )
                 continue;
             const utf8* const pID = skill._id.c_str();
             if ( skill._name.empty() )
                 skill._name = pID;
-            // "basic:2,stance" 형식이며, 이름:랭크로 적고 랭크를 생략하면 SkillRequirement 의 초기값(1)이다. 읽히지 않거나 1 아래인 랭크는 오류다.
-            XMLReadUtil::forEachNamedNumber( node.getAttributeText( "requires" ), SkillRequirement{}._rank, XMLReadUtil::MissingValue::UseDefault,
-                                             [&]( string_view token, string_view skillName, int32 rank, bool bNumberValid )
-            {
-                if ( bNumberValid == false || rank < 1 )
-                {
-                    context.addError( "SkillTree.SkillInvalidRequirement", "skill '%#' has an invalid requirement '%#'", pID, token );
-                    bValid = false;
-                    return;
-                }
-                SkillRequirement requirement;
-                requirement._skillID = hashed_string( skillName );
-                requirement._rank    = rank;
-                skill._listRequirement.push_back( requirement );
-            } );
-            if ( bValid == false )
+            if ( bSkillRead == false )
             {
                 context.addError( "SkillTree.SkillInvalidFieldsSkipped", "skill '%#' has invalid fields - skipped", pID );
                 bTreeValid = false;
@@ -165,7 +168,7 @@ namespace sw
             }
             tree._listSkill.push_back( skill );
         }
-        // 없는 선행 스킬은 참조 표(`engine/settings/datacatalogreferences.xml` — 같은 트리 안)가 오류로 알리고 로드를 멈춘다(예전에는 경고만 하고 영원히 못 배우는 스킬이 섰다).
+        // 없는 선행 스킬은 참조 표(`engine/settings/data_catalog_references.xml` — 같은 트리 안)가 오류로 알리고 로드를 멈춘다(예전에는 경고만 하고 영원히 못 배우는 스킬이 섰다).
         for ( const hashed_string& skillID : tree.collectUnlearnableSkills() )
         {
             context.addError( "SkillTree.SkillNeverLearnable", "skill '%#' of tree '%#' can never be learned (missing, unreachable or circular requirements)", skillID.c_str(), tree._id.c_str() );
@@ -393,10 +396,7 @@ namespace sw
         *this            = std::move( restored );
         return true;
     }
-} // namespace sw
 
-namespace sw
-{
-    /** 쓰는 쪽은 공유 캐시의 한 벌을 받는다(`SharedAssetCache<SkillTreeCatalog>::acquire`). 경로 규칙 없이 접미사로 가르는 종류라 카탈로그 편집기에는 나오지 않는다. */
-    SW_MODULE_SHARED_ASSET_CACHE( SkillTreeCatalog, SkillTreeCatalog, SW_GAME_API, SkillTreeCatalog::kAssetType.withLoader( AssetTypeLoader::of<SkillTreeCatalog>( MemoryTag::Game ) ) );
+    /** 쓰는 쪽은 공유 캐시의 한 벌을 받는다(`SharedAssetCache<SkillTreeCatalog>::acquire`). */
+    SW_MODULE_SHARED_ASSET_CACHE( SkillTreeCatalog, SkillTreeCatalog, SW_GAME_API, SkillTreeCatalog::kAssetType.withSuffixPathRule().withLoader( AssetTypeLoader::of<SkillTreeCatalog>( MemoryTag::Game ) ) );
 } // namespace sw

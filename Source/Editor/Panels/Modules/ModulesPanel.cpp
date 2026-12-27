@@ -7,7 +7,7 @@
 #include "Editor/Common/Commands/Diagnostics/EditorModuleDetail.h"
 #include "Editor/Common/Commands/EditorCommandSubsystem.h"
 #include "Editor/Common/GUI/EditorChrome.h"
-#include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"
+#include "Editor/Common/GUI/Panel/EditorPanelCollectionSubsystem.h"
 #include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
 #include "Editor/Common/Input/EditorAutomationInput.h"
 #include "Editor/Common/Input/EditorInputGUI.h"
@@ -40,38 +40,24 @@ namespace sw::editor
 
     void ModulesPanel::onPanelOpened()
     {
-        // 카탈로그는 처음 열 때 한 번 읽는다. 다시 연 패널은 앞 결과를 그대로 쓴다(새로 고침은 단추).
+        // 카탈로그는 처음 열 때 한 번 읽는다. 표는 빌드가 실행 파일에 넣은 것이라 다시 읽을 것이 없다.
         if ( _model.isReady() == false )
-            _model.requestReload();
+            _model.applyModuleTable( ModuleCatalog::getBuildTableText() );
     }
 
     void ModulesPanel::drawContent()
     {
-        _model.pollReload();
-        if ( _model.isReady() == false )
-        {
-            EditorWidgets::drawEmptyHint( SW_LOCKEY( "EditorSettings", "ReadingModules" ) );
-            return;
-        }
         if ( _model.getLoadError().empty() == false )
         {
             EditorThemeUtil::textError( _model.getLoadError().c_str() );
-            // 매니페스트를 고친 뒤 다시 읽을 길이 있어야 한다 — 없으면 오류가 다시 시작할 때까지 남는다.
-            if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdVerb", "Refresh" ) } ) )
-                _model.requestReload();
-            EditorWidgets::drawTooltip( SW_LOCKEY( "EditorSettings", "RefreshModules" ) );
             return;
         }
         if ( _model.hasChangedSinceStart() )
         {
             EditorThemeUtil::textWarning( SW_LOCKEY( "EditorSettings", "ModuleSetChanged" ) );
-            if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonShape::SmallText, SW_LOCKEY( "EdText", "Build" ), SW_LOCKEY( "EditorSettings", "BuildModules" ) ) ) )
+            if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonKind::SmallText, SW_LOCKEY( "EdText", "Build" ), SW_LOCKEY( "EditorSettings", "BuildModules" ) ) ) )
                 (void)ModulesViewModel::requestBuildAll(); // 막혀 있으면 빌드 상태 표시가 알린다
         }
-        if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdVerb", "Refresh" ) } ) )
-            _model.requestReload();
-        EditorWidgets::drawTooltip( SW_LOCKEY( "EditorSettings", "RefreshModules" ) );
-        ImGui::SameLine();
         EditorWidgets::drawSearchField( "##ModuleFilter", _filter, SW_LOCKEY( "EditorSettings", "SearchModulesHint" ), EditorWidth::fill(), false, "modules.search" );
         drawFilters();
         const EditorListFilter filter{ _filter.c_str() };
@@ -79,22 +65,22 @@ namespace sw::editor
         // 테이블과 상세를 위아래로 나눈다 — 상세가 있으면 테이블은 남은 높이의 60% 를 쓴다
         const float32 listHeight = _model.getSelectedModule().empty() ? 0.0f : ImGui::GetContentRegionAvail().y * 0.6f;
         {
-            const EditorChildScope childScope = EditorWidgets::beginChild( "##ModuleList", EditorSize{ EditorWidth::inherit(), EditorHeight::measured( listHeight ) } );
-            uint32                 shownCount{ 0 };
+            const ScopedEditorChild childScope = EditorWidgets::beginChild( "##ModuleList", EditorSize{ EditorWidth::inherit(), EditorHeight::measured( listHeight ) } );
+            uint32                  shownCount{ 0 };
             for ( uint32 kindIndex = 0; kindIndex < SW_COUNT_OF( ModulesViewModel::kArrKindOrder ); ++kindIndex )
             {
                 const ModuleKind kind = ModulesViewModel::kArrKindOrder[kindIndex];
                 if ( _model.isKindVisible( kind ) == false )
                     continue;
-                const EditorTreeNodeScope section = EditorWidgets::drawTreeNode( { EditorTreeNodeShape::Header, LocalizedText::findEnum( kind ), EditorTreeNodeFlags::DefaultOpen } );
+                const ScopedEditorTreeNode section = EditorWidgets::drawTreeNode( { EditorTreeNodeKind::Header, LocalizedText::findEnum( kind ), EditorTreeNodeFlags::DefaultOpen } );
                 if ( section.isOpen() == false )
                     continue;
-                const EditorTableScope table = EditorWidgets::beginTable( LocalizedText::findEnum( kind ),
-                                                                          { EditorTableColumn::fixed( "On", EditorWidth::px( EditorPx{ 32.0f } ) ),
-                                                                            { "Module" },
-                                                                            EditorTableColumn::fixed( "Version", EditorWidth::px( EditorPx{ 64.0f } ) ),
-                                                                            { "Status" } },
-                                                                          ImGuiTableFlags_RowBg | ImGuiTableFlags_BordersInnerV );
+                const ScopedEditorTable table = EditorWidgets::beginTable( LocalizedText::findEnum( kind ),
+                                                                           { EditorTableColumn::fixed( "On", EditorWidth::px( EditorPx{ 32.0f } ) ),
+                                                                             { "Module" },
+                                                                             EditorTableColumn::fixed( "Version", EditorWidth::px( EditorPx{ 64.0f } ) ),
+                                                                             { "Status" } },
+                                                                           ImGuiTableFlags_RowBg | ImGuiTableFlags_BordersInnerV );
                 if ( table.isOpen() == false )
                     continue;
                 // 거른 줄은 ViewModel 이 검색 글 · 필터 · 카탈로그가 바뀐 때에만 다시 짓는다. 버전 글 · 켜짐 · 꺼진 까닭은 카탈로그를 받을 때 한 번 만든 줄(`ModuleRow`)에서 읽는다.
@@ -107,22 +93,22 @@ namespace sw::editor
                     {
                         const ModuleRow&      row      = *listShown[static_cast<size_t>( rowIndex )];
                         const ModuleManifest& manifest = *row._pManifest;
-                        const EditorIDScope   idScope( manifest._name.c_str() );
+                        const ScopedEditorID  idScope( manifest._name.c_str() );
                         ImGui::TableNextRow();
                         ImGui::TableSetColumnIndex( 0 );
                         bool       bOn     = row._bActive;
                         const bool bLocked = ModulesViewModel::isLocked( kind );
                         {
-                            const EditorChromeScope disabledScope = EditorChrome::beginDisabled( bLocked );
-                            if ( EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, "##On", &bOn } ) )
+                            const ScopedEditorChrome disabledScope = EditorChrome::beginDisabled( bLocked );
+                            if ( EditorWidgets::drawToggle( { EditorToggleKind::Checkbox, "##On", &bOn } ) )
                                 requestToggle( manifest._name, bOn );
-                            EditorAutomationMarks::recordFormat( "modules.toggle.%#", manifest._name.c_str() );
+                            EditorAutomationTags::recordFormat( "modules.toggle.%#", manifest._name.c_str() );
                         }
                         EditorWidgets::drawTooltip( bLocked ? SW_LOCKEY( "EditorSettings", "ModuleLocked" ) : SW_LOCKEY( "EditorSettings", "ModuleToggle" ) );
                         ImGui::TableSetColumnIndex( 1 );
                         if ( EditorWidgets::drawSelectable( { manifest._name.c_str(), _model.getSelectedModule() == manifest._name } ) )
                             _model.selectModule( manifest._name );
-                        EditorAutomationMarks::recordFormat( "modules.row.%#", manifest._name.c_str() ); // 시나리오가 행을 골라 상세 절(modules.detail)을 연다(검색 칸으로 거른 뒤 보이는 줄)
+                        EditorAutomationTags::recordFormat( "modules.row.%#", manifest._name.c_str() ); // 시나리오가 행을 골라 상세 절(modules.detail)을 연다(검색 칸으로 거른 뒤 보이는 줄)
                         EditorWidgets::drawTooltip( manifest._description.c_str() );
                         ImGui::TableSetColumnIndex( 2 );
                         ImGui::TextDisabled( "%s", row._version.c_str() );
@@ -143,7 +129,7 @@ namespace sw::editor
 
     void ModulesPanel::drawPreview()
     {
-        const EditorPopupScope popupScope = EditorWidgets::beginCenteredModal( "Confirm Module Change" );
+        const ScopedEditorPopup popupScope = EditorWidgets::beginCenteredModal( "Confirm Module Change" );
         if ( popupScope.isOpen() == false )
             return;
         const string&                      pendingModule     = _model.getPendingModule();
@@ -186,7 +172,7 @@ namespace sw::editor
         EditorWidth::measured( comboWidth ).applyToNextItem();
         const int32 kindFilter   = _model.getKindFilter();
         const utf8* pKindPreview = kindFilter < 0 ? SW_LOCKEY( "EditorSettings", "ModuleKindAll" ) : LocalizedText::findEnum( static_cast<ModuleKind>( kindFilter ) );
-        if ( const EditorMenuScope combo = EditorWidgets::beginCombo( "##ModuleKindFilter", pKindPreview ) )
+        if ( const ScopedEditorMenu combo = EditorWidgets::beginCombo( "##ModuleKindFilter", pKindPreview ) )
         {
             if ( EditorWidgets::drawSelectable( { SW_LOCKEY( "EditorSettings", "ModuleKindAll" ), kindFilter < 0 } ) )
                 _model.setKindFilter( constant::invalid_index::kInt32 );
@@ -214,7 +200,7 @@ namespace sw::editor
         if ( _model.makeSelectedDetail( detail ) == false )
             return; // 고른 것이 없거나 새로 고침으로 사라졌다
         ImGui::SeparatorText( detail._name.c_str() );
-        EditorAutomationMarks::record( "modules.detail" );
+        EditorAutomationTags::record( "modules.detail" );
         if ( detail._description.empty() == false )
             ImGui::TextWrapped( "%s", detail._description.c_str() );
         ImGui::Text( "%s: %s", SW_LOCKEY( "EditorSettings", "ModuleVersion" ), detail._version.c_str() );
@@ -227,10 +213,10 @@ namespace sw::editor
         const ModuleManifest* pManifest = _model.getCatalog().findManifest( detail._name );
         const bool            bLocked   = pManifest == nullptr || ModulesViewModel::isLocked( pManifest->_kind );
         {
-            const EditorChromeScope disabledScope = EditorChrome::beginDisabled( detail._bHasOverride == false || bLocked );
-            if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EditorSettings", "ModuleResetOverride" ) } ) )
+            const ScopedEditorChrome disabledScope = EditorChrome::beginDisabled( detail._bHasOverride == false || bLocked );
+            if ( EditorWidgets::drawButton( { EditorButtonKind::SmallText, SW_LOCKEY( "EditorSettings", "ModuleResetOverride" ) } ) )
                 requestToggle( detail._name, detail._bEnabledByDefault ); // 기본과 같아지면 setOverride 가 줄을 지운다
-            EditorAutomationMarks::record( "modules.reset" );
+            EditorAutomationTags::record( "modules.reset" );
         }
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorSettings", "ModuleResetOverrideTip" ) );
 
@@ -246,7 +232,7 @@ namespace sw::editor
     {
         fixed_string<constant::buffer::kMax128> treeLabel;
         formatTruncated( treeLabel, "%# (%#)", pTitle, static_cast<int32>( listName.size() ) );
-        const EditorTreeNodeScope node = EditorWidgets::drawTreeNode( { EditorTreeNodeShape::Node, treeLabel.c_str(), EditorTreeNodeFlags::DefaultOpen, pTreeID } );
+        const ScopedEditorTreeNode node = EditorWidgets::drawTreeNode( { EditorTreeNodeKind::Node, treeLabel.c_str(), EditorTreeNodeFlags::DefaultOpen, pTreeID } );
         if ( node.isOpen() == false )
             return;
         for ( const string& name : listName )
@@ -267,7 +253,7 @@ namespace sw::editor
 
     uint32 ModulesPanel::getPreviewNewlyInactiveCount()
     {
-        const ModulesPanel* pPanel = getInEditorScope<EditorPanelRegistrySubsystem>().findPanel<ModulesPanel>(); // 필수 서비스: 없으면 버그(getInEditorScope 가 멈춘다)
+        const ModulesPanel* pPanel = getInEditorScope<EditorPanelCollectionSubsystem>().findPanel<ModulesPanel>(); // 필수 서비스: 없으면 버그(getInEditorScope 가 멈춘다)
         if ( pPanel == nullptr || pPanel->_model.hasPending() == false )
             return 0u; // 패널이 없거나 미리보기를 묻고 있지 않다
         return static_cast<uint32>( pPanel->_model.getNewlyInactive().size() );

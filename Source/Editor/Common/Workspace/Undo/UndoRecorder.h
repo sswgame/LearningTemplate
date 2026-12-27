@@ -17,7 +17,7 @@
 namespace sw
 {
     class CommandStack;
-    class CommandStackInteractionScope;
+    class ScopedCommandStackInteraction;
 } // namespace sw
 
 namespace sw::editor
@@ -90,7 +90,7 @@ namespace sw::editor
         /** @brief 끄는 구간을 쥐고 있으면 true 입니다(쥔 동안 이 스택은 되돌리기를 거절한다). */
         [[nodiscard]] bool isHolding() const { return _bHolding != 0; }
         /**
-         * @brief 바깥에서 구간을 재는 기록(`EditorStateTextHistory` — 글 구간 `DocumentEditSpan`)이 쥠 상태를 맞춥니다. 쥐면 스택 상호작용을 열고, 놓으면 닫는다.
+         * @brief 바깥에서 구간을 재는 기록(`EditorStateTextHistory` — 글 구간 `DocumentEditTransaction`)이 쥠 상태를 맞춥니다. 쥐면 스택 상호작용을 열고, 놓으면 닫는다.
          * @details 단계를 올리기 앞에 놓아야 다음 Ctrl+Z 가 그 단계를 되돌린다.
          */
         void setHolding( bool bHolding );
@@ -101,19 +101,19 @@ namespace sw::editor
         void pushHeld( string_view label );
 
     private:
-        CommandStack&                            _stack;         ///< 명령을 올릴 스택(문서 패널의 것)
-        unique_ptr<UndoStepOwner>                _pOwner;        ///< 올린 명령의 주인. 바꾸면 앞 주인의 명령이 스택에서 빠진다
-        unique_ptr<DocumentEditRecorder>         _pEditRecorder; ///< `getEditRecorder` — 헤더가 창구를 값으로 들면 View 가 막힌 헤더를 끈다
-        unique_ptr<CommandStackInteractionScope> _pInteraction;  ///< 구간을 쥔 동안 되돌리기를 거절한다
-        Delegate<void()>                         _captureBefore;
-        Delegate<void( string_view )>            _pushBefore;
-        InteractionDelegate                      _readInteraction;
-        string                                   _heldLabel;     ///< 쥔 구간의 되돌리기 이름(구간의 마지막 편집)
-        uint64                                   _lastVersion;   ///< 방금 올린 명령의 판 번호(`CommandStack::getVersion`). 없으면 0 이다(명령의 번호는 1 부터)
-        uint64                                   _editStep;      ///< `getEditStep`
-        uint64                                   _savedEditStep; ///< 저장 지점의 편집 단계 번호
-        uint64                                   _nextEditStep;  ///< 다음 편집에 매길 번호(늘기만 한다)
-        uint8                                    _bHolding : 1;  ///< 끄는 구간을 쥐고 있다
-        [[maybe_unused]] uint8                   _reserved : 7;
+        CommandStack&                             _stack;         ///< 명령을 올릴 스택(문서 패널의 것)
+        unique_ptr<UndoStepOwner>                 _pOwner;        ///< 올린 명령의 주인. 바꾸면 앞 주인의 명령이 스택에서 빠진다
+        unique_ptr<DocumentEditRecorder>          _pEditRecorder; ///< `getEditRecorder` — 헤더가 창구를 값으로 들면 View 가 막힌 헤더를 끈다
+        unique_ptr<ScopedCommandStackInteraction> _pInteraction;  ///< 구간을 쥔 동안 되돌리기를 거절한다
+        Delegate<void()>                          _captureBefore;
+        Delegate<void( string_view )>             _pushBefore;
+        InteractionDelegate                       _readInteraction;
+        string                                    _heldLabel;     ///< 쥔 구간의 되돌리기 이름(구간의 마지막 편집)
+        uint64                                    _lastVersion;   ///< 방금 올린 명령의 판 번호(`CommandStack::getVersion`). 없으면 0 이다(명령의 번호는 1 부터)
+        uint64                                    _editStep;      ///< `getEditStep`
+        uint64                                    _savedEditStep; ///< 저장 지점의 편집 단계 번호
+        uint64                                    _nextEditStep;  ///< 다음 편집에 매길 번호(늘기만 한다)
+        uint8                                     _bHolding : 1;  ///< 끄는 구간을 쥐고 있다
+        [[maybe_unused]] uint8                    _reserved : 7;
     };
 } // namespace sw::editor

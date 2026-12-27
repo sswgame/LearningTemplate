@@ -32,14 +32,11 @@ namespace sw
     enum class HTTPMethod : uint8
     {
         Get = 0,
-        Post
+        Post,
     };
 
     SW_API const utf8* toString( HTTPMethod method );
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 머리 하나입니다. 쿼리나 폼의 이름과 값 한 쌍으로도 씁니다.
      * @details 값에 자격(`Authorization` 토큰 · 쿠키 · 폼의 `client_secret` · 받은 리다이렉트 코드)이 실리므로 사라지거나 덮일 때 두 글을 지운다.
@@ -72,10 +69,7 @@ namespace sw
         /** @brief `이름=값&…` 을 쌍 목록으로 풉니다(`+` 는 공백). 틀린 퍼센트 인코딩이 있으면 false 입니다. */
         [[nodiscard]] static bool decodeForm( string_view text, vector<HTTPHeader>& outListPair );
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief HTTP 상한 값들입니다. */
     struct HTTPConstant
     {
@@ -109,10 +103,7 @@ namespace sw
         int32 _maxResponseBodyBytes{ HTTPConstant::kDefaultMaxBodyBytes };
         int32 _maxConcurrentRequests{ HTTPConstant::kDefaultMaxConcurrentRequests }; ///< 넘으면 바로 전송 실패(쌓지 않는다)
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 응답의 갈래입니다(`HTTPClientResponse::getKind`). 공급자는 이 위에 자기 뜻만 얹는다 — 상태 코드의 범위를 다시 가르지 않는다. */
     ENUM()
     enum class HTTPResponseKind : uint8
@@ -126,7 +117,7 @@ namespace sw
         RetryLater,          ///< 408 · 425. 서버가 이번 요청을 처리하지 않았고 같은 요청을 다시 보내면 된다(RFC 9110 15.5.9, RFC 8470 5.2)
         ServerError,         ///< 5xx
         Unexpected,          ///< 1xx · 3xx. 요청에 대한 판단이 없다. 클라이언트가 리다이렉트를 따라가지 않으므로 주소나 중간 장비의 상태다
-        Refused              ///< 그 밖의 4xx. 요청이 거절됐고 다시 보내도 같다
+        Refused,             ///< 그 밖의 4xx. 요청이 거절됐고 다시 보내도 같다
     };
 
     /** @brief 받은 응답 하나입니다. 전송이 실패하면(연결, TLS, 시한, 상한) 갈래가 `TransportFailed` 이고 상태 코드는 0 입니다. */
@@ -176,10 +167,7 @@ namespace sw
         string _failureText{};
         int32  _statusCode{ 0 };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 서버가 받은 요청 하나입니다. 루프백 리다이렉트와 테스트 서버가 씁니다. */
     struct SW_API HTTPServerRequest
     {
@@ -193,10 +181,7 @@ namespace sw
         const HTTPHeader* findQuery( string_view name ) const;
         string_view       getBodyText() const { return _bodyBytes.view(); }
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 서버가 돌려줄 응답입니다. */
     struct SW_API HTTPServerResponse
     {
@@ -207,16 +192,13 @@ namespace sw
         /** @brief 상태 줄 · 머리 · 본문을 씁니다. 쓸 수 없는 머리(`HTTPHeader::isWritable`)가 있으면 아무것도 쓰지 않고 false 입니다. */
         [[nodiscard]] static bool write( const HTTPServerResponse& response, vector<uint8>& outBytes );
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 요청이 받아들이는 HTTP 프로토콜입니다(`HTTPClientRequest::_protocolMode`). 제공자를 소유하는 묶음(`OwnedHTTPClient`)도 같은 값으로 TLS 를 등록한다. */
     ENUM()
     enum class HTTPProtocolMode : uint8
     {
         Negotiated = 0, ///< TLS 의 ALPN 이 고른 것을 쓴다. 서버가 `h2` 를 고르면 HTTP/2, 고르지 않으면 HTTP/1.1 이다
-        RequireHTTP2    ///< `h2` 가 협상되지 않으면 보내지 않고 전송 실패다(HTTP/2 만 받는 APNs). 평문 주소도 전송 실패다
+        RequireHTTP2,   ///< `h2` 가 협상되지 않으면 보내지 않고 전송 실패다(HTTP/2 만 받는 APNs). 평문 주소도 전송 실패다
     };
 
     /** @brief 나가는 요청 하나입니다. */
@@ -241,10 +223,7 @@ namespace sw
          */
         [[nodiscard]] static bool write( const HTTPClientRequest& request, const HTTPAddress& url, SecretBuffer& outBytes );
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class HTTPMessageParser
      * @brief 증분 HTTP/1.1 메시지 파서입니다.
@@ -290,7 +269,7 @@ namespace sw
             ChunkDataEnd,
             Trailer,
             UntilClose,
-            Done
+            Done,
         };
 
         StreamParseResult fail( const utf8* pReason, int32 failureStatus = HTTPConstant::kStatusBadRequest );

@@ -12,7 +12,7 @@
 #include "Game/Framework/Kits/Feature/Online/Trade/Server/TradeStateMachine.h"
 #include "Game/Framework/Runtime/Online/Audit/Server/ServiceAuditLog.h"
 #include "Game/Framework/Runtime/Online/Config/Server/RemoteConfig.h"
-#include "Game/Framework/Runtime/Online/Ledger/Server/Ledger.h"
+#include "Game/Framework/Runtime/Online/Ledger/Server/LedgerStore.h"
 #include "Game/Framework/Runtime/Online/Service/OnlineServiceClient.h"
 #include "Game/Framework/Runtime/Online/Service/Server/OnlineServiceHost.h"
 
@@ -49,7 +49,7 @@ namespace
             identity._accountID       = accountID;
         }
 
-        [[nodiscard]] bool findIdentity( AccountID accountID, AccountIdentity& outIdentity ) const override
+        [[nodiscard]] bool tryGetIdentity( AccountID accountID, AccountIdentity& outIdentity ) const override
         {
             for ( const AccountIdentity& identity : _listIdentity )
             {
@@ -60,7 +60,7 @@ namespace
             }
             return false;
         }
-        [[nodiscard]] bool findIdentityByDisplayName( string_view displayName, AccountIdentity& outIdentity ) const override
+        [[nodiscard]] bool tryGetIdentityByDisplayName( string_view displayName, AccountIdentity& outIdentity ) const override
         {
             for ( const AccountIdentity& identity : _listIdentity )
             {
@@ -74,7 +74,7 @@ namespace
         bool isAccountOnline( AccountID accountID ) const override
         {
             AccountIdentity identity;
-            return findIdentity( accountID, identity );
+            return tryGetIdentity( accountID, identity );
         }
 
     private:
@@ -261,11 +261,11 @@ namespace
             settings._maxPendingCallsPerService                  = 100000;
             {
                 const expected<void> result = server._host.initialize( server._transport.get(), settings );
-                SW_EXPECT_TRUE_MSG( result.has_value(), result.has_value() ? std::string_view{} : result.error().message() );
+                SW_EXPECT_TRUE_MSG( result.has_value(), result.has_value() ? string_view{} : result.error().message() );
             }
         }
 
-        void poll() const { test::updateAll( { &_pRig->_server }, _pRig->_clients, test::OnlineTestClock{ kNow }, 12 ); }
+        void poll() const { test::OnlineTestUtil::updateAll( { &_pRig->_server }, _pRig->_clients, test::OnlineTestClock{ kNow }, 12 ); }
 
         void grant( AccountID accountID, string_view assetID, int64 amount ) const
         {
@@ -413,7 +413,7 @@ SW_TEST_CASE( TradeServiceTest, MalformedBodiesAreRefused )
     for ( const uint16 method : { TradeMethod::Invite::kID, TradeMethod::Respond::kID, TradeMethod::SetOffer::kID, TradeMethod::Lock::kID, TradeMethod::Confirm::kID, TradeMethod::Cancel::kID } )
     {
         SW_EXPECT_EQUAL( OnlineError::kInvalidRequest, rig.sendRaw( kBobSlot, method, BitWriter{} )._errorCode );
-        SW_EXPECT_EQUAL( OnlineError::kInvalidRequest, rig.sendRaw( kBobSlot, method, test::makeJunkBody( 24 ) )._errorCode );
+        SW_EXPECT_EQUAL( OnlineError::kInvalidRequest, rig.sendRaw( kBobSlot, method, test::OnlineTestUtil::makeJunkBody( 24 ) )._errorCode );
     }
     TradeIDRequest idRequest;
     idRequest._tradeID = tradeID;
@@ -670,7 +670,7 @@ SW_TEST_CASE( TradeServiceTest, FeatureFlagBlocksRequests )
     TradeInviteRequest request;
     request._peerDisplayName = "carol";
     SW_EXPECT_EQUAL( OnlineError::kFeatureDisabled, rig.send( kBobSlot, TradeMethod::Invite::kID, request )._errorCode );
-    SW_EXPECT_EQUAL( OnlineError::kFeatureDisabled, rig.sendRaw( kBobSlot, TradeMethod::Lock::kID, test::makeJunkBody( 4 ) )._errorCode ); // 몸을 읽기 전에 막는다
+    SW_EXPECT_EQUAL( OnlineError::kFeatureDisabled, rig.sendRaw( kBobSlot, TradeMethod::Lock::kID, test::OnlineTestUtil::makeJunkBody( 4 ) )._errorCode ); // 몸을 읽기 전에 막는다
     SW_EXPECT_EQUAL( 1, rig._tradeLogic.getOpenTradeCount() );
 }
 

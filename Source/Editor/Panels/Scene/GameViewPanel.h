@@ -26,7 +26,7 @@ namespace sw::editor
     {
     public:
         REFLECT_BODY( DevOnly );
-        /** @brief 패널 id 입니다. 등록(`SW_EDITOR_PANEL`)과 조회(`EditorPanelRegistrySubsystem::findPanel<…>` · `setPanelOpen<…>`)가 모두 이 상수에서 온다. */
+        /** @brief 패널 id 입니다. 등록(`SW_EDITOR_PANEL`)과 조회(`EditorPanelCollectionSubsystem::findPanel<…>` · `setPanelOpen<…>`)가 모두 이 상수에서 온다. */
         static constexpr const utf8* kPanelID = editorpanel::kGameView.c_str();
         /** @brief 창 제목입니다(ImGui 창 이름 — 자체 테스트가 창을 찾을 때 이 상수를 쓴다). */
         static constexpr const utf8* kPanelTitle = "Game";
@@ -64,7 +64,7 @@ namespace sw::editor
 
     private:
         PROPERTY( Transient )
-        GameViewModel       _model;           ///< 자체 테스트가 개발 구성 칸으로 읽는다
-        EditorViewImageSlot _devOverlayImage; ///< 개발 겹치기 텍스처의 ImGui 등록(이 패널 소유)
+        GameViewModel               _model;           ///< 자체 테스트가 개발 구성 칸으로 읽는다
+        EditorViewImageRegistration _devOverlayImage; ///< 개발 겹치기 텍스처의 ImGui 등록(이 패널 소유)
     };
 } // namespace sw::editor

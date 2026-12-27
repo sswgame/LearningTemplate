@@ -22,14 +22,14 @@ namespace sw
     void VoiceLogComponent::onBeginPlay()
     {
         Component::onBeginPlay();
-        _usedSubscription = InteractableComponent::listenCompleted<&VoiceLogComponent::handleUsed>( *this ); // 상호작용이 없으면 코드 · 개발 명령만 낸다
+        _usedSubscription = InteractableComponent::registerCompleted<&VoiceLogComponent::handleUsed>( *this ); // 상호작용이 없으면 코드 · 개발 명령만 낸다
     }
 
     void VoiceLogComponent::play()
     {
         ++_playCount;
         if ( _voice.empty() == false )
-            (void)GameSound::play( _voice.id() );
+            (void)GameSound::play( _voice.getAssetID() );
         ISubtitleSink* const pSink = game::findSubsystem<ISubtitleSink>();
         if ( pSink == nullptr )
             return;

@@ -14,7 +14,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))   # Scripts
 
-from common.automation_report_keys import REPORT_KEYS_PATH, ReportKey, read_report_keys  # noqa: E402
+from common.key_tables import REPORT_KEYS_PATH, ReportKey, read_report_keys  # noqa: E402
 from common.config_file import ConfigError  # noqa: E402
 from generators.report_keys_header import make_header_text  # noqa: E402
 

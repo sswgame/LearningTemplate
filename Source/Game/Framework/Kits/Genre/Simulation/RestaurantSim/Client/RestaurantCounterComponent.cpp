@@ -14,7 +14,7 @@
 #include "Engine/World/Object/Prefab/PrefabAsset.h"
 
 #include "Game/Framework/Client/View/GameModeViewComponent.h"
-#include "Game/Framework/Client/View/PrefabViewBatch.h"
+#include "Game/Framework/Client/View/PrefabViewPool.h"
 #include "Game/Framework/Kits/Genre/Simulation/RestaurantSim/Client/RestaurantHUDViewModel.h"
 #include "Game/Framework/Kits/Genre/Simulation/RestaurantSim/Component/RestaurantGameModeComponent.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
@@ -113,9 +113,9 @@ namespace sw
         SRGBColor _orderColor{};
 
         PROPERTY( Transient )
-        PrefabViewBatch _bodies;
+        PrefabViewPool _bodies;
         PROPERTY( Transient )
-        PrefabViewBatch _markers;
+        PrefabViewPool _markers;
         PROPERTY( Transient )
         unique_ptr<RestaurantHUDViewModel> _hudViewModel; ///< HUD 가 보는 값(이 컴포넌트가 소유하고 HUD 는 빌려 쓴다)
         PROPERTY( Transient )
@@ -163,7 +163,7 @@ namespace sw
         const RestaurantCatalog* const pCatalog  = director.findCatalog();
         const size_t                   dishCount = pCatalog != nullptr ? pCatalog->getDishes().size() : 0;
         const int32                    rowCount  = static_cast<int32>( MathUtil::max( director.getIngredients().size(), dishCount ) ); // 열린 판은 재료가 하나 이상이다
-        _row                                     = MathUtil::wrapIndex( _row + fresh, rowCount );
+        _row                                     = rowCount > 0 ? MathUtil::wrapIndex( _row + fresh, rowCount ) : 0;                   // 판이 열리기 전에는 줄이 없다
         // 지금 단계에 맞지 않거나 돈이 모자란 명령은 디렉터가 거절하고 판은 그대로다.
         if ( input.wasActionTriggered( _buyAction ) )
             (void)director.submitBuy( _row );

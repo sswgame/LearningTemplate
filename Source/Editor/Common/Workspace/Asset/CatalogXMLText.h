@@ -24,10 +24,7 @@ namespace sw::editor
         uint32 _valueBegin{ 0 }; ///< 여는 따옴표 바로 뒤
         uint32 _valueEnd{ 0 };   ///< 닫는 따옴표 위치
     };
-} // namespace sw::editor
 
-namespace sw::editor
-{
     /** @brief 원소 하나의 원문 위치입니다. */
     struct SW_EDITOR_API CatalogXMLElement
     {
@@ -48,20 +45,14 @@ namespace sw::editor
         /** @brief 속성 @p name 의 값입니다. 없으면 빈 글입니다. */
         string_view getAttributeValue( string_view name ) const;
     };
-} // namespace sw::editor
 
-namespace sw::editor
-{
     /** @brief 원소를 만들 때 쓰는 속성 이름과 값(씬 오브젝트를 풀지 않은 평문)입니다. */
     struct CatalogXMLNewAttribute
     {
         string _name{};
         string _value{};
     };
-} // namespace sw::editor
 
-namespace sw::editor
-{
     /**
      * @class CatalogXMLText
      * @brief 훑은 결과와 원문 편집 함수 모음입니다. 편집 함수는 새 원문을 돌려주며 실패하면 그 이유(`sw::Error`)입니다.

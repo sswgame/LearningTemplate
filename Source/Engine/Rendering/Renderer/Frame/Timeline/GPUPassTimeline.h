@@ -3,7 +3,7 @@
  * @brief 패스별 GPU 타임스탬프를 읽어 프레임 프로파일러(`GPU.<패스>`)와 외부 프로파일러(Tracy)의 GPU 타임라인으로 내보냅니다.
  * @details 렌더 스레드가 프레임 끝에 한 번 부릅니다(패스 수만큼 도는 루프 하나). 타임스탬프를 쓰는 일은 패스를 기록하는 쪽
  *          (`FrameRecorder::submitGraph` 와 `onGraphPassExecute`)이 하고, 패스 시간을 쓸지 말지는 이 클래스의 `isRecording` 이 정합니다.
- *          계측 스위치와 읽기의 주인은 `GPUFrameClock` 이고, 이 클래스는 시계가 읽은 프레임을 받아 보고합니다(쿼리는 한 벌).
+ *          계측 스위치와 읽기의 주인은 `GPUFrameTimer` 이고, 이 클래스는 시계가 읽은 프레임을 받아 보고합니다(쿼리는 한 벌).
  *          프로파일러는 렌더러 초기화 때 주입받으므로 테스트가 자기 `FrameProfilerSubsystem` 로 보고 결과를 확인할 수 있습니다.
  */
 #pragma once
@@ -39,11 +39,11 @@ namespace sw
          * @details 슬롯 번호는 프로파일러마다 다르므로 다른 프로파일러로 바뀌면 등록해 둔 슬롯을 버리고 다시 등록합니다.
          */
         void linkProfiler( FrameProfilerSubsystem* pProfiler );
-        /** @brief 이번 프레임에 패스 타임스탬프를 써야 하면 true 입니다. 프로파일러가 있고 켜져 있을 때만 씁니다(`GPUFrameClock::readBack` 이 스위치를 켜는 한 이유). */
+        /** @brief 이번 프레임에 패스 타임스탬프를 써야 하면 true 입니다. 프로파일러가 있고 켜져 있을 때만 씁니다(`GPUFrameTimer::readBack` 이 스위치를 켜는 한 이유). */
         bool isRecording() const;
 
         /**
-         * @brief `GPUFrameClock::readBack` 이 읽은 지난 프레임의 타임스탬프를 프로파일러와 외부 GPU 타임라인으로 냅니다. 프레임 끝에 한 번 부릅니다.
+         * @brief `GPUFrameTimer::readBack` 이 읽은 지난 프레임의 타임스탬프를 프로파일러와 외부 GPU 타임라인으로 냅니다. 프레임 끝에 한 번 부릅니다.
          * @details 몇 프레임 늦은 값입니다. 기다려서 최신 값을 받으면 측정하려던 파이프라인을 멈춰 세워 측정값이 거짓이 됩니다.
          *          Shipping 에서는 본문이 없습니다.
          */
@@ -67,7 +67,7 @@ namespace sw
 
     private:
         /** @brief 패스 하나의 GPU 스코프입니다. 그 슬롯을 만든 패스 이름, 프로파일러 슬롯, 외부 프로파일러 지점을 담습니다. */
-        struct PassScope
+        struct ScopedPass
         {
             hashed_string          _passName;
             const ProfileZoneSite* _pZoneSite{ nullptr }; ///< Tracy GPU 구간 이름(패스 이름이며 프로세스 수명 동안 유지되는 사본)
@@ -80,7 +80,7 @@ namespace sw
          * @brief 목록 @p list 의 @p index 번째 `GPU.<패스>` 프로파일러 슬롯과 Tracy 지점(분류 @p pCategory, 줄 @p line)입니다. 그 슬롯의 패스 이름이 바뀌었을 때만 다시 등록합니다.
          * @details 파이프라인을 다시 읽어 패스 구성이 바뀌어도 이름 비교로 알아챈다(슬롯마다 해시 비교 한 번). 패스 목록과 프레임 패스 목록이 같은 규칙을 쓴다.
          */
-        uint32 getOrCreateSlot( vector<PassScope>& list, size_t index, const hashed_string& passName, const utf8* pCategory, uint32 line );
+        uint32 getOrCreateSlot( vector<ScopedPass>& list, size_t index, const hashed_string& passName, const utf8* pCategory, uint32 line );
 
     private:
         /**
@@ -90,9 +90,9 @@ namespace sw
          *          제자리에 있습니다)에 둡니다. 주의: 늘어나며 옮겨지는 저장소의 `string` 을 넘기면, 짧은 이름(`GPU.Shadow` 처럼 문자열 객체 안에
          *          들어가는 것)의 포인터가 옮겨진 뒤의 빈 공간을 가리킵니다.
          */
-        vector<PassScope> _listPassScope;
+        vector<ScopedPass> _listPassScope;
         /// @brief 프레임 패스 번호에서 GPU 스코프 슬롯을 찾는 목록입니다(`_listPassScope` 와 같은 규칙). 뷰 패스와 이름이 겹치지 않는다(로드 검증).
-        vector<PassScope> _listFramePassScope;
+        vector<ScopedPass> _listFramePassScope;
         /// @brief 외부 프로파일러(Tracy)의 GPU 타임라인입니다. 엔진 테이블과 같은 타임스탬프를 쓰므로 쿼리는 한 벌만 있습니다.
         GPUTimelineExporter _exporter;
         /// @brief 패스 번호에서 Tracy 지점을 찾는 목록입니다. `_listPassScope` 에서 프레임마다 채우며, 할당을 반복하지 않도록 보관합니다.

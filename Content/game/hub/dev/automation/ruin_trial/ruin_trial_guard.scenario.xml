@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  폐허 시련의 방어 — 거인의 예고된 한 방을 받는 세 길: 닿기 직전에 막기(패링 → 되받아치기 2 배), 일찍 막기(20% 만 받음 → 가드 카운터 1.8 배), 막지 않기(전부 받음).
+  거인: 예고 1.1 초, 간격 2 초, 피해 30, 체력 900. 결투가의 한 타는 20 이다(definitions/ruin_trial/keep.ruintrial.xml).
+  실행: App -scenario=dev/game/automation/ruin_trial/ruin_trial_guard.scenario.xml -unattended
+-->
+<Scenario name="game.ruin_trial.ruin_trial_guard" fixedDelta="0.0166667" timeoutFrames="3600" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+	<Launch variable="gv_firstMinigame" value="ruintrial"/>
+	<Variable name="gv_hubAutoPlay" value="0"/>
+	<WaitUntil watch="RuinTrial.Preparing" equals="1" timeoutFrames="120"/>
+	<Expect watch="RuinTrial.Gear" equals="0"/>
+	<AdvanceSimulation frames="1"/>
+	<Action name="RuinTrial.Start"/>
+	<WaitUntil watch="RuinTrial.Phase" is="Explore" timeoutFrames="30"/>
+	<DevCommand line="ruintrial.boss Director 0"/>
+	<!-- 패링: 닿기 0.12 초 전에 막기를 누른다(창은 0.2 초) -->
+	<WaitUntil watch="RuinTrial.BossWindup" atLeast="1" timeoutFrames="240"/>
+	<WaitUntil watch="RuinTrial.BossWindup" atMost="0.12" timeoutFrames="80"/>
+	<Press slot="Key.K"/>
+	<WaitUntil watch="RuinTrial.Parries" equals="1" timeoutFrames="20"/>
+	<Expect watch="RuinTrial.PlayerHealth" near="1" tolerance="0.001"/>
+	<AdvanceSimulation frames="1"/>
+	<Release slot="Key.K"/>
+	<AdvanceSimulation frames="2"/>
+	<Action name="RuinTrial.Attack"/>
+	<!-- 되받아치기 20 x 2 -->
+	<WaitUntil watch="RuinTrial.BossHealth" near="0.9556" tolerance="0.002" timeoutFrames="30"/>
+	<Expect watch="RuinTrial.GuardCounters" equals="0"/>
+	<!-- 막기: 예고 처음부터 들고 있으면 패링이 아니라 막힌다 -->
+	<WaitUntil watch="RuinTrial.BossWindup" atLeast="1" timeoutFrames="240"/>
+	<Press slot="Key.K"/>
+	<WaitUntil watch="RuinTrial.PlayerHealth" near="0.94" tolerance="0.002" timeoutFrames="90"/>
+	<Expect watch="RuinTrial.Parries" equals="1"/>
+	<AdvanceSimulation frames="1"/>
+	<Release slot="Key.K"/>
+	<AdvanceSimulation frames="2"/>
+	<Action name="RuinTrial.Attack"/>
+	<!-- 가드 카운터 20 x 1.8 -->
+	<WaitUntil watch="RuinTrial.GuardCounters" equals="1" timeoutFrames="30"/>
+	<Expect watch="RuinTrial.BossHealth" near="0.9156" tolerance="0.002"/>
+	<!-- 막지 않으면 30 을 다 받는다 -->
+	<WaitUntil watch="RuinTrial.BossWindup" atLeast="1" timeoutFrames="240"/>
+	<WaitUntil watch="RuinTrial.PlayerHealth" near="0.64" tolerance="0.002" timeoutFrames="90"/>
+	<Expect watch="RuinTrial.Parries" equals="1"/>
+	<Expect watch="RuinTrial.GuardCounters" equals="1"/>
+	<Expect watch="RuinTrial.Deaths" equals="0"/>
+	<Pass/>
+</Scenario>

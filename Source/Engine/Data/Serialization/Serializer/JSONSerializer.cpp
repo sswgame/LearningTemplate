@@ -13,7 +13,7 @@
 #include "Engine/Data/Serialization/Serializer/PropertyConstraints.h"
 #include "Engine/Data/Serialization/Serializer/PropertySerializer.h"
 #include "Engine/Data/Serialization/Serializer/SecretText.h"
-#include "Engine/Data/Serialization/Serializer/StrictRead.h"
+#include "Engine/Data/Serialization/Serializer/StrictReadResult.h"
 #include "Engine/Data/Serialization/Serializer/ValueSerializer.h"
 
 #include "Foundation/Reflection/IContainerWrapper.h"
@@ -29,16 +29,16 @@ namespace sw
         struct JSONSerializerInternal
         {
             /** @brief 객체로 읽힌 @p root 를 엄격하게 읽습니다(엄격한 `deserialize` 의 몸통). */
-            [[nodiscard]] static StrictRead readStrictRoot( const JSONValue& root, void* pInstance, const TypeInfo& typeInfo, const SerializeContext& context )
+            [[nodiscard]] static StrictReadResult readStrictRoot( const JSONValue& root, void* pInstance, const TypeInfo& typeInfo, const SerializeContext& context )
             {
                 if ( pInstance == nullptr || root.isObject() == false )
-                    return StrictRead( typeInfo, SerializeReadResult::NotParsed, {}, {} );
+                    return StrictReadResult( typeInfo, SerializeReadResult::NotParsed, {}, {} );
                 vector<SchemaOrphanValue> listOrphan;
                 const SerializeReadResult result = JSONSerializer::readObject( root, pInstance, typeInfo, &listOrphan, nullptr, context ) == FieldReadResult::Read ? SerializeReadResult::Read : SerializeReadResult::Rejected;
                 // 필수 칸은 초기값으로 대신하지 않는다.
                 vector<string> listMissing;
                 JSONSerializer::collectMissingRequired( root, typeInfo, listMissing );
-                return StrictRead( typeInfo, result, std::move( listOrphan ), std::move( listMissing ) );
+                return StrictReadResult( typeInfo, result, std::move( listOrphan ), std::move( listMissing ) );
             }
 
             /**
@@ -103,23 +103,32 @@ namespace sw
                 return text;
             }
 
+            /** @brief 값의 내장형 자리입니다. 묶음 없이 이름으로 찾은 길은 자리를 모르므로(`findValueCodecs`) 그때만 정규 이름으로 찾는다. */
+            static ReflectBuiltinIndex findBuiltinIndex( const ValueSerializer::ValueCodecs& codecs, const SerializeContext& context )
+            {
+                return codecs._builtinIndex != ReflectBuiltinIndex::kNone ? codecs._builtinIndex : ReflectBuiltinInfo::findBuiltinIndex( codecs.getHandlerName(), context.getTypeRegistry() );
+            }
+
             /**
              * @brief 구조체가 아닌 값 하나를 JSON 스칼라로 씁니다. 내장 불리언 · 수 형식만 JSON 불리언 · 수가 되고 나머지는 문자열입니다.
-             * @details 갈래는 형식(`ReflectBuiltinClass`)으로 정한다. 글 처리기 값 `1E5` · `007` · `true` 를 글 생김새로 수 · 불리언으로 바꿔 쓰면
+             * @details 갈래는 형식(`ReflectBuiltinKind`)으로 정한다. 글 처리기 값 `1E5` · `007` · `true` 를 글 생김새로 수 · 불리언으로 바꿔 쓰면
              *          읽을 때 `dump()` 가 다른 글(`100000.0` · `7`)을 돌려줘 왕복이 깨진다.
              *          8 KiB 글 버퍼는 인라인하지 않는 이 함수에만 둔다. 구조체 재귀(`writeJSONValue` → `writeObject`)의 프레임마다 쌓이지 않게.
              */
             SW_NOINLINE static void writeJSONScalar( JSONValue destination, const ValueAddress value, const hashed_string& typeName, const ReflectValueBinding* pBinding,
                                                      const ValueSerializer::ValueCodecs& codecs, const SerializeContext& context )
             {
+                const ReflectBuiltinIndex builtinIndex = findBuiltinIndex( codecs, context );
+                if ( builtinIndex == ReflectBuiltinIndex::kstring )
+                {
+                    destination.setString( static_cast<const string*>( value.get() )->c_str() ); // JSON 글은 경계가 있다. 글 처리기의 따옴표 규칙을 거치지 않는다(읽기도 같다)
+                    return;
+                }
                 StringBuilder<constant::buffer::kMax8192> text;
                 ValueSerializer::valueToText( text, value, typeName, context, pBinding );
-
-                // 묶음 없이 이름으로 찾은 길은 내장형 자리를 모른다(`findValueCodecs`). 그때만 정규 이름으로 찾는다.
-                const ReflectBuiltinIndex builtinIndex = codecs._builtinIndex != ReflectBuiltinIndex::kNone ? codecs._builtinIndex : ReflectBuiltinInfo::findBuiltinIndex( codecs.getHandlerName() );
-                const ReflectBuiltinClass builtinClass = ReflectBuiltinInfo::getBuiltinClass( builtinIndex );
+                const ReflectBuiltinKind builtinClass = ReflectBuiltinInfo::getBuiltinKind( builtinIndex );
                 // atomic 은 갈래가 Other 라 atomic_bool 만 따로 불리언으로 쓴다(읽기는 글 처리기라 어느 쪽이든 받는다).
-                if ( builtinClass == ReflectBuiltinClass::Bool || builtinIndex == ReflectBuiltinIndex::katomic_bool )
+                if ( builtinClass == ReflectBuiltinKind::Bool || builtinIndex == ReflectBuiltinIndex::katomic_bool )
                 {
                     bool bValue{ false };
                     if ( StringUtil::tryParseBool( text.view(), bValue ) )
@@ -129,7 +138,7 @@ namespace sw
                     return;
                 }
                 // 시각(Ticks)은 숫자 갈래가 아니지만 글이 int64 칸과 같은 정수라 JSON 수로 쓴다(int64 에서 옮긴 칸의 파일이 그대로 읽힌다).
-                const bool bJSONNumber = builtinClass == ReflectBuiltinClass::Number || ReflectBuiltinTraitTable::get( builtinIndex )._layout == ReflectBuiltinLayout::Ticks;
+                const bool bJSONNumber = builtinClass == ReflectBuiltinKind::Number || ReflectBuiltinTraitTable::get( builtinIndex )._layout == ReflectBuiltinLayout::Ticks;
                 if ( bJSONNumber )
                 {
                     // JSON 수 문법이 아닌 글(NaN · inf)은 아래에서 문자열로 남는다.
@@ -222,7 +231,7 @@ namespace sw
                             return;
                         }
                     }
-                    const TypeInfo* pRuntimeType = _context.getRuntimeTypeInfo( pObject );
+                    const TypeInfo* pRuntimeType = _context.findRuntimeTypeInfo( pObject );
                     if ( pRuntimeType == nullptr )
                         return; // 쓰지 않는 원소는 XML 처럼 자리도 남기지 않는다
                     const JSONValue destination = _listSlot.back().pushBack();
@@ -318,7 +327,7 @@ namespace sw
                 // 키는 멤버 이름(글)이다 — XML 의 `key` 속성과 같은 길로 읽는다.
                 ContainerReadResult readMapKey( const MutableValueAddress key, const hashed_string& keyTypeName ) override
                 {
-                    const bool bRead = _pCurrentKey != nullptr && parseTextValueCoerced( key, keyTypeName, _shape.findBinding( keyTypeName ), *_pCurrentKey, _context );
+                    const bool bRead = _pCurrentKey != nullptr && SchemaReadUtil::parseTextValueCoerced( key, keyTypeName, _shape.findBinding( keyTypeName ), *_pCurrentKey, _context );
                     return bRead ? ContainerReadResult::Read : ContainerReadResult::FieldFailed;
                 }
 
@@ -405,10 +414,19 @@ namespace sw
                 if ( secretRead.has_value() )
                     return ContainerVisitor::makeFieldResult( *secretRead );
 
-                const ValueSerializer::ValueCodecs  codecs      = ValueSerializer::findValueCodecs( typeName, pBinding, context );
-                const SerializeContext::TextReadFn* pTextReader = codecs.findTextReader( context );
+                const ValueSerializer::ValueCodecs        codecs      = ValueSerializer::findValueCodecs( typeName, pBinding, context );
+                const SerializeContext::TextReadFunction* pTextReader = codecs.findTextReader( context );
                 if ( pTextReader != nullptr )
                 {
+                    if ( source.isString() && findBuiltinIndex( codecs, context ) == ReflectBuiltinIndex::kstring )
+                    {
+                        // JSON 글은 이미 따옴표를 벗은 값이다. 글 처리기에 넘기면 값이 제 따옴표를 가질 때(`"chase"`) 그 한 쌍을 더 벗긴다.
+                        string text = source.asString();
+                        if ( ValueSerializer::allowsTextField( text ) == false )
+                            return FieldReadResult::FieldFailed;
+                        *static_cast<string*>( pValuePointer ) = std::move( text );
+                        return FieldReadResult::Read;
+                    }
                     if ( source.isString() )
                         return ContainerVisitor::makeFieldResult( ( *pTextReader )( pValuePointer, source.asString() ) );
                     const expected<string> text = source.dump();
@@ -442,9 +460,9 @@ namespace sw
                 }
 
                 if ( source.isString() )
-                    return ContainerVisitor::makeFieldResult( parseTextValueCoerced( value, typeName, pBinding, source.asString(), context ) );
+                    return ContainerVisitor::makeFieldResult( SchemaReadUtil::parseTextValueCoerced( value, typeName, pBinding, source.asString(), context ) );
                 const expected<string> text = source.dump();
-                return ContainerVisitor::makeFieldResult( text.has_value() && parseTextValueCoerced( value, typeName, pBinding, *text, context ) );
+                return ContainerVisitor::makeFieldResult( text.has_value() && SchemaReadUtil::parseTextValueCoerced( value, typeName, pBinding, *text, context ) );
             }
             /** @brief 이 목적이 쓰는 칸을 모두 @p destination(객체)에 씁니다. 차례(기반부터)는 걷기 한 곳(`ReflectPropertyVisitor`)이 정한다 — XML · 바이너리 쓰기와 같은 차례다. */
             static void writeProperties( JSONValue destination, const void* pInstance, const TypeInfo& typeInfo, const SerializeContext& context )
@@ -464,6 +482,18 @@ namespace sw
                 JSONDocument parsed;
                 if ( numberText.empty() == false && parsed.tryParse( numberText ) )
                     parent.set( prop._name.c_str() ).assignFrom( parsed.getRoot() );
+            }
+
+            /** @brief 원문 칸(`PROPERTY( RawJSON )`)의 글을 그 값으로 씁니다. 빈 글은 적지 않은 것이라 키를 쓰지 않는다. JSON 이 아닌 글은 오류를 남기고 쓰지 않는다. */
+            static void writeRawJSON( JSONValue parent, const PropertyInfo& prop, const string& rawText )
+            {
+                JSONDocument parsed;
+                if ( rawText.empty() )
+                    return;
+                if ( parsed.tryParse( rawText ) )
+                    parent.set( prop._name.c_str() ).assignFrom( parsed.getRoot() );
+                else
+                    SW_LOG_ERROR_ID( "JSONSerializer.RawTextInvalid", "'%#' 의 원문이 JSON 이 아니라 쓰지 않았다", prop._name.c_str() );
             }
 
             static void writeProperty( JSONValue parent, const PropertyInfo& prop, const ObjectAddress instance, const SerializeContext& context )
@@ -504,6 +534,11 @@ namespace sw
                     }
                     case PropertyFieldKind::Value:
                     {
+                        if ( prop._metadata->hasFlag( PropertyMetadataFlag::kRawJSON ) )
+                        {
+                            writeRawJSON( parent, prop, *static_cast<const string*>( propValue.get() ) );
+                            break;
+                        }
                         writeJSONValue( parent.set( prop._name.c_str() ), propValue, prop._typeName, prop.findValueBinding(), context );
                         break;
                     }
@@ -552,7 +587,7 @@ namespace sw
                         pOptional->clear( propValue.get() );
                         if ( field.isNull() )
                             return FieldReadResult::Read; // null 도 빈 값이다
-                        pOptional->addElementDefault( propValue.get() );
+                        pOptional->addDefaultElement( propValue.get() );
                         const MutableValueAddress element{ pOptional->getElement( propValue.get(), 0 ) };
                         if ( prop.getDurationKeyUnit() == 0 )
                             return readJSONValue( element, prop._container._elementTypeName, prop.findElementBinding(), field, context );
@@ -569,6 +604,13 @@ namespace sw
                     }
                     case PropertyFieldKind::Value:
                     {
+                        if ( prop._metadata->hasFlag( PropertyMetadataFlag::kRawJSON ) )
+                        {
+                            expected<string> rawText = field.dump();
+                            if ( rawText.has_value() )
+                                *static_cast<string*>( propValue.get() ) = std::move( *rawText );
+                            return ContainerVisitor::makeFieldResult( rawText.has_value() );
+                        }
                         return readJSONValue( propValue, prop._typeName, prop.findValueBinding(), field, context );
                     }
                 }
@@ -576,10 +618,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     expected<string> JSONSerializer::serialize( const void* pInstance, const TypeInfo& typeInfo, const SerializeWriteParams& params, const SerializeContext& context )
     {
         JSONDocument         doc;
@@ -594,19 +633,19 @@ namespace sw
     {
         if ( params.hasVersionHeader() )
         {
-            // 절차는 세 형식이 공통이다(`runPayloadVersionedRead`). 판은 본문 안의 `_schemaVersion` 이다.
-            return runPayloadVersionedRead( MutableObjectAddress{ pInstance }, typeInfo, params,
-                                            SW_DELEGATE_LAMBDA( PayloadSoftReadFn,
-                                                                [&]( const MutableObjectAddress target, const TypeInfo& targetType, vector<SchemaOrphanValue>& listOrphan, uint32& outVersion )
+            // 절차는 세 형식이 공통이다(`SchemaReadUtil::runPayloadVersionedRead`). 판은 본문 안의 `_schemaVersion` 이다.
+            return SchemaReadUtil::runPayloadVersionedRead( MutableObjectAddress{ pInstance }, typeInfo, params,
+                                                            SW_DELEGATE_LAMBDA( PayloadSoftReadFunction,
+                                                                                [&]( const MutableObjectAddress target, const TypeInfo& targetType, vector<SchemaOrphanValue>& listOrphan, uint32& outVersion )
             {
                 return JSONSerializerInternal::readSoft( target.get(), targetType, jsonString, &listOrphan, &outVersion, context );
             } ) );
         }
         if ( params.getStrictness() == ReadStrictness::Soft )
             return { JSONSerializerInternal::readSoft( pInstance, typeInfo, jsonString, params.getOrphanOutput(), nullptr, context ), 0 };
-        JSONDocument     document;
-        const StrictRead read = document.parse( jsonString ) ? JSONSerializerInternal::readStrictRoot( document.getRoot(), pInstance, typeInfo, context )
-                                                             : StrictRead( typeInfo, SerializeReadResult::NotParsed, {}, {} );
+        JSONDocument           document;
+        const StrictReadResult read = document.parse( jsonString ) ? JSONSerializerInternal::readStrictRoot( document.getRoot(), pInstance, typeInfo, context )
+                                                                   : StrictReadResult( typeInfo, SerializeReadResult::NotParsed, {}, {} );
         return { read.reportResult( params.getSourceName() ), 0 };
     }
 
@@ -615,7 +654,7 @@ namespace sw
         /** @brief 필수 칸 걷기(`PropertyConstraints::collectMissingRequiredIn`)가 읽는 JSON 원문입니다. 칸은 멤버 하나이고 글 값만 빈 이름 판정을 받는다. */
         struct JSONRequiredSource
         {
-            static bool tryFindField( const JSONValue& object, const PropertyInfo& prop, JSONValue& outValue, string& outText, bool& outbText )
+            static bool tryGetField( const JSONValue& object, const PropertyInfo& prop, JSONValue& outValue, string& outText, bool& outbText )
             {
                 outValue = object.get( prop._name.c_str() );
                 outbText = outValue.isValid() && outValue.isString();
@@ -741,7 +780,7 @@ namespace sw
             if ( session.beginField( *pMatched ) == false )
                 return FieldReadResult::ObjectRejected;
             // 읽다 만 값(원소를 채우다 만 컨테이너, 필드를 채우다 만 구조체)은 세션이 읽기 전 값으로 되돌린다. 안쪽의 금지된 필드 · 되돌리지 못한 필드는 객체째 실패다.
-            session.finishField( JSONSerializerInternal::readProperty( field, *pMatched, MutableObjectAddress{ pInstance }, context, pOutListOrphan ), [&]()
+            session.finishField( JSONSerializerInternal::readProperty( field, *pMatched, MutableObjectAddress{ pInstance }, context, pOutListOrphan ), [&]
             {
                 optional<string> text = JSONSerializerInternal::dumpOrphanText( field, pMatched->_name.c_str() );
                 return text.has_value() == false || session.keepOrphan( SchemaOrphanValue::makeUnreadableText( *pMatched, context, std::move( *text ) ) );

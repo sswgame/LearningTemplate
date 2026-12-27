@@ -19,7 +19,7 @@ namespace sw
 {
     namespace
     {
-        struct NavWanderInternal
+        struct NavWanderComponentInternal
         {
             /** @brief 떠돌기 수열의 씨앗을 섞는 값입니다(같은 씨앗을 쓰는 다른 수열과 겹치지 않게). */
             static constexpr uint32 kWanderSalt = 0x57414e44u; // "WAND"
@@ -40,10 +40,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     NavWanderComponent::NavWanderComponent( GameObject& owner )
         : Component{ owner }
         , _random{}
@@ -52,12 +49,6 @@ namespace sw
         , _arrivalCount{ 0 }
         , _asyncPathResultCount{ 0 }
     {
-    }
-
-    void NavWanderComponent::setWander( const float3& homeCenter, const NavWanderSettings& settings )
-    {
-        _homeCenter = homeCenter;
-        _wander     = settings;
     }
 
     void NavWanderComponent::onRegister( GameObjectManager& manager )
@@ -75,7 +66,9 @@ namespace sw
     void NavWanderComponent::onBeginPlay()
     {
         Component::onBeginPlay();
-        _random.setSeed( DeterministicRandom32::deriveSeed( _wander._seed, NavWanderInternal::kWanderSalt ) );
+        // 한 프리팹으로 세운 에이전트는 씨앗 칸이 같다. 이름을 섞지 않으면 모두 같은 쪽으로 걷는다.
+        const uint32 wanderSeed = DeterministicRandom32::deriveSeed( _wander._seed, NavWanderComponentInternal::kWanderSalt );
+        _random.setSeed( DeterministicRandom32::deriveSeed( wanderSeed, static_cast<uint32>( getOwner().getName().getHash() ) ) );
     }
 
     void NavWanderComponent::onEndPlay()
@@ -121,7 +114,7 @@ namespace sw
     }
 
     SW_AUTOMATION_WATCH( testbedNavWanderArrivals, "TestbedNav.WanderArrivals", "Destinations the wandering navmesh agents reached so far (all wanderers)",
-                         &NavWanderInternal::sumWanderers<&NavWanderComponent::getArrivalCount>, Simulation );
+                         &NavWanderComponentInternal::sumWanderers<&NavWanderComponent::getArrivalCount>, Simulation );
     SW_AUTOMATION_WATCH( testbedNavWanderAsyncPathResults, "TestbedNav.WanderAsyncPathResults", "Async path queries the wanderers received a result for (all wanderers)",
-                         &NavWanderInternal::sumWanderers<&NavWanderComponent::getAsyncPathResultCount>, Simulation );
+                         &NavWanderComponentInternal::sumWanderers<&NavWanderComponent::getAsyncPathResultCount>, Simulation );
 } // namespace sw

@@ -11,7 +11,7 @@ namespace sw
 {
     namespace
     {
-        struct MSDFGeneratorInternal
+        struct MSDFShapeInternal
         {
             static constexpr float64 kInfinity     = std::numeric_limits<float64>::infinity();
             static constexpr float64 kParamEpsilon = 1e-9;
@@ -123,7 +123,7 @@ namespace sw
                 }
 
                 /** @brief 간선의 시작(@p bAtEnd 가 false)이나 끝의 진행 방향입니다. 제어점이 겹쳐 0 이면 다음 제어점으로 넘어간다. */
-                Vec findEndDirection( bool bAtEnd ) const
+                Vec computeEndDirection( bool bAtEnd ) const
                 {
                     const uint32 last = MSDFEdge::getPointCount( _kind ) - 1;
                     for ( uint32 step = 1; step <= last; ++step )
@@ -196,9 +196,9 @@ namespace sw
                     const Vec     offset    = sub( point, evaluate( t ) );
                     const bool    bStart    = t <= kParamEpsilon;
                     const bool    bEnd      = t >= 1.0 - kParamEpsilon;
-                    Vec           direction = bStart ? findEndDirection( false ) : ( bEnd ? findEndDirection( true ) : evaluateDerivative( t ) );
+                    Vec           direction = bStart ? computeEndDirection( false ) : ( bEnd ? computeEndDirection( true ) : evaluateDerivative( t ) );
                     if ( dot( direction, direction ) <= 0.0 )
-                        direction = findEndDirection( bEnd );
+                        direction = computeEndDirection( bEnd );
                     const float64 distance = length( offset );
                     hit._distance          = cross( direction, offset ) >= 0.0 ? distance : -distance;
                     hit._orthogonality     = ( bStart || bEnd ) ? MathUtil::abs( dot( normalize( direction ), normalize( offset ) ) ) : 0.0;
@@ -211,7 +211,7 @@ namespace sw
                 {
                     if ( hit._param <= kParamEpsilon )
                     {
-                        const Vec     direction = normalize( findEndDirection( false ) );
+                        const Vec     direction = normalize( computeEndDirection( false ) );
                         const Vec     toward    = sub( point, _arrPoint[0] );
                         const float64 along     = dot( toward, direction );
                         if ( along < 0.0 )
@@ -223,7 +223,7 @@ namespace sw
                     }
                     else if ( hit._param >= 1.0 - kParamEpsilon )
                     {
-                        const Vec     direction = normalize( findEndDirection( true ) );
+                        const Vec     direction = normalize( computeEndDirection( true ) );
                         const Vec     toward    = sub( point, getLastPoint() );
                         const float64 along     = dot( toward, direction );
                         if ( along > 0.0 )
@@ -374,13 +374,13 @@ namespace sw
                     return;
                 // 1) 모서리: 앞 간선의 끝 방향과 뒤 간선의 시작 방향이 꺾이는 간선 번호
                 vector<size_t> listCorner;
-                Vec            previousDirection = normalize( ( makeCurve( listEdge.back() ) ).findEndDirection( true ) );
+                Vec            previousDirection = normalize( ( makeCurve( listEdge.back() ) ).computeEndDirection( true ) );
                 for ( size_t index = 0; index < listEdge.size(); ++index )
                 {
                     const Curve curve = makeCurve( listEdge[index] );
-                    if ( isCorner( previousDirection, normalize( curve.findEndDirection( false ) ), crossThreshold ) )
+                    if ( isCorner( previousDirection, normalize( curve.computeEndDirection( false ) ), crossThreshold ) )
                         listCorner.push_back( index );
-                    previousDirection = normalize( curve.findEndDirection( true ) );
+                    previousDirection = normalize( curve.computeEndDirection( true ) );
                 }
                 // 2) 모서리가 없으면 모두 흰색(일반 SDF 와 같다)
                 if ( listCorner.empty() )
@@ -524,22 +524,19 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     void MSDFShape::colorEdges( MSDFShape& inoutShape, float32 cornerAngle, uint64 seed )
     {
         const float64 crossThreshold = MathUtil::sin( static_cast<float64>( cornerAngle ) );
         for ( MSDFContour& contour : inoutShape._listContour )
         {
-            MSDFGeneratorInternal::colorContour( contour, crossThreshold, seed );
+            MSDFShapeInternal::colorContour( contour, crossThreshold, seed );
         }
     }
 
     void MSDFShape::computeBitmap( const MSDFShape& shape, const MSDFParams& params, vector<uint8>& outBytes )
     {
-        using Internal          = MSDFGeneratorInternal;
+        using Internal          = MSDFShapeInternal;
         const size_t texelCount = static_cast<size_t>( params._width ) * params._height;
         outBytes.assign( texelCount * 4, static_cast<uint8>( 0 ) );
         if ( texelCount == 0 )
@@ -562,7 +559,7 @@ namespace sw
             for ( uint32 column = 0; column < params._width; ++column )
             {
                 const Internal::Vec    point{ static_cast<float64>( params._origin._x ) + static_cast<float64>( column ) + 0.5,
-                                           static_cast<float64>( params._origin._y ) - static_cast<float64>( row ) - 0.5 };
+                                              static_cast<float64>( params._origin._y ) - static_cast<float64>( row ) - 0.5 };
                 Internal::EdgeHit      arrBest[3]{};
                 const Internal::Curve* arrBestCurve[3] = { nullptr, nullptr, nullptr };
                 Internal::EdgeHit      allBest{};

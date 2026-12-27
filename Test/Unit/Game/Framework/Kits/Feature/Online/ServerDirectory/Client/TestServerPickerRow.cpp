@@ -6,7 +6,7 @@
 #include "Engine/UI/Widgets/ButtonWidget.h"
 #include "Engine/UI/Widgets/TextWidget.h"
 
-#include "Game/Framework/Kits/Feature/Online/ServerDirectory/Client/ServerPickerScreen.h"
+#include "Game/Framework/Kits/Feature/Online/ServerDirectory/Client/ServerBrowserScreen.h"
 
 #include "Framework/TestCaseRegistration.h"
 
@@ -38,16 +38,16 @@ SW_TEST_CASE( ServerPickerRowTest, ReusedRowShowsTheServerItIsBoundTo )
     localization.setString( "en", hashed_string( "Enum.ServerState.Open" ), "open" );
     localization.setString( "en", hashed_string( "Enum.ServerState.Maintenance" ), "maintenance" );
     SW_REQUIRE_TRUE( localization.setCurrentLanguage( "en" ) );
-    unique_ptr<Widget>  row    = ServerPickerScreen::makeRow();
+    unique_ptr<Widget>  row    = ServerBrowserScreen::makeRow();
     const ButtonWidget& button = static_cast<const ButtonWidget&>( *row );
     SW_REQUIRE_EQUAL( 1u, button.getChildCount() );
     const TextWidget& label = static_cast<const TextWidget&>( *button.getChild( 0 ) );
 
-    ServerPickerScreen::bindRow( *row, Util::makeServer( "eu", 40, ServerState::Open ) );
+    ServerBrowserScreen::bindRow( *row, Util::makeServer( "eu", 40, ServerState::Open ) );
     SW_EXPECT_TRUE( row->isEnabled() );
     SW_EXPECT_EQUAL( string( "eu  40%  open" ), LocalizedText::resolve( &localization, label.getText() ) );
 
-    ServerPickerScreen::bindRow( *row, Util::makeServer( "us", 95, ServerState::Maintenance ) );
+    ServerBrowserScreen::bindRow( *row, Util::makeServer( "us", 95, ServerState::Maintenance ) );
     SW_EXPECT_FALSE( row->isEnabled() );
     SW_EXPECT_EQUAL( string( "us  95%  maintenance" ), LocalizedText::resolve( &localization, label.getText() ) );
 }

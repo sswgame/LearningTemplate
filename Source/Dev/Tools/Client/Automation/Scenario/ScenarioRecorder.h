@@ -86,17 +86,17 @@ namespace sw
 
         /** @brief 녹화한 프레임을 시나리오 XML 글로 바꿉니다(순수 함수). */
         static ScenarioRecordOutput toScenarioXML( const vector<ReplayRawInputFrame>& listFrame, const ScenarioRecordParams& settings );
-        /** @brief 상대 경로이고 `Saved/Automation/` 아래이며 `..` 이 없고 `.scenario.xml` 로 끝나면 true 입니다. */
+        /** @brief 상대 경로이고 `Automation/` 아래이며 `..` 이 없고 `.scenario.xml` 로 끝나면 true 입니다. */
         static bool isAllowedOutputPath( string_view path );
         /**
-         * @brief 이 실행의 저장 폴더(`ProcessRoots::_saved`)를 디스크 도메인 `AssetDomainRole::Saved` 로 붙입니다(없으면 만든다). 못 붙이면 오류를 남기고 false 입니다.
-         * @details 녹화는 디스크 경로 `Saved/Automation/<이름>.scenario.xml` 로 쓰고 그 도메인 아래 id 로 다시 읽는다. 시나리오 입구는 에셋 id 만 받는다.
+         * @brief 이 실행의 저장 폴더(`ProcessRoots::_output`)를 디스크 도메인 `AssetDomainRole::Automation` 로 붙입니다(없으면 만든다). 못 붙이면 오류를 남기고 false 입니다.
+         * @details 녹화는 디스크 경로 `Automation/<이름>.scenario.xml` 로 쓰고 그 도메인 아래 id 로 다시 읽는다. 시나리오 입구는 에셋 id 만 받는다.
          *          Godot 의 `user://` 처럼 사용자 데이터 폴더를 도메인으로 붙인 자리다.
          */
-        [[nodiscard]] static bool mountSavedDomain();
+        [[nodiscard]] static bool mountAutomationDomain();
         /** @brief 녹화 경로(`isAllowedOutputPath`)를 다시 돌릴 때의 에셋 id 로 바꿉니다. 허락되지 않은 경로면 빈 문자열입니다. */
         static string makeReplayID( string_view outputPath );
-        /** @brief 녹화 경로(`isAllowedOutputPath`)를 쓸 디스크 자리로 바꿉니다 — `Saved/` 는 작업 폴더가 아니라 이 실행의 저장 폴더다. 허락되지 않은 경로면 빈 경로입니다. */
+        /** @brief 녹화 경로(`isAllowedOutputPath`)를 쓸 디스크 자리로 바꿉니다 — 상대 경로의 기준은 작업 폴더가 아니라 이 실행의 산출물 폴더다. 허락되지 않은 경로면 빈 경로입니다. */
         static AbsolutePath makeOutputDiskPath( string_view outputPath );
         /**
          * @brief 검사점 하나(`감시 값`, `감시 값@대상`, `감시 값@대상@키`)를 지금 값으로 읽습니다. 모르는 감시 값이거나 값이 없으면 그 이유입니다.

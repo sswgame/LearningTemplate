@@ -48,10 +48,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     CanvasPanel::CanvasPanel()
         : PanelWidget{}
     {

@@ -5,6 +5,7 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/BuildConfig.h"
 #include "Core/Concurrency/thread.h"
+#include "Core/File/ProcessRoots.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Time/IClock.h"
 #include "Core/Time/MonotonicClock.h"
@@ -51,6 +52,14 @@ namespace sw
         , _stagingRing{}
         , _readbackRing{}
         , _frameStreamContext{ nullptr }
+        , _programBinaries{}
+        , _programCacheFile{}
+        , _listProgramBinaryFormat{}
+        , _programDriverHash{ 0 }
+        , _programBuildTime{}
+        , _programCachedTime{}
+        , _programCachedCount{ 0 }
+        , _programBuiltCount{ 0 }
         , _arrRootConstantUbo{}
         , _lastVsync{ -1 }
         , _bTimestampReady{ SW_FALSE }
@@ -60,6 +69,7 @@ namespace sw
         , _bTextureASTC{ SW_FALSE }
         , _bTextureETC2{ SW_FALSE }
         , _bWaveOperations{ SW_FALSE }
+        , _bVertexPipelineShaderWrites{ SW_FALSE }
         , _reservedFlags{ 0 }
     {
     }
@@ -196,8 +206,8 @@ namespace sw
     void OpenGLRHIDevice::attachTextureToFramebuffer( uint32 attachment, const OpenGLTextureRecord& record, uint32 slice, uint32 mip )
     {
         // 레벨이 곧 밉이다 — 다운샘플 체인이 밉 하나에 그린다(R-10).
-        if ( record._target == GL_TEXTURE_2D )
-            glFramebufferTexture2D( GL_FRAMEBUFFER, attachment, GL_TEXTURE_2D, record._texture, static_cast<GLint>( mip ) );
+        if ( record._target == GL_TEXTURE_2D || record._target == GL_TEXTURE_2D_MULTISAMPLE )
+            glFramebufferTexture2D( GL_FRAMEBUFFER, attachment, record._target, record._texture, static_cast<GLint>( mip ) );
         else
             glFramebufferTextureLayer( GL_FRAMEBUFFER, attachment, record._texture, static_cast<GLint>( mip ), static_cast<GLint>( slice ) ); // 큐브는 층 = 면
     }
@@ -231,7 +241,7 @@ namespace sw
                 continue;
             const OpenGLTextureRecord* pRecord                 = resolveTexture( key._arrColor[colorIndex] );
             const bool                 bInvalidColorAttachment = pRecord == nullptr || pRecord->_bDepthStencil != SW_FALSE || key._arrColorSlice[colorIndex] >= pRecord->_arraySize ||
-                                                 key._arrColorMip[colorIndex] >= pRecord->_mipLevels;
+                                                                 key._arrColorMip[colorIndex] >= pRecord->_mipLevels;
             if ( bInvalidColorAttachment )
                 return 0;
             arrColorSlice[attachedColors]    = key._arrColorSlice[colorIndex];
@@ -344,8 +354,8 @@ namespace sw
          *          나가고 화면만 비는 결함이 스모크의 `[Error]` 수로 드러납니다.
          *          알림(NOTIFICATION)은 드라이버 잡담("Buffer detailed info")이라 glDebugMessageControl 로 아예 끕니다.
          */
-        void APIENTRY onOpenGLDebugMessage( GLenum /*source*/, GLenum type, GLuint id, GLenum severity, GLsizei /*length*/, const GLchar* pMessage,
-                                            const void* /*pUserParam*/ )
+        void GLAPIENTRY onOpenGLDebugMessage( GLenum /*source*/, GLenum type, GLuint id, GLenum severity, GLsizei /*length*/, const GLchar* pMessage,
+                                              const void* /*pUserParam*/ )
         {
             if ( pMessage == nullptr || severity == GL_DEBUG_SEVERITY_NOTIFICATION )
                 return;
@@ -371,6 +381,11 @@ namespace sw
         if ( _bInitialized == SW_TRUE )
             return true;
 
+        if ( deviceDesc._pipelineCacheSaveInterval <= Duration::zero() )
+        {
+            SW_LOG_ERROR_ID( "OpenGL.PipelineCacheSaveIntervalMissing", "EngineConfig _rhi._pipelineCacheSaveInterval 은 0 보다 커야 합니다 - OpenGL 백엔드를 켜지 않습니다" );
+            return false;
+        }
         _swapChain.setRotation( RHISurfaceRotation{ RHISurfaceTransform::Identity, desc._extent } );
         if ( deviceDesc._bSoftwareAdapter )
             SW_LOG_WARNING_ID( "OpenGL.SoftwareAdapterIgnored", "_rhi._bSoftwareAdapter is ignored on OpenGL (the driver decides)" );
@@ -388,13 +403,13 @@ namespace sw
             _platformContext.reset();
             return false;
         }
-        _contextOwnerThread.store( std::this_thread::get_id(), std::memory_order_release ); // 초기화가 문맥을 이 스레드에 걸었다 — 다른 스레드는 이 스레드가 놓은 뒤에 건다
+        _contextOwnerThread.store( ThreadUtil::getCurrentThreadID(), std::memory_order_release ); // 초기화가 문맥을 이 스레드에 걸었다 — 다른 스레드는 이 스레드가 놓은 뒤에 건다
         _contextOwnedStartNanos.store( static_cast<uint64>( MonotonicClock::now().count() ), std::memory_order_relaxed );
         _pHDC = contextHandles._pDeviceContext;
         _pHRC = contextHandles._pRenderContext;
         markInitPhase( "context" );
 
-        if ( gladLoadGL() != 0 )
+        if ( gladLoaderLoadGL() != 0 ) // opengl32 · libGL 을 직접 열어 함수를 읽는다. 실패하면 0 이다.
         {
             markInitPhase( "glad" );
             SW_LOG_INFO_ID( "OpenGL.OpenGLGladLoadedSuccessfully", "OpenGL glad Loaded Successfully." );
@@ -482,11 +497,21 @@ namespace sw
             GLint maxVertexSsbo{ 0 };
             GLint maxComputeSsbo{ 0 };
             GLint maxFragmentSsbo{ 0 };
+            GLint maxHullSsbo{ 0 };
+            GLint maxDomainSsbo{ 0 };
+            GLint maxGeometrySsbo{ 0 };
             glGetIntegerv( GL_MAX_VERTEX_SHADER_STORAGE_BLOCKS, &maxVertexSsbo );
             glGetIntegerv( GL_MAX_COMPUTE_SHADER_STORAGE_BLOCKS, &maxComputeSsbo );
             glGetIntegerv( GL_MAX_FRAGMENT_SHADER_STORAGE_BLOCKS, &maxFragmentSsbo );
-            SW_LOG_INFO_ID( "OpenGL.OpenGLSSBOLimitsVertex", "OpenGL SSBO limits: vertex %#, fragment %#, compute %#", static_cast<int32>( maxVertexSsbo ),
-                            static_cast<int32>( maxFragmentSsbo ), static_cast<int32>( maxComputeSsbo ) );
+            glGetIntegerv( GL_MAX_TESS_CONTROL_SHADER_STORAGE_BLOCKS, &maxHullSsbo );
+            glGetIntegerv( GL_MAX_TESS_EVALUATION_SHADER_STORAGE_BLOCKS, &maxDomainSsbo );
+            glGetIntegerv( GL_MAX_GEOMETRY_SHADER_STORAGE_BLOCKS, &maxGeometrySsbo );
+            SW_LOG_INFO_ID( "OpenGL.OpenGLSSBOLimitsVertex", "OpenGL SSBO limits: vertex %#, hull %#, domain %#, geometry %#, fragment %#, compute %#", static_cast<int32>( maxVertexSsbo ),
+                            static_cast<int32>( maxHullSsbo ), static_cast<int32>( maxDomainSsbo ), static_cast<int32>( maxGeometrySsbo ), static_cast<int32>( maxFragmentSsbo ),
+                            static_cast<int32>( maxComputeSsbo ) );
+            // 네 단계가 셰이더 메시지 링을 쓸 수 있는지다. 한도는 한 단계가 실제로 쓰는 블록 수에 걸린다(https://registry.khronos.org/OpenGL-Refpages/gl4/html/glGet.xhtml) — 정점 단계와 같은 기준을 쓴다.
+            const GLint minStageSsbo     = MathUtil::min( MathUtil::min( maxVertexSsbo, maxHullSsbo ), MathUtil::min( maxDomainSsbo, maxGeometrySsbo ) );
+            _bVertexPipelineShaderWrites = minStageSsbo >= static_cast<GLint>( shaderslot::kSRVSlotCount ) ? SW_TRUE : SW_FALSE;
             if ( maxVertexSsbo < static_cast<GLint>( shaderslot::kSRVSlotCount ) )
             {
                 SW_LOG_WARNING_ID( "OpenGL.VertexStageSSBOLimit", "The OpenGL backend is unusable - the vertex stage SSBO limit (%#) is smaller than the SRV slot count (%#).",
@@ -553,7 +578,7 @@ namespace sw
         }
         else
         {
-            SW_LOG_WARNING_ID( "OpenGL.GladLoadGLReturnedOpenGLDevice", "gladLoadGL returned 0, OpenGL device initialization failed" );
+            SW_LOG_WARNING_ID( "OpenGL.GladLoadGLReturnedOpenGLDevice", "gladLoaderLoadGL returned 0, OpenGL device initialization failed" );
             return false;
         }
 
@@ -571,10 +596,10 @@ namespace sw
         }
 
         // COHERENT 라 업로드에 복사한 바이트는 뒤에 낸 GL 명령에 보이고, 되읽기는 펜스가 신호한 뒤 GPU 가 쓴 바이트가 매핑에 보인다(flush · glMemoryBarrier 가 필요 없다).
-        if ( initializeTransferRing( _stagingRing, deviceDesc._stagingRingBytes, deviceDesc._stagingSoloMaxBytes, GL_MAP_WRITE_BIT | GL_MAP_PERSISTENT_BIT | GL_MAP_COHERENT_BIT,
+        if ( initializeTransferRing( _stagingRing, deviceDesc._stagingRingBytes, deviceDesc._stagingDedicatedMaxBytes, GL_MAP_WRITE_BIT | GL_MAP_PERSISTENT_BIT | GL_MAP_COHERENT_BIT,
                                      "_rhi._stagingRingMegabytes" ) == false )
             return false;
-        if ( initializeTransferRing( _readbackRing, deviceDesc._readbackRingBytes, deviceDesc._stagingSoloMaxBytes, GL_MAP_READ_BIT | GL_MAP_PERSISTENT_BIT | GL_MAP_COHERENT_BIT,
+        if ( initializeTransferRing( _readbackRing, deviceDesc._readbackRingBytes, deviceDesc._stagingDedicatedMaxBytes, GL_MAP_READ_BIT | GL_MAP_PERSISTENT_BIT | GL_MAP_COHERENT_BIT,
                                      "_rhi._readbackRingMegabytes" ) == false )
         {
             shutdownTransferRing( _stagingRing ); // _bInitialized 전이라 shutdownInternal 이 링을 지우지 않는다
@@ -600,17 +625,17 @@ namespace sw
             _defaultTexture = defaultTexture;
 
             // 유닛에 거는 샘플러 셋도 정적 샘플러 서술 표(RHIStaticSamplerDesc)에서 필터 · 주소를 읽는다. GL 만 정하는 것은 축소 필터의 밉 모드다.
-            constexpr auto kArrMagFilter    = makeKeyedEnumTable<RHISamplerFilter, GLint>( {
+            constexpr auto kArrMagFilter    = EnumArray<RHISamplerFilter, GLint>::makeKeyed( {
                 {      RHISamplerFilter::Point, GL_NEAREST},
                 {     RHISamplerFilter::Linear,  GL_LINEAR},
                 {RHISamplerFilter::Anisotropic,  GL_LINEAR},
             } );
-            constexpr auto kArrMipMinFilter = makeKeyedEnumTable<RHISamplerFilter, GLint>( {
+            constexpr auto kArrMipMinFilter = EnumArray<RHISamplerFilter, GLint>::makeKeyed( {
                 {      RHISamplerFilter::Point, GL_NEAREST_MIPMAP_NEAREST},
                 {     RHISamplerFilter::Linear,   GL_LINEAR_MIPMAP_LINEAR},
                 {RHISamplerFilter::Anisotropic,   GL_LINEAR_MIPMAP_LINEAR},
             } );
-            constexpr auto kArrAddress      = makeKeyedEnumTable<RHISamplerAddress, GLint>( {
+            constexpr auto kArrAddress      = EnumArray<RHISamplerAddress, GLint>::makeKeyed( {
                 {  RHISamplerAddress::Wrap,          GL_REPEAT},
                 { RHISamplerAddress::Clamp,   GL_CLAMP_TO_EDGE},
                 {RHISamplerAddress::Mirror, GL_MIRRORED_REPEAT},
@@ -641,7 +666,7 @@ namespace sw
             // 엔진 텍스처 유닛(풀스크린 입력 · G버퍼 · 깊이 · 그림자 맵 · 쿠키 · 노출)은 네이티브 bindless 의 Bindless::sampleIndex 가 고르는 샘플러와 같아야
             // 블룸의 반 텍셀 탭이 같은 텍셀 넷을 섞는다. 렌더 타깃은 밉이 하나라 밉 모드를 두지 않는다.
             const GLuint engineSampler = createSampler( kEngineSamplerDesc, false );
-            for ( uint32 unit = 0; unit < shaderslot::gl::kTextureUnitLimit; ++unit )
+            for ( uint32 unit = 0; unit < shaderslot::gl::kCombinedTextureUnitCount; ++unit )
             {
                 const bool bMaterialUnit = ( shaderslot::kMaterialTexture0 <= unit && unit < shaderslot::kMaterialTexture0 + shaderslot::kMaterialTextureCount );
                 // 엔진 텍스처 칸의 GL 유닛은 레지스터 번호 그대로다(t32..).
@@ -665,7 +690,46 @@ namespace sw
         // GL 은 어댑터를 고르지 않는다(드라이버 · 실행 파일 내보내기가 정한다) — 어느 GPU 에서 도는지 남긴다(DX 의 AdapterSelected 자리, 제조사마다 그림이 다를 때 가른다).
         SW_LOG_INFO_ID( "OpenGL.AdapterSelected", "OpenGL renderer: %# (%#)", reinterpret_cast<const char*>( glGetString( GL_RENDERER ) ),
                         reinterpret_cast<const char*>( glGetString( GL_VENDOR ) ) );
+        initializeProgramCache( deviceDesc._pipelineCacheSaveInterval );
         return true;
+    }
+
+    void OpenGLRHIDevice::initializeProgramCache( Duration saveInterval )
+    {
+        // 지원 형식이 0 개인 드라이버에서는 바이너리를 뜨지도 올리지도 못한다. 모르는 형식을 올리면 GL_INVALID_ENUM 이 난다.
+        // https://registry.khronos.org/OpenGL/extensions/ARB/ARB_get_program_binary.txt
+        GLint formatCount{ 0 };
+        glGetIntegerv( GL_NUM_PROGRAM_BINARY_FORMATS, &formatCount );
+        if ( formatCount <= 0 )
+        {
+            SW_LOG_INFO_ID( "OpenGL.ProgramCacheUnsupported", "드라이버가 프로그램 바이너리 형식을 하나도 내지 않습니다 - 프로그램은 모두 SPIR-V 로 짓습니다." );
+            return;
+        }
+        vector<GLint> listFormat( static_cast<size_t>( formatCount ), 0 );
+        glGetIntegerv( GL_PROGRAM_BINARY_FORMATS, listFormat.data() );
+        _listProgramBinaryFormat.assign( listFormat.begin(), listFormat.end() );
+
+        const auto readString = []( GLenum name )
+        {
+            const GLubyte* pText = glGetString( name );
+            return pText != nullptr ? string_view{ reinterpret_cast<const utf8*>( pText ) } : string_view{};
+        };
+        _programDriverHash = RHIProgramBinaryTable::computeDriverHash( readString( GL_VENDOR ), readString( GL_RENDERER ), readString( GL_VERSION ) );
+
+        // GL 은 장치 ID 가 없어 드라이버 키 하나가 파일을 가른다(`RHIPipelineCacheFile::makeRelativePath` 의 드라이버 판 칸).
+        const AbsolutePath path = ProcessRoots::get()._cache.join( RHIPipelineCacheFile::makeRelativePath( "gl_program_cache", 0u, 0u, _programDriverHash ) );
+        vector<uint8>      listCacheData;
+        _programCacheFile.open( path, saveInterval, SW_DELEGATE_METHOD( RHIPipelineCacheSerializeDelegate, &OpenGLRHIDevice::serializeProgramCache, this ), listCacheData );
+        const expected<void> loaded = _programBinaries.load( listCacheData, _programDriverHash );
+        if ( loaded.has_value() == false )
+            SW_LOG_WARNING_ID( "OpenGL.ProgramCacheRejected", "프로그램 바이너리 캐시를 쓸 수 없습니다(%#) - 프로그램을 SPIR-V 로 짓고 파일을 다시 씁니다.", loaded.error().message() );
+        else
+            SW_LOG_INFO_ID( "OpenGL.ProgramCacheLoaded", "프로그램 바이너리 캐시를 읽었습니다(바이너리 %# 바이트).", _programBinaries.getByteCount() );
+    }
+
+    bool OpenGLRHIDevice::serializeProgramCache( vector<uint8>& outBytes )
+    {
+        return _programBinaries.serialize( _programDriverHash, outBytes );
     }
 
     void OpenGLRHIDevice::loadCore46Extensions()
@@ -706,9 +770,10 @@ namespace sw
         // glBlitFramebuffer 는 읽기 · 쓰기 버퍼의 정규화 형식이 달라도 옮긴다(정수 · 부동소수 섞임만 오류).
         caps._bBlitChannelSwizzle = SW_TRUE;
         // 4.6 코어 함수이고, 4.5 컨텍스트는 ARB_indirect_parameters 로 얻는다(`loadCore46Extensions`). 둘 다 없으면 drawCount 를 상한으로 그린다.
-        caps._bDrawIndirectCount = glad_glMultiDrawElementsIndirectCount != nullptr && glad_glMultiDrawArraysIndirectCount != nullptr ? SW_TRUE : SW_FALSE;
-        caps._bWaveOperations    = _bWaveOperations;
-        caps._limits             = _deviceLimits; // 기동 질의 값 — 문맥 없는 스레드도 읽는다
+        caps._bDrawIndirectCount          = glad_glMultiDrawElementsIndirectCount != nullptr && glad_glMultiDrawArraysIndirectCount != nullptr ? SW_TRUE : SW_FALSE;
+        caps._bWaveOperations             = _bWaveOperations;
+        caps._bVertexPipelineShaderWrites = _bVertexPipelineShaderWrites;
+        caps._limits                      = _deviceLimits; // 기동 질의 값 — 문맥 없는 스레드도 읽는다
         return caps;
     }
 
@@ -765,7 +830,7 @@ namespace sw
         if ( ring._buffer == 0 )
             return;
         // 매핑된 버퍼를 지우면 매핑도 풀린다. 전송은 waitIdle(종료 2단계)이 모두 끝냈다.
-        deleteSoloBuffer( ring._solo );
+        deleteDedicatedBuffer( ring._solo );
         GLuint name = ring._buffer;
         glDeleteBuffers( 1, &name );
         getMemoryTracker().recordFree( RHIMemoryKey::makeDeviceObject( &ring ) );
@@ -801,7 +866,7 @@ namespace sw
 
         if ( _defaultSampler )
         {
-            for ( uint32 unit = 0; unit < shaderslot::gl::kTextureUnitLimit; ++unit )
+            for ( uint32 unit = 0; unit < shaderslot::gl::kCombinedTextureUnitCount; ++unit )
             {
                 glBindSampler( unit, 0 );
                 glBindTextureUnit( unit, 0 );
@@ -847,6 +912,17 @@ namespace sw
             }
         } );
         _recordingState = OpenGLRecordingState{};
+        _programCacheFile.saveAndClose();
+        if ( _programCachedCount + _programBuiltCount > 0 )
+        {
+            SW_LOG_INFO_ID( "OpenGL.ProgramCacheStats", "프로그램: 캐시 바이너리 %# 개(%# ms), SPIR-V 빌드 %# 개(%# ms).", _programCachedCount, _programCachedTime.toMilliseconds(),
+                            _programBuiltCount, _programBuildTime.toMilliseconds() );
+        }
+        _listProgramBinaryFormat.clear();
+        _programCachedCount = 0;
+        _programBuiltCount  = 0;
+        _programBuildTime   = Duration{};
+        _programCachedTime  = Duration{};
         {
             UniqueLock<RHIBindlessMutex> lock{ _bindless._mutex };
             _bindless._buffer.clear();
@@ -985,10 +1061,10 @@ namespace sw
     {
         // 먼저 주인 칸을 잡고 건다 — 다른 스레드가 쥔 문맥에 거는 것은 WGL · EGL 은 실패 반환이지만 GLX 는 X 오류(BadAccess)라 Xlib 기본 처리기가 프로세스를 끝낸다.
         // https://registry.khronos.org/OpenGL-Refpages/gl2.1/xhtml/glXMakeCurrent.xml ("BadAccess is generated if ctx was current to another thread")
-        const std::thread::id thisThread = std::this_thread::get_id();
-        std::thread::id       owner      = _contextOwnerThread.load( std::memory_order_acquire );
-        const bool            bHeldHere  = owner == thisThread;
-        owner                            = std::thread::id{};
+        const thread::id thisThread = ThreadUtil::getCurrentThreadID();
+        thread::id       owner      = _contextOwnerThread.load( std::memory_order_acquire );
+        const bool       bHeldHere  = owner == thisThread;
+        owner                       = thread::id{};
         if ( bHeldHere == false && _contextOwnerThread.compare_exchange_strong( owner, thisThread, std::memory_order_acq_rel ) == false )
             return ContextAcquireResult::HeldElsewhere;
         // 이 스레드에 이미 창이 걸려 있으면 다시 걸지 않는다 — 다시 걸면 메인 창이 걸리는데 기록(`_pCurrentSwapChain`)은 다른 창이라, 그 창의 다음 백버퍼 패스가
@@ -999,7 +1075,7 @@ namespace sw
         {
             if ( bHeldHere == false )
             {
-                _contextOwnerThread.store( std::thread::id{}, std::memory_order_release );
+                _contextOwnerThread.store( thread::id{}, std::memory_order_release );
                 _contextReleased.notifyAll(); // 이 시도 동안 주인 칸을 보고 잠든 스레드가 있을 수 있다
             }
             return ContextAcquireResult::PlatformRefused;
@@ -1027,7 +1103,7 @@ namespace sw
 
         // 렌더 워커가 프레임 끝마다 놓는다(`unbindGraphicsContext` 가 깨운다). 조용히 다시 집는다. 시도마다 로그를 남기면 정상
         // 경합이 오류로 보인다(-gl -EnableEditor 의 ERROR_BUSY 가 그런 정상 경합이다).
-        const Deadline deadline = Deadline::after( SystemMonotonicClock::get(), timeout );
+        const Deadline deadline = Deadline::after( ClockReference::realTime(), timeout );
         while ( true )
         {
             // 세대를 먼저 읽고 다시 집어 본다 — 그 뒤에 주인이 놓으면 세대가 올라 아래 대기가 바로 돌아온다.
@@ -1053,11 +1129,11 @@ namespace sw
         }
 
         // 누가 쥐었는지 적는다 — 렌더 스레드인지(드레인 등록 때 받은 id) 다른 스레드인지, 얼마나 오래인지.
-        const std::thread::id owner      = _contextOwnerThread.load( std::memory_order_relaxed );
-        const uint64          nowNanos   = static_cast<uint64>( MonotonicClock::now().count() );
-        const uint64          sinceNanos = _contextOwnedStartNanos.load( std::memory_order_relaxed );
-        const uint64          heldMs     = nowNanos > sinceNanos ? ( nowNanos - sinceNanos ) / static_cast<uint64>( constant::time::kNanosecondsPerMillisecond ) : 0ull;
-        const bool            bRtOwner   = owner == _renderThreadID.load( std::memory_order_relaxed ) && owner != std::thread::id{};
+        const thread::id owner      = _contextOwnerThread.load( std::memory_order_relaxed );
+        const uint64     nowNanos   = static_cast<uint64>( MonotonicClock::now().count() );
+        const uint64     sinceNanos = _contextOwnedStartNanos.load( std::memory_order_relaxed );
+        const uint64     heldMs     = nowNanos > sinceNanos ? ( nowNanos - sinceNanos ) / static_cast<uint64>( constant::time::kNanosecondsPerMillisecond ) : 0ull;
+        const bool       bRtOwner   = owner == _renderThreadID.load( std::memory_order_relaxed ) && owner != thread::id{};
         SW_LOG_ERROR_ID( "OpenGL.GLContextNotAcquired", "GL context not acquired in %# ms - held by thread %# (%#) for %# ms; GL calls on this thread are dropped", timeout.toMilliseconds(),
                          ThreadUtil::getThreadNumber( owner ), bRtOwner ? "render thread" : "not the render thread", heldMs );
         return false;
@@ -1075,11 +1151,11 @@ namespace sw
         if ( _bInitialized == SW_FALSE || _platformContext == nullptr )
             return;
         // 쥔 스레드만 놓는다. 놓은 뒤에 주인 칸을 비운다 — 먼저 비우면 그 사이 다른 스레드가 아직 걸린 문맥에 건다.
-        if ( _contextOwnerThread.load( std::memory_order_acquire ) != std::this_thread::get_id() )
+        if ( _contextOwnerThread.load( std::memory_order_acquire ) != ThreadUtil::getCurrentThreadID() )
             return;
         _platformContext->clearCurrent();
         _pCurrentSwapChain = nullptr; // 걸린 창이 없다 — 다음 주인이 걸 때 다시 적는다
-        _contextOwnerThread.store( std::thread::id{}, std::memory_order_release );
+        _contextOwnerThread.store( thread::id{}, std::memory_order_release );
         _contextReleased.notifyAll(); // 문맥을 기다리며 잠든 스레드를 깨운다(없으면 원자 변수 하나를 읽고 끝난다)
     }
 
@@ -1178,7 +1254,7 @@ namespace sw
     {
         OpenGLRHISwapChain& window = static_cast<OpenGLRHISwapChain&>( swapChain );
         // 걸린 표면을 걸린 채 놓지 않는다 — 놓기 전에 메인 창으로 옮긴다(종료 길 `shutdownInternal` 과 같은 순서). 문맥을 쥔 스레드만 건다(GLX 는 남의 문맥에 걸면 BadAccess).
-        const bool bCurrentHere = _pCurrentSwapChain == &window && _contextOwnerThread.load( std::memory_order_acquire ) == std::this_thread::get_id();
+        const bool bCurrentHere = _pCurrentSwapChain == &window && _contextOwnerThread.load( std::memory_order_acquire ) == ThreadUtil::getCurrentThreadID();
         if ( bCurrentHere )
             (void)bindSwapChain( _swapChain );
         if ( _platformContext != nullptr )
@@ -1208,9 +1284,9 @@ namespace sw
         return true;
     }
 
-    void OpenGLRHIDevice::collectBindlessOccupancy( RHIBindlessSpaceOccupancy& out ) const
+    void OpenGLRHIDevice::collectBindlessOccupancy( RHIBindlessSpaceOccupancy& outValue ) const
     {
-        _bindless.collectOccupancy( out );
+        _bindless.collectOccupancy( outValue );
     }
 
     void OpenGLRHIDevice::beginFrameInternal()
@@ -1232,9 +1308,11 @@ namespace sw
         ensureTimestampQueries();
         collectTimestampsForSlot();
         _timestampRing.beginFrame( _frameFenceRing.getRecordingSlot() );
+
+        _programCacheFile.saveIfDue( _programBinaries.getByteCount() ); // 실행 중에 죽어도 주기 앞까지의 컴파일이 남는다(R-13)
     }
 
-    void OpenGLRHIDevice::endFrameInternal( bool vsync, bool bPresent )
+    void OpenGLRHIDevice::endFrameInternal( bool bVsync, bool bPresent )
     {
         if ( _bInitialized == SW_FALSE )
             return;
@@ -1257,11 +1335,11 @@ namespace sw
             return;
         }
 
-        const int8 desired = vsync ? 1 : 0;
+        const int8 desired = bVsync ? 1 : 0;
         if ( _lastVsync != desired )
         {
             if ( _platformContext != nullptr )
-                _platformContext->setSwapInterval( vsync );
+                _platformContext->setSwapInterval( bVsync );
             _lastVsync = desired;
         }
 
@@ -1362,22 +1440,22 @@ namespace sw
         if ( ring._solo._buffer == 0 )
             return;
         ring._allocator.freeCompleted( completedSerial );
-        if ( ring._allocator.hasLiveSolo() )
+        if ( ring._allocator.hasLiveDedicated() )
             return;
-        deleteSoloBuffer( ring._solo );
+        deleteDedicatedBuffer( ring._solo );
     }
 
-    void OpenGLRHIDevice::deleteSoloBuffer( OpenGLSoloTransferBuffer& rSolo )
+    void OpenGLRHIDevice::deleteDedicatedBuffer( OpenGLDedicatedTransferBuffer& rSolo )
     {
         if ( rSolo._buffer == 0 )
             return;
         GLuint name = rSolo._buffer;
         glDeleteBuffers( 1, &name ); // 매핑된 버퍼를 지우면 매핑도 풀린다
         getMemoryTracker().recordFree( RHIMemoryKey::makeDeviceObject( &rSolo ) );
-        rSolo = OpenGLSoloTransferBuffer{};
+        rSolo = OpenGLDedicatedTransferBuffer{};
     }
 
-    RHISubmitResult OpenGLRHIDevice::attachSoloBuffer( OpenGLTransferRing& ring, RHIStagingSpan& span, const utf8* pCaller )
+    RHISubmitResult OpenGLRHIDevice::attachDedicatedBuffer( OpenGLTransferRing& ring, RHIStagingSpan& span, const utf8* pCaller )
     {
         // 버퍼를 만드는 동안만 컨텍스트를 빌린다. 바이트 복사(업로드)는 돌아간 뒤 컨텍스트 밖에서 한다.
         const ScopedOpenGLContext contextScope( this );
@@ -1388,8 +1466,8 @@ namespace sw
             SW_LOG_ERROR_ID( "OpenGL.GLContextCouldNot", "%#: the GL context could not be acquired to create a %#-byte single transfer buffer; submit again later", pCaller, sizeBytes );
             return RHISubmitResult::Busy;
         }
-        OpenGLSoloTransferBuffer& rSolo = ring._solo;
-        deleteSoloBuffer( rSolo ); // 할당기가 이미 돌려받았지만 아직 지우지 못한 앞 단독 버퍼
+        OpenGLDedicatedTransferBuffer& rSolo = ring._solo;
+        deleteDedicatedBuffer( rSolo ); // 할당기가 이미 돌려받았지만 아직 지우지 못한 앞 단독 버퍼
         rSolo._pMapped = createPersistentRingBuffer( sizeBytes, ring._mapFlags, rSolo._buffer );
         if ( rSolo._pMapped == nullptr )
         {
@@ -1426,11 +1504,11 @@ namespace sw
         // 차 있으면 펜스를 한 번 모아 본다(되읽기는 버린 읽기의 구간만 워터마크로 돌아온다. 가져갈 되읽기의 구간은 take 가 free 로 놓는다). 컨텍스트를 못 빌리면 모으지 못해 다시 보지 않는다.
         // 결과 옮기기 · 못 받은 구간 놓기 · 이유 로그는 세 백엔드가 같이 쓰는 한 곳이다 — 장치를 잃었으면(펜스 확인이 GL_WAIT_FAILED) 링이 다시 비지 않으므로 Full 도 Rejected 다(계약 2).
         // Busy 는 앞선 전송이 끝나거나 앞선 되읽기를 가져가면 비므로 호출자가 다시 제출한다.
-        const RHISubmitResult submitResult = RHIStagingAllocator::allocateAndComplete( ring._allocator, _transferSerials, sizeBytes, "GL", pCaller, [this]()
+        const RHISubmitResult submitResult = RHIStagingAllocator::allocateAndComplete( ring._allocator, _transferSerials, sizeBytes, "GL", pCaller, [this]
         { return tryRetireFinishedTransfers(); }, outSpan );
-        if ( submitResult != RHISubmitResult::Accepted || outSpan.isSolo() == false )
+        if ( submitResult != RHISubmitResult::Accepted || outSpan.isDedicated() == false )
             return submitResult;
-        return attachSoloBuffer( ring, outSpan, pCaller );
+        return attachDedicatedBuffer( ring, outSpan, pCaller );
     }
 
     void OpenGLRHIDevice::retireFrameOnGPU()

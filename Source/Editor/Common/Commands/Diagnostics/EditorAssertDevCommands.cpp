@@ -18,20 +18,20 @@ namespace sw::editor
 {
     namespace
     {
-        struct EditorAssertControlInternal
+        struct EditorAssertDevCommandsInternal
         {
             /** @brief 환경설정 값을 Core 의 대화상자 설정에 입힙니다. 창에서 고쳤거나 파일을 읽었거나 섹션을 되돌렸을 때 불린다. */
-            static void onDiagnosticsChanged()
+            static void onDiagnosticsChanged( const EditorPreferencesRegistration& registration )
             {
-                const EditorDiagnosticsPreferences& preferences = getPreferences<EditorDiagnosticsPreferences>();
-                ::sw::internal::setAssertDialogParams( preferences._bShowAssertDialog, preferences._bRememberIgnoredAsserts );
+                const EditorDiagnosticsPreferences& preferences = *static_cast<const EditorDiagnosticsPreferences*>( registration._pInstance ); // 이 섹션의 등록 줄만 부른다
+                ::sw::internal::AssertUtil::setAssertDialogParams( preferences._bShowAssertDialog, preferences._bRememberIgnoredAsserts );
             }
 
             /** @brief 기억한 "늘 무시" 자리 수입니다. 대화상자가 없는 구성은 0 입니다. */
             static uint32 countIgnoredSites()
             {
 #if defined( SW_DO_CHECKS )
-                return ::sw::internal::getIgnoredAssertSiteCount();
+                return ::sw::internal::AssertUtil::getIgnoredAssertSiteCount();
 #else
                 return 0;
 #endif
@@ -42,7 +42,7 @@ namespace sw::editor
             {
                 const uint32 count = countIgnoredSites();
 #if defined( SW_DO_CHECKS )
-                ::sw::internal::clearIgnoredAssertSites();
+                ::sw::internal::AssertUtil::clearIgnoredAssertSites();
 #endif
                 return DevCommandReply::okFormat( "forgot %# ignored assert site(s)", count );
             }
@@ -50,14 +50,14 @@ namespace sw::editor
             /** @brief 감시 값 `Editor.AssertDialogShown` — 걸린 대화상자를 띄우는 설정이면 1 입니다. */
             [[nodiscard]] static bool tryGetAssertDialogShown( const GameObjectManager* /*pManager*/, float64& outValue )
             {
-                outValue = ::sw::internal::isAssertDialogShown() ? 1.0 : 0.0;
+                outValue = ::sw::internal::AssertUtil::isAssertDialogShown() ? 1.0 : 0.0;
                 return true;
             }
 
             /** @brief 감시 값 `Editor.AssertIgnoreRemembered` — "늘 무시" 를 기억하는 설정이면 1 입니다. */
             [[nodiscard]] static bool tryGetAssertIgnoreRemembered( const GameObjectManager* /*pManager*/, float64& outValue )
             {
-                outValue = ::sw::internal::isIgnoredAssertSiteRemembered() ? 1.0 : 0.0;
+                outValue = ::sw::internal::AssertUtil::isIgnoredAssertSiteRemembered() ? 1.0 : 0.0;
                 return true;
             }
 
@@ -70,18 +70,18 @@ namespace sw::editor
         };
     } // namespace
 
-    SW_EDITOR_PREFERENCES( EditorDiagnosticsPreferences, "diagnostics", "Editor/Diagnostics", 380, &EditorAssertControlInternal::onDiagnosticsChanged );
+    SW_EDITOR_PREFERENCES( EditorDiagnosticsPreferences, "diagnostics", "Editor/Diagnostics", 380, &EditorAssertDevCommandsInternal::onDiagnosticsChanged );
 
     SW_DEV_COMMAND( AssertClearIgnored, "assert.clearIgnored", "assert.clearIgnored",
                     "Forget every assert site the assert dialog was told to ignore for the rest of the run (Cancel) - the next failure asks again",
-                    &EditorAssertControlInternal::runClearIgnored );
+                    &EditorAssertDevCommandsInternal::runClearIgnored );
 
     SW_AUTOMATION_WATCH( editorAssertDialogShown, "Editor.AssertDialogShown",
                          "1 when an installed assert dialog asks (preference Editor/Diagnostics), 0 when asserts stop without asking",
-                         &EditorAssertControlInternal::tryGetAssertDialogShown, Simulation );
+                         &EditorAssertDevCommandsInternal::tryGetAssertDialogShown, Simulation );
     SW_AUTOMATION_WATCH( editorAssertIgnoreRemembered, "Editor.AssertIgnoreRemembered",
                          "1 when Cancel in the assert dialog ignores that site for the rest of the run (preference Editor/Diagnostics)",
-                         &EditorAssertControlInternal::tryGetAssertIgnoreRemembered, Simulation );
+                         &EditorAssertDevCommandsInternal::tryGetAssertIgnoreRemembered, Simulation );
     SW_AUTOMATION_WATCH( editorAssertIgnoredSites, "Editor.AssertIgnoredSites", "Assert sites the dialog remembers to ignore for the rest of the run",
-                         &EditorAssertControlInternal::tryGetAssertIgnoredSites, Simulation );
+                         &EditorAssertDevCommandsInternal::tryGetAssertIgnoredSites, Simulation );
 } // namespace sw::editor

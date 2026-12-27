@@ -10,6 +10,7 @@
 #include "Core/Base/EnumUtil.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Base/expected.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Serialization/ByteOrderCodec.h"
@@ -41,16 +42,13 @@ namespace sw
         Tags,
         Chance,
         Week,      ///< 계절의 몇째 주인지(`weeks`). 1 부터 세며 1 ~ 7 일이 첫째 주다
-        DateRange, ///< 계절을 넘나드는 날짜 범위(`from`, `to`)
+        DateRange, ///< 계절을 넘나드는 날짜 범위(`fromSeason` · `fromDay`, `toSeason` · `toDay`)
         Affinity,  ///< NPC 의 호감도(관계 단계) 범위(`minAffinity`, `maxAffinity`)
-        Count
+        Count,
     };
 
     SW_GAME_API const utf8* toString( ScheduleConditionClause clause );
-} // namespace sw
 
-namespace sw
-{
     /** @brief 조건을 판정할 때의 세계 상태입니다. 빈 필드(널 포인터나 빈 이름)는 "모름" 이고, 그 절을 요구하는 조건은 거짓입니다. */
     struct SW_GAME_API ScheduleConditionContext
     {
@@ -67,6 +65,10 @@ namespace sw
         uint32                       _chanceKey{ 0 };          ///< 확률 굴림의 키. 시드, NPC, 루틴을 섞은 값이다
         DayPhase                     _phase{ DayPhase::Day };
 
+        /** @brief 시계에서 날, 계절의 날, 계절과 그 순서, 하루의 때를 채웁니다. 계절 순서는 @p clock 의 설정을 가리킵니다. 요일과 날씨는 게임의 달력이 채웁니다. */
+        void fillFromClock( const WorldClock& clock );
+        /** @brief 규칙 @p rules 의 달력에서 @p day (0 부터 센 전체 날)의 날, 계절의 날, 계절과 그 순서를 채웁니다. 계절 순서는 @p rules 를 가리킵니다. 계절 목록이 비었으면 계절은 빈 이름입니다. */
+        void fillFromDay( const WorldClockRules& rules, int32 day );
         /** @brief 이 문맥을 게임플레이 문맥의 칸으로 옮깁니다(플래그 · 태그 · 달력 · 날과 키의 씨앗). 이 객체보다 오래 쓰지 않습니다. 행동 트리 · 대화도 이것으로 달력 이름를 씁니다. */
         void fillGameplayContext( GameplayContext& outContext ) const;
     };
@@ -77,10 +79,7 @@ namespace sw
         using Type                      = const ScheduleConditionContext;
         static constexpr uint32 kSlotID = ByteOrderCodec::makeFourCC( "SCHD" );
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 판정 결과입니다. 본 절과 막은 절을 비트로 담습니다. */
     struct ScheduleConditionResult
     {
@@ -91,10 +90,7 @@ namespace sw
         bool hasChecked( ScheduleConditionClause clause ) const { return ( _checkedMask & EnumUtil::bit<uint32>( clause ) ) != 0; }
         bool hasFailed( ScheduleConditionClause clause ) const { return ( _failedMask & EnumUtil::bit<uint32>( clause ) ) != 0; }
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 조건이 쓰는 이름의 목록입니다(`<Calendar days="…" seasons="…" weathers="…"/>`). 목록이 비면 그 종류의 이름은 검사하지 않고 경고도 없습니다.
      * @details 플래그는 여기 적지 않는다. `flags` 식은 팩의 플래그 표에 선언된 플래그만 읽고 없으면 읽기 오류다(`GameFlags::makeNameResolver`).
@@ -111,13 +107,65 @@ namespace sw
         PROPERTY( Name = "weathers" )
         vector<hashed_string> _listWeather{};
     };
-} // namespace sw
 
-namespace sw
-{
+    /** @brief 날 · 주 목록의 한 구간입니다(`12` 는 하루, `5:9` 는 5 부터 9 까지). */
+    REFLECT()
+    struct ScheduleDayRange
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Required, Min = 1 )
+        int32 _first{ 0 };
+        PROPERTY( Min = 0 )
+        int32 _last{ 0 }; ///< 적지 않으면(0) `_first` 하나다
+    };
+
+    /**
+     * @brief 조건 속성의 칸입니다(`ScheduleCondition::load`). 조건을 든 원소의 칸 구조체를 읽는 쪽은 이 이름들을 `&XMLFields::isFieldName<ScheduleConditionParams>` 로 넘깁니다.
+     * @details `flags` 만 식(`ConditionExpr`)이라 글로 받아 `load` 가 번역합니다.
+     */
+    REFLECT()
+    struct SW_GAME_API ScheduleConditionParams
+    {
+        REFLECT_BODY();
+
+        PROPERTY()
+        vector<hashed_string> _days{};
+        PROPERTY()
+        vector<hashed_string> _seasons{};
+        PROPERTY()
+        vector<hashed_string> _weathers{};
+        PROPERTY( Name = "daysOfSeason" )
+        vector<ScheduleDayRange> _listDayOfSeason{};
+        PROPERTY( Name = "weeks" )
+        vector<ScheduleDayRange> _listWeek{};
+        PROPERTY()
+        hashed_string _fromSeason{}; ///< 날짜 범위의 시작이다. 계절과 날은 함께 적는다
+        PROPERTY( Min = 0 )
+        int32 _fromDay{ 0 };
+        PROPERTY()
+        hashed_string _toSeason{};
+        PROPERTY( Min = 0 )
+        int32 _toDay{ 0 };
+        PROPERTY( Name = "phases" )
+        vector<DayPhase> _listPhase{};
+        PROPERTY()
+        string _flags{};
+        PROPERTY()
+        vector<string> _tags{};
+        PROPERTY()
+        vector<string> _notTags{};
+        PROPERTY()
+        optional<int32> _minAffinity{};
+        PROPERTY()
+        optional<int32> _maxAffinity{};
+        PROPERTY( Min = 0, Max = 1 )
+        float32 _chance{ 1.0f }; ///< 적지 않으면 늘 맞는다
+    };
+
     /** @brief 때 목록을 받는 조건의 칸입니다(`phase(Dawn, Day)`). */
     REFLECT()
-    struct SW_GAME_API ScheduleDayPhaseArgs
+    struct SW_GAME_API ScheduleDayPhaseParams
     {
         REFLECT_BODY();
 
@@ -127,7 +175,7 @@ namespace sw
 
     /** @brief 수 목록을 받는 조건의 칸입니다(`dayOfSeason(1, 2, 5)`, `week(1, 3)`). */
     REFLECT()
-    struct SW_GAME_API ScheduleNumberListArgs
+    struct SW_GAME_API ScheduleNumberListParams
     {
         REFLECT_BODY();
 
@@ -137,7 +185,7 @@ namespace sw
 
     /** @brief 계절을 넘나드는 날짜 범위의 칸입니다(`date(fromSeason=Spring, fromDay=20, toSeason=Summer, toDay=5)`). 날이 0 이면 그쪽 한계가 없습니다. */
     REFLECT()
-    struct SW_GAME_API ScheduleDateArgs
+    struct SW_GAME_API ScheduleDateParams
     {
         REFLECT_BODY();
 
@@ -150,10 +198,7 @@ namespace sw
         PROPERTY( Min = 0 )
         int32 _toDay{ 0 };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 조건의 절 하나입니다. */
     struct ScheduleConditionClauseExpr
     {
@@ -165,8 +210,8 @@ namespace sw
      * @struct ScheduleCondition
      * @brief 일정 조건 하나입니다. 모든 절이 참이어야 참이고, 적지 않은 절은 늘 참입니다.
      * @code
-     *     <Routine id="rainy" priority="10" weathers="rain,storm" days="Sat,Sun" seasons="Spring" daysOfSeason="1,2,5-9" weeks="1,3"
-     *              from="Spring 20" to="Summer 5" phases="Day" flags="bridgeFixed && !festival" tags="Relationship.Player.Friend" notTags="Quest.Missing"
+     *     <Routine id="rainy" priority="10" weathers="rain,storm" days="Sat,Sun" seasons="Spring" daysOfSeason="1,2,5:9" weeks="1,3"
+     *              fromSeason="Spring" fromDay="20" toSeason="Summer" toDay="5" phases="Day" flags="bridgeFixed && !festival" tags="Relationship.Player.Friend" notTags="Quest.Missing"
      *              minAffinity="4" maxAffinity="7" chance="0.5"/>
      * @endcode
      * @details 확률은 날과 키의 해시로 굴립니다. 그래서 시드가 같으면 같은 날 같은 답이 나오고, 저장, 재생, 화면 밖 시뮬레이션이 같은 결과를 냅니다.
@@ -175,11 +220,8 @@ namespace sw
     {
         vector<ScheduleConditionClauseExpr> _listClause{}; ///< 적은 절만 든다. 비면 늘 참이다
 
-        /** @brief 조건 속성 이름이면 true 입니다. 읽는 쪽이 모르는 속성을 가려낼 때 씁니다. */
-        static bool isConditionAttribute( const utf8* pName );
-
         /**
-         * @brief 조건 속성을 모두 읽습니다. 이름 표에 없는 이름은 경고합니다(데이터 검사가 잡는다).
+         * @brief 조건 속성(`ScheduleConditionParams`)을 모두 읽습니다. 다른 속성은 원소의 칸 구조체를 읽는 쪽이 검사한다. 이름 표에 없는 이름은 경고합니다(데이터 검사가 잡는다).
          * @return 깨진 숫자 · 날 목록 · 날짜 · 모르는 때 이름 · 범위 밖 확률 · 뒤집힌 호감도 범위 · 틀린 식이 있으면 오류를 남기고 false 입니다.
          */
         [[nodiscard]] bool load( const XMLNode& node, const ScheduleConditionSchema& conditionSchema, ValidationContext& context, string_view ownerName );

@@ -2,12 +2,12 @@
 
 #include "Core/Base/PlatformOSHeaders.h"
 #include "Core/Base/Windows/ScopedWindowsHandle.h"
+#include "Core/Base/atomic.h"
 #include "Core/Concurrency/Futex.h"
-#include "Core/Concurrency/atomic.h"
 #include "Core/Diagnostics/CallStackCapture.h"
 #include "Core/Diagnostics/CrashHandler.h"
 #include "Core/Diagnostics/CrashHandlerProcessHook.h"
-#include "Core/File/PathText.h"
+#include "Core/File/PathUtil.h"
 #include "Core/File/PlatformFileUtil.h"
 #include "Core/Log/Logger.h"
 #include "Core/Module/DynamicLibrary.h"
@@ -83,7 +83,7 @@ namespace sw
         atomic<CrashHandler*> s_pDumpingHandler{ nullptr };
 
         /** @brief Windows 훅의 도우미입니다. OS · CRT 가 부르는 콜백과 그 뒤의 덤프 · 보고 단계입니다(주인 타입은 크로스 플랫폼이라 Windows 형식을 들 수 없다). */
-        struct WindowsCrashHandlerInternal
+        struct WindowsCrashHandlerProcessHookInternal
         {
             /**
              * @brief CRT 가 예외 필터를 건너뛰고 종료하는 경로를 우리 필터로 돌리는 사용자 예외 코드입니다(0xE0 은 사용자 정의 치명 오류).
@@ -243,21 +243,22 @@ namespace sw
             /**
              * @brief (폴트 스레드에서) 크래시를 보고 스레드에 맡기고, 보고가 나아가는 동안 기다립니다.
              * @param pPlatformContext 있으면 그 지점부터 스택을 따라갑니다(Windows 는 CONTEXT*). nullptr 이면 현재 스레드의 스택을 캡처합니다.
+             * @return 이 호출이 보고를 남겼으면 true 입니다. 보고 스레드 자신이 죽었거나 보고 차례를 잡지 못했으면(다른 스레드가 보고 중 · 같은 스레드가 보고하다 또 죽음) false 입니다.
              */
-            static void reportCrash( CrashHandler& handler, const utf8* pReason, const void* pFaultAddress, void* pPlatformContext, EXCEPTION_POINTERS* pExceptionInfo )
+            [[nodiscard]] static bool reportCrash( CrashHandler& handler, const utf8* pReason, const void* pFaultAddress, void* pPlatformContext, EXCEPTION_POINTERS* pExceptionInfo )
             {
                 // 보고 스레드 자신이 보고하다 죽었다. 더 할 수 있는 것이 없다. 폴트 스레드는 진척이 멈추면 스스로 끝난다.
                 if ( s_reportThreadID != 0 && GetCurrentThreadId() == s_reportThreadID )
-                    return;
+                    return false;
 
                 // 다른 스레드가 보고 중이면 그 차례가 놓일 때 깬다. 세대를 먼저 읽고 차례를 다시 보므로, 그 사이에 놓이면 세대가 올라 아래 대기가 바로 돌아온다.
-                if ( CrashHandlerProcessHook::tryClaimReport( GetCurrentThreadId(), []()
+                if ( CrashHandlerProcessHook::tryClaimReport( GetCurrentThreadId(), []
                 {
                     const uint32 epoch = s_reportReleaseEpoch.load();
                     if ( CrashHandlerProcessHook::isReportClaimed() )
                         (void)Futex::waitFor( s_reportReleaseEpoch, epoch, kReportWaitStepMilliseconds );
                 } ) == false )
-                    return;
+                    return false;
 
                 PendingCrash crash{};
                 crash._pHandler         = &handler;
@@ -310,10 +311,11 @@ namespace sw
                 CrashHandlerProcessHook::releaseReport();
                 s_reportReleaseEpoch.fetch_add( 1 );
                 Futex::wakeAll( s_reportReleaseEpoch ); // 차례를 기다리던 다른 폴트 스레드를 깨운다
+                return true;
             }
 
             /** @brief 예외 코드를 사람이 읽을 수 있는 이름으로 바꿉니다. */
-            static const utf8* exceptionCodeName( DWORD code )
+            static const utf8* getExceptionCodeName( DWORD code )
             {
                 switch ( code )
                 {
@@ -375,7 +377,7 @@ namespace sw
                 if ( bModuleResolved )
                 {
                     offset = reinterpret_cast<uint64>( record.ExceptionAddress ) - reinterpret_cast<uint64>( hModule );
-                    pName  = PathText::getFileNamePart( string_view( arrModule ) ).data(); // 널 종료 배열의 꼬리라 그대로 C 글이다
+                    pName  = PathUtil::getFileNamePart( string_view( arrModule ) ).data(); // 널 종료 배열의 꼬리라 그대로 C 글이다
                 }
                 // 폴트가 난 스레드의 이름(`SetThreadDescription` 으로 붙인 것 — 렌더 스레드 · 워커 · 게임 스레드를 가른다). 없으면 번호만 적는다.
                 utf8       arrThreadName[96]{};
@@ -403,20 +405,28 @@ namespace sw
                 return describeAccessViolation( *pRecord, crash._pReason, hThread, crash._faultThreadID );
             }
 
-            /** @brief 처리되지 않은 SEH 예외 필터입니다. 가장 안쪽 처리기가 보고하고, 이전 필터가 있으면 넘깁니다. */
+            /**
+             * @brief 처리되지 않은 SEH 예외 필터입니다. 가장 안쪽 처리기가 보고를 남기면 `EXCEPTION_EXECUTE_HANDLER` 로 끝내고, 남기지 못했을 때만 이전 필터로 넘깁니다.
+             * @details 이전 필터(CRT 의 것)는 `EXCEPTION_CONTINUE_SEARCH` 로 답하고, 그러면 OS 가 Windows 오류 보고(WER)로 같은 크래시를 한 번 더 덤프한다.
+             *          그동안 죽는 프로세스가 붙들려 띄운 쪽이 기다린다(이벤트 로그의 오류 → WER 보고 간격: 덜 바쁠 때 4~7 초, 검증이 겹쳐 돌 때 26~54 초).
+             *          제 보고를 쓴 처리기가 OS 보고로 넘기지 않는 것은 언리얼(`ReportCrash`) · Breakpad 와 같다.
+             *          출처: https://learn.microsoft.com/en-us/windows/win32/api/errhandlingapi/nf-errhandlingapi-setunhandledexceptionfilter
+             *          (`EXCEPTION_CONTINUE_SEARCH`: "Proceed with normal execution of UnhandledExceptionFilter. That means obeying the SetErrorMode flags, or invoking the Application Error pop-up message box.")
+             */
             static LONG WINAPI onUnhandledException( EXCEPTION_POINTERS* pInfo )
             {
                 const void* pFaultAddress = nullptr;
                 const utf8* pReason       = "unhandled SEH exception";
                 if ( pInfo != nullptr && pInfo->ExceptionRecord != nullptr )
                 {
-                    pReason       = exceptionCodeName( pInfo->ExceptionRecord->ExceptionCode );
+                    pReason       = getExceptionCodeName( pInfo->ExceptionRecord->ExceptionCode );
                     pFaultAddress = pInfo->ExceptionRecord->ExceptionAddress;
                     // 접근 위반의 자세한 이유는 여기서 만들지 않는다 — 보고 스레드가 덤프 뒤에 만든다(describeAccessViolation 설명).
                 }
-                CrashHandler* const pHandler = CrashHandlerProcessHook::findInstalled();
-                if ( pHandler != nullptr )
-                    reportCrash( *pHandler, pReason, pFaultAddress, ( pInfo != nullptr ) ? pInfo->ContextRecord : nullptr, pInfo );
+                CrashHandler* const pHandler  = CrashHandlerProcessHook::findInstalled();
+                const bool          bReported = pHandler != nullptr && reportCrash( *pHandler, pReason, pFaultAddress, ( pInfo != nullptr ) ? pInfo->ContextRecord : nullptr, pInfo );
+                if ( bReported )
+                    return EXCEPTION_EXECUTE_HANDLER;
 
                 if ( s_pPreviousFilter != nullptr )
                     return s_pPreviousFilter( pInfo );
@@ -428,7 +438,7 @@ namespace sw
     void CrashHandlerProcessHook::writeHangDump( CrashHandler& handler )
     {
         // 예외도 폴트 스레드도 없다 — 덤프는 스냅샷의 모든 스레드를 담고, 디버거가 멈춘 스레드를 연다.
-        (void)WindowsCrashHandlerInternal::writeMiniDump( handler, nullptr, 0 );
+        (void)WindowsCrashHandlerProcessHookInternal::writeMiniDump( handler, nullptr, 0 );
     }
 
     void CrashHandlerProcessHook::install()
@@ -445,15 +455,15 @@ namespace sw
         s_hReportRequested = CreateEventW( nullptr, FALSE, FALSE, nullptr );
         s_hReportFinished  = CreateEventW( nullptr, FALSE, FALSE, nullptr );
         if ( s_hReportRequested != nullptr && s_hReportFinished != nullptr )
-            s_hReportThread = CreateThread( nullptr, constant::memory::kBytesPerMegabyte, &WindowsCrashHandlerInternal::reportThreadMain, nullptr, STACK_SIZE_PARAM_IS_A_RESERVATION, &s_reportThreadID );
+            s_hReportThread = CreateThread( nullptr, constant::memory::kBytesPerMegabyte, &WindowsCrashHandlerProcessHookInternal::reportThreadMain, nullptr, STACK_SIZE_PARAM_IS_A_RESERVATION, &s_reportThreadID );
         if ( s_hReportThread == nullptr )
             SW_LOG_WARNING_ID( "WindowsCrashHandler.CrashReportThreadCould", "Crash report thread could not be created - reports will be written on the faulting thread." );
 
-        s_pPreviousFilter = SetUnhandledExceptionFilter( &WindowsCrashHandlerInternal::onUnhandledException );
+        s_pPreviousFilter = SetUnhandledExceptionFilter( &WindowsCrashHandlerProcessHookInternal::onUnhandledException );
         // CRT 가 필터를 건너뛰는 경로 셋을 우리 필터로 돌린다(kExceptionCodeAbort 설명). abort 메시지 창도 끈다. 리포트는 우리가 쓴다.
-        s_pPreviousAbortHandler            = std::signal( SIGABRT, &WindowsCrashHandlerInternal::onAbortSignal );
-        s_pPreviousPureCallHandler         = _set_purecall_handler( &WindowsCrashHandlerInternal::onPureCall );
-        s_pPreviousInvalidParameterHandler = _set_invalid_parameter_handler( &WindowsCrashHandlerInternal::onInvalidParameter );
+        s_pPreviousAbortHandler            = std::signal( SIGABRT, &WindowsCrashHandlerProcessHookInternal::onAbortSignal );
+        s_pPreviousPureCallHandler         = _set_purecall_handler( &WindowsCrashHandlerProcessHookInternal::onPureCall );
+        s_pPreviousInvalidParameterHandler = _set_invalid_parameter_handler( &WindowsCrashHandlerProcessHookInternal::onInvalidParameter );
         s_previousAbortBehavior            = _set_abort_behavior( 0, _WRITE_ABORT_MSG );
         SW_LOG_TRACE_ID( "WindowsCrashHandler.CrashHandlerInstalled", "Crash handler installed." );
     }

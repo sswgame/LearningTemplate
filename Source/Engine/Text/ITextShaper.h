@@ -20,10 +20,7 @@
 namespace sw
 {
     class IFontRasterizer;
-} // namespace sw
 
-namespace sw
-{
     /** @brief 셰이핑 결과 글리프 하나입니다(em 비율). */
     struct ShapedGlyph
     {
@@ -34,10 +31,7 @@ namespace sw
         uint32     _codepoint{ 0 };             ///< 이 글리프가 나온 코드 포인트입니다(줄 바꿈 판정이 읽으며, 합자면 클러스터의 첫 코드 포인트입니다).
         FontFaceID _face{ kInvalidFontFaceID }; ///< 글리프를 가진 면
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 셰이핑할 런 하나입니다. 한 면과 한 방향을 가집니다. */
     struct ShapingRun
     {
@@ -47,10 +41,7 @@ namespace sw
         TextDirection _direction{ TextDirection::LeftToRight }; ///< 런의 방향입니다.
         string_view   _language{};                              ///< 셰이핑 언어(BCP 47)입니다. 비면 언어 없음(`und`)이며 기계 로캘로 짐작하지 않는다.
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class ITextShaper
      * @brief 런 하나를 셰이핑합니다. 결과는 논리 순서(텍스트 순서)로 붙입니다. RTL 을 눈에 보이는 순서로 뒤집는 것은 배치가 합니다.

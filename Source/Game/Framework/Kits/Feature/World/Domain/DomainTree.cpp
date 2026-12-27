@@ -87,7 +87,7 @@ namespace sw
             if ( domain._serial == serial || isAncestor( serial, domain._serial ) )
                 outListSerial.push_back( domain._serial );
         }
-        std::sort( outListSerial.begin(), outListSerial.end(), [this]( uint32 left, uint32 right )
+        VectorUtil::sort( outListSerial, [this]( uint32 left, uint32 right )
         {
             const int32 leftDepth  = computeDepth( left );
             const int32 rightDepth = computeDepth( right );
@@ -95,7 +95,7 @@ namespace sw
         } );
     }
 
-    void DomainTree::erase( uint32 serial )
+    void DomainTree::remove( uint32 serial )
     {
         VectorUtil::removeIf( _listDomain, [serial]( const DomainState& domain )
         { return domain._serial == serial; } );
@@ -111,19 +111,27 @@ namespace sw
         return VectorUtil::findBy<&DomainState::_serial>( _listDomain, serial );
     }
 
-    uint32 DomainTree::findHolder( GameObjectHandle object ) const
+    template <typename TMatch>
+    uint32 DomainTree::findDeepestDomain( TMatch&& isMatch ) const
     {
-        uint32 holder = 0;
-        int32  depth  = 0;
+        uint32 found      = 0;
+        int32  foundDepth = 0;
         for ( const DomainState& domain : _listDomain )
         {
-            if ( VectorUtil::containsBy<&DomainMember::_object>( domain._listMember, object ) && computeDepth( domain._serial ) > depth )
+            const int32 depth = isMatch( domain ) ? computeDepth( domain._serial ) : 0;
+            if ( depth > foundDepth )
             {
-                holder = domain._serial;
-                depth  = computeDepth( domain._serial );
+                found      = domain._serial;
+                foundDepth = depth;
             }
         }
-        return holder;
+        return found;
+    }
+
+    uint32 DomainTree::findHolder( GameObjectHandle object ) const
+    {
+        return findDeepestDomain( [object]( const DomainState& domain )
+        { return VectorUtil::containsBy<&DomainMember::_object>( domain._listMember, object ); } );
     }
 
     uint32 DomainTree::findWorld( GameObjectHandle object ) const
@@ -141,19 +149,26 @@ namespace sw
         return 0;
     }
 
-    uint32 DomainTree::findByCaster( GameObjectHandle caster ) const
+    void DomainTree::collectNestedWorldMembers( uint32 serial, vector<GameObjectHandle>& outListObject ) const
     {
-        uint32 found = 0;
-        int32  depth = 0;
+        outListObject.clear();
+        const uint32 world = findWorldOfDomain( serial );
         for ( const DomainState& domain : _listDomain )
         {
-            if ( domain._caster == caster && computeDepth( domain._serial ) > depth )
+            if ( isAncestor( serial, domain._serial ) == false || findWorldOfDomain( domain._serial ) == world )
+                continue;
+            for ( const DomainMember& member : domain._listMember )
             {
-                found = domain._serial;
-                depth = computeDepth( domain._serial );
+                outListObject.push_back( member._object );
             }
         }
-        return found;
+        VectorUtil::sort( outListObject );
+    }
+
+    uint32 DomainTree::findByCaster( GameObjectHandle caster ) const
+    {
+        return findDeepestDomain( [caster]( const DomainState& domain )
+        { return domain._caster == caster; } );
     }
 
     bool DomainTree::isCasterInside( uint32 serial ) const

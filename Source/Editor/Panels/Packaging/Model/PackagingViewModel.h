@@ -29,12 +29,9 @@ namespace sw::editor
         Idle = 0,
         Running,
         Succeeded,
-        Failed
+        Failed,
     };
-} // namespace sw::editor
 
-namespace sw::editor
-{
     /** @brief 출력에서 읽은 진행입니다. */
     struct PackagingProgress
     {
@@ -58,10 +55,7 @@ namespace sw::editor
          */
         static PackagingProgress parseOutput( const vector<string>& listLine, const optional<int32>& exitCode );
     };
-} // namespace sw::editor
 
-namespace sw::editor
-{
     class EditorExternalToolJob;
 
     /**

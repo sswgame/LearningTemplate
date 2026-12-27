@@ -10,9 +10,9 @@
 #include "Core/Math/VectorMath.h"
 #include "Core/Memory/Memory.h"
 
-#include "binding/binding_slots.hlsli"
-#include "vfx/vfx_module_math.hlsli"
-#include "vfx/vfx_simulate.hlsli"
+#include "shared/binding/binding_slots.hlsli"
+#include "shared/effects/vfx_module_math.hlsli"
+#include "shared/effects/vfx_simulate.hlsli"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 
@@ -74,16 +74,10 @@ namespace sw
         /** @brief 칸이 모두 기본값이면 true 입니다(빌보드가 아닌 방출기는 이 묶음을 쓰지 않는다). */
         [[nodiscard]] bool isDefault() const;
     };
-} // namespace sw
 
-namespace sw
-{
     /// @brief 입자 하나의 렌더 입력입니다. 선언은 vfx_simulate.hlsli 의 `GPUParticle` 하나다(셰이더와 같은 글).
     using GPUParticle = shadermath::GPUParticle;
-} // namespace sw
 
-namespace sw
-{
     /**
      * @struct VFXEmitterUserValues
      * @brief 사용자 파라미터(`VFXUserParameterDef`)를 방출기의 묶음으로 푼 값입니다. 커브가 낸 색 · 크기에 곱합니다. CPU · GPU 시뮬레이션이 같은 식을 씁니다.
@@ -94,10 +88,7 @@ namespace sw
         float4  _tint{ 1.0f, 1.0f, 1.0f, 1.0f }; ///< 입자 색에 곱한다
         float32 _sizeScale{ 1.0f };              ///< 입자 크기에 곱한다
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @struct VFXForceEnvironment
      * @brief 방출기가 이번 프레임에 읽은 씬의 바람 · 힘장(월드)입니다. `VFXForceDef` 의 배율이 0 인 방출기는 비어 있다. CPU · GPU 시뮬레이션이 `VFXModuleMath` 한 식으로 먹인다.

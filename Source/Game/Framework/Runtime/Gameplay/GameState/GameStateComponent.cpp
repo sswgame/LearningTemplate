@@ -11,7 +11,6 @@
 #include "Engine/Data/Asset/Cache/SharedAssetCache.h"
 #include "Engine/Data/Serialization/Serializer/Archive.h"
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
-#include "Engine/Gameplay/Behavior/FlagRegistry.h"
 #include "Engine/World/Object/Component/SceneComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManagerResolve.inl"
@@ -20,7 +19,7 @@
 
 #include "Game/Framework/Runtime/Base/ContentRule/ContentRulesComponent.h"
 #include "Game/Framework/Runtime/Base/GameData/ConfigRangeUtil.h"
-#include "Game/Framework/Runtime/Base/Save/StatefulComponentRegistrar.h"
+#include "Game/Framework/Runtime/Base/Save/StatefulComponentAutoRegister.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 
 #include "Foundation/Reflection/TypeFqn.h"
@@ -30,12 +29,9 @@ namespace sw
     namespace
     {
         /** @brief 월드 상태(플래그 · 시계 · 날씨 · 땅)를 모든 게임의 상태 스냅샷에 싣습니다 — 공유 상태가 게임의 디렉터보다 먼저 돌아온다. */
-        const StatefulComponentRegistrar<GameStateComponent> s_gameStateRegistration{ "GameStateComponent" };
+        const StatefulComponentAutoRegister<GameStateComponent> s_gameStateRegistration{ "GameStateComponent" };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     GameStateComponent::GameStateComponent( GameObject& owner )
         : Component{ owner }
         , _weatherSeed{ DeterministicRandom32::kDefaultSeed }
@@ -58,7 +54,7 @@ namespace sw
         if ( _restore.isOpen() )
             return GameStateInitResult::AlreadyInitialized;
         // 값을 범위 안으로 맞춰 열지 않는다. 시계 설정 안까지 보며, 상태를 바꾸기 전에 본다.
-        if ( ConfigRangeUtil::acceptRanges( settings, "GameState" ) == false )
+        if ( ConfigRangeUtil::validateRanges( settings, "GameState" ) == false )
             return GameStateInitResult::Refused;
         // 등록에서 거절된 둘째 월드 상태는 열지 않는다(`onRegister`).
         if ( _bRefusedInScene == SW_TRUE )
@@ -141,9 +137,15 @@ namespace sw
             context.deferPostTickOnComponent( *this, []( GameStateComponent& state, GameObjectManager& manager )
             {
                 state._weatherMaterial.apply( state._weather );
-                state._weatherScene.apply( manager, state._weather );
+                state._weatherScene.apply( manager, state._weather, state._clock.getHour() );
             } );
         }
+    }
+
+    int32 GameStateComponent::readDay( const GameObjectManager* pManager )
+    {
+        const GameStateComponent* const pWorld = findOpen( pManager );
+        return pWorld != nullptr ? pWorld->getClock().getDay() : 0;
     }
 
     void GameStateComponent::relinkWeatherCatalog()
@@ -152,7 +154,7 @@ namespace sw
         {
             _weatherMaterial.close();
             _weatherScene.close( findMutableManager() );
-            _restore.rebind( *this, [this, &catalog]()
+            _restore.rebind( *this, [this, &catalog]
             { _weather.initialize( &catalog, _weatherSeed, _clock.getSeasonName() ); } );
             _weatherMaterial.open( &catalog );
             _weatherScene.open( &catalog );
@@ -226,7 +228,7 @@ namespace sw
         return findOpen( findManager() );
     }
 
-    optional<float32> GameStateComponent::findOpenHour() const
+    optional<float32> GameStateComponent::findGameHour() const
     {
         const GameStateComponent* const pState = findOpenInOwnScene();
         if ( pState == nullptr )
@@ -234,7 +236,7 @@ namespace sw
         return pState->getClock().getHour();
     }
 
-    optional<int32> GameStateComponent::findOpenDay() const
+    optional<int32> GameStateComponent::findGameDay() const
     {
         const GameStateComponent* const pState = findOpenInOwnScene();
         if ( pState == nullptr )
@@ -242,16 +244,15 @@ namespace sw
         return pState->getClock().getDay();
     }
 
-    optional<int32> GameStateComponent::findOpenFlag( string_view flag ) const
+    optional<int32> GameStateComponent::findGameFlag( string_view flag ) const
     {
         const GameStateComponent* const pState = findOpenInOwnScene();
-        const optional<FlagName>        name   = FlagRegistry::find( flag ); // 선언되지 않은 플래그(*.flags.xml 에 없음)는 읽지 못한다
-        if ( pState == nullptr || name.has_value() == false )
+        if ( pState == nullptr )
             return nullopt;
-        return pState->getFlags().getFlag( *name );
+        return pState->getFlags().findDeclaredFlag( flag );
     }
 
-    optional<bool> GameStateComponent::findOpenSoundPlaying( string_view event ) const
+    optional<bool> GameStateComponent::findSoundPlaying( string_view event ) const
     {
         const GameStateComponent* const pState = findOpenInOwnScene();
         if ( pState == nullptr )
@@ -259,11 +260,27 @@ namespace sw
         return pState->getWeatherScene().isSoundPlaying( hashed_string( event ) );
     }
 
-    optional<float32> GameStateComponent::findOpenSkyOpenness() const
+    optional<float32> GameStateComponent::findSkyOpenness() const
     {
         const GameStateComponent* const pState = findOpenInOwnScene();
         if ( pState == nullptr )
             return nullopt;
         return pState->getWeatherScene().getSkyOpenness();
+    }
+
+    optional<float32> GameStateComponent::findTintWarmth( string_view tint ) const
+    {
+        const GameStateComponent* const pState   = findOpenInOwnScene();
+        const WeatherCatalog* const     pCatalog = pState != nullptr ? pState->_weatherCatalog.findBound() : nullptr;
+        if ( pCatalog == nullptr )
+            return nullopt;
+        const WeatherColorKey color = WeatherSceneWriter::computeColor( *pCatalog, pState->_weather, pState->_clock.getHour() );
+        if ( tint == "fog" )
+            return color._fogTint._r - color._fogTint._b;
+        if ( tint == "ambient" )
+            return color._ambientTint._r - color._ambientTint._b;
+        if ( tint == "gain" )
+            return color._gain._x - color._gain._z;
+        return nullopt;
     }
 } // namespace sw

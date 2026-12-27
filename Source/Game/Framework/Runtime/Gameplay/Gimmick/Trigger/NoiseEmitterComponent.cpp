@@ -9,8 +9,9 @@
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 #include "Engine/World/Object/GameObject/Tick/TickContext.h"
-#include "Engine/World/Object/GameObject/Tick/TickTurn.h"
+#include "Engine/World/Object/GameObject/Tick/TickSchedule.h"
 
+#include "Game/Framework/Runtime/Base/Trigger/OccupantIndex.h"
 #include "Game/Framework/Runtime/Character/AI/AIStimulusSourceComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Gimmick/GimmickUtil.h"
 #include "Game/Framework/Runtime/Gameplay/Gimmick/Trigger/GimmickTriggerComponent.h"
@@ -24,6 +25,9 @@ namespace sw
         const GameObject& owner = getOwner();
         if ( owner.getComponent<AIStimulusSourceComponent>() == nullptr )
             SW_LOG_ERROR_ID( "NoiseEmitterComponent.NoStimulusSource", "Noise emitter '%#' has no AIStimulusSourceComponent on its object - AI cannot hear it", owner.getName().c_str() );
+        // 올라섬 소리는 같은 오브젝트의 기믹 트리거가 센 겹친 것으로 낸다. 발소리 · 주기 소리만 내는 방출기는 트리거가 없어 묻지 않는다.
+        if ( _bOnStep && owner.getComponent<GimmickTriggerComponent>() != nullptr )
+            OccupantIndex::requireOverlapSensor( owner, "NoiseEmitterComponent" );
     }
 
     void NoiseEmitterComponent::emit( float32 radius )
@@ -57,7 +61,7 @@ namespace sw
     void NoiseEmitterComponent::stepOnce()
     {
         ++_steps;
-        if ( _interval > Duration::zero() && _steps % TickTurn::countIntervals( kTickInterval, _interval, 1 ) == 0 )
+        if ( _interval > Duration::zero() && _steps % TickSchedule::computeIntervalCount( kTickInterval, _interval, 1 ) == 0 )
             emit( _radius );
         const GimmickTriggerComponent* pTrigger = getOwner().getComponent<GimmickTriggerComponent>();
         const int32                    count    = pTrigger != nullptr ? pTrigger->getOccupantCount() : 0;
@@ -71,7 +75,7 @@ namespace sw
     void NoiseEmitterComponent::stepStride()
     {
         constexpr Duration kStrideDuration = Duration::fromSeconds( 0.5 ); // 걸음 두 번쯤 — 스텝마다 내면 연출 신호가 초당 60 번 난다
-        if ( _steps % TickTurn::countIntervals( kTickInterval, kStrideDuration, 1 ) != 0 )
+        if ( _steps % TickSchedule::computeIntervalCount( kTickInterval, kStrideDuration, 1 ) != 0 )
             return;
         const SceneComponent*    pRoot    = getOwner().getPrimarySceneComponent();
         const GameObjectManager* pManager = findManager();

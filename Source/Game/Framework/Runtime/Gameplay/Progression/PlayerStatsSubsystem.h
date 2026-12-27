@@ -1,7 +1,7 @@
 /**
  * @file PlayerStatsSubsystem.h
  * @brief 플레이어의 통계 · 업적 · 플랫폼 서비스를 한 줄로 잇는 게임 인스턴스 서브시스템입니다 — 게임이 통계를 올리면(`requireStats().increment`) 업적이 풀리고 플랫폼이 받습니다.
- * @details - 통계 · 업적 정의는 팩 gamesettings 의 `<statCatalog>`(`*.stats.xml`)다. 적지 않은 게임에는 아무 일도 하지 않는다(`isActive` 가 false).
+ * @details - 통계 · 업적 정의는 팩 gamesettings 의 `statCatalog`(`*.stats.xml`)다. 적지 않은 게임에는 아무 일도 하지 않는다(`isActive` 가 false).
  *          - 플랫폼은 지금 SDK 없는 로컬 구현(`LocalPlatformServices`, 사용자 설정 파일 옆 `platform/<게임>/`) 하나다. 스팀은 SDK 를 쥔 플러그인이 `IPlatformServices` 를
  *            구현해 같은 자리에 넣는다(라이선스 · 외부 계정이라 저장소가 링크하지 않는다).
  *          - 통계와 푼 업적은 플랫폼의 클라우드 파일(`stats.bin` · `achievements.bin`)로 저장한다 — 스팀 게임이 진행을 Steam Cloud 에 두는 것과 같은 길이고,
@@ -19,6 +19,8 @@
 #include "Core/Memory/Memory.h"
 
 #include "Engine/Data/Asset/Cache/SharedAssetRef.h"
+#include "Engine/Data/Serialization/Serializer/Archive.h"
+#include "Engine/Data/Serialization/Serializer/StateIO.h"
 
 #include "Game/Framework/Runtime/Base/Subsystem/GameInstanceSubsystem.h"
 #include "Game/Framework/Runtime/Gameplay/Progression/AchievementTracker.h"
@@ -28,6 +30,7 @@ namespace sw
 {
     struct GameSettings;
 
+    class GameModeComponent;
     class LocalPlatformServices;
 
     /**
@@ -38,12 +41,14 @@ namespace sw
     {
     public:
         static constexpr SubsystemSimulationState kSimulationState = SubsystemSimulationState::presentation(); ///< 키에 싣지 않는다: 플랫폼 통계 · 업적이다. 규칙이 읽지 않는다
-        SW_SUBSYSTEM_NAME( "PlayerStats" );
+        SW_SUBSYSTEM_NAME( "PlayerStats", MemoryTag::Game );
         static constexpr const utf8* kStatsCloudFile        = "stats.bin";
         static constexpr const utf8* kAchievementsCloudFile = "achievements.bin";
 
-        /** @param settings 팩 설정입니다. 게임 인스턴스의 칸이라 이 객체보다 오래 삽니다. */
+        /** @param settings 팩 설정입니다. 게임 인스턴스의 칸이라 이 객체보다 오래 삽니다. 플랫폼은 `initializeSubsystem` 이 사용자 설정 파일 옆 폴더에 엽니다. */
         explicit PlayerStatsSubsystem( const GameSettings& settings );
+        /** @param platform 쓸 플랫폼입니다(소유한다). 저장 자리를 만드는 쪽이 정하는 입구라 사용자 설정 없이도 선다 — 테스트가 임시 폴더의 플랫폼을 넣어 진행 파일을 파일까지 왕복시킨다. */
+        PlayerStatsSubsystem( const GameSettings& settings, unique_ptr<LocalPlatformServices> platform );
         ~PlayerStatsSubsystem() override;
 
         PlayerStatsSubsystem( const PlayerStatsSubsystem& )            = delete;
@@ -57,10 +62,29 @@ namespace sw
         void update();
         /** @brief 통계와 푼 업적을 플랫폼 클라우드 파일로 씁니다. 실패하면 false 입니다(경고). */
         bool save();
-        /** @brief 게임의 진행 파일 하나(기체 격납고 등)를 플랫폼 클라우드 파일로 씁니다. 플랫폼이 서지 않았거나 이름이 틀리면 false 입니다. */
-        [[nodiscard]] bool writeProgressFile( string_view fileName, vector<uint8> bytes );
-        /** @brief 진행 파일을 읽습니다. 플랫폼이 서지 않았거나 파일이 없으면 false 이고 @p outBytes 는 비어 있습니다. */
-        [[nodiscard]] bool readProgressFile( string_view fileName, vector<uint8>& outBytes );
+        // 진행 파일은 상태 형식(`SW_DECLARE_STATE_IO`)으로만 쓰고 읽는다 — 바이트를 받는 입구는 private 이라 손으로 짠 글을 넣을 수 없다.
+        // 파일 이름은 디렉터의 씬 칸(`GameModeComponent::getProgressFile`)에서만 온다 — 이름 글을 받는 입구도 private 이라 키트가 상수 이름을 적을 수 없다
+        // (키트 상수면 같은 키트의 둘째 게임이 첫 게임의 진행을 읽는다).
+        /** @brief 상태 @p state 를 판 @p gameMode 의 진행 파일로 씁니다. 플랫폼이 서지 않았거나 이름이 틀리거나(`findProgressFileName`) 실을 수 없으면 false 입니다. */
+        template <typename TState>
+        [[nodiscard]] bool writeProgress( const GameModeComponent& gameMode, const TState& state )
+        {
+            const string_view fileName = findProgressFileName( gameMode );
+            return fileName.empty() == false && writeStateFile( fileName, state );
+        }
+        /** @brief 판 @p gameMode 의 진행 파일을 @p inoutState 로 읽습니다. 플랫폼이 서지 않았거나 파일이 없으면 그대로 두고 true, 이름이나 파일이 틀렸으면 false 이고 상태는 그대로입니다. */
+        template <typename TState>
+        [[nodiscard]] bool readProgress( const GameModeComponent& gameMode, TState& inoutState )
+        {
+            const string_view fileName = findProgressFileName( gameMode );
+            return fileName.empty() == false && readStateFile( fileName, inoutState );
+        }
+        /**
+         * @brief 판 @p gameMode 의 진행 파일 이름입니다. 칸이 비었거나, 클라우드 슬롯 이름 규칙 밖이거나, 통계 · 업적 파일 이름이면 오류(`PlayerStatsSubsystem.ProgressFileInvalid`)를 남기고 빈 글입니다.
+         * @details 플랫폼이 서지 않은 실행에서도 본다 — 칸을 빠뜨린 씬이 저장 없는 실행에서 조용히 지나가지 않는다.
+         *          진행을 저장하는 디렉터는 `startGame` 에서 이것이 빈 글이면 판을 열지 않는다(`requirePlayerState` 와 같은 자리 — 열어 두면 저장 없이 돌다 진행을 잃는다).
+         */
+        [[nodiscard]] static string_view findProgressFileName( const GameModeComponent& gameMode );
 
         /** @brief 통계 카탈로그를 적은 게임이고 이 호스트에서 섰으며 카탈로그가 열려 있으면 true 입니다. 아니면 `requireStats` · `requireAchievements` 는 멈춥니다(먼저 이것을 본다). */
         bool isActive() const { return _stats.has_value(); }
@@ -68,20 +92,20 @@ namespace sw
         PlayerStats& requireStats()
         {
             if ( _stats.has_value() == false )
-                ::sw::internal::reportContractViolation( SW_FUNCTION_SIGNATURE );
+                ::sw::internal::LowLevelReportUtil::reportContractViolation( SW_FUNCTION_SIGNATURE );
             return *_stats;
         }
         const PlayerStats& requireStats() const
         {
             if ( _stats.has_value() == false )
-                ::sw::internal::reportContractViolation( SW_FUNCTION_SIGNATURE );
+                ::sw::internal::LowLevelReportUtil::reportContractViolation( SW_FUNCTION_SIGNATURE );
             return *_stats;
         }
         /** @brief 업적 추적기입니다. 열려 있지 않으면 오류를 남기고 멈춥니다(`isActive` 로 먼저 본다). */
         const AchievementTracker& requireAchievements() const
         {
             if ( _achievements.has_value() == false )
-                ::sw::internal::reportContractViolation( SW_FUNCTION_SIGNATURE );
+                ::sw::internal::LowLevelReportUtil::reportContractViolation( SW_FUNCTION_SIGNATURE );
             return *_achievements;
         }
         /** @brief 로컬 플랫폼입니다(감시 값 · 개발 명령이 플랫폼 쪽 상태를 본다). 서지 않았으면 nullptr 입니다. */
@@ -90,6 +114,25 @@ namespace sw
         const StatCatalog* findCatalog() const { return _catalog.findBound(); }
 
     private:
+        template <typename TState>
+        [[nodiscard]] bool writeStateFile( string_view fileName, const TState& state )
+        {
+            vector<uint8> bytes;
+            return StateIO::writeBytes( state, bytes ) && writeProgressFile( fileName, std::move( bytes ) );
+        }
+        /** @brief 플랫폼이 서지 않았거나 파일이 없으면 그대로 두고 true, 파일이 틀렸으면 false 입니다. */
+        template <typename TState>
+        [[nodiscard]] bool readStateFile( string_view fileName, TState& inoutState )
+        {
+            vector<uint8> bytes;
+            if ( readProgressFile( fileName, bytes ) == false )
+                return true;
+            Archive archive( bytes.data(), bytes.size() );
+            return inoutState.readState( archive );
+        }
+        [[nodiscard]] bool writeProgressFile( string_view fileName, vector<uint8> bytes );
+        /** @brief 플랫폼이 서지 않았거나 파일이 없으면 false 이고 @p outBytes 는 비어 있습니다. */
+        [[nodiscard]] bool readProgressFile( string_view fileName, vector<uint8>& outBytes );
         /**
          * @brief 통계 · 업적을 @p catalog(묶인 판)로 새로 엽니다(값은 비어 있다 — 부르는 쪽이 `loadFromPlatform` 한다). 업적 정의가 틀리면 오류를 남기고 false 이며, 이때 통계 · 업적은 닫힌 채다.
          * @details 닫힌 동안 `save` 는 false 를 돌려 플랫폼 파일을 빈 상태로 덮지 않는다.

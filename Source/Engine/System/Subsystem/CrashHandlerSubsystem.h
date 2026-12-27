@@ -22,7 +22,7 @@ namespace sw
     {
     public:
         /** @brief 서브시스템 이름입니다(다른 선언의 의존 칸이 이 상수를 가리킨다). */
-        SW_SUBSYSTEM_NAME( "CrashHandler" );
+        SW_SUBSYSTEM_NAME( "CrashHandler", MemoryTag::EngineMisc );
 
         /** @brief @p pCommandLine 은 같은 범위의 것이다(이것보다 먼저 선다). nullptr 이면 크래시 보고 프로세스를 판정하지 않는다(도구). */
         explicit CrashHandlerSubsystem( const CommandLineSubsystem* pCommandLine );
@@ -42,7 +42,7 @@ namespace sw
         CrashHandler& getHandler() { return _handler; }
         /**
          * @brief 문맥의 `BuildID` 를 지금 올라온 모듈까지 접은 값(`ModuleRegistrationHostSubsystem::findThisBuildID`)으로 다시 적습니다.
-         * @details 모듈 등록 · 내림(`engine::registerModuleTypes` · `unregisterModuleTypes`)이 텔레메트리(`TelemetrySubsystem::refreshBuildID`)와 함께 부른다. 기동 때는 모듈이 아직 없어,
+         * @details 모듈 등록 · 내림(`engine::ModuleRegistrationUtil::registerModuleTypes` · `ModuleRegistrationUtil::unregisterModuleTypes`)이 텔레메트리(`TelemetrySubsystem::refreshBuildID`)와 함께 부른다. 기동 때는 모듈이 아직 없어,
          *          모듈을 DLL 로 올리는 개발 구성에서는 첫 모듈이 오르기 전의 값이 리플레이 머리와 다르다.
          */
         void refreshBuildID();

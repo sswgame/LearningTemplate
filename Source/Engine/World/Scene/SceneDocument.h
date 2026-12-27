@@ -17,7 +17,7 @@
 #include "Core/Math/VectorMath.h"
 
 #include "Engine/Base/EngineFwd.h"
-#include "Engine/Data/Asset/PrefabAssetKind.h"
+#include "Engine/Data/Asset/PrefabAssetType.h"
 #include "Engine/Data/Content/AssetTypeRegistry.h"
 #include "Engine/Data/Serialization/Serializer/SerializePurpose.h"
 #include "Engine/World/Scene/SceneSettings.h"
@@ -39,11 +39,11 @@ namespace sw
     struct SceneDocument;
 
     /**
-     * @brief 씬 오브젝트(`<sceneObjects><sceneObject id name prefab>`)의 칸입니다. 상태(`<GameObject>`)와 프리팹 덮어쓰기는 자식 원소라 서브트리째 둔다.
+     * @brief 씬 오브젝트(`<gameObjectElements><gameObjectNode id name prefab>`)의 칸입니다. 상태(`<GameObject>`)와 프리팹 덮어쓰기는 자식 원소라 서브트리째 둔다.
      * @details 파일 id 는 0 이 아니어야 한다(`Scene::serializeToDocument` 가 늘 적는다) — 부착 · 핸들이 이 값으로 부모를 가리키고 쿠커가 씬 오브젝트를 찾는다.
      */
     REFLECT()
-    struct SW_API SceneObjectParams
+    struct SW_API GameObjectParams
     {
         REFLECT_BODY();
 
@@ -62,13 +62,13 @@ namespace sw
         string _layers{};
     };
 
-    class AssetLoadScope;
+    class ScopedAssetLoad;
     class AssetReadOrigin;
     class StateIO;
     class XMLDocument;
     struct FormatDesc;
 
-    /** @brief 씬 인스턴스의 멤버를 쿠킹이 묶는지입니다(`SceneObjectNode::_instancePacking`). */
+    /** @brief 씬 인스턴스의 멤버를 쿠킹이 묶는지입니다(`GameObjectNode::_instancePacking`). */
     ENUM()
     enum class SceneInstancePacking : uint8
     {
@@ -92,7 +92,7 @@ namespace sw
          * @details 판 1: 프리팹 씬 오브젝트가 프리팹 경로 + 덮어쓴 것(`<PrefabOverrides>`)을 싣는다. 판 2: 씬 루트에 월드 설정(`<SceneSettings>`, 스트리밍 여부 · 격자)이
          *          반드시 있다. 판이 2 가 아닌 씬 파일은 읽지 않는다 — 이관기를 두지 않고 저장소의 씬을 다시 썼다.
          */
-        static constexpr AssetTypeDef kAssetType{ "Scene", kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), ".scene.bin", 0, {} };
+        static constexpr AssetTypeDesc kAssetType{ "Scene", kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), ".scene.bin", 0, {} };
         /**
          * @brief 쿠킹본(`.scene.bin`)의 머리 형식입니다. 판 1: 셀 색인에 파일 id 목록. 배치를 바꾸면 판을 올린다 — 쿠킹 키(`CookReflectionDigest`)가 판을 읽어 옛 쿠킹본을 다시 쓰지 않는다.
          * @details `constexpr` 대신 선언만 둔다(값은 `SceneDocument.cpp`). 이 헤더는 `Scene.h` 가 끌어 FormatDesc.h 를 포함하면 다이어트 상한을 넘는다.
@@ -104,7 +104,7 @@ namespace sw
          */
         static constexpr uint64 kMaxLocalFileID = uint64{ 1 } << 62;
 
-        /** @brief 떠 둔 컴포넌트 상태가 가리키는 오브젝트 하나입니다(`SceneObjectNode::_listStateReference`). */
+        /** @brief 떠 둔 컴포넌트 상태가 가리키는 오브젝트 하나입니다(`GameObjectNode::_listStateReference`). */
         struct StateReference
         {
             uint64 _objectID{ 0 }; ///< 상태 바이트에 실린, 뜬 때의 오브젝트 id
@@ -112,7 +112,7 @@ namespace sw
         };
 
         /** @brief 씬 문서 안의 씬 오브젝트 하나입니다(프리팹 참조 또는 임베디드 GameObject 상태). */
-        struct SceneObjectNode
+        struct GameObjectNode
         {
             /**
              * @brief 이 파일 안에서 씬 오브젝트를 가리키는 id 입니다(유니티의 fileID 자리). 파일에 적힌 씬 오브젝트는 늘 0 이 아닙니다.
@@ -198,6 +198,11 @@ namespace sw
             string _nestedPrefab;  ///< 런타임 칸. 떠 둔 부품의 원본 프리팹 경로(`PrefabNestedPart::_prefabPath`)
             string _nestedPartKey; ///< 런타임 칸. 떠 둔 부품의 노드 키(`PrefabNestedPart::_partKey`)
             /**
+             * @brief 런타임 칸. 떠 둔 프리팹 인스턴스 · 부품이 나온 프리팹의 판입니다(`Scene::PlacedPrefab::_sourceHash` · `PrefabNestedPart::_sourceHash`). 저작 씬 오브젝트는 0 이다.
+             * @details 에디터가 옛 판의 인스턴스로 프리팹을 덮지 않게 쓰는 값이라 세이브에는 싣지 않는다.
+             */
+            uint64 _prefabSourceHash{ 0 };
+            /**
              * @brief 런타임 칸. `_componentStateBytes` 에 값 그대로 실린 오브젝트 id 의 대상입니다. 다시 지으면 id 가 바뀌어 파일 id 로 지금 id 를 찾는다(`Scene::restoreComponentStates`).
              * @details 세이브에 싣는다(`writeSavedNodes`). 파일 id 가 없는 대상(파생 · 지워진 것)은 들지 않는다.
              */
@@ -207,17 +212,17 @@ namespace sw
 
         /**
          * @brief 스트리밍하는 씬의 셀 하나와 그 셀에 놓인 씬 오브젝트입니다. 쿠킹본에만 있습니다(`SceneCooker` 가 나눈다).
-         * @details 셀의 씬 오브젝트는 같은 셀의 씬 오브젝트나 기본 목록(`_listSceneObjectNode`, 늘 올라 있다)의 씬 오브젝트만 파일 id 로 가리킨다 — 쿠커가 그 밖의 참조를
+         * @details 셀의 씬 오브젝트는 같은 셀의 씬 오브젝트나 기본 목록(`_listGameObjectNode`, 늘 올라 있다)의 씬 오브젝트만 파일 id 로 가리킨다 — 쿠커가 그 밖의 참조를
          *          쿠킹 오류로 멈춘다(`StreamingCellGrid::findCrossCellReferences`).
          */
         struct StreamingCell
         {
-            StreamingCellCoord      _cell{};
-            vector<SceneObjectNode> _listSceneObjectNode; ///< 쿠커가 메모리에서 나눈 셀의 씬 오브젝트. 쿠킹본에서 읽은 셀은 비어 있다 — 내용은 파일의 구간(`_contentOffset` · `_contentSize`)에 남는다
-            vector<string>          _listDataLayer;       ///< 이 셀 조각의 데이터 레이어(비면 레이어 없는 씬 오브젝트). 언리얼 World Partition 처럼 좌표 + 레이어 집합이 런타임 셀 하나다 — 켜고 끌 때 이 조각만 오르내린다
-            uint64                  _contentOffset{ 0 };  ///< 쿠킹본 안 셀 내용(씬 오브젝트 목록)의 시작 바이트(`readStreamingCellContent` 로 푼다)
-            uint64                  _contentSize{ 0 };    ///< 셀 내용의 바이트 수. 0 이면 내용이 `_listSceneObjectNode` 에 있다(메모리에서 나눈 문서)
-            /// 이 조각의 HLOD 대리 씬 오브젝트(기본 목록 `_listSceneObjectNode` 에 든 늘 올라 있는 씬 오브젝트)의 파일 id — 쿠커가 조각의 정적 메시를 인스턴스 메시로 모아 굽는다
+            StreamingCellCoord     _cell{};
+            vector<GameObjectNode> _listGameObjectNode; ///< 쿠커가 메모리에서 나눈 셀의 씬 오브젝트. 쿠킹본에서 읽은 셀은 비어 있다 — 내용은 파일의 구간(`_contentOffset` · `_contentSize`)에 남는다
+            vector<string>         _listDataLayer;      ///< 이 셀 조각의 데이터 레이어(비면 레이어 없는 씬 오브젝트). 언리얼 World Partition 처럼 좌표 + 레이어 집합이 런타임 셀 하나다 — 켜고 끌 때 이 조각만 오르내린다
+            uint64                 _contentOffset{ 0 }; ///< 쿠킹본 안 셀 내용(씬 오브젝트 목록)의 시작 바이트(`readStreamingCellContent` 로 푼다)
+            uint64                 _contentSize{ 0 };   ///< 셀 내용의 바이트 수. 0 이면 내용이 `_listGameObjectNode` 에 있다(메모리에서 나눈 문서)
+            /// 이 조각의 HLOD 대리 씬 오브젝트(기본 목록 `_listGameObjectNode` 에 든 늘 올라 있는 씬 오브젝트)의 파일 id — 쿠커가 조각의 정적 메시를 인스턴스 메시로 모아 굽는다
             /// (`SceneCellSplitter::split`). 0 이면 대리가 없다(정적 메시가 없는 조각). 스트리밍은 조각이 올라 있지 않을 때만 대리를 켠다
             uint64 _hlodFileID{ 0 };
             /// 이 조각 씬 오브젝트들의 경계(셀 사각형은 넣지 않은 값) — 쿠커가 나눌 때 잰다. 크기 있는 씬 오브젝트가 없으면 빈 경계이고, 스트리밍은 셀 사각형과 합쳐 쓴다
@@ -230,16 +235,16 @@ namespace sw
             bool hasFileContent() const { return _contentSize != 0; }
         };
 
-        string                  _name;
-        string                  _sourcePath;
-        string                  _baseScenePath;       ///< 씬 상속의 부모(루트의 `_base`). 읽을 때 펼치고 저장이 차이로 쓴다(`saveDelta`). 쿠킹본은 비어 있다
-        SceneSettings           _sceneSettings{};     ///< 씬 파일의 `<SceneSettings>`(형식 판 2부터 필수)
-        vector<SceneObjectNode> _listSceneObjectNode; ///< 늘 올라 있는 씬 오브젝트. 스트리밍하지 않는 씬은 모든 씬 오브젝트다
-        vector<StreamingCell>   _listStreamingCell;   ///< 셀로 나눈 씬 오브젝트(쿠킹본에만, z · x 오름차순). XML 로는 쓰지 않는다
+        string                 _name;
+        string                 _sourcePath;
+        string                 _baseScenePath;      ///< 씬 상속의 부모(루트의 `_base`). 읽을 때 펼치고 저장이 차이로 쓴다(`saveDelta`). 쿠킹본은 비어 있다
+        SceneSettings          _sceneSettings{};    ///< 씬 파일의 `<SceneSettings>`(형식 판 2부터 필수)
+        vector<GameObjectNode> _listGameObjectNode; ///< 늘 올라 있는 씬 오브젝트. 스트리밍하지 않는 씬은 모든 씬 오브젝트다
+        vector<StreamingCell>  _listStreamingCell;  ///< 셀로 나눈 씬 오브젝트(쿠킹본에만, z · x 오름차순). XML 로는 쓰지 않는다
         /**
          * @brief 셀 씬 오브젝트(인스턴스 멤버 제외)의 가장 큰 파일 id 입니다 — 쿠킹본 머리에 실린다(바이너리 `save` 가 셀 내용에서 세고 바이너리 `load` 가 읽는다).
          * @details 색인만 읽은 셀은 내용을 모른다. 씬이 새 오브젝트에 줄 파일 id(`Scene::computeNextFileID`)가 내려간 셀의 씬 오브젝트와 겹치지 않게 이 값 위에서 고른다.
-         *          메모리에 든 셀(쿠커가 나눈 문서 · 테스트)은 0 이어도 된다 — 스트리밍이 내용에서 다시 센다(`SceneStreamingSubsystem::beginWorld`).
+         *          메모리에 든 셀(쿠커가 나눈 문서 · 테스트)은 0 이어도 된다 — 스트리밍이 내용에서 다시 센다(`SceneStreamingSubsystem::beginSubLevel`).
          */
         uint64 _maxCellFileID{ 0 };
         bool   _bValid{ false };
@@ -247,10 +252,10 @@ namespace sw
         /** @brief 빌드(Shipping/Dev)와 파일 존재 여부에 따라 알맞은 포맷(바이너리 우선)으로 로드합니다. */
         [[nodiscard]] SW_API bool load( const AssetID& assetID );
         /**
-         * @brief 에셋 id 의 형식 @p format 파일을 로드합니다. OS 경로는 받지 않습니다(디스크 파일은 `loadFromDiskFile`). JSON 씬은 없어 오류로 false 입니다.
+         * @brief 에셋 id 의 형식 @p format 파일을 로드합니다. OS 경로는 받지 않습니다(디스크 파일은 `loadFromFile`). JSON 씬은 없어 오류로 false 입니다.
          * @details 바이너리(SCN1)는 월드 설정 · 늘 올라 있는 씬 오브젝트 · 셀 색인(좌표 · 레이어 · 내용 구간)만 읽는다. 셀 내용은 스트리밍이 셀을 올릴 때 그 구간만
          *          비동기로 읽어 워커에서 푼다(`readStreamingCellContent`, 언리얼 World Partition 의 셀 패키지 비동기 로드).
-         *          읽기 입구(`load` · `loadFromDiskFile`)는 새 문서에 읽고 다 읽었을 때만 옮긴다. 실패하면 문서는 부르기 전 그대로다.
+         *          읽기 입구(`load` · `loadFromFile`)는 새 문서에 읽고 다 읽었을 때만 옮긴다. 실패하면 문서는 부르기 전 그대로다.
          */
         [[nodiscard]] SW_API bool load( const AssetID& assetID, SerializeFormat format );
         /**
@@ -258,7 +263,7 @@ namespace sw
          * @details 소스 트리를 디스크로 훑은 쿠커 · 테스트용입니다 — OS 경로를 `load` 에 넣으면 모든 구성에서 오류로 거절합니다.
          *          게임 런타임 코드는 쓰지 않습니다.
          */
-        [[nodiscard]] SW_API bool loadFromDiskFile( const AbsolutePath& diskPath );
+        [[nodiscard]] SW_API bool loadFromFile( const AbsolutePath& diskPath );
         /** @brief XML 을 디스크 경로에 저장합니다(`save( absPath, SerializeFormat::XML )`, 에셋 저장 계약 `AssetWriter::save` 가 부르는 이름). */
         [[nodiscard]] SW_API bool saveToFile( const AbsolutePath& absPath ) const;
         /**
@@ -279,9 +284,9 @@ namespace sw
          * @brief 안쪽 문서의 노드 @p inoutMember 를 앵커 아래 멤버로 옮깁니다. 파일 id · 글 상태 범위 · 앵커 id 를 앵커 범위(`computeInstanceIDScope`)로 XOR 하고 이름 앞에 `앵커이름/` 을 붙인다.
          * @details 씬 인스턴스 펼치기(`expandSceneInstances`)와 하위 레벨(`SceneSubLevelSubsystem::makeMemberNodes`)이 같은 규칙을 쓴다. 쿠킹 상태 범위는 쿠킹본을 받는 하위 레벨만 옮긴다.
          */
-        SW_API static void rebaseMember( SceneObjectNode& inoutMember, uint64 anchorFileID, string_view anchorName );
+        SW_API static void rebaseMember( GameObjectNode& inoutMember, uint64 anchorFileID, string_view anchorName );
         /** @brief 앵커(씬 인스턴스 · 하위 레벨) 아래 멤버의 씬 안 이름 `앵커이름/멤버이름` 을 @p outName 에 씁니다(비우고 채운다). */
-        SW_API static void buildInstanceMemberName( string& outName, string_view anchorName, string_view memberName );
+        SW_API static void makeInstanceMemberName( string& outName, string_view anchorName, string_view memberName );
         /**
          * @brief 멤버 경로(`_instancePartPath`)를 맨 위 앵커의 파일 id 와 그 안의 경로로 가릅니다.
          * @return 앵커와 경로로 갈리지 않으면 false 입니다.
@@ -291,36 +296,36 @@ namespace sw
          * @brief 쿠킹본에서 셀 하나의 구간(@p pData, @p size — `StreamingCell::_contentOffset` · `_contentSize`)을 씬 오브젝트 목록으로 풉니다. 문서를 건드리지 않아 워커에서 부릅니다.
          * @return 구간이 씬 오브젝트 목록으로 읽히지 않으면(잘림 · 손상) 오류를 남기고 false 입니다. @p sourcePath 는 로그용입니다.
          */
-        [[nodiscard]] SW_API static bool readStreamingCellContent( const uint8* pData, uint64 size, vector<SceneObjectNode>& outListNode, string_view sourcePath );
+        [[nodiscard]] SW_API static bool readStreamingCellContent( const uint8* pData, uint64 size, vector<GameObjectNode>& outListNode, string_view sourcePath );
         /** @brief 씬 오브젝트 목록을 셀 내용 형식으로 씁니다(`readStreamingCellContent` 의 짝 — 비우고 채운다). 읽을 목적(`_statePurpose`)은 쓰지 않습니다. 한도를 넘으면 오류를 남기고 false 이며 @p outBytes 는 비어 있습니다. */
-        [[nodiscard]] SW_API static bool writeStreamingCellContent( const vector<SceneObjectNode>& listNode, vector<uint8>& outBytes );
+        [[nodiscard]] SW_API static bool writeStreamingCellContent( const vector<GameObjectNode>& listNode, vector<uint8>& outBytes );
         /**
          * @brief 세이브에 싣는 씬 오브젝트 목록을 씁니다(비우고 채운다) — 셀 내용 형식에 씬 오브젝트마다 런타임 칸(읽을 목적 `_statePurpose` · 쿠킹 상태 범위 · 월드 원점 · 컴포넌트 상태)을 더한다. 떠 둔 상태(스냅숏)와 문서 내용(저작)이 섞여도 제 목적으로 읽힌다.
          * @details 스트리밍 셀(`SceneStreamingSubsystem::captureSaveState`)과 데이터 레이어 묶음(`SceneDataLayerSubsystem::captureSaveState`)이 같은 형식을 쓴다.
          * @return 상태를 잃은 노드(`_bStateLost`)가 있거나 길이 한도를 넘어 아카이브가 오류면 오류를 남기고 false 이며 @p outBytes 는 비어 있다 — 잘린 목록 · 상태가 빠진 노드를 세이브에 싣지 않는다.
          */
-        [[nodiscard]] SW_API static bool writeSavedNodes( const vector<SceneObjectNode>& listNode, vector<uint8>& outBytes );
+        [[nodiscard]] SW_API static bool writeSavedNodes( const vector<GameObjectNode>& listNode, vector<uint8>& outBytes );
         /**
          * @brief `writeSavedNodes` 의 짝입니다. 잘렸거나 목적 수 · 값이 틀리면 오류를 남기고 false 입니다(@p sourcePath 는 로그용).
          * @param wideFileID 파일 id 상한(`kMaxLocalFileID`)을 보지 않는 넓은 id 하나입니다 — 하위 레벨 세이브의 앵커(`SceneSubLevelSubsystem::computeAnchorFileID`). 0 이면 없다.
          */
-        [[nodiscard]] SW_API static bool readSavedNodes( const uint8* pData, uint64 size, vector<SceneObjectNode>& outListNode, string_view sourcePath, uint64 wideFileID = 0 );
+        [[nodiscard]] SW_API static bool readSavedNodes( const uint8* pData, uint64 size, vector<GameObjectNode>& outListNode, string_view sourcePath, uint64 wideFileID = 0 );
         /**
          * @brief 세이브 씬 오브젝트 목록을 길이가 붙은 구간 하나로 씁니다 · 읽습니다(`writeSavedNodes` · `readSavedNodes`). 세이브 몫의 `serializeState` 가 칸 하나로 부른다.
          * @details 읽다 어긋나거나 쓰지 못하면(`writeSavedNodes` 가 false) @p io 를 실패로 남긴다. 인자는 `readSavedNodes` 와 같다.
          */
-        SW_API static void serializeSavedNodes( StateIO& io, vector<SceneObjectNode>& inoutListNode, string_view sourcePath, uint64 wideFileID = 0 );
+        SW_API static void serializeSavedNodes( StateIO& io, vector<GameObjectNode>& inoutListNode, string_view sourcePath, uint64 wideFileID = 0 );
         /** @brief 씬 오브젝트 목록에서 인스턴스 멤버(넓은 평평한 id)를 뺀 가장 큰 파일 id 입니다(없으면 0). 셀 머리 값(`_maxCellFileID`)과 씬의 다음 파일 id 가 같은 규칙으로 센다. */
-        [[nodiscard]] SW_API static uint64 computeMaxFileID( const vector<SceneObjectNode>& listNode );
+        [[nodiscard]] SW_API static uint64 computeMaxFileID( const vector<GameObjectNode>& listNode );
         /** @brief 셀까지 메모리에 든 씬 오브젝트 수입니다(색인만 읽은 셀의 씬 오브젝트는 세지 않는다). */
-        SW_API size_t computeTotalSceneObjectCount() const;
+        SW_API size_t computeTotalGameObjectCount() const;
 
     private:
         /**
-         * @brief XML 읽기 입구 둘(`load` · `loadFromDiskFile`)이 읽은 문서를 풉니다.
+         * @brief XML 읽기 입구 둘(`load` · `loadFromFile`)이 읽은 문서를 풉니다.
          * @details 에셋 id 와 디스크 경로는 입구가 형식으로 갈라 읽는다 — 안쪽이 열거형으로 고르면 같은 글이 어느 쪽으로도 흘러간다. 기본값 문서(`StagedRead` 의 새 값)에서 돈다.
          */
-        [[nodiscard]] bool readXMLSource( XMLDocument& doc, bool bRead, const AssetReadOrigin& origin, const string& flattenedBaseID, AssetLoadScope& loadScope, vector<string>& inoutListChain );
+        [[nodiscard]] bool readXMLSource( XMLDocument& doc, bool bRead, const AssetReadOrigin& origin, const string& flattenedBaseID, ScopedAssetLoad& loadScope, vector<string>& inoutListChain );
         /** @brief 바이너리 `load` 의 본문입니다. 기본값 문서(`StagedRead` 의 새 값)에서 돈다. */
         [[nodiscard]] bool readBinary( const AssetID& assetID );
         /** @brief 바이너리 `save` 의 본문입니다. */

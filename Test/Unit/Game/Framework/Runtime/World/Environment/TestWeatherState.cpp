@@ -1,11 +1,14 @@
 #include "pch.h"
 
 #include "Engine/Audio/Interface/ISoundPlayer.h"
+#include "Engine/Data/Serialization/Serializer/Archive.h"
+#include "Engine/Rendering/Visual/Component/DirectionalLightComponent.h"
+#include "Engine/Rendering/Visual/Component/PostProcessVolumeComponent.h"
+#include "Engine/World/Environment/Fog/FogComponent.h"
+#include "Engine/World/Environment/Sky/SkyComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 #include "Engine/World/Physics/Wind/WindComponent.h"
-#include "Engine/Data/Serialization/Serializer/Archive.h"
-#include "Engine/Rendering/Visual/Component/DirectionalLightComponent.h"
 
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/World/Environment/WeatherSceneWriter.h"
@@ -71,7 +74,8 @@ SW_TEST_CASE( WeatherStateTest, SeasonWeightsDecideWhatIsPossible )
 
 SW_TEST_CASE( WeatherStateTest, InvalidSeasonWeightSkipsTheWeather )
 {
-    SW_EXPECT_LOG( "WeatherState.WeatherInvalidSeasonWeight" );
+    SW_EXPECT_LOG( "Serialization.ValueOutOfRange" );
+    SW_EXPECT_LOG( "XMLFields.ValueOutOfRange" );
     SW_EXPECT_LOG( "WeatherState.WeatherInvalidFieldsSkipped" );
     WeatherCatalog catalog;
     SW_EXPECT_FALSE( catalog.loadFromDetachedText( R"(<WeatherCatalog>
@@ -278,13 +282,13 @@ SW_TEST_CASE( WeatherStateTest, RefusedStateLeavesTheSystemAlone )
 SW_TEST_CASE( WeatherStateTest, MaterialBindingsMapWeatherValuesToChannels )
 {
     WeatherCatalog catalog;
-    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( R"(<WeatherCatalog transition="10" materialCollection="engine/materials/weather.matparams.xml">
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( R"(<WeatherCatalog transition="10" materialCollection="engine/materials/nature/weather.matparams.xml">
         <MaterialBinding parameter="Weather" valueX="wetness" valueY="puddle"/>
         <Weather id="Rain" minDuration="50" maxDuration="50"><Values wetness="1" puddle="0.5"/></Weather>
     </WeatherCatalog>)",
                                                    "weather" ) );
     SW_REQUIRE_EQUAL( 1u, static_cast<uint32>( catalog.getMaterialBindings().size() ) );
-    SW_EXPECT_TRUE( catalog.getMaterialCollection() == "engine/materials/weather.matparams.xml" );
+    SW_EXPECT_TRUE( catalog.getMaterialCollection() == "engine/materials/nature/weather.matparams.xml" );
     WeatherState weather;
     weather.initialize( &catalog, 1, WeatherStateTestUtil::kSpring );
     const float4 fileValue{ 0.25f, 0.5f, 0.75f, 18.0f };
@@ -351,7 +355,7 @@ SW_TEST_CASE( WeatherStateTest, SceneWriterScalesAndRestoresTheScene )
     SW_EXPECT_TRUE( writer.isOpen() );
     if ( game::findSubsystem<ISoundPlayer>() != nullptr )
         SW_EXPECT_LOG( "AudioEngine.UnknownAudioEvent" ); // 소리를 내려 한다 — 이벤트 라이브러리는 게임이 설 때 싣는다
-    writer.apply( manager, weather );
+    writer.apply( manager, weather, 12.0f );
     SW_EXPECT_NEAR( 0.5f, pSun->getIntensity(), 1.0e-6f );
     SW_EXPECT_NEAR( 12.0f, pWind->makeSettings()._speed, 1.0e-5f );
     SW_EXPECT_TRUE( writer.isSoundPlaying( hashed_string( "Weather.Rain" ) ) );
@@ -359,6 +363,97 @@ SW_TEST_CASE( WeatherStateTest, SceneWriterScalesAndRestoresTheScene )
     SW_EXPECT_NEAR( 2.0f, pSun->getIntensity(), 1.0e-6f );
     SW_EXPECT_NEAR( 4.0f, pWind->makeSettings()._speed, 1.0e-6f );
     SW_EXPECT_FALSE( writer.isSoundPlaying( hashed_string( "Weather.Rain" ) ) );
+}
+
+/** @brief [WeatherStateTest] 색조는 이웃한 두 키를 시각으로 섞고 자정을 넘어 이어지며, 제 키가 있는 날씨는 공통 키를 보지 않고, 날씨가 넘어가는 동안은 두 날씨의 색을 섞는다 */
+SW_TEST_CASE( WeatherStateTest, ColorKeysBlendAcrossHoursAndWeathers )
+{
+    WeatherCatalog catalog;
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( R"(<WeatherCatalog transition="10">
+        <ColorKey hour="6" fogTint="1,0.6,0.2,1" saturation="1"/>
+        <ColorKey hour="18" fogTint="0.2,0.4,1,1" gain="1,1,2" saturation="0.5"/>
+        <ColorKey hour="12" weather="Rain" fogTint="0.4,0.4,0.4,1" saturation="0"/>
+        <Weather id="Clear" minDuration="100" maxDuration="100"/>
+        <Weather id="Rain" weight="0" minDuration="100" maxDuration="100"/>
+    </WeatherCatalog>)",
+                                                   "weather" ) );
+    WeatherState weather;
+    weather.initialize( &catalog, 1, WeatherStateTestUtil::kSpring );
+    SW_REQUIRE_TRUE( weather.getCurrent() == hashed_string( "Clear" ) );
+    SW_EXPECT_NEAR( 1.0f, WeatherSceneWriter::computeColor( catalog, weather, 6.0f )._fogTint._r, 1.0e-5f );
+    SW_EXPECT_NEAR( 0.6f, WeatherSceneWriter::computeColor( catalog, weather, 12.0f )._fogTint._r, 1.0e-5f );
+    SW_EXPECT_NEAR( 1.5f, WeatherSceneWriter::computeColor( catalog, weather, 12.0f )._gain._z, 1.0e-5f );
+    // 18 시에서 다음 날 6 시까지 12 시간의 4 분의 1 과 4 분의 3
+    SW_EXPECT_NEAR( 0.4f, WeatherSceneWriter::computeColor( catalog, weather, 21.0f )._fogTint._r, 1.0e-5f );
+    SW_EXPECT_NEAR( 0.8f, WeatherSceneWriter::computeColor( catalog, weather, 3.0f )._fogTint._r, 1.0e-5f );
+
+    weather.forceWeather( hashed_string( "Rain" ), Duration::fromSeconds( 100.0 ) );
+    SW_EXPECT_FALSE( weather.update( 5.0f, WeatherStateTestUtil::kSpring ) );
+    SW_EXPECT_NEAR( 0.7f, WeatherSceneWriter::computeColor( catalog, weather, 6.0f )._fogTint._r, 1.0e-5f );
+    SW_EXPECT_NEAR( 0.5f, WeatherSceneWriter::computeColor( catalog, weather, 6.0f )._saturation, 1.0e-5f );
+    SW_EXPECT_FALSE( weather.update( 5.0f, WeatherStateTestUtil::kSpring ) );
+    SW_EXPECT_NEAR( 0.4f, WeatherSceneWriter::computeColor( catalog, weather, 6.0f )._fogTint._r, 1.0e-5f );
+}
+
+/** @brief [WeatherStateTest] 색조 키가 모르는 날씨를 가리키거나, 같은 시각을 두 번 적거나, 키 없는 날씨가 남으면 표를 읽지 않는다 */
+SW_TEST_CASE( WeatherStateTest, IncompleteColorKeysAreRefused )
+{
+    SW_EXPECT_LOG( "XMLCatalog.UnknownReference" );
+    WeatherCatalog unknown;
+    SW_EXPECT_FALSE( unknown.loadFromDetachedText( R"(<WeatherCatalog><ColorKey hour="6"/><ColorKey hour="6" weather="Fog"/><Weather id="Clear"/></WeatherCatalog>)", "weather" ) );
+    SW_EXPECT_LOG( "WeatherState.ColorKeyDuplicate" );
+    WeatherCatalog duplicate;
+    SW_EXPECT_FALSE( duplicate.loadFromDetachedText( R"(<WeatherCatalog><ColorKey hour="6"/><ColorKey hour="6"/><Weather id="Clear"/></WeatherCatalog>)", "weather" ) );
+    SW_EXPECT_LOG( "WeatherState.ColorKeyMissing" );
+    WeatherCatalog missing;
+    SW_EXPECT_FALSE( missing.loadFromDetachedText( R"(<WeatherCatalog><ColorKey hour="6" weather="Clear"/><Weather id="Clear"/><Weather id="Rain"/></WeatherCatalog>)", "weather" ) );
+}
+
+/** @brief [WeatherStateTest] 쓰개는 바인딩 없이 색조 키만 있어도 열려 안개 · 하늘 · 색 보정 볼륨을 물들이고, 닫으면 적은 색으로 되돌린다 */
+SW_TEST_CASE( WeatherStateTest, SceneWriterTintsAndRestoresTheScene )
+{
+    WeatherCatalog catalog;
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( R"(<WeatherCatalog>
+        <ColorKey hour="0" fogTint="1,1,0,1" ambientTint="0,1,1,1" gain="1,0.5,2" saturation="0.5"/>
+        <Weather id="Clear"/>
+    </WeatherCatalog>)",
+                                                   "weather" ) );
+    WeatherState weather;
+    weather.initialize( &catalog, 1, WeatherStateTestUtil::kSpring );
+    GameObjectManager manager;
+    GameObject*       pObject = manager.createGameObject( hashed_string( "Sky" ) );
+    SW_REQUIRE_NOT_NULL( pObject );
+    FogComponent*               pFog    = pObject->addComponent<FogComponent>();
+    SkyComponent*               pSky    = pObject->addComponent<SkyComponent>();
+    PostProcessVolumeComponent* pVolume = pObject->addComponent<PostProcessVolumeComponent>();
+    SW_REQUIRE_NOT_NULL( pFog );
+    SW_REQUIRE_NOT_NULL( pSky );
+    SW_REQUIRE_NOT_NULL( pVolume );
+    PostProcessOverrides overrides;
+    overrides._bColorGain  = SW_TRUE;
+    overrides._bSaturation = SW_TRUE;
+    pVolume->setSettings( PostProcessSettings{}, overrides );
+    pVolume->setVolume( VolumeShape::makeUnbound(), 0.0f, 1.0f, 0.0f );
+    const float3 fogColor = pFog->makeSettings()._color;
+    const float3 zenith   = pSky->makeGradient()._zenithColor;
+
+    WeatherSceneWriter writer;
+    writer.open( &catalog );
+    SW_REQUIRE_TRUE( writer.isOpen() );
+    writer.apply( manager, weather, 9.0f );
+    SW_EXPECT_NEAR( fogColor._x, pFog->makeSettings()._color._x, 1.0e-6f );
+    SW_EXPECT_NEAR( 0.0f, pFog->makeSettings()._color._z, 1.0e-6f );
+    SW_EXPECT_NEAR( 0.0f, pSky->makeGradient()._zenithColor._x, 1.0e-6f );
+    SW_EXPECT_NEAR( zenith._z, pSky->makeGradient()._zenithColor._z, 1.0e-6f );
+    const PostProcessSettings resolved =PostProcessVolumeComponent::resolveAt( manager.getComponentRegistry(), float3{}, PostProcessSettings{} );
+    SW_EXPECT_NEAR( 0.5f, resolved._colorGain._y, 1.0e-6f );
+    SW_EXPECT_NEAR( 2.0f, resolved._colorGain._z, 1.0e-6f );
+    SW_EXPECT_NEAR( 0.5f, resolved._saturation, 1.0e-6f );
+
+    writer.close( &manager );
+    SW_EXPECT_NEAR( fogColor._z, pFog->makeSettings()._color._z, 1.0e-6f );
+    SW_EXPECT_NEAR( zenith._x, pSky->makeGradient()._zenithColor._x, 1.0e-6f );
+    SW_EXPECT_NEAR( 1.0f, PostProcessVolumeComponent::resolveAt( manager.getComponentRegistry(), float3{}, PostProcessSettings{} )._saturation, 1.0e-6f );
 }
 
 SW_TEST_FILE_END()

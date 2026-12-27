@@ -19,10 +19,7 @@ namespace sw
         const utf8* _pPrefix;    ///< annotate("...") 머리 글(`SW_REFLECT_ANNOTATION_REFLECT`)
         const utf8* _pScope;     ///< 스코프 이름(오류 글 · `PredefinedAnnotationField.xxx` 의 Scope)
     };
-} // namespace sw
 
-namespace sw
-{
     // ------------------------------------------------------------------------------
     // parse — REFLECT/PROPERTY/FUNCTION 접두사·마커 (매크로 계약)
     // ------------------------------------------------------------------------------
@@ -107,59 +104,45 @@ namespace sw
     } // namespace annotation
 
     /**
-     * @brief 생성기가 정체로 가르는 형식의 FQN 표입니다 — 형식 철자(`find( "AssetRef<" )`)가 아니라 clang 이 준 선언의 FQN(템플릿이면 기본 템플릿)과 견준다(`CursorReader::getTypeIdentity`).
+     * @brief 생성기가 정체로 가르는 형식의 FQN 입니다 — 형식 철자(`find( "AssetRef<" )`)가 아니라 clang 이 준 선언의 FQN(템플릿이면 기본 템플릿)과 견준다(`CursorReader::getTypeIdentity`).
      * @details 철자로 가르면 별칭 · 이름공간 생략 · 템플릿 인자 안의 같은 낱말에 속는다. 인라인 이름공간(`std::__1` · `std::__cxx11`)은 FQN 에 넣지 않는다.
+     *          엔진 형식은 글로 적지 않고 표 `ReflectTypeIdentity.xxx` 에서만 온다 — 단위 테스트가 같은 줄을 실제 형식으로 펼쳐 개명을 컴파일 때 잡는다. `std::` 이름만 여기 적는다.
      */
     namespace typeidentity
     {
-        inline constexpr const utf8* kAssetRef             = "sw::AssetRef";
-        inline constexpr const utf8* kDataPath             = "sw::DataPath";
-        inline constexpr const utf8* kCatalogKey           = "sw::CatalogKey";
-        inline constexpr const utf8* kTypedComponentHandle = "sw::TComponentHandle";
-        inline constexpr const utf8* kComponentHandle      = "sw::ComponentHandle";
-        inline constexpr const utf8* kDynamicBitset        = "sw::DynamicBitset";
-        inline constexpr const utf8* kEnumArray            = "sw::EnumArray";
-        /** @brief 최근 N 개를 쥐는 링입니다. 레이아웃에서는 가변 길이 시퀀스(오래된 값부터)이고 `MaxCount` 가 용량이다. */
-        inline constexpr const utf8* kRingBuffer = "sw::RingBuffer";
-        /** @brief 시각 템플릿입니다 — 컨테이너 원소는 clang 이 별칭(`UnixMilliseconds`)을 벗긴 철자로 주므로 이름이 아니라 정체로 가른다. */
-        inline constexpr const utf8* kTimePoint = "sw::TimePoint";
-        /** @brief 남은 시간 템플릿입니다. `Countdown` 은 별칭이라 원소 자리에서는 철자가 벗겨져 정체로 가른다. */
-        inline constexpr const utf8* kCountdown = "sw::CountdownT";
-        /** @brief 시간 길이입니다(int64 나노초 하나). 칸은 `PROPERTY( Units = … )` 를 반드시 적는다. */
-        inline constexpr const utf8* kDuration          = "sw::Duration";
-        inline constexpr const utf8* kMulticastDelegate = "sw::MulticastDelegateImpl";
-        /** @brief 구독 출처의 닫기 래퍼입니다 — 정체는 그 템플릿 인자(구현)로 읽는다(`CursorReader::getTypeIdentity`). */
-        inline constexpr const utf8* kSubscriptionSourceWrapper = "sw::SubscriptionSourceOf";
-        /** @brief 글(문자 원소가 `char`)로 싣는 문자열 템플릿입니다(`sw::string` 은 자체 클래스). */
-        inline constexpr const utf8* kArrStringTemplate[] = { "sw::basic_string", "std::basic_string" };
+#define REGISTER_TYPE_IDENTITY( ID, Type )        inline constexpr const utf8* k##ID = #Type;
+#define REGISTER_TYPE_IDENTITY_NESTED( ID, Type ) REGISTER_TYPE_IDENTITY( ID, Type )
+#include "Core/ReflectionSchema/ReflectTypeIdentity.xxx"
+#undef REGISTER_TYPE_IDENTITY_NESTED
+#undef REGISTER_TYPE_IDENTITY
+
+        /** @brief 글(문자 원소가 `char`)로 싣는 문자열 템플릿입니다. */
+        inline constexpr const utf8* kArrStringTemplate[] = { kString, "std::basic_string" };
         /** @brief 글 뷰 템플릿입니다. 인자로는 글로 담아 가리키고(`ReflectTypeOpsOf<string_view>`), 반환으로는 막는다. */
         inline constexpr const utf8* kStringView = "std::basic_string_view";
-        /** @brief 결과 템플릿입니다. 오류 형식이 `kAbsent` 면 `optional<T>` 이다(`Core/Base/expected.h` 의 별칭) — 반환 자리에서 별칭이 벗겨져 정체로 가른다. */
-        inline constexpr const utf8* kExpected = "sw::expected";
-        inline constexpr const utf8* kAbsent   = "sw::Absent";
         /**
          * @brief 반사 인자로 만들 수 없는 형식입니다(글 · 네트워크 값으로 지을 수 없는 호출 대상). 기본값이 있으면 반사 인자 목록에서 빠지고
          *        호출기가 C++ 기본값을 쓴다(`MemberCollectorInternal::fillParameters`). 없으면 생성 오류다.
          */
-        inline constexpr const utf8* kArrNonArgumentType[] = { "sw::Delegate", kMulticastDelegate };
+        inline constexpr const utf8* kArrNonArgumentType[] = { kDelegate, kMulticastDelegate };
         /** @brief 가변 길이 시퀀스로 싣는 템플릿입니다. */
-        inline constexpr const utf8* kArrVectorTemplate[] = { "sw::vector", "std::vector" };
+        inline constexpr const utf8* kArrVectorTemplate[] = { kVector, "std::vector" };
         /** @brief 고정 길이 시퀀스로 싣는 템플릿입니다. */
-        inline constexpr const utf8* kArrArrayTemplate[] = { "sw::array", "std::array" };
+        inline constexpr const utf8* kArrArrayTemplate[] = { kArray, "std::array" };
         /**
          * @brief 이름 · 경로 칸 형식입니다(글 형식 `kArrStringTemplate` 과 함께) — 다른 데이터를 가리키는 칸이라 C++ 문자열 기본값이 엔진이 정한 기본값인지 묻는다
          *        (`PROPERTY( DefaultName )` · `Required`). 이것들의 `vector` 도 같다.
          */
-        inline constexpr const utf8* kArrNameFieldType[] = { "sw::hashed_string", kDataPath, "sw::AssetID", "sw::TagID", "sw::FlagName", kAssetRef };
+        inline constexpr const utf8* kArrNameFieldType[] = { kHashedString, kDataPath, kAssetID, kTagID, kFlagName, kAssetRef };
         /**
          * @brief 값이 아니라 구독 · 연결 · 공유 에셋 · 잠금인 형식입니다 — 싣고 되살릴 값이 없어 상태 선언(`PROPERTY( Transient )` · `PROPERTY( CustomState )`)을 묻지 않는다
          *        (포인터 · 참조 · const 값 · `shared_ptr<const T>` 도 같다, `MemberCollectorInternal::hasStateValue`).
          */
-        inline constexpr const utf8* kArrNonStateType[] = { "sw::Subscription", "sw::SubscriptionListImpl", "sw::Delegate", kMulticastDelegate,
-                                                            "sw::DelegateSlotImpl", "sw::SharedAssetRef", "sw::SharedAssetBinding", "sw::AssetHandle", "sw::BoundAssetRef", "sw::AssetReloadWatch",
-                                                            "sw::ConsumerLease", "sw::MaterialCache::Lease", "sw::PhysicsCommandSlot", "sw::AnimationPhaseTaskLink",
-                                                            "sw::DevCounter", "sw::IdentityToken", "sw::ThreadRole", "sw::mutex", "sw::weak_ptr", "std::weak_ptr" };
+        inline constexpr const utf8* kArrNonStateType[] = { kSubscription, kSubscriptionList, kDelegate, kMulticastDelegate,
+                                                            kDelegateSlot, kSharedAssetRef, kSharedAssetBinding, kAssetHandle, kBoundAssetRef, kAssetReloadWatch,
+                                                            kConsumerToken, kMaterialCacheHandle, kPhysicsCommandSlot, kAnimationPhaseTaskLink,
+                                                            kDevCounter, kIdentityToken, kThreadRole, kMutex, kWeakPointer, "std::weak_ptr" };
         /** @brief 나눠 쥐는 포인터 템플릿입니다(인자가 const 면 바꿀 수 없는 공유 데이터라 상태가 아니다). */
-        inline constexpr const utf8* kArrSharedPointerTemplate[] = { "sw::shared_ptr", "std::shared_ptr" };
+        inline constexpr const utf8* kArrSharedPointerTemplate[] = { kSharedPointer, "std::shared_ptr" };
     } // namespace typeidentity
 } // namespace sw

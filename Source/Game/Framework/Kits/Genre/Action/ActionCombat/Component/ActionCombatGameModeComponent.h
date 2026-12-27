@@ -2,12 +2,12 @@
  * @file ActionCombatGameModeComponent.h
  * @brief 액션 컴뱃 키트(`Game_ActionCombat`)의 디렉터 — (입구 →) 홀 → 보스 → 결과 한 판을 진행합니다. 키트의 `ActionCombatRoom` 을 플레이어 입력 명령(`submitPlayerInput`)으로 돌립니다.
  * @details 키트 세 갈래의 가운데다: 규칙(키트 루트의 `ActionCombatRoom`)을 들고 씬과 잇는다. 입력 읽기 · 모습 · HP 바는 클라이언트 모듈
- *          (`Game_Client_ActionCombat` 의 `ActionCombatAvatarComponent`)이 이 디렉터의 명령 · 읽기 API 로만 다룬다 — 전용 서버는 그 모듈을 짓지 않는다.
+ *          (`Game_Client_ActionCombat` 의 `ActionCombatViewComponent`)이 이 디렉터의 명령 · 읽기 API 로만 다룬다 — 전용 서버는 그 모듈을 짓지 않는다.
  *          룸은 전투만 안다. 플레이어 자리 · HP · 판의 단계(홀, 보스 대기, 보스, 승리, 패배)는 이 디렉터가 가진다(언리얼 GameMode 가 폰의 죽음을 받는 자리).
  *          적 배치는 씬 데이터(PROPERTY), 적 수치는 게임 서비스 `MonsterCatalog`(Hub 의 `*.monsters.xml`)이다.
  *          판이 끝나면(승리 · 패배) `_resultHold` 뒤 미니게임을 끝낸다(디렉터 계약 ③) — 승리는 결과 값 `heal`(`_victoryHeal`)만 내보내고 허브 캐릭터를 직접 고치지 않는다
  *          (허브의 `MinigameRewardComponent` 가 표대로 이펙트로 건다).
- *          장르 완결 루프 시나리오: `dev/automation/testbed/kit_demo_action_combat.scenario.xml`.
+ *          장르 완결 루프 시나리오: `dev/game/automation/kit_demos/kit_demo_action_combat.scenario.xml`.
  */
 #pragma once
 #include "Core/Base/Duration.h"
@@ -21,7 +21,10 @@
 #include "Core/Time/FixedStepTimer.h"
 #include "Core/Time/TimeSeconds.h"
 
+#include "Engine/Data/Asset/AssetRef.h"
+
 #include "Game/Framework/Kits/Genre/Action/ActionCombat/ActionCombatRoom.h"
+#include "Game/Framework/Runtime/Base/GameData/BoundAssetRef.h"
 #include "Game/Framework/Runtime/Base/GameMode/MatchGameModeComponent.h"
 #include "Game/Framework/Runtime/Character/Combat/AwakeningGauge.h"
 #include "Game/Framework/Runtime/Character/Combat/CommandMoveRunner.h"
@@ -37,12 +40,9 @@ namespace sw
         Hall = 0, ///< 홀 전투 중
         BossWait, ///< 홀을 깨고 보스 룸이 열리기를 기다린다
         Boss,     ///< 보스 전투 중(보스를 쓰러뜨리면 Win, 플레이어 HP 가 0 이면 Lose 로 끝난다)
-        Entrance  ///< 홀 앞의 입구 전투 중(입구 배치가 있을 때만 — 깨면 홀이 열린다)
+        Entrance, ///< 홀 앞의 입구 전투 중(입구 배치가 있을 때만 — 깨면 홀이 열린다)
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class ActionCombatGameModeComponent
      * @brief 홀(적 여럿) → 보스 → 승리 · 패배를 플레이어 입력 명령으로 진행합니다.
@@ -74,7 +74,9 @@ namespace sw
         FUNCTION( Watch = "ActionCombat.Phase", Tooltip = "ActionCombatPhase name of the action combat game" )
         ActionCombatPhase getPhase() const { return _phase; }
         FUNCTION( Watch = "ActionCombat.Alive", Tooltip = "Living enemies in the action combat room" )
-        int32         getAliveEnemyCount() const { return _room.getAliveEnemyCount(); }
+        int32 getAliveEnemyCount() const { return _room.getAliveEnemyCount(); }
+        FUNCTION( Watch = "ActionCombat.Projectiles", Tooltip = "Enemy projectiles in flight in the action combat room" )
+        int32         getProjectileCount() const { return static_cast<int32>( _room.getProjectiles().size() ); }
         int32         getPlayerHP() const { return _playerHP; }
         int32         getPlayerMaxHP() const { return _playerMaxHP; }
         const float2& getPlayerPosition() const { return _playerPosition; }
@@ -104,6 +106,8 @@ namespace sw
         void applyResult( const ActionCombatRoomFrameResult& result );
         /** @brief 씬의 룸 설정 · 자리와 스폰 목록(입구 · 홀 · 보스)을 @p room 에 겁니다. 시작과 상태 복원이 같은 룸을 세운다. */
         void configureRoom( ActionCombatRoom& room ) const;
+        /** @brief 커맨드 기술이 있으면 기술 표를 받아 러너에 겁니다(없으면 비운다). 시작과 상태 복원이 함께 쓴다. */
+        [[nodiscard]] bool bindCommandMoves();
 
     private:
         PROPERTY( Category = "Room", DisplayName = "Entrance Spawns", Tooltip = "Monsters and positions of the entrance fight before the hall; empty starts in the hall" )
@@ -116,6 +120,8 @@ namespace sw
         ActionCombatRoomRules _roomSettings{};
         PROPERTY( Category = "Player", DisplayName = "Command Moves", Tooltip = "Attacks by command with recovery cancel windows; empty keeps the single cooldown attack" )
         vector<CommandMoveDef> _listCommandMove{};
+        PROPERTY( Category = "Player", DisplayName = "Move Data", Tooltip = "Move table holding the frames and cancel windows of the command moves (required when command moves are written)" )
+        AssetRef<MoveCatalog> _moveDataPath;
         PROPERTY( Category = "Player", DisplayName = "Weapon Damage Scales", Tooltip = "Damage multiplier per weapon; a swap move cycles them" )
         vector<float32> _listWeaponDamageScale{};
         PROPERTY( Category = "Player", DisplayName = "Awakening", Tooltip = "Awakening gauge rules; zero capacity turns it off" )
@@ -145,12 +151,15 @@ namespace sw
         FacingDirection _facing{ FacingDirection::Right };
         PROPERTY( RuntimeState, Watch = "ActionCombat.PlayerHP", Tooltip = "Player HP in the action combat run" )
         int32 _playerHP{ 100 };
+        PROPERTY( RuntimeState, Min = 0, Watch = "ActionCombat.PlayerHits", Tooltip = "Hits that damaged the player in this run" )
+        int32 _playerHitCount{ 0 };
         PROPERTY( RuntimeState )
         ActionCombatPhase _phase{ ActionCombatPhase::Hall };
         PROPERTY( RuntimeState )
         AwakeningGauge _awakening{};
         PROPERTY( RuntimeState, Watch = "ActionCombat.Weapon", Tooltip = "Index of the held weapon (Weapon Damage Scales)" )
-        int32 _weaponIndex{ 0 };
+        int32                      _weaponIndex{ 0 };
+        BoundAssetRef<MoveCatalog> _pMoves{};
         PROPERTY( Transient )
         CommandMoveRunner _moveRunner{}; ///< shortcut: 복원(되감기)하면 입력 버퍼 · 진행 기술이 빈다. 리플레이 판이 커맨드를 쓰면 상태 칸으로 올린다
         PROPERTY( Transient )

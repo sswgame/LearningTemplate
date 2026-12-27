@@ -146,7 +146,7 @@ SW_TEST_CASE( DerivedDataCacheTest, ExistingSameEntryIsKept )
     SW_EXPECT_TRUE( bytes == changed );
     uint64 payloadHash = 0;
     SW_EXPECT_TRUE( DerivedDataCache::validateEntry( path, "job-a", bytes, payloadHash ) == DerivedDataEntryState::Valid );
-    SW_EXPECT_EQUAL( ContentHash::computeBytes( changed ), payloadHash ); // 뒤 층 히트의 채우기가 이 값을 머리에 적는다
+    SW_EXPECT_EQUAL( ContentHash::computeBytesHash( changed ), payloadHash ); // 뒤 층 히트의 채우기가 이 값을 머리에 적는다
     SW_EXPECT_TRUE( DerivedDataCache::validateEntry( path, "job-b", bytes, payloadHash ) == DerivedDataEntryState::KeyCollision );
 }
 

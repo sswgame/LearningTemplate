@@ -26,6 +26,7 @@ namespace sw
         explicit LeaderboardScoreSink( LeaderboardLogic& service );
 
         [[nodiscard]] LeaderboardResult submitScore( string_view boardID, AccountID accountID, int64 score, const NetIdempotencyKey& idempotencyKey, UnixMilliseconds now ) override;
+        [[nodiscard]] LeaderboardResult addStat( string_view statName, AccountID accountID, int64 delta, const NetIdempotencyKey& idempotencyKey, UnixMilliseconds now ) override;
 
     private:
         LeaderboardLogic& _service;

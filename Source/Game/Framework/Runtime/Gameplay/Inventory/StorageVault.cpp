@@ -30,10 +30,11 @@ namespace sw
 
     StorageResult StorageVault::deposit( Inventory& bag, int32 bagSlot, int32 count )
     {
-        const InventorySlot* pSlot      = bag.findFilledSlot( bagSlot );
-        const bool           bNotEnough = pSlot == nullptr || pSlot->_count < count;
-        if ( count <= 0 || bNotEnough )
+        const InventorySlot* pSlot = bag.findSlotWithCount( bagSlot, count );
+        if ( pSlot == nullptr )
             return StorageResult::NotOwned;
+        if ( pSlot->isServerItem() )
+            return StorageResult::NotOwned; // 서버 개체의 창고는 서버 창고뿐이다 — 옮기면 다음 지갑 반영이 가방에 되살린다
         InventorySlot piece = *pSlot;
         piece._count        = count;
         if ( placePiece( _listTab, piece ) == false )
@@ -46,10 +47,9 @@ namespace sw
     {
         if ( VectorUtil::isValidIndex( _listTab, tab ) == false )
             return StorageResult::NotOwned;
-        Inventory&           source     = _listTab[static_cast<size_t>( tab )];
-        const InventorySlot* pSlot      = source.findFilledSlot( slot );
-        const bool           bNotEnough = pSlot == nullptr || pSlot->_count < count;
-        if ( count <= 0 || bNotEnough )
+        Inventory&           source = _listTab[static_cast<size_t>( tab )];
+        const InventorySlot* pSlot  = source.findSlotWithCount( slot, count );
+        if ( pSlot == nullptr )
             return StorageResult::NotOwned;
         InventorySlot piece = *pSlot;
         piece._count        = count;
@@ -97,7 +97,7 @@ namespace sw
         uint32 tabCount = static_cast<uint32>( _listTab.size() );
         io.count( Inventory::kSlotStateMinBytes, tabCount );
         // 설정이 줄어든 뒤의 저장도 탭을 버리지 않는다 — 산 탭은 플레이어의 것이다
-        if ( io.check( 0 < tabCount ) == false || io.isOk() == false )
+        if ( io.validate( 0 < tabCount ) == false || io.isOk() == false )
             return;
         if ( io.isReading() )
         {

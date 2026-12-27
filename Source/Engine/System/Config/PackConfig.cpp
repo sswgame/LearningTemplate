@@ -48,16 +48,13 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     bool PackCookRules::mergeGameRules( const vector<string>& listGamePackRoot, const GameCookRules& gameRules )
     {
         vector<string> listRoot;
         for ( const string& gamePackRoot : listGamePackRoot )
         {
-            listRoot.push_back( PathText::trimTrailingSlashes( gamePackRoot ) );
+            listRoot.push_back( PathUtil::trimTrailingSlashes( gamePackRoot ) );
         }
         if ( listRoot.empty() || VectorUtil::contains( listRoot, string{} ) )
         {
@@ -138,10 +135,7 @@ namespace sw
         _compression.validate( context );
         _split.validate( context );
     }
-} // namespace sw
 
-namespace sw
-{
     ScanDepth PackExcludeRule::getDepth() const
     {
         return _bRecursive ? ScanDepth::Recursive : ScanDepth::TopOnly;

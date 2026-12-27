@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  같은 계정의 두 번째 로그인(먼저 들어온 쪽) — `py -3 -m Scripts online-service-session duplicate_login` 이 서버 하나와 클라이언트 둘(`duplicate_login_second` 가 짝)로 돈다.
+  나중 로그인이 앞 세션을 밀어낸다. 밀려난 쪽은 까닭을 알고, 다시 붙어도 스스로 로그인하지 않는다(둘이 서로를 끝없이 밀어내지 않는다).
+-->
+<Scenario name="game.testbed.netpair.duplicate_login_first" fixedDelta="0.0166667" timeoutFrames="36000" startAfter="ScenePlaying" startTimeoutFrames="900">
+	<Launch variable="gv_firstScene" value="guid:4cd776aa6dd12caa8c73a82f2577c153"/>
+	<DevCommand line="online.connect"/>
+	<WaitUntil watch="Online.SessionState" isOneOf="Ready,VersionMismatch,HandshakeFailed" timeoutWall="30"/>
+	<DevCommand line="hub.online.login 1"/>
+	<WaitUntil watch="Hub.OnlineLoggedIn" equals="1" timeout="30"/>
+	<Expect watch="Hub.RevokedReason" is="None"/>
+	<WaitUntil watch="Hub.RevokedReason" is="DuplicateLogin" timeout="90"/>
+	<Expect watch="Hub.OnlineLoggedIn" equals="0"/>
+	<!-- 서버가 연결을 닫고 클라이언트가 다시 붙는다 -->
+	<WaitUntil watch="Online.SessionState" isOneOf="Disconnected,Connecting,Negotiating" timeoutWall="30"/>
+	<WaitUntil watch="Online.SessionState" is="Ready" timeoutWall="30"/>
+	<DevCommand line="hub.online.servicestatus"/>
+	<WaitUntil watch="Log.SimulationCount" key="Hub.OnlineServiceStatus" equals="1" timeout="30"/>
+	<Expect watch="Hub.OnlineLoggedIn" equals="0"/>
+	<DevCommand line="online.disconnect"/>
+	<Pass/>
+</Scenario>

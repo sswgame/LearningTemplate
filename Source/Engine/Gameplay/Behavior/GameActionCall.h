@@ -28,7 +28,7 @@ namespace sw
     {
         Succeeded = 0,
         Failed,
-        Running
+        Running,
     };
 
     /** @brief 동작 함수가 받는 문맥입니다. 세계는 칸(`_world`)이고, 나머지는 시간을 쓰는 실행기(행동 트리)가 채웁니다. */
@@ -40,10 +40,7 @@ namespace sw
         uint8           _bJustStarted{ SW_TRUE }; ///< 이번에 시작했다. 처음 한 번 할 일에 쓴다
         uint8           _bAborted{ SW_FALSE };    ///< 중단되어 불렸다. 돌려준 값은 쓰지 않는다
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class GameActionCall
      * @brief 동작 하나의 호출입니다. 등록 줄과 해석한 칸을 들고 있어 부를 때 글을 보지 않습니다. 복사해도 칸은 나눠 듭니다.

@@ -65,10 +65,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     void SceneTreeRow::appendHead( string& inoutText, size_t objectCount )
     {
         inoutText += SceneTreeRowInternal::kHeadPrefix;

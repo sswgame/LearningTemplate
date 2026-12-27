@@ -256,9 +256,6 @@ namespace sw
             }
         }
     }
-} // namespace sw
 
-namespace sw
-{
     SW_SHARED_ASSET_CACHE( IESProfile, IESProfile, IESProfile::kAssetType.withLoader( AssetTypeLoader::of<IESProfile>( MemoryTag::RenderCPU ) ) );
 } // namespace sw

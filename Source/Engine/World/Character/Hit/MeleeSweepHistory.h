@@ -42,10 +42,7 @@ namespace sw
         /** @brief 깨졌거나 모자라면 false 이고 @p outClaim 은 그대로입니다. */
         [[nodiscard]] static bool read( BitReader& reader, MeleeHitClaim& outClaim );
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 주장을 서버 기록과 맞춘 결과입니다. */
     ENUM()
     enum class MeleeClaimResult : uint8
@@ -118,7 +115,7 @@ namespace sw
         };
 
         /** @brief 기록 하나의 칼날 토막(`MeleeHit::forEachBladeSegment`) 가운데 구 @p center / @p radius 를 덮는 첫 토막을 @p outFrom → @p outTo 에 줍니다. 없으면 false 입니다. */
-        static bool tryFindCoveringSegment( const SweepRecord& record, const float3& center, float32 radius, float3& outFrom, float3& outTo );
+        static bool tryGetCoveringSegment( const SweepRecord& record, const float3& center, float32 radius, float3& outFrom, float3& outTo );
         /** @brief 주장을 인정하는 기록입니다. 없으면 nullptr 이고 @p outResult 가 거절 까닭입니다. */
         const SweepRecord* findMatchingRecord( uint64 attackerID, const MeleeHitClaim& claim, const float3& targetCenter, float32 targetRadius,
                                                MeleeClaimResult& outResult ) const;

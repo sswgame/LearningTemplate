@@ -1,6 +1,6 @@
 /**
  * @file ReadLimits.h
- * @brief 바깥 바이트(파일 · 패킷 · 세이브)를 읽고 쓸 때 지킬 상한입니다. 개수 · 바이트 · 중첩 깊이 상한과, 넓은 길이를 좁은 접두로 좁히는 `narrowLength` 를 한 곳에 둡니다.
+ * @brief 바깥 바이트(파일 · 패킷 · 세이브)를 읽고 쓸 때 지킬 상한입니다. 개수 · 바이트 · 중첩 깊이 상한과, 넓은 길이를 좁은 접두로 좁히는 `WriteLimits::narrowLength` 를 한 곳에 둡니다.
  * @details 읽기기(`ByteReader` · `BitReader` · `Archive` · `LayoutSerializer`)마다 같은 판정을 따로 적던 자리다. 틀린 값은 읽기기의 끈적한 실패로 남긴다. 읽은 실수의 유한 검사는 `MathUtil::isFinite` 다.
  *          언리얼 `FArchive::ArMaxSerializeSize`(한 번에 잡는 크기 상한) · `IsError`(한 번 틀리면 아카이브 전체 실패)와 같은 자리다.
  */
@@ -84,18 +84,19 @@ namespace sw
         {
             return 0 <= addedBitCount && 0 <= currentBitCount && currentBitCount <= kMaxBitStreamBitCount && addedBitCount <= kMaxBitStreamBitCount - currentBitCount;
         }
+
+        /**
+         * @brief 넓은 길이 @p length 를 좁은 길이 접두 형식 @p TNarrow 로 좁힙니다. 담기지 않으면 nullopt 입니다.
+         * @details `static_cast<uint32>( size )` 는 4 GiB 에서 조용히 잘려 길이와 본문이 어긋난다. 쓰는 쪽은 nullopt 를 쓰기 실패로 남기고 아무것도 쓰지 않는다.
+         */
+        template <typename TNarrow, typename TWide>
+        [[nodiscard]] static optional<TNarrow> narrowLength( TWide length ) noexcept
+        {
+            static_assert( std::is_unsigned_v<TNarrow> && std::is_unsigned_v<TWide>, "narrowLength narrows unsigned lengths" );
+            if ( static_cast<uint64>( length ) > static_cast<uint64>( std::numeric_limits<TNarrow>::max() ) )
+                return nullopt;
+            return static_cast<TNarrow>( length );
+        }
     };
 
-    /**
-     * @brief 넓은 길이 @p length 를 좁은 길이 접두 형식 @p TNarrow 로 좁힙니다. 담기지 않으면 nullopt 입니다.
-     * @details `static_cast<uint32>( size )` 는 4 GiB 에서 조용히 잘려 길이와 본문이 어긋난다. 쓰는 쪽은 nullopt 를 쓰기 실패로 남기고 아무것도 쓰지 않는다.
-     */
-    template <typename TNarrow, typename TWide>
-    [[nodiscard]] optional<TNarrow> narrowLength( TWide length ) noexcept
-    {
-        static_assert( std::is_unsigned_v<TNarrow> && std::is_unsigned_v<TWide>, "narrowLength narrows unsigned lengths" );
-        if ( static_cast<uint64>( length ) > static_cast<uint64>( std::numeric_limits<TNarrow>::max() ) )
-            return nullopt;
-        return static_cast<TNarrow>( length );
-    }
 } // namespace sw

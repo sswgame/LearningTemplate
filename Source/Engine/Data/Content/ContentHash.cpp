@@ -29,7 +29,7 @@ namespace sw
             static constexpr uint64 kWriteTicksPerMs = 10000u;
 
             /** @brief 파일을 조각으로 읽어 해시를 구하고 읽은 바이트를 @p inoutByteCount 에 더합니다(캐시 밖 본체). 못 읽으면 그 오류입니다. */
-            static expected<uint64> readFileHash( const DiskPath& absPath, atomic<uint64>& inoutByteCount )
+            static expected<uint64> computeFileHash( const DiskPath& absPath, atomic<uint64>& inoutByteCount )
             {
                 uint64                 byteCount = 0;
                 const expected<uint64> hash      = ContentHash::computeFileStream( absPath, &byteCount );
@@ -49,10 +49,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     bool ContentHash::isStatStable( const FileStat& fileStat )
     {
         const int64 nowFileTimeMs = WallClock::nowUnixMilliseconds().count() + ContentHashInternal::kFileTimeEpochOffsetMs;
@@ -60,7 +57,7 @@ namespace sw
         return nowFileTimeMs - writeTimeMs > ContentHashInternal::kRacyWindowMs;
     }
 
-    uint64 ContentHash::computeBytes( const uint8* pData, size_t size )
+    uint64 ContentHash::computeBytesHash( const uint8* pData, size_t size )
     {
         return appendBytes( kInitialState, pData, size );
     }
@@ -103,10 +100,7 @@ namespace sw
     {
         return engine::getSubsystem<ContentHashCacheSubsystem>().getWriteSerial();
     }
-} // namespace sw
 
-namespace sw
-{
     ContentHashCacheSubsystem::ContentHashCacheSubsystem()
         : _mutex{}
         , _mapEntry{}
@@ -137,7 +131,7 @@ namespace sw
 
     string ContentHashCacheSubsystem::makeKey( string_view path )
     {
-        return PathText::makeComparableDiskPath( path ).str();
+        return PathUtil::makeComparableDiskPath( path ).str();
     }
 
     expected<uint64> ContentHashCacheSubsystem::computeFile( const DiskPath& absPath )
@@ -160,7 +154,7 @@ namespace sw
             }
         }
 
-        const expected<uint64> hash = ContentHashInternal::readFileHash( absPath, _hashedByteCount );
+        const expected<uint64> hash = ContentHashInternal::computeFileHash( absPath, _hashedByteCount );
         // 자기 쓰기도 시간 창이 지나야 남긴다 — 쓴 그 틱에 바깥 도구가 같은 크기로 다시 쓰면 도장으로 알 길이 없다(두 프로세스의 순서 없는 경합).
         const bool bHashedWithStat = bHasFileStat && hash.has_value();
         if ( bHashedWithStat == false || ContentHash::isStatStable( fileStat ) == false )
@@ -195,7 +189,7 @@ namespace sw
 
     AbsolutePath ContentHashCacheSubsystem::makeLocalCachePath()
     {
-        return ProcessRoots::get()._derivedData.join( "ContentHashCacheSubsystem.bin" );
+        return ProcessRoots::get()._cache.join( "ContentHashCacheSubsystem.bin" );
     }
 
     expected<void> ContentHashCacheSubsystem::load( const AbsolutePath& cachePath )
@@ -209,8 +203,8 @@ namespace sw
         const expected<void> loaded = file.load( cachePath );
         if ( loaded.has_value() == false )
             return unexpected( Error{ ErrorKind::InvalidArgument, "content hash cache cannot be loaded", cachePath.str() } );
-        vector<std::pair<string, Entry>> listLoaded;
-        bool                             bMalformed = false;
+        vector<pair<string, Entry>> listLoaded;
+        bool                        bMalformed = false;
         file.forEachEntry( [&listLoaded, &bMalformed]( const string& key, const FileStat& fileStat, const vector<uint8>& payload )
         {
             uint64 hash = 0;
@@ -264,17 +258,14 @@ namespace sw
         _mapEntry = unordered_map<string, Entry>{};
         ++_writeSerial; // "전부 다시 본다"(수동 리로드)는 해시를 기억해 둔 쪽(`ShaderCompileSession`)도 버리게 한다 — 바깥 편집기가 고친 헤더를 시간 창 안에서도 곧바로 본다
     }
-} // namespace sw
 
-namespace sw
-{
-    LocalContentHashCacheScope::LocalContentHashCacheScope( LocalContentHashCacheUse use )
+    ScopedLocalContentHashCache::ScopedLocalContentHashCache( LocalContentHashCacheUse use )
         : _use{ use }
     {
         ContentHashInternal::loadLocalCache();
     }
 
-    LocalContentHashCacheScope::~LocalContentHashCacheScope()
+    ScopedLocalContentHashCache::~ScopedLocalContentHashCache()
     {
         if ( _use != LocalContentHashCacheUse::LoadAndSave )
             return;
@@ -284,10 +275,6 @@ namespace sw
             SW_LOG_WARNING_ID( "ContentHashCacheSubsystem.LocalCacheNotSaved", "Content hash cache not saved - the next run hashes every file again: %#", saved.error() );
     }
 
-} // namespace sw
-
-namespace sw
-{
     // 파일 내용 해시 캐시 — 셰이더 컴파일 · 쿠킹이 워커에서 묻는다.
     SW_ENGINE_SUBSYSTEM_SLOT( ContentHashCacheSubsystem );
     SW_ENGINE_SUBSYSTEM( ContentHashCacheSubsystem, Shared, engine::kDefaultSubsystemFactory );

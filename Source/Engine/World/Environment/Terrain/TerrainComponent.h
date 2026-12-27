@@ -71,10 +71,7 @@ namespace sw
         PROPERTY( Tooltip = "Physics material this layer stands for (footsteps, footprints, move scale). Empty: the terrain collider's material" )
         hashed_string _physicsMaterial{};
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 지형 원본 높이 위에 덮는 비파괴 덮개입니다. 지형은 덮개가 있는 동안 원본 사본을 들고, 원본 쓰기(`writeHeights`)마다 덮개를 거친 높이를 그린다.
      * @details 구현은 개발 전용 레이어 스택(EngineDev `TerrainHeightLayerStack`, 언리얼 Landscape Edit Layers 자리) 하나다. Engine 은 그 형식을 모르므로
@@ -99,10 +96,7 @@ namespace sw
     private:
         const void* _pKind;
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class TerrainComponent
      * @brief 높이장(`.heightfield`)을 청크로 나눠 거리 LOD 메시로 그리고, 스플랫 맵 둘(RGBA 한 장에 레이어 넷 - 레이어 0..7 가중치)로 레이어를 칠합니다.
@@ -116,7 +110,7 @@ namespace sw
      *          지형마다 둘(평면마다 하나) 만든다(`_arrCPUSplatPath`). `computeLayerWeightsAt` 이 셰이더와 같은 값을 주므로 배치 규칙의 레이어 필터와 밀도 맵에 쓸 수 있다.
      *          레이어 색, 디테일, 3 축 투영은 `_listLayer` 가 머티리얼 인스턴스에 싣는다.
      *
-     *          스레드: 질의(`findHeightAt` 등)는 읽기만 하므로 병렬 틱과 배치 계산이 동시에 호출해도 된다. 다시 읽기(`reloadTerrain`)는 틱 밖에서만 호출한다.
+     *          스레드: 질의(`tryGetHeightAt` 등)는 읽기만 하므로 병렬 틱과 배치 계산이 동시에 호출해도 된다. 다시 읽기(`reloadTerrain`)는 틱 밖에서만 호출한다.
      */
     REFLECT( Category = "Environment", DisplayName = "Terrain", Tooltip = "Heightfield terrain with LOD chunks and splat-painted layers", Meta = "Icon=Heightfield, IconColor=Environment" )
     class SW_API TerrainComponent : public SceneComponent
@@ -131,9 +125,9 @@ namespace sw
         ~TerrainComponent() override;
 
         void onPostLoad() override;
-        void onPropertyChanged( hashed_string propertyName ) override;
+        void onPropertyChanged( PropertyName propertyName ) override;
         /** @brief 셀 나누기가 묻는 이 컴포넌트가 덮는 월드 상자입니다 — 피벗 셀이 아니라 덮는 자리가 로딩 반경에 들면 올라 있다. */
-        bool computeStreamingBounds( AABB& outBox ) const override;
+        bool tryComputeStreamingBounds( AABB& outBox ) const override;
         void onTick( TickContext& context ) override;
         /** @brief 오너가 움직였다고 표시만 합니다(여러 스레드에서 불린다). 다음 틱이 틱 뒤로 다시 읽기를 미룹니다. */
         void onWorldTransformUpdated() override;
@@ -166,9 +160,9 @@ namespace sw
         uint32 getStaleChunkCount() const { return static_cast<uint32>( _listStaleChunk.size() ); }
 
         /** @brief 월드 (x, z) 의 지형 높이를 구합니다. 지형 밖이거나 구멍이면 false 를 반환합니다. */
-        [[nodiscard]] bool findHeightAt( float32 worldX, float32 worldZ, float32& outHeight ) const { return _heightfield.findHeightAt( worldX, worldZ, outHeight ); }
+        [[nodiscard]] bool tryGetHeightAt( float32 worldX, float32 worldZ, float32& outHeight ) const { return _heightfield.tryGetHeightAt( worldX, worldZ, outHeight ); }
         /** @brief 월드 (x, z) 의 지형 노멀입니다. 지형 밖이면 false 입니다. */
-        [[nodiscard]] bool findNormalAt( float32 worldX, float32 worldZ, float3& outNormal ) const { return _heightfield.findNormalAt( worldX, worldZ, outNormal ); }
+        [[nodiscard]] bool tryGetNormalAt( float32 worldX, float32 worldZ, float3& outNormal ) const { return _heightfield.tryGetNormalAt( worldX, worldZ, outNormal ); }
         /** @brief 월드 (x, z) 가 구멍이면 true 입니다. */
         bool isHoleAt( float32 worldX, float32 worldZ ) const { return _heightfield.isHoleAt( worldX, worldZ ); }
         /** @brief 월드 (x, z) 의 레이어 가중치(합 1)를 반환합니다. */
@@ -203,7 +197,7 @@ namespace sw
          */
         const vector<float32>& getBaseHeights() const { return _heightOverlay == nullptr ? _heightfield.getHeightSamples() : _listBaseHeight; }
         /** @brief 높이 덮개입니다. 없으면 nullptr 입니다. */
-        TerrainHeightOverlay* getHeightOverlay() const { return _heightOverlay.get(); }
+        TerrainHeightOverlay* findHeightOverlay() const { return _heightOverlay.get(); }
         /**
          * @brief 높이 덮개를 넣거나(nullptr 이면 뺀다) 바꿉니다. 높이장은 다시 쓰지 않는다. 바뀐 자리는 부른 쪽이 `composeHeights` 로 다시 그린다.
          * @details 덮개가 처음 들어올 때 지금 높이장을 원본 사본으로 두고, 빠질 때 사본을 버린다. 빼기 전에 덮였던 자리를 원본으로 다시 그려 둬야 한다. 틱 밖에서만 부른다.
@@ -290,7 +284,7 @@ namespace sw
         void          setChunkCells( uint32 chunkCells ) { _chunkCells = chunkCells; }
         void          setLODDistance( float32 lodDistance ) { _lodDistance = lodDistance; }
         /** @brief 지오모프(LOD 교체 때의 튐을 정점 셰이더가 거친 LOD 높이로 섞어 없앤다 - E4)를 켜고 끕니다. 켜면 지오모프 머티리얼을 쓰고 정점이 섞기 값을 담습니다. 읽기 전(`reloadTerrain`)에 정합니다. */
-        void setGeomorph( bool bGeomorph ) { _bGeomorph = bGeomorph ? SW_TRUE : SW_FALSE; }
+        void setGeomorphEnabled( bool bGeomorph ) { _bGeomorph = bGeomorph ? SW_TRUE : SW_FALSE; }
         bool isGeomorph() const { return _bGeomorph == SW_TRUE; }
         void setLayers( const vector<TerrainLayer>& listLayer ) { _listLayer = listLayer; }
         /** @brief 레이어들입니다(스플랫 채널 순서). */
@@ -460,6 +454,14 @@ namespace sw
         uint8 _bResolutionReplaced : 1; ///< 마지막 `reloadTerrain` 뒤에 `replaceHeightfield` 가 성공했다 — 이때만 다른 해상도의 상태를 복원한다
         PROPERTY( Transient )
         string _loadedHeightfieldPath; ///< 마지막으로 읽은 높이장 경로 — 같은 경로를 다시 읽을 때만 편집을 넘긴다
+        /**
+         * @brief 지금 높이 · 구멍이 나온 높이장 파일의 내용 해시입니다(`HeightfieldAsset::_sourceHash`). 읽은 것이 없으면 0 입니다.
+         * @details 저장하지 않은 편집은 제가 나온 파일의 해시를 상태에 함께 싣는다. 다시 읽은 뒤 편집을 되돌려 쓰면 디스크가 그 사이 바뀌었어도 값은 옛 파일에서 나온 것이다.
+         */
+        PROPERTY( CustomState )
+        uint64 _heightfieldSourceHash;
+        PROPERTY( CustomState )
+        uint64 _layerWeightsSourceHash; ///< 지금 스플랫이 나온 가중치 파일의 내용 해시(`LayerWeightsAsset::_sourceHash`)
         PROPERTY( Transient )
         SlotHandle _spatialEntry; ///< 위치 질의 색인 항목(`findTerrainAt`, 등록 ~ 해제)
     };

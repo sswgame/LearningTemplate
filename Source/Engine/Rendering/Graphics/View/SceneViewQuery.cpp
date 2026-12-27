@@ -23,7 +23,7 @@ namespace sw
             }
 
             /** @brief 상자의 모서리입니다. @p mask 의 비트 0 · 1 · 2 가 X · Y · Z 의 최소(0) · 최대(1)다. */
-            static float3 pickCorner( const AABB& box, uint32 mask )
+            static float3 getCorner( const AABB& box, uint32 mask )
             {
                 return float3{ ( mask & 1u ) != 0 ? box._max._x : box._min._x, ( mask & 2u ) != 0 ? box._max._y : box._min._y, ( mask & 4u ) != 0 ? box._max._z : box._min._z };
             }
@@ -129,7 +129,7 @@ namespace sw
                 const uint32 other = corner | axisBit;
                 float2       screenA{};
                 float2       screenB{};
-                if ( projectSegment( viewProj, SceneViewQueryInternal::pickCorner( box, corner ), SceneViewQueryInternal::pickCorner( box, other ), screenOrigin, screenSize, screenA, screenB ) == false )
+                if ( projectSegment( viewProj, SceneViewQueryInternal::getCorner( box, corner ), SceneViewQueryInternal::getCorner( box, other ), screenOrigin, screenSize, screenA, screenB ) == false )
                     continue;
                 outMin = float2{ MathUtil::min( outMin._x, MathUtil::min( screenA._x, screenB._x ) ), MathUtil::min( outMin._y, MathUtil::min( screenA._y, screenB._y ) ) };
                 outMax = float2{ MathUtil::max( outMax._x, MathUtil::max( screenA._x, screenB._x ) ), MathUtil::max( outMax._y, MathUtil::max( screenA._y, screenB._y ) ) };
@@ -145,7 +145,7 @@ namespace sw
             return ViewDimension::Scene3D;
         // 월드 Z 축이 뷰 공간에서 시선(뷰 Z)과 나란하면 XY 평면을 정면으로 보는 2D 뷰다.
         constexpr float32 kAlignedCosine = 0.999f;
-        const float3      viewAxisZ      = float3::transformVector( float3{ 0.0f, 0.0f, 1.0f }, view ).normalize();
+        const float3      viewAxisZ      = float3::transformVector( float3{ 0.0f, 0.0f, 1.0f }, view ).normalized();
         return MathUtil::abs( viewAxisZ._z ) >= kAlignedCosine ? ViewDimension::Flat2D : ViewDimension::Scene3D;
     }
 } // namespace sw

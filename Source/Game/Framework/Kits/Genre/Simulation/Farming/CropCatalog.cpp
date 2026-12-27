@@ -3,48 +3,17 @@
 #include "Game/Framework/Kits/Genre/Simulation/Farming/CropCatalog.h"
 
 #include "Core/Algorithm/VectorUtil.h"
-#include "Core/String/StringUtil.h"
+#include "Core/Math/MathUtil.h"
 
 #include "Engine/Data/Content/AssetTypeRegistry.h"
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
-#include "Engine/Data/Serialization/XML/XMLReadUtil.h"
 #include "Engine/System/Module/ModuleSharedAssetCache.h"
 
 #include "Game/Framework/Runtime/Base/GameData/GameDataXML.h"
 #include "Game/Framework/Runtime/Base/GameData/XMLCatalogElement.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/ItemCatalog.h"
-#include "Game/Framework/Runtime/Gameplay/Inventory/Wallet.h"
 
 #include <algorithm>
-
-namespace sw
-{
-    namespace
-    {
-        /** @brief "Spring, Summer" 를 이름 목록으로 읽습니다. 알려 둔 계절이 있으면 모르는 이름은 오류이고 false 를 반환합니다. */
-        [[nodiscard]] bool parseSeasons( string_view text, const vector<hashed_string>& listKnown, ValidationContext& context, const utf8* pCropID,
-                                         vector<hashed_string>& outListSeason )
-        {
-            outListSeason.clear();
-            bool bValid = true;
-            StringUtil::forEachToken( text, XMLReadUtil::kListSeparators, [&]( string_view token )
-            {
-                const hashed_string season( token );
-                const bool          bKnown = listKnown.empty() || VectorUtil::contains( listKnown, season );
-                if ( bKnown )
-                {
-                    outListSeason.push_back( season );
-                }
-                else
-                {
-                    context.addError( "CropCatalog.CropNamesUnknownSeason", "crop '%#' names an unknown season '%#'", pCropID, season.c_str() );
-                    bValid = false;
-                }
-            } );
-            return bValid;
-        }
-    } // namespace
-} // namespace sw
 
 namespace sw
 {
@@ -53,8 +22,26 @@ namespace sw
         , _mapSeedIndex{}
         , _mapProduceIndex{}
         , _listKnownSeason{}
-        , _currency{ Wallet::getDefaultCurrency() }
+        , _currency{}
+        , _listQualityTier{}
     {
+    }
+
+    int32 CropCatalog::findHarvestQuality( int32 dryDays ) const
+    {
+        int32 quality = 0;
+        for ( const CropQualityTier& tier : _listQualityTier )
+        {
+            if ( dryDays <= tier._maxDryDays )
+                quality = MathUtil::max( quality, tier._quality );
+        }
+        return quality;
+    }
+
+    int32 CropCatalog::findSellPercent( int32 quality ) const
+    {
+        const CropQualityTier* const pTier = VectorUtil::findBy<&CropQualityTier::_quality>( _listQualityTier, quality );
+        return pTier != nullptr ? pTier->_sellPercent : CropQualityTier{}._sellPercent;
     }
 
     expected<int32> CropCatalog::addCrop( const CropDef& crop )
@@ -103,18 +90,15 @@ namespace sw
     XMLElementReadResult CropCatalog::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
     {
         // 칸의 기본값은 Def 의 초기값, 범위는 `PROPERTY( Min · Max )` 다. 범위 밖 · 모르는 속성 · 깨진 값은 그 원소를 넣지 않고 오류다(readProperties 가 남긴다).
-        _listKnownSeason.clear();
-        const utf8* pKnownSeasons = root.findAttribute( "seasons" );
-        if ( pKnownSeasons != nullptr )
-        {
-            StringUtil::forEachToken( string_view( pKnownSeasons ), XMLReadUtil::kListSeparators, [this]( string_view token )
-            { _listKnownSeason.push_back( hashed_string( token ) ); } );
-        }
-        const utf8* pCurrency                  = root.findAttribute( "currency" );
-        _currency                              = pCurrency != nullptr ? hashed_string( pCurrency ) : Wallet::getDefaultCurrency();
+        auto [rootParams, bRootRead] = root.readProperties<CropCatalogRootParams>( context );
+        if ( bRootRead == false )
+            return XMLElementReadResult::makeFailed();
+        _listKnownSeason                       = std::move( rootParams._listKnownSeason );
+        _currency                              = rootParams._currency;
         using Element                          = XMLCatalogElement<CropCatalog>;
         static constexpr Element kArrElement[] = {
             Element::of<&CropCatalog::loadCrop>( "Crop" ),
+            Element::of<&CropCatalog::_listQualityTier>( "HarvestQuality" ),
         };
         rebuildItemIndex(); // 작물이 없는 파일도 앞 읽기의 인덱스를 비운다. 읽는 작물은 `addCrop` 이 하나씩 더하며 인덱스를 맞춘다
         return XMLCatalogLoader::readInDocumentOrder( *this, root, context, kArrElement );
@@ -124,24 +108,22 @@ namespace sw
     {
         auto [crop, bValid] = XMLFields::readProperties<CropDef>( node, context );
         // 자라는 계절은 반드시 적는다 — 적지 않은 작물을 봄 작물로 읽지 않는다.
-        const utf8* pSeasons = node.findAttribute( "seasons" );
-        if ( pSeasons == nullptr )
+        for ( const hashed_string& season : crop._listSeason )
         {
-            context.addError( "CropCatalog.CropNeedsSeasons", "crop '%#' needs seasons=\"...\"", crop._id.c_str() );
-            bValid = false;
+            if ( _listKnownSeason.empty() == false && VectorUtil::contains( _listKnownSeason, season ) == false )
+            {
+                context.addError( "CropCatalog.CropNamesUnknownSeason", "crop '%#' names an unknown season '%#'", crop._id.c_str(), season.c_str() );
+                bValid = false;
+            }
         }
-        else if ( parseSeasons( string_view( pSeasons ), _listKnownSeason, context, crop._id.c_str(), crop._listSeason ) == false )
-        {
-            bValid = false;
-        }
-        else if ( crop._listSeason.empty() )
+        if ( bValid && crop._listSeason.empty() )
         {
             context.addError( "CropCatalog.CropGrowsNoSeason", "crop '%#' grows in no season", crop._id.c_str() );
             bValid = false;
         }
         if ( crop._regrowDays > crop._growthDays )
             context.addWarning( "CropCatalog.CropRegrowsSlowerFirst", "crop '%#' regrows slower (%#) than it first grows (%#)", crop._id.c_str(), crop._regrowDays, crop._growthDays );
-        return bValid && GameDataXML::isAdded( addCrop( crop ), context );
+        return bValid && GameDataXML::validateAdded( addCrop( crop ), context );
     }
 
     void CropCatalog::fillItemCatalog( ItemCatalog& inoutItems, int32 maxStack ) const
@@ -159,10 +141,7 @@ namespace sw
             }
         }
     }
-} // namespace sw
 
-namespace sw
-{
     /** @brief `CropCatalog` 의 데이터 파일 종류입니다(스키마 테스트와 카탈로그 편집기가 이 줄로 어떤 파일을 어떻게 읽는지 압니다). */
     SW_MODULE_SHARED_ASSET_CACHE( Crops, CropCatalog, SW_KIT_API, CropCatalog::kAssetType.withLoader( AssetTypeLoader::of<CropCatalog>( MemoryTag::Game ) ) );
 } // namespace sw

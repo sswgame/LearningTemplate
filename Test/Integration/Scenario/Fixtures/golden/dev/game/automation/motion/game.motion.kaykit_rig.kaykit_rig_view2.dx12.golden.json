@@ -1,0 +1,16 @@
+{
+    "scenario": "dev/game/automation/motion/kaykit_rig.scenario.xml",
+    "backend": "dx12",
+    "platform": "windows",
+    "commit": "8b90f9d4668e55b31f68394f99a64de706b0a90f-dirty",
+    "recordedUnixMs": 1798303371141,
+    "reason": "missing",
+    "width": 160,
+    "height": 90,
+    "previousDifference": null,
+    "limits": {
+        "maxDifferingFraction": 0.01,
+        "maxMeanDistance": 0.005,
+        "maxDeepRegionPixels": 16
+    }
+}

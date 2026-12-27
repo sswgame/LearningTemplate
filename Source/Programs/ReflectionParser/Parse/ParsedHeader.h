@@ -42,11 +42,14 @@ namespace sw
         [[maybe_unused]] uint16         _padding;
 
         ParsedContainerNode() noexcept;
-    };
-} // namespace sw
 
-namespace sw
-{
+        /**
+         * @brief 한 겹 시퀀스(중첩 · 키 없음)이고 집합이 아니면 true 입니다 — 핸들 · 참조 · 키를 원소로 받거나 자식 원소의 줄로 적을 수 있는 모양입니다.
+         * @details 집합은 표에서 State 역할이 없는 시퀀스다(래퍼 형식과 컴파일 때 대조된다) — 철자("Set")로 가르지 않는다.
+         */
+        bool isFlatOrderedSequence() const;
+    };
+
     /** @brief 열거형 안의 개별 enumerator 입니다. 표시 메타는 열거자 뒤의 `ENUMERATOR( … )`(언리얼 `UMETA`)에서 읽습니다. */
     struct ParsedEnumeratorInfo
     {
@@ -62,10 +65,7 @@ namespace sw
 
         ParsedEnumeratorInfo() noexcept;
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief `Min` · `Max` 글의 항 하나의 꼴입니다. */
     enum class RangeTermKind : uint8
     {
@@ -119,10 +119,7 @@ namespace sw
 
         bool isComparison() const noexcept { return _op.empty() == false; }
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 레이아웃 스키마에서 값 하나를 어떤 꼴로 인코딩하는지 나타냅니다. */
     enum class LayoutValueKind : uint8
     {
@@ -139,10 +136,7 @@ namespace sw
         Reflect,     ///< 다른 `REFLECT` 타입입니다. 그 타입의 필드를 씁니다
         Bitset,      ///< `DynamicBitset` 입니다. 가변 길이라 `MaxCount` 가 필요하고, 비트를 값으로 읽고 씁니다(원소 주소가 없습니다)
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 필드가 가리키는 열거형 하나입니다. 다른 헤더의 열거형도 선언에서 읽습니다. */
     struct ParsedLayoutEnum
     {
@@ -158,10 +152,7 @@ namespace sw
         /** @brief 등록 값이 되는 열거자입니다(선언 순서). 개수 표식과, 앞 열거자와 값이 겹친 열거자는 뺀다. */
         vector<const ParsedEnumeratorInfo*> collectDistinctValues() const;
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 필드 타입을 스키마 결합형 인코딩 표에 맞춰 분류한 결과입니다. 컨테이너는 원소를 재귀로 담습니다.
      * @details 선언(clang 타입)에서 읽습니다. 사용자는 스키마를 따로 선언하지 않습니다.
@@ -174,7 +165,7 @@ namespace sw
         shared_ptr<ParsedLayoutType> _element;            ///< Vector · StaticArray 의 원소
         shared_ptr<ParsedLayoutEnum> _enum;               ///< Enum 의 열거자
         LayoutValueKind              _kind;
-        vector<string>               _listMathMember;   ///< Math 의 성분 멤버(선언 순서) — `ReflectBuiltins.xxx` 의 Layout 칸 `f32(…)` · `i32(…)`
+        vector<string>               _listMathMember;   ///< Math 의 성분 멤버(선언 순서) — `ReflectBuiltins.xxx` 에서 Layout 이 f32 · i32 인 줄의 Members 칸
         uint8                        _bPacked      : 1; ///< 압축 타입(`ReflectBuiltins.xxx` 의 `packed` 줄)입니다. 스키마 결합형 인코딩 표에 없어 생성 오류로 알립니다
         uint8                        _bIntegerMath : 1; ///< Math 의 성분이 int32 다(Layout `i32`)
         uint8                        _bAngle       : 1; ///< 라디안 float32 하나(Layout `angle`) — 도로 적힌 숫자 경계를 라디안으로 바꾼다
@@ -186,10 +177,7 @@ namespace sw
         /** @brief 쓰기 · 읽기 · 비교 · 정규 문자열이 볼 원소 종류입니다. 컨테이너(Vector · StaticArray, `_element` 가 있는 종류)는 원소까지 내려갑니다. */
         const ParsedLayoutType& getLeaf() const noexcept;
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief PROPERTY(...) 가 붙은 멤버 필드, 또는 값 참조를 돌려주는 메서드(값이 객체 밖에 있는 프로퍼티) */
     struct ParsedPropertyInfo
     {
@@ -209,6 +197,7 @@ namespace sw
         string                       _catalogKeyTag; ///< `CatalogKey<T>` 칸의 항목 종류 이름 `T`(`PropertyResolver::resolveCatalogKeyProperty`)
         string                       _repNotify;     ///< `RepNotify = fn` — 같은 타입의 메서드 이름(모양은 `validateMemberFunctions` 가 본다)
         string                       _nameSource;    ///< `NameSource = CollisionProfile` — 이름 칸이 고르는 표의 출처 이름(`PropertyNameSource`)
+        string                       _itemElement;   ///< `ItemElement = "node"` — 자식 원소 목록의 줄 이름(적지 않으면 `item`)
         string                       _editCondition; ///< `EditCondition = "…"` — 생성기가 컴파일된 판정(`PropertyMetadata::_pEditCondition`)으로 낸다
         string                       _fileFilter;    ///< `FileFilter = "*.png;*.dds"`
         string                       _watch;         ///< `Watch = "Save.Written"` — 이 이름의 자동화 감시 값
@@ -257,9 +246,21 @@ namespace sw
         uint8 _bInheritParent : 1;
         /** @brief 바깥 문서의 숫자 · 숫자 글을 둘 다 받는 칸입니다(PROPERTY(LooseNumber)). */
         uint8 _bLooseNumber : 1;
-        /** @brief 자동 읽기(`readProperties`)가 건너뛰고 주인의 손 코드가 읽는 칸입니다(PROPERTY(HandRead)). */
-        uint8 _bHandRead        : 1;
+        /** @brief 선언하지 않은 이름의 속성을 모두 받는 목록 칸입니다(PROPERTY(ExtraAttributes)). 컨테이너가 아닌 칸에 달면 파서 오류입니다. */
+        uint8 _bExtraAttributes : 1;
+        /** @brief XML 자식 원소로 적는 구조체 · 목록 칸입니다(PROPERTY(ChildElement)). */
+        uint8 _bChildElement : 1;
+        /** @brief 부모 바로 아래 되풀이하는 자식 원소의 목록입니다(PROPERTY(RepeatedElement)). */
+        uint8 _bRepeatedElement : 1;
+        /** @brief 적었으면 원소가 하나 이상이어야 하는 목록입니다(PROPERTY(NonEmpty)). */
+        uint8 _bNonEmpty : 1;
+        /** @brief 원소의 본문 글이 값인 칸입니다(PROPERTY(ElementText)). */
+        uint8 _bElementText : 1;
+        /** @brief JSON 값의 원문을 받는 글 칸입니다(PROPERTY(RawJSON)). 글 칸이 아니면 파서 오류입니다. */
+        uint8 _bRawJSON         : 1;
         uint8 _bHideInInspector : 1;
+        /** @brief 인스펙터 확장이 직접 그리는 칸입니다(PROPERTY(InspectorExtension)). */
+        uint8 _bInspectorExtension : 1;
         /**
          * @brief 값이 객체 밖에 있습니다 — `PROPERTY` 가 필드가 아니라 값 참조(`T&`)를 돌려주는 인자 없는 메서드에 붙었습니다.
          * @details 코드젠은 오프셋 대신 그 메서드를 부르는 `PropertyInfo::_pValueAccessor` 를 냅니다(`_memberName` 이 메서드 이름).
@@ -302,10 +303,7 @@ namespace sw
         /** @brief 값의 정규 타입 이름입니다. 컨테이너면 원소 타입입니다. */
         const string& getLeafTypeName() const noexcept { return _container._bIsContainer == SW_TRUE ? _container._elementTypeName : _typeName; }
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief REFLECT 타입이 선언한 메서드 하나의 모양입니다(FUNCTION 이 없어도). 애노테이션이 메서드 이름을 가리킬 때(`RepNotify` 등) 대조합니다.
      */
@@ -314,10 +312,7 @@ namespace sw
         string         _name;
         vector<string> _listParameterTypeName; ///< 정규 타입 이름 — const · 참조는 벗겼다
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 함수 · 이벤트의 인자 하나입니다. */
     struct ParsedParameterInfo
     {
@@ -342,10 +337,7 @@ namespace sw
         /** @brief 글 뷰(`string_view`) 인자입니다. 호출기가 담긴 글을 가리키는 뷰로 꺼낸다(`ReflectTypeOpsOf<string_view>::read`). */
         bool _bTextView{ false };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief FUNCTION(...) 가 붙은 메서드(또는 자동 등록 생성자) */
     struct ParsedFunctionInfo
     {
@@ -381,10 +373,7 @@ namespace sw
 
         ParsedFunctionInfo() noexcept;
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief `PROPERTY()` 가 붙은 멀티캐스트 델리게이트 필드 — 이름으로 찾아 묶을 수 있는 이벤트입니다.
      * @details 값이 아니라 구독 목록이라 직렬화하지 않습니다. 애노테이션은 프로퍼티 표 그대로 읽고(`_annotation`), 표시 메타
@@ -396,10 +385,7 @@ namespace sw
         vector<ParsedParameterInfo> _listParameter;
         ParsedPropertyInfo          _annotation; ///< 프로퍼티 표로 읽은 애노테이션(표시 메타만 쓴다)
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief `PROPERTY( Interface = I )` 포트 멤버 하나입니다 — 컴포넌트가 내보내는 리플렉션 인터페이스. */
     struct ParsedInterfaceExport
     {
@@ -407,10 +393,7 @@ namespace sw
         string _interfaceFQN;      ///< 포트 형식의 기반에서 찾은 정규 이름(`sw::IHealthSource`). 못 찾으면 비고 검증이 멈춘다
         string _portMember;        ///< 포트 멤버 이름(`_healthSourcePort`)
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief REFLECT 가 붙은 클래스·구조체 */
     struct ParsedTypeInfo
     {
@@ -453,11 +436,11 @@ namespace sw
         uint8 _bParentReflected : 1;
         /** @brief `Component` 파생입니다(추상 포함). 틱 모드 등록(`needsTickRegistration`)과 `TickMode` 검사가 본다. */
         uint8 _bComponent : 1;
-        /** @brief 바깥 형식 사슬에 public 이 아닌 고리가 있습니다(private · protected 중첩). 생성 코드는 이름공간 범위에서 이 이름을 쓰지 않는다(`CodeGenerator::makeRegistrarKey`). */
+        /** @brief 바깥 형식 사슬에 public 이 아닌 고리가 있습니다(private · protected 중첩). 생성 코드는 이름공간 범위에서 이 이름을 쓰지 않는다(`CodeGenerator::makeDescProviderKey`). */
         uint8 _bHidden : 1;
         /** @brief `REFLECT( Interface )` — 상태 없는 계약. 데이터 멤버 · 기반이 있으면 생성 오류, 생성 코드는 `static_assert` 로 크기(vptr 하나)를 지킨다. */
         uint8 _bInterface : 1;
-        /** @brief `REFLECT( DevOnly )` — 등록기 · 형식 정보를 개발 구성에서만 낸다(`CodeGenerator::emitTypeRegistrar` 가 `#if !defined( SW_SHIPPING )` 로 감싼다). 배포 구성은 이 형식을 모른다. */
+        /** @brief `REFLECT( DevOnly )` — 등록기 · 형식 정보를 개발 구성에서만 낸다(`CodeGenerator::emitTypeAutoRegister` 가 `#if !defined( SW_SHIPPING )` 로 감싼다). 배포 구성은 이 형식을 모른다. */
         uint8                  _bDevOnly       : 1;
         [[maybe_unused]] uint8 _reservedTraits : 2;
 
@@ -470,15 +453,12 @@ namespace sw
         bool needsComponentFactory() const noexcept { return _bComponentFactory == SW_TRUE; }
         /**
          * @brief 이 타입에 틱 등록 줄을 낸다 — `REFLECT( TickMode = … )` 를 단 컴포넌트, 그리고 추상이 아닌 모든 컴포넌트다.
-         * @details 모드를 적지 않은 컴포넌트는 `makeDeclaredTickEntry` 줄이고, 틱 함수를 직접 선언했는지는 그 줄이 컴파일에서 정한다(생성기는 이름 · 인자 수를 보지 않는다).
+         * @details 모드를 적지 않은 컴포넌트는 `TickBatchOf::makeDeclaredTickEntry` 줄이고, 틱 함수를 직접 선언했는지는 그 줄이 컴파일에서 정한다(생성기는 이름 · 인자 수를 보지 않는다).
          *          추상 타입은 `TickMode` 를 적었을 때만 낸다(파생이 물려받는 모드 — 재정의만으로는 그 타입의 인스턴스가 없다).
          */
         bool needsTickRegistration() const noexcept;
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief ENUM(...) 가 붙은 열거형 */
     struct ParsedEnumInfo
     {
@@ -504,10 +484,7 @@ namespace sw
 
         ParsedEnumInfo() noexcept;
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 입력 헤더 하나에서 모은 것입니다. `.gen.cpp` / `.gen.meta.cpp` 한 벌이 이것 하나에서 나옵니다.
      * @details 번역 단위 하나가 헤더 여럿을 담을 수 있으므로(한 TU 로 묶어 파싱) 결과는 헤더 단위로 나눠 둡니다.

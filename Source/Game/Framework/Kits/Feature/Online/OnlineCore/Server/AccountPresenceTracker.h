@@ -37,7 +37,7 @@ namespace sw
         {
             unlink();
             _pPresence = pPresence;
-            _owner     = pPresence != nullptr ? pPresence->openFindOwner() : Subscription{};
+            _owner     = pPresence != nullptr ? pPresence->createFindSubscription() : Subscription{};
         }
 
         /** @brief 주인 몫을 놓고 열린 찾기를 취소로 끝냅니다. 서비스가 내려갈 때 부릅니다. */

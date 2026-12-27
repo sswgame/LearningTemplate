@@ -23,7 +23,7 @@ namespace sw
 {
     /** @brief 라이브 운영 메서드 이름입니다. 열거자 순서가 와이어 번호(`OnlineMethodTable`)입니다. 새 메서드는 `Count` 앞에만 더합니다. */
     ENUM()
-    enum class LiveOpsMethodName : uint8
+    enum class LiveOpsMethodID : uint8
     {
         GetLiveState,
         RegisterDevice,
@@ -33,15 +33,12 @@ namespace sw
 
     /** @brief 라이브 운영 알림 이름입니다. 열거자 순서가 와이어 번호(`OnlineMethodTable`)입니다. 새 알림은 `Count` 앞에만 더합니다. */
     ENUM()
-    enum class LiveOpsPushName : uint8
+    enum class LiveOpsPushID : uint8
     {
         LiveState,
         Count,
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 열린 이벤트 조회(`GetLiveState`)의 요청입니다. */
     REFLECT()
     struct LiveOpsStateRequest
@@ -52,10 +49,7 @@ namespace sw
         PROPERTY()
         uint32 _buildVersion{ 0 };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 기기 해제(`UnregisterDevice`)의 요청입니다. 등록 요청은 `PushDeviceRegistration` 입니다. */
     REFLECT()
     struct LiveOpsDeviceKey
@@ -66,10 +60,7 @@ namespace sw
         PROPERTY( MaxCount = PushLimit::kMaxTokenSize )
         string _token{}; ///< 상한은 `PushLimit::kMaxTokenSize` 와 같다
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 열린 이벤트 조회(`GetLiveState`)의 응답입니다. */
     REFLECT()
     struct LiveOpsStateReply
@@ -78,22 +69,16 @@ namespace sw
         PROPERTY( MaxCount = LiveOpsLimit::kMaxEventCount )
         vector<LiveEventState> _listEvent{}; ///< 상한은 `LiveOpsLimit::kMaxEventCount` 와 같다
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief LiveOps 메서드 표입니다. 번호는 열거자 순서에서 나오고, 요청 · 응답의 짝과 호출 규칙은 서술자가 정합니다. */
-    struct LiveOpsMethod : OnlineMethodTable<LiveOpsMethodName, OnlineMethodRange::kLiveOps, LiveOpsPushName>
+    struct LiveOpsMethod : OnlineMethodTable<LiveOpsMethodID, OnlineMethodRange::kLiveOps, LiveOpsPushID>
     {
-        using GetLiveState     = Method<MethodName::GetLiveState, LiveOpsStateRequest, LiveOpsStateReply, OnlineMethodFlag::ReadOnly>;      ///< 이 계정에 열린 이벤트 목록을 돌려준다. 출시 비율이 계정을 보므로 로그인한 뒤에 쓴다
-        using RegisterDevice   = Method<MethodName::RegisterDevice, PushDeviceRegistration, OnlineNoBody, OnlineMethodFlag::IdempotentSet>; ///< 로그인한 뒤에 쓰며 같은 토큰은 덮어쓴다
-        using UnregisterDevice = Method<MethodName::UnregisterDevice, LiveOpsDeviceKey, OnlineNoBody, OnlineMethodFlag::IdempotentRemove>;  ///< 로그아웃이나 알림 끄기에서 쓴다. 해제할 기기가 없으면 공통 범주 `OnlineError::kNotFound` 로 온다
-        using LiveState        = Push<PushName::LiveState, OnlineNoBody>;                                                                   ///< 열린 이벤트 목록이 바뀌었으니 다시 받으라는 알림이다
+        using GetLiveState     = Method<MethodID::GetLiveState, LiveOpsStateRequest, LiveOpsStateReply, OnlineMethodFlag::ReadOnly>;      ///< 이 계정에 열린 이벤트 목록을 돌려준다. 출시 비율이 계정을 보므로 로그인한 뒤에 쓴다
+        using RegisterDevice   = Method<MethodID::RegisterDevice, PushDeviceRegistration, OnlineNoBody, OnlineMethodFlag::IdempotentSet>; ///< 로그인한 뒤에 쓰며 같은 토큰은 덮어쓴다
+        using UnregisterDevice = Method<MethodID::UnregisterDevice, LiveOpsDeviceKey, OnlineNoBody, OnlineMethodFlag::IdempotentRemove>;  ///< 로그아웃이나 알림 끄기에서 쓴다. 해제할 기기가 없으면 공통 범주 `OnlineError::kNotFound` 로 온다
+        using LiveState        = Push<PushID::LiveState, OnlineNoBody>;                                                                   ///< 열린 이벤트 목록이 바뀌었으니 다시 받으라는 알림이다
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @struct LiveOpsProtocol
      * @brief 라이브 운영 키트의 메시지 타입 목록, 등록 항목, 영속 레코드 코덱입니다. 본문은 스키마 결합형이며 `MessageTypes::write` · `read` 로만 쓰고 읽습니다.

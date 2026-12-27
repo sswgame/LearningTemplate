@@ -8,8 +8,8 @@
 #include "Core/Base/Constants.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Base/atomic.h"
 #include "Core/Base/expected.h"
-#include "Core/Concurrency/atomic.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/Container/vector.h"
 #include "Core/Memory/Memory.h"
@@ -42,10 +42,7 @@ namespace sw
         uint64 _publishNanoseconds{ 0 };
         uint64 _peakPublishNanoseconds{ 0 }; ///< 지금까지 한 블록의 게시 시간 최댓값(ns)이다.
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 자막 키를 가진 클립이 실제로 시작했다는 신호입니다. 오디오 스레드가 이벤트 인스턴스를 만들 때 쌓고, 게임 스레드가 가져가 자막 서비스에 올립니다.
      * @details 쿨다운 · 동시 재생 상한으로 버려진 재생은 신호를 내지 않는다(언리얼은 활성 사운드가 시작할 때 `FSubtitleManager` 에 큐를 넣는다).
@@ -55,29 +52,23 @@ namespace sw
     {
         hashed_string  _speakerKey{};               ///< 이벤트의 화자 키다(`AudioEventDef::_subtitleSpeakerKey`). 비면 이름 줄을 접는다.
         hashed_string  _textKey{};                  ///< 시작한 클립의 자막 키다(`AudioClipEntry::_subtitleKey`).
-        AudioPlayingID _playingID{ 0 };             ///< 재생 id 다.
+        SoundPlayingID _playingID{ 0 };             ///< 재생 id 다.
         bool           _bPlaysInGamePause{ false }; ///< 그 소리의 버스가 게임 일시정지 중에도 난다(`AudioBusDef::_bPlaysInGamePause`) — 자막 시간도 함께 흐른다
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 살아 있는 이벤트 인스턴스 하나의 마지막 블록 상태입니다. 에디터의 오디오 이벤트 창이 읽습니다(언리얼 오디오 디버거의 활성 사운드 목록). */
     struct AudioInstanceStatus
     {
         hashed_string  _event{};                   ///< 이벤트 이름이다.
         hashed_string  _bus{};                     ///< 이벤트가 보내는 버스다.
-        AudioPlayingID _playingID{ 0 };            ///< 재생 id 다.
+        SoundPlayingID _playingID{ 0 };            ///< 재생 id 다.
         float32        _elapsedSeconds{ 0.0f };    ///< 시작부터 흐른 시간(초)이다. 멈춰 있던 시간은 세지 않는다.
         float32        _remainingSeconds{ -1.0f }; ///< 가장 긴 보이스가 끝날 때까지 남은 시간(초)이다. 반복이거나 클립을 아직 모르면 -1 이다.
         uint32         _voiceCount{ 0 };           ///< 인스턴스의 보이스 수다.
         uint32         _virtualVoiceCount{ 0 };    ///< 그중 가상 보이스 수다.
         bool           _bStopping{ false };        ///< 페이드아웃으로 멈추는 중이다.
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 믹서 버스 하나의 마지막 블록 상태입니다. 에디터의 오디오 믹서 창이 읽습니다. */
     struct AudioBusStatus
     {
@@ -90,10 +81,7 @@ namespace sw
         bool             _bMuted{ SW_FALSE };
         bool             _bSolo{ false };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 적응형 음악의 현재 위치입니다. 마지막 블록에서 게시한 값입니다. */
     struct AudioMusicStatus
     {
@@ -103,15 +91,12 @@ namespace sw
         float32       _tempo{ 0.0f }; ///< 현재 템포(BPM)다.
         bool          _bPlaying{ SW_FALSE };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 오디오 스레드가 가진 적응형 음악의 재생 위치입니다. 구간 전환 예약을 함께 담습니다. */
     struct SW_API AudioMusicPlayback
     {
         shared_ptr<const AudioMusicDef> _pDesc{};           ///< 지금 음악이다.
-        AudioPlayingID                  _playingID{ 0 };    ///< 음악의 재생 id 다.
+        SoundPlayingID                  _playingID{ 0 };    ///< 음악의 재생 id 다.
         uint64                          _segmentStart{ 0 }; ///< 현재 구간의 0 박이 있는 음악 시계의 프레임이다.
         uint64                          _pendingFrame{ 0 }; ///< 예약된 전환의 음악 시계 프레임이다.
         optional<int32>                 _segment;           ///< 지금 구간이다(없으면 비어 있다).
@@ -120,10 +105,7 @@ namespace sw
         /** @brief 음악 시계 @p musicClock 의 음악 위치를 만듭니다. 음악이 없으면 재생하지 않는 상태입니다. */
         AudioMusicStatus makeStatus( uint64 musicClock ) const;
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 오디오 스레드가 블록마다 게시하고 게임 스레드가 읽는 사본입니다. 자기 잠금으로 지킵니다. */
     class SW_API AudioPublishedState
     {
@@ -165,7 +147,7 @@ namespace sw
             fillInstance( _listInstanceStatus );
         }
         /** @brief 재생이 살아 있는지 반환합니다. 아직 적용하지 않은 id 면 @p nextPlayingID 보다 작을 때(발급한 id 일 때) true 입니다. */
-        bool isPlaying( AudioPlayingID playingID, uint64 nextPlayingID ) const;
+        bool isPlaying( SoundPlayingID playingID, uint64 nextPlayingID ) const;
         /** @brief 마지막 블록의 상태입니다. */
         AudioEngineStats getStats() const;
         /** @brief 마지막 블록의 음악 위치입니다. */
@@ -180,7 +162,7 @@ namespace sw
         void takeSubtitleCues( vector<AudioSubtitleCue>& outListCue );
 
     private:
-        vector<AudioPlayingID> _listPlaying             SW_GUARDED_BY( _mutex ){};    /**< 살아 있는 재생 id 입니다. 정렬되어 있습니다. */
+        vector<SoundPlayingID> _listPlaying             SW_GUARDED_BY( _mutex ){};    /**< 살아 있는 재생 id 입니다. 정렬되어 있습니다. */
         vector<AudioBusStatus> _listBusStatus           SW_GUARDED_BY( _mutex ){};    /**< 버스 상태입니다(믹서 그래프 순서). */
         vector<AudioInstanceStatus> _listInstanceStatus SW_GUARDED_BY( _mutex ){};    /**< 살아 있는 이벤트 인스턴스 상태입니다(인스턴스 슬롯 순서). */
         vector<AudioSubtitleCue> _listSubtitleCue       SW_GUARDED_BY( _mutex ){};    /**< 게임 스레드가 아직 가져가지 않은 자막 신호입니다(시작한 순서). */

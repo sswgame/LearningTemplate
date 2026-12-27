@@ -13,7 +13,7 @@ namespace sw
     {
         struct CardBattleGameModeComponentInternal
         {
-            static constexpr FormatDesc kStateFormat{ "CBGM" };
+            static constexpr StateFormatDesc kStateFormat{ "CBGM" };
         };
     } // namespace
 
@@ -90,6 +90,11 @@ namespace sw
         return true;
     }
 
+    bool CardBattleGameModeComponent::giveCard( const hashed_string& cardID )
+    {
+        return isAwaitingCommand() && requireBattle().addCardToHand( cardID );
+    }
+
     bool CardBattleGameModeComponent::endTurn()
     {
         if ( isAwaitingCommand() == false )
@@ -146,10 +151,9 @@ namespace sw
 
     void CardBattleGameModeComponent::updateMatch( GameSeconds frameTime )
     {
-        if ( isAutoPlayOn() && _autoPlayTimer.update( frameTime ) )
+        if ( isAutoPlayOn() && _autoPlayTimer.updateRepeat( frameTime, _autoPlayInterval, true ) )
         {
             stepAutoPlay();
-            _autoPlayTimer.start( _autoPlayInterval );
             settle();
         }
     }
@@ -163,7 +167,7 @@ namespace sw
         if ( io.validateFilled( _battle ) == false )
             return;
         // 전투는 같은 카탈로그 · 같은 덱으로 새로 만들어 읽고 끝까지 맞을 때만 갈아 끼운다(키트 계약).
-        if ( io.valueMade( _battle, [this]()
+        if ( io.optionalValue( _battle, [this]
         { return makeBattle(); } ) )
             io.end();
     }

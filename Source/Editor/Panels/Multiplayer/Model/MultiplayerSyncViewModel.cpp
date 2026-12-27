@@ -12,14 +12,14 @@
 
 #include "Editor/Common/Config/EditorPreferences.h"
 #include "Editor/Common/Config/EditorPreferencesStore.h"
-#include "Editor/Common/Workspace/Layout/EditorStateSubsystem.h"
+#include "Editor/Common/EditorSubsystem.h"
 #include "Editor/Common/Workspace/NetPlay/EditorNetPlaySessionSubsystem.h"
-#include "Editor/Common/Workspace/NetPlay/EditorStateHashCompare.h"
+#include "Editor/Common/Workspace/NetPlay/EditorStateHashComparer.h"
 #include "Editor/Panels/Multiplayer/Model/MultiplayerSessionViewModel.h"
 #include "Editor/Panels/Multiplayer/Model/MultiplayerSyncClientQuery.h"
 
 #include "Engine/Diagnostics/Observability/DebugChannel.h"
-#include "Engine/World/Scene/SceneObjectHash.h"
+#include "Engine/World/Scene/GameObjectHash.h"
 
 namespace sw::editor
 {
@@ -27,27 +27,27 @@ namespace sw::editor
     {
         struct MultiplayerSyncViewModelInternal
         {
-            /** @brief 탭과 `netplay.sync` 가 같이 쓰는 비교입니다(창을 닫았다 열어도 남는다). 에디터 범위의 상태 저장소가 소유한다. */
-            static EditorStateHashCompare& getCompare() { return getEditorState<EditorStateHashCompare>(); }
+            /** @brief 탭과 `netplay.sync` 가 같이 쓰는 비교입니다. 세션이 소유해 창을 닫았다 열어도 남습니다. */
+            static EditorStateHashComparer& getCompare() { return MultiplayerSessionViewModel::getSession().getStateHashCompare(); }
 
             /** @brief 클라이언트 답을 기다리는 상한입니다. 값은 환경설정 섹션 `EditorSyncPreferences` 가 준다. */
-            static Duration getReplyTimeout() { return getPreferences<EditorSyncPreferences>()._clientReplyTimeout; }
+            static Duration getReplyTimeout() { return getInEditorScope<EditorPreferencesFile>().get<EditorSyncPreferences>()._clientReplyTimeout; }
 
-            /** @brief 사람이 친 경로를 이 실행의 산출물 폴더(`ProcessRoots::_saved`) 아래로 풉니다 — 작업 폴더가 아니다. 경로가 아니면(드라이브 상대) 빈 값이라 읽기 · 쓰기가 실패로 알린다. */
+            /** @brief 사람이 친 경로를 이 실행의 산출물 폴더(`ProcessRoots::_output`) 아래로 풉니다 — 작업 폴더가 아니다. 경로가 아니면(드라이브 상대) 빈 값이라 읽기 · 쓰기가 실패로 알린다. */
             static AbsolutePath resolveTypedPath( string_view typedPath )
             {
-                const optional<AbsolutePath> resolved = AbsolutePath::tryResolve( typedPath, ProcessRoots::get()._saved );
+                const optional<AbsolutePath> resolved = AbsolutePath::tryResolve( typedPath, ProcessRoots::get()._output.join( "Multiplayer" ) );
                 return resolved.has_value() ? *resolved : AbsolutePath{};
             }
 
             /** @brief 세션이 띄운 전용 서버의 이력을 칸에 담습니다. 서버나 채널이 없으면 그 이유입니다(채널 읽기 실패는 비교기의 글이 대상). */
-            [[nodiscard]] static expected<void> loadSessionServer( int32 sourceIndex )
+            [[nodiscard]] static expected<void> loadSessionServerHistory( int32 sourceIndex )
             {
                 EditorNetPlaySessionSubsystem* pSession   = MultiplayerSessionViewModel::findRunningSession();
                 const bool                     bHasServer = pSession != nullptr && pSession->getDebugChannelPort() != 0;
                 if ( bHasServer == false )
                     return unexpected( Error{ ErrorKind::NotFound, "no dedicated server session with a debug channel is running" } );
-                EditorStateHashCompare& compare = getCompare();
+                EditorStateHashComparer& compare = getCompare();
                 if ( compare.loadFromChannel( sourceIndex, NetAddress::makeLoopback( pSession->getDebugChannelPort() ), pSession->getDebugChannelToken() ) == false )
                     return unexpected( Error{ ErrorKind::ExternalFailure, "the session server's history could not be read", compare.getLastError() } );
                 return {};
@@ -70,32 +70,16 @@ namespace sw::editor
             }
 
             /** @brief 감시 값 `Editor.NetPlaySyncCommonTicks` — 마지막 비교에서 두 이력에 모두 있던 틱 수입니다. */
-            [[nodiscard]] static bool tryGetCommonTicks( const GameObjectManager* /*pManager*/, float64& outValue )
-            {
-                outValue = static_cast<float64>( getCompare().getComparison()._commonTickCount );
-                return true;
-            }
+            [[nodiscard]] static uint32 getCommonTicks( const EditorNetPlaySessionSubsystem& session ) { return session.getStateHashCompare().getComparison()._commonTickCount; }
 
             /** @brief 감시 값 `Editor.NetPlaySyncDiverged` — 마지막 비교에서 어긋난 틱을 찾았으면 1 입니다. */
-            [[nodiscard]] static bool tryGetDiverged( const GameObjectManager* /*pManager*/, float64& outValue )
-            {
-                outValue = getCompare().getComparison()._bDiverged ? 1.0 : 0.0;
-                return true;
-            }
+            [[nodiscard]] static bool isDiverged( const EditorNetPlaySessionSubsystem& session ) { return session.getStateHashCompare().getComparison()._bDiverged; }
 
             /** @brief 감시 값 `Editor.NetPlaySyncObjectsCompared` — 마지막 "Which objects differ" 가 끝까지 갔으면 1 입니다(목록이 비어도 비교는 한 것). */
-            [[nodiscard]] static bool tryGetObjectsCompared( const GameObjectManager* /*pManager*/, float64& outValue )
-            {
-                outValue = getCompare().hasObjectComparison() ? 1.0 : 0.0;
-                return true;
-            }
+            [[nodiscard]] static bool hasObjectComparison( const EditorNetPlaySessionSubsystem& session ) { return session.getStateHashCompare().hasObjectComparison(); }
 
             /** @brief 감시 값 `Editor.NetPlaySyncDifferingObjects` — 마지막 "Which objects differ" 가 짚은 다른 오브젝트 수입니다. */
-            [[nodiscard]] static bool tryGetDifferingObjects( const GameObjectManager* /*pManager*/, float64& outValue )
-            {
-                outValue = static_cast<float64>( getCompare().getDifferingObjects().size() );
-                return true;
-            }
+            [[nodiscard]] static size_t getDifferingObjectCount( const EditorNetPlaySessionSubsystem& session ) { return session.getStateHashCompare().getDifferingObjects().size(); }
 
             /**
              * @brief `netplay.sync objects server|client` — 탭의 "Which objects differ" 와 같은 비교를 합니다. 서버 칸은 두 칸을 세션 서버로 두고 채널에서 다시 읽고(`compareObjectsFromChannels`),
@@ -108,14 +92,14 @@ namespace sw::editor
                 const bool bServer = side == "server";
                 if ( bServer == false && side != "client" )
                     return DevCommandFailure::invalidArguments();
-                EditorStateHashCompare& compare                 = getCompare();
-                bool                    bDone                   = false;
-                const expected<void>    loadSessionServerResult = loadSessionServer( 0 );
+                EditorStateHashComparer& compare                 = getCompare();
+                bool                     bDone                   = false;
+                const expected<void>     loadSessionServerResult = loadSessionServerHistory( 0 );
                 if ( loadSessionServerResult.has_value() == false )
                     return DevCommandFailure::make( loadSessionServerResult.error() );
                 if ( bServer )
                 {
-                    const expected<void> loaded = loadSessionServer( 1 );
+                    const expected<void> loaded = loadSessionServerHistory( 1 );
                     if ( loaded.has_value() == false )
                         return DevCommandFailure::make( loaded.error() );
                     bDone = compare.compareObjectsFromChannels();
@@ -126,8 +110,8 @@ namespace sw::editor
                     const bool                     bHasClient = pSession != nullptr && pSession->getProcessCount() > 1;
                     if ( bHasClient == false )
                         return DevCommandFailure::make( "netplay sync objects client needs a running session with a client" );
-                    uint64                  serverTick = 0;
-                    vector<SceneObjectHash> listServer;
+                    uint64                 serverTick = 0;
+                    vector<GameObjectHash> listServer;
                     if ( compare.readObjectsFromChannel( 0, serverTick, listServer ) == false )
                         return DevCommandFailure::make( compare.getLastError() );
                     // 클라이언트 답이 서버 틱에 닿지 않았으면 그 틱의 답을 묻는다(세션이 이른 답을 거르고 다시 묻는다) — 받은 답 수가 바뀐 뒤 이 명령을 다시 부른다.
@@ -155,7 +139,7 @@ namespace sw::editor
                     return runObjects( listArgument[1] );
                 if ( listArgument[0] == "channel" )
                 {
-                    EditorStateHashCompare& channelCompare = getCompare();
+                    EditorStateHashComparer& channelCompare = getCompare();
                     if ( channelCompare.setHashChannel( listArgument[1] ) == false )
                         return DevCommandFailure::make( channelCompare.getLastError() );
                     return DevCommandReply::okFormat( "netplay sync reads the hash line '%#'", channelCompare.getHashChannel() );
@@ -167,9 +151,9 @@ namespace sw::editor
                 const expected<AbsolutePath, DevCommandFailure> readFilePath = DevCommandRegistrySubsystem::readDiskPathArgument( listArgument[1] );
                 if ( readFilePath.has_value() == false )
                     return DevCommandFailure::make( readFilePath.error() );
-                const AbsolutePath&     filePath = *readFilePath;
-                EditorStateHashCompare& compare  = getCompare();
-                const expected<void>    loaded   = loadSessionServer( 0 );
+                const AbsolutePath&      filePath = *readFilePath;
+                EditorStateHashComparer& compare  = getCompare();
+                const expected<void>     loaded   = loadSessionServerHistory( 0 );
                 if ( loaded.has_value() == false )
                     return DevCommandFailure::make( loaded.error() );
                 if ( bSave )
@@ -186,20 +170,17 @@ namespace sw::editor
     } // namespace
 
     SW_AUTOMATION_WATCH( editorNetPlaySyncCommonTicks, "Editor.NetPlaySyncCommonTicks", "Ticks both state hash histories of the multiplayer Sync tab held at the last comparison",
-                         &MultiplayerSyncViewModelInternal::tryGetCommonTicks, Simulation );
+                         &MultiplayerSessionViewModel::tryGetSessionWatch<&MultiplayerSyncViewModelInternal::getCommonTicks>, Simulation );
     SW_AUTOMATION_WATCH( editorNetPlaySyncDiverged, "Editor.NetPlaySyncDiverged", "1 when the multiplayer Sync tab's last comparison found a divergent tick",
-                         &MultiplayerSyncViewModelInternal::tryGetDiverged, Simulation );
+                         &MultiplayerSessionViewModel::tryGetSessionWatch<&MultiplayerSyncViewModelInternal::isDiverged>, Simulation );
     SW_AUTOMATION_WATCH( editorNetPlaySyncObjectsCompared, "Editor.NetPlaySyncObjectsCompared", "1 when the Sync tab's last 'Which objects differ' compared the two object hash lists",
-                         &MultiplayerSyncViewModelInternal::tryGetObjectsCompared, Simulation );
+                         &MultiplayerSessionViewModel::tryGetSessionWatch<&MultiplayerSyncViewModelInternal::hasObjectComparison>, Simulation );
     SW_AUTOMATION_WATCH( editorNetPlaySyncDifferingObjects, "Editor.NetPlaySyncDifferingObjects", "Objects the Sync tab's last 'Which objects differ' found different",
-                         &MultiplayerSyncViewModelInternal::tryGetDifferingObjects, Simulation );
+                         &MultiplayerSessionViewModel::tryGetSessionWatch<&MultiplayerSyncViewModelInternal::getDifferingObjectCount>, Simulation );
     SW_DEV_COMMAND( NetPlaySync, "netplay.sync", "netplay.sync save|compare <path> | netplay.sync objects server|client | netplay.sync channel <name>",
                     "Save the session server's per-tick state hash history to a file, or compare it with a saved one (first divergent tick), or list the objects that differ (Which objects differ), or pick the hash line to read (scene, or a kit's such as destruction · rollback)",
                     &MultiplayerSyncViewModelInternal::runSync );
-} // namespace sw::editor
 
-namespace sw::editor
-{
     MultiplayerSyncViewModel::MultiplayerSyncViewModel()
         : _pClientQuery{ make_unique<MultiplayerSyncClientQuery>() }
     {
@@ -215,7 +196,7 @@ namespace sw::editor
 
     void MultiplayerSyncViewModel::gather( MultiplayerSyncViewState& outState ) const
     {
-        const EditorStateHashCompare& compare = MultiplayerSyncViewModelInternal::getCompare();
+        const EditorStateHashComparer& compare = MultiplayerSyncViewModelInternal::getCompare();
         for ( int32 sourceIndex = 0; sourceIndex < EditorNetPlayParams::kSyncSourceCount; ++sourceIndex )
         {
             const EditorStateHashSource& source = compare.getSource( sourceIndex );
@@ -253,16 +234,16 @@ namespace sw::editor
 
     void MultiplayerSyncViewModel::setHashChannel( string_view channelName )
     {
-        EditorStateHashCompare& compare = MultiplayerSyncViewModelInternal::getCompare();
+        EditorStateHashComparer& compare = MultiplayerSyncViewModelInternal::getCompare();
         if ( compare.setHashChannel( channelName ) == false )
             _pClientQuery->setError( compare.getLastError() );
         else
             _pClientQuery->clearError();
     }
 
-    void MultiplayerSyncViewModel::loadSessionServer( int32 sourceIndex )
+    void MultiplayerSyncViewModel::loadSessionServerHistory( int32 sourceIndex )
     {
-        const expected<void> loaded = MultiplayerSyncViewModelInternal::loadSessionServer( sourceIndex );
+        const expected<void> loaded = MultiplayerSyncViewModelInternal::loadSessionServerHistory( sourceIndex );
         if ( loaded.has_value() == false )
             SW_LOG_WARNING_ID( "MultiplayerSync.SyncCouldNotRead", "Sync could not read the session server's history: %#", loaded.error() );
     }
@@ -275,7 +256,7 @@ namespace sw::editor
 
     void MultiplayerSyncViewModel::loadFromChannel( int32 sourceIndex, string_view address, string_view token )
     {
-        EditorStateHashCompare&    compare = MultiplayerSyncViewModelInternal::getCompare();
+        EditorStateHashComparer&   compare = MultiplayerSyncViewModelInternal::getCompare();
         const optional<NetAddress> remote  = DebugChannelClient::parseLoopbackAddress( address );
         if ( remote.has_value() == false )
             SW_LOG_WARNING_ID( "MultiplayerSync.SyncReadsOnlyPort", "Sync reads only 127.0.0.1:<port> - '%#' is not one", string( address ) );
@@ -285,7 +266,7 @@ namespace sw::editor
 
     void MultiplayerSyncViewModel::loadFile( int32 sourceIndex, string_view typedPath )
     {
-        EditorStateHashCompare& compare = MultiplayerSyncViewModelInternal::getCompare();
+        EditorStateHashComparer& compare = MultiplayerSyncViewModelInternal::getCompare();
         if ( compare.loadFromFile( sourceIndex, MultiplayerSyncViewModelInternal::resolveTypedPath( typedPath ) ) == false )
             SW_LOG_WARNING_ID( "MultiplayerSync.SyncCouldNotLoad", "Sync could not load %#: %#", string( typedPath ), compare.getLastError() );
     }
@@ -303,7 +284,7 @@ namespace sw::editor
 
     void MultiplayerSyncViewModel::compare()
     {
-        EditorStateHashCompare& compare = MultiplayerSyncViewModelInternal::getCompare();
+        EditorStateHashComparer& compare = MultiplayerSyncViewModelInternal::getCompare();
         if ( compare.compare() == false )
             SW_LOG_WARNING_ID( "MultiplayerSync.SyncCouldNotCompare2", "Sync could not compare: %#", compare.getLastError() );
     }

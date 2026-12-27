@@ -36,7 +36,7 @@ namespace sw
              * @brief 셀 배치를 정할 때의 오브젝트입니다 — 계층의 루트입니다. 자식은 루트의 셀을 따른다(부착은 같은 셀 안의 참조여야 한다).
              * @details 루트가 늘 올라 있거나 씬 컴포넌트가 없으면(자리가 없다) 기본 묶음입니다.
              */
-            static const GameObject* findPlacementRoot( const GameObject* pObject )
+            static const GameObject* getPlacementRoot( const GameObject* pObject )
             {
                 const GameObject* pRoot = pObject;
                 while ( pRoot->getParent() != nullptr )
@@ -51,7 +51,7 @@ namespace sw
              * @details 붙은 씬 오브젝트는 제 씬 오브젝트 차례에 따로 본다(같은 셀이다). @p visit 가 false 를 돌려주면 멈추고 false 입니다.
              */
             template <typename FVisit>
-            static bool forEachPartObject( const GameObject* pObject, const unordered_set<const GameObject*>& uniqueSceneObject, const FVisit& visit )
+            static bool forEachPartObject( const GameObject* pObject, const unordered_set<const GameObject*>& uniqueGameObject, const FVisit& visit )
             {
                 if ( visit( pObject ) == false )
                     return false;
@@ -59,22 +59,22 @@ namespace sw
                 pObject->getChildren( listChild );
                 for ( const GameObject* pChild : listChild )
                 {
-                    if ( uniqueSceneObject.count( pChild ) == 0 && forEachPartObject( pChild, uniqueSceneObject, visit ) == false )
+                    if ( uniqueGameObject.count( pChild ) == 0 && forEachPartObject( pChild, uniqueGameObject, visit ) == false )
                         return false;
                 }
                 return true;
             }
 
             /** @brief 오브젝트 @p pObject 와 그 부품(`forEachPartObject`)의 경계를 @p inoutBounds 에 더합니다. */
-            static void includeObjectBounds( const GameObject* pObject, const unordered_set<const GameObject*>& uniqueSceneObject, StreamingCellBounds& inoutBounds )
+            static void includeObjectBounds( const GameObject* pObject, const unordered_set<const GameObject*>& uniqueGameObject, StreamingCellBounds& inoutBounds )
             {
-                (void)forEachPartObject( pObject, uniqueSceneObject, [&inoutBounds]( const GameObject* pPart )
+                (void)forEachPartObject( pObject, uniqueGameObject, [&inoutBounds]( const GameObject* pPart )
                 {
                     for ( const Component* pComponent : pPart->getComponents() )
                     {
                         AABB       box{};
                         const bool bSceneComponent = pComponent != nullptr && pComponent->isSceneComponent();
-                        if ( bSceneComponent == false || static_cast<const SceneComponent*>( pComponent )->computeStreamingBounds( box ) == false )
+                        if ( bSceneComponent == false || static_cast<const SceneComponent*>( pComponent )->tryComputeStreamingBounds( box ) == false )
                             continue;
                         inoutBounds.include( StreamingCellBounds{ box._min._x, box._min._z, box._max._x, box._max._z } );
                     }
@@ -86,10 +86,10 @@ namespace sw
              * @brief 오브젝트 @p pObject 와 그 부품(`forEachPartObject`)이 가리키는 것을 @p inoutListReferencedID 에 모읍니다(`ObjectStateSerializer::collectReferencedIDs`).
              * @return 상태를 쓰지 못한 오브젝트가 있으면 오류를 남기고 false 입니다. 참조 목록이 비어 셀을 넘는 참조가 검사를 지나면 쿠킹본에서 참조가 끊긴다.
              */
-            [[nodiscard]] static bool collectReferences( const GameObject* pObject, const unordered_set<const GameObject*>& uniqueSceneObject, const ObjectSavedIDMap& mapSavedID, string_view scenePath,
+            [[nodiscard]] static bool collectReferences( const GameObject* pObject, const unordered_set<const GameObject*>& uniqueGameObject, const ObjectSavedIDMap& mapSavedID, string_view scenePath,
                                                          vector<uint64>& inoutListReferencedID )
             {
-                return forEachPartObject( pObject, uniqueSceneObject, [&mapSavedID, &inoutListReferencedID, scenePath]( const GameObject* pPart )
+                return forEachPartObject( pObject, uniqueGameObject, [&mapSavedID, &inoutListReferencedID, scenePath]( const GameObject* pPart )
                 {
                     if ( ObjectStateSerializer::collectReferencedIDs( pPart, &mapSavedID, inoutListReferencedID ) )
                         return true;
@@ -106,48 +106,48 @@ namespace sw
             [[nodiscard]] static bool collectCellRecords( const SceneDocument& doc, const StreamingCellGrid& grid, const unordered_map<uint64, GameObject*>& mapObjectByFileID, const ObjectSavedIDMap& mapSavedID,
                                                           string_view scenePath, vector<StreamingCellObjectRecord>& outListRecord, vector<StreamingCellReference>& outListReference )
             {
-                outListRecord.reserve( doc._listSceneObjectNode.size() );
-                unordered_set<const GameObject*> uniqueSceneObject;
+                outListRecord.reserve( doc._listGameObjectNode.size() );
+                unordered_set<const GameObject*> uniqueGameObject;
                 for ( const auto& [fileID, pObject] : mapObjectByFileID )
                 {
-                    uniqueSceneObject.insert( pObject );
+                    uniqueGameObject.insert( pObject );
                 }
                 vector<const GameObject*>                             listRoot; // 레코드마다 배치 루트
                 unordered_map<const GameObject*, StreamingCellBounds> mapRootBounds;
                 vector<uint64>                                        listReferencedID;
-                for ( const SceneDocument::SceneObjectNode& sceneObject : doc._listSceneObjectNode )
+                for ( const SceneDocument::GameObjectNode& gameObjectNode : doc._listGameObjectNode )
                 {
-                    const auto objectIt = mapObjectByFileID.find( sceneObject._fileID );
+                    const auto objectIt = mapObjectByFileID.find( gameObjectNode._fileID );
                     if ( objectIt == mapObjectByFileID.end() )
                     {
-                        SW_LOG_ERROR_ID( "SceneCellSplitter.SceneCookSceneObjectNot", "Scene cook: entity '%#' of '%#' was not built - it cannot be placed in a cell", sceneObject._name, scenePath );
+                        SW_LOG_ERROR_ID( "SceneCellSplitter.SceneCookGameObjectNot", "Scene cook: entity '%#' of '%#' was not built - it cannot be placed in a cell", gameObjectNode._name, scenePath );
                         return false;
                     }
                     const GameObject*         pObject    = objectIt->second;
-                    const GameObject*         pRoot      = findPlacementRoot( pObject );
+                    const GameObject*         pRoot      = getPlacementRoot( pObject );
                     const SceneComponent*     pRootScene = pRoot->getPrimarySceneComponent();
                     StreamingCellObjectRecord record{};
-                    record._objectID      = sceneObject._fileID;
+                    record._objectID      = gameObjectNode._fileID;
                     record._bAlwaysLoaded = pObject->isAlwaysLoaded() || pRoot->isAlwaysLoaded() || pRootScene == nullptr;
                     record._cell          = pRootScene != nullptr ? grid.computeCell( pRootScene->getWorldPosition() ) : StreamingCellCoord{};
                     if ( record._bAlwaysLoaded == false )
                     {
-                        includeObjectBounds( pObject, uniqueSceneObject, record._bounds );
+                        includeObjectBounds( pObject, uniqueGameObject, record._bounds );
                         mapRootBounds[pRoot].include( record._bounds );
                     }
                     listRoot.push_back( pRoot );
                     outListRecord.push_back( record );
 
                     listReferencedID.clear();
-                    if ( collectReferences( pObject, uniqueSceneObject, mapSavedID, scenePath, listReferencedID ) == false )
+                    if ( collectReferences( pObject, uniqueGameObject, mapSavedID, scenePath, listReferencedID ) == false )
                         return false;
                     for ( const uint64 referencedObjectID : listReferencedID )
                     {
                         const auto targetIt = mapSavedID.find( referencedObjectID );
                         // 파일에 없는 대상(중첩 프리팹 부품)은 그 주인 씬 오브젝트와 함께 지어진다 — 씬 오브젝트 사이의 참조만 본다. 자기 자신도 뺀다.
-                        if ( targetIt == mapSavedID.end() || targetIt->second == sceneObject._fileID )
+                        if ( targetIt == mapSavedID.end() || targetIt->second == gameObjectNode._fileID )
                             continue;
-                        outListReference.push_back( StreamingCellReference{ sceneObject._fileID, targetIt->second } );
+                        outListReference.push_back( StreamingCellReference{ gameObjectNode._fileID, targetIt->second } );
                     }
                 }
                 // 격자보다 훨씬 큰 계층은 어느 셀에도 맞지 않는다 — 늘 올린다(자식은 루트를 따르므로 계층마다 정한다).
@@ -156,7 +156,7 @@ namespace sw
                     if ( outListRecord[index]._bAlwaysLoaded || grid.countCoveredCells( mapRootBounds[listRoot[index]] ) <= StreamingCellGrid::kMaxCoveredCells )
                         continue;
                     outListRecord[index]._bAlwaysLoaded = true;
-                    SW_LOG_INFO_ID( "SceneCellSplitter.SceneCookSceneObjectTooLarge", "Scene cook: '%#' - entity '%#' covers more than %# cells and stays always loaded", scenePath, listRoot[index]->getName().c_str(),
+                    SW_LOG_INFO_ID( "SceneCellSplitter.SceneCookGameObjectTooLarge", "Scene cook: '%#' - entity '%#' covers more than %# cells and stays always loaded", scenePath, listRoot[index]->getName().c_str(),
                                     StreamingCellGrid::kMaxCoveredCells );
                 }
                 return true;
@@ -169,7 +169,7 @@ namespace sw
                 {
                     const auto fromIt = mapObjectByFileID.find( violation._fromObjectID );
                     const auto toIt   = mapObjectByFileID.find( violation._toObjectID );
-                    SW_LOG_ERROR_ID( "SceneCellSplitter.SceneCookSceneObjectId", "Scene cook: '%#' - entity '%#' (id %#) refers to '%#' (id %#) in another cell; mark the target always loaded or move it", scenePath,
+                    SW_LOG_ERROR_ID( "SceneCellSplitter.SceneCookGameObjectId", "Scene cook: '%#' - entity '%#' (id %#) refers to '%#' (id %#) in another cell; mark the target always loaded or move it", scenePath,
                                      fromIt != mapObjectByFileID.end() ? fromIt->second->getName().c_str() : "?", violation._fromObjectID,
                                      toIt != mapObjectByFileID.end() ? toIt->second->getName().c_str() : "?", violation._toObjectID );
                 }
@@ -178,23 +178,23 @@ namespace sw
             /** @brief 기본 목록에 늘 올라 있는 씬 오브젝트를 남기고 나머지를 셀로 옮깁니다. 셀은 z, x, 레이어 수, 레이어 이름 오름차순, 셀 안의 씬 오브젝트는 문서 순서다(결정적). 좌표 + 레이어 집합이 셀 하나다. */
             static void splitIntoCells( SceneDocument& inoutDoc, const vector<StreamingCellObjectRecord>& listRecord )
             {
-                vector<SceneDocument::SceneObjectNode> listBase;
-                vector<SceneDocument::StreamingCell>   listCell;
-                unordered_map<string, size_t>          mapCellIndex;
-                for ( size_t sceneObjectIndex = 0; sceneObjectIndex < inoutDoc._listSceneObjectNode.size(); ++sceneObjectIndex )
+                vector<SceneDocument::GameObjectNode> listBase;
+                vector<SceneDocument::StreamingCell>  listCell;
+                unordered_map<string, size_t>         mapCellIndex;
+                for ( size_t gameObjectIndex = 0; gameObjectIndex < inoutDoc._listGameObjectNode.size(); ++gameObjectIndex )
                 {
-                    SceneDocument::SceneObjectNode&  sceneObject = inoutDoc._listSceneObjectNode[sceneObjectIndex];
-                    const StreamingCellObjectRecord& record      = listRecord[sceneObjectIndex];
+                    SceneDocument::GameObjectNode&   gameObjectNode = inoutDoc._listGameObjectNode[gameObjectIndex];
+                    const StreamingCellObjectRecord& record         = listRecord[gameObjectIndex];
                     if ( record._bAlwaysLoaded )
                     {
-                        listBase.push_back( std::move( sceneObject ) );
+                        listBase.push_back( std::move( gameObjectNode ) );
                         continue;
                     }
                     // 셀 키 → 목록 인덱스 — 씬 오브젝트마다 셀 목록을 훑지 않는다(씬 오브젝트 수 × 셀 수).
                     // 레이어 이름은 길이를 앞에 붙여 잇는다. 가름 글자로 이으면 그 글자가 든 이름의 집합이 다른 집합과 같은 키가 되어 한 셀로 합쳐진다.
                     StringBuilder<constant::buffer::kMax256> cellKeyBuilder;
                     cellKeyBuilder.appendFormat( "%#,%#", static_cast<int64>( record._cell._z ), static_cast<int64>( record._cell._x ) );
-                    for ( const string& layer : sceneObject._listDataLayer )
+                    for ( const string& layer : gameObjectNode._listDataLayer )
                     {
                         cellKeyBuilder.append( '|' ).append( static_cast<uint64>( layer.size() ) ).append( ':' ).append( layer );
                     }
@@ -205,14 +205,14 @@ namespace sw
                     {
                         cellIndex = listCell.size();
                         mapCellIndex.emplace( cellKey, cellIndex );
-                        listCell.push_back( SceneDocument::StreamingCell{ record._cell, {}, sceneObject._listDataLayer } );
+                        listCell.push_back( SceneDocument::StreamingCell{ record._cell, {}, gameObjectNode._listDataLayer } );
                     }
                     else
                     {
                         cellIndex = found->second;
                     }
                     listCell[cellIndex]._contentBounds.include( record._bounds );
-                    listCell[cellIndex]._listSceneObjectNode.push_back( std::move( sceneObject ) );
+                    listCell[cellIndex]._listGameObjectNode.push_back( std::move( gameObjectNode ) );
                 }
                 VectorUtil::sort( listCell, []( const SceneDocument::StreamingCell& lhs, const SceneDocument::StreamingCell& rhs )
                 {
@@ -222,8 +222,8 @@ namespace sw
                         return lhs._cell._x < rhs._cell._x;
                     return lhs._listDataLayer.size() != rhs._listDataLayer.size() ? lhs._listDataLayer.size() < rhs._listDataLayer.size() : lhs._listDataLayer < rhs._listDataLayer;
                 } );
-                inoutDoc._listSceneObjectNode = std::move( listBase );
-                inoutDoc._listStreamingCell   = std::move( listCell );
+                inoutDoc._listGameObjectNode = std::move( listBase );
+                inoutDoc._listStreamingCell  = std::move( listCell );
             }
 
             /** @brief HLOD 대리가 읽고 쓰는 형식입니다 — 씬(5)은 메시(6)를 몰라 타입 표에서 이름으로 찾는다(`packStaticMeshes` 와 같은 규칙). */
@@ -255,7 +255,7 @@ namespace sw
              * @brief 대리 형식을 타입 표에서 찾습니다. 나누기 전에 불러 실패하면 문서를 건드리지 않는다.
              * @return 형식 · 칸이 표에 없으면 오류를 남기고 false 입니다(조용히 대리 없이 넘어가지 않는다).
              */
-            [[nodiscard]] static bool resolveHLODMeshTypes( const SceneEngineSubsystems& services, string_view scenePath, HLODMeshTypes& outTypes )
+            [[nodiscard]] static bool tryResolveHLODMeshTypes( const SceneEngineSubsystems& services, string_view scenePath, HLODMeshTypes& outTypes )
             {
                 const TypeInfo* const pMeshType      = services._pTypeRegistry != nullptr ? services._pTypeRegistry->findType( hashed_string( SceneMeshTypeNames::kMesh ) ) : nullptr;
                 const TypeInfo* const pInstancedType = services._pTypeRegistry != nullptr ? services._pTypeRegistry->findType( hashed_string( SceneMeshTypeNames::kInstancedMesh ) ) : nullptr;
@@ -265,7 +265,7 @@ namespace sw
                                      SceneMeshTypeNames::kInstancedMesh );
                     return false;
                 }
-                static constexpr const utf8* kArrMeshKey[HLODMeshTypes::kKeyCount]      = { "_meshID", "_materialPath", "_sectionName", "_bStatic", "_bVisible" };
+                static constexpr const utf8* kArrMeshKey[HLODMeshTypes::kKeyCount]      = { SceneMeshKeys::kMeshID, SceneMeshKeys::kMaterialPath, SceneMeshKeys::kSectionName, SceneMeshKeys::kStatic, SceneMeshKeys::kVisible };
                 bool                         bPropertiesKnown                           = true;
                 const TypeInfo* const        arrSourceType[HLODMeshTypes::kSourceCount] = { pMeshType, pInstancedType }; // 인스턴스 메시가 `kInstancedSource` 자리다
                 for ( uint32 sourceIndex = 0; sourceIndex < HLODMeshTypes::kSourceCount; ++sourceIndex )
@@ -279,12 +279,12 @@ namespace sw
                         bPropertiesKnown          = bPropertiesKnown && source._arrProp[keyIndex] != nullptr;
                     }
                     // 패스 · 레이어 값은 형식으로 읽어 묶음 키에 넣는다. 빠뜨리면 그림자를 끈 메시가 대리에서 그림자를 드리운다.
-                    source._pRenderFlagsProp = source._pType->findProperty( hashed_string( "_renderFlags" ) );
+                    source._pRenderFlagsProp = source._pType->findProperty( hashed_string( SceneMeshKeys::kRenderFlags ) );
                     bPropertiesKnown         = bPropertiesKnown && source._pRenderFlagsProp != nullptr && PrimitiveRenderFlags::StaticType() != nullptr &&
-                                       services._pTypeRegistry->findType( source._pRenderFlagsProp->_typeName ) == PrimitiveRenderFlags::StaticType();
+                                               services._pTypeRegistry->findType( source._pRenderFlagsProp->_typeName ) == PrimitiveRenderFlags::StaticType();
                 }
-                const PropertyInfo* pPositionProp = pMeshType->findProperty( hashed_string( "_localPosition" ) );
-                outTypes._pMergedPartsProp        = pInstancedType->findProperty( hashed_string( "_listPart" ) );
+                const PropertyInfo* pPositionProp = pMeshType->findProperty( hashed_string( SceneMeshKeys::kLocalPosition ) );
+                outTypes._pMergedPartsProp        = pInstancedType->findProperty( hashed_string( SceneMeshKeys::kPartList ) );
                 const bool bPartsKnown            = outTypes._pMergedPartsProp != nullptr && outTypes._pMergedPartsProp->findFlatSequence() != nullptr;
                 const bool bPlacementKnown        = bPropertiesKnown && pPositionProp != nullptr;
                 if ( bPlacementKnown == false || bPartsKnown == false )
@@ -339,11 +339,11 @@ namespace sw
              * @details 자리는 월드 행렬을 나눠 쓴다 — 대리는 원점에 있다. 규칙 식생(`FoliageComponent`) · 흩뿌린 소품은 실행 때 짓고 제 페이드 거리에서 사라지므로 넣지 않는다
              *          (언리얼도 런타임 생성 PCG · 랜드스케이프 잔디는 HLOD 에 없다).
              */
-            static void collectHLODMeshes( const GameObject* pObject, const unordered_set<const GameObject*>& uniqueSceneObject, const HLODMeshTypes& types,
+            static void collectHLODMeshes( const GameObject* pObject, const unordered_set<const GameObject*>& uniqueGameObject, const HLODMeshTypes& types,
                                            HLODGroupSet& inoutGroupSet )
             {
                 const SerializeContext& context = SerializeContext::getDefault( SerializePurpose::Authoring );
-                (void)forEachPartObject( pObject, uniqueSceneObject, [&context, &types, &inoutGroupSet]( const GameObject* pPart )
+                (void)forEachPartObject( pObject, uniqueGameObject, [&context, &types, &inoutGroupSet]( const GameObject* pPart )
                 {
                     for ( const Component* pComponent : pPart->getComponents() )
                     {
@@ -419,7 +419,7 @@ namespace sw
                     vector<size_t>&     listCandidate = mapMaterialBucket[string_view( group._materialText )];
                     MergeBucket*        pBucket       = nullptr;
                     const size_t* const pBucketIndex  = VectorUtil::findIf( listCandidate, [&]( const size_t bucketIndex )
-                     { return listGroup[listBucket[bucketIndex]._firstIndex]._renderFlags == group._renderFlags; } );
+                    { return listGroup[listBucket[bucketIndex]._firstIndex]._renderFlags == group._renderFlags; } );
                     if ( pBucketIndex != nullptr )
                         pBucket = &listBucket[*pBucketIndex];
                     if ( pBucket == nullptr )
@@ -444,11 +444,11 @@ namespace sw
                     const float3          center     = bucket._sum * ( 1.0f / static_cast<float32>( bucket._partCount ) );
                     const vector<size_t>& listMember = bucket._listMember;
                     XMLNode               component  = appendComponent( SceneMeshTypeNames::kInstancedMesh );
-                    component.setAttribute( "_materialPath", string_view( listGroup[firstIndex]._materialText ) );
+                    component.setAttribute( SceneMeshKeys::kMaterialPath, string_view( listGroup[firstIndex]._materialText ) );
                     SceneCellSplitter::appendRenderFlags( component, listGroup[firstIndex]._renderFlags );
-                    const XMLNode instance = component.appendChild( "_listInstance" ).appendChild( SceneMeshTypeNames::kInstanceTransform );
-                    instance.setAttribute( "_position", string_view( ValueSerializer::formatValueText( ValueAddress{ &center }, types._vectorTypeName, context ) ) );
-                    const XMLNode listPart = component.appendChild( "_listPart" );
+                    const XMLNode instance = component.appendChild( SceneMeshKeys::kInstanceList ).appendChild( SceneMeshTypeNames::kInstanceTransform );
+                    instance.setAttribute( SceneMeshKeys::kPosition, string_view( ValueSerializer::formatValueText( ValueAddress{ &center }, types._vectorTypeName, context ) ) );
+                    const XMLNode listPart = component.appendChild( SceneMeshKeys::kPartList );
                     for ( const size_t groupIndex : listMember )
                     {
                         const HLODGroup& group = listGroup[groupIndex];
@@ -457,11 +457,11 @@ namespace sw
                         {
                             const float3  relative = group._listPosition[instanceIndex] - center;
                             const XMLNode part     = listPart.appendChild( SceneMeshTypeNames::kHLODMeshPart );
-                            part.setAttribute( "_meshID", string_view( group._meshText ) );
-                            part.setAttribute( "_sectionName", string_view( group._sectionText ) );
-                            part.setAttribute( "_position", string_view( ValueSerializer::formatValueText( ValueAddress{ &relative }, types._vectorTypeName, context ) ) );
-                            part.setAttribute( "_rotation", string_view( group._listTransformText[instanceIndex * 3 + 1] ) );
-                            part.setAttribute( "_scale", string_view( group._listTransformText[instanceIndex * 3 + 2] ) );
+                            part.setAttribute( SceneMeshKeys::kMeshID, string_view( group._meshText ) );
+                            part.setAttribute( SceneMeshKeys::kSectionName, string_view( group._sectionText ) );
+                            part.setAttribute( SceneMeshKeys::kPosition, string_view( ValueSerializer::formatValueText( ValueAddress{ &relative }, types._vectorTypeName, context ) ) );
+                            part.setAttribute( SceneMeshKeys::kRotation, string_view( group._listTransformText[instanceIndex * 3 + 1] ) );
+                            part.setAttribute( SceneMeshKeys::kScale, string_view( group._listTransformText[instanceIndex * 3 + 2] ) );
                         }
                     }
                 }
@@ -475,17 +475,17 @@ namespace sw
              *          머티리얼마다 합친 것 하나이고 자리는 월드 자리다(합치는 것은 부품들의 중심에 둔다 — 정점이 중심 둘레라 경계 구가 작다). 조각의 레이어를 물려받아 레이어가 꺼지면 대리도 없다.
              *          정적 메시가 없는 조각은 대리가 없다. @p mapObjectByFileID 는 나누기 전에 지은 배치 씬의 오브젝트다.
              */
-            static void buildHLODProxies( const HLODMeshTypes& types, const unordered_map<uint64, GameObject*>& mapObjectByFileID, SceneDocument& inoutDoc, string_view scenePath )
+            static void createHLODProxies( const HLODMeshTypes& types, const unordered_map<uint64, GameObject*>& mapObjectByFileID, SceneDocument& inoutDoc, string_view scenePath )
             {
-                unordered_set<const GameObject*> uniqueSceneObject;
+                unordered_set<const GameObject*> uniqueGameObject;
                 for ( const auto& [fileID, pObject] : mapObjectByFileID )
                 {
-                    uniqueSceneObject.insert( pObject );
+                    uniqueGameObject.insert( pObject );
                 }
-                uint64 nextFileID = SceneDocument::computeMaxFileID( inoutDoc._listSceneObjectNode );
+                uint64 nextFileID = SceneDocument::computeMaxFileID( inoutDoc._listGameObjectNode );
                 for ( const SceneDocument::StreamingCell& cell : inoutDoc._listStreamingCell )
                 {
-                    nextFileID = MathUtil::max( nextFileID, SceneDocument::computeMaxFileID( cell._listSceneObjectNode ) );
+                    nextFileID = MathUtil::max( nextFileID, SceneDocument::computeMaxFileID( cell._listGameObjectNode ) );
                 }
                 nextFileID += 1;
 
@@ -494,17 +494,17 @@ namespace sw
                 for ( SceneDocument::StreamingCell& cell : inoutDoc._listStreamingCell )
                 {
                     groupSet.clear();
-                    for ( const SceneDocument::SceneObjectNode& node : cell._listSceneObjectNode )
+                    for ( const SceneDocument::GameObjectNode& node : cell._listGameObjectNode )
                     {
                         const auto objectIt = mapObjectByFileID.find( node._fileID );
                         if ( objectIt != mapObjectByFileID.end() )
-                            collectHLODMeshes( objectIt->second, uniqueSceneObject, types, groupSet );
+                            collectHLODMeshes( objectIt->second, uniqueGameObject, types, groupSet );
                     }
                     const vector<HLODGroup>& listGroup = groupSet._listGroup;
                     if ( listGroup.empty() )
                         continue;
 
-                    SceneDocument::SceneObjectNode           proxy{};
+                    SceneDocument::GameObjectNode            proxy{};
                     StringBuilder<constant::buffer::kMax256> proxyName;
                     proxyName.appendFormat( "HLOD_%#_%#", static_cast<int64>( cell._cell._x ), static_cast<int64>( cell._cell._z ) );
                     for ( const string& layer : cell._listDataLayer )
@@ -518,22 +518,22 @@ namespace sw
                     XMLDocument state;
                     XMLNode     root = state.appendRoot( "GameObject" );
                     root.setAttribute( kSchemaVersionKey, kObjectReflectedSchemaVersion );
-                    root.setAttribute( "_name", string_view( proxy._name ) );
-                    root.setAttribute( "_bActive", "true" );
-                    root.setAttribute( "_bAlwaysLoaded", "true" ); // 셀에 들지 않는다 — 원점 자리라 런타임 스폰으로 셀에 넣지 않게(`SceneStreamingSubsystem::regroupObjects`)
+                    root.setAttribute( GameObject::kNameKey, string_view( proxy._name ) );
+                    root.setAttribute( GameObject::kActiveKey, "true" );
+                    root.setAttribute( GameObject::kAlwaysLoadedKey, "true" ); // 셀에 들지 않는다 — 원점 자리라 런타임 스폰으로 셀에 넣지 않게(`SceneStreamingSubsystem::regroupObjects`)
                     // 지역 id 를 적는다 — 루트 씬 컴포넌트는 1, 묶음 컴포넌트는 2 부터. 부착은 루트의 id 키다(`ComponentStableKey`).
                     constexpr uint32 kRootLocalID  = 1;
                     uint32           nextLocalID   = kRootLocalID + 1;
                     const string     rootKey       = ComponentStableKey::formatKey( kRootLocalID );
-                    XMLNode          listComponent = root.appendChild( "_listComponent" );
+                    XMLNode          listComponent = root.appendChild( GameObject::kComponentListKey );
                     XMLNode          rootComponent = listComponent.appendChild( "SceneComponent" );
-                    rootComponent.setAttribute( "_localID", kRootLocalID );
+                    rootComponent.setAttribute( Component::kLocalIDKey, kRootLocalID );
                     const auto appendComponent = [&listComponent, &nextLocalID, &rootKey]( const utf8* pTypeName )
                     {
                         XMLNode component = listComponent.appendChild( pTypeName );
-                        component.setAttribute( "_localID", nextLocalID++ );
-                        component.setAttribute( "_attachOwner", "None" );
-                        component.setAttribute( "_attachComponent", string_view( rootKey ) );
+                        component.setAttribute( Component::kLocalIDKey, nextLocalID++ );
+                        component.setAttribute( SceneComponent::kAttachOwnerKey, "None" );
+                        component.setAttribute( SceneComponent::kAttachComponentKey, string_view( rootKey ) );
                         return component;
                     };
                     const vector<uint8> listMerged = appendMergedGroups( listGroup, inoutDoc._sceneSettings._hlodMergeMaxInstanceCount, types, appendComponent );
@@ -543,22 +543,22 @@ namespace sw
                             continue;
                         const HLODGroup& group     = listGroup[groupIndex];
                         XMLNode          component = appendComponent( SceneMeshTypeNames::kInstancedMesh );
-                        component.setAttribute( "_meshID", string_view( group._meshText ) );
-                        component.setAttribute( "_materialPath", string_view( group._materialText ) );
-                        component.setAttribute( "_sectionName", string_view( group._sectionText ) );
+                        component.setAttribute( SceneMeshKeys::kMeshID, string_view( group._meshText ) );
+                        component.setAttribute( SceneMeshKeys::kMaterialPath, string_view( group._materialText ) );
+                        component.setAttribute( SceneMeshKeys::kSectionName, string_view( group._sectionText ) );
                         SceneCellSplitter::appendRenderFlags( component, group._renderFlags );
-                        const XMLNode listInstance = component.appendChild( "_listInstance" );
+                        const XMLNode listInstance = component.appendChild( SceneMeshKeys::kInstanceList );
                         for ( size_t textIndex = 0; textIndex + 2 < group._listTransformText.size(); textIndex += 3 )
                         {
                             const XMLNode instance = listInstance.appendChild( SceneMeshTypeNames::kInstanceTransform );
-                            instance.setAttribute( "_position", string_view( group._listTransformText[textIndex] ) );
-                            instance.setAttribute( "_rotation", string_view( group._listTransformText[textIndex + 1] ) );
-                            instance.setAttribute( "_scale", string_view( group._listTransformText[textIndex + 2] ) );
+                            instance.setAttribute( SceneMeshKeys::kPosition, string_view( group._listTransformText[textIndex] ) );
+                            instance.setAttribute( SceneMeshKeys::kRotation, string_view( group._listTransformText[textIndex + 1] ) );
+                            instance.setAttribute( SceneMeshKeys::kScale, string_view( group._listTransformText[textIndex + 2] ) );
                         }
                     }
                     proxy._embeddedXML = root.toString();
                     cell._hlodFileID   = proxy._fileID;
-                    inoutDoc._listSceneObjectNode.push_back( std::move( proxy ) );
+                    inoutDoc._listGameObjectNode.push_back( std::move( proxy ) );
                     ++proxyCount;
                 }
                 if ( proxyCount > 0 )
@@ -569,7 +569,7 @@ namespace sw
             }
 
             /**
-             * @brief 스트리밍하는 씬의 씬 오브젝트를 셀로 나눕니다. 늘 올라 있는 씬 오브젝트는 `_listSceneObjectNode` 에 남고 나머지는 `_listStreamingCell` 로 갑니다.
+             * @brief 스트리밍하는 씬의 씬 오브젝트를 셀로 나눕니다. 늘 올라 있는 씬 오브젝트는 `_listGameObjectNode` 에 남고 나머지는 `_listStreamingCell` 로 갑니다.
              * @details 쿠킹된 문서를 한 번 더 지어 오브젝트마다 자리 · 플래그 · 참조를 읽는다. 셀을 넘는 참조(`StreamingCellGrid::findCrossCellReferences`)나
              *          프리팹을 찾지 못한 씬 오브젝트가 있으면 오류를 남기고 false 다 — 런타임에 조용히 끊기는 참조 · 빠지는 씬 오브젝트를 쿠킹본에 싣지 않는다.
              */
@@ -585,10 +585,10 @@ namespace sw
 
                 Scene      placement{ "SceneCellSplitter.Placement", services };
                 const bool bBuilt = placement.instantiateAllDataLayers( inoutDoc );
-                if ( bBuilt == false || placement.getUnresolvedSceneObjectCount() > 0 )
+                if ( bBuilt == false || placement.getUnresolvedGameObjectCount() > 0 )
                 {
                     SW_LOG_ERROR_ID( "SceneCellSplitter.SceneCookCouldNot", "Scene cook: '%#' could not be built to place its entities in cells (%# entities without a prefab)", scenePath,
-                                     static_cast<uint32>( placement.getUnresolvedSceneObjectCount() ) );
+                                     static_cast<uint32>( placement.getUnresolvedGameObjectCount() ) );
                     return false;
                 }
                 unordered_map<uint64, GameObject*> mapObjectByFileID;
@@ -614,21 +614,18 @@ namespace sw
                 }
 
                 HLODMeshTypes hlodTypes{};
-                if ( resolveHLODMeshTypes( services, scenePath, hlodTypes ) == false )
+                if ( tryResolveHLODMeshTypes( services, scenePath, hlodTypes ) == false )
                     return false;
                 splitIntoCells( inoutDoc, listRecord );
                 // 나눈 조각마다 HLOD 대리를 굽는다 — 배치 씬(`placement`)이 아직 살아 있어 씬 오브젝트의 월드 자리를 그대로 읽는다.
-                buildHLODProxies( hlodTypes, mapObjectByFileID, inoutDoc, scenePath );
+                createHLODProxies( hlodTypes, mapObjectByFileID, inoutDoc, scenePath );
                 SW_LOG_INFO_ID( "SceneCellSplitter.SceneCookSplitCells", "Scene cook: '%#' split into %# cells (%# entities always loaded)", scenePath, static_cast<uint32>( inoutDoc._listStreamingCell.size() ),
-                                static_cast<uint32>( inoutDoc._listSceneObjectNode.size() ) );
+                                static_cast<uint32>( inoutDoc._listGameObjectNode.size() ) );
                 return true;
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     bool SceneCellSplitter::split( const SceneEngineSubsystems& services, SceneDocument& inoutDoc, string_view sceneName,
                                    vector<StreamingCellReference>* pOutListViolation )
     {
@@ -647,7 +644,7 @@ namespace sw
     void SceneCellSplitter::appendRenderFlags( const XMLNode& component, const PrimitiveRenderFlags& renderFlags )
     {
         const SerializeContext& context = SerializeContext::getDefault( SerializePurpose::Authoring );
-        const XMLNode           node    = component.appendChild( "_renderFlags" );
+        const XMLNode           node    = component.appendChild( SceneMeshKeys::kRenderFlags );
         for ( const PropertyInfo& flagProp : PrimitiveRenderFlags::StaticType()->getProperties() )
         {
             node.setAttribute( flagProp._name.c_str(), string_view( PropertySerializer::formatPropertyText( flagProp, ObjectAddress{ &renderFlags }, context ) ) );
@@ -694,10 +691,10 @@ namespace sw
             }
             return true;
         }
-        for ( const SceneDocument::SceneObjectNode& sceneObject : doc._listSceneObjectNode )
+        for ( const SceneDocument::GameObjectNode& gameObjectNode : doc._listGameObjectNode )
         {
             // 쿠커가 만든 씬 오브젝트(HLOD 대리, 조각의 `_hlodFileID`)는 열린 씬에 없으므로 뺀다.
-            const uint64 objectID = toObjectID( sceneObject._fileID );
+            const uint64 objectID = toObjectID( gameObjectNode._fileID );
             if ( objectID != 0 )
                 outPreview._listAlwaysLoadedID.push_back( objectID );
         }
@@ -705,9 +702,9 @@ namespace sw
         {
             StreamingCellPreviewCell& previewCell = outPreview._listCell.emplace_back();
             previewCell._cell                     = cell._cell;
-            for ( const SceneDocument::SceneObjectNode& sceneObject : cell._listSceneObjectNode )
+            for ( const SceneDocument::GameObjectNode& gameObjectNode : cell._listGameObjectNode )
             {
-                previewCell._listObjectID.push_back( toObjectID( sceneObject._fileID ) );
+                previewCell._listObjectID.push_back( toObjectID( gameObjectNode._fileID ) );
             }
         }
         return true;

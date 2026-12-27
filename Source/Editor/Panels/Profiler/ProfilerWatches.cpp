@@ -16,11 +16,11 @@ namespace sw::editor
         /** @brief 트레이스 값(`which` 0 스레드 수, 1 검색 일치 수)입니다. 배포 구성에는 트레이스가 없어 0 입니다. */
         [[nodiscard]] bool tryGetProfilerTraceValue( uint32 which, float64& outValue )
         {
-            const ProfilerPanel* pPanel = EditorPanelWatch::findPanel<ProfilerPanel>();
-            if ( pPanel == nullptr )
-                return false;
-            outValue = static_cast<float64>( which == 0 ? pPanel->getLoadedTraceThreadCount() : pPanel->getTraceSearchMatchCount() );
-            return true;
+            return EditorPanelWatch::readPanel<ProfilerPanel>( [which, &outValue]( const ProfilerPanel& panel )
+            {
+                outValue = static_cast<float64>( which == 0 ? panel.getLoadedTraceThreadCount() : panel.getTraceSearchMatchCount() );
+                return true;
+            } );
         }
 
         [[nodiscard]] bool tryGetProfilerLoadedTraceThreads( const GameObjectManager* /*pManager*/, float64& outValue )

@@ -13,7 +13,7 @@
 #include "Engine/World/Physics/Component/RigidBodyComponent.h"
 
 #include "Game/Framework/Runtime/Base/GameFrameworkOverlapAccess.h"
-#include "Game/Framework/Runtime/Base/Save/StatefulComponentRegistrar.h"
+#include "Game/Framework/Runtime/Base/Save/StatefulComponentAutoRegister.h"
 #include "Game/Framework/Runtime/Base/Trigger/OccupantIndex.h"
 #include "Game/Framework/Runtime/Gameplay/Interaction/InteractableComponent.h"
 
@@ -23,15 +23,12 @@ namespace sw
     {
         struct GimmickTriggerComponentInternal
         {
-            static constexpr FormatDesc kStateFormat{ "GTRG" };
+            static constexpr StateFormatDesc kStateFormat{ "GTRG" };
         };
 
-        const StatefulComponentRegistrar<GimmickTriggerComponent> s_gimmickTriggerComponentStateRegistration{ "GimmickTriggerComponent" };
+        const StatefulComponentAutoRegister<GimmickTriggerComponent> s_gimmickTriggerComponentStateRegistration{ "GimmickTriggerComponent" };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     GimmickTriggerComponent::GimmickTriggerComponent( GameObject& owner )
         : Component{ owner }
         , _bCountTriggers{ SW_FALSE }
@@ -179,16 +176,13 @@ namespace sw
     {
         _seenCompletedCount.store( read._completedCount, std::memory_order_relaxed );
     }
-} // namespace sw
 
-namespace sw
-{
     void GimmickTriggerComponent::onRegister( GameObjectManager& manager )
     {
         Component::onRegister( manager );
         _indexSource = getOwner().getHandle();
         (void)OccupantIndex::acquire( manager );
-        _overlapBeginSubscription = GameObjectEvents::listen<&GimmickTriggerComponent::handleOverlapBegin>( *this, GameFrameworkOverlapAccess::overlapBegin() );
+        _overlapBeginSubscription = GameObjectEvents::listen<&GimmickTriggerComponent::handleOverlapBegin>( *this, GameFrameworkOverlapAccess::getOverlapBeginEvent() );
         _overlapEndSubscription   = GameObjectEvents::listen<&GimmickTriggerComponent::handleOverlapEnd>( *this, GameFrameworkOverlapAccess::overlapEnd() );
     }
 
@@ -222,7 +216,7 @@ namespace sw
         io.value( unreadUses );
         if ( io.isWriting() )
             return;
-        io.check( damage >= 0.0f ); // `applyDamage` 는 양수만 쌓는다
+        io.validate( damage >= 0.0f ); // `applyDamage` 는 양수만 쌓는다
         io.end();
         if ( io.isOk() == false )
             return;

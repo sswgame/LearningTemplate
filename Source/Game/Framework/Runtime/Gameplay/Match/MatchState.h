@@ -26,7 +26,7 @@ namespace sw
 {
     struct MatchStepTag;
     /** @brief 점수판이 진행 중에 돈 고정 걸음 수입니다. 한 걸음 길이는 주인 시뮬레이션이 `MatchState::initialize` 에 준다. */
-    using MatchStep = StepCount<MatchStepTag>;
+    using MatchStepCount = StepCount<MatchStepTag>;
 
     class Archive;
     class ValidationContext;
@@ -43,10 +43,7 @@ namespace sw
         uint8    _bRespawn{ SW_TRUE };
         uint8    _bLastTeamStandingWins{ SW_FALSE }; ///< 살아 있는(부활할 수 있는) 팀이 하나 남으면 끝난다. 배틀로얄과 섬멸전에서 쓴다
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 팀 하나입니다. 리플렉션 구조체 — 점수판의 상태 칸(`vector`)이 원소로 싣는다. */
     REFLECT()
     struct MatchTeam
@@ -66,10 +63,7 @@ namespace sw
         PROPERTY( Min = 0, Max = 1 )
         uint8 _bEliminated{ SW_FALSE };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 참가자가 받은 피해 하나(도움 판정용)입니다. 리플렉션 구조체 — `MatchParticipant::_listDamage` 의 원소입니다. */
     REFLECT()
     struct MatchDamageRecord
@@ -111,10 +105,7 @@ namespace sw
         PROPERTY( Min = 0, Max = 1 )
         uint8 _bEliminated{ SW_FALSE }; ///< 더 이상 부활하지 않는다
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 판에서 일어난 일입니다. */
     struct MatchEvent
     {
@@ -128,7 +119,7 @@ namespace sw
             ParticipantEliminated,
             TeamEliminated, ///< _team 은 팀이고, _value 는 순위이다
             ScoreChanged,   ///< _team 은 팀이고, _value 는 새 점수이다
-            MatchEnded      ///< _team 은 이긴 팀이다(없으면 무승부)
+            MatchEnded,     ///< _team 은 이긴 팀이다(없으면 무승부)
         };
         optional<int32> _participant{};
         optional<int32> _other{};
@@ -136,10 +127,7 @@ namespace sw
         int32           _value{ 0 };
         Kind            _kind{ Kind::PhaseChanged };
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class MatchState
      * @brief 판의 점수판입니다. 누가 누구를 죽였는지는 게임이 `reportKill` 로 알립니다. 이 클래스는 몸과 체력을 알지 못합니다.
@@ -220,9 +208,9 @@ namespace sw
         PROPERTY( Transient )
         StepSeconds _step{}; ///< 한 걸음 길이. 설정처럼 `initialize` 가 받으므로 싣지 않는다
         PROPERTY( RuntimeState )
-        MatchStep _elapsedStep{}; ///< 시작(대기 뒤)부터 돈 걸음 수
+        MatchStepCount _elapsedStep{}; ///< 시작(대기 뒤)부터 돈 걸음 수
         PROPERTY( RuntimeState )
-        MatchStep _phaseStartStep{};       ///< 지금 단계에 들어온 걸음. 읽기가 `_elapsedStep` 이하인지 본다
+        MatchStepCount _phaseStartStep{};  ///< 지금 단계에 들어온 걸음. 읽기가 `_elapsedStep` 이하인지 본다
         PROPERTY( RuntimeState, Min = -1 ) // 승리 팀 없음은 팀 정본의 `kNoTeam`(-1, `TeamAttitude.h`)이다. 밖으로는 `getWinningTeam` 이 optional 로 낸다
         int32 _winningTeam;
         PROPERTY( RuntimeState )

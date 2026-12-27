@@ -40,10 +40,7 @@ namespace sw
         /** @brief 붙인 것을 풀고 @p velocity(월드, m/s)로 놓습니다. 0 이면 그냥 떨어뜨립니다. 강체는 집기 전의 종류 @p bodyType 으로 돌아갑니다. */
         virtual void release( GameObject& holder, GameObject& target, const float3& velocity, PhysicsBodyType bodyType ) = 0;
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class RigidBodyGrabPhysics
      * @brief 대상을 쥔 쪽 씬 컴포넌트에 월드 위치를 유지한 채 붙이고, 강체는 키네마틱으로 둡니다(트랜스폼을 따르며, 밀린 것이 속도를 받음). 놓을 때 분리하고 집기 전의 종류로 되돌리며(유니티 XRI `wasKinematic` 자리)
@@ -55,10 +52,7 @@ namespace sw
         [[nodiscard]] bool attach( GameObject& holder, GameObject& target, const float3& localOffset ) override;
         void               release( GameObject& holder, GameObject& target, const float3& velocity, PhysicsBodyType bodyType ) override;
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class GrabberComponent
      * @brief 하나를 집어 들고(`grab`) 던지거나(`throwHeld`) 내려놓습니다(`dropHeld`). 소켓에 붙이기(무기를 등에 메기)는 `grab` 에 그 소켓의 위치를 오프셋으로 줍니다.

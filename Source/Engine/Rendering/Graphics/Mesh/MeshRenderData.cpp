@@ -106,6 +106,13 @@ namespace sw
                 pDevice->releaseHandle( indexBuffer );
             return false;
         }
+        // meshlet 경계는 CPU 정점이 있는 지금 만든다. 버퍼를 붙이기 전에 채워, 올라갔다고 보이는 메시에는 늘 있다.
+        if ( MeshletSet::isEligible( _owner ) )
+        {
+            vector<uint32> listBoundary;
+            MeshletSet::collectBoundaries( _owner, listBoundary );
+            _meshlets.build( listVertex, listLODVertex, listIndex, listLODIndex, listBoundary );
+        }
         _vertex.attach( pDevice, vertexBuffer );
         _index.attach( pDevice, indexBuffer );
         _indexStride = indexStride;
@@ -157,6 +164,7 @@ namespace sw
         _vertex.release();
         _index.release();
         _pUploadedDynamic.reset();
+        _meshlets._listMeshlet.clear();
     }
 
     void RHIDeviceBuffer::release()

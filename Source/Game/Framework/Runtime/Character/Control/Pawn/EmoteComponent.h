@@ -31,10 +31,7 @@ namespace sw
         PROPERTY( Tooltip = "Loop: repeats until the body moves (dance); Once: plays once and returns; PingPong is rejected at begin play" )
         LoopMode _loopMode{ LoopMode::Once };
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class EmoteComponent
      * @brief 폰 의도의 버튼이 발동하면 그 이모트의 동작을 틀고, 이동 의도 · 공중 · 매달림에서 그쳐 그 전 상태로 돌아갑니다. 한 번짜리는 동작이 끝나면 돌아갑니다.

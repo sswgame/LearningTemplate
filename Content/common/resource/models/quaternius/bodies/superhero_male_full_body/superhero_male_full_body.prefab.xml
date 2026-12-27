@@ -1,0 +1,25 @@
+<Prefab formatVersion="0" name="superhero_male_full_body">
+	<GameObject _schemaVersion="0" _name="superhero_male_full_body" _bActive="true">
+		<_listComponent>
+			<SkeletalMeshComponent _componentName="SkeletalMeshComponent"
+			                       _localID="1"
+			                       _bActive="true"
+			                       _meshID="guid:ec3163ce674598cf46d324476b23d553"
+			                       _materialPath="guid:e84a2949c8ffef336f372a7c0ff36bc2"
+			                       _sectionName="mi_hair_1"
+			                       _skeletonPath="guid:ac7f26d4121404fb8213cef8aa0a6ed8" />
+			<MeshSectionComponent _componentName="MeshSectionComponent"
+			                      _localID="2"
+			                      _bActive="true"
+			                      _attachComponent="#0000000000000001"
+			                      _materialPath="guid:ce2a0ffa572ee49a5e76d3e7069b6ff6"
+			                      _sectionName="mi_eyes" />
+			<MeshSectionComponent _componentName="MeshSectionComponent"
+			                      _localID="3"
+			                      _bActive="true"
+			                      _attachComponent="#0000000000000001"
+			                      _materialPath="guid:e4e3ae351cca447042468e7f6ce80446"
+			                      _sectionName="mi_superhero_male" />
+		</_listComponent>
+	</GameObject>
+</Prefab>

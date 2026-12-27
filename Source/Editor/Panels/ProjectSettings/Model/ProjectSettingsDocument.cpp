@@ -193,10 +193,7 @@ namespace sw::editor
             }
         };
     } // namespace
-} // namespace sw::editor
 
-namespace sw::editor
-{
     ProjectSettingsDocument::ProjectSettingsDocument( CommandStack& stack, InteractionDelegate readInteraction )
         : _pType{ nullptr }
         , _current{}
@@ -272,7 +269,7 @@ namespace sw::editor
         if ( _current.isValid() == false )
             return false;
         _nonDefaultKeyCount = kStaleKeyCount; // `apply` 가 값을 쓴다
-        return _state.getEditRecorder().edit( label, [&apply]()
+        return _state.getEditRecorder().edit( label, [&apply]
         { return apply(); } );
     }
 
@@ -349,7 +346,7 @@ namespace sw::editor
             (void)revert(); // 읽지 못하면 revert 가 상태를 Invalid 로 남기고 저장을 막는다
             return;
         }
-        (void)_state.getEditRecorder().edit( "Reset to Default", [this]()
+        (void)_state.getEditRecorder().edit( "Reset to Default", [this]
         {
             const string before = captureText();
             replaceWithDefault();
@@ -415,7 +412,7 @@ namespace sw::editor
         {
             XMLDocument document; // 차이 글은 파일이 아니라 그 요소 하나다
             const bool  bElementRead = document.parse( differenceText, _path.str() ) &&
-                                      ConfigSubsystem::readConfigXMLElement( fresh.get(), *_pType, document.getRoot(), _path.c_str() );
+                                       ConfigSubsystem::readConfigXMLElement( fresh.get(), *_pType, document.getRoot(), _path.c_str() );
             if ( bElementRead == false )
                 return false;
         }

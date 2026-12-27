@@ -33,12 +33,12 @@ namespace sw
     ENUM()
     enum class CityBuildingKind : uint8
     {
-        House = 0, ///< 사람이 산다. 서비스와 물자를 받으면 단계가 오른다
-        Service,   ///< 서비스를 낸다(걸어 다니는 일꾼이나 반경으로 전달한다)
-        Producer,  ///< 물자를 만든다(농장, 공방). 만든 물자는 수레가 창고로 나른다
-        Storage,   ///< 물자를 쌓아 둔다(곡물 창고, 저장 마당)
-        Market,    ///< 창고에서 물자를 사 와서 상인이 집집마다 판다(바자)
-        Decoration ///< 매력도만 높인다(정원, 조각)
+        House = 0,  ///< 사람이 산다. 서비스와 물자를 받으면 단계가 오른다
+        Service,    ///< 서비스를 낸다(걸어 다니는 일꾼이나 반경으로 전달한다)
+        Producer,   ///< 물자를 만든다(농장, 공방). 만든 물자는 수레가 창고로 나른다
+        Storage,    ///< 물자를 쌓아 둔다(곡물 창고, 저장 마당)
+        Market,     ///< 창고에서 물자를 사 와서 상인이 집집마다 판다(바자)
+        Decoration, ///< 매력도만 높인다(정원, 조각)
     };
 
     /** @brief 서비스를 전달하는 방법입니다. */
@@ -46,7 +46,7 @@ namespace sw
     enum class CityDelivery : uint8
     {
         Walker = 0, ///< 일꾼이 도로를 돌아다니며 지나는 집에 전달한다(파라오의 순회 일꾼)
-        Radius      ///< 반경 안의 집에 항상 전달한다(우물)
+        Radius,     ///< 반경 안의 집에 항상 전달한다(우물)
     };
 
     /**
@@ -113,7 +113,7 @@ namespace sw
     enum class CityTradeDirection : uint8
     {
         Export = 0, ///< 창고의 재고를 팔고 돈을 받는다
-        Import      ///< 돈을 내고 창고에 받는다
+        Import,     ///< 돈을 내고 창고에 받는다
     };
 
     /** @brief 이웃 도시와의 거래 하나입니다(심시티의 이웃 거래 · 파라오의 무역로). 연 거래만 달 결산에서 움직입니다. */
@@ -135,10 +135,79 @@ namespace sw
         PROPERTY( Min = 0 )
         int32 _price{ 0 }; ///< 하나의 값(이웃마다 다르다)
     };
-} // namespace sw
 
-namespace sw
-{
+    /** @brief 구역의 수요를 재는 방식입니다(심시티의 RCI). 종류마다 수요의 식이 다르다. */
+    ENUM()
+    enum class CityZoneDemand : uint8
+    {
+        Residential = 0, ///< 일자리 + base − 일할 수 있는 사람
+        Commercial,      ///< 인구 + base − 상업 건물 수 × perBuilding
+        Industrial,      ///< 일할 수 있는 사람 + base − 일자리
+    };
+
+    /** @brief 구역 한 종류입니다(`<Zone>` 행). 수요가 있으면 칠한 땅에 `building` 이 저절로 섭니다 — 짓는 값은 시가 아니라 민간이 냅니다. */
+    REFLECT()
+    struct CityZoneDef
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Required )
+        hashed_string _id{};
+        PROPERTY( Required )
+        string _name{};
+        PROPERTY( Required )
+        hashed_string _building{};
+        PROPERTY( Required )
+        CityZoneDemand _demand{ CityZoneDemand::Residential };
+        PROPERTY( Required )
+        SRGBColor _color{}; ///< 칠한 땅에 덮는 표시의 색
+        PROPERTY( Min = 0 )
+        int32 _cost{ 1 }; ///< 칸 하나를 칠하는 값
+        PROPERTY( Name = "base" )
+        int32 _baseDemand{ 0 }; ///< 아무것도 없을 때의 수요(첫 건물이 서게 하는 값)
+        PROPERTY( Min = 1 )
+        int32 _perBuilding{ 20 }; ///< 상업 건물 하나가 맡는 사람 수
+    };
+
+    /** @brief 도로를 따라 이어지는 공급망 하나입니다(`<Utility>` 행 — 전기 · 수도 · 쓰레기). 건물의 `supply` 가 같은 도로망의 집 사람 수 × `perPerson` 이상이어야 공급된다. */
+    REFLECT()
+    struct CityUtilityDef
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Required )
+        hashed_string _id{};
+        PROPERTY( Required )
+        string _name{};
+        PROPERTY( Required, Min = 0.0 )
+        float32 _perPerson{ 1.0f };
+    };
+
+    /** @brief 재난 한 종류입니다(`<Disaster>` 행). 달 결산마다 `chance` 로 일어나 무작위 건물 둘레 `radius` 를 덮칩니다. */
+    REFLECT()
+    struct CityDisasterDef
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Required )
+        hashed_string _id{};
+        PROPERTY( Required )
+        string _name{};
+        PROPERTY( Name = "chance", Min = 0.0, Max = 1.0 )
+        float32 _monthlyChance{ 0.0f };
+        PROPERTY( Min = 0 )
+        int32 _radius{ 0 };
+        PROPERTY( Name = "casualties", Min = 0.0, Max = 1.0 )
+        float32 _casualtyRatio{ 0.0f }; ///< 덮친 집에서 잃는 사람의 비율(올림)
+        PROPERTY( Name = "destroys" )
+        bool _bDestroys{ false }; ///< 덮친 건물을 허문다
+        PROPERTY( Name = "preventedBy" )
+        hashed_string _preventedBy{}; ///< 이 서비스를 받는 집은 피해가 없다(소방 · 병원의 자리)
+        PROPERTY( Name = "minPopulation", Min = 0 )
+        int32 _minPopulation{ 0 };                                       ///< 인구가 이보다 적으면 저절로 일어나지 않는다
+        int32 _preventedServiceIndex{ constant::invalid_index::kInt32 }; ///< `_preventedBy` 의 행 번호 — 읽을 때 푼다
+    };
+
     /** @brief 건물 하나입니다. */
     REFLECT()
     struct CityBuildingDef
@@ -185,15 +254,17 @@ namespace sw
         hashed_string _requiredTerrain{}; ///< 적었으면 건물 발밑이 모두 이 땅이어야 한다
         PROPERTY()
         CityDelivery _delivery{ CityDelivery::Walker };
-        int32        _serviceIndex{ constant::invalid_index::kInt32 }; ///< `_service` 의 행 번호(없으면 -1) — 읽을 때 푼다
-        int32        _terrainIndex{ constant::invalid_index::kInt32 }; ///< `_requiredTerrain` 의 행 번호(없으면 -1) — 읽을 때 푼다
+        PROPERTY()
+        hashed_string _utility{}; ///< 적었으면 그 공급망에 `supply` 만큼 낸다(일꾼이 있어야 낸다)
+        PROPERTY( Min = 0 )
+        int32 _supply{ 0 };
+        int32 _utilityIndex{ constant::invalid_index::kInt32 }; ///< `_utility` 의 행 번호 — 읽을 때 푼다
+        int32 _serviceIndex{ constant::invalid_index::kInt32 }; ///< `_service` 의 행 번호(없으면 -1) — 읽을 때 푼다
+        int32 _terrainIndex{ constant::invalid_index::kInt32 }; ///< `_requiredTerrain` 의 행 번호(없으면 -1) — 읽을 때 푼다
 
         bool needsTerrain() const { return _terrainIndex >= 0; }
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 집 한 단계입니다. 단계 번호가 곧 배열 index 입니다(0 은 처음 짓는 오두막). */
     REFLECT()
     struct CityHouseLevelDef
@@ -215,11 +286,11 @@ namespace sw
         PROPERTY( Name = "services" )
         vector<hashed_string> _listRequiredService{};
         vector<int32>         _listServiceIndex{}; ///< `_listRequiredService` 의 행 번호 — 읽을 때 푼다
+        PROPERTY( Name = "utilities" )
+        vector<hashed_string> _listRequiredUtility{};
+        vector<int32>         _listUtilityIndex{}; ///< `_listRequiredUtility` 의 행 번호 — 읽을 때 푼다
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 도시 규칙의 수치입니다. 시간 단위는 게임 초입니다.
      * @details 규칙 자산이다 — 도시 카탈로그의 `<Rules …/>` 한 줄이 모든 칸을 적는다(`Required`, 없으면 카탈로그 로드가 실패한다). 도시는 카탈로그에서만 받으므로
@@ -263,10 +334,7 @@ namespace sw
         PROPERTY( Required )
         hashed_string _currency{}; ///< 빌린 지갑에서 쓰는 통화
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief `<CityCatalog>` 루트 속성의 스키마입니다. */
     REFLECT()
     struct CityCatalogRootDef
@@ -276,13 +344,10 @@ namespace sw
         PROPERTY( Min = 0 )
         int32 _roadCost{ 2 }; ///< 도로 한 칸의 값
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class CityCatalog
-     * @brief `<CityCatalog roadCost="2"><Terrain .../><Service .../><Good .../><Building .../><HouseLevel .../></CityCatalog>` 를 읽습니다. 키 이름은 `Content/game/data/nile_city/nile_city.city.xml` 입니다.
+     * @brief `<CityCatalog roadCost="2"><Terrain .../><Service .../><Good .../><Building .../><HouseLevel .../></CityCatalog>` 를 읽습니다. 키 이름은 `Content/game/hub/resource/definitions/nile_city/nile_city.city.xml` 입니다.
      * @details 집은 `kind="House"` 인 건물 하나(보통 1셀)이고, 단계 정의는 `<HouseLevel>` 을 적은 순서대로 읽는다.
      */
     class SW_KIT_API CityCatalog : public XMLCatalog<CityCatalog>
@@ -293,7 +358,7 @@ namespace sw
         /** @brief 데이터 종류 이름입니다(`SW_ASSET_TYPE` 등록 줄과 팩 경로 `GamePackDataUtil::tryMakeKindPath` 가 이것을 쓴다). */
         static constexpr const utf8* kDataKind = "city";
         /** @brief 이 데이터 종류입니다(등록은 `CityCatalog.cpp` 의 공유 캐시 줄이 로더를 더한다). 접미사가 없어 타입 있는 참조 `AssetRef<CityCatalog>` 는 경로 규칙으로 가른다. */
-        static constexpr AssetTypeDef kAssetType = AssetTypeDef::makePackData( kDataKind, {} );
+        static constexpr AssetTypeDesc kAssetType = AssetTypeDesc::makePackData( kDataKind, {} );
 
         CityCatalog();
 
@@ -309,7 +374,12 @@ namespace sw
         const vector<CityServiceDef>&    getServiceRows() const { return _serviceCatalog.getAll(); }
         const vector<CityHouseLevelDef>& getHouseLevels() const { return _listHouseLevel; }
         const vector<CityTradeDef>&      getTrades() const { return _tradeCatalog.getAll(); }
-        int32                            getRoadCost() const { return _roadCost; }
+        const vector<CityZoneDef>&       getZones() const { return _zoneCatalog.getAll(); }
+        const vector<CityUtilityDef>&    getUtilities() const { return _utilityCatalog.getAll(); }
+        const vector<CityDisasterDef>&   getDisasters() const { return _disasterCatalog.getAll(); }
+        /** @brief 구역 @p id 의 행 번호입니다. 도시의 칸(`CityTile::_zone`)은 이 번호 + 1 이다. */
+        optional<int32> findZoneIndex( const hashed_string& id ) const { return _zoneCatalog.findIndex( id ); }
+        int32           getRoadCost() const { return _roadCost; }
         /** @brief 규칙(`<Rules>`)입니다. 로드에 성공한 카탈로그는 반드시 한 줄을 가진다. */
         const CityRules& getRules() const { return _rules; }
 
@@ -320,6 +390,8 @@ namespace sw
         [[nodiscard]] bool           loadBuilding( const XMLNode& node, ValidationContext& context );
         [[nodiscard]] bool           loadHouseLevel( const XMLNode& node, ValidationContext& context );
         [[nodiscard]] bool           loadTrade( const XMLNode& node, ValidationContext& context );
+        [[nodiscard]] bool           loadZone( const XMLNode& node, ValidationContext& context );
+        [[nodiscard]] bool           loadDisaster( const XMLNode& node, ValidationContext& context );
 
     private:
         GameCatalog<CityTerrainDef>  _terrainCatalog;
@@ -327,6 +399,9 @@ namespace sw
         GameCatalog<CityBuildingDef> _buildingCatalog;
         GameCatalog<CityGoodDef>     _goodCatalog;
         GameCatalog<CityTradeDef>    _tradeCatalog;
+        GameCatalog<CityZoneDef>     _zoneCatalog;
+        GameCatalog<CityUtilityDef>  _utilityCatalog;
+        GameCatalog<CityDisasterDef> _disasterCatalog;
         vector<CityHouseLevelDef>    _listHouseLevel;
         int32                        _roadCost;
         CityRules                    _rules;

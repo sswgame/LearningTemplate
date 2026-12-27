@@ -10,7 +10,7 @@
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 
-#include "Game/Framework/Runtime/Base/GameData/DepletingValue.h"
+#include "Game/Framework/Runtime/Base/GameData/DepletionUtil.h"
 #include "Game/Framework/Runtime/Base/GameMode/GameSound.h"
 #include "Game/Framework/Runtime/Base/Minigame/MinigameStack.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/ItemStackList.h"
@@ -21,11 +21,11 @@ namespace sw
     {
         struct GhostHuntGameModeComponentInternal
         {
-            static constexpr FormatDesc kStateFormat{ "GHGM", 4 }; ///< 4: 가방 슬롯에 부옵션 · 강화 실패 누적. 옛 판은 읽지 않는다
-            static constexpr float32    kFurnitureSpacing = 2.0f;  ///< 안쪽 벽을 따라 놓은 가구 사이(m)
-            static constexpr float32    kFurnitureWallGap = 1.0f;  ///< 안쪽 벽에서 가구까지(m)
-            static constexpr float32    kGhostDepthRatio  = 0.25f; ///< 유령이 처음 숨는 자리 — 방 가운데에서 방 깊이의 이 비율만큼 안쪽
-            static constexpr float32    kGhostWallGap     = 0.5f;  ///< 유령은 방의 벽에서 이만큼 안쪽에만 있다(m)
+            static constexpr StateFormatDesc kStateFormat{ "GHGM" };
+            static constexpr float32         kFurnitureSpacing = 2.0f;  ///< 안쪽 벽을 따라 놓은 가구 사이(m)
+            static constexpr float32         kFurnitureWallGap = 1.0f;  ///< 안쪽 벽에서 가구까지(m)
+            static constexpr float32         kGhostDepthRatio  = 0.25f; ///< 유령이 처음 숨는 자리 — 방 가운데에서 방 깊이의 이 비율만큼 안쪽
+            static constexpr float32         kGhostWallGap     = 0.5f;  ///< 유령은 방의 벽에서 이만큼 안쪽에만 있다(m)
 
             /** @brief 카탈로그에 유령 · 불이 정해진 방이면 true 입니다(복도는 그래프에만 있다). */
             static bool isHaunted( const GhostCatalog& catalog, const AreaDef& area ) { return catalog.findRoom( area._id ) != nullptr; }
@@ -109,7 +109,7 @@ namespace sw
 
     float32 GhostHuntGameModeComponent::getHealthRatio() const
     {
-        return DepletingValue::ratio( _health, _maxHealth );
+        return DepletionUtil::ratio( _health, _maxHealth );
     }
 
     float2 GhostHuntGameModeComponent::computeFurniturePosition( const GhostFurnitureDef& furniture ) const
@@ -150,8 +150,8 @@ namespace sw
 
     void GhostHuntGameModeComponent::movePlayer( const float2& delta )
     {
-        const AreaWalk walk = _graph.walk( requireMansion().getCurrentRoom(), _playerPosition, delta, _flags );
-        _playerPosition     = walk._position;
+        const AreaWalkResult walk = _graph.walk( requireMansion().getCurrentRoom(), _playerPosition, delta, _flags );
+        _playerPosition           = walk._position;
         if ( walk._pBlocked != nullptr )
         {
             const GhostDoorResult door = requireMansion().unlockDoor( walk._pBlocked->_kind ); // 연결의 종류가 문 id 다
@@ -190,13 +190,13 @@ namespace sw
             movePlayer( float2{ suction._drag._x, suction._drag._z } );
             return;
         }
-        for ( const HidingGhostDef& boo : _pCatalog->getBoos() )
+        for ( const HidingGhostDef& boo : _pCatalog->getHidingGhosts() )
         {
-            const HidingGhostInstance* const pBoo       = requireMansion().findBoo( boo._id );
+            const HidingGhostInstance* const pBoo       = requireMansion().findHidingGhost( boo._id );
             const GhostFurnitureDef* const   pFurniture = pBoo != nullptr ? _pCatalog->findFurniture( pBoo->_furniture ) : nullptr;
             const bool                       bHere      = pBoo != nullptr && pBoo->_state == HidingGhostState::Revealed && pBoo->_room == requireMansion().getCurrentRoom();
             const bool                       bInReach   = bHere && ( pFurniture == nullptr || ( computeFurniturePosition( *pFurniture ) - _playerPosition ).getLength() <= _useRadius );
-            if ( bInReach && requireMansion().damageBoo( boo._id, encounter.computeVacuumPower() * deltaTime ) )
+            if ( bInReach && requireMansion().damageHidingGhost( boo._id, encounter.computeVacuumPower() * deltaTime ) )
                 SW_LOG_INFO_ID( "GhostHunt.BooCaught", "[GhostHunt] caught '%#'", boo._id.c_str() );
         }
     }
@@ -210,9 +210,18 @@ namespace sw
             const bool bInReach = furniture._room == requireMansion().getCurrentRoom() && ( computeFurniturePosition( furniture ) - _playerPosition ).getLength() <= _useRadius;
             if ( bInReach == false )
                 continue;
+            if ( furniture._bWorkbench )
+            {
+                if ( requireMansion().upgradeVacuum( furniture._id ) == false )
+                    return; // 동전이 모자라거나 마지막 단계다
+                getSoundQueue().queueEvent( _coinsSound );
+                SW_LOG_INFO_ID( "GhostHunt.VacuumUpgraded", "[GhostHunt] vacuum stage %# - %# coins left", requireMansion().getEncounter().getVacuumStage(), getCoins() );
+                return;
+            }
             ItemStackList           loot;
             const uint32            walletRevision = _wallet.getRevision();
-            const GhostSearchResult result         = requireMansion().searchFurniture( furniture._id, furniture._bShake ? GhostSearchMode::Shake : GhostSearchMode::Vacuum, loot ); // 동전 줄은 저택이 지갑에 넣는다
+            const GhostSearchMode   mode           = furniture.allowsSearch( GhostSearchMode::Shake ) ? GhostSearchMode::Shake : GhostSearchMode::Vacuum;
+            const GhostSearchResult result         = requireMansion().searchFurniture( furniture._id, mode, loot ); // 동전 줄은 저택이 지갑에 넣는다
             if ( loot.getItems().empty() == false || _wallet.getRevision() != walletRevision )
                 getSoundQueue().queueEvent( _coinsSound );
             for ( const ItemStack& stack : loot.getItems() )
@@ -291,9 +300,9 @@ namespace sw
         {
             const GhostInstance* const pGhost = requireMansion().getEncounter().findGhost( event._ghostID );
             const bool                 bHit   = event._type == GhostEventKind::AttackLanded && pGhost != nullptr &&
-                              float3::getHorizontalDistance( pGhost->_position, getPlayerPosition()._value ) <= _ghostReach;
+                                                float3::getHorizontalDistance( pGhost->_position, getPlayerPosition()._value ) <= _ghostReach;
             if ( bHit )
-                (void)DepletingValue::take( _health, event._amount ); // 다했는지는 아래에서 본다
+                (void)DepletionUtil::take( _health, event._amount ); // 다했는지는 아래에서 본다
             const hashed_string& ghostSound = bHit ? _hurtSound : _arrGhostSound[event._type];
             getSoundQueue().queueEvent( ghostSound );
         }
@@ -309,6 +318,10 @@ namespace sw
                 const int32 roomCount = countRooms();
                 bAllLit               = litCount == roomCount;
                 SW_LOG_INFO_ID( "GhostHunt.RoomLit", "[GhostHunt] '%#' is lit (%# of %#)", event._id.c_str(), litCount, roomCount );
+            }
+            else if ( event._type == GhostMansionEventKind::BooEscaped )
+            {
+                SW_LOG_INFO_ID( "GhostHunt.BooEscaped", "[GhostHunt] '%#' fled to '%#'", event._id.c_str(), event._room.c_str() );
             }
             else if ( event._type == GhostMansionEventKind::KeyAwarded )
             {
@@ -327,9 +340,9 @@ namespace sw
         MinigameResultValue::addMoney( outListValue, getCoins() );
     }
 
-    bool GhostHuntGameModeComponent::readCameraFocus( GameObjectHandle& outFocusObject, float3& outFocusPosition ) const
+    bool GhostHuntGameModeComponent::tryGetCameraFocus( GameObjectHandle& outFocusObject, float3& outFocusPosition ) const
     {
-        return answerCameraFocus( getPlayerPosition()._value, outFocusObject, outFocusPosition );
+        return tryMakeCameraFocus( getPlayerPosition()._value, outFocusObject, outFocusPosition );
     }
 
     int32 GhostHuntGameModeComponent::countLitRooms() const
@@ -354,6 +367,38 @@ namespace sw
         return static_cast<int32>( _wallet.getBalance( requireCatalog().getCurrency() ) );
     }
 
+    const GhostInstance* GhostHuntGameModeComponent::findFirstGhost() const
+    {
+        if ( _mansion.has_value() == false )
+            return nullptr;
+        for ( const GhostInstance& ghost : _mansion->getEncounter().getGhosts() )
+        {
+            if ( ghost._state != GhostState::Caught )
+                return &ghost;
+        }
+        return nullptr;
+    }
+
+    optional<GhostState> GhostHuntGameModeComponent::findGhostState() const
+    {
+        const GhostInstance* const pGhost = findFirstGhost();
+        return pGhost != nullptr ? optional<GhostState>{ pGhost->_state } : nullopt;
+    }
+
+    optional<float32> GhostHuntGameModeComponent::findGhostHealth() const
+    {
+        const GhostInstance* const pGhost = findFirstGhost();
+        return pGhost != nullptr ? optional<float32>{ pGhost->_hp } : nullopt;
+    }
+
+    bool GhostHuntGameModeComponent::hurtPlayer( float32 damage )
+    {
+        if ( isAcceptingInput() == false || damage <= 0.0f )
+            return false;
+        (void)DepletionUtil::take( _health, damage ); // 다했는지는 다음 걸음의 `settle` 이 본다
+        return true;
+    }
+
     void GhostHuntGameModeComponent::serializeGameState( StateIO& io )
     {
         using Internal = GhostHuntGameModeComponentInternal;
@@ -361,7 +406,7 @@ namespace sw
         if ( io.isOk() == false )
             return;
         // 저택은 그래프 · 깃발 · 가방 · 지갑을 빌린다 — 지역 사본에 읽으면 빌린 주소가 사본을 가리킨다. 새로 연 저택에 바로 읽는다(거절되면 베이스가 앞 상태로 되돌린다).
-        if ( io.check( isStarted() ) == false ) // 카탈로그 · 방 그래프 · 전리품 표는 `startGame` 이 묶는다
+        if ( io.validate( isStarted() ) == false ) // 카탈로그 · 방 그래프 · 전리품 표는 `startGame` 이 묶는다
             return;
         if ( io.isReading() && initializeMansion() == false )
         {
@@ -377,7 +422,7 @@ namespace sw
         AreaGraphProgress progress = _graph.captureProgress();
         progress.serializeLists( io );
         io.value( *_mansion ); // 자리 · 체력 · 결과는 상태 칸이다(`GameModeComponent::serializeState`)
-        io.check( io.isWriting() || _graph.findArea( requireMansion().getCurrentRoom() ) != nullptr );
+        io.validate( io.isWriting() || _graph.findArea( requireMansion().getCurrentRoom() ) != nullptr );
         io.end();
         if ( io.isWriting() || io.isOk() == false )
             return;

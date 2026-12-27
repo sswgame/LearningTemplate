@@ -31,12 +31,12 @@
 #include "Engine/World/Object/Component/Component.h"
 #include "Engine/World/Object/Prefab/PrefabAsset.h"
 
-#include "Game/Framework/Kits/Feature/Network/NetClientServer/PredictedPawnReplicator.h"
+#include "Game/Framework/Kits/Feature/Network/NetClientServer/ClientPawnPrediction.h"
 #include "Game/Framework/Kits/Feature/Network/NetClientServer/RemotePawnTable.h"
 #include "Game/Framework/Kits/Feature/Network/NetClientServer/ServerPawnSlot.h"
 #include "Game/Framework/Runtime/Character/Control/Intent/ControlIntent.h"
 #include "Game/Framework/Runtime/Character/Movement/CharacterMovementComponent.h"
-#include "Game/Framework/Runtime/Gameplay/Gimmick/Movement/TickedFloorStep.h"
+#include "Game/Framework/Runtime/Gameplay/Gimmick/Movement/ScopedMovingPlatformPose.h"
 #include "Game/Framework/Runtime/Gameplay/Vehicle/MountMovementComponent.h"
 #include "Game/Samples/Hub/HubNetIDs.h"
 #include "Game/Samples/Hub/HubPawnNetSession.h"
@@ -47,7 +47,7 @@
 
 namespace sw
 {
-    struct NetLinkValue;
+    struct SceneNetContext;
 
     class ControlSystem;
     class GameObject;
@@ -74,7 +74,7 @@ namespace sw
         uint8 _mountNumber{ 0 }; ///< 탄 말의 번호(`_listMount` 차례 + 1). 0 이면 걷는다. 범위는 cpp 의 static_assert 가 `kMaxMount` 와 맞춘다
 
         PROPERTY( Replicated )
-        TickedFloorOffset _floorTickOffset{}; ///< 서버가 연결마다 정한다 — 예측 · 다시 돌리기가 서버와 같은 틱의 바닥 위에서 걷는다
+        MovingPlatformTickOffset _floorTickOffset{}; ///< 서버가 연결마다 정한다 — 예측 · 다시 돌리기가 서버와 같은 틱의 바닥 위에서 걷는다
     };
 
     /** @brief 남에게 보이는 폰 · 말 하나의 복제 객체 상태입니다. 보간해 그리기만 하므로 양자화한다. */
@@ -109,10 +109,7 @@ namespace sw
         uint32        _pawnNetObjectID{ 0 };
         uint32        _inputTick{ 0 }; ///< 이 입력의 틱 — 상태의 `_floorTickOffset` 을 더하면 바닥의 틱이다
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class HubPawnReplicationComponent
      * @brief 허브의 폰 복제입니다. 규칙은 파일 머리말을 보세요.
@@ -185,23 +182,23 @@ namespace sw
         /** @brief 클라이언트 — 남의 폰 모습 하나입니다. */
         struct RemotePawn
         {
-            GameObjectHandle   _object{};
-            Subscription       _seatSuspension{}; ///< 타고 있는 동안의 캡슐 멈춤
-            PawnFloorPlacement _floor{};          ///< 그린 자리가 디딘 바닥과 그 바닥 기준 자리
-            uint32             _netObjectID{ 0 };
+            GameObjectHandle  _object{};
+            Subscription      _seatSuspension{}; ///< 타고 있는 동안의 캡슐 멈춤
+            PawnBasedPosition _floor{};          ///< 그린 자리가 디딘 바닥과 그 바닥 기준 자리
+            uint32            _netObjectID{ 0 };
         };
 
         /** @brief 바닥 위에 보이는 첫 남의 폰의 바닥 자리입니다. 없으면 바닥 밖입니다. */
-        PawnFloorPlacement findRemoteFloor() const { return PawnFloorPlacement::findFirstRider( _remotePawnTable.getEntries() ); }
+        PawnBasedPosition findRemoteFloor() const { return PawnBasedPosition::findFirstRider( _remotePawnTable.getEntries() ); }
         /** @brief 넷 걸음 한 프레임입니다(틱 뒤 · 게임 스레드). */
         void runNetFrame( GameObjectManager& manager );
         /** @brief 허브 링크가 섰으면 역할에 맞는 복제기를 한 번 세웁니다. */
-        void startRole( const NetLinkValue& link, const HubSimulationComponent& hub );
+        void startRole( const SceneNetContext& link, const HubSimulationComponent& hub );
         /** @brief 복제기를 떼고 움직이던 몸을 되돌립니다. 두 번 불러도 됩니다. */
         void stopRole( GameObjectManager& manager );
 
         // 서버
-        void runServerFrame( GameObjectManager& manager, const HubSimulationComponent& hub, const NetLinkValue& link, float32 seconds );
+        void runServerFrame( GameObjectManager& manager, const HubSimulationComponent& hub, const SceneNetContext& link, float32 seconds );
         void syncServerPawnList( GameObjectManager& manager, const HubSimulationComponent& hub );
         void spawnServerPawn( GameObjectManager& manager, const HubSimulationComponent& hub, const HubAvatarSession& session );
         void removeServerPawn( GameObjectManager& manager, const ServerPawn& pawn );
@@ -240,7 +237,7 @@ namespace sw
         /** @brief 이 폰이 디딘 움직이는 바닥의 번호입니다(0 이면 없다). */
         uint8 findFloorNumber( const GameObjectManager& manager, const GameObject& pawnObject ) const;
         /** @brief 바닥 @p floorNumber 의 틱 @p tick 자세입니다. 없는 바닥이면 false 입니다. */
-        [[nodiscard]] bool computeFloorPose( const GameObjectManager& manager, uint8 floorNumber, float64 tick, float3& outPosition, quaternion& outRotation ) const;
+        [[nodiscard]] bool tryComputeFloorPose( const GameObjectManager& manager, uint8 floorNumber, float64 tick, float3& outPosition, quaternion& outRotation ) const;
         /** @brief 네트 틱 @p netTick 을 씬의 바닥이 읽는 조종 틱으로 알립니다. */
         void publishFloorTick( ControlSystem& control, int64 netTick ) const;
         /** @brief 클라이언트가 지금 그리는 바닥 틱(소수)입니다. */
@@ -266,7 +263,7 @@ namespace sw
         HubPawnNetSession _session;
         Subscription      _localBodySuspension; ///< 서버 — 아무도 조종하지 않는 씬의 플레이어 몸의 멈춤
         PROPERTY( Transient )
-        PredictedPawnReplicator<HubPawnState, HubPawnInput> _predictedPawn; ///< 클라이언트 — 자기 폰의 고정 틱 · 발동 · 예측 · 보정
+        ClientPawnPrediction<HubPawnState, HubPawnInput> _predictedPawn; ///< 클라이언트 — 자기 폰의 고정 틱 · 발동 · 예측 · 보정
         PROPERTY( Transient )
         vector<ServerPawn> _listServerPawn;
         PROPERTY( Transient )
@@ -278,15 +275,15 @@ namespace sw
         PROPERTY( Transient )
         vector<uint32> _listNetObjectScratch; ///< 클라이언트 — 보이는 복제 객체
         PROPERTY( Transient )
-        vector<uint8>    _bytesScratch;
-        TickedFloorStep* _pFloorStep; ///< 이번 넷 프레임의 바닥 장치(프레임 동안만, 소유하지 않음)
+        vector<uint8>             _bytesScratch;
+        ScopedMovingPlatformPose* _pFloorStep; ///< 이번 넷 프레임의 바닥 장치(프레임 동안만, 소유하지 않음)
         PROPERTY( Transient )
-        PawnFloorPlacement _floor; ///< 클라이언트 — 자기 폰이 디딘 바닥과 그 바닥 기준 자리(밀림 감시)
+        PawnBasedPosition _floor; ///< 클라이언트 — 자기 폰이 디딘 바닥과 그 바닥 기준 자리(밀림 감시)
         // 감시 값만 읽는 칸이라 getter 없이 올린다. 바닥 위에서 걷지 않는데 자라면 실려 가지 못한 것이다(클라이언트, 바닥 위가 아니면 0).
         PROPERTY( Transient, ReadOnly, Watch = "Hub.PawnFloorSlip", Units = m, Tooltip = "Distance the own pawn slid on the moving floor it stands on (metres)" )
         float32 _floorSlip{ 0.0f };
         PROPERTY( Transient )
-        TickedFloorOffset _floorTickOffset; ///< 클라이언트 — 서버가 정해 준 바닥 틱 차이
+        MovingPlatformTickOffset _floorTickOffset; ///< 클라이언트 — 서버가 정해 준 바닥 틱 차이
         PROPERTY( Transient )
         AbsolutePosition _previousPosition; ///< 클라이언트 — 자기 폰의 지난 틱 자리(절대, 그리기 보간)
         PROPERTY( Transient )

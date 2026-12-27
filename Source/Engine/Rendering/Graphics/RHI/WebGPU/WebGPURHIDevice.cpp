@@ -82,6 +82,7 @@ namespace sw
     WebGPUBufferRecord::WebGPUBufferRecord()
         : _buffer{ nullptr }
         , _sizeBytes{ 0 }
+        , _usage{ WGPUBufferUsage_None }
         , _elementSize{ 0 }
         , _kind{ RHIBufferKind::Constant }
         , _overrideSerial{ 0 }
@@ -91,28 +92,6 @@ namespace sw
         , _bReadbackQueued{ SW_FALSE }
         , _reserved{ 0 }
     {
-    }
-
-    WGPUBufferUsage WebGPUBufferRecord::findUsage( RHIBufferKind kind )
-    {
-        // 컬링 컴퓨트가 간접 인자를 구조 버퍼로 쓰고 간접 그리기로 읽는다(Storage | Indirect). 정점 버퍼는 프록시 → 정점 풀 복사의 원본이다(CopySrc, R-15).
-        // GPU 정점 버퍼는 복사의 도착 · 원본이고, 동적 메시는 구조 버퍼 갱신(큐 쓰기)으로 채운다(GPUMeshVertexPool).
-        switch ( kind )
-        {
-            case RHIBufferKind::Constant:
-            case RHIBufferKind::ConstantPage:
-                return WGPUBufferUsage_Uniform | WGPUBufferUsage_CopyDst;
-            case RHIBufferKind::Structured:
-                return WGPUBufferUsage_Storage | WGPUBufferUsage_CopyDst | WGPUBufferUsage_CopySrc | WGPUBufferUsage_Indirect;
-            case RHIBufferKind::Vertex:
-            case RHIBufferKind::GPUVertex:
-                return WGPUBufferUsage_Vertex | WGPUBufferUsage_Storage | WGPUBufferUsage_CopyDst | WGPUBufferUsage_CopySrc;
-            case RHIBufferKind::Index:
-                return WGPUBufferUsage_Index | WGPUBufferUsage_CopyDst;
-            case RHIBufferKind::Readback:
-                return WGPUBufferUsage_MapRead | WGPUBufferUsage_CopyDst;
-        }
-        return WGPUBufferUsage_None;
     }
 
     // ------------------------------------------------------------------------------
@@ -524,55 +503,9 @@ namespace sw
                     outName = WGPUFeatureName_Float32Filterable;
                     return true;
                 }
-                case RHIDeviceFeature::IndependentBlend:
-                {
-                    return false;
-                }
-                // 셰이더 기능은 SPIR-V capability 의 짝이다. WebGPU 셰이더 꾸러미는 그 대조를 받지 않는다(`RHICapabilities::_deviceFeatures` 는 모두 켠 것으로 둔다).
-                case RHIDeviceFeature::ShaderGeometry:
-                case RHIDeviceFeature::ShaderTessellation:
-                case RHIDeviceFeature::ShaderPointSize:
-                case RHIDeviceFeature::ShaderFloat64:
-                case RHIDeviceFeature::ShaderInt64:
-                case RHIDeviceFeature::ShaderInt16:
-                case RHIDeviceFeature::ShaderClipDistance:
-                case RHIDeviceFeature::ShaderCullDistance:
-                case RHIDeviceFeature::ShaderSampleRate:
-                case RHIDeviceFeature::ShaderImageCubeArray:
-                case RHIDeviceFeature::ShaderImageGatherExtended:
-                case RHIDeviceFeature::ShaderResourceMinLOD:
-                case RHIDeviceFeature::ShaderStorageImageMultisample:
-                case RHIDeviceFeature::ShaderStorageImageReadNoFormat:
-                case RHIDeviceFeature::ShaderStorageImageWriteNoFormat:
-                case RHIDeviceFeature::ShaderMultiViewport:
-                case RHIDeviceFeature::VertexPipelineStores:
-                case RHIDeviceFeature::FragmentStores:
-                case RHIDeviceFeature::ShaderDrawParameters:
-                case RHIDeviceFeature::StorageBuffer16BitAccess:
-                case RHIDeviceFeature::UniformAndStorageBuffer16BitAccess:
-                case RHIDeviceFeature::StoragePushConstant16:
-                case RHIDeviceFeature::StorageInputOutput16:
-                case RHIDeviceFeature::ShaderMultiview:
-                case RHIDeviceFeature::VariablePointersStorageBuffer:
-                case RHIDeviceFeature::VariablePointers:
-                case RHIDeviceFeature::ShaderFloat16:
-                case RHIDeviceFeature::ShaderInt8:
-                case RHIDeviceFeature::StorageBuffer8BitAccess:
-                case RHIDeviceFeature::UniformAndStorageBuffer8BitAccess:
-                case RHIDeviceFeature::StoragePushConstant8:
-                case RHIDeviceFeature::ShaderInt64Atomics:
-                case RHIDeviceFeature::ShaderOutputLayer:
-                case RHIDeviceFeature::ShaderOutputViewportIndex:
-                case RHIDeviceFeature::RuntimeDescriptorArray:
-                case RHIDeviceFeature::UniformBufferArrayNonUniformIndexing:
-                case RHIDeviceFeature::SampledImageArrayNonUniformIndexing:
-                case RHIDeviceFeature::StorageBufferArrayNonUniformIndexing:
-                case RHIDeviceFeature::StorageImageArrayNonUniformIndexing:
-                case RHIDeviceFeature::UniformTexelBufferArrayNonUniformIndexing:
-                case RHIDeviceFeature::StorageTexelBufferArrayNonUniformIndexing:
-                case RHIDeviceFeature::VulkanMemoryModel:
-                case RHIDeviceFeature::BufferDeviceAddress:
-                case RHIDeviceFeature::Count:
+                // 나머지는 WebGPU 에 짝이 없다 — 독립 블렌드는 코어이고, 셰이더 기능은 SPIR-V capability 의 짝이라 WebGPU 셰이더 꾸러미는 그 대조를 받지 않는다
+                // (`RHICapabilities::_deviceFeatures` 는 모두 켠 것으로 둔다).
+                default:
                 {
                     return false;
                 }
@@ -613,7 +546,7 @@ namespace sw
         _bTimestampQuery      = enableOptional( WGPUFeatureName_TimestampQuery ); // GPU 패스 시간(브라우저는 기본 100 µs 단위로 거칠게 준다 — 명세의 정밀도 제한)
 
         // 한도는 어댑터가 주는 최대를 그대로 요구한다. 쿠킹한 셰이더는 단계 한도(텍스처 16 · 저장 버퍼 8, https://www.w3.org/TR/webgpu/#limits 의 기본값)를 쿠킹 검사가 지킨다.
-        // 기본 한도를 넘는 것은 쿠킹하지 않는 개발 전용 메시지 변형(-gv_gpuMessages)뿐이다. 메시지 링 u4 가 더해져 컬링이 저장 버퍼 9 개가 된다.
+        // 기본 한도를 넘는 것은 쿠킹하지 않는 개발 전용 메시지 변형(-gv_gpuMessages)뿐이다. 메시지 링 u7 이 더해져 컬링이 저장 버퍼 9 개가 된다(픽셀 단계도 한 칸 더 쓴다).
         if ( wgpuAdapterGetLimits( _adapter.get(), &_limits ) != WGPUStatus_Success )
         {
             SW_LOG_ERROR_ID( "WebGPU.LimitsUnavailable", "WebGPU: adapter limits are unavailable" );
@@ -626,7 +559,7 @@ namespace sw
         // 명세의 기본 한도가 16 이라(https://www.w3.org/TR/webgpu/#limits) 명세를 지키는 어댑터는 늘 지난다 — 계약 값을 올리면 여기서 드러난다.
         if ( _limits.maxSampledTexturesPerShaderStage < shaderslot::wgpu::kStageTextureBudget )
         {
-            SW_LOG_ERROR_ID( "WebGPU.StageTextureLimit", "WebGPU: the adapter gives %# sampled textures per shader stage, the cooked shaders need %# (Config/Engine/CookContract.json stage_texture_unit_limit)",
+            SW_LOG_ERROR_ID( "WebGPU.StageTextureLimit", "WebGPU: the adapter gives %# sampled textures per shader stage, the cooked shaders need %# (Config/Build/CookContract.json stage_texture_unit_limit)",
                              _limits.maxSampledTexturesPerShaderStage, shaderslot::wgpu::kStageTextureBudget );
             _initResult = RHIInitResult::DriverUnsupported;
             return false;
@@ -634,7 +567,7 @@ namespace sw
         // 저장 버퍼: 셰이더가 칸을 빼는 기준 값(명세 기본 한도 maxStorageBuffersPerShaderStage 8, read-only storage 도 센다)보다 작은 어댑터는 그 패스도 못 만든다.
         if ( _limits.maxStorageBuffersPerShaderStage < shaderslot::wgpu::kStageStorageBufferBudget )
         {
-            SW_LOG_ERROR_ID( "WebGPU.StageStorageBufferLimit", "WebGPU: the adapter gives %# storage buffers per shader stage, the cooked shaders need %# (Config/Engine/CookContract.json stage_storage_buffer_limit)",
+            SW_LOG_ERROR_ID( "WebGPU.StageStorageBufferLimit", "WebGPU: the adapter gives %# storage buffers per shader stage, the cooked shaders need %# (Config/Build/CookContract.json stage_storage_buffer_limit)",
                              _limits.maxStorageBuffersPerShaderStage, shaderslot::wgpu::kStageStorageBufferBudget );
             _initResult = RHIInitResult::DriverUnsupported;
             return false;
@@ -666,7 +599,7 @@ namespace sw
     bool WebGPURHIDevice::createDefaultResources()
     {
         // 정적 샘플러 세트 s9..s15(서술은 RHIStaticSamplerDesc.h 의 표). WebGPU 에 테두리 주소가 없어 Border 는 끝 고정이다(테두리 색 0 대신 끝 텍셀).
-        constexpr auto kArrAddress = makeKeyedEnumTable<RHISamplerAddress, WGPUAddressMode>( {
+        constexpr auto kArrAddress = EnumArray<RHISamplerAddress, WGPUAddressMode>::makeKeyed( {
             {  RHISamplerAddress::Wrap,       WGPUAddressMode_Repeat},
             { RHISamplerAddress::Clamp,  WGPUAddressMode_ClampToEdge},
             {RHISamplerAddress::Mirror, WGPUAddressMode_MirrorRepeat},
@@ -890,7 +823,7 @@ namespace sw
         WebGPUTimestampReadback&   readback = _arrTimestampReadback[ringSlot];
         readback._bQueued                   = SW_FALSE;
         const bool bNoResolve               = mask.any() == false || _timestampQuerySet == nullptr || _timestampResolveBuffer == nullptr || readback._buffer == nullptr ||
-                                _frameEncoder == nullptr;
+                                              _frameEncoder == nullptr;
         if ( bNoResolve )
             return;
         // 이 칸의 앞 프레임은 끝났고 그 결과는 beginFrame 이 읽었다(`collectTimestampReadback`) — 버퍼가 비어 있다.
@@ -1071,7 +1004,7 @@ namespace sw
             return WGPUTextureFormat_RG16Float; // 셰이더는 `.rg` 를 [-1, 1] 실수로 읽는다 — 값이 같다(정밀도는 반정밀 실수)
         if ( format == RHIFormat::D24_UNORM_S8_UINT && _bDepth32Stencil8 != SW_FALSE )
             return WGPUTextureFormat_Depth32FloatStencil8; // 깊이를 되읽을 수 있다(depth24plus 는 복사 원본이 될 수 없다)
-        const WebGPURHIUtil::TextureFormatRow& row = WebGPURHIUtil::findTextureFormatRow( format );
+        const WebGPURHIUtil::TextureFormatRow& row = WebGPURHIUtil::getTextureFormatRow( format );
         if ( row._requiredFeature == WGPUFeatureName_TextureCompressionBC && _bTextureBC == SW_FALSE )
             return WGPUTextureFormat_Undefined;
         if ( row._requiredFeature == WGPUFeatureName_TextureCompressionASTC && _bTextureASTC == SW_FALSE )
@@ -1269,9 +1202,9 @@ namespace sw
     // ------------------------------------------------------------------------------
     // 프레임
     // ------------------------------------------------------------------------------
-    void WebGPURHIDevice::collectBindlessOccupancy( RHIBindlessSpaceOccupancy& out ) const
+    void WebGPURHIDevice::collectBindlessOccupancy( RHIBindlessSpaceOccupancy& outValue ) const
     {
-        _bindless.collectOccupancy( out );
+        _bindless.collectOccupancy( outValue );
     }
 
     void WebGPURHIDevice::beginFrameInternal()

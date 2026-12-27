@@ -4,7 +4,7 @@
  * @details 언리얼 Reflection Capture 와 같은 자리입니다. 큐브 텍스처 대신 옥타헤드럴 2D 를 쓰는 까닭은 네 백엔드가 큐브 바인딩을 모두 지원하지 않기 때문입니다.
  *          단계마다 크기가 같다(밉처럼 줄이지 않는다) — 셰이더가 텍셀을 라이트 프로브 버퍼(t13)에서 수로 읽으므로 단계마다 크기가 같으면 번호 식이 하나다.
  *
- *          파일(리틀 엔디언): 매직 `SWRP`, 버전, 찍은 위치 float3, 한 변 텍셀 수 uint32, 단계 수 uint32, 텍셀마다 float32 RGB(단계 → 행 → 열).
+ *          파일(리틀 엔디언): 매직 `SWEP`, 버전, 찍은 위치 float3, 한 변 텍셀 수 uint32, 단계 수 uint32, 텍셀마다 float32 RGB(단계 → 행 → 열).
  *          단계 l 의 거칠기는 l / (단계 수 − 1) 이다(단계 0 은 거르지 않은 빛).
  *
  *          옥타헤드럴 사상은 +Y 를 가운데로 접는다 — `encodeOctahedral` · `decodeOctahedral` 은 `OctahedralNormal` 의 접기에 축만 xzy 로 바꿔 넣고, 셰이더 lighting.hlsli 의
@@ -35,7 +35,7 @@ namespace sw
      *          적은 표본으로도 잡음 없이 거른다(`ReflectionProbeAsset::filterRoughnessLevels`). 언리얼 · 유니티의 큐브맵 밉 사슬 자리이고, 큐브 대신 옥타헤드럴인 까닭은
      *          `ReflectionProbeAsset` 과 같다. 옥타헤드럴 텍셀 (x, y) 의 자식은 한 단계 위 밉의 (2x .. 2x+1, 2y .. 2y+1) 이라 상자 평균이 같은 방향 묶음이다.
      *
-     *          파일(리틀 엔디언): 매직 `SWRM`, 버전, 한 변 텍셀 수 uint32, 텍셀마다 float32 RGB(행 → 열). HDRI 하늘의 원본이고 `Scripts/content_baking/make_sky_hdri_prefabs.py` 가 쓴다.
+     *          파일(리틀 엔디언): 매직 `SWRM`, 버전, 한 변 텍셀 수 uint32, 텍셀마다 float32 RGB(행 → 열). HDRI 하늘의 원본이고 `Scripts/assets/make_sky_hdri_prefabs.py` 가 쓴다.
      */
     struct SW_API OctahedralRadianceMap
     {
@@ -44,7 +44,7 @@ namespace sw
         static constexpr AssetSuffix kArrAssetSuffix[] = {
             { kExtension, AssetSuffixRole::Plain },
         };
-        static constexpr AssetTypeDef kAssetType{ "RadianceMap", kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} };
+        static constexpr AssetTypeDesc kAssetType{ "RadianceMap", kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} };
         /// @brief 밉 0 한 변 텍셀 수의 범위 — 깨진 머리말이 큰 할당을 일으키지 않게 막는다.
         static constexpr uint32 kMinResolution = 4;
         static constexpr uint32 kMaxResolution = 1024;
@@ -92,7 +92,7 @@ namespace sw
         static constexpr AssetSuffix kArrAssetSuffix[] = {
             { kExtension, AssetSuffixRole::Plain },
         };
-        static constexpr AssetTypeDef kAssetType{ "ReflectionProbe", kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} };
+        static constexpr AssetTypeDesc kAssetType{ "ReflectionProbe", kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} };
         /// @brief 한 변 텍셀 수의 범위 — 깨진 머리말이 큰 할당을 일으키지 않게 막는다.
         static constexpr uint32 kMinResolution = 4;
         static constexpr uint32 kMaxResolution = 256;
@@ -167,10 +167,7 @@ namespace sw
         [[nodiscard]] static expected<void> makeFromFaces( const float3& capturePosition, const ReflectionProbeFace* pArrFace, uint32 resolution, uint32 levelCount,
                                                            uint32 sampleCount, uint32 mipCount, ReflectionProbeAsset& outData );
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @struct ReflectionProbeFace
      * @brief 찍은 면 하나(90° 정사각 원근)입니다. 픽셀은 선형 RGB, 행 0 이 위입니다. 그린 카메라의 뷰-투영(행벡터 규약)으로 방향을 픽셀에 되짚습니다.

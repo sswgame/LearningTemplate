@@ -61,7 +61,7 @@ namespace sw
                     uint64       virtualAddress{ 0 };
                     uint64       fileSize{ 0 };
                     const bool   bRead = readAt( bytes, base, type ) && readAt( bytes, base + kProgramFileOffset, fileOffset ) &&
-                                       readAt( bytes, base + kProgramAddress, virtualAddress ) && readAt( bytes, base + kProgramFileSize, fileSize );
+                                         readAt( bytes, base + kProgramAddress, virtualAddress ) && readAt( bytes, base + kProgramFileSize, fileSize );
                     if ( bRead == false || type != kSegmentLoad )
                         continue;
                     if ( virtualAddress <= address && address < virtualAddress + fileSize )
@@ -127,7 +127,7 @@ namespace sw
                 uint64     stringAddress{ 0 };
                 bool       bHasStringTable   = false;
                 const bool bEntriesRead      = forEachDynamicEntry( bytes, outView._dynamicOffset, outView._dynamicSize, [&]( int64 tag, uint64 value )
-                     {
+                {
                     if ( tag == kTagStringTable )
                     {
                         stringAddress   = value;
@@ -221,7 +221,7 @@ namespace sw
                     uint32       rawSize{ 0 };
                     uint32       rawOffset{ 0 };
                     const bool   bRead = readAt( bytes, base + kSectionVirtualSize, virtualSize ) && readAt( bytes, base + kSectionVirtualAddress, virtualAddress ) &&
-                                       readAt( bytes, base + kSectionRawSize, rawSize ) && readAt( bytes, base + kSectionRawOffset, rawOffset );
+                                         readAt( bytes, base + kSectionRawSize, rawSize ) && readAt( bytes, base + kSectionRawOffset, rawOffset );
                     if ( bRead == false )
                         return false;
                     const uint64 extent = ( virtualSize > rawSize ) ? virtualSize : rawSize;
@@ -251,7 +251,7 @@ namespace sw
             }
 
             /** @brief 파일 위치 @p offset 에서 시작하는 NUL 로 끝나는 문자열입니다. 파일 끝까지 NUL 이 없으면 빈 뷰입니다. */
-            static string_view cStringAt( const vector<uint8>& bytes, uint64 offset )
+            static string_view readCStringAt( const vector<uint8>& bytes, uint64 offset )
             {
                 if ( offset >= bytes.size() )
                     return {};
@@ -287,7 +287,7 @@ namespace sw
                     if ( nameRva == 0 && firstThunkRva == 0 )
                         return true;
                     uint64 nameOffset{ 0 };
-                    if ( mapRvaToOffset( bytes, view, nameRva, nameOffset ) == false || cStringAt( bytes, nameOffset ).empty() )
+                    if ( mapRvaToOffset( bytes, view, nameRva, nameOffset ) == false || readCStringAt( bytes, nameOffset ).empty() )
                         return false;
                     outListOffset.push_back( nameOffset );
                 }
@@ -295,7 +295,7 @@ namespace sw
             }
 
             /** @brief 문자열 표 안의 @p index 에서 시작하는 NUL 로 끝나는 문자열입니다. 표를 벗어나면 빈 뷰입니다. */
-            static string_view stringAt( const vector<uint8>& bytes, const DynamicView& view, uint64 index )
+            static string_view readTableString( const vector<uint8>& bytes, const DynamicView& view, uint64 index )
             {
                 if ( index >= view._stringSize )
                     return {};
@@ -303,10 +303,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     bool ModuleLibraryPatch::readSoname( const vector<uint8>& bytes, string& outSoname )
     {
         ModuleLibraryPatchInternal::DynamicView view{};
@@ -319,7 +316,7 @@ namespace sw
         {
             if ( tag != kTagSoname )
                 return true;
-            soname = ModuleLibraryPatchInternal::stringAt( bytes, view, value );
+            soname = ModuleLibraryPatchInternal::readTableString( bytes, view, value );
             return false;
         } );
         if ( soname.empty() )
@@ -341,7 +338,7 @@ namespace sw
         uint32 replacedCount{ 0 };
         (void)ModuleLibraryPatchInternal::forEachDynamicEntry( inoutBytes, view._dynamicOffset, view._dynamicSize, [&]( int64 entryTag, uint64 value )
         {
-            if ( entryTag == tag && ModuleLibraryPatchInternal::stringAt( inoutBytes, view, value ) == from )
+            if ( entryTag == tag && ModuleLibraryPatchInternal::readTableString( inoutBytes, view, value ) == from )
             {
                 Memory::copy( inoutBytes.data() + view._stringOffset + value, to.data(), to.size() );
                 ++replacedCount;
@@ -403,7 +400,7 @@ namespace sw
             return false;
         for ( const uint64 offset : listOffset )
         {
-            outListDLLName.push_back( string{ ModuleLibraryPatchInternal::cStringAt( bytes, offset ) } );
+            outListDLLName.push_back( string{ ModuleLibraryPatchInternal::readCStringAt( bytes, offset ) } );
         }
         return true;
     }
@@ -430,7 +427,7 @@ namespace sw
         for ( const uint64 offset : listOffset )
         {
             // Windows 로더는 DLL 이름을 대소문자 없이 맞춘다 — 링커가 적은 철자(`gameframework.dll` 일 수도 있다)와 무관하게 바꾼다.
-            if ( StringUtil::equals( ModuleLibraryPatchInternal::cStringAt( inoutBytes, offset ), from, TextCase::IgnoreCase ) == false )
+            if ( StringUtil::equals( ModuleLibraryPatchInternal::readCStringAt( inoutBytes, offset ), from, TextCase::IgnoreCase ) == false )
                 continue;
             Memory::copy( inoutBytes.data() + offset, to.data(), to.size() );
             ++replacedCount;

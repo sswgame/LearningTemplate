@@ -12,11 +12,11 @@ namespace sw
 {
     /**
      * @struct GPUTimestampSlotLayout
-     * @brief 타임스탬프 슬롯 번호의 배치입니다 — 쓰는 쪽(`FrameRecorder` · `GPUFrameClock`)과 읽는 쪽(`GPUPassTimeline` · `GPUTimelineExporter`)이 같은 번호를 본다.
+     * @brief 타임스탬프 슬롯 번호의 배치입니다 — 쓰는 쪽(`FrameRecorder` · `GPUFrameTimer`)과 읽는 쪽(`GPUPassTimeline` · `GPUTimelineExporter`)이 같은 번호를 본다.
      * @details [뷰 패스 쌍 × kTimedPassCapacity][프레임 패스 쌍 × kTimedFramePassCapacity][빈 칸][조각 사이 쌍 × kQueueGapCapacity][비동기 구간 쌍 × kAsyncSpanCapacity][예약 넷].
      *          뷰 패스는 앞에서부터 인덱스 × 2 쌍, 프레임 패스(`_listFramePass`)는 그 뒤에서부터 인덱스 × 2 쌍을 쓴다(병렬 기록이라 흐르는 카운터가 아니라 고정 슬롯).
-     *          조각 사이(그래픽스 제출 조각의 끝 · 다음 조각의 처음)와 비동기 구간은 큐 경계마다 `GPUFrameClock` 이 차례로 쓴다. 프레임 전체와 프레임 그래프는 뒤쪽 네 슬롯을 쓴다. 백엔드는 가장 이른 시각을 기준점으로 삼으므로 뒤쪽 슬롯이 먼저 기록되어도 값이 잘리지 않는다.
-     *          프레임 시작 · 끝 쌍은 `GPUFrameClock` 이 늘(Shipping 포함) 쓰고, 프레임 그래프 쌍은 프로파일러가 기록 중일 때만 쓴다.
+     *          조각 사이(그래픽스 제출 조각의 끝 · 다음 조각의 처음)와 비동기 구간은 큐 경계마다 `GPUFrameTimer` 이 차례로 쓴다. 프레임 전체와 프레임 그래프는 뒤쪽 네 슬롯을 쓴다. 백엔드는 가장 이른 시각을 기준점으로 삼으므로 뒤쪽 슬롯이 먼저 기록되어도 값이 잘리지 않는다.
+     *          프레임 시작 · 끝 쌍은 `GPUFrameTimer` 이 늘(Shipping 포함) 쓰고, 프레임 그래프 쌍은 프로파일러가 기록 중일 때만 쓴다.
      */
     struct GPUTimestampSlotLayout
     {
@@ -29,9 +29,9 @@ namespace sw
         /// @brief 뷰 패스 쌍이 쓰는 슬롯의 끝(미포함) = 프레임 패스 쌍의 첫 슬롯입니다.
         static constexpr uint32 kPassSlotEnd        = kTimedPassCapacity * 2u;
         static constexpr uint32 kFramePassSlotBegin = kPassSlotEnd;
-        // shortcut: 한 프레임의 조각 사이(포크 · 조인마다 하나)와 비동기 묶음의 상한이다. 넘는 것은 빼지 않고 비용으로 센다 — 묶음이 넷을 넘는 파이프라인이 생기면 올린다.
-        static constexpr uint32 kQueueGapCapacity   = 8;
-        static constexpr uint32 kAsyncSpanCapacity  = 4;
+        // 비동기 묶음은 프레임 그래프에 최대 하나이고(`RenderGraphQueueStep`) 조각 사이는 그 포크와 조인 둘이다. 넘는 것은 빼지 않고 비용으로 센다.
+        static constexpr uint32 kQueueGapCapacity   = 2;
+        static constexpr uint32 kAsyncSpanCapacity  = 1;
         static constexpr uint32 kAsyncSpanSlotBegin = kFrameEnd - kAsyncSpanCapacity * 2u;
         static constexpr uint32 kQueueGapSlotBegin  = kAsyncSpanSlotBegin - kQueueGapCapacity * 2u;
         /// @brief 예약 슬롯(조각 사이 · 비동기 구간 · 프레임 끝 · 프레임 그래프 쌍 · 프레임 시작)의 첫 번호입니다.

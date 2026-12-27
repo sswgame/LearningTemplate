@@ -13,7 +13,7 @@
 
 namespace sw
 {
-    struct AssetTypeDef;
+    struct AssetTypeDesc;
 
     /**
      * @class CookSourceFile
@@ -64,9 +64,9 @@ namespace sw
          *          쿠커가 쿠킹하지 않는 이름(`_scene.xml` · 확장자 없는 `.scene` · 쿠킹본 `.prefab.bin` 등)도 씬 · 프리팹으로 열고 저장해,
          *          에디터에서는 되는데 배포본에는 없게 된다.
          */
-        static bool isCookableSource( string_view path, const AssetTypeDef& type );
+        static bool isCookableSource( string_view path, const AssetTypeDesc& type );
         /** @brief @p type 의 저작 소스 접미사를 정의 순서대로 @p outListSuffix 에 더합니다(정적 문자열이라 들고 있어도 됩니다). */
-        static void appendSourceSuffixes( const AssetTypeDef& type, vector<string_view>& outListSuffix );
+        static void appendSourceSuffixes( const AssetTypeDesc& type, vector<string_view>& outListSuffix );
         /**
          * @brief @p path 를 @p type 의 저작 소스 이름으로 만듭니다 — 이미 그렇다면 그대로, 쿠킹본 · 확장자 없는 이름(`.scene.bin` · `.scene`)은 원본 접미사로
          *        바꾸고, 그 밖에는 원본 접미사(`.scene.xml`, 정의의 첫 저작 소스 접미사)를 붙입니다(끝의 `.xml` 은 겹치지 않게 그 자리에서).
@@ -74,7 +74,7 @@ namespace sw
          * @details 씬을 쓰는 자리(`SceneSubsystem::saveActiveScene`)가 이것을 지난다 — 저장 대화상자에 "level" 을 적거나 `.scene.bin` 을 다시
          *          저장해도 쿠커가 쿠킹하는 이름이 된다.
          */
-        static string toSourcePath( string_view path, const AssetTypeDef& type );
+        static string toSourcePath( string_view path, const AssetTypeDesc& type );
         /**
          * @brief @p contentRoot 아래에서 쿠커가 구울 저작 소스를 경로순으로 @p outListSource 에 담습니다. 이름이 @p listSuffix 가운데 하나로 끝나는 파일만 담는다(대소문자 무시).
          * @details 쿠커(씬 · 내비 · VAT · 프리팹 · 로컬라이제이션)는 소스를 이것으로만 훑고, 빼는 규칙(작업 도메인, `collectContentFiles`)은 모두 여기 있다.

@@ -33,7 +33,7 @@ namespace sw
         tree._pFocusManager = this;
         _pFocusedTree       = &tree;
         pNew->invalidate( WidgetDirty::kStyle );
-        const WidgetTree::DispatchScope dispatch{ tree };
+        const WidgetTree::ScopedEventDispatch dispatch{ tree };
         pNew->onFocusChanged( true );
         return true;
     }
@@ -51,7 +51,7 @@ namespace sw
         if ( pOld == nullptr )
             return;
         pOld->invalidate( WidgetDirty::kStyle );
-        const WidgetTree::DispatchScope dispatch{ tree };
+        const WidgetTree::ScopedEventDispatch dispatch{ tree };
         pOld->onFocusChanged( false );
     }
 

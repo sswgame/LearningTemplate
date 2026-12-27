@@ -1,17 +1,17 @@
 # Gameplay
 
-틱은 자기 오브젝트만 읽고 쓴다. 찾기는 `ComponentRegistry`, 오브젝트 사이 순서는 틱 선행 조건, 씬 전체를 한 번 봐야 하는 일은 프레임 시스템, 구조 변경 · 남의 오브젝트 쓰기만 틱 뒤 큐다. 씬 전체 순회는 `SceneIterationKey` 가 있어야 해 틱 코드에서 컴파일되지 않는다(형식 강제).
-
 ## 프레임 순서
 
 `Engine/World/Object/GameObject/Tick/SceneFrameStep.h` 의 `SceneFrameStep` 열거형 하나(열거자 순서가 실행 순서, 전체 순서의 정본). 틱을 쓸 때 보는 차례는 `FrameSystems` → `TickPrePhysics`(PrePhysics · DuringPhysics 그룹, 워커 하나가 오브젝트 하나) → `ApplyPrePhysics`(미룬 구조 변경 → 트랜스폼 쓰기 → 틱 뒤 큐 → 병합 → 시작) → `Navigation` → `Animation` → `Physics`(고정 걸음 그룹: `onRegister` 에서 `registerFixedStep<&T::method>( manager, group )`) → `TickPostPhysics`(PostPhysics · PostUpdate 그룹) → `ApplyPostPhysics`. **한 그룹 안의 오브젝트는 순서가 정해져 있지 않다.**
+
+리그(`PoseModifierComponent`)는 `Animation` 단계의 몸 자리로 월드 대상(다른 오브젝트의 소켓 · 발 밑의 땅)을 푼다. 그런 몸은 대상과 같은 쪽에서 옮긴다: 대상이 틱에서 움직이면(카메라에 붙은 시점 총) 몸도 `Animation` 앞 그룹에서(`ShooterViewComponent`), 대상이 물리 단계에서 움직이면(탄 배의 갑판) 몸도 그 뒤에서(`SeaVoyageViewComponent`). 엇갈리면 그려진 손 · 발이 몸이나 대상이 한 프레임에 간 만큼 벗어나고, 리그 안의 값(`reach_error`)은 0 이라 드러나지 않는다 — 시나리오는 그려질 때의 자리를 잰 감시 값(`Shooter.BodyPoseDrift` · `SeaVoyage.DeckBodyDrift`)으로 본다.
 
 ## 일을 어디에 두나
 
 위에서부터 처음 맞는 것에서 멈춘다.
 
 1. **자기 오브젝트만 읽고 쓴다** → `onTick`(또는 서브틱). 쓸 수 있는 오브젝트는 `TickContext::getSelf()` 하나이고 `getManager()` 는 읽기 전용이다. 남의 것은 `context.deferPostTickOnComponent( *this, []( T& self, GameObjectManager& manager ) { … } )` 로 쓴다. 틱과 그 도우미에서 `getMutableManager()` 를 부르지 않는다.
-2. **이번 프레임 다른 오브젝트의 틱 뒤에 돌아야 한다** → 주 틱에 `addTickPrerequisite( Component::kMainTickID, other.getTickHandle(), kind )`(언리얼 `AddTickPrerequisiteComponent`). 순서를 얻으려고 서브틱을 만들지 않는다. 서브틱은 틱 함수가 하나 더 필요할 때만 쓰고, 그때는 첫 인자가 그 서브틱 id 다. 남이 이번 프레임에 쓴 트랜스폼을 읽으면 `ReadsWrites`, 아니면 `OrderOnly`. 씬마다 하나인 생산자는 핸들을 내놓고 읽는 쪽이 묶는다. 틱 그룹은 물리에 대한 뜻으로만 고르고 동료 뒤에 오려고 고르지 않는다. `TickPhase` 는 오브젝트 하나 안의 항목 순서이고 오브젝트 사이 순서가 아니다.
+2. **이번 프레임 다른 오브젝트의 틱 뒤에 돌아야 한다** → 주 틱에 `addTickPrerequisite( Component::kMainTickID, other.getTickHandle(), kind )`. 순서를 얻으려고 서브틱을 만들지 않는다. 서브틱은 틱 함수가 하나 더 필요할 때만 쓰고, 그때는 첫 인자가 그 서브틱 id 다. 남이 이번 프레임에 쓴 트랜스폼을 읽으면 `ReadsWrites`, 아니면 `OrderOnly`. 씬마다 하나인 생산자는 핸들을 내놓고 읽는 쪽이 묶는다. 틱 그룹은 물리에 대한 뜻으로만 고르고 동료 뒤에 오려고 고르지 않는다. `TickPhase` 는 오브젝트 하나 안의 항목 순서이고 오브젝트 사이 순서가 아니다.
 3. **다른 컴포넌트를 찾는다** → `ComponentRegistry`: 클래스 본문에 `SW_REGISTERED_COMPONENT( T )` 를 적고 `getAll<T>()` 를 읽는다(표시가 없으면 컴파일되지 않는다). 프레임 경로에서 `forEachGameObject` + `getComponent` 나 `forEachComponentOfType` 을 쓰지 않는다.
 4. **모드를 고른다** → `REFLECT( TickMode = Batch|Task|Main )`: `Batch`(기본)는 형식마다 비가상 호출을 파도로 돈다, `Task` 는 틱이 적거나 고르지 않을 때(계획 · 풀이 · 게임 모드), `Main` 은 메인 스레드 전용 API(입력 · UI · 렌더 큐).
    - 주기마다만 할 일은 손 타이머 대신 `kTickInterval`(주 틱 전체) 또는 `registerSubTick` 의 `interval`(일부 · 인스턴스별)로 선언한다. 프레임이 주기보다 길면 주 틱은 `context.getIntervalCount( *this )` 만큼 돈다(형식이 `kTickInterval` 을 선언하지 않으면 컴파일되지 않는다). 한 걸음 함수를 그만큼 부르는 반복은 `context.forEachStep( *this, &T::stepOnce )` 로 쓰고 손으로 짜지 않는다. 서브틱은 `getDeltaTime` 을 쓴다. 판의 시작에서 세는 규칙 시간(쿨다운 · 라운드)은 `Countdown` 이다.
@@ -20,7 +20,7 @@
    - **순서를 얻으려고 미루지 않는다.** 큐는 워커 순서로 돈다. 뒤 그룹에서 읽거나 틱 선행 조건을 건다.
    - 게임 스레드 전용 일(물리 질의 · 카메라 레지스트리 · 렌더 상태 · 어빌리티 이벤트 전달)은 **사건**일 때만 큐를 지난다. 형식이 매 프레임 틱 전체를 미루면 안 된다. 틱은 자기 오브젝트 일을 두고, 컴포넌트 순회는 `GameObjectManager::forEachActiveRegistered<T>` 로 한 곳에서 한다(Engine 형식은 `SW_SCENE_SUBSYSTEM( Type, 단계, access )`, GameFramework 형식은 `ComponentFrameSystem<System, Component, &Component::pass>` 를 상속하는 프레임 시스템 — 파생은 `kFrameSystemKey` 한 줄이고 `onRegister` 가 `getOrCreate`, `onUnregister` 가 `releaseIfUnused`). 프레임 시스템의 일은 `ApplyPrePhysics` 큐에서 돌므로 `PostPhysics` · `PostUpdate` 틱의 이번 프레임 결과(포즈 · 겹침)를 읽는 일은 Engine 형식이면 서브시스템 단계를 `ApplyPostPhysics` 로 고르고, GameFramework 형식은 틱이 칸에 재 둔 값을 다음 프레임 시스템이 읽는다(`VehicleSeatSystem`). 사건만 미루는 곳은 호출 자리에 이유 한 줄을 적는다. 다른 형식의 결과를 더 일찍 읽어야 하면 "프레임에 한 번" 호출(`GroundSurfaceComponent::sampleGroundOnce`)로 순서를 드러낸다.
 - 병렬 틱이 남을 읽어 단언에 걸리면 `readOther` · 틱 뒤 작업 · 그룹 옮기기로 고친다. 틱 비용 기반 분배는 기본 정책이 아니다.
-- 이미 안에서 나눠 도는 서비스(`MeshLODSubsystem` · `TextureStreamingSubsystem` · `SceneAudioSubsystem` · `SceneVFXProviderSubsystem` · `NetObjectTableSubsystem` · `SceneNetLinkSubsystem`)는 서비스 파도에 넣지 않는다.
+- 이미 안에서 나눠 도는 서비스(`MeshLODSubsystem` · `TextureStreamingSubsystem` · `SceneAudioSubsystem` · `SceneVFXProviderSubsystem` · `NetObjectTableSubsystem` · `SceneNetContextSubsystem`)는 서비스 파도에 넣지 않는다.
 - 근접 장치 · 감지 · 넷 관심 격자는 `SceneSpatialGridSubsystem` 로 옮기지 않는다(다시 볼 조건: 근접 노드 × 태그 후보가 프레임당 1 만 초과 → 노드에 필수 `range` 칸 + 태그 층 격자, 자극 64 개 넘게 모으는 키트 → `PhysicsCharacter3D` 층 질의). 캐릭터 일괄 이동은 유지한다.
 
 ## SceneIterationKey
@@ -32,14 +32,14 @@
 - 겹침은 오브젝트 쌍(`PhysicsOverlapTracker`), 막는 접촉은 바디 쌍. 한 프레임에 끝 먼저 → 시작. 셀 · 하위 레벨 오름은 "안에서 생성" 진입, 내림 · 파괴 · 비활성은 이탈.
 - "안에서 생김" 진입은 물리 표시(`OverlapInfo::_bOtherSpawnedInside`, 상대 첫 바디의 첫 스텝)로 가린다. 겹침 길에 프레임 수 창을 두지 않는다(스텝 없는 프레임이 끼면 틀린다). 새 바디 컴포넌트는 첫 바디를 만든 뒤 `markBodyCreated` 를 부른다.
 - 활성자 볼륨 파생은 `GameplayAuthority`(Server · Local)를, 지역 모듈 처리기는 `getAuthority` 를 반드시 고른다.
-- 지역 효과(용암 · 늪 · 독가스 …)는 모듈 한 줄(`SW_ZONE_MODULE`)로 더한다. 영역마다 컴포넌트를 늘리지 않는다. 모듈은 서로를 모르고, 반응 컴포넌트는 태그 · 속성만 읽는다.
+- 지역 효과(용암 · 늪 · 독가스 …)는 모듈 한 줄(`SW_GAME_ZONE_BEHAVIOR`)로 더한다. 영역마다 컴포넌트를 늘리지 않는다. 모듈은 서로를 모르고, 반응 컴포넌트는 태그 · 속성만 읽는다.
 - 표면 변형 층은 CPU 높이 격자다(도장이 프레임당 수백 개면 컴퓨트로). 충돌 · 내비 · 높이장은 바꾸지 않는다.
 - 탈것 · 관성의 바깥 힘은 `InertiaSettings::computeAlongAcceleration` 한 벌을 함께 쓴다. 배는 새 물리 없이 조합한다.
 
 ## 전투 · 게임 규칙
 
 - 탄 효과는 표면 종류 표의 반응 표(`SurfaceKindDef::findReaction`, 사건 `ProjectileHit`, 탄 태그 조건)가 정한다. 탄에 반응 수치를 베끼지 않는다. 표면 반응(발걸음 · 탄 맞음 · 충돌)은 이 표 하나에 둔다. 무기 호환은 탄 태그 식(`_accepts`).
-- 2D 는 평면 제약 3D 다. 차원마다 관통 · 튕김 · 유도를 두 벌 쓰지 않는다. 걸음 안에서 세계를 바꾸지 않는다(사건은 걸음 뒤). 복제가 생기면 시뮬레이션과 짐(`ProjectileCargo`)은 서버 권위.
+- 2D 는 평면 제약 3D 다. 차원마다 관통 · 튕김 · 유도를 두 벌 쓰지 않는다. 걸음 안에서 세계를 바꾸지 않는다(사건은 걸음 뒤). 복제가 생기면 시뮬레이션과 짐(`ProjectilePayload`)은 서버 권위.
 - 리스폰: `MechArenaSimulation`(비트 동일) · `TrampolineArena` · 카트 관문은 공통 키트로 옮기지 않는다. 목숨 · 시체 · 적 리셋 · 팀 코스트는 장르 규칙, 동료 부활은 `HealthStateMachine`. 클라이언트는 정책 종류 · 지점 id 해시만 보내고 자리 · 비용 · 잔액은 서버가 판정한다.
 - `GameActionCall` · `ActionRegistry` 와 GAS 형 `Ability` 는 합치지 않는다.
 - 잔상은 품질 단계별 상한을 둔다. 분신은 별도 프리팹 · 애니메이션 인스턴스로 하고(포즈 재생형인지 독립 개체인지 먼저 가른다) 임의 그래프 · 모듈 시스템을 먼저 들이지 않는다.
@@ -49,9 +49,9 @@
 
 ## 시스템 사이 알림 — 세 길 중 하나
 
-- **필수 일대일 효과**(주는 쪽이 결과를 알아야 하는 것: 부스트 · 아이템 지급 · 피해)는 받는 쪽 리플렉션 인터페이스(`REFLECT( Interface )` + 포트 멤버, `findInterface<I>()`)로 부른다. 받는 쪽이 없거나 거절하면 결과로 돌려주고 경고한다(조용히 사라지지 않는다). 언리얼 `IAbilitySystemInterface` · 유니티 `GetComponent<IDamageable>()` 자리. 예외: 반경 · 점유자 전체에 거는 지역 피해(폭발 · 용암)는 받는 쪽 없는 대상을 조용히 건너뛴다(언리얼 `ApplyRadialDamage`). 경고는 지정한 한 대상에만.
-- **같은 오브젝트 · 아는 상대의 알림**은 컴포넌트 델리게이트(`MulticastDelegate`, `SW_DELEGATE_*`). Godot 시그널 자리.
-- **선택적 일대다 전역 알림**(보내는 쪽이 받는 쪽을 모르고, 받는 쪽이 없어도 정상: 세이브 완료 · 씬 로드 · 상호작용 완료 · 방 클리어 · 쓰러짐 → UI · 퀘스트 · 점수)은 "game" 채널 이벤트 버스(`GameEventUtil::send`, Lyra `UGameplayMessageSubsystem` 자리). 효과가 필수인 일을 버스에만 싣지 않는다(받는 쪽이 없으면 효과가 빠진다).
+- **필수 일대일 효과**(주는 쪽이 결과를 알아야 하는 것: 부스트 · 아이템 지급 · 피해)는 받는 쪽 리플렉션 인터페이스(`REFLECT( Interface )` + 포트 멤버, `findInterface<I>()`)로 부른다. 받는 쪽이 없거나 거절하면 결과로 돌려주고 경고한다(조용히 사라지지 않는다). 예외: 반경 · 점유자 전체에 거는 지역 피해(폭발 · 용암)는 받는 쪽 없는 대상을 조용히 건너뛴다(언리얼 `ApplyRadialDamage`). 경고는 지정한 한 대상에만.
+- **같은 오브젝트 · 아는 상대의 알림**은 컴포넌트 델리게이트(`MulticastDelegate`, `SW_DELEGATE_*`).
+- **선택적 일대다 전역 알림**(보내는 쪽이 받는 쪽을 모르고, 받는 쪽이 없어도 정상: 세이브 완료 · 씬 로드 · 상호작용 완료 · 방 클리어 · 쓰러짐 → UI · 퀘스트 · 점수)은 "game" 채널 이벤트 버스(`GameEventUtil::send`). 효과가 필수인 일을 버스에만 싣지 않는다(받는 쪽이 없으면 효과가 빠진다).
 
 ## 스트리밍 · 네트워크
 
@@ -75,5 +75,6 @@
 - 게임은 Hub 하나다. 엔진 · GameFramework 기능은 빠짐없이 Hub(허브) 장소 · 미니게임 어딘가에서 쓰이고 시나리오로 확인하며, 아직 쓰는 곳이 없는 기능은 "만들 것" 으로 NEXT 에 배치한다. 참조가 0 인 컴포넌트 · 감시 값 · 개발 명령은 린트 `feature-refs` 가 막는다. 게임 이름 · "대형 오픈월드" 키트는 만들지 않고, 장르 키트는 두 번째 사용처에서 같은 계약이 확인될 때 나눈다.
 - DLC 는 세이브를 깨지 않는 선택 확장이다. 모드는 쿠킹된 데이터만 받는다(외부 모드는 서명 · 권한 먼저). 하우징 구조 시뮬 · 동시 건축 · 비행 · 코드 에디터 · 마켓 · 클라우드 협업 · 멀티 유저 편집은 범위 밖이다.
 - 키트는 모두 링크하고 게임 기능(`GameFeatureSubsystem`)이 등록 · 서비스 바인딩 · 컴포넌트(받는 이름 `GameFeatureReceiverComponent`)만 켜고 끈다(런타임 모듈 로드 · 언로드 금지).
-- 미니게임 카탈로그는 `GameFeatureScope::registerCatalog<T>()` 로 받는다(키트 등록 · `catalogs` 검사 안에 들게). 카탈로그만 거는 키트는 켜기 함수를 쓰지 않고 `SW_GAME_FEATURE( Name, &activateCatalogFeature<A, B> )` 로 등록한다.
+- 미니게임의 글꼴 · 색은 정의의 `uiTheme`(UI 테마 목록의 이름)으로 고르고, 화면 · 자막마다 따로 적지 않는다. 사용자가 고른 고대비 테마가 이긴다. 게임이 더하는 테마 · 글꼴 가족은 덮어쓰기 층(본보기 `game/layers/hub/pixel_fonts`)으로 엔진 목록에 얹고, 테마 시트에 글 크기를 적지 않는다(자막 크기 설정이 듣지 않는다).
+- 미니게임 카탈로그는 `ScopedGameFeature::registerCatalog<T>()` 로 받는다(키트 등록 · `catalogs` 검사 안에 들게). 카탈로그만 거는 키트는 켜기 함수를 쓰지 않고 `SW_GAME_FEATURE( Name, &ScopedGameFeature::activateCatalogFeature<A, B> )` 로 등록한다.
 - 범용 스크립트 VM 대신 `BehaviorTreeAsset` · `ConditionExpr` · `DialogueGraphAsset` · `AnimationGraphPlayer` 에 노드 · 식을 더한다.

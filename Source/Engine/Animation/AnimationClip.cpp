@@ -27,6 +27,13 @@ namespace sw
             /** @brief 문자열 하나의 길이 상한입니다. 깨진 파일이 거대한 할당을 일으키지 않게 합니다. */
             static constexpr uint32 kMaxStringLength = 4096;
 
+            /** @brief 곡선 키 줄이기가 보는 구간입니다(양 끝 키 번호, 양 끝은 남는 키다). */
+            struct KeySpan
+            {
+                size_t _first{ 0 };
+                size_t _last{ 0 };
+            };
+
             /** @brief 길이 붙은 이름을 읽습니다. 상한을 넘으면 실패로 표시합니다 — 깨진 파일의 긴 글을 이름 표에 넣지 않습니다. */
             static hashed_string readName( ByteReader& reader )
             {
@@ -43,13 +50,64 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     float32 AnimationClipCurve::evaluate( float32 time ) const
     {
         return _listKey.empty() ? 0.0f : MathUtil::lerpKeys( _listKey, time );
+    }
+
+    uint32 AnimationClipCurve::reduceKeys( float32 tolerance )
+    {
+        const size_t keyCount = _listKey.size();
+        if ( keyCount < 3 )
+            return 0;
+        vector<uint8> listKept( keyCount, SW_FALSE );
+        listKept.front() = SW_TRUE;
+        listKept.back()  = SW_TRUE;
+        vector<AnimationClipInternal::KeySpan> listSpan;
+        listSpan.push_back( AnimationClipInternal::KeySpan{ 0, keyCount - 1 } );
+        while ( listSpan.empty() == false )
+        {
+            const AnimationClipInternal::KeySpan span = listSpan.back();
+            listSpan.pop_back();
+            const AnimationClipCurveKey& first    = _listKey[span._first];
+            const AnimationClipCurveKey& last     = _listKey[span._last];
+            const float32                duration = last._time - first._time;
+            size_t                       farthest = span._first;
+            float32                      maxError = tolerance;
+            for ( size_t keyIndex = span._first + 1; keyIndex < span._last; ++keyIndex )
+            {
+                // 길이가 0 인 구간(시각이 같은 키들)은 보간할 수 없다 — 안쪽 키를 모두 남긴다.
+                if ( duration <= 0.0f )
+                {
+                    listKept[keyIndex] = SW_TRUE;
+                    continue;
+                }
+                const AnimationClipCurveKey& key   = _listKey[keyIndex];
+                const float32                error = MathUtil::abs( key._value - MathUtil::lerp( first._value, last._value, ( key._time - first._time ) / duration ) );
+                if ( error > maxError )
+                {
+                    maxError = error;
+                    farthest = keyIndex;
+                }
+            }
+            if ( farthest == span._first )
+                continue; // 안쪽 키가 모두 허용 오차 안이다 — 양 끝만 남는다
+            listKept[farthest] = SW_TRUE;
+            listSpan.push_back( AnimationClipInternal::KeySpan{ span._first, farthest } );
+            listSpan.push_back( AnimationClipInternal::KeySpan{ farthest, span._last } );
+        }
+
+        size_t keptCount = 0;
+        for ( size_t keyIndex = 0; keyIndex < keyCount; ++keyIndex )
+        {
+            if ( listKept[keyIndex] == SW_FALSE )
+                continue;
+            _listKey[keptCount] = _listKey[keyIndex];
+            ++keptCount;
+        }
+        _listKey.resize( keptCount );
+        return static_cast<uint32>( keyCount - keptCount );
     }
 
     AnimationClip::AnimationClip()
@@ -206,7 +264,7 @@ namespace sw
         if ( step._wrapCount == 0 )
         {
             delta._translation = current._translation - previous._translation;
-            delta._rotation    = ( previous._rotation.inverse() * current._rotation ).normalize();
+            delta._rotation    = ( previous._rotation.inverse() * current._rotation ).normalized();
             return delta;
         }
 
@@ -214,15 +272,15 @@ namespace sw
         const BoneTransform& start    = _rootMotionStart;
         const BoneTransform& end      = _rootMotionEnd;
         const float3         loopMove = end._translation - start._translation;
-        const quaternion     loopTurn = ( start._rotation.inverse() * end._rotation ).normalize();
+        const quaternion     loopTurn = ( start._rotation.inverse() * end._rotation ).normalized();
         delta._translation            = ( end._translation - previous._translation ) + ( current._translation - start._translation );
-        quaternion rotation           = ( previous._rotation.inverse() * end._rotation ).normalize();
+        quaternion rotation           = ( previous._rotation.inverse() * end._rotation ).normalized();
         for ( uint32 loopIndex = 1; loopIndex < step._wrapCount; ++loopIndex )
         {
             delta._translation = delta._translation + loopMove;
-            rotation           = ( rotation * loopTurn ).normalize();
+            rotation           = ( rotation * loopTurn ).normalized();
         }
-        delta._rotation = ( rotation * ( start._rotation.inverse() * current._rotation ) ).normalize();
+        delta._rotation = ( rotation * ( start._rotation.inverse() * current._rotation ) ).normalized();
         return delta;
     }
 
@@ -303,10 +361,11 @@ namespace sw
                     event._time                 = reader.readFloat32();
                     const float32 lengthSeconds = reader.readFloat32();
                     bValidNotifyLength          = bValidNotifyLength && lengthSeconds >= 0.0f &&
-                                         Duration::fromKeyUnit( lengthSeconds, constant::time::kNanosecondsPerSecond, event._duration );
+                                                  Duration::fromKeyUnit( lengthSeconds, constant::time::kNanosecondsPerSecond, event._duration );
                     staged._notifyTrack.addEvent( event );
                 }
             }
+            // 트랙 이름과 같다 — 실패는 아래 끝의 `isFullyRead` 가 본다.
             (void)reader.readCountedList( staged._listCurve, sizeof( uint32 ) * 2, [&]( AnimationClipCurve& curve ) -> bool
             {
                 curve._name = AnimationClipInternal::readName( reader );
@@ -322,9 +381,9 @@ namespace sw
             // 본 LOD 마스크는 트랙 이름 수 길이이고 코덱은 블롭의 트랙 수만큼 읽는다. 다른 파일에서 온 블롭(모드 팩)이면 마스크 밖을 읽으므로 여기서 맞춘다.
             uint32     codecTrackCount = 0;
             const bool bTracksMatch    = pCodec != nullptr && pCodec->readTrackCount( staged.getCodecData(), staged._codecByteCount, codecTrackCount ) &&
-                                      codecTrackCount == staged._listTrackName.size();
-            const bool bRootInRange = constant::invalid_index::kInt32 <= staged._rootMotionTrack && staged._rootMotionTrack < static_cast<int32>( staged._listTrackName.size() );
-            const bool bValidHeader = durationSeconds >= 0.0f && Duration::fromKeyUnit( durationSeconds, constant::time::kNanosecondsPerSecond, staged._duration );
+                                         codecTrackCount == staged._listTrackName.size();
+            const bool bRootInRange    = constant::invalid_index::kInt32 <= staged._rootMotionTrack && staged._rootMotionTrack < static_cast<int32>( staged._listTrackName.size() );
+            const bool bValidHeader    = durationSeconds >= 0.0f && Duration::fromKeyUnit( durationSeconds, constant::time::kNanosecondsPerSecond, staged._duration );
             // 커브 평가(`AnimationClipCurve::evaluate`)는 키 시각이 오름차순이라고 믿는다. NaN 도 여기서 진다.
             bool bCurveTimesSorted = true;
             for ( const AnimationClipCurve& curve : staged._listCurve )
@@ -360,9 +419,6 @@ namespace sw
         return AssetIO::readWholeBinaryAsset( assetID, "애니메이션 클립", [this, &assetID]( const vector<uint8>& bytes )
         { return readFromBytes( bytes.data(), bytes.size(), assetID.view() ); } );
     }
-} // namespace sw
 
-namespace sw
-{
     SW_SHARED_ASSET_CACHE( AnimationClip, AnimationClip, AnimationClip::kAssetType.withLoader( AssetTypeLoader::of<AnimationClip>( MemoryTag::Animation ) ) );
 } // namespace sw

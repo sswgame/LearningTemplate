@@ -334,45 +334,45 @@ namespace sw
     void DirectionalLightComponent::setAmbient( float32 ambient )
     {
         _ambient = MathUtil::max( ambient, 0.0f );
-        onPropertyChanged( hashed_string( "_ambient" ) );
+        onPropertyChanged( SW_PROPERTY_NAME( DirectionalLightComponent, _ambient ) );
     }
 
     void DirectionalLightComponent::setShadowExtent( float32 extent )
     {
         _shadowExtent = MathUtil::max( extent, 0.01f );
-        onPropertyChanged( hashed_string( "_shadowExtent" ) );
+        onPropertyChanged( SW_PROPERTY_NAME( DirectionalLightComponent, _shadowExtent ) );
     }
 
     void DirectionalLightComponent::setShadowDistance( float32 distance )
     {
         _shadowDistance = MathUtil::max( distance, 0.01f );
-        onPropertyChanged( hashed_string( "_shadowDistance" ) );
+        onPropertyChanged( SW_PROPERTY_NAME( DirectionalLightComponent, _shadowDistance ) );
     }
 
     void DirectionalLightComponent::setShadowViewDistance( float32 distance )
     {
         _shadowViewDistance = MathUtil::max( distance, 0.0f );
-        onPropertyChanged( hashed_string( "_shadowViewDistance" ) );
+        onPropertyChanged( SW_PROPERTY_NAME( DirectionalLightComponent, _shadowViewDistance ) );
     }
 
     void DirectionalLightComponent::setShadowReceiverHeightRange( float32 minHeight, float32 maxHeight )
     {
         _shadowReceiverMinHeight = MathUtil::min( minHeight, maxHeight );
         _shadowReceiverMaxHeight = MathUtil::max( minHeight, maxHeight );
-        onPropertyChanged( hashed_string( "_shadowReceiverMinHeight" ) );
-        onPropertyChanged( hashed_string( "_shadowReceiverMaxHeight" ) );
+        onPropertyChanged( SW_PROPERTY_NAME( DirectionalLightComponent, _shadowReceiverMinHeight ) );
+        onPropertyChanged( SW_PROPERTY_NAME( DirectionalLightComponent, _shadowReceiverMaxHeight ) );
     }
 
     void DirectionalLightComponent::setShadowCascadeCount( uint32 count )
     {
         _shadowCascadeCount = MathUtil::clamp( count, 1u, DirectionalShadowProjection::kMaxCascade );
-        onPropertyChanged( hashed_string( "_shadowCascadeCount" ) );
+        onPropertyChanged( SW_PROPERTY_NAME( DirectionalLightComponent, _shadowCascadeCount ) );
     }
 
     void DirectionalLightComponent::setShadowFadeFraction( float32 fraction )
     {
         _shadowFadeFraction = MathUtil::clamp( fraction, 0.0f, 1.0f );
-        onPropertyChanged( hashed_string( "_shadowFadeFraction" ) );
+        onPropertyChanged( SW_PROPERTY_NAME( DirectionalLightComponent, _shadowFadeFraction ) );
     }
 
     float4x4 DirectionalLightComponent::computeShadowViewProj() const

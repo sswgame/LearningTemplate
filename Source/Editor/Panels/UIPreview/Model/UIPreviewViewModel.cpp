@@ -36,6 +36,7 @@
 #include "Engine/UI/Widgets/TextWidget.h"
 
 #include "Foundation/Reflection/HasStaticType.h"
+#include "Foundation/Reflection/ReflectionMacros.h"
 #include "Foundation/Reflection/TypeInfo.h"
 #include "Foundation/Reflection/TypeRegistry.h"
 
@@ -482,7 +483,7 @@ namespace sw::editor
     {
         if ( ordinal.has_value() == false || newText == oldText )
             return false;
-        pushPropertyEdit( PendingPropertyEdit{ "_slot", oldText, newText, *ordinal, _generation } );
+        pushPropertyEdit( PendingPropertyEdit{ Widget::getLayoutSlotPropertyName().get().c_str(), oldText, newText, *ordinal, _generation } );
         setDirty( true );
         _baselineWidget = kInvalidWidgetID; // 인스펙터의 기준 값을 다시 잡는다
         return true;
@@ -490,7 +491,7 @@ namespace sw::editor
 
     void UIPreviewViewModel::pushPropertyEdit( const PendingPropertyEdit& edit )
     {
-        if ( edit._name == "_slot" )
+        if ( PropertyName::fromData( hashed_string( edit._name.c_str() ) ) == Widget::getLayoutSlotPropertyName() )
             ++_slotEditCount;
         // 단계는 늘 적용한 것으로 답한다. 화면을 다시 지어 세대가 바뀌었으면 적용 함수가 아무것도 하지 않는데, 그 단계는 새 트리에 얹을 것이 없어 건너뛰는 것이 맞다.
         // 두 단계가 한 상태를 함께 쥔다(글 셋은 델리게이트 인라인 버퍼 40 B 에 들지 않는다).
@@ -513,7 +514,7 @@ namespace sw::editor
         // 위젯이 붙거나 떨어졌다 — 호버 경로가 옛 위젯 번호를 보관하고 있을 수 있어 비우고, 고름과 기준 값을 새 구조에 맞춘다.
         WidgetTree& tree = screen.getTree();
         _pointer.clearHover();
-        _pointerTracker.removeInside();
+        _pointerTracker.clearPointerInside();
         _baselineWidget  = kInvalidWidgetID;
         _selectedOrdinal = selectedOrdinal;
         _selected        = selectedOrdinal.has_value() ? UIPreviewLogic::findWidgetByOrdinal( tree, *selectedOrdinal ) : kInvalidWidgetID;
@@ -657,7 +658,7 @@ namespace sw::editor
             return;
         }
         const GridPanel*    pGrid     = castTo<const GridPanel>( pParent );
-        const PropertyInfo* pSlotProp = UIPreviewLogic::findWidgetProperty( widget, "_slot" );
+        const PropertyInfo* pSlotProp = UIPreviewLogic::findWidgetProperty( widget, Widget::getLayoutSlotPropertyName().get() );
         if ( pGrid == nullptr || pSlotProp == nullptr )
             return;
         // 격자: 슬롯 편집이라 캔버스 손잡이와 같이 `_slot` 텍스트 전후를 남긴다.
@@ -731,7 +732,7 @@ namespace sw::editor
         Widget* pWidget = pScreen->getTree().findWidgetByID( UIPreviewLogic::findWidgetByOrdinal( pScreen->getTree(), ordinal ) );
         if ( pWidget == nullptr )
             return;
-        const PropertyInfo* pProp = UIPreviewLogic::findWidgetProperty( *pWidget, propertyName );
+        const PropertyInfo* pProp = UIPreviewLogic::findWidgetProperty( *pWidget, hashed_string( propertyName.c_str() ) );
         if ( pProp == nullptr || UIPreviewLogic::applyWidgetProperty( *pWidget, *pProp, text ) == false )
         {
             SW_LOG_WARNING_ID( "UIPreviewViewModel.UIPreviewCouldNot2", "UI Preview: '%#' could not be restored to '%#'", propertyName.c_str(), text.c_str() );
@@ -765,7 +766,7 @@ namespace sw::editor
     {
         setNavigationMode( true );
         WidgetTree& tree = screen.getTree();
-        if ( _focus.getFocusedTree() == &tree && tree.getFocusedWidget() != kInvalidWidgetID )
+        if ( _focus.findFocusedTree() == &tree && tree.getFocusedWidget() != kInvalidWidgetID )
             return _focus.navigate( tree, static_cast<UINavigationDirection>( direction ) );
         // 포커스가 아직 없으면 탐색 방식은 기본 포커스부터 시작한다(게임 화면이 열릴 때와 같다) — 첫 포커스 위젯을 잡는다.
         vector<Widget*> listWidget;
@@ -908,7 +909,7 @@ namespace sw::editor
                 break;
             }
         }
-        if ( _pointer.getHoverTree() == &tree )
+        if ( _pointer.findHoverTree() == &tree )
         {
             const Widget* pHovered = tree.findWidgetByID( _pointer.getHoveredWidget() );
             if ( pHovered != nullptr )

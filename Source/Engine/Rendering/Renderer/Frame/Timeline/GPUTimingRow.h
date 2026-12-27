@@ -30,6 +30,6 @@ namespace sw
         /** @brief 패스 @p passName 의 지난 프레임 GPU 시간입니다. 그 구간이 없으면 false 입니다. */
         [[nodiscard]] static bool findMilliseconds( const FrameProfilerSubsystem& profiler, string_view passName, float64& outMilliseconds );
         /** @brief 지난 프레임 전체의 GPU 시간(`ProfileStatGroup::kGPUFrame`)입니다. 그 구간이 아직 없으면 false 입니다. */
-        [[nodiscard]] static bool tryFindFrameMilliseconds( const FrameProfilerSubsystem& profiler, float64& outMilliseconds );
+        [[nodiscard]] static bool tryGetFrameMilliseconds( const FrameProfilerSubsystem& profiler, float64& outMilliseconds );
     };
 } // namespace sw

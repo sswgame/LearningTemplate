@@ -24,10 +24,7 @@ namespace sw
         Clustered,   ///< 맞은 지점(`_impactPoint`) 둘레에 몰리게 놓는다. 가까이는 잘게, 멀리는 크게 쪼갠다.
         Slices,      ///< 격자(`_arrSliceCount`)에 흔들림을 준 위치에 놓는다. 한 축이면 평면 조각, 두 축이면 벽돌이 된다.
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 무엇을 부피로 보고 쪼갤지 정합니다. 게임 모델은 대개 닫혀 있지 않습니다(판자, 겹친 부품, 열린 바닥).
      *        그럴 때는 닫힌 대리 부피를 쪼개 안쪽 면, 물리 껍질, 부피를 얻고, 겉면은 원래 메시를 같은 평면으로 (막지 않고) 잘라 씁니다.
@@ -39,10 +36,7 @@ namespace sw
         Bounds,   ///< 메시의 경계 상자다.
         Hull,     ///< 메시 정점의 볼록 껍질이다.
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 쪼개기 설정입니다. 모델 임포트 규칙 `fracture` 와 `Fracture2DComponent` 가 채웁니다. */
     REFLECT()
     struct SW_API FractureSettings

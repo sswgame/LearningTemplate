@@ -22,7 +22,7 @@ namespace sw
         };
     } // namespace
 
-    PlayerStall::PlayerStall( const ItemCatalog& catalog, const StallDesc& desc )
+    PlayerStall::PlayerStall( const ItemCatalog& catalog, const StallRules& desc )
         : _listListing{}
         , _listExpired{}
         , _desc{ desc }
@@ -36,11 +36,10 @@ namespace sw
 
     StallResult PlayerStall::list( Inventory& bag, int32 bagSlot, int32 count, int64 askPrice, int32* pOutListingID )
     {
-        const InventorySlot* pSlot      = bag.findFilledSlot( bagSlot );
-        const bool           bNotEnough = pSlot == nullptr || pSlot->_count < count;
-        if ( count <= 0 || bNotEnough )
+        const InventorySlot* pSlot = bag.findSlotWithCount( bagSlot, count );
+        if ( pSlot == nullptr )
             return StallResult::NotOwned;
-        if ( _pCatalog->isBound( pSlot->_itemID ) )
+        if ( _pCatalog->isBound( pSlot->_itemID ) || pSlot->isServerItem() ) // 서버 개체는 서버 거래로만 넘긴다
             return StallResult::Bound;
         if ( askPrice <= 0 || askPrice > kMaxAskPrice )
             return StallResult::InvalidPrice;
@@ -71,7 +70,7 @@ namespace sw
     {
         if ( _earnings <= 0 )
             return StallResult::Nothing;
-        if ( wallet.getBalance( _desc._currency ) > MathUtil::kMaxInt64 - _earnings || wallet.add( _desc._currency, _earnings ) == false )
+        if ( wallet.canAdd( _desc._currency, _earnings ) == false || wallet.add( _desc._currency, _earnings ) == false )
             return StallResult::NoRoom;
         _earnings = 0;
         return StallResult::Ok;
@@ -107,7 +106,7 @@ namespace sw
             {
                 const int64 commission = listing._askPrice * _desc._commissionPercent / PlayerStallInternal::kPercent;
                 const int64 proceeds   = listing._askPrice - commission;
-                _earnings              = _earnings > MathUtil::kMaxInt64 - proceeds ? MathUtil::kMaxInt64 : _earnings + proceeds;
+                _earnings              = MathUtil::addSaturated( _earnings, proceeds );
                 ++_soldCount;
                 listing._id = 0; // 팔린 표시 — 아래에서 지운다
                 continue;
@@ -134,7 +133,7 @@ namespace sw
         const bool bCountsValid = 0 <= _soldCount && 0 <= _day;
         const bool bMoneyValid  = 0 <= _earnings && 0 < _nextID;
         const bool bHeaderValid = bCountsValid && bMoneyValid;
-        if ( io.check( bHeaderValid ) == false || io.isOk() == false )
+        if ( io.validate( bHeaderValid ) == false || io.isOk() == false )
             return;
         if ( io.isReading() )
             _listListing.assign( listingCount, StallListing{} );
@@ -147,7 +146,7 @@ namespace sw
             const bool bListingValid = 0 < listing._askPrice && listing._askPrice <= kMaxAskPrice && 0 < listing._id && listing._id < _nextID;
             const bool bPieceValid   = listing._piece.isEmpty() == false;
             const bool bValid        = bListingValid && bPieceValid;
-            if ( io.check( bValid ) == false || io.isOk() == false )
+            if ( io.validate( bValid ) == false || io.isOk() == false )
                 return;
         }
         uint32 expiredCount = static_cast<uint32>( _listExpired.size() );

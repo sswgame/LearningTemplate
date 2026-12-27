@@ -149,7 +149,7 @@ SW_TEST_CASE( AnimationGraphEditModelTest, ParameterEditsKeepUsesDeclared )
     } ) };
     AnimationGraphAsset graph;
     graph.declareParameter( hashed_string( "Speed" ), AnimationParameterKind::Float );
-    AnimationGraphLink link{};
+    AnimationStateTransition link{};
     link._id        = 1;
     link._condition = AnimationConditionKind::Compare;
     link._compare   = CompareOp::Greater;
@@ -161,9 +161,9 @@ SW_TEST_CASE( AnimationGraphEditModelTest, ParameterEditsKeepUsesDeclared )
     layer._weightParameter = hashed_string( "Speed" );
     graph._listLayer.push_back( layer );
     SW_EXPECT_EQUAL( AnimationGraphEditModel::countParameterUses( graph, hashed_string( "Speed" ) ), 2u );
-    unordered_map<hashed_string, uint32> useCount;
-    AnimationGraphEditModel::collectParameterUseCounts( graph, useCount );
-    SW_EXPECT_EQUAL( useCount[hashed_string( "Speed" )], 2u ); // 한 번 훑은 개수가 `countParameterUses` 와 같다
+    unordered_map<hashed_string, uint32> mapUseCount;
+    AnimationGraphEditModel::collectParameterUseCounts( graph, mapUseCount );
+    SW_EXPECT_EQUAL( mapUseCount[hashed_string( "Speed" )], 2u ); // 한 번 훑은 개수가 `countParameterUses` 와 같다
 
     AnimationGraphEditModel::renameParameter( graph, recorder, hashed_string( "Speed" ), hashed_string( "Pace" ) );
     SW_EXPECT_TRUE( lastLabel == "Rename Animation Parameter" );
@@ -194,6 +194,20 @@ SW_TEST_CASE( AnimationGraphEditModelTest, ParameterEditsKeepUsesDeclared )
     AnimationGraphEditModel::removeParameter( graph, recorder, hashed_string( "NewTrigger2" ) );
     SW_EXPECT_TRUE( lastLabel == "Remove Animation Parameter" );
     SW_EXPECT_TRUE( graph.findParameter( hashed_string( "NewTrigger2" ) ) == nullptr );
+}
+
+// 새 문서는 실제 클립 이름을 지어내지 않고 상태 하나로 시작한다. 이미 노드가 있는 문서는 건드리지 않는다.
+SW_TEST_CASE( AnimationGraphEditModelTest, DefaultStateIsTheEntryOfAnEmptyGraph )
+{
+    AnimationGraphAsset graph;
+    AnimationGraphEditModel::ensureDefaultState( graph );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, graph._listNode.size() );
+    SW_EXPECT_TRUE( graph.findEntryNode() == &graph._listNode[0] );
+    graph._listNode[0]._name = "Run";
+    graph._entryNode         = "Run";
+    AnimationGraphEditModel::ensureDefaultState( graph );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, graph._listNode.size() );
+    SW_EXPECT_TRUE( graph._listNode[0]._name == "Run" );
 }
 
 SW_TEST_FILE_END()

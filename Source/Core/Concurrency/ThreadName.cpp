@@ -27,7 +27,7 @@ namespace sw
             ++length;
         }
         // 잘렸으면 `pName[length]` 가 잘려 나가는 첫 바이트다.
-        length = CharUtil::backOffToUTF8CharacterStart( pName, length );
+        length = CharUtil::floorToUTF8Boundary( pName, length );
         std::memcpy( pOutName, pName, length );
         pOutName[length] = '\0';
     }

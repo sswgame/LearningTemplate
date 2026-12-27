@@ -117,15 +117,12 @@ namespace sw
         /** @brief 탄을 되받아칩니다(패리 · 반사막). 속도는 반대로 @p speedScale 배, 피해는 @p damageScale 배가 되고 편이 @p team 이 됩니다. */
         void deflect( int32 team, float32 speedScale, float32 damageScale );
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 맞은 것의 종류입니다. */
     enum class ProjectileHitKind : uint8
     {
         Target = 0, ///< 쓰는 쪽의 대상(조종사 · 차 · 적). `_other` 가 그 번호다
-        Surface     ///< 벽 · 바닥 · 판 밖. 튕길 수 있다
+        Surface,    ///< 벽 · 바닥 · 판 밖. 튕길 수 있다
     };
 
     /**
@@ -149,8 +146,8 @@ namespace sw
             constexpr float32 kTinySquared = 1.0e-10f;
             const float3      outward      = point - center;
             if ( outward.getLengthSquared() > kTinySquared )
-                return float3{ outward }.normalize();
-            return travel.getLengthSquared() > kTinySquared ? float3{ travel }.normalize() * -1.0f : float3{};
+                return float3{ outward }.normalized();
+            return travel.getLengthSquared() > kTinySquared ? float3{ travel }.normalized() * -1.0f : float3{};
         }
     };
 
@@ -162,7 +159,7 @@ namespace sw
         {
             Hit = 0, ///< 맞았다(`_hit`). `_projectile._bAlive` 가 거짓이면 여기서 끝났다
             Bounced, ///< 표면에서 튕겼다
-            Expired  ///< 사거리 · 수명이 다했다
+            Expired, ///< 사거리 · 수명이 다했다
         };
         ProjectileState _projectile{};
         ProjectileHit   _hit{};
@@ -181,7 +178,7 @@ namespace sw
     public:
         virtual ~IProjectileWorld() = default;
         /** @brief @p projectile 의 유도 대상(`_target`)의 겨눌 점입니다. 대상이 없거나 맞힐 수 없으면 false 입니다(그 걸음은 곧게 간다). 기본은 유도하지 않는 세계입니다. */
-        virtual bool findTargetPoint( const ProjectileState& /*projectile*/, float3& /*outPoint*/ ) const { return false; }
+        virtual bool tryGetTargetPoint( const ProjectileState& /*projectile*/, float3& /*outPoint*/ ) const { return false; }
         /** @brief @p from → @p to 선분에서 가장 먼저 닿는 것입니다. `hasHit` 인 대상과 쏜 쪽은 쓰는 쪽의 규칙대로 건너뜁니다. 닿은 것이 없으면 false 입니다. */
         virtual bool sweep( const ProjectileState& projectile, const float3& from, const float3& to, ProjectileHit& outHit ) const = 0;
         /** @brief 맞음 @p hit 의 표면 반응 줄(`ProjectileHit` 사건, 탄 태그 조건)입니다. 기본은 표면 반응이 없는 세계입니다. */
@@ -190,14 +187,11 @@ namespace sw
             return nullptr;
         }
         /** @brief @p position 의 물리 필드(물 · 바람 · 저중력)입니다. 없으면 false 입니다. */
-        virtual bool sampleField( const float3& /*position*/, PhysicsFieldSample& /*outSample*/ ) const { return false; }
+        virtual bool trySampleField( const float3& /*position*/, PhysicsFieldSample& /*outSample*/ ) const { return false; }
         /** @brief 오브젝트 @p objectID 의 월드 행렬입니다. 없어진 오브젝트면 false 입니다(박힌 탄도 사라진다). */
-        virtual bool findAnchorTransform( uint64 /*objectID*/, float4x4& /*outWorld*/ ) const { return false; }
+        virtual bool tryGetAnchorTransform( uint64 /*objectID*/, float4x4& /*outWorld*/ ) const { return false; }
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class ProjectileSimulation
      * @brief 탄 목록과 걸음입니다. 걸음 순서는 수명 → 유도 → 저항 → 중력 → 평면 제약 → 사거리로 자른 선분 → 맞음(관통 · 튕김) → 사거리 끝입니다.
@@ -262,7 +256,7 @@ namespace sw
 
         const vector<ProjectileState>& getProjectiles() const { return _listProjectile; }
         /** @brief 쓰는 쪽이 탄을 고칩니다(유도 대상 바꾸기 · 반사 · 맞아서 끝내기). 끝낸 탄은 `removeDead` 나 다음 `step` 이 뺍니다. */
-        vector<ProjectileState>& accessProjectiles() { return _listProjectile; }
+        vector<ProjectileState>& getMutableProjectiles() { return _listProjectile; }
         uint32                   getNextID() const { return _projectileIDAllocator.getNextValue(); }
 
         /**

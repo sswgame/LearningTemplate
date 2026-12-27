@@ -40,14 +40,14 @@ namespace sw
     using ConditionRegistry = NamedEntryRegistry<ConditionEntry>;
 
     /** @brief `SW_CONDITION` 이 두는 정적 등록자입니다. */
-    SW_DEFINE_NAMED_ENTRY_REGISTRAR( ConditionRegistrar, ConditionEntry );
+    SW_DEFINE_NAMED_ENTRY_AUTO_REGISTER( ConditionAutoRegister, ConditionEntry );
 } // namespace sw
 
 /**
  * @brief 조건을 그 함수의 .cpp 에서 등록합니다(`namespace sw` 안, 파일 범위). 이름이 곧 데이터가 적는 이름입니다.
  * @param name      식별자 이름(`weather`)
- * @param TArgs     칸 구조체(`ConditionNameListArgs`). 없으면 `EmptyParams`
+ * @param TArgs     칸 구조체(`ConditionNameListParams`). 없으면 `EmptyParams`
  * @param pFunction `float64( const GameplayContext&, const TArgs& )` 함수의 주소(참거짓 반환도 된다)
  */
 #define SW_CONDITION( name, TArgs, pFunction ) \
-    SW_STATIC_REGISTRATION( condition, ::sw::ConditionEntry, ::sw::ConditionRegistrar, name, #name, &::sw::InstancedStructOps::of<TArgs>(), &::sw::ConditionThunk<TArgs, pFunction>::call )
+    SW_STATIC_REGISTRATION( condition, ::sw::ConditionEntry, ::sw::ConditionAutoRegister, name, #name, &::sw::InstancedStructOps::of<TArgs>(), &::sw::ConditionThunk<TArgs, pFunction>::call )

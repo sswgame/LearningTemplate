@@ -11,6 +11,7 @@
 #include "Core/String/fixed_string.h"
 
 #include "Editor/Common/GUI/EditorThumbnailCache.h"
+#include "Editor/Common/GUI/Model/EditorRenderedThumbnailCache.h"
 #include "Editor/Common/GUI/Panel/EditorPanel.h"
 #include "Editor/Common/Input/EditorInputGUI.h"
 #include "Editor/Common/Workspace/Layout/EditorPanelID.h"
@@ -41,7 +42,7 @@ namespace sw::editor
     class ContentBrowserPanel : public EditorPanel
     {
     public:
-        /** @brief 패널 id 입니다. 등록(`SW_EDITOR_PANEL`)과 조회(`EditorPanelRegistrySubsystem::findPanel<…>` · `setPanelOpen<…>`)가 모두 이 상수에서 온다. */
+        /** @brief 패널 id 입니다. 등록(`SW_EDITOR_PANEL`)과 조회(`EditorPanelCollectionSubsystem::findPanel<…>` · `setPanelOpen<…>`)가 모두 이 상수에서 온다. */
         static constexpr const utf8* kPanelID = editorpanel::kContentBrowser.c_str();
         /** @brief 창 제목입니다(ImGui 창 이름 — 자체 테스트가 창을 찾을 때 이 상수를 쓴다). */
         static constexpr const utf8* kPanelTitle = "Content Browser";
@@ -125,6 +126,10 @@ namespace sw::editor
         uint32 getThumbnailCacheCount() const { return _thumbnailCache.getCachedCount(); }
         /** @brief 지난 그리기에서 종류 아이콘으로 그린 타일 수를 반환합니다. 이미지 썸네일이 없는 종류가 해당합니다. */
         uint32 getFallbackGlyphCount() const { return _lastFallbackGlyphCount; }
+        /** @brief 지난 그리기에서 공 모양 이미지(그 에셋이 적은 색 텍스처 — 머티리얼)로 그린 타일 수입니다(감시 값 `Editor.ThumbnailRoundImageCount`). */
+        uint32 getRoundImageCount() const { return _lastRoundImageCount; }
+        /** @brief 지난 그리기에서 3D 로 렌더한 그림(머티리얼 · 메시 · 프리팹)으로 그린 타일 수입니다(감시 값 `Editor.ThumbnailRenderedImageCount`). */
+        uint32 getRenderedImageCount() const { return _lastRenderedImageCount; }
         /** @brief 지난 그리기에서 원본 아래에 보인 하위 에셋(임포트 산출물) 수입니다(감시 값 `Editor.ContentVisibleSubAssetCount`). */
         uint32 getVisibleSubAssetCount() const { return _model.getVisibleSubAssetCount(); }
         /** @brief 원본 @p sourceAbs 의 하위 에셋을 펼치거나 접습니다(타일 · 줄의 화살표와 같다). */
@@ -153,7 +158,7 @@ namespace sw::editor
         enum class ViewMode : int32
         {
             Tiles = 0,
-            List
+            List,
         };
 
         using AssetEntry = ContentBrowserViewModel::AssetEntry;
@@ -198,7 +203,7 @@ namespace sw::editor
          * @brief 방금 그린 항목(타일 · 줄)의 상호작용입니다: 누르면 고르기, 두 번 누르면 열기, 자동화 표지, 맥락 메뉴, 끌기 원본, 폴더면 놓을 자리.
          * @param dragItemID 타일은 그룹 안 단추라 끌기 원본의 항목 id 가 없을 수 있다(`AllowNull`).
          */
-        void handleEntryInteraction( const AssetEntry& entry, bool bPressed, EditorDragItemID dragItemID );
+        void handleEntryInteraction( const AssetEntry& entry, bool bPressed, EditorDragItemIDPolicy dragItemID );
         /** @brief 에셋 명령이 쌓은 창 요청(`ContentBrowserViewModel::takeViewRequest`)을 엽니다 — 이름 칸 · 지우기 확인 · 참조 결과 창. */
         void applyViewRequests();
         /** @brief 삭제 확인 모달을 그립니다. `requestDeleteAsset` 이 이 모달을 엽니다. */
@@ -229,22 +234,31 @@ namespace sw::editor
 
         /** @brief 폴더 카드 아이콘을 그립니다. */
         void drawFolderThumbnail( ImDrawList* pDrawList, const float2& minPosition, const float2& maxPosition );
-        /** @brief 잠긴 파일이나 읽기 전용 파일이면 타일 오른쪽 위에 자물쇠를 그리고, 툴팁에 이유를 보여 줍니다. */
+        /** @brief 잠긴 파일이나 읽기 전용 파일이면 타일 오른쪽 위에 자물쇠를 그립니다. 이유는 항목 툴팁(`drawEntryTooltip`)이 보인다. */
         static void drawSourceControlBadge( ImDrawList* pDrawList, const float2& topRight, const AssetEntry& entry );
-        /** @brief 직전 항목 위에 포인터가 머물면 버전 관리 표지의 이유를 툴팁으로 보입니다. 표지가 없으면 글이 비어 아무것도 뜨지 않는다. */
-        static void drawSourceControlTooltip( const AssetEntry& entry );
+        /**
+         * @brief 직전 항목(타일 · 줄) 위에 포인터가 머물면 그 에셋의 카드를 툴팁으로 보입니다 — 큰 미리보기 이미지(있는 종류만), 이름, 종류(아이콘 · 종류 색), 에셋 id, 버전 관리 표지의 이유.
+         * @details 언리얼 콘텐츠 브라우저의 에셋 툴팁 · Godot 파일 독의 미리보기 자리다. 타일의 잘린 이름과 작은 그림을 다시 보려고 에셋을 열지 않는다. 끄는 동안은 띄우지 않는다.
+         */
+        void drawEntryTooltip( const AssetEntry& entry );
 
     private:
-        ContentBrowserViewModel _model; /**< 루트 · 목록 · 이력 · 선택 · 파일 관리 · 참조 역색인 · 종류 필터 */
-        EditorThumbnailCache    _thumbnailCache;
-        /** @brief 항목 상대 경로 → 그 종류의 이미지 미리보기 경로(`IEditorAssetTypeActions::findImagePreviewPath`). 카드마다 프레임마다 경로 문자열을 짓지 않게 한다. 종류 등록 세대가 바뀌면 비운다. */
+        ContentBrowserViewModel      _model; /**< 루트 · 목록 · 이력 · 선택 · 파일 관리 · 참조 역색인 · 종류 필터 */
+        EditorThumbnailCache         _thumbnailCache;
+        EditorRenderedThumbnailCache _renderedThumbnailCache; /**< 머티리얼 · 메시 · 프리팹을 렌더한 그림 */
+        /** @brief 항목 상대 경로 → 그 종류의 이미지 미리보기 경로(`IEditorAssetTypeActions::findImagePreviewPath`). 카드마다 프레임마다 경로 문자열을 짓지 않게 한다. 종류 등록 세대나 색인 번호(`ContentBrowserViewModel::getPreviewSourceRevision`)가 바뀌면 비운다. */
         unordered_map<string, string>           _mapPreviewPath;
         fixed_string<constant::buffer::kMax128> _searchBuffer;
-        string                                  _renameBuffer; ///< 칸을 떠나기만 해도 확정하므로 이름 전체를 담는다(길이 상한 없음)
+        string                                  _renameBuffer;          ///< 칸을 떠나기만 해도 확정하므로 이름 전체를 담는다(길이 상한 없음)
+        uint64                                  _previewSourceRevision; /**< `_mapPreviewPath` 를 채운 때의 `ContentBrowserViewModel::getPreviewSourceRevision` */
         float32                                 _tileSize;
         uint32                                  _previewPathGeneration;  /**< `_mapPreviewPath` 를 채운 종류 등록의 세대 */
         uint32                                  _fallbackGlyphCount;     /**< 이번 그리기에서 종류 아이콘으로 그린 타일 수 */
         uint32                                  _lastFallbackGlyphCount; /**< 지난 그리기의 값. 감시 값이 읽는다 */
+        uint32                                  _roundImageCount;        /**< 이번 그리기에서 공 모양 이미지로 그린 타일 수 */
+        uint32                                  _lastRoundImageCount;    /**< 지난 그리기의 값. 감시 값이 읽는다 */
+        uint32                                  _renderedImageCount;     /**< 이번 그리기에서 3D 로 렌더한 그림으로 그린 타일 수 */
+        uint32                                  _lastRenderedImageCount; /**< 지난 그리기의 값. 감시 값이 읽는다 */
         ViewMode                                _viewMode;
         EditorDeferredPopup                     _openDeleteConfirm;           /**< 다음 그리기에서 삭제 확인 모달을 연다. 우클릭 메뉴 안에서는 창 단위 팝업을 열 수 없기 때문이다 */
         EditorDeferredPopup                     _openReferenceResults;        /**< 다음 그리기에서 참조 결과 창을 연다 */

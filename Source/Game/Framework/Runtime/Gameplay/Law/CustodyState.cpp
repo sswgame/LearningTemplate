@@ -25,7 +25,7 @@ namespace sw
     {
         for ( const CustodyRecord& record : _listRecord )
         {
-            if ( _pCatalog->findRegion( record._regionID ) == nullptr || record._stage == CustodyStage::Free )
+            if ( _pCatalog->findRegion( record._regionID ) == nullptr || record._stage == CustodyPhase::Free )
                 context.addError( "custody record names an unknown region or holds no one" );
         }
         if ( VectorUtil::findDuplicateBy<&CustodyRecord::_prisonerID>( _listRecord ) != nullptr )
@@ -55,7 +55,7 @@ namespace sw
         CustodyRecord record;
         record._prisonerID = prisonerID;
         record._regionID   = regionID;
-        record._stage      = CustodyStage::Jailed;
+        record._stage      = CustodyPhase::Jailed;
         _listRecord.push_back( record );
         return true;
     }
@@ -63,16 +63,16 @@ namespace sw
     bool CustodyState::imprison( uint64 prisonerID )
     {
         CustodyRecord* pRecord = findRecordMutable( prisonerID );
-        if ( pRecord == nullptr || pRecord->_stage != CustodyStage::Arrested )
+        if ( pRecord == nullptr || pRecord->_stage != CustodyPhase::Arrested )
             return false;
-        pRecord->_stage = CustodyStage::Jailed;
+        pRecord->_stage = CustodyPhase::Jailed;
         return true;
     }
 
     int32 CustodyState::serveDays( uint64 prisonerID, int32 days )
     {
         CustodyRecord* pRecord    = findRecordMutable( prisonerID );
-        const bool     bNotJailed = pRecord == nullptr || pRecord->_stage != CustodyStage::Jailed;
+        const bool     bNotJailed = pRecord == nullptr || pRecord->_stage != CustodyPhase::Jailed;
         const bool     bNoTime    = bNotJailed || pRecord->_sentenceDays == 0;
         if ( bNoTime || days <= 0 )
             return getRemainingDays( prisonerID );
@@ -86,7 +86,7 @@ namespace sw
     CustodyBailResult CustodyState::payBail( uint64 prisonerID, Wallet& inoutWallet )
     {
         const CustodyRecord* pRecord = findRecord( prisonerID );
-        if ( pRecord == nullptr || pRecord->_stage != CustodyStage::Jailed )
+        if ( pRecord == nullptr || pRecord->_stage != CustodyPhase::Jailed )
             return CustodyBailResult::NotJailed;
         const int32 bail = computeBail( prisonerID );
         if ( bail <= 0 )
@@ -116,10 +116,10 @@ namespace sw
         { return record._prisonerID == prisonerID; } ) != 0;
     }
 
-    CustodyStage CustodyState::findStage( uint64 prisonerID ) const
+    CustodyPhase CustodyState::findStage( uint64 prisonerID ) const
     {
         const CustodyRecord* pRecord = findRecord( prisonerID );
-        return pRecord != nullptr ? pRecord->_stage : CustodyStage::Free;
+        return pRecord != nullptr ? pRecord->_stage : CustodyPhase::Free;
     }
 
     int32 CustodyState::getRemainingDays( uint64 prisonerID ) const
@@ -141,6 +141,8 @@ namespace sw
     {
         for ( int32 slot = 0; slot < inoutFrom.getSlotCount(); ++slot )
         {
+            if ( inoutFrom.getSlot( slot ).isServerItem() )
+                continue; // 압수 보관함은 원장 밖이라, 옮기면 다음 지갑 반영이 되살린다
             const InventorySlot taken = inoutFrom.takeFromSlot( slot, inoutFrom.getSlot( slot )._count );
             if ( taken.isEmpty() == false )
                 inoutTo.addStackOrOverflow( taken );

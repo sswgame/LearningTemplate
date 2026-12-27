@@ -25,11 +25,25 @@ namespace sw::editor
         /** @brief 창 제목입니다. */
         const utf8* getPanelTitle() const override { return "Debug Stats"; }
 
+        /** @brief 마지막으로 낸 표 줄 수입니다(감시 값 `Editor.DebugStatsRows`). */
+        uint32 getRowCount() const { return static_cast<uint32>( _viewState._listRow.size() ); }
+        /** @brief 그 가운데 예산을 넘은 줄 수입니다(감시 값 `Editor.DebugStatsWarningRows`). */
+        uint32 getWarningRowCount() const { return _viewState._warningCount; }
+        /** @brief 그래프에 그린 값 수입니다(감시 값 `Editor.DebugStatsGraphPoints`). */
+        uint32 getGraphPointCount() const { return static_cast<uint32>( _viewState._listGraph.size() ); }
+        /** @brief 끝난 CSV 내보내기 수입니다(감시 값 `Editor.DebugStatsExports`). */
+        uint32 getExportCount() const { return _viewModel.getExportCount(); }
+
     protected:
-        /** @brief 섹션 고르기 · 거르기 칸 · 표를 그립니다. */
+        /** @brief 섹션 고르기 · 거르기 칸 · CSV 단추 · 그래프 · 표를 그립니다. */
         void drawContent() override;
+        void onPanelCollapsed() override { _viewModel.releaseProfiler(); }
+        void onPanelClosed() override { _viewModel.releaseProfiler(); }
 
     private:
+        void drawSectionCombo();
+        void drawExportButtons();
+        void drawGraph();
         void drawMap();
         void drawTable();
 

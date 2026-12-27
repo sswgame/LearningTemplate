@@ -39,10 +39,10 @@ namespace sw
         {
             Copy,
             Move,
-            Destroy
+            Destroy,
         };
 
-        using manager_function = void* (*)( DelegateManagerOp, void*, const void* );
+        using manager_function = void* ( * )( DelegateManagerOp, void*, const void* );
         /** @brief 델리게이트 하나의 크기 상한입니다(캐시 줄 하나). 틱 뒤 큐 · 멀티캐스트 항목이 델리게이트를 값으로 든다. */
         static constexpr size_t kObjectSize = 64;
         /**
@@ -216,6 +216,7 @@ namespace sw
             } );
             sw_placement_new( &newDelegate._inlineBuffer ) Lambda( lambdaFunc );
             newDelegate._pInstance = &newDelegate._inlineBuffer;
+            // NOLINTNEXTLINE(clang-analyzer-core.StackAddressEscape): 돌려줄 때 이동 생성자(`moveFrom`)가 `_pInstance` 를 받는 쪽 버퍼로 다시 맞춘다(NRVO 면 같은 객체다)
             return newDelegate;
         }
 
@@ -294,10 +295,7 @@ namespace sw
 
     // 칸이 늘면 버퍼(`kInlineBufferSize`)를 다시 정한다 — 상한을 넘기면 델리게이트를 값으로 든 큐마다 캐시 줄이 둘이 된다.
     static_assert( sizeof( Delegate<void()> ) == Delegate<void()>::kObjectSize, "Delegate must fill exactly one cache line (buffer + three pointers)" );
-} // namespace sw
 
-namespace sw
-{
     // ------------------------------------------------------------------------------
     // 3) MulticastDelegate — add(구독) / broadcast. 구독이 풀리는 것은 broadcast 가 끝난 뒤로 미룬다.
     //    구독 번호는 인스턴스 안에서만 겹치지 않으면 된다. 구독은 자기를 낸 출처에만 풀리므로(`Subscription`) 다른 델리게이트의 번호와 섞일 길이 없다.
@@ -313,10 +311,11 @@ namespace sw
     {
         using delegate_type = Delegate<R( Args... )>;
 
-        /** @brief 구독 번호와 델리게이트 한 쌍입니다. 번호 0 은 푼 항목입니다. */
+        /** @brief 구독 하나입니다. 번호 0 은 푼 항목입니다. */
         struct DelegateEntry
         {
             uint64        _id;
+            MemoryTag     _memoryTag; ///< 구독한 때의 할당 태그. 부르는 동안 건다(`resolveSubscriberMemoryTag`)
             delegate_type _delegate;
         };
 
@@ -391,7 +390,7 @@ namespace sw
         {
             if ( this != &other )
             {
-                SubscriptionSource::operator=( std::move( other ) );
+                SubscriptionSource::operator=( static_cast<SubscriptionSource&&>( other ) ); // 이동 생성자와 같이 기반 몫만 옮긴다
                 replaceEntries( other.takeLiveEntries() );
                 _lastID = other._lastID;
             }
@@ -435,8 +434,10 @@ namespace sw
             for ( size_t entryIndex = 0; entryIndex < numDelegates; ++entryIndex )
             {
                 const DelegateEntry& entry = _listDelegate[entryIndex];
-                if ( entry._id != 0 && entry._delegate.isBound() )
-                    entry._delegate( args... );
+                if ( entry._id == 0 || entry._delegate.isBound() == false )
+                    continue;
+                const ScopedMemoryTag memoryScope{ resolveSubscriberMemoryTag( entry._memoryTag ) };
+                entry._delegate( args... );
             }
             endBroadcast();
         }
@@ -469,9 +470,11 @@ namespace sw
             const size_t numDelegates = _listDelegate.size();
             for ( size_t entryIndex = 0; entryIndex < numDelegates; ++entryIndex )
             {
-                const delegate_type& callee = _listDelegate[entryIndex]._delegate;
-                if ( callee.isBound() )
-                    callee( args... );
+                const DelegateEntry& entry = _listDelegate[entryIndex];
+                if ( entry._delegate.isBound() == false )
+                    continue;
+                const ScopedMemoryTag memoryScope{ resolveSubscriberMemoryTag( entry._memoryTag ) };
+                entry._delegate( args... );
             }
         }
 
@@ -483,7 +486,7 @@ namespace sw
         [[nodiscard]] Subscription add( delegate_type newDelegate )
         {
             const uint64 id = ++_lastID;
-            ( _broadcastDepth > 0 ? _listPendingAdd : _listDelegate ).push_back( DelegateEntry{ id, std::move( newDelegate ) } );
+            ( _broadcastDepth > 0 ? _listPendingAdd : _listDelegate ).push_back( DelegateEntry{ id, Memory::getCurrentMemoryTag(), std::move( newDelegate ) } );
             return issueSubscription( id );
         }
 
@@ -507,8 +510,10 @@ namespace sw
             {
                 const size_t         entryIndex = bReverse ? numDelegates - 1 - step : step;
                 const DelegateEntry& entry      = _listDelegate[entryIndex]; // `broadcast` 와 같은 까닭으로 그 자리에서 부른다
-                if ( entry._id != 0 && entry._delegate.isBound() )
-                    bStopped = onResult( entry._delegate( args... ) );
+                if ( entry._id == 0 || entry._delegate.isBound() == false )
+                    continue;
+                const ScopedMemoryTag memoryScope{ resolveSubscriberMemoryTag( entry._memoryTag ) };
+                bStopped = onResult( entry._delegate( args... ) );
             }
             endBroadcast();
             return bStopped;

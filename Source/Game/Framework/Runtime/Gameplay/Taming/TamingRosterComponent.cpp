@@ -2,12 +2,13 @@
 
 #include "Game/Framework/Runtime/Gameplay/Taming/TamingRosterComponent.h"
 
+#include "Engine/Gameplay/Time/RewindComponent.h"
 #include "Engine/World/Object/Component/SceneComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.inl"
-#include "Engine/World/Object/GameObject/Subsystem/SceneNetLinkSubsystem.h"
 
+#include "Game/Framework/Runtime/Base/Trigger/GameplayAuthority.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Inventory.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/InventoryComponent.h"
 
@@ -29,7 +30,7 @@ namespace sw
     bool TamingRosterComponent::hasAuthority() const
     {
         const GameObjectManager* const pManager = findManager();
-        return pManager != nullptr && pManager->getSubsystem<SceneNetLinkSubsystem>().hasAuthority();
+        return pManager != nullptr && GameplayAuthorityInfo::hasAuthority( GameplayAuthority::Server, *pManager );
     }
 
     bool TamingRosterComponent::storeByName( const hashed_string& creatureName )
@@ -43,7 +44,8 @@ namespace sw
     {
         GameObjectManager* const      pManager  = findMutableManager();
         TameableComponent* const      pTameable = hasAuthority() ? creature.getComponent<TameableComponent>() : nullptr;
-        const bool                    bMine     = pTameable != nullptr && pTameable->isTamed() && pTameable->getTamer() == getOwner().getHandle();
+        const bool                    bOwned    = pTameable != nullptr && pTameable->isTamed() && pTameable->getTamer() == getOwner().getHandle();
+        const bool                    bMine     = bOwned && creature.isDestroyed() == false; // 되감기가 꺼 둔 생물을 다시 담지 않는다
         const auto                    pCatalog  = _catalogPath.acquire();
         const TamingSpeciesDef* const pSpecies  = bMine && pCatalog != nullptr ? pCatalog->findSpecies( pTameable->getSpeciesID() ) : nullptr;
         const optional<float32>       ratio     = pSpecies != nullptr ? pTameable->findHealthRatio() : nullopt;
@@ -55,10 +57,43 @@ namespace sw
             SW_LOG_INFO_ID( "Taming.StoreRefused", "'%#' 은 '%#' 를 보관할 수 없다(자기 것이 아니거나 쓰러졌거나 타는 중이거나 자리가 없다)", getOwner().getName().c_str(), creature.getName().c_str() );
             return false;
         }
-        _listRecord.push_back( pTameable->makeRecord( *ratio ) );
-        pTameable->releaseControl( *pManager );
-        pManager->destroyGameObject( &creature );
+        TamedCreatureRecord record = pTameable->makeRecord( *ratio );
+        record._receipt            = creature.getObjectID();
+        _listRecord.push_back( record );
+        pTameable->destroyAfterTransfer( *pManager, makeStoreUndo( record ) );
         return true;
+    }
+
+    DestroyUndo TamingRosterComponent::makeStoreUndo( const TamedCreatureRecord& record ) const
+    {
+        // 보관 기록은 PROPERTY 라 `_bUndoDestroy` 인 주인만 되감기 기록에 싣는다. 표시는 값과 깃발로 나눠 든다(델리게이트 인라인 버퍼 40 B)
+        const optional<RewindMark> mark      = RewindComponent::markTransfer( getOwner(), true );
+        const RewindMark           stored    = mark.has_value() ? *mark : RewindMark{};
+        const bool                 bRecorded = mark.has_value();
+        return SW_DELEGATE_LAMBDA( DestroyUndo, [owner = getOwner().getHandle(), receipt = record._receipt, speciesID = record._speciesID, stored, bRecorded]( GameObjectManager& manager, const ObjectRemovalKey& )
+        {
+            GameObject* const            pOwner  = manager.resolveGameObject( owner );
+            TamingRosterComponent* const pRoster = pOwner != nullptr ? pOwner->getComponent<TamingRosterComponent>() : nullptr;
+            if ( pRoster == nullptr )
+                return DestroyUndoResult::Refused;
+            // 보관함이 제 기록을 가졌으면 손으로 빼지 않는다 — 그 기록이 보관한 순간 앞으로 돌아갔을 때만 생물이 되살아난다(예산이 다했거나 막힌 보관함에는 기록이 남는다)
+            if ( bRecorded )
+                return RewindComponent::hasRevertedTransfer( *pOwner, stored ) ? DestroyUndoResult::Undone : DestroyUndoResult::NotYet;
+            return pRoster->takeBackStored( receipt, speciesID ) ? DestroyUndoResult::Undone : DestroyUndoResult::Refused;
+        } );
+    }
+
+    bool TamingRosterComponent::takeBackStored( uint64 receipt, const hashed_string& speciesID )
+    {
+        for ( size_t index = 0; index < _listRecord.size(); ++index )
+        {
+            // 보관한 채 진화시켰으면 재료를 이미 썼다
+            if ( _listRecord[index]._receipt != receipt || _listRecord[index]._speciesID != speciesID )
+                continue;
+            _listRecord.erase( _listRecord.begin() + static_cast<ptrdiff_t>( index ) );
+            return true;
+        }
+        return false; // 이미 소환했다
     }
 
     bool TamingRosterComponent::summon( int32 index )

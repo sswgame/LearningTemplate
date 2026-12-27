@@ -11,13 +11,13 @@
 #include "Engine/Platform/Input/Map/GameInputView.h"
 #include "Engine/World/Object/Component/ComponentStateCodec.h"
 #include "Engine/World/Object/Component/SceneLinkTransform.h"
-#include "Engine/World/Object/GameObject/DerivedKey.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManagerResolve.inl"
 #include "Engine/World/Object/GameObject/Registry/ComponentRegistry.h"
+#include "Engine/World/Object/GameObject/SpawnedChildKey.h"
 #include "Engine/World/Object/Prefab/PrefabAsset.h"
 
-#include "Game/Framework/Runtime/Base/Save/StatefulComponentRegistrar.h"
+#include "Game/Framework/Runtime/Base/Save/StatefulComponentAutoRegister.h"
 #include "Game/Framework/Runtime/Character/Control/ControlSystem.h"
 #include "Game/Framework/Runtime/Character/Control/Controller/ControllerComponent.h"
 
@@ -27,7 +27,7 @@ namespace sw
     {
         struct PawnComponentInternal
         {
-            static constexpr FormatDesc kStateFormat{ "PAWN" };
+            static constexpr StateFormatDesc kStateFormat{ "PAWN" };
 
             /** @brief 조종 회전 오프셋 고정소수점의 한 라디안입니다(0.00001 rad 간격 — 프레임 사이에 쌓이는 반동은 수 라디안을 넘지 않는다). */
             static constexpr float32 kRotationOffsetUnitsPerRadian = 100000.0f;
@@ -64,12 +64,9 @@ namespace sw
             }
         };
 
-        const StatefulComponentRegistrar<PawnComponent> s_pawnComponentStateRegistration{ "PawnComponent" };
+        const StatefulComponentAutoRegister<PawnComponent> s_pawnComponentStateRegistration{ "PawnComponent" };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     PawnComponent::PawnComponent( GameObject& owner )
         : Component{ owner }
         , _intent{}
@@ -151,6 +148,11 @@ namespace sw
         return PawnComponentInternal::findName( _listButton, name, ControlIntent::kButtonCount );
     }
 
+    int32 PawnComponent::getButtonCount() const
+    {
+        return MathUtil::min( static_cast<int32>( _listButton.size() ), ControlIntent::kButtonCount );
+    }
+
     optional<int32> PawnComponent::findOwnerButton( const Component& component, const hashed_string& name )
     {
         const PawnComponent* const pPawn = name.empty() == false ? component.getOwner().getComponent<PawnComponent>() : nullptr;
@@ -184,7 +186,7 @@ namespace sw
         io.value( _yawOffsetUnits );
         io.value( _pitchOffsetUnits );
         io.flag( _bRotationRequested );
-        (void)io.check( MathUtil::isFinite( _controlYaw ) && MathUtil::isFinite( _controlPitch ) && MathUtil::isFinite( _controllerYaw ) && MathUtil::isFinite( _controllerPitch ) );
+        (void)io.validate( MathUtil::isFinite( _controlYaw ) && MathUtil::isFinite( _controlPitch ) && MathUtil::isFinite( _controllerYaw ) && MathUtil::isFinite( _controllerPitch ) );
     }
 
     void PawnComponent::serializeState( StateIO& io )
@@ -263,7 +265,7 @@ namespace sw
     {
         if ( &traveler != &getOwner() )
             return;
-        requestControlRotation( link.mapYaw( _intent._controlYaw ), _intent._controlPitch );
+        requestControlRotation( link.transformYaw( _intent._controlYaw ), _intent._controlPitch );
     }
 
     void PawnComponent::clearMotion()
@@ -289,7 +291,7 @@ namespace sw
             return false;
         const float32 scale = PawnComponentInternal::kRotationOffsetUnitsPerRadian;
         outRotation         = float2{ static_cast<float32>( _requestedYawUnits.load( std::memory_order_relaxed ) ) / scale,
-                              static_cast<float32>( _requestedPitchUnits.load( std::memory_order_relaxed ) ) / scale };
+                                      static_cast<float32>( _requestedPitchUnits.load( std::memory_order_relaxed ) ) / scale };
         return true;
     }
 

@@ -107,10 +107,6 @@ namespace sw
         uint32           _frameIndex;   ///< 바꾼 텍스트에 넣는 프레임 번호입니다.
     };
 
-} // namespace sw
-
-namespace sw
-{
     SW_UI_SCREEN_SWITCH( UIBench, "UIBench", 1, &UIStressTestScreen::syncSwitch );
 
     unique_ptr<UIStressTestScreen> UIStressTestScreen::create( uint32 cellCount )

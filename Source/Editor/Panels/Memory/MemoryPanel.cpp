@@ -8,7 +8,7 @@
 
 #include "Editor/Common/Config/EditorIconGlyphTable.h"
 #include "Editor/Common/GUI/EditorChrome.h"
-#include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"
+#include "Editor/Common/GUI/Panel/EditorPanelCollectionSubsystem.h"
 #include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
 #include "Editor/Common/Input/EditorAutomationInput.h"
 #include "Editor/Common/Widgets/EditorVirtualList.h"
@@ -38,7 +38,7 @@ namespace sw::editor
             static constexpr float32 kFragmentationWarning = 0.5f;
 
             /** @brief 칸 안에서 글을 오른쪽 끝에 맞춥니다(숫자 칸 — 자릿수가 같은 오른쪽 끝에 선다). */
-            static void textRightAligned( const string& text )
+            static void drawTextRightAligned( const string& text )
             {
                 EditorChrome::alignNextRight( ImGui::CalcTextSize( text.c_str() ).x );
                 ImGui::TextUnformatted( text.c_str() );
@@ -92,7 +92,7 @@ namespace sw::editor
             EditorThemeUtil::textMuted( _viewState._statusLine.c_str() );
         if ( _viewState._currentIndex < 0 )
         {
-            EditorWidgets::drawEmptyHint( SW_LOCKEY( "EditorMemory", "NoSnapshots" ) );
+            drawEmptyState( SW_LOCKEY( "EditorMemory", "NoSnapshots" ) );
             return;
         }
         drawSummary();
@@ -103,18 +103,18 @@ namespace sw::editor
 
     void MemoryPanel::drawToolbar()
     {
-        if ( EditorWidgets::drawButton( { EditorButtonShape::Text, EditorThemeUtil::makeIconLabel( SW_EDITOR_ICON( "Camera" ), SW_LOCKEY( "EditorMemory", "Capture" ) ) } ) )
+        if ( EditorWidgets::drawButton( { EditorButtonKind::Text, EditorThemeUtil::makeIconLabel( SW_EDITOR_ICON( "Camera" ), SW_LOCKEY( "EditorMemory", "Capture" ) ) } ) )
             _viewModel.captureLocal();
-        EditorAutomationMarks::record( "memory.capture" );
+        EditorAutomationTags::record( "memory.capture" );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorMemory", "CaptureTip" ) );
 
         const utf8* pRemote = SW_LOCKEY( "EditorMemory", "CaptureRemote" );
         {
-            const EditorChromeScope disabledScope = EditorChrome::beginDisabled( _viewState._bRemoteAvailable == SW_FALSE );
-            if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonShape::Text, pRemote, SW_LOCKEY( "EditorMemory", "CaptureRemoteTip" ) ) ) )
+            const ScopedEditorChrome disabledScope = EditorChrome::beginDisabled( _viewState._bRemoteAvailable == SW_FALSE );
+            if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonKind::Text, pRemote, SW_LOCKEY( "EditorMemory", "CaptureRemoteTip" ) ) ) )
                 _viewModel.captureRemote();
         }
-        EditorAutomationMarks::record( "memory.captureRemote" );
+        EditorAutomationTags::record( "memory.captureRemote" );
 
         if ( _viewState._listSnapshotLabel.empty() )
             return;
@@ -126,13 +126,13 @@ namespace sw::editor
         uint32 snapshotIndex = static_cast<uint32>( _viewState._currentIndex );
         if ( EditorWidgets::comboIndex( "##memorySnapshot", getSnapshotLabel( snapshotIndex ), static_cast<uint32>( _viewState._listSnapshotLabel.size() ), getSnapshotLabel, snapshotIndex ) )
             _viewModel.selectSnapshot( static_cast<int32>( snapshotIndex ) );
-        EditorAutomationMarks::record( "memory.snapshot" );
+        EditorAutomationTags::record( "memory.snapshot" );
 
         ImGui::SameLine();
         const utf8* pNoComparison = SW_LOCKEY( "EditorMemory", "NoComparison" );
         const utf8* pPreview      = _viewState._compareIndex >= 0 ? _viewState._listSnapshotLabel[static_cast<size_t>( _viewState._compareIndex )].c_str() : pNoComparison;
         EditorChrome::setNextItemWidthColumns( MemoryPanelInternal::kComboColumns );
-        if ( const EditorMenuScope combo = EditorWidgets::beginCombo( "##memoryCompare", pPreview ) )
+        if ( const ScopedEditorMenu combo = EditorWidgets::beginCombo( "##memoryCompare", pPreview ) )
         {
             if ( EditorWidgets::drawSelectable( { pNoComparison, _viewState._compareIndex < 0 } ) )
                 _viewModel.setCompareIndex( ListSelection::kNone );
@@ -140,32 +140,32 @@ namespace sw::editor
             {
                 if ( index == _viewState._currentIndex )
                     continue;
-                const EditorIDScope idScope( index );
+                const ScopedEditorID idScope( index );
                 if ( EditorWidgets::drawSelectable( { _viewState._listSnapshotLabel[static_cast<size_t>( index )].c_str(), index == _viewState._compareIndex } ) )
                     _viewModel.setCompareIndex( index );
             }
         }
-        EditorAutomationMarks::record( "memory.compareWith" );
+        EditorAutomationTags::record( "memory.compareWith" );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorMemory", "CompareWithTip" ) );
 
         const utf8* pPrevious = SW_LOCKEY( "EditorMemory", "ComparePrevious" );
         {
-            const EditorChromeScope disabledScope = EditorChrome::beginDisabled( _viewState._currentIndex <= 0 );
-            if ( EditorWidgets::drawInlineButton( { EditorButtonShape::Text, pPrevious } ) )
+            const ScopedEditorChrome disabledScope = EditorChrome::beginDisabled( _viewState._currentIndex <= 0 );
+            if ( EditorWidgets::drawInlineButton( { EditorButtonKind::Text, pPrevious } ) )
                 _viewModel.compareWithPrevious();
         }
-        EditorAutomationMarks::record( "memory.comparePrevious" );
+        EditorAutomationTags::record( "memory.comparePrevious" );
 
         const utf8* pExportTable    = SW_LOCKEY( "EditorMemory", "ExportTable" );
         const utf8* pExportSnapshot = SW_LOCKEY( "EditorMemory", "ExportSnapshot" );
         {
-            const EditorChromeScope disabledScope = EditorChrome::beginDisabled( _viewState._bExportPending != SW_FALSE );
-            if ( EditorWidgets::drawInlineButton( { EditorButtonShape::Text, pExportTable } ) )
+            const ScopedEditorChrome disabledScope = EditorChrome::beginDisabled( _viewState._bExportPending != SW_FALSE );
+            if ( EditorWidgets::drawInlineButton( { EditorButtonKind::Text, pExportTable } ) )
                 _viewModel.exportTable();
-            EditorAutomationMarks::record( "memory.exportTable" );
-            if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonShape::Text, pExportSnapshot, SW_LOCKEY( "EditorMemory", "ExportTip" ) ) ) )
+            EditorAutomationTags::record( "memory.exportTable" );
+            if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonKind::Text, pExportSnapshot, SW_LOCKEY( "EditorMemory", "ExportTip" ) ) ) )
                 _viewModel.exportSnapshot();
-            EditorAutomationMarks::record( "memory.exportSnapshot" );
+            EditorAutomationTags::record( "memory.exportSnapshot" );
         }
     }
 
@@ -184,7 +184,7 @@ namespace sw::editor
         if ( _viewState._listTagBar.empty() )
             return;
         constexpr ImGuiTableFlags kFlags = ImGuiTableFlags_SizingStretchProp | ImGuiTableFlags_NoSavedSettings;
-        const EditorTableScope    table  = EditorWidgets::beginTable( "##memoryTagBars",
+        const ScopedEditorTable   table  = EditorWidgets::beginTable( "##memoryTagBars",
                                                                       { EditorTableColumn::stretch( "Tag", MemoryPanelInternal::kValueWeight ),
                                                                         EditorTableColumn::stretch( "Share", MemoryPanelInternal::kBarWeight ),
                                                                         EditorTableColumn::stretch( "Live", MemoryPanelInternal::kValueWeight ) },
@@ -199,24 +199,24 @@ namespace sw::editor
             ImGui::TableNextColumn();
             EditorWidgets::progressBar( bar._fraction, EditorSize{ EditorWidth::fill(), EditorHeight::measured( ImGui::GetTextLineHeight() ) }, "" );
             ImGui::TableNextColumn();
-            MemoryPanelInternal::textRightAligned( bar._bytesText );
+            MemoryPanelInternal::drawTextRightAligned( bar._bytesText );
         }
     }
 
     void MemoryPanel::drawHeapTable()
     {
         // 접힌 채 시작한다 — 첫 답은 위의 CPU · GPU 합이고, 힙은 큰 자원이 들어갈 자리를 따질 때 연다(언리얼 rhi.DumpMemory · 유니티 Memory Profiler 의 GPU 칸).
-        const EditorTreeNodeScope section = EditorWidgets::drawTreeNode( { EditorTreeNodeShape::Header, SW_LOCKEY( "EditorMemory", "GPUHeaps" ) } );
+        const ScopedEditorTreeNode section = EditorWidgets::drawTreeNode( { EditorTreeNodeKind::Header, SW_LOCKEY( "EditorMemory", "GPUHeaps" ) } );
         if ( section.isOpen() == false )
             return;
-        EditorAutomationMarks::record( "memory.gpuHeaps" );
+        EditorAutomationTags::record( "memory.gpuHeaps" );
         if ( _viewState._listHeapRow.empty() )
         {
             EditorThemeUtil::textMuted( SW_LOCKEY( "EditorMemory", "GPUHeapsUnavailable" ) );
             return;
         }
         constexpr ImGuiTableFlags kFlags = ImGuiTableFlags_SizingStretchProp | ImGuiTableFlags_BordersInnerH | ImGuiTableFlags_NoSavedSettings;
-        const EditorTableScope    table  = EditorWidgets::beginHeaderTable( "##memoryHeaps",
+        const ScopedEditorTable   table  = EditorWidgets::beginHeaderTable( "##memoryHeaps",
                                                                             { EditorTableColumn::stretch( "Heap", MemoryPanelInternal::kNameColumnWeight ),
                                                                               EditorTableColumn::stretch( "Allocated", MemoryPanelInternal::kValueWeight ),
                                                                               EditorTableColumn::stretch( "Reserved", MemoryPanelInternal::kValueWeight ),
@@ -234,7 +234,7 @@ namespace sw::editor
             for ( const string* pText : { &row._allocatedText, &row._reservedText, &row._budgetText, &row._largestFreeText } )
             {
                 ImGui::TableNextColumn();
-                MemoryPanelInternal::textRightAligned( *pText );
+                MemoryPanelInternal::drawTextRightAligned( *pText );
             }
             ImGui::TableNextColumn();
             const bool bWarning = row._fragmentation >= MemoryPanelInternal::kFragmentationWarning;
@@ -245,21 +245,21 @@ namespace sw::editor
             }
             else
             {
-                MemoryPanelInternal::textRightAligned( row._fragmentationText );
+                MemoryPanelInternal::drawTextRightAligned( row._fragmentationText );
             }
         }
     }
 
     void MemoryPanel::drawSheetTabs()
     {
-        const EditorTabScope tabBar = EditorWidgets::beginTabBar( "##memorySheets" );
+        const ScopedEditorTab tabBar = EditorWidgets::beginTabBar( "##memorySheets" );
         if ( tabBar.isOpen() == false )
             return;
         for ( uint32 sheetIndex = 0; sheetIndex < kEnumCount<MemorySheetKind>; ++sheetIndex )
         {
             const MemorySheetKind kind  = static_cast<MemorySheetKind>( sheetIndex );
             const utf8*           pName = MemorySheetSchema::find( kind )._pName;
-            if ( const EditorTabScope tab = EditorWidgets::beginTabItem( pName ) )
+            if ( const ScopedEditorTab tab = EditorWidgets::beginTabItem( pName ) )
             {
                 if ( _viewState._sheet != kind )
                 {
@@ -267,7 +267,7 @@ namespace sw::editor
                     _selectedAssetPath.clear();
                 }
             }
-            EditorAutomationMarks::recordFormat( "memory.tab.%#", pName );
+            EditorAutomationTags::recordFormat( "memory.tab.%#", pName );
         }
     }
 
@@ -284,17 +284,17 @@ namespace sw::editor
             uint32 filterIndex = _viewState._filterIndex;
             if ( EditorWidgets::comboIndex( "##memoryKindFilter", getFilterLabel( filterIndex ), static_cast<uint32>( _viewState._listFilterOption.size() ), getFilterLabel, filterIndex ) )
                 _viewModel.setFilterIndex( filterIndex );
-            EditorAutomationMarks::record( "memory.kindFilter" );
+            EditorAutomationTags::record( "memory.kindFilter" );
         }
         if ( _viewState._sheet == MemorySheetKind::Assets )
         {
             const utf8* pReveal = SW_LOCKEY( "EditorMemory", "ShowInContentBrowser" );
             {
-                const EditorChromeScope disabledScope = EditorChrome::beginDisabled( _selectedAssetPath.empty() );
-                if ( EditorWidgets::drawInlineButton( { EditorButtonShape::Text, EditorThemeUtil::makeIconLabel( SW_EDITOR_ICON( "FolderOpen" ), pReveal ) } ) )
+                const ScopedEditorChrome disabledScope = EditorChrome::beginDisabled( _selectedAssetPath.empty() );
+                if ( EditorWidgets::drawInlineButton( { EditorButtonKind::Text, EditorThemeUtil::makeIconLabel( SW_EDITOR_ICON( "FolderOpen" ), pReveal ) } ) )
                     revealSelectedAsset();
             }
-            EditorAutomationMarks::record( "memory.reveal" );
+            EditorAutomationTags::record( "memory.reveal" );
         }
         ImGui::SameLine();
         ImGui::TextDisabled( "%u / %u", static_cast<uint32>( _viewState._listRow.size() ), _viewState._sheetRowCount );
@@ -313,7 +313,7 @@ namespace sw::editor
         // 줄무늬 · 머리 띠 없이 칸 정렬로 읽는다. 시트 · 비교마다 칸이 달라 표 id 를 가른다(정렬 상태가 섞이지 않게).
         constexpr ImGuiTableFlags kFlags = ImGuiTableFlags_Sortable | ImGuiTableFlags_Resizable | ImGuiTableFlags_ScrollY | ImGuiTableFlags_BordersInnerH | ImGuiTableFlags_NoBordersInBody |
                                            ImGuiTableFlags_SizingStretchProp | ImGuiTableFlags_NoSavedSettings; // 줄 전체가 고르기다 — 몸의 칸 경계가 누름을 먹지 않게 칸 폭은 머리에서만 끈다
-        const EditorIDScope       idScope( static_cast<int32>( _viewState._sheet ) * MemoryPanelInternal::kTableIDStride + ( _viewState._bCompareMode != SW_FALSE ? 1 : 0 ) );
+        const ScopedEditorID      idScope( static_cast<int32>( _viewState._sheet ) * MemoryPanelInternal::kTableIDStride + ( _viewState._bCompareMode != SW_FALSE ? 1 : 0 ) );
         vector<EditorTableColumn> listTableColumn;
         listTableColumn.reserve( listColumn.size() );
         for ( uint32 column = 0; column < static_cast<uint32>( listColumn.size() ); ++column )
@@ -324,7 +324,7 @@ namespace sw::editor
             // 이름 칸(첫 칸)이 가장 넓다 — 경로 · 콜스택 글이 잘리지 않게.
             listTableColumn.push_back( EditorTableColumn::stretch( listColumn[column]._name.c_str(), column == 0 ? MemoryPanelInternal::kNameColumnWeight : MemoryPanelInternal::kValueWeight, flags ).withUserID( column ) );
         }
-        const EditorTableScope table = EditorWidgets::beginHeaderTable( "##memoryTable", listTableColumn, kFlags, EditorSize::fill() );
+        const ScopedEditorTable table = EditorWidgets::beginHeaderTable( "##memoryTable", listTableColumn, kFlags, EditorSize::fill() );
         if ( table.isOpen() == false )
             return;
         ImGuiTableSortSpecs* pSortSpecs   = ImGui::TableGetSortSpecs();
@@ -344,7 +344,7 @@ namespace sw::editor
             for ( int32 rowIndex = virtualList.getBegin(); rowIndex < virtualList.getEnd(); ++rowIndex )
             {
                 const MemoryTableRow& row = _viewState._listRow[static_cast<size_t>( rowIndex )];
-                const EditorIDScope   idScope2( rowIndex );
+                const ScopedEditorID  idScope2( rowIndex );
                 ImGui::TableNextRow();
                 for ( size_t column = 0; column < columnCount && column < row._listCell.size(); ++column )
                 {
@@ -362,19 +362,19 @@ namespace sw::editor
                     if ( bDiffValue )
                         MemoryPanelInternal::drawStatusText( row._listCell[column], row._status, bNumeric );
                     else if ( bNumeric )
-                        MemoryPanelInternal::textRightAligned( row._listCell[column] );
+                        MemoryPanelInternal::drawTextRightAligned( row._listCell[column] );
                     else
                         ImGui::TextUnformatted( row._listCell[column].c_str() );
                 }
             }
         }
         if ( _viewState._listRow.empty() == false )
-            EditorAutomationMarks::record( "memory.table" );
+            EditorAutomationTags::record( "memory.table" );
     }
 
     void MemoryPanel::revealSelectedAsset()
     {
-        EditorPanelRegistrySubsystem* pPanels = findInEditorScope<EditorPanelRegistrySubsystem>();
+        EditorPanelCollectionSubsystem* pPanels = findInEditorScope<EditorPanelCollectionSubsystem>();
         if ( pPanels == nullptr || pPanels->setPanelOpen<ContentBrowserPanel>( true ) == false )
             return;
         ContentBrowserPanel* pBrowser = pPanels->findPanel<ContentBrowserPanel>();

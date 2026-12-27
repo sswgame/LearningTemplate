@@ -1,4 +1,4 @@
-// TexturePipeline — 임포트 후처리(커버리지 보존 밉 · 색 팽창 · 채널 팩)와, 임포터 형식 번호가 로더 표에 있는지를 본다.
+// TexturePipeline — 임포트 후처리(커버리지 보존 밉 · 색 팽창 · 채널 팩), 임포터 형식 번호가 로더 표에 있는지, 선언한 쓰임과 내용(노멀 맵 판별)의 대조를 본다.
 #include "pch.h"
 
 #include "Core/Base/StdHeaders.h"
@@ -7,6 +7,7 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/String/fixed_string.h"
 #include "Core/String/formatString.h"
+#include "Core/Task/TaskSubsystem.h"
 
 #include "Editor/Common/Asset/Texture/HeightfieldImporter.h"
 #include "Editor/Common/Asset/Texture/RawImageData.h"
@@ -33,7 +34,7 @@ using namespace sw::editor;
  */
 SW_TEST_CASE( EditorTexturePipelineTest, ImportFormatsAreInTheLoaderTable )
 {
-    const EnumInfo* const pFormatInfo = findEnumInfo<TextureImportFormat>();
+    const EnumInfo* const pFormatInfo = EnumNameCache::findEnumInfo<TextureImportFormat>();
     SW_REQUIRE_NOT_NULL( pFormatInfo );
     for ( const EnumeratorInfo& enumerator : pFormatInfo->_listEnumerator )
     {
@@ -54,7 +55,7 @@ SW_TEST_CASE( EditorTexturePipelineTest, ImportFormatsAreInTheLoaderTable )
  */
 SW_TEST_CASE( EditorTexturePipelineTest, SRGBNumbersLoadAsTheFormatPair )
 {
-    const EnumInfo* const pFormatInfo = findEnumInfo<TextureImportFormat>();
+    const EnumInfo* const pFormatInfo = EnumNameCache::findEnumInfo<TextureImportFormat>();
     SW_REQUIRE_NOT_NULL( pFormatInfo );
     for ( const EnumeratorInfo& enumerator : pFormatInfo->_listEnumerator )
     {
@@ -95,8 +96,8 @@ SW_TEST_CASE( EditorTexturePipelineTest, BlockCompressedImportAlignsTheTopLevelT
     bytes[16]                     = 32;
     bytes[17]                     = 8; // 알파 8 비트
     const AbsolutePath root       = test::makeScratchPath( "TextureBlockAlign" );
-    const AbsolutePath sourcePath = root.join( "Content_Raw/textures/odd.tga" );
-    const AbsolutePath outputPath = root.join( "Content/textures/odd.dds" );
+    const AbsolutePath sourcePath = root.join( "Content/engine/raw/textures/odd.tga" );
+    const AbsolutePath outputPath = root.join( "Content/engine/resource/textures/odd.dds" );
     SW_REQUIRE_TRUE( FileUtil::writeFile( sourcePath, bytes.data(), bytes.size() ).has_value() );
 
     SW_REQUIRE_TRUE( TextureImporter::importTexture( sourcePath, outputPath, TextureImportRule{} ) ); // 기본 규칙은 BC7 · 밉
@@ -143,7 +144,7 @@ namespace
         if ( FileUtil::readFile( path, bytes ).has_value() == false || bytes.size() < pixelByteCount )
             return {};
         vector<uint8> pixels( pixelByteCount );
-        std::memcpy( pixels.data(), bytes.data() + bytes.size() - pixelByteCount, pixelByteCount );
+        Memory::copy( pixels.data(), bytes.data() + bytes.size() - pixelByteCount, pixelByteCount );
         return pixels;
     }
 
@@ -155,6 +156,26 @@ namespace
         rule._bSRGB         = SW_FALSE;
         rule._bGenerateMips = bGenerateMips ? SW_TRUE : SW_FALSE;
         return rule;
+    }
+
+    /** @brief RGBA 텍셀 무늬 @p patternBytes(넷씩)를 행 우선으로 되풀이해 채운 이미지입니다. */
+    [[nodiscard]] RawImageData makePatternImage( int32 width, int32 height, const vector<uint8>& patternBytes )
+    {
+        RawImageData image;
+        image._width              = width;
+        image._height             = height;
+        image._sourceChannelCount = 4;
+        const size_t texelCount   = static_cast<size_t>( width ) * static_cast<size_t>( height );
+        const size_t patternCount = patternBytes.size() / 4;
+        image._bytes.resize( texelCount * 4 );
+        for ( size_t texel = 0; texel < texelCount; ++texel )
+        {
+            for ( size_t channel = 0; channel < 4; ++channel )
+            {
+                image._bytes[texel * 4 + channel] = patternBytes[( texel % patternCount ) * 4 + channel];
+            }
+        }
+        return image;
     }
 } // namespace
 
@@ -177,7 +198,7 @@ SW_TEST_CASE( EditorTexturePipelineTest, MipCoveragePreservesTheCoveredFraction 
         pixels[index * 4 + 3] = static_cast<uint8>( bCovered ? 192u + spread : spread );
     }
     const AbsolutePath root       = test::makeScratchPath( "TextureMipCoverage" );
-    const AbsolutePath sourcePath = root.join( "Content_Raw/textures/leaves.tga" );
+    const AbsolutePath sourcePath = root.join( "Content/engine/raw/textures/leaves.tga" );
     SW_REQUIRE_TRUE( writeUncompressedImage( sourcePath, kSize, kSize, pixels, 4 ) );
 
     // 64 · 32 · 16 · 8 · 4 · 2 · 1 밉의 바이트 수
@@ -205,8 +226,8 @@ SW_TEST_CASE( EditorTexturePipelineTest, MipCoveragePreservesTheCoveredFraction 
     TextureImportRule plainRule    = makeRawRule( true );
     TextureImportRule keptRule     = plainRule;
     keptRule._bPreserveMipCoverage = SW_TRUE;
-    const AbsolutePath plainPath   = root.join( "Content/textures/plain.dds" );
-    const AbsolutePath keptPath    = root.join( "Content/textures/kept.dds" );
+    const AbsolutePath plainPath   = root.join( "Content/engine/resource/textures/plain.dds" );
+    const AbsolutePath keptPath    = root.join( "Content/engine/resource/textures/kept.dds" );
     SW_REQUIRE_TRUE( TextureImporter::importTexture( sourcePath, plainPath, plainRule ) );
     SW_REQUIRE_TRUE( TextureImporter::importTexture( sourcePath, keptPath, keptRule ) );
     const vector<uint8> plainMips = readImportedPixels( plainPath, pixelByteCount );
@@ -258,7 +279,7 @@ SW_TEST_CASE( EditorTexturePipelineTest, ChannelPackRoundTripsGrayMaps )
     constexpr uint32   kSize       = 4;
     constexpr size_t   kPixelCount = MathUtil::multiplySize( kSize, kSize );
     const AbsolutePath root        = test::makeScratchPath( "TextureChannelPack" );
-    const AbsolutePath rawFolder   = root.join( "Content_Raw/textures" );
+    const AbsolutePath rawFolder   = root.join( "Content/engine/raw/textures" );
 
     vector<uint8> base( kPixelCount * 4 );
     for ( size_t index = 0; index < kPixelCount; ++index )
@@ -282,7 +303,7 @@ SW_TEST_CASE( EditorTexturePipelineTest, ChannelPackRoundTripsGrayMaps )
 
     TextureImportRule rule        = makeRawRule( false );
     rule._listChannelSource       = { "rough.tga", "metal.tga", "", "ao.tga" };
-    const AbsolutePath outputPath = root.join( "Content/textures/packed.dds" );
+    const AbsolutePath outputPath = root.join( "Content/engine/resource/textures/packed.dds" );
     SW_REQUIRE_TRUE( TextureImporter::importTexture( rawFolder.join( "packed.tga" ), outputPath, rule ) );
     const vector<uint8> pixels = readImportedPixels( outputPath, kPixelCount * 4 );
     SW_REQUIRE_EQUAL( kPixelCount * 4, pixels.size() );
@@ -318,7 +339,7 @@ SW_TEST_CASE( EditorTexturePipelineTest, ChannelPackRoundTripsGrayMaps )
 SW_TEST_CASE( EditorTexturePipelineTest, NormalVarianceRaisesMipRoughness )
 {
     const AbsolutePath  root      = test::makeScratchPath( "TextureNormalRoughness" );
-    const AbsolutePath  rawFolder = root.join( "Content_Raw/textures" );
+    const AbsolutePath  rawFolder = root.join( "Content/engine/raw/textures" );
     const vector<uint8> normal    = { 218, 128, 255, 255, 37, 128, 255, 255, 128, 218, 255, 255, 128, 37, 255, 255 };
     const vector<uint8> orm       = { 255, 51, 0, 255, 255, 51, 0, 255, 255, 51, 0, 255, 255, 51, 0, 255 };
     SW_REQUIRE_TRUE( writeUncompressedImage( rawFolder.join( "crate_normal.tga" ), 2, 2, normal, 4 ) );
@@ -328,10 +349,10 @@ SW_TEST_CASE( EditorTexturePipelineTest, NormalVarianceRaisesMipRoughness )
     TextureImportRule plainRule       = makeRawRule( true );
     TextureImportRule rule            = plainRule;
     rule._normalRoughnessSource       = "crate_normal.tga";
-    SW_REQUIRE_TRUE( TextureImporter::importTexture( rawFolder.join( "crate_orm.tga" ), root.join( "Content/textures/plain.dds" ), plainRule ) );
-    SW_REQUIRE_TRUE( TextureImporter::importTexture( rawFolder.join( "crate_orm.tga" ), root.join( "Content/textures/crate_orm.dds" ), rule ) );
-    const vector<uint8> plainMips = readImportedPixels( root.join( "Content/textures/plain.dds" ), kPixelByteCount );
-    const vector<uint8> mips      = readImportedPixels( root.join( "Content/textures/crate_orm.dds" ), kPixelByteCount );
+    SW_REQUIRE_TRUE( TextureImporter::importTexture( rawFolder.join( "crate_orm.tga" ), root.join( "Content/engine/resource/textures/plain.dds" ), plainRule ) );
+    SW_REQUIRE_TRUE( TextureImporter::importTexture( rawFolder.join( "crate_orm.tga" ), root.join( "Content/engine/resource/textures/crate_orm.dds" ), rule ) );
+    const vector<uint8> plainMips = readImportedPixels( root.join( "Content/engine/resource/textures/plain.dds" ), kPixelByteCount );
+    const vector<uint8> mips      = readImportedPixels( root.join( "Content/engine/resource/textures/crate_orm.dds" ), kPixelByteCount );
     SW_REQUIRE_EQUAL( kPixelByteCount, plainMips.size() );
     SW_REQUIRE_EQUAL( kPixelByteCount, mips.size() );
 
@@ -353,11 +374,56 @@ SW_TEST_CASE( EditorTexturePipelineTest, NormalVarianceRaisesMipRoughness )
     rule._normalRoughnessSource = "crate_missing.tga";
     SW_EXPECT_LOG( "RawImageData.FailedReadImageFile" );
     SW_EXPECT_LOG( "TextureImporter.NormalRoughnessSourceUnusable" );
-    SW_EXPECT_FALSE( TextureImporter::importTexture( rawFolder.join( "crate_orm.tga" ), root.join( "Content/textures/crate_orm.dds" ), rule ) );
+    SW_EXPECT_FALSE( TextureImporter::importTexture( rawFolder.join( "crate_orm.tga" ), root.join( "Content/engine/resource/textures/crate_orm.dds" ), rule ) );
     // 짝은 선언한 이름 하나다. 폴더를 건너는 이름은 오류다(원본 이름의 조각으로 짝을 짓지 않는다)
     rule._normalRoughnessSource = "../crate_normal.tga";
     SW_EXPECT_LOG( "TextureImporter.NormalRoughnessSourceMalformed" );
-    SW_EXPECT_FALSE( TextureImporter::importTexture( rawFolder.join( "crate_orm.tga" ), root.join( "Content/textures/crate_orm.dds" ), rule ) );
+    SW_EXPECT_FALSE( TextureImporter::importTexture( rawFolder.join( "crate_orm.tga" ), root.join( "Content/engine/resource/textures/crate_orm.dds" ), rule ) );
+
+    SW_EXPECT_TRUE( FileUtil::removeFolder( root ).has_value() );
+}
+
+/**
+ * @brief [EditorTexturePipelineTest] 같은 입력은 같은 DDS 바이트다(임포트 산출물을 커밋한다) — 노멀 분산 거칠기 · 밉 · 블록 압축 경로, 작업 시스템이 있든 없든
+ * @details 원본 높이 160 이면 맨 위 밉이 띠(64 행) 셋으로 나뉜다. 노멀이 평평하면 분산이 0 이라 거칠기 계산을 지나지 않으므로 잡음을 쓴다.
+ */
+SW_TEST_CASE( EditorTexturePipelineTest, SameInputImportsToTheSameBytes )
+{
+    constexpr uint32   kSize     = 160;
+    const AbsolutePath root      = test::makeScratchPath( "TextureDeterminism" );
+    const AbsolutePath rawFolder = root.join( "Content/engine/raw/textures" );
+    vector<uint8>      normal( MathUtil::multiplySize( kSize, kSize, 4 ), 255 );
+    vector<uint8>      orm( normal.size(), 255 );
+    uint32             seed = 12345;
+    for ( size_t index = 0; index < normal.size(); ++index )
+    {
+        if ( index % 4 == 3 )
+            continue;
+        seed          = seed * 1664525u + 1013904223u;
+        normal[index] = static_cast<uint8>( 64u + ( seed >> 8 ) % 128u );
+        orm[index]    = static_cast<uint8>( seed >> 16 );
+    }
+    SW_REQUIRE_TRUE( writeUncompressedImage( rawFolder.join( "noise_normal.tga" ), kSize, kSize, normal, 4 ) );
+    SW_REQUIRE_TRUE( writeUncompressedImage( rawFolder.join( "noise_orm.tga" ), kSize, kSize, orm, 4 ) );
+
+    TextureImportRule rule;
+    rule._format                = TextureImportFormat::BC1;
+    rule._bSRGB                 = SW_FALSE;
+    rule._normalRoughnessSource = "noise_normal.tga";
+
+    TaskSubsystem taskSubsystem;
+    SW_REQUIRE_TRUE( taskSubsystem.initialize( 4 ) );
+    const AbsolutePath serialPath   = root.join( "Content/engine/resource/textures/serial.dds" );
+    const AbsolutePath parallelPath = root.join( "Content/engine/resource/textures/parallel.dds" );
+    SW_EXPECT_TRUE( TextureImporter::importTexture( rawFolder.join( "noise_orm.tga" ), serialPath, rule ) );
+    SW_EXPECT_TRUE( TextureImporter::importTexture( rawFolder.join( "noise_orm.tga" ), parallelPath, rule, &taskSubsystem ) );
+    taskSubsystem.shutdown();
+
+    vector<uint8> serialBytes;
+    vector<uint8> parallelBytes;
+    SW_REQUIRE_TRUE( FileUtil::readFile( serialPath, serialBytes ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::readFile( parallelPath, parallelBytes ).has_value() );
+    SW_EXPECT_TRUE( serialBytes == parallelBytes );
 
     SW_EXPECT_TRUE( FileUtil::removeFolder( root ).has_value() );
 }
@@ -368,7 +434,7 @@ SW_TEST_CASE( EditorTexturePipelineTest, NormalVarianceRaisesMipRoughness )
 SW_TEST_CASE( EditorTexturePipelineTest, HeightfieldCompanionsAreRecordedInputs )
 {
     const AbsolutePath   root      = test::makeScratchPath( "HeightfieldInputs" );
-    const AbsolutePath   rawFolder = root.join( "Content_Raw/terrain/heightfields" );
+    const AbsolutePath   rawFolder = root.join( "Content/engine/raw/terrain/heightfields" );
     const vector<uint8>  gray( 4, 7 );
     vector<AbsolutePath> listInput;
     SW_REQUIRE_TRUE( writeUncompressedImage( rawFolder.join( "hill.png" ), 2, 2, gray, 1 ) ); // 해시는 바이트만 본다 — 확장자만 맞으면 된다
@@ -398,6 +464,142 @@ SW_TEST_CASE( TexturePipelineTest, OversizedImageHeaderIsRefusedBeforeDecoding )
     SW_EXPECT_FALSE( RawImageData::loadImageFromMemory( arrPNG, sizeof( arrPNG ), image ) );
     vector<uint16> listSample;
     SW_EXPECT_FALSE( RawImageData::loadGray16FromMemory( arrPNG, sizeof( arrPNG ), listSample, width, height ) );
+}
+
+/**
+ * @brief [EditorTexturePipelineTest] 크기 바꾸기는 텍셀 중심을 맞춘 이중 선형이고(가장자리는 끝 텍셀), 채널 복사는 고른 원본 채널을 옮긴다
+ */
+SW_TEST_CASE( EditorTexturePipelineTest, ResizeAndChannelCopyKeepTheChosenChannel )
+{
+    RawImageData narrow;
+    narrow._width              = 2;
+    narrow._height             = 1;
+    narrow._sourceChannelCount = 4;
+    narrow._bytes              = { 7, 0, 9, 255, 7, 200, 9, 255 };
+    const RawImageData wide    = narrow.makeResized( 4, 2 );
+    SW_REQUIRE_EQUAL( size_t{ 4 * 2 * 4 }, wide._bytes.size() );
+    const uint8 arrExpected[4]{ 0, 50, 150, 200 };
+    for ( size_t texel = 0; texel < 8; ++texel )
+    {
+        SW_EXPECT_EQUAL( arrExpected[texel % 4], wide._bytes[texel * 4 + 1] );
+        SW_EXPECT_EQUAL( uint8{ 7 }, wide._bytes[texel * 4] );
+    }
+
+    RawImageData target = wide;
+    SW_REQUIRE_TRUE( target.copyChannelFrom( wide, 1, 2 ) );
+    SW_EXPECT_EQUAL( uint8{ 150 }, target._bytes[2 * 4 + 2] );
+    SW_EXPECT_EQUAL( uint8{ 7 }, target._bytes[2 * 4] );
+    SW_EXPECT_FALSE( target.copyChannelFrom( narrow, 1, 2 ) ); // 크기가 다르다
+    SW_EXPECT_FALSE( target.copyChannelFrom( wide, 4, 2 ) );
+}
+
+/**
+ * @brief [EditorTexturePipelineTest] 노멀 맵 판별: 텍셀 벡터가 +Z 쪽 단위 길이에 모인 이미지만 노멀 맵이다. 여백(투명 · 검정)은 빼고 세고, 남은 표본이 4 분의 1 에 못 미치면 판정하지 않는다
+ * @details 단위 노멀의 바이트는 n × 127.5 + 127.5 다 — 평평(128, 128, 255)과 ±X · ±Y 로 37° 기운 넷(0.6, 0, 0.8 → 204, 128, 230 …). 회색은 길이 0, 흰색은 길이 1.73, ORM(B = 0)은 -Z 다.
+ */
+SW_TEST_CASE( EditorTexturePipelineTest, NormalMapContentIsClassified )
+{
+    const vector<uint8> normalBytes = { 128, 128, 255, 255, 204, 128, 230, 255, 51, 128, 230, 255, 128, 204, 230, 255, 128, 51, 230, 255 };
+    SW_EXPECT_TRUE( makePatternImage( 8, 8, normalBytes ).classifyContent() == ImageContentKind::NormalMap );
+    SW_EXPECT_TRUE( makePatternImage( 8, 8, { 128, 128, 128, 255 } ).classifyContent() == ImageContentKind::Other );
+    SW_EXPECT_TRUE( makePatternImage( 8, 8, { 255, 255, 255, 255 } ).classifyContent() == ImageContentKind::Other );
+    SW_EXPECT_TRUE( makePatternImage( 8, 8, { 255, 51, 0, 255 } ).classifyContent() == ImageContentKind::Other );
+    SW_EXPECT_TRUE( RawImageData{}.classifyContent() == ImageContentKind::Unknown );
+
+    // 여백: 절반이 검정이거나 투명이어도 남은 절반으로 판정한다. 4 분의 1 이면 판정하고, 8 분의 1 이면 판정하지 않는다
+    SW_EXPECT_TRUE( makePatternImage( 8, 8, { 128, 128, 255, 255, 0, 0, 0, 255 } ).classifyContent() == ImageContentKind::NormalMap );
+    SW_EXPECT_TRUE( makePatternImage( 8, 8, { 128, 128, 255, 255, 9, 9, 9, 0 } ).classifyContent() == ImageContentKind::NormalMap );
+    SW_EXPECT_TRUE( makePatternImage( 8, 8, { 128, 128, 255, 255, 0, 0, 0, 255, 0, 0, 0, 255, 0, 0, 0, 255 } ).classifyContent() == ImageContentKind::NormalMap );
+    vector<uint8> sparseBytes( size_t{ 8 } * 4, 0 ); // 8 칸 무늬: 노멀 1 칸 + 투명 7 칸
+    sparseBytes[0] = 128;
+    sparseBytes[1] = 128;
+    sparseBytes[2] = 255;
+    sparseBytes[3] = 255;
+    SW_EXPECT_TRUE( makePatternImage( 8, 8, sparseBytes ).classifyContent() == ImageContentKind::Unknown );
+    SW_EXPECT_TRUE( makePatternImage( 8, 8, { 0, 0, 0, 255 } ).classifyContent() == ImageContentKind::Unknown );
+
+    // -Z 를 보는 텍셀이 받은 표본의 3 분의 1 을 넘으면 노멀 맵이 아니다 — 8 칸 무늬에서 1 칸(1 / 7)은 노멀 맵, 3 칸(3 / 5)은 아니다
+    vector<uint8> mixedBytes = makePatternImage( 8, 1, { 128, 128, 255, 255 } )._bytes;
+    mixedBytes[2]            = 0;
+    SW_EXPECT_TRUE( makePatternImage( 8, 8, mixedBytes ).classifyContent() == ImageContentKind::NormalMap );
+    mixedBytes[4 + 2] = 0;
+    mixedBytes[8 + 2] = 0;
+    SW_EXPECT_TRUE( makePatternImage( 8, 8, mixedBytes ).classifyContent() == ImageContentKind::Other );
+
+    // 큰 이미지는 표본이 전체에 퍼진다 — 왼쪽 절반만 노멀 맵이고 오른쪽이 회색이면 노멀 맵이 아니다(왼쪽 위만 보면 노멀 맵으로 읽는다)
+    constexpr size_t kWideWidth = 256;
+    RawImageData     half       = makePatternImage( static_cast<int32>( kWideWidth ), 96, { 128, 128, 255, 255 } );
+    SW_EXPECT_TRUE( half.classifyContent() == ImageContentKind::NormalMap );
+    for ( size_t texel = 0; texel < half._bytes.size() / 4; ++texel )
+    {
+        if ( texel % kWideWidth >= kWideWidth / 2 )
+            half._bytes[texel * 4 + 2] = 128;
+    }
+    SW_EXPECT_TRUE( half.classifyContent() == ImageContentKind::Other );
+}
+
+/**
+ * @brief [EditorTexturePipelineTest] 쓰임과 내용의 어긋남: Normal 은 노멀 맵이 아닌 내용과, 색 · 마스크(Color · ORM · Roughness)는 노멀 맵인 내용과 어긋난다
+ * @details 그림 · 표 · 데이터 쓰임(연보라가 정상일 수 있다)과 판정하지 못한 내용은 어긋나지 않는다.
+ */
+SW_TEST_CASE( EditorTexturePipelineTest, KindIsMismatchedOnlyByTheOppositeContent )
+{
+    TextureImportRule rule;
+    rule._kind = TextureKind::Normal;
+    SW_EXPECT_TRUE( rule.isMismatchedContent( ImageContentKind::Other ) );
+    SW_EXPECT_FALSE( rule.isMismatchedContent( ImageContentKind::NormalMap ) );
+    SW_EXPECT_FALSE( rule.isMismatchedContent( ImageContentKind::Unknown ) );
+    for ( const TextureKind kind : { TextureKind::Color, TextureKind::ORM, TextureKind::Roughness } )
+    {
+        rule._kind = kind;
+        SW_EXPECT_TRUE( rule.isMismatchedContent( ImageContentKind::NormalMap ) );
+        SW_EXPECT_FALSE( rule.isMismatchedContent( ImageContentKind::Other ) );
+        SW_EXPECT_FALSE( rule.isMismatchedContent( ImageContentKind::Unknown ) );
+    }
+    for ( const TextureKind kind : { TextureKind::HDR, TextureKind::UI, TextureKind::LUT, TextureKind::PixelArt, TextureKind::Data } )
+    {
+        rule._kind = kind;
+        for ( const ImageContentKind content : { ImageContentKind::Unknown, ImageContentKind::NormalMap, ImageContentKind::Other } )
+        {
+            SW_EXPECT_FALSE( rule.isMismatchedContent( content ) );
+        }
+    }
+}
+
+/**
+ * @brief [EditorTexturePipelineTest] 노멀 맵을 Color 로 선언한 원본은 임포트가 경고하고 선언대로 굽는다. 같은 원본을 Normal 로 선언하면 조용하다(선언하지 않은 경고는 케이스 실패다)
+ */
+SW_TEST_CASE( EditorTexturePipelineTest, ImportWarnsWhenAColorKindHoldsANormalMap )
+{
+    const AbsolutePath root       = test::makeScratchPath( "TextureKindColorHoldsNormal" );
+    const AbsolutePath sourcePath = root.join( "Content/engine/raw/textures/flat_normal.tga" );
+    SW_REQUIRE_TRUE( writeUncompressedImage( sourcePath, 8, 8, makePatternImage( 8, 8, { 128, 128, 255, 255 } )._bytes, 4 ) );
+
+    TextureImportRule normalRule = makeRawRule( false );
+    normalRule._kind             = TextureKind::Normal;
+    SW_EXPECT_TRUE( TextureImporter::importTexture( sourcePath, root.join( "Content/engine/resource/textures/declared_normal.dds" ), normalRule ) );
+
+    SW_EXPECT_LOG( "TextureImporter.KindContentMismatch" );
+    SW_EXPECT_TRUE( TextureImporter::importTexture( sourcePath, root.join( "Content/engine/resource/textures/declared_color.dds" ), makeRawRule( false ) ) ); // 기본 쓰임은 Color
+    SW_EXPECT_TRUE( FileUtil::removeFolder( root ).has_value() );
+}
+
+/**
+ * @brief [EditorTexturePipelineTest] 회색 그림을 Normal 로 선언한 원본은 임포트가 경고하고 선언대로 굽는다. 같은 원본을 Color 로 선언하면 조용하다
+ */
+SW_TEST_CASE( EditorTexturePipelineTest, ImportWarnsWhenANormalKindHoldsNoNormalMap )
+{
+    const AbsolutePath root       = test::makeScratchPath( "TextureKindNormalHoldsGray" );
+    const AbsolutePath sourcePath = root.join( "Content/engine/raw/textures/gray.tga" );
+    SW_REQUIRE_TRUE( writeUncompressedImage( sourcePath, 8, 8, makePatternImage( 8, 8, { 128, 128, 128, 255 } )._bytes, 4 ) );
+
+    SW_EXPECT_TRUE( TextureImporter::importTexture( sourcePath, root.join( "Content/engine/resource/textures/declared_color.dds" ), makeRawRule( false ) ) ); // 기본 쓰임은 Color
+
+    TextureImportRule normalRule = makeRawRule( false );
+    normalRule._kind             = TextureKind::Normal;
+    SW_EXPECT_LOG( "TextureImporter.KindContentMismatch" );
+    SW_EXPECT_TRUE( TextureImporter::importTexture( sourcePath, root.join( "Content/engine/resource/textures/declared_normal.dds" ), normalRule ) );
+    SW_EXPECT_TRUE( FileUtil::removeFolder( root ).has_value() );
 }
 
 SW_TEST_FILE_END()

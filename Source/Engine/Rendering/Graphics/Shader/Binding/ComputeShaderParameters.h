@@ -11,6 +11,7 @@
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/EnumArray.h"
+#include "Core/Registry/NamedEntryRegistry.h"
 
 #include "Engine/Base/RHIDescriptorIndex.h"
 #include "Engine/Rendering/Graphics/RHI/RHIHandle.h"
@@ -21,10 +22,7 @@ namespace sw
 {
     class IRHIPassCommandList;
     class ShaderBindingLayout;
-} // namespace sw
 
-namespace sw
-{
     /** @brief 매개변수 하나의 종류입니다 — 거는 명령과 리플렉션 종류가 갈린다. */
     ENUM()
     enum class ComputeShaderParameterKind : uint8
@@ -34,7 +32,7 @@ namespace sw
         UAV,            ///< `RWStructuredBuffer` · `RWByteAddressBuffer` · `RWTexture2D` (u#)
     };
 
-    /** @brief 셰이더 형식의 매개변수 표 한 줄입니다. 표는 그 형식의 `Parameter` 를 열쇠로 `makeKeyedEnumTable` 이 짓는다(줄 순서가 어긋나면 컴파일이 멈춘다). */
+    /** @brief 셰이더 형식의 매개변수 표 한 줄입니다. 표는 그 형식의 `Parameter` 를 열쇠로 `EnumArray::makeKeyed` 가 짓는다(줄 순서가 어긋나면 컴파일이 멈춘다). */
     struct ComputeShaderParameterInfo
     {
         const utf8*                _pName; ///< 셰이더의 선언 이름(리플렉션 이름)
@@ -62,6 +60,27 @@ namespace sw
     };
 
     /**
+     * @struct ComputeShaderRegistration
+     * @brief 엔진 컴퓨트 셰이더 형식 하나의 등록 줄입니다(형식 이름 → 매개변수 표). 패스 종류 표(XML)의 줄이 형식 이름(`_computeShader`)으로 가리키고 표 로드가 이 등록부에서 푼다.
+     * @details 형식을 정의한 헤더의 짝 .cpp 가 `SW_COMPUTE_SHADER( 형식 )` 한 줄로 올린다(GPUCullShader.cpp). 이름은 형식 이름 그대로라 따로 적는 글이 없다.
+     *          언리얼 `IMPLEMENT_GLOBAL_SHADER` 가 셰이더 형식을 이름으로 전역 표에 올리는 자리다(기억에 의존한 비교).
+     */
+    struct SW_API ComputeShaderRegistration
+    {
+        static constexpr const utf8* kEntryKind = "Compute shader";
+
+        const utf8*                 _pName;
+        ComputeShaderParameterTable _parameters;
+
+        const utf8* getEntryName() const { return _pName; }
+        /** @brief 등록 목록입니다(등록 순서). 정적 초기화와 패스 종류 표 로드(게임 스레드)에서만 만진다. */
+        static RegistrationList<const ComputeShaderRegistration>& getEntries();
+    };
+
+    /** @brief `SW_COMPUTE_SHADER` 가 두는 정적 등록자입니다. */
+    SW_DEFINE_NAMED_ENTRY_AUTO_REGISTER( ComputeShaderAutoRegister, ComputeShaderRegistration );
+
+    /**
      * @class ComputeShaderBindings
      * @brief 컴퓨트 PSO 하나에서 풀어 둔 매개변수 서수 → 레지스터 표입니다. PSO 를 만들 때 `resolve` 가 한 번 채우고 PSO 옆에 둡니다.
      * @details 패스 명령 면의 번호 걸기(`bindCompute*`)를 부를 수 있는 유일한 자리다(`IRHIPassCommandList` 의 벗).
@@ -84,10 +103,13 @@ namespace sw
 
     private:
         /**
-         * @brief @p pso 를 걸고 풀어 둔 번호로 @p pValues(서수 순, 무효 번호는 걸지 않는다)를 겁니다. 이 표가 @p pInfo 로 풀리지 않았으면 오류를 남기고 false 입니다.
+         * @brief @p pso 를 걸고 풀어 둔 번호로 @p pValues(서수 순, 무효 번호는 걸지 않는다)를 겁니다. 이 표가 @p table 로 풀리지 않았으면 오류를 남기고 false 입니다.
          * @details 템플릿이 아닌 몸통이다 — 셰이더 형식마다 명령 면 헤더를 끌지 않는다.
          */
-        [[nodiscard]] bool apply( IRHIPassCommandList& commands, RHIPipelineStateHandle pso, const ComputeShaderParameterInfo* pInfo, const uint32* pValues ) const;
+        [[nodiscard]] bool apply( IRHIPassCommandList& commands, RHIPipelineStateHandle pso, const ComputeShaderParameterTable& table, const uint32* pValues ) const;
+
+        /** @brief @p table 이 풀 때 쓴 표와 같은지입니다. 표는 헤더의 상수라 DLL 마다 사본이 있다 — 주소가 다르면 줄을 견준다. */
+        bool isResolvedFor( const ComputeShaderParameterTable& table ) const;
 
     private:
         template <class TShader>
@@ -113,7 +135,7 @@ namespace sw
     /**
      * @class ComputeShaderParameters
      * @brief 셰이더 형식 @p TShader 의 매개변수 값입니다 — 서수로 채우고 `apply` 가 PSO 를 걸고 풀어 둔 번호로 겁니다.
-     * @details @p TShader 는 `enum Parameter : uint8 { …, Count }` 와 `static constexpr auto kParameters = makeKeyedEnumTable<Parameter, ComputeShaderParameterInfo>( … )` 를 둔다.
+     * @details @p TShader 는 `enum Parameter : uint8 { …, Count }` 와 `static constexpr auto kParameters = EnumArray<Parameter, ComputeShaderParameterInfo>::makeKeyed( … )` 를 둔다.
      *          채우지 않은 서수는 걸지 않는다(셰이더가 그 칸을 읽지 않는 실행 · 자리표가 필요 없는 칸).
      */
     template <class TShader>
@@ -150,10 +172,20 @@ namespace sw
          */
         [[nodiscard]] bool apply( IRHIPassCommandList& commands, const ComputePipeline& pipeline ) const
         {
-            return pipeline._bindings.apply( commands, pipeline._pso, TShader::kParameters.data(), _arrValue );
+            return pipeline._bindings.apply( commands, pipeline._pso, TShader::kParameters, _arrValue );
         }
 
     private:
         uint32 _arrValue[TShader::Count]{}; ///< 서수 순 값(무효 번호는 걸지 않는다)
     };
 } // namespace sw
+
+/**
+ * @brief 엔진 컴퓨트 셰이더 형식 @p ShaderType 을 이름(형식 이름 그대로)으로 등록합니다(형식 헤더의 짝 .cpp, 파일 범위). 패스 종류 표의 `_computeShader` 가 이 이름을 적는다.
+ * @code
+ *     SW_COMPUTE_SHADER( GPUCullShader );
+ * @endcode
+ */
+#define SW_COMPUTE_SHADER( ShaderType )                                                                                               \
+    SW_STATIC_REGISTRATION( computeShader, ::sw::ComputeShaderRegistration, ::sw::ComputeShaderAutoRegister, ShaderType, #ShaderType, \
+                            ::sw::ComputeShaderParameterTable{ ::sw::ShaderType::kParameters } )

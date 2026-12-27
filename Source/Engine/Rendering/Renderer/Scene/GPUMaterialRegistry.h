@@ -45,10 +45,10 @@ namespace sw
 
         /**
          * @brief 그룹 목록, 원소 테이블, 퍼뮤테이션 테이블을 통째로 비웁니다. 그룹 기준이 바뀌었을 때 부릅니다.
-         * @details 그룹 목록(스냅샷)과 셰이더 경로에서 인덱스를 찾는 맵은 한 몸이라 함께 비웁니다. 회수 시계(빌드 번호)는 그대로 둡니다.
+         * @details 그룹 목록(스냅샷)과 버퍼 열쇠에서 인덱스를 찾는 맵은 한 몸이라 함께 비웁니다. 회수 시계(빌드 번호)는 그대로 둡니다.
          */
         void reset( GPUSceneSnapshot& inoutSnapshot );
-        /** @brief 머티리얼의 셰이더 타입 그룹 인덱스를 찾거나 만듭니다(배치를 방출할 때 부릅니다). 머티리얼이 없으면 kInvalidMaterialGroup 입니다. */
+        /** @brief 머티리얼의 (셰이더 경로, 원소 stride) 그룹 인덱스를 찾거나 만듭니다(배치를 방출할 때 부릅니다). 머티리얼이 없으면 kInvalidMaterialGroup 입니다. */
         uint32 getOrCreateMaterialGroup( const Material* pMaterial, GPUSceneSnapshot& inoutSnapshot );
         /** @brief 퍼뮤테이션 인덱스를 찾거나 만듭니다(배치를 방출할 때 부릅니다). 머티리얼이 없으면 kInvalidShaderPermutation 입니다. */
         uint32 getShaderPermutationFor( const Material* pMaterial, const MaterialInstance* pInstance, bool bAppearanceDither, GPUSceneSnapshot& inoutSnapshot );
@@ -123,8 +123,8 @@ namespace sw
         };
 
     private:
-        /// @brief 셰이더 경로에서 `GPUSceneSnapshot::getMaterialGroups` 인덱스를 찾는 맵입니다. 배치마다 그룹 목록을 string 비교로 훑지 않기 위한 것입니다.
-        unordered_map<string, uint32> _mapShaderPathToGroup;
+        /// @brief 그룹 버퍼 열쇠(`GPUMaterialGroup::_bufferKey`)에서 `GPUSceneSnapshot::getMaterialGroups` 인덱스를 찾는 맵입니다. 배치마다 그룹 목록을 훑지 않기 위한 것입니다.
+        unordered_map<uint64, uint32> _mapBufferKeyToGroup;
         vector<MaterialGroupState>    _listMaterialGroupState;
         /// @brief 퍼뮤테이션 해시에서 `GPUSceneSnapshot::_pListShaderPermutation` 의 인덱스를 찾는 맵입니다.
         unordered_map<uint64, uint32> _mapPermutationToIndex;

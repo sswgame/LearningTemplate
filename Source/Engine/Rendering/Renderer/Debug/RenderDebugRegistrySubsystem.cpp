@@ -16,10 +16,10 @@ namespace sw
 {
     namespace
     {
-        struct RenderDebugRegistryInternal
+        struct RenderDebugRegistrySubsystemInternal
         {
             /** @brief 걸린 개발 검사 만들기 함수입니다(이미지에 하나 — 둘째는 거절). 함수 정적이라 등록자의 정적 초기화 순서와 무관하다. */
-            static SW_DEFINE_REGISTRATION_SLOT( getDebugChecksSlot, unique_ptr<IRenderDebugChecks>(), "RenderDebugChecks" )
+            static SW_DEFINE_REGISTRATION_SLOT( getDebugChecksSlot, unique_ptr<IRenderDebugHook>(), "RenderDebugChecks" )
 
                 /** @brief 바인딩 종류의 HLSL 레지스터 글자입니다(b 상수 · t 읽기 · u 읽고 쓰기 · s 샘플러). */
                 static const utf8* getRegisterLetter( ShaderBindingKind kind )
@@ -112,9 +112,10 @@ namespace sw
             }
             _mapPSOBinding.clear();
             _listFrameEvent.clear();
-            _frameDrawCount     = 0;
-            _frameTriangleCount = 0;
-            _stopOrder          = nullopt;
+            _frameDrawCount       = 0;
+            _frameTriangleCount   = 0;
+            _frameShadowViewCount = 0;
+            _stopOrder            = nullopt;
             if ( settings._bEnabled != SW_FALSE )
             {
                 for ( uint32 order = 0; order < static_cast<uint32>( listPassOrder.size() ); ++order )
@@ -142,7 +143,7 @@ namespace sw
         const uint32           drawIndex = pass._drawCount++;
         const optional<uint32> passOrder = pass._order;
         const bool             bAllowed  = _frameSettings._bEnabled == SW_FALSE || _stopOrder.has_value() == false ||
-                              isPastStop( passOrder, drawIndex, *_stopOrder, _frameSettings._stopDraw ) == false;
+                                           isPastStop( passOrder, drawIndex, *_stopOrder, _frameSettings._stopDraw ) == false;
         if ( bAllowed )
         {
             ++_frameDrawCount;
@@ -201,6 +202,12 @@ namespace sw
         ++_arrGroupBreak[static_cast<uint32>( reason )];
     }
 
+    void RenderDebugRegistrySubsystem::recordShadowViews( uint32 viewCount )
+    {
+        ScopedLock<mutex> lock{ _frameMutex };
+        _frameShadowViewCount = viewCount;
+    }
+
     void RenderDebugRegistrySubsystem::endFrame()
     {
         if ( _bRecording.exchange( SW_FALSE, std::memory_order_relaxed ) == SW_FALSE )
@@ -216,8 +223,9 @@ namespace sw
         bool                        bPublishEvents = false;
         {
             ScopedLock<mutex> lock{ _frameMutex };
-            stats._drawCount     = _frameDrawCount;
-            stats._triangleCount = _frameTriangleCount;
+            stats._drawCount       = _frameDrawCount;
+            stats._triangleCount   = _frameTriangleCount;
+            stats._shadowViewCount = _frameShadowViewCount;
             for ( const auto& [passName, pass] : _mapPass )
             {
                 if ( pass._issuedCount > 0 )
@@ -295,7 +303,7 @@ namespace sw
         for ( const ShaderBindingSlot& slot : layout.getSlots() )
         {
             StringBuilder<constant::buffer::kMax256> line;
-            line.appendFormat( "%#%# space%# %# %#", RenderDebugRegistryInternal::getRegisterLetter( slot._kind ), slot._registerIndex, slot._space, slot._name.c_str(),
+            line.appendFormat( "%#%# space%# %# %#", RenderDebugRegistrySubsystemInternal::getRegisterLetter( slot._kind ), slot._registerIndex, slot._space, slot._name.c_str(),
                                getEnumName( slot._kind ) );
             if ( slot._kind == ShaderBindingKind::ConstantBuffer )
                 line.appendFormat( " %# B", slot._cbTotalSize );
@@ -304,7 +312,7 @@ namespace sw
             if ( slot._arrayCount > 1 )
                 line.appendFormat( " [%#]", slot._arrayCount );
             outList.emplace_back( line.view() );
-            RenderDebugRegistryInternal::appendMembers( slot._kind == ShaderBindingKind::ConstantBuffer ? slot._listCbMember : slot._listElementMember, outList );
+            RenderDebugRegistrySubsystemInternal::appendMembers( slot._kind == ShaderBindingKind::ConstantBuffer ? slot._listCbMember : slot._listElementMember, outList );
         }
     }
 
@@ -364,20 +372,17 @@ namespace sw
         outContent = _bufferContent;
         return true;
     }
-} // namespace sw
 
-namespace sw
-{
-    unique_ptr<IRenderDebugChecks> IRenderDebugChecks::create()
+    unique_ptr<IRenderDebugHook> IRenderDebugHook::create()
     {
         // 선택 창구라 getDevRequired 가 아니다. 전용 서버 개발 구성은 Dev/Tools/Client 를 짓지 않지만 렌더러는 짓고, 서버 단위 테스트(FailedRendererKeepsRequestedPipeline)도 FrameRenderer 를 만든다.
-        const Factory factory = RenderDebugRegistryInternal::getDebugChecksSlot().get();
+        const Factory factory = RenderDebugRegistrySubsystemInternal::getDebugChecksSlot().get();
         return factory != nullptr ? factory() : nullptr;
     }
 
-    Subscription IRenderDebugChecks::subscribe( Factory factory )
+    Subscription IRenderDebugHook::subscribe( Factory factory )
     {
-        return RenderDebugRegistryInternal::getDebugChecksSlot().bind( factory, "Render debug checks" );
+        return RenderDebugRegistrySubsystemInternal::getDebugChecksSlot().bind( factory, "Render debug checks" );
     }
 
     SW_ENGINE_SUBSYSTEM_SLOT( RenderDebugRegistrySubsystem );

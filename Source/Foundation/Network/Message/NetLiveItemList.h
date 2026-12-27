@@ -64,7 +64,7 @@ namespace sw
         }
 
         /** @brief 지금 @p peers 의 월드에 있는 연결을 모두 기다립니다. */
-        void addInWorld( const INetPeers& peers ) { peers.collectInWorld( _listConnection ); }
+        void addAllInWorld( const INetPeers& peers ) { peers.collectInWorld( _listConnection ); }
         void add( int32 connectionID ) { VectorUtil::addUnique( _listConnection, connectionID ); }
         /** @brief 답했거나 떠난 연결을 뺍니다. 기다리던 연결이었으면 true 입니다. */
         bool remove( int32 connectionID ) { return VectorUtil::removeSingle( _listConnection, connectionID ) > 0; }

@@ -3,8 +3,9 @@
 #include "Engine/Rendering/Graphics/Material/MaterialCache.h"
 
 #include "Core/Base/StdHeaders.h"
-#include "Core/Concurrency/atomic.h"
+#include "Core/Base/atomic.h"
 #include "Core/Concurrency/mutex.h"
+#include "Core/Concurrency/thread.h"
 #include "Core/Container/string.h"
 #include "Core/Container/unordered_set.h"
 #include "Core/Container/vector.h"
@@ -21,15 +22,14 @@
 #include "Engine/Data/Asset/Cache/BuiltInAssetCacheRegistration.h"
 #include "Engine/Data/Content/AssetIO.h"
 #include "Engine/Data/Content/AssetIndex.h"
-#include "Engine/Data/Content/AssetTypeRegistrar.h"
+#include "Engine/Data/Content/AssetTypeAutoRegister.h"
 #include "Engine/Data/Content/CookJob.h"
 #include "Engine/Data/Serialization/Serializer/ReloadResult.h"
 #include "Engine/Diagnostics/Profiling/FrameProfilerSubsystem.h"
 #include "Engine/Rendering/Graphics/Material/Material.h"
 #include "Engine/Rendering/Graphics/RHI/IRHIDevice.h"
+#include "Engine/Rendering/Graphics/Shader/Compile/ShaderCacheSubsystem.h"
 #include "Engine/System/Config/EngineDefaultAssets.h"
-
-#include <thread>
 
 // 캐시의 내부 상태(`MaterialCache::Impl`)다 — 이 파일만 쓴다(옛 핫 리로드 파일과 나눠 쓰던 헤더를 합쳤다).
 namespace sw
@@ -69,9 +69,9 @@ namespace sw
         MaterialQualityLevel         _qualityLevel;            ///< `setQualityCap`(`_mutex` 아래). 렌더러가 넣기 전에는 상한 없음(Epic)이고, 넣을 때 쥔 머티리얼도 함께 바뀐다
         uint32                       _maxShaderLOD;            ///< `setQualityCap`(`_mutex` 아래). 렌더러가 넣기 전에는 `kNoShaderLODCap`
         shared_mutex                 _mutex;
-        /// @brief 디바이스로 머티리얼을 초기화하는 구간(`DeviceInitScope`)을 지금 쥔 스레드입니다. 비어 있으면 아무도 안 쥐었습니다.
-        atomic<std::thread::id> _initOwner;
-        uint32                  _initDepth; ///< 쥔 스레드의 중첩 깊이입니다. 쥔 스레드만 읽고 씁니다
+        /// @brief 디바이스로 머티리얼을 초기화하는 구간(`ScopedDeviceInit`)을 지금 쥔 스레드입니다. 비어 있으면 아무도 안 쥐었습니다.
+        atomic<thread::id> _initOwner;
+        uint32             _initDepth; ///< 쥔 스레드의 중첩 깊이입니다. 쥔 스레드만 읽고 씁니다
 
         /** @brief @p material 을 파일 글 @p assetText 로 초기화하고 남긴 바이트를 칸에 적습니다(그 사이 칸이 지워졌으면 적지 않는다). `_mutex` 를 쥐지 않고 부릅니다. */
         [[nodiscard]] bool initializeMaterial( Material& material, const string& key, IRHIDevice* pDevice, const optional<string>& assetText )
@@ -89,6 +89,17 @@ namespace sw
             return bInitialized;
         }
 
+        /** @brief 항목이 아직 초기화 전(`Idle`)이면 줄에 넣습니다. */
+        void queueInitializeLocked( const string& key, Material& material ) SW_REQUIRES_LOCK( _mutex )
+        {
+            // 이미 올라갔거나(`Ready`) 올리려다 실패했거나(`Failed`, 핫 리로드만 다시 시도한다) 줄에 든(`Pending`) 것은 다시 넣지 않는다.
+            if ( material.getInitState() != AsyncLoadState::Idle )
+                return;
+            material.setInitState( AsyncLoadState::Pending );
+            _listPendingKey.push_back( key );
+            _pendingCount.store( static_cast<uint32>( _listPendingKey.size() ), std::memory_order_release );
+        }
+
         Impl()
             : _entryTable{}
             , _listPendingKey{}
@@ -100,7 +111,7 @@ namespace sw
             , _qualityLevel{ MaterialQualityLevel::Epic }
             , _maxShaderLOD{ MaterialPermutation::kNoShaderLODCap }
             , _mutex{}
-            , _initOwner{ std::thread::id{} }
+            , _initOwner{ thread::id{} }
             , _initDepth{ 0 }
         {
         }
@@ -111,15 +122,15 @@ namespace sw
          *          동시에 초기화하는 것을 막던 것이 이 구간뿐이다. 호출처는 모두 게임 스레드(`initializePending` · `reload`)이고
          *          비용은 원자 비교 한 번이라 Release 에서도 확인한다. 같은 스레드의 중첩은 허용한다.
          */
-        struct DeviceInitScope
+        struct ScopedDeviceInit
         {
             Impl& _impl;
 
-            explicit DeviceInitScope( Impl& impl )
+            explicit ScopedDeviceInit( Impl& impl )
                 : _impl{ impl }
             {
-                const std::thread::id self = std::this_thread::get_id();
-                std::thread::id       expected{};
+                const thread::id self = ThreadUtil::getCurrentThreadID();
+                thread::id       expected{};
                 if ( _impl._initOwner.compare_exchange_strong( expected, self ) )
                 {
                     _impl._initDepth = 1;
@@ -133,24 +144,21 @@ namespace sw
                 reportFatalError( "Materials are initialized on two threads at once - initialize them on the game thread (MaterialCache::acquire with a device, reload, initializePending)" );
             }
 
-            ~DeviceInitScope()
+            ~ScopedDeviceInit()
             {
                 if ( --_impl._initDepth == 0 )
-                    _impl._initOwner.store( std::thread::id{} );
+                    _impl._initOwner.store( thread::id{} );
             }
 
-            DeviceInitScope( const DeviceInitScope& )            = delete;
-            DeviceInitScope& operator=( const DeviceInitScope& ) = delete;
+            ScopedDeviceInit( const ScopedDeviceInit& )            = delete;
+            ScopedDeviceInit& operator=( const ScopedDeviceInit& ) = delete;
         };
     };
-} // namespace sw
 
-namespace sw
-{
     namespace
     {
         /** @brief 고정 토큰(`MaterialCache::pinAsset`)이 놓일 때 확보한 참조를 놓는 삭제자입니다. 머티리얼 객체는 캐시가 소유하므로 지우지 않는다. */
-        struct MaterialCachePinRelease
+        struct MaterialUnpin
         {
             MaterialCache* _pCache;
             string         _key;
@@ -170,7 +178,7 @@ namespace sw
                 entry._shaderPathHash      = material.getShaderPathHash();
                 entry._permutationHash     = permutationHash;
                 entry._renderStateOverride = material.getRenderStateOverride();
-                entry._bTransparent        = material.getBlendMode() == BlendMode::Transparent;
+                entry._blendMode           = material.getBlendMode();
                 return entry;
             }
         };
@@ -180,11 +188,6 @@ namespace sw
         : AssetCacheBase{ CacheTracking::counted( kAssetKindName ) }
         , _impl{ make_unique<Impl>() }
     {
-    }
-
-    MaterialCache* MaterialCache::findBound()
-    {
-        return AssetManager::findAssetCache<MaterialCache>( engine::findSubsystem<AssetManager>() );
     }
 
     MaterialCache::~MaterialCache() = default;
@@ -215,7 +218,7 @@ namespace sw
         _impl->_entryTable.addReference( entry );
         Material* const pMaterial = entry._material.get();
         if ( request == InitRequest::Queue )
-            queueInitializeLocked( key, *pMaterial );
+            _impl->queueInitializeLocked( key, *pMaterial );
         const MaterialQualityLevel qualityLevel = _impl->_qualityLevel;
         const uint32               maxShaderLOD = _impl->_maxShaderLOD;
         lock.unlock();
@@ -225,11 +228,11 @@ namespace sw
         return pMaterial;
     }
 
-    MaterialCache::Lease MaterialCache::acquireForDraw( string_view relativePath )
+    MaterialCache::Handle MaterialCache::acquireForDraw( string_view relativePath )
     {
-        Lease lease;
+        Handle handle;
         if ( relativePath.empty() )
-            return lease;
+            return handle;
         string path{ relativePath };
         if ( AssetIO::hasAsset( AssetID{ relativePath } ) == false )
         {
@@ -237,21 +240,21 @@ namespace sw
             if ( pDefaults == nullptr )
             {
                 SW_LOG_ERROR_ID( "MaterialCache.MaterialMissing", "Material '%#' does not exist and the engine default assets are not loaded - the scene default material is used", relativePath );
-                return lease;
+                return handle;
             }
             path = pDefaults->_missingMaterial.get();
             SW_LOG_ERROR_ID( "MaterialCache.MaterialMissing", "Material '%#' does not exist - the missing-material checker '%#' is drawn instead", relativePath, path );
         }
         // 키 · 잠금 · 조회를 한 번에 한다(확보 뒤 `requestInitialize` 를 따로 부르면 같은 키를 두 번 만들고 두 번 찾는다).
-        lease._pMaterial = acquireByKey( AssetIndex::toCacheKey( path ), InitRequest::Queue );
-        if ( lease._pMaterial == nullptr )
-            return lease;
-        lease._pCache = this;
-        lease._path   = std::move( path );
-        return lease;
+        handle._pMaterial = acquireByKey( AssetIndex::toCacheKey( path ), InitRequest::Queue );
+        if ( handle._pMaterial == nullptr )
+            return handle;
+        handle._pCache = this;
+        handle._path   = std::move( path );
+        return handle;
     }
 
-    void MaterialCache::Lease::reset()
+    void MaterialCache::Handle::reset()
     {
         if ( _pCache != nullptr && engine::isEveryEngineSubsystemBound() )
             _pCache->release( _path );
@@ -262,6 +265,7 @@ namespace sw
 
     void MaterialCache::setQualityCap( MaterialQualityLevel level, uint32 maxShaderLOD )
     {
+        const ScopedMemoryTag        memoryScope{ kMemoryTag }; // 상한을 넣는 쪽(렌더러)의 태그로 머티리얼 안쪽이 자라지 않게
         vector<shared_ptr<Material>> listMaterial;
         {
             UniqueLock<shared_mutex> lock{ _impl->_mutex };
@@ -316,7 +320,7 @@ namespace sw
 
     size_t MaterialCache::getCachedCount() const
     {
-        return _impl != nullptr ? countCachedIn( _impl->_entryTable, _impl->_mutex ) : 0;
+        return _impl != nullptr ? _impl->_entryTable.getCachedCount( _impl->_mutex ) : 0;
     }
 
     void MaterialCache::collectMemoryEntries( vector<AssetMemoryEntry>& outListEntry ) const
@@ -333,21 +337,12 @@ namespace sw
         if ( relativePath.empty() )
             return;
 
+        const ScopedMemoryTag    memoryScope{ kMemoryTag }; // 초기화 대기 줄은 캐시의 것이다
         const string             key = AssetIndex::toCacheKey( relativePath );
         UniqueLock<shared_mutex> lock{ _impl->_mutex };
         const auto               it = _impl->_entryTable.find( key );
         if ( it != _impl->_entryTable.end() )
-            queueInitializeLocked( key, *it->second._material );
-    }
-
-    void MaterialCache::queueInitializeLocked( const string& key, Material& material )
-    {
-        // 이미 올라갔거나(`Ready`) 올리려다 실패했거나(`Failed`, 핫 리로드만 다시 시도한다) 줄에 든(`Pending`) 것은 다시 넣지 않는다.
-        if ( material.getInitState() != AsyncLoadState::Idle )
-            return;
-        material.setInitState( AsyncLoadState::Pending );
-        _impl->_listPendingKey.push_back( key );
-        _impl->_pendingCount.store( static_cast<uint32>( _impl->_listPendingKey.size() ), std::memory_order_release );
+            _impl->queueInitializeLocked( key, *it->second._material );
     }
 
     void MaterialCache::initializePending( IRHIDevice* pDevice, const FrameCountLimit limit )
@@ -364,7 +359,7 @@ namespace sw
             return;
 
         // 호출처는 모두 게임 스레드다(엔진 프레임 · 초상 스튜디오 · 프로브 베이커) — 다른 스레드가 쥐었으면 구간이 오류로 멈춘다.
-        const Impl::DeviceInitScope initScope{ *_impl };
+        const Impl::ScopedDeviceInit initScope{ *_impl };
 
         vector<string> listKey;
         {
@@ -486,7 +481,7 @@ namespace sw
 
     bool MaterialCache::isCached( string_view relativePath ) const
     {
-        return _impl != nullptr && isCachedIn( _impl->_entryTable, _impl->_mutex, relativePath );
+        return _impl != nullptr && _impl->_entryTable.isCached( _impl->_mutex, relativePath );
     }
 
     AssetPin MaterialCache::pinAsset( string_view relativePath )
@@ -494,8 +489,9 @@ namespace sw
         if ( AssetTypeRegistry::isPathOfType( relativePath, Material::kAssetType ) == false )
             return {};
         // 확보는 항목만 만든다(실패는 빈 경로뿐인데 접미사가 맞았으니 비지 않았다).
-        const string    key       = AssetIndex::toCacheKey( relativePath );
-        const Material* pMaterial = acquireByKey( key, InitRequest::Queue );
+        const ScopedMemoryTag memoryScope{ kMemoryTag }; // PSO 예열 키 표와 고정 토큰도 캐시의 것이다
+        const string          key       = AssetIndex::toCacheKey( relativePath );
+        const Material*       pMaterial = acquireByKey( key, InitRequest::Queue );
         SW_ASSERT( pMaterial != nullptr );
         {
             UniqueLock<shared_mutex> lock{ _impl->_mutex };
@@ -503,7 +499,7 @@ namespace sw
             _impl->_psoWarmCount.store( static_cast<uint32>( _impl->_uniquePSOWarmKey.size() ), std::memory_order_release );
         }
         // 읽기는 게임 스레드의 초기화(`initializePending`)가 한 번 한다 — 내줄 로드가 없다.
-        return AssetPin{ shared_ptr<const void>( pMaterial, MaterialCachePinRelease{ this, key } ), {} };
+        return AssetPin{ shared_ptr<const void>( pMaterial, MaterialUnpin{ this, key } ), {} };
     }
 
     void MaterialCache::takePSOWarmEntries( vector<MaterialPSOWarmEntry>& outListEntry )
@@ -536,10 +532,7 @@ namespace sw
         _impl->_psoWarmEntryCount.store( 0, std::memory_order_release );
         getCacheStats().recordClear();
     }
-} // namespace sw
 
-namespace sw
-{
     SW_BUILT_IN_ASSET_CACHE( MaterialCache, MaterialCache );
     SW_ASSET_TYPE( Material, Material::kAssetType );
 
@@ -572,7 +565,8 @@ namespace sw
             material = it->second._material;
         }
         // 쥔 머티리얼의 GPU 자원을 놓기 전에 새 파일이 읽히는지 본다 — 저장 중 반쯤 쓰인 파일 · 깨진 XML 이면 이전 판을 그대로 그린다.
-        if ( Material::create()->loadFromAsset( AssetID{ key } ) == false )
+        const auto pParsed = Material::create();
+        if ( pParsed->loadFromAsset( AssetID{ key } ) == false )
         {
             SW_LOG_ERROR_ID( "MaterialCache.HotReloadParseFailed", "Hot-Reload failed for Material %# - keeping the previous version", key.c_str() );
             return ReloadResult::Failed;
@@ -581,7 +575,13 @@ namespace sw
         if ( pDevice == nullptr )
             return ReloadResult::NotTracked;
 
-        const Impl::DeviceInitScope initScope{ *_impl };
+        // 고친 머티리얼은 셰이더 변형이 새것일 수 있다. 사용자가 고친 것이므로 그 셰이더는 굽지 않았어도 컴파일한다.
+        ShaderCacheSubsystem&         shaderCache = engine::getSubsystem<ShaderCacheSubsystem>();
+        const ShaderCompileKey* const pKey        = shaderCache.findEditCompileKey();
+        if ( pKey != nullptr )
+            shaderCache.allowCompile( *pKey, ShaderSourceID{ pParsed->getShaderPath() } );
+
+        const Impl::ScopedDeviceInit initScope{ *_impl };
         if ( material->getInitState() == AsyncLoadState::Ready )
         {
             // 다시 로드는 텍스처를 놓고 새로 빌린다. 참조가 0 이 된 텍스처의 핸들과 bindless 인덱스는 `releaseHandle` 이 이미 만든 패킷과 GPU 뒤로 미루므로 GPU 를 기다리지 않고
@@ -597,10 +597,7 @@ namespace sw
         }
         return ReloadResult::Reloaded;
     }
-} // namespace sw
 
-namespace sw
-{
     Material* AssetRefCache<Material>::acquire( string_view path )
     {
         return engine::getSubsystem<AssetManager>().getAssetCache<MaterialCache>().acquire( path );

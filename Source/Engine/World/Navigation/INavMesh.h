@@ -32,10 +32,7 @@ namespace sw
     struct NavConvexVolume;
     struct NavMeshSettings;
     enum class NavObstacleMode : uint8;
-} // namespace sw
 
-namespace sw
-{
     /** @brief 타일 하나의 베이크 결과입니다. 격자 위치와 백엔드의 불투명 바이트를 담습니다(바이트가 비면 그 타일에 걸을 곳이 없습니다). */
     struct NavTileData
     {
@@ -68,10 +65,7 @@ namespace sw
             };
         }
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class INavCrowd
      * @brief 내비메시 하나 위의 군중입니다(경로 따라가기, 이웃 회피, 떨어지기). 언리얼의 `UCrowdManager` 와 DetourCrowd 에 해당합니다.
@@ -84,7 +78,7 @@ namespace sw
         virtual ~INavCrowd() = default;
 
         /**
-         * @brief 에이전트를 추가합니다. 위치는 가장 가까운 내비메시 위로 붙습니다. 슬롯이 다 찼으면 없음(`NavCrowdAgentID{}`)을 반환합니다.
+         * @brief 에이전트를 추가합니다. 위치는 가장 가까운 내비메시 위로 붙습니다. 상한(`getMaxAgentCount`)까지 찼으면 없음(`NavCrowdAgentID{}`)을 반환합니다.
          * @param slot 없음이면 빈 첫 슬롯에 넣는다. 아니면 그 슬롯에 넣고, 범위 밖이거나 찼으면 없음이다.
          *             리플레이 키 복원이 기록 쪽 슬롯을 준다. 군중은 슬롯 차례로 돌며 동률을 가르고 빈 슬롯은 뒤에 든 에이전트가 채우므로, 빈 자리까지 같아야 이어지는 갱신이 같다.
          */
@@ -99,12 +93,12 @@ namespace sw
         virtual void resetMoveTarget( NavCrowdAgentID agentID ) = 0;
         /** @brief 순간이동입니다. 경로를 버리고 새 위치에서 다시 시작합니다(목적지는 다시 지정해야 합니다). */
         virtual void teleportAgent( NavCrowdAgentID agentID, const float3& position ) = 0;
-        /** @brief 바깥에서 옮긴 위치를 알립니다(경로는 유지합니다). 다음 `update` 가 그 위치에서 이어 갑니다. */
+        /** @brief 바깥에서 옮긴 위치를 알립니다(경로는 유지합니다). 다음 `update` 가 그 위치에서 이어 갑니다 — 그때까지 `tryGetAgentState` 의 위치는 알리기 전 것입니다. */
         virtual void syncAgentPosition( NavCrowdAgentID agentID, const float3& position ) = 0;
         /** @brief 군중을 @p deltaTime 만큼 진행합니다. */
         virtual void update( float32 deltaTime ) = 0;
         /** @brief 에이전트의 상태입니다. 없는 번호면 false 입니다. */
-        [[nodiscard]] virtual bool findAgentState( NavCrowdAgentID agentID, NavCrowdAgentState& outState ) const = 0;
+        [[nodiscard]] virtual bool tryGetAgentState( NavCrowdAgentID agentID, NavCrowdAgentState& outState ) const = 0;
         /**
          * @brief 다음 `update` 를 바꾸는 에이전트 상태(통로 · 속도 · 목표 요청 · 지역 경계 · 링크 건너기)를 백엔드 바이트로 @p outBytes 에 씁니다. 없는 번호면 false 입니다.
          * @details 리플레이 키가 싣는다(`SceneNavigationSubsystem::writeSimulationState`). 같은 내비메시에서 `readAgentState` 로 입히면 다음 `update` 가 기록과 비트까지 같다.
@@ -124,15 +118,12 @@ namespace sw
         virtual void setQueryFilter( const NavQueryFilter& filter ) = 0;
         /** @brief 쓰는 중인 에이전트 수입니다. */
         virtual uint32 getActiveAgentCount() const = 0;
-        /** @brief 담을 수 있는 에이전트 수입니다. */
+        /** @brief 담을 수 있는 에이전트 수의 상한입니다(칸은 필요한 만큼만 잡는다). */
         virtual uint32 getMaxAgentCount() const = 0;
         /** @brief 에이전트의 경로(모퉁이)와 속도를 선으로 내보냅니다. */
         virtual void drawDebug( IPhysicsDebugRenderer& renderer, bool bPath, bool bVelocity ) const = 0;
     };
-} // namespace sw
 
-namespace sw
-{
     /** @class INavMesh @brief 에이전트 종류 하나의 내비메시입니다. 파일 머리말 참고. */
     class INavMesh
     {
@@ -186,7 +177,7 @@ namespace sw
 
         // 질의: 모두 const 이고 여러 스레드가 같이 호출해도 된다(교체와 겹치면 안 된다, 파일 머리말). 유니티 `NavMesh.CalculatePath` · `NavMesh.Raycast` 자리다.
         /** @brief @p position 에서 반 크기 @p searchExtent 상자 안(가로 XZ 기준)의 가장 가까운 내비메시 위 점입니다. 없으면 false 입니다 — 폴리곤의 경계 상자만 걸치고 점은 상자 밖이면 false 다. */
-        [[nodiscard]] virtual bool findNearestPoint( const float3& position, const float3& searchExtent, const NavQueryFilter& filter, NavLocation& outLocation ) const = 0;
+        [[nodiscard]] virtual bool tryGetNearestPoint( const float3& position, const float3& searchExtent, const NavQueryFilter& filter, NavLocation& outLocation ) const = 0;
         /**
          * @brief @p start 에서 @p end 까지의 경로를 구해 다듬습니다(줄 당기기, 모퉁이만 남깁니다).
          * @details 두 점은 반 크기 @p searchExtent 안의 가장 가까운 폴리곤으로 붙는다. 끝에 닿지 못하면 가장 가까운 곳까지 가는 `Partial` 경로를 반환한다.
@@ -229,10 +220,7 @@ namespace sw
          */
         virtual void collectDebugTriangles( vector<float3>& outListCorner, vector<uint8>& outListArea ) const = 0;
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 쓰는 백엔드를 고르는 곳입니다. 바꾸려면 여기 한 줄을 바꿉니다. */
     struct SW_API NavMeshBackend
     {

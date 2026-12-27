@@ -37,10 +37,7 @@ namespace sw
             return s_ops;
         }
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class InstancedStruct
      * @brief 칸 구조체 값 하나입니다. 복사하면 값도 복사합니다(편집 모델이 노드를 복사해도 서로 섞이지 않는다).
@@ -81,10 +78,7 @@ namespace sw
         const InstancedStructOps* _pOps;
         shared_ptr<void>          _pInstance;
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @struct InstancedStructText
      * @brief 칸 구조체를 글 인자로 읽고 씁니다. `flag.set(hasKey, 1)` · `date(fromSeason=Spring, fromDay=20)` 처럼 차례로 또는 이름으로 적습니다.

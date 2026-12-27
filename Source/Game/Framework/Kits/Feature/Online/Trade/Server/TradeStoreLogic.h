@@ -10,7 +10,7 @@
  *            지워도 다른 합 · 멱등이 깨지지 않는다: 정산 멱등은 원장 분개 `trade/<id>` 가 맡고(분개는 원장 보존 기간을 따른다), 남은 활성 링크는 다음 신청이
  *            "거래 없음" 으로 정리한다. 닫힌 거래의 확정 재시도는 기간 뒤에 NotFound 가 된다.
  *
- *          정산은 두 방향의 항목을 한 분개(키는 `trade/<거래 id 16진의 16진>`)로 `Ledger::stageTransfer` 에 넣고, 거래 레코드(Settled), 활성 링크 지우기, 감사 기록을 한 커밋으로 쓴다.
+ *          정산은 두 방향의 항목을 한 분개(키는 `trade/<거래 id 16진의 16진>`)로 `LedgerStore::stageTransfer` 에 넣고, 거래 레코드(Settled), 활성 링크 지우기, 감사 기록을 한 커밋으로 쓴다.
  *          잔액이 모자라면 원장 부분을 붙이지 않고 Failed 로 닫으며 아무것도 움직이지 않는다. 커밋이 Conflict 나 Unavailable 이면 분개로 확인한다. 응답이 유실됐거나 다른 서버가 먼저 처리한 경우이다.
  *          시한이 지난 거래와 닫혔는데 남은 활성 링크는 다음 신청이 정리한다(지연 만료). 서비스 틱도 아는 거래의 시한을 확인한다.
  */
@@ -29,10 +29,7 @@ namespace sw
     struct TradeSessionRecord;
     template <typename TRecord>
     class ServiceRecordTable;
-} // namespace sw
 
-namespace sw
-{
     struct ServiceRecord;
     struct ServiceTTLRule;
 
@@ -52,10 +49,7 @@ namespace sw
         /** @brief 열린 거래 @p trade 가 움직임 없이 닫히는 시각입니다. 신청 중이면 신청 시한, 아니면 유휴 시한이다. */
         UnixMilliseconds computeIdleDeadline( const TradeSnapshot& trade ) const { return trade._updated + ( trade._state == TradeState::Invited ? _inviteTimeout : _idleTimeout ); }
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class TradeStoreLogic
      * @brief 거래 흐름의 저장 부분입니다. 작업 하나가 도는 동안만 사는 객체입니다.
@@ -120,7 +114,7 @@ namespace sw
         };
 
         /** @brief 정산을 붙인 트랜잭션이 커밋에서 충돌했을 때 분개로 확인하려고 남기는 값입니다. */
-        struct SettlementStage
+        struct StagedSettlement
         {
             LedgerTransferRequest _request;
             bool                  _bStaged{ false }; ///< 이 시도가 분개를 새로 붙였으면 true 이다(이미 있던 분개를 되풀이한 것이면 false)
@@ -136,7 +130,7 @@ namespace sw
          * @brief 둘 다 확정한 거래의 정산 분개를 @p inoutTransaction 에 붙이고 @p inoutNext 를 닫습니다(Settled 또는 Failed).
          * @details 정산할 항목이 없으면 원장을 건드리지 않고 Settled 로 닫습니다. 잔액이나 상한이 모자라면 원장 부분을 붙이지 않고 Failed 로 닫습니다. Ok 가 아니면 호출부가 그 결과로 끝냅니다.
          */
-        TradeServiceResult stageSettlement( ServiceCommitAttempt& attempt, uint64 tradeID, const TradeCommand& command, UnixMilliseconds now, TradeSnapshot& inoutNext, ServiceTransaction& inoutTransaction, SettlementStage& outStage,
+        TradeServiceResult stageSettlement( ServiceCommitAttempt& attempt, uint64 tradeID, const TradeCommand& command, UnixMilliseconds now, TradeSnapshot& inoutNext, ServiceTransaction& inoutTransaction, StagedSettlement& outStage,
                                             LedgerTransferResult& outLedger );
         /** @brief 닫힌 거래를 트랜잭션에 붙이고 정산 감사 기록을 남깁니다(취소는 남기지 않습니다). 레코드를 못 쓰면 false 입니다. */
         [[nodiscard]] bool stageClosedTrade( const SessionRead& session, const TradeSnapshot& closed, uint64 tradeID, UnixMilliseconds now, ServiceTransaction& inoutTransaction );
@@ -144,6 +138,10 @@ namespace sw
         [[nodiscard]] bool stageClose( const SessionRead& session, const TradeSnapshot& closed, ServiceTransaction& inoutTransaction );
         /** @brief 잠그는 쪽의 항목을 원장 잔액과 비교합니다. 미리 확인하는 것이며 정산할 때 다시 확인합니다. */
         TradeServiceResult evaluateFunds( ServiceCommitAttempt& attempt, const TradeSide& side );
+        /** @brief 올린 장비 개체마다 소유를 보고 원장의 상태를 `_listItem` 에 채웁니다. 가지지 않았으면 kInsufficientFunds, 상태가 없거나 귀속 · 이전 횟수 0 이면 NotTradable 입니다. */
+        TradeServiceResult fillOfferedItems( ServiceCommitAttempt& attempt, TradeSide& inoutSide );
+        /** @brief 올린 장비마다 `_listItem` 의 상태가 지금 원장과 같은지 @p outbSame 에 담습니다(강화된 장비를 보이고 확정 직전에 상태를 바꾸는 바꿔치기를 막는다). 읽지 못하면 false 입니다. */
+        [[nodiscard]] static bool hasSameOfferedItems( ServiceCommitAttempt& attempt, const TradeSnapshot& snapshot, bool& outbSame );
 
     private:
         IServiceStoreConnection& _connection; ///< 시도를 만들고(`ServiceCommitRunner::run`) 시도 밖 읽기를 한다. 시도 안의 읽기는 시도 연결로 해 그 커밋의 조건이 된다

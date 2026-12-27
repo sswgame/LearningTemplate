@@ -2,12 +2,14 @@
 
 #include "Game/Framework/Runtime/Gameplay/Inventory/HandCraftFragment.h"
 
+#include "Core/Registry/RegistrationList.h"
+
 #include "Game/Framework/Runtime/Character/Input/TimingJudge.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/ItemCatalog.h"
 
 namespace sw
 {
-    SW_ITEM_FRAGMENT( HandCraft, HandCraftFragment );
+    SW_GAME_ITEM_FRAGMENT( HandCraft, HandCraftFragment );
 
     const hashed_string& HandCraftFragment::findRecipe( HandCraftQuality quality ) const
     {

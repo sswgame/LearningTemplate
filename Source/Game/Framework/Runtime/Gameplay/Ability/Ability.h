@@ -62,10 +62,7 @@ namespace sw
         uint8                                       _bRetriggerInstancedAbility{ SW_FALSE }; ///< 실행 중에 다시 발동하면 끝내고 새로 시작할지 여부(아니면 실패)
         uint8                                       _bActivateOnGranted{ SW_FALSE };         ///< 부여되는 순간 발동할지 여부(패시브)
     };
-} // namespace sw
 
-namespace sw
-{
     // ------------------------------------------------------------------------------
     // 2) Ability
     // ------------------------------------------------------------------------------
@@ -189,9 +186,9 @@ namespace sw
         AbilityEffectSpec makeOutgoingSpec( const hashed_string& effectID ) const;
         /** @brief 주인에게 스펙을 겁니다. */
         ActiveEffectHandle applyEffectSpecToOwner( const AbilityEffectSpec& spec );
-        /** @brief 대상에게 스펙을 겁니다. 틱 중이면 틱 직후로 미룹니다(`AbilitySystemComponent::applyGameplayEffectSpecToTarget` 과 같음). */
+        /** @brief 대상에게 스펙을 겁니다. 틱 중이면 틱 직후로 미룹니다(`AbilitySystemComponent::applyEffectSpecToTarget` 과 같음). */
         ActiveEffectHandle applyEffectSpecToTarget( const AbilityEffectSpec& spec, const AbilitySystemComponent* pTarget );
-        /** @brief 오브젝트 @p target 에 스펙을 겁니다 — 대상 컴포넌트를 틱 안에서 찾지 않는다(`AbilitySystemComponent::applyGameplayEffectSpecToTarget( spec, GameObjectHandle )`). */
+        /** @brief 오브젝트 @p target 에 스펙을 겁니다 — 대상 컴포넌트를 틱 안에서 찾지 않는다(`AbilitySystemComponent::applyEffectSpecToTarget( spec, GameObjectHandle )`). */
         void applyEffectSpecToTarget( const AbilityEffectSpec& spec, GameObjectHandle target );
 
         // --------------------------------------------------------------------------
@@ -250,10 +247,7 @@ namespace sw
         uint8                           _bRestoringActivation : 1; ///< `resumeActivation` 안이다 — 커밋 · 이펙트 적용을 건너뛴다
         [[maybe_unused]] uint8          _reserved             : 3;
     };
-} // namespace sw
 
-namespace sw
-{
     // ------------------------------------------------------------------------------
     // 3) ApplyEffectsAbility. 코드 없이 데이터만으로 쓰는 어빌리티
     // ------------------------------------------------------------------------------

@@ -2,6 +2,7 @@
 
 #include "Game/Framework/Runtime/Instance/GameInstance.h"
 
+#include "Core/Diagnostics/PhaseTimings.h"
 #include "Core/GlobalVariable/GlobalVariableManager.h"
 #include "Core/Memory/Memory.h"
 
@@ -28,7 +29,7 @@
 #include "Game/Framework/Runtime/Base/Flow/ILoadingScreen.h"
 #include "Game/Framework/Runtime/Base/GameData/IGameSettingsOverride.h"
 #include "Game/Framework/Runtime/Base/GameFeature/GameFeatureComponentSubsystem.h"
-#include "Game/Framework/Runtime/Base/GameFeature/GameFeatureScope.h"
+#include "Game/Framework/Runtime/Base/GameFeature/ScopedGameFeature.h"
 #include "Game/Framework/Runtime/Base/GameMode/GameSound.h"
 #include "Game/Framework/Runtime/Base/Minigame/MinigameSubsystem.h"
 #include "Game/Framework/Runtime/Base/Random/WorldSeed.h"
@@ -73,14 +74,9 @@ namespace sw
         {
             return _owner.restoreSnapshot( purpose, inBytes, pOutMapObjectID );
         }
-        bool      isInServerWorld() const override { return _owner.isInServerWorld(); }
-        SaveLock& getSaveLock() override { return _owner.getSaveLock(); }
+        bool           isInServerWorld() const override { return _owner.isInServerWorld(); }
+        SaveBlockList& getSaveBlockList() override { return _owner.getSaveBlockList(); }
     };
-
-    GameInstance* GameInstance::findRunningInstance()
-    {
-        return game::findSubsystem<GameInstance>();
-    }
 
     GameInstance::GameInstance()
         : GameInstance( make_unique<LocalStoreSubsystem>() )
@@ -91,7 +87,7 @@ namespace sw
         : _gamePack{}
         , _pWindow{ nullptr }
         , _stateSnapshot{}
-        , _saveLock{}
+        , _saveBlockList{}
         , _pStateHost{ make_unique<StateHostPort>( *this ) }
         , _netClientSaveBlock{}
         , _clientSessionOpening{}
@@ -117,14 +113,14 @@ namespace sw
         IGameInstanceClientHook* const pClientHook    = IGameInstanceClientHook::find();
         ILoadingScreen* const          pLoadingScreen = pClientHook != nullptr ? pClientHook->emplaceLoadingScreen( _gameScope ) : nullptr;
         // 씬 흐름은 이 인스턴스의 gamesettings(`_gamePack` — 범위보다 먼저 선 멤버)와 두 형제를 빌려 든다.
-        const GameSceneSubsystem& sceneFlow = _gameScope.emplaceSubsystem<GameSceneSubsystem>( _gamePack._data, screenTransition, pLoadingScreen, _saveLock );
+        const GameSceneSubsystem& sceneFlow = _gameScope.emplaceSubsystem<GameSceneSubsystem>( _gamePack._data, screenTransition, pLoadingScreen, _saveBlockList );
         // 로컬 저장소(세이브 슬롯)는 게임 범위 하나다 - 게임 상태 세이브 · 자동 저장 · 계정 장치 비밀이 함께 쓴다.
         LocalStoreSubsystem& store = _gameScope.addSubsystem( std::move( localStore ) );
         // 연령 등급 · 기기 연령 기록 — 저장소 위에 선다. 기기 주인의 설정이라 전용 서버에는 없다(있으면 서버 기기의 "나이 모름"이 모든 접속자를 막는다).
         if ( pClientHook != nullptr )
-            _gameScope.emplaceSubsystem<ContentRatingSubsystem>( store );
+            _gameScope.emplaceSubsystem<ContentRatingSubsystem>( store, _gamePack._data );
         // 게임 상태 세이브 슬롯(저장 · 불러오기 · 깨진 복원의 세이브 막기)은 저장소 · 씬 흐름 위에 선다.
-        _gameScope.emplaceSubsystem<SaveGameSubsystem>( *_pStateHost, _gameScope, _gamePack._data, _saveLock );
+        _gameScope.emplaceSubsystem<SaveGameSubsystem>( *_pStateHost, _gameScope, _gamePack._data, _saveBlockList );
         // 온라인 세션은 키트 클라이언트를 묶을 뿐 연결은 게임이 연다 - 온라인을 쓰지 않는 게임에는 비용이 없다.
         _gameScope.emplaceSubsystem<OnlineSessionSubsystem>( _gamePack._data );
         // 텔레메트리 · 크래시 업로드는 gamesettings 에 끝점이 있을 때만 엔진 업로더에 HTTP 클라이언트를 끼운다 - 없으면 아무 일도 하지 않는다.
@@ -198,7 +194,8 @@ namespace sw
     bool GameInstance::initialize( GenericWindow* pWindow )
     {
         // 프로세스당 하나다 — 다른 인스턴스가 돌면 아무것도 걸지 않고 멈춘다(앞 인스턴스의 지금 범위 · 서비스를 덮지 않는다).
-        const GameInstance* const pRunning = findRunningInstance();
+        // 인스턴스는 기동 때 자기 게임 범위에 자신을 건다 — 도는 인스턴스는 지금 게임 범위에서 찾는다(정적 칸을 두지 않는다. 언리얼 `UGameInstance` 도 월드 문맥이 든다).
+        const GameInstance* const pRunning = game::findSubsystem<GameInstance>();
         if ( pRunning != nullptr && pRunning != this )
         {
             SW_LOG_ERROR_ID( "GameInstance.SecondGameInstance", "Game instance cannot start - another game instance is running in this process (one per process; the host shuts the old one down first)" );
@@ -231,6 +228,9 @@ namespace sw
 
     bool GameInstance::startInstance()
     {
+        // 자동화는 단계마다 인스턴스를 새로 세운다. 그 0.2 초 남짓을 어느 단계가 쓰는지 한 줄로 남긴다.
+        PhaseTimings timings;
+        timings.begin();
         configureGamePack( _gamePack );
         const GameConfig* const pGameConfig = game::findSubsystem<const GameConfig>();
         if ( pGameConfig == nullptr )
@@ -245,15 +245,17 @@ namespace sw
             SW_LOG_ERROR_ID( "GameInstance.GameInstanceCannotStart4", "Game instance cannot start - gamesettings could not be loaded from pack '%#'", _gamePack._packRoot.c_str() );
             return false;
         }
+        timings.mark( "gameSettings" );
         // 이 인스턴스의 범위를 지금 게임 범위로 건다 — 파생의 onInitialize 가 거는 카탈로그와 이 설정을 게임 서비스가 찾는다.
         // 앞 범위(테스트가 건 범위 · 리로드에서 아직 안 내려간 옛 인스턴스의 범위)를 상위로 이어, 거기 걸린 것도 찾힌다.
         if ( game::findGameScope() != &_gameScope )
             _gameScope.setParentScope( game::findGameScope() );
         game::setGameScope( &_gameScope );
-        // 자신도 건다 — 도는 인스턴스(`findRunningInstance`)는 지금 게임 범위에서 찾는다.
-        const bool bScopeRegistered = registerScopedSubsystem( this ) && registerScopedSubsystem( &_gamePack._data ) && registerScopedSubsystem( &_saveLock );
+        // 자신도 건다 — 도는 인스턴스는 지금 게임 범위에서 찾는다(`game::findSubsystem<GameInstance>()`).
+        const bool bScopeRegistered = registerScopedSubsystem( this ) && registerScopedSubsystem( &_gamePack._data ) && registerScopedSubsystem( &_saveBlockList );
         if ( bScopeRegistered == false || applyPackConfig() == false )
             return false;
+        timings.mark( "localizationAndInputMap" );
         // 인스턴스 서브시스템을 onInitialize 앞에 세운다(의존 순서: 화면 전환 · 로딩 화면 → 씬 흐름) — 씬 흐름이 씬 로드 받아들임 알림을 걸어 첫 씬 요청(`startFirstScene`)이
         // 로딩 화면을 띄우고, 파생이 네트워크 역할을 보고 키트 처리기를 단다. 하나라도 서지 않으면(로딩 팁 파일을 못 읽었다) 게임을 띄우지 않는다 — 파생 초기화도 부르지 않는다.
         if ( _gameScope.initializeAll( SubsystemHostMask::All ) == false )
@@ -261,11 +263,12 @@ namespace sw
             SW_LOG_ERROR_ID( "GameInstance.GameInstanceSubsystemsDid", "Game instance subsystems did not all initialize: %#", _gameScope.getError().c_str() );
             return false;
         }
+        timings.mark( "subsystems" );
         // 네트워크 세션은 엔진 수명이다 — 처음이면 실행 인자로 열고, 리로드로 다시 선 인스턴스는 열린 세션을 이어받는다(클라이언트가 끊기지 않는다).
         // 서버 · 클라이언트로 띄웠는데 열지 못하면(틀린 인자 · 포트 사용 중) 혼자 하는 게임으로 서지 않는다.
         // 티켓 게임 포트가 쓸 암호 제공자(OpenSSL)는 GameFramework 에 있어 Engine 이 모른다 — 세션을 열기 전에 넣는다.
         // 콘텐츠 구성(켠 모드)은 세션을 열기 전에 정한다 — 그 해시가 와이어 버전에 섞여 구성이 다른 상대가 핸드셰이크에서 갈린다.
-        if ( onPrepareContent( ContentPreparationToken{} ) == false )
+        if ( onPrepareContent( ContentPreparationKey{} ) == false )
         {
             SW_LOG_ERROR_ID( "GameInstance.ContentNotPrepared", "Game instance cannot start - the content configuration (mods) could not be prepared (see the error above)" );
             return false;
@@ -295,20 +298,26 @@ namespace sw
         {
             SceneSubsystem* pLinkSceneManager = game::findSubsystem<SceneSubsystem>();
             if ( pLinkSceneManager != nullptr )
-                pLinkSceneManager->setNetLink( netSession.makeNetLink() );
+                pLinkSceneManager->setNetContext( netSession.makeNetLink() );
         }
+        timings.mark( "contentAndNetSession" );
         // 사운드 이벤트는 gamesettings 가 기준이다. 적었는데 못 읽으면 게임을 띄우지 않는다(소리 없이 진행하지 않는다). 입력 맵을 적었는데 입력 서비스가 없어도 같다.
         const bool bDataLoaded = loadAudioEvents() && loadDeclaredCharacterData();
         if ( bDataLoaded == false || startAutosave() == false )
             return false;
+        timings.mark( "audioAndCharacterData" );
         updateNetSaveBlock();
         _bDerivedEntered = SW_TRUE;
         if ( onInitialize() == false )
             return false;
+        timings.mark( "derived" );
         // 게임 범위 기능(gamesettings `gameFeatures`)은 파생 초기화 뒤 · 첫 씬 전에 켠다 — 첫 씬부터 그 카탈로그를 읽는다. 못 켜면 필수 데이터처럼 게임을 띄우지 않는다.
         if ( activateGameFeatures() == false )
             return false;
+        timings.mark( "gameFeatures" );
         startFirstScene();
+        timings.mark( "firstScene" );
+        SW_LOG_INFO_ID( "GameInstance.StartPhases", "게임 인스턴스 시작 단계: %#", timings.describe() );
         // 개발 전용 부분은 게임이 다 선 뒤에 붙는다(게임 `Dev/` 의 공장 — 배포 구성에는 없다).
         if ( IGameDevSubsystemFactory* const pDevFactory = game::findSubsystem<IGameDevSubsystemFactory>() )
             _pDevSubsystem = pDevFactory->createDevSubsystem();
@@ -449,7 +458,7 @@ namespace sw
             return false;
         }
         _pAutosave = make_unique<AutosaveController>();
-        if ( _pAutosave->initialize( settings, getSubsystem<LocalStoreSubsystem>(), _saveLock,
+        if ( _pAutosave->initialize( settings, getSubsystem<LocalStoreSubsystem>(), _saveBlockList,
                                      SW_DELEGATE_LAMBDA( AutosaveController::SaveDelegate, [this]( vector<uint8>& outBytes, float64& outPlayTime )
         {
             outPlayTime = getSubsystem<SaveGameSubsystem>().getPlayTime();
@@ -463,11 +472,11 @@ namespace sw
 
     bool GameInstance::activateGameFeatures()
     {
-        // 게임 모듈의 기능(`SW_GAME_FEATURE`)은 인스턴스를 만들기 전에 붙는다(`GameHostLoop::linkGameAPI` → `registerModuleTypes` → 등록자 붙이기 → `createGameInstance`).
+        // 게임 모듈의 기능(`SW_GAME_FEATURE`)은 인스턴스를 만들기 전에 붙는다(`GameHostLoop::linkGameAPI` → `ModuleRegistrationUtil::registerModuleTypes` → 등록자 붙이기 → `createGameInstance`).
         // 그래도 없으면 `activateFeatures` 가 모르는 기능으로 알리고 여기서 진다 — 게임을 띄우지 않는다(기능 없이 켜지 않는다).
         InputSubsystem* const pInput = game::findSubsystem<InputSubsystem>(); // 입력 서비스가 없는 호스트(전용 서버)는 입력 레이어를 걸지 않는다
-        _pGameFeatureScope           = make_unique<GameFeatureScope>( _gameScope, game::getSubsystem<GlobalVariableManager>(), _gamePack, pInput != nullptr ? &pInput->getInputMap() : nullptr,
-                                                                      hashed_string( "gameFeatures" ), GameFeatureScope::CatalogRule::PackData, vector<hashed_string>{} );
+        _pGameFeatureScope           = make_unique<ScopedGameFeature>( _gameScope, game::getSubsystem<GlobalVariableManager>(), _gamePack, pInput != nullptr ? &pInput->getInputMap() : nullptr,
+                                                                       hashed_string( "gameFeatures" ), ScopedGameFeature::CatalogRule::PackData, vector<hashed_string>{} );
         if ( _pGameFeatureScope->activateFeatures( _gamePack._data._listGameFeature ) == false )
         {
             SW_LOG_ERROR_ID( "GameInstance.GameFeaturesNotActivated", "The game features (GameSettings gameFeatures) could not be activated (see the messages above) - the game does not start" );
@@ -496,7 +505,7 @@ namespace sw
         }
         _pAppearanceDatabase = make_unique<AppearanceDatabase>();
         const bool bLoaded   = loadRequiredData( AppearanceDatabase::kDataKind, [this]( const string& folder )
-          {
+        {
             if ( _pAppearanceDatabase->loadFromFolder( folder, *_pItemCatalog.get() ) == false )
             {
                 const ValidationContext& issues = _pAppearanceDatabase->getLoadIssues();
@@ -515,7 +524,7 @@ namespace sw
         return registerScopedSubsystem( _pAppearanceDatabase.get() );
     }
 
-    bool GameInstance::makeRequiredDataPath( string_view kindLabel, string& outPath ) const
+    bool GameInstance::tryMakeRequiredDataPath( string_view kindLabel, string& outPath ) const
     {
         // 공용 팩에서 읽는 종류는 gamesettings 의 <RequiredData pack> 이 팩을 정한다 — 자리 규칙은 어느 팩이든 등록 줄 하나다(`GamePack::makeRequiredDataPath`).
         const expected<void> path = _gamePack.makeRequiredDataPath( kindLabel, outPath );
@@ -556,7 +565,7 @@ namespace sw
             SW_PROFILE_SCOPE( "GT.Game.update.services" );
             getSubsystem<LocalStoreSubsystem>().update(); // 끝난 세이브 · 자동 저장 요청의 콜백(세이브 이벤트)
             // 받은 이벤트와 메시지를 게임 프레임 앞에서 처리기에 나눠 준다. 세션을 열지 않았으면 바로 돌아온다. 필수 서비스라 없으면 멈춘다.
-            ContentRatingSubsystem* const pRating = ContentRatingSubsystem::find(); // 전용 서버에는 없다
+            ContentRatingSubsystem* const pRating = game::findSubsystem<ContentRatingSubsystem>(); // 전용 서버에는 없다
             if ( pRating != nullptr )
                 pRating->update(); // 연령 기록 읽기 · 이용 시간
             game::getSubsystem<NetSessionSubsystem>().update();
@@ -592,13 +601,13 @@ namespace sw
         if ( bServerWorld == false )
             _netClientSaveBlock.reset();
         else if ( _netClientSaveBlock.isActive() == false )
-            _netClientSaveBlock = _saveLock.block( "net.client" );
+            _netClientSaveBlock = _saveBlockList.block( "net.client" );
     }
 
     bool GameInstance::isInServerWorld() const
     {
-        GameObjectManager* const pManager = game::findActiveObjectManager();
-        return pManager != nullptr && pManager->getSubsystem<SceneNetLinkSubsystem>().isServerWorld();
+        GameObjectManager* const pManager = game::ActiveSceneUtil::findActiveObjectManager();
+        return pManager != nullptr && pManager->getSubsystem<SceneNetContextSubsystem>().isServerWorld();
     }
 
     void GameInstance::onClientSessionOpening()
@@ -607,7 +616,7 @@ namespace sw
             return;
         _preSessionSave.clear();
         const SceneSubsystem* const pSceneManager = game::findSubsystem<SceneSubsystem>();
-        const bool                  bInOwnWorld   = pSceneManager != nullptr && pSceneManager->getActiveScene() != nullptr && pSceneManager->isWorldPlaying() && _saveLock.isBlocked() == false;
+        const bool                  bInOwnWorld   = pSceneManager != nullptr && pSceneManager->getActiveScene() != nullptr && pSceneManager->isWorldPlaying() && _saveBlockList.isBlocked() == false;
         if ( bInOwnWorld == false )
             return; // 첫 씬 앞(실행 인자)이거나 저장할 수 없는 자리다(타이틀 · 씬을 여는 중 · 연출)
         SaveEnvelope envelope;
@@ -625,9 +634,8 @@ namespace sw
 
     void GameInstance::leaveServerWorld()
     {
-        GameSceneSubsystem& sceneFlow  = getSubsystem<GameSceneSubsystem>();
-        const bool          bTraveling = sceneFlow.hasPendingSceneLoad() || sceneFlow.hasSessionTravel();
-        if ( isInServerWorld() == false || bTraveling )
+        GameSceneSubsystem& sceneFlow = getSubsystem<GameSceneSubsystem>();
+        if ( isInServerWorld() == false || sceneFlow.isTraveling() )
             return;
         if ( _preSessionSave.empty() )
         {
@@ -639,9 +647,7 @@ namespace sw
         SW_LOG_INFO_ID( "GameInstance.LeaveServerWorld", "Leaving the server's world - returning to the place before the net session" );
         getSubsystem<SaveGameSubsystem>().applySlot( string( GameInstanceInternal::kPreSessionName ), bytes, SW_DELEGATE_LAMBDA( SaveGameSubsystem::AppliedFunction, [this]( bool bRestored )
         {
-            const GameSceneSubsystem& flow  = getSubsystem<GameSceneSubsystem>();
-            const bool                bIdle = flow.hasPendingSceneLoad() == false && flow.hasSessionTravel() == false;
-            if ( bRestored == false && bIdle )
+            if ( bRestored == false && getSubsystem<GameSceneSubsystem>().isTraveling() == false )
                 requestHomeScene(); // 까닭은 적용 길이 남겼다
         } ),
                                                      sceneFlow.beginSessionTravel() );
@@ -705,9 +711,9 @@ namespace sw
 
     bool GameInstance::captureSaveBody( SaveBody& outBody )
     {
-        if ( _saveLock.isBlocked() )
+        if ( _saveBlockList.isBlocked() )
         {
-            SW_LOG_WARNING_ID( "GameInstance.SaveBlocked", "Saving is blocked ('%#') - nothing is written", _saveLock.findBlockReason()->c_str() );
+            SW_LOG_WARNING_ID( "GameInstance.SaveBlocked", "Saving is blocked ('%#') - nothing is written", _saveBlockList.findBlockReason()->c_str() );
             return false;
         }
         // 세이브 찍기만 잰다 — 되감기 · 미니게임 스냅샷(`Snapshot`)은 프레임마다 돌 수 있어 구간을 흐린다.

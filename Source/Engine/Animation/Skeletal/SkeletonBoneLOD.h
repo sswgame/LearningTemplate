@@ -43,8 +43,8 @@ namespace sw
 
         PROPERTY( Name = "max_screen_size", Required, Min = 0.0 )
         float32 _maxScreenSize{ 0.0f };
-        PROPERTY( HandRead, Name = "remove" )
-        vector<hashed_string> _listRemovedBone; ///< `<remove><item>` 자식 원소라 `SkeletonBoneLOD` 가 손으로 읽는다
+        PROPERTY( ChildElement, Required, NonEmpty, Name = "remove" )
+        vector<hashed_string> _listRemovedBone;
     };
 
     /** @brief 본 LOD 파일의 `<coreBones><bone name>` 한 줄입니다. */
@@ -57,25 +57,22 @@ namespace sw
         hashed_string _name{};
     };
 
-    /** @brief 본 LOD 파일 루트의 모양입니다. 받는 자식 원소(`coreBones` · `levels`)를 칸으로 선언한다 — 줄마다 `SkeletonBoneLOD` 가 손으로 읽는다. */
+    /** @brief 본 LOD 파일 루트입니다. */
     REFLECT()
-    struct SW_API SkeletonBoneLODFileShape
+    struct SW_API SkeletonBoneLODRootParams
     {
         REFLECT_BODY();
 
-        PROPERTY( HandRead )
+        PROPERTY( ChildElement, ItemElement = "bone" )
         vector<SkeletonBoneLODCoreBone> _coreBones{};
-        PROPERTY( HandRead )
+        PROPERTY( ChildElement, ItemElement = "level" )
         vector<SkeletonBoneLODLevel> _levels{};
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class SkeletonBoneLOD
      * @brief 스켈레톤 옆에 두는 데이터입니다. 임포트가 다시 써도 지워지지 않게 스켈레톤 파일과 따로 둡니다.
-     *        임포트한 스켈레톤(`a/knight/knight.skeleton.xml`)이면 옆 폴더 밖의 `a/knight.bonelod.xml` 이고, 옆 폴더는 다시 임포트할 때 통째로 지워집니다. 아니면 같은 폴더의 `<이름>.bonelod.xml` 입니다.
+     *        임포트한 스켈레톤(`a/knight/knight.skeleton.xml`)이면 옆 폴더 밖의 `a/knight.bonelod.xml` 이고, 그 폴더는 임포트가 쓰는 자리라 손 파일을 두지 않습니다. 아니면 같은 폴더의 `<이름>.bonelod.xml` 입니다.
      * @details 형식은 `<SkeletonBoneLOD _base="…"><coreBones><bone name="camera"/></coreBones><levels><level max_screen_size="0.12"><remove><item>kneeIK.l</item>…</remove></level>…</levels></SkeletonBoneLOD>` 이다.
      *          둘 다 선택이다. `_base` 는 부모 파일(스켈레톤 변형이 부모의 핵심 본을 물려받고 `<bone name="cape" />` 더하기 · `_op="Remove"` 빼기만 적는다 — 공통 상속 `DataInheritance`).
      *          `<levels>` 가 없으면 메시 LOD 에서 자동으로 만든다. 단계는 화면 크기가 작아지는 순서이고(앞 단계보다 `max_screen_size` 가 작아야 한다), 뒤 단계는 앞 단계가 뺀 본을 이어받는다.
@@ -94,7 +91,7 @@ namespace sw
             { kExtension, AssetSuffixRole::Plain },
         };
         /** @brief 이 에셋 종류입니다(등록은 `SkeletonBoneLOD.cpp` 의 `SW_ASSET_TYPE`). */
-        static constexpr AssetTypeDef kAssetType{ "SkeletonBoneLOD", kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} };
+        static constexpr AssetTypeDesc kAssetType{ "SkeletonBoneLOD", kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} };
 
         /** @brief XML 을 읽습니다(`_base` 는 에셋에서 부모를 읽어 펼친다). 형식이 틀리면 오류를 남기고 false 이며 내용은 부르기 전 그대로입니다(`StagedRead::into`). */
         [[nodiscard]] bool loadFromDetachedText( string_view xml, string_view sourceLabel );

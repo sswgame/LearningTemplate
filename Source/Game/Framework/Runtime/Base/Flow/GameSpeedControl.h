@@ -30,10 +30,7 @@ namespace sw
         /** @brief 배속이 범위 안인지입니다. NaN 은 밖이다. */
         bool contains( float32 timeScale ) const { return _minTimeScale <= timeScale && timeScale <= _maxTimeScale; }
     };
-} // namespace sw
 
-namespace sw
-{
     class ValidationContext;
 
     /** @brief 배속 입력 하나입니다. 입력 컴포넌트가 눌린 액션마다 하나씩 넘긴다(언리얼 `SetGlobalTimeDilation` · 유니티 `Time.timeScale` 을 바꾸는 명령 자리). */
@@ -41,7 +38,7 @@ namespace sw
     {
         TogglePause = 0,
         Faster,
-        Slower
+        Slower,
     };
 
     /**

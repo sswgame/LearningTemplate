@@ -65,10 +65,7 @@ namespace sw
         PROPERTY( Tooltip = "Same seed, same layout" )
         uint32 _seed{ 1u };
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 표면 한 점의 값입니다. 레이어 가중치는 여덟까지이고 합이 1 이 아니어도 됩니다(필터는 각 값을 그대로 봅니다).
      * @details 법선은 기본이 0 이다 — 표면이 채우지 않은 법선을 평평함(+Y)으로 여기면 경사 필터가 거짓으로 통과한다. 놓을 수 있는 점인데 0 이면 배치가 오류를 남기고 버린다.
@@ -80,10 +77,7 @@ namespace sw
         float32             _height{ 0.0f };
         uint8               _bValid{ SW_TRUE }; ///< 놓을 수 없는 위치(지형 구멍, 맵 밖)면 SW_FALSE 다.
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class IPlacementSurface
      * @brief 배치가 묻는 표면입니다. 지형(3D)과 타일 맵(2D)이 구현합니다. 표면이 없으면 높이 0, 평평함, 레이어 0 이 가득입니다.
@@ -123,10 +117,7 @@ namespace sw
     private:
         float32 _height;
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 배치 하나입니다. 평면 좌표와 높이, 표면 노멀, 크기와 요(라디안), 고른 항목 번호를 담습니다. */
     struct PlacementInstance
     {
@@ -139,10 +130,7 @@ namespace sw
         uint32  _hash{ 0 };             ///< 후보 해시다. 인스턴스마다 다른 값(색 흔들기, 바람 위상)이 필요하면 쓴다.
         int32   _entryIndex{ 0 };
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 후보 하나의 표면 판정(최소 거리 앞까지)입니다. 위치는 (시드, 번호) 해시로 다시 구하므로 담지 않습니다.
      * @details 표면이 바뀐 곳의 후보만 다시 판정하고(`PlacementScatter::resampleCandidates`) 최소 거리부터는 전부 다시 푸는 데 쓴다.
@@ -153,10 +141,7 @@ namespace sw
         float32 _height{ 0.0f };
         uint8   _bPassed{ SW_FALSE }; ///< 제외 영역 · 표면 · 경사 · 높이 · 레이어 필터 · 밀도 레이어를 모두 통과했다
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @struct PlacementScatter
      * @brief 규칙대로 배치를 계산합니다. 씬 없이 돌고, 같은 입력이면 같은 결과가 나옵니다.

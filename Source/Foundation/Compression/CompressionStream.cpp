@@ -73,10 +73,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     uint32 CompressionStream::computeChecksum( const void* pData, size_t dataSize )
     {
         if ( pData == nullptr || dataSize == 0 )
@@ -116,6 +113,11 @@ namespace sw
         // 해제 후 크기도 여기서 확인한다. 이 값은 그대로 할당 크기가 되므로(vector 오버로드의 resize), 망가진 헤더가 2^60 을
         // 적어 두면 코덱이 한 바이트도 읽기 전에 메모리가 바닥난다.
         if ( outHeader._uncompressedSize > kMaxUncompressedSize )
+            return false;
+
+        // 쓰는 쪽(`compressBuffer`)은 빈 원본에 머리를 쓰지 않는다(출력이 빈다). 원본 크기 0 인 머리는 이 코드가 쓴 것이 아니다.
+        // 받아 주던 때는 벡터로 푸는 길이 체크섬 · 코덱을 보지 않고 성공했고 고정 버퍼로 푸는 길은 코덱까지 갔다 — 두 길의 답이 달랐다.
+        if ( outHeader._uncompressedSize == 0 )
             return false;
 
         return true;
@@ -188,9 +190,6 @@ namespace sw
             SW_LOG_ERROR_ID( "Compression.InvalidHeader", "Invalid compression header (size=%#)", sourceSize );
             return false;
         }
-
-        if ( header._uncompressedSize == 0 )
-            return true;
 
         // 할당 전에 코덱의 상한과 비교한다(아래 resize 가 헤더 값을 그대로 쓴다).
         const shared_ptr<ICompressionCodec> pCodec = CompressionStreamInternal::findCodecForHeader( header, pRegistry );

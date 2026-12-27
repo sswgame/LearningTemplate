@@ -15,7 +15,6 @@
 #include "Game/Framework/Runtime/Online/Cache/Server/CacheStoreRouter.h"
 #include "Game/Framework/Runtime/Online/Cache/Server/ICacheStore.h"
 #include "Game/Framework/Runtime/Online/Identity/Server/IAccountNameIndex.h"
-#include "Game/Framework/Runtime/Online/Scheduler/Server/ServicePeriodicJob.h"
 #include "Game/Framework/Runtime/Online/Service/OnlineLimit.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceCommitRunner.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceReadSetConnection.h"
@@ -31,35 +30,37 @@ namespace sw
     namespace
     {
         /** @brief 친구 · 막음 줄(`social_link`) 키 `<주인>/<상대>` 입니다. */
-        struct SocialLinkKeyShape
+        struct SocialLinkKeyLayout
         {
             static constexpr const utf8* kLayout = "%x/%x";
         };
         /** @brief 막음 역색인(`social_blocked_by`) 키 `<막힌 사람>/<막은 사람>` 입니다. 줄 `<주인>/<상대>` 의 칸을 뒤집은 것이다. */
-        struct SocialBlockedByKeyShape
+        struct SocialBlockedByKeyLayout
         {
             static constexpr const utf8* kLayout = "%x/%x";
         };
         /** @brief 캐시 접속 상태 키 `social/rp/<계정 16진>` 입니다. */
-        struct SocialPresenceKeyShape
+        struct SocialPresenceKeyLayout
         {
             static constexpr const utf8* kLayout = "social/rp/%x";
         };
         /** @brief 관계 개수(`social_count`) 키 `<계정 16진>` 입니다. */
-        struct SocialCountKeyShape
+        struct SocialCountKeyLayout
         {
             static constexpr const utf8* kLayout = "%x";
         };
-        using SocialLinkKey      = ServiceKey<SocialLinkKeyShape>;
-        using SocialBlockedByKey = ServiceKey<SocialBlockedByKeyShape>;
-        using SocialPresenceKey  = ServiceKey<SocialPresenceKeyShape>;
-        using SocialCountKey     = ServiceKey<SocialCountKeyShape>;
+        using SocialLinkKey      = ServiceKey<SocialLinkKeyLayout>;
+        using SocialBlockedByKey = ServiceKey<SocialBlockedByKeyLayout>;
+        using SocialPresenceKey  = ServiceKey<SocialPresenceKeyLayout>;
+        using SocialCountKey     = ServiceKey<SocialCountKeyLayout>;
 
         struct SocialLogicInternal
         {
-            static constexpr Duration kPresenceTTL     = Duration::fromMilliseconds( 90000 );
-            static constexpr Duration kPresenceRefresh = Duration::fromMilliseconds( 30000 );
-            static constexpr Duration kLinkLoadRetry   = Duration::fromMilliseconds( 5000 ); ///< 실패한 관계 읽기를 다시 맡기는 간격(저장소 장애 동안 틱마다 계정 수만큼 읽지 않게)
+            static constexpr Duration kPresenceTTL          = Duration::fromMilliseconds( 90000 );
+            static constexpr Duration kPresenceRefresh      = Duration::fromMilliseconds( 30000 );
+            static constexpr Duration kLinkLoadRetry        = Duration::fromMilliseconds( 5000 ); ///< 실패한 관계 읽기를 다시 맡기는 간격(저장소 장애 동안 틱마다 계정 수만큼 읽지 않게)
+            static constexpr size_t   kPresenceRefreshBatch = 256;                                ///< 한 틱에 연장하는 접속 상태 수. 함께 들어온 계정의 쓰기가 한 틱에 몰리지 않게 한다(`CacheAccountPresence` 와 같은 상한)
+            static constexpr size_t   kLinkLoadRetryBatch   = 64;                                 ///< 한 틱에 다시 맡기는 관계 읽기 수. 장애가 풀린 저장소에 접속자 전원의 읽기가 한꺼번에 가지 않게 한다
 
             static SocialLinkStoreRecord encodeLink( SocialLinkState state, UnixMilliseconds since )
             {
@@ -250,11 +251,11 @@ namespace sw
             AccountID          _otherID{ kInvalidAccountID }; ///< 이름으로 신청했으면 찾은 계정이다
         };
 
-        class SocialLinkStoreRun final
+        class SocialLinkStoreJobs final
         {
         public:
-            SocialLinkStoreRun( const SocialLinkPolicy& policy, const IAccountNameIndex* pNameIndex, SocialLinkOperation operation, AccountID accountID, AccountID otherID, string_view displayName,
-                                UnixMilliseconds now )
+            SocialLinkStoreJobs( const SocialLinkSettings& policy, const IAccountNameIndex* pNameIndex, SocialLinkOperation operation, AccountID accountID, AccountID otherID, string_view displayName,
+                                 UnixMilliseconds now )
                 : _decision{}
                 , _displayName{ displayName }
                 , _policy{ policy }
@@ -338,9 +339,9 @@ namespace sw
                 const string  selfCountKey  = SocialCountKey{ _accountID }.str();
                 const string  otherCountKey = SocialCountKey{ _otherID }.str();
                 const bool    bReadOk       = Internal::readOrAbsent( connection, SocialLogic::getLinkTable(), SocialLinkKey{ _accountID, _otherID }.view(), selfLink ) &&
-                                     Internal::readOrAbsent( connection, SocialLogic::getLinkTable(), SocialLinkKey{ _otherID, _accountID }.view(), otherLink ) &&
-                                     Internal::readOrAbsent( connection, SocialLogic::getCountTable(), selfCountKey, selfCount ) &&
-                                     Internal::readOrAbsent( connection, SocialLogic::getCountTable(), otherCountKey, otherCount );
+                                              Internal::readOrAbsent( connection, SocialLogic::getLinkTable(), SocialLinkKey{ _otherID, _accountID }.view(), otherLink ) &&
+                                              Internal::readOrAbsent( connection, SocialLogic::getCountTable(), selfCountKey, selfCount ) &&
+                                              Internal::readOrAbsent( connection, SocialLogic::getCountTable(), otherCountKey, otherCount );
                 if ( bReadOk == false )
                     return ServiceStoreResult::Unavailable;
 
@@ -349,7 +350,7 @@ namespace sw
                 SocialCounts    selfCounts;
                 SocialCounts    otherCounts;
                 const bool      bDecoded = Internal::readLinkState( selfLink, selfState ) && Internal::readLinkState( otherLink, otherState ) && Internal::readCounts( selfCount, selfCounts ) &&
-                                      Internal::readCounts( otherCount, otherCounts );
+                                           Internal::readCounts( otherCount, otherCounts );
                 if ( bDecoded == false )
                     return ServiceStoreResult::Corrupt; // 다시 읽어도 같다 — runAttempts 가 kUnavailable 로 돌려준다
 
@@ -368,7 +369,7 @@ namespace sw
         private:
             SocialLinkDecision       _decision;
             string                   _displayName;
-            SocialLinkPolicy         _policy; ///< 서비스 스레드에서 복사해 둔다. 저장소 스레드는 서비스를 읽지 않는다
+            SocialLinkSettings       _policy; ///< 서비스 스레드에서 복사해 둔다. 저장소 스레드는 서비스를 읽지 않는다
             const IAccountNameIndex* _pNameIndex;
             AccountID                _accountID;
             AccountID                _otherID;
@@ -377,7 +378,7 @@ namespace sw
         };
 
         /** @brief 한 계정의 관계를 모두 읽습니다. 읽지 못한 줄이 하나라도 있으면 읽기 전체가 Corrupt 다(건너뛰면 그 줄의 막음이 빠진 목록이 된다). */
-        struct SocialStoreRun
+        struct SocialStoreJobs
         {
             static ServiceStoreRead<vector<SocialLink>> readLinks( IServiceStoreConnection& connection, AccountID accountID )
             {
@@ -407,12 +408,11 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     SocialLogic::SocialLogic()
         : _mapAccountToLocal{}
+        , _presenceRefreshQueue{}
+        , _loadRetryQueue{}
         , _mapFriendToWatchers{}
         , _mapQuery{}
         , _completionBuffer{}
@@ -433,7 +433,7 @@ namespace sw
         SW_ASSERT( dependencies._pStore != nullptr );
         _dependencies = dependencies;
         _store.linkStore( dependencies._pStore );
-        _replyOwner = dependencies._pRouter != nullptr ? dependencies._pRouter->openReplyOwner() : Subscription{};
+        _replyOwner = dependencies._pRouter != nullptr ? dependencies._pRouter->createReplySubscription() : Subscription{};
     }
 
     void SocialLogic::shutdown()
@@ -441,6 +441,8 @@ namespace sw
         _replyOwner.reset(); // 기다리던 접속 상태 답이 이 객체를 부르지 않게 지운다
         _mapQuery.clear();
         _mapAccountToLocal.clear();
+        _presenceRefreshQueue.clear();
+        _loadRetryQueue.clear();
         _mapFriendToWatchers.clear();
         _dependencies = SocialLogicDependencies{};
         _store.linkStore( nullptr );
@@ -448,27 +450,8 @@ namespace sw
 
     void SocialLogic::update( UnixMilliseconds now )
     {
-        vector<AccountID> listReload;
-        for ( auto& [accountID, local] : _mapAccountToLocal ) // 접속 상태의 시한을 연장한다
-        {
-            // 실패한 관계 읽기는 여기서만 다시 맡긴다. 차단 조회(`queryBlockLocal`)는 읽기만 해서 스스로 다시 읽지 못하고, 그대로 두면 채팅 기록 · 귓속말이 계정이 떠날 때까지 막힌다
-            const bool bRetryDue = local._bLoading == SW_FALSE && ServicePeriodicJob::isPeriodDue( now, local._loadRetryAt, SocialLogicInternal::kLinkLoadRetry );
-            if ( local._bLoadFailed == SW_TRUE && bRetryDue )
-            {
-                local._loadRetryAt = now + SocialLogicInternal::kLinkLoadRetry;
-                listReload.push_back( accountID );
-            }
-            const bool bPresenceDue = ServicePeriodicJob::isPeriodDue( now, local._presenceWritten + SocialLogicInternal::kPresenceRefresh, SocialLogicInternal::kPresenceRefresh );
-            if ( local._status == SocialPresenceStatus::Offline || bPresenceDue == false )
-                continue;
-            local._presenceWritten = now;
-            if ( writePresenceRecord( SocialPresence{ local._activity, accountID, local._status } ) == false )
-                SW_LOG_WARNING_ID( "SocialLogic.SocialLogicPresenceAccountNot", "SocialLogic: presence of account %# was not refreshed - it expires from the cache", accountID );
-        }
-        for ( const AccountID accountID : listReload )
-        {
-            startLoad( accountID, 0 );
-        }
+        refreshPresence( now );
+        retryFailedLoads( now );
         vector<SocialLinkChanged> listDeletedLink;
         _deletedLinkQueue.takeAll( listDeletedLink );
         // 탈퇴 정리가 지운 관계다. 관계를 바꾼 뒤(`applyLinkChange`)와 같이 이 서버의 상대를 다시 읽고 다른 서버에는 버스로 알린다
@@ -477,6 +460,35 @@ namespace sw
             reloadIfLocal( changed._secondID );
             if ( _dependencies._pBus != nullptr )
                 (void)SocialBus::kLinksTopic.publish( *_dependencies._pBus, changed ); // 실패는 발행이 로그로 남겼다. 다른 서버의 상대는 다음 로그인에 다시 읽는다
+        }
+    }
+
+    void SocialLogic::refreshPresence( UnixMilliseconds now )
+    {
+        vector<AccountID> listDue;
+        _presenceRefreshQueue.takeDue( now, listDue, SocialLogicInternal::kPresenceRefreshBatch );
+        for ( const AccountID accountID : listDue )
+        {
+            const auto localIt = _mapAccountToLocal.find( accountID );
+            if ( localIt == _mapAccountToLocal.end() )
+                continue; // 떠난 계정이다. 떠날 때 함께 빼지만(`removeAccount`) 어긋나도 없는 줄을 읽지 않는다
+            _presenceRefreshQueue.set( accountID, now, SocialLogicInternal::kPresenceRefresh );
+            if ( writePresenceRecord( SocialPresence{ localIt->second._activity, accountID, localIt->second._status } ) == false )
+                SW_LOG_WARNING_ID( "SocialLogic.SocialLogicPresenceAccountNot", "SocialLogic: presence of account %# was not refreshed - it expires from the cache", accountID );
+        }
+    }
+
+    void SocialLogic::retryFailedLoads( UnixMilliseconds now )
+    {
+        vector<AccountID> listDue;
+        _loadRetryQueue.takeDue( now, listDue, SocialLogicInternal::kLinkLoadRetryBatch );
+        for ( const AccountID accountID : listDue )
+        {
+            const auto localIt = _mapAccountToLocal.find( accountID );
+            if ( localIt == _mapAccountToLocal.end() || localIt->second._bLoading == SW_TRUE )
+                continue; // 떠난 계정이거나, 다른 요청이 건 읽기가 돌고 있다. 그것도 실패하면 완료가 다시 올린다(`applyLinksLoaded`)
+            localIt->second._loadRetriedAt = now;
+            startLoad( accountID, 0 );
         }
     }
 
@@ -534,7 +546,7 @@ namespace sw
         (void)ensureLocal( accountID ); // 항목을 있게만 한다 — 쓰는 쪽은 저마다 다시 찾는다
         _store.submit( [policy = _dependencies._linkPolicy, pNameIndex = _dependencies._pNameIndex, operation, accountID, otherID, name = string( displayName ), now]( IServiceStoreConnection& connection )
         {
-            SocialLinkStoreRun runner{ policy, pNameIndex, operation, accountID, otherID, name, now };
+            SocialLinkStoreJobs runner{ policy, pNameIndex, operation, accountID, otherID, name, now };
             return runner.run( connection );
         }, [this, requestTag, accountID]( const SocialLinkResult& done )
         { applyLinkChange( requestTag, accountID, done._otherID, done._decision ); } );
@@ -577,10 +589,14 @@ namespace sw
         const auto localIt = _mapAccountToLocal.find( accountID );
         if ( localIt != _mapAccountToLocal.end() )
         {
-            localIt->second._bLoading    = SW_FALSE;
-            localIt->second._bLoadFailed = bReadOk ? SW_FALSE : SW_TRUE;
-            if ( bReadOk )
+            localIt->second._bLoading = SW_FALSE;
+            if ( bReadOk == false )
             {
+                _loadRetryQueue.set( accountID, localIt->second._loadRetriedAt, SocialLogicInternal::kLinkLoadRetry ); // 첫 실패는 다음 틱에, 다시 읽기의 실패는 그 읽기를 건 때에서 간격 뒤에 다시 읽는다
+            }
+            else
+            {
+                _loadRetryQueue.erase( accountID );
                 replaceLinks( accountID, localIt->second, listLink );
                 localIt->second._bLoaded = SW_TRUE;
             }
@@ -627,10 +643,10 @@ namespace sw
             pushCompletion( requestTag, SocialServiceResult::fail( OnlineError::kInvalidRequest ) ); // 캐시 값을 못 쓰면 이 서버의 상태도 바꾸지 않는다
             return;
         }
-        LocalAccount& local    = ensureLocal( accountID );
-        local._status          = status;
-        local._activity        = string( activity );
-        local._presenceWritten = now;
+        LocalAccount& local = ensureLocal( accountID );
+        local._status       = status;
+        local._activity     = string( activity );
+        _presenceRefreshQueue.set( accountID, now, SocialLogicInternal::kPresenceRefresh );
         publishPresence( accountID, local );
         pushCompletion( requestTag, SocialResult::Ok );
     }
@@ -690,6 +706,8 @@ namespace sw
                 _dependencies._pRouter->submit( CacheRequest::makeErase( SocialPresenceKey{ accountID }.view() ) );
         }
         removeFriendWatcher( accountID, localIt->second._listLink );
+        _presenceRefreshQueue.erase( accountID );
+        _loadRetryQueue.erase( accountID );
         _mapAccountToLocal.erase( localIt );
     }
 
@@ -719,7 +737,7 @@ namespace sw
     {
         _mapAccountToLocal[accountID]._bLoading = SW_TRUE;
         _store.submit( [accountID]( IServiceStoreConnection& connection )
-        { return SocialStoreRun::readLinks( connection, accountID ); },
+        { return SocialStoreJobs::readLinks( connection, accountID ); },
                        [this, accountID, requestTag]( ServiceStoreRead<vector<SocialLink>>& read )
         { applyLinksLoaded( accountID, requestTag, read.isOk(), std::move( read._value ) ); } );
     }
@@ -771,7 +789,7 @@ namespace sw
     bool SocialLogic::writePresenceRecord( const SocialPresence& presence ) const
     {
         CacheValue value;
-        if ( CacheRecordTable<SocialPresence>{}.makeValue( presence, value ) == false )
+        if ( CacheRecordTable<SocialPresence>{}.tryMakeValue( presence, value ) == false )
             return false;
         if ( _dependencies._pRouter == nullptr )
             return true;
@@ -829,10 +847,7 @@ namespace sw
         completion._result     = result;
         _completionBuffer.push( std::move( completion ) );
     }
-} // namespace sw
 
-namespace sw
-{
     const ServiceRecordTable<SocialLinkStoreRecord>& SocialLogic::getLinkTable()
     {
         static const ServiceRecordTable<SocialLinkStoreRecord> s_table{ "social_link" };

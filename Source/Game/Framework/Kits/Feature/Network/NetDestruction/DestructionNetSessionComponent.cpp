@@ -17,12 +17,14 @@
 #include "Engine/World/Object/GameObject/GameObjectManagerResolve.inl"
 #include "Engine/World/Object/GameObject/Registry/ComponentRegistry.h"
 #include "Engine/World/Object/GameObject/Subsystem/NetObjectTableSubsystem.h"
-#include "Engine/World/Object/GameObject/Subsystem/SceneNetLinkSubsystem.h"
+#include "Engine/World/Object/GameObject/Subsystem/SceneNetContextSubsystem.h"
 #include "Engine/World/Object/GameObject/Tick/TickContext.h"
-#include "Engine/World/Scene/SceneObjectHash.h"
+#include "Engine/World/Scene/GameObjectHash.h"
 
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Gameplay/Gimmick/Combat/ExplosiveBarrelComponent.h"
+
+#include "sw/config/ScriptReadKeys.gen.h"
 
 #include "Foundation/Network/Message/INetMessageHandler.h"
 #include "Foundation/Network/Message/NetMessageRouter.h"
@@ -38,7 +40,7 @@ namespace sw
     {
     }
 
-    void DestructionNetSessionComponent::onNetSessionBegin( const NetLinkValue& link, GameObjectManager& manager, const SceneIterationKey& key )
+    void DestructionNetSessionComponent::onNetSessionBegin( const SceneNetContext& link, GameObjectManager& manager, const SceneIterationKey& key )
     {
         DestructionReplicationDesc settings;
         settings._hashInterval       = _hashInterval;
@@ -72,10 +74,7 @@ namespace sw
         const uint64                       updateCount = stats._eventMessageCount + stats._poseMessageCount + stats._restPoseCount + stats._snapshotCount + stats._hashMessageCount;
         reportReplicaStats( "destruction", updateCount, stats._sentBytes );
     }
-} // namespace sw
 
-namespace sw
-{
     DestructionNetSession::DestructionNetSession()
         : _server{}
         , _client{}
@@ -128,7 +127,7 @@ namespace sw
         else
             _client.initialize( &host, &manager, router.getWorldClock(), settings );
         NetObjectTableSubsystem& table = manager.getSubsystem<NetObjectTableSubsystem>();
-        table.captureSceneObjects( key );
+        table.captureGameObjects( key );
         _seenSpawnedRevision = table.getSpawnedRevision();
         registerNumberedObjects();
         INetMessageHandler* pHandler = side == NetPeerRole::Server ? static_cast<INetMessageHandler*>( &_server ) : static_cast<INetMessageHandler*>( &_client );
@@ -163,6 +162,19 @@ namespace sw
         }
     }
 
+    void DestructionNetSession::removeDestroyedObjects()
+    {
+        const size_t removedCount = VectorUtil::removeIf( _listEntry, [this]( const Entry& entry )
+        { return _pManager->resolveComponent( entry._fracture ) == nullptr; } );
+        if ( removedCount == 0 )
+            return;
+        _mapEntryIndex.clear();
+        for ( size_t index = 0; index < _listEntry.size(); ++index )
+        {
+            _mapEntryIndex.emplace( _listEntry[index]._netID, static_cast<uint32>( index ) );
+        }
+    }
+
     void DestructionNetSession::collectObjectIDs( vector<NetObjectID>& outListNetID ) const
     {
         outListNetID.clear();
@@ -189,6 +201,7 @@ namespace sw
     {
         if ( _routerSubscription.isActive() == false )
             return;
+        removeDestroyedObjects(); // 등록보다 먼저 — 지워진 오브젝트의 번호로 다시 선 오브젝트를 받는다
         // 플레이 중에 번호를 받은 파괴 오브젝트(서버의 registerSpawned · 클라이언트의 registerSpawnedWithID)를 등록한다.
         const uint32 spawnedRevision = _pManager->getSubsystem<NetObjectTableSubsystem>().getSpawnedRevision();
         if ( spawnedRevision != _seenSpawnedRevision )
@@ -238,7 +251,7 @@ namespace sw
         return builder.finish();
     }
 
-    bool DestructionNetSession::sampleStateHash( uint64 hostTick, StateHashSample& outSample ) const
+    bool DestructionNetSession::trySampleStateHash( uint64 hostTick, StateHashSample& outSample ) const
     {
         if ( isActive() == false )
             return false;
@@ -258,8 +271,9 @@ namespace sw
         StringBuilder<constant::buffer::kMax256> text;
         string                                   escapedName;
         StringUtil::appendJSONEscaped( escapedName, objectName );
-        text.appendFormat( "{\"side\":\"%#\",\"id\":%#,\"events\":%#,\"hash\":\"%#\",\"name\":\"%#\"}", side == NetPeerRole::Server ? "server" : "client", record._netID, record._eventCount,
-                           Fmt( record._hash, Format( kHashHexDigits, Format::Padding::Zero ).hex() ), escapedName );
+        text.appendFormat( "{\"%#\":\"%#\",\"%#\":%#,\"%#\":%#,\"%#\":\"%#\",\"%#\":\"%#\"}", DestructionHashLineKey::kSide, side == NetPeerRole::Server ? "server" : "client", DestructionHashLineKey::kNetID,
+                           record._netID, DestructionHashLineKey::kEvents, record._eventCount, DestructionHashLineKey::kHash,
+                           Fmt( record._hash, Format( kHashHexDigits, Format::Padding::Zero ).hex() ), DestructionHashLineKey::kName, escapedName );
         return string( text.c_str(), text.size() );
     }
 

@@ -23,22 +23,22 @@ namespace sw
     /** @brief 사용자 맵 하나입니다. 파일은 손댈 수 있으므로 읽을 때 개수와 값을 검사합니다. */
     struct HideSeekUserMap
     {
-        static constexpr FormatDesc kFormat{ "HSMP" };
-        static constexpr uint32     kMaxProps  = 64;
-        static constexpr float32    kMaxOffset = 1000.0f; ///< 소유자에서 이보다 먼 자리는 거절한다(m)
+        static constexpr StateFormatDesc kFormat{ "HSMP" };
+        static constexpr uint32          kMaxProps  = 64;
+        static constexpr float32         kMaxOffset = 1000.0f; ///< 소유자에서 이보다 먼 자리는 거절한다(m)
 
         vector<HideSeekUserMapProp> _listProp{};
 
         static bool isInRange( float32 value, float32 low, float32 high ) { return MathUtil::isFinite( value ) && low <= value && value <= high; }
 
+        static bool isInRange( const float3& value, float32 low, float32 high )
+        {
+            return isInRange( value._x, low, high ) && isInRange( value._y, low, high ) && isInRange( value._z, low, high );
+        }
+
         static bool isValid( const HideSeekUserMapProp& prop )
         {
-            const float3& offset = prop._offset;
-            const float3& color  = prop._color;
-            const bool    bOffset =
-                isInRange( offset._x, -kMaxOffset, kMaxOffset ) && isInRange( offset._y, -kMaxOffset, kMaxOffset ) && isInRange( offset._z, -kMaxOffset, kMaxOffset );
-            const bool bColor = isInRange( color._x, 0.0f, 1.0f ) && isInRange( color._y, 0.0f, 1.0f ) && isInRange( color._z, 0.0f, 1.0f );
-            return bOffset && bColor;
+            return isInRange( prop._offset, -kMaxOffset, kMaxOffset ) && isInRange( prop._color, 0.0f, 1.0f );
         }
 
         void serializeState( StateIO& io )
@@ -46,15 +46,11 @@ namespace sw
             io.header( kFormat );
             io.list( _listProp, []( StateIO& entry, HideSeekUserMapProp& prop )
             {
-                entry.value( prop._offset._x );
-                entry.value( prop._offset._y );
-                entry.value( prop._offset._z );
-                entry.value( prop._color._x );
-                entry.value( prop._color._y );
-                entry.value( prop._color._z );
-                entry.check( isValid( prop ) );
+                entry.value( prop._offset );
+                entry.value( prop._color );
+                entry.validate( isValid( prop ) );
             } );
-            io.check( _listProp.size() <= kMaxProps );
+            io.validate( _listProp.size() <= kMaxProps );
             io.end();
         }
     };

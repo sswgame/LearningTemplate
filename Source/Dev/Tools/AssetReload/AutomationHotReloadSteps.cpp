@@ -86,7 +86,7 @@ namespace sw
     {
         if ( _baseline._text.empty() || AutomationHotReloadSteps::isPlainRelativePath( _baseline._header ) == false )
         {
-            context.addError( "ModuleRebuildVariantTable.Invalid", "the module rebuild _baseline needs a non-empty _text and a relative _header under generated/ (%#)", _baseline._header );
+            context.addError( "ModuleRebuildVariantTable.Invalid", "the module rebuild _baseline needs a non-empty _text and a relative _header under Intermediate/Generated/ (%#)", _baseline._header );
             return;
         }
         for ( const auto& [name, variant] : _mapVariant )
@@ -116,22 +116,22 @@ namespace sw
     bool AutomationHotReloadSteps::isPlainRelativePath( string_view path )
     {
         // `:` 는 드라이브 상대(`C:foo`)와 NTFS 대체 데이터 흐름(`a.json:x`)이라 글로 가둘 수 없어 받지 않는다. 링크를 지나는 탈출은 쓰는 단계가 실제 경로로 한 번 더 본다(`runOverwriteConfig`).
-        if ( path.empty() || PathText::isAbsolutePath( path ) ) // OS 와 무관하게 같은 판정 — `C:/` 는 Linux 에서도 절대다(시나리오는 OS 사이를 옮겨 다닌다)
+        if ( path.empty() || PathUtil::isAbsolutePath( path ) ) // OS 와 무관하게 같은 판정 — `C:/` 는 Linux 에서도 절대다(시나리오는 OS 사이를 옮겨 다닌다)
             return false;
-        return PathText::hasParentComponent( path ) == false && path.find( ':' ) == string_view::npos;
+        return PathUtil::hasParentComponent( path ) == false && path.find( ':' ) == string_view::npos;
     }
 
     expected<void> AutomationHotReloadSteps::validateConfigFile( string_view file )
     {
         if ( AutomationHotReloadSteps::isPlainRelativePath( file ) == false )
             return unexpected( Error{ ErrorKind::InvalidArgument, "OverwriteConfig configFile is a relative path under Config/ (no '..', not absolute)", file } );
-        if ( PathText::hasExtension( file, ".json" ) == false )
+        if ( PathUtil::hasExtension( file, ".json" ) == false )
             return unexpected( Error{ ErrorKind::InvalidArgument, "OverwriteConfig configFile is a .json config", file } );
         return {};
     }
 
-    SW_AUTOMATION_STEP( reloadOverwriteConfig, "OverwriteConfig", &AutomationHotReloadStepsInternal::runOverwriteConfig, &AutomationHotReloadStepsInternal::validateOverwriteConfig,
+    SW_AUTOMATION_STEP( reloadOverwriteConfig, "OverwriteConfig", &AutomationHotReloadStepsInternal::runOverwriteConfig, AutomationStepSchema::of<AutomationOverwriteConfigParams>( &AutomationHotReloadStepsInternal::validateOverwriteConfig ),
                         AutomationStepDesc{}, Simulation );
-    SW_AUTOMATION_STEP( reloadRestoreOverwrites, "RestoreOverwrites", &AutomationHotReloadStepsInternal::runRestoreFiles, &AutomationStep::validateProperties<AutomationNoParams>,
+    SW_AUTOMATION_STEP( reloadRestoreOverwrites, "RestoreOverwrites", &AutomationHotReloadStepsInternal::runRestoreFiles, AutomationStepSchema::of<AutomationNoParams>(),
                         AutomationStepDesc{}, Simulation );
 } // namespace sw

@@ -26,7 +26,7 @@ namespace sw
             static InventoryCommandResult toResult( EquipResult result )
             {
                 // 줄 순서는 `EquipResult` 열거자 순서다. 열거자를 더하면 항목 수가 어긋나 컴파일이 멈춘다.
-                static constexpr auto kArrResult = makeKeyedEnumTable<EquipResult, InventoryCommandResult>( {
+                static constexpr auto kArrResult = EnumArray<EquipResult, InventoryCommandResult>::makeKeyed( {
                     {                EquipResult::Ok,          InventoryCommandResult::Ok},
                     // Ok
                     {       EquipResult::UnknownSlot, InventoryCommandResult::InvalidSlot},
@@ -116,8 +116,8 @@ namespace sw
             }
             case InventoryCommandKind::Drop:
             {
-                if ( bag.getCatalog().isBound( from._itemID ) )
-                    return InventoryCommandResult::Refused; // 귀속은 가방을 떠나지 못한다
+                if ( bag.getCatalog().isBound( from._itemID ) || from.isServerItem() )
+                    return InventoryCommandResult::Refused; // 귀속 · 서버 개체는 가방을 떠나지 못한다
                 return 1 <= _count && _count <= from._count ? InventoryCommandResult::Ok : InventoryCommandResult::InvalidCount;
             }
             case InventoryCommandKind::Equip:
@@ -129,6 +129,8 @@ namespace sw
             }
             case InventoryCommandKind::Use:
             {
+                if ( from.isServerItem() )
+                    return InventoryCommandResult::Refused; // 쓰면 사라지는 일은 서버만 한다
                 const ItemDef* pItem = bag.getCatalog().find( from._itemID );
                 return pItem != nullptr && pItem->_useEffect.empty() == false ? InventoryCommandResult::Ok : InventoryCommandResult::NotUsable;
             }

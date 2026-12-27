@@ -31,7 +31,7 @@ namespace sw
         Component::onEndPlay();
     }
 
-    void OcclusionSilhouetteComponent::onPropertyChanged( hashed_string propertyName )
+    void OcclusionSilhouetteComponent::onPropertyChanged( PropertyName propertyName )
     {
         Component::onPropertyChanged( propertyName );
         applyToMeshes();

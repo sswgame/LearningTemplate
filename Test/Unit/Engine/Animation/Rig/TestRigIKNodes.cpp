@@ -190,8 +190,8 @@ namespace
         /** @brief @p rotation 이 돌린 @p axis 가 @p direction 과 이루는 각(도)입니다. */
         [[nodiscard]] static float32 angleToDirection( const quaternion& rotation, const float3& axis, const float3& direction )
         {
-            const float3 turned = float3::transform( axis, rotation ).normalize();
-            return MathUtil::acos( MathUtil::clamp( turned.dot( direction.normalize() ), -1.0f, 1.0f ) ) * MathUtil::kRadianToDegree;
+            const float3 turned = float3::transform( axis, rotation ).normalized();
+            return MathUtil::acos( MathUtil::clamp( turned.dot( direction.normalized() ), -1.0f, 1.0f ) ) * MathUtil::kRadianToDegree;
         }
     };
 
@@ -314,7 +314,7 @@ SW_TEST_CASE_F( RigIKTest, TwoBonePublishesReachErrorAfterThePrepare )
     run();
     run();
     float32 value = 1.0f;
-    SW_REQUIRE_TRUE( _instance.getNodeOutputValue( hashed_string( "Leg" ), hashed_string( "reach_error" ), value ) );
+    SW_REQUIRE_TRUE( _instance.tryGetNodeOutputValue( hashed_string( "Leg" ), hashed_string( "reach_error" ), value ) );
     SW_EXPECT_NEAR( value, 0.0f, 1.0e-3f );
 
     const float3 farGoal{ -0.2f, -3.0f, 0.0f };
@@ -324,9 +324,9 @@ SW_TEST_CASE_F( RigIKTest, TwoBonePublishesReachErrorAfterThePrepare )
     const float32 expected = ( farGoal - position( kHipL ) ).getLength() - length;
     run();
     run();
-    SW_REQUIRE_TRUE( _instance.getNodeOutputValue( hashed_string( "Leg" ), hashed_string( "reach_error" ), value ) );
+    SW_REQUIRE_TRUE( _instance.tryGetNodeOutputValue( hashed_string( "Leg" ), hashed_string( "reach_error" ), value ) );
     SW_EXPECT_NEAR( value, expected, 1.0e-2f );
-    SW_EXPECT_FALSE( _instance.getNodeOutputValue( hashed_string( "Leg" ), hashed_string( "pelvis_offset" ), value ) );
+    SW_EXPECT_FALSE( _instance.tryGetNodeOutputValue( hashed_string( "Leg" ), hashed_string( "pelvis_offset" ), value ) );
 }
 
 // 극점 대상이 무릎이 굽는 쪽을 정한다.
@@ -360,6 +360,48 @@ SW_TEST_CASE_F( RigIKTest, TwoBoneEndRotationParams )
     free.setBone( kGoal, float3{ -0.2f, 0.3f, 0.3f } );
     free.run();
     SW_EXPECT_TRUE( similarity( free.rotation( kFootL ), quaternion::Identity ) < 0.999f );
+}
+
+// 풀이 칸(`RigLimbSolveParams`): `bend_direction` 은 레퍼런스 포즈의 모델 공간 방향이고, 뒤로 조금 꺾인 무릎도 그쪽으로 굽힌다(적지 않으면 꺾인 쪽을 따른다).
+// `soft_ratio` 는 사슬 길이만큼 떨어진 목표에서 다리를 다 펴지 않는다. 발 디딤도 같은 칸을 받는다.
+SW_TEST_CASE_F( RigIKTest, TwoBoneSolveParamsChooseTheBendSideAndSoftenTheReach )
+{
+    const float3 backBentKnee{ 0.0f, -0.45f, -0.002f };
+    const float3 backBentFoot{ 0.0f, -0.45f, 0.002f };
+    const float3 goal{ -0.2f, 0.4f, 0.0f }; // 엉덩에서 0.6 m — 굽혀야 닿는다
+    SW_REQUIRE_TRUE( load( R"(<item type="TwoBoneIK" name="Leg" root="hip.l" mid="knee.l" end="foot.l" target="Goal" bend_direction="0,0,1" />)" ) );
+    setBone( kKneeL, backBentKnee );
+    setBone( kFootL, backBentFoot );
+    setBone( kGoal, goal );
+    run();
+    SW_EXPECT_TRUE( position( kKneeL )._z > 0.05f );
+    SW_EXPECT_NEAR( ( position( kFootL ) - goal ).getLength(), 0.0f, 1.0e-3f );
+
+    RigIKTest plain;
+    SW_REQUIRE_TRUE( plain.load( R"(<item type="TwoBoneIK" name="Leg" root="hip.l" mid="knee.l" end="foot.l" target="Goal" />)" ) );
+    plain.setBone( kKneeL, backBentKnee );
+    plain.setBone( kFootL, backBentFoot );
+    plain.setBone( kGoal, goal );
+    plain.run();
+    SW_EXPECT_TRUE( plain.position( kKneeL )._z < -0.05f );
+
+    // 깊게 굽은 다리(마디 0.45 m 둘, 엉덩 ↔ 발 0.72 m)를 사슬 길이만큼 떨어진 목표로 편다.
+    RigIKTest soft;
+    SW_REQUIRE_TRUE( soft.load( R"(<item type="TwoBoneIK" name="Leg" root="hip.l" mid="knee.l" end="foot.l" target="Goal" soft_ratio="0.8" />)" ) );
+    soft.setBone( kKneeL, float3{ 0.0f, -0.36f, 0.27f } );
+    soft.setBone( kFootL, float3{ 0.0f, -0.36f, -0.27f } );
+    const float32 length = soft.segment( kHipL, kKneeL ) + soft.segment( kKneeL, kFootL );
+    soft.setBone( kGoal, soft.position( kHipL ) + float3{ 0.0f, -length, 0.0f } );
+    soft.run();
+    // 누른 거리 = 0.8 L + 0.2 L × ( 1 - 1 / e ) ≈ 0.926 L
+    SW_EXPECT_NEAR( soft.segment( kHipL, kFootL ), length * 0.9264f, length * 0.01f );
+
+    // 발 디딤도 같은 칸을 받는다. 평지에서는 목표가 애니메이션 발 자리라 곧게 선 다리를 누르지 않는다.
+    RigIKTest feet;
+    SW_REQUIRE_TRUE( feet.load( makeFootPlacement( R"(interp_speed="0" bend_direction="0,0,1" soft_ratio="0.9")" ) ) );
+    FakeRigGround ground;
+    feet.run( &ground );
+    SW_EXPECT_NEAR( feet.position( kFootL )._y, 0.1f, 1.0e-3f );
 }
 
 // 가중치는 결과를 애니메이션 쪽으로 섞고, 0 이면 평가가 포즈를 바꿀 수 없다.
@@ -503,6 +545,80 @@ SW_TEST_CASE_F( RigIKTest, AimAxisInModelSpaceFollowsTheReferencePose )
     SW_EXPECT_TRUE( angleToDirection( rotation( kTurned ), localAxis, float3{ 1.0f, 0.0f, 0.0f } ) < 0.5f );
 }
 
+// 조준 오프셋: 본 원점이 아니라 오프셋 점(눈)에서 조준 축으로 나간 선이 목표를 지난다. 오프셋이 없으면 가까운 목표에서 그 선이 목표를 비껴간다.
+SW_TEST_CASE_F( RigIKTest, AimOffsetSendsTheLineFromTheOffsetPointThroughTheTarget )
+{
+    const float3 eyeOffset{ 0.0f, 0.1f, 0.0f };
+    const float3 aimAxis{ 0.0f, 0.0f, 1.0f };
+    const float3 goal = position( kHand ) + float3{ 0.3f, 0.0f, 0.4f }; // 0.5 m 앞 — 가까운 목표
+    // 오프셋 점에서 조준 축으로 나간 선과 목표 사이의 거리입니다.
+    const auto measureMiss = [&]( const float3& handPosition, const quaternion& handRotation )
+    {
+        const float3  eye       = handPosition + float3::transform( eyeOffset, handRotation );
+        const float3  direction = float3::transform( aimAxis, handRotation ).normalized();
+        const float3  toGoal    = goal - eye;
+        const float32 along     = toGoal.dot( direction );
+        return along > 0.0f ? ( toGoal - direction * along ).getLength() : toGoal.getLength();
+    };
+
+    SW_REQUIRE_TRUE( load( R"(<item type="Aim" name="Aim" bone="hand" target="Goal" aim_axis="0,0,1" offset="0,0.1,0" />)" ) );
+    setBone( kGoal, goal );
+    run();
+    SW_EXPECT_NEAR( measureMiss( position( kHand ), rotation( kHand ) ), 0.0f, 1.0e-3f );
+
+    RigIKTest plain;
+    SW_REQUIRE_TRUE( plain.load( R"(<item type="Aim" name="Aim" bone="hand" target="Goal" aim_axis="0,0,1" />)" ) );
+    plain.setBone( kGoal, goal );
+    plain.run();
+    SW_EXPECT_TRUE( measureMiss( plain.position( kHand ), plain.rotation( kHand ) ) > 0.05f );
+}
+
+// 평면 리그의 조준 오프셋: 평면 밖(Z) 성분은 조준을 바꾸지 않는다.
+SW_TEST_CASE( RigIKChainTest, PlanarAimIgnoresTheOffsetOutOfThePlane )
+{
+    const auto aimHand = []( const utf8* pOffset )
+    {
+        RigIKTest                                rig;
+        StringBuilder<constant::buffer::kMax512> xml;
+        xml.appendFormat( R"(<RigAsset planar="true"><targets><item name="Goal" bone="goal" /></targets><nodes><item type="Aim" name="Aim" bone="hand" target="Goal" aim_axis="1,0,0" offset="%#" /></nodes></RigAsset>)", pOffset );
+        shared_ptr<RigAsset> asset = make_shared<RigAsset>();
+        SW_EXPECT_TRUE( asset->loadFromDetachedText( xml.view(), "planar.rig.xml" ) );
+        SW_EXPECT_TRUE( rig._instance.initialize( asset, rig._skeleton, nullptr, "planar" ) );
+        rig.setBone( kGoal, rig.position( kHand ) + float3{ 0.3f, 0.4f, 0.0f } );
+        rig.run();
+        return rig.rotation( kHand );
+    };
+    const float3 inPlane    = float3::transform( float3{ 1.0f, 0.0f, 0.0f }, aimHand( "0,0.1,0" ) );
+    const float3 outOfPlane = float3::transform( float3{ 1.0f, 0.0f, 0.0f }, aimHand( "0,0.1,0.2" ) );
+    SW_EXPECT_NEAR( ( inPlane - outOfPlane ).getLength(), 0.0f, 1.0e-4f );
+}
+
+// 위 축: 옆 · 위를 함께 보면 가장 짧은 회전은 본을 조준 방향 둘레로 기울인다. `up_axis` 를 적으면 그 축이 조준 방향과 모델의 위가 만드는 평면에 남는다(조준은 그대로).
+SW_TEST_CASE_F( RigIKTest, AimUpAxisKeepsTheBoneUpright )
+{
+    const float3 goal = position( kHand ) + float3{ 1.0f, 1.0f, 1.0f };
+    // 본의 위 축(+Y)이 조준 방향과 모델의 위가 만드는 평면에서 옆으로 벗어난 성분입니다.
+    const auto measureLean = []( const quaternion& handRotation )
+    {
+        const float3 aim  = float3::transform( float3{ 0.0f, 0.0f, 1.0f }, handRotation ).normalized();
+        const float3 side = aim.cross( float3{ 0.0f, 1.0f, 0.0f } ).normalized();
+        return float3::transform( float3{ 0.0f, 1.0f, 0.0f }, handRotation ).dot( side );
+    };
+
+    SW_REQUIRE_TRUE( load( R"(<item type="Aim" name="Aim" bone="hand" target="Goal" aim_axis="0,0,1" up_axis="0,1,0" />)" ) );
+    setBone( kGoal, goal );
+    run();
+    SW_EXPECT_TRUE( angleToDirection( rotation( kHand ), float3{ 0.0f, 0.0f, 1.0f }, float3{ 1.0f, 1.0f, 1.0f } ) < 0.5f );
+    SW_EXPECT_NEAR( measureLean( rotation( kHand ) ), 0.0f, 1.0e-3f );
+    SW_EXPECT_TRUE( float3::transform( float3{ 0.0f, 1.0f, 0.0f }, rotation( kHand ) )._y > 0.0f ); // 위 축은 위쪽 반구에 있다
+
+    RigIKTest plain;
+    SW_REQUIRE_TRUE( plain.load( R"(<item type="Aim" name="Aim" bone="hand" target="Goal" aim_axis="0,0,1" />)" ) );
+    plain.setBone( kGoal, goal );
+    plain.run();
+    SW_EXPECT_TRUE( MathUtil::abs( measureLean( plain.rotation( kHand ) ) ) > 0.1f );
+}
+
 // 발 디딤의 출력: 준비 단계가 지난 평가의 골반 · 발 높이를 옮겨 둔다(첫 준비 전에는 0, 다음 준비부터 값). 모르는 출력 · 범위 밖 발은 false 다.
 SW_TEST_CASE_F( RigIKTest, FootPlacementPublishesOffsetsAfterThePrepare )
 {
@@ -514,17 +630,17 @@ SW_TEST_CASE_F( RigIKTest, FootPlacementPublishesOffsetsAfterThePrepare )
     run( &ground );
 
     float32 value = 1.0f;
-    SW_REQUIRE_TRUE( _instance.getNodeOutputValue( hashed_string( "Feet" ), hashed_string( "pelvis_offset" ), value ) );
+    SW_REQUIRE_TRUE( _instance.tryGetNodeOutputValue( hashed_string( "Feet" ), hashed_string( "pelvis_offset" ), value ) );
     SW_EXPECT_NEAR( value, -0.1f, 1.0e-4f );
-    SW_REQUIRE_TRUE( _instance.getNodeOutputValue( hashed_string( "Feet" ), hashed_string( "foot_offset_0" ), value ) );
+    SW_REQUIRE_TRUE( _instance.tryGetNodeOutputValue( hashed_string( "Feet" ), hashed_string( "foot_offset_0" ), value ) );
     SW_EXPECT_NEAR( value, -0.1f, 1.0e-4f );
-    SW_REQUIRE_TRUE( _instance.getNodeOutputValue( hashed_string( "Feet" ), hashed_string( "foot_offset_1" ), value ) );
+    SW_REQUIRE_TRUE( _instance.tryGetNodeOutputValue( hashed_string( "Feet" ), hashed_string( "foot_offset_1" ), value ) );
     SW_EXPECT_NEAR( value, 0.05f, 1.0e-4f );
-    SW_REQUIRE_TRUE( _instance.getNodeOutputValue( hashed_string( "Feet" ), hashed_string( "ground_hits" ), value ) );
+    SW_REQUIRE_TRUE( _instance.tryGetNodeOutputValue( hashed_string( "Feet" ), hashed_string( "ground_hits" ), value ) );
     SW_EXPECT_NEAR( value, 2.0f, 1.0e-4f );
-    SW_EXPECT_FALSE( _instance.getNodeOutputValue( hashed_string( "Feet" ), hashed_string( "foot_offset_2" ), value ) );
-    SW_EXPECT_FALSE( _instance.getNodeOutputValue( hashed_string( "Feet" ), hashed_string( "knee_offset" ), value ) );
-    SW_EXPECT_FALSE( _instance.getNodeOutputValue( hashed_string( "Nobody" ), hashed_string( "pelvis_offset" ), value ) );
+    SW_EXPECT_FALSE( _instance.tryGetNodeOutputValue( hashed_string( "Feet" ), hashed_string( "foot_offset_2" ), value ) );
+    SW_EXPECT_FALSE( _instance.tryGetNodeOutputValue( hashed_string( "Feet" ), hashed_string( "knee_offset" ), value ) );
+    SW_EXPECT_FALSE( _instance.tryGetNodeOutputValue( hashed_string( "Nobody" ), hashed_string( "pelvis_offset" ), value ) );
 }
 
 // 출력 핀 표의 이름 풀이: 번호 핀은 꼬리 전체를 수로 읽는다(결함: 마지막 한 글자만 읽어 `foot_offset_12` 가 둘째 발이 됐다). 수가 아닌 꼬리 · 표에 없는 이름은 값이 없다.
@@ -582,6 +698,29 @@ SW_TEST_CASE_F( RigIKTest, ContactTargetBlendsInAndOut )
     SW_EXPECT_NEAR( _instance.getTargetWeight( 0 ), 1.0f, 1.0e-6f ); // 본 대상은 늘 1
 }
 
+// 발 디딤: 몸 입력의 눌린 깊이(눈 · 모래)만큼 발 기준면이 내려가고, 다시 걸지 않으면 다음 프레임에 돌아온다. 든 발은 헤치는 정도만큼 더 든다.
+SW_TEST_CASE_F( RigIKTest, FootPlacementSinksIntoSnowAndLiftsTheSwingFoot )
+{
+    SW_REQUIRE_TRUE( load( makeFootPlacement( R"(interp_speed="0")" ) ) );
+    const float32 restY = position( kFootL )._y;
+    _instance.getBodyInput().addGroundSink( 0.15f, 0.0f );
+    run();
+    SW_EXPECT_NEAR( restY - 0.15f, position( kFootL )._y, 1.0e-3f );
+    _pose.setToReference( _skeleton );
+    run(); // 다시 걸지 않았다
+    SW_EXPECT_NEAR( restY, position( kFootL )._y, 1.0e-3f );
+
+    // 왼 다리를 굽혀 발을 든다 — 헤치는 정도 1 이면 든 높이의 두 배가 된다.
+    _pose.setToReference( _skeleton );
+    setBone( kHipL, float3{ -0.2f, 0.1f, 0.0f } );
+    const float32 swing = position( kFootL )._y - restY;
+    SW_REQUIRE_TRUE( swing > 0.05f );
+    _instance.getBodyInput().addGroundSink( 0.0f, 1.0f );
+    run();
+    SW_EXPECT_NEAR( restY + swing * 2.0f, position( kFootL )._y, 1.0e-2f );
+    SW_EXPECT_NEAR( restY, position( kFootR )._y, 1.0e-2f ); // 디딘 발은 그대로다
+}
+
 // 발 디딤: 낮은 쪽만큼 골반이 내려가고 양발이 땅 높이를 따른다. 광선은 발 위에서 아래로 쏜다.
 SW_TEST_CASE_F( RigIKTest, FootPlacementFollowsTheGround )
 {
@@ -637,14 +776,14 @@ SW_TEST_CASE_F( RigIKTest, FootPlacementLiftsThePelvisForLongerLegs )
     stretchLegs();  // 애니메이션이 프레임마다 새 포즈를 낸다
     run( &ground ); // 출력은 다음 준비가 옮긴다
     float32 value = 1.0f;
-    SW_REQUIRE_TRUE( _instance.getNodeOutputValue( hashed_string( "Feet" ), hashed_string( "leg_lift" ), value ) );
+    SW_REQUIRE_TRUE( _instance.tryGetNodeOutputValue( hashed_string( "Feet" ), hashed_string( "leg_lift" ), value ) );
     SW_EXPECT_NEAR( value, 0.18f, 2.0e-3f );
     // 쉬는 자세의 값(1인칭 눈높이) — 같은 비 × (레퍼런스 엉덩 1.0 - 발목 0.1)
-    SW_REQUIRE_TRUE( _instance.getNodeOutputValue( hashed_string( "Feet" ), hashed_string( "rest_leg_lift" ), value ) );
+    SW_REQUIRE_TRUE( _instance.tryGetNodeOutputValue( hashed_string( "Feet" ), hashed_string( "rest_leg_lift" ), value ) );
     SW_EXPECT_NEAR( value, 0.18f, 2.0e-3f );
-    SW_REQUIRE_TRUE( _instance.getNodeOutputValue( hashed_string( "Feet" ), hashed_string( "sole_gap" ), value ) );
+    SW_REQUIRE_TRUE( _instance.tryGetNodeOutputValue( hashed_string( "Feet" ), hashed_string( "sole_gap" ), value ) );
     SW_EXPECT_NEAR( value, 0.0f, 2.0e-3f );
-    SW_REQUIRE_TRUE( _instance.getNodeOutputValue( hashed_string( "Feet" ), hashed_string( "sole_gap_peak" ), value ) );
+    SW_REQUIRE_TRUE( _instance.tryGetNodeOutputValue( hashed_string( "Feet" ), hashed_string( "sole_gap_peak" ), value ) );
     SW_EXPECT_NEAR( value, 0.0f, 2.0e-3f );
 }
 
@@ -664,9 +803,9 @@ SW_TEST_CASE_F( RigIKTest, FootPlacementIgnoresClipBoneLengths )
         run( &ground );
     }
     float32 value = 1.0f;
-    SW_REQUIRE_TRUE( _instance.getNodeOutputValue( hashed_string( "Feet" ), hashed_string( "leg_lift" ), value ) );
+    SW_REQUIRE_TRUE( _instance.tryGetNodeOutputValue( hashed_string( "Feet" ), hashed_string( "leg_lift" ), value ) );
     SW_EXPECT_NEAR( value, 0.0f, 1.0e-4f );
-    SW_REQUIRE_TRUE( _instance.getNodeOutputValue( hashed_string( "Feet" ), hashed_string( "rest_leg_lift" ), value ) );
+    SW_REQUIRE_TRUE( _instance.tryGetNodeOutputValue( hashed_string( "Feet" ), hashed_string( "rest_leg_lift" ), value ) );
     SW_EXPECT_NEAR( value, 0.0f, 1.0e-4f );
 }
 
@@ -683,9 +822,9 @@ SW_TEST_CASE_F( RigIKTest, FootPlacementReportsTheSoleGap )
         run( &ground );
     }
     float32 value = 0.0f;
-    SW_REQUIRE_TRUE( _instance.getNodeOutputValue( hashed_string( "Feet" ), hashed_string( "sole_gap" ), value ) );
+    SW_REQUIRE_TRUE( _instance.tryGetNodeOutputValue( hashed_string( "Feet" ), hashed_string( "sole_gap" ), value ) );
     SW_EXPECT_NEAR( value, -0.05f, 2.0e-3f );
-    SW_REQUIRE_TRUE( _instance.getNodeOutputValue( hashed_string( "Feet" ), hashed_string( "sole_gap_peak" ), value ) );
+    SW_REQUIRE_TRUE( _instance.tryGetNodeOutputValue( hashed_string( "Feet" ), hashed_string( "sole_gap_peak" ), value ) );
     SW_EXPECT_NEAR( value, 0.05f, 2.0e-3f );
 }
 
@@ -926,6 +1065,9 @@ SW_TEST_CASE( RigIKChainTest, InstancesSharingAnAssetKeepTheirOwnState )
 SW_TEST_CASE( RigIKChainTest, ParseRefusesBadShapes )
 {
     SW_EXPECT_LOG( "Rig.Rig" );
+    SW_EXPECT_LOG( "XMLFields.EmptyList" );
+    SW_EXPECT_LOG( "Serialization.ValueOutOfRange" );
+    SW_EXPECT_LOG( "XMLFields.ValueOutOfRange" );
     const auto parses = []( string_view line )
     {
         RigIKTest rig;
@@ -944,6 +1086,7 @@ SW_TEST_CASE( RigIKChainTest, ParseRefusesBadShapes )
         SW_EXPECT_FALSE( parses( xml.view() ) );
     }
     SW_EXPECT_FALSE( parses( R"(<item type="Aim" name="A" bone="hand" target="Goal" aim_axis="0,0,0" />)" ) );
+    SW_EXPECT_FALSE( parses( R"(<item type="Aim" name="A" bone="hand" target="Goal" aim_axis="0,0,1" up_axis="0,0,-2" />)" ) ); // 조준 축과 나란한 위 축은 아무것도 돌리지 않는다
     SW_EXPECT_FALSE( parses( R"(<item type="Aim" name="A" bone="hand" target="Goal"><chain><item bone="arm" weight="2" /></chain></item>)" ) );
     SW_EXPECT_FALSE( parses( R"(<item type="FullBodyIK" name="A" pelvis="pelvis" max_pelvis_offset="1"><chains /></item>)" ) );
     // 경첩 제한의 min 이 max 를 넘으면 오류다.
@@ -972,7 +1115,7 @@ SW_TEST_CASE( RigIKChainTest, ParseRefusesBadShapes )
 
 /**
  * @brief [RigIKChainTest] 중력을 덮어쓰는 스프링 사슬에서 `joints` 가 gravity 를 적지 않은 관절은 사슬 중력을 쓴다 — 관절 칸 없이 돈 사슬과 같은 자리로 처진다
- * @details 변이: `RigSpringChainNode::parse` 의 관절 중력 시작값을 빼면 관절 중력이 0 이 되어 팔이 옆으로 처지지 않고 단언이 진다.
+ * @details 변이: `RigSpringChainNode::parse` 에서 적지 않은 관절 중력을 사슬 값 대신 0 으로 채우면 관절 중력이 0 이 되어 팔이 옆으로 처지지 않고 단언이 진다.
  */
 SW_TEST_CASE( RigIKChainTest, SpringJointWithoutGravityUsesTheChainOverride )
 {

@@ -20,9 +20,9 @@ namespace sw
         /** @brief `REFLECT( Interface )` 형식이다 — 상태 없는 계약(순수 가상 + vptr 하나, 생성 코드의 `static_assert` 가 지킨다). 만들 수 없고 컴포넌트가 포트 멤버로 내보낸다. */
         static constexpr uint32 kInterface = 1u << 3;
         /**
-         * @brief 이 타입(또는 조상)이 틱 함수 · 상태 함수를 가졌는지다. 생성 코드가 컴파일 타임 트레이트로 켠다(`generated::makeTypeDesc`) — 엔진의 판정과 같은 답이다.
+         * @brief 이 타입(또는 조상)이 틱 함수 · 상태 함수를 가졌는지다. 생성 코드가 컴파일 타임 트레이트로 켠다(`generated::GeneratedTypeUtil::makeTypeDesc`) — 엔진의 판정과 같은 답이다.
          * @details `onTick` 은 `HasOnTickOverride_v`(주 틱을 켜는 판정과 같다), `onSubTick` 은 `HasOnSubTickOverride_v` 이고 컴포넌트만 켠다.
-         *          `serializeState` 는 `HasSerializeState`(Engine/Base/EngineFwd.h, 상태 해시 · 롤백 대상)다. 일괄 틱 등록은 직접 선언 여부를 따로 컴파일에서 본다(`makeDeclaredTickEntry`).
+         *          `serializeState` 는 `HasSerializeState`(Engine/Base/EngineFwd.h, 상태 해시 · 롤백 대상)다. 일괄 틱 등록은 직접 선언 여부를 따로 컴파일에서 본다(`TickBatchOf::makeDeclaredTickEntry`).
          */
         static constexpr uint32 kOverridesTick           = 1u << 4;
         static constexpr uint32 kOverridesSubTick        = 1u << 5;
@@ -41,11 +41,12 @@ namespace sw
     class TypeRegistry;
     struct TypeDesc;
     struct EnumInfoDesc;
+    class PropertyName; // 정의는 ReflectionMacros.h
 
     template <typename TDesc>
-    struct DescRegistrar;
-    using TypeRegistrar = DescRegistrar<TypeDesc>;     ///< 생성 코드의 타입 등록자(`DescRegistrar.h`)
-    using EnumRegistrar = DescRegistrar<EnumInfoDesc>; ///< 생성 코드의 열거형 등록자
+    struct DescAutoRegister;
+    using TypeAutoRegister = DescAutoRegister<TypeDesc>;     ///< 생성 코드의 타입 등록자(`DescAutoRegister.h`)
+    using EnumAutoRegister = DescAutoRegister<EnumInfoDesc>; ///< 생성 코드의 열거형 등록자
 
     /** @brief 상태 바이트 스트림(Engine `StateIO`)의 빈 바탕입니다. 반사 몸통은 Engine 아래 층이라 값 형식 코덱이 이 이름으로 받고 `StateIO` 가 물려받습니다. */
     class StateIOBase
@@ -59,7 +60,7 @@ namespace sw
     /** @brief 값 형식 하나를 형식을 지운 채 상태 바이트로 싣는 함수입니다. `StateIO::findStateValue` 가 내고 프로퍼티 · 형식 묶음 · 서술자가 든다. */
     using StateValueFunction = void ( * )( StateIOBase& io, void* pValue );
     /** @brief 값이 객체 밖에 있는 프로퍼티의 값 주소를 돌려주는 함수입니다(`PropertyInfo::_pValueAccessor`). */
-    using PropertyValueAccessor = void* (*)( void* pInstance );
+    using PropertyValueAccessor = void* ( * )( void* pInstance );
     /** @brief `RepNotify` 함수를 부르는 함수입니다(`PropertyInfo::_pRepNotify`). @p pOldValue 는 바뀌기 전 값의 주소입니다. */
     using PropertyRepNotifyFunction = void ( * )( void* pInstance, const void* pOldValue );
     /** @brief 비트필드에서 그 비트 하나만 1 로 세우는 함수입니다. 인자는 0 으로 채운, 그 타입 크기의 메모리입니다(`PropertyInfo::resolveBitField`). */

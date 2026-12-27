@@ -1,0 +1,61 @@
+{
+    "$schema_note": [
+        "쿠킹이 C++ 과 Python 에서 같이 쓰는 표 둘의 단일 출처(SSOT)다.",
+        "C++ 은 configure 때 Scripts/generators/cook_contract_header.py 가 만든 sw/config/CookContract.gen.h 의 X-macro 로 읽고",
+        "(ArgumentList.xxx · RHIBackendUtil · ShaderCooker · PackCooker · AssetPaths), Python 도구(Pack 등)는",
+        "Scripts/common/key_tables.py 로 이 파일을 직접 읽는다. 쿠커(PackCooker)는 같은 X-macro 를 읽어 컴파일 때 표를 따라온다.",
+        "",
+        "rhi_backends: 줄 순서 = RHIBackend 열거값(Config/RHIBackend.h, static_assert 로 맞춘다).",
+        "  name = RHIBackend 열거자, shader_folder = Content/**/shaders/bin/<폴더>(셰이더 컴파일 대상은 RHIBackend 그대로다),",
+        "  command_line_argument = CommandLineArgument 열거자, command_line_name = App 명령줄 플래그(`-<이름>` — 팩 쿠킹이 담을 백엔드도 이것으로 고른다)로 받는 백엔드마다 하나뿐인 소문자 이름(별칭은 두지 않는다 — CMake SW_SHIPPING_RHI_BACKEND 는 name 만 받는다),",
+        "  module = RHI_* 모듈 이름(매니페스트 · 타깃), source_folder = Source/Engine/Rendering/Graphics/RHI/<폴더>(그 아래 .cpp 가 그 백엔드의 장치 소스 전부),",
+        "  stage_texture_unit_limit = 셰이더 단계 하나가 쓸 수 있는 텍스처 단위(고정 칸 텍스처 바인딩) 수 — 쿠킹의 계약 검사(ShaderBindingValidator)가 넘는 바이너리를 오류로 멈추고,",
+        "    GL 장치 초기화가 같은 값(shaderslot::gl::kFragmentTextureUnitBudget · validateTextureUnits)보다 작은 드라이버를 거절한다. 한 표라 Windows 에서 쿠킹할 때 Linux 드라이버의 한도가 드러난다.",
+        "    GL 32 = GL_MAX_TEXTURE_IMAGE_UNITS: Mesa llvmpipe · NVIDIA 데스크톱 드라이버가 32 다(Mesa 는 넘으면 링크가 'Too many fragment shader texture samplers' 로 실패, NVIDIA 는 넘겨도 링크한다).",
+        "    DX11 128 = D3D11_COMMONSHADER_INPUT_RESOURCE_SLOT_COUNT. null = 텍스처가 고정 칸이 아니다 — DX12 · Vulkan 은 무제한 bindless 배열 하나(서술자 한도는 장치가 본다).",
+        "    WebGPU 16 = 명세의 maxSampledTexturesPerShaderStage 기본 한도(모든 어댑터가 준다 — https://www.w3.org/TR/webgpu/#limits). 장치 생성이 어댑터 한도를 이 값과 대조해",
+        "    모자라면 멈춘다(WebGPURHIDevice, shaderslot::wgpu::kStageTextureBudget). 텍스처와 샘플러는 따로 센다(WGSL 은 결합 샘플러가 아니다).",
+        "  stage_storage_buffer_limit = 셰이더 단계 하나가 선언해도 되는 저장 버퍼(StructuredBuffer · RWStructuredBuffer) 수. null 은 장치 하한이 셰이더보다 넉넉한 백엔드다.",
+        "    WebGPU 8 = 명세의 maxStorageBuffersPerShaderStage 기본 한도(read-only storage 도 센다). 셰이더가 이 값으로 그림자 타일 표를 빼고, 쿠킹의 계약 검사가 넘는 바이너리를 멈추고,",
+        "    장치 생성이 어댑터 한도를 대조한다(shaderslot::wgpu::kStageStorageBufferBudget). 가장 많이 쓰는 것은 컬링(gpu_cull, t0..t3 · u0..u3)과 GPUScene 정점 셰이더의 8 이다.",
+        "  두 한도는 컴파일러가 그 형식의 셰이더에 SW_STAGE_TEXTURE_UNIT_LIMIT · SW_STAGE_STORAGE_BUFFER_LIMIT 로 넣는다(ShaderCompiler makeFullDesc). 셰이더는 API 이름 대신 이 값으로 칸을 뺀다(common.hlsli).",
+        "  graphics_libs = 플랫폼 그래픽 라이브러리 INTERFACE 타깃(cmake/Toolchain/Platform), shipping_define = 배포 빌드가 백엔드 하나를 Engine 에 넣을 때 붙이는 매크로.",
+        "  CMake 는 configure 가 쓴 Intermediate/Config/CookContract.cmake 로 읽는다. 백엔드가 어느 플랫폼에 있는지는 모듈 매니페스트 _listExcludedPlatform 이 정본이다.",
+        "platform_rhi_backends: 플랫폼마다 이 빌드가 만들 수 있는 백엔드와 건너갈 순서. default = 그 플랫폼의 기본(필수, backends 안의 이름 — 차례로 정하지 않는다). 웹은 WebGPU 하나다(없는 플랫폼은 컴파일 오류). 데스크톱의 WebGPU 는 맨 끝이다 — vcpkg Dawn 위에서 웹 백엔드를 돌려 보는 길이고 기본으로 고르지 않는다(ThirdParty/dawn).",
+        "  scenario_backends: 검증 체인(-scenario-backends=all)이 묶음마다 도는 백엔드 — backends 의 부분집합. 새 백엔드는 골든을 갖춘 뒤 든다(데스크톱 WebGPU 는 만들 수 있지만 아직 아니다).",
+        "target_excluded_asset_kinds: 빌드 타깃(SW_TARGET_TYPE)마다 패키지에서 빼는 묶음 — 엔진 에셋 종류의 제외 묶음 이름(AssetTypeDesc::_excludeGroup, 모르는 이름은 AssetTypeRegistryTest 가 막는다). 쿠커(--build-target)는 그 파일을 팩에 넣지 않고,",
+        "  같은 호스트의 런타임(AssetPaths::setHostTarget)은 그 종류를 읽지 않고 없는 것으로 친다(파일 없음 오류를 내지 않는다).",
+        "  전용 서버: 텍스처 · 셰이더 바이너리 · 오디오를 뺀다. 메시 · 애니메이션은 충돌 · 소켓 · 히트박스 · 루트 모션 때문에 남긴다."
+    ],
+
+    "default_rhi_backend": "DirectX12",
+
+    "rhi_backends": [
+        { "name": "DirectX11", "shader_folder": "dx11", "command_line_argument": "DIRECTX_11", "command_line_name": "dx11",
+          "module": "RHI_DX11", "source_folder": "DX/DX11", "graphics_libs": "sw_graphics_dx11_libs", "shipping_define": "SW_RHI_TARGET_DX11",
+          "stage_texture_unit_limit": 128, "stage_storage_buffer_limit": null },
+        { "name": "DirectX12", "shader_folder": "dx12", "command_line_argument": "DIRECTX_12", "command_line_name": "dx12",
+          "module": "RHI_DX12", "source_folder": "DX/DX12", "graphics_libs": "sw_graphics_dx12_libs", "shipping_define": "SW_RHI_TARGET_DX12",
+          "stage_texture_unit_limit": null, "stage_storage_buffer_limit": null },
+        { "name": "Vulkan", "shader_folder": "vulkan", "command_line_argument": "VULKAN", "command_line_name": "vk",
+          "module": "RHI_Vulkan", "source_folder": "Vulkan", "graphics_libs": "sw_graphics_vulkan_libs", "shipping_define": "SW_RHI_TARGET_VULKAN",
+          "stage_texture_unit_limit": null, "stage_storage_buffer_limit": null },
+        { "name": "OpenGL", "shader_folder": "opengl", "command_line_argument": "OPENGL", "command_line_name": "gl",
+          "module": "RHI_GL", "source_folder": "GL", "graphics_libs": "sw_graphics_gl_libs", "shipping_define": "SW_RHI_TARGET_OPENGL",
+          "stage_texture_unit_limit": 32, "stage_storage_buffer_limit": null },
+        { "name": "WebGPU", "shader_folder": "webgpu", "command_line_argument": "WEBGPU", "command_line_name": "wgpu",
+          "module": "RHI_WebGPU", "source_folder": "WebGPU", "graphics_libs": "sw_graphics_webgpu_libs", "shipping_define": "SW_RHI_TARGET_WEBGPU",
+          "stage_texture_unit_limit": 16, "stage_storage_buffer_limit": 8 }
+    ],
+
+    "platform_rhi_backends": [
+        { "platform": "Windows", "default": "DirectX12", "backends": [ "DirectX12", "DirectX11", "Vulkan", "OpenGL", "WebGPU" ], "scenario_backends": [ "DirectX12", "DirectX11", "Vulkan", "OpenGL" ] },
+        { "platform": "Linux", "default": "Vulkan", "backends": [ "Vulkan", "OpenGL", "WebGPU" ], "scenario_backends": [ "Vulkan", "OpenGL" ] },
+        { "platform": "Android", "default": "Vulkan", "backends": [ "Vulkan" ], "scenario_backends": [ "Vulkan" ] },
+        { "platform": "Web", "default": "WebGPU", "backends": [ "WebGPU" ], "scenario_backends": [ "WebGPU" ] }
+    ],
+
+    "target_excluded_asset_kinds": [
+        { "target": "Server", "kinds": [ "Texture", "ShaderBinary", "Audio" ] }
+    ]
+}

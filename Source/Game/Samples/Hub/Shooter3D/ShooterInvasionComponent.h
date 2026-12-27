@@ -25,10 +25,7 @@ namespace sw
         Active,      ///< 저격수가 판에 있다
         Resolved,    ///< 저격수를 쓰러뜨렸다(판을 다시 열 때까지 다시 오지 않는다)
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 난입 한 걸음이 시킨 일입니다. */
     enum class ShooterInvasionAction : uint8
     {
@@ -98,10 +95,7 @@ namespace sw
             return ShooterInvasionAction::Shoot;
         }
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class ShooterInvasionComponent
      * @brief 플레이어 오브젝트에 함께 붙어 난입을 부르고 저격수의 조준과 사격을 돌립니다.

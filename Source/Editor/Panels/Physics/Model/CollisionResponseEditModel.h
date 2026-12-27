@@ -1,6 +1,6 @@
 /**
  * @file CollisionResponseEditModel.h
- * @brief 충돌 응답 표 편집의 상태와 명령입니다 — 물리 설정(`physicssettings.xml`)의 프로필 × 채널 응답 격자를 보고 칸마다 막음 · 겹침 · 무시를 고칩니다. ImGui 를 모릅니다.
+ * @brief 충돌 응답 표 편집의 상태와 명령입니다 — 물리 설정(`physics_settings.xml`)의 프로필 × 채널 응답 격자를 보고 칸마다 막음 · 겹침 · 무시를 고칩니다. ImGui 를 모릅니다.
  * @details 문서는 파일 원문 그대로다 — 주석 · 자산 줄을 지키려고 원문을 고친다(`CatalogXMLText`), 고친 원문을 다시 읽어 `PhysicsSettings` 로 검사한다(틀리면 고치지 않는다).
  *          칸을 고치면 프로필의 `_listResponse` 에 그 채널 줄을 두거나(값이 채널 기본과 다를 때) 뺀다(같을 때) — 적힌 줄은 늘 기본과 다른 값만이다(언리얼 프리셋 편집과 같다).
  *          되돌리기는 문서 패널의 원문 단계다(`captureText` · `applyText`, 편집 알림은 `DocumentEditRecorder`).
@@ -67,8 +67,8 @@ namespace sw::editor
         bool resetResponse( uint32 profileIndex, uint32 channelIndex );
         /** @brief @p text 가 응답의 열거자 이름(물리 설정 파일의 철자, `getEnumName` 이 쓰는 글)이면 @p outResponse 에 담고 true 입니다(앞뒤 공백 무시). */
         [[nodiscard]] static bool parseResponse( string_view text, CollisionResponse& outResponse );
-        /** @brief 연 문서가 없을 때 여는 프로젝트 물리 설정의 에셋 경로입니다(엔진이 기동 때 읽는 표). View 가 물리 서비스 헤더를 보지 않게 Model 이 돌려준다. */
-        [[nodiscard]] static const utf8* getProjectDocumentPath();
+        /** @brief 연 문서가 없을 때 여는 프로젝트 물리 설정의 에셋 경로입니다(엔진이 기동 때 읽는 표 — `EngineDefaultAssets::_physicsSettings`). View 가 엔진 설정 헤더를 보지 않게 Model 이 돌려준다. */
+        [[nodiscard]] static const string& getProjectDocumentPath();
 
     private:
         ToolAssetLoadResult readDocument( string_view path, CollisionResponseDocument& outStaged, string& outStatus ) const override;

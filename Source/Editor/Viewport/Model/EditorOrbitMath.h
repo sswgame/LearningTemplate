@@ -26,7 +26,7 @@ namespace sw::editor
          * @param fovYRadians 세로 화면각(라디안)
          * @param viewportHeightPixels 뷰포트의 실제 높이(픽셀). 0 이하이면 팬을 하지 않도록 0 을 돌려준다.
          */
-        [[nodiscard]] static float32 panWorldPerPixel( float32 distance, float32 fovYRadians, float32 viewportHeightPixels )
+        [[nodiscard]] static float32 computePanWorldPerPixel( float32 distance, float32 fovYRadians, float32 viewportHeightPixels )
         {
             if ( viewportHeightPixels <= 0.0f )
                 return 0.0f;

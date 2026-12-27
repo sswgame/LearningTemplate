@@ -13,7 +13,7 @@
 #include "Game/Framework/Kits/Feature/Online/Social/Server/SocialLogic.h"
 #include "Game/Framework/Runtime/Online/Identity/Server/IAccountNameIndex.h"
 #include "Game/Framework/Runtime/Online/Ledger/LedgerTransferRequest.h"
-#include "Game/Framework/Runtime/Online/Ledger/Server/Ledger.h"
+#include "Game/Framework/Runtime/Online/Ledger/Server/LedgerStore.h"
 #include "Game/Framework/Runtime/Online/Store/Server/MemoryServiceStore.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceReadSetConnection.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceRecordCodec.h"
@@ -123,7 +123,7 @@ namespace
         uint64                _nextTag{ 1 };
 
         /** @param ledgerPolicy 원장 정책이다. 기본은 모든 자산이 이전 가능인 정책이다(공용 창고만 쓰는 케이스). */
-        explicit GuildFixture( const ILedgerPolicy& ledgerPolicy = getAllTransferablePolicy(), const GuildPolicy& policy = test::SocialTestPolicy::makeGuild() )
+        explicit GuildFixture( const ILedgerPolicy& ledgerPolicy = getAllTransferablePolicy(), const GuildSettings& policy = test::SocialTestPolicy::makeGuild() )
             : _database{}
             , _store{ &_database }
             , _service{}
@@ -208,7 +208,7 @@ namespace
         }
 
         /** @brief 분개 키를 붙인 떠나기(@p targetID 없음)나 내보내기입니다. 맡긴 몫을 돌려줄 때 키가 필요합니다. */
-        SocialServiceResult runKeyed( GuildOperation operation, AccountID accountID, AccountID targetID, string_view journalKey )
+        GuildCompletion completeKeyed( GuildOperation operation, AccountID accountID, AccountID targetID, string_view journalKey )
         {
             GuildRequest request;
             request._operation  = operation;
@@ -216,7 +216,18 @@ namespace
             request._targetID   = targetID;
             request._journalKey = string( journalKey );
             request._now        = kNow;
-            return runRequest( request )._result;
+            return runRequest( request );
+        }
+        SocialServiceResult runKeyed( GuildOperation operation, AccountID accountID, AccountID targetID, string_view journalKey )
+        {
+            return completeKeyed( operation, accountID, targetID, journalKey )._result;
+        }
+
+        /** @brief 완료가 알린 잔액 변경이 @p accountID 하나이고 그 값이 원장의 지금 잔액과 같은지 봅니다. */
+        bool isOnlyBalanceChange( const GuildCompletion& completion, AccountID accountID, string_view assetID = "cur.gold" )
+        {
+            return completion._listBalanceChange.size() == 1 && completion._listBalanceChange[0]._accountID == accountID &&
+                   completion._listBalanceChange[0]._balance._amount == getBalanceOf( accountID, assetID );
         }
 
         SocialServiceResult setOpen( AccountID accountID, bool bOpen )
@@ -497,7 +508,7 @@ SW_TEST_CASE( GuildLogicTest, RoleThresholdsFollowThePolicy )
 {
     for ( const GuildRole minRole : { GuildRole::Master, GuildRole::Member } )
     {
-        GuildPolicy policy          = test::SocialTestPolicy::makeGuild();
+        GuildSettings policy        = test::SocialTestPolicy::makeGuild();
         policy._minRecruitRole      = minRole;
         policy._minAnnouncementRole = minRole;
         policy._minStorageRole      = minRole;
@@ -645,11 +656,13 @@ SW_TEST_CASE( GuildLogicTest, StorageMovesFundsOnce )
     SW_REQUIRE_EQUAL( size_t( 1 ), deposited._listStorage.size() );
     SW_EXPECT_EQUAL( int64( 60 ), deposited._listStorage[0]._amount );
     SW_EXPECT_EQUAL( int64( 40 ), rig.getBalanceOf( kMember ) );
+    SW_EXPECT_TRUE( rig.isOnlyBalanceChange( deposited, kMember ) ); // 서비스가 이 목록을 경제 키트의 잔액 변경 알림으로 보낸다
 
     const GuildCompletion replayed = rig.transfer( GuildOperation::Deposit, kMember, 60, "test/dep.1" );
     SW_EXPECT_TRUE( replayed._result == SocialResult::Ok );
     SW_REQUIRE_EQUAL( size_t( 1 ), replayed._listStorage.size() );
     SW_EXPECT_EQUAL( int64( 60 ), replayed._listStorage[0]._amount );
+    SW_EXPECT_TRUE( replayed._listBalanceChange.empty() ); // 다시 온 요청의 잔액은 그때 값이라 알리지 않는다
     SW_EXPECT_EQUAL( int64( 40 ), rig.getBalanceOf( kMember ) );
 
     SW_EXPECT_TRUE( rig.transfer( GuildOperation::Deposit, kMember, 61, "test/dep.1" )._result.hasError( OnlineError::kInvalidRequest ) ); // 같은 키에 다른 내용
@@ -664,9 +677,11 @@ SW_TEST_CASE( GuildLogicTest, StorageMovesFundsOnce )
     SW_REQUIRE_EQUAL( size_t( 1 ), withdrawn._listStorage.size() );
     SW_EXPECT_EQUAL( int64( 50 ), withdrawn._listStorage[0]._amount );
     SW_EXPECT_EQUAL( int64( 10 ), rig.getBalanceOf( kOfficer ) );
+    SW_EXPECT_TRUE( rig.isOnlyBalanceChange( withdrawn, kOfficer ) );
 
     const GuildCompletion listed = rig.listStorage( kMember );
     SW_REQUIRE_EQUAL( size_t( 1 ), listed._listStorage.size() );
+    SW_EXPECT_TRUE( listed._listBalanceChange.empty() );
     SW_EXPECT_EQUAL( string( "cur.gold" ), listed._listStorage[0]._assetID.getText() );
     SW_EXPECT_EQUAL( int64( 50 ), listed._listStorage[0]._amount );
 }
@@ -974,11 +989,15 @@ SW_TEST_CASE( GuildLogicTest, DepositorShareReturnsOnLeaveAndKick )
     SW_EXPECT_TRUE( rig.setGrant( GuildOperation::GrantWithdrawal, kOfficer, kMaster, 5, 1 ) == SocialResult::Ok );
 
     SW_EXPECT_TRUE( rig.run( GuildOperation::Leave, kMember )._result.hasError( OnlineError::kInvalidRequest ) ); // 돌려주는 이동의 분개 키가 없다
-    SW_EXPECT_TRUE( rig.runKeyed( GuildOperation::Leave, kMember, kInvalidAccountID, "test/leave.1" ) == SocialResult::Ok );
+    const GuildCompletion left = rig.completeKeyed( GuildOperation::Leave, kMember, kInvalidAccountID, "test/leave.1" );
+    SW_EXPECT_TRUE( left._result == SocialResult::Ok );
     SW_EXPECT_EQUAL( int64( 20 ), rig.getBalanceOf( kMember, "cur.gem" ) );
+    SW_EXPECT_TRUE( rig.isOnlyBalanceChange( left, kMember, "cur.gem" ) );
 
-    SW_EXPECT_TRUE( rig.runKeyed( GuildOperation::Kick, kMaster, kOfficer, "test/kick.1" ) == SocialResult::Ok );
+    const GuildCompletion kicked = rig.completeKeyed( GuildOperation::Kick, kMaster, kOfficer, "test/kick.1" );
+    SW_EXPECT_TRUE( kicked._result == SocialResult::Ok );
     SW_EXPECT_EQUAL( int64( 20 ), rig.getBalanceOf( kOfficer, "cur.gem" ) );
+    SW_EXPECT_TRUE( rig.isOnlyBalanceChange( kicked, kOfficer, "cur.gem" ) ); // 알림은 내보낸 사람이 아니라 몫을 돌려받은 사람에게 간다
     SW_EXPECT_TRUE( rig.listStorage( kMaster )._listStorage.empty() );
     SW_EXPECT_TRUE( rig.runKeyed( GuildOperation::Leave, kMaster, kInvalidAccountID, "test/leave.2" ) == SocialResult::Ok ); // 남은 몫 · 허용이 없어 해산된다
 }
@@ -1072,7 +1091,7 @@ SW_TEST_CASE( GuildLogicTest, AccountDeletionHandsOverTheGuild )
     vector<LedgerBalance>                   listShare;
     StringBuilder<constant::buffer::kMax64> shareToken;
     shareToken.appendFormat( "%#.%#", ServiceKeyUtil::makeHex64( guildID ), ServiceKeyUtil::makeHex64( kMaster ) );
-    SW_REQUIRE_TRUE( Ledger::listBalances( rig._database, LedgerHolder::makeEscrow( "guild", shareToken.view() ), listShare ) ==
+    SW_REQUIRE_TRUE( LedgerStore::listBalances( rig._database, LedgerHolder::makeEscrow( "guild", shareToken.view() ), listShare ) ==
                      ServiceStoreResult::Ok );
     SW_EXPECT_TRUE( listShare.empty() ); // 돌려줄 계정이 없다 — 소각이다
     const GuildCompletion got = rig.run( GuildOperation::Get, kOfficer );
@@ -1112,7 +1131,7 @@ SW_TEST_CASE( GuildLogicTest, AccountDeletionDissolvesASoloGuild )
     SW_EXPECT_EQUAL( 0, rig._database.countRecords( GuildLogic::getMemberTable() ) );
     SW_EXPECT_EQUAL( 0, rig._database.countRecords( GuildLogic::getAccountGuildTable() ) );
     vector<LedgerBalance> listStorage;
-    SW_REQUIRE_TRUE( Ledger::listBalances( rig._database, LedgerHolder::makeEscrow( "guild", ServiceKeyUtil::makeHex64( guildID ) ), listStorage ) == ServiceStoreResult::Ok );
+    SW_REQUIRE_TRUE( LedgerStore::listBalances( rig._database, LedgerHolder::makeEscrow( "guild", ServiceKeyUtil::makeHex64( guildID ) ), listStorage ) == ServiceStoreResult::Ok );
     SW_EXPECT_TRUE( listStorage.empty() );
 }
 
@@ -1174,7 +1193,7 @@ namespace
         {
             return ServiceStoreTestAccess::listRecords( _otherServer._database, table, query, outListRecord );
         }
-        ServiceStoreResult commit( const ServiceTransaction& transaction, ServiceCommitResponse* pOutInfo ) override
+        ServiceStoreResult commit( const ServiceTransaction& transaction, ServiceCommitResult* pOutInfo ) override
         {
             if ( _cutCount == 0 )
             {
@@ -1299,7 +1318,7 @@ SW_TEST_CASE( GuildLogicTest, StoragePagesReachEveryItem )
         request._journalKey = string( journalKey.view() );
         request._reason     = "test.grant";
         LedgerTransferResult result;
-        SW_REQUIRE_TRUE( Ledger::executeTransfer( rig._database, request, result ) == LedgerResult::Ok );
+        SW_REQUIRE_TRUE( LedgerStore::executeTransfer( rig._database, request, result ) == LedgerResult::Ok );
     }
     for ( const AccountID depositorID : { kMaster, kOfficer, kMember } )
     {
@@ -1365,7 +1384,7 @@ SW_TEST_CASE( GuildLogicTest, StoragePageSizeIsCappedByTheServer )
         request._journalKey = string( journalKey.view() );
         request._reason     = "test.grant";
         LedgerTransferResult result;
-        SW_REQUIRE_TRUE( Ledger::executeTransfer( rig._database, request, result ) == LedgerResult::Ok );
+        SW_REQUIRE_TRUE( LedgerStore::executeTransfer( rig._database, request, result ) == LedgerResult::Ok );
     }
 
     const GuildCompletion capped = rig.listStorage( kMember, GuildStorageCursor{}, 1000000 );
@@ -1536,12 +1555,12 @@ SW_TEST_CASE( GuildLogicTest, AccountDeletionBurnsEveryShareRecordPastOnePage )
     request._journalKey = "test/share.last";
     request._reason     = "test.grant";
     LedgerTransferResult result;
-    SW_REQUIRE_TRUE( Ledger::executeTransfer( rig._database, request, result ) == LedgerResult::Ok );
+    SW_REQUIRE_TRUE( LedgerStore::executeTransfer( rig._database, request, result ) == LedgerResult::Ok );
 
     SW_REQUIRE_TRUE( GuildLogic::deleteAccount( rig._database, kOutside, kNow ) == ServiceStoreResult::Ok );
     SW_EXPECT_EQUAL( 0, rig._database.countRecords( GuildLogic::getDepositorTable() ) );
     vector<LedgerBalance> listShare;
-    SW_REQUIRE_TRUE( Ledger::listBalances( rig._database, LedgerHolder::makeEscrow( "guild", token ), listShare ) == ServiceStoreResult::Ok );
+    SW_REQUIRE_TRUE( LedgerStore::listBalances( rig._database, LedgerHolder::makeEscrow( "guild", token ), listShare ) == ServiceStoreResult::Ok );
     SW_EXPECT_TRUE( listShare.empty() );
 }
 
@@ -1561,6 +1580,7 @@ SW_TEST_CASE( GuildLogicTest, DonationRaisesGuildOnceWithinDailyLimit )
     SW_EXPECT_EQUAL( int64( 110 ), donated._activity._experience ); // 납품 60 + 퀘스트 50
     SW_EXPECT_EQUAL( int64( 60 ), donated._activity._donatedToday );
     SW_EXPECT_EQUAL( int64( 40 ), rig.getBalanceOf( kMember ) );
+    SW_EXPECT_TRUE( rig.isOnlyBalanceChange( donated, kMember ) );
 
     const GuildCompletion again = rig.donate( kMember, 60, "test/donate.1" );
     SW_EXPECT_TRUE( again._result == SocialResult::Ok );
@@ -1703,9 +1723,9 @@ SW_TEST_CASE( GuildLogicTest, DonationScoresBothNodeAndSiegeWar )
     SW_REQUIRE_EQUAL( size_t( 3 ), scored._activity._listBase.size() );
     SW_EXPECT_EQUAL( otherID, scored._activity._listBase[0]._ownerGuildID );
     SW_EXPECT_EQUAL( guildID, scored._activity._listBase[0]._attackerGuildID );
-    SW_EXPECT_EQUAL( int64( 40 ), scored._activity._listBase[0]._attackerScore );
+    SW_EXPECT_EQUAL( int64( 48 ), scored._activity._listBase[0]._attackerScore ); // 40 에 성(castle)의 전쟁 점수 +20%
     SW_EXPECT_EQUAL( otherID, scored._activity._listBase[2]._attackerGuildID );
-    SW_EXPECT_EQUAL( int64( 40 ), scored._activity._listBase[2]._ownerScore );
+    SW_EXPECT_EQUAL( int64( 48 ), scored._activity._listBase[2]._ownerScore );
 }
 
 /** @brief [GuildLogicTest] 해산한 길드의 거점은 빈 거점이 된다 */
@@ -1746,7 +1766,7 @@ SW_TEST_CASE( GuildLogicTest, BrowseListsOpenGuildsAndInvites )
 /** @brief [GuildLogicTest] 활동 설정은 겹치는 id 와 화폐가 아닌 납품 자산을 거절한다 */
 SW_TEST_CASE( GuildLogicTest, ActivityPolicyRejectsBadData )
 {
-    GuildActivityPolicy policy = test::SocialTestPolicy::makeActivity();
+    GuildActivitySettings policy = test::SocialTestPolicy::makeActivity();
     SW_EXPECT_TRUE( policy.validate().has_value() );
     policy._listBase[1]._id = "harbor";
     SW_EXPECT_TRUE( policy.validate().has_value() == false );

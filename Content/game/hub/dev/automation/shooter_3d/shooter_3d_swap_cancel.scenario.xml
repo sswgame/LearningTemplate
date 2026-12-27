@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  사격장의 무기 교체 캔슬 — 소총 재장전 중에 권총으로 바꾸면 바로 쏘고(연사 · 장전 대기가 따라오지 않는다), 넣은 소총의 재장전은 끊긴다.
+  실행: App -scenario=dev/game/automation/shooter_3d/shooter_3d_swap_cancel.scenario.xml -unattended
+-->
+<Scenario name="game.shooter_3d.shooter_3d_swap_cancel" fixedDelta="0.0166667" timeoutFrames="600" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+	<Launch variable="gv_firstMinigame" value="shooter3d"/>
+	<Variable name="gv_hubAutoPlay" value="0"/>
+	<WaitUntil watch="Object.Y" target="Player" near="1.69" tolerance="0.05" timeoutFrames="30"/>
+	<Expect watch="Shooter.WeaponIndex" equals="0"/>
+	<Press slot="Mouse.Left"/>
+	<AdvanceSimulation frames="2"/>
+	<Release slot="Mouse.Left"/>
+	<Expect watch="Shooter.ShotCount" equals="1"/>
+	<Tap slot="Key.R" hold="2"/>
+	<WaitUntil watch="Shooter.Reloading" equals="1" timeoutFrames="5"/>
+	<Tap slot="Key.Digit3" hold="2"/>
+	<WaitUntil watch="Shooter.WeaponIndex" equals="2" timeoutFrames="5"/>
+	<Press slot="Mouse.Left"/>
+	<WaitUntil watch="Shooter.ShotCount" equals="2" timeoutFrames="5"/>
+	<Release slot="Mouse.Left"/>
+	<!-- 곧바로 돌아온다 — 끊지 않았으면 1.8 초 장전이 아직 돌고 있다 -->
+	<Tap slot="Key.Digit1" hold="2"/>
+	<WaitUntil watch="Shooter.WeaponIndex" equals="0" timeoutFrames="5"/>
+	<Expect watch="Shooter.Reloading" equals="0"/>
+	<Pass/>
+</Scenario>

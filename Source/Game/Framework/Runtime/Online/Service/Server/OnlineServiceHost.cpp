@@ -9,6 +9,10 @@
 #include "Core/Serialization/ByteReader.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
+#include "Core/Time/IClock.h"
+
+#include "Engine/Base/DeterministicRunSubsystem.h"
+#include "Engine/Diagnostics/Observability/MetricRegistry.h"
 
 #include "Game/Framework/Runtime/Online/Config/Server/RemoteConfig.h"
 #include "Game/Framework/Runtime/Online/Identity/Server/IAccountBlockList.h"
@@ -18,26 +22,47 @@
 #include "Game/Framework/Runtime/Online/Store/ServiceKey.h"
 
 #include "Foundation/Network/Transport/IStreamTransport.h"
+#include "Foundation/Reflection/EnumNameCache.h"
 
 namespace sw
 {
     namespace
     {
+        /** @brief 전송 누계 칸 하나를 내보내는 지표의 이름과 설명입니다. */
+        struct StreamStatMetric
+        {
+            const utf8* _pName;
+            const utf8* _pHelp;
+        };
+
         /** @brief 로그인한 계정의 서버 전체 요청 창 `host/acct/<계정 16진>` 입니다(휘발 저장소). 값은 창 안에서 센 수다. */
-        struct HostAccountWindowKeyShape
+        struct HostAccountWindowKeyLayout
         {
             static constexpr const utf8* kLayout = "host/acct/%x";
         };
         /** @brief 로그인 전 주소의 서버 전체 요청 창 `host/addr/<주소 키 16진>` 입니다(`NetAddress::makeLimitKey`). */
-        struct HostRemoteWindowKeyShape
+        struct HostRemoteWindowKeyLayout
         {
             static constexpr const utf8* kLayout = "host/addr/%x";
         };
-        using HostAccountWindowKey = ServiceKey<HostAccountWindowKeyShape>;
-        using HostRemoteWindowKey  = ServiceKey<HostRemoteWindowKeyShape>;
+        using HostAccountWindowKey = ServiceKey<HostAccountWindowKeyLayout>;
+        using HostRemoteWindowKey  = ServiceKey<HostRemoteWindowKeyLayout>;
 
         struct OnlineServiceHostInternal
         {
+            /// 전송 누계 칸마다 지표 하나다. 칸을 더하면 줄이 모자라 컴파일이 멈춘다 — 세기만 하고 내보내지 않는 칸이 생기지 않는다.
+            static constexpr auto kArrStreamStatMetric = EnumArray<StreamTransportStat, StreamStatMetric>::makeKeyed( {
+                {          StreamTransportStat::AcceptedCount,                                                         { "service_stream_accepted_total", "Service stream connections accepted" }},
+                {         StreamTransportStat::ConnectedCount,                                             { "service_stream_connected_total", "Service stream connections this process opened" }},
+                {            StreamTransportStat::ClosedCount,                                                             { "service_stream_closed_total", "Service stream connections closed" }},
+                {          StreamTransportStat::ReceivedBytes,                                                     { "service_stream_received_bytes_total", "Bytes received on service streams" }},
+                {              StreamTransportStat::SentBytes,                                                             { "service_stream_sent_bytes_total", "Bytes sent on service streams" }},
+                {       StreamTransportStat::ReceiveCallCount,                                                     { "service_stream_receive_calls_total", "Completed reads on service streams" }},
+                {          StreamTransportStat::SendCallCount,                                                       { "service_stream_send_calls_total", "Completed writes on service streams" }},
+                {StreamTransportStat::RejectedAtCapacityCount, { "service_stream_rejected_at_capacity_total", "Accepted sockets closed because the connection limit or the slot table was full" }},
+                { StreamTransportStat::RejectedPerRemoteCount,     { "service_stream_rejected_per_remote_total", "Accepted sockets closed because the per-address connection limit was reached" }},
+            } );
+
             /** @brief 노출이 @p exposure 인 서비스가 이 연결의 요청을 받는지입니다. GM 서비스는 GM 리슨의 연결만 받는다(GM 리슨이 없으면 기동이 멈춘다). */
             static bool isServedOn( OnlineServiceExposure exposure, bool bAdminConnection )
             {
@@ -63,10 +88,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class OnlineServiceHost::ListenerTransport
      * @brief 리슨마다 빌린 전송 하나(플레이어 · GM)를 묶어 전송 하나로 보입니다.
@@ -207,10 +229,7 @@ namespace sw
         IStreamHandler*   _pHandler;
         uint32            _listenerCount;
     };
-} // namespace sw
 
-namespace sw
-{
     OnlineServiceHost::OnlineServiceHost()
         : _settings{}
         , _endpoint{}
@@ -223,6 +242,7 @@ namespace sw
         , _responseBytes{}
         , _mapConnection{}
         , _mapAccountToConnection{}
+        , _streamMetrics{}
         , _pServerBus{}
         , _listenerTransport{}
         , _pBlockList{ nullptr }
@@ -257,8 +277,10 @@ namespace sw
             return unexpected( Error{ ErrorKind::InvalidArgument, "online service host needs _pServerBusReadLog with a server bus transport (the assembly owns the bus read metric)" } );
         _settings          = settings;
         _listenerTransport = make_unique<ListenerTransport>( pTransport, settings._pAdminTransport );
-        _pServerBus        = settings._pServerBusTransport != nullptr ? make_unique<ServerBus>( *settings._pServerBusTransport, *settings._pServerBusReadLog ) : nullptr;
-        _schemaHash        = OnlineProtocolRegistry::computeSchemaHash(); // 서비스를 올린 뒤 기동 때 한 번. 같은 빌드의 클라이언트와 같은 값이다
+        // 빌린 전송의 누계는 내려도 남는다. 같은 전송으로 다시 띄웠을 때 지난 몫을 한 번 더 세지 않게, 받기 시작하기 전의 누계를 이미 센 것으로 둔다.
+        _streamMetrics._reported = _listenerTransport->getStats();
+        _pServerBus              = settings._pServerBusTransport != nullptr ? make_unique<ServerBus>( *settings._pServerBusTransport, *settings._pServerBusReadLog ) : nullptr;
+        _schemaHash              = OnlineProtocolRegistry::computeSchemaHash(); // 서비스를 올린 뒤 기동 때 한 번. 같은 빌드의 클라이언트와 같은 값이다
         if ( _endpoint.initialize( _listenerTransport.get(), settings._endpointSettings ) == false )
         {
             releaseTransportSide();
@@ -293,8 +315,44 @@ namespace sw
         }
         _cacheRouter.initialize( *settings._pCacheStore );
         _requestWindow.initialize( _cacheRouter );
+        if ( settings._pMetricRegistry != nullptr )
+            registerStreamMetrics( *settings._pMetricRegistry );
         _bInitialized = SW_TRUE;
         return {};
+    }
+
+    void OnlineServiceHost::registerStreamMetrics( MetricRegistry& registry )
+    {
+        for ( const StreamCloseReason reason : EnumRange<StreamCloseReason>{} )
+        {
+            if ( reason == StreamCloseReason::None )
+                continue; // 닫힘 사유가 아니다
+            const vector<MetricLabel> listLabel{
+                MetricLabel{ "reason", getEnumName( reason ) }
+            };
+            _streamMetrics._arrDisconnectCounter[reason] = registry.registerCounter( "service_stream_disconnects_total", "Service stream connections closed, by reason", listLabel );
+        }
+        for ( const StreamTransportStat stat : EnumRange<StreamTransportStat>{} )
+        {
+            const StreamStatMetric& metric            = OnlineServiceHostInternal::kArrStreamStatMetric[stat];
+            _streamMetrics._arrTransportCounter[stat] = registry.registerCounter( metric._pName, metric._pHelp );
+        }
+        _streamMetrics._pOpenGauge = registry.registerGauge( "service_stream_open_connections", "Service stream connections open at the transport (handshakes in progress included)" );
+    }
+
+    void OnlineServiceHost::recordStreamMetrics()
+    {
+        if ( _streamMetrics._pOpenGauge == nullptr )
+            return; // 레지스트리를 주지 않았거나 등록이 오류로 끝났다(레지스트리가 남겼다)
+        const StreamTransportStats stats = _listenerTransport->getStats();
+        for ( const StreamTransportStat stat : EnumRange<StreamTransportStat>{} )
+        {
+            MetricCounter* const pCounter = _streamMetrics._arrTransportCounter[stat];
+            if ( pCounter != nullptr )
+                pCounter->add( stats._arrTotal[stat] - _streamMetrics._reported._arrTotal[stat] );
+        }
+        _streamMetrics._pOpenGauge->set( static_cast<float64>( stats._openCount ) );
+        _streamMetrics._reported = stats;
     }
 
     void OnlineServiceHost::shutdown()
@@ -328,12 +386,21 @@ namespace sw
     void OnlineServiceHost::releaseTransportSide()
     {
         if ( _listenerTransport != nullptr )
+        {
+            // 전송을 내리며 닫는 연결은 poll 이 더 돌지 않아 `onEndpointClosed` 로 오지 않는다. 여기서 종료 사유로 세고, 마지막 누계와 열린 연결 수(0)를 올린다.
+            const int32 openCount = _listenerTransport->getStats()._openCount;
             _listenerTransport->shutdown();
+            MetricCounter* const pShutdownCounter = _streamMetrics._arrDisconnectCounter[StreamCloseReason::Shutdown];
+            if ( pShutdownCounter != nullptr )
+                pShutdownCounter->add( static_cast<uint64>( openCount ) );
+            recordStreamMetrics();
+        }
         _requestServer.shutdown();
         _endpoint.shutdown();
         _mapConnection.clear();
         _mapAccountToConnection.clear();
-        _listenerTransport.reset(); // 엔드포인트가 내려간 뒤 — 엔드포인트는 이 묶음을 전송으로 들고 있었다
+        _streamMetrics = StreamMetrics{}; // 시리즈는 레지스트리 것이다 — 다시 띄우면 `initialize` 가 전송의 누계에 맞춰 이어 센다
+        _listenerTransport.reset();       // 엔드포인트가 내려간 뒤 — 엔드포인트는 이 묶음을 전송으로 들고 있었다
     }
 
     bool OnlineServiceHost::registerServerService( IOnlineServerService* pService )
@@ -350,7 +417,7 @@ namespace sw
             // Reject: 부른 쪽(`IOnlineServerKit::registerServerService`)이 false 를 `AlreadyExists` 오류로 바꿔 서버 기동을 멈춘다. 언리얼 · Godot 의 클래스 등록처럼 먼저 것을 둔다.
             StringBuilder<constant::buffer::kMax32> rangeName;
             rangeName.appendFormat( "%#", static_cast<uint32>( range ) );
-            reportRegistrationRejected( RegistrationResult::DuplicateName, "Online service method range", rangeName.view(), nullptr, DuplicateNamePolicy::Reject );
+            RegistrationUtil::reportRejected( RegistrationResult::DuplicateName, "Online service method range", rangeName.view(), nullptr, DuplicateNamePolicy::Reject );
             return false;
         }
         if ( _bInitialized == SW_TRUE )
@@ -391,6 +458,7 @@ namespace sw
         if ( _settings._transportSettings._ioThreadCount == 0 )
             (void)_listenerTransport->pollIO( 0 );
         (void)_endpoint.poll( *this );
+        recordStreamMetrics();
         _requestServer.update();
         (void)_cacheRouter.poll();
         if ( _settings._pServerBusTransport != nullptr )
@@ -403,7 +471,12 @@ namespace sw
             }
         }
         if ( _settings._pServiceStore != nullptr )
+        {
+            // 고정 걸음 실행은 시뮬레이션 시각이 벽시계보다 앞서 간다. 맡긴 저장 일을 이 걸음에서 끝내지 않으면 요청 하나에 드는 시뮬레이션 시간이 디스크 속도에 달린다. 시한을 넘긴 일은 다음 갱신이 거둔다.
+            if ( DeterministicRunUtil::getRunPolicy().getFixedFrameDelta() > Duration::zero() )
+                (void)_settings._pServiceStore->drain( Deadline::after( ClockReference::realTime(), ServiceStore::kStopDrain ) );
             (void)_settings._pServiceStore->pollCompletions(); // 끝난 저장 일의 complete 가 맡긴 서비스를 부른다 — 서비스 틱보다 먼저
+        }
         for ( IOnlineServerService* pService : _listService )
         {
             pService->onServiceTick( *this, now );
@@ -430,7 +503,7 @@ namespace sw
     {
         if ( accountID == kInvalidAccountID )
             return AccountLinkResult::InvalidAccount;
-        const auto connectionIt = _mapConnection.find( connection.packed() );
+        const auto connectionIt = _mapConnection.find( connection.getPacked() );
         if ( connectionIt == _mapConnection.end() )
             return AccountLinkResult::ConnectionGone;
         if ( connectionIt->second._accountID != kInvalidAccountID && connectionIt->second._accountID != accountID )
@@ -460,14 +533,14 @@ namespace sw
             return;
         const StreamConnectionHandle connection = boundIt->second;
         _mapAccountToConnection.erase( boundIt );
-        const auto connectionIt = _mapConnection.find( connection.packed() );
+        const auto connectionIt = _mapConnection.find( connection.getPacked() );
         if ( connectionIt != _mapConnection.end() )
             connectionIt->second._accountID = kInvalidAccountID;
         _endpoint.close( connection, StreamCloseMode::Graceful );
         notifyAccountLeft( accountID );
     }
 
-    bool OnlineServiceHost::findConnection( AccountID accountID, StreamConnectionHandle& outConnection ) const
+    bool OnlineServiceHost::tryGetConnection( AccountID accountID, StreamConnectionHandle& outConnection ) const
     {
         const auto boundIt = _mapAccountToConnection.find( accountID );
         if ( boundIt == _mapAccountToConnection.end() )
@@ -479,7 +552,7 @@ namespace sw
     bool OnlineServiceHost::sendPush( AccountID accountID, uint16 kind, const BitWriter& body )
     {
         StreamConnectionHandle connection;
-        if ( findConnection( accountID, connection ) == false )
+        if ( tryGetConnection( accountID, connection ) == false )
             return false;
         return sendPushToConnection( connection, kind, body );
     }
@@ -487,7 +560,7 @@ namespace sw
     bool OnlineServiceHost::sendPushFrom( AccountID senderID, AccountID accountID, uint16 kind, const BitWriter& body )
     {
         StreamConnectionHandle connection;
-        if ( findConnection( accountID, connection ) == false )
+        if ( tryGetConnection( accountID, connection ) == false )
             return false;
         // 관계를 아직 읽지 않았으면(Unknown) 막힌 것처럼 버린다. 로그인 직후에 막은 사람의 초대가 새지 않게 한다(채팅의 실시간 전달과 같은 규칙).
         const bool bBlocked = _pBlockList != nullptr && senderID != kInvalidAccountID && _pBlockList->getBlockState( accountID, senderID ) != AccountBlockState::NotBlocked;
@@ -577,7 +650,7 @@ namespace sw
 
     void OnlineServiceHost::onEndpointOpened( StreamConnectionHandle handle, const NetAddress& remote, StreamOpenOrigin /*origin*/ )
     {
-        ConnectionState& connection = _mapConnection[handle.packed()];
+        ConnectionState& connection = _mapConnection[handle.getPacked()];
         connection                  = ConnectionState{};
         connection._remoteKey       = remote.makeLimitKey();
         connection._bAdminListener  = _listenerTransport->isAdminConnection( handle ) ? SW_TRUE : SW_FALSE;
@@ -590,14 +663,18 @@ namespace sw
         // 클라이언트 → 서버 Message 프레임은 이 틀에 없다(요청-응답만) — 버린다.
     }
 
-    void OnlineServiceHost::onEndpointClosed( StreamConnectionHandle handle, StreamCloseReason /*reason*/ )
+    void OnlineServiceHost::onEndpointClosed( StreamConnectionHandle handle, StreamCloseReason reason )
     {
+        // 엔드포인트가 정한 마지막 사유다(프로토콜 오류 · 보낼 줄 넘침은 전송이 아는 사유보다 앞선다). 열린 적 없는 연결(핸드셰이크 시한)도 한 번 온다.
+        MetricCounter* const pDisconnectCounter = reason < StreamCloseReason::Count ? _streamMetrics._arrDisconnectCounter[reason] : nullptr;
+        if ( pDisconnectCounter != nullptr )
+            pDisconnectCounter->add();
         _requestServer.onConnectionClosed( handle );
         for ( IOnlineServerService* pService : _listService )
         {
             pService->onConnectionClosed( *this, handle );
         }
-        const auto connectionIt = _mapConnection.find( handle.packed() );
+        const auto connectionIt = _mapConnection.find( handle.getPacked() );
         if ( connectionIt == _mapConnection.end() )
             return;
         const AccountID accountID = connectionIt->second._accountID;
@@ -614,7 +691,7 @@ namespace sw
 
     void OnlineServiceHost::onNetRequest( NetRequestServer& /*server*/, const NetRequestContext& context )
     {
-        const auto connectionIt = _mapConnection.find( context._token._handle.packed() );
+        const auto connectionIt = _mapConnection.find( context._token._handle.getPacked() );
         if ( connectionIt == _mapConnection.end() )
             return; // 닫히는 연결
         ConnectionState& connection = connectionIt->second;
@@ -649,14 +726,14 @@ namespace sw
 
     void OnlineServiceHost::recordRequest( string_view key, const SharedWindowLimit& limit, WaitingRequest&& waiting )
     {
-        _requestWindow.record( key, limit, [this, waiting = std::move( waiting )]( const SharedWindowReply& windowReply )
+        _requestWindow.record( key, limit, [this, waiting = std::move( waiting )]( const SharedWindowDecision& windowReply )
         { dispatchRequest( waiting, windowReply ); } );
     }
 
-    void OnlineServiceHost::dispatchRequest( const WaitingRequest& waiting, const SharedWindowReply& windowReply )
+    void OnlineServiceHost::dispatchRequest( const WaitingRequest& waiting, const SharedWindowDecision& windowReply )
     {
         const NetRequestContext& context      = waiting._context;
-        const auto               connectionIt = _mapConnection.find( context._token._handle.packed() );
+        const auto               connectionIt = _mapConnection.find( context._token._handle.getPacked() );
         if ( connectionIt == _mapConnection.end() )
             return; // 셈을 기다리는 사이 닫힌 연결
         ConnectionState& connection = connectionIt->second;
@@ -664,7 +741,7 @@ namespace sw
         if ( windowReply._result == SharedWindowResult::OverLimit )
         {
             BitWriter detail;
-            detail.writeVarUint( static_cast<uint64>( windowReply._retryAfter.toMilliseconds() ) ); // 와이어는 밀리초 정수다
+            OnlineError::writeRetryAfter( detail, windowReply._retryAfter );
             (void)respondError( context._token, OnlineError::kRateLimited, &detail );
             return;
         }

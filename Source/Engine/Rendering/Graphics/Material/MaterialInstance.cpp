@@ -5,10 +5,12 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Hash/Hash.h"
 #include "Core/Math/VectorMath.h"
+#include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
 #include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Data/Asset/AssetManager.h"
+#include "Engine/Rendering/Graphics/Material/IMaterialChangeListener.h"
 #include "Engine/Rendering/Graphics/Material/Material.h"
 #include "Engine/Rendering/Graphics/Material/MaterialCache.h"
 #include "Engine/Rendering/Graphics/Material/MaterialPacking.h"
@@ -27,39 +29,20 @@ namespace sw
     {
         struct MaterialInstanceInternal
         {
-            /** @brief 실수 칸의 성분 수입니다. 실수가 아니면 0 입니다. */
-            static uint32 getFloatComponentCount( MaterialPropertyKind type )
-            {
-                switch ( type )
-                {
-                    case MaterialPropertyKind::Float:
-                    case MaterialPropertyKind::Range:
-                        return 1;
-                    case MaterialPropertyKind::Float2:
-                        return 2;
-                    case MaterialPropertyKind::Float3:
-                        return 3;
-                    case MaterialPropertyKind::Float4:
-                    case MaterialPropertyKind::Color:
-                        return 4;
-                    default:
-                        return 0;
-                }
-            }
-
             /**
              * @brief 부모의 매개변수 모양(셰이더 타입)이 쓰려는 값의 모양과 맞는지 봅니다. 어긋나면 로그 id 와 함께 false 입니다.
              * @details float4 글("0.5 0 0 0")을 스칼라(Float/Range)에 쓰면 패킹이 못 읽는 글로 거절한다. 부모에 없는 이름은 다른 변형이 쓸 수 있어 통과시킨다.
              *          쓸 때가 아니라 렌더 사본을 만들 때(`rebuildRenderData`, 게임 스레드, 부모 초기화 뒤) 본다 — 부모의 속성 목록은 디바이스 초기화가 채우고
              *          맞추므로 쓸 때 읽으면 비어 있거나(검사가 조용히 빠진다) 비동기 씬 로드 워커에서 게임 스레드의 초기화와 겹친다(언리얼 MID 도 쓸 때는 이름 · 값만 둔다).
              */
-            [[nodiscard]] static bool canAcceptShape( const MaterialProperty* pProp, bool bScalar )
+            [[nodiscard]] static bool validateShape( const MaterialProperty* pProp, bool bScalar )
             {
                 if ( pProp == nullptr )
                     return true;
                 const MaterialPropertyKind shaderType     = pProp->_shaderType;
-                const bool                 bIsScalar      = shaderType == MaterialPropertyKind::Float;
-                const bool                 bIsVector      = shaderType == MaterialPropertyKind::Float2 || shaderType == MaterialPropertyKind::Float3 || shaderType == MaterialPropertyKind::Float4;
+                const uint32               componentCount = MaterialPacking::getFloatComponentCount( shaderType ); // 실수 벡터가 아니면 0 — 모양을 따지지 않는다
+                const bool                 bIsScalar      = componentCount == 1;
+                const bool                 bIsVector      = componentCount > 1;
                 const bool                 bShapeMismatch = bScalar ? bIsVector : bIsScalar;
                 if ( bShapeMismatch )
                 {
@@ -98,10 +81,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     shared_ptr<MaterialInstance> MaterialInstance::create( Material* pParentMaterial )
     {
         return sw::make_shared<MaterialInstance>( CreateKey{}, pParentMaterial );
@@ -130,16 +110,16 @@ namespace sw
     MaterialInstance::~MaterialInstance()
     {
         // 지켜보기에서 먼저 뺀다. 묻는 중이면 끝날 때까지 기다리므로, 아래에서 놓는 덮어쓰기를 다른 스레드의 묻기가 읽지 않는다.
-        MaterialCache* const pCache = MaterialCache::findBound();
+        MaterialCache* const pCache = AssetManager::findAssetCache<MaterialCache>( engine::findSubsystem<AssetManager>() );
         if ( pCache != nullptr )
-            pCache->getCompletionWatch().unwatch( this );
+            pCache->getCompletionWatch().untrack( this );
         // 텍스처를 요청한 디바이스가 죽었으면 clearRHI 가 이미 비웠다. 남아 있으면 살아 있는 디바이스다. 상수 버퍼는 프록시가 놓는다.
         releaseTextureOverrides();
     }
 
-    MaterialCompletionWatch::PollResult MaterialInstance::pollTextureCompletion( void* pOwner )
+    MaterialPendingLoadTracker::PollResult MaterialInstance::pollTextureCompletion( void* pOwner )
     {
-        return static_cast<const MaterialInstance*>( pOwner )->hasPendingTextureLoad() ? MaterialCompletionWatch::PollResult::Pending : MaterialCompletionWatch::PollResult::Complete;
+        return static_cast<const MaterialInstance*>( pOwner )->hasPendingTextureLoad() ? MaterialPendingLoadTracker::PollResult::Pending : MaterialPendingLoadTracker::PollResult::Complete;
     }
 
     bool MaterialInstance::hasPendingTextureLoad() const
@@ -176,7 +156,7 @@ namespace sw
         // 부모를 직접 그리지 않아도 부모의 레이아웃 · 텍스처 SRV 를 맞춘다 — 그래야 아래 세대 비교가 부모의 새 바이트를 본다.
         _pParentMaterial->syncRenderState( inputs );
         // 텍스처는 부모가 빌린 디바이스로 요청한다. 부모가 아직 초기화 전이면 디바이스가 없어 덮어쓴 텍스처를 미룬다(그동안 부모 텍스처가 보인다).
-        IRHIDevice* pDevice = _pParentMaterial->getRHIDevice();
+        IRHIDevice* pDevice = _pParentMaterial->findRHIDevice();
         // 텍스처 덮어쓰기의 새 SRV(다시 올림 · 비동기 로드 끝)는 텍스처 캐시의 세대가 알린다 — 장면 스냅샷도 그 세대를 함께 본다.
         const bool bTextureChanged = pDevice != nullptr && syncTextureOverrides( pDevice );
         // 부모 값이 바뀌었으면(값 · 레이아웃 · 다시 로드 · 텍스처 슬롯) 사본도 낡았다. 덮어쓰기가 바뀔 때만 다시 만들면 덮어쓰지 않은 파라미터에서
@@ -246,7 +226,7 @@ namespace sw
             }
             if ( MaterialPacking::isTextureType( pProp->_type ) )
             {
-                rebuildRenderData( _pParentMaterial->getRHIDevice() ); // 텍스처 칸에 글로 쓴 값 — 같은 칸의 텍스처 덮어쓰기가 뒤에 얹혀야 한다
+                rebuildRenderData( _pParentMaterial->findRHIDevice() ); // 텍스처 칸에 글로 쓴 값 — 같은 칸의 텍스처 덮어쓰기가 뒤에 얹혀야 한다
                 return;
             }
             if ( data == nullptr )
@@ -254,7 +234,7 @@ namespace sw
             // 거절된 값(모양 어긋남 · 못 읽는 글)은 앞 값이 아니라 부모 값이다 — 칸을 부모 값으로 되돌린 뒤 쓴다(통째로 짓는 길과 같은 결과).
             if ( pProp->_offset + pProp->_size <= parentBytes.size() && pProp->_offset + pProp->_size <= data->_bytes.size() )
                 Memory::copy( data->_bytes.data() + pProp->_offset, parentBytes.data() + pProp->_offset, pProp->_size );
-            if ( valueOverride._kind == ValueKind::Text || MaterialInstanceInternal::canAcceptShape( pProp, valueOverride._kind == ValueKind::Scalar ) )
+            if ( valueOverride._kind == ValueKind::Text || MaterialInstanceInternal::validateShape( pProp, valueOverride._kind == ValueKind::Scalar ) )
                 packValueOverride( valueOverride, data->_bytes );
             else
                 valueOverride._name = hashed_string{}; // 알렸다 — 아래에서 뺀다
@@ -285,7 +265,7 @@ namespace sw
         // 어긋난 값은 한 번 알리고 버린다(쓸 때 거절하던 것과 같은 결과) — 남겨 두면 사본을 만들 때마다 다시 알린다.
         const Material* pParent = _pParentMaterial;
         VectorUtil::removeIf( _listValueOverride, [pParent]( const ValueOverride& valueOverride )
-        { return valueOverride._kind != ValueKind::Text && MaterialInstanceInternal::canAcceptShape( pParent->findProperty( valueOverride._name ), valueOverride._kind == ValueKind::Scalar ) == false; } );
+        { return valueOverride._kind != ValueKind::Text && MaterialInstanceInternal::validateShape( pParent->findProperty( valueOverride._name ), valueOverride._kind == ValueKind::Scalar ) == false; } );
     }
 
     string MaterialInstance::ValueOverride::makeText() const
@@ -307,7 +287,9 @@ namespace sw
     {
         if ( rejectStaticValue( name ) )
             return;
-        ValueOverride* pOverride = findValueOverride( name );
+        const ScopedMaterialChange change( MaterialChangeKind::Parameter, this, getParentName(), name, [this, name]
+        { return describeValue( MaterialChangeKind::Parameter, name ); } );
+        ValueOverride*             pOverride = findValueOverride( name );
         if ( pOverride == nullptr )
         {
             pOverride        = &_listValueOverride.emplace_back();
@@ -351,12 +333,12 @@ namespace sw
                 // 게임 스레드가 디스크를 기다리지 않게 워커가 읽는다 — 다 읽기 전 프레임은 로드 중 텍스처가 보인다(`Material` 의 텍스처 자리와 같은 길, 언리얼 MID 도
                 // 스트리밍 중인 텍스처 파라미터는 낮은 밉 · 기본 텍스처로 그린다). 요청이 곧바로 번호를 주고 업로드가 끝나면 같은 번호를 다시 묶으므로(R-6) 다시 패킹하지 않는다.
                 if ( texture._assetPath.empty() == false )
-                    texture._load = textures.request( texture._assetPath, ExecutionPlacement::Worker, TextureStreamingGroup::Streamable );
+                    texture._load = textures.request( texture._assetPath, TaskExecutionThread::Worker, TextureStreamingGroup::Streamable );
                 // 끝나는 때(성공 · 실패)를 머티리얼 캐시가 지켜본다 — 끝나면 이 인스턴스가 렌더 값 변경 기록에 실려 다음 맞추기가 다시 본다(실패면 부모 텍스처로 다시 패킹).
                 // 아무도 이 인스턴스를 만지지 않는 프레임에 실패가 오면, 바뀐 주인만 맞추는 장면 빌더가 그것을 보지 못한다.
-                MaterialCache* const pCache = MaterialCache::findBound();
+                MaterialCache* const pCache = AssetManager::findAssetCache<MaterialCache>( engine::findSubsystem<AssetManager>() );
                 if ( pCache != nullptr && hasPendingTextureLoad() )
-                    pCache->getCompletionWatch().watch( this, &MaterialInstance::pollTextureCompletion );
+                    pCache->getCompletionWatch().track( this, &MaterialInstance::pollTextureCompletion );
             }
             if ( texture._load.hasFailed() )
             {
@@ -419,6 +401,13 @@ namespace sw
 
     void MaterialInstance::clearOverrides()
     {
+        // 지운 값은 하나씩 적지 않고 덮어쓰기 수로 적는다.
+        const ScopedMaterialChange change( MaterialChangeKind::Parameter, this, getParentName(), hashed_string( "(all overrides)" ), [this]
+        {
+            StringBuilder<constant::buffer::kMax32> text;
+            text.appendFormat( "%# overrides", static_cast<uint32>( _listValueOverride.size() + _listKeywordOverride.size() ) );
+            return text.toString();
+        } );
         _listValueOverride.clear();
         // 텍스처는 돌려준 뒤 뺀다(syncTextureOverrides) — 여기서 지우면 빌린 참조를 잃는다.
         for ( TextureOverride& texture : _listTextureOverride )
@@ -456,7 +445,10 @@ namespace sw
             return false;
         }
         // 덮어쓰기는 스위치 이름으로 든다 — 키워드로 켜도 이름으로 켜도 한 칸이다.
-        if ( MaterialInstanceInternal::insertOrAssign( _listKeywordOverride, hashed_string( pSwitch->_name.c_str() ), bEnabled ) == false )
+        const hashed_string        name( pSwitch->_name.c_str() );
+        const ScopedMaterialChange change( MaterialChangeKind::Permutation, this, getParentName(), name, [this, name]
+        { return describeValue( MaterialChangeKind::Permutation, name ); } );
+        if ( MaterialInstanceInternal::insertOrAssign( _listKeywordOverride, name, bEnabled ) == false )
             return true; // 이미 그 상태다 — 퍼뮤테이션이 그대로다
         _defineCache.markChanged( this );
         markRenderDirty();
@@ -477,7 +469,9 @@ namespace sw
     {
         if ( rejectStaticValue( name ) )
             return false;
-        ValueOverride* pOverride = findValueOverride( name );
+        const ScopedMaterialChange change( MaterialChangeKind::Parameter, this, getParentName(), name, [this, name]
+        { return describeValue( MaterialChangeKind::Parameter, name ); } );
+        ValueOverride*             pOverride = findValueOverride( name );
         if ( pOverride == nullptr )
         {
             pOverride        = &_listValueOverride.emplace_back();
@@ -513,6 +507,8 @@ namespace sw
 
     void MaterialInstance::setTextureParameter( hashed_string name, string_view textureAssetPath )
     {
+        const ScopedMaterialChange change( MaterialChangeKind::Texture, this, getParentName(), name, [this, name]
+        { return describeValue( MaterialChangeKind::Texture, name ); } );
         // 원하는 경로만 적는다. 빌리고 돌려주는 것은 다음 getRenderBinding 이다(syncTextureOverrides).
         _bRebuildAll = SW_TRUE;
         markRenderDirty();
@@ -557,16 +553,16 @@ namespace sw
         return permutations;
     }
 
-    uint32 MaterialInstance::readFloatParameter( const Material& parent, const MaterialInstance* pInstance, hashed_string name, float4& outValue, bool& outOverridden )
+    uint32 MaterialInstance::readFloatParameter( const Material& parent, const MaterialInstance* pInstance, hashed_string name, float4& outValue, bool& outbOverridden )
     {
         outValue                      = float4{ 0.0f, 0.0f, 0.0f, 0.0f };
-        outOverridden                 = false;
+        outbOverridden                = false;
         const MaterialProperty* pProp = parent.findProperty( name );
-        const uint32            count = pProp != nullptr ? MaterialInstanceInternal::getFloatComponentCount( pProp->_type ) : 0;
+        const uint32            count = pProp != nullptr ? MaterialPacking::getFloatComponentCount( pProp->_type ) : 0;
         if ( count == 0 )
             return 0;
         const ValueOverride* pOverride = pInstance != nullptr ? pInstance->findValueOverride( name ) : nullptr;
-        outOverridden                  = pOverride != nullptr;
+        outbOverridden                 = pOverride != nullptr;
         float32 arrValue[4]{};
         if ( pOverride != nullptr && pOverride->_kind != ValueKind::Text )
         {
@@ -606,6 +602,8 @@ namespace sw
         ValueOverride* pOverride = findValueOverride( name );
         if ( pOverride == nullptr )
             return;
+        const ScopedMaterialChange change( MaterialChangeKind::Parameter, this, getParentName(), name, [this, name]
+        { return describeValue( MaterialChangeKind::Parameter, name ); } );
         VectorUtil::removeIf( _listValueOverride, [name]( const ValueOverride& valueOverride )
         { return valueOverride._name == name; } );
         _bRebuildAll = SW_TRUE; // 지운 칸의 바이트는 통째로 다시 지어야 부모 값이 된다
@@ -622,14 +620,35 @@ namespace sw
         }
         if ( _pParentMaterial != nullptr )
         {
-            const MaterialProperty* prop = _pParentMaterial->findProperty( name );
-            if ( prop != nullptr )
+            const MaterialProperty* pProp = _pParentMaterial->findProperty( name );
+            if ( pProp != nullptr )
             {
-                outValue = prop->_value.empty() == false ? prop->_value : prop->_defaultValue;
+                outValue = pProp->_value.empty() == false ? pProp->_value : pProp->_defaultValue;
                 return true;
             }
         }
         return false;
+    }
+
+    string MaterialInstance::describeValue( MaterialChangeKind kind, hashed_string name ) const
+    {
+        string text;
+        if ( kind == MaterialChangeKind::Permutation )
+        {
+            const pair<hashed_string, bool>* const pOverride = VectorUtil::findIf( _listKeywordOverride, [name]( const pair<hashed_string, bool>& entry )
+            { return entry.first == name; } );
+            const MaterialStaticSwitch* const      pSwitch   = _pParentMaterial->getPermutations().findSwitch( name, false );
+            const bool                             bParent   = pSwitch != nullptr && pSwitch->_bEnabled;
+            return ( pOverride != nullptr ? pOverride->second : bParent ) ? "on" : "off";
+        }
+        if ( kind == MaterialChangeKind::Texture )
+        {
+            const TextureOverride* const pTexture = VectorUtil::findBy<&TextureOverride::_name>( _listTextureOverride, name );
+            if ( pTexture != nullptr && pTexture->_assetPath.empty() == false )
+                return pTexture->_assetPath;
+        }
+        (void)getParameter( name, text ); // 없는 이름(다른 변형이 쓰는 칸)이면 빈 글이다
+        return text;
     }
 
     bool MaterialInstance::isKeywordEnabled( string_view keyword ) const

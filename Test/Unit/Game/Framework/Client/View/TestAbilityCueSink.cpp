@@ -29,7 +29,7 @@ SW_TEST_CASE( AbilityCueSinkTest, EmptyCueSpawnsNothing )
     vector<GameObject*> listObject;
     manager.getAllGameObjects( SceneIterationTestAccess::getKey(), listObject );
     const size_t           countBefore = listObject.size();
-    AbilityPresentationDef cue;
+    AbilityCueDef cue;
     cue._cueTag = "AbilityCueSinkTest.Empty"_tag;
     pSink->presentCue( manager, cue, float3{ 1.0f, 2.0f, 3.0f } );
     manager.update( GameSeconds{ 1.0f / 60.0f } );
@@ -45,12 +45,12 @@ SW_TEST_CASE( AbilityCueSinkTest, ShakeCueRequestsCameraShake )
     GameObjectManager      manager;
     CameraShakeRequest     last;
     int32                  shakeCount   = 0;
-    const Subscription     subscription = manager.getCameraRegistry().getShakeChannel().add( SW_DELEGATE_LAMBDA( CameraShakeRequestCallback, [&]( const CameraShakeRequest& request )
+    const Subscription     subscription = manager.getCameraRegistry().getShakeChannel().add( SW_DELEGATE_LAMBDA( CameraShakeRequestDelegate, [&]( const CameraShakeRequest& request )
         {
         last = request;
         ++shakeCount;
     } ) );
-    AbilityPresentationDef cue;
+    AbilityCueDef cue;
     cue._cueTag = "AbilityCueSinkTest.Shake"_tag;
     pSink->presentCue( manager, cue, float3{} );
     SW_EXPECT_EQUAL( 0, shakeCount );

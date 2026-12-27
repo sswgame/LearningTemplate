@@ -36,11 +36,7 @@ namespace sw
 
     void BattleHUDComponent::onEndPlay()
     {
-        IHUDViewModelBinder* const pBinder         = game::findSubsystem<IHUDViewModelBinder>();
-        const bool                 bViewModelBound = pBinder != nullptr && _viewModel != nullptr;
-        if ( bViewModelBound )
-            (void)pBinder->bindHUDViewModel( getOwner(), nullptr ); // 뷰모델은 이 컴포넌트와 함께 사라진다 — HUD 에서 먼저 뗀다
-        _viewModel.reset();
+        IHUDViewModelBinder::release( getOwner(), _viewModel );
         Component::onEndPlay();
     }
 
@@ -65,8 +61,7 @@ namespace sw
         if ( _viewModel == nullptr )
             _viewModel = make_unique<BattleHUDViewModel>();
         _viewModel->setValues( values );
-        if ( IHUDViewModelBinder* const pBinder = game::findSubsystem<IHUDViewModelBinder>() )
-            (void)pBinder->bindHUDViewModel( getOwner(), _viewModel.get() );
+        IHUDViewModelBinder::bindIfPresent( getOwner(), _viewModel.get() );
     }
 
     void BattleHUDComponent::markFoundEnemies( GameObjectManager& manager, const BattleCommandComponent& command )
@@ -80,7 +75,7 @@ namespace sw
             const GameObject* const     pEnemy = manager.resolveGameObject( handle );
             const SceneComponent* const pScene = pEnemy != nullptr ? pEnemy->getPrimarySceneComponent() : nullptr;
             if ( pScene != nullptr && pMark->hasTargetMark( handle ) == false )
-                (void)pMark->markAt( MarkKind::Enemy, pScene->getWorldPosition(), handle );
+                (void)pMark->markAt( PingKind::Enemy, pScene->getWorldPosition(), handle );
         }
     }
 } // namespace sw

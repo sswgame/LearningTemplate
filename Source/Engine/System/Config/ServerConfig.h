@@ -42,10 +42,7 @@ namespace sw
         PROPERTY()
         string _secretEnvironment{};
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 메모리 캐시(RESP — Valkey · Garnet, 또는 프로세스 안) 하나입니다. 온라인 설정의 `_cacheName` 이 `ServerConfig::_mapCache` 의 키로 고르고, 드라이버는 저장소처럼 필수입니다. */
     REFLECT()
     struct SW_API ServerCacheEntry
@@ -67,10 +64,7 @@ namespace sw
         PROPERTY( Min = 0, Max = 10000, Units = ms )
         Duration _linkDelay{};
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 운영 HTTP 엔드포인트와 관측(지표 · 프레임 이력 · 생존 검사)의 시한 · 간격입니다(서버 운영 O1 · O5).
      * @details 운영자가 조정하는 정책 값이라 코드 상수가 아니라 설정의 필수 칸이다 — 빠지면 서버가 기동하지 않는다(초기값 0 은 형식이지 기본값이 아니다).
@@ -102,7 +96,7 @@ namespace sw
         /** @brief 크래시 문맥 파일 끝에 싣는 최근 틱 수입니다. 문맥 파일 버퍼 8KB 안이어야 한다(한 줄 70 바이트쯤 — 예 40). */
         PROPERTY( Required, Min = 0, Max = 100 )
         int32 _crashTailTicks{ 0 };
-        /** @brief 서버 루프가 이만큼(밀리초) 틱을 돌지 못하면 `/healthz` 가 살아 있지 않음으로 답합니다(예 10000). */
+        /** @brief 서버 루프가 이만큼(밀리초) 틱을 돌지 못하면 `/healthz` 가 살아 있지 않음으로 답합니다(예 10000). systemd 유닛의 `WatchdogSec`(`Scripts/packaging/server_image.py`)도 이 값에서 나온다. */
         PROPERTY( Required, Min = 100, Max = 600000, Units = ms )
         Duration _livenessTimeout{};
     };
@@ -135,6 +129,14 @@ namespace sw
         PROPERTY( Min = 0, Max = 65535 )
         int32 _gamePort{ 7777 };
         /**
+         * @brief 게임 포트 샤드 하나가 받을 연결 상한입니다(`NetEndpointDesc::_maxConnections`). 서버 전체는 이 값 × `_gamePortShardCount` 다.
+         * @details 게임 포트는 늘 열리므로 필수다 — 빠지면 기동하지 않는다. 엔드포인트의 기본값(16)이 조용히 쓰이던 때는 디렉터리가 정원(`_capacity`)까지 배정한 손님을
+         *          게임 포트가 17 명째부터 거절했다. 배정은 계정 번호로 샤드를 고르므로(`ServerDescriptor::pickPort`) 샤드가 여럿이면 쏠림만큼 여유를 둔다.
+         *          언리얼 `AGameSession::MaxPlayers` · 유니티 NGO `MaxConnectedPlayers` 자리다.
+         */
+        PROPERTY( Required, Min = 1, Max = 4096 )
+        int32 _maxGameConnectionsPerShard{ 0 };
+        /**
          * @brief 게임 UDP 샤드 수입니다 — 서버는 `_gamePort` 부터 `_gamePort + _gamePortShardCount - 1` 까지 포트마다 소켓 하나(샤드마다 NetEndpoint)를 엽니다.
          * @details 두 플랫폼 공통 받기 분산 계약(포트 샤딩): 서버 배정(`ServerDescriptor::pickPort` — 계정마다 정해진 샤드)이 클라이언트에게 샤드 포트를 알려 줍니다.
          *          리눅스에서 `_bGamePortReuse` 를 켜면 같은 포트 하나에 `SO_REUSEPORT` 소켓 N 개(커널이 4-튜플로 나눔)로 바뀝니다. 1 이면 소켓 하나.
@@ -146,7 +148,7 @@ namespace sw
         PROPERTY()
         bool _bGamePortReuse{ false };
         /**
-         * @brief 게임 포트(UDP)가 계정 키트의 접속 티켓을 요구합니다 — 포트를 암호화하고 연결을 티켓의 세션 비밀에 묶습니다(`GameConnectSecurity`, OnlineKits F5).
+         * @brief 게임 포트(UDP)가 계정 키트의 접속 티켓을 요구합니다 — 포트를 암호화하고 연결을 티켓의 세션 비밀에 묶습니다(`NetConnectSecurity`, OnlineKits F5).
          * @details 켜면 온라인 설정에 티켓을 확인하는 조립(계정 키트의 `gameConnect`)이 있어야 합니다. 서버 서비스가 선 뒤 인증기가 묶이지 않았으면 서버는 기동을 멈춥니다.
          *          매칭으로 배정받는 서버는 매칭 키트의 `gameServer` 옵션을 켜 배정받은 계정만 받습니다. Shipping 의 암호화 게임 포트는 이것이 켜져야 엽니다.
          */
@@ -156,7 +158,7 @@ namespace sw
          * @brief 게임 세션의 스트림(TCP · WebSocket) 포트입니다 — UDP 소켓이 없는 브라우저 클라이언트가 붙습니다. 0 이면 열지 않습니다.
          * @details UDP 샤드마다 스트림 샤드 하나가 `_gameStreamPort + 샤드` 에 섭니다(`_bGamePortReuse` 면 하나). 배정(`ServerDescriptor::pickPort`)은 UDP 포트를 알려 주므로
          *          클라이언트가 닿는 바깥 TCP 포트는 UDP 와 같은 번호여야 한다 — 이 값을 `_gamePort` 와 같게 두거나, TLS 종단 프록시가 그 번호로 받아 이 포트로 넘긴다
-         *          (https 페이지는 `wss://` 만 연다 — `deploy/haproxy/web-tls.cfg`). 암호화 · 접속 티켓은 UDP 와 같다(`_bGameConnectTicket`).
+         *          (https 페이지는 `wss://` 만 연다). 암호화 · 접속 티켓은 UDP 와 같다(`_bGameConnectTicket`).
          */
         PROPERTY( Min = 0, Max = 65535 )
         int32 _gameStreamPort{ 0 };
@@ -238,7 +240,7 @@ namespace sw
          * @brief 종료 신호(SIGTERM 등)를 받은 뒤 접속자가 모두 나가기를 기다리는 시간(초)입니다(서버 운영 O3 — 드레인).
          * @details 신호가 오면 먼저 `/readyz` 가 503 이 되고(새 접속을 부하 분산기가 끊는다), 서버는 접속(서비스 연결 수)이 0 이 되거나 이 시간이 지날 때까지 틱을 돌린 뒤
          *          서비스를 멈춘다. 0 이면 기다리지 않고 바로 내린다. 콘솔 `quit` · 틱 상한 종료는 기다리지 않는다(사람이 내린 것이다 — 테스트가 느려지지 않게).
-         *          쿠버네티스는 `terminationGracePeriodSeconds` 를 이 값 + `_shutdownGrace` 보다 크게 잡는다(`deploy/kubernetes/`).
+         *          쿠버네티스는 `terminationGracePeriodSeconds` 를 이 값 + `_shutdownGrace` 보다 크게 잡는다.
          */
         PROPERTY( Min = 0, Max = 3600, Units = s )
         Duration _drainWait{};
@@ -246,7 +248,7 @@ namespace sw
         PROPERTY()
         bool _bJSONLogs{ false };
         /**
-         * @brief 틱 본문이 이 시간(밀리초)을 넘으면 프레임 이력(`ServerFrameHistory`)을 `Saved/ServerReports/` 에 덤프합니다(서버 운영 O1). 0 이면 끔.
+         * @brief 틱 본문이 이 시간(밀리초)을 넘으면 프레임 이력(`ServerFrameHistory`)을 `ServerReports/` 에 덤프합니다(서버 운영 O1). 0 이면 끔.
          * @details 덤프는 틱 사이에 최소 10 초 간격을 두며 최근 `_frameHistoryTicks` 틱의 시간 · 접속 수 · 메시지 바이트가 든다. Dev 의 `-gv_traceSlowTickMs`(프로파일러 캡처)와는 따로다.
          */
         PROPERTY( Min = 0, Max = 60000, Units = ms )
@@ -255,7 +257,7 @@ namespace sw
         PROPERTY( Min = 0, Max = 36000 )
         int32 _frameHistoryTicks{ 600 };
         /**
-         * @brief 크래시 보고 묶음(`Saved/CrashReports`)을 보낼지입니다(서버 운영 O1): `local` 기계 안에만(기본), `send` 묶자마자 보낼 줄에 세웁니다.
+         * @brief 크래시 보고 묶음(`Crashes`)을 보낼지입니다(서버 운영 O1): `local` 기계 안에만(기본), `send` 묶자마자 보낼 줄에 세웁니다.
          * @details 서버에는 "보낼까요?" 를 물을 사람이 없어 `ask` 는 받지 않는다(기동 오류). 모르는 값도 오류다 — 보내지 않는 쪽으로 조용히 바꾸지 않는다.
          *          언리얼 서버의 `-NoCrashReport` · 유니티 Cloud Diagnostics 의 서버 켜기 칸과 같은 자리이며 기본은 끔이다(운영자가 동의한 서버만 보낸다).
          */
@@ -275,7 +277,7 @@ namespace sw
         ServerAdminPolicy _admin{};
         /**
          * @brief 서비스 TLS 1.3 인증서(PEM, 체인 포함) 경로입니다 — 네트워크 보안 제공자의 서버 TLS 문맥에 그대로 넘깁니다.
-         * @details 둘 다 비면 Dev 에서만 `build/DerivedData/Certificates/` 의 개발용 자체 서명 인증서, Shipping 은 서비스 포트를 열 때 오류입니다.
+         * @details 둘 다 비면 Dev 에서만 `build/Cache/Certificates/` 의 개발용 자체 서명 인증서, Shipping 은 서비스 포트를 열 때 오류입니다.
          *          상대 경로는 이 설정 파일이 아니라 프로젝트 루트 기준(ConfigSubsystem 와 같다)입니다.
          */
         PROPERTY()
@@ -300,7 +302,7 @@ namespace sw
         map<string, ServerCacheEntry> _mapCache{};
 
         /**
-         * @brief 칸 사이 규칙을 봅니다 — 받는 주소, GM 주소, 게임 포트 샤드 배치, 스트림 포트 · 한도, 신뢰 프록시 목록.
+         * @brief 칸 사이 규칙을 봅니다 — 받는 주소, GM 주소, 게임 포트 연결 상한 · 샤드 배치, 스트림 포트 · 한도, 신뢰 프록시 목록.
          * @details 설정 읽기(`ConfigSubsystem::readConfigJSON`)가 부르므로 기동과 `--check-config` 가 같은 검사를 지나고, 게임 세션(`NetSessionSubsystem::makeServerParams`)도
          *          같은 함수로 본다. 환경 변수 · 공개된 서비스에 달린 규칙(운영 토큰 · 관리 채널 토큰 · 접속 티켓 제공자)은 여기 없다 — 설정 파일만으로 정할 수 없다.
          */

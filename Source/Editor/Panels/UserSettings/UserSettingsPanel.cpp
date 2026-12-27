@@ -6,7 +6,7 @@
 #include "Core/String/StringBuilder.h"
 
 #include "Editor/Common/GUI/EditorChrome.h"
-#include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"
+#include "Editor/Common/GUI/Panel/EditorPanelCollectionSubsystem.h"
 #include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
 #include "Editor/Common/Input/EditorAutomationInput.h"
 #include "Editor/Common/Widgets/EditorWidgets.h"
@@ -26,10 +26,7 @@ namespace sw::editor
             static constexpr EditorPanelSize kInitialSize = EditorPanelSize::ofText( 125.0f, 28.0f );
         };
     } // namespace
-} // namespace sw::editor
 
-namespace sw::editor
-{
     SW_EDITOR_PANEL( UserSettingsPanel, UserSettingsPanel::kPanelID, EditorPanelCategory::Tool, UserSettings );
 
     UserSettingsPanel::UserSettingsPanel()
@@ -47,14 +44,14 @@ namespace sw::editor
         gatherViewState( _viewModel, _viewState );
         if ( _viewState._listCategory.empty() )
         {
-            EditorWidgets::drawEmptyHint( SW_LOCKEY( "EditorSettings", "UserSettingsNotLoaded" ) );
+            drawEmptyState( SW_LOCKEY( "EditorSettings", "UserSettingsNotLoaded" ) );
             return;
         }
         drawToolbar();
         ImGui::Separator();
 
         // 범주는 데이터(스키마)라 늘 수 있다. 폭을 넘긴 탭도 목록 단추로 고를 수 있게 한다(언리얼 탭 넘침 목록과 같다).
-        const EditorTabScope tabBar = EditorWidgets::beginTabBar( "##UserSettingsTabs", ImGuiTabBarFlags_TabListPopupButton );
+        const ScopedEditorTab tabBar = EditorWidgets::beginTabBar( "##UserSettingsTabs", ImGuiTabBarFlags_TabListPopupButton );
         if ( tabBar.isOpen() == false )
             return;
         for ( uint32 categoryIndex = 0; categoryIndex < static_cast<uint32>( _viewState._listCategory.size() ); ++categoryIndex )
@@ -63,17 +60,17 @@ namespace sw::editor
             // 이름은 게임 옵션 메뉴와 같은 데이터(스키마의 `text` 현지화 키)다. id 는 탭 ID 로 남는다.
             StringBuilder<constant::buffer::kMax256> tabLabel;
             tabLabel.appendFormat( "%####%#", category._label.c_str(), category._id.c_str() );
-            const EditorTabScope tab = EditorWidgets::beginTabItem( tabLabel.c_str() );
-            EditorAutomationMarks::recordFormat( "userSettings.tab.%#", category._id.c_str() );
+            const ScopedEditorTab tab = EditorWidgets::beginTabItem( tabLabel.c_str() );
+            EditorAutomationTags::recordFormat( "userSettings.tab.%#", category._id.c_str() );
             if ( tab.isOpen() == false )
                 continue;
             _selectedCategory.select( static_cast<int32>( categoryIndex ) );
-            if ( const EditorTableScope table = EditorWidgets::beginTable( "##UserSettingsTable", {
-                                                                                                      EditorTableColumn::fixed( "Setting", EditorWidth::px( EditorPx{ 240.0f }
-                                                                                                         ) ),
-                                                                                                      { "Value", ImGuiTableColumnFlags_WidthStretch }
+            if ( const ScopedEditorTable table = EditorWidgets::beginTable( "##UserSettingsTable", {
+                                                                                                       EditorTableColumn::fixed( "Setting", EditorWidth::px( EditorPx{ 240.0f }
+                                                                                                          ) ),
+                                                                                                       { "Value", ImGuiTableColumnFlags_WidthStretch }
             },
-                                                                           ImGuiTableFlags_RowBg | ImGuiTableFlags_ScrollY ) )
+                                                                            ImGuiTableFlags_RowBg | ImGuiTableFlags_ScrollY ) )
             {
                 for ( const UserSettingsRow& row : category._listRow )
                 {
@@ -85,22 +82,22 @@ namespace sw::editor
 
     void UserSettingsPanel::drawToolbar()
     {
-        if ( const EditorChromeScope toolbar = EditorChrome::beginToolbar() )
+        if ( const ScopedEditorChrome toolbar = EditorChrome::beginToolbar() )
         {
             {
-                const EditorChromeScope disabledScope = EditorChrome::beginDisabled( _viewState._bPending == false );
-                if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdVerb", "Apply" ) } ) )
+                const ScopedEditorChrome disabledScope = EditorChrome::beginDisabled( _viewState._bPending == false );
+                if ( EditorWidgets::drawButton( { EditorButtonKind::Text, SW_LOCKEY( "EdVerb", "Apply" ) } ) )
                     _viewModel.applyPending();
-                EditorAutomationMarks::record( "userSettings.apply" );
-                if ( EditorWidgets::drawInlineButton( { EditorButtonShape::Text, SW_LOCKEY( "EdVerb", "Revert" ) } ) )
+                EditorAutomationTags::record( "userSettings.apply" );
+                if ( EditorWidgets::drawInlineButton( { EditorButtonKind::Text, SW_LOCKEY( "EdVerb", "Revert" ) } ) )
                     _viewModel.revertPending();
-                EditorAutomationMarks::record( "userSettings.revert" );
+                EditorAutomationTags::record( "userSettings.revert" );
             }
 
             ImGui::SameLine();
-            if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdText", "ResetTab" ) } ) && _selectedCategory.isActiveInRange( _viewState._listCategory.size() ) )
+            if ( EditorWidgets::drawButton( { EditorButtonKind::Text, SW_LOCKEY( "EdText", "ResetTab" ) } ) && _selectedCategory.isActiveInRange( _viewState._listCategory.size() ) )
                 _viewModel.resetCategory( _viewState._listCategory[static_cast<size_t>( _selectedCategory.get() )]._id );
-            EditorAutomationMarks::record( "userSettings.resetTab" );
+            EditorAutomationTags::record( "userSettings.resetTab" );
 
             if ( _viewState._bRestartRequired )
             {
@@ -118,9 +115,9 @@ namespace sw::editor
         if ( _viewState._bAwaitingConfirm )
         {
             ImGui::TextUnformatted( SW_LOCKEYFORMAT( "EdFormat", "KeepDisplaySettings", TextArgumentList().addInteger( "seconds", MathUtil::roundToInt<int64>( _viewState._confirmSecondsLeft ) ) ).c_str() );
-            if ( EditorWidgets::drawInlineButton( { EditorButtonShape::Text, SW_LOCKEY( "EdText", "Keep" ) } ) )
+            if ( EditorWidgets::drawInlineButton( { EditorButtonKind::Text, SW_LOCKEY( "EdText", "Keep" ) } ) )
                 _viewModel.confirmDisplayChange();
-            if ( EditorWidgets::drawInlineButton( { EditorButtonShape::Text, SW_LOCKEY( "EdText", "RevertNow" ) } ) )
+            if ( EditorWidgets::drawInlineButton( { EditorButtonKind::Text, SW_LOCKEY( "EdText", "RevertNow" ) } ) )
                 _viewModel.revertDisplayChangeNow();
         }
     }
@@ -138,9 +135,9 @@ namespace sw::editor
         }
 
         ImGui::TableNextColumn();
-        const EditorIDScope idScope( row._id.c_str() );
+        const ScopedEditorID idScope( row._id.c_str() );
         {
-            const EditorChromeScope disabledScope = EditorChrome::beginDisabled( row._bEnabled == false );
+            const ScopedEditorChrome disabledScope = EditorChrome::beginDisabled( row._bEnabled == false );
             EditorWidth::fill().applyToNextItem();
             switch ( row._kind )
             {
@@ -149,7 +146,7 @@ namespace sw::editor
                     if ( row._bTypedValue == false )
                         break;
                     bool bValue = row._bBoolValue;
-                    if ( EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, "##value", &bValue } ) )
+                    if ( EditorWidgets::drawToggle( { EditorToggleKind::Checkbox, "##value", &bValue } ) )
                         _viewModel.setPendingBool( row._id, bValue );
                     break;
                 }
@@ -173,13 +170,13 @@ namespace sw::editor
                 }
                 case UserSettingKind::Enum:
                 {
-                    if ( const EditorMenuScope combo = EditorWidgets::beginCombo( "##value", row._valueLabel.c_str() ) )
+                    if ( const ScopedEditorMenu combo = EditorWidgets::beginCombo( "##value", row._valueLabel.c_str() ) )
                     {
                         if ( ImGui::IsWindowAppearing() )
                             _viewModel.collectChoices( row._id, _listChoice );
                         for ( const UserSettingsChoiceRow& choice : _listChoice )
                         {
-                            const EditorIDScope choiceScope( choice._value.c_str() );
+                            const ScopedEditorID choiceScope( choice._value.c_str() );
                             if ( EditorWidgets::drawSelectable( { choice._label.c_str(), choice._value == row._value } ) )
                                 _viewModel.setPendingText( row._id, choice._value );
                         }
@@ -209,7 +206,7 @@ namespace sw::editor
                 }
             }
 
-            EditorAutomationMarks::recordFormat( "userSettings.value.%#", row._id.c_str() ); // 값 칸(종류별 위젯)의 자리
+            EditorAutomationTags::recordFormat( "userSettings.value.%#", row._id.c_str() ); // 값 칸(종류별 위젯)의 자리
         }
     }
 } // namespace sw::editor

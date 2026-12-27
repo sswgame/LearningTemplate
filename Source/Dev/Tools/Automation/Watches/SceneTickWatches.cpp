@@ -34,7 +34,7 @@ namespace sw
             }
 
             /** @brief 감시 값 `Scene.ComponentTickMs` 입니다. 마지막으로 끝난 프레임의 컴포넌트 틱 시간(ms, 두 단계의 그룹 디스패치 합)입니다. */
-            [[nodiscard]] static bool tryGetComponentTickMs( const GameObjectManager* /*pManager*/, float64& outValue )
+            [[nodiscard]] static bool tryGetComponentTickMilliseconds( const GameObjectManager* /*pManager*/, float64& outValue )
             {
                 float64 tickSeconds{ 0 };
                 if ( tryGetTickSeconds( tickSeconds ) == false )
@@ -63,7 +63,7 @@ namespace sw
     } // namespace
 
     SW_AUTOMATION_WATCH( sceneComponentTickMs, "Scene.ComponentTickMs", "Component tick time of the last profiled frame (ms, both tick phases; no value while the profiler is off)",
-                         &SceneTickWatchesInternal::tryGetComponentTickMs, Simulation );
+                         &SceneTickWatchesInternal::tryGetComponentTickMilliseconds, Simulation );
     SW_AUTOMATION_WATCH( sceneComponentTickShare, "Scene.ComponentTickShare", "Component tick time as a percent of the real frame time (tick interval tiers start above 10; profiler on)",
                          &SceneTickWatchesInternal::tryGetComponentTickShare, Simulation );
 } // namespace sw

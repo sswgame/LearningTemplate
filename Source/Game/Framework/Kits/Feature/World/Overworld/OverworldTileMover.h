@@ -43,10 +43,7 @@ namespace sw
         PROPERTY( Required, Min = 0.0, Max = 2.0, Tooltip = "Time to walk one tile", Units = s )
         Duration _step{}; ///< 한 칸을 밟는 시간이다. 걷는 연출과 다음 입력 잠금이 같은 값을 쓴다
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 타일 스텝 이동을 하고 워프, 조우, 상호작용 요청을 만듭니다.
      * @details 폰 쪽 코드이다. InputMap 이나 InputSubsystem 를 읽지 않고, 그 오브젝트의 폰 의도(`PawnComponent::getIntent`)를 받는다.
@@ -58,7 +55,7 @@ namespace sw
     public:
         REFLECT_BODY();
 
-        static constexpr FormatDesc kStateFormat{ "OPLC" };
+        static constexpr StateFormatDesc kStateFormat{ "OPLC" };
 
         /** @brief 타일 (1,1), 입력 허용으로 시작합니다. */
         OverworldTileMover();
@@ -81,6 +78,9 @@ namespace sw
          * @param interactButton 상호작용 버튼의 슬롯(`PawnComponent::findButton`)입니다. 그 버튼이 발동하면 상호작용합니다. 비어 있으면 버튼이 없습니다.
          */
         void update( GameSeconds frameTime, const ControlIntent& intent, optional<int32> interactButton );
+
+        /** @brief 의도 없이 시간만 흘립니다. 대화처럼 걷지 않는 동안에도 걸음 · 상호작용 잠금은 풀려야 합니다. */
+        void advanceTime( GameSeconds frameTime ) { _loco.update( frameTime ); }
 
         /** @brief 현재 타일 X 를 반환합니다. */
         int32 getTileX() const { return _tile._x; }

@@ -1,5 +1,7 @@
 #include "pch.h"
 
+#include "Core/Math/MathUtil.h"
+
 #include "Foundation/Network/Replication/InterpolationBuffer.h"
 #include "Framework/TestCaseRegistration.h"
 
@@ -97,6 +99,40 @@ SW_TEST_CASE( InterpolationBufferTest, RatioDecidesHowEachFieldChanges )
     broken.breakAt( 3, 4 );
     SW_EXPECT_NEAR( 0.0f, broken.interpolate( from, to )._x, 1.0e-6f );
     SW_EXPECT_NEAR( 0.0f, broken.computeVelocity( from, to, Duration::fromSeconds( 0.1 ) )._x, 1.0e-6f );
+}
+
+/** @brief [InterpolationBufferTest] 각도는 짧은 쪽으로 잇는다 — 170 도와 -170 도의 가운데는 0 도가 아니라 180 도다(두 방향 모두) */
+SW_TEST_CASE( InterpolationBufferTest, AnglesTakeTheShortWayAround )
+{
+    constexpr float32    kNearHalfTurn = 170.0f * MathUtil::kDegreeToRadian;
+    const NetSampleRatio middle        = NetSampleRatio::make( 10, 14, 12.0 );
+    SW_EXPECT_NEAR( MathUtil::kPi, MathUtil::abs( middle.interpolateAngle( kNearHalfTurn, -kNearHalfTurn ) ), 1.0e-4f ); // 180 도와 -180 도는 같은 각이다
+    SW_EXPECT_NEAR( MathUtil::kPi, MathUtil::abs( middle.interpolateAngle( -kNearHalfTurn, kNearHalfTurn ) ), 1.0e-4f );
+    const NetSampleRatio quarter = NetSampleRatio::make( 10, 14, 11.0 );
+    SW_EXPECT_NEAR( 175.0f * MathUtil::kDegreeToRadian, quarter.interpolateAngle( kNearHalfTurn, -kNearHalfTurn ), 1.0e-4f );
+}
+
+/**
+ * @brief [InterpolationBufferTest] 사건 뒤 흐른 시간 칸은 표본 사이에서 시간만큼 늘고, 사이에 사건이 있었으면 그 시각부터 다시 센다 — 받는 쪽이 사건을 세지 않는다
+ * @details 남의 몸의 사격 반동이 이 값을 읽는다. 이산 칸(`choose`)으로 읽으면 사건이 뒤 표본의 시각까지 밀리고, 잇는 칸(`interpolate`)으로 읽으면 쏘기 전부터 값이 0 으로 줄어든다.
+ */
+SW_TEST_CASE( InterpolationBufferTest, ElapsedTimeRestartsAtTheEventBetweenSamples )
+{
+    const Duration       tick      = Duration::fromSeconds( 0.1 );
+    constexpr float32    kNear     = 1.0e-5f;
+    const NetSampleRatio quarter   = NetSampleRatio::make( 10, 12, 10.5 ); // 두 틱(0.2 초) 구간의 1/4 — 앞 표본 뒤 0.05 초
+    const NetSampleRatio threeFour = NetSampleRatio::make( 10, 12, 11.5 ); // 앞 표본 뒤 0.15 초
+    // 사건 없음: 앞 0.30 → 뒤 0.50 을 그대로 잇는다.
+    SW_EXPECT_NEAR( 0.35f, quarter.interpolateElapsed( 0.30f, 0.50f, tick ), kNear );
+    SW_EXPECT_NEAR( 0.45f, threeFour.interpolateElapsed( 0.30f, 0.50f, tick ), kNear );
+    // 뒤 표본 0.08 초 앞(앞 표본 뒤 0.12 초)에 사건: 그 전에는 앞에서 이어 세고, 그 뒤에는 사건부터 센다.
+    SW_EXPECT_NEAR( 0.35f, quarter.interpolateElapsed( 0.30f, 0.08f, tick ), kNear );
+    SW_EXPECT_NEAR( 0.03f, threeFour.interpolateElapsed( 0.30f, 0.08f, tick ), kNear );
+    // 상한에서 멈춘 칸(앞뒤가 같다)은 그 값 그대로다 — 쏜 적 없는 몸이 구간 안에서 막 쏜 것처럼 읽히지 않는다.
+    SW_EXPECT_NEAR( 1.0f, quarter.interpolateElapsed( 1.0f, 1.0f, tick ), kNear );
+    SW_EXPECT_NEAR( 1.0f, threeFour.interpolateElapsed( 0.95f, 1.0f, tick ), kNear ); // 구간 안에서 상한에 닿았다
+    // 표본 하나(뒤가 없다)는 그 값이다.
+    SW_EXPECT_NEAR( 0.02f, NetSampleRatio::makeHeld().interpolateElapsed( 0.02f, 0.02f, tick ), kNear );
 }
 
 /**

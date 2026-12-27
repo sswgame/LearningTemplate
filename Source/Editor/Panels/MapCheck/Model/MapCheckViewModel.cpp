@@ -19,7 +19,6 @@
 #include "Editor/Common/Widgets/Model/EditorListFilter.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Common/Workspace/EditorWorkspaceSubsystem.h"
-#include "Editor/Common/Workspace/Layout/EditorStateSubsystem.h"
 #include "Editor/Common/Workspace/Notification/EditorNotificationSubsystem.h"
 #include "Editor/Common/Workspace/Play/EditorPlaySessionSubsystem.h"
 #include "Editor/Common/Workspace/Selection/EditorSelectionSubsystem.h"
@@ -69,7 +68,7 @@ namespace sw::editor
             static Component* findComponent( const GameObject& object, const ValidationIssue& issue )
             {
                 Component* const      pComponent = issue._componentID != 0 ? object.findComponentByID( issue._componentID ) : nullptr;
-                const TypeInfo* const pType      = pComponent != nullptr ? pComponent->findCachedTypeInfo() : nullptr;
+                const TypeInfo* const pType      = pComponent != nullptr ? pComponent->getCachedTypeInfo() : nullptr;
                 return pType != nullptr && pType->_fullyQualifiedName == issue._typeName ? pComponent : nullptr;
             }
 
@@ -82,7 +81,7 @@ namespace sw::editor
                     SW_LOG_WARNING_ID( "MapCheckFixCommands.ComponentGone", "Fix skipped - '%#' has no %# any more", object.getName().c_str(), issue._typeName.c_str() );
                     return false;
                 }
-                const TypeInfo*     pType = pComponent->findCachedTypeInfo();
+                const TypeInfo*     pType = pComponent->getCachedTypeInfo();
                 const PropertyInfo* pProp = pType != nullptr ? pType->findProperty( issue._fix._propertyName ) : nullptr;
                 if ( pProp == nullptr )
                 {
@@ -94,15 +93,12 @@ namespace sw::editor
                     SW_LOG_WARNING_ID( "MapCheckFixCommands.ValueRejected", "Fix skipped - '%#' could not be written to %#.%#", issue._fix._valueText, issue._typeName.c_str(), pProp->_name.c_str() );
                     return false;
                 }
-                pComponent->onPropertyChanged( pProp->_name );
+                pComponent->onPropertyChanged( pProp->getPropertyName() );
                 return true;
             }
         };
     } // namespace
-} // namespace sw::editor
 
-namespace sw::editor
-{
     namespace
     {
         struct MapCheckViewModelInternal
@@ -126,19 +122,8 @@ namespace sw::editor
             /** @brief 씬을 열 때 띄우는 오류 토스트가 머무는 시간(초)입니다. */
             static constexpr Duration kToast = Duration::fromSeconds( 6 );
 
-            /** @brief 상태줄 항목이 프레임 사이에 기억하는 값입니다. 패널이 닫혀도 상태줄은 그려지므로 패널 멤버가 아니라 에디터 범위의 상태 저장소가 소유한다. */
-            struct State
-            {
-                MapCheckCounts _statusCounts{};         ///< 상태줄 맵 검사 수 - 결과 번호가 바뀔 때만 다시 센다
-                uint64         _statusRevisionKey{ 0 }; ///< `makeRevisionKey` — 씬이 바뀌어도 다시 센다
-                bool           _bStatusCounted{ false };
-                uint64         _toastSceneGeneration{ 0 }; ///< 씬을 열었을 때 한 번 띄우는 "Map Check: N errors" 토스트의 기준 씬이다(이름이 바뀌면 새 씬이다)
-            };
-
-            static State& getState() { return getEditorState<State>(); }
-
             /** @brief 활성 씬의 검증 결과 표입니다(표는 월드마다 하나 — `SceneValidationIssuesSubsystem`). 씬이 없으면 nullptr 입니다. */
-            static const SceneValidationIssuesSubsystem* findActiveIssueLog() { return findSceneSubsystem<SceneValidationIssuesSubsystem>( editor::getActiveObjectManager() ); }
+            static const SceneValidationIssuesSubsystem* findActiveIssueLog() { return findSceneSubsystem<SceneValidationIssuesSubsystem>( editor::EditorSceneUtil::getActiveObjectManager() ); }
 
             /** @brief 표의 결과 번호에 활성 씬 세대를 붙인 열쇠입니다 — 씬이 바뀌면 새 표라 번호가 같아도 다시 모은다. 씬이 없으면 0 입니다. */
             static uint64 makeRevisionKey( const SceneValidationIssuesSubsystem* pLog )
@@ -155,20 +140,6 @@ namespace sw::editor
                 outListIssue.clear();
                 if ( pLog != nullptr )
                     pLog->collectIssues( outListIssue );
-            }
-
-            /** @brief 활성 씬이 바뀐 첫 프레임에 오류가 있으면 토스트를 한 번 띄웁니다. */
-            static void notifyOnSceneChange( const MapCheckCounts& counts )
-            {
-                const SceneSubsystem& sceneManager = editor::getSubsystem<SceneSubsystem>();
-                const uint64          generation   = sceneManager.getSceneGeneration();
-                if ( generation == getState()._toastSceneGeneration )
-                    return;
-                getState()._toastSceneGeneration = generation;
-                if ( counts._errorCount == 0 )
-                    return;
-                const string message = SW_LOCKEYFORMAT( "EditorMapCheck", "SceneIssuesToast", TextArgumentList().addInteger( "errorCount", counts._errorCount ).addInteger( "warningCount", counts._warningCount ) );
-                editor::getSubsystem<EditorNotificationSubsystem>().push( { "Map Check", message.c_str(), NotificationKind::Warning, kToast } );
             }
         };
     } // namespace
@@ -207,13 +178,17 @@ namespace sw::editor
     MapCheckViewModel::MapCheckViewModel()
         : _listIssue{}
         , _counts{}
+        , _statusCounts{}
         , _search{}
         , _builtSearch{}
         , _builtRevisionKey{ 0 }
+        , _statusRevisionKey{ 0 }
+        , _toastSceneGeneration{ 0 }
         , _rowsGeneration{ 0 }
         , _bShowErrors{ SW_TRUE }
         , _bShowWarnings{ SW_TRUE }
         , _bRowsDirty{ SW_TRUE }
+        , _bStatusCounted{ SW_FALSE }
         , _reservedFlags{ 0 }
     {
     }
@@ -238,6 +213,19 @@ namespace sw::editor
         ++_rowsGeneration;
     }
 
+    void MapCheckViewModel::notifyOnSceneChange()
+    {
+        const uint64 generation = editor::getSubsystem<SceneSubsystem>().getSceneGeneration();
+        if ( generation == _toastSceneGeneration )
+            return;
+        _toastSceneGeneration = generation;
+        if ( _statusCounts._errorCount == 0 )
+            return;
+        const string message = SW_LOCKEYFORMAT( "EditorMapCheck", "SceneIssuesToast",
+                                                TextArgumentList().addInteger( "errorCount", _statusCounts._errorCount ).addInteger( "warningCount", _statusCounts._warningCount ) );
+        editor::getSubsystem<EditorNotificationSubsystem>().push( { "Map Check", message.c_str(), NotificationKind::Warning, MapCheckViewModelInternal::kToast } );
+    }
+
     void MapCheckViewModel::gather( MapCheckViewState& outState )
     {
         syncRows();
@@ -258,9 +246,9 @@ namespace sw::editor
         }
         outState._counts = _counts;
 
-        // 활성 씬의 관리자는 한 번만 찾는다(줄마다 `findActiveObject` 는 서비스 조회를 줄 수만큼 되풀이한다). id 조회는 잠금 없는 칸 조회라 맵을 따로 짓지 않는다.
-        const GameObjectManager* pManager = editor::getActiveObjectManager();
-        const GameObject*        pPrimary = editor::getMainSceneSelection().getPrimaryObject();
+        // 활성 씬의 관리자는 한 번만 찾는다(줄마다 `EditorSceneUtil::findActiveObject` 는 서비스 조회를 줄 수만큼 되풀이한다). id 조회는 잠금 없는 칸 조회라 맵을 따로 짓지 않는다.
+        const GameObjectManager* pManager = editor::EditorSceneUtil::getActiveObjectManager();
+        const GameObject*        pPrimary = editor::EditorFocusUtil::getMainSceneSelection().getPrimaryObject();
         for ( MapCheckRow& row : outState._listRow )
         {
             const GameObject* pObject = pManager != nullptr && row._issue._sourceID != 0 ? pManager->findGameObjectByID( row._issue._sourceID ) : nullptr;
@@ -292,7 +280,7 @@ namespace sw::editor
         const vector<ValidationIssue> listIssue = _listIssue;
         getInEditorScope<EditorCommandSubsystem>().requestSceneEdit( [listIssue]( EditorTransaction& /*transaction*/ )
         {
-            (void)MapCheckFixCommands::applyFixes( editor::getActiveObjectManager(), listIssue, "Map Check: Fix All" ); // 고친 결과는 표에서 빠지고 다음 gather 가 줄을 다시 만든다. 고친 수는 로그에 남는다
+            (void)MapCheckFixCommands::applyFixes( editor::EditorSceneUtil::getActiveObjectManager(), listIssue, "Map Check: Fix All" ); // 고친 결과는 표에서 빠지고 다음 gather 가 줄을 다시 만든다. 고친 수는 로그에 남는다
         } );
     }
 
@@ -301,22 +289,22 @@ namespace sw::editor
         getInEditorScope<EditorCommandSubsystem>().requestSceneEdit( [issue]( EditorTransaction& /*transaction*/ )
         {
             const utf8* pUndoLabel = issue._fix._description.empty() ? "Map Check: Fix" : issue._fix._description.c_str();
-            (void)MapCheckFixCommands::applyFixes( editor::getActiveObjectManager(), { issue }, pUndoLabel );
+            (void)MapCheckFixCommands::applyFixes( editor::EditorSceneUtil::getActiveObjectManager(), { issue }, pUndoLabel );
         } );
     }
 
     bool MapCheckViewModel::selectObject( const uint64 objectID )
     {
-        GameObject* pObject = editor::findActiveObject( objectID );
+        GameObject* pObject = editor::EditorSceneUtil::findActiveObject( objectID );
         if ( pObject == nullptr )
             return false;
-        editor::getMainSceneSelection().selectObject( pObject );
+        editor::EditorFocusUtil::getMainSceneSelection().selectObject( pObject );
         return true;
     }
 
     void MapCheckViewModel::focusObject( const uint64 objectID )
     {
-        const GameObject*     pObject         = editor::findActiveObject( objectID );
+        const GameObject*     pObject         = editor::EditorSceneUtil::findActiveObject( objectID );
         const SceneComponent* pSceneComponent = pObject != nullptr ? pObject->getPrimarySceneComponent() : nullptr;
         if ( pSceneComponent != nullptr )
             (void)SceneViewModel::requestFocus( pSceneComponent->getWorldPosition(), MapCheckViewModelInternal::kFocusRadius ); // 씬 뷰가 없으면 고르기만 한다
@@ -324,7 +312,7 @@ namespace sw::editor
 
     uint32 MapCheckViewModel::validateActiveScene()
     {
-        GameObjectManager* pManager = editor::getActiveObjectManager();
+        GameObjectManager* pManager = editor::EditorSceneUtil::getActiveObjectManager();
         if ( pManager == nullptr )
             return 0;
         const Stopwatch     stopwatch;
@@ -341,19 +329,18 @@ namespace sw::editor
 
     MapCheckCounts MapCheckViewModel::updateStatusCounts()
     {
-        MapCheckViewModelInternal::State&     state       = MapCheckViewModelInternal::getState();
         const SceneValidationIssuesSubsystem* pLog        = MapCheckViewModelInternal::findActiveIssueLog();
         const uint64                          revisionKey = MapCheckViewModelInternal::makeRevisionKey( pLog );
-        if ( state._bStatusCounted == false || revisionKey != state._statusRevisionKey )
+        if ( _bStatusCounted == SW_FALSE || revisionKey != _statusRevisionKey )
         {
             vector<ValidationIssue> listIssue;
             MapCheckViewModelInternal::collectActiveIssues( pLog, listIssue );
-            state._statusCounts      = MapCheckCounts::countIssues( listIssue );
-            state._statusRevisionKey = revisionKey;
-            state._bStatusCounted    = true;
+            _statusCounts      = MapCheckCounts::countIssues( listIssue );
+            _statusRevisionKey = revisionKey;
+            _bStatusCounted    = SW_TRUE;
         }
-        MapCheckViewModelInternal::notifyOnSceneChange( state._statusCounts );
-        return state._statusCounts;
+        notifyOnSceneChange();
+        return _statusCounts;
     }
 
     void MapCheckViewModel::requestOpenWindow( string_view panelID )
@@ -369,10 +356,7 @@ namespace sw::editor
         outCount = static_cast<uint32>( pLog->getIssueCount() );
         return true;
     }
-} // namespace sw::editor
 
-namespace sw::editor
-{
     bool MapCheckFixCommands::canFix( const ValidationIssue& issue )
     {
         return issue._fix.isValid() && issue._sourceID != 0 && issue._componentID != 0;
@@ -391,7 +375,7 @@ namespace sw::editor
             GameObject* pObject = pManager->findGameObjectByID( issue._sourceID );
             if ( pObject == nullptr )
                 continue; // 지운 오브젝트의 결과다 — 표가 곧 비운다
-            if ( transaction.modify( pObject, pUndoLabel, [pObject, &issue]()
+            if ( transaction.modify( pObject, pUndoLabel, [pObject, &issue]
             { return applyOne( *pObject, issue ); } ) == false )
                 continue;
             (void)ObjectValidation::reportGameObject( *pObject, false ); // 고친 결과가 표에서 빠진다(같은 출처를 다시 검증)

@@ -22,10 +22,10 @@ namespace sw::editor
             // ------------------------------------------------------------------------------
             static test::TestStep runPrefabIgnoresOtherFocusedAssets( test::TestStepContext& context )
             {
-                constexpr const utf8* kFocusedMaterialPath = "engine/materials/default_material.material";
-                constexpr const utf8* kFocusedPrefabPath   = "dev/prefabs/test_prop.prefab.xml";
+                constexpr const utf8* kFocusedMaterialPath = "engine/materials/default/default_material.material";
+                constexpr const utf8* kFocusedPrefabPath   = "dev/engine/prefabs/gameplay/test_prop.prefab.xml";
 
-                GameObjectManager* pManager = editor::getActiveObjectManager();
+                GameObjectManager* pManager = editor::EditorSceneUtil::getActiveObjectManager();
                 if ( context.expect( pManager != nullptr, "no active scene" ) == false )
                     return test::TestStep::Done;
                 GameObject* pObject = pManager->createGameObject( hashed_string( "EditorSelfTestNotAPrefab" ) );
@@ -47,7 +47,7 @@ namespace sw::editor
                 EditorToolAssetCommands::collectPrefabOverrides( pObject, kFocusedPrefabPath, prefabPath, instanceName, listOverride, listNestedPrefab );
                 (void)context.expect( prefabPath == kFocusedPrefabPath, "a focused prefab is not shown" );
                 (void)context.expect( instanceName.empty() && listOverride.empty(), "a non-prefab object was compared with the focused prefab" );
-                (void)context.expect( EditorToolAssetCommands::applyPrefabOverridesToTemplate( pObject ) == false, "a non-prefab object was applied to a prefab" );
+                (void)context.expect( EditorToolAssetCommands::applyPrefabOverridesToAsset( pObject ) == false, "a non-prefab object was applied to a prefab" );
 
                 workspace.setFocusedAssetPath( savedFocus.c_str() );
                 pManager->destroyGameObject( pObject );
@@ -57,10 +57,7 @@ namespace sw::editor
     } // namespace
 
     SW_TEST_FILE_END()
-} // namespace sw::editor
 
-namespace sw::editor
-{
     SW_TEST_FILE_BEGIN( PrefabSelfTests )
 
     SW_EDITOR_SELF_TEST( prefab, ignoresOtherFocusedAssets, &PrefabSelfTestsInternal::runPrefabIgnoresOtherFocusedAssets )

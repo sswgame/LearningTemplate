@@ -6,8 +6,8 @@
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Base/atomic.h"
 #include "Core/Base/expected.h"
-#include "Core/Concurrency/atomic.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Math/Radians.h"
@@ -17,7 +17,7 @@
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
 #include "Engine/Platform/Input/Map/GameInputView.h"
 #include "Engine/World/Object/Component/Component.h"
-#include "Engine/World/Object/GameObject/DerivedKey.h"
+#include "Engine/World/Object/GameObject/SpawnedChildKey.h"
 
 #include "Game/Framework/Runtime/Character/Control/Intent/ControlIntent.h"
 
@@ -47,7 +47,7 @@ namespace sw
 
     /**
      * @brief 폰이 싣는 조종 상태입니다(`PawnComponent::captureControlState` · `restoreControlState`). 의도와 쥔 조종자의 바라보는 쪽, 남은 조종 회전 요청 · 오프셋입니다.
-     * @details 자동 빙의가 세운 조종자는 폰이 세운 파생이라(`Component::recordDerived`) 그 상태는 폰 오브젝트 상태의 파생 몸 기록으로 실린다(`ComponentStateCodec::captureObject`).
+     * @details 자동 빙의가 세운 조종자는 폰이 세운 파생이라(`Component::recordSpawnedChild`) 그 상태는 폰 오브젝트 상태의 파생 몸 기록으로 실린다(`ComponentStateCodec::captureObject`).
      */
     struct SW_GAME_API PawnControlState
     {
@@ -72,10 +72,7 @@ namespace sw
         /** @brief 머리말 없이 칸만 싣습니다. 읽을 때 유한하지 않은 각을 거절한다. */
         void serializeState( StateIO& io );
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class PawnComponent
      * @brief 폰 오브젝트에 하나 붙습니다. 같은 오브젝트의 이동, 무기, 탑승 컴포넌트는 이 컴포넌트의 의도만 읽습니다.
@@ -92,8 +89,8 @@ namespace sw
         REFLECT_BODY();
         SW_REGISTERED_COMPONENT( PawnComponent );
 
-        /** @brief 자동 빙의가 이 폰을 위해 세운 AI 조종자의 파생 차례 열쇠입니다(`Component::recordDerived`). 폰 하나가 조종자 하나만 세운다. */
-        static constexpr DerivedKey kSpawnedControllerKey = DerivedKey::make( 0, 0 );
+        /** @brief 자동 빙의가 이 폰을 위해 세운 AI 조종자의 파생 차례 열쇠입니다(`Component::recordSpawnedChild`). 폰 하나가 조종자 하나만 세운다. */
+        static constexpr SpawnedChildKey kSpawnedControllerKey = SpawnedChildKey::make( 0, 0 );
 
         explicit PawnComponent( GameObject& owner );
         ~PawnComponent() override = default;
@@ -124,12 +121,16 @@ namespace sw
         float32 getControlPitch() const { return _intent._controlPitch; }
         /** @brief 버튼 이름의 인덱스(스키마 순서)입니다. 없거나 `ControlIntent::kButtonCount` 번째 뒤면 비어 있습니다. 사용하는 쪽은 시작할 때 한 번 찾아 둡니다. */
         optional<int32> findButton( const hashed_string& name ) const;
+        /** @brief 의도 칸(`ControlIntent::kButtonCount`)에 드는 버튼 수입니다. 그 뒤의 이름은 조종자가 채우지 않습니다. */
+        int32 getButtonCount() const;
         /** @brief @p component 와 같은 오브젝트에 붙은 폰에서 버튼 @p name 의 인덱스를 찾습니다. 폰이 없거나 이름이 비었으면 비어 있습니다(시작할 때 버튼을 찾아 두는 이동 · 탈것 컴포넌트가 쓴다). */
         static optional<int32> findOwnerButton( const Component& component, const hashed_string& name );
         /** @brief 아날로그 이름의 인덱스입니다. 없거나 `ControlIntent::kAnalogCount` 번째 뒤면 비어 있습니다. */
         optional<int32> findAnalog( const hashed_string& name ) const;
         bool            isButtonDown( optional<int32> buttonIndex ) const { return _intent.isDown( std::move( buttonIndex ) ); }
         bool            wasButtonTriggered( optional<int32> buttonIndex ) const { return _intent.wasTriggered( std::move( buttonIndex ) ); }
+        /** @brief 버튼 @p name 이 이번에 눌렸는지입니다. 부를 때마다 이름을 찾으므로 버튼이 많은 데모 · 메뉴 조작에 쓴다. 틱마다 보는 이동 컴포넌트는 `findOwnerButton` 으로 한 번 찾아 둔다. */
+        bool wasNamedButtonTriggered( const hashed_string& name ) const { return wasButtonTriggered( findOwnerButton( *this, name ) ); }
 
         /** @brief 지금 쥔 조종자 컴포넌트입니다. 없으면 무효 핸들입니다. */
         const TComponentHandle<ControllerComponent>& getController() const { return _controller; }
@@ -204,6 +205,8 @@ namespace sw
         friend class ControllerComponent;
 
         void applyIntent( const ControlIntent& intent ) { _intent = intent; }
+        /** @brief 누름 · 축은 두고 발동 사건만 지웁니다. */
+        void clearTriggers() { _intent._listTrigger.clear(); }
         /** @brief 조종자가 없을 때의 처리입니다. 이동, 버튼, 아날로그를 0 으로 두고 조종 회전은 그대로 둡니다. */
         void clearMotion();
         /** @brief 쌓인 조종 회전 오프셋(요와 피치)을 꺼내고 0 으로 돌립니다. */

@@ -12,7 +12,7 @@
 #include "Editor/Common/Config/EditorPaths.h"
 #include "Editor/Common/GUI/EditorChrome.h"
 #include "Editor/Common/GUI/Panel/EditorGraphDocumentPanel.h"
-#include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"
+#include "Editor/Common/GUI/Panel/EditorPanelCollectionSubsystem.h"
 #include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
 #include "Editor/Common/Widgets/EditorNodeGraph.h"
 #include "Editor/Common/Widgets/EditorNodeGraphID.h"
@@ -92,7 +92,7 @@ namespace sw::editor
         /** @brief 노드 검색 팝업의 종류 표(소스 · 처리기)를 채웁니다. 팝업이 열린 프레임에만 불린다. */
         static void collectAddKinds( vector<EditorGraphNodeKind>& outListKind );
         /** @brief 캔버스 프레임워크가 묻는 핀 정보입니다. 모르는 핀이면 false 입니다. */
-        [[nodiscard]] bool findGraphPin( uint32 pinID, EditorGraphPinInfo& outInfo );
+        [[nodiscard]] bool tryGetGraphPin( uint32 pinID, EditorGraphPinInfo& outInfo );
         /** @brief 속성 그리드가 사본을 고쳤다는 알림입니다. */
         void onGraphEdited( const PropertyInfo& prop );
 
@@ -106,10 +106,6 @@ namespace sw::editor
         EditorGraphRemoval  _removal;   ///< 이번 프레임에 캔버스가 지운 것(멤버로 두어 프레임마다 할당하지 않는다)
     };
 
-} // namespace sw::editor
-
-namespace sw::editor
-{
     namespace ed = ax::NodeEditor;
 
     AudioGraphPanel::AudioGraphPanel()
@@ -120,8 +116,8 @@ namespace sw::editor
         , _nodeGrid{}
         , _removal{}
     {
-        _model.registerDocumentEditRecorder( getDocumentEditRecorder() ); // 문서 편집 알림은 모델이 낸다(감사 E-16)
-        _nodeGraph.setCommentsEnabled( true );                            // 주석 상자는 그래프 파일에 실린다(`AudioGraphDef::_listComment`)
+        _model.setDocumentEditRecorder( getDocumentEditRecorder() ); // 문서 편집 알림은 모델이 낸다(감사 E-16)
+        _nodeGraph.setCommentsEnabled( true );                       // 주석 상자는 그래프 파일에 실린다(`AudioGraphDef::_listComment`)
     }
 
     bool AudioGraphPanel::canAcceptDocumentPath( string_view assetPath ) const
@@ -158,7 +154,7 @@ namespace sw::editor
         _model.markEdited();
     }
 
-    bool AudioGraphPanel::findGraphPin( uint32 pinID, EditorGraphPinInfo& outInfo )
+    bool AudioGraphPanel::tryGetGraphPin( uint32 pinID, EditorGraphPinInfo& outInfo )
     {
         bool bInput = false;
         if ( _model.tryDecodePin( pinID, bInput ) == false )
@@ -181,20 +177,20 @@ namespace sw::editor
     void AudioGraphPanel::drawToolbar()
     {
         {
-            const EditorChromeScope disabledScope = EditorChrome::beginDisabled( isDocumentDirty() == false || canSaveDocument() == false );
+            const ScopedEditorChrome disabledScope = EditorChrome::beginDisabled( isDocumentDirty() == false || canSaveDocument() == false );
             (void)drawDocumentFileButton( EditorDocumentFileAction::Save, kPanelID, SW_LOCKEY( "EditorAudioGraph", "SaveTip" ) ); // 검사 실패는 그래프 저장이 오류로 알린다
         }
 
         const bool bAudioReady = AudioGraphViewModel::isPreviewAudioReady();
         _model.refreshPreview();
         {
-            const EditorChromeScope disabledScope = EditorChrome::beginDisabled( bAudioReady == false || isDocumentDirty() );
-            if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonShape::Text, SW_LOCKEY( "EditorAudioGraph", "Preview" ), SW_LOCKEY( "EditorAudioGraph", "PreviewTip" ) ) ) )
+            const ScopedEditorChrome disabledScope = EditorChrome::beginDisabled( bAudioReady == false || isDocumentDirty() );
+            if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonKind::Text, SW_LOCKEY( "EditorAudioGraph", "Preview" ), SW_LOCKEY( "EditorAudioGraph", "PreviewTip" ) ) ) )
                 _model.playPreview( hashed_string( getLoadedAssetPath() ) );
         }
         {
-            const EditorChromeScope disabledScope = EditorChrome::beginDisabled( bAudioReady == false || _model.isPreviewPlaying() == false );
-            if ( EditorWidgets::drawInlineButton( { EditorButtonShape::Text, SW_LOCKEY( "EditorAudioGraph", "StopPreview" ) } ) )
+            const ScopedEditorChrome disabledScope = EditorChrome::beginDisabled( bAudioReady == false || _model.isPreviewPlaying() == false );
+            if ( EditorWidgets::drawInlineButton( { EditorButtonKind::Text, SW_LOCKEY( "EditorAudioGraph", "StopPreview" ) } ) )
                 _model.stopPreview();
         }
         if ( isDocumentDirty() )
@@ -280,7 +276,7 @@ namespace sw::editor
 
     void AudioGraphPanel::drawCanvas( float32 canvasWidth )
     {
-        const EditorChildScope childScope = EditorWidgets::beginChild( "##AudioGraphCanvasRegion", EditorSize{ EditorWidth::measured( canvasWidth ), EditorHeight::inherit() }, ImGuiChildFlags_Borders, ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse );
+        const ScopedEditorChild childScope = EditorWidgets::beginChild( "##AudioGraphCanvasRegion", EditorSize{ EditorWidth::measured( canvasWidth ), EditorHeight::inherit() }, ImGuiChildFlags_Borders, ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse );
         if ( _nodeGraph.beginCanvas( "AudioGraphCanvas", EditorPaths::kAudioGraphCanvasFileName, "audioGraph" ) == false )
         {
             if ( _nodeGraph.hasContext() == false )
@@ -313,7 +309,7 @@ namespace sw::editor
         // 새 링크: 방향 판정 · 거절 표시는 프레임워크가 하고, 소스 입력 · 겹침 · 고리는 모델 규칙이 거절한다.
         uint32 fromPin{ 0 };
         uint32 toPin{ 0 };
-        if ( _nodeGraph.queryNewLink( SW_DELEGATE_METHOD( Delegate<bool( uint32, EditorGraphPinInfo& )>, &AudioGraphPanel::findGraphPin, this ), fromPin, toPin ) )
+        if ( _nodeGraph.queryNewLink( SW_DELEGATE_METHOD( Delegate<bool( uint32, EditorGraphPinInfo& )>, &AudioGraphPanel::tryGetGraphPin, this ), fromPin, toPin ) )
             (void)_model.connectPins( fromPin, toPin ); // 규칙이 거절한 링크는 그리지 않는다
 
         // 빈 곳 오른쪽 클릭: 노드 종류 검색. 고른 노드는 그 자리에 놓는다. 종류 표는 팝업이 열린 프레임에만 짓는다.
@@ -330,7 +326,7 @@ namespace sw::editor
 
     void AudioGraphPanel::drawInspector()
     {
-        const EditorChildScope                      childScope = EditorWidgets::beginChild( "##AudioGraphInspector", EditorSize::inherit(), ImGuiChildFlags_Borders );
+        const ScopedEditorChild                     childScope = EditorWidgets::beginChild( "##AudioGraphInspector", EditorSize::inherit(), ImGuiChildFlags_Borders );
         const Delegate<void( const PropertyInfo& )> onEdited   = SW_DELEGATE_METHOD( Delegate<void( const PropertyInfo& )>, &AudioGraphPanel::onGraphEdited, this );
 
         // 그래프 설정(출력 · 길이). 노드는 캔버스와 아래 노드 그리드가 고친다.
@@ -339,15 +335,15 @@ namespace sw::editor
         graphTarget._pType     = AudioGraphDef::StaticType();
         graphTarget._onEdited  = onEdited;
         {
-            const EditorIDScope idScope( "##AudioGraphSettings" );
-            _graphGrid.drawProperties( graphTarget, nullptr, { hashed_string( "_listNode" ) } );
+            const ScopedEditorID idScope( "##AudioGraphSettings" );
+            _graphGrid.drawProperties( graphTarget, nullptr, {} );
         }
 
         AudioGraphNodeDef* pNode = _model.editSelectedNode();
         if ( pNode != nullptr )
         {
             ImGui::SeparatorText( pNode->_name.c_str() );
-            if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EditorAudioGraph", "SetOutput" ) } ) )
+            if ( EditorWidgets::drawButton( { EditorButtonKind::Text, SW_LOCKEY( "EditorAudioGraph", "SetOutput" ) } ) )
                 _model.setSelectedAsOutput();
             // 이름을 고치면 다른 노드의 입력 · 그래프 출력도 같은 이름을 따라간다(이름이 연결의 기준이다).
             const hashed_string      previousName = pNode->_name;
@@ -356,8 +352,8 @@ namespace sw::editor
             nodeTarget._pType     = AudioGraphNodeDef::StaticType();
             nodeTarget._onEdited  = onEdited;
             {
-                const EditorIDScope idScope( "##AudioGraphNode" );
-                _nodeGrid.drawProperties( nodeTarget, nullptr, { hashed_string( "_editorPosition" ) } );
+                const ScopedEditorID idScope( "##AudioGraphNode" );
+                _nodeGrid.drawProperties( nodeTarget, nullptr, {} );
             }
             _model.followSelectedRename( previousName );
         }
@@ -366,7 +362,7 @@ namespace sw::editor
             EditorThemeUtil::textMuted( SW_LOCKEY( "EditorAudioGraph", "SelectNodeHint" ) );
         }
 
-        if ( const EditorTreeNodeScope section = EditorWidgets::drawTreeNode( { EditorTreeNodeShape::Header, SW_LOCKEY( "EditorAudioGraph", "ProcessingOrder" ) } ) )
+        if ( const ScopedEditorTreeNode section = EditorWidgets::drawTreeNode( { EditorTreeNodeKind::Header, SW_LOCKEY( "EditorAudioGraph", "ProcessingOrder" ) } ) )
         {
             if ( _model.refreshProcessingOrder() == false )
             {
@@ -390,7 +386,7 @@ namespace sw::editor
         drawDocumentOpenBar( kPanelID );
         if ( getLoadedAssetPath().empty() || isDocumentLoadFailed() )
         {
-            EditorWidgets::drawEmptyHint( SW_LOCKEY( "EditorAudioGraph", "NoGraph" ) );
+            drawEmptyState( SW_LOCKEY( "EditorAudioGraph", "NoGraph" ) );
             return;
         }
         drawToolbar();

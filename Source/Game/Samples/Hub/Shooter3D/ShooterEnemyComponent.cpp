@@ -10,14 +10,15 @@
 #include "Engine/Data/Serialization/Serializer/Archive.h"
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
 #include "Engine/Rendering/Visual/Component/MeshComponent.h"
-#include "Engine/World/Character/Hit/CharacterRayHit.h"
+#include "Engine/World/Character/Hit/CharacterHitResult.h"
 #include "Engine/World/Character/Hit/RagdollComponent.h"
-#include "Engine/World/Character/Socket/SocketBindingComponent.h"
+#include "Engine/World/Character/Socket/SocketAttachmentComponent.h"
 #include "Engine/World/Navigation/Component/NavMeshAgentComponent.h"
 #include "Engine/World/Object/Component/SceneComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectEvents.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.inl"
+#include "Engine/World/Object/GameObject/GameObjectManagerResolve.inl"
 #include "Engine/World/Physics/Component/RigidBodyComponent.h"
 
 #include "Game/Framework/Runtime/Character/Combat/FlashReactionComponent.h"
@@ -34,7 +35,8 @@ namespace sw
     {
         struct ShooterEnemyComponentInternal
         {
-            static constexpr FormatDesc kStateFormat{ "SENM" }; ///< 적 상태 코덱(`serializeState`)
+            static constexpr StateFormatDesc kStateFormat{ "SENM" };             ///< 적 상태 코덱(`serializeState`)
+            static constexpr float32         kReplicatedHealthTolerance = 0.05f; ///< 복제 체력 간격(0.1)의 절반 — 이보다 작은 차이는 부동 소수 오차다
 
             /** @brief 폰 스키마의 휘두르기 버튼(AI 조종자가 누른다)입니다. 적마다 프레임마다 쓰므로 한 번만 intern 한다. */
             static const hashed_string& getAttackButtonName()
@@ -52,10 +54,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     ShooterEnemyComponent::ShooterEnemyComponent( GameObject& owner )
         : GameComponent{ owner }
         , _notifySubscription{}
@@ -65,6 +64,7 @@ namespace sw
         , _replicaVelocity{ 0.0f, 0.0f, 0.0f }
         , _netObjectID{ 0 }
         , _autoPossessBeforeReplica{ PawnAutoPossess::None }
+        , _transform{}
         , _bLaunched{ SW_FALSE }
         , _bHitPending{ SW_FALSE }
         , _bAttackLanded{ SW_FALSE }
@@ -76,9 +76,15 @@ namespace sw
     {
     }
 
+    ShooterEnemyComponent* ShooterEnemyComponent::findOn( const GameObjectManager& manager, GameObjectHandle handle )
+    {
+        const GameObject* const pObject = manager.resolveGameObject( handle );
+        return pObject != nullptr ? pObject->getComponent<ShooterEnemyComponent>() : nullptr;
+    }
+
     bool ShooterEnemyComponent::launch( GameObjectHandle gameMode, const AbsolutePosition& position, float32 yaw, float32 health, float32 speed )
     {
-        if ( _healthMachine.initialize( ShooterEnemyComponentInternal::makeHealthRules( health ) ) == false )
+        if ( _healthStateMachine.initialize( ShooterEnemyComponentInternal::makeHealthRules( health ) ) == false )
             return false;
         _position = position._value;
         _yaw      = yaw;
@@ -118,9 +124,9 @@ namespace sw
             return; // 붙지 않은 적(풀) · 서버의 적을 비춘 복제 모습은 실을 상태가 없다
         io.header( ShooterEnemyComponentInternal::kStateFormat );
         // 체력 설정은 상태 칸이 아니라 스폰 때 받은 값이다. 상한을 앞에 두고, 읽을 때는 그 설정으로 연 뒤 칸을 읽는다.
-        float32 maxHealth = _healthMachine.getSettings()._maxHealth;
+        float32 maxHealth = _healthStateMachine.getSettings()._maxHealth;
         io.value( maxHealth );
-        if ( io.isReading() && io.check( _healthMachine.initialize( ShooterEnemyComponentInternal::makeHealthRules( maxHealth ) ) ) == false )
+        if ( io.isReading() && io.validate( _healthStateMachine.initialize( ShooterEnemyComponentInternal::makeHealthRules( maxHealth ) ) ) == false )
             return;
         io.reflected( *this );
         ShooterBodyMovementComponent* pMovement = getOwner().getComponent<ShooterBodyMovementComponent>();
@@ -138,7 +144,7 @@ namespace sw
         GameObject& owner = getOwner();
         syncSceneTransform();
         if ( _corpseGrip == ShooterCorpseGrip::Carried )
-            setMeshesVisible( false ); // 메시의 보임은 상태에 싣지 않는다 — 든 시체를 되살리면 다시 감춘다
+            MeshComponent::setVisibleOnObject( getOwner(), false ); // 메시의 보임은 상태에 싣지 않는다 — 든 시체를 되살리면 다시 감춘다
         IHealthSource::notifyHealthChanged( _healthSourcePort, &getOwner(), true );
         // 걷기는 몸 이동(플레이어와 같은 코드)이 의도로 한다 — 빠르기는 웨이브마다 달라 걷기 빠르기로 넣는다. 내비메시 에이전트(SteerOnly)는 속도만 낸다:
         // 최고 속도가 걷기 빠르기와 같아야 AI 조종자가 낸 이동 축(속도 / 최고 속도)이 그 빠르기로 걷는다.
@@ -161,7 +167,7 @@ namespace sw
 
     void ShooterEnemyComponent::launchReplica( GameObjectHandle gameMode, const AbsolutePosition& position, float32 yaw )
     {
-        (void)_healthMachine.initialize( ShooterEnemyComponentInternal::makeHealthRules( 1.0f ) ); // 1 은 범위 안이다 — 체력은 서버 몫이고 살아 있음만 뜻한다
+        (void)_healthStateMachine.initialize( ShooterEnemyComponentInternal::makeHealthRules( 1.0f ) ); // 1 은 범위 안이다 — 서버의 체력은 `setReplicatedHealth` 가 준다
         linkGameMode( gameMode );
         _position        = position._value;
         _replicaVelocity = float3{ 0.0f, 0.0f, 0.0f };
@@ -190,8 +196,8 @@ namespace sw
                 pPawn->setAutoPossess( _autoPossessBeforeReplica );
             owner.setTransient( false );
         }
-        (void)_healthMachine.initialize( HealthRules{} ); // 기본 설정은 범위 안이다 — 생성자의 가득 찬 상태와 같다
-        _healthMachine.discardEvents();
+        (void)_healthStateMachine.initialize( HealthRules{} ); // 기본 설정은 범위 안이다 — 생성자의 가득 찬 상태와 같다
+        _healthStateMachine.discardEvents();
         _phaseTime      = 0.0f;
         _attackCooldown = Countdown{};
         _netObjectID    = 0;
@@ -199,7 +205,7 @@ namespace sw
         _phase     = ShooterEnemyPhase::Rising;
         _bLaunched = SW_FALSE;
         if ( _corpseGrip == ShooterCorpseGrip::Carried )
-            setMeshesVisible( true ); // 풀에 돌아가는 몸은 감춘 메시를 되돌린다
+            MeshComponent::setVisibleOnObject( getOwner(), true ); // 풀에 돌아가는 몸은 감춘 메시를 되돌린다
         _corpseGrip               = ShooterCorpseGrip::Free;
         _bCorpseFound             = SW_FALSE;
         _bHitPending              = SW_FALSE;
@@ -229,13 +235,7 @@ namespace sw
     void ShooterEnemyComponent::pickUpCorpse()
     {
         _corpseGrip = ShooterCorpseGrip::Carried;
-        setMeshesVisible( false );
-    }
-
-    void ShooterEnemyComponent::setMeshesVisible( bool bVisible )
-    {
-        getOwner().forEachComponentOfType<MeshComponent>( [bVisible]( MeshComponent* pMesh )
-        { pMesh->setVisible( bVisible ); } );
+        MeshComponent::setVisibleOnObject( getOwner(), false );
     }
 
     void ShooterEnemyComponent::dropCorpse( const AbsolutePosition& position )
@@ -249,7 +249,7 @@ namespace sw
         if ( pMovement != nullptr )
             pMovement->teleport( position );
         syncSceneTransform();
-        setMeshesVisible( true );
+        MeshComponent::setVisibleOnObject( getOwner(), true );
         // 래그돌의 바디는 쓰러진 자리에 남아 있다 — 되돌리면 새 자리의 포즈로 다시 서고, 그대로 다시 넘어뜨린다.
         RagdollComponent* pRagdoll = getOwner().getComponent<RagdollComponent>();
         if ( pRagdoll != nullptr )
@@ -270,6 +270,22 @@ namespace sw
         enterPhase( phase );
     }
 
+    void ShooterEnemyComponent::setReplicatedHealth( float32 health, float32 maxHealth )
+    {
+        const bool bNewMax = _healthStateMachine.getSettings()._maxHealth != maxHealth;
+        if ( bNewMax )
+            (void)_healthStateMachine.initialize( ShooterEnemyComponentInternal::makeHealthRules( maxHealth ) ); // 범위는 복제 칸(`ShooterEnemyNetState::_maxHealth`)이 읽을 때 막았다
+        const float32 change = health - _healthStateMachine.getHealth();
+        if ( bNewMax == false && MathUtil::abs( change ) < ShooterEnemyComponentInternal::kReplicatedHealthTolerance )
+            return;
+        if ( change < 0.0f )
+            (void)_healthStateMachine.applyDamage( -change );
+        else
+            (void)_healthStateMachine.heal( change );
+        _healthStateMachine.discardEvents();
+        IHealthSource::notifyHealthChanged( _healthSourcePort, &getOwner(), false );
+    }
+
     void ShooterEnemyComponent::updateReplica( float32 step )
     {
         _phaseTime += step;
@@ -281,11 +297,11 @@ namespace sw
     {
         if ( isAlive() == false )
             return false;
-        (void)_healthMachine.applyDamage( amount ); // 결과는 아래 isAlive 로 읽는다
-        _healthMachine.discardEvents();             // 피해 알림은 notifyHealthChanged 가 맡는다
+        (void)_healthStateMachine.applyDamage( amount ); // 결과는 아래 isAlive 로 읽는다
+        _healthStateMachine.discardEvents();             // 피해 알림은 notifyHealthChanged 가 맡는다
         // 체력 신호 — HP 바가 보이기 · 숨기기를 스스로 정한다(프리팹의 `_bShowWhenHurt` · `_bHideWhenDead`). 쓰러짐은 읽기(`isDead`)가 정한다.
         IHealthSource::notifyHealthChanged( _healthSourcePort, &getOwner(), false );
-        if ( _healthMachine.isAlive() == false )
+        if ( _healthStateMachine.isAlive() == false )
         {
             enterPhase( ShooterEnemyPhase::Dying );
             requestDropSocketParts();
@@ -317,12 +333,12 @@ namespace sw
         // 절단이 있는 적(해골)은 맞은 영역을 잘라 낸다. 래그돌이 없는 프리팹은 데이터 오류다(쓰러짐 클립만 돈다).
         const GameObject&       owner    = getOwner();
         const RagdollComponent* pRagdoll = owner.getComponent<RagdollComponent>();
-        if ( pRagdoll == nullptr || pRagdoll->isRagdollOnFatalHit() == false )
+        if ( pRagdoll == nullptr || pRagdoll->isRagdollOnFatalHitEnabled() == false )
         {
             SW_LOG_ERROR_ID( "ShooterEnemyComponent.EnemyNoRagdollComponentCannot", "Enemy '%#' has no RagdollComponent with _bRagdollOnFatalHit - it cannot collapse into a ragdoll",
                              owner.getName().c_str() );
         }
-        CharacterRayHit::deliverFatalHit( owner, hit );
+        CharacterHitResult::deliverFatalHit( owner, hit );
     }
 
     void ShooterEnemyComponent::suppress()
@@ -336,8 +352,8 @@ namespace sw
     HealthReading ShooterEnemyComponent::getHealthReading() const
     {
         HealthReading reading;
-        reading._health    = _healthMachine.getHealth();
-        reading._maxHealth = _healthMachine.getSettings()._maxHealth;
+        reading._health    = _healthStateMachine.getHealth();
+        reading._maxHealth = _healthStateMachine.getSettings()._maxHealth;
         reading._bDead     = isDead() ? SW_TRUE : SW_FALSE;
         return reading;
     }
@@ -468,11 +484,10 @@ namespace sw
 
     void ShooterEnemyComponent::syncSceneTransform()
     {
-        SceneComponent* pScene = findOwnerScene();
-        if ( pScene == nullptr )
+        if ( _transform.isTargetAlive() == false && _transform.tryLink( findOwnerScene() ) == false )
             return;
-        pScene->setZeroOriginPosition( _position );
-        pScene->setLocalRotation( float3{ 0.0f, _yaw, 0.0f } );
+        _transform.setZeroOriginPosition( _position );
+        _transform.setLocalRotation( float3{ 0.0f, _yaw, 0.0f } );
     }
 
     void ShooterEnemyComponent::updateAnimator( float32 horizontalSpeed )
@@ -524,9 +539,9 @@ namespace sw
         {
             for ( const GameObjectHandle part : *pListPart )
             {
-                GameObject*             pPart      = sceneManager.resolveGameObject( part );
-                SocketBindingComponent* pBinding   = pPart != nullptr ? pPart->getComponent<SocketBindingComponent>() : nullptr;
-                const bool              bDroppable = pBinding != nullptr && pPart->getComponent<RigidBodyComponent>() != nullptr;
+                GameObject*                pPart      = sceneManager.resolveGameObject( part );
+                SocketAttachmentComponent* pBinding   = pPart != nullptr ? pPart->getComponent<SocketAttachmentComponent>() : nullptr;
+                const bool                 bDroppable = pBinding != nullptr && pPart->getComponent<RigidBodyComponent>() != nullptr;
                 if ( bDroppable && pBinding->release( SocketReleaseMode::Physics ) == false )
                     SW_LOG_ERROR_ID( "ShooterEnemyComponent.EnemyPartRigidBody", "Enemy part '%#' has a rigid body but could not be released to physics", pPart->getName().c_str() );
             }

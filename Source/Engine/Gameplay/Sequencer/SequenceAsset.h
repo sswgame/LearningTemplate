@@ -17,7 +17,7 @@
 #include "Core/Math/VectorMath.h"
 
 #include "Engine/Base/EngineFwd.h"
-#include "Engine/Data/Asset/PrefabAssetKind.h"
+#include "Engine/Data/Asset/PrefabAssetType.h"
 #include "Engine/Data/Content/AssetTypeRegistry.h"
 #include "Engine/Data/Curve/FloatCurve.h"
 
@@ -61,7 +61,7 @@ namespace sw
         Animation   = 6, /**< 구간 동안 대상 애니메이터의 시퀀서 슬롯에 클립 `_clip` 을 구간 시작부터의 시간으로 섞습니다(언리얼 Skeletal Animation 트랙). 세기는 `_amplitude`(0..1)입니다. */
         Audio       = 7, /**< 시작 프레임을 지날 때 대상(또는 바인딩이 없으면 화면 소리) 에미터에서 이벤트 `_sound` 를 내고, 구간이 끝나면 그 소리를 멈춥니다(언리얼 Audio 트랙). */
         Subtitle    = 8, /**< 시작 프레임을 지날 때 자막 `_text`(현지화 키 `Namespace.Key`)를 구간 길이만큼 올립니다. 화자는 바인딩의 표시 이름(`SequenceBinding::_name`, 현지화 키 또는 글)입니다 — 씬 오브젝트 이름이 아니다(`ISubtitleSink`). */
-        Count            /**< 표식입니다. 종류가 아닙니다. */
+        Count,           /**< 표식입니다. 종류가 아닙니다. */
     };
 
     /** @brief 항목의 칸 하나입니다(`SequenceItemKindInfo` 의 필수 · 허용 칸 표가 이 순번의 비트입니다). */
@@ -74,7 +74,7 @@ namespace sw
         Clip    ENUMERATOR( DisplayName = "Clip", Tooltip = "Animation clip blended over the bound object's animation during the span. Type an asset id or drop one from the Content Browser." ), ///< `_clip`
         Sound   ENUMERATOR( DisplayName = "Sound", Tooltip = "Audio event posted when the start frame is crossed and stopped when the span ends." ),                                              ///< `_sound`
         Text    ENUMERATOR( DisplayName = "Text", Tooltip = "Localization key (Namespace.Key) of the subtitle line shown for the span." ),                                                        ///< `_text`
-        Count
+        Count,
     };
 
     /** @brief 칸 하나의 비트입니다. */
@@ -96,6 +96,7 @@ namespace sw
         bool                       _bCutsCamera;        /**< 구간 동안 대상의 카메라를 게임 카메라로 고르는지입니다. */
         bool                       _bShakesCamera;      /**< 시작 프레임을 지날 때 대상 카메라에 흔들림 신호를 내는지입니다. */
         bool                       _bSpawns;            /**< 프리팹을 스폰해 구간 동안 켜는지입니다(`SequenceTimelineUtil::applySpawns`). 스폰한 오브젝트가 바인딩의 대상입니다. */
+        bool                       _bUsesEase;          /**< 섞임 길이(Ease In · Out)를 읽는 종류입니다. 에디터는 이 종류에만 칸을 그립니다. */
 
         /** @brief @p field 가 필수인지입니다. */
         bool needsField( SequenceItemField field ) const { return ( _requiredProperties & makeSequenceFieldBit( field ) ) != 0; }
@@ -114,7 +115,7 @@ namespace sw
         Property   = 1, /**< 대상 컴포넌트의 숫자 프로퍼티 하나입니다(내장 타입 표의 Number 갈래 — 정수 · 실수 · 성분이 하나인 압축 타입). */
         RigSlot    = 2, /**< 대상 `PoseModifierComponent` 의 리그 슬롯 가중치 하나입니다(`_propertyPath` 가 슬롯 이름, 값은 0..1 로 자른다). */
         CameraLens = 3, /**< 대상 `CameraComponent` 의 렌즈 다섯 채널입니다 — 세로 화각(라디안), 초점 거리(m), 조리개 f 값, 렌즈 시프트 x · y(언리얼 CineCamera 의 Current Focal Length · Focus · Aperture 키). */
-        Count           /**< 개수를 세는 용도입니다. 종류가 아닙니다. */
+        Count,          /**< 개수를 세는 용도입니다. 종류가 아닙니다. */
     };
 
     /**
@@ -132,20 +133,55 @@ namespace sw
         const utf8* const* _pArrChannelName;   /**< 채널 표시 이름(채널 수만큼, 에디터)입니다. nullptr 이면 `_propertyPath` 가 이름입니다. */
     };
 
-    /** @brief 트랜스폼 트랙의 채널 수입니다(이동 xyz, 회전 xyz, 크기 xyz). */
-    constexpr uint32 kSequenceTransformChannelCount = 9;
+    /** @brief 트랜스폼 트랙 채널의 표시 이름입니다(이동 xyz, 회전 xyz, 크기 xyz). 순서는 채널 순서이고 줄 수가 채널 수다. */
+    inline constexpr const utf8* kArrSequenceTransformChannelName[] = {
+        "Location X",
+        "Location Y",
+        "Location Z",
+        "Rotation X",
+        "Rotation Y",
+        "Rotation Z",
+        "Scale X",
+        "Scale Y",
+        "Scale Z",
+    };
+    /** @brief 트랜스폼 트랙의 채널 수입니다. */
+    constexpr uint32 kSequenceTransformChannelCount = static_cast<uint32>( SW_COUNT_OF( kArrSequenceTransformChannelName ) );
+
+    // 렌즈 트랙 채널의 번호(`kSequenceLens*`)와 표시 이름을 한 목록에서 낸다. 채널을 더하면 여기 한 줄과 그 값을 읽고 쓰는 코드(`SequenceTimelineUtil`)다.
+#define SW_SEQUENCE_LENS_CHANNEL_LIST( X )                       \
+    X( FieldOfView, "Field Of View" )    /* 세로 화각(라디안) */ \
+    X( FocusDistance, "Focus Distance" ) /* 초점 거리(m) */      \
+    X( Aperture, "Aperture" )            /* 조리개 f 값 */       \
+    X( ShiftX, "Lens Shift X" )                                  \
+    X( ShiftY, "Lens Shift Y" )
+
+    /** @brief 렌즈 트랙 채널에 번호를 매기는 열거입니다. 쓰는 쪽은 아래 `kSequenceLens*` 상수로 읽는다. */
+    enum class SequenceLensChannel : uint32
+    {
+#define SW_SEQUENCE_LENS_CHANNEL_ENUMERATOR( id, text ) id,
+        SW_SEQUENCE_LENS_CHANNEL_LIST( SW_SEQUENCE_LENS_CHANNEL_ENUMERATOR )
+#undef SW_SEQUENCE_LENS_CHANNEL_ENUMERATOR
+        Count,
+    };
     /** @brief 렌즈 트랙의 채널 번호입니다. 재생 · 값 읽기 · 파일 검사 · 에디터가 같은 번호를 쓴다. */
-    constexpr uint32 kSequenceLensFieldOfView   = 0; ///< 세로 화각(라디안)
-    constexpr uint32 kSequenceLensFocusDistance = 1; ///< 초점 거리(m)
-    constexpr uint32 kSequenceLensAperture      = 2; ///< 조리개 f 값
-    constexpr uint32 kSequenceLensShiftX        = 3;
-    constexpr uint32 kSequenceLensShiftY        = 4;
+#define SW_SEQUENCE_LENS_CHANNEL_INDEX( id, text ) constexpr uint32 kSequenceLens##id = static_cast<uint32>( SequenceLensChannel::id );
+    SW_SEQUENCE_LENS_CHANNEL_LIST( SW_SEQUENCE_LENS_CHANNEL_INDEX )
+#undef SW_SEQUENCE_LENS_CHANNEL_INDEX
     /** @brief 렌즈 트랙의 채널 수입니다. */
-    constexpr uint32 kSequenceLensChannelCount = kSequenceLensShiftY + 1;
+    constexpr uint32 kSequenceLensChannelCount = static_cast<uint32>( SequenceLensChannel::Count );
+    /** @brief 렌즈 트랙 채널의 표시 이름입니다(채널 번호 순서). */
+    inline constexpr const utf8* kArrSequenceLensChannelName[] = {
+#define SW_SEQUENCE_LENS_CHANNEL_NAME( id, text ) text,
+        SW_SEQUENCE_LENS_CHANNEL_LIST( SW_SEQUENCE_LENS_CHANNEL_NAME )
+#undef SW_SEQUENCE_LENS_CHANNEL_NAME
+    };
     /** @brief 키 트랙 한 줄이 가질 수 있는 가장 많은 채널 수입니다(값 버퍼의 크기). */
     constexpr uint32 kSequenceMaxChannelCount = kSequenceTransformChannelCount;
+    /** @brief 성분이 여럿인 프로퍼티 트랙의 채널 이름입니다(벡터 xyzw, 색 rgba 도 같은 자리다). 줄 수가 프로퍼티 트랙의 채널 수 상한이다. */
+    inline constexpr const utf8* kArrSequencePropertyComponentName[] = { "x", "y", "z", "w" };
     /** @brief 프로퍼티 트랙의 채널 수 상한입니다(`AnimatedValue::kMaxChannelCount` 와 같다). */
-    constexpr uint32 kSequencePropertyChannelLimit = 4;
+    constexpr uint32 kSequencePropertyChannelLimit = static_cast<uint32>( SW_COUNT_OF( kArrSequencePropertyComponentName ) );
     /** @brief 키를 "그 프레임에 있다" 고 보는 시각 차입니다. 키는 정수 프레임에 찍히므로 반 프레임이면 이웃 키와 겹치지 않습니다. */
     constexpr float32 kSequenceKeyFrameTolerance = 0.5f;
 
@@ -160,10 +196,7 @@ namespace sw
         RestoreState = 0, /**< 재생을 시작하기 전의 활성 상태 · 트랜스폼 · 프로퍼티 · 리그 가중치 · 렌즈로 되돌립니다(언리얼 기본값과 같다). */
         KeepState    = 1, /**< 마지막 프레임의 상태를 그대로 둡니다(문이 열린 채 남는 연출). */
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 항목의 칸이 종류의 규칙과 어긋난 모양입니다(`SequenceTrackItem::findFieldIssue`). 어느 칸인지는 함께 돌려준다. */
     ENUM()
     enum class SequenceItemFieldIssue : uint8
@@ -260,6 +293,12 @@ namespace sw
          * @details 프레임 → 값이라 재생 방향과 상관없다(역재생도 같은 프레임에 같은 값). 구간 밖은 0 이다. 언리얼 `FMovieSceneEasingSettings` 의 가중치와 같다.
          */
         [[nodiscard]] float32 computeEaseWeight( int32 frame ) const;
+        /** @brief 섞임 길이의 상한(프레임)입니다. */
+        [[nodiscard]] int32 getMaxEaseFrames() const { return _end - _start; }
+        /** @brief 섞임 길이가 구간 안인지입니다. 파일 읽기와 에디터 편집이 같은 판정을 쓴다. */
+        [[nodiscard]] bool isEaseWithinSpan() const { return _easeInFrames <= getMaxEaseFrames() && _easeOutFrames <= getMaxEaseFrames(); }
+        /** @brief 구간을 바꾸고 섞임 길이를 새 구간 안으로 자릅니다. 편집기는 구간을 이것으로만 바꾼다(줄인 구간에 긴 섞임이 남으면 저장한 파일이 읽히지 않는다). */
+        void setSpan( int32 start, int32 end );
         /** @brief 칸 @p field 가 차 있는지입니다(바인딩은 0 이 아니면 찼다). */
         [[nodiscard]] bool hasField( SequenceItemField field ) const;
         /** @brief 칸 @p field 의 글입니다(에셋 칸은 경로). 바인딩 · 범위 밖이면 빈 글입니다(에디터가 칸을 표에서 그린다). */
@@ -273,10 +312,7 @@ namespace sw
         /** @brief 글(`string`)로 든 칸 @p field 입니다. 바인딩 · 에셋 칸 · 범위 밖이면 nullptr 입니다. */
         [[nodiscard]] const string* findStringField( SequenceItemField field ) const;
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @struct SequenceKeyTrack
      * @brief 대상 하나의 값을 시각(프레임)마다 찍은 키로 몰아 가는 트랙입니다. 채널마다 `FloatCurve` 하나이고, 커브의 시각 단위는 프레임입니다.
@@ -332,10 +368,7 @@ namespace sw
         /** @brief 채널 @p channelIndex 의 @p frame 키 인덱스를 반환합니다. 없으면 비어 있습니다. */
         optional<uint32> findChannelKey( uint32 channelIndex, float32 frame ) const;
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class SequenceAsset
      * @brief 바인딩 · 구간 항목(클립, 이벤트, 카메라 컷 ...) · 키 트랙(트랜스폼, 프로퍼티, 리그 슬롯, 렌즈)을 담는 타임라인 에셋입니다.
@@ -356,7 +389,7 @@ namespace sw
             { kExtension, AssetSuffixRole::Plain },
         };
         /** @brief 이 에셋 종류입니다(등록은 `SequenceAsset.cpp` 의 `SW_ASSET_TYPE`). */
-        static constexpr AssetTypeDef kAssetType{ "SequenceAsset", kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} };
+        static constexpr AssetTypeDesc kAssetType{ "SequenceAsset", kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} };
 
         PROPERTY( Tooltip = "First frame of the sequence" )
         int32 _frameMin{ 0 };
@@ -391,10 +424,10 @@ namespace sw
         /** @brief 빈 시퀀스를 만듭니다. */
         SequenceAsset() = default;
 
-        /** @brief 에셋 id 의 XML 을 읽습니다. OS 경로는 받지 않습니다(`loadFromDiskFile`). 실패하면 에셋은 부르기 전 값 그대로입니다. */
+        /** @brief 에셋 id 의 XML 을 읽습니다. OS 경로는 받지 않습니다(`loadFromFile`). 실패하면 에셋은 부르기 전 값 그대로입니다. */
         [[nodiscard]] bool loadFromAsset( const AssetID& assetID );
         /** @brief 디스크 파일의 XML 을 읽습니다. 에셋 id 로 풀지 않습니다(에디터 문서 · 도구 · 테스트용). 실패하면 에셋은 부르기 전 값 그대로입니다. */
-        [[nodiscard]] bool loadFromDiskFile( const DiskPath& diskPath );
+        [[nodiscard]] bool loadFromFile( const DiskPath& diskPath );
         /** @brief XML 파일을 씁니다. */
         [[nodiscard]] bool saveToFile( const AbsolutePath& absPath ) const;
         /**
@@ -436,14 +469,11 @@ namespace sw
         /** @brief 카메라 컷(대기 뷰) · 스폰 항목의 프리롤 프레임입니다. 항목이 정하지 않았으면 시퀀스의 값입니다. */
         int32 getPrerollFrames( const SequenceTrackItem& item ) const;
     };
-} // namespace sw
 
-/*
- * 구간 처리기가 있는 항목 종류(애니메이션 · 소리 · 자막)의 처리기입니다. 종류 표(`SequenceAsset.cpp`)만 가리킨다 — 엔진 안의 이름이라 내보내지 않는다.
- * 언리얼 시퀀서의 Skeletal Animation · Audio · (자막은 Audio 섹션의 Subtitle) 트랙 자리다. 처리기는 바깥 시스템을 부를 뿐이고 상태는 `SequenceSpanState` 에 둔다.
- */
-namespace sw
-{
+    /*
+     * 구간 처리기가 있는 항목 종류(애니메이션 · 소리 · 자막)의 처리기입니다. 종류 표(`SequenceAsset.cpp`)만 가리킨다 — 엔진 안의 이름이라 내보내지 않는다.
+     * 언리얼 시퀀서의 Skeletal Animation · Audio · (자막은 Audio 섹션의 Subtitle) 트랙 자리다. 처리기는 바깥 시스템을 부를 뿐이고 상태는 `SequenceSpanState` 에 둔다.
+     */
     /** @brief 애니메이션: 머무는 동안 대상 애니메이터의 시퀀서 슬롯(`SkeletalAnimatorComponent::setSequencerOverride`)에 클립을 구간 시작부터의 시간으로 섞고, 나가면 끈다. */
     extern const SequenceSpanHandler kSequenceAnimationSpanHandler;
     /** @brief 소리: 들어갈 때 대상 에미터(바인딩이 없으면 화면 소리)에서 이벤트를 내고, 나갈 때 그 소리만 멈춘다. */

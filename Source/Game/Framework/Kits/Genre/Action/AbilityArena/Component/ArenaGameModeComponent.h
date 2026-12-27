@@ -4,7 +4,7 @@
  * @details 언리얼의 GameMode/GameState 에 해당합니다. 씬에 하나만 둡니다. 어빌리티, 이펙트, 어트리뷰트는 프레임워크(`AbilitySystemComponent`)와 데이터
  *          (팩의 `*.abilities.xml`)가 맡고, 적의 체력 · 공격력 · 이동 속도는 몬스터 표(팩의 `*.monsters.xml`, `MonsterCatalog`)가 정한다. 유닛 하나의 몸은 폰 쪽 `ArenaUnitComponent`(의도만 읽는다)가, 판단은 조종자
  *          (플레이어 조종자, `ArenaEnemyAIComponent`, `ArenaAutoBattleAIComponent`)가 맡는다. 이 컴포넌트는 "언제 누가 등장하고 누가 쓰러졌는가, 누가 누구를 조종하는가"만 안다.
- *          키트 세 갈래의 가운데다 — 투사체의 모습 · 유닛 색 · 쓰러짐 연출은 클라이언트 모듈(`Game_Client_AbilityArena` 의 `ArenaViewComponent` · `ArenaDeathSquashComponent`)이
+ *          키트 세 갈래의 가운데다 — 투사체의 모습 · 유닛 색 · 쓰러짐 연출은 클라이언트 모듈(`Game_Client_AbilityArena` 의 `ArenaViewComponent` · `ArenaSquashOnDeathComponent`)이
  *          이 디렉터의 읽기 API(`getUnits` · `getProjectiles`)로만 그린다. 전용 서버는 그 모듈을 짓지 않는다. 입력은 폰의 의도(플레이어 조종자)로만 들어온다.
  *
  *          틱 규칙은 다음과 같다. 디렉터는 `TickGroup::PrePhysics` 에서 유닛 스냅샷(위치, 팀, 생존 여부)을 한 번 기록하고 그 스냅샷으로 투사체를 한 걸음 돌린다.
@@ -12,7 +12,7 @@
  *          `executeOrDeferPostTick` 한 번으로 틱이 끝난 뒤에 처리한다. 효과음도 그때 낸다.
  *
  *          투사체는 단일 발사체 시뮬레이션(`ProjectileSimulation`) 하나에서 아레나 바닥(법선 Y) 평면으로 돈다. 날아가는 값은 어빌리티가 가리키는 탄 정의(게임 서비스 `ProjectileCatalog`)이고,
- *          탄마다 실은 어빌리티 이펙트 스펙은 탄 id 로 찾는 짐(`ProjectileCargo`)이다 — 스펙은 쏜 쪽 어빌리티 시스템을 가리키는 런타임 값이라 탄 상태 바이트에 넣지 않는다.
+ *          탄마다 실은 어빌리티 이펙트 스펙은 탄 id 로 찾는 짐(`ProjectilePayload`)이다 — 스펙은 쏜 쪽 어빌리티 시스템을 가리키는 런타임 값이라 탄 상태 바이트에 넣지 않는다.
  *          맞으면 스펙을 틱 뒤 게임 스레드에서 맞은 쪽 어빌리티 시스템에 건다. 이펙트의 적용 · 차단(BlockedTag)은 그 어빌리티 시스템의 규칙이고 탄은 나르기만 한다.
  *          이 엔진의 어빌리티 시스템은 복제 · 예측을 하지 않는다. 언리얼 GAS 도 투사체는 서버의 액터가 GameplayEffectSpecHandle 을 들고 날아 서버에서 거는 길이고
  *          투사체 자체를 예측하지 않는다(기억에 의존한 비교) — 복제가 생기면 시뮬레이션은 결정적이라 서버 권위 그대로 두고 짐(스펙)만 서버에 남기면 된다.
@@ -37,7 +37,7 @@
 #include "Engine/Data/Serialization/Reference/CatalogKey.h"
 #include "Engine/World/Object/Prefab/PrefabAsset.h"
 
-#include "Game/Framework/Kits/Genre/Action/AbilityArena/ArenaUnitView.h"
+#include "Game/Framework/Kits/Genre/Action/AbilityArena/ArenaUnitSnapshot.h"
 #include "Game/Framework/Runtime/Base/GameData/BoundAssetRef.h"
 #include "Game/Framework/Runtime/Base/GameMode/GameModeComponent.h"
 #include "Game/Framework/Runtime/Base/GameMode/PrefabPool.h"
@@ -75,10 +75,7 @@ namespace sw
         ArenaUnitKind       _kind{ ArenaUnitKind::Grunt };
         hashed_string       _memberID{}; ///< 동료 · 펫이면 편성 일원 id(`PartyComponent`), 나머지는 비었다
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class ArenaGameModeComponent
      * @brief 아레나 한 판을 진행합니다. 플레이가 시작되면 플레이어와 첫 웨이브를 스폰합니다.
@@ -100,22 +97,22 @@ namespace sw
 
         // ---- 다른 컴포넌트가 읽는 것(PrePhysics 뒤의 그룹) ----
         /** @brief 이번 프레임의 유닛 스냅샷입니다. 워커에서는 인덱스 대신 `data()` 로 읽습니다. */
-        const vector<ArenaUnitView>& getUnitViews() const { return _listUnitView; }
+        const vector<ArenaUnitSnapshot>& getUnitViews() const { return _listUnitView; }
         /** @brief 유닛 몸 반지름입니다. 탄 맞음과 적끼리 밀기(`ArenaUnitComponent`)가 함께 쓴다. */
         float32 getUnitRadius() const { return _unitRadius; }
         /** @brief 유닛이 적을 찾는 거리입니다. 적 AI 와 자동 전투 AI 가 같은 값을 씁니다. */
         float32 getHostileSearchRadius() const { return _hostileSearchRadius; }
         /** @brief @p object 의 유닛 스냅샷을 반환합니다. 없으면 nullptr 입니다. */
-        const ArenaUnitView* findUnitView( GameObjectHandle object ) const;
+        const ArenaUnitSnapshot* findUnitView( GameObjectHandle object ) const;
         /** @brief @p from 과 적대 관계이고 살아 있는 가장 가까운 유닛의 스냅샷을 반환합니다. @p maxRange 밖이면 nullptr 입니다. */
-        const ArenaUnitView* findNearestHostileView( GameObjectHandle from, float32 maxRange ) const;
+        const ArenaUnitSnapshot* findNearestHostileView( GameObjectHandle from, float32 maxRange ) const;
         /**
          * @brief @p object 유닛의 현재 위치(메시의 월드 위치 — 월드 원점 기준 로컬, 스냅샷의 절대 자리와 섞지 않는다)를 반환합니다. 스냅샷에 없으면 false 를 반환합니다.
          * @details 틱 밖(조종자의 판단, 게임 스레드)에서 부른다. 스냅샷의 위치는 지난 PrePhysics 의 틱 전 위치라 한 프레임 늦다.
          */
-        [[nodiscard]] bool findUnitPosition( GameObjectHandle object, float3& outPosition ) const;
+        [[nodiscard]] bool tryGetUnitPosition( GameObjectHandle object, float3& outPosition ) const;
         /** @brief @p from 과 적대 관계이고 살아 있는 가장 가까운 유닛의 현재 위치를 반환합니다. 없으면 false 입니다(틱 밖에서 부릅니다). */
-        [[nodiscard]] bool findNearestHostilePosition( GameObjectHandle from, float3& outPosition ) const;
+        [[nodiscard]] bool tryGetNearestHostilePosition( GameObjectHandle from, float3& outPosition ) const;
         /**
          * @brief @p from 과 적대 관계이고 살아 있는 가장 가까운 유닛 오브젝트입니다(어빌리티가 대상을 찾을 때 씁니다). 없으면 무효 핸들입니다.
          * @details 컴포넌트가 아니라 핸들이다 — 어빌리티는 유닛 틱(병렬) 안에서 돌고, 대상은 같은 그룹에서 틱하는 남이다. 이펙트는 핸들로 건다.
@@ -138,7 +135,7 @@ namespace sw
         const vector<ProjectileState>& getProjectiles() const { return _projectiles.getProjectiles(); }
         /** @brief 스폰한 유닛 전부입니다(쓰러져 정리를 기다리는 것 포함). 이번 프레임에 스폰한 것도 있다 — 뷰가 처음 보는 유닛에 색을 입힙니다(틱 밖). */
         const vector<ArenaUnit>& getUnits() const { return _listUnit; }
-        [[nodiscard]] bool       readCameraFocus( GameObjectHandle& outFocusObject, float3& outFocusPosition ) const
+        [[nodiscard]] bool       tryGetCameraFocus( GameObjectHandle& outFocusObject, float3& outFocusPosition ) const
         {
             outFocusObject   = _playerObject;
             outFocusPosition = _playerFocus;
@@ -147,12 +144,12 @@ namespace sw
         float32 getArenaHalfSize() const { return _arenaHalfSize; }
         /** @brief 이번 스냅샷의 플레이어 몸입니다(없으면 빈 핸들). 동료 · 펫의 주인이다. */
         GameObjectHandle getPlayerObject() const { return _playerObject; }
-        /** @brief 쓰러진 뒤 정리하기까지의 시간입니다. 그동안 모습이 납작해집니다(`ArenaDeathSquashComponent`). */
+        /** @brief 쓰러진 뒤 정리하기까지의 시간입니다. 그동안 모습이 납작해집니다(`ArenaSquashOnDeathComponent`). */
         Duration getDeathLifeSpan() const { return _deathLifeSpan; }
         /** @brief 플레이어 폰을 쥔 조종자의 종류입니다(`ControlSystem::findControllerKind`). 폰이 없으면 값이 없다. */
         FUNCTION( Watch = "Arena.PlayerControllerKind", Tooltip = "PawnControllerKind name of who holds the player (AI is the auto battle AI)" )
         optional<PawnControllerKind> findPlayerControllerKind() const;
-        /** @brief 플레이어 몸의 월드 X · Z 입니다(`findUnitPosition`). 몸이 없으면 값이 없다. */
+        /** @brief 플레이어 몸의 월드 X · Z 입니다(`tryGetUnitPosition`). 몸이 없으면 값이 없다. */
         FUNCTION( Watch = "Arena.PlayerX", Tooltip = "World X of the arena player" )
         optional<float32> findPlayerX() const;
         FUNCTION( Watch = "Arena.PlayerZ", Tooltip = "World Z of the arena player" )
@@ -211,12 +208,12 @@ namespace sw
          */
         struct RestoredUnit
         {
-            optional<Countdown>     _death{};
-            optional<ArenaUnitView> _view{};     ///< 저장할 때의 유닛 보기(핸들 빼고). 다음 틱의 탄 · 밀기 · AI 가 읽는다
-            float3                  _position{}; ///< 몸의 절대 자리
-            uint32                  _unitID{ IDAllocator<uint32>::kInvalid };
-            ArenaUnitKind           _kind{ ArenaUnitKind::Grunt };
-            hashed_string           _memberID{};
+            optional<Countdown>         _death{};
+            optional<ArenaUnitSnapshot> _view{};     ///< 저장할 때의 유닛 보기(핸들 빼고). 다음 틱의 탄 · 밀기 · AI 가 읽는다
+            float3                      _position{}; ///< 몸의 절대 자리
+            uint32                      _unitID{ IDAllocator<uint32>::kInvalid };
+            ArenaUnitKind               _kind{ ArenaUnitKind::Grunt };
+            hashed_string               _memberID{};
         };
 
         /** @brief 쏠 투사체 하나입니다. 틱이 끝난 뒤(`launchProjectile` 이 미룬 일) 시뮬레이션에 넣습니다. */
@@ -227,12 +224,12 @@ namespace sw
             hashed_string     _projectileID{};
             float3            _origin{}; ///< 쏜 유닛의 발 위치(탄은 몸 밖에서 나간다)
             float3            _direction{};
-            int32             _team{ kNoTeam }; ///< 쏜 유닛의 팀(`ArenaUnitView::_team`)
+            int32             _team{ kNoTeam }; ///< 쏜 유닛의 팀(`ArenaUnitSnapshot::_team`)
             uint32            _shooterUnitID{ IDAllocator<uint32>::kInvalid };
         };
 
         /** @brief 날고 있는 탄 하나가 실은 이펙트 스펙입니다. 탄 id(`ProjectileState::_id`)로 찾고, 탄이 끝나면 지웁니다. */
-        struct ProjectileCargo
+        struct ProjectilePayload
         {
             AbilityEffectSpec _damageEffect{};
             AbilityEffectSpec _extraEffect{};
@@ -264,7 +261,7 @@ namespace sw
         const PawnComponent* findPlayerPawn() const;
         /** @brief 자동 전투 AI 가 플레이어 폰을 쥐어야 하면 true 입니다(자동 플레이 스위치나 플레이어의 자동 사냥). */
         bool isAIDriving() const;
-        /** @brief 쏜 탄을 시뮬레이션에 넣고 실은 스펙(`ProjectileCargo`)을 둡니다(틱 밖). 모습은 뷰가 세웁니다. */
+        /** @brief 쏜 탄을 시뮬레이션에 넣고 실은 스펙(`ProjectilePayload`)을 둡니다(틱 밖). 모습은 뷰가 세웁니다. */
         void spawnProjectile( const ProjectileRequest& request );
         void updateUnits( float32 deltaTime );
         void updateUnitViews();
@@ -278,7 +275,7 @@ namespace sw
         /** @brief 이번 스냅샷으로 투사체를 한 걸음 돌리고, 맞은 유닛에 실은 스펙을 틱 뒤로 미뤄 겁니다. 끝난 탄의 짐을 지웁니다. */
         void stepProjectiles( float32 deltaTime );
         /** @brief 탄 @p projectileID 의 짐을 지웁니다. */
-        void dropCargo( uint32 projectileID );
+        void removePayload( uint32 projectileID );
         bool hasPendingUnit( ArenaUnitKind kind ) const;
 
     private:
@@ -345,9 +342,9 @@ namespace sw
         PROPERTY( CustomState )
         vector<ArenaUnit> _listUnit; ///< 파생 오브젝트라 손 본문이 몸 · 보기에서 기록(`RestoredUnit`)을 만들어 싣는다
         PROPERTY( CustomState )
-        vector<ArenaUnitView> _listUnitView; ///< 규칙이 틱 뒤에 적고 다음 틱의 탄 · 밀기 · AI 가 읽는다. 유닛 기록에 실린다
+        vector<ArenaUnitSnapshot> _listUnitView; ///< 규칙이 틱 뒤에 적고 다음 틱의 탄 · 밀기 · AI 가 읽는다. 유닛 기록에 실린다
         PROPERTY( CustomState )
-        vector<ProjectileCargo> _listProjectileCargo; ///< 이펙트 정의 포인터 ↔ id 라 손 본문이 싣는다
+        vector<ProjectilePayload> _listProjectilePayload; ///< 이펙트 정의 포인터 ↔ id 라 손 본문이 싣는다
         PROPERTY( Transient )
         vector<RestoredUnit> _listRestoredUnit; ///< 읽은 유닛 — 다음 플러시가 다시 세운다(`_bStateRestored`)
         PROPERTY( Transient )
@@ -356,7 +353,7 @@ namespace sw
         AutoPlayPossession _autoPlay; ///< 자동 전투 AI 조종자(켜 있는 동안 산다)와 플레이어 폰의 빙의
         PROPERTY( RuntimeState )
         optional<Countdown> _playerRespawn{}; ///< 플레이어가 없으면 다시 등장하기까지 남은 시간
-        PROPERTY( RuntimeState )
+        PROPERTY( RuntimeState, Watch = "Arena.Wave", Tooltip = "Wave the arena is on (1 = the first wave)" )
         uint32 _wave{ 0 };
         PROPERTY( RuntimeState, Watch = "Arena.KillCount", Tooltip = "Enemies felled this game" )
         uint32 _killCount{ 0 };
@@ -371,7 +368,7 @@ namespace sw
         PROPERTY( RuntimeState )
         IDAllocator<uint32> _unitIDs{}; ///< 유닛 번호. 정리해도 되돌리지 않는다(정리 전에 쏜 탄이 새 유닛을 이미 맞힌 것으로 보지 않게)
         /** @brief 연계가 선 대상 · 마지막에 친 일원입니다. */
-        struct LinkStrike
+        struct PendingLinkAttack
         {
             uint32 _targetUnitID{ IDAllocator<uint32>::kInvalid };
             uint32 _attackerUnitID{ IDAllocator<uint32>::kInvalid };
@@ -379,8 +376,8 @@ namespace sw
         PROPERTY( CustomState )
         LinkAttackTracker _linkTracker;
         PROPERTY( CustomState )
-        vector<LinkStrike> _listLinkStrike; ///< 피해 알림에서 쌓고 다음 디렉터 틱이 건다
-        Subscription       _damageSubscription;
+        vector<PendingLinkAttack> _listPendingLinkAttack; ///< 피해 알림에서 쌓고 다음 디렉터 틱이 건다
+        Subscription              _damageSubscription;
         PROPERTY( RuntimeState )
         uint8 _bUnitsRequested : 1; ///< 플레이어와 웨이브를 스폰하라고 요청했다(새 판 · 복원 실패 뒤 정리하면 다음 틱이 다시 요청한다).
         PROPERTY( Transient )

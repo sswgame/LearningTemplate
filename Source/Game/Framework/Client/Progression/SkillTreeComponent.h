@@ -42,6 +42,8 @@ namespace sw
         explicit SkillTreeComponent( GameObject& owner );
         ~SkillTreeComponent() override;
 
+        void onBeginPlay() override;
+        void onTick( TickContext& context ) override;
         void onEndPlay() override;
 
         /** @brief 스킬 트리 화면을 엽니다. 이미 열렸거나 성장 컴포넌트가 없으면 false 입니다. */
@@ -49,7 +51,7 @@ namespace sw
         /** @brief 화면의 줄 @p row 를 누릅니다(개발 명령 · 시나리오도 이 길로 고른다). */
         [[nodiscard]] FUNCTION( Category = "UI", Exec ) bool pickSkillRow( int32 row );
         /** @brief 지금 줄 목록을 만듭니다. 첫 줄은 남은 점수입니다. */
-        void buildRows( vector<PanelRow>& outListRow );
+        void populateRows( vector<PanelRow>& outListRow );
 
         FUNCTION( Watch = "SkillTree.Open", Tooltip = "Whether the skill tree screen of the target is open" )
         bool isScreenOpen() const { return _screen.find() != nullptr; }
@@ -60,6 +62,10 @@ namespace sw
     private:
         PROPERTY( Category = "UI", DisplayName = "Panel Document" )
         AssetRef<UIDocumentAsset> _panelDocument{};
+        PROPERTY( Category = "UI", DisplayName = "Open Button", Tooltip = "Pawn button that opens the skill tree (empty: opened by code only)" )
+        hashed_string _openButton{};
+        PROPERTY( Transient )
+        optional<int32> _openIndex;
         PROPERTY( Transient )
         UIOwnedScreen _screen;
     };

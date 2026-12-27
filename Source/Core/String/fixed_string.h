@@ -368,7 +368,7 @@ namespace sw
          */
         static uint32 fitWithin( const T* pSource, size_t length, uint32 room ) noexcept
         {
-            return length <= static_cast<size_t>( room ) ? static_cast<uint32>( length ) : static_cast<uint32>( CharUtil::backOffToUTF8CharacterStart( pSource, room ) );
+            return length <= static_cast<size_t>( room ) ? static_cast<uint32>( length ) : static_cast<uint32>( CharUtil::floorToUTF8Boundary( pSource, room ) );
         }
 
         /**
@@ -418,31 +418,36 @@ namespace sw
     // 첫 인자가 대상을 정한다. 맨 버퍼 판 `formatstring` 은 두지 않는다. 맨 버퍼는 `formatTruncated`(자른다) · `formatInto`(결과를 본다)가 맡는다.
     namespace internal
     {
-        /** @brief 서식 인자 @p argument 가 글이고 @p pBuffer 의 @p cellCount 칸 안을 가리키면 true 입니다. 글이 아닌 인자는 false 입니다. */
-        template <typename TArg>
-        bool isFormatArgumentInside( const utf8* pBuffer, const uint32 cellCount, const TArg& argument ) noexcept
+        /** @brief `fixed_string` 서식 인자가 대상 버퍼 안을 가리키는지 봅니다. */
+        struct FixedStringFormatUtil
         {
-            using TDecay = std::decay_t<TArg>;
-            const utf8* pText{ nullptr };
-            if constexpr ( std::is_pointer_v<TDecay> )
+            /** @brief 서식 인자 @p argument 가 글이고 @p pBuffer 의 @p cellCount 칸 안을 가리키면 true 입니다. 글이 아닌 인자는 false 입니다. */
+            template <typename TArg>
+            static bool isFormatArgumentInside( const utf8* pBuffer, const uint32 cellCount, const TArg& argument ) noexcept
             {
-                if constexpr ( std::is_same_v<std::remove_cv_t<std::remove_pointer_t<TDecay>>, utf8> )
-                    pText = argument;
+                using TDecay = std::decay_t<TArg>;
+                const utf8* pText{ nullptr };
+                if constexpr ( std::is_pointer_v<TDecay> )
+                {
+                    if constexpr ( std::is_same_v<std::remove_cv_t<std::remove_pointer_t<TDecay>>, utf8> )
+                        pText = argument;
+                }
+                else if constexpr ( std::is_convertible_v<const TDecay&, string_view> )
+                {
+                    pText = string_view( argument ).data();
+                }
+                return pText != nullptr && pBuffer <= pText && pText < pBuffer + cellCount;
             }
-            else if constexpr ( std::is_convertible_v<const TDecay&, std::basic_string_view<utf8>> )
-            {
-                pText = std::basic_string_view<utf8>( argument ).data();
-            }
-            return pText != nullptr && pBuffer <= pText && pText < pBuffer + cellCount;
-        }
 
-        /** @brief 서식 인자가 쓰는 버퍼를 가리키면 멈춥니다. 쓰는 동안 그 인자를 읽으면 앞에 쓴 글이 섞인다. */
-        template <uint32 N, typename... Args>
-        void assertFormatArgumentsOutside( const fixed_string<N>& out, const Args&... args ) noexcept
-        {
-            if ( ( isFormatArgumentInside( out.data(), N + 1, args ) || ... ) )
-                SW_LOW_LEVEL_FATAL( "fixed_string format argument points into the destination buffer" );
-        }
+            /** @brief 서식 인자가 쓰는 버퍼를 가리키면 멈춥니다. 쓰는 동안 그 인자를 읽으면 앞에 쓴 글이 섞인다. */
+            template <uint32 N, typename... Args>
+            static void assertFormatArgumentsOutside( const fixed_string<N>& outValue, const Args&... args ) noexcept
+            {
+                if ( ( isFormatArgumentInside( outValue.data(), N + 1, args ) || ... ) )
+                    SW_LOW_LEVEL_FATAL( "fixed_string format argument points into the destination buffer" );
+            }
+        };
+
     } // namespace internal
 
     /**
@@ -453,50 +458,50 @@ namespace sw
     inline constexpr bool kIsKnownLengthFormat = ( FormatString::isKnownLengthArgument<Args>() && ... ) && ( FormatString::getArrayTextLength<Args>() + ... + 0u ) <= N;
 
     /**
-     * @brief 길이를 아는 서식 글(`formatInto` 문법)을 @p out 에 대입합니다. 인자가 `kIsKnownLengthFormat` 이 아니면 컴파일되지 않습니다.
+     * @brief 길이를 아는 서식 글(`formatInto` 문법)을 @p outValue 에 대입합니다. 인자가 `kIsKnownLengthFormat` 이 아니면 컴파일되지 않습니다.
      * @details 글 인자(이름 · 경로 · 까닭)는 길이를 실행 때에야 안다. 표시 · 로그 · 보고 글은 `formatTruncated`, 잘리면 안 되는 글(키 · 경로 · 와이어 글)은
      *          `formatInto` 결과를 보거나 `StringBuilder` 로 쓴다(언리얼 `TStringBuilder` 처럼 힙으로 늘어난다).
      *          그래도 넘치면 서식 글과 수의 자릿수에 견줘 용량을 작게 잡은 코드라 멈춘다(`SW_LOW_LEVEL_FATAL`). 멈추기 전에 로그로도 한 줄을 남기므로
      *          로그 백엔드 안에서 부르면 재귀한다. 서식 글을 함께 적는다(배포 빌드의 크래시 스택은 인라인된 호출처를 잃는다).
-     *          글 인자가 @p out 안을 가리키면 멈춘다(쓰는 중인 버퍼를 인자로 읽어 글이 섞인다). 아래 두 함수도 같다.
+     *          글 인자가 @p outValue 안을 가리키면 멈춘다(쓰는 중인 버퍼를 인자로 읽어 글이 섞인다). 아래 두 함수도 같다.
      */
     template <uint32 N, typename... Args, std::enable_if_t<kIsKnownLengthFormat<N, Args...>, int> = 0>
-    void formatstring( fixed_string<N>& out, string_view format, Args&&... args ) noexcept
+    void formatstring( fixed_string<N>& outValue, string_view format, Args&&... args ) noexcept
     {
-        internal::assertFormatArgumentsOutside( out, args... );
-        const FormatResult result = formatInto( out.data(), N + 1, format, std::forward<Args>( args )... );
+        internal::FixedStringFormatUtil::assertFormatArgumentsOutside( outValue, args... );
+        const FormatResult result = formatInto( outValue.data(), N + 1, format, std::forward<Args>( args )... );
         if ( result.isTruncated() )
         {
             SW_LOW_LEVEL_FATAL( "fixed_string capacity %u exceeded - format \"%.*s\" needs %u characters", N, static_cast<int32>( format.size() ), format.data(),
                                 result.getRequiredLength() );
         }
-        std::fill_n( out.data() + result.getLength(), N + 1 - result.getLength(), '\0' ); // 꼬리 0 은 `size()` 의 계약이다
+        std::fill_n( outValue.data() + result.getLength(), N + 1 - result.getLength(), '\0' ); // 꼬리 0 은 `size()` 의 계약이다
     }
 
     /**
-     * @brief 표시 · 로그 · 보고 글을 @p out 에 대입하고, 넘치면 글자 경계에서 잘라 끝에 `FormatString::kEllipsis` 를 붙입니다. 쓴 길이를 돌려줍니다.
+     * @brief 표시 · 로그 · 보고 글을 @p outValue 에 대입하고, 넘치면 글자 경계에서 잘라 끝에 `FormatString::kEllipsis` 를 붙입니다. 쓴 길이를 돌려줍니다.
      * @details 경고를 남기지 않는 것은 로그 백엔드처럼 넘침을 알리는 길이 다시 이 자리를 부르는 곳 때문이다. 잘린 글이 틀린 값이 되는 곳은 `formatInto` 나 `StringBuilder`.
      */
     template <uint32 N, typename... Args>
-    uint32 formatTruncated( fixed_string<N>& out, string_view format, Args&&... args ) noexcept
+    uint32 formatTruncated( fixed_string<N>& outValue, string_view format, Args&&... args ) noexcept
     {
-        internal::assertFormatArgumentsOutside( out, args... );
-        const uint32 length = formatTruncated( out.data(), N + 1, format, std::forward<Args>( args )... );
-        std::fill_n( out.data() + length, N + 1 - length, '\0' );
+        internal::FixedStringFormatUtil::assertFormatArgumentsOutside( outValue, args... );
+        const uint32 length = formatTruncated( outValue.data(), N + 1, format, std::forward<Args>( args )... );
+        std::fill_n( outValue.data() + length, N + 1 - length, '\0' );
         return length;
     }
 
     /**
-     * @brief 잘리면 안 되는 서식 글(키 · 경로 · 와이어 글)을 @p out 에 대입하고 결과를 돌려줍니다. 넘치면 부르는 쪽이 실패로 다룹니다.
-     * @details 맨 버퍼 판과 달리 넘치면 @p out 을 빈 글로 둔다. 잘린 앞부분을 남기면 결과를 본 뒤에도 틀린 키로 찾거나 틀린 경로를 열 수 있다.
+     * @brief 잘리면 안 되는 서식 글(키 · 경로 · 와이어 글)을 @p outValue 에 대입하고 결과를 돌려줍니다. 넘치면 부르는 쪽이 실패로 다룹니다.
+     * @details 맨 버퍼 판과 달리 넘치면 @p outValue 을 빈 글로 둔다. 잘린 앞부분을 남기면 결과를 본 뒤에도 틀린 키로 찾거나 틀린 경로를 열 수 있다.
      */
     template <uint32 N, typename... Args>
-    FormatResult formatInto( fixed_string<N>& out, string_view format, Args&&... args ) noexcept
+    FormatResult formatInto( fixed_string<N>& outValue, string_view format, Args&&... args ) noexcept
     {
-        internal::assertFormatArgumentsOutside( out, args... );
-        const FormatResult result = formatInto( out.data(), N + 1, format, std::forward<Args>( args )... );
+        internal::FixedStringFormatUtil::assertFormatArgumentsOutside( outValue, args... );
+        const FormatResult result = formatInto( outValue.data(), N + 1, format, std::forward<Args>( args )... );
         const uint32       length = result.isTruncated() ? 0 : result.getLength();
-        std::fill_n( out.data() + length, N + 1 - length, '\0' );
+        std::fill_n( outValue.data() + length, N + 1 - length, '\0' );
         return result;
     }
 

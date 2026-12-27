@@ -3,7 +3,7 @@
  * @brief 바깥에 맡기고 번호로 답을 받는 요청(접속 상태 찾기 · 외부 로그인 확인 · 연동 철회)을 완료 람다와 함께 들고, 열린 수를 세는 표입니다.
  * @details 서비스마다 `unordered_map< 요청 번호, 기다리는 값 >` 을 두고 결과 델리게이트에서 찾아 지우던 것(손으로 세는 대기)을 한 벌로 모은다 —
  *          `ServiceStoreTracker` 가 저장 왕복을 람다 둘로 맡기는 것과 같은 모양이다(UE `FOnlineAsyncTaskManager` 의 완료 델리게이트, C# `TaskCompletionSource` 표).
- *          - 완료 람다는 기다리는 값을 값으로 잡는다. `( const TResult&, PendingRequestEnd )` 면 취소(`cancelOwnedBy` · `cancelAll`)도 받고,
+ *          - 완료 람다는 기다리는 값을 값으로 잡는다. `( const TResult&, PendingRequestEndReason )` 면 취소(`cancelOwnedBy` · `cancelAll`)도 받고,
  *            `( const TResult& )` 면 답만 받는다(취소는 조용히 버린다).
  *          - 완료를 부르기 전에 줄을 지운다 — 완료가 새 요청을 맡기거나 열린 수를 물어도 맞다.
  *          - 주인 표(`ownerTag` — 보통 요청한 계정)로 그 주인의 요청만 취소한다(계정이 떠나면 기다리던 요청을 거둔다).
@@ -26,7 +26,7 @@
 namespace sw
 {
     /** @brief 맡긴 요청 하나가 끝난 까닭입니다. */
-    enum class PendingRequestEnd : uint8
+    enum class PendingRequestEndReason : uint8
     {
         Answered,  ///< 바깥이 답했다
         Cancelled, ///< 주인이 떠났거나 서비스가 내려가 답을 기다리지 않는다(결과 값은 기본값이다)
@@ -68,7 +68,7 @@ namespace sw
                 return false;
             unique_ptr<ICompletion> pCompletion = std::move( entryIt->second._pCompletion );
             _mapKeyToEntry.erase( entryIt );
-            pCompletion->invoke( result, PendingRequestEnd::Answered );
+            pCompletion->invoke( result, PendingRequestEndReason::Answered );
             return true;
         }
 
@@ -89,8 +89,6 @@ namespace sw
             notifyCancelled( listCancelled );
         }
 
-        /** @brief 주인 @p ownerTag 의 열린 요청이 있는지입니다. */
-        bool hasOwnedBy( uint64 ownerTag ) const { return getOpenCountOf( ownerTag ) > 0; }
         /** @brief 주인 @p ownerTag 의 요청을 완료를 부르지 않고 버립니다 — 완료가 잡은 주인이 이미 사라지는 중이다(부르면 사라진 객체에 닿는다). */
         void discardOwnedBy( uint64 ownerTag )
         {
@@ -107,7 +105,7 @@ namespace sw
             _mapKeyToEntry.clear();
             for ( auto& [key, entry] : mapAnswered )
             {
-                entry._pCompletion->invoke( result, PendingRequestEnd::Answered );
+                entry._pCompletion->invoke( result, PendingRequestEndReason::Answered );
             }
         }
 
@@ -139,8 +137,8 @@ namespace sw
         class ICompletion
         {
         public:
-            virtual ~ICompletion()                                              = default;
-            virtual void invoke( const TResult& result, PendingRequestEnd end ) = 0;
+            virtual ~ICompletion()                                                    = default;
+            virtual void invoke( const TResult& result, PendingRequestEndReason end ) = 0;
         };
 
         template <typename TComplete>
@@ -152,11 +150,11 @@ namespace sw
             {
             }
 
-            void invoke( const TResult& result, PendingRequestEnd end ) override
+            void invoke( const TResult& result, PendingRequestEndReason end ) override
             {
-                if constexpr ( std::is_invocable_v<TComplete&, const TResult&, PendingRequestEnd> )
+                if constexpr ( std::is_invocable_v<TComplete&, const TResult&, PendingRequestEndReason> )
                     _complete( result, end );
-                else if ( end == PendingRequestEnd::Answered )
+                else if ( end == PendingRequestEndReason::Answered )
                     _complete( result );
             }
 
@@ -176,7 +174,7 @@ namespace sw
             const TResult none{};
             for ( unique_ptr<ICompletion>& pCompletion : listCancelled )
             {
-                pCompletion->invoke( none, PendingRequestEnd::Cancelled );
+                pCompletion->invoke( none, PendingRequestEndReason::Cancelled );
             }
         }
 

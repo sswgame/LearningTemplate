@@ -3,6 +3,7 @@
 #include "Game/Framework/Kits/Feature/World/Estate/EstateState.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Base/ScopedRollback.h"
 #include "Core/Math/MathUtil.h"
 
 #include "Game/Framework/Kits/Feature/World/Estate/EstateCatalog.h"
@@ -40,6 +41,14 @@ namespace sw
                 }
                 return listReached;
             }
+
+            /** @brief 재고 · 수요 목록에서 마을과 물건이 같은 칸입니다(없으면 nullptr). */
+            template <typename TList>
+            static auto findByTownItem( TList& list, const hashed_string& town, const hashed_string& item )
+            {
+                return VectorUtil::findIf( list, [&town, &item]( const auto& entry )
+                { return entry._town == town && entry._item == item; } );
+            }
         };
     } // namespace
 
@@ -62,12 +71,8 @@ namespace sw
 
     int32 EstateState::getStock( const hashed_string& town, const hashed_string& item ) const
     {
-        for ( const EstateStock& stock : _listStock )
-        {
-            if ( stock._town == town && stock._item == item )
-                return stock._count;
-        }
-        return 0;
+        const EstateStock* const pStock = EstateStateInternal::findByTownItem( _listStock, town, item );
+        return pStock != nullptr ? pStock->_count : 0;
     }
 
     int32 EstateState::getAffinity( const hashed_string& person ) const
@@ -86,17 +91,13 @@ namespace sw
         const EstateGoodDef* const pGood = catalog.findGood( item );
         if ( pGood == nullptr )
             return 0;
-        float32 factor = 1.0f;
-        for ( const EstateDemand& demand : _listDemand )
-        {
-            if ( demand._town == town && demand._item == item )
-                factor = demand._factor;
-        }
-        const EstateRootDef& root     = catalog.getRoot();
-        const float32        distance = 1.0f + pGood->_perKm * catalog.computeDistance( pGood->_origin, town );
-        const float32        affinity = 1.0f + root._affinityBonus * static_cast<float32>( getAffinity( root._trader ) );
-        const int32          level    = pLifeSkill != nullptr ? pLifeSkill->getYieldBonus( LifeSkillKind::Trading ) : 0;
-        const float32        skill    = 1.0f + root._tradeBonus * static_cast<float32>( level );
+        const EstateDemand* const pDemand  = EstateStateInternal::findByTownItem( _listDemand, town, item );
+        const float32             factor   = pDemand != nullptr ? pDemand->_factor : 1.0f;
+        const EstateRootDef&      root     = catalog.getRoot();
+        const float32             distance = 1.0f + pGood->_perKm * catalog.computeDistance( pGood->_origin, town );
+        const float32             affinity = 1.0f + root._affinityBonus * static_cast<float32>( getAffinity( root._trader ) );
+        const int32               level    = pLifeSkill != nullptr ? pLifeSkill->getYieldBonus( LifeSkillKind::Trading ) : 0;
+        const float32             skill    = 1.0f + root._tradeBonus * static_cast<float32>( level );
         return static_cast<int32>( MathUtil::round( static_cast<float32>( pGood->_price ) * distance * affinity * skill * factor ) );
     }
 
@@ -125,7 +126,7 @@ namespace sw
     {
         if ( VectorUtil::contains( _listNode, node ) == false )
             return EstateResult::NotConnected;
-        if ( VectorUtil::findBy<&EstateHire::_node>( _listHire, node ) != nullptr )
+        if ( VectorUtil::findBy<&EstateHiredWorker::_node>( _listHire, node ) != nullptr )
             return EstateResult::InUse;
         vector<hashed_string> listRest = _listNode;
         VectorUtil::removeIf( listRest, [&node]( const hashed_string& id )
@@ -149,28 +150,26 @@ namespace sw
             return EstateResult::Unknown;
         if ( isConnected( catalog, node ) == false )
             return EstateResult::NotConnected;
-        if ( VectorUtil::findBy<&EstateHire::_worker>( _listHire, worker ) != nullptr )
+        if ( VectorUtil::findBy<&EstateHiredWorker::_worker>( _listHire, worker ) != nullptr )
             return EstateResult::Already;
         if ( pWorker->_person.empty() == false && getAffinity( pWorker->_person ) < pWorker->_affinity )
             return EstateResult::NoAffinity;
-        if ( pWorker->_hire > 0 && wallet.trySpend( Wallet::getDefaultCurrency(), pWorker->_hire ) == false )
+        if ( pWorker->_hire > 0 && wallet.trySpend( catalog.getRoot()._currency, pWorker->_hire ) == false )
             return EstateResult::NoMoney;
-        _listHire.push_back( EstateHire{ worker, node, 0.0f, pWorker->_stamina } );
+        _listHire.push_back( EstateHiredWorker{ worker, node, 0.0f, pWorker->_stamina } );
         return EstateResult::Ok;
     }
 
     EstateResult EstateState::dismiss( const hashed_string& worker )
     {
-        if ( VectorUtil::findBy<&EstateHire::_worker>( _listHire, worker ) == nullptr )
-            return EstateResult::Unknown;
-        VectorUtil::removeIf( _listHire, [&worker]( const EstateHire& hired )
+        const size_t removedCount = VectorUtil::removeIf( _listHire, [&worker]( const EstateHiredWorker& hired )
         { return hired._worker == worker; } );
-        return EstateResult::Ok;
+        return removedCount > 0 ? EstateResult::Ok : EstateResult::Unknown;
     }
 
     EstateResult EstateState::feed( const EstateCatalog& catalog, const hashed_string& worker, const hashed_string& food, Inventory& bag )
     {
-        EstateHire* const            pHire = VectorUtil::findBy<&EstateHire::_worker>( _listHire, worker );
+        EstateHiredWorker* const     pHire = VectorUtil::findBy<&EstateHiredWorker::_worker>( _listHire, worker );
         const EstateWorkerDef* const pDef  = catalog.findWorker( worker );
         if ( pHire == nullptr || pDef == nullptr )
             return EstateResult::Unknown;
@@ -192,7 +191,7 @@ namespace sw
     {
         for ( int32 hour = 0; hour < hours; ++hour )
         {
-            for ( EstateHire& hired : _listHire )
+            for ( EstateHiredWorker& hired : _listHire )
             {
                 const EstateWorkerDef* const pWorker  = catalog.findWorker( hired._worker );
                 const EstateNodeDef* const   pNode    = catalog.findNode( hired._node );
@@ -258,7 +257,11 @@ namespace sw
         const EstateNodeDef* const pTown = catalog.findNode( town );
         if ( pTown == nullptr || pTown->_town != town )
             return EstateResult::Unknown;
-        if ( count <= 0 || bag.consumeItem( item, count ) == false )
+        // 창고는 id 와 수만 적고(`EstateStock`) 찾을 때 보통 새것으로 돌려준다 — 품질 묶음 · 개체 상태가 있는 것 · 닳은 것은 맡기지 않는다(맡기면 그 값이 사라진다)
+        InventorySlot plain;
+        plain._itemID = item;
+        plain._count  = count;
+        if ( count <= 0 || bag.removeStack( plain ) == false )
             return EstateResult::NoItems;
         addStock( town, item, count );
         return EstateResult::Ok;
@@ -273,25 +276,24 @@ namespace sw
             return EstateResult::Unknown;
         if ( count <= 0 || getStock( town, item ) < count )
             return EstateResult::NoItems;
-        EstateDemand* pDemand = nullptr;
-        for ( EstateDemand& demand : _listDemand )
-        {
-            if ( demand._town == town && demand._item == item )
-                pDemand = &demand;
-        }
+        EstateDemand* pDemand = EstateStateInternal::findByTownItem( _listDemand, town, item );
         if ( pDemand == nullptr )
         {
             _listDemand.push_back( EstateDemand{ town, item, 1.0f } );
             pDemand = &_listDemand.back();
         }
-        int64 total = 0;
+        const float32 factorBefore = pDemand->_factor;
+        int64         total        = 0;
         for ( int32 sold = 0; sold < count; ++sold )
         {
             total += computePrice( catalog, town, item, pLifeSkill );
             pDemand->_factor = MathUtil::max( 0.0f, pDemand->_factor - pGood->_drop );
         }
-        if ( total > 0 && wallet.add( Wallet::getDefaultCurrency(), total ) == false )
+        if ( total > 0 && wallet.add( catalog.getRoot()._currency, total ) == false )
+        {
+            pDemand->_factor = factorBefore; // 팔리지 않았다 — 값을 매기며 깎은 시세를 되돌린다
             return EstateResult::NoRoom;
+        }
         addStock( town, item, -count );
         if ( pLifeSkill != nullptr )
             (void)pLifeSkill->gain( LifeSkillKind::Trading, static_cast<int64>( catalog.getRoot()._tradeXP ) * count );
@@ -305,22 +307,25 @@ namespace sw
             return EstateResult::Unknown;
         if ( bag.hasItems( pJob->_inputs ) == false )
             return EstateResult::NoItems;
-        const int32 bonus = lifeSkill.getYieldBonus( pJob->_params._skill );
-        for ( const ItemStack& output : pJob->_outputs.getItems() )
-        {
-            if ( bag.hasRoomFor( output._itemID, output._count + bonus ) == false )
-                return EstateResult::NoRoom;
-        }
-        if ( lifeSkill.trySpendEnergy( pJob->_params._energy ) == false )
-            return EstateResult::NoEnergy;
+        ScopedRollback<Inventory> rollback{ bag }; // 산출이 둘이면 앞 것이 뒤 것의 칸을 쓴다 - 모두 담을 때만 받아들인다
         for ( const ItemStack& input : pJob->_inputs.getItems() )
         {
             (void)bag.consumeItem( input._itemID, input._count ); // 위에서 hasItems 를 봤다
         }
+        const int32           bonus = lifeSkill.getYieldBonus( pJob->_params._skill );
+        vector<InventorySlot> listOutput;
         for ( const ItemStack& output : pJob->_outputs.getItems() )
         {
-            (void)bag.addItem( output._itemID, output._count + bonus );
+            InventorySlot stack;
+            stack._itemID = output._itemID;
+            stack._count  = output._count + bonus;
+            listOutput.push_back( stack );
         }
+        if ( bag.addStacks( listOutput ) == false )
+            return EstateResult::NoRoom;
+        if ( lifeSkill.trySpendEnergy( pJob->_params._energy ) == false )
+            return EstateResult::NoEnergy;
+        rollback.commit();
         (void)lifeSkill.gain( pJob->_params._skill, pJob->_params._xp );
         return EstateResult::Ok;
     }
@@ -330,8 +335,7 @@ namespace sw
         const EstatePersonDef* const pPerson = catalog.findPerson( person );
         if ( pPerson == nullptr )
             return EstateResult::Unknown;
-        if ( _talkTurns > 0 )
-            return EstateResult::Already;
+        // 차례가 남은 대화는 새로 말을 걸면 버린다. 끝내는 길이 따로 없어, 남은 채로 막으면 대화 도중 자리를 뜬 뒤의 모든 대화가 거절된다.
         if ( lifeSkill.trySpendEnergy( pPerson->_energy ) == false )
             return EstateResult::NoEnergy;
         learn( pPerson->_knowledge );
@@ -374,15 +378,10 @@ namespace sw
 
     void EstateState::addStock( const hashed_string& town, const hashed_string& item, int32 count )
     {
-        for ( EstateStock& stock : _listStock )
-        {
-            if ( stock._town == town && stock._item == item )
-            {
-                stock._count += count;
-                return;
-            }
-        }
-        _listStock.push_back( EstateStock{ town, item, count } );
+        if ( EstateStock* const pStock = EstateStateInternal::findByTownItem( _listStock, town, item ) )
+            pStock->_count += count;
+        else
+            _listStock.push_back( EstateStock{ town, item, count } );
     }
 
     void EstateState::learn( const hashed_string& topic )

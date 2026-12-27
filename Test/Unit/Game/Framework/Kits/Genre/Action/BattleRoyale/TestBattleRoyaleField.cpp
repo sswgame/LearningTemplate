@@ -3,9 +3,15 @@
 
 #include "Core/Math/DeterministicRandom32.h"
 #include "Core/Math/MathUtil.h"
+#include "Core/Math/Radians.h"
 
+#include "Engine/Data/Asset/Cache/SharedAssetCache.h"
+#include "Engine/Data/Asset/Cache/SharedAssetRef.h"
+
+#include "Game/Framework/Kits/Genre/Action/BattleRoyale/BattleRoyaleCatalog.h"
 #include "Game/Framework/Kits/Genre/Action/BattleRoyale/BattleRoyaleField.h"
 #include "Game/Framework/Kits/Genre/Action/BattleRoyale/BattleRoyaleVehicle.h"
+#include "Game/Framework/Runtime/Gameplay/Progression/PlayerStats.h"
 
 #include "Framework/TestCaseRegistration.h"
 
@@ -65,16 +71,28 @@ SW_TEST_CASE( BattleRoyaleFieldTest, SmokeBlocksSightAfterTheFuse )
 /** @brief [BattleRoyaleFieldTest] 히트스캔은 배율 1 이고, 낙차는 엎드린 표적 · 먼 거리에서 배율을 줄이며 영점이 되돌린다 */
 SW_TEST_CASE( BattleRoyaleFieldTest, BallisticsAndCompass )
 {
-    SW_EXPECT_EQUAL( 1.0f, BattleRoyaleField::computeBallisticScale( 100.0f, 0.0f, 1.0f, 0.0f, true ) );
-    SW_EXPECT_EQUAL( 1.0f, BattleRoyaleField::computeBallisticScale( 22.0f, 70.0f, 1.0f, 0.0f, false ) );
-    SW_EXPECT_TRUE( BattleRoyaleField::computeBallisticScale( 22.0f, 70.0f, 1.0f, 0.0f, true ) < 1.0f );
-    SW_EXPECT_TRUE( BattleRoyaleField::computeBallisticScale( 60.0f, 70.0f, 1.0f, 0.0f, false ) < 1.0f );
-    SW_EXPECT_EQUAL( 1.0f, BattleRoyaleField::computeBallisticScale( 60.0f, 70.0f, 1.0f, 60.0f, false ) );
+    SW_EXPECT_EQUAL( 1.0f, BattleRoyaleField::computeBallisticScale( 100.0f, 0.0f, 1.0f, 0.0f, Radians{}, true ) );
+    SW_EXPECT_EQUAL( 1.0f, BattleRoyaleField::computeBallisticScale( 22.0f, 70.0f, 1.0f, 0.0f, Radians{}, false ) );
+    SW_EXPECT_TRUE( BattleRoyaleField::computeBallisticScale( 22.0f, 70.0f, 1.0f, 0.0f, Radians{}, true ) < 1.0f );
+    SW_EXPECT_TRUE( BattleRoyaleField::computeBallisticScale( 60.0f, 70.0f, 1.0f, 0.0f, Radians{}, false ) < 1.0f );
+    SW_EXPECT_EQUAL( 1.0f, BattleRoyaleField::computeBallisticScale( 60.0f, 70.0f, 1.0f, 60.0f, Radians{}, false ) );
 
     const float2 origin{ 0.0f, 0.0f };
     SW_EXPECT_TRUE( string_view( BattleRoyaleField::computeCompass( origin, float2{ 0.0f, 5.0f } ) ) == "N" );
     SW_EXPECT_TRUE( string_view( BattleRoyaleField::computeCompass( origin, float2{ -5.0f, 0.0f } ) ) == "W" );
     SW_EXPECT_TRUE( string_view( BattleRoyaleField::computeCompass( origin, float2{ 5.0f, -5.0f } ) ) == "SE" );
+}
+
+/** @brief [BattleRoyaleFieldTest] 조준 오차는 거리만큼 벌어져 표적보다 크면 배율을 줄이고, 낙차와 합쳐진다. 결함: 퍼짐 · 흔들림이 명중에 들지 않았다 */
+SW_TEST_CASE( BattleRoyaleFieldTest, AimErrorLowersTheHitScale )
+{
+    const Radians aimError = Radians::fromDegrees( 2.0f );
+    SW_EXPECT_EQUAL( 1.0f, BattleRoyaleField::computeBallisticScale( 0.0f, 0.0f, 1.0f, 0.0f, aimError, false ) );
+    SW_EXPECT_EQUAL( 1.0f, BattleRoyaleField::computeBallisticScale( 10.0f, 0.0f, 1.0f, 0.0f, aimError, false ) ); // 0.35 m — 선 표적 안이다
+    SW_EXPECT_TRUE( BattleRoyaleField::computeBallisticScale( 10.0f, 0.0f, 1.0f, 0.0f, aimError, true ) < 1.0f );
+    SW_EXPECT_NEAR( 0.4773f, BattleRoyaleField::computeBallisticScale( 30.0f, 0.0f, 1.0f, 0.0f, aimError, false ), 1.0e-3f ); // 0.5 m / 1.048 m
+    const float32 dropOnly = BattleRoyaleField::computeBallisticScale( 60.0f, 70.0f, 1.0f, 0.0f, Radians{}, false );
+    SW_EXPECT_TRUE( BattleRoyaleField::computeBallisticScale( 60.0f, 70.0f, 1.0f, 0.0f, aimError, false ) < dropOnly );
 }
 
 /** @brief [BattleRoyaleFieldTest] 첫 사람이 운전석에 타고, 연료가 떨어지거나 구역 밖에 오래 두면 달리지 못한다 */
@@ -116,6 +134,61 @@ SW_TEST_CASE( BattleRoyaleFieldTest, SeasonExperienceAndTier )
     SW_EXPECT_EQUAL( int64{ 500 }, season.computeMatchXP( 2, true ) );
     SW_EXPECT_EQUAL( 2, season.computeTier( 400 ) );
     SW_EXPECT_EQUAL( season._maxTier, season.computeTier( 1000000 ) );
+}
+
+/** @brief [BattleRoyaleFieldTest] 단계 보상의 합은 오른 단계 가운데 그 줄의 범위에 든 것만 센다. 결함: 단계만 내고 보상 줄이 없었다 */
+SW_TEST_CASE( BattleRoyaleFieldTest, SeasonRewardTotalsTheTiersReached )
+{
+    BattleRoyaleCatalog catalog;
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( R"(<BattleRoyaleCatalog mapSize="50">
+  <Zone><Phase wait="1" shrink="1" ratio="0.5" damage="1"/></Zone>
+  <Season matchesStat="matches" winsStat="wins" killsStat="kills" xpStat="xp" tierStat="tier" xpPerTier="100" maxTier="5">
+    <Reward firstTier="1" lastTier="5" value="money" amount="10"/>
+    <Reward firstTier="3" lastTier="3" value="honor" amount="2"/>
+  </Season>
+</BattleRoyaleCatalog>)",
+                                                   "BattleRoyaleFieldTest" ) );
+    const BattleRoyaleSeasonDef& season = catalog.getSeasonSettings();
+    SW_EXPECT_EQUAL( 100, season._xpPerTier );
+    SW_REQUIRE_EQUAL( size_t( 2 ), season._listReward.size() );
+    const BattleRoyaleSeasonRewardDef& everyTier  = season._listReward[0];
+    const BattleRoyaleSeasonRewardDef& singleTier = season._listReward[1];
+    SW_EXPECT_EQUAL( hashed_string( "honor" ), singleTier._value );
+    SW_EXPECT_EQUAL( int64{ 0 }, everyTier.computeTotalAmount( 0 ) );
+    SW_EXPECT_EQUAL( int64{ 30 }, everyTier.computeTotalAmount( 3 ) );
+    SW_EXPECT_EQUAL( int64{ 0 }, singleTier.computeTotalAmount( 2 ) );
+    SW_EXPECT_EQUAL( int64{ 2 }, singleTier.computeTotalAmount( 3 ) );
+    SW_EXPECT_EQUAL( int64{ 2 }, singleTier.computeTotalAmount( 5 ) );
+    SW_EXPECT_EQUAL( int64{ 50 }, everyTier.computeTotalAmount( 9 ) ); // 줄의 범위 밖은 세지 않는다
+}
+
+/** @brief [BattleRoyaleFieldTest] 시즌 통계 이름은 카탈로그가 정한다 — 하나라도 빠진 `<Season>` 은 파일째 거절하고, 시즌이 없는 카탈로그는 적지 않은 것이다 */
+SW_TEST_CASE( BattleRoyaleFieldTest, SeasonStatNamesAreRequired )
+{
+    SW_EXPECT_LOG( "XMLFields.RequiredFieldMissing" );
+    BattleRoyaleCatalog catalog;
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( R"(<BattleRoyaleCatalog mapSize="50"><Zone><Phase wait="1" shrink="1" ratio="0.5" damage="1"/></Zone></BattleRoyaleCatalog>)", "plain" ) );
+    SW_EXPECT_FALSE( catalog.getSeasonSettings().isDeclared() );
+    SW_EXPECT_FALSE( catalog.loadFromDetachedText( R"(<BattleRoyaleCatalog mapSize="50">
+  <Zone><Phase wait="1" shrink="1" ratio="0.5" damage="1"/></Zone>
+  <Season matchesStat="matches" winsStat="wins" killsStat="kills" xpStat="xp"/>
+</BattleRoyaleCatalog>)",
+                                                   "missing" ) );
+}
+
+/** @brief [BattleRoyaleFieldTest] 출하 섬의 시즌 통계 다섯은 허브 통계 표의 행이다 — 표에서 이름을 바꾸면 여기서 진다 */
+SW_TEST_CASE( BattleRoyaleFieldTest, ShippedSeasonStatsAreRowsOfTheHubStatTable )
+{
+    const shared_ptr<const BattleRoyaleCatalog> pCatalog = SharedAssetCache<BattleRoyaleCatalog>::acquire( "game/definitions/battle_royale/island.battleroyale.xml" ).snapshot();
+    const shared_ptr<const StatCatalog>         pStats   = SharedAssetCache<StatCatalog>::acquire( "game/definitions/hub/hub.stats.xml" ).snapshot();
+    SW_REQUIRE_TRUE( pCatalog != nullptr );
+    SW_REQUIRE_TRUE( pStats != nullptr );
+    const BattleRoyaleSeasonDef& season = pCatalog->getSeasonSettings();
+    SW_REQUIRE_TRUE( season.isDeclared() );
+    for ( const hashed_string* const pStat : { &season._matchesStat, &season._winsStat, &season._killsStat, &season._xpStat, &season._tierStat } )
+    {
+        SW_EXPECT_TRUE( pStats->findStat( *pStat ) != nullptr );
+    }
 }
 
 SW_TEST_FILE_END()

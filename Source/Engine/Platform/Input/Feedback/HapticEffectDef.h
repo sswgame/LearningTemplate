@@ -37,10 +37,7 @@ namespace sw
         PROPERTY( Min = 0.0, Max = 1.0, Tooltip = "High-frequency (right, weak) motor strength" )
         float32 _high{ 0.0f };
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 진동 효과 하나입니다. 길이는 마지막 키의 시각입니다.
      * @code
@@ -63,7 +60,7 @@ namespace sw
             { kExtension, AssetSuffixRole::Plain },
         };
         /** @brief 진동 에셋 종류입니다(등록은 `HapticEffectDef.cpp` 의 공유 캐시 줄). 판 0. */
-        static constexpr AssetTypeDef kAssetType{ "HapticEffect", kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} };
+        static constexpr AssetTypeDesc kAssetType{ "HapticEffect", kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} };
 
         PROPERTY( Tooltip = "Keys in time order; values between keys are interpolated linearly" )
         vector<HapticKeyDef> _listKey{};

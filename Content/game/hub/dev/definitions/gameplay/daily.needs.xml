@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  허기 · 갈증 · 피로 · 마음 상태다(maps/gameplay/survival_outdoors_demo 의 Homebody, 자율 행동). 시간 단위는 1 초(시연용).
+  음식은 `spoilAfter`(시간 단위)를 넘기면 상한 쪽 행동이 되고, 더러운 물은 배탈을 남긴다(끓이면 안전하다). 책은 지루함을 푼다.
+-->
+<NeedCatalog>
+	<Need id="health" max="100" rate="1" recoveryDelayUnits="10"/>
+	<Need id="hunger" max="100" startRatio="0.3" rate="-0.5" bufferMax="30">
+		<Stage id="starving" from="0" to="0.1">
+			<Modifier name="moveSpeed" value="0.8"/>
+			<Drift need="health" rate="-2"/>
+		</Stage>
+	</Need>
+	<Need id="thirst" max="100" rate="-0.7">
+		<Stage id="parched" from="0" to="0.1">
+			<Drift need="health" rate="-3"/>
+		</Stage>
+	</Need>
+	<Need id="fatigue" max="100" rate="-0.3">
+		<Stage id="exhausted" from="0" to="0.2">
+			<Modifier name="moveSpeed" value="0.7"/>
+			<Modifier name="aimSway" value="1.5"/>
+		</Stage>
+	</Need>
+	<Need id="boredom" max="100" rate="-0.2">
+		<Stage id="depressed" from="0" to="0.2">
+			<Modifier name="workSpeed" value="0.6"/>
+			<Drift need="fatigue" rate="-0.3"/>
+		</Stage>
+	</Need>
+	<Need id="fear" max="100" rate="4">
+		<Stage id="panic" from="0" to="0.3">
+			<Modifier name="aimSway" value="2"/>
+		</Stage>
+		<Stress input="darkness" rate="7"/>
+		<Stress input="threat" rate="14"/>
+	</Need>
+
+	<Action id="eat.cannedFood">
+		<Change need="hunger" amount="40" buffer="10"/>
+	</Action>
+	<Action id="eat.freshMeat" spoilAfter="120" spoiled="eat.spoiledMeat">
+		<Change need="hunger" amount="50" buffer="20"/>
+	</Action>
+	<Action id="eat.spoiledMeat">
+		<Change need="hunger" amount="15"/>
+		<Change need="health" amount="-20"/>
+	</Action>
+	<Action id="cook.stew">
+		<Change need="hunger" amount="70" buffer="30"/>
+		<Change need="boredom" amount="10"/>
+	</Action>
+	<Action id="drink.dirtyWater">
+		<Change need="thirst" amount="40"/>
+		<Change need="health" amount="-10"/>
+	</Action>
+	<Action id="drink.boiledWater">
+		<Change need="thirst" amount="60"/>
+	</Action>
+	<Action id="sleep.bed">
+		<Change need="fatigue" amount="100"/>
+	</Action>
+	<Action id="read.novel">
+		<Change need="boredom" amount="60"/>
+	</Action>
+</NeedCatalog>

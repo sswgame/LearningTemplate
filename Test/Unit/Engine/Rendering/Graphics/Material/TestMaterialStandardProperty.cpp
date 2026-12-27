@@ -59,11 +59,11 @@ SW_TEST_CASE( MaterialStandardPropertyTest, EngineMaterialsDeclareThePropertiesC
     Util::expectDeclares( pDefaults->_pbrMaterialTemplate.get(),
                           { MaterialStandardProperty::Color, MaterialStandardProperty::Roughness, MaterialStandardProperty::Metallic, MaterialStandardProperty::NormalScale,
                             MaterialStandardProperty::OcclusionStrength, MaterialStandardProperty::AlphaCutoff, MaterialStandardProperty::AlbedoMap, MaterialStandardProperty::NormalMap,
-                            MaterialStandardProperty::OrmMap } );
+                            MaterialStandardProperty::OrmMap, MaterialStandardProperty::EmissiveColor, MaterialStandardProperty::EmissiveStrength, MaterialStandardProperty::EmissiveMap } );
     Util::expectDeclares( pDefaults->_toonMaterialTemplate.get(),
-                          { MaterialStandardProperty::BaseColor, MaterialStandardProperty::EmissiveColor, MaterialStandardProperty::EmissiveStrength, MaterialStandardProperty::AlphaCutoff,
-                            MaterialStandardProperty::NormalScale, MaterialStandardProperty::NormalMap } );
-    Util::expectDeclares( pDefaults->_impostorMaterial.get(), { MaterialStandardProperty::AlbedoMap, MaterialStandardProperty::NormalMap } );
+                          { MaterialStandardProperty::BaseColor, MaterialStandardProperty::BaseColorMap, MaterialStandardProperty::EmissiveColor, MaterialStandardProperty::EmissiveStrength, MaterialStandardProperty::AlphaCutoff,
+                            MaterialStandardProperty::NormalScale, MaterialStandardProperty::NormalMap, MaterialStandardProperty::EmissiveMap } );
+    Util::expectDeclares( pDefaults->_impostorMaterial.get(), { MaterialStandardProperty::AlbedoMap, MaterialStandardProperty::NormalMap, MaterialStandardProperty::Tint } );
     Util::expectDeclares( pDefaults->_spriteMaterial.get(), { MaterialStandardProperty::AlbedoMap } );
     Util::expectDeclares( pDefaults->_defaultMaterial.get(), { MaterialStandardProperty::Color, MaterialStandardProperty::AlbedoMap, MaterialStandardProperty::Roughness } );
 }

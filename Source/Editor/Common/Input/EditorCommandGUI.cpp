@@ -1,17 +1,20 @@
 /**
  * @file EditorCommandGUI.cpp
- * @brief 커맨드 레지스트리를 ImGui 의 메뉴 항목 · 명령 단추로 드러냅니다(MVVM View — 레지스트리 · 입력 맵만 본다). 기본 커맨드의 등록 줄은 `EditorDefaultCommands.cpp` 다.
+ * @brief 커맨드 레지스트리를 등록 줄로 다시 만들고 ImGui 의 메뉴 항목 · 명령 단추로 드러냅니다(MVVM View — 레지스트리 · 입력 맵만 본다). 기본 커맨드의 등록 줄은 `EditorDefaultCommands.cpp` 다.
  */
 #include "pch.h"
 
 #include "Editor/Common/Input/EditorCommandGUI.h"
 
+#include "Core/Log/Logger.h"
 #include "Core/String/StringBuilder.h"
 
+#include "Editor/Common/Commands/EditorCommandInfo.h"
 #include "Editor/Common/Commands/EditorCommandSubsystem.h"
 #include "Editor/Common/Config/EditorIconGlyphTable.h"
 #include "Editor/Common/Input/EditorAutomationInput.h"
 #include "Editor/Common/Input/EditorInputActionSubsystem.h"
+#include "Editor/Common/Localization/EditorDataLocalization.h"
 #include "Editor/Common/Widgets/EditorWidgets.h"
 
 #include "Engine/Text/Localization/LocalizedText.h"
@@ -57,10 +60,7 @@ namespace sw::editor
             }
         };
     } // namespace
-} // namespace sw::editor
 
-namespace sw::editor
-{
     void EditorCommandGUI::drawMainMenus()
     {
         const EditorCommandSubsystem& registry = getInEditorScope<EditorCommandSubsystem>();
@@ -72,7 +72,7 @@ namespace sw::editor
             menuLabel.append( menu._label.c_str() );
             menuLabel.append( "###" ); // 보이는 이름은 언어마다 다르다 — ImGui ID 는 경로 마디로 고정한다
             menuLabel.append( menu._name.c_str() );
-            if ( const EditorMenuScope subMenu = EditorWidgets::beginMenu( menuLabel.c_str() ) )
+            if ( const ScopedEditorMenu subMenu = EditorWidgets::beginMenu( menuLabel.c_str() ) )
                 EditorCommandGUIInternal::drawMenu( registry, menu );
         }
     }
@@ -105,7 +105,7 @@ namespace sw::editor
         if ( pDesc == nullptr )
             reportFatalError( "Menu item names command '%#' which is not registered", string( commandID ).c_str() );
         const bool bPressed = drawCommandMenuItem( *pDesc, EditorCommandSubsystem::isEnabled( *pDesc, target ) );
-        EditorAutomationMarks::recordFormat( "menu.%#", pDesc->_id.c_str() );
+        EditorAutomationTags::recordFormat( "menu.%#", pDesc->_id.c_str() );
         if ( bPressed )
             getInEditorScope<EditorInputActionSubsystem>().queueCommand( pDesc->_id, target );
         return bPressed;
@@ -120,10 +120,7 @@ namespace sw::editor
     {
         return EditorCommandGUIInternal::drawCommandButton( commandID, false );
     }
-} // namespace sw::editor
 
-namespace sw::editor
-{
     bool EditorCommandGUIInternal::drawCommandButton( string_view commandID, bool bIconOnly )
     {
         const EditorCommandSubsystem& registry = getInEditorScope<EditorCommandSubsystem>();
@@ -134,7 +131,7 @@ namespace sw::editor
 
         const bool bEnabled = registry.isEnabledInSnapshot( static_cast<uint32>( pDesc - registry.getCommands().data() ) );
         // 툴팁은 이름 줄, 설명 줄, 흐린 단축키 순이다. 단추가 툴팁을 띄우는 프레임에만 그린다.
-        EditorButtonDesc button{ EditorButtonShape::Icon, pDesc->_id.c_str(), false, nullptr, pDesc->_label.c_str() };
+        EditorButtonDesc button{ EditorButtonKind::Icon, pDesc->_id.c_str(), false, nullptr, pDesc->_label.c_str() };
         button._pDisabledReason = bEnabled ? nullptr : ""; // 꺼진 명령은 까닭 글이 없어 툴팁을 그대로 보인다
         button._shortcut        = { &EditorCommandGUIInternal::formatShortcut, pDesc };
         button._pTooltipDetail  = pDesc->_tooltip.c_str();
@@ -149,16 +146,72 @@ namespace sw::editor
         {
             StringBuilder<constant::buffer::kMax128> label;
             EditorCommandSubsystem::formatMenuLabel( *pDesc, label ); // 아이콘 + 이름표(메뉴와 같은 글)
-            button._shape = EditorButtonShape::Text;
+            button._shape = EditorButtonKind::Text;
             button._pID   = label.c_str();
-            const EditorIDScope idScope( pDesc->_id.c_str() ); // 글 단추의 id 는 이름표라 명령 id 아래에 둔다(옛 id 그대로)
+            const ScopedEditorID idScope( pDesc->_id.c_str() ); // 글 단추의 id 는 이름표라 명령 id 아래에 둔다(옛 id 그대로)
             bPressed = EditorWidgets::drawButton( button );
         }
 
-        EditorAutomationMarks::recordFormat( "toolbar.%#", pDesc->_id.c_str() );
+        EditorAutomationTags::recordFormat( "toolbar.%#", pDesc->_id.c_str() );
 
         if ( bPressed )
             inputActions.queueCommand( pDesc->_id, EditorCommandTarget::none() );
         return bPressed;
+    }
+
+    // ------------------------------------------------------------------------------
+    // 등록 줄(`SW_EDITOR_COMMAND`)로 레지스트리 다시 만들기 — 기본 커맨드의 등록 줄은 `EditorDefaultCommands.cpp` 다
+    // ------------------------------------------------------------------------------
+    void EditorCommandGUI::registerDefaults()
+    {
+        // 컨텍스트가 없으면 메뉴가 통째로 비고 단축키가 동작하지 않는다 — 조용히 반환하지 않고 필수 서비스 조회가 모든 구성에서 멈춘다.
+        EditorCommandSubsystem& registry = getInEditorScope<EditorCommandSubsystem>();
+        registry.clear();
+        registry.markSynced( NamedEntryRegistry<EditorCommandRegistration>::getList().getGeneration(), EditorDataLocalization::getRevision() );
+
+        // 표시 · 배치는 모듈마다 등록한 표시 파일이 정한다 — 다시 만들 때마다 읽는다(모듈 적재 · 해제로 파일 목록이 바뀐다).
+        EditorCommandInfoSet texts = EditorCommandInfoSet::loadRegistered();
+        EditorCommandSubsystem::appendRegistrations( registry, texts );
+        registry.applyMenuLabels( texts );
+        texts.reportUnused();
+
+        string report;
+        if ( registry.validate( report ) == false )
+            SW_LOG_ERROR_ID( "Editor.EditorCommandTableInconsistent", "The editor command table is inconsistent:\n%#", report.c_str() );
+        // 명령이 가리키는 액션이 입력 맵에 없으면 그 단축키는 조용히 없는 것이 된다 — 표 · 등록 줄과 editor.input.xml 이 어긋난 것이다.
+        const InputMap& inputMap = getInEditorScope<EditorInputActionSubsystem>().getShortcuts().getInputMap();
+        for ( const EditorCommandDesc& desc : registry.getCommands() )
+        {
+            if ( desc._inputAction.empty() == false && inputMap.hasAction( hashed_string( desc._inputAction.c_str() ) ) == false )
+                SW_LOG_ERROR_ID( "Editor.CommandNamesInputAction", "Command '%#' names input action '%#' that the editor input map does not have", desc._id.c_str(), desc._inputAction.c_str() );
+        }
+        // 단축키 데이터의 액션은 명령의 액션이거나 코드 액션이어야 한다 — 둘 다 아니면 오타 · 지운 명령의 남은 줄이라 그 키가 조용히 아무 일도 하지 않는다.
+        vector<string> listUnknownAction;
+        vector<string> listMissingAction;
+        EditorShortcutMap::collectActionMismatches( inputMap.getActionNames(), registry.getCommands(), listUnknownAction, listMissingAction );
+        for ( const string& action : listUnknownAction )
+        {
+            SW_LOG_ERROR_ID( "Editor.InputActionNotCommand", "editor.input.xml action '%#' is neither a command's input action nor a code action (EditorInputActionNames.h)", action.c_str() );
+        }
+        for ( const string& action : listMissingAction )
+        {
+            SW_LOG_ERROR_ID( "Editor.CodeActionNotInInputMap", "Code input action '%#' (EditorInputActionNames.h) is missing from editor.input.xml", action.c_str() );
+        }
+        // 코드가 그리는 메뉴 경로에 테이블의 항목이 하나도 없으면 그 메뉴(툴바 팝업)가 비어 있는 채로 뜬다.
+        for ( const utf8* pHostedPath : commandmenu::kArrHostedMenuPath )
+        {
+            if ( registry.findMenu( pHostedPath ) == nullptr )
+                SW_LOG_ERROR_ID( "Editor.MenuPathDrawnCode", "Menu path '%#' is drawn by code but no command row uses it - the menu is empty", pHostedPath );
+        }
+    }
+
+    void EditorCommandGUI::syncWithRegistry()
+    {
+        EditorCommandSubsystem& registry   = getInEditorScope<EditorCommandSubsystem>();
+        const uint32            generation = NamedEntryRegistry<EditorCommandRegistration>::getList().getGeneration();
+        if ( registry.isSyncedWith( generation, EditorDataLocalization::getRevision() ) == false )
+            registerDefaults();
+        // 이번 UI 프레임의 메뉴 · 단추가 읽는다 — 판정(씬 · 선택 · 세션 읽기)은 Model 이 UI 앞에서 한 번 한다.
+        registry.publishEnabledState();
     }
 } // namespace sw::editor

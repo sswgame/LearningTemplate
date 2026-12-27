@@ -1,7 +1,7 @@
 /**
  * @file ShooterGameFeature.cpp
- * @brief 게임 기능 `Shooter3D` 입니다 — gamesettings `gameFeatures` 가 게임 범위에 켜, 사격장 미니게임(`minigames/shooter_3d`)의 무기 표(`*.weapons.xml`)와 자동 플레이 값을 겁니다.
- * @details 미니게임 범위가 아니라 게임 범위인 까닭: 한 프로세스 재생(에디터의 넷 시뮬 — `ShooterNetSimGame`)의 월드는 미니게임에 들어가지 않고 아레나 씬을 풀어 무기를 찾는다.
+ * @brief 게임 기능 `Shooter3D` 입니다 — gamesettings `gameFeatures` 가 게임 범위에 켜, 사격장 미니게임(`maps/shooter_3d`)의 무기 표(`*.weapons.xml`)와 자동 플레이 값을 겁니다.
+ * @details 미니게임 범위가 아니라 게임 범위인 까닭: 한 프로세스 재생(에디터의 넷 시뮬 — `ShooterNetSimulationGame`)의 월드는 미니게임에 들어가지 않고 아레나 씬을 풀어 무기를 찾는다.
  *          탄 표(`*.projectiles.xml`)는 여러 미니게임이 나눠 쓰므로 `HubAbilities` 가 먼저 건다(gamesettings 의 순서).
  *          무기가 가리키는 탄 · 아이템과 탄마다의 탄착은 여기서 본다 — 틀리면 이유를 남기고 게임을 띄우지 않는다(쏘아도 말없이 탄이 없는 무기, 말없이 사라지는 탄착을 만들지 않는다).
  */
@@ -11,10 +11,10 @@
 #include "Core/Log/Logger.h"
 #include "Core/String/Name/hashed_string.h"
 
-#include "Engine/World/Environment/Surface/SurfaceKindTable.h"
+#include "Engine/World/Environment/Surface/SurfaceKindCatalog.h"
 
-#include "Game/Framework/Runtime/Base/GameFeature/GameFeatureScope.h"
 #include "Game/Framework/Runtime/Base/GameFeature/GameFeatureSubsystem.h"
+#include "Game/Framework/Runtime/Base/GameFeature/ScopedGameFeature.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Character/Combat/Projectile/ProjectileDef.h"
 #include "Game/Framework/Runtime/Character/Combat/Weapon/WeaponCatalog.h"
@@ -34,7 +34,7 @@ namespace sw
              */
             [[nodiscard]] static bool validateImpacts( const WeaponCatalog& weapons, const ProjectileCatalog& projectiles )
             {
-                const SharedAssetRef<SurfaceKindTable> pTable = SurfaceKindTable::findDefault();
+                const SharedAssetRef<SurfaceKindCatalog> pTable = SurfaceKindCatalog::findDefault();
                 if ( pTable == nullptr )
                     return false;
                 const hashed_string arrSurface[] = { hashed_string( ShooterPlayerComponent::kSurfaceBody ), hashed_string( ShooterPlayerComponent::kSurfaceCover ) };
@@ -67,7 +67,7 @@ namespace sw
                     return false;
                 }
                 vector<WeaponItemReference> listUnknownItem;
-                if ( weapons.findUnknownItems( *pItemCatalog, listUnknownItem ) )
+                if ( weapons.tryGetUnknownItems( *pItemCatalog, listUnknownItem ) )
                     return true;
                 for ( const WeaponItemReference& reference : listUnknownItem )
                 {
@@ -77,7 +77,7 @@ namespace sw
                 return false;
             }
 
-            [[nodiscard]] static bool activate( GameFeatureScope& scope )
+            [[nodiscard]] static bool activate( ScopedGameFeature& scope )
             {
                 if ( scope.registerCatalog<WeaponCatalog>() == false || scope.emplaceService<ShooterAutoPlayParams>() == false )
                     return false;

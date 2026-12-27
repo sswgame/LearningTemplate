@@ -53,9 +53,9 @@ namespace sw::editor
         /** @brief 노출의 한계(EV)입니다. 반정밀도 실수의 범위(약 2^16)를 덮는다. */
         static constexpr float32 kMaxExposure = 16.0f;
         /** @brief 고정 범위의 가장 좁은 폭입니다. 0 폭은 나눌 수 없다. */
-        static constexpr float32 kMinRangeSpan = 1.0e-6f;
+        static constexpr float32 kMinRangeSpan = MathUtil::kEpsilon;
         /** @brief 아래 끝 크기에 비례한 가장 좁은 폭입니다(실수 한 걸음의 약 8 배 — 더해도 반올림에 묻히지 않는다). */
-        static constexpr float32 kMinRelativeSpan = 1.0e-6f;
+        static constexpr float32 kMinRelativeSpan = MathUtil::kEpsilon;
 
         /** @brief 노출을 정합니다. [-kMaxExposure, kMaxExposure] 로 자른다. */
         void setExposure( float32 exposure );
@@ -90,10 +90,7 @@ namespace sw::editor
         /** @brief 채널 버튼에 표시할 이름을 반환합니다. "RGBA", "R", "G", "B", "A" 중 하나입니다. */
         static const utf8* getChannelLabel( RenderTargetChannel channel );
     };
-} // namespace sw::editor
 
-namespace sw::editor
-{
     /** @brief 미리보기 이미지와 그때 쓴 깊이 범위를 담습니다. */
     struct RenderTargetPreviewImage
     {
@@ -103,10 +100,7 @@ namespace sw::editor
         float32       _depthLow{ 0.0f };  ///< 회색 0 에 대응하는 깊이. 선형화했으면 거리다
         float32       _depthHigh{ 1.0f }; ///< 회색 1 에 대응하는 깊이
     };
-} // namespace sw::editor
 
-namespace sw::editor
-{
     /**
      * @struct RenderTargetHistogram
      * @brief 스냅숏 값의 분포입니다. 미리보기가 보이는 값(깊이는 보는 값, 채널 하나는 그 채널, RGBA 는 휘도 — 모두 노출을 곱한 뒤)을 `kBucketCount` 칸에 센다.

@@ -38,6 +38,21 @@ namespace sw
         _lastSpawnStep = 0;
     }
 
+    void VFXGPUEmitter::rewind( Duration rewound )
+    {
+        const optional<uint64> target = _clock.rewind( rewound );
+        if ( target.has_value() == false )
+            return;
+        const float32 stepSeconds = constant::time::kDefaultFixedStepSeconds;
+        _lastSpawnStep            = 0; // 수명 창 밖에서 태어난 입자는 모두 죽었으므로 창 안만 본다
+        for ( _stepCount = _clock.skipExpiredSteps( 0u, *target, stepSeconds ); _stepCount < *target; )
+        {
+            ++_stepCount;
+            if ( _clock.spawnStep( stepSeconds )._count > 0 )
+                _lastSpawnStep = _stepCount;
+        }
+    }
+
     bool VFXGPUEmitter::isFinished() const
     {
         if ( _clock.isEmitting() )

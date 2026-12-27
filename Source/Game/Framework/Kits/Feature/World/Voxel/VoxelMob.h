@@ -57,18 +57,18 @@ namespace sw
     };
 
     /**
-     * @class VoxelMobGroup
+     * @class VoxelMobManager
      * @brief 월드의 몹 목록입니다. 스폰 표는 빌리며 이 객체보다 오래 살아야 합니다.
      * @details shortcut: 몹 종류는 하나(표의 항목 이름과 상관없이 같은 규칙)이고 지표에만 생긴다(동굴 속은 비어 있다), 종류를 늘리거나 동굴 몹이 필요하면
      *          항목별 규칙과 기둥 안의 빈 칸 탐색을 더한다.
      */
-    class SW_KIT_API VoxelMobGroup
+    class SW_KIT_API VoxelMobManager
     {
     public:
-        static constexpr FormatDesc kStateFormat{ "VXMB" };
-        static constexpr int32      kMaxMobs = 32; ///< 저장본에서 받는 상한
+        static constexpr StateFormatDesc kStateFormat{ "VXMB" };
+        static constexpr int32           kMaxMobs = 32; ///< 저장본에서 받는 상한
 
-        VoxelMobGroup();
+        VoxelMobManager();
 
         /** @brief 몹을 모두 걷고 표 · 규칙 · 씨앗을 겁니다. */
         void initialize( const SpawnTable& table, const VoxelMobRules& rules, uint32 seed );
@@ -86,6 +86,8 @@ namespace sw
         [[nodiscard]] bool hit( uint32 spawnID, int32 damage );
         /** @brief @p position 에 바로 세웁니다(광량 · 거리 조건 없음). */
         void add( uint32 spawnID, const float3& position );
+        /** @brief 선 몹을 모두 걷습니다(월드의 블록이 통째로 바뀔 때). 준 피해의 합 · 생성 간격 · 난수는 그대로 잇습니다 — 합을 지우면 플레이어가 줄어든 만큼 회복한다. */
+        void removeAll();
 
         int32                   getCount() const { return static_cast<int32>( _listMob.size() ); }
         const vector<VoxelMob>& getMobs() const { return _listMob; }

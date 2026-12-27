@@ -15,15 +15,12 @@
 namespace sw
 {
     struct TypeInfo;
-} // namespace sw
 
-namespace sw
-{
     /** @struct DataValidator @brief 형식 하나(또는 그 프로퍼티 하나)의 에디터 데이터 검증 함수 등록 줄입니다(파일 머리말). 줄은 올린 모듈이 소유한다. */
     struct SW_API DataValidator
     {
         /** @brief 검증할 형식을 찾는 함수입니다. `&findStaticType<T>` 를 넣어 철자가 아니라 C++ 형식으로 묶는다. */
-        using FindTypeFunction = const TypeInfo* (*)();
+        using FindTypeFunction = const TypeInfo* ( * )();
 
         static constexpr const utf8* kEntryKind = "Data validator";
 
@@ -39,5 +36,5 @@ namespace sw
     };
 
     /** @brief 데이터 검증 함수 하나를 올리는 정적 등록자입니다. */
-    SW_DEFINE_NAMED_ENTRY_REGISTRAR( DataValidatorRegistrar, DataValidator );
+    SW_DEFINE_NAMED_ENTRY_AUTO_REGISTER( DataValidatorAutoRegister, DataValidator );
 } // namespace sw

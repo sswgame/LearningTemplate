@@ -29,7 +29,7 @@ namespace sw
         /** @brief 등록 이름입니다(`AnimationSubsystem::findFrameHook` 가 찾는다). */
         [[nodiscard]] virtual const utf8* getHookName() const = 0;
         /** @brief 평가 앞입니다. 이번 프레임을 이 관찰자가 대신했으면(포즈를 스스로 걸었다) true — 시스템은 평가하지 않는다. */
-        [[nodiscard]] virtual bool replaceEvaluation( AnimationSubsystem& system ) = 0;
+        [[nodiscard]] virtual bool tryReplaceEvaluation( AnimationSubsystem& system ) = 0;
         /** @brief 평가를 마친 뒤입니다(대신한 프레임에는 불리지 않는다). */
         virtual void onEvaluated( AnimationSubsystem& system, float32 deltaSeconds ) = 0;
         /** @brief 평가를 대신하는 중이면 true 입니다 — 스스로 시간을 흘리는 컴포넌트(스프라이트 애니메이터)가 멈춘다. */
@@ -52,10 +52,7 @@ namespace sw
         /** @brief 등록 목록입니다(이름 순). Engine 이미지의 함수 정적이라 등록한 이미지보다 오래 산다. */
         SW_API static RegistrationList<const AnimationFrameHookRegistration>& getEntries();
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class AnimationFrameHookRegistry
      * @brief 프레임 관찰자 레지스트리입니다. 같은 이름이 둘이면 뒤의 것을 거절하고 오류를 남깁니다. 목록은 이름 순입니다. 게임 스레드와 정적 초기화에서만 쓴다.
@@ -68,8 +65,8 @@ namespace sw
     };
 
     /** @brief `SW_ANIMATION_FRAME_HOOK` 가 두는 정적 등록자입니다. */
-    SW_DEFINE_NAMED_ENTRY_REGISTRAR( AnimationFrameHookRegistrar, AnimationFrameHookRegistration );
+    SW_DEFINE_NAMED_ENTRY_AUTO_REGISTER( AnimationFrameHookAutoRegister, AnimationFrameHookRegistration );
 } // namespace sw
 
 /** @brief 애니메이션 프레임 관찰자를 등록합니다(.cpp 의 파일 범위, `namespace sw` 안). @p id 는 정적 이름을 만드는 식별자입니다. */
-#define SW_ANIMATION_FRAME_HOOK( id, pName, pCreate ) SW_STATIC_REGISTRATION( animationFrameHook, ::sw::AnimationFrameHookRegistration, ::sw::AnimationFrameHookRegistrar, id, pName, pCreate )
+#define SW_ANIMATION_FRAME_HOOK( id, pName, pCreate ) SW_STATIC_REGISTRATION( animationFrameHook, ::sw::AnimationFrameHookRegistration, ::sw::AnimationFrameHookAutoRegister, id, pName, pCreate )

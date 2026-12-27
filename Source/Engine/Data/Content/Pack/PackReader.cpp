@@ -14,6 +14,7 @@
 #include "Core/String/StringUtil.h"
 
 #include "Engine/Base/FormatDesc.h"
+#include "Engine/Data/Content/AssetPaths.h"
 
 #include "Foundation/Compression/CompressionCodecRegistrySubsystem.h"
 #include "Foundation/Compression/CompressionStream.h"
@@ -47,10 +48,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 블록 요약을 셀 제공자 칸입니다. 리더와 그 리더가 찍은 읽기 계획(비동기 완료 포함)이 함께 든다.
      * @details 요약은 공유 잠금 안에서 세고, 제공자가 내려갈 때(`release`)는 독점 잠금으로 비운다. 그래서 내려감은 세는 중인 셈을 기다리고, 그 뒤의 완료는 빈 칸을 본다.
@@ -141,7 +139,7 @@ namespace sw
         other.closeLocked();
     }
 
-    bool PackReader::open( const DiskPath& packFilePath, const PackIndexTrust* pTrust )
+    bool PackReader::open( const IContentFileSource& source, const DiskPath& packFilePath, const PackIndexTrust* pTrust )
     {
         // 잠금은 잎이다 — 오류 · 안내 로그는 잠금을 놓은 뒤에 쓴다(실패 경로는 먼저 닫고 놓고, 콘텐츠 소스가 남기는 줄은 미룬다).
         const ScopedDeferredLog deferredLog;
@@ -151,7 +149,7 @@ namespace sw
         if ( packFilePath.empty() )
             return false;
 
-        const AsyncFileHandle file = IContentFileSource::getCurrent().open( packFilePath ); // DiskPath 는 이미 `/` 구분자다
+        const AsyncFileHandle file = source.open( packFilePath ); // DiskPath 는 이미 `/` 구분자다
         if ( file.isValid() == false )
         {
             lock.unlock();
@@ -183,7 +181,7 @@ namespace sw
         // 암호화한 팩은 받지 않는다. 풀 방법이 없으므로 플래그 · 방식을 보고 거절한다(평문으로 풀지 않는다).
         PackEncryptionKind headerEncryption = PackEncryptionKind::None;
         const bool         bPlain           = ( _header._flags & static_cast<uint16>( PackFlag::Encrypted ) ) == 0 &&
-                            PackEncryptionKindInfo::tryFromByte( _header._encryptionType, headerEncryption ) && headerEncryption == PackEncryptionKind::None;
+                                              PackEncryptionKindInfo::tryFromByte( _header._encryptionType, headerEncryption ) && headerEncryption == PackEncryptionKind::None;
         if ( bPlain == false )
         {
             const uint32 encryptionType = static_cast<uint32>( _header._encryptionType );
@@ -231,7 +229,7 @@ namespace sw
     {
         if ( size > static_cast<uint64>( MathUtil::kMaxInt32 ) )
             return false;
-        return provider.computeSHA256( pData, static_cast<int32>( size ), outDigest._arrByte );
+        return provider.tryComputeSHA256( pData, static_cast<int32>( size ), outDigest._arrByte );
     }
 
     bool PackReader::tryComputeIndexDigest( INetSecurityProvider& provider, const uint8* pFileData, const uint64 fileSize, PackDigest& outDigest )
@@ -361,7 +359,7 @@ namespace sw
         ScopedLock<mutex> lock{ _fileMutex };
         const auto        range = std::equal_range( _listFolderEntry.begin(), _listFolderEntry.end(), FolderEntry{ folderHash, 0 },
                                                     []( const FolderEntry& left, const FolderEntry& right )
-               { return left._folderHash < right._folderHash; } );
+        { return left._folderHash < right._folderHash; } );
         for ( auto it = range.first; it != range.second; ++it )
         {
             // 해시가 같은 다른 폴더(충돌)는 글로 거른다.
@@ -494,7 +492,7 @@ namespace sw
                     const DigestProviderSlot&      slot = *plan._pDigestSlot;
                     ScopedSharedLock<shared_mutex> providerLock{ slot._mutex };
                     bRetired = slot._pProvider == nullptr;
-                    bHashed  = bRetired == false && slot._pProvider->computeSHA256( pStored, static_cast<int32>( storedSize ), actualDigest._arrByte );
+                    bHashed  = bRetired == false && slot._pProvider->tryComputeSHA256( pStored, static_cast<int32>( storedSize ), actualDigest._arrByte );
                 }
                 if ( bRetired )
                 {
@@ -604,7 +602,7 @@ namespace sw
             const Completion& completion = *pCompletion;
             vector<uint8>     bytes;
             bool              bSuccess = false;
-            if ( result.isSucceeded() )
+            if ( result.hasSucceeded() )
                 bSuccess = decodeStoredBytes( completion._plan, completion._file.getPath(), result._bytes, bytes );
             else if ( result._status != AsyncIOStatus::Canceled )
                 SW_LOG_ERROR_ID( "PackReader.ReadErrorPackOffset", "Read error in pack %# (%# at offset %#)", completion._file.getPath(), getEnumName( result._status ), completion._plan._storedOffset );
@@ -725,6 +723,13 @@ namespace sw
             return false;
         }
         _mountDomain.assign( pool.substr( 0, domainEnd ) );
+        // 소유 확인(`PackManager`)과 패치 빼기(`PackPatchBuilder`)는 AppID 로 DLC 를 가린다. AppID 가 빠진 DLC 팩을 열어 주면 사지 않은 플레이어에게도 붙으므로 도메인과 맞지 않는 팩은 열지 않는다.
+        if ( AssetPaths::isDLCPack( _mountDomain ) != ( _header._dlcAppID != 0 ) )
+        {
+            SW_LOG_ERROR_ID( "PackReader.DLCAppIDMismatch", "팩 '%#' 의 DLC AppID %# 이 마운트 도메인 '%#' 과 맞지 않는다 - DLC 팩(dlc/<이름>)은 AppID 가 꼭 있고 다른 팩은 없다(다시 굽는다)", _packFilePath.str(),
+                             static_cast<uint32>( _header._dlcAppID ), _mountDomain );
+            return false;
+        }
 
         // FAT 은 경로 해시 오름차순이어야 한다 — 리더는 정렬을 믿고 이진 탐색한다. 같은 해시 둘도 거절한다(어느 쪽이 이길지 조용히 정하지 않는다).
         // 항목 검사보다 먼저 FAT 전체를 본다 — 순서가 바뀐 FAT 은 블록 줄도 어긋나므로, 뒤에서 보면 원인 대신 블록 불일치로 보고된다.
@@ -785,7 +790,7 @@ namespace sw
             return false;
         }
 
-        if ( isPackBlockSizeValid( _header._blockSize ) == false )
+        if ( PackHeader::isBlockSizeValid( _header._blockSize ) == false )
         {
             SW_LOG_ERROR_ID( "PackReader.PackBlockSizeInvalid", "Pack block size %# is not a power of two within the format limits: %#", static_cast<uint32>( _header._blockSize ), _packFilePath.str() );
             return false;
@@ -821,7 +826,7 @@ namespace sw
         const uint64 blockHashSize  = bHasBlockHash ? static_cast<uint64>( _header._blockCount ) * sizeof( PackDigest ) : 0;
         const bool   bBlockHashFits = bHasBlockHash ? _header._blockHashOffset == blockTableEnd : _header._blockHashOffset == 0;
         const bool   bContiguous    = _header._blockTableOffset == _header._indexOffset + derivedIndexSize && bBlockHashFits &&
-                                 _header._stringPoolOffset == blockTableEnd + blockHashSize && _header._stringPoolOffset + _header._stringPoolSize == headerOffset;
+                                      _header._stringPoolOffset == blockTableEnd + blockHashSize && _header._stringPoolOffset + _header._stringPoolSize == headerOffset;
         if ( bContiguous == false )
         {
             SW_LOG_ERROR_ID( "PackReader.IndexNotContiguous", "Pack index sections do not follow each other up to the header: %#", _packFilePath.str() );

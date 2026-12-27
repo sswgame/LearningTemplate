@@ -1,6 +1,7 @@
 #include "pch.h"
 
 #include "Core/Algorithm/ContainerUtil.h"
+#include "Core/Math/MathUtil.h"
 
 #include "Editor/Common/Widgets/EditorNodeGraph.h"
 #include "Editor/Common/Widgets/Model/EditorNodeGraphRules.h"
@@ -16,7 +17,7 @@ namespace
 {
     struct TestEditorNodeGraphRulesInternal
     {
-        static constexpr float32 kTolerance = 1e-4f;
+        static constexpr float32 kTolerance = MathUtil::kLooseEpsilon;
 
         /** @brief 노드 id 가 곧 자리 번호인 그래프의 복사 정책입니다. 조각은 노드 id 목록이고, 넣은 명령과 거리를 기록합니다. */
         struct ClipboardProbePolicy
@@ -228,7 +229,7 @@ SW_TEST_CASE( EditorNodeGraphRulesTest, AssetNodeKindIsPickedByExtension )
         EditorGraphAssetNodeRule{".matgraph.xml",  9},
         EditorGraphAssetNodeRule{         ".png", 11}, // 같은 확장자의 뒷줄은 쓰이지 않는다
     };
-    const optional<uint32> texture = EditorNodeGraphRules::findAssetNodeKind( listRule, "raw/engine/textures/particles/kenney_particle/circle_01.png" );
+    const optional<uint32> texture = EditorNodeGraphRules::findAssetNodeKind( listRule, "raw/engine/textures/particles/kenney/particle/circle_01.png" );
     SW_REQUIRE_TRUE( texture.has_value() );
     SW_EXPECT_EQUAL( 7u, *texture );
     const optional<uint32> upper = EditorNodeGraphRules::findAssetNodeKind( listRule, "game/x/ICON.PNG" );
@@ -237,7 +238,7 @@ SW_TEST_CASE( EditorNodeGraphRulesTest, AssetNodeKindIsPickedByExtension )
     const optional<uint32> subgraph = EditorNodeGraphRules::findAssetNodeKind( listRule, "engine/materials/layer.matgraph.xml" );
     SW_REQUIRE_TRUE( subgraph.has_value() );
     SW_EXPECT_EQUAL( 9u, *subgraph );
-    SW_EXPECT_FALSE( EditorNodeGraphRules::findAssetNodeKind( listRule, "dev/automation/engine/editor/asset_move/pack/probe.material" ).has_value() );
+    SW_EXPECT_FALSE( EditorNodeGraphRules::findAssetNodeKind( listRule, "dev/editor/automation/engine/editor/asset_move/pack/probe.material" ).has_value() );
     SW_EXPECT_FALSE( EditorNodeGraphRules::findAssetNodeKind( listRule, "" ).has_value() );
     SW_EXPECT_FALSE( EditorNodeGraphRules::findAssetNodeKind( vector<EditorGraphAssetNodeRule>{}, "a.png" ).has_value() );
 }

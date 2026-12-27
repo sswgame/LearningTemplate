@@ -5,8 +5,8 @@
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Base/atomic.h"
 #include "Core/Base/expected.h"
-#include "Core/Concurrency/atomic.h"
 
 #include "Engine/Base/EngineMinimal.h"
 
@@ -38,10 +38,7 @@ namespace sw
         atomic<uint64>* _pUsedBytes{ nullptr };
         uint64          _bytes{ 0 };
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class TextureStreamingReservationSlot
      * @brief 텍스처 항목 하나가 풀에서 쥔 예약과, 밉을 바꾸는 동안 함께 쥔 새 크기의 예약입니다(올리기 · 내리기 — R6-6).
@@ -64,10 +61,7 @@ namespace sw
         TextureStreamingReservation _current;
         TextureStreamingReservation _pending;
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class TextureStreamingPool
      * @brief 밉 스트리밍이 위쪽 밉으로 올린 텍스처의 바이트 합과 예산입니다(언리얼 `r.Streaming.PoolSize` · 유니티 Mipmap Streaming 의 메모리 예산 자리).

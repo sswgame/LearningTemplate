@@ -10,6 +10,7 @@
 #include "Core/File/FileUtil.h"
 #include "Core/Log/Logger.h"
 #include "Core/Path/AbsolutePath.h"
+#include "Core/Process/Process.h"
 #include "Core/Serialization/ReadLimits.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
@@ -41,7 +42,7 @@ namespace sw
 
             // tuning.*
             constexpr const utf8* kMaxParallelParses         = "max_parallel_parses";
-            constexpr const utf8* kMinTranslationUnitsForPch = "min_translation_units_for_pch";
+            constexpr const utf8* kMinTranslationUnitsForPCH = "min_translation_units_for_pch";
         } // namespace jsonkey
 
         /** @brief 플래그 값이 들어갈 멤버입니다. 글 하나 · 글 목록 · 디스크 경로 하나 · 디스크 경로 목록 중 정확히 하나다(형식이 막는다). */
@@ -273,7 +274,7 @@ namespace sw
             static void applyTuningSection( ParserConfig& config, const nlohmann::json& jsonSection )
             {
                 assignUintIfPresent( config._maxParallelParses, jsonSection, jsonkey::kMaxParallelParses );
-                assignUintIfPresent( config._minTranslationUnitsForPch, jsonSection, jsonkey::kMinTranslationUnitsForPch );
+                assignUintIfPresent( config._minTranslationUnitsForPCH, jsonSection, jsonkey::kMinTranslationUnitsForPCH );
             }
 
             /**
@@ -295,21 +296,21 @@ namespace sw
                     SW_LOG_ERROR_ID( "ParserConfig.TuningMaxParallelParses", "%#: 'tuning.max_parallel_parses' is required (a positive number)", configPath );
                     bComplete = false;
                 }
-                if ( config._minTranslationUnitsForPch < 2 )
+                if ( config._minTranslationUnitsForPCH < 2 )
                 {
-                    SW_LOG_ERROR_ID( "ParserConfig.TuningMinTranslationUnitsForPch", "%#: 'tuning.min_translation_units_for_pch' is required (2 or more - one unit gains nothing from a PCH)",
+                    SW_LOG_ERROR_ID( "ParserConfig.TuningMinTranslationUnitsForPCH", "%#: 'tuning.min_translation_units_for_pch' is required (2 or more - one unit gains nothing from a PCH)",
                                      configPath );
                     bComplete = false;
                 }
                 return bComplete;
             }
 
-            using ApplyFn = void ( * )( ParserConfig&, const nlohmann::json& );
+            using ApplyFunction = void ( * )( ParserConfig&, const nlohmann::json& );
 
             /** @brief 설정 문서의 한 섹션을 적용합니다. */
-            static void applyConfigSection( ParserConfig& config, const nlohmann::json& configDoc, const utf8* sectionKey, ApplyFn applyFn )
+            static void applyConfigSection( ParserConfig& config, const nlohmann::json& configDoc, const utf8* pSectionKey, ApplyFunction applyFn )
             {
-                const auto itSection = configDoc.find( sectionKey );
+                const auto itSection = configDoc.find( pSectionKey );
                 if ( itSection != configDoc.end() && itSection->is_object() )
                     applyFn( config, *itSection );
             }
@@ -436,10 +437,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     ParserConfig::ParserConfig() noexcept
         : _listBaseArgument{}
         , _listForceInclude{}
@@ -449,7 +447,7 @@ namespace sw
         , _listCheckSkipPath{}
         , _listLoadedFile{}
         , _maxParallelParses{ 0 }
-        , _minTranslationUnitsForPch{ 0 }
+        , _minTranslationUnitsForPCH{ 0 }
     {
     }
 
@@ -558,10 +556,7 @@ namespace sw
     {
         return ParserConfigInternal::hasAnyPathPart( headerPath, _listCheckSkipPath );
     }
-} // namespace sw
 
-namespace sw
-{
     bool ParserParams::parse( const int32 argc, utf8* argv[] )
     {
         // 상대 경로는 기동 폴더 기준이다(CommandLineDiskPath). 빌드 체계는 절대 경로만 넘긴다.
@@ -635,7 +630,6 @@ namespace sw
         {
             out.appendFormat( "  %#  %#\n", row._pFlag, row._pHelp );
         }
-        (void)std::fwrite( out.c_str(), 1, out.size(), stdout );
-        (void)std::fflush( stdout );
+        (void)Process::writeStandardOutput( out.view() ); // 사용법 글 — 못 쓰면 알릴 곳이 없다
     }
 } // namespace sw

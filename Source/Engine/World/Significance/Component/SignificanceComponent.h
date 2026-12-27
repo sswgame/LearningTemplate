@@ -34,9 +34,9 @@ namespace sw
         uint32 _maxCount{ 0 };
     };
 
-    /** @struct SignificanceTable @brief 태그 하나의 단계 표입니다. 게임 · 키트의 데이터(씬 · 프리팹)라 `_base` 상속으로 물려주고 덮어씁니다. */
+    /** @struct SignificanceTierCatalog @brief 태그 하나의 단계 표입니다. 게임 · 키트의 데이터(씬 · 프리팹)라 `_base` 상속으로 물려주고 덮어씁니다. */
     REFLECT()
-    struct SW_API SignificanceTable
+    struct SW_API SignificanceTierCatalog
     {
         REFLECT_BODY();
 
@@ -77,15 +77,17 @@ namespace sw
         /** @brief 이번 단계의 갱신 주기(프레임)입니다. */
         uint32 getFramePeriod() const { return _framePeriod; }
         /** @brief 이번 프레임이 차례면 지난 차례 뒤로 모인 시간, 아니면 0 입니다. */
-        Duration getTurnDuration() const { return _turnDuration; }
+        Duration getScheduledDuration() const { return _turnDuration; }
         /** @brief @p object 의 갱신 주기입니다. 컴포넌트가 없으면 1 입니다. */
         static uint32 findFramePeriod( const GameObject& object );
+        /** @brief @p object 가 간이 단계(`isSimplified`)면 true 입니다. 컴포넌트가 없거나 꺼져 있으면 false 입니다 — 고르지 않은 오브젝트는 늘 온전히 돈다. */
+        static bool isSimplifiedObject( const GameObject& object );
 
         /**
          * @brief 점수(유효 거리) @p score 를 받아 표의 단계를 돌려줍니다. `SignificanceSubsystem` 이 부릅니다.
          * @details 처음이거나 점수가 이력 구간보다 크게 한 번에 뛰면(순간 이동 · 상호작용) 이력 구간 없이 바로 그 단계입니다.
          */
-        uint32 updateScoreTier( float32 score, const SignificanceTable& table );
+        uint32 updateScoreTier( float32 score, const SignificanceTierCatalog& table );
         /** @brief 지금 단계를 점수가 고른 대로 갖고 있으면(수 제한에 밀리지 않았으면) true 입니다 — 수 제한의 자리를 지키는 우선권입니다. */
         bool hasScoreTier() const { return _bScored == SW_TRUE && _tier == _scoreTier; }
         /** @brief 점수를 낼 입력이 없는 프레임입니다. 다음 점수는 이력 구간 없이 받습니다. */
@@ -109,11 +111,12 @@ namespace sw
         Duration _waitDuration{};
         PROPERTY( Transient, Units = ms )
         Duration _turnDuration{};
-        PROPERTY( Transient )
+        // 주기 · 간이 단계는 시간이 흐른 프레임에만 다시 적힌다(`advance`). 멈춘 프레임에 되돌린 쪽도 읽으므로(애니메이션 주기 · 래그돌 히트 존) 싣는다.
+        PROPERTY( RuntimeState )
         uint32 _framePeriod{ 1 };
         PROPERTY( RuntimeState )
         uint8 _bScored : 1;
-        PROPERTY( Transient )
+        PROPERTY( RuntimeState )
         uint8 _bSimplified : 1;
     };
 } // namespace sw

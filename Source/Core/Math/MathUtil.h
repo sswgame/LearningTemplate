@@ -238,9 +238,9 @@ namespace sw
          * @details 엄격한 `<` 라 차이가 꼭 @p epsilon 이면 false 이고, @p epsilon 이 0 이면 언제나 false 입니다. NaN 이 끼면 false, 같은 부호의 무한대끼리도
          *          차이가 NaN 이라 false 입니다. 차이가 허용치와 같을 때도 같다고 봐야 하면(`<=`) 이것을 쓰지 말고 비교를 그대로 적는다.
          */
-        [[nodiscard]] static SW_INLINE bool nearEqual( const float32 a, const float32 b, const float32 epsilon = kEpsilon ) noexcept { return abs( a - b ) < epsilon; }
+        [[nodiscard]] static SW_INLINE bool isNearlyEqual( const float32 a, const float32 b, const float32 epsilon = kEpsilon ) noexcept { return abs( a - b ) < epsilon; }
         /** @brief float64 판입니다. 경계는 float32 판과 같습니다. */
-        [[nodiscard]] static SW_INLINE bool nearEqual( const float64 a, const float64 b, const float64 epsilon = kEpsilon64 ) noexcept { return abs( a - b ) < epsilon; }
+        [[nodiscard]] static SW_INLINE bool isNearlyEqual( const float64 a, const float64 b, const float64 epsilon = kEpsilon64 ) noexcept { return abs( a - b ) < epsilon; }
 
         /** @brief 무한대(Infinity)인지 확인합니다. */
         [[nodiscard]] static SW_INLINE bool isInfinite( const float32 value ) noexcept { return std::isinf( value ); }
@@ -257,7 +257,7 @@ namespace sw
         [[nodiscard]] static SW_INLINE constexpr bool isFinite( const float64 value ) noexcept { return ( value - value ) == 0.0; }
 
         /** @brief |@p value| 가 @p epsilon 보다 작으면 true 입니다(언리얼 `FMath::IsNearlyZero`). 엄격한 `<` 라 꼭 @p epsilon 이면 false, NaN 도 false 입니다. */
-        [[nodiscard]] static SW_INLINE bool nearZero( const float32 value, const float32 epsilon = kEpsilon ) noexcept { return abs( value ) < epsilon; }
+        [[nodiscard]] static SW_INLINE bool isNearlyZero( const float32 value, const float32 epsilon = kEpsilon ) noexcept { return abs( value ) < epsilon; }
 
         /** @brief 부호입니다 — 음수 -1, 0 은 0, 양수 1(언리얼 `FMath::Sign`). */
         template <typename T>
@@ -453,6 +453,9 @@ namespace sw
 
         /** @brief 각(라디안) @p from 에서 @p to 까지 짧은 쪽으로 잰 부호 있는 차이(−π ~ π)입니다(유니티 `Mathf.DeltaAngle`, 언리얼 `FMath::FindDeltaAngleRadians`). */
         [[nodiscard]] static SW_INLINE float32 deltaAngle( float32 from, float32 to ) noexcept { return wrapAngle( to - from ); }
+        /** @brief 0 이상인 두 값의 합입니다. `int64` 를 넘으면 `kMaxInt64` 입니다(돈 · 누적 경험치). 넘침을 거절해야 하면 `a > kMaxInt64 - b` 를 직접 본다. */
+        [[nodiscard]] static constexpr int64 addSaturated( int64 a, int64 b ) noexcept { return b > 0 && a > kMaxInt64 - b ? kMaxInt64 : a + b; }
+
         /** @brief 음수에도 안전한 순환 색인(0 ~ @p count - 1)입니다(파이썬 `%`). C++ `%` 는 음수를 음수로 남겨 `( i % n + n ) % n` 을 손으로 적지 않는다. @p count 는 1 이상이다. */
         [[nodiscard]] static constexpr int32 wrapIndex( int32 index, int32 count ) noexcept { return ( index % count + count ) % count; }
 

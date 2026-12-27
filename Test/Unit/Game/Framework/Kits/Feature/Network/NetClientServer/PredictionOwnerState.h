@@ -7,7 +7,7 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
 
-#include "Game/Framework/Kits/Feature/Network/NetClientServer/ClientPrediction.h"
+#include "Foundation/Network/Replication/ClientPrediction.h"
 #include "Game/Framework/Runtime/Character/Movement/CharacterMovementComponent.h"
 
 #include "Framework/TestCaseRegistration.h"

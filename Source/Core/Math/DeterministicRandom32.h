@@ -13,6 +13,8 @@
 #include "Core/Hash/RandomMix.h"
 #include "Core/Math/MathUtil.h"
 
+#include <cmath>
+#include <limits>
 #include <type_traits>
 #include <utility>
 
@@ -80,8 +82,20 @@ namespace sw
         /** @brief [0, 1) 의 실수입니다. 위 24 비트를 씁니다(float32 가 정확히 담는다). */
         float32 nextFloat() { return toUnit24( nextUint() ); }
 
-        /** @brief [@p minValue, @p maxValue) 의 실수입니다. */
-        float32 nextRange( float32 minValue, float32 maxValue ) { return MathUtil::lerpDelta( minValue, maxValue, nextFloat() ); }
+        /**
+         * @brief [0, 1) 의 @p unit 을 [@p minValue, @p maxValue) 로 옮깁니다. 두 수열(`DeterministicRandom64::nextRange` 포함)이 이 하나를 쓴다.
+         * @details `min + ( max - min ) * unit` 은 @p unit 이 1 바로 아래일 때 반올림으로 @p maxValue 에 닿는다(`nextRange( 1, 2 )` 의 1 + ( 1 - 2^-24 ) 는 2 다).
+         *          닿으면 @p minValue 쪽 이웃 값으로 내린다. 범위가 비면(@p minValue == @p maxValue) 그 값이다.
+         */
+        [[nodiscard]] static float32 mapToHalfOpenRange( float32 unit, float32 minValue, float32 maxValue ) noexcept
+        {
+            const float32 value       = MathUtil::lerpDelta( minValue, maxValue, unit );
+            const bool    bReachedEnd = minValue < maxValue ? value >= maxValue : value <= maxValue;
+            return bReachedEnd ? std::nextafter( maxValue, minValue ) : value;
+        }
+
+        /** @brief [@p minValue, @p maxValue) 의 실수입니다(`mapToHalfOpenRange`). */
+        float32 nextRange( float32 minValue, float32 maxValue ) { return mapToHalfOpenRange( nextFloat(), minValue, maxValue ); }
 
         /**
          * @brief 32 비트 난수 @p value 를 [@p minValue, @p maxValue] 로 옮깁니다(양 끝 포함). 곱셈 위 32 비트를 써서 나머지 연산의 치우침이 없습니다.
@@ -111,13 +125,33 @@ namespace sw
         /**
          * @brief @p getWeight 가 원소 하나에 돌려주는 가중치의 계산 형식입니다. 정수면 `int32`, 아니면 `float32` 입니다.
          * @details 정수 가중치(조우표, 실험 버킷)는 정수 합과 정수 비교로 고르므로 누적 오차가 없고 합이 커도 비율이 정확하다.
+         *          합은 int32 안이어야 한다. 넘으면 단언하고 최댓값에서 멈춘다(`addWeights`) — 굴림이 32 비트 난수 하나라 더 넓은 합은 고를 수 없다.
          *          형식이 계산 방식을 고르므로 정수 · 실수 고르기를 이름으로 나누지 않는다(언리얼 `FRandomStream` 위의 가중 행 고르기도 하나다).
          */
         template <typename TList, typename TGetWeight>
         using WeightOf =
             std::conditional_t<std::is_integral<std::decay_t<std::invoke_result_t<TGetWeight&, decltype( *std::declval<const TList&>().begin() )>>>::value, int32, float32>;
 
-        /** @brief 가중치의 합입니다. 음수는 0 으로 칩니다. */
+        /**
+         * @brief 음수가 아닌 가중치 둘의 합입니다. 정수 합이 int32 를 넘으면 단언하고 최댓값에서 멈춥니다.
+         * @details 그대로 더하면 부호 있는 넘침(정의되지 않은 동작)이고, 감긴 음수 합은 "고를 것이 없음" 으로 읽힌다.
+         */
+        template <typename TWeight>
+        [[nodiscard]] static TWeight addWeights( TWeight total, TWeight weight )
+        {
+            if constexpr ( std::is_integral<TWeight>::value )
+            {
+                const bool bFits = weight <= std::numeric_limits<TWeight>::max() - total;
+                SW_LOW_LEVEL_ASSERT( bFits, "DeterministicRandom32: 정수 가중치의 합이 그 형식의 최댓값을 넘는다 - 가중치를 줄인다" );
+                return bFits ? total + weight : std::numeric_limits<TWeight>::max();
+            }
+            else
+            {
+                return total + weight;
+            }
+        }
+
+        /** @brief 가중치의 합입니다(`addWeights`). 음수는 0 으로 칩니다. */
         template <typename TList, typename TGetWeight>
         [[nodiscard]] static WeightOf<TList, TGetWeight> sumWeights( const TList& list, TGetWeight&& getWeight )
         {
@@ -126,9 +160,21 @@ namespace sw
             for ( const auto& element : list )
             {
                 const TWeight weight = static_cast<TWeight>( getWeight( element ) );
-                total += MathUtil::max( weight, TWeight{ 0 } );
+                total                = addWeights( total, MathUtil::max( weight, TWeight{ 0 } ) );
             }
             return total;
+        }
+
+        /** @brief 가중치 합에서 @p isMatch 인 원소의 몫(0~1)입니다. 음수는 0 으로 치고 합이 0 이하이면 0 입니다. */
+        template <typename TList, typename TGetWeight, typename TIsMatch>
+        [[nodiscard]] static float32 computeWeightedChance( const TList& list, TGetWeight&& getWeight, TIsMatch&& isMatch )
+        {
+            const auto total = sumWeights( list, getWeight );
+            if ( total <= 0 )
+                return 0.0f;
+            const auto match = sumWeights( list, [&getWeight, &isMatch]( const auto& element )
+            { return isMatch( element ) ? getWeight( element ) : 0; } );
+            return static_cast<float32>( match ) / static_cast<float32>( total );
         }
 
         /**
@@ -168,7 +214,7 @@ namespace sw
             const TWeight listTotal = sumWeights( list, getWeight );
             if ( listTotal <= 0 )
                 return nullopt;
-            const TWeight         total       = listTotal + ( noneWeight > 0 ? noneWeight : 0 );
+            const TWeight         total       = addWeights( listTotal, noneWeight > 0 ? noneWeight : TWeight{ 0 } );
             const TWeight         roll        = static_cast<TWeight>( makeRoll( total ) );
             const optional<int32> index       = findWeightedIndex( list, getWeight, roll );
             const bool            bRolledNone = noneWeight > 0 && roll >= listTotal;
@@ -232,10 +278,7 @@ namespace sw
     private:
         uint32 _state{ kDefaultSeed };
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @struct DeterministicRandom64
      * @brief splitmix64 수열입니다. 64 비트 씨앗(오브젝트 씨앗 · 사건 번호를 섞은 값)을 그대로 받는 엔진 시스템(파괴 · 오디오)이 씁니다.
@@ -265,8 +308,8 @@ namespace sw
         /** @brief [0, 1) 의 실수입니다. 위 24 비트를 씁니다(float32 가 정확히 담는다). */
         float32 nextFloat() { return DeterministicRandom32::toUnit24( static_cast<uint32>( nextUint64() >> 32 ) ); }
 
-        /** @brief [@p minValue, @p maxValue) 의 실수입니다. */
-        float32 nextRange( float32 minValue, float32 maxValue ) { return MathUtil::lerpDelta( minValue, maxValue, nextFloat() ); }
+        /** @brief [@p minValue, @p maxValue) 의 실수입니다(`DeterministicRandom32::mapToHalfOpenRange`). */
+        float32 nextRange( float32 minValue, float32 maxValue ) { return DeterministicRandom32::mapToHalfOpenRange( nextFloat(), minValue, maxValue ); }
 
         /** @brief [@p minValue, @p maxValue] 의 정수입니다(양 끝 포함). 위 32 비트를 `DeterministicRandom32::mapToRange` 로 옮깁니다. */
         int32 nextInt( int32 minValue, int32 maxValue )

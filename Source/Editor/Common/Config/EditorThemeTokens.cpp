@@ -4,7 +4,7 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/File/FileUtil.h"
-#include "Core/File/PathText.h"
+#include "Core/File/PathUtil.h"
 #include "Core/Path/AbsolutePath.h"
 #include "Core/String/StringUtil.h"
 
@@ -16,7 +16,7 @@
 #include "Engine/Base/EngineConstants.h"
 #include "Engine/Data/Content/AssetID.h"
 #include "Engine/Data/Content/AssetPaths.h"
-#include "Engine/Data/Content/AssetTypeRegistrar.h"
+#include "Engine/Data/Content/AssetTypeAutoRegister.h"
 #include "Engine/Data/Content/AssetTypeRegistry.h"
 #include "Engine/System/Config/ConfigSubsystem.h"
 
@@ -42,7 +42,7 @@ namespace sw::editor
             /** @brief 폴더 순회 콜백입니다. 토큰 파일이면 접미사를 뺀 이름을 목록(@p pContext)에 더합니다. */
             static bool addThemeName( void* pContext, const FolderEntry& entry )
             {
-                const string_view fileName = PathText::getFileNamePart( entry._path );
+                const string_view fileName = PathUtil::getFileNamePart( entry._path );
                 const string_view extension{ EditorThemeTokens::kExtension };
                 if ( entry._bFolder == false && StringUtil::endsWith( fileName, extension, TextCase::IgnoreCase ) )
                     static_cast<vector<string>*>( pContext )->emplace_back( fileName.substr( 0, fileName.size() - extension.size() ) );
@@ -50,13 +50,10 @@ namespace sw::editor
             }
         };
     } // namespace
-} // namespace sw::editor
 
-namespace sw::editor
-{
     DiskPath EditorThemeTokens::getFolderPath()
     {
-        return EditorPaths::findContentFolder( PathText::joinPath( constant::path::kEditorPack, kFolderName ) );
+        return EditorPaths::findContentFolder( PathUtil::joinPath( constant::path::kEditorPack, kFolderName ) );
     }
 
     void EditorThemeTokens::listThemeNames( vector<string>& outListName )
@@ -76,7 +73,7 @@ namespace sw::editor
         if ( folder.empty() )
             return unexpected( Error{ ErrorKind::NotFound, "the content root is not mounted" } );
         // 이름은 환경설정 파일(`EditorAppearanceConfig::_themeName`)에서 온다 — 구분자 · `..` 로 테마 폴더 밖 파일을 읽지 않는다.
-        if ( PathText::isPlainFileName( name ) == false )
+        if ( PathUtil::isPlainFileName( name ) == false )
             return unexpected( Error{ ErrorKind::InvalidArgument, "a theme name must be a plain file name in the theme folder", name } );
         expected<EditorThemeConfig> config = loadThemeFile( folder.join( name ).appendSuffix( kExtension ) );
         if ( config.has_value() == false )
@@ -124,7 +121,7 @@ namespace sw::editor
         if ( result != ReadResult::Read )
             return unexpected( Error{ ErrorKind::InvalidArgument, "not a valid theme token file (see the errors above)", absolutePath.str() } );
         // 합치기는 `_name` 도 물려준다. 자식이 이름을 빠뜨리면 부모 이름으로 서므로 파일 이름과 맞춰 본다.
-        const string_view fileName = PathText::getFileNamePart( absolutePath.str() );
+        const string_view fileName = PathUtil::getFileNamePart( absolutePath.str() );
         const string_view extension{ kExtension };
         if ( StringUtil::endsWith( fileName, extension, TextCase::IgnoreCase ) == false || fileName.substr( 0, fileName.size() - extension.size() ) != string_view( def._name ) )
             return unexpected( Error{ ErrorKind::InvalidArgument, "_name must be the file name without the extension", absolutePath.str() }.appendDetail( " _name = " ).appendDetail( def._name ) );
@@ -191,5 +188,5 @@ namespace sw::editor
      * @brief 에디터 테마 토큰 파일(`editor/theme/<이름>.tokens.json`)의 데이터 종류입니다.
      * @details 스키마 테스트와 카탈로그 편집기가 이 줄로 어떤 파일을 어떻게 읽는지 압니다. 에디터만 읽는 데이터라 에디터 팩에 두고 에디터 쪽에서 등록합니다.
      */
-    SW_ASSET_TYPE( EditorThemeSubsystem, AssetTypeDef::makeDataFile( "editortheme", AssetPathRule{ "editor/theme/", {}, EditorThemeTokens::kExtension }, AssetTypeLoader::with<EditorThemeConfig, &EditorThemeTokens::loadThemeAsset>( MemoryTag::Editor ) ) );
+    SW_ASSET_TYPE( EditorThemeSubsystem, AssetTypeDesc::makeDataFile( "editortheme", AssetPathRule{ "editor/theme/", {}, EditorThemeTokens::kExtension }, AssetTypeLoader::with<EditorThemeConfig, &EditorThemeTokens::loadThemeAsset>( MemoryTag::Editor ) ) );
 } // namespace sw::editor

@@ -50,10 +50,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     ServiceStoreRead<map<string, RemoteConfig::Entry>> RemoteConfig::readTable( IServiceStoreConnection& connection )
     {
         ServiceStoreRead<map<string, Entry>> read;
@@ -76,16 +73,13 @@ namespace sw
         transaction.put( getTable(), key, value, expectedVersion );
         // 같은 버전 위의 같은 키 바꾸기는 같은 감사 키 — 재시도가 줄을 둘 만들지 않는다
         ServiceAuditLog::stageEntry( transaction, audit, expectedVersion, Hash::compute( key.data(), key.size(), TextCase::Exact ) );
-        ServiceCommitResponse    info;
+        ServiceCommitResult      info;
         ServiceStoreRead<uint64> write;
         write._result = ServiceCommitRunner::commitOnce( connection, transaction, &info );
         write._value  = info._commitVersion;
         return write;
     }
-} // namespace sw
 
-namespace sw
-{
     RemoteConfig::RemoteConfig()
         : _mapEntry{}
         , _snapshotHash{ 0 }
@@ -131,7 +125,7 @@ namespace sw
         { onSetCompleted( write._result, name, value, write._value ); } );
     }
 
-    bool RemoteConfig::findInteger( string_view key, int64& outValue ) const
+    bool RemoteConfig::tryGetInteger( string_view key, int64& outValue ) const
     {
         const Entry* pEntry = findEntry( key, RemoteConfigValueKind::Integer );
         if ( pEntry == nullptr )
@@ -140,7 +134,7 @@ namespace sw
         return true;
     }
 
-    bool RemoteConfig::findReal( string_view key, float64& outValue ) const
+    bool RemoteConfig::tryGetReal( string_view key, float64& outValue ) const
     {
         const Entry* pEntry = findEntry( key, RemoteConfigValueKind::Real );
         if ( pEntry == nullptr )
@@ -149,7 +143,7 @@ namespace sw
         return true;
     }
 
-    bool RemoteConfig::findText( string_view key, string& outValue ) const
+    bool RemoteConfig::tryGetText( string_view key, string& outValue ) const
     {
         const Entry* pEntry = findEntry( key, RemoteConfigValueKind::Text );
         if ( pEntry == nullptr )

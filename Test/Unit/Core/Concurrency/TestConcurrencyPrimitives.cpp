@@ -3,17 +3,19 @@
 #include "Core/Base/BuildConfig.h"
 #include "Core/Concurrency/Futex.h"
 #include "Core/Concurrency/OnceInit.h"
-#include "Core/Concurrency/Queue/LockedSwapQueue.h"
 #include "Core/Concurrency/ScopedLock.h"
 #include "Core/Concurrency/SpinLock.h"
 #include "Core/Concurrency/StopToken.h"
 #include "Core/Concurrency/ThreadName.h"
-#include "Core/Concurrency/atomic.h"
+#include "Core/Concurrency/ThreadRole.h"
+#include "Core/Base/atomic.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/Concurrency/thread.h"
 #include "Core/Container/vector.h"
 #include "Core/String/StringUtil.h"
+#include "Core/Time/MonotonicClock.h"
 
+#include "Framework/ScopedAssertCapture.h"
 #include "Framework/TestCaseRegistration.h"
 #include "Framework/TestWait.h"
 #include "Framework/ThreadTestAccess.h"
@@ -96,81 +98,13 @@ SW_TEST_CASE( OnceInitTest, ArrowReachesTheObjectThroughAnyPointerKind )
     byPointer.set( &target );
     SW_EXPECT_EQUAL( 5, byPointer->_value );
 
-    OnceInit<std::unique_ptr<Config>> byUnique;
-    byUnique.set( std::make_unique<Config>( Config{ 6 } ) );
+    OnceInit<unique_ptr<Config>> byUnique;
+    byUnique.set( make_unique<Config>( Config{ 6 } ) );
     SW_EXPECT_EQUAL( 6, byUnique->_value );
 
-    OnceInit<std::shared_ptr<Config>> byShared;
-    byShared.set( std::make_shared<Config>( Config{ 8 } ) );
+    OnceInit<shared_ptr<Config>> byShared;
+    byShared.set( make_shared<Config>( Config{ 8 } ) );
     SW_EXPECT_EQUAL( 8, byShared->_value );
-}
-
-// ---------------------------------------------------------------------- 쌓고 통째로 가져가는 큐
-
-SW_TEST_CASE( LockedSwapQueueTest, TakeAllReturnsInOrderAndEmptiesTheQueue )
-{
-    LockedSwapQueue<int32> queue;
-    vector<int32>          listTaken;
-    SW_EXPECT_TRUE( queue.isEmpty() );
-    SW_EXPECT_FALSE( queue.takeAll( listTaken ) );
-
-    queue.push( 1 );
-    const int32 two = 2;
-    queue.push( two );
-    queue.pushRange( { 3, 4 } );
-    SW_EXPECT_FALSE( queue.isEmpty() );
-    SW_REQUIRE_TRUE( queue.takeAll( listTaken ) );
-    SW_REQUIRE_EQUAL( size_t{ 4 }, listTaken.size() );
-    SW_EXPECT_EQUAL( 1, listTaken[0] );
-    SW_EXPECT_EQUAL( 4, listTaken[3] );
-    SW_EXPECT_TRUE( queue.isEmpty() );
-}
-
-// 가져간 저장소를 비워 다시 넘기면 번갈아 돌아 다시 할당하지 않는다.
-SW_TEST_CASE( LockedSwapQueueTest, DrainedStorageIsReused )
-{
-    LockedSwapQueue<int32> queue;
-    queue.reserve( 16 );
-    vector<int32> listTaken;
-    queue.push( 1 );
-    SW_REQUIRE_TRUE( queue.takeAll( listTaken ) );
-    const size_t capacity = listTaken.capacity();
-    SW_EXPECT_TRUE( capacity >= 16u );
-    listTaken.clear();
-    queue.push( 2 );
-    SW_REQUIRE_TRUE( queue.takeAll( listTaken ) );
-    listTaken.clear();
-    queue.push( 3 );
-    SW_REQUIRE_TRUE( queue.takeAll( listTaken ) );
-    SW_EXPECT_EQUAL( capacity, listTaken.capacity() );
-}
-
-SW_TEST_CASE( LockedSwapQueueTest, ClearDropsWhatIsPending )
-{
-    LockedSwapQueue<int32> queue;
-    queue.push( 1 );
-    queue.clear();
-    SW_EXPECT_TRUE( queue.isEmpty() );
-}
-
-// 믿을 수 없는 쪽(네트워크)이 쌓는 큐는 용량에서 멈추고, 가져간 뒤에는 다시 받는다. 쌓인 대상의 갱신은 용량을 쓰지 않는다.
-SW_TEST_CASE( BoundedLockedSwapQueueTest, PushStopsAtTheCapacity )
-{
-    BoundedLockedSwapQueue<int32> queue{ 2 };
-    SW_EXPECT_EQUAL( size_t{ 2 }, queue.getCapacity() );
-    SW_EXPECT_TRUE( queue.push( 1 ) );
-    const int32 two = 2;
-    SW_EXPECT_TRUE( queue.push( two ) );
-    SW_EXPECT_FALSE( queue.push( 3 ) );
-    SW_EXPECT_TRUE( queue.pushOrAssign( 20, []( int32 pending )
-    { return pending == 2; } ) );
-    SW_EXPECT_FALSE( queue.pushOrAssign( 5, []( int32 pending )
-    { return pending == 5; } ) );
-    vector<int32> listTaken;
-    SW_REQUIRE_TRUE( queue.takeAll( listTaken ) );
-    SW_REQUIRE_EQUAL( size_t{ 2 }, listTaken.size() );
-    SW_EXPECT_EQUAL( 20, listTaken[1] );
-    SW_EXPECT_TRUE( queue.push( 4 ) );
 }
 
 // ---------------------------------------------------------------------- 잠금
@@ -357,14 +291,14 @@ SW_TEST_CASE( MutexTest, ReentryGuardIsSharedAcrossImages )
     ScopedLock<mutex> guard{ plain };
     SW_REQUIRE_TRUE( mutex::getHeldLockDepth() > 0u );
     {
-        const MutexReentryGuard outer;
+        const ScopedMutexHookReentry outer;
         SW_EXPECT_TRUE( static_cast<bool>( outer ) );
-        SW_EXPECT_TRUE( MutexReentryGuard::isInHook() );
+        SW_EXPECT_TRUE( ScopedMutexHookReentry::isInHook() );
         SW_EXPECT_EQUAL( 0u, mutex::getHeldLockDepth() );
-        const MutexReentryGuard inner;
+        const ScopedMutexHookReentry inner;
         SW_EXPECT_FALSE( static_cast<bool>( inner ) ); // 바깥 가드가 섰다. 관찰자를 다시 부르지 않는다
     }
-    SW_EXPECT_FALSE( MutexReentryGuard::isInHook() );
+    SW_EXPECT_FALSE( ScopedMutexHookReentry::isInHook() );
     SW_EXPECT_TRUE( mutex::getHeldLockDepth() > 0u );
 }
 
@@ -594,6 +528,105 @@ SW_TEST_CASE( FutexTest, WakeAllReleasesEveryWaiter )
         Futex::wakeAll( word );
     }
     SW_EXPECT_EQUAL( kWaiterCount, released.load() );
+}
+
+// ---------------------------------------------------------------------- 사건 수 · 스레드 역할
+
+/**
+ * @brief [EventCountTest] 대기자 여덟이 "준비 → 조건 확인 → 대기" 를 도는 사이에 알림이 끼어도 모두 바로 깨어난다
+ * @details 수를 올린 뒤 조건을 보는 대기자와, 조건을 바꾼 뒤 수를 보는 `notifyAll` 이 짝을 이룬다. 한쪽 차례가 뒤집히면 알림을 놓친 대기자가
+ *          대기 시한(1 분)을 다 채우고서야 깨어난다 — 그래서 모든 판이 그 시한보다 일찍 끝나는지 본다. 틈이 좁아 여러 판을 돌린다. 시한은 부하가 걸린 기계의 스레드 생성 시간과 헷갈리지 않을 만큼 길다.
+ */
+SW_TEST_CASE( EventCountTest, EveryWaiterWakesWhenNotifyRacesThePrepare )
+{
+    constexpr uint32           kWaiterCount    = 8;
+    constexpr int32            kRoundCount     = 50;
+    constexpr uint32           kWaitLimitMilli = 60000;
+    uint32                     releasedTotal   = 0;
+    const MonotonicNanoseconds begin           = MonotonicClock::now();
+    for ( int32 round = 0; round < kRoundCount; ++round )
+    {
+        EventCount     event;
+        atomic<bool>   bReady{ false };
+        atomic<uint32> arrived{ 0 };
+        atomic<uint32> released{ 0 };
+        {
+            vector<thread> listWaiter;
+            for ( uint32 index = 0; index < kWaiterCount; ++index )
+            {
+                listWaiter.emplace_back( ThreadTestAccess::getKey(), "TestWorker", [&]
+                {
+                    arrived.fetch_add( 1 );
+                    while ( bReady.load() == false )
+                    {
+                        const uint32 epoch = event.prepareWait();
+                        if ( bReady.load() )
+                        {
+                            event.cancelWait();
+                            break;
+                        }
+                        event.commitWait( epoch, kWaitLimitMilli );
+                    }
+                    released.fetch_add( 1 );
+                } );
+            }
+            while ( arrived.load() < kWaiterCount )
+            {
+                ThreadUtil::yield();
+            }
+            bReady.store( true ); // 알리는 쪽은 조건을 먼저 바꾼다
+            event.notifyAll();
+        }
+        releasedTotal += released.load();
+    }
+    SW_EXPECT_EQUAL( kWaiterCount * static_cast<uint32>( kRoundCount ), releasedTotal );
+    SW_EXPECT_TRUE( MonotonicClock::now() - begin < Duration::fromMilliseconds( kWaitLimitMilli ) );
+}
+
+/** @brief [EventCountTest] 준비한 대기자가 있으면 알림이 세대를 올려 `commitWait` 가 잠들지 않고, 취소한 대기는 대기자 수를 되돌려 다음 알림이 세대를 올리지 않는다 */
+SW_TEST_CASE( EventCountTest, NotifyBumpsTheEpochOnlyWhileSomeoneWaits )
+{
+    EventCount   event;
+    const uint32 first = event.prepareWait();
+    event.notifyAll();
+    event.commitWait( first, 0 ); // 세대가 달라 바로 돌아온다 — 알림을 놓치면 무제한 대기라 테스트가 끝나지 않는다
+
+    const uint32 second = event.prepareWait();
+    SW_EXPECT_TRUE( second != first );
+    event.cancelWait();
+    event.notifyAll(); // 대기자가 없다
+    const uint32 third = event.prepareWait();
+    SW_EXPECT_EQUAL( second, third );
+    event.cancelWait();
+}
+
+/** @brief [ThreadRoleTest] 빌린 범위 안에서는 빌린 스레드가 역할의 소유자이고, 범위가 끝나면 원래 소유자로 돌아가 빌렸던 스레드의 진입이 다시 단언이다(검사 구성) */
+SW_TEST_CASE( ThreadRoleTest, BorrowedRoleReturnsToItsOwnerAfterTheScope )
+{
+    thread::id ownerThread{};
+    {
+        thread owner( ThreadTestAccess::getKey(), "TestWorker", [&ownerThread]
+        { ownerThread = ThreadUtil::getCurrentThreadID(); } );
+    } // 소멸자가 합류한다
+    ThreadRole role;
+    role.attachToThread( ownerThread ); // 이 스레드는 소유자가 아니다
+    {
+        const ScopedThreadRoleBorrow    borrow{ role };
+        const test::ScopedAssertCapture capture;
+        role.assertHeld();
+        SW_EXPECT_EQUAL( 0u, capture.getCount() );
+    }
+    if constexpr ( test::ScopedAssertCapture::kAssertsAreActive )
+    {
+        SW_EXPECT_LOG( SW_ASSERT_LOG_ID );
+        const test::ScopedAssertCapture capture;
+        role.assertHeld();
+        SW_EXPECT_EQUAL( 1u, capture.getCount() );
+    }
+    role.detach();
+    const test::ScopedAssertCapture capture;
+    role.assertHeld(); // 놓은 역할은 스레드를 확인하지 않는다
+    SW_EXPECT_EQUAL( 0u, capture.getCount() );
 }
 
 // ---------------------------------------------------------------------- 스레드 이름 · 프로세서 수

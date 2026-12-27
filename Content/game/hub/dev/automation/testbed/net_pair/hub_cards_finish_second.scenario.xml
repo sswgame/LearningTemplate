@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  허브의 카드 탁자 셋을 끝까지 둔다(second) — `py -3 -m Scripts login-connect-session cards` 가 허브 서버 하나에 hub_cards_finish_first 와 함께 띄운다. 누가 먼저 두는지는 앉은 차례라 두 쪽이 같은 줄을 돈다.
+  섞기는 서버의 비밀 키라 실행마다 판이 다르다. 그래서 진행 대신 끝을 본다: 승자가 정해지고(Hub.CardsFinished), 서버가 거절한 행동이 없다.
+  포커는 두 쪽이 한 번씩 레이즈한 뒤 콜 · 체크로 쇼다운까지 가고, 승자와 칩을 기록한다 — 두 자리의 합이 처음(200)과 같은지는 스크립트가 견준다.
+-->
+<Scenario name="game.testbed.netpair.hub_cards_finish_second" fixedDelta="0.0166667" timeoutFrames="60000" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+	<DevCommand line="net.ticketconnect {gv_onlineServerAddress} hub_south hub_south_pw_1 hub_server {gv_gameServerAddress}"/>
+	<WaitUntil watch="Hub.AvatarID" atLeast="1" timeout="30"/>
+	<Expect watch="Hub.CardsFinished" equals="0"/>
+	<!-- 셰딩 카드 게임 -->
+	<DevCommand line="hub.cards join"/>
+	<WaitUntil watch="Hub.CardsStarted" equals="1" timeout="90"/>
+	<WaitUntil watch="Hub.CardsHand" atLeast="1" timeout="20"/>
+	<DevCommand line="hub.cards auto"/>
+	<WaitUntil watch="Hub.CardsFinished" equals="1" timeout="120"/>
+	<Expect watch="Hub.CardsWinnerSeat" atLeast="0"/>
+	<Expect watch="Hub.CardsWinnerSeat" atMost="1"/> <!-- 비기는 판이 없다 -->
+	<Expect watch="Hub.CardsRejected" equals="0"/>
+	<!-- 맞고 -->
+	<DevCommand line="hub.cards join Matgo"/>
+	<WaitUntil watch="Hub.CardsStarted" equals="1" timeout="60"/>
+	<WaitUntil watch="Hub.CardsHand" atLeast="9" timeout="20"/>
+	<DevCommand line="hub.cards auto"/>
+	<WaitUntil watch="Hub.CardsFinished" equals="1" timeout="120"/>
+	<Expect watch="Hub.CardsRejected" equals="0"/>
+	<!-- 포커 -->
+	<DevCommand line="hub.cards join Poker"/>
+	<WaitUntil watch="Hub.CardsStarted" equals="1" timeout="60"/>
+	<WaitUntil watch="Hub.CardsMyTurn" equals="1" timeout="30"/>
+	<DevCommand line="hub.cards choose Go" expect="Failed"/> <!-- 이 판에 없는 행동은 보내지 않는다 -->
+	<DevCommand line="hub.cards choose Raise"/>
+	<DevCommand line="hub.cards auto"/>
+	<WaitUntil watch="Hub.CardsFinished" equals="1" timeout="90"/>
+	<Expect watch="Hub.CardsRejected" equals="0"/>
+	<Record watch="Hub.CardsWinnerSeat"/>
+	<Record watch="Hub.CardsChips"/>
+	<Pass/>
+</Scenario>

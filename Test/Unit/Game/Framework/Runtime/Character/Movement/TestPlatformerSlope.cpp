@@ -39,14 +39,14 @@ namespace
             return motor;
         }
 
-        static void run( sw::PlatformerMotor2D& motor, const sw::PlatformTileMap& map, float32 moveX, int32 tickCount, bool& outAlwaysGrounded )
+        static void run( sw::PlatformerMotor2D& motor, const sw::PlatformTileMap& map, float32 moveX, int32 tickCount, bool& outbAlwaysGrounded )
         {
             sw::PlatformerInput input;
             input._move = sw::float2{ moveX, 0.0f };
             for ( int32 tick = 0; tick < tickCount; ++tick )
             {
                 motor.update( map, input, sw::GameSeconds{ kStep } );
-                outAlwaysGrounded = outAlwaysGrounded && motor.isGrounded();
+                outbAlwaysGrounded = outbAlwaysGrounded && motor.isGrounded();
             }
         }
     };
@@ -105,6 +105,19 @@ SW_TEST_CASE( PlatformerSlopeTest, SlopePullIsOptIn )
     PlatformerSlopeTestUtil::run( sliding, map, 0.0f, 30, bIgnored );
     SW_EXPECT_TRUE( sliding.getVelocity()._x < -0.5f ); // 오른쪽으로 오르는 경사 — 왼쪽(내리막)으로 빨라진다
     SW_EXPECT_TRUE( sliding.getPosition()._x < 6.5f );
+}
+
+// 바닥을 걷는 몸은 벽 · 위험 칸 앞과 발판 끝에서 멈추고, 발밑에 바닥이 없는 몸은 벽 · 위험 칸만 본다.
+SW_TEST_CASE( PlatformerSlopeTest, WalkStopsAtWallsHazardsAndLedges )
+{
+    constexpr float32   kHalfWidth = 0.25f;
+    sw::PlatformTileMap map;
+    SW_REQUIRE_TRUE( map.loadFromDetachedText( "#....^\n####.#", 1.0f, sw::float2{ 0.0f, 0.0f } ) );
+    SW_EXPECT_NEAR( 2.5f, map.computeWalkX( sw::float2{ 2.0f, 1.5f }, 0.5f, kHalfWidth ), 1.0e-5f );
+    SW_EXPECT_NEAR( 1.5f, map.computeWalkX( sw::float2{ 1.5f, 1.5f }, -0.4f, kHalfWidth ), 1.0e-5f ); // 벽
+    SW_EXPECT_NEAR( 3.5f, map.computeWalkX( sw::float2{ 3.5f, 1.5f }, 0.3f, kHalfWidth ), 1.0e-5f );  // 발판 끝
+    SW_EXPECT_NEAR( 4.4f, map.computeWalkX( sw::float2{ 4.5f, 1.5f }, -0.1f, kHalfWidth ), 1.0e-5f ); // 떠 있는 몸
+    SW_EXPECT_NEAR( 4.5f, map.computeWalkX( sw::float2{ 4.5f, 1.5f }, 0.4f, kHalfWidth ), 1.0e-5f );  // 위험 칸
 }
 
 // 타일 크기가 NaN · 무한대이거나 셀 수가 int32 를 넘거나 원점이 유한하지 않으면 맵을 만들지 않는다 — 앞 맵이 그대로 남는다.

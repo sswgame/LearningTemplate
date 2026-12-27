@@ -1,0 +1,21 @@
+<Scene formatVersion="0" _base="guid:921ab96a899c233cc3795e7d73dd2f90" name="ShadowTestGroom">
+	<!-- 시나리오 testbed.strand_groom 의 무대 — shadow_test_hair 와 같은 자리에 임포트한 그룸(grooms/side_part_bob.groom, 머리 구 반지름 0.4 m)을 둔다.
+	     얼굴이 +Z 라 카메라는 뒤통수를 본다. 머리 구 메시는 없다(가닥만 본다). 720p 에서 한 화소가 약 8 mm 라 가닥 굵기를 15 mm 로 크게 잡았다. -->
+	<gameObjects>
+		<node id="7" name="Hair">
+			<GameObject _schemaVersion="0" _name="Hair" _bActive="true">
+				<_listComponent>
+					<StrandHairComponent _localID="7311045880263145902" _localPosition="0,1.6,0"
+					                     _localRotation="0,0,0"
+					                     _localScale="1,1,1"
+					                     _attachOwner="None"
+					                     _attachComponent="None"
+					                     _groom="guid:56b848a5c7dc04cb875cdc386d6e236a"
+					                     _rootRadius="0.4"
+					                     _width="0.015"
+					                     _stiffness="0.4" />
+				</_listComponent>
+			</GameObject>
+		</node>
+	</gameObjects>
+</Scene>

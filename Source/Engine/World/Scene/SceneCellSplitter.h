@@ -18,20 +18,14 @@ namespace sw
 
     class Scene;
     class XMLNode;
-} // namespace sw
 
-namespace sw
-{
     /** @brief 셀 하나의 미리보기 — 쿠킹이 그 셀에 실을 씬 오브젝트(열린 씬의 오브젝트 id)입니다. */
     struct StreamingCellPreviewCell
     {
         StreamingCellCoord _cell{};
         vector<uint64>     _listObjectID;
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 열린 씬을 쿠커처럼 셀로 나눠 본 결과입니다. id 는 모두 미리 본 씬의 런타임 오브젝트 id 입니다. */
     struct StreamingCellPreview
     {
@@ -48,10 +42,7 @@ namespace sw
          */
         [[nodiscard]] SW_API static bool build( Scene& scene, StreamingCellPreview& outPreview );
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @struct SceneMeshTypeNames
      * @brief 씬 쿠킹(HLOD 대리 · 정적 메시 묶기 `SceneCooker::packStaticMeshes`)이 타입 표에서 이름으로 찾는 메시 형식 이름입니다.
@@ -66,13 +57,38 @@ namespace sw
     };
 
     /**
+     * @struct SceneMeshKeys
+     * @brief 씬 쿠킹이 메시 형식(`SceneMeshTypeNames`)에서 이름으로 찾고 XML 에 쓰는 칸 이름입니다.
+     * @details 형식 이름과 같은 까닭(씬은 메시를 모른다)으로 글이다. 찾기와 쓰기가 같은 상수를 써 한쪽만 바뀌지 않고, 멤버 이름과 어긋나면 테스트(`StreamingHLODCookTest`)가 진다.
+     */
+    struct SceneMeshKeys
+    {
+        static constexpr const utf8* kMeshID        = "_meshID";
+        static constexpr const utf8* kMaterialPath  = "_materialPath";
+        static constexpr const utf8* kSectionName   = "_sectionName";
+        static constexpr const utf8* kRenderFlags   = "_renderFlags";
+        static constexpr const utf8* kStatic        = "_bStatic";     ///< `MeshComponent` 에만 있다
+        static constexpr const utf8* kVisible       = "_bVisible";    ///< `MeshComponent` 에만 있다
+        static constexpr const utf8* kCustomData0   = "_customData0"; ///< `MeshComponent` 에만 있다
+        static constexpr const utf8* kCustomData1   = "_customData1"; ///< `MeshComponent` 에만 있다
+        static constexpr const utf8* kLocalPosition = "_localPosition";
+        static constexpr const utf8* kLocalRotation = "_localRotation";
+        static constexpr const utf8* kLocalScale    = "_localScale";
+        static constexpr const utf8* kInstanceList  = "_listInstance"; ///< `InstancedMeshComponent` 의 자리 목록
+        static constexpr const utf8* kPartList      = "_listPart";     ///< `InstancedMeshComponent` 의 합칠 부품 목록
+        static constexpr const utf8* kPosition      = "_position";     ///< `InstancedMeshTransform` · `HLODMeshPart`
+        static constexpr const utf8* kRotation      = "_rotation";     ///< `InstancedMeshTransform` · `HLODMeshPart`
+        static constexpr const utf8* kScale         = "_scale";        ///< `InstancedMeshTransform` · `HLODMeshPart`
+    };
+
+    /**
      * @struct SceneCellSplitter
      * @brief 파일 머리말 참고.
      */
     struct SceneCellSplitter
     {
         /**
-         * @brief 스트리밍하는 씬의 씬 오브젝트를 격자로 셀에 나눕니다. 늘 올라 있는 씬 오브젝트는 `_listSceneObjectNode` 에 남고 나머지는 `_listStreamingCell` 로 갑니다.
+         * @brief 스트리밍하는 씬의 씬 오브젝트를 격자로 셀에 나눕니다. 늘 올라 있는 씬 오브젝트는 `_listGameObjectNode` 에 남고 나머지는 `_listStreamingCell` 로 갑니다.
          * @details 문서를 한 번 지어 씬 오브젝트마다 자리(계층 루트의 primary 씬 컴포넌트) · 늘 올라 있음 · 다른 씬 오브젝트로의 참조(부착 · 핸들)를 읽는다.
          *          셀을 넘는 참조(`StreamingCellGrid::findCrossCellReferences`)나 프리팹을 찾지 못한 씬 오브젝트가 있으면 씬 오브젝트마다 오류를 남기고 false 이며 문서는 그대로다.
          *          스트리밍하지 않는 문서면 아무것도 하지 않고 true 입니다.

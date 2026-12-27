@@ -9,6 +9,7 @@
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 
+#include "Game/Framework/Runtime/Character/Combat/Health/HealthStateMachine.h"
 #include "Game/Framework/Runtime/Character/Combat/Health/IHealthListener.h"
 #include "Game/Framework/Runtime/Character/Combat/TargetFilter.h"
 
@@ -48,10 +49,16 @@ namespace sw
             } );
         }
     } // namespace
-} // namespace sw
 
-namespace sw
-{
+    HealthReading HealthReading::fromState( const HealthStateMachine& health )
+    {
+        HealthReading reading;
+        reading._health    = health.getHealth();
+        reading._maxHealth = health.getSettings()._maxHealth;
+        reading._bDead     = health.isAlive() ? SW_FALSE : SW_TRUE;
+        return reading;
+    }
+
     float32 IHealthSource::getHealthRatio() const
     {
         return computeRatio( getHealthReading() );

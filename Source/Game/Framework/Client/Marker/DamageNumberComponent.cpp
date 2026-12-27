@@ -5,7 +5,7 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/Subsystem/Subsystem.h"
 
-#include "Engine/Base/Module/ModuleSubsystemRegistrar.h"
+#include "Engine/Base/Module/ModuleSubsystemAutoRegister.h"
 #include "Engine/UI/Widgets/TextWidget.h"
 #include "Engine/UI/World/WidgetComponent.h"
 #include "Engine/World/Object/Component/SceneComponent.h"
@@ -81,7 +81,7 @@ namespace sw
         scheduleRefresh();
     }
 
-    void DamageNumberComponent::onPropertyChanged( hashed_string propertyName )
+    void DamageNumberComponent::onPropertyChanged( PropertyName propertyName )
     {
         Component::onPropertyChanged( propertyName );
         if ( hasBegunPlay() )

@@ -24,10 +24,7 @@ namespace sw
         PROPERTY( Min = 1, Max = 4096, Tooltip = "Memory cap of the key snapshots in megabytes (1024 x 1024 bytes); the oldest are dropped first" )
         int32 _maxMegabytes{ 64 };
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class IntentRewindBuffer
      * @brief 틱 순서의 키 스냅샷(바이트)입니다. 상한을 넘으면 가장 오래된 것부터 버린다 — 되감을 수 있는 범위는 남은 스냅샷이 덮는 틱이다.

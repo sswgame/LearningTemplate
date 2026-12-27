@@ -122,8 +122,8 @@ SW_TEST_CASE( MeshIndicesTest, AssetRoundTripKeepsIndicesAndSections )
     sw::MeshAssetData data{};
     data._listVertex = sw::test::MeshTestShapes::makeQuadVertices();
     data._listIndex  = makeQuadIndices();
-    data._listSection.push_back( sw::MeshSection{ sw::hashed_string( "Left" ), 0, 3, sw::MeshPersonVisibility::Both } );
-    data._listSection.push_back( sw::MeshSection{ sw::hashed_string( "Right" ), 3, 3, sw::MeshPersonVisibility::ThirdPersonOnly } );
+    data._listSection.push_back( sw::MeshSection{ sw::hashed_string( "Left" ), 0, 3, sw::MeshViewVisibility::Both } );
+    data._listSection.push_back( sw::MeshSection{ sw::hashed_string( "Right" ), 3, 3, sw::MeshViewVisibility::ThirdPersonOnly } );
     sw::vector<uint8> bytes;
     sw::MeshAssetFormat::makeBytes( data, bytes );
 

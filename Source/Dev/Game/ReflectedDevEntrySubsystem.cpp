@@ -15,7 +15,7 @@
 #include "Dev/Engine/World/Scene/DevSceneIterationAccess.h"
 
 #include "Engine/Base/Module/ModuleRegistrationHostSubsystem.h"
-#include "Engine/Base/Module/ModuleSubsystemRegistrar.h"
+#include "Engine/Base/Module/ModuleSubsystemAutoRegister.h"
 #include "Engine/World/Object/Component/Component.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.inl"
@@ -38,7 +38,7 @@ namespace sw
 {
     namespace
     {
-        struct ReflectedDevEntryInternal
+        struct ReflectedDevEntrySubsystemInternal
         {
             using Entry = ReflectedDevEntrySubsystem::Entry;
 
@@ -81,7 +81,7 @@ namespace sw
             static Target findTarget( const Entry& entry, const GameObject* pObject, const GameObjectManager* pScene )
             {
                 Target          target;
-                const TypeInfo* pType = TypeRegistry::getBound().findType( entry._typeName );
+                const TypeInfo* pType = game::getSubsystem<TypeRegistry>().findType( entry._typeName );
                 if ( pType == nullptr || pType->isAlive() == false )
                 {
                     target._problem = makeProblem( "type %# is not loaded", entry._typeName.c_str() );
@@ -120,7 +120,7 @@ namespace sw
                 {
                     for ( Component* const pComponent : pObject->getComponents() )
                     {
-                        const TypeInfo* const pComponentType = pComponent != nullptr && pComponent->isPendingDestroy() == false ? pComponent->findCachedTypeInfo() : nullptr;
+                        const TypeInfo* const pComponentType = pComponent != nullptr && pComponent->isPendingDestroy() == false ? pComponent->getCachedTypeInfo() : nullptr;
                         if ( pComponentType != nullptr && pComponentType->isDerivedFrom( pType ) )
                         {
                             target._pInstance = static_cast<void*>( pComponent ); // 기반이 객체 맨 앞이다(`GameObject::addComponent` 가 본다)
@@ -227,7 +227,7 @@ namespace sw
                 }
                 if ( target._pProperty != nullptr )
                 {
-                    const ReflectBuiltinIndex builtinIndex = target._pProperty->resolveValueFacts( TypeRegistry::getBound() )._builtinIndex;
+                    const ReflectBuiltinIndex builtinIndex = target._pProperty->resolveValueTypes( game::getSubsystem<TypeRegistry>() )._builtinIndex;
                     float64                   number       = 0.0;
                     if ( target._pProperty->readObjectNumber( builtinIndex, target._pInstance, number ) == false )
                     {
@@ -244,7 +244,7 @@ namespace sw
                 const bool* const pbReturned = returned.findValue<bool>();
                 if ( pbReturned != nullptr )
                     outValue.setNumber( *pbReturned ); // 내장 표의 수 읽기가 bool 을 받지 않아 따로 가른다(1 · 0)
-                else if ( ReflectBuiltinInfo::readNumber( ReflectBuiltinInfo::findBuiltinIndex( returned._typeName ), returned._value.getRawPointer(), number ) )
+                else if ( ReflectBuiltinInfo::readNumber( ReflectBuiltinInfo::findCanonicalBuiltinIndex( returned._typeName ), returned._value.getRawPointer(), number ) )
                     outValue.setNumber( number );
                 else
                     outValue.setText( returned.toText() );
@@ -306,7 +306,7 @@ namespace sw
                 entry->_bWatch          = index == 1 ? SW_TRUE : SW_FALSE;
                 entry->_bWallClock      = index == 1 && editor._bWallClock == SW_TRUE ? SW_TRUE : SW_FALSE;
                 entry->_bTakesKey       = index == 1 && function._listParameter.empty() == false ? SW_TRUE : SW_FALSE; // 생성 코드가 인자를 하나까지만 받는다
-                entry->_usage           = ReflectedDevEntryInternal::makeUsage( entry->_name, function, bComponent );
+                entry->_usage           = ReflectedDevEntrySubsystemInternal::makeUsage( entry->_name, function, bComponent );
                 outListEntry.push_back( std::move( entry ) );
             }
         }, TypeScope::Own );
@@ -334,7 +334,7 @@ namespace sw
         ModuleRegistrationHostSubsystem& host = game::getSubsystem<ModuleRegistrationHostSubsystem>();
         _typesRegistered                      = host.subscribeModulePhase( ModulePhase::TypesRegistered, SW_DELEGATE_METHOD( PhaseDelegate, &ReflectedDevEntrySubsystem::addModule, this ) );
         _moduleUnloading                      = host.subscribeModulePhase( ModulePhase::Unloading, SW_DELEGATE_METHOD( PhaseDelegate, &ReflectedDevEntrySubsystem::removeModule, this ) );
-        TypeRegistry& registry                = TypeRegistry::getBound();
+        TypeRegistry& registry                = game::getSubsystem<TypeRegistry>();
         // 이 모듈보다 먼저 오른 모듈(엔진 · GameFramework · 키트)의 형식은 알림이 지나갔다 — 지금 있는 모듈을 모두 훑는다.
         vector<hashed_string> listModule;
         registry.forEachType( [&listModule]( const TypeInfo& type )
@@ -364,7 +364,7 @@ namespace sw
         const hashed_string       module( moduleName );
         const TypeInfo* const     pComponentType = Component::StaticType();
         vector<unique_ptr<Entry>> listEntry;
-        TypeRegistry::getBound().forEachType( [&]( const TypeInfo& type )
+        game::getSubsystem<TypeRegistry>().forEachType( [&]( const TypeInfo& type )
         {
             if ( type._moduleName == module )
                 collectEntries( type, pComponentType != nullptr && type.isDerivedFrom( pComponentType ), listEntry );
@@ -384,14 +384,14 @@ namespace sw
                 // 벽시계 감시 값은 활동 수가 없다 — 반사 함수 하나로는 진척 수를 낼 수 없어 그 대기는 시한(`timeoutWall`)만 본다.
                 entry._watch._bWallClock     = entry._bWallClock == SW_TRUE;
                 entry._watch._source         = AutomationReadSource::Simulation;
-                entry._watch._pBoundFunction = &ReflectedDevEntryInternal::readWatch;
+                entry._watch._pBoundFunction = &ReflectedDevEntrySubsystemInternal::readWatch;
                 entry._watch._pContext       = &entry;
                 entry._registration          = AutomationWatchRegistry::subscribeEntry( &entry._watch ); // 겹친 이름은 등록이 오류로 남긴다
             }
             else if ( pCommands != nullptr )
             {
                 // 칸을 하나씩 고치지 않고 줄을 통째로 짓는다 — 받는 인자 개수는 생성자가 사용법 글에서 구한다.
-                entry._command      = DevCommandRegistration{ entry._name.c_str(), entry._usage.c_str(), entry._help.c_str(), nullptr, nullptr, &ReflectedDevEntryInternal::runCommand, &entry };
+                entry._command      = DevCommandRegistration{ entry._name.c_str(), entry._usage.c_str(), entry._help.c_str(), nullptr, nullptr, &ReflectedDevEntrySubsystemInternal::runCommand, &entry };
                 entry._registration = pCommands->subscribeEntry( &entry._command );
             }
         }

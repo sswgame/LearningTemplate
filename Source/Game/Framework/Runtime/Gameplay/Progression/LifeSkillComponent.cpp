@@ -6,7 +6,7 @@
 
 #include "Engine/World/Object/GameObject/GameObject.h"
 
-#include "Game/Framework/Runtime/Base/Save/StatefulComponentRegistrar.h"
+#include "Game/Framework/Runtime/Base/Save/StatefulComponentAutoRegister.h"
 #include "Game/Framework/Runtime/Gameplay/Progression/LevelProgress.h"
 
 #include "Foundation/Reflection/EnumNameCache.h"
@@ -16,7 +16,7 @@ namespace sw
 {
     namespace
     {
-        const StatefulComponentRegistrar<LifeSkillComponent> s_lifeSkillStateRegistration{ "LifeSkillComponent" };
+        const StatefulComponentAutoRegister<LifeSkillComponent> s_lifeSkillStateRegistration{ "LifeSkillComponent" };
     } // namespace
 
     LifeSkillComponent::LifeSkillComponent( GameObject& owner )
@@ -44,7 +44,7 @@ namespace sw
         const size_t index  = static_cast<size_t>( kind );
         if ( _listXP.size() < kSkillCount )
             _listXP.resize( kSkillCount, 0 );
-        _listXP[index] += MathUtil::min( xp, MathUtil::kMaxInt64 - _listXP[index] );
+        _listXP[index] = MathUtil::addSaturated( _listXP[index], xp );
         return getLevel( kind ) - before;
     }
 
@@ -57,7 +57,7 @@ namespace sw
     int32 LifeSkillComponent::getLevel( LifeSkillKind kind ) const
     {
         ExperienceCurve curve;
-        return buildCurve( curve ) ? curve.computeLevel( getTotalXP( kind ) ) : 1;
+        return rebuildCurve( curve ) ? curve.computeLevel( getTotalXP( kind ) ) : 1;
     }
 
     int32 LifeSkillComponent::getYieldBonus( LifeSkillKind kind ) const
@@ -92,7 +92,7 @@ namespace sw
         return getLevel( *kind );
     }
 
-    bool LifeSkillComponent::buildCurve( ExperienceCurve& outCurve ) const
+    bool LifeSkillComponent::rebuildCurve( ExperienceCurve& outCurve ) const
     {
         ExperienceCurveParams params{};
         params._base     = _baseXP;

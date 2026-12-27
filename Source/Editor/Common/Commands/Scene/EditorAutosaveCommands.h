@@ -1,7 +1,7 @@
 /**
  * @file EditorAutosaveCommands.h
  * @brief 씬 자동 저장과 비정상 종료 뒤 복구입니다(ImGui 없음). 원본을 덮지 않는 세대별 사본을 에디터 상태 폴더에 두고, 다음 기동에서 복구를 묻는다.
- * @details 언리얼 Auto Save(`Saved/Autosaves` 의 사본 · 다음 기동의 Restore 대화상자) · 유니티의 `Temp/__Backupscenes` 와 같은 자리다.
+ * @details 언리얼 Auto Save(`Autosaves` 의 사본 · 다음 기동의 Restore 대화상자) · 유니티의 `Temp/__Backupscenes` 와 같은 자리다.
  *          - 쓰는 곳: `<에디터 상태 폴더>/Autosave/<파일 세션 id>/<씬 칸>/<세대>.scene.xml` 과 옆의 `<세대>.meta`(프로젝트 · 원본 id · 원본 수정 시각 · 저장 시각).
  *            세션(에디터 프로세스 하나)마다 폴더 하나와 주인 기록 `session.owner`(그 폴더를 쥔 파일 세션 id)다 — 두 에디터가 서로의 사본을 지우지 않는다(유니티 프로세스별 `Temp/__Backupscenes`).
  *          - 쓰는 때: 씬이 dirty 이고 지난 사본 뒤 편집이 있었고 주기(환경설정 Editor/Autosave)가 지났을 때. Play 중에는 쓰지 않는다. 원본이 없는 새 씬은 `untitled-<씬 세대>` 칸에 쓰고, 복원하면 소스 없는 새 씬으로 열린다(저장은 다른 이름 저장).
@@ -18,8 +18,11 @@
 #include "Core/Base/expected.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
+#include "Core/Memory/Memory.h"
 #include "Core/Path/AbsolutePath.h"
 #include "Core/Path/PathKey.h"
+
+#include "Editor/Common/EditorSubsystem.h"
 
 namespace sw
 {
@@ -28,6 +31,7 @@ namespace sw
 
 namespace sw::editor
 {
+    struct EditorAutosaveState;
     struct EditorDocumentAutosaveEntry;
 
     /** @brief 복구 후보 하나(씬 하나의 가장 새 사본)입니다. */
@@ -108,14 +112,35 @@ namespace sw::editor
     };
 
     /**
+     * @class EditorAutosaveSubsystem
+     * @brief 자동 저장 상태(복구 후보 · 이 세션의 폴더 · 복원 청)의 주인입니다. 쓰는 쪽은 아래 `EditorAutosaveCommands` 다(언리얼 `FPackageAutoSaver` 를 `UUnrealEdEngine` 이 드는 자리).
+     */
+    class EditorAutosaveSubsystem final : public EditorSubsystem
+    {
+    public:
+        SW_SUBSYSTEM_NAME( "EditorAutosaveSubsystem", MemoryTag::Editor );
+        EditorAutosaveSubsystem();
+        ~EditorAutosaveSubsystem() override;
+        EditorAutosaveSubsystem( const EditorAutosaveSubsystem& )            = delete;
+        EditorAutosaveSubsystem& operator=( const EditorAutosaveSubsystem& ) = delete;
+
+        void resetToFreshEditor() override;
+
+        EditorAutosaveState& getState() { return *_pState; }
+
+    private:
+        unique_ptr<EditorAutosaveState> _pState;
+    };
+
+    /**
      * @struct EditorAutosaveCommands
-     * @brief 자동 저장 · 복구의 입구입니다. 상태는 에디터 상태 저장소가 들고, 디스크 정리는 상태 없이도 된다(`endSession` — 주인 기록의 파일 세션 id 로 자기 폴더를 찾는다).
+     * @brief 자동 저장 · 복구의 입구입니다. 상태는 `EditorAutosaveSubsystem` 이 들고, 디스크 정리는 상태 없이도 된다(`endSession` — 주인 기록의 파일 세션 id 로 자기 폴더를 찾는다).
      */
     struct EditorAutosaveCommands
     {
         /** @brief 게임 단계가 프레임마다 부릅니다 — 첫 프레임에 세션을 열고(잠금 · 복구 후보), 복원이 끝난 씬의 소스를 돌리고, 요청된 복원을 열고, 주기가 되면 사본을 쓴다. */
         static void update();
-        /** @brief 세션을 내립니다 — 도메인을 떼고, 편집기 종료일 때만 자기 세션 폴더를 지운다. 에디터 데이터가 내려가기 직전에 부른다(에디터 상태 저장소는 이미 없다). */
+        /** @brief 세션을 내립니다 — 도메인을 떼고, 편집기 종료일 때만 자기 세션 폴더를 지운다. 에디터 데이터가 내려가기 직전에 부른다(`EditorAutosaveSubsystem` 은 이미 없다). */
         static void endSession( EditorAutosaveSessionEnd reason );
         /** @brief 지금 씬의 사본을 바로 씁니다(주기 무시 — 개발 명령 `autosave.now`). 썼으면 true 입니다. */
         static bool writeSnapshotNow();

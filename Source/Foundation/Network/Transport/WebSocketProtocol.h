@@ -26,7 +26,7 @@ namespace sw
         Binary       = 2,
         Close        = 8,
         Ping         = Close + 1,
-        Pong         = Close + 2
+        Pong         = Close + 2,
     };
 
     /** @brief 업그레이드 요청 · 응답과 서버 프레임 쓰기입니다(전부 static). */
@@ -54,10 +54,7 @@ namespace sw
         /** @brief 서버 프레임 하나(FIN, 가리개 없음 — 서버는 가리지 않는다, RFC 6455 5.1)를 @p outBytes 뒤에 붙입니다. 몸에 토큰이 실리므로 지우는 버퍼에만 쓴다. */
         static void appendFrame( SecretBuffer& outBytes, WebSocketFrameKind kind, const uint8* pData, int32 size );
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 읽은 클라이언트 프레임 하나 — 몸은 해독기 버퍼(가리개를 벗긴 것)를 가리키며 다음 `append` 전까지 유효합니다. */
     struct WebSocketFrameView
     {

@@ -1,6 +1,6 @@
 /**
  * @file EditorStateTextHistory.h
- * @brief 글로 담을 수 있는 상태의 되돌리기입니다. 편집 구간 하나(`DocumentEditSpan`)를 바뀐 가운데 글만 쥔 한 단계로 올립니다(ImGui 없음).
+ * @brief 글로 담을 수 있는 상태의 되돌리기입니다. 편집 구간 하나(`DocumentEditTransaction`)를 바뀐 가운데 글만 쥔 한 단계로 올립니다(ImGui 없음).
  * @details 에셋 문서 패널(`EditorDocumentPanel` — 문서 글)과 상태 패널(프로젝트 설정 · 환경설정 · 전역 변수 — 대상의 상태 글)이 함께 쓴다. 두 패널이 알림 → 구간 → 기록 차례를 따로 짜면
  *          쥔 구간의 미저장 판정 · 상호작용 쥐기가 갈린다. 언리얼은 설정 객체도 `FScopedTransaction` 안에서 고쳐 같은 Ctrl+Z 로 되돌린다.
  *          단계는 자기 대상의 함수를 값으로 쥐므로 다른 대상을 고른 뒤 되돌려도 그 편집이 있던 대상으로 돌아간다.
@@ -12,7 +12,7 @@
 
 #include "Editor/Common/Workspace/Undo/CommandStack.h"
 #include "Editor/Common/Workspace/Undo/DocumentEditRecorder.h"
-#include "Editor/Common/Workspace/Undo/DocumentEditSpan.h"
+#include "Editor/Common/Workspace/Undo/DocumentEditTransaction.h"
 #include "Editor/Common/Workspace/Undo/UndoRecorder.h"
 
 namespace sw::editor
@@ -47,7 +47,7 @@ namespace sw::editor
         CommandStack& getStack() { return _recorder.getStack(); }
         /**
          * @brief Model 이 상태를 고친 뒤 알리는 창구입니다(`DocumentEditRecorder::edit` · `notifyEdited`).
-         * @details 저장 방식(지금 대상의 상태 글 전 · 후)은 이 기록이 정한다. 글은 구간의 시작과 끝에만 만든다(`DocumentEditSpan`). 글이 같으면 아무것도 올리지 않는다.
+         * @details 저장 방식(지금 대상의 상태 글 전 · 후)은 이 기록이 정한다. 글은 구간의 시작과 끝에만 만든다(`DocumentEditTransaction`). 글이 같으면 아무것도 올리지 않는다.
          */
         const DocumentEditRecorder& getEditRecorder() const { return _editRecorder; }
         /** @brief 편집할 대상을 @p source 로 바꿉니다. 쥔 편집이 있으면 먼저 앞 대상의 단계로 올리고, 새 대상의 지금 글이 기준이 된다. */
@@ -73,10 +73,10 @@ namespace sw::editor
         void finishSpan( EditInteraction interaction );
 
     private:
-        UndoRecorder          _recorder; ///< 단계를 올리고 쥔 구간 동안 되돌리기를 거절한다(감사 E-2). 맨 앞 — 마지막에 사라지며 `this` 를 쥔 단계를 뺀다
-        DocumentEditSpan      _span;
-        EditorStateTextSource _source;
-        InteractionDelegate   _readInteraction;
-        DocumentEditRecorder  _editRecorder; ///< `getEditRecorder` — 알림을 `notifyEdited` 로 보낸다
+        UndoRecorder            _recorder; ///< 단계를 올리고 쥔 구간 동안 되돌리기를 거절한다(감사 E-2). 맨 앞 — 마지막에 사라지며 `this` 를 쥔 단계를 뺀다
+        DocumentEditTransaction _span;
+        EditorStateTextSource   _source;
+        InteractionDelegate     _readInteraction;
+        DocumentEditRecorder    _editRecorder; ///< `getEditRecorder` — 알림을 `notifyEdited` 로 보낸다
     };
 } // namespace sw::editor

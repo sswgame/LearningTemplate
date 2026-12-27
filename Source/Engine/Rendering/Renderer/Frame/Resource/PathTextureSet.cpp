@@ -139,7 +139,7 @@ namespace sw
         // 렌더 스레드가 디스크를 기다리지 않게 워커가 읽는다 — 다 읽기 전 프레임은 그 텍스처를 쓰는 그리기를 뺀다.
         Entry& added = _listEntry.emplace_back();
         added._path  = path;
-        added._load  = engine::getSubsystem<AssetManager>().getAssetCache<TextureCache>().request( path.view(), ExecutionPlacement::Worker, TextureStreamingGroup::NeverStream );
+        added._load  = engine::getSubsystem<AssetManager>().getAssetCache<TextureCache>().request( path.view(), TaskExecutionThread::Worker, TextureStreamingGroup::NeverStream );
         added._bUsed = SW_TRUE;
         addToHashIndex( _listEntry.size() - 1 );
         return added;

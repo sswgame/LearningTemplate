@@ -11,7 +11,7 @@
 #include "Core/String/StringUtil.h"
 #include "Core/Subsystem/Subsystem.h"
 
-#include "Engine/Base/Module/ModuleSubsystemRegistrar.h"
+#include "Engine/Base/Module/ModuleSubsystemAutoRegister.h"
 
 #include "Game/Framework/Runtime/Base/Condition/GameFlags.h"
 #include "Game/Framework/Runtime/Base/GameData/ConfigRangeUtil.h"
@@ -19,8 +19,6 @@
 #include "Game/Framework/Runtime/Character/AI/Schedule/ScheduleActivityRegistry.h"
 #include "Game/Framework/Runtime/Character/AI/Schedule/ScheduleCatalog.h"
 #include "Game/Framework/Runtime/Character/AI/Schedule/ScheduleSaveState.h"
-
-#include <mutex>
 
 namespace sw
 {
@@ -34,7 +32,7 @@ namespace sw
     class ScheduleSubsystem final : public Subsystem
     {
     public:
-        SW_SUBSYSTEM_NAME( "ScheduleSubsystem" );
+        SW_SUBSYSTEM_NAME( "ScheduleSubsystem", MemoryTag::Game );
 
         mutex                                         _mutex;
         vector<const ScheduleSimulation*> _listSystem SW_GUARDED_BY( _mutex );
@@ -43,16 +41,13 @@ namespace sw
     };
 
     SW_MODULE_SUBSYSTEM( Engine, ScheduleSubsystem, ScheduleSubsystem );
-} // namespace sw
 
-namespace sw
-{
     namespace
     {
         struct ScheduleSimulationInternal
         {
             static constexpr uint32  kMixOffset         = 0x7f4a7c15u; ///< 둘째 키에 더하는 값(저장 · 네트워크 값이라 바꾸지 않는다)
-            static constexpr float32 kSamePlaceDistance = 1.0e-3f;
+            static constexpr float32 kSamePlaceDistance = MathUtil::kCoarseEpsilon;
             static constexpr int32   kNoWake            = 0x7fffffff;
 
             /**
@@ -171,7 +166,7 @@ namespace sw
     bool ScheduleSimulation::initialize( const ScheduleCatalog& catalog, const ScheduleSimulationRules& settings, int32 absoluteMinute )
     {
         // 값을 범위 안으로 맞춰 돌지 않는다. 상태를 바꾸기 전에 본다.
-        if ( ConfigRangeUtil::acceptRanges( settings, "ScheduleSimulation" ) == false )
+        if ( ConfigRangeUtil::validateRanges( settings, "ScheduleSimulation" ) == false )
             return false;
         if ( absoluteMinute < 0 )
         {
@@ -182,7 +177,7 @@ namespace sw
         _pCatalog = &catalog;
         _settings = settings;
         if ( _settings._clock._listSeason.empty() ) // `WorldClockRules::_listSeason` 의 계약(계절 없음 = 이름 하나)을 시계와 똑같이 따른다
-            _settings._clock._listSeason.push_back( hashed_string( "Default" ) );
+            _settings._clock._listSeason.push_back( hashed_string( WorldClockRules::kNoSeasonName ) );
         _minute = absoluteMinute;
         _defaultLocator.initialize( catalog );
         _flagsRevision = _services._pFlags != nullptr ? _services._pFlags->getRevision() : 0;
@@ -239,9 +234,9 @@ namespace sw
             _bConditionsDirty = SW_TRUE;
     }
 
-    void ScheduleSimulation::setActivityLocator( IScheduleActivityLocator* pLocator )
+    void ScheduleSimulation::setActivityLocator( IScheduleSlotProvider* pLocator )
     {
-        IScheduleActivityLocator* const pNext = pLocator != nullptr ? pLocator : &_defaultLocator;
+        IScheduleSlotProvider* const pNext = pLocator != nullptr ? pLocator : &_defaultLocator;
         if ( pNext == _services._pLocator )
             return;
         // 예약 id 는 준 제공자의 것이다 — 바꾸기 전에 옛 제공자에 돌려주고 잊는다(남기면 새 제공자의 같은 번호를 지운다).
@@ -585,12 +580,9 @@ namespace sw
 
     void ScheduleSimulation::pollEvents( vector<ScheduleEvent>& outListEvent )
     {
-        _eventBuffer.moveAllTo( outListEvent );
+        _eventBuffer.takeAll( outListEvent );
     }
-} // namespace sw
 
-namespace sw
-{
     void ScheduleSimulation::planNPC( int32 npcIndex, int32 originMinute, const ScheduleLocation& origin )
     {
         NPCState& npc     = _listNPC[static_cast<size_t>( npcIndex )];
@@ -827,7 +819,7 @@ namespace sw
                 {
                     const uint32    hash   = RandomMix::hashCoord( day, hopStart, _settings._seed ^ npcKey );
                     const float32   angle  = RandomMix::toUnitFloat( hash ) * ( 2.0f * MathUtil::kPi );
-                    const float32   length = radius * ::sqrtf( RandomMix::toUnitFloat( RandomMix::mix32( hash ) ) );
+                    const float32   length = radius * MathUtil::sqrt( RandomMix::toUnitFloat( RandomMix::mix32( hash ) ) );
                     ScheduleSegment hop    = segment;
                     hop._startMinute       = hopStart;
                     hop._endMinute         = MathUtil::min( endMinute, hopStart + stepMinutes );
@@ -941,26 +933,19 @@ namespace sw
     ScheduleConditionContext ScheduleSimulation::makeContext( int32 npcIndex, int32 day, uint32 chanceKey ) const
     {
         const ScheduleConditionSchema& conditionSchema = _pCatalog->getConditionSchema();
-        const WorldClockRules&         clock           = _settings._clock;
         ScheduleConditionContext       context;
-        context._pFlags       = _services._pFlags;
-        context._pNPCTags     = &_listNPC[static_cast<size_t>( npcIndex )]._tags;
-        context._pWorldTags   = _services._pWorldTags;
-        context._weather      = _weather;
-        context._day          = day;
-        context._dayOfSeason  = day % clock._daysPerSeason + 1;
-        context._affinity     = _listNPC[static_cast<size_t>( npcIndex )]._affinity;
-        context._pSeasonOrder = &clock._listSeason;
-        context._season       = clock._listSeason[static_cast<size_t>( ( day / clock._daysPerSeason ) % static_cast<int32>( clock._listSeason.size() ) )];
-        context._chanceKey    = mixKey( chanceKey, _settings._seed );
+        context.fillFromDay( _settings._clock, day );
+        context._pFlags     = _services._pFlags;
+        context._pNPCTags   = &_listNPC[static_cast<size_t>( npcIndex )]._tags;
+        context._pWorldTags = _services._pWorldTags;
+        context._weather    = _weather;
+        context._affinity   = _listNPC[static_cast<size_t>( npcIndex )]._affinity;
+        context._chanceKey  = mixKey( chanceKey, _settings._seed );
         if ( conditionSchema._listWeekday.empty() == false )
             context._weekday = conditionSchema._listWeekday[static_cast<size_t>( day % static_cast<int32>( conditionSchema._listWeekday.size() ) )];
         return context;
     }
-} // namespace sw
 
-namespace sw
-{
     ScheduleLocation ScheduleSimulation::computeLogicLocation( int32 npcIndex, int32 absoluteMinute ) const
     {
         const NPCState& npc = _listNPC[static_cast<size_t>( npcIndex )];
@@ -1245,7 +1230,7 @@ namespace sw
             const uint64           key     = ScheduleSimulationInternal::computeSegmentKey( segment );
             if ( key == npc._routeKey || segment._travelMinutes <= 0 )
                 continue;
-            _services._pFine->makeRoute( getStartLocation( npc, *active ), segment._target, npc._listRoutePoint );
+            _services._pFine->collectRoutePoints( getStartLocation( npc, *active ), segment._target, npc._listRoutePoint );
             npc._routeKey = key;
         }
     }
@@ -1267,10 +1252,7 @@ namespace sw
         // 끼어든 동안에도 일정 시계는 흘렀다 — 지금 시각의 칸으로, 끼어든 자리에서 다시 세운다.
         planNPC( npcIndex, _minute, npc._held );
     }
-} // namespace sw
 
-namespace sw
-{
     void ScheduleSimulation::fillSaveState( ScheduleSaveState& outState ) const
     {
         outState          = ScheduleSaveState{};

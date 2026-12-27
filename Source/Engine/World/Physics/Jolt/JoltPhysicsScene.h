@@ -56,10 +56,7 @@ namespace sw
             return JPH::BroadPhaseLayer{ static_cast<JPH::BroadPhaseLayer::Type>( JoltLayerUtil::isMoving( layer ) ? 1 : 0 ) };
         }
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 움직이지 않는 바디는 정적 넓은 단계 레이어와 비교하지 않습니다. */
     class JoltObjectVsBroadPhaseFilter final : public JPH::ObjectVsBroadPhaseLayerFilter
     {
@@ -69,10 +66,7 @@ namespace sw
             return JoltLayerUtil::isMoving( layer ) || broadPhaseLayer.GetValue() != 0;
         }
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 엔진 레이어 행렬로 오브젝트 레이어 쌍을 거릅니다. 둘 다 움직이지 않으면 비교하지 않습니다. */
     class JoltObjectLayerPairFilter final : public JPH::ObjectLayerPairFilter
     {
@@ -95,10 +89,7 @@ namespace sw
     private:
         CollisionLayers _layers;
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 엔진 재질(마찰, 반발)을 가진 Jolt 재질입니다. 셰이프가 보관하고, 접촉이 생길 때 섞습니다. */
     class JoltPhysicsMaterial final : public JPH::PhysicsMaterial
     {
@@ -119,10 +110,7 @@ namespace sw
         float32       _friction;
         float32       _restitution;
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class JoltTempAllocator
      * @brief 고정 블록에서 쌓아 받고, 넘치면 힙으로 가는 Jolt 임시 할당자입니다 — Jolt `TempAllocatorImplWithMallocFallback` 과 같은 길에 최고 사용량 · 폴백 수를 더했다.
@@ -185,10 +173,7 @@ namespace sw
         size_t                   _peakBytes;
         uint32                   _fallbackCount;
     };
-} // namespace sw
 
-namespace sw
-{
     class JoltPhysicsScene;
 
     /**
@@ -210,10 +195,7 @@ namespace sw
     private:
         JoltPhysicsScene& _owner;
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class JoltCharacterSnapshotCollision
      * @brief 캐릭터끼리 막기를 캐릭터마다 둔 사본(속 바디 없는 `CharacterVirtual`)으로 봅니다 — 일괄 이동이 캐릭터를 청크로 나눠 돌게 하는 자리입니다(감사 S-8).
@@ -233,7 +215,7 @@ namespace sw
 
         /** @brief 캐릭터와 그 사본, 캐릭터의 엔진 레이어를 올립니다. */
         void add( const JPH::CharacterVirtual* pCharacter, JPH::Ref<JPH::CharacterVirtual> pMirror, uint8 layer );
-        /** @brief 캐릭터를 내립니다. 남은 것의 차례는 그대로다(접촉 수집 차례가 바뀌지 않게). */
+        /** @brief 캐릭터를 내립니다. 남은 것의 차례는 그대로다(접촉 수집 차례가 바뀌지 않게). 칸은 비워 두었다가 절반 넘게 비면 한 번에 당긴다. */
         void remove( const JPH::CharacterVirtual* pCharacter );
         void clear();
         /** @brief 사본을 @p character 의 지금 자리 · 방향 · 속도로 옮깁니다(이동 확정). 게임 스레드, 일괄 이동 밖에서만. */
@@ -277,10 +259,11 @@ namespace sw
 
     private:
         const JoltObjectLayerPairFilter*                        _pLayerFilter;
-        vector<Entry>                                           _listEntry; ///< 올린 차례 = 격자 핸들 순
+        vector<Entry>                                           _listEntry; ///< 올린 차례 = 격자 핸들 순. 내린 캐릭터의 칸은 사본이 빈 채로 남아 있을 수 있다(`remove`)
         unordered_map<const JPH::CharacterVirtual*, SlotHandle> _mapHandle; ///< 캐릭터 → 격자 핸들
         SpatialHashGrid2D                                       _grid;      ///< 사본의 수평(XZ) 상자(패딩을 넓힌 것)
         uint32                                                  _nextSequence;
+        uint32                                                  _emptyEntryCount; ///< `_listEntry` 의 빈 칸 수
     };
 
     /**
@@ -311,6 +294,8 @@ namespace sw
 
         // IPhysicsScene3D
         void                                 step( float32 fixedDeltaTime ) override;
+        void                                 beginPartialStep( const IPhysicsStepFilter& filter ) override;
+        void                                 endPartialStep() override;
         const vector<PhysicsContactEvent3D>& getContactEvents() const override { return _listContactEvent; }
         void                                 setContactStayListener( uint64 userData, bool bListen ) override { _contactTracker.setStayListener( userData, bListen ); }
         void                                 setGravity( const float3& gravity ) override;
@@ -331,7 +316,7 @@ namespace sw
         bool getBodyTransform( PhysicsBodyHandle body, float3& outPosition, quaternion& outRotation ) const override;
         void readBodyStates( span<const PhysicsBodyHandle> listBody, span<PhysicsBodyState3D> outListState ) const override;
         void setBodyTransform( PhysicsBodyHandle body, const float3& position, const quaternion& rotation ) override;
-        void shiftOrigin( const float3& delta ) override;
+        void applyWorldOffset( const float3& delta ) override;
         void moveKinematic( PhysicsBodyHandle body, const float3& targetPosition, const quaternion& targetRotation, float32 deltaTime ) override;
 
         float3 getLinearVelocity( PhysicsBodyHandle body ) const override;
@@ -350,7 +335,7 @@ namespace sw
         float32 getBodyMass( PhysicsBodyHandle body ) const override;
         bool    isBodySleeping( PhysicsBodyHandle body ) const override;
         void    wakeBody( PhysicsBodyHandle body ) override;
-        void    setPairCollision( PhysicsBodyHandle bodyA, PhysicsBodyHandle bodyB, bool bCollide ) override;
+        void    setPairCollisionEnabled( PhysicsBodyHandle bodyA, PhysicsBodyHandle bodyB, bool bCollide ) override;
 
         void    destroyJoint( PhysicsJointHandle joint ) override;
         bool    isJointValid( PhysicsJointHandle joint ) const override;
@@ -376,7 +361,7 @@ namespace sw
 
         void destroySoftBody( PhysicsSoftBodyHandle softBody ) override;
         bool isSoftBodyValid( PhysicsSoftBodyHandle softBody ) const override;
-        bool getSoftBodyVertices( PhysicsSoftBodyHandle softBody, vector<float3>& outListPosition ) const override;
+        bool tryGetSoftBodyVertices( PhysicsSoftBodyHandle softBody, vector<float3>& outListPosition ) const override;
         void setSoftBodyPinnedTransform( PhysicsSoftBodyHandle softBody, const float3& position, const quaternion& rotation ) override;
         void setSoftBodySkinningPose( PhysicsSoftBodyHandle softBody, const vector<float4x4>& listJointWorld, bool bHardSkinAll ) override;
         void setSoftBodyIterationCount( PhysicsSoftBodyHandle softBody, uint32 iterationCount ) override;
@@ -400,17 +385,17 @@ namespace sw
 
     private:
         // 공통 입구(`createBody` 등)가 서술자 검증을 마친 뒤에만 부른다.
-        PhysicsShapeHandle     createValidShape( span<const PhysicsShapeDesc3D> listShape, const hashed_string& material ) override;
-        PhysicsShapeHandle     createValidCompoundShape( span<const PhysicsShapeHandle> listChild ) override;
-        PhysicsBodyHandle      createValidBody( const PhysicsBodyDesc3D& desc ) override;
-        void                   createValidBodies( span<const PhysicsBodyDesc3D> listDesc, vector<PhysicsBodyHandle>& outListBody ) override;
-        bool                   setValidBodyShape( PhysicsBodyHandle body, span<const PhysicsShapeDesc3D> listShape, const hashed_string& material, float32 mass ) override;
-        PhysicsJointHandle     createValidJoint( const PhysicsJointDesc3D& desc ) override;
-        PhysicsCharacterHandle createValidCharacter( const PhysicsCharacterDesc3D& desc ) override;
-        bool                   setValidCharacterSize( PhysicsCharacterHandle character, float32 radius, float32 halfHeight ) override;
-        PhysicsVehicleHandle   createValidWheeledVehicle( PhysicsBodyHandle chassis, const PhysicsWheeledVehicleDesc& desc ) override;
+        PhysicsShapeHandle     createShapeImpl( span<const PhysicsShapeDesc3D> listShape, const hashed_string& material ) override;
+        PhysicsShapeHandle     createCompoundShapeImpl( span<const PhysicsShapeHandle> listChild ) override;
+        PhysicsBodyHandle      createBodyImpl( const PhysicsBodyDesc3D& desc ) override;
+        void                   createBodiesImpl( span<const PhysicsBodyDesc3D> listDesc, vector<PhysicsBodyHandle>& outListBody ) override;
+        bool                   setBodyShapeImpl( PhysicsBodyHandle body, span<const PhysicsShapeDesc3D> listShape, const hashed_string& material, float32 mass ) override;
+        PhysicsJointHandle     createJointImpl( const PhysicsJointDesc3D& desc ) override;
+        PhysicsCharacterHandle createCharacterImpl( const PhysicsCharacterDesc3D& desc ) override;
+        bool                   setCharacterSizeImpl( PhysicsCharacterHandle character, float32 radius, float32 halfHeight ) override;
+        PhysicsVehicleHandle   createWheeledVehicleImpl( PhysicsBodyHandle chassis, const PhysicsWheeledVehicleDesc& desc ) override;
 
-        PhysicsSoftBodyHandle createValidSoftBody( const PhysicsSoftBodyDesc& desc ) override;
+        PhysicsSoftBodyHandle createSoftBodyImpl( const PhysicsSoftBodyDesc& desc ) override;
         using ShapeDescList = vector<PhysicsShapeDesc3D>;
 
         struct BodyRecord : PhysicsBodyRecord<PhysicsDimension3D>
@@ -500,6 +485,10 @@ namespace sw
         void              setHandle( const JPH::BodyID& bodyID, PhysicsBodyHandle body );
         /** @brief 상태를 싣는 바디인지입니다 — 켜져 있고 캐릭터의 속 바디가 아니다(속 바디는 캐릭터가 짓는다). */
         static bool isSimulationStateBody( const BodyRecord& record ) { return record._bEnabled && record._bCharacterInner == false; }
+        /** @brief 일부만 흐르는 걸음(`beginPartialStep` ~ `endPartialStep`)의 상태입니다 — 세운 바디 · 구속 · 접촉의 걸음 앞 값(정의는 .cpp). */
+        struct PartialStep;
+        /** @brief 일부만 흐르는 걸음에서 두 바디의 접촉이 갱신되는가입니다. 온전한 걸음이면 늘 참입니다. */
+        bool isContactStepped( PhysicsBodyHandle bodyA, PhysicsBodyHandle bodyB ) const;
         /** @brief 상태를 싣는 바디 하나의 짝 열쇠입니다 — 다시 지은 씬에서 핸들 · Jolt 번호가 달라도 (사용자 값, 차례)는 같다. */
         struct SimulationBody
         {
@@ -611,8 +600,8 @@ namespace sw
          */
         static bool readSimulationCharacters( const unordered_map<uint64, uint64>& mapUserData, const vector<SimulationCharacter>& listCharacter, vector<SavedSimulationCharacter>& inoutListSaved,
                                               vector<uint32>& outListLiveIndex );
-        /** @brief 관절이나 바퀴 차가 걸린 바디(`packed`)를 @p outSetBody 에 담습니다(다시 지으면 구속이 옛 바디를 가리킨다). 바디마다 표를 훑지 않고 한 번 훑는다. */
-        void collectJointedBodies( unordered_set<uint64>& outSetBody ) const;
+        /** @brief 관절이나 바퀴 차가 걸린 바디(`packed`)를 @p outUniqueBody 에 담습니다(다시 지으면 구속이 옛 바디를 가리킨다). 바디마다 표를 훑지 않고 한 번 훑는다. */
+        void collectJointedBodies( unordered_set<uint64>& outUniqueBody ) const;
         /**
          * @brief 바디 @p body 를 같은 설정으로 Jolt 번호 @p bodyID 에 다시 짓습니다(지운 뒤 `CreateBodyWithID`). 핸들 · 사용자 값은 그대로입니다.
          * @details 상태 되돌리기만 부른다. 옛 바디는 먼저 모두 지운 뒤 하나씩 다시 지어야 번호가 서로 겹치지 않는다. 그 번호가 쓰이고 있으면 오류를 남기고 false 입니다.
@@ -685,6 +674,7 @@ namespace sw
         vector<JPH::BodyID>                       _listRemoveIDScratch;          ///< `destroyBodies` 의 Jolt 시스템에서 뺄 번호(용량을 다시 쓴다)
         vector<JPH::BodyID>                       _listDestroyIDScratch;         ///< `destroyBodies` 의 Jolt 에서 지울 번호
         vector<PhysicsBodyHandle>                 _listDestroyedScratch;         ///< `destroyBodies` 가 실제로 지운 바디(추적기 · 쌍 필터에 알린다)
+        unique_ptr<PartialStep>                   _pPartialStep;                 ///< 일부만 흐르는 걸음 중이면 그 상태, 아니면 nullptr
         uint8                                     _bTempFallbackWarned : 1;      ///< 임시 블록이 넘쳐 힙으로 간 것을 이 씬에서 이미 경고했다(씬마다 한 번)
     };
 } // namespace sw

@@ -1,0 +1,583 @@
+<Scene formatVersion="0" name="DestructionShowcase">
+	<SceneSettings _bStreaming="false" _unloadMargin="0" _maxCellLoadsPerFrame="0" _addToWorldBudgetMicroseconds="0">
+		<_cellGrid _cellSize="0" _loadingRadius="0" />
+	</SceneSettings>
+	<gameObjects>
+		<node id="1" name="ShowcaseCamera">
+			<GameObject _schemaVersion="0" _name="ShowcaseCamera" _bActive="true">
+				<_listComponent>
+					<CameraComponent _localID="17709685451340727998" _componentName="CameraComponent"
+					                 _bActive="true"
+					                 _localPosition="0,2.8,-9.5"
+					                 _localRotation="0.16,0,0"
+					                 _localScale="1,1,1"
+					                 _attachOwner="None"
+					                 _attachOwnerID="0"
+					                 _attachComponent="None"
+					                 _fovY="51.5662"
+					                 _nearZ="0.1"
+					                 _farZ="100"
+					                 _orthoHeight="10"
+					                 _priority="0"
+					                 _role="Game"
+					                 _bOrthographic="false">
+						<_renderOutput _screenRect="0,0,1,1"
+						               _renderTexture=""
+						               _renderTextureWidth="256"
+						               _renderTextureHeight="256"
+						               _resolutionScale="1"
+						               _updateRate="0"
+						               _visibilityObject="0"
+						               _target="MainView"
+						               _bShadows="true"
+						               _bPostProcess="true" />
+					</CameraComponent>
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="2" name="ShowcaseSun">
+			<GameObject _schemaVersion="0" _name="ShowcaseSun" _bActive="true">
+				<_listComponent>
+					<DirectionalLightComponent _localID="51927904365891271" _componentName="DirectionalLightComponent"
+					                           _bActive="true"
+					                           _localPosition="0,10,0"
+					                           _localRotation="0.356582,-2.238715,0"
+					                           _localScale="1,1,1"
+					                           _attachOwner="None"
+					                           _attachOwnerID="0"
+					                           _attachComponent="None"
+					                           _color="1,0.82,0.62,1"
+					                           _intensity="1.35"
+					                           _ambient="0.3"
+					                           _shadowExtent="2.2222223"
+					                           _shadowDistance="2"
+					                           _bCastShadow="true" />
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="3" name="Ground">
+			<GameObject _schemaVersion="0" _name="Ground" _bActive="true">
+				<_listComponent>
+					<RigidBodyComponent _localID="7198733165449302788" _componentName="RigidBodyComponent"
+					                    _bActive="true"
+					                    _localPosition="0,-0.5,0"
+					                    _localRotation="0,0,0"
+					                    _localScale="30,1,30"
+					                    _attachOwner="None"
+					                    _attachOwnerID="0"
+					                    _attachComponent="None"
+					                    _bodyType="Static"
+					                    _layer="Default"
+					                    _material="None"
+					                    _mass="0"
+					                    _linearDamping="0.05"
+					                    _angularDamping="0.05"
+					                    _gravityFactor="1"
+					                    _bTrigger="false"
+					                    _bContinuous="false"
+					                    _bLockRotation="false"
+					                    _bInterpolate="true">
+						<_listShape>
+							<PhysicsShapeDesc3D _type="Box"
+							                    _halfExtents="0.5,0.5,0.5"
+							                    _radius="0.5"
+							                    _halfHeight="0.5"
+							                    _localPosition="0,0,0"
+							                    _localRotation="0,0,0"
+							                    _material="None">
+								<_listPoint />
+								<_listIndex />
+							</PhysicsShapeDesc3D>
+						</_listShape>
+					</RigidBodyComponent>
+					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
+					               _bActive="true"
+					               _localPosition="0,0,0"
+					               _localRotation="0,0,0"
+					               _localScale="1,1,1"
+					               _attachOwner="None"
+					               _attachOwnerID="0"
+					               _attachComponent="#63e709ac676dd304"
+					               _meshID="Cube"
+					               _materialPath="guid:0e23c2ee4018be638b51655cf03239d2"
+					               _boundsRadius="0.866"
+					               _gpuSpinSeed="0"
+					               _bVisible="true" />
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="4" name="BrickWall">
+			<GameObject _schemaVersion="0" _name="BrickWall" _bActive="true">
+				<_listComponent>
+					<RigidBodyComponent _localID="7198733165449302788" _componentName="RigidBodyComponent"
+					                    _bActive="true"
+					                    _localPosition="0,0,0"
+					                    _localRotation="0,0,0"
+					                    _localScale="1,1,1"
+					                    _attachOwner="None"
+					                    _attachOwnerID="0"
+					                    _attachComponent="None"
+					                    _bodyType="Static"
+					                    _layer="Default"
+					                    _material="Stone"
+					                    _mass="0"
+					                    _linearDamping="0.05"
+					                    _angularDamping="0.05"
+					                    _gravityFactor="1"
+					                    _bTrigger="false"
+					                    _bContinuous="false"
+					                    _bLockRotation="false"
+					                    _bInterpolate="true">
+						<_listShape>
+							<PhysicsShapeDesc3D _type="Box"
+							                    _halfExtents="2,1.5,0.15"
+							                    _radius="0.5"
+							                    _halfHeight="0.5"
+							                    _localPosition="0,1.5,0"
+							                    _localRotation="0,0,0"
+							                    _material="None">
+								<_listPoint />
+								<_listIndex />
+							</PhysicsShapeDesc3D>
+						</_listShape>
+					</RigidBodyComponent>
+					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
+					               _bActive="true"
+					               _localPosition="0,0,0"
+					               _localRotation="0,0,0"
+					               _localScale="1,1,1"
+					               _attachOwner="None"
+					               _attachOwnerID="0"
+					               _attachComponent="#63e709ac676dd304"
+					               _meshID="guid:5803aa85f9561211a60b343c38f37bf1"
+					               _materialPath="guid:0e23c2ee4018be638b51655cf03239d2"
+					               _boundsRadius="0.866"
+					               _gpuSpinSeed="0"
+					               _bVisible="true" />
+					<FractureComponent _localID="8281087357134413789" _componentName="FractureComponent"
+					                   _bActive="true"
+					                   _localPosition="0,0,0"
+					                   _localRotation="0,0,0"
+					                   _localScale="1,1,1"
+					                   _attachOwner="None"
+					                   _attachOwnerID="0"
+					                   _attachComponent="#63e709ac676dd304"
+					                   _profilePath="guid:18ad3c5f5033530660b4e862a19ff868"
+					                   _interiorMaterialPath=""
+					                   _staticLayer="Static"
+					                   _chunkLayer="Default"
+					                   _debrisLayer="Debris"
+					                   _seed="1"
+					                   _anchorTolerance="0.05"
+					                   _anchorMode="Bottom"
+					                   _bAuthority="true"
+					                   _fracturePath="">
+						<_listAnchorVolume />
+					</FractureComponent>
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="5" name="CrateLeft">
+			<GameObject _schemaVersion="0" _name="CrateLeft" _bActive="true">
+				<_listComponent>
+					<RigidBodyComponent _localID="7198733165449302788" _componentName="RigidBodyComponent"
+					                    _bActive="true"
+					                    _localPosition="-2.9,0,-1.2"
+					                    _localRotation="0,0,0"
+					                    _localScale="1,1,1"
+					                    _attachOwner="None"
+					                    _attachOwnerID="0"
+					                    _attachComponent="None"
+					                    _bodyType="Dynamic"
+					                    _layer="Default"
+					                    _material="Wood"
+					                    _mass="0"
+					                    _linearDamping="0.05"
+					                    _angularDamping="0.05"
+					                    _gravityFactor="1"
+					                    _bTrigger="false"
+					                    _bContinuous="false"
+					                    _bLockRotation="false"
+					                    _bInterpolate="true">
+						<_listShape>
+							<PhysicsShapeDesc3D _type="Box"
+							                    _halfExtents="0.27,0.185,0.5"
+							                    _radius="0.5"
+							                    _halfHeight="0.5"
+							                    _localPosition="0,0.165,0"
+							                    _localRotation="0,0,0"
+							                    _material="None">
+								<_listPoint />
+								<_listIndex />
+							</PhysicsShapeDesc3D>
+						</_listShape>
+					</RigidBodyComponent>
+					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
+					               _bActive="true"
+					               _localPosition="0,0,0"
+					               _localRotation="0,0,0"
+					               _localScale="1,1,1"
+					               _attachOwner="None"
+					               _attachOwnerID="0"
+					               _attachComponent="#63e709ac676dd304"
+					               _meshID="guid:1f79f21f159aa1fe92a32c26754644dd"
+					               _materialPath="guid:0e23c2ee4018be638b51655cf03239d2"
+					               _boundsRadius="0.866"
+					               _gpuSpinSeed="0"
+					               _bVisible="true" />
+					<FractureComponent _localID="8281087357134413789" _componentName="FractureComponent"
+					                   _bActive="true"
+					                   _localPosition="0,0,0"
+					                   _localRotation="0,0,0"
+					                   _localScale="1,1,1"
+					                   _attachOwner="None"
+					                   _attachOwnerID="0"
+					                   _attachComponent="#63e709ac676dd304"
+					                   _profilePath="guid:93ec579f74fe5a0b8828a5155bc3843c"
+					                   _interiorMaterialPath=""
+					                   _staticLayer="Static"
+					                   _chunkLayer="Default"
+					                   _debrisLayer="Debris"
+					                   _seed="1"
+					                   _anchorTolerance="0.05"
+					                   _anchorMode="None"
+					                   _bAuthority="true"
+					                   _fracturePath="">
+						<_listAnchorVolume />
+					</FractureComponent>
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="6" name="CrateRight">
+			<GameObject _schemaVersion="0" _name="CrateRight" _bActive="true">
+				<_listComponent>
+					<RigidBodyComponent _localID="7198733165449302788" _componentName="RigidBodyComponent"
+					                    _bActive="true"
+					                    _localPosition="2.8,0,-1.2"
+					                    _localRotation="0,0,0"
+					                    _localScale="1,1,1"
+					                    _attachOwner="None"
+					                    _attachOwnerID="0"
+					                    _attachComponent="None"
+					                    _bodyType="Dynamic"
+					                    _layer="Default"
+					                    _material="Wood"
+					                    _mass="0"
+					                    _linearDamping="0.05"
+					                    _angularDamping="0.05"
+					                    _gravityFactor="1"
+					                    _bTrigger="false"
+					                    _bContinuous="false"
+					                    _bLockRotation="false"
+					                    _bInterpolate="true">
+						<_listShape>
+							<PhysicsShapeDesc3D _type="Box"
+							                    _halfExtents="0.27,0.185,0.5"
+							                    _radius="0.5"
+							                    _halfHeight="0.5"
+							                    _localPosition="0,0.165,0"
+							                    _localRotation="0,0,0"
+							                    _material="None">
+								<_listPoint />
+								<_listIndex />
+							</PhysicsShapeDesc3D>
+						</_listShape>
+					</RigidBodyComponent>
+					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
+					               _bActive="true"
+					               _localPosition="0,0,0"
+					               _localRotation="0,0,0"
+					               _localScale="1,1,1"
+					               _attachOwner="None"
+					               _attachOwnerID="0"
+					               _attachComponent="#63e709ac676dd304"
+					               _meshID="guid:1f79f21f159aa1fe92a32c26754644dd"
+					               _materialPath="guid:0e23c2ee4018be638b51655cf03239d2"
+					               _boundsRadius="0.866"
+					               _gpuSpinSeed="0"
+					               _bVisible="true" />
+					<FractureComponent _localID="8281087357134413789" _componentName="FractureComponent"
+					                   _bActive="true"
+					                   _localPosition="0,0,0"
+					                   _localRotation="0,0,0"
+					                   _localScale="1,1,1"
+					                   _attachOwner="None"
+					                   _attachOwnerID="0"
+					                   _attachComponent="#63e709ac676dd304"
+					                   _profilePath="guid:93ec579f74fe5a0b8828a5155bc3843c"
+					                   _interiorMaterialPath=""
+					                   _staticLayer="Static"
+					                   _chunkLayer="Default"
+					                   _debrisLayer="Debris"
+					                   _seed="1"
+					                   _anchorTolerance="0.05"
+					                   _anchorMode="None"
+					                   _bAuthority="true"
+					                   _fracturePath="">
+						<_listAnchorVolume />
+					</FractureComponent>
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="7" name="CrateStacked">
+			<GameObject _schemaVersion="0" _name="CrateStacked" _bActive="true">
+				<_listComponent>
+					<RigidBodyComponent _localID="7198733165449302788" _componentName="RigidBodyComponent"
+					                    _bActive="true"
+					                    _localPosition="2.8,0.36,-1.2"
+					                    _localRotation="0,0,0"
+					                    _localScale="1,1,1"
+					                    _attachOwner="None"
+					                    _attachOwnerID="0"
+					                    _attachComponent="None"
+					                    _bodyType="Dynamic"
+					                    _layer="Default"
+					                    _material="Wood"
+					                    _mass="0"
+					                    _linearDamping="0.05"
+					                    _angularDamping="0.05"
+					                    _gravityFactor="1"
+					                    _bTrigger="false"
+					                    _bContinuous="false"
+					                    _bLockRotation="false"
+					                    _bInterpolate="true">
+						<_listShape>
+							<PhysicsShapeDesc3D _type="Box"
+							                    _halfExtents="0.27,0.185,0.5"
+							                    _radius="0.5"
+							                    _halfHeight="0.5"
+							                    _localPosition="0,0.165,0"
+							                    _localRotation="0,0,0"
+							                    _material="None">
+								<_listPoint />
+								<_listIndex />
+							</PhysicsShapeDesc3D>
+						</_listShape>
+					</RigidBodyComponent>
+					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
+					               _bActive="true"
+					               _localPosition="0,0,0"
+					               _localRotation="0,0,0"
+					               _localScale="1,1,1"
+					               _attachOwner="None"
+					               _attachOwnerID="0"
+					               _attachComponent="#63e709ac676dd304"
+					               _meshID="guid:1f79f21f159aa1fe92a32c26754644dd"
+					               _materialPath="guid:0e23c2ee4018be638b51655cf03239d2"
+					               _boundsRadius="0.866"
+					               _gpuSpinSeed="0"
+					               _bVisible="true" />
+					<FractureComponent _localID="8281087357134413789" _componentName="FractureComponent"
+					                   _bActive="true"
+					                   _localPosition="0,0,0"
+					                   _localRotation="0,0,0"
+					                   _localScale="1,1,1"
+					                   _attachOwner="None"
+					                   _attachOwnerID="0"
+					                   _attachComponent="#63e709ac676dd304"
+					                   _profilePath="guid:93ec579f74fe5a0b8828a5155bc3843c"
+					                   _interiorMaterialPath=""
+					                   _staticLayer="Static"
+					                   _chunkLayer="Default"
+					                   _debrisLayer="Debris"
+					                   _seed="1"
+					                   _anchorTolerance="0.05"
+					                   _anchorMode="None"
+					                   _bAuthority="true"
+					                   _fracturePath="">
+						<_listAnchorVolume />
+					</FractureComponent>
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="8" name="BarrelFuse">
+			<GameObject _schemaVersion="0" _name="BarrelFuse" _bActive="true">
+				<_listComponent>
+					<RigidBodyComponent _localID="7198733165449302788" _componentName="RigidBodyComponent"
+					                    _bActive="true"
+					                    _localPosition="-0.7,0,-0.9"
+					                    _localRotation="0,0,0"
+					                    _localScale="1,1,1"
+					                    _attachOwner="None"
+					                    _attachOwnerID="0"
+					                    _attachComponent="None"
+					                    _bodyType="Dynamic"
+					                    _layer="Default"
+					                    _material="Metal"
+					                    _mass="0"
+					                    _linearDamping="0.05"
+					                    _angularDamping="0.05"
+					                    _gravityFactor="1"
+					                    _bTrigger="false"
+					                    _bContinuous="false"
+					                    _bLockRotation="false"
+					                    _bInterpolate="true">
+						<_listShape>
+							<PhysicsShapeDesc3D _type="Box"
+							                    _halfExtents="0.33,0.5,0.33"
+							                    _radius="0.5"
+							                    _halfHeight="0.5"
+							                    _localPosition="0,0.5,0"
+							                    _localRotation="0,0,0"
+							                    _material="None">
+								<_listPoint />
+								<_listIndex />
+							</PhysicsShapeDesc3D>
+						</_listShape>
+					</RigidBodyComponent>
+					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
+					               _bActive="true"
+					               _localPosition="0,0,0"
+					               _localRotation="0,0,0"
+					               _localScale="1,1,1"
+					               _attachOwner="None"
+					               _attachOwnerID="0"
+					               _attachComponent="#63e709ac676dd304"
+					               _meshID="guid:2a2c5f3b5326dee5047b1cadd89aef0f"
+					               _materialPath="guid:0e23c2ee4018be638b51655cf03239d2"
+					               _boundsRadius="0.866"
+					               _gpuSpinSeed="0"
+					               _bVisible="true" />
+					<FractureComponent _localID="8281087357134413789" _componentName="FractureComponent"
+					                   _bActive="true"
+					                   _localPosition="0,0,0"
+					                   _localRotation="0,0,0"
+					                   _localScale="1,1,1"
+					                   _attachOwner="None"
+					                   _attachOwnerID="0"
+					                   _attachComponent="#63e709ac676dd304"
+					                   _profilePath="guid:18ad3c5f5033530660b4e862a19ff868"
+					                   _interiorMaterialPath=""
+					                   _staticLayer="Static"
+					                   _chunkLayer="Default"
+					                   _debrisLayer="Debris"
+					                   _seed="1"
+					                   _anchorTolerance="0.05"
+					                   _anchorMode="None"
+					                   _bAuthority="true"
+					                   _fracturePath="">
+						<_listAnchorVolume />
+					</FractureComponent>
+					<GimmickTriggerComponent _localID="5906677949702648734" _componentName="GimmickTriggerComponent"
+					                        _bActive="true"
+					                        _defaultWeight="1"
+					                        _bCountTriggers="false">
+						<_requiredTags>
+							<_listTag />
+						</_requiredTags>
+						<_listOccupant />
+					</GimmickTriggerComponent>
+					<ExplosiveBarrelComponent _localID="2817874053379422564" _componentName="ExplosiveBarrelComponent"
+					                          _bActive="true"
+					                          _health="30"
+					                          _radius="3"
+					                          _damage="80"
+					                          _fuseTime="1.5"
+					                          _fractureStrain="200"
+					                          _blastImpulse="400" />
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="9" name="BarrelChain">
+			<GameObject _schemaVersion="0" _name="BarrelChain" _bActive="true">
+				<_listComponent>
+					<RigidBodyComponent _localID="7198733165449302788" _componentName="RigidBodyComponent"
+					                    _bActive="true"
+					                    _localPosition="0.7,0,-1.3"
+					                    _localRotation="0,0,0"
+					                    _localScale="1,1,1"
+					                    _attachOwner="None"
+					                    _attachOwnerID="0"
+					                    _attachComponent="None"
+					                    _bodyType="Dynamic"
+					                    _layer="Default"
+					                    _material="Metal"
+					                    _mass="0"
+					                    _linearDamping="0.05"
+					                    _angularDamping="0.05"
+					                    _gravityFactor="1"
+					                    _bTrigger="false"
+					                    _bContinuous="false"
+					                    _bLockRotation="false"
+					                    _bInterpolate="true">
+						<_listShape>
+							<PhysicsShapeDesc3D _type="Box"
+							                    _halfExtents="0.33,0.5,0.33"
+							                    _radius="0.5"
+							                    _halfHeight="0.5"
+							                    _localPosition="0,0.5,0"
+							                    _localRotation="0,0,0"
+							                    _material="None">
+								<_listPoint />
+								<_listIndex />
+							</PhysicsShapeDesc3D>
+						</_listShape>
+					</RigidBodyComponent>
+					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
+					               _bActive="true"
+					               _localPosition="0,0,0"
+					               _localRotation="0,0,0"
+					               _localScale="1,1,1"
+					               _attachOwner="None"
+					               _attachOwnerID="0"
+					               _attachComponent="#63e709ac676dd304"
+					               _meshID="guid:2a2c5f3b5326dee5047b1cadd89aef0f"
+					               _materialPath="guid:0e23c2ee4018be638b51655cf03239d2"
+					               _boundsRadius="0.866"
+					               _gpuSpinSeed="0"
+					               _bVisible="true" />
+					<FractureComponent _localID="8281087357134413789" _componentName="FractureComponent"
+					                   _bActive="true"
+					                   _localPosition="0,0,0"
+					                   _localRotation="0,0,0"
+					                   _localScale="1,1,1"
+					                   _attachOwner="None"
+					                   _attachOwnerID="0"
+					                   _attachComponent="#63e709ac676dd304"
+					                   _profilePath="guid:18ad3c5f5033530660b4e862a19ff868"
+					                   _interiorMaterialPath=""
+					                   _staticLayer="Static"
+					                   _chunkLayer="Default"
+					                   _debrisLayer="Debris"
+					                   _seed="1"
+					                   _anchorTolerance="0.05"
+					                   _anchorMode="None"
+					                   _bAuthority="true"
+					                   _fracturePath="">
+						<_listAnchorVolume />
+					</FractureComponent>
+					<GimmickTriggerComponent _localID="5906677949702648734" _componentName="GimmickTriggerComponent"
+					                        _bActive="true"
+					                        _defaultWeight="1"
+					                        _bCountTriggers="false">
+						<_requiredTags>
+							<_listTag />
+						</_requiredTags>
+						<_listOccupant />
+					</GimmickTriggerComponent>
+					<ExplosiveBarrelComponent _localID="2817874053379422564" _componentName="ExplosiveBarrelComponent"
+					                          _bActive="true"
+					                          _health="30"
+					                          _radius="3"
+					                          _damage="80"
+					                          _fuseTime="0"
+					                          _fractureStrain="200"
+					                          _blastImpulse="400" />
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="10" name="NavigationSurface">
+			<GameObject _schemaVersion="0" _name="NavigationSurface" _bActive="true">
+				<_listComponent>
+					<NavMeshSurfaceComponent _localID="4521272121032625094" _componentName="NavMeshSurfaceComponent"
+					                         _bActive="true"
+					                         _geometrySource="Both"
+					                         _boundsHalfExtents="0,0,0">
+						<_listAgentType />
+						<_listExcludeTag />
+					</NavMeshSurfaceComponent>
+				</_listComponent>
+			</GameObject>
+		</node>
+	</gameObjects>
+</Scene>

@@ -25,7 +25,7 @@ namespace sw
     {
         None = 0,
         Damage,
-        Cooldown
+        Cooldown,
     };
 
     /** @brief 출정 구성 하나입니다. */
@@ -41,7 +41,7 @@ namespace sw
         /** @brief 직업을 @p step 만큼 넘기고 갈래 · 보석을 비웁니다. */
         void cycleClass( const BossRaidCatalog& catalog, int32 step );
         /** @brief 스킬 @p skillIndex 의 갈래 묶음 @p group 에서 다음으로 배울 수 있는 마디를 고릅니다(없음 포함). */
-        [[nodiscard]] bool cycleTripod( const BossRaidCatalog& catalog, const SkillTreeDef& tree, int32 skillIndex, const hashed_string& group );
+        [[nodiscard]] bool cycleSkillModifier( const BossRaidCatalog& catalog, const SkillTreeDef& tree, int32 skillIndex, const hashed_string& group );
         /** @brief 각인 단계를 0..최대에서 넘깁니다. 점수 상한을 넘는 단계는 건너뜁니다. */
         void cycleEngraving( const BossRaidCatalog& catalog, int32 engravingIndex );
         /** @brief 스킬의 보석을 넘깁니다. 보석 수 상한을 넘으면 비웁니다. */
@@ -50,10 +50,10 @@ namespace sw
         /** @brief 이 스킬의 갈래 묶음 이름(트리 순서, 겹침 없음)입니다. */
         static void collectTripodGroups( const BossRaidSkillDef& skill, const SkillTreeDef& tree, vector<hashed_string>& outListGroup );
         /** @brief 고른 갈래 가운데 @p group 의 마디입니다. 없으면 빈 이름입니다. */
-        hashed_string findPickedTripod( const BossRaidSkillDef& skill, const SkillTreeDef& tree, const hashed_string& group ) const;
+        hashed_string findSelectedSkillModifier( const BossRaidSkillDef& skill, const SkillTreeDef& tree, const hashed_string& group ) const;
 
         int32                        getClassIndex() const { return _classIndex; }
-        const vector<hashed_string>& getTripods() const { return _listTripod; }
+        const vector<hashed_string>& getSkillModifiers() const { return _listTripod; }
         int32                        getEngravingLevel( int32 index ) const;
         BossRaidGemKind              getGem( int32 skillIndex ) const;
 

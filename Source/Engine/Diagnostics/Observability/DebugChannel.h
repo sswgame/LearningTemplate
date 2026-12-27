@@ -14,6 +14,7 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/expected.h"
 #include "Core/Concurrency/OnceInit.h"
+#include "Core/Concurrency/condition_variable.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/Container/SecretBuffer.h"
 #include "Core/Container/string.h"
@@ -26,8 +27,6 @@
 
 #include "Foundation/Network/NetAddress.h"
 #include "Foundation/Network/Transport/IStreamTransport.h"
-
-#include <condition_variable>
 
 namespace sw
 {
@@ -44,10 +43,7 @@ namespace sw
         int32      _maxLineBytes{ 4096 };                         ///< 요청 한 줄의 상한(넘으면 끊는다)
         int32      _maxQueuedLines{ 64 };                         ///< 게임 스레드가 아직 못 돌린 줄의 상한(넘는 줄은 `ERR busy`)
     };
-} // namespace sw
 
-namespace sw
-{
     /** @class DebugChannel @brief 서버 쪽 채널입니다. 전송은 빌려 쓴다(부르는 쪽이 만들고, 이것을 내린 뒤 지운다). */
     class SW_API DebugChannel final : public IStreamHandler
     {
@@ -95,10 +91,7 @@ namespace sw
         mutex                                 _mutex;
         OnceInit<IStreamTransport*>           _pTransport;
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class DebugChannelClient
      * @brief 같은 프로토콜의 동기 클라이언트입니다 — 연결하고, 요청 하나를 보내고 답이 올 때까지 기다립니다. 스레드 하나에서 씁니다.
@@ -133,7 +126,7 @@ namespace sw
         SecretText                   _token;
         string _received             SW_GUARDED_BY( _mutex );
         mutable mutex                _mutex;
-        std::condition_variable_any  _stateChanged; ///< 전송 콜백이 열림 · 받은 바이트 · 닫힘을 적은 뒤 깨운다(`connect` · `request` 가 `_mutex` 아래에서 잠든다)
+        condition_variable           _stateChanged; ///< 전송 콜백이 열림 · 받은 바이트 · 닫힘을 적은 뒤 깨운다(`connect` · `request` 가 `_mutex` 아래에서 잠든다)
         StreamConnectionHandle       _handle;
         uint8                        _bOpen    : 1 SW_GUARDED_BY( _mutex );
         uint8                        _bClosed  : 1 SW_GUARDED_BY( _mutex );

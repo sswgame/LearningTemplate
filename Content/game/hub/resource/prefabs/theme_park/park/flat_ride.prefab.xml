@@ -1,0 +1,20 @@
+<Prefab formatVersion="0" name="FlatRide">
+	<GameObject _schemaVersion="0" _name="FlatRide" _bActive="true">
+		<_listComponent>
+			<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
+			               _bActive="true"
+			               _localPosition="0,0,0"
+			               _localRotation="0,0,0"
+			               _localScale="4,1,4"
+			               _attachOwner="None"
+			               _attachOwnerID="0"
+			               _attachComponent="None"
+			               _meshID="guid:2e1e28cf03f7f52ef21eef4ea273ca4b"
+			               _materialPath="guid:0e23c2ee4018be638b51655cf03239d2"
+			               _boundsRadius="0.866"
+			               _gpuSpinSeed="0"
+			               _bVisible="true" />
+			<FlatRideComponent _localID="4375837424966998620" _componentName="FlatRideComponent" _bActive="true" _gameMode="0" _rideIndex="-1" _spin="0" />
+		</_listComponent>
+	</GameObject>
+</Prefab>

@@ -6,6 +6,7 @@
 #include "Core/Log/Logger.h"
 #include "Core/Registry/RegistrationList.h"
 #include "Core/String/StringBuilder.h"
+#include "Core/Time/MonotonicClock.h"
 
 #include "Dev/Tools/Client/Automation/Runner/AutomationLogPolicy.h"
 
@@ -21,7 +22,7 @@ namespace sw
              * @brief 감시 값 `Log.Count` 입니다. 실행기가 모은 줄 가운데 종류 id 가 key 인 줄 수 — 로그로만 드러나는 비동기 사건(GPU 메시지 되읽기)을 고정 대기 없이 `<WaitUntil>` 로 기다린다.
              * @details 수집기는 실행기의 값 멤버라 감시 값 문맥으로 받는다(`AutomationWatchQuery::_pLogCounter`) — 전역 수집기를 찾지 않는다. 문맥이 없으면(녹화기) 값이 없다.
              */
-            [[nodiscard]] static bool readLogCount( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
+            [[nodiscard]] static bool tryGetLogCount( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
             {
                 if ( query._pLogCounter == nullptr )
                 {
@@ -35,18 +36,20 @@ namespace sw
     } // namespace
 
     // Render 다: 기다리는 줄을 렌더 스레드가 그린 프레임에서 남길 수 있다(GPU 메시지 되읽기 · `RHIContractCheck.Done`). 그리지 않는 프레임으로 기다리면 그 줄이 오지 않는다.
-    SW_AUTOMATION_QUERY_WATCH( logCount, "Log.Count", "Log lines whose log id is key, collected since the scenario started (the same lines <ExpectLog> counts)", &AutomationLogCaptureInternal::readLogCount,
+    SW_AUTOMATION_QUERY_WATCH( logCount, "Log.Count", "Log lines whose log id is key, collected since the scenario started (the same lines <ExpectLog> counts)", &AutomationLogCaptureInternal::tryGetLogCount,
                                false, true, Render );
-} // namespace sw
+    // 같은 수를 Simulation 으로 읽는다: 게임 스레드가 남기는 줄(넷 세션 사건 · 온라인 응답)의 대기가 그리지 않고 배속을 받는다(여러 프로세스 시나리오는 장벽이 가장 느린 프로세스에 묶는다).
+    // 렌더 스레드가 남기는 줄을 이것으로 기다리면 시한 뒤 그려 보기가 `WatchSourceMismatch` 로 진다.
+    SW_AUTOMATION_QUERY_WATCH( logSimulationCount, "Log.SimulationCount", "Log.Count for lines a game step writes: the same count, waited for without drawing", &AutomationLogCaptureInternal::tryGetLogCount,
+                               false, true, Simulation );
 
-namespace sw
-{
     AutomationLogCapture::AutomationLogCapture( size_t maxLogLine )
         : _mutex{}
         , _listLogLine{}
         , _listenerSubscription{}
         , _listFrameStart{}
         , _droppedLineCount{ 0 }
+        , _gapTracker{}
         , _maxLogLine{ maxLogLine }
         , _warningErrorCount{ 0 }
     {
@@ -61,6 +64,10 @@ namespace sw
     {
         if ( _listenerSubscription.isActive() )
             return;
+        {
+            ScopedLock<mutex> lock{ _mutex };
+            _gapTracker.start( MonotonicClock::now() );
+        }
         _listenerSubscription = Logger::registerGlobalListener( SW_DELEGATE_METHOD( LogWrittenDelegate, &AutomationLogCapture::onLogWritten, this ) );
     }
 
@@ -125,6 +132,14 @@ namespace sw
         return 0;
     }
 
+    AutomationLogGap AutomationLogCapture::takeLongestGap( bool bKeep )
+    {
+        if ( _listenerSubscription.isActive() == false )
+            return {};
+        ScopedLock<mutex> lock{ _mutex };
+        return _gapTracker.finishFrame( MonotonicClock::now(), bKeep );
+    }
+
     void AutomationLogCapture::onLogWritten( const LogEntry& entry )
     {
         // 시나리오 안에서 도는 단위 테스트(에디터 자체 테스트 `<EditorSelfTest>`)의 케이스가 기대한 줄은 그 케이스가 판정한다 — 두 번 세지 않는다.
@@ -143,6 +158,7 @@ namespace sw
         line._level       = entry._level;
         line._bRunnerLine = bRunnerLine ? SW_TRUE : SW_FALSE;
         ScopedLock<mutex> lock{ _mutex };
+        _gapTracker.recordLine( line._id, MonotonicClock::now() );
         if ( _listLogLine.size() >= _maxLogLine )
         {
             ++_droppedLineCount; // 버린 줄은 판정하지 못했다 — `evaluateLines` 가 게이트를 지운다

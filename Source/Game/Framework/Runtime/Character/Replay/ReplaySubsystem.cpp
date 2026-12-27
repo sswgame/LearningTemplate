@@ -12,14 +12,16 @@
 #include "Engine/Base/GameTimeScaleSubsystem.h"
 #include "Engine/Base/Module/ModuleRegistrationHostSubsystem.h"
 #include "Engine/Base/QuitRequestSubsystem.h"
+#include "Engine/World/Navigation/Scene/SceneNavigationSubsystem.h"
 #include "Engine/World/Object/Component/CameraComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.inl"
 #include "Engine/World/Object/GameObject/Registry/CameraRegistry.h"
+#include "Engine/World/Object/GameObject/Registry/PrimitiveRegistry.h"
 #include "Engine/World/Replay/ReplayFile.h"
 #include "Engine/World/Replay/ReplayLaunchSubsystem.h"
+#include "Engine/World/Scene/GameObjectHash.h"
 #include "Engine/World/Scene/Scene.h"
-#include "Engine/World/Scene/SceneObjectHash.h"
 #include "Engine/World/Scene/SceneStreamingSubsystem.h"
 #include "Engine/World/Scene/SceneSubsystem.h"
 
@@ -30,10 +32,11 @@
 #include "Game/Framework/Runtime/Character/Camera/CameraPose.h"
 #include "Game/Framework/Runtime/Character/Camera/PhotoModeCamera.h"
 #include "Game/Framework/Runtime/Character/Control/ControlSystem.h"
-#include "Game/Framework/Runtime/Character/Control/Controller/ControlSceneRewindWorld.h"
+#include "Game/Framework/Runtime/Character/Control/Controller/ControlSceneRewindTarget.h"
 #include "Game/Framework/Runtime/Character/Replay/ReplayPlayer.h"
 #include "Game/Framework/Runtime/Character/Replay/ReplayRecorder.h"
 
+#include "Foundation/Network/DevOnlineExtension.h"
 #include "Foundation/Object/GameObjectHandle.h"
 
 namespace sw
@@ -50,26 +53,43 @@ namespace sw
 
             static GameObjectManager* findActiveManager()
             {
-                return game::findActiveObjectManager();
+                return game::ActiveSceneUtil::findActiveObjectManager();
             }
 
+            /** @brief 명령줄 기록 · 재생의 결과로 프로세스를 끝냅니다. 실패는 앞서 걸린 정상 종료(`quit` · 창 닫기)를 덮고, 먼저 걸린 실패 코드는 그대로 둔다. */
             static void requestQuit( ProcessExitCode exitCode )
             {
-                if ( QuitRequestSubsystem* const pQuit = game::findSubsystem<QuitRequestSubsystem>() )
-                    pQuit->request( exitCode );
+                QuitRequestSubsystem* const pQuit = game::findSubsystem<QuitRequestSubsystem>();
+                if ( pQuit != nullptr && pQuit->getExitCode() == ProcessExitCode::Passed )
+                    pQuit->replaceRequest( exitCode );
             }
         };
+
+        /**
+         * @struct ReplayOtherBuildDevExtension
+         * @brief 다른 빌드가 기록한 리플레이를 트는 개발 허용입니다(`DevOnlineExtension.h`). 값이 걸려 있지 않은 구성(배포)은 거절한다.
+         * @details 한 기록을 x64 와 ARM64 서버에서 틀어 결정성을 견주는 데 쓴다. 빌드 id 는 링크마다 달라 이 허용이 없으면 견줄 수 없다.
+         */
+        struct ReplayOtherBuildDevExtension
+        {
+            static SW_DECLARE_REGISTRATION_SLOT( getDevOnline, const ReplayOtherBuildDevExtension );
+        };
+
+        constexpr ReplayOtherBuildDevExtension kReplayOtherBuildDevExtension{};
     } // namespace
+
+    SW_DEFINE_DEV_ONLINE_EXTENSION( ReplayOtherBuildDevExtension, "a replay recorded by another build" )
+    SW_REGISTER_DEV_ONLINE_EXTENSION( ReplayOtherBuildDevExtension, kReplayOtherBuildDevExtension );
 
     struct ReplaySubsystem::Recording
     {
         GameObjectManager&         _manager;
-        ControlSceneRewindWorld    _world;
+        ControlSceneRewindTarget   _world;
         unique_ptr<ReplayRecorder> _pRecorder;         ///< 세계 주소를 빌린다(이 묶음이 힙에 있어 흔들리지 않는다)
         uint64                     _streamingSerial;   ///< 도착을 마지막으로 거둔 스트리밍 번호(`SceneStreamingSubsystem::getChangeSerial`)
         vector<uint64>             _listArrival;       ///< 거둔 셀 키(프레임마다 다시 쓴다)
         vector<uint8>              _killcamKey;        ///< 킬캠이 돌아올 죽은 자리의 키(킬캠 중이 아니면 비었다)
-        vector<SceneObjectHash>    _listKillcamObject; ///< 죽은 자리의 오브젝트별 해시(복귀한 자리와 견주고, 다르면 오브젝트 이름을 남긴다)
+        vector<GameObjectHash>     _listKillcamObject; ///< 죽은 자리의 오브젝트별 해시(복귀한 자리와 견주고, 다르면 오브젝트 이름을 남긴다)
 
         // 세계의 고정 dt 는 되감기 세션(`stepTick`)만 쓴다. 기록 · 재생은 틱마다 기록한 dt 로 돈다.
         // 이 세계는 틀 트랙을 읽지 않아(`loadRecording` 을 부르지 않는다) 킬캠 복귀의 키 복원이 폰을 의도 재생에 넘기지 않는다.
@@ -87,18 +107,18 @@ namespace sw
 
     struct ReplaySubsystem::Playback
     {
-        GameObjectManager&      _manager;
-        ReplayFile              _file;
-        ControlSceneRewindWorld _world;
-        ReplayPlayer            _player;             ///< 파일 · 세계 주소를 빌린다(위 칸이 먼저 서고 늦게 사라진다)
-        GameObjectHandle        _freeCamera;         ///< 재생 카메라 오브젝트(자유 시점이 꺼져 있으면 빈 핸들)
-        Subscription            _freeCameraCut;      ///< 재생 카메라가 쥔 컷 자리
-        CameraPose              _freeCameraBase;     ///< 자유 시점을 켤 때 화면 카메라의 렌즈 · 후처리(움직임이 그 위에 자리 · 시선 · 시야각을 덮는다)
-        PhotoModeCamera         _freeCameraMotion;   ///< 재생 카메라의 자리 · 시선 · 시야각(키 복원 뒤 다시 세울 값이기도 하다)
-        PhotoModeControls       _freeCameraControls; ///< 재생 카메라를 움직이는 포토 모드 조작 맵
-        Subscription            _pauseRequest;       ///< 호스트의 게임 시간을 0 으로 붙잡는다. 맨 먼저 풀린다
-        Subscription            _sceneUpdateHold;    ///< 호스트 프레임이 재생 중인 씬을 틱하지 않게 한다 — 씬은 재생 세계만 돌린다(`SceneSubsystem::holdActiveSceneUpdate`)
-        uint8                   _bFreeCamera : 1;
+        GameObjectManager&       _manager;
+        ReplayFile               _file;
+        ControlSceneRewindTarget _world;
+        ReplayPlayer             _player;             ///< 파일 · 세계 주소를 빌린다(위 칸이 먼저 서고 늦게 사라진다)
+        GameObjectHandle         _freeCamera;         ///< 재생 카메라 오브젝트(자유 시점이 꺼져 있으면 빈 핸들)
+        Subscription             _freeCameraCut;      ///< 재생 카메라가 쥔 컷 자리
+        CameraPose               _freeCameraBase;     ///< 자유 시점을 켤 때 화면 카메라의 렌즈 · 후처리(움직임이 그 위에 자리 · 시선 · 시야각을 덮는다)
+        PhotoModeCamera          _freeCameraMotion;   ///< 재생 카메라의 자리 · 시선 · 시야각(키 복원 뒤 다시 세울 값이기도 하다)
+        PhotoModeControls        _freeCameraControls; ///< 재생 카메라를 움직이는 포토 모드 조작 맵
+        Subscription             _pauseRequest;       ///< 호스트의 게임 시간을 0 으로 붙잡는다. 맨 먼저 풀린다
+        Subscription             _sceneUpdateHold;    ///< 호스트 프레임이 재생 중인 씬을 틱하지 않게 한다 — 씬은 재생 세계만 돌린다(`SceneSubsystem::suspendActiveSceneUpdate`)
+        uint8                    _bFreeCamera : 1;
 
         Playback( IGameStateHost& instance, GameObjectManager& manager, ReplayFile file )
             : _manager{ manager }
@@ -162,7 +182,11 @@ namespace sw
     void ReplaySubsystem::startLaunchRequest()
     {
         // 리플레이 하나는 씬 하나다. 첫 씬이 서고 맡긴 이동이 없을 때 건다(곧 내려갈 씬에 걸지 않는다).
-        if ( ReplaySubsystemInternal::findActiveManager() == nullptr || _sceneFlow.hasPendingSceneLoad() )
+        const GameObjectManager* const pManager = ReplaySubsystemInternal::findActiveManager();
+        if ( pManager == nullptr || _sceneFlow.hasPendingSceneLoad() )
+            return;
+        // 메시 · 클립은 워커가 읽어 도착하는 틱이 실행마다 다르다. 덜 온 씬에서 시작하면 기록에 그 틱이 들고, 이미 다 읽은 재생의 첫 틱이 갈린다.
+        if ( pManager->getPrimitiveRegistry().countAssetWaiters() > 0 || pManager->getSubsystem<SceneNavigationSubsystem>().getWaitingMeshCount() > 0 )
             return;
         _bLaunchPending                = SW_FALSE;
         ReplayLaunchSubsystem* pLaunch = game::findSubsystem<ReplayLaunchSubsystem>();
@@ -284,7 +308,7 @@ namespace sw
         pPlayback->_pauseRequest      = pTimeScale->addPauseRequest( GamePauseReason::Host );
         SceneSubsystem* const pScenes = game::findSubsystem<SceneSubsystem>();
         if ( pScenes != nullptr )
-            pPlayback->_sceneUpdateHold = pScenes->holdActiveSceneUpdate();
+            pPlayback->_sceneUpdateHold = pScenes->suspendActiveSceneUpdate();
         _pPlayback       = std::move( pPlayback );
         _lastPlaybackEnd = ReplayPlaybackEnd::None;
         return {};
@@ -344,12 +368,12 @@ namespace sw
         }
         // 재생기는 이 틱에서 같은 키로 돌아가므로 해시가 달라도 기록은 맞다. 다르면 키 복원이 상태를 잃는 것이라 플레이어가 본 게임이 바뀐다.
         // 두 목록이 한 프로세스에 다 있으므로 리플레이 요약(이름 해시) 대신 이름 그대로 견준다.
-        vector<SceneObjectHash> listRestored;
+        vector<GameObjectHash> listRestored;
         ControlSystem::collectStateObjects( recording._manager, listRestored );
-        const uint64   restoredHash = SceneObjectHash::fold( listRestored );
-        const uint64   deathHash    = SceneObjectHash::fold( recording._listKillcamObject );
+        const uint64   restoredHash = GameObjectHash::fold( listRestored );
+        const uint64   deathHash    = GameObjectHash::fold( recording._listKillcamObject );
         vector<string> listDiffering;
-        if ( SceneObjectHash::findDifferingObjects( recording._listKillcamObject, listRestored, listDiffering ) )
+        if ( GameObjectHash::findDifferingObjects( recording._listKillcamObject, listRestored, listDiffering ) )
         {
             const string differing = StringUtil::join( listDiffering, ", " );
             SW_LOG_ERROR_ID( "ReplaySubsystem.KillcamStateDiffers", "Replay killcam: the state restored at death tick %# hashes %# but was %# before the killcam, differing objects: %# - the key snapshot loses state",
@@ -535,9 +559,16 @@ namespace sw
         const optional<uint64> buildID = ModuleRegistrationHostSubsystem::findThisBuildID();
         if ( buildID.has_value() == false )
             return unexpected( Error{ ErrorKind::Unsupported, "this build has no build id to check the replay against" } );
-        ReplayFile file;
-        if ( file.readFile( path, *buildID ) == false )
+        // 배포는 다른 빌드의 기록을 거절한다. 개발 구성은 알리고 튼다 — 재생기가 틱마다 기록한 상태 해시와 견주어 갈라지면 멈춘다(`Replay.Diverged`).
+        const optional<uint64> expectedBuildID = DevOnlineExtension<ReplayOtherBuildDevExtension>::isRegistered() ? optional<uint64>{} : buildID;
+        ReplayFile             file;
+        if ( file.readFile( path, expectedBuildID ) == false )
             return unexpected( Error{ ErrorKind::InvalidArgument, "the replay file was refused (see the error above)", path.c_str() } );
+        if ( file.getBuildID() != *buildID )
+        {
+            SW_LOG_WARNING_ID( "ReplaySubsystem.OtherBuild", "Replay '%#' was recorded by build %# and this build is %# - a divergence may come from code changes between the two builds", path.c_str(),
+                               file.getBuildID(), *buildID );
+        }
         return file;
     }
 

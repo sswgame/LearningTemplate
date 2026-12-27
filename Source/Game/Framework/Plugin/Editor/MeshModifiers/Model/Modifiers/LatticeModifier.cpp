@@ -12,14 +12,45 @@
 #include "Core/Math/MathUtil.h"
 
 #include "Engine/Data/Serialization/JSON/JSONDocument.h"
+#include "Engine/Data/Serialization/JSON/JSONFields.h"
 
 #include "Game/Framework/Plugin/Editor/MeshModifiers/Model/Stack/MeshModifierRegistry.h"
-#include "Game/Framework/Plugin/Editor/MeshModifiers/Model/Stack/ModifierGizmoLogic.h"
+#include "Game/Framework/Plugin/Editor/MeshModifiers/Model/Stack/ModifierGizmoMath.h"
 
-#include "mesh/mesh_modifier_math.hlsli" // 격자 상자 좌표 식(GPU mesh_modifier.hlsli 와 한 벌)
+#include "shared/mesh/mesh_modifier_math.hlsli" // 격자 상자 좌표 식(GPU mesh_modifier.hlsli 와 한 벌)
+
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw::editor
 {
+    /** @brief 격자 추가 상태(`extra`)의 상자입니다. `valid` 가 거짓이면 입력 정점의 상자를 쓰므로 모서리를 적지 않습니다. */
+    REFLECT()
+    struct LatticeBoxParams
+    {
+        REFLECT_BODY();
+
+        PROPERTY()
+        bool _bValid{ false };
+        PROPERTY()
+        float3 _min{ 0.0f, 0.0f, 0.0f };
+        PROPERTY()
+        float3 _max{ 0.0f, 0.0f, 0.0f };
+    };
+
+    /** @brief 격자 모디파이어의 추가 상태(`extra`)입니다. 제어점은 x · y · z 를 이어 적은 수 목록이고 수는 해상도 셋의 곱 × 3 입니다. */
+    REFLECT()
+    struct LatticeExtraParams
+    {
+        REFLECT_BODY();
+
+        PROPERTY()
+        LatticeBoxParams _box{};
+        PROPERTY( Required, Name = "resolution" )
+        int32 _arrResolution[3]{ 0, 0, 0 };
+        PROPERTY( Required, Name = "controlPoints" )
+        vector<float32> _listControlPoint{};
+    };
+
     namespace
     {
         struct LatticeModifierInternal
@@ -35,10 +66,7 @@ namespace sw::editor
             }
         };
     } // namespace
-} // namespace sw::editor
 
-namespace sw::editor
-{
     LatticeModifier::LatticeModifier( int32 resolution )
         : MeshModifier()
         , _box{ AABB::empty() }
@@ -97,12 +125,15 @@ namespace sw::editor
         const JSONValue box = object.set( "box" );
         box.setObject();
         box.set( "valid" ).setBool( _box.isValid() );
-        const JSONValue boxMin = box.set( "min" );
-        boxMin.setArray();
-        boxMin.appendFloat3( _box._min );
-        const JSONValue boxMax = box.set( "max" );
-        boxMax.setArray();
-        boxMax.appendFloat3( _box._max );
+        if ( _box.isValid() )
+        {
+            const JSONValue boxMin = box.set( "min" );
+            boxMin.setArray();
+            boxMin.appendFloat3( _box._min );
+            const JSONValue boxMax = box.set( "max" );
+            boxMax.setArray();
+            boxMax.appendFloat3( _box._max );
+        }
 
         const JSONValue resolution = object.set( "resolution" );
         resolution.setArray();
@@ -120,51 +151,25 @@ namespace sw::editor
 
     bool LatticeModifier::readExtraJSON( const JSONValue& object )
     {
-        const JSONValue box = object.get( "box" );
-        _box                = AABB::empty();
-        bool bBoxValid      = false;
-        if ( box.isObject() && box.readMember( "valid", Requirement::Optional, bBoxValid ) == false )
+        // 다 읽고 크기까지 맞을 때만 옮긴다 — 실패하면 쓰던 격자 그대로다.
+        const auto [extra, bExtraRead] = JSONFields::readProperties<LatticeExtraParams>( object, "lattice extra" );
+        const int32 countX             = extra._arrResolution[0];
+        const int32 countY             = extra._arrResolution[1];
+        const int32 countZ             = extra._arrResolution[2];
+        const bool  bValidSize         = clampResolution( countX ) == countX && clampResolution( countY ) == countY && clampResolution( countZ ) == countZ;
+        if ( bExtraRead == false || bValidSize == false )
             return false;
-        if ( bBoxValid )
-        {
-            const JSONValue boxMin    = box.get( "min" );
-            const JSONValue boxMax    = box.get( "max" );
-            const bool      bValidBox = boxMin.isArray() && boxMin.size() == 3 && boxMax.isArray() && boxMax.size() == 3 && boxMin.readFloat3( 0, _box._min ) &&
-                                   boxMax.readFloat3( 0, _box._max );
-            if ( bValidBox == false )
-            {
-                _box = AABB::empty();
-                return false;
-            }
-        }
-
-        const JSONValue resolution          = object.get( "resolution" );
-        const JSONValue points              = object.get( "controlPoints" );
-        const bool      bInvalidLatticeData = resolution.isArray() == false || resolution.size() != 3 || points.isArray() == false;
-        if ( bInvalidLatticeData )
+        if ( extra._listControlPoint.size() != MathUtil::multiplySize( countX, countY, countZ, 3 ) )
             return false;
-        const optional<int32> countX     = resolution.at( 0 ).read<int32>();
-        const optional<int32> countY     = resolution.at( 1 ).read<int32>();
-        const optional<int32> countZ     = resolution.at( 2 ).read<int32>();
-        const bool            bCountRead = countX.has_value() && countY.has_value() && countZ.has_value();
-        const bool            bValidSize = bCountRead && kMinResolution <= *countX && *countX <= kMaxResolution && kMinResolution <= *countY && *countY <= kMaxResolution &&
-                                kMinResolution <= *countZ && *countZ <= kMaxResolution;
-        if ( bValidSize == false || points.size() != MathUtil::multiplySize( *countX, *countY, *countZ, 3 ) )
+        _box    = extra._box._bValid ? AABB{ extra._box._min, extra._box._max } : AABB::empty();
+        _countX = countX;
+        _countY = countY;
+        _countZ = countZ;
+        _listControlPoint.clear();
+        _listControlPoint.reserve( MathUtil::multiplySize( countX, countY, countZ ) );
+        for ( size_t index = 0; index < extra._listControlPoint.size(); index += 3 )
         {
-            resetToIdentity();
-            return false;
-        }
-        _countX = *countX;
-        _countY = *countY;
-        _countZ = *countZ;
-        _listControlPoint.assign( MathUtil::multiplySize( _countX, _countY, _countZ ), float3{ 0.0f, 0.0f, 0.0f } );
-        for ( size_t index = 0; index < _listControlPoint.size(); ++index )
-        {
-            if ( points.readFloat3( index * 3, _listControlPoint[index] ) == false )
-            {
-                resetToIdentity();
-                return false;
-            }
+            _listControlPoint.push_back( float3{ extra._listControlPoint[index], extra._listControlPoint[index + 1], extra._listControlPoint[index + 2] } );
         }
         syncResolutionParams();
         return true;
@@ -278,7 +283,7 @@ namespace sw::editor
         MeshModifier::setComponent( mirroredDelta, mirrorAxisIndex, -MeshModifier::getComponent( delta, mirrorAxisIndex ) );
         for ( const int32 index : listIndex )
         {
-            const optional<int32> mirrorIndex = ModifierGizmoLogic::findMirrorIndex( index, _countX, _countY, _countZ, mirrorAxisIndex );
+            const optional<int32> mirrorIndex = ModifierGizmoMath::findMirrorIndex( index, _countX, _countY, _countZ, mirrorAxisIndex );
             if ( mirrorIndex.has_value() == false )
                 continue;
             const bool bSelected = *mirrorIndex == index || VectorUtil::contains( listIndex, *mirrorIndex );
@@ -365,10 +370,7 @@ namespace sw::editor
         setScalar( _resolutionYParam, static_cast<float32>( _countY ) );
         setScalar( _resolutionZParam, static_cast<float32>( _countZ ) );
     }
-} // namespace sw::editor
 
-namespace sw::editor
-{
     namespace
     {
         /** @brief 해상도 @p TResolution 의 격자입니다. FFD 2x2x2(삼선형) · 3x3x3(2차) · 4x4x4(3차)는 시작 해상도만 다른 같은 모디파이어라 파생 형식 없이 등록 id 만 나눈다. */
@@ -379,14 +381,11 @@ namespace sw::editor
         }
     } // namespace
 
-    SW_MESH_MODIFIER( LatticeModifier, "lattice", "Lattice (Custom)", "Lattice", SW_MODIFIER_LATTICE );
-    SW_MESH_MODIFIER_PRESET( LatticeFFD2, "ffd2", "FFD 2x2x2", "Lattice", &createLatticePreset<2>, SW_MODIFIER_FFD2 );
-    SW_MESH_MODIFIER_PRESET( LatticeFFD3, "ffd3", "FFD 3x3x3", "Lattice", &createLatticePreset<3>, SW_MODIFIER_FFD3 );
-    SW_MESH_MODIFIER_PRESET( LatticeFFD4, "ffd4", "FFD 4x4x4", "Lattice", &createLatticePreset<4>, SW_MODIFIER_FFD4 );
-} // namespace sw::editor
+    SW_GAME_MESH_MODIFIER( LatticeModifier, "lattice", "Lattice (Custom)", "Lattice", SW_MODIFIER_LATTICE );
+    SW_GAME_MESH_MODIFIER_PRESET( LatticeFFD2, "ffd2", "FFD 2x2x2", "Lattice", &createLatticePreset<2>, SW_MODIFIER_FFD2 );
+    SW_GAME_MESH_MODIFIER_PRESET( LatticeFFD3, "ffd3", "FFD 3x3x3", "Lattice", &createLatticePreset<3>, SW_MODIFIER_FFD3 );
+    SW_GAME_MESH_MODIFIER_PRESET( LatticeFFD4, "ffd4", "FFD 4x4x4", "Lattice", &createLatticePreset<4>, SW_MODIFIER_FFD4 );
 
-namespace sw::editor
-{
     /**
      * @brief 스프라이트 사각형 메시(XY 평면)에 2 차원 격자 자유 형태 변형(베른슈타인 FFD)을 거는 모디파이어입니다. Z 는 그대로 둡니다.
      * @details 스프라이트 메시(`SlicedSpriteDef`)는 XY 평면에 폭 · 높이로 놓인 사각형이라, 3 차원 격자(`LatticeModifier`) 대신 XY 만 보는 단순판을 따로 둔다.
@@ -503,7 +502,7 @@ namespace sw::editor
             listOffset[point * kOffsetStride + 1] += delta._y;
             if ( bMirror )
             {
-                const optional<int32> mirror = ModifierGizmoLogic::findMirrorIndex( index, countX, countY, 1, mirrorAxis );
+                const optional<int32> mirror = ModifierGizmoMath::findMirrorIndex( index, countX, countY, 1, mirrorAxis );
                 if ( mirror.has_value() && *mirror != index )
                 {
                     const size_t mirrorPoint = static_cast<size_t>( *mirror );
@@ -534,5 +533,7 @@ namespace sw::editor
         uint32 _offsetsParam;
     };
 
-    SW_MESH_MODIFIER( FFD2DModifier, "ffd2d", "FFD 2D (Sprite)", "Lattice", SW_MODIFIER_FFD2D );
+    SW_GAME_MESH_MODIFIER( FFD2DModifier, "ffd2d", "FFD 2D (Sprite)", "Lattice", SW_MODIFIER_FFD2D );
 } // namespace sw::editor
+
+#include "LatticeModifier.cpp.gen.inl"

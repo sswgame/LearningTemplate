@@ -323,7 +323,7 @@ SW_TEST_CASE( AssetRefTest, EmptyRequiredReferenceIsMissing )
  */
 SW_TEST_CASE( AssetRefTest, UnionKindAcceptsItsMemberKindsPaths )
 {
-    static_assert( AudioPlayableAsset::kAssetType._suffixCount == 0 && AudioPlayableAsset::kAssetType.canTellPath(), "the sound reference owns no suffix of its own" );
+    static_assert( AudioPlayableAsset::kAssetType._suffixCount == 0 && AudioPlayableAsset::kAssetType.canIdentifyPath(), "the sound reference owns no suffix of its own" );
     SW_EXPECT_TRUE( AssetRefBase::isPathOfTarget( "game/sfx/step.OGG", AudioPlayableAsset::kAssetType ) );
     SW_EXPECT_TRUE( AssetRefBase::isPathOfTarget( "game/sfx/wind.audiograph.xml", AudioPlayableAsset::kAssetType ) );
     SW_EXPECT_FALSE( AssetRefBase::isPathOfTarget( "game/music/theme.music.xml", AudioPlayableAsset::kAssetType ) );

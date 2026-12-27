@@ -1,5 +1,7 @@
 #include "pch.h"
 
+#include "Engine/Data/Serialization/Serializer/Archive.h"
+
 #include "Game/Framework/Kits/Genre/Action/MechArena/MechHangar.h"
 
 #include "Framework/TestCaseRegistration.h"
@@ -35,37 +37,83 @@ SW_TEST_CASE_F( MechHangarTest, DevelopNeedsPointsAndParent )
 {
     SW_EXPECT_TRUE( _hangar.isOwned( hashed_string( "trooper" ) ) ); // 트리 밖 기체는 처음부터
     SW_EXPECT_FALSE( _hangar.isOwned( hashed_string( "vanguard" ) ) );
-    SW_EXPECT_TRUE( _hangar.develop( hashed_string( "vanguard" ) ) == SkillResult::NotEnoughPoints );
+    SW_EXPECT_TRUE( _hangar.unlockMech( hashed_string( "vanguard" ) ) == SkillResult::NotEnoughPoints );
     _hangar.earn( 200 );
-    SW_EXPECT_TRUE( _hangar.develop( hashed_string( "bulwark" ) ) == SkillResult::RequirementMissing );
-    SW_EXPECT_TRUE( _hangar.develop( hashed_string( "vanguard" ) ) == SkillResult::Ok );
+    SW_EXPECT_TRUE( _hangar.unlockMech( hashed_string( "bulwark" ) ) == SkillResult::RequirementMissing );
+    SW_EXPECT_TRUE( _hangar.unlockMech( hashed_string( "vanguard" ) ) == SkillResult::Ok );
     SW_EXPECT_TRUE( _hangar.isOwned( hashed_string( "vanguard" ) ) );
     SW_EXPECT_EQUAL( 150, _hangar.getPoints() );
-    SW_EXPECT_TRUE( _hangar.developNext() == hashed_string( "bulwark" ) );
+    SW_EXPECT_TRUE( _hangar.unlockNextMech() == hashed_string( "bulwark" ) );
     SW_EXPECT_EQUAL( 0, _hangar.getPoints() );
-    SW_EXPECT_FALSE( _hangar.developNext().has_value() );
+    SW_EXPECT_FALSE( _hangar.unlockNextMech().has_value() );
 }
 
-SW_TEST_CASE_F( MechHangarTest, TextRestoresOwnership )
+SW_TEST_CASE_F( MechHangarTest, SavedBytesRestoreOwnership )
 {
     _hangar.earn( 80 );
-    SW_EXPECT_TRUE( _hangar.develop( hashed_string( "vanguard" ) ) == SkillResult::Ok );
+    SW_EXPECT_TRUE( _hangar.unlockMech( hashed_string( "vanguard" ) ) == SkillResult::Ok );
+    Archive written;
+    _hangar.writeState( written );
     MechHangar restored;
     restored.initialize( &_tree );
-    SW_EXPECT_TRUE( restored.fromText( _hangar.toText() ) );
+    Archive reading( written.getData(), written.getSize() );
+    SW_EXPECT_TRUE( restored.readState( reading ) );
     SW_EXPECT_TRUE( restored.isOwned( hashed_string( "vanguard" ) ) );
-    SW_EXPECT_FALSE( restored.isOwned( hashed_string( "bulwark" ) ) );
+    SW_EXPECT_FALSE( restored.isOwned( hashed_string( "bulwark" ) ) ); // 읽은 뒤에도 트리를 본다
     SW_EXPECT_EQUAL( 30, restored.getPoints() );
 }
 
-SW_TEST_CASE_F( MechHangarTest, BadTextIsRefusedAndKeepsState )
+SW_TEST_CASE_F( MechHangarTest, BadBytesAreRefusedAndKeepState )
 {
+    // 부모 없이 가진 기체, 트리에 없는 기체, 음수 점수를 형식 그대로 꾸민다.
+    const auto isAccepted = [this]( const utf8* pMechID, int32 points, const utf8* pLiveryID )
+    {
+        Archive written;
+        {
+            StateIO io( written );
+            io.header( MechHangar::kStateFormat );
+            vector<hashed_string> listMechID{ hashed_string( pMechID ) };
+            io.value( points );
+            io.list( listMechID, []( StateIO& element, hashed_string& mechID )
+            { element.value( mechID ); } );
+            vector<MechLiveryChoice> listLivery{
+                MechLiveryChoice{ hashed_string( pMechID ), hashed_string( pLiveryID ) }
+            };
+            io.list( listLivery, []( StateIO& element, MechLiveryChoice& choice )
+            {
+                element.value( choice._mechID );
+                element.value( choice._liveryID );
+            } );
+        }
+        Archive reading( written.getData(), written.getSize() );
+        return _hangar.readState( reading );
+    };
     _hangar.earn( 10 );
-    SW_EXPECT_FALSE( _hangar.fromText( "vanguard\n" ) );               // 포인트 줄이 없다
-    SW_EXPECT_FALSE( _hangar.fromText( "points=abc\n" ) );             // 수가 아니다
-    SW_EXPECT_FALSE( _hangar.fromText( "points=0\nbulwark\n" ) );      // 부모 없이 가진 기체
-    SW_EXPECT_FALSE( _hangar.fromText( "points=0\nunknown_mech\n" ) ); // 트리에 없는 기체
+    SW_EXPECT_FALSE( isAccepted( "bulwark", 0, "azure" ) );
+    SW_EXPECT_FALSE( isAccepted( "unknown_mech", 0, "azure" ) );
+    SW_EXPECT_FALSE( isAccepted( "vanguard", -1, "azure" ) );
+    SW_EXPECT_FALSE( isAccepted( "vanguard", 5, "" ) ); // 이름 없는 도색
+    const uint8 empty = 0;
+    Archive     truncated( &empty, 0 );
+    SW_EXPECT_FALSE( _hangar.readState( truncated ) );
     SW_EXPECT_EQUAL( 10, _hangar.getPoints() );
+    SW_EXPECT_TRUE( isAccepted( "vanguard", 5, "azure" ) ); // 꾸민 바이트가 형식과 맞다
+}
+
+SW_TEST_CASE_F( MechHangarTest, LiveryIsSavedPerMech )
+{
+    SW_EXPECT_TRUE( _hangar.getLivery( hashed_string( "trooper" ) ).empty() );
+    _hangar.setLivery( hashed_string( "trooper" ), hashed_string( "crimson" ) );
+    _hangar.setLivery( hashed_string( "duelist" ), hashed_string( "azure" ) );
+    _hangar.setLivery( hashed_string( "trooper" ), hashed_string( "desert" ) );
+    Archive written;
+    _hangar.writeState( written );
+    MechHangar restored;
+    restored.initialize( &_tree );
+    Archive reading( written.getData(), written.getSize() );
+    SW_EXPECT_TRUE( restored.readState( reading ) );
+    SW_EXPECT_TRUE( restored.getLivery( hashed_string( "trooper" ) ) == hashed_string( "desert" ) );
+    SW_EXPECT_TRUE( restored.getLivery( hashed_string( "duelist" ) ) == hashed_string( "azure" ) );
 }
 
 SW_TEST_FILE_END()

@@ -63,7 +63,7 @@ SW_TEST_CASE( UIStyleTest, FieldTableMatchesReflection )
     {
         SW_EXPECT_TRUE( listProperty[index]._name.view() == string_view( Util::kArrFieldName[index] ) );
         UIStyleField field{ UIStyleField::Count };
-        SW_EXPECT_TRUE( UIStyleFieldTable::tryFindField( Util::kArrFieldName[index], field ) );
+        SW_EXPECT_TRUE( UIStyleFieldTable::tryGetField( Util::kArrFieldName[index], field ) );
         SW_EXPECT_EQUAL( index, static_cast<uint32>( field ) );
     }
 }
@@ -72,14 +72,14 @@ SW_TEST_CASE( UIStyleTest, FieldTableMatchesReflection )
 SW_TEST_CASE( UIStyleTest, UnknownFieldNameIsNotFound )
 {
     UIStyleField field{ UIStyleField::Opacity };
-    SW_EXPECT_FALSE( UIStyleFieldTable::tryFindField( "_nothing", field ) );
-    SW_EXPECT_FALSE( UIStyleFieldTable::tryFindField( "backgroundColor", field ) );
-    SW_EXPECT_FALSE( UIStyleFieldTable::tryFindField( "", field ) );
+    SW_EXPECT_FALSE( UIStyleFieldTable::tryGetField( "_nothing", field ) );
+    SW_EXPECT_FALSE( UIStyleFieldTable::tryGetField( "backgroundColor", field ) );
+    SW_EXPECT_FALSE( UIStyleFieldTable::tryGetField( "", field ) );
     SW_EXPECT_EQUAL( UIStyleField::Opacity, field );
 
     SW_EXPECT_LOG( "Serialization.NameCaseMismatch" );
-    SW_EXPECT_TRUE( UIStyleFieldTable::tryFindField( "_BackgroundColor", field ) );
-    SW_EXPECT_TRUE( UIStyleFieldTable::tryFindField( "_backgroundColor", field ) );
+    SW_EXPECT_TRUE( UIStyleFieldTable::tryGetField( "_BackgroundColor", field ) );
+    SW_EXPECT_TRUE( UIStyleFieldTable::tryGetField( "_backgroundColor", field ) );
 }
 
 /** @brief [UIStyleTest] 플래그 표 — 레이아웃 · 자손 · 상속이 CSS 의 뜻과 같다. 범위 밖 번호는 0 이다 */

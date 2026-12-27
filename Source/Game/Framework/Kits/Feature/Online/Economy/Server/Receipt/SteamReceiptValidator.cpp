@@ -91,10 +91,7 @@ namespace sw
         PROPERTY( Name = "items" )
         vector<SteamOrderItem> _listItem{};
     };
-} // namespace sw
 
-namespace sw
-{
     namespace
     {
         struct SteamReceiptValidatorInternal
@@ -118,10 +115,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     SteamReceiptValidator::SteamReceiptValidator( SteamReceiptSettings settings, HTTPClient* pHTTPClient )
         : StoreReceiptValidator{
               settings._buyerRule, ReceiptPollSpan{ settings._reportPollInterval, settings._reportLookback, Duration::zero() },
@@ -228,7 +222,7 @@ namespace sw
 
     expected<HTTPClientRequest> SteamReceiptValidator::makeHTTPRequest( const ReceiptCall& call, UnixMilliseconds /*now*/ )
     {
-        string              url        = call._kind == ReceiptCall::Kind::RefundPage ? makeReportURL( getRefundPollSpan().getFrom() ) : makeQueryURL( call._query._transactionID );
+        string              url        = call._kind == ReceiptCall::Kind::RefundPage ? makeReportURL( getRefundPollSpan().getQueryStartTime() ) : makeQueryURL( call._query._transactionID );
         expected<SecureURL> sameOrigin = _settings._baseURL.parseSameOrigin( url );
         StringUtil::wipeSecret( url ); // 출판사 키를 실은 글이다
         if ( sameOrigin.has_value() == false )

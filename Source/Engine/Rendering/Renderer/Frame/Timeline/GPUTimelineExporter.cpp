@@ -14,7 +14,7 @@ namespace sw
     namespace
     {
         /** @brief 슬롯 하나의 값을 GPU 시계 나노초로 바꿉니다. 음수(기록되지 않은 슬롯)면 false 입니다. */
-        [[nodiscard]] bool findSlotNanos( const RHITimestampFrame& frame, uint32 slot, int64& outNanos )
+        [[nodiscard]] bool tryGetSlotNanos( const RHITimestampFrame& frame, uint32 slot, int64& outNanos )
         {
             if ( slot >= frame._listMicro.size() )
                 return false;
@@ -26,9 +26,9 @@ namespace sw
         }
 
         /** @brief 시작 · 끝 슬롯 쌍을 나노초 구간으로 바꿉니다. 한쪽이라도 기록되지 않았거나 끝이 시작보다 앞이면 false 입니다(엔진 프로파일러와 같은 규칙). */
-        [[nodiscard]] bool tryFindSpanNanos( const RHITimestampFrame& frame, uint32 beginSlot, uint32 endSlot, int64& outBeginNanos, int64& outEndNanos )
+        [[nodiscard]] bool tryGetSpanNanos( const RHITimestampFrame& frame, uint32 beginSlot, uint32 endSlot, int64& outBeginNanos, int64& outEndNanos )
         {
-            const bool bWritten = findSlotNanos( frame, beginSlot, outBeginNanos ) && findSlotNanos( frame, endSlot, outEndNanos );
+            const bool bWritten = tryGetSlotNanos( frame, beginSlot, outBeginNanos ) && tryGetSlotNanos( frame, endSlot, outEndNanos );
             return bWritten && outEndNanos >= outBeginNanos;
         }
 
@@ -49,10 +49,7 @@ namespace sw
             }
         }
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     GPUTimelineExporter::GPUTimelineExporter()
         : _listScratchSpan{}
         , _listScratchChildSpan{}
@@ -138,13 +135,13 @@ namespace sw
                 break;
             int64      beginNanos{ 0 };
             int64      endNanos{ 0 };
-            const bool bWritten = listPassSite[passIndex] != nullptr && tryFindSpanNanos( frame, beginSlot, beginSlot + 1u, beginNanos, endNanos );
+            const bool bWritten = listPassSite[passIndex] != nullptr && tryGetSpanNanos( frame, beginSlot, beginSlot + 1u, beginNanos, endNanos );
             if ( bWritten )
                 _listScratchSpan.push_back( Span{ beginNanos, endNanos, listPassSite[passIndex] } );
         }
         int64      computeBeginNanos{ 0 };
         int64      computeEndNanos{ 0 };
-        const bool bFrameGraphWritten = tryFindSpanNanos( frame, GPUTimestampSlotLayout::kComputeBegin, GPUTimestampSlotLayout::kComputeEnd, computeBeginNanos, computeEndNanos );
+        const bool bFrameGraphWritten = tryGetSpanNanos( frame, GPUTimestampSlotLayout::kComputeBegin, GPUTimestampSlotLayout::kComputeEnd, computeBeginNanos, computeEndNanos );
         if ( bFrameGraphWritten )
             _listScratchSpan.push_back( Span{ computeBeginNanos, computeEndNanos, &computeSite } );
         // 프레임 패스(컬링 · 그리드 · 스킨 …)는 프레임 그래프 구간 안의 조각이다 — 형제가 아니라 그 구간의 자식으로 낸다(형제로 내면 겹쳐 잘린다).
@@ -158,7 +155,7 @@ namespace sw
                 break;
             int64      beginNanos{ 0 };
             int64      endNanos{ 0 };
-            const bool bWritten = listFramePassSite[framePassIndex] != nullptr && tryFindSpanNanos( frame, beginSlot, beginSlot + 1u, beginNanos, endNanos );
+            const bool bWritten = listFramePassSite[framePassIndex] != nullptr && tryGetSpanNanos( frame, beginSlot, beginSlot + 1u, beginNanos, endNanos );
             if ( bWritten == false )
                 continue;
             vector<Span>& listQueueSpan = frame._computeQueueMask.test( beginSlot ) ? _listScratchComputeSpan : _listScratchChildSpan;
@@ -181,7 +178,7 @@ namespace sw
         {
             // 3) 프레임 구간 = 프레임 첫 명령 ~ 가장 늦은 끝. 첫 명령 슬롯이 없으면 가장 이른 시작으로 둔다.
             int64 frameBegin{ 0 };
-            if ( findSlotNanos( frame, GPUTimestampSlotLayout::kFrameBegin, frameBegin ) == false )
+            if ( tryGetSlotNanos( frame, GPUTimestampSlotLayout::kFrameBegin, frameBegin ) == false )
                 frameBegin = _listScratchSpan.front()._beginNanos;
             int64 frameEnd = frameBegin;
             for ( const Span& span : _listScratchSpan )

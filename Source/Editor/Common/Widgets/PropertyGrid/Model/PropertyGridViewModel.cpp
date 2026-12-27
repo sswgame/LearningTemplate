@@ -122,8 +122,8 @@ namespace sw::editor
                 if ( scope == EditorPropertyGridScope::None )
                     return nullptr;
                 if ( scope == EditorPropertyGridScope::MainScene )
-                    return editor::getActiveScene();
-                const EditorSelectionSubsystem* pSelection = editor::getFocusedSelection();
+                    return editor::EditorSceneUtil::getActiveScene();
+                const EditorSelectionSubsystem* pSelection = editor::EditorFocusUtil::getFocusedSelection();
                 return pSelection != nullptr && pSelection->isPreviewScope() ? pSelection->getScene() : nullptr;
             }
 
@@ -139,7 +139,7 @@ namespace sw::editor
             /** @brief @p scope 씬의 오브젝트 @p objectID 의 컴포넌트 @p componentID(0 이면 오브젝트 자신)를 찾습니다. 그 사이 사라졌거나 지우는 중이면 false 입니다. */
             static bool resolveSceneTarget( EditorPropertyGridScope scope, uint64 objectID, uint64 componentID, SceneTarget& outTarget )
             {
-                GameObject* pObject = editor::findObjectInScene( findScene( scope ), objectID );
+                GameObject* pObject = editor::EditorSceneUtil::findObjectInScene( findScene( scope ), objectID );
                 if ( pObject == nullptr )
                     return false;
                 Component* pComponent = componentID != 0 ? pObject->findComponentByID( componentID ) : nullptr;
@@ -165,7 +165,7 @@ namespace sw::editor
              * @brief 씬 대상 편집 하나를 적용합니다(게임 단계) — 대상을 id 로 다시 찾고, 경로를 풀어 쓰고, 모델의 쓰기 길대로 알린다(깊이 0 프로퍼티로).
              * @details 다중 선택은 깊이 0 프로퍼티를 통째로 나머지에 입힌다(되돌리기 구간도 그 단위다). 그 사이 사라진 대상은 조용히 건너뛰고,
              *          풀리지 않는 경로는 오류, 나머지 대상에 입히지 못한 것은 요청마다 경고 한 번으로 남긴다.
-             *          길은 `routeSceneEdit` 가 고른다. 기록은 편집 구간(`PropertyEditSpan::commit`)이 `Record` 일 때만 남기므로, 베이크 잠금(`Refused`)에서 쓰면 기록 없는 편집이 된다.
+             *          길은 `routeSceneEdit` 가 고른다. 기록은 편집 구간(`PropertyEditTransaction::commit`)이 `Record` 일 때만 남기므로, 베이크 잠금(`Refused`)에서 쓰면 기록 없는 편집이 된다.
              */
             static void applySceneEdit( EditorPropertyGridScope scope, uint64 objectID, uint64 componentID, const optional<SceneKey>& sceneKey, const vector<PropertyEditTarget>& listOther,
                                         const PropertyEditRequest& request )
@@ -189,9 +189,9 @@ namespace sw::editor
                     return;
                 // 이 알림을 빠뜨리면 값에 반응하는 상태(트랜스폼 캐시 · 렌더 상태)가 어긋난다. 검증은 로그 없이 맵 검사 결과만 바꾼다(끄는 동안 프레임마다 온다).
                 if ( pComponent != nullptr )
-                    pComponent->onPropertyChanged( request._path._root );
+                    pComponent->onPropertyChanged( PropertyName::fromData( request._path._root ) );
                 else
-                    pObject->onPropertyChanged( request._path._root );
+                    pObject->onPropertyChanged( PropertyName::fromData( request._path._root ) );
                 (void)ObjectValidation::reportGameObject( *pObject, false );
                 if ( listOther.empty() )
                     return;
@@ -285,7 +285,7 @@ namespace sw::editor
             {
                 ReflectCallResult result = ReflectCallResult::NotBound;
                 ReflectedValue    returnValue;
-                PropertyGridObjectEdit::applyObjectEdit( transaction, pObject, label, [&]()
+                PropertyGridObjectEdit::applyObjectEdit( transaction, pObject, label, [&]
                 { result = ReflectionInvoke::callByName( type, pInstance, methodName, listArgument, &returnValue ); } );
                 outResult.record( result, returnValue );
             }
@@ -315,12 +315,12 @@ namespace sw::editor
                 outText.clear();
                 if ( enumInfo._bIsBitFlag == false )
                 {
-                    const utf8* pName = enumInfo.valueToCString( value );
+                    const utf8* pName = enumInfo.getCStringByValue( value );
                     outText           = pName != nullptr ? pName : "<Unknown>";
                     return;
                 }
                 // 저장 글과 같은 규칙(단일 비트 이름만, `EnumInfo::collectFlagNames`)으로 잇는다 — 조합 열거자를 겹쳐 보이지 않는다.
-                const string_view flagsText = enumInfo.toStringFlags( value );
+                const string_view flagsText = enumInfo.getFlagsStringByValue( value );
                 outText                     = flagsText.empty() ? string_view( "<Unknown>" ) : flagsText;
             }
 
@@ -813,8 +813,12 @@ namespace sw::editor
                 const uint32 childRowID = outState._rowCount;
                 appendValueRow( outState, MutableObjectAddress{ pNestedPtr }, nestedProp, childDepth, rootRowID, Hash::compute<HashAlgorithm::Local>( parentKey, static_cast<uint64>( nestedProp._name.getHash() ) ),
                                 PropertyRowChild::Field, bDisabled || editState == PropertyEditState::Disabled, nullptr );
-                outState._listRow[childRowID]._parentRowID = rowID;
-                _listBinding[childRowID]._parentRowID      = rowID;
+                PropertyValueRow& child = outState._listRow[childRowID];
+                child._parentRowID      = rowID;
+                child._markName         = pFieldType->_name.c_str();
+                child._markName += ".";
+                child._markName += nestedProp._name.c_str();
+                _listBinding[childRowID]._parentRowID = rowID;
             } ); // 구조체의 기반 필드도 그린다(컴포넌트와 같은 규칙)
             return;
         }
@@ -1120,9 +1124,9 @@ namespace sw::editor
     void PropertyGridViewModel::notifyPropertyEdited( const PropertyInfo& prop )
     {
         if ( _pComponent != nullptr )
-            _pComponent->onPropertyChanged( prop._name );
+            _pComponent->onPropertyChanged( prop.getPropertyName() );
         else if ( _pObject != nullptr )
-            _pObject->onPropertyChanged( prop._name );
+            _pObject->onPropertyChanged( prop.getPropertyName() );
 
         // 씬 밖 객체(환경설정, 문서)는 대상이 지정한 곳으로 알린다.
         if ( _onEdited.isBound() )
@@ -1212,7 +1216,7 @@ namespace sw::editor
         bool bFound = false;
         pObject->forEachComponent( [pTargetType, &bFound, &outHandle]( const Component* pComponent )
         {
-            const TypeInfo* pType       = pComponent->findCachedTypeInfo();
+            const TypeInfo* pType       = pComponent->getCachedTypeInfo();
             const bool      bTargetType = pType != nullptr && pType->isDerivedFrom( pTargetType );
             if ( bFound || bTargetType == false )
                 return;
@@ -1277,7 +1281,7 @@ namespace sw::editor
     {
         const RowBinding* pBinding = findValueBinding( rowID );
         string            keyText;
-        if ( pBinding == nullptr || PropertyEditRequest::tryFindMapKeyText( *pBinding->_pProp, pBinding->_pProp->getRawPointer( pBinding->_instance.get() ), ordinal, keyText ) == false )
+        if ( pBinding == nullptr || PropertyEditRequest::tryGetMapKeyText( *pBinding->_pProp, pBinding->_pProp->getRawPointer( pBinding->_instance.get() ), ordinal, keyText ) == false )
             return;
         submitContainerEdit( rowID, PropertyEditKind::RemoveMapEntry, 0, keyText, "Remove Map Entry" );
     }
@@ -1302,7 +1306,7 @@ namespace sw::editor
         submitContainerEdit( rowID, PropertyEditKind::AddKeyedElement, 0, text, "Add Set Element" );
     }
 
-    bool PropertyGridViewModel::buildEditPath( uint32 rowID, PropertyEditPath& outPath ) const
+    bool PropertyGridViewModel::tryMakeEditPath( uint32 rowID, PropertyEditPath& outPath ) const
     {
         outPath._listNode.clear();
         uint32 current = rowID;
@@ -1338,7 +1342,7 @@ namespace sw::editor
                     // 그린 순번은 이 프레임에서만 뜻이 있다 — 맵 행(부모)의 컨테이너에서 키 글로 바꿔 담는다.
                     const RowBinding* pMapBinding = findValueBinding( pBinding->_parentRowID );
                     if ( pMapBinding == nullptr ||
-                         PropertyEditRequest::tryFindMapKeyText( *pMapBinding->_pProp, pMapBinding->_pProp->getRawPointer( pMapBinding->_instance.get() ), pBinding->_ordinal, node._keyText ) == false )
+                         PropertyEditRequest::tryGetMapKeyText( *pMapBinding->_pProp, pMapBinding->_pProp->getRawPointer( pMapBinding->_instance.get() ), pBinding->_ordinal, node._keyText ) == false )
                         return false;
                     node._step = PropertyPathStep::MapValue;
                     outPath._listNode.push_back( node );
@@ -1358,14 +1362,14 @@ namespace sw::editor
     void PropertyGridViewModel::submitEdit( uint32 rowID, PropertyEditRequest&& request, string_view undoLabel )
     {
         const RowBinding* pBinding   = findValueBinding( rowID );
-        const bool        bPathBuilt = pBinding != nullptr && _pType != nullptr && buildEditPath( rowID, request._path );
+        const bool        bPathBuilt = pBinding != nullptr && _pType != nullptr && tryMakeEditPath( rowID, request._path );
         if ( bPathBuilt == false )
             return;
         if ( _pObject == nullptr )
         {
             // 씬 밖 대상(환경설정 · 문서) — 주인 패널이 인스턴스 수명을 든다. 지금 적용하고 그 패널에 알린다.
             // 주인이 쓰기를 감싸면(`_applyEdit`) 그 안에서 쓴다. 쓰고 알리면 주인이 전 값을 잡지 못한다.
-            const auto apply = [this, &request]()
+            const auto apply = [this, &request]
             { return request.applyTo( MutableObjectAddress{ _pInstance }, *_pType, getTypeRegistry() ) == PropertyEditResult::Applied; };
             const RowBinding* pRoot    = _applyEdit.isBound() ? findValueBinding( pBinding->_rootRowID ) : nullptr;
             const bool        bApplied = pRoot != nullptr ? _applyEdit( *pRoot->_pProp, SW_DELEGATE_LAMBDA( Delegate<bool()>, apply ) ) : apply();
@@ -1411,7 +1415,7 @@ namespace sw::editor
         if ( _editSpans.isHeld( pRoot->_key ) )
             return; // 끄는 중 — 연 때 찍은 값이 이 구간의 "편집 전" 이다
         const string undoLabel = label.empty() ? PropertyGridLayout::makeUndoLabel( PropertyGridLayout::getPropertyLabel( rootProp ).c_str() ) : string{ label };
-        _editSpans.open( pRoot->_key, PropertyEditSpan::captureProperty( *_pObject, _pComponent, rootProp, _collectEditTargets, undoLabel ) );
+        _editSpans.open( pRoot->_key, PropertyEditTransaction::captureProperty( *_pObject, _pComponent, rootProp, _collectEditTargets, undoLabel ) );
     }
 
     void PropertyGridViewModel::touchRow( uint32 rowID )
@@ -1434,28 +1438,28 @@ namespace sw::editor
             _editSpans.touch( key );
             return;
         }
-        GameObject* pObject    = findSceneObject( scope, objectID );
+        GameObject* pObject    = findGameObject( scope, objectID );
         Component*  pComponent = pObject != nullptr ? pObject->findComponentByID( componentID ) : nullptr;
         if ( pComponent == nullptr )
             return;
         const string undoLabel = PropertyGridLayout::makeUndoLabel( string{ label }.c_str() );
-        _editSpans.open( key, PropertyEditSpan::captureComponent( *pComponent, undoLabel ) );
+        _editSpans.open( key, PropertyEditTransaction::captureComponent( *pComponent, undoLabel ) );
         _editSpans.touch( key );
     }
 
     void PropertyGridViewModel::endFrame()
     {
-        vector<PropertyEditSpan> listClosed;
+        vector<PropertyEditTransaction> listClosed;
         _editSpans.collectClosed( listClosed );
         if ( listClosed.empty() )
             return;
         // 마감도 게임 단계다 — 이번 프레임의 쓰기 요청 뒤에 서서(요청 순서) 쓰기가 적용된 다음 지금 값과 견준다. 끌기 한 번이 되돌리기 한 단계다.
         // 목록을 값으로 캡처하면 인라인 버퍼(40 B)를 넘어 공유 사본으로 넘긴다.
-        const shared_ptr<const vector<PropertyEditSpan>> pListClosed = make_shared<const vector<PropertyEditSpan>>( std::move( listClosed ) );
+        const shared_ptr<const vector<PropertyEditTransaction>> pListClosed = make_shared<const vector<PropertyEditTransaction>>( std::move( listClosed ) );
         getInEditorScope<EditorCommandSubsystem>().requestSceneEdit( SW_DELEGATE_LAMBDA( Delegate<void( EditorTransaction& )>, [pListClosed]( EditorTransaction& transaction )
         {
-            vector<PropertyEditSpan> listSpan = *pListClosed;
-            PropertyEditSpan::commit( transaction, listSpan );
+            vector<PropertyEditTransaction> listSpan = *pListClosed;
+            PropertyEditTransaction::commit( transaction, listSpan );
         } ) );
     }
 
@@ -1652,9 +1656,9 @@ namespace sw::editor
     // ------------------------------------------------------------------------------
     // 창구
     // ------------------------------------------------------------------------------
-    GameObject* PropertyGridViewModel::findSceneObject( EditorPropertyGridScope scope, uint64 objectID )
+    GameObject* PropertyGridViewModel::findGameObject( EditorPropertyGridScope scope, uint64 objectID )
     {
-        return editor::findObjectInScene( PropertyGridViewModelInternal::findScene( scope ), objectID );
+        return editor::EditorSceneUtil::findObjectInScene( PropertyGridViewModelInternal::findScene( scope ), objectID );
     }
 
     PropertyDrawerSubsystem& PropertyGridViewModel::getPropertyDrawerSubsystem()

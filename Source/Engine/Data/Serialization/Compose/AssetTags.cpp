@@ -3,6 +3,7 @@
 #include "Engine/Data/Serialization/Compose/AssetTags.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Base/BuildConfig.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/Delegate/SubscriptionList.h"
 #include "Core/Log/Logger.h"
@@ -20,23 +21,22 @@ namespace sw
     {
         struct AssetTagsInternal
         {
-            static constexpr const utf8* kArrPlatformValue[]    = { "windows", "linux", "android", "web" }; ///< `build::kPlatformName` 을 소문자로(플랫폼을 더하면 한 줄 — 빠지면 `Engine` 기동이 멈춘다)
-            static constexpr const utf8* kArrScreenValue[]      = { "regular", "compact" };                 ///< UI 뷰포트 너비가 `UIScaleSettings::_compactMaxWidth` 보다 좁으면 compact(`UISubsystem::syncScreenTags`)
-            static constexpr const utf8* kArrOrientationValue[] = { "landscape", "portrait" };              ///< UI 뷰포트가 세로로 길면 portrait
-            static constexpr const utf8* kArrTargetValue[]      = { "client", "server" };                   ///< 팩 쿠킹 대상(`PackCookParams::_buildTarget`)과 같은 둘
+            static constexpr const utf8* kArrScreenValue[]      = { AssetTags::kRegularScreen, AssetTags::kCompactScreen };              ///< UI 뷰포트 너비가 `UIScaleSettings::_compactMaxWidth` 보다 좁으면 compact(`UISubsystem::syncScreenTags`)
+            static constexpr const utf8* kArrOrientationValue[] = { AssetTags::kLandscapeOrientation, AssetTags::kPortraitOrientation }; ///< UI 뷰포트가 세로로 길면 portrait
+            static constexpr const utf8* kArrTargetValue[]      = { AssetTags::kClientTarget, AssetTags::kServerTarget };                ///< 팩 쿠킹 대상(`PackCookParams::_buildTarget`)과 같은 둘
 
             /** @brief 축 표입니다. 순서는 오류 문장 · 편집기 목록의 순서입니다. */
             static constexpr AssetTagAxis kArrAxis[] = {
-                {   "platform", AssetTagTiming::Cook, AssetTagArity::Single,    kArrPlatformValue,    static_cast<uint32>( SW_COUNT_OF( kArrPlatformValue ) ),    AssetTagScope::Shared},
-                {     "target", AssetTagTiming::Cook, AssetTagArity::Single,      kArrTargetValue,      static_cast<uint32>( SW_COUNT_OF( kArrTargetValue ) ),    AssetTagScope::Shared},
-                {    "quality", AssetTagTiming::Load, AssetTagArity::Single,              nullptr,                                                          0, AssetTagScope::PerClient}, ///< 사용자 설정 `graphics.quality`(핸들러 `asset.tag`)
-                {     "locale", AssetTagTiming::Load, AssetTagArity::Single,              nullptr,                                                          0, AssetTagScope::PerClient}, ///< 현지화의 지금 언어
-                {     "region", AssetTagTiming::Load, AssetTagArity::Single,              nullptr,                                                          0,    AssetTagScope::Shared}, ///< 출시 지역(게임 코드가 넣는다)
-                {      "layer", AssetTagTiming::Load,  AssetTagArity::Multi,              nullptr,                                                          0,    AssetTagScope::Shared}, ///< 켜진 씬 데이터 레이어(`SceneDataLayerSubsystem`)
-                {    "feature", AssetTagTiming::Load,  AssetTagArity::Multi,              nullptr,                                                          0,    AssetTagScope::Shared}, ///< 게임이 켜는 기능 태그(행사 · 계절)
-                {       "flag", AssetTagTiming::Load,  AssetTagArity::Multi,              nullptr,                                                          0,    AssetTagScope::Shared}, ///< 게임 플래그를 에셋에 비추는 태그(게임 코드가 켠다)
-                {     "screen", AssetTagTiming::Load, AssetTagArity::Single,      kArrScreenValue,      static_cast<uint32>( SW_COUNT_OF( kArrScreenValue ) ), AssetTagScope::PerClient}, ///< 좁은 화면 재배치(UI 문서의 `_when="screen.compact"`)
-                {"orientation", AssetTagTiming::Load, AssetTagArity::Single, kArrOrientationValue, static_cast<uint32>( SW_COUNT_OF( kArrOrientationValue ) ), AssetTagScope::PerClient}, ///< 가로 · 세로 배치
+                {   AssetTags::kPlatformAxis, AssetTagTiming::Cook, AssetTagArity::Single, build::kArrPlatformID, static_cast<uint32>( SW_COUNT_OF( build::kArrPlatformID ) ),    AssetTagScope::Shared},
+                {     AssetTags::kTargetAxis, AssetTagTiming::Cook, AssetTagArity::Single,       kArrTargetValue,       static_cast<uint32>( SW_COUNT_OF( kArrTargetValue ) ),    AssetTagScope::Shared},
+                {                  "quality", AssetTagTiming::Load, AssetTagArity::Single,               nullptr,                                                           0, AssetTagScope::PerClient}, ///< 사용자 설정 `graphics.quality`(핸들러 `asset.tag`)
+                {     AssetTags::kLocaleAxis, AssetTagTiming::Load, AssetTagArity::Single,               nullptr,                                                           0, AssetTagScope::PerClient}, ///< 현지화의 지금 언어
+                {                   "region", AssetTagTiming::Load, AssetTagArity::Single,               nullptr,                                                           0,    AssetTagScope::Shared}, ///< 출시 지역(게임 코드가 넣는다)
+                {      AssetTags::kLayerAxis, AssetTagTiming::Load,  AssetTagArity::Multi,               nullptr,                                                           0,    AssetTagScope::Shared}, ///< 켜진 씬 데이터 레이어(`SceneDataLayerSubsystem`)
+                {                  "feature", AssetTagTiming::Load,  AssetTagArity::Multi,               nullptr,                                                           0,    AssetTagScope::Shared}, ///< 게임이 켜는 기능 태그(행사 · 계절)
+                {                     "flag", AssetTagTiming::Load,  AssetTagArity::Multi,               nullptr,                                                           0,    AssetTagScope::Shared}, ///< 게임 플래그를 에셋에 비추는 태그(게임 코드가 켠다)
+                {     AssetTags::kScreenAxis, AssetTagTiming::Load, AssetTagArity::Single,       kArrScreenValue,       static_cast<uint32>( SW_COUNT_OF( kArrScreenValue ) ), AssetTagScope::PerClient}, ///< 좁은 화면 재배치(UI 문서의 `_when="screen.compact"`)
+                {AssetTags::kOrientationAxis, AssetTagTiming::Load, AssetTagArity::Single,  kArrOrientationValue,  static_cast<uint32>( SW_COUNT_OF( kArrOrientationValue ) ), AssetTagScope::PerClient}, ///< 가로 · 세로 배치
             };
 
             /** @brief 태그 조건입니다. 문맥의 태그 칸이 없으면 "모름" 이라 거짓입니다. */
@@ -55,7 +55,7 @@ namespace sw
             }
 
             /** @brief @p value 가 @p axis 의 값으로 쓸 수 있는지 봅니다. 아니면 그 까닭(대상은 `축.값`)입니다. */
-            static expected<void> isValidValue( const AssetTagAxis& axis, string_view value )
+            static expected<void> validateValue( const AssetTagAxis& axis, string_view value )
             {
                 if ( value.empty() || value.find( AssetTags::kSeparator ) != string_view::npos )
                     return unexpected( Error{ ErrorKind::InvalidArgument, "not a value of the axis (empty, or it has the tag separator)", axis._pName }.appendDetail( "." ).appendDetail( value ) );
@@ -72,7 +72,7 @@ namespace sw
             /** @brief @p value 가 @p axis 의 값이면 true, 아니면 `AssetTags.InvalidValue` 를 남기고 false 입니다. 태그를 바꾸는 입구 모두가 이 판정을 지난다. */
             [[nodiscard]] static bool acceptValue( const AssetTagAxis& axis, string_view value )
             {
-                const expected<void> valid = isValidValue( axis, value );
+                const expected<void> valid = validateValue( axis, value );
                 if ( valid.has_value() )
                     return true;
                 SW_LOG_ERROR_ID( "AssetTags.InvalidValue", "Asset tags not changed: %#", valid.error() );
@@ -112,10 +112,7 @@ namespace sw
     } // namespace
 
     SW_CONDITION( assetTag, AssetTagArgument, &AssetTagsInternal::hasTag );
-} // namespace sw
 
-namespace sw
-{
     bool AssetTagName::assign( string_view text )
     {
         const string_view trimmed = StringUtil::trim( text );
@@ -135,10 +132,7 @@ namespace sw
         *this = std::move( *tag );
         return true;
     }
-} // namespace sw
 
-namespace sw
-{
     AssetTagSet::AssetTagSet()
         : _listTag{}
     {
@@ -150,12 +144,22 @@ namespace sw
         { return existing == tag; } );
     }
 
+    bool AssetTagSet::contains( string_view axisName, string_view value ) const
+    {
+        return contains( AssetTagsInternal::makeTag( axisName, value ) );
+    }
+
     void AssetTagSet::add( string_view tag )
     {
         if ( contains( tag ) )
             return;
         _listTag.emplace_back( tag );
         VectorUtil::sort( _listTag );
+    }
+
+    void AssetTagSet::add( string_view axisName, string_view value )
+    {
+        add( AssetTagsInternal::makeTag( axisName, value ) );
     }
 
     void AssetTagSet::remove( string_view tag )
@@ -228,7 +232,7 @@ namespace sw
         const AssetTagAxis* pAxis = findAxisOfTag( tag );
         if ( pAxis == nullptr )
             return unexpected( Error{ ErrorKind::NotFound, "not axis.value of a known axis", tag } );
-        const expected<void> valid = AssetTagsInternal::isValidValue( *pAxis, tag.substr( string_view( pAxis->_pName ).size() + 1 ) );
+        const expected<void> valid = AssetTagsInternal::validateValue( *pAxis, tag.substr( string_view( pAxis->_pName ).size() + 1 ) );
         if ( valid.has_value() == false )
             return unexpected( valid.error() );
         return AssetTagName{ tag, *pAxis };

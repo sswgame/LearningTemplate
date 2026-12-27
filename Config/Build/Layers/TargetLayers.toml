@@ -1,0 +1,100 @@
+# 타깃 경계 표 — 읽는 곳은 린트 `layers` 의 `targets` 갈래(Scripts/common/layer_rules.py). `Source/` 가 모든 타깃의 include 루트라, 폴더 층 표(EngineLayers · EditorLayers)가 보지 못하는 타깃 사이 include 는
+# 헤더만 쓰면 컴파일 · 링크가 된다. 그래서 타깃마다 "보면 안 되는 경로" 를 적고, 린트가 include 그래프를 끝까지 따라가 거기 닿는 파일을 막는다.
+# 언리얼 Build.cs 가 선언한 모듈 폴더만 include 경로에 싣는 것과 같은 자리다(기억).
+#
+# [guard] 의 값은 `Source/` 기준 경로 접두어 목록이다. 없는 경로를 적으면 린트가 멈춘다.
+# 키트 · 확장 · 게임 · 개발 기능은 종류의 가드에 더해 매니페스트(`*.module.json` 의 `_listDependency` 전이 폐쇄) 밖 모듈의 헤더를 막는 모듈별 가드(`module/<이름>`)를 받는다 — 표에 적지 않는다.
+
+# [target] 가드 이름 → 그 가드를 받는 `Source/` 폴더(가장 긴 접두어가 이긴다). 모듈(키트 · 에디터 확장 · 게임 · 개발 기능)은 매니페스트가 정하므로 적지 않는다.
+# 어느 줄에도 없는 파일은 진다. `none` 은 막는 것이 없는 폴더다. 새 타깃 폴더는 여기에 적는다.
+[target]
+core = ["Core"]
+foundation = ["Foundation"]
+engine = ["Engine"]
+enginedev = ["Dev/Engine"]
+devtools = ["Dev/Tools"]
+gameframework = ["Game/Framework"]
+gameframeworkdev = ["Dev/Game"]
+editor = ["Editor"]
+app = ["Host/App"]
+server = ["Host/Server"]
+gamehost = ["Host/GameHost"]
+reflectionparser = ["Programs/ReflectionParser"]
+none = ["Programs/OnlineLoadBot"]
+
+# [notBuilt] 구성 가드 → 그 구성이 타깃째 짓지 않는 `Source/` 폴더(호스트 · 에디터 CMakeLists 가 뺀다). 그 파일은 그 가드를 받지 않는다.
+# 클라이언트 구성은 배포 프리셋뿐이라 테스트와 `Dev/` 도 `clientbuild` 를 받지 않는다. `_listTarget` 에 그 대상이 없는 모듈도 받지 않는다.
+[notBuilt]
+serverbuild = ["Host/App", "Editor"]
+clientbuild = ["Host/Server", "Editor"]
+
+[guard]
+# Core 는 바로 위 Foundation 도 보지 않는다. Foundation 은 Core 만 보고 Engine 과 그 위를 보지 않는다(언리얼 Core → CoreUObject → Engine).
+core = ["Foundation", "Engine", "Dev", "Editor", "Host", "Game/Framework", "Game/Samples", "Programs"]
+foundation = ["Engine", "Dev", "Editor", "Host", "Game/Framework", "Game/Samples", "Programs"]
+engine = ["Dev", "Editor", "Host", "Game/Framework", "Game/Samples", "Programs"]
+# Dev 칸(`Source/Dev/`)은 하위마다 가드가 따로다. Engine · Tools 는 게임 코드(`Game/` · `Dev/Game`)를 보지 못하고, 게임 쪽은 `Dev/Game`(gameframeworkdev)만 GameFramework 를 본다.
+# Engine 개발 전용 공유 라이브러리 EngineDev 는 Engine 만 보고 그 위(DevTools · GameFramework …)는 보지 않는다 — 의존은 EngineDev → Engine 한 방향이다(언리얼 Developer 모듈 자리).
+enginedev = ["Dev/Tools", "Dev/Game", "Editor", "Host", "Game", "Programs"]
+# DevTools 는 게임 호스트(GameHost) 위에 선다. 핫 리로드 · 호스트 개발 계층이 Engine 의 창구(`Engine/Base/Module` · `Engine/System/Module`)를 구현한다(언리얼 HotReload 가 Core 의 `FModuleManager` 위 Developer 모듈인 자리).
+# 거꾸로 GameHost 는 DevTools 를 보지 않는다 — 동적 구성의 적재기 · 에디터 호스트 모듈이 `GameHostLoop` 의 창구(`IGameModuleLoader`, Engine 의 `IHostModule`)를 구현한다.
+devtools = ["Dev/Game", "Editor", "Host/App", "Host/Server", "Game", "Programs"]
+# 개발 기능 DLL(`Dev/Features/<이름>`, 매니페스트 종류 DevFeature)은 런타임(Engine · GameFramework)과 개발 기반(EngineDev · DevTools · GameFrameworkDev)을 보고 관찰자 · 데코레이터로 붙는다.
+# 에디터 · 호스트 · 게임 프로젝트는 보지 않는다(모듈 계약은 Engine 에 있어 따로 열 것이 없다). 키트는 모듈별 가드가 매니페스트 의존으로 연다(언리얼 Developer 모듈이 Runtime 모듈만 의존하는 자리).
+devfeature = ["Editor", "Host/GameHost", "Host/App", "Host/Server", "Programs", "Game/Samples", "Game/Framework/Plugin"]
+editor = ["Dev/Game", "Host/GameHost", "Host/App", "Host/Server", "Game/Framework", "Game/Samples", "Programs"]
+gamehost = ["Dev", "Editor", "Host/App", "Host/Server", "Game/Framework", "Game/Samples", "Programs"]
+app = ["Dev/Game", "Editor", "Host/Server", "Game/Framework", "Game/Samples", "Programs"]
+server = ["Dev/Game", "Host/App", "Editor", "Game/Framework", "Game/Samples", "Programs"]
+# 게임 코드(GameFramework 공유 모듈 · 키트 · 게임)는 GPU 객체 · 셰이더 칸(`Engine/Rendering/Graphics/RHI` · `Engine/Rendering/Graphics/Shader` · 셰이더 원본 종류 `Rendering/Graphics/Core/ShaderSourceAsset.h`)을 전이로도 보지 않는다 — 게임 쪽 형식(`MeshBuildVertex` ·
+# `LightKind` · 머티리얼 · 메시의 렌더 프록시 분리 · `RenderState/` 의 렌더 상태 어휘)을 쓰고 GPU 칸으로 옮기는 일은 엔진 · 렌더러가 한다(언리얼 게임 모듈이 UMaterial · UStaticMesh 만 보는 자리).
+# 연 RHI 헤더는 아래 `[allow]` 의 값 열거 하나다.
+# 디버그 그리기(`Engine/Rendering/Graphics/DebugDraw`)도 보지 않는다 — 모습을 디버그 선으로 내면 그리기가 없는 배포에서 판이 사라진다. 모습은 프리팹(`PrefabViewPool` · `PrefabPool`)으로 보이고,
+# 게임의 개발 전용 `Dev/` 만 아래 `[devAllow]` 가 연다(언리얼 `ENABLE_DRAW_DEBUG` 가 배포에서 그리기를 빼는 자리 — 여기는 include 자체를 막는다).
+# OS 시계(`Core/Time/MonotonicClock.h`, 헤더 한 장)도 보지 않는다. 게임 시한은 `IClock`(엔진 시계 `DeterministicRunSubsystem::getClock` · 생성자로 받은 시계)으로 읽어
+# 테스트 · 결정적 실행이 시각을 고정하고, 실제 스레드 · 소켓을 기다리는 시한과 측정은 운영 시계(`SystemMonotonicClock` — 시각만 읽으면 값으로 만들고, 시계를 빌려 줄 때만 `get()`)를 이름으로 고른다(언리얼 `FApp::GetCurrentTime` 자리).
+gameframework = ["Dev", "Editor", "Host/GameHost", "Host/App", "Host/Server", "Game/Samples", "Programs", "Game/Framework/Kits", "Game/Framework/Plugin", "Engine/Rendering/Graphics/RHI", "Engine/Rendering/Graphics/Shader", "Engine/Rendering/Graphics/Core/ShaderSourceAsset.h", "Engine/Rendering/Graphics/DebugDraw", "Core/Time/MonotonicClock.h"]
+# 개발 전용 공유 모듈 GameFrameworkDev(`Dev/Game`, 종류 gameframework)는 자기 폴더를 본다 — 나머지는 gameframework 와 같다([target] 이 고른다).
+gameframeworkdev = ["Dev/Tools", "Editor", "Host/GameHost", "Host/App", "Host/Server", "Game/Samples", "Programs", "Game/Framework/Kits", "Game/Framework/Plugin", "Engine/Rendering/Graphics/RHI", "Engine/Rendering/Graphics/Shader", "Engine/Rendering/Graphics/Core/ShaderSourceAsset.h", "Engine/Rendering/Graphics/DebugDraw", "Core/Time/MonotonicClock.h"]
+# 키트는 개발 칸(`Dev`) 전체를 보지 않는다 — 키트의 개발 몫은 키트에 의존하는 개발 기능 DLL(`Dev/Features/<키트>`)이다.
+kit = ["Dev", "Editor", "Host/GameHost", "Host/App", "Host/Server", "Game/Samples", "Programs", "Game/Framework/Plugin", "Engine/Rendering/Graphics/RHI", "Engine/Rendering/Graphics/Shader", "Engine/Rendering/Graphics/Core/ShaderSourceAsset.h", "Engine/Rendering/Graphics/DebugDraw", "Core/Time/MonotonicClock.h"]
+game = ["Dev/Engine", "Dev/Tools", "Editor", "Host/GameHost", "Host/App", "Host/Server", "Programs", "Game/Framework/Plugin", "Dev/Game", "Engine/Rendering/Graphics/RHI", "Engine/Rendering/Graphics/Shader", "Engine/Rendering/Graphics/Core/ShaderSourceAsset.h", "Engine/Rendering/Graphics/DebugDraw", "Core/Time/MonotonicClock.h"]
+# 에디터 확장(키트의 `Editor/` · `Game/Framework/Plugin/Editor`)도 게임 코드 곁이라 GPU 칸을 보지 않는다 — 에디터 본체(`editor`)는 RHI 를 보지만 확장은 에디터 창구
+# (`EditorPreviewViewport::requestImageFile` · `EditorViewImageRegistration`)로만 닿는다(언리얼 에디터 플러그인이 RHI 모듈 대신 에디터 모듈을 의존하는 자리).
+editorextension = ["Host/GameHost", "Host/App", "Host/Server", "Game/Samples", "Programs", "Engine/Rendering/Graphics/RHI", "Engine/Rendering/Graphics/Shader", "Engine/Rendering/Graphics/Core/ShaderSourceAsset.h"]
+# 전용 서버 구성은 오디오 · 렌더러 · 런타임 UI · 클라이언트 전용 소스 헤더를 읽지 않는다 — 이음매는 `IEngineAudio` · `ISoundPlayer` · `IEngineRenderer` · `IEngineUI` 와 게임 코드의 창구다.
+# Server 타깃 구성이 짓는 모든 파일이 더 받는다. 서버가 짓지 않는 엔진 폴더는 여기 적지 않는다. 린트가 CMake 가 그 소스를 빼는 칸
+# (`Config/Build/TargetFolders.json` 의 `_serverExcludedEngineFolders`)을 그대로 더한다. 클라이언트 전용 소스 폴더(`Client/`)는 모듈 · 게임마다 있어 아래 `[guardFolder]` 가 이름으로 막는다.
+serverbuild = []
+# 클라이언트 구성(Client 타깃)이 짓는 모든 파일이 더 받는다 — 위의 반대쪽. 서버 전용 소스 폴더(`Server/`)가 Engine · GameFramework · 게임마다 있어 아래 `[guardFolder]` 가 이름으로 막고,
+# 경로로 막을 엔진 폴더는 없다(서버만 짓는 `Window/Headless` · `Input/Headless` 에는 헤더가 없다). 이음매는 `IOnlineLocalServerFactory` 같은 창구다.
+clientbuild = []
+# 리플렉션 파서는 Core 만 링크한다(Engine.dll 과 순환). 엔진과 같아야 하는 리플렉션 스키마 값은 `Core/ReflectionSchema` 에서 읽는다.
+# `Source/` 가 Core 의 include 루트라 경로로는 위 층 헤더를 막지 못한다. 그래서 가드로 Foundation · Engine 과 그 위를 모두 막는다.
+reflectionparser = ["Foundation", "Engine", "Dev", "Editor", "Host", "Game/Framework", "Game/Samples"]
+
+# [guardFolder] 가드 이름 → 그 이름의 폴더(`Source/` 아래 어느 깊이든) 안 헤더를 모두 막는다. 같은 DLL(Engine · GameFramework · 게임 모듈 · DevTools)이 짓는 폴더라 타깃으로는
+# 가르지 못하지만, 서버 구성은 `Client/` 의 소스를, 클라이언트 구성은 `Server/` 의 소스를 짓지 않으므로(`Config/Build/TargetFolders.json` — 표 밖 같은 이름 폴더는 린트 `folder-layout` 이 멈춘다)
+# 그 구성이 짓는 모든 파일에서 헤더를 막아도 된다. 키트의 `Client/` · `Server/` 는 따로 짓는 모듈(`Game_Client_<X>` · `Game_Server_<X>`)이라 모듈별 가드도 막는다.
+# 그 이름의 폴더가 하나도 없으면 린트가 멈춘다. 공유 형식이 그 폴더에 있으면 폴더 이름이 거짓말이다 — 옮긴다(`Engine/System/Config/ServerConfig.h`).
+# 런타임 타깃(Engine · GameFramework · 키트)의 트리에는 개발 전용 `Dev/` 가 없다 — 개발 몫은 `Source/Dev/` 의 개발 모듈 · 개발 기능 DLL 이고, 런타임 타깃은 `[guard]` 의 `Dev` 접두어로 그 칸 전체를 막는다.
+# 런타임 트리 안 `Dev/` 는 게임만 둔다(`Config/Build/DevFolders.json`). 게임은 막지 않는다 — 게임 `Dev/` 헤더의 REFLECT 형식을 리플렉션 묶음(`ReflectionBundle.*.cpp`, `Dev/` 밖 생성 소스)이 include 한다.
+[guardFolder]
+serverbuild = ["Client"]
+clientbuild = ["Server"]
+
+# [devAllow] 가드 이름 → 그 가드가 막는 접두어 가운데 개발 전용 `Dev/` 폴더(`Config/Build/DevFolders.json`)의 소스와 테스트에만 여는 접두어. 그 파일에서 시작한 include 그래프에만 열리므로 배포 소스가 `Dev/` 헤더를 거쳐 닿아도 막힌다.
+# 가드가 막는 접두어를 글자 그대로 적는다 — 가드에 없는 접두어(더 짧은 `Dev` 의 하위 포함)를 적으면 린트가 멈춘다.
+# 게임의 `Dev/` 는 EngineDev(개발 명령 · 디버그 HUD 레지스트리, 단계 · 차단 조건 등록, 시나리오 형식 · 단계 문맥, 자동 플레이 등록)를 본다. 배포 소스는 계속 막는다.
+# `Dev/Game`(GameFrameworkDev)은 게임의 한 프로세스 재생 본보기(`NetSimulationGame`)가 하니스를 쓰는 길이다(링크는 `sw_link_dev_library`).
+# 링크는 개발 구성에서만 붙는다(`sw_link_dev_library`). 언리얼 게임 모듈이 Developer 모듈을 개발 빌드에서만 의존하는 자리다.
+[devAllow]
+game = ["Engine/Rendering/Graphics/DebugDraw", "Dev/Engine", "Dev/Game"]
+
+# [allow] 가드 이름 → 그 가드가 막는 접두어 안에서도 여는 헤더(`Source/` 기준 경로). 연 헤더가 include 하는 헤더도 모두 열려 있어야 한다 — 아니면 그 헤더를 읽는 파일이 진다.
+# 언리얼 Build.cs 의 `PublicIncludePathModuleNames`(헤더만 쓰고 링크하지 않는 의존)와 같은 자리다.
+# 리플렉션 파서는 여는 헤더가 없다. 런타임과 함께 읽는 스키마 값은 Core(`Core/ReflectionSchema`)에 있어 가드 밖이다.
+[allow]
+# 픽셀 형식(`RHIFormat`) · 방향 태그가 붙은 화면 크기(`RHISurfaceExtent`)는 값 형식이라 막힌 RHI 폴더 밖 `Engine/Rendering/Graphics/Core` 에 있어 따로 열지 않는다(언리얼 EPixelFormat 이 Core 에 있는 자리).
+# 에디터 뷰 상태(`EditorRenderViewSubsystem`)가 렌더 타깃 핸들을 든다 — 종류별 값 형식만 담은 헤더라 연다.
+editorextension = ["Engine/Rendering/Graphics/RHI/RHIHandle.h"]

@@ -30,14 +30,13 @@ namespace sw
     {
     public:
         /** @brief 서브시스템 이름입니다(다른 선언의 의존 항목이 이 상수를 가리킨다). */
-        SW_SUBSYSTEM_NAME( "ShaderHotReload" );
-        static constexpr MemoryTag kSubsystemMemoryTag = MemoryTag::Shader;
+        SW_SUBSYSTEM_NAME( "ShaderHotReload", MemoryTag::Shader );
         /** @brief 에디터가 재컴파일 실패를 알림으로 띄우고 다시 컴파일을 건다(`EditorStatusViewModel::syncShaderReloadNotifications`). */
         static constexpr SubsystemModuleVisibility kModuleVisibility = SubsystemModuleVisibility::HostModules;
 
         /**
          * @brief @p frameRendererSubsystem 과 @p renderThreadSubsystem 은 이것보다 오래 삽니다(이것이 그들에 의존합니다).
-         * @param compileRetryRegistration 셰이더 컴파일 실패의 다시 컴파일 창 등록(`ShaderCacheSubsystem::registerCompileRetryDialog`). 사람이 지켜보는 에디터 실행이 아니면 빈 토큰이다.
+         * @param compileRetryRegistration 셰이더 컴파일 실패의 다시 컴파일 창 등록(`ShaderCacheSubsystem::subscribeCompileRetryDialog`). 사람이 지켜보는 에디터 실행이 아니면 빈 토큰이다.
          *        캐시보다 먼저 놓아야 해서 이것이 든다 — 이 서브시스템은 셰이더 캐시에 의존하므로 캐시보다 먼저 사라진다.
          */
         ShaderHotReloadSubsystem( const FrameRendererSubsystem& frameRendererSubsystem, const RenderThreadSubsystem& renderThreadSubsystem, ShaderCompileRetrySubscription compileRetryRegistration );
@@ -55,8 +54,17 @@ namespace sw
         /** @brief 셰이더 라이브 리로드입니다. `gv_shaderHotReload` 이 꺼졌거나 시작하지 않았으면 nullptr 입니다(배포본은 DevTools 를 짓지 않는다). */
         ShaderRecompiler* findShaderRecompiler() const { return _bReady ? _shaderRecompiler.get() : nullptr; }
 
+        /**
+         * @brief @p listSourceFolder 의 셰이더로 만든 것(컴파일 결과 · PSO · 레이아웃)을 버립니다. 그 폴더의 소스를 지운 쪽이 부른다.
+         * @details 리로드와 달리 옛 PSO 를 맡아 두지 않는다. 같은 자리에 다시 생긴 셰이더가 깨져 있으면 지운 소스의 그림이 남기 때문이다.
+         *          컴파일 결과와 머티리얼 PSO 는 폴더를 가리지 않고 모두 버린다(드문 일이고 다음 요청이 구워 둔 것을 읽는다).
+         */
+        void discardShaders( const vector<string>& listSourceFolder );
+
     private:
         void onShaderRecompiled( const vector<string>& listShaderPath );
+        /** @brief 바뀐 셰이더를 렌더러에 알립니다. @p bKeepsPrevious 가 false 면 맡아 둔 옛 머티리얼 PSO 도 놓습니다. */
+        void notifyRenderers( const vector<string>& listShaderPath, bool bKeepsPrevious );
 
     private:
         unique_ptr<ShaderRecompiler>   _shaderRecompiler;

@@ -4,8 +4,8 @@
 #        vcpkg 기본 저장소에 포트가 없어 오버레이 포트(`vcpkg-port/astc-encoder`)가 코어 소스만 정적 라이브러리로 짓는다.
 # ==============================================================================
 
-# 에디터를 짓지 않는 정적 모듈 구성(배포 · 웹 · Android)은 찾지 않는다 — vcpkg 도 windows | linux 에만 깐다.
-if(SW_STATIC_MODULES)
+# 에디터를 짓지 않는 구성(정적 모듈 — 배포 · 웹 · Android — 과 전용 서버)은 찾지 않는다. vcpkg 도 Windows 와 x64 Linux 에만 깐다.
+if(SW_STATIC_MODULES OR SW_TARGET_TYPE STREQUAL "Server")
 	return()
 endif()
 

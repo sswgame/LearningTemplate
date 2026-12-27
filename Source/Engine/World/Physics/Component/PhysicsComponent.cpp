@@ -41,7 +41,7 @@ namespace sw
         if ( getWorldTransformVersion() == _syncedTransformVersion )
             return PhysicsTransformChange{};
         const bool             bWhole = _syncedTransformVersion == 0 || _bSyncedParented || getParent() != nullptr; // 처음이거나 부모 아래
-        PhysicsTransformChange change = bWhole ? PhysicsTransformChange::makeWhole() : PhysicsTransformChange{};
+        PhysicsTransformChange change = bWhole ? PhysicsTransformChange::makeAll() : PhysicsTransformChange{};
         if ( bWhole == false )
         {
             const float3 position  = getLocalPosition();
@@ -139,7 +139,7 @@ namespace sw
             resetMotion();
     }
 
-    void PhysicsComponent::onPropertyChanged( hashed_string propertyName )
+    void PhysicsComponent::onPropertyChanged( PropertyName propertyName )
     {
         SceneComponent::onPropertyChanged( propertyName );
         _bRebuildPending = true;
@@ -186,10 +186,7 @@ namespace sw
     {
         return hasBegunPlay() && isActiveInHierarchy() && isPendingDestroy() == false && _bStreamingHeld == false;
     }
-} // namespace sw
 
-namespace sw
-{
     bool PhysicsComponent::readWorldPose( const SceneComponent& component, float3& outPosition, quaternion& outRotation, float3& outScale )
     {
         float3     position{};
@@ -199,13 +196,13 @@ namespace sw
         if ( component.decomposeWorldMatrix( position, rotation, scale ) == false )
         {
             const hashed_string name = component.getOwnerName();
-            SW_LOG_ERROR_ONCE_FOR_ID( "PhysicsComponent.ZeroWorldScale", std::string_view( name.c_str(), name.size() ),
+            SW_LOG_ERROR_ONCE_FOR_ID( "PhysicsComponent.ZeroWorldScale", string_view( name.c_str(), name.size() ),
                                       "'%#' has a zero world scale axis (%#, %#, %#) - physics skips it until the scale is non-zero", name.c_str(), scale._x, scale._y,
                                       scale._z );
             return false;
         }
         outPosition = position;
-        outRotation = rotation.normalize();
+        outRotation = rotation.normalized();
         outScale    = scale;
         return true;
     }

@@ -25,10 +25,7 @@ namespace sw
     class TypeRegistry;
 
     enum class RenderPipelineFeature : uint8;
-} // namespace sw
 
-namespace sw
-{
     /** @brief 씬 컴포넌트 기능 하나를 배포 계열 파이프라인 하나가 그리지 못하는 자리입니다(`IShaderCookProvider::findMissingRenderFeatures`). */
     struct SceneRenderFeatureGap
     {
@@ -91,7 +88,7 @@ namespace sw
         /**
          * @brief 문서의 각 씬 오브젝트 XML 을 바이너리 상태로 쿠킹합니다.
          * @param inoutDoc 대상 문서. 성공한 씬 오브젝트는 `_embeddedStateBytes` 가 차고 `_embeddedXML` 이 비워집니다.
-         * @param cookedScenePath 쿠킹한 씬 id(`*.scene.bin`)입니다. 쿠킹 변환(`SceneCookTransform`)의 곁 출력 id 가 그 옆이다.
+         * @param cookedScenePath 쿠킹한 씬 id(`*.scene.bin`)입니다. 쿠킹 변환(`SceneCookProcessor`)의 곁 출력 id 가 그 옆이다.
          * @param pOutMissingComponentCount 주면, 모르는 타입으로 지어진 컴포넌트(`MissingComponent`) 수를 받습니다. 하나마다 오류 로그를 남깁니다.
          * @return 바이너리로 바꾼 씬 오브젝트 수입니다. 굽지 못하면(타입 표 없음 · id 없는 씬 오브젝트 · 짓기 실패 · 쿠킹 변환 실패) 오류를 남기고 비어 있으며 문서는 바뀌지 않습니다.
          *
@@ -100,12 +97,12 @@ namespace sw
          *          모르는 컴포넌트 타입(이 프로세스에 올라오지 않은 모듈의 것 · 이름이 바뀐 타입)은 `MissingComponent` 가 원문을 맡아 왕복을
          *          통과하므로 검증으로는 걸러지지 않습니다 — 그 수를 @p pOutMissingComponentCount 로 받아 쿠킹을 실패시킵니다(`cookAllScenes`).
          */
-        [[nodiscard]] static optional<uint32> cookSceneObjectState( const SceneEngineSubsystems& services, SceneDocument& inoutDoc, string_view cookedScenePath,
-                                                                    uint32* pOutMissingComponentCount = nullptr );
+        [[nodiscard]] static optional<uint32> cookGameObjectState( const SceneEngineSubsystems& services, SceneDocument& inoutDoc, string_view cookedScenePath,
+                                                                   uint32* pOutMissingComponentCount = nullptr );
 
         /**
          * @brief 정적 메시 씬 오브젝트를 인스턴스 메시로 묶습니다(언리얼 Packed Level Actor — 레벨 인스턴스를 한 묶음으로 굽는다). 에디터 · 소스 실행은 묶지 않은 원본을 짓는다.
-         * @details 묶는 범위: 정적 메시를 묶는 씬(`SceneSettings::usesStaticMeshPacking`)을 넣은 앵커의 직접 멤버(`SceneObjectNode::_instancePacking`)와, 문서 자신이 묶는 씬이면 그 맨 위 씬 오브젝트.
+         * @details 묶는 범위: 정적 메시를 묶는 씬(`SceneSettings::usesStaticMeshPacking`)을 넣은 앵커의 직접 멤버(`GameObjectNode::_instancePacking`)와, 문서 자신이 묶는 씬이면 그 맨 위 씬 오브젝트.
          *          묶는 씬 오브젝트: 컴포넌트가 메시 컴포넌트 하나(그 형식 그대로)이고 `_bStatic` 이며, 사용자 값이 없고, 부모가 앵커(맨 위면 없음)이고, 아무 씬 오브젝트도 가리키지 않는다(부착 · 핸들 — 자식이 있으면 가리킨다).
          *          (주인, 레이어, 메시, 머티리얼, 구간)마다 인스턴스 메시 씬 오브젝트 하나로 바꾼다 — 앵커 멤버면 파일 id 는 앵커 범위의 넓은 값, 맨 위면 문서의 가장 큰 id 다음이다.
          *          층: 씬(5)은 메시(6)를 모른다 — 두 형식은 타입 표의 이름과 칸으로 읽고 쓴다. 둘 중 하나라도 표에 없으면 오류다(조용히 묶지 않고 넘어가지 않는다).

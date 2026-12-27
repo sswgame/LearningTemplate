@@ -58,6 +58,8 @@ namespace sw
 
     void SkeletalAnimatorComponent::finishAnimationFrame( SkeletalMeshComponent& skeletalMesh )
     {
+        if ( isFinishNeeded( skeletalMesh ) == false )
+            return;
         // 게임 스레드에서 다시 비추는 것은 바깥 코드를 부른 유닛뿐이다. 받는 쪽이 부르다가 구독을 풀 수 있어 부르기 전에 본다.
         const bool bCallsOut = _notifyDispatch.getListener() != nullptr || _listRootMotionModifier.empty() == false;
         // 알림이 먼저다 — 받는 쪽(모션 워핑 창)이 이번 프레임의 루트 모션을 바꿀 수 있다.
@@ -65,6 +67,14 @@ namespace sw
         applyRootMotion( skeletalMesh );
         if ( bCallsOut )
             capturePlayback(); // 받는 쪽이 재생을 바꿨을 수 있다 — 프레임 끝의 키 · 해시가 그 값을 읽는다
+    }
+
+    bool SkeletalAnimatorComponent::isFinishNeeded( const SkeletalMeshComponent& /*skeletalMesh*/ ) const
+    {
+        // `finishAnimationFrame` 이 하는 일은 알림 보내기(받는 쪽이 있을 때) · 루트 모션 적용(뽑을 때) · 바깥 코드를 부른 뒤의 다시 비추기(받는 쪽 · 수정자가 있을 때)뿐이다.
+        // `finishAnimationFrame` 도 첫 줄에서 이것을 물어, 조건에 없는 일은 평가 밖에서도 돌지 않는다.
+        const bool bCallsOut = _notifyDispatch.getListener() != nullptr || _listRootMotionModifier.empty() == false;
+        return bCallsOut || _bExtractRootMotion == SW_TRUE;
     }
 
     void SkeletalAnimatorComponent::onAnimationMeshDetached( SkeletalMeshComponent& skeletalMesh )
@@ -356,7 +366,7 @@ namespace sw
             loadGraph();
         // 결정적 실행이면 첫 포즈를 디스크 지연에 맡기지 않는다(`DeterministicRunPolicy::setWaitForAnimationClips`, 언리얼 자동화의 FlushAsyncLoading) — 첫 프레임에 포즈가 있느냐가 래그돌 · 물리의 이력을 가른다.
         const uint8 bStartWhenReady = _bPlayOnBegin == SW_TRUE || _bPlaybackRestorePending == SW_TRUE ? SW_TRUE : SW_FALSE;
-        if ( _bClipsPending == SW_TRUE && engine::getRunPolicy().shouldWaitForAnimationClips() )
+        if ( _bClipsPending == SW_TRUE && DeterministicRunUtil::getRunPolicy().shouldWaitForAnimationClips() )
         {
             _bStartPending = bStartWhenReady;
             waitForAnimationAssets();
@@ -365,7 +375,7 @@ namespace sw
         if ( _bClipsPending == SW_TRUE )
         {
             _bStartPending = bStartWhenReady;
-            _phaseTaskLink.findSkeletalMesh()->holdUntilAnimationAssetsReady();
+            _phaseTaskLink.findSkeletalMesh()->markAnimationAssetsPending();
             return;
         }
         startBeginPlayback();
@@ -375,12 +385,25 @@ namespace sw
     {
         if ( _bPlaybackRestorePending == SW_TRUE )
         {
+            if ( isAwaitingRuntimeClip() )
+                return; // 클립을 거는 컴포넌트가 아직 시작하지 않았다 — `setClip` 이 되돌린다
             _bPlaybackRestorePending = SW_FALSE;
             (void)restorePlayback(); // 못 되돌리면 오류를 남겼다
             return;
         }
         if ( _bPlayOnBegin == SW_TRUE )
             startInitialState();
+    }
+
+    bool SkeletalAnimatorComponent::isAwaitingRuntimeClip() const
+    {
+        if ( _animationGraphPath.empty() == false || _animationSetPath.empty() == false )
+            return false;
+        const auto isMissing = [this]( const hashed_string& name )
+        {
+            return name.empty() == false && _mapClip.find( name ) == _mapClip.end() && _mapRuntimeClip.find( name ) == _mapRuntimeClip.end();
+        };
+        return isMissing( _playback._player._current._name ) || isMissing( _playback._player._next._name );
     }
 
     void SkeletalAnimatorComponent::serializeState( StateIO& io )
@@ -622,7 +645,7 @@ namespace sw
             linked->_slot                       = hashed_string( binding._slot );
             linked->_graphPath                  = binding._graphPath.path();
             // 못 읽으면 빈 그래프로 남고 `rebuildLinkedGraphs` 가 그래프를 쓰지 않게 한다.
-            if ( linked->_graph.loadFromAsset( binding._graphPath.id() ) == false )
+            if ( linked->_graph.loadFromAsset( binding._graphPath.getAssetID() ) == false )
                 SW_LOG_ERROR_ID( "SkeletalAnimator.LinkedLayerGraphCouldNot", "Linked layer graph '%#' for slot '%#' could not be loaded", binding._graphPath.c_str(), binding._slot.c_str() );
             _listLinkedGraph.push_back( std::move( linked ) );
         }
@@ -694,36 +717,37 @@ namespace sw
 
     void SkeletalAnimatorComponent::onEndPlay()
     {
+        if ( _bPlaybackRestorePending == SW_TRUE && isAwaitingRuntimeClip() )
+        {
+            SW_LOG_ERROR_ID( "SkeletalAnimator.RuntimeClipNeverSet", "'%#': 되살릴 클립 '%#' 을 거는 쪽이 없어 재생을 되돌리지 못했습니다", getOwnerName().c_str(),
+                             _playback._player._current._name.c_str() );
+        }
         _phaseTaskLink.unlink();
         _restore.close();
         Component::onEndPlay();
     }
 
-    void SkeletalAnimatorComponent::onPropertyChanged( hashed_string propertyName )
+    void SkeletalAnimatorComponent::onPropertyChanged( PropertyName propertyName )
     {
         Component::onPropertyChanged( propertyName );
-        static const hashed_string s_graphPathName( "_animationGraphPath" );
-        static const hashed_string s_setPathName( "_animationSetPath" );
-        static const hashed_string s_blendName( "_blend" );
-        static const hashed_string s_linkedLayerName( "_listLinkedLayer" );
-        if ( propertyName == s_graphPathName )
+        if ( propertyName == SW_PROPERTY_NAME( SkeletalAnimatorComponent, _animationGraphPath ) )
         {
             const hashed_string state = _graphPlayer.getCurrentStateName();
             loadGraph();
             (void)crossfade( state.empty() ? hashed_string( _initialState ) : state, LoopMode::Loop, Duration::zero() );
         }
-        else if ( propertyName == s_setPathName )
+        else if ( propertyName == SW_PROPERTY_NAME( SkeletalAnimatorComponent, _animationSetPath ) )
         {
             const string path = _animationSetPath.path();
             setAnimationSetPath( path ); // 재생 중이던 상태는 세터가 잇는다
             if ( _graphPlayer.getCurrentStateName().empty() )
                 (void)crossfade( hashed_string( _initialState ), LoopMode::Loop, Duration::zero() );
         }
-        else if ( propertyName == s_blendName )
+        else if ( propertyName == SW_PROPERTY_NAME( SkeletalAnimatorComponent, _blend ) )
         {
             _graphPlayer.setDefaultBlendSeconds( _blend );
         }
-        else if ( propertyName == s_linkedLayerName )
+        else if ( propertyName == SW_PROPERTY_NAME( SkeletalAnimatorComponent, _listLinkedLayer ) )
         {
             refreshLinkedLayers();
         }
@@ -738,7 +762,7 @@ namespace sw
                 .withPrepare<&SkeletalAnimatorComponent::prepareAnimationFrame>()
                 .withSyncPlayer<&SkeletalAnimatorComponent::findSyncPlayer>()
                 .withCapture<&SkeletalAnimatorComponent::captureAnimationResult>()
-                .withFinish<&SkeletalAnimatorComponent::finishAnimationFrame>()
+                .withFinish<&SkeletalAnimatorComponent::finishAnimationFrame, &SkeletalAnimatorComponent::isFinishNeeded>()
                 .withSharedPose<&SkeletalAnimatorComponent::describeSharedPose, &SkeletalAnimatorComponent::findSharedPoseClip>()
                 .withMeshDetached<&SkeletalAnimatorComponent::onAnimationMeshDetached>()
                 .withDebugState<&SkeletalAnimatorComponent::collectDebugState>();
@@ -1035,6 +1059,8 @@ namespace sw
         _mapClip.insert_or_assign( clipName, ref );
         _mapRuntimeClip.insert_or_assign( clipName, std::move( ref ) );
         _mapTrackToBone.clear(); // 키가 클립 주소다(`preloadClipFile` 과 같은 까닭)
+        if ( _bPlaybackRestorePending == SW_TRUE && _bClipsPending == SW_FALSE )
+            startBeginPlayback(); // 이 클립을 기다리던 되돌리기
     }
 
     bool SkeletalAnimatorComponent::preloadClip( const hashed_string& clipName )
@@ -1083,6 +1109,7 @@ namespace sw
             _bPlayDeferred        = SW_TRUE;
             return true;
         }
+        _bPlaybackRestorePending        = SW_FALSE; // 코드가 재생하라고 했다 — 아직 못 되살린 값보다 그것이 이긴다
         const AnimationGraphNode* pNode = stateName.empty() ? _graph.findEntryNode() : _graph.findNodeByName( stateName.c_str() );
         // 블렌드 스페이스 노드의 표본은 그래프를 읽을 때 읽었다. 가중치와 길이는 지금 파라미터로 맞춰 둔다(길이 0 이면 재생되지 않는다).
         if ( pNode != nullptr && pNode->hasBlendSpace() )
@@ -1123,6 +1150,7 @@ namespace sw
 
     void SkeletalAnimatorComponent::stop()
     {
+        _bPlaybackRestorePending = SW_FALSE;
         _graphPlayer.stop();
         capturePlayback();
         if ( _phaseTaskLink.findSkeletalMesh() != nullptr )
@@ -1261,7 +1289,7 @@ namespace sw
         // inertialization 중이면 남은 차이가 유닛마다 달라 묶음의 포즈와 같지 않다.
         const bool bInertializing = _inertializer.isActive() || _bInertializationPending == SW_TRUE;
         const bool bNotShareable  = bNotClip || bNextNotClip || bInertializing || _bCarryingOver == SW_TRUE || player.getCurrentLoopMode() != LoopMode::Loop || bLayered ||
-                                   hasSequencerOverride();
+                                    hasSequencerOverride();
         if ( bNotShareable )
             return false;
         outRequest._pClip             = static_cast<const AnimationClip*>( pPlaying );
@@ -1370,7 +1398,7 @@ namespace sw
         }
         if ( frame._rotation != quaternion::Identity )
         {
-            const quaternion turned = ( quaternion::makeFromYawPitchRoll( pRoot->getLocalRotation() ) * frame._rotation ).normalize();
+            const quaternion turned = ( quaternion::makeFromYawPitchRoll( pRoot->getLocalRotation() ) * frame._rotation ).normalized();
             pRoot->setLocalRotation( turned.getEulerAngles() );
         }
     }
@@ -1784,7 +1812,7 @@ namespace sw
             if ( local.decomposeLossy( scale, rotation, translation ) == false )
                 continue;
             BoneTransform transform = inoutLayerPose.getBoneTransform( boneIndex );
-            transform._rotation     = rotation.normalize();
+            transform._rotation     = rotation.normalized();
             inoutLayerPose.setBoneTransform( boneIndex, transform );
         }
     }
@@ -1795,7 +1823,7 @@ namespace sw
         Pose&                  pose     = skeletalMesh.getLocalPose();
         const AnimationPlayer& player   = _graphPlayer.getPlayer();
         const uint8*           pMask    = skeletalMesh.findBoneLODMask();
-        _pMirroredBone                  = skeletalMesh.findMirroredBones(); // 포즈 노드 `Mirror` 가 받는다 — 표가 없으면 nullptr 이고 노드가 오류를 남긴다
+        _pMirroredBone                  = skeletalMesh.getOrCreateMirroredBones(); // 포즈 노드 `Mirror` 가 받는다 — 표가 없으면 nullptr 이고 노드가 오류를 남긴다
 
         // pose 는 유닛이 레퍼런스(또는 리더 포즈)로 채워 둔 상태다.
         samplePlayerIntoPose( player, skeleton, pose, _scratchPose, pMask );

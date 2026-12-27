@@ -3,6 +3,7 @@
 #include "Game/Framework/Kits/Genre/Action/BossRaid/BossRaidBuild.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Math/MathUtil.h"
 
 #include "Game/Framework/Kits/Genre/Action/BossRaid/BossRaidCatalog.h"
 #include "Game/Framework/Runtime/Gameplay/Progression/SkillTreeCatalog.h"
@@ -43,7 +44,7 @@ namespace sw
         const int32 count = static_cast<int32>( catalog.getClasses().size() );
         if ( count == 0 )
             return;
-        _classIndex = ( ( _classIndex + step ) % count + count ) % count;
+        _classIndex = MathUtil::wrapIndex( _classIndex + step, count );
         _listTripod.clear();
         _listGem.assign( catalog.getClasses()[static_cast<size_t>( _classIndex )]._listSkill.size(), BossRaidGemKind::None );
     }
@@ -59,7 +60,7 @@ namespace sw
         }
     }
 
-    hashed_string BossRaidBuild::findPickedTripod( const BossRaidSkillDef& skill, const SkillTreeDef& tree, const hashed_string& group ) const
+    hashed_string BossRaidBuild::findSelectedSkillModifier( const BossRaidSkillDef& skill, const SkillTreeDef& tree, const hashed_string& group ) const
     {
         for ( const hashed_string& nodeID : skill._listTripod )
         {
@@ -71,7 +72,7 @@ namespace sw
         return hashed_string{};
     }
 
-    bool BossRaidBuild::cycleTripod( const BossRaidCatalog& catalog, const SkillTreeDef& tree, int32 skillIndex, const hashed_string& group )
+    bool BossRaidBuild::cycleSkillModifier( const BossRaidCatalog& catalog, const SkillTreeDef& tree, int32 skillIndex, const hashed_string& group )
     {
         const BossRaidClassDef& classDef = catalog.getClasses()[static_cast<size_t>( _classIndex )];
         if ( skillIndex < 0 || skillIndex >= static_cast<int32>( classDef._listSkill.size() ) )
@@ -86,7 +87,7 @@ namespace sw
             if ( pNode != nullptr && pNode->_group == group )
                 listOption.push_back( nodeID );
         }
-        const hashed_string picked  = findPickedTripod( skill, tree, group );
+        const hashed_string picked  = findSelectedSkillModifier( skill, tree, group );
         size_t              current = 0;
         for ( size_t index = 1; index < listOption.size(); ++index )
         {
@@ -96,17 +97,17 @@ namespace sw
         for ( size_t offset = 1; offset < listOption.size(); ++offset )
         {
             const hashed_string&  next = listOption[( current + offset ) % listOption.size()];
-            vector<hashed_string> candidate;
+            vector<hashed_string> listCandidate;
             for ( const hashed_string& nodeID : _listTripod )
             {
                 if ( picked.empty() || nodeID != picked )
-                    candidate.push_back( nodeID );
+                    listCandidate.push_back( nodeID );
             }
             if ( next.empty() == false )
-                candidate.push_back( next );
-            if ( BossRaidBuildInternal::isAllowed( tree, candidate, catalog.getRules()._skillPoints ) )
+                listCandidate.push_back( next );
+            if ( BossRaidBuildInternal::isAllowed( tree, listCandidate, catalog.getRules()._skillPoints ) )
             {
-                _listTripod = candidate;
+                _listTripod = listCandidate;
                 return true;
             }
         }

@@ -37,20 +37,14 @@ namespace sw
     class MetricRegistry;
 
     /** @brief 계정 바인딩 설정입니다. 키트 설정의 정책 칸 그대로이며, 정책 밖의 칸(다른 바인딩의 스케줄러 등)이 생기면 그때 형식을 가른다. */
-    using AccountServiceDesc = AccountServicePolicy;
-} // namespace sw
+    using AccountServiceDesc = AccountServiceSettings;
 
-namespace sw
-{
     /** @brief 계정 키트의 서버 버스 주제입니다. 내보내는 클래스의 정적 멤버로 두지 않습니다(지연 로드 모듈은 데이터를 가져올 수 없습니다). */
     struct AccountBus
     {
         static constexpr ServerBusTopic<AccountRevoked> kRevokeTopic{ "account.revoke" }; ///< 다른 서버에서 끊긴 세션이다
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class AccountService
      * @brief 계정 서비스 바인딩입니다. 호스트 `tick` 스레드에서 씁니다.

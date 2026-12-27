@@ -19,16 +19,20 @@
 namespace sw::editor
 {
     /**
-     * @struct EditorPanelDump
-     * @brief ImGui 창별 드로우 통계를 로그로 남기는 진단 도구입니다.
+     * @class EditorPanelDump
+     * @brief ImGui 창별 드로우 통계를 로그로 남기는 진단 도구입니다. 셸(`ImGuiEditor`)이 하나 든다.
      */
-    struct EditorPanelDump
+    class EditorPanelDump
     {
+    public:
         /**
          * @brief 요청된 프레임이면 한 번 덤프합니다. ImGui EndFrame 직후에 부릅니다.
          * @details `gv_editorPanelDump` 가 0 이면 아무것도 하지 않습니다. EndFrame 이후여야
          *          창의 DrawList 가 이번 프레임의 최종 내용을 담습니다.
          */
-        static void dumpIfRequested();
+        void dumpIfRequested();
+
+    private:
+        bool _bDumped{ false }; ///< 한 번만 찍고 이후 프레임에서 다시 찍지 않는다
     };
 } // namespace sw::editor

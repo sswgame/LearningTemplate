@@ -33,10 +33,7 @@ namespace sw
         TopEdge,    ///< 윗변 전체(커튼 · 망토)
         TopCorners, ///< 윗변 양 끝(깃발 · 해먹)
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class ClothComponent
      * @brief 물리 천입니다(유니티 `Cloth` · 언리얼 Chaos Cloth 의 자리). 오브젝트 로컬의 XY 평면에 폭 × 높이 격자를 걸고(윗변이 오브젝트 자리,
@@ -111,7 +108,7 @@ namespace sw
         /** @brief 쓰는 고정 스텝 그룹마다 메서드를 등록합니다(`registerFixedStep`). */
         void onRegister( GameObjectManager& manager ) override;
         void onPhysicsFrameBegin( const FixedStepContext& context );
-        /** @brief 씬의 바람(`WindComponent`)을 이번 고정 스텝만큼 천에 겁니다. 바람 컴포넌트가 없는 씬은 바람이 없다. */
+        /** @brief 씬의 바람과 힘장(`ForceFieldSubsystem`)을 이번 고정 스텝만큼 천에 겁니다. 바람 컴포넌트가 없는 씬은 바람이 없다. */
         void onPrePhysicsStep( const FixedStepContext& context );
         /** @brief 스텝이 끝난 정점 위치를 읽어 둡니다. */
         void onPhysicsFrameEnd( const FixedStepContext& context );
@@ -147,7 +144,9 @@ namespace sw
         [[nodiscard]] bool findPinBoneWorlds( vector<float4x4>& outListBoneWorld ) const;
         /** @brief 스킨 구속에 이번 뼈 자세를 줍니다. @p bHardSkinAll 이면 스킨 위치에 바로 둡니다(만든 프레임). */
         void applySkinningPose( ScenePhysicsSubsystem& physics, bool bHardSkinAll );
-        /** @brief 같은 오브젝트의 `MeshComponent` 에 건 동적 메시(`_renderMesh`)의 정점을 이번 값으로 바꿉니다(없으면 만들어 겁니다). 메시 컴포넌트나 정점이 없으면 아무것도 하지 않습니다. */
+        /** @brief 이번 정점을 메시 공간으로 옮긴 값이 마지막에 올린 값(`_listRenderPosition`)과 모두 같은지입니다. */
+        bool isRenderPositionCurrent( const float4x4& worldToLocal ) const;
+        /** @brief 같은 오브젝트의 `MeshComponent` 에 건 동적 메시(`_renderMesh`)의 정점을 이번 값으로 바꿉니다(없으면 만들어 겁니다). 메시 컴포넌트나 정점이 없거나 정점이 그대로면 아무것도 하지 않습니다. */
         FUNCTION( DevOnly )
         void updateRenderMesh();
 
@@ -194,7 +193,7 @@ namespace sw
         PROPERTY( Transient )
         vector<float3> _listVertex; ///< 마지막 물리 프레임 끝의 정점 월드 위치(게임 스레드가 쓴다). LOD 로 내린 동안은 쉬는 격자다
         PROPERTY( Transient )
-        vector<float3> _listRenderPosition; ///< `makeRenderVertices` 작업 버퍼(메시 공간 위치). 프레임마다 다시 잡지 않는다
+        vector<float3> _listRenderPosition; ///< `makeRenderVertices` 가 마지막에 쓴 메시 공간 위치. 그대로면 다시 올리지 않는다
         PROPERTY( Transient )
         vector<float3> _listRenderNormal; ///< `makeRenderVertices` 작업 버퍼(정점 노멀)
         PROPERTY( Transient )
@@ -203,8 +202,6 @@ namespace sw
         shared_ptr<Mesh> _renderMesh; ///< 메시 컴포넌트에 건 동적 메시(`updateRenderMesh`)
         PROPERTY( Transient )
         PhysicsSoftBodyHandle _softBody;
-        PROPERTY( Transient )
-        float32 _windTime; ///< 돌풍의 시각(고정 스텝으로 흐른다 — 저장하지 않는다)
         // 지금 소프트 바디에 준 반복 수다(천이 없으면 0). 감시 값만 읽어 getter 없이 올린다.
         PROPERTY( Transient, ReadOnly, Watch = "Cloth.IterationCount", Tooltip = "Solver iterations given to the first cloth's soft body (0: no soft body, e.g. suspended by LOD)" )
         uint32 _appliedIterationCount{ 0 };

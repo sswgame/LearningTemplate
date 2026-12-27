@@ -9,7 +9,7 @@
 #include "Engine/Data/Serialization/Serializer/Archive.h"
 
 #include "Game/Framework/Runtime/Base/Save/GameStateSnapshot.h"
-#include "Game/Framework/Runtime/Base/Save/SaveLock.h"
+#include "Game/Framework/Runtime/Base/Save/SaveBlockList.h"
 
 namespace sw
 {
@@ -17,9 +17,9 @@ namespace sw
     {
         struct MinigameStackInternal
         {
-            static constexpr uint32 kMinBytesPerFrame  = sizeof( uint32 ) + sizeof( uint8 ); ///< 이름 길이 + 갈래 번호
-            static constexpr uint32 kMinBytesPerResult = sizeof( uint32 ) * 4;               ///< 씬 · 미니게임 · 결과 이름 길이 + 값 수
-            static constexpr uint32 kMinBytesPerValue  = sizeof( uint32 ) + sizeof( int64 ); ///< 이름 길이 + 수
+            static constexpr uint32 kMinBytesPerFrame  = sizeof( uint32 ) + sizeof( uint8 );     ///< 이름 길이 + 갈래 번호
+            static constexpr uint32 kMinBytesPerResult = sizeof( uint32 ) * 4;                   ///< 씬 · 미니게임 · 결과 이름 길이 + 값 수
+            static constexpr uint32 kMinBytesPerValue  = sizeof( uint32 ) * 2 + sizeof( int64 ); ///< 이름 · 받기 이름의 길이 + 수
 
             /** @brief 씬을 GUID 참조로 놓습니다 — 세이브가 남은 뒤 씬을 옮겨도 풀린다. 읽을 때 풀리지 않거나 빈 씬이면 거절합니다. */
             static void serializeScene( StateIO& io, string& inoutScenePath )
@@ -29,7 +29,7 @@ namespace sw
                 if ( io.isWriting() || io.isOk() == false )
                     return;
                 expected<AssetReferenceTarget> scene = AssetIndex::readReferenceText( reference );
-                if ( io.check( scene.has_value() && scene->_path.empty() == false ) )
+                if ( io.validate( scene.has_value() && scene->_path.empty() == false ) )
                     inoutScenePath = std::move( scene->_path );
             }
 
@@ -43,6 +43,7 @@ namespace sw
                 {
                     io.value( value._name );
                     io.value( value._amount );
+                    io.value( value._claimKey );
                 } );
             }
 
@@ -55,14 +56,14 @@ namespace sw
                     io.getArchive().writeSection( inoutSuspended._saveSnapshot.data(), inoutSuspended._saveSnapshot.size() );
                     return;
                 }
-                if ( io.check( io.getArchive().readSection( inoutSuspended._saveSnapshot ) && inoutSuspended._saveSnapshot.empty() == false ) )
-                    io.check( GameStateSnapshot::upgradeEnvelope( inoutSuspended._saveSnapshot ) ); // 실패 까닭은 판 올림이 남겼다
+                if ( io.validate( io.getArchive().readSection( inoutSuspended._saveSnapshot ) && inoutSuspended._saveSnapshot.empty() == false ) )
+                    io.validate( GameStateSnapshot::upgradeEnvelope( inoutSuspended._saveSnapshot ) ); // 실패 까닭은 판 올림이 남겼다
             }
             static void serializePoint( StateIO& io, MinigameSubLevelReturn& inoutSubLevel )
             {
                 serializeScene( io, inoutSubLevel._scenePath );
                 io.value( inoutSubLevel._subLevelName );
-                io.check( inoutSubLevel._subLevelName.empty() == false );
+                io.validate( inoutSubLevel._subLevelName.empty() == false );
             }
             static void serializePoint( StateIO& /*io*/, MinigameEntranceReturn& /*inoutEntrance*/ ) {}
 
@@ -87,7 +88,7 @@ namespace sw
                 io.value( inoutFrame._minigame );
                 uint8 kind = static_cast<uint8>( inoutFrame._returnPoint.index() );
                 io.value( kind );
-                if ( io.check( inoutFrame._minigame.empty() == false && kind < std::variant_size_v<MinigameReturnPoint> ) == false )
+                if ( io.validate( inoutFrame._minigame.empty() == false && kind < std::variant_size_v<MinigameReturnPoint> ) == false )
                     return;
                 if ( io.isReading() )
                     emplaceKind( inoutFrame._returnPoint, kind );
@@ -110,6 +111,20 @@ namespace sw
         };
     } // namespace
 
+    void MinigameResultValue::addCumulative( vector<MinigameResultValue>& outListValue, const hashed_string& claimKey, const hashed_string& name, int64 total )
+    {
+        if ( total <= 0 )
+            return;
+        for ( MinigameResultValue& value : outListValue )
+        {
+            if ( value._claimKey != claimKey || value._name != name )
+                continue;
+            value._amount += total;
+            return;
+        }
+        outListValue.push_back( MinigameResultValue{ name, total, claimKey } );
+    }
+
     bool MinigameFrame::canSave() const
     {
         if ( _definition._bSaveAllowed == false )
@@ -118,12 +133,12 @@ namespace sw
         return pSuspended == nullptr || pSuspended->_saveSnapshot.empty() == false;
     }
 
-    void MinigameFrame::updateSaveBlock( SaveLock& saveLock )
+    void MinigameFrame::updateSaveBlock( SaveBlockList& saveBlockList )
     {
         if ( canSave() )
             _saveBlock.reset();
         else if ( _saveBlock.isActive() == false )
-            _saveBlock = saveLock.block( hashed_string( kSaveBlockReason ) );
+            _saveBlock = saveBlockList.block( hashed_string( kSaveBlockReason ) );
     }
 
     void MinigameSavedState::serializeState( StateIO& io )
@@ -181,13 +196,13 @@ namespace sw
         return true;
     }
 
-    void MinigameStack::applyReturnPoints( vector<MinigameSavedFrame> listFrame, SaveLock& saveLock )
+    void MinigameStack::applyReturnPoints( vector<MinigameSavedFrame> listFrame, SaveBlockList& saveBlockList )
     {
         SW_ASSERT( matches( listFrame ) );
         for ( size_t index = 0; index < listFrame.size(); ++index )
         {
             _listFrame[index]._returnPoint = std::move( listFrame[index]._returnPoint );
-            _listFrame[index].updateSaveBlock( saveLock );
+            _listFrame[index].updateSaveBlock( saveBlockList );
         }
     }
 
@@ -217,9 +232,9 @@ namespace sw
         return listTaken;
     }
 
-    void MinigameStack::push( MinigameFrame frame, SaveLock& saveLock )
+    void MinigameStack::push( MinigameFrame frame, SaveBlockList& saveBlockList )
     {
-        _listFrame.emplace_back( std::move( frame ) ).updateSaveBlock( saveLock );
+        _listFrame.emplace_back( std::move( frame ) ).updateSaveBlock( saveBlockList );
     }
 
     bool MinigameStack::pop( MinigameFrame& outFrame )

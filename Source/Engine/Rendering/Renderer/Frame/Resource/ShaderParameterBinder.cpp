@@ -14,6 +14,7 @@
 #include "Engine/Rendering/Graphics/RHI/IRHIDevice.h"
 #include "Engine/Rendering/Graphics/Shader/Binding/ShaderBindingLayout.h"
 #include "Engine/Rendering/Graphics/Shader/Binding/ShaderBindingSlots.h"
+#include "Engine/Rendering/Renderer/Frame/AttachmentNames.h"
 #include "Engine/Rendering/Renderer/Frame/Resource/EngineConstantRing.h"
 #include "Engine/Rendering/Renderer/Frame/Resource/EngineConstantValues.h"
 #include "Engine/Rendering/Renderer/Frame/Resource/FrameResourceRegistry.h"
@@ -40,16 +41,25 @@ namespace sw
             entry._size = byteSize;
             Memory::copy( entry._data.data(), pData, byteSize );
             ++_version;
+            ++_arrBufferVersion[entry._buffer];
             return;
         }
 
         ++_version;
         Entry entry{};
-        entry._name = name;
-        entry._size = byteSize;
+        entry._name   = name;
+        entry._size   = byteSize;
+        entry._buffer = findBuffer( name );
         Memory::copy( entry._data.data(), pData, byteSize );
+        ++_arrBufferVersion[entry._buffer];
         _listEntry.push_back( entry );
         insertIndex( static_cast<uint32>( _listEntry.size() - 1 ) );
+    }
+
+    EngineConstantBuffer EngineConstantValues::findBuffer( const hashed_string& name )
+    {
+        const optional<EngineConstant> constant = EngineConstantNames::getBuiltin().find( name );
+        return constant.has_value() ? EngineConstantInfo::getBuffer( *constant ) : EngineConstantBuffer::Pass;
     }
 
     void EngineConstantValues::setMatrix( hashed_string name, const float4x4& value )
@@ -89,6 +99,7 @@ namespace sw
         const uint32 found = findIndex( name );
         if ( found == constant::invalid_index::kUint32 )
             return;
+        ++_arrBufferVersion[_listEntry[found]._buffer];
         VectorUtil::removeAt( _listEntry, static_cast<size_t>( found ) );
         rebuildIndex( _listIndex.size() ); // 뒤 항목의 번호가 모두 당겨졌다(드문 길 — 확장 요소가 빌린 칸을 되돌릴 때)
         ++_version;
@@ -161,7 +172,7 @@ namespace sw
             /**
              * @brief 1) 엔진 상수 버퍼 하나의 바이트를 @p plan 대로 @p outBytes 에 만듭니다. 배치가 슬롯보다 크면 알리고 false 입니다.
              * @details 크기 · 멤버 키 · 자동 인덱스 키는 모두 레이아웃 빌드 때 미리 계산해 뒀다(ShaderBindingLayout::computeBindPlan). 명시 값이 없고
-             *          bindless 번호 칸(`shaderslot::tryParseBindlessIndexField`)이면 레지스트리에서 텍스처 · 버퍼 bindless 인덱스를 채운다. 해결에 실패해도 그 멤버는 반드시 INVALID(0xFFFFFFFF)로
+             *          bindless 번호 칸(`shaderslot::BindlessIndexField::tryParse`)이면 레지스트리에서 텍스처 · 버퍼 bindless 인덱스를 채운다. 해결에 실패해도 그 멤버는 반드시 INVALID(0xFFFFFFFF)로
              *          채운다 — 0 으로 두면 셰이더가 힙 0번을 잘못 읽는다(InstanceData::loadWorld / Bindless::sampleIndex 는 kInvalidIndex 비교로 폴백).
              */
             static bool fillEngineConstantBuffer( const ShaderEngineCbPlan& plan, const FrameResourceRegistry& registry, const EngineConstantValues& values,
@@ -216,7 +227,7 @@ namespace sw
             }
 
             /** @brief 상수 버퍼 하나를 올린 바이트 수를 버퍼 종류마다 셉니다(`RT.Bind.cbUploadBytes.*`). 카운터 이름은 부르는 자리마다 하나라 종류마다 줄이 따로다. */
-            static void countConstantBufferUpload( EngineConstantBuffer buffer, uint32 byteCount )
+            static void recordConstantBufferUpload( EngineConstantBuffer buffer, uint32 byteCount )
             {
                 switch ( buffer )
                 {
@@ -234,6 +245,17 @@ namespace sw
                 }
             }
 
+            /** @brief 엔진 상수 버퍼마다의 선언 이름(`shaderslot::kEngineConstantBuffers`)을 intern 한 표입니다. 부르는 쪽이 한 번만 만든다. */
+            static EnumArray<EngineConstantBuffer, hashed_string> makeEngineCbNames()
+            {
+                EnumArray<EngineConstantBuffer, hashed_string> arrName;
+                for ( const EngineConstantBuffer buffer : EnumRange<EngineConstantBuffer>{} )
+                {
+                    arrName[buffer] = hashed_string{ shaderslot::kEngineConstantBuffers[buffer]._pName };
+                }
+                return arrName;
+            }
+
             /**
              * @brief 2) 예약 CB 를 기준 슬롯 번호로 겁니다(b0 PassCB · b1 MaterialCB · b3 ViewCB · b4 FrameCB — binding_slots.hlsli). 셰이더가 읽는 버퍼만 레이아웃에 있다.
              * @details 리플렉션이 주는 `_registerIndex` 는 백엔드마다 뜻이 다를 수 있다(세트 · 시프트 규약). 그대로 넘기면 한 CB 가 다른 CB 자리를
@@ -244,12 +266,10 @@ namespace sw
             {
                 // 이 함수는 드로우마다 불린다. 리터럴이라도 hashed_string 을 여기서 만들면 드로우마다
                 // 전역 레지스트리 intern(FNV + 샤드 뮤텍스)이 붙는다. 함수 지역 static 으로 한 번만 만든다.
-                // 엔진 버퍼 이름은 열거 차례(Pass · View · Frame)다. 레지스터는 아래에서 kEngineConstantBuffers 가 준다.
-                static const hashed_string s_materialCbName{ shaderslot::cbname::kMaterial };
-                static const hashed_string s_arrEngineCbName[] = { hashed_string{ shaderslot::cbname::kPass }, hashed_string{ shaderslot::cbname::kView },
-                                                                   hashed_string{ shaderslot::cbname::kFrame } };
-                static_assert( SW_COUNT_OF( s_arrEngineCbName ) == kEnumCount<EngineConstantBuffer>, "엔진 상수 버퍼마다 이름이 하나씩 있어야 한다" );
-                auto bindReserved = [&]( const ShaderBindingSlot& slot, RHIBufferSRVIndex index, uint32 registerSlot )
+                // 엔진 버퍼의 이름 · 레지스터는 kEngineConstantBuffers 한 표에서 온다.
+                static const hashed_string                                  s_materialCbName{ shaderslot::cbname::kMaterial };
+                static const EnumArray<EngineConstantBuffer, hashed_string> s_arrEngineCbName = makeEngineCbNames();
+                auto                                                        bindReserved      = [&]( const ShaderBindingSlot& slot, RHIBufferSRVIndex index, uint32 registerSlot )
                 {
                     validateIndex( pIndexCheck, bCheckIndex, index, slot._name );
                     if ( index != kInvalidDescriptorIndex )
@@ -266,7 +286,7 @@ namespace sw
                     }
                     for ( const EngineConstantBuffer buffer : EnumRange<EngineConstantBuffer>{} )
                     {
-                        if ( slot._name == s_arrEngineCbName[static_cast<uint32>( buffer )] )
+                        if ( slot._name == s_arrEngineCbName[buffer] )
                             bindReserved( slot, engineBuffers._arrIndex[buffer], shaderslot::kEngineConstantBuffers[buffer]._slot );
                     }
                 }
@@ -292,7 +312,7 @@ namespace sw
                 for ( uint32 textureIndex = 0; textureIndex < shaderslot::kMaterialTextureCount; ++textureIndex )
                 {
                     if ( pMaterialTextureSRV[textureIndex] != kInvalidDescriptorIndex )
-                        (void)cmd.bindTextureParameter( RHITextureParameter::materialSlot( textureIndex ), pMaterialTextureSRV[textureIndex] ); // 서수는 이미 머티리얼 데이터에 있다
+                        (void)cmd.bindTextureParameter( RHITextureParameter::makeMaterialSlot( textureIndex ), pMaterialTextureSRV[textureIndex] ); // 서수는 이미 머티리얼 데이터에 있다
                 }
             }
 
@@ -328,20 +348,30 @@ namespace sw
         SW_ASSERT( buffer != EngineConstantBuffer::Pass );
         if ( plan.isEmpty() )
             return kInvalidDescriptorIndex;
+        // 이 버퍼의 칸을 올린 뒤로 고쳐 쓰지 않은 패스는 올린 것과 같은 바이트를 낸다 — 채워서 견주지 않고 그 슬롯을 건다. 패스마다 두 버퍼를 다시 채우던 비용이 뷰 · 프레임에 한 번이 된다.
+        // 번호 칸이 있는 배치는 레지스트리(패스마다 다르다)도 바이트에 들어 값 번호만으로는 같다고 할 수 없다 — 아래 채우는 길로 간다.
+        const uint32 valuesVersion = values.getVersion( buffer );
+        if ( plan._bHasIndexField == false )
+        {
+            const optional<SharedConstantBufferTable::Entry> uploaded = table.find( tableKey );
+            if ( uploaded.has_value() && uploaded->_valuesVersion == valuesVersion )
+                return uploaded->_index;
+        }
         EngineConstantRing::SlotBytes bytes;
         if ( Internal::fillEngineConstantBuffer( plan, registry, values, nullptr, false, bytes ) == false )
             return kInvalidDescriptorIndex;
         const uint64 bytesHash = Hash::compute( bytes._arrByte, bytes._size );
 
-        const SharedConstantBufferTable::Entry entry = table.getOrCreate( tableKey, [&]()
+        const SharedConstantBufferTable::Entry entry = table.getOrCreate( tableKey, [&]
         {
             SharedConstantBufferTable::Entry made{};
             const EngineConstantRing::Slot   slot = ring.acquire();
             made._index                           = slot._index;
             countConstantBufferAcquire( buffer );
-            Internal::countConstantBufferUpload( buffer, bytes._size );
+            Internal::recordConstantBufferUpload( buffer, bytes._size );
             cmd.updateConstantBufferSlice( slot._range, bytes._arrByte, bytes._size );
-            made._bytesHash = bytesHash;
+            made._bytesHash     = bytesHash;
+            made._valuesVersion = valuesVersion;
             return made;
         } );
         // 같은 배치에서 다른 바이트 — 이 패스가 뷰 · 프레임 칸을 고쳐 썼다. 한 번 올린 버퍼라 이 패스의 값은 셰이더에 닿지 않는다.
@@ -406,7 +436,7 @@ namespace sw
         const bool bUploadEngineCb = pPassBytes != nullptr && pPassBytes->_size > 0 && engineBuffers._passSlice._buffer != nullptr;
         if ( bUploadEngineCb )
         {
-            Internal::countConstantBufferUpload( EngineConstantBuffer::Pass, pPassBytes->_size );
+            Internal::recordConstantBufferUpload( EngineConstantBuffer::Pass, pPassBytes->_size );
             cmd.updateConstantBufferSlice( engineBuffers._passSlice, pPassBytes->_arrByte, pPassBytes->_size );
         }
         Internal::bindReservedConstantBuffers( cmd, layout, engineBuffers, materialCb, pIndexCheck, bCheckIndex );

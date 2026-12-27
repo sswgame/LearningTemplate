@@ -23,16 +23,15 @@
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 
+#include <initializer_list>
+
 namespace sw
 {
     class Archive;
     class ScheduleSimulation;
     class ValidationContext;
     class XMLNode;
-} // namespace sw
 
-namespace sw
-{
     /** @brief 다른 세력으로 번지는 비율입니다. */
     REFLECT()
     struct SW_GAME_API ReputationLink
@@ -44,10 +43,7 @@ namespace sw
         PROPERTY( Required )
         float32 _ratio{ 0.0f }; ///< 이 세력의 변화에 ratio 를 곱한 값이 그 세력에 적용된다. 적대 관계이면 음수이다. 빠진 비율을 0 으로 두지 않는다
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 세력이나 NPC 하나입니다. 범위 · 단계 · 활동 · 취향 · 감소는 `BondRules` 의 것입니다. */
     REFLECT()
     struct SW_GAME_API FactionDef : public BondRules
@@ -60,15 +56,12 @@ namespace sw
         string                 _name{};     ///< 적지 않으면 id
         vector<ReputationLink> _listLink{}; ///< `<Link>`
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class ReputationCatalog
      * @brief `<ReputationCatalog><Faction id="town" min="-1000" max="1000" start="0" decay="0" dailyCap="0" idleOnly="false">
      *        <Tier name="Hated" min="-1000"/><Tier name="Neutral" min="-100"/><Activity id="gift" points="10" perDay="1" perWeek="2"/>
-     *        <Taste item="herb_wild" points="30"/><Link faction="bandits" ratio="-0.5"/></Faction></ReputationCatalog>` 를 읽습니다.
+     *        <Taste item="herb_wild" points="30"/><Taste tag="Produce" minQuality="1" points="15"/><Link faction="bandits" ratio="-0.5"/></Faction></ReputationCatalog>` 를 읽습니다.
      */
     class SW_GAME_API ReputationCatalog : public GameCatalog<FactionDef, XMLCatalog<ReputationCatalog>>
     {
@@ -78,7 +71,7 @@ namespace sw
         /** @brief 데이터 종류 이름입니다(`SW_ASSET_TYPE` 등록 줄과 팩 경로 `GamePackDataUtil::tryMakeKindPath` 가 이것을 쓴다). */
         static constexpr const utf8* kDataKind = "friendship";
         /** @brief 이 데이터 종류입니다(등록은 `ReputationCatalog.cpp` 의 공유 캐시 줄이 로더를 더한다). 접미사가 없어 타입 있는 참조 `AssetRef<ReputationCatalog>` 는 경로 규칙으로 가른다. */
-        static constexpr AssetTypeDef kAssetType = AssetTypeDef::makePackData( kDataKind, {} );
+        static constexpr AssetTypeDesc kAssetType = AssetTypeDesc::makePackData( kDataKind, {} );
 
         /** @brief 세력이 하나도 없는 카탈로그입니다. 세력 정의 없이 값만 세는 곳(카탈로그 없이 여는 허브 장면, 단계를 적지 않은 식당)이 평판 상태를 열 때 빌립니다. 모르는 세력은 범위 0..1000 에 단계가 없다. */
         [[nodiscard]] static const ReputationCatalog& getEmpty();
@@ -91,10 +84,7 @@ namespace sw
 
     /** @brief 공유 캐시는 이 카탈로그의 .cpp 가 인스턴스화합니다. 쓰는 쪽은 사본을 읽지 않고 `SharedAssetCache<ReputationCatalog>::acquire` 로 한 벌을 받습니다. */
     SW_DECLARE_SHARED_ASSET_CACHE( SW_GAME_API_EXTERN_TEMPLATE, ReputationCatalog );
-} // namespace sw
 
-namespace sw
-{
     /** @brief 단계가 바뀐 변화입니다. */
     struct ReputationEvent
     {
@@ -103,10 +93,7 @@ namespace sw
         hashed_string _newTier{};
         int32         _value{ 0 };
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @struct ReputationEntry
      * @brief `ReputationState` 의 세력 하나의 값입니다. 리플렉션 구조체 — 상태 칸(`vector`)이 원소로 싣는다.
@@ -132,7 +119,7 @@ namespace sw
     public:
         REFLECT_BODY();
 
-        static constexpr FormatDesc kStateFormat{ "REPU", 1 };
+        static constexpr StateFormatDesc kStateFormat{ "REPU" };
 
         /** @brief 카탈로그를 빌려 모두 시작값으로 엽니다. 카탈로그는 이 상태보다 오래 살아야 한다. 단계가 없는 판은 `ReputationCatalog::getEmpty()` 를 준다. */
         explicit ReputationState( const ReputationCatalog& catalog );
@@ -143,9 +130,17 @@ namespace sw
         BondResult canPerform( const hashed_string& factionID, const hashed_string& activityID, int32 day ) const;
         /**
          * @brief 활동 한 번을 하고 점수를 `changeValue` 로 더합니다(연결 세력에도 번진다).
-         * @param giftItemID 선물이면 그 아이템(취향 점수), 아니면 빈 이름
+         * @param pGift 선물이면 그 아이템(취향 점수), 아니면 nullptr
+         * @param giftQuality 건넨 묶음의 품질(`InventorySlot::_quality` — 가방에서 꺼낸 조각의 것). 적지 않으면 아이템 정의의 품질만 봅니다
          */
-        BondResult perform( const hashed_string& factionID, const hashed_string& activityID, int32 day, const hashed_string& giftItemID = {} );
+        BondResult perform( const hashed_string& factionID, const hashed_string& activityID, int32 day, const ItemDef* pGift = nullptr, int32 giftQuality = 0 );
+        /**
+         * @brief 코드가 정한 활동(`BondRules::kTalkActivity` 들)을 합니다. 카탈로그에 세력이 있는데 이 세력이나 활동이 없으면 데이터 오류로 알립니다.
+         * @details 데이터가 고른 활동(대화 동작 · 육성)은 `perform` 이 결과로 알린다. 카탈로그 없이 연 평판은 활동을 세지 않으므로 알리지 않는다.
+         */
+        BondResult performRequired( const hashed_string& factionID, const hashed_string& activityID, int32 day, const ItemDef* pGift = nullptr, int32 giftQuality = 0 );
+        /** @brief 코드가 @p factionID 에게 할 활동이 데이터에 모두 있으면 true 입니다. 하나라도 없으면 오류를 남기고 false 입니다 — 판을 시작할 때 묻는다(카탈로그 없이 연 평판은 활동이 없으므로 false). */
+        [[nodiscard]] bool hasRequiredActivities( const hashed_string& factionID, std::initializer_list<const utf8*> listActivityID ) const;
         /** @brief 하루가 지났을 때 부릅니다. 식는 세력을 시작값 쪽으로 되돌립니다. `idleOnly` 세력은 그날 활동이 없었을 때만 식습니다. */
         void advanceDay();
 

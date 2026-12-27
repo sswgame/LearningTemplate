@@ -26,7 +26,7 @@ namespace sw
         InvalidSlot,
         Locked,          ///< 레벨이 모자라 그룹이 닫혀 있다
         AlreadyEquipped, ///< 그 스킬은 다른 슬롯에 있다
-        UnknownMutagen
+        UnknownMutagen,
     };
 
     /**

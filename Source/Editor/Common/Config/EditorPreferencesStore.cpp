@@ -20,7 +20,7 @@ namespace sw::editor
 {
     namespace
     {
-        struct EditorPreferencesRegistryInternal
+        struct EditorPreferencesStoreInternal
         {
             using PreferencesRegistry = NamedEntryRegistry<EditorPreferencesRegistration>;
 
@@ -73,22 +73,19 @@ namespace sw::editor
                     SW_LOG_WARNING_ID( "EditorPreferences.EditorPreferencesUnknownKey", "Editor preferences: unknown key '%#.%#' skipped", sectionID.c_str(), key.c_str() );
                 }
                 if ( registration._pfnOnChanged != nullptr )
-                    registration._pfnOnChanged();
+                    registration._pfnOnChanged( registration );
             }
         };
     } // namespace
-} // namespace sw::editor
 
-namespace sw::editor
-{
     EditorUserFileResult EditorPreferencesStore::loadAll( const AbsolutePath& filePath )
     {
-        using PreferencesRegistry = EditorPreferencesRegistryInternal::PreferencesRegistry;
+        using PreferencesRegistry = EditorPreferencesStoreInternal::PreferencesRegistry;
         for ( uint32 index = 0; index < PreferencesRegistry::getCount(); ++index )
         {
             const EditorPreferencesRegistration& registration = PreferencesRegistry::getAt( index );
             if ( registration._pfnGetType() != nullptr )
-                EditorPreferencesRegistryInternal::markLoaded( registration );
+                EditorPreferencesStoreInternal::markLoaded( registration );
         }
         if ( FileUtil::isRegularFile( filePath ) == false )
             return EditorUserFileResult::Missing;
@@ -104,27 +101,27 @@ namespace sw::editor
         const JSONValue root = document.getRoot();
         for ( const string& sectionID : root.getMemberNames() )
         {
-            const EditorPreferencesRegistration* pRegistration = EditorPreferencesRegistryInternal::PreferencesRegistry::find( sectionID );
+            const EditorPreferencesRegistration* pRegistration = EditorPreferencesStoreInternal::PreferencesRegistry::find( sectionID );
             if ( pRegistration == nullptr || pRegistration->_pfnGetType() == nullptr )
             {
                 SW_LOG_WARNING_ID( "EditorPreferences.EditorPreferencesUnknownSection", "Editor preferences: unknown section '%#' skipped (its module may be off)", sectionID.c_str() );
                 continue;
             }
-            EditorPreferencesRegistryInternal::applySection( root, sectionID, *pRegistration );
+            EditorPreferencesStoreInternal::applySection( root, sectionID, *pRegistration );
         }
         return EditorUserFileResult::Loaded;
     }
 
     uint32 EditorPreferencesStore::loadNewSections( const AbsolutePath& filePath )
     {
-        using PreferencesRegistry = EditorPreferencesRegistryInternal::PreferencesRegistry;
+        using PreferencesRegistry = EditorPreferencesStoreInternal::PreferencesRegistry;
         vector<const EditorPreferencesRegistration*> listPending;
         for ( uint32 index = 0; index < PreferencesRegistry::getCount(); ++index )
         {
             const EditorPreferencesRegistration& registration = PreferencesRegistry::getAt( index );
-            if ( registration._pfnGetType() == nullptr || EditorPreferencesRegistryInternal::isLoaded( registration ) )
+            if ( registration._pfnGetType() == nullptr || EditorPreferencesStoreInternal::isLoaded( registration ) )
                 continue;
-            EditorPreferencesRegistryInternal::markLoaded( registration );
+            EditorPreferencesStoreInternal::markLoaded( registration );
             listPending.push_back( &registration );
         }
         if ( listPending.empty() || FileUtil::isRegularFile( filePath ) == false )
@@ -143,7 +140,7 @@ namespace sw::editor
             const string sectionID{ pRegistration->_pID };
             if ( root.has( sectionID ) == false )
                 continue;
-            EditorPreferencesRegistryInternal::applySection( root, sectionID, *pRegistration );
+            EditorPreferencesStoreInternal::applySection( root, sectionID, *pRegistration );
             ++appliedCount;
         }
         return appliedCount;
@@ -151,11 +148,11 @@ namespace sw::editor
 
     bool EditorPreferencesStore::hasNewSections()
     {
-        using PreferencesRegistry = EditorPreferencesRegistryInternal::PreferencesRegistry;
+        using PreferencesRegistry = EditorPreferencesStoreInternal::PreferencesRegistry;
         for ( uint32 index = 0; index < PreferencesRegistry::getCount(); ++index )
         {
             const EditorPreferencesRegistration& registration = PreferencesRegistry::getAt( index );
-            if ( registration._pfnGetType() != nullptr && EditorPreferencesRegistryInternal::isLoaded( registration ) == false )
+            if ( registration._pfnGetType() != nullptr && EditorPreferencesStoreInternal::isLoaded( registration ) == false )
                 return true;
         }
         return false;
@@ -168,7 +165,7 @@ namespace sw::editor
         JSONDocument    document;
         const JSONValue root = document.makeObject();
         uint32          keyCount{ 0 };
-        using PreferencesRegistry = EditorPreferencesRegistryInternal::PreferencesRegistry;
+        using PreferencesRegistry = EditorPreferencesStoreInternal::PreferencesRegistry;
         // 지금 등록되지 않은 섹션(먼저 내려간 모듈 — 모듈이 내려갈 때마다 저장한다)은 파일에 있던 그대로 둔다. 등록된 섹션만으로 새로 쓰면
         // 종료 중 앞서 내려간 모듈의 값이 지워져 다시 켜면 기본값이었다(테마 액센트 — statedir/savedstate).
         JSONDocument previous;
@@ -201,7 +198,7 @@ namespace sw::editor
                 continue;
             JSONDocument    sectionDocument;
             const JSONValue section      = sectionDocument.makeObject();
-            const uint32    writtenCount = EditorPreferencesRegistryInternal::writeDifference( section, *pType, registration._pInstance, registration._pDefault );
+            const uint32    writtenCount = EditorPreferencesStoreInternal::writeDifference( section, *pType, registration._pInstance, registration._pDefault );
             if ( writtenCount == 0 )
                 continue;
             root.set( registration._pID ).assignFrom( section );
@@ -226,7 +223,7 @@ namespace sw::editor
     {
         JSONDocument    document;
         const JSONValue object = document.makeObject();
-        (void)EditorPreferencesRegistryInternal::writeDifference( object, type, pCurrent, pDefault ); // 수는 글에 그대로 드러난다
+        (void)EditorPreferencesStoreInternal::writeDifference( object, type, pCurrent, pDefault ); // 수는 글에 그대로 드러난다
         return document.dump();
     }
 
@@ -235,7 +232,7 @@ namespace sw::editor
         JSONDocument document;
         if ( document.parse( jsonText ) == false || document.getRoot().isObject() == false )
             return false;
-        EditorPreferencesRegistryInternal::applyObject( document.getRoot(), type, pInstance, outListUnknownKey );
+        EditorPreferencesStoreInternal::applyObject( document.getRoot(), type, pInstance, outListUnknownKey );
         return true;
     }
 
@@ -259,7 +256,7 @@ namespace sw::editor
                 SW_LOG_WARNING_ID( "EditorPreferences.ResetSectionCouldNot", "Reset Section could not restore %#.%#", pType->_name.c_str(), prop._name.c_str() );
         }
         if ( registration._pfnOnChanged != nullptr )
-            registration._pfnOnChanged();
+            registration._pfnOnChanged( registration );
     }
 
     uint32 EditorPreferencesStore::countSavedKeys( const AbsolutePath& filePath )
@@ -281,27 +278,32 @@ namespace sw::editor
         return EditorPaths::resolveEditorStateFile( kFileName );
     }
 
-    EditorUserFileResult EditorPreferencesStore::open()
-    {
-        return loadAll( getDefaultFilePath() );
-    }
-
-    void EditorPreferencesStore::close()
-    {
-        (void)saveAll( getDefaultFilePath() ); // 실패는 saveAll 이 경고로 알린다
-    }
-
     bool EditorPreferencesStore::saveOpened()
     {
-        // 열린 동안은 에디터 범위가 선 동안이다 — 환경설정은 컨텍스트 안의 UI 만 고친다. 정적 깃발을 두지 않는다: 모듈이 내려가는 정적 해제 · 셸이 컨텍스트를 내린 뒤의 부름은 쓰지 않는다.
-        if ( editor::findEditorScope() == nullptr ) // 에디터 범위가 건 서비스 범위 — 이 층(tier 0)은 컨텍스트 타입을 볼 수 없다
-            return true;
-        return saveAll( getDefaultFilePath() );
+        // 선택 조회(②): 모듈이 내려가는 정적 해제 · 셸이 범위를 내린 뒤 · 셸 없는 테스트의 부름은 쓰지 않는다.
+        const EditorPreferencesFile* const pPreferences = findInEditorScope<EditorPreferencesFile>();
+        return pPreferences == nullptr || pPreferences->save();
     }
 
-    const EditorPreferencesRegistration& getPreferencesRegistration( const TypeInfo* pType )
+    EditorPreferencesFile::EditorPreferencesFile()
+        : _filePath{}
     {
-        using PreferencesRegistry = EditorPreferencesRegistryInternal::PreferencesRegistry;
+    }
+
+    EditorUserFileResult EditorPreferencesFile::open()
+    {
+        _filePath = EditorPreferencesStore::getDefaultFilePath();
+        return EditorPreferencesStore::loadAll( _filePath );
+    }
+
+    bool EditorPreferencesFile::save() const
+    {
+        return _filePath.empty() || EditorPreferencesStore::saveAll( _filePath );
+    }
+
+    const EditorPreferencesRegistration& EditorPreferencesFile::getPreferencesRegistration( const TypeInfo* pType )
+    {
+        using PreferencesRegistry = EditorPreferencesStoreInternal::PreferencesRegistry;
         for ( uint32 index = 0; index < PreferencesRegistry::getCount(); ++index )
         {
             const EditorPreferencesRegistration& registration = PreferencesRegistry::getAt( index );
@@ -311,10 +313,7 @@ namespace sw::editor
         // 등록되지 않은 섹션을 읽었다 - 그 모듈이 꺼져 있거나 SW_EDITOR_PREFERENCES 가 빠졌다. 기본값으로 대신하지 않고 모든 구성에서 이유를 남기고 멈춘다.
         reportFatalError( "Editor preferences section for type '%#' is not registered (its module is off, or SW_EDITOR_PREFERENCES is missing)", pType != nullptr ? pType->_name.c_str() : "(null)" );
     }
-} // namespace sw::editor
 
-namespace sw::editor
-{
     void EditorAppearanceConfig::saveToPreferences()
     {
         (void)EditorPreferencesStore::saveOpened(); // 실패는 saveAll 이 경고로 알린다

@@ -26,7 +26,7 @@ namespace sw::test
             {
                 pOut[index] = static_cast<uint8>( pPlain[index] ^ _arrKey[0] );
             }
-            computeTag( pNonce, pAad, aadSize, pOut, plainSize, pOut + plainSize );
+            tryComputeTag( pNonce, pAad, aadSize, pOut, plainSize, pOut + plainSize );
             return true;
         }
 
@@ -36,7 +36,7 @@ namespace sw::test
             if ( plainSize < 0 )
                 return false;
             uint8 arrTag[NetSecurityConstant::kAEADTagSize];
-            computeTag( pNonce, pAad, aadSize, pCipher, plainSize, arrTag );
+            tryComputeTag( pNonce, pAad, aadSize, pCipher, plainSize, arrTag );
             for ( int32 index = 0; index < NetSecurityConstant::kAEADTagSize; ++index )
             {
                 if ( arrTag[index] != pCipher[plainSize + index] )
@@ -52,7 +52,7 @@ namespace sw::test
         static void mix( Hasher& inoutHasher, const uint8* pData, int32 size ) { inoutHasher.add( pData, static_cast<size_t>( size ) ); }
 
     private:
-        void computeTag( const uint8* pNonce, const uint8* pAad, int32 aadSize, const uint8* pCipher, int32 cipherSize, uint8* pOutTag ) const
+        void tryComputeTag( const uint8* pNonce, const uint8* pAad, int32 aadSize, const uint8* pCipher, int32 cipherSize, uint8* pOutTag ) const
         {
             Hasher hasher;
             mix( hasher, _arrKey, static_cast<int32>( sizeof( _arrKey ) ) );
@@ -69,10 +69,7 @@ namespace sw::test
     private:
         uint8 _arrKey[NetSecurityConstant::kAEADKeySize]{};
     };
-} // namespace sw::test
 
-namespace sw::test
-{
     /**
      * @brief 난수 · AEAD · 해시 · 키 교환 · HKDF 를 깃발로 켜고 끄는 가짜 제공자입니다. 서명 · 인증서 사슬은 늘 실패한다.
      * @details 난수(`_bRandomOk`, 셈 값으로 채운다), AEAD(`_bAEADOk`, `FakeAEAD`), SHA-256(`_bHashOk`, `computeFakeDigest`), 키 교환(`_bKeyExchangeOk`),
@@ -85,7 +82,7 @@ namespace sw::test
     public:
         uint8 _bRandomOk{ SW_FALSE };
         uint8 _bAEADOk{ SW_FALSE };
-        uint8 _bHashOk{ SW_FALSE };        ///< 참이면 computeSHA256 이 가짜 요약(`computeFakeDigest`)을 준다
+        uint8 _bHashOk{ SW_FALSE };        ///< 참이면 tryComputeSHA256 이 가짜 요약(`computeFakeDigest`)을 준다
         uint8 _bKeyExchangeOk{ SW_FALSE }; ///< 참이면 가짜 X25519 다. 공개 키 = 비밀 키, 공유 비밀 = 둘의 XOR 이라 양쪽이 같은 값을 얻는다
         uint8 _bDeriveOk{ SW_FALSE };      ///< 참이면 HKDF 가 입력을 `_lastDerive*` 에 적고 섞은 값(`deriveFakeKey`)을 준다
         uint8 _nextRandomByte{ 1 };        ///< 난수 대신 채우는 셈 값이다. 부를 때마다 이어지므로 nonce 가 겹치지 않는다
@@ -118,7 +115,7 @@ namespace sw::test
             }
             return true;
         }
-        bool computeX25519SharedSecret( const uint8* pPrivateKey, const uint8* pPeerPublicKey, uint8* pOutSecret ) override
+        bool tryComputeX25519SharedSecret( const uint8* pPrivateKey, const uint8* pPeerPublicKey, uint8* pOutSecret ) override
         {
             if ( _bKeyExchangeOk == SW_FALSE )
                 return false;
@@ -128,7 +125,7 @@ namespace sw::test
             }
             return true;
         }
-        bool computeHKDFSHA256( const uint8* pSecret, int32 secretSize, const uint8* pSalt, int32 saltSize, const uint8* pInfo, int32 infoSize, uint8* pOut, int32 outSize ) override
+        bool tryComputeHKDFSHA256( const uint8* pSecret, int32 secretSize, const uint8* pSalt, int32 saltSize, const uint8* pInfo, int32 infoSize, uint8* pOut, int32 outSize ) override
         {
             if ( _bDeriveOk == SW_FALSE )
                 return false;
@@ -153,7 +150,7 @@ namespace sw::test
                 pOut[index] = static_cast<uint8>( hasher.finish() >> 56 );
             }
         }
-        bool computePasswordHash( const uint8* pPassword, int32 passwordSize, const uint8* pSalt, int32 saltSize, const NetPasswordHashParams& params, uint8* pOut, int32 outSize ) override
+        bool tryComputePasswordHash( const uint8* pPassword, int32 passwordSize, const uint8* pSalt, int32 saltSize, const NetPasswordHashParams& params, uint8* pOut, int32 outSize ) override
         {
             (void)pPassword;
             (void)passwordSize;
@@ -176,21 +173,21 @@ namespace sw::test
             (void)settings;
             return unexpected( Error{ ErrorKind::Unsupported, "not supported" } );
         }
-        bool tryMakeSelfSignedCertificate( string_view commonName, int32 validDays, string& outCertificatePem, SecretBuffer& outPrivateKeyPem ) override
+        bool tryMakeSelfSignedCertificate( string_view commonName, int32 validDays, string& outCertificatePEM, SecretBuffer& outPrivateKeyPEM ) override
         {
             (void)commonName;
             (void)validDays;
-            (void)outCertificatePem;
-            (void)outPrivateKeyPem;
+            (void)outCertificatePEM;
+            (void)outPrivateKeyPEM;
             return false;
         }
-        bool computeCertificateSHA256( const string& certificatePem, string& outHex ) override
+        bool tryComputeCertificateSHA256( const string& certificatePEM, string& outHex ) override
         {
-            (void)certificatePem;
+            (void)certificatePEM;
             (void)outHex;
             return false;
         }
-        bool computeSHA256( const uint8* pData, int32 dataSize, uint8* pOutDigest ) override
+        bool tryComputeSHA256( const uint8* pData, int32 dataSize, uint8* pOutDigest ) override
         {
             if ( _bHashOk == SW_FALSE )
                 return false;
@@ -198,7 +195,7 @@ namespace sw::test
             return true;
         }
 
-        /** @brief 가짜 SHA-256(`_bHashOk` 일 때 `computeSHA256` 이 쓰는 값) — 입력을 FNV-1a 로 섞어 32 바이트로 편다. 테스트가 기대값을 같은 식으로 만든다. */
+        /** @brief 가짜 SHA-256(`_bHashOk` 일 때 `tryComputeSHA256` 이 쓰는 값) — 입력을 FNV-1a 로 섞어 32 바이트로 편다. 테스트가 기대값을 같은 식으로 만든다. */
         static void computeFakeDigest( const uint8* pData, int32 dataSize, uint8* pOutDigest )
         {
             Hasher hasher;
@@ -218,40 +215,40 @@ namespace sw::test
             (void)signatureSize;
             return false;
         }
-        bool tryMakeSigningKeyPair( NetSignatureAlgorithm algorithm, string& outPrivateKeyPem, NetPublicKey& outPublicKey ) override
+        bool tryMakeSigningKeyPair( NetSignatureAlgorithm algorithm, string& outPrivateKeyPEM, NetPublicKey& outPublicKey ) override
         {
             (void)algorithm;
-            (void)outPrivateKeyPem;
+            (void)outPrivateKeyPEM;
             (void)outPublicKey;
             return false;
         }
-        bool signData( NetSignatureAlgorithm algorithm, string_view privateKeyPem, const uint8* pData, int32 dataSize, vector<uint8>& outSignatureBytes ) override
+        bool signData( NetSignatureAlgorithm algorithm, string_view privateKeyPEM, const uint8* pData, int32 dataSize, vector<uint8>& outSignatureBytes ) override
         {
             (void)algorithm;
-            (void)privateKeyPem;
+            (void)privateKeyPEM;
             (void)pData;
             (void)dataSize;
             outSignatureBytes.clear();
             return false;
         }
-        bool verifyCertificateChain( const vector<vector<uint8>>& listChainDer, const string& trustedRootsPem, int64 unixSeconds, string_view leafRequiredOid,
+        bool verifyCertificateChain( const vector<vector<uint8>>& listChainDer, const string& trustedRootsPEM, int64 unixSeconds, string_view leafRequiredOid,
                                      string_view issuerRequiredOid, NetPublicKey& outLeafPublicKey ) override
         {
             (void)listChainDer;
-            (void)trustedRootsPem;
+            (void)trustedRootsPEM;
             (void)unixSeconds;
             (void)leafRequiredOid;
             (void)issuerRequiredOid;
             outLeafPublicKey = NetPublicKey{};
             return false;
         }
-        bool tryMakeTestCertificateChain( int32 validDays, string_view leafOid, string_view issuerOid, vector<string>& outListChainPem, string& outLeafPrivateKeyPem ) override
+        bool tryMakeTestCertificateChain( int32 validDays, string_view leafOid, string_view issuerOid, vector<string>& outListChainPEM, string& outLeafPrivateKeyPEM ) override
         {
             (void)validDays;
             (void)leafOid;
             (void)issuerOid;
-            outListChainPem.clear();
-            outLeafPrivateKeyPem.clear();
+            outListChainPEM.clear();
+            outLeafPrivateKeyPEM.clear();
             return false;
         }
     };

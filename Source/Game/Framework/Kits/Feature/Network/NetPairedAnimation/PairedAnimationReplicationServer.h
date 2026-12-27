@@ -14,7 +14,7 @@
  *          - 오브젝트 번호. 씬의 번호표(`NetObjectTableSubsystem` — 파괴 복제와 같은 표)의 번호다. 씬 오브젝트는 이름 해시, 플레이 중에 생긴 오브젝트(투사체)는
  *            서버가 매기고 게임의 스폰 복제가 클라이언트에 묶은 생성 번호다. 번호가 없는 오브젝트(묶지 않은 생성 오브젝트, 이름이 겹친 씬 오브젝트)가 참가한 세션은
  *            복제할 수 없어 서버가 오류를 남기고 보내지 않는다 — 다른 오브젝트에 조용히 묶지 않는다.
- *          - 롤백. 소유 상태(`ReplicationServer::setOwnerState`)에 세션을 실으려면 게임이 `PairedAnimationNetState::write` 의 바이트를 싣고, 되감은 뒤
+ *          - 롤백. 소유 상태(`ReplicationServer::setOwnerState`)에 세션을 실으려면 게임이 본문(`PairedAnimationNetState::tryMakeBody`)을 `LayoutSerializer::write` 로 싣고, 되감은 뒤
  *            `PairedAnimationReplicationClient::applyState` 를 부른다. 같은 id 가 재생 중이면 중단하고 다시 복원한다(서버 상태가 기준이다).
  *          - 트랜스폼은 서버 권위다. 복원은 정렬(`snap` · `warp`)을 하지 않고 트랜스폼 복제가 맞춘다.
  */
@@ -57,22 +57,25 @@ namespace sw
     };
 
     /**
-     * @brief 세션 상태 메시지(`NetPairedAnimationMessage::SessionState`) · 롤백 소유 상태의 바이트입니다. 칸 선언(`Replicated` · `MaxCount`)이 곧 바이트다(`ReplicatedLayout`).
-     * @details 예전에는 `PairedAnimationNetState::write` · `read` 가 같은 차례 · 상한을 손으로 맞췄다. 스냅숏은 엔진 형식(`PairedAnimationSessionSnapshot::writeBytes` — 그쪽도 칸 선언)의 바이트로 싣는다.
-     *          칸을 바꾸면 `SessionState` 의 본문 판을 올린다 — 손 본문이라 판이 스키마 해시를 따라가지 않는다.
+     * @brief 세션 상태 메시지(`NetPairedAnimationMessage::SessionState`) · 롤백 소유 상태의 본문입니다.
+     * @details 스냅숏은 엔진 형식(`PairedAnimationSessionSnapshot::writeBytes` — 그쪽도 칸 선언)의 바이트로 싣는다. 세션 번호는 스냅숏에도 있지만 보류의 열쇠라 따로 싣고,
+     *          둘이 다르면 받는 쪽이 거절한다(`PairedAnimationNetState::tryFromBody`).
      */
     REFLECT()
     struct PairedAnimationSessionStateBody
     {
         REFLECT_BODY();
 
-        PROPERTY( Replicated, MaxCount = PairedAnimationNetLimit::kMaxAssetPathBytes )
+        PROPERTY()
+        uint32 _sessionID{ 0 }; ///< 보류의 열쇠
+
+        PROPERTY( MaxCount = PairedAnimationNetLimit::kMaxAssetPathBytes )
         string _assetPath{};
 
-        PROPERTY( Replicated, MaxCount = PairedAnimationNetLimit::kMaxRoleCount )
+        PROPERTY( MaxCount = PairedAnimationNetLimit::kMaxRoleCount )
         vector<NetObjectID> _listRoleNetID{}; ///< 에셋의 역할 순서, 0 은 바인딩 없음
 
-        PROPERTY( Replicated, MaxCount = PairedAnimationNetLimit::kMaxSnapshotBytes, Min = 0, Max = 255 )
+        PROPERTY( MaxCount = PairedAnimationNetLimit::kMaxSnapshotBytes, Min = 0, Max = 255 )
         vector<uint8> _snapshotBytes{}; ///< `PairedAnimationSessionSnapshot::writeBytes`
     };
 
@@ -85,32 +88,26 @@ namespace sw
         uint32 _sessionID{ 0 };
     };
 
-    /**
-     * @brief 페어드 애니메이션 키트의 메시지 표입니다. 종류 · 마스크 · 와이어 버전은 표에서 나온다(`NetMessageTable`).
-     * @details 세션 상태는 롤백 소유 상태에도 실리는 공개 형식(`PairedAnimationNetState::write`)이라 손 본문이고 바이트는 칸 선언(`PairedAnimationSessionStateBody`)이다.
-     *          세션 끝은 스키마 결합형(`NetMessageBodyDesc`)이다.
-     */
+    /** @brief 페어드 애니메이션 키트의 메시지 표입니다. 종류 · 마스크 · 와이어 버전은 표에서 나온다(`NetMessageTable`). */
     struct NetPairedAnimationMessage
     {
-        static constexpr uint32 kHoldMilliseconds = 5000;                                                                                                                                                        ///< 참가자가 클립을 읽는 동안 상태를 기다리는 시간. 끝은 같은 세션의 상태를 앞지르지 않는다
-        using SessionState                        = NetHeldMessageDesc<NetMessageDesc<0, NetMessageDirection::ToClient, NetChannelKind::ReliableOrdered>, kHoldMilliseconds>;                                    ///< 세션 상태(시작 · 늦은 참가). 세션 번호(보류의 열쇠) 뒤를 칸 선언(`PairedAnimationSessionStateBody`)으로 쓴다
-        using SessionEnd                          = NetHeldMessageDesc<NetMessageBodyDesc<1, NetMessageDirection::ToClient, NetChannelKind::ReliableOrdered, PairedAnimationSessionEndBody>, kHoldMilliseconds>; ///< 세션 끝 — 상태 메시지 뒤에 닿아야 한다
+        static constexpr uint32 kHoldMilliseconds = 5000;                                                                                                                                                          ///< 참가자가 클립을 읽는 동안 상태를 기다리는 시간. 끝은 같은 세션의 상태를 앞지르지 않는다
+        using SessionState                        = NetHeldMessageDesc<NetMessageBodyDesc<0, NetMessageDirection::ToClient, NetChannelKind::ReliableOrdered, PairedAnimationSessionStateBody>, kHoldMilliseconds>; ///< 세션 상태(시작 · 늦은 참가)
+        using SessionEnd                          = NetHeldMessageDesc<NetMessageBodyDesc<1, NetMessageDirection::ToClient, NetChannelKind::ReliableOrdered, PairedAnimationSessionEndBody>, kHoldMilliseconds>;   ///< 세션 끝 — 상태 메시지 뒤에 닿아야 한다
         using Table                               = NetWorldMessageTable<NetKitMessageRange::kPairedAnimation, SessionState, SessionEnd>;
 
         static constexpr uint8 kSessionState = Table::getKindOf<SessionState>();
         static constexpr uint8 kSessionEnd   = Table::getKindOf<SessionEnd>();
 
         /**
-         * @brief 두 프로세스 확인이 로그를 맞대는 사건 줄입니다: `[PairedAnimationNet] side=<server|client> event=<start|join|end|restore> session=<번호> anchor=<앵커 시각 초>`.
-         * @details 줄 형식의 정본이다. `start` 는 서버가 새 세션을 모두에게 보냈고, `join` 은 늦게 붙은 연결에 재생 중인 세션을 보냈고, `end` 는 끝 메시지(서버가 보냈다 ·
-         *          클라이언트가 받았다), `restore` 는 클라이언트가 상태를 이어 받았다. 끝 줄의 앵커 시각은 뜻이 없어 0 이다.
+         * @brief 두 프로세스 확인(`Scripts/network_sessions/paired_animation_session.py`)이 맞대는 사건 줄의 JSON 본문입니다(키는 `PairedAnimationEventLineKey`).
+         * @details 무슨 사건인지는 로그 id 다. `ServerStart` 는 서버가 새 세션을 모두에게 보냈고, `ServerJoin` 은 늦게 붙은 연결에 재생 중인 세션을 보냈고, `ServerEnd` · `ClientEnd` 는
+         *          끝 메시지를 보냈다 · 받았다, `ClientRestore` 는 클라이언트가 상태를 이어 받았다. 끝 줄의 앵커 시각과 거리는 뜻이 없어 0 이다.
+         *          @p roleDistance 는 그 프로세스가 본 두 배우 사이의 거리(m, `PairedAnimationNetState::measureRoleDistance`)다.
          */
-        static string formatEventLine( const utf8* pSide, const utf8* pEvent, uint32 sessionID, float32 anchorTime );
+        static string formatEventLine( uint32 sessionID, float32 anchorTime, float32 roleDistance );
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @struct PairedAnimationNetState
      * @brief 세션 하나의 복제 상태입니다 — 에셋 경로, 역할마다 참가 오브젝트 번호(에셋의 역할 순서, 0 은 바인딩 없음), 세션 스냅숏.
@@ -121,18 +118,14 @@ namespace sw
         vector<NetObjectID>            _listRoleNetID{};
         PairedAnimationSessionSnapshot _snapshot{};
 
-        /**
-         * @brief 본문(`PairedAnimationSessionStateBody`)에 씁니다. 경로가 비었으면 쓰지 않고 false, 경로 · 역할 수 · 스냅숏이 상한(`PairedAnimationNetLimit`)을 넘으면
-         *        false 이고 @p writer 에 쓰다 만 비트가 남습니다(메시지를 버린다).
-         */
-        [[nodiscard]] bool write( BitWriter& writer ) const;
-        /** @brief `write` 가 쓴 본문을 읽습니다. 깨졌으면 false 이고 @p outState 는 비웁니다. 값이 에셋에 맞는지는 복원이 봅니다. */
-        [[nodiscard]] static bool read( BitReader& reader, PairedAnimationNetState& outState );
+        /** @brief 본문을 만듭니다. 경로가 비었거나 스냅숏을 바이트로 낼 수 없으면 false 입니다. 경로 · 역할 수의 상한은 본문을 쓸 때 칸 선언이 봅니다. */
+        [[nodiscard]] bool tryMakeBody( PairedAnimationSessionStateBody& outBody ) const;
+        /** @brief 받은 본문을 풉니다. 경로가 비었거나 스냅숏이 깨졌거나 세션 번호가 스냅숏과 다르면 false 이고 @p outState 는 비웁니다. 값이 에셋에 맞는지는 복원이 봅니다. */
+        [[nodiscard]] static bool tryFromBody( const PairedAnimationSessionStateBody& body, PairedAnimationNetState& outState );
+        /** @brief 이 월드에서 잰, 바인딩 있는 처음 두 역할 사이의 거리(m)입니다. 두 역할이 풀리지 않으면 0 입니다. 복원은 자리를 맞추지 않으므로 서버와 견줄 값이다. */
+        [[nodiscard]] float32 measureRoleDistance( GameObjectManager& manager ) const;
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 보낸 · 받은 횟수입니다. 테스트와 확인에 씁니다. */
     struct PairedAnimationReplicationStats
     {
@@ -145,10 +138,7 @@ namespace sw
         uint32 _endAppliedCount{ 0 };     ///< 클라이언트 — 끝 메시지로 중단한 세션
         uint32 _deliveryFailedCount{ 0 }; ///< 서버 — 클라이언트가 참가자를 기다리다 잇지 못했다고 알려 온 메시지
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class PairedAnimationReplicationServer
      * @brief 서버 쪽 — 재생 중인 세션을 처음 본 갱신에 상태를, 끝난 세션에 끝을 보내고, 들어온 연결에는 재생 중인 세션의 지금 상태를 보냅니다.
@@ -163,7 +153,7 @@ namespace sw
     public:
         PairedAnimationReplicationServer();
 
-        /** @brief @p pManager 의 씬 오브젝트를 번호표(`NetObjectTableSubsystem::captureSceneObjects`)에 잡고 시작합니다. 보낸 기록은 비웁니다. */
+        /** @brief @p pManager 의 씬 오브젝트를 번호표(`NetObjectTableSubsystem::captureGameObjects`)에 잡고 시작합니다. 보낸 기록은 비웁니다. */
         void initialize( INetPeers* pHost, GameObjectManager* pManager, const SceneIterationKey& key );
         /** @brief 끝난 세션의 끝, 들어온 연결의 상태, 새 세션의 상태 순서로 보냅니다(게임 스레드, `NetLiveItemList::update`). */
         void update();
@@ -178,10 +168,10 @@ namespace sw
         void onPeerLeftWorld( int32 connectionID ) override;
 
         /**
-         * @brief 재생 중인 세션의 복제 상태를 만듭니다. 메시지와 롤백 소유 상태(`ReplicationServer::setOwnerState` 에 `PairedAnimationNetState::write` 의 바이트)가 함께 씁니다.
+         * @brief 재생 중인 세션의 복제 상태를 만듭니다. 메시지와 롤백 소유 상태(`ReplicationServer::setOwnerState`)가 함께 씁니다.
          * @details 에셋을 에셋 경로에서 읽지 않았거나, 참가자에게 번호(`NetObjectTableSubsystem`)가 없거나, 재생 중이 아니면 false 이고 앞의 둘은 오류를 남깁니다.
          */
-        [[nodiscard]] bool makeSessionState( const PairedAnimationSession& session, PairedAnimationNetState& outState ) const;
+        [[nodiscard]] bool tryMakeSessionState( const PairedAnimationSession& session, PairedAnimationNetState& outState ) const;
 
         /** @brief 클라이언트가 참가자를 기다리다 세션을 잇지 못했습니다 — 세고 알린다. */
         void                                   onMessageDeliveryFailed( int32 connectionID, uint8 kind, uint64 key, NetDeliveryFailure reason ) override;

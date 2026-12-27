@@ -15,6 +15,7 @@
 #include "Core/Concurrency/mutex.h"
 #include "Core/Container/RetireList.h"
 #include "Core/Container/vector.h"
+#include "Core/Memory/MemoryTag.h"
 
 #include "Engine/Rendering/Graphics/RHI/Backend/RHIFrameFenceRing.h"
 #include "Engine/Rendering/Graphics/RHI/ConstantBufferPoolSlice.h"
@@ -33,6 +34,9 @@ namespace sw
     class SW_API ConstantBufferPagePool
     {
     public:
+        /** @brief 페이지 표 · 놓은 구간 줄을 세는 용도입니다. 놓기는 어느 스레드에서든 오므로 놓은 쪽의 태그로 세지 않는다. */
+        static constexpr MemoryTag kMemoryTag = MemoryTag::RenderCPU;
+
         /** @brief @p frameFenceRing 은 장치의 프레임 펜스 링이고 풀보다 오래 산다. 칸 다시 쓰기를 GPU 완료에서 떼어 낼 수 없게 받아야 만든다(`RHIFrameFenceRing::getReuseKey`). */
         explicit ConstantBufferPagePool( const RHIFrameFenceRing& frameFenceRing )
             : _frameFenceRing{ frameFenceRing }

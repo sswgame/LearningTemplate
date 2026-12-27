@@ -20,6 +20,8 @@
 namespace sw
 {
     class JSONValue;
+
+    class Skeleton;
 } // namespace sw
 
 namespace sw::editor
@@ -42,30 +44,21 @@ namespace sw::editor
         ThirdPersonOnly, ///< 3인칭에서만 보인다(머리카락, 얼굴)
         FirstPersonOnly, ///< 1인칭에서만 보인다
     };
-} // namespace sw::editor
 
-namespace sw::editor
-{
     /** @brief humanoid 본 하나입니다. VRM 1.0 의 본 이름(`hips`, `leftUpperArm`)에서 스켈레톤 본 이름으로의 대응입니다. */
     struct VrmHumanBone
     {
         string _humanBone;
         string _bone;
     };
-} // namespace sw::editor
 
-namespace sw::editor
-{
     /** @brief 표정이 움직이는 모프 타깃 하나와 가중치(0..1)입니다. */
     struct VrmExpressionBind
     {
         string  _morphTarget;
         float32 _weight{ 1.0f };
     };
-} // namespace sw::editor
 
-namespace sw::editor
-{
     /** @brief 표정 하나입니다. 프리셋이면 이름이 1.0 프리셋 이름(`happy`, `aa`, `blinkLeft`)이고, 아니면 원본의 이름입니다. */
     struct VrmExpression
     {
@@ -77,10 +70,7 @@ namespace sw::editor
         uint8                     _bPreset{ SW_FALSE };
         uint8                     _bBinary{ SW_FALSE }; ///< 가중치를 0.5 에서 0 · 1 로 자른다
     };
-} // namespace sw::editor
 
-namespace sw::editor
-{
     /** @brief 스프링 본 충돌체 하나입니다(구, 또는 offset 에서 tail 까지의 캡슐). 위치는 본 기준이며 엔진 공간입니다. */
     struct VrmSpringCollider
     {
@@ -90,20 +80,14 @@ namespace sw::editor
         float32 _radius{ 0.0f };
         uint8   _bCapsule{ SW_FALSE };
     };
-} // namespace sw::editor
 
-namespace sw::editor
-{
     /** @brief 스프링 하나가 함께 피하는 충돌체 그룹입니다. `_listCollider` 는 `VrmAvatarDef::_listCollider` 의 번호입니다. */
     struct VrmSpringColliderGroup
     {
         string         _name;
         vector<uint32> _listCollider;
     };
-} // namespace sw::editor
 
-namespace sw::editor
-{
     /** @brief 스프링의 관절 하나와 그 물리 값입니다(VRM 1.0 joints 의 값). 중력 방향은 엔진 공간입니다. */
     struct VrmSpringJoint
     {
@@ -114,10 +98,7 @@ namespace sw::editor
         float32 _gravityPower{ 0.0f };
         float32 _dragForce{ 0.5f };
     };
-} // namespace sw::editor
 
-namespace sw::editor
-{
     /**
      * @brief 흔들리는 사슬 하나입니다. 관절은 루트에서 끝으로 놓입니다.
      * @details 0.x 의 boneGroup 은 루트 본만 적고 그 아래 모든 자손이 흔들린다. 그래서 루트마다 사슬 하나를 만들고 자손을 깊이 우선 순서로 넣는다(각 관절의 부모는 스켈레톤이 안다).
@@ -129,22 +110,16 @@ namespace sw::editor
         vector<VrmSpringJoint> _listJoint;
         vector<uint32>         _listColliderGroup; ///< `VrmAvatarDef::_listColliderGroup` 의 번호
     };
-} // namespace sw::editor
 
-namespace sw::editor
-{
     /** @brief 1인칭에서 보일지를 정한 glTF 메시 하나입니다. 메시 이름은 원본의 것입니다(본 메시는 메시들을 합치므로 런타임이 구간으로 다시 찾아야 한다). */
     struct VrmFirstPersonMesh
     {
         string             _mesh;
         VrmFirstPersonMode _mode{ VrmFirstPersonMode::Auto };
     };
-} // namespace sw::editor
 
-// VRM 확장 객체의 값 키를 읽는 리플렉션 구조체입니다(`ModelImportJSON::overlayExternal`). 키 이름이 칸 이름이고(`_bIsBinary` → `isBinary`), 노드 · 메시 번호와
-// 하위 객체 배열, 옮기지 않는 키는 읽는 쪽이 손으로 읽는다. 적지 않은 칸은 부르는 쪽이 넣어 둔 값(명세 · UniVRM 의 기본값)이라 칸 초기값은 형식일 뿐이다.
-namespace sw::editor
-{
+    // VRM 확장 객체의 값 키를 읽는 리플렉션 구조체입니다(`ModelImportJSON::overlayExternal`). 키 이름이 칸 이름이고(`_bIsBinary` → `isBinary`), 노드 · 메시 번호와
+    // 하위 객체 배열, 옮기지 않는 키는 읽는 쪽이 손으로 읽는다. 적지 않은 칸은 부르는 쪽이 넣어 둔 값(명세 · UniVRM 의 기본값)이라 칸 초기값은 형식일 뿐이다.
     /** @brief 값 키가 없는 객체입니다(키가 모두 하위 객체 · 번호 · 옮기지 않는 키). 모르는 키를 무시 목록에 모으려고 읽는다. */
     REFLECT()
     struct VrmKeysOnlyParams
@@ -309,15 +284,7 @@ namespace sw::editor
         PROPERTY()
         float3 _offsetFromHeadBone{};
     };
-} // namespace sw::editor
 
-namespace sw
-{
-    class Skeleton;
-} // namespace sw
-
-namespace sw::editor
-{
     struct VrmGltfNames;
 
     /** @brief VRM 모델 하나의 아바타 정보 전부입니다. VRM 이 아니면 비어 있습니다(`isEmpty`). */
@@ -392,10 +359,7 @@ namespace sw::editor
          */
         [[nodiscard]] static expected<VrmAvatarDef> readVrm1Avatar( const JSONValue& vrmcVrm, const JSONValue& vrmcSpringBone, const VrmGltfNames& names, vector<string>* pOutListIgnored );
     };
-} // namespace sw::editor
 
-namespace sw::editor
-{
     /**
      * @brief glTF 번호를 엔진 이름으로 푸는 표입니다. 모델 임포트가 cgltf 데이터에서 채우고, 테스트는 손으로 채웁니다.
      * @details 노드 이름은 `ModelImportUtil::makeNodeName`(스켈레톤 본 이름), 모프 타깃 이름은 `makeMorphTargetName` 과 같은 규칙이어야 한다.

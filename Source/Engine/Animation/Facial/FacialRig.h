@@ -37,25 +37,19 @@ namespace sw
         PROPERTY( Tooltip = "Target weight at pose weight 1" )
         float32 _weight{ 0.0f };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 이름 붙은 얼굴 포즈(표정, 비즘)입니다. 타깃 가중치 묶음이며, 포즈 가중치를 곱해 더합니다. */
     REFLECT()
     struct SW_API FacialPose
     {
         REFLECT_BODY();
 
-        PROPERTY( Tooltip = "Pose name (expression curve name, or a viseme name of the lip sync table); unique in its list" )
+        PROPERTY( InheritKey, Tooltip = "Pose name (expression curve name, or a viseme name of the lip sync table); unique in its list" )
         hashed_string _name;
         PROPERTY( Tooltip = "Morph target weights of this pose (empty: the pose moves nothing)" )
         vector<FacialTargetWeight> _listTarget;
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 눈 깜빡임입니다. 타깃(눈꺼풀)과 간격, 길이(초)를 담습니다. 타깃이 없으면 깜빡이지 않습니다. */
     REFLECT()
     struct SW_API FacialBlinkDef
@@ -71,10 +65,7 @@ namespace sw
         PROPERTY( Min = 0.0, Tooltip = "Length of one blink (greater than 0)", Units = s )
         Duration _duration{ Duration::fromMilliseconds( 150 ) };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 시선입니다. 눈 본들이 목표를 봅니다(앞 축과 최대 각). 사카드(작은 튐)는 간격과 크기로 정합니다. 눈 본이 없으면 보지 않습니다. */
     REFLECT()
     struct SW_API FacialGazeDef
@@ -94,10 +85,7 @@ namespace sw
         PROPERTY( Min = 0.0, Tooltip = "Size of one saccade" )
         Radians _saccadeAmplitude{ Radians::fromDegrees( 3.0f ) };
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class FacialRig
      * @brief 얼굴 리그 파일(`<얼굴>.facial.xml`) 하나입니다. 비즘 이름은 립싱크 표(`engine/animation/lip_sync.xml`)의 것과 맞춥니다.
@@ -119,7 +107,7 @@ namespace sw
             { kExtension, AssetSuffixRole::Plain },
         };
         /** @brief 이 에셋 종류입니다(등록은 `FacialRig.cpp` 의 캐시 등록 줄 `SW_SHARED_ASSET_CACHE`). */
-        static constexpr AssetTypeDef kAssetType{ "FacialRig", kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} };
+        static constexpr AssetTypeDesc kAssetType{ "FacialRig", kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} };
 
         /** @brief 읽은 뒤 단계입니다(`ReflectedXMLFile::finishAsset`). 파일만으로 알 수 있는 의미를 보고 눈 앞 방향을 정규화합니다. 어긋나면 오류를 남기고 false 입니다. */
         [[nodiscard]] bool postLoad( string_view sourceLabel );
@@ -150,6 +138,12 @@ namespace sw
         FacialBlinkDef _blink;
         PROPERTY( Tooltip = "Eye gaze and saccades" )
         FacialGazeDef _gaze;
+
+    public:
+        /// @brief 임포트가 얼굴 리그 글을 쓸 때의 칸 이름입니다. 멤버에서 나온다.
+        static constexpr const utf8* kExpressionListKey = SW_PROPERTY_NAME_TEXT( FacialRig, _listExpression );
+        static constexpr const utf8* kVisemeListKey     = SW_PROPERTY_NAME_TEXT( FacialRig, _listViseme );
+        static constexpr const utf8* kBlinkKey          = SW_PROPERTY_NAME_TEXT( FacialRig, _blink );
     };
 
     /**

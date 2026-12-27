@@ -69,10 +69,7 @@ namespace sw
     private:
         vector<hashed_string> _listKind;
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 소켓이 무엇을 따라 움직이는가입니다. */
     ENUM()
     enum class SocketAnchor : uint8
@@ -83,8 +80,8 @@ namespace sw
 
     /**
      * @brief `<Socket>` 의 칸입니다(`<SocketKinds><Kind name>` 은 `name` 하나라 `_name` 만 쓴다). 회전은 도 단위 오일러(피치, 요, 롤)이고 읽은 뒤 쿼터니언으로 옮긴다.
-     * @details 소켓은 덮어쓰기 층이라 어느 칸을 적었는지가 뜻이다 — 칸은 이 스키마로 읽고, 적은 칸의 표시(`SocketFieldBit`)는 `SocketSet::readSocket` 이 정한다.
-     *          `fallback` 은 이름 목록 글이라 손으로 푼다.
+     * @details 소켓은 덮어쓰기 층이라 어느 칸을 적었는지가 뜻이다 — 적지 않은 칸은 비어 있고(`optional`), 적은 칸이 표시(`SocketFieldBit`)가 된다.
+     *          `fallback` 은 이름이 하나라도 있으면 적은 것이다(빈 목록으로 아래 층의 후보를 지우지 않는다).
      */
     REFLECT()
     struct SW_API SocketParams
@@ -94,21 +91,21 @@ namespace sw
         PROPERTY( Required )
         hashed_string _name{};
         PROPERTY()
-        hashed_string _parent{};
+        optional<hashed_string> _parent{};
         PROPERTY()
-        hashed_string _kind{};
+        optional<hashed_string> _kind{};
         PROPERTY( Units = m )
-        float3 _translation{};
+        optional<float3> _translation{};
         PROPERTY()
-        EulerAngles _rotation{};
+        optional<EulerAngles> _rotation{};
         PROPERTY()
-        float3 _scale{ 1.0f, 1.0f, 1.0f };
+        optional<float3> _scale{};
         PROPERTY()
-        string _preview{};
-        PROPERTY( HandRead, Name = "fallback" )
-        vector<hashed_string> _listFallback{}; ///< 적었는지를 층 덮어쓰기 표시로 써서 `SocketSet` 이 손으로 읽는다
+        optional<string> _preview{};
+        PROPERTY( Name = "fallback" )
+        vector<hashed_string> _listFallback{};
         PROPERTY()
-        SocketAnchor _anchor{ SocketAnchor::Bone };
+        optional<SocketAnchor> _anchor{};
     };
 
     /** @brief `<SocketKinds><Kind>` 의 칸입니다. */
@@ -119,6 +116,16 @@ namespace sw
 
         PROPERTY( Required )
         hashed_string _name{};
+    };
+
+    /** @brief 소켓 종류 파일 루트(`<SocketKinds>`)입니다. */
+    REFLECT()
+    struct SW_API SocketKindsRootParams
+    {
+        REFLECT_BODY();
+
+        PROPERTY( RepeatedElement, Name = "Kind" )
+        vector<SocketKindParams> _listKind{};
     };
 
     /** @brief 덮어쓰기 층에서 "이 필드를 적었다"를 나타내는 비트입니다. */
@@ -134,10 +141,7 @@ namespace sw
         static constexpr uint16 kAnchor      = 1u << 7;
         static constexpr uint16 kAll         = 0xFFu;
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 소켓 항목 하나입니다. 부모가 비면 메시(유닛) 루트입니다.
      * @details 후보 목록(`_listFallback`)이 있으면 해석할 때 그 이름들 중 처음 있는 소켓으로 간다(벨트의 걸이가 없으면 자기 위치로 간다). 후보가 없으면 자기 위치를 쓴다.
@@ -158,10 +162,7 @@ namespace sw
         /** @brief 부모 기준 로컬 변환입니다. */
         float4x4 makeLocalTransform() const;
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 두 본 사이를 따라가는 가상 본입니다(IK와 조준 기준이며 언리얼의 Virtual Bone 에 해당합니다). 0 이면 `_from`, 1 이면 `_to` 입니다.
      * @details `<VirtualBone>` 의 칸도 이 형식이다(읽기 스키마와 런타임 정의가 한 벌).
@@ -183,10 +184,19 @@ namespace sw
         /** @brief 두 본의 유닛 공간 변환 @p from · @p to 를 `_weight` 로 섞은 이 가상 본의 변환입니다. */
         float4x4 blend( const float4x4& from, const float4x4& to ) const;
     };
-} // namespace sw
 
-namespace sw
-{
+    /** @brief 소켓 파일 루트(`<SocketSet>`)입니다. 가상 본과 소켓은 종류마다 되풀이하는 자식 원소다. */
+    REFLECT()
+    struct SW_API SocketSetRootParams
+    {
+        REFLECT_BODY();
+
+        PROPERTY( RepeatedElement, Name = "VirtualBone" )
+        vector<VirtualBoneDef> _listVirtualBone{};
+        PROPERTY( RepeatedElement, Name = "Socket" )
+        vector<SocketParams> _listSocket{};
+    };
+
     /** @brief 소켓 에셋 하나입니다. 소켓 항목과 가상 본을 담습니다. */
     class SW_API SocketSet
     {
@@ -198,7 +208,7 @@ namespace sw
             { kExtension, AssetSuffixRole::Plain },
         };
         /** @brief 이 에셋 종류입니다(등록은 `CharacterDataCache.cpp` 의 공유 캐시 줄). 타입 있는 참조 `AssetRef<SocketSet>` 가 접미사로 가른다. */
-        static constexpr AssetTypeDef kAssetType{ "SocketSet", kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} };
+        static constexpr AssetTypeDesc kAssetType{ "SocketSet", kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} };
 
         /**
          * @brief XML 텍스트에서 읽습니다(성공하면 내용을 통째로 바꾸고, 틀리면 부르기 전 그대로 — `StagedRead::into`). 모르는 속성이나 원소, 종류(@p kinds 에 없음), 겹친 이름은 오류입니다.
@@ -286,8 +296,8 @@ namespace sw
         void readRoot( const XMLNode& root, const SocketKindTable& kinds, CharacterDataReader& reader );
         /** @brief 글 입구와 에셋 입구가 찾은 루트를 읽습니다. 펼치기 전 글 @p text 의 `_base` 를 들고, 뼈 검사(@p pBones 가 있으면)를 읽개에 더한다. */
         void readLoaded( const XMLNode& root, string_view text, const SocketKindTable& kinds, const CharacterBoneArray* pBones, CharacterDataReader& reader );
-        void readSocket( const XMLNode& node, const SocketKindTable& kinds, CharacterDataReader& reader );
-        void readVirtualBone( const XMLNode& node, CharacterDataReader& reader );
+        /** @brief 읽은 소켓 줄 하나를 항목으로 더합니다. 적은 칸만 덮어쓰기 표시를 단다. */
+        void addSocket( const SocketParams& params, const SocketKindTable& kinds, CharacterDataReader& reader );
 
     private:
         vector<SocketDef>      _listSocket;

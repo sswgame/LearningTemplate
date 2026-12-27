@@ -44,10 +44,7 @@ namespace sw
         PlaybackEnd    ENUMERATOR( DisplayName = "playback end" ), ///< 재생이 끝났다(끝 · 멈춤 — 컷이 덮고 있었으면 `CinematicEnd` 다음). 항목 · 대상이 없다
         Shake          ENUMERATOR( DisplayName = "shake" ),        ///< 카메라 흔들림 항목이 시작했다 — 대상 카메라를 구간 길이만큼 흔든다
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 시퀀스 카메라 신호 하나입니다. 항목은 신호를 낸 순간의 사본이라 에셋이 바뀌어도 유효합니다.
      * @details 프레임 단위 값만 타임라인이 채우고, 초 단위 값(`_secondsUntil`, `_duration`, 컷 바뀜의 `_blend`)과 대상(`_target`)은 재생 빠르기와 바인딩을 아는
@@ -72,10 +69,7 @@ namespace sw
         SequenceTrackItem _item{};
         GameObjectHandle  _target{};
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @struct SequenceBindingSlot
      * @brief 씬의 바인딩 하나 — 시퀀스의 바인딩 id 에 묶인 오브젝트입니다(유니티 PlayableDirector 의 바인딩 표 한 줄).
@@ -175,10 +169,7 @@ namespace sw
         /** @brief 표에 바인딩 @p bindingID 의 칸이 있는지입니다(스폰 바인딩은 표에 두지 않는다). */
         [[nodiscard]] bool hasSlot( uint32 bindingID ) const;
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 구간 처리기에 넘기는 한 번의 문맥입니다. 대상은 바인딩이 묶인 오브젝트이고 바인딩이 없는 항목이면 nullptr 입니다.
      */
@@ -202,12 +193,9 @@ namespace sw
     {
         void ( *_pEnter )( const SequenceSpanContext& context );
         void ( *_pUpdate )( const SequenceSpanContext& context );
-        void ( *_pLeave )( const SequenceSpanContext& context );
+        void ( *_pExit )( const SequenceSpanContext& context );
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 시퀀서 타임라인을 GameObject 에 반영하는 공용 도우미입니다.
      */
@@ -259,7 +247,7 @@ namespace sw
          *        창을 벗어나면 지웁니다. 스폰한 오브젝트는 @p inoutListSpawned 가 기억하고 그 항목의 바인딩이 된다(`SequenceBindingView`). 오브젝트 이름은 바인딩 이름이다.
          * @details 프리롤 동안 꺼 둔 채 두는 까닭: 프리팹의 메시 · 머티리얼 · 애니메이션 에셋이 읽히고 PSO 가 만들어져(`FrameRenderer` 가 씬의 머티리얼마다 만든다) 컷의 첫 프레임이
          *          튀지 않는다. 스폰은 컴포넌트 틱 중이면 상태가 틱 뒤에 채워지므로(`PrefabCache::spawn`) 끄기도 틱 뒤로 미룬다. 프리팹 캐시가 없는 매니저는 오류를 남기고 아무것도 하지 않는다.
-         *          스폰은 @p spawner 의 파생(`Component::spawnDerived`, 열쇠 = 항목 번호)이라 스냅샷에 실리지 않는다. 키 · 세이브를 복원하면 재생 진행에서 다시 세운다.
+         *          스폰은 @p spawner 의 파생(`Component::spawnChild`, 열쇠 = 항목 번호)이라 스냅샷에 실리지 않는다. 키 · 세이브를 복원하면 재생 진행에서 다시 세운다.
          */
         static void applySpawns( GameObjectManager* pManager, const SequenceAsset& asset, int32 frame, const Component& spawner, vector<SequenceSpawnedObject>& inoutListSpawned );
         /** @brief 시퀀스가 스폰한 오브젝트를 모두 지우고 목록을 비웁니다. 재생을 멈출 때 부릅니다. */

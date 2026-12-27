@@ -11,10 +11,7 @@
 namespace sw
 {
     struct PackEngineSettings;
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class PackEngineSettingsSubsystem
      * @brief 기동 순서의 PackEngineSettings 자리입니다 — 팩을 마운트한 뒤(`AssetManager`) 활성 팩의 `<Engine>` 요소를 읽고 그 값을 소유합니다.
@@ -25,7 +22,7 @@ namespace sw
     {
     public:
         /** @brief 서브시스템 이름입니다(다른 선언의 의존 칸이 이 상수를 가리킨다). */
-        SW_SUBSYSTEM_NAME( "PackEngineSettings" );
+        SW_SUBSYSTEM_NAME( "PackEngineSettings", MemoryTag::Asset );
 
         /** @brief 읽지 않은 값을 만들어 소유합니다. 값은 `initializeSubsystem` 이 활성 팩에서 읽는다(호스트는 그 전에 값을 범위에 `exposeMember` 로 건다). */
         PackEngineSettingsSubsystem();

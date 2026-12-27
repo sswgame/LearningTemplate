@@ -11,6 +11,7 @@
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Delegate.h"
 
+#include "Engine/World/Object/Component/Component.h"
 #include "Engine/World/Object/Prefab/SpawnLifetime.h"
 
 #include "Foundation/Object/GameObjectHandle.h"
@@ -18,13 +19,34 @@
 
 namespace sw
 {
-    class Component;
     class GameObject;
     class GameObjectManager;
 
     /**
+     * @class PoolableComponent
+     * @brief 이 프리팹은 풀에 들 수 있다는 표시입니다. 프리팹을 스폰하는 풀은 루트에 이것이 없으면 거절합니다.
+     * @details 표시가 있는 콘텐츠 프리팹은 테스트가 스스로 모아 컴포넌트마다 되돌리기를 확인한다(`PrefabPoolTest`). 새 프리팹을 풀에 걸 때 빠뜨리면
+     *          첫 생성에서 오류로 멈춘다. 변형(`_base`)은 부모의 표시를 물려받는다.
+     */
+    REFLECT( Category = "Gameplay", DisplayName = "Poolable", Tooltip = "Lets a prefab pool reuse instances of this prefab", Meta = "Icon=Tag" )
+    class SW_GAME_API PoolableComponent : public Component
+    {
+    public:
+        REFLECT_BODY();
+
+        explicit PoolableComponent( GameObject& owner )
+            : Component{ owner }
+        {
+        }
+        ~PoolableComponent() override = default;
+
+        /** @brief 풀 반환: 표시만이라 되돌릴 실행 상태가 없습니다. */
+        [[nodiscard]] SpawnStateReset resetToSpawnState() override { return SpawnStateReset::Reset; }
+    };
+
+    /**
      * @brief 프리팹 하나를 풀로 돌릴지 정하는 데이터입니다(`GameModeComponent::spawnPrefab` 이 받는다). Lyra · Boss Room 의 풀 설정(프리팹 + 쉬게 둘 수) 자리입니다.
-     * @details `_maxIdleCount` 가 0 이면 풀 없이 매번 스폰하고 지운다. 0 보다 크면 그 프리팹의 컴포넌트가 모두 되돌리기(`Component::resetToSpawnState`)를 구현해야 한다 —
+     * @details `_maxIdleCount` 가 0 이면 풀 없이 매번 스폰하고 지운다. 0 보다 크면 그 프리팹의 루트에 `PoolableComponent` 가 있고 컴포넌트가 모두 되돌리기(`Component::resetToSpawnState`)를 구현해야 한다 —
      *          아니면 풀이 처음 만들 때 오류로 막는다(`PrefabPool`).
      */
     REFLECT()
@@ -72,7 +94,7 @@ namespace sw
         void release( GameObjectManager& manager, GameObjectHandle handle );
         /** @brief 꺼낸 인스턴스 가운데 @p predicate( 오브젝트 ) 가 참인 것을 모두 돌려받습니다. 지워진 핸들은 걷습니다. */
         template <typename TPredicate>
-        void releaseBusyIf( GameObjectManager& manager, TPredicate&& predicate )
+        void releaseIf( GameObjectManager& manager, TPredicate&& predicate )
         {
             // 꺼낸 목록을 제자리에서 걸으며 지운다(사본 · 핸들당 해시 조회 없음). 오래 꺼낸 것부터 쌓이므로 쌓인 구간을 뒤집어 늦게 꺼낸 것이 먼저 쉬는 목록에 들게 맞춘다.
             // 상한은 뒤집은 뒤에 자른다 — 상한을 넘으면 먼저 돌려준 쪽(늦게 꺼낸 것)이 남고 오래 꺼낸 것이 지워진다(늦게 꺼낸 것부터 돌려받던 때와 같다).
@@ -106,9 +128,9 @@ namespace sw
 
         const string& getPrefabPath() const { return _prefabPath; }
         /** @brief 지금 쉬는(꺼 둔) 인스턴스 수입니다. 지워진 핸들도 셉니다 — 다음 `acquire` 가 걷는다. */
-        uint32 getIdleCount() const { return static_cast<uint32>( _listIdle.size() ); }
-        /** @brief 지금 꺼낸 인스턴스 수입니다. 지워진 핸들도 셉니다 — 다음 `releaseBusyIf` 가 걷는다. */
-        uint32 getBusyCount() const { return static_cast<uint32>( _busyOrder.size() ); }
+        uint32 getInactiveCount() const { return static_cast<uint32>( _listIdle.size() ); }
+        /** @brief 지금 꺼낸 인스턴스 수입니다. 지워진 핸들도 셉니다 — 다음 `releaseIf` 가 걷는다. */
+        uint32 getActiveCount() const { return static_cast<uint32>( _busyOrder.size() ); }
         /** @brief 이 풀이 새로 만든 인스턴스 수입니다(재사용은 세지 않는다 — 감시 값 · 테스트만 읽는 개발 전용 칸, 배포는 0). */
         const DevCounter& getCreatedCount() const { return _createdCount; }
 
@@ -121,7 +143,7 @@ namespace sw
         [[nodiscard]] static const Component* resetHierarchy( GameObject& object );
         /** @brief 다시 내주기 전에 계층을 스폰 상태로 되돌립니다(돌려받기 · 다시 내주기가 함께 쓴다). 되돌리지 못하면 오류를 남기고 지운 뒤 false 입니다. */
         [[nodiscard]] bool resetForReuse( GameObjectManager& manager, GameObject& object ) const;
-        /** @brief 꺼낸 목록에서 이미 뗀 살아 있는 인스턴스를 되돌려 끄고 쉬는 목록 끝에 넣습니다(상한은 `trimIdle` 이 자른다). `release` · `releaseBusyIf` 가 쓴다. */
+        /** @brief 꺼낸 목록에서 이미 뗀 살아 있는 인스턴스를 되돌려 끄고 쉬는 목록 끝에 넣습니다(상한은 `trimIdle` 이 자른다). `release` · `releaseIf` 가 쓴다. */
         void returnToIdle( GameObjectManager& manager, GameObject& object );
         /** @brief 쉬는 수가 상한을 넘은 만큼 목록 끝에서 지웁니다(나중에 넣은 것부터). */
         void trimIdle( GameObjectManager& manager );
@@ -136,7 +158,7 @@ namespace sw
         uint32                            _maxIdleCount;
         SpawnLifetime                     _lifetime;
         DevCounter                        _createdCount;
-        uint64                            _usageKey;             ///< `GameObjectManager::recordExternalPool` 의 값(0 = 아직 적지 않음)
+        [[maybe_unused]] uint64           _usageKey;             ///< `GameObjectManager::recordExternalPool` 의 값(0 = 아직 적지 않음, 검사 구성만 쓴다)
         uint8                             _bContractChecked : 1; ///< 처음 만든 인스턴스로 풀 계약을 확인했다
         uint8                             _bRefused         : 1; ///< 풀 계약을 어긴 프리팹이다 — 더 만들지 않는다
     };

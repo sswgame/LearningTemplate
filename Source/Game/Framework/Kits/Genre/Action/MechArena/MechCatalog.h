@@ -13,12 +13,15 @@
 #include "Core/Container/EnumArray.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
+#include "Core/Math/Color.h"
 #include "Core/Math/Radians.h"
 #include "Core/String/Name/hashed_string.h"
 
+#include "Engine/Data/Asset/AssetRef.h"
 #include "Engine/Data/Asset/Cache/SharedAssetCache.h"
 #include "Engine/Data/Content/AssetTypeRegistry.h"
 #include "Engine/Data/Serialization/XML/XMLElementReadResult.h"
+#include "Engine/World/Object/Prefab/PrefabAsset.h"
 
 #include "Game/Framework/Runtime/Base/GameData/GameCatalog.h"
 #include "Game/Framework/Runtime/Base/GameData/StatBlock.h"
@@ -29,9 +32,25 @@
 namespace sw
 {
     class XMLNode;
-    struct MoveFrameData;
+    struct MoveComboDef;
     struct ProjectileDef;
     struct WeaponDef;
+
+    /** @brief 판이 읽는 보정(배율)의 이름입니다. 분류와 스킬이 읽는 이름이 다르고, 그 밖의 이름은 카탈로그가 거절한다. */
+    struct MechModifierName
+    {
+        static constexpr utf8 kMelee[]      = "melee"; ///< 여기부터 셋은 거리 분류의 보정
+        static constexpr utf8 kShot[]       = "shot";
+        static constexpr utf8 kDown[]       = "down";   ///< 받는 다운치
+        static constexpr utf8 kAttack[]     = "attack"; ///< 여기부터는 스킬의 보정
+        static constexpr utf8 kDefense[]    = "defense";
+        static constexpr utf8 kDownResist[] = "downResist";
+        static constexpr utf8 kBoostRegen[] = "boostRegen";
+        static constexpr utf8 kSpeed[]      = "speed";
+
+        static constexpr const utf8* kArrClassName[] = { kMelee, kShot, kDown };
+        static constexpr const utf8* kArrSkillName[] = { kAttack, kDefense, kDownResist, kBoostRegen, kSpeed };
+    };
 
     /** @brief 기체의 거리 분류입니다(캡슐파이터의 근거리, 중거리, 원거리). 분류마다 보정(`MechCatalog::getClassModifier`)이 붙습니다. */
     ENUM()
@@ -40,7 +59,7 @@ namespace sw
         Near = 0,
         Mid,
         Far,
-        Count ///< 센티널이다. 리플렉션 · `tryParseEnum` 은 이름으로 받지 않는다
+        Count, ///< 센티널이다. 리플렉션 · `tryParseEnum` 은 이름으로 받지 않는다
     };
 
     /** @brief 무기 슬롯의 종류입니다. */
@@ -48,8 +67,8 @@ namespace sw
     enum class MechWeaponKind : uint8
     {
         Shot = 0, ///< 주무기이며 기반 `WeaponDef`(탄창, 재장전, 연사)를 쓴다
-        Melee,    ///< 근접이며 `MoveCatalog` 기술 목록이 콤보 단이 된다(1단, 2단, ...)
-        Special   ///< 특수기이며 슬롯의 탄(`ProjectileCatalog`)을 쿨다운마다 한 발 쏜다
+        Melee,    ///< 근접이며 `MoveCatalog` 콤보의 기술이 콤보 단이 된다(1단, 2단, ...)
+        Special,  ///< 특수기이며 슬롯의 탄(`ProjectileCatalog`)을 쿨다운마다 한 발 쏜다
     };
 
     /** @brief 스킬이 켜지는 조건입니다. */
@@ -59,7 +78,7 @@ namespace sw
         Manual = 0,  ///< 버튼으로 켠다
         HealthBelow, ///< 체력 비율이 `_threshold` 아래로 내려가면 켠다(한 목숨에 한 번)
         OnDown,      ///< 다운되면 켠다
-        OnRespawn    ///< 다시 나올 때 켠다
+        OnRespawn,   ///< 다시 나올 때 켠다
     };
 
     /**
@@ -77,8 +96,8 @@ namespace sw
         CatalogKey<WeaponDef> _weaponID{}; ///< Shot 일 때 `WeaponCatalog` 의 id
         PROPERTY( Name = "projectile" )
         CatalogKey<ProjectileDef> _projectileID{}; ///< Special 일 때 `ProjectileCatalog` 의 id(탄속 0 이면 사거리 안을 바로 맞히는 광선)
-        PROPERTY( Name = "moves" )
-        vector<CatalogKey<MoveFrameData>> _listMoveID{}; ///< Melee 일 때 콤보 단마다의 `MoveCatalog` id(개수가 콤보 단수다, 속성 `moves`)
+        PROPERTY()
+        CatalogKey<MoveComboDef> _combo{}; ///< Melee 일 때 `MoveCatalog` 의 콤보 id(그 기술 수가 콤보 단수다)
         PROPERTY( Name = "down", Min = 0.0 )
         float32 _downValue{ 10.0f }; ///< 한 번 맞힐 때 쌓는 다운치
         PROPERTY( Min = 0.0 )
@@ -96,10 +115,7 @@ namespace sw
         PROPERTY()
         MechWeaponKind _kind{ MechWeaponKind::Shot };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 형태 하나(MS, 비행형 등)입니다. 변형하면 속도와 무기 세트가 통째로 바뀝니다. */
     REFLECT()
     struct MechModeDef
@@ -114,10 +130,7 @@ namespace sw
         PROPERTY( Min = 0.0 )
         float32 _boostCostScale{ 1.0f }; ///< 이 형태에서 부스트를 소비하는 배율
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 기체 하나입니다. */
     REFLECT()
     struct SW_KIT_API MechDef
@@ -191,11 +204,8 @@ namespace sw
         /** @brief 기체 전체 슬롯 목록의 @p slotIndex 번째 슬롯입니다. 범위 밖이면 nullptr 입니다. */
         const MechWeaponSlotDef* findSlot( int32 slotIndex ) const;
     };
-} // namespace sw
 
-namespace sw
-{
-    /** @brief 스킬 하나입니다. `_modifier` 는 `<Stats attack="1.2"/>` 처럼 "attack", "defense", "speed", "boostRegen", "downResist" 같은 이름과 배율(곱)을 짝지은 것입니다. */
+    /** @brief 스킬 하나입니다. `_modifier` 는 `<Stats attack="1.2"/>` 처럼 이름(`MechModifierName::kArrSkillName`)과 배율(곱)을 짝지은 것입니다. */
     REFLECT()
     struct MechSkillDef
     {
@@ -213,10 +223,37 @@ namespace sw
         PROPERTY()
         MechSkillTrigger _trigger{ MechSkillTrigger::Manual };
     };
-} // namespace sw
 
-namespace sw
-{
+    /** @brief 도색 하나(`<Livery>`)입니다. 몸 · 무기(탄) 색과 몸에 붙이는 데칼을 고릅니다(아머드 코어의 도색 · 데칼). 선택은 `MechHangar` 가 듭니다. */
+    REFLECT()
+    struct SW_KIT_API LiveryDef
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Required )
+        hashed_string _id{};
+        PROPERTY( Required )
+        string _name{};
+        PROPERTY( Name = "body", Required )
+        SRGBColor _bodyColor{};
+        PROPERTY( Name = "weapon", Required )
+        SRGBColor _weaponColor{};
+        PROPERTY( Name = "decal" )
+        AssetRef<PrefabAsset> _decalPrefab{}; ///< 몸 위에 올리는 데칼 프리팹. 비면 데칼이 없다
+    };
+
+    /** @brief 거리 분류 하나의 보정입니다(`<Class id="Near" modifier="melee:1.2 shot:0.9"/>`). 이름은 `MechModifierName::kArrClassName` 이다. */
+    REFLECT()
+    struct MechClassDef
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Required, Name = "id" )
+        MechRangeClass _rangeClass{ MechRangeClass::Mid };
+        PROPERTY()
+        StatBlock _modifier{};
+    };
+
     /** @brief 루트 `<MechCatalog>` 의 속성입니다. */
     REFLECT()
     struct MechCatalogRootDef
@@ -226,32 +263,29 @@ namespace sw
         PROPERTY( Min = 0 )
         int32 _deckCostLimit{ 0 }; ///< 0이면 제한 없음
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class MechCatalog
-     * @brief 다음 형식의 XML 을 읽는 카탈로그입니다. `<MechCatalog deckCostLimit="1200"><Class id="Near" melee="1.2" shot="0.9"/><Mech id=".." name=".." class="Near" rank="S" cost="400" ...>
+     * @brief 다음 형식의 XML 을 읽는 카탈로그입니다. `<MechCatalog deckCostLimit="1200"><Class id="Near" modifier="melee:1.2 shot:0.9"/><Mech id=".." name=".." class="Near" rank="S" cost="400" ...>
      *        <Mode id="ms" speed="9"><Weapon id="rifle" kind="Shot" weapon="beam_rifle" down="30" homing="90"/>
-     *        <Weapon id="saber" kind="Melee" moves="slash1,slash2,slash3" range="4"/></Mode></Mech><Skill id=".." trigger="HealthBelow"><Stats attack="1.2"/></Skill></MechCatalog>`
+     *        <Weapon id="saber" kind="Melee" combo="saber" range="4"/></Mode></Mech><Skill id=".." trigger="HealthBelow"><Stats attack="1.2"/></Skill></MechCatalog>`
      * @details `<Mode>` 없이 `<Weapon>` 이 `<Mech>` 바로 아래에 있으면 형태 하나("default")로 읽고, 그 형태의 속도는 `<Mech speed>` 다(`<Mode>` 가 있으면 `<Mech speed>` 는 오류다).
-     *          분류 보정 이름은 "melee", "shot", "down"(받는 다운치 배율)이다. 스키마를 어긴 원소와 겹친 id 는 넣지 않고 오류로 남긴다. 루트 속성이 틀리면 파일을 읽지 않는다.
+     *          스키마를 어긴 원소와 겹친 id 는 넣지 않고 오류로 남긴다. 루트 속성이 틀리면 파일을 읽지 않는다.
      */
     class SW_KIT_API MechCatalog : public XMLCatalog<MechCatalog>
     {
         friend class XMLCatalog<MechCatalog>;
 
     public:
-        /** @brief 데이터 종류 이름입니다. 게임 기능이 팩의 `*.mechs.xml` 을 게임 범위에 건다(`GameFeatureScope::registerCatalog`). */
-        static constexpr const utf8* kDataKind = "MechCatalog";
+        /** @brief 데이터 종류 이름입니다. 게임 기능이 팩의 `*.mechs.xml` 을 게임 범위에 건다(`ScopedGameFeature::registerCatalog`). */
+        static constexpr const utf8* kDataKind = "mechs";
         /** @brief 이 에셋 종류의 접미사입니다(종류 표 `AssetTypeRegistry`). 타입 있는 참조 `AssetRef<MechCatalog>` 가 접미사로 가른다. */
         static constexpr AssetSuffix kArrAssetSuffix[] = {
             { ".mechs.xml", AssetSuffixRole::Plain },
         };
         /** @brief 이 에셋 종류입니다(등록은 `MechCatalog.cpp` 의 줄이 로더를 더한다). 팩의 `*.mechs.xml` 은 경로 규칙으로 가른다. */
-        static constexpr AssetTypeDef kAssetType =
-            AssetTypeDef{ kDataKind, kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} }.withPackDeclaration();
+        static constexpr AssetTypeDesc kAssetType =
+            AssetTypeDesc{ kDataKind, kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} }.withPackDeclaration();
 
         MechCatalog();
 
@@ -259,6 +293,8 @@ namespace sw
         [[nodiscard]] optional<int32> findMechIndex( const hashed_string& id ) const { return _catalogMech.findIndex( id ); }
         const vector<MechDef>&        getMechs() const { return _catalogMech.getAll(); }
         const MechSkillDef*           findSkill( const hashed_string& id ) const { return _catalogSkill.find( id ); }
+        const LiveryDef*              findLivery( const hashed_string& id ) const { return _catalogLivery.find( id ); }
+        const vector<LiveryDef>&      getLiveries() const { return _catalogLivery.getAll(); }
         /** @brief 분류 보정을 반환합니다(없는 이름은 1로 읽습니다). */
         const StatBlock& getClassModifier( MechRangeClass rangeClass ) const { return _arrClassModifier[rangeClass]; }
         /** @brief 한 조종사가 들고 나오는 기체들의 코스트 합 상한입니다(0이면 제한 없음). */
@@ -270,10 +306,12 @@ namespace sw
         [[nodiscard]] bool           loadClass( const XMLNode& node, ValidationContext& context );
         [[nodiscard]] bool           loadMech( const XMLNode& node, ValidationContext& context );
         [[nodiscard]] bool           loadSkill( const XMLNode& node, ValidationContext& context );
+        [[nodiscard]] bool           loadLivery( const XMLNode& node, ValidationContext& context );
 
     private:
         GameCatalog<MechDef>                 _catalogMech;
         GameCatalog<MechSkillDef>            _catalogSkill;
+        GameCatalog<LiveryDef>               _catalogLivery;
         EnumArray<MechRangeClass, StatBlock> _arrClassModifier;
         int32                                _deckCostLimit;
     };

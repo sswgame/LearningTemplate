@@ -11,9 +11,9 @@
         ],
         "argument_index": { "type": 0, "name": 1, "default_value": 2, "description": 3 },
         "name_prefix": "gv_",
-        "type_map": { "sw::GlobalString": "string", "sw::GlobalDiskPath": "string", "sw::GlobalSecret": "string" },
+        "type_map": { "sw::GlobalString": "string", "sw::GlobalDiskPath": "string", "sw::GlobalSecret": "string", "sw::GlobalAssetPath": "string" },
         "default_value_macros": {
-            "SW_RHI_BACKEND_DEFAULT": { "file": "Config/Engine/CookContract.json", "key": "default_rhi_backend" }
+            "SW_RHI_BACKEND_DEFAULT": { "file": "Config/Build/CookContract.json", "key": "default_rhi_backend" }
         }
     },
     "argument": {
@@ -27,13 +27,13 @@
         "macro": "SW_REGISTER_ARGUMENT",
         "argument_index": { "name": 0, "default_value": 1, "spelling_start": 2 },
         "max_comment_lines": 3,
-        "empty_string_types": [ "CommandLineDiskPath" ],
+        "string_types": [ "sw::CommandLineDiskPath" ],
         "exclusive_groups": [
             {
                 "id": "rhi",
                 "label": "RHI 백엔드",
                 "table_macro": "SW_RHI_BACKEND_TABLE",
-                "file": "Config/Engine/CookContract.json",
+                "file": "Config/Build/CookContract.json",
                 "rows_key": "rhi_backends",
                 "name_key": "command_line_argument",
                 "label_key": "name",
@@ -43,6 +43,33 @@
         ]
     },
     "command_line": { "prefix": "-", "separator": "=" },
+    "value_sources": [
+        {
+            "label": "시나리오",
+            "arguments": [ "Scenario" ],
+            "separator": ",",
+            "files": [
+                { "glob": "Content/engine/dev/automation/**/*.scenario.xml", "strip_prefix": "Content/engine/dev/", "prefix": "dev/engine/" },
+                { "glob": "Content/editor/dev/automation/**/*.scenario.xml", "strip_prefix": "Content/editor/dev/", "prefix": "dev/editor/" },
+                { "glob": "Content/game/hub/dev/automation/**/*.scenario.xml", "strip_prefix": "Content/game/hub/dev/", "prefix": "dev/game/" }
+            ]
+        },
+        {
+            "label": "씬",
+            "global_variables": [ "gv_firstScene", "gv_editorStartupScene", "gv_stressTestSceneLoadPath" ],
+            "files": [
+                { "glob": "Content/game/hub/resource/**/*.scene.xml", "strip_prefix": "Content/game/hub/resource/", "prefix": "game/" },
+                { "glob": "Content/engine/dev/**/*.scene.xml", "strip_prefix": "Content/engine/dev/", "prefix": "dev/engine/" },
+                { "glob": "Content/common/dev/**/*.scene.xml", "strip_prefix": "Content/common/dev/", "prefix": "dev/common/" },
+                { "glob": "Content/editor/dev/**/*.scene.xml", "strip_prefix": "Content/editor/dev/", "prefix": "dev/editor/" },
+                { "glob": "Content/game/hub/dev/**/*.scene.xml", "strip_prefix": "Content/game/hub/dev/", "prefix": "dev/game/" }
+            ]
+        }
+    ],
+    "presets": [
+        { "name": "에디터", "description": "에디터 모듈을 올려 띄운다 (Dev 빌드)", "arguments": [ "-EnableEditor" ] },
+        { "name": "단위 테스트", "description": "엔진 안 단위 테스트를 창 없이 돌리고 끝낸다", "arguments": [ "-test", "-test-filter=*" ] }
+    ],
     "module": {
         "root": "Source",
         "labels": { "Core": "Core", "Engine": "엔진", "App": "앱", "Editor": "에디터", "GameFramework": "게임프레임워크" }

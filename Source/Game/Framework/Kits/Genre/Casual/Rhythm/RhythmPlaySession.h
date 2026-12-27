@@ -38,10 +38,7 @@ namespace sw
         PROPERTY( Min = 0.0, Max = 1.0, Tooltip = "Accuracy weight of a judgment; empty uses the score divided by the score of the narrowest window" )
         optional<float32> _accuracyWeight{};
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 한 판의 규칙 수치입니다. 값은 데이터(디렉터의 `_playSettings`)에 있고 코드에는 기본값이 없다 — 디렉터가 그대로 넘긴다. */
     REFLECT()
     struct SW_KIT_API RhythmPlayRules
@@ -69,10 +66,7 @@ namespace sw
         PROPERTY( Required )
         RhythmScrollMode _scrollMode{ RhythmScrollMode::ConstantSpeed };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 게임에 알리는 이벤트입니다(판정 표시, 효과음, 결과 화면에 씁니다). */
     struct RhythmEvent
     {
@@ -80,22 +74,20 @@ namespace sw
         enum class Kind : uint8
         {
             Judged = 0, ///< 판정 하나이다(`_grade` 가 비어 있으면 Miss)
+            HoldBroken, ///< 롱노트를 끝 창보다 먼저 뗐다(끝 놓침의 `Judged` 에 이어 온다)
             EmptyPress, ///< 칠 노트가 없거나 너무 이른 누름이며 소리만 낸다
             Cleared,
-            Failed
+            Failed,
         };
         hashed_string   _grade{};
         float32         _offset{ 0.0f }; ///< 누른 시각에서 판정 시각을 뺀 값이다(Miss 는 0)
         optional<int32> _noteIndex{};    ///< 판정한 노트(Judged 에만 있다)
-        optional<int32> _lane{};         ///< 누른 줄(Judged · EmptyPress 에만 있다)
+        optional<int32> _lane{};         ///< 누른 줄(Judged · HoldBroken · EmptyPress 에만 있다)
         int32           _combo{ 0 };
         Kind            _kind{ Kind::Judged };
         uint8           _bTail{ SW_FALSE }; ///< 롱노트 끝 판정이다
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 입력 하나입니다. 기록해 두었다가 같은 순서로 다시 넣으면 같은 판이 됩니다(리플레이). */
     REFLECT()
     struct RhythmInputRecord
@@ -109,10 +101,7 @@ namespace sw
         PROPERTY( Min = 0, Max = 1 )
         uint8 _bPress{ SW_TRUE };
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class RhythmPlaySession
      * @brief 오투잼과 비트매니아의 판정 규칙을 구현합니다. 시각은 음악 시각(초)이며 항상 늘어나는 방향으로만 넣어야 합니다.

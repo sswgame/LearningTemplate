@@ -47,7 +47,7 @@ namespace sw
         void release( IRHIDevice* pDevice );
 
         /**
-         * @brief 이번 프레임 프레임 패스 `HZBBuild` 가 짓는 뷰의 피라미드 · 가림 타일을 @p table 의 칸 @p viewSlot 으로 등록합니다(이름은 `ViewGraphResource::hzb` · `occlusionTiles`,
+         * @brief 이번 프레임 프레임 패스 `HZBBuild` 가 짓는 뷰의 피라미드 · 가림 타일을 @p table 의 칸 @p viewSlot 으로 등록합니다(이름은 `ViewGraphResource::getHZB` · `occlusionTiles`,
          *        처음 접근 셰이더 읽기 — 첫 사용이 UAV 쓰기라 그 전이는 늘 나간다). 버퍼가 없으면 등록하지 않는다(짓지도 않는다).
          */
         static void registerFrameResources( RenderGraphImportedResourceTable& table, uint32 viewSlot, const FrameViewTarget& target );
@@ -59,7 +59,7 @@ namespace sw
          *          깊이 사본은 생산자(`FramePassRecorder::recordDepthHistory` · `recordSceneDepthHZB`)가 RW 텍스처 상태로 넘겨 둔다.
          * @param graphContext 이 패스의 그래프 문맥(선언한 접근 · 자원 표 · 리스트)입니다.
          * @param viewSlot 이 뷰의 칸(`registerFrameResources` 와 같은 값, 뷰 그래프는 0)입니다.
-         * @param pipeline `RenderPassKind::HZBBuild` 의 컴퓨트 PSO 입니다(비면 짓지 않는다).
+         * @param pipeline `HZBBuild` 의 컴퓨트 PSO 입니다(비면 짓지 않는다).
          * @param depthWidth · depthHeight 깊이 사본에서 읽을 사각형(px) — 자동 렌더 배율이면 텍스처보다 작다.
          * @param viewProj 그 깊이를 그린 뷰-투영(행 벡터 규약)입니다.
          * @param bWriteTiles 16 px 밉의 최대 깊이를 가림 타일 버퍼에도 쓸지입니다(프레임 처음 주 시점 — 되읽기).

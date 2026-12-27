@@ -5,6 +5,7 @@
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Base/expected.h"
 #include "Core/Container/string.h"
 
 #include "Engine/UI/Interface/UIViewModel.h"
@@ -16,7 +17,7 @@ namespace sw
 {
     /**
      * @class ScavengerHUDViewModel
-     * @brief 협동 수집 공포 HUD 의 뷰모델입니다. `ScavengerAvatarComponent` 가 소유하고 `IHUDViewModelBinder` 로 HUD 화면에 겁니다.
+     * @brief 협동 수집 공포 HUD 의 뷰모델입니다. `ScavengerViewComponent` 가 소유하고 `IHUDViewModelBinder` 로 HUD 화면에 겁니다.
      * @details 글은 문서의 번역 키다 — 여기는 수와 보임만 든다. 세터는 값이 같으면 알리지 않으므로 매 프레임 불러도 된다. 게임 스레드만.
      */
     REFLECT( DisplayName = "Scavenger HUD View Model" )
@@ -51,6 +52,12 @@ namespace sw
         void setWinShown( bool bShown );
         /** @brief 할당량을 못 채운 글을 보입니다. */
         void setLoseShown( bool bShown );
+        /** @brief 남의 화면을 보는 까닭(죽어서 관전 · 우주선에서 안내)과 그 승무원의 번호(1 부터)입니다. 둘 다 false 면 내 화면입니다. */
+        void setOtherView( bool bDead, bool bGuide, int32 crewNumber );
+        /** @brief 화면이 보이는 승무원의 손전등이 켜진 표시입니다. */
+        void setLightShown( bool bShown );
+        /** @brief 동료 경고의 위협까지 칸 수입니다. 없음이면 감춥니다. */
+        void setWarning( optional<int32> steps );
 
     private:
         PROPERTY( DisplayName = "Quota Left" )
@@ -81,5 +88,19 @@ namespace sw
         WidgetVisibility _winVisibility{ WidgetVisibility::Collapsed };
         PROPERTY( DisplayName = "Lose Visibility" )
         WidgetVisibility _loseVisibility{ WidgetVisibility::Collapsed };
+        PROPERTY( DisplayName = "Dead View Visibility" )
+        WidgetVisibility _deadViewVisibility{ WidgetVisibility::Collapsed };
+        PROPERTY( DisplayName = "Guide Visibility" )
+        WidgetVisibility _guideVisibility{ WidgetVisibility::Collapsed };
+        PROPERTY( DisplayName = "View Number Visibility" )
+        WidgetVisibility _viewNumberVisibility{ WidgetVisibility::Collapsed }; ///< 관전 · 안내에 함께 쓰는 번호 칸
+        PROPERTY( DisplayName = "Viewed Crew Number" )
+        int32 _viewNumber{ 0 };
+        PROPERTY( DisplayName = "Light Visibility" )
+        WidgetVisibility _lightVisibility{ WidgetVisibility::Collapsed };
+        PROPERTY( DisplayName = "Warning Visibility" )
+        WidgetVisibility _warningVisibility{ WidgetVisibility::Collapsed };
+        PROPERTY( DisplayName = "Warning Steps" )
+        int32 _warningSteps{ 0 };
     };
 } // namespace sw

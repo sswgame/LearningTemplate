@@ -31,16 +31,13 @@ namespace sw
         string     _projectID{};
         string     _clientEmail{};
         string     _keyID{};
-        SecretText _privateKeyPem{};                                          ///< 사본마다 사라질 때 `SecretText` 가 지운다. JSON 에서 읽을 때도 중간 사본을 남기지 않는다(`JSONValue::readSecret`)
+        SecretText _privateKeyPEM{};                                          ///< 사본마다 사라질 때 `SecretText` 가 지운다. JSON 에서 읽을 때도 중간 사본을 남기지 않는다(`JSONValue::readSecret`)
         SecureURL  _tokenURL{ SecureURL::parse( kDefaultTokenURL ).value() }; ///< 서명 어서션을 싣는 주소라 https 만(개발 빌드는 루프백 평문도)
 
         /** @brief 서비스 계정 JSON 을 읽습니다. `project_id` · `client_email` · `private_key` 가 빠졌거나 JSON 이 아니면 그 까닭입니다. 읽은 문서는 지운 뒤 놓습니다. */
         [[nodiscard]] static expected<void> read( string_view json, ServiceAccountCredentials& outCredentials );
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class ServiceAccountTokenSource
      * @brief 액세스 토큰 하나와 그 요청 상태입니다.
@@ -55,7 +52,7 @@ namespace sw
             None = 0,  ///< 이 객체의 토큰 요청에 대한 응답이 아니다
             Granted,   ///< 새 토큰을 받았다
             Retryable, ///< 서버 오류 · 한도 · 전송 실패다 — 곧 나아질 수 있다
-            Rejected   ///< 키나 범위가 틀렸다(4xx) — 다시 해도 같다
+            Rejected,  ///< 키나 범위가 틀렸다(4xx) — 다시 해도 같다
         };
 
         /** @brief @p scope 는 토큰이 쓰일 권한 범위입니다. @p pSecurity · @p pHTTPClient 는 빌려 씁니다. */

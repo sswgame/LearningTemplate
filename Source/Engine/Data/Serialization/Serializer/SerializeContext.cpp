@@ -3,8 +3,8 @@
 #include "Engine/Data/Serialization/Serializer/SerializeContext.h"
 
 #include "Core/Base/Duration.h"
+#include "Core/Base/atomic.h"
 #include "Core/Base/expected.h"
-#include "Core/Concurrency/atomic.h"
 #include "Core/Container/DynamicBitset.h"
 #include "Core/Container/SlotHandle.h"
 #include "Core/Container/array.h"
@@ -212,10 +212,10 @@ namespace sw
             template <typename TName>
             static void registerDeclaredNameHandlers( SerializeContext& context, const hashed_string& typeName )
             {
-                context.registerBinaryHandler( typeName, SW_DELEGATE_FUNCTION( SerializeContext::BinaryWriteFn, &writeDeclaredNameBinary<TName> ),
-                                               SW_DELEGATE_FUNCTION( SerializeContext::BinaryReadFn, &readDeclaredNameBinary<TName> ) );
-                context.registerTextHandler( typeName, SW_DELEGATE_FUNCTION( SerializeContext::TextWriteFn, &writeDeclaredNameText<TName> ),
-                                             SW_DELEGATE_FUNCTION( SerializeContext::TextReadFn, &readDeclaredNameText<TName> ) );
+                context.registerBinaryHandler( typeName, SW_DELEGATE_FUNCTION( SerializeContext::BinaryWriteFunction, &writeDeclaredNameBinary<TName> ),
+                                               SW_DELEGATE_FUNCTION( SerializeContext::BinaryReadFunction, &readDeclaredNameBinary<TName> ) );
+                context.registerTextHandler( typeName, SW_DELEGATE_FUNCTION( SerializeContext::TextWriteFunction, &writeDeclaredNameText<TName> ),
+                                             SW_DELEGATE_FUNCTION( SerializeContext::TextReadFunction, &readDeclaredNameText<TName> ) );
             }
 
             static string writeBoolText( const void* pPointer ) { return *static_cast<const bool*>( pPointer ) ? "true" : "false"; }
@@ -281,8 +281,8 @@ namespace sw
             template <typename T>
             static void registerTimePointTextHandler( SerializeContext& context, const ReflectBuiltinIndex builtinIndex )
             {
-                context.registerTextHandler( ReflectBuiltinInfo::getBuiltinTypeName( builtinIndex ), SW_DELEGATE_FUNCTION( SerializeContext::TextWriteFn, &writeTimePointText<T> ),
-                                             SW_DELEGATE_FUNCTION( SerializeContext::TextReadFn, &readTimePointText<T> ) );
+                context.registerTextHandler( ReflectBuiltinInfo::getBuiltinTypeName( builtinIndex ), SW_DELEGATE_FUNCTION( SerializeContext::TextWriteFunction, &writeTimePointText<T> ),
+                                             SW_DELEGATE_FUNCTION( SerializeContext::TextReadFunction, &readTimePointText<T> ) );
             }
 
             /**
@@ -326,7 +326,7 @@ namespace sw
 
             static string writeSlotHandleText( const void* pPointer )
             {
-                const uint64 packed = static_cast<const SlotHandle*>( pPointer )->packed();
+                const uint64 packed = static_cast<const SlotHandle*>( pPointer )->getPacked();
                 return sw::to_string( packed );
             }
 
@@ -340,15 +340,15 @@ namespace sw
             }
 
             template <typename T>
-            static void regBuiltinBin( SerializeContext& context, const utf8* pName )
+            static void registerBuiltinBinary( SerializeContext& context, const utf8* pName )
             {
                 constexpr bool bSkippedBuiltInType = std::is_same_v<T, string> || std::is_same_v<T, hashed_string> ||
                                                      std::is_same_v<T, reflected_atomic<bool>> || std::is_same_v<T, TagID>;
                 // 이른 return 으로 쓰면 아래 줄이 그대로 인스턴스화된다(`writePod<string>` 이 단언에 걸린다) — 등록을 if constexpr 갈래 안에 둔다.
                 if constexpr ( bSkippedBuiltInType == false )
                 {
-                    context.registerBinaryHandler( hashed_string( pName ), SW_DELEGATE_FUNCTION( SerializeContext::BinaryWriteFn, &writeBuiltinBinary<T> ),
-                                                   SW_DELEGATE_FUNCTION( SerializeContext::BinaryReadFn, &readBuiltinBinary<T> ) );
+                    context.registerBinaryHandler( hashed_string( pName ), SW_DELEGATE_FUNCTION( SerializeContext::BinaryWriteFunction, &writeBuiltinBinary<T> ),
+                                                   SW_DELEGATE_FUNCTION( SerializeContext::BinaryReadFunction, &readBuiltinBinary<T> ) );
                 }
             }
 
@@ -528,7 +528,7 @@ namespace sw
                 {
                     const ComponentHandle&                  handle = *static_cast<const ComponentHandle*>( pPointer );
                     StringBuilder<constant::buffer::kMax64> sb;
-                    sb.append( handle.objectID() ).append( ':' ).append( handle.componentID() );
+                    sb.append( handle.objectID() ).append( ':' ).append( handle.getComponentID() );
                     return string{ sb.c_str(), sb.size() };
                 },
                     []( void* pPointer, string_view stringView )
@@ -571,10 +571,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     struct SerializeContext::BuiltinHandlerTable
     {
         static constexpr size_t kCount = static_cast<size_t>( ReflectBuiltinIndex::kCount );
@@ -586,7 +583,7 @@ namespace sw
         vector<HandlerSlot>            _listSlot{};
 
         /** @brief 내장형 @p builtinIndex 의 칸입니다. 없으면 빈 칸을 더한다. */
-        HandlerSlot& editSlot( const ReflectBuiltinIndex builtinIndex )
+        HandlerSlot& getOrCreateSlot( const ReflectBuiltinIndex builtinIndex )
         {
             optional<uint8>& slotIndex = _arrSlotIndex[static_cast<size_t>( builtinIndex )];
             if ( slotIndex.has_value() == false )
@@ -659,17 +656,17 @@ namespace sw
             _pBuiltinHandlers = make_shared<BuiltinHandlerTable>();
         else if ( _pBuiltinHandlers.use_count() > 1 )
             _pBuiltinHandlers = make_shared<BuiltinHandlerTable>( *_pBuiltinHandlers ); // 사본과 나누던 표는 떼어 내고 쓴다
-        return _pBuiltinHandlers->editSlot( builtinIndex );
+        return _pBuiltinHandlers->getOrCreateSlot( builtinIndex );
     }
 
-    void SerializeContext::registerBinaryHandler( hashed_string typeName, BinaryWriteFn writeFn, BinaryReadFn readFn )
+    void SerializeContext::registerBinaryHandler( hashed_string typeName, BinaryWriteFunction writeFn, BinaryReadFunction readFn )
     {
         HandlerSlot& slot  = editHandlerSlot( typeName );
         slot._binaryWriter = std::move( writeFn );
         slot._binaryReader = std::move( readFn );
     }
 
-    void SerializeContext::registerTextHandler( hashed_string typeName, TextWriteFn writeFn, TextReadFn readFn, TextEqualFn equalFn )
+    void SerializeContext::registerTextHandler( hashed_string typeName, TextWriteFunction writeFn, TextReadFunction readFn, TextEqualFunction equalFn )
     {
         HandlerSlot& slot       = editHandlerSlot( typeName );
         slot._textWriter._write = std::move( writeFn );
@@ -677,50 +674,50 @@ namespace sw
         slot._textReader        = std::move( readFn );
     }
 
-    const SerializeContext::BinaryWriteFn* SerializeContext::findBinaryWriter( const ReflectBuiltinIndex builtinIndex ) const
+    const SerializeContext::BinaryWriteFunction* SerializeContext::findBinaryWriter( const ReflectBuiltinIndex builtinIndex ) const
     {
         return BuiltinHandlerTable::findByIndex( this, builtinIndex, &HandlerSlot::_binaryWriter );
     }
 
-    const SerializeContext::BinaryReadFn* SerializeContext::findBinaryReader( const ReflectBuiltinIndex builtinIndex ) const
+    const SerializeContext::BinaryReadFunction* SerializeContext::findBinaryReader( const ReflectBuiltinIndex builtinIndex ) const
     {
         return BuiltinHandlerTable::findByIndex( this, builtinIndex, &HandlerSlot::_binaryReader );
     }
 
-    const SerializeContext::TextWriteFn* SerializeContext::findTextWriter( const ReflectBuiltinIndex builtinIndex ) const
+    const SerializeContext::TextWriteFunction* SerializeContext::findTextWriter( const ReflectBuiltinIndex builtinIndex ) const
     {
         const TextWriter* const pWriter = BuiltinHandlerTable::findByIndex( this, builtinIndex, &HandlerSlot::_textWriter );
         return pWriter != nullptr ? &pWriter->_write : nullptr;
     }
 
-    const SerializeContext::TextReadFn* SerializeContext::findTextReader( const ReflectBuiltinIndex builtinIndex ) const
+    const SerializeContext::TextReadFunction* SerializeContext::findTextReader( const ReflectBuiltinIndex builtinIndex ) const
     {
         return BuiltinHandlerTable::findByIndex( this, builtinIndex, &HandlerSlot::_textReader );
     }
 
-    const SerializeContext::BinaryWriteFn* SerializeContext::findBinaryWriter( hashed_string typeName ) const
+    const SerializeContext::BinaryWriteFunction* SerializeContext::findBinaryWriter( hashed_string typeName ) const
     {
         return BuiltinHandlerTable::findByName( this, typeName, &HandlerSlot::_binaryWriter );
     }
 
-    const SerializeContext::BinaryReadFn* SerializeContext::findBinaryReader( hashed_string typeName ) const
+    const SerializeContext::BinaryReadFunction* SerializeContext::findBinaryReader( hashed_string typeName ) const
     {
         return BuiltinHandlerTable::findByName( this, typeName, &HandlerSlot::_binaryReader );
     }
 
-    const SerializeContext::TextWriteFn* SerializeContext::findTextWriter( hashed_string typeName ) const
+    const SerializeContext::TextWriteFunction* SerializeContext::findTextWriter( hashed_string typeName ) const
     {
         const TextWriter* const pWriter = BuiltinHandlerTable::findByName( this, typeName, &HandlerSlot::_textWriter );
         return pWriter != nullptr ? &pWriter->_write : nullptr;
     }
 
-    const SerializeContext::TextEqualFn* SerializeContext::findTextEqual( hashed_string typeName ) const
+    const SerializeContext::TextEqualFunction* SerializeContext::findTextEqual( hashed_string typeName ) const
     {
         const TextWriter* const pWriter = BuiltinHandlerTable::findByName( this, typeName, &HandlerSlot::_textWriter );
         return pWriter != nullptr && pWriter->_equal.isBound() ? &pWriter->_equal : nullptr;
     }
 
-    const SerializeContext::TextReadFn* SerializeContext::findTextReader( hashed_string typeName ) const
+    const SerializeContext::TextReadFunction* SerializeContext::findTextReader( hashed_string typeName ) const
     {
         return BuiltinHandlerTable::findByName( this, typeName, &HandlerSlot::_textReader );
     }
@@ -752,23 +749,23 @@ namespace sw
 
     const SerializeContext& SerializeContext::getBuiltinContext()
     {
-        static const SerializeContext s_builtinHandlers = []()
+        static const SerializeContext s_builtinHandlers = []
         {
             // 처리기는 목적을 보지 않는다. 목적은 읽기 · 쓰기가 칸마다 본다(`PropertySerializer`).
             SerializeContext context{ SerializePurpose::Authoring };
 
-#define SW_REFLECT_BUILTIN_TYPE( Canon, CppType, TextConv, Ns, ... ) SerializeContextInternal::regBuiltinBin<CppType>( context, #Canon );
+#define SW_REFLECT_BUILTIN_TYPE( Canon, CppType, TextConv, Ns, ... ) SerializeContextInternal::registerBuiltinBinary<CppType>( context, #Canon );
 #include "Core/ReflectionSchema/ReflectBuiltins.xxx"
 
 #undef SW_REFLECT_BUILTIN_TYPE
 
             using Internal = SerializeContextInternal;
-            context.registerBinaryHandler( hashed_string( PredefinedNameType::NameType_string ), SW_DELEGATE_FUNCTION( BinaryWriteFn, &Internal::writeStringBinary ),
-                                           SW_DELEGATE_FUNCTION( BinaryReadFn, &Internal::readStringBinary ) );
-            context.registerBinaryHandler( hashed_string( PredefinedNameType::NameType_hashed_string ), SW_DELEGATE_FUNCTION( BinaryWriteFn, &Internal::writeHashedStringBinary ),
-                                           SW_DELEGATE_FUNCTION( BinaryReadFn, &Internal::readHashedStringBinary ) );
-            context.registerBinaryHandler( hashed_string( PredefinedNameType::NameType_atomic_bool ), SW_DELEGATE_FUNCTION( BinaryWriteFn, &Internal::writeAtomicBoolBinary ),
-                                           SW_DELEGATE_FUNCTION( BinaryReadFn, &Internal::readAtomicBoolBinary ) );
+            context.registerBinaryHandler( hashed_string( PredefinedNameType::NameType_string ), SW_DELEGATE_FUNCTION( BinaryWriteFunction, &Internal::writeStringBinary ),
+                                           SW_DELEGATE_FUNCTION( BinaryReadFunction, &Internal::readStringBinary ) );
+            context.registerBinaryHandler( hashed_string( PredefinedNameType::NameType_hashed_string ), SW_DELEGATE_FUNCTION( BinaryWriteFunction, &Internal::writeHashedStringBinary ),
+                                           SW_DELEGATE_FUNCTION( BinaryReadFunction, &Internal::readHashedStringBinary ) );
+            context.registerBinaryHandler( hashed_string( PredefinedNameType::NameType_atomic_bool ), SW_DELEGATE_FUNCTION( BinaryWriteFunction, &Internal::writeAtomicBoolBinary ),
+                                           SW_DELEGATE_FUNCTION( BinaryReadFunction, &Internal::readAtomicBoolBinary ) );
 
 #define SW_BUILTIN_TEXT_none( Canon, CppType )
 #define SW_BUILTIN_TEXT_num( Canon, CppType )    SerializeContextInternal::registerNumericTextHandler<CppType>( context, hashed_string( PredefinedNameType::NameType_##Canon ) );
@@ -782,21 +779,21 @@ namespace sw
 #undef SW_BUILTIN_TEXT_num
 #undef SW_BUILTIN_TEXT_packed
 
-            context.registerTextHandler( hashed_string( PredefinedNameType::NameType_bool ), SW_DELEGATE_FUNCTION( TextWriteFn, &Internal::writeBoolText ),
-                                         SW_DELEGATE_FUNCTION( TextReadFn, &Internal::readBoolText ) );
-            context.registerTextHandler( hashed_string( PredefinedNameType::NameType_atomic_bool ), SW_DELEGATE_FUNCTION( TextWriteFn, &Internal::writeAtomicBoolText ),
-                                         SW_DELEGATE_FUNCTION( TextReadFn, &Internal::readAtomicBoolText ) );
+            context.registerTextHandler( hashed_string( PredefinedNameType::NameType_bool ), SW_DELEGATE_FUNCTION( TextWriteFunction, &Internal::writeBoolText ),
+                                         SW_DELEGATE_FUNCTION( TextReadFunction, &Internal::readBoolText ) );
+            context.registerTextHandler( hashed_string( PredefinedNameType::NameType_atomic_bool ), SW_DELEGATE_FUNCTION( TextWriteFunction, &Internal::writeAtomicBoolText ),
+                                         SW_DELEGATE_FUNCTION( TextReadFunction, &Internal::readAtomicBoolText ) );
             Internal::registerDeclaredNameHandlers<TagID>( context, hashed_string( PredefinedNameType::NameType_TagID ) );
             Internal::registerDeclaredNameHandlers<FlagName>( context, hashed_string( FlagName::kTypeName ) );
             Internal::registerDeclaredNameHandlers<AttributeName>( context, hashed_string( AttributeName::kTypeName ) );
-            context.registerTextHandler( hashed_string( PredefinedNameType::NameType_string ), SW_DELEGATE_FUNCTION( TextWriteFn, &Internal::writeStringText ),
-                                         SW_DELEGATE_FUNCTION( TextReadFn, &Internal::readStringText ) );
-            context.registerTextHandler( hashed_string( PredefinedNameType::NameType_hashed_string ), SW_DELEGATE_FUNCTION( TextWriteFn, &Internal::writeHashedStringText ),
-                                         SW_DELEGATE_FUNCTION( TextReadFn, &Internal::readHashedStringText ) );
-            context.registerTextHandler( hashed_string( "SlotHandle" ), SW_DELEGATE_FUNCTION( TextWriteFn, &Internal::writeSlotHandleText ),
-                                         SW_DELEGATE_FUNCTION( TextReadFn, &Internal::readSlotHandleText ) );
-            context.registerTextHandler( hashed_string( "Duration" ), SW_DELEGATE_FUNCTION( TextWriteFn, &Internal::writeDurationText ),
-                                         SW_DELEGATE_FUNCTION( TextReadFn, &Internal::readDurationText ) );
+            context.registerTextHandler( hashed_string( PredefinedNameType::NameType_string ), SW_DELEGATE_FUNCTION( TextWriteFunction, &Internal::writeStringText ),
+                                         SW_DELEGATE_FUNCTION( TextReadFunction, &Internal::readStringText ) );
+            context.registerTextHandler( hashed_string( PredefinedNameType::NameType_hashed_string ), SW_DELEGATE_FUNCTION( TextWriteFunction, &Internal::writeHashedStringText ),
+                                         SW_DELEGATE_FUNCTION( TextReadFunction, &Internal::readHashedStringText ) );
+            context.registerTextHandler( hashed_string( "SlotHandle" ), SW_DELEGATE_FUNCTION( TextWriteFunction, &Internal::writeSlotHandleText ),
+                                         SW_DELEGATE_FUNCTION( TextReadFunction, &Internal::readSlotHandleText ) );
+            context.registerTextHandler( hashed_string( "Duration" ), SW_DELEGATE_FUNCTION( TextWriteFunction, &Internal::writeDurationText ),
+                                         SW_DELEGATE_FUNCTION( TextReadFunction, &Internal::readDurationText ) );
             Internal::registerTimePointTextHandler<UnixMilliseconds>( context, ReflectBuiltinOf<UnixMilliseconds>::kIndex );
             Internal::registerTimePointTextHandler<MonotonicMilliseconds>( context, ReflectBuiltinOf<MonotonicMilliseconds>::kIndex );
             Internal::registerTimePointTextHandler<MonotonicNanoseconds>( context, ReflectBuiltinOf<MonotonicNanoseconds>::kIndex );

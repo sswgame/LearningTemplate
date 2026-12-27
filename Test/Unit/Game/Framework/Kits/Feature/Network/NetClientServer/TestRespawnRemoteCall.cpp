@@ -2,7 +2,6 @@
 
 #include "Core/Delegate/Subscription.h"
 #include "Core/Math/MathUtil.h"
-#include "Core/Serialization/BitWriter.h"
 
 #include "Game/Framework/Kits/Feature/Network/NetClientServer/RemoteCallClient.h"
 #include "Game/Framework/Kits/Feature/Network/NetClientServer/RemoteCallServer.h"
@@ -156,7 +155,7 @@ SW_TEST_CASE( RespawnRemoteCallTest, ServerDecidesAndRepliesOverTheWire )
     SW_EXPECT_EQUAL( 1, rig._clientTarget._resultCount );
     SW_EXPECT_EQUAL( uint64{ 1 }, readServerStats( rig._server )._invokedCount );
 
-    const optional<RespawnSpawn> spawned = rig._flow.update( GameSeconds{ 0.016f }, rig._serverTarget._context );
+    const optional<RespawnResult> spawned = rig._flow.update( GameSeconds{ 0.016f }, rig._serverTarget._context );
     SW_REQUIRE_TRUE( spawned.has_value() );
     SW_EXPECT_NEAR( 10.0, spawned->_position._x, 1e-4 );
     SW_EXPECT_NEAR( 1.0, spawned->_position._y, 1e-4 );
@@ -185,14 +184,12 @@ SW_TEST_CASE( RespawnRemoteCallTest, MalformedAndFloodedCallsNeverReachTheFlow )
 
     // 손으로 짠 호출 — 정책 자리에 없는 열거자(조작한 클라이언트의 흉내)
     NetMessageWriter messageWriter;
-    BitWriter&       writer = messageWriter.begin( NetRemoteCallMessage::kCall );
-    writer.writeVarUint( 1u );
-    writer.writeVarUint( kPlayerID );
-    writer.writeBits( 0, 8 ); // 월드 세대
-    writer.writeUint32( hashed_string::computeHash( "requestRespawn" ) );
-    writer.writeVarUint( 2u );
-    writer.writeVarInt( 99 ); // 등록되지 않은 `RespawnPolicyKind`
-    writer.writeVarInt( 0 );
+    RemoteCallBody   call;
+    call._sequence    = 1;
+    call._targetID    = kPlayerID;
+    call._functionID  = hashed_string::computeHash( "requestRespawn" );
+    call._listInteger = vector<int64>{ 99, 0 }; // 99 는 등록되지 않은 `RespawnPolicyKind`
+    SW_REQUIRE_TRUE( ( messageWriter.writeMessage<NetRemoteCallMessage::Table, NetRemoteCallMessage::Call>( call, NetChannelKind::ReliableOrdered ) ) );
     const vector<uint8>& bytes = NetMessageWriterTestAccess::getBytes( messageWriter );
     (void)rig._server.handleMessage( rig._connectionID, bytes.data(), messageWriter.getByteCount(), NetChannelKind::ReliableOrdered );
     SW_EXPECT_EQUAL( uint64{ 0 }, readServerStats( rig._server )._invokedCount );

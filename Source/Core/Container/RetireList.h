@@ -6,6 +6,7 @@
  *          `RHIReleaseQueue`(GPU 펜스), `IRHIDevice` 의 미룬 핸들(렌더 스레드가 끝낸 프레임 수), 에디터 draw 해제 큐(UI 스냅샷 번호), `SpanAllocator` 의 미룬 구간 반납(GPU 펜스).
  */
 #pragma once
+#include "Core/Algorithm/ContainerUtil.h"
 #include "Core/Base/StdHeaders.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Concurrency/mutex.h"
@@ -20,7 +21,7 @@ namespace sw
      *          잠금 안에서 할당하지 않으려면 `extractReadyReserving` 을 쓴다. 키의 뜻(어느 프레임 · 펜스 · 스냅샷부터 안전한가)은 쓰는 쪽이 정한다.
      * @code
      *     _list.push( releaseDelegate, currentFrame + latency );
-     *     _list.extractReady( currentFrame, listReady ); // 잠금 아래
+     *     _list.takeReady( currentFrame, listReady ); // 잠금 아래
      * @endcode
      */
     template <typename TItem>
@@ -36,12 +37,12 @@ namespace sw
         /** @brief 기준값 @p threshold 에서 꺼낼 수 있는 항목 수입니다. */
         size_t countReady( uint64 threshold ) const
         {
-            return static_cast<size_t>( std::count_if( _listEntry.begin(), _listEntry.end(), [threshold]( const Entry& entry )
+            return static_cast<size_t>( ContainerUtil::countIf( _listEntry, [threshold]( const Entry& entry )
             { return entry._readyKey <= threshold; } ) );
         }
 
         /** @brief 키가 @p threshold 이하인 항목을 넣은 순서대로 @p outListItem 뒤에 붙이고 목록에서 뺍니다. 남는 항목의 순서도 그대로입니다. */
-        void extractReady( uint64 threshold, vector<TItem>& outListItem )
+        void takeReady( uint64 threshold, vector<TItem>& outListItem )
         {
             // 한 번 훑으며 남는 것을 앞으로 당긴다. `std::stable_partition` 은 임시 버퍼를 힙에 잡아 잠금 아래에서 할당한다.
             size_t keptCount = 0;
@@ -61,7 +62,7 @@ namespace sw
         }
 
         /**
-         * @brief `extractReady` 를 잠금 아래에서 할당하지 않고 합니다.
+         * @brief `takeReady` 를 잠금 아래에서 할당하지 않고 합니다.
          * @details 꺼낼 개수를 먼저 세고, @p outListItem 의 용량이 모자라면 잠금을 놓고 늘린 뒤 다시 센다(그사이 항목이 늘 수 있다).
          * @param lock 이 목록을 지키는 잠금입니다. 이미 잠겨 있어야 하며, 돌아올 때도 잠겨 있습니다.
          */
@@ -77,7 +78,7 @@ namespace sw
                 outListItem.reserve( neededCapacity );
                 lock.lock();
             }
-            extractReady( threshold, outListItem );
+            takeReady( threshold, outListItem );
         }
 
         /**
@@ -100,12 +101,12 @@ namespace sw
                 outListOther.reserve( neededOtherCapacity );
                 lock.lock();
             }
-            extractReady( threshold, outListItem );
-            other.extractReady( threshold, outListOther );
+            takeReady( threshold, outListItem );
+            other.takeReady( threshold, outListOther );
         }
 
         /** @brief 키와 상관없이 모든 항목을 넣은 순서대로 @p outListItem 뒤에 붙이고 비웁니다(종료 · GPU 유휴 뒤 남은 해제를 모두 실행할 때). */
-        void extractAll( vector<TItem>& outListItem )
+        void takeAll( vector<TItem>& outListItem )
         {
             for ( Entry& entry : _listEntry )
             {

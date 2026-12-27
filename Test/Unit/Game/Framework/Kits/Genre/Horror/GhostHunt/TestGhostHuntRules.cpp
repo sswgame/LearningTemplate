@@ -2,6 +2,7 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Math/DeterministicRandom32.h"
+#include "Core/Math/MathUtil.h"
 
 #include "Engine/Data/Serialization/Serializer/Archive.h"
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
@@ -33,7 +34,7 @@ namespace
 {
     constexpr const utf8* kGhostHuntXML = R"(<GhostHunt currency="Souls">
   <Flashlight range="8" angle="28.64789" strobeRange="10" strobeAngle="40.107045" strobeCharge="1"/>
-  <Vacuum range="4" stages="10 20" alignThreshold="0.7" alignBonus="2" surgeFill="1" surgeDamage="50" dragSpeed="2" dragReduction="0.5"/>
+  <Vacuum range="4" stages="10 20" stageCosts="10" alignThreshold="0.7" alignBonus="2" surgeFill="1" surgeDamage="50" dragSpeed="2" dragReduction="0.5"/>
   <Ghost id="goob" hp="40" hideTime="1" appearTime="1" attackTime="1" attackDamage="8" stunTime="3" pull="1" fleeInterval="1" coins="10"/>
   <Ghost id="shy" hp="40" hideTime="1" appearTime="1" attackTime="1" stunTime="3" strobeOnly="true" coins="0"/>
   <Room id="foyer" ghosts="goob" key="parlorKey" lightFlag="lit.foyer"/>
@@ -44,6 +45,7 @@ namespace
   <Furniture id="dresser" room="foyer" loot="dresserLoot" search="Shake"/>
   <Furniture id="curtain" room="foyer" search="Vacuum"/>
   <Furniture id="desk" room="parlor"/>
+  <Furniture id="bench" room="foyer" workbench="true"/>
   <Boo id="booA" room="foyer" furniture="dresser" hp="30" escapeTime="5"/>
   <Boo id="booB" room="hall" hp="10" escapeTime="5"/>
 </GhostHunt>)";
@@ -53,7 +55,7 @@ namespace
     constexpr const utf8* kGhostHuntGraphXML = R"(<AreaGraph><Area id="foyer"/><Area id="parlor"/><Area id="hall"/>
   <Link from="foyer" to="parlor" requires="doorParlor"/><Link from="foyer" to="hall"/></AreaGraph>)";
 
-    constexpr float32 kGhostTolerance = 1.0e-3f;
+    constexpr float32 kGhostTolerance = MathUtil::kCoarseEpsilon;
 
     // GhostEncounter 의 PROPERTY( RuntimeState ) 칸 이름
     constexpr const utf8* kStrobeChargeField = "_strobeCharge";
@@ -235,7 +237,7 @@ namespace
         }
 
         /** @brief 저택의 상태 바이트를 손으로 쓴 뒤 읽습니다. 싸움은 지금 것을 그대로 싣습니다. */
-        bool readFixture( const GhostFixtureBoo& boo, const hashed_string& currentRoom, uint32 booCount = 2u, uint32 searchedCount = 3u, uint8 searched = SW_FALSE )
+        bool readFixture( const GhostFixtureBoo& boo, const hashed_string& currentRoom, uint32 booCount = 2u, uint32 searchedCount = 4u, uint8 searched = SW_FALSE )
         {
             Archive written;
             sw::StateBytesTestUtil::appendHeader( written, *_mansion );
@@ -291,11 +293,11 @@ SW_TEST_CASE_F( GhostHuntTest, CatalogReadsEveryElement )
     const GhostFurnitureDef* pDresser = _catalog.findFurniture( "dresser" );
     const GhostFurnitureDef* pDesk    = _catalog.findFurniture( "desk" );
     SW_REQUIRE_TRUE( pDresser != nullptr && pDesk != nullptr );
-    SW_EXPECT_FALSE( pDresser->_bVacuum );
-    SW_EXPECT_TRUE( pDresser->_bShake );
-    SW_EXPECT_TRUE( pDesk->_bVacuum && pDesk->_bShake );
-    SW_EXPECT_EQUAL( 1, _catalog.findBooIndex( "booB" ).value() );
-    SW_EXPECT_FALSE( _catalog.findBooIndex( "nobody" ).has_value() );
+    SW_EXPECT_FALSE( pDresser->allowsSearch( GhostSearchMode::Vacuum ) );
+    SW_EXPECT_TRUE( pDresser->allowsSearch( GhostSearchMode::Shake ) );
+    SW_EXPECT_TRUE( pDesk->allowsSearch( GhostSearchMode::Vacuum ) && pDesk->allowsSearch( GhostSearchMode::Shake ) );
+    SW_EXPECT_EQUAL( 1, _catalog.findHidingGhostIndex( "booB" ).value() );
+    SW_EXPECT_FALSE( _catalog.findHidingGhostIndex( "nobody" ).has_value() );
 }
 
 /**
@@ -382,7 +384,7 @@ SW_TEST_CASE( GhostHuntTest, CatalogRefusesUnknownElement )
 }
 
 /**
- * @brief [GhostHuntTest] 방이 가리키는 유령은 뒤에 적혀도 되고, 끝까지 없으면 로드 실패다(필수 참조 — `engine/settings/datacatalogreferences.xml`)
+ * @brief [GhostHuntTest] 방이 가리키는 유령은 뒤에 적혀도 되고, 끝까지 없으면 로드 실패다(필수 참조 — `engine/settings/data_catalog_references.xml`)
  */
 SW_TEST_CASE( GhostHuntTest, CatalogReportsRoomWithUnknownGhost )
 {
@@ -1026,26 +1028,52 @@ SW_TEST_CASE_F( GhostHuntRulesTest, FurnitureSearchRules )
 }
 
 /**
+ * @brief [GhostHuntRulesTest] 작업대: 뒤질 수 없고, 동전이 있으면 청소기를 한 단계 올리며, 마지막 단계에서는 팔지 않는다
+ */
+SW_TEST_CASE_F( GhostHuntRulesTest, WorkbenchUpgradesVacuum )
+{
+    SW_REQUIRE_TRUE( _mansion->enterRoom( "foyer" ) >= 0 );
+    ItemStackList loot;
+    SW_EXPECT_TRUE( _mansion->searchFurniture( "bench", GhostSearchMode::Shake, loot ) == GhostSearchResult::WrongMode );
+    _wallet.setBalance( "Souls", 25 );
+    SW_EXPECT_FALSE( _mansion->upgradeVacuum( "dresser" ) );
+    SW_EXPECT_TRUE( _mansion->upgradeVacuum( "bench" ) );
+    SW_EXPECT_EQUAL( 1, _mansion->getEncounter().getVacuumStage() );
+    SW_EXPECT_NEAR( 20.0f, _mansion->getEncounter().computeVacuumPower(), kGhostTolerance );
+    SW_EXPECT_FALSE( _mansion->upgradeVacuum( "bench" ) ); // 마지막 단계다
+    SW_EXPECT_TRUE( _wallet.getBalance( "Souls" ) == 15 );
+
+    SW_REQUIRE_TRUE( open( 5u ) );
+    SW_REQUIRE_TRUE( _mansion->enterRoom( "foyer" ) >= 0 );
+    _wallet.setBalance( "Souls", 9 );
+    SW_EXPECT_FALSE( _mansion->upgradeVacuum( "bench" ) ); // 동전이 모자란다
+    SW_EXPECT_EQUAL( 0, _mansion->getEncounter().getVacuumStage() );
+    SW_EXPECT_EQUAL( 0, _mansion->enterRoom( "hall" ) );
+    _wallet.setBalance( "Souls", 25 );
+    SW_EXPECT_FALSE( _mansion->upgradeVacuum( "bench" ) ); // 다른 방이다
+}
+
+/**
  * @brief [GhostHuntRulesTest] 부 잡기: 들킨 부만 맞고, 체력이 다 되면 잡힌다. 잡힌 부는 더 맞지 않는다
  */
 SW_TEST_CASE_F( GhostHuntRulesTest, BooCatchRules )
 {
-    SW_EXPECT_FALSE( _mansion->damageBoo( "nobody", 99.0f ) );
-    SW_EXPECT_FALSE( _mansion->damageBoo( "booB", 99.0f ) ); // 아직 숨어 있다
-    SW_EXPECT_TRUE( _mansion->findBoo( "nobody" ) == nullptr );
+    SW_EXPECT_FALSE( _mansion->damageHidingGhost( "nobody", 99.0f ) );
+    SW_EXPECT_FALSE( _mansion->damageHidingGhost( "booB", 99.0f ) ); // 아직 숨어 있다
+    SW_EXPECT_TRUE( _mansion->findHidingGhost( "nobody" ) == nullptr );
 
     SW_EXPECT_EQUAL( 0, _mansion->enterRoom( "hall" ) ); // 가구 없이 방에 숨은 부는 들어서면 나온다
-    SW_REQUIRE_TRUE( _mansion->findBoo( "booB" ) != nullptr );
-    SW_EXPECT_TRUE( _mansion->findBoo( "booB" )->_state == HidingGhostState::Revealed );
+    SW_REQUIRE_TRUE( _mansion->findHidingGhost( "booB" ) != nullptr );
+    SW_EXPECT_TRUE( _mansion->findHidingGhost( "booB" )->_state == HidingGhostState::Revealed );
 
-    SW_EXPECT_FALSE( _mansion->damageBoo( "booB", -5.0f ) );
-    SW_EXPECT_FALSE( _mansion->damageBoo( "booB", 4.0f ) );
-    SW_EXPECT_NEAR( 6.0f, _mansion->findBoo( "booB" )->_hp, kGhostTolerance );
-    SW_EXPECT_TRUE( _mansion->damageBoo( "booB", 6.0f ) );
-    SW_EXPECT_TRUE( _mansion->findBoo( "booB" )->_state == HidingGhostState::Caught );
-    SW_EXPECT_EQUAL( 1, _mansion->countCaughtBoos() );
+    SW_EXPECT_FALSE( _mansion->damageHidingGhost( "booB", -5.0f ) );
+    SW_EXPECT_FALSE( _mansion->damageHidingGhost( "booB", 4.0f ) );
+    SW_EXPECT_NEAR( 6.0f, _mansion->findHidingGhost( "booB" )->_hp, kGhostTolerance );
+    SW_EXPECT_TRUE( _mansion->damageHidingGhost( "booB", 6.0f ) );
+    SW_EXPECT_TRUE( _mansion->findHidingGhost( "booB" )->_state == HidingGhostState::Caught );
+    SW_EXPECT_EQUAL( 1, _mansion->countCaughtHidingGhosts() );
     SW_EXPECT_EQUAL( 1, countEvents( GhostMansionEventKind::BooCaught ) );
-    SW_EXPECT_FALSE( _mansion->damageBoo( "booB", 1.0f ) );
+    SW_EXPECT_FALSE( _mansion->damageHidingGhost( "booB", 1.0f ) );
 }
 
 /**
@@ -1055,10 +1083,10 @@ SW_TEST_CASE_F( GhostHuntRulesTest, BooEscapesToNeighbourRoom )
 {
     SW_EXPECT_EQUAL( 0, _mansion->enterRoom( "hall" ) );
     _mansion->update( GameSeconds{ 4.0f } );
-    SW_EXPECT_TRUE( _mansion->findBoo( "booB" )->_state == HidingGhostState::Revealed );
+    SW_EXPECT_TRUE( _mansion->findHidingGhost( "booB" )->_state == HidingGhostState::Revealed );
     _mansion->update( GameSeconds{ 1.0f } );
 
-    const HidingGhostInstance* pBoo = _mansion->findBoo( "booB" );
+    const HidingGhostInstance* pBoo = _mansion->findHidingGhost( "booB" );
     SW_EXPECT_TRUE( pBoo->_state == HidingGhostState::Hiding );
     SW_EXPECT_TRUE( pBoo->_room == hashed_string( "foyer" ) );        // 이웃은 현관 하나이다
     SW_EXPECT_TRUE( pBoo->_furniture == hashed_string( "curtain" ) ); // 서랍장에는 booA 가 있다
@@ -1085,7 +1113,7 @@ SW_TEST_CASE_F( GhostHuntRulesTest, MansionStateRoundTrip )
     SW_REQUIRE_TRUE( StateBytesTestUtil::roundTrips( *_mansion, *restored ) );
     SW_EXPECT_TRUE( restored->getCurrentRoom() == hashed_string( "foyer" ) );
     SW_EXPECT_TRUE( restored->isSearched( "curtain" ) );
-    SW_EXPECT_TRUE( restored->findBoo( "booA" )->_state == HidingGhostState::Revealed );
+    SW_EXPECT_TRUE( restored->findHidingGhost( "booA" )->_state == HidingGhostState::Revealed );
     SW_EXPECT_EQUAL( size_t{ 1 }, restored->getEncounter().getGhosts().size() );
     vector<GhostMansionEvent> listEvent;
     restored->pollEvents( listEvent );
@@ -1132,7 +1160,7 @@ SW_TEST_CASE_F( GhostHuntRulesTest, MansionReadRefusesCraftedBytes )
 
     SW_EXPECT_FALSE( readFixture( good, "foyer", 1u ) );
     SW_EXPECT_FALSE( readFixture( good, "foyer", 2u, 2u ) );
-    SW_EXPECT_FALSE( readFixture( good, "foyer", 2u, 3u, 2 ) );
+    SW_EXPECT_FALSE( readFixture( good, "foyer", 2u, 4u, 2 ) );
     SW_EXPECT_TRUE( _mansion->getCurrentRoom() == hashed_string( "foyer" ) );
 }
 

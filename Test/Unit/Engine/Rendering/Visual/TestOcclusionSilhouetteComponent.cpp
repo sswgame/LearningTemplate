@@ -4,12 +4,12 @@
 #include "Core/File/FileUtil.h"
 #include "Core/Math/Color.h"
 
+#include "Engine/Rendering/Visual/Component/MeshComponent.h"
+#include "Engine/Rendering/Visual/Component/OcclusionSilhouetteComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.inl"
 #include "Engine/World/Scene/Scene.h"
 #include "Engine/World/Scene/SceneDocument.h"
-#include "Engine/Rendering/Visual/Component/MeshComponent.h"
-#include "Engine/Rendering/Visual/Component/OcclusionSilhouetteComponent.h"
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Data/Content/ScopedScratchDomain.h"
@@ -26,17 +26,17 @@ using namespace sw;
 SW_TEST_CASE( OcclusionSilhouetteComponentTest, AppliesTheWrittenModeAndColorToEveryMesh )
 {
     const test::ScopedScratchDomain domain;
-    const string                    sceneXML = test::makeMinimalSceneXML( "Silhouette",
-                                                                          "<entities>"
-                                                                                             "<entity id=\"1\" name=\"Body\"><GameObject _schemaVersion=\"0\" _name=\"Body\" _bActive=\"true\"><_listComponent>"
-                                                                                             "<MeshComponent _localID=\"11\" _localPosition=\"0,0,0\" _localRotation=\"0,0,0\" _localScale=\"1,1,1\" _attachOwner=\"None\" _attachComponent=\"None\" _bVisible=\"true\" />"
-                                                                                             "<MeshComponent _localID=\"12\" _localPosition=\"0,1,0\" _localRotation=\"0,0,0\" _localScale=\"1,1,1\" _attachOwner=\"None\" _attachComponent=\"None\" _bVisible=\"true\" />"
-                                                                                             "<OcclusionSilhouetteComponent _localID=\"13\" _color=\"1,0.5,0,0.25\" _mode=\"Outline\" _bEnabled=\"true\" />"
-                                                                                             "</_listComponent></GameObject></entity>"
-                                                                                             "</entities>" );
+    const string                    sceneXML = test::SceneXMLTestUtil::makeMinimal( "Silhouette",
+                                                                                            "<gameObjects>"
+                                                                                            "<node id=\"1\" name=\"Body\"><GameObject _schemaVersion=\"0\" _name=\"Body\" _bActive=\"true\"><_listComponent>"
+                                                                                            "<MeshComponent _localID=\"11\" _localPosition=\"0,0,0\" _localRotation=\"0,0,0\" _localScale=\"1,1,1\" _attachOwner=\"None\" _attachComponent=\"None\" _bVisible=\"true\" />"
+                                                                                            "<MeshComponent _localID=\"12\" _localPosition=\"0,1,0\" _localRotation=\"0,0,0\" _localScale=\"1,1,1\" _attachOwner=\"None\" _attachComponent=\"None\" _bVisible=\"true\" />"
+                                                                                            "<OcclusionSilhouetteComponent _localID=\"13\" _color=\"1,0.5,0,0.25\" _mode=\"Outline\" _bEnabled=\"true\" />"
+                                                                                            "</_listComponent></GameObject></node>"
+                                                                                            "</gameObjects>" );
     SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "silhouette.scene.xml" ), sceneXML ).has_value() );
     SceneDocument doc{};
-    SW_REQUIRE_TRUE( doc.loadFromDiskFile( domain.makeDiskPath( "silhouette.scene.xml" ) ) );
+    SW_REQUIRE_TRUE( doc.loadFromFile( domain.makeDiskPath( "silhouette.scene.xml" ) ) );
     Scene scene{ "Silhouette" };
     SW_REQUIRE_TRUE( scene.instantiate( doc ) );
 

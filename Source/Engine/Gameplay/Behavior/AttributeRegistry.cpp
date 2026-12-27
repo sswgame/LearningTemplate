@@ -12,10 +12,7 @@ namespace sw
     {
         using AttributeNameTable = DeclaredNameRegistry<AttributeName, hashed_string::computeHash( "Attribute" )>;
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     expected<DeclaredNameResult<AttributeName>> AttributeRegistry::declare( const hashed_string& name )
     {
         if ( name.empty() )

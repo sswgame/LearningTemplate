@@ -12,12 +12,15 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from types import SimpleNamespace
+from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))   # Scripts
 
-from verify.platform.web_package_check import RunReport, evaluate_run, evaluate_scenario, AUDIO_STARTED_LINE, PROBE_PATH, write_check_page, write_scenario_page  # noqa: E402
-from packaging.web_package_builder import IsolatedRequestHandler, WebPackageError, INDEX_HTML, PACK_LOADER_NAME, make_web_package  # noqa: E402
-from common.golden_names import make_scenario_path  # noqa: E402
+from verify.shipping_check import RunReport, evaluate_run, evaluate_scenario, AUDIO_STARTED_LINE, PROBE_PATH, write_check_page, write_scenario_page  # noqa: E402
+from assets.pack_files import NOTICE_FILE_NAME  # noqa: E402
+from packaging.web_package_builder import FILE_PACKAGER_PATH, IsolatedRequestHandler, WebPackageError, INDEX_HTML, PACK_LOADER_NAME, make_web_package  # noqa: E402
+from common.content_layout import make_scenario_path  # noqa: E402
 from common.project_paths import get_project_root  # noqa: E402
 
 PROJECT_ROOT = get_project_root()
@@ -31,6 +34,17 @@ class WebPackageTest(unittest.TestCase):
                 make_web_package("Hub", root / "build", root / "packs", root / "out", PROJECT_ROOT, include_automation=False)
             self.assertIn("App.js", str(context.exception))
             self.assertFalse((root / "out").exists())  # 멈춘 묶음은 폴더를 남기지 않는다
+
+    def test_package_holds_the_license_notice(self) -> None:
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            for path in (root / "build/Bin/App.js", root / "build/Bin/App.wasm", root / "build/Bin" / NOTICE_FILE_NAME, root / FILE_PACKAGER_PATH):
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_text(path.name, encoding="utf-8")
+            with mock.patch("packaging.web_package_builder.select_staged_packs", return_value=[]), \
+                    mock.patch("packaging.web_package_builder.run_process", return_value=SimpleNamespace(succeeded=True)):
+                out_dir = make_web_package("Hub", root / "build", root / "packs", root / "out", root, include_automation=False)
+            self.assertEqual(NOTICE_FILE_NAME, (out_dir / NOTICE_FILE_NAME).read_text(encoding="utf-8"))
 
     def test_page_loads_canvas_then_loader_then_app(self) -> None:
         page = INDEX_HTML.format(title="Hub", loader=PACK_LOADER_NAME, reporter="")
@@ -75,7 +89,7 @@ class WebPackageTest(unittest.TestCase):
         self.assertEqual(1, len(evaluate_run("run3", silent)))  # 워클릿이 링을 당기지 않으면 진다
 
     def test_scenario_page_passes_arguments_and_exit_code_decides(self) -> None:
-        scenario = "dev/automation/testbed/web/dom_input.scenario.xml"
+        scenario = "dev/game/automation/testbed/web/dom_input.scenario.xml"
         self.assertTrue((PROJECT_ROOT / make_scenario_path(scenario)).is_file())
         with tempfile.TemporaryDirectory() as folder:
             write_scenario_page(Path(folder), "Hub", scenario)

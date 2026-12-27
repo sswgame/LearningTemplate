@@ -6,6 +6,7 @@
 #include "Core/File/FileUtil.h"
 #include "Core/File/ProcessRoots.h"
 #include "Core/Log/Logger.h"
+#include "Core/Path/AbsolutePath.h"
 #include "Core/Process/Process.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
@@ -31,31 +32,14 @@ namespace sw::editor
         {
             /**
              * @brief 돌고 있는 게임의 프로젝트 매니페스트 소스 경로입니다(게임 이름이 `Source/Game/Samples/` 의 폴더 이름이다). 프로젝트 루트 아래로 푼다.
-             * @return 게임 이름이 경로로 풀리지 않으면(빈 이름 · 드라이브 글자) 빈 값입니다.
+             * @return 게임 이름이 경로로 풀리지 않으면 빈 값입니다.
              */
             static optional<AbsolutePath> getProjectManifestPath()
             {
-                const string gameName = GameSelection::getName();
-                if ( gameName.empty() )
-                    return nullopt;
+                const string                             gameName = GameSelection::getName();
                 StringBuilder<constant::buffer::kMax512> manifestPath; // 게임 이름은 실행 인자라 길이를 모른다. 잘린 경로를 읽지 않게 힙으로 늘린다
                 manifestPath.appendFormat( "Source/Game/Samples/%#/%#%#", gameName, config::kTargetGameModule, ".module.json" );
                 return AbsolutePath::tryResolve( manifestPath.view(), ProcessRoots::get()._project );
-            }
-
-            /** @brief 모듈 표 @p tablePath 를 읽고 이 실행의 대상으로 고릅니다. 실패하면 경고를 남기고 해석을 비웁니다. 워커에서도 부른다(읽는 것은 인자와 빌드 상수뿐이다). */
-            static ModuleCatalogSnapshot loadSnapshot( const AbsolutePath& tablePath )
-            {
-                ModuleCatalogSnapshot snapshot;
-                const expected<void>  loaded = snapshot._catalog.loadTable( tablePath );
-                if ( loaded.has_value() )
-                {
-                    snapshot._catalog.select( ModuleCatalog::getBuildTargetMask(), snapshot._resolution );
-                    return snapshot;
-                }
-                snapshot._loadError = toString( loaded.error() );
-                SW_LOG_WARNING_ID( "ModulesPanel.ModulesCatalogCouldNot", "Modules: the module table %# could not be read - %#", string( tablePath.str() ).c_str(), snapshot._loadError.c_str() );
-                return snapshot;
             }
 
             /**
@@ -91,20 +75,11 @@ namespace sw::editor
                     return unexpected( Error{ ErrorKind::ExternalFailure, "the toggle does not resolve", output } );
                 return {};
             }
-
-            /** @brief 카탈로그 읽기 잡의 워커 본문입니다(`EditorBackgroundJob::start`). 종료가 시작됐으면 읽지 않는다. */
-            static optional<ModuleCatalogSnapshot> loadSnapshotJob( const AbsolutePath& tablePath, const StopToken& stopToken )
-            {
-                if ( stopToken.isStopRequested() )
-                    return nullopt;
-                return loadSnapshot( tablePath );
-            }
         };
     } // namespace
 
     ModulesViewModel::ModulesViewModel()
-        : _loadJob{}
-        , _catalog{}
+        : _catalog{}
         , _resolution{}
         , _listRow{}
         , _arrShownRow{}
@@ -125,28 +100,22 @@ namespace sw::editor
     {
     }
 
-    void ModulesViewModel::requestReload()
+    void ModulesViewModel::applyModuleTable( string_view tableText )
     {
-        _loadJob.start<&ModulesViewModelInternal::loadSnapshotJob>( "ModuleCatalogLoad", ModuleCatalog::findTablePath() );
-    }
-
-    void ModulesViewModel::pollReload()
-    {
-        ModuleCatalogSnapshot snapshot;
-        if ( _loadJob.take( snapshot ) == EditorJobPoll::Ready )
-            applySnapshot( std::move( snapshot ) );
-    }
-
-    void ModulesViewModel::reloadFrom( const AbsolutePath& tablePath )
-    {
-        applySnapshot( ModulesViewModelInternal::loadSnapshot( tablePath ) );
-    }
-
-    void ModulesViewModel::applySnapshot( ModuleCatalogSnapshot&& snapshot )
-    {
-        _catalog     = std::move( snapshot._catalog );
-        _resolution  = std::move( snapshot._resolution );
-        _loadError   = std::move( snapshot._loadError );
+        _catalog    = ModuleCatalog{};
+        _resolution = ModuleResolution{};
+        _loadError.clear();
+        const expected<void> loaded = _catalog.parseTable( tableText, "the build's module table" );
+        if ( loaded.has_value() )
+        {
+            _catalog.select( ModuleCatalog::getBuildTargetMask(), _resolution );
+        }
+        else
+        {
+            _catalog   = ModuleCatalog{}; // 앞 줄만 읽힌 카탈로그를 남기지 않는다
+            _loadError = toString( loaded.error() );
+            SW_LOG_WARNING_ID( "ModulesPanel.ModulesCatalogCouldNot", "Modules: the module table could not be read - %#", _loadError.c_str() );
+        }
         _bLoaded     = SW_TRUE;
         _bShownStale = SW_TRUE; // 거른 줄은 `_listRow` 를 가리킨다
         _listRow.clear();
@@ -274,7 +243,7 @@ namespace sw::editor
         const ModuleManifest* pManifest = _catalog.findManifest( _pendingModule );
         string                text;
         string                rewritten;
-        AssetWriter           writer;
+        AssetWriter           writer{ AssetWriteBaseline::Captured };
         if ( pManifest == nullptr || writer.readText( path, text ) == false )
         {
             SW_LOG_WARNING_ID( "ModulesPanel.ModulesProjectManifestCould", "Modules: the project manifest %# could not be read", path.c_str() );

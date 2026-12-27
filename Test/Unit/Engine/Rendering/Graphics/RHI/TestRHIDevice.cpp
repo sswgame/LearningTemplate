@@ -6,7 +6,7 @@
 #include "pch.h"
 
 #include "Core/Concurrency/DevCounter.h"
-#include "Core/Concurrency/atomic.h"
+#include "Core/Base/atomic.h"
 #include "Core/Concurrency/thread.h"
 #include "Core/Delegate/Delegate.h"
 
@@ -14,19 +14,20 @@
 #include "Engine/Rendering/Graphics/RHI/IRHIDevice.h"
 #include "Engine/Rendering/Graphics/RHI/RHI.h"
 #include "Engine/Rendering/Graphics/RHI/RHIBackendInfo.h"
+#include "Engine/Rendering/Graphics/RHI/RHICompiledGraphicsStages.h"
 #include "Engine/Rendering/Graphics/RHI/RHIRenderResource.h"
-#include "Engine/Rendering/Graphics/RHI/Vulkan/VulkanPhysicalDeviceProbe.h"
+#include "Engine/Rendering/Graphics/RHI/Vulkan/VulkanPhysicalDeviceCapabilities.h"
 #include "Engine/Rendering/Graphics/RHI/Vulkan/VulkanPhysicalDeviceRank.h"
 #include "Engine/Rendering/Graphics/RHI/Vulkan/VulkanRHIRequiredVersion.h"
 
 #include "Framework/ScopedAssertCapture.h"
 #include "Framework/TestCaseRegistration.h"
+#include "Framework/ThreadTestAccess.h"
 #include "Unit/Engine/Rendering/Graphics/RHI/FakeRHIDevice.h"
 #include "Engine/Rendering/Graphics/RHI/RHIDeviceDesc.h"
 #include "Engine/Rendering/Graphics/RHI/RHISwapChainDesc.h"
 
 #include <iterator>
-#include <thread>
 #include <type_traits>
 
 SW_TEST_FILE_BEGIN( TestRHIDevice )
@@ -98,15 +99,15 @@ SW_TEST_CASE( RHIRenderResourceTest, DestroyWhileNotifiedFromAnotherThreadAssert
     };
 
     NotifyLatch               latch;
-    LatchedResource* const    pResource = make_unique<LatchedResource>( &latch ).release(); // 다른 스레드가 sw_delete 로 지운다
+    LatchedResource* const    pResource = make_unique<LatchedResource>( &latch ).release(); // 다른 스레드가 Memory::destroy 로 지운다
     test::ScopedAssertCapture assertCapture;
-    std::thread               destroyThread( [&latch, pResource]()
+    thread               destroyThread( ThreadTestAccess::getKey(), "TestWorker", [&latch, pResource]()
     {
         while ( latch._stage.load() != 1 )
         {
             ThreadUtil::yield();
         }
-        sw_delete( pResource );
+        Memory::destroy( pResource );
         latch._stage.store( 2 );
     } );
     test::FakeRHIDevice       device;
@@ -412,7 +413,7 @@ SW_TEST_CASE( RHIDeferredHandleTest, ReleasesWaitForThePacketBeingBuilt )
     SW_EXPECT_EQUAL( size_t( 1 ), countNativeReleases( device ) );
 
     // 렌더 스레드가 떠 있으면 든 프레임이 없어도 미룬다(짓는 중인 패킷이 있다). 다음 프레임이 끝나면 내린다.
-    device.setRenderThreadFlush( []( void* ) {}, nullptr, std::thread::id{} );
+    device.setRenderThreadFlush( []( void* ) {}, nullptr, thread::id{} );
     device.releaseHandle( RHITextureHandle{ 13 } );
     SW_EXPECT_EQUAL( size_t( 1 ), countNativeReleases( device ) );
     device.notifyRenderFrameQueued();
@@ -421,7 +422,7 @@ SW_TEST_CASE( RHIDeferredHandleTest, ReleasesWaitForThePacketBeingBuilt )
 
     // 렌더 스레드를 풀면 남은 것을 모두 내린다.
     device.releaseHandle( RHITextureHandle{ 14 } );
-    device.setRenderThreadFlush( nullptr, nullptr, std::thread::id{} );
+    device.setRenderThreadFlush( nullptr, nullptr, thread::id{} );
     SW_EXPECT_EQUAL( size_t( 3 ), countNativeReleases( device ) );
 }
 
@@ -522,24 +523,115 @@ SW_TEST_CASE( RHIPipelineCacheFileTest, PeriodicSaveNeedsIntervalAndGrowth )
     SW_EXPECT_FALSE( RHIPipelineCacheFile::isPeriodicSaveDue( MonotonicNanoseconds{ 5000 }, kZero, Duration::zero(), 200u, 100u ) ); // 주기 없음(설정 누락은 초기화가 막는다)
 }
 
+/**
+ * @brief [RHIProgramBinaryTableTest] 프로그램 키는 드라이버(세 글) · 스테이지 자리 · 진입점 · 바이트코드 가운데 하나만 달라도 다르다
+ * @details 같은 키가 다른 셰이더 · 드라이버의 바이너리를 꺼내면 옛 셰이더가 조용히 돈다.
+ */
+SW_TEST_CASE( RHIProgramBinaryTableTest, KeyFollowsDriverStagesAndBytecode )
+{
+    const uint64 driver = RHIProgramBinaryTable::computeDriverHash( "NVIDIA", "RTX 3070", "4.6.0 NVIDIA 560.00" );
+    SW_EXPECT_FALSE( driver == RHIProgramBinaryTable::computeDriverHash( "NVIDIA", "RTX 3070", "4.6.0 NVIDIA 561.00" ) );
+    SW_EXPECT_FALSE( driver == RHIProgramBinaryTable::computeDriverHash( "NVIDIA", "RTX 4070", "4.6.0 NVIDIA 560.00" ) );
+
+    RHICompiledShaderStage vertex;
+    vertex._bytecode   = { 1u, 2u, 3u, 4u };
+    vertex._entryPoint = "VSMain";
+    const RHICompiledShaderStage empty{};
+    const uint64                 key = RHIProgramBinaryTable::computeProgramKey( driver, { &vertex, &empty } );
+    SW_EXPECT_EQUAL( key, RHIProgramBinaryTable::computeProgramKey( driver, { &vertex, &empty } ) );
+    SW_EXPECT_FALSE( key == RHIProgramBinaryTable::computeProgramKey( driver + 1u, { &vertex, &empty } ) );
+    SW_EXPECT_FALSE( key == RHIProgramBinaryTable::computeProgramKey( driver, { &empty, &vertex } ) );
+
+    RHICompiledShaderStage changed = vertex;
+    changed._bytecode[3]           = 5u;
+    SW_EXPECT_FALSE( key == RHIProgramBinaryTable::computeProgramKey( driver, { &changed, &empty } ) );
+    changed             = vertex;
+    changed._entryPoint = "VSShadow";
+    SW_EXPECT_FALSE( key == RHIProgramBinaryTable::computeProgramKey( driver, { &changed, &empty } ) );
+}
+
+/**
+ * @brief [RHIProgramBinaryTableTest] 저장한 표는 같은 드라이버에서 그대로 읽히고, 손상 · 잘림 · 다른 판은 거절, 다른 드라이버는 빈 표다
+ */
+SW_TEST_CASE( RHIProgramBinaryTableTest, FileRoundTripAndRejection )
+{
+    RHIProgramBinaryTable table;
+    table.store( 7u, 0x87u, vector<uint8>{ 1u, 2u, 3u } );
+    table.store( 9u, 0x88u, vector<uint8>{ 4u } );
+    vector<uint8> bytes;
+    SW_REQUIRE_TRUE( table.serialize( 100u, bytes ) );
+
+    RHIProgramBinaryTable loaded;
+    SW_REQUIRE_TRUE( loaded.load( bytes, 100u ).has_value() );
+    uint32        binaryFormat{ 0 };
+    vector<uint8> binary;
+    SW_REQUIRE_TRUE( loaded.tryGet( 7u, binaryFormat, binary ) );
+    SW_EXPECT_EQUAL( 0x87u, binaryFormat );
+    SW_EXPECT_EQUAL( 3u, static_cast<uint32>( binary.size() ) );
+    SW_EXPECT_EQUAL( 4u, static_cast<uint32>( loaded.getByteCount() ) );
+    vector<uint8> again;
+    SW_REQUIRE_TRUE( loaded.serialize( 100u, again ) );
+    SW_EXPECT_TRUE( again == bytes ); // 같은 내용은 같은 바이트다 — 다시 쓰지 않는 판정이 이것에 기댄다
+
+    SW_EXPECT_TRUE( loaded.load( bytes, 101u ).has_value() ); // 다른 드라이버
+    SW_EXPECT_EQUAL( 0u, static_cast<uint32>( loaded.getByteCount() ) );
+
+    vector<uint8> damaged = bytes;
+    damaged.back() = static_cast<uint8>( damaged.back() ^ 0xFFu );
+    SW_EXPECT_FALSE( loaded.load( damaged, 100u ).has_value() );
+    vector<uint8> truncated = bytes;
+    truncated.pop_back();
+    SW_EXPECT_FALSE( loaded.load( truncated, 100u ).has_value() );
+    vector<uint8> newerVersion = bytes;
+    ++newerVersion[sizeof( uint32 )]; // 머리의 판 칸
+    SW_EXPECT_FALSE( loaded.load( newerVersion, 100u ).has_value() );
+    SW_EXPECT_FALSE( loaded.load( vector<uint8>{ 1u, 2u }, 100u ).has_value() );
+    SW_EXPECT_EQUAL( 0u, static_cast<uint32>( loaded.getByteCount() ) );
+    SW_EXPECT_TRUE( loaded.load( vector<uint8>{}, 100u ).has_value() ); // 파일이 아직 없다
+}
+
+/**
+ * @brief [RHIProgramBinaryTableTest] 거절한 항목은 지우고 새 바이너리로 바꾸며, 상한을 넘으면 통째로 비운다
+ */
+SW_TEST_CASE( RHIProgramBinaryTableTest, ReplacesRemovesAndStaysWithinTheLimit )
+{
+    RHIProgramBinaryTable table{ 8u };
+    table.store( 1u, 1u, vector<uint8>( 4u, uint8{ 1 } ) );
+    table.store( 1u, 2u, vector<uint8>( 6u, uint8{ 2 } ) );
+    SW_EXPECT_EQUAL( 6u, static_cast<uint32>( table.getByteCount() ) );
+    table.remove( 1u );
+    uint32        binaryFormat{ 0 };
+    vector<uint8> binary;
+    SW_EXPECT_FALSE( table.tryGet( 1u, binaryFormat, binary ) );
+    SW_EXPECT_EQUAL( 0u, static_cast<uint32>( table.getByteCount() ) );
+
+    table.store( 2u, 1u, vector<uint8>( 5u, uint8{ 1 } ) );
+    table.store( 3u, 1u, vector<uint8>( 5u, uint8{ 1 } ) ); // 10 > 8 — 앞 항목을 비운다
+    SW_EXPECT_FALSE( table.tryGet( 2u, binaryFormat, binary ) );
+    SW_EXPECT_TRUE( table.tryGet( 3u, binaryFormat, binary ) );
+    table.store( 4u, 1u, vector<uint8>( 9u, uint8{ 1 } ) ); // 상한보다 큰 한 장은 넣지 않는다
+    SW_EXPECT_FALSE( table.tryGet( 4u, binaryFormat, binary ) );
+    SW_EXPECT_TRUE( table.tryGet( 3u, binaryFormat, binary ) );
+}
+
 /** @brief [RHIAvailabilityTest] 다른 백엔드: 지금 것이 아니고 이 플랫폼에서 되는 것이다. Windows 는 DX12 ↔ DX11, Linux 는 Vulkan ↔ OpenGL 이다 */
 SW_TEST_CASE( RHIAvailabilityTest, OtherBackendFitsThePlatform )
 {
     sw::RHIBackend other{};
 #if defined( SW_PLATFORM_WINDOWS )
-    SW_REQUIRE_TRUE( sw::RHIAvailability::findOtherBackend( sw::RHIBackend::DirectX12, other ) );
+    SW_REQUIRE_TRUE( sw::RHIAvailability::tryGetOtherBackend( sw::RHIBackend::DirectX12, other ) );
     SW_EXPECT_TRUE( other == sw::RHIBackend::DirectX11 );
-    SW_REQUIRE_TRUE( sw::RHIAvailability::findOtherBackend( sw::RHIBackend::Vulkan, other ) );
+    SW_REQUIRE_TRUE( sw::RHIAvailability::tryGetOtherBackend( sw::RHIBackend::Vulkan, other ) );
     SW_EXPECT_TRUE( other == sw::RHIBackend::DirectX12 );
 #elif defined( SW_PLATFORM_LINUX )
-    SW_REQUIRE_TRUE( sw::RHIAvailability::findOtherBackend( sw::RHIBackend::Vulkan, other ) );
+    SW_REQUIRE_TRUE( sw::RHIAvailability::tryGetOtherBackend( sw::RHIBackend::Vulkan, other ) );
     SW_EXPECT_TRUE( other == sw::RHIBackend::OpenGL );
-    SW_REQUIRE_TRUE( sw::RHIAvailability::findOtherBackend( sw::RHIBackend::OpenGL, other ) );
+    SW_REQUIRE_TRUE( sw::RHIAvailability::tryGetOtherBackend( sw::RHIBackend::OpenGL, other ) );
     SW_EXPECT_TRUE( other == sw::RHIBackend::Vulkan );
 #elif defined( SW_PLATFORM_ANDROID ) || defined( SW_PLATFORM_WEB )
     // 백엔드가 하나뿐인 플랫폼(Android Vulkan · 웹 WebGPU)은 건너갈 곳이 없다.
     SW_EXPECT_EQUAL( size_t{ 1 }, static_cast<size_t>( sw::RHIAvailability::getPlatformBackendOrder().size() ) );
-    SW_EXPECT_FALSE( sw::RHIAvailability::findOtherBackend( sw::RHIAvailability::getPlatformBackendOrder()[0], other ) );
+    SW_EXPECT_FALSE( sw::RHIAvailability::tryGetOtherBackend( sw::RHIAvailability::getPlatformBackendOrder()[0], other ) );
 #else
     #error "Unsupported platform"
 #endif
@@ -635,9 +727,9 @@ SW_TEST_CASE( VulkanPhysicalDeviceRankTest, CPUIsAlwaysLast )
 namespace
 {
     /** @brief 하한을 딱 넘는 가짜 물리 장치 값입니다(데스크톱 GPU 처럼 ARM 드라이버가 아니고 지연 할당 메모리가 없다). */
-    VulkanPhysicalDeviceProbe makeFloorProbe()
+    VulkanPhysicalDeviceCapabilities makeFloorProbe()
     {
-        using Probe = VulkanPhysicalDeviceProbe;
+        using Probe = VulkanPhysicalDeviceCapabilities;
         Probe probe;
         probe._maxComputeWorkGroupInvocations             = RHICapabilities::kMinComputeWorkGroupInvocations;
         probe._maxComputeWorkGroupSizeX                   = RHICapabilities::kMinComputeWorkGroupInvocations;
@@ -667,7 +759,7 @@ namespace
  */
 SW_TEST_CASE( VulkanPhysicalDeviceProbeTest, RejectsDeviceBelowFloor )
 {
-    using Probe = VulkanPhysicalDeviceProbe;
+    using Probe = VulkanPhysicalDeviceCapabilities;
     SW_EXPECT_TRUE( makeFloorProbe().findMissingRequirement() == nullptr );
 
     Probe probe                           = makeFloorProbe();
@@ -745,7 +837,7 @@ SW_TEST_CASE( VulkanPhysicalDeviceProbeTest, RejectsDeviceBelowFloor )
  */
 SW_TEST_CASE( VulkanPhysicalDeviceProbeTest, ClassifiesMobileGPUTraits )
 {
-    using Probe = VulkanPhysicalDeviceProbe;
+    using Probe = VulkanPhysicalDeviceCapabilities;
     Probe probe = makeFloorProbe();
     SW_EXPECT_TRUE( probe.isFastIndirectDraw() );
     SW_EXPECT_FALSE( probe.isTileBasedRenderer( false ) );
@@ -769,7 +861,7 @@ SW_TEST_CASE( VulkanPhysicalDeviceProbeTest, ClassifiesMobileGPUTraits )
  */
 SW_TEST_CASE( VulkanPhysicalDeviceProbeTest, PicksTransferOnlyQueueFamily )
 {
-    using Probe                = VulkanPhysicalDeviceProbe;
+    using Probe                = VulkanPhysicalDeviceCapabilities;
     constexpr uint32 kGraphics = Probe::kQueueGraphics | Probe::kQueueCompute | Probe::kQueueTransfer;
     constexpr uint32 kCompute  = Probe::kQueueCompute | Probe::kQueueTransfer;
     constexpr uint32 kSparse   = 0x00000008; // VK_QUEUE_SPARSE_BINDING_BIT — 전송 전용 패밀리가 함께 낼 수 있다

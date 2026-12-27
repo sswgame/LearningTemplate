@@ -1,6 +1,8 @@
 // UIAnimationPlayerTest — UI 애니메이션 재생기: 키 보간, 반복, 거꾸로, 멈춤 · 찾아가기, 이벤트(시각 · 곡선 지나감), 트윈 대체, 움직임 줄이기, 잘못된 트랙(nogpu).
 #include "pch.h"
 
+#include "Core/Math/MathUtil.h"
+
 #include "Engine/UI/Animation/UIAnimatedProperty.h"
 #include "Engine/UI/Animation/UIAnimationPlayer.h"
 #include "Engine/UI/Layout/CanvasPanel.h"
@@ -17,7 +19,7 @@ using namespace sw;
 
 namespace
 {
-    constexpr float32 kTolerance = 1.0e-3f;
+    constexpr float32 kTolerance = MathUtil::kCoarseEpsilon;
 
     struct CommandLog
     {

@@ -12,6 +12,8 @@
 #include "Engine/Data/Serialization/JSON/JSONDocument.h"
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
 
+#include "sw/config/ScriptReadKeys.gen.h"
+
 #include "Foundation/Reflection/PropertyMetadata.h"
 #include "Foundation/Reflection/ReflectionValidation.h"
 #include "Foundation/Reflection/TypeInfo.h"
@@ -39,7 +41,7 @@ namespace sw
                 const JSONValue   root = document.makeObject();
                 ValidationContext ignored;
                 // 칸 핸들은 부모의 다음 칸을 더하면 무효가 된다(ordered_map 은 vector 라 옮긴다) — 한 칸을 다 채운 뒤 다음 칸을 만든다
-                const JSONValue states = root.set( "states" );
+                const JSONValue states = root.set( StateLayoutKey::kStates );
                 states.setObject();
                 engine::getSubsystem<TypeRegistry>().forEachType( [&ignored, &states]( const TypeInfo& type )
                 {
@@ -48,18 +50,18 @@ namespace sw
                         return;
                     const JSONValue entry = states.set( type._fullyQualifiedName.view() );
                     entry.setObject();
-                    entry.set( "version" ).setUint( type._metadata->getVersion() );
-                    entry.set( "layout" ).setString( layout );
+                    entry.set( StateLayoutKey::kVersion ).setUint( type._metadata->getVersion() );
+                    entry.set( StateLayoutKey::kLayout ).setString( layout );
                 } );
-                const JSONValue records = root.set( "records" );
+                const JSONValue records = root.set( StateLayoutKey::kRecords );
                 records.setObject();
                 DurableRecordType::forEach( [&ignored, &records]( const TypeInfo& type )
                 {
                     const string    layout = StateIO::describeReflectedLayout( type, false, ignored );
                     const JSONValue entry  = records.set( type._fullyQualifiedName.view() ); // 모듈 둘이 같은 형식을 올리면 같은 칸을 덮는다
                     entry.setObject();
-                    entry.set( "version" ).setUint( type._metadata->getVersion() );
-                    entry.set( "layout" ).setString( layout );
+                    entry.set( StateLayoutKey::kVersion ).setUint( type._metadata->getVersion() );
+                    entry.set( StateLayoutKey::kLayout ).setString( layout );
                 } );
                 return document.saveToFile( outputPath, 4 );
             }

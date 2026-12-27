@@ -3,7 +3,7 @@
  * @brief 로드 상태(`Loading` · `Ready` · `Failed`)를 드러내는 에셋 핸들과, 핸들 여럿을 모아 준비를 묻는 준비 집합(`AssetReadySet`)입니다.
  * @details 언리얼 `FStreamableHandle` · 유니티 Addressables `AsyncOperationHandle` 과 같은 모양입니다. 종류별 캐시(`MeshCache` · `TextureCache` · `AudioClipCache`)가
  *          `request( path )` 로 핸들을 내고, 동기 API(`acquire` · `loadPrefab` · `getOrCompile`)는 같은 진행 중 표에서 로드 작업을 받아 `wait()` 합니다 — 비동기와 동기가
- *          같은 로드 작업을 탑니다. 다른 점은 새 로드를 어디서 시작하는가(`ExecutionPlacement`) 하나입니다.
+ *          같은 로드 작업을 탑니다. 다른 점은 새 로드를 어디서 시작하는가(`TaskExecutionThread`) 하나입니다.
  *
  *          한 로드는 두 단계입니다. 로드(디스크 읽기 · 디코드, 어느 스레드든)와, 필요한 종류만 완료(GPU 업로드처럼 정해진 스레드에서만 되는 일)입니다.
  *          각 단계는 먼저 집은(`claim`) 스레드 하나가 실행합니다. 워커 태스크가 아직 집지 않은 로드를 기다리는 쪽(`wait`)이 집으면 그 자리에서 실행하므로,
@@ -16,8 +16,8 @@
 #include "Core/Base/AsyncLoadState.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Base/atomic.h"
 #include "Core/Base/expected.h"
-#include "Core/Concurrency/atomic.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Memory/Memory.h"
@@ -40,10 +40,7 @@ namespace sw
         Submitted, ///< 일을 냈고 끝났는지는 `pollCompletion` 이 본다(업로드 중 단계 — 로드 작업은 `Loading` 으로 남는다)
         Busy,      ///< 지금은 낼 수 없다. 완료를 다시 기다리는 단계로 돌아가 다음 펌프에서 다시 낸다
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class AssetLoadOperation
      * @brief 로드 하나의 공유 상태입니다. 핸들 · 캐시 · 워커 태스크가 `shared_ptr` 로 나눠 가집니다. 종류별 캐시가 이것을 상속해 단계 본문을 채웁니다.
@@ -99,7 +96,7 @@ namespace sw
          *          헛돌고, 읽기의 로그(오류)가 호출한 스레드가 아닌 워커에서 나온다.
          *          로드 작업과 진행 중 표는 같으므로 그 사이 같은 경로를 비동기로 요청한 쪽은 같은 로드를 받는다.
          */
-        static void startLoad( const shared_ptr<AssetLoadOperation>& pOperation, ExecutionPlacement placement );
+        static void startLoad( const shared_ptr<AssetLoadOperation>& pOperation, TaskExecutionThread placement );
         /**
          * @brief 에셋 읽기를 워커 태스크로 넘길 수 있으면 true 입니다. 엔진 태스크가 없거나(테스트 · 도구) 쿠킹 중(`CookJob::needsCallingThreadRead`)이면 false 입니다.
          * @details 쿠킹 작업 범위는 스레드 지역 값이라 워커의 읽기는 작업의 입력에서 빠진다. 읽기를 워커로 보낼지 정하는 곳(`startLoad`, 오디오 디코드,
@@ -174,10 +171,7 @@ namespace sw
         atomic<uint32>         _phase;
         atomic<AsyncLoadState> _state;
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class AssetHandle
      * @brief 에셋 로드 하나를 가리키는 핸들입니다. 복사하면 같은 로드를 나눠 가집니다. 핸들이 살아 있는 동안 준비된 에셋도 살아 있습니다.
@@ -234,7 +228,7 @@ namespace sw
         /** @brief 요청이 있어야 하는 접근의 로드 작업입니다. 없으면 계약 위반으로 멈춥니다. */
         TOperation& requireOperation() const
         {
-            return ::sw::internal::requireNonNull( _pOperation.get(), SW_FUNCTION_SIGNATURE );
+            return ::sw::internal::LowLevelReportUtil::requireNonNull( _pOperation.get(), SW_FUNCTION_SIGNATURE );
         }
         /** @brief 요청이 있고 상태가 @p state 이면 true 입니다. */
         bool isInState( AsyncLoadState state ) const { return _pOperation != nullptr && _pOperation->getState() == state; }
@@ -242,10 +236,7 @@ namespace sw
     private:
         shared_ptr<TOperation> _pOperation{};
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class AssetReadySet
      * @brief 게임이 시작 전에 끝낼 에셋들의 준비 집합입니다. 로딩 화면은 이 집합만 묻습니다(언리얼 `FStreamableManager::RequestAsyncLoad` 의 묶음 핸들).

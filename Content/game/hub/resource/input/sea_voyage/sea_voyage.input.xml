@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 항해(maps/sea_voyage) 입력. 갑판 걷기는 공통 Move 축이다. 레이어 SeaVoyage 는 꺼져 있고 미니게임의 inputContexts 가 켠다. -->
+<InputMap>
+	<layers>
+		<layer name="SeaVoyage" enabled="0" blockLower="0"/>
+	</layers>
+	<action name="SeaVoyage.Helm" layer="SeaVoyage">
+		<vector2d up="I" down="K" left="J" right="L"/>
+		<stick stick="Right"/>
+	</action>
+	<action name="SeaVoyage.Trim" layer="SeaVoyage">
+		<vector2d up="T" down="G" left="Z" right="X"/>
+	</action>
+	<action name="SeaVoyage.Fire" layer="SeaVoyage" trigger="Pressed">
+		<bind source="Key" code="Space"/>
+		<bind source="Gamepad" code="RightShoulder"/>
+	</action>
+	<action name="SeaVoyage.Attack" layer="SeaVoyage" trigger="Pressed">
+		<bind source="Key" code="F"/>
+		<bind source="Gamepad" code="X"/>
+	</action>
+	<action name="SeaVoyage.Anchor" layer="SeaVoyage" trigger="Pressed">
+		<bind source="Key" code="C"/>
+		<bind source="Gamepad" code="Y"/>
+	</action>
+	<action name="SeaVoyage.Dock" layer="SeaVoyage" trigger="Pressed">
+		<bind source="Key" code="E"/>
+		<bind source="Gamepad" code="A"/>
+	</action>
+	<action name="SeaVoyage.Upgrade" layer="SeaVoyage" trigger="Pressed">
+		<bind source="Key" code="B"/>
+		<bind source="Gamepad" code="DPadUp"/>
+	</action>
+	<action name="SeaVoyage.Dive" layer="SeaVoyage" trigger="Pressed">
+		<bind source="Key" code="Q"/>
+		<bind source="Gamepad" code="B"/>
+	</action>
+	<action name="SeaVoyage.Fish" layer="SeaVoyage" trigger="Pressed">
+		<bind source="Key" code="R"/>
+		<bind source="Gamepad" code="LeftShoulder"/>
+	</action>
+</InputMap>

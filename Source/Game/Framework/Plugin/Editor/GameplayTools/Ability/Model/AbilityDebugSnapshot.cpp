@@ -41,7 +41,7 @@ namespace sw::editor
             }
         }
 
-        for ( const unique_ptr<ActiveGameplayEffect>& pEffect : abilitySystem.getActiveEffects() )
+        for ( const unique_ptr<ActiveEffect>& pEffect : abilitySystem.getActiveEffects() )
         {
             if ( pEffect == nullptr || pEffect->_bPendingRemove != SW_FALSE )
                 continue;

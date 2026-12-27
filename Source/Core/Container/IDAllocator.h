@@ -20,7 +20,7 @@
 #include "Core/Base/Macros.h"
 #include "Core/Base/StdHeaders.h"
 #include "Core/Base/TypeAliases.h"
-#include "Core/Concurrency/atomic.h"
+#include "Core/Base/atomic.h"
 #include "Core/Container/vector.h"
 
 namespace sw
@@ -111,7 +111,7 @@ namespace sw
         {
             ValueType nextValue = getNextValue();
             io.value( nextValue );
-            if ( io.isReading() && io.check( nextValue != 0 ) )
+            if ( io.isReading() && io.validate( nextValue != 0 ) )
                 restore( nextValue );
         }
 

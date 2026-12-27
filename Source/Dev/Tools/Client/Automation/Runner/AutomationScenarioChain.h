@@ -64,6 +64,8 @@ namespace sw
          * @param repeatedFailureLimit 같은 대기 실패가 이만큼 나오면 체인을 멈춘다(`Config/Dev/DevConfig.json:_scenarioRun` 의 `_repeatedFailureLimit`, 1 이상)
          */
         void begin( vector<string> listPath, ScenarioFailurePolicy failurePolicy, uint32 repeatedFailureLimit );
+        /** @brief 지금 단계의 시나리오를 바로 뒤에 @p count 번 더 끼웁니다 — 부하 시나리오가 규모마다 한 단계를 쓴다. 끝난 체인이면 아무것도 하지 않습니다. */
+        void repeatCurrentStage( size_t count );
 
         /** @brief 아직 돌릴 단계가 있습니다(시작했고 끝나지 않았다). */
         bool   isActive() const { return _bBegun && _bFinished == false; }
@@ -80,6 +82,12 @@ namespace sw
          * @return 다음 단계로 넘어갔으면 true(통과했거나 `keepGoing` 이 실패를 넘겼고 단계가 남았다). 아니면 false 이고 체인이 끝난다.
          */
         [[nodiscard]] bool onStageEnded( const AutomationRunResult& runResult, string_view scenarioName );
+        /**
+         * @brief 창이 닫혀 지금 단계(@p scenarioName)가 @p runResult 로 끝났고 루프도 끝남을 알립니다. 체인은 늘 여기서 끝나고 결과는 `getFinalResult` 다.
+         * @details 앞 단계의 실패가 마지막 단계의 통과에 덮이지 않는다. 돌릴 단계가 남았으면 체인은 끝까지 가지 못했으므로 진 단계가 없어도 `Failed` 다.
+         * @return 돌릴 단계가 남은 채 닫혔으면 true(그 수는 `getSkippedStageCount`)
+         */
+        [[nodiscard]] bool onWindowClosed( const AutomationRunResult& runResult, string_view scenarioName );
         /** @brief 체인의 최종 결과입니다. 끝나기 전에는 `Running`, 전부 통과했으면 `Passed`, 아니면 처음으로 통과하지 못한 단계의 결과입니다. */
         AutomationResult getFinalResult() const { return _finalResult; }
         /** @brief 통과하지 못해 멈춰서 돌리지 않은 단계 수입니다. */

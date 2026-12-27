@@ -10,9 +10,7 @@
 
 #include "Engine/Base/EngineSubsystems.h"
 
-#include <algorithm>
 #include <cstdlib>
-#include <thread>
 
 namespace sw
 {
@@ -22,13 +20,12 @@ namespace sw
         {
             /** @brief 이 스레드가 지금 태스크로 잡을 실행 중이면 그 실행 칸 번호, 아니면 -1 입니다(잡 안에서 스텝을 기다릴 때 자기 칸을 건너뛴다). */
             static thread_local int32 t_executingSlot;
+            /** @brief `CreateJobs` 가 한 번에 큐에 넣는 잡 수입니다(스택 배열 크기). */
+            static constexpr JPH::uint32 kQueueBatchCount = 64;
         };
         thread_local int32 JoltJobManagerInternal::t_executingSlot{ constant::invalid_index::kInt32 };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     JoltJobManager::JoltJobManager( uint32 maxBarrierCount )
         : JPH::JobSystemWithBarrier{ maxBarrierCount }
         , _arrExecutorSlot{}
@@ -44,7 +41,7 @@ namespace sw
         {
             _pTaskManager = &engine::getSubsystem<TaskSubsystem>();
             // 스테이지는 만들 때 한 번만 쓴다 — 이후 `addTask` 는 원자 연산이라 여러 스레드가 동시에 `QueueJob` 해도 된다.
-            _jobTaskStage   = _pTaskManager->createStage( "JoltJobs" );
+            _jobTaskStage   = _pTaskManager->createTaskGroup( "JoltJobs" );
             _maxConcurrency = _pTaskManager->getWorkerCount() + 1;
         }
     }
@@ -57,9 +54,9 @@ namespace sw
             pJob->Execute();
             pJob->Release();
         }
-        // 이미 나간 태스크가 이 객체를 쥐고 있다. 끝날 때까지 기다린다(기한을 두고 포기하지 않는다 — 오래 걸리면 `waitStage` 가 주기적으로 남은 태스크를 오류로 남긴다).
+        // 이미 나간 태스크가 이 객체를 쥐고 있다. 끝날 때까지 기다린다(기한을 두고 포기하지 않는다 — 오래 걸리면 `waitTaskGroup` 가 주기적으로 남은 태스크를 오류로 남긴다).
         if ( _pTaskManager != nullptr )
-            _pTaskManager->waitStage( _jobTaskStage, "JoltJobManager" );
+            _pTaskManager->waitTaskGroup( _jobTaskStage, "JoltJobManager" );
     }
 
     int32 JoltJobManager::GetMaxConcurrency() const
@@ -68,6 +65,34 @@ namespace sw
     }
 
     JPH::JobHandle JoltJobManager::CreateJob( const utf8* pJobName, JPH::ColorArg color, const JobFunction& jobFunction, JPH::uint32 dependencyCount )
+    {
+        // 핸들이 참조 하나를 가진다. 의존이 없으면 바로 큐에 넣는다.
+        JobHandle handle{ allocateJob( pJobName, color, jobFunction, dependencyCount ) };
+        if ( dependencyCount == 0 )
+            QueueJob( handle.GetPtr() );
+        return handle;
+    }
+
+    void JoltJobManager::CreateJobs( const utf8* pJobName, JPH::ColorArg color, const JobFunction& jobFunction, JobHandle* pOutHandle, JPH::uint32 jobCount,
+                                     JPH::uint32 dependencyCount )
+    {
+        Job*        arrJob[JoltJobManagerInternal::kQueueBatchCount];
+        JPH::uint32 batchCount = 0;
+        for ( JPH::uint32 jobIndex = 0; jobIndex < jobCount; ++jobIndex )
+        {
+            arrJob[batchCount]   = allocateJob( pJobName, color, jobFunction, dependencyCount );
+            pOutHandle[jobIndex] = JobHandle{ arrJob[batchCount] };
+            ++batchCount;
+            if ( batchCount == JoltJobManagerInternal::kQueueBatchCount || jobIndex + 1 == jobCount )
+            {
+                if ( dependencyCount == 0 )
+                    QueueJobs( arrJob, batchCount );
+                batchCount = 0;
+            }
+        }
+    }
+
+    JPH::JobSystem::Job* JoltJobManager::allocateJob( const utf8* pJobName, JPH::ColorArg color, const JobFunction& jobFunction, JPH::uint32 dependencyCount )
     {
         // 잡 슬롯이 다 찼으면 다른 스레드가 잡을 끝내 슬롯을 돌려줄 때까지 양보하며 다시 확인한다(Jolt JobSystemThreadPool 과 같은 처리).
         JPH::uint32 index = JPH::FixedSizeFreeList<Job>::cInvalidObjectIndex;
@@ -78,13 +103,7 @@ namespace sw
                 break;
             ThreadUtil::yield();
         }
-        Job* pJob = &_jobs.Get( index );
-
-        // 핸들이 참조 하나를 가진다. 의존이 없으면 바로 큐에 넣는다.
-        JobHandle handle{ pJob };
-        if ( dependencyCount == 0 )
-            QueueJob( pJob );
-        return handle;
+        return &_jobs.Get( index );
     }
 
     void JoltJobManager::QueueJob( Job* pJob )
@@ -151,7 +170,7 @@ namespace sw
             const uint64        enteredCount = slot._enterCount.load( std::memory_order_acquire );
             while ( slot._exitCount.load( std::memory_order_acquire ) < enteredCount )
             {
-                // 큐에 남은 잡(다른 장벽의 것이어도)을 이 스레드가 먼저 돌린다(Jolt `BarrierImpl::Wait` · 엔진 `waitStage` 의 돕기와 같은 규칙).
+                // 큐에 남은 잡(다른 장벽의 것이어도)을 이 스레드가 먼저 돌린다(Jolt `BarrierImpl::Wait` · 엔진 `waitTaskGroup` 의 돕기와 같은 규칙).
                 if ( tryRunQueuedJob() )
                     continue;
                 // 큐가 비면 그 칸의 실행이 나올 때까지 잠든다(Jolt 장벽이 세마포어에서 잠드는 자리). 양보하며 돌면 그 칸의 워커가 선점됐을 때

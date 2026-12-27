@@ -30,7 +30,7 @@ namespace sw
         enum class Alignment : uint8
         {
             Right,
-            Left
+            Left,
         };
 
         /** @brief 정수의 기수입니다. HexUpper 는 대문자 A-F 입니다. */
@@ -40,14 +40,14 @@ namespace sw
             Octal    = 8,
             Decimal  = 10,
             Hex      = 16,
-            HexUpper = 17
+            HexUpper = 17,
         };
 
         /** @brief 너비를 채울 문자입니다. */
         enum class Padding : uint8
         {
             Space,
-            Zero
+            Zero,
         };
 
     private:
@@ -201,11 +201,11 @@ namespace sw
         /** @brief 너비를 지정했는지 반환합니다. */
         constexpr bool hasWidth() const noexcept { return _data.hasFlag( FormatData::Flags::Width ); }
         /** @brief 부호를 표시하는지 반환합니다. */
-        constexpr bool isShowSign() const noexcept { return _data.hasFlag( FormatData::Flags::ShowSign ); }
+        constexpr bool isSignShown() const noexcept { return _data.hasFlag( FormatData::Flags::ShowSign ); }
         /** @brief 왼쪽 정렬인지 반환합니다. */
-        constexpr bool isLeftAlign() const noexcept { return _data.hasFlag( FormatData::Flags::LeftAlign ); }
+        constexpr bool isLeftAligned() const noexcept { return _data.hasFlag( FormatData::Flags::LeftAlign ); }
         /** @brief 0 으로 채우는지 반환합니다. */
-        constexpr bool isZeroPad() const noexcept { return _data.hasFlag( FormatData::Flags::ZeroPad ); }
+        constexpr bool isZeroPadded() const noexcept { return _data.hasFlag( FormatData::Flags::ZeroPad ); }
         /** @brief 실수를 `%g` 로 쓰는지 반환합니다. */
         constexpr bool isFloatGeneral() const noexcept { return _data.hasFlag( FormatData::Flags::FloatGeneral ); }
         /** @brief 실수를 `%e` 로 쓰는지 반환합니다. */
@@ -220,10 +220,7 @@ namespace sw
     private:
         FormatData _data;
     };
-} // namespace sw
 
-namespace sw
-{
     // ------------------------------------------------------------------------------
     // 2) FormattedValue / Fmt. 값과 Format 을 인자 하나로 묶는다.
     // ------------------------------------------------------------------------------
@@ -246,10 +243,7 @@ namespace sw
         T      _value;
         Format _format;
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 값과 포맷 설정을 묶어 FormattedValue 를 만드는 도우미 함수입니다. */
     template <typename T>
     constexpr FormattedValue<T> Fmt( T&& value, const Format& format ) noexcept
@@ -334,12 +328,7 @@ namespace sw
         /** @brief 플레이스홀더 수와 인자 수가 어긋난 호출을 Debug 에서 멈춥니다. 어느 포맷인지 stderr 에 출력하고(로거는 재귀가 되므로 쓸 수 없습니다) 디버그 브레이크를 겁니다. */
         static void reportArgumentMismatch( string_view format, const utf8* pReason ) noexcept
         {
-            (void)std::fputs( "[formatInto] argument/placeholder mismatch (", stderr );
-            (void)std::fputs( pReason, stderr );
-            (void)std::fputs( "): \"", stderr );
-            (void)std::fwrite( format.data(), 1, format.size(), stderr );
-            (void)std::fputs( "\"\n", stderr );
-            (void)std::fflush( stderr );
+            internal::LowLevelReportUtil::writeStandardError( "[formatInto] argument/placeholder mismatch (%s): \"%.*s\"\n", pReason, static_cast<int32>( format.size() ), format.data() );
             SW_ASSERT( false && "formatInto: argument/placeholder mismatch" );
         }
 
@@ -423,7 +412,7 @@ namespace sw
             if ( capacity < kReservedLength )
                 return length;
             const uint32 kept = static_cast<uint32>( StringUtil::floorToUTF8Boundary( string_view{ pBuffer, length }, capacity - kReservedLength ) );
-            std::memcpy( pBuffer + kept, kEllipsis.data(), kMarkerLength );
+            Memory::copy( pBuffer + kept, kEllipsis.data(), kMarkerLength );
             pBuffer[kept + kMarkerLength] = '\0';
             return kept + kMarkerLength;
         }
@@ -505,7 +494,7 @@ namespace sw
         };
 
         /** @brief printf 서식의 플래그(`-` `+` `0`)를 @p cursor 부터 읽어 Format 에 켭니다. 순서는 상관없고 여러 개가 올 수 있습니다. */
-        static constexpr void parseFormatFlags( string_view format, size_t& inoutCursor, Format& outFormat, bool& outHasSpecifier ) noexcept
+        static constexpr void parseFormatFlags( string_view format, size_t& inoutCursor, Format& outFormat, bool& outbHasSpecifier ) noexcept
         {
             bool bDone{ false };
             while ( inoutCursor < format.size() && bDone == false )
@@ -515,21 +504,21 @@ namespace sw
                     case '-':
                     {
                         outFormat.leftAlign();
-                        outHasSpecifier = true;
+                        outbHasSpecifier = true;
                         ++inoutCursor;
                         break;
                     }
                     case '+':
                     {
                         outFormat.showSign();
-                        outHasSpecifier = true;
+                        outbHasSpecifier = true;
                         ++inoutCursor;
                         break;
                     }
                     case '0':
                     {
                         outFormat.zeroPad();
-                        outHasSpecifier = true;
+                        outbHasSpecifier = true;
                         ++inoutCursor;
                         break;
                     }
@@ -545,7 +534,7 @@ namespace sw
         }
 
         /** @brief 너비(숫자)와 정밀도(`.` 숫자)를 읽어 Format 에 옮깁니다. 정밀도는 printf 규약 그대로입니다(`%.f` 는 정밀도 0). */
-        static constexpr void parseFormatWidthAndPrecision( string_view format, size_t& inoutCursor, Format& outFormat, bool& outHasSpecifier ) noexcept
+        static constexpr void parseFormatWidthAndPrecision( string_view format, size_t& inoutCursor, Format& outFormat, bool& outbHasSpecifier ) noexcept
         {
             uint32 widthValue{ 0 };
             bool   bHasWidth{ false };
@@ -558,7 +547,7 @@ namespace sw
             if ( bHasWidth )
             {
                 outFormat.width( static_cast<int32>( widthValue ) );
-                outHasSpecifier = true;
+                outbHasSpecifier = true;
             }
 
             if ( inoutCursor < format.size() && format[inoutCursor] == '.' )
@@ -571,7 +560,7 @@ namespace sw
                     ++inoutCursor;
                 }
                 outFormat.precision( static_cast<int32>( precisionValue ) );
-                outHasSpecifier = true;
+                outbHasSpecifier = true;
             }
         }
 
@@ -595,32 +584,32 @@ namespace sw
          * @brief 변환 문자 하나를 읽습니다. 진법 지정자(x/X/o/p)는 Format 으로 옮기고, 나머지 변환 문자는 타입이 인자에서 오므로 읽고 버립니다.
          * @return 변환 문자가 아니면 false 입니다.
          */
-        [[nodiscard]] static constexpr bool applyFormatConversion( utf8 conversion, Format& outFormat, bool& outHasSpecifier ) noexcept
+        [[nodiscard]] static constexpr bool applyFormatConversion( utf8 conversion, Format& outFormat, bool& outbHasSpecifier ) noexcept
         {
             switch ( conversion )
             {
                 case 'x':
                 {
                     outFormat.hex();
-                    outHasSpecifier = true;
+                    outbHasSpecifier = true;
                     return true;
                 }
                 case 'X':
                 {
                     outFormat.hexUpper();
-                    outHasSpecifier = true;
+                    outbHasSpecifier = true;
                     return true;
                 }
                 case 'p':
                 {
                     outFormat.hex();
-                    outHasSpecifier = true;
+                    outbHasSpecifier = true;
                     return true;
                 }
                 case 'o':
                 {
                     outFormat.octal();
-                    outHasSpecifier = true;
+                    outbHasSpecifier = true;
                     return true;
                 }
                 case 'f':
@@ -639,7 +628,7 @@ namespace sw
                     if ( outFormat.hasPrecision() == false )
                     {
                         outFormat.precision( 6 );
-                        outHasSpecifier = true;
+                        outbHasSpecifier = true;
                     }
                     return true;
                 }
@@ -664,17 +653,17 @@ namespace sw
          *          켜기만 하고, 값을 출력하는 코드는 건드리지 않는다.
          * @param format     `%` 바로 다음부터 남은 문자열
          * @param outFormat  읽어 낸 옵션을 켤 Format
-         * @param outHasSpecifier 옵션을 하나라도 읽었으면 true
+         * @param outbHasSpecifier 옵션을 하나라도 읽었으면 true
          * @return 소비한 길이(`%` 포함). 서식이 아니면 0
          */
-        static constexpr size_t parseFormatSpecifier( string_view format, Format& outFormat, bool& outHasSpecifier ) noexcept
+        static constexpr size_t parseFormatSpecifier( string_view format, Format& outFormat, bool& outbHasSpecifier ) noexcept
         {
             size_t cursor{ 0 };
-            outHasSpecifier = false;
-            parseFormatFlags( format, cursor, outFormat, outHasSpecifier );
-            parseFormatWidthAndPrecision( format, cursor, outFormat, outHasSpecifier );
+            outbHasSpecifier = false;
+            parseFormatFlags( format, cursor, outFormat, outbHasSpecifier );
+            parseFormatWidthAndPrecision( format, cursor, outFormat, outbHasSpecifier );
             skipFormatLengthModifier( format, cursor );
-            if ( cursor >= format.size() || applyFormatConversion( format[cursor], outFormat, outHasSpecifier ) == false )
+            if ( cursor >= format.size() || applyFormatConversion( format[cursor], outFormat, outbHasSpecifier ) == false )
                 return 0;
             return cursor + 2; // `%` + 여기까지
         }
@@ -793,7 +782,10 @@ namespace sw
                 copyLength = static_cast<uint32>( StringUtil::floorToUTF8Boundary( str, room ) );
             // 길이는 위에서 봤다. 짧은 글 · 고정 길이 복사가 대부분이라 검사 있는 `Memory::copy` 대신 memcpy 를 바로 부른다(vector 와 같은 까닭).
             if ( copyLength > 0 )
-                std::memcpy( sink._pBuffer + sink._length, str.data(), copyLength );
+            {
+                // NOLINTNEXTLINE(clang-analyzer-core.NullPointerArithm): 버퍼가 없는 싱크는 칸 수가 0 이라(`formatInto` 가 아니면 멈춘다) 남은 칸도 복사 길이도 0 이다
+                Memory::copy( sink._pBuffer + sink._length, str.data(), copyLength );
+            }
             sink._length += copyLength;
             sink._requiredLength += strLength;
         }
@@ -826,7 +818,7 @@ namespace sw
                 else
                     text = string_view{ value };
                 if ( pSpecifier != nullptr )
-                    addPadding( sink, text, *pSpecifier );
+                    writePadded( sink, text, *pSpecifier );
                 else
                     write( sink, text );
             }
@@ -835,7 +827,7 @@ namespace sw
                 // 이름은 표시 글로 쓴다 — 빈 이름은 "None"(FName 의 ToString). `c_str()` 을 넘기면 빈 글이다.
                 const string_view text = value.toString();
                 if ( pSpecifier != nullptr )
-                    addPadding( sink, text, *pSpecifier );
+                    writePadded( sink, text, *pSpecifier );
                 else
                     write( sink, text );
             }
@@ -880,7 +872,7 @@ namespace sw
 
             utf8         arrTemp[kTempBufferSize];
             const uint32 valueLength = valueToString( arrTemp, std::forward<T>( value ), convertFormat );
-            addPadding( sink, string_view{ arrTemp, valueLength }, padFormat );
+            writePadded( sink, string_view{ arrTemp, valueLength }, padFormat );
         }
 
         /** @brief 값을 문자열로 바꿉니다. */
@@ -897,7 +889,7 @@ namespace sw
                 }
                 else if constexpr ( std::is_same_v<DecayT, utf8> )
                 {
-                    const bool bNeedsIntegerFormatting = format.getBase() != Format::Base::Decimal || format.hasWidth() || format.isShowSign();
+                    const bool bNeedsIntegerFormatting = format.getBase() != Format::Base::Decimal || format.hasWidth() || format.isSignShown();
                     if ( bNeedsIntegerFormatting )
                         return integerToString( pOutput, static_cast<int32>( value ), format );
                     pOutput[0] = value;
@@ -931,7 +923,7 @@ namespace sw
                     // 널은 종류와 상관없이 (null) 로 쓴다.
                     if ( value == nullptr )
                     {
-                        std::memcpy( pOutput, "(null)", 7 );
+                        Memory::copy( pOutput, "(null)", 7 );
                         return 6;
                     }
                     Format hexFormat = format;
@@ -941,7 +933,7 @@ namespace sw
             }
             else if constexpr ( std::is_null_pointer_v<DecayT> )
             {
-                std::memcpy( pOutput, "(null)", 6 );
+                Memory::copy( pOutput, "(null)", 6 );
                 pOutput[6] = '\0';
                 return 6;
             }
@@ -957,7 +949,7 @@ namespace sw
         {
             const string utf8String    = toUTF8String( value );
             const uint32 writtenLength = MathUtil::min( static_cast<uint32>( utf8String.size() ), static_cast<uint32>( kTempBufferSize - 1 ) );
-            std::memcpy( pOutput, utf8String.data(), writtenLength );
+            Memory::copy( pOutput, utf8String.data(), writtenLength );
             pOutput[writtenLength] = '\0';
             return writtenLength;
         }
@@ -977,9 +969,9 @@ namespace sw
             {
                 return string{ string_view{ str } };
             }
-            else if constexpr ( std::is_constructible_v<std::wstring_view, T> )
+            else if constexpr ( std::is_constructible_v<wstring_view, T> )
             {
-                const wstring wideTemp{ std::wstring_view{ str } };
+                const wstring wideTemp{ wstring_view{ str } };
                 return StringUtil::utf16ToUTF8( wideTemp.c_str() );
             }
             else
@@ -1006,14 +998,14 @@ namespace sw
                 }
                 else
                 {
-                    if ( format.isShowSign() )
+                    if ( format.isSignShown() )
                         *pPointer++ = '+';
                     absoluteValue = static_cast<uint64>( value );
                 }
             }
             else
             {
-                if ( format.isShowSign() )
+                if ( format.isSignShown() )
                     *pPointer++ = '+';
                 absoluteValue = static_cast<uint64>( value );
             }
@@ -1039,17 +1031,17 @@ namespace sw
         {
             if ( MathUtil::isNan( value ) )
             {
-                std::memcpy( pOutput, "nan", 4 );
+                Memory::copy( pOutput, "nan", 4 );
                 return 3;
             }
             if ( MathUtil::isInfinite( value ) )
             {
                 if ( value > 0 )
                 {
-                    std::memcpy( pOutput, "inf", 4 );
+                    Memory::copy( pOutput, "inf", 4 );
                     return 3;
                 }
-                std::memcpy( pOutput, "-inf", 5 );
+                Memory::copy( pOutput, "-inf", 5 );
                 return 4;
             }
 
@@ -1059,7 +1051,7 @@ namespace sw
                 *pCurrent++ = '-';
                 value       = -value;
             }
-            else if ( format.isShowSign() )
+            else if ( format.isSignShown() )
             {
                 *pCurrent++ = '+';
             }
@@ -1074,7 +1066,7 @@ namespace sw
             if ( static_cast<int32>( ec ) != 0 )
             {
                 SW_ASSERT( false && "floatToString: to_chars failed" );
-                std::memcpy( pCurrent, "?", 2 );
+                Memory::copy( pCurrent, "?", 2 );
                 return static_cast<size_t>( pCurrent - pOutput ) + 1;
             }
             *pPointer = '\0';
@@ -1082,7 +1074,7 @@ namespace sw
         }
 
         /** @brief 너비 · 정렬 · 0 채움을 적용해 씁니다. 너비가 없으면 write 와 같습니다. */
-        static void addPadding( Sink& sink, string_view str, const Format& formatting ) noexcept
+        static void writePadded( Sink& sink, string_view str, const Format& formatting ) noexcept
         {
             const int32 padding = formatting.hasWidth() ? ( formatting.getWidth() - static_cast<int32>( str.size() ) ) : 0;
             if ( padding <= 0 )
@@ -1091,7 +1083,7 @@ namespace sw
                 return;
             }
 
-            if ( formatting.isLeftAlign() )
+            if ( formatting.isLeftAligned() )
             {
                 write( sink, str );
                 writeFill( sink, ' ', static_cast<uint32>( padding ) );
@@ -1099,13 +1091,13 @@ namespace sw
             }
 
             // 0 으로 채울 때 부호는 채움 앞에 온다(printf 의 "%05d" 로 -42 는 "-0042", "00-42" 가 아니다).
-            const bool bSignFirst = formatting.isZeroPad() && str.empty() == false && ( str[0] == '-' || str[0] == '+' );
+            const bool bSignFirst = formatting.isZeroPadded() && str.empty() == false && ( str[0] == '-' || str[0] == '+' );
             if ( bSignFirst )
             {
                 write( sink, str.substr( 0, 1 ) );
                 str = str.substr( 1 );
             }
-            writeFill( sink, formatting.isZeroPad() ? '0' : ' ', static_cast<uint32>( padding ) );
+            writeFill( sink, formatting.isZeroPadded() ? '0' : ' ', static_cast<uint32>( padding ) );
             write( sink, str );
         }
     };

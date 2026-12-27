@@ -11,7 +11,7 @@ namespace sw
 {
     UIOwnedScreen::UIOwnedScreen() noexcept
         : _closeSubscription{}
-        , _pUISystem{ nullptr }
+        , _pUISubsystem{ nullptr }
         , _handle{ kInvalidUIScreenHandle }
     {
     }
@@ -22,7 +22,7 @@ namespace sw
         if ( handle == kInvalidUIScreenHandle )
             return;
         _closeSubscription = ui.ownScreen( handle );
-        _pUISystem         = &ui;
+        _pUISubsystem      = &ui;
         _handle            = handle;
     }
 
@@ -30,7 +30,7 @@ namespace sw
 
     UIOwnedScreen::UIOwnedScreen( UIOwnedScreen&& other ) noexcept
         : _closeSubscription{ std::move( other._closeSubscription ) }
-        , _pUISystem{ other._pUISystem }
+        , _pUISubsystem{ other._pUISubsystem }
         , _handle{ other._handle }
     {
         other._handle = kInvalidUIScreenHandle;
@@ -41,7 +41,7 @@ namespace sw
         if ( this != &other )
         {
             _closeSubscription = std::move( other._closeSubscription ); // 지금 화면을 닫는다
-            _pUISystem         = other._pUISystem;
+            _pUISubsystem      = other._pUISubsystem;
             _handle            = other._handle;
             other._handle      = kInvalidUIScreenHandle;
         }
@@ -56,7 +56,8 @@ namespace sw
 
     UIScreen* UIOwnedScreen::find() const
     {
-        return _closeSubscription.isActive() ? _pUISystem->findOpenScreen( _handle ) : nullptr;
+        const bool bOwned = _pUISubsystem != nullptr && _closeSubscription.isActive(); // 기본 생성한 것은 서브시스템도 구독도 없다
+        return bOwned ? _pUISubsystem->findOpenScreen( _handle ) : nullptr;
     }
 
     UIOverlayScreen::UIOverlayScreen() noexcept

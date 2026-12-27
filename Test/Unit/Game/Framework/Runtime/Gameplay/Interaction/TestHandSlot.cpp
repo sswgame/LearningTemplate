@@ -7,7 +7,7 @@
 
 #include "Framework/TestCaseRegistration.h"
 
-#include "Unit/Foundation/Reflection/ReflectedMethod.h"
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 
 SW_TEST_FILE_BEGIN( TestHandSlot )
 
@@ -18,8 +18,8 @@ SW_TEST_CASE( HandSlotTest, OnlyOneOfFlashlightAndWeaponIsActive )
     sw::GameObject* const pFlashlight = manager.createGameObject( sw::hashed_string( "Flashlight" ) );
     sw::GameObject* const pWeapon     = manager.createGameObject( sw::hashed_string( "Weapon" ) );
     sw::HandSlotComponent* const pSlot = pHands->addComponent<sw::HandSlotComponent>();
-    sw::test::reflectedField<sw::GameObjectHandle>( *pSlot, "_flashlight" ) = pFlashlight->getHandle();
-    sw::test::reflectedField<sw::GameObjectHandle>( *pSlot, "_weapon" )     = pWeapon->getHandle();
+    sw::test::ReflectedFieldRead::edit<sw::GameObjectHandle>( *pSlot, "_flashlight" ) = pFlashlight->getHandle();
+    sw::test::ReflectedFieldRead::edit<sw::GameObjectHandle>( *pSlot, "_weapon" )     = pWeapon->getHandle();
 
     pSlot->swap();
     SW_EXPECT_TRUE( pFlashlight->isActiveInHierarchy() );

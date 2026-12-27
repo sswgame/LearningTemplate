@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  야간 습격과 수백 마리 무리(Gameplay/Survival) — 무대 maps/gameplay/survival_horde_demo. 낮에는 아무것도 서지 않고, 밤이 되면 300 마리가 서서 거점의 생존자를 문다. 값으로 판정한다(골든 없음).
+  실행: App -scenario=dev/game/automation/survival_horde/survival_horde.scenario.xml -unattended (체인: ctest -R Scenario.hub)
+-->
+<Scenario name="game.survival_horde.survival_horde" fixedDelta="0.0166667" timeoutFrames="6000" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+	<Launch variable="gv_firstScene" value="guid:b7d2e94a1c3f4f6e8a05d9c2e4b7a613"/>
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
+
+	<Expect watch="Object.Property" target="Shelter" key="HordeSpawnerComponent._spawnedCount" equals="0"/>
+	<AdvanceGameTime toHour="23"/>
+	<WaitUntil watch="Object.Property" target="Shelter" key="HordeSpawnerComponent._spawnedCount" equals="300" timeoutFrames="900"/>
+	<WaitUntil watch="Needs.LowestRatio" target="Defender" atMost="0.5" timeoutFrames="1800"/>
+	<!-- 긴장도 페이싱: 몰린 Outpost 는 쉼 단계를 거친다 -->
+	<WaitUntil watch="Horde.Phase" target="Outpost" is="Relax" timeoutFrames="1800"/>
+	<Pass/>
+</Scenario>

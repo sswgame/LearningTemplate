@@ -5,7 +5,6 @@
 #include "Core/File/FileUtil.h"
 #include "Core/Log/Logger.h"
 #include "Core/Math/AABB.h"
-#include "Core/Math/MathUtil.h"
 #include "Core/Math/PackedValues.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Serialization/ByteOrderCodec.h"
@@ -13,8 +12,9 @@
 #include "Core/String/StringUtil.h"
 
 #include "Engine/Data/Content/AssetIO.h"
-#include "Engine/Data/Content/AssetTypeRegistrar.h"
+#include "Engine/Data/Content/AssetTypeAutoRegister.h"
 #include "Engine/Rendering/Graphics/Mesh/MeshAssetFormat.h"
+#include "Engine/Rendering/Graphics/Shader/Binding/ShaderBindingSlots.h"
 
 namespace sw
 {
@@ -28,10 +28,7 @@ namespace sw
             static constexpr uint32 kFlagAnchorRoot = 2u;
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     bool MeshVertexAnimation::quantize( const vector<float3>& listPosition, const vector<float3>& listNormal )
     {
         const size_t elementCount = static_cast<size_t>( _frameCount ) * _vertexCount;
@@ -86,20 +83,10 @@ namespace sw
     {
         if ( isEmpty() || vertexIndex >= _vertexCount )
             return float3{};
-        // 셰이더(swLoadVertexAnimation)와 같은 식이다. 반복이면 프레임 수로 감고, 아니면 마지막 프레임에 멈춘다.
-        const float32 framePosition = MathUtil::max( time, 0.0f ) * _framesPerSecond;
-        const float32 frameCount    = static_cast<float32>( _frameCount );
-        float32       wrapped       = framePosition;
-        if ( _loopMode == LoopMode::Loop )
-            wrapped = framePosition - MathUtil::floor( framePosition / frameCount ) * frameCount;
-        else
-            wrapped = MathUtil::min( framePosition, frameCount - 1.0f );
-        const uint32  firstFrame  = MathUtil::min( static_cast<uint32>( wrapped ), _frameCount - 1u );
-        const uint32  secondFrame = ( _loopMode == LoopMode::Loop ) ? ( firstFrame + 1u ) % _frameCount : MathUtil::min( firstFrame + 1u, _frameCount - 1u );
-        const float32 alpha       = wrapped - static_cast<float32>( firstFrame );
-        const float3  first       = unpackPosition( _listFrameVertex[static_cast<size_t>( firstFrame ) * _vertexCount + vertexIndex] );
-        const float3  second      = unpackPosition( _listFrameVertex[static_cast<size_t>( secondFrame ) * _vertexCount + vertexIndex] );
-        return float3{ first._x + ( second._x - first._x ) * alpha, first._y + ( second._y - first._y ) * alpha, first._z + ( second._z - first._z ) * alpha };
+        const shadermath::VertexAnimationFrame frame  = shadermath::VertexAnimationMath::computeFrame( time, _framesPerSecond, _frameCount, _loopMode == LoopMode::Loop );
+        const float3                           first  = unpackPosition( _listFrameVertex[static_cast<size_t>( frame._first ) * _vertexCount + vertexIndex] );
+        const float3                           second = unpackPosition( _listFrameVertex[static_cast<size_t>( frame._second ) * _vertexCount + vertexIndex] );
+        return first + ( second - first ) * frame._alpha;
     }
 
     void MeshVertexAnimation::makeBytes( vector<uint8>& outBytes ) const
@@ -137,9 +124,9 @@ namespace sw
         const float3  boundsCenter     = reader.readFloat3();
         const float3  boundsHalfExtent = reader.readFloat3();
         // 원소 수는 나눠서 맞춘다(`readPodList`) — 곱하면 2^30 프레임 × 2^31 정점이 0 바이트로 넘쳐 머리만 있는 파일이 통과하고 거대한 표를 잡는다.
-        Duration   parsedDuration{};
-        const bool bReadable = reader.hasFailed() == false && frameCount > 0 && vertexCount > 0 && frameRate > 0.0f && duration >= 0.0f &&
-                               Duration::fromKeyUnit( duration, constant::time::kNanosecondsPerSecond, parsedDuration );
+        Duration                           parsedDuration{};
+        const bool                         bReadable = reader.hasFailed() == false && frameCount > 0 && vertexCount > 0 && frameRate > 0.0f && duration >= 0.0f &&
+                                                       Duration::fromKeyUnit( duration, constant::time::kNanosecondsPerSecond, parsedDuration );
         vector<MeshVertexAnimationElement> listFrameVertex;
         const bool                         bMalformedVertexAnimation = bReadable == false || reader.readPodList( listFrameVertex, static_cast<uint64>( frameCount ) * vertexCount ) == false || reader.isFullyRead() == false;
         if ( bMalformedVertexAnimation )
@@ -183,9 +170,6 @@ namespace sw
         path.append( kExtension.data(), kExtension.size() );
         return path;
     }
-} // namespace sw
 
-namespace sw
-{
     SW_ASSET_TYPE( MeshVertexAnimation, MeshVertexAnimation::kAssetType );
 } // namespace sw

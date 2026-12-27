@@ -67,7 +67,7 @@ namespace sw
          */
         static void appendLODRules( const ResolvedPart& part, const MeshMergePart& merge, vector<CharacterLODSectionRule>& inoutListRule );
         /**
-         * @brief 조각들(몸이 먼저)을 구간 있는 메시 하나로 합치고 낮은 상세 단계를 만듭니다(`CharacterMeshUtil::mergeMeshes` · `CharacterLODSettings::buildLODs`).
+         * @brief 조각들(몸이 먼저)을 구간 있는 메시 하나로 합치고 낮은 상세 단계를 만듭니다(`CharacterMeshUtil::mergeMeshes` · `CharacterLODSettings::populateLODs`).
          * @details LOD 를 만들지 못하면 오류를 남기고 LOD 0 만 가진 메시를 돌려준다(그려지기는 한다). 씬 · 서브시스템을 보지 않아 워커에서 부른다.
          * @return 합치지 못하면 까닭(`mergeMeshes` 의 글)을 담은 오류입니다.
          */
@@ -86,10 +86,7 @@ namespace sw
             appendReportLine( inoutReport, arrMessage );
         }
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 구운 메시 캐시의 셈입니다(`AppearanceBakedMeshCache::readCounters`). 찾기 수는 차림 하나의 조립마다 구운 키 · 합친 키로 두 번까지 오른다. */
     struct AppearanceBakedMeshCounters
     {
@@ -97,10 +94,7 @@ namespace sw
         uint64 _cachedBytes{ 0 }; ///< 지금 쥔 바이트
         uint32 _entryCount{ 0 };  ///< 지금 쥔 차림 수
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @struct AppearanceBakedMeshCache
      * @brief 같은 차림(키 — 해석의 메시 해시 · 부품 · 원본 내용 토큰의 키 · 데이터 판)의 베이크한 메시를 나눠 줍니다. 수명은 씬이 아니라 캐시의 예산이다

@@ -49,6 +49,6 @@ namespace sw
         ApplyPostPhysics,   ///< 위 그룹이 남긴 것을 적용(`StructuralChangeBuffer::drain`)
         FlushEnd,           ///< 그리기 전에 더티 트랜스폼을 펼친다. 뒤이어 메시 LOD · 텍스처 스트리밍 서비스가 펼친 자리로 고른다
         DestroyPost,        ///< 이 프레임에 지운 것(맞은 투사체 등)을 놓는다
-        Count
+        Count,
     };
 } // namespace sw

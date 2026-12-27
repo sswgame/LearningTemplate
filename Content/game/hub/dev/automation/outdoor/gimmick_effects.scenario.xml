@@ -1,0 +1,100 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  장치 효과(maps/outdoor/gimmick_effects) — 장치가 실제 대상에 닿는지 값으로 본다(단위 테스트는 조각만 본다).
+  ① 발사: 동적 상자가 발사대에 떨어지면 쏘여 4 m 위로 오른다. ② 부스트: 바디 없는 탈것(카트)이 부스트 판을 지나면 판 앞 최고 속도(30 m/s 아래)를 넘는다.
+  ③ 소리: 삐걱 바닥을 밟으면 앞 6 m 의 경비가 보지 않고 듣고(Investigate — 시야 안이어도 Chase 가 아니다) 그 자리로 와 살핀 뒤 기억이 다하면 다시 선다(Idle). ④ 연출 신호: 트리거가 한 번만 난다(소리 한 번). ⑤ 태그 관문: 요구 태그를 가진 것이 다가와야 열리고, 남는 문과 닫히는 문이 갈린다.
+  ⑥ 무너지는 발판 · ⑦ 미는 블록 · ⑧ 부서지는 엄폐물은 공용 프리팹 인스턴스다 — 밟음 · 상호작용 · 폭발 피해가 프리팹의 장치에 닿는지 본다.
+  값으로 판정한다(골든 없음). 실행: App -scenario=dev/game/automation/outdoor/gimmick_effects.scenario.xml -unattended
+-->
+<Scenario name="game.outdoor.gimmick_effects" fixedDelta="0.0166667" timeoutFrames="2400" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+	<Launch variable="gv_firstScene" value="guid:a9e0fb135306480181245d00abf1bd4f"/>
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
+	<WaitUntil watch="AI.State" target="GuardBrain" is="Idle" timeoutFrames="30"/>
+
+	<!-- ① 발사 -->
+	<Expect watch="Object.Property" target="LaunchPad" key="TriggerComponent._fireCount" equals="0"/>
+	<DevCommand line="object.place Crate -6 2 0"/>
+	<WaitUntil watch="Object.Property" target="LaunchPad" key="TriggerComponent._fireCount" atLeast="1" timeoutFrames="120"/>
+	<WaitUntil watch="Object.Y" target="Crate" atLeast="4" timeoutFrames="90"/>
+
+	<!-- ② 부스트 -->
+	<Intent pawn="Kart" move="0,1" frames="360"/>
+	<WaitUntil watch="Object.Property" target="BoostPad" key="TriggerComponent._fireCount" equals="1" timeoutFrames="300"/>
+	<WaitUntil watch="Vehicle.ForwardSpeed" target="Kart" atLeast="31" timeoutFrames="90"/>
+	<Expect watch="Object.Y" target="Kart" near="0" tolerance="0.05"/> <!-- 제 몸을 딛지 않고 땅을 달린다 -->
+
+	<!-- ③ 소리 → 경비 -->
+	<Expect watch="AI.State" target="GuardBrain" is="Idle"/>
+	<DevCommand line="object.place Stepper 10 0.05 6"/>
+	<WaitUntil watch="Object.Property" target="SqueakyFloor" key="NoiseEmitterComponent._emitCount" equals="1" timeoutFrames="30"/>
+	<WaitUntil watch="AI.State" target="GuardBrain" is="Investigate" timeoutFrames="10"/>
+	<DevCommand line="object.place Stepper 30 0.05 -6"/> <!-- 소리 자리만 남는다 -->
+	<WaitUntil watch="Object.DistanceTo" target="Guard" key="SqueakyFloor" atMost="1.5" timeout="3"/>
+	<WaitUntil watch="AI.State" target="GuardBrain" is="Idle" timeout="5"/>
+
+	<!-- ④ 연출 신호 -->
+	<DevCommand line="object.place Stepper 20 0.05 -6"/>
+	<WaitUntil watch="Object.Property" target="CueTrigger" key="TriggerComponent._fireCount" equals="1" timeoutFrames="20"/>
+	<DevCommand line="object.place Stepper 30 0.05 -6"/>
+	<WaitUntil watch="Physics.OverlapCount" target="CueTrigger" equals="0" timeoutFrames="20"/>
+	<DevCommand line="object.place Stepper 20 0.05 -6"/>
+	<WaitUntil watch="Physics.OverlapCount" target="CueTrigger" equals="1" timeoutFrames="20"/>
+	<AdvanceSimulation frames="5"/> <!-- 다시 닿아도 한 번만 발동한다(일어나지 않음 — 시간이 내용) -->
+	<Expect watch="Object.Property" target="CueTrigger" key="TriggerComponent._fireCount" equals="1"/> <!-- 한 번만 -->
+
+	<!-- ⑤ 태그 관문: 요구 태그(Ability.Bomb)를 가진 것이 3 m 안에 와야 열린다. Gate 는 열린 채 남고 GateOnce 는 떠나면 닫힌다. -->
+	<DevCommand line="object.place Stepper -20 0.05 -11"/>
+	<AdvanceSimulation frames="30"/> <!-- 태그가 없으면 곁에 서도 열리지 않는다(일어나지 않음 — 시간이 내용) -->
+	<Expect watch="Object.Property" target="Gate" key="TagGateComponent._bOpen" equals="0"/>
+	<DevCommand line="tag.add Stepper Ability.Bomb"/>
+	<WaitUntil watch="Object.Property" target="Gate" key="TagGateComponent._bOpen" equals="1" timeoutFrames="30"/>
+	<Expect watch="Object.Property" target="GateOnce" key="TagGateComponent._bOpen" equals="0"/> <!-- 깊이(Z)로만 20 m 떨어진 관문은 닫혀 있다 — 프리팹이 깊이를 빼면 여기서 열린다 -->
+	<DevCommand line="object.place Stepper -20 0.05 9"/>
+	<WaitUntil watch="Object.Property" target="GateOnce" key="TagGateComponent._bOpen" equals="1" timeoutFrames="30"/>
+	<Expect watch="Object.Property" target="Gate" key="TagGateComponent._bOpen" equals="1"/> <!-- 떠나도 열린 채다 -->
+	<DevCommand line="object.place Stepper 30 0.05 -6"/>
+	<WaitUntil watch="Object.Property" target="GateOnce" key="TagGateComponent._bOpen" equals="0" timeoutFrames="30"/> <!-- 떠나면 닫힌다 -->
+	<Expect watch="Object.Property" target="Gate" key="TagGateComponent._bOpen" equals="1"/>
+
+	<!-- ⑥ 무너지는 발판(프리팹 crumble_platform_3d): 올라서면 흔들리고, 내려와도 0.5 초 뒤 무너져 3 초 뒤 돌아온다 -->
+	<Expect watch="Object.Property" target="Crumble" key="CrumblePlatformComponent._state" is="Solid"/>
+	<DevCommand line="object.place Stepper 40 0.65 0"/>
+	<WaitUntil watch="Object.Property" target="Crumble" key="CrumblePlatformComponent._state" is="Shaking" timeoutFrames="30"/>
+	<DevCommand line="object.place Stepper 30 0.05 -6"/>
+	<WaitUntil watch="Object.Property" target="Crumble" key="CrumblePlatformComponent._state" is="Fallen" timeoutFrames="60"/>
+	<Expect watch="Gimmick.OccupantWeight" target="Crumble" equals="0"/>
+	<WaitUntil watch="Object.Property" target="Crumble" key="CrumblePlatformComponent._state" is="Solid" timeoutFrames="240"/>
+	<AdvanceSimulation frames="5"/> <!-- 돌아온 발판은 빈 채로 서 있다(일어나지 않음 — 시간이 내용) -->
+	<Expect watch="Object.Property" target="Crumble" key="CrumblePlatformComponent._state" is="Solid"/>
+
+	<!-- ⑦ 미는 블록(프리팹 push_block_3d): Pusher 가 뒤에서 Push(0.4 초 누르기)를 끝내면 +Z 로 한 칸 간다 -->
+	<WaitUntil watch="Interaction.Focus" target="Pusher" is="PushBlock" timeoutFrames="60"/>
+	<Expect watch="Object.Z" target="PushBlock" near="0" tolerance="0.001"/>
+	<Press slot="Key.E"/>
+	<WaitUntil watch="Interaction.StepMode" target="Pusher" is="Hold" timeoutFrames="30"/>
+	<WaitUntil watch="Object.Z" target="PushBlock" near="1" tolerance="0.001" timeoutFrames="120"/>
+	<Release slot="Key.E"/>
+	<Expect watch="Object.X" target="PushBlock" near="50" tolerance="0.001"/>
+	<Expect watch="Object.Property" target="PushBlock" key="PushBlockComponent._stepsLeft" equals="0"/>
+	<!-- 한 칸 앞이 벽(PushWall)이면 끝까지 눌러도 밀리지 않는다 -->
+	<DevCommand line="object.place Pusher 50 0 0"/>
+	<WaitUntil watch="Interaction.Focus" target="Pusher" is="PushBlock" timeoutFrames="60"/>
+	<Press slot="Key.E"/>
+	<WaitUntil watch="Interaction.StepMode" target="Pusher" is="Hold" timeoutFrames="30"/>
+	<WaitUntil watch="Interaction.StepMode" target="Pusher" is="none" timeoutFrames="120"/>
+	<Release slot="Key.E"/>
+	<AdvanceSimulation frames="20"/> <!-- 옮기는 데 드는 0.3 초(18 걸음)를 넘겨도 제자리다(일어나지 않음 — 시간이 내용) -->
+	<Expect watch="Object.Z" target="PushBlock" near="1" tolerance="0.001"/>
+
+	<!-- ⑧ 부서지는 엄폐물(프리팹 destructible_cover_3d, 문턱 20 · 50): 폭발 한 번(피해 30)에 1 단계, 두 번(60)에 부서진다 -->
+	<Expect watch="Object.Property" target="Cover" key="DestructibleComponent._stage" equals="0"/>
+	<DevCommand line="object.active FuseA 1"/>
+	<WaitUntil watch="Gimmick.BarrelExploded" target="FuseA" equals="1" timeoutFrames="30"/>
+	<WaitUntil watch="Object.Property" target="Cover" key="DestructibleComponent._stage" equals="1" timeoutFrames="10"/>
+	<Expect watch="Object.Property" target="Cover" key="DestructibleComponent._damageTaken" near="30" tolerance="0.01"/>
+	<DevCommand line="object.active FuseB 1"/>
+	<WaitUntil watch="Gimmick.BarrelExploded" target="FuseB" equals="1" timeoutFrames="30"/>
+	<WaitUntil watch="Object.Property" target="Cover" key="DestructibleComponent._stage" equals="2" timeoutFrames="10"/>
+	<Expect watch="Object.Property" target="Cover" key="DestructibleComponent._damageTaken" near="60" tolerance="0.01"/>
+	<Pass/>
+</Scenario>

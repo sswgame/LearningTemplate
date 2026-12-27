@@ -15,7 +15,7 @@
 #include "Engine/Audio/Interface/ISoundPlayer.h"
 #include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Data/Asset/Cache/SharedAssetCache.h"
-#include "Engine/Data/Content/AssetTypeRegistrar.h"
+#include "Engine/Data/Content/AssetTypeAutoRegister.h"
 #include "Engine/Data/Serialization/Serializer/XMLSerializer.h"
 #include "Engine/Data/Serialization/XML/ReflectedXMLFile.h"
 #include "Engine/Gameplay/Sequencer/SequenceTimelineUtil.h"
@@ -47,18 +47,18 @@ namespace sw
          *          이벤트는 대상이 없어도 된다(알림만 한다). 소리는 대상이 없으면 화면 소리다. 자막은 대상 바인딩의 표시 이름이 화자다(없으면 화자 없이).
          *          구간 처리기가 있는 종류는 재생 · 미리보기가 들어가기 · 머물기 · 나가기를 그 처리기로 돈다(`SequenceTimelineUtil::applySpans`) — 새 구간 종류는 처리기 하나와 이 줄 하나다.
          */
-        constexpr auto kArrSequenceItemKindInfo = makeKeyedEnumTable<SequenceItemKind, SequenceItemKindInfo>( {
-            // 종류, 색, 필수 칸, 허용 칸, 구간 처리기, 대상 켬, 지날 때 알림, 컷, 흔들림, 스폰
-            {       SequenceItemKind::Clip,                                                        { SequenceItemKind::Clip, 0xFF80AA80u, kFieldBinding, kFieldBinding, nullptr, true, false, false, false, false }},
-            {      SequenceItemKind::Event,                                                                  { SequenceItemKind::Event, 0xFF8080AAu, 0u, kFieldBinding, nullptr, false, true, false, false, false }},
-            {  SequenceItemKind::CameraCut,                                    { SequenceItemKind::CameraCut, 0xFFAA80AAu, kFieldBinding, kFieldBinding | kFieldPreset, nullptr, false, false, true, false, false }},
-            {SequenceItemKind::CameraShake,                                                 { SequenceItemKind::CameraShake, 0xFF80A0C0u, kFieldBinding, kFieldBinding, nullptr, false, false, false, true, false }},
-            {      SequenceItemKind::Spawn,                         { SequenceItemKind::Spawn, 0xFF80C0A0u, kFieldBinding | kFieldPrefab, kFieldBinding | kFieldPrefab, nullptr, false, false, false, false, true }},
-            { SequenceItemKind::Appearance,                    { SequenceItemKind::Appearance, 0xFFC0A070u, kFieldBinding | kFieldPreset, kFieldBinding | kFieldPreset, nullptr, false, true, false, false, false }},
-            {  SequenceItemKind::Animation, { SequenceItemKind::Animation, 0xFFA0A060u, kFieldBinding | kFieldClip, kFieldBinding | kFieldClip, &kSequenceAnimationSpanHandler, false, false, false, false, false }},
-            {      SequenceItemKind::Audio,                       { SequenceItemKind::Audio, 0xFF6080C0u, kFieldSound, kFieldBinding | kFieldSound, &kSequenceAudioSpanHandler, false, false, false, false, false }},
-            {   SequenceItemKind::Subtitle,                   { SequenceItemKind::Subtitle, 0xFFB0B0B0u, kFieldText, kFieldBinding | kFieldText, &kSequenceSubtitleSpanHandler, false, false, false, false, false }},
-        } ); // SequenceItemKind 를 늘리고 줄을 잊거나 순서를 틀리면 makeKeyedEnumTable 이 컴파일을 멈춘다
+        constexpr auto kArrSequenceItemKindInfo = EnumArray<SequenceItemKind, SequenceItemKindInfo>::makeKeyed( {
+            // 종류, 색, 필수 칸, 허용 칸, 구간 처리기, 대상 켬, 지날 때 알림, 컷, 흔들림, 스폰, 섞임
+            {       SequenceItemKind::Clip,                                                       { SequenceItemKind::Clip, 0xFF80AA80u, kFieldBinding, kFieldBinding, nullptr, true, false, false, false, false, false }},
+            {      SequenceItemKind::Event,                                                                 { SequenceItemKind::Event, 0xFF8080AAu, 0u, kFieldBinding, nullptr, false, true, false, false, false, false }},
+            {  SequenceItemKind::CameraCut,                                    { SequenceItemKind::CameraCut, 0xFFAA80AAu, kFieldBinding, kFieldBinding | kFieldPreset, nullptr, false, false, true, false, false, true }},
+            {SequenceItemKind::CameraShake,                                                { SequenceItemKind::CameraShake, 0xFF80A0C0u, kFieldBinding, kFieldBinding, nullptr, false, false, false, true, false, false }},
+            {      SequenceItemKind::Spawn,                        { SequenceItemKind::Spawn, 0xFF80C0A0u, kFieldBinding | kFieldPrefab, kFieldBinding | kFieldPrefab, nullptr, false, false, false, false, true, false }},
+            { SequenceItemKind::Appearance,                   { SequenceItemKind::Appearance, 0xFFC0A070u, kFieldBinding | kFieldPreset, kFieldBinding | kFieldPreset, nullptr, false, true, false, false, false, false }},
+            {  SequenceItemKind::Animation, { SequenceItemKind::Animation, 0xFFA0A060u, kFieldBinding | kFieldClip, kFieldBinding | kFieldClip, &kSequenceAnimationSpanHandler, false, false, false, false, false, true }},
+            {      SequenceItemKind::Audio,                      { SequenceItemKind::Audio, 0xFF6080C0u, kFieldSound, kFieldBinding | kFieldSound, &kSequenceAudioSpanHandler, false, false, false, false, false, false }},
+            {   SequenceItemKind::Subtitle,                  { SequenceItemKind::Subtitle, 0xFFB0B0B0u, kFieldText, kFieldBinding | kFieldText, &kSequenceSubtitleSpanHandler, false, false, false, false, false, false }},
+        } ); // SequenceItemKind 를 늘리고 줄을 잊거나 순서를 틀리면 EnumArray::makeKeyed 이 컴파일을 멈춘다
 
         /** @brief 종류 표가 값 순서이고 필수 칸이 허용 칸 안인지 확인합니다. `findItemKindInfo` 가 값으로 바로 찾습니다. */
         constexpr bool isKindTableOrdered()
@@ -74,37 +74,14 @@ namespace sw
 
         static_assert( isKindTableOrdered(), "kArrSequenceItemKindInfo must be ordered by SequenceItemKind and its required fields must be allowed" );
 
-        /** @brief 트랜스폼 트랙 채널의 표시 이름입니다. 순서는 채널 순서입니다. */
-        constexpr const utf8* kArrTransformChannelName[] = {
-            "Location X",
-            "Location Y",
-            "Location Z",
-            "Rotation X",
-            "Rotation Y",
-            "Rotation Z",
-            "Scale X",
-            "Scale Y",
-            "Scale Z",
-        };
-        /** @brief 렌즈 트랙 채널의 표시 이름입니다(`kSequenceLens*` 순서). */
-        constexpr const utf8* kArrLensChannelName[] = {
-            "Field Of View",
-            "Focus Distance",
-            "Aperture",
-            "Lens Shift X",
-            "Lens Shift Y",
-        };
-        static_assert( SW_COUNT_OF( kArrTransformChannelName ) == kSequenceTransformChannelCount, "트랜스폼 채널마다 이름이 하나" );
-        static_assert( SW_COUNT_OF( kArrLensChannelName ) == kSequenceLensChannelCount, "렌즈 채널마다 이름이 하나" );
-
         /** @brief 키 트랙 종류 표입니다. 종류마다 한 줄이고 순서는 `SequenceTrackKind` 값 순서입니다(언리얼 Sequencer 의 트랙 에디터 등록 한 줄에 해당). */
-        constexpr auto kArrSequenceTrackKindInfo = makeKeyedEnumTable<SequenceTrackKind, SequenceTrackKindInfo>( {
+        constexpr auto kArrSequenceTrackKindInfo = EnumArray<SequenceTrackKind, SequenceTrackKindInfo>::makeKeyed( {
             // 종류, 채널 수, 새 이름 머리, 대상 경로를 쓴다, 채널 이름
-            { SequenceTrackKind::Transform, { SequenceTrackKind::Transform, kSequenceTransformChannelCount, "Transform", false, kArrTransformChannelName }},
-            {  SequenceTrackKind::Property,                                                  { SequenceTrackKind::Property, 1, "Property", true, nullptr }},
-            {   SequenceTrackKind::RigSlot,                                                   { SequenceTrackKind::RigSlot, 1, "Rig Slot", true, nullptr }},
-            {SequenceTrackKind::CameraLens,               { SequenceTrackKind::CameraLens, kSequenceLensChannelCount, "Lens", false, kArrLensChannelName }},
-        } ); // SequenceTrackKind 를 늘리고 줄을 잊거나 순서를 틀리면 makeKeyedEnumTable 이 컴파일을 멈춘다
+            { SequenceTrackKind::Transform, { SequenceTrackKind::Transform, kSequenceTransformChannelCount, "Transform", false, kArrSequenceTransformChannelName }},
+            {  SequenceTrackKind::Property,                                                          { SequenceTrackKind::Property, 1, "Property", true, nullptr }},
+            {   SequenceTrackKind::RigSlot,                                                           { SequenceTrackKind::RigSlot, 1, "Rig Slot", true, nullptr }},
+            {SequenceTrackKind::CameraLens,               { SequenceTrackKind::CameraLens, kSequenceLensChannelCount, "Lens", false, kArrSequenceLensChannelName }},
+        } ); // SequenceTrackKind 를 늘리고 줄을 잊거나 순서를 틀리면 EnumArray::makeKeyed 이 컴파일을 멈춘다
 
         /** @brief 트랙 종류 표가 값 순서이고 채널 수가 값 버퍼 안인지 확인합니다. */
         constexpr bool isTrackKindTableOrdered()
@@ -140,14 +117,14 @@ namespace sw
             return false;
         }
 
-        /** @brief 바인딩 표(유일 · 0 아님 · `_nextBindingID` 아래)를 보고, 있는 id 를 @p outSetID 에 채웁니다. 항목 · 트랙의 바인딩 검사가 이 집합을 본다(항목마다 표를 훑지 않는다). */
-        void validateBindings( const SequenceAsset& asset, ValidationContext& context, unordered_set<uint32>& outSetID )
+        /** @brief 바인딩 표(유일 · 0 아님 · `_nextBindingID` 아래)를 보고, 있는 id 를 @p outUniqueID 에 채웁니다. 항목 · 트랙의 바인딩 검사가 이 집합을 본다(항목마다 표를 훑지 않는다). */
+        void validateBindings( const SequenceAsset& asset, ValidationContext& context, unordered_set<uint32>& outUniqueID )
         {
             for ( const SequenceBinding& binding : asset._listBinding )
             {
                 if ( binding._id == kSequenceNoBinding || binding._id >= asset._nextBindingID )
                     context.addError( "SequenceAsset.BindingIDRange", "binding '%#' id %# must be 1 or more and below _nextBindingID %#", binding._name, binding._id, asset._nextBindingID );
-                if ( outSetID.insert( binding._id ).second == false )
+                if ( outUniqueID.insert( binding._id ).second == false )
                     context.addError( "SequenceAsset.BindingIDDuplicate", "binding id %# appears twice ('%#')", binding._id, binding._name );
             }
         }
@@ -167,9 +144,8 @@ namespace sw
             }
             if ( item._start < asset._frameMin || item._end > asset._frameMax )
                 context.addError( "Sequence.ItemOutsideSequence", "item '%#' span %#..%# is outside the sequence %#..%#", item._name, item._start, item._end, asset._frameMin, asset._frameMax );
-            const int32 spanFrames = item._end - item._start;
-            if ( item._easeInFrames > spanFrames || item._easeOutFrames > spanFrames )
-                context.addError( "Sequence.ItemEaseTooLong", "item '%#' ease in %# / ease out %# frames is longer than its span of %# frames", item._name, item._easeInFrames, item._easeOutFrames, spanFrames );
+            if ( item.isEaseWithinSpan() == false )
+                context.addError( "Sequence.ItemEaseTooLong", "item '%#' ease in %# / ease out %# frames is longer than its span of %# frames", item._name, item._easeInFrames, item._easeOutFrames, item.getMaxEaseFrames() );
         }
 
         /** @brief 채널 하나의 @p frame 키를 찍습니다(있으면 값만 바꾼다). */
@@ -187,10 +163,7 @@ namespace sw
             (void)curve.addKey( frame, value );
         }
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     bool SequenceAsset::loadFromAsset( const AssetID& assetID )
     {
         // 빈 id 는 "시퀀스 없음" 이라 읽기 오류로 알리지 않는다. 다른 실패와 같이 에셋은 그대로 둔다(비우려면 `SequenceAsset{}` 를 대입한다).
@@ -199,7 +172,7 @@ namespace sw
         return ReflectedXMLFile::loadAsset( assetID, *this );
     }
 
-    bool SequenceAsset::loadFromDiskFile( const DiskPath& diskPath )
+    bool SequenceAsset::loadFromFile( const DiskPath& diskPath )
     {
         if ( diskPath.empty() )
         {
@@ -342,6 +315,14 @@ namespace sw
             return issue;
         }
         return SequenceItemFieldIssue::None;
+    }
+
+    void SequenceTrackItem::setSpan( int32 start, int32 end )
+    {
+        _start         = start;
+        _end           = end;
+        _easeInFrames  = MathUtil::clamp( _easeInFrames, 0, MathUtil::max( getMaxEaseFrames(), 0 ) );
+        _easeOutFrames = MathUtil::clamp( _easeOutFrames, 0, MathUtil::max( getMaxEaseFrames(), 0 ) );
     }
 
     float32 SequenceTrackItem::computeEaseWeight( int32 frame ) const
@@ -536,10 +517,7 @@ namespace sw
                 outListItem.push_back( &item );
         }
     }
-} // namespace sw
 
-namespace sw
-{
     uint32 SequenceKeyTrack::getChannelCount( SequenceTrackKind kind )
     {
         const SequenceTrackKindInfo* pInfo = SequenceAsset::findTrackKindInfo( kind );
@@ -566,11 +544,9 @@ namespace sw
         const bool                   bHasChannelName = pInfo != nullptr && pInfo->_pArrChannelName != nullptr && channelIndex < pInfo->_channelCount;
         if ( bHasChannelName )
             return pInfo->_pArrChannelName[channelIndex];
-        // 성분이 여럿인 프로퍼티는 성분 이름이 줄을 가른다(벡터 xyzw, 색 rgba 도 같은 자리다).
-        static constexpr const utf8* kArrComponentName[] = { "x", "y", "z", "w" };
-        static_assert( SW_COUNT_OF( kArrComponentName ) == kSequencePropertyChannelLimit, "성분마다 이름이 하나" );
+        // 성분이 여럿인 프로퍼티는 성분 이름이 줄을 가른다.
         if ( _listChannel.size() > 1 && channelIndex < kSequencePropertyChannelLimit )
-            return kArrComponentName[channelIndex];
+            return kArrSequencePropertyComponentName[channelIndex];
         return _propertyPath.empty() ? "Value" : _propertyPath.c_str();
     }
 
@@ -685,13 +661,10 @@ namespace sw
         }
         return nullopt;
     }
-} // namespace sw
 
-namespace sw
-{
     namespace
     {
-        struct SequenceSpanTracksInternal
+        struct SequenceAssetInternal
         {
             static SkeletalAnimatorComponent* findAnimator( const SequenceSpanContext& context )
             {
@@ -731,7 +704,7 @@ namespace sw
                 pAnimator->setSequencerOverride( context._pState->_overrideID, context._pState->_clip, time, MathUtil::saturate( context._pItem->_amplitude ) * easeWeight );
             }
 
-            static void leaveAnimation( const SequenceSpanContext& context )
+            static void exitAnimation( const SequenceSpanContext& context )
             {
                 context._pState->_animatorOverride.reset(); // 이 구간이 연 자리만 — 같은 대상의 다른 구간 · 시퀀스는 그대로 섞는다
                 context._pState->_clip.reset();
@@ -763,7 +736,7 @@ namespace sw
                 context._pState->_playingID = pSound->postEvent( PostEventDesc{ eventName } );
             }
 
-            static void leaveAudio( const SequenceSpanContext& context )
+            static void exitAudio( const SequenceSpanContext& context )
             {
                 ISoundPlayer* pSound = findSoundPlayer( context );
                 if ( pSound != nullptr )
@@ -785,7 +758,7 @@ namespace sw
                 context._pState->_subtitleLineID = pSubtitles->postSubtitle( speaker, text, shownTime );
             }
 
-            static void leaveSubtitle( const SequenceSpanContext& context )
+            static void exitSubtitle( const SequenceSpanContext& context )
             {
                 // 구간 끝까지 보였으면 읽기 시간으로 이미 내려갔을 수 있다 — 없는 줄 번호는 받는 쪽이 무시한다. 멈춤 · 되감기 · 건너뛰기에서 줄이 남지 않게 한다.
                 ISubtitleSink* pSubtitles = engine::findSubsystem<ISubtitleSink>();
@@ -796,12 +769,9 @@ namespace sw
         };
     } // namespace
 
-    const SequenceSpanHandler kSequenceAnimationSpanHandler{ &SequenceSpanTracksInternal::enterAnimation, &SequenceSpanTracksInternal::updateAnimation, &SequenceSpanTracksInternal::leaveAnimation };
-    const SequenceSpanHandler kSequenceAudioSpanHandler{ &SequenceSpanTracksInternal::enterAudio, nullptr, &SequenceSpanTracksInternal::leaveAudio };
-    const SequenceSpanHandler kSequenceSubtitleSpanHandler{ &SequenceSpanTracksInternal::enterSubtitle, nullptr, &SequenceSpanTracksInternal::leaveSubtitle };
-} // namespace sw
+    const SequenceSpanHandler kSequenceAnimationSpanHandler{ &SequenceAssetInternal::enterAnimation, &SequenceAssetInternal::updateAnimation, &SequenceAssetInternal::exitAnimation };
+    const SequenceSpanHandler kSequenceAudioSpanHandler{ &SequenceAssetInternal::enterAudio, nullptr, &SequenceAssetInternal::exitAudio };
+    const SequenceSpanHandler kSequenceSubtitleSpanHandler{ &SequenceAssetInternal::enterSubtitle, nullptr, &SequenceAssetInternal::exitSubtitle };
 
-namespace sw
-{
     SW_ASSET_TYPE( SequenceAsset, SequenceAsset::kAssetType );
 } // namespace sw

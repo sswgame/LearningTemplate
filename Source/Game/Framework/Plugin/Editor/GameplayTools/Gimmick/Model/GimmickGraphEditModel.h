@@ -25,6 +25,7 @@ namespace sw
 {
     class GimmickDef;
     struct GimmickNodeKind;
+    struct GimmickParamInfo;
     class GimmickNodeRegistry;
     class ValidationContext;
 } // namespace sw
@@ -43,10 +44,7 @@ namespace sw::editor
         uint32           _graphID{ 0 }; ///< 안정된 번호입니다. 캔버스 노드 id 로 씁니다
         bool             _bPlaced{ false };
     };
-} // namespace sw::editor
 
-namespace sw::editor
-{
     /** @brief 그래프의 배선 하나입니다. 양 끝은 노드의 그래프 번호입니다. */
     struct GimmickGraphWire
     {
@@ -57,10 +55,7 @@ namespace sw::editor
         uint32 _graphID{ 0 }; ///< 캔버스 링크 id 로 씁니다
         bool   _bInvert{ false };
     };
-} // namespace sw::editor
 
-namespace sw::editor
-{
     /**
      * @class GimmickGraphEditModel
      * @brief 편집 중인 회로 한 개의 그래프 상태입니다.
@@ -101,7 +96,7 @@ namespace sw::editor
         [[nodiscard]] bool removeNode( uint32 graphID );
         /** @brief 노드 이름을 바꿉니다. 비었거나 다른 노드가 이미 쓰면 거절합니다. 배선은 따라갑니다. */
         [[nodiscard]] expected<void> renameNode( uint32 graphID, const hashed_string& newID );
-        /** @brief 매개변수 하나를 바꿉니다. @p value 가 비면 그 매개변수를 지웁니다(종류의 기본값을 씁니다). */
+        /** @brief 매개변수 하나를 바꿉니다. @p value 가 비면 그 매개변수를 지웁니다(종류의 기본값을 씁니다). 에셋 매개변수는 경로를 받아 정체성 참조(`guid:<32자>`)로 적습니다. */
         [[nodiscard]] bool setNodeParam( uint32 graphID, string_view name, string_view value );
         [[nodiscard]] bool setNodeTarget( uint32 graphID, GameObjectHandle target );
         /**
@@ -134,8 +129,8 @@ namespace sw::editor
         void                   findWireEnds( const GimmickGraphWire& wire, uint32& outFromIndex, uint32& outToIndex ) const;
         const GimmickNodeKind* findKind( const GimmickGraphNode& node ) const;
         const GimmickNodeKind* findKindByGraphID( uint32 graphID ) const; ///< 노드가 없거나 종류를 모르면 nullptr 입니다
-        /** @brief 매개변수 값입니다. 적혀 있지 않으면 빈 문자열입니다. */
-        static string readParam( string_view params, string_view name );
+        /** @brief 매개변수 @p paramInfo 의 보일 값입니다. 적혀 있지 않으면 빈 문자열입니다. 에셋 매개변수는 `guid:` 를 지금 경로로 풀어 보이고, 풀 수 없으면 적힌 글 그대로입니다(문제는 `validate` 가 알린다). */
+        static string readParam( string_view params, const GimmickParamInfo& paramInfo );
         /** @brief "a=1; b=2" 를 이름과 값 쌍으로 나눕니다. 이름 없는 조각은 건너뜁니다. */
         static void parseParams( string_view params, vector<string>& outListName, vector<string>& outListValue );
         /** @brief 이름과 값 쌍을 "a=1; b=2" 로 잇습니다. */

@@ -34,17 +34,17 @@ SW_TEST_CASE( AwarenessStateTest, SightRaisesAlertThenSearchCalmsDown )
     seen._visibility = 1.0f;
     seen._position   = float3{ 1.0f, 0.0f, 2.0f };
     advance( state, settings, seen, 1 ); // 0.15 — 아직 모른다
-    SW_EXPECT_TRUE( state._stage == AwarenessStage::Unaware );
+    SW_EXPECT_TRUE( state._stage == AwarenessLevel::Unaware );
     advance( state, settings, seen, 10 );
-    SW_EXPECT_TRUE( state._stage == AwarenessStage::Alerted );
+    SW_EXPECT_TRUE( state._stage == AwarenessLevel::Alerted );
 
     const AwarenessInput nothing;
     advance( state, settings, nothing, 31 ); // 놓치고 3 초
-    SW_EXPECT_TRUE( state._stage == AwarenessStage::Searching );
+    SW_EXPECT_TRUE( state._stage == AwarenessLevel::Searching );
     advance( state, settings, nothing, 81 ); // 수색 8 초
-    SW_EXPECT_TRUE( state._stage == AwarenessStage::Suspicious );
+    SW_EXPECT_TRUE( state._stage == AwarenessLevel::Suspicious );
     advance( state, settings, nothing, 20 );
-    SW_EXPECT_TRUE( state._stage == AwarenessStage::Unaware );
+    SW_EXPECT_TRUE( state._stage == AwarenessLevel::Unaware );
     SW_EXPECT_TRUE( state._bCautious == SW_TRUE ); // 경계 태세는 남는다
 }
 
@@ -56,9 +56,9 @@ SW_TEST_CASE( AwarenessStateTest, NoiseAloneNeverAlerts )
     heard._bHeard   = SW_TRUE;
     heard._position = float3{ 3.0f, 0.0f, 0.0f };
     advance( state, settings, heard, 3 ); // 0.3 — 의심
-    SW_EXPECT_TRUE( state._stage == AwarenessStage::Suspicious );
+    SW_EXPECT_TRUE( state._stage == AwarenessLevel::Suspicious );
     advance( state, settings, heard, 100 );
-    SW_EXPECT_TRUE( state._stage == AwarenessStage::Searching );
+    SW_EXPECT_TRUE( state._stage == AwarenessLevel::Searching );
 }
 
 SW_TEST_FILE_END()

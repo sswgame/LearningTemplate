@@ -32,12 +32,9 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     /** @brief 이벤트 테이블을 읽습니다. 손상된 영속 레코드는 건너뛰지 않는다 — 이 읽기를 실패로 두어 이전 값을 지키고 오류 로그를 남긴다. */
-    struct LiveOpsStoreRun
+    struct LiveOpsStoreJobs
     {
         static ServiceStoreRead<vector<LiveEventDef>> readEvents( IServiceStoreConnection& connection )
         {
@@ -48,10 +45,7 @@ namespace sw
             return read;
         }
     };
-} // namespace sw
 
-namespace sw
-{
     LiveOpsLogic::LiveOpsLogic()
         : _listEvent{}
         , _listEventHash{}
@@ -99,7 +93,7 @@ namespace sw
     void LiveOpsLogic::startReload( UnixMilliseconds now )
     {
         _store.submit( []( IServiceStoreConnection& connection )
-        { return LiveOpsStoreRun::readEvents( connection ); },
+        { return LiveOpsStoreJobs::readEvents( connection ); },
                        [this, now]( ServiceStoreRead<vector<LiveEventDef>>& read )
         { applyReload( std::move( read._value ), read.isOk(), now ); } );
     }
@@ -133,7 +127,7 @@ namespace sw
 
     void LiveOpsLogic::takeStartedEvents( vector<LiveEventStart>& outListStart )
     {
-        _startedBuffer.moveAllTo( outListStart );
+        _startedBuffer.takeAll( outListStart );
     }
 
     uint64 LiveOpsLogic::collectStarts( UnixMilliseconds now )
@@ -150,7 +144,7 @@ namespace sw
                 const LiveEventDef& definition = _listEvent[index];
                 UnixMilliseconds    windowStart{};
                 UnixMilliseconds    windowEnd{};
-                if ( LiveEventRules::findOpenSpan( definition, now, windowStart, windowEnd ) == false )
+                if ( LiveEventRules::tryGetOpenSpan( definition, now, windowStart, windowEnd ) == false )
                     continue;
                 hasher.add( _listEventHash[index] );
                 hasher.add( static_cast<uint64>( windowEnd.count() ) ); // 반복 회차가 바뀌어도 해시가 바뀐다
@@ -159,13 +153,13 @@ namespace sw
                 const auto isSameSpan = [eventKey, windowEnd]( const OpenEventSpan& window )
                 { return window._eventKey == eventKey && window._windowEnd == windowEnd; };
                 const bool bKnown      = ContainerUtil::containsIf( _listOpenEventSpan, isSameSpan );
-                const bool bJustOpened = now - windowStart <= LiveOpsPush::kStartGrace;
+                const bool bJustOpened = now - windowStart <= LiveOpsPushConstant::kStartGrace;
                 if ( bKnown || bJustOpened == false )
                     continue;
                 PushNotificationMessage message;
-                (void)findParameter( definition._eventID, LiveOpsPush::kTitleParameter, message._titleKey ); // 선택 값이다 — 없으면 비우고 아래가 거른다
-                (void)findParameter( definition._eventID, LiveOpsPush::kBodyParameter, message._bodyKey );   // 선택 값이다 — 없으면 비우고 아래가 거른다
-                (void)findParameter( definition._eventID, LiveOpsPush::kLinkParameter, message._deepLink );  // 선택 값이다 — 없으면 비우고 아래가 거른다
+                (void)tryGetParameter( definition._eventID, LiveOpsPushConstant::kTitleParameter, message._titleKey ); // 선택 값이다 — 없으면 비우고 아래가 거른다
+                (void)tryGetParameter( definition._eventID, LiveOpsPushConstant::kBodyParameter, message._bodyKey );   // 선택 값이다 — 없으면 비우고 아래가 거른다
+                (void)tryGetParameter( definition._eventID, LiveOpsPushConstant::kLinkParameter, message._deepLink );  // 선택 값이다 — 없으면 비우고 아래가 거른다
                 if ( message._titleKey.empty() && message._bodyKey.empty() )
                     continue; // 시작 푸시를 달지 않은 이벤트이다
                 _startedBuffer.push( LiveEventStart{} );
@@ -229,7 +223,7 @@ namespace sw
             UnixMilliseconds windowEnd{};
             if ( bClientOnly && definition._bClientVisible == SW_FALSE )
                 continue;
-            if ( LiveEventRules::findOpenSpan( definition, now, windowStart, windowEnd ) == false ||
+            if ( LiveEventRules::tryGetOpenSpan( definition, now, windowStart, windowEnd ) == false ||
                  LiveEventRules::isAudienceMatch( definition, accountID, region, buildVersion ) == false )
                 continue;
             LiveEventState& state = outListEvent.emplace_back();
@@ -248,11 +242,11 @@ namespace sw
         const LiveEventDef* pDefinition = findEvent( eventID );
         UnixMilliseconds    windowStart{};
         UnixMilliseconds    windowEnd{};
-        return pDefinition != nullptr && isKillSwitchOff() == false && LiveEventRules::findOpenSpan( *pDefinition, now, windowStart, windowEnd ) &&
+        return pDefinition != nullptr && isKillSwitchOff() == false && LiveEventRules::tryGetOpenSpan( *pDefinition, now, windowStart, windowEnd ) &&
                LiveEventRules::isAudienceMatch( *pDefinition, accountID, region, buildVersion );
     }
 
-    bool LiveOpsLogic::findParameter( string_view eventID, string_view key, string& outValue ) const
+    bool LiveOpsLogic::tryGetParameter( string_view eventID, string_view key, string& outValue ) const
     {
         const LiveEventDef* pDefinition = findEvent( eventID );
         if ( pDefinition == nullptr )
@@ -332,7 +326,7 @@ namespace sw
 
     void LiveOpsLogic::submitWrite( ServiceAuditedWrite&& pendingJob, uint64 requestTag )
     {
-        _writeQueue.submit( _store, std::move( pendingJob ), requestTag, [this]()
+        _writeQueue.submit( _store, std::move( pendingJob ), requestTag, [this]
         {
             _reloadJob.request(); // 이 서버는 다음 tick 에 다시 읽고 알린다
             if ( _dependencies._pBus != nullptr )

@@ -9,8 +9,6 @@
 
 #include "Foundation/Network/Security/INetSecurityProvider.h"
 
-#include <cstring>
-
 #if defined( SW_PLATFORM_WINDOWS )
     #include "Core/Base/PlatformOSHeaders.h"
 
@@ -52,14 +50,14 @@ namespace sw
                     return false;
                 const bool bSized = output.cbData == static_cast<DWORD>( keySize );
                 if ( bSized )
-                    std::memcpy( pOutKey, output.pbData, static_cast<size_t>( keySize ) );
+                    Memory::copy( pOutKey, output.pbData, static_cast<size_t>( keySize ) );
                 SecureZeroMemory( output.pbData, output.cbData );
                 LocalFree( output.pbData );
                 return bSized;
 #elif defined( SW_PLATFORM_LINUX ) || defined( SW_PLATFORM_ANDROID ) || defined( SW_PLATFORM_WEB )
                 if ( bytes.size() != static_cast<size_t>( keySize ) )
                     return false;
-                std::memcpy( pOutKey, bytes.data(), static_cast<size_t>( keySize ) );
+                Memory::copy( pOutKey, bytes.data(), static_cast<size_t>( keySize ) );
                 return true;
 #else
     #error "Unsupported platform"
@@ -67,10 +65,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     LocalDeviceKeyProvider::LocalDeviceKeyProvider( const AbsolutePath& keyFilePath, INetSecurityProvider* pSecurityProvider )
         : _keyFilePath{ keyFilePath }
         , _mutex{}
@@ -94,7 +89,7 @@ namespace sw
             ScopedLock<mutex>       lock{ _mutex };
             expected<void>          loaded = _bLoaded == SW_TRUE ? expected<void>{} : loadOrCreateKeyLocked( setAsidePath );
             if ( loaded.has_value() )
-                std::memcpy( outKey, _arrKey, sizeof( _arrKey ) );
+                Memory::copy( outKey, _arrKey, sizeof( _arrKey ) );
             else
                 failure = std::move( loaded ).error();
         }

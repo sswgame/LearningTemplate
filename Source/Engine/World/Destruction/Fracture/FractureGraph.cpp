@@ -142,8 +142,8 @@ namespace sw
                 {
                     outListGroup[listAssign[index]].push_back( listCurrent[index] );
                 }
-                VectorUtil::removeIf( outListGroup, []( const vector<uint32>& group )
-                { return group.empty(); } );
+                VectorUtil::removeIf( outListGroup, []( const vector<uint32>& listGroup )
+                { return listGroup.empty(); } );
             }
 
             /** @brief 묶음마다 연결로 이어진 덩어리로 다시 나눕니다. */
@@ -178,11 +178,11 @@ namespace sw
                         ownerSets.unite( ownerA, ownerB );
                 }
                 vector<vector<uint32>> listSplit;
-                for ( const vector<uint32>& group : inoutListGroup )
+                for ( const vector<uint32>& listGroup : inoutListGroup )
                 {
                     vector<uint32>         listRootSeen;
                     vector<vector<uint32>> listPart;
-                    for ( const uint32 node : group )
+                    for ( const uint32 node : listGroup )
                     {
                         const uint32 root = ownerSets.findRoot( node );
                         size_t       part = 0;
@@ -197,9 +197,9 @@ namespace sw
                         }
                         listPart[part].push_back( node );
                     }
-                    for ( vector<uint32>& part : listPart )
+                    for ( vector<uint32>& listPartNode : listPart )
                     {
-                        listSplit.push_back( std::move( part ) );
+                        listSplit.push_back( std::move( listPartNode ) );
                     }
                 }
                 inoutListGroup = std::move( listSplit );
@@ -230,12 +230,12 @@ namespace sw
                     partitionNodes( inoutListBuild, listCurrent, clusterCount, listGroup );
                     splitDisconnected( inoutListBuild, listLink, leafCount, listGroup );
                     vector<uint32> listNext;
-                    for ( vector<uint32>& group : listGroup )
+                    for ( vector<uint32>& listGroupNode : listGroup )
                     {
-                        if ( group.size() == 1 )
-                            listNext.push_back( group[0] );
+                        if ( listGroupNode.size() == 1 )
+                            listNext.push_back( listGroupNode[0] );
                         else
-                            listNext.push_back( makeCluster( inoutListBuild, std::move( group ) ) );
+                            listNext.push_back( makeCluster( inoutListBuild, std::move( listGroupNode ) ) );
                     }
                     listCurrent = std::move( listNext );
                 }
@@ -339,10 +339,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     vector_reference<const uint32> FractureGraph::getChildren( uint32 node ) const
     {
         if ( node >= _listNode.size() || _listNode[node]._childCount == 0 )

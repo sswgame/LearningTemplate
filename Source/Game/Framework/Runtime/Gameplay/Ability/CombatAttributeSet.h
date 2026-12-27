@@ -21,12 +21,12 @@ namespace sw
      * @brief `CombatAttributeSet` 의 어트리뷰트 이름입니다. 데이터(XML)도 같은 철자를 씁니다.
      * @details `IncomingDamage` 와 `IncomingHealing` 은 메타 어트리뷰트이다. 이펙트가 여기에 값을 더하면 세트가 즉시 그 값을 체력으로 옮기고
      *          0 으로 되돌린다(언리얼 Lyra 의 `Damage`, `Healing` 에 해당). 그래서 피해 공식(`DamageExecution`)은 체력을 직접 깎지 않는다.
-     *          죽음, 피해 숫자, 무적 같은 규칙은 체력을 바꾸는 한 곳(`CombatAttributeSet::postGameplayEffectExecute`)에 모인다.
+     *          죽음, 피해 숫자, 무적 같은 규칙은 체력을 바꾸는 한 곳(`CombatAttributeSet::postEffectExecute`)에 모인다.
      */
     struct SW_GAME_API CombatAttributes
     {
         /** @brief `AbilityClassRegistry` 에 전투 세트가 올라 있는 클래스 이름("Combat")입니다. 어빌리티 세트 데이터의 `<AttributeSet class>` 도 같은 철자입니다. */
-        static const hashed_string& attributeSetClassName();
+        static const hashed_string& getAttributeSetClassName();
         static const hashed_string& health();
         static const hashed_string& maxHealth();
         static const hashed_string& mana();
@@ -37,10 +37,7 @@ namespace sw
         static const hashed_string& incomingDamage();
         static const hashed_string& incomingHealing();
     };
-} // namespace sw
 
-namespace sw
-{
     // ------------------------------------------------------------------------------
     // 2) CombatAttributeSet
     // ------------------------------------------------------------------------------
@@ -71,7 +68,7 @@ namespace sw
         void preAttributeChange( const hashed_string& name, float32& inoutNewValue ) override;
         void preAttributeBaseChange( const hashed_string& name, float32& inoutNewBase ) override;
         void postAttributeChange( const hashed_string& name, float32 oldValue, float32 newValue ) override;
-        void postGameplayEffectExecute( const AttributeModCallbackData& data ) override;
+        void postEffectExecute( const AttributeModCallbackData& data ) override;
         /** @brief 즉사도 피해와 같은 쓰러짐(`State.Dead` · 어빌리티 취소 · 죽음 이벤트)을 냅니다. 건 쪽은 없다. */
         void postFatalDamage() override;
 

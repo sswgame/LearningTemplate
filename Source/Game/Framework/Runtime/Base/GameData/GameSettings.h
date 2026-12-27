@@ -20,18 +20,6 @@
 namespace sw
 {
     class ValidationContext;
-    /** @brief 팩 밖에서 읽는 필수 데이터 한 줄(`<RequiredData kind pack/>`)입니다. 종류 하나에 팩 하나다. */
-    REFLECT()
-    struct SW_GAME_API RequiredDataParams
-    {
-        REFLECT_BODY();
-
-        PROPERTY( Required )
-        string _kind{};
-        PROPERTY( Required )
-        string _pack{};
-    };
-
     class XMLCatalogRoot;
     class XMLNode;
 
@@ -42,7 +30,7 @@ namespace sw
      * @brief 씬 흐름, 기본 세이브, 다국어, 입력과 범용 게임플레이 튜닝 설정입니다.
      * @details 경로 필드는 `DataPath` 이다 — 값은 팩의 gamesettings 만 넣고 코드는 문자열로 채울 수 없다. 에셋 경로는 도메인을 포함한 전역 id 이다
      *          (`game/maps/<팩>/start.scene.xml`). 시작 맵만 필수이고, 나머지 경로 칸은 적지 않으면 "읽지 않음"(`isSet` false)이며 그 뜻은 칸마다 적었다.
-     *          XML 자식 요소 이름은 필드 이름에서 앞의 `_` 를 뗀 것이고(`_startMap` → `<startMap>`), 읽기는 리플렉션 칸 표를 따른다(`loadRoot`).
+     *          칸은 `<GameSettings>` 루트의 속성이고(`startMap="…"`), 이름은 필드 이름에서 앞의 `_` 를 뗀 것이다(`XMLFields`).
      *          `GameInstance` 가 읽은 뒤 게임 서비스로 등록하고 다국어와 입력 맵을 적용한다.
      *          씬 필드는 `GameSceneSubsystem::getFirstScene` 과 `getEntranceScene` 이 쓰고, 기본 세이브 슬롯은 슬롯 없이 부른 `SaveGameSubsystem::save` 이 쓴다.
      */
@@ -93,7 +81,7 @@ namespace sw
         PROPERTY( Units = s )
         Duration _onlineHubReconnect{ Duration::zero() }; ///< 허브 서버에 다시 붙기를 기다리는 최대 초(잃은 허브 · 매치에서 돌아오는 길). 넘으면 서버의 월드를 떠난다. 0 이면 다시 붙지 않는다
 
-        /** @brief 게임 서버 세션의 투표 추방 최소 표 수입니다(1 은 2 로 올린다 — `KickBallot::kMinVoteFloor`). 0 이면 세션 추방 · 차단을 쓰지 않는다 */
+        /** @brief 게임 서버 세션의 투표 추방 최소 표 수입니다(1 은 2 로 올린다 — `VoteKickState::kMinVoteFloor`). 0 이면 세션 추방 · 차단을 쓰지 않는다 */
         PROPERTY( Min = 0, Max = 32 )
         int32 _minSessionKickVote{ 0 };
 
@@ -150,6 +138,9 @@ namespace sw
         PROPERTY()
         DataPath _statCatalog; ///< 플레이어 통계 · 업적 정의(`*.stats.xml`, `StatCatalog`). 적으면 `PlayerStatsSubsystem` 이 통계 → 업적 → 플랫폼 서비스를 잇는다. 적었는데 못 읽으면 게임 초기화가 실패한다. 적지 않으면 통계 없음
 
+        PROPERTY()
+        DataPath _contentRating; ///< 연령 등급의 공용 선언(`*.contentrules.xml`, `ContentRuleCatalog`). 적으면 `ContentRatingSubsystem` 이 규칙 · 지역 등급 · 정책을 여기서 읽는다. 적었는데 못 읽으면 게임 초기화가 실패한다. 적지 않으면 등급 없는 게임이다(막는 것이 없다)
+
         PROPERTY( Name = "gameFeatures" )
         vector<hashed_string> _listGameFeature{}; ///< 게임 범위에 켤 게임 기능 이름(`SW_GAME_FEATURE`, 적은 순서). 게임 인스턴스가 `onInitialize` 뒤 첫 씬 전에 켜 인스턴스 내내 둔다(언리얼 Game Features 의 늘 켜진 기능). 켜지 못하면 게임 초기화가 실패한다. 그 기능이 읽는 카탈로그는 이 파일의 데이터 항목에 경로가 있으면 선언된 것이다
 
@@ -170,17 +161,14 @@ namespace sw
 
     private:
         /**
-         * @brief `<GameSettings>` 루트의 표준 칸을 읽습니다(`GameDataXML::loadFromAsset`).
-         * @details 자식 요소마다 같은 이름의 리플렉션 칸을 찾아 그 형식의 텍스트 읽기(`PropertySerializer::applyPropertyText`, 경로 칸은 `DataPath` 처리기)로 넣는다.
-         *          칸 표, `<Engine>`(`PackEngineSettings` 가 읽는다) 밖의 원소는 로드 오류이고,
-         *          `PROPERTY( Required )` 칸이 빠져도 로드 오류다. 철자가 틀린 칸이 조용히 사라지지 않게 하려는 것이다.
+         * @brief `<GameSettings>` 루트의 칸과 `<RequiredData>` 줄을 읽습니다(`GameDataXML::loadFromAsset`).
+         * @details 다른 읽는 쪽의 원소(`<Engine>` · `<inputMap>`) 밖의 모르는 원소 · 속성, 빠진 `PROPERTY( Required )` 칸은 로드 오류다.
          */
-        [[nodiscard]] bool loadRoot( const XMLCatalogRoot& root, ValidationContext& context );
+        [[nodiscard]] bool loadRoot( const XMLCatalogRoot& root, ValidationContext& issues );
+        /** @brief `<RequiredData kind pack/>` 한 줄을 `_mapRequiredDataPack` 에 더합니다. 같은 종류를 두 번 적으면 오류입니다. */
+        [[nodiscard]] bool readRequiredData( const XMLNode& node, ValidationContext& issues );
     };
-} // namespace sw
 
-namespace sw
-{
     // ------------------------------------------------------------------------------
     // 2) GamePack — 팩 루트 + GameSettings
     // ------------------------------------------------------------------------------
@@ -199,7 +187,7 @@ namespace sw
 
         /**
          * @brief 필수 데이터 종류 @p kindLabel 의 에셋 id 를 @p outPath 에 만듭니다. 팩은 gamesettings 의 `<RequiredData kind pack>` 이 적은 팩(공용 `common` 등), 없으면 이 게임이 싣는 팩 목록입니다.
-         * @details 게임 인스턴스의 필수 데이터(`GameInstance::loadRequiredData`)와 게임 기능의 카탈로그(`GameFeatureScope::registerCatalog`)가 같은 규칙을 쓴다. 다른 팩은 이 게임의 팩 목록(`ContentPackList`)에 있어야 한다.
+         * @details 게임 인스턴스의 필수 데이터(`GameInstance::loadRequiredData`)와 게임 기능의 카탈로그(`ScopedGameFeature::registerCatalog`)가 같은 규칙을 쓴다. 다른 팩은 이 게임의 팩 목록(`ContentPackList`)에 있어야 한다.
          * @return 종류가 등록되지 않았거나, 매니페스트가 그 종류를 적지 않았거나, 다른 팩이 팩 목록에 없으면 그 이유입니다.
          */
         [[nodiscard]] expected<void> makeRequiredDataPath( string_view kindLabel, string& outPath ) const;

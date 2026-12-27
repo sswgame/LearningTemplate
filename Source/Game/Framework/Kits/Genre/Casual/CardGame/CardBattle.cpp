@@ -8,15 +8,12 @@
 #include "Engine/Data/Serialization/Serializer/Archive.h"
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
-#include "Engine/Data/Serialization/XML/XMLReadUtil.h"
 #include "Engine/System/Module/ModuleSharedAssetCache.h"
 
-#include "Game/Framework/Runtime/Base/GameData/ConfigRangeUtil.h"
-#include "Game/Framework/Runtime/Base/GameData/DepletingValue.h"
+#include "Game/Framework/Runtime/Base/GameData/DepletionUtil.h"
 #include "Game/Framework/Runtime/Base/GameData/GameDataXML.h"
 #include "Game/Framework/Runtime/Base/GameData/XMLCatalogElement.h"
 
-#include "Foundation/Reflection/EnumNameCache.h"
 #include "Foundation/Reflection/TypeFqn.h"
 
 namespace sw
@@ -30,34 +27,7 @@ namespace sw
             {
                 const int32 absorbed = MathUtil::min( block, amount );
                 block -= absorbed;
-                DepletingValue::take( hp, amount - absorbed );
-            }
-
-            /** @brief 원소의 쉼표 목록 속성 @p pAttribute(`종류:양`)를 읽습니다. 읽을 수 없는 칸이 있으면 오류를 남기고 false 입니다. */
-            [[nodiscard]] static bool readEffects( const XMLNode& node, const utf8* pAttribute, const hashed_string& id, ValidationContext& context, vector<CardBattleEffect>& outListEffect )
-            {
-                bool bValid = true;
-                XMLReadUtil::forEachNamedNumber( node.getAttributeText( pAttribute ), 0, XMLReadUtil::MissingValue::Reject,
-                                                 [&]( string_view token, string_view kindName, int32 amount, bool bAmount )
-                {
-                    CardBattleEffect                     effect;
-                    const optional<CardBattleEffectKind> kind  = tryParseEnum<CardBattleEffectKind>( kindName );
-                    const bool                           bKind = kind.has_value();
-                    effect._kind                               = kind.value_or( effect._kind ); // 읽지 못하면 아래에서 오류로 버린다
-                    effect._amount                             = amount;
-                    // 이 목록은 칸 읽기(readProperties)를 거치지 않으므로 `_amount` 의 `PROPERTY( Min )` 을 여기서 본다. 음수 공격은 상대 방어를 채운다.
-                    const bool bParsed = bKind && bAmount;
-                    if ( bParsed && ConfigRangeUtil::describeRangeErrors( effect ).empty() )
-                    {
-                        outListEffect.push_back( effect );
-                    }
-                    else
-                    {
-                        context.addError( "CardBattle.CardUnreadableEffect", "'%#' has an unreadable or out-of-range effect '%#'", id.c_str(), token );
-                        bValid = false;
-                    }
-                } );
-                return bValid;
+                DepletionUtil::take( hp, amount - absorbed );
             }
 
             /** @brief 더미 넷이 덱(@p cardCount 장)을 빠짐없이 한 장씩 나눠 가지는지 반환합니다. 전투 중에 카드는 더미 사이를 옮겨 다닐 뿐 늘거나 줄지 않습니다. */
@@ -75,10 +45,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     CardBattleCatalog::CardBattleCatalog()
         : _deckCatalog{}
         , _enemyCatalog{}
@@ -86,18 +53,9 @@ namespace sw
     {
     }
 
-    RunMapRules CardRunDef::buildMapRules() const
+    RunMapRules CardRunDef::makeMapRules() const
     {
-        RunMapRules rules;
-        rules._floorCount  = _floorCount;
-        rules._columnCount = _columnCount;
-        rules._pathCount   = _pathCount;
-        rules._listRule    = _listNodeRule;
-        for ( const RunForcedFloorDef& forced : _listForcedFloor )
-        {
-            (void)rules.forceFloor( forced ); // 층 밖 번호는 읽을 때(`loadRun`) 거절했다
-        }
-        return rules;
+        return RunMapRules::make( _floorCount, _columnCount, _pathCount, _listNodeRule, _listForcedFloor );
     }
 
     XMLElementReadResult CardBattleCatalog::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
@@ -107,7 +65,7 @@ namespace sw
         static constexpr Element kArrElement[] = {
             Element::of<&CardBattleCatalog::loadCard>( "Card" ),
             Element::of<&CardBattleCatalog::_deckCatalog>( "Deck" ).uncounted(),
-            Element::of<&CardBattleCatalog::loadEnemy>( "Enemy" ).uncounted(),
+            Element::of<&CardBattleCatalog::_enemyCatalog>( "Enemy" ).uncounted(),
             Element::of<&CardBattleCatalog::loadRun>( "Run" ).uncounted(),
         };
         return XMLCatalogLoader::readInDocumentOrder( *this, root, context, kArrElement );
@@ -115,16 +73,8 @@ namespace sw
 
     bool CardBattleCatalog::loadCard( const XMLNode& node, ValidationContext& context )
     {
-        auto [def, bRead]   = XMLFields::readProperties<CardBattleCardDef>( node, context );
-        const bool bEffects = CardBattleInternal::readEffects( node, "effects", def._id, context, def._listEffect );
-        return bRead && bEffects && GameDataXML::addUnique( def, context, *this );
-    }
-
-    bool CardBattleCatalog::loadEnemy( const XMLNode& node, ValidationContext& context )
-    {
-        auto [def, bRead]   = XMLFields::readProperties<CardBattleEnemyDef>( node, context );
-        const bool bIntents = CardBattleInternal::readEffects( node, "intents", def._id, context, def._listIntent );
-        return bRead && bIntents && GameDataXML::addUnique( def, context, _enemyCatalog );
+        const auto [def, bRead] = XMLFields::readProperties<CardBattleCardDef>( node, context );
+        return bRead && GameDataXML::addUnique( def, context, *this );
     }
 
     bool CardBattleCatalog::loadRun( const XMLNode& node, ValidationContext& context )
@@ -166,16 +116,21 @@ namespace sw
             context.addError( "CardRun.FloorOutside", "run '%#' fixes floor %# outside its %# floors", def._id.c_str(), forced._index, def._floorCount );
             bValid = false;
         }
-        // 상대가 없는 노드 종류(오타 포함)는 판이 그 자리에서 멈추므로 읽을 때 거절한다.
+        // 상대가 없는 노드 종류(오타 포함)는 판이 고를 상대가 없으므로 읽을 때 거절한다. 고정 층의 종류도 지도에 그대로 놓인다.
+        const auto requireEncounter = [&]( const hashed_string& kind )
+        {
+            if ( def.isBattleKind( kind ) == false || VectorUtil::findBy<&CardRunEncounterDef::_kind>( def._listEncounter, kind ) != nullptr )
+                return;
+            context.addError( "CardRun.NodeWithoutEncounter", "run '%#' has a node kind '%#' without an <Encounter>", def._id.c_str(), kind.c_str() );
+            bValid = false;
+        };
         for ( const RunNodeRule& rule : def._listNodeRule )
         {
-            const bool bNoEnemyKind = rule._kind == hashed_string( "Rest" ) || rule._kind == hashed_string( "Altar" );
-            const bool bEncounter   = VectorUtil::findBy<&CardRunEncounterDef::_kind>( def._listEncounter, rule._kind ) != nullptr;
-            if ( bNoEnemyKind == false && bEncounter == false )
-            {
-                context.addError( "CardRun.NodeWithoutEncounter", "run '%#' has a node kind '%#' without an <Encounter>", def._id.c_str(), rule._kind.c_str() );
-                bValid = false;
-            }
+            requireEncounter( rule._kind );
+        }
+        for ( const RunForcedFloorDef& forced : def._listForcedFloor )
+        {
+            requireEncounter( forced._kind );
         }
         return bValid && GameDataXML::addUnique( def, context, _runCatalog );
     }
@@ -330,6 +285,17 @@ namespace sw
         return true;
     }
 
+    bool CardBattle::addCardToHand( const hashed_string& cardID )
+    {
+        const optional<int32> defIndex = _pCatalog->findIndex( cardID );
+        const bool            bRoom    = _phase == MatchResult::Ongoing && _hand.getCount() < _settings._handLimit;
+        if ( defIndex.has_value() == false || bRoom == false )
+            return false;
+        _hand.push( Card{ static_cast<uint16>( _listDefIndex.size() ), 0, 0 } );
+        _listDefIndex.push_back( *defIndex );
+        return true;
+    }
+
     void CardBattle::endTurn()
     {
         if ( _phase != MatchResult::Ongoing )
@@ -366,22 +332,18 @@ namespace sw
             if ( io.isReading() )
             {
                 const optional<int32> found = _pCatalog->findIndex( defID );
-                if ( io.check( found.has_value() ) )
+                if ( io.validate( found.has_value() ) )
                     defIndex = *found;
             }
         } );
         if ( io.isWriting() || io.isOk() == false )
             return;
-        io.check( _playerHP <= _settings._playerHP ); // 상한은 설정이 정한다
+        io.validate( _playerHP <= _settings._playerHP ); // 상한은 설정이 정한다
         // 끝난 판은 끝난 이유가 값에 남는다(이긴 적 없는데 이겼다고 적은 바이트를 받지 않는다).
-        io.check( ( _phase != MatchResult::Win || _enemy._hp == 0 ) && ( _phase != MatchResult::Lose || _playerHP == 0 ) );
-        io.check( _hand.getCount() <= _settings._handLimit && CardBattleInternal::isPileSetExactlyDeck( { &_drawPile, &_hand, &_discardPile, &_exhaustPile }, _listDefIndex.size() ) );
+        io.validate( ( _phase != MatchResult::Win || _enemy._hp == 0 ) && ( _phase != MatchResult::Lose || _playerHP == 0 ) );
+        io.validate( _hand.getCount() <= _settings._handLimit && CardBattleInternal::isPileSetExactlyDeck( { &_drawPile, &_hand, &_discardPile, &_exhaustPile }, _listDefIndex.size() ) );
     }
 
-} // namespace sw
-
-namespace sw
-{
-    /** 쓰는 쪽은 공유 캐시의 한 벌을 받는다(`SharedAssetCache<CardBattleCatalog>::acquire`). 경로 규칙 없이 접미사로 가르는 종류라 카탈로그 편집기에는 나오지 않는다. */
+    /** 쓰는 쪽은 공유 캐시의 한 벌을 받는다(`SharedAssetCache<CardBattleCatalog>::acquire`). */
     SW_MODULE_SHARED_ASSET_CACHE( CardBattleCatalog, CardBattleCatalog, SW_KIT_API, CardBattleCatalog::kAssetType.withLoader( AssetTypeLoader::of<CardBattleCatalog>( MemoryTag::Game ) ) );
 } // namespace sw

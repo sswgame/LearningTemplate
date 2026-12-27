@@ -14,7 +14,7 @@ namespace sw
 {
     bool NativeWindowEvent::isMouseInput() const
     {
-        const PlatformInputEvent* const pInput = tryGetPlatformInput();
+        const PlatformInputEvent* const pInput = findPlatformInput();
         return pInput != nullptr && pInput->isMouse();
     }
 
@@ -22,13 +22,13 @@ namespace sw
     {
         if ( _message == kMessageTextInput )
             return true; // 조합 · 확정 글(`CallbackInputWindow::queueTextInput`) — X11 짝과 같다
-        const PlatformInputEvent* const pInput = tryGetPlatformInput();
+        const PlatformInputEvent* const pInput = findPlatformInput();
         return pInput != nullptr && pInput->isKeyboard();
     }
 
     bool NativeWindowEvent::isInputRelease() const
     {
-        const PlatformInputEvent* const pInput = tryGetPlatformInput();
+        const PlatformInputEvent* const pInput = findPlatformInput();
         return pInput != nullptr && pInput->isRelease();
     }
 } // namespace sw

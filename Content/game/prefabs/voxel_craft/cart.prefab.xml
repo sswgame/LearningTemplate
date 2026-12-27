@@ -1,7 +1,0 @@
-<Prefab formatVersion="0" name="VoxelRailCart">
-	<GameObject _schemaVersion="0" _name="VoxelRailCart" _bActive="true">
-		<_listComponent>
-			<MeshComponent _localID="163493842152903304" _componentName="MeshComponent" _bActive="true" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _meshID="Cube" _materialPath="guid:51749176fa5a59f663092304d160221f" _boundsRadius="0.866" _bVisible="true" />
-		</_listComponent>
-	</GameObject>
-</Prefab>

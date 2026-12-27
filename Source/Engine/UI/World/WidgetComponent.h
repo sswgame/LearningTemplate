@@ -46,12 +46,9 @@ namespace sw
     enum class WidgetSpace : uint8
     {
         Screen, ///< 월드 점을 화면에 투영해 HUD 처럼 보입니다. 크기가 일정하고 가려지지 않습니다.
-        World   ///< 렌더 텍스처에 그려 3D 사각형에 붙입니다. 깊이에 가려지고 원근이 있습니다.
+        World,  ///< 렌더 텍스처에 그려 3D 사각형에 붙입니다. 깊이에 가려지고 원근이 있습니다.
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 화면 마커 하나의 이번 프레임 위치입니다(`WidgetComponent::computeMarkerPlacement` 의 결과). */
     struct WidgetMarkerPlacement
     {
@@ -62,10 +59,7 @@ namespace sw
         uint8   _bVisible{ SW_TRUE };  ///< 보이는지 나타냅니다(카메라 뒤나 화면 밖이고 가장자리에 붙이지 않거나, 최대 거리 밖이면 false).
         uint8   _bClamped{ SW_FALSE }; ///< 화면 밖이라 가장자리에 붙였는지 나타냅니다(방향 화살표 상태).
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 마커 위젯 찾기의 지난 답입니다. 마커마다 프레임마다 트리의 번호 표를 뒤지지 않게 합니다.
      * @details 화면 핸들 · 트리 구조 세대 · 위젯 번호가 모두 지난번과 같을 때만 지난 포인터를 냅니다. 위젯이 떨어지면 세대가 오르고, 다시 연 화면은 핸들이 다릅니다.
@@ -101,10 +95,7 @@ namespace sw
         float3                   _gpuCameraPosition{};
         const UIScreen*          _pMarkerScreen{ nullptr }; ///< 서비스의 마커 화면입니다(갱신마다 한 번 찾는다. 닫기는 지연이라 갱신 동안 산다)
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class WidgetComponent
      * @brief 오브젝트 위치에 위젯 하나를 띄웁니다.
@@ -136,7 +127,7 @@ namespace sw
         /** @brief 등록을 해제합니다(화면 마커 위젯을 뗍니다). */
         void onEndPlay() override;
         /** @brief 플레이 중 인스펙터에서 바꾼 `World Size` 를 사각형 메시에도 건다(광선 판정과 보이는 사각형이 같아야 한다). */
-        void onPropertyChanged( hashed_string propertyName ) override;
+        void onPropertyChanged( PropertyName propertyName ) override;
 
         /** @brief 띄울 위젯을 넘깁니다. 시작 뒤면 곧바로 마커로 붙고, 시작 전이면 시작할 때 붙습니다(기존 위젯은 지웁니다). */
         void setContent( unique_ptr<Widget> content );
@@ -206,9 +197,9 @@ namespace sw
          * @brief 등록할 위젯 컴포넌트 서비스를 바꿉니다. 기존 서비스에서 마커를 떼고 등록을 해제한 뒤, 새 서비스에 등록하고 마커를 붙입니다. nullptr 이면 해제만 합니다.
          * @details 시작할 때 씬이 받은 엔진 범위의 서비스로 부르고(서버처럼 없으면 아무것도 하지 않는다), 끝날 때 nullptr 로 부른다. 테스트는 자기 서비스를 넘긴다.
          */
-        void linkUIService( UIWidgetComponentSubsystem* pService );
+        void linkWidgetSubsystem( UIWidgetComponentSubsystem* pService );
         /** @brief 서비스가 먼저 종료된 경우 등록과 마커를 알림 없이 잊습니다(`UIWidgetComponentSubsystem::shutdownSubsystem` 이 부릅니다). */
-        void removeUIService();
+        void onWidgetSubsystemRemoved();
 
         // --- World(렌더 텍스처 사각형) -----------------------------------------------
         /** @brief World 의 렌더 텍스처 크기입니다(픽셀 = UI 단위, 배율 1). `_drawSize` 를 쓰며, 없으면 기본 256 × 128 입니다. */
@@ -230,8 +221,8 @@ namespace sw
         bool canAcceptWorldInput() const { return _space == WidgetSpace::World && _bAcceptsInput && _worldTree != nullptr; }
         void setAcceptsInput( bool bAccepts ) { _bAcceptsInput = bAccepts; }
         /** @brief 물리 바디가 광선(World 입력) · 카메라와 마커 점 사이(Screen 마커)를 막으면 입력을 받지 않거나 마커를 숨깁니다. */
-        void setOccludedByPhysics( bool bOccluded ) { _bOccludedByPhysics = bOccluded; }
-        bool isOccludedByPhysics() const { return _bOccludedByPhysics; }
+        void setOcclusionCheckEnabled( bool bOccluded ) { _bOccludedByPhysics = bOccluded; }
+        bool isOcclusionCheckEnabled() const { return _bOccludedByPhysics; }
         /**
          * @brief 광선이 이 위젯의 사각형을 맞히는 자리를 위젯 좌표로 구합니다. 사각형은 오브젝트의 주 씬 컴포넌트 월드 행렬에 `_worldSize` 를 곱한 것입니다(`createWorldQuad` 와 같다).
          * @param bRequireInside false 면 사각형 밖의 평면 점도 돌려줍니다(포인터를 잡은 위젯의 끌기).
@@ -301,8 +292,8 @@ namespace sw
         PROPERTY( Transient )
         WidgetMarkerCache _markerCache; ///< `_markerWidget` 찾기의 지난 답입니다.
         PROPERTY( Transient )
-        UIPointerState              _worldPointer; ///< World 위젯 트리의 호버와 포인터 잡기 상태입니다(광선 입력).
-        UIWidgetComponentSubsystem* _pUIService;   ///< 등록한 위젯 컴포넌트 서비스입니다(없으면 nullptr).
+        UIPointerState              _worldPointer;     ///< World 위젯 트리의 호버와 포인터 잡기 상태입니다(광선 입력).
+        UIWidgetComponentSubsystem* _pWidgetSubsystem; ///< 등록한 위젯 컴포넌트 서비스입니다(없으면 nullptr).
         PROPERTY( Transient )
         unique_ptr<WidgetTree> _worldTree; ///< World 위젯 트리입니다(루트는 콘텐츠).
         PROPERTY( Transient )

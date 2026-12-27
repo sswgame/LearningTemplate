@@ -13,7 +13,9 @@
 #include "Core/String/Name/NameHashIndex.h"
 #include "Core/String/StringUtil.h"
 
+#include "Engine/Data/Content/AssetIndex.h"
 #include "Engine/Data/Serialization/Layout/LayoutSerializer.h"
+#include "Engine/Data/Serialization/Reference/AssetRefBase.h"
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
 #include "Engine/Data/Serialization/XML/XMLReadUtil.h"
 #include "Engine/Gameplay/Behavior/FlagRegistry.h"
@@ -49,6 +51,18 @@ namespace sw
             /** @brief 매개변수 문자열을 종류의 형식대로 해석합니다. 읽지 못하면 까닭(오류 글에 넣는다)이고, 읽었으면 nullptr 입니다. */
             [[nodiscard]] static const utf8* parseParam( const GimmickParamInfo& paramInfo, const string& text, GimmickParamValue& outValue )
             {
+                if ( paramInfo._type == GimmickParamKind::Asset )
+                {
+                    const expected<AssetReferenceTarget> target = AssetRefBase::readTarget( text, *paramInfo._pAssetType );
+                    if ( target.has_value() == false )
+                    {
+                        if ( target.error().kind() == ErrorKind::Unsupported )
+                            return "not an asset of the type the parameter takes";
+                        return target.error().kind() == ErrorKind::InvalidArgument ? "not a valid asset reference (guid:<32 hex digits>)" : "an asset that is not in the asset index";
+                    }
+                    outValue._asset = AssetID{ target->_path };
+                    return nullptr;
+                }
                 outValue._text = text;
                 if ( paramInfo._type == GimmickParamKind::Text )
                     return nullptr;
@@ -79,10 +93,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     Gimmick::Gimmick()
         : _listNode{}
         , _listInputWire{}
@@ -383,7 +394,7 @@ namespace sw
         return context;
     }
 
-    uint32 Gimmick::gatherInputs( const NodeInstance& node ) const
+    uint32 Gimmick::collectInputs( const NodeInstance& node ) const
     {
         uint32 bits = 0;
         for ( uint32 wireIndex = 0; wireIndex < node._wireCount; ++wireIndex )
@@ -403,7 +414,7 @@ namespace sw
             NodeInstance&      node     = _listNode[nodeIndex];
             const bool         bBreaker = node._pKind->canBreakCycle();
             GimmickNodeContext context  = makeContext( node );
-            context._inputBits          = bBreaker ? node._previousInputBits : gatherInputs( node );
+            context._inputBits          = bBreaker ? node._previousInputBits : collectInputs( node );
             node._pKind->_pStep( context );
             if ( context._outputBits != node._outputBits )
             {
@@ -421,7 +432,7 @@ namespace sw
             if ( node._pKind->canBreakCycle() == false )
                 continue;
             GimmickNodeContext context = makeContext( node );
-            context._inputBits         = gatherInputs( node );
+            context._inputBits         = collectInputs( node );
             node._pKind->_pCommit( context );
             node._previousInputBits = context._inputBits;
         }
@@ -445,7 +456,7 @@ namespace sw
     {
         if ( isBuilt() == false )
             return 0;
-        const int32 stepCount = _timer.consume( frameTime );
+        const int32 stepCount = _timer.consume( frameTime ).getCount();
         for ( int32 stepIndex = 0; stepIndex < stepCount; ++stepIndex )
         {
             step();
@@ -455,7 +466,7 @@ namespace sw
 
     int32 Gimmick::consumeTime( GameSeconds frameTime )
     {
-        return isBuilt() ? _timer.consume( frameTime ) : 0;
+        return isBuilt() ? _timer.consume( frameTime ).getCount() : 0;
     }
 
     void Gimmick::resetToInitial()
@@ -560,6 +571,12 @@ namespace sw
         return _listParam[slot._index]._flag;
     }
 
+    const AssetID& Gimmick::getParamAsset( GimmickParamSlot slot ) const
+    {
+        SW_ASSERT( slot._index < _listParam.size() );
+        return _listParam[slot._index]._asset;
+    }
+
     void Gimmick::saveState( GimmickState& outState ) const
     {
         outState._stepIndex   = _stepIndex;
@@ -639,7 +656,7 @@ namespace sw
             const size_t           node     = static_cast<size_t>( *nodeIndex );
             const GimmickNodeKind& kind     = *_listNode[node]._pKind;
             const bool             bChanged = saved._kind != kind._name.getHash() || saved._stateVersion != kind._stateVersion ||
-                                  saved._listFloatState.size() != kind._floatStateCount || saved._listIntState.size() != kind._intStateCount;
+                                              saved._listFloatState.size() != kind._floatStateCount || saved._listIntState.size() != kind._intStateCount;
             // 슬롯 수가 맞은 뒤에만 값을 본다. 범위 밖 값은 스텝 함수의 인덱스 · 시프트가 된다.
             const bool bOutOfRange = bChanged == false && kind._pIsStateInRange != nullptr && kind._pIsStateInRange( saved._listIntState.data() ) == false;
             if ( bChanged || bOutOfRange )
@@ -686,7 +703,7 @@ namespace sw
             saveState( state );
         io.value( state._stepIndex );
         io.value( state._accumulator );
-        io.check( 0.0f <= state._accumulator && state._accumulator <= _stepTime ); // NaN 은 비교가 거짓이라 여기서 걸린다
+        io.validate( 0.0f <= state._accumulator && state._accumulator <= _stepTime ); // NaN 은 비교가 거짓이라 여기서 걸린다
         io.list( state._listNode, GimmickInternal::kNodeStateMinBytes, [&io]( GimmickNodeState& node )
         {
             io.value( node._id );
@@ -702,7 +719,7 @@ namespace sw
             { io.value( slot ); } );
         } );
         if ( io.isReading() && io.isOk() )
-            io.check( loadState( state, GimmickStateMatch::NodeSetChanged )._bApplied );
+            io.validate( loadState( state, GimmickStateMatch::NodeSetChanged )._bApplied );
     }
 
     uint64 Gimmick::computeStateHash() const

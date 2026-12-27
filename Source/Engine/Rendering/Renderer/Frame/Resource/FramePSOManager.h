@@ -17,11 +17,11 @@
 #include "Engine/Rendering/Graphics/RHI/RHIPipelineStateDesc.h"
 #include "Engine/Rendering/Graphics/View/RenderViewMode.h"
 #include "Engine/Rendering/Renderer/Frame/Resource/RenderPSOCache.h"
-#include "Engine/Rendering/Renderer/Pipeline/RenderGraphPassDesc.h"
 
 namespace sw
 {
     struct ExtensionProgramDesc;
+    struct RenderGraphPassDesc;
     struct RHICapabilities;
     struct ShaderCompileDesc;
 
@@ -43,7 +43,7 @@ namespace sw
     {
     public:
         /** @brief 패스의 렌더 상태를 @p desc 에 정합니다. 파이프라인 패스(@p pPassDesc)는 XML 값 그대로이고, 내부 슬롯(nullptr)은 표의 값입니다. */
-        static void applyPassRenderState( RHIPipelineStateDesc& desc, RenderPassKind passType, const RenderGraphPassDesc* pPassDesc );
+        static void applyPassRenderState( RHIPipelineStateDesc& desc, hashed_string passType, const RenderGraphPassDesc* pPassDesc );
 
         /**
          * @brief 렌더러의 디바이스 변수 · 파이프라인 에셋 · GPUScene 을 읽는 관리자를 만듭니다. 셋은 이 관리자보다 오래 산다(렌더러의 멤버).
@@ -68,13 +68,14 @@ namespace sw
         /**
          * @brief 엔진 슬롯 PSO(패스 종류 표를 enum 순서로), 파이프라인 패스 PSO(패스 이름이 열쇠), 출력 패스의 포맷별 변형을 셋업에서 만듭니다. 저장소에 이미 있는 것은 그대로 둡니다.
          * @details 출력 패스 PSO 를 하나라도 못 만들면 멈춘다(`reportFatalError`) — 화면에 낼 수 없고 다른 PSO 로 대신하지 않는다.
+         *          셰이더 핫 리로드 뒤의 다시 만들기는 다르다: 만들지 못한 칸에는 리로드 앞의 PSO 를 되돌려 계속 그리고(`RenderPSOCache::restore*PSO`), 출력 패스도 멈추지 않는다.
          *          그래픽스 · 컴퓨트 패스는 desc 를 먼저 모아 셰이더를 워커가 나눠 데우고(`warmGraphicsShaders`), PSO 는 이 스레드가 차례로 만든다(백엔드 교체 뒤 셋업이 이 길을 다시 탄다).
          *          처음 그리는 프레임에 만드는 PSO(입자 · 쿠키 아틀라스)의 셰이더도 같은 데우기에 넣는다 — 그 프레임에는 드라이버 생성만 남는다.
          */
         void createPassPSOs();
         /** @brief 소유한 저장소의 PSO · 레이아웃을 놓습니다. 빌린 저장소는 놓지 않습니다(소유자의 몫). 디바이스가 없으면 핸들만 잊습니다. */
         void release();
-        /** @brief 셰이더 핫 리로드 — 소유한 저장소에서 그 셰이더를 쓰는 PSO 와 레이아웃만 놓습니다(`RenderPSOCache::releasePSOsUsingShader`). 다시 채우기는 `createPassPSOs` 입니다. */
+        /** @brief 셰이더 핫 리로드 — 소유한 저장소에서 그 셰이더를 쓰는 PSO 만 칸에서 빼 맡아 두고 레이아웃을 버립니다(`RenderPSOCache::invalidatePSOsUsingShader`). 다시 채우기는 `createPassPSOs` 입니다. */
         void onShaderRecompiled( string_view shaderPath );
 
         /**
@@ -82,7 +83,7 @@ namespace sw
          * @details 파이프라인이 선언한 그래픽스 뷰 패스 종류면 그 종류의 첫 패스 PSO 다(`getPassPSO`) — 종류로만 묻는 쪽(비 가림 · 입자 원본 · 셋업 로그)의 자리다.
          *          패스를 실행하는 쪽은 `getPassPSO` 로 자기 패스의 것을 받는다(같은 종류가 여럿이면 둘째 패스의 PSO 가 다르다).
          */
-        RHIPipelineStateHandle getEnginePSO( RenderPassKind passType ) const;
+        RHIPipelineStateHandle getEnginePSO( hashed_string passType ) const;
         /**
          * @brief 파이프라인 그래픽스 패스 @p pass(이 파이프라인 `_listPass` 의 원소)의 PSO 입니다. 없으면(만들지 않은 종류 · 실패 · 다른 파이프라인의 서술) 0 입니다.
          * @details 열쇠는 패스 이름이다(`RenderGraphPassDesc::_name`). 서술 · 머티리얼 필터가 앞 패스와 같으면 그 패스의 PSO 를 함께 쓴다.
@@ -92,15 +93,15 @@ namespace sw
         /**
          * @brief 컴퓨트 패스 타입의 엔진 PSO 와 그 PSO 에서 풀어 둔 매개변수 표입니다(`ComputeShaderParameters::apply` 가 받는다). 없으면 빈 값입니다. 프레임 패스 규칙은 `getEnginePSO` 와 같다.
          */
-        ComputePipeline getComputePSO( RenderPassKind passType ) const;
-        /** @brief 파이프라인 컴퓨트 패스(`RenderPassKind::Compute` · 풀스크린 패스의 컴퓨트 구현) @p passName 의 PSO 와 매개변수 표입니다. 없으면 빈 값입니다. */
+        ComputePipeline getComputePSO( hashed_string passType ) const;
+        /** @brief 파이프라인 컴퓨트 패스(`Compute` · 풀스크린 패스의 컴퓨트 구현) @p passName 의 PSO 와 매개변수 표입니다. 없으면 빈 값입니다. */
         ComputePipeline findPipelineComputePSO( const hashed_string& passName ) const;
         /**
          * @brief 주 출력에 그리는 패스(Present, Canvas, RCAS)의 PSO 를 대상 포맷별로 찾습니다.
          * @details 조회만 한다. 패스 실행(태스크 워커) 중에 불리므로 없다고 만들면 안 된다. 셋업에 없는 포맷이면 대신 그리지 않고 멈춘다(`reportFatalError`) —
          *          돌려준 PSO 는 0 이 아니다. 언리얼이 PSO 초기화자의 RenderTargetFormats 를 바인딩된 타깃에서 뽑아 PSO 캐시 키로 삼는 것과 같다.
          */
-        RHIPipelineStateHandle findOutputPSO( RenderPassKind passType, RHIFormat targetFormat ) const;
+        RHIPipelineStateHandle findOutputPSO( hashed_string passType, RHIFormat targetFormat ) const;
 
         /**
          * @brief 서술들의 앞단(셰이더 컴파일 · 정점 리플렉션 · 바인딩 레이아웃, `PreparedGraphicsPSO`)을 워커가 한 번에 짓습니다(셋업 — PSO 는 뒤의 `getOrCreateGlobalPSO` 가
@@ -115,6 +116,7 @@ namespace sw
          * @brief 서술 @p desc 의 PSO 를 찾거나 만듭니다(키 = 서술체 지문). 서술은 그 기능이 짓는다 — 쿠키 아틀라스(`LightCookieAtlas::makeCellPSODesc`) · 층 굽기
          *        (`TextureLayerBakeRequest::makePSODesc`) · 확장 프로그램(`ExtensionProgramDesc::makePSODesc`). 언리얼처럼 기능이 PSO 서술을 들고 저장소는 서술만 받는다.
          * @details 기록 중에는 부르지 않는다(셋업 · 프레임 프리패스). 실패(0)도 저장소에 적어 같은 컴파일을 되풀이하지 않는다 — 부르는 쪽은 0 을 보고 그리지 않는다.
+         *          셰이더 핫 리로드 뒤에 다시 만들지 못하면 리로드 앞의 PSO 를 되돌려 그것을 돌려준다.
          * @param pPurpose 실패 로그에 적을 쓰임(예: "2D light cookie atlas")입니다.
          */
         RHIPipelineStateHandle getOrCreateGlobalPSO( const RHIPipelineStateDesc& desc, const utf8* pPurpose );
@@ -137,7 +139,7 @@ namespace sw
         /** @brief 빌더가 끝낸 머티리얼 변형을 저장소에 합칩니다(스레드를 쓰지 않으면 이 자리에서 만든다). 셋업 구간에서만 부릅니다. */
         void pollMaterialPSOBuilds();
         /** @brief 이번 프레임의 (배치 변형 조건, 패스 PSO, 보기 모드) → PSO 표를 짓습니다. `ensureMaterialPSOs` 와 마지막 `pollMaterialPSOBuilds` 뒤, 기록 전에 한 번 부릅니다. */
-        void buildBatchPSOTable( uint32 viewModeMask );
+        void populateBatchPSOTable( uint32 viewModeMask );
         /**
          * @brief 그리기 하나의 표 줄을 찾습니다 — 배치 b 의 PSO 는 `outPSO[ outListVariant[ b ] ]` 다. 이번 프레임 표에 없는 그리기(엔진 패스 PSO 가 아니거나 모으지 않은 보기 모드)면 false 입니다.
          * @details 기록 전에 풀어 둔 값이라 잠금이 없다 — 드로우가 배치마다 저장소를 물으면 병렬 기록의 스레드가 뮤텍스 하나를 배치 × 패스만큼 다툰다(언리얼은 메시 드로우 커맨드가 PSO 번호를 들고 있다).

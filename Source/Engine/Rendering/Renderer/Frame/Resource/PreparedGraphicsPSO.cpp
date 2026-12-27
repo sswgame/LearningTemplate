@@ -12,7 +12,11 @@ namespace sw
     void PreparedGraphicsPSO::prepare( const IRHIDevice& device, const RHIPipelineStateDesc& desc, ShaderBindingLayoutCache& layoutCache )
     {
         _bCompiled = device.compilePipelineStages( desc, _stages );
-        _pLayout   = _bCompiled ? &layoutCache.getOrCreate( desc, device.getBackendType() ) : nullptr;
+        // 컴파일 뒤에 진 앞단(정점 리플렉션 · 장치 기능 검증)도 레이아웃을 싣는다 — 머티리얼 구조가 바뀌었는지 알아야 옛 PSO 로 되돌릴지 정한다(`RenderPSOCache::restore*PSO`).
+        const bool bPixelReady  = desc._pixelShaderPath.empty() || _stages._pixel.isPresent();
+        const bool bStagesReady = _stages._vertex.isPresent() && bPixelReady;
+        const bool bNeedsLayout = _bCompiled || bStagesReady;
+        _pLayout                = bNeedsLayout ? &layoutCache.getOrCreate( desc, device.getBackendType(), device.getCapabilities() ) : nullptr;
     }
 
     RHIPipelineState PreparedGraphicsPSO::create( IRHIDevice& device ) const

@@ -12,9 +12,12 @@
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Data/Content/AssetTypeRegistry.h"
+#include "Engine/Data/Serialization/XML/NamedText.h"
 #include "Engine/UI/Animation/UIAnimation.h"
 #include "Engine/UI/Document/UIBindingDef.h"
 #include "Engine/UI/Screen/UIScreen.h"
+
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {
@@ -24,6 +27,22 @@ namespace sw
     class AssetTagSet;
     class UIDocumentCacheSubsystem;
     class Widget;
+
+    /**
+     * @brief 문서 요소 하나(위젯 · 구조체 칸 · 목록 줄)의 속성과 본문입니다.
+     * @details 문서 읽기는 요소를 값으로 풀지 않고 바인딩 식을 떼어 낸 사본(`UIDocumentNode::_propertyXML`)으로 옮긴다 — 값은 만들 때 `XMLSerializer` 가 위젯 형식으로 읽는다.
+     *          그래서 속성은 열린 이름 목록이, 글은 본문 칸이 받는다.
+     */
+    REFLECT()
+    struct UIDocumentElementDef
+    {
+        REFLECT_BODY();
+
+        PROPERTY( ExtraAttributes )
+        vector<NamedText> _listAttribute{};
+        PROPERTY( ElementText )
+        string _text{};
+    };
 
     /**
      * @struct UIDocumentNode
@@ -39,10 +58,7 @@ namespace sw
         vector<uint32>       _listChildIndex{}; ///< 자식 노드 인덱스입니다(`UIDocumentAsset::_listNode`, 문서 순서).
         uint32               _sourceLine{ 0 };  ///< 요소가 시작하는 줄입니다.
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @struct UIDocumentAsset
      * @brief UI 문서 하나입니다(`UIDocumentCacheSubsystem` 가 경로별로 나눠 줍니다). 루트 `UIDocument` 아래에 화면 서술, 스타일 시트 목록, 루트 위젯 하나가 있습니다.
@@ -72,8 +88,8 @@ namespace sw
             { kExtension, AssetSuffixRole::Plain },
         };
         /** @brief 이 에셋 종류입니다(등록은 `UIDocumentAsset.cpp` 의 `SW_ASSET_TYPE`). */
-        static constexpr AssetTypeDef kAssetType{ "UIDocumentAsset", kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} };
-        static constexpr utf8         kRootElementName[] = "UIDocument";
+        static constexpr AssetTypeDesc kAssetType{ "UIDocumentAsset", kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} };
+        static constexpr utf8          kRootElementName[] = "UIDocument";
 
         string                 _path{}; ///< 정규화한 경로입니다(캐시 키).
         UIScreenDef            _screenDesc{};
@@ -101,7 +117,7 @@ namespace sw
                                                                 uint32 parentDepth ) const;
         /**
          * @brief 위젯 타입 @p type 의 기본값 인스턴스를 리플렉션 기본 생성자(`$ctor`)로 sw 할당자 블록에 만듭니다. 만들 수 없으면(추상 타입이거나 생성자가 없음) nullptr 입니다.
-         * @details `unique_ptr<Widget>` 의 해제자(`sw_delete`)가 가상 소멸자를 부르고 같은 블록을 해제하므로, `make_unique` 로 만든 것과 짝이 맞는다.
+         * @details `unique_ptr<Widget>` 의 해제자(`Memory::destroy`)가 가상 소멸자를 부르고 같은 블록을 해제하므로, `make_unique` 로 만든 것과 짝이 맞는다.
          */
         static unique_ptr<Widget> createWidget( const TypeInfo& type );
     };

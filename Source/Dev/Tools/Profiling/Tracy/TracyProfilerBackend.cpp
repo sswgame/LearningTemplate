@@ -182,10 +182,7 @@ namespace sw
 
         TracyProfilerBackend TracyProfilerBackendInternal::s_tracy{};
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     bool TracyProfilerBackend::start( bool bObserveAllocations )
     {
         if ( isCompiled() == false )

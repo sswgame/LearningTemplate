@@ -26,28 +26,38 @@ namespace sw
     struct TraversalInput;
     struct TraversalOutput;
 
-    /** @brief 지금 이동 방식입니다. 서로 배타적이라 깃발 여럿 대신 값 하나입니다. */
+    // 이동 방식의 목록이다. 칸은 이름, 고정한 점(로프 · 벽 · 난간 · 구역 · 레일)에 기대는 방식인지(`CharacterTraversalState::isHolding` — 링크를 넘으면 놓는다)다.
+    // 열거자(`TraversalMode`)와 기대는 방식 판정이 여기서 나온다 — 방식을 더하면 여기 한 줄이고, 그 방식의 한 걸음은 `CharacterTraversalDef::step` 의 갈래에 적는다
+    // (손 · 발 접점이 있으면 `computeContacts` 에도). 차례는 바꾸지 않고 뒤에만 더한다.
+    // clang-format off
+#define SW_TRAVERSAL_MODE_LIST( X )                                                  \
+    X( None,      false ) /* 걷기 · 점프 · 헤엄(컨트롤러의 방식) */                  \
+    X( ZoneClimb, true  ) /* 오르기 구역(`ClimbZoneComponent`)에 매달렸다 */         \
+    X( FreeFall,  false ) /* 자유 낙하 */                                            \
+    X( Parachute, false ) /* 낙하산 */                                               \
+    X( Glide,     false ) /* 활강(행글라이더 · 윙수트) */                            \
+    X( Swing,     true  ) /* 로프 진자 */                                            \
+    X( Zip,       true  ) /* 고정점으로 당겨 붙기 */                                 \
+    X( WallRun,   true  )                                                            \
+    X( WallClimb, true  )                                                            \
+    X( LedgeHang, true  )                                                            \
+    X( Mantle,    true  ) /* 난간 올라서기 */                                        \
+    X( Vault,     true  ) /* 낮은 장애물 넘기 */                                     \
+    X( Slide,     false )                                                            \
+    X( Ride,      false ) /* 보드 · 스케이트 */                                      \
+    X( Grind,     false ) /* 레일 타기 */                                            \
+    X( Fallen,    false ) /* 넘어짐 */                                               \
+    X( Skyline,   true  ) /* 머리 위 레일에 매달려 타기 */
+    // clang-format on
+
+#define SW_TRAVERSAL_MODE_ENUMERATOR( id, bHolding ) id,
+    /** @brief 지금 이동 방식입니다(`SW_TRAVERSAL_MODE_LIST`). 서로 배타적이라 깃발 여럿 대신 값 하나입니다. */
     ENUM()
     enum class TraversalMode : uint8
     {
-        None = 0,  ///< 걷기 · 점프 · 헤엄(컨트롤러의 방식)
-        ZoneClimb, ///< 오르기 구역(`ClimbZoneComponent`)에 매달렸다
-        FreeFall,  ///< 자유 낙하
-        Parachute, ///< 낙하산
-        Glide,     ///< 활강(행글라이더 · 윙수트)
-        Swing,     ///< 로프 진자
-        Zip,       ///< 고정점으로 당겨 붙기
-        WallRun,
-        WallClimb,
-        LedgeHang,
-        Mantle, ///< 난간 올라서기
-        Vault,  ///< 낮은 장애물 넘기
-        Slide,
-        Ride,    ///< 보드 · 스케이트
-        Grind,   ///< 레일 타기
-        Fallen,  ///< 넘어짐
-        Skyline, ///< 머리 위 레일에 매달려 타기
+        SW_TRAVERSAL_MODE_LIST( SW_TRAVERSAL_MODE_ENUMERATOR )
     };
+#undef SW_TRAVERSAL_MODE_ENUMERATOR
 
     /** @brief 공력 값입니다. 가속은 상대 속도 s 에 대해 양력 `_liftCoefficient`·s², 항력 `_dragCoefficient`·s² 입니다(단위 질량). 항공기 비행 모델도 같은 식을 씁니다. */
     REFLECT()
@@ -69,10 +79,7 @@ namespace sw
         /** @brief 속력 @p speed 의 양력 가속 크기입니다. 실속 속력 아래에서 줄고 중력의 몇 배를 넘지 않습니다. */
         float32 computeLiftAcceleration( float32 speed, float32 liftScale, float32 gravity ) const;
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 지면 재질별 마찰 배율입니다. */
     REFLECT()
     struct SW_GAME_API SurfaceGripDef
@@ -131,10 +138,7 @@ namespace sw
         /** @brief 재질 @p surface 의 마찰 배율입니다. 적지 않은 재질은 1 입니다. */
         float32 computeSurfaceFriction( const hashed_string& surface ) const;
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 이동 방식의 조절 값입니다. 저작 칸이라 `CharacterMovementComponent::copyTuning` 이 서버 몸에 옮깁니다. */
     REFLECT()
     struct SW_GAME_API CharacterTraversalDef
@@ -180,6 +184,8 @@ namespace sw
         float32 _releaseBoost{ 4.0f }; ///< 점프로 놓거나 당겨 붙기 중 점프할 때 더하는 위 속도
         PROPERTY( DisplayName = "Zip Speed", Min = 0.0, Units = "m/s" )
         float32 _zipSpeed{ 22.0f };
+        PROPERTY( DisplayName = "Zip Ledge Reach", Tooltip = "After a zip, a standable top at most this far above the anchor is climbed onto (Sekiro grapple onto roofs and branches); 0 always lets go", Min = 0.0, Units = "m" )
+        float32 _zipLedgeReach{ 1.0f };
 
         PROPERTY( DisplayName = "Wall Run Speed", Min = 0.0, Units = "m/s" )
         float32 _wallRunSpeed{ 7.5f };
@@ -203,6 +209,10 @@ namespace sw
         float32 _slideFriction{ 5.0f };
         PROPERTY( DisplayName = "Long Jump Boost", Min = 0.0 )
         float32 _longJumpBoost{ 1.25f }; ///< 슬라이드 중 점프는 수평 속도에 이 배율
+        PROPERTY( DisplayName = "Slip Surfaces", Tooltip = "Surfaces that start a slide by themselves on a slope (Journey sand); friction scales the slide friction" )
+        vector<SurfaceGripDef> _listSlipSurface{};
+        PROPERTY( DisplayName = "Slip Slope", Min = 0.0, Max = 1.57, Units = rad )
+        float32 _slipSlopeAngle{ 0.2f }; ///< 이보다 가파른 `_listSlipSurface` 비탈에서 단추 없이 미끄러진다(rad). `_bParkour` 와 상관없다
 
         PROPERTY( DisplayName = "Ride Gear" )
         RideGearDef _rideGear{};
@@ -223,10 +233,7 @@ namespace sw
         /** @brief 상태 @p state 의 손 · 발 접점입니다. */
         TraversalContacts computeContacts( const CharacterTraversalState& state, const float3& feet, float32 facingYaw ) const;
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 다음 걸음으로 이어 가는 이동 방식 상태 전부입니다(복제 · 예측 · 스냅샷). */
     REFLECT()
     struct SW_GAME_API CharacterTraversalState
@@ -264,11 +271,10 @@ namespace sw
         void enter( TraversalMode mode );
         /** @brief 잡은 것(로프 · 벽 · 난간)을 놓고 @p cooldown 동안 다시 잡지 않습니다. */
         void release( Duration cooldown );
+        /** @brief 지금 방식이 고정한 점(로프 · 벽 · 난간)에 기대는 방식인지입니다(목록 `SW_TRAVERSAL_MODE_LIST` 의 둘째 칸). 링크를 넘으면 놓습니다. */
+        bool isHolding() const;
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 광선 결과입니다. */
     struct TraversalHit
     {

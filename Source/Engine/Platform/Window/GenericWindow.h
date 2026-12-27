@@ -99,10 +99,7 @@ namespace sw
         void*  _pDisplay{ nullptr }; ///< X11 `Display*`
         uint64 _window{ 0 };         ///< X11 `Window`
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class GenericWindow
      * @brief 애플리케이션의 주 화면이나 보조 화면을 추상화하는 기본 인터페이스입니다.
@@ -191,8 +188,12 @@ namespace sw
          */
         void simulateAppInterruption( uint32 tickCount );
         /**
-         * @brief 이 프로세스가 입력 포커스를 가졌는지입니다(Win32 `WM_ACTIVATEAPP`, X11 `FocusIn` · `FocusOut`, Wayland 키보드 enter · leave).
-         * @details 처음에는 false 다 — 활성화 통보가 와야 true 가 된다. Win32 는 창 하나가 아니라 앱 단위로 본다(에디터의 떠 있는 ImGui 창으로 옮겨도 배경이 아니다).
+         * @brief 이 앱의 창이 창 시스템의 키보드 입력 자리(전경)를 가졌는지입니다. 프레임 페이싱의 전경 · 배경(`FramePacer`)이 읽는다.
+         * @details 규칙은 플랫폼마다 같다. 창 시스템 전체에 하나뿐인 사실을 따르고(Win32 전경 창의 프로세스, X11 입력 포커스, Wayland 키보드 enter · leave, Android 창 포커스,
+         *          웹 `document.hasFocus()` · window `focus` · `blur`), 창 하나가 아니라 앱 단위로 본다(에디터의 떠 있는 ImGui 창으로 옮겨도 배경이 아니다).
+         *          Win32 의 활성화 메시지(`WM_ACTIVATEAPP` · `WM_ACTIVATE`)는 스레드 메시지 큐 안의 사실이라 따르지 않는다 — 전경 권한 없이 띄운 창도 제 큐에서는 활성이라
+         *          창 넷이 함께 포커스를 쥔 것으로 남았다(`Win32Window::processMessages`).
+         *          처음에는 false 이고 창 시스템이 알려야 true 가 된다. Android 만 창을 만들 때 true 로 둔다(창 포커스 통보를 창 객체가 서기 전의 글루가 먼저 꺼낸다 — `AndroidWindow::waitForInitialSurface`).
          */
         [[nodiscard]] bool hasFocus() const { return _bFocused == SW_TRUE; }
 
@@ -206,7 +207,7 @@ namespace sw
         /**
          * @brief X11 창이면 서버 연결(`Display*`)과 창 ID 를 @p outHandles 에 담고 true 입니다.
          * @details 연결 포인터는 창 시스템마다 다른 것이다(Wayland 는 `wl_display*`). 이를 `Display*` 로 읽으면 `DefaultScreen` 에서 죽는다(CI Wayland 스모크 SIGSEGV).
-         *          그래서 연결만 따로 꺼내는 길(`getNativeDisplay`)은 보호 구역에만 두고, X11 호출은 종류 확인과 값 확인이 함께 있는 이 함수로만 얻는다.
+         *          그래서 연결만 따로 꺼내는 길(`findNativeDisplay`)은 보호 구역에만 두고, X11 호출은 종류 확인과 값 확인이 함께 있는 이 함수로만 얻는다.
          * @return X11 창이 아니거나(Wayland · Win32) 연결 · 창 ID 가 아직 없으면 false 이며 @p outHandles 는 비어 있다.
          */
         [[nodiscard]] bool tryGetX11Surface( X11SurfaceHandles& outHandles ) const;
@@ -333,6 +334,15 @@ namespace sw
         /** @brief 글 커서의 자리를 알립니다. 같은 자리면 아무것도 하지 않는다. 다시 만든 창에도 그대로 적용된다. 창 스레드(메인 스레드)에서만 부릅니다. */
         void setTextInputArea( const WindowTextInputArea& area );
 
+        // ---- 모션 센서(기기 본체 자이로). 값은 `PlatformInputKind::DeviceGyro` 로 온다 ----
+        /**
+         * @brief 자이로(기기 본체 · 패드 자체)를 쓰려는지 알립니다. 가상이 아니다 - 값이 바뀔 때만 `applyMotionSensorWanted` 로 내려간다.
+         * @details 원할 때만 센서를 켜고(Android 전력) 웹은 그때만 권한을 청한다. 창 스레드(메인 스레드)에서만 부릅니다.
+         */
+        void requestMotionSensor( bool bWanted );
+        /** @brief 자이로를 원하는지입니다. */
+        [[nodiscard]] bool isMotionSensorWanted() const { return _bMotionSensorWanted == SW_TRUE; }
+
         /**
          * @brief 창 방식과 (창 모드일 때의) 클라이언트 크기를 바꿉니다.
          * @details 크기가 바뀌면 플랫폼의 크기 통보가 대기 크기를 적고, 다음 프레임 시작의 `applyPendingResize` 가 `registerResizeCallback` 의 콜백을 부른다.
@@ -353,6 +363,8 @@ namespace sw
         /**
          * @brief 자기 창에 포커스를 잃거나(@p bFocused false) 얻는 OS 이벤트를 보내 실제 이벤트 경로를 타게 합니다. OS 포커스는 그대로입니다. 창 스레드(메인 스레드)에서만 부른다.
          * @details 자동화 시나리오(`PostWindowMessage` 의 `KillFocus` · `SetFocus`)가 부른다. Win32 는 이 호출 안에서 처리기가 돌고(`SendMessageW`), X11 은 다음 `processMessages` 가 받는다.
+         *          받은 뒤에는 `hasFocus` 도 @p bFocused 다 — 창이 화면에 보여 포커스를 쥔 실행에서도 시나리오가 배경 상태를 만든다. 창 시스템의 포커스가 실제로 바뀌면 그 값이 다시 덮는다
+         *          (통보를 받는 창은 다음 통보, 물어서 아는 Win32 는 물은 값이 바뀔 때 — `syncPlatformFocus`).
          *          언리얼 `FGenericWindow` · Godot `DisplayServer` 처럼 창 시스템 일은 창의 가상 함수에 두어 자동화 층이 플랫폼을 모른다.
          * @return 지원하지 않는 플랫폼이면 false 입니다(Wayland 는 클라이언트가 자기 키보드 enter · leave 를 보낼 길이 없다).
          */
@@ -395,7 +407,7 @@ namespace sw
         // IRenderSurface: RHI 가 창 시스템을 모르는 채로 묻는 다섯 가지
         // ------------------------------------------------------------------------------
         void*              getSurfaceHandle() const override { return getNativeHandle(); }
-        void*              getSurfaceDisplay() const override { return getNativeDisplay(); }
+        void*              findSurfaceDisplay() const override { return findNativeDisplay(); }
         RHILogicalExtent   getSurfaceExtent() const override { return RHILogicalExtent{ getWidth(), getHeight() }; }
         [[nodiscard]] bool recreateSurface() override { return recreate(); }
         /**
@@ -482,9 +494,9 @@ namespace sw
 
         /**
          * @brief 네이티브 디스플레이 연결을 반환합니다. 없으면 nullptr. 어느 창 시스템의 것인지는 `getSurfaceKind` 가 말한다.
-         * @details 보호 구역이다 — 바깥에서 `Display*` 로 읽을 수 있으면 Wayland 의 `wl_display*` 를 읽는 호출이 다시 생긴다. 바깥은 `tryGetX11Surface` 나 `getSurfaceDisplay`(종류와 함께 읽는 RHI) 를 쓴다.
+         * @details 보호 구역이다 — 바깥에서 `Display*` 로 읽을 수 있으면 Wayland 의 `wl_display*` 를 읽는 호출이 다시 생긴다. 바깥은 `tryGetX11Surface` 나 `findSurfaceDisplay`(종류와 함께 읽는 RHI) 를 쓴다.
          */
-        virtual void* getNativeDisplay() const { return nullptr; }
+        virtual void* findNativeDisplay() const { return nullptr; }
 
         /** @brief 실제로 창을 띄우거나 내립니다. 의도 기록은 기반이 이미 했습니다. */
         virtual void applyWindowVisibility( bool /*bShow*/ ) {}
@@ -515,6 +527,8 @@ namespace sw
         virtual void applyTextInputWanted( bool bWanted ) = 0;
         /** @brief 입력기에 글 커서의 자리를 알립니다. 순수 가상인 까닭은 `applyTextInputWanted` 와 같다 — 자리를 받는 API 가 없는 플랫폼은 재정의해 그렇다고 적는다. */
         virtual void applyTextInputArea( const WindowTextInputArea& area ) = 0;
+        /** @brief 기기 자이로를 켜거나 끕니다. 값이 바뀔 때만 불린다. 순수 가상인 까닭은 `applyTextInputWanted` 와 같다 — 본체 센서가 없는 플랫폼은 재정의해 그렇다고 적는다. */
+        virtual void applyMotionSensorWanted( bool bWanted ) = 0;
         /** @brief 조합 · 확정 글을 외부 처리기(`registerCustomMessageHandler`)에 넘깁니다. 플랫폼 창만 부른다. */
         void dispatchTextInput( WindowTextInputKind kind, string_view text );
         /** @brief 입력 하나(`PlatformInputEvent`)를 외부 처리기(`registerCustomMessageHandler`)에 넘깁니다. 처리기가 없으면 버린다. 콜백 입력 창(웹 · Android)과 Wayland 창만 부른다. */
@@ -539,6 +553,12 @@ namespace sw
         void setMinimizedState( bool bMinimized ) { _bMinimized = bMinimized ? SW_TRUE : SW_FALSE; }
         /** @brief 플랫폼 메시지 처리가 포커스 이벤트를 받으면 부릅니다(`hasFocus`). */
         void setFocusState( bool bFocused ) { _bFocused = bFocused ? SW_TRUE : SW_FALSE; }
+        /**
+         * @brief 포커스 통보가 없어 창 시스템에 물어 아는 플랫폼(Win32 전경 창)이 `processMessages` 마다 물은 값을 넘깁니다. 물은 값이 바뀐 때만 포커스 상태를 바꿉니다.
+         * @details 바뀜만 통보로 삼아야 통보를 받는 창(X11 `FocusIn` · `FocusOut`)과 같은 규칙이 된다 — 그 사이 `sendFocusEvent` 가 적은 상태는 창 시스템의 포커스가 실제로 바뀔 때까지 남는다.
+         *          물을 때마다 덮으면 전경에 있는 창에서 시나리오의 `KillFocus` 가 다음 프레임에 지워진다.
+         */
+        void syncPlatformFocus( bool bPlatformFocused );
         /** @brief 플랫폼 메시지 처리가 모니터 변화를 받으면 부릅니다(`getMonitorGeneration`). */
         void notifyMonitorsChanged() { ++_monitorGeneration; }
 
@@ -563,17 +583,17 @@ namespace sw
          *          다시 만드는 과정의 `destroy()` 가 앱 종료로 오해되면 안 되기 때문이다.
          *          절차가 이 클래스로 올라왔으므로 플래그도 같이 올라왔다.
          */
-        uint8                  _bRecreating       : 1;
-        uint8                  _bVisibleRequested : 1; /**< 마지막 showWindow() 의 인자. 화면 상태가 아니라 의도. */
-        uint8                  _bMinimized        : 1; /**< 창 이벤트가 알린 최소화 상태(`isMinimized`). */
-        uint8                  _bFocused          : 1; /**< 창 이벤트가 알린 포커스 상태(`hasFocus`). */
-        uint8                  _bSurfaceLost      : 1; /**< 표면을 잃은 상태(`isRenderPaused`). */
-        uint8                  _bAppSuspended     : 1; /**< 앱이 멈춘 상태(`isRenderPaused`). */
-        [[maybe_unused]] uint8 _reserved          : 1;
-        WindowDisplayMode      _displayMode;         /**< 마지막 `setDisplayMode` 가 고른 방식. */
-        uint8                  _textInputClientMask; /**< 입력기를 원하는 쪽(`WindowTextInputClient` 비트). */
-        uint8                  _arrReserved[5];
-        WindowTextInputArea    _textInputArea; /**< 마지막 `setTextInputArea` 의 값. */
+        uint8               _bRecreating         : 1;
+        uint8               _bVisibleRequested   : 1; /**< 마지막 showWindow() 의 인자. 화면 상태가 아니라 의도. */
+        uint8               _bMinimized          : 1; /**< 창 이벤트가 알린 최소화 상태(`isMinimized`). */
+        uint8               _bFocused            : 1; /**< 창 이벤트가 알린 포커스 상태(`hasFocus`). */
+        uint8               _bSurfaceLost        : 1; /**< 표면을 잃은 상태(`isRenderPaused`). */
+        uint8               _bAppSuspended       : 1; /**< 앱이 멈춘 상태(`isRenderPaused`). */
+        uint8               _bMotionSensorWanted : 1; /**< 마지막 `requestMotionSensor` 의 값. */
+        WindowDisplayMode   _displayMode;             /**< 마지막 `setDisplayMode` 가 고른 방식. */
+        uint8               _textInputClientMask;     /**< 입력기를 원하는 쪽(`WindowTextInputClient` 비트). */
+        uint8               _arrReserved[5];
+        WindowTextInputArea _textInputArea; /**< 마지막 `setTextInputArea` 의 값. */
         /** @brief 다음 `initializeWindow` 가 놓을 위치입니다(`setInitialPosition` · `recreate`). 없으면 플랫폼이 놓습니다. */
         optional<int2> _restorePosition;
         uint32         _minClientWidth;             /**< 사용자가 줄일 수 있는 가장 작은 클라이언트 가로(물리 픽셀)입니다. 0 이면 제한이 없습니다. */
@@ -588,6 +608,7 @@ namespace sw
         DelegateSlot<WindowModalLoopUpdateDelegate> _onModalLoopUpdate;
         uint8                                       _bResizePending     : 1; /**< 적용을 기다리는 크기 변경(`applyPendingResize`). */
         uint8                                       _bInModalLoopUpdate : 1; /**< 모달 루프 틱 콜백이 도는 중(`updateModalLoop` 의 재진입 가드). */
-        [[maybe_unused]] uint8                      _reservedResize     : 6;
+        uint8                                       _bPlatformFocused   : 1; /**< 창 시스템에 마지막으로 물은 포커스(`syncPlatformFocus`). `_bFocused` 와 달리 `sendFocusEvent` 가 바꾸지 않는다. */
+        [[maybe_unused]] uint8                      _reservedResize     : 5;
     };
 } // namespace sw

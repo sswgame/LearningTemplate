@@ -34,10 +34,7 @@ namespace sw
     } // namespace
 
     SW_CANVAS_OVERLAY( DevScreens, "DevScreens", kDevScreensOrder, CanvasOverlayLayer::DevOverlay, &paintDevScreens );
-} // namespace sw
 
-namespace sw
-{
     DevOverlayOwnedScreen::DevOverlayOwnedScreen( DevOverlayScreensSubsystem& owner, Subscription release, uint64 key ) noexcept
         : _release{ std::move( release ) }
         , _pOwner{ &owner }
@@ -139,8 +136,8 @@ namespace sw
             UIScreen&   screen = *pScreen;
             WidgetTree& tree   = screen.getTree();
             (void)UIStyleTransitionState::update( tree, deltaSeconds );
-            if ( screen.getStyleResolver() != nullptr )
-                (void)UIStylePass::update( tree, *screen.getStyleResolver(), false ); // 입력을 받지 않아 탐색 방식(`:focus-visible`)이 아니다
+            if ( screen.findStyleResolver() != nullptr )
+                (void)UIStylePass::update( tree, *screen.findStyleResolver(), false ); // 입력을 받지 않아 탐색 방식(`:focus-visible`)이 아니다
             (void)UILayoutPass::update( tree, layout );
         }
     }

@@ -18,7 +18,7 @@
 #include "Game/Framework/Client/View/GameModeViewComponent.h"
 #include "Game/Framework/Kits/Genre/Simulation/Farming/Component/FarmPlotGameModeComponent.h"
 #include "Game/Framework/Runtime/Base/GameMode/SimulationViewSync.h"
-#include "Game/Framework/Runtime/Base/Save/StatefulComponentRegistrar.h"
+#include "Game/Framework/Runtime/Base/Save/StatefulComponentAutoRegister.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/MaterialTintCache.h"
 
 #include "Foundation/Object/GameObjectHandle.h"
@@ -31,8 +31,8 @@ namespace sw
 
     namespace
     {
-        /** @brief 밭 칸의 모습(색)입니다. 칸 오브젝트는 그대로 두고 색만 바꾼다(`SimulationViewSync` 는 오브젝트가 서고 지는 것만 본다). 클래스의 `findTileLook` 이 쓰므로 클래스 앞에 둔다. */
-        enum TileLook : uint8
+        /** @brief 밭 칸의 모습(색)입니다. 칸 오브젝트는 그대로 두고 색만 바꾼다(`SimulationViewSync` 는 오브젝트가 서고 지는 것만 본다). 클래스의 `findFarmTileVisual` 이 쓰므로 클래스 앞에 둔다. */
+        enum FarmTileVisual : uint8
         {
             kTileLookGrass = 0,
             kTileLookTilled,
@@ -52,7 +52,7 @@ namespace sw
     private:
         static constexpr float32 kHalfTile = 0.5f;
 
-        static uint8 findTileLook( const FarmTile& tile )
+        static uint8 findFarmTileVisual( const FarmTile& tile )
         {
             if ( tile._bReady != SW_FALSE )
                 return kTileLookReady;
@@ -166,7 +166,7 @@ namespace sw
             const FarmTile* const pTile = field.findTile( cell._x, cell._y );
             if ( pMesh == nullptr || pTile == nullptr )
                 continue;
-            if ( _tintCache.applyLinear( *pMesh, findLookColor( findTileLook( *pTile ) ) ) == false )
+            if ( _tintCache.applyLinear( *pMesh, findLookColor( findFarmTileVisual( *pTile ) ) ) == false )
                 SW_LOG_ERROR_ONCE_ID( "FarmPlotView.TileWithoutMaterial", "[FarmPlot]: prefab '%#' has a mesh without a material - it keeps the prefab colour", _tilePrefab.c_str() );
         }
     }

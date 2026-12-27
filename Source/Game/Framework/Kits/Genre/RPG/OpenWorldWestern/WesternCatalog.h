@@ -27,10 +27,7 @@
 namespace sw
 {
     class XMLNode;
-} // namespace sw
 
-namespace sw
-{
     /** @brief 명예 단계 하나의 효과입니다(값 범위는 `ReputationTier` 입니다). */
     REFLECT()
     struct WesternHonorTierDef
@@ -44,10 +41,7 @@ namespace sw
         PROPERTY( Name = "discount", Min = -1.0, Max = 1.0 )
         float32 _shopDiscount{ 0.0f }; ///< 상점 값 할인 비율(음수면 웃돈)
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 명예가 바뀌는 행동 하나입니다. */
     REFLECT()
     struct WesternHonorActionDef
@@ -59,10 +53,7 @@ namespace sw
         PROPERTY()
         int32 _delta{ 0 };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 말 품종 하나입니다. */
     REFLECT()
     struct WesternHorseDef
@@ -100,10 +91,7 @@ namespace sw
         PROPERTY( Name = "exhaustRatio", Required, Min = 0.0, Max = 1.0 )
         float32 _exhaustRatio{ 0.0f }; ///< 바닥난 스태미나가 이 비율까지 차야 다시 달린다
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 말 유대 단계 하나입니다. */
     REFLECT()
     struct WesternBondLevelDef
@@ -123,10 +111,7 @@ namespace sw
         PROPERTY( Min = 1 )
         int32 _level{ 1 };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief `<Breeding>` — 말 교배 규칙입니다. */
     REFLECT()
     struct WesternBreedingDef
@@ -162,10 +147,7 @@ namespace sw
         PROPERTY( Name = "brushCooldown", Min = 0.0 )
         float32 _brushCooldownHours{ 6.0f }; ///< 다시 손질해도 경험치가 붙기까지의 시간(게임 시간)
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 서부극 음식의 아이템 조각입니다(`<Item id="jerky"><WesternFood healthCore="25" health="20"/></Item>`, 공통 `ItemCatalog`).
      *        말 먹이와 사람 음식이 같은 구조입니다(코어 회복, 바로 회복, 유대). 조각이 없는 아이템은 먹지 못합니다.
@@ -190,10 +172,7 @@ namespace sw
         PROPERTY( Min = 0.0 )
         float32 _bond{ 0.0f }; ///< 말 먹이일 때의 유대 경험치(비어 있으면 `WesternBondExperience::_feed`)
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 서부극 옷 한 벌의 아이템 조각입니다(`<WesternClothing warmth="15" mask="true"/>`, 겹쳐 입습니다). 조각이 없는 아이템은 입지 못합니다. */
     REFLECT()
     struct WesternClothingFragment
@@ -207,10 +186,7 @@ namespace sw
         PROPERTY( Name = "mask" )
         bool _bMask{ false }; ///< 복면이다. 입고 저지른 범죄는 지역의 `_maskedBountyScale` 만큼만 현상금이 붙는다(얼굴을 못 봤다)
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 플레이어 생존 수치입니다. 온도는 섭씨이고, 코어는 0..100 입니다. */
     REFLECT()
     struct SW_KIT_API WesternSurvivalDef
@@ -232,7 +208,7 @@ namespace sw
         PROPERTY( Min = 1.0 )
         float32 _stamina{ 100.0f };
         PROPERTY( Min = 1.0 )
-        float32 _deadEye{ 100.0f };
+        float32 _slowAim{ 100.0f };
         PROPERTY( Min = 0.0 )
         float32 _healthRegen{ 2.0f }; ///< 초당 회복량
         PROPERTY( Min = 0.0 )
@@ -254,18 +230,13 @@ namespace sw
         PROPERTY( Name = "exhaustRatio", Required, Min = 0.0, Max = 1.0 )
         float32 _exhaustRatio{ 0.0f }; ///< 바닥난 스태미나가 이 비율까지 차야 다시 달린다
 
-        /** @brief @p value 를 코어 범위 0..`WesternSurvival::kCoreMax` 로 자릅니다. 플레이어와 말이 함께 쓴다. */
-        static float32 clampCore( float32 value );
         /** @brief 코어 @p core 일 때의 게이지 회복 배율입니다(0 이면 `_minRegenScale`, 가득이면 1). 플레이어와 말이 함께 쓴다. */
         float32 computeRegenScale( float32 core ) const;
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 데드아이 단계 하나입니다. */
     REFLECT()
-    struct WesternDeadEyeLevelDef
+    struct WesternSlowAimLevelDef
     {
         REFLECT_BODY();
 
@@ -276,19 +247,16 @@ namespace sw
         PROPERTY( Name = "marks", Min = 0 )
         int32 _markCount{ 0 }; ///< 표시할 수 있는 개수(0이면 표시 없이 느려지기만 한다)
         PROPERTY( Name = "hunts", Min = 0 )
-        int32 _huntCount{ 0 }; ///< 이 단계가 열리는 데 필요한 지금까지의 사냥 수(단계가 오를수록 같거나 커야 한다 — `WesternCatalog::findDeadEyeLevelForHuntCount`)
+        int32 _huntCount{ 0 }; ///< 이 단계가 열리는 데 필요한 지금까지의 사냥 수(단계가 오를수록 같거나 커야 한다 — `WesternCatalog::findSlowAimLevelForHuntCount`)
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 동물 크기입니다. 크기마다 알맞은 무기가 다릅니다. */
     ENUM()
     enum class WesternAnimalSize : uint8
     {
         Small = 0,
         Medium,
-        Large
+        Large,
     };
 
     /** @brief 동물 한 종입니다. */
@@ -312,10 +280,7 @@ namespace sw
         PROPERTY()
         WesternAnimalSize _size{ WesternAnimalSize::Medium };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 사냥에 쓴 무기의 아이템 조각입니다(`<WesternHuntWeapon sizes="Small" ruinsPelt="true"/>`). 조각이 없는 무기는 크기 감점 없이 친다. */
     REFLECT()
     struct SW_KIT_API WesternHuntWeaponFragment
@@ -324,19 +289,15 @@ namespace sw
 
         static constexpr const utf8* kFragmentName = "WesternHuntWeapon";
 
-        uint8 _sizeMask{ 0x7 }; ///< 알맞은 크기(비트는 `WesternAnimalSize`)이며, 아니면 한 단계 떨어진다. 읽기가 `_listSize` 에서 만든다
         PROPERTY( Name = "sizes" )
-        vector<WesternAnimalSize> _listSize{}; ///< 알맞은 크기 이름 목록(`sizes="Small,Medium"`). 비면 모든 크기다
+        vector<WesternAnimalSize> _listSize{ WesternAnimalSize::Small, WesternAnimalSize::Medium, WesternAnimalSize::Large }; ///< 알맞은 크기(`sizes="Small,Medium"`)이며, 아니면 한 단계 떨어진다
         PROPERTY()
         bool _bRuinsPelt{ false }; ///< 폭발물이라 가죽을 못 쓴다
 
-        /** @brief 스키마 칸을 읽고 크기 목록을 비트로 접습니다. 모르는 크기는 오류이고 false 입니다. */
+        /** @brief 스키마 칸을 읽습니다. 모르는 크기 · 빈 크기 목록은 오류이고 false 입니다. */
         [[nodiscard]] bool load( const XMLNode& node, ValidationContext& context );
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 명중 부위 하나입니다. */
     REFLECT()
     struct WesternHitZoneDef
@@ -348,10 +309,17 @@ namespace sw
         PROPERTY( Min = 0 )
         int32 _penalty{ 0 }; ///< 떨어지는 등급
     };
-} // namespace sw
 
-namespace sw
-{
+    /** @brief `<PeltGrade>` 의 칸입니다. */
+    REFLECT()
+    struct WesternPeltGradeParams
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Name = "scales" )
+        vector<float32> _listScale{}; ///< 0..3 성의 값 배율 넷
+    };
+
     /** @brief `<WesternCatalog>` 루트 속성의 스키마입니다. */
     REFLECT()
     struct WesternCatalogRootDef
@@ -363,10 +331,7 @@ namespace sw
         PROPERTY( Min = 0 )
         int32 _extraHitPenalty{ 1 }; ///< 첫 발 뒤 한 발마다 떨어지는 등급
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief `<Honor>` 의 값 범위(최소 · 최대 · 시작)입니다. 시작은 범위 안이어야 합니다. */
     REFLECT()
     struct WesternHonorRangeDef
@@ -380,10 +345,7 @@ namespace sw
         PROPERTY( Min = "_min", Max = "_max" )
         int32 _start{ 0 };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief `<Honor><Tier>` 하나의 경계입니다(효과는 `WesternHonorTierDef`). */
     REFLECT()
     struct WesternHonorTierBoundDef
@@ -393,10 +355,77 @@ namespace sw
         PROPERTY( Required )
         int32 _min{ 0 }; ///< 이 단계가 시작하는 명예 값
     };
-} // namespace sw
 
-namespace sw
-{
+    /** @brief 무기 손질 규칙입니다(레드 데드 2 의 총기 상태 — 쏠수록 더러워져 성능이 떨어지고 총포상에서 닦으면 돌아옵니다. 망가지지 않습니다). `foulPerShot` 0 이면 더러워지지 않습니다. */
+    REFLECT()
+    struct WesternWeaponCareDef
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Min = 0, Max = 100 )
+        int32 _foulPerShot{ 0 }; ///< 한 발마다 쌓이는 때
+        PROPERTY( Min = 1, Max = 100 )
+        int32 _dirtyAt{ 100 }; ///< 때가 이만큼 차면 성능이 떨어진다
+        PROPERTY( Min = 0, Max = 3 )
+        int32 _starPenalty{ 1 }; ///< 더러운 총으로 잡은 사냥감에서 떨어지는 등급
+        PROPERTY( Min = 0 )
+        int32 _cleanCost{ 0 }; ///< 총포상의 손질 값(카탈로그 통화)
+    };
+
+    /** @brief 가게에서 산 것을 몸에 그리는 규칙입니다(`<Store>`). 가게를 여는 맵은 반드시 적습니다. */
+    REFLECT()
+    struct WesternStoreDef
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Required )
+        hashed_string _bagItem{}; ///< 짐을 든 동안 몸에 함께 그리는 봉투(진열 메시 이름의 아이템 자리)
+        PROPERTY( Required, Name = "styleCategories" )
+        vector<hashed_string> _listStyleCategory{}; ///< 시술로 다루는 아이템 분류(분류마다 하나만 걸치고 훔치지 못한다)
+    };
+
+    /** @brief 살 수 있는 부동산 · 사업 하나입니다. 산 뒤 `periodDays` 게임 일마다 `income` 이 들어옵니다. */
+    REFLECT()
+    struct WesternBusinessDef
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Required )
+        hashed_string _id{};
+        PROPERTY( Min = 0 )
+        int32 _price{ 0 };
+        PROPERTY( Min = 1 )
+        int32 _income{ 1 };
+        PROPERTY( Min = 1 )
+        int32 _periodDays{ 7 };
+        PROPERTY()
+        hashed_string _owner{}; ///< 이 주인공(`WesternProtagonistComponent` 의 id)만 산다. 비면 누구나 산다
+    };
+
+    /** @brief `<Haul>` — 잡은 사체를 들어 말에 실어야 가진 것이 되는 규칙입니다(레드 데드 2 의 사체 운반). 적지 않으면(`capacity` 0) 꺼져 있어 잡은 사체가 바로 가진 것이 됩니다. */
+    REFLECT()
+    struct WesternHaulDef
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Min = 0 )
+        int32 _capacity{ 0 }; ///< 말에 싣는 사체 수
+    };
+
+    /** @brief 길목에 매복하는 습격자 한 종류입니다. `id` 는 매복 구성 표(`*.spawns.xml`)의 `<Entry id>` 입니다(누가 몇이나 서는지는 그 표가 정한다). */
+    REFLECT()
+    struct WesternRaiderDef
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Required )
+        hashed_string _id{};
+        PROPERTY( Name = "damage", Min = 0.0 )
+        float32 _damagePerSecond{ 0.0f }; ///< 서 있는 동안 곁의 기수 체력 코어를 초당 깎는 양
+        PROPERTY( Min = 0 )
+        int32 _reward{ 0 }; ///< 쓰러뜨리면 얻는 돈(카탈로그 통화)
+    };
+
     /**
      * @class WesternCatalog
      * @brief 서부극 키트의 XML 하나를 읽는 카탈로그입니다. 형식은 다음과 같습니다.
@@ -413,10 +442,15 @@ namespace sw
      *       <Bond level="1" xp="0"/><Bond level="2" xp="100" unlocks="rear" stamina="10" fearResist="0.1"/>
      *       <BondExperience ride="0.1" brush="15" feed="10" calm="5" brushCooldown="6"/>
      *       <Survival comfortMin="5" comfortMax="30" coreDrain="1.5" temperatureDrain="0.5" minRegenScale="0.2" deadEyeDrain="20" healthRegenDelay="4" staminaRegenDelay="1" deadEyeRegenDelay="2" exhaustRatio="0.2"/>
-     *       <DeadEye level="1" timeScale="0.5" marks="0"/><DeadEye level="2" timeScale="0.4" marks="3" hunts="5"/>
+     *       <SlowAim level="1" timeScale="0.5" marks="0"/><SlowAim level="2" timeScale="0.4" marks="3" hunts="5"/>
      *       <Animal id="deer" size="Medium" quality="3" pelt="1.5" carcass="3" decayHours="48" loot="deer_parts"/>
      *       <HitZone id="head" penalty="0"/><HitZone id="body" penalty="1"/>
      *       <PeltGrade scales="0,0.3,0.6,1"/>
+     *       <WeaponCare foulPerShot="20" dirtyAt="100" starPenalty="1" cleanCost="2"/>
+     *       <Store bagItem="paper_bag" styleCategories="Hair,Tattoo"/>
+     *       <Business id="saloon" price="100" income="12" periodDays="7" owner="gunslinger"/>
+     *       <Haul capacity="2"/>
+     *       <Raider id="rustler" damage="2" reward="12"/>
      *     </WesternCatalog>
      * @endcode
      * @details 음식 · 옷 · 사냥 무기는 공통 `ItemCatalog` 의 아이템 조각(`WesternFoodFragment` · `WesternClothingFragment` · `WesternHuntWeaponFragment`)이다(언리얼 Lyra 아이템 조각 자리).
@@ -430,7 +464,7 @@ namespace sw
         /** @brief 명예 세력의 형식 있는 키입니다(`getHonorReputation().find`) — 다른 카탈로그의 키로 찾으면 컴파일 오류다. */
         static CatalogKey<FactionDef> getHonorFactionKey() { return CatalogKey<FactionDef>{ hashed_string( kHonorFactionID ) }; }
         /** @brief 이 데이터 종류입니다(등록은 `WesternCatalog.cpp` 의 공유 캐시 줄이 로더를 더한다). 접미사가 없어 타입 있는 참조 `AssetRef<WesternCatalog>` 는 경로 규칙으로 가른다. */
-        static constexpr AssetTypeDef kAssetType = AssetTypeDef::makePackData( "western", {} );
+        static constexpr AssetTypeDesc kAssetType = AssetTypeDesc::makePackData( "western", {} );
 
         WesternCatalog();
 
@@ -448,9 +482,9 @@ namespace sw
         const WesternHonorActionDef* findHonorAction( const hashed_string& id ) const { return _honorActionCatalog.find( id ); }
         const WesternHonorTierDef*   findHonorTier( const hashed_string& name ) const;
         /** @brief 데드아이 단계 @p level 이하에서 가장 높은 것을 반환합니다. 없으면 nullptr 을 반환합니다. */
-        const WesternDeadEyeLevelDef* findDeadEyeLevel( int32 level ) const;
+        const WesternSlowAimLevelDef* findSlowAimLevel( int32 level ) const;
         /** @brief 지금까지 @p huntCount 번 사냥했을 때 열린 가장 높은 데드아이 단계 번호입니다(`hunts` 가 그 수 이하인 단계 가운데). 열린 단계가 없으면 0 입니다. */
-        int32 findDeadEyeLevelForHuntCount( int32 huntCount ) const;
+        int32 findSlowAimLevelForHuntCount( int32 huntCount ) const;
         /** @brief 유대 단계 @p level 이하에서 가장 높은 것을 반환합니다. 없으면 nullptr 을 반환합니다. */
         const WesternBondLevelDef* findBondLevel( int32 level ) const;
 
@@ -460,6 +494,13 @@ namespace sw
         const WesternBondExperience& getBondExperience() const { return _bondExperience; }
         const WesternBreedingDef&    getBreeding() const { return _breeding; }
         const WesternSurvivalDef&    getSurvival() const { return _survival; }
+        const WesternWeaponCareDef&  getWeaponCare() const { return _weaponCare; }
+        /** @brief 가게 규칙(`<Store>`)입니다. 적지 않았으면 nullptr 입니다. */
+        const WesternStoreDef*    findStore() const { return _store._bagItem.empty() ? nullptr : &_store; }
+        const WesternBusinessDef* findBusiness( const hashed_string& id ) const { return _businessCatalog.find( id ); }
+        /** @brief 사체를 들어 옮기는 규칙(`<Haul>`)입니다. 적지 않았으면 nullptr 입니다. */
+        const WesternHaulDef*   findHaul() const { return _haul._capacity > 0 ? &_haul : nullptr; }
+        const WesternRaiderDef* findRaider( const hashed_string& id ) const { return _raiderCatalog.find( id ); }
         /** @brief 명예 세력 하나가 가진 평판 카탈로그입니다(`ReputationState` 가 빌려 씁니다). */
         const ReputationCatalog& getHonorReputation() const { return _honorReputation; }
         /** @brief 등급(0..3)의 값 배율입니다. */
@@ -483,15 +524,20 @@ namespace sw
         GameCatalog<WesternAnimalDef>      _animalCatalog;
         GameCatalog<WesternHitZoneDef>     _hitZoneCatalog;
         GameCatalog<WesternHonorActionDef> _honorActionCatalog;
+        GameCatalog<WesternBusinessDef>    _businessCatalog;
+        GameCatalog<WesternRaiderDef>      _raiderCatalog;
         vector<WesternHonorTierDef>        _listHonorTier;    ///< 낮은 값부터
         vector<WesternBondLevelDef>        _listBondLevel;    ///< 낮은 단계부터
-        vector<WesternDeadEyeLevelDef>     _listDeadEyeLevel; ///< 낮은 단계부터
+        vector<WesternSlowAimLevelDef>     _listSlowAimLevel; ///< 낮은 단계부터
         vector<float32>                    _listGradeScale;   ///< 등급 0..3
         ReputationCatalog                  _honorReputation;
         WesternBondExperience              _bondExperience;
         WesternBreedingDef                 _breeding;
         ExperienceCurve                    _bondCurve; ///< 단계 사이 경험치(정렬한 `_listBondLevel` 의 임계값 차이)
         WesternSurvivalDef                 _survival;
+        WesternWeaponCareDef               _weaponCare;
+        WesternStoreDef                    _store;
+        WesternHaulDef                     _haul;
         LawCatalog                         _law;
         int32                              _extraHitPenalty; ///< 첫 발 뒤 한 발마다 떨어지는 등급
     };

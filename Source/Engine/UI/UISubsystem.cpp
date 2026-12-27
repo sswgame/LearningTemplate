@@ -73,7 +73,7 @@ namespace sw
 
     namespace
     {
-        struct UISystemInternal
+        struct UISubsystemInternal
         {
             /**
              * @brief 위젯과 자손을 문서 순서로 한 줄씩 씁니다(`makeLayoutDump`). 한 줄은 `<깊이 × 공백 둘><이름> <x> <y> <w> <h>` 이고 소수 둘째 자리까지, 렌더 변환 전의 레이아웃 사각형입니다.
@@ -134,10 +134,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     UISubsystem::UISubsystem()
         : _inputCaptureQuery{ *this }
         , _layerVisibility{ *this }
@@ -190,12 +187,12 @@ namespace sw
 
     bool UISubsystem::isInitialized() const
     {
-        return _input->getInputManager() != nullptr;
+        return _input->getInputSubsystem() != nullptr;
     }
 
-    InputSubsystem* UISubsystem::getInputManager() const
+    InputSubsystem* UISubsystem::getInputSubsystem() const
     {
-        return _input->getInputManager();
+        return _input->getInputSubsystem();
     }
 
     bool UISubsystem::initialize( InputSubsystem& inputManager, FontSubsystem* pFontSubsystem, const AssetID& assetID )
@@ -284,7 +281,7 @@ namespace sw
     {
         const float32         deltaSeconds = unscaledDeltaTime.count();
         const ScopedMemoryTag uiMemoryTag{ MemoryTag::UI };
-        if ( _input->getInputManager() == nullptr )
+        if ( _input->getInputSubsystem() == nullptr )
             return;
         completePaint(); // 입력은 포커스와 화면 트리를 고친다
         _input->update( deltaSeconds );
@@ -361,6 +358,11 @@ namespace sw
                 measuredCount += UILayoutPass::update( screen->getTree(), context );
             }
             SW_PROFILE_COUNT( "UI.LayoutWidgets", measuredCount );
+            // 가상 목록의 줄은 이 배치에서 생긴다 — 화면을 올릴 때(`pushScreen`) 받을 위젯이 없었으면 여기서 첫 포커스를 세운다.
+            UIScreen* const pActive       = measuredCount > 0 && _input->getInputMode() == UIInputMode::Navigation ? getActiveScreen() : nullptr;
+            const bool      bMissingFocus = pActive != nullptr && _input->hasFocusIn( *pActive ) == false;
+            if ( bMissingFocus )
+                _input->restoreFocus( *pActive );
         }
         // 레이아웃 뒤 칸: 화면 마커 앵커 · World 위젯 렌더 텍스처 · 스택 밖 화면(오프스크린 — 에디터 미리보기). 게임 델리게이트를 부를 수 있고 글리프 캐시 · 스크래치를 함께 써서
         // 그리기를 띄우기 전에 게임 스레드에서 돈다. 글리프 래스터화 예산은 이 칸이 화면 UI 보다 먼저 쓴다.
@@ -386,9 +388,9 @@ namespace sw
     {
         if ( screen == nullptr )
             return kInvalidUIScreenHandle;
-        SW_ASSERT( screen->_pUISystem == nullptr );
+        SW_ASSERT( screen->_pUISubsystem == nullptr );
         completePaint(); // 그리기가 화면 목록을 돈다
-        screen->_pUISystem = this;
+        screen->_pUISubsystem = this;
         _documents->getThemes().rebuildStyleResolver( *screen );
         screen->_handle   = _screens->allocateHandle();
         screen->_bClosing = SW_FALSE;
@@ -475,7 +477,7 @@ namespace sw
         for ( auto iter = listScreen.rbegin(); iter != listScreen.rend(); ++iter )
         {
             const UIScreen* const pScreen = iter->get();
-            if ( pScreen->isClosing() == false && isTypeDerivedFrom( pScreen->getTypeInfo(), &type ) )
+            if ( pScreen->isClosing() == false && TypeCastUtil::isTypeDerivedFrom( pScreen->getTypeInfo(), &type ) )
                 return pScreen;
         }
         return nullptr;
@@ -488,7 +490,7 @@ namespace sw
         {
             text.appendFormat( "## %#\n", screen->_documentPath.empty() ? string_view( "(code)" ) : string_view( screen->_documentPath ) );
             if ( screen->getTree().getRoot() != nullptr )
-                UISystemInternal::appendLayoutDump( *screen->getTree().getRoot(), 0, _viewport._uiScale, text );
+                UISubsystemInternal::appendLayoutDump( *screen->getTree().getRoot(), 0, _viewport._uiScale, text );
         }
         return text.toString();
     }
@@ -527,11 +529,11 @@ namespace sw
         if ( _input->setInputMode( mode ) == false )
             return;
         UIScreen*  pActive                 = getActiveScreen();
-        const bool bRestoreNavigationFocus = mode == UIInputMode::Navigation && pActive != nullptr && _input->getFocusManager().getFocusedTree() != &pActive->getTree();
+        const bool bRestoreNavigationFocus = mode == UIInputMode::Navigation && pActive != nullptr && _input->hasFocusIn( *pActive ) == false;
         if ( bRestoreNavigationFocus )
         {
             _input->restoreFocus( *pActive );
-            _input->holdNavigationThisFrame(); // 바꾼 그 입력은 기본 포커스를 보이는 데만 쓴다
+            _input->suppressNavigationThisFrame(); // 바꾼 그 입력은 기본 포커스를 보이는 데만 쓴다
         }
     }
 
@@ -540,12 +542,12 @@ namespace sw
         uint32 closedCount = 0;
         for ( uint32 index = static_cast<uint32>( _screens->getScreens().size() ); index > 0; --index )
         {
-            if ( UISystemInternal::usesTypeOfModule( *_screens->getScreens()[index - 1], moduleName ) == false )
+            if ( UISubsystemInternal::usesTypeOfModule( *_screens->getScreens()[index - 1], moduleName ) == false )
                 continue;
             const UIScreen& screen = *_screens->getScreens()[index - 1];
             SW_LOG_WARNING_ID( "UI.ScreenClosedForModuleReload", "[UI] Screen %# closed for module reload - it holds types of module %#", screen._handle.getValue(), moduleName );
             // 문서로 연 기본 화면은 문서 경로로 다시 연다(새 이미지의 위젯 타입으로). 화면 클래스가 모듈의 것이면 다시 열 수 없다.
-            const bool bScreenClassInModule = UISystemInternal::isTypeOfModule( screen.getTypeInfo(), moduleName );
+            const bool bScreenClassInModule = UISubsystemInternal::isTypeOfModule( screen.getTypeInfo(), moduleName );
             if ( screen._documentPath.empty() == false && bScreenClassInModule == false )
                 _listReopenDocument.push_back( screen._documentPath );
             destroyScreenAt( index - 1 );
@@ -565,12 +567,12 @@ namespace sw
         context._pConverters                                  = &converters;
         context._pSettings                                    = findUserSettings();
         // 텍스트 버전: 언어를 바꾸거나 테이블을 다시 읽으면 오른다. 정수 하나 비교라 매 프레임 확인한다(언리얼 FTextLocalizationManager 의 TextRevision 에 해당).
-        const uint32 textRevision = UISystemInternal::getTextRevision( context._pLocalization );
+        const uint32 textRevision = UISubsystemInternal::getTextRevision( context._pLocalization );
         if ( _bTextRevisionKnown == SW_TRUE && textRevision != _textRevision )
         {
             if ( _pFontSubsystem != nullptr && _pFontSubsystem->isInitialized() )
-                _pFontSubsystem->invalidateFaceChains(); // 문화권의 대체 폰트 패밀리가 바뀐다
-            context._bTextRevisionChanged = true;        // 위젯에는 트리마다의 레이아웃이 알린다(`UILayoutPass::update`)
+                _pFontSubsystem->invalidateFallbackChains(); // 문화권의 대체 폰트 패밀리가 바뀐다
+            context._bTextRevisionChanged = true;            // 위젯에는 트리마다의 레이아웃이 알린다(`UILayoutPass::update`)
         }
         _textRevision       = textRevision;
         _bTextRevisionKnown = SW_TRUE;
@@ -578,7 +580,7 @@ namespace sw
         if ( converters.getRevision() != _converterRevision )
         {
             _converterRevision = converters.getRevision();
-            UISystemInternal::markRebindAll( _screens->getScreens() );
+            UISubsystemInternal::markRebindAll( _screens->getScreens() );
         }
         uint32 polledCount = 0;
         for ( const unique_ptr<UIScreen>& screen : _screens->getScreens() )
@@ -594,7 +596,7 @@ namespace sw
     {
         _pUserSettings = pSettings;
         completePaint();
-        UISystemInternal::markRebindAll( _screens->getScreens() );
+        UISubsystemInternal::markRebindAll( _screens->getScreens() );
     }
 
     const LocalizationSubsystem* UISubsystem::findLocalization() const
@@ -604,7 +606,7 @@ namespace sw
 
     void UISubsystem::refreshInputGlyphs()
     {
-        const InputSubsystem* pInput = _input->getInputManager();
+        const InputSubsystem* pInput = _input->getInputSubsystem();
         if ( pInput == nullptr )
             return;
         const InputGlyphStyle style           = pInput->getActiveGlyphStyle();
@@ -660,7 +662,7 @@ namespace sw
         syncPauseRequest();
     }
 
-    const utf8* UISubsystem::findGameInstanceState() const
+    const utf8* UISubsystem::findGameInstanceStateName() const
     {
         for ( const unique_ptr<UIScreen>& screen : _screens->getScreens() )
         {
@@ -693,7 +695,7 @@ namespace sw
         unique_ptr<UIScreen> screen = _screens->removeAt( index );
         screen->markClosing();           // 닫기를 거치지 않고 지우는 길(`shutdown`)
         _input->removeScreen( *screen ); // 포인터와 포커스가 트리를 놓는다(트리가 지워질 때 포커스 매니저에게 알릴 일이 없다)
-        screen->_pUISystem = nullptr;
+        screen->_pUISubsystem = nullptr;
     }
 
     void UISubsystem::refreshActiveScreen()
@@ -718,7 +720,7 @@ namespace sw
         if ( pNewActive != pOldActive )
         {
             UIFocusManager& focus = _input->getFocusManager();
-            if ( pOldActive != nullptr && focus.getFocusedTree() == &pOldActive->getTree() )
+            if ( pOldActive != nullptr && focus.findFocusedTree() == &pOldActive->getTree() )
             {
                 pOldActive->_lastFocused = focus.getFocusedWidget();
                 focus.clearFocus();
@@ -752,9 +754,9 @@ namespace sw
         context._pScratch      = _paintState.getPaintScratch();
         context._pTextLayout   = _textLayout.get();
         context._uiScale       = _viewport._uiScale > 0.0f ? _viewport._uiScale : 1.0f;
-        context._textScale     = UISystemInternal::getTextScale();
+        context._textScale     = UISubsystemInternal::getTextScale();
         context._pLocalization = findLocalization();
-        context._textRevision  = UISystemInternal::getTextRevision( context._pLocalization );
+        context._textRevision  = UISubsystemInternal::getTextRevision( context._pLocalization );
         context._pActionGlyphs = &_actionGlyphs;
         if ( _pFontSubsystem != nullptr && _pFontSubsystem->isInitialized() )
         {
@@ -883,21 +885,18 @@ namespace sw
         context._safeInsets       = _viewport._safeInsets;
         context._viewportSize     = _viewport._size;
         context._uiScale          = _viewport._uiScale;
-        context._textScale        = UISystemInternal::getTextScale();
+        context._textScale        = UISubsystemInternal::getTextScale();
         context._pLocalization    = findLocalization();
         context._cultureDirection = UILayoutPass::getCultureDirection( context._pLocalization ); // 운영 경로는 기동 때 받은 엔진 서비스의 문화권이다
-        context._textRevision     = UISystemInternal::getTextRevision( context._pLocalization );
+        context._textRevision     = UISubsystemInternal::getTextRevision( context._pLocalization );
         context._glyphRevision    = _glyphRevision;
         context._pActionGlyphs    = &_actionGlyphs;
         return context;
     }
-} // namespace sw
 
-namespace sw
-{
     // 화면 스택 — 위의 UI 서비스가 이것에 의존하고 UI 갱신의 칸(`onUpdateBeforeScreens` · `onUpdateAfterScreens` …)에 건다.
     SW_ENGINE_SUBSYSTEM_SLOT( UISubsystem );
-    SW_ENGINE_SUBSYSTEM( UISubsystem, Startup, []( engine::EngineSubsystemFactoryScope& scope, engine::EngineSubsystemBuild& /*build*/ )
+    SW_ENGINE_SUBSYSTEM( UISubsystem, Startup, []( engine::ScopedEngineSubsystemFactory& scope, engine::EngineSubsystemFactoryContext& /*build*/ )
     {
         UISubsystem&                uiSystem = scope.emplaceSubsystem<UISubsystem>();
         [[maybe_unused]] const bool bExposed = scope.exposeMember<IInputCaptureQuery>( uiSystem, uiSystem.getInputCaptureQuery() ) && scope.exposeMember<IUILayerVisibility>( uiSystem, uiSystem.getUILayerVisibility() ) &&

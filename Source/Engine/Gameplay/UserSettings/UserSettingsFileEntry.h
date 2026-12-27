@@ -10,7 +10,7 @@
 #include "Core/Container/vector.h"
 #include "Core/String/Name/hashed_string.h"
 
-#include "Foundation/Reflection/ReflectionEnumMacros.h"
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {
@@ -56,11 +56,63 @@ namespace sw
                                                         const UserSettingsFileContent& carried );
     };
 
-    /** @brief 파일에 적힌 판 번호의 주인 하나와 그 판입니다. */
+    /** @brief 파일에 적힌 판 번호의 주인 하나와 그 판입니다(`versions` 의 `"<주인>": N`). */
+    REFLECT()
     struct UserSettingsFileOwnerVersion
     {
+        REFLECT_BODY();
+
+        PROPERTY( Required )
         hashed_string _owner;
-        uint32        _version{ 0 };
+        PROPERTY( Required )
+        uint32 _version{ 0 };
+    };
+
+    /** @brief 파일에 적힌 값 하나입니다(`values` 의 `"<설정 id>": 값`). 원문으로 받아야 이 빌드가 모르는 값을 형식까지 그대로 다시 쓴다. */
+    REFLECT()
+    struct UserSettingsFileValue
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Required )
+        string _key;
+        PROPERTY( Required, RawJSON )
+        string _rawJSON;
+    };
+
+    /** @brief `versions` 객체입니다. 이름은 스키마의 주인이다. */
+    REFLECT()
+    struct UserSettingsFileVersions
+    {
+        REFLECT_BODY();
+
+        PROPERTY( ExtraAttributes )
+        vector<UserSettingsFileOwnerVersion> _listOwner;
+    };
+
+    /** @brief `values` 객체입니다. 이름은 설정 id 다. */
+    REFLECT()
+    struct UserSettingsFileValues
+    {
+        REFLECT_BODY();
+
+        PROPERTY( ExtraAttributes )
+        vector<UserSettingsFileValue> _listValue;
+    };
+
+    /** @brief 사용자 파일(`usersettings.json`)의 뿌리 스키마입니다. */
+    REFLECT()
+    struct UserSettingsFile
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Required )
+        UserSettingsFileVersions _versions;
+        PROPERTY( Required )
+        UserSettingsFileValues _values;
+        /** @brief 이 빌드가 모르는 뿌리 칸입니다. 새 빌드가 칸을 더한 파일을 깨진 파일로 치우지 않으려고 받고, 쓰지 않는다. */
+        PROPERTY( ExtraAttributes )
+        vector<UserSettingsFileValue> _listUnknown;
     };
 
     /** @brief 사용자 파일 하나의 내용입니다. 읽기 결과이자, 다시 쓸 때 원문 그대로 보관할 몫(모르는 키 · 주인)입니다. */
@@ -69,10 +121,7 @@ namespace sw
         vector<UserSettingsFileEntry>        _listEntry;
         vector<UserSettingsFileOwnerVersion> _listForeignOwner; ///< 이 빌드의 스키마에 없는 주인의 판입니다(예: Shipping 이 읽은 Dev 의 `debughud`).
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 사용자 파일에 쓸 값 한 줄입니다. 키는 스키마의 설정 정의 자체라 모르는 키를 만들 수 없습니다.
      * @details 읽기는 플레이어 데이터(모르는 키는 경고 후 버림)이고 쓰기는 프로그램이 만든 목록이다 — 쓰기의 모르는 키는 결함이므로 글 키 대신 정의를 받아

@@ -19,8 +19,6 @@
 
 namespace sw
 {
-    class BitReader;
-    class BitWriter;
     class ValidationContext;
 
     /**
@@ -38,17 +36,14 @@ namespace sw
 
         virtual bool isZoneCenterAllowed( const float2& position ) const = 0;
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 자기장의 지금 단계입니다. */
     ENUM()
-    enum class BattleRoyaleZoneStage : uint8
+    enum class BattleRoyaleZonePhase : uint8
     {
         Waiting = 0, ///< 다음 원이 드러나 있고 아직 줄지 않는다
         Shrinking,   ///< 지금 원이 다음 원으로 보간되는 중이다
-        Final        ///< 마지막 원이다(더 줄지 않는다)
+        Final,       ///< 마지막 원이다(더 줄지 않는다)
     };
 
     /** @brief 자기장에서 생긴 일입니다. */
@@ -59,24 +54,51 @@ namespace sw
         {
             NextZoneRevealed = 0, ///< _phase 단계의 다음 원이 정해졌다(앞 단계가 다 줄었다)
             ShrinkStarted,
-            FinalZone ///< 마지막 단계까지 다 줄었다
+            FinalZone, ///< 마지막 단계까지 다 줄었다
         };
         float2  _center{};
         float32 _radius{ 0.0f };
         int32   _phase{ 0 };
         Kind    _kind{ Kind::NextZoneRevealed };
     };
-} // namespace sw
 
-namespace sw
-{
+    /**
+     * @brief 원 상태입니다. 세이브와 넷 본문이 같은 칸을 씁니다(칸 선언의 순서 · 범위가 배치 · 거절 규칙이다).
+     * @details 난수는 담지 않는다. 클라이언트가 받으면 아직 드러나지 않은 다음 원을 미리 계산할 수 있다.
+     *          실수의 범위는 NaN · 무한대를 거절하는 경계다(바이트는 실수 비트 그대로). 음수 반지름은 모두를 원 밖으로 만든다.
+     */
+    REFLECT()
+    struct BattleRoyaleZoneState
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Min = 0, Max = 1024 )
+        int32 _phaseIndex{ 0 };
+        PROPERTY()
+        BattleRoyaleZonePhase _stage{ BattleRoyaleZonePhase::Final };
+        PROPERTY() // 범위 검사가 Countdown 을 읽지 못해 범위는 `BattleRoyaleZone::isPhaseValid` 가 본다
+        Countdown _stageRemaining{};
+        PROPERTY( Min = -1000000000, Max = 1000000000 )
+        float2 _center{};
+        PROPERTY( Min = 0, Max = 1000000000 )
+        float32 _radius{ 0.0f };
+        PROPERTY( Min = -1000000000, Max = 1000000000 )
+        float2 _fromCenter{}; ///< 줄기 시작할 때의 원
+        PROPERTY( Min = 0, Max = 1000000000 )
+        float32 _fromRadius{ 0.0f };
+        PROPERTY( Min = -1000000000, Max = 1000000000 )
+        float2 _nextCenter{};
+        PROPERTY( Min = 0, Max = 1000000000 )
+        float32 _nextRadius{ 0.0f };
+    };
+
     /**
      * @class BattleRoyaleZone
      * @brief 원 하나(중심과 반지름)와 다음 원입니다. 맵은 [0, mapSize]² 정사각형이고 좌표는 수평면(x, z → float2)입니다.
      * @details 다음 원은 항상 지금 원 안에 통째로 들어간다. 중심은 지금 중심에서 (R − r) 안의 원판에서 고르고, 그 원이 맵 안에 있고 지형 콜백이 허락할 때까지 `_centerAttempts` 번 시도한다(다 실패하면 지금 중심을 쓴다).
      *          줄어드는 동안 중심과 반지름은 선형 보간한다. 피해는 원 밖에서만 받고, 지금 단계의 초당 피해를 쓴다.
      *          시간은 `update` 로만 흐르고 난수는 시드 하나로 만들므로, 같은 시드면 같은 원이 나온다.
-     *          원 상태 칸은 선언 하나(`RuntimeState` · `Replicated` · 범위)가 세이브와 넷의 배치 · 순서 · 거절 규칙이다.
+     *          원 상태는 `BattleRoyaleZoneState` 하나이고 세이브와 넷이 같은 선언을 쓴다.
      */
     REFLECT( ReadValidate = validateRead )
     class SW_KIT_API BattleRoyaleZone
@@ -107,23 +129,23 @@ namespace sw
         [[nodiscard]] bool pickPointInside( DeterministicRandom32& random, float2& outPosition ) const;
         void               pollEvents( vector<BattleRoyaleZoneEvent>& outListEvent );
 
-        /** @brief 네트워크용으로 원 상태(`Replicated` 칸)를 씁니다(설정과 시드는 양쪽이 같다고 가정합니다). 선언 범위 밖 값이면 false 이고 @p writer 에 쓰다 만 비트가 남습니다. */
-        [[nodiscard]] bool writeState( BitWriter& writer ) const;
-        /** @brief 네트워크용으로 `writeState` 가 쓴 값을 읽습니다. 값이 선언 범위 밖이거나 설정에 없는 단계면 상태를 바꾸지 않고 false 를 반환합니다. */
-        [[nodiscard]] bool readState( BitReader& reader );
+        /** @brief 넷으로 보내는 원 상태입니다(설정과 시드는 양쪽이 같다고 가정합니다). */
+        const BattleRoyaleZoneState& getState() const { return _state; }
+        /** @brief 넷으로 받은 원 상태를 덮습니다. 설정에 없는 단계이거나 남은 시간이 범위 밖이면 상태를 바꾸지 않고 false 를 반환합니다. */
+        [[nodiscard]] bool applyState( const BattleRoyaleZoneState& state );
         /**
          * @brief 세이브(`Archive`)에 원 상태와 난수 상태(`RuntimeState` 칸)를 싣습니다. 넷은 시드를 양쪽이 같다고 보고 난수를 싣지 않지만, 세이브는 다음 원을 같은 수열로 골라야 합니다.
          *        설정과 지형은 `initialize` 에서 받은 것이고, 알림은 읽을 때 비웁니다. 바이트가 잘렸거나 값이 선언 범위 밖이거나 설정에 없는 단계면 상태를 바꾸지 않고 false 를 반환합니다.
          */
         SW_DECLARE_REFLECTED_STATE_IO()
 
-        const float2&         getCenter() const { return _center; }
-        float32               getRadius() const { return _radius; }
-        const float2&         getNextCenter() const { return _nextCenter; }
-        float32               getNextRadius() const { return _nextRadius; }
-        BattleRoyaleZoneStage getStage() const { return _stage; }
+        const float2&         getCenter() const { return _state._center; }
+        float32               getRadius() const { return _state._radius; }
+        const float2&         getNextCenter() const { return _state._nextCenter; }
+        float32               getNextRadius() const { return _state._nextRadius; }
+        BattleRoyaleZonePhase getPhase() const { return _state._stage; }
         /** @brief 지금 단계(기다림 또는 줄어듦)가 끝날 때까지 남은 시간(초)입니다. */
-        float32 getStageRemaining() const { return _stageRemaining.getRemaining(); }
+        float32 getPhaseRemaining() const { return _state._stageRemaining.getRemaining(); }
 
     private:
         bool isCenterAllowed( const float2& center, float32 radius ) const;
@@ -144,26 +166,8 @@ namespace sw
         PROPERTY( Transient )
         float32 _mapSize;
         PROPERTY( RuntimeState )
-        DeterministicRandom32 _random{}; ///< 세이브만 싣는다(`Replicated` 가 아니다)
-
-        // 실수의 범위는 NaN · 무한대를 거절하는 경계다(바이트는 실수 비트 그대로). 음수 남은 시간은 `update` 의 시간을 늘리고 음수 반지름은 모두를 원 밖으로 만든다.
-        PROPERTY( RuntimeState, Replicated, Min = 0, Max = 1024 )
-        int32 _phaseIndex{ 0 };
-        PROPERTY( RuntimeState, Replicated )
-        BattleRoyaleZoneStage _stage{ BattleRoyaleZoneStage::Final };
-        PROPERTY( RuntimeState, Replicated ) // 범위 검사가 Countdown 을 읽지 못해 범위는 `isPhaseValid` 가 본다
-        Countdown _stageRemaining{};
-        PROPERTY( RuntimeState, Replicated, Min = -1000000000, Max = 1000000000 )
-        float2 _center{};
-        PROPERTY( RuntimeState, Replicated, Min = 0, Max = 1000000000 )
-        float32 _radius{ 0.0f };
-        PROPERTY( RuntimeState, Replicated, Min = -1000000000, Max = 1000000000 )
-        float2 _fromCenter{}; ///< 줄기 시작할 때의 원
-        PROPERTY( RuntimeState, Replicated, Min = 0, Max = 1000000000 )
-        float32 _fromRadius{ 0.0f };
-        PROPERTY( RuntimeState, Replicated, Min = -1000000000, Max = 1000000000 )
-        float2 _nextCenter{};
-        PROPERTY( RuntimeState, Replicated, Min = 0, Max = 1000000000 )
-        float32 _nextRadius{ 0.0f };
+        DeterministicRandom32 _random{}; ///< 세이브만 싣는다(`BattleRoyaleZoneState` 에 넣지 않는다)
+        PROPERTY( RuntimeState )
+        BattleRoyaleZoneState _state{};
     };
 } // namespace sw

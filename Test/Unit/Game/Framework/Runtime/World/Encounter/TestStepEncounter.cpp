@@ -75,7 +75,7 @@ SW_TEST_CASE( StepEncounterTest, ChanceIsDeterministicAndGraceSpendsNoRandom )
     rule._rate       = 0.25f;
     rule._graceSteps = 3;
 
-    const auto runSteps = []( const StepEncounterRule& stepRule, uint32 seed, vector<int32>& outEncounterSteps )
+    const auto runSteps = []( const StepEncounterRule& stepRule, uint32 seed, vector<int32>& outListEncounterStep )
     {
         DeterministicRandom32 random( seed );
         StepEncounterCounter  counter;
@@ -85,7 +85,7 @@ SW_TEST_CASE( StepEncounterTest, ChanceIsDeterministicAndGraceSpendsNoRandom )
             if ( counter.roll( stepRule, &random ) )
             {
                 counter.markEncounter();
-                outEncounterSteps.push_back( step );
+                outListEncounterStep.push_back( step );
             }
         }
     };
@@ -111,6 +111,62 @@ SW_TEST_CASE( StepEncounterTest, ChanceIsDeterministicAndGraceSpendsNoRandom )
         SW_EXPECT_FALSE( counter.roll( rule, &random ) );
     }
     SW_EXPECT_EQUAL( untouched.nextUint(), random.nextUint() );
+}
+
+/** @brief [StepEncounterTest] 범위 방식: 조우 사이 걸음 수가 늘 [하한, 상한] 안이고, 같은 씨앗이면 같은 걸음에서 나며, 난수 수열을 쓰지 않고, 상한 0 은 끈다 */
+SW_TEST_CASE( StepEncounterTest, RangeKeepsEveryIntervalInsideItsBounds )
+{
+    StepEncounterRule rule;
+    rule._mode     = StepEncounterMode::Range;
+    rule._minSteps = 4;
+    rule._maxSteps = 9;
+    rule._seed     = 7u;
+
+    const auto runSteps = []( const StepEncounterRule& stepRule, vector<int32>& outListEncounterStep )
+    {
+        StepEncounterCounter counter;
+        counter.markEncounter(); // 판을 열 때처럼 0 걸음에서 센다
+        for ( int32 step = 1; step <= 400; ++step )
+        {
+            counter.advance();
+            if ( counter.roll( stepRule, nullptr ) ) // 난수를 받지 않는다
+            {
+                counter.markEncounter();
+                outListEncounterStep.push_back( step );
+            }
+        }
+    };
+    vector<int32> listFirst;
+    vector<int32> listSecond;
+    runSteps( rule, listFirst );
+    runSteps( rule, listSecond );
+    SW_REQUIRE_TRUE( listFirst.size() >= 40u ); // 400 걸음을 9 걸음 안쪽으로 나눈다
+    SW_EXPECT_TRUE( listFirst == listSecond );
+    int32 lastStep     = 0;
+    bool  bEveryInside = true;
+    bool  bDiffers     = false;
+    for ( const int32 step : listFirst )
+    {
+        const int32 interval = step - lastStep;
+        bEveryInside         = bEveryInside && rule._minSteps <= interval && interval <= rule._maxSteps;
+        bDiffers             = bDiffers || interval != listFirst.front();
+        lastStep             = step;
+    }
+    SW_EXPECT_TRUE( bEveryInside );
+    SW_EXPECT_TRUE( bDiffers ); // 한 값만 나오면 뽑기가 아니다
+
+    // 하한과 상한이 같으면 그 걸음마다다. 조우한 적이 없는 셈은 첫 걸음부터 센다.
+    rule._minSteps = 3;
+    rule._maxSteps = 3;
+    StepEncounterCounter fresh;
+    fresh.advance();
+    fresh.advance();
+    SW_EXPECT_FALSE( fresh.roll( rule, nullptr ) );
+    fresh.advance();
+    SW_EXPECT_TRUE( fresh.roll( rule, nullptr ) );
+
+    rule._maxSteps = 0; // 끄는 값
+    SW_EXPECT_FALSE( fresh.roll( rule, nullptr ) );
 }
 
 /** @brief [StepEncounterTest] 세이브 값 되돌리기: 범위 안이면 받고, 음수 · 상한 초과는 바꾸지 않고 거절한다 */

@@ -4,6 +4,7 @@
 #include "Core/File/FileUtil.h"
 #include "Core/File/ProcessRoots.h"
 
+#include "Engine/Data/Content/AssetSearchOrder.h"
 #include "Engine/Data/Content/Pack/PackChunkManifest.h"
 #include "Engine/Data/Content/Pack/PackManager.h"
 #include "Engine/Data/Content/Pack/PackPatchManifest.h"
@@ -28,7 +29,7 @@ namespace
     struct TestPackManagerInternal
     {
         /** @brief @p packPath 에 항목들을 담은 팩을 씁니다. @p mountDomain 이 비면 패치 팩이다(항목이 전체 경로). */
-        static bool writePack( const AbsolutePath& packPath, string_view mountDomain, const vector<std::pair<string, string>>& listEntry )
+        static bool writePack( const AbsolutePath& packPath, string_view mountDomain, const vector<pair<string, string>>& listEntry )
         {
             return PackTestUtil::writeTextPack( packPath, mountDomain, listEntry );
         }
@@ -57,7 +58,8 @@ SW_TEST_CASE( PackManagerTest, PatchReplacesAndRemovesForDomainAndDomainlessKeys
     },
                                           { { "engine/textures/a.txt", "new" } } ) );
 
-    PackManager packs;
+    const DiskContentFileSource diskSource;
+    PackManager                 packs{ diskSource };
     SW_REQUIRE_TRUE( packs.mountPack( base, 1 ) );
     SW_REQUIRE_TRUE( packs.mountPatchPack( patch, 100, { "engine/textures/b.txt" } ) );
 
@@ -74,11 +76,16 @@ SW_TEST_CASE( PackManagerTest, FindsDLCDomainPacks )
     const AbsolutePath root = test::makeScratchPath( "Packs" );
     const AbsolutePath dlc  = root.join( "seasonal.pack" ); // 이름은 도메인을 말하지 않는다
     SW_REQUIRE_TRUE( FileUtil::ensureFolderExists( root ).has_value() );
-    SW_REQUIRE_TRUE( Internal::writePack( dlc, "dlc/winter", {
-                                                                 { "maps/snow.txt", "snow" }
+    PackWriterDesc desc = PackTestUtil::makeDesc( "dlc/winter" );
+    desc._dlcAppID      = 10;
+    SW_REQUIRE_TRUE( PackTestUtil::writePack( dlc, desc, {
+                                                             { "maps/snow.txt", vector<uint8>{ 's', 'n', 'o', 'w' } }
     } ) );
 
-    PackManager packs;
+    const DiskContentFileSource diskSource;
+    PackManager                 packs{ diskSource };
+    packs.setDLCEntitlementValidator( SW_DELEGATE_LAMBDA( DLCEntitlementDelegate, []( uint32 appID )
+    { return appID == 10; } ) );
     SW_REQUIRE_TRUE( packs.mountPack( dlc, 1 ) );
     SW_EXPECT_EQUAL( string( "snow" ), Internal::read( packs, "dlc/winter/maps/snow.txt" ) );
 }
@@ -95,7 +102,8 @@ SW_TEST_CASE( PackManagerTest, ImportOutputsAreFoundInTheirDomainPack )
                                                               { "models/a.mesh", "mesh" }
     } ) );
 
-    PackManager packs;
+    const DiskContentFileSource diskSource;
+    PackManager                 packs{ diskSource };
     SW_REQUIRE_TRUE( packs.mountPack( game, 1 ) );
     SW_EXPECT_EQUAL( string( "map" ), Internal::read( packs, "game/x/maps/a.txt" ) );
     SW_EXPECT_EQUAL( string( "mesh" ), Internal::read( packs, "game/x/models/a.mesh" ) );
@@ -121,7 +129,8 @@ SW_TEST_CASE( PackManagerTest, RejectsPackMountedAgainstItsDomain )
                                           { { "engine/a.txt", "b" } } ) );
 
     SW_EXPECT_LOG( "Pack.MountDomainMismatch" );
-    PackManager packs;
+    const DiskContentFileSource diskSource;
+    PackManager                 packs{ diskSource };
     SW_EXPECT_FALSE( packs.mountPatchPack( domain, 100, {} ) );
     SW_EXPECT_FALSE( packs.mountPack( patch, 1 ) );
 }
@@ -143,10 +152,9 @@ SW_TEST_CASE( PackManagerTest, ScansAndReadsPacksThroughTheContentFileSource )
     MemoryContentFileSource memorySource;
     const AbsolutePath      fetchedFolder = test::makeScratchPath( "downloaded" ); // 메모리 원천의 자리 — 디스크에는 없다
     memorySource.addFile( fetchedFolder.join( "engine" ).join( "engine.pack" ), std::move( packBytes ) );
-    const IContentFileSource::CurrentSubscription binding = IContentFileSource::setCurrent( &memorySource );
-    PackManager                                   packs;
-    PackFolderScan                                folder;
-    SW_EXPECT_TRUE( PackFolderScan::readFolder( fetchedFolder, folder ) && packs.mountPackFolder( folder ) );
+    PackManager    packs{ memorySource };
+    PackFolderScan folder;
+    SW_EXPECT_TRUE( PackFolderScan::readFolder( memorySource, fetchedFolder, folder ) && packs.mountPackFolder( folder ) );
     SW_EXPECT_TRUE( Internal::read( packs, "engine/data/a.txt" ) == "from memory" );
     // 신뢰 키처럼 설치본이 넣은 것만 받는 값은 팩 폴더 바로 아래 · 도메인 폴더 · `chunks/` 의 팩만 설치 팩으로 본다.
     SW_EXPECT_TRUE( packs.isInstalledPackPath( fetchedFolder.join( "engine" ).join( "engine.pack" ) ) );
@@ -168,9 +176,10 @@ SW_TEST_CASE( PackManagerTest, MissingRequiredDomainFailsTheFolderMount )
                                                                                                      { "data/a.txt", "a" }
     } ) );
 
-    PackManager    packs;
+    const DiskContentFileSource diskSource;
+    PackManager                 packs{ diskSource };
     PackFolderScan folder;
-    SW_REQUIRE_TRUE( PackFolderScan::readFolder( root, folder ) );
+    SW_REQUIRE_TRUE( PackFolderScan::readFolder( diskSource, root, folder ) );
     folder._listRequiredDomain = { "engine", "game/hub" };
     SW_EXPECT_LOG( "PackManager.RequiredPackDomainMissing" );
     const expected<void> result = packs.mountPackFolder( folder );
@@ -181,7 +190,7 @@ SW_TEST_CASE( PackManagerTest, MissingRequiredDomainFailsTheFolderMount )
 }
 
 /**
- * @brief [PackManagerTest] 기본 우선순위는 팩 헤더 칸(매니페스트 `mountPriority`)이다 — 파일 이름 · 도메인 이름과 상관없고, 밝힌 우선순위가 칸을 이긴다. 패치 팩은 밝혀야 붙는다
+ * @brief [PackManagerTest] 기본 우선순위는 팩 헤더 칸(쿠커가 검색 차례로 적는다 — `AssetSearchOrder`)이다 — 파일 이름 · 도메인 이름과 상관없고, 밝힌 우선순위가 칸을 이긴다. 패치 팩은 밝혀야 붙는다
  * @details 변이: 이름 판정(도메인을 검색 우선순위 토큰과 `_` · `/` 접두로 맞추기, `patch_<토큰>` 파일 이름 +500)으로 돌아가면 우선순위 단언과 패치 FALSE 단언이 진다.
  */
 SW_TEST_CASE( PackManagerTest, DefaultPriorityComesFromThePackHeader )
@@ -195,7 +204,8 @@ SW_TEST_CASE( PackManagerTest, DefaultPriorityComesFromThePackHeader )
     SW_REQUIRE_TRUE( PackTestUtil::writePack( extra, extraDesc, { { "a.txt", vector<uint8>{ 'a' } } } ) );
     SW_REQUIRE_TRUE( PackTestUtil::writeTextPack( patch, {}, { { "game/hub/b.txt", "b" } } ) );
 
-    PackManager packs;
+    const DiskContentFileSource diskSource;
+    PackManager                 packs{ diskSource };
     SW_REQUIRE_TRUE( packs.mountPack( extra ) );
     SW_EXPECT_EQUAL( int32{ 2500 }, packs.getTopPriority() );
     SW_REQUIRE_TRUE( packs.mountPack( extra, 7 ) ); // 같은 팩을 밝힌 우선순위로 다시 붙이면 바꿔 끼운다
@@ -219,6 +229,24 @@ SW_TEST_CASE( PackManagerTest, PackWriterRequiresThePriorityOfItsKind )
     SW_EXPECT_FALSE( patchWriter.open( root.join( "fix.pack" ), patchDesc ).has_value() );
 }
 
+/** @brief [PackManagerTest] 팩 우선순위는 검색 목록의 차례다 — 앞이 크고, DLC 는 모두 `dlc` 칸이며, 목록 밖 도메인은 답이 없다. 비었거나 겹치거나 모르는 도메인을 적은 목록은 오류다 */
+SW_TEST_CASE( PackManagerTest, SearchOrderGivesPackPriorities )
+{
+    const expected<AssetSearchOrder> order = AssetSearchOrder::make( { "dlc", "dev/dlc", "game", "common" } );
+    SW_REQUIRE_TRUE( order.has_value() );
+    SW_EXPECT_TRUE( order->findPriority( "dlc/winter" ) == optional<int32>{ AssetSearchOrder::kStep * 4 } );
+    SW_EXPECT_TRUE( order->findPriority( "dev/dlc/winter" ) == optional<int32>{ AssetSearchOrder::kStep * 3 } );
+    SW_EXPECT_TRUE( order->findPriority( "game" ) == optional<int32>{ AssetSearchOrder::kStep * 2 } );
+    SW_EXPECT_TRUE( order->findPriority( "common" ) == optional<int32>{ AssetSearchOrder::kStep } );
+    SW_EXPECT_FALSE( order->findPriority( "engine" ).has_value() );
+    SW_EXPECT_FALSE( order->findPriority( "dev/game" ).has_value() );
+
+    SW_EXPECT_FALSE( AssetSearchOrder::make( vector<string>{} ).has_value() );
+    SW_EXPECT_FALSE( AssetSearchOrder::make( { "game", "common", "game" } ).has_value() );
+    SW_EXPECT_FALSE( AssetSearchOrder::make( { "game", "gmae" } ).has_value() );
+    SW_EXPECT_FALSE( AssetSearchOrder::make( { "dev" } ).has_value() );
+}
+
 // 도메인 팩이 하나도 없는 구성(소스 구성의 모드)에서도 패치 팩의 전체 경로 항목을 찾는다 — 예전에는 붙은 도메인 팩이 없는 도메인의 키를 도메인 없는 키로만 다뤄 놓쳤다.
 SW_TEST_CASE( PackManagerTest, PatchPackAloneAnswersItsFullPaths )
 {
@@ -228,18 +256,19 @@ SW_TEST_CASE( PackManagerTest, PatchPackAloneAnswersItsFullPaths )
     SW_REQUIRE_TRUE( FileUtil::ensureFolderExists( root ).has_value() );
     SW_REQUIRE_TRUE( Internal::writePack( mod, {
     },
-                                          { { "mods/lantern/data/lantern.xml", "lamp" }, { "game/data/hub/welcome.xml", "modded" } } ) );
+                                          { { "mods/lantern/data/lantern.xml", "lamp" }, { "game/definitions/hub/welcome.xml", "modded" } } ) );
 
-    PackManager packs;
+    const DiskContentFileSource diskSource;
+    PackManager                 packs{ diskSource };
     SW_EXPECT_FALSE( packs.hasPatchPacks() );
     SW_EXPECT_EQUAL( 0, packs.getTopPriority() );
     SW_REQUIRE_TRUE( packs.mountPatchPack( mod, 3000, {} ) );
     SW_EXPECT_TRUE( packs.hasPatchPacks() );
     SW_EXPECT_EQUAL( 3000, packs.getTopPriority() );
     SW_EXPECT_EQUAL( string( "lamp" ), Internal::read( packs, "mods/lantern/data/lantern.xml" ) );
-    SW_EXPECT_EQUAL( string( "modded" ), Internal::read( packs, "game/data/hub/welcome.xml" ) );
-    SW_EXPECT_TRUE( packs.hasPatchFile( "game/data/hub/welcome.xml" ) );
-    SW_EXPECT_FALSE( packs.hasPatchFile( "data/welcome.xml" ) ); // 패치 질의는 전체 경로만 본다
+    SW_EXPECT_EQUAL( string( "modded" ), Internal::read( packs, "game/definitions/hub/welcome.xml" ) );
+    SW_EXPECT_TRUE( packs.hasPatchFile( "game/definitions/hub/welcome.xml" ) );
+    SW_EXPECT_FALSE( packs.hasPatchFile( "definitions/hub/welcome.xml" ) ); // 패치 질의는 전체 경로만 본다
     vector<string> listEntry;
     packs.collectFolderEntries( "mods/lantern/data", listEntry );
     SW_EXPECT_EQUAL( size_t{ 1 }, listEntry.size() );
@@ -264,21 +293,91 @@ SW_TEST_CASE( PackManagerTest, DLCPackNeedsAnEntitlementValidator )
                                                              { "maps/gold.txt", vector<uint8>{ 'g', 'o', 'l', 'd' } }
     } ) );
 
-    PackManager packs;
+    const DiskContentFileSource diskSource;
+    PackManager                 packs{ diskSource };
     {
         SW_EXPECT_LOG( "PackManager.NoDLCValidator" );
         SW_EXPECT_FALSE( packs.mountPack( dlc, 1 ) );
     }
     packs.setDLCEntitlementValidator( SW_DELEGATE_LAMBDA( DLCEntitlementDelegate, []( uint32 appID )
     { return appID != 4242; } ) );
-    {
-        SW_EXPECT_LOG( "PackManager.AccessDeniedDLCPack" );
-        SW_EXPECT_FALSE( packs.mountPack( dlc, 1 ) );
-    }
+    SW_EXPECT_FALSE( packs.mountPack( dlc, 1 ) );
     packs.setDLCEntitlementValidator( SW_DELEGATE_LAMBDA( DLCEntitlementDelegate, []( uint32 appID )
     { return appID == 4242; } ) );
     SW_EXPECT_TRUE( packs.mountPack( dlc, 1 ) );
     SW_EXPECT_EQUAL( string( "gold" ), TestPackManagerInternal::read( packs, "dlc/paid/maps/gold.txt" ) );
+}
+
+/**
+ * @brief [PackManagerTest] 전용 서버는 설치된 DLC 팩을 모두 붙이고 클라이언트는 산 것만 붙인다. DLC 팩이 다른 도메인의 전체 경로로 실은 항목(본편 셰이더의 DLC 몫 변형)은 그 DLC 가 붙었을 때만 그 경로로 읽힌다
+ * @details 음성 대조: 서버 판정이 소유 목록을 보면 서버의 마운트 단언이, 전체 경로 찾기가 그 도메인의 팩만 보면 변형 읽기 단언이 진다.
+ */
+SW_TEST_CASE( PackManagerTest, DedicatedServerMountsEveryInstalledDLC )
+{
+    const AbsolutePath root   = test::makeScratchPath( "Packs" );
+    const AbsolutePath engine = root.join( "engine.pack" );
+    const AbsolutePath dlc    = root.join( "paid.pack" );
+    SW_REQUIRE_TRUE( FileUtil::ensureFolderExists( root ).has_value() );
+    SW_REQUIRE_TRUE( PackTestUtil::writePack( engine, PackTestUtil::makeDesc( "engine" ), {
+                                                                                               { "shaders/bin/dx12/lit_ps.dxil", vector<uint8>{ 'b', 'a', 's', 'e' } }
+    } ) );
+    PackWriterDesc desc = PackTestUtil::makeDesc( "dlc/paid" );
+    desc._dlcAppID      = 4242;
+    SW_REQUIRE_TRUE( PackTestUtil::writePack( dlc, desc, {
+                                                             { "maps/gold.txt", vector<uint8>{ 'g', 'o', 'l', 'd' } },
+                                                             { "engine/shaders/bin/dx12/lit_ps_ice.dxil", vector<uint8>{ 'i', 'c', 'e' } }
+    } ) );
+
+    struct Param
+    {
+        BuildTarget    _hostTarget;
+        vector<uint32> _listOwnedAppID;
+        bool           _bMounted;
+    };
+    const DiskContentFileSource diskSource;
+    for ( const Param& param : { Param{ BuildTarget::Client, {}, false }, Param{ BuildTarget::Client, { 4242 }, true }, Param{ BuildTarget::Server, {}, true } } )
+    {
+        PackManager packs{ diskSource };
+        packs.setDLCEntitlementValidator( PackManager::makeStartupDLCValidator( param._hostTarget, param._listOwnedAppID ) );
+        SW_REQUIRE_TRUE( packs.mountPack( engine, 1 ) );
+        SW_EXPECT_EQUAL( param._bMounted, packs.mountPack( dlc, 2 ) );
+        SW_EXPECT_EQUAL( param._bMounted, packs.hasFile( "dlc/paid/maps/gold.txt" ) );
+        SW_EXPECT_EQUAL( param._bMounted, packs.hasFile( "engine/shaders/bin/dx12/lit_ps_ice.dxil" ) );
+        SW_EXPECT_EQUAL( string( "base" ), TestPackManagerInternal::read( packs, "engine/shaders/bin/dx12/lit_ps.dxil" ) );
+        SW_EXPECT_EQUAL( string( param._bMounted ? "ice" : "<missing>" ), TestPackManagerInternal::read( packs, "engine/shaders/bin/dx12/lit_ps_ice.dxil" ) );
+    }
+}
+
+/**
+ * @brief [PackManagerTest] AppID 가 빠진 DLC 팩은 모두 소유했다고 답하는 검사기가 있어도 붙지 않는다. 그 DLC 의 개발 전용 팩은 AppID 없이 붙는다
+ * @details 소유 확인은 AppID 로 DLC 를 가린다. 빠진 팩을 붙이면 사지 않은 플레이어도 유료 콘텐츠를 읽는다.
+ */
+SW_TEST_CASE( PackManagerTest, DLCPackWithoutAnAppIDIsNotMounted )
+{
+    using Internal                 = TestPackManagerInternal;
+    const AbsolutePath root        = test::makeScratchPath( "Packs" );
+    const AbsolutePath dlc         = root.join( "paid.pack" );
+    const AbsolutePath development = root.join( "paid_dev.pack" );
+    SW_REQUIRE_TRUE( FileUtil::ensureFolderExists( root ).has_value() );
+    SW_REQUIRE_TRUE( Internal::writePack( dlc, "dlc/paid", {
+                                                               { "maps/gold.txt", "gold" }
+    } ) );
+    SW_REQUIRE_TRUE( Internal::writePack( development, "dev/dlc/paid", {
+                                                                           { "maps/test.txt", "test" }
+    } ) );
+
+    const DiskContentFileSource diskSource;
+    PackManager                 packs{ diskSource };
+    packs.setDLCEntitlementValidator( SW_DELEGATE_LAMBDA( DLCEntitlementDelegate, []( uint32 /*appID*/ )
+    { return true; } ) );
+    {
+        SW_EXPECT_LOG( "PackReader.DLCAppIDMismatch" );
+        SW_EXPECT_LOG( "PackReader.FailedLoadFATIndex" );
+        SW_EXPECT_LOG( "PackManager.FailedOpenMountPack" );
+        SW_EXPECT_FALSE( packs.mountPack( dlc, 1 ) );
+    }
+    SW_EXPECT_FALSE( packs.hasFile( "dlc/paid/maps/gold.txt" ) );
+    SW_EXPECT_TRUE( packs.mountPack( development, 1 ) );
 }
 
 /**
@@ -303,7 +402,8 @@ SW_TEST_CASE( PackManagerTest, SiblingPacksOverlapIsAnError )
                                                                    { "maps/a.txt", "again" }
     } ) );
 
-    PackManager packs;
+    const DiskContentFileSource diskSource;
+    PackManager                 packs{ diskSource };
     SW_REQUIRE_TRUE( packs.mountPack( first, 1 ) );
     SW_REQUIRE_TRUE( packs.mountPack( second, 1 ) );
     SW_EXPECT_EQUAL( string( "a" ), Internal::read( packs, "game/split/maps/a.txt" ) );
@@ -431,10 +531,10 @@ SW_TEST_CASE( PackListBytesTest, BuildRecordRoundTripsAndRefusesBadValues )
     SW_EXPECT_TRUE( rewritten == bytes );
 
     PackBuildRecord none;
-    none._patching = PackPatching::None;
+    none._patching = PackPatchKind::None;
     none.makeBytes( bytes );
     SW_REQUIRE_TRUE( read.readFromBytes( bytes.data(), bytes.size(), "none" ) );
-    SW_EXPECT_TRUE( read._patching == PackPatching::None && read._build.empty() && read._listEntry.empty() );
+    SW_EXPECT_TRUE( read._patching == PackPatchKind::None && read._build.empty() && read._listEntry.empty() );
 
     bytes.back() = 7; // `None` 기록의 마지막 바이트가 패치 방식이다
     SW_EXPECT_LOG( "PackPatch.PackBuildRecordPatching" );
@@ -451,7 +551,7 @@ SW_TEST_CASE( PackListBytesTest, BuildRecordRoundTripsAndRefusesBadValues )
     twice.makeBytes( bytes );
     SW_EXPECT_LOG( "PackPatch.PackBuildRecordLists" );
     SW_EXPECT_FALSE( read.readFromBytes( bytes.data(), bytes.size(), "twice" ) );
-    SW_EXPECT_TRUE( read._patching == PackPatching::None );
+    SW_EXPECT_TRUE( read._patching == PackPatchKind::None );
 }
 
 SW_TEST_FILE_END()

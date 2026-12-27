@@ -4,6 +4,7 @@
 
 #include "Core/Base/PlatformOSHeaders.h"
 #include "Core/Hash/Hash.h"
+#include "Core/Memory/Memory.h"
 
 #include "Engine/Rendering/Graphics/RHI/Vulkan/VulkanRHIUtil.h"
 #include "Engine/Rendering/Graphics/RHI/Vulkan/VulkanResultCheck.h"
@@ -99,7 +100,7 @@ namespace sw
         for ( uint32 colorIndex = 0; colorIndex < passKey._colorCount; ++colorIndex )
         {
             arrAttachment[colorIndex].format         = static_cast<VkFormat>( passKey._arrColorFormat[colorIndex] );
-            arrAttachment[colorIndex].samples        = VK_SAMPLE_COUNT_1_BIT;
+            arrAttachment[colorIndex].samples        = static_cast<VkSampleCountFlagBits>( passKey._sampleCount );
             arrAttachment[colorIndex].loadOp         = static_cast<VkAttachmentLoadOp>( passKey._arrColorLoadOp[colorIndex] );
             arrAttachment[colorIndex].storeOp        = static_cast<VkAttachmentStoreOp>( passKey._arrColorStoreOp[colorIndex] );
             arrAttachment[colorIndex].stencilLoadOp  = VK_ATTACHMENT_LOAD_OP_DONT_CARE;
@@ -115,7 +116,7 @@ namespace sw
         if ( bHasDepth )
         {
             arrAttachment[attachCount].format  = static_cast<VkFormat>( passKey._depthFormat );
-            arrAttachment[attachCount].samples = VK_SAMPLE_COUNT_1_BIT;
+            arrAttachment[attachCount].samples = static_cast<VkSampleCountFlagBits>( passKey._sampleCount );
             arrAttachment[attachCount].loadOp  = static_cast<VkAttachmentLoadOp>( passKey._depthLoadOp );
             arrAttachment[attachCount].storeOp = static_cast<VkAttachmentStoreOp>( passKey._depthStoreOp );
             // 스텐실은 깊이와 함께 다룬다 — 앞 패스가 쓴 스텐실 마스크를 뒤 패스가 읽는다. 스텐실이 없는 형식에서는 무시된다.
@@ -176,8 +177,9 @@ namespace sw
 
     VkRenderPass VulkanRHIRenderPassCache::ensurePipelineRenderPass( VkDevice device, const PipelineKey& key, const VulkanRenderPassKey& passKey )
     {
-        ScopedLock<mutex> lock{ _pipelineMutex };
-        const auto        existing = _mapPipelineRenderPass.find( key );
+        const ScopedMemoryTag memoryScope{ kMemoryTag };
+        ScopedLock<mutex>     lock{ _pipelineMutex };
+        const auto            existing = _mapPipelineRenderPass.find( key );
         if ( existing != _mapPipelineRenderPass.end() )
             return existing->second.get();
 
@@ -188,7 +190,7 @@ namespace sw
         return renderPass;
     }
 
-    bool VulkanRHIRenderPassCache::tryFindComposite( const CompositeKey& key, CompositeRecord& outRecord ) const
+    bool VulkanRHIRenderPassCache::tryGetComposite( const CompositeKey& key, CompositeRecord& outRecord ) const
     {
         ScopedLock<mutex> lock{ _compositeMutex };
         const auto        existing = _mapComposite.find( key );
@@ -202,11 +204,12 @@ namespace sw
                                                     const VkImageView* pAttachmentView, uint32 attachmentCount, uint32 width, uint32 height,
                                                     CompositeRecord& outRecord )
     {
-        ScopedLock<mutex> lock{ _compositeMutex };
-        const auto        existing = _mapComposite.find( key );
+        const ScopedMemoryTag memoryScope{ kMemoryTag };
+        ScopedLock<mutex>     lock{ _compositeMutex };
+        const auto            existing = _mapComposite.find( key );
         if ( existing != _mapComposite.end() )
         {
-            // `tryFindComposite` 가 놓친 뒤 다른 스레드가 먼저 만든 경우다. 항목은 렌더패스와 프레임버퍼가 모두 있을 때만 들어간다.
+            // `tryGetComposite` 가 놓친 뒤 다른 스레드가 먼저 만든 경우다. 항목은 렌더패스와 프레임버퍼가 모두 있을 때만 들어간다.
             outRecord = existing->second.makeRecord();
             return true;
         }

@@ -26,9 +26,9 @@ namespace sw
         {
             static_assert( sizeof( shadermath::ParticleRootConstants::_worldColumn ) == VFXGPUSimulation::kWorldColumnWordCount * sizeof( uint32 ),
                            "루트 상수의 열 칸이 writeWorldColumns 가 쓰는 단어 수와 같아야 한다" );
-            /** @brief 플래그 칸의 비트입니다(particle.hlsl 의 kParticleFlag* 와 같다). 비트 2 · 3 은 정렬, 위 비트는 순서 구간이다. */
-            static constexpr uint32 kFlagAdditive  = 1u << 0;
-            static constexpr uint32 kFlagRibbon    = 1u << 1;
+            /** @brief 플래그 칸의 비트입니다(particle.hlsl 의 kParticleFlag* 와 같은 정의). 비트 2 · 3 은 정렬, 위 비트는 순서 구간이다. */
+            static constexpr uint32 kFlagAdditive  = SW_PARTICLE_FLAG_ADDITIVE;
+            static constexpr uint32 kFlagRibbon    = SW_PARTICLE_FLAG_RIBBON;
             static constexpr uint32 kAlignmentMask = SW_PARTICLE_ALIGNMENT_MASK;
             static_assert( static_cast<uint32>( VFXSpriteAlignment::Horizontal ) <= kAlignmentMask, "sprite alignment does not fit its two flag bits" );
             static_assert( kFlagRibbon < ( 1u << VFXParticleRenderer::kRootFlagAlignmentShift ), "particle flags overlap the alignment bits" );
@@ -63,10 +63,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     RHIPipelineStateDesc VFXParticleRenderer::makePSODesc( const RHIPipelineStateDesc& transparentDesc, const string& shaderPath )
     {
         RHIPipelineStateDesc desc = transparentDesc;
@@ -80,8 +77,7 @@ namespace sw
     }
 
     VFXParticleRenderer::VFXParticleRenderer()
-        : _listUploadScratch{}
-        , _listBatchBase{}
+        : _listBatchBase{}
         , _listDrawScratch{}
         , _textures{}
         , _particleBuffer{}
@@ -130,21 +126,22 @@ namespace sw
 
         // 3) 입자 — CPU 방출기들을 이어 한 버퍼에 담는다(같은 프레임에 버퍼를 두 번 갱신하지 않는다). GPU 방출기는 자기 렌더 입력 버퍼를 읽는다.
         //    방출기마다의 그리기 기록(입자 구간 · 스프라이트 값)도 같은 차례로 쌓는다. 기록 번호가 방출기 번호다.
-        constexpr uint32 kDrawWords = static_cast<uint32>( sizeof( Internal::DrawData ) / sizeof( uint32 ) );
-        _listUploadScratch.clear();
+        //    여기서 구간(시작 = 앞 CPU 방출기들의 입자 수 합)을 정하고, 입자는 아래에서 그 시작 칸에 업로드 메모리로 바로 쓴다(`copyCPUParticles`).
+        constexpr uint32 kDrawWords    = static_cast<uint32>( sizeof( Internal::DrawData ) / sizeof( uint32 ) );
+        uint32           particleCount = 0;
         _listDrawScratch.resize( listBatch.size() * kDrawWords );
         for ( uint32 batchIndex = 0; batchIndex < static_cast<uint32>( listBatch.size() ); ++batchIndex )
         {
             const GPUParticleBatch&             batch         = listBatch[batchIndex];
             const vector<GPUParticle>*          pListParticle = batch.findCPUParticles();
             const VFXGPUSimulation::DrawSource* pGPUSource    = pListParticle == nullptr ? _gpuSimulation.findDrawSource( batchIndex ) : nullptr;
-            const uint32                        base          = pListParticle != nullptr ? static_cast<uint32>( _listUploadScratch.size() ) : Internal::kNoSharedBase;
+            const uint32                        base          = pListParticle != nullptr ? particleCount : Internal::kNoSharedBase;
             const uint32                        count         = pListParticle != nullptr ? static_cast<uint32>( pListParticle->size() ) : ( pGPUSource != nullptr ? pGPUSource->_particleCount : 0u );
             const Internal::DrawData            data          = Internal::makeDrawData( batch, pListParticle != nullptr ? base : 0u, count );
             (void)Memory::copy( &_listDrawScratch[static_cast<size_t>( batchIndex ) * kDrawWords], &data, sizeof( data ) );
             _listBatchBase.push_back( base );
             if ( pListParticle != nullptr )
-                _listUploadScratch.insert( _listUploadScratch.end(), pListParticle->begin(), pListParticle->end() );
+                particleCount += count;
         }
         const uint32 drawCount = static_cast<uint32>( listBatch.size() );
         if ( _drawBuffer.ensureCapacity( &device, sizeof( Internal::DrawData ), drawCount, RHIBufferUsage::ShaderResource, true, false, nullptr ) == false )
@@ -159,7 +156,6 @@ namespace sw
             return;
         }
 
-        const uint32 particleCount = static_cast<uint32>( _listUploadScratch.size() );
         if ( particleCount == 0 )
             return;
         if ( _particleBuffer.ensureCapacity( &device, sizeof( GPUParticle ), particleCount, RHIBufferUsage::ShaderResource, true, false, nullptr ) == false )
@@ -167,9 +163,25 @@ namespace sw
             SW_LOG_ERROR_ID( "VFXParticleRenderer.FailedCreateParticleBuffer", "Failed to create the particle buffer (%# particles) - particles are not drawn", particleCount );
             return;
         }
-        // 프레임마다 통째로 올린다. 못 올렸으면 이번 프레임은 CPU 입자를 그리지 않는다.
-        const bool bUploaded   = _particleBuffer.upload( phase, _listUploadScratch.data(), particleCount * static_cast<uint32>( sizeof( GPUParticle ) ) ) == RHISubmitResult::Accepted;
-        _uploadedParticleCount = bUploaded ? particleCount : 0u;
+        // 프레임마다 통째로 올린다. 방출기의 입자 배열에서 업로드 메모리로 바로 잇는다(`RHIStructuredBuffer::fill`) — 이어 붙인 사본을 한 번 더 만들어 올리면 입자 전부를 프레임마다 두 번 복사한다.
+        // 못 올렸으면 이번 프레임은 CPU 입자를 그리지 않는다.
+        static_assert( sizeof( GPUParticle ) % sizeof( uint32 ) == 0, "fillBuffer 는 4 바이트 배수만 받는다" );
+        const RHIBufferFillDelegate fillParticles = SW_DELEGATE_LAMBDA( RHIBufferFillDelegate, [this, &listBatch]( void* pDestination )
+        { copyCPUParticles( listBatch, _listBatchBase, static_cast<GPUParticle*>( pDestination ) ); } );
+        const bool                  bUploaded     = _particleBuffer.fill( phase, particleCount * static_cast<uint32>( sizeof( GPUParticle ) ), fillParticles ) == RHISubmitResult::Accepted;
+        _uploadedParticleCount                    = bUploaded ? particleCount : 0u;
+    }
+
+    void VFXParticleRenderer::copyCPUParticles( const vector<GPUParticleBatch>& listBatch, const vector<uint32>& listBatchBase, GPUParticle* pDestination )
+    {
+        SW_ASSERT( listBatchBase.size() == listBatch.size() );
+        for ( size_t batchIndex = 0; batchIndex < listBatch.size(); ++batchIndex )
+        {
+            const vector<GPUParticle>* pListParticle = listBatch[batchIndex].findCPUParticles();
+            if ( pListParticle == nullptr || pListParticle->empty() )
+                continue;
+            (void)Memory::copy( pDestination + listBatchBase[batchIndex], pListParticle->data(), pListParticle->size() * sizeof( GPUParticle ) );
+        }
     }
 
     uint32 VFXParticleRenderer::drawBatches( IRHIPassCommandList& cmd, const vector<GPUParticleBatch>& listBatch, vector_reference<const GPUTransparentParticleSlot> listSlot,
@@ -218,7 +230,7 @@ namespace sw
             root._draw      = batchIndex;
             root._drawCount = static_cast<uint32>( listBatch.size() );
             root._flags     = ( batch._bAdditive == SW_TRUE ? Root::kFlagAdditive : 0u ) | ( batch._bRibbon == SW_TRUE ? Root::kFlagRibbon : 0u ) |
-                          ( static_cast<uint32>( batch._sprite._alignment ) << kRootFlagAlignmentShift );
+                              ( static_cast<uint32>( batch._sprite._alignment ) << kRootFlagAlignmentShift );
             // 정렬하는 방출기는 이 뷰의 순서 구간을 싣는다(첫 칸 + 1, 0 = 순서 없음). CPU 방출기는 게임 스레드가 정렬한 목록, GPU 방출기는 컴퓨트가 이번 프레임에 쓴 버퍼다
             // (정렬 일이 기록되지 않은 GPU 방출기는 옛 칸을 읽지 않게 순서 없이 그린다).
             const bool              bHasOrder = slot._order._first != constant::invalid_index::kUint32;
@@ -257,7 +269,7 @@ namespace sw
 
     void VFXParticleRenderer::ensurePSO( FramePSOManager& psoManager, bool bHasParticles )
     {
-        const RHIPipelineStateHandle transparentPSO = psoManager.getEnginePSO( RenderPassKind::Transparent );
+        const RHIPipelineStateHandle transparentPSO = psoManager.getEnginePSO( "Transparent" );
         if ( bHasParticles == false || transparentPSO == nullptr )
         {
             _psoSource   = nullptr;

@@ -100,12 +100,12 @@ namespace sw
             }
 
             /**
-             * @brief 등록기 특수화(`Registrar<열쇠>`)의 열쇠입니다. 보통 FQN 이고, 숨은 중첩 형식이면 `RegistrarKey_<ID>` 를 @p outKeyDeclaration 의 전방 선언과 함께 돌려줍니다.
+             * @brief 서술자 공급자 특수화(`DescProvider<열쇠>`)의 열쇠입니다. 보통 FQN 이고, 숨은 중첩 형식이면 `DescProviderKey_<ID>` 를 @p outKeyDeclaration 의 전방 선언과 함께 돌려줍니다.
              * @details 이름공간 범위의 특수화 머리 · 등록 변수는 바깥 형식의 friend 가 아니라 private 이름을 쓰면 C++17 에서 접근 오류다. 열쇠 구조체로 특수화하면 숨은 이름은
-             *          구조체면 `Registrar` 본문 안(바깥 형식의 `REFLECT_BODY()` 가 주는 template friend)에서, 열거면 `HiddenEnumReveal` 명시적 인스턴스화에서만 쓰인다.
+             *          구조체면 `DescProvider` 본문 안(바깥 형식의 `REFLECT_BODY()` 가 주는 template friend)에서, 열거면 `HiddenEnumReveal` 명시적 인스턴스화에서만 쓰인다.
              *          @p bEnum 이면 열쇠에 `revealHiddenEnum` friend 를 선언한다.
              */
-            static string makeRegistrarKey( const bool bHidden, const bool bEnum, const string& registrarName, const string& fqn, string& outKeyDeclaration )
+            static string makeDescProviderKey( const bool bHidden, const bool bEnum, const string& typeIdentifier, const string& fqn, string& outKeyDeclaration )
             {
                 outKeyDeclaration.clear();
                 if ( bHidden == false )
@@ -113,10 +113,10 @@ namespace sw
                 StringBuilder<constant::buffer::kMax512> builder;
                 builder.appendFormat( "\t// %# 는 숨은 중첩 형식이다 — 특수화 열쇠로 이름을 대신한다\n\tstruct ", fqn );
                 const uint32 keyStart = builder.size();
-                builder.appendFormat( "RegistrarKey_%#", registrarName );
+                builder.appendFormat( "DescProviderKey_%#", typeIdentifier );
                 const uint32 keyLength = builder.size() - keyStart;
                 if ( bEnum )
-                    builder.appendFormat( "\n\t{\n\t\tfriend constexpr auto revealHiddenEnum( RegistrarKey_%# );\n\t};\n", registrarName );
+                    builder.appendFormat( "\n\t{\n\t\tfriend constexpr auto revealHiddenEnum( DescProviderKey_%# );\n\t};\n", typeIdentifier );
                 else
                     builder.append( ";\n" );
                 // 열쇠 이름은 선언 글 안의 한 토막이다 — 버퍼가 다 자란 뒤에 잘라 낸다.
@@ -129,7 +129,7 @@ namespace sw
             {
                 if ( enumeratorText.empty() )
                     return nullptr;
-                const string_view leaf = TypeSpelling::scopeLeaf( enumeratorText );
+                const string_view leaf = TypeSpelling::getScopeLeaf( enumeratorText );
                 for ( const ParsedEnumeratorInfo& en : enumInfo._listEnumerator )
                 {
                     if ( en._name == enumeratorText || en._name == leaf )
@@ -181,7 +181,7 @@ namespace sw
                 emit.line( "};" );
                 emit.linef( "static const ::sw::%#EditorMetadataSource    s_%#_editorMetadata{ { %#, kRows_%#, %#u } };", pKind, id, CodeEmit::quoted( fqn ), id,
                             static_cast<uint32>( listRow.size() ) );
-                emit.linef( "static const ::sw::%#EditorMetadataRegistrar s_%#_editorMetadataRegistrar{ &s_%#_editorMetadata };", pKind, id, id );
+                emit.linef( "static const ::sw::%#EditorMetadataAutoRegister s_%#_editorMetadataAutoRegister{ &s_%#_editorMetadata };", pKind, id, id );
                 emit.blank();
                 return true;
             }
@@ -286,7 +286,7 @@ namespace sw
                     return b.toString();
                 }
                 // 한정해 적어도(`Mode::Orbit`) 끝 이름을 칸의 타입으로 다시 한정한다 — 적은 한정자가 다른 열거형이어도 칸과 맞춘다.
-                b.appendFormat( "%# %# ::std::decay_t<decltype( %# )>::%#", read, condition._op, read, TypeSpelling::scopeLeaf( condition._value ) );
+                b.appendFormat( "%# %# ::std::decay_t<decltype( %# )>::%#", read, condition._op, read, TypeSpelling::getScopeLeaf( condition._value ) );
                 return b.toString();
             }
 
@@ -311,10 +311,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     CodeGenerator::CodeGenerator( const ParsedHeader& header, const LayoutSchemaGenerator& layoutSchema, const string& sourceFilePath,
                                   const ParserSession& session, const string& moduleName )
         : _header{ header }
@@ -348,9 +345,9 @@ namespace sw
         buffer.appendFormat( "%#\n", emitdirective::kIfndefParser );
         // 열거만 있으면 Foundation 의 선언만 넣는다 — 엔진 층 헤더를 넣으면 아래 층 .cpp 가 층 가드에 걸린다.
         if ( _header._listType.empty() )
-            buffer.append( "#include \"Foundation/Reflection/DescRegistrar.h\"\n#include \"Foundation/Reflection/TypeDesc.h\"\n\n" );
+            buffer.append( "#include \"Foundation/Reflection/DescAutoRegister.h\"\n#include \"Foundation/Reflection/TypeDesc.h\"\n\n" );
         else
-            buffer.append( "#include \"Engine/World/Object/HasSerializeState.h\"\n\n" );
+            buffer.append( "#include \"Engine/World/Object/GeneratedCodeIncludes.h\"\n\n" );
         emitRegistrationBody( buffer );
         // 에디터 메타데이터는 헤더 입력이면 따로 짓는 개발 전용 단위다. 여기서는 따로 지을 수 없어 배포 구성에서 전처리로 뺀다.
         buffer.appendFormat( "%#\n", emitdirective::kIfNotShipping );
@@ -369,7 +366,7 @@ namespace sw
         { return typeInfo.needsTickRegistration(); } );
         if ( bTickBatch )
             buffer.append( "#include \"Engine/World/Object/GameObject/Tick/TickBatchRegistrySubsystem.h\"\n\n" );
-        // 값 형식의 상태 코덱을 묶는 칸이 있는 산출물만 `StateIO.h` 를 넣는다(공통 머리 `HasSerializeState.h` 는 끌지 않는다).
+        // 값 형식의 상태 코덱을 묶는 칸이 있는 산출물만 `StateIO.h` 를 넣는다(공통 머리 `GeneratedCodeIncludes.h` 는 끌지 않는다).
         if ( hasStateValueProperty() )
             buffer.append( "#include \"Engine/Data/Serialization/Serializer/StateIO.h\"\n\n" );
         // 개발 메서드 표(`FUNCTION( DevOnly )`)가 있는 산출물만 서명 키 틀을 넣는다.
@@ -384,12 +381,12 @@ namespace sw
         buffer.append( emitdirective::kGeneratedNsOpen );
         for ( size_t typeIndex = 0; typeIndex < _header._listType.size(); ++typeIndex )
         {
-            emitTypeRegistrar( buffer, _header._listType[typeIndex], typeIndex );
+            emitTypeAutoRegister( buffer, _header._listType[typeIndex], typeIndex );
             emitTickBatchRegistration( buffer, _header._listType[typeIndex] );
         }
         for ( const ParsedEnumInfo& enumInfo : _header._listEnum )
         {
-            emitEnumRegistrar( buffer, enumInfo );
+            emitEnumAutoRegister( buffer, enumInfo );
         }
         buffer.append( emitdirective::kGeneratedNsClose );
     }
@@ -428,7 +425,7 @@ namespace sw
 
     void CodeGenerator::emitFileHeader( CodeEmitBuffer& outBuffer ) const
     {
-        outBuffer.appendFormat( "%#\n// Source: %#\n\n#include \"pch.h\"\n#include \"Engine/World/Object/HasSerializeState.h\"\n#include \"%#\"\n", sw::config::kTextReflectionBanner,
+        outBuffer.appendFormat( "%#\n// Source: %#\n\n#include \"pch.h\"\n#include \"Engine/World/Object/GeneratedCodeIncludes.h\"\n#include \"%#\"\n", sw::config::kTextReflectionBanner,
                                 _sourceFilePath, _sourceFilePath );
     }
 
@@ -607,17 +604,17 @@ namespace sw
         emit.line( "};" );
     }
 
-    void CodeGenerator::emitTypeRegistrar( CodeEmitBuffer& outBuffer, const ParsedTypeInfo& typeInfo, const size_t typeIndex ) const
+    void CodeGenerator::emitTypeAutoRegister( CodeEmitBuffer& outBuffer, const ParsedTypeInfo& typeInfo, const size_t typeIndex ) const
     {
-        const string registrarName = sanitizeIdentifier( typeInfo._fullyQualifiedName );
+        const string typeIdentifier = sanitizeIdentifier( typeInfo._fullyQualifiedName );
         string       keyDeclaration;
-        const string registrarKey = CodeGeneratorInternal::makeRegistrarKey( typeInfo._bHidden == SW_TRUE, false, registrarName, typeInfo._fullyQualifiedName, keyDeclaration );
+        const string descProviderKey = CodeGeneratorInternal::makeDescProviderKey( typeInfo._bHidden == SW_TRUE, false, typeIdentifier, typeInfo._fullyQualifiedName, keyDeclaration );
         // 개발 전용 형식(`REFLECT( DevOnly )`)은 등록기 전체가 개발 구성에만 든다 — 배포 구성의 등록 · 형식 정보 · 레이아웃 스키마는 그대로다.
         if ( typeInfo._bDevOnly == SW_TRUE )
             outBuffer.appendFormat( "%#\n", emitdirective::kIfNotShipping );
         outBuffer.append( keyDeclaration );
-        outBuffer.appendFormat( "\t// ── %#\n\ttemplate <>\n\tstruct Registrar<%#>\n\t{\n\t\tstatic const ::sw::TypeDesc& getDesc()\n\t\t{\n\t\t\tusing Self = %#;\n",
-                                typeInfo._fullyQualifiedName, registrarKey, typeInfo._fullyQualifiedName );
+        outBuffer.appendFormat( "\t// ── %#\n\ttemplate <>\n\tstruct DescProvider<%#>\n\t{\n\t\tstatic const ::sw::TypeDesc& getDesc()\n\t\t{\n\t\t\tusing Self = %#;\n",
+                                typeInfo._fullyQualifiedName, descProviderKey, typeInfo._fullyQualifiedName );
 
         CodeEmit emit( outBuffer );
         emit.push( 3 );
@@ -684,7 +681,7 @@ namespace sw
         vector<string> listPart;
         {
             StringBuilder<constant::buffer::kMax512> head;
-            head.appendFormat( "makeTypeDesc<Self>( %#, %#, %#, %# )", CodeEmit::quoted( typeInfo._name ), CodeEmit::quoted( typeInfo._fullyQualifiedName ),
+            head.appendFormat( "::sw::generated::GeneratedTypeUtil::makeTypeDesc<Self>( %#, %#, %#, %# )", CodeEmit::quoted( typeInfo._name ), CodeEmit::quoted( typeInfo._fullyQualifiedName ),
                                CodeEmit::quoted( typeInfo._bParentReflected == SW_TRUE ? typeInfo._parentFQN : string{} ), CodeEmit::quoted( _moduleName ) );
             listPart.push_back( head.toString() );
         }
@@ -794,7 +791,7 @@ namespace sw
             emit.linef( "%#%#", listPart[partIndex], partIndex + 1 == listPart.size() ? ";" : "" );
         }
         emit.pop();
-        outBuffer.appendFormat( "\t\t\treturn kType;\n\t\t}\n\t};\n\tstatic ::sw::TypeRegistrar s_%#_registrar{ &Registrar<%#>::getDesc };\n", registrarName, registrarKey );
+        outBuffer.appendFormat( "\t\t\treturn kType;\n\t\t}\n\t};\n\tstatic ::sw::TypeAutoRegister s_%#_autoRegister{ &DescProvider<%#>::getDesc };\n", typeIdentifier, descProviderKey );
         if ( typeInfo._bDevOnly == SW_TRUE )
             outBuffer.appendFormat( "%#\n", emitdirective::kEndif );
         outBuffer.append( "\n" );
@@ -802,7 +799,7 @@ namespace sw
 
     void CodeGenerator::emitTickBatchRegistration( CodeEmitBuffer& outBuffer, const ParsedTypeInfo& typeInfo ) const
     {
-        // 등록 줄 모양은 틱 런타임(5-3)이 정한 `SW_REGISTER_TICK_TYPE( 타입, 모드 )` 하나다 — 손 등록과 같은 줄. 모드를 적지 않은 형식은 `makeDeclaredTickEntry` 줄이고,
+        // 등록 줄 모양은 틱 런타임(5-3)이 정한 `SW_REGISTER_TICK_TYPE( 타입, 모드 )` 하나다 — 손 등록과 같은 줄. 모드를 적지 않은 형식은 `TickBatchOf::makeDeclaredTickEntry` 줄이고,
         // 틱 함수를 직접 선언했는지는 그 줄이 컴파일에서 정한다(생성기는 메서드 이름 · 인자 수를 보지 않는다).
         if ( typeInfo.needsTickRegistration() == false )
             return;
@@ -812,14 +809,14 @@ namespace sw
         if ( typeInfo._tickMode.empty() )
         {
             emit.linef( "static constexpr utf8 kTickBatchScopeName_%#[] = \"GT.Scene.tickBatch.%#\";", id, typeInfo._name );
-            emit.linef( "static ::sw::TickBatchRegistrar s_%#_tickBatch{ ::sw::makeDeclaredTickEntry<%#, kTickBatchScopeName_%#>() };", id, typeInfo._fullyQualifiedName, id );
+            emit.linef( "static ::sw::TickBatchAutoRegister s_%#_tickBatch{ ::sw::TickBatchOf<%#, kTickBatchScopeName_%#>::makeDeclaredTickEntry() };", id, typeInfo._fullyQualifiedName, id );
             emit.line( "" );
             return;
         }
         // 생성 이름공간(`sw::generated`)은 `sw` 안이라 `sw` 바로 아래 타입은 짧은 이름으로 닿는다. 다른 이름공간의 타입은 매크로가 이름을 붙여 쓰지 못해(토큰 붙이기) 같은 줄을 펼쳐 쓴다.
         const string_view qualifiedName     = typeInfo._fullyQualifiedName;
         const bool        bEngineScopeChild = StringUtil::startsWith( qualifiedName, TypeSpelling::kEngineScopePrefix ) &&
-                                       qualifiedName.substr( TypeSpelling::kEngineScopePrefix.size() ) == string_view( typeInfo._name );
+                                              qualifiedName.substr( TypeSpelling::kEngineScopePrefix.size() ) == string_view( typeInfo._name );
         if ( bEngineScopeChild )
         {
             emit.linef( "SW_REGISTER_TICK_TYPE( %#, %# );", typeInfo._name, typeInfo._tickMode );
@@ -827,18 +824,18 @@ namespace sw
         else
         {
             emit.linef( "static constexpr utf8 kTickBatchScopeName_%#[] = \"GT.Scene.tickBatch.%#\";", id, typeInfo._name );
-            emit.linef( "static ::sw::TickBatchRegistrar s_%#_tickBatch{ ::sw::TickBatchRegistrySubsystem::Entry{ &%#::StaticType, &::sw::TickBatchOf<%#, kTickBatchScopeName_%#>::tickRange, ::sw::TickMode::%# } };",
+            emit.linef( "static ::sw::TickBatchAutoRegister s_%#_tickBatch{ ::sw::TickBatchRegistrySubsystem::Entry{ &%#::StaticType, &::sw::TickBatchOf<%#, kTickBatchScopeName_%#>::tickRange, ::sw::TickMode::%# } };",
                         id, typeInfo._fullyQualifiedName, typeInfo._fullyQualifiedName, id, typeInfo._tickMode );
         }
         emit.line( "" );
     }
 
-    void CodeGenerator::emitEnumRegistrar( CodeEmitBuffer& outBuffer, const ParsedEnumInfo& enumInfo ) const
+    void CodeGenerator::emitEnumAutoRegister( CodeEmitBuffer& outBuffer, const ParsedEnumInfo& enumInfo ) const
     {
-        const string registrarName = sanitizeIdentifier( enumInfo._fullyQualifiedName );
+        const string typeIdentifier = sanitizeIdentifier( enumInfo._fullyQualifiedName );
 
-        const ParsedEnumeratorInfo* invalidEn = CodeGeneratorInternal::findEnumerator( enumInfo, enumInfo._invalidEnumerator );
-        const ParsedEnumeratorInfo* countEn   = CodeGeneratorInternal::findEnumerator( enumInfo, enumInfo._countEnumerator );
+        const ParsedEnumeratorInfo* pInvalidEn = CodeGeneratorInternal::findEnumerator( enumInfo, enumInfo._invalidEnumerator );
+        const ParsedEnumeratorInfo* pCountEn   = CodeGeneratorInternal::findEnumerator( enumInfo, enumInfo._countEnumerator );
 
         // 열거형마다 맵 초기화를 펼치지 않고 항목 표(이름 · 값 배열) 하나만 낸다. 이름 표 · 값 표 · 인덱스 목록은 런타임이 이 표에서 짓는다(`EnumInfo::createFromDesc`).
         // 값은 숫자로 박지 않고 컴파일러가 계산하게 한다. libclang 의 값은 부호 있는 64 비트라 `uint8` 의 0x80 이 -128 로 적혔고,
@@ -893,26 +890,26 @@ namespace sw
 
         // 열거형의 커스텀 메타는 에디터 메타데이터다 — 개발 전용 단위가 낸다(`makeEditorMetadataText`).
         string       keyDeclaration;
-        const string registrarKey = CodeGeneratorInternal::makeRegistrarKey( enumInfo._bHidden == SW_TRUE, true, registrarName, enumInfo._fullyQualifiedName, keyDeclaration );
+        const string descProviderKey = CodeGeneratorInternal::makeDescProviderKey( enumInfo._bHidden == SW_TRUE, true, typeIdentifier, enumInfo._fullyQualifiedName, keyDeclaration );
         outBuffer.append( keyDeclaration );
         // 숨은 열거는 등록기 본문이 이름을 쓸 수 없다. 바깥 형식의 friend 를 요구하지 않고 명시적 인스턴스화로 형식을 받아 온다(`HiddenEnumReveal`).
         StringBuilder<constant::buffer::kMax512> typeText;
         if ( enumInfo._bHidden == SW_TRUE )
         {
-            outBuffer.appendFormat( "\ttemplate struct HiddenEnumReveal<%#, ::%#>;\n", registrarKey, enumInfo._fullyQualifiedName );
-            typeText.appendFormat( "typename decltype( revealHiddenEnum( %#{} ) )::Type", registrarKey );
+            outBuffer.appendFormat( "\ttemplate struct HiddenEnumReveal<%#, ::%#>;\n", descProviderKey, enumInfo._fullyQualifiedName );
+            typeText.appendFormat( "typename decltype( revealHiddenEnum( %#{} ) )::Type", descProviderKey );
         }
         else
         {
             typeText.appendFormat( "::%#", enumInfo._fullyQualifiedName );
         }
-        outBuffer.appendFormat( "\t// ── %#\n\ttemplate <>\n\tstruct Registrar<%#>\n\t{\n\t\tstatic const ::sw::EnumInfoDesc& getDesc()\n\t\t{\n\t\t\tusing E = %#;\n%#",
-                                enumInfo._fullyQualifiedName, registrarKey, typeText.view(), tableBuffer.view() );
+        outBuffer.appendFormat( "\t// ── %#\n\ttemplate <>\n\tstruct DescProvider<%#>\n\t{\n\t\tstatic const ::sw::EnumInfoDesc& getDesc()\n\t\t{\n\t\t\tusing E = %#;\n%#",
+                                enumInfo._fullyQualifiedName, descProviderKey, typeText.view(), tableBuffer.view() );
         outBuffer.appendFormat( "\t\t\tstatic constexpr ::sw::EnumInfoDesc kEnum{ \"%#\", \"%#\", \"%#\", %#, %#, %#, %#, %#, sizeof( E ), std::is_signed_v<std::underlying_type_t<E>>%# };\n",
                                 enumInfo._name, enumInfo._fullyQualifiedName, _moduleName, enumInfo._listEnumerator.empty() ? "{}" : "kArrEntry",
-                                bHasRedirect ? "kArrRedirect" : "{}", invalidEn != nullptr ? CodeEmit::quoted( invalidEn->_name ) : string( "nullptr" ),
-                                countEn != nullptr ? CodeEmit::quoted( countEn->_name ) : string( "nullptr" ), enumInfo._bIsBitFlag ? "true" : "false", aliases.view() );
-        outBuffer.appendFormat( "\t\t\treturn kEnum;\n\t\t}\n\t};\n\tstatic ::sw::EnumRegistrar s_%#_registrar{ &Registrar<%#>::getDesc };\n\n", registrarName, registrarKey );
+                                bHasRedirect ? "kArrRedirect" : "{}", pInvalidEn != nullptr ? CodeEmit::quoted( pInvalidEn->_name ) : string( "nullptr" ),
+                                pCountEn != nullptr ? CodeEmit::quoted( pCountEn->_name ) : string( "nullptr" ), enumInfo._bIsBitFlag ? "true" : "false", aliases.view() );
+        outBuffer.appendFormat( "\t\t\treturn kEnum;\n\t\t}\n\t};\n\tstatic ::sw::EnumAutoRegister s_%#_autoRegister{ &DescProvider<%#>::getDesc };\n\n", typeIdentifier, descProviderKey );
     }
 
     bool CodeGenerator::collectFlagEnums( vector<string>& outListFlagEnum ) const
@@ -1029,7 +1026,7 @@ namespace sw
                     "#include \"Core/Math/PackedValues.h\"\n"
                     "#include \"Core/String/Name/TagID.h\"\n"
                     "#include \"Core/Time/TimePoint.h\"\n"
-                    "#include \"Engine/World/Object/HasSerializeState.h\"\n\n"
+                    "#include \"Engine/World/Object/GeneratedCodeIncludes.h\"\n\n"
                     "namespace sw::generated\n"
                     "{\n" );
         for ( const BuiltinTypeRegistration& registration : listRegistration )
@@ -1047,12 +1044,12 @@ namespace sw
             out.appendFormat( "\t// --- %# ---\n\tstatic const ::sw::TypeDesc& getBuiltin_%#Desc()\n\t{\n%#", canonical, canonical, aliasTable.view() );
             out.appendFormat( "\t\tstatic constexpr ::sw::TypeDesc kType = ::sw::TypeDesc::makePrimitive( \"%#\", \"%#\", sizeof( %# ) )%#;\n\t\treturn kType;\n\t}\n", canonical, moduleName,
                               registration._cppType, bAlias ? ".withAliases( kAliases )" : "" );
-            out.appendFormat( "\tstatic ::sw::TypeRegistrar s_Builtin_%#_registrar{ &getBuiltin_%#Desc };\n\n", canonical, canonical );
+            out.appendFormat( "\tstatic ::sw::TypeAutoRegister s_Builtin_%#_autoRegister{ &getBuiltin_%#Desc };\n\n", canonical, canonical );
         }
         out.appendFormat( "\tvoid forceLinkBuiltinTypes();\n"
                           "\tvoid forceLinkBuiltinTypes()\n"
                           "\t{\n"
-                          "\t\tvolatile const void* pAnchor = &s_Builtin_%#_registrar;\n"
+                          "\t\tvolatile const void* pAnchor = &s_Builtin_%#_autoRegister;\n"
                           "\t\t(void)pAnchor;\n"
                           "\t}\n"
                           "} // namespace sw::generated\n",
@@ -1179,7 +1176,7 @@ namespace sw
             unit = unitExpr.toString();
         }
         // 기본값 · 편집 조건은 글이 아니라 컴파일된 대입 · 판정이다 — 이름 · 철자가 틀리면 이 칸이 컴파일되지 않는다.
-        // 이 표는 `Registrar<T>`(모든 REFLECT 타입의 친구) 안이라 기반의 비공개 칸도 읽는다.
+        // 이 표는 `DescProvider<T>`(모든 REFLECT 타입의 친구) 안이라 기반의 비공개 칸도 읽는다.
         string applyDefault( "nullptr" );
         if ( prop._defaultValue.empty() == false )
         {
@@ -1246,19 +1243,19 @@ namespace sw
         vector<Level>              listLevel;
         listLevel.push_back( Level{ CodeGeneratorInternal::makeContainerKindExpr( root._containerKind ), root._typeName, _session._typeNameMap.normalize( root._elementTypeName ),
                                     _session._typeNameMap.normalize( root._keyTypeName ), wrapperType } );
-        const ParsedContainerNode* node         = root._elementNested.get();
+        const ParsedContainerNode* pNode        = root._elementNested.get();
         ContainerKind              previousKind = root._containerKind;
         int32                      depth        = 1;
         // 깊이 한도는 두지 않는다 — 단계마다 앞 단계의 원소 형식 별칭(`NestC<프로퍼티>_<깊이>`)을 잇는 반복이라 몇 겹이든 같다. 예전 한도(3)는 넘는 단계를 조용히 잘랐다.
-        while ( node != nullptr && node->_bIsContainer )
+        while ( pNode != nullptr && pNode->_bIsContainer )
         {
             emit.linef( "using NestC%#_%# = typename NestC%#_%#::%#;", propIndex, depth, propIndex, depth - 1,
                         CodeGeneratorInternal::getElementTypeMember( previousKind ) );
             // 안쪽 단계의 키 이름은 정규화하지 않는다(예전 출력과 같다).
-            listLevel.push_back( Level{ CodeGeneratorInternal::makeContainerKindExpr( node->_containerKind ), node->_typeName, _session._typeNameMap.normalize( node->_elementTypeName ), node->_keyTypeName,
-                                        makeWrapperType( node->_containerType, depth ) } );
-            previousKind = node->_containerKind;
-            node         = node->_elementNested.get();
+            listLevel.push_back( Level{ CodeGeneratorInternal::makeContainerKindExpr( pNode->_containerKind ), pNode->_typeName, _session._typeNameMap.normalize( pNode->_elementTypeName ), pNode->_keyTypeName,
+                                        makeWrapperType( pNode->_containerType, depth ) } );
+            previousKind = pNode->_containerKind;
+            pNode        = pNode->_elementNested.get();
             ++depth;
         }
         for ( size_t level = listLevel.size(); level-- > 0; )
@@ -1372,7 +1369,7 @@ namespace sw
 
     void CodeGenerator::emitPropertyTable( CodeEmit& emit, const ParsedTypeInfo& typeInfo ) const
     {
-        // PROPERTY() 에 값으로 담으면 안 되는 기반 타입은 `HasSerializeState.h` 의 검사가 막는다(타입마다 한 줄).
+        // PROPERTY() 에 값으로 담으면 안 되는 기반 타입은 `GeneratedCodeIncludes.h` 의 검사가 막는다(타입마다 한 줄).
         StringBuilder<constant::buffer::kMax1024> declTypes;
         for ( const ParsedPropertyInfo& prop : typeInfo._listProperty )
         {
@@ -1399,7 +1396,7 @@ namespace sw
         };
         if ( typeInfo._listProperty.empty() == false )
         {
-            emit.linef( "static_assert( isEveryPropertyValueAllowed<%#>() );", declTypes.view() );
+            emit.linef( "static_assert( ::sw::generated::GeneratedTypeUtil::isEveryPropertyValueAllowed<%#>() );", declTypes.view() );
             emitTable( "kProperties", typeInfo._listProperty, 0 );
         }
         // 개발 구성 칸(`_listDevProperty`)은 따로 표를 내고 `#if !defined( SW_SHIPPING )` 안에 둔다 — 배포의 칸 · 서술자는 그대로다.

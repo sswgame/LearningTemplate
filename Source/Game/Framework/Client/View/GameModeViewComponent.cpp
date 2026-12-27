@@ -118,10 +118,7 @@ namespace sw
 
     void GameModeViewComponent::bindHUDViewModel( UIViewModel& viewModel )
     {
-        GameObject&                owner   = getOwner();
-        IHUDViewModelBinder* const pBinder = game::findSubsystem<IHUDViewModelBinder>();
-        if ( pBinder != nullptr )
-            (void)pBinder->bindHUDViewModel( owner, &viewModel ); // 걸지 못한 까닭은 HUD 가 남긴다
+        IHUDViewModelBinder::bindIfPresent( getOwner(), &viewModel );
     }
 
     namespace
@@ -168,10 +165,7 @@ namespace sw
         name.appendFormat( "%#.%#.%#", getOwnerName().view(), getTypeName().c_str(), localUser );
         return hashed_string( name.view() );
     }
-} // namespace sw
 
-namespace sw
-{
     GameModeInput::GameModeInput( const GameInputView& live, ControlIntent& outIntent, const InputSubsystem* pDevices, GameObjectManager& manager, uint32 localUser )
         : GameModeInput( &live, nullptr, outIntent, pDevices, manager, localUser )
     {
@@ -198,15 +192,15 @@ namespace sw
     {
     }
 
-    bool GameModeInput::tryFindCursorPoint( const CameraDirectorComponent* pRig, float3& outPoint ) const
+    bool GameModeInput::tryGetCursorPoint( const CameraDirectorComponent* pRig, float3& outPoint ) const
     {
-        return readCursorPoint( [pRig]( const float2& mouse, float3& point )
-        { return pRig != nullptr && pRig->findGroundPoint( mouse, 0.0f, point ); }, outPoint );
+        return tryProjectCursor( [pRig]( const float2& mouse, float3& point )
+        { return pRig != nullptr && pRig->tryGetGroundPoint( mouse, 0.0f, point ); }, outPoint );
     }
 
-    bool GameModeInput::tryFindCursorPoint( const CameraComponent& camera, float3& outPoint ) const
+    bool GameModeInput::tryGetCursorPoint( const CameraComponent& camera, float3& outPoint ) const
     {
-        return readCursorPoint( [&camera]( const float2& mouse, float3& point )
+        return tryProjectCursor( [&camera]( const float2& mouse, float3& point )
         {
             const CameraPose pose     = CameraPose::makePoseFromCamera( camera );
             const Ray        ray      = CameraPose::computeScreenRay( pose, CameraPose::computeAspectRatio( camera ), mouse );
@@ -219,7 +213,7 @@ namespace sw
     }
 
     template <typename FN>
-    bool GameModeInput::readCursorPoint( const FN& findGround, float3& outPoint ) const
+    bool GameModeInput::tryProjectCursor( const FN& findGround, float3& outPoint ) const
     {
         if ( _bCursorRead == SW_FALSE )
         {
@@ -260,6 +254,7 @@ namespace sw
                 return &slot;
         }
         // 새 칸은 읽은 차례로 정한다. 기록과 재생이 같은 차례로 읽으므로 같은 칸이다. 답은 원천에서 한 번 읽어 의도에 적고, 다시 읽으면 적은 값을 준다.
+        constexpr uint8      kEventSlotCount  = static_cast<uint8>( ControlIntent::kTriggerIndexCount );
         constexpr uint8      kButtonSlotCount = static_cast<uint8>( ControlIntent::kButtonCount );
         constexpr uint8      kValueSlotCount  = static_cast<uint8>( 1 + ControlIntent::kAnalogCount ); // 위아래 + 아날로그
         const ControlIntent& recorded         = _pRecorded != nullptr ? *_pRecorded : _outIntent;      // 실제 입력이면 읽지 않는다
@@ -270,7 +265,7 @@ namespace sw
             case Query::Triggered:
             case Query::Pressed:
             {
-                bAssigned = _eventCount < kButtonSlotCount;
+                bAssigned = _eventCount < kEventSlotCount;
                 if ( bAssigned == false )
                     break;
                 slot._index        = _eventCount++;
@@ -282,12 +277,15 @@ namespace sw
                 break;
             }
             case Query::Down:
+            case Query::Present:
             {
                 bAssigned = _buttonCount < kButtonSlotCount;
                 if ( bAssigned == false )
                     break;
-                slot._index = _buttonCount++;
-                _outIntent.setButton( slot._index, _pLive != nullptr ? _pLive->isActionDown( action ) : recorded.isDown( slot._index ) );
+                slot._index        = _buttonCount++;
+                const bool bDevice = _pDevices != nullptr && _pDevices->isLocalUserConnected( _localUser );
+                const bool bLive   = _pLive != nullptr && ( query == Query::Down ? _pLive->isActionDown( action ) : bDevice );
+                _outIntent.setButton( slot._index, _pLive != nullptr ? bLive : recorded.isDown( slot._index ) );
                 break;
             }
             case Query::Axis1D:
@@ -322,8 +320,8 @@ namespace sw
         }
         if ( bAssigned == false )
         {
-            SW_LOG_ERROR_ID( "GameModeInput.SlotsFull", "Game mode input: action '%#' finds no free intent slot (32 presses, 32 holds, 5 axis values per input call) - it reads as not pressed",
-                             action.c_str() );
+            SW_LOG_ERROR_ID( "GameModeInput.SlotsFull", "Game mode input: action '%#' finds no free intent slot (%# presses, %# holds, %# axis values per input call) - it reads as not pressed",
+                             action.c_str(), kEventSlotCount, kButtonSlotCount, kValueSlotCount );
             return nullptr;
         }
         // 폰 의도와 같은 양자화 — 실제 플레이도 파일을 거친 값으로 답해야 재생과 같은 답이다.
@@ -364,6 +362,12 @@ namespace sw
         if ( pSlot->_index == kMoveSlot )
             return _outIntent._move;
         return float2{ readValueSlot( _outIntent, pSlot->_index ), readValueSlot( _outIntent, static_cast<uint8>( pSlot->_index + 1 ) ) };
+    }
+
+    bool GameModeInput::isUserPresent() const
+    {
+        const Slot* const pSlot = getOrAssignSlot( hashed_string{}, Query::Present );
+        return pSlot != nullptr && _outIntent.isDown( pSlot->_index );
     }
 
     const GameModeComponent* GameModeViewComponent::findGameMode( const GameObjectManager& manager ) const

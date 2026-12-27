@@ -8,7 +8,7 @@ namespace sw
 {
     const utf8* toCursorCSSName( CursorShape shape )
     {
-        static constexpr auto kArrCSSName = makeKeyedEnumTable<CursorShape, const utf8*>( {
+        static constexpr auto kArrCSSName = EnumArray<CursorShape, const utf8*>::makeKeyed( {
             {           CursorShape::Arrow,     "default"},
             {            CursorShape::Hand,     "pointer"},
             {        CursorShape::TextBeam,        "text"},

@@ -42,10 +42,7 @@ namespace sw
         /** @brief 경로가 낼 수 있는 꼭짓점의 상한입니다(넘으면 부분 경로). */
         static constexpr uint32 kMaxPathPointCount = 256;
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @struct NavQueryFilter
      * @brief 질의 필터입니다. 영역마다 비용 배율과 지날 수 있는 영역 비트를 가집니다(언리얼 `FNavigationQueryFilter` 와 유니티 `NavMeshQueryFilter` 에 해당합니다).
@@ -67,10 +64,7 @@ namespace sw
             _excludeAreaMask = bAllowed ? static_cast<uint16>( _excludeAreaMask & ~bit ) : static_cast<uint16>( _excludeAreaMask | bit );
         }
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 경로 찾기 결과입니다. */
     ENUM()
     enum class NavPathStatus : uint8
@@ -79,10 +73,7 @@ namespace sw
         Complete,   ///< 끝까지 간다
         Partial,    ///< 끝에 닿지 못해 가장 가까운 곳까지 간다(막힌 곳이거나 꼭짓점 상한에 걸린 경우).
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 내비메시 위의 점 하나입니다. 위치와 그 점이 속한 폴리곤을 담습니다. */
     struct NavLocation
     {
@@ -91,20 +82,14 @@ namespace sw
 
         bool isValid() const { return _poly != NavPolyRef::Invalid; }
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 경로가 오프 메시 링크를 건너는 곳입니다. 점 `_pointIndex` 에서 링크에 올라 다음 점에서 내립니다. */
     struct NavPathLinkCrossing
     {
         uint32 _pointIndex{ 0 };
         uint32 _linkID{ 0 }; ///< `NavOffMeshLink::_userID`
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @struct NavPath
      * @brief 다듬은 경로입니다(줄 당기기로 모퉁이만 남긴 직선 경로). 첫 점은 시작이고, 마지막 점은 끝입니다(부분 경로면 닿은 곳입니다).
@@ -144,10 +129,7 @@ namespace sw
             return length;
         }
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 내비메시 위 레이캐스트(시선) 결과입니다. 걸을 면을 따라 곧게 가다 경계에 막힌 지점입니다. */
     struct NavRaycastHit
     {
@@ -156,10 +138,7 @@ namespace sw
         float32 _fraction{ 1.0f };
         bool    _bHit{ false };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 군중 에이전트의 회피 품질입니다(낮을수록 쌉니다. 언리얼의 `ECrowdAvoidanceQuality` 에 해당합니다). */
     ENUM()
     enum class NavAvoidanceQuality : uint8
@@ -169,22 +148,16 @@ namespace sw
         Good,
         High,
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 마지막 내비게이션 쓰기 뒤 바깥이 에이전트를 옮긴 것을 다음 갱신이 어떻게 받는가입니다. */
     ENUM()
-    enum class NavOutsideMove : uint8
+    enum class NavExternalMove : uint8
     {
         None = 0, ///< 옮기지 않았다
         Push,     ///< 밀림(넉백 · 컨베이어 · 움직이는 부모, 컨트롤러 · 폰 이동) — 통로를 두고 자리만 받는다
         Teleport, ///< 순간이동 — 그 자리에서 다시 길을 찾는다
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 군중 에이전트 하나의 몸과 움직임 값입니다. */
     struct NavCrowdAgentParams
     {
@@ -200,10 +173,7 @@ namespace sw
         bool                _bSeparation{ true };
         bool                _bAnticipateTurns{ true };
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 에이전트가 건너는 중인 오프 메시 링크입니다. 애니메이션 신호입니다 — 게임은 `_linkID` 로 링크 종류(사다리 · 점프 · 문)를 찾아 동작을 고르고,
      *        `_progress` 로 동작을 맞춥니다. 언리얼 Smart Link 의 도착 알림 · 유니티 `NavMeshAgent.currentOffMeshLinkData` 에 해당합니다.
@@ -215,10 +185,7 @@ namespace sw
         float32 _progress{ 0.0f }; ///< 0(올라섬) .. 1(내림), XZ 거리 비율
         uint32  _linkID{ 0 };      ///< `NavOffMeshLink::_userID`(찾지 못했으면 0)
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 군중 에이전트의 지금 상태입니다(군중 `update` 뒤). */
     struct NavCrowdAgentState
     {
@@ -232,10 +199,7 @@ namespace sw
         bool             _bOnNavMesh{ false };
         bool             _bOnOffMeshLink{ false }; ///< 오프 메시 링크를 건너는 중이다(군중이 링크를 따라 옮긴다)
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 장애물 캐시(`NavObstacleMode::TileCache`)에 넣은 장애물 하나의 번호입니다. 0 은 없음입니다. */
     using NavObstacleRef = uint32;
 

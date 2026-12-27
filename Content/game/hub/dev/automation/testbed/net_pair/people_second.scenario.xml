@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  두 계정의 친구 · 거래(둘째 사람) — `people_first` 의 짝. 받은 친구 신청을 받고, 거래를 받아 잠그고 확정한다. 모자란 거래는 상대가 물려 취소로 끝난다.
+-->
+<Scenario name="game.testbed.netpair.people_second" fixedDelta="0.0166667" timeoutFrames="36000" startAfter="ScenePlaying" startTimeoutFrames="900">
+	<!-- 서버 장비를 받는 가방(HubServerBagComponent)이 있는 씬 -->
+	<Launch variable="gv_firstScene" value="guid:4cd776aa6dd12caa8c73a82f2577c153"/>
+	<DevCommand line="online.connect"/>
+	<WaitUntil watch="Online.SessionState" isOneOf="Ready,VersionMismatch,HandshakeFailed" timeoutWall="30"/>
+	<DevCommand line="hub.online.login 2"/>
+	<WaitUntil watch="Hub.OnlineLoggedIn" equals="1" timeout="30"/>
+	<DevCommand line="hub.online.friend list"/>
+	<WaitUntil watch="Log.SimulationCount" key="Hub.FriendList" atLeast="1" timeout="30"/>
+	<WaitUntil watch="Hub.FriendPendingCount" equals="1" timeout="90"/>
+	<DevCommand line="hub.online.friend accept"/>
+	<WaitUntil watch="Log.SimulationCount" key="Hub.FriendAccepted" atLeast="1" timeout="30"/>
+	<WaitUntil watch="Hub.FriendCount" equals="1" timeout="30"/>
+	<!-- 가진 만큼의 거래 -->
+	<WaitUntil watch="Hub.TradeState" is="Invited" timeout="90"/>
+	<DevCommand line="hub.online.trade accept"/>
+	<WaitUntil watch="Hub.TradePeerOffer" equals="40" timeout="30"/>
+	<DevCommand line="hub.online.trade lock"/>
+	<WaitUntil watch="Hub.TradeLockedCount" equals="2" timeout="30"/>
+	<DevCommand line="hub.online.trade confirm"/>
+	<WaitUntil watch="Hub.TradeSettledCount" equals="1" timeout="30"/>
+	<!-- 장비 개체 거래: 상대가 올린 것의 상태가 보이고, 남의 개체는 내 것처럼 올리지 못한다 -->
+	<WaitUntil watch="Hub.TradeState" is="Invited" timeout="30"/>
+	<DevCommand line="hub.online.trade accept"/>
+	<WaitUntil watch="Hub.TradePeerItem" is="blade_rune+2 gem_nova,gem_ward" timeout="60"/>
+	<DevCommand line="hub.online.trade offer borrowed"/>
+	<WaitUntil watch="Hub.PeopleRefusedCount" equals="1" timeout="30"/>
+	<Expect watch="Hub.TradeRefusal" is="InsufficientFunds"/>
+	<DevCommand line="hub.online.trade lock"/>
+	<WaitUntil watch="Hub.TradeLockedCount" equals="2" timeout="30"/>
+	<DevCommand line="hub.online.trade confirm"/>
+	<WaitUntil watch="Hub.TradeSettledCount" equals="2" timeout="30"/>
+	<DevCommand line="hub.online.wallet"/>
+	<WaitUntil watch="Hub.OnlineEquipment" key="blade_rune" is="blade_rune+2 gem_nova,gem_ward" timeout="30"/>
+	<!-- 상대가 상점에서 산 장비: 정산 알림에 지갑을 다시 받아 인벤토리에 서버 칸으로 들어온다 -->
+	<WaitUntil watch="Hub.TradeState" is="Invited" timeout="60"/>
+	<DevCommand line="hub.online.trade accept"/>
+	<WaitUntil watch="Hub.TradePeerItem" is="squad_targeting_core+0" timeout="60"/>
+	<DevCommand line="hub.online.trade lock"/>
+	<WaitUntil watch="Hub.TradeLockedCount" equals="2" timeout="30"/>
+	<DevCommand line="hub.online.trade confirm"/>
+	<WaitUntil watch="Hub.TradeSettledCount" equals="3" timeout="30"/>
+	<WaitUntil watch="Hub.OnlineBag" target="Player" key="squad_targeting_core" equals="1" timeout="30"/>
+	<!-- 모자란 거래 -->
+	<WaitUntil watch="Hub.TradeState" is="Invited" timeout="30"/>
+	<DevCommand line="hub.online.trade accept"/>
+	<WaitUntil watch="Hub.TradeState" is="Cancelled" timeout="60"/>
+	<Expect watch="Hub.TradeSettledCount" equals="3"/>
+	<Expect watch="Hub.PeopleRefusedCount" equals="1"/>
+	<DevCommand line="online.disconnect"/>
+	<Pass/>
+</Scenario>

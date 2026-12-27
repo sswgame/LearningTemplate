@@ -12,9 +12,9 @@ namespace sw
 {
     namespace
     {
-        struct AreaSurvivalGameModeInternal
+        struct AreaSurvivalGameModeComponentInternal
         {
-            static constexpr FormatDesc kStateFormat{ "AREA", 1 };
+            static constexpr StateFormatDesc kStateFormat{ "AREA" };
         };
     } // namespace
 
@@ -27,8 +27,49 @@ namespace sw
 
     bool AreaSurvivalGameModeComponent::submitPlayerCommand( SurvivalCommand command )
     {
-        command._survivor = kPlayer;
+        command._survivor = getLocalPlayer();
         return isAcceptingInput() && _match.submit( command );
+    }
+
+    optional<float32> AreaSurvivalGameModeComponent::findWildHealth( const hashed_string& wildID ) const
+    {
+        for ( const SurvivalWildlife& wild : _match.getWildlife() )
+        {
+            if ( wild._pDef->_id == wildID )
+                return optional<float32>{ wild._health };
+        }
+        return nullopt;
+    }
+
+    bool AreaSurvivalGameModeComponent::devGive( const hashed_string& itemID, int32 count )
+    {
+        return _match.giveItem( getLocalPlayer(), itemID, count );
+    }
+
+    bool AreaSurvivalGameModeComponent::devPlace( int32 survivor, float32 x, float32 y )
+    {
+        return _match.placeSurvivor( survivor, float2{ x, y } );
+    }
+
+    bool AreaSurvivalGameModeComponent::devHurt( int32 survivor, float32 damage )
+    {
+        return _match.hurtSurvivor( survivor, damage );
+    }
+
+    bool AreaSurvivalGameModeComponent::devSetBots( int32 enabled )
+    {
+        bool bAccepted = _match.getSurvivors().empty() == false;
+        for ( int32 index = 0; index < static_cast<int32>( _match.getSurvivors().size() ); ++index )
+        {
+            if ( index == getLocalPlayer() )
+                continue; // 플레이어 자리는 자동 플레이 설정이 정한다(`applyPlayerBot`)
+            SurvivalCommand command;
+            command._kind     = SurvivalCommandKind::SetBot;
+            command._survivor = index;
+            command._value    = enabled != 0 ? 1 : 0;
+            bAccepted         = _match.submit( command ) && bAccepted;
+        }
+        return bAccepted;
     }
 
     bool AreaSurvivalGameModeComponent::startGame()
@@ -37,11 +78,8 @@ namespace sw
             return false;
         if ( acquireRequired( _recipePath.path(), _pRecipes ) == false || acquireRequired( _lootPath.path(), _pLoot ) == false )
             return false;
-        if ( _match.initialize( *_pCatalog, *_pRecipes, *_pLoot, _seed ) == false )
-        {
-            SW_LOG_ERROR_ID( "AreaSurvival.UnknownLoot", "[AreaSurvival] '%#' names a loot table that '%#' does not have", _dataPath.path(), _lootPath.path() );
+        if ( restartMatch() == false )
             return false;
-        }
         _timer.reset();
         return applyPlayerBot();
     }
@@ -49,35 +87,40 @@ namespace sw
     bool AreaSurvivalGameModeComponent::applyPlayerBot()
     {
         const bool bWanted = isAutoPlayOn( _bPlayerBot != 0 );
-        if ( bWanted == _match.getSurvivors()[kPlayer]._bBot )
+        if ( bWanted == _match.getSurvivors()[static_cast<size_t>( getLocalPlayer() )]._bBot )
             return true;
         SurvivalCommand command;
-        command._survivor = kPlayer;
+        command._survivor = getLocalPlayer();
         command._kind     = SurvivalCommandKind::SetBot;
         command._value    = bWanted ? 1 : 0;
         return _match.submit( command );
     }
 
-    void AreaSurvivalGameModeComponent::updateMatch( GameSeconds frameTime )
+    void AreaSurvivalGameModeComponent::advanceMatch( GameSeconds frameTime )
     {
         (void)applyPlayerBot(); // 자동 플레이는 판 도중에도 켜고 끈다. 끝난 판만 거절하고 그때는 이 함수가 오지 않는다
-        const int32 stepCount = _timer.consume( frameTime );
-        const int32 before    = _match.countRestricted();
+        const int32 stepCount = _timer.consume( frameTime ).getCount();
         for ( int32 step = 0; step < stepCount; ++step )
         {
             _match.step();
         }
+    }
+
+    void AreaSurvivalGameModeComponent::updateMatch( GameSeconds frameTime )
+    {
+        const int32 before = _match.countRestricted();
+        advanceMatch( frameTime );
         if ( _match.countRestricted() > before )
             SW_LOG_INFO_ID( "AreaSurvival.Restricted", "[AreaSurvival] %# areas are restricted", _match.countRestricted() );
         if ( _match.isEnded() == false )
             return;
-        finishMatch( _match.getTeamRank( 0 ) == 1 ? MatchResult::Win : MatchResult::Lose );
-        SW_LOG_INFO_ID( "AreaSurvival.Ended", "[AreaSurvival] one team is left - player rank %#", _match.getTeamRank( 0 ) );
+        finishMatch( getPlayerRank() == 1 ? MatchResult::Win : MatchResult::Lose );
+        SW_LOG_INFO_ID( "AreaSurvival.Ended", "[AreaSurvival] one team is left - player rank %#", getPlayerRank() );
     }
 
     void AreaSurvivalGameModeComponent::serializeGameState( StateIO& io )
     {
-        io.header( AreaSurvivalGameModeInternal::kStateFormat );
+        io.header( AreaSurvivalGameModeComponentInternal::kStateFormat );
         if ( io.isOk() == false )
             return;
         // 판은 결정적이라 씨앗 · 걸음 수 · 명령 기록이 상태의 전부다. 읽을 때 다시 흘린다.
@@ -88,21 +131,18 @@ namespace sw
         io.value( stepCount );
         io.list( listLog, sizeof( uint32 ), [&io]( SurvivalCommand& command )
         {
-            uint8 kind = static_cast<uint8>( command._kind );
-            io.value( kind );
+            io.enumValue( command._kind, SurvivalCommandKind::SetBot );
             io.value( command._survivor );
             io.value( command._value );
             io.value( command._point._x );
             io.value( command._point._y );
             io.value( command._id );
             io.value( command._step );
-            io.check( kind <= static_cast<uint8>( SurvivalCommandKind::SetBot ) );
-            command._kind = static_cast<SurvivalCommandKind>( kind );
         } );
         if ( io.isOk() && io.isWriting() == false )
         {
             const bool bBound = _pCatalog != nullptr && _pRecipes != nullptr && _pLoot != nullptr;
-            io.check( bBound && _match.replay( *_pCatalog, *_pRecipes, *_pLoot, seed, listLog, stepCount ) );
+            io.validate( bBound && _match.replay( *_pCatalog, *_pRecipes, *_pLoot, seed, listLog, stepCount ) );
         }
         if ( io.isOk() )
             io.end();

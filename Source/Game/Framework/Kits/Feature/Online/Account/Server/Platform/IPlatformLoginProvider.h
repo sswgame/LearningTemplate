@@ -2,7 +2,7 @@
  * @file IPlatformLoginProvider.h
  * @brief 외부 계정(구글, 애플, 카카오, 네이버, 스팀 등)의 로그인 티켓을 확인해 그 제공자 안의 주체 id 를 돌려주는 계약입니다.
  * @details - 확인은 제공자 서버(JWKS, 프로필 API)에 묻는 일이라 기다려야 한다. 그래서 확인을 맡기고(`submitVerification`) 결과를 회수한다(`pollVerifications`). 모든 호출은 서비스 스레드에서 한다.
- *          - 공통 구현은 둘이다. OIDC ID 토큰을 확인하는 `OidcLoginProvider` 는 서명, iss, aud, exp, nonce 를 검사하고 JWKS 를 캐시한다.
+ *          - 공통 구현은 둘이다. OIDC ID 토큰을 확인하는 `OIDCLoginProvider` 는 서명, iss, aud, exp, nonce 를 검사하고 JWKS 를 캐시한다.
  *            액세스 토큰이나 세션 티켓으로 확인 API 에 묻는 `ProfileAPILoginProvider` 는 응답 JSON 에서 주체 id 의 경로를 읽는다.
  *            제공자는 데이터(`PlatformLoginProviderConfig`)로 정의하는 것이 기본이고, 코드가 필요한 예외만 `Provider/<제품>/` 폴더에 둔다. 테스트와 개발 서버는 가짜를 쓴다.
  *          - 주체 id(`sub`)만 키로 쓴다. 이메일은 비공개 릴레이가 있고 제공자마다 바뀔 수 있으므로 식별자로 쓰지 않는다.
@@ -34,20 +34,14 @@ namespace sw
 
         bool isVerified() const { return _bRejected == SW_FALSE && _bUnavailable == SW_FALSE && _subject.empty() == false; }
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 끝난 철회 하나입니다. */
     struct PlatformLoginRevocation
     {
         uint64 _revocationID{ 0 };
         uint8  _bUnavailable{ SW_FALSE }; ///< 제공자에 닿지 못했다. 대기열에 남겨 다시 시도한다. false 면 철회했거나 제공자가 이미 무효라고 한 것이다
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class IPlatformLoginProvider
      * @brief 외부 로그인 제공자 하나입니다. 이름은 저장 키에 들어가며 `[a-z0-9_]` 형식으로 16자 이하입니다(예: "google", "apple", "kakao", "naver", "fake").
@@ -74,7 +68,7 @@ namespace sw
          * @details true 면 로그인 서비스가 확인을 맡기기 전에 휘발 저장소에서 그 nonce 를 한 번 지운다 — 없으면(쓴 적 있거나 서버가 낸 적 없다) 거절한다.
          *          제공자는 토큰의 `nonce` 주장이 꺼낸 값과 같은지 본다. 둘이 함께 토큰 재사용을 막는다(감사 O-13).
          */
-        virtual bool findServerNonce( const SecretBytes& /*ticketBytes*/, string& /*outNonce*/ ) const
+        virtual bool tryGetServerNonce( const SecretBytes& /*ticketBytes*/, string& /*outNonce*/ ) const
         {
             return false;
         }

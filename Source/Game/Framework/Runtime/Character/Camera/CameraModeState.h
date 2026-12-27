@@ -31,10 +31,7 @@ namespace sw
         int32   _rotateSteps{ 0 };      ///< 회전 키(E 는 +1, Q 는 -1)
         uint8   _bLookHeld{ SW_FALSE }; ///< 시점 돌리기 버튼(오른쪽)을 누르고 있다
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 모드가 프레임 사이에 보관하는 상태입니다. 새 프리셋을 켜면 새로 시작합니다(`reset`).
      * @details 요와 피치 오프셋은 입력이 돌린 것이며 프리셋 각에 더한다. 줌이 0 이면 프리셋 값(원근은 거리, 직교는 높이)을 쓴다.
@@ -123,8 +120,8 @@ namespace sw
 
         /** @brief 프리셋을 대상에 맞춰 새 상태로 풉니다. 입력, 암, 프레이밍 상태가 없고 시간은 0 입니다. 순수 함수입니다. */
         [[nodiscard]] SW_GAME_API static CameraPose evaluatePreset( const CameraPresetDef& def, const CameraTarget& target );
-    };
 
-    /** @brief @p from 에서 @p to 를 보는 요와 피치(rad, 피치는 +가 아래)입니다. 같은 점이면 0 입니다. */
-    SW_GAME_API float2 computeLookAngles( const float3& from, const float3& to );
+        /** @brief @p from 에서 @p to 를 보는 요와 피치(rad, 피치는 +가 아래)입니다. 같은 점이면 0 입니다. */
+        SW_GAME_API static float2 computeLookAngles( const float3& from, const float3& to );
+    };
 } // namespace sw

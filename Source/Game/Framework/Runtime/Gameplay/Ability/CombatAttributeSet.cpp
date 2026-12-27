@@ -22,7 +22,7 @@ namespace sw
             /** @brief 이 세트가 등록한 어트리뷰트입니다. 세트가 늘 가지는 이름만 부르므로 없을 수 없다(없으면 단언). */
             static const AttributeData& requireOwnAttribute( const AttributeSet& set, const hashed_string& name )
             {
-                return ::sw::internal::requireNonNull( set.findAttribute( name ), SW_FUNCTION_SIGNATURE );
+                return ::sw::internal::LowLevelReportUtil::requireNonNull( set.findAttribute( name ), SW_FUNCTION_SIGNATURE );
             }
         };
 
@@ -48,7 +48,7 @@ namespace sw
         };
     } // namespace
 
-    const hashed_string& CombatAttributes::attributeSetClassName()
+    const hashed_string& CombatAttributes::getAttributeSetClassName()
     {
         return CombatAttributeNames::get()._setClassName;
     }
@@ -153,9 +153,9 @@ namespace sw
         (void)pAbilitySystem->setAttributeBaseValue( currentName, CombatAttributeSetInternal::requireOwnAttribute( *this, currentName )._baseValue ); // 이 세트가 가진 어트리뷰트이므로 실패하지 않는다
     }
 
-    void CombatAttributeSet::postGameplayEffectExecute( const AttributeModCallbackData& data )
+    void CombatAttributeSet::postEffectExecute( const AttributeModCallbackData& data )
     {
-        AttributeSet::postGameplayEffectExecute( data );
+        AttributeSet::postEffectExecute( data );
 
         if ( data._attribute == CombatAttributes::incomingDamage() )
             applyIncomingDamage( data );

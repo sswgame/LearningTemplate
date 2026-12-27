@@ -37,10 +37,7 @@ namespace sw::editor
         }
         return peak;
     }
-} // namespace sw::editor
 
-namespace sw::editor
-{
     float32 EditorNetProfilerSample::computeRate( uint64 previous, uint64 current, float64 elapsedSeconds )
     {
         if ( current < previous || elapsedSeconds <= 0.0 )
@@ -90,10 +87,7 @@ namespace sw::editor
         }
         VectorUtil::sort( outListShare, Lexicographic<Descending<&EditorNetKindShare::_byteCount>, Ascending<&EditorNetKindShare::_kind>>{} ); // 큰 것부터, 같으면 종류 번호 순
     }
-} // namespace sw::editor
 
-namespace sw::editor
-{
     void EditorNetProfilerSample::computeReplicaRates( const vector<NetStatsReplicaEntry>& listPrevious, const vector<NetStatsReplicaEntry>& listCurrent, float64 elapsedSeconds,
                                                        vector<EditorNetReplicaRate>& outListRate )
     {
@@ -129,10 +123,7 @@ namespace sw::editor
             return left._bytesPerSecond != right._bytesPerSecond ? left._bytesPerSecond > right._bytesPerSecond : left._name < right._name;
         } );
     }
-} // namespace sw::editor
 
-namespace sw::editor
-{
     EditorNetProfilerHistory::EditorNetProfilerHistory()
         : _listTrack{}
         , _lastQuery{}

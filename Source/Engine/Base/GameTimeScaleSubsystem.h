@@ -5,10 +5,12 @@
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
-#include "Core/Concurrency/atomic.h"
+#include "Core/Base/atomic.h"
+#include "Core/Delegate/DelegateSlot.h"
 #include "Core/Delegate/SubscriptionList.h"
 #include "Core/Subsystem/Subsystem.h"
 #include "Core/Subsystem/SubsystemSlot.h"
+#include "Core/Time/FrameClock.h"
 #include "Core/Time/TimeSeconds.h"
 
 #include "Foundation/Reflection/ReflectionEnumMacros.h"
@@ -24,6 +26,9 @@ namespace sw
     };
     constexpr uint32 kGamePauseReasonCount = 2;
 
+    /** @brief 배속 프레임의 앞 걸음이 씬 진행까지 끝날 때마다 불리는 걸음 처리기입니다. `GameStepFlow::EndFrame` 을 돌려주면 남은 걸음을 버리고 그 프레임을 닫습니다. */
+    using GameStepHandlerDelegate = Delegate<GameStepFlow()>;
+
     /**
      * @class GameTimeScaleSubsystem
      * @brief 게임 시간 배율입니다. 값은 전역 변수 `gv_timeScale` 하나에 있습니다(에디터 툴바 · 전역 변수 패널 · 콘솔 `timescale` 이 같은 값을 씁니다).
@@ -33,7 +38,7 @@ namespace sw
     class SW_API GameTimeScaleSubsystem final : public Subsystem
     {
     public:
-        SW_SUBSYSTEM_NAME( "GameTimeScaleSubsystem" );
+        SW_SUBSYSTEM_NAME( "GameTimeScaleSubsystem", MemoryTag::EngineMisc );
         static constexpr float32 kMinScale = 0.0f;
         static constexpr float32 kMaxScale = 16.0f;
 
@@ -70,6 +75,14 @@ namespace sw
          * @details 대신할 값(ImGui 벽시계 · 배율 걸린 경과)을 받지 않습니다 — 받으면 호출부마다 다른 시간을 고르고, 시나리오 녹화(벽시계)와 재생(고정 스텝)이 어긋납니다.
          */
         RealSeconds getUnscaledDeltaTime() const;
+        /**
+         * @brief 걸음 처리기를 겁니다. 칸은 하나이고(이미 차 있으면 단언) 돌려준 구독이 풀리면 빕니다.
+         * @details 자동화 실행기가 건다. 배속 프레임의 걸음을 시나리오 프레임으로 세고, 붙잡은 조건이 선 걸음에서 프레임을 닫아 1 배속과 같은 걸음에서 놓는다.
+         *          처리기가 없으면 배속은 걸음을 모두 돈다(플레이어가 건 배속).
+         */
+        [[nodiscard]] Subscription registerStepHandler( GameStepHandlerDelegate handler ) { return _stepHandler.bind( std::move( handler ) ); }
+        /** @brief 배속 프레임의 앞 걸음 하나가 씬 진행까지 끝났습니다(호스트 루프가 걸음마다 부른다). 걸린 처리기의 답이고, 처리기가 없으면 이어 돕니다. */
+        [[nodiscard]] GameStepFlow notifyStepEnded() const { return _stepHandler.isBound() ? _stepHandler.get()() : GameStepFlow::Continue; }
         /** @brief 구독이 풀릴 때 @p count 를 하나 내립니다. 이미 0 이면(건 것보다 많이 풀었다) @p pWhat 과 함께 멈춥니다. */
         static void releaseCount( atomic<uint32>& count, const utf8* pWhat );
 
@@ -80,11 +93,13 @@ namespace sw
         void releaseWorldTimeShare( uint64 unusedID );
 
     private:
-        atomic<uint32>     _arrPauseRequestCount[kGamePauseReasonCount]; ///< 까닭마다 걸린 정지 요청 수(`addPauseRequest`)
-        atomic<uint32>     _worldTimeShareCount;                         ///< 시간을 함께 쓰는 쪽의 수(`shareWorldTime`)
-        float32            _unscaledDeltaSeconds;                        ///< 이번 프레임의 실제 경과(-1 = 아직 적지 않았다)
-        SubscriptionList<> _pauseSubscriptions;
-        SubscriptionList<> _worldTimeShareSubscriptions;
+        atomic<uint32> _arrPauseRequestCount[kGamePauseReasonCount]; ///< 까닭마다 걸린 정지 요청 수(`addPauseRequest`)
+        atomic<uint32> _worldTimeShareCount;                         ///< 시간을 함께 쓰는 쪽의 수(`shareWorldTime`)
+        float32        _unscaledDeltaSeconds;                        ///< 이번 프레임의 실제 경과(-1 = 아직 적지 않았다)
+        /** @brief 배속 프레임의 걸음 처리기입니다(`registerStepHandler`). 비어 있으면 걸음을 모두 돈다. */
+        DelegateSlot<GameStepHandlerDelegate> _stepHandler;
+        SubscriptionList<>                    _pauseSubscriptions;
+        SubscriptionList<>                    _worldTimeShareSubscriptions;
 
         SW_SUBSYSTEM_SLOT( GameTimeScaleSubsystem, Required, GameVisible );
     };

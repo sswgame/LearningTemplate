@@ -31,6 +31,9 @@
 namespace sw
 {
     class InputMap;
+
+    class InputSubsystem;
+    class ReplayRawInputTrack;
 } // namespace sw
 
 namespace sw::editor
@@ -43,7 +46,7 @@ namespace sw::editor
         hashed_string _actionA;
         hashed_string _actionB;
         hashed_string _layer;
-        InputSlot     _slot{};
+        InputKey      _slot{};
         uint32        _bindIndexA{ 0 }; ///< A 의 그 바인딩 번호
         uint32        _bindIndexB{ 0 }; ///< B 의 그 바인딩 번호
 
@@ -52,11 +55,11 @@ namespace sw::editor
         /** @brief @p inputMap 의 충돌을 @p outListConflict 에 담습니다(먼저 비운다). */
         static void collect( const InputMap& inputMap, vector<InputMapConflict>& outListConflict );
         /** @brief @p action 이 낀 충돌이 있으면 true 입니다. */
-        static bool isInvolved( const vector<InputMapConflict>& listConflict, const hashed_string& action );
+        static bool hasConflict( const vector<InputMapConflict>& listConflict, const hashed_string& action );
         /** @brief @p action 의 바인딩 @p bindIndex 가 낀 충돌이 있으면 true 입니다. */
-        static bool isInvolved( const vector<InputMapConflict>& listConflict, const hashed_string& action, uint32 bindIndex );
+        static bool hasConflict( const vector<InputMapConflict>& listConflict, const hashed_string& action, uint32 bindIndex );
         /** @brief @p action 이 낀 충돌을 그 액션 쪽에서 본 줄로 @p outListView 에 담습니다(먼저 비운다). */
-        static void collectFor( const vector<InputMapConflict>& listConflict, const hashed_string& action, vector<InputMapConflictView>& outListView );
+        static void collectForAction( const vector<InputMapConflict>& listConflict, const hashed_string& action, vector<InputMapConflictView>& outListView );
     };
 
     /** @brief 충돌 하나를 어느 한 액션 쪽에서 본 것입니다(상세 칸의 한 줄). */
@@ -64,26 +67,18 @@ namespace sw::editor
     {
         hashed_string _otherAction;
         hashed_string _layer;
-        InputSlot     _slot{};
+        InputKey      _slot{};
         uint32        _bindIndex{ 0 };      ///< 보는 액션의 바인딩 번호
         uint32        _otherBindIndex{ 0 }; ///< 상대 액션의 바인딩 번호
     };
-} // namespace sw::editor
 
-namespace sw
-{
-    class InputSubsystem;
-    class ReplayRawInputTrack;
-} // namespace sw
-
-namespace sw::editor
-{
     class AssetWriter;
+    enum class AssetWriteResult : uint8; // AssetWriter.h
 
     class DocumentEditRecorder;
     class EditorListFilter;
 
-    struct ViewportInputOverlay;
+    struct ViewportInputOverlayConfig;
 
     /** @brief 키 잡기가 한 프레임에 본 키보드 입력입니다. 읽기는 패널이(ImGui), 판단은 문서가 한다. */
     struct InputMapCaptureFrame
@@ -163,7 +158,11 @@ namespace sw::editor
         [[nodiscard]] static bool isDocumentPath( string_view assetPath );
         /** @brief 처음 여는 맵입니다(*.defaultassets.xml 의 디버그 키 맵). 문서 패널의 기본 문서다. */
         [[nodiscard]] static string getDefaultDocument();
-        // 맵 읽기는 기반의 `loadDocument( path )` 다. 새 맵에 읽어 다 읽었을 때만 바꾸므로, 읽지 못하면 편집 중인 바인딩이 그대로다.
+        /**
+         * @brief 문서를 여는 길입니다. 묶음이면 원본마다 @p writer 에 디스크 기준을 뜬 뒤 읽습니다(바깥에서 고친 원본을 저장이 말없이 덮지 않는다).
+         * @details 읽기는 기반의 `loadDocument( path )` 다. 새 맵에 읽어 다 읽었을 때만 바꾸므로, 읽지 못하면 편집 중인 바인딩이 그대로다.
+         */
+        [[nodiscard]] ToolAssetLoadResult openDocument( AssetWriter& writer, string_view path );
         /**
          * @brief 맵 경로 @p path(문서 패널의 열린 경로)에 에셋의 기본 바인딩(`<InputMap>`)을 씁니다.
          * @details 경로가 게임 설정 파일(`*.gamesettings.xml`)이면 입력 맵 묶음을 고치는 중이다. 액션은 그것을 마지막으로 정한 파일로 돌아가고, 고치지 않은 파일은 쓰지 않습니다.
@@ -223,7 +222,7 @@ namespace sw::editor
          * @details 2D 합성 · 스틱 · 마우스 축 · 가상 조이스틱 · AnyKey 는 매 프레임 읽는 값이라 형식에 이 칸이 없다(`InputMapXML`). 고치게 두면 저장 뒤 말없이 사라진다.
          */
         static bool canSaveTriggerProperties( BindingKind kind );
-        /** @brief 바인딩의 트리거가 실제로 쓰는 시간(초)입니다. 바인딩 값이 0 이면 엔진 입력 설정의 값이다(`InputTriggerRules::getEffectiveTriggerTime` — 편집하는 맵은 문턱을 갖지 않는다). */
+        /** @brief 바인딩의 트리거가 실제로 쓰는 시간(초)입니다. 바인딩 값이 0 이면 엔진 입력 설정의 값이다(`InputTriggerEvaluator::getEffectiveTriggerTime` — 편집하는 맵은 문턱을 갖지 않는다). */
         static float32 getEffectiveTriggerTime( const ActionBinding& binding );
         // ------------------------------------------------------------------------------
         // 장치 모니터 · 입력 주입 — 패널은 입력 매니저를 쥐지 않고 값 묶음을 읽고 이 명령을 낸다
@@ -241,7 +240,7 @@ namespace sw::editor
         /** @brief 0 번 패드의 진동을 멈춥니다. */
         static void stopGamepadVibration();
         /** @brief 게임 뷰 입력 오버레이 설정입니다(에디터 서브시스템 `ViewportInputOverlaySubsystem`). 에디터가 서 있을 때만 부른다 — 없으면 멈춘다. 보기 설정이라 되돌리기에 남지 않는다. */
-        static ViewportInputOverlay& editViewportOverlay();
+        static ViewportInputOverlayConfig& editViewportOverlay();
 
         const string& getSelectedAction() const { return _selectedAction; }
         void          selectAction( string_view action ) { _selectedAction = action; }
@@ -276,7 +275,7 @@ namespace sw::editor
          */
         bool finishKeyCapture( Key newKey, uint8 modifierMask = ModifierKey::None );
         /** @brief 잡은 슬롯(패드 버튼)으로 끝냅니다. 단일 바인딩과 새 바인딩만 받습니다. 받지 않으면 잡기를 이어 가고 false 입니다. */
-        bool finishSlotCapture( const InputSlot& slot );
+        bool finishSlotCapture( const InputKey& slot );
         /** @brief 키 잡기 중 0 번 패드에서 새로 눌린 버튼이 있으면 그것으로 끝냅니다. 패널이 키 잡기 창을 그리는 동안 프레임마다 부릅니다. */
         void pollGamepadCapture();
 
@@ -331,15 +330,15 @@ namespace sw::editor
 
     private:
         /** @brief 호스트의 입력 매니저입니다. 에디터가 서 있을 때만 부른다 — 없으면 멈춘다. 모델 안에서만 쓴다(패널은 쥐지 않는다). */
-        static InputSubsystem& getInputManager();
+        static InputSubsystem& getInputSubsystem();
         /** @brief 이번 프레임의 스틱 · 트리거 · 마우스 변화량을 그래프 고리 버퍼에 담습니다. */
         void sampleInput( InputSubsystem& input );
         /** @brief @p path 의 맵을 새 맵에 읽습니다. 묶음 읽기는 실패하면 맵을 비우므로(`InputMap::loadSources`) 열린 맵에는 읽지 않는다. */
         ToolAssetLoadResult readDocument( string_view path, unique_ptr<InputMap>& outStaged, string& outStatus ) const override;
         /** @brief 읽은 맵을 받고, 키 잡기를 그만두고, 새 맵에 없는 액션의 고름을 풉니다. */
         void applyDocument( string_view path, unique_ptr<InputMap>&& staged, ToolAssetLoadResult result ) noexcept override;
-        /** @brief 묶음 @p path 의 파일마다 고친 몫을 원래 자리에 씁니다. */
-        [[nodiscard]] bool saveSources( AssetWriter& writer, string_view path ) const;
+        /** @brief 묶음 @p path 의 파일마다 고친 몫을 원래 자리에 씁니다. 바깥에서 바뀐 파일이 하나라도 있으면 아무것도 쓰지 않고 `Refused` 입니다. */
+        [[nodiscard]] AssetWriteResult saveSources( AssetWriter& writer, string_view path ) const;
         /** @brief @p bChanged 면 편집을 알리고(`DocumentEditRecorder` — 미저장 · 되돌리기는 문서 패널이 든다) 그대로 돌려줍니다. */
         bool recordEdit( bool bChanged );
         /** @brief 이 바인딩의 발화 칸을 고쳐도 저장에 남으면 true 입니다(`canSaveTriggerProperties`). */

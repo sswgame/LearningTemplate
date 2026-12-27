@@ -93,7 +93,7 @@ namespace sw
          */
         uint8 _bDrawIndirectCount{ SW_FALSE };
         /**
-         * @brief 간접 그리기가 직접 그리기와 비슷한 값인지입니다. Mali Job Manager 세대(G57 ~ G78)는 거짓이다(`VulkanPhysicalDeviceProbe::isFastIndirectDraw`).
+         * @brief 간접 그리기가 직접 그리기와 비슷한 값인지입니다. Mali Job Manager 세대(G57 ~ G78)는 거짓이다(`VulkanPhysicalDeviceCapabilities::isFastIndirectDraw`).
          * @details 거짓인 장치는 GPU 컬링 결과를 직접 그리기로 내는 길(모바일 계획 M4)이 쓸 값이다. 데스크톱 백엔드는 참이다.
          */
         uint8 _bFastIndirectDraw{ SW_FALSE };
@@ -173,11 +173,18 @@ namespace sw
          */
         uint8 _bCopyQueue{ SW_FALSE };
         /**
-         * @brief 픽셀 셰이더가 쓰기 버퍼(UAV · 스토리지 버퍼)에 쓸 수 있는지입니다(`IRHICommandList::bindGraphicsUAV`) — 셰이더 메시지 채널(`GPUMessageChannel`)이 그래픽스 단계에서 쓴다.
-         * @details DX11(기능 수준 11) · DX12 · OpenGL 4.3+ 은 늘 참이고, Vulkan 은 디바이스 기능 `fragmentStoresAndAtomics` 가 있어야 참이다. 거짓이면 메시지 채널을 요구한 실행이 초기화에서 멈춘다
+         * @brief 픽셀 셰이더가 쓰기 버퍼(UAV · 스토리지 버퍼)에 쓸 수 있는지입니다. 셰이더 메시지 채널(`GPUMessageChannel`)이 쓴다.
+         * @details DX11(기능 수준 11) · DX12 · OpenGL 4.3+ · WebGPU 는 늘 참이고, Vulkan 은 디바이스 기능 `fragmentStoresAndAtomics` 가 있어야 참이다. 거짓이면 메시지 채널을 요구한 실행이 초기화에서 멈춘다
          *          (메시지 변형 PSO 를 버퍼 없이 돌리지 않는다).
          */
         uint8 _bGraphicsShaderWrites{ SW_FALSE };
+        /**
+         * @brief 정점 · 헐 · 도메인 · 지오메트리 셰이더가 쓰기 버퍼에 쓸 수 있는지입니다. 거짓이면 그 단계만 메시지 없는 변형으로 컴파일하고(`RHIShaderRequest::resolveGraphics`) 메시지 채널이 경고로 알린다.
+         * @details DX11 · DX12 는 기능 수준 11_1 부터(https://learn.microsoft.com/en-us/windows/win32/direct3d11/overviews-direct3d-11-devices-downlevel-intro "UAVs at every stage"),
+         *          Vulkan 은 장치 기능 `vertexPipelineStoresAndAtomics`(https://docs.vulkan.org/refpages/latest/refpages/source/VkPhysicalDeviceFeatures.html), OpenGL 은 네 단계의 SSBO 한도다.
+         *          WebGPU 는 명세가 막는다 — 정점 단계에 보이는 버퍼는 uniform 이나 read-only-storage 뿐이고(https://gpuweb.github.io/gpuweb/#dom-gpudevice-createbindgrouplayout) 나머지 단계는 없다.
+         */
+        uint8 _bVertexPipelineShaderWrites{ SW_FALSE };
         /**
          * @brief 패스 XML 의 선택 지오메트리 스테이지(`_geometryEntryPoint`)를 PSO 에 붙일 수 있는지입니다.
          * @details DX11 · DX12 · OpenGL 은 참, Vulkan 은 장치 기능 `geometryShader` 가 있을 때 참이다. WebGPU 는 스테이지가 없다. 거짓이면 그 PSO 를 만들지 않는다(백엔드가 거절한다) —
@@ -193,7 +200,7 @@ namespace sw
         /**
          * @brief 컴퓨트 셰이더가 웨이브(서브그룹) 연산 WaveIsFirstLane · WaveReadLaneFirst · WaveActiveCountBits · WavePrefixCountBits 를 쓸 수 있는지입니다.
          * @details DX12 는 `D3D12_FEATURE_DATA_D3D12_OPTIONS1::WaveOps`, Vulkan 은 컴퓨트 단계의 서브그룹 BASIC + BALLOT, GL 은 GL_KHR_shader_subgroup 의 같은 두 비트다.
-         *          DX11(SM5.0) · WebGPU(subgroups 는 선택 기능)는 거짓이다. 거짓이면 그 연산을 쓰는 패스(`RenderPassTraitFlag::kUsesWaveOperations`)가 `SW_NO_WAVE_OPS` 변형으로
+         *          DX11(SM5.0) · WebGPU(subgroups 는 선택 기능)는 거짓이다. 거짓이면 그 연산을 쓰는 패스(`RenderPassTraitFlag::UsesWaveOperations`)가 `SW_NO_WAVE_OPS` 변형으로
          *          만들어진다(스레드마다 원자 연산 — 결과는 같고 경합만 늘어난다). 언리얼 `GRHISupportsWaveOperations` 와 웨이브 없는 퍼뮤테이션 자리다.
          */
         uint8 _bWaveOperations{ SW_FALSE };

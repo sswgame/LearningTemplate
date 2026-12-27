@@ -6,6 +6,7 @@
 #include "Core/Log/Logger.h"
 #include "Core/Memory/Memory.h"
 
+#include "Dev/Tools/Module/HotReload/ModuleCompiler.h"
 #include "Dev/Tools/Module/HotReload/ModuleHotReloadManager.h"
 
 #include "Engine/Base/EngineSubsystems.h"
@@ -106,7 +107,7 @@ namespace sw
 
     bool DynamicGameModuleLoader::startGameInstance()
     {
-        _moduleCompiler = _reloadManager.createModuleCompiler(); // 빌드 시작 · 끝을 리로드 매니저에 알리는 구현
+        _moduleCompiler = make_unique<ModuleCompiler>( _reloadManager.getBuildWatch() ); // 빌드 시작 · 끝을 리로드 매니저에 알리는 구현
 
         // 매니저가 비우기를 부르는 것은 모듈을 내리기 직전(리로드)뿐이다 — 종료는 루프의 `shutdown` 이 이 콜백을 놓은 뒤 매니저를 내린다.
         _listReloadSubscription.push_back( _reloadManager.registerFlushWorkers( SW_DELEGATE_LAMBDA( ModuleHotReloadManager::FlushWorkersDelegate, [this]()
@@ -141,11 +142,6 @@ namespace sw
     void DynamicGameModuleLoader::unregisterModuleTypes( string_view moduleName )
     {
         _reloadManager.unregisterModuleTypes( moduleName );
-    }
-
-    void DynamicGameModuleLoader::markReloadGraphBroken( const utf8* pReason )
-    {
-        _reloadManager.markGraphBroken( pReason != nullptr ? pReason : "unspecified" );
     }
 
     // ======================================================================
@@ -186,6 +182,12 @@ namespace sw
             if ( pScene->getObjectManager() != nullptr )
                 pScene->getObjectManager()->markTickStagesDirty(); // 기본값은 다시 저장하지 않는다(ModuleTypeRegistry 의 같은 위치 참고).
         }
+    }
+
+    expected<void> DynamicGameModuleLoader::KitReloadClient::onAfterReload( DynamicLibraryView /*library*/ )
+    {
+        _owner.onAfterKitReload();
+        return {}; // 키트는 세울 인스턴스가 없어 지지 않는다
     }
 
     void DynamicGameModuleLoader::KitReloadClient::onReloadFault( uint32 faultCode )

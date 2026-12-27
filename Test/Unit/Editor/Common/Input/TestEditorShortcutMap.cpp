@@ -69,7 +69,7 @@ SW_TEST_CASE( EditorShortcutMapTest, FocusedPanelCommandWinsOverGlobal )
     fixed_string<constant::buffer::kMax256> layerName;
     formatTruncated( layerName, "%#hierarchy", EditorShortcutMap::kPanelLayerPrefix );
     const hashed_string panelLayer{ layerName.c_str() };
-    map.setInputManager( &input );
+    map.setInputSubsystem( &input );
     map.setKeyboardFocusIgnored( true );
     map.registerLayer( globalLayer, 0, true );
     map.registerLayer( panelLayer, 10, false );
@@ -93,7 +93,7 @@ SW_TEST_CASE( EditorShortcutMapTest, FocusedPanelCommandWinsOverGlobal )
     SW_REQUIRE_EQUAL( size_t{ 1 }, listGlobal.size() );
     SW_EXPECT_TRUE( listGlobal[0] == "cmd.globalDelete" );
 
-    map.setInputManager( nullptr );
+    map.setInputSubsystem( nullptr );
     input.shutdown();
 }
 
@@ -104,7 +104,7 @@ SW_TEST_CASE( EditorShortcutMapTest, ActionMismatchesNameTyposAndMissingCodeActi
     vector<hashed_string> listMapAction{ hashed_string( "cmd.undo" ), hashed_string( "cmd.undoo" ), hashed_string( pFlyForward ) };
     for ( uint32 slot = 0; slot < editorinput::kViewportBookmarkCount; ++slot )
     {
-        listMapAction.push_back( hashed_string( editorinput::getActionName( editorinput::getViewportBookmark( slot ) ) ) );
+        listMapAction.push_back( hashed_string( editorinput::getActionName( editorinput::getViewportBookmarkAction( slot ) ) ) );
     }
     const vector<EditorCommandDesc> listCommand{ EditorShortcutMapTestInternal::makeCommand( "edit.undo", "cmd.undo" ) };
 
@@ -129,10 +129,10 @@ SW_TEST_CASE( EditorShortcutMapTest, CodeActionReadsInternedName )
     EditorShortcutMap   shortcuts;
     InputMap&           map = shortcuts.getInputMap();
     const hashed_string globalLayer{ EditorShortcutMap::kGlobalLayer };
-    map.setInputManager( &input );
+    map.setInputSubsystem( &input );
     map.setKeyboardFocusIgnored( true );
     map.registerLayer( globalLayer, 0, true );
-    const hashed_string setBookmark3{ editorinput::getActionName( editorinput::getViewportSetBookmark( 2 ) ) };
+    const hashed_string setBookmark3{ editorinput::getActionName( editorinput::getViewportSetBookmarkAction( 2 ) ) };
     map.createAction( setBookmark3 );
     map.bind( setBookmark3, Key::Delete, ActionTrigger::Pressed, globalLayer );
     const hashed_string flyUp{ editorinput::getActionName( EditorInputAction::ViewportFlyUp ) };
@@ -149,7 +149,7 @@ SW_TEST_CASE( EditorShortcutMapTest, CodeActionReadsInternedName )
     SW_EXPECT_TRUE( shortcuts.isActionDown( EditorInputAction::ViewportFlyDown ) == false );
     input.endFrame();
 
-    map.setInputManager( nullptr );
+    map.setInputSubsystem( nullptr );
     input.shutdown();
 }
 

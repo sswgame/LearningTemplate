@@ -14,17 +14,14 @@
 #include "Editor/Common/Workspace/Undo/CommandStack.h"
 #include "Editor/Common/Workspace/Undo/DocumentEditRecorder.h"
 
+#include "sw/config/ScriptReadKeys.gen.h"
+
 namespace sw::editor
 {
     namespace
     {
         struct ProjectSettingsJSONDocumentInternal
         {
-            /**
-             * @brief 도구가 다시 쓰는 파일이 루트 객체에 적는 표지 칸입니다(값은 그 생성기) — 손으로 고친 값은 다음 생성이 덮는다.
-             * @details 파일 이름 꼬리로 가르지 않는다. 생성기(`Scripts/generators/asset_reference_field_list.py` 의 `GENERATED_MARKER`)와 훅(`no-hand-edit-generated`)이 같은 칸을 본다.
-             */
-            static constexpr const utf8* kGeneratedMarker = "_generated";
             /** @brief 줄바꿈 없이 한 줄로 쓰는 들여쓰기 값입니다(`JSONWriter` 의 음수 들여쓰기). */
             static constexpr int32 kSingleLineIndent = -1;
 
@@ -119,7 +116,7 @@ namespace sw::editor
             }
 
             /** @brief 수 · 참거짓 · null 글의 글자입니다(공백 · `,` · `]` · `}` 앞까지). */
-            static bool isScalarChar( utf8 ch ) { return CharUtil::isSpace( ch ) == false && CharUtil::isAnyOf( ch, ",]}" ) == false; }
+            static bool isScalarChar( utf8 ch ) { return CharUtil::isJSONSpace( ch ) == false && CharUtil::isAnyOf( ch, ",]}" ) == false; }
 
             /** @brief 마지막 줄바꿈 뒤의 공백(@p text 안에 줄바꿈이 없으면 빈 글)입니다 — 그 줄의 들여쓰기다. */
             static string_view getIndentAfterLastBreak( string_view text )
@@ -127,7 +124,7 @@ namespace sw::editor
                 const size_t lineBreak = text.rfind( '\n' );
                 if ( lineBreak == string_view::npos )
                     return {};
-                return TextCursor{ text.substr( lineBreak + 1 ) }.readWhile( CharUtil::isSpace<utf8> );
+                return TextCursor{ text.substr( lineBreak + 1 ) }.readWhile( CharUtil::isJSONSpace<utf8> );
             }
 
             /** @brief @p position 가 든 줄의 들여쓰기입니다. */
@@ -159,10 +156,7 @@ namespace sw::editor
             }
         };
     } // namespace
-} // namespace sw::editor
 
-namespace sw::editor
-{
     ProjectSettingsJSONDocument::ProjectSettingsJSONDocument( CommandStack& stack, InteractionDelegate readInteraction )
         : _listNode{}
         , _absolutePath{}
@@ -174,17 +168,17 @@ namespace sw::editor
     {
         _state.bindMeasured( SW_DELEGATE_LAMBDA( CaptureDelegate, [this]()
         { return _listNode; } ),
-                             SW_DELEGATE_LAMBDA( ApplyDelegate, [this]( const vector<ProjectSettingsJSONNode>& snapshot )
+                             SW_DELEGATE_LAMBDA( ApplyDelegate, [this]( const vector<ProjectSettingsJSONNode>& listSnapshot )
         {
-            _listNode = snapshot;
+            _listNode = listSnapshot;
             if ( _onUndoApplied.isBound() )
                 _onUndoApplied();
             return true;
         } ),
-                             SW_DELEGATE_LAMBDA( MeasureDelegate, []( const vector<ProjectSettingsJSONNode>& snapshot )
+                             SW_DELEGATE_LAMBDA( MeasureDelegate, []( const vector<ProjectSettingsJSONNode>& listSnapshot )
         {
             uint64 bytes = 0;
-            for ( const ProjectSettingsJSONNode& node : snapshot )
+            for ( const ProjectSettingsJSONNode& node : listSnapshot )
             {
                 bytes += node.getHeldBytes();
             }
@@ -223,10 +217,11 @@ namespace sw::editor
         JSONDocument document{ TextCase::Exact };
         if ( document.parse( text, absolutePath.str() ) == false ) // 틀린 자리(줄:열)는 parse 가 오류로 남긴다
             return unexpected( Error{ ErrorKind::InvalidArgument, "the settings file is not valid JSON", absolutePath.str() } );
-        _absolutePath         = absolutePath;
-        _indent               = Internal::detectIndent( text );
-        _bTrailingNewLine     = StringUtil::endsWith( text, "\n" ) ? 1 : 0;
-        const bool bGenerated = document.getRoot().isObject() && document.getRoot().has( Internal::kGeneratedMarker );
+        _absolutePath     = absolutePath;
+        _indent           = Internal::detectIndent( text );
+        _bTrailingNewLine = StringUtil::endsWith( text, "\n" ) ? 1 : 0;
+        // 도구가 다시 쓰는 파일은 루트 객체에 표지 칸을 적는다(손으로 고친 값은 다음 생성이 덮는다). 파일 이름 꼬리로 가르지 않는다. 훅 `no-hand-edit-generated` 도 이 칸을 본다.
+        const bool bGenerated = document.getRoot().isObject() && document.getRoot().has( GeneratedFileKey::kGenerated );
         _readOnlyReason       = bGenerated ? ProjectSettingsReadOnlyReason::Generated : ProjectSettingsReadOnlyReason::None;
         _sourceText           = string( text );
         (void)appendNode( document.getRoot(), {} ); // 첫 노드가 루트(`kRootNode`)다
@@ -370,7 +365,7 @@ namespace sw::editor
         if ( _listNode[node]._text == text )
             return true; // 같은 값 — 되돌리기 단계를 만들지 않는다
         // 글 칸을 치는 동안은 위젯이 활성이라 칸 하나가 한 단계다. 수 · 불은 칸을 떠날 때 · 누를 때 한 번 오므로 늘 새 단계다
-        return _state.getEditRecorder().edit( "Edit Setting", [&]()
+        return _state.getEditRecorder().edit( "Edit Setting", [&]
         {
             _listNode[node]._text = string( text );
             return true;
@@ -421,7 +416,7 @@ namespace sw::editor
             if ( _listNode[child]._key == key )
                 return false;
         }
-        return _state.getEditRecorder().edit( "Add Member", [&]()
+        return _state.getEditRecorder().edit( "Add Member", [&]
         {
             const uint32 member = static_cast<uint32>( _listNode.size() );
             _listNode.push_back( ProjectSettingsJSONNode::makeAdded( JSONType::String, string( key ) ) );
@@ -435,7 +430,7 @@ namespace sw::editor
         const bool bChildInRange = parentNode < _listNode.size() && childIndex < _listNode[parentNode]._listChild.size();
         if ( isReadOnly() || bChildInRange == false )
             return false;
-        return _state.getEditRecorder().edit( "Remove Item", [&]()
+        return _state.getEditRecorder().edit( "Remove Item", [&]
         {
             vector<uint32>& listChild = _listNode[parentNode]._listChild;
             VectorUtil::removeAt( listChild, childIndex );

@@ -17,7 +17,7 @@
 #include "Game/Framework/Plugin/Editor/MeshModifiers/Model/Stack/MeshModifier.h"
 #include "Game/Framework/Plugin/Editor/MeshModifiers/Model/Stack/MeshModifierRegistry.h"
 
-#include "mesh/mesh_modifier_math.hlsli" // 종류 번호 SW_MODIFIER_CONFORM(등록 인자)
+#include "shared/mesh/mesh_modifier_math.hlsli" // 종류 번호 SW_MODIFIER_CONFORM(등록 인자)
 
 #include "Foundation/Reflection/ReflectionEnumMacros.h"
 #include "Foundation/Reflection/ReflectionMacros.h"
@@ -46,7 +46,7 @@ namespace sw::editor
         {
             const size_t byteCount = listTriangle.size() * sizeof( float3 );
             const bool   bSameSize = _bBuilt && listTriangle.size() == _listSource.size();
-            if ( bSameSize && std::memcmp( listTriangle.data(), _listSource.data(), byteCount ) == 0 )
+            if ( bSameSize && Memory::compare( listTriangle.data(), _listSource.data(), byteCount ) == 0 )
                 return;
             _listSource = listTriangle;
             _bBuilt     = SW_TRUE;
@@ -165,10 +165,7 @@ namespace sw::editor
         uint32         _nodeCount{ 0 };
         uint8          _bBuilt : 1;
     };
-} // namespace sw::editor
 
-namespace sw::editor
-{
     /** @brief 표면 맞추기입니다. */
     class ConformModifier final : public MeshModifier
     {
@@ -306,7 +303,7 @@ namespace sw::editor
                     const float3 point     = _pPosition[index];
                     float3       direction = _axisDirection;
                     if ( _mode == ConformMode::Normal && _pNormal != nullptr )
-                        direction = ( _pNormal[index] * -1.0f ).normalizeOr( _axisDirection, MathUtil::kEpsilon );
+                        direction = ( _pNormal[index] * -1.0f ).normalizedOr( _axisDirection, MathUtil::kEpsilon );
                     float3 target{ 0.0f, 0.0f, 0.0f };
                     if ( tryConformPoint( *_pSurface, point, direction, _mode, _offset, _maxDistance, listScratch, target ) == false )
                         continue;
@@ -342,7 +339,7 @@ namespace sw::editor
                 bestPoint  = point + rayDirection * hit->_distance;
                 bestNormal = hit->_normal;
             }
-            float3 normal = bestNormal.normalizeOr( float3::UnitY, MathUtil::kEpsilon );
+            float3 normal = bestNormal.normalizedOr( float3::UnitY, MathUtil::kEpsilon );
             if ( normal.dot( point - bestPoint ) < 0.0f )
                 normal = normal * -1.0f;
             outPosition = bestPoint + normal * offset;
@@ -416,10 +413,7 @@ namespace sw::editor
         mutable ConformGPUTable _gpuTable; ///< GPU 프로그램에 싣는 BVH 캐시(같은 삼각형이면 다시 짓지 않는다)
         mutable SurfaceBVH      _surface;  ///< 대상 삼각형이 안 바뀌면 BVH 를 다시 만들지 않는다(같은 인스턴스를 두 스레드에서 동시에 적용하지 않는다)
     };
-} // namespace sw::editor
 
-namespace sw::editor
-{
     namespace
     {
         unique_ptr<MeshModifier> createConformMulti()
@@ -428,8 +422,8 @@ namespace sw::editor
         }
     } // namespace
 
-    SW_MESH_MODIFIER( ConformModifier, "conform", "Conform", "Surface", SW_MODIFIER_CONFORM );
-    SW_MESH_MODIFIER_PRESET( ConformMulti, "conformmulti", "Conform Multi", "Surface", &createConformMulti, SW_MODIFIER_CONFORMMULTI );
+    SW_GAME_MESH_MODIFIER( ConformModifier, "conform", "Conform", "Surface", SW_MODIFIER_CONFORM );
+    SW_GAME_MESH_MODIFIER_PRESET( ConformMulti, "conformmulti", "Conform Multi", "Surface", &createConformMulti, SW_MODIFIER_CONFORMMULTI );
 } // namespace sw::editor
 
 #include "ConformModifier.cpp.gen.inl"

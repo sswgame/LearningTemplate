@@ -74,7 +74,9 @@ namespace sw
             PropertyReadResult<BossRaidSkillDef> read = XMLFields::readProperties<BossRaidSkillDef>( skillNode, context );
             for ( const XMLNode tripodNode : skillNode.children( "Tripod" ) )
             {
-                read._value._listTripod.push_back( hashed_string( tripodNode.getAttributeText( "node" ) ) );
+                auto [tripod, bTripod] = XMLFields::readProperties<BossRaidSkillModifierParams>( tripodNode, context );
+                read._bValid           = bTripod && read._bValid;
+                read._value._listTripod.push_back( tripod._node );
             }
             return read;
         } ) && bValid;
@@ -92,11 +94,9 @@ namespace sw
         const XMLNode statNode = node.findChild( "Stats" );
         if ( statNode )
             bValid = def._statsPerLevel.readAttributes( statNode, context ) && bValid;
+        bValid = def._statsPerLevel.validateNames( BossRaidStat::kArrEngravingName, def._id.c_str(), context ) && bValid;
         return bValid && GameDataXML::addUnique( def, context, _catalogEngraving );
     }
-} // namespace sw
 
-namespace sw
-{
     SW_MODULE_SHARED_ASSET_CACHE( BossRaidCatalog, BossRaidCatalog, SW_KIT_API, BossRaidCatalog::kAssetType.withLoader( AssetTypeLoader::of<BossRaidCatalog>( MemoryTag::Game ) ) );
 } // namespace sw

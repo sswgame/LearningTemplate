@@ -5,7 +5,9 @@
 #include "Engine/Audio/AudioChannelLayout.h"
 #include "Engine/Audio/AudioEngine.h"
 #include "Engine/Audio/AudioSubsystem.h"
+#include "Engine/Base/EngineSubsystems.h"
 #include "Engine/System/Config/EngineConfig.h"
+#include "Engine/System/Config/EngineDefaultAssets.h"
 
 #include "Framework/TestCaseRegistration.h"
 
@@ -33,7 +35,7 @@ namespace
         }
         static sw::unique_ptr<sw::IAudioOutputDevice> create( sw::AudioSubsystem& /*service*/ ) { return sw::make_unique<FakeOutputDevice>(); }
 
-        bool openDevice( sw::AudioOutputDevice& outDevice ) override
+        bool openDevice( sw::AudioOutputDeviceInfo& outDevice ) override
         {
             ++s_openCount;
             if ( s_bDeviceAvailable == false )
@@ -75,6 +77,7 @@ SW_TEST_CASE( AudioSubsystemTest, OutputLossFallsBackToOfflineRender )
     sw::AudioSubsystem service{ &FakeOutputDevice::create };
     SW_REQUIRE_TRUE( service.initialize( makeOutputConfig() ) );
     SW_REQUIRE_TRUE( service.isOutputOpen() );
+    SW_EXPECT_TRUE( service.getMixerPath() == sw::engine::getSubsystem<sw::EngineDefaultAssets>()._audioMixer.get() ); // 믹서 경로는 표의 칸에서만 온다
 
     FakeOutputDevice::s_bDeviceAvailable = false;
 

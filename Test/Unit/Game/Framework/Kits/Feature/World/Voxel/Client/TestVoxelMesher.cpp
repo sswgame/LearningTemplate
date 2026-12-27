@@ -127,7 +127,7 @@ namespace
                     ++wrongCount;
                     continue;
                 }
-                const VoxelCoord normal       = getVoxelFaceOffset( static_cast<VoxelFace>( face ) );
+                const VoxelCoord normal       = VoxelCoord::getFaceOffset( static_cast<VoxelFace>( face ) );
                 bool             bSingleBlock = true;
                 for ( int32 axisIndex = 0; axisIndex < 3; ++axisIndex )
                 {
@@ -184,7 +184,7 @@ namespace
                             continue;
                         for ( int32 face = 0; face < kVoxelFaceCount; ++face )
                         {
-                            const VoxelBlockIndex neighbor = world.getBlock( coord + getVoxelFaceOffset( static_cast<VoxelFace>( face ) ) );
+                            const VoxelBlockIndex neighbor = world.getBlock( coord + VoxelCoord::getFaceOffset( static_cast<VoxelFace>( face ) ) );
                             const bool            bShown   = neighbor == kVoxelAirBlock || ( catalog.isOpaque( neighbor ) == false && neighbor != block );
                             if ( bShown )
                                 uniqueFace.insert( VoxelFaceCell{ face, x, y, z } );
@@ -195,13 +195,13 @@ namespace
             return uniqueFace;
         }
 
-        static bool isSameFaces( const set<VoxelFaceCell>& expected, const set<VoxelFaceCell>& actual )
+        static bool isSameFaces( const set<VoxelFaceCell>& uniqueExpected, const set<VoxelFaceCell>& uniqueActual )
         {
-            if ( expected.size() != actual.size() )
+            if ( uniqueExpected.size() != uniqueActual.size() )
                 return false;
-            for ( const VoxelFaceCell& cell : expected )
+            for ( const VoxelFaceCell& cell : uniqueExpected )
             {
-                if ( actual.find( cell ) == actual.end() )
+                if ( uniqueActual.find( cell ) == uniqueActual.end() )
                     return false;
             }
             return true;
@@ -211,7 +211,7 @@ namespace
         {
             for ( int32 face = 0; face < kVoxelFaceCount; ++face )
             {
-                const VoxelCoord offset      = getVoxelFaceOffset( static_cast<VoxelFace>( face ) );
+                const VoxelCoord offset      = VoxelCoord::getFaceOffset( static_cast<VoxelFace>( face ) );
                 const bool       bSameNormal = static_cast<float32>( offset._x ) == normal._x && static_cast<float32>( offset._y ) == normal._y && static_cast<float32>( offset._z ) == normal._z;
                 if ( bSameNormal )
                     return face;
@@ -220,10 +220,10 @@ namespace
         }
 
         /**
-         * @brief 메시 사각형(정점 여섯)마다 덮는 면을 펼쳐 @p inoutFaces 에 넣습니다. 겹쳐 덮은 면이 있으면 false 입니다.
+         * @brief 메시 사각형(정점 여섯)마다 덮는 면을 펼쳐 @p inoutUniqueFace 에 넣습니다. 겹쳐 덮은 면이 있으면 false 입니다.
          *        타일이 늘어나지 않았는지도 봅니다 — 면 안 블록 좌표의 폭 × 높이가 사각형 넓이와 같아야 하고, 타일 칸이 그 자리 블록의 칸이어야 한다.
          */
-        static bool collectMeshFaces( const VoxelWorld& world, int32 chunkX, int32 chunkZ, const vector<MeshBuildVertex>& listVertex, set<VoxelFaceCell>& inoutFaces,
+        static bool collectMeshFaces( const VoxelWorld& world, int32 chunkX, int32 chunkZ, const vector<MeshBuildVertex>& listVertex, set<VoxelFaceCell>& inoutUniqueFace,
                                       uint32& outQuadCount )
         {
             const VoxelBlockCatalog& catalog = *world.getCatalog();
@@ -247,7 +247,7 @@ namespace
                 const int32 face = findFace( listVertex[first]._normal );
                 if ( face < 0 )
                     return false;
-                const VoxelCoord normal = getVoxelFaceOffset( static_cast<VoxelFace>( face ) );
+                const VoxelCoord normal = VoxelCoord::getFaceOffset( static_cast<VoxelFace>( face ) );
                 const int32      minX   = static_cast<int32>( minPosition._x ) - ( normal._x > 0 ? 1 : 0 );
                 const int32      minY   = static_cast<int32>( minPosition._y ) - ( normal._y > 0 ? 1 : 0 );
                 const int32      minZ   = static_cast<int32>( minPosition._z ) - ( normal._z > 0 ? 1 : 0 );
@@ -271,7 +271,7 @@ namespace
                     {
                         for ( int32 x = minX; x < minX + sizeX; ++x )
                         {
-                            if ( inoutFaces.insert( VoxelFaceCell{ face, x, y, z } ).second == false )
+                            if ( inoutUniqueFace.insert( VoxelFaceCell{ face, x, y, z } ).second == false )
                                 return false;
                         }
                     }
@@ -394,7 +394,7 @@ SW_TEST_CASE( VoxelMesherTest, ShaderTileStrideMatchesMesher )
     const AbsolutePath projectRoot = ProcessRoots::get()._project;
     SW_REQUIRE_FALSE( projectRoot.empty() );
     string shaderText;
-    SW_REQUIRE_TRUE( FileUtil::readTextFile( projectRoot.join( "Content/game/shaders/voxel_craft/voxel_blocks.hlsl" ), shaderText ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::readTextFile( projectRoot.join( "Content/game/hub/resource/shaders/voxel_craft/voxel_blocks.hlsl" ), shaderText ).has_value() );
 
     string declaration = "static const float kVoxelTileUVStride = ";
     StringUtil::appendNumber( declaration, VoxelMesher::kTileUVStride, 1 );

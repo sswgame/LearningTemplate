@@ -12,7 +12,7 @@
 #include "Editor/Common/Config/EditorIconGlyphTable.h"
 #include "Editor/Common/GUI/EditorChrome.h"
 #include "Editor/Common/GUI/Panel/EditorPanel.h"
-#include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"
+#include "Editor/Common/GUI/Panel/EditorPanelCollectionSubsystem.h"
 #include "Editor/Common/GUI/Panel/EditorPanelWatch.h"
 #include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
 #include "Editor/Common/Input/EditorAutomationInput.h"
@@ -40,7 +40,8 @@ namespace sw::editor
         /** @brief 패키징 감시 값의 활동 수 — 이번 실행에서 받은 자식 출력 줄 수입니다(프로세스 층 정지 시한이 로그 길이를 보는 것과 같다). */
         [[nodiscard]] static uint64 getPackagingActivity( const GameObjectManager* /*pManager*/ )
         {
-            const PackagingPanel* pPanel = EditorPanelRegistrySubsystem::findPanelInEditorScope<PackagingPanel>();
+            const EditorPanelCollectionSubsystem* const pPanels = findInEditorScope<EditorPanelCollectionSubsystem>();
+            const PackagingPanel* const                 pPanel  = pPanels != nullptr ? pPanels->findPanel<PackagingPanel>() : nullptr;
             return pPanel != nullptr ? pPanel->getLiveLineCount() : 0u;
         }
 
@@ -80,10 +81,6 @@ namespace sw::editor
         PackagingViewModel _model; ///< 소멸자가 도는 패키징을 끝내고 기다린다
     };
 
-} // namespace sw::editor
-
-namespace sw::editor
-{
     SW_EDITOR_PANEL( PackagingPanel, PackagingPanel::kPanelID, EditorPanelCategory::Tool, Packaging );
     // 패키징은 창을 닫아도 자식 프로세스가 돈다 — 닫힌 창도 읽는다(`readGetter` 의 bOpenOnly = false).
     SW_AUTOMATION_WALL_WATCH( editorPackagingState, "Editor.PackagingState", "PackagingState name of the Packaging window",
@@ -117,17 +114,17 @@ namespace sw::editor
     {
 
         {
-            const EditorChromeScope disabledScope = EditorChrome::beginDisabled( bBusy );
+            const ScopedEditorChrome disabledScope = EditorChrome::beginDisabled( bBusy );
             EditorWidth::columns( kShortComboColumns ).applyToNextItem();
             (void)EditorWidgets::comboIndex( EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdWidget", "Platform" ), "Platform" ), PackagingViewModel::getPlatformName( _model.getPlatformIndex() ),
                                              PackagingViewModel::getPlatformCount(), []( uint32 index )
             { return PackagingViewModel::getPlatformName( index ); }, _model.editPlatformIndex() );
-            EditorAutomationMarks::record( "packaging.platform" );
+            EditorAutomationTags::record( "packaging.platform" );
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorPackaging", "Platform" ) );
             ImGui::SameLine();
             const bool bDesktop = _model.isDesktopPlatform();
             {
-                const EditorChromeScope disabledInnerScope = EditorChrome::beginDisabled( bDesktop == false ); // 웹 · Android 는 클라이언트뿐이다
+                const ScopedEditorChrome disabledInnerScope = EditorChrome::beginDisabled( bDesktop == false ); // 웹 · Android 는 클라이언트뿐이다
                 EditorWidth::columns( kShortComboColumns ).applyToNextItem();
                 (void)EditorWidgets::comboIndex( EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdWidget", "Target" ), "Target" ), bDesktop ? PackagingViewModel::getTargetName( _model.getTargetIndex() ) : PackagingViewModel::getTargetName( 0 ), PackagingViewModel::getTargetCount(),
                                                  []( uint32 index )
@@ -136,7 +133,7 @@ namespace sw::editor
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorPackaging", "Target" ) );
             ImGui::SameLine();
             {
-                const EditorChromeScope disabledInnerScope = EditorChrome::beginDisabled( bDesktop == false ); // 다른 플랫폼의 백엔드는 그 프리셋이 정한다
+                const ScopedEditorChrome disabledInnerScope = EditorChrome::beginDisabled( bDesktop == false ); // 다른 플랫폼의 백엔드는 그 프리셋이 정한다
                 EditorWidth::columns( kRHIComboColumns ).applyToNextItem();
                 (void)EditorWidgets::comboIndex( "RHI", PackagingViewModel::getBackendName( bDesktop ? _model.getRHIIndex() : 0u ), PackagingViewModel::getBackendCount(),
                                                  []( uint32 index )
@@ -148,12 +145,12 @@ namespace sw::editor
             (void)EditorWidgets::drawTextField( EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdWidget", "OutputFolder" ), "Output Folder" ), _model.editOutputFolder() ); // 바뀐 값은 다음 Package 가 쓴다
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorPackaging", "OutputFolder" ) );
 
-            (void)EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, SW_LOCKEY( "EdLabel", "SkipBuild" ) }, _model.editSkipBuild() ); // 바뀐 값은 다음 Package 가 쓴다
-            EditorAutomationMarks::record( "packaging.skipBuild" );
+            (void)EditorWidgets::drawToggle( { EditorToggleKind::Checkbox, SW_LOCKEY( "EdLabel", "SkipBuild" ) }, _model.editSkipBuild() ); // 바뀐 값은 다음 Package 가 쓴다
+            EditorAutomationTags::record( "packaging.skipBuild" );
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorPackaging", "SkipBuild" ) );
             EditorChrome::sameLineIfFits( EditorChrome::measureCheckbox( SW_LOCKEY( "EdLabel", "SkipCook" ) ) );
-            (void)EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, SW_LOCKEY( "EdLabel", "SkipCook" ) }, _model.editSkipCook() );
-            EditorAutomationMarks::record( "packaging.skipCook" );
+            (void)EditorWidgets::drawToggle( { EditorToggleKind::Checkbox, SW_LOCKEY( "EdLabel", "SkipCook" ) }, _model.editSkipCook() );
+            EditorAutomationTags::record( "packaging.skipCook" );
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorPackaging", "SkipCook" ) );
         }
     }
@@ -162,10 +159,10 @@ namespace sw::editor
     {
         bool bPackage = false;
         {
-            const EditorChromeScope disabledScope = EditorChrome::beginDisabled( bBusy );
-            bPackage                              = EditorWidgets::drawButton( { EditorButtonShape::Text, EditorThemeUtil::makeIconLabel( SW_EDITOR_ICON( "BuildAll" ), SW_LOCKEY( "EdButton", "Package" ), "Package" ) } );
+            const ScopedEditorChrome disabledScope = EditorChrome::beginDisabled( bBusy );
+            bPackage                               = EditorWidgets::drawButton( { EditorButtonKind::Text, EditorThemeUtil::makeIconLabel( SW_EDITOR_ICON( "BuildAll" ), SW_LOCKEY( "EdButton", "Package" ), "Package" ) } );
         }
-        EditorAutomationMarks::record( "packaging.package" );
+        EditorAutomationTags::record( "packaging.package" );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorPackaging", "Package" ) );
         if ( bPackage )
             (void)_model.startPackaging(); // 이미 돌면 단추가 꺼져 있다
@@ -173,8 +170,8 @@ namespace sw::editor
         const PackagingProgress& progress   = _model.getProgress();
         const bool               bHasFolder = progress._state == PackagingState::Succeeded && progress._outputFolder.empty() == false;
         {
-            const EditorChromeScope disabledScope = EditorChrome::beginDisabled( bHasFolder == false );
-            if ( EditorWidgets::drawButton( { EditorButtonShape::Text, EditorThemeUtil::makeIconLabel( SW_EDITOR_ICON( "FolderOpen" ), SW_LOCKEY( "EdButton", "OpenFolder" ), "Open Folder" ) } ) )
+            const ScopedEditorChrome disabledScope = EditorChrome::beginDisabled( bHasFolder == false );
+            if ( EditorWidgets::drawButton( { EditorButtonKind::Text, EditorThemeUtil::makeIconLabel( SW_EDITOR_ICON( "FolderOpen" ), SW_LOCKEY( "EdButton", "OpenFolder" ), "Open Folder" ) } ) )
                 (void)_model.openOutputFolder(); // 탐색기를 못 띄우면 경고가 남는다
         }
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorPackaging", "OpenFolder" ) );
@@ -234,7 +231,7 @@ namespace sw::editor
     void PackagingPanel::drawLogList()
     {
         ImGui::Separator();
-        if ( const EditorChildScope childScope = EditorWidgets::beginChild( "##packaging_log", EditorSize::inherit(), ImGuiChildFlags_Borders ) )
+        if ( const ScopedEditorChild childScope = EditorWidgets::beginChild( "##packaging_log", EditorSize::inherit(), ImGuiChildFlags_Borders ) )
         {
             const vector<string>& listLine = _model.getLines();
             drawNextAction();

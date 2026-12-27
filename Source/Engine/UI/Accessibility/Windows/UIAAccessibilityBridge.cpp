@@ -95,7 +95,7 @@ namespace sw
             void release()
             {
                 if ( InterlockedDecrement( &_refCount ) == 0 )
-                    sw_delete( this );
+                    Memory::destroy( this );
             }
             HWND getHwnd() const { return _pWindow != nullptr ? static_cast<HWND>( _pWindow->tryGetWin32Handle() ) : nullptr; }
             /** @brief 지금 접근성 트리입니다(접근성 서비스의 캐시, `UIAccessibilitySubsystem::acquireSnapshot`). 브리지가 내려갔으면 nullptr 입니다. */
@@ -141,7 +141,7 @@ namespace sw
             {
                 const LONG count = InterlockedDecrement( &_refCount );
                 if ( count == 0 )
-                    sw_delete( this );
+                    Memory::destroy( this );
                 return static_cast<ULONG>( count );
             }
             HRESULT STDMETHODCALLTYPE QueryInterface( REFIID riid, void** ppOutObject ) override
@@ -544,7 +544,7 @@ namespace sw
         {
         public:
             Bridge( UISubsystem& ui, GenericWindow& window )
-                : _pCore{ make_unique<Core>().release() } // 참조 수로 사는 객체다 — 마지막 `release()` 가 `sw_delete` 로 푼다
+                : _pCore{ make_unique<Core>().release() } // 참조 수로 사는 객체다 — 마지막 `release()` 가 `Memory::destroy` 로 푼다
                 , _getObjectSubscription{}
             {
                 _pCore->_pUI           = &ui;
@@ -574,7 +574,7 @@ namespace sw
             void notifyFocusChanged( const UIAccessibleFocus& previous, const UIAccessibleFocus& current ) override
             {
                 UIAccessibleFocusChange arrChange[2]{};
-                const uint32            changeCount = UIAccessibleFocus::listChanges( previous, current, arrChange );
+                const uint32            changeCount = UIAccessibleFocus::computeChanges( previous, current, arrChange );
                 for ( uint32 index = 0; index < changeCount; ++index )
                 {
                     const UIAccessibleFocusChange& change   = arrChange[index];
@@ -637,14 +637,11 @@ namespace sw
     {
         return make_unique<Element>( core, screen, widget, bRoot ).release(); // COM 참조 수로 사는 객체다 — 마지막 `Release()` 가 푼다
     }
-} // namespace sw
 
-namespace sw
-{
     namespace
     {
         /** @brief 역할마다의 UIA 컨트롤 형식 번호입니다(`None` 은 0 — 트리에 넣지 않는다). */
-        constexpr auto kArrControlType = makeKeyedEnumTable<AccessibleRole, int32>( {
+        constexpr auto kArrControlType = EnumArray<AccessibleRole, int32>::makeKeyed( {
             {       AccessibleRole::None,                            0},
             {      AccessibleRole::Group,       UIA_GroupControlTypeId},
             {       AccessibleRole::Text,        UIA_TextControlTypeId},

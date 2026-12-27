@@ -1,0 +1,44 @@
+<UIDocument _schemaVersion="0">
+	<UIScreenDef _layer="HUD" _bTakesFocus="false" _bShowCursor="false" />
+	<SafeZonePanel _visibility="SelfHitTestInvisible">
+		<CanvasPanel _visibility="SelfHitTestInvisible">
+			<ProgressBarWidget _name="PlayerHealth" _percent="{bind:_playerHealthRatio}" _visibility="HitTestInvisible" _fillColor="0.62,0.78,1,1" _backgroundColor="0.02,0.03,0.08,0.6">
+				<_slot _anchorMin="0,0" _anchorMax="0,0" _offsetMin="48,36" _offsetMax="548,56" />
+			</ProgressBarWidget>
+			<ProgressBarWidget _name="OpponentHealth" _percent="{bind:_opponentHealthRatio}" _visibility="HitTestInvisible" _fillColor="1,0.72,0.4,1" _backgroundColor="0.02,0.03,0.08,0.6">
+				<_slot _anchorMin="1,0" _anchorMax="1,0" _offsetMin="-548,36" _offsetMax="-48,56" />
+			</ProgressBarWidget>
+			<TextWidget _name="PlayerRounds" _text="{bind:_playerRounds}" _styleClass="hud" _visibility="HitTestInvisible" _bLocalized="false">
+				<_slot _anchorMin="0,0" _anchorMax="0,0" _offsetMin="48,62" _offsetMax="148,98" />
+			</TextWidget>
+			<TextWidget _name="OpponentRounds" _text="{bind:_opponentRounds}" _styleClass="hud" _visibility="HitTestInvisible" _bLocalized="false">
+				<_slot _anchorMin="1,0" _anchorMax="1,0" _offsetMin="-148,62" _offsetMax="-48,98" />
+				<_style _alignment="End" />
+			</TextWidget>
+			<TextWidget _name="SecondsRemaining" _text="{bind:_secondsRemaining}" _styleClass="hud" _visibility="HitTestInvisible" _bLocalized="false">
+				<_slot _anchorMin="0.5,0" _anchorMax="0.5,0" _offsetMin="-60,30" _offsetMax="60,70" />
+				<_style _alignment="Center" />
+			</TextWidget>
+			<TextWidget _name="TrainingText" _text="Training - no clock, no knockout" _styleClass="hud" _visibility="{bind:_trainingVisibility}">
+				<_slot _anchorMin="0.5,0" _anchorMax="0.5,0" _offsetMin="-400,76" _offsetMax="400,112" />
+				<_style _alignment="Center" />
+			</TextWidget>
+			<TextWidget _name="ControlsText" _text="J: light - K: low - L: heavy - U: shield - back + L: shot - forward twice in the air: dash - T: training" _styleClass="hud" _visibility="HitTestInvisible">
+				<_slot _anchorMin="0.5,1" _anchorMax="0.5,1" _offsetMin="-640,-64" _offsetMax="640,-28" />
+				<_style _alignment="Center" />
+			</TextWidget>
+			<TextWidget _name="WinText" _text="The moon is yours - you win the duel" _styleClass="hud" _visibility="{bind:_winVisibility}">
+				<_slot _anchorMin="0.5,0.5" _anchorMax="0.5,0.5" _offsetMin="-400,-40" _offsetMax="400,20" />
+				<_style _alignment="Center" />
+			</TextWidget>
+			<TextWidget _name="LoseText" _text="The moon turns away - you lose the duel" _styleClass="hud" _visibility="{bind:_loseVisibility}">
+				<_slot _anchorMin="0.5,0.5" _anchorMax="0.5,0.5" _offsetMin="-400,-40" _offsetMax="400,20" />
+				<_style _alignment="Center" />
+			</TextWidget>
+			<TextWidget _name="DrawText" _text="Both fall under the moon - the duel is a draw" _styleClass="hud" _visibility="{bind:_drawVisibility}">
+				<_slot _anchorMin="0.5,0.5" _anchorMax="0.5,0.5" _offsetMin="-400,-40" _offsetMax="400,20" />
+				<_style _alignment="Center" />
+			</TextWidget>
+		</CanvasPanel>
+	</SafeZonePanel>
+</UIDocument>

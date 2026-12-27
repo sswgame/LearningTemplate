@@ -9,7 +9,7 @@
 
 #include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Data/Content/AssetPaths.h"
-#include "Engine/Data/Content/IAssetKindSource.h"
+#include "Engine/Data/Content/IAssetTypeSource.h"
 
 namespace sw
 {
@@ -66,7 +66,7 @@ namespace sw
         if ( _bKindSourceArmed == SW_FALSE )
         {
             _bKindSourceArmed = SW_TRUE;
-            if ( IAssetKindSource* const pKinds = engine::findSubsystem<IAssetKindSource>() )
+            if ( IAssetTypeSource* const pKinds = engine::findSubsystem<IAssetTypeSource>() )
                 pKinds->invalidate();
         }
         // 알림 안에서 구독을 놓거나(지금 감시 · 다른 감시) 새로 걸어도 된다. 풀린 감시는 표시만 하고 다 돈 뒤 지운다 —

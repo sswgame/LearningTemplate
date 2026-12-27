@@ -61,9 +61,10 @@ namespace sw
 
         for ( size_t index = 0; index < _listPart.size() && index < rules._listPart.size(); ++index )
         {
-            const BodyPartDef&   def  = rules._listPart[index];
-            const BodyPartState& part = _listPart[index];
-            if ( def._zone != attack._zone || part._bSevered == SW_TRUE )
+            const BodyPartDef&   def     = rules._listPart[index];
+            const BodyPartState& part    = _listPart[index];
+            const bool           bTarget = attack._aimedPart.has_value() ? static_cast<int32>( index ) == *attack._aimedPart : def._zone == attack._zone;
+            if ( bTarget == false || part._bSevered == SW_TRUE )
                 continue;
             result._partIndex = static_cast<int32>( index );
             damage *= def._damageScale;
@@ -149,6 +150,17 @@ namespace sw
         else
             health.respawn(); // 다음 단계: 체력 · 게이지를 채우고 선다
         return true;
+    }
+
+    optional<int32> StrikeState::findWoundedPart( const StrikeRules& rules, HitZone zone ) const
+    {
+        for ( size_t index = 0; index < _listPart.size() && index < rules._listPart.size(); ++index )
+        {
+            const bool bOpen = _listPart[index]._bWounded == SW_TRUE && _listPart[index]._bSevered == SW_FALSE;
+            if ( bOpen && rules._listPart[index]._zone == zone )
+                return static_cast<int32>( index );
+        }
+        return nullopt;
     }
 
     optional<int32> StrikeState::findCarvePart( const StrikeRules& rules, bool bDead ) const

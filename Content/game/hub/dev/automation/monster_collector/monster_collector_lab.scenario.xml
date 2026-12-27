@@ -1,0 +1,131 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  몬스터 수집 시험판(monstercollectorlab, 표는 definitions/monster_collector/lab)의 한 판: 정면 던지기 실패 → 상태이상 · 능력 단계 · 날씨 → 레벨업에 막힌 기술 바꾸기 → 갈래 둘인 진화의 취소와 고르기
+  → 교체와 도망 → PP 를 다 쓴 뒤 발버둥으로 이기는 트레이너전 → 2:2 에서 전멸. 걷지 않는다(시작 자리가 쉼터 · 트레이너 · 쌍둥이 곁이다).
+  dummy(레벨 3)의 HP 는 73 이고 독과 가랑비는 라운드마다 9 씩 깎는다 — 수의 근거는 표의 머리말.
+  실행: ctest -R Scenario.hub
+-->
+<Scenario name="game.monster_collector.monster_collector_lab" fixedDelta="0.0166667" timeoutFrames="2400" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+	<Launch variable="gv_firstMinigame" value="monstercollectorlab"/>
+	<Variable name="gv_hubAutoPlay" value="0"/>
+	<WaitUntil watch="MonsterCollector.BallCount" equals="3" timeoutFrames="120"/>
+	<Expect watch="MonsterCollector.PartySize" equals="2"/>
+	<Expect watch="MonsterCollector.LeadSpecies" is="sprout"/>
+	<Expect watch="MonsterCollector.FieldMonsters" equals="1"/>
+	<AdvanceSimulation frames="1"/>
+	<!-- 마주 보는 야생(포획률 1)에게 던지면 뿌리치고 전투가 열린다 -->
+	<Action name="MonsterCollector.Ball"/>
+	<WaitUntil watch="MonsterCollector.Phase" is="Battle" timeoutFrames="30"/>
+	<Expect watch="MonsterCollector.BallCount" equals="2"/>
+	<Expect watch="MonsterCollector.CaptureCount" equals="0"/>
+	<Expect watch="MonsterCollector.FieldMonsters" equals="0"/>
+	<ExpectLog id="MonsterCollector.Thrown" count="1"/>
+	<Expect watch="MonsterCollector.FoeHP" equals="73"/>
+	<Expect watch="MonsterCollector.ActiveIndex" equals="0"/>
+	<AdvanceSimulation frames="1"/>
+	<!-- 전투 볼도 뿌리친다 -->
+	<Action name="MonsterCollector.Ball"/>
+	<WaitUntil watch="MonsterCollector.BallCount" equals="1" timeoutFrames="30"/>
+	<ExpectLog id="MonsterCollector.BrokeFree" count="1"/>
+	<Expect watch="MonsterCollector.Phase" is="Battle"/>
+	<AdvanceSimulation frames="1"/>
+	<!-- 둘째 칸 venom(독) → 셋째 칸 grip(스피드 -1) → 넷째 칸 call_drizzle(날씨 피해) -->
+	<ActionAxis name="Move" x="1" holdTime="0.1"/>
+	<AdvanceSimulation frames="12"/> <!-- 축을 놓아야 다음 칸을 고른다(시간이 내용) -->
+	<Action name="MonsterCollector.Attack"/>
+	<WaitUntil watch="MonsterCollector.FoeHP" equals="64" timeoutFrames="30"/>
+	<Expect watch="MonsterCollector.FoeSpeedStage" equals="0"/>
+	<AdvanceSimulation frames="1"/>
+	<ActionAxis name="Move" x="1" holdTime="0.1"/>
+	<AdvanceSimulation frames="12"/>
+	<Action name="MonsterCollector.Attack"/>
+	<WaitUntil watch="MonsterCollector.FoeSpeedStage" equals="-1" timeoutFrames="30"/>
+	<Expect watch="MonsterCollector.FoeHP" equals="55"/>
+	<AdvanceSimulation frames="1"/>
+	<ActionAxis name="Move" x="1" holdTime="0.1"/>
+	<AdvanceSimulation frames="12"/>
+	<Action name="MonsterCollector.Attack"/>
+	<WaitUntil watch="MonsterCollector.FoeHP" equals="37" timeoutFrames="30"/> <!-- 가랑비 9 + 독 9 -->
+	<!-- 첫 칸 vine_slam 으로 이기면 레벨 11 이 되고, 네 칸이 차 bramble 을 못 배운다 -->
+	<Expect watch="MonsterCollector.PendingMove" equals="0"/>
+	<AdvanceSimulation frames="1"/>
+	<ActionAxis name="Move" x="1" holdTime="0.1"/>
+	<AdvanceSimulation frames="12"/>
+	<Action name="MonsterCollector.Attack"/>
+	<WaitUntil watch="MonsterCollector.Phase" is="Explore" timeoutFrames="30"/>
+	<Expect watch="MonsterCollector.LeaderXP" equals="1342"/>
+	<Expect watch="MonsterCollector.LeadPP" equals="29"/>
+	<Expect watch="MonsterCollector.PendingMove" equals="1"/>
+	<ExpectLog id="MonsterCollector.MoveLearnBlocked" count="1"/>
+	<AdvanceSimulation frames="1"/>
+	<Action name="MonsterCollector.ReplaceMove"/>
+	<WaitUntil watch="MonsterCollector.PendingMove" equals="0" timeoutFrames="30"/>
+	<ExpectLog id="MonsterCollector.MoveReplaced" count="1"/>
+	<Expect watch="MonsterCollector.LeadPP" equals="15"/> <!-- 첫 칸이 bramble 로 바뀌었다 -->
+	<AdvanceSimulation frames="1"/>
+	<!-- 갈래 둘인 진화: 취소하면 돌이 남고, 다시 써서 둘째 갈래를 고른다 -->
+	<Action name="MonsterCollector.Stone"/>
+	<WaitUntil watch="MonsterCollector.Evolving" equals="2" timeoutFrames="30"/>
+	<Action name="MonsterCollector.Run"/>
+	<WaitUntil watch="MonsterCollector.Evolving" equals="0" timeoutFrames="30"/>
+	<ExpectLog id="MonsterCollector.EvolutionCancelled" count="1"/>
+	<Expect watch="MonsterCollector.StoneCount" equals="1"/>
+	<Expect watch="MonsterCollector.LeadSpecies" is="sprout"/>
+	<AdvanceSimulation frames="1"/>
+	<Action name="MonsterCollector.Stone"/>
+	<WaitUntil watch="MonsterCollector.Evolving" equals="2" timeoutFrames="30"/>
+	<ActionAxis name="Move" x="1" holdTime="0.1"/>
+	<AdvanceSimulation frames="12"/>
+	<Action name="MonsterCollector.Attack"/>
+	<WaitUntil watch="MonsterCollector.Evolving" equals="0" timeoutFrames="30"/>
+	<Expect watch="MonsterCollector.LeadSpecies" is="moonbloom"/>
+	<Expect watch="MonsterCollector.StoneCount" equals="0"/>
+	<ExpectLog id="MonsterCollector.StoneEvolved" count="1"/>
+	<AdvanceSimulation frames="1"/>
+	<!-- 쉬면 들판 야생이 다시 선다. 둘째 전투에서 교체하고 도망친다 -->
+	<Action name="MonsterCollector.Rest"/>
+	<WaitUntil watch="MonsterCollector.FieldMonsters" equals="1" timeoutFrames="30"/>
+	<Action name="MonsterCollector.Ball"/>
+	<WaitUntil watch="MonsterCollector.Phase" is="Battle" timeoutFrames="30"/>
+	<Expect watch="MonsterCollector.ActiveIndex" equals="0"/>
+	<Expect watch="MonsterCollector.FoeSpeedStage" equals="0"/>
+	<AdvanceSimulation frames="1"/>
+	<Action name="MonsterCollector.Switch"/>
+	<WaitUntil watch="MonsterCollector.ActiveIndex" equals="1" timeoutFrames="30"/>
+	<Expect watch="MonsterCollector.LeadSpecies" is="twig"/>
+	<AdvanceSimulation frames="1"/>
+	<Action name="MonsterCollector.Run"/>
+	<WaitUntil watch="MonsterCollector.Phase" is="Explore" timeoutFrames="30"/>
+	<Expect watch="MonsterCollector.LeadSpecies" is="moonbloom"/>
+	<AdvanceSimulation frames="1"/>
+	<!-- PP 가 하나뿐인 twig 를 앞세운 트레이너전 — 다 쓴 뒤에는 발버둥으로 끝난다 -->
+	<Action name="MonsterCollector.SwapLead"/>
+	<WaitUntil watch="MonsterCollector.LeadPP" equals="1" timeoutFrames="30"/>
+	<Action name="MonsterCollector.Challenge"/>
+	<WaitUntil watch="MonsterCollector.Phase" is="Battle" timeoutFrames="30"/>
+	<Action name="MonsterCollector.Attack"/>
+	<WaitUntil watch="MonsterCollector.LeadPP" equals="0" timeoutFrames="30"/>
+	<Expect watch="MonsterCollector.Phase" is="Battle"/>
+	<Expect watch="MonsterCollector.FoeHP" atLeast="60"/>
+	<AdvanceSimulation frames="1"/>
+	<Action name="MonsterCollector.Attack"/>
+	<WaitUntil watch="MonsterCollector.FoeHP" atMost="45" timeoutFrames="30"/>
+	<Expect watch="MonsterCollector.Phase" is="Battle"/>
+	<AdvanceSimulation frames="1"/>
+	<!-- 피해 난수에 따라 한두 번 더 — 이긴 뒤의 공격은 걷는 단계라 버려진다 -->
+	<Action name="MonsterCollector.Attack"/>
+	<AdvanceSimulation frames="2"/>
+	<Action name="MonsterCollector.Attack"/>
+	<WaitUntil watch="MonsterCollector.TrainerWins" equals="1" timeoutFrames="30"/>
+	<Expect watch="MonsterCollector.Phase" is="Explore"/>
+	<AdvanceSimulation frames="1"/>
+	<!-- 쌍둥이의 crusher 둘이 먼저 움직여 파티가 모두 쓰러진다 -->
+	<Action name="MonsterCollector.Challenge"/>
+	<WaitUntil watch="MonsterCollector.FoeStanding" equals="2" timeoutFrames="30"/>
+	<Action name="MonsterCollector.Attack"/>
+	<WaitUntil watch="MonsterCollector.CommandSlot" equals="1" timeoutFrames="30"/>
+	<Action name="MonsterCollector.Attack"/>
+	<WaitUntil watch="Match.Result" is="Lose" timeoutFrames="30"/>
+	<ExpectLog id="MonsterCollector.Defeat" count="1"/>
+	<Pass/>
+</Scenario>

@@ -30,7 +30,10 @@ namespace sw
                 UISubsystem* const pUI      = game::findSubsystem<UISubsystem>();
                 if ( pFriends == nullptr || pUI == nullptr )
                     return DevCommandFailure::make( "social.friendlist: no friend list model in the game scope" );
-                else if ( ( FriendListScreen::open( *pUI, listArgument[0], *pFriends ) != kInvalidUIScreenHandle ) == false )
+                const expected<string, DevCommandFailure> documentPath = DevCommandRegistrySubsystem::readAssetArgument( listArgument[0] );
+                if ( documentPath.has_value() == false )
+                    return DevCommandFailure::make( documentPath.error() );
+                if ( ( FriendListScreen::open( *pUI, *documentPath, *pFriends ) != kInvalidUIScreenHandle ) == false )
                     return DevCommandFailure::make( "social.friendlist: the document did not open" );
                 return DevCommandReply::ok( "social.friendlist: opened" );
             }

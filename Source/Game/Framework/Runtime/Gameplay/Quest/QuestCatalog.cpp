@@ -48,19 +48,19 @@ namespace sw
         }
 
         /** @brief 스스로 세는 종류마다 태그로 세는가입니다. 쓰러뜨림만 태그로 센다(Lyra 처럼 대상을 게임플레이 태그로 맞춘다). */
-        constexpr EnumArray<QuestCountedKind, bool> kArrTagTarget = makeKeyedEnumTable<QuestCountedKind, bool>( {
-            {  QuestCountedKind::Defeat,  true},
-            {QuestCountedKind::Interact, false},
-            {     QuestCountedKind::Cue, false},
+        constexpr EnumArray<QuestTrackedObjectiveKind, bool> kArrTagTarget = EnumArray<QuestTrackedObjectiveKind, bool>::makeKeyed( {
+            {  QuestTrackedObjectiveKind::Defeat,  true},
+            {QuestTrackedObjectiveKind::Interact, false},
+            {     QuestTrackedObjectiveKind::Cue, false},
         } );
     } // namespace
 
-    hashed_string QuestObjective::getCountedKindName( QuestCountedKind kind )
+    hashed_string QuestObjective::getCountedKindName( QuestTrackedObjectiveKind kind )
     {
-        const EnumInfo* const pInfo = findEnumInfo<QuestCountedKind>();
+        const EnumInfo* const pInfo = EnumNameCache::findEnumInfo<QuestTrackedObjectiveKind>();
         if ( pInfo == nullptr )
         {
-            reportEnumInfoMissing( typeFqn<QuestCountedKind>() ); // 데이터가 아니라 호스트 결함이다. 빈 이름은 어떤 목표에도 세이지 않는다
+            EnumNameCache::reportMissing( typeFqn<QuestTrackedObjectiveKind>() ); // 데이터가 아니라 호스트 결함이다. 빈 이름은 어떤 목표에도 세이지 않는다
             return hashed_string{};
         }
         return pInfo->getNameByValue( static_cast<int64>( kind ) );
@@ -68,7 +68,7 @@ namespace sw
 
     bool QuestObjective::isTagTargetKind( const hashed_string& kind )
     {
-        for ( const QuestCountedKind counted : EnumRange<QuestCountedKind>{} )
+        for ( const QuestTrackedObjectiveKind counted : EnumRange<QuestTrackedObjectiveKind>{} )
         {
             if ( kind == getCountedKindName( counted ) )
                 return kArrTagTarget[counted];
@@ -76,9 +76,9 @@ namespace sw
         return false;
     }
 
-    const QuestStage* QuestDef::findStage( const hashed_string& stageID ) const
+    const QuestStep* QuestDef::findStage( const hashed_string& stageID ) const
     {
-        return VectorUtil::findBy<&QuestStage::_id>( _listStage, stageID );
+        return VectorUtil::findBy<&QuestStep::_id>( _listStage, stageID );
     }
 
     const QuestCatalog& QuestCatalog::getEmpty()
@@ -108,7 +108,7 @@ namespace sw
             quest._name = pID;
         for ( const XMLNode stageNode : questNode.children( "Stage" ) )
         {
-            auto [stage, bStageRead] = XMLFields::readProperties<QuestStage>( stageNode, context );
+            auto [stage, bStageRead] = XMLFields::readProperties<QuestStep>( stageNode, context );
             bValid                   = bStageRead && bValid;
             for ( const XMLNode node : stageNode.children( "Objective" ) )
             {
@@ -150,7 +150,7 @@ namespace sw
             context.addError( "QuestCatalog.RetryDelayMismatch", "quest '%#': retryDelay goes with retry=\"Delayed\" only, and Delayed needs one above 0", pID );
             bValid = false;
         }
-        const bool bHasCheckpoint = ContainerUtil::containsIf( quest._listStage, []( const QuestStage& stage )
+        const bool bHasCheckpoint = ContainerUtil::containsIf( quest._listStage, []( const QuestStep& stage )
         { return stage._bCheckpoint; } );
         if ( bHasCheckpoint != ( quest._retryPolicy == QuestRetryPolicy::Checkpoint ) )
         {
@@ -160,7 +160,7 @@ namespace sw
         // 다음 단계와 분기가 가리키는 단계가 있는지, 끝나지 못하는 단계가 없는지 확인한다.
         for ( size_t stageIndex = 0; stageIndex < quest._listStage.size(); ++stageIndex )
         {
-            const QuestStage& stage = quest._listStage[stageIndex];
+            const QuestStep& stage = quest._listStage[stageIndex];
             if ( quest.findStage( stage._id ) != &stage )
             {
                 context.addError( "QuestCatalog.QuestDuplicateStage", "quest '%#' has a duplicate stage '%#'", pID, stage._id.c_str() ); // 찾기는 앞의 것만 돌려주어 뒤의 것에는 닿지 못한다
@@ -183,7 +183,7 @@ namespace sw
                 context.addError( "QuestCatalog.StageRewardBeforeComplete", "quest '%#' stage '%#' gives a reward but is not the complete stage - abandoning and taking the quest again would repeat it; move the reward to the complete stage", pID, stage._id.c_str() );
                 bValid = false;
             }
-            // 없는 단계로 가는 다음 · 갈래는 참조 표(`engine/settings/datacatalogreferences.xml` — 같은 퀘스트 안)가 오류로 알리고 로드를 멈춘다(예전에는 경고만 하고 영원히 도는 퀘스트가 섰다).
+            // 없는 단계로 가는 다음 · 갈래는 참조 표(`engine/settings/data_catalog_references.xml` — 같은 퀘스트 안)가 오류로 알리고 로드를 멈춘다(예전에는 경고만 하고 영원히 도는 퀘스트가 섰다).
         }
         if ( quest._listStage.empty() )
         {
@@ -197,10 +197,7 @@ namespace sw
         }
         return GameDataXML::addUnique( quest, context, *this );
     }
-} // namespace sw
 
-namespace sw
-{
     /** @brief `QuestCatalog` 의 데이터 파일 종류입니다(스키마 테스트와 카탈로그 편집기가 이 줄로 어떤 파일을 어떻게 읽는지 압니다). */
     SW_MODULE_SHARED_ASSET_CACHE( Quests, QuestCatalog, SW_GAME_API, QuestCatalog::kAssetType.withLoader( AssetTypeLoader::of<QuestCatalog>( MemoryTag::Game ) ) );
 } // namespace sw

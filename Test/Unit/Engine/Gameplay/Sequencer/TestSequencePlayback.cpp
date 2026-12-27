@@ -6,7 +6,11 @@
 #include "Core/Subsystem/SubsystemCollection.h"
 
 #include "Engine/Animation/AnimationClip.h"
+#include "Engine/Animation/Codec/IAnimationCodec.h"
 #include "Engine/Animation/Component/SkeletalAnimatorComponent.h"
+#include "Engine/Animation/Component/SkeletalMeshComponent.h"
+#include "Engine/Animation/Scene/AnimationSubsystem.h"
+#include "Engine/Animation/Skeletal/Skeleton.h"
 #include "Engine/Audio/Interface/ISoundPlayer.h"
 #include "Engine/Rendering/Visual/Component/PointLightComponent.h"
 #include "Engine/World/Object/Component/AnimatedValue.h"
@@ -25,7 +29,10 @@
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Animation/TestPlayable.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
+
+#include "Core/Container/EnumArray.h"
 
 SW_TEST_FILE_BEGIN( TestSequencePlayback )
 
@@ -345,6 +352,57 @@ SW_TEST_CASE( SequencePlaybackTest, AnimatorOverrideIsOwnedBySpan )
     pAnimator->setSequencerOverride( firstID, clip, 0.0f, 1.0f ); // 놓은 자리는 되살아나지 않는다
     second.reset();
     SW_EXPECT_FALSE( pAnimator->isAnimationActive() );
+}
+
+/** @brief [SequencePlaybackTest] 결함: 겹친 덮어쓰기를 차례로 덮어 크로스페이드 가운데에서 아래 포즈가 25% 비쳤다 — 가중치 비율로 서로 섞고 합(1 까지)만큼만 아래를 덮는다 */
+SW_TEST_CASE( SequencePlaybackTest, OverlappingAnimatorOverridesBlendByWeightRatio )
+{
+    const shared_ptr<Skeleton>   skeleton = make_shared<Skeleton>( test::PlayableTestUtil::makeChainSkeleton( 2u ) );
+    const IAnimationCodec* const pCodec   = AnimationCodecRegistry::findCodecByName( "raw" );
+    SW_REQUIRE_NOT_NULL( pCodec );
+    AnimationClip arrClip[2]{};
+    const float32 arrBoneX[2] = { 2.0f, 4.0f }; // 기준 포즈의 본 1 은 X 0 이다
+    for ( uint32 clipIndex = 0; clipIndex < 2; ++clipIndex )
+    {
+        AnimationRawClip raw = test::PlayableTestUtil::makeChainRawClip( *skeleton, 2u, 30.0f, 0.0f );
+        for ( uint32 sampleIndex = 0; sampleIndex < 2; ++sampleIndex )
+        {
+            raw._listSample[sampleIndex * 2 + 1]._translation._x = arrBoneX[clipIndex];
+        }
+        SW_REQUIRE_TRUE( arrClip[clipIndex].compressFrom( raw, *pCodec, AnimationCodecSettings{}, nullptr ) );
+    }
+
+    GameObjectManager manager;
+    GameObject*       pHero = manager.createGameObject( hashed_string( "Hero" ) );
+    SW_REQUIRE_NOT_NULL( pHero );
+    SkeletalMeshComponent*     pMesh     = pHero->addComponent<SkeletalMeshComponent>();
+    SkeletalAnimatorComponent* pAnimator = pHero->addComponent<SkeletalAnimatorComponent>();
+    SW_REQUIRE_TRUE( pMesh != nullptr && pAnimator != nullptr );
+    pMesh->setSkeleton( skeleton );
+    pAnimator->onBeginPlay();
+
+    uint64       firstID  = 0;
+    uint64       secondID = 0;
+    Subscription first    = pAnimator->openSequencerOverride( firstID );
+    Subscription second   = pAnimator->openSequencerOverride( secondID );
+    uint64       frame    = 0;
+    const auto   evaluate = [&]( float32 weight ) -> float32
+    {
+        pAnimator->setSequencerOverride( firstID, SharedAssetRef<AnimationClip>::borrow( &arrClip[0] ), 0.0f, weight );
+        pAnimator->setSequencerOverride( secondID, SharedAssetRef<AnimationClip>::borrow( &arrClip[1] ), 0.0f, weight );
+        ++frame;
+        SW_EXPECT_TRUE( pMesh->beginAnimationFrame( 0.016f, frame, frame ) );
+        for ( const AnimationPhase animationPhase : EnumRange<AnimationPhase>{} )
+        {
+            pMesh->runAnimationPhase( animationPhase );
+        }
+        pMesh->finishAnimationFrame();
+        return pMesh->getLocalPose().getBoneTransform( 1 )._translation._x;
+    };
+
+    SW_EXPECT_NEAR( 3.0f, evaluate( 0.5f ), 1e-4f );  // 둘의 가운데 — 기준 포즈 0%
+    SW_EXPECT_NEAR( 1.5f, evaluate( 0.25f ), 1e-4f ); // 합 0.5 — 기준 포즈 50%
+    SW_EXPECT_NEAR( 3.0f, evaluate( 1.0f ), 1e-4f );  // 합이 1 을 넘으면 1 에서 자른다
 }
 
 /** @brief [SequencePlaybackTest] 기록은 고정 용량이라 넘치면 가장 오래된 줄을 덮고, 누적 수는 이어 센다 */
@@ -1288,7 +1346,7 @@ SW_TEST_CASE( SequencePlaybackTest, TweenComponentEasesAndChains )
     const auto read = [pLight]( const utf8* pPath )
     {
         AnimatedValue current{};
-        (void)pLight->readAnimatedValue( pPath, current );
+        (void)pLight->readAnimatedValue( pPath, current ); // 못 읽으면 0 이라 부르는 쪽의 비교가 진다
         return static_cast<float32>( current._arrChannel[0] );
     };
 

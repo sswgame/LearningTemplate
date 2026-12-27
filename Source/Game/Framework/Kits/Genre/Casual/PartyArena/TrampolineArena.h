@@ -27,7 +27,7 @@
 
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
 
-#include "Game/Framework/Kits/Genre/Casual/PartyArena/PartyItemSpawnProgress.h"
+#include "Game/Framework/Kits/Genre/Casual/PartyArena/PartyItemSpawnState.h"
 #include "Game/Framework/Runtime/Character/Input/TimingJudge.h"
 #include "Game/Framework/Runtime/Gameplay/Match/MatchState.h"
 
@@ -37,7 +37,7 @@ namespace sw
 {
     struct TrampolineStepTag;
     /** @brief 트램펄린 아레나의 고정 걸음 수입니다. 닿은 · 누른 · 맞은 걸음을 같은 시계로 견준다. */
-    using TrampolineStep = StepCount<TrampolineStepTag>;
+    using TrampolineStepCount = StepCount<TrampolineStepTag>;
 
     class Archive;
     class BitReader;
@@ -117,7 +117,7 @@ namespace sw
         int32 _ringOutScore{ 1 };
         PROPERTY( Min = 0 )
         int32 _selfOutPenalty{ 0 }; ///< 아무도 밀지 않았는데 떨어지면 깎는 점수
-        // ---- 컴퓨터 상대의 조향(`TrampolineArena::computeBotInput`) — 난이도라 코드 상수가 아니라 이 칸이다 ----
+        // ---- 컴퓨터 상대의 조향(`TrampolineArena::makeBotInput`) — 난이도라 코드 상수가 아니라 이 칸이다 ----
         PROPERTY( Min = 0.0, Max = 1.0 )
         float32 _botSafeRadiusRatio{ 0.7f }; ///< 무대 반지름의 이 비율 밖이면 가운데로 돌아온다
         PROPERTY( Min = 0.0, Max = 1.0 )
@@ -125,10 +125,18 @@ namespace sw
         PROPERTY( Min = 0.0, Max = 1.0, Units = s )
         Duration _botJumpLead{ Duration::fromSeconds( 0.03 ) }; ///< 면에 닿기 이만큼 전부터 점프를 누른다
     };
-} // namespace sw
 
-namespace sw
-{
+    /** @brief 아레나가 읽는 파티 아이템의 이름입니다 — 효과(`<PartyItem effect>`) 셋과 `Heavy` 가 반드시 적는 능력치(`<Stats>`) 셋. */
+    struct TrampolineItemName
+    {
+        static constexpr utf8 kSuperBounce[]    = "SuperBounce";
+        static constexpr utf8 kHeavy[]          = "Heavy";
+        static constexpr utf8 kShield[]         = "Shield";
+        static constexpr utf8 kDuration[]       = "duration"; ///< 여기부터 셋은 `Heavy` 의 능력치
+        static constexpr utf8 kKnockbackTaken[] = "knockbackTaken";
+        static constexpr utf8 kKnockbackDealt[] = "knockbackDealt";
+    };
+
     /** @brief 한 걸음의 입력입니다. 눌림은 다음 걸음 하나에만 반영합니다. */
     struct TrampolineInput
     {
@@ -138,52 +146,46 @@ namespace sw
         uint8   _bAttackPressed{ SW_FALSE };
         uint8   _bPoundPressed{ SW_FALSE };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 사람의 상태입니다. */
     enum class TrampolinePlayerState : uint8
     {
         Air = 0,
-        Contact,   ///< 면에 눌려 있다
-        Falling,   ///< 트램펄린 밖으로 떨어지는 중이다
-        Respawning ///< 탈락해서 부활을 기다린다
+        Contact,    ///< 면에 눌려 있다
+        Falling,    ///< 트램펄린 밖으로 떨어지는 중이다
+        Respawning, ///< 탈락해서 부활을 기다린다
     };
 
     /** @brief 사람 한 명입니다. */
     struct TrampolinePlayer
     {
-        float3                   _position{};
-        float3                   _velocity{};
-        float3                   _facing{ 0.0f, 0.0f, 1.0f };
-        TrampolineInput          _input{};
-        TrampolineStep           _landStep{};      ///< 마지막으로 면에 닿은 걸음
-        optional<TrampolineStep> _jumpPressStep{}; ///< 이번 튕김에 쓸 점프를 누른 걸음(쓰거나 내려찍으면 비운다)
-        Countdown                _contactTimer{};
-        Countdown                _attackTimer{};
-        Countdown                _attackCooldown{};
-        Countdown                _stunTimer{};
-        Countdown                _invulnerableTimer{};
-        optional<TrampolineStep> _lastHitStep{}; ///< 마지막으로 밀린 걸음. 링 아웃 점수를 민 사람에게 줄지 본다
-        Countdown                _heavyTimer{};
-        float32                  _knockbackTaken{ 1.0f }; ///< Heavy 동안 받는 밀림 배율
-        float32                  _knockbackDealt{ 1.0f };
-        int32                    _combo{ 0 };
-        int32                    _lastHitter{ constant::invalid_index::kInt32 }; ///< 상태 바이트 칸이라 없으면 -1 이다
-        uint8                    _bPounding{ SW_FALSE };
-        uint8                    _bSuperBounce{ SW_FALSE };
-        uint8                    _bShield{ SW_FALSE };
-        uint8                    _bHitThisDash{ SW_FALSE };
-        TrampolinePlayerState    _state{ TrampolinePlayerState::Air };
+        float3                        _position{};
+        float3                        _velocity{};
+        float3                        _facing{ 0.0f, 0.0f, 1.0f };
+        TrampolineInput               _input{};
+        TrampolineStepCount           _landStep{};      ///< 마지막으로 면에 닿은 걸음
+        optional<TrampolineStepCount> _jumpPressStep{}; ///< 이번 튕김에 쓸 점프를 누른 걸음(쓰거나 내려찍으면 비운다)
+        Countdown                     _contactTimer{};
+        Countdown                     _attackTimer{};
+        Countdown                     _attackCooldown{};
+        Countdown                     _stunTimer{};
+        Countdown                     _invulnerableTimer{};
+        optional<TrampolineStepCount> _lastHitStep{}; ///< 마지막으로 밀린 걸음. 링 아웃 점수를 민 사람에게 줄지 본다
+        Countdown                     _heavyTimer{};
+        float32                       _knockbackTaken{ 1.0f }; ///< Heavy 동안 받는 밀림 배율
+        float32                       _knockbackDealt{ 1.0f };
+        int32                         _combo{ 0 };
+        int32                         _lastHitter{ constant::invalid_index::kInt32 }; ///< 상태 바이트 칸이라 없으면 -1 이다
+        uint8                         _bPounding{ SW_FALSE };
+        uint8                         _bSuperBounce{ SW_FALSE };
+        uint8                         _bShield{ SW_FALSE };
+        uint8                         _bHitThisDash{ SW_FALSE };
+        TrampolinePlayerState         _state{ TrampolinePlayerState::Air };
 
         /** @brief 판 위(공중이거나 닿은 중)에 있으면 true 입니다. 떨어지는 중 · 탈락은 맞지도 겨눠지지도 않는다. */
         bool isOnBoard() const { return _state == TrampolinePlayerState::Air || _state == TrampolinePlayerState::Contact; }
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief `TrampolineEvent` 의 종류입니다(`TrampolineEvent::Kind`). 사건별 소리 표(`EnumArray`)의 키라 리플렉션합니다. */
     ENUM()
     enum class TrampolineEventKind : uint8
@@ -197,7 +199,7 @@ namespace sw
         RingOut,       ///< `_player` 는 떨어진 쪽, `_other` 는 점수를 받은 쪽이다(없으면 스스로 떨어졌다)
         Respawned,
         ItemPicked, ///< `_itemID` 를 쓴다
-        Count
+        Count,
     };
 
     /** @brief 아레나에서 일어난 일을 알리는 이벤트입니다. */
@@ -211,10 +213,7 @@ namespace sw
         int32           _value{ 0 };
         Kind            _kind{ Kind::Bounced };
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class TrampolineArena
      * @brief 한 라운드의 아레나입니다. 점수, 부활 대기, 시간 제한은 안의 `MatchState`(사람마다 팀 하나)가 가지고 있습니다.
@@ -237,11 +236,15 @@ namespace sw
         [[nodiscard]] bool initialize( const TrampolineRules& settings, int32 playerCount, Duration roundTime, int32 scoreLimit, uint32 seed, const ItemCatalog* pItemCatalog,
                                        const PartyItemSpawner* pItems );
         /** @brief 놓인 아이템의 진행입니다. 아이템 없는 판(`initialize` 에 아이템 표나 카탈로그가 없다)이면 nullptr 입니다. */
-        PartyItemSpawnProgress*       findItemSpawner() { return _itemSpawner.findValue(); }
-        const PartyItemSpawnProgress* findItemSpawner() const { return _itemSpawner.findValue(); }
-        void                          start();
+        PartyItemSpawnState*       findItemSpawner() { return _itemSpawner.findValue(); }
+        const PartyItemSpawnState* findItemSpawner() const { return _itemSpawner.findValue(); }
+        void                       start();
 
         void setInput( int32 player, const TrampolineInput& input );
+        /** @brief @p player 가 아이템 @p itemID 를 주운 것과 같은 효과를 줍니다. 무대 위에 없거나 `PartyItem` 조각이 없는 아이템이면 false 입니다. */
+        [[nodiscard]] bool giveItem( int32 player, const hashed_string& itemID );
+        /** @brief @p player 를 멈춘 공중의 몸으로 @p position 에 둡니다(콤보 · 아이템 효과는 그대로다). 무대 위에 없으면 false 입니다. */
+        [[nodiscard]] bool placePlayer( int32 player, const float3& position );
         /** @brief 프레임 시간을 고정 걸음으로 나눠 진행하고, 진행한 걸음 수를 반환합니다. 판이 도는 동안(`start` 뒤 끝나기 전)만 시간이 흐릅니다. */
         int32 update( GameSeconds frameTime );
         void  step();
@@ -266,7 +269,7 @@ namespace sw
         const TrampolinePlayer* findPlayer( int32 player ) const;
         int32                   getPlayerCount() const { return static_cast<int32>( _listPlayer.size() ); }
         /** @brief 봇이 맡은 @p player 의 이번 걸음 입력입니다. 무대에 없거나(떨어지는 중 · 부활 대기) 없는 번호면 빈 입력입니다. */
-        TrampolineInput        computeBotInput( int32 player ) const;
+        TrampolineInput        makeBotInput( int32 player ) const;
         const MatchState&      getMatch() const { return _match; }
         bool                   isRoundOver() const { return _match.getPhase() == MatchPhase::Ended; }
         const TrampolineRules& getSettings() const { return _settings; }
@@ -288,7 +291,9 @@ namespace sw
         [[nodiscard]] bool knockBack( int32 victim, int32 attacker, const float3& direction, float32 strength );
         void               ringOut( int32 player );
         void               respawn( int32 player );
-        void               pickUpItems( PartyItemSpawnProgress& spawner );
+        void               pickUpItems( PartyItemSpawnState& spawner );
+        /** @brief 주운 아이템의 효과를 내고 `ItemPicked` 를 알립니다. `PartyItem` 조각이 없으면 false 입니다. */
+        [[nodiscard]] bool takeItem( int32 player, const hashed_string& itemID );
         void               applyItem( int32 player, const ItemDef& item, const PartyItemFragment& party );
         void               pushEvent( TrampolineEvent::Kind kind, int32 player, optional<int32> other, int32 value );
 
@@ -303,10 +308,10 @@ namespace sw
         TimingJudge _judge;
         /// 놓인 아이템을 카탈로그 · 감독이 아는 살아 있는 번호와 견주는 손 검사가 있어 손 본문이 싣는다.
         PROPERTY( CustomState )
-        optional<PartyItemSpawnProgress> _itemSpawner;  ///< 아이템 표와 카탈로그가 함께 있을 때만 있다(`initialize`)
-        const ItemCatalog*               _pItemCatalog; ///< 빌린 공통 아이템 카탈로그. `_itemSpawner` 가 있으면 늘 있다
+        optional<PartyItemSpawnState> _itemSpawner;  ///< 아이템 표와 카탈로그가 함께 있을 때만 있다(`initialize`)
+        const ItemCatalog*            _pItemCatalog; ///< 빌린 공통 아이템 카탈로그. `_itemSpawner` 가 있으면 늘 있다
         PROPERTY( RuntimeState )
-        TrampolineStep _stepCount{}; ///< 판이 돈 고정 걸음 수
+        TrampolineStepCount _stepCount{}; ///< 판이 돈 고정 걸음 수
         PROPERTY( RuntimeState )
         FixedStepTimer _timer{};
         PROPERTY( RuntimeState )

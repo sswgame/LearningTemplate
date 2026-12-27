@@ -13,6 +13,7 @@
 #include "Engine/Data/Content/Pack/AssetCookRoot.h"
 #include "Engine/Data/Serialization/Inherit/DataInheritance.h"
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
+#include "Engine/Data/Serialization/XML/XMLFields.h"
 
 namespace sw
 {
@@ -32,15 +33,15 @@ namespace sw
             static constexpr const utf8* kFieldElement    = "Field";    ///< 규칙 표: 칸(`key` 가 있으면 목록 원소의 열쇠). 카탈로그 줄 바로 아래면 항목이 아닌 칸이다(`_base` 를 받지 않는다)
 
             /** @brief 속성과 글을 옮깁니다. @p pRenameFrom 이름의 속성은 @p pRenameTo 로 적습니다(둘 다 nullptr 이면 그대로). */
-            static void copyOwnValues( const XMLNode& sourceNode, const XMLNode& out, const utf8* pRenameFrom, const utf8* pRenameTo )
+            static void copyOwnValues( const XMLNode& sourceNode, const XMLNode& outValue, const utf8* pRenameFrom, const utf8* pRenameTo )
             {
                 for ( XMLAttribute attribute = sourceNode.getFirstAttribute(); attribute; attribute = attribute.getNext() )
                 {
                     const bool bRename = pRenameFrom != nullptr && attribute.isNamed( pRenameFrom );
-                    out.setAttribute( bRename ? pRenameTo : attribute.getName(), attribute.getValue() );
+                    outValue.setAttribute( bRename ? pRenameTo : attribute.getName(), attribute.getValue() );
                 }
                 if ( StringUtil::isNullOrEmpty( sourceNode.getText() ) == false )
-                    out.setValue( sourceNode.getText() );
+                    outValue.setValue( sourceNode.getText() );
             }
 
             /**
@@ -48,9 +49,9 @@ namespace sw
              * @param bOwnBaseIsEntry 이 원소가 파일 상속 단계의 항목이면 true 입니다(`_base` 를 `kEntryBaseTransit` 로 옮긴다).
              * @param bItemsAreEntries 이 원소가 파일의 루트이면 true 입니다. 자식 목록의 원소가 항목입니다.
              */
-            [[nodiscard]] static bool wrapElement( const XMLNode& sourceNode, const DataInheritanceSchema& schema, const XMLNode& out, bool bOwnBaseIsEntry, bool bItemsAreEntries, string_view sourceName )
+            [[nodiscard]] static bool wrapElement( const XMLNode& sourceNode, const DataInheritanceSchema& schema, const XMLNode& outValue, bool bOwnBaseIsEntry, bool bItemsAreEntries, string_view sourceName )
             {
-                copyOwnValues( sourceNode, out, bOwnBaseIsEntry ? DataInheritance::kBaseAttribute : nullptr, bOwnBaseIsEntry ? kEntryBaseTransit : nullptr );
+                copyOwnValues( sourceNode, outValue, bOwnBaseIsEntry ? DataInheritance::kBaseAttribute : nullptr, bOwnBaseIsEntry ? kEntryBaseTransit : nullptr );
                 vector<string> listSeen;
                 for ( const XMLNode child : sourceNode.children() )
                 {
@@ -67,11 +68,11 @@ namespace sw
                             SW_LOG_ERROR_ID( "DataCatalogInheritance.FieldRepeated", "'%#': <%#> is written twice in <%#> - the inheritance rule says it is a single field", sourceName, name, sourceNode.getName() );
                             return false;
                         }
-                        if ( wrapElement( child, *pField, out.appendChild( name.c_str() ), false, false, sourceName ) == false )
+                        if ( wrapElement( child, *pField, outValue.appendChild( name.c_str() ), false, false, sourceName ) == false )
                             return false;
                         continue;
                     }
-                    const XMLNode wrapper = out.appendChild( name.c_str() );
+                    const XMLNode wrapper = outValue.appendChild( name.c_str() );
                     for ( const XMLNode item : sourceNode.children( name.c_str() ) ) // `child` 가 그 이름의 첫 원소라 첫 원소부터 훑는 것과 같다
                     {
                         if ( pField != nullptr )
@@ -89,9 +90,9 @@ namespace sw
             }
 
             /** @brief `wrapElement` 를 되돌립니다. 합친 원소 아래의 작업 칸은 합치기가 이미 지웠습니다. */
-            static void unwrapElement( const XMLNode& sourceNode, const DataInheritanceSchema& schema, const XMLNode& out )
+            static void unwrapElement( const XMLNode& sourceNode, const DataInheritanceSchema& schema, const XMLNode& outValue )
             {
-                copyOwnValues( sourceNode, out, kEntryBaseTransit, DataInheritance::kBaseAttribute );
+                copyOwnValues( sourceNode, outValue, kEntryBaseTransit, DataInheritance::kBaseAttribute );
                 for ( const XMLNode child : sourceNode.children() )
                 {
                     if ( child.isElement() == false )
@@ -99,7 +100,7 @@ namespace sw
                     const DataInheritanceSchema* pField = schema.findField( child.getName() );
                     if ( pField != nullptr && pField->_keyAttribute.empty() )
                     {
-                        unwrapElement( child, *pField, out.appendChild( child.getName() ) );
+                        unwrapElement( child, *pField, outValue.appendChild( child.getName() ) );
                         continue;
                     }
                     for ( const XMLNode item : child.children() )
@@ -107,9 +108,9 @@ namespace sw
                         if ( item.isElement() == false )
                             continue;
                         if ( pField != nullptr )
-                            unwrapElement( item, *pField, out.appendChild( item.getName() ) );
+                            unwrapElement( item, *pField, outValue.appendChild( item.getName() ) );
                         else
-                            (void)out.appendClone( item );
+                            (void)outValue.appendClone( item );
                     }
                 }
             }
@@ -306,31 +307,31 @@ namespace sw
                 return true;
             }
 
-            /** @brief 규칙 표의 줄 하나(@p node)의 @p pChildName 자식을 @p out 의 칸으로 읽습니다. */
-            [[nodiscard]] static bool readSchemaProperties( const XMLNode& node, const utf8* pChildName, DataInheritanceSchema& out, bool bKeyRequired )
+            /** @brief 규칙 표의 줄 하나(@p node)의 @p pChildName 자식을 @p outValue 의 칸으로 읽습니다. */
+            [[nodiscard]] static bool readSchemaProperties( const XMLNode& node, const utf8* pChildName, DataInheritanceSchema& outValue, bool bKeyRequired )
             {
                 bool bValid = true;
                 for ( const XMLNode element : node.children( pChildName ) )
                 {
-                    const string_view name        = element.getAttributeText( "name" );
-                    const string_view key         = element.getAttributeText( "key" );
-                    const bool        bKeyMissing = bKeyRequired && key.empty();
-                    if ( name.empty() || bKeyMissing )
+                    auto [def, bRead]      = XMLFields::readPropertiesAndReport<DataInheritanceRuleFieldDef>( element, DataCatalogInheritance::kTableAssetID );
+                    const bool bKeyMissing = bKeyRequired && def._key.empty();
+                    const bool bNameless   = bRead == false || def._name.empty();
+                    if ( bNameless || bKeyMissing )
                     {
-                        SW_LOG_ERROR_ID( "DataCatalogInheritance.RuleInvalid", "%#: a rule of <%#> has no name or no key", DataCatalogInheritance::kTableAssetID, out._name );
+                        SW_LOG_ERROR_ID( "DataCatalogInheritance.RuleInvalid", "%#: a rule of <%#> has no name or no key", DataCatalogInheritance::kTableAssetID, outValue._name );
                         bValid = false;
                         continue;
                     }
-                    DataInheritanceSchema field{ name };
-                    field._keyAttribute = string{ key };
+                    DataInheritanceSchema field{ def._name };
+                    field._keyAttribute = std::move( def._key );
                     bValid              = readSchemaProperties( element, kFieldElement, field, false ) && bValid;
-                    out._listField.push_back( std::move( field ) );
+                    outValue._listField.push_back( std::move( field ) );
                 }
                 return bValid;
             }
 
             /** @brief 표 글에서 @p pRowElement 줄 중 루트가 @p rootName 인 줄을 규칙으로 읽습니다. */
-            [[nodiscard]] static bool parseRow( string_view tableText, const utf8* pRowElement, const utf8* pChildName, bool bKeyRequired, string_view rootName, DataInheritanceSchema& outSchema, bool& outbListed )
+            [[nodiscard]] static bool readRow( string_view tableText, const utf8* pRowElement, const utf8* pChildName, bool bKeyRequired, string_view rootName, DataInheritanceSchema& outSchema, bool& outbListed )
             {
                 outbListed = false;
                 XMLDocument doc;
@@ -339,9 +340,11 @@ namespace sw
                     SW_LOG_ERROR_ID( "DataCatalogInheritance.TableInvalid", "Inheritance rule table '%#' could not be parsed: %#", DataCatalogInheritance::kTableAssetID, doc.getLastError() );
                     return false;
                 }
+                const DataInheritanceRuleRowDef shape{};
                 for ( const XMLNode row : doc.getRoot().children( pRowElement ) )
                 {
-                    if ( hashed_string::matchesWrittenName( rootName, row.getAttributeText( "root" ) ) == false )
+                    const utf8* const pRowRoot = XMLFields::findFieldText( row, shape, shape._root ); // 줄 찾기다 — 문서를 읽을 때마다 표를 훑으므로 맞는 줄의 칸만 푼다
+                    if ( pRowRoot == nullptr || hashed_string::matchesWrittenName( rootName, pRowRoot ) == false )
                         continue;
                     DataInheritanceSchema schema{ rootName };
                     if ( readSchemaProperties( row, pChildName, schema, bKeyRequired ) == false )
@@ -367,16 +370,13 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     bool DataCatalogInheritance::parseRule( DataInheritanceRuleKind kind, string_view tableText, string_view rootName, DataInheritanceSchema& outSchema, bool& outbListed )
     {
         using Internal      = DataCatalogInheritanceInternal;
         const bool bCatalog = kind == DataInheritanceRuleKind::Catalog;
-        return Internal::parseRow( tableText, bCatalog ? Internal::kCatalogElement : Internal::kDocumentElement, bCatalog ? Internal::kEntryElement : Internal::kFieldElement, bCatalog, rootName,
-                                   outSchema, outbListed );
+        return Internal::readRow( tableText, bCatalog ? Internal::kCatalogElement : Internal::kDocumentElement, bCatalog ? Internal::kEntryElement : Internal::kFieldElement, bCatalog, rootName,
+                                  outSchema, outbListed );
     }
 
     bool DataCatalogInheritance::loadRule( DataInheritanceRuleKind kind, string_view rootName, DataInheritanceSchema& outSchema, bool& outbListed )

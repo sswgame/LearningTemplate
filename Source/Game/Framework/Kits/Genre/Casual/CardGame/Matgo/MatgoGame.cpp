@@ -84,7 +84,7 @@ namespace sw
              */
             [[nodiscard]] static bool acceptSettings( const MatgoRules& settings )
             {
-                if ( ConfigRangeUtil::acceptRanges( settings, "MatgoGame" ) == false )
+                if ( ConfigRangeUtil::validateRanges( settings, "MatgoGame" ) == false )
                     return false;
                 const int32 dealtCount = settings._playerCount * settings._handSize + settings._floorSize;
                 if ( dealtCount >= HwatuDeck::kCardCount )
@@ -97,10 +97,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     MatgoGame::MatgoGame()
         : _eventBuffer{}
         , _settings{}
@@ -476,7 +473,7 @@ namespace sw
 
     void MatgoGame::pollEvents( vector<MatgoEvent>& outListEvent )
     {
-        _eventBuffer.moveAllTo( outListEvent );
+        _eventBuffer.takeAll( outListEvent );
     }
 
     void MatgoGame::serializeState( StateIO& io )
@@ -486,16 +483,16 @@ namespace sw
         if ( io.isWriting() || io.isOk() == false )
             return;
         // 정산은 사람 번호로 꺼낸다(`_listSettlement[player]`).
-        if ( io.check( _listPlayer.size() == savedPlayerCount && _listSettlement.size() == savedPlayerCount ) == false )
+        if ( io.validate( _listPlayer.size() == savedPlayerCount && _listSettlement.size() == savedPlayerCount ) == false )
             return;
         for ( const MatgoPlayer& entry : _listPlayer )
         {
             // 고는 한 차례에 한 번이라 손패 수를 넘지 못한다. 터무니없는 고 횟수는 `computePayout` 의 시프트를 넘친다.
-            if ( io.check( entry._goCount <= _settings._handSize ) == false )
+            if ( io.validate( entry._goCount <= _settings._handSize ) == false )
                 return;
         }
         const int32 playerCount = static_cast<int32>( _listPlayer.size() );
-        io.check( _currentPlayer < playerCount && _winner < playerCount ); // 상한은 사람 수가 정한다
+        io.validate( _currentPlayer < playerCount && _winner < playerCount ); // 상한은 사람 수가 정한다
 
         // 이긴 사람과 정산은 끝난 판에만 있고, 정산은 받은 쪽과 낸 쪽의 합이 0 이다(`finishGame`).
         int64 settlementSum = 0;
@@ -505,21 +502,17 @@ namespace sw
             settlementSum += settlement;
             bSettled = bSettled || settlement != 0;
         }
-        io.check( settlementSum == 0 && ( _phase == MatgoPhase::Finished || ( _winner < 0 && bSettled == false ) ) );
+        io.validate( settlementSum == 0 && ( _phase == MatgoPhase::Finished || ( _winner < 0 && bSettled == false ) ) );
         vector<const CardPile*> listPile{ &_floor, &_drawPile };
         for ( const MatgoPlayer& entry : _listPlayer )
         {
             listPile.push_back( &entry._hand );
             listPile.push_back( &entry._captured );
         }
-        io.check( CardPile::isPileSetValid( listPile, &HwatuDeck::isDeckCard ) );
+        io.validate( CardPile::isPileSetValid( listPile, &HwatuDeck::isDeckCard ) );
         _eventBuffer.clear();
     }
 
-} // namespace sw
-
-namespace sw
-{
     namespace
     {
         struct HwatuDeckInternal
@@ -597,10 +590,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     void HwatuDeck::makeDeck( CardPile& outPile )
     {
         outPile.clear();

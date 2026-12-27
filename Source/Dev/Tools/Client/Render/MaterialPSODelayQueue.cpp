@@ -1,6 +1,6 @@
 /**
  * @file MaterialPSODelayQueue.cpp
- * @brief `-gv_psoVariantDelayFrames=<N>` 의 변형 PSO 생성 지연입니다(`IMaterialPSODelay`). 기본 변형이 아닌 변형의 요청을 N 프레임 붙잡아 둔다.
+ * @brief `-gv_psoVariantDelayFrames=<N>` 의 변형 PSO 생성 지연입니다(`IMaterialPSODelayHook`). 기본 변형이 아닌 변형의 요청을 N 프레임 붙잡아 둔다.
  * @details 결정적 실행은 PSO 를 그 프레임에 다 만들어 `Building` 이 보이지 않는다. 늦추면 그동안 기본 변형으로 대신 그리고(`Render.PSOBaseFallbackBatches`), 준비된 뒤 그림이 같아야 한다.
  *          지연 프레임 수는 렌더 스레드가 변수를 읽지 않도록 게시된 진단 정책 사본(`RenderDiagnostics::get`)에서 읽는다. 배포 구성은 이 소스를 짓지 않는다.
  */
@@ -11,17 +11,17 @@
 #include "Core/Memory/Memory.h"
 
 #include "Engine/Rendering/Graphics/Debug/RenderDiagnostics.h"
-#include "Engine/Rendering/Renderer/Frame/Resource/IMaterialPSODelay.h"
+#include "Engine/Rendering/Renderer/Frame/Resource/IMaterialPSODelayHook.h"
 
 namespace sw
 {
     namespace
     {
         /** @class MaterialPSODelayQueue @brief 관리자 하나가 드는 붙잡은 요청 표입니다. 렌더 스레드에서만 쓴다. */
-        class MaterialPSODelayQueue final : public IMaterialPSODelay
+        class MaterialPSODelayQueue final : public IMaterialPSODelayHook
         {
         public:
-            static unique_ptr<IMaterialPSODelay> create() { return make_unique<MaterialPSODelayQueue>(); }
+            static unique_ptr<IMaterialPSODelayHook> create() { return make_unique<MaterialPSODelayQueue>(); }
 
             [[nodiscard]] bool tryHold( const MaterialPSOKey& key, RHIPipelineStateDesc& inoutDesc, Priority priority, uint64 frameNumber ) override
             {
@@ -62,6 +62,6 @@ namespace sw
             vector<HeldMaterialPSORequest> _listHeld;
         };
 
-        const IMaterialPSODelay::Registrar s_materialPSODelayRegistrar{ &MaterialPSODelayQueue::create };
+        const IMaterialPSODelayHook::AutoRegister s_materialPSODelayAutoRegister{ &MaterialPSODelayQueue::create };
     } // namespace
 } // namespace sw

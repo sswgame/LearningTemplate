@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- UBC 여성 몸 살 — ubc_male_skin 과 같은 모양이다. -->
+<MaterialDef formatVersion="0" name="UBCFemaleSkin" _base="guid:840a34cee276109e0b3866e08bd97f76" cullMode="None" twoSidedLighting="true">
+	<_properties>
+		<item defaultValue="1 1 1 1" name="_color" />
+		<item assetPath="common/textures/quaternius/bodies/t_superhero_female_dark_base_color.dds" name="_albedoMap" />
+		<item assetPath="common/textures/quaternius/bodies/t_superhero_female_normal.dds" name="_normalMap" />
+		<item assetPath="guid:bdf75207bab4be85afb2a296d7b731b5" name="_maskMap" />
+		<item defaultValue="1" name="_roughness" />
+		<item defaultValue="0" name="_metallic" />
+		<item defaultValue="0" name="_occlusionStrength" />
+		<item assetPath="common/textures/quaternius/bodies/t_superhero_female_roughness.dds" name="_ormMap" />
+	</_properties>
+</MaterialDef>

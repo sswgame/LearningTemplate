@@ -99,7 +99,7 @@ namespace sw::editor
                 }
                 else if constexpr ( std::is_same_v<T, ComponentHandle> )
                 {
-                    formatTruncated( pOutBuffer, capacity, "object %# / component %#", value.objectID(), value.componentID() );
+                    formatTruncated( pOutBuffer, capacity, "object %# / component %#", value.objectID(), value.getComponentID() );
                 }
                 else if constexpr ( std::is_same_v<T, GameObjectHandle> )
                 {
@@ -178,7 +178,7 @@ namespace sw::editor
             }
 
             /** @brief 형식 이름 → 표 자리입니다. 값 행 · 편집 요청마다 찾으므로 줄을 하나씩 견주지 않는다. 글은 표의 리터럴을 가리킨다. */
-            static const unordered_map<string_view, uint32>& getIndexByName()
+            static const unordered_map<string_view, uint32>& getNameToIndexMap()
             {
                 static const unordered_map<string_view, uint32> s_mapIndex = []
                 {
@@ -195,10 +195,6 @@ namespace sw::editor
             }
         };
     } // namespace
-} // namespace sw::editor
-
-namespace sw::editor
-{
 
     const PropertyGridBuiltinValue& PropertyGridBuiltinValue::getBuiltin( uint32 index )
     {
@@ -209,7 +205,7 @@ namespace sw::editor
 
     const PropertyGridBuiltinValue* PropertyGridBuiltinValue::findBuiltin( string_view typeName )
     {
-        const unordered_map<string_view, uint32>& mapIndex = PropertyGridBuiltinValueInternal::getIndexByName();
+        const unordered_map<string_view, uint32>& mapIndex = PropertyGridBuiltinValueInternal::getNameToIndexMap();
         const auto                                itFound  = mapIndex.find( typeName );
         return itFound != mapIndex.end() ? &PropertyGridBuiltinValueInternal::getTable()[itFound->second] : nullptr;
     }

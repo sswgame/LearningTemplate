@@ -36,10 +36,7 @@ namespace sw
         float32 _submergedRatio{ 0.0f }; ///< 물에 잠긴 폰툰의 비율(0..1). 0 이면 물 밖이라 키 · 추진 · 저항이 없다
         float32 _sailForce{ 0.0f };      ///< 돛이 낸 앞 힘(N)
     };
-} // namespace sw
 
-namespace sw
-{
     class IPhysicsScene3D;
 
     /**

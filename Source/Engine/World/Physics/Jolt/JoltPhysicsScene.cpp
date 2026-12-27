@@ -47,6 +47,44 @@ namespace sw
 {
     namespace
     {
+        /**
+         * @brief 바깥에서 온 상태 바이트를 Jolt 에 읽어 줍니다. 바이트가 모자라면 남은 자리를 0 으로 채우고 실패로 남습니다.
+         * @details `StateRecorderImpl` 은 모자란 자리를 건드리지 않는데, Jolt `ManifoldCache::RestoreState`(v5.7.0)는 초기화하지 않은 수(`uint32 num_manifolds;`)로 읽어 고리를 돈다.
+         *          잘린 바이트면 스택에 남은 값만큼 같은 키를 접촉 캐시에 넣어 단언이 난다. 0 이면 고리가 돌지 않고, 부른 쪽이 `IsFailed` 로 거절한다.
+         */
+        class JoltStateReader final : public JPH::StateRecorder
+        {
+        public:
+            explicit JoltStateReader( span<const uint8> bytes )
+                : _bytes{ bytes }
+                , _offset{ 0 }
+                , _bFailed{ SW_FALSE }
+            {
+            }
+
+            void ReadBytes( void* pOutData, size_t byteCount ) override
+            {
+                const size_t readCount = MathUtil::min( byteCount, _bytes.size() - _offset );
+                if ( readCount > 0 )
+                    Memory::copy( pOutData, _bytes.data() + _offset, readCount );
+                if ( readCount < byteCount )
+                {
+                    Memory::set( static_cast<uint8*>( pOutData ) + readCount, 0, byteCount - readCount );
+                    _bFailed = SW_TRUE;
+                }
+                _offset += readCount;
+            }
+            /** @brief 읽기 전용입니다. 쓰면 실패로 남습니다. */
+            void WriteBytes( const void* /*pData*/, size_t /*byteCount*/ ) override { _bFailed = SW_TRUE; }
+            bool IsEOF() const override { return _bFailed == SW_TRUE; }
+            bool IsFailed() const override { return _bFailed == SW_TRUE; }
+
+        private:
+            span<const uint8> _bytes;
+            size_t            _offset;
+            uint8             _bFailed : 1;
+        };
+
         struct JoltPhysicsSceneInternal
         {
             /** @brief 삼각 메시 바디에 주는 질량 상자의 가장 얇은 변(m)입니다 — 평평한 메시의 질량이 0 이 되지 않게 한다. */
@@ -57,7 +95,7 @@ namespace sw
             /** @brief 일괄 이동을 나누는 가장 작은 청크 수입니다 — 청크가 하나면 호출 스레드가 바로 돈다. */
             static constexpr uint32 kCharacterChunkSerialThreshold = 2;
 
-            static constexpr auto kArrMotionType = makeKeyedEnumTable<PhysicsBodyType, JPH::EMotionType>( {
+            static constexpr auto kArrMotionType = EnumArray<PhysicsBodyType, JPH::EMotionType>::makeKeyed( {
                 {   PhysicsBodyType::Static,    JPH::EMotionType::Static},
                 {PhysicsBodyType::Kinematic, JPH::EMotionType::Kinematic},
                 {  PhysicsBodyType::Dynamic,   JPH::EMotionType::Dynamic},
@@ -88,7 +126,7 @@ namespace sw
             {
                 const float32 limit    = maxLength * 0.999f;
                 const float32 lengthSq = velocity.LengthSq();
-                return lengthSq > limit * limit ? velocity * ( limit / ::sqrtf( lengthSq ) ) : velocity;
+                return lengthSq > limit * limit ? velocity * ( limit / MathUtil::sqrt( lengthSq ) ) : velocity;
             }
 
             /**
@@ -112,7 +150,7 @@ namespace sw
                 return massProperties;
             }
 
-            static float32 combineFriction( float32 frictionA, float32 frictionB ) { return ::sqrtf( frictionA * frictionB ); }
+            static float32 combineFriction( float32 frictionA, float32 frictionB ) { return MathUtil::sqrt( frictionA * frictionB ); }
 
             static const JoltPhysicsMaterial* findOurMaterial( const JPH::PhysicsMaterial* pMaterial )
             {
@@ -381,11 +419,9 @@ namespace sw
             template <typename TJoltObject>
             static bool restoreRecorded( TJoltObject& object, span<const uint8> bytes )
             {
-                JPH::StateRecorderImpl recorder;
-                recorder.WriteBytes( bytes.data(), bytes.size() );
-                recorder.Rewind();
-                object.RestoreState( recorder );
-                return recorder.IsFailed() == false;
+                JoltStateReader reader( bytes );
+                object.RestoreState( reader );
+                return reader.IsFailed() == false;
             }
             /** @brief 기록기가 바로 내준 바이트(`StateRecorderImpl::GetData`)로 되돌립니다. */
             template <typename TJoltObject>
@@ -444,10 +480,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     JoltPhysicsScene::JoltPhysicsScene( const PhysicsSettings& settings, JoltJobManager* pJobSystem )
         : _settings{ settings }
         , _broadPhaseLayers{}
@@ -485,6 +518,7 @@ namespace sw
         , _listRemoveIDScratch{}
         , _listDestroyIDScratch{}
         , _listDestroyedScratch{}
+        , _pPartialStep{}
         , _bTempFallbackWarned{ SW_FALSE }
     {
         _objectLayerPairFilter.setLayers( _settings.makeCollisionLayers() );
@@ -558,6 +592,189 @@ namespace sw
         reportTempAllocator();
     }
 
+    // shortcut: 빠른 시계가 있는 동안 서는 바디를 걸음마다 떠서 되돌린다 — 바디가 많고 무거워 프레임을 넘기면 시계별 물리 씬으로 나눈다.
+    struct JoltPhysicsScene::PartialStep
+    {
+        struct Owner
+        {
+            uint64          _userData{ 0 };
+            PhysicsBodyType _type{ PhysicsBodyType::Static }; ///< 세우기 앞의 종류
+        };
+        /** @brief 세운 바디 하나의 걸음 앞 상태입니다. */
+        struct FrozenBody
+        {
+            JPH::BodyID                        _bodyID{};
+            unique_ptr<JPH::StateRecorderImpl> _pState{};
+            JPH::EMotionType                   _motionType{ JPH::EMotionType::Dynamic };
+            bool                               _bActive{ false };
+        };
+        /** @brief 접촉 캐시에서 이번 걸음에 갱신되는 쌍(@p bStepped) 또는 서 있는 쌍만 고릅니다. */
+        class ContactFilter final : public JPH::StateRecorderFilter
+        {
+        public:
+            ContactFilter( const PartialStep& partial, bool bStepped )
+                : _partial{ partial }
+                , _bStepped{ bStepped ? SW_TRUE : SW_FALSE }
+            {
+            }
+            bool ShouldSaveContact( const JPH::BodyID& bodyA, const JPH::BodyID& bodyB ) const override { return _partial.isPairStepped( bodyA, bodyB ) == ( _bStepped == SW_TRUE ); }
+
+        private:
+            const PartialStep& _partial;
+            uint8              _bStepped : 1;
+        };
+
+        const IPhysicsStepFilter&         _filter;
+        unordered_map<uint32, Owner>      _mapOwner{}; ///< Jolt 바디 번호 → 주인
+        vector<FrozenBody>                _listFrozen{};
+        vector<JPH::Ref<JPH::Constraint>> _listConstraint{}; ///< 흐르는 동적 바디가 없는 구속(차례대로 `_constraintState` 에 떴다)
+        JPH::StateRecorderImpl            _constraintState{};
+        JPH::StateRecorderImpl            _standingContacts{}; ///< 서 있는 쌍의 걸음 앞 접촉 캐시
+
+        explicit PartialStep( const IPhysicsStepFilter& filter )
+            : _filter{ filter }
+        {
+        }
+
+        Owner findOwner( const JPH::BodyID& bodyID ) const
+        {
+            const unordered_map<uint32, Owner>::const_iterator iter = _mapOwner.find( bodyID.GetIndexAndSequenceNumber() );
+            return iter != _mapOwner.end() ? iter->second : Owner{};
+        }
+        bool isPairStepped( const JPH::BodyID& bodyA, const JPH::BodyID& bodyB ) const
+        {
+            const Owner ownerA = findOwner( bodyA );
+            const Owner ownerB = findOwner( bodyB );
+            return _filter.isPairStepped( ownerA._userData, ownerA._type, ownerB._userData, ownerB._type );
+        }
+    };
+
+    void JoltPhysicsScene::beginPartialStep( const IPhysicsStepFilter& filter )
+    {
+        SW_ASSERT( _pPartialStep == nullptr );
+        _pPartialStep               = make_unique<PartialStep>( filter );
+        PartialStep&        partial = *_pPartialStep;
+        JPH::BodyInterface& bodies  = _system.GetBodyInterfaceNoLock();
+
+        const auto addBody = [&partial, &bodies, &filter]( uint64 userData, const JPH::BodyID& bodyID )
+        {
+            const JPH::EMotionType motionType                     = bodies.GetMotionType( bodyID );
+            const PhysicsBodyType  movingType                     = motionType == JPH::EMotionType::Dynamic ? PhysicsBodyType::Dynamic : PhysicsBodyType::Kinematic;
+            const PhysicsBodyType  bodyType                       = motionType == JPH::EMotionType::Static ? PhysicsBodyType::Static : movingType;
+            partial._mapOwner[bodyID.GetIndexAndSequenceNumber()] = PartialStep::Owner{ userData, bodyType };
+            if ( motionType != JPH::EMotionType::Static && filter.isStepped( userData ) == false )
+                partial._listFrozen.push_back( PartialStep::FrozenBody{ bodyID, nullptr, motionType, false } );
+        };
+        // 키네마틱 바디(캐릭터 속 바디 포함)도 세운다 — 지난 `moveKinematic` 의 속도가 남아 흘러간다.
+        _bodies.forEachHandle( [&addBody]( SlotHandle /*slot*/, const BodyRecord& record )
+        {
+            if ( record._bEnabled )
+                addBody( record._userData, record._bodyID );
+        } );
+        _softBodies.forEachBody( addBody );
+
+        const PartialStep::ContactFilter standingContacts{ partial, false };
+        _system.SaveState( partial._standingContacts, JPH::EStateRecorderState::Contacts, &standingContacts );
+
+        // 흐르는 동적 바디가 없는 구속은 누적 충격량 · 모터 · 바퀴 회전을 되돌린다(바퀴 차는 잠든 차체도 스텝 리스너가 돈다).
+        const auto isDynamicStepped = [this, &partial, &filter]( PhysicsBodyHandle body )
+        {
+            const BodyRecord* const pRecord = findBody( body );
+            if ( pRecord == nullptr )
+                return false;
+            return partial.findOwner( pRecord->_bodyID )._type == PhysicsBodyType::Dynamic && filter.isStepped( pRecord->_userData );
+        };
+        const auto saveConstraint = [&partial]( JPH::Constraint* pConstraint )
+        {
+            partial._listConstraint.push_back( JPH::Ref<JPH::Constraint>{ pConstraint } );
+            pConstraint->SaveState( partial._constraintState );
+        };
+        _joints.forEachHandle( [&isDynamicStepped, &saveConstraint]( SlotHandle /*joint*/, const JointRecord& record )
+        {
+            const bool bStepped = isDynamicStepped( record._bodyA ) || isDynamicStepped( record._bodyB );
+            if ( record._pConstraint != nullptr && bStepped == false )
+                saveConstraint( record._pConstraint.GetPtr() );
+        } );
+        _vehicles.forEachConstraint( [&isDynamicStepped, &saveConstraint]( PhysicsBodyHandle chassis, JPH::Constraint* pConstraint )
+        {
+            if ( pConstraint != nullptr && isDynamicStepped( chassis ) == false )
+                saveConstraint( pConstraint );
+        } );
+
+        const JPH::BodyLockInterface& locks = _system.GetBodyLockInterfaceNoLock();
+        for ( PartialStep::FrozenBody& frozen : partial._listFrozen )
+        {
+            {
+                const JPH::BodyLockWrite lock( locks, frozen._bodyID );
+                JPH::Body&               body = lock.GetBody();
+                frozen._bActive               = body.IsActive();
+                frozen._pState                = make_unique<JPH::StateRecorderImpl>();
+                _system.SaveBodyState( body, *frozen._pState );
+                if ( body.IsSoftBody() == false )
+                {
+                    body.SetMotionType( JPH::EMotionType::Kinematic ); // 흐르는 쪽이 밀지 못하는 벽이다
+                    body.SetLinearVelocity( JPH::Vec3::sZero() );
+                    body.SetAngularVelocity( JPH::Vec3::sZero() );
+                }
+            }
+            bodies.DeactivateBody( frozen._bodyID );
+        }
+    }
+
+    void JoltPhysicsScene::endPartialStep()
+    {
+        if ( _pPartialStep == nullptr )
+            return;
+        PartialStep& partial = *_pPartialStep;
+        // 접촉 캐시는 통째로 갈린다 — 서 있던 쌍(걸음 앞)과 흐른 쌍(지금)을 두 몫으로 이어 읽힌다.
+        const PartialStep::ContactFilter steppedFilter{ partial, true };
+        JPH::StateRecorderImpl           steppedContacts;
+        _system.SaveState( steppedContacts, JPH::EStateRecorderState::Contacts, &steppedFilter );
+        partial._standingContacts.Rewind();
+        partial._standingContacts.SetIsLastPart( false );
+        steppedContacts.Rewind();
+        steppedContacts.SetIsLastPart( true );
+        const bool bStanding = _system.RestoreState( partial._standingContacts );
+        const bool bStepped  = _system.RestoreState( steppedContacts );
+        if ( bStanding == false || bStepped == false )
+            SW_LOG_WARNING_ID( "PhysicsScene.PartialStepContactsLost", "일부만 흐른 걸음 뒤 접촉 캐시를 되돌리지 못했습니다" );
+
+        partial._constraintState.Rewind();
+        for ( const JPH::Ref<JPH::Constraint>& pConstraint : partial._listConstraint )
+        {
+            pConstraint->RestoreState( partial._constraintState );
+        }
+
+        JPH::BodyInterface&           bodies = _system.GetBodyInterfaceNoLock();
+        const JPH::BodyLockInterface& locks  = _system.GetBodyLockInterfaceNoLock();
+        for ( PartialStep::FrozenBody& frozen : partial._listFrozen )
+        {
+            {
+                const JPH::BodyLockWrite lock( locks, frozen._bodyID );
+                if ( lock.Succeeded() == false )
+                    continue; // 걸음 사이에 지워진 바디
+                if ( lock.GetBody().IsSoftBody() == false )
+                    lock.GetBody().SetMotionType( frozen._motionType );
+            }
+            // 깨어 있음을 먼저 맞춘다 — `ActivateBody` 는 잠듦 타이머를 0 으로 돌리고, 상태 되돌림이 그 위를 덮는다.
+            if ( frozen._bActive )
+                bodies.ActivateBody( frozen._bodyID );
+            else
+                bodies.DeactivateBody( frozen._bodyID );
+            const JPH::BodyLockWrite lock( locks, frozen._bodyID );
+            frozen._pState->Rewind();
+            _system.RestoreBodyState( lock.GetBody(), *frozen._pState );
+        }
+        _pPartialStep.reset();
+    }
+
+    bool JoltPhysicsScene::isContactStepped( PhysicsBodyHandle bodyA, PhysicsBodyHandle bodyB ) const
+    {
+        if ( _pPartialStep == nullptr )
+            return true;
+        return _pPartialStep->isPairStepped( findBodyID( bodyA ), findBodyID( bodyB ) );
+    }
+
     void JoltPhysicsScene::reportTempAllocator()
     {
         // 지난 스텝부터 이번 스텝까지(사이의 캐릭터 이동 · 질의 포함)의 몫이다. 프레임 카운터는 스텝 · 씬을 더한다.
@@ -586,7 +803,11 @@ namespace sw
         for ( const JPH::BodyID& bodyID : _listActiveBodyID )
         {
             const PhysicsBodyHandle body = findHandle( bodyID );
-            if ( body.isValid() )
+            if ( body.isValid() == false )
+                continue;
+            // 세운 바디는 바퀴 · 소프트 바디가 깨워도 움직인 바디가 아니다(끝에 되돌아간다).
+            const bool bStanding = _pPartialStep != nullptr && _pPartialStep->_filter.isStepped( _pPartialStep->findOwner( bodyID )._userData ) == false;
+            if ( bStanding == false )
                 _listMovedBody.push_back( body );
         }
     }
@@ -757,7 +978,7 @@ namespace sw
         return pResult;
     }
 
-    PhysicsShapeHandle JoltPhysicsScene::createValidShape( span<const PhysicsShapeDesc3D> listShape, const hashed_string& material )
+    PhysicsShapeHandle JoltPhysicsScene::createShapeImpl( span<const PhysicsShapeDesc3D> listShape, const hashed_string& material )
     {
         ShapeRecord record;
         record._pShape = createJoltShape( listShape, material, true );
@@ -767,7 +988,7 @@ namespace sw
         return PhysicsShapeHandle::fromSlot( _shapes.insert( std::move( record ) ) );
     }
 
-    PhysicsShapeHandle JoltPhysicsScene::createValidCompoundShape( span<const PhysicsShapeHandle> listChild )
+    PhysicsShapeHandle JoltPhysicsScene::createCompoundShapeImpl( span<const PhysicsShapeHandle> listChild )
     {
         JPH::StaticCompoundShapeSettings compound;
         compound.SetEmbedded();
@@ -912,12 +1133,12 @@ namespace sw
         record._bTrigger = desc._bTrigger;
         record._bEnabled = SW_TRUE;
         handle           = PhysicsBodyHandle::fromSlot( _bodies.insert( std::move( record ) ) );
-        pBody->SetUserData( handle.packed() );
+        pBody->SetUserData( handle.getPacked() );
         setHandle( pBody->GetID(), handle );
         return handle;
     }
 
-    PhysicsBodyHandle JoltPhysicsScene::createValidBody( const PhysicsBodyDesc3D& desc )
+    PhysicsBodyHandle JoltPhysicsScene::createBodyImpl( const PhysicsBodyDesc3D& desc )
     {
         PhysicsBodyHandle handle  = createBodyUnadded( desc );
         const BodyRecord* pRecord = findBody( handle );
@@ -931,7 +1152,7 @@ namespace sw
         return handle;
     }
 
-    void JoltPhysicsScene::createValidBodies( span<const PhysicsBodyDesc3D> listDesc, vector<PhysicsBodyHandle>& outListBody )
+    void JoltPhysicsScene::createBodiesImpl( span<const PhysicsBodyDesc3D> listDesc, vector<PhysicsBodyHandle>& outListBody )
     {
         // 넓은 단계 트리를 한 번에 고치려고, 움직이는 것과 정적인 것을 따로 모아 배치로 넣는다.
         vector<JPH::BodyID> listMovingID;
@@ -961,7 +1182,7 @@ namespace sw
         }
     }
 
-    bool JoltPhysicsScene::setValidBodyShape( PhysicsBodyHandle body, span<const PhysicsShapeDesc3D> listShape, const hashed_string& material, float32 mass )
+    bool JoltPhysicsScene::setBodyShapeImpl( PhysicsBodyHandle body, span<const PhysicsShapeDesc3D> listShape, const hashed_string& material, float32 mass )
     {
         BodyRecord* pRecord = findBody( body );
         if ( pRecord == nullptr )
@@ -1015,7 +1236,7 @@ namespace sw
         _joints.forEachHandle( [&]( SlotHandle slot, const JointRecord& joint )
         {
             // 관절마다 집합 조회 둘이다 — 지우는 바디 수만큼 관절을 다시 훑지 않는다.
-            if ( uniqueBody.count( joint._bodyA.packed() ) != 0 || uniqueBody.count( joint._bodyB.packed() ) != 0 )
+            if ( uniqueBody.count( joint._bodyA.getPacked() ) != 0 || uniqueBody.count( joint._bodyB.getPacked() ) != 0 )
                 listPendingDestroy.push_back( PhysicsJointHandle::fromSlot( slot ) );
         } );
         for ( const PhysicsJointHandle& joint : listPendingDestroy )
@@ -1033,7 +1254,7 @@ namespace sw
         _uniqueDestroyScratch.clear();
         for ( const PhysicsBodyHandle& body : listBody )
         {
-            _uniqueDestroyScratch.insert( body.packed() );
+            _uniqueDestroyScratch.insert( body.getPacked() );
         }
         destroyJoints( _uniqueDestroyScratch );
         vector<JPH::BodyID>&       listRemoveID  = _listRemoveIDScratch;
@@ -1069,7 +1290,7 @@ namespace sw
         _pairFilter.removeBodies( destroyed );
         for ( const PhysicsBodyHandle& body : destroyed )
         {
-            _mapSurfaceVelocity.erase( body.packed() );
+            _mapSurfaceVelocity.erase( body.getPacked() );
         }
     }
 
@@ -1144,13 +1365,13 @@ namespace sw
             bodies.ActivateBodiesInAABox( oldBounds, JPH::BroadPhaseLayerFilter{}, JPH::ObjectLayerFilter{} );
     }
 
-    void JoltPhysicsScene::shiftOrigin( const float3& delta )
+    void JoltPhysicsScene::applyWorldOffset( const float3& delta )
     {
         JPH::BodyInterface& bodies = _system.GetBodyInterface();
         const JPH::Vec3     offset = JoltUtil::toJolt( delta );
         _bodies.forEach( [&bodies, &offset]( BodyRecord& record )
         { bodies.SetPosition( record._bodyID, bodies.GetPosition( record._bodyID ) + offset, JPH::EActivation::DontActivate ); } );
-        _softBodies.shiftOrigin( offset );
+        _softBodies.applyWorldOffset( offset );
         // CharacterVirtual 은 시스템 밖이라 위에서 옮기지 않는다. 속 바디만 옮기면 캐릭터와 어긋나므로 캐릭터 · 다른 캐릭터가 보는 사본 · 상태 자리를 함께 옮긴다.
         _characters.forEach( [this, &delta, &offset]( CharacterRecord& record )
         {
@@ -1188,9 +1409,9 @@ namespace sw
     void JoltPhysicsScene::setBodySurfaceVelocity( PhysicsBodyHandle body, const float3& velocity )
     {
         if ( findBody( body ) != nullptr && velocity.getLengthSquared() > 0.0f )
-            _mapSurfaceVelocity[body.packed()] = velocity;
+            _mapSurfaceVelocity[body.getPacked()] = velocity;
         else
-            _mapSurfaceVelocity.erase( body.packed() );
+            _mapSurfaceVelocity.erase( body.getPacked() );
     }
 
     float3 JoltPhysicsScene::getAngularVelocity( PhysicsBodyHandle body ) const
@@ -1313,9 +1534,9 @@ namespace sw
             _system.GetBodyInterface().ActivateBody( pRecord->_bodyID );
     }
 
-    void JoltPhysicsScene::setPairCollision( PhysicsBodyHandle bodyA, PhysicsBodyHandle bodyB, bool bCollide )
+    void JoltPhysicsScene::setPairCollisionEnabled( PhysicsBodyHandle bodyA, PhysicsBodyHandle bodyB, bool bCollide )
     {
-        _pairFilter.setPairCollision( bodyA, bodyB, bCollide );
+        _pairFilter.setPairCollisionEnabled( bodyA, bodyB, bCollide );
     }
 
     // --- 캐릭터끼리 · 캐릭터 접촉 -------------------------------------------------------------------------------------------
@@ -1326,6 +1547,7 @@ namespace sw
         , _mapHandle{}
         , _grid{ kCellSize }
         , _nextSequence{ 0 }
+        , _emptyEntryCount{ 0 }
     {
     }
 
@@ -1339,12 +1561,24 @@ namespace sw
 
     void JoltCharacterSnapshotCollision::remove( const JPH::CharacterVirtual* pCharacter )
     {
-        const Entry* pEntry = findEntry( pCharacter );
-        if ( pEntry == nullptr )
+        const auto it = _mapHandle.find( pCharacter );
+        if ( it == _mapHandle.end() )
             return;
+        Entry* const pEntry = VectorUtil::findSortedBy<&Entry::_gridHandle>( _listEntry, it->second );
+        SW_ASSERT( pEntry != nullptr );
         _grid.remove( pEntry->_gridHandle );
         _mapHandle.erase( pCharacter );
-        VectorUtil::removeAt( _listEntry, static_cast<size_t>( pEntry - _listEntry.data() ) );
+        // 칸은 비워만 둔다 — 지울 때마다 한 칸씩 당기면 지우는 수 × 남은 수만큼 옮긴다(한 프레임에 수백을 지우는 웨이브 · 셀 언로드).
+        // 핸들 순서가 그대로라 이분 찾기는 빈 칸을 지나치고, 빈 칸의 핸들은 격자 · 표에 없어 찾을 일이 없다.
+        pEntry->_pCharacter = nullptr;
+        pEntry->_pMirror    = nullptr;
+        ++_emptyEntryCount;
+        if ( static_cast<size_t>( _emptyEntryCount ) * 2 <= _listEntry.size() )
+            return;
+        // 절반 넘게 비면 한 번에 당긴다(남은 것의 차례는 그대로다) — 지우기 하나의 몫은 평균 상수다.
+        VectorUtil::removeIf( _listEntry, []( const Entry& entry )
+        { return entry._pMirror == nullptr; } );
+        _emptyEntryCount = 0;
     }
 
     void JoltCharacterSnapshotCollision::clear()
@@ -1352,6 +1586,7 @@ namespace sw
         _listEntry.clear();
         _mapHandle.clear();
         _grid.clear();
+        _emptyEntryCount = 0;
     }
 
     const JoltCharacterSnapshotCollision::Entry* JoltCharacterSnapshotCollision::findEntry( const JPH::CharacterVirtual* pCharacter ) const
@@ -1575,8 +1810,8 @@ namespace sw
         // 출처: https://github.com/jrouwe/JoltPhysics/blob/v5.6.0/Samples/Tests/General/ConveyorBeltTest.cpp
         if ( _mapSurfaceVelocity.empty() == false )
         {
-            const auto   foundA                       = _mapSurfaceVelocity.find( handleA.packed() );
-            const auto   foundB                       = _mapSurfaceVelocity.find( handleB.packed() );
+            const auto   foundA                       = _mapSurfaceVelocity.find( handleA.getPacked() );
+            const auto   foundB                       = _mapSurfaceVelocity.find( handleB.getPacked() );
             const float3 velocityA                    = foundA != _mapSurfaceVelocity.end() ? foundA->second : float3{};
             const float3 velocityB                    = foundB != _mapSurfaceVelocity.end() ? foundB->second : float3{};
             ioSettings.mRelativeLinearSurfaceVelocity = JoltUtil::toJolt( velocityB - velocityA );
@@ -1603,7 +1838,7 @@ namespace sw
         if ( bSolidPair && bOverlapPair == false )
         {
             JPH::CollisionEstimationResult estimate;
-            JPH::EstimateCollisionResponse( bodyA, bodyB, manifold, estimate, ioSettings.mCombinedFriction, ioSettings.mCombinedRestitution );
+            JPH::EstimateCollisionResponse( bodyA, bodyB, manifold, estimate, ioSettings );
             float32 impulse = 0.0f;
             for ( const float32 contactImpulse : estimate.mContactImpulse )
             {
@@ -1650,6 +1885,8 @@ namespace sw
         {
             if ( report._bodyA._body.isValid() == false || report._bodyB._body.isValid() == false )
                 continue;
+            if ( isContactStepped( report._bodyA._body, report._bodyB._body ) == false )
+                continue; // 서 있는 쌍은 접촉 캐시째 되돌린다 — 추적기도 모른다
             switch ( report._kind )
             {
                 case 0:
@@ -1682,7 +1919,8 @@ namespace sw
         _listContactReport.clear();
         _contactTracker.resumeSubContacts( [this]( PhysicsBodyHandle bodyA, PhysicsBodyHandle bodyB )
         { return isPairAsleep( bodyA, bodyB ); } );
-        _contactTracker.flushEvents( _listContactEvent );
+        _contactTracker.flushEvents( _listContactEvent, [this]( PhysicsBodyHandle bodyA, PhysicsBodyHandle bodyB )
+        { return isContactStepped( bodyA, bodyB ); } );
         // 상대 속도는 스텝 뒤 바디 상태로 채운다 — 2D 백엔드와 같은 때라 두 차원의 강체 반응이 같은 값을 본다. 잠금 없는 바디 창구(스텝 밖)다.
         const JPH::BodyInterface& bodies = _system.GetBodyInterfaceNoLock();
         for ( PhysicsContactEvent3D& event : _listContactEvent )
@@ -1710,7 +1948,7 @@ namespace sw
         return bodies.IsActive( pRecordA->_bodyID ) == false && bodies.IsActive( pRecordB->_bodyID ) == false;
     }
 
-    PhysicsVehicleHandle JoltPhysicsScene::createValidWheeledVehicle( PhysicsBodyHandle chassis, const PhysicsWheeledVehicleDesc& desc )
+    PhysicsVehicleHandle JoltPhysicsScene::createWheeledVehicleImpl( PhysicsBodyHandle chassis, const PhysicsWheeledVehicleDesc& desc )
     {
         const BodyRecord* pChassis = findBody( chassis );
         if ( pChassis == nullptr || pChassis->_type != PhysicsBodyType::Dynamic )
@@ -1747,7 +1985,7 @@ namespace sw
         return _vehicles.getState( vehicle, outState );
     }
 
-    PhysicsSoftBodyHandle JoltPhysicsScene::createValidSoftBody( const PhysicsSoftBodyDesc& desc )
+    PhysicsSoftBodyHandle JoltPhysicsScene::createSoftBodyImpl( const PhysicsSoftBodyDesc& desc )
     {
         return _softBodies.create( desc );
     }
@@ -1777,7 +2015,7 @@ namespace sw
                 outIndex = PhysicsContactTracker<PhysicsDimension3D>::kNoBodyIndex; // 월드에 건 관절
                 return true;
             }
-            const unordered_map<uint64, uint32>::const_iterator iter = mapBodyIndex.find( body.packed() );
+            const unordered_map<uint64, uint32>::const_iterator iter = mapBodyIndex.find( body.getPacked() );
             outIndex                                                 = iter != mapBodyIndex.end() ? iter->second : 0u;
             return iter != mapBodyIndex.end();
         };
@@ -1823,15 +2061,15 @@ namespace sw
         VectorUtil::sort( outListSoftBody, Ascending<&SimulationSoftBody::_userData, &SimulationSoftBody::_ordinal>{} );
     }
 
-    void JoltPhysicsScene::collectJointedBodies( unordered_set<uint64>& outSetBody ) const
+    void JoltPhysicsScene::collectJointedBodies( unordered_set<uint64>& outUniqueBody ) const
     {
-        _joints.forEachHandle( [&outSetBody]( SlotHandle /*joint*/, const JointRecord& record )
+        _joints.forEachHandle( [&outUniqueBody]( SlotHandle /*joint*/, const JointRecord& record )
         {
-            outSetBody.insert( record._bodyA.packed() );
-            outSetBody.insert( record._bodyB.packed() );
+            outUniqueBody.insert( record._bodyA.getPacked() );
+            outUniqueBody.insert( record._bodyB.getPacked() );
         } );
-        _vehicles.forEachConstraint( [&outSetBody]( PhysicsBodyHandle chassis, const JPH::Constraint* /*constraint*/ )
-        { outSetBody.insert( chassis.packed() ); } );
+        _vehicles.forEachConstraint( [&outUniqueBody]( PhysicsBodyHandle chassis, const JPH::Constraint* /*constraint*/ )
+        { outUniqueBody.insert( chassis.getPacked() ); } );
     }
 
     bool JoltPhysicsScene::rebuildBodyWithID( PhysicsBodyHandle body, const JPH::BodyCreationSettings& settings, const JPH::BodyID& bodyID )
@@ -1843,7 +2081,7 @@ namespace sw
             SW_LOG_ERROR_ID( "PhysicsScene.SimulationStateBodyIDTaken", "restoreSimulationState: body id %# is taken - the scene was built in a different order than the saved one", bodyID.GetIndexAndSequenceNumber() );
             return false;
         }
-        pBody->SetUserData( body.packed() );
+        pBody->SetUserData( body.getPacked() );
         pRecord->_bodyID = bodyID;
         setHandle( bodyID, body );
         _system.GetBodyInterface().AddBody( bodyID, JPH::EActivation::DontActivate ); // 깨어 있음은 상태 바이트가 정한다
@@ -1947,12 +2185,12 @@ namespace sw
         {
             const SimulationBody& body = listBody[index];
             state._listBody.push_back( SavedSimulationBody{ body._userData, body._ordinal, index, body._bodyID } );
-            mapBodyIndex[body._body.packed()] = index;
+            mapBodyIndex[body._body.getPacked()] = index;
         }
         // 접촉 추적기의 닿은 쌍. 빠지면 되돌린 뒤 Jolt 캐시의 접촉은 유지로만 와서 추적기가 모르는 쌍이 되고, 떨어져도 끝이 나오지 않는다.
         _contactTracker.collectSavedPairs( state._listPair, [&mapBodyIndex]( PhysicsBodyHandle body )
         {
-            const unordered_map<uint64, uint32>::const_iterator iter = mapBodyIndex.find( body.packed() );
+            const unordered_map<uint64, uint32>::const_iterator iter = mapBodyIndex.find( body.getPacked() );
             return iter != mapBodyIndex.end() ? iter->second : PhysicsContactTracker<PhysicsDimension3D>::kNoBodyIndex;
         } );
         // 관절 · 바퀴 차의 구속 상태(누적 충격량 · 모터 · 바퀴 회전)와 캐릭터. Jolt 의 SaveState 는 둘 다 싣지 않는다(캐릭터는 시스템 밖이다).
@@ -2074,7 +2312,7 @@ namespace sw
             listLiveMatched[listMatchedLive[index]] = 1;
             if ( live._bodyID == saved._bodyID )
                 continue;
-            if ( uniqueJointed.count( live._body.packed() ) != 0 )
+            if ( uniqueJointed.count( live._body.getPacked() ) != 0 )
             {
                 SW_LOG_ERROR_ID( "PhysicsScene.SimulationStateJointBody", "restoreSimulationState: body of user data %# got another id and has a joint or vehicle - it cannot be rebuilt with the saved id", saved._userData );
                 return false;
@@ -2101,7 +2339,7 @@ namespace sw
         // 접촉 쌍은 바디를 다시 짓기 전에 사본으로 채우고, 모두 되돌린 뒤에만 바꿔 넣는다(`restoreSavedPairs` 는 지면 쌍을 비운다). 핸들은 다시 지어도 그대로라 지금 핸들로 채워도 된다.
         PhysicsContactTracker<PhysicsDimension3D> restoredTracker = _contactTracker;
         const bool                                bPairsRead      = restoredTracker.restoreSavedPairs( state._listPair, [&listLive, &listLiveIndex]( uint32 savedIndex, PhysicsContactBody& inoutBody )
-                                            {
+        {
             if ( savedIndex >= listLiveIndex.size() )
                 return false;
             const SimulationBody& live = listLive[listLiveIndex[savedIndex]];
@@ -2119,7 +2357,7 @@ namespace sw
         mapBodyIndex.reserve( savedCount );
         for ( uint32 savedIndex = 0; savedIndex < savedCount; ++savedIndex )
         {
-            mapBodyIndex[listLive[listLiveIndex[savedIndex]]._body.packed()] = savedIndex;
+            mapBodyIndex[listLive[listLiveIndex[savedIndex]]._body.getPacked()] = savedIndex;
         }
         vector<SimulationConstraint> listConstraint;
         collectSimulationConstraints( mapBodyIndex, listConstraint );
@@ -2176,10 +2414,10 @@ namespace sw
             unordered_set<uint64> uniqueMovedBody; // 관절마다 옮길 바디 목록을 훑지 않는다(관절 수 x 옮길 바디 수)
             for ( const size_t index : listMove )
             {
-                uniqueMovedBody.insert( listLive[index]._body.packed() );
+                uniqueMovedBody.insert( listLive[index]._body.getPacked() );
             }
             const auto isMoved = [&uniqueMovedBody]( PhysicsBodyHandle body )
-            { return body.isValid() && uniqueMovedBody.count( body.packed() ) != 0; };
+            { return body.isValid() && uniqueMovedBody.count( body.getPacked() ) != 0; };
             _joints.forEachHandle( [&listMovedJoint, &isMoved]( SlotHandle slot, const JointRecord& record )
             {
                 if ( isMoved( record._bodyA ) || isMoved( record._bodyB ) )
@@ -2249,7 +2487,7 @@ namespace sw
         };
         vector<JPH::BodyID> listCreatedID;         // 다시 지어 시스템에 넣은 바디의 새 번호
         size_t              rebuiltJointCount = 0; // 다시 지어 시스템에 넣은 관절 수(`listMovedJoint` 앞쪽)
-        const auto          rollbackRebuild   = [&]()
+        const auto          rollbackRebuild   = [&]
         {
             for ( size_t jointIndex = 0; jointIndex < rebuiltJointCount; ++jointIndex )
             {
@@ -2276,7 +2514,7 @@ namespace sw
                     SW_LOG_ERROR_ID( "PhysicsScene.SimulationStateRollbackBodyState", "restoreSimulationState: body id %# was put back after a failed rebuild but its motion state could not be read back",
                                      removed._liveID.GetIndexAndSequenceNumber() );
                 }
-                pBody->SetUserData( removed._body.packed() );
+                pBody->SetUserData( removed._body.getPacked() );
                 findBody( removed._body )->_bodyID = removed._liveID;
                 setHandle( removed._liveID, removed._body );
                 bodyInterface.AddBody( removed._liveID, removed._bActive != 0 ? JPH::EActivation::Activate : JPH::EActivation::DontActivate );
@@ -2311,7 +2549,7 @@ namespace sw
                 return false;
             }
             const JPH::BodyID bodyID = pBody->GetID();
-            pBody->SetUserData( removed._body.packed() );
+            pBody->SetUserData( removed._body.getPacked() );
             findBody( removed._body )->_bodyID = bodyID;
             setHandle( bodyID, removed._body );
             bodyInterface.AddBody( bodyID, removed._bActive != 0 ? JPH::EActivation::Activate : JPH::EActivation::DontActivate );
@@ -2356,7 +2594,7 @@ namespace sw
             record._pCharacter->SaveState( characterRecorder );
             listCharacterRollback.push_back( CharacterRollback{ &record, characterRecorder.GetData(), record._state, record._carriedVelocity, record._groundYawRate } );
         }
-        const auto rollBack = [&]()
+        const auto rollBack = [&]
         {
             rollbackRecorder.Rewind();
             // 방금 이 씬에서 뜬 바이트라 지지 않아야 한다. 지면 되돌릴 길이 없으므로 반쯤 되돌린 씬이라고 알린다.
@@ -2379,10 +2617,8 @@ namespace sw
                 SW_LOG_ERROR_ID( "PhysicsScene.SimulationStateRollbackFailed", "restoreSimulationState: the state taken before a failed restore could not be put back - the physics scene is left part restored" );
             return false;
         };
-        JPH::StateRecorderImpl recorder;
-        recorder.WriteBytes( state._systemBytes.data(), state._systemBytes.size() );
-        recorder.Rewind();
-        if ( _system.RestoreState( recorder ) == false || recorder.IsFailed() )
+        JoltStateReader reader( span<const uint8>{ state._systemBytes.data(), state._systemBytes.size() } );
+        if ( _system.RestoreState( reader ) == false || reader.IsFailed() )
         {
             SW_LOG_ERROR_ID( "PhysicsScene.SimulationStateNotRestored", "restoreSimulationState: Jolt could not read the state bytes" );
             return rollBack();
@@ -2442,7 +2678,7 @@ namespace sw
                 SW_LOG_ERROR_ID( "PhysicsScene.SimulationStateSoftBodyNotRestored", "restoreSimulationState: Jolt could not read the state of the soft body of user data %#", saved._userData );
                 return rollBack();
             }
-            // `Body::RestoreState` 는 경계만 다시 센다. 같은 자리로 옮겨 넓은 단계에 새 경계를 알린다(`shiftOrigin` 과 같은 길).
+            // `Body::RestoreState` 는 경계만 다시 센다. 같은 자리로 옮겨 넓은 단계에 새 경계를 알린다(`applyWorldOffset` 과 같은 길).
             bodyInterface.SetPosition( bodyID, bodyInterface.GetPosition( bodyID ), JPH::EActivation::DontActivate );
             if ( saved._bActive )
                 bodyInterface.ActivateBody( bodyID );
@@ -2484,7 +2720,7 @@ namespace sw
         {
             mapSystemOrder[listSystemConstraint[order].GetPtr()] = order;
         }
-        // 짝 표 구속은 모두 시스템에 들었다(`createValidJoint` · 바퀴 차가 넣는다). 시스템 차례를 0 부터 빈틈 없는 차례로 접는다.
+        // 짝 표 구속은 모두 시스템에 들었다(`createJointImpl` · 바퀴 차가 넣는다). 시스템 차례를 0 부터 빈틈 없는 차례로 접는다.
         vector<uint32> listSystemOrder( listConstraint.size() );
         vector<uint32> listByOrder( listConstraint.size() );
         for ( uint32 index = 0; index < static_cast<uint32>( listConstraint.size() ); ++index )
@@ -2568,7 +2804,7 @@ namespace sw
         return _softBodies.isValid( softBody );
     }
 
-    bool JoltPhysicsScene::getSoftBodyVertices( PhysicsSoftBodyHandle softBody, vector<float3>& outListPosition ) const
+    bool JoltPhysicsScene::tryGetSoftBodyVertices( PhysicsSoftBodyHandle softBody, vector<float3>& outListPosition ) const
     {
         return _softBodies.getVertices( softBody, outListPosition );
     }
@@ -2600,7 +2836,7 @@ namespace sw
 
     // --- 관절 -------------------------------------------------------------------------------------------------------------
 
-    PhysicsJointHandle JoltPhysicsScene::createValidJoint( const PhysicsJointDesc3D& desc )
+    PhysicsJointHandle JoltPhysicsScene::createJointImpl( const PhysicsJointDesc3D& desc )
     {
         const BodyRecord* pRecordA    = findBody( desc._bodyA );
         const BodyRecord* pRecordB    = desc._bodyB.isValid() ? findBody( desc._bodyB ) : nullptr;
@@ -2643,7 +2879,7 @@ namespace sw
         _system.AddConstraint( pConstraint );
         bodyInterface.ActivateConstraint( pConstraint );
         if ( record._bPairFilterSet )
-            _pairFilter.setPairCollision( desc._bodyA, desc._bodyB, false );
+            _pairFilter.setPairCollisionEnabled( desc._bodyA, desc._bodyB, false );
         return PhysicsJointHandle::fromSlot( _joints.insert( std::move( record ) ) );
     }
 
@@ -2660,7 +2896,7 @@ namespace sw
             wakeBody( record._bodyB );
         }
         if ( record._bPairFilterSet )
-            _pairFilter.setPairCollision( record._bodyA, record._bodyB, true );
+            _pairFilter.setPairCollisionEnabled( record._bodyA, record._bodyB, true );
     }
 
     bool JoltPhysicsScene::isJointValid( PhysicsJointHandle joint ) const
@@ -2774,7 +3010,7 @@ namespace sw
         return capsuleDesc;
     }
 
-    PhysicsCharacterHandle JoltPhysicsScene::createValidCharacter( const PhysicsCharacterDesc3D& desc )
+    PhysicsCharacterHandle JoltPhysicsScene::createCharacterImpl( const PhysicsCharacterDesc3D& desc )
     {
         const JPH::RefConst<JPH::Shape> pShape = JoltPhysicsSceneInternal::createCharacterShape( desc._radius, desc._halfHeight );
         if ( pShape == nullptr )
@@ -2818,7 +3054,7 @@ namespace sw
             inner._layer           = desc._layer;
             inner._bCharacterInner = true;
             record._innerBody      = PhysicsBodyHandle::fromSlot( _bodies.insert( std::move( inner ) ) );
-            _system.GetBodyInterface().SetUserData( innerBodyID, record._innerBody.packed() );
+            _system.GetBodyInterface().SetUserData( innerBodyID, record._innerBody.getPacked() );
             setHandle( innerBodyID, record._innerBody );
         }
         // 다른 캐릭터가 보는 사본 — 같은 셰이프 · 패딩 · id(접촉의 상대 id 가 캐릭터의 것이 된다), 속 바디는 없다(감사 S-8).
@@ -2926,7 +3162,7 @@ namespace sw
                     continue;
                 const float32 projectedVelocity = ( movedVelocity - contact.mLinearVelocity ).Dot( contact.mContactNormal );
                 const float32 deltaVelocity     = -projectedVelocity * JoltPhysicsSceneInternal::kCharacterPushDamping -
-                                              MathUtil::min( contact.mDistance, 0.0f ) * JoltPhysicsSceneInternal::kCharacterPushPenetrationResolution / deltaTime;
+                                                  MathUtil::min( contact.mDistance, 0.0f ) * JoltPhysicsSceneInternal::kCharacterPushPenetrationResolution / deltaTime;
                 if ( deltaVelocity < 0.0f )
                     continue; // 떨어지는 중이다
                 JPH::Vec3 worldImpulse = JPH::Vec3::sZero();
@@ -3023,6 +3259,8 @@ namespace sw
         const vector<CharacterMoveJob>&              listJob       = _listCharacterMoveJob;
         const vector<unique_ptr<JoltTempAllocator>>& listAllocator = _listCharacterChunkAllocator;
         const size_t                                 count         = listJob.size();
+        // 워커마다 연 구간의 합(스레드 합)이다 — 벽시계 `GT.Physics.moveCharacters.sweep` 로 나누면 병렬로 얻은 배수가 나오고, 워커 수보다 한참 작으면 합류 대기 · 나누기 비용이 크다.
+        SW_PROFILE_SCOPE( "Task.Physics.moveCharacters.chunks" );
         for ( uint32 chunk = chunkStart; chunk < chunkEnd; ++chunk )
         {
             // 청크 수만큼 건너뛰며 고른다 — 이어진 구간이면 모여 선 캐릭터(목록에서 이웃)가 한 청크에 몰려 그 청크가 벽시계 시간을 정한다.
@@ -3035,7 +3273,7 @@ namespace sw
         }
     }
 
-    bool JoltPhysicsScene::setValidCharacterSize( PhysicsCharacterHandle character, float32 radius, float32 halfHeight )
+    bool JoltPhysicsScene::setCharacterSizeImpl( PhysicsCharacterHandle character, float32 radius, float32 halfHeight )
     {
         CharacterRecord* pRecord = _characters.find( character.getSlot() );
         if ( pRecord == nullptr || pRecord->_pCharacter == nullptr )
@@ -3233,9 +3471,9 @@ namespace sw
         const JPH::RefConst<JPH::Shape> pShape = createJoltShape( span<const PhysicsShapeDesc3D>{ &shape, 1 }, hashed_string{}, false );
         if ( pShape == nullptr )
             return 0;
-        const JoltPhysicsSceneInternal::QueryFilters filters{ *this, findBodyID( filter._ignoreBody ), filter };
-        const JPH::RMat44                            transform = JPH::RMat44::sRotationTranslation( JoltUtil::toJolt( rotation ), JoltUtil::toJolt( position ) ) *
-                                      JPH::Mat44::sTranslation( pShape->GetCenterOfMass() );
+        const JoltPhysicsSceneInternal::QueryFilters              filters{ *this, findBodyID( filter._ignoreBody ), filter };
+        const JPH::RMat44                                         transform = JPH::RMat44::sRotationTranslation( JoltUtil::toJolt( rotation ), JoltUtil::toJolt( position ) ) *
+                                                                              JPH::Mat44::sTranslation( pShape->GetCenterOfMass() );
         JPH::CollideShapeSettings                                 settings;
         JPH::AllHitCollisionCollector<JPH::CollideShapeCollector> collector;
         _system.GetNarrowPhaseQuery().CollideShape( pShape.GetPtr(), JPH::Vec3::sReplicate( 1.0f ), transform, settings, JPH::RVec3::sZero(), collector,

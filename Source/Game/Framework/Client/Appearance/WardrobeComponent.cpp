@@ -30,7 +30,7 @@ namespace sw
     void WardrobeComponent::onBeginPlay()
     {
         Component::onBeginPlay();
-        _usedSubscription = InteractableComponent::listenCompleted<&WardrobeComponent::handleUsed>( *this );
+        _usedSubscription = InteractableComponent::registerCompleted<&WardrobeComponent::handleUsed>( *this );
         if ( _usedSubscription.isActive() == false )
             SW_LOG_ERROR_ID( "Wardrobe.NoInteractable", "Wardrobe '%#' has no InteractableComponent - nothing can open it", getOwnerName().c_str() );
     }

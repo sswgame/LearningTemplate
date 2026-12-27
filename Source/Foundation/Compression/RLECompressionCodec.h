@@ -33,10 +33,7 @@ namespace sw
                          size_t      destinationCapacity,
                          size_t&     outUncompressedSize ) override;
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class RLECompressionCodec
      * @brief 엔진에 내장된 빠른 RLE(Run-Length Encoding) 코덱입니다.

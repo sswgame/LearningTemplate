@@ -120,7 +120,7 @@ namespace sw
         PROPERTY( Required )
         DataPath _defaultSocketKinds; ///< 소켓 종류 표(`SocketKindTable`) — 소켓 세트가 종류 이름을 검사한다
         PROPERTY( Required )
-        DataPath _surfaceKinds; ///< 표면 종류 표(`SurfaceKindTable`) — 발소리 분류 · 이동 계수 · 발자국. 이름은 물리 재질 이름과 같다
+        DataPath _surfaceKinds; ///< 표면 종류 표(`SurfaceKindCatalog`) — 발소리 분류 · 이동 계수 · 발자국. 이름은 물리 재질 이름과 같다
         PROPERTY( Required )
         DataPath _animationCrowdSettings; ///< 애니메이션 군중 설정 표(`AnimationSubsystem`, `AnimationCrowdSettings`)
         PROPERTY( Required )
@@ -133,6 +133,16 @@ namespace sw
         DataPath _lipSyncSettings; ///< 립싱크 표(`FacialAnimationComponent`, `LipSyncSettings`)
         PROPERTY( Required )
         DataPath _navMeshSettings; ///< 내비메시 설정 표(`SceneNavigationSubsystem`, `NavMeshSettings`)
+        PROPERTY( Required )
+        DataPath _audioMixer; ///< 기본 믹서 그래프(`AudioSubsystem`, `AudioMixerDef`)
+        PROPERTY( Required )
+        DataPath _physicsSettings; ///< 물리 설정 표 — 충돌 채널 · 프로필 · 물리 재질(`PhysicsSubsystem`, `PhysicsSettings`)
+        PROPERTY( Required )
+        DataPath _render2DSettings; ///< 2D 렌더 설정 — 정렬 레이어 · 투명 정렬 축(`Render2DSettingsSubsystem`, `Render2DSettings`)
+        PROPERTY( Required )
+        DataPath _blendPresets; ///< 블렌드 프리셋 표 — 파이프라인 · 머티리얼이 이름으로 고른다(`RenderBlendPresetTable`)
+        PROPERTY( Required )
+        DataPath _passKinds; ///< 패스 종류 표 — 파이프라인 XML 의 `_type` 이 고르는 종류마다 한 줄(`RenderPassKindTable`). 줄의 `_defaultShader` 는 아래 셰이더 칸의 이름이다
 
         // 엔진이 고르는 머티리얼 — 컴포넌트에 칸이 없는 자리다. 지형 · 물 · 식생 층 · 타일맵 · 파괴 프로필은 컴포넌트의 필수 칸에 적는다
         PROPERTY( Required )
@@ -167,11 +177,17 @@ namespace sw
         PROPERTY( Required )
         DataPath _shaderGPUCull; ///< GPU 컬링 · 드로우 커맨드 생성(컴퓨트)
         PROPERTY( Required )
+        DataPath _shaderMeshletCull; ///< 메시렛 컬링 · 메시렛마다의 간접 인자(컴퓨트)
+        PROPERTY( Required )
         DataPath _shaderInstanceAnimation; ///< 인스턴스 애니메이션(컴퓨트)
         PROPERTY( Required )
         DataPath _shaderMeshMorph; ///< 모프 타깃(컴퓨트)
         PROPERTY( Required )
         DataPath _shaderMeshSkin; ///< 스키닝(컴퓨트)
+        PROPERTY( Required )
+        DataPath _shaderStrandHairSimulate; ///< 가닥 머리카락 시뮬레이션(컴퓨트)
+        PROPERTY( Required )
+        DataPath _shaderWaterRippleSimulate; ///< 물 잔물결 층(항적 · 물거품) 시뮬레이션(컴퓨트)
         PROPERTY( Required )
         DataPath _shaderInstanceSort; ///< 투명 인스턴스 바이토닉 정렬(컴퓨트)
         PROPERTY( Required )
@@ -199,7 +215,11 @@ namespace sw
         PROPERTY( Required )
         DataPath _shaderShadowCacheRestore; ///< 그림자 캐시 복원(풀스크린, 픽셀 깊이) — 캐시 층의 정적 메시 깊이를 점광 · 스폿 칸에 옮긴다
         PROPERTY( Required )
+        DataPath _shaderVirtualShadowPageClear; ///< 가상 그림자 페이지 칸 지우기(풀스크린, 픽셀 깊이 1)
+        PROPERTY( Required )
         DataPath _shaderContactShadow; ///< 접촉 그림자(풀스크린) — 장면 깊이에서 접촉 그림자를 켠 빛 쪽으로 화면 공간에서 걷는다(채널 = 빛)
+        PROPERTY( Required )
+        DataPath _shaderShadowMoment; ///< 그림자 모멘트(풀스크린) — 방향광 그림자 맵을 지수 · 분산 그림자의 값으로 바꾸고 흐린다
         PROPERTY( Required )
         DataPath _shaderScreenSpaceGI; ///< 화면 공간 간접 확산광(SSGI) — 장면 색 사본을 반구로 걸어 가까운 튐을 조명 첨부에 더한다
         PROPERTY( Required )
@@ -254,6 +274,10 @@ namespace sw
         DataPath _shaderSprite2DLit; ///< 빛 받는 스프라이트(2D 빛 · 그림자) 머티리얼 셰이더 — 머티리얼 없이 쿠킹 목록에도 든다
         PROPERTY( Required )
         DataPath _shaderParticle; ///< 파티클 빌보드(VFX) — 방출기 하나 = 그리기 하나, 입자 하나 = 인스턴스 하나. 투명 패스 PSO 를 물려받는다
+        PROPERTY( Required )
+        DataPath _shaderStrandHair; ///< 가닥 머리카락 그리기 — 가닥 하나 = 인스턴스 하나. 불투명 패스 PSO 를 물려받는다
+        PROPERTY( Required )
+        DataPath _shaderStrandHairDepth; ///< 가닥 머리카락의 깊이 프리패스 · 그림자. 그 패스 PSO 를 물려받는다
 
         // RHI · 렌더 테스트의 프로브 셰이더 — 런타임은 쓰지 않지만 Shipping 테스트가 쿠킹된 바이너리를 읽으므로 쿠킹 목록에 든다.
         PROPERTY( Required )

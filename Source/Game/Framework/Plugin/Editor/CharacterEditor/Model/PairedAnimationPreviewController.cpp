@@ -52,9 +52,9 @@ namespace sw::editor
         clearSpawned();
     }
 
-    void PairedAnimationPreviewController::sync( Scene* pScene, PairedAnimationEditModel& model, string& inoutStatus, bool& outEdited, expected<void>& outEdit )
+    void PairedAnimationPreviewController::sync( Scene* pScene, PairedAnimationEditModel& model, string& inoutStatus, bool& outbEdited, expected<void>& outEdit )
     {
-        outEdited                   = false;
+        outbEdited                  = false;
         GameObjectManager* pManager = Scene::findObjectManager( pScene );
         if ( pManager == nullptr )
             return;
@@ -77,11 +77,11 @@ namespace sw::editor
             const float3                  current  = pRoot->getWorldPosition();
             const float32                 yaw      = OrientationUtil::computeYawFromWorld( pRoot->getWorldMatrix() );
             const bool                    bMoved   = ( current - slot._placedPosition ).getLength() > MathUtil::kLooseEpsilon ||
-                                MathUtil::abs( MathUtil::wrapAngle( yaw - slot._placedYaw ) ) > MathUtil::kLooseEpsilon;
+                                                     MathUtil::abs( MathUtil::wrapAngle( yaw - slot._placedYaw ) ) > MathUtil::kLooseEpsilon;
             if ( bAligned && bMoved )
             {
-                outEdit   = model.setRoleOffsetFromWorld( roleIndex, anchorPosition, anchorYaw, current, yaw ); // 끄는 동안은 모델이 한 구간으로 쥔다
-                outEdited = true;
+                outEdit    = model.setRoleOffsetFromWorld( roleIndex, anchorPosition, anchorYaw, current, yaw ); // 끄는 동안은 모델이 한 구간으로 쥔다
+                outbEdited = true;
             }
 
             float3  target{};
@@ -143,7 +143,7 @@ namespace sw::editor
     {
         const PairedAnimationRoleDef&    role    = model.getContent()._listRole[roleIndex];
         const PairedAnimationRolePreview preview = model.computeRolePreview( roleIndex, _listSlot[roleIndex]._clipLength );
-        if ( preview._stage == PairedAnimationRoleStage::Exited )
+        if ( preview._phase == PairedAnimationRolePhase::Exited )
         {
             if ( animator.getCurrentStateName() != role._exitState )
                 (void)animator.crossfade( role._exitState, LoopMode::Loop, Duration::zero() ); // 못 찾은 종료 상태는 `play` 가 오류로 남긴다
@@ -154,7 +154,7 @@ namespace sw::editor
         if ( animator.getCurrentStateName() != role._clip )
             (void)animator.crossfade( role._clip, LoopMode::Once, Duration::zero() ); // 클립은 ensureRoleObject 에서 읽었다
         // 기다리는 역할은 클립 첫 자세를 보인다(세션에서는 아직 다른 것을 재생하지만, 저작에는 진입 자세가 쓸모 있다).
-        const float32 clipTime = preview._stage == PairedAnimationRoleStage::Playing ? preview._clipTime : 0.0f;
+        const float32 clipTime = preview._phase == PairedAnimationRolePhase::Playing ? preview._clipTime : 0.0f;
         (void)animator.seekCurrentTime( clipTime ); // 범위 밖은 모델이 자른다 — 실패는 seek 가 오류로 남긴다
     }
 } // namespace sw::editor

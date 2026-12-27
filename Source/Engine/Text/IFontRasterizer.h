@@ -8,8 +8,10 @@
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/expected.h"
+#include "Core/Container/span.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
+#include "Core/File/MappedFile.h"
 #include "Core/Memory/Memory.h"
 
 #include "Engine/Text/FontFaceMetrics.h"
@@ -24,8 +26,12 @@ namespace sw
      */
     struct FontFaceBytes
     {
-        vector<uint8> _bytes{};        ///< `loadFace` 가 받은 파일 바이트
-        uint32        _faceIndex{ 0 }; ///< `loadFace` 가 받은 컬렉션 안 면 번호
+        vector<uint8> _bytes{};        ///< 읽어 온 파일 바이트(팩 · 메모리 글꼴). 비면 `_mappedFile` 이 바이트다
+        MappedFile    _mappedFile{};   ///< 비춘 시스템 글꼴 파일(10 MB 를 넘는 CJK 글꼴을 힙에 들지 않는다)
+        uint32        _faceIndex{ 0 }; ///< 컬렉션 안 면 번호(보통 0)
+
+        /** @brief 파일 바이트입니다. 이 값이 사는 동안(옮겨도) 주소가 그대로입니다. */
+        span<const uint8> getBytes() const { return _bytes.empty() ? _mappedFile.getBytes() : span<const uint8>{ _bytes.data(), _bytes.size() }; }
     };
 
     /**
@@ -52,19 +58,23 @@ namespace sw
 
         /**
          * @brief 폰트 파일 바이트에서 면 하나를 엽니다. 바이트는 면이 사는 동안 래스터라이저가 보관합니다.
-         * @param faceIndex 컬렉션(.ttc)의 면 번호입니다. 보통 0 입니다.
          * @return 면 번호입니다. 열지 못하면 `kInvalidFontFaceID` 이며, 이유는 @p debugName 과 함께 로그에 남깁니다.
          */
-        [[nodiscard]] virtual FontFaceID loadFace( vector<uint8> fileBytes, uint32 faceIndex, string_view debugName ) = 0;
+        [[nodiscard]] virtual FontFaceID loadFace( FontFaceBytes source, string_view debugName ) = 0;
+        /** @brief 읽어 온 바이트 @p fileBytes 의 면 @p faceIndex 를 엽니다. */
+        [[nodiscard]] FontFaceID loadFace( vector<uint8> fileBytes, uint32 faceIndex, string_view debugName )
+        {
+            return loadFace( FontFaceBytes{ std::move( fileBytes ), MappedFile{}, faceIndex }, debugName );
+        }
         /** @brief 면을 닫습니다. 없는 번호면 아무것도 하지 않습니다. */
         virtual void unloadFace( FontFaceID face ) = 0;
 
         /** @brief 면의 세로 메트릭입니다. 없는 면이면 false. */
-        [[nodiscard]] virtual bool findFaceMetrics( FontFaceID face, FontFaceMetrics& outMetrics ) const = 0;
+        [[nodiscard]] virtual bool tryGetFaceMetrics( FontFaceID face, FontFaceMetrics& outMetrics ) const = 0;
         /** @brief 코드 포인트의 글리프 번호입니다. 그 면에 없으면(.notdef 뿐) 비어 있으며, 대체 연쇄가 다음 면을 묻는 근거입니다. */
         [[nodiscard]] virtual optional<uint32> findGlyphIndex( FontFaceID face, uint32 codepoint ) const = 0;
         /** @brief 글리프 메트릭입니다. 없는 면이거나 없는 글리프면 false 입니다. */
-        [[nodiscard]] virtual bool findGlyphMetrics( FontFaceID face, uint32 glyphIndex, GlyphMetrics& outMetrics ) const = 0;
+        [[nodiscard]] virtual bool tryGetGlyphMetrics( FontFaceID face, uint32 glyphIndex, GlyphMetrics& outMetrics ) const = 0;
         /** @brief 두 글리프 사이 커닝(em 비율, 보통 음수)입니다. 테이블이 없으면 0 입니다. */
         virtual float32 getKerning( FontFaceID face, uint32 leftGlyph, uint32 rightGlyph ) const = 0;
         /**

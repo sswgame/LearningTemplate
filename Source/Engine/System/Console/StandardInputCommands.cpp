@@ -18,10 +18,7 @@ namespace sw
             return command == "quit" || command == "stop";
         }
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     StandardInputCommands::StandardInputCommands()
         : _reader{ nullptr }
         , _listLine{}

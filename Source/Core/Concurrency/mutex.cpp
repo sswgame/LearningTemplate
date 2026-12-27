@@ -2,8 +2,8 @@
 
 #include "Core/Concurrency/mutex.h"
 
-#include "Core/Concurrency/RealtimeSection.h"
-#include "Core/Concurrency/atomic.h"
+#include "Core/Base/atomic.h"
+#include "Core/Concurrency/ScopedRealtimeSection.h"
 
 namespace sw
 {
@@ -11,13 +11,13 @@ namespace sw
     {
 #if defined( SW_DO_CHECKS )
         /** @brief 걸린 잠금 관찰자(교착 검출기)입니다. 잠금마다 acquire 읽기 하나입니다. */
-        ObserverSlot<const LockObserver> s_lockObserverSlot{};
+        ObserverSlot<const LockHook> s_lockObserverSlot{};
 
         /** @brief 이 스레드가 쥔 잠금 하나입니다. */
         struct HeldLock
         {
             const void* _pLock;
-            LockAccess  _access;
+            LockMode    _access;
         };
         /**
          * @brief 한 스레드가 함께 쥘 수 있는 `mutex` · `shared_mutex` 수입니다. 넘으면 멈춘다(목록 밖 잠금을 못 보는 채 이어 가지 않는다).
@@ -30,7 +30,7 @@ namespace sw
         thread_local uint32 t_heldLockDepth{ 0 };
         /** @brief 잎 잠금 규칙에서 뺀 범위의 깊이입니다(`ScopedLeafLockExemption`). 0 보다 크면 `getHeldLockDepth` 는 0 입니다. */
         thread_local uint32 t_leafLockExemptionDepth{ 0 };
-        /** @brief 이 스레드가 잠금 관찰자 훅 안인지입니다(`MutexReentryGuard`). */
+        /** @brief 이 스레드가 잠금 관찰자 훅 안인지입니다(`ScopedMutexHookReentry`). */
         thread_local bool t_bInHook{ false };
 
         /** @brief 이 스레드의 목록에서 @p pLock 칸입니다. 없으면 nullptr 입니다. */
@@ -44,28 +44,28 @@ namespace sw
             return nullptr;
         }
 
-        const utf8* toText( LockAccess access )
+        const utf8* toText( LockMode access )
         {
-            return access == LockAccess::Shared ? "shared" : "exclusive";
+            return access == LockMode::Shared ? "shared" : "exclusive";
         }
 #endif
     } // namespace
 
 #if defined( SW_DO_CHECKS )
-    MutexReentryGuard::MutexReentryGuard()
+    ScopedMutexHookReentry::ScopedMutexHookReentry()
         : _bEntered{ t_bInHook == false }
     {
         if ( _bEntered )
             t_bInHook = true;
     }
 
-    MutexReentryGuard::~MutexReentryGuard()
+    ScopedMutexHookReentry::~ScopedMutexHookReentry()
     {
         if ( _bEntered )
             t_bInHook = false;
     }
 
-    bool MutexReentryGuard::isInHook()
+    bool ScopedMutexHookReentry::isInHook()
     {
         return t_bInHook;
     }
@@ -84,12 +84,9 @@ namespace sw
         --t_leafLockExemptionDepth;
 #endif
     }
-} // namespace sw
 
-namespace sw
-{
 #if defined( SW_DO_CHECKS )
-    mutex::LockObserverSubscription mutex::registerLockObserver( const LockObserver* pObserver )
+    mutex::LockObserverSubscription mutex::registerLockObserver( const LockHook* pObserver )
     {
         return s_lockObserverSlot.bind( pObserver );
     }
@@ -99,7 +96,7 @@ namespace sw
         return LockObserverSuspension{ s_lockObserverSlot };
     }
 
-    const LockObserver* mutex::getLockObserver()
+    const LockHook* mutex::getLockHook()
     {
         return s_lockObserverSlot.get();
     }
@@ -119,7 +116,7 @@ namespace sw
     uint32 mutex::getHeldLockDepth()
     {
 #if defined( SW_DO_CHECKS )
-        if ( MutexReentryGuard::isInHook() )
+        if ( ScopedMutexHookReentry::isInHook() )
             return 0;
         return t_leafLockExemptionDepth != 0 ? 0 : t_heldLockDepth;
 #else
@@ -129,7 +126,7 @@ namespace sw
 
 #if defined( SW_DO_CHECKS )
     // 멈추는 보고는 잠금을 쥔 채 남긴다. 잎 잠금 규칙(로거의 쥔 잠금 단언)이 그 줄을 막지 않게 뺀다.
-    void mutex::requireNotHeld( const void* pLock, LockAccess requested )
+    void mutex::requireNotHeld( const void* pLock, LockMode requested )
     {
         const HeldLock* const pHeld = findHeldLock( pLock );
         if ( pHeld == nullptr )
@@ -145,7 +142,7 @@ namespace sw
         return findHeldLock( pLock ) != nullptr;
     }
 
-    void mutex::recordHeld( const void* pLock, LockAccess access )
+    void mutex::recordHeld( const void* pLock, LockMode access )
     {
         if ( t_heldLockDepth >= kMaxHeldLockCount )
         {
@@ -154,10 +151,10 @@ namespace sw
         }
         t_arrHeldLock[t_heldLockDepth] = HeldLock{ pLock, access };
         ++t_heldLockDepth;
-        RealtimeSection::recordLock(); // 실시간 구간(오디오 장치 콜백)의 잠금을 센다 — 획득마다 여기를 지난다
+        ScopedRealtimeSection::recordLock(); // 실시간 구간(오디오 장치 콜백)의 잠금을 센다 — 획득마다 여기를 지난다
     }
 
-    void mutex::recordReleased( const void* pLock, LockAccess access )
+    void mutex::recordReleased( const void* pLock, LockMode access )
     {
         HeldLock* const pHeld = findHeldLock( pLock );
         if ( pHeld == nullptr || pHeld->_access != access )

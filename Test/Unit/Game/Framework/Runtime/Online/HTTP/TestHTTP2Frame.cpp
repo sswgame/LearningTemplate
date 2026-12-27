@@ -47,11 +47,11 @@ SW_TEST_CASE( HTTP2FrameTest, BodiesRoundTripAndRefuseBadSizes )
     };
     sw::SecretBuffer bytes;
     SW_REQUIRE_TRUE( sw::HTTP2FrameHeader::writeSettings( listSetting, false, bytes ) );
-    sw::vector<sw::HTTP2Setting> read;
-    SW_REQUIRE_TRUE( sw::HTTP2FrameHeader::readSettings( bytes.data() + sw::HTTP2FrameHeader::kHeaderSize, bytes.size() - sw::HTTP2FrameHeader::kHeaderSize, read ) );
-    SW_REQUIRE_EQUAL( size_t( 2 ), read.size() );
-    SW_EXPECT_EQUAL( uint32( 32768 ), read[0]._value );
-    SW_EXPECT_FALSE( sw::HTTP2FrameHeader::readSettings( bytes.data() + sw::HTTP2FrameHeader::kHeaderSize, 7, read ) );
+    sw::vector<sw::HTTP2Setting> listRead;
+    SW_REQUIRE_TRUE( sw::HTTP2FrameHeader::readSettings( bytes.data() + sw::HTTP2FrameHeader::kHeaderSize, bytes.size() - sw::HTTP2FrameHeader::kHeaderSize, listRead ) );
+    SW_REQUIRE_EQUAL( size_t( 2 ), listRead.size() );
+    SW_EXPECT_EQUAL( uint32( 32768 ), listRead[0]._value );
+    SW_EXPECT_FALSE( sw::HTTP2FrameHeader::readSettings( bytes.data() + sw::HTTP2FrameHeader::kHeaderSize, 7, listRead ) );
 
     sw::SecretBuffer window;
     SW_EXPECT_FALSE( sw::HTTP2FrameHeader::writeWindowUpdate( 1, 0, window ) );

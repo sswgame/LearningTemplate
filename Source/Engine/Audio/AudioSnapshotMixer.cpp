@@ -18,7 +18,7 @@ namespace sw
         struct AudioSnapshotMixerInternal
         {
             /** @brief 데이터에 적힌(없으면 종류 기본) 이펙트 파라미터 값입니다. */
-            static float32 findBaseEffectValue( const AudioEffectDef& effect, const AudioEffectTypeInfo& typeInfo, uint32 parameterIndex )
+            static float32 getBaseEffectValue( const AudioEffectDef& effect, const AudioEffectTypeInfo& typeInfo, uint32 parameterIndex )
             {
                 const hashed_string parameterName( typeInfo._pParameter[parameterIndex]._pName );
                 for ( const AudioEffectParameterDef& parameter : effect._listParameter )
@@ -33,7 +33,7 @@ namespace sw
             static uint32 findDefIndex( const AudioMixer& mixer, const AudioSnapshotDef* pDesc ) { return static_cast<uint32>( pDesc - mixer.getDesc()._listSnapshot.data() ); }
 
             /** @brief 데이터에 적힌 센드 레벨입니다. 없으면 바닥 값입니다. */
-            static float32 findBaseSendLevel( const AudioMixerDef& desc, uint32 busIndex, const hashed_string& target )
+            static float32 getBaseSendLevel( const AudioMixerDef& desc, uint32 busIndex, const hashed_string& target )
             {
                 for ( const AudioSendDef& send : desc._listBus[busIndex]._listSend )
                 {
@@ -44,10 +44,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     void AudioSnapshotMixer::startSnapshot( const AudioMixer& mixer, const hashed_string& name )
     {
         SnapshotState* pSnapshot = getOrCreateSnapshot( mixer, name );
@@ -177,7 +174,7 @@ namespace sw
                 slot._target      = sendItem._target;
                 slot._busIndex    = *busIndex;
                 slot._targetIndex = *targetIndex;
-                slot._baseDb      = AudioSnapshotMixerInternal::findBaseSendLevel( desc, *busIndex, sendItem._target );
+                slot._baseDb      = AudioSnapshotMixerInternal::getBaseSendLevel( desc, *busIndex, sendItem._target );
                 _listSendSlot.push_back( slot );
             }
             for ( const AudioSnapshotEffectDef& effectItem : anySnapshot._listEffectParameter )
@@ -199,7 +196,7 @@ namespace sw
                 slot._parameter      = effectItem._parameter;
                 slot._pEffect        = pEffect;
                 slot._parameterIndex = *parameterIndex;
-                slot._baseValue      = AudioSnapshotMixerInternal::findBaseEffectValue( *pEffectDesc, typeInfo, *parameterIndex );
+                slot._baseValue      = AudioSnapshotMixerInternal::getBaseEffectValue( *pEffectDesc, typeInfo, *parameterIndex );
                 slot._bLogarithmic   = typeInfo._pParameter[*parameterIndex]._bLogarithmic;
                 _listEffectSlot.push_back( slot );
             }

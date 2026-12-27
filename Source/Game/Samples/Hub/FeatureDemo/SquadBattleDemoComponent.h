@@ -1,7 +1,7 @@
 /**
  * @file SquadBattleDemoComponent.h
  * @brief 수집형 분대전(`SquadBattle`)의 게임 연결입니다. 폰의 버튼으로 교체 · 엄폐 사격 · 조준 · 버스트를 하고, 탑 · 반복 던전(축복) · 길드 협동 보스 순위 · 일러스트 터치 대화를 돌립니다.
- * @details 시나리오: `dev/automation/testbed/squad_battle.scenario.xml`(무대 maps/squad_battle). 폰이 있는 오브젝트에 붙인다.
+ * @details 시나리오: `dev/game/automation/gameplay/squad_battle.scenario.xml`(무대 maps/gameplay/squad_battle). 폰이 있는 오브젝트에 붙인다.
  */
 #pragma once
 #include "Core/Base/Duration.h"
@@ -20,7 +20,7 @@
 #include "Game/Framework/Runtime/Character/Combat/Projectile/ProjectileDef.h"
 #include "Game/Framework/Runtime/Character/Combat/SquadBattle.h"
 #include "Game/Framework/Runtime/Character/Combat/Weapon/WeaponCatalog.h"
-#include "Game/Framework/Runtime/Gameplay/Progression/LiveProgress.h"
+#include "Game/Framework/Runtime/Gameplay/Progression/PeriodicProgress.h"
 #include "Game/Framework/Runtime/Gameplay/Progression/RunUpgradeCatalog.h"
 
 #include "Foundation/Object/GameObjectHandle.h"
@@ -73,7 +73,7 @@ namespace sw
         FUNCTION( Watch = "Squad.Reactions", Tooltip = "Element reactions triggered in this round" )
         int32 getReactions() const { return _battle.getReactionCount(); }
         FUNCTION( Watch = "Squad.BurstStage", Tooltip = "Current burst stage" )
-        int32 getBurstStage() const { return _battle.getBurstStage(); }
+        int32 getBurstPhase() const { return _battle.getBurstPhase(); }
         FUNCTION( Watch = "Squad.FullBurst", Tooltip = "1 while full burst is on" )
         int32 getFullBurst() const { return _battle.isFullBurst() ? 1 : 0; }
         FUNCTION( Watch = "Squad.Ammo", Tooltip = "Magazine of the controlled member" )
@@ -106,7 +106,7 @@ namespace sw
 
     private:
         PROPERTY( Category = "Squad", DisplayName = "Setup" )
-        SquadSetup _setup{};
+        SquadBattleDef _setup{};
         PROPERTY( Category = "Squad", DisplayName = "Weapons" )
         AssetRef<WeaponCatalog> _weaponPath{};
         PROPERTY( Category = "Squad", DisplayName = "Projectiles" )
@@ -117,8 +117,10 @@ namespace sw
         AssetRef<RunUpgradeCatalog> _boonPath{};
         PROPERTY( Category = "Squad", DisplayName = "Tower Boss HP Scales", Tooltip = "Boss HP scale of each floor; the last one repeats" )
         vector<float32> _listTowerScale{};
-        PROPERTY( Category = "Squad", DisplayName = "Guild Rules", Tooltip = "Its GuildBoss allowance limits the entries" )
-        LiveProgressRules _guildRules{};
+        PROPERTY( Category = "Squad", DisplayName = "Guild Rules", Tooltip = "Its Guild Allowance entry limits the entries" )
+        PeriodicProgressRules _guildRules{};
+        PROPERTY( DefaultName, Category = "Squad", DisplayName = "Guild Allowance", Tooltip = "Allowance of the guild rules one guild boss entry spends" )
+        hashed_string _guildAllowance{ "GuildBoss" };
         PROPERTY( Category = "Squad", DisplayName = "Guild Time Limit", Units = s, Min = 0.01 )
         Duration _guildTimeLimit{ Duration::fromSeconds( 30 ) };
         PROPERTY( Category = "Squad", DisplayName = "Guild Boss HP Scale", Min = 0.01 )
@@ -178,7 +180,7 @@ namespace sw
         PROPERTY( RuntimeState )
         vector<hashed_string> _listChoice{};
         PROPERTY( RuntimeState )
-        LiveProgress _guild{};
+        PeriodicProgress _guild{};
         PROPERTY( RuntimeState )
         DeterministicRandom32 _boonRandom{};
     };

@@ -2,20 +2,18 @@
 Scripts/generators/resolve_modules.py
 
 모듈 해석 한 벌. 매니페스트(`common/module_manifest.py` 가 읽고 검사한 모델)를 이 구성(플랫폼 · 구성 · 빌드 타깃 · 정적 RHI)으로 해석해
-CMake 가 include 하는 `ModuleResolution.cmake` 와 실행이 읽는 모듈 표(`Bin/ModuleTable.txt`)를 쓴다. 런타임(`Engine/System/Module/ModuleCatalog`)은 표를 읽을 뿐 다시
-해석하지 않는다(언리얼 UBT 가 실행 파일 옆 `.modules` 를 쓰고 엔진이 읽는 자리). 에디터 모듈 창의 켜기 / 끄기 미리 보기는 표의 `resolve` 줄에 `--preview` 를 붙여
-이 생성기를 다시 부른다.
+CMake 가 include 하는 `ModuleResolution.cmake` 와 실행 파일에 드는 모듈 표(`Intermediate/Generated/sw/config/ModuleTable.gen.h`)를 쓴다. 런타임(`Engine/System/Module/ModuleCatalog`)은 표를 읽을 뿐
+다시 해석하지 않는다. 에디터 모듈 창의 켜기 / 끄기 미리 보기는 표의 `resolve` 줄에 `--preview` 를 붙여 이 생성기를 다시 부른다.
 
-모듈 표는 탭으로 나눈 UTF-8 줄이다(C++ 읽기: `ModuleCatalog::parseTable`, 앞 두 줄은 `ProcessRoots`).
-  source <소스 트리>
-  game <게임>
-  resolve <파이썬> <인자>…                 (동적 모듈 구성만. 작업 폴더는 소스 트리)
+모듈 표는 탭으로 나눈 UTF-8 줄이다(C++ 읽기: `ModuleCatalog::parseTable`). 정적 모듈 구성(배포 · 웹 · Android)은 빈 표다.
+  resolve <파이썬> <인자>…                 (작업 폴더는 소스 트리)
   module <이름> <종류> <판> <기본 켜짐 0|1> <프로젝트 덮어쓰기 -|0|1> <의존,…> <App 에서 꺼진 까닭> <Server 에서 꺼진 까닭> <설명>
 `module` 줄은 켜진 것이 적재 순서대로 먼저고 꺼진 것이 이름 순으로 뒤다. 까닭이 비면 그 실행에서 켜져 있다.
 
-configure 의 구성 값은 project() 뒤에 정해지므로 run-generators(project() 앞)와 따로 `sw_resolve_module_manifests` 가 부른다.
+configure 는 이 명령을 따로 띄우지 않는다 — run-generators 가 생성기 뒤에 같은 프로세스에서 부른다(`--resolve-modules`). 구성 값(플랫폼 · 구성 · 빌드 타깃)은
+CMake 가 project() 앞에 정해 넘기고(cmake/Modules/Config/BuildOptions.cmake), 게임 이름과 정적 구성의 RHI 백엔드(이름 · 모듈 · `auto` 의 플랫폼 기본)는 여기서 읽는다.
 
-  python -m Scripts resolve-modules --output <빌드>/intermediate/config/ModuleResolution.cmake --table <빌드>/Bin/ModuleTable.txt --platform Windows --configuration Dev --target-type Game --game-name Hub
+  python -m Scripts resolve-modules --output <빌드>/Intermediate/Config/ModuleResolution.cmake --header <빌드>/Intermediate/Generated/sw/config/ModuleTable.gen.h --platform Windows --configuration Dev --target-type Game
 """
 
 from __future__ import annotations
@@ -26,8 +24,11 @@ from dataclasses import dataclass, field, replace
 from pathlib import Path
 
 from common.script_command import Command, ScriptContext  # noqa: E402
-from common.exit_code import ExitCode  # noqa: E402
-from common.module_manifest import FOLLOWER_KINDS, ModuleManifest, collect_dependency_closure, read_module_manifests  # noqa: E402
+from common.key_tables import COOK_CONTRACT_CONFIG_RELATIVE, CookContractConfig  # noqa: E402
+from common.run_process import ExitCode  # noqa: E402
+from common.config_file import describe_path  # noqa: E402
+from common.module_manifest import FOLLOWER_KINDS, GAME_DEPENDENCY_KEY, ModuleManifest, collect_dependency_closure, is_game_kit, read_module_manifests  # noqa: E402
+from common.project_constants import GAME_NAME  # noqa: E402
 from generators.generator_output import GeneratorError, record_read_files, require_build_output_dir, to_cmake_value, write_generated_file, write_input_list  # noqa: E402
 
 TAG = "ModuleResolution"
@@ -63,11 +64,29 @@ class BuildModuleResolution:
     map_kind_order: dict[str, list[str]] = field(default_factory=dict)   # 종류마다 꺼진 것까지 의존 순서로
 
 
-def parse_version(text: str) -> tuple[int, ...]:
+def resolve_static_rhi_backend(platform: str, requested: str, contract: CookContractConfig) -> tuple[str, str]:
+    """
+    정적 모듈 구성이 Engine 에 링크할 RHI 백엔드의 (이름, 모듈 이름). @p requested 는 CMake 캐시 `SW_SHIPPING_RHI_BACKEND` 그대로다 — `auto` 나 쿠킹 표의 이름.
+
+    `auto` 는 쿠킹 표 `platform_rhi_backends` 의 그 플랫폼 기본(`default`)이다. 표에 없는 플랫폼 · 이름(명령줄 이름 `dx12` · `vk` 포함)은 구성을 세운다.
+    """
+    name = requested
+    if requested == "auto":
+        if platform not in contract.map_default_backend_by_platform:
+            raise GeneratorError(COOK_CONTRACT_CONFIG_RELATIVE, f"platform_rhi_backends 에 플랫폼 '{platform}' 줄이 없다 — 정적 모듈 구성이 링크할 기본 백엔드(default)를 적는다")
+        name = contract.map_default_backend_by_platform[platform]
+    backend = next((backend for backend in contract.list_backend if backend.name == name), None)
+    if backend is None:
+        raise GeneratorError("SW_SHIPPING_RHI_BACKEND", f"모르는 백엔드 '{requested}' — auto 나 {COOK_CONTRACT_CONFIG_RELATIVE} rhi_backends 의 이름"
+                                                        f"({', '.join(backend.name for backend in contract.list_backend)})을 준다")
+    return backend.name, backend.module_name
+
+
+def _parse_version(text: str) -> tuple[int, ...]:
     return tuple(int(part) for part in text.split("."))
 
 
-def sort_by_dependency(list_name: list[str], map_by_name: dict[str, ModuleManifest]) -> list[str]:
+def _sort_by_dependency(list_name: list[str], map_by_name: dict[str, ModuleManifest]) -> list[str]:
     """의존이 먼저, 동점은 이름 순(Kahn — 런타임 `DependencyGraph::sortByName` 와 같다). 목록 밖의 의존은 보지 않는다. 아무도 못 고르면 순환이다."""
     list_remaining = list(list_name)
     list_order: list[str] = []
@@ -82,7 +101,7 @@ def sort_by_dependency(list_name: list[str], map_by_name: dict[str, ModuleManife
     return list_order
 
 
-def decide_activation(list_manifest: list[ModuleManifest], context: BuildModuleContext, resolution: BuildModuleResolution) -> None:
+def _decide_activation(list_manifest: list[ModuleManifest], context: BuildModuleContext, resolution: BuildModuleResolution) -> None:
     """켜짐 = (프로젝트 `_listModuleOverride` 의 값, 없으면 `_bEnabledByDefault`) 이고 플랫폼 · 구성 · 빌드 타깃에 있음. 정적 구성은 링크한 RHI 하나만 켠다. 프로젝트는 늘 켜진다."""
     project = next((manifest for manifest in list_manifest if manifest.name == PROJECT_MODULE), None)
     if project is None:
@@ -112,9 +131,9 @@ def decide_activation(list_manifest: list[ModuleManifest], context: BuildModuleC
             resolution.list_active.append(name)
 
 
-def collect_unused_kits(list_active: list[str], map_by_name: dict[str, ModuleManifest]) -> list[str]:
+def _collect_unused_kits(list_active: list[str], map_by_name: dict[str, ModuleManifest]) -> list[str]:
     """켜진 키트 가운데 쓰는 모듈(키트가 아닌 켜진 모듈 · 프로젝트가 켠 키트)에서 의존과 키트 짝(공유 키트를 쓰면 `Game_Server_<X>` · `Game_Client_<X>` 도)으로 닿지 않는 것(이름 순).
-    에디터 확장 · 개발 기능(FOLLOWER_KINDS)은 쓰는 쪽이 아니다. 키트가 쓰이지 않으면 따라 꺼진다(`deactivate_extensions`)."""
+    에디터 확장 · 개발 기능(FOLLOWER_KINDS)은 쓰는 쪽이 아니다. 키트가 쓰이지 않으면 따라 꺼진다(`_deactivate_extensions`)."""
     map_override = dict(map_by_name[PROJECT_MODULE].list_override) if PROJECT_MODULE in map_by_name else {}
     list_seed = [name for name in list_active
                  if map_by_name[name].kind not in ("Kit", *FOLLOWER_KINDS) or (map_by_name[name].kind == "Kit" and map_override.get(name, False))]
@@ -122,8 +141,8 @@ def collect_unused_kits(list_active: list[str], map_by_name: dict[str, ModuleMan
     return sorted(name for name in list_active if map_by_name[name].kind == "Kit" and name not in set_reached)
 
 
-def deactivate_extensions(map_by_name: dict[str, ModuleManifest], resolution: BuildModuleResolution) -> None:
-    """의존(EditorModule · 키트)이 꺼진 에디터 확장 · 개발 기능(FOLLOWER_KINDS)을 끈다(오류가 아니다, ). 의존이 쓰지 않아 뺀 키트면
+def _deactivate_extensions(map_by_name: dict[str, ModuleManifest], resolution: BuildModuleResolution) -> None:
+    """의존(EditorModule · 키트)이 꺼진 에디터 확장 · 개발 기능(FOLLOWER_KINDS)을 끈다(오류가 아니다). 의존이 쓰지 않아 뺀 키트면
     확장도 뺀 목록에 든다. 확장이 확장에 의존할 수 있어 바뀌는 것이 없을 때까지 돈다."""
     changed = True
     while changed:
@@ -143,7 +162,7 @@ def deactivate_extensions(map_by_name: dict[str, ModuleManifest], resolution: Bu
                     break
 
 
-def require_active_dependencies(map_by_name: dict[str, ModuleManifest], resolution: BuildModuleResolution) -> None:
+def _require_active_dependencies(map_by_name: dict[str, ModuleManifest], resolution: BuildModuleResolution) -> None:
     """켜진 모듈의 의존은 매니페스트가 있고 · 켜져 있고 · `_minVersion` 이상이어야 한다. 아니면 구성을 세운다."""
     for name in resolution.list_active:
         manifest = map_by_name[name]
@@ -151,12 +170,15 @@ def require_active_dependencies(map_by_name: dict[str, ModuleManifest], resoluti
             if dependency not in map_by_name:
                 raise GeneratorError(manifest.path, f"Module '{name}' depends on '{dependency}', which has no manifest (missing module)")
             if dependency in resolution.map_reason:
-                raise GeneratorError(manifest.path, f"Module '{name}' depends on '{dependency}', which is {resolution.map_reason[dependency]}")
-            if parse_version(map_by_name[dependency].version) < parse_version(min_version):
+                # 게임 매니페스트에 적지 않은 키트도 게임 의존이다 — 고칠 곳은 게임이 아니라 그 키트의 매니페스트다.
+                hint = (f" — 키트는 적지 않아도 게임 의존이다. 게임이 늘 싣지 못하는 키트는 {describe_path(map_by_name[dependency].path)} 에 `{GAME_DEPENDENCY_KEY}: false` 를 적는다"
+                        if manifest.kind == "Game" and is_game_kit(dependency, map_by_name[dependency].kind) else "")
+                raise GeneratorError(manifest.path, f"Module '{name}' depends on '{dependency}', which is {resolution.map_reason[dependency]}{hint}")
+            if _parse_version(map_by_name[dependency].version) < _parse_version(min_version):
                 raise GeneratorError(manifest.path, f"Module '{name}' needs '{dependency}' {min_version} or later, but {map_by_name[dependency].version} is present")
 
 
-def collect_catalog(map_by_name: dict[str, ModuleManifest], resolution: BuildModuleResolution) -> list[str]:
+def _collect_catalog(map_by_name: dict[str, ModuleManifest], resolution: BuildModuleResolution) -> list[str]:
     """모듈 표에 둘 모듈. 쓰지 않아 뺀 키트는 두지 않고, 남긴 것의 의존이 빠졌으면 그것도 뺀다(표가 스스로 닫혀 있어야 모듈 창이 의존을 따라간다)."""
     list_kept = [name for name in resolution.list_name if name not in resolution.list_unused]
     changed = True
@@ -177,25 +199,30 @@ def resolve_build_modules(list_manifest: list[ModuleManifest], context: BuildMod
             raise GeneratorError(manifest.path, f"module '{manifest.name}' is declared twice")
         map_by_name[manifest.name] = manifest
     resolution = BuildModuleResolution(list_name=[manifest.name for manifest in list_manifest])
-    decide_activation(list_manifest, context, resolution)
+    _decide_activation(list_manifest, context, resolution)
     if context.prune_unused_kits:
-        resolution.list_unused = collect_unused_kits(resolution.list_active, map_by_name)
+        resolution.list_unused = _collect_unused_kits(resolution.list_active, map_by_name)
         for name in resolution.list_unused:
             resolution.map_reason[name] = f"not used by {context.game_name} (SW_BUILD_UNUSED_KITS=OFF)"
             resolution.list_active.remove(name)
-    deactivate_extensions(map_by_name, resolution)
-    require_active_dependencies(map_by_name, resolution)
-    resolution.list_load_order = sort_by_dependency(resolution.list_active, map_by_name)
+    _deactivate_extensions(map_by_name, resolution)
+    _require_active_dependencies(map_by_name, resolution)
+    resolution.list_load_order = _sort_by_dependency(resolution.list_active, map_by_name)
     if not context.static_rhi_module:   # 실행이 매니페스트를 읽어 모듈을 올리는 구성만(정적 구성은 링크가 정했다)
-        resolution.list_catalog = collect_catalog(map_by_name, resolution)
+        resolution.list_catalog = _collect_catalog(map_by_name, resolution)
     for kind in sorted({manifest.kind for manifest in list_manifest}):
-        resolution.map_kind_order[kind] = sort_by_dependency([manifest.name for manifest in list_manifest if manifest.kind == kind], map_by_name)
+        resolution.map_kind_order[kind] = _sort_by_dependency([manifest.name for manifest in list_manifest if manifest.kind == kind], map_by_name)
     return resolution
 
 
-def make_cmake_text(list_manifest: list[ModuleManifest], resolution: BuildModuleResolution) -> str:
-    """CMake 가 include 하는 전역 속성 줄. 쓰는 곳: `ModuleActivation.cmake` · `ModuleTargets.cmake` · `ModuleRegistry.cmake` · `RHIBackends.cmake` 의 `SW_MODULE_<이름>_*`."""
-    lines = ["# AUTO-GENERATED by Scripts/generators/resolve_modules.py — do not edit.", ""]
+def make_cmake_text(list_manifest: list[ModuleManifest], context: BuildModuleContext, resolution: BuildModuleResolution) -> str:
+    """
+    CMake 가 include 하는 전역 속성 줄. 쓰는 곳: `ModuleManifest.cmake` · `ModuleLibrary.cmake` · `ModuleKinds.cmake` · `ModuleRegistry.cmake` · `RHIBackends.cmake` 의 `SW_MODULE_<이름>_*`.
+
+    `SW_SHIPPING_RHI_BACKEND` 는 캐시의 `auto` 를 푼 이름이다(같은 이름의 보통 변수로 캐시를 가린다 — AutoOption.cmake 와 같은 방식). 동적 구성은 빈 글이다.
+    """
+    lines = ["# AUTO-GENERATED by Scripts/generators/resolve_modules.py — do not edit.", "",
+             f'set(SW_SHIPPING_RHI_BACKEND "{to_cmake_value(context.static_rhi_backend)}")']
 
     def add(name: str, value: object) -> None:
         lines.append(f'set_property(GLOBAL PROPERTY {name} "{to_cmake_value(value)}")')
@@ -203,8 +230,8 @@ def make_cmake_text(list_manifest: list[ModuleManifest], resolution: BuildModule
     add("SW_MODULE_NAMES", resolution.list_name)
     for manifest in list_manifest:
         prefix = f"SW_MODULE_{manifest.name}"
-        add(f"{prefix}_FILE", manifest.path.as_posix())
-        add(f"{prefix}_DIR", manifest.path.parent.as_posix())
+        # 폴더는 CMake 의 루트 글로 적는다 — 파이썬이 푼 절대 경로는 드라이브 글자의 대소문자가 `CMAKE_SOURCE_DIR` 과 다를 수 있고, 소스 훑기(`SourceTree.cmake`)는 앞머리 글로 견준다.
+        lines.append(f'set_property(GLOBAL PROPERTY {prefix}_DIR "${{CMAKE_SOURCE_DIR}}/Source/{to_cmake_value(manifest.folder)}")')
         add(f"{prefix}_KIND", manifest.kind)
         add(f"{prefix}_TARGETS", manifest.list_target)
         add(f"{prefix}_DEPENDENCIES", manifest.list_dependency)
@@ -216,7 +243,7 @@ def make_cmake_text(list_manifest: list[ModuleManifest], resolution: BuildModule
     return "\n".join(lines) + "\n"
 
 
-def make_module_lines(list_manifest: list[ModuleManifest], context: BuildModuleContext, resolution: BuildModuleResolution) -> list[str]:
+def _make_module_lines(list_manifest: list[ModuleManifest], context: BuildModuleContext, resolution: BuildModuleResolution) -> list[str]:
     """모듈 표의 `module` 줄. Server 실행 파일은 대상이 Server 하나라 따로 해석한 까닭을 적는다(서버를 짓지 않는 구성은 모두 꺼짐)."""
     if "Server" in context.build_targets:
         server_reason = resolve_build_modules(list_manifest, replace(context, target_type="Server", prune_unused_kits=False)).map_reason
@@ -235,19 +262,28 @@ def make_module_lines(list_manifest: list[ModuleManifest], context: BuildModuleC
     return lines
 
 
-def make_preview_command(context: BuildModuleContext) -> list[str]:
+def _make_preview_command(context: BuildModuleContext) -> list[str]:
     """모듈 창이 이 구성 그대로 다시 해석할 명령(`resolve` 줄). 정적 모듈 구성은 미리 볼 것이 없다."""
     command = [sys.executable, "-X", "utf8", "-m", "Scripts", "resolve-modules", "--platform", context.platform, "--configuration", context.configuration,
-               "--target-type", context.target_type, "--game-name", context.game_name]
+               "--target-type", context.target_type]
     return [*command, "--prune-unused-kits"] if context.prune_unused_kits else command
 
 
-def make_table_text(source_root: Path, list_manifest: list[ModuleManifest], context: BuildModuleContext, resolution: BuildModuleResolution) -> str:
-    lines = [f"source\t{source_root.as_posix()}", f"game\t{context.game_name}"]
-    if not context.static_rhi_module:
-        lines.append("\t".join(("resolve", *make_preview_command(context))))
-        lines.extend(make_module_lines(list_manifest, context, resolution))
-    return "\n".join(lines) + "\n"
+def make_table_lines(list_manifest: list[ModuleManifest], context: BuildModuleContext, resolution: BuildModuleResolution) -> list[str]:
+    if context.static_rhi_module:
+        return []
+    return ["\t".join(("resolve", *_make_preview_command(context))), *_make_module_lines(list_manifest, context, resolution)]
+
+
+def make_header_text(list_line: list[str]) -> str:
+    """모듈 표를 실행 파일에 넣는 헤더. 한 줄이 문자열 하나라 컴파일러의 리터럴 길이 상한에 닿지 않는다."""
+    literals = [line.replace("\\", "\\\\").replace('"', '\\"').replace("\t", "\\t") for line in list_line]
+    return "\n".join(["// AUTO-GENERATED by Scripts/generators/resolve_modules.py — do not edit.", "#pragma once", "",
+                      '#include "Core/Base/TypeAliases.h"', "", "namespace sw::config", "{",
+                      "    /** @brief 이 빌드의 모듈 표 줄입니다(끝은 nullptr). 정적 모듈 구성은 비어 있다. */",
+                      "    inline constexpr const utf8* kArrBuildModuleTableLine[] = {",
+                      *(f'        "{literal}",' for literal in literals),
+                      "        nullptr", "    };", "} // namespace sw::config"]) + "\n"
 
 
 def apply_toggle(list_manifest: list[ModuleManifest], toggle: str) -> list[ModuleManifest]:
@@ -261,36 +297,36 @@ def apply_toggle(list_manifest: list[ModuleManifest], toggle: str) -> list[Modul
 
 class ResolveModulesCommand(Command):
     name = "resolve-modules"
-    help = "모듈 매니페스트를 이 구성으로 해석해 ModuleResolution.cmake 와 모듈 표를 쓴다(sw_resolve_module_manifests 와 에디터 모듈 창이 부른다)"
 
     def add_arguments(self, parser: argparse.ArgumentParser) -> None:
-        parser.add_argument("--output", type=Path, help="쓸 파일(<빌드>/intermediate/config/ModuleResolution.cmake). 옆에 읽은 입력 목록 .deps 를 쓴다")
-        parser.add_argument("--table", type=Path, help="쓸 모듈 표(<빌드>/Bin/ModuleTable.txt)")
+        parser.add_argument("--output", type=Path, help="쓸 파일(<빌드>/Intermediate/Config/ModuleResolution.cmake). 옆에 읽은 입력 목록 .deps 를 쓴다")
+        parser.add_argument("--header", type=Path, help="쓸 모듈 표 헤더(<빌드>/Intermediate/Generated/sw/config/ModuleTable.gen.h)")
         parser.add_argument("--preview", default="", help="<모듈>=on|off 를 덮어 해석한 `module` 줄만 표준 출력에 낸다(파일을 쓰지 않는다)")
         parser.add_argument("--platform", required=True, help="SW_PLATFORM_NAME")
         parser.add_argument("--configuration", required=True, help="SW_CONFIGURATION_NAME")
         parser.add_argument("--target-type", required=True, choices=("Game", "Client", "Server"), help="SW_TARGET_TYPE")
-        parser.add_argument("--game-name", required=True, help="SW_GAME_NAME(꺼진 까닭 글)")
-        parser.add_argument("--static-rhi-backend", default="", help="정적 모듈 구성의 SW_SHIPPING_RHI_BACKEND")
-        parser.add_argument("--static-rhi-module", default="", help="그 백엔드의 모듈 이름. 주면 정적 모듈 구성이다")
+        parser.add_argument("--static-rhi-backend", default="", help="정적 모듈 구성이 링크할 백엔드 — auto 나 쿠킹 표 이름(캐시 SW_SHIPPING_RHI_BACKEND). 주면 정적 모듈 구성이다")
         parser.add_argument("--prune-unused-kits", action="store_true", help="SW_BUILD_UNUSED_KITS=OFF — 게임 의존으로 닿지 않는 키트를 끈다")
 
     def run(self, context: ScriptContext, args: argparse.Namespace) -> int:
-        build = BuildModuleContext(args.platform, args.configuration, args.target_type, args.game_name, args.static_rhi_backend, args.static_rhi_module, args.prune_unused_kits)
+        static_rhi_backend, static_rhi_module = "", ""
+        if args.static_rhi_backend:
+            static_rhi_backend, static_rhi_module = resolve_static_rhi_backend(args.platform, args.static_rhi_backend, CookContractConfig.load(context.root))
+        build = BuildModuleContext(args.platform, args.configuration, args.target_type, GAME_NAME, static_rhi_backend, static_rhi_module, args.prune_unused_kits)
         if args.preview:
             list_manifest = apply_toggle(read_module_manifests(context.root / "Source"), args.preview)
-            print("\n".join(make_module_lines(list_manifest, build, resolve_build_modules(list_manifest, build))))
+            print("\n".join(_make_module_lines(list_manifest, build, resolve_build_modules(list_manifest, build))))
             return ExitCode.PASSED
-        if args.output is None or args.table is None:
-            raise GeneratorError(SUBJECT, "--output and --table are required without --preview")
+        if args.output is None or args.header is None:
+            raise GeneratorError(SUBJECT, "--output and --header are required without --preview")
         output_dir = args.output.parent
         require_build_output_dir(output_dir)
-        require_build_output_dir(args.table.parent)
+        require_build_output_dir(args.header.parent)
         with record_read_files(context.root, output_dir) as read_files:
             list_manifest = read_module_manifests(context.root / "Source")
             resolution = resolve_build_modules(list_manifest, build)
-            write_generated_file(args.output, make_cmake_text(list_manifest, resolution), tag=TAG, report_unchanged=False,
+            write_generated_file(args.output, make_cmake_text(list_manifest, build, resolution), tag=TAG, report_unchanged=False,
                                  summary=f"{len(resolution.list_active)} of {len(list_manifest)} modules active")
-            write_generated_file(args.table, make_table_text(context.root, list_manifest, build, resolution), tag=TAG, report_unchanged=False)
+            write_generated_file(args.header, make_header_text(make_table_lines(list_manifest, build, resolution)), tag=TAG, report_unchanged=False)
         write_input_list(args.output.with_suffix(".deps"), read_files, tag=TAG)
         return ExitCode.PASSED

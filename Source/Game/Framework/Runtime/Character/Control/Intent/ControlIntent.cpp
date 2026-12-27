@@ -79,10 +79,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     ControlViewTick ControlViewTick::makeSeen( float64 serverTick )
     {
         return ControlViewTick{ static_cast<uint64>( MathUtil::max( 0.0, serverTick ) * static_cast<float64>( kUnitsPerTick ) ) };
@@ -112,10 +109,7 @@ namespace sw
     {
         _viewTick = ControlViewTick::makeSeen( MathUtil::clamp( _viewTick.getServerTick( highestTick ), lowestTick, highestTick ) );
     }
-} // namespace sw
 
-namespace sw
-{
     void ControlIntent::setButton( optional<int32> buttonIndex, bool bDown )
     {
         if ( isInRange( buttonIndex ) == false )
@@ -126,7 +120,7 @@ namespace sw
 
     bool ControlIntent::wasTriggered( optional<int32> buttonIndex ) const
     {
-        if ( isInRange( buttonIndex ) == false )
+        if ( isTriggerInRange( buttonIndex ) == false )
             return false;
         for ( const ControlTrigger& trigger : _listTrigger )
         {
@@ -139,7 +133,7 @@ namespace sw
     bool ControlIntent::addTrigger( optional<int32> buttonIndex, float32 yaw, float32 pitch, ControlViewTick viewTick )
     {
         const bool bFull = _listTrigger.size() >= static_cast<size_t>( kMaxTriggers );
-        if ( bFull || isInRange( buttonIndex ) == false )
+        if ( bFull || isTriggerInRange( buttonIndex ) == false )
             return false;
         _listTrigger.push_back( ControlTrigger{ *buttonIndex, yaw, pitch, viewTick } );
         return true;
@@ -227,7 +221,7 @@ namespace sw
         writer.writeVarUint( _listTrigger.size() );
         for ( const ControlTrigger& trigger : _listTrigger )
         {
-            bWritten = bWritten && writer.writeInt( trigger.getButton(), 0, kButtonCount - 1 ) &&
+            bWritten = bWritten && writer.writeInt( trigger.getButton(), 0, kTriggerIndexCount - 1 ) &&
                        Internal::writeValue( writer, trigger.getYaw(), kAngleStepsPerRadian, Internal::kYawMaxStep ) &&
                        Internal::writeValue( writer, trigger.getPitch(), kAngleStepsPerRadian, Internal::kPitchMaxStep );
             trigger.getViewTick().write( writer );
@@ -251,9 +245,9 @@ namespace sw
     {
         using Internal = ControlIntentInternal;
         bool bRead     = Internal::readMove( reader, _move ) &&
-                     Internal::readValue( reader, kAxisSteps, Internal::kAxisMaxStep, _moveUp ) &&
-                     Internal::readValue( reader, kAngleStepsPerRadian, Internal::kYawMaxStep, _controlYaw ) &&
-                     Internal::readValue( reader, kAngleStepsPerRadian, Internal::kPitchMaxStep, _controlPitch );
+                         Internal::readValue( reader, kAxisSteps, Internal::kAxisMaxStep, _moveUp ) &&
+                         Internal::readValue( reader, kAngleStepsPerRadian, Internal::kYawMaxStep, _controlYaw ) &&
+                         Internal::readValue( reader, kAngleStepsPerRadian, Internal::kPitchMaxStep, _controlPitch );
         for ( float32& analog : _arrAnalog )
         {
             bRead = bRead && Internal::readValue( reader, kAxisSteps, Internal::kAxisMaxStep, analog );
@@ -264,7 +258,7 @@ namespace sw
         const uint32 triggerCount = reader.readCount( static_cast<uint32>( kMaxTriggers ) ); // 상한을 넘는 수는 깨진 것이다(할당하지 않는다)
         for ( uint32 triggerIndex = 0; bRead && reader.hasFailed() == false && triggerIndex < triggerCount; ++triggerIndex )
         {
-            const int32 buttonIndex = reader.readInt( 0, kButtonCount - 1 );
+            const int32 buttonIndex = reader.readInt( 0, kTriggerIndexCount - 1 );
             float32     yaw         = 0.0f;
             float32     pitch       = 0.0f;
             bRead                   = Internal::readValue( reader, kAngleStepsPerRadian, Internal::kYawMaxStep, yaw ) && Internal::readValue( reader, kAngleStepsPerRadian, Internal::kPitchMaxStep, pitch );

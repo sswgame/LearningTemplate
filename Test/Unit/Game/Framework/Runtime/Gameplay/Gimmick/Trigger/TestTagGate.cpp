@@ -9,9 +9,9 @@
 
 #include "Game/Framework/Runtime/Gameplay/Gimmick/Trigger/TagGateComponent.h"
 
-#include "Foundation/Reflection/TypeInfo.h"
 #include "Framework/TestCaseRegistration.h"
 #include "Framework/TestTags.h"
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 
 SW_TEST_FILE_BEGIN( TestTagGate )
 
@@ -26,10 +26,8 @@ SW_TEST_CASE( TagGateTest, InactiveObjectDoesNotOpenTheGate )
     (void)pGateObject->addComponent<SceneComponent>();
     (void)pKey->addComponent<SceneComponent>();
     pKey->addTag( "Test.Key"_tag );
-    TagGateComponent* const   pGate         = pGateObject->addComponent<TagGateComponent>();
-    const PropertyInfo* const pRequiredTags = TagGateComponent::StaticType()->findProperty( hashed_string( "_requiredTags" ) );
-    SW_REQUIRE_NOT_NULL( pRequiredTags );
-    static_cast<TagContainer*>( pRequiredTags->getRawPointer( static_cast<void*>( pGate ) ) )->addTag( "Test.Key"_tag );
+    TagGateComponent* const pGate = pGateObject->addComponent<TagGateComponent>();
+    test::ReflectedFieldRead::edit<TagContainer>( *pGate, "_requiredTags" ).addTag( "Test.Key"_tag );
     manager.beginPlay();
 
     pKey->setActive( false );

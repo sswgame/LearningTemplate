@@ -16,10 +16,7 @@ namespace sw
     struct quaternion;
     /** @brief 4x4 변환 행렬입니다. 정의는 MatrixMath.h 에 있습니다. */
     struct float4x4;
-} // namespace sw
 
-namespace sw
-{
     // ------------------------------------------------------------------------------
     // 1) VectorBase — float2 · float3 · float4 · double3 의 성분별 공통 연산(CRTP)
     // ------------------------------------------------------------------------------
@@ -64,6 +61,34 @@ namespace sw
         static TScalar getDistanceSquaredToSegment( const TVector& point, const TVector& from, const TVector& to ) noexcept
         {
             return getDistanceSquared( point, getClosestPointOnSegment( point, from, to ) );
+        }
+        /** @brief 두 선분 @p fromA → @p toA, @p fromB → @p toB 의 최단 거리 제곱입니다. 길이가 거의 0 인 선분은 점입니다(언리얼 `FMath::SegmentDistToSegment`). */
+        static TScalar getDistanceSquaredBetweenSegments( const TVector& fromA, const TVector& toA, const TVector& fromB, const TVector& toB ) noexcept
+        {
+            const TVector alongA      = toA - fromA;
+            const TVector alongB      = toB - fromB;
+            const TVector between     = fromA - fromB;
+            const TScalar lengthA     = alongA.getLengthSquared();
+            const TScalar lengthB     = alongB.getLengthSquared();
+            const TScalar projectionB = alongB.dot( between );
+            const TScalar kEpsilon    = TScalar( MathUtil::kEpsilon );
+            TScalar       ratioA      = TScalar( 0 );
+            TScalar       ratioB      = TScalar( 0 );
+            if ( lengthA > kEpsilon )
+            {
+                const TScalar projectionA = alongA.dot( between );
+                const TScalar crossing    = alongA.dot( alongB );
+                const TScalar determinant = lengthA * lengthB - crossing * crossing;
+                // 나란하면 A 의 시작점에서 시작한다
+                ratioA = determinant > kEpsilon ? MathUtil::clamp( ( crossing * projectionB - projectionA * lengthB ) / determinant, TScalar( 0 ), TScalar( 1 ) ) : TScalar( 0 );
+                ratioB = lengthB > kEpsilon ? MathUtil::clamp( ( crossing * ratioA + projectionB ) / lengthB, TScalar( 0 ), TScalar( 1 ) ) : TScalar( 0 );
+                ratioA = MathUtil::clamp( ( crossing * ratioB - projectionA ) / lengthA, TScalar( 0 ), TScalar( 1 ) ); // 자른 B 에 가장 가까운 A 의 점
+            }
+            else if ( lengthB > kEpsilon )
+            {
+                ratioB = MathUtil::clamp( projectionB / lengthB, TScalar( 0 ), TScalar( 1 ) );
+            }
+            return ( fromA + alongA * ratioA - fromB - alongB * ratioB ).getLengthSquared();
         }
 
         /** @brief 성분별 최솟값으로 된 벡터를 반환합니다. */
@@ -149,10 +174,10 @@ namespace sw
             { return MathUtil::isFinite( value ); }, self() );
         }
         /** @brief 성분마다 차이가 @p tolerance 보다 작으면 true 입니다(언리얼 `Equals( V, Tolerance )`). `==` 는 허용치가 `MathUtil::kEpsilon` 으로 고정이다. */
-        bool nearEqual( const TVector& other, TScalar tolerance ) const noexcept
+        bool isNearlyEqual( const TVector& other, TScalar tolerance ) const noexcept
         {
             return all( [tolerance]( TScalar a, TScalar b )
-            { return MathUtil::nearEqual( a, b, tolerance ); }, self(), other );
+            { return MathUtil::isNearlyEqual( a, b, tolerance ); }, self(), other );
         }
 
         /** @brief 다른 벡터와의 내적을 구합니다. */
@@ -164,10 +189,10 @@ namespace sw
 
         /**
          * @brief 정규화한 사본을 반환합니다. 길이가 0 이면(NaN 도) 0 벡터입니다.
-         * @details 제자리 판을 두지 않는다. const 아닌 값에서 같은 이름의 제자리 판이 골라져 원본을 몰래 바꿨다(제자리로 쓸 때는 `v = v.normalize()` 로 대입을 드러낸다).
+         * @details 제자리 판을 두지 않는다. const 아닌 값에서 같은 이름의 제자리 판이 골라져 원본을 몰래 바꿨다(제자리로 쓸 때는 `v = v.normalized()` 로 대입을 드러낸다).
          *          언리얼 `FVector::GetSafeNormal` · 유니티 `Vector3.normalized` 처럼 값만 돌려준다.
          */
-        [[nodiscard]] TVector normalize() const noexcept
+        [[nodiscard]] TVector normalized() const noexcept
         {
             const TScalar lengthSquared = getLengthSquared();
             if ( lengthSquared > TScalar( 0 ) )
@@ -175,7 +200,7 @@ namespace sw
             return TVector::Zero;
         }
         /** @brief 정규화한 사본입니다. 길이가 @p minLength 이하이거나 유한하지 않으면 @p fallback 입니다(방향이 없는 입력 — 문턱은 부르는 쪽의 단위가 정한다). */
-        TVector normalizeOr( const TVector& fallback, TScalar minLength ) const noexcept
+        TVector normalizedOr( const TVector& fallback, TScalar minLength ) const noexcept
         {
             const TScalar length = getLength();
             if ( length <= minLength || MathUtil::isFinite( length ) == false )
@@ -183,11 +208,20 @@ namespace sw
             return self() / length;
         }
 
-        /** @brief 각 성분을 minValue ~ maxValue 로 자른 사본을 반환합니다. 제자리 판(`clamp`)은 `normalize` 와 같은 까닭으로 두지 않는다. */
+        /** @brief 각 성분을 minValue ~ maxValue 로 자른 사본을 반환합니다. 제자리 판(`clamp`)은 `normalized` 와 같은 까닭으로 두지 않는다. */
         [[nodiscard]] TVector clamped( const TVector& minValue, const TVector& maxValue ) const noexcept
         {
             return each( []( TScalar value, TScalar low, TScalar high )
             { return MathUtil::clamp( value, low, high ); }, self(), minValue, maxValue );
+        }
+
+        /** @brief @p from 에서 @p to 쪽으로 @p maxDistance 만큼 옮긴 점입니다. 지나치지 않습니다(유니티 `Vector3.MoveTowards`). */
+        [[nodiscard]] static TVector moveToward( const TVector& from, const TVector& to, TScalar maxDistance ) noexcept
+        {
+            const TScalar distance = getDistance( from, to );
+            if ( distance <= maxDistance )
+                return to;
+            return from + ( to - from ) * ( maxDistance / distance );
         }
 
         /** @brief 길이가 @p maxLength 를 넘으면 그 길이로 줄인 사본이고, 아니면 그대로입니다(언리얼 `GetClampedToMaxSize`). 입력 축 · 조종 방향을 단위 원 안에 둘 때 씁니다. */
@@ -205,11 +239,11 @@ namespace sw
         /** @brief 길이의 제곱을 반환합니다. */
         TScalar getLengthSquared() const noexcept { return dot( self() ); }
 
-        /** @brief 성분마다 `MathUtil::nearEqual`(기본 허용치)로 같은지 비교합니다. */
+        /** @brief 성분마다 `MathUtil::isNearlyEqual`(기본 허용치)로 같은지 비교합니다. */
         bool operator==( const TVector& other ) const noexcept
         {
             return all( []( TScalar a, TScalar b )
-            { return MathUtil::nearEqual( a, b ); }, self(), other );
+            { return MathUtil::isNearlyEqual( a, b ); }, self(), other );
         }
         /** @brief 다른지 비교합니다. */
         bool operator!=( const TVector& other ) const noexcept { return ( *this == other ) == false; }
@@ -507,13 +541,12 @@ namespace sw
 
         /**
          * @brief 세 성분을 연속된 float 배열로 봅니다.
-         * @details `&v._x` 를 `const float32*` 로 넘겨 `[1]` · `[2]` 를 읽는 코드가 여럿 있습니다. 형식상으로는 배열이 아닌 멤버를
-         *          배열처럼 읽는 것이라 정적 분석기가 경계 위반으로 짚습니다. 그 가정을 이 함수 한 곳에 모으고, 아래 static_assert 가
-         *          가정(패딩 없음)을 컴파일 타임에 지킵니다.
+         * @details 객체 주소를 돌려준다. 첫 멤버의 주소(`&_x`)는 정적 분석기가 float 한 칸짜리 영역으로 보아, 그 포인터로 `[1]` · `[2]` 를 읽는
+         *          코드를 경계 위반으로 짚는다. 표준 배치 형식이라 두 주소는 같고, 아래 static_assert 가 가정(패딩 없이 3 칸)을 컴파일 타임에 지킵니다.
          */
-        const float32* data() const noexcept { return &_x; }
+        const float32* data() const noexcept { return reinterpret_cast<const float32*>( this ); }
         /** @brief 쓰기 가능한 오버로드입니다. */
-        float32* data() noexcept { return &_x; }
+        float32* data() noexcept { return reinterpret_cast<float32*>( this ); }
 
         /** @brief (0, 0, 0) 으로 둡니다. */
         constexpr float3() noexcept
@@ -561,7 +594,7 @@ namespace sw
         /** @brief 높이(y)를 뺀 수평(XZ 평면) 거리의 제곱을 구합니다. */
         static float32 getHorizontalDistanceSquared( const float3& from, const float3& to ) noexcept;
 
-        /** @brief 높이(y)를 0 으로 둔 수평(XZ 평면) 사본입니다. 수평 방향은 `getHorizontal().normalizeOr( … )` 다(언리얼 `FVector::GetSafeNormal2D`). */
+        /** @brief 높이(y)를 0 으로 둔 수평(XZ 평면) 사본입니다. 수평 방향은 `getHorizontal().normalizedOr( … )` 다(언리얼 `FVector::GetSafeNormal2D`). */
         float3 getHorizontal() const noexcept { return float3{ _x, 0.0f, _z }; }
 
         /** @brief 성분별 곱(스케일 적용 · 색 곱)입니다. `operator*` 는 스칼라 곱만이라 손으로 세 성분을 적던 자리가 쓴다. */
@@ -601,7 +634,7 @@ namespace sw
         /** @brief 두 벡터 사이의 각도(라디안)를 구합니다. */
         SW_API float32 getAngleBetween( const float3& other ) const noexcept;
     };
-    static_assert( sizeof( float3 ) == 3 * sizeof( float32 ), "float3 must be 3 contiguous floats" );
+    static_assert( std::is_standard_layout_v<float3> && sizeof( float3 ) == 3 * sizeof( float32 ), "float3 must be 3 contiguous floats" );
 
     // ------------------------------------------------------------------------------
     // 4) float4 — 동차 좌표 · RGBA. HLSL float4 와 같은 배치
@@ -728,10 +761,7 @@ namespace sw
         float3 toFloat3() const noexcept { return float3{ static_cast<float32>( _x ), static_cast<float32>( _y ), static_cast<float32>( _z ) }; }
     };
     static_assert( sizeof( double3 ) == 3 * sizeof( float64 ), "double3 must be 3 contiguous doubles" );
-} // namespace sw
 
-namespace sw
-{
     inline float32 float3::getHorizontalDistance( const float3& from, const float3& to ) noexcept
     {
         return MathUtil::sqrt( getHorizontalDistanceSquared( from, to ) );
@@ -783,7 +813,7 @@ namespace sw
     {
         constexpr float32 kMaxHelperAlignment = 0.9f;
         const float3      helper              = MathUtil::abs( normal._y ) < kMaxHelperAlignment ? float3{ 0.0f, 1.0f, 0.0f } : float3{ 1.0f, 0.0f, 0.0f };
-        outTangent                            = helper.cross( normal ).normalize();
+        outTangent                            = helper.cross( normal ).normalized();
         outBitangent                          = normal.cross( outTangent );
     }
 

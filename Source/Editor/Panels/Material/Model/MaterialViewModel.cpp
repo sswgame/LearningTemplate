@@ -13,6 +13,7 @@
 
 #include "Engine/Data/Content/AssetPaths.h"
 #include "Engine/Rendering/Graphics/Material/Material.h"
+#include "Engine/Rendering/Graphics/Mesh/MeshAssetFormat.h"
 #include "Engine/Rendering/Visual/Component/MeshComponent.h"
 #include "Engine/Text/Localization/LocalizedText.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
@@ -26,6 +27,7 @@ namespace sw::editor
         , _name{}
         , _shaderPath{}
         , _previewMaterialPath{}
+        , _previewModel{ MeshAssetFormat::kBuiltinSphere }
         , _previewSubject{}
         , _previewRedMinusBlue{ 0.0f }
         , _bPreviewDrawn{ SW_FALSE }
@@ -126,27 +128,35 @@ namespace sw::editor
         EditorViewportPreview::applyMaterial( _material.get(), path );
     }
 
-    void MaterialViewModel::writeFloats( string& out, const float32* pValue, uint32 count )
+    void MaterialViewModel::writeFloats( string& outValue, const float32* pValue, uint32 count )
     {
         // float32 의 가장 짧은 왕복 표기로 써서 다시 읽으면 같은 값이다(`%g` 의 유효 6 자리는 끌 때마다 값을 깎는다).
-        out.clear();
+        outValue.clear();
         const uint32 writeCount = count < 4 ? count : 4;
         for ( uint32 index = 0; index < writeCount; ++index )
         {
             if ( index > 0 )
-                out += ',';
-            StringUtil::appendNumber( out, pValue[index] );
+                outValue += ',';
+            StringUtil::appendNumber( outValue, pValue[index] );
         }
     }
 
     void MaterialViewModel::populateScene( Scene& scene )
     {
-        GameObject*    pSubject = editor::spawnPreviewSubject( scene );
+        GameObject*    pSubject = editor::EditorSceneUtil::spawnPreviewSubject( scene );
         MeshComponent* pMesh    = pSubject != nullptr ? pSubject->addComponent<MeshComponent>() : nullptr;
         if ( pMesh != nullptr )
-            pMesh->setMeshID( "Sphere" );
+            pMesh->setMeshID( _previewModel );
         _previewSubject = pSubject != nullptr ? pSubject->getHandle() : GameObjectHandle{};
         _previewMaterialPath.clear(); // 새 씬의 구에는 아직 머티리얼이 없다
+    }
+
+    void MaterialViewModel::setPreviewModel( Scene* pScene, string_view meshID )
+    {
+        _previewModel        = meshID;
+        MeshComponent* pMesh = findPreviewSubject( pScene );
+        if ( pMesh != nullptr )
+            pMesh->setMeshID( _previewModel );
     }
 
     void MaterialViewModel::syncPreviewSubject( Scene* pScene, string_view path )
@@ -167,7 +177,7 @@ namespace sw::editor
         _bPreviewDrawn       = SW_TRUE;
     }
 
-    bool MaterialViewModel::findPreviewRedMinusBlue( float32& outValue ) const
+    bool MaterialViewModel::tryGetPreviewRedMinusBlue( float32& outValue ) const
     {
         if ( _bPreviewDrawn == false )
             return false;
@@ -183,7 +193,7 @@ namespace sw::editor
 
     MeshComponent* MaterialViewModel::findPreviewSubject( Scene* pScene ) const
     {
-        GameObject* pSubject = findObjectInScene( pScene, _previewSubject );
+        GameObject* pSubject = EditorSceneUtil::findObjectInScene( pScene, _previewSubject );
         return pSubject != nullptr ? pSubject->getComponent<MeshComponent>() : nullptr;
     }
 } // namespace sw::editor

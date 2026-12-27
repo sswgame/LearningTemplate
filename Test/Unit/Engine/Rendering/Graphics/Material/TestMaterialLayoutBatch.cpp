@@ -8,7 +8,7 @@
 #include "Engine/Rendering/Graphics/Shader/Reflection/ShaderReflectionData.h"
 
 #include "Framework/TestCaseRegistration.h"
-#include "Unit/Engine/Rendering/Graphics/Shader/Compile/FakeShaderBytecodeScope.h"
+#include "Unit/Engine/Rendering/Graphics/Shader/Compile/ScopedFakeShaderBytecode.h"
 #include "Unit/Engine/Rendering/Graphics/Texture/FakeBindlessFactory.h"
 
 SW_TEST_FILE_BEGIN( TestMaterialLayoutBatch )
@@ -23,7 +23,7 @@ namespace
     {
         // XML 순서(_color, _roughness)와 스키마 순서(_roughness, _color)가 다르다. 맞추지 않은 바이트는 XML 순서라 맞춘 바이트와 갈린다.
         static constexpr const utf8* kMaterial = R"(<?xml version="1.0" encoding="utf-8"?>
-<MaterialDef formatVersion="0" name="LayoutBatch" shaderPath="engine/shaders/pbr_lit.hlsl" surfaceModel="Lit" alphaMode="Opaque">
+<MaterialDef formatVersion="0" name="LayoutBatch" shaderPath="engine/shaders/surface/pbr_lit.hlsl" surfaceModel="Lit" alphaMode="Opaque">
 	<_properties>
 		<item name="_color" type="Color" defaultValue="0.25 0.5 0.75 1"/>
 		<item name="_roughness" type="Range" defaultValue="0.125" min="0.0" max="1.0"/>
@@ -89,7 +89,7 @@ SW_TEST_CASE( MaterialLayoutBatchTest, BatchMatchesOneByOne )
 {
     using Util = MaterialLayoutBatchTestUtil;
     test::FakeBindlessFactory        device;
-    const test::FakeShaderBytecodeScope shaders{ make_unique<Util::SchemaProvider>() };
+    const test::ScopedFakeShaderBytecode shaders{ make_unique<Util::SchemaProvider>() };
     const MaterialRenderInputs       inputs  = MaterialRenderInputs::capture(); // 공급자를 바꾼 뒤 읽는다(바꾸기가 캐시를 비운다)
     const RHIBackend                 backend = device.getBackendType();
 

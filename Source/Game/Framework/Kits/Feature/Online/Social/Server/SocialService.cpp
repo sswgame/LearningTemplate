@@ -6,7 +6,8 @@
 #include "Core/Serialization/BitWriter.h"
 
 #include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/AccountPresence.h"
-#include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/IExperienceRate.h"
+#include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/IBalanceChangedListener.h"
+#include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/IExperienceRateSource.h"
 #include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/OnlinePushRelay.h"
 #include "Game/Framework/Kits/Feature/Online/Social/Runtime/SocialProtocol.h"
 #include "Game/Framework/Kits/Feature/Online/Social/Server/SocialCounts.h"
@@ -24,6 +25,7 @@ namespace sw
         , _pGuildLogic{ nullptr }
         , _pPresence{ nullptr }
         , _pExperienceRate{ nullptr }
+        , _pBalanceNotification{ nullptr }
     {
     }
 
@@ -40,10 +42,11 @@ namespace sw
         detachHost();
         _calls.clear();
         _listJoinedAccount.clear();
-        _pSocialLogic    = nullptr;
-        _pGuildLogic     = nullptr;
-        _pPresence       = nullptr;
-        _pExperienceRate = nullptr;
+        _pSocialLogic         = nullptr;
+        _pGuildLogic          = nullptr;
+        _pPresence            = nullptr;
+        _pExperienceRate      = nullptr;
+        _pBalanceNotification = nullptr;
         setReady( false );
     }
 
@@ -303,6 +306,14 @@ namespace sw
 
         completeAllByMethod( *_pSocialLogic, _listSocialScratch );
         completeAllByMethod( *_pGuildLogic, _listGuildScratch );
+        if ( _pBalanceNotification != nullptr )
+        {
+            for ( const GuildCompletion& completion : _listGuildScratch )
+            {
+                if ( completion._result == SocialResult::Ok )
+                    _pBalanceNotification->notifyChanges( completion._listBalanceChange );
+            }
+        }
         sendNotifications( host );
     }
 
@@ -392,14 +403,11 @@ namespace sw
         _pGuildLogic->pollNotifications( _listNotificationScratch );
         for ( const SocialNotification& notification : _listNotificationScratch )
         {
-            sendPushOrRelay( host, _pPresence, notification._recipientID, SocialPushName::Notification, notification );
+            sendPushOrRelay( host, _pPresence, notification._recipientID, SocialPushID::Notification, notification );
         }
         _listNotificationScratch.clear();
     }
-} // namespace sw
 
-namespace sw
-{
     // 다른 서버에 접속한 계정에게 가는 알림이다. 받는 서버가 이 항목으로 자기 빌드의 번호와 B 를 만든다(OnlinePushRelay.h).
     const OnlinePushRelayEntry kSocialNotificationRelay{ "Social.Notification", SocialMethod::Notification{}, SocialProtocol::MessageTypes{} };
 } // namespace sw

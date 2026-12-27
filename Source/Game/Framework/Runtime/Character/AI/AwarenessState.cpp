@@ -43,24 +43,24 @@ namespace sw
 
         if ( bSeen && _suspicion >= 1.0f )
         {
-            _stage     = AwarenessStage::Alerted;
+            _stage     = AwarenessLevel::Alerted;
             _bCautious = SW_TRUE;
             return;
         }
-        if ( _stage == AwarenessStage::Alerted )
+        if ( _stage == AwarenessLevel::Alerted )
         {
             if ( _quietTime >= settings._loseSightDelay.toSecondsFloat32() )
                 startSearch( settings );
             return;
         }
-        if ( _stage == AwarenessStage::Searching )
+        if ( _stage == AwarenessLevel::Searching )
         {
             _searchTime += deltaTime;
             if ( bSensed )
                 _searchTime = 0.0f;
             if ( _searchTime >= settings._searchDuration.toSecondsFloat32() )
             {
-                _stage     = AwarenessStage::Suspicious;
+                _stage     = AwarenessLevel::Suspicious;
                 _suspicion = settings._suspiciousThreshold;
             }
             return;
@@ -72,7 +72,7 @@ namespace sw
         }
         if ( bSensed == false )
             _suspicion = MathUtil::max( 0.0f, _suspicion - settings._decayRate * deltaTime );
-        _stage = _suspicion >= settings._suspiciousThreshold && _suspicion > 0.0f ? AwarenessStage::Suspicious : AwarenessStage::Unaware;
+        _stage = _suspicion >= settings._suspiciousThreshold && _suspicion > 0.0f ? AwarenessLevel::Suspicious : AwarenessLevel::Unaware;
     }
 
     void AwarenessState::investigate( const AwarenessSettings& settings, const float3& position )
@@ -80,13 +80,13 @@ namespace sw
         _lastKnownPosition = position;
         _quietTime         = 0.0f;
         _bCautious         = SW_TRUE;
-        if ( _stage != AwarenessStage::Alerted )
+        if ( _stage != AwarenessLevel::Alerted )
             startSearch( settings );
     }
 
     void AwarenessState::startSearch( const AwarenessSettings& settings )
     {
-        _stage      = AwarenessStage::Searching;
+        _stage      = AwarenessLevel::Searching;
         _searchTime = 0.0f;
         _suspicion  = settings._searchThreshold;
     }
@@ -95,13 +95,13 @@ namespace sw
     {
         switch ( _stage )
         {
-            case AwarenessStage::Unaware:
+            case AwarenessLevel::Unaware:
                 return hashed_string( "Unaware" );
-            case AwarenessStage::Suspicious:
+            case AwarenessLevel::Suspicious:
                 return hashed_string( "Suspicious" );
-            case AwarenessStage::Searching:
+            case AwarenessLevel::Searching:
                 return hashed_string( "Searching" );
-            case AwarenessStage::Alerted:
+            case AwarenessLevel::Alerted:
                 return hashed_string( "Alerted" );
         }
         return hashed_string{}; // 열거자는 위가 전부다(covered-switch) — 닿지 않는다

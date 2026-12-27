@@ -9,7 +9,7 @@
 #include "Core/Container/vector.h"
 #include "Core/String/Name/hashed_string.h"
 
-#include "Foundation/Reflection/TextAddress.h"
+#include "Foundation/Reflection/TypedAddress.h"
 
 namespace sw
 {
@@ -44,10 +44,7 @@ namespace sw::editor
         float32 _dragSpeed{ 0.0f }; ///< 픽셀당 표시 값의 변화량. 0 이면 타입의 기본값을 쓴다
         string  _suffix{};          ///< 서식 뒤에 붙는 단위 문자열. 없으면 비어 있다
     };
-} // namespace sw::editor
 
-namespace sw::editor
-{
     /**
      * @brief 숫자 프로퍼티의 두 범위입니다. 위젯(슬라이더, 드래그)이 움직이는 범위와 값이 머무르는 허용 범위가 있으며, 값은 저장 단위입니다.
      * @details 위젯 범위는 `UIMin` 과 `UIMax` 가 있으면 그 값이고, 없으면 허용 범위(`Min`, `Max`)이다. 허용 범위는 항상 `Min` 과 `Max` 이며, 위젯이
@@ -65,10 +62,7 @@ namespace sw::editor
         bool    _bHasClampMax{ false };
         bool    _bSlider{ false }; ///< 슬라이더로 그린다. UIMin 과 UIMax 가 모두 있거나, Min 과 Max 가 모두 있고 `Meta = "Slider"` 일 때다
     };
-} // namespace sw::editor
 
-namespace sw::editor
-{
     struct PropertyGridDisplay;
 
     /** @brief 묶음의 한 줄입니다 — 프로퍼티와 그 표시 정보. 줄이 곁에 들어 행을 그릴 때 프로퍼티 주소로 다시 찾지 않는다(언리얼 `FPropertyNode` 가 표시 정보를 드는 자리). */
@@ -84,10 +78,7 @@ namespace sw::editor
         string                   _category;
         vector<PropertyGridItem> _listItem;
     };
-} // namespace sw::editor
 
-namespace sw::editor
-{
     /**
      * @struct PropertyGridLayout
      * @brief 컴포넌트 인스펙터의 배치 규칙입니다. 상속 단계(기반에서 파생 순서)로 조립합니다.

@@ -2,6 +2,7 @@
 
 #include "Game/Framework/Runtime/Character/Combat/Health/RegenGauge.h"
 
+#include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
 
 #include "Engine/Data/Serialization/Serializer/Archive.h"
@@ -23,9 +24,24 @@ namespace sw
 
     bool RegenGauge::initialize( const RegenGaugeRules& settings )
     {
-        if ( ConfigRangeUtil::acceptRanges( settings, "RegenGauge" ) == false )
+        if ( ConfigRangeUtil::validateRanges( settings, "RegenGauge" ) == false )
             return false;
         applySettings( settings );
+        _bSettingsGiven = SW_TRUE;
+        return true;
+    }
+
+    bool RegenGauge::replaceSettings( const RegenGaugeRules& settings )
+    {
+        if ( ConfigRangeUtil::validateRanges( settings, "RegenGauge" ) == false )
+            return false;
+        if ( _value > settings._max + _maxBonus )
+        {
+            SW_LOG_ERROR_ID( "RegenGauge.RestoredStateAboveSettings", "RegenGauge: the restored value %# is above the settings max %#", _value, settings._max + _maxBonus );
+            return false;
+        }
+        _settings       = settings;
+        _bSettingsGiven = SW_TRUE;
         return true;
     }
 
@@ -181,6 +197,9 @@ namespace sw
 
     void RegenGauge::validateRead( ValidationContext& context ) const
     {
+        // 설정을 받기 전에는 최대를 모른다 — `replaceSettings` 가 본다
+        if ( _bSettingsGiven == SW_FALSE )
+            return;
         if ( ( _value <= getMax() ) == false ) // 칸 사이 검사 — 최대는 설정 + 보너스다
             context.addError( "regen gauge value is above its max" );
     }

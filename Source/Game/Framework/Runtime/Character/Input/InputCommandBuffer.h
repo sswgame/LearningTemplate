@@ -28,10 +28,7 @@ namespace sw
         PROPERTY( Min = 0, Max = 9 )
         uint8 _direction{ 5 }; ///< 넘패드 1..9. 0 은 입력이 방향을 적지 않은 경우라 받는다
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 커맨드의 한 단계입니다. */
     struct InputCommandStep
     {
@@ -39,10 +36,7 @@ namespace sw
         uint8  _direction{ 0 };    ///< 0 = 상관없음, 1..9 = 앞 기준 넘패드
         uint8  _bHold{ SW_FALSE }; ///< 방향을 새로 넣지 않아도 된다(누르고 있기)
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 기술 하나의 커맨드입니다. */
     struct InputCommand
     {
@@ -51,10 +45,7 @@ namespace sw
         int32                    _maxGap{ 10 };  ///< 단계 사이 최대 틱
         int32                    _priority{ 0 }; ///< 여럿이 완성되면 높은 것이 이긴다. 같으면 단계가 많은 것, 그것도 같으면 방향과 버튼을 더 많이 적은 것이 이긴다("qcf+1" 과 "d/f+1" 이 "1" 을 이긴다)
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class InputCommandParser
      * @brief 철권 표기를 읽습니다. 쉼표로 단계를 나누고, 단계는 `방향+버튼+버튼` 입니다.
@@ -80,10 +71,7 @@ namespace sw
     private:
         vector<string> _listButtonName;
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class InputCommandBuffer
      * @brief 지난 몇십 틱의 입력을 쌓아 둔 버퍼입니다. 매 고정 틱 `push` 한 뒤 `findCompleted` 로 이번 틱에 끝난 커맨드를 고릅니다.

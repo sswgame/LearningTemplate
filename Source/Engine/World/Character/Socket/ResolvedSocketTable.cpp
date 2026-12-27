@@ -23,10 +23,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     ResolvedSocketTable::ResolvedSocketTable()
         : _listSlot{}
         , _listUnit{}
@@ -44,7 +41,7 @@ namespace sw
         _listUnit.clear();
     }
 
-    hashed_string ResolvedSocketTable::makeFullName( const hashed_string& prefix, const hashed_string& name ) const
+    hashed_string ResolvedSocketTable::makeFullName( const hashed_string& prefix, const hashed_string& name )
     {
         if ( prefix.empty() )
             return name;

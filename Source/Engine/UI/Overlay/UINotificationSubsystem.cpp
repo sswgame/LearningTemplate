@@ -202,7 +202,7 @@ namespace sw
             clear();
     }
 
-    const utf8* UINotificationSubsystem::findGameInstanceState() const
+    const utf8* UINotificationSubsystem::findGameInstanceStateName() const
     {
         return _listVisible.empty() && _listQueued.empty() && _listFading.empty() ? nullptr : "notifications";
     }
@@ -302,12 +302,9 @@ namespace sw
         if ( pParent != nullptr )
             (void)pParent->removeChild( pWidget ); // 부모에서 찾은 위젯이라 항상 제거된다
     }
-} // namespace sw
 
-namespace sw
-{
     SW_ENGINE_SUBSYSTEM_SLOT( UINotificationSubsystem );
-    SW_ENGINE_SUBSYSTEM( UINotificationSubsystem, Startup, []( engine::EngineSubsystemFactoryScope& scope, engine::EngineSubsystemBuild& /*build*/ )
+    SW_ENGINE_SUBSYSTEM( UINotificationSubsystem, Startup, []( engine::ScopedEngineSubsystemFactory& scope, engine::EngineSubsystemFactoryContext& /*build*/ )
     {
         UINotificationSubsystem&    service  = scope.emplaceSubsystem<UINotificationSubsystem>();
         [[maybe_unused]] const bool bExposed = scope.exposeMember<IPlayerNotificationSink>( service, service.getPlayerNotificationSink() );

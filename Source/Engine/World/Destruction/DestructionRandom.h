@@ -39,10 +39,7 @@ namespace sw
             return random.nextUint64();
         }
     };
-} // namespace sw
 
-namespace sw
-{
     /** @struct FractureSiteUtil @brief 시드 점 놓기의 공용 상수와 점 더하기 — 이미 놓인 점과 겹치면 버리고, 안이 아니면 버리고, 아니면 더한다. */
     struct FractureSiteUtil
     {

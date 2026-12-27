@@ -12,10 +12,11 @@
 #include "Editor/Common/Config/EditorAppearanceConfig.h"
 #include "Editor/Common/Config/EditorIconGlyphTable.h"
 #include "Editor/Common/EditorSelfTestCase.h"
+#include "Editor/Common/GUI/EditorChrome.h"
 #include "Editor/Common/GUI/Panel/EditorDockLayout.h"
-#include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"
+#include "Editor/Common/GUI/Panel/EditorPanelCollectionSubsystem.h"
 #include "Editor/Common/GUI/Panel/Model/EditorPanelTitles.h"
-#include "Editor/Common/GUI/Popup/QuickLauncherPopup.h"
+#include "Editor/Common/GUI/Popup/QuickSearchPopup.h"
 #include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
 #include "Editor/Common/Input/Model/EditorSearchItem.h"
 #include "Editor/Common/Widgets/EditorWidgets.h"
@@ -87,33 +88,33 @@ namespace sw::editor
                 const int32         colorDepth   = imguiContext.ColorStack.Size;
 
                 {
-                    const EditorStyleScope accentButton = EditorThemeUtil::pushAccentButton();
+                    const ScopedEditorStyle accentButton = EditorThemeUtil::pushAccentButton();
                     (void)context.expect( isSameRGB( ImGui::GetStyleColorVec4( ImGuiCol_Button ), SW_THEME_COLOR( "Base", "Accent" ) ), "pushAccentButton does not use the accent colour" );
                 }
                 (void)context.expect( imguiContext.ColorStack.Size == colorDepth, "pushAccentButton scope does not balance" );
 
                 {
-                    const EditorStyleScope accentHeader = EditorThemeUtil::pushAccentHeader();
+                    const ScopedEditorStyle accentHeader = EditorThemeUtil::pushAccentHeader();
                     (void)context.expect( isSameRGB( ImGui::GetStyleColorVec4( ImGuiCol_Header ), SW_THEME_COLOR( "Base", "Accent" ) ), "pushAccentHeader does not use the accent colour" );
                 }
                 (void)context.expect( imguiContext.ColorStack.Size == colorDepth, "pushAccentHeader scope does not balance" );
 
                 {
                     // 조건부로 넣은 값 · 범위 없이 넣은 값도 넣은 개수만큼 되돌린다
-                    EditorStyleScope mixed;
+                    ScopedEditorStyle mixed;
                     mixed.push( EditorStyleColor{ ImGuiCol_Text, SW_THEME_COLOR( "Base", "Accent" ) } );
                     mixed.push( EditorStyleVar{ ImGuiStyleVar_ItemSpacing, EditorPx{ 1.0f }, EditorPx{ 1.0f } } );
                     // px 값은 DPI 배율을 곱해 넣고, 비율 값은 그대로 넣는다
                     constexpr float32 kHalfAlpha = 0.5f;
                     (void)context.expect( EditorSelfTestProbe::isNear( ImGui::GetStyle().ItemSpacing.x, EditorPx{ 1.0f }.toScreen(), MathUtil::kLooseEpsilon ), "EditorStyleVar does not apply the DPI scale to a px value" );
-                    const EditorStyleScope::Pushed pushed = EditorStyleScope::pushDetached( {
+                    const ScopedEditorStyle::Pushed pushed = ScopedEditorStyle::pushDetached( {
                                                                                                 { ImGuiCol_Border, SW_THEME_COLOR( "Base", "Accent" ) }
                     },
                                                                                             { { ImGuiStyleVar_FrameRounding, EditorPx{ 2.0f } }, EditorStyleVar::ratio( ImGuiStyleVar_Alpha, kHalfAlpha ) } );
                     (void)context.expect( EditorSelfTestProbe::isNear( ImGui::GetStyle().Alpha, kHalfAlpha, MathUtil::kLooseEpsilon ), "EditorStyleVar::ratio scales a unitless value" );
-                    EditorStyleScope::popDetached( pushed );
+                    ScopedEditorStyle::popDetached( pushed );
                 }
-                (void)context.expect( imguiContext.ColorStack.Size == colorDepth, "EditorStyleScope push / pushDetached do not balance" );
+                (void)context.expect( imguiContext.ColorStack.Size == colorDepth, "ScopedEditorStyle push / pushDetached do not balance" );
 
                 EditorThemeUtil::textAccent( "accent" );
                 (void)context.expect( ImGui::GetItemRectSize().x > 0.0f, "textAccent drew nothing" );
@@ -197,8 +198,8 @@ namespace sw::editor
                 }
                 vector<EditorSearchItem> listIndexed;
                 EditorSearchItem::appendAssets( listEntry, listIndexed );
-                const float32 beforeIndex = QuickLauncherPopup::measureBadgeColumn( vector<EditorSearchItem>{}, listTail );
-                const float32 afterIndex  = QuickLauncherPopup::measureBadgeColumn( listIndexed, listTail );
+                const float32 beforeIndex = QuickSearchPopup::measureBadgeColumn( vector<EditorSearchItem>{}, listTail );
+                const float32 afterIndex  = QuickSearchPopup::measureBadgeColumn( listIndexed, listTail );
                 (void)context.expect( beforeIndex > 0.0f, "the Quick Open badge column has no width" );
                 (void)context.expect( beforeIndex == afterIndex, "the Quick Open name column moves when the asset index arrives" );
                 return test::TestStep::Done;
@@ -212,7 +213,7 @@ namespace sw::editor
                 EditorSelfTestProbe::beginProbeWindow();
                 EditorWidgets::drawHelpMarker( "help text" );
                 const float32 markerWidth = ImGui::GetItemRectSize().x;
-                (void)context.expect( markerWidth > 0.0f && EditorSelfTestProbe::isNear( markerWidth, ImGui::CalcTextSize( "(?)" ).x, 0.5f ), "drawHelpMarker does not draw the (?) marker" );
+                (void)context.expect( markerWidth > 0.0f && EditorSelfTestProbe::isNear( markerWidth, ImGui::CalcTextSize( SW_EDITOR_ICON( "Help" ) ).x, 0.5f ), "drawHelpMarker does not draw the Help icon marker" );
                 ImGui::End();
                 return test::TestStep::Done;
             }
@@ -224,11 +225,11 @@ namespace sw::editor
                 ImGuiID lowID  = 0;
                 ImGuiID highID = 0;
                 {
-                    const EditorIDScope idScope( uint64{ 7 } );
+                    const ScopedEditorID idScope( uint64{ 7 } );
                     lowID = ImGui::GetID( "row" );
                 }
                 {
-                    const EditorIDScope idScope( ( uint64{ 1 } << 32 ) | uint64{ 7 } );
+                    const ScopedEditorID idScope( ( uint64{ 1 } << 32 ) | uint64{ 7 } );
                     highID = ImGui::GetID( "row" );
                 }
                 (void)context.expect( lowID != highID, "64-bit ids that differ only in the upper 32 bits get the same widget id" );
@@ -250,6 +251,40 @@ namespace sw::editor
                 return test::TestStep::Done;
             }
 
+            // 경로 칸의 아이콘 기록(감시 값 `Editor.AssetKindIconShown`)은 아는 종류만 센다 — 빈 칸의 일반 파일 아이콘도 세던 때는 빈 Startup Scene 칸만 보고 ui_audit 이 통과했다.
+            static test::TestStep runAssetKindIconCountsKnownKinds( test::TestStepContext& context )
+            {
+                EditorSelfTestProbe::beginProbeWindow();
+                const bool bDrawnElsewhere = EditorWidgets::wasAssetKindIconDrawnRecently(); // 열려 있는 다른 패널의 경로 칸
+                EditorWidgets::drawAssetKindIcon( {} );
+                ImGui::NewLine();
+                EditorWidgets::drawAssetKindIcon( "common/a.no_such_extension" );
+                ImGui::NewLine();
+                (void)context.expect( EditorWidgets::wasAssetKindIconDrawnRecently() == bDrawnElsewhere, "an empty path or an unknown kind counts as a drawn asset kind icon" );
+                EditorWidgets::drawAssetKindIcon( "engine/materials/default/bench_textured.material" );
+                ImGui::NewLine();
+                (void)context.expect( EditorWidgets::wasAssetKindIconDrawnRecently(), "the icon of a known asset kind was not recorded" );
+                ImGui::End();
+                return test::TestStep::Done;
+            }
+
+            // 빈 상태 그림의 기록(감시 값 `Editor.EmptyStateIconShown`)은 그린 창에만 남는다 — 자식 창 안에 그려도 그 패널 창이고, 다른 창은 아니다.
+            static test::TestStep runEmptyStateIconBelongsToItsWindow( test::TestStepContext& context )
+            {
+                EditorSelfTestProbe::beginProbeWindow();
+                const uint32 windowID = EditorChrome::getCurrentWindowID();
+                (void)context.expect( EditorWidgets::wasEmptyStateIconDrawnRecently( windowID ) == false, "the probe window already has an empty-state icon" );
+                {
+                    const float32           side  = ImGui::GetTextLineHeightWithSpacing() * 16.0f; // 그림을 두는 넉넉한 영역 — 프로브 창은 px 고정이라 UI 배율이 크면 모자란다
+                    const ScopedEditorChild child = EditorWidgets::beginChild( "##emptyStateProbe", EditorSize::measured( side, side ) );
+                    (void)EditorWidgets::drawEmptyState( SW_EDITOR_ICON( "File" ), "empty", nullptr );
+                }
+                (void)context.expect( EditorWidgets::wasEmptyStateIconDrawnRecently( windowID ), "the empty-state icon inside a child window was not recorded for its panel window" );
+                (void)context.expect( EditorWidgets::wasEmptyStateIconDrawnRecently( windowID + 1 ) == false, "the empty-state icon counts for another window" );
+                ImGui::End();
+                return test::TestStep::Done;
+            }
+
             // ------------------------------------------------------------------------------
             // panels.everyPanelDraws: 등록된 패널(에디터 확장 · 키트 패널 포함)을 하나씩 앞으로 꺼내 그 프레임에 창이 그려지는지 본다. 시나리오도 자체 테스트도 없는
             // 패널이 생겨도 한 번은 열려 그려진다 — 빈 상태로 열 때의 오류 로그 · 크래시를 시나리오 로그 게이트가 잡는다(언리얼 자동화의 "모든 에디터 열기" 연기 검사).
@@ -261,7 +296,7 @@ namespace sw::editor
             {
                 static test::TestStep runEveryPanelDraws( test::TestStepContext& context )
                 {
-                    EditorPanelRegistrySubsystem& panels    = editor::getSubsystem<EditorPanelRegistrySubsystem>();
+                    EditorPanelCollectionSubsystem& panels    = editor::getSubsystem<EditorPanelCollectionSubsystem>();
                     EveryPanelTestState&          probe     = context.getTestState<EveryPanelTestState>();
                     const uint32                  stepIndex = context.getStepIndex();
                     if ( stepIndex > probe._listItem.size() )
@@ -315,7 +350,7 @@ namespace sw::editor
             {
 
                 uint32 checkedCount{ 0 };
-                for ( const EditorPanelEntry& entry : editor::getSubsystem<EditorPanelRegistrySubsystem>().getPanels() )
+                for ( const EditorPanelEntry& entry : editor::getSubsystem<EditorPanelCollectionSubsystem>().getPanels() )
                 {
                     const bool bSkipPanel = entry._pInstance == nullptr || entry._pInstance->isOpen() == false || entry._pInstance->getDefaultDockSlot() == EditorDockSlot::Floating;
                     if ( bSkipPanel )
@@ -338,8 +373,8 @@ namespace sw::editor
             // ------------------------------------------------------------------------------
             static test::TestStep runMaterialPreviewHoldsOneReference( test::TestStepContext& context )
             {
-                constexpr const utf8* kFirstPath  = "engine/materials/bench_textured.material";
-                constexpr const utf8* kSecondPath = "engine/materials/sprite_2d.material";
+                constexpr const utf8* kFirstPath  = "engine/materials/default/bench_textured.material";
+                constexpr const utf8* kSecondPath = "engine/materials/sprite/sprite_2d.material";
 
                 MaterialCache& cache = editor::getSubsystem<AssetManager>().getAssetCache<MaterialCache>();
                 (void)cache.collectUnused( 0 ); // 놓인 채 유예 중인 항목은 쥔 쪽이 없는 것이다
@@ -384,7 +419,7 @@ namespace sw::editor
                     (void)pViewport;
                     test::TestStepContext* pContext = test::findRunningStepContext();
                     const DPITestState*    pProbe   = pContext != nullptr ? pContext->findTestState<DPITestState>() : nullptr;
-                    return ::sw::internal::requireNonNull( pProbe, SW_FUNCTION_SIGNATURE )._fakeScale; // 프로브가 사라지면 소멸자가 콜백을 되돌리므로, 걸려 있는 동안에는 항상 있다
+                    return ::sw::internal::LowLevelReportUtil::requireNonNull( pProbe, SW_FUNCTION_SIGNATURE )._fakeScale; // 프로브가 사라지면 소멸자가 콜백을 되돌리므로, 걸려 있는 동안에는 항상 있다
                 }
                 static test::TestStep runDPIMonitorScaleFollows( test::TestStepContext& context )
                 {
@@ -490,10 +525,7 @@ namespace sw::editor
     } // namespace
 
     SW_TEST_FILE_END()
-} // namespace sw::editor
 
-namespace sw::editor
-{
     SW_TEST_FILE_BEGIN( EditorGUISelfTests )
 
     SW_EDITOR_SELF_TEST( theme, palette, &EditorGUISelfTestsInternal::runPaletteFollowsTheTheme )
@@ -503,6 +535,8 @@ namespace sw::editor
     SW_EDITOR_SELF_TEST( widgets, helpMarker, &EditorGUISelfTestsInternal::runHelpMarkerDrawsTheMarker )
     SW_EDITOR_SELF_TEST( widgets, propertyRow, &EditorGUISelfTestsInternal::runPropertyRowPlacesTheValueColumn )
     SW_EDITOR_SELF_TEST( widgets, idScopeKeepsUpperBits, &EditorGUISelfTestsInternal::runIDScopeKeepsUpperBits )
+    SW_EDITOR_SELF_TEST( widgets, assetKindIconCountsKnownKinds, &EditorGUISelfTestsInternal::runAssetKindIconCountsKnownKinds )
+    SW_EDITOR_SELF_TEST( widgets, emptyStateIconBelongsToItsWindow, &EditorGUISelfTestsInternal::runEmptyStateIconBelongsToItsWindow )
     SW_EDITOR_SELF_TEST( dock, corePanelsAreDocked, &EditorGUISelfTestsInternal::runCorePanelsAreDocked )
     SW_EDITOR_SELF_TEST( panels, everyPanelDraws, &EditorGUISelfTestsInternal::EveryPanelTestState::runEveryPanelDraws )
     SW_EDITOR_SELF_TEST( preview, materialHoldsOneReference, &EditorGUISelfTestsInternal::runMaterialPreviewHoldsOneReference )

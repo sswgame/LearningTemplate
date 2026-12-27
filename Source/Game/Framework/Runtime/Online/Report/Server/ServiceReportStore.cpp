@@ -13,7 +13,7 @@ namespace sw
 {
     namespace
     {
-        struct ServiceReportInternal
+        struct ServiceReportStoreInternal
         {
             /** @brief 열린 키의 칸을 그대로 옮긴 닫힌 키입니다. 열린 키 모양이 아니면 빈 글입니다. */
             static string makeClosedKey( string_view openKey )
@@ -27,10 +27,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     const ServiceRecordTable<ServiceReport>& ServiceReportStore::getTable()
     {
         static const ServiceRecordTable<ServiceReport> s_table{ "service_report" };
@@ -80,8 +77,8 @@ namespace sw
 
     bool ServiceReportStore::isValidReport( const ServiceReport& report )
     {
-        const bool bCodesValid = isValidCode( report._category, ServiceReportConstant::kMaxCategorySize ) &&
-                                 isValidCode( report._reason, ServiceReportConstant::kMaxReasonSize );
+        const bool bCodesValid  = isValidCode( report._category, ServiceReportConstant::kMaxCategorySize ) &&
+                                  isValidCode( report._reason, ServiceReportConstant::kMaxReasonSize );
         const bool bHeaderValid = bCodesValid && report._reporterID != kInvalidAccountID && report._created.count() >= 0;
         if ( bHeaderValid == false )
             return false;
@@ -126,7 +123,7 @@ namespace sw
     ServiceStoreResult ServiceReportStore::stageResolve( IServiceStoreConnection& connection, string_view reportKey, ServiceReportStatus status, AccountID resolverID,
                                                          string_view memo, UnixMilliseconds now, ServiceTransaction& inoutTransaction, ServiceReport& outReport )
     {
-        const string closedKey       = ServiceReportInternal::makeClosedKey( reportKey );
+        const string closedKey       = ServiceReportStoreInternal::makeClosedKey( reportKey );
         const bool   bInvalidRequest = status == ServiceReportStatus::Open || closedKey.empty() || memo.size() > static_cast<size_t>( ServiceReportConstant::kMaxMemoSize );
         if ( bInvalidRequest || ServiceTransaction::isValidKey( reportKey ) == false )
             return ServiceStoreResult::Invalid;

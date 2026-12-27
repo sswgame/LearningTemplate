@@ -52,7 +52,7 @@ namespace
         class HalfRoofScene final : public IVFXCollisionScene
         {
         public:
-            bool castSegment( const float3& from, const float3& to, uint32 layerMask, VFXCollisionHit& outHit ) const override
+            bool raycastSegment( const float3& from, const float3& to, uint32 layerMask, VFXCollisionHit& outHit ) const override
             {
                 (void)layerMask;
                 (void)outHit;
@@ -224,6 +224,36 @@ SW_TEST_CASE( VFXSimulationSpaceTest, ReplayFollowsTheEffectsQuality )
     const test::ScopedGlobalVariableValue off{ *pScale, "0" };
     pComponent->play();
     manager.update( GameSeconds{ 0.1f } ); // 한 프레임이 도는 걸음 한도(8) 안
+    SW_EXPECT_EQUAL( uint64{ 0 }, pComponent->getSpawnedParticleCount() );
+}
+
+/**
+ * @brief [VFXSimulationSpaceTest] 되풀이하는 효과는 다시 재생하지 않아도 이펙트 품질을 따른다 — 비처럼 끝나지 않는 효과가 씬이 끝날 때까지 옛 품질에 남지 않는다
+ * @details 변이: `onTick` 이 배율을 견주지 않으면 배율 0 에서도 입자가 나와 진다.
+ */
+SW_TEST_CASE( VFXSimulationSpaceTest, LoopingEffectFollowsTheEffectsQuality )
+{
+    GlobalVariableInfo* const pScale = engine::getSubsystem<GlobalVariableManager>().findVariable( "gv_effectsSpawnScale" );
+    SW_REQUIRE_NOT_NULL( pScale );
+    shared_ptr<VFXEffectDef> pEffect = make_shared<VFXEffectDef>();
+    pEffect->_listEmitter.push_back( Util::makeEmitter( VFXSimulationSpace::Local ) );
+    pEffect->_listEmitter.back()._loopMode = LoopMode::Loop;
+
+    GameObjectManager manager;
+    GameObject* const pObject = manager.createGameObject( hashed_string( "Effect" ) );
+    SW_REQUIRE_NOT_NULL( pObject );
+    VFXComponent* const pComponent = pObject->addComponent<VFXComponent>();
+    SW_REQUIRE_NOT_NULL( pComponent );
+    manager.mergePendingAdds();
+    const test::ScopedGlobalVariableValue full{ *pScale, "1" };
+    pComponent->setEffect( pEffect );
+    manager.beginPlay();
+    pComponent->play();
+    manager.update( GameSeconds{ 0.1f } ); // 한 프레임이 도는 걸음 한도(8) 안
+    SW_EXPECT_TRUE( pComponent->getSpawnedParticleCount() > 0u );
+
+    const test::ScopedGlobalVariableValue off{ *pScale, "0" };
+    manager.update( GameSeconds{ 0.1f } );
     SW_EXPECT_EQUAL( uint64{ 0 }, pComponent->getSpawnedParticleCount() );
 }
 

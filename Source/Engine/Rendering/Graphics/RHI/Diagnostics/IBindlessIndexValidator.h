@@ -7,7 +7,7 @@
  *          언리얼 RHI 검증 층(`FValidationRHI`, `-rhivalidation`)이 RHI 를 감싸는 자리다. 다만 전체 RHI 를 감싸지 않고 바인드 검사 입구 하나만 감싼다 — 기록 경로의
  *          모든 호출이 간접 호출을 하나 더 타지 않게 한다. 디버그 이름 · 이벤트 표지는 백엔드 네이티브 호출(SetName · PIX · vkSetDebugUtilsObjectName · glObjectLabel)로
  *          끝나 데코레이터로 옮기지 않고 RHI 에 둔다(언리얼 `SetResourceName` · `SCOPED_DRAW_EVENT`, Godot `set_resource_name` 과 같은 자리).
- *          프레임 단위 렌더 검사(`IRenderDebugChecks`)와 합치지 않는다. 그쪽은 렌더러가 프레임마다 한 번 부르는 정적 만들기 함수이고, 이쪽은 병렬 기록 워커가 바인드마다 부른다.
+ *          프레임 단위 렌더 검사(`IRenderDebugHook`)와 합치지 않는다. 그쪽은 렌더러가 프레임마다 한 번 부르는 정적 만들기 함수이고, 이쪽은 병렬 기록 워커가 바인드마다 부른다.
  */
 #pragma once
 #include "Core/Base/BuildConfig.h"
@@ -25,7 +25,7 @@ namespace sw
 
     /**
      * @class IBindlessIndexValidator
-     * @brief 바인드 시점 bindless 검사의 입구입니다. 데코레이터는 안쪽을 받아 같은 입구를 구현한다(`DecoratorSlot`).
+     * @brief 바인드 시점 bindless 검사의 입구입니다. 데코레이터는 안쪽을 받아 같은 입구를 구현한다(`DecoratorChain`).
      * @details 병렬 기록 스레드에서 동시에 부른다 — 구현은 스레드 안전해야 한다.
      */
     class IBindlessIndexValidator
@@ -80,10 +80,7 @@ namespace sw
         /** @brief 디바이스에 걸린 검사 칸의 지금 사슬입니다. 디바이스나 칸이 없으면 nullptr 입니다. */
         IBindlessIndexValidator* findValidator() const;
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class RHIBufferStrideTable
      * @brief 구조 버퍼 SRV 의 원소 바이트 수 표입니다. 디바이스가 하나 든다(`IRHIDevice::getBufferStrideTable`).

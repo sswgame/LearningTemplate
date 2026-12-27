@@ -1,12 +1,17 @@
 /**
  * @file RHIPipelineCacheFile.h
- * @brief 드라이버 파이프라인 캐시(Vulkan `VkPipelineCache` · D3D12 `ID3D12PipelineLibrary`)의 디스크 파일 하나입니다 — 파일 이름, 주기 저장, 종료 저장의 규칙을 백엔드가 함께 씁니다.
+ * @brief 드라이버 파이프라인 캐시(Vulkan `VkPipelineCache` · D3D12 `ID3D12PipelineLibrary` · OpenGL 프로그램 바이너리)의 디스크 파일 하나입니다 — 파일 이름, 주기 저장, 종료 저장의 규칙을 백엔드가 함께 씁니다.
  * @details 언리얼 `FVulkanPipelineCacheFile` · D3D12 드라이버 PSO 캐시 자리다. 캐시 객체는 백엔드가 가지고, 이 형식은 바이트를 언제 어디에 쓰는지만 안다.
  */
 #pragma once
+#include "Core/Base/Constants.h"
 #include "Core/Base/Duration.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Base/expected.h"
+#include "Core/Concurrency/ScopedLock.h"
+#include "Core/Concurrency/mutex.h"
+#include "Core/Container/map.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Delegate.h"
@@ -14,8 +19,14 @@
 #include "Core/Task/TaskHandle.h"
 #include "Core/Time/TimePoint.h"
 
+#include "Engine/Base/FormatDesc.h"
+
+#include <initializer_list>
+
 namespace sw
 {
+    struct RHICompiledShaderStage;
+
     /** @brief 캐시 전체를 바이트로 냅니다(워커 · 종료 스레드에서 불린다). 내지 못하면 오류를 남기고 false 입니다. */
     using RHIPipelineCacheSerializeDelegate = Delegate<bool( vector<uint8>& outBytes )>;
 
@@ -28,7 +39,7 @@ namespace sw
     class SW_API RHIPipelineCacheFile
     {
     public:
-        /** @brief `Saved` 아래의 상대 경로입니다(`ShaderCacheSubsystem/<prefix>_<vendor>_<device>_<driver>.bin`, 16 진). 드라이버 판은 64 비트다(D3D12 UMD 판). */
+        /** @brief `ProcessRoots::_cache` 아래의 상대 경로입니다(`ShaderCacheSubsystem/<prefix>_<vendor>_<device>_<driver>.bin`, 16 진). 드라이버 판은 64 비트다(D3D12 UMD 판). */
         static string makeRelativePath( string_view prefix, uint32 vendorID, uint32 deviceID, uint64 driverVersion );
 
         /**
@@ -72,6 +83,69 @@ namespace sw
         Duration                          _saveInterval;
         MonotonicNanoseconds              _lastSave;       ///< 지난 저장(또는 읽기) 시각
         uint64                            _lastSavedBytes; ///< 지난 저장(또는 읽기) 때의 캐시 크기
-        TaskStageHandle                   _saveStage;      ///< 주기 저장 태스크(닫기 전에 기다린다)
+        TaskGroupHandle                   _saveStage;      ///< 주기 저장 태스크(닫기 전에 기다린다)
+    };
+
+    /**
+     * @class RHIProgramBinaryTable
+     * @brief 드라이버가 낸 프로그램 바이너리 표(키 → 형식 · 바이트)와 그 파일 바이트입니다. 드라이버에 캐시 객체가 없는 OpenGL 이 쓴다.
+     * @details 언리얼 `OpenGLProgramBinaryCache` · Godot `ShaderGLES3` 셰이더 캐시 자리다. GL 호출이 없어 주기 저장 워커가 `serialize` 를 부른다.
+     *          드라이버가 거절한 바이너리는 백엔드가 지우고 소스(SPIR-V)에서 다시 만든다 — 드라이버 · 하드웨어가 바뀌면 거절하는 것이 명세의 정상 경로다
+     *          (https://registry.khronos.org/OpenGL/extensions/ARB/ARB_get_program_binary.txt).
+     */
+    class SW_API RHIProgramBinaryTable
+    {
+    public:
+        static constexpr FormatDesc kFormat{ "SWGP" };
+        /**
+         * @brief 담는 바이너리 바이트의 상한입니다. 셰이더가 바뀔 때마다 옛 키가 남아 파일이 끝없이 크지 않게 한다.
+         * @details shortcut: 넘으면 통째로 비운다(다음 실행이 다시 채운다). 셰이더 판 하나가 상한에 가까워지면 LRU 로 바꾼다.
+         */
+        static constexpr uint64 kDefaultMaxBytes = 256 * constant::memory::kBytesPerMegabyte;
+
+        /** @brief 드라이버 하나의 키입니다(GL 의 `GL_VENDOR` · `GL_RENDERER` · `GL_VERSION`). 드라이버 판이 바뀌면 값이 바뀐다. */
+        static uint64 computeDriverHash( string_view vendor, string_view renderer, string_view version );
+        /**
+         * @brief 프로그램 하나의 키입니다. 드라이버 키와 스테이지마다의 진입점 · 바이트코드를 접는다(소스 · define 은 바이트코드에 들어 있다).
+         * @param listStage 스테이지 칸을 늘 같은 차례로 준다(없는 스테이지는 빈 채로) — 차례가 곧 스테이지 종류다.
+         */
+        static uint64 computeProgramKey( uint64 driverHash, std::initializer_list<const RHICompiledShaderStage*> listStage );
+
+        explicit RHIProgramBinaryTable( uint64 maxBytes = kDefaultMaxBytes );
+        RHIProgramBinaryTable( const RHIProgramBinaryTable& )            = delete;
+        RHIProgramBinaryTable& operator=( const RHIProgramBinaryTable& ) = delete;
+
+        /**
+         * @brief 표를 비우고 `serialize` 가 낸 바이트를 읽습니다. 빈 바이트와 다른 드라이버의 파일은 빈 표이고 성공이다.
+         * @return 머리 · 길이 · 해시가 맞지 않으면 까닭이고 표는 빈다.
+         */
+        [[nodiscard]] expected<void> load( const vector<uint8>& bytes, uint64 driverHash );
+        /** @brief 표를 파일 바이트로 냅니다. 같은 내용은 같은 바이트다(키 순서). 비었으면 false 입니다. */
+        [[nodiscard]] bool serialize( uint64 driverHash, vector<uint8>& outBytes ) const;
+
+        /** @brief @p key 의 바이너리를 내줍니다. 없으면 false 입니다. */
+        [[nodiscard]] bool tryGet( uint64 key, uint32& outBinaryFormat, vector<uint8>& outBinary ) const;
+        /** @brief @p key 에 바이너리를 넣거나 바꿉니다. 빈 바이너리와 상한보다 큰 바이너리는 넣지 않습니다. */
+        void store( uint64 key, uint32 binaryFormat, vector<uint8> binary );
+        /** @brief @p key 를 지웁니다(드라이버가 거절한 바이너리). */
+        void remove( uint64 key );
+        /** @brief 담은 바이너리 바이트 합입니다(주기 저장 판정). */
+        uint64 getByteCount() const;
+
+    private:
+        struct Entry
+        {
+            vector<uint8> _binary;
+            uint32        _binaryFormat{ 0 };
+        };
+
+        /** @brief 항목을 넣습니다(잠금을 쥔 쪽이 부른다). */
+        void storeLocked( uint64 key, uint32 binaryFormat, vector<uint8>&& binary ) SW_REQUIRES_LOCK( _mutex );
+
+    private:
+        mutable mutex                _mutex;
+        map<uint64, Entry> _mapEntry SW_GUARDED_BY( _mutex );
+        uint64 _byteCount            SW_GUARDED_BY( _mutex );
+        uint64                       _maxBytes;
     };
 } // namespace sw

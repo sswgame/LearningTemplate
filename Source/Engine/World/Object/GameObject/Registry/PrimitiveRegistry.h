@@ -21,7 +21,7 @@
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
-#include "Core/Concurrency/atomic.h"
+#include "Core/Base/atomic.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/Container/IDAllocator.h"
 #include "Core/Container/SpanAllocator.h"
@@ -51,10 +51,7 @@ namespace sw
         /// @brief 이 칸에 들어온 차례입니다(`PrimitiveRegistry::getPrimitiveSerials` 와 같은 뜻 — 칸을 다시 쓸 때마다 오른다). 지운 뒤에도 남겨 다음 차례가 이어진다.
         uint32 _serial{ 0 };
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class PrimitiveRegistry
      * @brief 등록된 프리미티브 목록과 "무엇이 바뀌었나" 신호를 관리합니다.
@@ -69,7 +66,7 @@ namespace sw
          * @brief 에셋 로드(또는 그 뒤의 등장 · 조립)를 기다리는 컴포넌트가 프레임마다 받는 함수입니다. 아직 기다리면 true, 다 끝났으면 false 를 반환합니다.
          * @details 씬 컴포넌트에 묶지 않는다 — 메시를 직접 그리지 않고 읽은 에셋으로 다른 컴포넌트를 조립하는 컴포넌트(외형)도 같은 목록에 걸어야
          *          자동화의 "에셋 일 0" 이 그 조립까지 센다(따로 세는 길을 두지 않는다).
-         * @param deltaTime 이번 씬 프레임의 시간입니다 — 등장 비율을 올리고 내리는 데 쓴다(`MeshComponent::beginAppearance`).
+         * @param deltaTime 이번 씬 프레임의 시간입니다 — 등장 비율을 올리고 내리는 데 쓴다(`MeshComponent::beginFadeIn`).
          */
         using AssetWaitFunction = bool ( * )( Component& component, GameSeconds deltaTime );
         /**
@@ -84,7 +81,7 @@ namespace sw
             TBase* _pBase;
 
             template <class TObject>
-            TypedSlot( TObject* pObject ) // NOLINT(google-explicit-constructor): 등록 함수가 메시 포인터를 그대로 받는다
+            TypedSlot( TObject* pObject ) // NOLINT(misc-explicit-constructor): 등록 함수가 메시 포인터를 그대로 받는다
                 : _pMesh{ pObject }
                 , _pBase{ pObject }
             {

@@ -86,7 +86,7 @@ namespace sw
                 return false;
             }
 
-            static constexpr auto kArrOpposite = makeKeyedEnumTable<UINavigationDirection, UINavigationDirection>( {
+            static constexpr auto kArrOpposite = EnumArray<UINavigationDirection, UINavigationDirection>::makeKeyed( {
                 {      UINavigationDirection::Up,     UINavigationDirection::Down},
                 {    UINavigationDirection::Down,       UINavigationDirection::Up},
                 {    UINavigationDirection::Left,    UINavigationDirection::Right},
@@ -184,13 +184,10 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     const WidgetNavigationEntry& WidgetNavigation::getEntry( UINavigationDirection direction ) const
     {
-        static constexpr auto kArrEntry = makeKeyedEnumTable<UINavigationDirection, WidgetNavigationEntry WidgetNavigation::*>( {
+        static constexpr auto kArrEntry = EnumArray<UINavigationDirection, WidgetNavigationEntry WidgetNavigation::*>::makeKeyed( {
             {      UINavigationDirection::Up,       &WidgetNavigation::_up},
             {    UINavigationDirection::Down,     &WidgetNavigation::_down},
             {    UINavigationDirection::Left,     &WidgetNavigation::_left},
@@ -200,10 +197,7 @@ namespace sw
         } );
         return this->*kArrEntry[direction];
     }
-} // namespace sw
 
-namespace sw
-{
     bool UINavigationSolver::canReceiveFocus( const Widget& widget )
     {
         if ( widget.supportsFocus() == false )
@@ -299,6 +293,18 @@ namespace sw
         if ( direction == UINavigationDirection::Next || direction == UINavigationDirection::Previous )
             return UINavigationSolverInternal::findTabNeighbor( listCandidate, *pFrom, direction == UINavigationDirection::Next );
 
+        // 스크롤 패널 안에서는 그 내용의 이웃이 먼저다. 꺼진 줄이 낸 틈 때문에 화면 밖 다음 줄이 패널 밖 단추보다 멀어져도 건너뛰지 않는다.
+        for ( const PanelWidget* pPanel = pFrom->getParent(); pPanel != nullptr && pPanel != pScope; pPanel = pPanel->getParent() )
+        {
+            if ( pPanel->canScrollIntoView() == false )
+                continue;
+            vector<const Widget*> listInside;
+            UINavigationSolverInternal::collectFocusable( *pPanel, listInside );
+            const WidgetID inside = UINavigationSolverInternal::findSpatialNeighbor( listInside, *pFrom, direction );
+            if ( inside != kInvalidWidgetID )
+                return inside;
+        }
+
         // (2) 공간 탐색 → (3) 없고 Wrap 이면 반대쪽 끝.
         const WidgetID spatial = UINavigationSolverInternal::findSpatialNeighbor( listCandidate, *pFrom, direction );
         if ( spatial != kInvalidWidgetID || rule != UINavigationRule::Wrap )
@@ -343,10 +349,11 @@ namespace sw
                 }
             }
         }
-        // (2) 화면의 처음 포커스 위젯 — 문서의 기본 포커스, 없거나 꺼졌으면 문서 순서의 첫 위젯.
-        const Widget* pPreferred = preferred != kInvalidWidgetID ? tree.findWidgetByID( preferred ) : nullptr;
-        if ( pPreferred != nullptr && canReceiveFocus( *pPreferred ) )
-            return preferred;
+        // (2) 화면의 처음 포커스 위젯 — 문서의 기본 포커스(목록처럼 자기는 받지 못하는 컨테이너면 그 안의 첫 위젯), 없거나 꺼졌으면 문서 순서의 첫 위젯.
+        const Widget*  pPreferred = preferred != kInvalidWidgetID ? tree.findWidgetByID( preferred ) : nullptr;
+        const WidgetID first      = pPreferred != nullptr ? findFirstFocusable( *pPreferred ) : kInvalidWidgetID;
+        if ( first != kInvalidWidgetID )
+            return first;
         // (3) 없으면 무효 번호 — 화면 자체.
         return tree.getRoot() != nullptr ? findFirstFocusable( *tree.getRoot() ) : kInvalidWidgetID;
     }

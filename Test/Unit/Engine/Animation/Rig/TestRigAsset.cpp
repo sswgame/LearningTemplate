@@ -68,11 +68,20 @@ namespace
     }
 } // namespace
 
-/** @brief [RigAssetTest] 모르는 키는 칸 읽기가 아니라 리더의 `finish` 가 한 번 낸다 */
+/** @brief [RigAssetTest] 노드 종류의 구조체에 없는 키는 실패다 */
 SW_TEST_CASE( RigAssetTest, RejectsUnknownKey )
 {
-    SW_EXPECT_LOG( "Rig.Rig" );
+    SW_EXPECT_LOG( "XMLFields.UnknownField" );
     SW_EXPECT_FALSE( loadNode( R"(<item type="TwoBoneIK" name="Arm" root="a" mid="b" end="c" target="Grip" typo="1" />)" ) );
+}
+
+/** @brief [RigAssetTest] 노드 종류의 자식 원소 칸이 아닌 자식은 실패다 — 자식 칸이 없는 종류도, 속성으로 적을 물성을 자식으로 적은 것도 조용히 넘기지 않는다 */
+SW_TEST_CASE( RigAssetTest, RejectsUnknownChildElement )
+{
+    SW_EXPECT_LOG( "Xml.UnknownElement" );
+    SW_EXPECT_FALSE( loadNode( R"(<item type="TwoBoneIK" name="Arm" root="a" mid="b" end="c" target="Grip"><typo /></item>)" ) );
+    SW_EXPECT_FALSE( loadNode( R"(<item type="SpringChain" name="Cape"><bones><item>a</item><item>b</item></bones><stiffness>0.2</stiffness></item>)" ) );
+    SW_EXPECT_TRUE( loadNode( R"(<item type="SpringChain" name="Cape" stiffness="0.2"><bones><item>a</item><item>b</item></bones></item>)" ) );
 }
 
 /** @brief [RigAssetTest] 데이터가 종류를 다른 대소문자로 적어도 노드의 종류 이름은 등록 이름이다 — 종류로 노드를 고르는 쪽(지글 그룹 검증 · 몸 흔들림)이 빠뜨리지 않는다 */
@@ -87,21 +96,22 @@ SW_TEST_CASE( RigAssetTest, NodeTypeNameIsTheRegisteredName )
 /** @brief [RigAssetTest] 공통 키의 범위(가중치 0..1)는 PROPERTY 가 본다 */
 SW_TEST_CASE( RigAssetTest, RejectsWeightOutOfRange )
 {
-    SW_EXPECT_LOG( "Rig.Rig" );
+    SW_EXPECT_LOG( "Serialization.ValueOutOfRange" );
+    SW_EXPECT_LOG( "XMLFields.ValueOutOfRange" );
     SW_EXPECT_FALSE( loadNode( R"(<item type="TwoBoneIK" name="Arm" weight="1.5" root="a" mid="b" end="c" target="Grip" />)" ) );
 }
 
 /** @brief [RigAssetTest] 필수 칸이 빠지면 실패다 */
 SW_TEST_CASE( RigAssetTest, RejectsMissingRequiredField )
 {
-    SW_EXPECT_LOG( "Rig.Rig" );
+    SW_EXPECT_LOG( "XMLFields.RequiredFieldMissing" );
     SW_EXPECT_FALSE( loadNode( R"(<item type="TwoBoneIK" name="Arm" root="a" mid="b" target="Grip" />)" ) );
 }
 
 /** @brief [RigAssetTest] 위치 제약은 변환 복사의 `position` 키를 받지 않는다(모드에 없는 키) */
 SW_TEST_CASE( RigAssetTest, RejectsKeyOutsideMode )
 {
-    SW_EXPECT_LOG( "Rig.Rig" );
+    SW_EXPECT_LOG( "XMLFields.UnknownField" );
     SW_EXPECT_FALSE( loadNode( R"(<item type="Position" name="Follow" bone="weapon" target="Grip" position="false" />)" ) );
 }
 
@@ -116,7 +126,7 @@ SW_TEST_CASE( RigAssetTest, LimitRotationRejectsInvertedAxis )
 /** @brief [RigAssetTest] 열거 칸은 이름으로 읽는다 — 모르는 이름은 실패다 */
 SW_TEST_CASE( RigAssetTest, RejectsUnknownEnumName )
 {
-    SW_EXPECT_LOG( "Rig.Rig" );
+    SW_EXPECT_LOG( "XMLFields.ValueUnreadable" );
     SW_EXPECT_LOG( "Serialization.UnknownEnumerator" );
     SW_EXPECT_FALSE( loadNode( R"(<item type="SpringChain" name="Cape"><bones><item>a</item><item>b</item></bones>
         <colliders><item bone="spine" shape="Box" radius="0.1" /></colliders></item>)" ) );
@@ -151,7 +161,8 @@ SW_TEST_CASE( RigAssetTest, RetargetProfileRoundTrips )
 /** @brief [RigAssetTest] 리타깃 높이 비는 적으면 양수여야 한다(적지 않은 0 은 "계산한다" 뜻이라 검사하지 않는다) */
 SW_TEST_CASE( RigAssetTest, RetargetRejectsNonPositiveHeightRatio )
 {
-    SW_EXPECT_LOG( "Rig.Rig" );
+    SW_EXPECT_LOG( "Serialization.ValueOutOfRange" );
+    SW_EXPECT_LOG( "XMLFields.ValueOutOfRange" );
     RetargetProfile profile;
     SW_EXPECT_FALSE( profile.loadFromDetachedText( R"(<RetargetProfile height_ratio="0"><root source="a" target="b" /><pelvis source="c" target="d" /><chains /></RetargetProfile>)", "bad.retarget.xml" ) );
 }
@@ -171,7 +182,8 @@ SW_TEST_CASE( RigAssetTest, FailedRetargetRereadKeepsTheProfile )
                                                    "good.retarget.xml" ) );
     const string before = profile.toXML();
 
-    SW_EXPECT_LOG( "Rig.Rig" );
+    SW_EXPECT_LOG( "Serialization.ValueOutOfRange" );
+    SW_EXPECT_LOG( "XMLFields.ValueOutOfRange" );
     SW_EXPECT_FALSE( profile.loadFromDetachedText( R"(<RetargetProfile height_ratio="0"><root source="a" target="b" /><pelvis source="c" target="d" /><chains /></RetargetProfile>)", "bad.retarget.xml" ) );
     SW_EXPECT_TRUE( profile.getSourceRoot() == hashed_string( "root" ) );
     SW_REQUIRE_EQUAL( 1u, static_cast<uint32>( profile.getChains().size() ) );

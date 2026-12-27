@@ -3,7 +3,7 @@
  * @brief 켜진 게임 기능이 받는 쪽 오브젝트(`GameFeatureReceiverComponent`)에 붙이는 컴포넌트의 규칙 목록입니다(게임 범위).
  * @details 언리얼 Game Features 의 Add Components(`UGameFrameworkComponentManager` — 받는 쪽 액터가 스스로 받겠다고 알린다)와 같은 자리다. 다른 점: 받는 쪽을 액터 클래스가 아니라
  *          데이터의 이름(`Player` · `Combatant` …)으로 고른다 — 여기서는 오브젝트의 모양이 프리팹의 컴포넌트라 클래스로 가를 수 없다(Godot 의 그룹과 같은 생각).
- *          규칙은 기능 범위만 건다(`GameFeatureScope::addComponent`) — 끄면 범위가 규칙을 빼고, 받는 쪽은 그 규칙이 붙인 컴포넌트를 뗀다.
+ *          규칙은 기능 범위만 건다(`ScopedGameFeature::addComponent`) — 끄면 범위가 규칙을 빼고, 받는 쪽은 그 규칙이 붙인 컴포넌트를 뗀다.
  */
 #pragma once
 #include "Core/Base/Macros.h"
@@ -42,7 +42,7 @@ namespace sw
         REFLECT_BODY();
 
         static constexpr SubsystemSimulationState kSimulationState = SubsystemSimulationState::derived(); ///< 키에 싣지 않는다: 게임 기능이 붙이는 컴포넌트 규칙은 기능 범위에서 다시 건다
-        SW_SUBSYSTEM_NAME( "GameFeatureComponentSubsystem" );
+        SW_SUBSYSTEM_NAME( "GameFeatureComponentSubsystem", MemoryTag::Game );
 
         GameFeatureComponentSubsystem();
         /** @brief 남은 받는 쪽이 이 목록을 가리키지 않게 합니다. */

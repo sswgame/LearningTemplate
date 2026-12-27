@@ -14,7 +14,7 @@
 #include "Engine/World/Object/Prefab/PrefabAsset.h"
 
 #include "Game/Framework/Client/View/GameModeViewComponent.h"
-#include "Game/Framework/Client/View/PrefabViewBatch.h"
+#include "Game/Framework/Client/View/PrefabViewPool.h"
 #include "Game/Framework/Client/View/RunHUDViewModel.h"
 #include "Game/Framework/Kits/Genre/Casual/CardGame/Component/CardRunGameModeComponent.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
@@ -89,9 +89,9 @@ namespace sw
         SRGBColor _enemyColor{};
 
         PROPERTY( Transient )
-        PrefabViewBatch _cardViews;
+        PrefabViewPool _cardViews;
         PROPERTY( Transient )
-        PrefabViewBatch _enemyViews;
+        PrefabViewPool _enemyViews;
         PROPERTY( Transient )
         unique_ptr<RunHUDViewModel> _hudViewModel; ///< HUD 가 보는 값(이 컴포넌트가 소유하고 HUD 는 빌려 쓴다)
         PROPERTY( Transient, ReadOnly, Watch = "CardRun.SelectedSlot", Tooltip = "Picked slot (0 = leftmost)" )
@@ -142,6 +142,8 @@ namespace sw
             status.append( "HP " ).append( director.findPlayerHP().value_or( 0 ) ).append( "  DECK " ).append( director.getRun().getDeckSize() );
             if ( director.findBattle() != nullptr )
                 status.append( "  ENEMY " ).append( director.findEnemyHP().value_or( 0 ) );
+            if ( director.getRun().getFloor() == RunMap::kStart )
+                status.append( "  RUN " ).append( director.getRun().getRunID().c_str() ); // 길에 오르기 전에는 여정을 바꿀 수 있다
         }
         hud.setLines( status.toString(), director.findSlotLabel( _selectedSlot ), string{} );
     }
@@ -153,7 +155,7 @@ namespace sw
         if ( input.wasActionTriggered( _tributeAction ) )
         {
             // 지도에서는 같은 키가 자리에서 일어난다
-            if ( director.findStep() == CardRunStep::Map )
+            if ( director.findStep() == CardRunPhase::Map )
                 (void)director.standUp();
             else
                 (void)director.toggleTribute( _selectedSlot );
@@ -171,12 +173,12 @@ namespace sw
         const float3  cardScale{ kCardWidth, kCardThickness, kCardLength };
         for ( int32 slot = 0; slot < count; ++slot )
         {
-            const bool          bPicked = slot == _selectedSlot;
-            const hashed_string kind    = director.findSlotKind( slot );
-            SRGBColor           color   = director.isSlotEnabled( slot ) ? _enabledColor : _disabledColor;
-            if ( kind == hashed_string( "Rest" ) )
+            const bool                   bPicked = slot == _selectedSlot;
+            const optional<CardRunPhase> phase   = director.findSlotPhase( slot );
+            SRGBColor                    color   = director.isSlotEnabled( slot ) ? _enabledColor : _disabledColor;
+            if ( phase == CardRunPhase::Rest )
                 color = _restColor;
-            else if ( kind == hashed_string( "Altar" ) )
+            else if ( phase == CardRunPhase::Altar )
                 color = _altarColor;
             if ( director.isSlotMarked( slot ) )
                 color = _markedColor;

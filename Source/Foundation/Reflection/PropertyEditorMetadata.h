@@ -72,7 +72,8 @@ namespace sw
         uint8                  _bColorHDR           : 1; ///< 색을 HDR 로 편집한다. 1 을 넘는 값을 허용한다
         uint8                  _bMultiline          : 1; ///< 여러 줄 텍스트 필드
         uint8                  _bHideInInspector    : 1; ///< 에디터 인스펙터에서 숨긴다(`HideInInspector`)
-        [[maybe_unused]] uint8 _reservedDisplay     : 2;
+        uint8                  _bInspectorExtension : 1; ///< 인스펙터 확장이 그리는 칸이라 확장이 그려질 때만 반사 칸에서 뺀다(`InspectorExtension`)
+        [[maybe_unused]] uint8 _reservedDisplay     : 1;
 
         PropertyEditorMetadata() noexcept;
 
@@ -123,10 +124,7 @@ namespace sw
         /** @brief 열거자의 표시 메타입니다. 적지 않았으면 기본값입니다. */
         const EnumeratorEditorMetadata& findEnumerator( const hashed_string& name ) const noexcept;
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 에디터 메타데이터 줄이 붙는 대상입니다. */
     enum class EditorMetadataTarget : uint8
     {
@@ -150,6 +148,7 @@ namespace sw
         EditorPreview,
         HideInMenu,
         HideInInspector,
+        InspectorExtension,
         EditConditionHides,
         ColorHDR,
         Multiline,
@@ -178,10 +177,7 @@ namespace sw
         const utf8*          _pKey{ nullptr };  ///< 커스텀 메타의 키
         float32              _number{ 0.0f };   ///< 숫자 칸의 값
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @struct TypeEditorMetadataSet
      * @brief 타입 하나의 에디터 메타데이터 묶음입니다 — 타입 줄, 프로퍼티 · 이벤트(이름), 메서드(찾는 이름 `FunctionInfo::_hashName`).
@@ -245,7 +241,7 @@ namespace sw
     using EnumEditorMetadataRegistry = NamedEntryRegistry<EnumEditorMetadataSource>;
 
     /** @brief 생성 단위가 두는 타입 줄 정적 등록자입니다(모듈이 내려가면 뺀다). */
-    SW_DEFINE_NAMED_ENTRY_REGISTRAR( TypeEditorMetadataRegistrar, TypeEditorMetadataSource );
+    SW_DEFINE_NAMED_ENTRY_AUTO_REGISTER( TypeEditorMetadataAutoRegister, TypeEditorMetadataSource );
     /** @brief 생성 단위가 두는 열거형 줄 정적 등록자입니다. */
-    SW_DEFINE_NAMED_ENTRY_REGISTRAR( EnumEditorMetadataRegistrar, EnumEditorMetadataSource );
+    SW_DEFINE_NAMED_ENTRY_AUTO_REGISTER( EnumEditorMetadataAutoRegister, EnumEditorMetadataSource );
 } // namespace sw

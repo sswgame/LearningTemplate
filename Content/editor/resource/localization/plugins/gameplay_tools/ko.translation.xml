@@ -1,0 +1,322 @@
+<TranslationTable culture="ko">
+	<entries>
+		<entry key="EdAbilityCatalog.AddAbility" text="어빌리티 더하기" sourceHash="a69e936d44d68d4a" />
+		<entry key="EdAbilityCatalog.AddAbilitySet" text="세트 더하기" sourceHash="1f92efc5fb99ba74" />
+		<entry key="EdAbilityCatalog.AddAbilityToSet" text="어빌리티 더하기" sourceHash="a69e936d44d68d4a" />
+		<entry key="EdAbilityCatalog.AddEffect" text="이펙트 더하기" sourceHash="f9caa9d2834ca145" />
+		<entry key="EdAbilityCatalog.AddEffectToSet" text="이펙트 더하기" sourceHash="f9caa9d2834ca145" />
+		<entry key="EdAbilityCatalog.Duplicate" text="복제" sourceHash="fac15b89e0668996" />
+		<entry key="EdAbilityCatalog.File" text="파일" sourceHash="d1f81284eeb7b503" />
+		<entry key="EdAbilityCatalog.FileTip"
+		       text="게임이 읽는 카탈로그 파일입니다. 편집해도 주석과 줄 배치가 남습니다."
+		       sourceHash="85aaca40c7a44e38" />
+		<entry key="EdAbilityCatalog.FilterHint" text="id 로 거르기" sourceHash="c43f7e285bae95e1" />
+		<entry key="EdAbilityCatalog.Go" text="가기" sourceHash="09023907b59c38eb" />
+		<entry key="EdAbilityCatalog.InheritedTip"
+		       text="부모 항목에서 물려받은 값입니다. 고르면 이 항목에 적습니다."
+		       sourceHash="258dfb955934f894" />
+		<entry key="EdAbilityCatalog.NoFileHint"
+		       text="편집할 어빌리티 카탈로그 파일(*.abilities.xml)을 적으세요."
+		       sourceHash="eb6567454b89275b" />
+		<entry key="EdAbilityCatalog.NoneChoice" text="(없음)" sourceHash="8c36545f724b9460" />
+		<entry key="EdAbilityCatalog.PickEntryHint"
+		       text="왼쪽에서 항목을 고르면 그 항목이 쓰는 것과 그것을 쓰는 곳을 봅니다."
+		       sourceHash="268dc0a1bf394d29" />
+		<entry key="EdAbilityCatalog.Remove" text="지우기" sourceHash="ea4f08110bb8f15d" />
+		<entry key="EdAbilityCatalog.RemoveTip"
+		       text="다른 항목이 쓰는 항목은 지우지 않습니다. 그 참조를 먼저 바꾸세요."
+		       sourceHash="dd165e99ffa137c9" />
+		<entry key="EdAbilityCatalog.UsedBy" text="쓰는 곳" sourceHash="779c0036ee34fe7d" />
+		<entry key="EdAbilityCatalog.UsedByNothing"
+		       text="이 항목을 쓰는 곳이 없습니다."
+		       sourceHash="ce418dbe01852ba4" />
+		<entry key="EdAbilityCatalog.Uses" text="쓰는 것" sourceHash="a48f82f001b89585" />
+		<entry key="EdAbilityCatalog.UsesNothing"
+		       text="다른 항목을 쓰지 않습니다."
+		       sourceHash="44bec3c2ce8364f4" />
+		<entry key="EdAbilityCatalog.ValidationFailed"
+		       text="런타임 로더가 저장한 파일을 읽지 못했습니다. 이유는 로그를 보세요."
+		       sourceHash="f82ad242c323c715" />
+		<entry key="EdAbilityDebug.ColumnActive" text="실행 중" sourceHash="a45a194b58837e4f" />
+		<entry key="EdAbilityDebug.ColumnBase" text="기본값" sourceHash="c1a4e2a7a8e20d58" />
+		<entry key="EdAbilityDebug.ColumnCooldown" text="쿨다운" sourceHash="8b59db90be866528" />
+		<entry key="EdAbilityDebug.ColumnCount" text="개수" sourceHash="71a5c9f4b68ef4d4" />
+		<entry key="EdAbilityDebug.ColumnCurrent" text="현재값" sourceHash="ab8b4cbbb1fa71fa" />
+		<entry key="EdAbilityDebug.ColumnEvent" text="사건" sourceHash="d0ea7366ebc403ff" />
+		<entry key="EdAbilityDebug.ColumnName" text="이름" sourceHash="ef49aec68fd1dc66" />
+		<entry key="EdAbilityDebug.ColumnRemaining" text="남은 시간" sourceHash="dd9423c2ce1195a3" />
+		<entry key="EdAbilityDebug.ColumnSource" text="출처" sourceHash="5f43af3669b1e098" />
+		<entry key="EdAbilityDebug.ColumnStacks" text="스택" sourceHash="1d286181862db5e4" />
+		<entry key="EdAbilityDebug.ColumnTag" text="태그" sourceHash="6ce0cb19e201b153" />
+		<entry key="EdAbilityDebug.ColumnTime" text="시각" sourceHash="48e186fb300e5464" />
+		<entry key="EdAbilityDebug.HintNoLog"
+		       text="아직 적용 · 거부 · 제거된 이펙트가 없습니다."
+		       sourceHash="249a7225f66cf71f" />
+		<entry key="EdAbilityDebug.HintNoTarget"
+		       text="AbilitySystemComponent 가 있는 오브젝트를 선택하거나 위에서 고르세요."
+		       sourceHash="937bde747e495279" />
+		<entry key="EdAbilityDebug.HintPlayOnly"
+		       text="어빌리티 런타임 상태는 플레이 중에만 있습니다. 플레이를 눌러 확인하세요."
+		       sourceHash="7adebb387e539a62" />
+		<entry key="EdAbilityDebug.Infinite" text="무한" sourceHash="0c024c0024360a2d" />
+		<entry key="EdAbilityDebug.NoComponentsInScene"
+		       text="활성 씬에 AbilitySystemComponent 가 없습니다"
+		       sourceHash="f9aceb1e918e73da" />
+		<entry key="EdAbilityDebug.PickTarget" text="어빌리티 시스템 고르기..." sourceHash="0f5befa1ba0a7140" />
+		<entry key="EdAbilityDebug.SectionAbilities" text="부여된 어빌리티" sourceHash="59c749c8cdb544fa" />
+		<entry key="EdAbilityDebug.SectionAttributes" text="어트리뷰트" sourceHash="16b9446e3a70e1f4" />
+		<entry key="EdAbilityDebug.SectionEffects" text="걸린 이펙트" sourceHash="6991d93fa865e70d" />
+		<entry key="EdAbilityDebug.SectionLog" text="최근 이펙트" sourceHash="562c325175e2853c" />
+		<entry key="EdAbilityDebug.SectionTags" text="소유 태그" sourceHash="35d4aac5d07d7ce3" />
+		<entry key="EdAreaGraph.AddArea" text="방 더하기" sourceHash="d06e95e0d589becd" />
+		<entry key="EdAreaGraph.LinkTo" text="잇기..." sourceHash="b6b5d5af564a1c24" />
+		<entry key="EdAreaGraph.LinkToHint"
+		       text="지도나 목록에서 이을 방을 누르세요. 이 방을 다시 누르면 그만둡니다."
+		       sourceHash="6ca3a6722157de32" />
+		<entry key="EdAreaGraph.Links" text="연결" sourceHash="7859e0b546108aae" />
+		<entry key="EdAreaGraph.NoFileHint"
+		       text="Open... 으로 지역 그래프(*.areas.xml)를 열면 방과 문을 놓을 수 있습니다."
+		       sourceHash="c1e207b8f25f3e71" />
+		<entry key="EdAreaGraph.NoLinkHint" text="이 방에 닿은 연결이 없습니다." sourceHash="9ff6710635c1a65a" />
+		<entry key="EdAreaGraph.NotTouchingHint"
+		       text="두 방이 변을 맞대지 않아 이 연결로 걸어서 지날 수 없습니다."
+		       sourceHash="f73482e7a527f9f8" />
+		<entry key="EdAreaGraph.PickAreaHint"
+		       text="지도에서 방을 누르면 고칠 수 있습니다."
+		       sourceHash="c9c15bb1333ffb8f" />
+		<entry key="EdButton.ZoneRevert" text="되돌리기" sourceHash="d89a2e529b31ef43" />
+		<entry key="EdLabel.ZoneCondition" text="조건" sourceHash="c683c10250a1b719" />
+		<entry key="EdLootTable.Always" text="늘 따로 굴림" sourceHash="314a4f7685c8e824" />
+		<entry key="EdLootTable.ColumnHint"
+		       text="가중치(또는 확률) · 테이블을 한 번 굴릴 때 나올 확률 · 한 번 뽑을 때의 몫입니다."
+		       sourceHash="979e417fdb319f0f" />
+		<entry key="EdLootTable.NoFileHint"
+		       text="Open... 으로 전리품 테이블 파일(*.loot.xml)을 열면 나올 확률을 보고 고칠 수 있습니다."
+		       sourceHash="7c2f685b1eb8dab5" />
+		<entry key="EdLootTable.PickTableHint" text="왼쪽에서 테이블을 고르세요." sourceHash="611dcfdd9802f15a" />
+		<entry key="EdMoveCatalog.Active" text="지속" sourceHash="a45a194b58837e4f" />
+		<entry key="EdMoveCatalog.AddHitbox" text="히트박스 더하기" sourceHash="423defffd2a0a40e" />
+		<entry key="EdMoveCatalog.AddMove" text="기술 더하기" sourceHash="f8b46c7b7689ba69" />
+		<entry key="EdMoveCatalog.Cancel" text="캔슬" sourceHash="2ceb11be2290bb1b" />
+		<entry key="EdMoveCatalog.Hitbox" text="히트박스" sourceHash="7f0f936eb671e277" />
+		<entry key="EdMoveCatalog.NoFileHint"
+		       text="Open... 으로 기술 카탈로그(*.moves.xml)를 열면 프레임 데이터를 고칠 수 있습니다."
+		       sourceHash="733e330c1b1da518" />
+		<entry key="EdMoveCatalog.NoHitboxHint"
+		       text="이 기술에는 히트박스가 없습니다. 하나 더하면 판정 영역이 생깁니다."
+		       sourceHash="46109bd79bc1e0a6" />
+		<entry key="EdMoveCatalog.OnBlock" text="가드 시" sourceHash="72471e54c027a121" />
+		<entry key="EdMoveCatalog.OnHit" text="히트 시" sourceHash="8c39455ac0771be5" />
+		<entry key="EdMoveCatalog.Phases" text="구간" sourceHash="e4ad372eccea1ed1" />
+		<entry key="EdMoveCatalog.PickMoveHint" text="왼쪽에서 기술을 고르세요." sourceHash="20fb01bfc37a4c5b" />
+		<entry key="EdMoveCatalog.Recovery" text="후딜" sourceHash="6ac670086eb137c6" />
+		<entry key="EdMoveCatalog.RemoveHitbox" text="히트박스 빼기" sourceHash="d5043ab7f39c0cd1" />
+		<entry key="EdMoveCatalog.Startup" text="발생" sourceHash="3f9fd199e3c7854a" />
+		<entry key="EdMoveCatalog.TotalFrames" text="전체" sourceHash="ed8ec5e3c64fa25d" />
+		<entry key="EdPlugin.AbilityCatalogEntryHasNoName"
+		       text="{kind} 에 {attribute} 가 없습니다"
+		       sourceHash="c6004f7abca4f280" />
+		<entry key="EdPlugin.AbilityCatalogEntryListedTwice"
+		       text="{kind} ''{id}'' 가 두 번 있습니다"
+		       sourceHash="60686945070dddff" />
+		<entry key="EdPlugin.AbilityCatalogMissingTarget"
+		       text="{kind} ''{id}'' 의 {label} ''{target}'' 는 이 파일의 {targetKind} 가 아닙니다"
+		       sourceHash="b8e49c5c65f2d98b" />
+		<entry key="EdPlugin.AbilityCatalogNotWellFormed"
+		       text="''{path}'' 는 올바른 XML 이 아닙니다: {reason}"
+		       sourceHash="d0bf2a4e1d6bb21e" />
+		<entry key="EdPlugin.AbilityCatalogOpened" text="{path} 를 열었습니다" sourceHash="474090269e5791e5" />
+		<entry key="EdPlugin.AbilityCatalogReadFailed"
+		       text="''{path}'' 를 읽지 못했습니다"
+		       sourceHash="aa4ea8fc931d217a" />
+		<entry key="EdPlugin.AddNode" text="노드 추가" sourceHash="e63c78875f5b2178" />
+		<entry key="EdPlugin.AutoLayout" text="자동 배치" sourceHash="4f4251e697a0d1dc" />
+		<entry key="EdPlugin.BTreeLinkNotAllowed"
+		       text="이 링크는 허용되지 않습니다(루트는 옮길 수 없고, 리프나 자식이 찬 데코레이터는 자식을 받지 못하며, 고리는 안 됩니다)"
+		       sourceHash="1f22c10efa377d1b" />
+		<entry key="EdPlugin.BTreeLinkNotDeletable"
+		       text="링크는 지울 수 없습니다 — 노드를 지우거나 다른 부모에 이으세요"
+		       sourceHash="c7a82deffd755e8e" />
+		<entry key="EdPlugin.BTreeLoaded" text="읽음" sourceHash="9388a164976d0160" />
+		<entry key="EdPlugin.BTreeNodeCannotTakeChild"
+		       text="이 노드는 여기서 자식을 받을 수 없습니다(리프, 이미 자식이 있는 데코레이터, 또는 깊이 한도)"
+		       sourceHash="28cb36effeeb2508" />
+		<entry key="EdPlugin.BTreeNotSavedRefused"
+		       text="저장하지 않았습니다 — 파일이 읽기 전용이거나 디스크에서 바뀌었습니다"
+		       sourceHash="424f7f6893373691" />
+		<entry key="EdPlugin.BTreeReadFailed" text="파일을 읽지 못했습니다" sourceHash="ab2a3738dd213049" />
+		<entry key="EdPlugin.BTreeSaved" text="저장했습니다" sourceHash="44fa1773e1e78784" />
+		<entry key="EdPlugin.BTreeSavedWithProblems"
+		       text="문제가 있는 채 저장했습니다 — 게임이 이 트리를 읽지 않습니다"
+		       sourceHash="81a3bef3ccbd527d" />
+		<entry key="EdPlugin.BTreeSelectParentFirst"
+		       text="먼저 부모 노드를 고르세요"
+		       sourceHash="d231f0e49360f720" />
+		<entry key="EdPlugin.BTreeWriteFailed" text="파일을 쓰지 못했습니다" sourceHash="95f7ac7b7dfcb564" />
+		<entry key="EdPlugin.ClearTarget" text="대상 지우기" sourceHash="d18a85c948654d57" />
+		<entry key="EdPlugin.ClickANodeToEditIt" text="노드를 누르면 편집합니다" sourceHash="3300dd9449098b38" />
+		<entry key="EdPlugin.CouldNotWriteTheCircuitProperties"
+		       text="회로 속성을 쓰지 못했습니다"
+		       sourceHash="a91c7f3096de09a1" />
+		<entry key="EdPlugin.Delete" text="삭제" sourceHash="dc673e73b5c13aea" />
+		<entry key="EdPlugin.DeleteNode" text="노드 삭제" sourceHash="d9bdfc0f95188eea" />
+		<entry key="EdPlugin.Down" text="아래" sourceHash="032c13736048bf35" />
+		<entry key="EdPlugin.Duplicate" text="복제" sourceHash="fac15b89e0668996" />
+		<entry key="EdPlugin.InputPortPlaceholder" text="(입력)" sourceHash="ddd6f327ddbeee14" />
+		<entry key="EdPlugin.Invert" text="반전" sourceHash="93b38b71b79d98c1" />
+		<entry key="EdPlugin.OpenABehaviorTreeFileBtXmlWith"
+		       text="Open... 으로 행동 트리 파일(*.bt.xml)을 엽니다"
+		       sourceHash="c353725f155e1e20" />
+		<entry key="EdPlugin.OutputPortPlaceholder" text="(출력)" sourceHash="8cebb8152b7f2429" />
+		<entry key="EdPlugin.RemoveBrokenWires" text="끊어진 선 지우기" sourceHash="56ba420ceb30c42c" />
+		<entry key="EdPlugin.SelectANodeToEditItRightClick"
+		       text="노드를 고르면 편집합니다. 캔버스를 오른쪽 클릭해 더합니다."
+		       sourceHash="4609bfba81986750" />
+		<entry key="EdPlugin.SelectAnObjectInTheHierarchyFirst"
+		       text="먼저 계층 창에서 오브젝트를 고르세요"
+		       sourceHash="c508ad62798584ec" />
+		<entry key="EdPlugin.SelectAnObjectThatHasAGimmickComponent"
+		       text="기믹 컴포넌트가 있는 오브젝트를 고릅니다"
+		       sourceHash="e1575a1534f59f1b" />
+		<entry key="EdPlugin.TargetObject" text="대상 오브젝트" sourceHash="385e62428acaa50f" />
+		<entry key="EdPlugin.Task" text="작업" sourceHash="03ee3cfb0919c62c" />
+		<entry key="EdPlugin.TheCircuitIsValid" text="회로에 문제가 없습니다" sourceHash="8cde7d78010ecdd3" />
+		<entry key="EdPlugin.TheNodeEditorCouldNotBeCreated"
+		       text="노드 편집기를 만들지 못했습니다"
+		       sourceHash="8b63c1afdb07b732" />
+		<entry key="EdPlugin.UnknownNodeKind" text="알 수 없는 노드 종류" sourceHash="27392b3113d1784f" />
+		<entry key="EdPlugin.Up" text="위" sourceHash="09313a07b5c3ab60" />
+		<entry key="EdPlugin.UseSelectedObject" text="고른 오브젝트 쓰기" sourceHash="63735c6b1d1894ec" />
+		<entry key="EdPluginFormat.Live" text="실행 중: {liveRunnerName}" sourceHash="a97f0a67617d3e8c" />
+		<entry key="EdPluginFormat.NodesProblems"
+		       text="노드 {nodeCount}개 | 문제 {issueCount}개"
+		       sourceHash="afa990bd6f8d2a8e" />
+		<entry key="EdPluginFormat.NodesWiresProblems"
+		       text="{name} - 노드 {nodesCount}개, 선 {wiresCount}개, 문제 {issueCount}개"
+		       sourceHash="a1400749f18ad639" />
+		<entry key="EdPluginFormat.ParamDefault"
+		       text="기본값: {hasDefault, select, yes {{value}} other {(없음)}}"
+		       sourceHash="ab8219dc63aada6a" />
+		<entry key="EdPluginFormat.Problems" text="문제 {issueCount}개" sourceHash="ef1fef2a60c87f14" />
+		<entry key="EdPluginFormat.ThisFileCouldNot"
+		       text="이 파일을 열 수 없습니다: {statusText}"
+		       sourceHash="253bbce2905b4f9e" />
+		<entry key="EdPluginVisualizer.AIDebugLabel" text="AI" sourceHash="09085b07b5a0de5f" />
+		<entry key="EdPluginVisualizer.AIDebugTip"
+		       text="플레이 중 AI 감각 · 경로 · 판단 상태를 표시합니다"
+		       sourceHash="ababd70f260afeca" />
+		<entry key="EdPluginVisualizer.SplinesLabel" text="스플라인" sourceHash="c80e88bdeab5993d" />
+		<entry key="EdPluginVisualizer.SplinesTip"
+		       text="씬의 스플라인마다 곡선 - 고른 스플라인은 조절점 손잡이를 끈다(Shapes)"
+		       sourceHash="f23fe5163d0d582d" />
+		<entry key="EdPluginVisualizer.VolumesLabel" text="볼륨 경계" sourceHash="3982328498d235d4" />
+		<entry key="EdPluginVisualizer.VolumesTip"
+		       text="지역 · 후처리 · 리버브 볼륨의 경계 상자(블렌드 반경 포함)"
+		       sourceHash="cec8b3d7cedcc0c5" />
+		<entry key="EdPluginWidget.From" text="보내는 곳" sourceHash="a6ab5184d6315895" />
+		<entry key="EdPluginWidget.Problems" text="문제" sourceHash="0e6bbd9fe1101fbd" />
+		<entry key="EdPluginWidget.To" text="받는 곳" sourceHash="09353907b5c79284" />
+		<entry key="EdPluginWidget.Wires" text="선" sourceHash="b1344bf526482d11" />
+		<entry key="EdQuestFlow.AddChoice" text="선택지 더하기..." sourceHash="c03227fbbe006eb3" />
+		<entry key="EdQuestFlow.AddStage" text="단계 더하기" sourceHash="92421d849c42c1da" />
+		<entry key="EdQuestFlow.Choices" text="선택지" sourceHash="97dc2365368a965f" />
+		<entry key="EdQuestFlow.NewChoice" text="새 선택지" sourceHash="8c29479d6d082950" />
+		<entry key="EdQuestFlow.NoFileHint"
+		       text="Open... 으로 퀘스트 파일(*.quests.xml)을 열면 단계를 고칠 수 있습니다."
+		       sourceHash="24c64e9684181abf" />
+		<entry key="EdQuestFlow.PickNextHint"
+		       text="목록이나 그래프에서 넘어갈 단계를 누르세요. 목록에서 이 단계를 다시 누르면 그만둡니다."
+		       sourceHash="45f719b28d802e27" />
+		<entry key="EdQuestFlow.PickStageHint"
+		       text="목록이나 그래프에서 단계를 누르면 고칠 수 있습니다."
+		       sourceHash="3c04da1db5225302" />
+		<entry key="EdQuestFlow.SetNext" text="다음 단계..." sourceHash="c101c9d1dccbdde4" />
+		<entry key="EdQuestFlow.Unreachable" text="닿지 못함" sourceHash="1bcc5e8c08fdb451" />
+		<entry key="EdSchedule.ColumnActivity" text="행동" sourceHash="6c76b294d740446c" />
+		<entry key="EdSchedule.ColumnPlace" text="장소" sourceHash="13b3f5afa0862d1c" />
+		<entry key="EdSchedule.ColumnSource" text="출처" sourceHash="5f43af3669b1e098" />
+		<entry key="EdSchedule.ColumnTime" text="시각" sourceHash="48e186fb300e5464" />
+		<entry key="EdSchedule.ColumnTravel" text="이동" sourceHash="bb87af74ab3706b9" />
+		<entry key="EdSchedule.EmptyHint"
+		       text="실행 중인 일정 시스템이 없습니다. 일정을 가진 NPC 가 있는 상태로 플레이를 시작하세요."
+		       sourceHash="c440b029ca8db326" />
+		<entry key="EdSchedule.EmptyPlan" text="오늘 계획이 없습니다" sourceHash="b3a79d044bf5027f" />
+		<entry key="EdSchedule.FollowClock" text="게임 시계 따라가기" sourceHash="9331e1eca52eafa8" />
+		<entry key="EdSchedule.GameTime" text="게임 시각" sourceHash="312a78762d9ad9a4" />
+		<entry key="EdSchedule.NPCListTitle" text="NPC 목록" sourceHash="578931c5a8afe279" />
+		<entry key="EdSchedule.RawTimeline" text="타임라인 원문" sourceHash="60d9224c1e5f1898" />
+		<entry key="EdSchedule.SelectNPCHint" text="왼쪽에서 NPC 를 고르세요" sourceHash="2d4aa57458132d18" />
+		<entry key="EdSchedule.SystemIndex" text="일정 시스템" sourceHash="22b2a2f792a7281d" />
+		<entry key="EdSchedule.WhyNow" text="지금 왜 이 행동인가" sourceHash="998a39497efff850" />
+		<entry key="EdScheduleCatalog.AddBlock" text="칸 더하기" sourceHash="8f797586599e32b5" />
+		<entry key="EdScheduleCatalog.EmptyRoutine"
+		       text="시각을 적은 칸이 없습니다"
+		       sourceHash="94349ecaf72edf14" />
+		<entry key="EdScheduleCatalog.NoFileHint"
+		       text="Open... 으로 일정 카탈로그(*.schedules.xml)를 열면 하루 칸과 장소를 고칠 수 있습니다."
+		       sourceHash="725bfee4626de7da" />
+		<entry key="EdScheduleCatalog.NoPlace" text="(없음)" sourceHash="8c36545f724b9460" />
+		<entry key="EdScheduleCatalog.NoPlaceHint"
+		       text="이 파일에는 장소가 없습니다."
+		       sourceHash="b1d89de884d8b1bb" />
+		<entry key="EdScheduleCatalog.PickBlockHint"
+		       text="시간축에서 칸을 누르면 고칠 수 있습니다."
+		       sourceHash="c48e523d6ba92f16" />
+		<entry key="EdScheduleCatalog.PickOwnerHint"
+		       text="왼쪽에서 NPC · 아키타입 · 행사를 고르세요."
+		       sourceHash="fcfca05c9d72ea53" />
+		<entry key="EdScheduleCatalog.Places" text="장소" sourceHash="00f7e86dc3ff339d" />
+		<entry key="EdScheduleCatalog.RemoveBlock" text="칸 빼기" sourceHash="98d21e29b4ea5238" />
+		<entry key="EdSection.ZoneBehaviors" text="지역 모듈" sourceHash="643c9a42b27e108a" />
+		<entry key="EdSkillTree.AddRequirement" text="선행 더하기..." sourceHash="e0525355e0d4de68" />
+		<entry key="EdSkillTree.AddRequirementHint"
+		       text="목록이나 그래프에서 선행 스킬을 누르세요. 목록에서 이 스킬을 다시 누르면 그만둡니다."
+		       sourceHash="a1f9b1b5a54ed0ed" />
+		<entry key="EdSkillTree.AddSkill" text="스킬 더하기" sourceHash="df50aeeff4f85851" />
+		<entry key="EdSkillTree.NoFileHint"
+		       text="Open... 으로 스킬 트리 파일(*.skilltrees.xml)을 열면 스킬과 선행을 고칠 수 있습니다."
+		       sourceHash="0055984cd579c448" />
+		<entry key="EdSkillTree.NoRequirementHint"
+		       text="이 스킬에는 선행이 없습니다."
+		       sourceHash="0e90aecccb8e71c7" />
+		<entry key="EdSkillTree.PickSkillHint"
+		       text="목록이나 그래프에서 스킬을 누르면 고칠 수 있습니다."
+		       sourceHash="8125936b19e6804b" />
+		<entry key="EdSkillTree.Requirements" text="선행 스킬" sourceHash="b5f486d606728940" />
+		<entry key="EdSpawnTable.BudgetRate" text="분당 예산" sourceHash="0bc97122321d2aa9" />
+		<entry key="EdSpawnTable.CurveKey" text="곡선 키" sourceHash="990d4c9b5af4f9ab" />
+		<entry key="EdSpawnTable.IntervalHint"
+		       text="이 표는 간격마다 하나씩 냅니다 — 예산을 쓰지 않습니다."
+		       sourceHash="37f8814a7629c75f" />
+		<entry key="EdSpawnTable.NoEntryHint" text="이 표에는 항목이 없습니다." sourceHash="7957336f2d8c7c82" />
+		<entry key="EdSpawnTable.NoFileHint"
+		       text="Open... 으로 스폰 표(*.spawns.xml)를 열면 예산 곡선과 시작 시각을 고칠 수 있습니다."
+		       sourceHash="59963a66913dd8bd" />
+		<entry key="EdSpawnTable.RateAtHead" text="재생 머리 시각의 분당 예산:" sourceHash="1c6f82f3f4214547" />
+		<entry key="EdSpawnTable.Table" text="표" sourceHash="337a1e9022a8d19f" />
+		<entry key="EdUndo.ZoneOverrideParam" text="지역 매개변수 덮어쓰기" sourceHash="27a7315229ee3fbe" />
+		<entry key="EdUndo.ZoneRevertModule" text="지역 모듈 되돌리기" sourceHash="bdcc597ed31c7231" />
+		<entry key="EdUndo.ZoneRevertParam" text="지역 매개변수 되돌리기" sourceHash="ee424136ab42d00c" />
+		<entry key="EditorTip.ZoneNoProfile"
+		       text="모듈을 보려면 지역 프로필(*.zone.xml)을 고르세요."
+		       sourceHash="454c1cabe79af977" />
+		<entry key="EditorTip.ZoneOverridesInvalid"
+		       text="덮어쓰기가 이 프로필에 맞지 않습니다 - 모듈 이름은 로그를 보세요."
+		       sourceHash="4e2d23130ef7db97" />
+		<entry key="EditorTip.ZoneRevert"
+		       text="이 배치 덮어쓰기를 지우고 프리셋을 다시 씁니다."
+		       sourceHash="53a9278b632e3703" />
+		<entry key="EditorTip.ZoneRevertParam"
+		       text="이 매개변수에 프리셋 값을 다시 씁니다."
+		       sourceHash="2216bc5d4a3af475" />
+		<entry key="Enum.AbilityEntryKind.Ability" text="어빌리티" sourceHash="9c5c6645f6238fcd" />
+		<entry key="Enum.AbilityEntryKind.AbilitySet" text="어빌리티 세트" sourceHash="ff3820b1acda8056" />
+		<entry key="Enum.AbilityEntryKind.Effect" text="이펙트" sourceHash="d004bbafa47097e5" />
+		<entry key="Enum.AbilityEntryKind.Presentation" text="큐 연출" sourceHash="e160bc2d29075769" />
+		<entry key="Enum.ZoneBehaviorOrigin.Added" text="여기서 더함" sourceHash="1d0422d2923a2619" />
+		<entry key="Enum.ZoneBehaviorOrigin.Changed" text="여기서 바꿈" sourceHash="b670513a18b222f7" />
+		<entry key="Enum.ZoneBehaviorOrigin.Inherited" text="물려받음" sourceHash="45228ea14dc64581" />
+		<entry key="Enum.ZoneBehaviorOrigin.Removed" text="여기서 뺌" sourceHash="d595b30d28c16df7" />
+		<entry key="Enum.ZoneBehaviorOrigin.Replaced" text="여기서 갈아끼움" sourceHash="821d05431d192019" />
+	</entries>
+</TranslationTable>

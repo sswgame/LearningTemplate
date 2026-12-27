@@ -47,9 +47,6 @@
         "/GR-": [
             "-fno-rtti"
         ],
-        "-fno-rtti": [
-            "-fno-rtti"
-        ],
         "/EHsc": [
             "-fcxx-exceptions",
             "-fexceptions"
@@ -92,7 +89,8 @@
         "-fchar8_t",
         "-fno-char8_t",
         "-fno-math-errno",
-        "-fno-trapping-math"
+        "-fno-trapping-math",
+        "-fsigned-char"
     ],
     "target_option_ignored_prefixes": [
         "-W",
@@ -119,6 +117,8 @@
         "-clang:-W",
         "-clang:-fmerge-all-constants",
         "-clang:-fno-spell-checking",
+        "-clang:-fmacro-prefix-map=",
+        "-fmacro-prefix-map=",
         "-clang:-ftime-trace",
         "-ftime-trace",
         "-Xclang",

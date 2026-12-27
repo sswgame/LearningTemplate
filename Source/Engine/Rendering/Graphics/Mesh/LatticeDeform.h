@@ -24,7 +24,7 @@ namespace sw
         /** @brief 차수 @p degree 의 베른슈타인 기저 값 @p degree + 1 개를 @p pOutWeight 에 채웁니다(매개변수 @p t, 드 카스텔조 방식). 버퍼는 `kMaxResolution` 칸이면 넉넉하다. */
         static void computeBernstein( int32 degree, float32 t, float32* pOutWeight );
         /** @brief 항등 격자의 제어점(정규 좌표) 목록을 만듭니다. */
-        static void buildIdentity( int32 countX, int32 countY, int32 countZ, vector<float3>& outListPoint );
+        static void populateIdentity( int32 countX, int32 countY, int32 countZ, vector<float3>& outListPoint );
         /** @brief 정규 좌표 하나를 변형합니다(상자 밖도 다항식 그대로 이어집니다). @p listPoint 는 `countX * countY * countZ` 개입니다. */
         static float3 evaluate( const float3& normalizedPoint, int32 countX, int32 countY, int32 countZ, const vector<float3>& listPoint );
         /** @brief 상자 @p box 에 놓은 격자로 점 하나를 변형합니다. 두께 0 인 축은 원래 좌표를 지닙니다(셰이더와 같은 식). */

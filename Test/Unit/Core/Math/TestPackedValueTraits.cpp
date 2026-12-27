@@ -27,7 +27,7 @@ namespace
         static bool isRestoredByFloats( const T& value )
         {
             const T restored = PackedValueTraits<T>::fromFloats( PackedValueTraits<T>::toFloats( value ) );
-            return std::memcmp( &restored, &value, sizeof( T ) ) == 0;
+            return Memory::compare( &restored, &value, sizeof( T ) ) == 0;
         }
     };
 } // namespace
@@ -44,7 +44,7 @@ SW_TEST_CASE( PackedValueTraitsTest, FloatsRestoreEveryStoredValue )
     for ( uint32 bits = 0; bits <= 0xFFFFu; ++bits )
     {
         const sw::half value = sw::half::fromBits( static_cast<uint16>( bits ) );
-        if ( value.isNaN() )
+        if ( value.isNan() )
             continue;
         if ( Test::isRestoredByFloats( value ) == false )
             ++mismatchCount;

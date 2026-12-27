@@ -1,11 +1,14 @@
 #include "pch.h"
 
+#include "Core/Math/MathUtil.h"
+
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 #include "Engine/World/Object/GameObject/Tick/TickContext.h"
 
 #include "Game/Framework/Runtime/Gameplay/Ability/AbilityCatalog.h"
 #include "Game/Framework/Runtime/Gameplay/Ability/AbilitySystemComponent.h"
+#include "Game/Framework/Runtime/Gameplay/Appearance/CharacterAppearanceComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Needs/NeedCatalog.h"
 #include "Game/Framework/Runtime/Gameplay/Needs/NeedSet.h"
 #include "Game/Framework/Runtime/Gameplay/Needs/NeedsComponent.h"
@@ -19,7 +22,7 @@ SW_TEST_FILE_BEGIN( TestNeedSet )
 
 using namespace sw;
 
-constexpr float32 kNeedTolerance = 1.0e-3f;
+constexpr float32 kNeedTolerance = MathUtil::kCoarseEpsilon;
 
 constexpr const utf8* kNeedsXML = R"(<NeedCatalog>
   <Need id="hunger" max="100" startRatio="0.5" rate="-4" bufferMax="20">
@@ -108,13 +111,33 @@ SW_TEST_CASE( NeedSetTest, BufferStagesDriftAndModifiers )
     SW_EXPECT_NEAR( 1.0f, fixture._needs.computeModifier( fixture._catalog, hashed_string( "moveSpeed" ) ), kNeedTolerance );
 
     fixture._needs.setValue( fixture._catalog, needID, 10.0f );
-    const NeedStageDef* pStage = fixture._needs.findStage( fixture._catalog, needID );
+    const NeedLevelDef* pStage = fixture._needs.findStage( fixture._catalog, needID );
     SW_REQUIRE_TRUE( pStage != nullptr );
     SW_EXPECT_TRUE( pStage->_effect == hashed_string( "fx.starving" ) );
     SW_EXPECT_NEAR( 0.5f, fixture._needs.computeModifier( fixture._catalog, hashed_string( "moveSpeed" ) ), kNeedTolerance );
     fixture._needs.setValue( fixture._catalog, hashed_string( "mood" ), 50.0f );
     fixture.advance( 1.0f ); // 굶는 단계의 Drift -6 과 저절로 차는 10 이 합쳐 +4
     SW_EXPECT_NEAR( 54.0f, fixture.get( "mood" ), kNeedTolerance );
+}
+
+/** @brief [NeedSetTest] 단계 `Drift` 는 걸음을 시작할 때의 값으로 정하므로 수치를 적은 순서에 결과가 달라지지 않습니다. */
+SW_TEST_CASE( NeedSetTest, DriftDoesNotDependOnNeedOrder )
+{
+    constexpr const utf8* kArrXML[] = {
+        R"(<NeedCatalog><Need id="a" startRatio="0.5" rate="-10"><Stage id="s" from="0" to="0.45"><Drift need="b" rate="-20"/></Stage></Need><Need id="b"/></NeedCatalog>)",
+        R"(<NeedCatalog><Need id="b"/><Need id="a" startRatio="0.5" rate="-10"><Stage id="s" from="0" to="0.45"><Drift need="b" rate="-20"/></Stage></Need></NeedCatalog>)",
+    };
+    for ( const utf8* pXML : kArrXML )
+    {
+        NeedCatalog catalog;
+        SW_REQUIRE_TRUE( catalog.loadFromDetachedText( pXML, "NeedTest" ) );
+        NeedSet needs;
+        needs.reset( catalog );
+        needs.advance( catalog, 1.0f, NeedEnvironment{} ); // a 50 -> 40. 걸음 시작의 a 는 단계 밖이라 b 는 그대로다
+        SW_EXPECT_NEAR( 100.0f, needs.getValue( hashed_string( "b" ) ), kNeedTolerance );
+        needs.advance( catalog, 1.0f, NeedEnvironment{} );
+        SW_EXPECT_NEAR( 80.0f, needs.getValue( hashed_string( "b" ) ), kNeedTolerance );
+    }
 }
 
 SW_TEST_CASE( NeedSetTest, SpoiledFoodAndAutonomy )
@@ -142,6 +165,30 @@ SW_TEST_CASE( NeedSetTest, StateRoundTripAndCatalogMismatch )
     NeedCatalog other;
     SW_REQUIRE_TRUE( other.loadFromDetachedText( R"(<NeedCatalog><Need id="thirst"/></NeedCatalog>)", "NeedTest" ) );
     SW_EXPECT_FALSE( restored.isMatching( other ) );
+}
+
+SW_TEST_CASE( NeedSetTest, BodyChannelFollowsTheNeedInSteps )
+{
+    NeedCatalog needs;
+    SW_REQUIRE_TRUE( needs.loadFromDetachedText(
+        R"(<NeedCatalog><Need id="weight" max="100" startRatio="0.5"/><BodyChannel need="weight" channel="Body.Weight" atZero="-1" atOne="1" step="0.25"/></NeedCatalog>)", "NeedTest" ) );
+    SW_REQUIRE_TRUE( needs.getBodyChannels().size() == 1 );
+    const NeedBodyChannelDef& channel = needs.getBodyChannels().front();
+    SW_EXPECT_NEAR( 0.0f, channel.computeValue( 0.5f ), kNeedTolerance );
+    SW_EXPECT_NEAR( 0.0f, channel.computeValue( 0.55f ), kNeedTolerance );
+    SW_EXPECT_NEAR( 0.5f, channel.computeValue( 0.75f ), kNeedTolerance );
+    SW_EXPECT_NEAR( 1.0f, channel.computeValue( 2.0f ), kNeedTolerance );
+
+    GameObjectManager             manager;
+    GameObject*                   pObject     = manager.createGameObject( hashed_string( "Villager" ) );
+    CharacterAppearanceComponent* pAppearance = pObject->addComponent<CharacterAppearanceComponent>();
+    NeedsComponent*               pNeeds      = pObject->addComponent<NeedsComponent>();
+    pNeeds->setCatalog( SharedAssetRef<NeedCatalog>::borrow( &needs ) );
+    SW_EXPECT_FALSE( pAppearance->findRuntimeBodyChannel( "Body.Weight" ).has_value() );
+    SW_REQUIRE_TRUE( pNeeds->setNeedRatio( hashed_string( "weight" ), 1.0f ) );
+    SW_REQUIRE_TRUE( pAppearance->findRuntimeBodyChannel( "Body.Weight" ).has_value() );
+    SW_EXPECT_NEAR( 1.0f, *pAppearance->findRuntimeBodyChannel( "Body.Weight" ), kNeedTolerance );
+    SW_EXPECT_FALSE( pNeeds->setNeedRatio( hashed_string( "nothing" ), 1.0f ) );
 }
 
 SW_TEST_CASE( NeedSetTest, CatalogRefusesBrokenReferences )

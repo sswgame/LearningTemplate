@@ -12,6 +12,7 @@
  *          - 지급 뒤 스토어에 알려야 하는 영수증(구글의 구매 확인)은 지급 분개와 한 트랜잭션으로 `econ_delivery` 레코드를 쓰고, 커밋된 뒤에 제공자에 맡긴다. 끝나면 레코드를 지우고,
  *            닿지 못했거나 서버가 죽었으면 `_deliveryScanInterval` 마다(기동 직후 포함) 남은 레코드를 읽어 다시 보낸다. 기한이 `_deliveryAlarmMargin` 안으로 오면 오류 로그를 한 번 남긴다.
  *          - 영수증 구매자를 외부 로그인으로 묶는 제공자가 있는데 계정 연동 포트(`IAccountExternalLinks`)가 없으면 `initialize` 가 실패한다 — 묶지 않은 채로 뜨지 않는다.
+ *          - 거래소를 열었으면 `_market._expirySweepInterval` 마다 기간이 끝난 등록을 판 사람에게 돌려주고(`EconomyMarketLogic::sweepExpired`) 잔액 변경을 알린다. 서버마다 돌지만 등록마다 한 트랜잭션이라 한 번만 돌아간다.
  *          - 청약철회(`WithdrawPurchase`)는 설정의 기한(`_withdrawalSpan`, 기본 7일) 안에 쓰지 않은 만큼 회수한다.
  *          - 원장 보존 검사(`LedgerAuditReport`)는 예약 작업 `ledger.audit`(매일 `_auditMinuteOfDay`)으로 서버 하나가 돌린다. 자산마다 발행, 소각, 보유 총량을
  *            지표 `economy_issued_total{asset}` · `economy_burned_total{asset}` · `economy_held_total{asset}` 로 내고, 맞지 않으면 오류 로그와 `economy_ledger_imbalance{asset}` 이다.
@@ -42,6 +43,7 @@
 #include "Game/Framework/Runtime/Online/Scheduler/Server/ServicePeriodicJob.h"
 #include "Game/Framework/Runtime/Online/Scheduler/Server/ServiceScheduler.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceStore.h"
+#include "Game/Framework/Runtime/Online/Store/Server/ServiceTTLRule.h"
 
 #include "Foundation/Network/Message/NetRequestClient.h"
 #include "Foundation/Reflection/ReflectionMacros.h"
@@ -52,6 +54,7 @@ namespace sw
     struct LedgerAuditReport;
     struct OnlineCallContext;
     class OnlineServiceHost;
+    struct EconomyMarketSweepStats;
     struct ReceiptDeliveryTask;
     template <typename TItem>
     struct ServiceScanPage;
@@ -71,36 +74,31 @@ namespace sw
     class ServiceScheduler;
 
     /** @brief 서비스 설정입니다. 포인터는 모두 빌려 쓰며 서비스보다 오래 살아야 합니다. */
-    struct EconomyServiceDesc : EconomyPolicy
+    struct EconomyServiceDesc : EconomySettings
     {
         const CurrencyCatalog*       _pCurrencyCatalog{ nullptr };
         SharedAssetRef<OfferCatalog> _pOfferCatalog;               ///< 키트가 받은 참조(다시 읽힌 판을 따라간다). 저장소 일감은 그때의 판을 스냅숏으로 잡는다
         const ItemCatalog*           _pItemCatalog{ nullptr };     ///< 상품이 주는 아이템을 대조한다(키트 설정 `_itemCatalog`). 없으면 아이템을 주는 상품 카탈로그를 받지 않는다
         ReceiptValidatorRegistry*    _pReceiptRegistry{ nullptr }; ///< 없으면 RedeemReceipt 는 ReceiptInvalid 로 끝난다
         ServiceScheduler*            _pScheduler{ nullptr };       ///< 필수. 원장 보존 검사를 예약한다. 없으면 기동 실패다
-        INetSecurityProvider*        _pRandomSource{ nullptr };    ///< 확률 상품 추첨의 보안 난수. 없으면 확률 상품 구매는 `kUnavailable` 이다
+        INetSecurityProvider*        _pRandomSource{ nullptr };    ///< 확률 상품 추첨 · 장비 발행 · 강화의 보안 난수. 없으면 그 요청은 `kUnavailable` 이다
         AccountPresence*             _pPresence{ nullptr };        ///< 다른 서버에 붙은 계정에 잔액 변경 알림을 중계한다. 서버 한 대 구성(`OnlineServerTopology`)에서만 null 이다
         const IAccountExternalLinks* _pExternalLinks{ nullptr };   ///< 영수증 구매자를 외부 로그인으로 묶는 제공자(`ReceiptBuyerBinding::LinkedLogin`)가 있으면 필수다. 없으면 기동 실패다
         uint8                        _bAcceptSandboxReceipts{ SW_FALSE };
         EconomyRefundRecoveryMode    _refundRecovery{ EconomyRefundRecoveryMode::Count }; ///< 지급 뒤 온 환불의 회수 정책(키트 설정 `_refundRecovery`). 정하지 않으면 기동 실패다
-        EconomyStashPolicy           _stash{};                                            ///< 계정 공유 창고(키트 설정 `_stash`). 비어 있으면 칸이 0 이라 넣을 수 없다
-        EconomyMarketPolicy          _market{};                                           ///< 거래소(키트 설정 `_market`). 비어 있으면 `MarketClosed`
+        EconomyStashSettings         _stash{};                                            ///< 계정 공유 창고(키트 설정 `_stash`). 비어 있으면 칸이 0 이라 넣을 수 없다
+        EconomyMarketSettings        _market{};                                           ///< 거래소(키트 설정 `_market`). 비어 있으면 `MarketClosed`
+        EconomyWorkshopSettings      _workshop{};                                         ///< 장비 작업장(키트 설정 `_workshop`). 비어 있으면 `WorkshopClosed`
         const IAccountNameIndex*     _pNameIndex{ nullptr };                              ///< 선물 받는 사람을 이름으로 찾는다(접속하지 않아도). 없으면 선물은 `NotGiftable`
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 스토어 하나의 환불 조회 기준 시각입니다. */
     struct EconomyRefundCursor
     {
         string           _storeName{};
         UnixMilliseconds _lastRead{};
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 전송과 무관한 요청 하나입니다. 메서드에 맞는 필드만 채웁니다. */
     struct EconomyCall
     {
@@ -115,6 +113,7 @@ namespace sw
         EconomySellRequest      _sell{};
         EconomyListingRequest   _listing{}; ///< 구매 · 거두기
         EconomyMarketRequest    _market{};
+        EconomyWorkshopRequest  _workshop{};
         NetIdempotencyKey       _idempotencyKey{};
         AccountID               _accountID{ kInvalidAccountID };
         UnixMilliseconds        _now;
@@ -125,10 +124,7 @@ namespace sw
         {
         }
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 같은 프로세스의 호출(`EconomyService::submitCall` — 서버 코드 · 테스트)이 받는 답입니다. 와이어 형식이 아니다.
      * @details 원격은 메서드마다 응답 형식이 따로이다(`EconomyMethod`). 같은 프로세스 호출은 델리게이트 하나로 받으므로 그 응답의 칸을 여기 옮겨 담는다(`assign`).
@@ -148,6 +144,8 @@ namespace sw
         vector<EconomyListingView>  _listListing{};
         int64                       _monthPaid{ 0 };
         vector<EconomyPurchaseUse>  _listPurchaseUse{};
+        LedgerItem                  _item{};
+        EnhanceResult               _enhance{ EnhanceResult::None };
 
         void assign( const EconomyWalletReply& reply )
         {
@@ -160,6 +158,14 @@ namespace sw
             _listListing = reply._listListing;
             _nextCursor  = reply._nextCursor;
             _result      = reply._result;
+        }
+        void assign( const EconomyWorkshopReply& reply )
+        {
+            _listBalance = reply._listBalance;
+            _item        = reply._item;
+            _enhance     = reply._enhance;
+            _result      = reply._result;
+            _bReplayed   = reply._bReplayed;
         }
         void assign( const EconomyHistoryReply& reply )
         {
@@ -196,20 +202,14 @@ namespace sw
             _bReplayed      = reply._bReplayed;
         }
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 영수증 검증을 기다리는 호출입니다. */
     struct EconomyReceiptCall
     {
         uint64    _callID{ 0 };
         AccountID _accountID{ kInvalidAccountID };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @class EconomyService @brief 경제 요청 처리기입니다. */
     REFLECT( DevOnly )
     class SW_KIT_SERVER_API EconomyService final : public OnlineProtocolService<EconomyService, EconomyProtocol>
@@ -260,14 +260,15 @@ namespace sw
         void handleCall( OnlineServerCall<EconomyMethod::BuyFromMarket> call, const OnlineCallContext& context, const EconomyListingRequest& request );
         void handleCall( OnlineServerCall<EconomyMethod::CancelListing> call, const OnlineCallContext& context, const EconomyListingRequest& request );
         void handleCall( OnlineServerCall<EconomyMethod::BrowseMarket> call, const OnlineCallContext& context, const EconomyMarketRequest& request );
+        void handleCall( OnlineServerCall<EconomyMethod::UseWorkshop> call, const OnlineCallContext& context, const EconomyWorkshopRequest& request );
 
         // IOnlineServerService
         void onServiceTick( OnlineServiceHost& host, UnixMilliseconds now ) override;
         void onHostShutdown( OnlineServiceHost& host ) override;
-        /** @brief 잔액 변경을 계정에 알립니다. 이 서버에 붙은 계정이면 바로, 다른 서버에 붙었으면 접속 상태를 찾아 중계한다. `getBalanceNotification` 가 이 함수로 넘깁니다. */
+        /** @brief 잔액 변경을 계정에 알립니다. 이 서버에 붙은 계정이면 바로, 다른 서버에 붙었으면 접속 상태를 찾아 중계한다. `getBalanceListener` 가 이 함수로 넘깁니다. */
         void notifyBalancesChanged( AccountID accountID, const vector<LedgerBalance>& listBalance );
         /** @brief 다른 키트(GM · 우편함)에 거는 잔액 변경 알림 창구입니다. 이 서비스와 수명이 같습니다. */
-        IBalanceChangedListener& getBalanceNotification() { return _balanceNotification; }
+        IBalanceChangedListener& getBalanceListener() { return _balanceNotification; }
         // 예약 작업 — 보존 검사 회차를 차지했다
         void onScheduledRun( const ScheduledRun& run );
 
@@ -354,6 +355,10 @@ namespace sw
         /** @brief 끝난 지급 알림의 레코드를 지우고, 때가 되면 남은 레코드를 읽어 다시 보냅니다. */
         void updateDeliveries( UnixMilliseconds now );
         void startDelivery( const ReceiptDeliveryTask& task );
+        /** @brief 때가 되면 기간이 끝난 거래소 등록의 정리를 맡깁니다. 거래소를 열지 않은 서버는 하지 않습니다. */
+        void updateListingExpiry( UnixMilliseconds now );
+        /** @brief 만료 등록 정리의 완료입니다. 돌려받은 계정에 잔액을 알리고, 더 남았으면 다음 틱에 다시 합니다. */
+        void completeListingExpiry( const EconomyMarketSweepStats& stats, ServiceStoreCompletion completion );
         /**
          * @brief 자산 검사를 지난 최신 상품 카탈로그 판입니다. 다시 읽힌 판이 화폐 · 아이템 카탈로그에 없는 자산을 쓰면 오류를 한 번 남기고 앞서 검사를 지난 판을 계속 씁니다.
          * @details 기동 검사(`OfferCatalog::findUndefinedAsset`)만 두면 핫 리로드한 판이 그 검사를 건너뛰고 저장소 일감에 들어간다.
@@ -368,11 +373,13 @@ namespace sw
         unordered_set<string>                     _uniqueSetDeliveryInFlight; ///< 제공자에 맡겨 결과를 기다리는 지급 알림의 레코드 키
         unordered_set<string>                     _uniqueSetDeliveryAlarmed;  ///< 기한 오류 로그를 이미 남긴 레코드 키
         string                                    _deliveryScanCursor;        ///< 다음 지급 알림 훑기가 이 키 뒤에서 잇는다. 비면 처음부터 읽는다
-        BalanceChangedListener                    _balanceNotification;       ///< 잔액 변경 알림 창구(`getBalanceNotification`)
+        BalanceChangedListener                    _balanceNotification;       ///< 잔액 변경 알림 창구(`getBalanceListener`)
         MetricRegistry&                           _metricRegistry;            ///< 호출 표 · 원장 검사 · 환불 결과 지표를 센다(만들 때 받는다)
         ServicePeriodicJob                        _auditJob;                  ///< 원장 보존 검사이다. 주기 없이 예약 회차와 `requestLedgerAudit` 로 돈다
         ServicePeriodicJob                        _refundCursorJob;           ///< 환불 조회 기준 시각 읽기이다. 못 읽으면 `_refundCursorRetry` 뒤에 다시 읽는다
         ServicePeriodicJob                        _deliveryJob;               ///< 남은 지급 알림 훑기이다. 기동 직후 한 번, 그 뒤 `_deliveryScanInterval` 마다
+        ServiceTTLDuePass                         _listingExpiryPass;         ///< 만료 등록 정리가 돌고 있는 바퀴다. 묶음 사이에 이어 준다
+        ServicePeriodicJob                        _listingExpiryJob;          ///< 만료 등록 정리이다. 기동 직후 한 번, 그 뒤 `_market._expirySweepInterval` 마다
         SharedWindowCounter                       _receiptWindow;             ///< 계정마다 영수증 지급 요청을 세는 서버 전체 창이다(`attachCache` 가 붙이고 `shutdown` 이 뗀다)
         unordered_set<uint64>                     _uniqueSetWindowCall;       ///< 창 셈의 답을 기다리는 지급 요청이다. `shutdown` 이 창을 떼며 `kUnavailable` 로 끝낸다
         PROPERTY( Transient )

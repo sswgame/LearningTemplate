@@ -198,7 +198,7 @@ SW_TEST_CASE( CollisionProfileTest, MissingDefaultMaterialIsLoadError )
 }
 
 /**
- * @brief [CollisionProfileTest] 배포 설정(engine/physics/physicssettings.xml)의 프로필은 옛 레이어 표(막음 · 무시 대칭 행렬)를 그대로 낸다 — 레이어 이름 · 번호로 적은 씬이 같은 동작이다
+ * @brief [CollisionProfileTest] 배포 설정(engine/physics/physics_settings.xml)의 프로필은 옛 레이어 표(막음 · 무시 대칭 행렬)를 그대로 낸다 — 레이어 이름 · 번호로 적은 씬이 같은 동작이다
  * @details 옛 표: Default 는 모두와, Static 은 Character · Ragdoll · Debris · Projectile 과, Character 는 Character · Trigger 와, Ragdoll 은 Ragdoll · Debris · Projectile 과,
  *          Debris 는 Debris 와 부딪혔다(대칭). Trigger 쌍은 이제 겹침이다(트리거 바디는 센서라 동작은 같다). 일부러 바꾼 칸 둘: Projectile 은 Pawn(Character)에 막히고
  *          Trigger 와 겹친다(옛 표는 둘 다 무시 — Projectile 프로필을 쓰는 콘텐츠가 없어 옮긴 씬의 동작은 같다, 시나리오 collision_profiles).

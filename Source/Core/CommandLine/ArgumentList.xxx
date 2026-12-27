@@ -10,7 +10,7 @@
  *                             쿠커 --target-rhi 와 같은 이름이다).
  *
  *          이 표에는 배포에서도 듣는 인자만 둔다. 개발 도구 · 테스트 · 서버의 인자는 읽는 층이 자기 표를 가진다(`EngineDevArgumentList.xxx` · `DevToolsArgumentList.xxx` · `ServerArgumentList.xxx`,
- *          등록은 `CommandLineOptionRegistrar`). 아래 층이 위 층의 인자를 모른다.
+ *          등록은 `CommandLineOptionAutoRegister`). 아래 층이 위 층의 인자를 모른다.
  *
  *          줄 순서 = CommandLineArgument 열거값 = _listArgument 인덱스이고, 이 일치 덕분에 findArgument 가 이름 조회 없이
  *          O(1) 인덱싱으로 끝납니다. initialize() 가 줄마다 이 일치를 확인합니다.
@@ -36,7 +36,7 @@ SW_REGISTER_ARGUMENT( WINDOW_Y, 0, "WinY" )
 // 수직 동기화를 켠다 — EngineConfig · 플레이어 값보다 이긴다
 SW_REGISTER_ARGUMENT( VSYNC, false, "vsync" )
 
-// 이 백엔드로 띄운다(EngineConfig `_defaultRHI` 를 이긴다). 줄과 철자는 쿠킹 표(Config/Engine/CookContract.json)의 `rhi_backends` — 백엔드마다 `command_line_name` 하나(`-dx12` · `-vk` · `-wgpu` …)
+// 이 백엔드로 띄운다(EngineConfig `_defaultRHI` 를 이긴다). 줄과 철자는 쿠킹 표(Config/Build/CookContract.json)의 `rhi_backends` — 백엔드마다 `command_line_name` 하나(`-dx12` · `-vk` · `-wgpu` …)
 #include "sw/config/CookContract.gen.h"
 #define SW_REGISTER_RHI_BACKEND_ARGUMENT( Backend, ShaderFolder, Argument, CommandLineName, ... ) SW_REGISTER_ARGUMENT( Argument, false, CommandLineName )
 SW_RHI_BACKEND_TABLE( SW_REGISTER_RHI_BACKEND_ARGUMENT )
@@ -49,9 +49,9 @@ SW_REGISTER_ARGUMENT( LANGUAGE, "", "lang" )
 // 서비스 없이) 대기 중인 묶음을 보낸 뒤 끝낸다(헤드리스).
 SW_REGISTER_ARGUMENT( CRASH_REPORTER, CommandLineDiskPath{}, "crash-reporter" )
 
-// 로그를 이 파일 하나에 쓴다(있으면 덮어쓴다 · 시간별로 나누지 않는다 · 상대 경로는 기동 때의 작업 폴더 기준으로 받을 때 한 번 절대화한다). 비면 `Saved/Logs/LOG_<날짜>_<세션>.txt` 다.
+// 로그를 이 파일 하나에 쓴다(있으면 덮어쓴다 · 시간별로 나누지 않는다 · 상대 경로는 기동 때의 작업 폴더 기준으로 받을 때 한 번 절대화한다). 비면 `Logs/LOG_<날짜>_<세션>.txt` 다.
 // 병렬 실행(ctest -j)이 실행마다 제 로그를 갖게 한다 — 언리얼의 `-abslog=`. 명령줄은 로거보다 먼저 서고(그 사이의 줄은 로거가 쌓았다가 백엔드에 넘긴다), 로거가 이 값으로 파일 장치를 연다.
-SW_REGISTER_ARGUMENT( LOG_FILE, CommandLineDiskPath{}, "log-file" )
+SW_REGISTER_ARGUMENT( LOG_FILE, CommandLineDiskPath::makeOutput( constant::path::kLogsFolder ), "log-file" )
 
 // D3D12 DRED(자동 브레드크럼 · 페이지 폴트 — 장치 소실 뒤 명령 진행과 폴트 주소)를 켠다(`-rhi-dred=0` 은 끈다) — EngineConfig `_rhi._dred` 를 이긴다. 장치를 만들 때 한 번 읽는다.
 // 배포 구성에서도 듣는다(언리얼 `-gpucrashdebugging`). 패스 표지(`-rhi-breadcrumbs`)와는 따로다
@@ -68,10 +68,10 @@ SW_REGISTER_ARGUMENT( UNATTENDED, false, "unattended" )
 // 작업 풀의 워커 수(범위는 파일 끝 범위 표) — 없으면 쓸 수 있는 코어 수에서 정한다. 부하 시나리오(`load/*`)를 워커 1 · 2 · 4 · 8 로 재서 병렬 효율 기준선을 잡는다(언리얼 `-numberofworkerthreadstouse=`)
 SW_REGISTER_ARGUMENT( WORKERS, 0, "workers" )
 
-// 리플레이(`.swreplay`)를 첫 씬이 서면 튼다(`ReplaySubsystem::startPlayback`). 다른 빌드가 기록했거나 잘린 파일은 받지 않고 종료 코드 11(`LoadError`)로 끝난다(언리얼 `-demorec` 의 재생 짝 `PlayReplay`)
+// 리플레이(`.swreplay`)를 첫 씬이 서면 튼다(`ReplaySubsystem::startPlayback`). 잘린 파일과 배포 구성에서 다른 빌드가 기록한 파일은 받지 않고 종료 코드 11(`LoadError`)로 끝난다. 개발 구성은 다른 빌드의 기록을 경고하고 튼다(x64 기록을 ARM64 서버에서 대조, 언리얼 `-demorec` 의 재생 짝 `PlayReplay`)
 SW_REGISTER_ARGUMENT( REPLAY, CommandLineDiskPath{}, "replay" )
 // 첫 씬이 서면 리플레이 기록을 시작하고, 게임이 끝날 때 이 파일에 쓴다. `-replay` 와 함께 주면 기동을 멈춘다(재생 중에는 기록하지 않는다)
-SW_REGISTER_ARGUMENT( REPLAY_RECORD, CommandLineDiskPath{}, "replayRecord" )
+SW_REGISTER_ARGUMENT( REPLAY_RECORD, CommandLineDiskPath::makeOutput( "Replays" ), "replayRecord" )
 // `-replayRecord` 와 함께: 기록이 이 틱 수를 돌면 파일을 쓰고 종료한다(쓰면 0, 못 쓰면 10). 0 이면 게임이 끝날 때 쓴다. 검사가 벽시계 대신 틱 수로 기록을 끝낸다
 SW_REGISTER_ARGUMENT( REPLAY_RECORD_TICKS, 0, "replayRecordTicks" )
 // `-replay` 와 함께: 재생이 끝나면 종료한다 — 끝까지 같으면 0, 해시가 갈라지거나 씬이 바뀌면 10(`Failed`). `-replay` 없이 주면 기동을 멈춘다

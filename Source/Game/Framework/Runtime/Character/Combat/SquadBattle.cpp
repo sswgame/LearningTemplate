@@ -5,13 +5,13 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/Math/Ray.h"
 
-#include "Game/Framework/Runtime/Base/GameData/DepletingValue.h"
+#include "Game/Framework/Runtime/Base/GameData/DepletionUtil.h"
 #include "Game/Framework/Runtime/Base/Random/WorldSeed.h"
 #include "Game/Framework/Runtime/Character/Combat/Damage/ElementChart.h"
 
 namespace sw
 {
-    bool SquadBattle::start( const SquadSetup& setup, const WeaponCatalog& weapons, const ProjectileCatalog& projectiles, const SquadModifiers& modifiers, uint32 seed )
+    bool SquadBattle::start( const SquadBattleDef& setup, const WeaponCatalog& weapons, const ProjectileCatalog& projectiles, const SquadModifiers& modifiers, uint32 seed )
     {
         _listMember.clear();
         _listPartHP.clear();
@@ -54,7 +54,7 @@ namespace sw
         return true;
     }
 
-    void SquadBattle::update( const SquadSetup& setup, const ElementChart* pChart, bool bFire, GameSeconds frameTime )
+    void SquadBattle::update( const SquadBattleDef& setup, const ElementChart* pChart, bool bFire, GameSeconds frameTime )
     {
         if ( _result != SquadResult::Ongoing || _listMember.size() != setup._listMember.size() )
             return;
@@ -65,14 +65,11 @@ namespace sw
         }
         if ( _result != SquadResult::Ongoing )
             return;
-        if ( _attack.update( frameTime ) )
-        {
+        if ( _attack.updateRepeat( frameTime, setup._bossAttackInterval, true ) )
             attackSquad( setup );
-            _attack.start( setup._bossAttackInterval );
-        }
     }
 
-    void SquadBattle::updateMember( const SquadSetup& setup, const ElementChart* pChart, int32 member, bool bFire, GameSeconds frameTime )
+    void SquadBattle::updateMember( const SquadBattleDef& setup, const ElementChart* pChart, int32 member, bool bFire, GameSeconds frameTime )
     {
         SquadMemberState&     state = _listMember[static_cast<size_t>( member )];
         const SquadMemberDef& def   = setup._listMember[static_cast<size_t>( member )];
@@ -126,7 +123,7 @@ namespace sw
         applyShot( setup, pChart, member, static_cast<int32>( shot._listRay.size() ), scale );
     }
 
-    void SquadBattle::applyShot( const SquadSetup& setup, const ElementChart* pChart, int32 member, int32 pelletCount, float32 scale )
+    void SquadBattle::applyShot( const SquadBattleDef& setup, const ElementChart* pChart, int32 member, int32 pelletCount, float32 scale )
     {
         const SquadMemberDef& def    = setup._listMember[static_cast<size_t>( member )];
         const float32         damage = _listMember[static_cast<size_t>( member )]._weapon.getShot().computeDamage( setup._distance, false ) * scale;
@@ -155,7 +152,7 @@ namespace sw
         }
     }
 
-    void SquadBattle::damagePart( const SquadSetup& setup, const ElementChart* pChart, int32 member, int32 part, float32 damage, bool bAllowFollowUp )
+    void SquadBattle::damagePart( const SquadBattleDef& setup, const ElementChart* pChart, int32 member, int32 part, float32 damage, bool bAllowFollowUp )
     {
         int32& hp = _listPartHP[static_cast<size_t>( part )];
         if ( hp <= 0 || _result != SquadResult::Ongoing )
@@ -178,7 +175,7 @@ namespace sw
             _reactionCount += reaction._reaction.empty() ? 0 : 1;
         }
         const int32 amount = MathUtil::min( hp, MathUtil::max( 1, MathUtil::roundToIntClamped<int32>( damage * scale ) ) );
-        DepletingValue::take( hp, amount );
+        DepletionUtil::take( hp, amount );
         _totalDamage += amount;
         if ( hp > 0 )
             return;
@@ -201,7 +198,7 @@ namespace sw
         }
     }
 
-    void SquadBattle::attackSquad( const SquadSetup& setup )
+    void SquadBattle::attackSquad( const SquadBattleDef& setup )
     {
         const optional<int32> target = findAliveMember( _nextTarget );
         if ( target.has_value() == false )
@@ -244,7 +241,7 @@ namespace sw
         _controlled                                                   = *next;
     }
 
-    void SquadBattle::cycleAim( const SquadSetup& setup )
+    void SquadBattle::cycleAim( const SquadBattleDef& setup )
     {
         const int32 count = static_cast<int32>( _listPartHP.size() );
         for ( int32 step = 1; step <= count; ++step )
@@ -258,7 +255,7 @@ namespace sw
         }
     }
 
-    optional<int32> SquadBattle::findAimedPart( const SquadSetup& setup ) const
+    optional<int32> SquadBattle::findAimedPart( const SquadBattleDef& setup ) const
     {
         if ( _bManualAim && getPartHP( _aimPart ) > 0 )
             return _aimPart;
@@ -283,7 +280,7 @@ namespace sw
         return best;
     }
 
-    bool SquadBattle::burst( const SquadSetup& setup )
+    bool SquadBattle::burst( const SquadBattleDef& setup )
     {
         if ( _result != SquadResult::Ongoing || _listMember.size() != setup._listMember.size() )
             return false;
@@ -320,7 +317,7 @@ namespace sw
         return count;
     }
 
-    int32 SquadBattle::computeBossAttack( const SquadSetup& setup ) const
+    int32 SquadBattle::computeBossAttack( const SquadBattleDef& setup ) const
     {
         float32 share = 1.0f;
         for ( int32 part = 0; part < static_cast<int32>( setup._listPart.size() ); ++part )
@@ -336,7 +333,7 @@ namespace sw
         return 0 <= member && member < getMemberCount() ? &_listMember[static_cast<size_t>( member )] : nullptr;
     }
 
-    int32 SquadBattle::computeSyncedLevel( const SquadSetup& setup, int32 member ) const
+    int32 SquadBattle::computeSyncedLevel( const SquadBattleDef& setup, int32 member ) const
     {
         vector<int32> listLevel;
         for ( const SquadMemberDef& def : setup._listMember )

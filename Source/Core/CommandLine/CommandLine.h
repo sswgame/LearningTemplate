@@ -25,10 +25,16 @@ namespace sw
      * @brief 디스크 경로 인자의 저장 형식입니다. 인자 표(`ArgumentList.xxx` 와 층마다의 `*ArgumentList.xxx`)에서 기본값을 `CommandLineDiskPath{}` 로 적은 줄이 이 형식이다.
      * @details `parse`는 상대 경로를 기동 때 받은 기준 폴더에 대해 한 번 절대화합니다. 이후 읽는 쪽은 항상 `AbsolutePath`를 받으므로,
      *          실행 중 작업 폴더가 바뀌어도 경로가 달라지지 않습니다.
+     *          이 실행이 쓰는 파일 · 폴더를 받는 인자는 견본 값을 `makeOutput` 으로 적습니다. 폴더 없이 이름만 준 값(`-log-file=dbg.log`)은 `parse` 가 받은 산출물 폴더 아래의
+     *          그 폴더로 풀립니다(실행 폴더 — 흔히 `Bin` — 에 산출물이 흩어지지 않는다). 폴더가 든 상대 · 절대 경로는 입력 인자와 같습니다.
      */
     struct CommandLineDiskPath
     {
         AbsolutePath _path;
+        const utf8*  _pOutputFolder{ nullptr }; ///< 출력 인자의 산출물 폴더 아래 폴더. 입력 인자는 nullptr
+
+        /** @brief 출력 인자의 견본 값입니다. */
+        static CommandLineDiskPath makeOutput( const utf8* pFolderName ) { return CommandLineDiskPath{ AbsolutePath{}, pFolderName }; }
     };
 
     /** @brief 인자 하나의 저장 값입니다 — 표의 견본 값(`valueSample`)이 이 가운데 하나로 들어가 저장 타입을 정한다. */
@@ -37,22 +43,30 @@ namespace sw
     /** @brief 인자를 적으면 따라오는 실행 성격입니다(`CommandLineOption`). */
     enum class CommandLineRunKind : uint8
     {
-        None,      /**< 없음 */
-        Unattended /**< `-unattended` 와 같은 자동화 실행이다(`CommandLine::isAutomatedRun`) — `-scenario` 가 그렇다 */
+        None,       /**< 없음 */
+        Unattended, /**< `-unattended` 와 같은 자동화 실행이다(`CommandLine::isAutomatedRun`) — `-scenario` 가 그렇다 */
+    };
+
+    /** @brief 글 인자가 빈 값(`-key=`)을 받는지입니다(`CommandLineOption`). */
+    enum class CommandLineTextRule : uint8
+    {
+        MayBeEmpty, /**< 받는다 — 빈 글은 "주지 않음" 이다(`CommandLine::readText`) */
+        NonEmpty,   /**< `parse` 가 거절한다 — 적지 않은 것이 "전부" 를 뜻하는 인자가 쓴다(빈 셸 변수가 범위를 조용히 넓히지 않는다) */
     };
 
     /**
      * @struct CommandLineOption
      * @brief 층이 스스로 선언하는 명령줄 인자의 철자 · 범위입니다(언리얼 `FParse::Param` 을 쓰는 곳이 철자를 갖는 자리, 유니티 `Application.arguments` 를 읽는 쪽이 이름을 아는 자리).
-     * @details 읽는 층이 이 값을 상수로 선언하고(`*Arguments::kName`), 등록은 호스트에 링크된 이미지가 `CommandLineOptionRegistrar` 로 한다. 아래 층(Core)은 위 층의 인자를 모른다.
+     * @details 읽는 층이 이 값을 상수로 선언하고(`*Arguments::kName`), 등록은 호스트에 링크된 이미지가 `CommandLineOptionAutoRegister` 로 한다. 아래 층(Core)은 위 층의 인자를 모른다.
      *          철자는 정적 수명 글이고, 읽기는 철자로 찾는다 — 등록하지 않은 구성(배포의 개발 인자)에서는 "주지 않음" 이다.
      */
     struct CommandLineOption
     {
-        const utf8*        _pSpelling; ///< 앞의 `-` 없는 명령줄 철자
-        int32              _minValue;  ///< int32 인자가 받는 가장 작은 값(정수가 아닌 인자는 읽지 않는다)
-        int32              _maxValue;  ///< int32 인자가 받는 가장 큰 값
-        CommandLineRunKind _runKind;
+        const utf8*         _pSpelling; ///< 앞의 `-` 없는 명령줄 철자
+        int32               _minValue;  ///< int32 인자가 받는 가장 작은 값(정수가 아닌 인자는 읽지 않는다)
+        int32               _maxValue;  ///< int32 인자가 받는 가장 큰 값
+        CommandLineRunKind  _runKind;
+        CommandLineTextRule _textRule; ///< 글 인자가 빈 값을 받는지(글이 아닌 인자는 읽지 않는다)
 
         /** @brief 범위 없는 인자입니다. */
         constexpr explicit CommandLineOption( const utf8* pSpelling )
@@ -66,6 +80,7 @@ namespace sw
             , _minValue{ minValue }
             , _maxValue{ maxValue }
             , _runKind{ CommandLineRunKind::None }
+            , _textRule{ CommandLineTextRule::MayBeEmpty }
         {
         }
 
@@ -75,41 +90,52 @@ namespace sw
             , _minValue{ std::numeric_limits<int32>::min() }
             , _maxValue{ std::numeric_limits<int32>::max() }
             , _runKind{ runKind }
+            , _textRule{ CommandLineTextRule::MayBeEmpty }
+        {
+        }
+
+        /** @brief 글 인자 — 빈 값을 받는지를 @p textRule 로 정한다. */
+        constexpr CommandLineOption( const utf8* pSpelling, CommandLineTextRule textRule )
+            : _pSpelling{ pSpelling }
+            , _minValue{ std::numeric_limits<int32>::min() }
+            , _maxValue{ std::numeric_limits<int32>::max() }
+            , _runKind{ CommandLineRunKind::None }
+            , _textRule{ textRule }
         {
         }
     };
 
     /**
-     * @struct CommandLineOptionRegistrar
-     * @brief 층이 자기 인자를 명령줄 표에 올리는 정적 등록자입니다(`GlobalVariableRegistrar` 와 같은 침입형 사슬).
+     * @struct CommandLineOptionAutoRegister
+     * @brief 층이 자기 인자를 명령줄 표에 올리는 정적 등록자입니다(`GlobalVariableAutoRegister` 와 같은 침입형 사슬).
      * @details 호스트에 링크된 이미지(EngineDev · DevTools · Host/Server)의 정적 변수로만 둔다 — 그 이미지는 프로세스가 끝날 때까지 내려가지 않는다.
      *          사슬은 등록자를 빼지 않으므로 동적 모듈(Editor · 게임 모듈)이 선언하면 내려간 뒤에 끊긴 포인터가 남는다. 모듈이 읽는 인자는 아래 층이 선언한다.
      *          `CommandLine::initialize` 는 사슬을 걷지 않고 읽는다(`getHead`) — 몇 번을 불러도 같은 표가 되고, 단위 테스트의 지역 `CommandLine` 도 같은 인자를 받는다.
      *          Shipping 은 등록자를 가진 이미지(EngineDev · DevTools)를 링크하지 않아 그 인자는 "알 수 없는 인자" 로 거절된다.
      */
-    struct SW_API CommandLineOptionRegistrar
+    struct SW_API CommandLineOptionAutoRegister
     {
-        CommandLineOption                 _option;
-        CommandLineValue                  _valueSample; ///< 저장 타입을 정하는 견본(값은 읽지 않는다)
-        const CommandLineOptionRegistrar* _pNext;
+        CommandLineOption                    _option;
+        CommandLineValue                     _valueSample; ///< 저장 타입을 정하는 견본(값은 읽지 않는다)
+        const CommandLineOptionAutoRegister* _pNext;
 
         /** @brief `getChain()` 사슬 앞에 붙습니다. 정적 초기화 계약: 사슬에 다는 일뿐이다. */
-        CommandLineOptionRegistrar( const CommandLineOption& option, CommandLineValue valueSample ) noexcept;
+        CommandLineOptionAutoRegister( const CommandLineOption& option, CommandLineValue valueSample ) noexcept;
 
         /** @brief 복사를 금지합니다 — 사슬이 등록자의 주소를 든다. */
-        CommandLineOptionRegistrar( const CommandLineOptionRegistrar& ) = delete;
+        CommandLineOptionAutoRegister( const CommandLineOptionAutoRegister& ) = delete;
         /** @brief 복사 대입을 금지합니다. */
-        CommandLineOptionRegistrar& operator=( const CommandLineOptionRegistrar& ) = delete;
+        CommandLineOptionAutoRegister& operator=( const CommandLineOptionAutoRegister& ) = delete;
 
         /** @brief 표 줄이 부르는 판입니다. 글 견본(`""`)은 `string` 으로 정한다(`const char*` 는 variant 가 bool 로 받을 수 있다). */
         template <typename T>
-        CommandLineOptionRegistrar( const CommandLineOption& option, T valueSample ) noexcept
-            : CommandLineOptionRegistrar( option, makeSample( std::move( valueSample ) ) )
+        CommandLineOptionAutoRegister( const CommandLineOption& option, T valueSample ) noexcept
+            : CommandLineOptionAutoRegister( option, makeSample( std::move( valueSample ) ) )
         {
         }
 
         /** @brief 등록된 사슬입니다. 읽는 쪽(`CommandLine::initialize`)은 비우지 않는다. */
-        static RegistrationChain<CommandLineOptionRegistrar>& getChain();
+        static RegistrationChain<CommandLineOptionAutoRegister>& getChain();
 
     private:
         template <typename T>
@@ -121,17 +147,14 @@ namespace sw
                 return CommandLineValue{ std::move( valueSample ) };
         }
     };
-} // namespace sw
 
-namespace sw
-{
     // ------------------------------------------------------------------------------
     // 1) CommandLineArgument — ArgumentList.xxx 에서 만드는 표준 키
     // ------------------------------------------------------------------------------
     /**
      * @enum CommandLineArgument
      * @brief 모든 구성(배포 포함)이 받는 표준 커맨드라인 인자의 열거형 식별자입니다.
-     * @details 개발 도구 · 테스트 · 서버의 인자는 여기 없다 — 읽는 층이 `CommandLineOption` 으로 선언하고 `CommandLineOptionRegistrar` 로 올린다
+     * @details 개발 도구 · 테스트 · 서버의 인자는 여기 없다 — 읽는 층이 `CommandLineOption` 으로 선언하고 `CommandLineOptionAutoRegister` 로 올린다
      *          (언리얼은 배포 구성에서 개발 명령줄을 `#if !UE_BUILD_SHIPPING` 으로 빼고, 여기는 그 인자를 가진 이미지를 링크하지 않아 "알 수 없는 인자" 로 거절한다).
      */
     enum class CommandLineArgument : uint8
@@ -141,7 +164,7 @@ namespace sw
 #include "Core/CommandLine/ArgumentList.xxx"
 
 #undef SW_REGISTER_ARGUMENT
-        Count /**< 등록된 인자의 총 개수 */
+        Count, /**< 등록된 인자의 총 개수 */
     };
 
     /**
@@ -184,8 +207,8 @@ namespace sw
      */
     enum class CommandLineValueForm : uint8
     {
-        Joined,          /**< `-key=value` 만 받는다 */
-        JoinedOrSeparate /**< `-key=value` 와 `-key value`(값이 다음 인자) 둘 다 받는다 */
+        Joined,           /**< `-key=value` 만 받는다 */
+        JoinedOrSeparate, /**< `-key=value` 와 `-key value`(값이 다음 인자) 둘 다 받는다 */
     };
 
     // ------------------------------------------------------------------------------
@@ -208,7 +231,8 @@ namespace sw
             uint8                  _bParsed        : 1;
             uint8                  _bSeparateValue : 1; ///< `CommandLineValueForm::JoinedOrSeparate` 로 등록했다
             uint8                  _bUnattendedRun : 1; ///< 적으면 자동화 실행이다(`CommandLineRunKind::Unattended`)
-            [[maybe_unused]] uint8 _reserved       : 5;
+            uint8                  _bNonEmptyText  : 1; ///< 빈 글을 거절한다(`CommandLineTextRule::NonEmpty`)
+            [[maybe_unused]] uint8 _reserved       : 4;
 
             /**
              * @brief 값을 비우고 플래그를 끕니다.
@@ -224,6 +248,7 @@ namespace sw
                 , _bParsed{ SW_FALSE }
                 , _bSeparateValue{ SW_FALSE }
                 , _bUnattendedRun{ SW_FALSE }
+                , _bNonEmptyText{ SW_FALSE }
                 , _reserved{ 0 } {}
 
             /**
@@ -268,7 +293,7 @@ namespace sw
         }
 
         /**
-         * @brief ArgumentList.xxx 를 읽어 모든 구성의 인자를 등록하고, 이어서 층이 올린 인자(`CommandLineOptionRegistrar` 사슬)를 붙입니다.
+         * @brief ArgumentList.xxx 를 읽어 모든 구성의 인자를 등록하고, 이어서 층이 올린 인자(`CommandLineOptionAutoRegister` 사슬)를 붙입니다.
          * @details 핵심 표의 등록 순서는 그 파일의 줄 순서이고, `CommandLineArgument` 열거 멤버도 같은 파일에서 같은 순서로 만들어집니다.
          *          그래서 열거값이 곧 `_listArgument` 인덱스입니다. 그 일치를 줄마다 assert 하므로, 열거형으로 조회할 때는 이름을
          *          만들지도 해시하지도 않습니다. 층이 올린 인자는 그 뒤에 붙고 철자로 찾는다. 표와 앞 `parse` 의 결과(원본 인자 · 거절 이유 · 보류한 `gv_` 값 · 단계 변수)를 먼저 비우므로 몇 번을 불러도 같은 표가 됩니다. 다만 그 전에
@@ -283,22 +308,24 @@ namespace sw
          * @param argc 인자 개수
          * @param pPpArgv 문자열 포인터 배열(UTF-8)
          * @param baseFolder 디스크 경로 인자(`CommandLineDiskPath`)의 상대 경로 기준 - 기동 때 한 번 정한 폴더다.
-         * @details 틀린 인자(모르는 이름 · 빠진 값 · 정수 아닌 정수 · 빈 경로)는 값을 추측해 넣지 않고 `getParseErrors` 에 모은다 - 호스트가 기동을 멈춘다.
+         * @details 틀린 인자(모르는 이름 · 빠진 값 · 정수 아닌 정수 · 빈 경로 · `NonEmpty` 인자의 빈 글)는 값을 추측해 넣지 않고 `getParseErrors` 에 모은다 - 호스트가 기동을 멈춘다.
          *          `@파일` 인자는 응답 파일이다. 줄 하나가 인자 하나이고(빈 줄은 건너뜀), 줄 전체를 `"…"` 로 감쌌으면 따옴표를 떼고 `\"` · `\\` 를 푼다.
          *          clang · MSVC 의 공백 나누기는 따르지 않는다. CMake 가 쓰는 줄은 공백 있는 경로와 `-DTAG="Tool"` 같은 따옴표를 그대로 담기 때문이다.
          *          상대 경로는 @p baseFolder 기준이고, 응답 파일 안의 `@` 줄은 다시 펼치지 않는다. 읽는 함수(`setResponseFileReader`)가 없으면 `@` 인자를 거절한다.
+         *          @p outputFolder 는 이름만 받은 출력 인자(`CommandLineDiskPath::makeOutput`)의 뿌리(`ProcessRoots::_output`)입니다. 이 파일은 `ProcessRoots` 보다 낮은 층이라
+         *          받아서 씁니다. 비면 @p baseFolder 기준입니다(출력 인자를 선언하지 않는 도구 · 단위 테스트).
          */
-        void parse( int32 argc, utf8* pPpArgv[], const AbsolutePath& baseFolder );
+        void parse( int32 argc, utf8* pPpArgv[], const AbsolutePath& baseFolder, const AbsolutePath& outputFolder = {} );
 
         /** @brief main 함수가 받은 UTF-16 인자 목록을 파싱합니다(Windows). 나머지는 UTF-8 판과 같습니다. */
-        void parse( int32 argc, utf16* pPpArgv[], const AbsolutePath& baseFolder );
+        void parse( int32 argc, utf16* pPpArgv[], const AbsolutePath& baseFolder, const AbsolutePath& outputFolder = {} );
 
         /** @brief 응답 파일 하나를 글로 읽는 함수입니다. 못 읽으면 false 입니다. */
         using ResponseFileReader = bool ( * )( const AbsolutePath& filePath, string& outText );
         /**
          * @brief `@파일` 을 읽을 함수를 겁니다. 걸지 않으면 `parse` 가 `@` 인자를 거절한다.
          * @details 명령줄(층 6)은 파일 층(`FileUtil`, 층 8)보다 아래라 직접 읽지 못한다. LLVM `cl::ExpandResponseFiles` 가 파일 시스템을 인자로 받는 것과 같은 자리다.
-         *          엔진 기동은 걸지 않는다(엔진 인자는 응답 파일로 오지 않는다). 빌드 도구(ReflectionParser)가 건다.
+         *          개발 구성의 엔진 기동(시나리오 체인의 목록은 Windows 명령줄 한도 32,767 글자를 넘는다)과 빌드 도구(ReflectionParser)가 건다. 배포 구성은 걸지 않는다.
          */
         void setResponseFileReader( ResponseFileReader pReader ) { _pResponseFileReader = pReader; }
 
@@ -462,7 +489,7 @@ namespace sw
         /** @brief 보류 중인 `gv_` 키 이름을 모두 반환합니다(오타 진단용). */
         vector<string> collectPendingGlobalNames() const;
 
-        /** @brief `parse` 가 받은 원본 인자(프로그램 이름 제외, UTF-8, 적은 순서 그대로)입니다. 재현 명령처럼 해석 전 글이 필요한 쪽이 읽습니다. */
+        /** @brief `parse` 가 받은 원본 인자(프로그램 이름 제외, UTF-8, 적은 순서 그대로, `@파일` 은 그 안의 줄로 펼친 것)입니다. 재현 명령처럼 해석 전 글이 필요한 쪽이 읽습니다. */
         const vector<string>& getOriginalArguments() const { return _listOriginalArgument; }
 
         /**
@@ -490,7 +517,7 @@ namespace sw
         bool parseArgumentLine( string_view argumentLine, const string* pNextArgument, const AbsolutePath& baseFolder );
 
         /** @brief 층이 선언한 인자 하나를 표에 올립니다(`initialize` 가 사슬마다 부른다). 철자가 이미 쓰이고 있으면 단언하고 올리지 않는다. */
-        void addOption( const CommandLineOptionRegistrar& registrar );
+        void addOption( const CommandLineOptionAutoRegister& autoRegister );
 
         /** @brief 등록된 명령줄 철자로 인자를 찾습니다. 없으면 nullptr 입니다. */
         const ArgumentRecord* findArgument( string_view key ) const;
@@ -499,7 +526,7 @@ namespace sw
         const ArgumentRecord* findArgument( CommandLineArgument argument ) const;
 
         /** @brief 인자 값을 등록된 기본값의 타입에 맞춰 변환해 넣습니다. 변환하지 못하면 `ErrorKind::InvalidArgument`(대상은 받은 값)이고 값을 바꾸지 않는다. */
-        [[nodiscard]] static expected<void> trySetValue( ArgumentRecord& argument, string_view newValue, const AbsolutePath& baseFolder );
+        [[nodiscard]] static expected<void> trySetValue( ArgumentRecord& argument, string_view newValue, const AbsolutePath& baseFolder, const AbsolutePath& outputFolder );
 
         /** @brief 도움말 한 줄(철자들과 값 모양)을 @p inoutText 에 붙입니다. */
         static void appendUsageLine( string& inoutText, const std::initializer_list<string_view>& listAlias, const ArgumentRecord& argument );
@@ -526,6 +553,8 @@ namespace sw
         vector<string> _listStageGlobal;
         /** @brief `@파일` 을 읽는 함수입니다(`setResponseFileReader`). 없으면 `@` 인자를 거절한다. */
         ResponseFileReader _pResponseFileReader{ nullptr };
+        /** @brief 이름만 받은 출력 인자의 뿌리입니다(`parse`). */
+        AbsolutePath _outputFolder{};
 
         SW_SUBSYSTEM_SLOT( CommandLine, Required, HostOnly );
     };

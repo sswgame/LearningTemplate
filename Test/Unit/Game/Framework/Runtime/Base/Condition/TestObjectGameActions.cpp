@@ -22,7 +22,7 @@ namespace
         static ActionResult invokeOn( const GameActionCall& call, GameObject& target )
         {
             ActionContext context;
-            context._world.set<ActionTargetSlot>( &target );
+            context._world.set<ActionTargetContextKey>( &target );
             return call.invoke( context );
         }
     };

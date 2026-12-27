@@ -12,19 +12,19 @@ namespace sw
     {
     }
 
-    bool ServiceBackfillJob::initialize( ServiceScheduler& scheduler, const utf8* jobID, Duration interval )
+    bool ServiceBackfillJob::initialize( ServiceScheduler& scheduler, const utf8* pJobID, Duration interval )
     {
         ScheduleDef schedule;
-        schedule._jobID    = jobID;
+        schedule._jobID    = pJobID;
         schedule._kind     = ScheduleKind::Interval;
         schedule._interval = interval;
         if ( scheduler.registerJob( schedule, SW_DELEGATE_METHOD( ScheduledJobFunction, &ServiceBackfillJob::onScheduledRun, this ) ) == false )
         {
-            SW_LOG_ERROR_ID( "ServiceBackfillJob.NotScheduled", "the backfill job '%#' could not be scheduled", jobID );
+            SW_LOG_ERROR_ID( "ServiceBackfillJob.NotScheduled", "the backfill job '%#' could not be scheduled", pJobID );
             return false;
         }
         _pScheduler = &scheduler;
-        _jobID      = jobID;
+        _jobID      = pJobID;
         return true;
     }
 
@@ -48,15 +48,16 @@ namespace sw
         _job.holdRun( run );
     }
 
-    void ServiceBackfillJob::complete( ServiceStoreResult result, bool bDone, ServiceStoreCompletion completion )
+    void ServiceBackfillJob::complete( ServiceStoreResult result, const ServiceBackfillReport& report, ServiceStoreCompletion completion )
     {
         _job.finish();
-        if ( result == ServiceStoreResult::Ok && bDone == false )
+        const bool bPageLeft = report._bDone == false && report.isWaitingForRollout() == false;
+        if ( result == ServiceStoreResult::Ok && bPageLeft )
         {
             _job.request(); // 쪽 하나를 돌았다. 같은 회차를 들고 다음 틱에 잇는다
             return;
         }
-        if ( bDone )
+        if ( report._bDone )
             _bDone = SW_TRUE;
         if ( result != ServiceStoreResult::Ok && completion.isCancelled() == false ) // 종료 때문에 취소된 일은 경고하지 않는다
         {

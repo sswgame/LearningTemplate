@@ -1,0 +1,3 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 개발 저장소의 전용 서버가 허락하는 모드 목록(`ModAllowList`). 비어 있으므로 서버는 어떤 모드도 올리지 않는다 — 실제 서버는 운영자가 제 설치 폴더에 둔다 -->
+<ModAllowList/>

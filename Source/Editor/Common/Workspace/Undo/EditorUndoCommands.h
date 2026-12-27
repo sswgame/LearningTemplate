@@ -19,7 +19,7 @@ namespace sw::editor
      *        열린 편집(거래 · 상호작용)은 스택이 거절한다(`CommandStack::isEditOpen`).
      * @details 이 명령은 편집 잠금을 확인하므로 베이크 중에는 History 창에서 기록을 눌러도 씬을 되돌리지 않는다.
      *          언리얼 `UTransBuffer::CanUndo`(열린 트랜잭션 · PIE 면 거절)를 메뉴 · 단축키 · Undo History 창이 함께 묻는 것과 같은 자리다.
-     *          대상 스택은 부르는 순간의 포커스 창의 것이다(`getFocusedCommandStack`). 거절하거나 스택이 없으면 false 다.
+     *          대상 스택은 부르는 순간의 포커스 창의 것이다(`EditorFocusUtil::getFocusedCommandStack`). 거절하거나 스택이 없으면 false 다.
      *          게임 스레드에서 부른다(게임 단계 · 콘솔 · 자동화). 되돌리기 실행이 씬을 바꾸기 때문이다. UI 는 `edit.undo` · `edit.redo`(`EditorCommandEdit::History`, `request` 가
      *          게임 단계로 넘긴다)와 `EditorCommandSubsystem::requestHistoryMove` 로 요청하고, 선택 갱신은 다음 UI 프레임 시작이 입힌다(`EditorSelectionUpdateQueue`).
      */

@@ -166,10 +166,7 @@ namespace sw
             {NetStatsReportInternal::kTruncatedKey,                                                                      nullptr,     &DebugReplyLine::parseNumberField<&NetStatsReport::_truncatedLineBytes>},
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     bool NetStatsReport::isValidReplicaName( string_view name )
     {
         return StringUtil::isTokenText( name, std::numeric_limits<int32>::max(), "_.-" ); // 이름 길이 상한은 없다(줄 길이가 막는다)

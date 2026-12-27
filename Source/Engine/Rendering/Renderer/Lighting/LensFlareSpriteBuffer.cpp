@@ -21,7 +21,7 @@ namespace sw
             /// @brief 카메라 바로 앞 · 뒤를 가르는 w 의 바닥입니다(0 으로 나누지 않게).
             static constexpr float32 kMinClipW = 1.0e-5f;
             /// @brief 화면비의 바닥입니다(높이가 너비보다 훨씬 큰 창에서 0 으로 나누지 않게).
-            static constexpr float32 kMinAspect = 1.0e-3f;
+            static constexpr float32 kMinAspect = MathUtil::kCoarseEpsilon;
         };
     } // namespace
 
@@ -80,7 +80,7 @@ namespace sw
                 LensFlareSprite sprite;
                 sprite._centerHalfSize = float4{ center._x, center._y, halfY / safeAspect, halfY };
                 sprite._colorShape     = float4{ request._color._x * element._color._x, request._color._y * element._color._y, request._color._z * element._color._z,
-                                             static_cast<float32>( element._shape ) };
+                                                 static_cast<float32>( element._shape ) };
                 sprite._lightUVKernel  = lightUVKernel;
                 sprite._depthFade      = float4{ ndcDepth._z, fade, 0.0f, 0.0f };
                 if ( element._shape == LensFlareShape::Image )

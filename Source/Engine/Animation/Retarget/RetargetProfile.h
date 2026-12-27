@@ -5,6 +5,7 @@
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Base/expected.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/CoreFwd.h"
@@ -39,7 +40,6 @@ namespace sw
     /**
      * @brief 사슬 하나의 쌍입니다. 본 수가 달라도 됩니다. 대상 본마다 사슬 길이 비율로 원본 본을 고릅니다.
      * @details `_bIKGoal` 이면 회전을 옮긴 뒤 끝을 원본 끝 위치(골반 높이 비로 바꾼 값)로 IK 해서, 발이 미끄러지지 않고 디디게 한다.
-     *          PROPERTY 칸은 `<chains><item name ik_goal>` 의 키다. 본 목록(`source` · `target`)은 이름 목록이라 손으로 푼다.
      */
     REFLECT()
     struct SW_API RetargetChain
@@ -47,16 +47,15 @@ namespace sw
         REFLECT_BODY();
 
         PROPERTY( Name = "name", Required )
-        hashed_string         _name{};
+        hashed_string _name{};
+        PROPERTY( ChildElement, Required, NonEmpty, Name = "source" )
         vector<hashed_string> _listSourceBone{};
+        PROPERTY( ChildElement, Required, NonEmpty, Name = "target" )
         vector<hashed_string> _listTargetBone{};
         PROPERTY( Name = "ik_goal" )
         bool _bIKGoal{ false };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 본 이름 테이블의 한 줄입니다. 원본 본 하나의 모델 공간 회전 차이를 대상 본 하나로 옮깁니다(사슬이 아닌 머리, 손가락, 장식 본). */
     REFLECT()
     struct SW_API RetargetBonePair
@@ -68,10 +67,7 @@ namespace sw
         PROPERTY( Name = "target", Required )
         hashed_string _target{};
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 리타깃 포즈(대상 레퍼런스를 원본 레퍼런스 자세에 맞추는 포즈, 언리얼 IK Retargeter 의 Retarget Pose)의 한 줄입니다.
      * @details 대상 본 하나를 부모 공간에서 이 회전(`[피치, 요, 롤]`, `quaternion::makeFromYawPitchRoll` 배치) 만큼 더 돌립니다 — 새 로컬 회전 = 돌림 × 레퍼런스 로컬 회전.
@@ -89,7 +85,7 @@ namespace sw
         EulerAngles _rotation{}; ///< 파일 글은 도다(`<target_pose><item bone rotation>`)
     };
 
-    /** @brief 파일 루트(`<RetargetProfile …>`)의 칸입니다. 루트 · 골반 짝과 목록은 자식 요소라 손으로 푼다. */
+    /** @brief 파일 루트(`<RetargetProfile …>`)입니다. 적지 않은 루트 · 골반 짝은 아직 고르지 않은 쌍이다(새 문서). */
     REFLECT()
     struct SW_API RetargetProfileRootParams
     {
@@ -105,16 +101,23 @@ namespace sw
         uint8 _bMapSameNames : 1;
         PROPERTY( Name = "height_ratio", Min = 0.0001, Units = ratio ) ///< 적지 않으면 0(골반 높이 비를 계산한다) — 적으면 양수여야 한다
         float32 _heightRatio{ 0.0f };
+        PROPERTY( ChildElement, Name = "root" )
+        optional<RetargetBonePair> _root{};
+        PROPERTY( ChildElement, Name = "pelvis" )
+        optional<RetargetBonePair> _pelvis{};
+        PROPERTY( ChildElement, Required, Name = "chains" )
+        vector<RetargetChain> _listChain{};
+        PROPERTY( ChildElement, Name = "bone_map" )
+        vector<RetargetBonePair> _listBonePair{};
+        PROPERTY( ChildElement, Name = "target_pose" )
+        vector<RetargetPoseBone> _listTargetPose{};
 
         RetargetProfileRootParams(); // `Skeleton` 이 완전한 .cpp 에서 짓는다
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class RetargetProfile
-     * @brief 프로필 하나입니다. 형식은 XML 이며, 모르는 속성 · 자식이나 겹친 사슬 이름은 오류입니다(읽기는 후처리 리그와 같은 `RigXMLReader` 다 — 값은 속성, 목록은 `<item>`).
+     * @brief 프로필 하나입니다. 형식은 XML 이며, 모르는 속성 · 자식이나 겹친 사슬 이름은 오류입니다(칸은 `RetargetProfileRootParams`).
      * @code
      * <RetargetProfile source_skeleton="guid:…" target_skeleton="guid:…"
      *                  translation="ScaleByPelvisHeight" map_same_names="true" height_ratio="1.25">
@@ -150,7 +153,7 @@ namespace sw
             { kExtension, AssetSuffixRole::Plain },
         };
         /** @brief 이 에셋 종류입니다(등록은 `RetargetProfile.cpp` 의 캐시 등록 줄 `SW_SHARED_ASSET_CACHE`). */
-        static constexpr AssetTypeDef kAssetType{ "RetargetProfile", kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} };
+        static constexpr AssetTypeDesc kAssetType{ "RetargetProfile", kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} };
 
         RetargetProfile();
 

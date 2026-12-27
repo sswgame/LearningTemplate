@@ -4,11 +4,12 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/CommandLine/CommandLine.h"
-#include "Core/Concurrency/DiskIOForbiddenScope.h"
+#include "Core/Concurrency/ThreadRole.h"
 #include "Core/File/FileUtil.h"
 #include "Core/File/ProcessRoots.h"
 #include "Core/Log/Logger.h"
 #include "Core/Log/ScopedDeferredLog.h"
+#include "Core/String/StringUtil.h"
 #include "Core/Subsystem/DelegateSubsystem.h"
 #include "Core/Task/TaskSubsystem.h"
 #include "Core/Time/IClock.h"
@@ -18,6 +19,7 @@
 #include "Engine/Base/EngineConstants.h"
 #include "Engine/Base/EngineSubsystemRegistration.h"
 #include "Engine/Base/EngineSubsystems.h"
+#include "Engine/Data/Asset/AssetIdentityProjectRules.h"
 #include "Engine/Data/Asset/AssetPackIndex.h"
 #include "Engine/Data/Asset/AssetStreamingQueueSubsystem.h"
 #include "Engine/Data/Asset/Cache/AssetCacheBase.h"
@@ -25,10 +27,11 @@
 #include "Engine/Data/Content/AssetIndex.h"
 #include "Engine/Data/Content/AssetPaths.h"
 #include "Engine/Data/Content/AssetScanCache.h"
-#include "Engine/Data/Content/IAssetKindSource.h"
+#include "Engine/Data/Content/IAssetTypeSource.h"
 #include "Engine/Data/Content/Pack/PackManager.h"
 #include "Engine/Data/Content/Pack/PackPatchManifest.h"
 #include "Engine/Data/Serialization/Compose/AssetComposition.h"
+#include "Engine/Data/Serialization/Compose/AssetTags.h"
 #include "Engine/Data/Serialization/Pack/ContentPackManifest.h"
 #include "Engine/Data/Serialization/Reference/AssetDatabase.h"
 #include "Engine/System/Config/ConfigSubsystem.h"
@@ -69,21 +72,38 @@ namespace sw
             return layer;
         }
 
+        /** @brief 이 실행이 산 것으로 치는 DLC 의 AppID(`-own-dlc`)를 @p outListAppID 에 채웁니다. 숫자가 아닌 값이면 오류를 남기고 false 입니다. */
+        [[nodiscard]] bool readOwnedDLC( vector<uint32>& outListAppID )
+        {
+            string text;
+            if ( engine::isEveryEngineSubsystemBound() )
+                engine::getSubsystem<CommandLine>().overrideIfGiven( EngineDevArguments::kOwnDLC, text );
+            for ( const string_view token : StringUtil::split( text, ",", StringUtil::kSplitTrimDropEmpty ) )
+            {
+                int64      appID    = 0;
+                const bool bInRange = StringUtil::parseInt64( token, appID ) && 0 < appID && appID <= std::numeric_limits<uint32>::max();
+                if ( bInRange == false )
+                {
+                    SW_LOG_ERROR_ID( "AssetManager.OwnDLCInvalid", "-own-dlc 의 '%#' 은 DLC AppID(1 이상의 정수)가 아니다", token );
+                    return false;
+                }
+                outListAppID.push_back( static_cast<uint32>( appID ) );
+            }
+            return true;
+        }
+
         /** @brief 읽기가 싣는 설정 사본(데이터 상속 깊이 상한 — `AssetComposition::setInheritanceMaxDepth`)을 뜹니다. 게임 스레드(기동 · 다시 읽기 알림)만 부른다. */
         void publishLoadPolicy()
         {
             engine::getSubsystem<AssetComposition>().setInheritanceMaxDepth( engine::getSubsystem<EngineConfig>()._dataInheritanceMaxDepth );
         }
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     void AssetManager::addLoadTask( const TaskHandle& task )
     {
         const ScopedDeferredLog deferredLog;
         ScopedLock<mutex>       lock{ _loadStageMutex };
-        engine::getSubsystem<TaskSubsystem>().addToStage( _loadStage, task, "AssetLoad" );
+        engine::getSubsystem<TaskSubsystem>().addToTaskGroup( _loadStage, task, "AssetLoad" );
     }
 
     void AssetManager::launchLoadJob( string_view name, const TaskDelegate& job )
@@ -92,7 +112,7 @@ namespace sw
         // 먼저 보아 도착 프레임이 실행마다 갈린다. 언리얼 자동화의 FlushAsyncLoading 과 같은 자리이고, 군중 VAT 굽기(`AnimationCrowd`)도 같은 규칙이다.
         // shortcut: 한 프레임에 낸 로드를 나란히 읽지 않는다. 시나리오 벽시계가 문제 되면 도착을 프레임 경계에서만 드러내는 판으로 바꾼다.
         // 디스크 IO 를 금지한 스레드(렌더 스레드의 패킷 — 셰이더 요청)는 낸 자리에서 읽지 못한다. 태스크로 내도 아래 로드 단계에 올라 프레임 경계 대기가 기다린다.
-        if ( engine::getRunPolicy().shouldFinishAssetJobsEachFrame() && DiskIOForbiddenScope::isActive() == false )
+        if ( DeterministicRunUtil::getRunPolicy().shouldFinishAssetJobsEachFrame() && ScopedDisallowDiskIO::isActive() == false )
         {
             job();
             return;
@@ -105,40 +125,41 @@ namespace sw
 
     void AssetManager::waitLoadTasks( const utf8* pOwner )
     {
-        TaskStageHandle loadStage;
+        TaskGroupHandle loadStage;
         {
             ScopedLock<mutex> lock{ _loadStageMutex };
             loadStage = _loadStage;
         }
         if ( loadStage.isValid() )
-            engine::getSubsystem<TaskSubsystem>().waitStage( loadStage, pOwner );
+            engine::getSubsystem<TaskSubsystem>().waitTaskGroup( loadStage, pOwner );
     }
 
     void AssetManager::finishPendingAssetJobs()
     {
+        const ScopedMemoryTag         memoryScope{ kSubsystemMemoryTag };
         constexpr string_view         kOwner      = "AssetManager::finishPendingAssetJobs";
         TaskSubsystem&                taskManager = engine::getSubsystem<TaskSubsystem>();
         AssetStreamingQueueSubsystem& streaming   = engine::getSubsystem<AssetStreamingQueueSubsystem>();
         AsyncFileIOSubsystem&         asyncIO     = engine::getSubsystem<AsyncFileIOSubsystem>();
         for ( ;; )
         {
-            TaskStageHandle loadStage;
+            TaskGroupHandle loadStage;
             {
                 ScopedLock<mutex> lock{ _loadStageMutex };
                 loadStage = _loadStage;
             }
-            taskManager.waitStage( loadStage, kOwner );
+            taskManager.waitTaskGroup( loadStage, kOwner );
             streaming.waitForOwnTasks( kOwner );
             asyncIO.waitIdle();
-            const bool bTasksDone = taskManager.getStagePendingCount( loadStage ) == 0 && streaming.getOwnTaskPendingCount() == 0;
+            const bool bTasksDone = taskManager.getTaskGroupPendingCount( loadStage ) == 0 && streaming.getOwnTaskPendingCount() == 0;
             if ( bTasksDone && asyncIO.getOutstandingCount() == 0 )
                 return;
         }
     }
 
-    AssetManager::AssetManager()
+    AssetManager::AssetManager( const IContentFileSource& fileSource )
         : _listOwnedAssetCache{}
-        , _pPackManager{ make_unique<PackManager>() }
+        , _pPackManager{ make_unique<PackManager>( fileSource ) }
         , _pPackChunks{}
         , _listBuiltInAssetCache{}
         , _registeredAssetCache{ "AssetManager.AssetCache", SW_DELEGATE_METHOD( RegistrationList<AssetCacheBase>::ReleaseFunction, &AssetManager::releaseAssetCache, this ) }
@@ -189,6 +210,9 @@ namespace sw
 
         // 소스를 읽는 실행(개발 · 쿠킹)은 팩을 올리지 않는다 — 팩은 쿠킹의 산출물이라 소스와 섞어 읽으면 어긋난 쿠킹본을 모르고 읽는다.
         _pPackManager->setContentSource( source );
+        const bool bOwnDLCGiven = engine::isEveryEngineSubsystemBound() && engine::getSubsystem<CommandLine>().isArgumentProvided( EngineDevArguments::kOwnDLC );
+        if ( bOwnDLCGiven && source != ContentSource::Cooked )
+            SW_LOG_WARNING_ID( "AssetManager.OwnDLCIgnored", "-own-dlc 는 -cooked-content 와 함께만 듣는다 - 소스 실행은 DLC 를 모두 읽는다" );
         return source == ContentSource::Cooked && mountStartupPacks();
     }
 
@@ -209,10 +233,18 @@ namespace sw
                 return false;
         }
 
+        // DLC 팩은 소유를 확인한 뒤에만 붙는다. 전용 서버는 설치된 DLC 를 모두 붙인다(`PackManager::makeStartupDLCValidator`).
+        // shortcut: 클라이언트의 소유는 개발 인자 `-own-dlc` 만 안다(배포본은 아무 DLC 도 붙이지 않는다), 스토어 SDK 를 붙일 때 그 소유 조회를 여기에 건다.
+        vector<uint32> listOwnedAppID;
+        if ( readOwnedDLC( listOwnedAppID ) == false )
+            return false;
+        const bool bDedicatedServer = engine::isEveryEngineSubsystemBound() && engine::getSubsystem<AssetTags>().capture().contains( AssetTags::kTargetAxis, AssetTags::kServerTarget );
+        _pPackManager->setDLCEntitlementValidator( PackManager::makeStartupDLCValidator( bDedicatedServer ? BuildTarget::Server : BuildTarget::Client, std::move( listOwnedAppID ) ) );
+
         // 팩 폴더는 한 곳이다(`ProcessRoots::_packs` - 실행 파일 기준). 예전에는 실행 파일 · 작업 폴더 · 프로젝트 · "Bin/Packs" 를 차례로 찾았다(띄운 자리에 따라 다른 팩).
         // 서명 채널은 청크 목록의 서명도 본다(`mountPackFolder`). 목록이 청크의 색인 요약을 정하므로 패치 목록과 같은 키로 묶는다.
         PackFolderScan packFolder;
-        if ( PackFolderScan::readFolder( ProcessRoots::get()._packs, packFolder ) == false )
+        if ( PackFolderScan::readFolder( _pPackManager->getFileSource(), ProcessRoots::get()._packs, packFolder ) == false )
             return false;
         // 엔진 팩과 활성 게임 팩이 빠지면 기동하지 않는다(게임의 나머지 팩은 마운트 뒤에 본다). 게임 프리셋을 읽기 전이면 활성 게임 팩은 아직 모른다(`mountContent` 와 같은 규칙).
         packFolder._listRequiredDomain.push_back( constant::path::kEnginePack );
@@ -225,7 +257,7 @@ namespace sw
         // 목록 짓기가 진다(자동화 전용 의존만 배포본에 없어도 된다). 언리얼도 필수 pak 이 빠지면 기동하지 않는다.
         if ( pGameConfig != nullptr && pGameConfig->_packRoot.isSet() )
         {
-            const expected<ContentPackList> packs = ContentPackList::loadWith( pGameConfig->_packRoot.get(), [this]( string_view packRoot ) -> expected<ContentPackManifest>
+            const expected<ContentPackList> packs = ContentPackList::loadWith( pGameConfig->_packRoot.get(), ContentPackList::selectDLCPackRoots( _pPackManager->getMountedDomainsByPriority() ), [this]( string_view packRoot ) -> expected<ContentPackManifest>
             {
                 const string manifestID = ContentPackManifest::makeAssetID( packRoot );
                 string       text;
@@ -239,7 +271,7 @@ namespace sw
                 return false;
             }
         }
-        _pPackChunks = make_unique<PackChunkLoader>( *_pPackManager, IPackChunkSource::createPlatformSource(), SystemMonotonicClock::get() );
+        _pPackChunks = make_unique<PackChunkLoader>( *_pPackManager, IPackChunkSource::createPlatformSource(), ClockReference::realTime() );
         return true;
     }
 
@@ -306,8 +338,9 @@ namespace sw
 
     size_t AssetManager::collectUnusedAssets( uint32 graceFrames ) const
     {
-        size_t releasedCount = 0;
-        size_t passCount     = 0;
+        const ScopedMemoryTag memoryScope{ kSubsystemMemoryTag };
+        size_t                releasedCount = 0;
+        size_t                passCount     = 0;
         do
         {
             passCount = 0;
@@ -369,7 +402,7 @@ namespace sw
     Subscription AssetManager::registerAssetCache( AssetCacheBase* pCache, AssetCacheReloadFunction pReload )
     {
         // nullptr · 같은 종류 이름은 목록이 거절하고 로그로 남긴다(빈 구독).
-        Subscription subscription = _registeredAssetCache.addSubscribed( pCache, "Asset cache kind", findKindName( pCache ) );
+        Subscription subscription = _registeredAssetCache.subscribe( pCache, "Asset cache kind", findKindName( pCache ) );
         if ( subscription.isActive() && pReload != nullptr )
             _listReloadEntry.push_back( ReloadEntry{ pCache, pReload } );
         if ( subscription.isActive() )
@@ -391,7 +424,7 @@ namespace sw
     {
         if ( pCache == nullptr )
             return false;
-        return _registeredAssetCache.addLogged( pCache, "Asset cache kind", findKindName( pCache ) ) == RegistrationResult::Added;
+        return _registeredAssetCache.addOrLogError( pCache, "Asset cache kind", findKindName( pCache ) ) == RegistrationResult::Added;
     }
 
     bool AssetManager::isBuiltInAssetCache( const AssetCacheBase* pCache ) const
@@ -461,7 +494,7 @@ namespace sw
         AssetCacheBase* pCache = _registeredAssetCache.findByName( assetKindName );
         if ( pCache == nullptr || isBuiltInAssetCache( pCache ) == false )
             SW_LOG_ERROR_ID( "AssetManager.BuiltAssetCacheNot", "Built-in asset cache '%#' is not registered - its .cpp needs SW_BUILT_IN_ASSET_CACHE", assetKindName );
-        return ::sw::internal::requireNonNull( pCache, SW_FUNCTION_SIGNATURE ); // 위 오류가 어느 종류인지 남겼다 — Release 에서도 멈춘다
+        return ::sw::internal::LowLevelReportUtil::requireNonNull( pCache, SW_FUNCTION_SIGNATURE ); // 위 오류가 어느 종류인지 남겼다 — Release 에서도 멈춘다
     }
 
     PackManager& AssetManager::getPackManager()
@@ -474,10 +507,6 @@ namespace sw
         return *_pPackManager;
     }
 
-} // namespace sw
-
-namespace sw
-{
     SubsystemInitResult AssetManager::initializeSubsystem()
     {
         if ( initialize() == false )
@@ -493,7 +522,7 @@ namespace sw
             const bool bCookedGiven = commandLine.isFlagGiven( EngineDevArguments::kCookedContent );
             if ( bReadsSource && bCookedGiven )
             {
-                // 쿠킹본 정책에서는 원본 뿌리(`raw/…`)를 읽지 못하고 템플릿 · 입력을 팩의 사본에서 읽는다. 한쪽을 조용히 고르지 않고 멈춘다.
+                // 쿠킹본 정책에서는 임포트 원본(`raw/…`)을 읽지 못하고 템플릿 · 입력을 팩의 사본에서 읽는다. 한쪽을 조용히 고르지 않고 멈춘다.
                 SW_LOG_ERROR_ID( "AssetManager.CookedContentWithSourceTask", "-cooked-content 은 소스를 읽는 작업(쿠킹 · 임포트 · 대조 · 글 수집 · 베이크)이나 에디터와 함께 줄 수 없다 - 둘 중 하나만 준다" );
                 return SubsystemInitResult::Failed;
             }
@@ -513,7 +542,7 @@ namespace sw
         }
         publishLoadPolicy();
         _configReloadedSubscription = pConfigManager->onConfigReloaded().add( SW_DELEGATE_METHOD( Delegate<void( const hashed_string& )>, &AssetManager::onConfigReloaded, this ) );
-        const bool bMounted         = mountContent( engine::getSubsystem<EngineConfig>()._listAssetSearchPriority, source );
+        const bool bMounted         = mountContent( engine::getSubsystem<EngineConfig>()._assetSearch._listAssetSearchPriority, source );
         if ( source == ContentSource::Cooked && bMounted == false )
         {
             SW_LOG_ERROR_ID( "AssetManager.CookedMountFailed", "Cooked content: the startup packs could not be mounted - a cooked build reads only packs, so it cannot start" );
@@ -578,7 +607,7 @@ namespace sw
             // 기동 때 한 번 훑는다 — 에디터가 만들고 옮기고 임포트한 에셋은 그 자리에서 줄을 고친다(`AssetIndex::record` · `move`, 에디터의 파일 감시).
             const ProcessRoots& roots = ProcessRoots::get();
             AssetIdentityRules  rules;
-            if ( rules.load( roots._project ) == false )
+            if ( AssetIdentityProjectRules::load( roots._project, rules ) == false )
                 return false;
             // 기동마다 모든 머리 글 · `.meta` 를 열지 않는다 — 크기 · 시각이 그대로인 파일은 지난 훑기의 줄을 쓴다(언리얼 `CachedAssetRegistry.bin`).
             AssetScanCache       cache{ AssetDatabase::kScanPayloadVersion };
@@ -642,7 +671,7 @@ namespace sw
         SW_LOG_INFO_ID( "AssetManager.AssetIndexInstalled", "Asset index: %# assets from %# layers", registry->getCount(), listLayer.size() );
         (void)AssetIndex::installRebuilt( std::move( *registry ) ); // 기동 뒤 에디터가 적은 줄(만들기 · 옮기기)은 어느 층에도 없다 — 새 표에 다시 적는다
         // 붙인 팩이 바뀌었다 — 팩 매니페스트 종류 표를 다음 판정에 다시 짓게 한다(기동 첫 색인은 칸이 아직 서지 않았을 수 있다).
-        if ( IAssetKindSource* const pKinds = engine::findSubsystem<IAssetKindSource>() )
+        if ( IAssetTypeSource* const pKinds = engine::findSubsystem<IAssetTypeSource>() )
             pKinds->invalidate();
         return true;
     }
@@ -652,14 +681,11 @@ namespace sw
         static constexpr const utf8* kArrDependency[] = { CompressionCodecRegistrySubsystem::kSubsystemName, ConfigSubsystem::kSubsystemName };
         return kArrDependency;
     }
-} // namespace sw
 
-namespace sw
-{
     SW_ENGINE_SUBSYSTEM_SLOT( AssetManager );
-    SW_ENGINE_SUBSYSTEM( AssetManager, Startup, []( engine::EngineSubsystemFactoryScope& scope, engine::EngineSubsystemBuild& /*build*/ )
+    SW_ENGINE_SUBSYSTEM( AssetManager, Startup, []( engine::ScopedEngineSubsystemFactory& scope, engine::EngineSubsystemFactoryContext& /*build*/ )
     {
-        AssetManager& assetManager = scope.emplaceSubsystem<AssetManager>();
+        AssetManager& assetManager = scope.emplaceSubsystem<AssetManager>( scope.get<AssetPaths>().getFileSource() );
         (void)scope.exposeMember( assetManager, assetManager.getPackManager() ); // 새 범위 — 겹치지 않는다. 에셋 입구(`AssetIO`)가 서브시스템 칸으로 찾는다
 
         // 게임 인스턴스가 끝나면 캐시에 든 에셋의 런타임 값(머티리얼 파라미터 컬렉션)을 파일 값으로 되돌리는 짝이다. 캐시 객체는 다음 인스턴스도 그대로 받으므로

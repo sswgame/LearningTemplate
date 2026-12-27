@@ -20,14 +20,14 @@ namespace sw
             /** @brief 대상의 어빌리티 컴포넌트입니다. 대상 칸이 없거나 컴포넌트가 없으면 nullptr 입니다(동작은 실패다). */
             static AbilitySystemComponent* findTargetAbility( const ActionContext& context )
             {
-                GameObject* const pTarget = context._world.find<ActionTargetSlot>();
+                GameObject* const pTarget = context._world.find<ActionTargetContextKey>();
                 return pTarget != nullptr ? pTarget->getComponent<AbilitySystemComponent>() : nullptr;
             }
 
             /** @brief 이 호출의 출처 이름입니다(없으면 비어 있다 — 어빌리티 · 코드가 건 것과 같다). */
             static hashed_string findSourceName( const ActionContext& context )
             {
-                const ActionSource* const pSource = context._world.find<ActionSourceSlot>();
+                const ActionSource* const pSource = context._world.find<ActionSourceContextKey>();
                 return pSource != nullptr ? pSource->_name : hashed_string{};
             }
 
@@ -39,7 +39,7 @@ namespace sw
                 AbilityEffectSpec spec = pAbility->makeOutgoingSpecByID( params._effect, params._level );
                 if ( spec.isValid() == false )
                     return ActionResult::Failed;
-                if ( const ActionSource* const pSource = context._world.find<ActionSourceSlot>() )
+                if ( const ActionSource* const pSource = context._world.find<ActionSourceContextKey>() )
                 {
                     spec._context._sourceName = pSource->_name;
                     if ( pSource->_object.isValid() )
@@ -53,7 +53,7 @@ namespace sw
                 if ( params._setByCaller.empty() == false )
                 {
                     // 값은 실행기가 그 순간 계산한 수다. 이름을 적었는데 값이 없으면 데이터가 틀렸다 — 0 을 지어내지 않는다.
-                    const ActionValues* const pValues = context._world.find<ActionValuesSlot>();
+                    const ActionValues* const pValues = context._world.find<ActionValuesContextKey>();
                     const optional<float32>   value   = pValues != nullptr ? pValues->find( params._value ) : nullopt;
                     if ( value.has_value() == false )
                     {
@@ -63,7 +63,7 @@ namespace sw
                     }
                     spec.setSetByCallerMagnitude( params._setByCaller, *value );
                 }
-                return pAbility->applyGameplayEffectSpecToTarget( spec, pAbility ).isValid() ? ActionResult::Succeeded : ActionResult::Failed;
+                return pAbility->applyEffectSpecToTarget( spec, pAbility ).isValid() ? ActionResult::Succeeded : ActionResult::Failed;
             }
 
             static ActionResult runRemoveEffect( ActionContext& context, const AbilityEffectRemoveParams& params )
@@ -146,10 +146,7 @@ namespace sw
     SW_GAME_ACTION( AbilityGrant, "ability.grant", AbilityGrantParams, &AbilityActionsInternal::runGrant );
     SW_GAME_ACTION( AbilityActivate, "ability.activate", AbilityGrantParams, &AbilityActionsInternal::runActivate );
     SW_GAME_ACTION( HealthKill, "health.kill", HealthKillParams, &AbilityActionsInternal::runKill );
-} // namespace sw
 
-namespace sw
-{
     HealthKillParams::HealthKillParams()
         : _bIgnoreInvulnerable{ SW_FALSE }
         , _reserved{ 0 }

@@ -8,6 +8,7 @@
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Concurrency/condition_variable.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
@@ -19,8 +20,6 @@
 #include "Engine/Diagnostics/Telemetry/TelemetrySchema.h"
 
 #include "Foundation/Reflection/ReflectionEnumMacros.h"
-
-#include <condition_variable>
 
 namespace sw
 {
@@ -39,7 +38,7 @@ namespace sw
     {
         Write = 0, ///< 줄을 덧붙이고 상한을 지키고 닫힌 파일을 올린다
         Close,     ///< Write 뒤 지금 파일을 닫아 올린다(종료 · 업로더 떼기)
-        RemoveAll  ///< 동의를 거뒀다 — 스풀 파일을 모두 지운다
+        RemoveAll, ///< 동의를 거뒀다 — 스풀 파일을 모두 지운다
     };
 
     /** @brief 게임 쪽이 잠금 아래에서 만들어 스풀 워커에 넘기는 일 하나입니다(워커는 게임 쪽 상태를 읽지 않는다 — 필요한 값을 담아 간다). */
@@ -66,10 +65,7 @@ namespace sw
         uint32              _recorded{ 0 };
         TelemetrySpoolStats _spool{};
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class TelemetrySpool
      * @brief 스풀 파일 `telemetry_<세션>_<번호>.jsonl` 을 쓰고 올리는 전용 스레드 `TelemetrySpool`(`DedicatedWorker`)와 그 상태입니다.
@@ -133,7 +129,7 @@ namespace sw
 
     private:
         mutable mutex                        _mutex;
-        std::condition_variable_any          _progress;               ///< 일 하나를 마치거나 올리기 하나가 끝날 때 깨운다(`wait`)
+        condition_variable                   _progress;               ///< 일 하나를 마치거나 올리기 하나가 끝날 때 깨운다(`wait`)
         AbsolutePath _folder                 SW_GUARDED_BY( _mutex ); ///< `begin` 이 정한다
         TelemetryContext _context            SW_GUARDED_BY( _mutex ); ///< `begin` 이 정한다
         TelemetrySpoolStats _stats           SW_GUARDED_BY( _mutex );

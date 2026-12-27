@@ -24,7 +24,7 @@ namespace sw::editor
     struct MeshModifierParamDef;
     struct MeshModifierRegistration;
 
-    class DeformableModifier;
+    class GroupModifier;
     class LatticeModifier;
     class MeshModifier;
     class MeshModifierEditorSubsystem;
@@ -37,7 +37,7 @@ namespace sw::editor
     class MeshModifiersPanel final : public EditorStateDocumentPanel
     {
     public:
-        /** @brief 패널 id 입니다. 등록(`SW_EDITOR_PANEL`)과 열기(`EditorPanelRegistrySubsystem::setPanelOpen<…>`)가 모두 이 상수에서 온다. */
+        /** @brief 패널 id 입니다. 등록(`SW_EDITOR_PANEL`)과 열기(`EditorPanelCollectionSubsystem::setPanelOpen<…>`)가 모두 이 상수에서 온다. */
         static constexpr const utf8* kPanelID = "meshmodifiers.stack";
 
         MeshModifiersPanel();
@@ -47,7 +47,7 @@ namespace sw::editor
         void collectFilesToSave( vector<DiskPath>& outListPath ) const override;
 
     protected:
-        [[nodiscard]] expected<string> tryMakeFileText( const DiskPath& absolutePath ) const override;
+        [[nodiscard]] expected<string> makeFileText( const DiskPath& absolutePath ) const override;
         /** @brief 지금 고른 메시의 사이드카면 true 입니다 — 다른 메시의 사본은 그 메시를 고를 때까지 기다립니다. */
         [[nodiscard]] bool isEditingFile( const DiskPath& absolutePath ) override;
         [[nodiscard]] bool applyFileText( const DiskPath& absolutePath, const string& text ) override;
@@ -87,9 +87,9 @@ namespace sw::editor
         int32 drawStackRows( MeshModifierEditorSubsystem& session, MeshModifierStack& stack, int32 selectedIndex, const utf8* pMarkPrefix, int32* pOutEnterIndex );
         /**
          * @brief 묶음 모디파이어의 하위 스택 편집 — 경로(`MeshModifiersViewModel::resolveNestedStack`)로 들어간 단계의 목록 · 추가 · 고른 하위 모디파이어의 기즈모와 매개변수.
-         * @details 번호 경로 모델은 `DeformableModifier::findByPath` 다. 되돌리기는 바깥 스택 문서째(하위 스택은 `extra.stack`) 기록되므로 따로 두지 않는다.
+         * @details 번호 경로 모델은 `GroupModifier::findByPath` 다. 되돌리기는 바깥 스택 문서째(하위 스택은 `extra.stack`) 기록되므로 따로 두지 않는다.
          */
-        void drawNestedStack( MeshModifierEditorSubsystem& session, DeformableModifier& root );
+        void drawNestedStack( MeshModifierEditorSubsystem& session, GroupModifier& root );
         /** @brief 보이는 하위 스택 @p shown 을 워프 정의 파일(`.mfwarp`)로 내보내는 경로 칸과 단추를 그립니다. */
         void drawWarpExport( const MeshModifierStack& shown );
         void drawSelectedModifier( MeshModifierEditorSubsystem& session );

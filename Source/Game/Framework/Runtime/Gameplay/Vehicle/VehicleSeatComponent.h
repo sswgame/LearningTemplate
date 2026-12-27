@@ -32,12 +32,9 @@ namespace sw
         NoSocket,      ///< 탈것 외형에 좌석 소켓이 없거나 붙일 수 없다
         NotPossessed,  ///< 운전석인데 탑승자를 쥔 조종자가 없다. 넘겨줄 빙의가 없는 경우이다
         NoVehiclePawn, ///< 운전석인데 탈것에 폰이 없다
-        NotAllowed     ///< 다른 탑승자에게 내준 좌석이다(`setReservedRider`)
+        NotAllowed,    ///< 다른 탑승자에게 내준 좌석이다(`setReservedRider`)
     };
-} // namespace sw
 
-namespace sw
-{
     struct GameObjectUnloadInfo;
     struct TraversalContacts;
 
@@ -82,16 +79,13 @@ namespace sw
         /** @brief 가속도 @p localAcceleration(탈것 기준)에 대한 기울임입니다. x 는 앞으로 숙임(rad, + 앞), y 는 옆 기울임(rad, + 왼쪽)이고 `_maxLean` 으로 자릅니다. */
         float2 computeLean( const float3& localAcceleration ) const;
     };
-} // namespace sw
 
-namespace sw
-{
     class ControllerComponent;
 
     /**
      * @class VehicleSeatComponent
      * @brief 탈것 오브젝트의 좌석 하나입니다. 운전석 하나와 승객석 여럿을 둘 수 있습니다. 운전석이 있으면 탈것 오브젝트에 `PawnComponent` 가 있어야 합니다.
-     * @details 타기와 내리기는 `VehicleSeatComponent` 이 처리한다. 탑승자는 소켓에 붙고(`SocketBindingComponent`, 붙어 있는 동안 비용이 0), 이동이 멈추며, 운전석이면
+     * @details 타기와 내리기는 `VehicleSeatComponent` 이 처리한다. 탑승자는 소켓에 붙고(`SocketAttachmentComponent`, 붙어 있는 동안 비용이 0), 이동이 멈추며, 운전석이면
      *          탑승자의 조종자가 빙의를 탈것으로 옮긴다. 말이든 차든 같은 구조이고, 의도를 탈것의 이동으로 바꾸는 규칙만 다르다.
      *          빈 좌석을 찾을 때 씬을 순회하지 않도록 레지스트리(`ComponentRegistry`)에 등록한다.
      */
@@ -198,13 +192,18 @@ namespace sw
         void applyRiderLean( GameObjectManager& manager );
         /** @brief 탑승자 리그의 손 · 발 대상에 핸들 · 발판을 넣습니다(표시 전용). */
         void applyRiderLimbContacts( GameObjectManager& manager );
+        /**
+         * @brief 좌석 소켓(`_socketName`)을 탈것의 소켓 표 · 뼈에서 풀어 지금 포즈의 자리 · 회전을 탈것 루트 기준으로 줍니다(뼈의 배율은 버린다). 못 풀면 false 이고 그대로입니다.
+         * @details 외형(`CharacterAppearanceComponent`)이 없는 탈것(스킨 메시 하나인 말)의 좌석이 쓴다 — 걸음새로 오르내리는 등(안장)을 탑승자가 따라간다.
+         */
+        [[nodiscard]] bool tryComputePoseSeat( float4x4& outSeatInVehicle ) const;
 
     private:
-        PROPERTY( Category = "Seat", DisplayName = "Socket", Tooltip = "Socket on the vehicle's appearance the rider binds to (empty: Seat Offset on the vehicle root)" )
+        PROPERTY( Category = "Seat", DisplayName = "Socket", Tooltip = "Socket the rider binds to: on the vehicle's appearance, or - without one - in its socket set or skeleton, followed every frame (empty: Seat Offset on the vehicle root)" )
         hashed_string _socketName{};
         PROPERTY( Category = "Seat", DisplayName = "Rider Pose", Tooltip = "Animator float parameter set to 1 on the rider while seated (RideHorse, DriveCar)" )
         hashed_string _riderPoseParameter{};
-        PROPERTY( Category = "Seat", DisplayName = "Seat Offset", Tooltip = "Where the rider sits in vehicle space when there is no socket", Units = m )
+        PROPERTY( Category = "Seat", DisplayName = "Seat Offset", Tooltip = "Where the rider sits in vehicle space when there is no socket, or the socket follows a pose this world does not have (dedicated server)", Units = m )
         float3 _seatOffset{ 0.0f, 1.0f, 0.0f };
         PROPERTY( Category = "Seat", DisplayName = "Exit Offset", Tooltip = "Where the rider stands after exiting, in vehicle space", Units = m )
         float3 _exitOffset{ -1.5f, 0.0f, 0.0f };
@@ -269,7 +268,9 @@ namespace sw
         PROPERTY( Transient )
         uint8 _bRestorePending : 1; ///< 되살아난 탑승이다 — 조종자가 자기 폰을 쥔 뒤(첫 틱) 다시 앉힌다
         PROPERTY( Category = "Seat", DisplayName = "Driver Seat", Tooltip = "The rider here controls the vehicle" )
-        uint8                  _bDriverSeat       : 1;
-        [[maybe_unused]] uint8 _reservedRideFlags : 3;
+        uint8 _bDriverSeat : 1;
+        PROPERTY( Transient )
+        uint8                  _bPoseSeat         : 1; ///< 좌석 소켓을 지금 포즈에서 풀었다 — 탑승자가 프레임마다 그 자리를 따라간다
+        [[maybe_unused]] uint8 _reservedRideFlags : 2;
     };
 } // namespace sw

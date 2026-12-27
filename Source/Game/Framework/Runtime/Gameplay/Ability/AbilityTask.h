@@ -68,10 +68,7 @@ namespace sw
         uint8                  _bFinished : 1;
         [[maybe_unused]] uint8 _reserved  : 7;
     };
-} // namespace sw
 
-namespace sw
-{
     // ------------------------------------------------------------------------------
     // 2) 기본 작업 두 가지
     // ------------------------------------------------------------------------------
@@ -89,10 +86,7 @@ namespace sw
         Delegate<void()> _onFinished;
         Countdown        _delay;
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 주인에게 정한 태그나 그 하위 태그의 게임플레이 이벤트가 오면 콜백을 부릅니다(언리얼의 `UAbilityTask_WaitGameplayEvent` 에 해당).
      * @details 작업이 붙을 때 구독을 등록하고(`AbilitySystemComponent::registerGameplayEvent`), 끝날 때 해제한다.

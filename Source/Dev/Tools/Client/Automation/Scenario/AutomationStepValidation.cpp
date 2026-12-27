@@ -10,6 +10,7 @@
 
 #include "Dev/Engine/Diagnostics/Automation/AutomationRunnerParams.h"
 #include "Dev/Engine/Diagnostics/Automation/AutomationScenario.h"
+#include "Dev/Engine/Diagnostics/Automation/AutomationStepParams.h"
 #include "Dev/Engine/Diagnostics/Automation/AutomationStepRegistry.h"
 #include "Dev/Engine/Diagnostics/Automation/AutomationWatchRegistry.h"
 #include "Dev/Engine/System/Console/DevCommandRegistrySubsystem.h"
@@ -33,11 +34,21 @@ namespace sw
                 uint32 _frameDelta{ 0 };
             };
 
-            /** @brief 사진을 쓰는 단계(`_bWritesImage`)의 `file` 속성입니다. 다른 단계이거나 속성이 없으면 nullptr 입니다. */
-            static const string* findImageFile( const AutomationStep& step )
+            /** @brief 사진을 쓰는 단계(`_bWritesImage`)의 `file` 칸입니다. 다른 단계이거나 적지 않았으면 비어 있습니다. */
+            static optional<string> findImageFile( const AutomationStep& step )
             {
                 const AutomationStepRegistration* pRegistration = AutomationStepRegistry::find( step._kind );
-                return pRegistration != nullptr && pRegistration->_bWritesImage ? step.findAttribute( "file" ) : nullptr;
+                if ( pRegistration == nullptr || pRegistration->_bWritesImage == false )
+                    return {};
+                const expected<AutomationFileStepParams> params = step.readPart<AutomationFileStepParams>();
+                return params.has_value() ? optional<string>{ params->_file } : optional<string>{};
+            }
+
+            /** @brief 개발 명령 단계의 `line` 칸을 낱말로 가른 것입니다. 적지 않았으면 비어 있습니다. */
+            static vector<string> readCommandTokens( const AutomationStep& step )
+            {
+                const expected<AutomationDevCommandParams> params = step.readPart<AutomationDevCommandParams>();
+                return params.has_value() ? StringUtil::splitQuotedTokens( params->_line ) : vector<string>{};
             }
 
             /** @brief 정착 차례에서 단계 하나의 자리입니다. */
@@ -71,10 +82,9 @@ namespace sw
                     outName = name.toString();
                     return StableStep::Between;
                 }
-                const string* pLine = pRegistration->_reference == AutomationStepReference::DevCommandLine ? step.findAttribute( "line" ) : nullptr;
-                if ( pLine == nullptr )
+                if ( pRegistration->_reference != AutomationStepReference::DevCommandLine )
                     return StableStep::None;
-                const vector<string>                     listToken = StringUtil::splitQuotedTokens( *pLine );
+                const vector<string>                     listToken = readCommandTokens( step );
                 const DevCommandRegistrySubsystem* const pCommands = engine::findSubsystem<DevCommandRegistrySubsystem>();
                 const DevCommandRegistration*            pCommand  = listToken.size() == 1 && pCommands != nullptr ? pCommands->findCommand( listToken[0] ) : nullptr;
                 if ( pCommand == nullptr || pCommand->_bRenderStableOrder == SW_FALSE )
@@ -136,38 +146,37 @@ namespace sw
         if ( pRegistration == nullptr )
             return AutomationStepDependency::StepKind;
 
-        const string* pWatch = step.findAttribute( "watch" );
-        if ( pWatch != nullptr && AutomationWatchRegistry::find( *pWatch ) == nullptr )
+        const expected<AutomationRecordParams> watch = step.readPart<AutomationRecordParams>();
+        if ( watch.has_value() && AutomationWatchRegistry::find( watch->_watch ) == nullptr )
         {
-            outName = *pWatch;
+            outName = watch->_watch;
             return AutomationStepDependency::Watch;
         }
 
         // 전역 변수를 가리키는 단계(`Variable`)의 검사 함수가 `name` 을 전역 변수 관리자에 묻는다. 엔진 서비스가 묶이지 않았으면 묻지 못하므로 모르는 것으로 센다.
-        const bool                   bNeedsVariable   = pRegistration->_reference == AutomationStepReference::GlobalVariable;
-        const string*                pVariable        = bNeedsVariable ? step.findAttribute( "name" ) : nullptr;
-        GlobalVariableManager* const pVariables       = engine::findSubsystem<GlobalVariableManager>();
-        const bool                   bUnknownVariable = pVariable != nullptr && ( pVariables == nullptr || pVariables->findVariable( *pVariable ) == nullptr );
-        if ( bUnknownVariable )
+        if ( pRegistration->_reference == AutomationStepReference::GlobalVariable )
         {
-            outName = *pVariable;
-            return AutomationStepDependency::GlobalVariable;
+            const expected<AutomationVariableParams> variable   = step.readPart<AutomationVariableParams>();
+            GlobalVariableManager* const             pVariables = engine::findSubsystem<GlobalVariableManager>();
+            const bool                               bFound     = variable.has_value() && pVariables != nullptr && pVariables->findVariable( variable->_name ) != nullptr;
+            if ( variable.has_value() && bFound == false )
+            {
+                outName = variable->_name;
+                return AutomationStepDependency::GlobalVariable;
+            }
         }
 
         // 입력 단계(`Tap` · `Press` · `Release`)의 검사 함수가 `slot` 의 키 · 버튼 이름을 리플렉션 enum 표(`findKeyByName` — 엔진 서비스의 TypeRegistry)에 묻는다.
-        const string* pSlot = step.findAttribute( "slot" );
-        if ( pSlot != nullptr && engine::isEveryEngineSubsystemBound() == false )
+        const expected<AutomationSlotParams> slot = step.readPart<AutomationSlotParams>();
+        if ( slot.has_value() && engine::isEveryEngineSubsystemBound() == false )
         {
-            outName = *pSlot;
-            return AutomationStepDependency::InputSlot;
+            outName = slot->_slot;
+            return AutomationStepDependency::InputKey;
         }
 
         if ( pRegistration->_reference == AutomationStepReference::DevCommandLine )
         {
-            const string*  pLine = step.findAttribute( "line" );
-            vector<string> listToken;
-            if ( pLine != nullptr )
-                listToken = StringUtil::splitQuotedTokens( *pLine );
+            const vector<string> listToken = AutomationStepValidationInternal::readCommandTokens( step );
             // line 이 없거나 비면 이름을 묻기 전에 검사 함수가 속성 오류로 거절한다 — 그 거절을 보려고 여기서는 모르는 것으로 세지 않는다.
             if ( listToken.empty() == false && engine::getSubsystem<DevCommandRegistrySubsystem>().findCommand( listToken[0] ) == nullptr )
             {
@@ -202,20 +211,20 @@ namespace sw
 
     expected<void> AutomationStepValidation::validateScreenshotFiles( const AutomationScenario& scenario )
     {
-        vector<string_view> listFile;
+        vector<string> listFile;
         for ( const AutomationStep& step : scenario.getSteps() )
         {
-            const string* pFile = AutomationStepValidationInternal::findImageFile( step );
-            if ( pFile == nullptr )
+            const optional<string> file = AutomationStepValidationInternal::findImageFile( step );
+            if ( file.has_value() == false )
                 continue;
-            if ( VectorUtil::contains( listFile, string_view{ *pFile } ) )
+            if ( VectorUtil::contains( listFile, *file ) )
             {
                 return unexpected( Error{ ErrorKind::AlreadyExists, "the file was already taken by an earlier <Screenshot> - <ExpectImage> is judged at the end, so give each shot its own file",
                                           step.describe() }
                                        .appendDetail( " " )
-                                       .appendDetail( *pFile ) );
+                                       .appendDetail( *file ) );
             }
-            listFile.push_back( *pFile );
+            listFile.push_back( *file );
         }
         return {};
     }
@@ -251,12 +260,12 @@ namespace sw
     expected<void> AutomationStepValidation::validateComparedScreenshotStability( const AutomationScenario& scenario )
     {
         const vector<AutomationStep>& listStep = scenario.getSteps();
-        const auto                    findShot = [&listStep]( const string* pFile )
+        const auto                    findShot = [&listStep]( const string& file )
         {
-            for ( size_t index = 0; pFile != nullptr && index < listStep.size(); ++index )
+            for ( size_t index = 0; index < listStep.size(); ++index )
             {
-                const string* pShotFile = AutomationStepValidationInternal::findImageFile( listStep[index] );
-                if ( pShotFile != nullptr && *pShotFile == *pFile )
+                const optional<string> shotFile = AutomationStepValidationInternal::findImageFile( listStep[index] );
+                if ( shotFile.has_value() && *shotFile == file )
                     return index;
             }
             return listStep.size(); // 다른 단계(편집기 캡처 등)가 쓴 파일 — 볼 차례가 없다
@@ -266,8 +275,11 @@ namespace sw
             const AutomationStepRegistration* pRegistration = AutomationStepRegistry::find( step._kind );
             if ( pRegistration == nullptr || pRegistration->_bImageComparison == false )
                 continue;
-            const size_t firstIndex  = findShot( step.findAttribute( "first" ) );
-            const size_t secondIndex = findShot( step.findAttribute( "second" ) );
+            const expected<AutomationExpectImagesDifferParams> compared = step.readPart<AutomationExpectImagesDifferParams>();
+            if ( compared.has_value() == false )
+                continue;
+            const size_t firstIndex  = findShot( compared->_first );
+            const size_t secondIndex = findShot( compared->_second );
             if ( firstIndex == listStep.size() || secondIndex == listStep.size() )
                 continue;
             string     firstOrder;
@@ -289,13 +301,13 @@ namespace sw
 
     const utf8* AutomationStepValidation::getDependencyLabel( AutomationStepDependency dependency )
     {
-        static constexpr auto kArrLabel = makeKeyedEnumTable<AutomationStepDependency, const utf8*>( {
+        static constexpr auto kArrLabel = EnumArray<AutomationStepDependency, const utf8*>::makeKeyed( {
             {      AutomationStepDependency::Resolved,                                                 "resolved"},
             {      AutomationStepDependency::StepKind,                 "step kind not registered in this process"},
             {         AutomationStepDependency::Watch,                     "watch not registered in this process"},
             {AutomationStepDependency::GlobalVariable,           "global variable not registered in this process"},
             {    AutomationStepDependency::DevCommand,               "dev command not registered in this process"},
-            {     AutomationStepDependency::InputSlot, "input slot names need the engine services (TypeRegistry)"},
+            {      AutomationStepDependency::InputKey, "input slot names need the engine services (TypeRegistry)"},
         } );
         return dependency < AutomationStepDependency::Count ? kArrLabel[dependency] : "unknown";
     }

@@ -23,20 +23,20 @@ namespace sw::editor
 {
     namespace
     {
-        struct EditorThemeInternal
+        struct EditorThemeUtilInternal
         {
             /**
              * @brief 환경설정 섹션 Appearance 의 값을 고칠 수 있게 돌려줍니다. 값은 등록 줄(`SW_EDITOR_PREFERENCES`)이 가리키는 그 인스턴스 하나다 —
-             *        테마를 저장할 때(`saveToConfig`)만 쓴다. 읽기는 `getPreferences<EditorAppearanceConfig>()` 다.
+             *        테마를 저장할 때(`saveToConfig`)만 쓴다. 읽기는 `EditorPreferencesFile::get<EditorAppearanceConfig>()` 다.
              */
-            static EditorAppearanceConfig& editAppearance() { return editPreferences<EditorAppearanceConfig>(); }
+            static EditorAppearanceConfig& editAppearance() { return getInEditorScope<EditorPreferencesFile>().edit<EditorAppearanceConfig>(); }
 
             /**
              * @brief 환경설정 섹션 Appearance 의 값이 바뀌었을 때(창에서 고침 · 파일을 다시 읽음 · 섹션 되돌림) 테마를 다시 적용합니다.
              * @details 환경설정 파일은 ImGui 컨텍스트보다 먼저 읽는다 — 그때는 적용할 UI 가 없고, 컨텍스트를 만든 뒤 `ImGuiEditor` 가 적용하며 실패하면 기동을 멈춘다.
              *          실행 중에 없는 벌 이름을 적으면 오류를 남기고 지금 테마를 그대로 둔다.
              */
-            static void onAppearanceChanged()
+            static void onAppearanceChanged( const EditorPreferencesRegistration& /*registration*/ )
             {
                 if ( ImGui::GetCurrentContext() != nullptr && EditorThemeUtil::loadFromConfig() == false )
                     SW_LOG_ERROR_ID( "EditorThemeUtil.EditorAppearanceNamesTheme", "Editor/Appearance names a theme that cannot be applied - the current theme stays until it is fixed" );
@@ -74,7 +74,7 @@ namespace sw::editor
             }
 
             /** @brief 읽어 둔 벌 목록입니다. 비었으면 지금 읽습니다. */
-            static vector<EditorThemeConfig>& availableThemes()
+            static vector<EditorThemeConfig>& getAvailableThemes()
             {
                 EditorThemeSubsystem& theme = getInEditorScope<EditorThemeSubsystem>();
                 if ( theme.getAvailable().empty() )
@@ -100,7 +100,7 @@ namespace sw::editor
              * @brief 호버 · 누름 상태의 한 단계입니다 — 어두운 바탕은 밝게, 밝은 바탕은 어둡게 옮긴다(흰 프레임을 밝히면 그대로라 상태가 보이지 않는다).
              * @details 상태는 밝기로 보인다. 강조색으로 칠하지 않는다(앱 화면 규칙: 색은 데이터와 선택에만 — 언리얼 5 · Godot 4 의 다크 테마도 호버가 회색 단계다).
              */
-            static ImVec4 stepTone( const Color& color, float32 amount, float32 alpha = 1.0f )
+            static ImVec4 makeStateTone( const Color& color, float32 amount, float32 alpha = 1.0f )
             {
                 const float32 luminance = color.getLuminance();
                 return adjustBrightness( color, luminance < 0.5f ? 1.0f + amount : 1.0f - amount * 0.25f, alpha );
@@ -157,7 +157,7 @@ namespace sw::editor
                 if ( dpiScale != 1.0f )
                     style.ScaleAllSizes( dpiScale );
                 // 글자 크기도 토큰이다(em px). ImGui 1.92 동적 글꼴이라 다음 프레임부터 그 크기로 래스터한다(배율은 `FontScaleDpi` 가 따로 곱한다).
-                style.FontSizeBase = EditorFontSetup::toBaseFontSize( SW_THEME_METRIC( "Typography", "FontSize" ) );
+                style.FontSizeBase = getInEditorScope<const EditorFontSetup>().toBaseFontSize( SW_THEME_METRIC( "Typography", "FontSize" ) );
             }
 
             /** @brief 2 단계: 컬러 팔레트를 스타일에 씁니다. 상태(호버 · 활성)는 토큰에서 밝기와 알파로 만듭니다. */
@@ -173,92 +173,75 @@ namespace sw::editor
                 const Color& border   = SW_THEME_COLOR( "Base", "Border" );
 
                 // 텍스트
-                pColors[ImGuiCol_Text]         = EditorThemeInternal::toImVec4( SW_THEME_COLOR( "Base", "Text" ) );
-                pColors[ImGuiCol_TextDisabled] = EditorThemeInternal::toImVec4( SW_THEME_COLOR( "Base", "TextMuted" ), 1.0f );
+                pColors[ImGuiCol_Text]         = EditorThemeUtilInternal::toImVec4( SW_THEME_COLOR( "Base", "Text" ) );
+                pColors[ImGuiCol_TextDisabled] = EditorThemeUtilInternal::toImVec4( SW_THEME_COLOR( "Base", "TextMuted" ), 1.0f );
 
                 // 창 및 배경
-                pColors[ImGuiCol_WindowBg]     = EditorThemeInternal::toImVec4( winBg, 1.0f );
-                pColors[ImGuiCol_ChildBg]      = EditorThemeInternal::toImVec4( panBg, 1.0f );
-                pColors[ImGuiCol_PopupBg]      = EditorThemeInternal::adjustBrightness( winBg, 1.15f, 0.98f );
-                pColors[ImGuiCol_Border]       = EditorThemeInternal::toImVec4( border, 1.0f );
-                pColors[ImGuiCol_BorderShadow] = EditorThemeInternal::toImVec4( border, 0.0f );
-                pColors[ImGuiCol_MenuBarBg]    = EditorThemeInternal::adjustBrightness( winBg, 0.85f, 1.0f );
+                pColors[ImGuiCol_WindowBg]     = EditorThemeUtilInternal::toImVec4( winBg, 1.0f );
+                pColors[ImGuiCol_ChildBg]      = EditorThemeUtilInternal::toImVec4( panBg, 1.0f );
+                pColors[ImGuiCol_PopupBg]      = EditorThemeUtilInternal::adjustBrightness( winBg, 1.15f, 0.98f );
+                pColors[ImGuiCol_Border]       = EditorThemeUtilInternal::toImVec4( border, 1.0f );
+                pColors[ImGuiCol_BorderShadow] = EditorThemeUtilInternal::toImVec4( border, 0.0f );
+                pColors[ImGuiCol_MenuBarBg]    = EditorThemeUtilInternal::adjustBrightness( winBg, 0.85f, 1.0f );
 
                 // 입력 프레임
-                pColors[ImGuiCol_FrameBg]        = EditorThemeInternal::toImVec4( frmBg, 1.0f );
-                pColors[ImGuiCol_FrameBgHovered] = EditorThemeInternal::stepTone( frmBg, 0.25f );
-                pColors[ImGuiCol_FrameBgActive]  = EditorThemeInternal::stepTone( frmBg, 0.45f );
+                pColors[ImGuiCol_FrameBg]        = EditorThemeUtilInternal::toImVec4( frmBg, 1.0f );
+                pColors[ImGuiCol_FrameBgHovered] = EditorThemeUtilInternal::makeStateTone( frmBg, 0.25f );
+                pColors[ImGuiCol_FrameBgActive]  = EditorThemeUtilInternal::makeStateTone( frmBg, 0.45f );
 
                 // 타이틀바
-                pColors[ImGuiCol_TitleBg]          = EditorThemeInternal::adjustBrightness( winBg, 0.9f, 1.0f );
-                pColors[ImGuiCol_TitleBgActive]    = EditorThemeInternal::toImVec4( headerBg, 1.0f );
-                pColors[ImGuiCol_TitleBgCollapsed] = EditorThemeInternal::toImVec4( winBg, 0.75f );
+                pColors[ImGuiCol_TitleBg]          = EditorThemeUtilInternal::adjustBrightness( winBg, 0.9f, 1.0f );
+                pColors[ImGuiCol_TitleBgActive]    = EditorThemeUtilInternal::toImVec4( headerBg, 1.0f );
+                pColors[ImGuiCol_TitleBgCollapsed] = EditorThemeUtilInternal::toImVec4( winBg, 0.75f );
 
                 // 스크롤바
-                pColors[ImGuiCol_ScrollbarBg]          = EditorThemeInternal::toImVec4( SW_THEME_COLOR( "Base", "ScrollbarBg" ) );
-                pColors[ImGuiCol_ScrollbarGrab]        = EditorThemeInternal::adjustBrightness( border, 1.1f, 0.8f );
-                pColors[ImGuiCol_ScrollbarGrabHovered] = EditorThemeInternal::adjustBrightness( border, 1.4f, 1.0f );
-                pColors[ImGuiCol_ScrollbarGrabActive]  = EditorThemeInternal::toImVec4( accent, 0.9f );
+                pColors[ImGuiCol_ScrollbarBg]          = EditorThemeUtilInternal::toImVec4( SW_THEME_COLOR( "Base", "ScrollbarBg" ) );
+                pColors[ImGuiCol_ScrollbarGrab]        = EditorThemeUtilInternal::adjustBrightness( border, 1.1f, 0.8f );
+                pColors[ImGuiCol_ScrollbarGrabHovered] = EditorThemeUtilInternal::adjustBrightness( border, 1.4f, 1.0f );
+                pColors[ImGuiCol_ScrollbarGrabActive]  = EditorThemeUtilInternal::toImVec4( accent, 0.9f );
 
                 // 버튼
-                pColors[ImGuiCol_Button]        = EditorThemeInternal::stepTone( frmBg, 0.1f );
-                pColors[ImGuiCol_ButtonHovered] = EditorThemeInternal::stepTone( frmBg, 0.4f );
-                pColors[ImGuiCol_ButtonActive]  = EditorThemeInternal::stepTone( frmBg, 0.65f );
+                pColors[ImGuiCol_Button]        = EditorThemeUtilInternal::makeStateTone( frmBg, 0.1f );
+                pColors[ImGuiCol_ButtonHovered] = EditorThemeUtilInternal::makeStateTone( frmBg, 0.4f );
+                pColors[ImGuiCol_ButtonActive]  = EditorThemeUtilInternal::makeStateTone( frmBg, 0.65f );
 
                 // 헤더
-                pColors[ImGuiCol_Header]        = EditorThemeInternal::toImVec4( headerBg, 1.0f );
-                pColors[ImGuiCol_HeaderHovered] = EditorThemeInternal::stepTone( headerBg, 0.25f );
-                pColors[ImGuiCol_HeaderActive]  = EditorThemeInternal::stepTone( headerBg, 0.45f );
+                pColors[ImGuiCol_Header]        = EditorThemeUtilInternal::toImVec4( headerBg, 1.0f );
+                pColors[ImGuiCol_HeaderHovered] = EditorThemeUtilInternal::makeStateTone( headerBg, 0.25f );
+                pColors[ImGuiCol_HeaderActive]  = EditorThemeUtilInternal::makeStateTone( headerBg, 0.45f );
 
                 // 탭 & 도킹
-                pColors[ImGuiCol_Tab]                = EditorThemeInternal::adjustBrightness( winBg, 0.95f, 1.0f );
-                pColors[ImGuiCol_TabHovered]         = EditorThemeInternal::stepTone( panBg, 0.3f );
-                pColors[ImGuiCol_TabActive]          = EditorThemeInternal::toImVec4( panBg, 1.0f );
-                pColors[ImGuiCol_TabUnfocused]       = EditorThemeInternal::adjustBrightness( winBg, 0.80f, 1.0f );
-                pColors[ImGuiCol_TabUnfocusedActive] = EditorThemeInternal::adjustBrightness( panBg, 0.90f, 1.0f );
-                pColors[ImGuiCol_DockingPreview]     = EditorThemeInternal::toImVec4( accent, 0.45f );
-                pColors[ImGuiCol_DockingEmptyBg]     = EditorThemeInternal::toImVec4( SW_THEME_COLOR( "Base", "DockingEmptyBg" ) );
+                pColors[ImGuiCol_Tab]               = EditorThemeUtilInternal::adjustBrightness( winBg, 0.95f, 1.0f );
+                pColors[ImGuiCol_TabHovered]        = EditorThemeUtilInternal::makeStateTone( panBg, 0.3f );
+                pColors[ImGuiCol_TabSelected]       = EditorThemeUtilInternal::toImVec4( panBg, 1.0f );
+                pColors[ImGuiCol_TabDimmed]         = EditorThemeUtilInternal::adjustBrightness( winBg, 0.80f, 1.0f );
+                pColors[ImGuiCol_TabDimmedSelected] = EditorThemeUtilInternal::adjustBrightness( panBg, 0.90f, 1.0f );
+                pColors[ImGuiCol_DockingPreview]    = EditorThemeUtilInternal::toImVec4( accent, 0.45f );
+                pColors[ImGuiCol_DockingEmptyBg]    = EditorThemeUtilInternal::toImVec4( SW_THEME_COLOR( "Base", "DockingEmptyBg" ) );
 
                 // 구분선 & 기타
-                pColors[ImGuiCol_Separator]         = EditorThemeInternal::toImVec4( border, 0.85f );
-                pColors[ImGuiCol_SeparatorHovered]  = EditorThemeInternal::toImVec4( accent, 0.85f );
-                pColors[ImGuiCol_SeparatorActive]   = EditorThemeInternal::toImVec4( accent, 1.0f );
-                pColors[ImGuiCol_ResizeGrip]        = EditorThemeInternal::toImVec4( accent, 0.0f );
-                pColors[ImGuiCol_ResizeGripHovered] = EditorThemeInternal::toImVec4( accent, 0.60f );
-                pColors[ImGuiCol_ResizeGripActive]  = EditorThemeInternal::toImVec4( accent, 0.90f );
-                pColors[ImGuiCol_CheckMark]         = EditorThemeInternal::toImVec4( accent, 1.0f );
-                pColors[ImGuiCol_SliderGrab]        = EditorThemeInternal::toImVec4( accent, 0.85f );
-                pColors[ImGuiCol_SliderGrabActive]  = EditorThemeInternal::adjustBrightness( accent, 1.2f, 1.0f );
-                pColors[ImGuiCol_TextSelectedBg]    = EditorThemeInternal::toImVec4( accent, 0.35f );
-                pColors[ImGuiCol_NavHighlight]      = EditorThemeInternal::toImVec4( accent, 0.85f );
+                pColors[ImGuiCol_Separator]         = EditorThemeUtilInternal::toImVec4( border, 0.85f );
+                pColors[ImGuiCol_SeparatorHovered]  = EditorThemeUtilInternal::toImVec4( accent, 0.85f );
+                pColors[ImGuiCol_SeparatorActive]   = EditorThemeUtilInternal::toImVec4( accent, 1.0f );
+                pColors[ImGuiCol_ResizeGrip]        = EditorThemeUtilInternal::toImVec4( accent, 0.0f );
+                pColors[ImGuiCol_ResizeGripHovered] = EditorThemeUtilInternal::toImVec4( accent, 0.60f );
+                pColors[ImGuiCol_ResizeGripActive]  = EditorThemeUtilInternal::toImVec4( accent, 0.90f );
+                pColors[ImGuiCol_CheckMark]         = EditorThemeUtilInternal::toImVec4( accent, 1.0f );
+                pColors[ImGuiCol_SliderGrab]        = EditorThemeUtilInternal::toImVec4( accent, 0.85f );
+                pColors[ImGuiCol_SliderGrabActive]  = EditorThemeUtilInternal::adjustBrightness( accent, 1.2f, 1.0f );
+                pColors[ImGuiCol_TextSelectedBg]    = EditorThemeUtilInternal::toImVec4( accent, 0.35f );
+                pColors[ImGuiCol_NavHighlight]      = EditorThemeUtilInternal::toImVec4( accent, 0.85f );
 
                 // 테이블
-                pColors[ImGuiCol_TableHeaderBg]     = EditorThemeInternal::toImVec4( headerBg, 1.0f );
-                pColors[ImGuiCol_TableBorderStrong] = EditorThemeInternal::toImVec4( border, 1.0f );
-                pColors[ImGuiCol_TableBorderLight]  = EditorThemeInternal::toImVec4( border, 0.5f );
-                pColors[ImGuiCol_TableRowBg]        = EditorThemeInternal::toImVec4( SW_THEME_COLOR( "Base", "TableRowBgAlt" ), 0.0f );
-                pColors[ImGuiCol_TableRowBgAlt]     = EditorThemeInternal::toImVec4( SW_THEME_COLOR( "Base", "TableRowBgAlt" ) );
-            }
-
-            /** @brief 종류 등록의 아이콘입니다. 종류가 없으면 일반 파일 아이콘입니다. */
-            static const utf8* getIconOf( const EditorAssetTypeRegistration* pRegistration )
-            {
-                return pRegistration != nullptr ? EditorIconGlyphTable::findGlyphByName( pRegistration->_pIconName ) : SW_EDITOR_ICON( "File" );
-            }
-
-            /** @brief 종류 등록의 테마 색(키는 등록 줄이 든다)입니다. 종류가 없으면 흐린 글자 색입니다. */
-            static Color getColorOf( const EditorAssetTypeRegistration* pRegistration )
-            {
-                if ( pRegistration == nullptr )
-                    return SW_THEME_COLOR( "Base", "TextMuted" );
-                return EditorThemeUtil::findColor( pRegistration->_colorKey );
+                pColors[ImGuiCol_TableHeaderBg]     = EditorThemeUtilInternal::toImVec4( headerBg, 1.0f );
+                pColors[ImGuiCol_TableBorderStrong] = EditorThemeUtilInternal::toImVec4( border, 1.0f );
+                pColors[ImGuiCol_TableBorderLight]  = EditorThemeUtilInternal::toImVec4( border, 0.5f );
+                pColors[ImGuiCol_TableRowBg]        = EditorThemeUtilInternal::toImVec4( SW_THEME_COLOR( "Base", "TableRowBgAlt" ), 0.0f );
+                pColors[ImGuiCol_TableRowBgAlt]     = EditorThemeUtilInternal::toImVec4( SW_THEME_COLOR( "Base", "TableRowBgAlt" ) );
             }
         };
     } // namespace
-} // namespace sw::editor
 
-namespace sw::editor
-{
     const EditorThemeConfig& EditorThemeUtil::getActiveTheme()
     {
         // 테마는 에디터 범위 안에서만 뜻이 있다. 범위 밖에서 색을 물으면 지어낸 빈 테마로 답하지 않고 멈춘다.
@@ -267,7 +250,7 @@ namespace sw::editor
 
     bool EditorThemeUtil::applyThemeByName( string_view name )
     {
-        const EditorThemeConfig* pTheme = EditorThemeConfig::findByName( EditorThemeInternal::availableThemes(), name );
+        const EditorThemeConfig* pTheme = EditorThemeConfig::findByName( EditorThemeUtilInternal::getAvailableThemes(), name );
         if ( pTheme == nullptr )
             return false;
         applyTheme( *pTheme );
@@ -277,7 +260,7 @@ namespace sw::editor
     void EditorThemeUtil::listThemes( vector<string>& outListName )
     {
         outListName.clear();
-        for ( const EditorThemeConfig& theme : EditorThemeInternal::availableThemes() )
+        for ( const EditorThemeConfig& theme : EditorThemeUtilInternal::getAvailableThemes() )
         {
             outListName.push_back( theme._name );
         }
@@ -286,7 +269,7 @@ namespace sw::editor
     void EditorThemeUtil::reloadThemes()
     {
         EditorThemeSubsystem& theme = getInEditorScope<EditorThemeSubsystem>();
-        EditorThemeInternal::loadAvailableThemes( theme.getAvailable() );
+        EditorThemeUtilInternal::loadAvailableThemes( theme.getAvailable() );
         // 지금 벌을 새 값으로 다시 적용하고, 사용자가 덮어쓴 강조색 · 둥글기는 설정에서 다시 적용한다. 못 하면 오류를 남기고 지금 테마를 둔다.
         if ( loadFromConfig() )
             SW_LOG_INFO_ID( "EditorThemeUtil.EditorThemeTokensReloaded", "Editor theme tokens reloaded (%# set(s))", theme.getAvailable().size() );
@@ -294,13 +277,13 @@ namespace sw::editor
 
     void EditorThemeUtil::applyTheme( const EditorThemeConfig& config )
     {
-        EditorThemeInternal::setActiveTheme( config );
+        EditorThemeUtilInternal::setActiveTheme( config );
 
         ImGuiStyle& style = ImGui::GetStyle();
-        EditorThemeInternal::resetSizesToDefault( style );
+        EditorThemeUtilInternal::resetSizesToDefault( style );
 
-        EditorThemeInternal::applyMetrics( style );
-        EditorThemeInternal::applyPalette( style );
+        EditorThemeUtilInternal::applyMetrics( style );
+        EditorThemeUtilInternal::applyPalette( style );
     }
 
     void EditorThemeUtil::setDPIScale( float32 dpiScale )
@@ -335,9 +318,9 @@ namespace sw::editor
     bool EditorThemeUtil::loadFromConfig()
     {
         // 테마 이름의 원본은 설정(`EditorAppearanceConfig::_themeName`)이다. 그 벌이 없으면 다른 벌로 바꿔 끼우지 않는다 — 고친 이름이 무시된 것을 아무도 모른다.
-        const EditorAppearanceConfig& editorConfig = getPreferences<EditorAppearanceConfig>();
+        const EditorAppearanceConfig& editorConfig = getInEditorScope<EditorPreferencesFile>().get<EditorAppearanceConfig>();
         EditorThemeConfig             themeConfig{};
-        if ( EditorThemeConfig::buildFromSaved( EditorThemeInternal::availableThemes(), editorConfig, themeConfig ) == false )
+        if ( EditorThemeConfig::tryMakeFromSaved( EditorThemeUtilInternal::getAvailableThemes(), editorConfig, themeConfig ) == false )
         {
             SW_LOG_ERROR_ID( "EditorThemeUtil.EditorThemeEditorAppearance", "Editor theme '%#' (Editor/Appearance) has no token file under %#", editorConfig._themeName.c_str(), EditorThemeTokens::getFolderPath().c_str() );
             return false;
@@ -349,7 +332,7 @@ namespace sw::editor
 
     void EditorThemeUtil::saveToConfig()
     {
-        EditorThemeConfig::writeSaved( getActiveTheme(), EditorThemeInternal::editAppearance() );
+        EditorThemeConfig::writeSaved( getActiveTheme(), EditorThemeUtilInternal::editAppearance() );
         EditorAppearanceConfig::saveToPreferences();
     }
 
@@ -362,7 +345,7 @@ namespace sw::editor
 
     Color EditorThemeUtil::getViewportHoverColor()
     {
-        return Color::lerp( SW_THEME_COLOR( "Base", "Accent" ), SW_THEME_COLOR( "Base", "Text" ), EditorThemeInternal::kHoverWhiten ).withAlpha( EditorThemeInternal::kHoverAlpha );
+        return Color::lerp( SW_THEME_COLOR( "Base", "Accent" ), SW_THEME_COLOR( "Base", "Text" ), EditorThemeUtilInternal::kHoverWhiten ).withAlpha( EditorThemeUtilInternal::kHoverAlpha );
     }
 
     const Color& EditorThemeUtil::findColor( const hashed_string& key )
@@ -378,53 +361,53 @@ namespace sw::editor
     void EditorThemeUtil::textAccent( const utf8* pText )
     {
         if ( pText != nullptr )
-            ImGui::TextColored( EditorThemeInternal::toImVec4( SW_THEME_COLOR( "Base", "Accent" ) ), "%s", pText );
+            ImGui::TextColored( EditorThemeUtilInternal::toImVec4( SW_THEME_COLOR( "Base", "Accent" ) ), "%s", pText );
     }
 
     void EditorThemeUtil::textSuccess( const utf8* pText )
     {
         if ( pText != nullptr )
-            ImGui::TextColored( EditorThemeInternal::toImVec4( SW_THEME_COLOR( "Signal", "Success" ) ), "%s", pText );
+            ImGui::TextColored( EditorThemeUtilInternal::toImVec4( SW_THEME_COLOR( "Signal", "Success" ) ), "%s", pText );
     }
 
     void EditorThemeUtil::textInfo( const utf8* pText )
     {
         if ( pText != nullptr )
-            ImGui::TextColored( EditorThemeInternal::toImVec4( SW_THEME_COLOR( "Signal", "Info" ) ), "%s", pText );
+            ImGui::TextColored( EditorThemeUtilInternal::toImVec4( SW_THEME_COLOR( "Signal", "Info" ) ), "%s", pText );
     }
 
     void EditorThemeUtil::textWarning( const utf8* pText )
     {
         if ( pText != nullptr )
-            ImGui::TextColored( EditorThemeInternal::toImVec4( SW_THEME_COLOR( "Signal", "Warning" ) ), "%s", pText );
+            ImGui::TextColored( EditorThemeUtilInternal::toImVec4( SW_THEME_COLOR( "Signal", "Warning" ) ), "%s", pText );
     }
 
     void EditorThemeUtil::textError( const utf8* pText )
     {
         if ( pText != nullptr )
-            ImGui::TextColored( EditorThemeInternal::toImVec4( SW_THEME_COLOR( "Signal", "Error" ) ), "%s", pText );
+            ImGui::TextColored( EditorThemeUtilInternal::toImVec4( SW_THEME_COLOR( "Signal", "Error" ) ), "%s", pText );
     }
 
     void EditorThemeUtil::textMuted( const utf8* pText )
     {
         if ( pText != nullptr )
-            ImGui::TextColored( EditorThemeInternal::toImVec4( SW_THEME_COLOR( "Base", "TextMuted" ) ), "%s", pText );
+            ImGui::TextColored( EditorThemeUtilInternal::toImVec4( SW_THEME_COLOR( "Base", "TextMuted" ) ), "%s", pText );
     }
 
-    EditorStyleScope EditorThemeUtil::pushAccentButton( float32 alpha )
+    ScopedEditorStyle EditorThemeUtil::pushAccentButton( float32 alpha )
     {
         const Color& accent = SW_THEME_COLOR( "Base", "Accent" );
-        return EditorStyleScope{
+        return ScopedEditorStyle{
             {       ImGuiCol_Button, accent.scaleAlpha( 0.70f * alpha )},
             {ImGuiCol_ButtonHovered, accent.scaleAlpha( 0.90f * alpha )},
             { ImGuiCol_ButtonActive,         accent.scaleAlpha( alpha )}
         };
     }
 
-    EditorStyleScope EditorThemeUtil::pushAccentHeader( float32 alpha )
+    ScopedEditorStyle EditorThemeUtil::pushAccentHeader( float32 alpha )
     {
         const Color& accent = SW_THEME_COLOR( "Base", "Accent" );
-        return EditorStyleScope{
+        return ScopedEditorStyle{
             {       ImGuiCol_Header, accent.scaleAlpha( 0.70f * alpha )},
             {ImGuiCol_HeaderHovered, accent.scaleAlpha( 0.85f * alpha )},
             { ImGuiCol_HeaderActive,         accent.scaleAlpha( alpha )}
@@ -441,10 +424,10 @@ namespace sw::editor
         {
             EditorThemeConfig editorConfig = getActiveTheme();
 
-            // 1) 테마(토큰 벌) 선택. 목록은 `Content/editor/theme/*.tokens.json` 이다.
-            if ( const EditorMenuScope combo = EditorWidgets::beginCombo( EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdWidget", "Theme" ), "Theme" ), editorConfig._displayName.c_str() ) )
+            // 1) 테마(토큰 벌) 선택. 목록은 `Content/editor/resource/theme/*.tokens.json` 이다.
+            if ( const ScopedEditorMenu combo = EditorWidgets::beginCombo( EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdWidget", "Theme" ), "Theme" ), editorConfig._displayName.c_str() ) )
             {
-                for ( const EditorThemeConfig& theme : EditorThemeInternal::availableThemes() )
+                for ( const EditorThemeConfig& theme : EditorThemeUtilInternal::getAvailableThemes() )
                 {
                     const bool bSelected = theme._name == editorConfig._name;
                     if ( EditorWidgets::drawSelectable( { theme._displayName.c_str(), bSelected } ) )
@@ -484,16 +467,16 @@ namespace sw::editor
             {
                 if ( index > 0 )
                     ImGui::SameLine();
-                const EditorIDScope idScope( index );
-                const Color         swatch = findColor( kArrSwatchKey[index] );
-                if ( ImGui::ColorButton( "##swatch", EditorThemeInternal::toImVec4( swatch ), ImGuiColorEditFlags_NoAlpha, ImVec2( swatchSize, swatchSize ) ) )
+                const ScopedEditorID idScope( index );
+                const Color          swatch = findColor( kArrSwatchKey[index] );
+                if ( ImGui::ColorButton( "##swatch", EditorThemeUtilInternal::toImVec4( swatch ), ImGuiColorEditFlags_NoAlpha, ImVec2( swatchSize, swatchSize ) ) )
                 {
                     setAccentColor( swatch );
                     editorConfig = getActiveTheme();
                     bSaveEdit    = true; // 누르기 한 번이다
                 }
                 if ( index == 2 )
-                    EditorAutomationMarks::record( "theme.swatch.violet" ); // 에디터 자체 테스트(input.themeSwatch)가 누른다
+                    EditorAutomationTags::record( "theme.swatch.violet" ); // 에디터 자체 테스트(input.themeSwatch)가 누른다
                 EditorWidgets::drawTooltip( SW_LOCKEY( "EdCommon", "ThemeAccentSwatch" ) );
             }
 
@@ -529,7 +512,7 @@ namespace sw::editor
             ImGui::Separator();
 
             // 5) 덮어쓴 강조색 · 둥글기를 버리고 토큰 값으로 되돌린다.
-            if ( EditorWidgets::drawButton( { EditorButtonShape::Text, makeIconLabel( SW_EDITOR_ICON( "Undo" ), SW_LOCKEY( "EdButton", "ResetToThemeDefaults" ), "Reset to Theme Defaults" ) } ) )
+            if ( EditorWidgets::drawButton( { EditorButtonKind::Text, makeIconLabel( SW_EDITOR_ICON( "Undo" ), SW_LOCKEY( "EdButton", "ResetToThemeDefaults" ), "Reset to Theme Defaults" ) } ) )
             {
                 (void)applyThemeByName( editorConfig._name ); // 목록에 있는 벌이다(콤보가 고른 것)
                 saveToConfig();
@@ -552,26 +535,36 @@ namespace sw::editor
 
     const utf8* EditorThemeUtil::getAssetTypeIcon( const EditorAssetType& kind )
     {
-        return EditorThemeInternal::getIconOf( EditorAssetTypeRegistry::findKindInfo( kind ) );
+        return getAssetTypeIcon( EditorAssetTypeRegistry::findKindInfo( kind ) );
     }
 
     Color EditorThemeUtil::getAssetTypeColor( const EditorAssetType& kind )
     {
-        return EditorThemeInternal::getColorOf( EditorAssetTypeRegistry::findKindInfo( kind ) );
+        return getAssetTypeColor( EditorAssetTypeRegistry::findKindInfo( kind ) );
+    }
+
+    const utf8* EditorThemeUtil::getAssetTypeIcon( const EditorAssetTypeRegistration* pRegistration )
+    {
+        return pRegistration != nullptr ? EditorIconGlyphTable::findGlyphByName( pRegistration->_pIconName ) : SW_EDITOR_ICON( "File" );
+    }
+
+    Color EditorThemeUtil::getAssetTypeColor( const EditorAssetTypeRegistration* pRegistration )
+    {
+        return pRegistration != nullptr ? findColor( pRegistration->_colorKey ) : SW_THEME_COLOR( "Base", "TextMuted" );
     }
 
     const utf8* EditorThemeUtil::getAssetIconForPath( string_view path, bool bIsFolder )
     {
         if ( bIsFolder )
             return SW_EDITOR_ICON( "Folder" );
-        return EditorThemeInternal::getIconOf( EditorAssetTypeRegistry::findKindInfoForPath( path ) );
+        return getAssetTypeIcon( EditorAssetTypeRegistry::findKindInfoForPath( path ) );
     }
 
     Color EditorThemeUtil::getAssetColorForPath( string_view path, bool bIsFolder )
     {
         if ( bIsFolder )
             return getFolderColor();
-        return EditorThemeInternal::getColorOf( EditorAssetTypeRegistry::findKindInfoForPath( path ) );
+        return getAssetTypeColor( EditorAssetTypeRegistry::findKindInfoForPath( path ) );
     }
 
     void EditorThemeUtil::drawCenteredGlyph( ImDrawList* pDrawList, const float2& minPosition, const float2& maxPosition, const utf8* pGlyph, const Color& color, float32 sizeRatio )
@@ -624,16 +617,10 @@ namespace sw::editor
     {
         return EditorIconLabel{ EditorIconLabel::Plain{}, pLabel, pStableID };
     }
-} // namespace sw::editor
 
-namespace sw::editor
-{
     // 테마는 환경설정 섹션 "Editor/Appearance" 다. 저장은 EditorPreferences.json 하나에 하고, 값을 고치면(창에서 편집하거나 파일을 다시 읽으면) 테마를 다시 적용한다.
-    SW_EDITOR_PREFERENCES( EditorAppearanceConfig, "appearance", "Editor/Appearance", 200, &EditorThemeInternal::onAppearanceChanged );
-} // namespace sw::editor
+    SW_EDITOR_PREFERENCES( EditorAppearanceConfig, "appearance", "Editor/Appearance", 200, &EditorThemeUtilInternal::onAppearanceChanged );
 
-namespace sw::editor
-{
     ImVec4 EditorColorUtil::toImVec4( const Color& color )
     {
         return ImVec4{ color._r, color._g, color._b, color._a };

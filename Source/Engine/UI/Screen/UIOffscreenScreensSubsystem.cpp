@@ -23,7 +23,7 @@ namespace sw
 {
     namespace
     {
-        struct UIOffscreenScreensInternal
+        struct UIOffscreenScreensSubsystemInternal
         {
             /** @brief 핸들 @p handle 의 화면 항목입니다(없으면 nullptr). 상수 목록이면 상수 포인터다. */
             template <typename TList>
@@ -83,7 +83,7 @@ namespace sw
 
     void UIOffscreenScreensSubsystem::remove( UIScreenHandle handle )
     {
-        const UIOffscreenScreen* pOffscreen = UIOffscreenScreensInternal::findEntry( _listOffscreen, handle );
+        const UIOffscreenScreen* pOffscreen = UIOffscreenScreensSubsystemInternal::findEntry( _listOffscreen, handle );
         if ( pOffscreen != nullptr )
             _pUI->getScreenDocuments().unregisterExternalScreen( *pOffscreen->_screen );
         VectorUtil::removeIf( _listOffscreen, [handle]( const UIOffscreenScreen& offscreen )
@@ -92,13 +92,13 @@ namespace sw
 
     UIScreen* UIOffscreenScreensSubsystem::findScreen( UIScreenHandle handle ) const
     {
-        const UIOffscreenScreen* pOffscreen = UIOffscreenScreensInternal::findEntry( _listOffscreen, handle );
+        const UIOffscreenScreen* pOffscreen = UIOffscreenScreensSubsystemInternal::findEntry( _listOffscreen, handle );
         return pOffscreen != nullptr ? pOffscreen->_screen.get() : nullptr;
     }
 
     void UIOffscreenScreensSubsystem::setView( UIScreenHandle handle, const UIViewport& viewport, float32 textScale, const hashed_string& theme )
     {
-        UIOffscreenScreen* const pOffscreen = UIOffscreenScreensInternal::findEntry( _listOffscreen, handle );
+        UIOffscreenScreen* const pOffscreen = UIOffscreenScreensSubsystemInternal::findEntry( _listOffscreen, handle );
         if ( pOffscreen == nullptr )
             return;
         UIOffscreenScreen& offscreen = *pOffscreen;
@@ -115,7 +115,7 @@ namespace sw
 
     void UIOffscreenScreensSubsystem::setLocalization( UIScreenHandle handle, const LocalizationSubsystem* pLocalization )
     {
-        UIOffscreenScreen* const pOffscreen = UIOffscreenScreensInternal::findEntry( _listOffscreen, handle );
+        UIOffscreenScreen* const pOffscreen = UIOffscreenScreensSubsystemInternal::findEntry( _listOffscreen, handle );
         if ( pOffscreen == nullptr )
             return;
         pOffscreen->_pLocalization = pLocalization;
@@ -132,7 +132,7 @@ namespace sw
 
     void UIOffscreenScreensSubsystem::setTargetPath( UIScreenHandle handle, const hashed_string& targetPath )
     {
-        UIOffscreenScreen* const pOffscreen = UIOffscreenScreensInternal::findEntry( _listOffscreen, handle );
+        UIOffscreenScreen* const pOffscreen = UIOffscreenScreensSubsystemInternal::findEntry( _listOffscreen, handle );
         if ( pOffscreen == nullptr )
             return;
         pOffscreen->_targetPath = targetPath;
@@ -141,7 +141,7 @@ namespace sw
 
     void UIOffscreenScreensSubsystem::setNavigationMode( UIScreenHandle handle, bool bNavigationMode )
     {
-        UIOffscreenScreen* const pOffscreen = UIOffscreenScreensInternal::findEntry( _listOffscreen, handle );
+        UIOffscreenScreen* const pOffscreen = UIOffscreenScreensSubsystemInternal::findEntry( _listOffscreen, handle );
         if ( pOffscreen == nullptr || pOffscreen->_bNavigationMode == bNavigationMode )
             return;
         pOffscreen->_bNavigationMode = bNavigationMode;
@@ -179,8 +179,8 @@ namespace sw
                 continue;
             UIScreen&   screen = *offscreen._screen;
             WidgetTree& tree   = screen.getTree();
-            if ( screen.getStyleResolver() != nullptr )
-                (void)UIStylePass::update( tree, *screen.getStyleResolver(), offscreen._bNavigationMode );
+            if ( screen.findStyleResolver() != nullptr )
+                (void)UIStylePass::update( tree, *screen.findStyleResolver(), offscreen._bNavigationMode );
             // 미리보기는 애니메이션 단계를 돌지 않으므로, 방금 시작한 스타일 전환을 끝 값으로 바로 맞춘다(옛 값에 멈추지 않게).
             (void)UIStyleTransitionState::update( tree, MathUtil::kMaxFloat );
             // 화면 UI 와 같은 컨텍스트에서 이 화면의 뷰포트와 글자 배율만 바꿔 쓴다(배율이나 글자 배율이 바뀌면 루트부터 다시 측정한다. 트리가 지난 값을 보관하기 때문이다).
@@ -221,10 +221,7 @@ namespace sw
             target._contentRevision      = offscreen._output.getRevision();
         }
     }
-} // namespace sw
 
-namespace sw
-{
     // 화면 스택 밖 화면(에디터 UI 미리보기) — UI 갱신의 레이아웃 뒤 칸에 건다.
     SW_ENGINE_SUBSYSTEM_SLOT( UIOffscreenScreensSubsystem );
     SW_ENGINE_SUBSYSTEM( UIOffscreenScreensSubsystem, Startup, engine::kDefaultSubsystemFactory );

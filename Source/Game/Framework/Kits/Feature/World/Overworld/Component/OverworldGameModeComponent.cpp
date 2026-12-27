@@ -17,7 +17,7 @@
 #include "Engine/World/Object/GameObject/Registry/ComponentRegistry.h"
 #include "Engine/World/Scene/Scene.h"
 #include "Engine/World/TileMap/TileMapComponent.h"
-#include "Engine/World/TileMap/TileMapXMLData.h"
+#include "Engine/World/TileMap/TileMapData.h"
 
 #include "Game/Framework/Runtime/Base/Flow/GameSceneSubsystem.h"
 #include "Game/Framework/Runtime/Base/Minigame/MinigameSubsystem.h"
@@ -32,7 +32,7 @@ namespace sw
 {
     namespace
     {
-        constexpr FormatDesc kGameModeStateFormat{ "TOWN" }; // 게임에서 키트로 옮기기 전 태그 그대로(바꿀 까닭이 없다)
+        constexpr StateFormatDesc kGameModeStateFormat{ "TOWN" }; // 게임에서 키트로 옮기기 전 태그 그대로(바꿀 까닭이 없다)
 
         struct OverworldGameModeComponentInternal
         {
@@ -51,10 +51,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     OverworldGameModeComponent::OverworldGameModeComponent( GameObject& owner )
         : GameModeComponent{ owner }
         , _tileMap{}
@@ -298,6 +295,16 @@ namespace sw
         if ( isTalking() )
         {
             // 대화 중에는 걷지 않는다. 상호작용 버튼은 다음 줄이다.
+            // 말을 건 상호작용 잠금은 대화 중에 풀어야 대화를 닫은 직후의 다음 누름이 버려지지 않는다.
+            _mover.advanceTime( frameTime );
+            // 선택 화면이나 선택 제한 시간이 대화를 끝낼 수 있다 — 러너는 플러시(게임 스레드)에서만 바뀌어 여기서 읽어도 된다.
+            const DialogueRunnerComponent* const pRunner = findOn<DialogueRunnerComponent>( _talkTarget );
+            if ( pRunner == nullptr || pRunner->isWaiting() == false )
+            {
+                _talkTarget = GameObjectHandle{};
+                ++_finishedTalkCount;
+                return;
+            }
             if ( intent.wasTriggered( interactButton ) )
                 _pendingTalk = TalkRequest::Advance;
             return;
@@ -336,7 +343,7 @@ namespace sw
         int2   tile{};
         if ( _mover.consumeWarpRequest( mapPath, tile._x, tile._y ) )
         {
-            if ( mapPath == _tileMap.getSourcePath() )
+            if ( mapPath.empty() || mapPath == _tileMap.getSourcePath() ) // 빈 대상은 같은 맵이다(`TileWarpParams::_targetMap`)
             {
                 (void)placeHero( tile ); // 걸을 수 없는 도착 칸은 `placeHero` 가 알리고 주인공은 워프 칸에 남는다
                 return;
@@ -357,7 +364,7 @@ namespace sw
         {
             // 러너는 플러시(게임 스레드)에서만 바뀐다 — 규칙 걸음이 읽어도 쓰는 쪽과 겹치지 않는다(주인공 의도를 읽는 것과 같다).
             const DialogueRunnerComponent* pRunner = findOn<DialogueRunnerComponent>( villager._object );
-            if ( pRunner != nullptr && pRunner->getState() == DialogueRunnerState::ShowingDialogue )
+            if ( pRunner != nullptr && pRunner->isWaiting() )
             {
                 _talkTarget = villager._object;
                 return;
@@ -411,8 +418,8 @@ namespace sw
     {
         const string mapPath = std::move( _pendingWarpMap );
         _pendingWarpMap.clear();
-        TileMapXMLData target{};
-        const bool     bRead = target.load( AssetID{ mapPath } );
+        TileMapData target{};
+        const bool  bRead = target.load( AssetID{ mapPath } );
         if ( bRead == false || target._scenePath.empty() )
         {
             SW_LOG_ERROR_ID( "OverworldGameMode.WarpMapNoScene", "[Overworld] the warp target map '%#' %# - the hero stays", mapPath, bRead ? "names no scene" : "cannot be read" );
@@ -430,7 +437,7 @@ namespace sw
         const int2                                    tile     = _pendingWarpTile;
         const GameSceneSubsystem::SceneLoadedFunction onLoaded = SW_DELEGATE_LAMBDA( GameSceneSubsystem::SceneLoadedFunction, [pMapPath, tile]( Scene* pScene )
         { OverworldGameModeComponentInternal::arriveInScene( pScene, *pMapPath, tile ); } );
-        if ( pSceneFlow->requestSceneThen( target._scenePath, onLoaded, GameSceneSubsystem::kGameplayTravel ) == false )
+        if ( pSceneFlow->requestSceneLoad( target._scenePath, onLoaded, GameSceneSubsystem::kGameplayTravel ) == false )
             SW_LOG_ERROR_ID( "OverworldGameMode.WarpSceneRefused", "[Overworld] the scene '%#' of warp target map '%#' could not be requested - the hero stays", target._scenePath, mapPath );
     }
 
@@ -488,8 +495,15 @@ namespace sw
             }
             case DialogueRunnerState::WaitingForChoice:
             {
-                // 이 게임에는 선택지 UI 가 없다 — 고를 수 없는 대화를 열어 두면 주인공이 멈춘다. 데이터 오류로 알리고 닫는다.
-                SW_LOG_ERROR_ID( "OverworldGameMode.VillagerAsksChoiceBut", "[Overworld] villager '%#' asks a choice, but the overworld game mode has no choice UI - the talk is closed", pObject->getName().c_str() );
+                if ( pRunner->hasChoiceView() )
+                {
+                    _talkTarget = target; // 고르기는 선택 화면이 러너에 넘기고, 끝난 대화는 규칙 걸음이 닫는다
+                    if ( bStepped )
+                        ++_shownLineCount; // 고르는 중의 상호작용 누름은 러너가 거절한다 — 새로 보인 줄이 아니다
+                    break;
+                }
+                // 고를 수 없는 대화를 열어 두면 주인공이 멈춘다. 데이터 오류로 알리고 닫는다.
+                SW_LOG_ERROR_ID( "OverworldGameMode.VillagerAsksChoiceBut", "[Overworld] villager '%#' asks a choice, but has no Dialogue Choice Panel - the talk is closed", pObject->getName().c_str() );
                 pRunner->stopDialogue();
                 _talkTarget = GameObjectHandle{};
                 break;

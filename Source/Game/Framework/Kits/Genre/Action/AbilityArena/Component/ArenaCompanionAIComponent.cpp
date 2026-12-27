@@ -23,11 +23,10 @@ namespace sw
             setOwnerObject( pGameMode->getPlayerObject() );
         CompanionAIControllerComponent::updateBlackboard( context, pawn );
         Blackboard& blackboard = getBlackboard();
-        const bool  bWritten   = pGameMode != nullptr && ArenaEnemyAIComponent::writeTargetSense( blackboard, *pGameMode, pawn.getOwner().getHandle() );
+        if ( blackboard.isSet( ArenaEnemyAIComponent::kTargetPositionKey ) )
+            return; // 지목한 대상(기반이 적었다)이 가장 가까운 적보다 앞선다
+        const bool bWritten = pGameMode != nullptr && ArenaEnemyAIComponent::writeTargetSense( blackboard, *pGameMode, pawn.getOwner().getHandle() );
         if ( bWritten == false )
-        {
-            blackboard.clearValue( ArenaEnemyAIComponent::kTargetPositionKey );
-            blackboard.clearValue( ArenaEnemyAIComponent::kTargetDistanceKey );
-        }
+            ArenaEnemyAIComponent::clearTargetSense( blackboard );
     }
 } // namespace sw

@@ -47,26 +47,13 @@ namespace sw
             /** @brief 청크 메시 정점 만들기를 워커로 나누는 최소 청크 수입니다. 청크 하나가 디스패치 비용(수십 us)보다 훨씬 크다. */
             static constexpr uint32 kParallelChunkMeshCount = 2;
             /** @brief `findEditedArea` 가 바뀐 청크 둘레로 더 넓히는 칸 수입니다. 높이 질의는 셀의 두 샘플을, 노멀은 그 이웃 샘플을 읽는다. */
-            static constexpr uint32     kEditedAreaMarginCells = 2;
-            static constexpr FormatDesc kStateFormat{ "TERS" };
+            static constexpr uint32          kEditedAreaMarginCells = 2;
+            static constexpr StateFormatDesc kStateFormat{ "TERS" };
             /**
              * @brief 위치로 지형을 찾는 색인 층입니다(`findTerrainAt`). 지형 하나가 항목 하나이자 사용자 하나다 — 질의는 정적 함수라 읽는 쪽을 셀 수 없다.
              * @details 지형이 8 개보다 적으면 목록을 도는 편이 싸다. 언리얼 랜드스케이프도 섹션 좌표 → 컴포넌트 맵(`XYtoComponentMap`)으로 찾는다.
              */
             static constexpr SpatialGridLayerDesc kSpatialLayer{ "Terrain", WorldPlane::XZ, 8u };
-
-            /** @brief 머티리얼 값에만 닿는 칸이면 true 입니다(지형을 다시 읽지 않고 `writeMaterialParameters` 만 한다). */
-            static bool isMaterialValueProperty( const hashed_string& propertyName )
-            {
-                static const hashed_string s_arrName[] = { hashed_string( "_detailTiling" ), hashed_string( "_heightBlendDepth" ), hashed_string( "_puddleScale" ),
-                                                           hashed_string( "_sparkleDensity" ), hashed_string( "_snowSparkle" ) };
-                for ( const hashed_string& name : s_arrName )
-                {
-                    if ( propertyName == name )
-                        return true;
-                }
-                return false;
-            }
 
             /** @brief 색인 항목의 반 크기입니다. 항목은 오너 자리(지형 모서리) 둘레 상자라 크기의 긴 변만큼 덮어야 지형 전체가 든다. */
             static float32 computeSpatialExtent( const float2& size ) { return MathUtil::max( MathUtil::max( size._x, size._y ), 0.0f ); }
@@ -192,16 +179,13 @@ namespace sw
                     return;
                 const vector<uint8>& listHoleCell = heightfield.getHoleCells();
                 const bool           bAdded       = outGeometry.addHeightfield( heightfield.getHeightSamples().data(), heightfield.getResolution(), heightfield.getOrigin(), heightfield.getCellSize(),
-                                                                listHoleCell.empty() ? nullptr : listHoleCell.data(), area );
+                                                                                listHoleCell.empty() ? nullptr : listHoleCell.data(), area );
                 if ( bAdded == false )
                     NavMeshGeometry::reportLeftOut( component.getOwnerName().view(), "terrain heightfield" );
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     TerrainComponent::TerrainComponent( GameObject& owner )
         : SceneComponent{ owner }
         , _heightfield{}
@@ -222,6 +206,8 @@ namespace sw
         , _bHolesWritten{ SW_FALSE }
         , _bResolutionReplaced{ SW_FALSE }
         , _loadedHeightfieldPath{}
+        , _heightfieldSourceHash{ 0 }
+        , _layerWeightsSourceHash{ 0 }
         , _spatialEntry{}
     {
     }
@@ -261,7 +247,7 @@ namespace sw
         (void)reloadTerrain(); // 경로가 없으면 지형 없이 남고, 읽기 실패는 HeightfieldAsset 가 오류로 남긴다
     }
 
-    void TerrainComponent::onPropertyChanged( hashed_string propertyName )
+    void TerrainComponent::onPropertyChanged( PropertyName propertyName )
     {
         SceneComponent::onPropertyChanged( propertyName );
         // 패스 · 레이어 값은 지금 청크에 바로 싣는다. 같은 에셋의 다시 읽기는 청크를 그대로 둔다.
@@ -277,12 +263,14 @@ namespace sw
             return;
         }
         // 그리기 깃발은 위에서 실었다. LOD 거리는 `updateLODs` 가 틱마다 읽는다(지오모프는 메시가 거리를 담아 다시 만든다).
-        static const hashed_string s_renderFlagsName( "_renderFlags" );
-        static const hashed_string s_lodDistanceName( "_lodDistance" );
-        const bool                 bLODOnly = propertyName == s_lodDistanceName && _bGeomorph == SW_FALSE;
-        if ( propertyName == s_renderFlagsName || bLODOnly )
+        const bool bLODOnly = propertyName == SW_PROPERTY_NAME( TerrainComponent, _lodDistance ) && _bGeomorph == SW_FALSE;
+        if ( propertyName == SW_PROPERTY_NAME( TerrainComponent, _renderFlags ) || bLODOnly )
             return;
-        if ( TerrainComponentInternal::isMaterialValueProperty( propertyName ) )
+        // 머티리얼 값에만 닿는 칸은 지형을 다시 읽지 않는다.
+        const bool bDetailValue  = propertyName == SW_PROPERTY_NAME( TerrainComponent, _detailTiling ) || propertyName == SW_PROPERTY_NAME( TerrainComponent, _heightBlendDepth );
+        const bool bWeatherValue = propertyName == SW_PROPERTY_NAME( TerrainComponent, _puddleScale ) || propertyName == SW_PROPERTY_NAME( TerrainComponent, _sparkleDensity ) ||
+                                   propertyName == SW_PROPERTY_NAME( TerrainComponent, _snowSparkle );
+        if ( bDetailValue || bWeatherValue )
         {
             writeMaterialParameters();
             return;
@@ -384,7 +372,7 @@ namespace sw
         _heightMax = heightMax;
     }
 
-    bool TerrainComponent::computeStreamingBounds( AABB& outBox ) const
+    bool TerrainComponent::tryComputeStreamingBounds( AABB& outBox ) const
     {
         const float3 origin = getWorldPosition();
         outBox              = AABB{
@@ -431,8 +419,10 @@ namespace sw
 
         HeightfieldAsset data;
         _loadedHeightfieldPath = _heightfieldPath.path();
+        _heightfieldSourceHash = 0;
         if ( data.loadFromAsset( AssetID{ _heightfieldPath } ) == false )
             return false;
+        _heightfieldSourceHash = data._sourceHash;
         if ( _heightfield.initialize( data, getWorldPosition(), _size, _heightMin, _heightMax ) == false )
             return false;
         // 에셋이 원본이다. 덮개(개발 구성)가 남아 있을 때만 원본 사본을 두고 다시 덮는다. 덮개가 없으면 높이장이 곧 원본이라 사본이 없다(배포는 늘 그렇다).
@@ -710,9 +700,9 @@ namespace sw
         const float32 cells    = static_cast<float32>( _layout._chunkCells );
         const float32 margin   = static_cast<float32>( Internal::kEditedAreaMarginCells );
         outMin                 = float2{ origin._x + ( static_cast<float32>( chunkRect._minX ) * cells - margin ) * cellSize._x,
-                         origin._z + ( static_cast<float32>( chunkRect._minZ ) * cells - margin ) * cellSize._y };
+                                         origin._z + ( static_cast<float32>( chunkRect._minZ ) * cells - margin ) * cellSize._y };
         outMax                 = float2{ origin._x + ( static_cast<float32>( chunkRect._maxX + 1 ) * cells + margin ) * cellSize._x,
-                         origin._z + ( static_cast<float32>( chunkRect._maxZ + 1 ) * cells + margin ) * cellSize._y };
+                                         origin._z + ( static_cast<float32>( chunkRect._maxZ + 1 ) * cells + margin ) * cellSize._y };
         return true;
     }
 
@@ -757,6 +747,8 @@ namespace sw
         bool                   bResized    = _bResolutionReplaced;
         const vector<float32>& listBase    = getBaseHeights(); // 원본만 싣는다. 레이어는 낸 쪽이 다시 넣는다
         uint32                 sampleCount = static_cast<uint32>( listBase.size() );
+        uint64                 sourceHash  = _heightfieldSourceHash;
+        io.value( sourceHash );
         io.value( resolution );
         io.value( bResized );
         io.value( sampleCount );
@@ -768,11 +760,11 @@ namespace sw
         }
         // 크기를 먼저 비교해 맞지 않는 수로 버퍼를 잡지 않는다. 해상도가 달라도 되는 것은 크기를 바꾼 편집(`replaceHeightfield`)뿐이다.
         // 디스크 에셋을 다른 해상도로 다시 가져왔으면 낡은 편집이 그것을 덮지 않는다.
-        const uint32 current    = _heightfield.getResolution();
-        const bool   bSameSize  = resolution == current;
-        const bool   bSizeKnown = bSameSize || ( bResized && isResolutionUsable( resolution ) );
-        const bool   bFits      = io.isOk() && bSizeKnown && static_cast<uint64>( sampleCount ) == static_cast<uint64>( resolution ) * resolution &&
-                           archive.hasBytesAvailable( static_cast<uint64>( sampleCount ) * sizeof( float32 ) );
+        const uint32    current    = _heightfield.getResolution();
+        const bool      bSameSize  = resolution == current;
+        const bool      bSizeKnown = bSameSize || ( bResized && isResolutionUsable( resolution ) );
+        const bool      bFits      = io.isOk() && bSizeKnown && static_cast<uint64>( sampleCount ) == static_cast<uint64>( resolution ) * resolution &&
+                                     archive.hasBytesAvailable( static_cast<uint64>( sampleCount ) * sizeof( float32 ) );
         vector<float32> listHeight( bFits ? sampleCount : 0u ); // 위 bFits 가 남은 바이트로 걸렀다
         if ( bFits )
             archive.readFiniteFloats( listHeight.data(), sampleCount ); // NaN 높이는 물리 · 렌더 어디서도 걸러지지 않는다
@@ -788,7 +780,10 @@ namespace sw
             bWritten = TerrainHeightfield::resampleHoles( _heightfield.getHoleCells(), current, resolution, listHole ) && replaceHeightfield( resolution, listHeight, listHole );
         }
         if ( bWritten )
+        {
+            _heightfieldSourceHash = sourceHash;
             return true;
+        }
         SW_LOG_WARNING_ID( "TerrainComponent.TerrainUnsavedHeightEdits", "Terrain '%#': unsaved height edits (%#x%#) do not fit the reloaded heightfield - keeping the asset values", _heightfieldPath.c_str(), resolution, resolution );
         io.fail();
         return false;
@@ -798,6 +793,8 @@ namespace sw
     {
         uint32        resolution = _heightfield.getResolution();
         vector<uint8> listHole   = _heightfield.getHoleCells(); // 비었으면 구멍 없음
+        uint64        sourceHash = _heightfieldSourceHash;
+        io.value( sourceHash );
         io.value( resolution );
         io.value( listHole );
         if ( io.isWriting() )
@@ -813,7 +810,10 @@ namespace sw
             bWritten              = writeHoles( listAll, TerrainSampleRect::whole( cells, cells ) );
         }
         if ( bWritten )
+        {
+            _heightfieldSourceHash = sourceHash;
             return true;
+        }
         SW_LOG_WARNING_ID( "TerrainComponent.TerrainUnsavedHoleEdits", "Terrain '%#': unsaved hole edits (%#x%#) do not fit the reloaded heightfield - keeping the asset values", _heightfieldPath.c_str(), resolution, resolution );
         io.fail();
         return false;
@@ -824,6 +824,8 @@ namespace sw
         uint32        width      = _heightfield.getSplatWidth();
         uint32        height     = _heightfield.getSplatHeight();
         vector<uint8> splatBytes = _heightfield.getSplatBytes();
+        uint64        sourceHash = _layerWeightsSourceHash;
+        io.value( sourceHash );
         io.value( width );
         io.value( height );
         io.value( splatBytes );
@@ -847,7 +849,9 @@ namespace sw
                 listWeight[texel].set( layer, unorm8::fromRaw( pTexel[layer] ).toFloat() );
             }
         }
-        if ( writeLayerWeights( listWeight, TerrainSampleRect::whole( width, height ) ) == false )
+        if ( writeLayerWeights( listWeight, TerrainSampleRect::whole( width, height ) ) )
+            _layerWeightsSourceHash = sourceHash;
+        else
             SW_LOG_WARNING_ID( "TerrainComponent.TerrainCouldNotWrite", "Terrain '%#': could not write back the unsaved splat edits", _heightfieldPath.c_str() );
     }
 
@@ -856,6 +860,7 @@ namespace sw
     bool TerrainComponent::loadSplatWeights()
     {
         _heightfield.setSplat( 0, 0, {} );
+        _layerWeightsSourceHash = 0;
         // 경로가 비었으면 이 지형은 레이어를 칠하지 않는다(데이터가 정한 것이다). 정한 가중치를 읽지 못하면 레이어 0 으로 두지 않고 지형을 읽지 않는다.
         if ( _layerWeightsPath.empty() )
             return true;
@@ -867,6 +872,7 @@ namespace sw
             return false;
         }
         _heightfield.setSplat( data._width, data._height, data._bytes );
+        _layerWeightsSourceHash = data._sourceHash;
         // 그리는 호스트는 이 바이트로 자기 GPU 텍스처를 만든다(칠하기도 이 텍스처를 고친다). 엔진 서비스가 없으면(CPU 테스트) CPU 값만 둔다.
         if ( engine::isEveryEngineSubsystemBound() == false )
             return true;

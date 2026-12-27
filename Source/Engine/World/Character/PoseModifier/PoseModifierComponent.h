@@ -56,10 +56,7 @@ namespace sw
     private:
         const PoseModifierComponent& _owner;
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class PoseModifierSocketResolver
      * @brief 리그(`RigInstance::initialize`)가 자기 유닛의 소켓 이름을 풀 때 해석된 소켓 테이블이나 소켓 에셋으로 답합니다. 컴포넌트가 하나 보관합니다.
@@ -73,10 +70,7 @@ namespace sw
     private:
         const PoseModifierComponent& _owner;
     };
-} // namespace sw
 
-namespace sw
-{
     /** @class PoseModifierComponent @brief 파일 머리말 참고. */
     REFLECT( Category = "Character", DisplayName = "Pose Modifier", Tooltip = "Post-process rig (IK, constraints, spring bones) evaluated after the animation graph and before skinning" )
     class SW_API PoseModifierComponent : public Component
@@ -94,7 +88,7 @@ namespace sw
         void onEndPlay() override;
         /** @brief 리그의 스프링 · 지글이 월드 자리로 든 입자를 옮깁니다. */
         void onWorldOriginShifted( const float3& delta ) override;
-        void onPropertyChanged( hashed_string propertyName ) override;
+        void onPropertyChanged( PropertyName propertyName ) override;
 
         /** @brief 리그 에셋 경로를 바꾸고 다시 묶습니다. */
         void          setRigPath( string_view path );
@@ -143,11 +137,12 @@ namespace sw
         /** @brief 시퀀서 슬롯 가중치입니다. 정하지 않은 슬롯은 1 입니다(시퀀서가 키를 찍을 때 지금 값으로 읽는다). */
         float32 getSlotWeight( const hashed_string& slotName ) const { return _instance.getSlotWeight( slotName ); }
         /** @brief 노드 조절 값(부모 바꾸기의 `parent` 등)을 정합니다. 노드나 조절이 없으면 false 를 반환합니다. */
+        FUNCTION( Category = "Rig", Exec )
         bool setNodeControl( const hashed_string& nodeName, const hashed_string& control, float32 value ) { return _instance.setNodeControl( nodeName, control, value ); }
         /** @brief 리그 노드의 출력 값을 읽습니다(지난 평가 — `RigNode::getOutputValue`). 리그가 묶이지 않았거나 노드 · 출력이 없으면 false 입니다. */
-        [[nodiscard]] bool getNodeOutputValue( const hashed_string& nodeName, const hashed_string& output, float32& outValue ) const
+        [[nodiscard]] bool tryGetNodeOutputValue( const hashed_string& nodeName, const hashed_string& output, float32& outValue ) const
         {
-            return _instance.getNodeOutputValue( nodeName, output, outValue );
+            return _instance.tryGetNodeOutputValue( nodeName, output, outValue );
         }
         /** @brief 땅 질의를 바꿉니다(빌림, nullptr 이면 씬 물리). */
         void setGroundQuery( const IRigGroundQuery* pQuery ) { _pGroundQueryOverride = pQuery; }
@@ -164,6 +159,11 @@ namespace sw
         /** @brief 실행 상태를 반환합니다(테스트와 진단용). */
         RigInstance&       getRigInstance() { return _instance; }
         const RigInstance& getRigInstance() const { return _instance; }
+        /**
+         * @brief 지난 프레임 준비(`prepareFrame`)가 리그에 넘긴 유닛 월드입니다(진단).
+         * @details 월드에 고정한 대상(다른 오브젝트의 소켓 · 오브젝트 · 땅)은 이 월드로 모델 공간에 옮겨 푼다 — 그 뒤 같은 프레임에 유닛을 옮기면 그려진 손 · 발이 대상에서 옮긴 만큼 어긋난다.
+         */
+        const float4x4& getPreparedWorldMatrix() const { return _worldFromModel; }
 
     private:
         /** @brief 바깥 대상 하나의 런타임 상태입니다. */

@@ -37,10 +37,7 @@ namespace sw
         SecureURL                 _sendURL{};     ///< 필수 — `FCMPushProvider::makeSendURL` 로 검사한 보낼 주소. 비면 생성자가 멈춘다
         Duration                  _requestTimeout{ HTTPConstant::kDefaultTimeout };
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class FCMPushProvider
      * @brief id 가 `kProviderID` 인 FCM HTTP v1 제공자입니다. 서비스 스레드 하나에서 씁니다.

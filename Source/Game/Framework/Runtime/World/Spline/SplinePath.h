@@ -23,16 +23,13 @@ namespace sw
     {
         CatmullRom = 0, ///< 모든 조절점을 지난다(이웃 점으로 접선을 정한다)
         Bezier,         ///< 3차 베지어. 점 열은 [끝점, 손잡이, 손잡이, 끝점, 손잡이, 손잡이, 끝점 …]. 열린 곡선은 3n+1 개, 닫힌 곡선은 3n 개
-        Linear          ///< 꺾은선
+        Linear,         ///< 꺾은선
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 곡선 위 한 위치입니다. */
     struct SplineSample
     {
-        static constexpr float32 kMinFlatLength = 1.0e-4f; ///< 이보다 짧은 수평 접선은 수직으로 본다
+        static constexpr float32 kMinFlatLength = MathUtil::kLooseEpsilon; ///< 이보다 짧은 수평 접선은 수직으로 본다
 
         float3  _position{};
         float3  _tangent{ 0.0f, 0.0f, 1.0f }; ///< 단위 접선(진행 방향)
@@ -41,13 +38,10 @@ namespace sw
         /** @brief 진행 방향 오른쪽 수평 단위 벡터 (tz, 0, -tx) 를 수평 길이로 나눈 값입니다(`SplineProjection::getFlatRight` 와 같은 축). 접선이 수직이면 +X 입니다. */
         float3 getFlatRight() const
         {
-            return float3{ _tangent._z, 0.0f, -_tangent._x }.normalizeOr( float3{ 1.0f, 0.0f, 0.0f }, kMinFlatLength );
+            return float3{ _tangent._z, 0.0f, -_tangent._x }.normalizedOr( float3{ 1.0f, 0.0f, 0.0f }, kMinFlatLength );
         }
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 호 길이 표의 꺾은선 구간 하나로 내린 투영입니다. 위치는 곡선 위가 아니라 현(꺾은선) 위의 점입니다.
      * @details 표본(`sampleOnTable`)도 같은 꺾은선 위라, 표본 자리를 다시 투영하면 옆 비킴이 0 이다(곡선 위 점이면 현의 처짐만큼 어긋난다).
@@ -70,10 +64,7 @@ namespace sw
             return ( point._x - _position._x ) * right._x + ( point._z - _position._z ) * right._z;
         }
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class SplinePath
      * @brief 조절점 목록으로 만든 곡선과 그 호 길이 표입니다. 좌표계는 넣은 점의 것 그대로이며 로컬이든 월드든 상관없습니다.

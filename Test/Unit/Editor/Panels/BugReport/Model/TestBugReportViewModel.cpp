@@ -50,7 +50,7 @@ SW_TEST_CASE( BugReportViewModelTest, RowsAreNewestFirst )
     BugReportViewModelTestUtil::writeReport( root, "20260401-080000", "later" );
     model.gather( state );
     SW_EXPECT_EQUAL( size_t{ 3 }, state._listRow.size() ); // 다시 읽으라고 하기 전이다
-    model.refresh();
+    model.requestRefresh();
     model.gather( state );
     SW_REQUIRE_EQUAL( size_t{ 4 }, state._listRow.size() );
     SW_EXPECT_EQUAL( string( "later" ), state._listRow[0]._note );
@@ -77,7 +77,7 @@ SW_TEST_CASE( BugReportViewModelTest, RefreshRaisesGatherGeneration )
     const uint64 gathered = model.getGatherGeneration();
     model.gather( state );
     SW_EXPECT_EQUAL( gathered, model.getGatherGeneration() );
-    model.refresh();
+    model.requestRefresh();
     SW_EXPECT_TRUE( model.getGatherGeneration() != gathered );
 }
 

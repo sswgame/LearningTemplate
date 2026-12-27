@@ -22,10 +22,7 @@ namespace sw::editor
         bool   _bShowErrors{ true };   ///< 오류를 보인다
         bool   _bShowWarnings{ true }; ///< 경고를 보인다
     };
-} // namespace sw::editor
 
-namespace sw::editor
-{
     /** @brief 무게별 결과 수입니다(거르기 전). */
     struct MapCheckCounts
     {
@@ -38,10 +35,7 @@ namespace sw::editor
         /** @brief 무게별 수만 셉니다(상태줄). */
         static MapCheckCounts countIssues( const vector<ValidationIssue>& listIssue );
     };
-} // namespace sw::editor
 
-namespace sw::editor
-{
     /** @brief 결과 한 줄입니다(값만). */
     struct MapCheckRow
     {
@@ -98,10 +92,10 @@ namespace sw::editor
 
         /**
          * @brief 상태줄의 맵 검사 수를 돌려줍니다. 결과 번호가 바뀌었을 때만 다시 센다.
-         * @details 활성 씬이 바뀐 첫 프레임에 오류가 있으면 토스트를 한 번 띄운다(언리얼은 맵을 열 때 Map Check 를 띄운다). 패널이 닫혀도 상태줄은 그려지므로
-         *          기억하는 값은 에디터 범위의 상태 저장소에 둔다.
+         * @details 활성 씬이 바뀐 첫 프레임에 오류가 있으면 토스트를 한 번 띄운다(언리얼은 맵을 열 때 Map Check 를 띄운다). 상태줄은 창이 닫혀도
+         *          그려지지만 패널 인스턴스는 닫혀도 남으므로 기억하는 값은 여기 둔다.
          */
-        static MapCheckCounts updateStatusCounts();
+        MapCheckCounts updateStatusCounts();
         /** @brief 창 @p panelID 열기를 요청합니다(상태줄 단추). */
         static void requestOpenWindow( string_view panelID );
         /** @brief 활성 씬 표의 결과 수(거르기 전)입니다. 씬이 없으면 false 입니다(감시 값 `Editor.MapCheckIssueCount`). */
@@ -110,17 +104,23 @@ namespace sw::editor
     private:
         /** @brief 결과 번호나 거르기가 바뀌었으면 줄 캐시를 다시 만들고 세대를 올립니다. */
         void syncRows();
+        /** @brief 활성 씬이 바뀐 첫 프레임에 오류가 있으면 토스트를 한 번 띄웁니다. */
+        void notifyOnSceneChange();
 
     private:
         vector<ValidationIssue> _listIssue; ///< 거르고 정렬한 결과(줄 캐시)
         MapCheckCounts          _counts;
+        MapCheckCounts          _statusCounts; ///< 상태줄 맵 검사 수 — 결과 번호가 바뀔 때만 다시 센다
         string                  _search;
-        string                  _builtSearch;      ///< 줄을 만들 때의 검색어
-        uint64                  _builtRevisionKey; ///< 줄을 만들 때의 결과 열쇠(활성 씬 세대 + 표의 결과 번호)
-        uint32                  _rowsGeneration;   ///< 줄 캐시를 다시 만들 때마다 오른다
-        uint8                   _bShowErrors   : 1;
-        uint8                   _bShowWarnings : 1;
-        uint8                   _bRowsDirty    : 1;
-        [[maybe_unused]] uint8  _reservedFlags : 5;
+        string                  _builtSearch;          ///< 줄을 만들 때의 검색어
+        uint64                  _builtRevisionKey;     ///< 줄을 만들 때의 결과 열쇠(활성 씬 세대 + 표의 결과 번호)
+        uint64                  _statusRevisionKey;    ///< `_statusCounts` 를 셀 때의 결과 열쇠(씬이 바뀌어도 다시 센다)
+        uint64                  _toastSceneGeneration; ///< 토스트를 정한 씬 세대 — 씬을 열었을 때 한 번만 띄운다
+        uint32                  _rowsGeneration;       ///< 줄 캐시를 다시 만들 때마다 오른다
+        uint8                   _bShowErrors    : 1;
+        uint8                   _bShowWarnings  : 1;
+        uint8                   _bRowsDirty     : 1;
+        uint8                   _bStatusCounted : 1; ///< `_statusCounts` 를 한 번이라도 셌다
+        [[maybe_unused]] uint8  _reservedFlags  : 4;
     };
 } // namespace sw::editor

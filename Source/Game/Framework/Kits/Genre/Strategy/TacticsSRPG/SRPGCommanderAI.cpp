@@ -40,16 +40,13 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     SRPGCommanderAI::SRPGCommanderAI()
         : _settings{}
     {
     }
 
-    bool SRPGCommanderAI::makePlan( const SRPGBattlefield& field, int32 unitIndex, SRPGCommanderAIPlan& outPlan ) const
+    bool SRPGCommanderAI::tryMakePlan( const SRPGBattlefield& field, int32 unitIndex, SRPGCommanderAIPlan& outPlan ) const
     {
         outPlan = SRPGCommanderAIPlan{};
         if ( field.canAct( unitIndex ) == false )
@@ -122,7 +119,7 @@ namespace sw
     bool SRPGCommanderAI::runUnit( SRPGBattlefield& field, int32 unitIndex, SRPGCombatResult* pOutResult ) const
     {
         SRPGCommanderAIPlan plan;
-        if ( makePlan( field, unitIndex, plan ) == false )
+        if ( tryMakePlan( field, unitIndex, plan ) == false )
             return false;
         // 이미 움직인 유닛의 계획은 제자리다. `moveUnit` 은 그 유닛을 거절하므로 제자리면 부르지 않는다(거절을 공격 포기로 읽었다).
         const bool bInPlace    = plan._moveCell == field.findUnit( unitIndex )->_cell;
@@ -138,29 +135,22 @@ namespace sw
         return true;
     }
 
-    int32 SRPGCommanderAI::runPhase( SRPGBattlefield& field, int32 team ) const
+    bool SRPGCommanderAI::runNext( SRPGBattlefield& field, int32 team ) const
     {
-        int32       movedCount = 0;
-        const int32 limit      = field.countAlive( team );
-        while ( movedCount < limit && field.getPhaseTeam() == team )
+        if ( field.getPhaseTeam() != team )
+            return false;
+        int32 unitIndex = field.getActiveUnit();
+        if ( unitIndex < 0 )
         {
-            int32 unitIndex = field.getActiveUnit();
-            if ( unitIndex < 0 )
+            for ( int32 index = 0; index < static_cast<int32>( field.getUnits().size() ); ++index )
             {
-                for ( int32 index = 0; index < static_cast<int32>( field.getUnits().size() ); ++index )
+                if ( field.findUnit( index )->_team == team && field.canAct( index ) )
                 {
-                    if ( field.findUnit( index )->_team == team && field.canAct( index ) )
-                    {
-                        unitIndex = index;
-                        break;
-                    }
+                    unitIndex = index;
+                    break;
                 }
             }
-            const bool bStopActing = unitIndex < 0 || field.canAct( unitIndex ) == false || runUnit( field, unitIndex ) == false;
-            if ( bStopActing )
-                break;
-            ++movedCount;
         }
-        return movedCount;
+        return unitIndex >= 0 && field.canAct( unitIndex ) && runUnit( field, unitIndex );
     }
 } // namespace sw

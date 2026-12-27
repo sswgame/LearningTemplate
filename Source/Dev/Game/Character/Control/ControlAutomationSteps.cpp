@@ -17,6 +17,7 @@
 #include "Core/String/fixed_string.h"
 
 #include "Dev/Engine/Diagnostics/Automation/AutomationScenario.h"
+#include "Dev/Engine/Diagnostics/Automation/AutomationStepParams.h"
 #include "Dev/Engine/Diagnostics/Automation/AutomationStepRegistry.h"
 #include "Dev/Engine/Diagnostics/Automation/AutomationWatchComponent.h"
 #include "Dev/Engine/Diagnostics/Automation/IAutomationStepContext.h"
@@ -36,12 +37,10 @@ namespace sw
 {
     /** @brief `Intent` 의 인자입니다. `yaw` · `pitch` 는 적지 않으면 폰의 지금 값을 그대로 둡니다(적었는지가 뜻이라 optional 칸이다). */
     REFLECT()
-    struct ControlIntentStepParams
+    struct ControlIntentStepParams : public AutomationPawnDriveParams
     {
         REFLECT_BODY();
 
-        PROPERTY( Required )
-        string _pawn{};
         PROPERTY()
         float2 _move{};
         PROPERTY()
@@ -52,8 +51,6 @@ namespace sw
         optional<Radians> _pitch{};
         PROPERTY()
         string _buttons{}; ///< 버튼 이름을 쉼표로 잇는다
-        PROPERTY( Min = 1, Max = 36000 )
-        uint32 _frames{ 1 }; ///< 의도 목록을 이 수만큼 한 번에 만든다. 상한(60 Hz 로 10 분)이 없으면 오타가 수백 GB 할당으로 멈춘다
     };
 
     /** @brief `Possess` 의 인자입니다. `pawn` 을 적지 않으면 놓습니다. */
@@ -143,8 +140,8 @@ namespace sw
     } // namespace
 
     // 행동 층 단계는 그 프레임의 입력 재생 · 조종 시스템 전에 돈다 — 그 프레임의 의도부터 바뀐다.
-    SW_AUTOMATION_STEP( controlIntent, "Intent", &ControlAutomationStepsInternal::runIntentStep, &ControlAutomationStepsInternal::validateIntentStep, AutomationStepDesc{}.withBeforeInput(), Simulation );
-    SW_AUTOMATION_STEP( controlPossess, "Possess", &ControlAutomationStepsInternal::runPossessStep, &AutomationStep::validateProperties<ControlPossessStepParams>, AutomationStepDesc{}.withBeforeInput(), Simulation );
+    SW_AUTOMATION_STEP( controlIntent, "Intent", &ControlAutomationStepsInternal::runIntentStep, AutomationStepSchema::of<ControlIntentStepParams>( &ControlAutomationStepsInternal::validateIntentStep ), AutomationStepDesc{}.withBeforeInput().withPawnDrive(), Simulation );
+    SW_AUTOMATION_STEP( controlPossess, "Possess", &ControlAutomationStepsInternal::runPossessStep, AutomationStepSchema::of<ControlPossessStepParams>(), AutomationStepDesc{}.withBeforeInput(), Simulation );
 } // namespace sw
 
 #include "ControlAutomationSteps.cpp.gen.inl"

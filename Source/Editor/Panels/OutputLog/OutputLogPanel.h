@@ -30,9 +30,7 @@ namespace sw::editor
     class OutputLogPanel : public EditorPanel
     {
     public:
-        /** @brief 로그 사본의 할당 태그입니다 — 어느 스레드 · 어느 스코프에서 쓴 로그든 콘솔이 보관하는 사본은 에디터 몫이다. */
-        static constexpr MemoryTag kMemoryTag = MemoryTag::Editor;
-        /** @brief 패널 id 입니다. 등록(`SW_EDITOR_PANEL`)과 조회(`EditorPanelRegistrySubsystem::findPanel<…>` · `setPanelOpen<…>`)가 모두 이 상수에서 온다. */
+        /** @brief 패널 id 입니다. 등록(`SW_EDITOR_PANEL`)과 조회(`EditorPanelCollectionSubsystem::findPanel<…>` · `setPanelOpen<…>`)가 모두 이 상수에서 온다. */
         static constexpr const utf8* kPanelID = "console";
 
         // ------------------------------------------------------------------------------
@@ -99,7 +97,7 @@ namespace sw::editor
         /** @brief 지난 그리기의 행 수입니다. 접기와 필터링을 적용한 뒤의 수이며, 감시 값 `Editor.OutputLogVisibleRows` 가 읽습니다. */
         uint32 getRowCount() const
         {
-            _uiThread.assumeHeld();
+            _uiThread.assertHeld();
             return static_cast<uint32>( _listRow.size() );
         }
         /** @brief 보관 중인 로그를 모두 지웁니다. Clear 버튼과 Clear on Play 가 부릅니다. */

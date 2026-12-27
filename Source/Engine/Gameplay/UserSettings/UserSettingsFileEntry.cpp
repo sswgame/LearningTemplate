@@ -6,43 +6,48 @@
 #include "Core/String/StringUtil.h"
 
 #include "Engine/Data/Serialization/JSON/JSONDocument.h"
+#include "Engine/Data/Serialization/JSON/JSONFields.h"
 #include "Engine/Gameplay/UserSettings/UserSettingsSchema.h"
 
 namespace sw
 {
     namespace
     {
-        struct UserSettingsFileInternal
+        struct UserSettingsFileEntryInternal
         {
-            static constexpr utf8 kVersionsKey[] = "versions";
-            static constexpr utf8 kValuesKey[]   = "values";
-
-            /** @brief JSON 값을 텍스트로 바꿉니다. 숫자는 쓰인 그대로, 불리언은 true/false 로 씁니다. */
-            static string toText( const JSONValue& value )
+            /** @brief 한 줄 JSON 원문을 설정 값의 글로 바꿉니다. 숫자 · 불리언은 쓰인 그대로이고, null · 배열 · 오브젝트는 빈 글입니다. */
+            static string toText( string_view rawJSON )
             {
-                switch ( value.getType() )
+                if ( rawJSON.empty() )
+                    return {};
+                switch ( rawJSON.front() )
                 {
-                    case JSONType::Bool:
-                        return value.read<bool>() == true ? "true" : "false";
-                    case JSONType::Number:
-                    case JSONType::String:
-                        return value.asString(); // 숫자는 쓰인 그대로다
-                    case JSONType::Null:
-                    case JSONType::Array:
-                    case JSONType::Object:
+                    case '"':
+                    {
+                        return JSONDocument::unescapeString( rawJSON.substr( 1, rawJSON.size() - 2 ) ); // 원문은 닫는 따옴표로 끝난다
+                    }
+                    case 'n':
+                    case '[':
+                    case '{':
+                    {
                         return {};
+                    }
+                    default:
+                    {
+                        return string( rawJSON );
+                    }
                 }
-                return {};
             }
 
-            /**
-             * @brief 파일이 적은 주인 @p owner 의 판입니다. 판이 부호 없는 정수가 아니면 비어 있습니다(형식 오류).
-             * @details 파일에 없는 주인은 저장할 때 없던 스키마라 올릴 값도 없다 — 지금 판이다.
-             */
-            static optional<uint32> readOwnerVersion( const JSONValue& versions, const UserSettingsSchemaOwner& owner )
+            /** @brief 파일이 적은 주인 @p owner 의 판입니다. 파일에 없는 주인은 저장할 때 없던 스키마라 올릴 값도 없다 — 지금 판이다. */
+            static uint32 getOwnerVersion( const UserSettingsFileVersions& versions, const UserSettingsSchemaOwner& owner )
             {
-                const JSONValue version = versions.get( owner._owner.c_str() );
-                return version.isValid() ? version.read<uint32>() : optional<uint32>{ owner._version };
+                for ( const UserSettingsFileOwnerVersion& written : versions._listOwner )
+                {
+                    if ( written._owner == owner._owner )
+                        return written._version;
+                }
+                return owner._version;
             }
 
             /** @brief 주인 @p owner 의 판 @p fromVersion 단계를 적힌 순서대로 목록에 적용합니다. */
@@ -97,74 +102,41 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     UserSettingsFileReadResult UserSettingsFileEntry::parseJSON( string_view jsonText, string_view sourceName, const UserSettingsSchema& schema,
                                                                  UserSettingsFileContent& outContent )
     {
-        using Internal = UserSettingsFileInternal;
-        outContent     = {};
-        JSONDocument doc;
-        if ( doc.parse( jsonText, sourceName ) == false )
+        using Internal           = UserSettingsFileEntryInternal;
+        outContent               = {};
+        const auto [file, bRead] = JSONFields::readText<UserSettingsFile>( jsonText, sourceName );
+        if ( bRead == false )
         {
-            SW_LOG_ERROR_ID( "UserSettings.UserSettingsNotValid", "User settings '%#' is not valid JSON: %#", sourceName, doc.getLastError() );
-            return UserSettingsFileReadResult::Unreadable;
-        }
-        const JSONValue root     = doc.getRoot();
-        const JSONValue values   = root.get( Internal::kValuesKey );
-        const JSONValue versions = root.get( Internal::kVersionsKey );
-        if ( root.isObject() == false || values.isObject() == false )
-        {
-            SW_LOG_ERROR_ID( "UserSettings.UserSettingsNoValues", "User settings '%#' has no \"values\" object", sourceName );
-            return UserSettingsFileReadResult::Unreadable;
-        }
-        if ( versions.isObject() == false )
-        {
-            SW_LOG_ERROR_ID( "UserSettings.UserSettingsNoVersions", "User settings '%#' has no \"versions\" object", sourceName );
+            SW_LOG_ERROR_ID( "UserSettings.UserSettingsNotValid", "사용자 설정 '%#' 의 형식이 틀렸다(까닭은 앞의 오류)", sourceName );
             return UserSettingsFileReadResult::Unreadable;
         }
 
-        // 주인마다 판을 먼저 다 읽는다 — 한 주인이라도 이 빌드보다 새면 내용을 하나도 쓰지 않는다.
+        // 주인마다 판을 먼저 다 본다 — 한 주인이라도 이 빌드보다 새면 내용을 하나도 쓰지 않는다.
         const vector<UserSettingsSchemaOwner>& listOwner = schema.getOwners();
         vector<uint32>                         listFileVersion;
         for ( const UserSettingsSchemaOwner& owner : listOwner )
         {
-            const optional<uint32> fileVersion = Internal::readOwnerVersion( versions, owner );
-            if ( fileVersion.has_value() == false )
-            {
-                SW_LOG_ERROR_ID( "UserSettings.UserSettingsVersionNot", "User settings '%#' has a version for '%#' that is not an unsigned integer", sourceName,
-                                 owner._owner.c_str() );
-                return UserSettingsFileReadResult::Unreadable;
-            }
-            if ( *fileVersion > owner._version )
+            const uint32 fileVersion = Internal::getOwnerVersion( file._versions, owner );
+            if ( fileVersion > owner._version )
             {
                 SW_LOG_WARNING_ID( "UserSettings.UserSettingsVersionNewer", "User settings '%#' has '%#' version %#, newer than this build (%#) - the file is not used",
-                                   sourceName, owner._owner.c_str(), *fileVersion, owner._version );
+                                   sourceName, owner._owner.c_str(), fileVersion, owner._version );
                 return UserSettingsFileReadResult::NewerThanBuild;
             }
-            listFileVersion.push_back( *fileVersion );
+            listFileVersion.push_back( fileVersion );
         }
-        for ( const string& ownerName : versions.getMemberNames() )
+        for ( const UserSettingsFileOwnerVersion& written : file._versions._listOwner )
         {
-            const hashed_string owner( string_view{ ownerName } );
-            if ( schema.findOwner( owner ) != nullptr )
-                continue;
-            const optional<uint32> version = versions.get( ownerName ).read<uint32>();
-            if ( version.has_value() == false )
-            {
-                SW_LOG_ERROR_ID( "UserSettings.UserSettingsVersionNot", "User settings '%#' has a version for '%#' that is not an unsigned integer", sourceName, ownerName );
-                return UserSettingsFileReadResult::Unreadable;
-            }
-            outContent._listForeignOwner.push_back( UserSettingsFileOwnerVersion{ owner, *version } );
+            if ( schema.findOwner( written._owner ) == nullptr )
+                outContent._listForeignOwner.push_back( written );
         }
-
-        for ( const string& key : values.getMemberNames() )
+        for ( const UserSettingsFileValue& value : file._values._listValue )
         {
-            const JSONValue        value = values.get( key );
-            const expected<string> raw   = value.dump();
-            outContent._listEntry.push_back( UserSettingsFileEntry{ key, Internal::toText( value ), raw.has_value() ? *raw : string{} } );
+            outContent._listEntry.push_back( UserSettingsFileEntry{ value._key, Internal::toText( value._rawJSON ), value._rawJSON } );
         }
         for ( size_t ownerIndex = 0; ownerIndex < listOwner.size(); ++ownerIndex )
         {
@@ -179,10 +151,11 @@ namespace sw
     expected<string> UserSettingsFileEntry::makeJSON( const UserSettingsSchema& schema, const vector<UserSettingsWriteEntry>& listEntry,
                                                       const UserSettingsFileContent& carried )
     {
-        using Internal = UserSettingsFileInternal;
         JSONDocument    doc;
-        const JSONValue root     = doc.makeObject();
-        const JSONValue versions = root.set( Internal::kVersionsKey );
+        const JSONValue root = doc.makeObject();
+        // 키는 읽기 스키마(`UserSettingsFile`)의 칸 이름이다 — 두 곳에 따로 적지 않는다.
+        const UserSettingsFile layout{};
+        const JSONValue        versions = root.set( XMLFields::getFieldAttributeName( layout, layout._versions ) );
         versions.setObject();
         for ( const UserSettingsSchemaOwner& owner : schema.getOwners() )
         {
@@ -192,17 +165,14 @@ namespace sw
         {
             versions.set( foreign._owner.c_str() ).setUint( foreign._version );
         }
-        const JSONValue values = root.set( Internal::kValuesKey );
+        const JSONValue values = root.set( XMLFields::getFieldAttributeName( layout, layout._values ) );
         values.setObject();
 
         // 이 빌드가 모르는 키는 원문 그대로 다시 쓴다(다른 구성 · 다른 판 빌드의 값). 원문이 없으면(올림 단계가 바꿨다) 글로 쓴다.
         for ( const UserSettingsFileEntry& entry : carried._listEntry )
         {
             const JSONValue field = values.set( entry._key );
-            JSONDocument    rawDoc;
-            if ( entry._rawJSON.empty() == false && rawDoc.tryParse( entry._rawJSON ) )
-                field.assignFrom( rawDoc.getRoot() );
-            else
+            if ( field.assignRawText( entry._rawJSON ) == false )
                 field.setString( entry._value );
         }
 

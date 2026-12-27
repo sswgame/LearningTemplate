@@ -3,7 +3,7 @@
 
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
-#include "Engine/World/Object/GameObject/Subsystem/SceneNetLinkSubsystem.h"
+#include "Engine/World/Object/GameObject/Subsystem/SceneNetContextSubsystem.h"
 
 #include "Game/Framework/Client/ContentRule/ContentRulesScreenComponent.h"
 #include "Game/Framework/Runtime/Base/ContentRule/ContentRulesComponent.h"
@@ -15,7 +15,7 @@ SW_TEST_FILE_BEGIN( TestContentRulesScreen )
 
 using namespace sw;
 
-/** @brief [ContentRulesScreenTest] 규칙 줄은 머리 줄(`_verb` 0)이 아니라 누를 수 있는 줄이다 */
+/** @brief [ContentRulesScreenTest] 규칙 줄은 머리 줄(`_command` 0)이 아니라 누를 수 있는 줄이다 */
 SW_TEST_CASE( ContentRulesScreenTest, RuleRowsArePressableWithAuthority )
 {
     GameObjectManager      manager;
@@ -29,9 +29,9 @@ SW_TEST_CASE( ContentRulesScreenTest, RuleRowsArePressableWithAuthority )
     test::ReflectedFieldRead::edit<vector<ContentRuleDef>>( *pRules, "_listRule" ).push_back( rule );
 
     vector<PanelRow> listRow;
-    pScreen->buildRows( listRow );
+    pScreen->populateRows( listRow );
     SW_REQUIRE_EQUAL( size_t( 1 ), listRow.size() );
-    SW_EXPECT_TRUE( listRow[0]._verb != 0 );
+    SW_EXPECT_TRUE( listRow[0]._command != 0 );
     SW_EXPECT_TRUE( listRow[0]._bEnabled );
 }
 
@@ -48,10 +48,10 @@ SW_TEST_CASE( ContentRulesScreenTest, RuleRowsAreLockedWithoutAuthority )
     rule._id       = hashed_string( "auto_play" );
     rule._maxValue = 1;
     test::ReflectedFieldRead::edit<vector<ContentRuleDef>>( *pRules, "_listRule" ).push_back( rule );
-    manager.getSubsystem<SceneNetLinkSubsystem>().markServerWorld();
+    manager.getSubsystem<SceneNetContextSubsystem>().markServerWorld();
 
     vector<PanelRow> listRow;
-    pScreen->buildRows( listRow );
+    pScreen->populateRows( listRow );
     SW_REQUIRE_EQUAL( size_t( 1 ), listRow.size() );
     SW_EXPECT_TRUE( listRow[0]._bEnabled == false );
     const int32 before = pRules->getChosenValue( pRules->getRules()[0] );

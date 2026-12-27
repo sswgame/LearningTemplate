@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#include "Core/Concurrency/atomic.h"
+#include "Core/Base/atomic.h"
 #include "Core/Concurrency/thread.h"
 
 #include "Engine/Rendering/Graphics/Shader/Compile/ShaderCompileClaims.h"
@@ -25,8 +25,8 @@ SW_TEST_CASE( ShaderCompileClaimsTest, OneThreadHoldsATextAtATime )
     {
         for ( int32 repeat = 0; repeat < 100; ++repeat )
         {
-            const ShaderCompileClaims::Scope scope{ claims, 1 };
-            const ShaderCompileClaims::Scope other{ claims, 2 };
+            const ShaderCompileClaims::ScopedShaderCompileClaim scope{ claims, 1 };
+            const ShaderCompileClaims::ScopedShaderCompileClaim other{ claims, 2 };
             const uint32                     inside = insideCount.fetch_add( 1 ) + 1;
             if ( inside > 1 )
                 maxInsideCount.store( inside );

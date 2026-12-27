@@ -32,14 +32,14 @@ namespace sw::editor
 
     GameObjectManager* EditorSelfTestProbe::getActiveManager( test::TestStepContext& context )
     {
-        GameObjectManager* pManager = editor::getActiveObjectManager();
+        GameObjectManager* pManager = editor::EditorSceneUtil::getActiveObjectManager();
         (void)context.expect( pManager != nullptr, "the editor has no active scene" );
         return pManager;
     }
 
     void EditorSelfTestProbe::destroyProbeObject( uint64 objectID )
     {
-        GameObjectManager* pManager = editor::getActiveObjectManager();
+        GameObjectManager* pManager = editor::EditorSceneUtil::getActiveObjectManager();
         editor::getSubsystem<EditorWorkspaceSubsystem>().clearSelection();
         GameObject* pObject = ( pManager != nullptr ) ? pManager->findGameObjectByID( objectID ) : nullptr;
         if ( pObject != nullptr )
@@ -87,19 +87,19 @@ namespace sw::editor
     EditorSelfTestProbe::PressStep EditorSelfTestProbe::pressOnMark( test::TestStepContext& context, const utf8* pKey, uint32& inoutHoverSteps )
     {
         string              coverName;
-        const EditorMarkHit hit = EditorAutomationInput::hoverMark( pKey, float2{ 0.5f, 0.5f }, coverName );
-        if ( hit == EditorMarkHit::Pending && inoutHoverSteps < kMaxHoverSteps )
+        const EditorTagHit hit = EditorAutomationInput::hoverMark( pKey, float2{ 0.5f, 0.5f }, coverName );
+        if ( hit == EditorTagHit::Pending && inoutHoverSteps < kMaxHoverSteps )
         {
             ++inoutHoverSteps;
             return PressStep::Hovering;
         }
-        if ( hit != EditorMarkHit::Reachable )
+        if ( hit != EditorTagHit::Reachable )
         {
             EditorAutomationInput::moveMouseAway();
             fixed_string<constant::buffer::kMax256> what;
-            if ( hit == EditorMarkHit::Missing )
+            if ( hit == EditorTagHit::Missing )
                 formatTruncated( what, "could not press '%#': it left no mark", pKey );
-            else if ( hit == EditorMarkHit::Covered )
+            else if ( hit == EditorTagHit::Covered )
                 formatTruncated( what, "could not press '%#': it is covered by window '%#'", pKey, coverName );
             else
                 formatTruncated( what, "could not press '%#': the pointer never settled on it", pKey );
@@ -113,6 +113,6 @@ namespace sw::editor
 
     void EditorSelfTestProbe::releaseOnMark( const utf8* pKey )
     {
-        (void)EditorAutomationInput::releaseMark( pKey, float2{ 0.5f, 0.5f }, ImGuiMouseButton_Left );
+        (void)EditorAutomationInput::releaseTag( pKey, float2{ 0.5f, 0.5f }, ImGuiMouseButton_Left );
     }
 } // namespace sw::editor

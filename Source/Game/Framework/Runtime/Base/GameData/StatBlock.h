@@ -6,14 +6,13 @@
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/expected.h"
+#include "Core/Container/span.h"
 #include "Core/Container/vector.h"
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
-
-#include <initializer_list>
 
 namespace sw
 {
@@ -27,19 +26,17 @@ namespace sw
     {
         REFLECT_BODY();
 
-        PROPERTY()
+        PROPERTY( Required )
         hashed_string _name{};
-        PROPERTY()
-        float32 _value{ 0.0f };
+        PROPERTY( Required )
+        float32 _value{ 0.0f }; ///< 목록 글에서 수를 빼면(`gold`) 오류다
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class StatBlock
      * @brief 넣은 순서를 지키는 작은 이름 → 값 목록입니다(보통 열 개 안팎이라 선형 조회가 맵보다 빠르다).
-     * @details XML 은 `<Stats armor="5" speed="-0.1"/>` 처럼 속성 이름이 곧 능력치 이름입니다(`MonsterDef::_mapDrop` 과 같은 방식).
+     * @details XML 은 `<Stats armor="5" speed="-0.1"/>` 처럼 속성 이름이 곧 능력치 이름입니다. 능력치 종류를 데이터가 정해 칸으로 선언할 수 없으므로 값 목록이 모든 속성을 받는다(`PROPERTY( ExtraAttributes )`).
+     *          다른 칸과 한 원소에 적을 때는 `PROPERTY` 칸으로 두고 `cost="gold:5 wood:2"` 로 적는다(`XMLFields` 의 목록 칸).
      */
     REFLECT( ReadValidate = validateRead )
     class SW_GAME_API StatBlock
@@ -65,11 +62,16 @@ namespace sw
         [[nodiscard]] bool trySpend( const StatBlock& cost );
 
         /**
-         * @brief 노드의 속성을 능력치로 읽어 더합니다. @p listSkipName 에 적은 속성(id · 이름처럼 같은 원소의 다른 칸)만 건너뛰고, 나머지는 모두 유한한 숫자여야 합니다.
-         * @details 숫자가 아니거나 NaN · 무한이면 @p context 에 오류(`StatBlock.AttributeNotNumber`)를 적고 그 속성은 더하지 않는다. 하나라도 틀리면 false 다.
+         * @brief 노드의 속성을 능력치로 읽어 더합니다. 모두 유한한 숫자여야 합니다.
+         * @details 숫자가 아니거나 NaN · 무한이면 @p context 에 오류(`XMLFields.ValueUnreadable`)를 적고 그 속성은 더하지 않는다. 하나라도 틀리면 false 다.
          *          `gold="1O"` 같은 오타를 건너뛰면 그 비용 · 보상이 말없이 0 이 된다(유니티 `ScriptableObject` 검증 · 언리얼 `UDataTable` 가져오기처럼 틀린 칸은 오류다).
          */
-        [[nodiscard]] bool readAttributes( const XMLNode& node, ValidationContext& context, std::initializer_list<string_view> listSkipName = {} );
+        [[nodiscard]] bool readAttributes( const XMLNode& node, ValidationContext& context );
+        /**
+         * @brief 이름이 모두 읽는 쪽이 아는 @p listName 안인지 봅니다. 모르는 이름마다 @p context 에 오류(`StatBlock.UnknownName`)를 적고 false 입니다. @p pOwnerName 은 이 블록을 적은 줄의 id 입니다.
+         * @details 없는 이름은 0 이나 1 로 읽히므로 `might` 를 `migth` 로 적은 데이터는 말없이 아무 일도 하지 않는다. 한 읽는 쪽만 쓰는 표는 읽거나 시작할 때 이것으로 본다.
+         */
+        [[nodiscard]] bool validateNames( vector_reference<const utf8* const> listName, const utf8* pOwnerName, ValidationContext& context ) const;
 
         const vector<StatValue>& getValues() const { return _listValue; }
         bool                     isEmpty() const { return _listValue.empty(); }
@@ -88,7 +90,7 @@ namespace sw
         float32& getOrCreateValue( const hashed_string& name );
 
     private:
-        PROPERTY( RuntimeState )
+        PROPERTY( RuntimeState, ExtraAttributes )
         vector<StatValue> _listValue{};
     };
 } // namespace sw

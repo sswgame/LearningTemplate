@@ -1,0 +1,168 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  격투의 규칙 여섯 — 가드 · 잡기와 풀기 · 띄우기와 벽꽝과 밟기 · 레이지와 히트 · 횡이동 · 시간 초과. fighting_slice 는 판의 흐름만 본다.
+  상대의 손은 개발 명령 fighting.dummy 로 쥔다(5 = 서서 막기, 1 = 막지 않고 제자리에 앉기). 그래서 손놀림 시드에 기대지 않는다. 플레이어는 입력 맵 액션으로만 움직인다.
+  플레이어는 kickboxer(체력 110), 상대는 judoka(체력 150)다. 사건은 로그 Fighting.Event 의 수로 센다.
+  실행: App -scenario=dev/game/automation/fighting/fighting_moves.scenario.xml -unattended
+-->
+<Scenario name="game.fighting.fighting_moves" fixedDelta="0.0166667" timeoutFrames="6000" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+	<Launch variable="gv_firstMinigame" value="fighting"/>
+	<Variable name="gv_hubAutoPlay" value="0"/>
+	<WaitUntil watch="Minigame.Active" is="fighting" timeoutWall="60"/>
+	<!-- 무대 투표 · 밴픽은 fighting_slice 와 같은 차례다 -->
+	<WaitUntil watch="Fighting.StageVoting" equals="1" timeoutFrames="180"/>
+	<Action name="Fighting.Hand"/>
+	<WaitUntil watch="Fighting.DraftBans" equals="2" timeoutFrames="180"/>
+	<Action name="Fighting.Hand"/>
+	<WaitUntil watch="Fighting.StageVoting" equals="0" timeoutFrames="240"/>
+	<WaitUntil watch="Fighting.Drafting" equals="1" timeoutFrames="60"/>
+	<Action name="Fighting.Hand"/>
+	<WaitUntil watch="Fighting.DraftBans" equals="2" timeoutFrames="180"/>
+	<Action name="Fighting.Hand"/>
+	<DevCommand line="fighting.dummy FightingGameMode 5 0"/>
+	<WaitUntil watch="Fighting.Drafting" equals="0" timeoutFrames="240"/>
+	<Expect watch="Fighting.PlayerHealth" equals="110"/>
+	<Expect watch="Fighting.OpponentHealth" equals="150"/>
+
+	<!-- ① 가드: 서서 상단(지르기)을 막으면 가드 피해 2 만 든다. 같은 자세로 하단은 막지 못해 12 를 다 맞는다. 앉으면 하단을 막는다 -->
+	<DevCommand line="fighting.place FightingGameMode 1 0"/>
+	<DevCommand line="fighting.dummy FightingGameMode 5 1"/>
+	<WaitUntil watch="Fighting.PlayerState" is="Blockstun" timeoutFrames="30"/>
+	<Expect watch="Fighting.PlayerHealth" equals="108"/>
+	<ExpectLog id="Fighting.Event" contains="Blocked - fighter 1" count="1"/>
+	<WaitUntil watch="Fighting.PlayerState" is="Neutral" timeoutFrames="40"/>
+	<WaitUntil watch="Fighting.OpponentState" is="Neutral" timeoutFrames="40"/>
+	<DevCommand line="fighting.place FightingGameMode 1 0"/>
+	<DevCommand line="fighting.dummy FightingGameMode 5 4"/>
+	<WaitUntil watch="Fighting.PlayerState" is="Hitstun" timeoutFrames="30"/>
+	<Expect watch="Fighting.PlayerHealth" equals="96"/>
+	<ExpectLog id="Fighting.Event" contains="Blocked - fighter 1" count="1"/>
+	<WaitUntil watch="Fighting.PlayerState" is="Neutral" timeoutFrames="40"/>
+	<WaitUntil watch="Fighting.OpponentState" is="Neutral" timeoutFrames="40"/>
+	<DevCommand line="fighting.place FightingGameMode 1 0"/>
+	<Press slot="Key.A"/>
+	<Press slot="Key.S"/>
+	<AdvanceSimulation frames="2"/>
+	<DevCommand line="fighting.dummy FightingGameMode 5 4"/>
+	<WaitUntil watch="Fighting.PlayerState" is="Blockstun" timeoutFrames="30"/>
+	<Expect watch="Fighting.PlayerHealth" equals="94"/>
+	<ExpectLog id="Fighting.Event" contains="Blocked - fighter 1" count="2"/>
+	<Release slot="Key.S"/>
+	<Release slot="Key.A"/>
+	<WaitUntil watch="Fighting.PlayerState" is="Neutral" timeoutFrames="40"/>
+	<WaitUntil watch="Fighting.OpponentState" is="Neutral" timeoutFrames="40"/>
+
+	<!-- ② 잡기: 상대가 풀지 않으면 28 을 주고 넘어뜨린다. 내가 잡히면 창(20 프레임) 안에 같은 버튼으로 풀어 피해가 없다 -->
+	<DevCommand line="fighting.place FightingGameMode 0.8 0"/>
+	<AdvanceSimulation frames="1"/>
+	<Action name="Fighting.Throw"/>
+	<WaitUntil watch="Fighting.OpponentState" is="ThrowBreak" timeoutFrames="30"/>
+	<WaitUntil watch="Fighting.OpponentState" is="Down" timeoutFrames="30"/>
+	<Expect watch="Fighting.OpponentHealth" equals="122"/>
+	<ExpectLog id="Fighting.Event" contains="ThrowLanded - fighter 0" count="1"/>
+	<WaitUntil watch="Fighting.OpponentState" is="Neutral" timeoutFrames="60"/>
+	<WaitUntil watch="Fighting.PlayerState" is="Neutral" timeoutFrames="60"/>
+	<DevCommand line="fighting.place FightingGameMode 0.8 0"/>
+	<DevCommand line="fighting.dummy FightingGameMode 5 8"/>
+	<WaitUntil watch="Fighting.PlayerState" is="ThrowBreak" timeoutFrames="30"/>
+	<Action name="Fighting.Throw"/>
+	<WaitUntil watch="Fighting.PlayerState" is="Blockstun" timeoutFrames="15"/>
+	<Expect watch="Fighting.PlayerHealth" equals="94"/>
+	<ExpectLog id="Fighting.Event" contains="ThrowBroken - fighter 0" count="1"/>
+	<WaitUntil watch="Fighting.PlayerState" is="Neutral" timeoutFrames="40"/>
+
+	<!-- ③ 저글: 멀리서 봉을 들고(뒤+손), 올려치기 → 캔슬 지르기 → 캔슬 올려치기로 공중에서 세 대. 떨어져 누운 상대를 밟는다(아래+발) -->
+	<DevCommand line="fighting.place FightingGameMode 4 2"/>
+	<DevCommand line="fighting.dummy FightingGameMode 1 0"/>
+	<Press slot="Key.A"/>
+	<AdvanceSimulation frames="2"/>
+	<Action name="Fighting.Hand"/>
+	<WaitUntil watch="Fighting.PlayerWeapon" is="staff" timeoutFrames="20"/>
+	<Release slot="Key.A"/>
+	<WaitUntil watch="Fighting.PlayerState" is="Neutral" timeoutFrames="60"/>
+	<DevCommand line="fighting.place FightingGameMode 1 0"/>
+	<AdvanceSimulation frames="1"/>
+	<Action name="Fighting.Kick"/>
+	<WaitUntil watch="Fighting.OpponentState" is="Juggle" timeoutFrames="40"/>
+	<AdvanceSimulation frames="4"/>
+	<Action name="Fighting.Hand"/>
+	<WaitUntil watch="Fighting.ComboHits" atLeast="2" timeoutFrames="40"/>
+	<AdvanceSimulation frames="2"/>
+	<Action name="Fighting.Kick"/>
+	<WaitUntil watch="Fighting.ComboHits" atLeast="3" timeoutFrames="40"/>
+	<Press slot="Key.S"/>
+	<WaitUntil watch="Fighting.OpponentState" is="Down" timeoutFrames="80"/>
+	<WaitUntil watch="Fighting.PlayerState" is="Neutral" timeoutFrames="20"/>
+	<Store watch="Fighting.OpponentHealth" as="fallen"/>
+	<Action name="Fighting.Kick"/>
+	<WaitUntil watch="Fighting.OpponentHealth" differsFrom="fallen" timeoutFrames="25"/>
+	<ExpectLog id="Fighting.Event" contains="move 'stomp'" count="1"/>
+	<Release slot="Key.S"/>
+	<WaitUntil watch="Fighting.PlayerState" is="Neutral" timeoutFrames="60"/>
+	<WaitUntil watch="Fighting.OpponentState" is="Neutral" timeoutFrames="90"/>
+
+	<!-- ④ 벽꽝: 맨손(뒤+손)으로 바꿔 벽 앞의 상대에게 훅 -->
+	<DevCommand line="fighting.place FightingGameMode 4 2"/>
+	<Press slot="Key.A"/>
+	<AdvanceSimulation frames="2"/>
+	<Action name="Fighting.Hand"/>
+	<WaitUntil watch="Fighting.PlayerWeapon" is="fists" timeoutFrames="20"/>
+	<Release slot="Key.A"/>
+	<WaitUntil watch="Fighting.PlayerState" is="Neutral" timeoutFrames="60"/>
+	<DevCommand line="fighting.place FightingGameMode 1 99"/>
+	<AdvanceSimulation frames="1"/>
+	<Action name="Fighting.Kick"/>
+	<WaitUntil watch="Fighting.OpponentState" is="WallSplat" timeoutFrames="40"/>
+	<ExpectLog id="Fighting.Event" contains="WallSplat - fighter 0" count="1"/>
+
+	<!-- K.O. 로 첫 라운드를 얻는다 — 다음 라운드는 체력 · 자리가 처음 값이다 -->
+	<DevCommand line="fighting.health FightingGameMode 1 0"/>
+	<WaitUntil watch="Fighting.PlayerRounds" equals="1" timeoutFrames="10"/>
+	<ExpectLog id="Fighting.Event" contains="Knockout - fighter 0" count="1"/>
+	<WaitUntil watch="Fighting.Round" equals="2" timeoutFrames="180"/>
+	<Expect watch="Fighting.OpponentHealth" equals="150"/>
+
+	<!-- ⑤ 레이지: 체력 25% 아래에서 켜지고, 레이지 아츠(앞+잡기)를 쓰면 꺼진다. 히트 발동(앞+하단)은 5 초 켜졌다 꺼진다 -->
+	<Expect watch="Fighting.PlayerRage" equals="0"/>
+	<DevCommand line="fighting.health FightingGameMode 0 27"/>
+	<WaitUntil watch="Fighting.PlayerRage" equals="1" timeoutFrames="10"/>
+	<DevCommand line="fighting.place FightingGameMode 1 0"/>
+	<Press slot="Key.D"/>
+	<AdvanceSimulation frames="2"/>
+	<Action name="Fighting.Throw"/>
+	<WaitUntil watch="Fighting.PlayerRage" equals="0" timeoutFrames="20"/>
+	<ExpectLog id="Fighting.Event" contains="RageArt - fighter 0" count="1"/>
+	<WaitUntil watch="Fighting.OpponentHealth" equals="100" timeoutFrames="40"/> <!-- 한 방에 50 -->
+	<WaitUntil watch="Fighting.PlayerState" is="Neutral" timeoutFrames="80"/>
+	<Expect watch="Fighting.PlayerRage" equals="0"/> <!-- 체력이 그대로여도 한 라운드에 한 번이다 -->
+	<Expect watch="Fighting.PlayerHeat" equals="0"/>
+	<Action name="Fighting.Low"/>
+	<WaitUntil watch="Fighting.PlayerHeat" atLeast="1" timeoutFrames="20"/>
+	<ExpectLog id="Fighting.Event" contains="HeatActivated - fighter 0" count="1"/>
+	<Release slot="Key.D"/>
+	<WaitUntil watch="Fighting.PlayerHeat" equals="0" timeoutFrames="400"/>
+
+	<!-- ⑥ 횡이동: 직선 지르기가 겨눈 자리에서 옆으로 돌아 맞지 않는다 -->
+	<DevCommand line="fighting.dummy FightingGameMode 5 0"/>
+	<AdvanceSimulation frames="2"/>
+	<WaitUntil watch="Fighting.OpponentState" is="Neutral" timeoutFrames="60"/>
+	<WaitUntil watch="Fighting.PlayerState" is="Neutral" timeoutFrames="60"/>
+	<DevCommand line="fighting.place FightingGameMode 1.2 0"/>
+	<Store watch="Fighting.PlayerHealth" as="dodge"/>
+	<Press slot="Key.W"/>
+	<WaitUntil watch="Fighting.PlayerState" is="Sidestep" timeoutFrames="10"/>
+	<DevCommand line="fighting.dummy FightingGameMode 5 1"/>
+	<WaitUntil watch="Fighting.OpponentState" is="Attacking" timeoutFrames="10"/>
+	<Release slot="Key.W"/>
+	<WaitUntil watch="Fighting.OpponentState" is="Neutral" timeoutFrames="60"/>
+	<Expect watch="Fighting.PlayerHealth" sameAs="dodge"/>
+	<ExpectLog id="Fighting.Event" contains="Sidestep - fighter 0" atLeast="1"/>
+
+	<!-- ⑦ 시간 초과: 체력 비율이 높은 쪽이 라운드를 얻고, 두 라운드째라 대전도 이긴다 -->
+	<DevCommand line="fighting.health FightingGameMode 0 110"/>
+	<DevCommand line="fighting.health FightingGameMode 1 50"/>
+	<WaitUntil watch="Match.Result" is="Win" timeoutFrames="1300"/>
+	<ExpectLog id="Fighting.Event" contains="TimeOut - fighter 0" count="1"/>
+	<Expect watch="Fighting.PlayerRounds" equals="2"/>
+	<Pass/>
+</Scenario>

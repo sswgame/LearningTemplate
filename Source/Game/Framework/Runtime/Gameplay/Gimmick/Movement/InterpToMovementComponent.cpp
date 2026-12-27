@@ -6,7 +6,7 @@
 #include "Engine/World/Object/Component/SceneComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
-#include "Engine/World/Object/GameObject/Subsystem/SceneNetLinkSubsystem.h"
+#include "Engine/World/Object/GameObject/Subsystem/SceneNetContextSubsystem.h"
 #include "Engine/World/Object/GameObject/Tick/TickContext.h"
 
 #include "Game/Framework/Runtime/Character/Control/ControlSystem.h"
@@ -17,7 +17,7 @@ namespace sw
 {
     namespace
     {
-        struct InterpToMovementInternal
+        struct InterpToMovementComponentInternal
         {
             /** @brief 2^53 입니다. 몫이 이보다 크면 float64 에 한 주기 안의 자리가 남지 않는다. */
             static constexpr float64 kMaxWholeCycles = 9007199254740992.0;
@@ -36,16 +36,24 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     InterpToMovementComponent::InterpToMovementComponent( GameObject& owner )
         : Component{ owner }
         , _boundTickSource{}
-        , _bWarnedNoTick{ SW_FALSE }
         , _bStarted{ SW_FALSE }
     {
+    }
+
+    void InterpToMovementComponent::onRegister( GameObjectManager& manager )
+    {
+        Component::onRegister( manager );
+        ControlSystem::holdTick( manager );
+    }
+
+    void InterpToMovementComponent::onUnregister( GameObjectManager& manager )
+    {
+        ControlSystem::releaseTick( manager );
+        Component::onUnregister( manager );
     }
 
     void InterpToMovementComponent::onBeginPlay()
@@ -76,12 +84,7 @@ namespace sw
             return;
         const ControlSystem* pControl = ControlSystem::find( context.getManager() );
         if ( pControl == nullptr )
-        {
-            if ( _bWarnedNoTick == false )
-                SW_LOG_ERROR_ID( "InterpToMovement.InterpToMovementButSceneNo", "'%#' has a InterpToMovement but its scene has no ControlSystem tick - it does not move", getOwnerName().c_str() );
-            _bWarnedNoTick = true;
-            return;
-        }
+            return; // 씬을 비우는 중이다(시스템이 먼저 떨어진다)
         // 서버 틱을 알리는 틱 뒤에 돈다(같은 프레임의 값). 바뀐 걸기는 틱 뒤에 들어 다음 프레임부터 순서가 맞는다.
         const SubTickHandle& source = pControl->getServerTickSource();
         if ( source != _boundTickSource )
@@ -100,7 +103,7 @@ namespace sw
 
     optional<float64> InterpToMovementComponent::findCurrentSeconds( const GameObjectManager& manager ) const
     {
-        const SceneNetLinkSubsystem& link = manager.getSubsystem<SceneNetLinkSubsystem>();
+        const SceneNetContextSubsystem& link = manager.getSubsystem<SceneNetContextSubsystem>();
         if ( link.isBound() && link.get()._role == NetPeerRole::Server )
             return static_cast<float64>( link.getServerClock().getWholeTick() ) * static_cast<float64>( NetClock::kTickStep ); // 서버의 바닥은 월드의 서버 시계다
         const ControlSystem* pControl = ControlSystem::find( manager );
@@ -116,7 +119,7 @@ namespace sw
         _loopMode     = loopMode;
     }
 
-    bool InterpToMovementComponent::computePose( float64 seconds, float3& outPosition, quaternion& outRotation ) const
+    bool InterpToMovementComponent::tryComputePose( float64 seconds, float3& outPosition, quaternion& outRotation ) const
     {
         const GameObject& owner = getOwner();
         if ( _bStarted == false )
@@ -130,7 +133,7 @@ namespace sw
     {
         // 큰 틱에서도 각을 잃지 않게 한 바퀴로 먼저 줄인다.
         const float64 turn = static_cast<float64>( turnRate.radians() ) * seconds;
-        return static_cast<float32>( InterpToMovementInternal::removeWholeCycles( turn, static_cast<float64>( MathUtil::kTwoPi ) ) );
+        return static_cast<float32>( InterpToMovementComponentInternal::removeWholeCycles( turn, static_cast<float64>( MathUtil::kTwoPi ) ) );
     }
 
     void InterpToMovementComponent::applySeconds( float64 seconds )
@@ -138,7 +141,7 @@ namespace sw
         SceneComponent* pScene = findOwnerScene();
         float3          position;
         quaternion      rotation; // 장면 컴포넌트는 오일러로 받으므로 아래에서 같은 각을 다시 적는다
-        if ( pScene == nullptr || computePose( seconds, position, rotation ) == false )
+        if ( pScene == nullptr || tryComputePose( seconds, position, rotation ) == false )
             return;
         // 시각이 이어지지 않으면(첫 자리 · 이어 하기 · 늦게 든 서버 · 다시 오른 셀) 그 자리로 순간이동한다 — 걸어간 것으로 두면 키네마틱 바디가 한 프레임에 그 거리를 쓸어 위에 선 것을 날린다.
         const float64 maxStep     = 2.0 * static_cast<float64>( NetClock::kTickStep );
@@ -168,7 +171,7 @@ namespace sw
         }
         else
         {
-            phase = InterpToMovementInternal::removeWholeCycles( seconds, cycle );
+            phase = InterpToMovementComponentInternal::removeWholeCycles( seconds, cycle );
             if ( phase < 0.0 )
                 phase += cycle;
         }

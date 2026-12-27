@@ -1,0 +1,91 @@
+<UIDocument _schemaVersion="0">
+	<!-- 인벤토리 견본 문서(`InventoryScreen`). 가방 칸 단추(명령 Slot)는 코드가 `Grid` 에, 장비 칸 단추(명령 EquipSlot)는 `Equipment` 에 만든다.
+	     동작 메뉴 `Actions` 는 처음엔 접혀 있고 오른쪽 누름 · 길게 누르기 · UI.ContextMenu(패드 X)가 연다. 나누기 · 여러 개 버리기는 엔진 수량 대화 상자다. -->
+	<UIScreenDef _defaultFocus="Slot0" />
+	<_listStyleSheet>
+		<item>guid:a65c8a060a50b759804e7dcee40811e8</item>
+	</_listStyleSheet>
+	<SafeZonePanel>
+		<CanvasPanel>
+			<BorderPanel _name="Window" _styleClass="window">
+				<_slot _anchorMin="0.5,0.5"
+				       _anchorMax="0.5,0.5"
+				       _offsetMin="-460,-300"
+				       _offsetMax="460,300" />
+				<BoxPanel _spacing="12" _orientation="Vertical">
+					<TextWidget _name="Title" _styleClass="title" _text="Inventory" />
+					<BoxPanel _spacing="16">
+						<TextWidget _name="Stats" _text="{bind:_stats}" />
+						<TextWidget _name="Weight" _text="{bind:_weight}" />
+					</BoxPanel>
+					<BoxPanel _name="Equipment" _spacing="8" />
+					<WrapPanel _name="Grid" _itemSpacing="6" _lineSpacing="6">
+						<_slot _sizeRule="Fill" />
+					</WrapPanel>
+					<BoxPanel _name="Actions" _spacing="8" _visibility="Collapsed">
+						<!-- 좌우는 메뉴 안에서만 돈다. 꺼진 단추가 낸 틈이 아래 줄보다 멀면 공간 탐색이 메뉴를 벗어난다 -->
+						<_navigation>
+							<_left _rule="Wrap" />
+							<_right _rule="Wrap" />
+						</_navigation>
+						<ButtonWidget _name="ActUse" _command="ActUse">
+							<TextWidget _text="Use" />
+						</ButtonWidget>
+						<ButtonWidget _name="ActEquip" _command="ActEquip">
+							<TextWidget _text="Equip" />
+						</ButtonWidget>
+						<ButtonWidget _name="ActSplit" _command="ActSplit">
+							<TextWidget _text="Split" />
+						</ButtonWidget>
+						<ButtonWidget _name="ActDrop" _command="ActDrop">
+							<TextWidget _text="Drop" />
+						</ButtonWidget>
+						<ButtonWidget _name="ActSocket" _command="ActSocket">
+							<TextWidget _text="Socket" />
+						</ButtonWidget>
+						<ButtonWidget _name="ActUnsocket" _command="ActUnsocket">
+							<TextWidget _text="Remove" />
+						</ButtonWidget>
+						<ButtonWidget _name="ActEnhance" _command="ActEnhance">
+							<TextWidget _text="Enhance" />
+						</ButtonWidget>
+						<ButtonWidget _name="ActDisassemble" _command="ActDisassemble">
+							<TextWidget _text="Disassemble" />
+						</ButtonWidget>
+						<ButtonWidget _name="ActNextForm" _command="ActNextForm">
+							<TextWidget _text="Next form" />
+						</ButtonWidget>
+						<ButtonWidget _name="ActEvolve" _command="ActEvolve">
+							<TextWidget _text="Evolve" />
+						</ButtonWidget>
+						<ButtonWidget _name="ActDevolve" _command="ActDevolve">
+							<TextWidget _text="Revert" />
+						</ButtonWidget>
+						<ButtonWidget _name="ActNextLock" _command="ActNextLock">
+							<TextWidget _text="Lock lines" />
+						</ButtonWidget>
+						<ButtonWidget _name="ActReroll" _command="ActReroll">
+							<TextWidget _text="Reroll" />
+						</ButtonWidget>
+						<ButtonWidget _name="ActClose" _command="ActClose">
+							<TextWidget _text="Cancel" />
+						</ButtonWidget>
+					</BoxPanel>
+					<TextWidget _name="Details" _text="{bind:_details}" />
+					<TextWidget _name="Status" _text="{bind:_status}" />
+					<BoxPanel _spacing="8">
+						<ButtonWidget _name="Sort" _command="Sort">
+							<TextWidget _text="Sort" />
+						</ButtonWidget>
+						<ButtonWidget _name="Filter" _command="Filter">
+							<TextWidget _text="Filter" />
+						</ButtonWidget>
+						<ButtonWidget _name="Close" _command="Close">
+							<TextWidget _text="Close" />
+						</ButtonWidget>
+					</BoxPanel>
+				</BoxPanel>
+			</BorderPanel>
+		</CanvasPanel>
+	</SafeZonePanel>
+</UIDocument>

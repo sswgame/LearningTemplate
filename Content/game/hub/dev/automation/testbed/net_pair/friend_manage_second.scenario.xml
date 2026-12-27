@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  친구 관리(둘째 사람) — `friend_manage_first` 의 짝. 친구의 활동 문구를 보고 자기 문구로 답한다. 지워지면 목록이 비고, 막힌 뒤의 신청은 거절이 아니라 성공으로 보인다.
+-->
+<Scenario name="game.testbed.netpair.friend_manage_second" fixedDelta="0.0166667" timeoutFrames="36000" startAfter="ScenePlaying" startTimeoutFrames="900">
+	<Launch variable="gv_firstScene" value="guid:4cd776aa6dd12caa8c73a82f2577c153"/>
+	<DevCommand line="online.connect"/>
+	<WaitUntil watch="Online.SessionState" isOneOf="Ready,VersionMismatch,HandshakeFailed" timeoutWall="30"/>
+	<DevCommand line="hub.online.login 2"/>
+	<WaitUntil watch="Hub.OnlineLoggedIn" equals="1" timeout="30"/>
+	<DevCommand line="hub.online.friend list"/>
+	<WaitUntil watch="Log.SimulationCount" key="Hub.FriendList" atLeast="1" timeout="30"/>
+	<WaitUntil watch="Hub.FriendPendingCount" equals="1" timeout="90"/>
+	<DevCommand line="hub.online.friend accept"/>
+	<WaitUntil watch="Hub.FriendCount" equals="1" timeout="30"/>
+	<WaitUntil watch="Hub.FriendActivity" is="match" timeout="90"/>
+	<Expect watch="Hub.FriendOnlineCount" equals="1"/>
+	<DevCommand line="hub.online.peer presence seen"/>
+	<WaitUntil watch="Hub.PeerResult" is="Ok" timeout="30"/>
+	<WaitUntil watch="Hub.FriendCount" equals="0" timeout="90"/>
+	<WaitUntil watch="Log.SimulationCount" key="Hub.FriendRequested" equals="1" timeout="90"/>
+	<Expect watch="Hub.PeopleRefusedCount" equals="0"/>
+	<DevCommand line="online.disconnect"/>
+	<Pass/>
+</Scenario>

@@ -1,0 +1,8 @@
+<AssetMeta _guid="3a5071b4e56f2a22b4e57f337a3b824b" _source="kaykit_city.png">
+	<_listImportOverride>
+		<AssetImportOverride _key="kind" _value="&quot;&quot;Color&quot;&quot;" />
+	</_listImportOverride>
+	<_listOutput>
+		<AssetImportOutput _name=".dds" _guid="4c61e8b706df7247c21f753e80af01d9" />
+	</_listOutput>
+</AssetMeta>

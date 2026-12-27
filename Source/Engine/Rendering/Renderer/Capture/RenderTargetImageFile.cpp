@@ -53,10 +53,7 @@ namespace sw
             return MathUtil::isNan( value ) ? kImageByteMax : unorm8::fromFloat( value ).getRaw();
         }
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     bool RenderTargetImageFile::unpackRGBA8( const vector<uint8>& bytes, const RHITextureMipSpan& layout, RHIFormat format, vector<uint8>& outRGBABytes )
     {
         const RenderTargetReadback::TexelDecoder pDecode = RenderTargetReadback::findTexelDecoder( format );
@@ -67,7 +64,7 @@ namespace sw
         const size_t pixelRowBytes = static_cast<size_t>( layout._width ) * bytesPerPixel;
         const bool   bEmpty        = layout._width == 0 || layout._height == 0;
         const bool   bShort        = bEmpty == false && ( layout._rowBytes < pixelRowBytes ||
-                                                 bytes.size() < static_cast<size_t>( layout._height - 1 ) * layout._rowBytes + pixelRowBytes );
+                                                          bytes.size() < static_cast<size_t>( layout._height - 1 ) * layout._rowBytes + pixelRowBytes );
         if ( bShort )
             return false;
 
@@ -137,13 +134,13 @@ namespace sw
         localTime.writeFileNameText( arrFileName );
         StringBuilder<constant::buffer::kMax32> fileName;
         fileName.appendFormat( "%#.png", arrFileName );
-        return ProcessRoots::get()._saved.join( kScreenshotFolderName ).join( fileName.view() );
+        return ProcessRoots::get()._output.join( constant::path::kScreenshotsFolder ).join( fileName.view() );
     }
 
     AbsolutePath RenderTargetImageFile::reserveScreenshotPath()
     {
         // 같은 초의 두 번째 사진(같은 프로세스든 다른 프로세스든)이 앞 사진을 덮지 않게 이름을 먼저 잡는다(`-2` …).
         const AbsolutePath path = makeScreenshotPath( WallClock::getLocalCalendarNow() );
-        return FileUtil::reserveUniquePath( path.removeExtension(), PathText::getExtension( path.str() ), FileEntryKind::File );
+        return FileUtil::reserveUniquePath( path.removeExtension(), PathUtil::getExtension( path.str() ), FileEntryKind::File );
     }
 } // namespace sw

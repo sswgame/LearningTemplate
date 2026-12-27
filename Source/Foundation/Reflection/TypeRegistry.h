@@ -1,10 +1,10 @@
 /**
  * @file TypeRegistry.h
  * @brief 리플렉션 형식 정보를 등록하고 찾는 TypeRegistry 입니다.
- * @details 형식 정보는 포인터로만 다룬다 — `TypeInfo` · `EnumInfo` 의 멤버를 읽는 파일이 그 헤더를 직접 include 한다. 생성 코드의 등록자는 `DescRegistrar.h` 다.
+ * @details 형식 정보는 포인터로만 다룬다 — `TypeInfo` · `EnumInfo` 의 멤버를 읽는 파일이 그 헤더를 직접 include 한다. 생성 코드의 등록자는 `DescAutoRegister.h` 다.
  */
 #pragma once
-#include "Core/Concurrency/atomic.h"
+#include "Core/Base/atomic.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/CoreMinimal.h"
 #include "Core/String/Name/NameHashIndex.h"
@@ -43,10 +43,10 @@ namespace sw
         TypeRegistry& operator=( const TypeRegistry& ) = delete;
 
         // ------------------------------------------------------------------------------
-        // 2) 모듈 일괄 등록: registrar 체인을 맵에 넣고, 핫 리로드 때 모듈 단위로 해제한다
+        // 2) 모듈 일괄 등록: 등록자 사슬을 맵에 넣고, 핫 리로드 때 모듈 단위로 해제한다
         // ------------------------------------------------------------------------------
         /** @brief 모듈의 대기 중인 Type/Enum 등록기 체인을 등록합니다. */
-        void registerPendingTypes( TypeRegistrar* pClassHead, EnumRegistrar* pEnumHead );
+        void registerPendingTypes( TypeAutoRegister* pClassHead, EnumAutoRegister* pEnumHead );
         /**
          * @brief 해당 모듈이 등록한 타입을 모두 해제합니다.
          * @details 엔진에서는 핫 리로드(개발 빌드)만 부르지만 모든 구성에서 컴파일한다. 구성마다 있고 없는 API 는 부르는 쪽(테스트)마다
@@ -55,7 +55,7 @@ namespace sw
         void unregisterTypesByModule( string_view moduleName );
         /**
          * @brief 호스트의 모든 타입 공급자(엔진, GameFramework, 킷, 게임 모듈)가 등록을 끝냈다고 기록합니다. 기동 단계 `ModuleLoadStage` 가 부릅니다.
-         * @details 씬을 읽는 쪽(`SceneSubsystem::requestLoadFuture`, `SceneCooker::cookAllScenes`)은 이 뒤에만 읽는다. 그 전에 읽으면 아직 올라오지
+         * @details 씬을 읽는 쪽(`SceneSubsystem::loadSceneAsync`, `SceneCooker::cookAllScenes`)은 이 뒤에만 읽는다. 그 전에 읽으면 아직 올라오지
          *          않은 모듈의 컴포넌트가 `MissingComponent` 로 생성된다. 핫 리로드가 모듈을 언로드했다 다시 로드해도 이 값은 내리지 않는다.
          *          그 사이에 만든 씬은 세대를 비교해 다시 만든다(`SceneSubsystem::updateTransitions`).
          */
@@ -95,19 +95,11 @@ namespace sw
          * @brief 타입 테이블이 바뀔 때마다 오르는 세대입니다. 기록해 둔 빈 결과(`TypeLookupCache` 의 미등록, 찾지 못한 부모)를
          *        다시 찾을지 이 값으로 정합니다.
          * @details 타입 · 열거형의 등록, 별칭, 모듈 해제, 레지스트리 파괴 모두에서 오른다. 0 은 "아직 아무것도 등록되지 않음"이다.
-         *          레지스트리는 엔진에 하나뿐이라 정적 함수다(서비스 조회 없이 읽는다). 인라인 경로는 `getTypeTableGeneration` 이 같은 값을 읽는다.
+         *          레지스트리는 엔진에 하나뿐이라 정적 함수다(서비스 조회 없이 읽는다). 인라인 경로는 `TypeTableGeneration::getCurrent` 가 같은 값을 읽는다.
          *          `findType` 이 반환한 포인터는 이 레지스트리가 살아 있는 동안 유효하다(묘비, 다시 등록되면 물러난 판). 살아 있는지는
          *          `TypeInfo::isAlive()` 가 알려 준다. 레지스트리보다 오래 사는 캐시는 세대를 담은 칸(`TypeCacheSlot`)에 둔다.
          */
         static uint32 getGeneration();
-        /**
-         * @brief 엔진이 묶은 타입 표입니다. 묶이기 전이면 멈춥니다.
-         * @details 이 형식의 서브시스템 칸(`engine::getSubsystem<TypeRegistry>()` 가 읽는 칸)을 읽는다. 반사 몸통은 Engine 아래 층이라 엔진 창구를 include 하지 못해
-         *          이것으로 찾는다. 칸의 정의와 바인딩은 엔진의 등록 줄(`ReflectionSubsystem.cpp`)이 한다.
-         */
-        static TypeRegistry& getBound();
-        /** @brief `getBound` 와 같은 칸입니다. 묶이기 전(엔진 없는 도구 · 테스트)이면 nullptr 입니다. */
-        static TypeRegistry* findBound();
         /**
          * @brief 이름, FQN, 별칭으로 EnumInfo 를 찾습니다. 어느 이름으로 찾든 같은 객체이고, 다른 enum 이 더 등록돼도 주소는 바뀌지 않습니다.
          * @details 모듈이 언로드되면 nullptr 를 반환하지만 객체는 남는다(묘비). 같은 FQN 이 다시 등록되면 새 객체가 서고 옛 것은 내용 그대로 남는다(세대가 오른다).
@@ -142,7 +134,7 @@ namespace sw
             return findEnumByTypeFqn( typeFqn<E>() );
         }
 
-        /** @brief 지금까지 상속 캐시를 다시 지은 타입 수의 누계입니다(`relinkAffectedLocked`, 계측 — `engine::registerModuleTypes` 가 모듈마다 차이를 남긴다). */
+        /** @brief 지금까지 상속 캐시를 다시 지은 타입 수의 누계입니다(`relinkAffectedLocked`, 계측 — `engine::ModuleRegistrationUtil::registerModuleTypes` 가 모듈마다 차이를 남긴다). */
         uint64 getInheritedCacheInvalidations() const { return _inheritedCacheInvalidations.load( std::memory_order_relaxed ); }
 
         /** @brief 등록된 모든 고유 TypeInfo를 순회합니다. */
@@ -181,6 +173,20 @@ namespace sw
         hashed_string findWireTypeNameByHash( uint32 nameHash ) const;
 
     private:
+        // 형식으로 묻는 조회(`getEnumName( value )` · `T::StaticType()` · `TypeInfo::getParentType`)는 받는 인자에 문맥이 없어 묶인 표를 스스로 찾는다. 그 형식만 친구이고,
+        // 나머지 코드는 `engine::` · `game::` · `editor::getSubsystem<TypeRegistry>()` 나 인자로 받는다.
+        friend struct EnumNameCache;
+        friend struct PropertyInfo;
+        friend struct TypeInfo;
+        friend struct TypeLookupCache;
+
+        /**
+         * @brief 엔진이 묶은 타입 표입니다. 묶이기 전(엔진 없는 도구 · 테스트)이면 nullptr 입니다.
+         * @details 이 형식의 서브시스템 칸(`engine::getSubsystem<TypeRegistry>()` 가 읽는 칸)을 읽는다. 반사 몸통은 Engine 아래 층이라 엔진 창구를 include 하지 못해
+         *          이것으로 찾는다. 칸의 정의와 바인딩은 엔진의 등록 줄(`ReflectionSubsystem.cpp`)이 한다.
+         */
+        static TypeRegistry* findBound();
+
         /**
          * @brief 별칭(이름을 바꾸기 전의 이름)을 이미 등록된 canonical TypeInfo 에 연결합니다(직렬화와 컴포넌트 키 호환).
          * @details `registerType` 이 서술자의 별칭(`REFLECT( Alias = … )`)마다 부른다. 별칭이 이미 다른 살아 있는 타입을 가리키면 덮지 않고 오류다(`Reflection.TypeAliasConflict`).
@@ -222,13 +228,13 @@ namespace sw
          */
         static const TypeInfo* findAliveTypeLocked( const void* pContext, const hashed_string& name ) SW_NO_THREAD_SAFETY_ANALYSIS;
         /** @brief 자손 찾기의 뿌리 타입 집합입니다. 정의는 TypeRegistry.cpp 다 — 등록 길(차가운 경로)만 쓰므로 헤더가 unordered_set 을 끌지 않게 숨겼다. */
-        struct TypeRootSet;
+        struct TypeInvalidationRoots;
         /**
          * @brief @p uniqueRoot 의 타입이거나 그 자손인 살아 있는 타입을 @p outListType 에 더합니다(잠금 안). 부모 이름을 걸어 올라가 본다 — 타입 수 × 사슬 깊이.
          * @details 상속 캐시를 비우고 다시 짓는 범위다. 예전에는 등록 한 번마다 모든 타입을 비워 무관한 키트 하나가 오를 때도 모든 상속 목록이
          *          다시 지어졌다(밖에서 든 `const PropertyInfo*` 가 매달리고 등록이 O(타입²)). 언리얼도 클래스를 다시 올릴 때 그 자식 클래스만 다시 잇는다.
          */
-        void collectAffectedLocked( const TypeRootSet& uniqueRoot, vector<TypeInfo*>& outListType ) const SW_REQUIRES_LOCK( _mutex );
+        void collectAffectedLocked( const TypeInvalidationRoots& uniqueRoot, vector<TypeInfo*>& outListType ) const SW_REQUIRES_LOCK( _mutex );
         /**
          * @brief @p listType 의 부모 포인터 · 조상 표 · 상속 목록을 독점 잠금 안에서 새 값으로 바꿉니다(상속 목록은 새 판을 지어 원자 교체 — `TypeInheritedPropertySlot`).
          * @details 이것들을 쓰는 쪽은 이 함수 하나다(레지스트리 타입). 읽기(캐스트 · 사슬 걷기 · 상속 목록)는 잠금 없이 원자값만 보고, 비는 틈이 없다.
@@ -244,7 +250,9 @@ namespace sw
          */
         void assignWireTypeNameLocked( const hashed_string& name, const hashed_string& wireName, WireTypeKind kind, string& inoutClash ) SW_REQUIRES_LOCK( _mutex );
         /** @brief 내려가는 이름 @p name 을 해시 표에서 뺍니다(잠금 안). 같은 해시에 든 것이 다른 이름이거나 종류가 @p kind 가 아니면 남의 항목이라 두고 false 입니다. */
-        bool eraseWireTypeNameLocked( const hashed_string& name, WireTypeKind kind ) SW_REQUIRES_LOCK( _mutex );
+        bool removeWireTypeNameLocked( const hashed_string& name, WireTypeKind kind ) SW_REQUIRES_LOCK( _mutex );
+        /** @brief @p listType 의 칸이 기반 형식의 칸(이름 · 옛 이름)과 같은 이름이면 오류를 남깁니다(잠금 밖, 상속 목록을 지은 뒤). */
+        static void reportHiddenBaseProperties( const vector<TypeInfo*>& listType );
         /** @brief @p listType 마다 상속 포함 필드 이름 · 옛 이름의 32 비트 해시가 겹치는지 보고 겹치면 오류를 남깁니다(잠금 밖, 상속 목록을 지은 뒤). */
         static void reportFieldNameHashClashes( const vector<TypeInfo*>& listType );
 
@@ -304,7 +312,7 @@ namespace sw
         /** @brief `registerPendingTypes` 의 깊이입니다. 0 이 아니면 `registerClass` · 별칭은 바뀐 타입만 모으고(`_pBatchRoot`), 배치 끝이 자손을 한 번에 찾아 다시 짓는다. */
         uint32 _batchDepth SW_GUARDED_BY( _mutex ){ 0 };
         /** @brief 이 배치에서 다시 등록됐거나 별칭이 붙은 타입입니다. 생성자가 만들고 비지 않는다. */
-        unique_ptr<TypeRootSet> _pBatchRoot SW_GUARDED_BY( _mutex );
+        unique_ptr<TypeInvalidationRoots> _pBatchRoot SW_GUARDED_BY( _mutex );
 
         SW_SUBSYSTEM_SLOT( TypeRegistry, Required, GameVisible );
     };

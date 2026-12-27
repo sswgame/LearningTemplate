@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 명상터 — 들어오면 focus 어빌리티를 쓴다(60 초 버프, 쓰면 숙련이 오른다). -->
+<ZoneProfile>
+	<_listModule>
+		<ZoneBehaviorDef _name="use" _kind="Action">
+			<_listParam>
+				<ZoneParamDef _name="on" _value="Enter" />
+				<ZoneParamDef _name="do" _value="ability.activate(ability=GA_HeroFocus)" />
+			</_listParam>
+		</ZoneBehaviorDef>
+	</_listModule>
+</ZoneProfile>

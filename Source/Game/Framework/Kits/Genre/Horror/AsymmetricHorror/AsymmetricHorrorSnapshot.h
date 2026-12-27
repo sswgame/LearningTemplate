@@ -44,10 +44,7 @@ namespace sw
         PROPERTY()
         SurvivorActivity _activity{ SurvivorActivity::None };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 발전기 하나의 보이는 상태입니다. 진행과 표시를 한 원소에 두어 두 목록의 길이가 어긋나는 모양을 없앱니다. */
     REFLECT()
     struct AsymmetricHorrorGeneratorSnapshot
@@ -58,10 +55,7 @@ namespace sw
         PROPERTY( Min = 0, Max = 7 )
         uint8 _flag{ 0 }; ///< 비트 0 은 완료, 1 은 걷어차임, 2 는 막힘이다
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 한 걸음의 판 전체 상태입니다. 같은 스냅샷은 항상 같은 바이트가 나옵니다(결정적). */
     REFLECT()
     struct SW_KIT_API AsymmetricHorrorSnapshot

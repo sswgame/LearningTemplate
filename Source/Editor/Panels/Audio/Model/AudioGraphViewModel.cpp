@@ -133,14 +133,14 @@ namespace sw::editor
         if ( _previewID.isValid() == false || isPreviewAudioReady() == false )
             return;
         editor::getSubsystem<AudioSubsystem>().getEngine().stop( _previewID, Duration::fromSeconds( 0.05 ) );
-        _previewID = AudioPlayingID{};
+        _previewID = SoundPlayingID{};
     }
 
     void AudioGraphViewModel::refreshPreview()
     {
         const bool bPreviewStarted = _previewID.isValid() && isPreviewAudioReady();
         if ( bPreviewStarted && editor::getSubsystem<AudioSubsystem>().getEngine().isPlaying( _previewID ) == false )
-            _previewID = AudioPlayingID{};
+            _previewID = SoundPlayingID{};
     }
 
     void AudioGraphViewModel::beginCanvasFrame()
@@ -296,14 +296,14 @@ namespace sw::editor
         return outbInput == false || AudioGraphRegistry::getNodeType( _editGraph._listNode[outNodeIndex]._type )._bSource == false;
     }
 
-    bool AudioGraphViewModel::tryDecodeLinkID( uint32 linkID, uint32& outReaderIndex, uint32& outInputSlot ) const
+    bool AudioGraphViewModel::tryDecodeLinkID( uint32 linkID, uint32& outReaderIndex, uint32& outInputKey ) const
     {
         const optional<uint32> readerIndex = findNodeIndexByID( linkID / kLinkScale );
         if ( readerIndex.has_value() == false )
             return false;
         outReaderIndex = *readerIndex;
-        outInputSlot   = linkID % kLinkScale;
-        return outInputSlot < _editGraph._listNode[outReaderIndex]._listInput.size();
+        outInputKey    = linkID % kLinkScale;
+        return outInputKey < _editGraph._listNode[outReaderIndex]._listInput.size();
     }
 
     bool AudioGraphViewModel::connect( AudioGraphDef& inoutDef, uint32 fromIndex, uint32 toIndex )
@@ -346,7 +346,7 @@ namespace sw::editor
             return false;
         AudioGraphNodeDef node;
         node._name           = EditorNaming::makeUniqueInterned( AudioGraphRegistry::getNodeType( type )._pName, "", [&inoutDef]( const hashed_string& name )
-                  { return inoutDef.findNodeIndex( name ).has_value(); } );
+        { return inoutDef.findNodeIndex( name ).has_value(); } );
         node._type           = type;
         node._editorPosition = canvasPosition;
         outNodeIndex         = static_cast<uint32>( inoutDef._listNode.size() );

@@ -14,6 +14,7 @@
 #include "Engine/Data/Content/AssetPaths.h"
 #include "Engine/Data/Serialization/Compose/AssetComposer.h"
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
+#include "Engine/Data/Serialization/XML/XMLFields.h"
 #include "Engine/System/Config/GameConfig.h"
 
 namespace sw::editor
@@ -24,16 +25,18 @@ namespace sw::editor
         {
             static constexpr const utf8* kSessionPresetName = "editor_session";
             static constexpr const utf8* kRootName          = "GlobalVariablesPreset";
+            static constexpr const utf8* kVariableTag       = "Var";
 
             static void appendVariable( XMLNode& root, const GlobalVariableInfo& info )
             {
-                XMLNode varNode = root.appendChild( "Var" );
-                varNode.setAttribute( "name", info._name );
-                varNode.setAttribute( "type", info.getTypeName() );
-                varNode.setAttribute( "value", info.getValueAsString() );
+                GlobalVariablePresetEntryDef def;
+                def._name  = info._name;
+                def._type  = info.getTypeName();
+                def._value = info.getValueAsString();
+                XMLFields::writeProperties( root.appendChild( kVariableTag ), def );
             }
 
-            /** @brief 문서의 변수 줄마다 `func( info, value )` 를 부릅니다. 등록되지 않은 이름은 건너뜁니다. */
+            /** @brief 문서의 변수 줄마다 `func( info, value )` 를 부릅니다. 등록되지 않은 이름과 칸이 틀린 줄(오류를 남긴다)은 건너뜁니다. */
             template <typename TFunc>
             static void forEachVariable( const XMLDocument& doc, TFunc&& func )
             {
@@ -41,15 +44,12 @@ namespace sw::editor
                 if ( root.isValid() == false )
                     return;
                 GlobalVariableManager& gvm = editor::getSubsystem<GlobalVariableManager>();
-                for ( const XMLNode varNode : root.children( "Var" ) )
+                for ( const XMLNode varNode : root.children( kVariableTag ) )
                 {
-                    const utf8* pName  = varNode.findAttribute( "name" );
-                    const utf8* pValue = varNode.findAttribute( "value" );
-                    if ( pName == nullptr || pValue == nullptr )
-                        continue;
-                    GlobalVariableInfo* pInfo = gvm.findVariable( pName );
+                    const auto [def, bRead]   = XMLFields::readPropertiesAndReport<GlobalVariablePresetEntryDef>( varNode, kRootName );
+                    GlobalVariableInfo* pInfo = bRead ? gvm.findVariable( def._name ) : nullptr;
                     if ( pInfo != nullptr )
-                        func( *pInfo, pValue );
+                        func( *pInfo, def._value.c_str() );
                 }
             }
         };
@@ -57,7 +57,7 @@ namespace sw::editor
 
     AbsolutePath EditorGlobalVariableCommands::getPresetFolderPath()
     {
-        // 앱이 쓰는 상태라 팩 밖이다 — 팩 안(`data/presets/globalvars`)에 두면 쿠킹이 게임 팩에 싣는다. 팩마다 폴더를 나눈다.
+        // 앱이 쓰는 상태라 팩 밖이다 — 팩 안(`definitions/presets/globalvars`)에 두면 쿠킹이 게임 팩에 싣는다. 팩마다 폴더를 나눈다.
         const AbsolutePath stateDir = EditorPaths::getEditorStateFolder();
         if ( stateDir.empty() )
             return {};
@@ -67,21 +67,23 @@ namespace sw::editor
 
     DiskPath EditorGlobalVariableCommands::getComponentPresetFolderPath()
     {
-        return EditorPaths::findContentFolder( PathText::joinPath( PathText::joinPath( editor::getSubsystem<const GameConfig>()._packRoot.get(), constant::path::kDataFolder ), constant::path::kPresetsFolder ) );
+        return EditorPaths::findContentFolder( PathUtil::joinPath( PathUtil::joinPath( editor::getSubsystem<const GameConfig>()._packRoot.get(), constant::path::kDefinitionsFolder ), constant::path::kPresetsFolder ) );
     }
 
     vector<DiskPath> EditorGlobalVariableCommands::collectComponentPresetFolderPaths()
     {
-        return EditorPaths::collectGamePackFolders( PathText::joinPath( constant::path::kDataFolder, constant::path::kPresetsFolder ) );
+        return EditorPaths::collectGamePackFolders( PathUtil::joinPath( constant::path::kDefinitionsFolder, constant::path::kPresetsFolder ) );
     }
 
     string EditorGlobalVariableCommands::makePresetText( string_view presetName )
     {
         GlobalVariableManager& gvm = editor::getSubsystem<GlobalVariableManager>();
 
-        XMLDocument doc;
-        XMLNode     root = doc.appendRoot( EditorGlobalVariableCommandsInternal::kRootName );
-        root.setAttribute( "name", string{ presetName } );
+        XMLDocument             doc;
+        XMLNode                 root = doc.appendRoot( EditorGlobalVariableCommandsInternal::kRootName );
+        GlobalVariablePresetDef head;
+        head._name = presetName;
+        XMLFields::writeProperties( root, head );
 
         vector<GlobalVariableInfo*> listVariable;
         gvm.collectVariables( listVariable );

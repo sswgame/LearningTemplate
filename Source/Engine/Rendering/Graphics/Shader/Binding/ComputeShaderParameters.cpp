@@ -2,6 +2,8 @@
 
 #include "Engine/Rendering/Graphics/Shader/Binding/ComputeShaderParameters.h"
 
+#include "Core/Registry/RegistrationList.h"
+
 #include "Engine/Rendering/Graphics/RHI/IRHICommandList.h"
 #include "Engine/Rendering/Graphics/Shader/Binding/ShaderBindingLayout.h"
 #include "Engine/Rendering/Graphics/Shader/Binding/ShaderBindingSlots.h"
@@ -38,6 +40,8 @@ namespace sw
         }
     } // namespace
 
+    SW_DEFINE_REGISTRATION_LIST( ComputeShaderRegistration::getEntries, const ComputeShaderRegistration, "ComputeShaderRegistry", RegistrationOrder::Insertion )
+
     ComputeShaderBindings::ComputeShaderBindings()
         : _pInfo{ nullptr }
         , _count{ 0 }
@@ -73,7 +77,10 @@ namespace sw
             }
             // 에뮬 RW 칸(g_SwRWSlot0..2)은 공용 도우미(`Bindless::loadRwTexture2D` · `storeRwTexture2D`)가 셋 모두 선언하고, 패스가 `bindComputeRWTexture` 로 칸 서수와 번호를 함께 건다.
             // 표 밖이고 걸지 않은 칸은 빈 채로 둔다(에뮬 백엔드의 빈 UAV 는 0 을 읽고 쓰기를 버린다). 다른 자원은 표가 모르면 거절한다.
-            if ( found == table._count && shaderslot::emulated::isRWTextureName( slot._name.view() ) )
+            if ( found == table._count && shaderslot::ShaderFieldNameUtil::isRWTextureName( slot._name.view() ) )
+                continue;
+            // 셰이더 메시지 링은 컨텍스트가 PSO 를 걸 때 건다(`IRHICommandContext::bindGPUMessageRing`). 메시지를 쓰는 셰이더마다 표에 적지 않는다.
+            if ( found == table._count && slot._name.view() == string_view( shaderslot::resname::kGPUMessageRing ) )
                 continue;
             if ( found == table._count )
             {
@@ -109,9 +116,25 @@ namespace sw
         return true;
     }
 
-    bool ComputeShaderBindings::apply( IRHIPassCommandList& commands, RHIPipelineStateHandle pso, const ComputeShaderParameterInfo* pInfo, const uint32* pValues ) const
+    bool ComputeShaderBindings::isResolvedFor( const ComputeShaderParameterTable& table ) const
     {
-        if ( _pInfo != pInfo || pso == nullptr )
+        if ( _pInfo == table._pInfo )
+            return true;
+        const bool bBothFilled = _pInfo != nullptr && table._pInfo != nullptr;
+        if ( bBothFilled == false || _count != table._count )
+            return false;
+        for ( uint32 ordinal = 0; ordinal < _count; ++ordinal )
+        {
+            const bool bSameRow = _pInfo[ordinal]._kind == table._pInfo[ordinal]._kind && string_view( _pInfo[ordinal]._pName ) == string_view( table._pInfo[ordinal]._pName );
+            if ( bSameRow == false )
+                return false;
+        }
+        return true;
+    }
+
+    bool ComputeShaderBindings::apply( IRHIPassCommandList& commands, RHIPipelineStateHandle pso, const ComputeShaderParameterTable& table, const uint32* pValues ) const
+    {
+        if ( pso == nullptr || isResolvedFor( table ) == false )
         {
             SW_LOG_ERROR_ID( "ComputeShaderBindings.PipelineTableMismatch", "A compute pipeline was applied with another shader's parameter table (or without a PSO) - the dispatch is skipped" );
             return false;
@@ -129,7 +152,7 @@ namespace sw
                     commands.bindComputeConstantBuffer( RHIBufferSRVIndex{ value }, slot );
                     break;
                 case ComputeShaderParameterKind::Buffer:
-                    commands.bindComputeShaderResource( RHIBufferSRVIndex{ value }, slot );
+                    commands.bindComputeStructuredBuffer( RHIBufferSRVIndex{ value }, slot );
                     break;
                 case ComputeShaderParameterKind::UAV:
                     commands.bindComputeUAV( RHIUnorderedAccessIndex{ value }, slot );

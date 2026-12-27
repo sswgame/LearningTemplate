@@ -48,10 +48,7 @@ namespace sw
                    _bHandBrake == other._bHandBrake;
         }
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class WheeledVehicleComponent
      * @brief 물리 차입니다(언리얼 Chaos Vehicle · 유니티 WheelCollider 의 자리). 바퀴는 차축 목록(`_listAxle`)이 정합니다(차체 기준, 앞 +Z, 붙는 높이

@@ -12,9 +12,9 @@
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
 #include "Engine/Platform/Input/Map/GameInputView.h"
 #include "Engine/World/Object/Component/SceneComponent.h"
-#include "Engine/World/Object/GameObject/DerivedKey.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
+#include "Engine/World/Object/GameObject/SpawnedChildKey.h"
 
 #include "Game/Framework/Kits/Genre/Simulation/Farming/Component/FarmAutoFarmerAIComponent.h"
 #include "Game/Framework/Kits/Genre/Simulation/Farming/Component/FarmLifeGameModeComponent.h"
@@ -42,8 +42,8 @@ namespace sw
         struct FarmGameModeComponentInternal
         {
             /** @brief 이 길이보다 짧은 이동 의도는 걷지 않는다(스틱 떨림) — 걸음 판정과 이동이 같은 문턱을 쓴다. */
-            static constexpr float32    kMinMoveLength = 1.0e-4f;
-            static constexpr FormatDesc kStateFormat{ "FARM" };
+            static constexpr float32         kMinMoveLength = MathUtil::kLooseEpsilon;
+            static constexpr StateFormatDesc kStateFormat{ "FARM" };
 
             static constexpr float32 kRainingWetness   = 0.5f;
             static constexpr float32 kGameSecondsInDay = static_cast<float32>( constant::time::kSecondsPerDay ); ///< 판 상태 날씨의 시간 단위(하루 = 86400 게임 초, `GameStateComponent::update`)
@@ -66,7 +66,7 @@ namespace sw
             }
 
             /** @brief 폰 버튼 이름입니다. `FarmButton` 순서이며 입력 맵 묶음의 액션 이름과 같습니다. */
-            static constexpr auto kArrButtonName = makeKeyedEnumTable<FarmButton, const utf8*>( {
+            static constexpr auto kArrButtonName = EnumArray<FarmButton, const utf8*>::makeKeyed( {
                 {       FarmButton::Tool1,                "Farm.Tool1"},
                 {       FarmButton::Tool2,                "Farm.Tool2"},
                 {       FarmButton::Tool3,                "Farm.Tool3"},
@@ -85,10 +85,7 @@ namespace sw
             } );
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     FarmGameModeComponent::FarmGameModeComponent( GameObject& owner )
         : GameModeComponent{ owner }
         , _pCropCatalog{}
@@ -130,8 +127,8 @@ namespace sw
     {
         const GameObject* const      pPlayerState = findPlayerState();
         const WalletComponent* const pWallet      = pPlayerState != nullptr ? pPlayerState->getComponent<WalletComponent>() : nullptr;
-        if ( pWallet != nullptr )
-            MinigameResultValue::addMoney( outListValue, pWallet->getWallet().getBalance( _shipment.getCurrency() ) - _startingGold );
+        if ( pWallet != nullptr && _pCropCatalog.get() != nullptr ) // 밭이 열리지 못한 판은 카탈로그가 없다
+            MinigameResultValue::addMoney( outListValue, pWallet->getWallet().getBalance( _pCropCatalog->getCurrency() ) - _startingGold );
     }
 
     void FarmGameModeComponent::updateGame( GameSeconds frameTime )
@@ -191,6 +188,11 @@ namespace sw
         _selectedSeedIndex = _listSeed.empty() ? 0 : MathUtil::clamp( _selectedSeedIndex, 0, static_cast<int32>( _listSeed.size() ) - 1 );
     }
 
+    hashed_string FarmGameModeComponent::getCurrency() const
+    {
+        return _pCropCatalog.get() != nullptr ? _pCropCatalog->getCurrency() : hashed_string{};
+    }
+
     int32 FarmGameModeComponent::getStamina() const
     {
         return static_cast<int32>( MathUtil::round( _needs.getValue( FarmGameModeComponentInternal::getStaminaName() ) ) );
@@ -201,9 +203,9 @@ namespace sw
         _lastLoggedHour = -1; // 상태 로그를 거르는 값이라 규칙은 읽지 않는다. 복원한 시각을 다시 찍게 비운다
     }
 
-    bool FarmGameModeComponent::findTargetTile( int32& outX, int32& outY ) const
+    bool FarmGameModeComponent::tryGetTargetTile( int32& outX, int32& outY ) const
     {
-        // 판이 열리기 전에도 불린다(`FarmerComponent` 가 매 틱 묻는다 — 에디터 허브 시나리오에서 열기 전 틱이 계약 위반으로 멈췄다). 밭이 없으면 칸도 없다.
+        // 판이 열리기 전에도 불린다(`FarmerViewComponent` 가 매 틱 묻는다 — 에디터 허브 시나리오에서 열기 전 틱이 계약 위반으로 멈췄다). 밭이 없으면 칸도 없다.
         if ( _field.has_value() == false )
             return false;
         const float3 target = _playerPosition + _facing * _reach;
@@ -285,10 +287,9 @@ namespace sw
         }
         ++_fieldRevision; // 새 밭이다
         _shipment = FarmShippingBin{};
-        _shipment.setCurrency( _pCropCatalog->getCurrency() ); // 정산 · 씨앗 값 · 시작 돈이 작물 카탈로그의 통화 하나를 쓴다
         // 시작 돈과 씨앗은 새 판에만 준다. 복원한 판에 덧쌓이지 않게 하기 위해서다.
         if ( pWallet->isFreshGame() )
-            pWallet->getWallet().add( _shipment.getCurrency(), _startingGold );
+            pWallet->getWallet().add( _pCropCatalog->getCurrency(), _startingGold );
         if ( pBag->isFreshGame() )
             (void)pBag->requireInventory().addItem( _pCropCatalog->getCrops().front()._seedItem, _startingSeedCount );
         _dayStarted     = pState->getClock().getDay();
@@ -316,12 +317,12 @@ namespace sw
         if ( _autoPlay.isStale( manager, pPawn, isAutoPlayOn() ) == false )
             return;
         // 자동 농부는 빙의 전에 따를 디렉터를 받는다(세운 자리에서).
-        (void)_autoPlay.sync( manager, *pPawn, isAutoPlayOn(), [this, &manager]()
+        (void)_autoPlay.sync( manager, *pPawn, isAutoPlayOn(), [this, &manager]
         {
-            GameObject* const                pObject = spawnPrefab( manager, _autoFarmerPrefab, DerivedKey::make( 0, 0 ), "FarmAutoFarmer" ); // 한 번에 하나라 열쇠 하나
+            GameObject* const                pObject = spawnPrefab( manager, _autoFarmerPrefab, SpawnedChildKey::make( 0, 0 ), "FarmAutoFarmer" ); // 한 번에 하나라 열쇠 하나
             FarmAutoFarmerAIComponent* const pFarmer = pObject != nullptr ? pObject->getComponent<FarmAutoFarmerAIComponent>() : nullptr;
             if ( pFarmer != nullptr )
-                pFarmer->assignGameMode( getOwner().getHandle() );
+                pFarmer->linkGameMode( getOwner().getHandle() );
             return pObject;
         } );
     }
@@ -421,13 +422,13 @@ namespace sw
             SW_LOG_INFO_ID( "FarmGameMode.TooTiredPressZ", "[Farm] too tired - press Z to sleep" );
             return false;
         }
-        (void)_needs.change( _staminaCatalog, FarmGameModeComponentInternal::getStaminaName(), static_cast<float32>( -cost ) );
+        (void)_needs.addValue( _staminaCatalog, FarmGameModeComponentInternal::getStaminaName(), static_cast<float32>( -cost ) );
         return true;
     }
 
     void FarmGameModeComponent::restoreStamina( int32 amount )
     {
-        (void)_needs.change( _staminaCatalog, FarmGameModeComponentInternal::getStaminaName(), static_cast<float32>( amount ) );
+        (void)_needs.addValue( _staminaCatalog, FarmGameModeComponentInternal::getStaminaName(), static_cast<float32>( amount ) );
     }
 
     void FarmGameModeComponent::waterTiles( int32 count )
@@ -470,7 +471,7 @@ namespace sw
     {
         int32 x = 0;
         int32 y = 0;
-        if ( findTargetTile( x, y ) == false )
+        if ( tryGetTargetTile( x, y ) == false )
             return;
         const int32 cost = getToolStaminaCost( _tool );
         if ( getStamina() < cost )
@@ -522,14 +523,17 @@ namespace sw
             }
             case FarmTool::Hand:
             {
+                if ( pBag == nullptr )
+                    return;
+                Inventory&    bag = pBag->requireInventory();
                 hashed_string produce;
-                int32         count = 0;
-                result              = requireField().harvest( x, y, produce, count );
+                int32         count   = 0;
+                const int32   quality = requireField().computeHarvestQuality( x, y ); // 거두면 칸이 비므로 먼저 읽는다
+                result                = requireField().harvest( x, y, produce, count, &bag );
                 if ( result == FarmActionResult::Done && count > 0 )
                 {
-                    // 가방이 차면 덜 들어간다(남은 것은 밭에서 사라진다). 실제로 넣은 수를 적는다.
-                    const int32 added = pBag != nullptr ? pBag->requireInventory().addItem( produce, count ) : 0;
-                    SW_LOG_INFO_ID( "FarmGameMode.HarvestedXBag", "[Farm] harvested %# x%# (%# into the bag)", produce.c_str(), count, added );
+                    const int32 added = bag.addItem( produce, count, quality );
+                    SW_LOG_INFO_ID( "FarmGameMode.HarvestedXBag", "[Farm] harvested %# x%# (%# into the bag, quality %#)", produce.c_str(), count, added, quality );
                     getSoundQueue().queueEvent( _harvestSound );
                 }
                 break;
@@ -537,7 +541,7 @@ namespace sw
         }
         if ( result == FarmActionResult::Done )
         {
-            (void)_needs.change( _staminaCatalog, FarmGameModeComponentInternal::getStaminaName(), static_cast<float32>( -cost ) );
+            (void)_needs.addValue( _staminaCatalog, FarmGameModeComponentInternal::getStaminaName(), static_cast<float32>( -cost ) );
             _lastUsedTool = _tool;
             ++_toolUseCount;
             ++_fieldRevision;
@@ -606,13 +610,13 @@ namespace sw
             SW_LOG_INFO_ID( "FarmGameMode.BagFullNoRoom", "[Farm] the bag is full - no room for %#", pCrop->_seedItem.c_str() );
             return false;
         }
-        if ( wallet.trySpend( _shipment.getCurrency(), pCrop->_seedPrice ) == false )
+        if ( wallet.trySpend( _pCropCatalog->getCurrency(), pCrop->_seedPrice ) == false )
         {
             SW_LOG_INFO_ID( "FarmGameMode.NotEnoughGoldG", "[Farm] not enough gold for %# (%#G)", pCrop->_seedItem.c_str(), pCrop->_seedPrice );
             return false;
         }
         (void)bag.addItem( pCrop->_seedItem, 1 );
-        SW_LOG_INFO_ID( "FarmGameMode.BoughtGGLeft", "[Farm] bought %# (%#G) - %#G left", pCrop->_seedItem.c_str(), pCrop->_seedPrice, wallet.getBalance( _shipment.getCurrency() ) );
+        SW_LOG_INFO_ID( "FarmGameMode.BoughtGGLeft", "[Farm] bought %# (%#G) - %#G left", pCrop->_seedItem.c_str(), pCrop->_seedPrice, wallet.getBalance( _pCropCatalog->getCurrency() ) );
         return true;
     }
 
@@ -626,7 +630,10 @@ namespace sw
         const int64         earned       = _shipment.settleShipping( *_pCropCatalog, pWallet->getWallet(), _pGoods.get() );
         const hashed_string seasonBefore = clock.getSeasonName();
         const float32       hoursBefore  = static_cast<float32>( clock.getDay() ) * 24.0f + clock.getHour();
-        clock.advanceToHour( _stateSettings._clock._startHour ); // 수면. 다음 날 아침이 된다.
+        // 수면. 다음 날 아침이 된다. 시계를 감아 아침을 지난 채 쓰러지면 그 밤은 이미 지났다 — 하루를 더 넘기지 않는다.
+        const bool bMorningPassed = bPassedOut && _stateSettings._clock._startHour <= clock.getHour();
+        if ( bMorningPassed == false )
+            clock.advanceToHour( _stateSettings._clock._startHour );
         _dayStarted              = clock.getDay();
         _hourOfDay               = clock.getHour();
         const bool bSeasonChange = clock.getSeasonName() != seasonBefore;
@@ -640,8 +647,8 @@ namespace sw
         _needs.setValue( _staminaCatalog, FarmGameModeComponentInternal::getStaminaName(), static_cast<float32>( bPassedOut ? _maxStamina / 2 : _maxStamina ) );
         _playerPosition = _playerStart;
         _facing         = float3{ 0.0f, 0.0f, 1.0f };
-        SW_LOG_INFO_ID( "FarmGameMode.GoodMorningYearShipped", "[Farm] good morning - %# %#, year %# · shipped for %#G · gold %#G · %#%#", clock.getSeasonName().c_str(), clock.getDayOfSeason() + 1,
-                        clock.getYear(), earned, pWallet->getWallet().getBalance( _shipment.getCurrency() ), bRaining ? "rain" : "sunny",
+        SW_LOG_INFO_ID( "FarmGameMode.GoodMorningYearShipped", "[Farm] good morning - %# %#, year %# · shipped for %#G · gold %#G · %#%#", clock.getSeasonName().c_str(), clock.getDayOfSeason(),
+                        clock.getYear(), earned, pWallet->getWallet().getBalance( _pCropCatalog->getCurrency() ), bRaining ? "rain" : "sunny",
                         bSeasonChange ? " · a new season - out-of-season crops withered" : "" );
         _lastLoggedHour = -1;
     }
@@ -667,7 +674,7 @@ namespace sw
         if ( pState == nullptr )
             return;
         const WorldClock& clock       = pState->getClock();
-        const int32       hour        = clock.getHourInt();
+        const int32       hour        = clock.getWholeHour();
         const bool        bReportHour = hour != _lastLoggedHour && hour % 6 == 0;
         if ( bForce == false && bReportHour == false )
             return; // 매 프레임 오는 곳이다 — 플레이어 상태 찾기는 로그를 남길 때만 한다
@@ -679,7 +686,7 @@ namespace sw
         _lastLoggedHour      = hour;
         const CropDef* pCrop = _pCropCatalog->findCropBySeed( getSelectedSeed() );
         SW_LOG_INFO_ID( "FarmGameMode.YGoldGStamina", "[Farm] %# %# Y%# %#:%# · gold %#G · stamina %#/%# · tool %# · seed %# x%# · crops %# (ready %#)", clock.getSeasonName().c_str(),
-                        clock.getDayOfSeason() + 1, clock.getYear(), hour, clock.getMinute(), pWallet->getWallet().getBalance( _shipment.getCurrency() ), getStamina(), _maxStamina,
+                        clock.getDayOfSeason(), clock.getYear(), hour, clock.getMinute(), pWallet->getWallet().getBalance( _pCropCatalog->getCurrency() ), getStamina(), _maxStamina,
                         getEnumName( _tool ), pCrop != nullptr ? pCrop->_name.c_str() : "-", pBag->requireInventory().getItemCount( getSelectedSeed() ),
                         requireField().getCropCount(), requireField().getReadyCount() );
     }

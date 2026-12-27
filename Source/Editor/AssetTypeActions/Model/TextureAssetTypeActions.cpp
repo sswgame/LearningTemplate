@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#include "Core/File/PathText.h"
+#include "Core/File/PathUtil.h"
 
 #include "Editor/AssetTypeActions/EditorAssetThumbnailRenderer.h"
 #include "Editor/Common/Asset/Texture/TextureImporter.h"
@@ -21,9 +21,9 @@ namespace sw::editor
         {
         public:
             /** @brief 원본 이미지는 임포트한 DDS 를, 엔진 텍스처는 그 자신을 미리 본다. 원본 id(`raw/<x>/textures/…`)는 같은 상대 경로의 DDS 를 보고, 산출물 자리가 없는 이미지(원본 텍스처 폴더 밖)는 미리보기가 없다. */
-            string findImagePreviewPath( string_view path ) const override
+            string findImagePreviewPath( string_view path, const EditorAssetIndex& /*index*/ ) const override
             {
-                return string_view( PathText::getExtension( path ) ) == TextureImporter::kImportedExtension ? string( path ) : TextureImporter::makeImportedTexturePath( path );
+                return string_view( PathUtil::getExtension( path ) ) == TextureImporter::kImportedExtension ? string( path ) : TextureImporter::makeImportedTexturePath( path );
             }
 
             bool drawThumbnail( ImDrawList* pDrawList, const float2& minPosition, const float2& maxPosition ) const override
@@ -48,6 +48,6 @@ namespace sw::editor
         };
     } // namespace
 
-    SW_EDITOR_ASSET_TYPE( Texture, Texture2D::kAssetType.getNameText(), 300, "Texture", "Textures", nullptr, SW_EDITOR_ICON_NAME( "Texture" ), SW_THEME_COLOR_KEY( "Asset", "Texture" ), true, true,
+    SW_EDITOR_ASSET_TYPE( Texture, Texture2D::kAssetType.getNameText(), 300, "Texture", "Textures", "Texture Preview", SW_EDITOR_ICON_NAME( "Texture" ), SW_THEME_COLOR_KEY( "Asset", "Texture" ), true, true,
                           kArrTextureRule, nullptr, &s_textureActions );
 } // namespace sw::editor

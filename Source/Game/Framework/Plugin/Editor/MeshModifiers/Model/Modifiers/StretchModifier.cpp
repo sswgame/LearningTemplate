@@ -7,7 +7,7 @@
 #include "Game/Framework/Plugin/Editor/MeshModifiers/Model/Stack/MeshModifier.h"
 #include "Game/Framework/Plugin/Editor/MeshModifiers/Model/Stack/MeshModifierRegistry.h"
 
-#include "mesh/mesh_modifier_math.hlsli" // 점 변형 식(GPU mesh_modifier.hlsli 와 한 벌)
+#include "shared/mesh/mesh_modifier_math.hlsli" // 점 변형 식(GPU mesh_modifier.hlsli 와 한 벌)
 
 namespace sw::editor
 {
@@ -38,11 +38,8 @@ namespace sw::editor
         uint32 _volumeParam;
     };
 
-    SW_MESH_MODIFIER( StretchModifier, "stretch", "Stretch", "Deform", SW_MODIFIER_STRETCH );
-} // namespace sw::editor
+    SW_GAME_MESH_MODIFIER( StretchModifier, "stretch", "Stretch", "Deform", SW_MODIFIER_STRETCH );
 
-namespace sw::editor
-{
     /**
      * @brief 기즈모 중심을 기준으로 주축을 누르고 직교 방향을 넓히는 모디파이어입니다. 주축 배율 a = 1 - 양, 직교 배율 = 1 + 보존 · (1/√a - 1)입니다.
      * @details 보존 1 이면 a · (1/√a)² = 1 이라 부피가 그대로다. 양은 0.9 를 넘지 않아 a ≥ 0.1 이다. 양 0 이면 항등이다.
@@ -75,11 +72,8 @@ namespace sw::editor
         uint32 _preserveParam;
     };
 
-    SW_MESH_MODIFIER( SqueezeModifier, "squeeze", "Squeeze", "Deform", SW_MODIFIER_SQUEEZE );
-} // namespace sw::editor
+    SW_GAME_MESH_MODIFIER( SqueezeModifier, "squeeze", "Squeeze", "Deform", SW_MODIFIER_SQUEEZE );
 
-namespace sw::editor
-{
     /**
      * @brief 주축을 따라 단면을 키우거나 줄이는 모디파이어입니다. 배율 = 1 + 양 · t^곡률(t 는 상자 아래 0 · 위 1)입니다.
      */
@@ -107,11 +101,8 @@ namespace sw::editor
         uint32 _curveParam;
     };
 
-    SW_MESH_MODIFIER( TaperModifier, "taper", "Taper", "Deform", SW_MODIFIER_TAPER );
-} // namespace sw::editor
+    SW_GAME_MESH_MODIFIER( TaperModifier, "taper", "Taper", "Deform", SW_MODIFIER_TAPER );
 
-namespace sw::editor
-{
     /**
      * @brief 기즈모 중심에서 크기를 바꾸는 모디파이어입니다. 결과 = 위치 · 균일 배율 · 축별 배율(성분마다)입니다.
      * @details 모디파이어 공간 축(기즈모 회전을 뺀 축)마다 배율이 걸린다. 기본값(1, 1 1 1)은 항등이다.
@@ -142,5 +133,5 @@ namespace sw::editor
         uint32 _axisScaleParam;
     };
 
-    SW_MESH_MODIFIER( ScaleModifier, "scale", "Scale", "Deform", SW_MODIFIER_SCALE );
+    SW_GAME_MESH_MODIFIER( ScaleModifier, "scale", "Scale", "Deform", SW_MODIFIER_SCALE );
 } // namespace sw::editor

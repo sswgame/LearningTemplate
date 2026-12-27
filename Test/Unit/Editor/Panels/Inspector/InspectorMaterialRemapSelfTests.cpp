@@ -7,7 +7,6 @@
 
 #include "Core/File/FileUtil.h"
 
-#include "Editor/Common/Asset/ImportedAssetStore.h"
 #include "Editor/Common/Asset/ModelImport/ModelImportConfig.h"
 #include "Editor/Common/Asset/ModelImport/ModelImportMaterial.h"
 #include "Editor/Common/Asset/ModelImport/ModelImporter.h"
@@ -18,6 +17,7 @@
 
 #include "Engine/Data/Content/AssetGUID.h"
 #include "Engine/Data/Content/AssetPaths.h"
+#include "Engine/Data/Serialization/Inherit/DataInheritance.h"
 #include "Engine/Data/Serialization/Reference/AssetDatabase.h"
 
 namespace sw::editor
@@ -39,7 +39,7 @@ namespace sw::editor
             enum class Phase : uint8
             {
                 WaitExtracted, ///< 꺼낸 뒤 다시 임포트가 슬롯을 손 머티리얼로 돌리기를 기다린다
-                WaitCleared,   ///< 리맵을 지운 뒤 슬롯이 공유 저장소 머티리얼로 돌아오기를 기다린다
+                WaitCleared,   ///< 리맵을 지운 뒤 슬롯이 모델이 만든 머티리얼로 돌아오기를 기다린다
             };
 
             struct MaterialRemapTestState
@@ -49,10 +49,13 @@ namespace sw::editor
                     MaterialRemapTestState& probe = context.getTestState<MaterialRemapTestState>();
                     if ( context.getStepIndex() == 0 )
                         return probe.start( context );
-                    const string wood = ModelImportMaterial::findSharedMaterial( probe._sideFolder, "wood" );
+                    string woodText;
+                    (void)FileUtil::readOptionalTextFile( ModelImportMaterial::makeSlotPath( probe._sideFolder, "wood" ), woodText ); // 다시 임포트가 바꿔 쓰는 사이라 못 읽으면 다음에 다시 본다
+                    const string wood      = DataInheritance::findBasePath( woodText );
+                    const string woodRemap = DataInheritance::findBasePath( ModelImportMaterial::makeRemapMaterialText( "wood", probe._woodRemap ) ); // 부모 참조는 에셋 id 로 풀려 나온다
                     if ( probe._phase == Phase::WaitExtracted )
                     {
-                        const bool bApplied = wood == probe._woodRemap;
+                        const bool bApplied = wood == woodRemap;
                         if ( bApplied == false && context.getStepIndex() - probe._phaseStep < kMaxWaitSteps )
                             return test::TestStep::WaitStable;
                         if ( context.expect( bApplied, "the reimport after Extract Materials did not point the slot at the extracted material" ) == false )
@@ -64,7 +67,7 @@ namespace sw::editor
                         probe._phaseStep = context.getStepIndex();
                         return test::TestStep::WaitStable;
                     }
-                    const bool bReverted = ImportedAssetStore::isStoreID( wood );
+                    const bool bReverted = wood.empty() == false && ( wood == woodRemap ) == false; // 만든 머티리얼은 엔진 견본을 부모로 든다
                     if ( bReverted == false && context.getStepIndex() - probe._phaseStep < kMaxWaitSteps )
                         return test::TestStep::WaitStable;
                     (void)context.expect( bReverted, "the reimport after clearing the remap did not bring back the generated material" );
@@ -118,7 +121,7 @@ namespace sw::editor
                     AssetImportOverride kindOverride;
                     kindOverride._key   = string( TextureImportConfig::kKindKey );
                     kindOverride._value = R"("Color")";
-                    if ( bImageCopied == false || AssetMeta::saveBeside( imagePath, AssetGUID::create(), { kindOverride } ) == false )
+                    if ( bImageCopied == false || AssetMeta::saveSidecar( imagePath, AssetGUID::create(), { kindOverride } ) == false )
                         return false;
                     const float32 arrPosition[18]{ 0, 0, 0, 1, 0, 0, 0, 0, 1, 1, 0, 0, 1, 0, 1, 0, 0, 1 };
                     if ( FileUtil::writeFile( modelFolder.join( "pair.bin" ), reinterpret_cast<const uint8*>( arrPosition ), sizeof( arrPosition ) ).has_value() == false )
@@ -132,7 +135,7 @@ namespace sw::editor
                         "textures": [ { "source": 0 } ],
                         "materials": [ { "name": "Wood", "pbrMetallicRoughness": { "baseColorTexture": { "index": 0 }, "metallicFactor": 0 } }, { "name": "Stone", "pbrMetallicRoughness": { "baseColorFactor": [ 0.5, 0.5, 0.5, 1 ] } } ],
                         "meshes": [ { "primitives": [ { "attributes": { "POSITION": 0 }, "material": 0 }, { "attributes": { "POSITION": 1 }, "material": 1 } ] } ] })";
-                    return FileUtil::writeFile( _sourcePath, json ).has_value() && AssetMeta::saveBeside( _sourcePath, AssetGUID::create() );
+                    return FileUtil::writeFile( _sourcePath, json ).has_value() && AssetMeta::saveSidecar( _sourcePath, AssetGUID::create() );
                 }
 
                 /** @brief 작업 도메인의 원본 · 산출물 · 꺼낸 머티리얼을 지웁니다. */
@@ -156,10 +159,7 @@ namespace sw::editor
     } // namespace
 
     SW_TEST_FILE_END()
-} // namespace sw::editor
 
-namespace sw::editor
-{
     SW_TEST_FILE_BEGIN( InspectorMaterialRemapSelfTests )
 
     SW_EDITOR_SELF_TEST( inspector, materialRemapExtractAndClear, &InspectorMaterialRemapSelfTestsInternal::MaterialRemapTestState::runExtractAndClear )

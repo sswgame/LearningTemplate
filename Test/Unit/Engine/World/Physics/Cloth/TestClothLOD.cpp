@@ -1,5 +1,7 @@
 #include "pch.h"
 
+#include "Core/Math/MathUtil.h"
+
 #include "Engine/Animation/Component/SkeletalMeshComponent.h"
 #include "Engine/Animation/Scene/AnimationLODState.h"
 #include "Engine/Rendering/Graphics/Mesh/Mesh.h"
@@ -9,6 +11,7 @@
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 #include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestClothLOD )
@@ -21,7 +24,7 @@ namespace
 {
     struct ClothLODTestUtil
     {
-        static constexpr float32 kTolerance = 1.0e-4f;
+        static constexpr float32 kTolerance = MathUtil::kLooseEpsilon;
 
         static bool isNear( const float3& expected, const float3& actual ) { return float3::getDistance( expected, actual ) <= kTolerance; }
     };
@@ -117,7 +120,7 @@ SW_TEST_CASE( ClothLODTest, RenderMeshIsCreatedOnce )
     ClothComponent*   pCloth  = pObject->addComponent<ClothComponent>();
     SW_REQUIRE_NOT_NULL( pMesh );
     SW_REQUIRE_NOT_NULL( pCloth );
-    vector<float3>& listVertex = test::reflectedField<vector<float3>>( *pCloth, "_listVertex" );
+    vector<float3>& listVertex = test::ReflectedFieldRead::edit<vector<float3>>( *pCloth, "_listVertex" );
     pCloth->makeRestVertices( float3{}, quaternion{}, listVertex );
     test::ReflectedMethod<void()>::call( *pCloth, "updateRenderMesh" );
     const Mesh* const pFirst = pMesh->getRawMesh();
@@ -126,6 +129,9 @@ SW_TEST_CASE( ClothLODTest, RenderMeshIsCreatedOnce )
     const shared_ptr<const MeshDynamicVertices> pBefore   = pFirst->getDynamicVertices();
     SW_REQUIRE_TRUE( pBefore != nullptr );
     const float3 centerBefore = pBefore->_boundsCenter;
+
+    test::ReflectedMethod<void()>::call( *pCloth, "updateRenderMesh" );
+    SW_EXPECT_TRUE( pFirst->getDynamicVertices() == pBefore ); // 정점이 그대로면(잠든 천 · LOD 로 내린 천) 다시 올리지 않는다
 
     for ( float3& vertex : listVertex )
     {
@@ -138,7 +144,7 @@ SW_TEST_CASE( ClothLODTest, RenderMeshIsCreatedOnce )
     SW_EXPECT_TRUE( Util::isNear( centerBefore, pBefore->_boundsCenter ) );
     SW_EXPECT_TRUE( Util::isNear( centerBefore + float3{ 1.0f, 0.0f, 0.0f }, pFirst->getLocalBoundsCenter() ) );
 
-    test::reflectedField<uint32>( *pCloth, "_columnCount" ) = 5;
+    test::ReflectedFieldRead::edit<uint32>( *pCloth, "_columnCount" ) = 5;
     pCloth->makeRestVertices( float3{}, quaternion{}, listVertex );
     test::ReflectedMethod<void()>::call( *pCloth, "updateRenderMesh" );
     SW_EXPECT_TRUE( pMesh->getRawMesh() != pFirst );

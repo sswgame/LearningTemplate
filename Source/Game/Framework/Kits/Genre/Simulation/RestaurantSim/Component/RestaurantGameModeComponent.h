@@ -5,7 +5,7 @@
  *          (`Game_Client_RestaurantSim` 의 `RestaurantCounterComponent`)이 이 디렉터의 명령 · 읽기 API 로만 다룬다 — 전용 서버는 그 모듈을 짓지 않는다.
  *          하루는 준비(장보기 · 가격) → 영업(`_minutesPerSecond` 로 흐르는 시간, 손님이 다 나가면 닫는다) → 결산이다. 지갑 · 창고는 이 판의 것이다(디렉터 계약 ③).
  *          마지막 날의 결산 뒤 이익 합이 목표 이상이면 승리, 아니면 패배이고 `_resultHold` 뒤 미니게임을 끝내며 번 이익을 결과 값으로 낸다.
- *          장르 완결 루프 시나리오: `dev/automation/restaurant_sim/restaurant_sim_slice.scenario.xml`.
+ *          장르 완결 루프 시나리오: `dev/game/automation/restaurant_sim/restaurant_sim_slice.scenario.xml`.
  */
 #pragma once
 #include "Core/Base/Macros.h"
@@ -40,12 +40,9 @@ namespace sw
     {
         Prepare = 0, ///< 장을 보고 가격을 정한다
         Open,        ///< 영업 중이다
-        Closed       ///< 하루 결산을 보인다
+        Closed,      ///< 하루 결산을 보인다
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class RestaurantGameModeComponent
      * @brief 준비 → 영업 → 결산을 정한 날 수만큼 명령과 시간으로 진행하고 이익 합으로 승패를 정합니다.
@@ -104,6 +101,27 @@ namespace sw
             return _simulation.transform( []( const RestaurantSimulation& simulation )
             { return simulation.getToday()._served; } );
         }
+        /** @brief 오늘 온 손님 수입니다(예약 손님 포함). */
+        FUNCTION( Watch = "Restaurant.ArrivalCount", Tooltip = "Customers who came today" )
+        optional<int32> findArrivalCount() const
+        {
+            return _simulation.transform( []( const RestaurantSimulation& simulation )
+            { return simulation.getToday()._arrivals; } );
+        }
+        /** @brief 오늘 기다리다 떠난 손님 수입니다. */
+        FUNCTION( Watch = "Restaurant.WalkoutCount", Tooltip = "Customers who ran out of patience today" )
+        optional<int32> findWalkoutCount() const
+        {
+            return _simulation.transform( []( const RestaurantSimulation& simulation )
+            { return simulation.getToday()._walkouts; } );
+        }
+        /** @brief 오늘 살 만한 요리가 없어 그냥 나간 손님 수입니다. */
+        FUNCTION( Watch = "Restaurant.NoChoiceCount", Tooltip = "Customers who found nothing to order today" )
+        optional<int32> findNoChoiceCount() const
+        {
+            return _simulation.transform( []( const RestaurantSimulation& simulation )
+            { return simulation.getToday()._noChoice; } );
+        }
         /** @brief 지난 결산까지의 이익 합입니다. */
         FUNCTION( Watch = "Restaurant.TotalProfit", Tooltip = "Profit of the closed days" )
         int32 getTotalProfit() const { return static_cast<int32>( _totalProfit ); }
@@ -142,8 +160,8 @@ namespace sw
         void               serializeGameState( StateIO& io ) override;
 
     private:
-        /** @brief 이 판의 카탈로그 · 지갑 · 평판 · 시계 · 창고를 빌린 새 식당을 짓습니다(직원은 고용하지 않는다). */
-        [[nodiscard]] RestaurantSimulation        makeSimulation();
+        /** @brief 이 판의 카탈로그 · 지갑 · 평판 · 시계 · 창고를 빌리고 @p currency 로 사고파는 새 식당을 짓습니다(직원은 고용하지 않는다). */
+        [[nodiscard]] RestaurantSimulation        makeSimulation( const hashed_string& currency );
         [[nodiscard]] RestaurantSimulation&       requireSimulation() { return _simulation.value( SW_FUNCTION_SIGNATURE ); }
         [[nodiscard]] const RestaurantSimulation& requireSimulation() const { return _simulation.value( SW_FUNCTION_SIGNATURE ); }
         /** @brief 카탈로그의 @p dishIndex 번째 요리를 만드는 스테이션입니다. 없는 요리이거나 아무 데서나 만드는 요리면 비어 있습니다. */

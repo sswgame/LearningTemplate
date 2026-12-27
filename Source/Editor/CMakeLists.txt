@@ -10,32 +10,19 @@
 #    유니티 빌드: TU 내부 도우미는 모두 익명 네임스페이스의 *Internal 구조체로 묶여 있다
 # ------------------------------------------------------------------------------
 sw_glob_source_tree(list_editor_source RECURSE "*.cpp" "*.c" "*.h" "*.hpp")
+# 플랫폼 폴더(`Common/Backend/Platform/Windows` · `Linux`)는 구성의 표가 거른다. 층 부분은 모듈 팩토리를 거치지 않아 여기와 층 글롭(아래)에서 거른다.
+sw_filter_configuration_sources(list_editor_source)
 set(list_editor_all_source ${list_editor_source})
 
-# 에디터 폴더는 층이고 아래 층은 위 층의 헤더를 include 하지 못한다. 층 표는 `Config/Rules/Layers/EditorLayers.toml` 이고
+# 에디터 폴더는 층이고 아래 층은 위 층의 헤더를 include 하지 못한다. 층 표는 `Config/Build/Layers/EditorLayers.toml` 이고
 # configure 가 `EditorLayers.cmake` 로 옮긴다(`Scripts/generators/editor_layers.py` — 표와 폴더가 어긋나면 거기서 멈춘다).
 # 2) 가 층마다 부분(OBJECT 라이브러리)을 짓는다. 층 · View · Model 경계는 린트 `layers` 가 본다.
 # EditorModule 자신은 `Source/Editor` 바로 아래 파일(셸 · 모든 매니저를 만드는 조립 파일)만 가진다.
-include("${CMAKE_BINARY_DIR}/intermediate/config/EditorLayers.cmake")
-set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${CMAKE_SOURCE_DIR}/Config/Rules/Layers/EditorLayers.toml")
+include("${SW_CONFIG_TABLE_DIR}/EditorLayers.cmake")
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${CMAKE_SOURCE_DIR}/Config/Build/Layers/EditorLayers.toml")
 
 # ImGui 를 모르는 층(`EditorLayers.toml [modelLayer]` → SW_EDITOR_MODEL_LAYERS)과, 뷰 층(Panels · Viewport)의 `Model` 폴더(`Panels/<패널>/Model` · `Viewport/Model`)는
 # imgui 링크가 없는 부분(`*Model`)이 짓는다.
-
-# EditorUITest(ImGui 컨텍스트만 있으면 도는 테스트)가 EditorModule 대신 직접 컴파일하는 에디터 파일. 이 파일들의 주인이 목록을 선언하고 테스트는 속성만 읽는다(`SW_EDITOR_UI_TEST_SOURCES`).
-# 폴더(Common/Backend/Platform)는 폴더째 모아 새 플랫폼 백엔드가 저절로 따라오고(못 지으면 링크 오류로 드러난다), 폴더로 가를 수 없는 최상위 두 파일만 이름을 적는다 -
-# 같은 폴더의 EditorUICaptureSubsystem · DrawSnapshotHandoff 는 엔진 밖 의존을 끌어 EditorUITest 가 받을 수 없고, 이 둘을 가르는 선언이 달리 없다. 이 둘이 이 목록의 유일한 손 입력이며,
-# 없어지면 구성이 멈춘다. `Render/` 는 RHI 디바이스가 필요해 뺀다.
-sw_glob_source_tree(list_editor_ui_test_source "${CMAKE_CURRENT_SOURCE_DIR}/Common/Backend/Platform/*.cpp")
-list(APPEND list_editor_ui_test_source
-	"${CMAKE_CURRENT_SOURCE_DIR}/Common/Backend/ScopedImGuiOSInputFilter.cpp"
-	"${CMAKE_CURRENT_SOURCE_DIR}/Common/Backend/ImGuiKeyForward.cpp")
-foreach(source IN LISTS list_editor_ui_test_source)
-	if(NOT source IN_LIST list_editor_all_source)
-		sw_log(Module FATAL_ERROR "EditorUITest: ${source} is not an Editor source (SW_EDITOR_UI_TEST_SOURCES in Source/Editor/CMakeLists.txt)")
-	endif()
-endforeach()
-set_property(GLOBAL PROPERTY SW_EDITOR_UI_TEST_SOURCES "${list_editor_ui_test_source}")
 
 # 층 하나의 소스(`<OUT>Source`). `Common` 은 바로 아래 파일만, `<root>` 는 Source/Editor 바로 아래 파일만(층 판정 `get_editor_layer_name` 과 같은 범위다).
 function(sw_glob_editor_layer_internal LAYER OUT)
@@ -56,6 +43,7 @@ function(sw_glob_editor_layer_internal LAYER OUT)
 		sw_glob_source_tree(layer_test_source "${SW_UNIT_TEST_ROOT}/Editor/Common/*.cpp")
 		list(APPEND layer_source ${layer_test_source})
 	endif()
+	sw_filter_configuration_sources(layer_source)
 	set(${OUT}Source ${layer_source} PARENT_SCOPE)
 endfunction()
 
@@ -88,31 +76,25 @@ foreach(layer_number IN LISTS SW_EDITOR_LAYER_LIST)
 			list(APPEND editor_part_model_source_${layer_number} ${layer_model_source})
 			# `Model` 밖 파일은 모두 MVVM View 부분이 짓는다(2-2). 빠짐 표(`[panelViewExempt]`)의 층 · 경로와
 			# 테스트(SW_TEST_SOURCE_REGEX — 패널 상태를 만들어 보는 쪽이라 View 가 아니다)만 `EditorLayer<N>View` 로 간다.
-			foreach(view_source IN LISTS layer_view_source)
-				sw_get_module_relative_path(view_relative "${CMAKE_CURRENT_SOURCE_DIR}" "${view_source}")
-				set(is_mvvm_view TRUE)
-				if(view_source MATCHES "${SW_TEST_SOURCE_REGEX}")
-					set(is_mvvm_view FALSE)
-				elseif(layer IN_LIST SW_EDITOR_MVVM_VIEW_EXEMPT_LAYERS)
-					set(is_mvvm_view FALSE)
+			# 파일마다 빠짐 줄을 돌지 않고 층마다 목록으로 가른다(파일 수 × 줄 수만큼 돌던 자리다). 두 목록의 차례는 받은 차례 그대로다.
+			set(layer_mvvm_view_source "${layer_view_source}")
+			list(FILTER layer_mvvm_view_source EXCLUDE REGEX "${SW_TEST_SOURCE_REGEX}")
+			if(layer IN_LIST SW_EDITOR_MVVM_VIEW_EXEMPT_LAYERS)
+				if(layer_mvvm_view_source)
 					list(APPEND list_editor_view_exempt_used "${layer}")
-				else()
-					foreach(view_path IN LISTS SW_EDITOR_MVVM_VIEW_EXEMPT_PATHS)
-						string(FIND "${view_relative}/" "${view_path}/" view_position)
-						if(view_position EQUAL 0)
-							set(is_mvvm_view FALSE)
-							list(APPEND list_editor_view_exempt_used "${view_path}")
-							break()
-						endif()
-					endforeach()
 				endif()
-				if(is_mvvm_view)
-					list(APPEND editor_part_mvvm_view_source_${layer_number} "${view_source}")
-					math(EXPR editor_mvvm_view_count "${editor_mvvm_view_count} + 1")
-				else()
-					list(APPEND editor_part_view_source_${layer_number} "${view_source}")
-				endif()
-			endforeach()
+				set(layer_mvvm_view_source "")
+			else()
+				sw_remove_paths_under(layer_mvvm_view_source list_view_path_used "${CMAKE_CURRENT_SOURCE_DIR}" "${SW_EDITOR_MVVM_VIEW_EXEMPT_PATHS}" ${layer_mvvm_view_source})
+				list(APPEND list_editor_view_exempt_used ${list_view_path_used})
+			endif()
+			if(layer_mvvm_view_source)
+				list(REMOVE_ITEM layer_view_source ${layer_mvvm_view_source})
+			endif()
+			list(APPEND editor_part_mvvm_view_source_${layer_number} ${layer_mvvm_view_source})
+			list(APPEND editor_part_view_source_${layer_number} ${layer_view_source})
+			list(LENGTH layer_mvvm_view_source layer_mvvm_view_count)
+			math(EXPR editor_mvvm_view_count "${editor_mvvm_view_count} + ${layer_mvvm_view_count}")
 		endif()
 	endforeach()
 	list(APPEND list_editor_part_source ${editor_part_model_source_${layer_number}} ${editor_part_view_source_${layer_number}} ${editor_part_mvvm_view_source_${layer_number}})
@@ -174,7 +156,7 @@ function(sw_configure_editor_core_target_internal TARGET_NAME)
 	sw_set_target_identity(${TARGET_NAME} LOG_TAG Editor MODULE ${SW_TARGET_EDITOR_MODULE})
 	sw_configure_dll_exports(${TARGET_NAME} OBJECT EDITOR) # EditorModule 이미지에 드는 오브젝트라 내보내기만 받는다
 	target_include_directories(${TARGET_NAME} PRIVATE "${CMAKE_SOURCE_DIR}/Source")
-	target_link_libraries(${TARGET_NAME} PRIVATE Engine DevTools Microsoft::DirectXTex astcenc etcpak cgltf meshoptimizer stb sw_global_options)
+	target_link_libraries(${TARGET_NAME} PRIVATE Engine DevTools Microsoft::DirectXTex astcenc etcpak cgltf meshoptimizer stb alembic sw_global_options)
 	set_target_properties(${TARGET_NAME} PROPERTIES
 		FOLDER "Source/Editor"
 		EXCLUDE_FROM_ALL ON
@@ -257,7 +239,7 @@ if(skip_editor)
 endif()
 
 # 뷰 코드가 링크하는 것(EditorModule 과 뷰 부분이 같은 목록을 쓴다).
-set(list_editor_view_link Engine DevTools imgui imgui_nodeeditor imguizmo implot Microsoft::DirectXTex astcenc etcpak cgltf meshoptimizer stb sw_graphics_libs)
+set(list_editor_view_link Engine DevTools imgui imgui_nodeeditor imguizmo implot Microsoft::DirectXTex astcenc etcpak cgltf meshoptimizer stb alembic sw_graphics_libs)
 
 sw_add_module_library(EditorModule
 	DEV_TYPE SHARED
@@ -317,6 +299,6 @@ set_target_properties(EditorModule ${list_editor_part} PROPERTIES INTERPROCEDURA
 # 확장 모듈은 에디터 헤더(Source/ 기준 경로)를 쓴다. ImGui 링크는 확장이 스스로 한다 — vcpkg imgui 는 정적이라 DLL 마다 사본이고 결속기가 컨텍스트를 맞춘다.
 target_include_directories(EditorModule INTERFACE "${CMAKE_SOURCE_DIR}/Source")
 
-# 에디터 빌드 단추(Build > Compile Editor)가 짓는 묶음 — EditorModule + 모든 확장 모듈(sw_add_editor_extension 이 의존을 더한다).
+# 에디터 빌드 단추(Build > Compile Editor)가 짓는 묶음 — EditorModule + 모든 확장 모듈(sw_add_modules_of_kind(EditorExtension) 이 의존을 더한다).
 add_custom_target(EditorAll DEPENDS EditorModule)
 set_target_properties(EditorAll PROPERTIES FOLDER "Source/Editor")

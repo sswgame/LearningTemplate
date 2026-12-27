@@ -32,7 +32,7 @@ namespace sw
         virtual LocalStoreResult readSlot( const string& slot, vector<uint8>& outEnvelopeBytes ) = 0;
         /**
          * @brief 슬롯의 직전 세대(바로 앞 쓰기가 덮은 봉투)를 읽습니다. 지금 봉투의 검사가 지면 `LocalStoreRequest::execute` 가 여기로 돌아간다.
-         * @details 직전 세대를 두지 않는 바닥(쓰기가 트랜잭션인 메모리 · SQL)은 NotFound 다. 어느 쪽인지 바닥마다 정하도록 순수 가상이다.
+         * @details 직전 세대를 두지 않는 바닥(메모리)은 NotFound 다. 어느 쪽인지 바닥마다 정하도록 순수 가상이다.
          */
         virtual LocalStoreResult readPreviousSlot( const string& slot, vector<uint8>& outEnvelopeBytes ) = 0;
         virtual LocalStoreResult writeSlot( const string& slot, const vector<uint8>& envelopeBytes )     = 0;
@@ -40,10 +40,7 @@ namespace sw
         /** @brief @p groupPrefix(빈 글 = 모두)로 시작하는 슬롯을 이름순으로 붙입니다. */
         virtual LocalStoreResult listSlots( const string& groupPrefix, vector<LocalSlotEntry>& outListSlotInfo ) = 0;
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 맡은 요청 하나입니다(앞이 바닥 스레드로 넘긴다). */
     struct SW_GAME_API LocalStoreRequest
     {
@@ -54,7 +51,7 @@ namespace sw
         LocalStoreOperation   _operation{ LocalStoreOperation::Read };
 
         /** @brief 백엔드에 닿기 전에 거절할 요청이면(이름, 상한) Invalid 완료를 만들고 true 입니다. */
-        static bool                 makeInvalidCompletion( const LocalStoreRequest& request, LocalStoreCompletion& outCompletion );
+        static bool                 tryMakeInvalidCompletion( const LocalStoreRequest& request, LocalStoreCompletion& outCompletion );
         static LocalStoreCompletion execute( LocalStoreRequest& request, ILocalStoreBackend& storage, const LocalSealContext& sealContext );
         static LocalStoreCompletion makeCompletion( const LocalStoreRequest& request, LocalStoreResult result );
     };

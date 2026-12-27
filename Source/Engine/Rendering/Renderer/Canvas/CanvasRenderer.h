@@ -2,7 +2,7 @@
  * @file CanvasRenderer.h
  * @brief 캔버스 그리기 목록을 GPU 로 그립니다(렌더 스레드). 준비 순서를 정하고 일괄마다 인스턴스 드로우와 렌더 텍스처 대상(월드 공간 UI) 그리기를 기록합니다.
  * @details 언리얼 `FSlateRHIRenderer` 에 해당합니다(게임 스레드가 만든 그리기 목록만 읽습니다). `FrameRenderer` 가 소유합니다.
- *          자원은 협력 객체가 나눠 듭니다: 글리프 아틀라스 텍스처(`CanvasGlyphAtlasTexture`), 캐시에서 빌린 텍스처(`CanvasTextureLeases`),
+ *          자원은 협력 객체가 나눠 듭니다: 글리프 아틀라스 텍스처(`CanvasGlyphAtlasTexture`), 캐시에서 빌린 텍스처(`CanvasTextureReferences`),
  *          사각형 구조 버퍼(`CanvasQuadBuffer`), 화면 마커 투영(`CanvasMarkerProjection`). 이 클래스는 그 순서와 드로우 기록만 갖습니다.
  */
 #pragma once
@@ -12,7 +12,7 @@
 #include "Engine/Rendering/Renderer/Canvas/CanvasGlyphAtlasTexture.h"
 #include "Engine/Rendering/Renderer/Canvas/CanvasMarkerProjection.h"
 #include "Engine/Rendering/Renderer/Canvas/CanvasQuadBuffer.h"
-#include "Engine/Rendering/Renderer/Canvas/CanvasTextureLeases.h"
+#include "Engine/Rendering/Renderer/Canvas/CanvasTextureReferences.h"
 
 namespace sw
 {
@@ -20,7 +20,6 @@ namespace sw
     struct CanvasFrameData;
     struct CanvasTextureRef;
 
-    class GPUMessageChannel;
     class IRHICommandList;
     class IRHIPassCommandList;
     class IRHIDevice;
@@ -80,13 +79,12 @@ namespace sw
          * @brief 화면 마커 투영 컴퓨트(`canvas_marker.hlsl`)를 기록합니다. 마커 입력(`CanvasFrameData::_listMarker`)이 있는 프레임에만 돌고, 렌더 패스 밖(프레임 그래프)에서 부릅니다 —
          *        `prepareFrame` 이 사각형 버퍼에 올린 앵커 원소 중 켜진 마커의 것을 화면 좌표 · 배율로 덮어쓰고, 캔버스 그리기(셰이더 읽기)를 위해 읽기 상태로 돌려놓는다.
          * @param instanceBuffer GPUScene 인스턴스 버퍼와 그 SRV 입니다(`GPUScene::getInstanceBuffer` 의 `_buffer` · `_srv`). 인스턴스 칸을 읽는 마커가 있으면 읽기 상태로 전환해 바인딩한다. 없으면 @p placeholderSRV 를 건다(읽지 않는다).
-         * @param pipeline `RenderPassKind::CanvasMarker` 의 엔진 컴퓨트 PSO 입니다. 비면(셰이더가 쿠킹되지 않았거나 컴퓨트 능력이 없는 백엔드) 오류를 한 번 남기고 아무것도 하지 않습니다 —
+         * @param pipeline `CanvasMarker` 의 엔진 컴퓨트 PSO 입니다. 비면(셰이더가 쿠킹되지 않았거나 컴퓨트 능력이 없는 백엔드) 오류를 한 번 남기고 아무것도 하지 않습니다 —
          *        그 마커는 CPU 가 앵커 배율을 0 으로 올렸으므로 그려지지 않는다(CPU 투영으로 대신하지 않는다).
          * @param bShowInstanceSlots 보기 모드 `MarkerSlots` 입니다 — 참이면 컴퓨트가 앵커의 네 번째 값에 인스턴스 칸 유무 코드를 써 캔버스가 마커 위젯을 칠한다.
-         * @param messages 셰이더 메시지 링입니다. 메시지 변형 PSO 일 때 매개변수(u4)로 겁니다(꺼져 있으면 걸지 않는다).
          */
         void recordMarkerProjection( IRHIPassCommandList& cmd, const ComputePipeline& pipeline, RHIBufferHandle instanceBuffer, RHIBufferSRVIndex instanceSRV, RHIBufferSRVIndex placeholderSRV,
-                                     const GPUMessageChannel& messages, bool bShowInstanceSlots );
+                                     bool bShowInstanceSlots );
         /** @brief 마지막 `prepareFrame` 에서 주 출력 사각형이 버퍼에서 시작하는 위치입니다(버퍼 맨 앞은 화면 앵커입니다). */
         uint32 getMainQuadBase() const { return _quadBuffer.getMainQuadBase(); }
         /** @brief 이번 프레임 사각형 버퍼(앵커 · 주 출력 · 대상)입니다. 마커 투영이 쓰는 프레임에 프레임 그래프 표가 등록한다(`CanvasMarkers`). */
@@ -118,7 +116,7 @@ namespace sw
 
     private:
         CanvasGlyphAtlasTexture _atlas;      ///< 글리프 아틀라스 페이지의 CPU 미러와 GPU 텍스처
-        CanvasTextureLeases     _textures;   ///< `TextureCache` 에서 빌린 경로 이미지와 렌더 텍스처 대상
+        CanvasTextureReferences _textures;   ///< `TextureCache` 에서 빌린 경로 이미지와 렌더 텍스처 대상
         CanvasQuadBuffer        _quadBuffer; ///< 앵커 · 주 출력 · 대상 사각형을 이은 구조 버퍼
         CanvasMarkerProjection  _markers;    ///< 화면 마커 투영 컴퓨트의 입력과 디스패치
     };

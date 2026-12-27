@@ -12,7 +12,7 @@
 #include "Core/Subsystem/Subsystem.h"
 #include "Core/Subsystem/SubsystemCollection.h"
 
-#include "Engine/Base/Module/ModuleSubsystemRegistrar.h"
+#include "Engine/Base/Module/ModuleSubsystemAutoRegister.h"
 
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 
@@ -20,13 +20,13 @@ namespace sw::editor
 {
     namespace
     {
-        /** @brief 지금 올라 있는 모디파이어 등록의 목록을 듭니다. 등록자는 이 서브시스템이 선 뒤에 붙는다(`engine::registerModuleTypes`). */
+        /** @brief 지금 올라 있는 모디파이어 등록의 목록을 듭니다. 등록자는 이 서브시스템이 선 뒤에 붙는다(`engine::ModuleRegistrationUtil::registerModuleTypes`). */
         class MeshModifierRegistrySubsystem final : public Subsystem
         {
         public:
             RegistrationList<MeshModifierRegistration> _listRegistration;
 
-            SW_SUBSYSTEM_NAME( "MeshModifierRegistrySubsystem" );
+            SW_SUBSYSTEM_NAME( "MeshModifierRegistrySubsystem", MemoryTag::Editor );
 
             MeshModifierRegistrySubsystem()
                 : _listRegistration{ "MeshModifierRegistry", RegistrationOrder::ByOrderThenName }
@@ -48,16 +48,10 @@ namespace sw::editor
             }
         };
     } // namespace
-} // namespace sw::editor
 
-namespace sw::editor
-{
     SW_MODULE_SUBSYSTEM( Engine, MeshModifierRegistrySubsystem, MeshModifierRegistrySubsystem );
-} // namespace sw::editor
 
-namespace sw::editor
-{
-    MeshModifierRegistration::MeshModifierRegistration( const utf8* pID, const utf8* pDisplayName, const utf8* pCategory, MeshModifierCreateFn pCreateFn, optional<uint32> gpuKind )
+    MeshModifierRegistration::MeshModifierRegistration( const utf8* pID, const utf8* pDisplayName, const utf8* pCategory, MeshModifierCreateFunction pCreateFn, optional<uint32> gpuKind )
         : _pID{ pID }
         , _pDisplayName{ pDisplayName }
         , _pCategory{ pCategory }
@@ -70,17 +64,14 @@ namespace sw::editor
     void MeshModifierRegistration::attach( const ISubsystemLocator& scope )
     {
         _subscription.reset(); // 다시 붙일 때 앞 등록을 먼저 놓는다. 쥔 채 올리면 같은 항목이라 빈 구독을 받는다
-        _subscription = getSubsystemFrom<MeshModifierRegistrySubsystem>( scope )._listRegistration.addSubscribed( this, "Mesh modifier id", _pID );
+        _subscription = getSubsystemFrom<MeshModifierRegistrySubsystem>( &scope )._listRegistration.subscribe( this, "Mesh modifier id", _pID );
     }
 
     void MeshModifierRegistration::detach( const ISubsystemLocator& /*scope*/ )
     {
         _subscription.reset(); // 거절된 중복 등록은 빈 구독이고, 종료 때 표가 먼저 내려갔으면 구독이 이미 무효다
     }
-} // namespace sw::editor
 
-namespace sw::editor
-{
     void MeshModifierRegistry::getRegistrations( vector<const MeshModifierRegistration*>& outListRegistration )
     {
         outListRegistration.clear();
@@ -100,9 +91,9 @@ namespace sw::editor
     unique_ptr<MeshModifier> MeshModifierRegistry::create( string_view id )
     {
         const MeshModifierRegistration* pRegistration = findRegistration( id );
-        unique_ptr<MeshModifier>        modifier;
-        if ( pRegistration != nullptr && pRegistration->_pCreateFn != nullptr )
-            modifier = pRegistration->_pCreateFn();
+        if ( pRegistration == nullptr || pRegistration->_pCreateFn == nullptr )
+            return nullptr;
+        unique_ptr<MeshModifier> modifier = pRegistration->_pCreateFn();
         if ( modifier != nullptr )
         {
             modifier->setTypeID( pRegistration->_pID );

@@ -9,8 +9,8 @@
 #include "Core/Base/AsyncLoadState.h"
 #include "Core/Base/Constants.h"
 #include "Core/Base/PassKey.h"
+#include "Core/Base/atomic.h"
 #include "Core/Base/expected.h"
-#include "Core/Concurrency/atomic.h"
 #include "Core/Container/string.h"
 #include "Core/CoreFwd.h"
 #include "Core/Memory/Memory.h"
@@ -74,7 +74,7 @@ namespace sw
          */
         using CreateKey = OwnerKey<Material>;
         /** @brief 머티리얼 에셋 종류입니다(등록은 `MaterialCache.cpp` 의 `SW_ASSET_TYPE`). 판 0. */
-        static constexpr AssetTypeDef kAssetType{ "Material", kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} };
+        static constexpr AssetTypeDesc kAssetType{ "Material", kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} };
         /** @brief create() 전용 생성자입니다. 키 없이는 만들 수 없습니다. */
         explicit Material( const CreateKey& );
         /** @brief 빈 머티리얼을 Engine.dll 안에서 shared_ptr 로 만듭니다. Material 을 얻는 유일한 방법입니다. */
@@ -125,7 +125,7 @@ namespace sw
          */
         void syncRenderState( const MaterialRenderInputs& inputs );
         /** @brief 텍스처를 빌린 디바이스입니다(초기화 전이면 nullptr). 인스턴스가 덮어쓴 텍스처를 같은 디바이스로 요청한다. */
-        IRHIDevice* getRHIDevice() const { return _pRHIDevice; }
+        IRHIDevice* findRHIDevice() const { return _pRHIDevice; }
 
         /** @brief 에셋 id 의 머티리얼을 로드합니다(팩 · 소스 트리). */
         [[nodiscard]] bool loadFromAsset( const AssetID& assetID );
@@ -133,7 +133,7 @@ namespace sw
          * @brief 디스크 파일에서 머티리얼을 로드합니다. 에셋 id 로 풀지 않고 팩을 보지 않습니다(`XMLDocument::loadFromFile`).
          * @details 소스 트리를 디스크로 훑은 쿠커 · 테스트용입니다 — 콘텐츠 루트 안 절대 경로를 `loadFromFile` 에 넣으면 팩 전용 구성이 거절합니다.
          */
-        [[nodiscard]] bool loadFromDiskFile( const AbsolutePath& diskPath );
+        [[nodiscard]] bool loadFromFile( const AbsolutePath& diskPath );
         /** @brief 파일로 저장합니다. */
         [[nodiscard]] bool saveToFile( const AbsolutePath& absPath ) const;
         /** @brief 현재 디스크립터를 XML 문자열로 만듭니다. */
@@ -200,7 +200,7 @@ namespace sw
         void collectTextureCacheKeys( vector<string_view>& outListKey ) const;
         /** @brief resolveTextureAssets 가 빌린 텍스처를 캐시에 반환합니다. */
         void releaseTextureAssets();
-        /** @brief 담은 텍스처 가운데 색 공간 알림을 기다리는 렌더 타깃이 있으면 true 입니다(`Texture2D::isAwaitingColorSpace`). 완료 감시(`MaterialCompletionWatch`)가 묻는다. */
+        /** @brief 담은 텍스처 가운데 색 공간 알림을 기다리는 렌더 타깃이 있으면 true 입니다(`Texture2D::isAwaitingColorSpace`). 완료 감시(`MaterialPendingLoadTracker`)가 묻는다. */
         [[nodiscard]] bool hasTextureAwaitingColorSpace() const;
         /**
          * @brief 머티리얼 텍스처의 백엔드 SRV 인덱스를 서수 순서로 @p pOutSRV 의 [0, @p slotCount) 에 씁니다. 서수는 텍스처 프로퍼티의 차례(빈 칸 포함)이고 빈 칸 · 없는 칸은 kInvalidDescriptorIndex 다.
@@ -218,9 +218,10 @@ namespace sw
         /** @brief 텍스처 칸 수(텍스처 프로퍼티 수, 칸 상한 `shaderslot::kMaterialTextureCount` 까지)입니다. 셰이더 define `MATERIAL_TEXTURE_COUNT` 의 값이다. */
         uint32 getTextureSlotCount() const;
         /**
-         * @brief 머티리얼 스키마 리플렉션(`reflectMaterialSchema`)을 컴파일하는 define 목록입니다. 텍스처 칸 수(`MATERIAL_TEXTURE_COUNT`) 하나만 든다.
+         * @brief 머티리얼 스키마 리플렉션(`reflectMaterialSchema`)을 컴파일하는 define 목록입니다. 텍스처 칸 수(`MATERIAL_TEXTURE_COUNT`)와 `_alwaysDefines` 입니다.
          * @details 쿠커가 이 목록으로 레이아웃 변형을 굽고 런타임이 같은 목록으로 찾는다. 칸 수가 없으면 웹 머티리얼 셰이더가 #error 로 진다(material_shader.hlsli).
-         *          변형 define 을 모두 넣지 않는 것은 품질 상한이 레이아웃을 흔들고 겹 엽 조합의 G버퍼 #error 가 리플렉션을 막기 때문이다(그 조합은 TestMaterialLibrary 가 데이터로 본다).
+         *          `_alwaysDefines` 는 모든 변형에 붙어 원소 구조체의 칸을 바꾸므로(`MATERIAL_TEAM_MASK` · `MATERIAL_UV_OFFSET`) 빠지면 선언한 프로퍼티가 셰이더에 없다고 나온다.
+         *          품질 · 스위치 define 까지 넣지 않는 것은 품질 상한이 레이아웃을 흔들고 겹 엽 조합의 G버퍼 #error 가 리플렉션을 막기 때문이다(그 조합은 TestMaterialLibrary 가 데이터로 본다).
          */
         vector<string> getShaderLayoutDefines() const;
         /**
@@ -362,8 +363,8 @@ namespace sw
         MaterialAlphaMode getAlphaMode() const { return _desc._alphaMode; }
         /** @brief 그리기 순서입니다(작은 것부터). 배치 나누기와 반투명 정렬의 첫 키입니다. */
         int32 getRenderQueue() const { return _desc._renderQueue; }
-        /** @brief 불투명 그리기 띠입니다 — 덮은 렌더 상태가 정한다(`RenderStateOverride::classifyOpaqueDrawBand`). 정렬의 첫 키이고 차례(`getRenderQueue`)는 띠 안의 순서다. */
-        OpaqueDrawBand getOpaqueDrawBand() const { return _desc._renderStateOverride.classifyOpaqueDrawBand(); }
+        /** @brief 불투명 그리기 띠입니다 — 덮은 렌더 상태가 정한다(`RenderStateOverride::classifyOpaqueDrawOrder`). 정렬의 첫 키이고 차례(`getRenderQueue`)는 띠 안의 순서다. */
+        OpaqueDrawOrder getOpaqueDrawOrder() const { return _desc._renderStateOverride.classifyOpaqueDrawOrder(); }
         /**
          * @brief 반투명 앞에 떠 둔 장면 색 사본을 읽는 굴절 머티리얼이면 true 입니다(`MATERIAL_REFRACTION` — 물 · 유리, scene_refraction.hlsli).
          * @details 반투명 정렬의 첫 띠다 — 사본 뒤에 그린 반투명은 사본에 없어 굴절 면이 먼저 그려져야 그 위에 얹힌다(유니티 HDRP 의 굴절 앞 · 뒤 반투명 자리).
@@ -470,10 +471,7 @@ namespace sw
         /** @brief 디바이스 수명 통보를 받아 위 `releaseRHI` · `clearRHI` · `initRHI` 로 넘긴다(상속 대신 멤버 — 이 헤더가 RHI 를 include 하지 않는다). 마지막 멤버라 먼저 사라진다. */
         unique_ptr<RHIRenderResourceHook<Material>> _renderResourceHook;
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 여러 머티리얼을 가진 메시의 구간 하나와 그 머티리얼입니다(임포터가 glTF 머티리얼마다 구간을 만든다 — 구간 이름이 머티리얼 이름이다).
      * @details 메시를 구간마다 그리는 식생(`FoliageMesh`) · 소품 흩뿌리기(`PropScatterModel`)가 함께 쓴다(언리얼 Static Mesh 의 머티리얼 슬롯 덮어쓰기).

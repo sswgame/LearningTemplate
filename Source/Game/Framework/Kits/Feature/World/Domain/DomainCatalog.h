@@ -57,11 +57,10 @@ namespace sw
         bool _bExitAllowed{ false }; ///< 경계를 넘어 스스로 나갈 수 있다
         PROPERTY( Min = 0.0 )
         float32 _timeScale{ 1.0f }; ///< 새 세계의 배속(세계 시계 기준, `NewWorld` 만)
+        PROPERTY()
+        bool _bPreload{ false }; ///< 디렉터가 선 동안 새 세계 씬의 파일을 미리 읽어 붙든다(`NewWorld` 만). 선포한 뒤 읽는 시간을 줄일 영역에만 켠다 — 씬마다 붙드는 메모리가 든다
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class DomainCatalog
      * @brief `<DomainCatalog><Entry id="arena" name="Arena" mode="NewWorld" radius="6" scene="…"/></DomainCatalog>` 를 읽습니다.
@@ -74,7 +73,7 @@ namespace sw
     public:
         static constexpr const utf8* kDataKind = "domain"; ///< 데이터 종류 이름(팩 매니페스트의 `<Data kind="domain">`)
         /** @brief 이 데이터 종류입니다(등록은 .cpp 의 공유 캐시 줄이 로더를 더한다). */
-        static constexpr AssetTypeDef kAssetType = AssetTypeDef::makePackData( kDataKind, {} );
+        static constexpr AssetTypeDesc kAssetType = AssetTypeDesc::makePackData( kDataKind, {} );
 
         DomainCatalog();
 

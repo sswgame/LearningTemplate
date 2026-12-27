@@ -6,7 +6,7 @@
 #include "Core/Base/Constants.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
-#include "Core/Concurrency/atomic.h"
+#include "Core/Base/atomic.h"
 #include "Core/Container/vector.h"
 #include "Core/Math/MatrixMath.h"
 #include "Core/Math/VectorMath.h"
@@ -27,6 +27,7 @@ namespace sw
     struct SceneTransformWrite;
 
     class GameObjectManager;
+    struct WorldOrigin;
 
     /**
      * @struct SceneAttachReference
@@ -45,10 +46,7 @@ namespace sw
         /** @brief `_ownerID` 가 속한 공간입니다. 찾지 못한 참조를 남길 때만 의미가 있습니다. 다른 공간으로 저장할 때는 id 를 비우고 이름만 남깁니다. */
         ObjectIDSpace _idSpace{};
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @enum TeleportType
      * @brief 순간이동이 물리 운동을 어떻게 다루는지입니다(언리얼 `ETeleportType`).
@@ -56,9 +54,9 @@ namespace sw
     ENUM()
     enum class TeleportType : uint8
     {
-        TeleportPhysics, ///< 경로를 쓸지 않고 옮긴다 — 속도는 잇는다(리스폰 뒤에도 떨어지던 몸은 계속 떨어진다)
-        ResetPhysics,    ///< 옮기고 운동(강체 속도 · 캐릭터 이동 상태)도 지운다 — "그 자리에 멈춰 놓기"
-        WorldOriginShift ///< 월드 원점이 옮겨져 좌표만 바뀌었다(`Scene::shiftWorldOrigin`) — 물리 · 화면 속도는 순간이동처럼 잇지 않고, 나타나기 · 지난 자리 지우기 같은 게임의 순간이동 처리는 하지 않는다
+        TeleportPhysics,  ///< 경로를 쓸지 않고 옮긴다 — 속도는 잇는다(리스폰 뒤에도 떨어지던 몸은 계속 떨어진다)
+        ResetPhysics,     ///< 옮기고 운동(강체 속도 · 캐릭터 이동 상태)도 지운다 — "그 자리에 멈춰 놓기"
+        WorldOriginShift, ///< 월드 원점이 옮겨져 좌표만 바뀌었다(`Scene::shiftWorldOrigin`) — 물리 · 화면 속도는 순간이동처럼 잇지 않고, 나타나기 · 지난 자리 지우기 같은 게임의 순간이동 처리는 하지 않는다
     };
 
     /**
@@ -75,8 +73,9 @@ namespace sw
         friend class SceneTransformHierarchy;
         friend class GameObject;         ///< 붙일 때 `linkToManager`
         friend class GameObjectRegistry; ///< 해체할 때 `unlinkFromManager`
-        friend class SceneMoveConsumer;
-        friend class SceneMoveDispatch; ///< 움직임 줄 — 칸의 관심 · 줄 비트
+        friend class SceneMoveListener;
+        friend class SceneMoveQueue; ///< 움직임 줄 — 칸의 관심 · 줄 비트
+        friend class SceneTransformSlotRef;
 
     public:
         REFLECT_BODY();
@@ -104,7 +103,7 @@ namespace sw
         /** @brief 플레이가 시작될 때 월드 행렬을 맞춥니다. */
         void onBeginPlay() override;
         /** @brief 로컬 TRS PROPERTY 가 바뀌면 월드 캐시를 더티로 표시합니다. */
-        void onPropertyChanged( hashed_string propertyName ) override;
+        void onPropertyChanged( PropertyName propertyName ) override;
 
         /**
          * @brief 월드 행렬이 실제로 다시 계산된 직후 불립니다.
@@ -123,7 +122,7 @@ namespace sw
         virtual void onTeleported( TeleportType /*type*/ ) {}
 
         /** @brief 상태 해시에 월드 위치 · 로컬 회전 · 로컬 스케일을 접습니다. */
-        void foldStateHash( Hasher& inoutBuilder ) const override;
+        void hashCombineState( Hasher& inoutBuilder ) const override;
 
         /** @brief 로컬 위치를 설정합니다. */
         void setLocalPosition( const float3& newPosition );
@@ -192,7 +191,7 @@ namespace sw
          * @brief 계층의 위치를 double 로 누적한 월드 좌표(LWC)입니다.
          * @details 로컬 포즈는 float3 이며, 부모 LWC 에 로컬 오프셋을 double 로 더한다.
          */
-        double3 getWorldPositionLwc() const;
+        double3 getWorldPositionLWC() const;
 
         /**
          * @brief 계층 TRS 를 합성한 4x4 월드 행렬(캐시)입니다.
@@ -230,7 +229,7 @@ namespace sw
          * @brief 셀 나누기(쿠킹 · 소스 셀 나누기)가 묻는 월드 상자입니다 — 그리거나 부딪히는 것을 덮는다. 크기가 없으면 false 입니다.
          * @details `getWorldBox` 와 달리 에셋이 아직 없으면 그 자리에서 읽어 잰다(나누기는 결과를 그 자리에서 쓴다, 워커에서도 부른다). 런타임 프레임 경로에서는 부르지 않는다.
          */
-        virtual bool computeStreamingBounds( AABB& outBox ) const { return getWorldBox( outBox ); }
+        virtual bool tryComputeStreamingBounds( AABB& outBox ) const { return getWorldBox( outBox ); }
         /** @brief HLOD 대리 굽기(`SceneCellSplitter`)가 묻는, 메시를 그리는 월드 자리들을 @p inoutListWorld 끝에 더합니다 — 자기 월드 행렬 하나이고, 인스턴스 메시는 인스턴스마다 하나다. */
         virtual void collectDrawnTransforms( vector<float4x4>& inoutListWorld ) const { inoutListWorld.push_back( getWorldMatrix() ); }
 
@@ -351,8 +350,8 @@ namespace sw
          *          없으므로 소멸자는 반드시 이 함수를 쓴다.
          */
         void detachFromParentImmediate();
-        /** @brief 부모가 바뀐 직후 소유 오브젝트의 계층 활성을 다시 맞춥니다(삭제 대기 중이면 건너뜁니다). */
-        void refreshOwnerActiveInHierarchy();
+        /** @brief 부모가 바뀐 직후 소유 오브젝트의 계층 활성과 시계를 다시 맞춥니다(삭제 대기 중이면 건너뜁니다). @p clockBefore 는 바뀌기 전 `getTimeClock` 입니다. */
+        void refreshOwnerActiveInHierarchy( uint16 clockBefore );
         /**
          * @brief 월드 캐시가 더티이면 더티인 조상 체인부터 위에서 아래로 합성합니다. 병렬 틱 중이면 아무것도 하지 않습니다.
          * @details 합성은 `updateWorldTransformFromParent` 를 거치므로 `onWorldTransformUpdated` 도 여기서 불린다.
@@ -373,13 +372,13 @@ namespace sw
 
     private:
         /** @brief 로컬 위치 값이 있는 슬롯의 참조입니다. 리플렉션은 이 함수로 `_localPosition` 을 찾습니다. */
-        PROPERTY( Name = "_localPosition", Category = "Transform", DisplayName = "Position", Tooltip = "Local translation vector", Units = m )
+        PROPERTY( InspectorExtension, Name = "_localPosition", Category = "Transform", DisplayName = "Position", Tooltip = "Local translation vector", Units = m )
         float3& getLocalPositionRef() { return _pTransformPage->_arrLocalPosition[getPageIndex()]; }
         /** @brief 로컬 회전 값이 있는 슬롯의 참조입니다. 리플렉션은 이 함수로 `_localRotation` 을 찾습니다. */
-        PROPERTY( Name = "_localRotation", Category = "Transform", DisplayName = "Rotation", Tooltip = "Local Euler angles (Pitch, Yaw, Roll)", Units = rad )
+        PROPERTY( InspectorExtension, Name = "_localRotation", Category = "Transform", DisplayName = "Rotation", Tooltip = "Local Euler angles (Pitch, Yaw, Roll)", Units = rad )
         float3& getLocalRotationRef() { return _pTransformPage->_arrLocalRotation[getPageIndex()]; }
         /** @brief 로컬 스케일 값이 있는 슬롯의 참조입니다. 리플렉션은 이 함수로 `_localScale` 을 찾습니다. */
-        PROPERTY( Name = "_localScale", Category = "Transform", DisplayName = "Scale", Tooltip = "Local scale vector" )
+        PROPERTY( InspectorExtension, Name = "_localScale", Category = "Transform", DisplayName = "Scale", Tooltip = "Local scale vector" )
         float3& getLocalScaleRef() { return _pTransformPage->_arrLocalScale[getPageIndex()]; }
 
     private:
@@ -451,5 +450,48 @@ namespace sw
          */
         PROPERTY( Transient )
         uint32 _childIndex;
+
+    public:
+        /// @brief 저작 글의 부착 칸 이름입니다(`GameObject::kNameKey` 와 같은 쓰임).
+        static constexpr const utf8* kAttachOwnerKey     = SW_PROPERTY_NAME_TEXT( SceneComponent, _attachOwner );
+        static constexpr const utf8* kAttachComponentKey = SW_PROPERTY_NAME_TEXT( SceneComponent, _attachComponent );
+    };
+
+    /**
+     * @class SceneTransformSlotRef
+     * @brief 자기 씬 컴포넌트를 틱마다 쓰는 컴포넌트가 들고 있는 트랜스폼 칸 참조입니다.
+     * @details 세터는 컴포넌트 → 오브젝트 → 씬 컴포넌트를 거치지 않고 `SceneTransformPage` 의 대기 칸에 바로 쓴다. 대상 오브젝트를 틱하는 스레드가 아니면
+     *          (틱 밖, 남의 틱) 씬 컴포넌트의 세터로 간다. 대상이 파괴되면 칸 세대가 달라져 쓰기를 버린다(`SceneComponent*` 를 들면 매달린 포인터다).
+     */
+    class SW_API SceneTransformSlotRef
+    {
+    public:
+        /** @brief 대상이 없는 참조입니다. 세터는 아무것도 하지 않습니다. */
+        SceneTransformSlotRef();
+
+        /** @brief @p target 의 칸을 가리킵니다. */
+        void link( SceneComponent& target );
+        /** @brief @p pTarget 이 있으면 `link` 하고 true 입니다. 틱은 `isTargetAlive() == false` 일 때만 대상을 찾아 넘긴다. */
+        [[nodiscard]] bool tryLink( SceneComponent* pTarget );
+        /** @brief 가리키는 컴포넌트가 살아 있으면 true 입니다. */
+        [[nodiscard]] bool isTargetAlive() const;
+        /** @brief `SceneComponent::setLocalPosition` 과 같습니다. */
+        void setLocalPosition( const float3& position ) const;
+        /** @brief `SceneComponent::setLocalRotation` 과 같습니다. */
+        void setLocalRotation( const float3& rotation ) const;
+        /** @brief `SceneComponent::setLocalScale` 과 같습니다. */
+        void setLocalScale( const float3& scale ) const;
+        /** @brief `SceneComponent::setZeroOriginPosition` 과 같습니다. */
+        void setZeroOriginPosition( const float3& position ) const;
+
+    private:
+        void write( uint8 bit, const float3& value ) const;
+
+    private:
+        SceneTransformPage* _pPage;
+        const GameObject*   _pOwner; ///< 주소 비교만 한다
+        const WorldOrigin*  _pWorldOrigin;
+        uint32              _slot;
+        uint32              _generation;
     };
 } // namespace sw

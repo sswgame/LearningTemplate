@@ -16,7 +16,7 @@ namespace sw::editor
     {
         Scene = 0, ///< 에디터 카메라, 격자, 기즈모, 피킹을 담는다(Scene 패널)
         Game,      ///< 활성 씬의 게임 카메라 출력과 화면 UI 를 담는다(Game 패널)
-        Count
+        Count,
     };
 
     /** @brief 게임 뷰 이미지의 화면 비율입니다. 콤보 글은 `DisplayName` 이다. */
@@ -25,12 +25,9 @@ namespace sw::editor
     {
         Free      ENUMERATOR( DisplayName = "Free Aspect" ) = 0, ///< 패널 전체를 쓴다
         Ratio16x9 ENUMERATOR( DisplayName = "16:9" ),            ///< 16:9 비율이며 남는 쪽은 레터박스로 둔다
-        Count
+        Count,
     };
-} // namespace sw::editor
 
-namespace sw::editor
-{
     /** @brief 패널 안에서 이미지가 차지하는 사각형입니다. 패널 내용 영역의 왼쪽 위가 기준입니다. */
     struct EditorViewRect
     {

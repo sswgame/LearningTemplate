@@ -29,8 +29,6 @@
     #include "Engine/Rendering/Graphics/Shader/Compile/ShaderCacheSubsystem.h"
     #include "Engine/System/Config/EngineDefaultAssets.h"
 
-    #include <thread>
-
 namespace sw
 {
     // 정적 한도 표는 d3d11.h 없이 읽혀 숫자로 적었다. SDK 상수와 어긋나면 여기서 멈춘다.
@@ -342,7 +340,7 @@ namespace sw
     void D3D11RHIDevice::UploadStaging::attachTexture( Microsoft::WRL::ComPtr<ID3D11Texture2D> texture, uint64 sourceBytes )
     {
         if ( _pDevice == nullptr || texture == nullptr )
-            ::sw::internal::reportContractViolation( SW_FUNCTION_SIGNATURE );
+            ::sw::internal::LowLevelReportUtil::reportContractViolation( SW_FUNCTION_SIGNATURE );
         SW_ASSERT( _texture == nullptr );
         _texture = std::move( texture );
         // 추적기 크기는 소스 바이트(논리 크기)다 — 드라이버가 행 간격을 늘린 실제 할당은 물을 API 가 없다.
@@ -393,16 +391,16 @@ namespace sw
         {
             uploadBytes += pArrInitialData[mip].SysMemSlicePitch;
         }
-        if ( uploadBytes > _uploadStagingBudget.getBudgetBytes() && uploadBytes > _stagingSoloMaxBytes )
+        if ( uploadBytes > _uploadStagingBudget.getBudgetBytes() && uploadBytes > _stagingDedicatedMaxBytes )
         {
             // 링 백엔드의 `TooLarge` 와 같은 규칙이다 — 다시 내도 같아 `Busy` 가 아니다.
             SW_LOG_ERROR_ID( "D3D11.UploadExceedsStaging", "%#: %# bytes exceed the %#-byte D3D11 staging budget and the %#-byte single transfer limit; raise _rhi._stagingSingleMaxMegabytes to transfer it",
-                             pCaller, uploadBytes, _uploadStagingBudget.getBudgetBytes(), _stagingSoloMaxBytes );
-            return RHITransferSubmit::rejected();
+                             pCaller, uploadBytes, _uploadStagingBudget.getBudgetBytes(), _stagingDedicatedMaxBytes );
+            return RHITransferSubmit::makeRejected();
         }
         UploadStaging staging = allocateUploadStaging( uploadBytes );
         if ( staging.isReserved() == false )
-            return RHITransferSubmit::busy(); // 앞선 업로드를 GPU 가 끝내면 예산이 돌아온다 — 호출자가 다음 프레임에 다시 낸다
+            return RHITransferSubmit::makeBusy(); // 앞선 업로드를 GPU 가 끝내면 예산이 돌아온다 — 호출자가 다음 프레임에 다시 낸다
 
         // 즉시 컨텍스트 잠금 밖이다. 장치 호출은 스레드 안전하고, 초기 데이터 복사(큰 텍스처는 수십 MiB)가 여기서 끝난다.
         // 스테이징은 대상과 같은 포맷이라 CopySubresourceRegion 이 그대로 받는다. 큐브 · 배열 플래그는 한 면만 담으므로 두지 않는다.
@@ -426,7 +424,7 @@ namespace sw
         {
             SW_LOG_ERROR_ID( "D3D11.CreateTexture2DStagingTextureMips", "%#: CreateTexture2D of the %#×%# staging texture (%# mips, %# bytes) failed hr=0x%#", pCaller, width, height, mipCount, uploadBytes,
                              static_cast<uint32>( hr ) );
-            return RHITransferSubmit::rejected();
+            return RHITransferSubmit::makeRejected();
         }
         staging.attachTexture( std::move( stagingTexture ), uploadBytes );
 
@@ -434,7 +432,7 @@ namespace sw
         const D3D11ImmediateContext::ScopedLock context = _immediateContext.lock();
         Microsoft::WRL::ComPtr<ID3D11Query>     query   = acquireTransferQuery( context );
         if ( query == nullptr )
-            return RHITransferSubmit::rejected();
+            return RHITransferSubmit::makeRejected();
         for ( UINT mip = 0; mip < mipCount; ++mip )
         {
             context->CopySubresourceRegion( record._texture.Get(), firstDestinationSubresource + mip, destinationX, destinationY, 0, staging.getTexture(), mip, nullptr );
@@ -476,8 +474,8 @@ namespace sw
             return false;
         }
         _uploadStagingBudget.initialize( deviceDesc._stagingRingBytes );
-        _stagingSoloMaxBytes  = deviceDesc._stagingSoloMaxBytes;
-        _directUploadMaxBytes = deviceDesc._directUploadMaxBytes;
+        _stagingDedicatedMaxBytes = deviceDesc._stagingDedicatedMaxBytes;
+        _directUploadMaxBytes     = deviceDesc._directUploadMaxBytes;
 
         // DX12 와 같게 FLIP_DISCARD 를 쓴다(DXGI 의 HWND 규칙). 한 HWND 에 플립 모델 스왑체인을 한 번 만든 뒤에는,
         // 같은 창에 DISCARD/blt 체인을 만들어 Present 해도 사용자가 보는 화면이 갱신되지 않을 수 있다
@@ -499,7 +497,7 @@ namespace sw
         // VSync 를 끄려면 티어링 허용 스왑체인이어야 한다. 동기화 간격 0 만으로는 DWM 합성이
         // vblank 에 맞춰 넘겨 주므로 화면 주사율에 그대로 붙는다(RHIDxgiTearing.h).
         // VSync 는 실행 중에도 바뀌므로(`IRHIDevice::setVSync`) 지원하면 늘 티어링 허용으로 만든다 — 켜진 VSync 는 Present( 1, 0 ) 이다.
-        const bool bAllowTearing = queryDXGIAllowTearing();
+        const bool bAllowTearing = DXGITearingUtil::queryAllowTearing();
         swapChainDesc.Flags      = bAllowTearing ? static_cast<UINT>( DXGI_SWAP_CHAIN_FLAG_ALLOW_TEARING ) : 0u;
 
         UINT createDeviceFlags{ 0 };
@@ -509,10 +507,13 @@ namespace sw
             createDeviceFlags |= D3D11_CREATE_DEVICE_DEBUG;
     #endif
 
-        // 셰이더는 SM5(vs_5_0 · cs_5_0 — ShaderStageInfo 표)로 쿠킹하므로 기능 수준 11_0 만 받는다. 10_0 으로 내려가면 셰이더 생성이 모두 실패하는데도
+        // 셰이더는 SM5(vs_5_0 · cs_5_0 — ShaderStageInfo 표)로 쿠킹하므로 기능 수준 11_0 미만은 받지 않는다. 10_0 으로 내려가면 셰이더 생성이 모두 실패하는데도
         // 초기화는 진행했다(R-14). 언리얼 D3D11RHI 도 11_0 미만을 받지 않는다.
+        // 높은 것부터 청하고 처음 되는 것을 받는다(OpenGL 이 4.6 부터 내려가는 것과 같다). 12_x 장치도 D3D11 은 SM5 까지다. 정점 ~ 지오메트리 단계의 UAV 와 UAV 64 칸은 11_1 부터 있다
+        // (`supportsFeatureLevel11_1`). 12_x 는 D3D11.3 런타임(Windows 10)이 있어야 목록에 넣을 수 있는데, 위의 스왑체인(FLIP_DISCARD)이 이미 Windows 10 을 요구한다.
+        // https://learn.microsoft.com/en-us/windows/win32/direct3d11/overviews-direct3d-11-devices-downlevel-intro
         D3D_FEATURE_LEVEL           featureLevel;
-        constexpr D3D_FEATURE_LEVEL arrFeatureLevel[] = { D3D_FEATURE_LEVEL_11_0 };
+        constexpr D3D_FEATURE_LEVEL arrFeatureLevel[] = { D3D_FEATURE_LEVEL_12_1, D3D_FEATURE_LEVEL_12_0, D3D_FEATURE_LEVEL_11_1, D3D_FEATURE_LEVEL_11_0 };
 
         Microsoft::WRL::ComPtr<IDXGISwapChain>      createdSwapChain;
         Microsoft::WRL::ComPtr<ID3D11DeviceContext> createdContext;
@@ -637,12 +638,12 @@ namespace sw
         {
             // 깊이 상태는 PSO 마다 만든다(createPipelineState). 장치 전역 깊이 상태는 두지 않는다 — PSO 없는 드로우를 대신 그리는 길이 된다.
             // 정적 샘플러 세트 s9..s15(서술은 RHIStaticSamplerDesc.h 의 표). 비교 샘플러(7)는 에뮬 경로가 깊이를 직접 비교하므로 없다.
-            constexpr auto kArrFilter  = makeKeyedEnumTable<RHISamplerFilter, D3D11_FILTER>( {
+            constexpr auto kArrFilter  = EnumArray<RHISamplerFilter, D3D11_FILTER>::makeKeyed( {
                 {      RHISamplerFilter::Point,  D3D11_FILTER_MIN_MAG_MIP_POINT},
                 {     RHISamplerFilter::Linear, D3D11_FILTER_MIN_MAG_MIP_LINEAR},
                 {RHISamplerFilter::Anisotropic,        D3D11_FILTER_ANISOTROPIC},
             } );
-            constexpr auto kArrAddress = makeKeyedEnumTable<RHISamplerAddress, D3D11_TEXTURE_ADDRESS_MODE>( {
+            constexpr auto kArrAddress = EnumArray<RHISamplerAddress, D3D11_TEXTURE_ADDRESS_MODE>::makeKeyed( {
                 {  RHISamplerAddress::Wrap,   D3D11_TEXTURE_ADDRESS_WRAP},
                 { RHISamplerAddress::Clamp,  D3D11_TEXTURE_ADDRESS_CLAMP},
                 {RHISamplerAddress::Mirror, D3D11_TEXTURE_ADDRESS_MIRROR},
@@ -673,7 +674,7 @@ namespace sw
 
         SW_LOG_INFO_ID( "D3D11.Direct3DRHIBackendDevice", "Direct3D 11 RHI Backend Device Initialized Successfully (FLIP_DISCARD)." );
         // 프레임 스트림은 렌더 스레드만 쓰고 호출마다 런타임 보호를 받는다. 다른 스레드의 묶음(`lock()`)은 그 호출 사이에 끼지 않는다.
-        _frameStreamContext = sw::make_unique<D3D11RHICommandContext>( this, _immediateContext.getPerCallProtected() );
+        _frameStreamContext = sw::make_unique<D3D11RHICommandContext>( this, _immediateContext.getPerCallProtectedContext() );
         return true;
     }
 
@@ -887,7 +888,7 @@ namespace sw
         // 지금이다(관찰 지연만큼 이르다). 큐에 쌓인 프레임만큼 기다리므로 컨텍스트를 열 때 한 번만 부른다(`isGPUClockReadCheap` false).
         context->End( _clockQuery.Get() );
         context->Flush();
-        const Deadline deadline = Deadline::after( SystemMonotonicClock::get(), D3D11RHIDeviceInternal::kClockReadTimeout );
+        const Deadline deadline = Deadline::after( ClockReference::realTime(), D3D11RHIDeviceInternal::kClockReadTimeout );
         uint64         tick{ 0 };
         if ( D3D11RHIDeviceInternal::spinForQueryData( context.get(), _clockQuery.Get(), &tick, sizeof( tick ), deadline, [this]( HRESULT hr )
         { reportQueryFailure( hr, "readGPUClockNanos GetData" ); } ) == false ) // 실패는 시한까지 돌지 않고 장치 손실로 표시한다
@@ -953,7 +954,7 @@ namespace sw
         // 그래프(디퍼드 15 패스)에서 프레임 뒤쪽 패스의 칸이 늘 준비 전이라 GPU 표에서 Tonemap · Present · Canvas 가 빠졌다. 그래서 묶음마다
         // 상한(kClockReadTimeout)까지 기다려 읽는다 — DX12 · Vulkan 이 묶음을 다시 쓰기 전에 펜스를 기다리는 것과 같은 자리다.
         // 프로파일러가 켜졌을 때만 오는 경로다(`_bTimestampEnabled`).
-        const Deadline deadline     = Deadline::after( SystemMonotonicClock::get(), D3D11RHIDeviceInternal::kClockReadTimeout );
+        const Deadline deadline     = Deadline::after( ClockReference::realTime(), D3D11RHIDeviceInternal::kClockReadTimeout );
         auto           waitForQuery = [this, &context, &deadline]( ID3D11Query* pQuery, void* pData, uint32 byteSize ) -> bool
         {
             return D3D11RHIDeviceInternal::spinForQueryData( context.get(), pQuery, pData, byteSize, deadline, [this]( HRESULT hr )
@@ -984,9 +985,9 @@ namespace sw
         RHITimestampFrame::resolve( arrTick, readyMask, _timestampRing.getComputeQueueMask( ringSlot ), constant::time::kNanosecondsPerSecond / static_cast<float64>( disjointData.Frequency ), _timestampFrame );
     }
 
-    void D3D11RHIDevice::collectBindlessOccupancy( RHIBindlessSpaceOccupancy& out ) const
+    void D3D11RHIDevice::collectBindlessOccupancy( RHIBindlessSpaceOccupancy& outValue ) const
     {
-        _bindless.collectOccupancy( out );
+        _bindless.collectOccupancy( outValue );
     }
 
     void D3D11RHIDevice::beginFrameInternal()
@@ -1045,7 +1046,7 @@ namespace sw
         context->RSSetScissorRects( 1, &scissor );
     }
 
-    void D3D11RHIDevice::endFrameInternal( bool vsync, bool bPresent )
+    void D3D11RHIDevice::endFrameInternal( bool bVsync, bool bPresent )
     {
     #if defined( SW_DO_CHECKS )
         flushDebugMessages( "endFrame" );
@@ -1071,7 +1072,7 @@ namespace sw
         {
             if ( bPresent )
             {
-                const HRESULT windowHr = pWindow->present( vsync );
+                const HRESULT windowHr = pWindow->present( bVsync );
                 if ( FAILED( windowHr ) )
                     SW_LOG_ERROR_ONCE_ID( "D3D11.WindowPresentFailedHr", "Present of a window swap chain failed hr=%#", static_cast<uint32>( windowHr ) );
             }
@@ -1080,7 +1081,7 @@ namespace sw
 
         if ( bPresent )
         {
-            const HRESULT hr = _swapChain.present( vsync );
+            const HRESULT hr = _swapChain.present( bVsync );
             if ( FAILED( hr ) )
             {
                 // 장치 제거 · 리셋은 markDeviceLost 한 입구로만 알린다(DX12 와 같다). 손실이 아닌 실패만 따로 한 번 남긴다.

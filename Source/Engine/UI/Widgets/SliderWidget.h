@@ -42,6 +42,11 @@ namespace sw
         /** @brief 값을 바꿉니다(범위로 제한). 바뀌면 알림을 보내고 kPaint 로 무효화합니다. */
         void    setValue( float32 value );
         float32 getValue() const { return _value; }
+        /** @brief 설정 바인딩이 값 칸과 범위 칸을 찾는 이름입니다. */
+        static const PropertyName& getValuePropertyName();
+        static const PropertyName& getMinValuePropertyName();
+        static const PropertyName& getMaxValuePropertyName();
+        static const PropertyName& getStepPropertyName();
         /** @brief 사용자 입력(드래그, 좌우 액션, 스크린 리더의 값 바꾸기)으로 값을 바꿉니다. 바뀌면 양방향 바인딩에 알립니다(`notifyValueEdited`). */
         void setValueFromUser( float32 value );
         /** @brief 슬라이더로 내보입니다(범위 · 값 · 단계). 이름은 `accessibleName` 만 쓴다. */
@@ -66,6 +71,9 @@ namespace sw
         float32 computeEffectiveStep() const;
 
     private:
+        /** @brief 칸마다 할 무효화 표입니다. 비공개 칸 이름을 `SW_PROPERTY_NAME_TEXT` 로 적어야 해 클래스의 멤버이고 `.cpp` 에서 정의합니다. */
+        struct BoundProperty;
+
         ValueChangedDelegate _onValueChanged;
         PROPERTY( DisplayName = "Value" )
         float32 _value{ 0.0f };
@@ -82,10 +90,7 @@ namespace sw
         PROPERTY( DisplayName = "Thumb Color" )
         float4 _thumbColor;
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class ProgressBarWidget
      * @brief 0..1 비율을 채운 막대로 그립니다(입력 없음). 오른쪽에서 왼쪽이면 오른쪽부터 찹니다.
@@ -121,6 +126,9 @@ namespace sw
         void   paint( CanvasPainter& painter, const UIPaintContext& context ) const override;
 
     private:
+        /** @brief 칸마다 할 무효화 표입니다. 비공개 칸 이름을 `SW_PROPERTY_NAME_TEXT` 로 적어야 해 클래스의 멤버이고 `.cpp` 에서 정의합니다. */
+        struct BoundProperty;
+
         PROPERTY( DisplayName = "Percent", Min = 0.0, Max = 1.0 )
         float32 _percent{ 0.0f };
         PROPERTY( DisplayName = "Fill Color" )

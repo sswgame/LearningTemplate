@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  생존 · 좀비 · 괴물 규칙(Gameplay/Survival) — 무대 maps/gameplay/survival_demo, 몸 상태 game/definitions/survival_horde/survival.needs.xml. 값으로 판정한다(골든 없음).
+  ① 좀비가 바리케이드를 부수고 물어 감염시킨다, 수리 · 붕대 · 항생제 ② 보는 석상은 멈추고 등 뒤의 석상은 다가와 직전 지점으로 되돌린다
+  ③ 빛을 받은 그림자는 굳고 해를 없애면 움직인다 ④ 눈먼 사냥꾼은 소리 난 곳으로 간다 ⑥ 다리 함정 ⑦ 터지는 감염체 ⑧ 피 냄새.
+  실행: App -scenario=dev/game/automation/gameplay/survival.scenario.xml -unattended (체인: ctest -R Scenario.hub)
+-->
+<Scenario name="game.gameplay.survival" fixedDelta="0.0166667" timeoutFrames="6000" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+	<Launch variable="gv_firstScene" value="guid:9d4a7c1e5b2f4863b0c8e6a2f715d94c"/>
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
+	<AdvanceSimulation frames="10"/>
+	<Expect watch="Needs.LowestRatio" target="Survivor" atLeast="0.9"/> <!-- 기분은 늘 천천히 가라앉아(초당 0.1%) 꼭 1 은 아니다. 아래의 멀쩡함도 같다 -->
+
+	<!-- ① 좀비 · 바리케이드 · 감염 -->
+	<DevCommand line="object.place Survivor 0 0 6"/>
+	<WaitUntil watch="Object.Property" target="Barricade" key="BarricadeComponent._damageTaken" equals="30" timeoutFrames="600"/>
+	<WaitUntil watch="Needs.LowestRatio" target="Survivor" atMost="0.75" timeoutFrames="600"/>
+	<DevCommand line="object.place Survivor 0 0 -100"/>
+	<DevCommand line="survival.act Survivor bandage"/>
+	<DevCommand line="survival.act Survivor antibiotic"/>
+	<DevCommand line="survival.repair Barricade 20"/>
+	<Expect watch="Object.Property" target="Barricade" key="BarricadeComponent._damageTaken" equals="10"/>
+
+	<!-- ② 보면 멈춤 · 직전 지점 재시도 -->
+	<DevCommand line="object.place Survivor 60 0 0"/>
+	<AdvanceSimulation frames="30"/> <!-- 보는 석상은 움직이지 않음 — 시간이 내용. 등 뒤의 석상은 아직 닿지 않는다 -->
+	<Expect watch="Object.Property" target="WatchedStatue" key="InfectedComponent._bFrozen" equals="1"/>
+	<Expect watch="Object.Z" target="WatchedStatue" atMost="-7.9"/>
+	<WaitUntil watch="Object.Property" target="Survivor" key="CheckpointRetryComponent._retryCount" equals="1" timeoutFrames="300"/>
+	<Expect watch="Object.DistanceTo" target="Survivor" key="BlindHunter" atLeast="100"/>
+
+	<!-- ③ 빛에 굳음 -->
+	<DevCommand line="object.place Survivor 120 0 6"/>
+	<AdvanceSimulation frames="60"/> <!-- 일어나지 않음 — 시간이 내용 -->
+	<Expect watch="Object.Property" target="Shade" key="InfectedComponent._bFrozen" equals="1"/>
+	<Expect watch="Object.Property" target="Shade" key="InfectedComponent._attackCount" equals="0"/>
+	<DevCommand line="object.destroy Sun"/>
+	<WaitUntil watch="Object.Property" target="Shade" key="InfectedComponent._attackCount" atLeast="1" timeoutFrames="300"/>
+
+	<!-- ④ 소리만 듣는 사냥꾼 -->
+	<DevCommand line="object.place Survivor 0 0 -100"/>
+	<Expect watch="Object.Z" target="BlindHunter" atMost="0.1"/>
+	<DevCommand line="noise.report Alarm 15"/>
+	<WaitUntil watch="Object.Z" target="BlindHunter" atLeast="5" timeoutFrames="300"/>
+
+	<!-- ⑤ 물속에서 숨이 줄고 나오면 찬다 -->
+	<Expect watch="Needs.LowestRatio" target="Diver" atLeast="0.9"/>
+	<!-- 콘텐츠 규칙: 생존 수치를 끄면 물속에서도 숨이 줄지 않는다 -->
+	<DevCommand line="exec Rules setRule survival.needs 0"/>
+	<DevCommand line="object.place Diver 240 0.5 8"/>
+	<AdvanceSimulation frames="180"/> <!-- 일어나지 않음 — 시간이 내용 -->
+	<Expect watch="Needs.LowestRatio" target="Diver" atLeast="0.9"/>
+	<DevCommand line="exec Rules setRule survival.needs 1"/>
+	<WaitUntil watch="Needs.LowestRatio" target="Diver" atMost="0.8" timeoutFrames="600"/>
+	<DevCommand line="object.place Diver 240 0.5 0"/>
+	<WaitUntil watch="Needs.LowestRatio" target="Diver" atLeast="0.9" timeoutFrames="600"/>
+	<!-- ⑥ 다리 함정: 밟은 감염체는 다리가 부서져 기어 오고, 함정은 다 쓰면 사라진다(①~⑤ 동안 이미 밟았다) -->
+	<WaitUntil watch="Object.Property" target="Snare" key="TrapComponent._usedCount" equals="1" timeoutFrames="300"/>
+	<Expect watch="Object.Property" target="Crawler" key="InfectedComponent._legDamageTaken" equals="40"/>
+
+	<!-- ⑦ 터지는 감염체 -->
+	<Expect watch="Needs.LowestRatio" target="Bystander" atLeast="0.9"/>
+	<DevCommand line="survival.hit Bloater 100 0"/>
+	<Expect watch="Needs.LowestRatio" target="Bystander" atMost="0.85"/>
+
+	<!-- ⑧ 냄새: 멀쩡한 사람은 지나치고 다치면 쫓아온다 -->
+	<Expect watch="Object.Z" target="Hound" atMost="0.1"/>
+	<DevCommand line="survival.act Bleeder bitten"/>
+	<WaitUntil watch="Object.Z" target="Hound" atLeast="5" timeoutFrames="300"/>
+	<Pass/>
+</Scenario>

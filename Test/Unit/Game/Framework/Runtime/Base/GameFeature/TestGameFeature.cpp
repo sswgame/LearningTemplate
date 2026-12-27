@@ -14,7 +14,7 @@
 #include "Game/Framework/Runtime/Base/GameData/GameSettings.h"
 #include "Game/Framework/Runtime/Base/GameFeature/GameFeatureComponentSubsystem.h"
 #include "Game/Framework/Runtime/Base/GameFeature/GameFeatureReceiverComponent.h"
-#include "Game/Framework/Runtime/Base/GameFeature/GameFeatureScope.h"
+#include "Game/Framework/Runtime/Base/GameFeature/ScopedGameFeature.h"
 #include "Game/Framework/Runtime/Base/GameFeature/GameFeatureSubsystem.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 
@@ -48,13 +48,13 @@ namespace
     };
 
     /** @brief 등록부로 켜는 테스트 기능입니다 — 서비스 하나를 범위가 쥐고 건다. */
-    bool activateTestFeature( GameFeatureScope& scope )
+    bool activateTestFeature( ScopedGameFeature& scope )
     {
         return scope.emplaceService<TestOwnedService>();
     }
 
     /** @brief 켜기가 지는 테스트 기능입니다. */
-    bool activateFailingTestFeature( GameFeatureScope& scope )
+    bool activateFailingTestFeature( ScopedGameFeature& scope )
     {
         (void)scope;
         return false;
@@ -81,9 +81,9 @@ namespace
         }
 
         /** @brief 이 바탕의 상태에 거는 범위를 만듭니다. */
-        unique_ptr<GameFeatureScope> makeScope( string_view name, GameFeatureScope::CatalogRule rule = GameFeatureScope::CatalogRule::Declared, vector<hashed_string> listCatalog = {} )
+        unique_ptr<ScopedGameFeature> makeScope( string_view name, ScopedGameFeature::CatalogRule rule = ScopedGameFeature::CatalogRule::Declared, vector<hashed_string> listCatalog = {} )
         {
-            return make_unique<GameFeatureScope>( _gameScope, _variables, _gamePack, &_inputMap, hashed_string( name ), rule, std::move( listCatalog ) );
+            return make_unique<ScopedGameFeature>( _gameScope, _variables, _gamePack, &_inputMap, hashed_string( name ), rule, std::move( listCatalog ) );
         }
     };
 } // namespace
@@ -96,7 +96,7 @@ SW_TEST_CASE( GameFeatureTest, ScopeDeactivateLeavesNothing )
     TestKitService service;
     vector<int32>  listOrder;
     {
-        GameFeatureScope scope( fixture._gameScope, fixture._variables, fixture._gamePack, &fixture._inputMap, hashed_string( "a" ), GameFeatureScope::CatalogRule::Declared, vector<hashed_string>{} );
+        ScopedGameFeature scope( fixture._gameScope, fixture._variables, fixture._gamePack, &fixture._inputMap, hashed_string( "a" ), ScopedGameFeature::CatalogRule::Declared, vector<hashed_string>{} );
         SW_REQUIRE_TRUE( scope.registerService( &service ) );
         SW_REQUIRE_TRUE( scope.overrideGlobalVariable( "gv_testGameFeatureVolume", "3" ) );
         scope.addCleanup( SW_DELEGATE_LAMBDA( Delegate<void()>, [&listOrder]()
@@ -117,7 +117,7 @@ SW_TEST_CASE( GameFeatureTest, ScopeDeactivateLeavesNothing )
 
     // 끄지 않고 사라진 범위도 거둔다.
     {
-        GameFeatureScope scope( fixture._gameScope, fixture._variables, fixture._gamePack, &fixture._inputMap, hashed_string( "b" ), GameFeatureScope::CatalogRule::Declared, vector<hashed_string>{} );
+        ScopedGameFeature scope( fixture._gameScope, fixture._variables, fixture._gamePack, &fixture._inputMap, hashed_string( "b" ), ScopedGameFeature::CatalogRule::Declared, vector<hashed_string>{} );
         SW_REQUIRE_TRUE( scope.registerService( &service ) );
         SW_REQUIRE_TRUE( scope.overrideGlobalVariable( "gv_testGameFeatureVolume", "7" ) );
     }
@@ -128,12 +128,12 @@ SW_TEST_CASE( GameFeatureTest, ScopeDeactivateLeavesNothing )
 /** @brief [GameFeatureTest] 같은 타입을 두 번 걸거나 없는 전역 변수를 바꾸면 거절하고 앞의 것은 그대로다 */
 SW_TEST_CASE( GameFeatureTest, ScopeRejectsConflicts )
 {
-    SW_EXPECT_LOG( "GameFeatureScope.ServiceConflict" );
-    SW_EXPECT_LOG( "GameFeatureScope.UnknownGlobalVariable" );
+    SW_EXPECT_LOG( "ScopedGameFeature.ServiceConflict" );
+    SW_EXPECT_LOG( "ScopedGameFeature.UnknownGlobalVariable" );
     GameFeatureScopeFixture fixture;
     TestKitService          first;
     TestKitService          second;
-    GameFeatureScope        scope( fixture._gameScope, fixture._variables, fixture._gamePack, &fixture._inputMap, hashed_string( "a" ), GameFeatureScope::CatalogRule::Declared, vector<hashed_string>{} );
+    ScopedGameFeature        scope( fixture._gameScope, fixture._variables, fixture._gamePack, &fixture._inputMap, hashed_string( "a" ), ScopedGameFeature::CatalogRule::Declared, vector<hashed_string>{} );
     SW_REQUIRE_TRUE( scope.registerService( &first ) );
     SW_EXPECT_FALSE( scope.registerService( &second ) );
     SW_EXPECT_FALSE( scope.registerService( static_cast<const TestKitService*>( &second ) ) ); // const 칸도 같은 타입이다
@@ -152,12 +152,12 @@ SW_TEST_CASE( GameFeatureTest, SequentialScopesDoNotLeak )
     TestOtherService otherA;
     TestKitService   serviceB;
     {
-        GameFeatureScope first( fixture._gameScope, fixture._variables, fixture._gamePack, &fixture._inputMap, hashed_string( "first" ), GameFeatureScope::CatalogRule::Declared, vector<hashed_string>{} );
+        ScopedGameFeature first( fixture._gameScope, fixture._variables, fixture._gamePack, &fixture._inputMap, hashed_string( "first" ), ScopedGameFeature::CatalogRule::Declared, vector<hashed_string>{} );
         SW_REQUIRE_TRUE( first.registerService( &serviceA ) );
         SW_REQUIRE_TRUE( first.registerService( &otherA ) );
         SW_REQUIRE_TRUE( first.overrideGlobalVariable( "gv_testGameFeatureVolume", "1" ) );
     }
-    GameFeatureScope second( fixture._gameScope, fixture._variables, fixture._gamePack, &fixture._inputMap, hashed_string( "second" ), GameFeatureScope::CatalogRule::Declared, vector<hashed_string>{} );
+    ScopedGameFeature second( fixture._gameScope, fixture._variables, fixture._gamePack, &fixture._inputMap, hashed_string( "second" ), ScopedGameFeature::CatalogRule::Declared, vector<hashed_string>{} );
     SW_EXPECT_NULL( fixture._gameScope.find<TestKitService>() );
     SW_EXPECT_NULL( fixture._gameScope.find<TestOtherService>() );
     SW_EXPECT_EQUAL( 10, static_cast<int32>( fixture._volume ) );
@@ -170,14 +170,14 @@ SW_TEST_CASE( GameFeatureTest, SequentialScopesDoNotLeak )
 /** @brief [GameFeatureTest] 해제 검사(음성 대조): 기능이 범위를 거치지 않고 건 서비스 · 입력 레이어 · 전역 값이 끈 뒤에 남으면 하나씩 오류로 알린다 */
 SW_TEST_CASE( GameFeatureTest, LeakCheckCatchesBindingsOutsideScope )
 {
-    SW_EXPECT_LOG( "GameFeatureScope.LeakedService" );
-    SW_EXPECT_LOG( "GameFeatureScope.LeakedInputLayer" );
-    SW_EXPECT_LOG( "GameFeatureScope.LeakedGlobalVariable" );
+    SW_EXPECT_LOG( "ScopedGameFeature.LeakedService" );
+    SW_EXPECT_LOG( "ScopedGameFeature.LeakedInputLayer" );
+    SW_EXPECT_LOG( "ScopedGameFeature.LeakedGlobalVariable" );
     GameFeatureScopeFixture fixture;
     SW_REQUIRE_NOT_NULL( fixture._variables.findVariable( "gv_testGameFeatureVolume" ) );
     TestKitService                     tracked;
     TestOtherService                   leaked;
-    const unique_ptr<GameFeatureScope> pScope = fixture.makeScope( "leaky" );
+    const unique_ptr<ScopedGameFeature> pScope = fixture.makeScope( "leaky" );
     // 범위로 건 것 — 끌 때 거둔다
     SW_REQUIRE_TRUE( pScope->registerService( &tracked ) );
     // 범위 밖으로 건 것 — 되돌릴 일이 없다
@@ -193,16 +193,30 @@ SW_TEST_CASE( GameFeatureTest, LeakCheckCatchesBindingsOutsideScope )
     fixture._gameScope.unregisterBorrowed<TestOtherService>();
 }
 
+/** @brief [GameFeatureTest] 해제 검사: 켠 뒤에 범위 밖(빙의한 폰)이 같은 이름의 레이어를 밀어도 범위의 누수가 아니다. 누수는 이름이 아니라 push 요청으로 센다 */
+SW_TEST_CASE( GameFeatureTest, LeakCheckIgnoresSameNameLayerPushedByOthers )
+{
+    GameFeatureScopeFixture            fixture;
+    const hashed_string                movement( "movement" );
+    const unique_ptr<ScopedGameFeature> pScope   = fixture.makeScope( "shared" );
+    InputMap&                          inputMap = fixture._inputMap;
+    pScope->holdSubscription( inputMap.pushLayer( movement ) );
+    pScope->finishActivation();
+    const Subscription pawnLayer = inputMap.pushLayer( movement );
+
+    SW_EXPECT_EQUAL( 0u, pScope->deactivate() );
+}
+
 /** @brief [GameFeatureTest] 해제 검사(음성 대조): 스택에는 없는데 켜진 레이어(push 없이 켜고 되돌릴 일을 걸지 않았다)도 끈 뒤 남으면 알린다 — 빈 스택이 그 레이어를 살린다 */
 SW_TEST_CASE( GameFeatureTest, LeakCheckCatchesLayersEnabledOutsideTheStack )
 {
-    SW_EXPECT_LOG( "GameFeatureScope.LeakedEnabledInputLayer" );
+    SW_EXPECT_LOG( "ScopedGameFeature.LeakedEnabledInputLayer" );
     GameFeatureScopeFixture fixture;
     const hashed_string     town( "town" );
     const hashed_string     menu( "menu" );
     fixture._inputMap.registerLayer( town, 0, false );
     fixture._inputMap.registerLayer( menu, 0, false );
-    const unique_ptr<GameFeatureScope> pScope   = fixture.makeScope( "enabledleak" );
+    const unique_ptr<ScopedGameFeature> pScope   = fixture.makeScope( "enabledleak" );
     InputMap&                          inputMap = fixture._inputMap;
     fixture._inputMap.setLayerEnabled( town, true );        // 되돌릴 일이 없다
     pScope->holdSubscription( inputMap.pushLayer( menu ) ); // 범위로 건 것
@@ -221,7 +235,7 @@ SW_TEST_CASE( GameFeatureTest, LeakCheckIgnoresScopedAndPriorState )
     SW_REQUIRE_TRUE( fixture._gameScope.registerBorrowed( &prior ) );
     const Subscription townLayer = fixture._inputMap.pushLayer( hashed_string( "town" ) );
     {
-        const unique_ptr<GameFeatureScope> pScope   = fixture.makeScope( "clean" );
+        const unique_ptr<ScopedGameFeature> pScope   = fixture.makeScope( "clean" );
         InputMap&                          inputMap = fixture._inputMap;
         pScope->holdSubscription( inputMap.pushLayer( hashed_string( "minigame" ) ) );
         pScope->finishActivation();
@@ -238,16 +252,16 @@ SW_TEST_CASE( GameFeatureTest, LeakCheckIgnoresScopedAndPriorState )
 /** @brief [GameFeatureTest] 게임 범위 위에 미니게임 범위를 켜고 끄면 미니게임이 쥔 서비스만 풀리고 지워지며, 게임 범위의 것은 남고 해제 검사에 걸리지 않는다(`emplaceService`) */
 SW_TEST_CASE( GameFeatureTest, LayeredScopesReleaseOnlyTheirOwn )
 {
-    SW_EXPECT_LOG( "GameFeatureScope.ServiceConflict" );
+    SW_EXPECT_LOG( "ScopedGameFeature.ServiceConflict" );
     GameFeatureScopeFixture fixture;
     TestOwnedService::s_destroyedCount = 0;
-    unique_ptr<GameFeatureScope> game  = fixture.makeScope( "game" );
+    unique_ptr<ScopedGameFeature> game  = fixture.makeScope( "game" );
     SW_REQUIRE_TRUE( game->emplaceService<TestKitService>() );
     game->finishActivation();
     const TestKitService* const pGameService = fixture._gameScope.find<TestKitService>();
     SW_REQUIRE_NOT_NULL( pGameService );
 
-    unique_ptr<GameFeatureScope> overlay = fixture.makeScope( "overlay" );
+    unique_ptr<ScopedGameFeature> overlay = fixture.makeScope( "overlay" );
     SW_REQUIRE_TRUE( overlay->emplaceService<TestOwnedService>() );
     SW_EXPECT_FALSE( overlay->emplaceService<TestKitService>() ); // 게임 범위가 건 타입은 미니게임이 다시 걸지 못한다(게임 범위 것은 그대로)
     overlay->finishActivation();
@@ -280,7 +294,7 @@ SW_TEST_CASE( GameFeatureTest, ComponentsFollowTheScope )
     (void)pAuthored->addComponent<TagComponent>();
     manager.beginPlay();
 
-    unique_ptr<GameFeatureScope> pScope = fixture.makeScope( "kit" );
+    unique_ptr<ScopedGameFeature> pScope = fixture.makeScope( "kit" );
     SW_REQUIRE_TRUE( pScope->addComponent<TagComponent>( "Combatant" ) );
     pScope->finishActivation();
     SW_EXPECT_NOT_NULL( pBefore->getComponent<TagComponent>() );
@@ -311,7 +325,7 @@ SW_TEST_CASE( GameFeatureTest, ComponentsFollowTheScope )
 /** @brief [GameFeatureTest] 받는 이름이 비었거나 규칙 목록이 없는 범위(게임 인스턴스 밖)의 컴포넌트 규칙은 거절한다 */
 SW_TEST_CASE( GameFeatureTest, ComponentRuleNeedsReceiverAndGameInstance )
 {
-    SW_EXPECT_LOG( "GameFeatureScope.ComponentNotAdded" );
+    SW_EXPECT_LOG( "ScopedGameFeature.ComponentNotAdded" );
     GameFeatureScopeFixture fixture;
     SW_EXPECT_FALSE( fixture.makeScope( "alone" )->addComponent<TagComponent>( "Combatant" ) );
     fixture._gameScope.emplaceSubsystem<GameFeatureComponentSubsystem>();
@@ -321,9 +335,9 @@ SW_TEST_CASE( GameFeatureTest, ComponentRuleNeedsReceiverAndGameInstance )
 /** @brief [GameFeatureTest] 등록된 기능을 이름으로 켜고(범위가 쥔 서비스가 걸린다) 끄면 거둔다. 겹친 이름 · 모르는 이름 · 켜기가 진 기능은 거절한다 */
 SW_TEST_CASE( GameFeatureTest, ActivatesRegisteredFeaturesByName )
 {
-    SW_EXPECT_LOG( "GameFeatureScope.DuplicateFeature" );
-    SW_EXPECT_LOG( "GameFeatureScope.UnknownFeature" );
-    SW_EXPECT_LOG( "GameFeatureScope.FeatureNotActivated" );
+    SW_EXPECT_LOG( "ScopedGameFeature.DuplicateFeature" );
+    SW_EXPECT_LOG( "ScopedGameFeature.UnknownFeature" );
+    SW_EXPECT_LOG( "ScopedGameFeature.FeatureNotActivated" );
     GameFeatureSubsystem&                registry = game::getSubsystem<GameFeatureSubsystem>();
     static const GameFeatureRegistration s_feature{ "TestGameFeature", &activateTestFeature };
     static const GameFeatureRegistration s_failing{ "TestFailingGameFeature", &activateFailingTestFeature };
@@ -334,7 +348,7 @@ SW_TEST_CASE( GameFeatureTest, ActivatesRegisteredFeaturesByName )
     GameFeatureScopeFixture fixture;
     TestOwnedService::s_destroyedCount = 0;
     {
-        const unique_ptr<GameFeatureScope> pScope = fixture.makeScope( "game", GameFeatureScope::CatalogRule::PackData );
+        const unique_ptr<ScopedGameFeature> pScope = fixture.makeScope( "game", ScopedGameFeature::CatalogRule::PackData );
         SW_REQUIRE_TRUE( pScope->activateFeatures( { hashed_string( "testgamefeature" ) } ) ); // 이름은 대소문자를 가리지 않는다
         SW_EXPECT_NOT_NULL( fixture._gameScope.find<TestOwnedService>() );
         pScope->finishActivation();
@@ -372,12 +386,12 @@ SW_TEST_CASE( GameFeatureTest, SubscriptionOwnsRegistration )
 SW_TEST_CASE( GameFeatureTest, CatalogRuleDeclaredListsUnloadedKinds )
 {
     GameFeatureScopeFixture            fixture;
-    const unique_ptr<GameFeatureScope> pDeclared = fixture.makeScope( "minigame", GameFeatureScope::CatalogRule::Declared, { hashed_string( "abilities" ) } );
+    const unique_ptr<ScopedGameFeature> pDeclared = fixture.makeScope( "minigame", ScopedGameFeature::CatalogRule::Declared, { hashed_string( "abilities" ) } );
     const hashed_string* const         pUnloaded = pDeclared->findUnloadedCatalog();
     SW_REQUIRE_NOT_NULL( pUnloaded );
     SW_EXPECT_TRUE( *pUnloaded == hashed_string( "abilities" ) );
     SW_EXPECT_NULL( fixture.makeScope( "nothing" )->findUnloadedCatalog() );
-    SW_EXPECT_NULL( fixture.makeScope( "game", GameFeatureScope::CatalogRule::PackData )->findUnloadedCatalog() );
+    SW_EXPECT_NULL( fixture.makeScope( "game", ScopedGameFeature::CatalogRule::PackData )->findUnloadedCatalog() );
 }
 
 SW_TEST_FILE_END()

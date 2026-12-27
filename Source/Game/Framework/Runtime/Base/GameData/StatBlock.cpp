@@ -4,11 +4,11 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Math/MathUtil.h"
-#include "Core/String/StringUtil.h"
 
 #include "Engine/Data/Serialization/Serializer/Archive.h"
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
+#include "Engine/Data/Serialization/XML/XMLFields.h"
 
 #include "Game/Framework/Runtime/Base/GameData/GameDataXML.h"
 
@@ -84,27 +84,27 @@ namespace sw
         }
     }
 
-    bool StatBlock::readAttributes( const XMLNode& node, ValidationContext& context, std::initializer_list<string_view> listSkipName )
+    bool StatBlock::readAttributes( const XMLNode& node, ValidationContext& context )
+    {
+        const auto [stats, bRead] = XMLFields::readProperties<StatBlock>( node, context );
+        merge( stats );
+        return bRead;
+    }
+
+    bool StatBlock::validateNames( vector_reference<const utf8* const> listName, const utf8* pOwnerName, ValidationContext& context ) const
     {
         bool bValid = true;
-        for ( XMLAttribute attribute = node.getFirstAttribute(); attribute; attribute = attribute.getNext() )
+        for ( const StatValue& value : _listValue )
         {
-            const string_view name( attribute.getName() );
-            bool              bSkip = false;
-            for ( const string_view skipName : listSkipName )
+            bool bKnown = false;
+            for ( const utf8* pName : listName )
             {
-                bSkip = bSkip || StringUtil::equals( skipName, name, TextCase::IgnoreCase );
+                bKnown = bKnown || value._name == hashed_string( pName );
             }
-            if ( bSkip )
+            if ( bKnown )
                 continue;
-            float32 statValue = 0.0f;
-            if ( StringUtil::parseFloat( string_view( attribute.getValue() ), statValue ) == false || MathUtil::isFinite( statValue ) == false )
-            {
-                context.addError( "StatBlock.AttributeNotNumber", "<%# %#=\"%#\"> is not a finite number", node.getName(), attribute.getName(), attribute.getValue() );
-                bValid = false;
-                continue;
-            }
-            addValue( hashed_string( attribute.getName() ), statValue );
+            context.addError( "StatBlock.UnknownName", "'%#' has a stat '%#' that nothing reads", pOwnerName, value._name.c_str() );
+            bValid = false;
         }
         return bValid;
     }

@@ -7,7 +7,7 @@
 #include "Game/Framework/Plugin/Editor/MeshModifiers/Model/Stack/MeshModifier.h"
 #include "Game/Framework/Plugin/Editor/MeshModifiers/Model/Stack/MeshModifierRegistry.h"
 
-#include "mesh/mesh_modifier_math.hlsli" // 점 변형 식(GPU mesh_modifier.hlsli 와 한 벌)
+#include "shared/mesh/mesh_modifier_math.hlsli" // 점 변형 식(GPU mesh_modifier.hlsli 와 한 벌)
 
 namespace sw::editor
 {
@@ -43,11 +43,8 @@ namespace sw::editor
         uint32 _upperParam;
     };
 
-    SW_MESH_MODIFIER( SkewModifier, "skew", "Skew", "Deform", SW_MODIFIER_SKEW );
-} // namespace sw::editor
+    SW_GAME_MESH_MODIFIER( SkewModifier, "skew", "Skew", "Deform", SW_MODIFIER_SKEW );
 
-namespace sw::editor
-{
     /**
      * @brief 주축에서 바깥쪽으로 높이에 비례해 기울이는 모디파이어입니다. 축까지 거리 += tan(각) · (높이 - 상자 아래)입니다.
      * @details 상자 아래 면은 그대로이고 위로 갈수록 원뿔처럼 벌어진다(음수 각은 오므린다). 거리는 0 아래로 내려가지 않는다. 각 0 이면 항등이다.
@@ -79,5 +76,5 @@ namespace sw::editor
         uint32 _angleParam;
     };
 
-    SW_MESH_MODIFIER( RadialSkewModifier, "radialskew", "Radial Skew", "Deform", SW_MODIFIER_RADIALSKEW );
+    SW_GAME_MESH_MODIFIER( RadialSkewModifier, "radialskew", "Radial Skew", "Deform", SW_MODIFIER_RADIALSKEW );
 } // namespace sw::editor

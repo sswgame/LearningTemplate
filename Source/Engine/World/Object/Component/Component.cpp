@@ -11,13 +11,15 @@
 #include "Engine/Data/Asset/AssetManager.h"
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
 #include "Engine/World/Object/Component/AnimatedValue.h"
-#include "Engine/World/Object/GameObject/DerivedKey.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 #include "Engine/World/Object/GameObject/GameObjectManagerResolve.inl"
 #include "Engine/World/Object/GameObject/Registry/ComponentRegistry.h"
 #include "Engine/World/Object/GameObject/Serialization/ObjectValidation.h"
+#include "Engine/World/Object/GameObject/SpawnedChildKey.h"
 #include "Engine/World/Object/Prefab/PrefabCache.h"
+
+#include "sw/config/ScriptReadMembers/Component.gen.h" // 스크립트가 쓰는 멤버 이름을 바꾸면 여기서 컴파일이 멈춘다
 
 #include "Foundation/Object/GameObjectHandle.h"
 #include "Foundation/Reflection/ReflectPropertyVisitor.h"
@@ -30,28 +32,28 @@ namespace sw
     {
         struct ComponentInternal
         {
-            using FoldNumberFn = void ( * )( Hasher& inoutBuilder, const void* pValue );
+            using FoldNumberFunction = void ( * )( Hasher& inoutBuilder, const void* pValue );
 
             /** @brief num 값 하나를 접습니다. 실수의 -0 · NaN 은 `Hasher::addValue` 가 맞추고, 정수는 바이트 그대로다. */
             template <typename T>
-            static void foldNumber( Hasher& inoutBuilder, const void* pValue )
+            static void hashCombineNumber( Hasher& inoutBuilder, const void* pValue )
             {
                 inoutBuilder.add( *static_cast<const T*>( pValue ) );
             }
 
             /** @brief State 역할인 num 줄이면 그 타입의 접기, 아니면 nullptr 입니다. */
             template <typename T, bool bNumber>
-            static constexpr FoldNumberFn pickFoldNumber()
+            static constexpr FoldNumberFunction pickFoldNumber()
             {
                 if constexpr ( bNumber )
-                    return &foldNumber<T>;
+                    return &hashCombineNumber<T>;
                 else
                     return nullptr;
             }
 
-            static FoldNumberFn findFoldNumber( const ReflectBuiltinIndex builtinIndex )
+            static FoldNumberFunction findFoldNumber( const ReflectBuiltinIndex builtinIndex )
             {
-                static constexpr FoldNumberFn kArrFoldNumber[] = {
+                static constexpr FoldNumberFunction kArrFoldNumber[] = {
 #define SW_REFLECT_BUILTIN_TYPE( Canon, CppType, ... ) pickFoldNumber<CppType, ReflectBuiltinTraitTable::get( ReflectBuiltinIndex::k##Canon ).isStateNumber()>(),
 #include "Core/ReflectionSchema/ReflectBuiltins.xxx"
 #undef SW_REFLECT_BUILTIN_TYPE
@@ -59,24 +61,24 @@ namespace sw
                 return builtinIndex < ReflectBuiltinIndex::kCount ? kArrFoldNumber[static_cast<size_t>( builtinIndex )] : nullptr;
             }
 
-            /** @brief f32 · i32 성분을 접습니다. float32 는 -0 · NaN 을 맞추고, int32 는 바이트 그대로다. */
-            static void foldComponents( Hasher& inoutBuilder, const ReflectBuiltinLayout layout, const uint8 count, const void* pValue )
+            /** @brief f32 · i32 · angle 성분을 접습니다. float32 는 -0 · NaN 을 맞추고, int32 는 바이트 그대로다. */
+            static void hashCombineComponents( Hasher& inoutBuilder, const ReflectBuiltinStateForm stateForm, const uint8 count, const void* pValue )
             {
                 for ( uint8 index = 0; index < count; ++index )
                 {
-                    if ( layout == ReflectBuiltinLayout::Float32 )
-                        inoutBuilder.add( static_cast<const float32*>( pValue )[index] );
-                    else
+                    if ( stateForm == ReflectBuiltinStateForm::Int32s )
                         inoutBuilder.add( static_cast<const int32*>( pValue )[index] );
+                    else
+                        inoutBuilder.add( static_cast<const float32*>( pValue )[index] );
                 }
             }
 
             /**
              * @brief 오브젝트 핸들 하나를 가리키는 오브젝트의 이름으로 접습니다. 비었으면 0, 매니저에서 찾지 못하면(지워진 대상) 2 를 접습니다.
              * @details objectID 는 엔진 범위 발급기가 단조로 낸다. 키 복원은 같은 프로세스에서 오브젝트 id 를 지키지만 그 뒤에 세운 오브젝트(버린 픽업)는 기록 때와 다른 id 를 받아,
-             *          그것을 가리키는 칸(상호작용 대상)이 재생에서만 갈렸다. 씬 상태 해시가 오브젝트를 이름으로 짝짓는 것(`SceneObjectHash::collectObjects`)과 같은 정체를 쓴다.
+             *          그것을 가리키는 칸(상호작용 대상)이 재생에서만 갈렸다. 씬 상태 해시가 오브젝트를 이름으로 짝짓는 것(`GameObjectHash::collectObjects`)과 같은 정체를 쓴다.
              */
-            static void foldObjectHandle( Hasher& inoutBuilder, const GameObjectHandle& handle, const GameObjectManager* pManager )
+            static void hashCombineObjectHandle( Hasher& inoutBuilder, const GameObjectHandle& handle, const GameObjectManager* pManager )
             {
                 if ( handle.objectID() == 0 )
                 {
@@ -97,7 +99,7 @@ namespace sw
              * @brief 잎 값 하나를 접습니다. 형식이 State 역할 밖이면 false 입니다(부르는 쪽이 멈춘다).
              * @details 내장 타입은 `ReflectBuiltins.xxx` 의 State 역할 · Layout 이 정한다(`StateIO::reflected` 와 같은 칸). Layout 이 none 인 State 타입만 손으로 접는다.
              */
-            static bool foldLeaf( Hasher& inoutBuilder, const ReflectValueFacts& facts, const void* pValue, const GameObjectManager* pManager )
+            static bool hashCombineLeaf( Hasher& inoutBuilder, const ReflectValueTypeInfo& facts, const void* pValue, const GameObjectManager* pManager )
             {
                 const ReflectBuiltinIndex builtinIndex = facts._builtinIndex;
                 if ( builtinIndex != ReflectBuiltinIndex::kNone )
@@ -105,25 +107,25 @@ namespace sw
                     const ReflectBuiltinTraits traits = ReflectBuiltinTraitTable::get( builtinIndex );
                     if ( traits.hasRole( ReflectBuiltinRole::State ) == false )
                         return false;
-                    switch ( traits._layout )
+                    const ReflectBuiltinStateForm stateForm = traits.getStateForm(); // 모양마다의 길은 목록(`SW_REFLECT_BUILTIN_LAYOUT_LIST`)이 정한다
+                    switch ( stateForm )
                     {
-                        case ReflectBuiltinLayout::Number:
+                        case ReflectBuiltinStateForm::Number:
                         {
                             findFoldNumber( builtinIndex )( inoutBuilder, pValue );
                             return true;
                         }
-                        case ReflectBuiltinLayout::Float32:
-                        case ReflectBuiltinLayout::Int32:
+                        case ReflectBuiltinStateForm::Float32s:
+                        case ReflectBuiltinStateForm::Int32s:
                         {
-                            foldComponents( inoutBuilder, traits._layout, ReflectBuiltinInfo::getBuiltinComponentCount( builtinIndex ), pValue );
+                            hashCombineComponents( inoutBuilder, stateForm, ReflectBuiltinInfo::getBuiltinComponentCount( builtinIndex ), pValue );
                             return true;
                         }
-                        case ReflectBuiltinLayout::Angle: // State 가 아니다(`ReflectBuiltinTraitTable::isStateCarried`)
-                        case ReflectBuiltinLayout::Ticks:
+                        case ReflectBuiltinStateForm::NotCarried: // State 가 될 수 없는 모양이다(`ReflectBuiltinTraitTable::isStateCarried`)
                         {
                             return false;
                         }
-                        case ReflectBuiltinLayout::None:
+                        case ReflectBuiltinStateForm::Hand:
                         {
                             break;
                         }
@@ -147,7 +149,7 @@ namespace sw
                         }
                         case ReflectBuiltinIndex::kGameObjectHandle:
                         {
-                            foldObjectHandle( inoutBuilder, *static_cast<const GameObjectHandle*>( pValue ), pManager );
+                            hashCombineObjectHandle( inoutBuilder, *static_cast<const GameObjectHandle*>( pValue ), pManager );
                             return true;
                         }
                         case ReflectBuiltinIndex::kDuration:
@@ -175,7 +177,7 @@ namespace sw
             }
 
             /** @brief 값 형식이 낸 상태 코덱(`PropertyInfo::_pStateValue`)이 쓰는 바이트를 접습니다 — 상태 바이트가 같으면 해시도 같다. 코덱이 없으면 false 입니다. */
-            static bool foldStateValue( Hasher& inoutBuilder, const PropertyInfo& prop, const void* pValue )
+            static bool hashCombineStateValue( Hasher& inoutBuilder, const PropertyInfo& prop, const void* pValue )
             {
                 if ( prop._pStateValue == nullptr )
                     return false;
@@ -189,12 +191,12 @@ namespace sw
             {
                 reportFatalError( "state field '%#::%#' (%#) cannot be folded into the state hash - use a builtin with the State role (ReflectBuiltins.xxx), an enum, a reflected struct, a value type "
                                   "with its own state codec (StateIO::findStateValue) or a sequence of those, "
-                                  "or keep the value out of RuntimeState and fold it in a foldStateHash override",
+                                  "or keep the value out of RuntimeState and fold it in a hashCombineState override",
                                   owner._fullyQualifiedName.c_str(), prop._name.c_str(), prop._typeName.c_str() );
             }
 
             /** @brief 상태 칸 하나를 접습니다. 구조체 값 · 구조체 원소는 걷기가 안쪽 칸으로 내려가 접으므로 여기서는 원소 수만 접는다. */
-            static ReflectVisitFlow foldField( Hasher& inoutBuilder, const ReflectPropertyVisitor& propertyVisitor, const ReflectVisitConstField& field, const GameObjectManager* pManager )
+            static ReflectVisitFlow hashCombineField( Hasher& inoutBuilder, const ReflectPropertyVisitor& propertyVisitor, const ReflectVisitConstField& field, const GameObjectManager* pManager )
             {
                 const PropertyInfo& prop = field._property;
                 if ( prop._bIsBitField == SW_TRUE )
@@ -209,30 +211,30 @@ namespace sw
                         stopForUnsupportedField( field._owner, prop );
                     const size_t elementCount = pSequence->getSize( field._pValue );
                     inoutBuilder.add( static_cast<uint32>( elementCount ) );
-                    const ReflectValueFacts elementFacts = prop.resolveElementFacts( propertyVisitor.getRegistry() ); // 칸마다 한 번 — 원소마다 이름으로 찾지 않는다
+                    const ReflectValueTypeInfo elementFacts = prop.resolveElementTypes( propertyVisitor.getRegistry() ); // 칸마다 한 번 — 원소마다 이름으로 찾지 않는다
                     if ( elementFacts.findStructType() != nullptr )
                         return ReflectVisitFlow::Continue;
                     for ( size_t elementIndex = 0; elementIndex < elementCount; ++elementIndex )
                     {
                         const void* pElement = pSequence->getElementConst( field._pValue, elementIndex );
-                        if ( foldLeaf( inoutBuilder, elementFacts, pElement, pManager ) == false && foldStateValue( inoutBuilder, prop, pElement ) == false )
+                        if ( hashCombineLeaf( inoutBuilder, elementFacts, pElement, pManager ) == false && hashCombineStateValue( inoutBuilder, prop, pElement ) == false )
                             stopForUnsupportedField( field._owner, prop );
                     }
                     return ReflectVisitFlow::Continue;
                 }
-                const ReflectValueFacts valueFacts = prop.resolveValueFacts( propertyVisitor.getRegistry() );
+                const ReflectValueTypeInfo valueFacts = prop.resolveValueTypes( propertyVisitor.getRegistry() );
                 if ( valueFacts.findStructType() != nullptr )
                     return ReflectVisitFlow::Continue;
-                if ( foldLeaf( inoutBuilder, valueFacts, field._pValue, pManager ) == false && foldStateValue( inoutBuilder, prop, field._pValue ) == false )
+                if ( hashCombineLeaf( inoutBuilder, valueFacts, field._pValue, pManager ) == false && hashCombineStateValue( inoutBuilder, prop, field._pValue ) == false )
                     stopForUnsupportedField( field._owner, prop );
                 return ReflectVisitFlow::Continue;
             }
         };
     } // namespace
 
-    void Component::foldStateHash( Hasher& inoutBuilder ) const
+    void Component::hashCombineState( Hasher& inoutBuilder ) const
     {
-        const TypeInfo* pType = findCachedTypeInfo();
+        const TypeInfo* pType = getCachedTypeInfo();
         if ( pType == nullptr )
             return;
         ReflectVisitParams params;
@@ -241,7 +243,7 @@ namespace sw
         const ReflectPropertyVisitor   propertyVisitor{ engine::getSubsystem<TypeRegistry>(), params };
         const GameObjectManager* const pManager = findManager();
         (void)propertyVisitor.visitProperties( *pType, static_cast<const void*>( this ), [&inoutBuilder, &propertyVisitor, pManager]( const ReflectVisitConstField& field )
-        { return ComponentInternal::foldField( inoutBuilder, propertyVisitor, field, pManager ); } );
+        { return ComponentInternal::hashCombineField( inoutBuilder, propertyVisitor, field, pManager ); } );
     }
 
     Component::Component( GameObject& owner )
@@ -300,7 +302,7 @@ namespace sw
 
     void* Component::findInterfacePort( const TypeInfo* pInterface ) const
     {
-        const TypeInfo* pType = findCachedTypeInfo();
+        const TypeInfo* pType = getCachedTypeInfo();
         if ( pType == nullptr || pInterface == nullptr )
             return nullptr;
         const TypeInterfaceEntry* pEntry = pType->getInterfaces().find( pInterface->_fullyQualifiedName );
@@ -517,23 +519,23 @@ namespace sw
     {
     }
 
-    void Component::onPropertyChanged( hashed_string /*propertyName*/ )
+    void Component::onPropertyChanged( PropertyName /*propertyName*/ )
     {
     }
 
     bool Component::readAnimatedValue( const string_view path, AnimatedValue& outValue ) const
     {
         const TypeInfo* pTypeInfo = getTypeInfo();
-        return pTypeInfo != nullptr && ReflectedAnimation::read( *pTypeInfo, this, path, outValue );
+        return pTypeInfo != nullptr && AnimatedPropertyUtil::read( *pTypeInfo, this, path, outValue );
     }
 
     bool Component::writeAnimatedValue( const string_view path, const AnimatedValue& value )
     {
         const TypeInfo* pTypeInfo = getTypeInfo();
         hashed_string   rootName;
-        if ( pTypeInfo == nullptr || ReflectedAnimation::write( *pTypeInfo, this, path, value, rootName ) == false )
+        if ( pTypeInfo == nullptr || AnimatedPropertyUtil::write( *pTypeInfo, this, path, value, rootName ) == false )
             return false;
-        onPropertyChanged( rootName );
+        onPropertyChanged( PropertyName::fromData( rootName ) );
         return true;
     }
 
@@ -543,7 +545,7 @@ namespace sw
         if ( pTypeInfo != nullptr )
         {
             pTypeInfo->forEachProperty( [this]( const PropertyInfo& prop )
-            { onPropertyChanged( prop._name ); } );
+            { onPropertyChanged( prop.getPropertyName() ); } );
         }
         onPostLoad();
     }
@@ -557,10 +559,9 @@ namespace sw
         onPropertyChanged( getActivePropertyName() );
     }
 
-    const hashed_string& Component::getActivePropertyName()
+    const PropertyName& Component::getActivePropertyName()
     {
-        static const hashed_string s_activeName( "_bActive" );
-        return s_activeName;
+        return SW_PROPERTY_NAME( Component, _bActive );
     }
 
     void Component::setCanEverTick( bool bCanEverTick )
@@ -625,7 +626,7 @@ namespace sw
 
     hashed_string Component::getTypeName() const
     {
-        const TypeInfo* pTypeInfo = findCachedTypeInfo();
+        const TypeInfo* pTypeInfo = getCachedTypeInfo();
         return ( pTypeInfo != nullptr ) ? pTypeInfo->_name : _componentName;
     }
 
@@ -646,25 +647,25 @@ namespace sw
         return _owner.isActiveInHierarchy();
     }
 
-    void Component::recordDerived( GameObject& derived, DerivedKey key ) const
+    void Component::recordSpawnedChild( GameObject& derived, SpawnedChildKey key ) const
     {
         GameObjectManager* const pManager = findOwnerManagerUnchecked();
         if ( pManager != nullptr )
-            pManager->recordDerivedSpawn( derived, *this, key );
+            pManager->recordSpawnedChildKey( derived, *this, key );
     }
 
-    GameObject* Component::spawnDerived( string_view prefabPath, DerivedKey key, const utf8* pInstanceName ) const
+    GameObject* Component::spawnChild( string_view prefabPath, SpawnedChildKey key, const utf8* pInstanceName ) const
     {
         GameObjectManager* const pManager = findOwnerManagerUnchecked();
         if ( pManager == nullptr || prefabPath.empty() )
             return nullptr;
         GameObject* const pObject = PrefabCache::spawnInScene( *pManager, prefabPath, SpawnLifetime::Derived, pInstanceName );
         if ( pObject != nullptr )
-            pManager->recordDerivedSpawn( *pObject, *this, key );
+            pManager->recordSpawnedChildKey( *pObject, *this, key );
         return pObject;
     }
 
-    bool Component::hasRestoredDerivedState( DerivedKey key ) const
+    bool Component::hasRestoredDerivedState( SpawnedChildKey key ) const
     {
         const GameObjectManager* const pManager = findOwnerManagerUnchecked();
         return pManager != nullptr && pManager->hasRestoredDerivedState( *this, key );

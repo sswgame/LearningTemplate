@@ -16,7 +16,7 @@
 #include "Engine/World/Object/GameObject/GameObjectManager.inl"
 #include "Engine/World/Object/GameObject/GameObjectManagerResolve.inl"
 #include "Engine/World/Object/GameObject/Registry/ComponentRegistry.h"
-#include "Engine/World/Object/GameObject/Subsystem/SceneNetLinkSubsystem.h"
+#include "Engine/World/Object/GameObject/Subsystem/SceneNetContextSubsystem.h"
 #include "Engine/World/Object/GameObject/Tick/TickContext.h"
 #include "Engine/World/Object/Prefab/PrefabCache.h"
 #include "Engine/World/Physics/Component/CharacterControllerComponent.h"
@@ -30,7 +30,7 @@
 #include "Game/Framework/Runtime/Character/Control/Controller/RemoteControllerComponent.h"
 #include "Game/Framework/Runtime/Character/Control/Pawn/PawnComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Gimmick/Movement/InterpToMovementComponent.h"
-#include "Game/Framework/Runtime/Gameplay/Gimmick/Movement/TickedFloorStep.h"
+#include "Game/Framework/Runtime/Gameplay/Gimmick/Movement/ScopedMovingPlatformPose.h"
 #include "Game/Framework/Runtime/Gameplay/Vehicle/VehicleSeatComponent.h"
 #include "Game/Samples/Hub/HubSimulationComponent.h"
 
@@ -73,10 +73,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     HubPawnReplicationComponent::HubPawnReplicationComponent( GameObject& owner )
         : Component{ owner }
         , _session{ kSnapshotTypes }
@@ -129,7 +126,7 @@ namespace sw
     {
         const float32 seconds               = _pendingFrameSeconds;
         _pendingFrameSeconds                = 0.0f;
-        const NetLinkValue*           pLink = SceneNetLinkSubsystem::findBoundFor( *this );
+        const SceneNetContext*        pLink = SceneNetContextSubsystem::findBoundFor( *this );
         const HubSimulationComponent* pHub  = getOwner().getComponent<HubSimulationComponent>();
         if ( pLink == nullptr || pHub == nullptr )
         {
@@ -141,7 +138,7 @@ namespace sw
         if ( _session.getRole() == NetSessionRole::None )
             startRole( *pLink, *pHub );
         // 명령마다 바닥을 그 명령의 틱 자세에 둔다 — 프레임이 끝나면 물리 바디를 되돌린다.
-        TickedFloorStep floorStep{ manager, _stride };
+        ScopedMovingPlatformPose floorStep{ manager, _stride };
         _pFloorStep = &floorStep;
         if ( _session.isServer() )
             runServerFrame( manager, *pHub, *pLink, seconds );
@@ -150,7 +147,7 @@ namespace sw
         _pFloorStep = nullptr;
     }
 
-    void HubPawnReplicationComponent::startRole( const NetLinkValue& link, const HubSimulationComponent& hub )
+    void HubPawnReplicationComponent::startRole( const SceneNetContext& link, const HubSimulationComponent& hub )
     {
         const bool bServer   = link._role == NetPeerRole::Server;
         const bool bHubReady = bServer ? hub.findServer() != nullptr : hub.getClient().isActive();
@@ -176,11 +173,18 @@ namespace sw
             SW_LOG_ERROR_ID( "Hub.PawnReplicationNotStarted", "[Hub] the pawn replication did not start (reason above) - pawns stay local" );
             return;
         }
+        // 씬의 노드 번호가 바뀌어 다른 오브젝트를 가리키면 바닥 번호가 조용히 0 이 된다(바닥 위의 폰이 절대 자리로 복제된다).
+        const GameObjectManager* pManager = getOwner().getManager();
+        for ( const GameObjectHandle floorHandle : _listFloor )
+        {
+            const GameObject* const pFloor = pManager != nullptr ? pManager->resolveGameObject( floorHandle ) : nullptr;
+            if ( pFloor == nullptr || pFloor->getComponent<InterpToMovementComponent>() == nullptr )
+                SW_LOG_ERROR_ID( "Hub.PawnFloorInvalid", "[Hub] _listFloor 의 '%#' 는 움직이는 바닥(InterpToMovementComponent)이 아닙니다", pFloor != nullptr ? pFloor->getName().c_str() : "없는 오브젝트" );
+        }
         if ( bServer == false )
             return;
         _tick = link._pRouter->getWorldClock().getWholeTick( _stride );
         // 서버 씬의 플레이어 오브젝트는 아무도 조종하지 않는다 — 나는 자리에 선 캡슐이 접속한 폰을 막지 않게 물리 몸만 멈춘다(튜닝의 원본으로는 남는다).
-        const GameObjectManager*      pManager    = getOwner().getManager();
         const GameObject*             pLocal      = pManager != nullptr ? pManager->resolveGameObject( _localPawn ) : nullptr;
         CharacterControllerComponent* pController = pLocal != nullptr ? pLocal->getComponent<CharacterControllerComponent>() : nullptr;
         if ( pController != nullptr )
@@ -222,7 +226,7 @@ namespace sw
     // ------------------------------------------------------------------------------
     // 서버
     // ------------------------------------------------------------------------------
-    void HubPawnReplicationComponent::runServerFrame( GameObjectManager& manager, const HubSimulationComponent& hub, const NetLinkValue& link, float32 seconds )
+    void HubPawnReplicationComponent::runServerFrame( GameObjectManager& manager, const HubSimulationComponent& hub, const SceneNetContext& link, float32 seconds )
     {
         if ( hub.findServer() == nullptr )
             return;
@@ -344,7 +348,7 @@ namespace sw
         HubPawnState               state             = captureState( manager, *pObject );
         HubPawnInput               input;
         const optional<uint32>     lastTick = pawn.pollIntents( _session.getServer(), _tick, input._intent, input._pawnNetObjectID, _listClaimScratch, [&]( uint32 inputTick, const optional<int64>& previousFloorTick )
-            {
+        {
             input._inputTick       = inputTick;
             state._floorTickOffset = pawn._floorTickOffset; // 이 명령의 바닥 틱 차이(꺼내기가 명령마다 고친다)
             const bool bOwnPawn    = input._pawnNetObjectID == makePawnNetObjectID( pawn._avatarID, state._mountNumber );
@@ -402,7 +406,7 @@ namespace sw
             float3      floorPosition;
             quaternion  floorRotation;
             const uint8 floorNumber = pose._mountNumber == 0 ? findFloorNumber( manager, *pObject ) : uint8{ 0 };
-            if ( computeFloorPose( manager, floorNumber, static_cast<float64>( pawn._floorTick ), floorPosition, floorRotation ) )
+            if ( tryComputeFloorPose( manager, floorNumber, static_cast<float64>( pawn._floorTick ), floorPosition, floorRotation ) )
             {
                 const quaternion toFloor = std::as_const( floorRotation ).inverse();
                 pose._position           = float3::transform( origin.toLocal( pose._position ) - floorPosition, toFloor );
@@ -435,7 +439,7 @@ namespace sw
     void HubPawnReplicationComponent::runClientFrame( GameObjectManager& manager, const HubSimulationComponent& hub, float32 seconds )
     {
         _session.applyGimmicks( manager, kGimmickNetObjectIDBase, kGimmickTypeID );
-        const uint32 avatarID = hub.getClient().getAgent()._avatarID;
+        const uint32 avatarID = hub.getClient().getPlayerController()._avatarID;
         if ( avatarID == 0 )
             return; // 서버가 아직 계정 진행을 읽는 중이다
         if ( _localAvatarID != avatarID && startPrediction( manager, avatarID ) == false )
@@ -594,7 +598,7 @@ namespace sw
             GameObject*                pFloorObject = _floorTickOffset.isKnown() ? manager.resolveGameObject( floor ) : nullptr;
             InterpToMovementComponent* pFloor       = pFloorObject != nullptr ? pFloorObject->getComponent<InterpToMovementComponent>() : nullptr;
             if ( pFloor != nullptr )
-                pFloor->applySeconds( TickedFloorOffset::toSeconds( computeDisplayFloorTick(), _stride ) ); // 위에 선 자기 폰과 같은 시각에 그린다
+                pFloor->applySeconds( MovingPlatformTickOffset::toSeconds( computeDisplayFloorTick(), _stride ) ); // 위에 선 자기 폰과 같은 시각에 그린다
         }
         const float32 alpha       = _predictedPawn.computeTickAlpha();
         const float3  previous    = manager.getWorldOrigin().toLocal( _previousPosition ); // 틱 사이에 원점이 옮겨져도 지금 씬의 자리다
@@ -639,7 +643,7 @@ namespace sw
             float3      floorPosition;
             quaternion  floorRotation;
             // 바닥 위의 남은 이 화면의 바닥에 얹는다 — 바닥은 예측 시각에 그려진다.
-            if ( computeFloorPose( manager, floorNumber, computeDisplayFloorTick(), floorPosition, floorRotation ) )
+            if ( tryComputeFloorPose( manager, floorNumber, computeDisplayFloorTick(), floorPosition, floorRotation ) )
             {
                 position = floorPosition + float3::transform( position, floorRotation );
                 yaw      = MathUtil::wrapAngle( yaw + floorRotation.getEulerAngles()._y );
@@ -669,7 +673,7 @@ namespace sw
                 continue;
             }
             RemotePawn* const pRemote                 = &_remotePawnTable.acquire( netObjectID, [this, &manager, &position]( RemotePawn& added )
-                            {
+            {
                 GameObject* pSpawned = spawnPawnObject( manager, HubPawnReplicationComponentInternal::kRemotePawnName, position );
                 added._object        = pSpawned != nullptr ? pSpawned->getHandle() : GameObjectHandle{};
             } );
@@ -755,13 +759,13 @@ namespace sw
         return 0;
     }
 
-    bool HubPawnReplicationComponent::computeFloorPose( const GameObjectManager& manager, uint8 floorNumber, float64 tick, float3& outPosition, quaternion& outRotation ) const
+    bool HubPawnReplicationComponent::tryComputeFloorPose( const GameObjectManager& manager, uint8 floorNumber, float64 tick, float3& outPosition, quaternion& outRotation ) const
     {
         if ( floorNumber == 0 || floorNumber > _listFloor.size() )
             return false;
         const GameObject*                pObject = manager.resolveGameObject( _listFloor[floorNumber - 1u] );
         const InterpToMovementComponent* pFloor  = pObject != nullptr ? pObject->getComponent<InterpToMovementComponent>() : nullptr;
-        return pFloor != nullptr && pFloor->computePose( TickedFloorOffset::toSeconds( tick, _stride ), outPosition, outRotation );
+        return pFloor != nullptr && pFloor->tryComputePose( MovingPlatformTickOffset::toSeconds( tick, _stride ), outPosition, outRotation );
     }
 
     void HubPawnReplicationComponent::updateFloorSlip( GameObjectManager& manager, const GameObject& pawnObject, bool bWalking )
@@ -770,7 +774,7 @@ namespace sw
         const uint8                       floorNumber = pMovement != nullptr ? findFloorNumber( manager, pawnObject ) : uint8{ 0 };
         float3                            floorPosition;
         quaternion                        floorRotation;
-        const bool                        bOnFloor             = computeFloorPose( manager, floorNumber, static_cast<float64>( _floorTickOffset.findTick( _tick ).value_or( _tick ) ), floorPosition, floorRotation );
+        const bool                        bOnFloor             = tryComputeFloorPose( manager, floorNumber, static_cast<float64>( _floorTickOffset.findTick( _tick ).value_or( _tick ) ), floorPosition, floorRotation );
         const bool                        bStandingOnSameFloor = bOnFloor && bWalking == false && floorNumber == _floor._number;
         if ( bStandingOnSameFloor == false )
             _floorSlip = 0.0f;
@@ -845,15 +849,17 @@ namespace sw
         const PawnComponent*                pSourcePawn       = pLocal != nullptr ? pLocal->getComponent<PawnComponent>() : nullptr;
         const bool                          bBody             = pRoot != nullptr && pPawn != nullptr && pMovement != nullptr && pController != nullptr;
         const bool                          bSource           = pSourceMovement != nullptr && pSourceController != nullptr && pSourcePawn != nullptr;
-        // 버튼 비트는 스키마의 차례다 — 다르면 클라이언트가 보낸 상호작용을 서버가 다른 버튼으로 읽는다.
-        const bool bBothPawnValid = bBody && bSource;
-        if ( bBothPawnValid == false || pPawn->getButtonNames() != pSourcePawn->getButtonNames() )
+        const bool                          bBothPawnValid    = bBody && bSource;
+        if ( bBothPawnValid == false )
         {
-            SW_LOG_ERROR_ID( "Hub.PawnPrefabInvalid", "[Hub] the pawn prefab '%#' needs a pawn with the buttons of Local Pawn, a character movement and a controller - the pawn is not spawned", _pawnPrefab.path().c_str() );
+            SW_LOG_ERROR_ID( "Hub.PawnPrefabInvalid", "[Hub] the pawn prefab '%#' and Local Pawn both need a pawn, a character movement and a controller - the pawn is not spawned", _pawnPrefab.path().c_str() );
             if ( pObject != nullptr )
                 manager.destroyGameObject( pObject );
             return nullptr;
         }
+        // 버튼 비트는 스키마의 차례다 — 프리팹에 한 벌 더 적으면 바탕 씬에 버튼을 더할 때마다 어긋난다. 컴포넌트는 다음 틱 단계에 시작하며 버튼을 찾는다.
+        pPawn->setButtonNames( pSourcePawn->getButtonNames() );
+        pPawn->setAnalogNames( pSourcePawn->getAnalogNames() );
         pMovement->copyTuning( *pSourceMovement );
         pController->copyTuning( *pSourceController );
         pMovement->setNetDriven( true );

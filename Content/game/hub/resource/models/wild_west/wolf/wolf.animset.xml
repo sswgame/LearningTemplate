@@ -1,0 +1,4 @@
+<AnimationSet formatVersion="0">
+	<clip name="wolfarmature_idle" path="guid:264befe297a0741bdf99ccae6add8d2a" />
+	<clip name="wolfarmature_walking" path="guid:17937caa54fd62e53d0564ca58a27310" />
+</AnimationSet>

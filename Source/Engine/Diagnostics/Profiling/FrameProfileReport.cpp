@@ -7,6 +7,8 @@
 
 #include "Engine/Data/Serialization/Serializer/JSONSerializer.h"
 
+#include "sw/config/ScriptReadMembers/FrameProfileReport.gen.h" // 스크립트가 쓰는 멤버 이름을 바꾸면 여기서 컴파일이 멈춘다
+
 namespace sw
 {
     bool FrameProfileReport::saveToFile( const AbsolutePath& absPath ) const

@@ -17,11 +17,11 @@ namespace sw
         };
     } // namespace
 
-    AircraftStep AircraftFlightDef::step( const AircraftInput& input, const AircraftAxes& axes, const float3& velocity, float32 gravity, float32 deltaTime, float32& inoutThrottle ) const
+    AircraftPhysicsOutput AircraftFlightDef::step( const AircraftInput& input, const AircraftAxes& axes, const float3& velocity, float32 gravity, float32 deltaTime, float32& inoutThrottle ) const
     {
         using Internal = AircraftFlightDefInternal;
-        AircraftStep output;
-        const float3 worldUp{ 0.0f, 1.0f, 0.0f };
+        AircraftPhysicsOutput output;
+        const float3          worldUp{ 0.0f, 1.0f, 0.0f };
         if ( _kind == AircraftKind::Spacecraft )
         {
             // 6DOF 는 공기가 없어 관성으로 난다. 입력이 없는 축의 속도만 비행 보조(`_hoverDamping`, 0 = 없음)가 죽인다
@@ -30,8 +30,8 @@ namespace sw
                 const float32 amount = command != 0.0f ? command * _thrust : -_hoverDamping * velocity.dot( axis );
                 return axis * amount;
             };
-            output._acceleration = worldUp * gravity + thrustAlong( axes._forward, input._surge ) + thrustAlong( axes._right, input._strafe ) +
-                                   thrustAlong( axes._up, input._lift );
+            output._acceleration    = worldUp * gravity + thrustAlong( axes._forward, input._surge ) + thrustAlong( axes._right, input._strafe ) +
+                                      thrustAlong( axes._up, input._lift );
             output._angularVelocity = axes._right * ( -input._pitch * _pitchRate ) + axes._forward * ( -input._roll * _rollRate ) + axes._up * ( input._yaw * _aero._turnRate );
             return output;
         }
@@ -55,8 +55,8 @@ namespace sw
             authority                  = _aero._stallSpeed > 0.0f ? MathUtil::saturate( forwardSpeed / _aero._stallSpeed ) : 1.0f;
             const float3 slip          = axes._right * velocity.dot( axes._right ) + axes._up * velocity.dot( axes._up );
             output._acceleration       = axes._forward * ( _thrust * inoutThrottle ) + axes._up * _aero.computeLiftAcceleration( forwardSpeed, 1.0f, gravity ) + drag -
-                                   slip * ( _gripRate * authority );
-            yaw = yaw * MathUtil::saturate( forwardSpeed / Internal::kRudderFullSpeed ) - axes._right._y * _bankTurnRate * authority;
+                                         slip * ( _gripRate * authority );
+            yaw                        = yaw * MathUtil::saturate( forwardSpeed / Internal::kRudderFullSpeed ) - axes._right._y * _bankTurnRate * authority;
         }
         output._angularVelocity = axes._right * ( pitch * authority ) + axes._forward * ( roll * authority ) + worldUp * yaw;
         return output;

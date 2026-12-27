@@ -37,13 +37,13 @@ SW_TEST_CASE( SceneLinkTest, TransformTurnsPositionDirectionAndYaw )
 {
     const SceneLinkTransform link = SceneLinkTransform::make( float3{ 0.0f, 0.0f, 5.0f }, quaternion::makeFromYawPitchRoll( MathUtil::kPi, 0.0f, 0.0f ), float3{ 20.0f, 0.0f, 0.0f },
                                                               quaternion::makeFromYawPitchRoll( MathUtil::kHalfPi, 0.0f, 0.0f ), true );
-    const float3 position = link.mapPoint( float3{ 0.3f, 0.0f, 5.5f } );
+    const float3 position = link.transformPoint( float3{ 0.3f, 0.0f, 5.5f } );
     SW_EXPECT_NEAR( 20.5f, position._x, 1.0e-4f );
     SW_EXPECT_NEAR( -0.3f, position._z, 1.0e-4f );
-    const float3 velocity = link.mapDirection( float3{ 0.0f, 0.0f, 3.0f } );
+    const float3 velocity = link.transformDirection( float3{ 0.0f, 0.0f, 3.0f } );
     SW_EXPECT_NEAR( 3.0f, velocity._x, 1.0e-4f );
     SW_EXPECT_NEAR( 0.0f, velocity._z, 1.0e-4f );
-    SW_EXPECT_NEAR( MathUtil::kHalfPi, link.mapYaw( 0.0f ), 1.0e-3f );
+    SW_EXPECT_NEAR( MathUtil::kHalfPi, link.transformYaw( 0.0f ), 1.0e-3f );
     SW_EXPECT_FALSE( link.isTilted() );
 }
 
@@ -52,7 +52,7 @@ SW_TEST_CASE( SceneLinkTest, FloorToWallTurnsFallingIntoForward )
 {
     const SceneLinkTransform link = SceneLinkTransform::make( float3{}, quaternion::makeFromYawPitchRoll( 0.0f, -MathUtil::kHalfPi, 0.0f ), float3{ 0.0f, 3.0f, 8.0f },
                                                               quaternion::makeFromYawPitchRoll( MathUtil::kHalfPi, 0.0f, 0.0f ), true );
-    const float3 velocity = link.mapDirection( float3{ 0.0f, -7.0f, 0.0f } );
+    const float3 velocity = link.transformDirection( float3{ 0.0f, -7.0f, 0.0f } );
     SW_EXPECT_NEAR( 7.0f, velocity._x, 1.0e-4f );
     SW_EXPECT_NEAR( 0.0f, velocity._y, 1.0e-4f );
     SW_EXPECT_TRUE( link.isTilted() );

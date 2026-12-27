@@ -1,8 +1,8 @@
 /**
  * @file RHIBackendInfo.h
  * @brief RHI 백엔드마다 한 줄인 기술자 테이블(이름, 모듈, 플랫폼, 프로파일러 API, 능력)과 그 테이블을 읽는 가용성 조회입니다.
- * @details 줄은 쿠킹 테이블(`Config/Engine/CookContract.json`)의 생성 X-macro(`SW_RHI_BACKEND_TABLE`)가 만든다(이름 · 모듈).
- *          손으로 정하는 것은 백엔드마다의 능력과 프로파일러 API(`RHIStaticCapabilities`)뿐이다. 백엔드를 더하면 거기에 `make<백엔드>Capabilities` 와 `findProfilerAPI` 의 갈래를 더한다.
+ * @details 줄은 쿠킹 테이블(`Config/Build/CookContract.json`)의 생성 X-macro(`SW_RHI_BACKEND_TABLE`)가 만든다(이름 · 모듈).
+ *          손으로 정하는 것은 백엔드마다의 능력과 프로파일러 API(`RHIStaticCapabilities`)뿐이다. 백엔드를 더하면 거기에 `make<백엔드>Capabilities` 와 `toProfilerAPI` 의 갈래를 더한다.
  *          장치 모듈(`RHI_*`)도 이 헤더를 읽으므로 테이블은 `inline constexpr` 다(엔진 DLL 함수를 부르지 않는다).
  */
 #pragma once
@@ -33,10 +33,7 @@ namespace sw
         ProfilerGraphicsAPI _profilerAPI;        ///< 외부 프로파일러에 알리는 GPU API 종류
         RHICapabilities     _capabilities;       ///< 정적 능력 테이블. 디바이스가 있으면 `IRHIDevice::getCapabilities` 가 런타임 값으로 덮을 수 있다
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 백엔드마다의 정적 능력 테이블을 만듭니다. 기술자 테이블(`RHIBackendInfoTable`)의 능력 항목입니다.
      * @details 테이블과 다른 구조체에 두는 이유는, 클래스 안 정적 상수의 초기화에서는 같은 클래스의 constexpr 함수를 아직 부를 수 없기 때문입니다(클래스가 덜 정의됐습니다).
@@ -93,6 +90,7 @@ namespace sw
             caps._bWireframeFill              = SW_TRUE;
             caps._bMaterialTessellation       = SW_TRUE; // 헐 · 도메인이 정점 · 픽셀과 같은 상수 · 텍스처 · 구조 버퍼를 받는다(D3D11RHICommandContext 가 HS · DS 에도 건다)
             caps._bGraphicsShaderWrites       = SW_TRUE; // 픽셀 셰이더 UAV 는 렌더 타깃 칸 뒤(UAVStartSlot >= 렌더 타깃 수)
+            caps._bVertexPipelineShaderWrites = SW_TRUE; // 후보. 런타임은 D3D11RHIDevice::getCapabilities 가 기능 수준으로 덮는다
             caps._bGeometryStage              = SW_TRUE;
             caps._bTessellationStages         = SW_TRUE;
             caps._deviceFeatures              = ~RHIDeviceFeatureMask{ 0 }; // 셰이더 기능 대조는 SPIR-V 만 받는다(`RHICapabilities::_deviceFeatures`)
@@ -118,6 +116,7 @@ namespace sw
             caps._bWireframeFill              = SW_TRUE;
             caps._bMaterialTessellation       = SW_TRUE; // 루트 시그니처가 모든 스테이지에 보인다(D3D12_SHADER_VISIBILITY_ALL)
             caps._bGraphicsShaderWrites       = SW_TRUE;
+            caps._bVertexPipelineShaderWrites = SW_TRUE; // 후보. 런타임은 D3D12RHIDevice::getCapabilities 가 기능 수준으로 덮는다
             caps._bGeometryStage              = SW_TRUE;
             caps._bTessellationStages         = SW_TRUE;
             caps._bWaveOperations             = SW_TRUE; // 후보. 런타임은 D3D12RHIDevice::getCapabilities 가 OPTIONS1::WaveOps 로 덮는다
@@ -150,6 +149,7 @@ namespace sw
             caps._bWireframeFill              = SW_TRUE;                    // 후보. 런타임은 VulkanRHIDevice::getCapabilities 가 fillModeNonSolid 로 덮는다
             caps._bMaterialTessellation       = SW_TRUE;                    // 후보. 런타임은 VulkanRHIDevice::getCapabilities 가 tessellationShader 로 덮는다
             caps._bGraphicsShaderWrites       = SW_TRUE;                    // 후보. 런타임은 VulkanRHIDevice::getCapabilities 가 fragmentStoresAndAtomics 로 덮는다
+            caps._bVertexPipelineShaderWrites = SW_TRUE;                    // 후보. 런타임은 VulkanRHIDevice::getCapabilities 가 vertexPipelineStoresAndAtomics 로 덮는다
             caps._bGeometryStage              = SW_TRUE;                    // 후보. 런타임은 VulkanRHIDevice::getCapabilities 가 장치 기능으로 덮는다
             caps._bTessellationStages         = SW_TRUE;                    // 후보. 런타임은 VulkanRHIDevice::getCapabilities 가 장치 기능으로 덮는다
             caps._bWaveOperations             = SW_TRUE;                    // 후보. 런타임은 VulkanRHIDevice::getCapabilities 가 서브그룹 속성으로 덮는다
@@ -177,7 +177,7 @@ namespace sw
             caps._bDedicatedRenderThread      = SW_FALSE; // 엔진 설정 웹 층이 `_render._bRenderThread` 를 끈다. 명령줄로 켜면 기동 오류다
             caps._bThreadSafeResourceCreation = SW_FALSE;
             caps._bWireframeFill              = SW_FALSE;
-            caps._bGraphicsShaderWrites       = SW_FALSE; // 그래픽스 단계 u 바인딩을 구현하지 않았다 — 셰이더 메시지 채널은 이 백엔드에서 켜지 않는다
+            caps._bGraphicsShaderWrites       = SW_TRUE; // 픽셀 단계의 storage 버퍼. 정점 단계는 명세가 막아 `_bVertexPipelineShaderWrites` 는 거짓이다
             caps._deviceFeatures              = ~RHIDeviceFeatureMask{ 0 };
             return caps;
         }
@@ -205,6 +205,7 @@ namespace sw
             caps._bThreadSafeBufferCreation   = SW_TRUE; // 핸들을 먼저 내주고 생성은 컨텍스트를 쥔 스레드가 한다(`OpenGLRHIDevice::createGlBuffer`)
             caps._bWireframeFill              = SW_TRUE;
             caps._bGraphicsShaderWrites       = SW_TRUE; // GL 4.3 SSBO 는 단계를 가리지 않는다
+            caps._bVertexPipelineShaderWrites = SW_TRUE; // 후보. 런타임은 OpenGLRHIDevice::getCapabilities 가 단계별 SSBO 한도로 덮는다
             caps._bGeometryStage              = SW_TRUE;
             caps._bTessellationStages         = SW_TRUE;
             caps._bWaveOperations             = SW_TRUE; // 후보. 런타임은 OpenGLRHIDevice::getCapabilities 가 GL_KHR_shader_subgroup 질의로 덮는다
@@ -214,7 +215,7 @@ namespace sw
         }
 
         /** @brief 외부 프로파일러에 알리는 GPU API 종류입니다. `default` 를 두지 않아 새 백엔드가 갈래를 빠뜨리면 컴파일러가 경고한다. */
-        static constexpr ProfilerGraphicsAPI findProfilerAPI( RHIBackend backend )
+        static constexpr ProfilerGraphicsAPI toProfilerAPI( RHIBackend backend )
         {
             switch ( backend )
             {
@@ -234,10 +235,7 @@ namespace sw
             return ProfilerGraphicsAPI::Vulkan;
         }
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 백엔드 기술자 테이블입니다. 항목 순서는 RHIBackend 열거값과 같습니다.
      * @details 쿠킹 표의 열을 쓰는 C++ 쪽은 `SW_RHI_BACKEND_TABLE` 을 저마다 펼치지 않고 이 표를 돈다. 쓰는 곳마다 손으로 적은 목록이 WebGPU 를 빠뜨렸다.
@@ -245,8 +243,8 @@ namespace sw
     struct RHIBackendInfoTable
     {
         static constexpr RHIBackendInfo kArrInfo[] = {
-#define SW_RHI_BACKEND_INFO_ROW( Backend, ShaderFolder, Argument, CommandLineName, Module )                                                \
-    { RHIBackend::Backend, #Backend, Module, CommandLineName, ShaderFolder, RHIStaticCapabilities::findProfilerAPI( RHIBackend::Backend ), \
+#define SW_RHI_BACKEND_INFO_ROW( Backend, ShaderFolder, Argument, CommandLineName, Module )                                              \
+    { RHIBackend::Backend, #Backend, Module, CommandLineName, ShaderFolder, RHIStaticCapabilities::toProfilerAPI( RHIBackend::Backend ), \
       RHIStaticCapabilities::make##Backend##Capabilities() },
             SW_RHI_BACKEND_TABLE( SW_RHI_BACKEND_INFO_ROW )
 #undef SW_RHI_BACKEND_INFO_ROW
@@ -279,7 +277,7 @@ namespace sw
 
         /**
          * @brief 백엔드 @p backend 가 스테이지 @p stages 의 PSO 를 만들 수 있는지입니다(정적 능력 — 장치가 기동 때 더 좁힐 수는 있다).
-         * @details 쿠커가 이것으로 그 백엔드에 굽지 않을 바이너리를 고른다. 런타임이 PSO 를 거절하는 칸(`RHIShaderRequest::buildGraphicsStages` 의 `_bGeometryStage` · `_bTessellationStages`,
+         * @details 쿠커가 이것으로 그 백엔드에 굽지 않을 바이너리를 고른다. 런타임이 PSO 를 거절하는 칸(`RHIShaderRequest::populateGraphicsStages` 의 `_bGeometryStage` · `_bTessellationStages`,
          *          `MaterialPSOVariantManager` 의 `_bMaterialTessellation`)과 같은 칸을 읽어 셰이더 쪽에 따로 적지 않는다. 열거 범위 밖 값이면 false 입니다.
          */
         static constexpr bool canCreatePipeline( RHIBackend backend, ShaderStageFlag stages, bool bMaterialTessellation )
@@ -297,7 +295,7 @@ namespace sw
         }
 
         /** @brief 항목이 열거자마다 하나씩 열거값 순서로 있는지 확인합니다(`find` 가 열거값을 인덱스로 쓴다). */
-        static constexpr bool isOrderedByBackend() { return SW_COUNT_OF( kArrInfo ) == kEnumCount<RHIBackend> && isEnumKeyedTableOrdered( kArrInfo, &RHIBackendInfo::_backend ); }
+        static constexpr bool isOrderedByBackend() { return SW_COUNT_OF( kArrInfo ) == kEnumCount<RHIBackend> && EnumTableUtil::isEnumKeyedTableOrdered( kArrInfo, &RHIBackendInfo::_backend ); }
 
         /** @brief 모든 항목의 정적 한도가 장치 한도 하한(`RHIDeviceLimits::kMin*`) 이상인지 확인합니다. */
         static constexpr bool isEveryLimitAboveFloor()
@@ -310,13 +308,10 @@ namespace sw
             return true;
         }
     };
-    static_assert( RHIBackendInfoTable::isOrderedByBackend(), "Config/Engine/CookContract.json rhi_backends needs one row per RHIBackend, in enumerator order" );
+    static_assert( RHIBackendInfoTable::isOrderedByBackend(), "Config/Build/CookContract.json rhi_backends needs one row per RHIBackend, in enumerator order" );
     // 하한(쿠커가 허락한 groupshared 등)을 지킨 요청은 어느 백엔드의 팩터리 입구도 거절하지 않아야 한다. 표를 돌아 새 백엔드도 자동으로 검사한다.
     static_assert( RHIBackendInfoTable::isEveryLimitAboveFloor(), "a static capability table is below the device limit floor (RHIDeviceLimits::kMin*)" );
-} // namespace sw
 
-namespace sw
-{
     /** @brief 이 OS와 빌드의 백엔드 가용성과 정적 능력 테이블 조회입니다. 둘 다 `RHIBackendInfoTable` 을 읽습니다. */
     struct SW_API RHIAvailability
     {
@@ -342,7 +337,7 @@ namespace sw
 // 플랫폼 백엔드 목록 X 매크로(`X( Backend )`) 둘을 열거자 배열로 펼친다. 두 함수 뒤에서 #undef 한다.
 #define SW_RHI_BACKEND_ENUMERATOR_ROW( Backend ) RHIBackend::Backend,
 
-        /** @brief 이 플랫폼에서 만들 수 있는 백엔드입니다(건너갈 순서). 원본은 `Config/Engine/CookContract.json` 의 `platform_rhi_backends` 입니다. */
+        /** @brief 이 플랫폼에서 만들 수 있는 백엔드입니다(건너갈 순서). 원본은 `Config/Build/CookContract.json` 의 `platform_rhi_backends` 입니다. */
         static span<const RHIBackend> getPlatformBackendOrder() noexcept
         {
 #if defined( SW_PLATFORM_WINDOWS )
@@ -387,7 +382,7 @@ namespace sw
         }
 
         /** @brief 이 OS/빌드에서 @p current 말고 건너갈 백엔드입니다(플랫폼 순서에서 처음 되는 것). 없으면 false 입니다. */
-        [[nodiscard]] static bool findOtherBackend( RHIBackend current, RHIBackend& outBackend ) noexcept
+        [[nodiscard]] static bool tryGetOtherBackend( RHIBackend current, RHIBackend& outBackend ) noexcept
         {
             for ( const RHIBackend candidate : getPlatformBackendOrder() )
             {

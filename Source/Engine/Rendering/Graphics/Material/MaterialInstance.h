@@ -17,6 +17,7 @@
 namespace sw
 {
     class Texture2D;
+    enum class MaterialChangeKind : uint8;
     template <typename TOwner>
     class RHIRenderResourceHook;
 
@@ -100,7 +101,7 @@ namespace sw
          */
         void setLinearColorParameter( hashed_string name, const float4& linearColor );
         /**
-         * @brief 텍스처 파라미터를 텍스처 에셋으로 덮어씁니다(에셋 경로, 예: `engine/textures/perlin.dds`). 빈 경로면 덮어쓰기를 지웁니다.
+         * @brief 텍스처 파라미터를 텍스처 에셋으로 덮어씁니다(에셋 경로, 예: `engine/textures/noise/perlin.dds`). 빈 경로면 덮어쓰기를 지웁니다.
          * @details 언리얼 MIC 의 `SetTextureParameterValue( UTexture* )`, 유니티 `MaterialPropertyBlock.SetTexture( Texture )` 처럼 디스크립터
          *          인덱스가 아니라 텍스처 자체를 가리킨다. 경로만 적고, 다음 `getRenderBinding` 이 TextureCache 로 요청하고 반환한다.
          *          셰이더에 넣는 값(네이티브 bindless 의 SRV 인덱스, DX11 과 GL 의 슬롯 서수)은 그때마다 지금 텍스처에서 읽으므로 텍스처를 다시
@@ -115,7 +116,7 @@ namespace sw
          * @param pInstance 아직 인스턴스가 없으면 nullptr 입니다 — 읽기만으로 인스턴스를 만들지 않는다.
          * @return 성분 수입니다. 부모에 그런 실수 칸이 없으면 0 입니다.
          */
-        [[nodiscard]] static uint32 readFloatParameter( const Material& parent, const MaterialInstance* pInstance, hashed_string name, float4& outValue, bool& outOverridden );
+        [[nodiscard]] static uint32 readFloatParameter( const Material& parent, const MaterialInstance* pInstance, hashed_string name, float4& outValue, bool& outbOverridden );
         /** @brief `readFloatParameter` 의 짝입니다. 스칼라 칸이면 스칼라, 아니면 벡터(선형 색으로 덮어 둔 칸은 선형 색)로 덮어씁니다. */
         void writeFloatParameter( hashed_string name, const float4& value, uint32 count );
         /** @brief 값 덮어쓰기 하나를 지워 부모 값으로 돌립니다. 없으면 아무것도 하지 않습니다. */
@@ -163,10 +164,10 @@ namespace sw
         ENUM()
         enum class ValueKind : uint8
         {
-            Text,       ///< 글 그대로(`setParameter`). 패킹 때 프로퍼티 종류대로 읽는다.
-            Scalar,     ///< `setScalarParameter`
-            Vector,     ///< `setVectorParameter`
-            LinearColor ///< `setLinearColorParameter`. 네 칸이고 sRGB 를 풀지 않는다
+            Text,        ///< 글 그대로(`setParameter`). 패킹 때 프로퍼티 종류대로 읽는다.
+            Scalar,      ///< `setScalarParameter`
+            Vector,      ///< `setVectorParameter`
+            LinearColor, ///< `setLinearColorParameter`. 네 칸이고 sRGB 를 풀지 않는다
         };
 
         /**
@@ -220,8 +221,8 @@ namespace sw
         void releaseTextureOverrides();
         /** @brief 덮어쓴 텍스처 가운데 아직 로드 중(준비도 실패도 아님)인 것이 있으면 true 입니다. */
         bool hasPendingTextureLoad() const;
-        /** @brief 머티리얼 캐시의 지켜보기(`MaterialCompletionWatch`)가 묻는 함수입니다 — 로드 중인 덮어쓰기가 없으면 끝났다. */
-        static MaterialCompletionWatch::PollResult pollTextureCompletion( void* pOwner );
+        /** @brief 머티리얼 캐시의 지켜보기(`MaterialPendingLoadTracker`)가 묻는 함수입니다 — 로드 중인 덮어쓰기가 없으면 끝났다. */
+        static MaterialPendingLoadTracker::PollResult pollTextureCompletion( void* pOwner );
         /**
          * @brief 덮어쓴 텍스처의 슬롯 번호입니다. 부모가 그 프로퍼티에 텍스처를 빌렸으면 그 슬롯을, 아니면 부모 슬롯 뒤에 덮어쓰기 순서대로 이어 붙입니다.
          * @return 슬롯 수(`shaderslot::kMaterialTextureCount`)를 넘거나 덮어쓰기가 없으면 비어 있습니다.
@@ -231,6 +232,8 @@ namespace sw
         [[nodiscard]] bool setRuntimeSwitch( hashed_string keyword, bool bEnabled );
         /** @brief 로그에 적을 부모 이름입니다(부모가 없으면 `<none>`). */
         string_view getParentName() const;
+        /** @brief 변경 기록에 적을 지금 값의 글입니다(덮어쓴 값, 없으면 부모 값). `ScopedMaterialChange` 가 기록 중일 때만 부른다. */
+        [[nodiscard]] string describeValue( MaterialChangeKind kind, hashed_string name ) const;
         /** @brief 정의 캐시가 더러우면 다시 만듭니다(`getCachedShaderDefines` · `getPermutationHash`). */
         void refreshCachedDefines() const;
         /**

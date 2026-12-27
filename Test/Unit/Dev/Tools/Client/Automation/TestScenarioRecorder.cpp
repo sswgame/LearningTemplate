@@ -40,15 +40,15 @@ SW_TEST_CASE( ScenarioRecorderTest, GapsBetweenRecordedFramesBecomeAdvanceSimula
     SW_EXPECT_EQUAL( string( "Release" ), listStep[1]._kind );
 }
 
-// 녹화 출력은 `Saved/Automation/` 아래 이름이 있는 `.scenario.xml` 상대 경로만 받는다.
+// 녹화 출력은 `Automation/` 아래 이름이 있는 `.scenario.xml` 상대 경로만 받는다.
 SW_TEST_CASE( ScenarioRecorderTest, OutputPathMustBeAScenarioUnderTheAutomationFolder )
 {
-    SW_EXPECT_TRUE( ScenarioRecorder::isAllowedOutputPath( "Saved/Automation/a.scenario.xml" ) );
-    SW_EXPECT_TRUE( ScenarioRecorder::isAllowedOutputPath( "Saved/Automation/Recorded/b.scenario.xml" ) );
-    SW_EXPECT_FALSE( ScenarioRecorder::isAllowedOutputPath( "Saved/Automation/.scenario.xml" ) ); // 이름이 없다
-    SW_EXPECT_FALSE( ScenarioRecorder::isAllowedOutputPath( "Saved/AutomationX/a.scenario.xml" ) );
-    SW_EXPECT_FALSE( ScenarioRecorder::isAllowedOutputPath( "Saved/Automation/a.xml" ) );
-    SW_EXPECT_FALSE( ScenarioRecorder::isAllowedOutputPath( "Saved/Automation/../a.scenario.xml" ) );
+    SW_EXPECT_TRUE( ScenarioRecorder::isAllowedOutputPath( "Automation/a.scenario.xml" ) );
+    SW_EXPECT_TRUE( ScenarioRecorder::isAllowedOutputPath( "Automation/Recorded/b.scenario.xml" ) );
+    SW_EXPECT_FALSE( ScenarioRecorder::isAllowedOutputPath( "Automation/.scenario.xml" ) ); // 이름이 없다
+    SW_EXPECT_FALSE( ScenarioRecorder::isAllowedOutputPath( "AutomationX/a.scenario.xml" ) );
+    SW_EXPECT_FALSE( ScenarioRecorder::isAllowedOutputPath( "Automation/a.xml" ) );
+    SW_EXPECT_FALSE( ScenarioRecorder::isAllowedOutputPath( "Automation/../a.scenario.xml" ) );
     SW_EXPECT_FALSE( ScenarioRecorder::isAllowedOutputPath( "Other/a.scenario.xml" ) );
 }
 

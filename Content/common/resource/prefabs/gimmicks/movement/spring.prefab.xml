@@ -1,0 +1,33 @@
+<Prefab formatVersion="0" name="Spring">
+	<GameObject _schemaVersion="0" _name="Spring" _bActive="true">
+		<_listComponent>
+			<BoxCollider2DComponent _localID="17134987369502387536" _componentName="BoxCollider2DComponent"
+			                        _bActive="true"
+			                        _localPosition="0,0,0"
+			                        _localRotation="0,0,0"
+			                        _localScale="1,1,1"
+			                        _attachOwner="None"
+			                        _attachOwnerID="0"
+			                        _attachComponent="None"
+			                        _offsetPosition="0,0"
+			                        _halfExtents="0.5,0.25"
+			                        _layer="Default"
+			                        _bContinuous="false"
+			                        _bTrigger="true" />
+			<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
+			               _bActive="true"
+			               _localPosition="0,0,0"
+			               _localRotation="0,0,0"
+			               _localScale="1,0.3,1"
+			               _attachOwner="None"
+			               _attachOwnerID="0"
+			               _attachComponent="#edcbb43a3dfead50"
+			               _meshID="guid:22ddde75448565c7267446eb0bc54c4f"
+			               _materialPath="guid:0e23c2ee4018be638b51655cf03239d2"
+			               _boundsRadius="0.866"
+			               _gpuSpinSeed="0"
+			               _bVisible="true" />
+			<TriggerComponent _localID="11362723681073614297" _componentName="TriggerComponent" _bActive="true" _bOnce="false" _onEnter="movement.launch(0, 14, 0)" />
+		</_listComponent>
+	</GameObject>
+</Prefab>

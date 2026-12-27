@@ -10,8 +10,8 @@
 #include "Engine/World/Object/GameObject/GameObjectManagerResolve.inl"
 #include "Engine/World/Object/GameObject/Tick/TickContext.h"
 
-#include "Game/Framework/Runtime/Gameplay/Match/ObjectiveRules.h"
-#include "Game/Framework/Runtime/Gameplay/Match/TagProximity.h"
+#include "Game/Framework/Runtime/Gameplay/Match/ObjectiveUtil.h"
+#include "Game/Framework/Runtime/Gameplay/Match/TagProximityUtil.h"
 
 namespace sw
 {
@@ -66,9 +66,9 @@ namespace sw
 
     void PayloadComponent::advance( GameObjectManager& manager )
     {
-        TagProximity::collectWithin( manager, _pusherTags, getOwner(), _radius, _listTagged );
+        TagProximityUtil::collectWithin( manager, _pusherTags, getOwner(), _radius, _listTagged );
         _pusherCount = static_cast<int32>( _listTagged.size() );
-        TagProximity::collectWithin( manager, _blockerTags, getOwner(), _radius, _listTagged );
+        TagProximityUtil::collectWithin( manager, _blockerTags, getOwner(), _radius, _listTagged );
         _blockerCount = static_cast<int32>( _listTagged.size() );
 
         const float32 length  = computePathLength( _listPathPoint );
@@ -77,7 +77,7 @@ namespace sw
         {
             if ( _bReachedEnd == SW_TRUE )
                 continue;
-            const float32 step = ObjectiveRules::computePayloadStep( _pusherCount, _blockerCount, _idleTime, seconds, _speed, _rollbackSpeed );
+            const float32 step = ObjectiveUtil::computePayloadStep( _pusherCount, _blockerCount, _idleTime, seconds, _speed, _rollbackSpeed );
             _distance          = MathUtil::clamp( _distance + step, _checkpointDistance, length );
             for ( const float32 checkpoint : _listCheckpoint )
             {

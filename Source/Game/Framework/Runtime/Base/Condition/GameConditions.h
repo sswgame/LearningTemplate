@@ -14,7 +14,6 @@
 
 #include "Engine/Gameplay/Behavior/ConditionExpr.h"
 #include "Engine/Gameplay/Behavior/FlagName.h"
-#include "Engine/Gameplay/Behavior/GameActionCall.h"
 
 #include "Foundation/Object/GameObjectHandle.h"
 #include "Foundation/Reflection/ReflectionMacros.h"
@@ -26,14 +25,14 @@ namespace sw
     class TagContainer;
 
     /** @brief 조건이 읽는 월드 플래그입니다. */
-    struct GameFlagsSlot
+    struct GameFlagsContextKey
     {
         using Type                      = const GameFlags;
         static constexpr uint32 kSlotID = ByteOrderCodec::makeFourCC( "FLAG" );
     };
 
     /** @brief 동작이 쓰는 월드 플래그입니다. 읽기 칸과 나눈 것은 스케줄처럼 읽기만 빌린 실행기가 있어서입니다. */
-    struct GameFlagsWriteSlot
+    struct GameFlagsWriteContextKey
     {
         using Type                      = GameFlags;
         static constexpr uint32 kSlotID = ByteOrderCodec::makeFourCC( "FLGW" );
@@ -54,14 +53,14 @@ namespace sw
     };
 
     /** @brief 주체의 체형입니다(`bodyShape`). */
-    struct BodyShapeSlot
+    struct BodyShapeContextKey
     {
         using Type                      = const hashed_string;
         static constexpr uint32 kSlotID = ByteOrderCodec::makeFourCC( "BSHP" );
     };
 
     /** @brief 주체의 몸 종류입니다(`bodyType`). */
-    struct BodyTypeSlot
+    struct BodyTypeContextKey
     {
         using Type                      = const hashed_string;
         static constexpr uint32 kSlotID = ByteOrderCodec::makeFourCC( "BTYP" );
@@ -71,7 +70,7 @@ namespace sw
      * @brief 동작이 손댈 오브젝트입니다(이펙트를 걸 대상 · 파괴할 물체 · 옮길 개체). 지역 효과가 대상 역할(들어온 개체 · 탈것 · 탑승자 · 근처)마다 채운다.
      * @details 실행기가 채우지 않으면 오브젝트를 다루는 동작(`ability.*` · `health.kill` · `object.*`)은 실패다 — 대화 · 행동 트리도 대상을 채우면 같은 이름을 쓴다.
      */
-    struct ActionTargetSlot
+    struct ActionTargetContextKey
     {
         using Type                      = GameObject;
         static constexpr uint32 kSlotID = ByteOrderCodec::makeFourCC( "ATGT" );
@@ -84,7 +83,7 @@ namespace sw
         GameObjectHandle _object{}; ///< 건 오브젝트(영역 · 표면 바디). 없으면 무효
     };
 
-    struct ActionSourceSlot
+    struct ActionSourceContextKey
     {
         using Type                      = const ActionSource;
         static constexpr uint32 kSlotID = ByteOrderCodec::makeFourCC( "ASRC" );
@@ -112,18 +111,15 @@ namespace sw
         uint32        _count{ 0 };
     };
 
-    struct ActionValuesSlot
+    struct ActionValuesContextKey
     {
         using Type                      = const ActionValues;
         static constexpr uint32 kSlotID = ByteOrderCodec::makeFourCC( "AVAL" );
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 태그 하나를 받는 조건의 칸입니다(`tag(Quest.Done)`). 주체나 세계가 그 태그(하위 태그 포함)를 가지면 참입니다. */
     REFLECT()
-    struct SW_GAME_API ConditionTagArgument
+    struct SW_GAME_API ConditionTagParams
     {
         REFLECT_BODY();
 
@@ -133,7 +129,7 @@ namespace sw
 
     /** @brief 플래그 하나를 받는 조건의 칸입니다(`flag(hasKey)`, 그냥 이름 `hasKey`). 칸이 `FlagName` 이라 선언 표에 없는 이름은 실행기의 이름 표와 상관없이 컴파일 오류다. */
     REFLECT()
-    struct SW_GAME_API ConditionFlagArgument
+    struct SW_GAME_API ConditionFlagParams
     {
         REFLECT_BODY();
 
@@ -167,7 +163,7 @@ namespace sw
         int32 _delta{ 1 };
     };
 
-    /** @brief `event` 의 칸입니다. 실행기의 알림(대화의 `registerOnDialogueEvent`)으로만 나가고 세계를 바꾸지 않습니다. */
+    /** @brief `event` 의 칸입니다. 실행기의 알림(대화의 `registerDialogueEvent`)으로만 나가고 세계를 바꾸지 않습니다. */
     REFLECT()
     struct SW_GAME_API GameEventParams
     {
@@ -176,10 +172,7 @@ namespace sw
         PROPERTY( Required, Tooltip = "Name the game listens for" )
         hashed_string _event{};
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @struct GameConditions
      * @brief 실행기가 공통으로 쓰는 도우미입니다.

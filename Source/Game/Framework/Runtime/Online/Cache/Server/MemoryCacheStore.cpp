@@ -63,17 +63,14 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     MemoryCacheDatabase::MemoryCacheDatabase( const IClock& clock )
         : _clock{ clock }
         , _mutex{}
         , _mapValue{}
         , _mapScoreSet{}
         , _sweepThreshold{ kMinSweepThreshold }
-        , _inboxHub{}
+        , _messageBroker{}
     {
     }
 
@@ -85,33 +82,14 @@ namespace sw
         const MonotonicMilliseconds now = _clock.nowMilliseconds(); // 만료는 같은 시계 안의 차이로만 잰다
         if ( _mapValue.size() + _mapScoreSet.size() >= _sweepThreshold )
             removeExpired( now );
+        // 키의 종류(값 · 정렬 집합 · 채널)는 연산 목록(`SW_CACHE_OPERATION_LIST`)의 셋째 칸이다 — 그 종류의 `execute<종류>` 가 연산을 맡는다.
         switch ( request._operation )
         {
-            case CacheOperation::Get:
-            case CacheOperation::Set:
-            case CacheOperation::Erase:
-            case CacheOperation::CompareAndSet:
-            case CacheOperation::CompareAndErase:
-            case CacheOperation::Increment:
-            case CacheOperation::Expire:
-            {
-                executeValue( request, now, reply );
-                break;
-            }
-            case CacheOperation::ScoreSet:
-            case CacheOperation::ScoreAdd:
-            case CacheOperation::ScoreRemove:
-            case CacheOperation::ScoreRank:
-            case CacheOperation::ScoreRange:
-            {
-                executeScore( request, now, reply );
-                break;
-            }
-            case CacheOperation::Publish:
-            {
-                executePublish( request, reply );
-                break;
-            }
+            // clang-format off
+#define SW_CACHE_OPERATION_EXECUTE( id, carried, keyKind ) case CacheOperation::id: { execute##keyKind( request, now, reply ); break; }
+            SW_CACHE_OPERATION_LIST( SW_CACHE_OPERATION_EXECUTE )
+#undef SW_CACHE_OPERATION_EXECUTE
+            // clang-format on
         }
         return reply;
     }
@@ -326,7 +304,7 @@ namespace sw
                     break;
                 // 순위는 `isRankedBefore` 순서에서 앞서는 멤버 수다 — 집합을 복사해 정렬하지 않고 한 번 훑어 센다
                 const int64 rank  = ContainerUtil::countIf( pScoreSet->_mapMemberToScore, [&targetIt]( const MemoryCacheStoreInternal::ScoreItem& item )
-                 { return MemoryCacheStoreInternal::isRankedBefore( item, *targetIt ); } );
+                { return MemoryCacheStoreInternal::isRankedBefore( item, *targetIt ); } );
                 outReply._result  = ServiceStoreResult::Ok;
                 outReply._integer = rank;
                 outReply._score   = targetIt->second;
@@ -368,10 +346,10 @@ namespace sw
         }
     }
 
-    void MemoryCacheDatabase::executePublish( const CacheRequest& request, CacheReply& outReply )
+    void MemoryCacheDatabase::executePublish( const CacheRequest& request, MonotonicMilliseconds, CacheReply& outReply )
     {
-        // 데이터 잠금을 쥔 채 허브 잠금을 잡는다(허브는 데이터를 부르지 않아 거꾸로 잡는 길이 없다). 발행 순서가 실행 순서와 같다.
-        outReply._integer = _inboxHub.deliver( request._key, [&request]()
+        // 데이터 잠금을 쥔 채 브로커 잠금을 잡는다(브로커는 데이터를 부르지 않아 거꾸로 잡는 길이 없다). 발행 순서가 실행 순서와 같다.
+        outReply._integer = _messageBroker.deliver( request._key, [&request]
         {
             CacheMessage message;
             message._bytes.assign( request._value.reveal().data(), request._value.size() );
@@ -379,21 +357,18 @@ namespace sw
             return message;
         } );
     }
-} // namespace sw
 
-namespace sw
-{
     MemoryCacheStore::MemoryCacheStore( MemoryCacheDatabase* pDatabase )
         : _replyBuffer{}
         , _pDatabase{ pDatabase }
-        , _inboxID{ 0 }
-        , _inboxSubscription{ pDatabase->registerInbox( _inboxID ) }
+        , _subscriberID{ 0 }
+        , _subscriberRegistration{ pDatabase->registerSubscriber( _subscriberID ) }
         , _requestIDAllocator{}
         , _bShutdown{ SW_FALSE }
     {
     }
 
-    MemoryCacheStore::~MemoryCacheStore() = default; // 받은편지함은 구독이 지운다(`shutdown` 했으면 이미 풀렸다)
+    MemoryCacheStore::~MemoryCacheStore() = default; // 구독자는 구독이 지운다(`shutdown` 했으면 이미 풀렸다)
 
     uint64 MemoryCacheStore::submit( const CacheRequest& request )
     {
@@ -413,26 +388,26 @@ namespace sw
 
     int32 MemoryCacheStore::pollReplies( vector<CacheReply>& outListReply )
     {
-        return static_cast<int32>( _replyBuffer.moveAllTo( outListReply ) );
+        return static_cast<int32>( _replyBuffer.takeAll( outListReply ) );
     }
 
     void MemoryCacheStore::subscribe( string_view channel )
     {
         if ( _bShutdown == SW_FALSE && CacheRequest::isValidKey( channel ) )
-            _pDatabase->subscribe( _inboxID, channel );
+            _pDatabase->subscribe( _subscriberID, channel );
     }
 
     void MemoryCacheStore::unsubscribe( string_view channel )
     {
         if ( _bShutdown == SW_FALSE )
-            _pDatabase->unsubscribe( _inboxID, channel );
+            _pDatabase->unsubscribe( _subscriberID, channel );
     }
 
     int32 MemoryCacheStore::pollMessages( vector<CacheMessage>& outListMessage )
     {
         if ( _bShutdown == SW_TRUE )
             return 0;
-        return _pDatabase->takeMessages( _inboxID, outListMessage );
+        return _pDatabase->takeMessages( _subscriberID, outListMessage );
     }
 
     void MemoryCacheStore::shutdown()
@@ -440,6 +415,6 @@ namespace sw
         if ( _bShutdown == SW_TRUE )
             return;
         _bShutdown = SW_TRUE;
-        _inboxSubscription.reset();
+        _subscriberRegistration.reset();
     }
 } // namespace sw

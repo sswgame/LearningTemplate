@@ -1,0 +1,48 @@
+<Prefab formatVersion="0" name="GatheringNode">
+	<GameObject _schemaVersion="0" _name="GatheringNode" _bActive="true">
+		<_listComponent>
+			<SceneComponent _localID="12574257654564749349" _componentName="SceneComponent"
+			                _bActive="true"
+			                _localPosition="0,0,0"
+			                _localRotation="0,0,0"
+			                _localScale="1,1,1"
+			                _attachOwner="None"
+			                _attachOwnerID="0"
+			                _attachComponent="None" />
+			<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
+			               _bActive="true"
+			               _localPosition="0.028,-0.228,-0.092"
+			               _localRotation="0,0,0"
+			               _localScale="0.248,0.266,0.268"
+			               _attachOwner="None"
+			               _attachOwnerID="0"
+			               _attachComponent="#ae80bcb72e918025"
+			               _meshID="guid:92c0a8f3d03ec23789e6acf33b2f1dc3"
+			               _materialPath="guid:c6b4e2eb8acb72d98492f210ac0dc408"
+			               _boundsRadius="3.213"
+			               _gpuSpinSeed="0"
+			               _bVisible="true" />
+			<InteractableComponent _localID="10644522701805113517" _componentName="InteractableComponent"
+			                       _bActive="true"
+			                       _interactionID="Gather"
+			                       _catalogPath="guid:cdbf334b25664cdc5567e078412c810f"
+			                       _lastInteractor="0"
+			                       _priority="0"
+			                       _bEnabled="true" />
+			<GimmickTriggerComponent _localID="5906677949702648734" _componentName="GimmickTriggerComponent"
+			                        _bActive="true"
+			                        _defaultWeight="1"
+			                        _bCountTriggers="false">
+				<_requiredTags>
+					<_listTag />
+				</_requiredTags>
+				<_listOccupant />
+			</GimmickTriggerComponent>
+			<ItemBoxComponent _localID="17749173230493077954" _componentName="ItemBoxComponent" _bActive="true" _openBy="Use" _openCountPerRespawn="3" _respawnDelay="30">
+				<_listChoice>
+					<ItemBoxChoice _item="herb_wild" _weight="1" _count="1" />
+				</_listChoice>
+			</ItemBoxComponent>
+		</_listComponent>
+	</GameObject>
+</Prefab>

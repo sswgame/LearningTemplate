@@ -4,14 +4,13 @@
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 
-#include "Game/Framework/Kits/Feature/World/Parallel/Component/ParallelEchoComponent.h"
+#include "Game/Framework/Kits/Feature/World/Parallel/Component/ParallelCausalityComponent.h"
 #include "Game/Framework/Kits/Feature/World/Parallel/Component/ParallelShiftComponent.h"
 #include "Game/Framework/Kits/Feature/World/Parallel/Component/ParallelSwitchComponent.h"
 
 #include "Framework/TestCaseRegistration.h"
 
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
-#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestParallelWorld )
 
@@ -36,6 +35,14 @@ SW_TEST_CASE( ParallelWorldTest, ShiftMovesToTheOtherWorldAndBack )
     SW_EXPECT_TRUE( pShift->isShifted() );
     pShift->shift();
     SW_EXPECT_NEAR( 1.0f, pRoot->getWorldPosition()._x, 0.001f );
+
+    // 월드 원점이 옮겨져도 가운데(절대)를 기준으로 본다: 원점 (-80,0,0) 에서 씬 자리 x=82 는 절대 2 라 첫 세계다(씬 자리로 보면 둘째 세계 쪽이 가깝다)
+    manager.setWorldOrigin( sw::double3{ -80.0, 0.0, 0.0 } );
+    pRoot->setLocalPosition( sw::float3{ 82.0f, 1.0f, -3.0f } );
+    SW_EXPECT_FALSE( pShift->isShifted() );
+    pShift->shift();
+    SW_EXPECT_TRUE( pShift->isShifted() );
+    SW_EXPECT_NEAR( 182.0f, pRoot->getWorldPosition()._x, 0.001f );
 }
 
 SW_TEST_CASE( ParallelWorldTest, EchoFollowsTheSourceAndItsRemoval )
@@ -47,10 +54,10 @@ SW_TEST_CASE( ParallelWorldTest, EchoFollowsTheSourceAndItsRemoval )
     sw::SceneComponent* const pSourceRoot = pSource->addComponent<sw::SceneComponent>();
     sw::SceneComponent* const pEchoRoot   = pEcho->addComponent<sw::SceneComponent>();
     pEchoRoot->setLocalPosition( sw::float3{ 100.0f, 0.0f, 0.0f } );
-    sw::ParallelEchoComponent* const pLink                                    = pRule->addComponent<sw::ParallelEchoComponent>();
-    sw::test::reflectedField<sw::GameObjectHandle>( *pLink, "_source" )       = pSource->getHandle();
-    sw::test::reflectedField<sw::GameObjectHandle>( *pLink, "_echo" )         = pEcho->getHandle();
-    sw::test::reflectedField<sw::ParallelActiveRule>( *pLink, "_activeRule" ) = sw::ParallelActiveRule::Same;
+    sw::ParallelCausalityComponent* const pLink                                    = pRule->addComponent<sw::ParallelCausalityComponent>();
+    sw::test::ReflectedFieldRead::edit<sw::GameObjectHandle>( *pLink, "_source" )       = pSource->getHandle();
+    sw::test::ReflectedFieldRead::edit<sw::GameObjectHandle>( *pLink, "_echo" )         = pEcho->getHandle();
+    sw::test::ReflectedFieldRead::edit<sw::ParallelActiveRule>( *pLink, "_activeRule" ) = sw::ParallelActiveRule::Same;
     sw::test::ReflectedFieldRead::write( *pLink, "_bMirrorPosition", true );
 
     pLink->synchronize( manager ); // 처음 간격(100)을 잡는다
@@ -66,7 +73,7 @@ SW_TEST_CASE( ParallelWorldTest, EchoFollowsTheSourceAndItsRemoval )
     pLink->synchronize( manager );
     SW_EXPECT_TRUE( pEcho->isActiveInHierarchy() );
 
-    sw::test::reflectedField<sw::ParallelActiveRule>( *pLink, "_activeRule" ) = sw::ParallelActiveRule::Opposite;
+    sw::test::ReflectedFieldRead::edit<sw::ParallelActiveRule>( *pLink, "_activeRule" ) = sw::ParallelActiveRule::Opposite;
     pLink->synchronize( manager );
     SW_EXPECT_FALSE( pEcho->isActiveInHierarchy() );
 }
@@ -78,7 +85,7 @@ SW_TEST_CASE( ParallelWorldTest, SwitchTurnsItsTargetOffOnce )
     sw::GameObject* const              pTarget            = manager.createGameObject( sw::hashed_string( "Dynamo" ) );
     sw::GameObject* const              pPlayer            = manager.createGameObject( sw::hashed_string( "Player" ) );
     sw::ParallelSwitchComponent* const pSwitch            = pSwitchObject->addComponent<sw::ParallelSwitchComponent>();
-    sw::test::reflectedField<sw::GameObjectHandle>( *pSwitch, "_target" ) = pTarget->getHandle();
+    sw::test::ReflectedFieldRead::edit<sw::GameObjectHandle>( *pSwitch, "_target" ) = pTarget->getHandle();
 
     SW_EXPECT_TRUE( pSwitch->activate( pPlayer ) );
     SW_EXPECT_FALSE( pTarget->isActiveInHierarchy() );

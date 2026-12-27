@@ -18,7 +18,7 @@ namespace sw
 {
     namespace
     {
-        struct UIAccessibilityTreeInternal
+        struct UIAccessibilitySnapshotInternal
         {
             /** @brief 위젯에 적어 둔 이름은 키이거나 원문이라 읽을 때 풉니다. 다른 데서 온 이름(글 위젯의 보이는 글)은 이미 푼 것이라 두고 갑니다. */
             static void resolveAuthoredName( const Widget& widget, string& inoutName )
@@ -109,10 +109,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     uint32 UIAccessibilitySnapshot::appendNode( AccessibleNode node )
     {
         const uint32 index = static_cast<uint32>( _listNode.size() );
@@ -215,14 +212,14 @@ namespace sw
     {
         Widget* pRoot = tree.getRoot();
         if ( pRoot != nullptr )
-            UIAccessibilityTreeInternal::visit( *pRoot, nullopt, screen, std::move( focusedWidget ), inoutSnapshot );
+            UIAccessibilitySnapshotInternal::visit( *pRoot, nullopt, screen, std::move( focusedWidget ), inoutSnapshot );
     }
 
     string UIAccessibilitySnapshot::collectLabel( Widget& root )
     {
         // 글 위젯이 자기 이름을 알려 주는 쪽이 `describeAccessible` 이라 같은 길로 읽는다(리치 텍스트 표기도 벗겨진다).
         string label;
-        UIAccessibilityTreeInternal::appendLabel( root, label );
+        UIAccessibilitySnapshotInternal::appendLabel( root, label );
         return label;
     }
 } // namespace sw

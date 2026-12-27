@@ -4,7 +4,7 @@
  * @details 엔진 쪽 표(`패스 이름 ↔ id`)와 소실 보고를 맡고, GPU 에 표지를 쓰는 일은 RHI 백엔드가 한다(`IRHICommandList::writeBreadcrumb`, `IRHIDevice::readLastBreadcrumbs`).
  *          언리얼 `r.GPUCrashDebugging` 의 브레드크럼(Nvidia Aftermath · AMD Radeon GPU Detective 의 마커)과 같은 자리다 — 언리얼은 패스 이름을 표지 값으로 쓰고 소실 뒤 그 값을 이름으로 푼다.
  *
- *          패스마다 시작 표지(id)와 끝 표지(`id | kEndMarkerBit`)를 쓴다(`GPUPassScope`) — 소실 보고가 "마지막으로 끝난 패스" 와 "시작했지만 끝나지 않은 패스(원인 후보)" 를 가른다.
+ *          패스마다 시작 표지(id)와 끝 표지(`id | kEndMarkerBit`)를 쓴다(`ScopedGPUPass`) — 소실 보고가 "마지막으로 끝난 패스" 와 "시작했지만 끝나지 않은 패스(원인 후보)" 를 가른다.
  *
  *          백엔드별 표지:
  *          - DX12 — `ID3D12GraphicsCommandList2::WriteBufferImmediate` 로 기록 가능한 버퍼에 쓴다: 시작 표지는 MARKER_IN(앞 명령이 시작한 뒤)으로 [0] 칸, 끝 표지는 MARKER_OUT(앞 명령이 끝난 뒤)으로 [1] 칸.
@@ -19,7 +19,7 @@
 #include "Core/Base/Constants.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
-#include "Core/Concurrency/atomic.h"
+#include "Core/Base/atomic.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/Container/string.h"
 #include "Core/String/fixed_string.h"
@@ -104,27 +104,27 @@ namespace sw
     };
 
     /**
-     * @class GPUPassScope
+     * @class ScopedGPUPass
      * @brief GPU 패스 하나의 구간입니다 — 만들 때 브레드크럼 시작 표지와 이벤트 표지(RenderDoc · PIX 의 구간 이름)를 열고, 사라질 때 둘을 거꾸로 닫습니다.
      * @details 언리얼 `RDG_EVENT_SCOPE` + RHI 브레드크럼(`FRHIBreadcrumbScope`)을 한 객체로 둔 자리다. 패스마다 "표지 · 이벤트 열기 … 닫기" 를 손으로 짝지으면
      *          일찍 돌아가는 길에서 짝이 어긋난다(이름 없는 패스가 연 적 없는 이벤트를 닫았다). 이름이 비면 아무것도 열지 않는다.
      */
-    class SW_API GPUPassScope
+    class SW_API ScopedGPUPass
     {
     public:
         /// @brief 타임스탬프를 쓰지 않는 구간의 슬롯 값입니다.
         static constexpr uint32 kNoTimestamp = constant::invalid_index::kUint32;
 
-        GPUPassScope( IRHIPassCommandList& commands, string_view passName );
+        ScopedGPUPass( IRHIPassCommandList& commands, string_view passName );
         /**
          * @brief 구간의 시작 · 끝에 GPU 타임스탬프도 씁니다 — 시작은 @p timestampBeginSlot, 끝은 그 다음 칸(`IRHICommandList::writeTimestamp`).
          * @details 슬롯이 `kNoTimestamp` 면 쓰지 않는다. 쓸지는 부르는 쪽이 정한다(계측 스위치 `GPUPassTimeline::isRecording` · 칸 배치 `GPUTimestampSlotLayout`).
          *          타임스탬프는 이벤트 표지 안쪽이라 캡처 도구에서 같은 구간에 붙는다.
          */
-        GPUPassScope( IRHIPassCommandList& commands, string_view passName, uint32 timestampBeginSlot );
-        ~GPUPassScope();
-        GPUPassScope( const GPUPassScope& )            = delete;
-        GPUPassScope& operator=( const GPUPassScope& ) = delete;
+        ScopedGPUPass( IRHIPassCommandList& commands, string_view passName, uint32 timestampBeginSlot );
+        ~ScopedGPUPass();
+        ScopedGPUPass( const ScopedGPUPass& )            = delete;
+        ScopedGPUPass& operator=( const ScopedGPUPass& ) = delete;
 
     private:
         IRHIPassCommandList& _commands;
@@ -132,10 +132,7 @@ namespace sw
         uint32               _timestampBeginSlot; ///< `kNoTimestamp` 면 타임스탬프를 쓰지 않는다
         uint8                _bEventOpen;         ///< 이벤트 표지를 열었으면 1
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class GPUBreadcrumbLogSubsystem
      * @brief GPU 브레드크럼의 세션 상태입니다 — 패스 이름 표(id = 칸 번호 + 1, 한 번 올린 이름은 바뀌지 않는다), CPU 가 마지막으로 기록한 패스, 소실을 보고했는지.
@@ -145,15 +142,14 @@ namespace sw
     class SW_API GPUBreadcrumbLogSubsystem final : public Subsystem
     {
     public:
-        static constexpr MemoryTag kSubsystemMemoryTag = MemoryTag::RenderCPU; ///< 할당 용도(`Subsystem::getSubsystemMemoryTag`)
-        SW_SUBSYSTEM_NAME( "GPUBreadcrumbLogSubsystem" );
+        SW_SUBSYSTEM_NAME( "GPUBreadcrumbLogSubsystem", MemoryTag::RenderCPU );
 
         /** @brief 이름을 표에 올리고(처음이면) id 를 돌려줍니다. 표가 찼으면 0 입니다(오류를 한 번 남긴다). */
         [[nodiscard]] uint32 registerPass( string_view name );
         /** @brief id 의 이름을 @p pOutName 에 씁니다. 없는 id 면 false 입니다. */
         [[nodiscard]] bool resolve( uint32 id, utf8* pOutName, uint32 capacity );
         /** @brief CPU 가 마지막으로 기록한 패스를 적습니다(병렬 기록이면 마지막으로 쓴 스레드의 것). */
-        void recordRecorded( uint32 id ) { _lastRecordedID.store( id ); }
+        void recordLastPass( uint32 id ) { _lastRecordedID.store( id ); }
         /** @brief CPU 가 마지막으로 기록한 패스의 id 입니다(0 = 없음). */
         [[nodiscard]] uint32 getLastRecordedID() const { return _lastRecordedID.load(); }
         /** @brief 소실 보고를 처음 맡으면 true 입니다 — 소실 뒤에는 같은 호출이 프레임마다 온다. */

@@ -50,7 +50,7 @@ namespace sw
         void onWorldOriginShifted( const float3& delta ) override;
 
         /** @brief 이 자리에서 이벤트를 냅니다. 엔진이 없으면(헤드리스) 0 입니다. 어느 스레드에서 불러도 됩니다. */
-        AudioPlayingID post( const hashed_string& eventName );
+        SoundPlayingID post( const hashed_string& eventName );
         /** @brief 이 자리의 소리를 모두 멈춥니다(음수 페이드는 이벤트의 값). */
         void stopAll( Duration fadeSeconds );
         /** @brief 이 자리에만 걸리는 파라미터 값입니다(엔진 `setEmitterParameter`). */

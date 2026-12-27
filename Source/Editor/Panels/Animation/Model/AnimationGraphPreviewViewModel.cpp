@@ -94,7 +94,7 @@ namespace sw::editor
             // 노드 id 와 링크를 같은 사본에서 찾는다 — 예전에는 사본의 노드 id 로 문서의 링크를 찾아, 사본을 넣은 뒤 고친 문서에서는 다른 전이를 비출 수 있었다.
             const AnimationGraphNode* pFrom = _previewGraph.findNodeByName( _previewStateName );
             const AnimationGraphNode* pTo   = _previewGraph.findNodeByName( current );
-            for ( const AnimationGraphLink& link : _previewGraph._listLink )
+            for ( const AnimationStateTransition& link : _previewGraph._listLink )
             {
                 const bool bLinkBetweenNodes = pFrom != nullptr && pTo != nullptr && link._fromNode == pFrom->_id && link._toNode == pTo->_id;
                 if ( bLinkBetweenNodes )

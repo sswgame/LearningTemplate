@@ -2,7 +2,7 @@
  * @file ShopScreen.h
  * @brief 상점 화면입니다. 구매 공급자(`IShopPurchaseProvider` — 오프라인 · 온라인)의 상품 목록을 줄마다 단추로 보이고, 고르면 확인 대화 상자 → 구매 → 결과 글을 보입니다.
  * @details 문서(`.ui.xml`)는 호출하는 게임이 경로를 준다. 갖출 위젯: 상품 줄을 담을 가상 목록 `Offers`(`ListViewWidget`), 잔액 글 `Balance`, 상태 글 `Status`, 명령 `Close` 단추
- *          (견본: `Content/common/ui/shop/shop.ui.xml`). 화면 스택 · 확인 대화 상자 · 패드 포커스는 엔진 런타임 UI 의 것을 그대로 쓴다.
+ *          (견본: `Content/common/resource/ui/shop/shop.ui.xml`). 화면 스택 · 확인 대화 상자 · 패드 포커스는 엔진 런타임 UI 의 것을 그대로 쓴다.
  */
 #pragma once
 #include "Core/Base/Macros.h"
@@ -37,10 +37,7 @@ namespace sw
         PROPERTY( DisplayName = "Status" )
         string _status{};
     };
-} // namespace sw
 
-namespace sw
-{
     class UISubsystem;
 
     /**

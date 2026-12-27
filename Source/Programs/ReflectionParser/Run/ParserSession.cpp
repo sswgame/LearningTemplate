@@ -13,13 +13,8 @@
 #include "Programs/ReflectionParser/Parse/ReflectAnnotationDesc.h"
 #include "Programs/ReflectionParser/TypeMap/TypeNameMap.h"
 
-// Layout 칸의 멤버 목록 — `f32(_x,_y)` 는 토큰 붙이기로 `SW_BUILTIN_LAYOUT_MEMBERS_f32(_x,_y)` 가 되어 `"_x,_y"` 를 낸다(모양은 `SW_BUILTIN_LAYOUT_KIND_*`).
-#define SW_BUILTIN_LAYOUT_MEMBERS_none       ""
-#define SW_BUILTIN_LAYOUT_MEMBERS_num        ""
-#define SW_BUILTIN_LAYOUT_MEMBERS_angle      ""
-#define SW_BUILTIN_LAYOUT_MEMBERS_ticks      ""
-#define SW_BUILTIN_LAYOUT_MEMBERS_f32( ... ) #__VA_ARGS__
-#define SW_BUILTIN_LAYOUT_MEMBERS_i32( ... ) #__VA_ARGS__
+// Members 칸(`()` · `(_x,_y)`)의 멤버 이름을 쉼표로 이은 글 — `(_x,_y)` 는 `"_x,_y"`, `()` 는 빈 글이다. 모양은 Layout 칸의 철자가 정한다(`ReflectBuiltinLayoutSpelling`).
+#define SW_BUILTIN_LAYOUT_MEMBERS_TEXT( ... ) #__VA_ARGS__
 
 namespace sw
 {
@@ -55,7 +50,7 @@ namespace sw
                 const utf8*          _pTextConv;
                 const utf8*          _pNamespace; ///< `-` 면 네임스페이스 없음
                 const utf8*          _pWidget;
-                const utf8*          _pLayoutMember; ///< f32 · i32 의 멤버 이름을 쉼표로 이은 글. 그 밖의 모양은 빈 글
+                const utf8*          _pLayoutMember; ///< Members 칸의 멤버 이름을 쉼표로 이은 글(f32 · i32). 그 밖의 모양은 빈 글
                 const utf8*          _pAlias;        ///< 별칭을 쉼표로 이은 글. 없으면 `_`
                 uint32               _roles;
                 ReflectBuiltinLayout _layout;
@@ -71,8 +66,8 @@ namespace sw
             };
 
             static constexpr TypeRow kArrTypeRow[] = {
-#define SW_REFLECT_BUILTIN_TYPE( Canon, CppType, TextConv, Ns, Widget, Layout, Roles, ... ) \
-    { #Canon, #CppType, #TextConv, #Ns, #Widget, SW_BUILTIN_LAYOUT_MEMBERS_##Layout, #__VA_ARGS__, Roles, SW_BUILTIN_LAYOUT_KIND_##Layout },
+#define SW_REFLECT_BUILTIN_TYPE( Canon, CppType, TextConv, Ns, Widget, Layout, Members, Roles, ... ) \
+    { #Canon, #CppType, #TextConv, #Ns, #Widget, SW_BUILTIN_LAYOUT_MEMBERS_TEXT Members, #__VA_ARGS__, Roles, ReflectBuiltinLayoutSpelling::Layout },
 #include "Core/ReflectionSchema/ReflectBuiltins.xxx"
 #undef SW_REFLECT_BUILTIN_TYPE
             };
@@ -190,7 +185,7 @@ namespace sw
         static_assert( Builtins::isOneShapePerWrapper( Builtins::kArrContainerRow ), "two ReflectBuiltins.xxx CONTAINER rows share a wrapper but differ in kind or roles - one wrapper has one shape" );
         static_assert( Builtins::hasFixedArrayRow( Builtins::kArrContainerRow ), "ReflectBuiltins.xxx needs a CONTAINER row 'array' with kind Sequence and the Fixed role (C arrays use it)" );
 
-        // 검사가 틀린 줄을 진짜 거절하는지 본다. 모르는 Layout 철자(`i64(_x,_y)`)는 `SW_BUILTIN_LAYOUT_KIND_i64` 가 없어 표가 컴파일되지 않는다.
+        // 검사가 틀린 줄을 진짜 거절하는지 본다. 모르는 Layout 철자는 `ReflectBuiltinLayoutSpelling` 에 그 이름이 없어 표가 컴파일되지 않는다.
         static_assert( Builtins::isValidTypeRow( { "bool", "bool", "none", "-", "Checkbox", "", "_", Builtins::Interp | Builtins::State, ReflectBuiltinLayout::None } ) == false,
                        "Interp needs num, f32 or angle" );
         static_assert( Builtins::isValidTypeRow( { "TagID", "sw::TagID", "none", "sw", "Packed", "", "_", Builtins::State, ReflectBuiltinLayout::None } ) == false,
@@ -202,10 +197,7 @@ namespace sw
         };
         static_assert( Builtins::isOneShapePerWrapper( kArrSplitWrapperRow ) == false, "one wrapper has one shape" );
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     void ParserSession::loadReflectBuiltins()
     {
         TypeNameMap      typeNameMap;
@@ -259,9 +251,4 @@ namespace sw
     }
 } // namespace sw
 
-#undef SW_BUILTIN_LAYOUT_MEMBERS_none
-#undef SW_BUILTIN_LAYOUT_MEMBERS_num
-#undef SW_BUILTIN_LAYOUT_MEMBERS_angle
-#undef SW_BUILTIN_LAYOUT_MEMBERS_ticks
-#undef SW_BUILTIN_LAYOUT_MEMBERS_f32
-#undef SW_BUILTIN_LAYOUT_MEMBERS_i32
+#undef SW_BUILTIN_LAYOUT_MEMBERS_TEXT

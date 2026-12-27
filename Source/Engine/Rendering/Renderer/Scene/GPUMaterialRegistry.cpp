@@ -7,6 +7,8 @@
 #include "Core/Hash/Hash.h"
 #include "Core/Math/MathUtil.h"
 
+#include "Engine/Base/EngineSubsystems.h"
+#include "Engine/Data/Asset/AssetManager.h"
 #include "Engine/Diagnostics/Profiling/FrameProfilerSubsystem.h"
 #include "Engine/Rendering/Graphics/Material/Material.h"
 #include "Engine/Rendering/Graphics/Material/MaterialCache.h"
@@ -64,9 +66,9 @@ namespace sw
     void GPUMaterialRegistry::reset( GPUSceneSnapshot& inoutSnapshot )
     {
         if ( inoutSnapshot.getMaterialGroups().empty() == false )
-            inoutSnapshot.editMaterialGroups().clear();
+            inoutSnapshot.getMutableMaterialGroups().clear();
         _listMaterialGroupState.clear();
-        _mapShaderPathToGroup.clear();
+        _mapBufferKeyToGroup.clear();
         inoutSnapshot._pListShaderPermutation.reset();
         _mapPermutationToIndex.clear();
         _mapOwnerToElement.clear();
@@ -78,18 +80,20 @@ namespace sw
     {
         if ( pMaterial == nullptr )
             return kInvalidMaterialGroup;
-        const string& shaderPath = pMaterial->getShaderPath();
-        const auto    it         = _mapShaderPathToGroup.find( shaderPath );
-        if ( it != _mapShaderPathToGroup.end() )
+        // 정적 define 이 원소 구조체를 넓히므로(`MATERIAL_TEAM_MASK`) 같은 셰이더도 stride 가 다를 수 있다. 한 버퍼에 섞으면 좁은 쪽 셰이더가 어긋난 원소를 읽는다.
+        const uint64 bufferKey = Hash::compute<HashAlgorithm::Local>( pMaterial->getShaderPathHash(), static_cast<uint64>( pMaterial->getElementStride() ) );
+        const auto   it        = _mapBufferKeyToGroup.find( bufferKey );
+        if ( it != _mapBufferKeyToGroup.end() )
             return it->second;
 
         GPUMaterialGroup group{};
-        group._shaderPath                   = shaderPath;
-        vector<GPUMaterialGroup>& listGroup = inoutSnapshot.editMaterialGroups();
+        group._shaderPath                   = pMaterial->getShaderPath();
+        group._bufferKey                    = bufferKey;
+        vector<GPUMaterialGroup>& listGroup = inoutSnapshot.getMutableMaterialGroups();
         listGroup.push_back( std::move( group ) );
         _listMaterialGroupState.emplace_back();
         const uint32 groupIndex = static_cast<uint32>( listGroup.size() - 1 );
-        _mapShaderPathToGroup.emplace( shaderPath, groupIndex );
+        _mapBufferKeyToGroup.emplace( bufferKey, groupIndex );
         return groupIndex;
     }
 
@@ -105,7 +109,7 @@ namespace sw
             // 비워 두면 한 빌드 안의 배치 순서가 대신 그리기 여부를 정한다. 채운 뒤에는 이 분기에 들지 않는다.
             const uint32 index        = it->second;
             const bool   bBaseMissing = inoutSnapshot._pListShaderPermutation != nullptr && index < inoutSnapshot._pListShaderPermutation->size() &&
-                                      ( *inoutSnapshot._pListShaderPermutation )[index]._basePermutation == kInvalidShaderPermutation;
+                                        ( *inoutSnapshot._pListShaderPermutation )[index]._basePermutation == kInvalidShaderPermutation;
             if ( bBaseMissing && pMaterial->getPermutations().hasEnabledCookedRuntimeSwitch() )
             {
                 shared_ptr<vector<GPUShaderPermutation>> pList     = make_shared<vector<GPUShaderPermutation>>( *inoutSnapshot._pListShaderPermutation );
@@ -196,8 +200,8 @@ namespace sw
         else
         {
             // 회수된 슬롯을 먼저 재사용한다. 새 슬롯만 늘리면 버퍼가 단조 증가한다. 사본은 이번 빌드의 `refreshMaterialBindings` 가 채운다.
-            // 그룹 목록은 새 원소가 생길 때만 고친다(공유 중이면 이때 베낀다 — `GPUSceneSnapshot::editMaterialGroups`).
-            GPUMaterialGroup& group = inoutSnapshot.editMaterialGroups()[groupIndex];
+            // 그룹 목록은 새 원소가 생길 때만 고친다(공유 중이면 이때 베낀다 — `GPUSceneSnapshot::getMutableMaterialGroups`).
+            GPUMaterialGroup& group = inoutSnapshot.getMutableMaterialGroups()[groupIndex];
             elementIndex            = state._freeEntry.allocate( group._listEntry, GPUMaterialElement{ key, MaterialRenderBinding{} } );
             if ( elementIndex >= state._listEntryRecord.size() )
                 state._listEntryRecord.resize( elementIndex + 1 );
@@ -267,7 +271,7 @@ namespace sw
                     unlinkOwner( key._pInstance, ref );
                 // 슬롯은 비워 두고 프리리스트로 돌린다. 뒤 원소를 당겨오면 그들의 인덱스가 바뀌어
                 // 이미 인스턴스에 기록된 materialIndex 가 엉뚱한 머티리얼을 가리킨다.
-                inoutSnapshot.editMaterialGroups()[groupIndex]._listEntry[index] = GPUMaterialElement{};
+                inoutSnapshot.getMutableMaterialGroups()[groupIndex]._listEntry[index] = GPUMaterialElement{};
                 if ( index < state._listEntryRecord.size() )
                     state._listEntryRecord[index] = ElementRecord{};
                 state._freeEntry.push( index );
@@ -302,7 +306,7 @@ namespace sw
         if ( binding._proxy == current._proxy && binding._data == current._data )
             return false;
         // 사본이 바뀐 원소가 있을 때만 그룹 목록을 고친다(공유 중이면 그때 베낀다) — 맞추기가 돌아도 값이 그대로면 패킷은 같은 목록을 받는다(렌더 스레드는 목록이 같으면 올리지 않는다).
-        inoutSnapshot.editMaterialGroups()[ref._group]._listEntry[ref._index]._binding = std::move( binding );
+        inoutSnapshot.getMutableMaterialGroups()[ref._group]._listEntry[ref._index]._binding = std::move( binding );
         return true;
     }
 
@@ -321,9 +325,9 @@ namespace sw
         _listChangedOwnerScratch.clear();
         if ( bTargeted && bInputsSame == false )
         {
-            const MaterialCache* const pCache = MaterialCache::findBound();
+            const MaterialCache* const pCache = AssetManager::findAssetCache<MaterialCache>( engine::findSubsystem<AssetManager>() );
             bTargeted                         = pCache != nullptr &&
-                        pCache->getRenderValueLog().collectChangedOwners( _lastRefreshInputs._materialRevision, inputs._materialRevision, _listChangedOwnerScratch );
+                                                pCache->getRenderValueLog().collectChangedOwners( _lastRefreshInputs._materialRevision, inputs._materialRevision, _listChangedOwnerScratch );
         }
         _bAllElementsStale = SW_FALSE;
         _lastRefreshInputs = inputs;

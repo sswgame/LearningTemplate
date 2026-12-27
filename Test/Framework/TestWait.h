@@ -23,7 +23,7 @@ namespace sw::test
     template <typename FPredicate>
     [[nodiscard]] bool waitUntil( FPredicate&& predicate, Duration timeout = kDefaultWaitTimeout )
     {
-        const Deadline deadline = Deadline::after( SystemMonotonicClock::get(), timeout );
+        const Deadline deadline = Deadline::after( ClockReference::realTime(), timeout );
         while ( predicate() == false )
         {
             if ( deadline.isExpired() )

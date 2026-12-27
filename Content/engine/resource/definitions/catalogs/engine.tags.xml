@@ -1,0 +1,57 @@
+<!--
+	엔진 팩의 태그 표 — 엔진 콘텐츠(자동화 시나리오 · 편집기 자동화 데이터)가 쓰는 태그다. DeclarationCatalogSubsystem 이 기동 때 읽고, 없거나 틀리면 기동이 멈춘다.
+	다른 팩의 태그는 그 팩의 *.tags.xml 에 적는다(에디터 editor · 게임 프레임워크와 공용 콘텐츠 common · 게임 game). 같은 이름은 어느 표든 같은 철자로 적는다.
+	계층은 <Tag> 를 겹쳐 적는다. name 에는 점을 쓰지 않는다(<Tag name="Ammo"><Tag name="Rifle"/></Tag> 가 Ammo.Rifle 이다).
+-->
+<Tags>
+	<Tag name="Ability">
+		<Tag name="Skill">
+			<Tag name="Heal" />
+		</Tag>
+	</Tag>
+	<Tag name="AbilityCue">
+		<Tag name="Heal">
+			<Tag name="Small" />
+		</Tag>
+	</Tag>
+	<!-- 표면 종류 표의 탄 맞음 줄이 고르는 탄 태그 -->
+	<Tag name="Ammo">
+		<Tag name="Arrow" />
+		<Tag name="Explosive" />
+		<Tag name="Piercing" />
+	</Tag>
+	<!-- 설치 · 해체 라운드의 편(폭파 지점 테스트베드 · 폭파 미션) -->
+	<Tag name="Bomb">
+		<Tag name="Attacker" />
+		<Tag name="Defender" />
+	</Tag>
+	<!-- 숨바꼭질 테스트베드의 참가자 · 미끼 · 스포이트가 색을 따는 벽 -->
+	<Tag name="HideSeek">
+		<Tag name="Player" />
+		<Tag name="Decoy" />
+		<Tag name="Surface" />
+	</Tag>
+	<!-- 붙잡는 힘장 테스트베드: 되돌려 맞는 사수와 붙잡히는 상자 -->
+	<Tag name="Capture">
+		<Tag name="Body" />
+		<Tag name="Shooter" />
+	</Tag>
+	<!-- 점령 거점 · 화물 호위 테스트베드의 두 편 -->
+	<Tag name="Objective">
+		<Tag name="TeamA" />
+		<Tag name="TeamB" />
+	</Tag>
+	<Tag name="Cooldown">
+		<Tag name="Skill">
+			<Tag name="Heal" />
+		</Tag>
+	</Tag>
+	<Tag name="Scenario">
+		<Tag name="Probe">
+			<Tag name="Child" />
+		</Tag>
+	</Tag>
+	<Tag name="State">
+		<Tag name="Healed" />
+	</Tag>
+</Tags>

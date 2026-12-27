@@ -30,18 +30,18 @@ namespace sw::editor
      *          그 채널의 키가 생기고(언리얼 Sequencer 의 자동 키), Key 단추는 대상의 지금 상태를 모든 채널의 키로 찍습니다. 키 띠의 마름모는 눌러 고르고(Ctrl 은 더하기 · 빼기) 끌어 옮긴다(정수 프레임 스냅).
      *          이름: 시간 막대 `sequencer.scrub`, 트랙 줄 `sequencer.track.<n>`, 키 띠 `sequencer.keyStrip.<n>`, `sequencer.addKey`, 채널 값 `sequencer.channel.<n>`,
      *          커브 단추 `sequencer.curve.<n>`, 트랙 더하기 `sequencer.addTrack.<종류 열거자 이름>`(종류 표를 돈다), 고른 키 지우기 `sequencer.deleteSelectedKeys`,
-     *          트랙 순서 `sequencer.moveTrackUp` · `sequencer.moveTrackDown`, 키 복사 · 붙여넣기 `sequencer.copyKeys` · `sequencer.pasteKeys`, 오류 배지 `sequencer.trackIssue.<n>`,
+     *          트랙 순서 `sequencer.moveTrackUp` · `sequencer.moveTrackDown`, 키 복사 · 붙여넣기 `sequencer.copyKeys` · `sequencer.pasteKeys`, 오류 배지 `sequencer.trackIssue.<n>`, 트랙 칸 `sequencer.trackName` · `sequencer.trackPath`,
      *          보기 `sequencer.zoomIn` · `sequencer.zoomOut` · `sequencer.zoomFit` · `sequencer.viewScroll`(Ctrl+휠 확대, Shift+휠 스크롤 — 눈금자 · 키 띠 · 컷 차선 위),
      *          바인딩 줄 `sequencer.binding.<n>`, `sequencer.bindSelection`, `sequencer.addBindingFromSelection`, 컷 차선 `sequencer.cutLane`, `sequencer.addCut`,
      *          쇼트 도구 `sequencer.splitCut` · `sequencer.deleteCut` · `sequencer.cutCamera` · 쇼트 목록 줄 `sequencer.shot.<n>`, 항목 복사 · 붙여넣기 `sequencer.copyItem` · `sequencer.pasteItem`,
      *          항목 더하기 · 지우기 · 사본 `sequencer.addItem` · `sequencer.deleteItem` · `sequencer.duplicateItem`, 항목 띠 `sequencer.itemStrip.<n>`(구간 안쪽을 끌면 옮기고 가장자리를 끌면 길이를 바꾼다),
-     *          항목 칸 `sequencer.item.name` · `.binding` · `.prefab` · `.preset` · `.scenario` · `.clip` · `.sound` · `.text`, 초안 단추 `sequencer.item.create` · `.cancel`.
+     *          항목 칸 `sequencer.item.name` · `.binding` · `.prefab` · `.preset` · `.scenario` · `.clip` · `.sound` · `.text` · `.easeIn` · `.easeOut`, 초안 단추 `sequencer.item.create` · `.cancel`.
      *          편집 조작은 언리얼 Sequencer(트랙 끌어 순서 바꾸기 · 키/섹션 복사 · Camera Cut 섹션 Split)와 유니티 Timeline(Ctrl+휠 확대)을 따른다 — 단추로 두는 것은 ImGui 표 줄 끌기가 키 띠 끌기와 겹치기 때문이다.
      */
     class SequencerPanel : public EditorDocumentPanel
     {
     public:
-        /** @brief 패널 id 입니다. 등록(`SW_EDITOR_PANEL`)과 조회(`EditorPanelRegistrySubsystem::findPanel<…>` · `setPanelOpen<…>`)가 모두 이 상수에서 온다. */
+        /** @brief 패널 id 입니다. 등록(`SW_EDITOR_PANEL`)과 조회(`EditorPanelCollectionSubsystem::findPanel<…>` · `setPanelOpen<…>`)가 모두 이 상수에서 온다. */
         static constexpr const utf8* kPanelID = "sequencer";
 
         /** @brief 기본 클립 시퀀스로 시작합니다. */
@@ -109,7 +109,7 @@ namespace sw::editor
 
         // 카메라 컷 차선
         /** @brief 카메라 컷만 모은 차선(컷 구간 · 카메라 이름 · 지금 프레임)과 컷 더하기 단추를 그립니다. 컷을 누르면 그 항목을 고른다. */
-        void drawCutLane();
+        void drawCameraCutTrack();
         /** @brief 쇼트 도구(지금 프레임에서 나누기 · 고른 컷 지우기 · 고른 컷의 카메라를 고른 바인딩으로)와 쇼트 목록(번호 · 카메라 · 구간 · 길이)을 그립니다. */
         void drawShotTools();
 
@@ -137,7 +137,7 @@ namespace sw::editor
         /** @brief 고른 트랙의 이름 · 바인딩 · 키 단추 · 채널 값을 그립니다. */
         void drawSelectedTrack( SequenceKeyTrack& track );
         /** @brief 트랙 텍스트 필드 하나입니다. 손을 놓으며 바뀌었으면 편집으로 기록하고, @p bPreviewOnEdit 이면 현재 프레임을 다시 미리 봅니다. */
-        void drawTrackTextField( const utf8* pLabel, string& inoutText, const utf8* pTooltip, bool bPreviewOnEdit );
+        void drawTrackTextField( const utf8* pLabel, string& inoutText, const utf8* pTooltip, const utf8* pMark, bool bPreviewOnEdit );
         /** @brief 프로퍼티 트랙의 채널 수가 대상 값의 성분 수와 다르면 맞추는 단추를 그립니다. */
         void drawPropertyChannelFit( SequenceKeyTrack& track );
         /** @brief 키 추가 · 삭제 · 이전 · 다음 키 이동 단추와 대상을 못 찾았다는 안내입니다. @p pArrCurrent 는 대상의 지금 채널 값입니다. */
@@ -150,7 +150,7 @@ namespace sw::editor
         void addKeyTrack( SequenceTrackKind kind );
 
         /** @brief 컷 차선 한 행의 트랙 자료입니다(컷 구간 · 카메라 이름). 누르면 그 프레임을 덮는 컷을 고른다. */
-        struct CutLaneTracks;
+        struct CameraCutTracks;
         /** @brief 키 트랙 행의 트랙 자료입니다. 키를 누르면 고르고(Ctrl 은 더하기 · 빼기) 끌면 옮기며, 빈 곳을 누르면 그 트랙을 고르고 그 프레임으로 갑니다. */
         struct KeyTracks;
         /** @brief 구간 항목 행의 트랙 자료입니다(항목마다 한 행 · 구간 하나). 누르면 그 항목을 고르고, 구간을 끌면 옮기거나 길이를 바꾼다(언리얼 Sequencer 섹션). */

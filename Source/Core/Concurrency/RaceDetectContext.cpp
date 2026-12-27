@@ -4,10 +4,6 @@
 
 #include "Core/Concurrency/thread.h"
 
-#if defined( SW_DO_CHECKS )
-    #include <cstdio>
-#endif
-
 namespace sw
 {
     namespace
@@ -19,24 +15,21 @@ namespace sw
         static constexpr uint32 kWriterBitShift = 16;
         static constexpr uint32 kCountMask      = 0xFFFF;
         static constexpr uint32 kWriterUnit     = 1u << kWriterBitShift;
-        /** @brief 둘 이상의 스레드가 읽고 있다는 표시입니다. `currentThreadID()` 는 이 값을 내지 않습니다. */
+        /** @brief 둘 이상의 스레드가 읽고 있다는 표시입니다. `getCurrentThreadID()` 는 이 값을 내지 않습니다. */
         static constexpr uint64 kSharedReaders = ~uint64( 0 );
 
         /**
          * @brief 현재 스레드를 가리키는 값입니다. 0(주인 없음)과 kSharedReaders 는 아닙니다.
          * @details 해시가 그 둘로 나오는 드문 경우에는 1 로 바꿉니다. 스레드마다 다르기만 하면 되기 때문입니다.
          */
-        uint64 currentThreadID()
+        uint64 getCurrentThreadID()
         {
             const uint64 id = ThreadUtil::getCurrentThreadNumber();
             return ( id != 0 && id != kSharedReaders ) ? id : 1;
         }
 #endif
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     RaceDetectContext::ReportFunctionSubscription RaceDetectContext::registerReportFunction( DataRaceReportFunction pFunction )
     {
         return s_reportFunctionSlot.bind( pFunction );
@@ -62,7 +55,7 @@ namespace sw
         const uint32 oldState = _state.fetch_add( 1, std::memory_order_acquire );
         const uint32 writers  = oldState >> kWriterBitShift;
         const uint32 readers  = oldState & kCountMask;
-        const uint64 threadID = currentThreadID();
+        const uint64 threadID = getCurrentThreadID();
 
         // 읽기 주인은 읽기가 모두 한 스레드일 때만 그 스레드다. 다른 스레드가 섞이면 kSharedReaders 로 두어, 그 뒤 쓰기가 재진입으로 넘어가지 않게 한다.
         if ( readers == 0 )
@@ -96,7 +89,7 @@ namespace sw
         const uint32 oldState = _state.fetch_add( kWriterUnit, std::memory_order_acquire );
         const uint32 readers  = oldState & kCountMask;
         const uint32 writers  = oldState >> kWriterBitShift;
-        const uint64 threadID = currentThreadID();
+        const uint64 threadID = getCurrentThreadID();
 
         if ( writers == 0 )
             _writerThreadID.store( threadID, std::memory_order_relaxed );
@@ -135,10 +128,10 @@ namespace sw
         const DataRaceReportFunction pReport = s_reportFunctionSlot.get();
         // 보고 스택은 지금(늦게 들어온) 스레드 것뿐이다 — 먼저 들어와 있던 스레드(쓰기 · 읽기 주인)를 id 로 함께 적어 상대를 찾을 수 있게 한다.
         // id 는 GL 컨텍스트 로그 · 교착 보고와 같은 `ThreadUtil::getThreadNumber` 값이라 렌더 스레드 등과 맞춰 볼 수 있다.
-        char arrMessage[256]{};
-        (void)std::snprintf( arrMessage, sizeof( arrMessage ), "%s (this thread %llu, already inside: writer %llu, reader %llu)", pMessage,
-                             static_cast<unsigned long long>( currentThreadID() ), static_cast<unsigned long long>( _writerThreadID.load( std::memory_order_relaxed ) ),
-                             static_cast<unsigned long long>( _readerThreadID.load( std::memory_order_relaxed ) ) );
+        utf8 arrMessage[internal::kLowLevelMessageCapacity];
+        internal::LowLevelReportUtil::formatLowLevelMessage( arrMessage, internal::kLowLevelMessageCapacity, "%s (this thread %llu, already inside: writer %llu, reader %llu)", pMessage,
+                                                             static_cast<unsigned long long>( getCurrentThreadID() ), static_cast<unsigned long long>( _writerThreadID.load( std::memory_order_relaxed ) ),
+                                                             static_cast<unsigned long long>( _readerThreadID.load( std::memory_order_relaxed ) ) );
         // 보고 함수의 로그는 비동기 큐라 아래 멈춤에서 잃을 수 있다. 다른 멈춤 자리(`reportIndexOutOfRange` · `printAssertFailure`)처럼 stderr 에 먼저 동기로 남긴다.
         SW_LOW_LEVEL_ERROR( "%s", arrMessage );
         if ( pReport != nullptr )

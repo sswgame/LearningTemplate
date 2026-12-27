@@ -7,8 +7,6 @@
 #pragma once
 #include "Core/Base/TypeAliases.h"
 
-#include <string_view>
-
 namespace sw
 {
     /** @brief SipHash 의 128 비트 키입니다. 비밀이므로 운영체제 난수로 채운다. */
@@ -17,10 +15,7 @@ namespace sw
         uint64 _k0{ 0 };
         uint64 _k1{ 0 };
     };
-} // namespace sw
 
-namespace sw
-{
     struct SecureUtil
     {
         /** @brief @p size 바이트를 비교합니다. 내용과 무관하게 같은 시간이 든다(어느 바이트에서 달라졌는지 시간으로 드러나지 않는다). */
@@ -35,7 +30,7 @@ namespace sw
         }
 
         /** @brief 두 문자열을 비교합니다. 길이가 다르면 거짓이고, 시간은 짧은 쪽 길이에만 든다(길이 자체는 숨기지 않는다). */
-        [[nodiscard]] static bool equalsConstantTime( std::string_view left, std::string_view right )
+        [[nodiscard]] static bool equalsConstantTime( string_view left, string_view right )
         {
             uint8        difference = left.size() == right.size() ? 0 : 1;
             const size_t common     = left.size() < right.size() ? left.size() : right.size();

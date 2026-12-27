@@ -11,14 +11,16 @@
 #include "Core/Math/MathUtil.h"
 
 #include "Editor/Common/Asset/Texture/TextureImporter.h"
+#include "Editor/Common/Workspace/EditorSubsystems.h"
 
+#include "Engine/Data/Asset/EngineDefaultAssetsSubsystem.h"
 #include "Engine/Data/Serialization/Reference/AssetDatabase.h"
 
 #include "Game/Framework/Plugin/Editor/MeshModifiers/Model/Stack/MeshModifier.h"
 #include "Game/Framework/Plugin/Editor/MeshModifiers/Model/Stack/MeshModifierRegistry.h"
 #include "Game/Framework/Plugin/Editor/MeshModifiers/Model/Stack/MeshModifierTextureSampler.h"
 
-#include "mesh/mesh_modifier_math.hlsli" // 점 변형 식(GPU mesh_modifier.hlsli 와 한 벌)
+#include "shared/mesh/mesh_modifier_math.hlsli" // 점 변형 식(GPU mesh_modifier.hlsli 와 한 벌)
 
 namespace sw::editor
 {
@@ -30,7 +32,7 @@ namespace sw::editor
             static string makeTextureAssetFilter()
             {
                 string filter{ TextureImporter::kImportedExtension };
-                AssetIdentityRules::getProjectRules().forEachSourceExtension( TextureImporter::kImportFolder, [&filter]( string_view extension )
+                getSubsystemFrom<EngineDefaultAssetsSubsystem>( editor::findHostSubsystems() ).getIdentityRules().forEachSourceExtension( TextureImporter::kImportFolder, [&filter]( string_view extension )
                 {
                     filter += ',';
                     filter += extension;
@@ -124,6 +126,6 @@ namespace sw::editor
         uint32 _offsetParam;
     };
 
-    SW_MESH_MODIFIER( DisplaceRenderTargetModifier, "displacerendertarget", "Displace Render Target (static texture)", "Data", SW_MODIFIER_DISPLACERENDERTARGET );
-    SW_MESH_MODIFIER_PRESET( DisplaceWebCam, "displacewebcam", "Displace Web Cam (static frame - webcam is runtime only)", "Data", &DisplaceRenderTargetModifier::createWebCamPreset, SW_MODIFIER_DISPLACEWEBCAM );
+    SW_GAME_MESH_MODIFIER( DisplaceRenderTargetModifier, "displacerendertarget", "Displace Render Target (static texture)", "Data", SW_MODIFIER_DISPLACERENDERTARGET );
+    SW_GAME_MESH_MODIFIER_PRESET( DisplaceWebCam, "displacewebcam", "Displace Web Cam (static frame - webcam is runtime only)", "Data", &DisplaceRenderTargetModifier::createWebCamPreset, SW_MODIFIER_DISPLACEWEBCAM );
 } // namespace sw::editor

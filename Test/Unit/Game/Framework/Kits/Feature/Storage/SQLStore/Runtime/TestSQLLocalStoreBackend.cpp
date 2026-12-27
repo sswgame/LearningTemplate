@@ -91,6 +91,30 @@ SW_TEST_CASE( SQLLocalStoreBackendTest, SlotRoundTripAndMissingSlots )
     SW_EXPECT_TRUE( storage->readSlot( "a", bytes ) == LocalStoreResult::NotFound );
 }
 
+/** @brief 쓸 때 덮인 봉투를 직전 세대로 남기고, 지금 봉투의 검사가 지면 그것으로 돌아가 읽고 경고한다. 둘 다 지면 Corrupt 이고, 지우면 직전 세대도 없다. */
+SW_TEST_CASE( SQLLocalStoreBackendTest, CorruptSlotFallsBackToThePreviousGeneration )
+{
+    SQLiteLocalFixture fixture;
+    vector<uint8>      bytes;
+    SW_REQUIRE_TRUE( test::LocalStoreContract::write( fixture.getStore(), "save/a", SQLLocalStoreBackendTestUtil::makeBytes( "first" ) ) == LocalStoreResult::Ok );
+    SW_EXPECT_TRUE( fixture.getStorage().readPreviousSlot( "save/a", bytes ) == LocalStoreResult::NotFound ); // 한 번만 썼다
+    vector<uint8> damagedBytes;
+    SW_REQUIRE_TRUE( fixture.getStorage().readSlot( "save/a", damagedBytes ) == LocalStoreResult::Ok );
+    damagedBytes[LocalSealContext::kHeaderSize] ^= 0x20;
+    SW_REQUIRE_TRUE( fixture.getStorage().writeSlot( "save/a", damagedBytes ) == LocalStoreResult::Ok ); // 직전 세대는 온전한 "first" 다
+    {
+        SW_EXPECT_LOG( "LocalStore.ReadPreviousGeneration" );
+        const LocalStoreCompletion recovered = test::LocalStoreContract::read( fixture.getStore(), "save/a" );
+        SW_EXPECT_TRUE( recovered._result == LocalStoreResult::Ok );
+        SW_EXPECT_TRUE( recovered._bytes == SQLLocalStoreBackendTestUtil::makeBytes( "first" ) );
+    }
+    SW_REQUIRE_TRUE( fixture.getStorage().writeSlot( "save/a", damagedBytes ) == LocalStoreResult::Ok ); // 두 세대가 모두 깨졌다
+    SW_EXPECT_TRUE( test::LocalStoreContract::read( fixture.getStore(), "save/a" )._result == LocalStoreResult::Corrupt );
+
+    SW_REQUIRE_TRUE( fixture.getStorage().eraseSlot( "save/a" ) == LocalStoreResult::Ok );
+    SW_EXPECT_TRUE( fixture.getStorage().readPreviousSlot( "save/a", bytes ) == LocalStoreResult::NotFound );
+}
+
 /** @brief 나열은 묶음 접두어의 범위다 — 접두어가 같은 다른 묶음(`save2/`)이나 LIKE 와일드카드 글자가 끼지 않고, 크기와 쓴 시각을 채운다. */
 SW_TEST_CASE( SQLLocalStoreBackendTest, ListIsARangeInNameOrder )
 {

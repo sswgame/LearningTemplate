@@ -10,7 +10,10 @@
 #include "Editor/Common/Backend/DrawSnapshotHandoff.h"
 #include "Editor/Common/Backend/EditorDrawDataSnapshot.h"
 #include "Editor/Common/GUI/Panel/EditorDockLayout.h"
+#include "Editor/Common/GUI/Panel/EditorPanelDump.h"
 #include "Editor/Common/GUI/Theme/EditorFontSetup.h"
+#include "Editor/Common/ScopedEditorProfile.h"
+#include "Editor/Common/Workspace/View/EditorFrameStepRegistration.h"
 
 struct ImDrawData;
 
@@ -33,6 +36,7 @@ namespace sw::editor
     struct EditorIconGlyphTable;
     struct EditorToolDefaults;
 
+    class EditorPreferencesFile;
     class EditorUICaptureSubsystem;
     class IImGuiPlatformBackend;
     class ImGuiRenderer;
@@ -107,7 +111,7 @@ namespace sw::editor
         void stopSimulation();
         /** @brief 월드 틱 뒤에 Step 을 소비합니다. */
         void onHostFrameEnd();
-        /** @brief 앱이 끝나는 중입니다. 에디터 백그라운드 잡에게 종료 신호를 올립니다(`requestEditorBackgroundStop`, 종료 대기 앞에서 한 번). */
+        /** @brief 앱이 끝나는 중입니다. 에디터 백그라운드 잡에게 종료 신호를 올립니다(`EditorBackgroundJobSubsystem::requestStop`, 종료 대기 앞에서 한 번). */
         void requestBackgroundStop();
 
     private:
@@ -159,9 +163,10 @@ namespace sw::editor
         IRHIDevice*                          _pRHIDevice; ///< `initialize` 가 받은 디바이스(기동 단계가 읽는다)
         unique_ptr<IImGuiPlatformBackend>    _platformBackend;
         unique_ptr<ImGuiRenderer>            _renderer;
+        unique_ptr<EditorPreferencesFile>    _preferences; ///< 연 사용자 환경설정 — 에디터 데이터 단계가 열고, 범위에 빌려 건다
         unique_ptr<EditorToolDefaults>       _editorToolDefaults;
         unique_ptr<EditorIconGlyphTable>     _pIconGlyphTable;     ///< 아이콘 이름 → 코드포인트(글꼴과 짝) — 에디터 데이터 단계가 읽어 `EditorIconGlyphTable` 에 게시한다
-        EditorFontSetup                      _fontSetup;           ///< ImGui 글꼴 구성 — 이 컨텍스트에 건다(`ImGuiIO::UserData`)
+        EditorFontSetup                      _fontSetup;           ///< ImGui 글꼴 구성 — 에디터 범위에 빌려 건다
         unique_ptr<EditorDefaultAssets>      _defaultAssets;       ///< 에디터 기본 에셋 표
         unique_ptr<EditorComponentIconTable> _pComponentIconTable; ///< 컴포넌트 아이콘 표(Category → 아이콘 · 색 이름)
         /// @brief 에디터 범위입니다. 에디터 서브시스템(`EditorSubsystem`)을 소유하고 의존 순서로 세우고 역순으로 내린다(언리얼 `UEditorEngine` 의 서브시스템 컬렉션 자리). 단계 `EditorScope` 가 만들고 지운다.
@@ -180,6 +185,10 @@ namespace sw::editor
         uint32       _renderSlot;
         Subscription _closeQuery; ///< 창의 닫기 확인 칸 구독(단계 `WindowCloseQuery`)
         Subscription _fileDrop;   ///< 창의 OS 파일 끌어 놓기 칸 구독(단계 `WindowCloseQuery`)
+
+        EditorRegistrationScopes<EditorGameStepRegistration>  _gameStepScopes;  ///< 게임 단계 줄별 계측 구간(게임 스레드)
+        EditorRegistrationScopes<EditorFrameStepRegistration> _frameStepScopes; ///< UI 단계 줄별 계측 구간(UI 스레드)
+        EditorPanelDump                                       _panelDump;
 
         uint8 _bInitialized : 1;
         /// @brief 호스트가 앱 종료를 알렸다(`requestBackgroundStop` — 종료 앞에서만 온다). 리로드 · 백엔드 교체와 편집기 종료를 가른다(자동 저장 세션 폴더는 종료 때만 지운다).

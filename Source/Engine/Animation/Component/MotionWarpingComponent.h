@@ -31,10 +31,7 @@ namespace sw
         float3        _position{};
         float32       _yaw{ 0.0f }; ///< 라디안, +Z 가 0 · +X 가 +π/2(`atan2( x, z )`)
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 열린 워프 창 하나입니다. */
     struct MotionWarpWindow
     {
@@ -46,24 +43,18 @@ namespace sw
         bool                      _bVertical{ false };
         bool                      _bEnding{ false }; ///< 구간 끝이 울렸다 — 이번 프레임의 루트 모션까지 휜 뒤 닫는다(끝 프레임이 비율 1 을 받는다)
     };
-} // namespace sw
 
-namespace sw
-{
-    /** @class MotionWarpingBinding @brief 애니메이터에 보이는 얼굴입니다(리플렉션 컴포넌트는 기반 하나). */
-    class SW_API MotionWarpingBinding final : public IRootMotionModifier
+    /** @class MotionWarpingRootMotionModifier @brief 애니메이터에 보이는 얼굴입니다(리플렉션 컴포넌트는 기반 하나). */
+    class SW_API MotionWarpingRootMotionModifier final : public IRootMotionModifier
     {
     public:
-        explicit MotionWarpingBinding( MotionWarpingComponent& owner );
+        explicit MotionWarpingRootMotionModifier( MotionWarpingComponent& owner );
         void modifyRootMotion( const SkeletalAnimatorComponent& animator, RootMotionFrame& inoutFrame ) override;
 
     private:
         MotionWarpingComponent& _owner;
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class MotionWarpingComponent
      * @brief 워프 목표 표와 열린 창을 들고, 같은 오브젝트의 애니메이터에 루트 모션 고치는 쪽으로 붙습니다. 파일 머리말 참고.
@@ -71,7 +62,7 @@ namespace sw
     REFLECT( Category = "Animation", DisplayName = "Motion Warping", Tooltip = "Warps root motion inside notify windows so the clip ends at a named target" )
     class SW_API MotionWarpingComponent : public Component
     {
-        friend class MotionWarpingBinding;
+        friend class MotionWarpingRootMotionModifier;
 
     public:
         REFLECT_BODY();
@@ -111,7 +102,7 @@ namespace sw
 
     private:
         PROPERTY( Transient )
-        MotionWarpingBinding _binding;
+        MotionWarpingRootMotionModifier _binding;
         PROPERTY( Transient )
         vector<MotionWarpTarget> _listTarget;
         PROPERTY( Transient )

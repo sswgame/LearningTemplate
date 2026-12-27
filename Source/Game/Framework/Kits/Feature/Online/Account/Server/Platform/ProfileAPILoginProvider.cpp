@@ -98,7 +98,7 @@ namespace sw
 
     int32 ProfileAPILoginProvider::pollVerifications( vector<PlatformLoginVerification>& outListVerification )
     {
-        return static_cast<int32>( _verificationBuffer.moveAllTo( outListVerification ) );
+        return static_cast<int32>( _verificationBuffer.takeAll( outListVerification ) );
     }
 
     void ProfileAPILoginProvider::update( UnixMilliseconds /*now*/ )

@@ -39,6 +39,7 @@ namespace sw
         , _synergyCatalog{}
         , _questCatalog{}
         , _rushCatalog{}
+        , _patternCatalog{}
         , _rules{}
         , _baseMotor{}
     {
@@ -106,7 +107,7 @@ namespace sw
             Element::of<&MetroidvaniaCatalog::loadAbility>( "Ability" ),
             Element::of<&MetroidvaniaCatalog::_mapCatalog>( "Map" ),
             Element::of<&MetroidvaniaCatalog::_siteCatalog>( "Site" ),
-            // 주는 능력은 같은 파일의 id 라 깨지면 참조 표(`engine/settings/datacatalogreferences.xml`)가 로드 · 쿠킹을 실패시킨다. 부적은 아이템 카탈로그의 id 라 판을 열 때 본다.
+            // 주는 능력은 같은 파일의 id 라 깨지면 참조 표(`engine/settings/data_catalog_references.xml`)가 로드 · 쿠킹을 실패시킨다. 부적은 아이템 카탈로그의 id 라 판을 열 때 본다.
             Element::of<&MetroidvaniaCatalog::_pickupCatalog>( "Pickup" ),
             Element::of<&MetroidvaniaCatalog::loadEnemy>( "Enemy" ),
             // 문장 → 도구, 지점 → 의뢰 · 도전, 의뢰 · 도전 → 적 연결은 판을 열 때 `validatePlacement` 가 본다.
@@ -114,7 +115,9 @@ namespace sw
             Element::of<&MetroidvaniaCatalog::_toolCatalog>( "Tool" ),
             Element::of<&MetroidvaniaCatalog::_synergyCatalog>( "Synergy" ),
             Element::of<&MetroidvaniaCatalog::_questCatalog>( "Quest" ),
-            Element::of<&MetroidvaniaCatalog::_rushCatalog>( "Rush" ),
+            Element::of<&MetroidvaniaCatalog::loadRush>( "Rush" ),
+            // 적 → 패턴 연결과 패턴 안의 상태 이름은 참조 표가 본다.
+            Element::of<&MetroidvaniaCatalog::loadPattern>( "Pattern" ),
         };
         return XMLCatalogLoader::readInTableOrder( *this, root, context, kArrElement );
     }
@@ -153,11 +156,40 @@ namespace sw
             return false;
         return GameDataXML::addUnique( enemy, context, _enemyCatalog );
     }
-} // namespace sw
 
-namespace sw
-{
-    /** 쓰는 쪽은 공유 캐시의 한 벌을 받는다(`SharedAssetCache<MetroidvaniaCatalog>::acquire`). 경로 규칙 없이 접미사로 가르는 종류라 카탈로그 편집기에는 나오지 않는다. */
+    bool MetroidvaniaCatalog::loadRush( const XMLNode& node, ValidationContext& context )
+    {
+        auto [rush, bValid] = XMLFields::readProperties<MetroidvaniaRushDef>( node, context );
+        for ( XMLNode child = node.findChild( "Round" ); child.isValid(); child = child.findNextSibling( "Round" ) )
+        {
+            auto [round, bRoundRead] = XMLFields::readProperties<MetroidvaniaRushRound>( child, context );
+            bValid                   = bRoundRead && bValid;
+            rush._listRound.push_back( round );
+        }
+        if ( rush._listRound.size() < 2 )
+        {
+            context.addError( "MetroidvaniaCatalog.RushNeedsTwoRounds", "rush '%#' needs at least two <Round enemy=\"..\"/>", rush._id.c_str() );
+            bValid = false;
+        }
+        if ( bValid == false )
+            return false;
+        return GameDataXML::addUnique( rush, context, _rushCatalog );
+    }
+
+    bool MetroidvaniaCatalog::loadPattern( const XMLNode& node, ValidationContext& context )
+    {
+        auto [pattern, bValid] = AIPatternDef::readXML( node, context );
+        for ( const AIPatternStateDef& state : pattern._listState )
+        {
+            if ( state._bFire == false )
+                continue;
+            context.addError( "MetroidvaniaCatalog.PatternFires", "<Pattern id=\"%#\"> 의 상태 '%#' 은 fire 를 쓸 수 없습니다 - 이 키트의 적은 쏘지 않습니다", pattern._id.c_str(), state._id.c_str() );
+            bValid = false;
+        }
+        return bValid && GameDataXML::addUnique( pattern, context, _patternCatalog );
+    }
+
+    /** 쓰는 쪽은 공유 캐시의 한 벌을 받는다(`SharedAssetCache<MetroidvaniaCatalog>::acquire`). */
     SW_MODULE_SHARED_ASSET_CACHE( MetroidvaniaCatalog, MetroidvaniaCatalog, SW_KIT_API, MetroidvaniaCatalog::kAssetType.withLoader( AssetTypeLoader::of<MetroidvaniaCatalog>( MemoryTag::Game ) ) );
-    SW_ITEM_FRAGMENT( MetroidvaniaTrinket, MetroidvaniaTrinketFragment );
+    SW_GAME_ITEM_FRAGMENT( MetroidvaniaCharm, MetroidvaniaCharmFragment );
 } // namespace sw

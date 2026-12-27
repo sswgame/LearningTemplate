@@ -29,10 +29,7 @@ namespace sw::editor
         const MultiplayerSessionViewState* _pState{ nullptr };   ///< 창이 이 프레임 첫머리에 모은 세션 값(돌고 있는지는 `_bRunning`)
         optional<int32>                    _targetProcessIndex;  ///< 고른 대상 프로세스(0 = 서버, N = 클라이언트 N). 프로세스가 없으면 비어 있다
     };
-} // namespace sw::editor
 
-namespace sw::editor
-{
     /**
      * @class IMultiplayerTab
      * @brief 탭 하나입니다. 창이 등록마다 하나를 만들어 보관하고 있으므로 편집 필드 같은 상태를 멤버로 둡니다.
@@ -50,10 +47,7 @@ namespace sw::editor
          */
         virtual void updateWhileHidden( const MultiplayerTabContext& /*context*/ ) {}
     };
-} // namespace sw::editor
 
-namespace sw::editor
-{
     /** @brief 다른 서버의 디버그 채널에 붙을 주소 · 토큰 편집 칸 한 쌍입니다(Inspector · Sync 탭). 토큰은 가려 보인다. */
     struct MultiplayerChannelInput
     {
@@ -63,10 +57,7 @@ namespace sw::editor
         /** @brief 주소 칸과 토큰 칸을 한 줄에 그립니다(정의는 MultiplayerPanel.cpp — ImGui 를 쓰는 View). */
         void draw();
     };
-} // namespace sw::editor
 
-namespace sw::editor
-{
     /**
      * @struct EditorMultiplayerTabRegistration
      * @brief Multiplayer 창의 탭 한 종류입니다. `_order` 가 탭 순서이고 `_pLabel` 이 탭 제목입니다(`_pID` 는 저장 · 자동화가 부르는 이름).
@@ -80,17 +71,7 @@ namespace sw::editor
     };
 } // namespace sw::editor
 
-namespace sw::editor
-{
-    /** @brief 등록 항목이 가리키는 탭 생성 함수입니다. */
-    template <typename TTab>
-    unique_ptr<IMultiplayerTab> createMultiplayerTab()
-    {
-        return make_unique<TTab>();
-    }
-} // namespace sw::editor
-
 /** @code SW_EDITOR_MULTIPLAYER_TAB( MultiplayerConditionsTab, "conditions", 200, "Conditions" ); @endcode */
 #define SW_EDITOR_MULTIPLAYER_TAB( TTab, pID, order, pLabel )                                                          \
     SW_EDITOR_REGISTER( ::sw::editor::EditorMultiplayerTabRegistration, MultiplayerTab_##TTab, { pID, order }, pLabel, \
-                        &::sw::editor::createMultiplayerTab<TTab> )
+                        []() -> ::sw::unique_ptr<::sw::editor::IMultiplayerTab> { return ::sw::make_unique<TTab>(); } )

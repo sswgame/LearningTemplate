@@ -1,0 +1,18 @@
+<Prefab formatVersion="0" name="common_tree_2">
+	<GameObject _schemaVersion="0" _name="common_tree_2" _bActive="true">
+		<_listComponent>
+			<MeshComponent _componentName="MeshComponent"
+			               _localID="1"
+			               _bActive="true"
+			               _meshID="guid:ae149e071f6ac062c3df46adab584c11"
+			               _materialPath="guid:033e0e56e282fe539fc8009e94f288b2"
+			               _sectionName="bark_normaltree" />
+			<MeshSectionComponent _componentName="MeshSectionComponent"
+			                      _localID="2"
+			                      _bActive="true"
+			                      _attachComponent="#0000000000000001"
+			                      _materialPath="guid:9b2bd000096b5fffacca672cf9174791"
+			                      _sectionName="leaves_normaltree" />
+		</_listComponent>
+	</GameObject>
+</Prefab>

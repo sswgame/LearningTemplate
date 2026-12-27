@@ -8,11 +8,19 @@
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Base/WorldOrigin.h"
+#include "Engine/Data/Asset/AssetRef.h"
+#include "Engine/Platform/Input/InputSubsystem.h"
 #include "Engine/Platform/Input/Map/GameInputView.h"
+#include "Engine/Platform/Input/Map/InputMap.h"
+#include "Engine/Rendering/VFX/VFXComponent.h"
 #include "Engine/Rendering/Visual/Component/MeshComponent.h"
+#include "Engine/UI/Document/UIDocumentAsset.h"
+#include "Engine/UI/Screen/UIOwnedScreen.h"
+#include "Engine/UI/UISubsystem.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 
+#include "Game/Framework/Client/Map/AreaMapScreen.h"
 #include "Game/Framework/Client/View/GameModeViewComponent.h"
 #include "Game/Framework/Kits/Genre/Action/Metroidvania/Client/MetroidvaniaHUDViewModel.h"
 #include "Game/Framework/Kits/Genre/Action/Metroidvania/Component/MetroidvaniaGameModeComponent.h"
@@ -26,6 +34,17 @@ namespace sw
     class GameObjectManager;
     class MetroidvaniaGameModeComponent;
     class MetroidvaniaHUDViewModel;
+
+    /** @brief 지역 하나에 있을 때만 도는 날씨 입자입니다. */
+    REFLECT()
+    struct MetroidvaniaAreaEffect
+    {
+        REFLECT_BODY();
+        PROPERTY( Required, Tooltip = "Area id of the area graph" )
+        hashed_string _area{};
+        PROPERTY( Required, Tooltip = "Object with the VFX component of the weather" )
+        GameObjectHandle _body{};
+    };
 
     /**
      * @class MetroidvaniaViewComponent
@@ -46,8 +65,17 @@ namespace sw
     private:
         /** @brief 틱 뒤 게임 스레드: 입력을 명령으로 넘기고 모습 · HUD 를 맞춥니다. */
         void updateView( GameObjectManager& manager, MetroidvaniaGameModeComponent& director );
-        void submitInput( const GameModeInput& input, MetroidvaniaGameModeComponent& director ) const;
+        void submitInput( const GameModeInput& input, MetroidvaniaGameModeComponent& director );
+        /** @brief 지도 액션이 지도 화면을 열고, 떠 있으면 닫습니다. */
+        void updateMap( const GameModeInput& input, const MetroidvaniaGameModeComponent& director );
+        /** @brief 지금 지도에 그려진 방으로 지도 화면을 엽니다. */
+        void openMap( const MetroidvaniaGameModeComponent& director );
+        void destroyViews( GameObjectManager& manager ) override;
         void updateScene( GameObjectManager& manager, const MetroidvaniaGameModeComponent& director ) const;
+        /** @brief 새 먹물을 터뜨리고 지금 지역의 날씨만 돌립니다. */
+        void updateEffects( GameObjectManager& manager, const MetroidvaniaGameModeComponent& director );
+        /** @brief 오브젝트의 VFX 컴포넌트입니다. 없으면 nullptr 입니다. */
+        static VFXComponent* findEffect( GameObjectManager& manager, GameObjectHandle body );
         /** @brief 오브젝트 하나를 보이거나 숨기고, 보이면 평면 자리 @p position 을 가운데로 @p size 로 둡니다. */
         static void placeBody( GameObjectManager& manager, GameObjectHandle body, bool bShown, const float2& position, const float3& size );
         void        updateHUD( const MetroidvaniaGameModeComponent& director );
@@ -81,6 +109,10 @@ namespace sw
         hashed_string _listenAction{};
         PROPERTY( Required, Category = "Input", DisplayName = "Next Charm Action", Tooltip = "InputMap action that selects the next charm at a rest site (required)" )
         hashed_string _charmNextAction{};
+        PROPERTY( Required, Category = "Input", DisplayName = "Map Action", Tooltip = "InputMap action that opens the map screen (required)" )
+        hashed_string _mapAction{};
+        PROPERTY( Required, Category = "UI", DisplayName = "Map Document", Tooltip = "UI document of the map screen (required)" )
+        AssetRef<UIDocumentAsset> _mapDocument{};
         PROPERTY( Category = "Scene", DisplayName = "Player Body", Tooltip = "Object shown as the player" )
         GameObjectHandle _playerBody{};
         PROPERTY( Category = "Scene", DisplayName = "Corpse Body", Tooltip = "Object shown where the dropped currency lies" )
@@ -89,6 +121,20 @@ namespace sw
         vector<GameObjectHandle> _listEnemyBody{};
         PROPERTY( Category = "Scene", DisplayName = "Pickup Bodies", Tooltip = "Objects shown as the pickups, in pickup order" )
         vector<GameObjectHandle> _listPickupBody{};
+        PROPERTY( Category = "Scene", DisplayName = "Rush Body", Tooltip = "Object shown as the boss-rush opponent" )
+        GameObjectHandle _rushBody{};
+        PROPERTY( Category = "Scene", DisplayName = "Tool Bodies", Tooltip = "Objects shown as thrown tools in flight (at least as many as a tool carries)" )
+        vector<GameObjectHandle> _listToolBody{};
+        PROPERTY( Category = "Scene", DisplayName = "Ink Effect", Tooltip = "Object with the VFX component of the ink burst" )
+        GameObjectHandle _inkBody{};
+        PROPERTY( Category = "Scene", DisplayName = "Area Effects", Tooltip = "Weather effect per area; only the one of the current area plays" )
+        vector<MetroidvaniaAreaEffect> _listAreaEffect{};
+        PROPERTY( Category = "Look", DisplayName = "Tool Size", Units = m )
+        float3 _toolSize{ 0.3f, 0.15f, 0.15f };
+        PROPERTY( Transient )
+        int32 _shownInk{ 0 };
+        PROPERTY( Watch = "Metroidvania.AreaEffects", Tooltip = "Area effects playing now", Transient, ReadOnly )
+        int32 _playingAreaEffects{ 0 };
         PROPERTY( Category = "Look", DisplayName = "Enemy Size", Units = m )
         float3 _enemySize{ 0.9f, 1.0f, 0.9f };
         PROPERTY( Category = "Look", DisplayName = "Startup Scale", Tooltip = "Enemy height multiplier while it winds up an attack (the parry cue)", Min = 0.1 )
@@ -97,11 +143,14 @@ namespace sw
         float3 _markerSize{ 0.5f, 0.5f, 0.5f };
 
         PROPERTY( Transient )
+        UIOwnedScreen _mapScreen; ///< 연 지도 화면. 판을 나가면 함께 닫힌다
+        PROPERTY( Transient )
         unique_ptr<MetroidvaniaHUDViewModel> _hudViewModel; ///< HUD 가 보는 값(이 컴포넌트가 소유하고 HUD 는 빌려 쓴다 — 먼저 지워지면 HUD 가 스스로 뗀다)
     };
 
     MetroidvaniaViewComponent::MetroidvaniaViewComponent( GameObject& owner )
         : GameModeViewComponent( owner, GameModeViewBinding::of<&MetroidvaniaViewComponent::updateView, &MetroidvaniaViewComponent::submitInput>() )
+        , _mapScreen{}
         , _hudViewModel{}
     {
     }
@@ -112,11 +161,13 @@ namespace sw
     {
         dispatchInput( manager, director );
         updateScene( manager, director );
+        updateEffects( manager, director );
         updateHUD( director );
     }
 
-    void MetroidvaniaViewComponent::submitInput( const GameModeInput& input, MetroidvaniaGameModeComponent& director ) const
+    void MetroidvaniaViewComponent::submitInput( const GameModeInput& input, MetroidvaniaGameModeComponent& director )
     {
+        updateMap( input, director );
         MetroidvaniaPlayerCommand command;
         command._move              = input.getVector2D( _moveAction );
         command._bJumpHeld         = input.isActionDown( _jumpAction ) ? SW_TRUE : SW_FALSE;
@@ -138,6 +189,40 @@ namespace sw
         (void)director.submitPlayerInput( command );
     }
 
+    void MetroidvaniaViewComponent::updateMap( const GameModeInput& input, const MetroidvaniaGameModeComponent& director )
+    {
+        const bool bOpenPressed = input.wasActionTriggered( _mapAction ); // 떠 있어도 읽는다 — 읽는 차례가 의도의 칸이라 기록과 재생이 같아야 한다
+        if ( _mapScreen.find() == nullptr )
+        {
+            if ( bOpenPressed )
+                openMap( director );
+            return;
+        }
+        // 지도는 모달이라 게임 입력(`input`)이 막힌다. 닫는 누름은 화면 조작이므로 막지 않은 입력 맵에서 읽는다.
+        const InputSubsystem* const pInput = game::findSubsystem<InputSubsystem>();
+        if ( pInput != nullptr && pInput->getInputMap().wasActionTriggered( _mapAction ) )
+            _mapScreen.reset();
+    }
+
+    void MetroidvaniaViewComponent::openMap( const MetroidvaniaGameModeComponent& director )
+    {
+        UISubsystem* const pUI = game::findSubsystem<UISubsystem>();
+        if ( pUI == nullptr )
+            return;
+        AreaMapDesc desc;
+        for ( const AreaDef& area : director.getAreaGraph().getAreas() )
+        {
+            if ( director.getMapState().isShownOnMap( area._id ) )
+                desc._listRoom.push_back( AreaMapScreen::makeRoom( director.getAreaGraph(), area, director.getArea() ) );
+        }
+        _mapScreen = UIOwnedScreen( *pUI, AreaMapScreen::open( *pUI, _mapDocument.path(), desc ) );
+    }
+
+    void MetroidvaniaViewComponent::destroyViews( GameObjectManager& /*manager*/ )
+    {
+        _mapScreen.reset();
+    }
+
     void MetroidvaniaViewComponent::placeBody( GameObjectManager& manager, GameObjectHandle body, bool bShown, const float2& position, const float3& size )
     {
         if ( bShown )
@@ -151,13 +236,26 @@ namespace sw
         const float2 halfExtents = director.getMotor().getSettings()._halfExtents;
         const bool   bAlive      = director.getPhase() != MetroidvaniaPhase::Dead;
         placeBody( manager, _playerBody, bAlive, director.getMotor().getPosition(), float3( halfExtents._x * 2.0f, halfExtents._y * 2.0f, halfExtents._x * 2.0f ) );
-        const MetroidvaniaCorpse& corpse = director.getDeathRest().getCorpse();
+        const MetroidvaniaCorpse& corpse = director.getRespawnState().getCorpse();
         placeBody( manager, _corpseBody, corpse._bActive == SW_TRUE, corpse._position, _markerSize );
-        const vector<MetroidvaniaEnemy>& listEnemy = director.getEnemies();
-        for ( size_t index = 0; index < _listEnemyBody.size() && index < listEnemy.size(); ++index )
+        const vector<MetroidvaniaEnemy>& listEnemy  = director.getEnemies();
+        bool                             bRushShown = false;
+        for ( size_t index = 0; index < listEnemy.size(); ++index )
         {
-            const float32 heightScale = listEnemy[index]._startup.isActive() ? _startupScale : 1.0f;
-            placeBody( manager, _listEnemyBody[index], director.isEnemyAlive( index ), listEnemy[index]._position, float3( _enemySize._x, _enemySize._y * heightScale, _enemySize._z ) );
+            const bool             bRush       = listEnemy[index]._bRush == SW_TRUE;
+            const GameObjectHandle body        = bRush ? _rushBody : ( index < _listEnemyBody.size() ? _listEnemyBody[index] : GameObjectHandle{} );
+            const float32          heightScale = listEnemy[index]._startup.isActive() ? _startupScale : 1.0f;
+            placeBody( manager, body, director.isEnemyAlive( index ), listEnemy[index]._position, float3( _enemySize._x, _enemySize._y * heightScale, _enemySize._z ) );
+            bRushShown = bRushShown || bRush;
+        }
+        if ( bRushShown == false )
+            hideBody( manager, _rushBody );
+        const vector<ProjectileState>& listTool = director.getTools();
+        for ( size_t index = 0; index < _listToolBody.size(); ++index )
+        {
+            const bool   bShown   = index < listTool.size();
+            const float2 position = bShown ? float2{ listTool[index]._position._x, listTool[index]._position._y } : float2{};
+            placeBody( manager, _listToolBody[index], bShown, position, _toolSize );
         }
         const vector<MetroidvaniaPickupPlacement>& listPickup = director.getPickupPlacements();
         for ( size_t index = 0; index < _listPickupBody.size() && index < listPickup.size(); ++index )
@@ -166,13 +264,46 @@ namespace sw
         }
     }
 
+    VFXComponent* MetroidvaniaViewComponent::findEffect( GameObjectManager& manager, GameObjectHandle body )
+    {
+        GameObject* const pObject = body.isValid() ? manager.resolveGameObject( body ) : nullptr;
+        return pObject != nullptr ? pObject->getComponent<VFXComponent>() : nullptr;
+    }
+
+    void MetroidvaniaViewComponent::updateEffects( GameObjectManager& manager, const MetroidvaniaGameModeComponent& director )
+    {
+        const bool bNewInk = director.getInkCount() > _shownInk;
+        _shownInk          = director.getInkCount();
+        if ( bNewInk )
+        {
+            placeRoot( manager, _inkBody, MetroidvaniaGameModeComponent::toAbsolute( director.getInkPosition() ), float3( 1.0f, 1.0f, 1.0f ) );
+            VFXComponent* const pInk = findEffect( manager, _inkBody );
+            if ( pInk != nullptr )
+                pInk->play();
+        }
+        _playingAreaEffects = 0;
+        for ( const MetroidvaniaAreaEffect& areaEffect : _listAreaEffect )
+        {
+            VFXComponent* const pEffect = findEffect( manager, areaEffect._body );
+            if ( pEffect == nullptr )
+                continue;
+            const bool bHere = areaEffect._area == director.getArea();
+            if ( bHere && pEffect->isPlaying() == false )
+                pEffect->play();
+            else if ( bHere == false && pEffect->isPlaying() )
+                pEffect->stop();
+            _playingAreaEffects += pEffect->isPlaying() ? 1 : 0;
+        }
+    }
+
     void MetroidvaniaViewComponent::updateHUD( const MetroidvaniaGameModeComponent& director )
     {
         (void)ensureHUDViewModel( _hudViewModel );
-        const HealthStateMachine& health = director.getPlayer().getHealthMachine();
-        _hudViewModel->setVitals( health.getHealth() / health.getSettings()._maxHealth, director.getPlayer().getStamina().getRatio(), director.getDeathRest().getFlaskCharges() );
+        const HealthStateMachine& health = director.getPlayer().getHealthStateMachine();
+        _hudViewModel->setVitals( health.getHealth() / health.getSettings()._maxHealth, director.getPlayer().getStamina().getRatio(), director.getRespawnState().getFlaskCharges() );
         _hudViewModel->setProgress( director.getCurrency(), director.getMapState().computeCompletionPercent() );
-        _hudViewModel->setHints( director.getPhase() == MetroidvaniaPhase::Dead );
+        _hudViewModel->setHints( director.getPhase() == MetroidvaniaPhase::Dead && director.isMatchEnded() == false );
+        _hudViewModel->setDeathsLeft( director.findDeathsLeft() );
         const MetroidvaniaCrestDef* pCrest = director.findCurrentCrest();
         _hudViewModel->setKit( pCrest != nullptr ? pCrest->_id.c_str() : "", director.getToolAmmo(), director.findCursorCharm().c_str() );
         _hudViewModel->setNotes( director.findCompassRoom().c_str(), director.getThought() );

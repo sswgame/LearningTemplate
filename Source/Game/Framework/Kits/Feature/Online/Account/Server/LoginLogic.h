@@ -82,7 +82,7 @@ namespace sw
         CancelDeletion,
         IssueLoginNonce, ///< 저장 일이 아니다 — 휘발 저장소에 nonce 를 쓴다
         SubmitAppeal,
-        ReadSanctions
+        ReadSanctions,
     };
 
     /** @brief 끝난 요청 하나입니다. 바인딩이 요청 태그로 응답 대상을 찾습니다. */
@@ -109,10 +109,7 @@ namespace sw
         /** @brief 신원(표시 이름 · 게스트 플래그)을 바꾸는 연동 작업(LinkCredential · LinkPlatform)이면 true 입니다. */
         bool isLinkOperation() const { return _operation == LoginOperation::LinkCredential || _operation == LoginOperation::LinkPlatform; }
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class LoginLogic
      * @brief 로그인 서비스입니다. 서버 프로세스마다 하나이며 서비스 스레드 하나에서만 호출합니다.
@@ -173,8 +170,8 @@ namespace sw
         // 비밀번호를 해시하는 요청(가입 · 로그인 · 이름 연동)은 해시 줄에 자리가 없으면 읽기 전에 `kBusy`(다시 시도)로 끝난다 — 계정이 있든 없든 같은 답이다.
         /** @brief 이름 · 비밀번호로 가입합니다. @p clientKey 는 로그인과 같은 시도 제한의 단위입니다. */
         void registerAccount( const LoginCredential& credential, uint64 clientKey, UnixMilliseconds now, uint64 requestTag );
-        /** @brief 서버가 스스로 계정을 만듭니다(개발용 시드 계정). 클라이언트 요청이 아니라 시도 제한을 쓰지 않습니다. */
-        void seedAccount( const LoginCredential& credential, UnixMilliseconds now, uint64 requestTag );
+        /** @brief 서버가 스스로 계정을 만듭니다(개발용 시드 계정). 클라이언트 요청이 아니라 시도 제한을 쓰지 않습니다. @p accountID 가 0 이 아니면 그 id 로 만듭니다. */
+        void seedAccount( const LoginCredential& credential, UnixMilliseconds now, uint64 requestTag, uint64 accountID = 0 );
         /** @brief 비밀번호로 로그인합니다. @p clientKey 는 시도 제한의 단위이며 원격 주소 해시로, 바인딩이 정합니다. */
         void login( const LoginCredential& credential, const AccountClientInfo& clientInfo, uint64 clientKey, UnixMilliseconds now, uint64 requestTag );
         /** @brief 장치 비밀로 들어옵니다. 장치 비밀은 32 B 이며 클라이언트가 로컬에 봉인해 저장합니다. 그 장치의 게스트 계정이 없으면 만듭니다. */
@@ -224,16 +221,16 @@ namespace sw
         /** @brief 접속해 있는 세션 @p maxCount 개를 돌아가며 다시 읽습니다. 서버가 여러 대일 때 버스 알림을 놓친 변경을 찾아냅니다. */
         void refreshOnlineSessions( UnixMilliseconds now, int32 maxCount );
 
-        void takeCompletions( vector<LoginCompletion>& outListCompletion ) { _completionBuffer.moveAllTo( outListCompletion ); }
-        void pollEvents( vector<LoginEvent>& outListEvent ) { _eventBuffer.moveAllTo( outListEvent ); }
+        void takeCompletions( vector<LoginCompletion>& outListCompletion ) { _completionBuffer.takeAll( outListCompletion ); }
+        void pollEvents( vector<LoginEvent>& outListEvent ) { _eventBuffer.takeAll( outListEvent ); }
         /** @brief 이 프로세스에 접속해 있지 않은 세션을 끊은 기록입니다. 밀려남과 운영 조치가 해당하며, 바인딩이 버스로 다른 서버에 알립니다. */
-        void pollRemoteRevocations( vector<LoginEvent>& outListEvent ) { _remoteRevokeBuffer.moveAllTo( outListEvent ); }
+        void pollRemoteRevocations( vector<LoginEvent>& outListEvent ) { _remoteRevokeBuffer.takeAll( outListEvent ); }
         /** @brief 다른 서버가 이 세션을 끊었음을 버스로 받았을 때 부릅니다. 이 프로세스에 접속해 있으면 접속 테이블에서 빼고 `Revoked` 이벤트를 냅니다. */
         void recordRevokedElsewhere( AccountID accountID, uint64 sessionID, LoginRevokeReason reason );
 
         // IAccountDirectory 구현이다. 이 프로세스에 접속해 있는 계정만 메모리에서 조회하며 저장소는 읽지 않는다
-        [[nodiscard]] bool findIdentity( AccountID accountID, AccountIdentity& outIdentity ) const override;
-        [[nodiscard]] bool findIdentityByDisplayName( string_view displayName, AccountIdentity& outIdentity ) const override;
+        [[nodiscard]] bool tryGetIdentity( AccountID accountID, AccountIdentity& outIdentity ) const override;
+        [[nodiscard]] bool tryGetIdentityByDisplayName( string_view displayName, AccountIdentity& outIdentity ) const override;
         bool               isAccountOnline( AccountID accountID ) const override { return _mapAccountToSession.find( accountID ) != _mapAccountToSession.end(); }
 
         /** @brief 맡겨 두고 아직 끝나지 않은 요청 수입니다. 외부 확인 대기 · 캐시 요청 · 해시 줄의 자리도 포함합니다. */
@@ -299,7 +296,7 @@ namespace sw
         /** @brief 시도 창을 지난 nonce 발급입니다. nonce 를 만들어 휘발 저장소에 없을 때만 씁니다. */
         void submitLoginNonce( uint64 requestTag );
         /** @brief 가입의 해시 · 커밋을 맡깁니다(`registerAccount` · `seedAccount`). */
-        void submitRegistration( const PasswordHashAdmission& admission, const LoginCredential& credential, UnixMilliseconds now, uint64 requestTag );
+        void submitRegistration( const PasswordHashAdmission& admission, const LoginCredential& credential, UnixMilliseconds now, uint64 requestTag, uint64 seedAccountID = 0 );
         /**
          * @brief 서버 전체 창 @p key 를 하나 세고(`SharedWindowCounter`) 허용이면 @p onAllowed 를 부릅니다.
          * @details 넘으면 `kRateLimited` 와 기다릴 시간(창 길이), 저장소가 세지 못하면 `kUnavailable` 이다. 로그인 성공 · 실패 판정은 이 뒤의 단계가 한다.

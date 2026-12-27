@@ -58,7 +58,7 @@ namespace sw
         { return entry._table == table && entry._key == key; } );
     }
 
-    ServiceStoreResult ServiceReadSetConnection::commit( const ServiceTransaction& transaction, ServiceCommitResponse* pOutInfo )
+    ServiceStoreResult ServiceReadSetConnection::commit( const ServiceTransaction& transaction, ServiceCommitResult* pOutInfo )
     {
         const vector<ServiceWrite>& listWrite = transaction.getWrites();
         ServiceTransaction          conditioned;
@@ -96,7 +96,7 @@ namespace sw
         }
         _listRead.clear();
         _listRangeRead.clear();
-        ServiceCommitResponse    info;
+        ServiceCommitResult      info;
         const ServiceStoreResult committed = ServiceCommitRunner::commitOnce( _inner, conditioned, &info );
         if ( _pStats != nullptr )
         {

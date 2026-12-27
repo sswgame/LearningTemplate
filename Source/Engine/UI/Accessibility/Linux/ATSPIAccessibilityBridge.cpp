@@ -272,7 +272,7 @@ namespace sw
                 // `StateChanged( state s, enabled i, … )` 의 둘째 인자가 상태의 새 값이다(1 얻음, 0 잃음 — 문서는 이름만 적어 실기 확인 대상).
                 // 출처: https://gnome.pages.gitlab.gnome.org/at-spi2-core/devel-docs/doc-org.a11y.atspi.Event.Object.html
                 UIAccessibleFocusChange arrChange[2]{};
-                const uint32            changeCount = UIAccessibleFocus::listChanges( previous, current, arrChange );
+                const uint32            changeCount = UIAccessibleFocus::computeChanges( previous, current, arrChange );
                 for ( uint32 index = 0; index < changeCount; ++index )
                 {
                     const UIAccessibleFocusChange& change = arrChange[index];

@@ -87,10 +87,7 @@ namespace sw
         Result               _result;
         ServiceStoreTracker* _pTracker;
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class ServiceStoreTracker
      * @brief 서비스 하나가 저장소에 맡긴 일의 앞입니다. 서비스의 틱 스레드에서만 씁니다.
@@ -153,7 +150,7 @@ namespace sw
         /** @brief 맡긴 일이 모두 끝나거나 시간 제한이 지날 때까지 완료를 거둡니다. */
         void flushUntilIdle()
         {
-            flushUntilIdle( [this]()
+            flushUntilIdle( [this]
             { return isIdle(); } );
         }
 
@@ -180,10 +177,7 @@ namespace sw
         ServiceStore* _pStore;
         int32         _openCount;
     };
-} // namespace sw
 
-namespace sw
-{
     template <typename TRun, typename TComplete>
     void ServiceStoreFunctionJob<TRun, TComplete>::complete()
     {

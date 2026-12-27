@@ -8,7 +8,7 @@
 
 #include "Engine/Audio/DSP/AudioEffect.h"
 #include "Engine/Data/Content/AssetID.h"
-#include "Engine/Data/Content/AssetTypeRegistrar.h"
+#include "Engine/Data/Content/AssetTypeAutoRegister.h"
 #include "Engine/Data/Content/AssetTypeRegistry.h"
 #include "Engine/Data/Serialization/Inherit/DataInheritance.h"
 #include "Engine/Data/Serialization/XML/ReflectedXMLFile.h"
@@ -19,7 +19,7 @@ namespace sw
 {
     namespace
     {
-        struct AudioMixerDescInternal
+        struct AudioMixerDefInternal
         {
             /** @brief 버스의 이펙트를 검사합니다. 알 수 없는 종류 · 겹치는 이름 · 모르는 파라미터를 알립니다. */
             static void validateEffects( const AudioBusDef& bus, ValidationContext& context )
@@ -100,7 +100,7 @@ namespace sw
         uint32 rootCount = 0;
         for ( size_t busIndex = 0; busIndex < _listBus.size(); ++busIndex )
         {
-            AudioMixerDescInternal::validateBus( *this, busIndex, context, rootCount );
+            AudioMixerDefInternal::validateBus( *this, busIndex, context, rootCount );
         }
         const optional<uint32> masterIndex = findBusIndex( hashed_string( AudioMixerDef::kBusMaster ) );
         if ( rootCount != 1 || masterIndex.has_value() == false )
@@ -218,10 +218,6 @@ namespace sw
         return order.isSorted();
     }
 
-} // namespace sw
-
-namespace sw
-{
     /** @brief 오디오 믹서 데이터 파일 종류입니다(스키마 테스트가 이 줄로 파일을 읽어 본다). */
-    SW_ASSET_TYPE( AudioMixerDef, AudioMixerDef::kAssetType.withPathRule( AssetPathRule{ {}, {}, ".audiomixer.xml" } ).withLoader( AssetTypeLoader::of<AudioMixerDef>() ) );
+    SW_ASSET_TYPE( AudioMixerDef, AudioMixerDef::kAssetType.withSuffixPathRule().withLoader( AssetTypeLoader::of<AudioMixerDef>() ) );
 } // namespace sw

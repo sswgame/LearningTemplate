@@ -8,6 +8,7 @@
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Container/string.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
 #include "Core/Time/TimePoint.h"
@@ -24,7 +25,7 @@ namespace sw
     class IPartyQuery;
     class IStaffDirectory;
     class MetricRegistry;
-    struct PartyQueryAnswer;
+    struct PartyQueryResult;
     class ServiceStore;
     struct OnlineCallContext;
     class OnlineServiceHost;
@@ -43,10 +44,7 @@ namespace sw
         uint64                   _serverID{ 0 };
         ServerBus*               _pBus{ nullptr }; ///< 채팅 금지 뒤에 제재 변경을 알린다. 없으면 채팅은 캐시 시한이 지난 뒤에 본다(GM 제재와 같다)
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class ServerDirectoryService
      * @brief 서버 디렉터리 바인딩입니다. 호스트 `tick` 스레드에서 씁니다.
@@ -62,7 +60,7 @@ namespace sw
         /** @brief @p pService 는 빌려 씁니다. 첫 서비스 틱 전에 지정합니다. */
         void initialize( ServerDirectoryLogic* pService, MetricRegistry& metricRegistry );
         /** @brief 채널 설정을 받습니다. 설정이 틀리면 오류입니다. */
-        [[nodiscard]] expected<void> initializeChannels( const ChannelPolicy& policy, const ChannelDependencies& dependencies );
+        [[nodiscard]] expected<void> initializeChannels( const ChannelSettings& policy, const ChannelDependencies& dependencies );
         const ChannelLogic&          getChannelLogic() const { return _channels; }
         /** @brief 버스 구독을 해제합니다. 로직은 호출하는 쪽이 종료합니다. */
         void shutdown();
@@ -89,13 +87,16 @@ namespace sw
             OnlineServerCall<ServerDirectoryMethod::EnterChannel> _call{};
             AccountID                                             _accountID{ 0 };
             uint32                                                _number{ 0 };
+            uint8                                                 _bAutoAssign{ SW_FALSE };
         };
 
-        void onPartyFound( uint64 tag, const PartyQueryAnswer& answer );
+        void onPartyFound( uint64 tag, const PartyQueryResult& answer );
         /** @brief 제재를 읽고 조건을 본 뒤 앉힙니다. */
         void submitEnter( const PendingEnter& pending, vector<AccountID> listMember );
         bool isQualified( AccountID accountID, const ChannelDef& def ) const;
         void updateChannels( UnixMilliseconds now );
+        /** @brief 앉은 계정의 입장 금지를 한 묶음 다시 읽습니다. 앞 묶음의 답을 기다리는 동안은 맡기지 않습니다. */
+        void submitRecheck( UnixMilliseconds now );
         /** @brief 쌓인 이동을 대화방과 클라이언트에 알립니다. */
         void applyMoves();
 
@@ -106,7 +107,8 @@ namespace sw
         vector<ChannelMove>                 _listMoveScratch;
         uint64                              _nextTag;
         UnixMilliseconds                    _now;
-        UnixMilliseconds                    _nextRecheck;
+        vector<string>                      _listMaintenanceScope; ///< 채널마다의 점검 범위 이름(`channel-<번호>`)이다. 설정의 채널과 같은 순서
+        uint8                               _bRecheckPending;      ///< 제재 다시 읽기 한 묶음이 저장소에 있다
 
         ServerDirectoryLogic* _pService;
     };

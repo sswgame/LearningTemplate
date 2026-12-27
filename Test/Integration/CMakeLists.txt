@@ -1,13 +1,15 @@
 # ==============================================================================
 # @file Test/Integration/CMakeLists.txt
 # @brief CTest 항목 등록 · 실행 파일을 띄워 보는 항목의 드라이버 · 픽스처. 단위 테스트 코드는 여기 없다 — `Test/Unit/<모듈 경로>/`(`SW_TEST_CASE`)에 있고 `App --test` 한 번이 모두 돈다.
-#        시나리오는 `Content_Dev/automation/<묶음>/**/*.scenario.xml` 이고 `Test/Integration/Scenario/` 가 하나씩 올린다. 쓰는 법은 Test/Integration/README.md(단위 테스트) · Test/Integration/Scenario/README.md(시나리오).
+#        시나리오는 `Content/<도메인>/dev/automation/<묶음>/**/*.scenario.xml` 이고 `Test/Integration/Scenario/` 가 하나씩 올린다. 쓰는 법은 Test/Integration/README.md(단위 테스트) · Test/Integration/Scenario/README.md(시나리오).
 #        이름: 단위 테스트(`Test/Unit/`)와 갈라 프로세스를 띄워 보는 테스트 자리다(LLVM `test/` 대 `unittests/`, 언리얼 Gauntlet 자리).
 # ==============================================================================
 
 if(NOT TARGET App)
 	return()   # 전용 서버 타깃은 App 을 짓지 않는다
 endif()
+
+include("${CMAKE_CURRENT_LIST_DIR}/TestRegistration.cmake") # sw_add_test · sw_add_app_test — 이 폴더 아래 CMakeLists 가 모두 쓴다
 
 # 에셋 임포트 — 테스트는 임포트한 산출물(`.mesh` · `.dds` · 높이장)을 읽는다. 형식 · 임포터 버전을 올리면 스탬프가 낡아 다시 임포트해야 하는데,
 # 손으로 돌리지 않으면 테스트가 낡은 산출물을 거절하며 돈다(2026-11-02 — `.mesh` 5 판에서 모델이 모두 빠진 채 시나리오가 돌았다). 그래서 ctest 가 먼저
@@ -48,9 +50,10 @@ sw_add_test(CommandLine.WorkingFolderPair LABEL nogpu TIMEOUT 300
 		-P "${CMAKE_CURRENT_SOURCE_DIR}/CommandLine/RunWorkingFolderPair.cmake"
 	WORKING_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}")
 
-# 틀린 명령줄은 기동을 멈춘다(값을 0 · false 로 바꿔 계속하던 폴백을 없앴다) — 모르는 인자 · 정수 아닌 정수 · 빈 경로.
+# 틀린 명령줄은 기동을 멈춘다(값을 0 · false 로 바꿔 계속하던 폴백을 없앴다) — 모르는 인자 · 정수 아닌 정수 · 빈 경로 · 비우면 범위가 "전부" 로 넓어지는 인자의 빈 값.
 # Windows 의 드라이브 상대(`C:foo`) · 루트 상대(`\foo`) 경로는 절대도 상대도 아니라 디스크 경로 인자가 거절한다(`AbsolutePath::tryResolve`). POSIX 에서 `\foo` 는 이름일 뿐이다.
-set(list_bad_argument "--no-such-argument" "-W=abc" "-log-file=")
+set(list_bad_argument "--no-such-argument" "-W=abc" "-log-file=" "--cook-dlc=" "--cook-platform=" "--pack-build=" "--loc-project="
+	"--test-filter=" "--test-shard=" "--test-child-role=" "--test-isolated-case=" "--test-source=")
 if(WIN32)
 	list(APPEND list_bad_argument "--test-report=C:foo.json" "--test-report=\\foo.json")
 endif()
@@ -61,8 +64,9 @@ foreach(bad_argument IN LISTS list_bad_argument)
 		PROPERTIES WILL_FAIL TRUE)
 endforeach()
 
-# 편집기 자체 테스트(`SW_EDITOR_SELF_TEST`)는 따로 된 항목이 없다 — 시나리오 단계 `<EditorSelfTest>`(`dev/automation/engine/editor/self_tests.scenario.xml`)로
+# 편집기 자체 테스트(`SW_EDITOR_SELF_TEST`)는 따로 된 항목이 없다 — 시나리오 단계 `<EditorSelfTest>`(`dev/editor/automation/engine/editor/self_tests.scenario.xml`)로
 # `Scenario.editor` 체인 안에서 돌아 백엔드 넷과 로그 게이트를 함께 받는다(예전 EditorTests 는 기본 백엔드에서 케이스 성패만 봐 로그로만 드러나는 결함을 놓쳤다).
+set(list_portrait_test "")
 if(TARGET EditorModule)
 	# 에디터 단위 테스트 — 창 · GPU 없이 에디터 인스턴스를 세워 `/Editor/` 소스의 케이스를 한 번 돈다(예전에는 편집기 체인이 백엔드 넷에서 되풀이했다).
 	# 에디터 화면이 필요한 케이스(태그 `editorApp`)는 빠지고 편집기 체인의 `<EditorSelfTest>` 가 자체 테스트와 함께 돈다.
@@ -88,7 +92,9 @@ if(TARGET EditorModule)
 	# 초상화 굽기 — 스튜디오 씬 → 패킷(게임 스레드)과 그리기 · 읽기(렌더 스레드 명령 `RenderThread::executeAndWait`)를 한 번 지난다.
 	# 예전에는 게임 스레드가 렌더 스레드를 세우고 직접 그렸고, 그 길을 도는 테스트가 없었다. 창 · GPU 가 필요해 hostgpu 다.
 	# 백엔드마다 돈다 — 기본 백엔드(DX12)만 돌 때 DX11 에서 머티리얼 PSO 가 만드는 중인 프레임을 읽어 빈 사진이 되던 결함이 숨었다.
-	foreach(backend DirectX11 DirectX12 Vulkan OpenGL)
+	# 백엔드 목록은 시나리오 체인과 같은 표(`Config/Build/CookContract.json` 의 scenario_backends)다.
+	foreach(backend IN LISTS SW_RHI_SCENARIO_BACKENDS_${SW_PLATFORM_NAME})
+		list(APPEND list_portrait_test Bake.Portraits.${backend})
 		sw_add_app_test(Bake.Portraits.${backend} LABEL hostgpu TIMEOUT 300
 			ARGS --render-portraits=common/prefabs/quaternius/scifi/gun_pistol.prefab.xml -portrait-size=64 -portrait-dir=${CMAKE_BINARY_DIR}/Testing/Portraits/${backend}
 				-gv_rhiBackend=${backend})
@@ -110,11 +116,17 @@ sw_add_test(Pack.MakePatch LABEL nogpu TIMEOUT 300
 sw_add_test(Build.StaleModuleOutputs LABEL nogpu TIMEOUT 60
 	COMMAND ${CMAKE_COMMAND} "-DWORK_DIR=${CMAKE_BINARY_DIR}/Testing/StaleModuleOutputs" -P "${CMAKE_CURRENT_SOURCE_DIR}/Build/RunStaleModuleOutputs.cmake")
 
-# 스크립트 자체 테스트 — `Scripts/<폴더>[/<하위 폴더>]/tests/test_*.py` 를 모두 돈다. 손으로 한 줄씩 등록하면 빠뜨린다(test_cook_code_digest ·
+# 빌드 폴더 배치: 옛 배치 지우기 · 검사의 자기 테스트, 그리고 이 빌드 폴더 검사(`Build/RunBuildFolders.cmake` · `cmake/ScriptMode/CheckBuildFolders.cmake`).
+sw_add_test(Build.RetiredLayout LABEL nogpu TIMEOUT 60
+	COMMAND ${CMAKE_COMMAND} "-DWORK_DIR=${CMAKE_BINARY_DIR}/Testing/BuildFolders" -P "${CMAKE_CURRENT_SOURCE_DIR}/Build/RunBuildFolders.cmake")
+sw_add_test(Build.Layout LABEL nogpu TIMEOUT 60
+	COMMAND ${CMAKE_COMMAND} "-DBUILD_DIR=${CMAKE_BINARY_DIR}" -P "${CMAKE_SOURCE_DIR}/cmake/ScriptMode/CheckBuildFolders.cmake")
+
+# 스크립트 자체 테스트 — `Scripts/<폴더>/tests/test_*.py` 를 모두 돈다. 손으로 한 줄씩 등록하면 빠뜨린다(test_cook_code_digest ·
 # test_shipping_host_defaults 가 빠져 있었다). 무엇을 보는지는 각 파일 머리말에 있다.
-# 이름은 `Scripts.<줄기의 낙타 이름>`(test_move_asset.py → Scripts.MoveAsset). cmake 를 부르는 테스트는 손으로 돌릴 때와 같게 PATH 의 cmake 를 쓴다(`common.cmake_build.find_cmake`).
+# 이름은 `Scripts.<줄기의 낙타 이름>`(test_move_asset.py → Scripts.MoveAsset). cmake 를 부르는 테스트는 손으로 돌릴 때와 같게 PATH 의 cmake 를 쓴다(`common.script_command.find_cmake`).
 # 도구 정책 훅의 판정 테스트(`.claude/hooks/test_*.py`)도 함께 돈다 — 손으로만 돌면 규칙 데이터가 바뀌어도 모른다.
-file(GLOB list_script_test CONFIGURE_DEPENDS "${CMAKE_SOURCE_DIR}/Scripts/*/tests/test_*.py" "${CMAKE_SOURCE_DIR}/Scripts/*/*/tests/test_*.py" "${CMAKE_SOURCE_DIR}/.claude/hooks/test_*.py")
+file(GLOB list_script_test CONFIGURE_DEPENDS "${CMAKE_SOURCE_DIR}/Scripts/*/tests/test_*.py" "${CMAKE_SOURCE_DIR}/.claude/hooks/test_*.py")
 foreach(script_test IN LISTS list_script_test)
 	get_filename_component(script_test_stem "${script_test}" NAME_WE)
 	string(REGEX REPLACE "^test_" "" script_test_stem "${script_test_stem}")
@@ -132,8 +144,9 @@ foreach(script_test IN LISTS list_script_test)
 endforeach()
 
 # 온라인 부하 봇의 짧은 시나리오 — 같은 프로세스 서버(`--local-server=0`, OS 가 고른 포트라 나란히 돌아도 다투지 않는다)에 봇 여덟이 붙어
-# 로그인 · 채팅 · 순위와 원장 경로(영수증 · 구매 · 우편 · 점수 · 길드 창고 · 거래)를 한 번씩 돈다. 오류율 · 보고서 쓰기 실패 · 끝의 원장 감사 불균형이 종료 코드다
-# (값은 Config/Engine/ProcessExitCodes.json). 봇 로그는 `-log-file` 로 같은 폴더에 남는다.
+# 로그인 · 게임 UDP 세션 · 채팅 · 순위와 원장 경로(영수증 · 구매 · 우편 · 점수 · 길드 창고 · 거래)를 한 번씩 돈다. 오류율 · 보고서 쓰기 실패 · 끝의 원장 감사 불균형이 종료 코드다
+# (값은 Config/Build/ProcessExitCodes.json). 봇 로그는 `-log-file` 로 같은 폴더에 남는다.
+set(list_online_load_test "")
 if(TARGET OnlineLoadBot)
 	set(load_bot_dir "${CMAKE_SOURCE_DIR}/Source/Programs/OnlineLoadBot")
 	file(MAKE_DIRECTORY "${CMAKE_BINARY_DIR}/Testing/Logs")
@@ -145,8 +158,8 @@ if(TARGET OnlineLoadBot)
 			--report=${CMAKE_BINARY_DIR}/Testing/Logs/OnlineLoadBot.localServer.json
 			-log-file=${CMAKE_BINARY_DIR}/Testing/Logs/OnlineLoadBot.localServer.log)
 
-	# 대상 인자의 짝 규칙 — 전용 서버에 붙는 길(`--server` · `--tls` · `--game`)과 외부 저장소(`--store-config` — PostgreSQL · RESP)는 띄울 서버 · 서비스가 있어야 해
-	# 여기서 돌지 않는다(`Net.*` 항목 몫 — Test/Integration/Net). 대신 그 인자를 읽고 맞지 않는 짝을 거절하는지 본다(종료 코드가 아니라 거절 글로 판정한다).
+	# 대상 인자의 짝 규칙 — 전용 서버에 붙는 길(`--server` · `--tls` · `--game`)은 `Net.loginConnect.bots`(Test/Integration/Net)가 돌리고, 외부 저장소(`--store-config` — PostgreSQL · RESP)는
+	# 띄울 서비스가 있어야 해 돌리는 항목이 없다. 여기서는 그 인자를 읽고 맞지 않는 짝을 거절하는지 본다(종료 코드가 아니라 거절 글로 판정한다).
 	set(load_bot_base_argument --scenario=${load_bot_dir}/Scenarios/smoke.json -unattended)
 	sw_add_test(OnlineLoadBot.RejectsTwoTargets LABEL nogpu TIMEOUT 60
 		COMMAND $<TARGET_FILE:OnlineLoadBot> ${load_bot_base_argument} --server=127.0.0.1:1 --local-server=0
@@ -157,13 +170,49 @@ if(TARGET OnlineLoadBot)
 	sw_add_test(OnlineLoadBot.RejectsStoreConfigWithServer LABEL nogpu TIMEOUT 60
 		COMMAND $<TARGET_FILE:OnlineLoadBot> ${load_bot_base_argument} --server=127.0.0.1:1 --store-config=${load_bot_dir}/LoadBot.online.json
 		PROPERTIES PASS_REGULAR_EXPRESSION "--store-config goes with --local-server")
+	sw_add_test(OnlineLoadBot.RejectsGameWithoutTicket LABEL nogpu TIMEOUT 60
+		COMMAND $<TARGET_FILE:OnlineLoadBot> ${load_bot_base_argument} --server=127.0.0.1:1 --game=127.0.0.1:1 --game-server-id=hub_server
+		PROPERTIES PASS_REGULAR_EXPRESSION "ListenWireVersion")
+	sw_add_test(OnlineLoadBot.RejectsGameScenarioWithoutGame LABEL nogpu TIMEOUT 60
+		COMMAND $<TARGET_FILE:OnlineLoadBot> ${load_bot_base_argument} --server=127.0.0.1:1
+		PROPERTIES PASS_REGULAR_EXPRESSION "game_connect [^\n]*--game")
+	sw_add_test(OnlineLoadBot.RejectsMalformedWireVersion LABEL nogpu TIMEOUT 60
+		COMMAND $<TARGET_FILE:OnlineLoadBot> ${load_bot_base_argument} --server=127.0.0.1:1 --game=127.0.0.1:1 --game-server-id=hub_server --game-wire-version=12
+		PROPERTIES PASS_REGULAR_EXPRESSION "ListenWireVersion")
+	sw_add_test(OnlineLoadBot.RejectsGameWithLocalServer LABEL nogpu TIMEOUT 60
+		COMMAND $<TARGET_FILE:OnlineLoadBot> ${load_bot_base_argument} --local-server=0 --online-config=${load_bot_dir}/LoadBot.online.json --game=127.0.0.1:1
+		PROPERTIES PASS_REGULAR_EXPRESSION "--game [^\n]*--server")
+	sw_add_test(OnlineLoadBot.RejectsZeroClients LABEL nogpu TIMEOUT 60
+		COMMAND $<TARGET_FILE:OnlineLoadBot> ${load_bot_base_argument} --local-server=0 --online-config=${load_bot_dir}/LoadBot.online.json --clients=0
+		PROPERTIES PASS_REGULAR_EXPRESSION "kMaxBotCount")
+
+	# 온라인 부하(라벨 `load`) — 시나리오마다 봇 수 둘(프로세스 하나씩). 이름 `OnlineLoadBot.load.<시나리오>.x<봇 수>` 와 보고 자리 `Automation/online.<시나리오>/<프로세스>/loadbot.report.json` 은
+	# 부하 예산 비교기(Scripts/verify/load_budget.py)의 약속이다. 시나리오의 `_clients` 가 작은 규모이고 도착률은 봇이 같은 비율로 올린다. 오류 하나 · 원장 불균형이면 항목이 지고,
+	# 지연 · 버린 도착 · 규모 사이 증가율은 load 단계의 비교기가 본다. 외부 저장소(`--store-config`)는 띄울 서비스가 있어야 해 여기 없다.
+	foreach(online_load_scenario IN ITEMS login_storm chat_send_p99 friend_presence_fanout ledger_mix game_udp_session)
+		foreach(online_load_clients IN ITEMS 100 400)
+			set(online_load_test OnlineLoadBot.load.${online_load_scenario}.x${online_load_clients})
+			sw_add_test(${online_load_test} LABEL load TIMEOUT 180
+				COMMAND $<TARGET_FILE:OnlineLoadBot>
+					--scenario=${load_bot_dir}/Scenarios/${online_load_scenario}.json
+					--local-server=0
+					--online-config=${load_bot_dir}/LoadBot.online.json
+					--clients=${online_load_clients}
+					--automation-report
+					--max-error-percent=0
+					-unattended
+					-log-file=${CMAKE_BINARY_DIR}/Testing/Logs/${online_load_test}.log
+				PROPERTIES RUN_SERIAL TRUE)
+			list(APPEND list_online_load_test ${online_load_test})
+		endforeach()
+	endforeach()
 
 	# 온라인 키트(클라이언트 · 서버 쌍)의 단위 테스트 — 게임이 싣지 않는 키트라 `UnitTests` 에 들지 않을 수 있다. 봇이 키트를 모두 싣으므로 엔진 인자(대시 하나)로
 	# 테스트만 돌린다(`OnlineLoadBot` 의 `runBot` 이 헤드리스 결과로 끝낸다). 테스트가 있는 키트 폴더만 넘긴다(빈 실행은 실패다).
 	get_property(list_load_bot_kit GLOBAL PROPERTY SW_LOADBOT_KITS)
 	set(list_online_kit_test_folder "")
 	foreach(kit IN LISTS list_load_bot_kit)
-		get_target_property(kit_folder ${kit} SOURCE_DIR)
+		get_property(kit_folder GLOBAL PROPERTY SW_MODULE_${kit}_DIR)
 		sw_glob_tests_under(list_online_kit_test "${kit_folder}")
 		list(FILTER list_online_kit_test EXCLUDE REGEX "/Editor/")
 		if(list_online_kit_test)
@@ -188,12 +237,14 @@ endif()
 # CPU 를 다 쓰는 굽기라 시간 판정이 있는 항목(hostgpu · load)은 이것 뒤에 돈다(`SW_CPU_HEAVY_TEST` → DEPENDS, 아래 · Scenario/) — 다른 nogpu 항목과는 함께 돈다(예전 RUN_SERIAL 은 그것까지 막았다).
 set(SW_CPU_HEAVY_TEST "")
 if(CMAKE_BUILD_TYPE STREQUAL "Debug" OR SW_ENABLE_SANITIZER)
-	# 굽는 형식은 이 호스트가 굽는 것 모두다 — DXBC 는 FXC(d3dcompiler, Windows 전용)만 낸다.
-	# 쉼표로 넘긴다(테스트 명령의 `;` 는 인자를 나눈다).
-	set(shader_rebuild_formats "dx12,vk,gl,wgpu")
-	if(WIN32)
-		string(APPEND shader_rebuild_formats ",dx11")
-	endif()
+	# 굽는 형식은 이 호스트가 굽는 것 모두다(`Config/Build/CookContract.json` 의 백엔드 표) — DXBC 는 FXC(d3dcompiler, Windows 전용)만 낸다.
+	set(list_shader_rebuild_format "")
+	foreach(backend IN LISTS SW_RHI_BACKEND_NAMES)
+		if(WIN32 OR NOT backend STREQUAL "DirectX11")
+			list(APPEND list_shader_rebuild_format ${SW_RHI_BACKEND_${backend}_COMMAND_LINE_NAME})
+		endif()
+	endforeach()
+	list(JOIN list_shader_rebuild_format "," shader_rebuild_formats) # 쉼표로 넘긴다(테스트 명령의 `;` 는 인자를 나눈다)
 	sw_add_test(ShaderCacheSubsystem.RebuildFromEmpty LABEL nogpu TIMEOUT 3600
 		COMMAND ${CMAKE_COMMAND} -DAPP=$<TARGET_FILE:App> "-DFORMATS=${shader_rebuild_formats}" "-DDDC_DIR=${CMAKE_BINARY_DIR}/Testing/ShaderCacheSubsystem/DDC"
 			"-DCOOKED_DIR=${CMAKE_BINARY_DIR}/Testing/ShaderCacheSubsystem/Cooked" "-DLOG_DIR=${CMAKE_BINARY_DIR}/Testing/Logs"
@@ -206,16 +257,26 @@ if(CMAKE_BUILD_TYPE STREQUAL "Debug" OR SW_ENABLE_SANITIZER)
 			-P "${CMAKE_CURRENT_SOURCE_DIR}/Shader/RunShaderWarm.cmake")
 endif()
 
-# 쿠킹본 실행 — 개발 구성의 `--cook-all` → `-cooked-content` 기동 → 셀 스트리밍 시나리오(`Pack/RunCookedContent.cmake`). 어떤 테스트도 이 길을 돌지 않아 낡았다
+# ctest 항목이 띄우는 시나리오(에셋 id)를 적는다 — 항목을 만드는 자리마다 부른다. Scenario/ 의 끝이 어느 항목도 띄우지 않는 시나리오를 찾아 구성을 세운다.
+function(sw_register_scenarios)
+	set_property(GLOBAL APPEND PROPERTY SW_REGISTERED_SCENARIOS ${ARGN})
+endfunction()
+
+# 쿠킹본 실행 — 개발 구성의 `--cook-all` → `-cooked-content` 기동 → 셀 스트리밍 시나리오 → DLC 하나만 다시 굽기 → 산 · 사지 않은 플레이어(`Pack/RunCookedContent.cmake`). 어떤 테스트도 이 길을 돌지 않아 낡았다
 # (상대 `--cooked-dir` 의 스테이징이 팩에서 빠졌다 — 감사 A-13). 배포 쿠킹(shipping-check)은 절대 경로 · 배포 구성이라 이 길을 지나지 않는다.
 # Release 하나 · 게임 하나(Hub) · 백엔드 하나(DX12 — Windows)다: 셰이더 굽기가 길어 구성 · 백엔드를 늘릴 일이 아니다. 시나리오가 그림을 그려 hostgpu 다.
 # 굽기는 CPU 를 다 써서 Release 의 CPU 무거운 항목(`SW_CPU_HEAVY_TEST`)이다 — 시간 판정이 있는 시나리오는 이것 뒤에 돈다.
 if(CMAKE_BUILD_TYPE STREQUAL "Release" AND NOT SW_ENABLE_SANITIZER AND WIN32)
+	set(owned_scenario dev/game/automation/hub/dlc/owned.scenario.xml)
+	set(not_owned_scenario dev/game/automation/hub/dlc/not_owned.scenario.xml)
+	# SCENARIOS 는 바뀐 시나리오만 도는 단계(changed_tests.py 의 `read_pair_scenarios`)가 이 항목을 찾는 선언이다.
 	sw_add_test(Pack.CookedContent LABEL hostgpu TIMEOUT 3600
 		COMMAND ${CMAKE_COMMAND} -DAPP=$<TARGET_FILE:App> "-DBIN_DIR=${CMAKE_BINARY_DIR}/Bin" "-DLOG_DIR=${CMAKE_BINARY_DIR}/Testing/Logs" -DSKIP_CODE=${SW_EXIT_CODE_Skipped}
+			-DOWNED_SCENARIO=${owned_scenario} -DNOT_OWNED_SCENARIO=${not_owned_scenario} "-DSCENARIOS=${owned_scenario},${not_owned_scenario}"
 			-P "${CMAKE_CURRENT_SOURCE_DIR}/Pack/RunCookedContent.cmake"
 		PROPERTIES SKIP_RETURN_CODE ${SW_EXIT_CODE_Skipped})
 	set(SW_CPU_HEAVY_TEST Pack.CookedContent)
+	sw_register_scenarios(${owned_scenario} ${not_owned_scenario})
 endif()
 
 # 리플렉션 파서 — Engine 을 링크하지 못해 단위 테스트 틀에 들어가지 못한다. 사례 헤더 하나마다 실제 실행 파일을 돌려 산출물 · 오류를 대조한다(`ReflectionParser/RunParserFixture.cmake`, 왜 이 모양인지 거기 적었다).
@@ -239,7 +300,7 @@ if(TARGET ReflectionParser)
 				"-DFIXTURE=${parser_fixture}"
 				"-DWORK_DIR=${CMAKE_BINARY_DIR}/Testing/ReflectionParser/${parser_fixture_name}"
 				"-DSOURCE_ROOT=${CMAKE_SOURCE_DIR}"
-				"-DGENERATED_DIR=${CMAKE_BINARY_DIR}/generated"
+				"-DGENERATED_DIR=${SW_GENERATED_DIR}"
 				"-DCONFIG=${CMAKE_SOURCE_DIR}/${SW_DIR_CONFIG_ENV}/${SW_FILE_PARSER_CONFIG}"
 				"-DTYPES_LIST_NAME=${SW_FILE_REFLECTED_TYPES_LIST}"
 				"-DASSET_FIELDS_LIST_NAME=${SW_FILE_ASSET_REFERENCE_FIELD_LIST}"
@@ -259,7 +320,7 @@ if(TARGET ReflectionParser)
 				"-DFIXTURE=${CMAKE_CURRENT_SOURCE_DIR}/ReflectionParser/Fixtures/ValidTypes.h"
 				"-DWORK_DIR=${CMAKE_BINARY_DIR}/Testing/ReflectionParser/ToolInputs.${parser_tool_mode}"
 				"-DSOURCE_ROOT=${CMAKE_SOURCE_DIR}"
-				"-DGENERATED_DIR=${CMAKE_BINARY_DIR}/generated"
+				"-DGENERATED_DIR=${SW_GENERATED_DIR}"
 				"-DCONFIG=${CMAKE_SOURCE_DIR}/${SW_DIR_CONFIG_ENV}/${SW_FILE_PARSER_CONFIG}"
 				"-DGEN_CPP_SUFFIX=${SW_EXT_REFLECTION_GEN_CPP}"
 				"-DTARGET_ARGS=${parser_test_target_args}"
@@ -304,14 +365,12 @@ foreach(test_name IN LISTS all_test)
 	endif()
 endforeach()
 set_tests_properties(${list_imported_user_test} PROPERTIES FIXTURES_REQUIRED ImportedAssets)
-if(SW_CPU_HEAVY_TEST AND TARGET EditorModule)
-	set_tests_properties(Bake.Portraits.DirectX11 Bake.Portraits.DirectX12 Bake.Portraits.Vulkan Bake.Portraits.OpenGL PROPERTIES DEPENDS ${SW_CPU_HEAVY_TEST})
+if(SW_CPU_HEAVY_TEST AND list_portrait_test)
+	set_tests_properties(${list_portrait_test} PROPERTIES DEPENDS ${SW_CPU_HEAVY_TEST})
 endif()
-
-# ctest 항목이 띄우는 시나리오(에셋 id)를 적는다 — 항목을 만드는 자리마다 부른다. Scenario/ 의 끝이 어느 항목도 띄우지 않는 시나리오를 찾아 구성을 세운다.
-function(sw_register_scenarios)
-	set_property(GLOBAL APPEND PROPERTY SW_REGISTERED_SCENARIOS ${ARGN})
-endfunction()
+if(SW_CPU_HEAVY_TEST AND list_online_load_test)
+	set_tests_properties(${list_online_load_test} PROPERTIES DEPENDS ${SW_CPU_HEAVY_TEST})
+endif()
 
 add_subdirectory(Net)
 add_subdirectory(Scenario)

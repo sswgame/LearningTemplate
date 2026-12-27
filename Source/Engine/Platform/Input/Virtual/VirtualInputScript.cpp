@@ -4,10 +4,14 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 
+#include "Engine/Platform/Input/Core/Key.h"
+
 namespace sw
 {
     VirtualInputScript::VirtualInputScript()
         : _listEntry{}
+        , _listDelayedPress{}
+        , _delayedPressFrameIndex{ 0 }
         , _cursor{ 0 }
     {
     }
@@ -33,7 +37,7 @@ namespace sw
         return insertIndex;
     }
 
-    bool VirtualInputScript::addSlot( uint32 frameIndex, const InputSlot& slot, bool bDown )
+    bool VirtualInputScript::addSlot( uint32 frameIndex, const InputKey& slot, bool bDown )
     {
         RawInputEvent rawEvent{};
         if ( makeSlotEvent( frameIndex, slot, bDown, rawEvent ) == false )
@@ -42,7 +46,7 @@ namespace sw
         return true;
     }
 
-    bool VirtualInputScript::makeSlotEvent( uint32 frameIndex, const InputSlot& slot, bool bDown, RawInputEvent& outEvent ) const
+    bool VirtualInputScript::makeSlotEvent( uint32 frameIndex, const InputKey& slot, bool bDown, RawInputEvent& outEvent ) const
     {
         switch ( slot._deviceKind )
         {
@@ -73,6 +77,14 @@ namespace sw
                 outEvent                   = bDown ? RawInputEvent::makeGamepadButtonDown( button, slot._deviceIndex ) : RawInputEvent::makeGamepadButtonUp( button, slot._deviceIndex );
                 return true;
             }
+            case InputDeviceKind::Touch:
+            {
+                if ( slot._controlIndex >= kMaxTouchPointerCount )
+                    return false;
+                const int2 pointer = getPointerPosition( frameIndex );
+                outEvent           = RawInputEvent::makeTouch( bDown ? RawInputEventKind::TouchDown : RawInputEventKind::TouchUp, slot._controlIndex, pointer._x, pointer._y );
+                return true;
+            }
             default:
             {
                 return false;
@@ -80,7 +92,7 @@ namespace sw
         }
     }
 
-    bool VirtualInputScript::addTap( uint32 frameIndex, const InputSlot& slot, uint32 holdFrameCount )
+    bool VirtualInputScript::addTap( uint32 frameIndex, const InputKey& slot, uint32 holdFrameCount )
     {
         RawInputEvent pressEvent{};
         RawInputEvent releaseEvent{};
@@ -88,6 +100,24 @@ namespace sw
             return false;
         addEvent( frameIndex, pressEvent );
         addSpanEnd( frameIndex + holdFrameCount, releaseEvent, frameIndex );
+        return true;
+    }
+
+    bool VirtualInputScript::addRepeatedTap( uint32 frameIndex, const InputKey& slot, uint32 holdFrameCount, uint32 count, uint32 intervalFrameCount )
+    {
+        for ( uint32 pressIndex = 0; pressIndex < count; ++pressIndex )
+        {
+            const uint32  pressFrame = frameIndex + pressIndex * intervalFrameCount;
+            RawInputEvent pressEvent{};
+            RawInputEvent releaseEvent{};
+            if ( makeSlotEvent( pressFrame, slot, true, pressEvent ) == false || makeSlotEvent( pressFrame + holdFrameCount, slot, false, releaseEvent ) == false )
+                return false;
+            const size_t pressAt                 = insertEvent( pressFrame, pressEvent );
+            _listEntry[pressAt]._firstFrameIndex = frameIndex;
+            const size_t endAt                   = insertEvent( pressFrame + holdFrameCount, releaseEvent );
+            _listEntry[endAt]._pressFrameIndex   = pressFrame;
+            _listEntry[endAt]._firstFrameIndex   = frameIndex;
+        }
         return true;
     }
 
@@ -132,37 +162,87 @@ namespace sw
     {
         const size_t endIndex                 = insertEvent( frameIndex, rawEvent );
         _listEntry[endIndex]._pressFrameIndex = startFrameIndex;
+        _listEntry[endIndex]._firstFrameIndex = startFrameIndex;
     }
 
     void VirtualInputScript::delayEventsFrom( uint32 firstFrameIndex, uint32 frameCount )
     {
-        // 커서 앞(이미 낸 이벤트)은 프레임이 @p firstFrameIndex 보다 앞이라 닿지 않는다. 누르기가 이미 나간 탭의 떼기만 제자리에 두므로,
+        // 커서 앞(이미 낸 이벤트)은 프레임이 @p firstFrameIndex 보다 앞이라 닿지 않는다. 이미 시작한 입력의 나머지(떼기 · 되풀이 누름)만 제자리에 두므로,
         // 그 앞에 있던 같은 프레임의 이벤트가 밀려 넘어갈 수 있다 — 민 뒤에 프레임 순서를 다시 맞춘다(같은 프레임은 더한 순서를 지킨다).
-        bool bKeptRelease = false;
+        bool bKeptAny = false;
         for ( VirtualInputScriptEntry& entry : _listEntry )
         {
             if ( entry._frameIndex < firstFrameIndex )
                 continue;
-            const bool bPressAlreadyOut = entry._pressFrameIndex != VirtualInputScriptEntry::kNoPress && entry._pressFrameIndex < firstFrameIndex;
-            if ( bPressAlreadyOut )
+            if ( entry._firstFrameIndex < firstFrameIndex ) // 시작이 없는 항목은 kNoPress(가장 큰 값)다
             {
-                bKeptRelease = true;
+                bKeptAny = true;
                 continue;
             }
             entry._frameIndex += frameCount;
             if ( entry._pressFrameIndex != VirtualInputScriptEntry::kNoPress )
                 entry._pressFrameIndex += frameCount;
+            if ( entry._firstFrameIndex != VirtualInputScriptEntry::kNoPress )
+                entry._firstFrameIndex += frameCount;
         }
-        if ( bKeptRelease )
+        if ( bKeptAny )
         {
-            VectorUtil::sort<SortStability::Stable>( _listEntry, []( const VirtualInputScriptEntry& lhs, const VirtualInputScriptEntry& rhs )
-            { return lhs._frameIndex < rhs._frameIndex; } );
+            // 밀린 누르기가 제자리에 남은 떼기와 같은 프레임에 닿으면 떼기가 먼저다(뒤바뀌면 새로 누른 키를 곧바로 뗀다).
+            VectorUtil::sort<SortStability::Stable>( _listEntry, [firstFrameIndex]( const VirtualInputScriptEntry& lhs, const VirtualInputScriptEntry& rhs )
+            {
+                if ( lhs._frameIndex != rhs._frameIndex )
+                    return lhs._frameIndex < rhs._frameIndex;
+                const bool bLeftKept  = firstFrameIndex <= lhs._frameIndex && lhs._firstFrameIndex < firstFrameIndex;
+                const bool bRightKept = firstFrameIndex <= rhs._frameIndex && rhs._firstFrameIndex < firstFrameIndex;
+                return bLeftKept && bRightKept == false;
+            } );
         }
+    }
+
+    bool VirtualInputScript::isHeldByLaterSpan( size_t endIndex ) const
+    {
+        const VirtualInputScriptEntry& end = _listEntry[endIndex];
+        if ( end._pressFrameIndex == VirtualInputScriptEntry::kNoPress )
+            return false;
+        for ( size_t index = endIndex + 1; index < _listEntry.size(); ++index )
+        {
+            const VirtualInputScriptEntry& later = _listEntry[index];
+            if ( later._pressFrameIndex < end._frameIndex && later._event.isSameControl( end._event ) )
+                return true;
+        }
+        return false;
+    }
+
+    const VirtualInputScriptEntry* VirtualInputScript::findSpanEnd( size_t startIndex ) const
+    {
+        const VirtualInputScriptEntry& start = _listEntry[startIndex];
+        if ( start._pressFrameIndex != VirtualInputScriptEntry::kNoPress || start._event._type == RawInputEventKind::TouchMove )
+            return nullptr;
+        for ( size_t index = startIndex + 1; index < _listEntry.size(); ++index )
+        {
+            const VirtualInputScriptEntry& later = _listEntry[index];
+            if ( later._pressFrameIndex == start._frameIndex && later._event.isSameControl( start._event ) )
+                return &later;
+        }
+        return nullptr;
+    }
+
+    const VirtualInputScriptEntry* VirtualInputScript::findEarlierHold( size_t startIndex ) const
+    {
+        const VirtualInputScriptEntry& start = _listEntry[startIndex];
+        for ( size_t index = startIndex + 1; index < _listEntry.size(); ++index )
+        {
+            const VirtualInputScriptEntry& later = _listEntry[index];
+            if ( later._pressFrameIndex < start._frameIndex && later._event.isSameControl( start._event ) )
+                return &later;
+        }
+        return nullptr;
     }
 
     void VirtualInputScript::clear()
     {
         _listEntry.clear();
+        _listDelayedPress.clear();
         _cursor = 0;
     }
 
@@ -176,9 +256,25 @@ namespace sw
         {
             ++_cursor;
         }
+        if ( _delayedPressFrameIndex == frameIndex ) // 다른 원천에 덮여 그 프레임을 건너뛰었으면 그때의 누름도 버린다
+            outListEvent.insert( outListEvent.end(), _listDelayedPress.begin(), _listDelayedPress.end() );
+        _listDelayedPress.clear();
         while ( _cursor < _listEntry.size() && _listEntry[_cursor]._frameIndex == frameIndex )
         {
-            outListEvent.push_back( _listEntry[_cursor]._event );
+            const VirtualInputScriptEntry& entry = _listEntry[_cursor];
+            const VirtualInputScriptEntry* pEnd  = findSpanEnd( _cursor );
+            const VirtualInputScriptEntry* pHeld = pEnd != nullptr ? findEarlierHold( _cursor ) : nullptr;
+            if ( pHeld != nullptr )
+                outListEvent.push_back( pHeld->_event );
+            if ( pHeld != nullptr && frameIndex + 1 < pEnd->_frameIndex )
+            {
+                _listDelayedPress.push_back( entry._event );
+                _delayedPressFrameIndex = frameIndex + 1;
+            }
+            else if ( isHeldByLaterSpan( _cursor ) == false ) // 한 프레임 안에 끝나는 탭은 떼자마자 누른다
+            {
+                outListEvent.push_back( entry._event );
+            }
             ++_cursor;
         }
     }
@@ -186,5 +282,24 @@ namespace sw
     bool VirtualInputScript::isFinished( uint32 frameIndex ) const
     {
         return _listEntry.empty() || _listEntry.back()._frameIndex < frameIndex;
+    }
+
+    bool VirtualInputScript::hasHeldControlAtEnd() const
+    {
+        // 컨트롤마다 마지막 이벤트가 끝 상태다 — 뒤에 같은 컨트롤의 이벤트가 없는 "쥠" 이 하나라도 있으면 쥔 채 끝난다.
+        for ( size_t index = 0; index < _listEntry.size(); ++index )
+        {
+            const RawInputEvent& event = _listEntry[index]._event;
+            if ( event.isControlHeldAfter() == false )
+                continue;
+            bool bFollowed = false;
+            for ( size_t laterIndex = index + 1; laterIndex < _listEntry.size() && bFollowed == false; ++laterIndex )
+            {
+                bFollowed = _listEntry[laterIndex]._event.isSameControl( event );
+            }
+            if ( bFollowed == false )
+                return true;
+        }
+        return false;
     }
 } // namespace sw

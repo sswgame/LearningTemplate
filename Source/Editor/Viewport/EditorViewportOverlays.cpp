@@ -20,8 +20,8 @@
 #include "Editor/Common/Input/EditorInputGUI.h"
 #include "Editor/Common/Widgets/EditorDebugHUDControls.h"
 #include "Editor/Common/Widgets/EditorWidgets.h"
-#include "Editor/Viewport/EditorViewportCamera.h"
 #include "Editor/Viewport/EditorViewportVisualizer.h"
+#include "Editor/Viewport/Model/EditorViewportCamera.h"
 #include "Editor/Viewport/Model/EditorViewportOverlayBars.h"
 #include "Editor/Viewport/Model/EditorViewportOverlaysViewModel.h"
 #include "Editor/Viewport/Model/SceneViewOverlayLayoutSubsystem.h"
@@ -94,9 +94,9 @@ namespace sw::editor
                 {
                     arrLabel[index] = arrChoice[index]._pLabel;
                 }
-                if ( EditorWidgets::drawButton( { EditorButtonShape::Icon, pToggleID, bEnabled, pIcon, pToggleTooltip } ) )
+                if ( EditorWidgets::drawButton( { EditorButtonKind::Icon, pToggleID, bEnabled, pIcon, pToggleTooltip } ) )
                     bEnabled = ( bEnabled == false );
-                EditorAutomationMarks::record( pToggleMark );
+                EditorAutomationTags::record( pToggleMark );
 
                 nextItem( bVertical );
                 // 폭은 가장 긴 값 글자 + 펼침 화살표다 — 고정 픽셀(60 · 65)은 글꼴이 바뀌자 "15 de" 로 잘렸다.
@@ -110,7 +110,7 @@ namespace sw::editor
                 int32 currentIndex = fallbackIndex;
                 for ( int32 index = 0; index < valueCount; ++index )
                 {
-                    if ( MathUtil::nearEqual( value, arrChoice[index]._value, MathUtil::kCoarseEpsilon ) )
+                    if ( MathUtil::isNearlyEqual( value, arrChoice[index]._value, MathUtil::kCoarseEpsilon ) )
                     {
                         currentIndex = index;
                         break;
@@ -141,10 +141,10 @@ namespace sw::editor
                     const RenderViewMode currentMode  = bHasRenderer ? *state._sceneViewMode : RenderViewMode::Lit;
 
                     {
-                        const EditorChromeScope disabledScope = EditorChrome::beginDisabled( bHasRenderer == false );
+                        const ScopedEditorChrome disabledScope = EditorChrome::beginDisabled( bHasRenderer == false );
                         EditorChrome::setNextItemWidthColumns( kViewModeComboColumns );
-                        const EditorMenuScope combo = EditorWidgets::beginCombo( "##ViewMode", LocalizedText::findEnum( currentMode ) );
-                        EditorAutomationMarks::record( "viewport.viewMode" ); // 시나리오가 콤보를 열고 항목(`viewport.viewMode.<이름>`)을 누른다
+                        const ScopedEditorMenu combo = EditorWidgets::beginCombo( "##ViewMode", LocalizedText::findEnum( currentMode ) );
+                        EditorAutomationTags::record( "viewport.viewMode" ); // 시나리오가 콤보를 열고 항목(`viewport.viewMode.<이름>`)을 누른다
                         if ( combo.isOpen() )
                         {
                             for ( uint32 modeIndex = 0; modeIndex < kEnumCount<RenderViewMode>; ++modeIndex )
@@ -154,11 +154,11 @@ namespace sw::editor
                                 // 이 디바이스 · 파이프라인이 그리지 못하는 모드(2D 의 노출 False Color 같은)는 회색으로 끈다. 언리얼도 지원하지 않는 버퍼 보기를 메뉴에서 끈다.
                                 const bool bSupported = ( state._supportedViewModeMask & ( 1u << modeIndex ) ) != 0u;
                                 {
-                                    const EditorChromeScope disabledInnerScope = EditorChrome::beginDisabled( bSupported == false );
+                                    const ScopedEditorChrome disabledInnerScope = EditorChrome::beginDisabled( bSupported == false );
                                     if ( EditorWidgets::drawSelectable( { EditorThemeUtil::makeStableLabel( LocalizedText::findEnum( mode ), pName ), mode == currentMode } ) && bHasRenderer )
                                         overlayBars._requestedViewMode = mode;
                                 }
-                                EditorAutomationMarks::recordFormat( "viewport.viewMode.%#", StringUtil::toLower( pName ) );
+                                EditorAutomationTags::recordFormat( "viewport.viewMode.%#", StringUtil::toLower( pName ) );
                             }
                         }
                     }
@@ -171,10 +171,10 @@ namespace sw::editor
                 nextItem( bVertical );
                 {
                     const bool b2D = overlayBars._viewDimension == ViewDimension::Flat2D;
-                    if ( EditorWidgets::drawButton( { EditorButtonShape::StateIcon, "##viewDimension", b2D, SW_EDITOR_ICON( "Sprite" ), SW_LOCKEY( "EdCommon", "View2D" ),
+                    if ( EditorWidgets::drawButton( { EditorButtonKind::StateIcon, "##viewDimension", b2D, SW_EDITOR_ICON( "Sprite" ), SW_LOCKEY( "EdCommon", "View2D" ),
                                                       SW_EDITOR_ICON( "Cube" ), SW_LOCKEY( "EdCommon", "View3D" ) } ) )
                         overlayBars._viewDimension = b2D ? ViewDimension::Scene3D : ViewDimension::Flat2D;
-                    EditorAutomationMarks::record( "viewport.dimension" );
+                    EditorAutomationTags::record( "viewport.dimension" );
                 }
 
                 nextItem( bVertical );
@@ -186,15 +186,15 @@ namespace sw::editor
             static void drawDisplayBar( EditorViewportOverlayBars& overlayBars, bool bVertical )
             {
                 // 씬 뷰 HUD — 게임 HUD 와 같은 섹션(언리얼 뷰포트 stat 에 해당). 켜고 끄기는 뷰마다, 섹션은 오른쪽 클릭 팝업(게임 HUD 와 같은 설정).
-                if ( EditorWidgets::drawButton( { EditorButtonShape::Icon, "##hud", overlayBars._bShowHUD, SW_EDITOR_ICON( "Chart" ), SW_LOCKEY( "EdCommon", "ViewportHUD" ) } ) )
+                if ( EditorWidgets::drawButton( { EditorButtonKind::Icon, "##hud", overlayBars._bShowHUD, SW_EDITOR_ICON( "Chart" ), SW_LOCKEY( "EdCommon", "ViewportHUD" ) } ) )
                     overlayBars._bShowHUD = ( overlayBars._bShowHUD == false );
-                EditorAutomationMarks::record( "viewport.hud" );
+                EditorAutomationTags::record( "viewport.hud" );
                 EditorDebugHUDControls::drawSectionPopupOnRightClick( "##sceneHUDSections" );
                 nextItem( bVertical );
-                if ( EditorWidgets::drawButton( { EditorButtonShape::Icon, "##grid", overlayBars._bShowGrid, SW_EDITOR_ICON( "Grid" ), SW_LOCKEY( "EdCommon", "ViewportGrid" ) } ) )
+                if ( EditorWidgets::drawButton( { EditorButtonKind::Icon, "##grid", overlayBars._bShowGrid, SW_EDITOR_ICON( "Grid" ), SW_LOCKEY( "EdCommon", "ViewportGrid" ) } ) )
                     overlayBars._bShowGrid = ( overlayBars._bShowGrid == false );
                 nextItem( bVertical );
-                if ( EditorWidgets::drawButton( { EditorButtonShape::Icon, "##cube", overlayBars._bShowOrientationCube, SW_EDITOR_ICON( "Axes" ),
+                if ( EditorWidgets::drawButton( { EditorButtonKind::Icon, "##cube", overlayBars._bShowOrientationCube, SW_EDITOR_ICON( "Axes" ),
                                                   SW_LOCKEY( "EdCommon", "ViewportOrientationCube" ) } ) )
                     overlayBars._bShowOrientationCube = ( overlayBars._bShowOrientationCube == false );
 
@@ -205,31 +205,31 @@ namespace sw::editor
                     const bool                          bOn        = overlayBars._visualizerToggles.isOn( visualizer );
 
                     nextItem( bVertical );
-                    const EditorIDScope                     idScope( visualizer._pID );
+                    const ScopedEditorID                    idScope( visualizer._pID );
                     fixed_string<constant::buffer::kMax256> tooltip;
                     // 등록은 키(`SW_LOCKEYREF`)를 든다 — 지금 언어로 풀어 보이고, 버튼 ID 는 시각화 id 로 고정한다.
                     const utf8* const pLabel = LocalizedText::find( visualizer._pToggleLabel, visualizer._pToggleLabel );
                     formatTruncated( tooltip, "%#: %#", pLabel, LocalizedText::find( visualizer._pTooltip, visualizer._pTooltip ) );
                     const bool bPressed =
                         visualizer._pIconName.isEmpty() == false
-                            ? EditorWidgets::drawButton( { EditorButtonShape::Icon, "##visualizer", bOn, EditorIconGlyphTable::findGlyphByName( visualizer._pIconName ), tooltip.c_str() } )
-                            : EditorWidgets::drawButton( { EditorButtonShape::Chip, EditorThemeUtil::makeStableLabel( pLabel, visualizer._pID ), bOn, nullptr, tooltip.c_str() } );
+                            ? EditorWidgets::drawButton( { EditorButtonKind::Icon, "##visualizer", bOn, EditorIconGlyphTable::findGlyphByName( visualizer._pIconName ), tooltip.c_str() } )
+                            : EditorWidgets::drawButton( { EditorButtonKind::Chip, EditorThemeUtil::makeStableLabel( pLabel, visualizer._pID ), bOn, nullptr, tooltip.c_str() } );
                     if ( bPressed )
                         overlayBars._visualizerToggles.setOn( visualizer, bOn == false );
-                    EditorAutomationMarks::recordFormat( "viewport.visualizer.%#", visualizer._pID );
+                    EditorAutomationTags::recordFormat( "viewport.visualizer.%#", visualizer._pID );
                 }
 
                 nextItem( bVertical );
-                if ( EditorWidgets::drawButton( { EditorButtonShape::Icon, "##surfaceSnap", overlayBars._bSurfaceSnap, SW_EDITOR_ICON( "Magnet" ), SW_LOCKEY( "EdCommon", "SurfaceSnap" ) } ) )
+                if ( EditorWidgets::drawButton( { EditorButtonKind::Icon, "##surfaceSnap", overlayBars._bSurfaceSnap, SW_EDITOR_ICON( "Magnet" ), SW_LOCKEY( "EdCommon", "SurfaceSnap" ) } ) )
                     overlayBars._bSurfaceSnap = ( overlayBars._bSurfaceSnap == false );
             }
 
             static void drawToolsBar( EditorViewportOverlayBars& overlayBars, bool bVertical, const EditorViewportOverlayViewState& state )
             {
-                if ( EditorWidgets::drawButton( { EditorButtonShape::Icon, "##bookmarks", false, SW_EDITOR_ICON( "Bookmark" ), SW_LOCKEY( "EdCommon", "CameraBookmarks" ) } ) )
+                if ( EditorWidgets::drawButton( { EditorButtonKind::Icon, "##bookmarks", false, SW_EDITOR_ICON( "Bookmark" ), SW_LOCKEY( "EdCommon", "CameraBookmarks" ) } ) )
                     EditorInputGUI::openPopup( "##ViewportBookmarksPopup" );
 
-                if ( const EditorPopupScope popupScope = EditorInputGUI::beginPopup( "##ViewportBookmarksPopup" ) )
+                if ( const ScopedEditorPopup popupScope = EditorInputGUI::beginPopup( "##ViewportBookmarksPopup" ) )
                 {
                     ImGui::TextUnformatted( SW_LOCKEY( "EdText", "CameraBookmarksCtrl19" ) );
                     ImGui::Separator();
@@ -254,11 +254,11 @@ namespace sw::editor
                 // 정렬은 둘 이상 골랐을 때만 쓴다 — 단추는 늘 두고 막아 둔다(바 크기가 선택마다 바뀌지 않게).
                 const bool bCanAlign = state._selectedObjectCount >= 2;
                 nextItem( bVertical );
-                EditorButtonDesc alignButton{ EditorButtonShape::Icon, "##align", false, SW_EDITOR_ICON( "Align" ), SW_LOCKEY( "EdCommon", "AlignSelected" ) };
+                EditorButtonDesc alignButton{ EditorButtonKind::Icon, "##align", false, SW_EDITOR_ICON( "Align" ), SW_LOCKEY( "EdCommon", "AlignSelected" ) };
                 alignButton._pDisabledReason = bCanAlign ? nullptr : ""; // 막혀도 정렬이 무엇인지 툴팁은 보인다
                 if ( EditorWidgets::drawButton( alignButton ) )
                     EditorInputGUI::openPopup( "##ViewportAlignPopup" );
-                if ( const EditorPopupScope popupScope = EditorInputGUI::beginPopup( "##ViewportAlignPopup" ) )
+                if ( const ScopedEditorPopup popupScope = EditorInputGUI::beginPopup( "##ViewportAlignPopup" ) )
                 {
                     ImGui::TextUnformatted( SW_LOCKEY( "EdText", "MultiObjectAlignment" ) );
                     ImGui::Separator();
@@ -270,7 +270,7 @@ namespace sw::editor
             static void drawTransformBar( EditorViewportOverlayBars& overlayBars, bool bVertical, const EditorViewportOverlayViewState& toolbarState )
             {
                 {
-                    const EditorChromeScope disabledScope = EditorChrome::beginDisabled( toolbarState._selectedObjectCount == 0 );
+                    const ScopedEditorChrome disabledScope = EditorChrome::beginDisabled( toolbarState._selectedObjectCount == 0 );
                     if ( const optional<GizmoToolState> changed = EditorWidgets::drawGizmoOperationControls( "gizmo", toolbarState._gizmoTool, bVertical ) )
                         overlayBars._requestedGizmoTool = *changed;
 
@@ -333,11 +333,11 @@ namespace sw::editor
     void EditorViewportOverlays::drawOverlaysMenu()
     {
         EditorViewportOverlaysViewModel::gather( _listBarState ); // 툴바는 바를 그리기 전에 그린다 — 메뉴의 보임 표시가 이번 프레임 값이다
-        if ( EditorWidgets::drawButton( { EditorButtonShape::Text, EditorThemeUtil::makeIconLabel( SW_EDITOR_ICON( "Layout" ), SW_LOCKEY( "EdButton", "Overlays" ), "Overlays" ) } ) )
+        if ( EditorWidgets::drawButton( { EditorButtonKind::Text, EditorThemeUtil::makeIconLabel( SW_EDITOR_ICON( "Layout" ), SW_LOCKEY( "EdButton", "Overlays" ), "Overlays" ) } ) )
             EditorInputGUI::openPopup( "##ViewportOverlaysMenu" );
-        EditorAutomationMarks::record( "sceneView.overlays" );
+        EditorAutomationTags::record( "sceneView.overlays" );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EdCommon", "OverlaysMenu" ) );
-        if ( const EditorPopupScope popupScope = EditorInputGUI::beginPopup( "##ViewportOverlaysMenu" ) )
+        if ( const ScopedEditorPopup popupScope = EditorInputGUI::beginPopup( "##ViewportOverlaysMenu" ) )
             drawBarMenuItems();
     }
 
@@ -424,18 +424,18 @@ namespace sw::editor
 
         const bool bVertical = EditorViewportOverlayLayout::isVertical( state );
         ImGui::SetCursorScreenPos( ImVec2{ canvasMin._x + position._x, canvasMin._y + position._y } );
-        const Color            background = EditorColorUtil::fromImVec4( ImGui::GetStyleColorVec4( ImGuiCol_WindowBg ) );
-        const EditorStyleScope barStyle( {
-                                             { ImGuiCol_ChildBg, background.withAlpha( 0.88f ) }
+        const Color             background = EditorColorUtil::fromImVec4( ImGui::GetStyleColorVec4( ImGuiCol_WindowBg ) );
+        const ScopedEditorStyle barStyle( {
+                                              { ImGuiCol_ChildBg, background.withAlpha( 0.88f ) }
         },
-                                         { { ImGuiStyleVar_WindowPadding, EditorViewportOverlaysInternal::kBarPaddingX, EditorViewportOverlaysInternal::kBarPaddingY }, { ImGuiStyleVar_ItemSpacing, EditorViewportOverlaysInternal::kBarPaddingX, EditorViewportOverlaysInternal::kBarPaddingY }, { ImGuiStyleVar_ChildRounding, EditorViewportOverlaysInternal::kBarRounding } } );
+                                          { { ImGuiStyleVar_WindowPadding, EditorViewportOverlaysInternal::kBarPaddingX, EditorViewportOverlaysInternal::kBarPaddingY }, { ImGuiStyleVar_ItemSpacing, EditorViewportOverlaysInternal::kBarPaddingX, EditorViewportOverlaysInternal::kBarPaddingY }, { ImGuiStyleVar_ChildRounding, EditorViewportOverlaysInternal::kBarRounding } } );
 
         StringBuilder<constant::buffer::kMax128> childID;
         childID.appendFormat( "##overlay.%#", state._id );
         {
-            const EditorChildScope childScope = EditorWidgets::beginChild( childID.c_str(), EditorSize::inherit(),
-                                                                           ImGuiChildFlags_AutoResizeX | ImGuiChildFlags_AutoResizeY | ImGuiChildFlags_Borders | ImGuiChildFlags_AlwaysUseWindowPadding,
-                                                                           ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse | ImGuiWindowFlags_NoSavedSettings );
+            const ScopedEditorChild childScope = EditorWidgets::beginChild( childID.c_str(), EditorSize::inherit(),
+                                                                            ImGuiChildFlags_AutoResizeX | ImGuiChildFlags_AutoResizeY | ImGuiChildFlags_Borders | ImGuiChildFlags_AlwaysUseWindowPadding,
+                                                                            ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse | ImGuiWindowFlags_NoSavedSettings );
             drawBarGrip( state, instance, position, canvasSize, innerSize, margin );
 
             // 접기 · 펴기(접으면 손잡이와 이름만)
@@ -443,7 +443,7 @@ namespace sw::editor
             // 손잡이 옆 작은 접기 화살표다 — 상자 없이 흐린 글자로(띠마다 앞에 빈 상자가 하나씩 보였다).
             bool bToggle = false;
             {
-                const EditorStyleScope colors{
+                const ScopedEditorStyle colors{
                     { ImGuiCol_Button, Color::kTransparent },
                     { ImGuiCol_Text, SW_THEME_COLOR( "Base", "TextMuted" ) }
                 };
@@ -451,7 +451,7 @@ namespace sw::editor
             }
             if ( bToggle )
                 EditorViewportOverlaysViewModel::setBarCollapsed( state._id, state._bCollapsed == false );
-            EditorAutomationMarks::recordFormat( "overlay.collapse.%#", state._id );
+            EditorAutomationTags::recordFormat( "overlay.collapse.%#", state._id );
             EditorWidgets::drawTooltip( state._bCollapsed ? SW_LOCKEY( "EdCommon", "OverlayExpand" ) : SW_LOCKEY( "EdCommon", "OverlayCollapse" ) );
             if ( state._bCollapsed )
             {
@@ -505,7 +505,7 @@ namespace sw::editor
                 }
             }
         }
-        EditorAutomationMarks::recordFormat( "overlay.grip.%#", state._id );
+        EditorAutomationTags::recordFormat( "overlay.grip.%#", state._id );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EdCommon", "OverlayGrip" ) );
         if ( ImGui::IsItemActivated() )
         {
@@ -526,7 +526,7 @@ namespace sw::editor
             EditorViewportOverlaysViewModel::dropBar( state._id, float2{ instance._dragPosition._x - margin, instance._dragPosition._y - margin }, instance._lastSize, innerSize,
                                                       EditorViewportOverlaysInternal::kSnapDistance.toScreen() );
         }
-        if ( const EditorPopupScope popupScope = EditorInputGUI::beginItemContextMenu( "##overlayMenu" ) )
+        if ( const ScopedEditorPopup popupScope = EditorInputGUI::beginItemContextMenu( "##overlayMenu" ) )
             drawBarMenuItems();
     }
 

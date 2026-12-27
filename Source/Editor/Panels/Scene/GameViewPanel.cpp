@@ -13,8 +13,9 @@
 #include "Editor/Common/Config/EditorIconGlyphTable.h"
 #include "Editor/Common/Config/EditorPreferences.h"
 #include "Editor/Common/Config/EditorPreferencesStore.h"
+#include "Editor/Common/EditorSubsystem.h"
 #include "Editor/Common/GUI/EditorChrome.h"
-#include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"
+#include "Editor/Common/GUI/Panel/EditorPanelCollectionSubsystem.h"
 #include "Editor/Common/GUI/Panel/EditorViewSurface.h"
 #include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
 #include "Editor/Common/Input/EditorAutomationInput.h"
@@ -117,7 +118,7 @@ namespace sw::editor
         }
         if ( bCanDrawGameImage )
             drawDevOverlay( float2{ imagePosition.x, imagePosition.y }, float2{ imageSize.x, imageSize.y } );
-        EditorAutomationMarks::record( "gameView.canvas" );
+        EditorAutomationTags::record( "gameView.canvas" );
 
         // 게임 카메라가 없으면(꺼짐 · 지움) 그릴 눈이 없다 — 지난 이미지 위에 안내를 띄운다(유니티 "No cameras rendering").
         _model.refreshNoCameraHint();
@@ -132,19 +133,19 @@ namespace sw::editor
                                 EditorColorUtil::toImU32( SW_THEME_COLOR( "Base", "Text" ) ), kHint );
         }
 
-        const ViewportInputOverlay* const      pOverlay = GameViewModel::findInputOverlay();
-        const ViewportInputOverlayState* const pState   = pOverlay != nullptr ? _model.gatherInputOverlay( *pOverlay ) : nullptr;
+        const ViewportInputOverlayConfig* const pOverlay = GameViewModel::findInputOverlay();
+        const ViewportInputOverlayState* const  pState   = pOverlay != nullptr ? _model.gatherInputOverlay( *pOverlay ) : nullptr;
         if ( bImageVisible && pState != nullptr )
-            pOverlay->draw( pDrawList, imagePosition, imageSize, *pState );
+            ViewportInputOverlay::draw( pDrawList, *pOverlay, imagePosition, imageSize, *pState );
     }
 
     void GameViewPanel::drawToolbar()
     {
-        if ( const EditorChromeScope toolbar = EditorChrome::beginToolbar() )
+        if ( const ScopedEditorChrome toolbar = EditorChrome::beginToolbar() )
         {
             const utf8* pCurrentLabel = LocalizedText::findEnum( _model.getAspect() );
             EditorWidth::em( SW_THEME_METRIC( "Layout", "FieldComboEm" ) ).applyToNextItem();
-            if ( const EditorMenuScope combo = EditorWidgets::beginCombo( "##GameViewAspect", pCurrentLabel ) )
+            if ( const ScopedEditorMenu combo = EditorWidgets::beginCombo( "##GameViewAspect", pCurrentLabel ) )
             {
                 for ( const EditorGameViewAspect aspect : EnumRange<EditorGameViewAspect>{} )
                 {
@@ -152,15 +153,15 @@ namespace sw::editor
                         _model.setAspect( aspect );
                 }
             }
-            EditorAutomationMarks::record( "gameView.aspect" );
+            EditorAutomationTags::record( "gameView.aspect" );
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorScene", "GameViewAspect" ) );
 
             // 유니티 게임 뷰의 Maximize On Play 에 해당 — 값은 환경설정(Editor/Play)이고 바꾸면 바로 저장한다.
-            EditorPlayPreferences& playPreferences = editPreferences<EditorPlayPreferences>();
+            EditorPlayPreferences& playPreferences = getInEditorScope<EditorPreferencesFile>().edit<EditorPlayPreferences>();
             EditorChrome::sameLineIfFits( EditorChrome::measureCheckbox( SW_LOCKEY( "EdLabel", "Max" ) ) );
-            if ( EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, SW_LOCKEY( "EdLabel", "Max" ), &playPreferences._bMaximizeOnPlay } ) && EditorPreferencesStore::saveOpened() == false )
+            if ( EditorWidgets::drawToggle( { EditorToggleKind::Checkbox, SW_LOCKEY( "EdLabel", "Max" ), &playPreferences._bMaximizeOnPlay } ) && EditorPreferencesStore::saveOpened() == false )
                 SW_LOG_WARNING_ID( "GameViewPanel.EditorPreferencesCouldNot", "Editor preferences could not be saved" );
-            EditorAutomationMarks::record( "gameView.maximizeOnPlay" );
+            EditorAutomationTags::record( "gameView.maximizeOnPlay" );
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorScene", "MaximizeOnPlay" ) );
 
             ImGui::SameLine();
@@ -170,14 +171,14 @@ namespace sw::editor
             ImGui::SameLine();
             // 디버그 드로우 겹치기(서버 디버깅 S6) — 이 에디터의 게임 뷰와, 멀티 프로세스 재생이 띄운 자식 프로세스(클라이언트의 권위 고스트) 모두에 같은 값을 건다.
             const bool bDebugDrawShown = DebugDrawCanvasOverlay::isGameViewOverlayEnabled();
-            if ( EditorWidgets::drawButton( { EditorButtonShape::Icon, "##gameViewDebugDraw", bDebugDrawShown, SW_EDITOR_ICON( "Bug" ),
+            if ( EditorWidgets::drawButton( { EditorButtonKind::Icon, "##gameViewDebugDraw", bDebugDrawShown, SW_EDITOR_ICON( "Bug" ),
                                               "Debug draw in the game view - lines, spheres and text from DebugDrawQueueSubsystem (authority ghosts too). Sent to net play children" } ) )
                 GameViewModel::setDebugDrawShown( bDebugDrawShown == false );
-            EditorAutomationMarks::record( "gameView.debugDraw" );
+            EditorAutomationTags::record( "gameView.debugDraw" );
 
-            if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonShape::Text, EditorThemeUtil::makeIconLabel( SW_EDITOR_ICON( "Camera" ), "##GameViewScreenshot" ), SW_LOCKEY( "EditorScene", "GameViewScreenshot" ) ) ) )
+            if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonKind::Text, EditorThemeUtil::makeIconLabel( SW_EDITOR_ICON( "Camera" ), "##GameViewScreenshot" ), SW_LOCKEY( "EditorScene", "GameViewScreenshot" ) ) ) )
                 EditorViewSurface::captureScreenshot( EditorViewKind::Game );
-            EditorAutomationMarks::record( "gameView.screenshot" );
+            EditorAutomationTags::record( "gameView.screenshot" );
         }
     }
 } // namespace sw::editor

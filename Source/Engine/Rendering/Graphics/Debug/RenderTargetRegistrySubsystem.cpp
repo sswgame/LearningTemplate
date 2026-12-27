@@ -13,7 +13,7 @@ namespace sw
 {
     namespace
     {
-        struct RenderTargetReadbackInternal
+        struct RenderTargetRegistrySubsystemInternal
         {
             static constexpr float32 kUnorm8Max    = 255.0f; ///< 8 비트 정규화 채널의 최댓값
             static constexpr float32 kSignedToUnit = 0.5f;   ///< [-1, 1] 방향을 [0, 1] 색으로 옮기는 배율 · 치우침(n * 0.5 + 0.5)
@@ -70,8 +70,8 @@ namespace sw
 
     RenderTargetReadback::TexelDecoder RenderTargetReadback::findTexelDecoder( RHIFormat format )
     {
-        using Internal = RenderTargetReadbackInternal;
-        // default 를 두지 않는다 — RHIFormat 에 열거자가 늘면 -Werror=switch 로 컴파일이 멈춘다.
+        using Internal = RenderTargetRegistrySubsystemInternal;
+        // 푸는 형식만 적는다. 깊이 배치가 아닌 D24 · Unknown · 블록 압축은 풀지 않는다. 첨부가 되는 색 형식에 디코더가 빠지면 단위 테스트가 진다(`RenderableColorFormatsDecode`).
         switch ( format )
         {
             case RHIFormat::R8G8B8A8_UNORM:
@@ -98,29 +98,9 @@ namespace sw
                 return &Internal::decodeRGB10A2;
             case RHIFormat::R16G16_SNORM:
                 return &Internal::decodeOctahedral;
-            case RHIFormat::D24_UNORM_S8_UINT:
-            case RHIFormat::Unknown:
-            case RHIFormat::BC1_UNORM:
-            case RHIFormat::BC2_UNORM:
-            case RHIFormat::BC3_UNORM:
-            case RHIFormat::BC4_UNORM:
-            case RHIFormat::BC5_UNORM:
-            case RHIFormat::BC7_UNORM:
-            case RHIFormat::BC6H_UF16:
-            case RHIFormat::ASTC_4x4_UNORM:
-            case RHIFormat::ETC2_RGBA8_UNORM:
-            case RHIFormat::EAC_R11_UNORM:
-            case RHIFormat::EAC_RG11_UNORM:
-            case RHIFormat::BC1_UNORM_SRGB:
-            case RHIFormat::BC2_UNORM_SRGB:
-            case RHIFormat::BC3_UNORM_SRGB:
-            case RHIFormat::BC7_UNORM_SRGB:
-            case RHIFormat::ASTC_4x4_UNORM_SRGB:
-            case RHIFormat::ETC2_RGBA8_UNORM_SRGB:
-            case RHIFormat::Count:
+            default:
                 return nullptr;
         }
-        return nullptr;
     }
 
     bool RenderTargetReadback::isDecodableFormat( RHIFormat format, bool bDepth )
@@ -197,13 +177,31 @@ namespace sw
         _pendingReadbackTexture = texture;
         _pendingReadbackMip     = mip;
         _pendingReadbackSerial  = _lastRequestSerial;
+        _bReadbackRecorded      = false;
         return _lastRequestSerial;
+    }
+
+    void RenderTargetRegistrySubsystem::setExtractedTarget( string_view name )
+    {
+        ScopedLock<mutex> lock{ _readbackMutex };
+        _extractedTarget     = hashed_string( name );
+        _extractedFrameCount = kExtractedTargetFrames;
+    }
+
+    hashed_string RenderTargetRegistrySubsystem::beginFrame()
+    {
+        ScopedLock<mutex> lock{ _readbackMutex };
+        _bReadbackRecorded = true;
+        if ( _extractedFrameCount == 0 )
+            return {};
+        --_extractedFrameCount;
+        return _extractedTarget;
     }
 
     bool RenderTargetRegistrySubsystem::takeReadbackRequest( RHITextureHandle& outTexture, uint32& outMip, uint32& outSerial )
     {
         ScopedLock<mutex> lock{ _readbackMutex };
-        if ( _pendingReadbackSerial == 0 )
+        if ( _pendingReadbackSerial == 0 || _bReadbackRecorded == false )
             return false;
         outTexture              = _pendingReadbackTexture;
         outMip                  = _pendingReadbackMip;
@@ -231,10 +229,7 @@ namespace sw
         outReadback = _readback;
         return true;
     }
-} // namespace sw
 
-namespace sw
-{
     SW_ENGINE_SUBSYSTEM_SLOT( RenderTargetRegistrySubsystem );
     SW_ENGINE_SUBSYSTEM( RenderTargetRegistrySubsystem, Shared, engine::kDefaultSubsystemFactory );
 } // namespace sw

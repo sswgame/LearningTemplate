@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  협동 수집 공포의 문과 짐 — 자물쇠 따개를 사면 잠긴 방 곁에서 쓰기로 문을 열고, 양손 물건(나팔, 무게 20)을 들면 걸음이 0.8 배로 느려지고 다른 고철을 줍지 못한다. 우주선에 실으면 걸음이 돌아온다.
+  씨앗 11 의 첫날 rust: 잠긴 방은 room3(room2 의 안쪽), 고철은 entrance 에 나팔 둘 · room1 에 볼트 둘, 모두 다섯이다. 봇은 고철을 먼저 가져가므로 쓰러뜨려 둔다.
+  실행: App -scenario=dev/game/automation/coop_scavenger/coop_scavenger_carry.scenario.xml -unattended
+-->
+<Scenario name="game.coop_scavenger.coop_scavenger_carry" fixedDelta="0.0166667" timeoutFrames="3000" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+	<Launch variable="gv_firstMinigame" value="coopscavenger"/>
+	<Launch variable="gv_hubAutoPlay" value="0"/>
+	<WaitUntil watch="Scavenger.Quota" equals="30" timeoutFrames="120"/>
+	<Action name="CoopScavenger.Use"/>
+	<WaitUntil watch="Scavenger.CanUnlock" equals="1" timeoutFrames="10"/>
+	<Action name="CoopScavenger.Lever"/>
+	<WaitUntil watch="Scavenger.Phase" is="Landed" timeoutFrames="10"/>
+	<DevCommand line="scavenger.hurt Expedition 1 1000"/>
+	<WaitUntil watch="Scavenger.AliveCrew" equals="1" timeoutFrames="10"/>
+	<Expect watch="Scavenger.OpenDoors" equals="0"/>
+	<Expect watch="Scavenger.PlayerSpeedScale" equals="1"/>
+	<DevCommand line="scavenger.goto Expedition 0 room2"/>
+	<Action name="CoopScavenger.Use"/>
+	<WaitUntil watch="Scavenger.OpenDoors" equals="1" timeoutFrames="10"/>
+	<Expect watch="Scavenger.Carried" equals="0"/>
+	<DevCommand line="scavenger.goto Expedition 0 entrance"/>
+	<AdvanceSimulation frames="8"/> <!-- 누름이 놓여야 다음 누름이 새로 읽힌다(프레임 경계) -->
+	<Action name="CoopScavenger.Use"/>
+	<WaitUntil watch="Scavenger.Carried" equals="1" timeoutFrames="10"/>
+	<Expect watch="Scavenger.PlayerSpeedScale" near="0.8" tolerance="0.001"/>
+	<Expect watch="Scavenger.GroundScrap" equals="4"/>
+	<!-- 두 손이 찼다 -->
+	<DevCommand line="scavenger.goto Expedition 0 room1"/>
+	<AdvanceSimulation frames="8"/> <!-- 누름이 놓여야 다음 누름이 새로 읽힌다(프레임 경계) -->
+	<Action name="CoopScavenger.Use"/>
+	<AdvanceSimulation frames="8"/> <!-- 누름이 놓여야 다음 누름이 새로 읽힌다(프레임 경계) -->
+	<Expect watch="Scavenger.Carried" equals="1"/>
+	<Expect watch="Scavenger.GroundScrap" equals="4"/>
+	<DevCommand line="scavenger.goto Expedition 0 ship"/>
+	<Action name="CoopScavenger.Use"/>
+	<WaitUntil watch="Scavenger.Carried" equals="0" timeoutFrames="10"/>
+	<Expect watch="Scavenger.ShipValue" atLeast="15"/>
+	<Expect watch="Scavenger.PlayerSpeedScale" equals="1"/>
+	<Pass/>
+</Scenario>

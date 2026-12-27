@@ -68,9 +68,9 @@ namespace sw
         /** @brief 세대를 반환합니다. 0 이면 무효입니다. */
         [[nodiscard]] constexpr uint32 generation() const noexcept { return _generation; }
         /** @brief (generation << 32) | index 를 반환합니다. */
-        [[nodiscard]] constexpr uint64 packed() const noexcept { return ( static_cast<uint64>( _generation ) << 32 ) | static_cast<uint64>( _index ); }
+        [[nodiscard]] constexpr uint64 getPacked() const noexcept { return ( static_cast<uint64>( _generation ) << 32 ) | static_cast<uint64>( _index ); }
         /** @brief 해시 컨테이너 키 값(`DefaultHash`)입니다. 버킷 섞기는 표가 하므로 packed 그대로 둔다 — 구현마다 다른 `std::hash<uint64>` 에 기대지 않는다. */
-        [[nodiscard]] constexpr uint64 computeHash() const noexcept { return packed(); }
+        [[nodiscard]] constexpr uint64 computeHash() const noexcept { return getPacked(); }
 
         /** @brief generation 이 0 이 아니면 true 입니다. 테이블에서 아직 점유 중인지는 따로 확인해야 합니다. */
         [[nodiscard]] constexpr bool isValid() const noexcept { return _generation != 0; }
@@ -79,11 +79,11 @@ namespace sw
 
         friend constexpr bool operator==( SlotHandle lhs, SlotHandle rhs ) noexcept { return lhs._index == rhs._index && lhs._generation == rhs._generation; }
         friend constexpr bool operator!=( SlotHandle lhs, SlotHandle rhs ) noexcept { return ( lhs == rhs ) == false; }
-        friend constexpr bool operator<( SlotHandle lhs, SlotHandle rhs ) noexcept { return lhs.packed() < rhs.packed(); }
+        friend constexpr bool operator<( SlotHandle lhs, SlotHandle rhs ) noexcept { return lhs.getPacked() < rhs.getPacked(); }
 
         /// 스트림 타입을 템플릿으로 받아 <ostream> 없이 선언한다(쓰는 쪽이 스트림 헤더를 include 한다).
         template <typename Stream, typename = decltype( std::declval<Stream&>() << uint32{} )>
-        friend Stream& operator<<( Stream& os, SlotHandle handle )
+        friend Stream& operator<<( Stream & os, SlotHandle handle )
         {
             os << handle._index << ':' << handle._generation;
             return os;

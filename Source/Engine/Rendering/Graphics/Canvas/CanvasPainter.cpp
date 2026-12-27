@@ -71,10 +71,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     float2 CanvasTransform::transformPoint( const float2& point ) const
     {
         return float2{ _axisX._x * point._x + _axisY._x * point._y + _translation._x, _axisX._y * point._x + _axisY._y * point._y + _translation._y };
@@ -101,7 +98,32 @@ namespace sw
         , _uiScale{ uiScale }
         , _anchor{ constant::invalid_index::kUint32 }
         , _deferredGlyphCount{ 0 }
+        , _bGlyphLookupOnly{ SW_FALSE }
     {
+    }
+
+    CanvasPainter::State CanvasPainter::captureState() const
+    {
+        State state{};
+        if ( _listTransform.empty() == false )
+            state._transform = _listTransform.back();
+        if ( _listClip.empty() == false )
+            state._clip = _listClip.back();
+        state._uiScale = _uiScale;
+        state._anchor  = _anchor;
+        return state;
+    }
+
+    void CanvasPainter::restoreState( const State& state )
+    {
+        _listTransform.clear();
+        if ( state._transform.has_value() )
+            _listTransform.push_back( *state._transform );
+        _listClip.clear();
+        if ( state._clip.has_value() )
+            _listClip.push_back( *state._clip );
+        _uiScale = state._uiScale;
+        _anchor  = state._anchor;
     }
 
     void CanvasPainter::fillRect( const float2& position, const float2& size, const CanvasBrush& brush )
@@ -173,7 +195,7 @@ namespace sw
 
     bool CanvasPainter::drawGlyph( const float2& origin, FontFaceID face, uint32 glyphIndex, const CanvasGlyphStyle& style, GlyphCache& glyphCache, uint64 frameIndex )
     {
-        const GlyphLookup lookup = glyphCache.getOrCreateGlyph( face, glyphIndex, frameIndex );
+        const GlyphLookup lookup = _bGlyphLookupOnly == SW_TRUE ? glyphCache.findGlyph( face, glyphIndex ) : glyphCache.getOrCreateGlyph( face, glyphIndex, frameIndex );
         if ( lookup._status == GlyphLookupStatus::Deferred )
             ++_deferredGlyphCount;
         const CachedGlyph* pGlyph            = lookup._pGlyph;
@@ -194,8 +216,8 @@ namespace sw
         const float32 invPageSize = 1.0f / static_cast<float32>( glyphCache.getAtlas().getPageSize() );
         quad._kind                = static_cast<uint32>( CanvasQuadKind::Glyph );
         quad._uvRect              = float4{ static_cast<float32>( atlasRect._x ) * invPageSize, static_cast<float32>( atlasRect._y ) * invPageSize,
-                               static_cast<float32>( atlasRect._x + atlasRect._width ) * invPageSize,
-                               static_cast<float32>( atlasRect._y + atlasRect._height ) * invPageSize };
+                                            static_cast<float32>( atlasRect._x + atlasRect._width ) * invPageSize,
+                                            static_cast<float32>( atlasRect._y + atlasRect._height ) * invPageSize };
         quad._color               = style._color;
         quad._borderColor         = style._outlineColor;
         // 아틀라스 값 0..1 은 윤곽에서 ±spread 래스터 픽셀 — 셰이더가 (값 − 0.5) × 이 배율로 화면 픽셀 거리를 만든다.
@@ -382,18 +404,13 @@ namespace sw
         outQuad._rect                    = float4{ topLeft._x * _uiScale, topLeft._y * _uiScale, size._x * _uiScale, size._y * _uiScale };
         outQuad._axis                    = float4{ transform._axisX._x, transform._axisX._y, transform._axisY._x, transform._axisY._y };
     }
-} // namespace sw
 
-namespace sw
-{
     void CanvasPainter::drawTextLine( CanvasPainter& painter, FontSubsystem& fontService, string_view text, const float2& origin, const CanvasGlyphStyle& style, uint64 frameIndex )
     {
-        const FontFaceChain chain      = fontService.getFaceChain( FontDesc{} );
-        CanvasGlyphStyle    glyphStyle = style;
-        glyphStyle._bFauxBold          = chain._bFauxBold;
-        glyphStyle._bFauxItalic        = chain._bFauxItalic;
-        float32 penX                   = origin._x;
-        size_t  offset                 = 0;
+        const FontFallbackChain chain      = fontService.getFallbackChain( FontDesc{} );
+        CanvasGlyphStyle        glyphStyle = style;
+        float32                 penX       = origin._x;
+        size_t                  offset     = 0;
         while ( offset < text.size() )
         {
             const uint32     codepoint  = StringUtil::decodeUTF8( text, offset );
@@ -401,9 +418,11 @@ namespace sw
             const FontFaceID face       = fontService.findFaceForCodepoint( chain, codepoint, glyphIndex );
             if ( face == kInvalidFontFaceID )
                 continue;
+            glyphStyle._bFauxBold   = chain.getFauxBold( face );
+            glyphStyle._bFauxItalic = chain.getFauxItalic( face );
             (void)painter.drawGlyph( float2{ penX, origin._y }, face, glyphIndex, glyphStyle, fontService.getGlyphCache(), frameIndex );
             GlyphMetrics metrics{};
-            if ( fontService.getRasterizer().findGlyphMetrics( face, glyphIndex, metrics ) )
+            if ( fontService.getRasterizer().tryGetGlyphMetrics( face, glyphIndex, metrics ) )
                 penX += metrics._advance * style._fontSize;
         }
     }

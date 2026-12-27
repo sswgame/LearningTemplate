@@ -2,7 +2,7 @@
  * @file SmokeCloudComponent.h
  * @brief 연막 구름입니다 — 신관 뒤 피어올라 시야를 막고, 총알 · 폭발 · 휘두름 · 차량이 낸 구멍(`SmokeHole`)으로 잠시 걷히는 지역 안개 볼륨.
  * @details 그리기(froxel, volumetric_fog.hlsl)와 AI 시야 · 조준(`computeTransmittance`)이 같은 타원체와 같은 구멍 목록 · 같은 감쇠 식을 읽는다 — 화면에 보이는 구멍으로만 보인다.
- *          시간(나이 · 구멍 · 바람 표류)은 `SmokeSubsystem` 이 게임 스레드에서 틱 밖에 흘린다. 병렬 틱의 질의(AI · 터렛)는 읽기만 한다.
+ *          시간(나이 · 구멍 · 바람 표류)은 `SmokeCloudSubsystem` 이 게임 스레드에서 틱 밖에 흘린다. 병렬 틱의 질의(AI · 터렛)는 읽기만 한다.
  */
 #pragma once
 #include "Core/Base/TypeAliases.h"
@@ -17,10 +17,7 @@
 namespace sw
 {
     class GameObjectManager;
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class SmokeCloudComponent
      * @brief 연막 구름 컴포넌트입니다(CS2 의 총 · 수류탄으로 걷히는 연막 + 게임 시야 차단). 컴포넌트 변환의 상자에 내접한 타원체가 다 핀 크기입니다.
@@ -44,9 +41,9 @@ namespace sw
         /** @brief 다 핀 크기에 성장 · 소멸 · 표류를 입힌 그리기 값입니다. 시야 질의도 이 값을 읽는다. */
         void writeDrawData( LocalFogVolumeDrawData& outData ) const override;
 
-        /** @brief 시간을 흘립니다(`SmokeSubsystem`, 게임 스레드). */
+        /** @brief 시간을 흘립니다(`SmokeCloudSubsystem`, 게임 스레드). */
         void advance( float32 deltaTime, const float3& windVelocity );
-        /** @brief 구멍을 더합니다. 다 핀 구름의 경계에 닿지 않으면 버립니다(`SmokeSubsystem`, 게임 스레드). */
+        /** @brief 구멍을 더합니다. 다 핀 구름의 경계에 닿지 않으면 버립니다(`SmokeCloudSubsystem`, 게임 스레드). */
         void addHole( const SmokeHole& hole );
         /** @brief 신관 · 성장 · 지속 · 소멸 시간을 정합니다(코드로 만드는 연막). @p lifeTime 0 은 사라지지 않는다. */
         void setTiming( float32 fuseTime, float32 growTime, float32 lifeTime, float32 fadeTime );

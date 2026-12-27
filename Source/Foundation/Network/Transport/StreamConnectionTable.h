@@ -9,8 +9,8 @@
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Base/atomic.h"
 #include "Core/Concurrency/ScopedLock.h"
-#include "Core/Concurrency/atomic.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/Container/IDAllocator.h"
 #include "Core/Container/PagedArray.h"
@@ -76,8 +76,10 @@ namespace sw
         }
 
         /**
-         * @brief 받은 연결의 슬롯을 엽니다(`allocate` 와 같다). 주소당 상한(`_maxConnectionsPerRemote`)을 넘으면 열지 않고 nullptr 이다(부르는 쪽이 소켓을 닫는다).
-         * @details `_bBehindProxy` 면 지금 주소는 프록시라 세지 않는다. 위 층이 `rebindRemote` 로 원래 주소를 알려 줄 때 센다.
+         * @brief 받은 연결의 슬롯을 엽니다(`allocate` 와 같다). 연결 상한(`_maxConnections`) · 주소당 상한(`_maxConnectionsPerRemote`)을 넘거나 표가 가득 찼으면 열지 않고
+         *        nullptr 이다(부르는 쪽이 소켓을 닫는다). 받지 않은 수락은 까닭대로 여기서 센다(`RejectedAtCapacityCount` · `RejectedPerRemoteCount`).
+         * @details 연결 상한도 표 잠금 안에서 본다 — I/O 스레드 여럿이 함께 수락해도 넘지 않는다. `_bBehindProxy` 면 지금 주소는 프록시라 세지 않는다.
+         *          위 층이 `rebindRemote` 로 원래 주소를 알려 줄 때 센다.
          */
         template <typename FnOpenLocked>
         TConnection* allocateAccepted( const NetAddress& remote, const StreamTransportDesc& settings, FnOpenLocked&& fnOpenLocked, StreamConnectionHandle& outHandle )
@@ -85,10 +87,23 @@ namespace sw
             const bool        bCounted = settings._maxConnectionsPerRemote > 0 && settings._bBehindProxy == SW_FALSE;
             const uint64      limitKey = bCounted ? remote.makeLimitKey() : 0;
             ScopedLock<mutex> lock{ _mutex };
-            if ( bCounted && isRemoteFullLocked( limitKey, settings._maxConnectionsPerRemote ) )
+            if ( _openCount.load( std::memory_order_relaxed ) >= settings._maxConnections )
+            {
+                _counters.add( StreamTransportStat::RejectedAtCapacityCount );
                 return nullptr;
+            }
+            if ( bCounted && isRemoteFullLocked( limitKey, settings._maxConnectionsPerRemote ) )
+            {
+                _counters.add( StreamTransportStat::RejectedPerRemoteCount );
+                return nullptr;
+            }
             TConnection* pConnection = allocateLocked( fnOpenLocked, outHandle );
-            if ( pConnection != nullptr && bCounted )
+            if ( pConnection == nullptr )
+            {
+                _counters.add( StreamTransportStat::RejectedAtCapacityCount ); // 슬롯 표(`kCapacity`)가 가득 찼다
+                return nullptr;
+            }
+            if ( bCounted )
             {
                 ScopedLock<mutex> connectionLock{ pConnection->getMutex() };
                 pConnection->setLimitKeyLocked( limitKey );
@@ -114,7 +129,10 @@ namespace sw
             decrementRemoteLocked( connection );
             const uint64 limitKey = maxConnectionsPerRemote > 0 ? remote.makeLimitKey() : 0;
             if ( limitKey != 0 && isRemoteFullLocked( limitKey, maxConnectionsPerRemote ) )
+            {
+                _counters.add( StreamTransportStat::RejectedPerRemoteCount ); // 부르는 쪽이 닫는다 — 위 층은 이 연결을 열린 것으로 보지 않는다
                 return false;
+            }
             if ( limitKey != 0 )
                 ++_mapRemoteCount[limitKey];
             connection.setLimitKeyLocked( limitKey );
@@ -125,7 +143,7 @@ namespace sw
         /** @brief 살아 있는 @p handle 의 시작 교환(TLS · 프록시 첫머리)이 끝났음을 그 연결의 잠금 안에서 적습니다. 없는 슬롯이면 아무것도 하지 않는다. */
         void markHandshakeComplete( StreamConnectionHandle handle )
         {
-            visitLocked( handle, [handle]( TConnection& connection )
+            visitConnection( handle, [handle]( TConnection& connection ) SW_REQUIRES_LOCK( connection.getMutex() )
             { connection.markHandshakeCompleteLocked( handle ); } );
         }
 
@@ -133,7 +151,7 @@ namespace sw
         NetAddress findRemote( StreamConnectionHandle handle ) const
         {
             NetAddress remote{};
-            visitLocked( handle, [handle, &remote]( TConnection& connection )
+            visitConnection( handle, [handle, &remote]( TConnection& connection ) SW_REQUIRES_LOCK( connection.getMutex() )
             { remote = connection.findRemoteLocked( handle ); } );
             return remote;
         }
@@ -205,7 +223,7 @@ namespace sw
     private:
         /** @brief @p handle 의 슬롯이 있으면 그 연결의 잠금 안에서 @p fn(TConnection&) 을 부릅니다. 세대는 @p fn 이 `…Locked( handle )` 로 본다. */
         template <typename Fn>
-        void visitLocked( StreamConnectionHandle handle, Fn&& fn ) const
+        void visitConnection( StreamConnectionHandle handle, Fn&& fn ) const
         {
             TConnection* const pConnection = find( handle );
             if ( pConnection == nullptr )
@@ -215,7 +233,7 @@ namespace sw
         }
 
         template <typename FnOpenLocked>
-        TConnection* allocateLocked( FnOpenLocked& fnOpenLocked, StreamConnectionHandle& outHandle )
+        TConnection* allocateLocked( FnOpenLocked& fnOpenLocked, StreamConnectionHandle& outHandle ) SW_REQUIRES_LOCK( _mutex )
         {
             uint32 index = 0;
             if ( _freeSlot.tryPop( index ) == false )
@@ -233,14 +251,14 @@ namespace sw
             return &connection;
         }
 
-        bool isRemoteFullLocked( uint64 limitKey, int32 maxConnectionsPerRemote ) const
+        bool isRemoteFullLocked( uint64 limitKey, int32 maxConnectionsPerRemote ) const SW_REQUIRES_LOCK( _mutex )
         {
             const auto found = _mapRemoteCount.find( limitKey );
             return found != _mapRemoteCount.end() && found->second >= maxConnectionsPerRemote;
         }
 
         /** @brief 연결이 센 주소 수를 되돌립니다(표 잠금 · 연결 잠금 안). */
-        void decrementRemoteLocked( TConnection& connection )
+        void decrementRemoteLocked( TConnection& connection ) SW_REQUIRES_LOCK( _mutex, connection.getMutex() )
         {
             const uint64 limitKey = connection.getLimitKeyLocked();
             if ( limitKey == 0 )

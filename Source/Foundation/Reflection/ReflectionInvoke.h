@@ -29,10 +29,7 @@ namespace sw
 
     /** @brief 이벤트가 불릴 때 받는 쪽입니다. 인자는 이벤트 시그니처 순서대로, 각자 자기 타입 이름을 달고 옵니다. */
     using ReflectEventHandler = Delegate<void( const vector<ReflectedValue>& listArgument )>;
-} // namespace sw
 
-namespace sw
-{
     /** @brief 이벤트 필드 타입 하나의 묶기 · 풀기 · 부르기 · 인자 표입니다. `ReflectEventOpsOf<필드 타입>::kOps` 가 만듭니다. */
     struct ReflectEventOps
     {
@@ -96,10 +93,7 @@ namespace sw
             return ReflectCallResult::Ok;
         }
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 리플렉션 함수 · 이벤트를 타입을 모른 채 다루는 길입니다.
      * @details 같은 규칙 하나: 인자 자리마다 `FunctionParameterInfo::_pType->_pConvert` 가 값을 바꿉니다(같은 타입은 그대로 · 숫자끼리 ·

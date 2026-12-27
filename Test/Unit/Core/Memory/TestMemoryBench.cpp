@@ -9,8 +9,7 @@
 #include "Core/Time/MonotonicClock.h"
 
 #include "Framework/TestCaseRegistration.h"
-
-#include <thread>
+#include "Framework/ThreadTestAccess.h"
 
 SW_TEST_FILE_BEGIN( TestMemoryBench )
 using namespace sw;
@@ -82,13 +81,13 @@ namespace
             vector<vector<void*>> listShare( threadCount );
             const Stopwatch       watch;
             {
-                vector<std::thread> listThread;
+                vector<thread> listThread;
                 for ( uint32 threadIndex = 0; threadIndex < threadCount; ++threadIndex )
                 {
-                    listThread.emplace_back( [shape, size, threadIndex, &listShare]
+                    listThread.emplace_back( ThreadTestAccess::getKey(), "TestWorker", [shape, size, threadIndex, &listShare]
                     { runShare( shape, size, 0x9E3779B97F4A7C15ull + threadIndex, listShare[threadIndex] ); } );
                 }
-                for ( std::thread& worker : listThread )
+                for ( thread& worker : listThread )
                 {
                     worker.join();
                 }
@@ -96,18 +95,18 @@ namespace
             if ( shape == FreeShape::OtherThread )
             {
                 // 스레드 i 가 잡은 블록을 스레드 i + 1 이 푼다(스레드 하나면 새 스레드 하나가 푼다).
-                vector<std::thread> listThread;
+                vector<thread> listThread;
                 for ( uint32 threadIndex = 0; threadIndex < threadCount; ++threadIndex )
                 {
                     vector<void*>& listBlock = listShare[( threadIndex + 1 ) % threadCount];
-                    listThread.emplace_back( [&listBlock]
+                    listThread.emplace_back( ThreadTestAccess::getKey(), "TestWorker", [&listBlock]
                     {
                         for ( void* pBlock : listBlock )
                         {
                             MemoryBackend::free( pBlock );
                         } } );
                 }
-                for ( std::thread& worker : listThread )
+                for ( thread& worker : listThread )
                 {
                     worker.join();
                 }

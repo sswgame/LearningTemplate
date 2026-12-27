@@ -5,64 +5,71 @@
 #include "Core/Algorithm/VectorUtil.h"
 
 #include "Editor/Common/Config/EditorDefaultAssets.h"
+#include "Editor/Common/Config/EditorIconGlyphTable.h"
+#include "Editor/Common/GUI/Panel/EditorPanelCollectionSubsystem.h"
 #include "Editor/Common/Localization/EditorDataLocalization.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
-#include "Editor/Common/Workspace/Layout/EditorStateSubsystem.h"
 
 #include "Engine/Data/Content/AssetID.h"
 #include "Engine/Data/Serialization/XML/ReflectedXMLFile.h"
 
 namespace sw::editor
 {
-    namespace
+    const EditorPanelTitleCache::ShownTitle* EditorPanelTitleCache::acquireRow( const utf8* pTitle )
     {
-        /** @brief 읽은 표와 지금 언어로 푼 이름입니다. 에디터 범위의 상태라 에디터 범위와 함께 처음으로 돌아간다. */
-        struct PanelTitlesState
+        const uint32 revision = EditorDataLocalization::getRevision();
+        if ( _bLoaded == false || _revision != revision )
         {
-            vector<EditorPanelTitles> _listRow{};           ///< `_label` 은 지금 언어로 푼 글이다
-            vector<string>            _listReported{};      ///< 줄이 없다고 이미 알린 제목(프레임마다 같은 오류를 남기지 않는다)
-            uint32                    _revision{ 0 };       ///< 푼 때의 현지화 글 판
-            uint8                     _bLoaded{ SW_FALSE }; ///< 표를 읽었다(실패해도 다시 읽지 않는다 — 오류는 한 번)
-        };
-
-        const EditorPanelTitles* findRow( const utf8* pTitle )
-        {
-            PanelTitlesState& state    = getEditorState<PanelTitlesState>();
-            const uint32      revision = EditorDataLocalization::getRevision();
-            if ( state._bLoaded == SW_FALSE || state._revision != revision )
+            EditorPanelTitleTable table;
+            const string&         tablePath = editor::getSubsystem<const EditorDefaultAssets>()._panelNames.get();
+            _listRow.clear();
+            if ( ReflectedXMLFile::loadDesc( AssetID{ tablePath }, table ) == false ) // 실패하면 표는 빈 채다 — 앞 줄만 읽힌 표로 이름을 풀지 않는다
+                SW_LOG_ERROR_ID( "EditorPanel.TextCannotRead", "Editor panel names '%#' could not be read strictly - tabs show their titles", tablePath );
+            for ( EditorPanelTitles& row : table._listPanel )
             {
-                EditorPanelTitleTable table;
-                const string&         tablePath = editor::getSubsystem<const EditorDefaultAssets>()._panelNames.get();
-                state._listRow.clear();
-                if ( ReflectedXMLFile::loadDesc( AssetID{ tablePath }, table ) == false ) // 실패하면 표는 빈 채다 — 앞 줄만 읽힌 표로 이름을 풀지 않는다
-                    SW_LOG_ERROR_ID( "EditorPanel.TextCannotRead", "Editor panel names '%#' could not be read strictly - tabs show their titles", tablePath );
-                for ( EditorPanelTitles& row : table._listPanel )
+                ShownTitle shown;
+                // 표에 없는 아이콘 이름은 Missing 그림과 오류다(`findGlyphByName` — 이름마다 한 번). 빈 이름이면 그림 없이 이름만 보인다.
+                const utf8* const pGlyph = EditorIconGlyphTable::findGlyphByName( row._icon.c_str() );
+                EditorWindowName  shownLabel;
+                if ( pGlyph != nullptr )
                 {
-                    row._label = EditorDataLocalization::localize( row._label );
-                    state._listRow.push_back( std::move( row ) );
+                    shown._iconGlyph = pGlyph;
+                    shownLabel.appendFormat( "%#  ", pGlyph );
                 }
-                // 패널마다 프레임마다 찾는다(패널 수 × 줄 수) — 제목 순으로 두고 반으로 나눠 찾는다.
-                VectorUtil::sort( state._listRow, []( const EditorPanelTitles& lhs, const EditorPanelTitles& rhs )
-                { return string_view( lhs._title ) < string_view( rhs._title ); } );
-                state._revision = revision;
-                state._bLoaded  = SW_TRUE;
+                row._label = EditorDataLocalization::localize( row._label );
+                shownLabel.append( row._label.c_str() );
+                shown._shownLabel = string( shownLabel.view() );
+                shown._title      = std::move( row._title );
+                _listRow.push_back( std::move( shown ) );
             }
-            const string_view        title = pTitle;
-            const EditorPanelTitles* pRow  = VectorUtil::findSortedBy<&EditorPanelTitles::_title>( state._listRow, title );
-            if ( pRow == nullptr && VectorUtil::addUnique( state._listReported, title ) )
-                SW_LOG_ERROR_ID( "EditorPanel.NoName", "Panel '%#' has no row in %# - its tab shows the title", pTitle, editor::getSubsystem<const EditorDefaultAssets>()._panelNames.get() );
-            return pRow;
+            // 패널마다 프레임마다 찾는다(패널 수 × 줄 수) — 제목 순으로 두고 반으로 나눠 찾는다.
+            VectorUtil::sort( _listRow, []( const ShownTitle& lhs, const ShownTitle& rhs )
+            { return string_view( lhs._title ) < string_view( rhs._title ); } );
+            _revision = revision;
+            _bLoaded  = true;
         }
-    } // namespace
+        const string_view title = pTitle;
+        const ShownTitle* pRow  = VectorUtil::findSortedBy<&ShownTitle::_title>( _listRow, title );
+        if ( pRow == nullptr && VectorUtil::addUnique( _listReported, title ) )
+            SW_LOG_ERROR_ID( "EditorPanel.NoName", "Panel '%#' has no row in %# - its tab shows the title", pTitle, editor::getSubsystem<const EditorDefaultAssets>()._panelNames.get() );
+        return pRow;
+    }
 
     EditorWindowName EditorPanelTitles::makeWindowName( const utf8* pTitle )
     {
-        const EditorPanelTitles* pRow = findRow( pTitle );
-        EditorWindowName         name;
-        name.append( pRow != nullptr ? pRow->_label.c_str() : pTitle );
+        const EditorPanelTitleCache::ShownTitle* pRow = getInEditorScope<EditorPanelCollectionSubsystem>().getTitleCache().acquireRow( pTitle );
+        EditorWindowName                         name;
+        name.append( pRow != nullptr ? pRow->_shownLabel.c_str() : pTitle );
         name.append( "###" );
         name.append( pTitle );
         return name;
+    }
+
+    const utf8* EditorPanelTitles::findIcon( const utf8* pTitle )
+    {
+        const EditorPanelTitleCache::ShownTitle* pRow     = getInEditorScope<EditorPanelCollectionSubsystem>().getTitleCache().acquireRow( pTitle );
+        const bool                               bHasIcon = pRow != nullptr && pRow->_iconGlyph.empty() == false;
+        return bHasIcon ? pRow->_iconGlyph.c_str() : nullptr;
     }
 
     EditorWindowName EditorPanelTitles::makeWindowID( const utf8* pTitle )

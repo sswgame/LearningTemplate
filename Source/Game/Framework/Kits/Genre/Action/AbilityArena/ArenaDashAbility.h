@@ -25,10 +25,7 @@ namespace sw
 
         void activateAbility( const AbilityEventData* pTriggerEvent ) override;
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 바라보는 쪽으로 탄 `projectile`(`ProjectileCatalog` 의 id — 속도 · 사거리 · 반지름 · 피해)을 쏩니다. 맞은 적에게 `damageEffect`(SetByCaller "Damage" = 탄의 피해)와 `extraEffect` 를 겁니다.
      * @details 스펙은 쏘는 순간 만듭니다 — 날아가는 동안 쏜 쪽이 쓰러져도 공격력 스냅샷과 레벨이 남습니다.
@@ -41,10 +38,7 @@ namespace sw
 
         void activateAbility( const AbilityEventData* pTriggerEvent ) override;
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 대시 이펙트(`dashEffect` — 이동 속도 · 무적)를 자기에게 걸고 `duration` 초 기다렸다가 끝납니다.
      * @details 시간이 걸리는 어빌리티의 예입니다(`waitDelay`). 도는 동안 설정의 `BlockTag` 가 공격을 막고, 이동은 플레이어 컨트롤러가

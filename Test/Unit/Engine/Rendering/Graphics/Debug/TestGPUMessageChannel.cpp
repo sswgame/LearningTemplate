@@ -1,17 +1,18 @@
 #include "pch.h"
 
-#include "Core/Concurrency/atomic.h"
+#include "Core/Base/Constants.h"
+#include "Core/Base/atomic.h"
 #include "Core/Container/vector.h"
 #include "Core/Math/BitUtil.h"
 #include "Core/Memory/Memory.h"
-#include "Core/Registry/RegistrationList.h"
-#include "Core/String/formatString.h"
 
 #include "Engine/Rendering/Graphics/Debug/GPUMessageChannel.h"
 #include "Engine/Rendering/Graphics/Debug/GPUPixelInspectorSubsystem.h"
 #include "Engine/Rendering/Graphics/Debug/RenderTargetRegistrySubsystem.h"
+#include "Engine/Rendering/Graphics/RHI/RHIFormatInfo.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Framework/ThreadTestAccess.h"
 
 SW_TEST_FILE_BEGIN( TestGPUMessageChannel )
 
@@ -22,14 +23,14 @@ namespace
     struct GPUMessageTestUtil
     {
         /** @brief 링 사본에서 순번 @p sequence 의 칸에 기록 하나를 셰이더처럼 적습니다(gpu_message.hlsli `GPUMessage::write`). */
-        static void writeRecord( vector<uint32>& words, uint32 sequence, uint32 id, uint32 x, uint32 y, uint32 argument0 )
+        static void writeRecord( vector<uint32>& listWord, uint32 sequence, uint32 id, uint32 x, uint32 y, uint32 argument0 )
         {
             const uint32 base                            = GPUMessageRingRead::kRecordBase + ( sequence % SW_GPU_MESSAGE_RING_CAPACITY ) * SW_GPU_MESSAGE_RECORD_UINTS;
-            words[base + SW_GPU_MESSAGE_RECORD_ID]       = id;
-            words[base + SW_GPU_MESSAGE_RECORD_X]        = x;
-            words[base + SW_GPU_MESSAGE_RECORD_Y]        = y;
-            words[base + SW_GPU_MESSAGE_RECORD_ARG0]     = argument0;
-            words[base + SW_GPU_MESSAGE_RECORD_SEQUENCE] = sequence + 1u;
+            listWord[base + SW_GPU_MESSAGE_RECORD_ID]       = id;
+            listWord[base + SW_GPU_MESSAGE_RECORD_X]        = x;
+            listWord[base + SW_GPU_MESSAGE_RECORD_Y]        = y;
+            listWord[base + SW_GPU_MESSAGE_RECORD_ARG0]     = argument0;
+            listWord[base + SW_GPU_MESSAGE_RECORD_SEQUENCE] = sequence + 1u;
         }
     };
 } // namespace
@@ -67,6 +68,36 @@ SW_TEST_CASE( GPUMessageTest, RingReadsNewRecordsInOrder )
 }
 
 /**
+ * @brief [GPUMessageTest] 기록의 y 칸 표지가 스레드 · 정점 · 프리미티브 기록을 픽셀 기록과 가른다
+ * @details 변이: `isPixel` 이 NO_COORD 만 거르면 정점 기록이 "pixel 7,4294967294" 로 나온다.
+ */
+SW_TEST_CASE( GPUMessageTest, RecordNamesTheStageItCameFrom )
+{
+    struct Row
+    {
+        uint32      _x;
+        uint32      _y;
+        const utf8* _pWhere;
+    };
+    const Row arrRow[] = {
+        {                      3u,                         4u,     "pixel 3,4"},
+        {                      7u,    SW_GPU_MESSAGE_Y_VERTEX,      "vertex 7"},
+        {                      0u, SW_GPU_MESSAGE_Y_PRIMITIVE,   "primitive 0"},
+        {                     37u,    SW_GPU_MESSAGE_NO_COORD,     "thread 37"},
+        {SW_GPU_MESSAGE_NO_COORD,    SW_GPU_MESSAGE_NO_COORD,     "no thread"},
+    };
+    for ( const Row& row : arrRow )
+    {
+        GPUMessageRecord record;
+        record._x = row._x;
+        record._y = row._y;
+        utf8 arrWhere[constant::buffer::kMax64];
+        record.formatLocation( arrWhere, sizeof( arrWhere ) );
+        SW_EXPECT_EQUAL( string( row._pWhere ), string( arrWhere ) );
+    }
+}
+
+/**
  * @brief [GPUMessageTest] 한 바퀴 넘게 적었으면 넘은 수가 버려지고, 32 비트 카운터가 돌아도 차가 맞는다
  */
 SW_TEST_CASE( GPUMessageTest, RingCountsOverflowAndWraps )
@@ -84,108 +115,6 @@ SW_TEST_CASE( GPUMessageTest, RingCountsOverflowAndWraps )
     SW_EXPECT_EQUAL( 20u, ring._dropped );
     SW_EXPECT_EQUAL( static_cast<uint32>( SW_GPU_MESSAGE_RING_CAPACITY ), static_cast<uint32>( ring._listRecord.size() ) );
     SW_EXPECT_EQUAL( 20u, ring._listRecord[0]._arrArgument[0] ); // 가장 오래된 살아남은 기록
-}
-
-/**
- * @brief [GPUMessageTest] 서식은 쓰는 인자 칸만 종류대로 채우고, `%#` 수와 쓰는 칸 수가 다르면 등록되지 않는다
- */
-SW_TEST_CASE( GPUMessageTest, FormatFillsTypedArgs )
-{
-    const GPUMessageFormat format{
-        90001u,
-        LogLevel::Info,
-        "u %# i %# f %# h %#",
-        { GPUMessageArgument::Uint, GPUMessageArgument::Int, GPUMessageArgument::Float, GPUMessageArgument::Hex },
-        "test.hlsl"
-    };
-    SW_EXPECT_TRUE( format.isConsistent() );
-    GPUMessageRecord record;
-    record._arrArgument[0] = 7u;
-    record._arrArgument[1] = static_cast<uint32>( -3 );
-    record._arrArgument[2] = BitUtil::floatToBits( 0.5f );
-    record._arrArgument[3] = 0xABu;
-    utf8 arrText[128];
-    format.formatArgs( record, arrText, sizeof( arrText ) );
-    utf8 arrExpected[128];
-    formatTruncated( arrExpected, sizeof( arrExpected ), "u 7 i -3 f %# h 0xab", 0.5f ); // 실수 표기는 로그와 같은 formatInto 의 것이다
-    SW_EXPECT_TRUE( string_view( arrText ) == string_view( arrExpected ) );
-
-    // 쓰지 않는 칸을 건너뛴다.
-    const GPUMessageFormat sparse{
-        90002u,
-        LogLevel::Info,
-        "only %#",
-        { GPUMessageArgument::None, GPUMessageArgument::Uint, GPUMessageArgument::None, GPUMessageArgument::None },
-        "test.hlsl"
-    };
-    record._arrArgument[1] = 42u;
-    sparse.formatArgs( record, arrText, sizeof( arrText ) );
-    SW_EXPECT_TRUE( string_view( arrText ) == "only 42" );
-
-    // 잘리는 버퍼에도 끝 문자를 둔다.
-    utf8 arrShort[6];
-    format.formatArgs( record, arrShort, sizeof( arrShort ) );
-    SW_EXPECT_EQUAL( 5u, static_cast<uint32>( string_view( arrShort ).size() ) );
-
-    SW_EXPECT_LOG( "Registration.NullItem" );
-    const GPUMessageFormat mismatched{
-        90003u,
-        LogLevel::Error,
-        "two %# %#",
-        { GPUMessageArgument::Uint, GPUMessageArgument::None, GPUMessageArgument::None, GPUMessageArgument::None },
-        "test.hlsl"
-    };
-    SW_EXPECT_FALSE( mismatched.isConsistent() );
-    SW_EXPECT_FALSE( NamedEntryRegistry<GPUMessageFormat>::subscribeEntry( &mismatched ).isActive() );
-    SW_EXPECT_TRUE( GPUMessageFormat::find( 90003u ) == nullptr );
-}
-
-/**
- * @brief [GPUMessageTest] 엔진 표의 id 는 찾을 수 있고, 같은 id 의 둘째 등록은 거절되며, 뺀 항목은 찾지 못한다
- */
-SW_TEST_CASE( GPUMessageTest, RegistryRejectsDuplicateID )
-{
-    SW_EXPECT_TRUE( GPUMessageFormat::find( SW_GPU_ASSERT_ID_CULL_LOD_LEVEL ) != nullptr );
-    SW_EXPECT_TRUE( GPUMessageFormat::find( SW_GPU_MESSAGE_ID_PRESENT_PIXEL ) != nullptr );
-    // 표의 항목 수는 목록 자체에 묻는다(제품 코드는 세지 않는다).
-    const auto countFormats = []() -> uint32
-    {
-        return GPUMessageFormat::getEntries().withLock( []( const RegistrationList<const GPUMessageFormat>& list )
-        { return list.getCount(); } );
-    };
-    const uint32 before = countFormats();
-
-    const GPUMessageFormat added{
-        90010u,
-        LogLevel::Warning,
-        "value %#",
-        { GPUMessageArgument::Uint, GPUMessageArgument::None, GPUMessageArgument::None, GPUMessageArgument::None },
-        "test.hlsl"
-    };
-    Subscription addedBinding = NamedEntryRegistry<GPUMessageFormat>::subscribeEntry( &added );
-    SW_EXPECT_TRUE( addedBinding.isActive() );
-    SW_EXPECT_EQUAL( before + 1u, countFormats() );
-    SW_EXPECT_TRUE( GPUMessageFormat::find( 90010u ) == &added );
-
-    SW_EXPECT_LOG( "Registration.DuplicateName" );
-    const GPUMessageFormat duplicate{
-        90010u,
-        LogLevel::Error,
-        "other %#",
-        { GPUMessageArgument::Uint, GPUMessageArgument::None, GPUMessageArgument::None, GPUMessageArgument::None },
-        "test.hlsl"
-    };
-    {
-        const Subscription duplicateBinding = NamedEntryRegistry<GPUMessageFormat>::subscribeEntry( &duplicate );
-        SW_EXPECT_FALSE( duplicateBinding.isActive() );
-        SW_EXPECT_TRUE( GPUMessageFormat::find( 90010u ) == &added );
-    }
-    // 거절된 둘째의 구독이 풀려도 먼저 것은 남는다(같은 이름의 다른 객체는 건드리지 않는다).
-    SW_EXPECT_TRUE( GPUMessageFormat::find( 90010u ) == &added );
-
-    addedBinding.reset();
-    SW_EXPECT_TRUE( GPUMessageFormat::find( 90010u ) == nullptr );
-    SW_EXPECT_EQUAL( before, countFormats() );
 }
 
 /**
@@ -214,6 +143,20 @@ SW_TEST_CASE( GPUMessageTest, ReadbackPixelDecodes )
 }
 
 /**
+ * @brief [GPUMessageTest] 첨부가 되는 색 형식은 모두 풀 수 있다
+ * @details 변이: 형식 목록(`SW_RHI_FORMAT_LIST`)에 첨부 형식을 더하고 `findTexelDecoder` 에 갈래를 빠뜨리면 렌더 타깃 창 · `gpu.inspect` 가 그 첨부를 읽지 못한다.
+ */
+SW_TEST_CASE( GPUMessageTest, RenderableColorFormatsDecode )
+{
+    for ( const RHIFormat format : EnumRange<RHIFormat>{} )
+    {
+        const bool bColorAttachment = RHIFormatInfo::isRenderable( format ) && RHIFormatInfo::isDepth( format ) == false;
+        if ( bColorAttachment )
+            SW_EXPECT_TRUE( RenderTargetReadback::isDecodableFormat( format, false ) );
+    }
+}
+
+/**
  * @brief [GPUMessageTest] 픽셀 검사기의 선택은 한 벌로 읽힌다. 게임 스레드가 (n, n) 을 바꿔 쓰는 동안 렌더 스레드가 읽어도 x · y 가 어긋나지 않는다
  */
 SW_TEST_CASE( GPUMessageTest, PixelSelectionReadsAsOneValue )
@@ -221,16 +164,20 @@ SW_TEST_CASE( GPUMessageTest, PixelSelectionReadsAsOneValue )
     GPUPixelInspectorSubsystem inspector;
     inspector.requestPixelInspection( 3u, 4u, "" );
     inspector.selectThread( 5u );
+    inspector.selectVertex( 6u );
+    inspector.selectPrimitive( 7u );
     const GPUMessageSelection picked = inspector.getSelection();
     SW_EXPECT_EQUAL( 3u, picked._pixelX );
     SW_EXPECT_EQUAL( 4u, picked._pixelY );
     SW_EXPECT_EQUAL( 5u, picked._thread );
+    SW_EXPECT_EQUAL( 6u, picked._vertex );
+    SW_EXPECT_EQUAL( 7u, picked._primitive );
 
     // 위의 (3, 4) 를 그대로 두면 쓰는 스레드가 뜨기 전의 읽기가 모두 어긋남으로 세어진다. 같은 값으로 두고 첫 쓰기 뒤에 읽기 시작한다.
     inspector.requestPixelInspection( 0u, 0u, "" );
     atomic<bool> bStarted{ false };
     atomic<bool> bStop{ false };
-    std::thread  writer( [&inspector, &bStarted, &bStop]()
+    thread  writer( ThreadTestAccess::getKey(), "TestWorker", [&inspector, &bStarted, &bStop]()
     {
         for ( uint32 value = 0; bStop.load() == false; ++value )
         {
@@ -240,7 +187,7 @@ SW_TEST_CASE( GPUMessageTest, PixelSelectionReadsAsOneValue )
     } );
     while ( bStarted.load() == false )
     {
-        std::this_thread::yield();
+        ThreadUtil::yield();
     }
     uint32 tornCount = 0;
     for ( uint32 read = 0; read < 20000u; ++read )

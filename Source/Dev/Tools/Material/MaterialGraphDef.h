@@ -50,10 +50,7 @@ namespace sw
         PROPERTY( Tooltip = "Output pin of that node" )
         string _fromPin{};
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 노드의 값 하나입니다. 이름이 설정 칸이면 그 값이고, 입력 핀이면 잇지 않았을 때의 상수입니다(언리얼 노드의 인라인 상수). */
     REFLECT()
     struct SW_DEV_TOOLS_API MaterialGraphValue
@@ -65,10 +62,7 @@ namespace sw
         PROPERTY( Meta = "NotLocalizable", Tooltip = "Text of the value: numbers split by spaces or commas, or a name" )
         string _value{};
     };
-} // namespace sw
 
-namespace sw
-{
     class Texture2D;
     struct MaterialGraphDef;
 
@@ -100,10 +94,7 @@ namespace sw
         /** @brief 입력 핀 @p pin 의 링크입니다. 잇지 않았으면 nullptr 입니다. */
         [[nodiscard]] const MaterialGraphLink* findLink( string_view pin ) const;
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 머티리얼 그래프 파일 하나입니다(`*.matgraph.xml`).
      * @details 출력 노드(`Output`)가 있으면 머티리얼이 되고, `GraphOutput` 이 있으면 다른 그래프가 펼쳐 넣는 하위 그래프입니다(언리얼 Material Function).
@@ -119,7 +110,7 @@ namespace sw
             { kExtension, AssetSuffixRole::Plain },
         };
         /** @brief 머티리얼 그래프 에셋 종류입니다(등록은 `MaterialGraphDef.cpp` 의 `SW_ASSET_TYPE`). 판 0. */
-        static constexpr AssetTypeDef kAssetType{ "MaterialGraph", kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} };
+        static constexpr AssetTypeDesc kAssetType{ "MaterialGraph", kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} };
 
         PROPERTY( Name = "formatVersion", Required, Tooltip = "Schema version of the file" )
         uint32 _formatVersion{ 0 };

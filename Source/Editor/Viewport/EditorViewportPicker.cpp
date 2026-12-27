@@ -26,10 +26,7 @@ namespace sw::editor
             static constexpr Duration kSlowHoverPickInterval = Duration::fromMilliseconds( 100 ); ///< 비싸면 이만큼 간격을 둔다
         };
     } // namespace
-} // namespace sw::editor
 
-namespace sw::editor
-{
     EditorViewportPicker::EditorViewportPicker()
         : _hoveredObjectID{ 0 }
         , _hoverPickDuration{}

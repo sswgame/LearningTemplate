@@ -1,6 +1,6 @@
 /**
  * @file MultiplayerInProcessViewModel.h
- * @brief Multiplayer 창 In process 탭의 ViewModel — 한 프로세스 재생(`NetSimEditorSubsystem`)의 게임 목록 · 진행 상태 · 월드를 모으고(`gather`), 시작 · 멈춤 · 진행 · 입력 초점 명령을 받습니다. ImGui 를 모릅니다.
+ * @brief Multiplayer 창 In process 탭의 ViewModel — 한 프로세스 재생(`NetSimulationEditorSubsystem`)의 게임 목록 · 진행 상태 · 월드를 모으고(`gather`), 시작 · 멈춤 · 진행 · 입력 초점 명령을 받습니다. ImGui 를 모릅니다.
  * @details 세션은 이 확장의 에디터 서브시스템이고 탭이 그리는 프레임에 진행한다(`advance` — 하니스는 탭이 보이는 프레임에만 돈다, ServerDebug S8).
  *          재생 세션이지 씬 문서가 아니라 되돌리기에 남지 않는다(`docs/agents/EditorUI.md` MVVM 계약).
  */
@@ -18,12 +18,12 @@ namespace sw::editor
     /** @brief In process 탭이 한 프레임 그릴 값입니다. 포인터 · 참조를 두지 않는다(MVVM 계약). */
     struct MultiplayerInProcessViewState
     {
-        vector<string> _listGameName{};      ///< 키트 세션을 구현한 게임(`NetSimGameRegistry`). 비면 시작할 수 없다
+        vector<string> _listGameName{};      ///< 키트 세션을 구현한 게임(`NetSimulationGameRegistry`). 비면 시작할 수 없다
         vector<int32>  _listWorldIndex{};    ///< 그릴 월드(0 = 서버)
         string         _lastError{};         ///< 마지막 시작 실패의 이유
         uint64         _tick{ 0 };           ///< 하니스 틱
         int32          _inputFocus{ 0 };     ///< 입력을 받는 월드
-        int32          _maxClientCount{ 0 }; ///< 처음 붙일 클라이언트 수의 상한(`NetSimEditorSubsystem::kMaxClients`)
+        int32          _maxClientCount{ 0 }; ///< 처음 붙일 클라이언트 수의 상한(`NetSimulationEditorSubsystem::kMaxClients`)
         uint8          _bRunning{ SW_FALSE };
     };
 
@@ -53,7 +53,7 @@ namespace sw::editor
         void recordGameInputFocused();
         /** @brief 월드 @p worldIndex 에 입력 초점을 옮깁니다. */
         void setInputFocus( int32 worldIndex );
-        /** @brief 월드 @p worldIndex 의 미리보기 뷰포트(GUI 위젯 — 세션이 들고 있다)입니다. 아직 없으면 nullptr 입니다. */
+        /** @brief 월드 @p worldIndex 의 미리보기 뷰포트(세션이 들고 있다)입니다. 아직 없으면 nullptr 입니다. */
         EditorPreviewViewport* findViewport( int32 worldIndex );
 
     private:

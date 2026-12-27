@@ -75,7 +75,7 @@ namespace sw
 
     bool HoldingCellComponent::jail( CustodyState& custody, GameObject& prisoner )
     {
-        if ( custody.findStage( prisoner.getObjectID() ) != CustodyStage::Arrested )
+        if ( custody.findStage( prisoner.getObjectID() ) != CustodyPhase::Arrested )
             return false;
         Inventory* const pBag    = HoldingCellComponentInternal::findBag( prisoner );
         Inventory* const pLocker = HoldingCellComponentInternal::findBag( getOwner() );
@@ -96,7 +96,7 @@ namespace sw
     {
         const GameObjectHandle handle    = who.getHandle();
         const bool             bReleased = VectorUtil::removeIf( _listCaptive, [handle]( const GameObjectHandle& captive )
-                    { return captive == handle; } ) != 0;
+        { return captive == handle; } ) != 0;
         setCanEverTick( _listCaptive.empty() == false );
         return bReleased;
     }

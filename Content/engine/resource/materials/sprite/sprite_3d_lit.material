@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 3D 장면의 도트 스프라이트(sprite_3d_lit.hlsl) — 3D 광원을 받고 그림 모양의 그림자를 드리운다. -->
+<MaterialDef formatVersion="0" name="Sprite3DLit" shaderPath="guid:86f2d7778bdf4a0bc9eddedb6e36e61c" surfaceModel="Lit" alphaMode="Mask">
+	<_properties>
+		<item name="_color" type="Color" defaultValue="1.0 1.0 1.0 1.0" displayName="Tint Color" group="Sprite"/>
+		<item name="_uvRect" type="Vector4" defaultValue="0.0 0.0 1.0 1.0" displayName="UV Rect" group="Sprite"/>
+		<item name="_swapFrom0" type="Color" defaultValue="0 0 0 0.1" displayName="Swap 0 Source (a = tolerance)" group="Palette Swap" bSrgb="1"/>
+		<item name="_swapFrom1" type="Color" defaultValue="0 0 0 0.1" displayName="Swap 1 Source (a = tolerance)" group="Palette Swap" bSrgb="1"/>
+		<item name="_swapFrom2" type="Color" defaultValue="0 0 0 0.1" displayName="Swap 2 Source (a = tolerance)" group="Palette Swap" bSrgb="1"/>
+		<item name="_swapFrom3" type="Color" defaultValue="0 0 0 0.1" displayName="Swap 3 Source (a = tolerance)" group="Palette Swap" bSrgb="1"/>
+		<item name="_swapTo0" type="Color" defaultValue="0 0 0 0" displayName="Swap 0 Target (a = 0 off)" group="Palette Swap" bSrgb="1"/>
+		<item name="_swapTo1" type="Color" defaultValue="0 0 0 0" displayName="Swap 1 Target (a = 0 off)" group="Palette Swap" bSrgb="1"/>
+		<item name="_swapTo2" type="Color" defaultValue="0 0 0 0" displayName="Swap 2 Target (a = 0 off)" group="Palette Swap" bSrgb="1"/>
+		<item name="_swapTo3" type="Color" defaultValue="0 0 0 0" displayName="Swap 3 Target (a = 0 off)" group="Palette Swap" bSrgb="1"/>
+		<item name="_albedoMap" type="Texture2D" displayName="Sprite Texture" group="Sprite"/>
+		<item name="_pointFilter" type="Bool" defaultValue="1" displayName="Point Filter (pixel art)" group="Sprite"/>
+		<item name="_blurRadius" type="Float" defaultValue="0.0" displayName="Blur Radius (fraction of frame)" group="Sprite"/>
+		<item name="_alphaCutoff" type="Range" defaultValue="0.5" min="0.0" max="1.0" displayName="Alpha Cutoff" group="Sprite"/>
+	</_properties>
+	<_permutations quality="High" shaderLOD="300" usage="StaticMesh" />
+</MaterialDef>

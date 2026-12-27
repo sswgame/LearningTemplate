@@ -19,12 +19,14 @@
 #include "Engine/World/Object/Component/Component.h"
 
 #include "Game/Framework/Client/Panel/RowPanelScreen.h"
+#include "Game/Framework/Runtime/Character/Control/ICommandable.h"
 
 #include "Foundation/Object/GameObjectHandle.h"
 #include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {
+    class BitReader;
     class DialogueRunnerComponent;
     class GameObjectManager;
 
@@ -34,7 +36,7 @@ namespace sw
     {
         Actions = 0, ///< 지금 할 수 있는 일
         Record,      ///< 법정 기록(증거 · 3D 살피기)
-        Log          ///< 지난 대화
+        Log,         ///< 지난 대화
     };
 
     /** @brief 법정 기록의 증거를 3D 로 살필 때 켜는 씬 오브젝트입니다. */
@@ -82,6 +84,8 @@ namespace sw
         /** @brief 지금 쪽의 @p row 번째 줄을 누릅니다. 누를 수 없는 줄은 false 입니다. */
         FUNCTION( DevCommand = "case.pick", Tooltip = "Press a row of the case menu" )
         bool pickRow( int32 row );
+        /** @brief `ICommandable` 포트의 몸통입니다 — 재생이 기록된 메뉴 명령을 다시 냅니다. 메뉴 화면 없이도 돈다. */
+        void receiveCommand( BitReader& reader, const AcceptedGameCommand& accepted );
 
         FUNCTION( Watch = "Case.Page", Tooltip = "Page of the case menu" )
         CaseViewPage getPage() const { return _page; }
@@ -105,9 +109,16 @@ namespace sw
         /** @brief 씬 오브젝트 @p handle 이 켜져 있는지입니다. */
         bool isObjectOn( GameObjectHandle handle ) const;
 
-        void buildRows( vector<PanelRow>& outListRow );
-        void buildActionRows( const DialogueRunnerComponent& runner, vector<PanelRow>& outListRow ) const;
-        void buildRecordRows( const DialogueRunnerComponent& runner, vector<PanelRow>& outListRow ) const;
+        /** @brief 메뉴 명령 하나(줄의 동작 @p verb · id · 인자)를 명령 입구로 냅니다. 재생 중이거나 규칙이 거절하면 false 입니다. */
+        [[nodiscard]] bool submit( int32 verb, const hashed_string& id, int32 argument );
+        /** @brief 메뉴 명령 하나를 러너 · 조사 · 감식에 적용합니다(라이브 · 재생이 함께 쓴다). */
+        bool run( int32 verb, const hashed_string& name, int32 argument );
+        /** @brief 쪽을 바꿉니다. 법정 기록을 떠나면 살피기를 닫고, 지난 대화를 읽는 동안은 손으로 넘기게 한다. */
+        bool applyPage( string_view pageName );
+
+        void populateRows( vector<PanelRow>& outListRow );
+        void populateActionRows( const DialogueRunnerComponent& runner, vector<PanelRow>& outListRow ) const;
+        void populateRecordRows( const DialogueRunnerComponent& runner, vector<PanelRow>& outListRow ) const;
         void handleRow( int32 row );
         /** @brief 줄 목록이 달라졌는지 보는 수입니다. */
         uint64 pollRevision();
@@ -125,5 +136,7 @@ namespace sw
         float3 _witnessBaseRotation{}; ///< 움찔거리기 전 증인의 회전
         PROPERTY( Transient )
         bool _bTwitching{ false }; // NOLINT(sw-bool-flag): 상태 칸이다. 증인이 지금 기울어 있다
+        PROPERTY( Interface = ICommandable )
+        GameCommandReceiverPort<CaseViewComponent> _commandReceiverPort{ *this };
     };
 } // namespace sw

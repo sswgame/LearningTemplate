@@ -58,9 +58,6 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     SW_UI_SCREEN_SWITCH( UIDemo, "UIDemo", 0, &UIDemoScreenSwitchInternal::syncSwitch );
 } // namespace sw

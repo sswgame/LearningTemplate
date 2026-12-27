@@ -15,6 +15,7 @@
 #include "Engine/Base/EngineThreadAccess.h"
 #include "Engine/Base/FormatDesc.h"
 #include "Engine/Base/WorldOrigin.h"
+#include "Engine/Data/Asset/EngineDefaultAssetsSubsystem.h"
 #include "Engine/Data/Content/AssetIO.h"
 #include "Engine/Data/Content/ContentSource.h"
 #include "Engine/Data/Serialization/Serializer/Archive.h"
@@ -46,8 +47,8 @@ namespace sw
 {
     namespace
     {
-        /** @brief 리플레이 키의 내비게이션 상태 바이트입니다. 에이전트 칸(`NavAgentSimulationState`)을 바꾸면 판을 올린다 — 옛 키는 읽지 않고 거절한다. */
-        constexpr FormatDesc kSimulationStateFormat{ "SWNS", 1 };
+        /** @brief 리플레이 키의 내비게이션 상태 바이트입니다(에이전트 칸은 `NavAgentSimulationState`). */
+        constexpr StateFormatDesc kSimulationStateFormat{ "SWNS" };
 
         /** @brief 리플레이 키의 내비게이션 몫입니다. 에이전트는 주인 id 차례입니다. */
         struct NavSimulationState
@@ -183,10 +184,7 @@ namespace sw
             };
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     // 군중 진행(⑤)은 `Navigation` 단계 끝에 워커로 가고 `FlushPostAnimation` 본문 앞에서 마친다(⑥) — 그 사이 `Animation` 단계와 겹친다.
     // 그 일이 만지는 씬 데이터는 내비게이션(군중 · 에이전트 이동 상태)뿐이다. 오브젝트 자리 · 컨트롤러 속도는 ⑥ 이 게임 스레드에서 쓴다.
     SW_SCENE_SUBSYSTEM_WITH_FRAME_JOB( SceneNavigationSubsystem, Navigation, SceneFrameAccess::make( SceneDataKindSet{ SceneDataKind::Navigation, SceneDataKind::Transform }, SceneDataKindSet{}, SceneDataKindSet{ SceneDataKind::Structure } ), FlushPostAnimation, SceneFrameAccess::make( SceneDataKindSet{ SceneDataKind::Navigation }, SceneDataKindSet{}, SceneDataKindSet{} ) )
@@ -272,7 +270,7 @@ namespace sw
             NavAgentCrowdSync::captureAgentState( *pAgent, pCrowd, entry._state );
         }
         Archive arch;
-        arch.writeFormatHead( kSimulationStateFormat );
+        arch.writeFormatHeader( kSimulationStateFormat );
         state.writeState( arch );
         if ( arch.isOk() == false )
         {
@@ -305,7 +303,7 @@ namespace sw
         }
         // 끝까지 읽고 에이전트를 모두 짝지은 뒤에만 입힌다 — 가운데 에이전트에서 깨지면 앞 에이전트만 바뀐 채 남는다.
         Archive arch( bytes.data(), bytes.size() );
-        if ( arch.readFormatHead( kSimulationStateFormat, "navigation state of the replay key" ) == false )
+        if ( arch.readFormatHeader( kSimulationStateFormat, "navigation state of the replay key" ) == false )
             return false;
         NavSimulationState state;
         if ( state.readState( arch ) == false )
@@ -348,7 +346,7 @@ namespace sw
     {
         for ( NavMeshAgentComponent* pAgent : _listAgent )
         {
-            pAgent->shiftOrigin( delta );
+            pAgent->applyWorldOffset( delta );
         }
         for ( NavMeshLinkComponent* pLink : _listLink )
         {
@@ -384,7 +382,7 @@ namespace sw
         if ( _bSettingsLoaded == false )
         {
             _bSettingsLoaded = SW_TRUE;
-            _settings        = NavMeshSettings::getDefault(); // 기동이 읽어 둔 엔진 기본 표(디스크를 읽지 않는다)
+            _settings        = NavMeshSettings::getLoaded( engine::getSubsystem<EngineDefaultAssetsSubsystem>() ); // 기동이 읽어 둔 엔진 기본 표(디스크를 읽지 않는다)
         }
         return _settings;
     }
@@ -482,7 +480,7 @@ namespace sw
     Subscription SceneNavigationSubsystem::registerGeometrySource( INavGeometrySource* pSource )
     {
         // nullptr · 이미 등록한 소스는 목록이 거절한다(같은 소스가 두 번 들면 빼기가 하나만 지워 죽은 포인터가 남는다).
-        return _listGeometrySource.addSubscribed( pSource, "Navigation geometry source" );
+        return _listGeometrySource.subscribe( pSource, "Navigation geometry source" );
     }
 
     void SceneNavigationSubsystem::releaseGeometrySource( INavGeometrySource* pSource )
@@ -710,7 +708,7 @@ namespace sw
         return CookedInstall::Installed;
     }
 
-    NavMeshState* SceneNavigationSubsystem::createRuntime( const hashed_string& agentType, NavMeshArrival arrival )
+    NavMeshState* SceneNavigationSubsystem::createRuntime( const hashed_string& agentType, NavPendingMeshPolicy arrival )
     {
         const ScopedMemoryTag memoryScope{ kSubsystemMemoryTag }; // 틱 밖(에디터 굽기 · 경로 질의의 `ensureNavMesh`)에서도 부른다 — 내비메시는 이 서비스의 몫이다
         SW_PROFILE_SCOPE( "GT.Navigation.createNavMesh" );
@@ -812,7 +810,7 @@ namespace sw
         return _listRuntime.back().get();
     }
 
-    NavMeshState* SceneNavigationSubsystem::getOrCreateRuntime( const hashed_string& agentType, NavMeshArrival arrival )
+    NavMeshState* SceneNavigationSubsystem::getOrCreateRuntime( const hashed_string& agentType, NavPendingMeshPolicy arrival )
     {
         NavMeshState* pRuntime = findRuntime( agentType );
         return pRuntime != nullptr ? pRuntime : createRuntime( agentType, arrival );
@@ -821,7 +819,7 @@ namespace sw
     const INavMesh* SceneNavigationSubsystem::ensureNavMesh( const hashed_string& agentType )
     {
         // 도구 · 테스트 · 쿠킹이 "지금" 마련하는 길이다 — 결과를 그 자리에서 쓰므로 메시를 그 자리에서 읽는다(갱신은 `Defer` 로 기다리지 않는다).
-        NavMeshState* pRuntime = getOrCreateRuntime( agentType, NavMeshArrival::Wait );
+        NavMeshState* pRuntime = getOrCreateRuntime( agentType, NavPendingMeshPolicy::Wait );
         return pRuntime != nullptr ? pRuntime->_pNavMesh.get() : nullptr;
     }
 
@@ -982,12 +980,12 @@ namespace sw
         }
     }
 
-    NavPathTicket SceneNavigationSubsystem::requestPath( const hashed_string& agentType, const float3& start, const float3& end )
+    NavPathHandle SceneNavigationSubsystem::requestPath( const hashed_string& agentType, const float3& start, const float3& end )
     {
         return _pathQueue.request( SceneNavigationSubsystemInternal::makePathJob( _pManager->getWorldOrigin(), agentType, start, end ) );
     }
 
-    NavPathTicket SceneNavigationSubsystem::requestPath( const hashed_string& agentType, const float3& start, const float3& end, const NavQueryFilter& filter )
+    NavPathHandle SceneNavigationSubsystem::requestPath( const hashed_string& agentType, const float3& start, const float3& end, const NavQueryFilter& filter )
     {
         NavPathJob job     = SceneNavigationSubsystemInternal::makePathJob( _pManager->getWorldOrigin(), agentType, start, end );
         job._filter        = filter;
@@ -995,7 +993,7 @@ namespace sw
         return _pathQueue.request( std::move( job ) );
     }
 
-    PathRequestState SceneNavigationSubsystem::takePathResult( NavPathTicket& inoutTicket, NavPath& outPath )
+    PathRequestState SceneNavigationSubsystem::takePathResult( NavPathHandle& inoutTicket, NavPath& outPath )
     {
         NavPathJob             job;
         const PathRequestState state = _pathQueue.takeResult( inoutTicket, job );
@@ -1007,13 +1005,13 @@ namespace sw
         return state;
     }
 
-    bool SceneNavigationSubsystem::findNearestPoint( const hashed_string& agentType, const float3& position, NavLocation& outLocation ) const
+    bool SceneNavigationSubsystem::tryGetNearestPoint( const hashed_string& agentType, const float3& position, NavLocation& outLocation ) const
     {
         const NavMeshState* pRuntime = findRuntime( agentType );
         if ( pRuntime == nullptr )
             return false;
         const WorldOrigin& origin = _pManager->getWorldOrigin();
-        if ( pRuntime->_pNavMesh->findNearestPoint( origin.toAbsolute( position ), pRuntime->_searchExtent, pRuntime->_filter, outLocation ) == false )
+        if ( pRuntime->_pNavMesh->tryGetNearestPoint( origin.toAbsolute( position ), pRuntime->_searchExtent, pRuntime->_filter, outLocation ) == false )
             return false;
         outLocation._position = origin.toLocal( outLocation._position );
         return true;
@@ -1045,7 +1043,7 @@ namespace sw
     {
         const bool bAnything = _listAgent.empty() == false || _listObstacle.empty() == false || _listSurface.empty() == false || _listRuntime.empty() == false ||
                                _listLink.empty() == false;
-        _waitingMeshCount = 0; // 이번 갱신에 미룬 마련만 센다(사라진 표면 · 에이전트의 옛 기다림이 남지 않게)
+        _waitingMeshCount    = 0; // 이번 갱신에 미룬 마련만 센다(사라진 표면 · 에이전트의 옛 기다림이 남지 않게)
         SW_PROFILE_SCOPE( "GT.Navigation.tick" );
         // ⓪ 지난 프레임에 넘긴 경로 질의를 수확한다 — 내비메시가 없어도 돈다(요청자는 `Failed` 결과를 받아야 기다림이 끝난다).
         const NavMeshWriteAccess access = completeNavMeshReads();
@@ -1061,17 +1059,17 @@ namespace sw
             collectSurfaceAgentTypes( _listSurfaceAgentTypeScratch );
             for ( const hashed_string& agentType : _listSurfaceAgentTypeScratch )
             {
-                (void)getOrCreateRuntime( agentType, NavMeshArrival::Defer );
+                (void)getOrCreateRuntime( agentType, NavPendingMeshPolicy::Defer );
             }
         }
         // 순서에 뜻이 있다 — 끝난 타일 끼우기는 읽는 워커가 없는 이 자리(⓪ 의 증표)에서만, 새 일(베이크 · 경로 질의 · 군중)은 끼운 뒤에 넘긴다.
         _tileRebaker.updateObstacles( _listRuntime, _listObstacle, getSettings()._obstacleMoveThreshold );
-        processDirtyAreas( NavMeshArrival::Defer );
+        processDirtyAreas( NavPendingMeshPolicy::Defer );
         updateTileStreaming( access );
         if ( _bFinishTileJobs == SW_TRUE )
         {
             // 키를 뜨거나 입힌 뒤에는 재베이크 줄과 장애물 캐시 줄을 그 자리에서 비운다(`_bFinishTileJobs`). 메시를 읽느라 마련이 밀렸거나 영역이 남았으면 표시를 두고 다음 갱신이 다시 비운다.
-            finishTileJobs( access, NavMeshArrival::Defer );
+            finishTileJobs( access, NavPendingMeshPolicy::Defer );
             _bFinishTileJobs = _waitingMeshCount > 0 || _tileRebaker.getPendingAreaCount() > 0 ? SW_TRUE : SW_FALSE;
         }
         else
@@ -1098,7 +1096,7 @@ namespace sw
         return NavMeshWriteAccess{ _pathQueue.complete() };
     }
 
-    void SceneNavigationSubsystem::processDirtyAreas( NavMeshArrival arrival )
+    void SceneNavigationSubsystem::processDirtyAreas( NavPendingMeshPolicy arrival )
     {
         _tileRebaker.processDirtyAreas( _listRuntime, _listObstacle, *_pManager, _settings, _listGeometrySource.getItems(), arrival );
     }
@@ -1112,7 +1110,7 @@ namespace sw
             return;
         const span<const StreamingSource> listSource       = streaming.getActiveSources();
         const float32                     unloadMargin     = streaming.getUnloadMargin();
-        const bool                        bFinishEachFrame = engine::getRunPolicy().shouldFinishAssetJobsEachFrame();
+        const bool                        bFinishEachFrame = DeterministicRunUtil::getRunPolicy().shouldFinishAssetJobsEachFrame();
 
         // 셀이 오르내렸으면 그 구역의 입력이 바뀌었다 — 기하를 다시 모으고 닿은 타일의 입력 해시를 다시 잰다(언리얼 내비 타일 무효화).
         vector<StreamingCellBounds> listChangedBounds;
@@ -1144,7 +1142,7 @@ namespace sw
             {
                 shared_ptr<NavMeshGeometry> pGeometry        = make_shared<NavMeshGeometry>();
                 const uint32                pendingMeshCount = NavGeometryCollector::collectGeometry( SceneIterationKey{}, *_pManager, runtime._pSurface, _settings, _listGeometrySource.getItems(),
-                                                                                                      NavMeshArrival::Defer, *pGeometry );
+                                                                                                      NavPendingMeshPolicy::Defer, *pGeometry );
                 if ( pendingMeshCount > 0 )
                 {
                     bChangeConsumed = false; // 오른 셀의 메시를 아직 읽는 중이다 — 덜 모인 기하로 재지 않고 다음 갱신에 다시 모은다
@@ -1170,7 +1168,7 @@ namespace sw
                 const shared_ptr<NavStreamTile::Read> pRead = make_shared<NavStreamTile::Read>();
                 tile._readHandle                            = AssetIO::readBinaryAssetAsync( AssetID{ runtime._streamPath }, ByteRange{ tile._range._offset, tile._range._size }, priority,
                                                                                              SW_DELEGATE_LAMBDA( AssetReadCompleteDelegate, [pRead]( bool bSuccess, vector<uint8>& bytes )
-                                           {
+                {
                     if ( bSuccess )
                         pRead->getValueToFill().swap( bytes );
                     pRead->publish( bSuccess ? AsyncLoadState::Ready : AsyncLoadState::Failed );
@@ -1294,13 +1292,13 @@ namespace sw
     {
         const NavMeshWriteAccess access = completeNavMeshReads();
         _tileRebaker.updateObstacles( _listRuntime, _listObstacle, getSettings()._obstacleMoveThreshold );
-        finishTileJobs( access, NavMeshArrival::Wait ); // 그 자리에서 끝내는 길이다(테스트 · 쿠킹). 메시를 기다려 영역도 남지 않는다
+        finishTileJobs( access, NavPendingMeshPolicy::Wait ); // 그 자리에서 끝내는 길이다(테스트 · 쿠킹). 메시를 기다려 영역도 남지 않는다
     }
 
-    void SceneNavigationSubsystem::finishTileJobs( const NavMeshWriteAccess& access, NavMeshArrival arrival )
+    void SceneNavigationSubsystem::finishTileJobs( const NavMeshWriteAccess& access, NavPendingMeshPolicy arrival )
     {
         // 영역은 세지 않는다. `Defer` 면 메시를 읽는 동안 영역이 남아 반복이 끝나지 않는다(남은 영역은 부른 쪽이 본다).
-        const auto countRuntimeTiles = [this]()
+        const auto countRuntimeTiles = [this]
         {
             size_t count = 0;
             for ( const unique_ptr<NavMeshState>& pRuntime : _listRuntime )
@@ -1361,7 +1359,7 @@ namespace sw
                 pRuntime = nullptr;
             }
             if ( pRuntime == nullptr )
-                pRuntime = getOrCreateRuntime( agent._agentType, NavMeshArrival::Defer );
+                pRuntime = getOrCreateRuntime( agent._agentType, NavPendingMeshPolicy::Defer );
             // 기하의 메시를 아직 읽는 중이라 마련을 미뤘다 — 실패로 두지 않고 다음 갱신에 다시 마련한다(목적지는 그대로 기다린다).
             if ( pRuntime == nullptr && _waitingMeshCount > 0 )
                 continue;
@@ -1381,7 +1379,7 @@ namespace sw
             return;
         SW_PROFILE_SCOPE( "GT.Navigation.launchCrowd" );
         _crowdDeltaTime = deltaTime.count();
-        // 종류 하나의 군중은 일 하나가 진행하고 회피 샘플만 그 안에서 작업 풀에 나눈다(`DetourNavCrowd`). 종류끼리는 서로 모르므로 같이 돈다. 결과는 스레드 수와 상관없다.
+        // 종류 하나의 군중은 일 하나가 진행하고 에이전트별 단계를 그 안에서 작업 풀에 나눈다(`DetourNavCrowd`). 합류가 기다리는 시간은 이 일의 길이에서 그 사이의 애니메이션 단계를 뺀 만큼이다. 종류끼리는 서로 모르므로 같이 돈다. 결과는 스레드 수와 상관없다.
         // 띄움 · 합류 자리: 이번 틱의 목적지가 들어가야 해 더 일찍 못 띄우고, 결과(컨트롤러 속도)가 이번 물리에 들어야 해 더 늦게 못 합친다(미루면 한 프레임 지연 · 재생 상태에 비행 중 군중).
         for ( const unique_ptr<NavMeshState>& pRuntime : _listRuntime )
         {
@@ -1406,8 +1404,8 @@ namespace sw
         SW_PROFILE_SCOPE( "GT.Navigation.writeAgents" );
         _listAgentTransformWrite.clear();
         _listWrittenAgent.clear();
-        // 에이전트마다 독립인 쓰기는 워커로 나눈다 — 본문은 군중(진행이 끝나 읽기만 한다)과 자기 에이전트의 트랜스폼을 읽고, 자기 에이전트 칸과
-        // `_listAgentWriteResult[index]` 에만 쓴다. 세터 · 군중 쓰기 · 링크 찾기와 쓰기 목록은 아래 반복이 `_listAgent` 순서로 한다(결과는 직렬과 같다).
+        // 에이전트마다 독립인 쓰기는 워커로 나눈다 — 본문은 군중(진행이 끝나 읽기만 한다)과 자기 에이전트의 트랜스폼을 읽고, 자기 에이전트 칸 ·
+        // 자기 컨트롤러의 잠근 입력 칸(속도)과 `_listAgentWriteResult[index]` 에만 쓴다. 세터 · 군중 쓰기 · 링크 찾기와 쓰기 목록은 아래 반복이 `_listAgent` 순서로 한다(결과는 직렬과 같다).
         _listAgentWriteResult.resize( _listAgent.size() );
         engine::parallelFor( span<NavAgentWriteResult>( _listAgentWriteResult ), ParallelSchedule::byCost(), [this]( uint32 index, NavAgentWriteResult& outResult )
         {
@@ -1415,8 +1413,9 @@ namespace sw
             outResult                    = NavAgentWriteResult{};
             if ( agent._crowdAgentID == NavCrowdAgentID{} || agent._crowdIndex >= _listRuntime.size() )
                 return;
-            if ( NavAgentCrowdSync::canWriteOnWorker( agent ) )
-                outResult = NavAgentCrowdSync::writeAgentResult( agent, *_listRuntime[agent._crowdIndex], _crowdDeltaTime );
+            NavMeshState& runtime = *_listRuntime[agent._crowdIndex];
+            if ( NavAgentCrowdSync::canWriteOnWorker( agent, *runtime._pCrowd ) )
+                outResult = NavAgentCrowdSync::writeAgentResult( agent, runtime, _crowdDeltaTime );
             else
                 outResult._bNeedsGameThread = true;
         } );
@@ -1455,10 +1454,7 @@ namespace sw
             return;
         _debugView.updateSolidView( *_pManager, bShown, _listRuntime, _listAgent );
     }
-} // namespace sw
 
-namespace sw
-{
     void NavDebugView::drawLines( IPhysicsDebugRenderer& renderer, uint32 flags, const WorldOrigin& origin, const vector<unique_ptr<NavMeshState>>& listRuntime,
                                   const vector<NavMeshObstacleComponent*>& listObstacle, const vector<NavMeshAgentComponent*>& listAgent )
     {

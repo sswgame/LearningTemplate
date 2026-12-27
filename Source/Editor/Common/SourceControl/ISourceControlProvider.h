@@ -20,10 +20,7 @@ namespace sw::editor
         string _owner;
         string _id;
     };
-} // namespace sw::editor
 
-namespace sw::editor
-{
     /** @brief 작업 트리의 바뀐 파일 하나의 상태입니다(git porcelain 의 두 글자를 뜻으로 바꾼 것). */
     ENUM()
     enum class SourceControlChangeKind : uint8
@@ -33,7 +30,7 @@ namespace sw::editor
         Deleted    ENUMERATOR( DisplayName = "Deleted" ),         ///< 지웠다
         Renamed    ENUMERATOR( DisplayName = "Renamed" ),         ///< 이름을 바꿨다(`_originalPath` 가 옛 경로)
         Untracked  ENUMERATOR( DisplayName = "New (untracked)" ), ///< 버전 관리 밖의 새 파일 — 되돌리기는 파일을 지우는 일이라 하지 않는다
-        Conflicted ENUMERATOR( DisplayName = "Conflict" )         ///< 병합 충돌 — 손으로 푼다
+        Conflicted ENUMERATOR( DisplayName = "Conflict" ),        ///< 병합 충돌 — 손으로 푼다
     };
 
     /** @brief 바뀐 파일 하나입니다. 경로는 저장소 루트 기준 `/` 구분입니다. */
@@ -67,10 +64,7 @@ namespace sw::editor
         /** @brief 이 변경을 되돌릴 수 있으면 true 입니다 — 추적 파일의 고침 · 지움 · 이름 바꾸기 · 더하기(색인)만. 추적 밖 파일과 충돌은 되돌리지 않는다. */
         static bool canRevert( const SourceControlChange& change );
     };
-} // namespace sw::editor
 
-namespace sw::editor
-{
     /**
      * @class ISourceControlProvider
      * @brief 버전 관리 공급자(언리얼 `ISourceControlProvider` 의 작은 버전) — 잠금 목록 · 잠그기 · 풀기 명령과 그 출력 해석만 듭니다.
@@ -97,10 +91,7 @@ namespace sw::editor
         /** @brief 바뀐 파일 목록 · diff · 이력 · 되돌리기를 할 수 있으면 true 입니다(git 공급자). 명령은 `GitChangeCommands` 다. */
         virtual bool canTrackChanges() const = 0;
     };
-} // namespace sw::editor
 
-namespace sw::editor
-{
     /**
      * @brief 잠그기가 없는 공급자입니다. 버전 관리가 없으면 아무것도 하지 않고(`createNoneProvider`, 읽기 전용 표시는 파일 속성만으로 한다),
      *        LFS 없이 git 만 있으면 바뀐 파일 · diff · 이력 · 되돌리기만 한다(`createGitProvider`, 작업 트리 질의는 git 만으로 된다).
@@ -135,10 +126,7 @@ namespace sw::editor
         const utf8* _pName;
         uint8       _bTracksChanges : 1;
     };
-} // namespace sw::editor
 
-namespace sw::editor
-{
     /**
      * @brief git LFS 잠금(`git lfs lock` · `unlock` · `locks --json`)을 쓰는 공급자입니다.
      * @details `lockable` 로 표시한 파일(.gitattributes)은 잠그기 전까지 git 이 읽기 전용으로 둔다 — 에디터는 그 속성을 읽기 전용 표시로 보여 준다.

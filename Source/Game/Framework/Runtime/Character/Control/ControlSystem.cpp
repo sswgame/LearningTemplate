@@ -2,6 +2,7 @@
 
 #include "Game/Framework/Runtime/Character/Control/ControlSystem.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/BuildConfig.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Math/OrientationUtil.h"
@@ -9,14 +10,15 @@
 
 #include "Engine/Platform/Input/InputSubsystem.h"
 #include "Engine/Platform/Input/Map/GameInputView.h"
-#include "Engine/World/Object/GameObject/DerivedKey.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.inl"
 #include "Engine/World/Object/GameObject/GameObjectManagerResolve.inl"
 #include "Engine/World/Object/GameObject/Registry/ComponentRegistry.h"
+#include "Engine/World/Object/GameObject/SpawnedChildKey.h"
+#include "Engine/World/Object/GameObject/Tick/SceneTimeClocks.h"
 #include "Engine/World/Object/Prefab/PrefabCache.h"
-#include "Engine/World/Scene/SceneObjectHash.h"
+#include "Engine/World/Scene/GameObjectHash.h"
 
 #include "Game/Framework/Runtime/Base/GameFrameworkSceneIterationAccess.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
@@ -59,10 +61,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     ControlSystem::ControlSystem()
         : _history{}
         , _listAutoPossessPawn{}
@@ -77,6 +76,7 @@ namespace sw
         , _listPendingCommandByte{}
         , _tickStateHash{ 0 }
         , _tick{ 0 }
+        , _tickHolderCount{ 0 }
         , _bRecording{ SW_FALSE }
         , _bMeasureStateHash{ SW_FALSE }
         , _bCommandTrackOpen{ SW_FALSE }
@@ -99,19 +99,35 @@ namespace sw
         return manager.findFrameSystem<ControlSystem>();
     }
 
-    void ControlSystem::collectStateObjects( const GameObjectManager& manager, vector<SceneObjectHash>& outListObject )
+    void ControlSystem::collectStateObjects( const GameObjectManager& manager, vector<GameObjectHash>& outListObject )
     {
-        SceneObjectHash::collectObjects( GameFrameworkSceneIterationAccess::getKey(), manager, outListObject );
+        GameObjectHash::collectObjects( GameFrameworkSceneIterationAccess::getKey(), manager, outListObject );
     }
 
     uint64 ControlSystem::computeStateHash( const GameObjectManager& manager )
     {
-        return SceneObjectHash::compute( GameFrameworkSceneIterationAccess::getKey(), manager );
+        return GameObjectHash::compute( GameFrameworkSceneIterationAccess::getKey(), manager );
     }
 
     void ControlSystem::releaseIfUnused( GameObjectManager& manager )
     {
-        manager.removeFrameSystemIfUnused<ControlSystem, PawnComponent, ControllerComponent>();
+        const ControlSystem* pControl = find( manager );
+        if ( pControl != nullptr && pControl->_tickHolderCount == 0 )
+            manager.removeFrameSystemIfUnused<ControlSystem, PawnComponent, ControllerComponent>();
+    }
+
+    void ControlSystem::holdTick( GameObjectManager& manager )
+    {
+        ++getOrCreate( manager )._tickHolderCount;
+    }
+
+    void ControlSystem::releaseTick( GameObjectManager& manager )
+    {
+        ControlSystem* pControl = find( manager );
+        if ( pControl == nullptr )
+            return; // 씬을 비우는 중이다(시스템이 먼저 떨어진다)
+        --pControl->_tickHolderCount;
+        releaseIfUnused( manager );
     }
 
     PlayerControllerComponent* ControlSystem::getOrCreatePlayerController( GameObjectManager& manager, uint32 playerIndex )
@@ -239,6 +255,12 @@ namespace sw
         queued._pawn          = pawn;
     }
 
+    void ControlSystem::cancelQueuedPossess( const TComponentHandle<ControllerComponent>& releasingController, const TComponentHandle<PawnComponent>& pawn )
+    {
+        VectorUtil::removeIf( _listQueuedPossess, [&releasingController, &pawn]( const QueuedPossess& queued )
+        { return queued._pawn == pawn || ( queued._pawn.isValid() == false && queued._controller == releasingController ); } );
+    }
+
     SceneFrameAccess ControlSystem::getFrameAccess() const
     {
         SceneFrameAccess access{};
@@ -255,14 +277,19 @@ namespace sw
         // 여기서 조종자가 의도를 내면 기록 조종자가 트랙을 한 칸 넘기고 AI 가 판단을 돌려, 키를 되돌린 뒤 dt 0 프레임을 지난 재생이 첫 틱부터 기록과 갈렸다.
         // 언리얼도 일시 정지 동안 폰 · AI 컨트롤러를 틱하지 않는다(`bTickEvenWhenPaused` 를 켠 액터만 돈다).
         if ( ( deltaTime > GameSeconds{} ) == false )
+        {
+            // 세계보다 빠른 시계만 도는 추가 걸음: 조종자는 세계 걸음마다 한 번 판단한다(리플레이는 세계 틱마다 의도 하나를 적는다).
+            // 빠른 폰은 누르고 있는 입력을 이어 쓰고 발동은 첫 걸음에만 본다.
+            clearRepeatedTriggers( manager );
             return;
-        // 리플레이 해시는 기록과 재생 모두 여기서만 잰다(이 틱의 판단 전 상태). 재생 세계는 이 값을 틱 뒤에 읽는다(`IIntentRewindWorld::stepReplayTick`).
+        }
+        // 리플레이 해시는 기록과 재생 모두 여기서만 잰다(이 틱의 판단 전 상태). 재생 세계는 이 값을 틱 뒤에 읽는다(`IIntentRewindTarget::stepReplayTick`).
         // 언리얼 데모 재생은 패킷을 다시 틀어 해시로 견주지 않는다. 의도 재생은 결정성에 기대므로 갈라짐을 틱마다 같은 자리에서 잡는다.
         const bool bReplayTick = _pReplayRecorder != nullptr;
         if ( bReplayTick || _bMeasureStateHash == SW_TRUE )
         {
-            SceneObjectHash::collectObjects( GameFrameworkSceneIterationAccess::getKey(), manager, _listTickObject );
-            _tickStateHash = SceneObjectHash::fold( _listTickObject );
+            GameObjectHash::collectObjects( GameFrameworkSceneIterationAccess::getKey(), manager, _listTickObject );
+            _tickStateHash = GameObjectHash::fold( _listTickObject );
             if ( bReplayTick )
             {
                 _pReplayRecorder->recordStateHash( _tickStateHash );
@@ -325,6 +352,18 @@ namespace sw
         // dt 0 프레임은 첫머리에서 돌아갔으니 틱도 세지 않는다. 물리 · 캐릭터는 멈춰 있는데 틱만 오르면 틱의 함수로 자리를 내는 바닥(`InterpToMovementComponent`)이
         // 혼자 앞서 간다. 언리얼 GameState 의 서버 월드 시각도 일시 정지 동안 흐르지 않는다.
         ++_tick;
+    }
+
+    void ControlSystem::clearRepeatedTriggers( GameObjectManager& manager )
+    {
+        const SceneTimeClocks& clocks = manager.getTimeClocks();
+        if ( clocks.isExtraStep() == false )
+            return;
+        for ( PawnComponent* pPawn : manager.getComponentRegistry().getAll<PawnComponent>() )
+        {
+            if ( pPawn != nullptr && clocks.isSteppedOut( pPawn->getOwner().getTimeClock() ) == false )
+                pPawn->clearTriggers();
+        }
     }
 
     void ControlSystem::applyQueuedPossess( GameObjectManager& manager )
@@ -477,7 +516,7 @@ namespace sw
         pController->setSpawnedForPawn( bSpawnedForPawn );
         // 폰이 세운 파생으로 적는다. 스냅숏에 실으면 복원한 폰이 새 조종자를 또 세워 이어 하기마다 쥐지 않은 조종자가 남고, 파생으로 적으면 그 상태가 폰 오브젝트 상태에 실린다.
         if ( bSpawnedForPawn )
-            pawn.recordDerived( pController->getOwner(), PawnComponent::kSpawnedControllerKey );
+            pawn.recordSpawnedChild( pController->getOwner(), PawnComponent::kSpawnedControllerKey );
         pController->possess( pawn );
     }
 } // namespace sw

@@ -29,10 +29,7 @@ namespace sw
         Float,    ///< 성분 1 ~ 4 개의 실수입니다(float32, float64, float2, float3, float4).
         Discrete, ///< 정수, 불리언, 열거형, 텍스트입니다. 키 사이에서 보간하지 않고 키에서 바뀝니다.
     };
-} // namespace sw
 
-namespace sw
-{
     /** @struct UIAnimatedValue @brief 움직이는 값 하나입니다. 실수 성분(보간)이거나 텍스트(단계)입니다. */
     struct SW_API UIAnimatedValue
     {
@@ -45,10 +42,7 @@ namespace sw
         /** @brief 두 값 사이의 값을 반환합니다(@p weight 0 은 @p from, 1 은 @p to). 실수 성분만 섞고, 텍스트는 @p weight 가 1 이면 @p to, 아니면 @p from 입니다. */
         static UIAnimatedValue blend( const UIAnimatedValue& from, const UIAnimatedValue& to, float32 weight, uint32 componentCount );
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @struct UIAnimatedProperty
      * @brief 위젯 타입 기준으로 해석한 프로퍼티 경로(`_opacity`, `_renderTransform._translation`, `_slot._widthOverride`)입니다.
@@ -58,6 +52,10 @@ namespace sw
      */
     struct SW_API UIAnimatedProperty
     {
+
+        /** @brief 곡선 @p curve 로 진행 @p normalizedTime(0 ~ 1)의 가중치를 구합니다(`BlendCurveDef::evaluateEasing`, 지수 2). 넘치는 곡선은 0..1 밖 값을 낸다. */
+        static float32 evaluateCurve( BlendCurve curve, float32 normalizedTime );
+
         UIPropertyPath      _path{}; ///< 루트 필드부터 잎 필드까지의 연쇄입니다.
         UIAnimatedValueKind _kind{ UIAnimatedValueKind::None };
         uint8               _componentCount{ 0 };                        ///< Float 의 성분 수입니다(1 ~ 4).
@@ -79,6 +77,4 @@ namespace sw
         [[nodiscard]] bool writeValue( Widget& widget, const UIAnimatedValue& value ) const;
     };
 
-    /** @brief 곡선 @p curve 로 진행 @p normalizedTime(0 ~ 1)의 가중치를 구합니다(`BlendCurveDef::evaluateEasing`, 지수 2). 넘치는 곡선은 0..1 밖 값을 낸다. */
-    SW_API float32 evaluateUICurve( BlendCurve curve, float32 normalizedTime );
 } // namespace sw

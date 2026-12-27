@@ -4,7 +4,7 @@
  * @details 요청 · 시작 · 멈춤 · 끝 알림은 반사 프로브 세션과 같은 틀(`EditorBakeSubsystem`)이 맡는다. 이 세션은 프레임마다 정해진 시간(`EditorBakeSubsystem::kFrameBudget`) 안에서
  *          프로브를 베이크하고(`LightProbeBakeJob::step`), 상태줄 항목(`EditorStatusBarItems.cpp`)이 진행과 Cancel 단추를 보인다. 에디터는 베이크하는 동안 멈추지 않는다.
  *          레이는 볼륨마다 씬의 정적 콜라이더로 새로 세운 가림 씬(`_pOccluders`, `LightProbeBakeInput::collectInput`)에 쏜다. 편집 중에는 플레이 물리 씬이 없다.
- *          베이크하는 동안 씬 편집을 막는다(`EditorPlaySessionSubsystem::holdSceneEdits` — 인스펙터 · 기즈모 · Undo 가 잠긴다). 베이크하는 볼륨과 결과를 받을 오브젝트가 그대로여야 하고,
+ *          베이크하는 동안 씬 편집을 막는다(`EditorPlaySessionSubsystem::lockSceneEdits` — 인스펙터 · 기즈모 · Undo 가 잠긴다). 베이크하는 볼륨과 결과를 받을 오브젝트가 그대로여야 하고,
  *          세운 뒤의 편집은 가림 씬에 들지 않기 때문이다. 가림 씬은 베이크의 사본이라 게임 스레드가 갱신하지 않는다(작업 스레드로 옮기는 일은 남음).
  *          볼륨마다 끝나면 파일을 쓰고 볼륨에 넘긴다(앞서 끝난 볼륨은 취소해도 남는다).
  *          결과 파일은 씬 파일 옆 `<씬 이름>.<오브젝트 이름(소문자)>.probes` 이고 볼륨의 `_probeDataPath` 에 적는다. 씬을 저장해야 경로가 남으므로 씬을 고친 것으로 표시한다.
@@ -29,7 +29,7 @@ namespace sw::editor
     class EditorLightProbeBakeSubsystem final : public EditorBakeSubsystem
     {
     public:
-        SW_SUBSYSTEM_NAME( "EditorLightProbeBakeSubsystem" );
+        SW_SUBSYSTEM_NAME( "EditorLightProbeBakeSubsystem", MemoryTag::Editor );
 
         EditorLightProbeBakeSubsystem();
 

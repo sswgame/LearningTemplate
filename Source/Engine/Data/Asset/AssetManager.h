@@ -15,7 +15,7 @@
  */
 #pragma once
 #include "Core/Base/Macros.h"
-#include "Core/Concurrency/atomic.h"
+#include "Core/Base/atomic.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Subscription.h"
@@ -34,6 +34,7 @@
 
 namespace sw
 {
+    class IContentFileSource;
     class PackManager;
 
     /**
@@ -44,10 +45,10 @@ namespace sw
     {
     public:
         /** @brief 서브시스템 이름입니다(다른 선언의 의존 칸이 이 상수를 가리킨다). */
-        SW_SUBSYSTEM_NAME( "Asset" );
-        static constexpr MemoryTag kSubsystemMemoryTag = MemoryTag::Asset;
-        /** @brief 빈 매니저로 만듭니다. initialize() 전에 바인딩해도 됩니다. */
-        AssetManager();
+        SW_SUBSYSTEM_NAME( "Asset", MemoryTag::Asset );
+        /** @brief 빈 매니저로 만듭니다. initialize() 전에 바인딩해도 됩니다. 팩은 @p fileSource 로 연다(이 매니저보다 오래 산다). */
+        explicit AssetManager( const IContentFileSource& fileSource );
+        explicit AssetManager( const IContentFileSource&& fileSource ) = delete; // 빌려 든다 — 임시 객체는 만든 줄에서 사라진다
         /** @brief 캐시를 해제합니다. */
         ~AssetManager() override;
 
@@ -137,7 +138,7 @@ namespace sw
          *          가상 함수 테이블도 같이 사라진다(남기면 다음 종료나 비우기가 사라진 코드로 점프한다. 언로드 훑기가 마지막 그물이다).
          *          nullptr · 같은 포인터 · 같은 종류 이름의 둘째 캐시면 빈 구독입니다.
          * @param pCache  구독보다 오래 사는 캐시.
-         * @param pReload 핫 리로드 함수(`getAssetCacheReloadFunction<캐시 형식>()`). 다시 읽을 파일이 없으면 nullptr.
+         * @param pReload 핫 리로드 함수(`AssetCacheRegistrationUtil::getReloadFunction<캐시 형식>()`). 다시 읽을 파일이 없으면 nullptr.
          */
         [[nodiscard]] Subscription registerAssetCache( AssetCacheBase* pCache, AssetCacheReloadFunction pReload );
         /** @brief 등록된 캐시 목록을 반환합니다. 소유하지 않습니다. */
@@ -222,7 +223,7 @@ namespace sw
         /**
          * @brief 걸린 에셋 일(로드 태스크 · 스트리밍 큐 태스크 · 비동기 IO)이 한꺼번에 빌 때까지 기다립니다(게임 스레드, 프레임 경계, 결정적 실행만).
          * @details 셋은 서로를 낳는다(로드가 다른 로드를, IO 완료가 해제 태스크를) — 그래서 셋이 함께 빌 때까지 되풀이한다. 기한은 없다(오래 걸리면
-         *          `TaskSubsystem::waitStage` 가 남은 태스크를 주기적으로 오류로 남긴다). 엔진 전체 대기(`waitAll`)는 무관한 백그라운드 일까지 기다려 쓰지 않는다.
+         *          `TaskSubsystem::waitTaskGroup` 가 남은 태스크를 주기적으로 오류로 남긴다). 엔진 전체 대기(`waitAll`)는 무관한 백그라운드 일까지 기다려 쓰지 않는다.
          */
         void finishPendingAssetJobs();
 
@@ -264,7 +265,7 @@ namespace sw
 
     private:
         mutable mutex                      _loadStageMutex;
-        TaskStageHandle _loadStage         SW_GUARDED_BY( _loadStageMutex ); ///< 워커 로드 태스크의 단계(처음 낼 때 만들고 다시 쓴다 — `addLoadTask`)
+        TaskGroupHandle _loadStage         SW_GUARDED_BY( _loadStageMutex ); ///< 워커 로드 태스크의 단계(처음 낼 때 만들고 다시 쓴다 — `addLoadTask`)
         vector<unique_ptr<AssetCacheBase>> _listOwnedAssetCache;             ///< 기능 폴더가 등록한 소유 캐시(`SW_BUILT_IN_ASSET_CACHE`)다. 매니저마다 하나씩 가진다
         unique_ptr<PackManager>            _pPackManager;
         unique_ptr<PackChunkLoader>        _pPackChunks;           ///< 기동 팩을 올린 뒤 만든다(`mountStartupPacks`) — 씬 청크를 받고 마운트한다

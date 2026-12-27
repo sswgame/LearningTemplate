@@ -65,10 +65,7 @@ namespace sw
 
         SurfaceChannelDef();
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 표면 채널 표입니다. 파일에서 읽는 길은 공유 캐시 하나다(`SharedAssetCache<SurfaceChannelTable>::acquire`). */
     class SW_API SurfaceChannelTable
     {
@@ -76,7 +73,7 @@ namespace sw
 
     public:
         /** @brief 이 데이터 종류입니다(등록은 `CharacterSurfaceState.cpp` 의 캐시 등록 줄이 로더를 더한다). 타입 있는 참조 `AssetRef<SurfaceChannelTable>` 는 경로 규칙으로 가른다. */
-        static constexpr AssetTypeDef kAssetType = AssetTypeDef::makeDataFile( "surfacechannels", AssetPathRule{ {}, {}, ".surfacechannels.xml" }, {} );
+        static constexpr AssetTypeDesc kAssetType = AssetTypeDesc::makeDataFile( "surfacechannels", AssetPathRule{ {}, {}, ".surfacechannels.xml" }, {} );
 
         /** @brief XML 텍스트에서 읽습니다(기존 내용은 비웁니다). 모르는 속성이나 원소, 겹친 이름은 오류입니다. */
         [[nodiscard]] bool loadFromDetachedText( string_view xmlText, string_view sourceName );
@@ -101,10 +98,7 @@ namespace sw
      * @details 캐릭터마다 엔진 기본 채널 표를 다시 읽지 않는다. 표면 상태(`CharacterSurfaceState`)는 만들 때 표를 복사해 든다(영역 × 채널 값의 배치가 표 순서다).
      */
     SW_DECLARE_SHARED_ASSET_CACHE( SW_API_EXTERN_TEMPLATE, SurfaceChannelTable );
-} // namespace sw
 
-namespace sw
-{
     /** @brief UV 공간 정사각 마스크(값 0..최댓값)입니다. 스탬프, 샘플링, 감쇠를 지원합니다. */
     class SW_API SurfaceMask
     {
@@ -150,10 +144,7 @@ namespace sw
         float32         _peakValue; ///< 셀 값의 상한. 0 이면 모든 셀이 0 이다
         uint16          _resolution;
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 캐릭터 하나의 표면 상태입니다. 영역 × 채널 값과 부품 × 마스크 채널의 UV 마스크를 담습니다. */
     class SW_API CharacterSurfaceState
     {

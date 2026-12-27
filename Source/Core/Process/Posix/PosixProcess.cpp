@@ -31,10 +31,9 @@
         #include <thread>
     #endif
 
-    #if defined( SW_PLATFORM_LINUX ) || defined( SW_PLATFORM_ANDROID )
-
 namespace sw
 {
+    #if defined( SW_PLATFORM_LINUX ) || defined( SW_PLATFORM_ANDROID )
     namespace
     {
         /** @brief 파이프 서술자를 `Process` 의 `void*` 칸(`_pStdOutRead` · `_pStdInWrite`)에 담는 값입니다. 서술자 + 1 이라 0(nullptr)은 "없음" 이다. */
@@ -133,7 +132,7 @@ namespace sw
         }
 
         /** @brief `waitpid` 가 준 상태를 종료 코드로 바꿉니다. 시그널로 죽었으면 셸 규약대로 128 + 시그널 번호입니다. 끝나지 않은 상태(멈춤 · 재개)면 없음입니다. */
-        optional<int32> exitCodeFromStatus( int32 status )
+        optional<int32> toExitCode( int32 status )
         {
             if ( WIFEXITED( status ) )
                 return static_cast<int32>( WEXITSTATUS( status ) );
@@ -657,7 +656,7 @@ namespace sw
 
         if ( reaped < 0 )
             return unexpected( Error{ ErrorKind::ExternalFailure, "waitpid failed on the child process" } );
-        const optional<int32> exitCode = exitCodeFromStatus( status );
+        const optional<int32> exitCode = toExitCode( status );
         if ( exitCode.has_value() == false )
             return unexpected( Error{ ErrorKind::ExternalFailure, "waitpid returned a status that is neither an exit nor a signal" } );
         return *exitCode;
@@ -839,16 +838,11 @@ namespace sw
         cursor = text.find_first_not_of( " \t", cursor + kField.size() );
         return cursor != string_view::npos && text[cursor] != '0' && text[cursor] != '\n';
     }
-} // namespace sw
-
     #endif
 
-// ------------------------------------------------------------------------------
-// Process — 환경 변수
-// ------------------------------------------------------------------------------
-
-namespace sw
-{
+    // ------------------------------------------------------------------------------
+    // Process — 환경 변수
+    // ------------------------------------------------------------------------------
     bool Process::tryReadEnvironment( string_view name, string& outValue )
     {
         outValue.clear();
@@ -870,14 +864,11 @@ namespace sw
     {
         return isValidEnvironmentName( name ) && ::unsetenv( string{ name }.c_str() ) == 0;
     }
-} // namespace sw
 
-// ------------------------------------------------------------------------------
-// StandardInputReader
-// ------------------------------------------------------------------------------
+    // ------------------------------------------------------------------------------
+    // StandardInputReader
+    // ------------------------------------------------------------------------------
 
-namespace sw
-{
     bool StandardInputReader::readLinePlatform( const StopToken& stopToken, string& outLine )
     {
         for ( ;; )

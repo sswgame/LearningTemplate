@@ -1,8 +1,8 @@
 /**
  * @file GPUDiagnosticsDevCommands.cpp
- * @brief GPU 진단 개발 명령입니다. `gpu.inspect x y [첨부] | off`(픽셀 검사 · 셰이더 출력 선택), `gpu.thread n`(컴퓨트 스레드 선택), `gpu.rhicontract`(RHI 계약 검사, `RHIContractCheck`), `gpu.timings [on|off]`(패스별 GPU 시간 줄).
+ * @brief GPU 진단 개발 명령입니다. `gpu.inspect x y [첨부] | off`(픽셀 검사 · 셰이더 출력 선택), `gpu.thread n` · `gpu.vertex n` · `gpu.primitive n`(컴퓨트 스레드 · 정점 · 프리미티브 선택), `gpu.rhicontract`(RHI 계약 검사, `RHIContractCheck`), `gpu.timings [on|off]`(패스별 GPU 시간 줄).
  * @details 언리얼 `r.ShaderPrint` 커서 · `stat gpu`, RenderDoc 픽셀 기록과 같은 자리다. 상태는 엔진 서브시스템(`GPUPixelInspectorSubsystem` · `FrameProfilerSubsystem`)이 들고, 이 파일은 명령 줄만 푼다.
- *          셰이더 출력(`SW_GPU_PRINT`)은 `-gv_gpuMessages=1` 로 띄운 실행에서만 줄이 나온다(메시지 변형 PSO). 첨부 값 줄(`GPUInspect.Pixel`)은 늘 나온다.
+ *          셰이더 출력(`SW_GPU_PRINT_TEXT`)은 `-gv_gpuMessages=1` 로 띄운 실행에서만 줄이 나온다(메시지 변형 PSO). 첨부 값 줄(`GPUInspect.Pixel`)은 늘 나온다.
  *          우편함(`RenderDebugRegistrySubsystem`) 요청을 렌더 스레드에서 처리하는 검사 셋은 `RenderDebugChecks.cpp` 다.
  */
 #include "pch.h"
@@ -37,8 +37,8 @@ namespace sw
                 return true;
             }
 
-            /** @brief 픽셀 검사기 서브시스템입니다. 이 프로세스에 없으면 명령이 돌려줄 실패를 담는다(`gpu.inspect` · `gpu.thread` · `gpu.show` 가 함께 쓴다). */
-            static expected<GPUPixelInspectorSubsystem*, DevCommandFailure> inspectorOrFailure()
+            /** @brief 픽셀 검사기 서브시스템입니다. 이 프로세스에 없으면 명령이 돌려줄 실패를 담는다(선택 명령과 `gpu.show` 가 함께 쓴다). */
+            static expected<GPUPixelInspectorSubsystem*, DevCommandFailure> findInspectorOrFailure()
             {
                 GPUPixelInspectorSubsystem* const pInspector = engine::findSubsystem<GPUPixelInspectorSubsystem>();
                 if ( pInspector == nullptr )
@@ -48,7 +48,7 @@ namespace sw
 
             static DevCommandResult runInspect( const vector<string>& listArgument )
             {
-                const expected<GPUPixelInspectorSubsystem*, DevCommandFailure> inspector = inspectorOrFailure();
+                const expected<GPUPixelInspectorSubsystem*, DevCommandFailure> inspector = findInspectorOrFailure();
                 if ( inspector.has_value() == false )
                     return DevCommandFailure::make( inspector.error() );
                 GPUPixelInspectorSubsystem* const pInspector = *inspector;
@@ -67,22 +67,27 @@ namespace sw
                 return DevCommandReply::okFormat( "inspecting pixel %#,%# - attachment values (GPUInspect.Pixel) after this frame, shader prints (GPUMessage.Print) a few frames later with -gv_gpuMessages=1", x, y );
             }
 
-            static DevCommandResult runThread( const vector<string>& listArgument )
+            /** @brief 번호 하나를 받는 선택 명령의 본문입니다. @p pKind 는 답에 적을 번호의 종류다. */
+            static DevCommandResult selectIndex( const vector<string>& listArgument, void ( GPUPixelInspectorSubsystem::*pfnSelect )( uint32 ), const utf8* pKind )
             {
-                const expected<GPUPixelInspectorSubsystem*, DevCommandFailure> inspector = inspectorOrFailure();
+                const expected<GPUPixelInspectorSubsystem*, DevCommandFailure> inspector = findInspectorOrFailure();
                 if ( inspector.has_value() == false )
                     return DevCommandFailure::make( inspector.error() );
                 GPUPixelInspectorSubsystem* const pInspector = *inspector;
-                uint32                            thread     = 0;
-                if ( parseCoordinate( listArgument[0], thread ) == false )
+                uint32                            index      = 0;
+                if ( parseCoordinate( listArgument[0], index ) == false )
                     return DevCommandFailure::invalidArguments();
-                pInspector->selectThread( thread );
-                return DevCommandReply::okFormat( "SW_GPU_PRINT now writes for compute dispatch thread %#", thread );
+                ( pInspector->*pfnSelect )( index );
+                return DevCommandReply::okFormat( "SW_GPU_PRINT_TEXT now writes for %# %#", pKind, index );
             }
+
+            static DevCommandResult runThread( const vector<string>& listArgument ) { return selectIndex( listArgument, &GPUPixelInspectorSubsystem::selectThread, "compute dispatch thread" ); }
+            static DevCommandResult runVertex( const vector<string>& listArgument ) { return selectIndex( listArgument, &GPUPixelInspectorSubsystem::selectVertex, "vertex" ); }
+            static DevCommandResult runPrimitive( const vector<string>& listArgument ) { return selectIndex( listArgument, &GPUPixelInspectorSubsystem::selectPrimitive, "primitive" ); }
 
             static DevCommandResult runShow( const vector<string>& listArgument )
             {
-                const expected<GPUPixelInspectorSubsystem*, DevCommandFailure> inspector = inspectorOrFailure();
+                const expected<GPUPixelInspectorSubsystem*, DevCommandFailure> inspector = findInspectorOrFailure();
                 if ( inspector.has_value() == false )
                     return DevCommandFailure::make( inspector.error() );
                 GPUPixelInspectorSubsystem* const pInspector = *inspector;
@@ -128,8 +133,11 @@ namespace sw
     } // namespace
 
     SW_DEV_COMMAND( GPUInspectPixel, "gpu.inspect", "gpu.inspect <x> <y> [attachment] | gpu.inspect off",
-                    "Log the attachment values at a pixel and select it for SW_GPU_PRINT (shader prints need -gv_gpuMessages=1)", &GPUDiagnosticsDevCommandsInternal::runInspect );
-    SW_DEV_COMMAND( GPUSelectThread, "gpu.thread", "gpu.thread <dispatch thread>", "Select the compute dispatch thread for SW_GPU_PRINT", &GPUDiagnosticsDevCommandsInternal::runThread );
+                    "Log the attachment values at a pixel and select it for SW_GPU_PRINT_TEXT (shader prints need -gv_gpuMessages=1)", &GPUDiagnosticsDevCommandsInternal::runInspect );
+    SW_DEV_COMMAND( GPUSelectThread, "gpu.thread", "gpu.thread <dispatch thread>", "Select the compute dispatch thread for SW_GPU_PRINT_TEXT", &GPUDiagnosticsDevCommandsInternal::runThread );
+    SW_DEV_COMMAND( GPUSelectVertex, "gpu.vertex", "gpu.vertex <vertex id>", "Select the vertex (SV_VertexID) for SW_GPU_PRINT_TEXT in vertex shaders", &GPUDiagnosticsDevCommandsInternal::runVertex );
+    SW_DEV_COMMAND( GPUSelectPrimitive, "gpu.primitive", "gpu.primitive <primitive id>", "Select the primitive (SV_PrimitiveID) for SW_GPU_PRINT_TEXT in hull, domain and geometry shaders",
+                    &GPUDiagnosticsDevCommandsInternal::runPrimitive );
     SW_DEV_COMMAND( GPUShowAttachment, "gpu.show", "gpu.show <attachment> | gpu.show off", "Show a pipeline attachment (GBuffer, depth, ...) on screen instead of the normal output",
                     &GPUDiagnosticsDevCommandsInternal::runShow );
     SW_DEV_COMMAND( GPURHIContract, "gpu.rhicontract", "gpu.rhicontract", "Check the common RHI entry points on the live device (rejections, bindings, readback) and log RHIContractCheck.Done",

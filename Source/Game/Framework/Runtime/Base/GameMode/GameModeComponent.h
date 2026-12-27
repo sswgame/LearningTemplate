@@ -31,7 +31,7 @@
 namespace sw
 {
     class Archive;
-    class DerivedKey;
+    class SpawnedChildKey;
     class GameObject;
     class GameObjectManager;
     class Hasher;
@@ -51,7 +51,7 @@ namespace sw
      *          - 틱 뒤 플러시: 틱(워커) 안에서는 구조를 바꾸지 못하므로 `scheduleFlush` 가 `executeOrDeferPostTick` 한 번으로 `onFlush` 를 게임 스레드에서 부른다.
      *            이때 쌓인 소리(`getSoundQueue`)도 낸다.
      *            뷰 오브젝트가 정리돼 있으면 다음 틱이 스스로 플러시를 예약하고, `onFlush` 가 다시 스폰한다.
-     *          - 스폰한 오브젝트: `spawnPrefab` 이 파생으로 세우고 이 디렉터가 세운 것으로 적어(`Component::recordDerived`) 핸들을 보관한다. 상태를 저장할 때는 걷지 않는다.
+     *          - 스폰한 오브젝트: `spawnPrefab` 이 파생으로 세우고 이 디렉터가 세운 것으로 적어(`Component::recordSpawnedChild`) 핸들을 보관한다. 상태를 저장할 때는 걷지 않는다.
      *            복원은 상태를 읽은 그 자리에서 다시 세우고 스냅숏이 (디렉터, 차례)로 짝짓는다(바디가 있는 적도 리플레이 키에 든다). `despawnViews` 는 플레이 끝과 복원 · 다시 읽기에서 모두 지운다.
      *            세운 몸의 컴포넌트 상태(래그돌 · 폰 · 적 규칙)는 이 디렉터 오브젝트의 코덱 바이트에 (차례 열쇠, 몸 바이트)로 함께 실리고(`ComponentStateCodec::captureObject`),
      *            복원 뒤 같은 열쇠로 다시 세운 몸에 다음 시작 단계 앞에서 입혀진다(`GameObjectManager::restoreDerivedStates`). 그래서 세운 뒤의 꾸미기(자리 · 프리셋 · 바라보는 쪽)가 입힌 칸을 덮지 않는다.
@@ -113,7 +113,7 @@ namespace sw
          * @brief 상태 칸 뒤에 열린 판의 상태 바이트(`writeState`)를 접습니다 — 규칙 객체는 칸이 아니고 모습은 파생이라(`SpawnLifetime::Derived`) 바이트가 없으면 규칙이 어긋나도 해시가 같다.
          * @details 네트 세션에 묶인 씬은 접지 않는다 — 클라이언트의 디렉터는 판을 돌리지 않아 서버와 바이트가 다르다.
          */
-        void foldStateHash( Hasher& inoutBuilder ) const override;
+        void hashCombineState( Hasher& inoutBuilder ) const override;
         /** @brief 다른 오브젝트의 디렉터 뒤에 규칙을 돌게 합니다. 플레이를 시작하기 전에 불러야 하며, 씬 데이터는 PROPERTY `_tickAfter` 로 적습니다. */
         void setTickAfter( GameObjectHandle gameMode ) { _tickAfter = gameMode; }
         /** @brief 이 디렉터의 규칙이 도는 틱입니다. `_tickAfter` 를 걸었으면 규칙 서브틱이고, 아니면 주 틱입니다. 다른 디렉터가 선행 조건으로 겁니다. */
@@ -140,6 +140,11 @@ namespace sw
         virtual bool isAcceptingInput() const { return isStarted(); }
         /** @brief 플레이어 상태 오브젝트(`_playerState` — 조종자)입니다. 가리키는 것이 없으면 nullptr 입니다. */
         const GameObject* findPlayerState() const { return findGameObject( _playerState ); }
+        /**
+         * @brief 판을 넘는 진행 파일의 이름(씬 칸 `_progressFile`)입니다. 진행을 저장하는 판만 적는다.
+         * @details `PlayerStatsSubsystem::readProgress` · `writeProgress` 는 이름 글 대신 디렉터를 받아 이 칸을 읽는다 — 이름이 키트 상수면 같은 키트의 둘째 게임이 첫 게임의 진행을 읽는다.
+         */
+        string_view getProgressFile() const { return _progressFile; }
         /**
          * @brief 게임이 스스로 돌면 true 입니다(`_bAutoPlay`, 개발 구성에서 게임의 `-gv_<게임>AutoPlay=1`, 또는 플레이어가 켠 자동 모드 @p bPlayerRequested).
          * @details 콘텐츠 규칙 `auto_play` 가 끄면 어느 쪽이든 false 다. 자동 사냥 · 자동 계획 같은 자동 모드는 이 인자로 넘긴다(`isAutoPlayOn() ||` 로 이으면 규칙을 건너뛴다).
@@ -199,21 +204,23 @@ namespace sw
         void scheduleFlush();
         /**
          * @brief 프리팹을 파생으로 스폰하고 이 디렉터가 세운 것으로 적어 정리할 목록에 넣습니다(`trackSpawned`). 게임 스레드에서 부르며, 프리팹을 읽지 못하면 nullptr 를 반환합니다.
-         * @details @p key 는 이 오브젝트를 다시 세우게 하는 상태 칸의 안정 정체다(칸 id · 단조 스폰 번호, `Component::recordDerived`).
-         *          종류가 여럿이면 `DerivedKey::make` 로 나누고, 한 번에 하나만 사는 것(자동 플레이 조종자)은 종류 번호만 준다.
+         * @details @p key 는 이 오브젝트를 다시 세우게 하는 상태 칸의 안정 정체다(칸 id · 단조 스폰 번호, `Component::recordSpawnedChild`).
+         *          종류가 여럿이면 `SpawnedChildKey::make` 로 나누고, 한 번에 하나만 사는 것(자동 플레이 조종자)은 종류 번호만 준다.
          */
-        GameObject* spawnPrefab( GameObjectManager& manager, string_view prefabPath, DerivedKey key, const utf8* pName );
+        GameObject* spawnPrefab( GameObjectManager& manager, string_view prefabPath, SpawnedChildKey key, const utf8* pName );
         /**
          * @brief 풀 정책 @p pool(데이터)대로 프리팹을 꺼냅니다. `_maxIdleCount` 가 0 이면 위 `spawnPrefab` 과 같고, 아니면 그 프리팹 경로의 풀(`PrefabPool`)에서 꺼낸다.
          * @details 풀에서 꺼낸 인스턴스는 스폰 상태로 되돌려 둔 것이다 — 자리 · 시작 호출은 꺼낸 쪽이 정한다. 돌려줄 때는 `releaseSpawned` 를 부른다.
          *          풀 계약을 어긴 프리팹(되돌리기를 모르는 컴포넌트)이면 오류를 남기고 nullptr 다. 풀은 `despawnViews` 가 모두 지운다(복원 · 플레이 끝).
          *          꺼낼 때마다 이 디렉터가 세운 것으로 @p key 와 함께 다시 적는다. 쉬는 인스턴스는 꺼져 있어 스냅숏의 차례에 들지 않는다.
          */
-        GameObject* spawnPrefab( GameObjectManager& manager, string_view prefabPath, DerivedKey key, const utf8* pName, const PrefabPoolPolicy& pool );
+        GameObject* spawnPrefab( GameObjectManager& manager, string_view prefabPath, SpawnedChildKey key, const utf8* pName, const PrefabPoolPolicy& pool );
         /** @brief `spawnPrefab( …, pool )` 로 꺼낸 오브젝트를 돌려주고 @p inoutHandle 을 비웁니다. 그 경로의 풀이 없으면(정책 0) 지웁니다. */
         void releaseSpawned( GameObjectManager& manager, string_view prefabPath, GameObjectHandle& inoutHandle );
-        /** @brief 세운 오브젝트를 이 디렉터가 세운 파생으로 적고(`Component::recordDerived`) 정리할 목록에 넣습니다. 코드로 만든 오브젝트도 이 길로 넣는다. */
-        void trackSpawned( GameObject& object, DerivedKey key );
+        /** @brief 풀 정책으로 꺼낸 프리팹의 풀들이 지금까지 새로 만든 인스턴스 수의 합입니다(쉬던 것을 꺼내면 늘지 않는다. 배포 구성은 0). */
+        uint64 getPooledCreatedCount() const;
+        /** @brief 세운 오브젝트를 이 디렉터가 세운 파생으로 적고(`Component::recordSpawnedChild`) 정리할 목록에 넣습니다. 코드로 만든 오브젝트도 이 길로 넣는다. */
+        void trackSpawned( GameObject& object, SpawnedChildKey key );
         /** @brief 스폰한 오브젝트 하나를 지우고 @p inoutHandle 을 비웁니다. 이미 없으면 핸들만 비웁니다. */
         static void destroySpawned( GameObjectManager& manager, GameObjectHandle& inoutHandle );
         /**
@@ -272,7 +279,7 @@ namespace sw
             return false;
         }
         /**
-         * @brief 게임 기능 범위가 건 카탈로그(`GameFeatureScope::registerCatalog`)를 같이 쥡니다. 걸려 있지 않으면 오류를 남기고 false 입니다 — 경로 칸으로 따로 읽지 않는다.
+         * @brief 게임 기능 범위가 건 카탈로그(`ScopedGameFeature::registerCatalog`)를 같이 쥡니다. 걸려 있지 않으면 오류를 남기고 false 입니다 — 경로 칸으로 따로 읽지 않는다.
          * @details 씬을 나가는 동안(범위를 끈 뒤 새 씬이 서기 전) 디렉터가 더 돈다 — 날 포인터 대신 참조로 쥐어 그동안 끊기지 않는다.
          */
         template <typename TCatalog>
@@ -293,10 +300,10 @@ namespace sw
         GameSoundQueue& getSoundQueue() { return _soundQueue; }
         // 이 게임 모드가 사는 씬의 매니저는 기반 `Component::findManager`(읽기, 쓰기는 `executeOrDeferPostTickOnScene` 으로 미룬다) · `findMutableManager`(틱 밖 쓰기)다.
         /**
-         * @brief `ICameraFocusSource::readCameraFocus` 를 내보내는 디렉터의 공통 답입니다 — 오브젝트 없이 절대 자리 @p absoluteFocus 를 이 씬의 지역 자리로 바꿔 초점으로 둡니다.
+         * @brief `ICameraFocusSource::tryGetCameraFocus` 를 내보내는 디렉터의 공통 답입니다 — 오브젝트 없이 절대 자리 @p absoluteFocus 를 이 씬의 지역 자리로 바꿔 초점으로 둡니다.
          * @return 판이 시작됐고 씬이 있으면 true 입니다. 디렉터마다 원점 바꾸기를 다시 적지 않는다.
          */
-        [[nodiscard]] bool answerCameraFocus( const float3& absoluteFocus, GameObjectHandle& outFocusObject, float3& outFocusPosition ) const;
+        [[nodiscard]] bool tryMakeCameraFocus( const float3& absoluteFocus, GameObjectHandle& outFocusObject, float3& outFocusPosition ) const;
 
     private:
         /** @brief 판을 열며 받은 @p asset 을 쥐고 다시 읽히는지 봅니다. 비었으면 빈 참조입니다. */
@@ -309,7 +316,7 @@ namespace sw
             // 참조 값을 그대로 캡처하면 인라인 버퍼(40 B)를 넘고 이동이 nothrow 가 아니라 공유 상태 하나로 캡처한다.
             const shared_ptr<const SharedAssetRef<TAsset>> pAsset = sw::make_shared<SharedAssetRef<TAsset>>( asset );
             pFollowed->_takeLatest                                = SW_DELEGATE_LAMBDA( Delegate<shared_ptr<const void>()>, [pAsset]()
-                                           { return shared_ptr<const void>( pAsset->snapshot() ); } );
+            { return shared_ptr<const void>( pAsset->snapshot() ); } );
             pFollowed->_pBound                                    = asset.snapshot();
             pFollowed->_listHeld.push_back( pFollowed->_pBound );
             _listFollowedAsset.push_back( pFollowed );
@@ -330,7 +337,7 @@ namespace sw
         /** @brief 쌓인 시간으로 규칙을 돕니다(틱 뒤 작업 몸체). */
         void runPendingRules();
         /** @brief `_tickAfter` 가 풀리면 규칙을 서브틱으로 옮기고, 그 디렉터의 규칙 틱을 선행 조건으로 겁니다. */
-        void hookTickAfter();
+        void addTickAfterPrerequisite();
         /** @brief 쌓인 요청을 세웁니다. 틱 밖(게임 스레드)에서만 부릅니다. */
         void flushPending();
         /** @brief 목록이 지난번의 두 배가 되면 이미 사라진 오브젝트의 핸들을 덜어 냅니다. */
@@ -346,6 +353,10 @@ namespace sw
         PROPERTY( Category = "Game Mode", DisplayName = "Player State",
                   Tooltip = "Object that holds the player's wallet, inventory, reputation and quest log (the player controller object); game modes that open one of them do not start without it" )
         GameObjectHandle _playerState{};
+
+        PROPERTY( Category = "Game Mode", DisplayName = "Progress File",
+                  Tooltip = "Platform cloud file that keeps this game's progress across matches (lowercase file name, one per game); game modes that save progress do not start without it" )
+        string _progressFile{};
 
         PROPERTY( Transient )
         vector<GameObjectHandle> _listSpawned;

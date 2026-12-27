@@ -13,12 +13,12 @@
 #include "Engine/Data/Serialization/Serializer/PropertySerializer.h"
 #include "Engine/Diagnostics/Profiling/FrameProfilerSubsystem.h"
 #include "Engine/System/Config/IGameAutoplayQuery.h"
-#include "Engine/World/Object/GameObject/DerivedKey.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 #include "Engine/World/Object/GameObject/GameObjectManagerResolve.inl"
 #include "Engine/World/Object/GameObject/Registry/ComponentRegistry.h"
-#include "Engine/World/Object/GameObject/Subsystem/SceneNetLinkSubsystem.h"
+#include "Engine/World/Object/GameObject/SpawnedChildKey.h"
+#include "Engine/World/Object/GameObject/Subsystem/SceneNetContextSubsystem.h"
 #include "Engine/World/Object/Prefab/PrefabCache.h"
 
 #include "Game/Framework/Runtime/Base/ContentRule/ContentRulesComponent.h"
@@ -43,7 +43,7 @@ namespace sw
              *          읽지 못한 복원(false)은 판이 읽기 전 그대로라 보지 않는다.
              */
             template <typename TNotify>
-            static void notifyKeepingState( const GameModeComponent& gameMode, bool bRestored, TNotify&& notify )
+            static void notifyAndCheckStateUnchanged( const GameModeComponent& gameMode, bool bRestored, TNotify&& notify )
             {
                 const bool    bCheck = build::kDoChecks && bRestored;
                 vector<uint8> before;
@@ -68,10 +68,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     GameModeComponent::GameModeComponent( GameObject& owner )
         : Component{ owner }
         , _listSpawned{}
@@ -98,7 +95,7 @@ namespace sw
         if ( resetAndStartGame() == false )
             return;
         _bStarted = SW_TRUE;
-        hookTickAfter();
+        addTickAfterPrerequisite();
         (void)_restore.open( *this );
         scheduleFlush();
         onGameStarted();
@@ -166,14 +163,14 @@ namespace sw
             if ( StateIO::readInPlace( *this, state ) == false )
                 SW_LOG_ERROR_ID( "GameMode.ReloadedAssetNotReverted", "GameMode '%#': the running game cannot go back to the previous asset either", getTypeName().c_str() );
         }
-        GameModeComponentInternal::notifyKeepingState( *this, bRebound, [this, bRebound]()
+        GameModeComponentInternal::notifyAndCheckStateUnchanged( *this, bRebound, [this, bRebound]
         { onStateRestored( bRebound ); } );
         despawnViews(); // 새 판의 모습으로 다시 세운다(이번 규칙 틱이 플러시를 잡는다)
     }
 
     void GameModeComponent::resetRuntimeState()
     {
-        const TypeInfo* const pType = findCachedTypeInfo();
+        const TypeInfo* const pType = getCachedTypeInfo();
         if ( pType == nullptr )
             reportFatalError( "GameModeComponent '%#' has no reflected type - its state fields cannot be reset", getTypeName().c_str() );
         ReflectVisitParams params;
@@ -243,10 +240,10 @@ namespace sw
         runRules( frameTime );
     }
 
-    void GameModeComponent::foldStateHash( Hasher& inoutBuilder ) const
+    void GameModeComponent::hashCombineState( Hasher& inoutBuilder ) const
     {
-        Component::foldStateHash( inoutBuilder );
-        if ( _bStarted == SW_FALSE || SceneNetLinkSubsystem::findBoundFor( *this ) != nullptr )
+        Component::hashCombineState( inoutBuilder );
+        if ( _bStarted == SW_FALSE || SceneNetContextSubsystem::findBoundFor( *this ) != nullptr )
             return;
         // 매 틱 불린다. 스레드마다 버퍼 하나를 다시 써서 새 아카이브(문자열 풀의 이름 표) · 바이트 복사본을 만들지 않는다. 바이트는 새 아카이브와 같아 해시도 같다.
         thread_local Archive t_state;
@@ -264,7 +261,7 @@ namespace sw
         return handle;
     }
 
-    void GameModeComponent::hookTickAfter()
+    void GameModeComponent::addTickAfterPrerequisite()
     {
         if ( _tickAfter.isValid() == false )
             return;
@@ -304,7 +301,9 @@ namespace sw
 
     void GameModeComponent::serializeState( StateIO& io )
     {
-        const TypeInfo* const pType = findCachedTypeInfo();
+        if ( io.isReading() == false && _bStarted == SW_FALSE )
+            return; // 열리지 않은 판(편집 중인 씬 · 시작하지 못한 판)에는 실을 상태가 없다 — 빈 바이트는 코덱이 싣지 않는다
+        const TypeInfo* const pType = getCachedTypeInfo();
         if ( pType == nullptr )
             reportFatalError( "GameModeComponent '%#' has no reflected type - its state fields cannot be carried", getTypeName().c_str() );
         io.reflectedAs( *pType, *this );
@@ -353,9 +352,9 @@ namespace sw
             SW_LOG_INFO_ID( "GameMode.StateRestored", "GameMode '%#': the saved state is restored", getTypeName().c_str() );
         // 새 판을 열며 쌓은 소리(첫 짓기 · 웨이브)는 복원한 판의 것이 아니다.
         _soundQueue.clear();
-        GameModeComponentInternal::notifyKeepingState( *this, bRestored, [this, bRestored]()
+        GameModeComponentInternal::notifyAndCheckStateUnchanged( *this, bRestored, [this, bRestored]
         { onStateRestored( bRestored ); } );
-        // 지금 상태대로 다시 세운다. 틱 밖(상태 복원 · 시작)이면 그 자리에서 세워, 리플레이 키 복원이 세운 바디를 (디렉터, 상태의 열쇠)로 짝짓는다(`Component::recordDerived`).
+        // 지금 상태대로 다시 세운다. 틱 밖(상태 복원 · 시작)이면 그 자리에서 세워, 리플레이 키 복원이 세운 바디를 (디렉터, 상태의 열쇠)로 짝짓는다(`Component::recordSpawnedChild`).
         despawnViews();
         scheduleFlush();
     }
@@ -389,7 +388,7 @@ namespace sw
         compactSpawned( *pManager );
     }
 
-    GameObject* GameModeComponent::spawnPrefab( GameObjectManager& manager, string_view prefabPath, DerivedKey key, const utf8* pName )
+    GameObject* GameModeComponent::spawnPrefab( GameObjectManager& manager, string_view prefabPath, SpawnedChildKey key, const utf8* pName )
     {
         if ( prefabPath.empty() )
             return nullptr;
@@ -399,7 +398,7 @@ namespace sw
         return pObject;
     }
 
-    GameObject* GameModeComponent::spawnPrefab( GameObjectManager& manager, string_view prefabPath, DerivedKey key, const utf8* pName, const PrefabPoolPolicy& pool )
+    GameObject* GameModeComponent::spawnPrefab( GameObjectManager& manager, string_view prefabPath, SpawnedChildKey key, const utf8* pName, const PrefabPoolPolicy& pool )
     {
         if ( pool._maxIdleCount == 0 )
             return spawnPrefab( manager, prefabPath, key, pName );
@@ -408,7 +407,7 @@ namespace sw
             pPool = &_listPool.emplace_back( string( prefabPath ), pool._maxIdleCount, SpawnLifetime::Derived );
         GameObject* const pObject = pPool->acquire( manager, pName );
         if ( pObject != nullptr )
-            recordDerived( *pObject, key ); // 쉬던 인스턴스도 꺼낼 때마다 새 열쇠를 받는다(쉬는 동안은 꺼져 있어 차례에 들지 않는다)
+            recordSpawnedChild( *pObject, key ); // 쉬던 인스턴스도 꺼낼 때마다 새 열쇠를 받는다(쉬는 동안은 꺼져 있어 차례에 들지 않는다)
         return pObject;
     }
 
@@ -430,9 +429,19 @@ namespace sw
         { return string_view( pool.getPrefabPath() ) == prefabPath; } );
     }
 
-    void GameModeComponent::trackSpawned( GameObject& object, DerivedKey key )
+    uint64 GameModeComponent::getPooledCreatedCount() const
     {
-        recordDerived( object, key );
+        uint64 createdCount = 0;
+        for ( const PrefabPool& pool : _listPool )
+        {
+            createdCount += pool.getCreatedCount().get();
+        }
+        return createdCount;
+    }
+
+    void GameModeComponent::trackSpawned( GameObject& object, SpawnedChildKey key )
+    {
+        recordSpawnedChild( object, key );
         _listSpawned.push_back( object.getHandle() );
     }
 
@@ -486,7 +495,7 @@ namespace sw
         _compactThreshold = MathUtil::max( GameModeComponentInternal::kMinCompactThreshold, static_cast<uint32>( _listSpawned.size() * 2 ) );
     }
 
-    bool GameModeComponent::answerCameraFocus( const float3& absoluteFocus, GameObjectHandle& outFocusObject, float3& outFocusPosition ) const
+    bool GameModeComponent::tryMakeCameraFocus( const float3& absoluteFocus, GameObjectHandle& outFocusObject, float3& outFocusPosition ) const
     {
         outFocusObject                          = GameObjectHandle{};
         const GameObjectManager* const pManager = findManager();

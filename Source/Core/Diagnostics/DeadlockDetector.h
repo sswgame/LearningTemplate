@@ -5,7 +5,7 @@
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
-#include "Core/Concurrency/atomic.h"
+#include "Core/Base/atomic.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
@@ -20,7 +20,7 @@ namespace sw
     //    대기 그래프에 사이클이 생기면 dumpDeadlock
     // ------------------------------------------------------------------------------
     /**
-     * @brief 스레드별로 기다리는 락과 잡고 있는 락을 추적해 데드락 사이클을 찾습니다. `mutex` · `thread` 에 잠금 관찰자(`LockObserver`)로 걸립니다. 배포에는 짓지 않는다(잠금 관찰자 칸이 없다).
+     * @brief 스레드별로 기다리는 락과 잡고 있는 락을 추적해 데드락 사이클을 찾습니다. `mutex` · `thread` 에 잠금 관찰자(`LockHook`)로 걸립니다. 배포에는 짓지 않는다(잠금 관찰자 칸이 없다).
      * @details `thread::join` 은 끝날 스레드의 합류 키를 기다리는 잠금으로 보이므로 "락을 쥔 채 join, 그 스레드는 그 락을 기다림" 도 사이클이다.
      *          공유 잠금은 주인이 여럿이다. 독점 요청은 모든 주인을, 공유 요청은 독점 주인만 기다리는 것으로 본다.
      *          쓰기 우선 잠금(SRWLOCK)에서 기다리는 쓰기 뒤에 선 공유 요청은 아직 모델에 없다 — 같은 스레드의 공유 재잠금은 `shared_mutex` 가 먼저 멈춘다.
@@ -47,14 +47,14 @@ namespace sw
         void shutdown();
 
         /** @brief 락 획득을 시도하기 직전에 이 락을 @p access 로 기다린다고 기록하고 사이클을 봅니다. 공유 요청은 독점 주인만 막는다. */
-        void recordLockAttempt( void* pLock, LockAccess access );
+        void recordLockAttempt( void* pLock, LockMode access );
         /** @brief 락을 얻은 뒤 보유 목록 · 주인 목록에 넣고 대기 기록을 지웁니다. */
-        void recordLockAcquired( void* pLock, LockAccess access );
+        void recordLockAcquired( void* pLock, LockMode access );
         /** @brief 락을 풀 때 보유 목록과 주인 목록에서 뺍니다(독점 · 공유 같다). */
         void recordLockReleased( void* pLock );
 
         /** @brief `mutex` 에 거는 함수 표입니다(`_pUser` 가 이 검출기). 테스트는 걸린 관찰자가 이 표인지 본다. */
-        const LockObserver& getLockObserver() const { return _lockObserver; }
+        const LockHook& getLockHook() const { return _lockHook; }
 
     private:
         friend struct DeadlockDetectorTestAccess; ///< 테스트만 스레드 항목 수를 본다. 공개 API 에 진단 조회를 두지 않는다
@@ -62,9 +62,9 @@ namespace sw
         /** @brief 스레드 하나가 기다리는 락 · 잡고 있는 락 · 콜 스택입니다. 쥔 것도 기다리는 것도 없으면 항목을 지운다(`recordLockReleased`). */
         struct ThreadState
         {
-            std::thread::id                 _threadID;
+            thread::id                      _threadID;
             void*                           _pWaitingLock{ nullptr };
-            LockAccess                      _waitingAccess{ LockAccess::Exclusive }; ///< `_pWaitingLock` 을 기다리는 방식
+            LockMode                        _waitingAccess{ LockMode::Exclusive }; ///< `_pWaitingLock` 을 기다리는 방식
             vector<void*>                   _listHeldLock;
             CallStack                       _waitingCallStack;
             unordered_map<void*, CallStack> _mapAcquiredCallStack;
@@ -73,22 +73,22 @@ namespace sw
         /** @brief 락 하나의 주인들입니다. 독점이면 하나, 공유면 여럿이다. */
         struct LockOwners
         {
-            vector<std::thread::id> _listThreadID;
-            LockAccess              _access{ LockAccess::Exclusive };
+            vector<thread::id> _listThreadID;
+            LockMode           _access{ LockMode::Exclusive };
         };
 
-        /** @brief @p pLock 을 @p access 로 기다리는 쪽을 막는 주인들을 따라가 @p startThreadID 로 돌아오면 true 입니다. 지나온 스레드는 @p inoutPath 에 쌓인다. */
-        bool findCycle( std::thread::id startThreadID, void* pLock, LockAccess access, vector<std::thread::id>& inoutPath ) const;
+        /** @brief @p pLock 을 @p access 로 기다리는 쪽을 막는 주인들을 따라가 @p startThreadID 로 돌아오면 true 입니다. 지나온 스레드는 @p inoutListPath 에 쌓인다. */
+        bool findCycle( thread::id startThreadID, void* pLock, LockMode access, vector<thread::id>& inoutListPath ) const;
         /** @brief 사이클에 걸린 스레드들의 대기 · 보유 락을 로그로 남깁니다. */
-        void dumpDeadlock( const vector<std::thread::id>& listCycle );
+        void dumpDeadlock( const vector<thread::id>& listCycle );
 
     private:
-        atomic<bool>                                _bInitialized;
-        mutex                                       _mutex;
-        const LockObserver                          _lockObserver;             ///< `initialize` 가 거는 함수 표
-        mutex::LockObserverSubscription             _lockObserverRegistration; ///< `initialize` 가 건 잠금 관찰자 등록 — `shutdown` 이 푼다
-        unordered_map<std::thread::id, ThreadState> _mapThreadState;
-        unordered_map<void*, LockOwners>            _mapLockOwner;
+        atomic<bool>                           _bInitialized;
+        mutex                                  _mutex;
+        const LockHook                         _lockHook;                 ///< `initialize` 가 거는 함수 표
+        mutex::LockObserverSubscription        _lockObserverRegistration; ///< `initialize` 가 건 잠금 관찰자 등록 — `shutdown` 이 푼다
+        unordered_map<thread::id, ThreadState> _mapThreadState;
+        unordered_map<void*, LockOwners>       _mapLockOwner;
     };
 
 } // namespace sw

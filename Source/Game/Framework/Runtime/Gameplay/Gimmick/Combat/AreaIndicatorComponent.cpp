@@ -34,11 +34,17 @@ namespace sw
             const bool bAlong = 0.0f <= z && z <= _radius;
             return bAlong && MathUtil::abs( x ) <= _width * 0.5f;
         }
-        const float32 distance = MathUtil::sqrt( x * x + z * z );
+        const float32 distance = float2{ x, z }.getLength();
         const bool    bInRing  = _innerRadius <= distance && distance <= _radius;
         if ( bInRing == false || _kind == AreaShapeKind::Circle )
             return bInRing;
         return MathUtil::abs( MathUtil::atan2( x, z ) ) <= _halfAngle.radians();
+    }
+
+    bool AreaShape::containsAt( const float2& origin, const float2& forward, const float2& point ) const
+    {
+        const float2 delta = point - origin;
+        return contains( delta.dot( float2{ forward._y, -forward._x } ), delta.dot( forward ) );
     }
 
     float2 AreaShape::computePoint( float32 u, float32 v ) const
@@ -55,7 +61,7 @@ namespace sw
         : Component{ owner }
         , _bHostile{ SW_TRUE }
         , _bActivateOnBeginPlay{ SW_FALSE }
-        , _bActive{ SW_FALSE }
+        , _bPlaying{ SW_FALSE }
         , _reserved{ 0 }
         , _listPoint{}
         , _baseObject{}
@@ -99,14 +105,15 @@ namespace sw
             pManager->destroyGameObject( _fillObject );
         }
         _listPoint.clear();
-        _bActive = SW_FALSE;
+        _bPlaying     = SW_FALSE;
+        _shownFillRow = kNotShown;
         Component::onEndPlay();
     }
 
     void AreaIndicatorComponent::onTick( TickContext& context )
     {
         Component::onTick( context );
-        if ( _bActive == SW_FALSE )
+        if ( _bPlaying == SW_FALSE )
             return;
         context.forEachStep( *this, &AreaIndicatorComponent::stepOnce );
         // 바닥 광선 · 띠 메시 · 피해는 남의 오브젝트를 읽고 쓰므로 틱 뒤에 한다.
@@ -121,8 +128,9 @@ namespace sw
 
     void AreaIndicatorComponent::activate()
     {
-        _elapsed = 0.0f;
-        _bActive = SW_TRUE;
+        _elapsed      = 0.0f;
+        _bPlaying     = SW_TRUE;
+        _shownFillRow = kNotShown;
         _listPoint.clear();
     }
 
@@ -131,19 +139,33 @@ namespace sw
         return AreaShape{ _shapeKind, _radius, _innerRadius, _halfAngle, _width };
     }
 
+    bool AreaIndicatorComponent::tryComputeShapeAxes( float3& outOrigin, float3& outRight, float3& outUp, float3& outAhead ) const
+    {
+        const SceneComponent* const pRoot = getOwner().getPrimarySceneComponent();
+        if ( pRoot == nullptr )
+            return false;
+        const float4x4& world = pRoot->getWorldMatrix();
+        outOrigin             = float3::transform( float3{}, world );
+        outRight              = float3::transformVector( float3{ 1.0f, 0.0f, 0.0f }, world ).normalized();
+        outUp                 = float3::transformVector( float3{ 0.0f, 1.0f, 0.0f }, world ).normalized();
+        outAhead              = float3::transformVector( float3{ 0.0f, 0.0f, 1.0f }, world ).normalized();
+        return true;
+    }
+
     void AreaIndicatorComponent::showPreview( GameObjectManager& manager, const AreaShape& shape )
     {
-        const SceneComponent* pRoot = getOwner().getPrimarySceneComponent();
-        if ( _bActive == SW_TRUE || pRoot == nullptr )
+        float3 origin{};
+        float3 right{};
+        float3 up{};
+        float3 forward{};
+        if ( _bPlaying == SW_TRUE || tryComputeShapeAxes( origin, right, up, forward ) == false )
             return;
-        const float4x4 world      = pRoot->getWorldMatrix();
-        const float3   origin     = float3::transform( float3{}, world );
-        const float3   ahead      = float3::transform( float3{ 0.0f, 0.0f, 1.0f }, world );
-        const bool     bSameShape = shape._kind == _shapeKind && shape._radius == _radius && shape._innerRadius == _innerRadius && shape._width == _width;
-        const bool     bSamePlace = float3::getDistance( origin, _previewOrigin ) < MathUtil::kCoarseEpsilon && float3::getDistance( ahead, _previewAhead ) < MathUtil::kCoarseEpsilon;
-        const bool     bSameAngle = shape._halfAngle.radians() == _halfAngle.radians();
-        const bool     bSameLook  = bSameShape && bSameAngle;
-        const bool     bBuilt     = bSamePlace && _listPoint.empty() == false;
+        const float3 ahead      = origin + forward;
+        const bool   bSameShape = shape._kind == _shapeKind && shape._radius == _radius && shape._innerRadius == _innerRadius && shape._width == _width;
+        const bool   bSamePlace = float3::getDistance( origin, _previewOrigin ) < MathUtil::kCoarseEpsilon && float3::getDistance( ahead, _previewAhead ) < MathUtil::kCoarseEpsilon;
+        const bool   bSameAngle = shape._halfAngle.radians() == _halfAngle.radians();
+        const bool   bSameLook  = bSameShape && bSameAngle;
+        const bool   bBuilt     = bSamePlace && _listPoint.empty() == false;
         if ( bSameLook && bBuilt )
             return;
         _shapeKind     = shape._kind;
@@ -160,13 +182,13 @@ namespace sw
 
     void AreaIndicatorComponent::hidePreview( GameObjectManager& manager )
     {
-        if ( _bActive == SW_TRUE || _listPoint.empty() )
+        if ( _bPlaying == SW_TRUE || _listPoint.empty() )
             return;
         _listPoint.clear();
         showLayer( manager, _baseObject, 0, 0.0f );
     }
 
-    void AreaIndicatorComponent::buildVertices( const vector<float3>& listPoint, uint32 rowCount, vector<MeshVertex>& outListVertex )
+    void AreaIndicatorComponent::rebuildVertices( const vector<float3>& listPoint, uint32 rowCount, vector<MeshVertex>& outListVertex )
     {
         outListVertex.clear();
         if ( listPoint.size() != kPointCount )
@@ -191,10 +213,12 @@ namespace sw
 
     void AreaIndicatorComponent::computeGroundPoints( const GameObjectManager& manager )
     {
-        const SceneComponent* pRoot = getOwner().getPrimarySceneComponent();
-        if ( pRoot == nullptr )
+        float3 origin{};
+        float3 right{};
+        float3 up{};
+        float3 ahead{};
+        if ( tryComputeShapeAxes( origin, right, up, ahead ) == false )
             return;
-        const float4x4                 world = pRoot->getWorldMatrix();
         const AreaShape                shape = makeShape();
         const ScenePhysicsRaycastQuery query{ manager };
         const float3                   reach{ 0.0f, _height, 0.0f };
@@ -204,15 +228,15 @@ namespace sw
             for ( uint32 column = 0; column <= kColumnCount; ++column )
             {
                 const float2 local = shape.computePoint( static_cast<float32>( column ) / kColumnCount, static_cast<float32>( row ) / kRowCount );
-                float3       point = float3::transform( float3{ local._x, 0.0f, local._y }, world );
-                (void)tryFindGround( manager, query, point + reach, point - reach, point._y );
+                float3       point = origin + right * local._x + ahead * local._y;
+                (void)tryGetGround( manager, query, point + reach, point - reach, point._y );
                 point._y += kGroundLift;
                 _listPoint.push_back( point );
             }
         }
     }
 
-    bool AreaIndicatorComponent::tryFindGround( const GameObjectManager& manager, const IRaycastQuery& query, const float3& from, const float3& to, float32& outHeight ) const
+    bool AreaIndicatorComponent::tryGetGround( const GameObjectManager& manager, const IRaycastQuery& query, const float3& from, const float3& to, float32& outHeight ) const
     {
         // 범위 안에 선 대상의 몸은 바닥이 아니다 — 그 아래를 다시 쏜다(겹쳐 선 수만큼만)
         float3 start  = from;
@@ -237,7 +261,7 @@ namespace sw
 
     void AreaIndicatorComponent::applyProgress( GameObjectManager& manager )
     {
-        if ( _bActive == SW_FALSE )
+        if ( _bPlaying == SW_FALSE )
             return;
         if ( _listPoint.empty() )
             computeGroundPoints( manager );
@@ -245,23 +269,32 @@ namespace sw
         const float32 fill     = fillTime > 0.0f ? MathUtil::saturate( _elapsed / fillTime ) : 1.0f;
         if ( fill >= 1.0f )
         {
-            _bActive = SW_FALSE;
+            _bPlaying     = SW_FALSE;
+            _shownFillRow = kNotShown;
             applyHits( manager );
             showLayer( manager, _baseObject, 0, 0.0f );
             showLayer( manager, _fillObject, 0, 0.0f );
             return;
         }
-        showLayer( manager, _baseObject, kRowCount, kBaseAlpha );
-        showLayer( manager, _fillObject, static_cast<uint32>( MathUtil::ceil( fill * kRowCount ) ), 1.0f );
+        // 띠는 행 단위로 차므로 행 수가 바뀐 때만 다시 만든다(프레임마다 정점 수천 개를 올리지 않는다).
+        const uint32 fillRow = static_cast<uint32>( MathUtil::ceil( fill * kRowCount ) );
+        if ( fillRow == _shownFillRow )
+            return;
+        if ( _shownFillRow == kNotShown )
+            showLayer( manager, _baseObject, kRowCount, kBaseAlpha );
+        _shownFillRow = fillRow;
+        showLayer( manager, _fillObject, fillRow, 1.0f );
     }
 
     void AreaIndicatorComponent::applyHits( GameObjectManager& manager )
     {
-        const SceneComponent* pRoot = getOwner().getPrimarySceneComponent();
-        if ( pRoot == nullptr )
+        float3 origin{};
+        float3 right{};
+        float3 up{};
+        float3 ahead{};
+        if ( tryComputeShapeAxes( origin, right, up, ahead ) == false )
             return;
-        const float4x4      worldToLocal = pRoot->getWorldMatrix().inverse();
-        const AreaShape     shape        = makeShape();
+        const AreaShape     shape = makeShape();
         vector<GameObject*> listTarget;
         manager.getTagIndex().findObjectsWithTags( _targetTags, listTarget );
         for ( const GameObject* pTarget : listTarget )
@@ -269,8 +302,8 @@ namespace sw
             const SceneComponent* pScene = pTarget->getPrimarySceneComponent();
             if ( pScene == nullptr || pTarget == &getOwner() )
                 continue;
-            const float3 local   = float3::transform( pScene->getWorldPosition(), worldToLocal );
-            const bool   bInside = MathUtil::abs( local._y ) <= _height && shape.contains( local._x, local._z );
+            const float3 offset  = pScene->getWorldPosition() - origin;
+            const bool   bInside = MathUtil::abs( offset.dot( up ) ) <= _height && shape.contains( offset.dot( right ), offset.dot( ahead ) );
             if ( bInside == false )
                 continue;
             ++_hitCount;
@@ -286,7 +319,7 @@ namespace sw
             return;
         vector<MeshVertex> listVertex;
         if ( rowCount > 0 )
-            buildVertices( _listPoint, rowCount, listVertex );
+            rebuildVertices( _listPoint, rowCount, listVertex );
         if ( listVertex.empty() )
         {
             pLayer->setActive( false );

@@ -22,7 +22,7 @@ namespace sw
 {
     /** @brief 순위표 메서드 이름입니다. 열거자 순서가 와이어 번호(`OnlineMethodTable`)입니다. 새 메서드는 `Count` 앞에만 더합니다. */
     ENUM()
-    enum class LeaderboardMethodName : uint8
+    enum class LeaderboardMethodID : uint8
     {
         GetTop,
         GetAround,
@@ -37,15 +37,12 @@ namespace sw
 
     /** @brief 순위표 알림 이름입니다. 열거자 순서가 와이어 번호(`OnlineMethodTable`)입니다. 새 알림은 `Count` 앞에만 더합니다. */
     ENUM()
-    enum class LeaderboardPushName : uint8
+    enum class LeaderboardPushID : uint8
     {
         Achievement,
         Count,
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 상위 순위(`GetTop`)의 요청입니다. */
     REFLECT()
     struct LeaderboardTopRequest
@@ -116,10 +113,7 @@ namespace sw
         PROPERTY( MaxCount = LeaderboardLimit::kMaxScoresOfCount )
         vector<AccountID> _listAccountID{}; ///< 클라이언트가 친구 목록에 자기를 더해 보낸다. 상한은 `LeaderboardLimit::kMaxScoresOfCount` 와 같다
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 순위 목록의 응답입니다(`GetTop` · `GetAround` · `GetScoresOf`). */
     REFLECT()
     struct LeaderboardEntriesReply
@@ -161,7 +155,7 @@ namespace sw
     {
         REFLECT_BODY();
         PROPERTY( MaxCount = LeaderboardLimit::kMaxAchievementCount )
-        vector<AchievementState> _listAchievement{}; ///< 상한은 `LeaderboardLimit::kMaxAchievementCount` 와 같다
+        vector<UnlockedAchievement> _listAchievement{}; ///< 상한은 `LeaderboardLimit::kMaxAchievementCount` 와 같다
         PROPERTY( MaxCount = LeaderboardLimit::kMaxIDSize )
         string _nextCursor{}; ///< 쪽이 가득 찼으면 다음 요청의 `_cursor` 이다. 비면 더 없다
     };
@@ -187,31 +181,25 @@ namespace sw
         PROPERTY()
         LeaderboardResult _result{ LeaderboardResult::Ok }; ///< `UnknownBoard` · `NotRanked`(정산 전이거나 점수가 없었다)
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief Leaderboard 메서드 표입니다. 번호는 열거자 순서에서 나오고, 요청 · 응답의 짝과 호출 규칙은 서술자가 정합니다. */
-    struct LeaderboardMethod : OnlineMethodTable<LeaderboardMethodName, OnlineMethodRange::kLeaderboard, LeaderboardPushName>
+    struct LeaderboardMethod : OnlineMethodTable<LeaderboardMethodID, OnlineMethodRange::kLeaderboard, LeaderboardPushID>
     {
-        using GetTop                 = Method<MethodName::GetTop, LeaderboardTopRequest, LeaderboardEntriesReply, OnlineMethodFlag::ReadOnly>;                      ///< 기간 id 와 항목 목록을 돌려준다
-        using GetAround              = Method<MethodName::GetAround, LeaderboardAroundRequest, LeaderboardEntriesReply, OnlineMethodFlag::ReadOnly>;                ///< 내 주변 항목을 나를 포함해 돌려준다
-        using GetStats               = Method<MethodName::GetStats, LeaderboardListPageRequest, LeaderboardStatsReply, OnlineMethodFlag::ReadOnly>;                 ///< 내 통계 목록 한 쪽을 돌려준다
-        using SubmitScore            = Method<MethodName::SubmitScore, LeaderboardSubmitRequest, LeaderboardSubmitReply, OnlineMethodFlag::RequiresIdempotencyKey>; ///< 적용한 뒤의 점수를 돌려준다. 다시 보내도 합산 보드에 두 번 들어가지 않는다. 클라이언트 제출이 켜진 보드만 받는다
-        using GetAchievements        = Method<MethodName::GetAchievements, LeaderboardListPageRequest, LeaderboardAchievementsReply, OnlineMethodFlag::ReadOnly>;   ///< 달성한 업적 목록 한 쪽을 돌려준다
-        using GetSeasonResult        = Method<MethodName::GetSeasonResult, LeaderboardSeasonRequest, LeaderboardSeasonReply, OnlineMethodFlag::ReadOnly>;           ///< 내 결과를 돌려준다. 없으면 NotRanked 이다
-        using GetScoresOf            = Method<MethodName::GetScoresOf, LeaderboardScoresRequest, LeaderboardEntriesReply, OnlineMethodFlag::ReadOnly>;              ///< 이번 기간 점수를 목록 안 순위로 돌려준다
-        using GetAchievementProgress = Method<MethodName::GetAchievementProgress, OnlineNoBody, LeaderboardProgressReply, OnlineMethodFlag::ReadOnly>;              ///< 등록한 업적마다 진행률을 돌려준다. 숨긴 업적은 달성 전에 가린다
-        using Achievement            = Push<PushName::Achievement, AchievementState>;                                                                               ///< 업적 id 와 달성 시각을 보낸다
+        using GetTop                 = Method<MethodID::GetTop, LeaderboardTopRequest, LeaderboardEntriesReply, OnlineMethodFlag::ReadOnly>;                      ///< 기간 id 와 항목 목록을 돌려준다
+        using GetAround              = Method<MethodID::GetAround, LeaderboardAroundRequest, LeaderboardEntriesReply, OnlineMethodFlag::ReadOnly>;                ///< 내 주변 항목을 나를 포함해 돌려준다
+        using GetStats               = Method<MethodID::GetStats, LeaderboardListPageRequest, LeaderboardStatsReply, OnlineMethodFlag::ReadOnly>;                 ///< 내 통계 목록 한 쪽을 돌려준다
+        using SubmitScore            = Method<MethodID::SubmitScore, LeaderboardSubmitRequest, LeaderboardSubmitReply, OnlineMethodFlag::RequiresIdempotencyKey>; ///< 적용한 뒤의 점수를 돌려준다. 다시 보내도 합산 보드에 두 번 들어가지 않는다. 클라이언트 제출이 켜진 보드만 받는다
+        using GetAchievements        = Method<MethodID::GetAchievements, LeaderboardListPageRequest, LeaderboardAchievementsReply, OnlineMethodFlag::ReadOnly>;   ///< 달성한 업적 목록 한 쪽을 돌려준다
+        using GetSeasonResult        = Method<MethodID::GetSeasonResult, LeaderboardSeasonRequest, LeaderboardSeasonReply, OnlineMethodFlag::ReadOnly>;           ///< 내 결과를 돌려준다. 없으면 NotRanked 이다
+        using GetScoresOf            = Method<MethodID::GetScoresOf, LeaderboardScoresRequest, LeaderboardEntriesReply, OnlineMethodFlag::ReadOnly>;              ///< 이번 기간 점수를 목록 안 순위로 돌려준다
+        using GetAchievementProgress = Method<MethodID::GetAchievementProgress, OnlineNoBody, LeaderboardProgressReply, OnlineMethodFlag::ReadOnly>;              ///< 등록한 업적마다 진행률을 돌려준다. 숨긴 업적은 달성 전에 가린다
+        using Achievement            = Push<PushID::Achievement, UnlockedAchievement>;                                                                            ///< 업적 id 와 달성 시각을 보낸다
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @struct LeaderboardProtocol
      * @brief 순위표 키트의 메시지 타입 목록과 등록 항목입니다. 본문은 스키마 결합형이며 `MessageTypes::write` · `read` 로만 쓰고 읽습니다.
-     * @details 업적 알림의 본문은 `AchievementState` 하나입니다.
+     * @details 업적 알림의 본문은 `UnlockedAchievement` 하나입니다.
      */
     struct SW_KIT_API LeaderboardProtocol
     {

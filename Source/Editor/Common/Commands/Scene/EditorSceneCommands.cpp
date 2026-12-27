@@ -17,6 +17,7 @@
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Common/Workspace/EditorWorkspaceSubsystem.h"
 #include "Editor/Common/Workspace/Play/EditorPlaySessionSubsystem.h"
+#include "Editor/Common/Workspace/Scene/EditorObjectRemoval.h"
 #include "Editor/Common/Workspace/Selection/EditorSelectionSubsystem.h"
 #include "Editor/Common/Workspace/Selection/ObjectClipboardSubsystem.h"
 #include "Editor/Common/Workspace/Undo/EditorTransaction.h"
@@ -68,7 +69,10 @@ namespace sw::editor
                     if ( ObjectStateSerializer::save( pObject, entry._stateBytes, ObjectSaveParams{ SerializePurpose::Authoring } ) == false )
                         return false;
                     if ( pWorkspace != nullptr )
-                        entry._prefabPath = pWorkspace->getPlacedPrefabPath( *pObject );
+                    {
+                        entry._prefabPath       = pWorkspace->getPlacedPrefabPath( *pObject );
+                        entry._prefabSourceHash = EditorWorkspaceSubsystem::findPrefabSourceHash( *pObject );
+                    }
                     inoutListEntry.push_back( std::move( entry ) );
                 }
                 return true;
@@ -121,22 +125,22 @@ namespace sw::editor
                 {
                     const bool bPrefab = pWorkspace != nullptr && listEntry[copyIndex]._prefabPath.empty() == false;
                     if ( bPrefab )
-                        pWorkspace->setPlacedPrefabPath( *listCopy[copyIndex], listEntry[copyIndex]._prefabPath );
+                        pWorkspace->setPlacedPrefabPath( *listCopy[copyIndex], listEntry[copyIndex]._prefabPath, listEntry[copyIndex]._prefabSourceHash );
                     transaction.recordCreation( listCopy[copyIndex], label );
                 }
             }
 
-            /** @brief 지울 오브젝트를 그 씬의 선택에서 한 번에 뺍니다. 미리보기 창의 오브젝트면 창의 선택에서 뺍니다(`findSelectionOf`). */
+            /** @brief 지울 오브젝트를 그 씬의 선택에서 한 번에 뺍니다. 미리보기 창의 오브젝트면 창의 선택에서 뺍니다(`EditorFocusUtil::findSelectionOf`). */
             static void removeFromSelection( GameObjectManager& manager, const vector<GameObject*>& listPendingDestroy )
             {
-                EditorSelectionSubsystem* pSelection = editor::findSelectionOf( manager );
+                EditorSelectionSubsystem* pSelection = editor::EditorFocusUtil::findSelectionOf( manager );
                 if ( pSelection != nullptr )
                     pSelection->selectObjects( listPendingDestroy, SelectionMode::Remove );
             }
 
             /**
              * @brief `collectSubtreeChildFirst` 로 모은 서브트리 [@p first, @p last) 의 삭제를 한 배치로 기록하고 그 루트(마지막 칸)를 지웁니다.
-             * @details 삭제는 자식까지 지운다(`destroyGameObject` 기본). 그래서 기록도 서브트리 전체를 남긴다. 루트 하나의 스냅샷만 남기면 되돌릴 때 부모만
+             * @details 삭제는 자식까지 지운다(`removeGameObject` 기본). 그래서 기록도 서브트리 전체를 남긴다. 루트 하나의 스냅샷만 남기면 되돌릴 때 부모만
              *          돌아오고 자식은 영영 사라진다. 자식부터 기록하므로 배치의 되돌리기(역순)는 부모를 원래 id 로 먼저 복원하고 자식이 그 id 로 다시 붙는다.
              */
             static void recordAndDestroySubtree( EditorTransaction& transaction, GameObjectManager& manager, const vector<GameObject*>& listPendingDestroy, size_t first, size_t last )
@@ -148,14 +152,11 @@ namespace sw::editor
                         transaction.recordDestruction( listPendingDestroy[index], "Destroy GameObject" );
                     }
                 }
-                manager.destroyGameObject( listPendingDestroy[last - 1] );
+                EditorObjectRemoval::remove( manager, listPendingDestroy[last - 1] );
             }
         };
     } // namespace
-} // namespace sw::editor
 
-namespace sw::editor
-{
     GameObject* EditorSceneCommands::create( EditorTransaction& transaction, GameObjectManager* pManager, GameObject* pParent )
     {
         if ( EditorPlaySessionSubsystem::validateSceneEdit( "Create GameObject" ) == false )
@@ -217,7 +218,7 @@ namespace sw::editor
             return false;
 
         // 끌어 놓은 위치에 그대로 있도록 월드 트랜스폼을 유지한다(유니티 계층 창, 언리얼 아웃라이너와 같다). 로컬을 유지하면 새 부모만큼 튄다.
-        if ( transaction.modify( pChild, undoLabel, [pChild, pNewParent]()
+        if ( transaction.modify( pChild, undoLabel, [pChild, pNewParent]
         { return pChild->attachToParent( pNewParent, AttachRule::KeepWorld ); } ) == false )
             return false;
         select( pChild, SelectionMode::Replace );
@@ -231,7 +232,7 @@ namespace sw::editor
         if ( pObject == nullptr || pObject->getParent() == nullptr )
             return false;
 
-        transaction.modify( pObject, undoLabel, [pObject]()
+        transaction.modify( pObject, undoLabel, [pObject]
         {
             pObject->detachFromParent( AttachRule::KeepWorld );
             return true;
@@ -316,7 +317,7 @@ namespace sw::editor
         if ( pObject == nullptr || StringUtil::isNullOrEmpty( pNewName ) )
             return false;
 
-        transaction.modify( pObject, "Rename GameObject", [pObject, pNewName]()
+        transaction.modify( pObject, "Rename GameObject", [pObject, pNewName]
         {
             pObject->setName( hashed_string( pNewName ) );
             return true;
@@ -336,7 +337,7 @@ namespace sw::editor
             pObject->setActive( bActive ); // 플레이 중에는 기록 없이 켜고 끈다(실행 중 객체 확인용)
             return;
         }
-        transaction.modify( pObject, bActive ? "Activate GameObject" : "Deactivate GameObject", [pObject, bActive]()
+        transaction.modify( pObject, bActive ? "Activate GameObject" : "Deactivate GameObject", [pObject, bActive]
         {
             pObject->setActive( bActive );
             return true;
@@ -352,7 +353,7 @@ namespace sw::editor
             return nullptr;
 
         Component* pComp = nullptr;
-        transaction.modify( pObject, "Add Component", [pObject, &typeName, &pComp]()
+        transaction.modify( pObject, "Add Component", [pObject, &typeName, &pComp]
         {
             pComp = pObject->getMutableManager()->addComponentByName( pObject, typeName );
             if ( pComp == nullptr )
@@ -384,9 +385,26 @@ namespace sw::editor
             }
         }
 
+        // 이 컴포넌트에 붙은 다른 오브젝트는 컴포넌트가 사라질 때 떨어진다 — 그 부착은 자식 쪽 상태라 자식의 편집으로 먼저 기록한다. 되돌리기는 거꾸로 돌므로
+        // 컴포넌트가 원래 id 로 돌아온 뒤에 자식이 그 id 로 다시 붙는다. 기록하지 않으면 되돌려도 자식이 루트에 남는다.
+        if ( pComp->isSceneComponent() )
+        {
+            const vector<SceneComponent*> listChild = static_cast<SceneComponent*>( pComp )->getChildren(); // 떼면 원래 목록이 줄어든다
+            for ( SceneComponent* const pChild : listChild )
+            {
+                if ( pChild == nullptr || &pChild->getOwner() == pObject )
+                    continue; // 같은 오브젝트의 컴포넌트는 아래 스냅샷이 담는다
+                transaction.modify( &pChild->getOwner(), "Remove Component", [pChild]
+                {
+                    pChild->detachFromComponent( AttachRule::KeepWorld );
+                    return true;
+                } );
+            }
+        }
+
         // 기록을 남긴다. 기록도 dirty 도 없으면 되돌릴 수 없고, 그대로 다른 씬을 열면 묻지도 않고 사라진다. 삭제 대기 컴포넌트는
         // 스냅샷에 들어가지 않으므로 지우기 전과 후의 스냅샷이 다르다. 그래서 되돌리면 그 컴포넌트가 원래 id 로 돌아온다.
-        transaction.modify( pObject, "Remove Component", [pManager, pComp]()
+        transaction.modify( pObject, "Remove Component", [pManager, pComp]
         {
             pManager->destroyComponent( pComp );
             return true;
@@ -502,7 +520,7 @@ namespace sw::editor
         if ( pMyScene != nullptr && pObject->getWorldBox( myBox ) )
             bottomOffset = pMyScene->getWorldPosition()._y - myBox._min._y;
 
-        Scene* pScene = editor::getActiveScene();
+        Scene* pScene = editor::EditorSceneUtil::getActiveScene();
         if ( pScene == nullptr || pScene->getObjectManager() == nullptr )
         {
             translation._y = bottomOffset;
@@ -530,7 +548,7 @@ namespace sw::editor
             {
                 const float32 topY                    = otherBox._max._y;
                 const bool    bSupportsPlacementOnTop = topY <= translation._y + 10.0f && ( topY > hitY || bHit == false ) && otherBox._min._x <= translation._x &&
-                                                     translation._x <= otherBox._max._x && otherBox._min._z <= translation._z && translation._z <= otherBox._max._z;
+                                                        translation._x <= otherBox._max._x && otherBox._min._z <= translation._z && translation._z <= otherBox._max._z;
                 if ( bSupportsPlacementOnTop )
                 {
                     hitY = topY;
@@ -621,7 +639,7 @@ namespace sw::editor
         labelBuilder.appendFormat( "Paste %# GameObject(s)", listCopy.size() );
         EditorSceneCommandsInternal::recordCopies( transaction, labelBuilder.view(), listCopied, listCopy, editor::findSubsystem<EditorWorkspaceSubsystem>() );
         // 붙여 넣은 것은 그 씬의 선택에 놓는다. 미리보기 창에 붙이면 창의 선택에 놓는다.
-        EditorSelectionSubsystem* pSelection = editor::findSelectionOf( *pManager );
+        EditorSelectionSubsystem* pSelection = editor::EditorFocusUtil::findSelectionOf( *pManager );
         if ( pSelection != nullptr )
             pSelection->selectObjects( outListCreated, SelectionMode::Replace );
     }

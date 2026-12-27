@@ -19,7 +19,7 @@
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Animation/Facial/WrinkleMap.h"
-#include "Engine/Animation/Rig/RigBodyInput.h"
+#include "Engine/Animation/Rig/RigCharacterInput.h"
 
 #include "Game/Framework/Runtime/Gameplay/Appearance/SkinLayerCatalog.h"
 
@@ -41,7 +41,7 @@ namespace sw::editor
     {
         Mapped = 0,  ///< 체형 축이 본 · 모프로 옮긴다
         Unsupported, ///< 이 스켈레톤이 받지 않는다고 선언했다
-        Missing      ///< 매핑도 선언도 없다(로드가 오류를 남겼다)
+        Missing,     ///< 매핑도 선언도 없다(로드가 오류를 남겼다)
     };
 
     /** @brief 몸 탭이 그리는 값입니다(포인터 · 참조 없음). */
@@ -154,10 +154,10 @@ namespace sw::editor
 
     private:
         template <typename T>
-        static void keepStorage( vector<T>& from, vector<T>& to )
+        static void keepStorage( vector<T>& listFrom, vector<T>& listTo )
         {
-            from.clear();
-            to = std::move( from );
+            listFrom.clear();
+            listTo = std::move( listFrom );
         }
     };
 

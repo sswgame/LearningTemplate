@@ -17,7 +17,7 @@ namespace sw::editor
         Translate = 0, ///< 이동(W)
         Rotate,        ///< 회전(E)
         Scale,         ///< 크기(R)
-        Count
+        Count,
     };
 
     /** @brief 기즈모 도구 상태(조작 · 로컬 스페이스) 값입니다. 원본은 워크스페이스이고, 툴바 위젯(View)은 이 값을 받아 그린 뒤 고른 바뀜을 이 값으로 돌려준다. */

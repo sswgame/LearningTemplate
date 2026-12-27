@@ -38,11 +38,11 @@ namespace sw
         /** @brief 참조 하나를 놓습니다. 마지막 참조면 블록을 지웁니다. */
         void releaseReference() noexcept;
         /** @brief @p subscription 이 목록에 올라 있으면 true 입니다. 잠금을 쥐고 부릅니다. */
-        bool isLinkedLocked( const Subscription& subscription ) const noexcept;
+        bool isLinkedLocked( const Subscription& subscription ) const noexcept SW_REQUIRES_LOCK( _lock );
         /** @brief @p subscription 을 목록에서 빼고 id 를 지웁니다. 잠금을 쥐고 부릅니다. */
-        void unlinkLocked( Subscription& subscription ) noexcept;
+        void unlinkLocked( Subscription& subscription ) noexcept SW_REQUIRES_LOCK( _lock );
         /** @brief 목록의 구독을 모두 무효화합니다(해제는 부르지 않는다). 잠금을 쥐고 부릅니다. */
-        void unlinkAllLocked() noexcept;
+        void unlinkAllLocked() noexcept SW_REQUIRES_LOCK( _lock );
         /** @brief 이 블록의 해제가 다른 스레드에서 끝날 때까지 기다립니다. 이 스레드가 안에 든 해제 @p ownReleaseCount 개는 기다리지 않습니다. */
         void waitForReleases( uint32 ownReleaseCount ) noexcept;
 
@@ -78,8 +78,8 @@ namespace sw
         /** @brief 이 스레드가 지금 안에 든 가장 안쪽 해제입니다. 자기 해제 안에서 출처를 닫는 스레드가 자기를 기다리지 않게 센다(`LockedMulticastDelegate` 의 방송 깊이와 같은 규칙). */
         thread_local const ReleaseFrame* t_pCurrentRelease{ nullptr };
 
-        /** @brief 이 스레드가 지금 안에 든 가장 안쪽 방송입니다(`SubscriptionSource::BroadcastScope`). */
-        thread_local const SubscriptionSource::BroadcastScope* t_pCurrentBroadcast{ nullptr };
+        /** @brief 이 스레드가 지금 안에 든 가장 안쪽 방송입니다(`SubscriptionSource::ScopedBroadcast`). */
+        thread_local const SubscriptionSource::ScopedBroadcast* t_pCurrentBroadcast{ nullptr };
 
         /** @brief 이 스레드가 안에 든 @p pControl 의 해제 수입니다. */
         uint32 countOwnReleases( const SubscriptionControl* pControl ) noexcept
@@ -202,21 +202,26 @@ namespace sw
     // ------------------------------------------------------------------------------
     // SubscriptionSource
     // ------------------------------------------------------------------------------
-    SubscriptionSource::BroadcastScope::BroadcastScope( const SubscriptionSource& source ) noexcept
+    SubscriptionSource::ScopedBroadcast::ScopedBroadcast( const SubscriptionSource& source ) noexcept
         : _pSource{ &source }
         , _pOuter{ t_pCurrentBroadcast }
     {
         t_pCurrentBroadcast = this;
     }
 
-    SubscriptionSource::BroadcastScope::~BroadcastScope()
+    SubscriptionSource::ScopedBroadcast::~ScopedBroadcast()
     {
         t_pCurrentBroadcast = _pOuter;
     }
 
+    MemoryTag SubscriptionSource::resolveSubscriberMemoryTag( MemoryTag subscriberTag ) noexcept
+    {
+        return subscriberTag != MemoryTag::Unknown ? subscriberTag : Memory::getCurrentMemoryTag();
+    }
+
     bool SubscriptionSource::isInBroadcastOnThisThread() const noexcept
     {
-        for ( const BroadcastScope* pScope = t_pCurrentBroadcast; pScope != nullptr; pScope = pScope->_pOuter )
+        for ( const ScopedBroadcast* pScope = t_pCurrentBroadcast; pScope != nullptr; pScope = pScope->_pOuter )
         {
             if ( pScope->_pSource == this )
                 return true;

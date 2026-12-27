@@ -78,7 +78,7 @@ namespace sw
                 outLength = 0;
                 if ( prop._metadata->_maxCount == 0 )
                     return true;
-                const ReflectBuiltinIndex builtinIndex = prop._bIsContainer == SW_TRUE ? ReflectBuiltinIndex::kNone : prop.resolveValueFacts( registry )._builtinIndex;
+                const ReflectBuiltinIndex builtinIndex = prop._bIsContainer == SW_TRUE ? ReflectBuiltinIndex::kNone : prop.resolveValueTypes( registry )._builtinIndex;
                 if ( prop.readMaxCountLength( builtinIndex, pValue, outLength ) == false )
                     return true;
                 return outLength <= prop._metadata->_maxCount;
@@ -133,8 +133,8 @@ namespace sw
                     const bool      bNumberRange = pElement == nullptr && prop._metadata->hasAllowedRange();
                     if ( pElement == nullptr && bNumberRange == false )
                         return true;
-                    const PropertyAllowedRange range          = bNumberRange ? prop._metadata->computeAllowedRange( pInstance ) : PropertyAllowedRange{};
-                    const ReflectBuiltinIndex  elementBuiltin = prop.resolveElementFacts( context.getTypeRegistry() )._builtinIndex; // 칸마다 한 번
+                    const PropertyAllowedRange range          = bNumberRange ? prop.computeAllowedRange( pInstance ) : PropertyAllowedRange{};
+                    const ReflectBuiltinIndex  elementBuiltin = prop.resolveElementTypes( context.getTypeRegistry() )._builtinIndex; // 칸마다 한 번
                     const size_t               elementCount   = pSequence->getSize( pValue );
                     for ( size_t elementIndex = 0; elementIndex < elementCount; ++elementIndex )
                     {
@@ -155,12 +155,12 @@ namespace sw
                     return true;
                 }
                 // 범위로 읽는 칸은 범위를 선언했을 때만 본다. 그 밖의 칸만 중첩 구조체인지 찾는다(숫자 칸마다 타입 조회를 하지 않는다).
-                const ReflectBuiltinIndex builtinIndex = prop.resolveValueFacts( context.getTypeRegistry() )._builtinIndex;
+                const ReflectBuiltinIndex builtinIndex = prop.resolveValueTypes( context.getTypeRegistry() )._builtinIndex;
                 if ( prop.getRangeComponentCount( builtinIndex ) != 0 )
                 {
                     if ( prop._metadata->hasAllowedRange() == false )
                         return true;
-                    return validateValueRange<kCollect>( path, prop, builtinIndex, ValueAddress{ pValue }, prop._metadata->computeAllowedRange( pInstance ), pOutListError );
+                    return validateValueRange<kCollect>( path, prop, builtinIndex, ValueAddress{ pValue }, prop.computeAllowedRange( pInstance ), pOutListError );
                 }
                 const TypeInfo* pNested = ValueSerializer::findNestedObjectType( prop._typeName, prop.findValueBinding(), context );
                 return pNested == nullptr || validateTypeRanges<kCollect>( *pNested, pValue, path, pOutListError, pListRestored );
@@ -195,13 +195,13 @@ namespace sw
             }
 
             /** @brief 읽기 검사(`REFLECT( ReadValidate )`)가 오류를 적지 않으면 true 입니다. */
-            static bool isReadValid( const TypeInfo& typeInfo, const ObjectAddress instance ) { return ReflectionValidation::validateRead( typeInfo, instance.get() ).hasError() == false; }
+            static bool isReadValid( const TypeInfo& typeInfo, const ObjectAddress instance )
+            {
+                return ReflectionValidation::validateRead( typeInfo, instance.get(), engine::getSubsystem<TypeRegistry>() ).hasError() == false;
+            }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     bool PropertyConstraints::isNameValueType( const hashed_string& typeName )
     {
         // 이름 · 경로 형식은 빈 글이 "없음" 이다. `string` 은 넣지 않는다 — 글 칸은 빈 값이 뜻 있는 값일 수 있다(명령 표의 "단축키 없음" 같은 고정 열).
@@ -230,6 +230,14 @@ namespace sw
             return false;
         // 이름 형식은 "None" 도 빈 이름이다(FName 의 None — 읽으면 빈 이름이 된다). 글만 보면 적힌 것으로 보여 데이터의 빈 필수 칸을 놓친다.
         return pWrittenText->empty() || hashed_string( *pWrittenText ).empty();
+    }
+
+    bool PropertyConstraints::isDeclaredNonEmptyButEmpty( const PropertyInfo& prop, const ObjectAddress instance )
+    {
+        if ( prop._metadata->hasFlag( PropertyMetadataFlag::kNonEmpty ) == false )
+            return false;
+        const ISequenceContainerWrapper* const pSequence = prop.findFlatSequence();
+        return pSequence != nullptr && pSequence->getSize( prop.getRawPointer( instance.get() ) ) == 0;
     }
 
     bool PropertyConstraints::isRequiredEnumTable( const PropertyInfo& prop )

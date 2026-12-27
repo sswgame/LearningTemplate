@@ -13,7 +13,7 @@
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 #include "Engine/World/Object/GameObject/Tick/TickContext.h"
-#include "Engine/World/Object/GameObject/Tick/TickTurn.h"
+#include "Engine/World/Object/GameObject/Tick/TickSchedule.h"
 
 #include "Game/Framework/Runtime/Gameplay/Interaction/InteractableComponent.h"
 #include "Game/Framework/Runtime/World/Query/ScenePhysicsRaycastQuery.h"
@@ -102,7 +102,7 @@ namespace sw
             return false;
         _from      = pManager->getWorldOrigin().toAbsolute( from ); // 저장하는 자리라 절대다 — 되돌릴 때의 원점이 다를 수 있다
         _to        = pManager->getWorldOrigin().toAbsolute( from + cellStep );
-        _moveSteps = TickTurn::countIntervals( kTickInterval, _moveTime, 1 );
+        _moveSteps = TickSchedule::computeIntervalCount( kTickInterval, _moveTime, 1 );
         _stepsLeft = _moveSteps;
         return true;
     }
@@ -110,7 +110,7 @@ namespace sw
     void PushBlockComponent::onBeginPlay()
     {
         Component::onBeginPlay();
-        _usedSubscription = InteractableComponent::listenCompleted<&PushBlockComponent::handleUsed>( *this ); // 상호작용이 없는 블록은 코드(`push`)가 민다
+        _usedSubscription = InteractableComponent::registerCompleted<&PushBlockComponent::handleUsed>( *this ); // 상호작용이 없는 블록은 코드(`push`)가 민다
     }
 
     void PushBlockComponent::handleUsed( const GameObject& user )

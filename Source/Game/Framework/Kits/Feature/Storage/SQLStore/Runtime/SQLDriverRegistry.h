@@ -30,10 +30,7 @@ namespace sw
         /** @brief 등록 목록입니다. 모듈 로더 스레드의 등록과 저장소를 여는 스레드의 찾기가 겹쳐 잠금을 든다. */
         SW_KIT_API static LockedRegistrationList<const SQLDriverEntry>& getEntries();
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @struct SQLDriverRegistry
      * @brief 드라이버 레지스트리입니다. 스레드 안전합니다. 올라 있는 이름 목록은 물려받은 `collectNames` 입니다.
@@ -43,21 +40,17 @@ namespace sw
         /** @brief 이름으로 찾습니다. 없으면 대상에 이 빌드 타깃과 있는 드라이버 목록을 담은 오류입니다. */
         [[nodiscard]] SW_KIT_API static expected<ISQLDriver*> findDriver( string_view driverName );
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class SQLDriverRegistration
-     * @brief 드라이버 하나를 모듈 수명 동안 레지스트리에 올리는 정적 객체입니다. 드라이버 `.cpp` 의 `namespace sw` 에 하나 둡니다.
-     * @details 드라이버 객체는 등록 객체보다 먼저 만들어지고 나중에 사라져야 한다. 함수 안 정적 객체(`getInstance`)를 생성자 인자로 넘기면 그렇게 된다.
+     * @brief 드라이버 하나를 이 객체가 사는 동안 레지스트리에 올립니다. 드라이버는 부르는 쪽이 소유하고(테스트의 가짜 드라이버) 등록 객체보다 오래 살아야 합니다.
      */
     class SQLDriverRegistration
     {
     public:
-        explicit SQLDriverRegistration( ISQLDriver& driver, SourceLocation site = SourceLocation::current() )
+        explicit SQLDriverRegistration( ISQLDriver& driver, source_location site = source_location::current() )
             : _entry{ &driver }
-            , _registrar{ &_entry, &SQLDriverRegistry::subscribeEntry, site }
+            , _autoRegister{ &_entry, &SQLDriverRegistry::subscribeEntry, site }
         {
         }
 
@@ -65,7 +58,30 @@ namespace sw
         SQLDriverRegistration& operator=( const SQLDriverRegistration& ) = delete;
 
     private:
-        SQLDriverEntry                         _entry;     ///< 목록에 오르는 줄(이 등록 객체와 수명이 같다)
-        StaticRegistrar<const SQLDriverEntry*> _registrar; ///< 줄 다음에 만들어 줄보다 먼저 사라진다
+        SQLDriverEntry                            _entry;        ///< 목록에 오르는 줄(이 등록 객체와 수명이 같다)
+        StaticAutoRegister<const SQLDriverEntry*> _autoRegister; ///< 줄 다음에 만들어 줄보다 먼저 사라진다
+    };
+
+    /**
+     * @class OwnedSQLDriverRegistration
+     * @brief 드라이버 @p TDriver 하나를 만들어 소유하고 모듈 수명 동안 레지스트리에 올리는 정적 객체입니다. 드라이버 `.cpp` 의 `namespace sw` 에 하나 둡니다.
+     * @details 드라이버가 등록보다 먼저 만들어지고 나중에 사라진다(멤버 순서). 드라이버에 닿는 길은 레지스트리의 이름 찾기뿐이다 — 드라이버를 꺼내는 정적 접근자를 두지 않는다.
+     */
+    template <class TDriver>
+    class OwnedSQLDriverRegistration
+    {
+    public:
+        explicit OwnedSQLDriverRegistration( source_location site = source_location::current() )
+            : _driver{}
+            , _registration{ _driver, site }
+        {
+        }
+
+        OwnedSQLDriverRegistration( const OwnedSQLDriverRegistration& )            = delete;
+        OwnedSQLDriverRegistration& operator=( const OwnedSQLDriverRegistration& ) = delete;
+
+    private:
+        mutable TDriver       _driver;       ///< 등록 객체는 const 정적이지만 드라이버는 연결을 연다(`openConnection` 은 const 가 아니다)
+        SQLDriverRegistration _registration; ///< 드라이버 다음에 만들어 드라이버보다 먼저 사라진다
     };
 } // namespace sw

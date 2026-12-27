@@ -53,10 +53,7 @@ namespace sw
         int32 computeQuality( int32 cookLevel ) const;
         int32 getMaxQuality() const { return _listQualityLevel.empty() ? 1 : static_cast<int32>( _listQualityLevel.size() ); }
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 식당 재료의 아이템 조각입니다(`<Item id="harbor_fish"><RestaurantIngredient shelfLife="1"/></Item>`, 공통 `ItemCatalog`). 조각이 없는 아이템은 상하지 않습니다. */
     REFLECT()
     struct RestaurantIngredientFragment
@@ -68,10 +65,7 @@ namespace sw
         PROPERTY( Min = 0 )
         int32 _shelfLife{ 0 }; ///< 날 수이다(0 이면 상하지 않는다)
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 손님 성향 하나입니다. */
     REFLECT()
     struct CustomerTypeDef
@@ -94,10 +88,7 @@ namespace sw
         PROPERTY( Name = "categories" )
         vector<hashed_string> _listCategory{}; ///< 좋아하는 분류이다(고를 때 `_preferredWeight` 배로 반영한다)
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 날씨 하나의 손님 배율입니다. */
     REFLECT()
     struct RestaurantWeatherDef
@@ -109,10 +100,7 @@ namespace sw
         PROPERTY( Name = "arrival", Required, Min = 0.0 )
         float32 _arrivalScale{ 1.0f };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief `<Arrival>` 한 줄의 스키마입니다. 그 시각의 시간당 손님 수입니다. */
     REFLECT()
     struct RestaurantArrivalDef
@@ -124,10 +112,7 @@ namespace sw
         PROPERTY( Required, Min = 0.0 )
         float32 _rate{ 0.0f };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief `<RestaurantCatalog>` 루트 속성의 스키마입니다. 닫는 시각은 여는 시각보다 늦어야 합니다(읽는 쪽이 확인한다). */
     REFLECT()
     struct RestaurantCatalogRootDef
@@ -141,10 +126,7 @@ namespace sw
         PROPERTY( Name = "window", Min = 1 )
         int32 _ratingWindow{ 10 }; ///< 별점 이동 평균에 쓰는 손님 수
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class RestaurantCatalog
      * @brief 식당 카탈로그의 XML 형식입니다.
@@ -164,15 +146,15 @@ namespace sw
         friend class XMLCatalog<RestaurantCatalog>;
 
     public:
-        /** @brief 데이터 종류 이름입니다. 게임 기능이 팩의 `*.restaurant.xml` 을 게임 범위에 건다(`GameFeatureScope::registerCatalog`). */
-        static constexpr const utf8* kDataKind = "RestaurantCatalog";
+        /** @brief 데이터 종류 이름입니다. 게임 기능이 팩의 `*.restaurant.xml` 을 게임 범위에 건다(`ScopedGameFeature::registerCatalog`). */
+        static constexpr const utf8* kDataKind = "restaurant";
         /** @brief 이 에셋 종류의 접미사입니다(종류 표 `AssetTypeRegistry`). 타입 있는 참조 `AssetRef<RestaurantCatalog>` 가 접미사로 가른다. */
         static constexpr AssetSuffix kArrAssetSuffix[] = {
             { ".restaurant.xml", AssetSuffixRole::Plain },
         };
         /** @brief 이 에셋 종류입니다(등록은 `RestaurantCatalog.cpp` 의 줄이 로더를 더한다). 팩의 `*.restaurant.xml` 은 경로 규칙으로 가른다. */
-        static constexpr AssetTypeDef kAssetType =
-            AssetTypeDef{ kDataKind, kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} }.withPackDeclaration();
+        static constexpr AssetTypeDesc kAssetType =
+            AssetTypeDesc{ kDataKind, kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} }.withPackDeclaration();
 
         static constexpr int32 kHoursPerDay = 24;
 

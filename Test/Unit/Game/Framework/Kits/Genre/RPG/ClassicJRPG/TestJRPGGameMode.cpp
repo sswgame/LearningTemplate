@@ -11,9 +11,9 @@
 #include "Engine/Data/Serialization/Serializer/XMLSerializer.h"
 
 #include "Game/Framework/Kits/Genre/RPG/ClassicJRPG/Component/JRPGGameModeComponent.h"
+#include "Game/Framework/Runtime/Base/Minigame/MinigameStack.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 
-#include "Foundation/Reflection/PropertyInfo.h"
 #include "Foundation/Reflection/TypeInfo.h"
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Data/Content/ScopedScratchDomain.h"
@@ -27,16 +27,21 @@ using namespace sw;
 namespace
 {
     // JRPGGameModeComponent · JRPGBattle 의 PROPERTY( RuntimeState ) 칸 이름
-    constexpr const utf8* kTimedCountField  = "_timedCount";
-    constexpr const utf8* kComboPointsField = "_comboPoints";
+    constexpr const utf8* kTimedCountField   = "_timedCount";
+    constexpr const utf8* kComboPointsField  = "_comboPoints";
+    constexpr const utf8* kPlaceListField    = "_listPlace";
+    constexpr const utf8* kGoalPositionField = "_goalPosition";
+    constexpr const utf8* kTravelCountField  = "_travelCount";
+    constexpr const utf8* kAutoPlayField     = "_bAutoPlay";     ///< 기반 `GameModeComponent` 의 깃발
+    constexpr const utf8* kProgressFileField = "_progressFile"; ///< 기반 `GameModeComponent` 의 씬 칸
 
     int32 readTimedCount( const JRPGGameModeComponent& gameMode ) { return test::ReflectedFieldRead::read<int32>( gameMode, kTimedCountField ); }
 
     // 영웅이 늘 먼저 움직이고(민첩) 풀숲의 적은 한 번, 보스(HP 100)는 두 라운드에 쓰러진다 — 물리 피해는 (공격 / 2) × 0.875..1.125 라 80 은 35..45, 60 은 26..33 이다.
-    constexpr const utf8* kJRPGGameModeXML = R"(<JRPGCatalog>
+    constexpr const utf8* kJRPGGameModeXML = R"(<JRPGCatalog currency="Gold">
   <ExperienceCurve base="1000" exponent="0" maxLevel="10"/>
-  <Class id="guard" name="Guard" hp="100" mp="0" str="80" agi="50" vit="20"/>
-  <Class id="lamp" name="Lamp" hp="80" mp="10" str="60" agi="40" vit="20" manual="lore"/>
+  <Class id="guard" name="Guard" hp="100" mp="0" str="80" agi="50" vit="20" fieldCommand="Challenge"/>
+  <Class id="lamp" name="Lamp" hp="80" mp="10" str="60" agi="40" vit="20" manual="lore" fieldCommand="Ask"/>
   <Class id="sage" name="Sage" hp="70" mp="20" str="30" agi="36" vit="10" requires="tome" manual="tome_lore"/>
   <Spell id="glow" name="Glow" manual="lore" power="10"/>
   <Spell id="page" name="Page" manual="tome_lore" power="10"/>
@@ -46,6 +51,7 @@ namespace
   <Enemy id="bramble" name="Bramble" hp="10" str="4" agi="1" vit="0" exp="12" gold="3"/>
   <Enemy id="hollow" name="Hollow" hp="100" str="10" agi="1" vit="0" exp="50" gold="20" boss="true"/>
   <Area id="trail" rate="1" grace="3"><Group enemies="bramble,bramble" weight="1"/></Area>
+  <Area id="depths" stepsMin="4" stepsMax="4"><Group enemies="bramble" weight="1"/></Area>
 </JRPGCatalog>)";
 
     constexpr const utf8* kJRPGSceneXML = R"(<JRPGGameModeComponent _area="trail" _startPosition="0,0" _goalPosition="8,0" _stepLength="1" _startGold="5" _hurtSound="JRPGHurt" _encounterSound="JRPGEncounter" _healSound="JRPGHeal" _levelUpSound="JRPGLevelUp" _equipSound="JRPGEquip" _learnedSound="JRPGLearned" _classChangeSound="JRPGClassChange" _restSound="JRPGRest" _wonSound="JRPGWon" _lostSound="JRPGLost">
@@ -159,7 +165,8 @@ namespace
                 return false;
             _pGameMode = _manager.createGameObject( hashed_string( "Director" ) )->addComponent<JRPGGameModeComponent>();
             StringBuilder<constant::buffer::kMax4096> sceneText;
-            sceneText.appendFormat( "<JRPGGameModeComponent _elementChart=\"%#\" %#", test::ScopedScratchDomain::makeID( "types.elementchart.xml" ).str(),
+            // 진행을 남기는 판이라 진행 파일 이름 없이는 열리지 않는다 — 씬 글마다 적지 않고 여기서 한 번 넣는다.
+            sceneText.appendFormat( "<JRPGGameModeComponent _elementChart=\"%#\" _progressFile=\"jrpg_test.story\" %#", test::ScopedScratchDomain::makeID( "types.elementchart.xml" ).str(),
                                     pSceneXML + string_view( "<JRPGGameModeComponent " ).size() );
             return _pGameMode != nullptr && XMLSerializer::deserialize( _pGameMode, *JRPGGameModeComponent::StaticType(), sceneText.view() ).isRead();
         }
@@ -187,8 +194,34 @@ namespace
         /** @brief 씬 데이터가 적는 `_combo` 칸을 코드로 정합니다(`initialize` 뒤, 판을 열기 전에). */
         void setCombo( const utf8* pComboID ) const
         {
-            const PropertyInfo* const pProperty = JRPGGameModeComponent::StaticType()->findProperty( hashed_string( "_combo" ) );
-            *pProperty->getValuePointer<CatalogKey<JRPGComboDef>>( _pGameMode ) = CatalogKey<JRPGComboDef>( hashed_string( pComboID ) );
+            test::ReflectedFieldRead::edit<CatalogKey<JRPGComboDef>>( *_pGameMode, "_combo" ) = CatalogKey<JRPGComboDef>( hashed_string( pComboID ) );
+        }
+
+        /**
+         * @brief 씬 데이터가 적는 장소 둘과 목표를 코드로 정합니다(`initialize` 뒤, 판을 열기 전에).
+         * @details 마을(x 0..10, 조우 없음, 문 (6, 0))에서 열고, 굴(x 100..110, 지역 `depths` — 네 걸음마다 조우)의 (108, 0) 에 보스가 있다. @p townGate 로 마을의 문을 옮겨 깨진 데이터를 만든다.
+         */
+        void setPlaces( const float2& townGate = float2{ 6.0f, 0.0f } ) const
+        {
+            JRPGPlaceDef town;
+            town._id      = hashed_string( "town" );
+            town._name    = "Town";
+            town._min     = float2{ 0.0f, -1.0f };
+            town._max     = float2{ 10.0f, 1.0f };
+            town._arrival = float2{ 0.0f, 0.0f };
+            town._gate    = townGate;
+            JRPGPlaceDef cave;
+            cave._id      = hashed_string( "cave" );
+            cave._name    = "Cave";
+            cave._area    = CatalogKey<JRPGAreaDef>( hashed_string( "depths" ) );
+            cave._min     = float2{ 100.0f, -1.0f };
+            cave._max     = float2{ 110.0f, 1.0f };
+            cave._arrival = float2{ 100.0f, 0.0f };
+            cave._gate    = float2{ 100.0f, 0.5f };
+            vector<JRPGPlaceDef>& listPlace = test::ReflectedFieldRead::edit<vector<JRPGPlaceDef>>( *_pGameMode, kPlaceListField );
+            listPlace.push_back( town );
+            listPlace.push_back( cave );
+            test::ReflectedFieldRead::edit<float2>( *_pGameMode, kGoalPositionField ) = float2{ 108.0f, 0.0f };
         }
     };
 } // namespace
@@ -238,13 +271,47 @@ SW_TEST_CASE( JRPGGameModeTest, TrailWithoutSceneDataDoesNotOpen )
     };
     for ( const auto& soundProperty : kArrSoundProperty )
     {
-        const PropertyInfo* const pProperty = JRPGGameModeComponent::StaticType()->findProperty( hashed_string( soundProperty[0] ) );
-        SW_REQUIRE_NOT_NULL( pProperty );
-        *pProperty->getValuePointer<hashed_string>( pGameMode ) = hashed_string( soundProperty[1] );
+        test::ReflectedFieldRead::edit<hashed_string>( *pGameMode, soundProperty[0] ) = hashed_string( soundProperty[1] );
     }
     manager.beginPlay();
     SW_EXPECT_FALSE( pGameMode->isStarted() );
     manager.endPlay();
+}
+
+/** @brief [JRPGGameModeTest] 결함: 상성표에 없는 속성의 보스는 판이 열린 뒤에야 거절되어 목표 자리에서 프레임마다 전투를 다시 열려 했다. 판을 열지 않는다 */
+SW_TEST_CASE( JRPGGameModeTest, EnemyWithElementOutsideTheChartDoesNotOpen )
+{
+    SW_EXPECT_LOG( "JRPG.UnknownElement" );
+    const test::ScopedScratchDomain domain;
+    JRPGGameModeFixture             fixture;
+    SW_REQUIRE_TRUE( fixture.initialize( domain ) );
+    SW_REQUIRE_TRUE( fixture._catalog.loadFromDetachedText( R"(<JRPGCatalog currency="Gold">
+  <ExperienceCurve base="1000" exponent="0" maxLevel="10"/>
+  <Class id="guard" name="Guard" hp="100" mp="0" str="80" agi="50" vit="20"/>
+  <Class id="lamp" name="Lamp" hp="80" mp="10" str="60" agi="40" vit="20"/>
+  <Enemy id="bramble" name="Bramble" hp="10" str="4" agi="1" vit="0" exp="12" gold="3"/>
+  <Enemy id="hollow" name="Hollow" hp="100" str="10" agi="1" vit="0" exp="50" gold="20" element="Gloom" boss="true"/>
+  <Area id="trail" rate="1" grace="3"><Group enemies="bramble,bramble" weight="1"/></Area>
+</JRPGCatalog>)",
+                                                            "JRPGGameModeTest" ) );
+    game::ScopedGameScope scopedScope( fixture._scope );
+    fixture._manager.beginPlay();
+    SW_EXPECT_FALSE( fixture._pGameMode->isStarted() );
+    fixture._manager.endPlay();
+}
+
+/** @brief [JRPGGameModeTest] 결함: 진행 파일 이름(`_progressFile`)을 빠뜨린 판이 오류 로그만 남기고 열려 저장 없이 돌았다. 판을 열지 않는다 */
+SW_TEST_CASE( JRPGGameModeTest, TrailWithoutAProgressFileDoesNotOpen )
+{
+    SW_EXPECT_LOG( "PlayerStatsSubsystem.ProgressFileInvalid" );
+    const test::ScopedScratchDomain domain;
+    JRPGGameModeFixture             fixture;
+    SW_REQUIRE_TRUE( fixture.initialize( domain ) );
+    test::ReflectedFieldRead::write( *fixture._pGameMode, kProgressFileField, string{} );
+    game::ScopedGameScope scopedScope( fixture._scope );
+    fixture._manager.beginPlay();
+    SW_EXPECT_FALSE( fixture._pGameMode->isStarted() );
+    fixture._manager.endPlay();
 }
 
 /** @brief [JRPGGameModeTest] 유예 걸음 뒤의 걸음이 전투를 열고, 멤버마다 명령 하나 뒤에 라운드가 돌아 이기면 보상을 받고 다시 걷는다 */
@@ -550,9 +617,13 @@ SW_TEST_CASE( JRPGGameModeTest, DungeonEntriesRunOutAndChaptersStayPerHero )
 {
     const test::ScopedScratchDomain domain;
     JRPGGameModeFixture             fixture;
-    SW_REQUIRE_TRUE( fixture.initialize( domain ) );
-    SW_REQUIRE_TRUE( XMLSerializer::deserialize( fixture._pGameMode, *JRPGGameModeComponent::StaticType(), R"(<JRPGGameModeComponent _dungeonPosition="0,0.5">
-  <_storyRules><_listCharacter>
+    // 엄격 읽기는 읽는 글마다 필수 칸을 보므로, 던전 · 이야기 칸은 필수 소리 칸을 가진 판 XML 에 덧붙여 한 번에 읽는다.
+    constexpr const utf8* kOpenTag  = "<JRPGGameModeComponent ";
+    constexpr const utf8* kCloseTag = "</JRPGGameModeComponent>";
+    const string_view     scene{ kJRPGSceneXML };
+    const string_view     sceneBody = scene.substr( string_view( kOpenTag ).size(), scene.size() - string_view( kOpenTag ).size() - string_view( kCloseTag ).size() );
+    StringBuilder<constant::buffer::kMax4096> dungeonScene;
+    dungeonScene.appendFormat( "%#_dungeonPosition=\"0,0.5\" %#%#%#", kOpenTag, sceneBody, R"(  <_storyRules><_listCharacter>
     <StoryCharacterDef _id="guard"><_listChapter><item>guard_1</item></_listChapter></StoryCharacterDef>
     <StoryCharacterDef _id="lamp"><_listChapter><item>lamp_1</item></_listChapter></StoryCharacterDef>
   </_listCharacter></_storyRules>
@@ -562,8 +633,8 @@ SW_TEST_CASE( JRPGGameModeTest, DungeonEntriesRunOutAndChaptersStayPerHero )
   </_listChapter>
   <_listDungeon><item>bramble</item><item>bramble</item></_listDungeon>
   <_dungeonRules><_listAllowance><AllowanceDef _id="jrpg_dungeon" _limit="1" _period="Daily"/></_listAllowance></_dungeonRules>
-</JRPGGameModeComponent>)" )
-                         .isRead() );
+)", kCloseTag );
+    SW_REQUIRE_TRUE( fixture.initialize( domain, dungeonScene.c_str() ) );
     game::ScopedGameScope scopedScope( fixture._scope );
     fixture.beginPlay();
     SW_REQUIRE_TRUE( fixture._pGameMode->isStarted() );
@@ -585,6 +656,185 @@ SW_TEST_CASE( JRPGGameModeTest, DungeonEntriesRunOutAndChaptersStayPerHero )
     SW_REQUIRE_TRUE( fixture.attackWithAll() );
     SW_EXPECT_EQUAL( MatchResult::Win, fixture._pGameMode->getMatchResult() );
     SW_EXPECT_EQUAL( 1, fixture._pGameMode->getHeroChapters() );
+    fixture._manager.endPlay();
+}
+
+/** @brief [JRPGGameModeTest] 필드 커맨드는 조종 주인공의 직업이 정하고 NPC 는 한 번만 받으며, 파티 대화는 쉼터에서 한 번씩 본다 */
+SW_TEST_CASE( JRPGGameModeTest, FieldCommandFollowsTheHeroAndPartyChatPlaysOnce )
+{
+    const test::ScopedScratchDomain domain;
+    JRPGGameModeFixture             fixture;
+    SW_REQUIRE_TRUE( fixture.initialize( domain ) );
+    SW_REQUIRE_TRUE( XMLSerializer::deserialize( fixture._pGameMode, *JRPGGameModeComponent::StaticType(), R"(<JRPGGameModeComponent _restPosition="0,0.5" _hurtSound="Sound" _encounterSound="Sound" _healSound="Sound"
+ _levelUpSound="Sound" _equipSound="Sound" _learnedSound="Sound" _classChangeSound="Sound" _restSound="Sound" _wonSound="Sound" _lostSound="Sound">
+  <_arrEventSound>
+    <entry key="Attack">Sound</entry><entry key="TimedHit">Sound</entry><entry key="Damage">Sound</entry><entry key="TimedBlock">Sound</entry><entry key="Defending">Sound</entry>
+    <entry key="SpellCast">Sound</entry><entry key="Healed">Sound</entry><entry key="Revived">Sound</entry><entry key="NotEnoughMP">Sound</entry><entry key="NotEnoughInner">Sound</entry>
+    <entry key="CannotUse">Sound</entry><entry key="CastStarted">Sound</entry><entry key="LockBroken">Sound</entry><entry key="CastCancelled">Sound</entry><entry key="CastReleased">Sound</entry>
+    <entry key="ComboPoints">Sound</entry><entry key="ComboUsed">Sound</entry><entry key="ProficiencyGained">Sound</entry><entry key="Defeated">Sound</entry><entry key="FleeFailed">Sound</entry>
+    <entry key="Fled">Sound</entry><entry key="Parried">Sound</entry><entry key="Dodged">Sound</entry><entry key="Jumped">Sound</entry><entry key="CounterAttack">Sound</entry>
+    <entry key="WeaknessRevealed">Sound</entry><entry key="Broken">Sound</entry><entry key="Recovered">Sound</entry><entry key="Shot">Sound</entry><entry key="Ultimate">Sound</entry>
+  </_arrEventSound>
+  <_storyRules>
+    <_listCharacter>
+      <StoryCharacterDef _id="guard"><_listChapter><item>guard_1</item></_listChapter></StoryCharacterDef>
+      <StoryCharacterDef _id="lamp"><_listChapter><item>lamp_1</item></_listChapter></StoryCharacterDef>
+    </_listCharacter>
+    <_listChat><PartyChatDef _id="oath"><_listMember><item>guard</item><item>lamp</item></_listMember></PartyChatDef></_listChat>
+  </_storyRules>
+  <_listChapter>
+    <JRPGChapterDef _id="guard_1"><_listBoss><item>bramble</item></_listBoss></JRPGChapterDef>
+    <JRPGChapterDef _id="lamp_1"><_listBoss><item>hollow</item></_listBoss></JRPGChapterDef>
+  </_listChapter>
+  <_listChatLine><JRPGChatLineDef _id="oath" _line="together"/></_listChatLine>
+  <_listNPC>
+    <JRPGFieldNPCDef _id="sentry" _position="0.5,0" _duelEnemy="bramble"/>
+    <JRPGFieldNPCDef _id="keeper" _position="0,0.5" _gold="5" _line="take this"/>
+  </_listNPC>
+</JRPGGameModeComponent>)" )
+                         .isRead() );
+    game::ScopedGameScope scopedScope( fixture._scope );
+    fixture.beginPlay();
+    SW_REQUIRE_TRUE( fixture._pGameMode->isStarted() );
+    SW_REQUIRE_TRUE( fixture._pGameMode->submitFieldCommand() ); // guard: 겨루기
+    SW_REQUIRE_EQUAL( JRPGGamePhase::Battle, fixture._pGameMode->getPhase() );
+    SW_EXPECT_EQUAL( 0, fixture._pGameMode->getFieldDoneCount() ); // 이겨야 끝난다
+    SW_REQUIRE_TRUE( fixture.attackWithAll() );
+    SW_EXPECT_EQUAL( 1, fixture._pGameMode->getFieldDoneCount() );
+    SW_EXPECT_FALSE( fixture._pGameMode->submitFieldCommand() );
+    SW_REQUIRE_TRUE( fixture._pGameMode->submitHero( hashed_string( "lamp" ) ) );
+    SW_REQUIRE_TRUE( fixture._pGameMode->submitFieldCommand() ); // lamp: 캐묻기
+    SW_EXPECT_EQUAL( 13, fixture._pGameMode->getGold() );        // 시작 5 + 겨루기 3 + 보상 5
+    SW_EXPECT_EQUAL( 2, fixture._pGameMode->getFieldDoneCount() );
+    SW_EXPECT_TRUE( fixture._pGameMode->getMessage() == "take this" );
+    // 결함: 등지기의 돈은 계정에 한 번뿐인데 판의 돈에 섞여, 지거나 저장 전에 끝나면 사라졌다. 번 돈(겨루기 3)과 따로 합으로 낸다.
+    vector<MinigameResultValue> listValue;
+    fixture._pGameMode->collectExtraResult( listValue );
+    SW_REQUIRE_EQUAL( size_t{ 2 }, listValue.size() );
+    SW_EXPECT_TRUE( listValue[0]._claimKey.empty() );
+    SW_EXPECT_EQUAL( int64{ 3 }, listValue[0]._amount );
+    SW_EXPECT_FALSE( listValue[1]._claimKey.empty() );
+    SW_EXPECT_EQUAL( int64{ 5 }, listValue[1]._amount );
+    SW_REQUIRE_TRUE( fixture._pGameMode->submitPartyChat() );
+    SW_EXPECT_TRUE( fixture._pGameMode->getMessage() == "together" );
+    SW_EXPECT_FALSE( fixture._pGameMode->submitPartyChat() );
+    fixture._manager.endPlay();
+}
+
+/** @brief [JRPGGameModeTest] 세계 지도: 마을은 조우가 없고, 지도는 문 앞에서만 열리며, 고른 장소의 도착 자리로 간다 — 닫힌 지도 · 모르는 장소 · 지금 있는 장소는 거절한다. 굴에서는 걸은 거리로 조우하고 끝의 보스를 이기면 승리다 */
+SW_TEST_CASE( JRPGGameModeTest, WorldMapTravelsBetweenPlacesAndTheCaveMeetsByDistance )
+{
+    const test::ScopedScratchDomain domain;
+    JRPGGameModeFixture             fixture;
+    SW_REQUIRE_TRUE( fixture.initialize( domain ) );
+    fixture.setPlaces();
+    game::ScopedGameScope scopedScope( fixture._scope );
+    fixture.beginPlay();
+    SW_REQUIRE_TRUE( fixture._pGameMode->isStarted() );
+    SW_EXPECT_EQUAL( 0, fixture._pGameMode->getPlaceIndex() );
+    SW_EXPECT_FALSE( fixture._pGameMode->submitWorldMap() );                        // 문(6, 0) 밖이다
+    SW_EXPECT_FALSE( fixture._pGameMode->submitTravel( hashed_string( "cave" ) ) ); // 지도가 닫혀 있다
+    fixture.walkEast( 12 );                                                         // 6 m — 판의 지역(trail)이면 넷째 걸음에 조우했다
+    SW_REQUIRE_EQUAL( JRPGGamePhase::Explore, fixture._pGameMode->getPhase() );
+    SW_EXPECT_EQUAL( 6.0f, fixture._pGameMode->getPlayerX() );
+
+    SW_REQUIRE_TRUE( fixture._pGameMode->submitWorldMap() );
+    SW_EXPECT_EQUAL( JRPGGamePhase::WorldMap, fixture._pGameMode->getPhase() );
+    fixture.walkEast( 2 ); // 지도가 열린 동안은 걷지 않는다
+    SW_EXPECT_EQUAL( 6.0f, fixture._pGameMode->getPlayerX() );
+    SW_EXPECT_FALSE( fixture._pGameMode->submitTravel( hashed_string( "town" ) ) );
+    SW_EXPECT_FALSE( fixture._pGameMode->submitTravel( hashed_string( "nope" ) ) );
+    SW_REQUIRE_TRUE( fixture._pGameMode->submitWorldMap() ); // 고르지 않고 닫는다
+    SW_EXPECT_EQUAL( JRPGGamePhase::Explore, fixture._pGameMode->getPhase() );
+    SW_EXPECT_EQUAL( 0, fixture._pGameMode->getPlaceIndex() );
+
+    SW_REQUIRE_TRUE( fixture._pGameMode->submitWorldMap() );
+    SW_REQUIRE_TRUE( fixture._pGameMode->submitTravel( hashed_string( "cave" ) ) );
+    SW_EXPECT_EQUAL( JRPGGamePhase::Explore, fixture._pGameMode->getPhase() );
+    SW_EXPECT_EQUAL( 1, fixture._pGameMode->getPlaceIndex() );
+    SW_EXPECT_EQUAL( 100.0f, fixture._pGameMode->getPlayerX() );
+    SW_EXPECT_EQUAL( 1, test::ReflectedFieldRead::read<int32>( *fixture._pGameMode, kTravelCountField ) );
+
+    fixture.walkEast( 6 ); // 3 m — 조우 거리(네 걸음) 안쪽
+    SW_EXPECT_EQUAL( JRPGGamePhase::Explore, fixture._pGameMode->getPhase() );
+    fixture.walkEast( 2 );
+    SW_REQUIRE_EQUAL( JRPGGamePhase::Battle, fixture._pGameMode->getPhase() );
+    SW_EXPECT_EQUAL( 104.0f, fixture._pGameMode->getPlayerX() );
+    SW_EXPECT_EQUAL( 1, fixture._pGameMode->getEnemiesAlive() );
+    SW_REQUIRE_TRUE( fixture.attackWithAll() );
+    SW_REQUIRE_EQUAL( JRPGGamePhase::Explore, fixture._pGameMode->getPhase() );
+    fixture.walkEast( 6 ); // 107 m — 다음 조우(108 m)보다 먼저 목표(108, 0)의 반지름에 든다
+    SW_REQUIRE_EQUAL( JRPGGamePhase::Battle, fixture._pGameMode->getPhase() );
+    SW_EXPECT_FALSE( fixture._pGameMode->submitFlee() ); // 보스전
+    SW_REQUIRE_TRUE( fixture.attackWithAll() );
+    SW_REQUIRE_TRUE( fixture.attackWithAll() );
+    SW_EXPECT_EQUAL( MatchResult::Win, fixture._pGameMode->getMatchResult() );
+    SW_EXPECT_EQUAL( 28, fixture._pGameMode->getGold() ); // 시작 5 + 굴의 적 3 + 보스 20
+    fixture._manager.endPlay();
+}
+
+/** @brief [JRPGGameModeTest] 굴에서 저장한 상태를 마을에서 연 새 디렉터에 복원하면 장소 · 자리 · 조우 거리가 이어진다 */
+SW_TEST_CASE( JRPGGameModeTest, PlaceAndEncounterDistanceSurviveARoundTrip )
+{
+    const test::ScopedScratchDomain domain;
+    JRPGGameModeFixture             source;
+    SW_REQUIRE_TRUE( source.initialize( domain ) );
+    source.setPlaces();
+    game::ScopedGameScope scopedScope( source._scope );
+    source.beginPlay();
+    source.walkEast( 12 );
+    SW_REQUIRE_TRUE( source._pGameMode->submitWorldMap() );
+    SW_REQUIRE_TRUE( source._pGameMode->submitTravel( hashed_string( "cave" ) ) );
+    source.walkEast( 6 ); // 103 m — 조우까지 한 걸음
+    Archive state;
+    source._pGameMode->writeState( state );
+
+    JRPGGameModeFixture restored;
+    SW_REQUIRE_TRUE( restored.initialize( domain ) );
+    restored.setPlaces();
+    restored.beginPlay();
+    SW_EXPECT_EQUAL( 0, restored._pGameMode->getPlaceIndex() );
+    sw::ComponentStateCodec::restoreComponent( *restored._pGameMode, vector<uint8>( state.getData(), state.getData() + state.getSize() ) );
+    SW_REQUIRE_EQUAL( 1, restored._pGameMode->getPlaceIndex() );
+    SW_EXPECT_EQUAL( 103.0f, restored._pGameMode->getPlayerX() );
+    restored.walkEast( 2 );
+    SW_EXPECT_EQUAL( JRPGGamePhase::Battle, restored._pGameMode->getPhase() );
+    SW_EXPECT_EQUAL( 104.0f, restored._pGameMode->getPlayerX() );
+    restored._manager.endPlay();
+    source._manager.endPlay();
+}
+
+/** @brief [JRPGGameModeTest] 문이 걷는 네모 밖인 장소를 적은 판은 오류를 남기고 열리지 않는다 */
+SW_TEST_CASE( JRPGGameModeTest, PlaceWithAGateOutsideItsBoxDoesNotOpen )
+{
+    SW_EXPECT_LOG( "JRPG.PlaceInvalid" );
+    const test::ScopedScratchDomain domain;
+    JRPGGameModeFixture             fixture;
+    SW_REQUIRE_TRUE( fixture.initialize( domain ) );
+    fixture.setPlaces( float2{ 50.0f, 0.0f } );
+    game::ScopedGameScope scopedScope( fixture._scope );
+    fixture._manager.beginPlay();
+    SW_EXPECT_FALSE( fixture._pGameMode->isStarted() );
+    fixture._manager.endPlay();
+}
+
+/** @brief [JRPGGameModeTest] 자동 플레이는 마을의 문으로 걸어 세계 지도에서 목표가 든 굴을 고르고 굴 끝의 보스를 이긴다 */
+SW_TEST_CASE( JRPGGameModeTest, AutoPlayTravelsToThePlaceOfTheGoalAndWins )
+{
+    const test::ScopedScratchDomain domain;
+    JRPGGameModeFixture             fixture;
+    SW_REQUIRE_TRUE( fixture.initialize( domain ) );
+    fixture.setPlaces();
+    test::ReflectedFieldRead::write( *fixture._pGameMode, kAutoPlayField, true );
+    game::ScopedGameScope scopedScope( fixture._scope );
+    fixture.beginPlay();
+    for ( int32 frame = 0; frame < 200 && fixture._pGameMode->isMatchEnded() == false; ++frame )
+    {
+        fixture._manager.update( GameSeconds{ kJRPGFrame } );
+    }
+    SW_EXPECT_EQUAL( MatchResult::Win, fixture._pGameMode->getMatchResult() );
+    SW_EXPECT_EQUAL( 1, fixture._pGameMode->getPlaceIndex() );
+    SW_EXPECT_EQUAL( 1, test::ReflectedFieldRead::read<int32>( *fixture._pGameMode, kTravelCountField ) );
     fixture._manager.endPlay();
 }
 

@@ -144,6 +144,8 @@ namespace sw::editor
         void cancelItemDraft();
         /** @brief 사본 @p item 이 문서에 들어갈 수 있는지입니다(종류의 칸 규칙 · 바인딩이 시퀀스에 있음). 파일 읽기와 같은 규칙입니다. */
         [[nodiscard]] bool isItemAcceptable( const SequenceTrackItem& item ) const;
+        /** @brief 항목 구간의 섞임 가중치(`computeEaseWeight`)를 프레임 축 꺾은선으로 만듭니다. Ease In · Out 이 없으면 키 없는 커브입니다. */
+        static FloatCurve makeEaseWeightPreview( const SequenceTrackItem& item );
 
         // 항목의 글 칸
         /** @brief 칸이 보일 항목(초안 또는 고른 항목)이 있으면 true 입니다. */
@@ -159,7 +161,7 @@ namespace sw::editor
 
         // 카메라 컷 차선
         /** @brief 카메라 컷 항목의 번호를 시작 프레임 순으로 채웁니다(컷 차선이 그 순서로 그린다). */
-        void collectCutLane( vector<int32>& outListItemIndex ) const;
+        void collectCameraCutTrack( vector<int32>& outListItemIndex ) const;
         /**
          * @brief @p frame 에서 고른 바인딩의 카메라로 컷을 시작합니다(언리얼 Camera Cut 트랙에 컷을 더하는 것과 같다). 새 컷은 다음 컷 앞(없으면 끝)까지이고,
          *        @p frame 을 덮던 앞 컷은 @p frame 앞에서 끝나게 줄인다. 새 컷을 고르고 번호를 돌려줍니다. 고른 바인딩이 없거나 @p frame 이 타임라인 밖이거나 그 프레임에서 시작하는 컷이 있으면 그 이유입니다.

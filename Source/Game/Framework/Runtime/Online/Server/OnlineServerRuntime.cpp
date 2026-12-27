@@ -6,9 +6,11 @@
 #include "Core/Base/Constants.h"
 #include "Core/Base/ReadResult.h"
 #include "Core/Registry/RegistrationList.h"
+#include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 #include "Core/Time/IClock.h"
 
+#include "Engine/Base/DeterministicRunSubsystem.h"
 #include "Engine/Net/Server/IServerService.h"
 #include "Engine/Net/Server/ServiceHealthRegistry.h"
 #include "Engine/System/Config/Server/ServerSecret.h"
@@ -22,8 +24,8 @@
 #include "Game/Framework/Runtime/Online/Cache/Server/MemoryCacheStore.h"
 #include "Game/Framework/Runtime/Online/Config/Server/RemoteConfig.h"
 #include "Game/Framework/Runtime/Online/Directory/Server/ServerRegistration.h"
-#include "Game/Framework/Runtime/Online/Ledger/Server/Ledger.h"
-#include "Game/Framework/Runtime/Online/Mail/Server/ServiceMail.h"
+#include "Game/Framework/Runtime/Online/Ledger/Server/LedgerStore.h"
+#include "Game/Framework/Runtime/Online/Mail/Server/ServiceMailStore.h"
 #include "Game/Framework/Runtime/Online/Report/Server/ServiceReportStore.h"
 #include "Game/Framework/Runtime/Online/Scheduler/Server/ServicePeriodicJob.h"
 #include "Game/Framework/Runtime/Online/Scheduler/Server/ServiceScheduler.h"
@@ -47,8 +49,13 @@ namespace sw
         {
             /** @brief 원격 설정을 저장소에서 다시 읽는 간격입니다. 바꾼 서버는 버스로 바로 알리므로, 이것은 버스를 놓친 서버의 늦은 따라잡기다. */
             static constexpr Duration kRemoteConfigReload = Duration::fromSeconds( 60 );
+            /** @brief 종료 드레인이 무엇을 기다리는지 남기는 간격입니다. */
+            static constexpr Duration kDrainReport = Duration::fromSeconds( 10 );
 
             static bool isMemoryDriver( string_view driver ) { return driver == OnlineServerStoreDesc::kMemoryDriverName; }
+
+            /** @brief 서비스 시각 @p now 를 메모리 캐시 시계의 시각으로 옮깁니다. 캐시는 같은 시계 안의 차이만 재므로 기준점(1970)을 그대로 둔다. */
+            static MonotonicMilliseconds toCacheTime( UnixMilliseconds now ) { return MonotonicMilliseconds{ now.count() }; }
 
             /** @brief memory 캐시에 건 링크 지연을 거절합니다(늦출 링크가 없어 말없이 버려진다). 설정 읽기와 캐시 만들기가 함께 부른다. @p target 은 오류의 대상 이름이다. */
             [[nodiscard]] static expected<void> validateCacheLinkDelay( string_view driver, Duration linkDelay, string_view target )
@@ -98,16 +105,16 @@ namespace sw
 
             /**
              * @brief 설정의 기반 표 TTL(감사 · 원장 · 닫힌 신고 · 보낸 우편)로 쓸기 규칙을 만듭니다. 넷 다 TTL 색인 규칙이고, 색인 없는 옛 레코드는 백필이 한 번 채운다.
-             * @details 원장 내역은 따로 규칙을 두지 않는다 — 분개를 지우는 트랜잭션이 그 내역 줄을 함께 지운다(`Ledger::makeJournalTTLRule`).
+             * @details 원장 내역은 따로 규칙을 두지 않는다 — 분개를 지우는 트랜잭션이 그 내역 줄을 함께 지운다(`LedgerStore::makeJournalTTLRule`).
              */
             static vector<ServiceTTLRule> makeTTLRules( const OnlineServerConfig& config )
             {
                 vector<ServiceTTLRule> listRule;
                 addBaseRule( listRule, ServiceAuditLog::makeTTLRule( config._auditRetention.getExpireAfter() ), config._auditRetention );
-                addBaseRule( listRule, Ledger::makeJournalTTLRule( config._ledgerRetention.getExpireAfter() ), config._ledgerRetention ); // 지우는 분개의 공급 합을 이월에 남긴다
+                addBaseRule( listRule, LedgerStore::makeJournalTTLRule( config._ledgerRetention.getExpireAfter() ), config._ledgerRetention ); // 지우는 분개의 공급 합을 이월에 남긴다
                 addBaseRule( listRule, ServiceReportStore::makeClosedTTLRule( config._closedReportTTL.getExpireAfter() ), config._closedReportTTL );
                 // 우편 자체는 우편함 만료 정리가 지운다. 보낸 기록은 멱등 창이라 따로 둔다
-                addBaseRule( listRule, ServiceMail::makeSentTTLRule( config._mailSentTTL.getExpireAfter() ), config._mailSentTTL );
+                addBaseRule( listRule, ServiceMailStore::makeSentTTLRule( config._mailSentTTL.getExpireAfter() ), config._mailSentTTL );
                 addBaseRule( listRule, ServiceScheduler::makeRunTTLRule( config._scheduleRunTTL.getExpireAfter() ), config._scheduleRunTTL );
                 return listRule;
             }
@@ -120,6 +127,8 @@ namespace sw
         class OnlineServerKitSubsystem final : public Subsystem
         {
         public:
+            static constexpr MemoryTag kSubsystemMemoryTag = MemoryTag::Game;
+
             OnlineServerKitSubsystem( unique_ptr<IOnlineServerKit> kit, const utf8* pName, const OnlineServerKitEntry& entry, vector<const utf8*> listDependency,
                                       OnlineServerKitContext& context, optional<Error>& startupError )
                 : _kit{ std::move( kit ) }
@@ -208,22 +217,22 @@ namespace sw
             const utf8*                  _pName;        ///< 팩토리의 이름(키트 모듈 라이브러리의 상수, 노드보다 오래 산다)
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     /** @brief 조립의 부품입니다. 키트 범위가 키트와 기반 노드를 소유하고, `shutdown` 이 범위를 비운 뒤에야 나머지 부품이 사라집니다. */
     struct OnlineServerRuntime::Parts
     {
         MemoryServiceDatabase _memoryDatabase{};
 
-        const IClock&                     _clock;                         ///< 설정이 준 단조 시계(메모리 캐시 · 키트의 HTTP 시한)
+        /// 메모리 캐시의 만료를 재는 시계. 서비스 시각(`initialize` · `update` 의 `now`)만 따른다 — 기록의 시한과 그 기록을 다시 쓰는 주기(하트비트 · 접속 상태 · 임대)가 한 시계다.
+        /// 바깥 캐시(Valkey)도 만료를 제 벽시계로 잰다(시계를 앞으로 옮기면 키가 바로 만료한다 — https://valkey.io/commands/expire/). 서비스 시각이 벽시계인 운영에서는 둘이 같은 박자다.
+        ManualClock                       _serviceClock;
+        SystemMonotonicClock              _networkClock{};                ///< 키트의 외부 HTTP 시한을 재는 시계. 바깥 서버의 답은 벽시계로 온다
         MetricRegistry&                   _metricRegistry;                ///< 설정이 준 지표 레지스트리(키트 문맥과 버스 읽기 기록이 나눠 쓴다)
         ServerBusReadLog                  _busReadLog{ _metricRegistry }; ///< 버스 읽기 거절 지표다. 키트에 가는 앞과 호스트의 앞이 함께 받는다
         unique_ptr<MemoryCacheDatabase>   _memoryCacheDatabase{};         ///< 캐시 드라이버가 메모리일 때만 있다
         OnlineServerConfig                _config{};
         SubsystemCollection               _kitScope{}; ///< 기반 노드와 키트 노드를 소유하고, 키트가 내놓은 인터페이스를 타입으로 찾게 한다
-        OnlineServerKitContext            _context{ _kitScope, _clock, _metricRegistry };
+        OnlineServerKitContext            _context{ _kitScope, _networkClock, _metricRegistry };
         unique_ptr<ServiceStore>          _store{};
         unique_ptr<ICacheStore>           _cache{};
         unique_ptr<IStreamTransport>      _ownedTransport{};
@@ -241,10 +250,11 @@ namespace sw
         ServiceHealthRegistry*            _pHealthRegistry{ nullptr };
         UnixMilliseconds                  _nextRemoteConfigReloadMs{ 0 }; ///< 벽시계 틱이라 `ServicePeriodicJob::isPeriodDue` 로 되돌림을 견뎌 잰다
         optional<int32>                   _gameConnectionCount{};         ///< 게임 포트에 붙은 접속 수(`setGameConnectionCount`). 없으면 게임 포트를 열지 않는 서버다
+        optional<UnixMilliseconds>        _nextDrainReportMs;             ///< 종료를 알린 뒤에만 값이 있다
         optional<int32>                   _healthCheckIndex;              ///< 헬스 표에 올린 검사(표가 없으면 비어 있다)
         int32                             _reportedLoad{ 0 };             ///< 마지막으로 등록에 알린 부하 — 늘어난 만큼 서버 사이의 좌석 예약을 확정한다
-        Parts( const IClock& clock, MetricRegistry& metricRegistry )
-            : _clock{ clock }
+        Parts( UnixMilliseconds now, MetricRegistry& metricRegistry )
+            : _serviceClock{ OnlineServerRuntimeInternal::toCacheTime( now ) }
             , _metricRegistry{ metricRegistry }
         {
         }
@@ -288,7 +298,7 @@ namespace sw
             if ( parts._store != nullptr )
             {
                 // 맡은 쓰기(접속자의 마지막 저장 포함)가 저장소에 닿은 뒤 멈춘다 — `shutdown` 은 돌지 못한 일을 닫힌 연결로 끝내 쓰기를 잃는다.
-                if ( parts._store->drain( Deadline::after( SystemMonotonicClock::get(), ServiceStore::kStopDrain ) ) == false )
+                if ( parts._store->drain( Deadline::after( ClockReference::realTime(), ServiceStore::kStopDrain ) ) == false )
                 {
                     SW_LOG_ERROR_ID( "OnlineServerRuntime.StoreDrainTimedOut", "Online services are stopping with %# store job(s) unfinished after %# ms - their writes are lost", parts._store->getPendingCount(),
                                      ServiceStore::kStopDrain.toMilliseconds() );
@@ -305,17 +315,14 @@ namespace sw
                 parts._cache->shutdown();
         }
 
-        SW_SUBSYSTEM_NAME( OnlineServerKitName::kBase );
+        SW_SUBSYSTEM_NAME( OnlineServerKitName::kBase, MemoryTag::Game );
 
     private:
         OnlineServerRuntime&     _runtime;
         OnlineServerRuntimeDesc& _settings;
         UnixMilliseconds         _now;
     };
-} // namespace sw
 
-namespace sw
-{
     OnlineServerRuntime::OnlineServerRuntime()
         : _parts{}
         , _bInitialized{ SW_FALSE }
@@ -351,11 +358,9 @@ namespace sw
     expected<void> OnlineServerRuntime::initialize( OnlineServerRuntimeDesc settings, UnixMilliseconds now )
     {
         SW_ASSERT( _bInitialized == SW_FALSE );
-        if ( settings._pClock == nullptr )
-            return unexpected( Error{ ErrorKind::InvalidArgument, "the online runtime needs a monotonic clock (_pClock)" } );
         if ( settings._pMetricRegistry == nullptr )
             return unexpected( Error{ ErrorKind::InvalidArgument, "the online runtime needs a metric registry (_pMetricRegistry)" } );
-        _parts        = make_unique<Parts>( *settings._pClock, *settings._pMetricRegistry );
+        _parts        = make_unique<Parts>( now, *settings._pMetricRegistry );
         _bInitialized = SW_TRUE; // 실패해도 `shutdown` 이 만든 것까지 정리한다
         Parts& parts  = *_parts;
 
@@ -455,7 +460,7 @@ namespace sw
             const expected<void> linkDelayCheck = Internal::validateCacheLinkDelay( settings._cache._driver, settings._cacheLinkDelay, settings._cache._driver );
             if ( linkDelayCheck.has_value() == false )
                 return unexpected( linkDelayCheck.error() );
-            parts._memoryCacheDatabase = make_unique<MemoryCacheDatabase>( parts._clock );
+            parts._memoryCacheDatabase = make_unique<MemoryCacheDatabase>( parts._serviceClock );
             parts._cache               = make_unique<MemoryCacheStore>( parts._memoryCacheDatabase.get() );
         }
         else
@@ -594,25 +599,28 @@ namespace sw
     {
         Parts&                parts = *_parts;
         OnlineServiceHostDesc hostSettings;
-        hostSettings._transportSettings._ioThreadCount           = parts._config._ioThreadCount;
-        hostSettings._transportSettings._maxConnections          = parts._config._maxConnections;
-        hostSettings._transportSettings._maxReadsPerEvent        = parts._config._maxReadsPerEvent;
-        hostSettings._transportSettings._maxReadBytesPerEvent    = parts._config._maxReadBytesPerEvent;
-        hostSettings._transportSettings._maxConnectionsPerRemote = parts._config._maxConnectionsPerRemote;
-        hostSettings._transportSettings._handshakeTimeout        = parts._config._handshakeTimeout;
-        hostSettings._listenAddress                              = settings._listenAddress;
-        hostSettings._pServiceStore                              = parts._store.get();
-        hostSettings._pCacheStore                                = parts._cache.get();
-        hostSettings._pServerBusTransport                        = parts._bus.get();
-        hostSettings._pServerBusReadLog                          = &parts._busReadLog;
-        hostSettings._pRemoteConfig                              = &parts._remoteConfig;
-        hostSettings._requestBurstPerRemote                      = parts._config._requestBurstPerRemote;
-        hostSettings._maxPendingCallsPerService                  = parts._config._maxPendingCallsPerService;
-        hostSettings._requestBurstPerAccount                     = parts._config._requestBurstPerAccount;
-        hostSettings._endpointSettings._maxDecompressRatio       = parts._config._maxDecompressRatio;
-        hostSettings._endpointSettings._maxPingsPerSecond        = parts._config._maxPingsPerSecond;
-        hostSettings._endpointSettings._maxOutstandingPings      = parts._config._maxOutstandingPings;
-        hostSettings._requestSettings._maxRequestTimeout         = parts._config._maxRequestTimeout;
+        hostSettings._transportSettings._ioThreadCount              = parts._config._ioThreadCount;
+        hostSettings._transportSettings._maxConnections             = parts._config._maxConnections;
+        hostSettings._transportSettings._maxReadsPerEvent           = parts._config._maxReadsPerEvent;
+        hostSettings._transportSettings._maxReadBytesPerEvent       = parts._config._maxReadBytesPerEvent;
+        hostSettings._transportSettings._maxConnectionsPerRemote    = parts._config._maxConnectionsPerRemote;
+        hostSettings._transportSettings._handshakeTimeout           = parts._config._handshakeTimeout;
+        hostSettings._transportSettings._sendStallTimeout           = parts._config._sendStallTimeout;
+        hostSettings._listenAddress                                 = settings._listenAddress;
+        hostSettings._pServiceStore                                 = parts._store.get();
+        hostSettings._pCacheStore                                   = parts._cache.get();
+        hostSettings._pServerBusTransport                           = parts._bus.get();
+        hostSettings._pServerBusReadLog                             = &parts._busReadLog;
+        hostSettings._pMetricRegistry                               = &parts._metricRegistry; // 서비스 스트림의 닫힘 사유 · 받지 않은 수락 · 바이트를 올린다
+        hostSettings._pRemoteConfig                                 = &parts._remoteConfig;
+        hostSettings._requestBurstPerRemote                         = parts._config._requestBurstPerRemote;
+        hostSettings._maxPendingCallsPerService                     = parts._config._maxPendingCallsPerService;
+        hostSettings._requestBurstPerAccount                        = parts._config._requestBurstPerAccount;
+        hostSettings._endpointSettings._maxTotalPendingReceiveBytes = parts._config._maxTotalPendingReceiveBytes;
+        hostSettings._endpointSettings._maxDecompressRatio          = parts._config._maxDecompressRatio;
+        hostSettings._endpointSettings._maxPingsPerSecond           = parts._config._maxPingsPerSecond;
+        hostSettings._endpointSettings._maxOutstandingPings         = parts._config._maxOutstandingPings;
+        hostSettings._requestSettings._maxRequestTimeout            = parts._config._maxRequestTimeout;
         if ( settings._bTLS == SW_TRUE )
         {
             // 서비스 스트림은 TLS 1.3 이다. 경로가 둘 다 비면 Dev 만 개발용 인증서를 쓰고 Shipping 은 여기서 멈춘다.
@@ -708,6 +716,7 @@ namespace sw
         if ( _bInitialized == SW_FALSE )
             return;
         Parts& parts = *_parts;
+        parts._serviceClock.setMilliseconds( OnlineServerRuntimeInternal::toCacheTime( now ) ); // 이 틱의 서비스가 보는 시각과 캐시의 만료가 같은 값이다
         parts._host.update( now );
         parts._scheduler.update( now );
         for ( OnlineServerKitSubsystem* pKit : parts._listKit )
@@ -729,11 +738,23 @@ namespace sw
             parts._nextRemoteConfigReloadMs = now + OnlineServerRuntimeInternal::kRemoteConfigReload;
             parts._remoteConfig.requestReload( *parts._store );
         }
+        if ( parts._nextDrainReportMs.has_value() && ServicePeriodicJob::isPeriodDue( now, *parts._nextDrainReportMs, OnlineServerRuntimeInternal::kDrainReport ) )
+        {
+            parts._nextDrainReportMs = now + OnlineServerRuntimeInternal::kDrainReport;
+            StringBuilder<constant::buffer::kMax256> openKits;
+            for ( const OnlineServerKitSubsystem* pKit : parts._listKit )
+            {
+                const int32 openCount = pKit->getOpenJobCount();
+                if ( openCount > 0 )
+                    openKits.appendFormat( " %# %#", pKit->getKitName().c_str(), openCount );
+            }
+            SW_LOG_INFO_ID( "OnlineServerRuntime.DrainWaiting", "종료 드레인: 온라인 서비스에 연결 %# 개가 남았다. 남은 일:%#", parts._host.getConnectionCount(), openKits.view().empty() ? " 없음" : openKits.c_str() );
+        }
     }
 
     OnlineServiceHost& OnlineServerRuntime::getHost()
     {
-        return ::sw::internal::requireNonNull( _parts.get(), SW_FUNCTION_SIGNATURE )._host;
+        return ::sw::internal::LowLevelReportUtil::requireNonNull( _parts.get(), SW_FUNCTION_SIGNATURE )._host;
     }
 
     uint16 OnlineServerRuntime::getListenPort() const
@@ -766,6 +787,7 @@ namespace sw
         {
             pKit->beginShutdown( notification );
         }
+        _parts->_nextDrainReportMs = DeterministicRunUtil::nowUnixMilliseconds() + OnlineServerRuntimeInternal::kDrainReport;
     }
 
     void OnlineServerRuntime::collectKitNames( vector<string>& outListName ) const
@@ -781,11 +803,11 @@ namespace sw
 
     const OnlineServerKitContext& OnlineServerRuntime::getContext() const
     {
-        return ::sw::internal::requireNonNull( _parts.get(), SW_FUNCTION_SIGNATURE )._context;
+        return ::sw::internal::LowLevelReportUtil::requireNonNull( _parts.get(), SW_FUNCTION_SIGNATURE )._context;
     }
 
     SubsystemCollection& OnlineServerRuntime::getKitScope() const
     {
-        return ::sw::internal::requireNonNull( _parts.get(), SW_FUNCTION_SIGNATURE )._kitScope;
+        return ::sw::internal::LowLevelReportUtil::requireNonNull( _parts.get(), SW_FUNCTION_SIGNATURE )._kitScope;
     }
 } // namespace sw

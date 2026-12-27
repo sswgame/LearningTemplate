@@ -29,7 +29,7 @@ namespace sw
         SocialClient();
 
         /** @brief 쌓인 알림을 꺼내는 창구입니다. 표는 클라이언트마다 한 곳만 받을 수 있습니다. */
-        NotificationPoller<SocialNotification> acquireNotificationPoller() { return NotificationPoller<SocialNotification>{ _notificationBuffer }; }
+        NotificationPoller<SocialNotification> makeNotificationPoller() { return NotificationPoller<SocialNotification>{ _notificationBuffer }; }
 
         // OnlineProtocolClient 의 훅
         void onPush( SocialMethod::Notification, const SocialNotification& body ) { _notificationBuffer.push( body ); }

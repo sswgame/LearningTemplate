@@ -17,7 +17,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))   # Scripts
 from generators.cook_if_inputs_changed import compute_inputs_digest, CookIfInputsChangedCommand, split_commands  # noqa: E402
 
 
-def touch_later(path: Path, text: str) -> None:
+def _touch_later(path: Path, text: str) -> None:
     """내용을 쓰고 수정 시각을 1 초 미룬다 — 같은 시각 칸에 떨어져 바뀜을 놓치지 않게."""
     path.write_text(text, encoding="utf-8")
     stat = path.stat()
@@ -29,7 +29,7 @@ class CookIfInputsChangedTest(unittest.TestCase):
         self._folder = tempfile.TemporaryDirectory()
         self.root = Path(self._folder.name)
         (self.root / "Content").mkdir()
-        (self.root / "Bin" / "Saved").mkdir(parents=True)
+        (self.root / "Bin" / "Logs").mkdir(parents=True)
         (self.root / "Content" / "a.xml").write_text("a", encoding="utf-8")
         (self.root / "Bin" / "App.exe").write_text("app", encoding="utf-8")
         self.counter = self.root / "count.txt"
@@ -59,10 +59,10 @@ class CookIfInputsChangedTest(unittest.TestCase):
         (self.root / "Bin" / "run.log").write_text("log", encoding="utf-8")
         self.cook()
         self.assertEqual(self.runs(), 1)   # 실행 파일 폴더의 로그는 쿠커가 아니다
-        touch_later(self.root / "Content" / "a.xml", "changed")
+        _touch_later(self.root / "Content" / "a.xml", "changed")
         self.cook()
         self.assertEqual(self.runs(), 2)   # 입력이 바뀌었다
-        touch_later(self.root / "Bin" / "App.exe", "relinked")
+        _touch_later(self.root / "Bin" / "App.exe", "relinked")
         self.cook()
         self.assertEqual(self.runs(), 3)   # 쿠커가 바뀌었다
         (self.output / "game.pak").unlink()
@@ -74,8 +74,17 @@ class CookIfInputsChangedTest(unittest.TestCase):
 
     def test_binary_folder_ignores_runtime_folders(self) -> None:
         before = compute_inputs_digest([], [self.root / "Bin"])
-        (self.root / "Bin" / "Saved" / "log.txt").write_text("run", encoding="utf-8")
+        (self.root / "Bin" / "log.txt").write_text("run", encoding="utf-8")
         self.assertEqual(before, compute_inputs_digest([], [self.root / "Bin"]))
+
+    def test_missing_binary_folder_equals_empty_folder(self) -> None:
+        """없는 실행 파일 폴더는 빈 폴더와 같은 지문이다 — 배포 구성이 만들지 않는 `Bin/ThirdParty` 가 생기거나 지워져도 다시 굽지 않고, 쿠커 파일이 놓이면 바뀐다."""
+        third_party = self.root / "Bin" / "ThirdParty"
+        missing = compute_inputs_digest([], [self.root / "Bin", third_party])
+        third_party.mkdir()
+        self.assertEqual(missing, compute_inputs_digest([], [self.root / "Bin", third_party]))
+        (third_party / "dxcompiler.dll").write_text("dxc", encoding="utf-8")
+        self.assertNotEqual(missing, compute_inputs_digest([], [self.root / "Bin", third_party]))
 
     def test_failure_runs_again_next_time(self) -> None:
         self.assertNotEqual(self.cook(exit_code=3), 0)

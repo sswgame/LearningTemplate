@@ -40,7 +40,7 @@ SW_TEST_CASE( LightComponentTest, ShadowSettingsMatchTheContactShadowAbility )
         const LightComponent* pLight = static_cast<const LightComponent*>( static_cast<Component*>( type._addComponent( pOwner ) ) );
         SW_REQUIRE_NOT_NULL( pLight );
         const LightKind kind = pLight->getLightKind();
-        SW_EXPECT_EQUAL( LightKindTable::hasAbility( kind, LightAbility::ContactShadow ), pLight->findShadowSettings() != nullptr );
+        SW_EXPECT_EQUAL( LightKindTable::hasFeature( kind, LightFeatureFlags::ContactShadow ), pLight->findShadowSettings() != nullptr );
         ++arrSeenCount[kind];
     } );
     for ( const LightKind kind : EnumRange<LightKind>{} )

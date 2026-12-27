@@ -19,7 +19,7 @@ namespace sw
     {
         struct NavMeshAgentComponentInternal
         {
-            static constexpr FormatDesc kStateFormat{ "NAVA" };
+            static constexpr StateFormatDesc kStateFormat{ "NAVA" };
             // DetourCrowd 샘플(`CrowdTool`)의 배율이다. 범위가 반지름을 따라가야 반지름을 바꾼 뒤에도 회피 · 지름길이 산다.
             static constexpr float32 kCollisionQueryRangePerRadius   = 12.0f;
             static constexpr float32 kPathOptimizationRangePerRadius = 30.0f;
@@ -52,10 +52,7 @@ namespace sw
     {
         return _agent.getAgentPosition();
     }
-} // namespace sw
 
-namespace sw
-{
     NavMeshAgentComponent::NavMeshAgentComponent( GameObject& owner )
         : Component{ owner }
         , _mover{ *this }
@@ -81,7 +78,7 @@ namespace sw
         , _routeRevision{ 0 }
         , _routeReplanCount{ 0 }
         , _moveStatus{ NavMoveStatus::Idle }
-        , _pendingOutsideMove{ NavOutsideMove::None }
+        , _pendingOutsideMove{ NavExternalMove::None }
         , _bHasDestination{ SW_FALSE }
         , _bDestinationDirty{ SW_FALSE }
         , _bWarpPending{ SW_FALSE }
@@ -116,7 +113,7 @@ namespace sw
         return getOwner().getManager()->getWorldOrigin();
     }
 
-    void NavMeshAgentComponent::shiftOrigin( const float3& delta )
+    void NavMeshAgentComponent::applyWorldOffset( const float3& delta )
     {
         for ( float3* pPosition : { &_destination, &_pendingWarp, &_agentPosition, &_nextCorner, &_writtenPosition, &_routeTarget, &_linkTraversal._start, &_linkTraversal._end } )
         {
@@ -128,9 +125,9 @@ namespace sw
         }
     }
 
-    void NavMeshAgentComponent::foldStateHash( Hasher& inoutBuilder ) const
+    void NavMeshAgentComponent::hashCombineState( Hasher& inoutBuilder ) const
     {
-        Component::foldStateHash( inoutBuilder );
+        Component::hashCombineState( inoutBuilder );
         inoutBuilder.add( _agentPosition );
         inoutBuilder.add( _velocity );
         inoutBuilder.add( static_cast<uint8>( _moveStatus ) );
@@ -230,7 +227,7 @@ namespace sw
         return params;
     }
 
-    void NavMeshAgentComponent::onPropertyChanged( hashed_string propertyName )
+    void NavMeshAgentComponent::onPropertyChanged( PropertyName propertyName )
     {
         Component::onPropertyChanged( propertyName );
         _bParamsDirty = SW_TRUE;

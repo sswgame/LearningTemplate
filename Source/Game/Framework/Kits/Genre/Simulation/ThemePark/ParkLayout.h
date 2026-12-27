@@ -50,10 +50,7 @@ namespace sw
         PROPERTY( Min = 0 )
         int32 _entryFee{ 0 };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief `<FlatRide>` 한 줄의 스키마입니다. */
     REFLECT()
     struct ParkFlatRideDef
@@ -89,7 +86,7 @@ namespace sw
         PROPERTY( Required )
         float32 _entranceZ{}; ///< 줄 입구 z(m)
         PROPERTY( Required )
-        string _shape{}; ///< 내장 도형 이름
+        string _shape{}; ///< 메시: 내장 도형 이름이나 에셋 참조. `_sizeX` 들이 배율이라 모델은 단위 상자에 맞춘다
         PROPERTY( Required, Min = 0.01 )
         float32 _sizeX{};
         PROPERTY( Required, Min = 0.01 )
@@ -101,10 +98,35 @@ namespace sw
         PROPERTY( Required )
         SRGBColor _color{}; ///< `r,g,b,a` 네 성분을 모두 적는다
     };
-} // namespace sw
 
-namespace sw
-{
+    /**
+     * @brief `<Exhibit>` 한 줄(동물 우리)의 스키마입니다. 관람 줄은 평지 놀이기구의 칸을 그대로 쓰고, 면적은 `sizeX` × `sizeZ` 입니다.
+     */
+    REFLECT()
+    struct ParkExhibitDef : public ParkFlatRideDef
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Required, Min = 1 )
+        float32 _spacePerAnimal{}; ///< 한 마리가 바라는 면적(m²)
+        PROPERTY( Required, Min = 0 )
+        int32 _animals{}; ///< 처음 마릿수
+        PROPERTY( Required, Min = 1 )
+        int32 _maxAnimals{};
+        PROPERTY( Required, Min = 0, Max = 1 )
+        float32 _grass{};
+        PROPERTY( Required, Min = 0, Max = 1 )
+        float32 _foliage{};
+        PROPERTY( Required, Min = 0, Max = 1 )
+        float32 _water{};
+        PROPERTY( Required, Min = 0, Max = 1 )
+        float32 _likesGrass{};
+        PROPERTY( Required, Min = 0, Max = 1 )
+        float32 _likesFoliage{};
+        PROPERTY( Required, Min = 0, Max = 1 )
+        float32 _likesWater{};
+    };
+
     /** @brief `<Coaster>` 한 줄의 스키마입니다. 레이아웃은 코스터 카탈로그의 id 입니다. */
     REFLECT()
     struct ParkCoasterDef
@@ -112,7 +134,7 @@ namespace sw
         REFLECT_BODY();
 
         PROPERTY( Required )
-        CatalogKey<CoasterLayoutDef> _layout{}; ///< 코스터 카탈로그의 레이아웃(쿠커가 `datacatalogreferences.xml` 의 줄로 대조한다)
+        CatalogKey<CoasterLayoutDef> _layout{}; ///< 코스터 카탈로그의 레이아웃(쿠커가 `data_catalog_references.xml` 의 줄로 대조한다)
         PROPERTY( Required )
         float32 _x{};
         PROPERTY( Required )
@@ -128,17 +150,16 @@ namespace sw
         PROPERTY( Required )
         SRGBColor _color{}; ///< `r,g,b,a` 네 성분을 모두 적는다
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @struct ParkRidePlacement
      * @brief 지을 수 있는 놀이기구 하나(배치 데이터의 한 줄)입니다. `_layoutID` 가 비어 있으면 평지 놀이기구이고, 아니면 코스터 레이아웃입니다.
+     *        `_ride._bExhibit` 이면 땅에 놓는 동물 우리이고 `_exhibit` 가 그 처음 상태입니다.
      */
     struct ParkRidePlacement
     {
         ParkRide      _ride{};
+        ParkExhibit   _exhibit{};
         hashed_string _layoutID{}; ///< 비어 있으면 평지 놀이기구이다
         string        _shape{};    ///< 평지 놀이기구 칸(`_shape` · `_size`)이다. 값은 모두 `ParkLayout` 이 데이터에서 채운다
         float3        _position{};
@@ -149,10 +170,7 @@ namespace sw
         Duration      _loadTime{};      ///< 코스터 칸이다
         int32         _buildCost{ 0 };
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class ParkLayout
      * @brief 공원 배치 데이터 한 장입니다. 게임은 읽은 정의로 놀이기구를 만들기만 하며, 형식과 검증은 이 클래스가 한 곳에서 맡습니다.
@@ -169,7 +187,7 @@ namespace sw
         /** @brief 데이터 종류 이름입니다(`SW_ASSET_TYPE` 등록 줄과 팩 경로 `GamePackDataUtil::tryMakeKindPath` 가 이것을 쓴다). */
         static constexpr const utf8* kDataKind = "parklayout";
         /** @brief 이 데이터 종류입니다(등록은 `ThemeParkDataKinds.cpp` 의 공유 캐시 줄이 로더를 더한다). 공유 캐시의 종류 이름이 이 정의의 이름이다. */
-        static constexpr AssetTypeDef kAssetType = AssetTypeDef::makePackData( kDataKind, {} );
+        static constexpr AssetTypeDesc kAssetType = AssetTypeDesc::makePackData( kDataKind, {} );
 
         ParkLayout();
 
@@ -193,7 +211,10 @@ namespace sw
         [[nodiscard]] bool   loadFromAsset( const AssetID& assetID );
         XMLElementReadResult loadRoot( const XMLCatalogRoot& root, const CoasterLayoutCatalog& layouts, ValidationContext& context );
         [[nodiscard]] bool   loadFlatRide( const XMLNode& node, ValidationContext& context );
-        [[nodiscard]] bool   loadCoaster( const XMLNode& node, const CoasterLayoutCatalog& layouts, ValidationContext& context );
+        [[nodiscard]] bool   loadExhibit( const XMLNode& node, ValidationContext& context );
+        /** @brief 평지 칸(관람 줄 · 모습)을 배치 한 줄로 옮깁니다. */
+        static ParkRidePlacement makeFlatPlacement( const ParkFlatRideDef& def );
+        [[nodiscard]] bool       loadCoaster( const XMLNode& node, const CoasterLayoutCatalog& layouts, ValidationContext& context );
 
     private:
         ThemeParkRules                       _rules;

@@ -2,17 +2,22 @@
 
 #include "Editor/Viewport/Model/Gizmo/EditorGizmoViewModel.h"
 
+#include "Core/Math/Ray.h"
+
 #include "Editor/Common/Commands/Scene/EditorSceneCommands.h"
-#include "Editor/Common/EditorProfileScope.h"
+#include "Editor/Common/ScopedEditorProfile.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Common/Workspace/EditorWorkspaceSubsystem.h"
 #include "Editor/Common/Workspace/Play/EditorPlaySessionSubsystem.h"
 #include "Editor/Common/Workspace/Selection/EditorSelectionSubsystem.h"
 #include "Editor/Common/Workspace/Undo/CommandStack.h"
 #include "Editor/Common/Workspace/Undo/EditorTransaction.h"
+#include "Editor/Viewport/Model/EditorViewportRayPick.h"
 
 #include "Engine/World/Object/Component/SceneComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
+#include "Engine/World/Object/GameObject/GameObjectManager.h"
+#include "Engine/World/Scene/Scene.h"
 
 namespace sw::editor
 {
@@ -20,7 +25,7 @@ namespace sw::editor
     struct EditorGizmoViewModelUndo
     {
         vector<expected<ObjectSnapshot>> _listBefore{};
-        CommandStackInteractionScope     _interaction{}; ///< `endDrag` 가 닫고, 객체가 끌기 도중 사라져도 이 핸들이 닫는다
+        ScopedCommandStackInteraction    _interaction{}; ///< `endDrag` 가 닫고, 객체가 끌기 도중 사라져도 이 핸들이 닫는다
     };
 
     EditorGizmoViewModel::EditorGizmoViewModel()
@@ -60,6 +65,31 @@ namespace sw::editor
         }
         const float32 invCount = outState._listTarget.empty() ? 0.0f : 1.0f / static_cast<float32>( outState._listTarget.size() );
         outState._center       = float3{ positionSum._x * invCount, positionSum._y * invCount, positionSum._z * invCount };
+    }
+
+    bool EditorGizmoViewModel::gatherPreview( const EditorSelectionSubsystem& selection, Scene* pScene, EditorGizmoViewState& outState )
+    {
+        const bool bSceneReady = pScene != nullptr && pScene->getObjectManager() != nullptr;
+        if ( selection.isPreviewScope() == false || bSceneReady == false )
+            return false;
+        pScene->getObjectManager()->flushSceneTransforms(); // 기즈모가 읽는 월드 행렬을 이번 프레임 값으로
+        gather( selection, outState );
+        return true;
+    }
+
+    void EditorGizmoViewModel::pickIntoPreviewSelection( EditorSelectionSubsystem& selection, const Ray& ray, SelectionMode mode )
+    {
+        Scene* pScene = selection.isPreviewScope() ? selection.getScene() : nullptr;
+        if ( pScene == nullptr || pScene->getObjectManager() == nullptr )
+            return;
+        GameObjectManager* pManager = pScene->getObjectManager();
+        pManager->flushSceneTransforms(); // 레이가 읽는 월드 경계를 이번 프레임 값으로
+        EditorPickResult result{};
+        const bool       bHit = EditorViewportRayPick::pick( pManager, ray, ViewDimension::Scene3D, result ) && result._pObject != nullptr && result._pObject->isRenderHidden() == false;
+        if ( bHit )
+            selection.selectObject( result._pObject, mode );
+        else if ( mode == SelectionMode::Replace )
+            selection.clearObjectSelection();
     }
 
     void EditorGizmoViewModel::apply( EditorSelectionSubsystem& selection, const vector<EditorGizmoCommand>& listCommand )
@@ -195,7 +225,7 @@ namespace sw::editor
         vector<EditorGizmoTarget> listMoved;
         if ( pMovedWorld != nullptr )
             listMoved.push_back( EditorGizmoTarget{ target._object, *pMovedWorld } );
-        use( bUsing, std::move( listMoved ), bSurfaceSnap, outListCommand );
+        updateDrag( bUsing, std::move( listMoved ), bSurfaceSnap, outListCommand );
     }
 
     void EditorGizmoDragTracker::captureGroup( const vector<EditorGizmoTarget>& listTarget, vector<EditorGizmoCommand>& outListCommand )
@@ -211,10 +241,10 @@ namespace sw::editor
         const bool bDragOpen = _bTracking || _bCaptured;
         if ( bDragOpen && _tracked.isValid() )
             end( outListCommand ); // 대상 하나의 드래그였다
-        use( bUsing, std::move( listMovedWorld ), false, outListCommand );
+        updateDrag( bUsing, std::move( listMovedWorld ), false, outListCommand );
     }
 
-    void EditorGizmoDragTracker::use( bool bUsing, vector<EditorGizmoTarget>&& listMovedWorld, bool bSurfaceSnap, vector<EditorGizmoCommand>& outListCommand )
+    void EditorGizmoDragTracker::updateDrag( bool bUsing, vector<EditorGizmoTarget>&& listMovedWorld, bool bSurfaceSnap, vector<EditorGizmoCommand>& outListCommand )
     {
         if ( bUsing )
         {

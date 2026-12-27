@@ -11,13 +11,14 @@
  */
 #pragma once
 #include "Core/Base/TypeAliases.h"
+#include "Core/Base/atomic.h"
 #include "Core/Concurrency/OnceInit.h"
-#include "Core/Concurrency/atomic.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Delegate.h"
 #include "Core/Memory/Memory.h"
+#include "Core/Time/IClock.h"
 
 #include "Engine/Net/Network/HTTPMessageParser.h"
 
@@ -27,7 +28,6 @@
 
 namespace sw
 {
-    class IClock;
     class ITLSContext;
 
     /**
@@ -40,7 +40,7 @@ namespace sw
     enum class HTTPServerDispatch : uint8
     {
         OnUpdate = 0, ///< 받은 요청을 모아 `update` 를 부른 스레드에서 부른다(루프백 리다이렉트 · 가짜 제공자 — 게임 스레드 상태를 바꾼다)
-        OnReceive     ///< 받은 I/O 스레드에서 바로 부른다(운영 탐침 — 서비스 스레드가 멈춰도 답해야 하고, 처리기는 원자 값 · 자기 잠금만 읽는다)
+        OnReceive,    ///< 받은 I/O 스레드에서 바로 부른다(운영 탐침 — 서비스 스레드가 멈춰도 답해야 하고, 처리기는 원자 값 · 자기 잠금만 읽는다)
     };
 
     /** @brief HTTP 서버 설정입니다. */
@@ -53,10 +53,7 @@ namespace sw
         Duration           _requestTimeout{};                               ///< 필수. 연결을 받은 때부터 몸 끝까지의 상한(넘으면 408). 0 이하면 `initialize` 가 거절한다
         HTTPServerDispatch _dispatch{ HTTPServerDispatch::OnUpdate };
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class HTTPServer
      * @brief HTTP 서버 하나입니다.
@@ -64,8 +61,8 @@ namespace sw
     class SW_API HTTPServer final : public IStreamHandler
     {
     public:
-        /** @param clock 요청 마감을 재는 시계입니다(엔진 시계 · 테스트의 `ManualClock`). 빌려 쓰므로 서버보다 오래 살아야 한다. */
-        explicit HTTPServer( const IClock& clock );
+        /** @param clock 요청 마감을 재는 시계입니다(실제 소켓을 기다리므로 운영은 `ClockReference::realTime`, 테스트는 `ManualClock`). 빌린 시계는 서버보다 오래 살아야 한다. */
+        explicit HTTPServer( ClockReference clock );
         ~HTTPServer() override;
 
         HTTPServer( const HTTPServer& )            = delete;
@@ -91,7 +88,7 @@ namespace sw
             unique_ptr<StreamPeer> _link{}; ///< 연결을 받은 자리에서 연다(`onStreamOpened`)
             HTTPMessageParser      _parser{};
             SecretBuffer           _plainBytes{};  ///< TLS 가 푼 요청 조각(폼 · 리다이렉트 코드). 파서에 넘긴 뒤 지운다
-            MonotonicNanoseconds   _deadline{ 0 }; ///< 이 시각(`_pClock`)까지 요청을 다 받지 못하면 408
+            MonotonicNanoseconds   _deadline{ 0 }; ///< 이 시각(`_clock`)까지 요청을 다 받지 못하면 408
             uint8                  _bComplete{ SW_FALSE };
         };
 
@@ -103,12 +100,12 @@ namespace sw
         };
 
         /** @brief 요청 하나에 답을 쓰고 연결을 닫습니다. 잠금 밖에서 부른다(처리기가 오래 걸려도 I/O 를 막지 않게). */
-        void answer( ReadyRequest& ready );
+        void respond( ReadyRequest& ready );
         /** @brief 마감이 지난 미완 요청을 끝난 것으로 표시하고 408 답을 @p outListExpired 에 담습니다(잠금 안). */
         void collectExpiredLocked( vector<ReadyRequest>& outListExpired ) SW_REQUIRES_LOCK( _mutex );
 
     private:
-        const IClock*                                    _pClock; ///< 요청 마감을 잰다(빌려 쓴다)
+        ClockReference                                   _clock; ///< 요청 마감을 잰다
         mutable mutex                                    _mutex;
         unordered_map<uint64, unique_ptr<Peer>> _mapPeer SW_GUARDED_BY( _mutex );
         vector<ReadyRequest> _listReady                  SW_GUARDED_BY( _mutex );

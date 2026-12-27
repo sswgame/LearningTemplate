@@ -20,7 +20,7 @@ namespace sw
 {
     namespace
     {
-        struct DebugHUDRegistryInternal
+        struct DebugHUDRegistrySubsystemInternal
         {
             /** @brief 이보다 긴 프레임(30 FPS 아래)은 끊김으로 남깁니다. */
             static constexpr Duration kHitchDuration = Duration::fromMicroseconds( 33400 );
@@ -30,22 +30,19 @@ namespace sw
             /** @brief 섹션 상태 글(`hud a -b`)의 낱말 구분자입니다. 섹션 이름에는 올 수 없다. */
             static constexpr string_view kSeparators = " ,\t";
 
-            /** @brief 단어 @p token 이 @p name 의 것이면 true 이고, 켬과 끔을 @p outShown 에 씁니다. */
-            static bool matchesToken( string_view token, string_view name, bool& outShown )
+            /** @brief 단어 @p token 이 @p name 의 것이면 true 이고, 켬과 끔을 @p outbShown 에 씁니다. */
+            static bool matchesToken( string_view token, string_view name, bool& outbShown )
             {
                 const bool        bOff     = token.empty() == false && token[0] == '-';
                 const string_view bareName = bOff ? token.substr( 1 ) : token;
                 if ( StringUtil::equals( bareName, name, TextCase::IgnoreCase ) == false )
                     return false;
-                outShown = bOff == false;
+                outbShown = bOff == false;
                 return true;
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     DebugHUDSectionWriter::DebugHUDSectionWriter( const SceneIterationKey& /*key*/ )
         : _listLine{}
         , _listGraph{}
@@ -53,6 +50,7 @@ namespace sw
         , _lineCount{ 0 }
         , _lineLimit{ kNoLineLimit }
         , _skippedLineCount{ 0 }
+        , _bShowAllLines{ SW_FALSE }
     {
     }
 
@@ -72,7 +70,7 @@ namespace sw
 
     void DebugHUDSectionWriter::setRemainingLineLimit( uint32 maxLines )
     {
-        _lineLimit        = _lineCount + maxLines;
+        _lineLimit        = _bShowAllLines != SW_FALSE ? kNoLineLimit : _lineCount + maxLines;
         _skippedLineCount = 0;
     }
 
@@ -115,10 +113,7 @@ namespace sw
         _listGraph.assign( pValue, pValue + count );
         _graphMax = maxValue;
     }
-} // namespace sw
 
-namespace sw
-{
     DebugHUDRegistrySubsystem::DebugHUDRegistrySubsystem()
         : _mutex{}
         , _revision{ 0 }
@@ -137,7 +132,7 @@ namespace sw
         bool bIgnoredValue{ false };
         if ( StringUtil::tryParseBool( name, bIgnoredValue ) ) // `hud <낱말>` 의 첫 낱말은 불리언 철자 표(on · off · 1 · true …)로 먼저 읽히므로 섹션 이름이 될 수 없다
             return true;
-        for ( const utf8* pReserved : DebugHUDRegistryInternal::kArrReservedName )
+        for ( const utf8* pReserved : DebugHUDRegistrySubsystemInternal::kArrReservedName )
         {
             if ( StringUtil::equals( name, pReserved, TextCase::IgnoreCase ) )
                 return true;
@@ -151,10 +146,10 @@ namespace sw
         { return registration._pName; };
         const auto hasBody = []( const DebugHUDSectionRegistration& registration )
         { return registration._pFunc != nullptr || registration._pDrawFunc != nullptr || registration._pWatchGroup != nullptr; };
-        if ( validateRegistration( pRegistration, "Debug HUD section", getName, hasBody ) == false )
+        if ( RegistrationUtil::validate( pRegistration, "Debug HUD section", getName, hasBody ) == false )
             return {};
         const string_view name          = pRegistration->_pName;
-        const bool        bHasSeparator = name[0] == '-' || name.find_first_of( DebugHUDRegistryInternal::kSeparators ) != string_view::npos;
+        const bool        bHasSeparator = name[0] == '-' || name.find_first_of( DebugHUDRegistrySubsystemInternal::kSeparators ) != string_view::npos;
         if ( bHasSeparator || isReservedName( name ) )
         {
             SW_LOG_WARNING_ID( "DebugHUDSubsystem.DebugHUDSectionReserved", "Debug HUD section '%#' has a reserved name or a separator - the registration is ignored", pRegistration->_pName );
@@ -164,7 +159,7 @@ namespace sw
         {
             const ScopedDeferredLog deferredLog; // 잠금은 잎이다 — 거절 로그는 놓은 뒤에 쓴다
             ScopedLock<mutex>       lock{ _mutex };
-            subscription = _registration.addSubscribed( pRegistration, "Debug HUD section", name, pRegistration->_order );
+            subscription = _registration.subscribe( pRegistration, "Debug HUD section", name, pRegistration->_order );
             if ( subscription.isActive() )
                 ++_revision;
         }
@@ -221,7 +216,7 @@ namespace sw
         if ( _listFrameSecond.size() >= kFrameHistoryCount )
             VectorUtil::removeAt( _listFrameSecond, 0 );
         _listFrameSecond.push_back( seconds );
-        if ( seconds <= DebugHUDRegistryInternal::kHitchDuration.toSecondsFloat32() )
+        if ( seconds <= DebugHUDRegistrySubsystemInternal::kHitchDuration.toSecondsFloat32() )
             return;
         if ( _listHitch.size() >= kMaxHitchCount )
             VectorUtil::removeAt( _listHitch, 0 );
@@ -264,32 +259,37 @@ namespace sw
         _listBudget.clear();
     }
 
-    bool DebugHUDRegistrySubsystem::isOverBudget( string_view section, string_view label, string_view value ) const
+    optional<float32> DebugHUDRegistrySubsystem::parseValueNumber( string_view value )
     {
         float32 number{ 0.0f };
         if ( StringUtil::parseFloat( value.substr( 0, value.find( ' ' ) ), number ) == false )
+            return nullopt;
+        return number;
+    }
+
+    bool DebugHUDRegistrySubsystem::isOverBudget( string_view section, string_view label, string_view value ) const
+    {
+        const optional<float32> number = parseValueNumber( value );
+        if ( number.has_value() == false )
             return false;
         ScopedLock<mutex> lock{ _mutex };
         for ( const Budget& budget : _listBudget )
         {
             if ( string_view( budget._section ) == section && StringUtil::equals( budget._label, label, TextCase::IgnoreCase ) )
-                return number > budget._maxValue;
+                return *number > budget._maxValue;
         }
         return false;
     }
-} // namespace sw
 
-namespace sw
-{
     bool DebugHUDSectionState::isSectionShown( string_view stateText, const DebugHUDSectionRegistration& registration )
     {
         bool        bShown = ( registration._flags & DebugHUDSectionFlag::kDefaultOn ) != 0;
         size_t      offset = 0;
         string_view token{};
-        while ( StringUtil::takeToken( stateText, offset, DebugHUDRegistryInternal::kSeparators, StringUtil::kSplitDropEmpty, token ) )
+        while ( StringUtil::takeToken( stateText, offset, DebugHUDRegistrySubsystemInternal::kSeparators, StringUtil::kSplitDropEmpty, token ) )
         {
             bool bTokenShown = false;
-            if ( DebugHUDRegistryInternal::matchesToken( token, registration._pName, bTokenShown ) )
+            if ( DebugHUDRegistrySubsystemInternal::matchesToken( token, registration._pName, bTokenShown ) )
                 bShown = bTokenShown;
         }
         return bShown;
@@ -300,10 +300,10 @@ namespace sw
         string      result;
         size_t      offset = 0;
         string_view token{};
-        while ( StringUtil::takeToken( stateText, offset, DebugHUDRegistryInternal::kSeparators, StringUtil::kSplitDropEmpty, token ) )
+        while ( StringUtil::takeToken( stateText, offset, DebugHUDRegistrySubsystemInternal::kSeparators, StringUtil::kSplitDropEmpty, token ) )
         {
             bool bTokenShown = false;
-            if ( DebugHUDRegistryInternal::matchesToken( token, name, bTokenShown ) )
+            if ( DebugHUDRegistrySubsystemInternal::matchesToken( token, name, bTokenShown ) )
                 continue;
             if ( result.empty() == false )
                 result += ' ';
@@ -318,10 +318,7 @@ namespace sw
         result.append( name.data(), name.size() );
         return result;
     }
-} // namespace sw
 
-namespace sw
-{
     SW_ENGINE_SUBSYSTEM_SLOT( DebugHUDRegistrySubsystem );
     SW_ENGINE_SUBSYSTEM( DebugHUDRegistrySubsystem, Shared, engine::kDefaultSubsystemFactory );
 } // namespace sw

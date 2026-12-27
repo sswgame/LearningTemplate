@@ -84,7 +84,7 @@ namespace sw
             resolveDefinition();
     }
 
-    void SmartObjectComponent::onPropertyChanged( hashed_string propertyName )
+    void SmartObjectComponent::onPropertyChanged( PropertyName propertyName )
     {
         Component::onPropertyChanged( propertyName );
         resolveDefinition();
@@ -193,7 +193,7 @@ namespace sw
         return static_cast<int32>( _def._listSlot.size() );
     }
 
-    bool SmartObjectComponent::computeSlotTransform( int32 slot, float3& outPosition, float32& outYaw ) const
+    bool SmartObjectComponent::tryComputeSlotTransform( int32 slot, float3& outPosition, float32& outYaw ) const
     {
         ScopedLock<mutex>     lock{ _mutex };
         const SceneComponent* pScene   = findOwnerScene();

@@ -8,6 +8,7 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/Container/unordered_map.h"
+#include "Core/Hash/RandomMix.h"
 
 #include "Engine/Rendering/Graphics/RHI/RHIHandle.h"
 
@@ -84,15 +85,14 @@ namespace sw
         }
 
     private:
-        static constexpr size_t kCapacity       = size_t{ 1 } << 14; ///< 한 프레임이 쓰는 자원 수(수백)보다 훨씬 크다. 128 KiB
-        static constexpr size_t kMask           = kCapacity - 1;
-        static constexpr uint32 kMaxProbe       = 64;
-        static constexpr uint64 kEmpty          = 0;                     ///< 무효 핸들 값이라 넣지 않는다
-        static constexpr uint64 kTombstone      = ~uint64{ 0 } - 1;      ///< 칸 번호 · 세대가 모두 최댓값 근처라 어느 핸들 표도 내지 않는다(백버퍼는 ~0)
-        static constexpr uint64 kHashMultiplier = 0x9E3779B97F4A7C15ull; ///< 황금비 곱셈 해시(Fibonacci hashing) — 칸 번호 · 세대가 섞이게
-        static constexpr uint32 kHashShift      = 40;                    ///< 곱한 값의 윗 24 비트에서 칸을 고른다
+        static constexpr size_t kCapacity  = size_t{ 1 } << 14; ///< 한 프레임이 쓰는 자원 수(수백)보다 훨씬 크다. 128 KiB
+        static constexpr size_t kMask      = kCapacity - 1;
+        static constexpr uint32 kMaxProbe  = 64;
+        static constexpr uint64 kEmpty     = 0;                ///< 무효 핸들 값이라 넣지 않는다
+        static constexpr uint64 kTombstone = ~uint64{ 0 } - 1; ///< 칸 번호 · 세대가 모두 최댓값 근처라 어느 핸들 표도 내지 않는다(백버퍼는 ~0)
+        static constexpr uint32 kHashShift = 40;               ///< 곱한 값의 윗 24 비트에서 칸을 고른다(황금비 곱셈 해시 — 칸 번호 · 세대가 섞이게)
 
-        [[nodiscard]] static size_t getHomeIndex( uint64 packed ) { return static_cast<size_t>( ( packed * kHashMultiplier ) >> kHashShift ) & kMask; }
+        [[nodiscard]] static size_t getHomeIndex( uint64 packed ) { return static_cast<size_t>( ( packed * RandomMix::kGoldenRatio64 ) >> kHashShift ) & kMask; }
 
         atomic<uint64> _arrSlot[kCapacity]{};
         atomic<bool>   _bOverflow{ false }; // NOLINT(sw-bool-flag): atomic
@@ -139,7 +139,7 @@ namespace sw
     private:
         unordered_map<THandle, uint64> _mapContentFrame SW_GUARDED_BY( _mutex ); ///< 자원 → 첫 내용을 올린 프레임 번호
         RHIUsedHandleSet                                _usedThisFrame;          ///< 잠금 없음(`clear` 는 `beginFrame` 만 부른다)
-        std::thread::id _frameThreadID                  SW_GUARDED_BY( _mutex ); ///< 프레임을 기록하는 스레드(프레임 밖이면 빈 값)
+        thread::id _frameThreadID                       SW_GUARDED_BY( _mutex ); ///< 프레임을 기록하는 스레드(프레임 밖이면 빈 값)
         uint64 _frameNumber                             SW_GUARDED_BY( _mutex ){ 0 };
         mutable mutex                                   _mutex;
     };

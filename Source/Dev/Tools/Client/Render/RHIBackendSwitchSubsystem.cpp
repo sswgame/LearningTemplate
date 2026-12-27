@@ -43,11 +43,11 @@ namespace sw
             static GlobalVariableInfo* findBackendVariable()
             {
                 GlobalVariableManager* const pVariables = engine::findSubsystem<GlobalVariableManager>();
-                return pVariables != nullptr ? pVariables->findVariable( "gv_rhiBackend" ) : nullptr;
+                return pVariables != nullptr ? pVariables->findVariableOf( gv_rhiBackend ) : nullptr;
             }
 
 #if SW_WITH_DYNAMIC_MODULES
-            /** @brief `backend="other"`: 지금과 다른 백엔드(`RHIAvailability::findOtherBackend`. Windows 는 DirectX 12 가 아니면 DirectX 12, DirectX 12 면 DirectX 11, Linux 는 Vulkan ↔ OpenGL)입니다. 플랫폼마다 늘 있는 둘이라 어느 백엔드로 시작해도 건넌다. */
+            /** @brief `backend="other"`: 지금과 다른 백엔드(`RHIAvailability::tryGetOtherBackend`. Windows 는 DirectX 12 가 아니면 DirectX 12, DirectX 12 면 DirectX 11, Linux 는 Vulkan ↔ OpenGL)입니다. 플랫폼마다 늘 있는 둘이라 어느 백엔드로 시작해도 건넌다. */
             static constexpr const utf8* kOtherBackend = "other";
             /** @brief `backend="start"`: 시나리오가 시작할 때의 백엔드입니다. `other` 로 건넌 뒤 돌아와 체인의 다음 시나리오가 같은 백엔드에서 돌게 한다. */
             static constexpr const utf8* kStartBackend = "start";
@@ -94,11 +94,12 @@ namespace sw
                     runner.recordFailure( step, "backend switching is not available in this process (no RHI)" );
                     return true;
                 }
-                const string& requested = *step.findAttribute( "backend" );
-                RHIBackend    backend{};
+                const AutomationSwapBackendParams params    = step.readValidatedProperties<AutomationSwapBackendParams>();
+                const string&                     requested = params._backend;
+                RHIBackend                        backend{};
                 if ( requested == kOtherBackend )
                 {
-                    if ( RHIAvailability::findOtherBackend( committed, backend ) == false )
+                    if ( RHIAvailability::tryGetOtherBackend( committed, backend ) == false )
                     {
                         runner.recordFailure( step, "backend=\"other\" needs a second backend, and this build has only one" );
                         return true;
@@ -184,10 +185,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     RHIBackendSwitchSubsystem::RHIBackendSwitchSubsystem( RHISubsystem& rhiSubsystem, RenderThreadSubsystem& renderThreadSubsystem )
         : _rhiSubsystem{ rhiSubsystem }
         , _renderThreadSubsystem{ renderThreadSubsystem }
@@ -208,7 +206,7 @@ namespace sw
             SW_LOG_ERROR_ID( "RHIBackendSwitchSubsystem.VariableMissing", "The backend switcher found no 'gv_rhiBackend' registration" );
             return SubsystemInitResult::Failed;
         }
-        _backendVariableSubscription = pBackendVariable->registerOnValueChanged( SW_DELEGATE_METHOD( GlobalVariableChangedDelegate, &RHIBackendSwitchSubsystem::onBackendVariableChanged, this ) );
+        _backendVariableSubscription = pBackendVariable->registerValueChanged( SW_DELEGATE_METHOD( GlobalVariableChangedDelegate, &RHIBackendSwitchSubsystem::onBackendVariableChanged, this ) );
         return SubsystemInitResult::Succeeded;
     }
 
@@ -307,7 +305,7 @@ namespace sw
                     "Remove the GPU device as a TDR would (DirectX 12; Vulkan marks it lost) to check that the engine then answers by _deviceLostPolicy (Quit: exit code DeviceLost; Recreate: a new device) without hanging; with a wait, the render thread first blocks that long where the fence wait is",
                     &RHIBackendSwitchSubsystemInternal::runRemoveDevice );
 #if SW_WITH_DYNAMIC_MODULES
-    SW_AUTOMATION_STEP( swapBackend, "SwapBackend", &RHIBackendSwitchSubsystemInternal::runSwapBackend, &RHIBackendSwitchSubsystemInternal::validateSwapBackend, AutomationStepDesc{}.withPrepare( &RHIBackendSwitchSubsystemInternal::prepareSwapBackend ).withWallBudget( RHIBackendSwitchSubsystemInternal::kSwapBackendWallSeconds ), Simulation );
+    SW_AUTOMATION_STEP( swapBackend, "SwapBackend", &RHIBackendSwitchSubsystemInternal::runSwapBackend, AutomationStepSchema::of<AutomationSwapBackendParams>( &RHIBackendSwitchSubsystemInternal::validateSwapBackend ), AutomationStepDesc{}.withPrepare( &RHIBackendSwitchSubsystemInternal::prepareSwapBackend ).withWallBudget( RHIBackendSwitchSubsystemInternal::kSwapBackendWallSeconds ), Simulation );
 #endif
     // 설명의 백엔드 이름 목록은 쿠킹 표에서 만든다 — 손으로 적은 목록이 WebGPU 를 빠뜨렸다.
 #define SW_RHI_BACKEND_WATCH_NAME_ROW( Backend, ShaderFolder, Argument, CommandLineName, ... ) " " #Backend
@@ -350,7 +348,7 @@ namespace sw
     }
 
     // 렌더러가 있는 클라이언트만(`kSubsystemHost`) — 창 · RHI 를 두지 않는 기동(전용 서버 · 단위 테스트)은 교체할 장치가 없다.
-    SW_ENGINE_SUBSYSTEM( RHIBackendSwitchSubsystem, Startup, []( engine::EngineSubsystemFactoryScope& scope, engine::EngineSubsystemBuild& /*build*/ )
+    SW_ENGINE_SUBSYSTEM( RHIBackendSwitchSubsystem, Startup, []( engine::ScopedEngineSubsystemFactory& scope, engine::EngineSubsystemFactoryContext& /*build*/ )
     {
         (void)scope.emplaceSubsystem<RHIBackendSwitchSubsystem>( scope.get<RHISubsystem>(), scope.get<RenderThreadSubsystem>() );
     } );

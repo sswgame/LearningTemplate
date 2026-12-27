@@ -36,7 +36,7 @@ namespace sw
         /** @brief 지금 포커스 위젯입니다(없으면 무효). */
         WidgetID getFocusedWidget() const;
         /** @brief 포커스가 있는 트리입니다(없으면 nullptr). */
-        WidgetTree* getFocusedTree() const { return _pFocusedTree; }
+        WidgetTree* findFocusedTree() const { return _pFocusedTree; }
         /**
          * @brief @p tree 안에서 방향으로 다음 위젯을 찾아 옮깁니다(`UINavigationSolver::findNextWidget`). 포커스가 그 트리에 없거나 못 찾으면 그대로 두고 false 를 반환합니다.
          * @details 옮기면 새 포커스의 조상 패널마다 `scrollIntoView` 를 부른다(스크롤 패널이 보이게 옮기며, UMG ScrollBox 의 탐색 스크롤에 해당한다).

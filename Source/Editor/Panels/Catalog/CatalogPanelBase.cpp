@@ -2,7 +2,6 @@
 
 #include "Editor/Panels/Catalog/CatalogPanelBase.h"
 
-#include "Core/File/FileUtil.h"
 #include "Core/Log/Logger.h"
 
 #include "Editor/Common/GUI/EditorChrome.h"
@@ -38,42 +37,43 @@ namespace sw::editor
         listDesc._pID       = "##CatalogList";
         listDesc._childSize = EditorSize{ _listWidth, EditorHeight::inherit() };
         listDesc._flags     = EditorSectionFlags::Border | EditorSectionFlags::ResizeX;
-        if ( const EditorChildScope list = EditorChrome::beginSection( listDesc ) )
+        if ( const ScopedEditorChild list = EditorChrome::beginSection( listDesc ) )
             drawCatalogList();
 
         ImGui::SameLine();
-        const EditorChromeScope groupScope = EditorChrome::beginGroup();
+        const ScopedEditorChrome groupScope = EditorChrome::beginGroup();
         if ( hasFile() )
             drawCatalogEditor();
         else
-            EditorWidgets::drawEmptyHint( getNoFileHint() );
+            drawEmptyState( getNoFileHint() );
     }
 
     void CatalogPanelBase::drawToolbar()
     {
         drawToolbarLead();
-        const EditorChromeScope disabledScope = EditorChrome::beginDisabled( hasFile() == false );
+        const ScopedEditorChrome disabledScope = EditorChrome::beginDisabled( hasFile() == false );
         (void)drawDocumentFileButton( EditorDocumentFileAction::Save, _pMarkPrefix, nullptr );
-        if ( EditorWidgets::drawInlineButton( { EditorButtonShape::Text, SW_LOCKEY( "EdVerb", "Revert" ) } ) )
+        if ( EditorWidgets::drawInlineButton( { EditorButtonKind::Text, SW_LOCKEY( "EdVerb", "Revert" ) } ) )
             revertToSavedText();
-        EditorAutomationMarks::recordFormat( "%#.revert", _pMarkPrefix );
+        EditorAutomationTags::recordFormat( "%#.revert", _pMarkPrefix );
         drawUndoRedoButtons( _pMarkPrefix, true ); // 표 · 항목 다시 짓기는 문서의 적용 콜백이 한다(파생 생성자)
         drawToolbarTail();
     }
 
     void CatalogPanelBase::drawResult()
     {
-        const string& status = getCatalogStatus();
+        const CatalogFileSession& session = getCatalogSession();
+        const string&             status  = session.getStatus();
         if ( status.empty() == false )
             ImGui::TextDisabled( "%s", status.c_str() );
-        const CatalogValidationState state = getValidationState();
+        const CatalogValidationState state = session.getValidationState();
         if ( state == CatalogValidationState::Passed )
         {
             ImGui::TextColored( EditorColorUtil::toImVec4( SW_THEME_COLOR( "Signal", "Success" ) ), "%s", SW_LOCKEY( "EdStatus", "CatalogValidationPassed" ) );
         }
         else if ( state == CatalogValidationState::Failed )
         {
-            const vector<string>& listWarning = getValidationWarnings();
+            const vector<string>& listWarning = session.getWarnings();
             ImGui::TextColored( EditorColorUtil::toImVec4( SW_THEME_COLOR( "Signal", "Error" ) ), "%s",
                                 SW_LOCKEYFORMAT( "EdFormat", "ValidationFailedWarnings", TextArgumentList().addInteger( "warningCount", static_cast<int64>( listWarning.size() ) ) ).c_str() );
             drawValidationDetail();
@@ -88,43 +88,26 @@ namespace sw::editor
     {
         if ( hasFile() == false )
             return false;
-        const CatalogDocument& document = getCatalogDocument();
-        if ( document.isParsed() == false )
-        {
-            setCatalogStatus( SW_LOCKEY( "EdStatus", "CatalogFixXMLBeforeSave" ) );
+        // 쓰기 차례(깨진 원문 · 디스크의 앞 글 · 쓰기 문 · 저장 지점)는 세션의 것 하나다. 검증만 파생이 고른다.
+        if ( editCatalogSession().writeDocument( writer, getDocumentDiskPath(), getLoadedAssetPath() ) == false )
             return false;
-        }
-        const string&            assetID      = getLoadedAssetPath();
-        const optional<DiskPath> absolutePath = getDocumentDiskPath();
-        if ( absolutePath.has_value() == false )
-        {
-            SW_LOG_ERROR_ID( "CatalogPanel.CouldNotWriteCatalog", "Could not write catalog file '%#'", assetID.c_str() );
-            setCatalogStatus( SW_LOCKEY( "EdStatus", "CatalogWriteFailed" ) );
-            return false;
-        }
-        // 덮기 전 디스크의 글을 "이전 파일" 로 남긴다. 밖에서 바뀐 글을 모르고 덮어도 되쓸 수 있다. 작은 XML 한 번 읽기라 되쓰기를 안 하는 파생도 같은 차례를 탄다.
-        string           replacedText;
-        const ReadResult replacedRead = FileUtil::readOptionalTextFile( *absolutePath, replacedText );
-        if ( replacedRead == ReadResult::Invalid )
-        {
-            // 못 읽은 글은 "이전 파일" 로 남길 수 없어 덮으면 되쓸 길이 없다. 이유는 읽기가 남겼다
-            setCatalogStatus( SW_LOCKEY( "EdStatus", "CatalogDiskReadFailed" ) );
-            return false;
-        }
-        if ( replacedRead == ReadResult::Missing )
-            replacedText = document.getSavedText(); // 지워진 파일은 다시 만든다
-        const AssetWriteResult written = writer.writeText( *absolutePath, document.getText() );
-        if ( written == AssetWriteResult::Refused )
-            return false; // 문이 이미 알렸다
-        if ( written == AssetWriteResult::Failed )
-        {
-            SW_LOG_ERROR_ID( "CatalogPanel.CouldNotWriteCatalog", "Could not write catalog file '%#'", assetID.c_str() );
-            setCatalogStatus( SW_LOCKEY( "EdStatus", "CatalogWriteFailed" ) );
-            return false;
-        }
-        onCatalogSaved( std::move( replacedText ) );
-        SW_LOG_INFO_ID( "CatalogPanel.CatalogSaved", "Catalog saved %#", assetID.c_str() );
         validateSavedFile();
+        return true;
+    }
+
+    void CatalogPanelBase::validateSavedFile()
+    {
+        editCatalogSession().validateSavedFile( getLoadedAssetPath() );
+    }
+
+    string CatalogPanelBase::captureDocumentText() const
+    {
+        return getCatalogDocument().getText();
+    }
+
+    bool CatalogPanelBase::applyDocumentText( string_view text )
+    {
+        editCatalogDocument().applyText( text ); // 표 · 항목 다시 짓기는 문서의 적용 콜백이 한다
         return true;
     }
 
@@ -132,7 +115,7 @@ namespace sw::editor
     {
         editCatalogDocument().revert();
         onCatalogTextReplaced();
-        setCatalogStatus( SW_LOCKEY( "EdStatus", "CatalogReverted" ) );
+        editCatalogSession().setStatus( SW_LOCKEY( "EdStatus", "CatalogReverted" ) );
         SW_LOG_INFO_ID( "Catalog.Reverted", "Catalog reverted %#", getLoadedAssetPath().c_str() );
     }
 

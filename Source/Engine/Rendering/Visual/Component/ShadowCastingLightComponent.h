@@ -30,7 +30,7 @@ namespace sw
         /** @brief 그림자를 드리우면 true 입니다. */
         bool castsShadow() const override { return _bCastShadow == SW_TRUE; }
         /** @brief 그림자 사용 여부를 설정합니다. */
-        void setCastShadow( bool bCastShadow );
+        void setCastShadows( bool bCastShadow );
 
         /** @brief 그림자 모양 값(원천 크기 · 접촉 그림자 길이)입니다. 늘 갖는다. */
         const LightShadowSettings* findShadowSettings() const override { return &_shadowSettings; }

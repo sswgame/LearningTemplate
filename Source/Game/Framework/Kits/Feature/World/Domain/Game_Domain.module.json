@@ -1,6 +1,5 @@
 {
     "_name": "Game_Domain",
-    "_version": "1.0.0",
     "_kind": "Kit",
     "_description": "Domain 키트 — 카탈로그 · 컴포넌트",
     "_listDependency": [
@@ -15,6 +14,5 @@
     "_listTarget": [
         "Client",
         "Server"
-    ],
-    "_bEnabledByDefault": true
+    ]
 }

@@ -35,7 +35,7 @@ namespace sw
         REFLECT_BODY();
 
         /** @brief 이 데이터 종류입니다(표에 올리지 않는다 — 카탈로그 편집기의 표가 아니다). 접미사가 없어 타입 있는 참조는 경로 규칙으로 가른다. */
-        static constexpr AssetTypeDef kAssetType = AssetTypeDef::makeDataFile( "LiveLinkFaceLayout", AssetPathRule{ {}, {}, "/live_link_face.xml" }, {} );
+        static constexpr AssetTypeDesc kAssetType = AssetTypeDesc::makeDataFile( "LiveLinkFaceLayout", AssetPathRule{ {}, {}, "/live_link_face.xml" }, {} );
 
         PROPERTY( Min = 0, Max = 255, Tooltip = "Packet version byte this layout reads (other versions are rejected)" )
         int32 _packetVersion{ 0 };
@@ -47,10 +47,7 @@ namespace sw
         /** @brief 채널 번호입니다. 없으면 비어 있습니다. */
         optional<uint32> findChannelIndex( const hashed_string& channel ) const;
     };
-} // namespace sw
 
-namespace sw
-{
     /** @struct LiveLinkFaceChannelWeight @brief 표정 하나에 더하는 패킷 채널 하나와 그 배율입니다. */
     REFLECT()
     struct SW_API LiveLinkFaceChannelWeight
@@ -62,10 +59,7 @@ namespace sw
         PROPERTY( Tooltip = "Scale of the channel value added to the expression" )
         float32 _scale{ 1.0f };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @struct LiveLinkFaceExpression @brief 얼굴 리그 표정 하나와, 그 값을 이루는 패킷 채널들입니다(값 = 채널 × 배율의 합). */
     REFLECT()
     struct SW_API LiveLinkFaceExpression
@@ -77,10 +71,7 @@ namespace sw
         PROPERTY( Tooltip = "Channels summed (value x scale) into the expression" )
         vector<LiveLinkFaceChannelWeight> _listChannel;
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @struct LiveLinkFaceMapping
      * @brief 패킷 채널에서 얼굴 리그 표정으로 가는 연결 표입니다(머리마다 하나, `<머리>.livelinkface.xml`). 읽을 패킷 배치 표(`_layoutPath`)를 데이터가 고릅니다.
@@ -95,7 +86,7 @@ namespace sw
             { ".livelinkface.xml", AssetSuffixRole::Plain },
         };
         /** @brief 이 에셋 종류입니다(등록은 `LiveLinkFaceLayout.cpp` 의 `SW_ASSET_TYPE`). */
-        static constexpr AssetTypeDef kAssetType{ "LiveLinkFaceMapping", kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} };
+        static constexpr AssetTypeDesc kAssetType{ "LiveLinkFaceMapping", kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} };
 
         PROPERTY( Tooltip = "Packet layout this mapping reads (LiveLinkFaceLayout, e.g. engine/animation/live_link_face.xml) - required" )
         AssetRef<LiveLinkFaceLayout> _layoutPath;
@@ -113,10 +104,7 @@ namespace sw
     private:
         LiveLinkFaceLayout _layout; ///< `postLoad` 가 채운다(칸이 아니다)
     };
-} // namespace sw
 
-namespace sw
-{
     /** @struct LiveLinkFaceFrame @brief 패킷 하나를 푼 값입니다. */
     struct SW_API LiveLinkFaceFrame
     {
@@ -133,10 +121,7 @@ namespace sw
         /** @brief @p frame 을 같은 형식으로 씁니다(테스트 · 송신 흉내). 채널 수는 @p frame 의 값 수입니다. */
         static void write( const LiveLinkFaceFrame& frame, uint8 version, vector<uint8>& outBytes );
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class LiveLinkFaceSource
      * @brief 푼 패킷을 표정 채널로 내는 실시간 입력입니다(`FacialAnimationComponent::registerLiveSource`). 받은 패킷이 없으면 어떤 채널도 내지 않습니다.
@@ -152,6 +137,8 @@ namespace sw
         void initialize( const LiveLinkFaceLayout& layout, const LiveLinkFaceMapping& mapping );
         /** @brief 받은 프레임을 표정 값으로 옮깁니다. 값 수가 배치 표와 다르면(풀기가 이미 거른다) 무시합니다. */
         void applyFrame( const LiveLinkFaceFrame& frame );
+        /** @brief 받은 프레임을 버립니다(패킷이 끊김). 다음 `applyFrame` 까지 어떤 채널도 내지 않습니다. */
+        void clearFrame() { _bHasFrame = SW_FALSE; }
         /** @brief 받은 프레임이 있는지입니다. */
         bool hasFrame() const { return _bHasFrame; }
 

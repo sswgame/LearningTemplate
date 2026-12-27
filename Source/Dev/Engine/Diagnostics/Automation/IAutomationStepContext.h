@@ -16,7 +16,7 @@
 
 namespace sw
 {
-    enum class AutomationStepHold : uint8;
+    enum class AutomationStepReadiness : uint8;
     enum class AutomationFailureKind : uint8;
 
     struct AutomationStep;
@@ -38,7 +38,7 @@ namespace sw
     /**
      * @class IAutomationStepState
      * @brief 시계를 붙잡는 단계 하나가 프레임을 넘어 드는 상태입니다(요청한 씬 로드의 답 …). 단계가 제 타입으로 상속해 문맥에 맡긴다.
-     * @details 실행기가 이번 실행의 것으로 소유하고, 그 단계가 놓이면(`holdUntilReady` 가 Run) · 포기하면(`giveUpWait`) · 실행이 끝나면 지운다 — 단계 함수의 정적 목록이 실행을 넘어 남지 않는다.
+     * @details 실행기가 이번 실행의 것으로 소유하고, 그 단계가 놓이면(`waitUntilReady` 가 Run) · 포기하면(`giveUpWait`) · 실행이 끝나면 지운다 — 단계 함수의 정적 목록이 실행을 넘어 남지 않는다.
      *          놓이거나 포기해도 그 대기 함수가 돌아올 때까지는 살아 있다(실행기가 함수가 돌아온 뒤에 지운다) — 함수 안에서는 `findHeldStepState` 가 돌려준 상태 · 그 안의 참조를 끝까지 쓴다.
      *          언리얼 latent 명령이 제 상태를 명령 객체에 들고 대기열이 그 수명을 쥐는 것과 같은 자리다.
      */
@@ -50,7 +50,7 @@ namespace sw
 
     /**
      * @class IAutomationStepContext
-     * @brief 단계 함수(`AutomationStepFunction` · `AutomationStepPrepareFunction` · `AutomationStepHoldFunction`)가 받는 문맥입니다. 게임 스레드에서만 씁니다.
+     * @brief 단계 함수(`AutomationStepFunction` · `AutomationStepPrepareFunction` · `AutomationStepReadinessFunction`)가 받는 문맥입니다. 게임 스레드에서만 씁니다.
      */
     class IAutomationStepContext
     {
@@ -66,9 +66,9 @@ namespace sw
          *        그 뒤 프레임에서 비어 있으면 앞 프레임의 글을 그대로 둔다 — 값이 바뀌는 글을 프레임마다 짓는 대기는 `isWaitingForDue` 가 참인 프레임에만 지어 넘긴다.
          * @return 붙잡았으면 Hold, 준비됐거나 @p timeoutFrames 를 다 기다렸으면 Run 입니다(그 단계가 돌며 실패를 적는다).
          */
-        virtual AutomationStepHold holdUntilReady( const AutomationStep& step, InputSubsystem& input, bool bReady, uint32 timeoutFrames, string_view waitingFor ) = 0;
+        virtual AutomationStepReadiness waitUntilReady( const AutomationStep& step, InputSubsystem& input, bool bReady, uint32 timeoutFrames, string_view waitingFor ) = 0;
         /**
-         * @brief 이번 프레임에 `holdUntilReady` 의 @p waitingFor 글을 지어 넘길 차례이면 true 입니다(붙잡기를 시작하는 프레임과 그 뒤 일정 간격).
+         * @brief 이번 프레임에 `waitUntilReady` 의 @p waitingFor 글을 지어 넘길 차례이면 true 입니다(붙잡기를 시작하는 프레임과 그 뒤 일정 간격).
          * @details 그 밖의 프레임은 빈 글을 넘기면 앞 글이 남는다. 붙잡기가 놓이거나 시한이 나 실패 문구가 글을 쓰는 길은 그때 짓는다(대기 보고는 이만큼 묵은 글을 본다).
          */
         [[nodiscard]] virtual bool isWaitingForDue() const = 0;
@@ -139,7 +139,7 @@ namespace sw
         virtual InputSubsystem* findInputManager() const = 0;
         /** @brief 프레임 시간 기록기입니다(`BeginFrameStats` · `EndFrameStats` — 실행기가 프레임 끝마다 쌓는다). */
         virtual AutomationFrameStats& getFrameStats() = 0;
-        /** @brief 부하 시나리오(`<Load>`)의 측정 창(`gv_profileSeconds`)을 지금 프레임에 엽니다. `<Load>` 가 없으면 아무것도 하지 않습니다. */
+        /** @brief 부하 시나리오(`<Load>`)의 측정 창(`<Load frames>`, `gv_profileFrames`)을 지금 프레임에 엽니다. `<Load>` 가 없으면 아무것도 하지 않습니다. */
         virtual void startLoadWindow() = 0;
     };
 } // namespace sw

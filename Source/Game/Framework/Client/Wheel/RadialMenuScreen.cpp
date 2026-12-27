@@ -46,13 +46,13 @@ namespace sw
         return ui.openScreen<RadialMenuScreen>( documentPath, [&listLabel, &onSelect]( RadialMenuScreen& screen )
         {
             screen._onSelect = onSelect;
-            return screen.buildWidgets( listLabel );
+            return screen.populateWidgets( listLabel );
         } );
     }
 
     optional<int32> RadialMenuScreen::findStickSlot( const float2& stick, int32 count, float32 deadZone )
     {
-        const float32 lengthSquared = stick._x * stick._x + stick._y * stick._y;
+        const float32 lengthSquared = stick.getLengthSquared();
         if ( count <= 0 || lengthSquared <= deadZone * deadZone )
             return nullopt;
         // 위(+y)가 0 라디안이고 시계 방향이다. 칸의 가운데가 그 각이므로 반올림한다.
@@ -60,14 +60,14 @@ namespace sw
         if ( angle < 0.0f )
             angle += MathUtil::kTwoPi;
         const float32 step = MathUtil::kTwoPi / static_cast<float32>( count );
-        return static_cast<int32>( angle / step + 0.5f ) % count;
+        return MathUtil::roundToInt<int32>( angle / step ) % count;
     }
 
     void RadialMenuScreen::onTick( float32 deltaSeconds )
     {
         UIScreen::onTick( deltaSeconds );
         const InputSubsystem* const pInput = game::findSubsystem<InputSubsystem>();
-        UISubsystem* const          pUI    = getUISystem();
+        UISubsystem* const          pUI    = getUISubsystem();
         const GamepadDevice* const  pPad   = pInput != nullptr ? pInput->getGamepad() : nullptr;
         if ( pPad == nullptr || pUI == nullptr )
             return;
@@ -83,7 +83,7 @@ namespace sw
         return float2{ MathUtil::sin( angle ) * radius, -MathUtil::cos( angle ) * radius };
     }
 
-    bool RadialMenuScreen::buildWidgets( const vector<string>& listLabel )
+    bool RadialMenuScreen::populateWidgets( const vector<string>& listLabel )
     {
         using Internal     = RadialMenuScreenInternal;
         PanelWidget* pRing = getTree().findWidget<PanelWidget>( hashed_string( kRingName ) );

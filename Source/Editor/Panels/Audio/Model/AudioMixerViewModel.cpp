@@ -7,7 +7,6 @@
 #include "Core/Math/MathUtil.h"
 
 #include "Editor/Common/Workspace/EditorSubsystems.h"
-#include "Editor/Common/Workspace/Layout/EditorStateSubsystem.h"
 #include "Editor/Panels/Audio/Model/AudioEventEditModel.h"
 
 #include "Engine/Audio/AudioEngine.h"
@@ -31,14 +30,9 @@ namespace sw::editor
             {
                 return linear > 0.000001f ? 20.0f * ::log10f( linear ) : AudioMixerViewModel::kMeterFloorDb - 1.0f;
             }
-
-            static AudioMixerWatchValues& editWatchValues() { return getEditorState<AudioMixerWatchValues>(); }
         };
     } // namespace
-} // namespace sw::editor
 
-namespace sw::editor
-{
     AudioMixerViewModel::AudioMixerViewModel()
         : _listBusStatus{}
         , _listHeldPeak{}
@@ -46,6 +40,7 @@ namespace sw::editor
         , _pEventNameEngine{ nullptr }
         , _eventNameGeneration{ 0 }
         , _selectedEvent{}
+        , _watchValues{}
     {
         _selectedEvent.select( 0 ); // 이벤트가 오기 전에도 첫 항목이다
     }
@@ -55,26 +50,23 @@ namespace sw::editor
         engine.getBusStatuses( _listBusStatus );
         if ( _listBusStatus.empty() )
         {
-            AudioMixerViewModelInternal::editWatchValues() = AudioMixerWatchValues{}; // 지난 버스 값이 감시에 남지 않는다
+            _watchValues = AudioMixerWatchValues{}; // 지난 버스 값이 감시에 남지 않는다
             return false;
         }
         if ( _listHeldPeak.size() != _listBusStatus.size() )
             _listHeldPeak.assign( _listBusStatus.size(), 0.0f );
 
-        AudioMixerWatchValues& values = AudioMixerViewModelInternal::editWatchValues();
-        values._busCount              = static_cast<uint32>( _listBusStatus.size() );
-        values._mutedCount            = 0;
-        values._soloCount             = 0;
-        values._watchedBusVolume      = -1.0f;
+        _watchValues           = AudioMixerWatchValues{};
+        _watchValues._busCount = static_cast<uint32>( _listBusStatus.size() );
         const hashed_string watchedBus{ gv_editorWatchBus.get().c_str() }; // 변수 읽기(잠금 · 글 사본)와 해시는 버스마다가 아니라 프레임에 한 번
         for ( size_t busIndex = 0; busIndex < _listBusStatus.size(); ++busIndex )
         {
             const AudioBusStatus& status = _listBusStatus[busIndex];
             _listHeldPeak[busIndex]      = MathUtil::max( status._peak, _listHeldPeak[busIndex] * AudioMixerViewModelInternal::kPeakDecayPerFrame );
-            values._mutedCount += status._bMuted ? 1u : 0u;
-            values._soloCount += status._bSolo ? 1u : 0u;
+            _watchValues._mutedCount += status._bMuted ? 1u : 0u;
+            _watchValues._soloCount += status._bSolo ? 1u : 0u;
             if ( status._name == watchedBus )
-                values._watchedBusVolume = status._userVolume;
+                _watchValues._watchedBusVolume = status._userVolume;
         }
         return true;
     }
@@ -137,11 +129,6 @@ namespace sw::editor
     {
         if ( busIndex < _listBusStatus.size() )
             getAudioSubsystem().setToolBusSolo( _listBusStatus[busIndex]._name, bSolo );
-    }
-
-    const AudioMixerWatchValues& AudioMixerViewModel::getWatchValues()
-    {
-        return AudioMixerViewModelInternal::editWatchValues();
     }
 
     AudioSubsystem& AudioMixerViewModel::getAudioSubsystem()

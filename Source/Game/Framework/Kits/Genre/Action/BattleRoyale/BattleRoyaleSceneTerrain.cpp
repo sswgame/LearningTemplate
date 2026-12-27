@@ -5,7 +5,7 @@
 #include "Core/Math/MathUtil.h"
 
 #include "Engine/Base/WorldOrigin.h"
-#include "Engine/World/Character/Hit/CharacterRayHit.h"
+#include "Engine/World/Character/Hit/CharacterHitResult.h"
 #include "Engine/World/Navigation/Scene/SceneNavigationSubsystem.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 
@@ -44,11 +44,11 @@ namespace sw
 
     bool BattleRoyaleSceneTerrain::isClear( const float2& position ) const
     {
-        using Internal       = BattleRoyaleSceneTerrainInternal;
-        const float32   drop = Internal::kProbeHeight - _settings._radius - WalkSweep::kSkin; // 땅에 닿기 직전까지 — 땅은 막는 것이 아니다
-        CharacterRayHit hit;
-        return CharacterRayHit::sphereCast3D( *_pManager, toLocal( position, Internal::kProbeHeight ), float3{ 0.0f, -1.0f, 0.0f }, drop, _settings._radius,
-                                              CharacterRayHit::kAllLayers, 0, hit ) == false;
+        using Internal          = BattleRoyaleSceneTerrainInternal;
+        const float32      drop = Internal::kProbeHeight - _settings._radius - WalkSweep::kSkin; // 땅에 닿기 직전까지 — 땅은 막는 것이 아니다
+        CharacterHitResult hit;
+        return CharacterHitResult::sphereCast3D( *_pManager, toLocal( position, Internal::kProbeHeight ), float3{ 0.0f, -1.0f, 0.0f }, drop, _settings._radius,
+                                                 CharacterHitResult::kAllLayers, 0, hit ) == false;
     }
 
     float2 BattleRoyaleSceneTerrain::walk( const float2& from, const float2& delta ) const

@@ -235,7 +235,7 @@ SW_TEST_CASE( LiveOpsLogicTest, StartPushOncePerWindow )
 {
     LiveOpsFixture rig;
     LiveEventDef   withPush = LiveOpsTestUtil::makeEvent( "with.push" );
-    withPush._listParameter.push_back( LiveOpsTestUtil::makeParameter( LiveOpsPush::kTitleParameter, "push.title.key" ) );
+    withPush._listParameter.push_back( LiveOpsTestUtil::makeParameter( LiveOpsPushConstant::kTitleParameter, "push.title.key" ) );
     withPush._listRegion.push_back( "kr" );
     SW_EXPECT_TRUE( rig.setEvent( withPush ) == LiveOpsResult::Ok );
     SW_EXPECT_TRUE( rig.setEvent( LiveOpsTestUtil::makeEvent( "no.push" ) ) == LiveOpsResult::Ok );
@@ -252,7 +252,7 @@ SW_TEST_CASE( LiveOpsLogicTest, StartPushOncePerWindow )
 
     LiveOpsFixture late;
     SW_EXPECT_TRUE( late.setEvent( withPush ) == LiveOpsResult::Ok );
-    late.update( kStart + LiveOpsPush::kStartGrace + Duration::fromMilliseconds( 1 ) );
+    late.update( kStart + LiveOpsPushConstant::kStartGrace + Duration::fromMilliseconds( 1 ) );
     listStart.clear();
     late._service.takeStartedEvents( listStart );
     SW_EXPECT_TRUE( listStart.empty() );
@@ -289,14 +289,14 @@ SW_TEST_CASE( LiveOpsLogicTest, ParametersResolveRemoteConfig )
     rig.update( kStart );
 
     string value;
-    SW_REQUIRE_TRUE( rig._service.findParameter( "spring.sale", "percent", value ) );
+    SW_REQUIRE_TRUE( rig._service.tryGetParameter( "spring.sale", "percent", value ) );
     SW_EXPECT_EQUAL( string( "30" ), value );
-    SW_REQUIRE_TRUE( rig._service.findParameter( "spring.sale", "plain", value ) );
+    SW_REQUIRE_TRUE( rig._service.tryGetParameter( "spring.sale", "plain", value ) );
     SW_EXPECT_EQUAL( string( "literal" ), value );
-    SW_REQUIRE_TRUE( rig._service.findParameter( "spring.sale", "missing", value ) );
+    SW_REQUIRE_TRUE( rig._service.tryGetParameter( "spring.sale", "missing", value ) );
     SW_EXPECT_EQUAL( string( "@no.such.key" ), value );
-    SW_EXPECT_FALSE( rig._service.findParameter( "spring.sale", "none", value ) );
-    SW_EXPECT_FALSE( rig._service.findParameter( "none", "percent", value ) );
+    SW_EXPECT_FALSE( rig._service.tryGetParameter( "spring.sale", "none", value ) );
+    SW_EXPECT_FALSE( rig._service.tryGetParameter( "none", "percent", value ) );
 }
 
 /**
@@ -314,7 +314,7 @@ SW_TEST_CASE( LiveOpsLogicTest, ParametersDoNotResolveHiddenRemoteConfig )
     rig.update( kStart );
 
     string value;
-    SW_REQUIRE_TRUE( rig._service.findParameter( "spring.sale", "leak", value ) );
+    SW_REQUIRE_TRUE( rig._service.tryGetParameter( "spring.sale", "leak", value ) );
     SW_EXPECT_EQUAL( string( "@server.secret" ), value );
 }
 

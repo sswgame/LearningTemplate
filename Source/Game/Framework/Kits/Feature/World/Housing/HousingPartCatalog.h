@@ -38,7 +38,7 @@ namespace sw
         Floor = 0,
         Structure, ///< 벽 · 문. 위층 바닥을 받친다
         Furniture,
-        Count ///< 끝 표식(리플렉션 센티널). 층 수는 `kEnumCount<HousingPartLayer>` 가 읽는다
+        Count, ///< 끝 표식(리플렉션 센티널). 층 수는 `kEnumCount<HousingPartLayer>` 가 읽는다
     };
 
     /** @brief 가구가 하는 일입니다(심즈의 오브젝트 기능 · 발하임의 작업대 · 침대 · 상자 자리). 방 인식이 방의 쓰임을 이것으로 가른다. */
@@ -51,7 +51,7 @@ namespace sw
         Bed,       ///< 침대 — 쉬면 휴식 버프
         Seat,      ///< 좌석
         Light,     ///< 켜고 끄는 조명
-        Count      ///< 끝 표식(방의 기능 비트 수)
+        Count,     ///< 끝 표식(방의 기능 비트 수)
     };
 
     /** @brief 부품 하나의 스냅 지점(소켓)입니다. 다른 부품의 `snapTo` 가 이 종류를 가리키면 그 부품이 이 점에 붙습니다. */
@@ -121,10 +121,7 @@ namespace sw
         vector<HousingSocketDef> _listSocket{};            ///< `<Socket>` 자식(손으로 읽는다)
         ItemStackList            _materials{};             ///< `<Material item count/>` 자식 — 놓을 때 가방에서 쓰고 치우면 `_refundRatio` 만큼(내림) 돌려준다
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 입주 NPC 한 명입니다(`<Resident>`). 조건에 맞는 침실이 있으면 들어와 살고, id 가 평판 세력 · 파티 일원 id 를 겸합니다. */
     REFLECT()
     struct HousingResidentDef
@@ -168,10 +165,7 @@ namespace sw
         PROPERTY( Min = 0 )
         int32 _idleCapHours{ 24 }; ///< 방치 보상이 쌓이는 상한 시간
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class HousingPartCatalog
      * @brief 하우징 부품 카탈로그입니다. 아래 형식의 XML 을 읽습니다.
@@ -186,7 +180,7 @@ namespace sw
 
     public:
         /** @brief 이 데이터 종류입니다(등록은 .cpp 의 공유 캐시 줄이 로더를 더한다). 접미사가 없어 타입 있는 참조 `AssetRef<HousingPartCatalog>` 는 경로 규칙으로 가른다. */
-        static constexpr AssetTypeDef kAssetType = AssetTypeDef::makePackData( "housingparts", {} );
+        static constexpr AssetTypeDesc kAssetType = AssetTypeDesc::makePackData( "housingparts", {} );
 
         HousingPartCatalog();
 
@@ -202,6 +196,11 @@ namespace sw
         const vector<HousingPartDef>&     getParts() const { return _catalog.getAll(); }
         const vector<HousingResidentDef>& getResidents() const { return _listResident; }
         const HousingPartCatalogRootDef&  getRoot() const { return _root; }
+        /**
+         * @brief 두 부품의 가운데가 이보다 멀면 어떤 소켓 짝도 @p radius 안에 들 수 없는 거리입니다(m).
+         * @details 소켓은 부품의 점유 상자 안이라(`validatePart`) 가운데에서 반 대각선보다 멀지 않다. 스냅이 배치마다 부품과 소켓을 훑기 전에 이 거리로 거른다.
+         */
+        float32 computeSocketReach( float32 radius ) const;
 
     private:
         static constexpr const utf8* kXMLRootName = "HousingPartCatalog"; ///< 루트 요소(`XMLCatalog`)
@@ -215,6 +214,7 @@ namespace sw
         GameCatalog<HousingPartDef> _catalog;
         HousingPartCatalogRootDef   _root;
         vector<HousingResidentDef>  _listResident;
+        float32                     _maxPartDiagonal; ///< 가장 큰 부품의 점유 상자 대각선(칸). 두 부품의 반 대각선 합의 상한이다
     };
 
     /** @brief 공유 캐시는 이 카탈로그의 .cpp 가 인스턴스화합니다. 쓰는 쪽은 `SharedAssetCache<HousingPartCatalog>::acquire` 로 한 벌을 받습니다. */

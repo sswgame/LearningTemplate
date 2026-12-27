@@ -79,7 +79,7 @@ namespace sw
     void AdventureWorldMap::serializeState( StateIO& io )
     {
         io.value( _orbCount );
-        io.check( 0 <= _orbCount );
+        io.validate( 0 <= _orbCount );
         // 탑 · 사당은 지도 데이터가 정한다 — 저장한 상태는 표지 id 로 짝짓는다(감사 A-6: 표지를 더하거나 순서를 바꾼 데이터 뒤에도 깨운 탑 · 마친 사당이 남는다).
         // 데이터에서 빠진 표지의 상태는 버리고, 새 표지는 깨우지 않은 채다. 표지마다 이름(4) + 깨움(1) + 마침(1)
         uint32 landmarkCount = static_cast<uint32>( _listActivated.size() );
@@ -110,7 +110,7 @@ namespace sw
             const bool bFirstSeen       = listSeen[index] == SW_FALSE;
             const bool bActivatedShrine = bShrine && bActivated == SW_TRUE;
             const bool bCompletionValid = bCompleted == SW_FALSE || bActivatedShrine;
-            if ( io.check( bFirstSeen && bCompletionValid ) == false )
+            if ( io.validate( bFirstSeen && bCompletionValid ) == false )
                 return;
             listSeen[index]      = SW_TRUE;
             listActivated[index] = bActivated;
@@ -190,10 +190,7 @@ namespace sw
         const optional<int32> index = _catalog.findIndex( landmarkID );
         return index.has_value() && _listCompleted[static_cast<size_t>( *index )] == SW_TRUE;
     }
-} // namespace sw
 
-namespace sw
-{
-    /** 쓰는 쪽은 공유 캐시의 한 벌을 받는다(`SharedAssetCache<AdventureWorldMap>::acquire`). 경로 규칙 없이 접미사로 가르는 종류라 카탈로그 편집기에는 나오지 않는다. */
-    SW_MODULE_SHARED_ASSET_CACHE( AdventureWorldMap, AdventureWorldMap, SW_KIT_API, AdventureWorldMap::kAssetType.withLoader( AssetTypeLoader::of<AdventureWorldMap>( MemoryTag::Game ) ) );
+    /** 쓰는 쪽은 공유 캐시의 한 벌을 받는다(`SharedAssetCache<AdventureWorldMap>::acquire`). */
+    SW_MODULE_SHARED_ASSET_CACHE( AdventureWorldMap, AdventureWorldMap, SW_KIT_API, AdventureWorldMap::kAssetType.withSuffixPathRule().withLoader( AssetTypeLoader::of<AdventureWorldMap>( MemoryTag::Game ) ) );
 } // namespace sw

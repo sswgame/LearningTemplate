@@ -16,7 +16,7 @@
 #include "Editor/Common/Config/EditorIconGlyphTable.h"
 #include "Editor/Common/GUI/EditorChrome.h"
 #include "Editor/Common/GUI/Panel/EditorPanel.h"
-#include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"
+#include "Editor/Common/GUI/Panel/EditorPanelCollectionSubsystem.h"
 #include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
 #include "Editor/Common/Input/EditorAutomationInput.h"
 #include "Editor/Common/Widgets/EditorVirtualList.h"
@@ -58,15 +58,19 @@ namespace sw::editor
 
     public:
         // 감시 값(`SW_AUTOMATION_WATCH`)은 이름 공간 범위에서 이 함수의 주소를 잡는다.
-        /** @brief 지난 프레임에 게시된 감시 값 묶음(`AudioMixerViewModel::getWatchValues`)의 칸 @p TField 입니다. 창이 닫혀도 값이 있다. */
+        /** @brief 지난 프레임에 게시된 감시 값 묶음(`AudioMixerViewModel::getWatchValues`)의 칸 @p TField 입니다. 창이 닫혀도 값이 있고, 패널이 없으면(첫 프레임 전) 값을 내지 않습니다. */
         template <auto TField>
         [[nodiscard]] static bool tryGetWatchValue( const GameObjectManager* /*pManager*/, float64& outValue )
         {
-            outValue = static_cast<float64>( AudioMixerViewModel::getWatchValues().*TField );
+            const EditorPanelCollectionSubsystem* const pPanels = findInEditorScope<EditorPanelCollectionSubsystem>();
+            const AudioMixerPanel* const                pPanel  = pPanels != nullptr ? pPanels->findPanel<AudioMixerPanel>() : nullptr;
+            if ( pPanel == nullptr )
+                return false;
+            outValue = static_cast<float64>( pPanel->_model.getWatchValues().*TField );
             return true;
         }
 
-        /** @brief 패널 id 입니다. 등록(`SW_EDITOR_PANEL`)과 조회(`EditorPanelRegistrySubsystem::findPanel<…>` · `setPanelOpen<…>`)가 모두 이 상수에서 온다. */
+        /** @brief 패널 id 입니다. 등록(`SW_EDITOR_PANEL`)과 조회(`EditorPanelCollectionSubsystem::findPanel<…>` · `setPanelOpen<…>`)가 모두 이 상수에서 온다. */
         static constexpr const utf8* kPanelID = "audiomixer";
 
         AudioMixerPanel();
@@ -85,10 +89,6 @@ namespace sw::editor
         string              _clipPath;
     };
 
-} // namespace sw::editor
-
-namespace sw::editor
-{
     AudioMixerPanel::AudioMixerPanel()
         : EditorPanel( EditorPanelOpenState::Closed, kInitialSize )
         , _model{}
@@ -104,7 +104,7 @@ namespace sw::editor
         ImGui::SameLine();
         EditorChrome::setNextItemWidthColumns( 27.0f );
         const utf8* pPreview = listEventName.empty() ? "(no event library loaded)" : listEventName[_model.getSelectedEvent()].c_str();
-        if ( const EditorMenuScope combo = EditorWidgets::beginCombo( "##AudioMixerEvent", pPreview ) )
+        if ( const ScopedEditorMenu combo = EditorWidgets::beginCombo( "##AudioMixerEvent", pPreview ) )
         {
             EditorVirtualList virtualList( static_cast<int32>( listEventName.size() ) ); // 모든 라이브러리의 이벤트라 길이가 묶이지 않는다
             while ( virtualList.step() )
@@ -118,10 +118,10 @@ namespace sw::editor
             }
         }
         {
-            const EditorChromeScope disabledScope = EditorChrome::beginDisabled( listEventName.empty() );
-            if ( EditorWidgets::drawInlineButton( { EditorButtonShape::Text, EditorThemeUtil::makeIconLabel( SW_EDITOR_ICON( "Play" ), SW_LOCKEY( "EdButton", "PostEvent" ), "Post Event" ) } ) )
+            const ScopedEditorChrome disabledScope = EditorChrome::beginDisabled( listEventName.empty() );
+            if ( EditorWidgets::drawInlineButton( { EditorButtonKind::Text, EditorThemeUtil::makeIconLabel( SW_EDITOR_ICON( "Play" ), SW_LOCKEY( "EdButton", "PostEvent" ), "Post Event" ) } ) )
                 _model.postSelectedEvent();
-            EditorAutomationMarks::record( "audiomixer.postEvent" );
+            EditorAutomationTags::record( "audiomixer.postEvent" );
         }
 
         ImGui::SameLine();
@@ -130,25 +130,25 @@ namespace sw::editor
         EditorChrome::setNextItemWidthColumns( 32.0f );
         (void)EditorWidgets::drawAssetPathField( "##AudioMixerClip", _clipPath, "audio/sample.wav", ".wav,.ogg", "audiomixer.clipPath" );
         {
-            const EditorChromeScope disabledScope = EditorChrome::beginDisabled( _clipPath.empty() );
-            if ( EditorWidgets::drawInlineButton( { EditorButtonShape::Text, EditorThemeUtil::makeIconLabel( SW_EDITOR_ICON( "Play" ), SW_LOCKEY( "EdButton", "PlayClip" ), "Play Clip" ) } ) )
+            const ScopedEditorChrome disabledScope = EditorChrome::beginDisabled( _clipPath.empty() );
+            if ( EditorWidgets::drawInlineButton( { EditorButtonKind::Text, EditorThemeUtil::makeIconLabel( SW_EDITOR_ICON( "Play" ), SW_LOCKEY( "EdButton", "PlayClip" ), "Play Clip" ) } ) )
                 (void)_model.playClip( _clipPath.c_str() ); // 파일이 없으면 false 이고 엔진이 로그를 남긴다
-            EditorAutomationMarks::record( "audiomixer.playClip" );
+            EditorAutomationTags::record( "audiomixer.playClip" );
         }
     }
 
     void AudioMixerPanel::drawBusStrip( uint32 busIndex )
     {
         const AudioBusStatus& status = _model.getBusStatuses()[busIndex];
-        const utf8*           name   = status._name.c_str(); // 사본을 짓지 않는다 — 버스 이름은 `status` 가 쥔다
+        const utf8*           pName  = status._name.c_str(); // 사본을 짓지 않는다 — 버스 이름은 `status` 가 쥔다
 
         const float32 heldDb = _model.getHeldPeakDecibel( busIndex );
 
         {
-            const EditorChromeScope groupScope = EditorChrome::beginGroup();
+            const ScopedEditorChrome groupScope = EditorChrome::beginGroup();
             // 띠는 앞 띠 옆(SameLine)에 놓여 그 줄의 글자 기준선(단추 높이)을 물려받는다 — 첫 띠만 기준선이 없어 6px 위에 그려졌다(ui_audit 26). 모든 띠를 단추 기준선에 맞춘다.
             ImGui::AlignTextToFramePadding();
-            ImGui::TextUnformatted( name );
+            ImGui::TextUnformatted( pName );
             if ( heldDb < AudioMixerViewModel::kMeterFloorDb )
                 ImGui::TextDisabled( "-inf dB" );
             else
@@ -157,7 +157,7 @@ namespace sw::editor
             float32 volume = status._userVolume;
             if ( EditorWidgets::vSliderFloat( SW_WIDGET_ID( "##Volume" ), EditorSize::px( kStripWidth, kStripHeight ), &volume, 0.0f, 1.0f, "" ) )
                 _model.setBusVolume( busIndex, volume );
-            EditorAutomationMarks::recordFormat( "audiomixer.volume.%#", name );
+            EditorAutomationTags::recordFormat( "audiomixer.volume.%#", pName );
             EditorWidgets::drawTooltip( SW_LOCKEY( "EdTip", "UserVolumeTheOptionsMenuValueCtrl" ) );
 
             ImGui::SameLine();
@@ -177,23 +177,23 @@ namespace sw::editor
 
             const ImVec2 toggleSize = EditorChrome::measureTextExtent( EditorTextExtent::ofText( 4.0f, 0.0f ) );
             {
-                const EditorStyleScope colors{
+                const ScopedEditorStyle colors{
                     { ImGuiCol_Button, status._bMuted ? SW_THEME_COLOR( "Signal", "Error" ) : SW_THEME_COLOR( "Base", "ToggleInactive" ) }
                 };
                 if ( EditorWidgets::drawButton( EditorButtonDesc::sizedText( "M", EditorSize::measured( toggleSize ) ) ) )
                     _model.setBusMuted( busIndex, status._bMuted == false );
             }
-            EditorAutomationMarks::recordFormat( "audiomixer.mute.%#", name );
+            EditorAutomationTags::recordFormat( "audiomixer.mute.%#", pName );
             EditorWidgets::drawTooltip( SW_LOCKEY( "EdTip", "Mute" ) );
             ImGui::SameLine();
             {
-                const EditorStyleScope colors{
+                const ScopedEditorStyle colors{
                     { ImGuiCol_Button, status._bSolo ? SW_THEME_COLOR( "Signal", "Warning" ) : SW_THEME_COLOR( "Base", "ToggleInactive" ) }
                 };
                 if ( EditorWidgets::drawButton( EditorButtonDesc::sizedText( "S", EditorSize::measured( toggleSize ) ) ) )
                     _model.setBusSolo( busIndex, status._bSolo == false );
             }
-            EditorAutomationMarks::recordFormat( "audiomixer.solo.%#", name );
+            EditorAutomationTags::recordFormat( "audiomixer.solo.%#", pName );
             EditorWidgets::drawTooltip( SW_LOCKEY( "EdTip", "SoloOnlyThisBusItsAncestorsAnd" ) );
         }
     }
@@ -203,23 +203,23 @@ namespace sw::editor
         const AudioMixerStatus status = _model.refresh(); // 서비스 · 엔진은 ViewModel 이 찾는다 — 이 창은 값과 명령만 본다
         if ( status == AudioMixerStatus::ServiceStopped )
         {
-            EditorWidgets::drawEmptyHint( SW_LOCKEY( "EdLabel", "TheAudioServiceIsNotRunning" ) );
+            drawEmptyState( SW_LOCKEY( "EdLabel", "TheAudioServiceIsNotRunning" ) );
             return;
         }
         if ( status == AudioMixerStatus::NoMixerGraph )
         {
-            EditorWidgets::drawEmptyHint( SW_LOCKEY( "EdLabel", "NoMixerGraphHasBeenPublishedYet" ) );
+            drawEmptyState( SW_LOCKEY( "EdLabel", "NoMixerGraphHasBeenPublishedYet" ) );
             return;
         }
 
         drawPreviewBar();
         ImGui::Separator();
-        const EditorChildScope childScope = EditorWidgets::beginChild( "##AudioMixerStrips", EditorSize::inherit(), ImGuiChildFlags_None, ImGuiWindowFlags_HorizontalScrollbar );
-        const uint32           busCount   = static_cast<uint32>( _model.getBusStatuses().size() );
+        const ScopedEditorChild childScope = EditorWidgets::beginChild( "##AudioMixerStrips", EditorSize::inherit(), ImGuiChildFlags_None, ImGuiWindowFlags_HorizontalScrollbar );
+        const uint32            busCount   = static_cast<uint32>( _model.getBusStatuses().size() );
         for ( uint32 busIndex = 0; busIndex < busCount; ++busIndex )
         {
             {
-                const EditorIDScope idScope( static_cast<int32>( busIndex ) );
+                const ScopedEditorID idScope( static_cast<int32>( busIndex ) );
                 drawBusStrip( busIndex );
             }
             constexpr EditorPx kStripSpacing{ 18.0f };

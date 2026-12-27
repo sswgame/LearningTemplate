@@ -2,6 +2,7 @@
 
 #include "Game/Framework/Runtime/Gameplay/Match/PaintColorComponent.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Math/PackedValues.h"
@@ -9,6 +10,7 @@
 
 #include "Engine/Data/Asset/AssetManager.h"
 #include "Engine/Rendering/Graphics/Material/MaterialInstance.h"
+#include "Engine/Rendering/Graphics/Material/MaterialStandardProperty.h"
 #include "Engine/Rendering/Graphics/Texture/TextureCache.h"
 #include "Engine/Rendering/Visual/Component/MeshComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
@@ -21,10 +23,9 @@ namespace sw
     {
         struct PaintColorComponentInternal
         {
-            static constexpr const utf8* kAlbedoParameter = "_albedoMap";
-            static constexpr size_t      kBytesPerPixel   = 4; ///< RGBA8
-            static constexpr uint8       kOpaque          = 255;
-            static constexpr uint32      kOriginPixel     = 0;
+            static constexpr size_t kBytesPerPixel = 4; ///< RGBA8
+            static constexpr uint8  kOpaque        = 255;
+            static constexpr uint32 kOriginPixel   = 0;
 
             static TextureCache* findTextureCache() { return AssetManager::findAssetCache<TextureCache>( game::findSubsystem<AssetManager>() ); }
 
@@ -64,7 +65,7 @@ namespace sw
         inoutStroke._uv     = float2{ MathUtil::clamp( inoutStroke._uv._x, 0.0f, 1.0f ), MathUtil::clamp( inoutStroke._uv._y, 0.0f, 1.0f ) };
         inoutStroke._radius = MathUtil::clamp( inoutStroke._radius, 0.0f, kMaxRadius );
         inoutStroke._color  = float3{ MathUtil::clamp( inoutStroke._color._x, 0.0f, 1.0f ), MathUtil::clamp( inoutStroke._color._y, 0.0f, 1.0f ),
-                                     MathUtil::clamp( inoutStroke._color._z, 0.0f, 1.0f ) };
+                                      MathUtil::clamp( inoutStroke._color._z, 0.0f, 1.0f ) };
         return true;
     }
 
@@ -121,16 +122,13 @@ namespace sw
     {
         if ( PaintStroke::tryNormalize( stroke ) == false )
             return;
-        if ( _listStroke.size() >= PaintStroke::kMaxCount )
-            _listStroke.erase( _listStroke.begin() );
-        _listStroke.push_back( stroke );
+        VectorUtil::pushKeepingLast( _listStroke, stroke, PaintStroke::kMaxCount );
         _meanColor = PaintStroke::computeMeanColor( _color, _listStroke );
     }
 
     void PaintColorComponent::setPaint( const float3& base, vector<PaintStroke> listStroke )
     {
-        if ( listStroke.size() > PaintStroke::kMaxCount )
-            listStroke.erase( listStroke.begin(), listStroke.begin() + static_cast<std::ptrdiff_t>( listStroke.size() - PaintStroke::kMaxCount ) );
+        VectorUtil::keepLast( listStroke, PaintStroke::kMaxCount );
         if ( _color == base && _listStroke == listStroke )
             return;
         _color      = base;
@@ -155,7 +153,7 @@ namespace sw
         MaterialInstance* const pInstance = pMesh != nullptr ? pMesh->getOrCreateMaterialInstance() : nullptr;
         if ( pInstance == nullptr )
             return;
-        const hashed_string albedo( PaintColorComponentInternal::kAlbedoParameter );
+        const hashed_string albedo = MaterialStandardPropertyInfo::makeName( MaterialStandardProperty::AlbedoMap );
         if ( _listStroke.empty() )
         {
             // 같은 값이면 인스턴스가 다시 올리지 않는다.

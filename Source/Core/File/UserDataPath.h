@@ -7,7 +7,7 @@
  *          - 환경 변수 `SW_USER_DATA_ROOT`(`kUserDataRootVariable`)가 있으면 데이터 · 설정 모두 그 아래 `<game>/` 이다. 엔진이 읽는 위치만 가리키므로(`LOCALAPPDATA` 를 옮기면
  *            드라이버 셰이더 캐시 같은 남의 폴더도 따라간다) 자동화가 개발 도구의 `-gv_userSettingsFile` 이 없는 배포본의 사용자 설정 · 세이브를 실행별 폴더로 가를 때 쓴다.
  *            값이 상대 경로면 멈춘다. OS 변수(`LOCALAPPDATA` · `XDG_*_HOME` · `HOME`)의 상대 값은 없는 값으로 본다(XDG 규약).
- *          - 배포본의 `Saved` · `DerivedData` · `LocalState` 도 데이터 폴더 `<game>/` 안이다(`ProcessRoots::findInstalledDataFolder`).
+ *          - 배포본의 실행 산출물 폴더 · `Cache` · `State` 도 데이터 폴더 `<game>/` 안이다(`ProcessRoots::findInstalledDataFolder`).
  *          언리얼 `FPlatformProcess::UserSettingsDir` · 유니티 `Application.persistentDataPath` 에 해당한다. 모바일 샌드박스는 지원 플랫폼이 되면 분기 하나로 추가한다.
  */
 #pragma once
@@ -47,10 +47,7 @@ namespace sw
          */
         static AbsolutePath findEnvironmentFolder( const utf8* pEnvironment, const utf8* pHomeRelative );
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class LocalStoreLocation
      * @brief 로컬 저장(세이브 · 슬롯 저장소)을 두는 자리입니다. 종류(메모리 · 사용자 데이터 폴더 아래 · 절대 경로)는 만드는 쪽이 고른다.

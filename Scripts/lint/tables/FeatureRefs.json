@@ -1,0 +1,45 @@
+{
+    "_comment": "참조 0 · 낡은 기대 로그 id 린트(Scripts/lint/rules/feature_refs.py)의 예외 — 칸마다 이름(폴더 · 컴포넌트 · 감시 값 · 개발 명령 · 기대 로그 id) → 까닭. 이제 참조가 생겼거나 정의가 사라진 줄은 낡은 예외로 진다.",
+    "_folders": {},
+    "_components": {},
+    "_watches": {
+        "Audio.OutputUnderruns": "장치 진단 값 — 출력 장치가 있는 기기에서만 뜻이 있어(자동화 러너에는 장치가 없다) 시나리오가 판정하지 않고 성능 보고 때 읽는다",
+        "Audio.RetireOverflows": "진단 값 — 반납 큐가 찬 수는 평소 0 이고, 큐 계약은 단위 테스트 AudioCommandQueueTest 가 본다",
+        "Editor.InspectorSkippedRows": "화면 밖 행 수는 창 높이 · 글꼴 · DPI 에 따라 달라 시나리오 값으로 흔들린다. 건너뛰기 판정은 단위 테스트 PropertyGridViewModelTest.OffscreenRowsCarryHeightOnly 가 보고, 통합 측정이 큰 그리드에서 이 값을 읽는다",
+        "Render.UnreadCulledPasses": "진단 값 — 읽는 쪽이 없어 빠지는 패스 수는 파이프라인 XML 과 꺼진 효과에 따라 달라 시나리오 값으로 고정하지 않는다. 통합 측정이 패스 빼기 규칙을 바꿀 때 앞뒤로 읽는다",
+        "Editor.LoadingScreenShown": "에디터 체인에서는 앞 단계의 상태를 따라가 값으로 판정하면 흔들린다. 로딩 화면은 시나리오 loading_screen 이 그림으로 본다",
+        "Editor.NetPlayMeasuredLossPercent": "연결의 손실 값은 표본 창을 지나 부드럽게 오르고 netplay.stats 는 한 순간만 읽어 시나리오로 흔들린다. 손실 측정은 단위 테스트 NetEndpointTest 가 본다",
+        "Animation.CrowdVertexAnimationMeshes": "아주 먼 군중의 정점 애니메이션을 켠 콘텐츠가 아직 없어 값이 늘 0 이다 - 그런 콘텐츠를 놓을 때 판정한다",
+        "Editor.CharacterEditorBodyDataSerializeMicros": "시간 값이라 기기 · 부하에 따라 달라 시나리오 값으로 판정하지 않는다. 몸 데이터 문서를 글로 굳히는 비용(되돌리기 단계 · 저장 때 한 번)은 벤치 BodyDataEditBench.HeldDragCost 가 잰다. character_body_edit 시나리오는 몸 데이터 파일을 고치지 않아 이 값이 0 이다",
+        "Editor.CharacterEditorPenetrationMarks": "관통 점은 피팅 데이터가 겹치는 차림에서만 찍힌다(character_editor 시나리오 주석) - 겹치는 데이터가 테스트 팩에 없다",
+        "SocketPartPoolSubsystem.TakeHits": "재스폰이 있어야 오른다. 카운터 자체는 단위 테스트(SocketPartPoolTest)가 본다",
+        "Render.StillFrames": "렌더 정착의 진단 값 - 사진 단계가 정착 조건(RenderTemporalAccumulation)을 기다리고, 갱신 규칙은 단위 테스트 RenderConvergenceTest 가 본다",
+        "Render.ExposureErrorEv": "렌더 정착의 진단 값 - 사진 단계가 정착 조건(RenderAutoExposure)을 기다리고, 갱신 규칙은 단위 테스트 RenderConvergenceTest 가 본다",
+        "Scene.ComponentTickMs": "시간 값이라 기기 · 부하에 따라 달라 시나리오 값으로 판정하지 않는다. 재료인 프로파일러 구간은 단위 테스트 ComponentTickTimeTest 가 보고, 통합 측정이 틱 주기 등급을 정할 때 읽는다",
+        "Scene.ComponentTickShare": "시간 비율이라 기기 · 부하에 따라 달라 시나리오 값으로 판정하지 않는다. 통합 측정이 틱 주기 등급(`Component::kTickInterval`)을 정할 때 읽는다"
+    },
+    "_devCommands": {
+        "input.xtest": "Linux X11 XTEST 입력 - linux-verify 절차가 손으로 쓴다. Windows 체인에 없다",
+        "net.serverOverlay": "-gv_serverPoseOverlayPort 로 띄운 클라이언트에서만 답한다(꺼져 있으면 명령 실패)",
+        "replay.diff": "시나리오는 단계 ExpectReplayHashes 를 쓴다. 이 명령은 손으로 두 기록을 견주는 길이다",
+        "renderdoc.capture":"RenderDoc 이 붙은 실행에서만 뜻이 있다",
+        "renderdoc.ui": "RenderDoc 이 붙은 실행에서만 뜻이 있다",
+        "scene.leakcurve": "씬을 여러 번 다시 읽는 측정 - 체인 시간을 크게 늘리고 씬을 바꾼다",
+        "stranger.ping": "입력 없이 신호를 내는 손 테스트용 - 시나리오는 플레이 입력 `Stranger.Ping`(키 · 패드)을 누른다",
+        "cheat.heal": "손 플레이 테스트용 치트(체력 채우기) - 시나리오는 체력을 `cheat.attribute Health <값>` 으로 정해 판정한다(zone_buffs)",
+        "cheat.god": "손 플레이 테스트용 치트(무적) - 플레이어 조종자가 쥔 폰에만 걸려 조종자 없는 시나리오 씬에서는 실패로 답한다",
+        "cheat.resetCooldowns": "손 플레이 테스트용 치트(쿨다운 지우기) - 지운 수만 답해 시나리오가 판정할 값이 없다",
+        "cheat.ammo": "손 플레이 테스트용 치트(예비 탄약 채우기) - 자동화가 판정하지 않는 편의 명령이다",
+        "cheat.shooter.heal": "손 플레이 테스트용 치트(체력 채우기) - 슈터 시나리오는 체력을 `cheat.shooter.god` · `cheat.shooter.down` 으로만 다룬다",
+        "scene.poses": "전용 서버가 디버그 채널로 받는 요청이다 - 클라이언트의 서버 포즈 겹치기(같은 파일의 ServerPoseOverlaySubsystem)가 보내고, 겹치기는 -gv_serverPoseOverlayPort 로 띄운 두 프로세스에서만 돈다"
+    },
+    "_steps": {},
+    "_hudSections": {
+        "navmesh": "줄이 없는 그리기 분류(쓰기 함수 없음)라 `hud.print` 로 찍을 것이 없다 - 켜면 게임 화면에 내비 폴리곤 선을 그린다",
+        "navagents": "줄이 없는 그리기 분류(쓰기 함수 없음)라 `hud.print` 로 찍을 것이 없다 - 켜면 게임 화면에 에이전트 경로 · 속도 선을 그린다",
+        "navobstacles": "줄이 없는 그리기 분류(쓰기 함수 없음)라 `hud.print` 로 찍을 것이 없다 - 켜면 게임 화면에 장애물 선을 그린다",
+        "navsurface": "줄이 없는 그리기 분류(쓰기 함수 없음)라 `hud.print` 로 찍을 것이 없다 - 켜면 게임 화면에 걷는 면 메시를 올린다",
+        "worldcells": "줄이 없는 그리기 분류(쓰기 함수 없음)라 `hud.print` 로 찍을 것이 없다 - 켜면 카메라 둘레의 스트리밍 셀 선을 그린다"
+    },
+    "_logIDs": {}
+}

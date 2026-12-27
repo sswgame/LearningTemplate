@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 소용돌이 왜곡(distortion.material 자식) — 붙잡는 힘장(CaptureFieldComponent)의 장. _swirl 이 렌즈 오프셋을 비틀어 가장자리가 도는 것처럼 보인다. 세기(_strength)는 힘장이 쥔 수에 따라 런타임에 정한다. -->
+<MaterialDef formatVersion="0" name="DistortionVortex" _base="guid:7962dd2c0e1faf8119eb65763f6608c5">
+	<_properties>
+		<item name="_swirl" defaultValue="2.0"/>
+	</_properties>
+</MaterialDef>

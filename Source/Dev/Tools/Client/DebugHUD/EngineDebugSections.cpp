@@ -90,7 +90,7 @@ namespace sw
 
             static const utf8* getKeyboardFocusName( InputKeyboardFocus focus )
             {
-                static constexpr auto kArrFocusName = makeKeyedEnumTable<InputKeyboardFocus, const utf8*>( {
+                static constexpr auto kArrFocusName = EnumArray<InputKeyboardFocus, const utf8*>::makeKeyed( {
                     {      InputKeyboardFocus::Game,        "game"},
                     {        InputKeyboardFocus::UI,     "UI text"},
                     {InputKeyboardFocus::DevConsole, "dev console"},
@@ -146,7 +146,7 @@ namespace sw
                 static const uint32     s_quadSlot  = profiler.registerScope( ProfileKey::kCanvasQuads.c_str() );
                 writer.addLineFormat( "draw calls", "%#", profiler.getLastFrameCount( s_drawSlot ) );
                 writer.addLineFormat( "GPU batches", "%#", profiler.getLastFrameCount( s_batchSlot ) );
-                const GameObjectManager* pManager = engine::findActiveObjectManager();
+                const GameObjectManager* pManager = engine::ActiveSceneUtil::findActiveObjectManager();
                 writer.addLineFormat( "instances", "%#", pManager != nullptr ? pManager->getPrimitiveRegistry().getLiveSlotCount() : 0u );
                 writer.addLineFormat( "UI quads", "%#", profiler.getLastFrameCount( s_quadSlot ) );
                 // 렌더링 런타임 디버그 줄(언리얼 `stat rhi` · Godot Monitors 의 프리미티브 · VRAM): 삼각형은 주 시점 씬 드로우의 상한(GPU 컬링 전), 전이는 그래프가 낸 수.
@@ -167,7 +167,7 @@ namespace sw
 
             static void writeMemory( DebugHUDSectionWriter& writer )
             {
-                const MemoryProfiler* pProfiler = MemoryProfiler::getActive();
+                const MemoryProfiler* pProfiler = engine::findSubsystem<MemoryProfiler>();
                 if ( pProfiler == nullptr || pProfiler->isTrackingEnabled() == false )
                 {
                     // 태그 집계(Debug 의 MemoryProfiler)가 없는 구성이다. C 런타임 힙만 본다.
@@ -187,7 +187,7 @@ namespace sw
 
             static void writeObjects( DebugHUDSectionWriter& writer )
             {
-                const GameObjectManager* pManager = engine::findActiveObjectManager();
+                const GameObjectManager* pManager = engine::ActiveSceneUtil::findActiveObjectManager();
                 if ( pManager == nullptr )
                 {
                     writer.addLine( "scene", "none" );
@@ -214,7 +214,7 @@ namespace sw
 
             static void writePhysics( DebugHUDSectionWriter& writer )
             {
-                const GameObjectManager* pManager = engine::findActiveObjectManager();
+                const GameObjectManager* pManager = engine::ActiveSceneUtil::findActiveObjectManager();
                 if ( pManager == nullptr )
                 {
                     writer.addLine( "scene", "none" );
@@ -259,7 +259,7 @@ namespace sw
 
             static void writeCamera( DebugHUDSectionWriter& writer )
             {
-                const GameObjectManager* pManager = engine::findActiveObjectManager();
+                const GameObjectManager* pManager = engine::ActiveSceneUtil::findActiveObjectManager();
                 const CameraComponent*   pCamera  = pManager != nullptr ? pManager->getCameraRegistry().selectCamera( CameraRole::Game ) : nullptr;
                 if ( pCamera == nullptr )
                 {
@@ -366,7 +366,7 @@ namespace sw
             /** @brief 디버그 HUD `navstream` — 종류마다 타일(내비 데이터 청크) 로드 상태 · 대략 그래프 · 먼 경로 수, 대상 에이전트의 먼 경로 상태입니다. */
             static void writeStreamSection( DebugHUDSectionWriter& writer )
             {
-                GameObjectManager* pManager = engine::findActiveObjectManager();
+                GameObjectManager* pManager = engine::ActiveSceneUtil::findActiveObjectManager();
                 if ( pManager == nullptr )
                 {
                     writer.addLine( "navigation", "no active scene" );
@@ -411,10 +411,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     SW_DEBUG_HUD_SECTION( fps, "fps", "Frame rate", 0, DebugHUDSectionFlag::kDefaultOn, &EngineDebugSectionsInternal::writeFPS );
     SW_DEBUG_HUD_SECTION( timing, "timing", "Thread times", 10, DebugHUDSectionFlag::kDefaultOn | DebugHUDSectionFlag::kUsesFrameProfiler,
                           &EngineDebugSectionsInternal::writeTiming );
@@ -428,10 +425,7 @@ namespace sw
     SW_DEBUG_HUD_SECTION( overlay, "overlay", "Game values", 90, DebugHUDSectionFlag::kDefaultOn, &EngineDebugSectionsInternal::writeOverlay );
     // 맨 위 — 지켜보는 사람이 가장 먼저 읽는 줄이다. 실행이 켠다(사용자 켬 · 끔 · 설정 파일과 무관).
     SW_DEBUG_HUD_SECTION( scenario, "scenario", "Scenario", EngineDebugSectionsInternal::kScenarioSectionOrder, DebugHUDSectionFlag::kAutomationRun, &EngineDebugSectionsInternal::writeScenario );
-} // namespace sw
 
-namespace sw
-{
     SW_DEBUG_HUD_CATEGORY( navstream, "navstream", "Navigation streaming (tiles, coarse graph, routes)", EngineDebugSectionsInternal::kStreamSectionOrder, DebugHUDSectionFlag::kNone,
                            &EngineDebugSectionsInternal::writeStreamSection, &EngineDebugSectionsInternal::drawStream, "Nav" );
     SW_DEBUG_HUD_CATEGORY( navmesh, "navmesh", "Navigation mesh polygons", EngineDebugSectionsInternal::kMeshSectionOrder, DebugHUDSectionFlag::kNone, nullptr, &EngineDebugSectionsInternal::drawMesh, nullptr );

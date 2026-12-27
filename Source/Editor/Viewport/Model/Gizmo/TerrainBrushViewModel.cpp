@@ -13,14 +13,16 @@
 #include "Dev/Engine/World/Environment/Terrain/TerrainHeightLayerStack.h"
 
 #include "Editor/Common/Asset/AssetWriter.h"
+#include "Editor/Common/Asset/EditorFileTransaction.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
-#include "Editor/Common/Workspace/Layout/EditorStateSubsystem.h"
 #include "Editor/Common/Workspace/Play/EditorPlaySessionSubsystem.h"
 #include "Editor/Common/Workspace/Undo/EditorTransaction.h"
+#include "Editor/Viewport/Model/EditorViewportToolSubsystem.h"
 #include "Editor/Viewport/Model/Gizmo/TerrainBrush.h"
 
 #include "Engine/Base/GameTimeScaleSubsystem.h"
 #include "Engine/Data/Content/AssetPaths.h"
+#include "Engine/Data/Content/ContentHash.h"
 #include "Engine/World/Environment/Foliage/FoliageComponent.h"
 #include "Engine/World/Environment/Terrain/HeightfieldAsset.h"
 #include "Engine/World/Environment/Terrain/LayerWeightsAsset.h"
@@ -97,12 +99,12 @@ namespace sw::editor
         };
 
         /** @brief 레이 위 점 @p t 가 지형 위로 얼마나 떠 있는지 봅니다. 지형 밖이면 false 입니다. */
-        [[nodiscard]] static bool findSignedHeight( const GameObjectManager& manager, const Ray& ray, float32 t, float32& outAbove )
+        [[nodiscard]] static bool tryGetSignedHeight( const GameObjectManager& manager, const Ray& ray, float32 t, float32& outAbove )
         {
             const float3      point    = ray.getPoint( t );
             TerrainComponent* pTerrain = TerrainComponent::findTerrainAt( manager, point._x, point._z );
             float32           height   = 0.0f;
-            if ( pTerrain == nullptr || pTerrain->getHeightfield().findHeightAt( point._x, point._z, height ) == false )
+            if ( pTerrain == nullptr || pTerrain->getHeightfield().tryGetHeightAt( point._x, point._z, height ) == false )
                 return false;
             outAbove = point._y - height;
             return true;
@@ -143,12 +145,12 @@ namespace sw::editor
             const int32   firstIndex    = static_cast<int32>( enterT / kMarchStep );
             float32       previousT     = static_cast<float32>( firstIndex ) * kMarchStep;
             float32       previousAbove = 0.0f;
-            bool          bPrevious     = findSignedHeight( manager, ray, previousT, previousAbove );
+            bool          bPrevious     = tryGetSignedHeight( manager, ray, previousT, previousAbove );
             for ( int32 tIndex = firstIndex + 1; static_cast<float32>( tIndex ) * kMarchStep <= endT; ++tIndex )
             {
                 const float32 t     = static_cast<float32>( tIndex ) * kMarchStep;
                 float32       above = 0.0f;
-                if ( findSignedHeight( manager, ray, t, above ) == false )
+                if ( tryGetSignedHeight( manager, ray, t, above ) == false )
                 {
                     bPrevious = false;
                     continue;
@@ -162,7 +164,7 @@ namespace sw::editor
                     {
                         const float32 middle      = ( low + high ) * 0.5f;
                         float32       middleAbove = 0.0f;
-                        if ( findSignedHeight( manager, ray, middle, middleAbove ) && middleAbove > 0.0f )
+                        if ( tryGetSignedHeight( manager, ray, middle, middleAbove ) && middleAbove > 0.0f )
                             low = middle;
                         else
                             high = middle;
@@ -188,7 +190,7 @@ namespace sw::editor
                 if ( const TerrainComponent* pTerrain = TerrainComponent::findTerrainAt( manager, point._x, point._z ) )
                 {
                     float32 height = 0.0f;
-                    if ( pTerrain->getHeightfield().findHeightAt( point._x, point._z, height ) )
+                    if ( pTerrain->getHeightfield().tryGetHeightAt( point._x, point._z, height ) )
                         point._y = height;
                 }
                 point._y += kLift;
@@ -199,13 +201,13 @@ namespace sw::editor
         /** @brief 오브젝트의 지형입니다. 오브젝트가 사라졌거나 지형이 비었으면 nullptr 입니다. */
         static TerrainComponent* findTerrain( GameObjectHandle handle )
         {
-            GameObject*       pObject  = editor::findGameObject( handle );
+            GameObject*       pObject  = editor::EditorSceneUtil::findGameObject( handle );
             TerrainComponent* pTerrain = pObject != nullptr ? pObject->getComponent<TerrainComponent>() : nullptr;
             return pTerrain != nullptr && pTerrain->getHeightfield().isValid() ? pTerrain : nullptr;
         }
 
         /** @brief 브러시 격자입니다. 높이는 샘플 격자, 구멍은 셀 중심 격자, 칠하기는 스플랫 텍셀 격자(텍셀 중심이 지형 가장자리에 맞는다)입니다. */
-        static bool makeGrid( const TerrainHeightfield& heightfield, TerrainBrushTarget target, TerrainBrushGrid& outGrid )
+        static bool tryMakeGrid( const TerrainHeightfield& heightfield, TerrainBrushTarget target, TerrainBrushGrid& outGrid )
         {
             outGrid._origin = float2{ heightfield.getOrigin()._x, heightfield.getOrigin()._z };
             if ( target != TerrainBrushTarget::LayerWeight )
@@ -262,28 +264,49 @@ namespace sw::editor
             return true;
         }
 
-        /** @brief 지금 높이를 `.heightfield` 형식으로 쓸 자리에 씁니다(높이는 지형의 높이 범위로 양자화). 높이장이 없으면 `Failed` 입니다. */
-        [[nodiscard]] static AssetWriteResult saveHeightfield( AssetWriter& writer, const TerrainComponent& terrain, const DiskPath& filePath )
+        /** @brief 저장할 지형 파일 하나입니다. */
+        struct SaveFile
         {
-            const TerrainHeightfield& heightfield = terrain.getHeightfield();
-            if ( heightfield.isValid() == false )
-                return AssetWriteResult::Failed;
-            HeightfieldAsset data;
-            TerrainHeightLayerStack::makeBaseHeightfieldAsset( terrain, data ); // 원본만 저장한다 — 높이 레이어(길 깎기)는 낸 쪽이 다시 덮는다
-            return writer.saveAsset( filePath, data );
+            DiskPath            _path;
+            vector<uint8>       _bytes;
+            const PropertyInfo* _pSourceHash{ nullptr }; ///< 지형이 읽은 그 파일의 내용 해시 칸(getter 없는 개발 구성 칸)
+        };
+
+        /**
+         * @brief 에셋 @p asset 의 바이트를 쓸 자리와 함께 @p outListFile 에 더합니다. 쓸 자리를 모르거나 값이 형식에 맞지 않으면 오류를 남기고 false 입니다.
+         * @param pSourceHashField 이 파일의 내용 해시를 든 `TerrainComponent` 칸 이름
+         */
+        template <typename TAsset>
+        [[nodiscard]] static bool tryAddSaveFile( const TAsset& asset, const string& assetPath, const utf8* pSourceHashField, vector<SaveFile>& outListFile )
+        {
+            const optional<DiskPath> path = editor::getSubsystem<AssetPaths>().toDiskPath( assetPath ); // 쓰기다 - 읽기 해석이 아니라 쓸 자리
+            if ( path.has_value() == false || asset.isValid() == false )
+            {
+                SW_LOG_ERROR_ID( "TerrainBrushTool.TerrainFileNotSaved", "Terrain file '%#' was not saved", assetPath.c_str() );
+                return false;
+            }
+            SaveFile& file = outListFile.emplace_back();
+            file._path     = *path;
+            asset.saveToMemory( file._bytes );
+            file._pSourceHash = &TerrainComponent::StaticType()->requireCodeProperty( hashed_string( pSourceHashField ) );
+            return true;
         }
 
-        /** @brief 지금 CPU 가중치를 `.layerweights` 형식(`LayerWeightsAsset`)으로 쓸 자리에 씁니다. 가중치가 없으면 `Failed` 입니다. */
-        [[nodiscard]] static AssetWriteResult saveSplat( AssetWriter& writer, const TerrainComponent& terrain, const DiskPath& filePath )
+        /** @brief 지금 높이(높이 범위로 양자화) · 구멍과 가중치를 저장할 파일로 모읍니다. 하나라도 만들지 못하면 false 입니다. */
+        [[nodiscard]] static bool collectSaveFiles( const TerrainComponent& terrain, vector<SaveFile>& outListFile )
         {
+            HeightfieldAsset heightfieldAsset;
+            TerrainHeightLayerStack::makeBaseHeightfieldAsset( terrain, heightfieldAsset ); // 원본만 저장한다 — 높이 레이어(길 깎기)는 낸 쪽이 다시 덮는다
+            if ( tryAddSaveFile( heightfieldAsset, terrain.getHeightfieldPath(), "_heightfieldSourceHash", outListFile ) == false )
+                return false;
+            if ( terrain.getLayerWeightsPath().empty() )
+                return true;
             const TerrainHeightfield& heightfield = terrain.getHeightfield();
-            if ( heightfield.getSplatWidth() == 0 )
-                return AssetWriteResult::Failed;
-            LayerWeightsAsset data;
-            data._width  = heightfield.getSplatWidth();
-            data._height = heightfield.getSplatHeight();
-            data._bytes  = heightfield.getSplatBytes();
-            return writer.saveAsset( filePath, data );
+            LayerWeightsAsset         weights;
+            weights._width  = heightfield.getSplatWidth();
+            weights._height = heightfield.getSplatHeight();
+            weights._bytes  = heightfield.getSplatBytes();
+            return tryAddSaveFile( weights, terrain.getLayerWeightsPath(), "_layerWeightsSourceHash", outListFile );
         }
     };
 
@@ -291,6 +314,7 @@ namespace sw::editor
     struct TerrainBrushViewModel::State
     {
         TerrainBrushParams                    _params;
+        AssetWriter                           _writer; ///< 지형 파일의 쓰기 문 — 거절한 내용을 기억해야 다시 저장이 덮어쓴다
         TerrainBrushViewModelInternal::Stroke _stroke;
         vector<TerrainBrushSample>            _listSample; ///< 프레임마다 지우고 채우는 재사용 버퍼(UI 스레드 하나만 쓴다)
         GameObjectHandle                      _lastEdited;
@@ -353,7 +377,7 @@ namespace sw::editor
                 {
                     vector<float32> listHeight = pTerrain->getBaseHeights();
                     bWritten                   = TerrainBrushViewModelInternal::pasteRect( bAfter ? record._listHeightAfter : record._listHeightBefore, heightfield.getResolution(), record._rect, listHeight ) &&
-                               pTerrain->writeHeights( listHeight, record._rect );
+                                                 pTerrain->writeHeights( listHeight, record._rect );
                     break;
                 }
             }
@@ -362,7 +386,7 @@ namespace sw::editor
                 SW_LOG_WARNING_ID( "TerrainBrushTool.TerrainEditNotUndone", "Terrain edit was not undone or redone - the terrain no longer has the edited size" );
                 return;
             }
-            TerrainBrushViewModel::get()._pState->_bUnsaved = SW_TRUE;
+            getState()._bUnsaved = SW_TRUE;
         }
 
         /** @brief 크기 바꾸기 자료의 한쪽(@p bAfter)을 지형에 씁니다. 지형이 사라졌으면 아무것도 하지 않습니다. */
@@ -374,7 +398,7 @@ namespace sw::editor
             const bool bWritten = bAfter ? pTerrain->replaceHeightfield( record._resolutionAfter, record._listHeightAfter, record._listHoleAfter )
                                          : pTerrain->replaceHeightfield( record._resolutionBefore, record._listHeightBefore, record._listHoleBefore );
             if ( bWritten )
-                TerrainBrushViewModel::get()._pState->_bUnsaved = SW_TRUE;
+                getState()._bUnsaved = SW_TRUE;
         }
 
         /** @brief 지형 @p terrain 을 해상도 @p resolution 으로 다시 표본화하고 되돌리기 하나(`Resize Terrain`)를 남깁니다. */
@@ -392,8 +416,8 @@ namespace sw::editor
             record->_resolutionAfter = heightfield.getResolution();
             record->_listHeightAfter = terrain.getBaseHeights();
             record->_listHoleAfter   = heightfield.getHoleCells();
-            transaction.push( SW_UNDO_STEP( State::applyResizeRecord, *record, false ),
-                              SW_UNDO_STEP( State::applyResizeRecord, *record, true ), "Resize Terrain" );
+            transaction.pushSceneStep( SW_UNDO_STEP( State::applyResizeRecord, *record, false ),
+                                       SW_UNDO_STEP( State::applyResizeRecord, *record, true ), "Resize Terrain" );
             _lastEdited = record->_object;
             _bUnsaved   = SW_TRUE;
             return true;
@@ -441,7 +465,7 @@ namespace sw::editor
         {
             TerrainBrushViewModelInternal::Stroke& stroke = _stroke;
             TerrainBrushGrid                       grid{};
-            if ( TerrainBrushViewModelInternal::makeGrid( terrain.getHeightfield(), stroke._target, grid ) == false )
+            if ( TerrainBrushViewModelInternal::tryMakeGrid( terrain.getHeightfield(), stroke._target, grid ) == false )
                 return;
             TerrainBrush::collectSamples( float2{ hit._x, hit._z }, grid, _params, _listSample );
             if ( _listSample.empty() )
@@ -517,8 +541,8 @@ namespace sw::editor
                         break;
                     }
                 }
-                transaction.push( SW_UNDO_STEP( State::applyRecord, *record, false ),
-                                  SW_UNDO_STEP( State::applyRecord, *record, true ), pName );
+                transaction.pushSceneStep( SW_UNDO_STEP( State::applyRecord, *record, false ),
+                                           SW_UNDO_STEP( State::applyRecord, *record, true ), pName );
                 ++_strokeCount;
             }
             stroke     = TerrainBrushViewModelInternal::Stroke{};
@@ -529,28 +553,8 @@ namespace sw::editor
         void saveLastEdited()
         {
             TerrainComponent* pTerrain = TerrainBrushViewModelInternal::findTerrain( _lastEdited );
-            if ( pTerrain == nullptr )
-                return;
-            bool                     bSaved = false;
-            AssetWriter              writer;
-            const optional<DiskPath> heightfieldPath  = editor::getSubsystem<AssetPaths>().toDiskPath( pTerrain->getHeightfieldPath() ); // 쓰기다 - 읽기 해석이 아니라 쓸 자리
-            const AssetWriteResult   heightfieldSaved = heightfieldPath.has_value() ? TerrainBrushViewModelInternal::saveHeightfield( writer, *pTerrain, *heightfieldPath ) : AssetWriteResult::Failed;
-            if ( heightfieldSaved == AssetWriteResult::Failed ) // 거절은 문이 이미 알렸다
-                SW_LOG_ERROR_ID( "TerrainBrushTool.TerrainHeightfieldNotSaved", "Terrain heightfield '%#' was not saved", pTerrain->getHeightfieldPath().c_str() );
-            bSaved = heightfieldSaved == AssetWriteResult::Written;
-            if ( pTerrain->getLayerWeightsPath().empty() == false )
-            {
-                const optional<DiskPath> splatPath  = editor::getSubsystem<AssetPaths>().toDiskPath( pTerrain->getLayerWeightsPath() );
-                const AssetWriteResult   splatSaved = splatPath.has_value() ? TerrainBrushViewModelInternal::saveSplat( writer, *pTerrain, *splatPath ) : AssetWriteResult::Failed;
-                if ( splatSaved == AssetWriteResult::Failed ) // 거절은 문이 이미 알렸다
-                    SW_LOG_ERROR_ID( "TerrainBrushTool.TerrainSplatNotSaved", "Terrain splat '%#' was not saved", pTerrain->getLayerWeightsPath().c_str() );
-                bSaved = bSaved && splatSaved == AssetWriteResult::Written;
-            }
-            if ( bSaved )
-            {
+            if ( pTerrain != nullptr && saveTerrain( _writer, *pTerrain ) )
                 _bUnsaved = SW_FALSE;
-                SW_LOG_INFO_ID( "TerrainBrushTool.TerrainSaved", "Terrain saved: %#", pTerrain->getHeightfieldPath().c_str() );
-            }
         }
 
         /** @brief 크기 바꾸기 대상입니다. 마지막으로 고친 지형, 없으면 마지막으로 브러시가 닿은 지형입니다. */
@@ -563,6 +567,7 @@ namespace sw::editor
 
     TerrainBrushViewModel::State::State()
         : _params{}
+        , _writer{ AssetWriteBaseline::Captured }
         , _stroke{}
         , _listSample{}
         , _lastEdited{}
@@ -648,7 +653,7 @@ namespace sw::editor
 
     TerrainBrushViewModel::State& TerrainBrushViewModel::State::getState()
     {
-        return *TerrainBrushViewModel::get()._pState;
+        return *editor::getSubsystem<EditorViewportToolSubsystem>().getTerrainBrush()._pState;
     }
 
     bool TerrainBrushViewModel::State::tryGetStrokeCount( const GameObjectManager* /*pManager*/, float64& outValue )
@@ -730,7 +735,7 @@ namespace sw::editor
     void TerrainBrushViewModel::collectFoliageLayers( vector<TerrainBrushFoliageLayer>& outListLayer )
     {
         outListLayer.clear();
-        const GameObjectManager* pManager = editor::getActiveObjectManager();
+        const GameObjectManager* pManager = editor::EditorSceneUtil::getActiveObjectManager();
         if ( pManager == nullptr )
             return;
         for ( const FoliageComponent* pFoliage : pManager->getComponentRegistry().getAll<FoliageComponent>() )
@@ -755,17 +760,12 @@ namespace sw::editor
 
     TerrainBrushViewModel::~TerrainBrushViewModel() = default;
 
-    TerrainBrushViewModel& TerrainBrushViewModel::get()
-    {
-        return getEditorState<TerrainBrushViewModel>();
-    }
-
     void TerrainBrushViewModel::gather( const Ray* pRay, TerrainBrushViewState& outState )
     {
         State& state = *_pState;
         outState._listCircle.clear();
         outState._listInnerCircle.clear();
-        const GameObjectManager* pManager = editor::getActiveObjectManager();
+        const GameObjectManager* pManager = editor::EditorSceneUtil::getActiveObjectManager();
         float3                   hit{};
         state._bHit = ( pManager != nullptr && pRay != nullptr && state.traceCached( *pManager, *pRay, hit ) ) ? SW_TRUE : SW_FALSE;
         if ( state._bHit )
@@ -816,6 +816,46 @@ namespace sw::editor
         }
     }
 
+    bool TerrainBrushViewModel::saveTerrain( AssetWriter& writer, TerrainComponent& terrain )
+    {
+        vector<TerrainBrushViewModelInternal::SaveFile> listFile;
+        if ( TerrainBrushViewModelInternal::collectSaveFiles( terrain, listFile ) == false )
+            return false;
+        vector<DiskPath> listPath;
+        for ( const TerrainBrushViewModelInternal::SaveFile& file : listFile )
+        {
+            const uint64 sourceHash = file._pSourceHash->getValue<uint64>( &terrain );
+            if ( sourceHash == 0 && AssetWriter::validateCreate( file._path ) == false )
+                return false; // 이 지형이 읽지 않은 파일이다
+            writer.captureLoaded( file._path, sourceHash );
+            listPath.push_back( file._path );
+        }
+        // 높이장과 가중치는 한 벌이다 — 하나라도 거절되면 둘 다 쓰지 않고, 쓰다가 지면 둘 다 되돌린다.
+        if ( writer.validateSave( listPath ) == false )
+            return false;
+        EditorFileTransaction transaction{ EditorFileTransaction::getDefaultJournalRoot(), "save terrain" };
+        if ( transaction.begin() == false )
+            return false;
+        bool bAllWritten = true;
+        for ( const TerrainBrushViewModelInternal::SaveFile& file : listFile )
+        {
+            bAllWritten = bAllWritten && transaction.writeFile( writer, file._path, [&writer, &file]
+            { return writer.writeBytes( file._path, file._bytes ); } );
+        }
+        if ( transaction.finish( bAllWritten ) != EditorFileTransaction::FinishResult::Committed )
+        {
+            SW_LOG_ERROR_ID( "TerrainBrushTool.TerrainSaveRolledBack", "Terrain '%#' was not saved - its files were rolled back", terrain.getHeightfieldPath().c_str() );
+            return false;
+        }
+        // 커밋한 뒤에만 적는다 — 되돌린 파일의 해시가 기준이 되면 다음 저장이 자기 파일을 바깥 변경으로 본다.
+        for ( const TerrainBrushViewModelInternal::SaveFile& file : listFile )
+        {
+            file._pSourceHash->setValue( &terrain, ContentHash::computeBytesHash( file._bytes ) );
+        }
+        SW_LOG_INFO_ID( "TerrainBrushTool.TerrainSaved", "Terrain saved: %#", terrain.getHeightfieldPath().c_str() );
+        return true;
+    }
+
     void TerrainBrushViewModel::apply( const vector<TerrainBrushCommand>& listCommand )
     {
         State& state = *_pState;
@@ -828,7 +868,7 @@ namespace sw::editor
             {
                 case TerrainBrushCommandKind::Begin:
                 {
-                    const GameObjectManager* pManager = editor::getActiveObjectManager();
+                    const GameObjectManager* pManager = editor::EditorSceneUtil::getActiveObjectManager();
                     TerrainComponent*        pTerrain = pManager != nullptr ? TerrainComponent::findTerrainAt( *pManager, command._hit._x, command._hit._z ) : nullptr;
                     if ( pTerrain != nullptr )
                         (void)state.beginStroke( *pTerrain, command._hit ); // 사본을 못 만들면 붓질 중이 되지 않아 뒤의 적용이 쉰다

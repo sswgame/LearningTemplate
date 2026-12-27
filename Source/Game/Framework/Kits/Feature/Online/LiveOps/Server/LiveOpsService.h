@@ -47,7 +47,7 @@ namespace sw
         void onServerBusMessage( OnlineServiceHost& host, const ServerBus& bus, const ServerBusMessage& message ) override;
 
     private:
-        /** @brief 새로 열린 이벤트 창의 시작 푸시를 지역 토픽으로 한 번 보냅니다(`LiveOpsPush`). 발송기가 없으면 버립니다. */
+        /** @brief 새로 열린 이벤트 창의 시작 푸시를 지역 토픽으로 한 번 보냅니다(`LiveOpsPushConstant`). 발송기가 없으면 버립니다. */
         void announceStarts( UnixMilliseconds now );
 
     private:

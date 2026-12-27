@@ -2,7 +2,7 @@
  * @file SharedConditionsRunResult.cpp
  * @brief 공통 조건 · 동작의 개발 명령 `sharedconditions.run <폴더>` 와 감시 값 `SharedConditions.Flag` 입니다. 행동 트리 · 스케줄 · 대화를 한 플래그 표 위에서 차례로 돌립니다.
  * @details 폴더에는 `guard.bt.xml` · `watch.schedules.xml` · `report.dialogue.xml` 이 있다. 실행기는 합치지 않으므로 셋을 각자의 실행기로 돌리고, 문맥(플래그 칸)만 같이 넘긴다.
- *          시나리오 `game.testbed.shared_conditions` 가 쓴다 — 조건 · 동작이 실행기마다 따로면 앞 실행기가 쓴 값을 뒤 실행기가 읽지 못한다.
+ *          시나리오 `game.gameplay.shared_conditions` 가 쓴다 — 조건 · 동작이 실행기마다 따로면 앞 실행기가 쓴 값을 뒤 실행기가 읽지 못한다.
  */
 #include "pch.h"
 
@@ -14,7 +14,7 @@
 #include "Dev/Engine/Diagnostics/Automation/AutomationWatchRegistry.h"
 #include "Dev/Engine/System/Console/DevCommandRegistrySubsystem.h"
 
-#include "Engine/Base/Module/ModuleSubsystemRegistrar.h"
+#include "Engine/Base/Module/ModuleSubsystemAutoRegister.h"
 #include "Engine/Data/Asset/Cache/SharedAssetRef.h"
 #include "Engine/Data/Content/AssetID.h"
 #include "Engine/Gameplay/Behavior/FlagRegistry.h"
@@ -60,8 +60,8 @@ namespace sw
                 GameFlags&    flags  = pResult->_flags;
                 flags.clear();
                 GameplayContext world;
-                world.set<GameFlagsSlot>( &flags );
-                world.set<GameFlagsWriteSlot>( &flags );
+                world.set<GameFlagsContextKey>( &flags );
+                world.set<GameFlagsWriteContextKey>( &flags );
 
                 // 1) 행동 트리: 경보가 꺼져 있으면 켠다.
                 StringBuilder<constant::buffer::kMax512> treePath;
@@ -108,16 +108,18 @@ namespace sw
             }
 
             /** @brief 감시 값 `SharedConditions.Flag` 입니다. 마지막 `sharedconditions.run` 의 플래그 `key` 값입니다. 선언되지 않은 플래그면 읽지 못한다. */
-            [[nodiscard]] static bool readFlag( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
+            [[nodiscard]] static bool tryGetFlag( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
             {
                 const SharedConditionsRunResult* const pResult = game::findSubsystem<SharedConditionsRunResult>();
-                const optional<FlagName>               flag    = FlagRegistry::find( query._key );
-                if ( flag.has_value() == false )
+                const GameFlags                        noRun{}; // 아직 돌리지 않았으면 선언된 플래그는 0 이다
+                const GameFlags&                       flags = pResult != nullptr ? pResult->_flags : noRun;
+                const optional<int32>                  value = flags.findDeclaredFlag( query._key );
+                if ( value.has_value() == false )
                 {
                     outValue.setText( "the key is not a declared flag (*.flags.xml)" );
                     return false;
                 }
-                outValue.setNumber( pResult != nullptr ? static_cast<float64>( pResult->_flags.getFlag( *flag ) ) : 0.0 );
+                outValue.setNumber( static_cast<float64>( *value ) );
                 return true;
             }
         };
@@ -125,5 +127,5 @@ namespace sw
 
     SW_DEV_COMMAND( SharedConditionsRun, "sharedconditions.run", "sharedconditions.run <folder>", "Run a behavior tree, a schedule and a dialogue from the folder on one flag table (shared conditions and actions)",
                     &SharedConditionsRunResultInternal::run );
-    SW_AUTOMATION_QUERY_WATCH( sharedConditionsFlag, "SharedConditions.Flag", "Flag key after the last sharedconditions.run", &SharedConditionsRunResultInternal::readFlag, false, true, Simulation );
+    SW_AUTOMATION_QUERY_WATCH( sharedConditionsFlag, "SharedConditions.Flag", "Flag key after the last sharedconditions.run", &SharedConditionsRunResultInternal::tryGetFlag, false, true, Simulation );
 } // namespace sw

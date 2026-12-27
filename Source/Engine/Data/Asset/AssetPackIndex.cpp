@@ -9,7 +9,9 @@
 
 #include "Engine/Data/Content/AssetIDKey.h"
 #include "Engine/Data/Serialization/Format/AssetXMLFormat.h"
+#include "Engine/Data/Serialization/Inherit/AssetRedirect.h"
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
+#include "Engine/Data/Serialization/XML/XMLFields.h"
 
 namespace sw
 {
@@ -17,13 +19,8 @@ namespace sw
     {
         struct AssetPackIndexInternal
         {
-            static constexpr const utf8* kRootName      = "AssetIndex";
-            static constexpr const utf8* kEntryName     = "Asset";
-            static constexpr const utf8* kGUIDAttribute = "guid";
-            static constexpr const utf8* kPathAttribute = "path";
-            static constexpr const utf8* kRedirectName  = "IdentityRedirect";
-            static constexpr const utf8* kFromAttribute = "from";
-            static constexpr const utf8* kToAttribute   = "to";
+            static constexpr const utf8* kRootName  = "AssetIndex";
+            static constexpr const utf8* kEntryName = "Asset";
 
             /** @brief 줄들에 겹친 GUID · 경로(대소문자 무시)가 없으면 빈 결과, 있으면 그 까닭입니다. 정렬된 목록을 받는다. */
             [[nodiscard]] static expected<void> validateUnique( const vector<AssetPackIndexEntry>& listSorted )
@@ -60,15 +57,14 @@ namespace sw
         AssetXMLFormat::writeXMLVersion( root, kFormatVersion );
         for ( const AssetPackIndexEntry& entry : listSorted )
         {
-            const XMLNode line = root.appendChild( Internal::kEntryName );
-            line.setAttribute( Internal::kGUIDAttribute, string_view{ entry._guid.toString() } );
-            line.setAttribute( Internal::kPathAttribute, string_view{ entry._path } );
+            AssetPackIndexEntryDef def;
+            def._guid = entry._guid.toString();
+            def._path = entry._path;
+            XMLFields::writeProperties( root.appendChild( Internal::kEntryName ), def );
         }
         for ( const AssetIdentityRedirect& redirect : _listRedirect ) // 표의 글 순서다 — 같은 입력은 같은 바이트
         {
-            const XMLNode line = root.appendChild( Internal::kRedirectName );
-            line.setAttribute( Internal::kFromAttribute, string_view{ redirect._from.toString() } );
-            line.setAttribute( Internal::kToAttribute, string_view{ redirect._to.toString() } );
+            XMLFields::writeProperties( root.appendChild( AssetRedirect::kIdentityRedirectElement ), AssetIdentityRedirectDef::make( redirect ) );
         }
         return document.saveToString();
     }
@@ -85,19 +81,22 @@ namespace sw
         AssetPackIndex index;
         for ( const XMLNode line : root.children() )
         {
-            if ( line.isNamed( Internal::kRedirectName ) )
+            if ( line.isNamed( AssetRedirect::kIdentityRedirectElement ) )
             {
-                const optional<AssetGUID> from = AssetGUID::tryParse( line.getAttributeText( Internal::kFromAttribute ) );
-                const optional<AssetGUID> to   = AssetGUID::tryParse( line.getAttributeText( Internal::kToAttribute ) );
-                if ( from.has_value() == false || to.has_value() == false )
+                const auto                            def      = XMLFields::readPropertiesAndReport<AssetIdentityRedirectDef>( line, sourceName );
+                const optional<AssetIdentityRedirect> redirect = def._bValid ? def._value.parse() : nullopt;
+                if ( redirect.has_value() == false )
                     return unexpected( Error{ ErrorKind::InvalidArgument, "an asset index line is not <IdentityRedirect from to>", sourceName } );
-                index._listRedirect.push_back( AssetIdentityRedirect{ *from, *to } );
+                index._listRedirect.push_back( *redirect );
                 continue;
             }
-            const optional<AssetGUID> guid = AssetGUID::tryParse( line.getAttributeText( Internal::kGUIDAttribute ) );
-            if ( line.isNamed( Internal::kEntryName ) == false || guid.has_value() == false )
+            if ( line.isNamed( Internal::kEntryName ) == false )
                 return unexpected( Error{ ErrorKind::InvalidArgument, "an asset index line is not <Asset guid path>", sourceName } );
-            index._listEntry.push_back( AssetPackIndexEntry{ *guid, string{ line.getAttributeText( Internal::kPathAttribute ) } } );
+            auto [entry, bEntryRead]       = XMLFields::readPropertiesAndReport<AssetPackIndexEntryDef>( line, sourceName );
+            const optional<AssetGUID> guid = AssetGUID::tryParse( entry._guid );
+            if ( bEntryRead == false || guid.has_value() == false )
+                return unexpected( Error{ ErrorKind::InvalidArgument, "an asset index line is not <Asset guid path>", sourceName } );
+            index._listEntry.push_back( AssetPackIndexEntry{ *guid, std::move( entry._path ) } );
         }
         vector<AssetPackIndexEntry> listSorted = index._listEntry;
         Internal::sortByGUID( listSorted );

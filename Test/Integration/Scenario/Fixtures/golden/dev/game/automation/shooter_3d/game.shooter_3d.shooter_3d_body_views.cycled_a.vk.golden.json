@@ -1,0 +1,16 @@
+{
+    "scenario": "dev/game/automation/shooter_3d/shooter_3d_body_views.scenario.xml",
+    "backend": "vk",
+    "platform": "windows",
+    "commit": "f0c1bc08166665642465125a2fc268683558087d-dirty",
+    "recordedUnixMs": 1798304040598,
+    "reason": "missing",
+    "width": 160,
+    "height": 90,
+    "previousDifference": null,
+    "limits": {
+        "maxDifferingFraction": 0.01,
+        "maxMeanDistance": 0.005,
+        "maxDeepRegionPixels": 16
+    }
+}

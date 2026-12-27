@@ -12,7 +12,7 @@
 #include "Core/Base/Macros.h"
 #include "Core/Base/StdHeaders.h"
 #include "Core/Base/TypeAliases.h"
-#include "Core/Concurrency/atomic.h"
+#include "Core/Base/atomic.h"
 #include "Core/Concurrency/thread.h"
 
 namespace sw
@@ -43,24 +43,24 @@ namespace sw
         /** @brief 첫 쓰기 스레드를 기억하고, 다른 스레드가 쓰면 단언합니다. */
         void assertWriterThread()
         {
-            const std::thread::id current = std::this_thread::get_id();
-            std::thread::id       writer  = _writerThread.load( std::memory_order_relaxed );
+            const thread::id current = ThreadUtil::getCurrentThreadID();
+            thread::id       writer  = _writerThread.load( std::memory_order_relaxed );
             if ( writer == current )
                 return;
-            if ( writer == std::thread::id{} && _writerThread.compare_exchange_strong( writer, current, std::memory_order_relaxed, std::memory_order_relaxed ) )
+            if ( writer == thread::id{} && _writerThread.compare_exchange_strong( writer, current, std::memory_order_relaxed, std::memory_order_relaxed ) )
                 return;
             SW_LOW_LEVEL_ASSERT( writer == current, "SeqlockCell: a single-writer cell was written from a second thread - use SeqlockWriters::Multiple" );
         }
 
     private:
-        atomic<std::thread::id> _writerThread{};
+        atomic<thread::id> _writerThread{};
     };
 #endif
 
     /**
      * @class SeqlockCell
      * @brief 값 하나의 seqlock 칸입니다.
-     * @details `Single` 은 `write` 로 쓴다. `Multiple` 은 순번을 쓰기 잠금으로 겸해 `tryWriteWithoutWaiting` 이 CAS 로 잡은 쓰기만 쓰고,
+     * @details `Single` 은 `write` 로 쓴다. `Multiple` 은 순번을 쓰기 잠금으로 겸해 `tryWrite` 이 CAS 로 잡은 쓰기만 쓰고,
      *          칸 여럿을 잠금 하나로 묶는 쪽(링)은 자기 잠금을 쥔 채 `writeSerialized` 를 부른다.
      *          번호를 받는 쓰기는 링처럼 칸 하나를 여러 바퀴가 나눠 쓸 때 읽는 쪽이 그 바퀴의 값만 받게 한다(`tryRead( value, sequence )`).
      * @tparam T        값 형식(복사가 바이트 복사인 형식)
@@ -76,7 +76,7 @@ namespace sw
     public:
         static constexpr uint64 kWriting        = ~0ull; ///< 쓰는 중인 칸의 순번
         static constexpr uint32 kReadAttempts   = 64;    ///< `readRetrying` 이 읽어 보는 횟수(쓰기 하나는 낱말 몇 개를 담는 동안이라 넉넉하다)
-        static constexpr uint32 kWriteSpinCount = 64;    ///< `writeRetrying` · `readWaiting` 이 `cpuPause` 로 도는 횟수. 넘으면 차례를 내준다
+        static constexpr uint32 kWriteSpinCount = 64;    ///< `writeRetrying` · `readWaiting` 이 `pauseCPU` 로 도는 횟수. 넘으면 차례를 내준다
 
         /** @brief 쓴 적 없는 칸입니다(`tryRead` 는 false). */
         SeqlockCell() = default;
@@ -89,14 +89,14 @@ namespace sw
         /** @brief (단일 쓰기) 앞 순번 + 1 을 번호로 @p value 를 씁니다. */
         void write( const T& value )
         {
-            static_assert( TWriters == SeqlockWriters::Single, "a multiple-writer cell writes through tryWriteWithoutWaiting or writeSerialized" );
+            static_assert( TWriters == SeqlockWriters::Single, "a multiple-writer cell writes through tryWrite or writeSerialized" );
             this->assertWriterThread();
             writeWords( value, _sequence.load( std::memory_order_relaxed ) + 1 );
         }
         /** @brief (단일 쓰기) @p sequence(0 과 `kWriting` 이 아닌 번호)로 @p value 를 씁니다. */
         void write( const T& value, uint64 sequence )
         {
-            static_assert( TWriters == SeqlockWriters::Single, "a multiple-writer cell writes through tryWriteWithoutWaiting or writeSerialized" );
+            static_assert( TWriters == SeqlockWriters::Single, "a multiple-writer cell writes through tryWrite or writeSerialized" );
             SW_ASSERT( sequence != 0 && sequence != kWriting );
             this->assertWriterThread();
             writeWords( value, sequence );
@@ -106,7 +106,7 @@ namespace sw
          * @brief (여러 쓰기) 다른 쓰기를 기다리지 않고 앞 순번 + 1 을 번호로 씁니다. 다른 스레드가 쓰는 중이면 쓰지 않고 false 입니다.
          * @details 순번을 `kWriting` 으로 바꾸는 CAS 가 쓰기 잠금이다. 성공을 acquire 로 해야 앞 쓰기의 낱말 저장이 이 쓰기의 낱말 저장보다 먼저 일어난다(같은 낱말의 수정 순서).
          */
-        [[nodiscard]] bool tryWriteWithoutWaiting( const T& value )
+        [[nodiscard]] bool tryWrite( const T& value )
         {
             static_assert( TWriters == SeqlockWriters::Multiple, "a single-writer cell has no other writers to wait for" );
             uint64 previous = _sequence.load( std::memory_order_relaxed );
@@ -117,12 +117,12 @@ namespace sw
         }
         /**
          * @brief (여러 쓰기) 다른 쓰기가 칸을 쥐었으면 놓을 때까지 다시 잡고 씁니다. 마지막에 부른 쓰기의 값이 남아야 하는 칸(프레임마다 올리는 통계 한 벌)이 쓴다.
-         * @details 버려도 되는 쓰기(캐시)는 `tryWriteWithoutWaiting` 을 쓴다. 쓰기가 쥐는 동안은 낱말 몇 개를 담는 동안뿐이라 기다림이 짧다.
+         * @details 버려도 되는 쓰기(캐시)는 `tryWrite` 을 쓴다. 쓰기가 쥐는 동안은 낱말 몇 개를 담는 동안뿐이라 기다림이 짧다.
          */
         void writeRetrying( const T& value )
         {
             uint32 spinCount = 0;
-            while ( tryWriteWithoutWaiting( value ) == false )
+            while ( tryWrite( value ) == false )
             {
                 pauseOrYield( spinCount );
             }
@@ -177,7 +177,7 @@ namespace sw
         {
             if ( inoutSpinCount < kWriteSpinCount )
             {
-                sw::cpuPause();
+                ThreadUtil::pauseCPU();
                 ++inoutSpinCount;
             }
             else

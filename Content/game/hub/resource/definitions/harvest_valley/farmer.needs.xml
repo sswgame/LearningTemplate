@@ -1,0 +1,17 @@
+<!--
+  허브 농장 플레이어의 욕구 표다. 근무 기분(가장 낮은 비율)이 근무 성과를 정한다.
+  시간 단위는 게임 시간 1 시간이고, 먹고 자는 조작이 없어 날이 바뀔 때 day.rest 가 가득 채운다.
+-->
+<NeedCatalog>
+	<Need id="hunger" max="100" startRatio="1" rate="-0.5"/>
+	<Need id="energy" max="100" startRatio="1" rate="-0.5"/>
+
+	<Action id="work.shift">
+		<Change need="energy" amount="-30"/>
+		<Change need="hunger" amount="-20"/>
+	</Action>
+	<Action id="day.rest">
+		<Change need="energy" amount="100"/>
+		<Change need="hunger" amount="100"/>
+	</Action>
+</NeedCatalog>

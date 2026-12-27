@@ -44,7 +44,7 @@ namespace sw
                 WebPackChunkRequest* const pRequest = make_unique<WebPackChunkRequest>.createWith( [&]( void* pMemory )
                 { return sw_placement_new( pMemory ) WebPackChunkRequest{ url.toString(), pack, localPath, std::move( onDone ) }; } )
                                                           .release();
-                emscripten_fetch_attr_t attributes;
+                emscripten_fetch_attr_t    attributes;
                 emscripten_fetch_attr_init( &attributes );
                 std::strcpy( attributes.requestMethod, "GET" );
                 attributes.attributes = EMSCRIPTEN_FETCH_LOAD_TO_MEMORY;

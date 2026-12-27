@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  평행세계 미니게임 — 과거의 발전기를 끄면 현재의 문이 사라지고, 과거의 상자를 옮기면 현재의 상자가 따라온다. 포털 총으로 양 벽에 한 쌍을 낸다.
+  실행: ctest -R Scenario.parallel_world
+-->
+<Scenario name="game.parallel_world.parallel_world" fixedDelta="0.0166667" timeoutFrames="1800" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+	<Launch variable="gv_firstMinigame" value="parallelworld"/>
+	<WaitUntil watch="Minigame.Active" is="parallelworld" timeoutWall="60"/>
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
+	<WaitUntil watch="Object.Property" target="GateRule" key="ParallelCausalityComponent._bEchoActive" equals="1" timeoutFrames="60"/>
+
+	<!-- 상자: 과거에서 옮기면 현재의 상자가 같은 간격으로 따라온다 -->
+	<DevCommand line="object.place CrateSource -2 0.4 1"/>
+	<WaitUntil watch="Object.Z" target="CrateEcho" near="1" tolerance="0.1" timeoutFrames="120"/>
+	<Expect watch="Object.X" target="CrateEcho" near="98" tolerance="0.1"/>
+
+	<!-- 전환: 같은 자리의 맞은편 세계 -->
+	<DevCommand line="parallel.shift Player"/>
+	<WaitUntil watch="Object.X" target="Player" near="100" tolerance="0.1" timeoutFrames="30"/>
+	<Expect watch="Parallel.Shifted" target="Player" equals="1"/>
+	<DevCommand line="parallel.shift Player"/>
+	<WaitUntil watch="Object.X" target="Player" near="0" tolerance="0.1" timeoutFrames="30"/>
+
+	<!-- 포털 총: 양 벽에 한 쌍 -->
+	<DevCommand line="portalgun.shoot Player 0 -90 0"/>
+	<DevCommand line="portalgun.shoot Player 1 90 0"/>
+	<WaitUntil watch="Object.Property" target="Player" key="PortalLauncherComponent._placedMask" equals="3" timeoutFrames="60"/>
+
+	<!-- 왼쪽으로 걸어 A 에 들어가면 맞은편 벽의 B 에서 나온다 -->
+	<Press slot="Key.A"/>
+	<WaitUntil watch="Object.Property" target="PortalA" key="TeleportTriggerComponent._fireCount" atLeast="1" timeoutFrames="180"/>
+	<Release slot="Key.A"/>
+	<Expect watch="Object.X" target="Player" atLeast="1"/>
+
+	<!-- 문이 있는 동안 현재에서 앞으로 걸으면 막힌다 -->
+	<DevCommand line="parallel.shift Player"/>
+	<DevCommand line="teleport Player 100 0.05 1"/>
+	<Press slot="Key.W"/>
+	<AdvanceSimulation frames="90"/> <!-- 누른 채 시간이 흘러야 한다(넘지 못함은 그 시간 뒤의 값) -->
+	<Release slot="Key.W"/>
+	<Expect watch="Object.X" target="Player" near="100" tolerance="0.5"/> <!-- 포털 B 안에서 건너온 순간이동은 링크를 넘은 것이 아니다 -->
+	<Expect watch="Object.Z" target="Player" atMost="2.8"/>
+	<Expect watch="Object.Property" target="Goal" key="TriggerComponent._fireCount" equals="0"/>
+
+	<!-- 인과: 과거의 Fuse 에 닿으면 현재의 문이 사라진다 -->
+	<DevCommand line="parallel.shift Player"/>
+	<DevCommand line="teleport Player 3 0.05 1"/>
+	<WaitUntil watch="Object.Property" target="Fuse" key="ParallelSwitchComponent._fireCount" equals="1" timeoutFrames="60"/>
+	<WaitUntil watch="Object.Property" target="GateRule" key="ParallelCausalityComponent._bEchoActive" equals="0" timeoutFrames="60"/>
+	<DevCommand line="parallel.shift Player"/>
+	<DevCommand line="teleport Player 100 0.05 1"/>
+	<Press slot="Key.W"/>
+	<WaitUntil watch="Object.Property" target="Goal" key="TriggerComponent._fireCount" equals="1" timeoutFrames="180"/>
+	<Release slot="Key.W"/>
+	<Pass/>
+</Scenario>

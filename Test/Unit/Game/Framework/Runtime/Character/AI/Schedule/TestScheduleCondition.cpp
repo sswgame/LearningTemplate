@@ -4,6 +4,7 @@
 
 #include "Game/Framework/Runtime/Base/Condition/GameFlags.h"
 #include "Game/Framework/Runtime/Character/AI/Schedule/ScheduleCondition.h"
+#include "Game/Framework/Runtime/World/Environment/WorldClock.h"
 
 #include "Foundation/Reflection/ReflectionValidation.h"
 #include "Framework/TestCaseRegistration.h"
@@ -39,7 +40,7 @@ namespace
         sw::ScheduleCondition condition;
         sw::ValidationContext issues( "test" );
         if ( document.parse( text.view() ) )
-            (void)condition.load( document.getRoot(), sw::ScheduleConditionSchema{}, issues, "test" );
+            (void)condition.load( document.getRoot(), sw::ScheduleConditionSchema{}, issues, "test" ); // 오류는 issues 에 있다 — 아래 report 가 낸다
         (void)issues.report(); // 틀린 읽기는 오류 로그가 테스트를 깬다
         return condition;
     }
@@ -110,7 +111,7 @@ SW_TEST_CASE( ScheduleConditionTest, DateRangeAcrossSeasonsAndYear )
 {
     sw::ScheduleConditionContext context = makeSpringContext( getSeasonOrder() );
 
-    const sw::ScheduleCondition springToSummer = readCondition( R"(from="Spring 20" to="Summer 5")" );
+    const sw::ScheduleCondition springToSummer = readCondition( R"(fromSeason="Spring" fromDay="20" toSeason="Summer" toDay="5")" );
     context._dayOfSeason                       = 19;
     SW_EXPECT_FALSE( springToSummer.matches( context ) );
     context._dayOfSeason = 20;
@@ -121,7 +122,7 @@ SW_TEST_CASE( ScheduleConditionTest, DateRangeAcrossSeasonsAndYear )
     context._dayOfSeason = 6;
     SW_EXPECT_FALSE( springToSummer.matches( context ) );
 
-    const sw::ScheduleCondition winterBreak = readCondition( R"(from="Winter 20" to="Spring 5")" );
+    const sw::ScheduleCondition winterBreak = readCondition( R"(fromSeason="Winter" fromDay="20" toSeason="Spring" toDay="5")" );
     context._season                         = sw::hashed_string( "Winter" );
     context._dayOfSeason                    = 25;
     SW_EXPECT_TRUE( winterBreak.matches( context ) );
@@ -178,14 +179,14 @@ SW_TEST_CASE( ScheduleConditionTest, ReadsAttributesAndRejectsBrokenData )
     conditionSchema._listSeason = getSeasonOrder();
 
     sw::XMLDocument document;
-    SW_EXPECT_TRUE( document.parse( R"(<Routine id="rainy" days="Sat,Sun" weathers="rain" daysOfSeason="1,2,5-9" weeks="1,3" from="Spring 20" to="Summer 5" phases="Dawn,Day" minAffinity="2"/>)" ) );
+    SW_EXPECT_TRUE( document.parse( R"(<Routine id="rainy" days="Sat,Sun" weathers="rain" daysOfSeason="1,2,5:9" weeks="1,3" fromSeason="Spring" fromDay="20" toSeason="Summer" toDay="5" phases="Dawn,Day" minAffinity="2"/>)" ) );
     sw::ScheduleCondition condition;
     sw::ValidationContext issues( "test" );
     SW_EXPECT_TRUE( condition.load( document.getRoot(), conditionSchema, issues, "rainy" ) );
     SW_EXPECT_EQUAL( size_t( 7 ), condition._listClause.size() ); // 요일 · 날씨 · 계절의 날 · 주 · 날짜 · 때 · 호감도
 
     // 범위는 풀어서 읽는다(1, 2, 5 ~ 9) — 맨 끝 날 9 는 참이고 3 은 거짓이다.
-    const sw::ScheduleCondition  daysOfSeason = readCondition( R"(daysOfSeason="1,2,5-9")" );
+    const sw::ScheduleCondition  daysOfSeason = readCondition( R"(daysOfSeason="1,2,5:9")" );
     sw::ScheduleConditionContext context      = makeSpringContext( getSeasonOrder() );
     context._dayOfSeason                      = 9;
     SW_EXPECT_TRUE( daysOfSeason.matches( context ) );
@@ -206,11 +207,12 @@ SW_TEST_CASE( ScheduleConditionTest, ReadsAttributesAndRejectsBrokenData )
     sw::ScheduleCondition brokenCondition;
     SW_EXPECT_FALSE( brokenCondition.load( brokenFlags.getRoot(), conditionSchema, issues, "broken" ) );
 
-    // 깨진 때 이름 · 날 목록 · 날짜는 버리지 않고 오류다 — 버리면 남은 값이 없을 때 절이 사라져 조건이 늘 맞는다.
-    SW_EXPECT_LOG( "ScheduleCondition.UnknownPhase" );
+    // 깨진 때 이름 · 뒤집힌 날 구간 · 날 없는 날짜는 버리지 않고 오류다 — 버리면 남은 값이 없을 때 절이 사라져 조건이 늘 맞는다.
+    SW_EXPECT_LOG( "Serialization.UnknownEnumerator" );
+    SW_EXPECT_LOG( "XMLFields.ValueUnreadable" );
     SW_EXPECT_LOG( "Schedule.DayListInvalid" );
     SW_EXPECT_LOG( "Schedule.DateInvalid" );
-    for ( const char* pText : { R"(<Routine id="typo" phases="Nigth"/>)", R"(<Routine id="typo" weeks="x"/>)", R"(<Routine id="typo" from="Spring"/>)" } )
+    for ( const char* pText : { R"(<Routine id="typo" phases="Nigth"/>)", R"(<Routine id="typo" weeks="5:3"/>)", R"(<Routine id="typo" fromSeason="Spring"/>)" } )
     {
         sw::XMLDocument typo;
         SW_EXPECT_TRUE( typo.parse( pText ) );
@@ -251,13 +253,13 @@ SW_TEST_CASE( ScheduleConditionTest, FlagNamesMustBeDeclared )
 
 /**
  * @brief [ScheduleConditionTest] 속성 값은 칸에 그대로 읽힌다: 긴 목록이 잘리지 않고, 값에 든 `)` · `||` 가 식을 바꾸지 않는다
- * @details 식 글로 이어 다시 컴파일하면 `1-100`(약 290 자)이 글 버퍼에서 잘리고 `Rain)||weather(Sunny` 가 맑은 날을 참으로 만든다.
+ * @details 식 글로 이어 다시 컴파일하면 `1:100`(약 290 자)이 글 버퍼에서 잘리고 `Rain)||weather(Sunny` 가 맑은 날을 참으로 만든다.
  */
 SW_TEST_CASE( ScheduleConditionTest, AttributeValuesAreNotSpliced )
 {
     sw::ScheduleConditionContext context = makeSpringContext( getSeasonOrder() );
 
-    const sw::ScheduleCondition firstHundred = readCondition( R"(daysOfSeason="1-100")" );
+    const sw::ScheduleCondition firstHundred = readCondition( R"(daysOfSeason="1:100")" );
     context._dayOfSeason                     = 100;
     SW_EXPECT_TRUE( firstHundred.matches( context ) );
     context._dayOfSeason = 101;
@@ -306,6 +308,26 @@ SW_TEST_CASE( ScheduleConditionTest, ShorthandCompilesToSharedConditions )
     context._affinity = 5;
     SW_REQUIRE_TRUE( sw::ConditionExpr::compile( "affinity >= 4", "test", expr, noNames ) );
     SW_EXPECT_TRUE( expr.evaluate( world ) ); // 문맥은 복사가 아니라 주소로 든다
+}
+
+/** @brief [ScheduleConditionTest] 시계에서 채운 문맥은 계절 순서까지 알아 날짜 범위를 판정한다 */
+SW_TEST_CASE( ScheduleConditionTest, ClockContextKnowsTheSeasonOrder )
+{
+    sw::WorldClockRules rules;
+    rules._listSeason    = getSeasonOrder();
+    rules._daysPerSeason = 10;
+    sw::WorldClock clock;
+    SW_REQUIRE_TRUE( clock.initialize( rules ) );
+    const sw::ScheduleCondition deadline = readCondition( R"(fromSeason="Summer" fromDay="3")" );
+
+    sw::ScheduleConditionContext context;
+    SW_REQUIRE_TRUE( clock.setTime( 11, 6.0f ) ); // 여름 2 일
+    context.fillFromClock( clock );
+    SW_EXPECT_EQUAL( 2, context._dayOfSeason );
+    SW_EXPECT_FALSE( deadline.matches( context ) );
+    SW_REQUIRE_TRUE( clock.setTime( 12, 6.0f ) );
+    context.fillFromClock( clock );
+    SW_EXPECT_TRUE( deadline.matches( context ) );
 }
 
 SW_TEST_FILE_END()

@@ -27,6 +27,7 @@ namespace sw
 
     class BoxPanel;
     class GridPanel;
+    class hashed_string;
     class PanelWidget;
     class TypeRegistry;
     class UIScreen;
@@ -44,7 +45,7 @@ namespace sw::editor
         Left,
         Top,
         Right,
-        Bottom
+        Bottom,
     };
 
     /**
@@ -66,7 +67,7 @@ namespace sw::editor
         StretchHorizontal ENUMERATOR( DisplayName = "Stretch Horizontal" ),
         StretchVertical   ENUMERATOR( DisplayName = "Stretch Vertical" ),
         StretchAll        ENUMERATOR( DisplayName = "Stretch All" ),
-        Count
+        Count,
     };
 
     /** @brief 앵커 프리셋 하나의 앵커 값입니다(부모 크기 비율, 0~1). */
@@ -75,10 +76,7 @@ namespace sw::editor
         float2 _anchorMin{};
         float2 _anchorMax{};
     };
-} // namespace sw::editor
 
-namespace sw::editor
-{
     /**
      * @brief 고른 위젯의 부모 패널이 읽는 슬롯 필드 그룹입니다(디자이너의 Slot 필드가 이것만 보여 준다 — UMG 디자이너가 부모 패널의 슬롯 타입만 보여 주는 것과 같다).
      * @details 슬롯은 모든 패널의 필드를 한 구조체(`WidgetLayoutSlot`)에 모았으므로, 패널 종류마다 슬롯 타입을 두지 않고 "어느 그룹을 보이는지" 만 고른다.
@@ -91,10 +89,7 @@ namespace sw::editor
         bool _bCanvas{ false };           ///< 앵커 · 오프셋 · 자동 크기 · 커지는 쪽 · z 순서(캔버스 패널)
         bool _bSizeOverride{ false };     ///< 크기 덮어쓰기 · 최소 · 최대(부모가 있으면 모두)
     };
-} // namespace sw::editor
 
-namespace sw::editor
-{
     /** @brief 위젯 트리 목록의 줄 하나입니다(문서 순서). */
     struct UIPreviewWidgetRow
     {
@@ -102,10 +97,7 @@ namespace sw::editor
         WidgetID _widget{ kInvalidWidgetID };
         uint32   _depth{ 0 }; ///< 루트 = 0
     };
-} // namespace sw::editor
 
-namespace sw::editor
-{
     class EditorListFilter;
 
     /**
@@ -148,7 +140,7 @@ namespace sw::editor
         /** @brief 누름 · 안에 있음을 잊습니다(트리를 새로 지었거나 입력 흉내를 껐다). */
         void reset();
         /** @brief 포인터가 안에 있음만 잊습니다 — 다음 프레임이 Move 를 다시 보내 호버를 새 구조로 다시 잡습니다(위젯이 붙거나 떨어졌다). */
-        void removeInside() { _bInside = SW_FALSE; }
+        void clearPointerInside() { _bInside = SW_FALSE; }
         /** @brief 포인터를 @p position 으로 옮겼다고 적습니다(확인 입력 흉내가 포커스 위젯 가운데로 옮겼다). */
         void recordPosition( const float2& position ) { _lastPosition = position; }
 
@@ -222,7 +214,7 @@ namespace sw::editor
         /** @brief 문서 순서 번호 @p ordinal 의 위젯 번호입니다. 범위 밖이면 무효입니다. */
         static WidgetID findWidgetByOrdinal( const WidgetTree& tree, uint32 ordinal );
         /** @brief 위젯의 프로퍼티 @p name (기반 타입 것 포함)입니다. 없으면 nullptr 입니다. */
-        static const PropertyInfo* findWidgetProperty( const Widget& widget, string_view name );
+        static const PropertyInfo* findWidgetProperty( const Widget& widget, const hashed_string& name );
         /** @brief 프로퍼티의 지금 값을 문서에 쓰는 텍스트(XML 속성 값과 같은 형태)로 돌려줍니다. */
         static string formatWidgetProperty( const Widget& widget, const PropertyInfo& prop );
         /**

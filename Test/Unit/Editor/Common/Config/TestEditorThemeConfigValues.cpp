@@ -61,7 +61,7 @@ SW_TEST_CASE( EditorThemeConfigTest, MissingSavedNameLeavesTheOutputAlone )
     EditorAppearanceConfig          saved{};
     saved._themeName           = "gone";
     EditorThemeConfig outTheme = EditorThemeConfigTestUtil::makeTheme( "current" );
-    SW_EXPECT_FALSE( EditorThemeConfig::buildFromSaved( listTheme, saved, outTheme ) );
+    SW_EXPECT_FALSE( EditorThemeConfig::tryMakeFromSaved( listTheme, saved, outTheme ) );
     SW_EXPECT_EQUAL( string( "current" ), outTheme._name );
 }
 
@@ -71,7 +71,7 @@ SW_TEST_CASE( EditorThemeConfigTest, SavedDefaultsKeepTheTokens )
     EditorAppearanceConfig          saved{};
     saved._themeName = "DARK";
     EditorThemeConfig theme{};
-    SW_REQUIRE_TRUE( EditorThemeConfig::buildFromSaved( listTheme, saved, theme ) );
+    SW_REQUIRE_TRUE( EditorThemeConfig::tryMakeFromSaved( listTheme, saved, theme ) );
     SW_EXPECT_EQUAL( string( "dark" ), theme._name );
     SW_EXPECT_TRUE( theme._bAccentOverridden == SW_FALSE );
     SW_EXPECT_TRUE( theme._bRadiusOverridden == SW_FALSE );
@@ -88,12 +88,12 @@ SW_TEST_CASE( EditorThemeConfigTest, AccentNeedsAllThreeChannels )
     saved._themeAccentG = 0.8f;
     saved._themeName    = "dark";
     EditorThemeConfig theme{};
-    SW_REQUIRE_TRUE( EditorThemeConfig::buildFromSaved( listTheme, saved, theme ) );
+    SW_REQUIRE_TRUE( EditorThemeConfig::tryMakeFromSaved( listTheme, saved, theme ) );
     SW_EXPECT_TRUE( theme._bAccentOverridden == SW_FALSE );
     SW_EXPECT_NEAR( 0.1f, EditorThemeConfigTestUtil::accent( theme )._r, EditorThemeConfigTestUtil::kTolerance );
 
     saved._themeAccentB = 0.0f; // 0 은 값이다
-    SW_REQUIRE_TRUE( EditorThemeConfig::buildFromSaved( listTheme, saved, theme ) );
+    SW_REQUIRE_TRUE( EditorThemeConfig::tryMakeFromSaved( listTheme, saved, theme ) );
     SW_EXPECT_TRUE( theme._bAccentOverridden == SW_TRUE );
     SW_EXPECT_NEAR( 0.9f, EditorThemeConfigTestUtil::accent( theme )._r, EditorThemeConfigTestUtil::kTolerance );
     SW_EXPECT_NEAR( 0.0f, EditorThemeConfigTestUtil::accent( theme )._b, EditorThemeConfigTestUtil::kTolerance );
@@ -107,7 +107,7 @@ SW_TEST_CASE( EditorThemeConfigTest, EachSavedRadiusOverridesOnlyItsOwnTokens )
     saved._themeName           = "dark";
     saved._themeWindowRounding = 3.0f;
     EditorThemeConfig theme{};
-    SW_REQUIRE_TRUE( EditorThemeConfig::buildFromSaved( listTheme, saved, theme ) );
+    SW_REQUIRE_TRUE( EditorThemeConfig::tryMakeFromSaved( listTheme, saved, theme ) );
     SW_EXPECT_TRUE( theme._bRadiusOverridden == SW_TRUE );
     SW_EXPECT_NEAR( 3.0f, EditorThemeConfigTestUtil::metric( theme, "Radius.Window" ), EditorThemeConfigTestUtil::kTolerance );
     SW_EXPECT_NEAR( 3.0f, EditorThemeConfigTestUtil::metric( theme, "Radius.Popup" ), EditorThemeConfigTestUtil::kTolerance );
@@ -117,7 +117,7 @@ SW_TEST_CASE( EditorThemeConfigTest, EachSavedRadiusOverridesOnlyItsOwnTokens )
 
     saved._themeWindowRounding = EditorAppearanceConfig::kNotOverridden;
     saved._themeFrameRounding  = 4.0f;
-    SW_REQUIRE_TRUE( EditorThemeConfig::buildFromSaved( listTheme, saved, theme ) );
+    SW_REQUIRE_TRUE( EditorThemeConfig::tryMakeFromSaved( listTheme, saved, theme ) );
     SW_EXPECT_NEAR( 11.0f, EditorThemeConfigTestUtil::metric( theme, "Radius.Window" ), EditorThemeConfigTestUtil::kTolerance );
     SW_EXPECT_NEAR( 4.0f, EditorThemeConfigTestUtil::metric( theme, "Radius.Frame" ), EditorThemeConfigTestUtil::kTolerance );
     SW_EXPECT_NEAR( 8.0f, EditorThemeConfigTestUtil::metric( theme, "Radius.Scrollbar" ), EditorThemeConfigTestUtil::kTolerance );
@@ -125,7 +125,7 @@ SW_TEST_CASE( EditorThemeConfigTest, EachSavedRadiusOverridesOnlyItsOwnTokens )
 
     saved._themeFrameRounding = EditorAppearanceConfig::kNotOverridden;
     saved._themeTabRounding   = 0.0f;
-    SW_REQUIRE_TRUE( EditorThemeConfig::buildFromSaved( listTheme, saved, theme ) );
+    SW_REQUIRE_TRUE( EditorThemeConfig::tryMakeFromSaved( listTheme, saved, theme ) );
     SW_EXPECT_TRUE( theme._bRadiusOverridden == SW_TRUE );
     SW_EXPECT_NEAR( 0.0f, EditorThemeConfigTestUtil::metric( theme, "Radius.Tab" ), EditorThemeConfigTestUtil::kTolerance );
 }
@@ -185,7 +185,7 @@ SW_TEST_CASE( EditorThemeConfigTest, OverridesSurviveASaveAndLoad )
     EditorThemeConfig::writeSaved( edited, saved );
 
     EditorThemeConfig loaded{};
-    SW_REQUIRE_TRUE( EditorThemeConfig::buildFromSaved( listTheme, saved, loaded ) );
+    SW_REQUIRE_TRUE( EditorThemeConfig::tryMakeFromSaved( listTheme, saved, loaded ) );
     SW_EXPECT_TRUE( loaded._bAccentOverridden == SW_TRUE );
     SW_EXPECT_TRUE( loaded._bRadiusOverridden == SW_TRUE );
     SW_EXPECT_NEAR( 0.7f, EditorThemeConfigTestUtil::accent( loaded )._r, EditorThemeConfigTestUtil::kTolerance );

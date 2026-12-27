@@ -9,7 +9,7 @@ namespace sw
 {
     namespace
     {
-        struct WorldWidgetPickInternal
+        struct WorldWidgetHitInternal
         {
             /** @brief 사각형의 한 변 절반(로컬)입니다. 단위 사각형이라 ±0.5 다. */
             static constexpr float32 kHalfExtent = 0.5f;
@@ -19,13 +19,10 @@ namespace sw
             static constexpr float32 kMinParallel = 1e-8f;
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     bool WorldWidgetHit::intersectQuad( const float4x4& quadWorld, const Ray& ray, const float2& textureSize, bool bRequireInside, WorldWidgetHit& outHit )
     {
-        using Internal = WorldWidgetPickInternal;
+        using Internal = WorldWidgetHitInternal;
         if ( MathUtil::abs( quadWorld.determinant() ) < Internal::kMinDeterminant )
             return false;
         // 광선을 사각형의 로컬 공간으로 옮긴다. 아핀 변환이라 매개변수 t 가 그대로 월드 거리다(방향은 길이 1).

@@ -1,0 +1,16 @@
+{
+    "scenario": "dev/engine/automation/engine/screen_rotation.scenario.xml",
+    "backend": "dx12",
+    "platform": "windows",
+    "commit": "8a3850250c558820b1f3151db93d00629a1e4e69-dirty",
+    "recordedUnixMs": 1798303349921,
+    "reason": "missing",
+    "width": 160,
+    "height": 90,
+    "previousDifference": null,
+    "limits": {
+        "maxDifferingFraction": 0.01,
+        "maxMeanDistance": 0.005,
+        "maxDeepRegionPixels": 16
+    }
+}

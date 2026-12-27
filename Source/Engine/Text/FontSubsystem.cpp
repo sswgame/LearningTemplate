@@ -2,6 +2,7 @@
 
 #include "Engine/Text/FontSubsystem.h"
 
+#include "Core/Algorithm/ContainerUtil.h"
 #include "Core/Base/BuildConfig.h"
 #include "Core/File/FileUtil.h"
 #include "Core/String/StringUtil.h"
@@ -10,6 +11,7 @@
 #include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Data/Asset/AssetManager.h"
 #include "Engine/Data/Asset/EngineDefaultAssetsSubsystem.h"
+#include "Engine/Data/Asset/PackEngineSettingsSubsystem.h"
 #include "Engine/Data/Content/AssetIO.h"
 #include "Engine/System/Config/EngineDefaultAssets.h"
 #include "Engine/Text/Localization/LocalizationSubsystem.h"
@@ -85,10 +87,10 @@ namespace sw
             }
 
             /** @brief 대체 패밀리가 채울 수 있는 칸 수입니다. 마지막 칸은 기본 패밀리 몫이라 대체 목록이 길어도 사슬 끝에 기본 패밀리가 남는다. */
-            static constexpr uint32 kFallbackFaceCapacity = FontFaceChain::kMaxFaceCount - 1;
+            static constexpr uint32 kFallbackFaceCapacity = FontFallbackChain::kMaxFaceCount - 1;
 
-            /** @brief 사슬 끝에 면을 더합니다(겹치거나 무효면 건너뛰고, @p capacity 칸이 차면 버린다). */
-            static void appendFace( FontFaceChain& inoutChain, FontFaceID face, uint32 capacity )
+            /** @brief 사슬 끝에 면과 그 면의 가짜 굵게 · 기울임을 더합니다(겹치거나 무효면 건너뛰고, @p capacity 칸이 차면 버린다). */
+            static void appendFace( FontFallbackChain& inoutChain, FontFaceID face, uint8 bFauxBold, uint8 bFauxItalic, uint32 capacity )
             {
                 if ( face == kInvalidFontFaceID || inoutChain._faceCount >= capacity )
                     return;
@@ -97,15 +99,14 @@ namespace sw
                     if ( inoutChain._arrFace[index] == face )
                         return;
                 }
-                inoutChain._arrFace[inoutChain._faceCount] = face;
+                inoutChain._arrFace[inoutChain._faceCount]       = face;
+                inoutChain._arrFauxBold[inoutChain._faceCount]   = bFauxBold;
+                inoutChain._arrFauxItalic[inoutChain._faceCount] = bFauxItalic;
                 ++inoutChain._faceCount;
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     FontSubsystem::FontSubsystem()
         : FontSubsystem( nullptr, nullptr )
     {
@@ -162,7 +163,8 @@ namespace sw
 
     span<const utf8* const> FontSubsystem::getSubsystemDependencies() const
     {
-        static constexpr const utf8* kArrDependency[] = { EngineDefaultAssetsSubsystem::kSubsystemName, AssetManager::kSubsystemName };
+        // 카탈로그에 얹을 덮어쓰기 층은 팩 설정이 건다 — 먼저 읽으면 게임이 더한 패밀리가 빠진다.
+        static constexpr const utf8* kArrDependency[] = { EngineDefaultAssetsSubsystem::kSubsystemName, AssetManager::kSubsystemName, PackEngineSettingsSubsystem::kSubsystemName };
         return kArrDependency;
     }
 
@@ -193,9 +195,9 @@ namespace sw
         _mapMemoryFile[StringUtil::toLower( path )] = std::move( bytes );
     }
 
-    FontFaceChain FontSubsystem::getFaceChain( const FontDesc& desc )
+    FontFallbackChain FontSubsystem::getFallbackChain( const FontDesc& desc )
     {
-        FontFaceChain chain{};
+        FontFallbackChain chain{};
         if ( _bInitialized == false )
             return chain;
         const string      culture  = _pLocalization != nullptr ? _pLocalization->getCurrentLanguage() : string{};
@@ -208,49 +210,40 @@ namespace sw
             return chain;
         }
 
-        // 1) 고른 패밀리: 가짜 굵게와 기울임은 이 면에서 정한다.
-        uint8            bFauxBold   = SW_FALSE;
-        uint8            bFauxItalic = SW_FALSE;
-        const FontFaceID primaryFace = openFamilyFace( family, desc._weight, desc._slant, bFauxBold, bFauxItalic );
-        using Internal               = FontSubsystemInternal;
-        Internal::appendFace( chain, primaryFace, Internal::kFallbackFaceCapacity );
-        if ( primaryFace != kInvalidFontFaceID )
+        // 연쇄 · 연 면 · 글꼴 바이트는 글자를 처음 그린 쪽(게임 · 에디터)이 아니라 이 서비스의 용도로 센다.
+        const ScopedMemoryTag memoryScope{ kSubsystemMemoryTag };
+        using Internal          = FontSubsystemInternal;
+        const auto appendFamily = [&]( string_view familyName, uint32 capacity )
         {
-            chain._bFauxBold   = bFauxBold;
-            chain._bFauxItalic = bFauxItalic;
-        }
-        // 2) 지금 문화권의 대체 패밀리들(문화권 테이블 `fonts`).
-        if ( _pLocalization != nullptr )
+            uint8            bFauxBold   = SW_FALSE;
+            uint8            bFauxItalic = SW_FALSE;
+            const FontFaceID face        = openFamilyFace( familyName, desc._weight, desc._slant, bFauxBold, bFauxItalic );
+            Internal::appendFace( chain, face, bFauxBold, bFauxItalic, capacity );
+        };
+        const vector<string> listCultureFamily = _pLocalization != nullptr ? _pLocalization->getFontFallback() : vector<string>{};
+        // 1) 고른 패밀리. 기본 패밀리를 문화권 목록이 적었으면 2) 가 그 자리에 넣는다 — 한자가 없는 기본 패밀리를 앞에 두면 일본어의 가나와 한자가 다른 글꼴로 갈린다.
+        const bool bDefaultFamily   = StringUtil::equals( family, _catalog._defaultFamily, TextCase::IgnoreCase );
+        const bool bCulturePlacesIt = bDefaultFamily && ContainerUtil::containsIf( listCultureFamily, [&family]( const string& cultureFamily )
+        { return StringUtil::equals( cultureFamily, family, TextCase::IgnoreCase ); } );
+        if ( bCulturePlacesIt == false )
+            appendFamily( family, Internal::kFallbackFaceCapacity );
+        // 2) 지금 문화권의 대체 패밀리들(문화권 테이블 `_listFont`).
+        for ( const string& cultureFamily : listCultureFamily )
         {
-            for ( const string& fallbackFamily : _pLocalization->getFontFallback() )
-            {
-                uint8 bUnusedBold   = SW_FALSE;
-                uint8 bUnusedItalic = SW_FALSE;
-                Internal::appendFace( chain, openFamilyFace( fallbackFamily, desc._weight, desc._slant, bUnusedBold, bUnusedItalic ), Internal::kFallbackFaceCapacity );
-            }
+            appendFamily( cultureFamily, Internal::kFallbackFaceCapacity );
         }
         // 3) 모든 문화권의 마지막 대체 패밀리 — 영어 UI 에서 한글 IME 를 넣어도 상자로 그리지 않는다(카탈로그 `_listGlobalFallbackFamily`).
         for ( const string& globalFallbackFamily : _catalog._listGlobalFallbackFamily )
         {
-            uint8 bUnusedBold   = SW_FALSE;
-            uint8 bUnusedItalic = SW_FALSE;
-            Internal::appendFace( chain, openFamilyFace( globalFallbackFamily, desc._weight, desc._slant, bUnusedBold, bUnusedItalic ), Internal::kFallbackFaceCapacity );
+            appendFamily( globalFallbackFamily, Internal::kFallbackFaceCapacity );
         }
         // 4) 카탈로그 기본 패밀리: 항상 열리고(initialize 가 확인했다) 남겨 둔 마지막 칸에 들어간다.
-        uint8            bDefaultBold   = SW_FALSE;
-        uint8            bDefaultItalic = SW_FALSE;
-        const FontFaceID defaultFace    = openFamilyFace( _catalog._defaultFamily, desc._weight, desc._slant, bDefaultBold, bDefaultItalic );
-        Internal::appendFace( chain, defaultFace, FontFaceChain::kMaxFaceCount );
-        if ( primaryFace == kInvalidFontFaceID )
-        {
-            chain._bFauxBold   = bDefaultBold;
-            chain._bFauxItalic = bDefaultItalic;
-        }
+        appendFamily( _catalog._defaultFamily, FontFallbackChain::kMaxFaceCount );
         _mapChain.emplace( chainKey, chain );
         return chain;
     }
 
-    FontFaceID FontSubsystem::findFaceForCodepoint( const FontFaceChain& chain, uint32 codepoint, uint32& outGlyphIndex )
+    FontFaceID FontSubsystem::findFaceForCodepoint( const FontFallbackChain& chain, uint32 codepoint, uint32& outGlyphIndex )
     {
         outGlyphIndex = IFontRasterizer::kNotdefGlyphIndex;
         if ( chain._faceCount == 0 )
@@ -273,7 +266,7 @@ namespace sw
         return chain._arrFace[0];
     }
 
-    void FontSubsystem::invalidateFaceChains()
+    void FontSubsystem::invalidateFallbackChains()
     {
         _mapChain.clear();
     }
@@ -291,6 +284,7 @@ namespace sw
             return iter->second._face;
         }
 
+        const ScopedMemoryTag      memoryScope{ kSubsystemMemoryTag };
         OpenedFamilyFace           opened{};
         const FontFamilyDef*       pFamily       = _catalog.findFamily( family );
         const SystemFontFamilyDef* pSystemFamily = pFamily == nullptr ? _catalog.findSystemFamily( family ) : nullptr;
@@ -306,7 +300,7 @@ namespace sw
                 const uint32 distance    = FontSubsystemInternal::computeWeightDistance( weight, face._weight );
                 const bool   bHeavierTie = pBest != nullptr && distance == bestDistance && static_cast<uint16>( face._weight ) > static_cast<uint16>( pBest->_weight );
                 const bool   bBetter     = pBest == nullptr || ( bSlantMatch && bBestSlantMatch == false ) ||
-                                     ( bSlantMatch == bBestSlantMatch && ( distance < bestDistance || bHeavierTie ) );
+                                           ( bSlantMatch == bBestSlantMatch && ( distance < bestDistance || bHeavierTie ) );
                 if ( bBetter )
                 {
                     pBest           = &face;
@@ -316,7 +310,7 @@ namespace sw
             }
             if ( pBest != nullptr )
             {
-                opened._face        = openFontFile( pBest->_path.id(), pBest->_faceIndex, true );
+                opened._face        = openFontFile( pBest->_path.getAssetID(), pBest->_faceIndex, true );
                 opened._bFauxBold   = FontSubsystemInternal::needsFauxBold( weight, pBest->_weight ) ? SW_TRUE : SW_FALSE;
                 opened._bFauxItalic = slant == FontSlant::Italic && pBest->_slant != FontSlant::Italic ? SW_TRUE : SW_FALSE;
             }
@@ -372,25 +366,31 @@ namespace sw
         if ( iter != _mapOpenedFile.end() )
             return iter->second;
 
-        vector<uint8> bytes;
-        const auto    memoryIter = _mapMemoryFile.find( lowerPath );
-        bool          bRead      = false;
+        const ScopedMemoryTag memoryScope{ kSubsystemMemoryTag };
+        FontFaceBytes         source;
+        source._faceIndex     = faceIndex;
+        const auto memoryIter = _mapMemoryFile.find( lowerPath );
+        bool       bRead      = false;
         if ( memoryIter != _mapMemoryFile.end() )
         {
-            bytes = memoryIter->second;
-            bRead = true;
+            source._bytes = memoryIter->second;
+            bRead         = true;
         }
         else if ( bAssetPath )
         {
-            bRead = AssetIO::readBinaryAsset( assetID, ByteRange::whole(), bytes );
+            bRead = AssetIO::readBinaryAsset( assetID, ByteRange::whole(), source._bytes );
         }
         else
         {
-            bRead = FileUtil::readFile( FileUtil::toDiskPath( path ), bytes ).has_value();
+            // 시스템 글꼴은 면이 사는 동안(프로세스 끝까지) 쥔다. CJK 하나가 13 MB 라 힙에 읽으면 굵기마다 UI 예산을 먹는다 — 비춰서 만진 쪽만 올린다.
+            expected<MappedFile> mapped = MappedFile::open( FileUtil::toDiskPath( path ) );
+            bRead                       = mapped.has_value();
+            if ( bRead )
+                source._mappedFile = std::move( *mapped );
         }
         FontFaceID face = kInvalidFontFaceID;
         if ( bRead )
-            face = _rasterizer->loadFace( std::move( bytes ), faceIndex, path );
+            face = _rasterizer->loadFace( std::move( source ), path );
         else
             SW_LOG_ERROR_ID( "FontSubsystem.FontFileCouldNot", "[Text] Font file could not be read: %#", path.c_str() );
         _mapOpenedFile.emplace( fileKey, face );
@@ -402,10 +402,6 @@ namespace sw
         return _warnedOnce.tryClaim( Hash::compute( key, TextCase::Exact ) ); // 이름 표에 넣지 않는다(경고 키는 이름이 아니다)
     }
 
-} // namespace sw
-
-namespace sw
-{
     SW_ENGINE_SUBSYSTEM_SLOT( FontSubsystem );
     SW_ENGINE_SUBSYSTEM( FontSubsystem, Startup, engine::kDefaultSubsystemFactory );
 } // namespace sw

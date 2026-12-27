@@ -49,7 +49,7 @@ namespace
 {
     struct CatalogTestUtil
     {
-        /** @brief 규칙 표(`datacataloginheritance.xml`)가 `Item` 의 열쇠를 `id` 로 선언한 카탈로그입니다. `Other` 는 선언이 없다. */
+        /** @brief 규칙 표(`data_catalog_inheritance.xml`)가 `Item` 의 열쇠를 `id` 로 선언한 카탈로그입니다. `Other` 는 선언이 없다. */
         static constexpr const utf8* kItems = "<?xml version=\"1.0\"?>\n"
                                               "<!-- 머리 <주석> -->\n"
                                               "<ItemCatalog version=\"2\">\n"
@@ -463,6 +463,40 @@ SW_TEST_CASE( CatalogDocumentTest, VisibleRowsFollowTheDocumentAndTheFilter )
     SW_EXPECT_TRUE( visibleRows.get( 0 ).empty() );
 }
 
+// 자동 저장 사본 · 옮긴 문서의 편집은 되돌리기 단계 없이 얹는다. 저장한 글과 다르면 미저장이고, 되돌리기로 온 글이 저장한 글이 아니면 깨끗하다고 하지 않는다.
+SW_TEST_CASE( CatalogDocumentTest, AppliedTextIsUnsavedUnlessItIsTheSavedText )
+{
+    CommandStack    documentStack{ kTestLimit };
+    CatalogDocument document{ documentStack };
+    uint32          appliedCount = 0;
+    document.setUndoAppliedDelegate( SW_DELEGATE_LAMBDA( Delegate<void()>, [&appliedCount]()
+    { ++appliedCount; } ) );
+    SW_REQUIRE_TRUE( document.load( "<a/>" ) );
+
+    document.applyText( "<a/>" ); // 되돌리기 왕복 점검 — 같은 글은 저장 지점을 건드리지 않는다
+    SW_EXPECT_FALSE( document.isUnsaved() );
+    document.applyText( "<a x=\"1\"/>" );
+    SW_EXPECT_TRUE( document.isUnsaved() );
+    SW_EXPECT_TRUE( document.getParsed().getElement( 0 )._listAttribute.size() == 1 );
+    SW_EXPECT_EQUAL( 2u, appliedCount ); // 표 · 도메인 모델이 새 글로 다시 짓는다
+    SW_EXPECT_FALSE( documentStack.canUndo() );
+    document.applyText( "<a/>" );
+    SW_EXPECT_FALSE( document.isUnsaved() );
+
+    SW_REQUIRE_TRUE( document.replaceTextChecked( "<a x=\"2\"/>" ) );
+    document.applyText( "<a x=\"2\"/>" ); // 미저장 문서의 왕복 점검도 저장 지점을 잃지 않는다
+    documentStack.undo();
+    SW_EXPECT_TRUE( document.getText() == "<a/>" );
+    SW_EXPECT_FALSE( document.isUnsaved() );
+
+    documentStack.redo();
+    document.applyText( "<a/>" ); // 저장한 글이라 깨끗하다
+    SW_EXPECT_FALSE( document.isUnsaved() );
+    documentStack.undo();
+    documentStack.redo(); // 저장한 글이 아닌 단계로 다시 왔다
+    SW_EXPECT_TRUE( document.isUnsaved() );
+}
+
 // 글 상자 입력은 칸을 떠날 때까지(위젯이 활성인 끄는 구간) 되돌리기 한 단계다 — 칸을 떠난 뒤 `flushEdit` 가 올린다.
 SW_TEST_CASE( CatalogDocumentTest, TextBoxEditsAreOneUndoStepPerVisit )
 {
@@ -589,14 +623,14 @@ SW_TEST_CASE( CatalogCurveModelTest, SamplingUsesOnlyValidKeys )
     SW_EXPECT_NEAR( 2.0f, CatalogCurve::computeEndTime( size ), 1e-5f );
 
     vector<float32> listValue;
-    SW_REQUIRE_TRUE( CatalogCurve::sample( size, 2.0f, 3, listValue ) );
+    SW_REQUIRE_TRUE( CatalogCurve::trySample( size, 2.0f, 3, listValue ) );
     SW_REQUIRE_EQUAL( size_t{ 3 }, listValue.size() );
     SW_EXPECT_NEAR( 1.0f, listValue[0], 1e-4f );
     SW_EXPECT_NEAR( 2.0f, listValue[1], 1e-4f );
     SW_EXPECT_NEAR( 3.0f, listValue[2], 1e-4f );
 
-    SW_EXPECT_FALSE( CatalogCurve::sample( size, 2.0f, 1, listValue ) );
-    SW_EXPECT_FALSE( CatalogCurve::sample( listCurve[2], 2.0f, 3, listValue ) ); // 키가 없다
+    SW_EXPECT_FALSE( CatalogCurve::trySample( size, 2.0f, 1, listValue ) );
+    SW_EXPECT_FALSE( CatalogCurve::trySample( listCurve[2], 2.0f, 3, listValue ) ); // 키가 없다
     SW_EXPECT_NEAR( 1.0f, CatalogCurve::computeEndTime( listCurve[2] ), 1e-5f ); // 빈 곡선은 1 초 창이다
 }
 
@@ -839,10 +873,10 @@ SW_TEST_CASE( CatalogFileListTest, SortsByKindThenIDAndFiltersIntoGroups )
     SW_REQUIRE_EQUAL( size_t{ 2 }, listAll.size() );
     SW_EXPECT_EQUAL( size_t{ 2 }, listAll[0]._listRow.size() );
 
-    const vector<CatalogFileGroup>& listItems = list.updateGroups( "Z.ITEMS" ); // 거르면 머리의 수도 맞는 파일 수다
-    SW_REQUIRE_EQUAL( size_t{ 1 }, listItems.size() );
-    SW_REQUIRE_EQUAL( size_t{ 1 }, listItems[0]._listRow.size() );
-    SW_EXPECT_EQUAL( 1u, listItems[0]._listRow[0] );
+    const vector<CatalogFileGroup>& listItem = list.updateGroups( "Z.ITEMS" ); // 거르면 머리의 수도 맞는 파일 수다
+    SW_REQUIRE_EQUAL( size_t{ 1 }, listItem.size() );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, listItem[0]._listRow.size() );
+    SW_EXPECT_EQUAL( 1u, listItem[0]._listRow[0] );
 
     SW_EXPECT_EQUAL( size_t{ 1 }, list.updateGroups( "vfx" ).size() ); // 종류 이름으로도 찾는다
     SW_EXPECT_TRUE( list.updateGroups( "nothing" ).empty() );          // 빈 머리를 남기지 않는다
@@ -944,13 +978,13 @@ namespace
         static constexpr const utf8* kItems = "<ItemCatalog>\n"
                                               "\t<Item id=\"a\" name=\"A\" category=\"Armor\"/>\n"
                                               "\t<Item id=\"b\" _base=\"a\" name=\"B\"/>\n"
-                                              "\t<Item id=\"c\" _base=\"common/data/common.items.xml#far\"/>\n"
+                                              "\t<Item id=\"c\" _base=\"common/definitions/catalogs/common.items.xml#far\"/>\n"
                                               "</ItemCatalog>\n";
 
-        /** @brief 항목 상속의 다른 파일 부모(`common/data/common.items.xml` 의 `far`)를 @p source 에 올립니다. */
+        /** @brief 항목 상속의 다른 파일 부모(`common/definitions/catalogs/common.items.xml` 의 `far`)를 @p source 에 올립니다. */
         static void addFarCatalog( test::MapDataInheritanceSource& source )
         {
-            source.add( "common/data/common.items.xml", R"(<ItemCatalog><Item id="far" category="Armor" slot="Head" /></ItemCatalog>)" );
+            source.add( "common/definitions/catalogs/common.items.xml", R"(<ItemCatalog><Item id="far" category="Armor" slot="Head" /></ItemCatalog>)" );
         }
     };
 } // namespace

@@ -52,7 +52,7 @@ namespace sw
                                                VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_READ_BIT | VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_WRITE_BIT };
 
         /// @brief 버퍼 상태마다의 쓰임입니다. `Common` 은 처음 상태다(앞 쓰임이 없어 TOP_OF_PIPE 는 첫 범위가 비고, 뒤에 오면 접근 없는 실행 의존이다).
-        static constexpr auto kArrBufferUse = makeKeyedEnumTable<RHIBufferState, Use>( {
+        static constexpr auto kArrBufferUse = EnumArray<RHIBufferState, Use>::makeKeyed( {
             {          RHIBufferState::Common,                                                                                                                 { VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT, 0 }},
             {  RHIBufferState::ShaderResource,                                                                                                         { kShaderReadStages, VK_ACCESS_SHADER_READ_BIT }},
             { RHIBufferState::UnorderedAccess,                                                                                                                                         kUnorderedAccess},
@@ -77,7 +77,7 @@ namespace sw
             CopySource,      ///< 블릿 원본
             CopyDestination, ///< 블릿 도착
             Present,         ///< 스왑체인 이미지. 렌더 패스가 컬러 첨부로 써서 이 레이아웃으로 끝낸다
-            Count
+            Count,
         };
         /** @brief 이미지 쓰임 하나의 레이아웃 · 단계 · 접근입니다. */
         struct ImageUseRow
@@ -86,7 +86,7 @@ namespace sw
             Use           _use;
         };
         // 스왑체인 렌더 패스는 같은 단계에서 이어 그리므로(`VulkanRHIRenderPassCache` 의존성) Present 는 컬러 첨부와 같은 쓰임이다.
-        static constexpr auto kArrImageUse = makeKeyedEnumTable<ImageUse, ImageUseRow>( {
+        static constexpr auto kArrImageUse = EnumArray<ImageUse, ImageUseRow>::makeKeyed( {
             {      ImageUse::Undefined,                                    { VK_IMAGE_LAYOUT_UNDEFINED, { VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT, 0 } }},
             {ImageUse::UnorderedAccess,                                                              { VK_IMAGE_LAYOUT_GENERAL, kUnorderedAccess }},
             {ImageUse::ColorAttachment,                                             { VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL, kColorAttachment }},
@@ -104,7 +104,7 @@ namespace sw
             ImageUse _color;
             ImageUse _depth; ///< 깊이는 RW 텍스처가 될 수 없다 — UnorderedAccess 칸은 Undefined 이고 부르는 쪽이 건너뛴다
         };
-        static constexpr auto kArrTextureStateUse = makeKeyedEnumTable<RHITextureState, TextureStateUse>( {
+        static constexpr auto kArrTextureStateUse = EnumArray<RHITextureState, TextureStateUse>::makeKeyed( {
             { RHITextureState::ShaderResource,            { ImageUse::ShaderRead, ImageUse::DepthRead }},
             {   RHITextureState::RenderTarget, { ImageUse::ColorAttachment, ImageUse::DepthAttachment }},
             {RHITextureState::UnorderedAccess,       { ImageUse::UnorderedAccess, ImageUse::Undefined }},
@@ -138,7 +138,7 @@ namespace sw
         static constexpr Use kHostRead{ VK_PIPELINE_STAGE_HOST_BIT, VK_ACCESS_HOST_READ_BIT };
 
         /** @brief 상태를 추적하지 않는 버퍼 복사(업로드)의 앞 · 뒤 쓰임입니다. 처음 상태(Common) 밖 모든 상태의 합이라 버퍼가 어느 상태로 읽히고 쓰였어도 덮는다. */
-        static constexpr Use anyBufferUse()
+        static constexpr Use makeAnyBufferUse()
         {
             Use any{ 0, 0 };
             for ( const RHIBufferState state : EnumRange<RHIBufferState>{} )
@@ -164,7 +164,7 @@ namespace sw
         };
 
         /// @brief RW 자원의 상태가 그대로인 쓰기 → 읽기 · 쓰기 가시성 전이입니다(UAV 장벽 — 버퍼 · 텍스처가 함께 쓴다). `make` 와 같은 값을 집합 초기화로 적는다(클래스 안에서는 `make` 몸을 아직 부를 수 없다).
-        static constexpr Transition kUnorderedAccessBarrier{ kUnorderedAccess._stages, kUnorderedAccess._stages, kUnorderedAccess._access& kWriteAccess, kUnorderedAccess._access };
+        static constexpr Transition kUnorderedAccessBarrier{ kUnorderedAccess._stages, kUnorderedAccess._stages, kUnorderedAccess._access & kWriteAccess, kUnorderedAccess._access };
 
         /** @brief 묶음의 서브리소스 자리에 오면 자원 전체다(추적 상태의 같은 값 — 버퍼는 늘 이것이다). */
         static constexpr uint32 kWholeResource = RHITrackedSubresourceState<uint32>::kWholeResource;

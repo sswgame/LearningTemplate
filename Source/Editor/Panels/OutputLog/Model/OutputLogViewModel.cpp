@@ -45,7 +45,7 @@ namespace sw::editor
 
     namespace
     {
-        struct ConsoleDevCommandsInternal
+        struct OutputLogViewModelInternal
         {
             /** @brief `log.repeat` 한 번에 남길 수 있는 줄 수의 상한입니다(로그를 넘치게 하지 않는다). */
             static constexpr int32 kMaxRepeatCount = 1000;
@@ -73,5 +73,5 @@ namespace sw::editor
     } // namespace
 
     SW_DEV_COMMAND( LogRepeat, "log.repeat", "log.repeat <count> <warning|info> <text...>", "Write the same log line several times (Output Log Collapse checks)",
-                    &ConsoleDevCommandsInternal::runLogRepeat );
+                    &OutputLogViewModelInternal::runLogRepeat );
 } // namespace sw::editor

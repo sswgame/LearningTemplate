@@ -14,6 +14,7 @@
 #include "Engine/Data/Content/AssetIO.h"
 #include "Engine/Data/Content/AssetReadOrigin.h"
 #include "Engine/Data/Serialization/Compose/AssetComposer.h"
+#include "Engine/Data/Serialization/Format/SchemaOrphanValue.h"
 #include "Engine/Data/Serialization/XML/XMLBinary.h"
 
 #include "Foundation/Reflection/ReflectionValidation.h"
@@ -225,9 +226,9 @@ namespace sw
                 }
 
                 // 접을 대상: 충분히 길고, 여는 태그이며, 속성이 둘 이상인 줄.
-                const bool bOpenTag = bInRawText == false && ( indentLength + 1 < line.size() ) && line[indentLength] == '<' &&
-                                      line[indentLength + 1] != '/' && line[indentLength + 1] != '!' && line[indentLength + 1] != '?';
-                size_t boundPosition = line.find( bInRawText ? kRawTextEnd : kRawTextBegin );
+                const bool bOpenTag      = bInRawText == false && ( indentLength + 1 < line.size() ) && line[indentLength] == '<' &&
+                                           line[indentLength + 1] != '/' && line[indentLength + 1] != '!' && line[indentLength + 1] != '?';
+                size_t     boundPosition = line.find( bInRawText ? kRawTextEnd : kRawTextBegin );
                 while ( boundPosition != string_view::npos ) // 나눠 담은 글은 한 줄에 CDATA 가 여럿이다
                 {
                     boundPosition += bInRawText ? kRawTextEnd.size() : kRawTextBegin.size();
@@ -507,7 +508,7 @@ namespace sw
                 return bParsed;
             }
             [[nodiscard]] static bool parseText( const utf8* pText, float32& outValue ) { return StringUtil::parseFloat( StringUtil::trim( pText ), outValue ); }
-            [[nodiscard]] static bool parseText( const utf8* pText, bool& outValue ) { return StringUtil::tryParseBool( StringUtil::trim( pText ), outValue ); }
+            [[nodiscard]] static bool parseText( const utf8* pText, bool& outbValue ) { return StringUtil::tryParseBool( StringUtil::trim( pText ), outbValue ); }
             [[nodiscard]] static bool parseText( const utf8* pText, string& outValue )
             {
                 outValue = pText;
@@ -533,10 +534,7 @@ namespace sw
             return 2;
         }
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     struct XMLDocument::Impl
     {
         bool               _bSwAllocator{ XMLDocumentInternal::installSwAllocator() }; ///< `doc` 보다 먼저 선다(할당 함수를 먼저 바꾼다)
@@ -815,9 +813,9 @@ namespace sw
         setAttribute( pName, string( value ).c_str() );
     }
 
-    void XMLNode::setAttribute( const utf8* pName, bool value ) const
+    void XMLNode::setAttribute( const utf8* pName, bool bValue ) const
     {
-        setAttribute( pName, value ? "1" : "0" );
+        setAttribute( pName, bValue ? "1" : "0" );
     }
 
     void XMLNode::setName( const utf8* pName ) const
@@ -845,9 +843,9 @@ namespace sw
         setElementText( pNode, valueString.c_str() );
     }
 
-    void XMLNode::setValue( bool value ) const
+    void XMLNode::setValue( bool bValue ) const
     {
-        setValue( value ? "1" : "0" );
+        setValue( bValue ? "1" : "0" );
     }
 
     string XMLNode::toString() const
@@ -1111,19 +1109,19 @@ namespace sw
         return parseComposed( text, absPath.str(), context );
     }
 
-    bool XMLDocument::loadAsset( const AssetID& assetID, AssetReadOrigin* pOutOrigin )
+    bool XMLDocument::loadAsset( const AssetID& assetID, AssetReadOrigin* pOutOrigin, uint64* pOutContentHash )
     {
-        return loadAssetAs( assetID, AssetComposeContext::forDocument(), pOutOrigin, nullptr );
+        return loadAssetAs( assetID, AssetComposeContext::forDocument(), pOutOrigin, nullptr, pOutContentHash );
     }
 
-    bool XMLDocument::loadAssetAs( const AssetID& assetID, const AssetComposeContext& context, AssetReadOrigin* pOutOrigin, string* pOutBaseID )
+    bool XMLDocument::loadAssetAs( const AssetID& assetID, const AssetComposeContext& context, AssetReadOrigin* pOutOrigin, string* pOutBaseID, uint64* pOutContentHash )
     {
         const string_view relativePath = assetID.view();
         if ( relativePath.empty() )
             return setError( "empty path" );
         string          text;
         AssetReadOrigin origin;
-        if ( AssetIO::readTextAsset( assetID, text, &origin ) == false )
+        if ( AssetIO::readTextAsset( assetID, text, &origin, pOutContentHash ) == false )
         {
             // 읽기는 bool 하나라 없는 것과 못 읽은 것을 가르지 못한다. 진 경우에만 같은 찾기 규칙(`hasAsset`)으로 다시 묻는다.
             const bool                               bNotFound = AssetIO::hasAsset( assetID ) == false;
@@ -1198,6 +1196,27 @@ namespace sw
             context.addErrorAtLine( pLogID, findLine( node ), message );
         else
             context.addError( pLogID, "%#", XMLDocument::makeSourceError( _path, findLine( node ), message ) );
+    }
+
+    bool XMLSourceReporter::validateSchemaVersion( ValidationContext& context, const XMLNode& root, uint32 expectedVersion ) const
+    {
+        bool bVersioned{ false };
+        bool bValid{ true };
+        for ( XMLAttribute attribute = root.getFirstAttribute(); attribute.isValid(); attribute = attribute.getNext() )
+        {
+            if ( attribute.isNamed( kSchemaVersionKey ) == false )
+            {
+                bValid = failFormat( context, root, "%# has unknown attribute '%#'", root.getName(), attribute.getName() );
+                continue;
+            }
+            bVersioned = true;
+            int32 version{ 0 };
+            if ( StringUtil::parseInt( attribute.getValue(), version ) == false || version != static_cast<int32>( expectedVersion ) )
+                bValid = failFormat( context, root, "%# '%#' is not supported (expected %#)", kSchemaVersionKey, attribute.getValue(), expectedVersion );
+        }
+        if ( bVersioned == false )
+            bValid = failFormat( context, root, "%# needs %#", root.getName(), kSchemaVersionKey );
+        return bValid;
     }
 
     void XMLSourceText::addIssues( ValidationContext& context, const XMLNode& node, const ValidationContext& issues ) const

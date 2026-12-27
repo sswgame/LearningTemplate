@@ -44,7 +44,7 @@ namespace sw
             _breadcrumbSlotBase = breadcrumbSlotBase;
         }
         /** @brief `IRHIDevice::executeCommandList` 가 프레임 스트림에 끼워 넣는 리스트의 네이티브 버퍼입니다. */
-        VkCommandBuffer nativeCommandBuffer() const { return _entry._buffer; }
+        VkCommandBuffer getNativeCommandBuffer() const { return _entry._buffer; }
         void            beginCommandList() override;
         void            writeTimestamp( uint32 slotIndex ) override;
         void            beginEventMarker( const utf8* pName ) override;

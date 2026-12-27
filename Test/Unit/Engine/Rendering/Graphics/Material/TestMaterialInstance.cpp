@@ -39,7 +39,7 @@ namespace
         }
 
         static constexpr const utf8* kMaterial = R"(<?xml version="1.0" encoding="utf-8"?>
-<MaterialDef formatVersion="0" name="Sample" shaderPath="engine/shaders/pbr_lit.hlsl" surfaceModel="Lit" alphaMode="Opaque">
+<MaterialDef formatVersion="0" name="Sample" shaderPath="engine/shaders/surface/pbr_lit.hlsl" surfaceModel="Lit" alphaMode="Opaque">
 	<_properties>
 		<item name="_color" type="Color" defaultValue="1 1 1 1"/>
 		<item name="_roughness" type="Range" defaultValue="1" min="0.0" max="1.0"/>
@@ -48,7 +48,7 @@ namespace
 )";
 
         static constexpr const utf8* kTexturedMaterial = R"(<?xml version="1.0" encoding="utf-8"?>
-<MaterialDef formatVersion="0" name="Textured" shaderPath="engine/shaders/pbr_lit.hlsl" surfaceModel="Lit" alphaMode="Opaque">
+<MaterialDef formatVersion="0" name="Textured" shaderPath="engine/shaders/surface/pbr_lit.hlsl" surfaceModel="Lit" alphaMode="Opaque">
 	<_properties>
 		<item name="_color" type="Color" defaultValue="1 1 1 1"/>
 		<item name="_albedoMap" type="Texture2D"/>
@@ -201,10 +201,8 @@ SW_TEST_CASE( MaterialInstanceTest, FloatOverridesKeepTextForm )
 }
 
 /**
- * @brief [MaterialInstanceTest] 텍스처 칸 수(빈 칸 포함)가 셰이더 define MATERIAL_TEXTURE_COUNT 로 가고 인스턴스도 같은 값이다 — 웹 에뮬 셰이더 변형이 그 칸만 선언한다
- * @details 칸 셋 머티리얼의 웹 변형은 머티리얼 칸 t16..t18 만 남긴다(binding_texture.hlsli SW_MATERIAL_TEXTURE_SLOT_LIMIT). 텍스처 없는 머티리얼은 0 칸이다.
- *          웹 머티리얼 칸 예산과 패스 엔진 텍스처 몫의 합은 단계 텍스처 한도 안이다(넘는 머티리얼은 쿠킹이 #error 로 멈춘다).
- */
+ * @brief [MaterialInstanceTest] 텍스처 칸 수(빈 칸 포함)가 셰이더 define MATERIAL_TEXTURE_COUNT 로 가고 인스턴스도 같은 값이다 — 에뮬 셰이더 변형이 그 칸만 읽는다
+ * @details 칸 셋 머티리얼의 웹 변형은 머티리얼 칸 t16..t18 만 남긴다(binding_texture.hlsli SW_MATERIAL_TEXTURE_SLOT_LIMIT). 텍스처 없는 머티리얼은 0 칸이다. */
 SW_TEST_CASE( MaterialInstanceTest, TextureSlotCountReachesShaderDefine )
 {
     shared_ptr<Material> textured = Material::create();
@@ -218,6 +216,9 @@ SW_TEST_CASE( MaterialInstanceTest, TextureSlotCountReachesShaderDefine )
     // 레이아웃 리플렉션도 같은 칸 수로 컴파일한다(웹 머티리얼 셰이더는 칸 수가 없으면 #error 다).
     SW_EXPECT_EQUAL( size_t( 1 ), textured->getShaderLayoutDefines().size() );
     SW_EXPECT_TRUE( MaterialInstanceTestUtil::hasDefine( textured->getShaderLayoutDefines(), expected ) );
+    // 늘 붙는 define 은 원소 구조체의 칸을 바꾸므로(팀 색 마스크 · UV 이동) 레이아웃 리플렉션도 같이 정의한다. 빠지면 선언한 프로퍼티가 셰이더에 없다고 나온다.
+    textured->getPermutations()._listAlwaysDefine.push_back( "MATERIAL_TEAM_MASK" );
+    SW_EXPECT_TRUE( MaterialInstanceTestUtil::hasDefine( textured->getShaderLayoutDefines(), "MATERIAL_TEAM_MASK" ) );
 
     shared_ptr<Material> plain = Material::create();
     SW_REQUIRE_TRUE( plain->loadFromDetachedText( MaterialInstanceTestUtil::kMaterial ) );
@@ -226,9 +227,6 @@ SW_TEST_CASE( MaterialInstanceTest, TextureSlotCountReachesShaderDefine )
     formatTruncated( expectedPlain, "%#=0", kMaterialTextureCountDefine );
     SW_EXPECT_TRUE( MaterialInstanceTestUtil::hasDefine( plain->getCachedShaderDefines(), expectedPlain ) );
     SW_EXPECT_TRUE( plain->getPermutationHash() != textured->getPermutationHash() );
-
-    SW_EXPECT_TRUE( textured->getTextureSlotCount() <= shaderslot::wgpu::kMaterialTextureBudget );
-    SW_EXPECT_TRUE( shaderslot::wgpu::kMaterialTextureBudget + shaderslot::wgpu::kMaterialStageEngineTextureReserve <= shaderslot::wgpu::kStageTextureBudget );
 }
 
 /**
@@ -249,13 +247,16 @@ namespace
 {
     struct MaterialInstanceSwitchTestUtil
     {
-        /** @brief 런타임 스위치(Detail, 끔 키워드 있음) · 에셋 전용 스위치(Wet)를 선언한 부모입니다. */
+        /** @brief 런타임 스위치(Detail, 끔 키워드 있음) · 에셋 전용 스위치(Wet)를 선언하고 품질을 읽는다고 적은 부모입니다. */
         static constexpr const utf8* kSwitchMaterial = R"(<?xml version="1.0" encoding="utf-8"?>
-<MaterialDef formatVersion="0" name="Switches" shaderPath="engine/shaders/pbr_lit.hlsl" surfaceModel="Lit" alphaMode="Opaque">
+<MaterialDef formatVersion="0" name="Switches" shaderPath="engine/shaders/surface/pbr_lit.hlsl" surfaceModel="Lit" alphaMode="Opaque">
 	<_properties>
 		<item name="_color" type="Color" defaultValue="1 1 1 1"/>
 	</_properties>
 	<_permutations quality="High" shaderLOD="300" usage="StaticMesh">
+		<_alwaysDefines>
+			<item>MATERIAL_QUALITY_SWITCH</item>
+		</_alwaysDefines>
 		<_staticSwitches>
 			<item name="Detail" keyword="MATERIAL_DETAIL" keywordOff="MATERIAL_PLAIN" bEnabled="0" bShaderFeature="0"/>
 			<item name="Wet" keyword="MATERIAL_WET" bEnabled="0" bShaderFeature="1"/>
@@ -332,7 +333,8 @@ SW_TEST_CASE( MaterialInstanceTest, QueriesAnswerFromTheVariantDefines )
 
 /**
  * @brief [MaterialInstanceTest] 품질 define 은 에셋 품질과 품질 상한 중 낮은 쪽이고, 상한을 바꾸면 해시가 바뀌며 인스턴스 · 런타임 스위치 조합 · 기본 변형도 따른다
- * @details 언리얼 r.MaterialQualityLevel 처럼 플랫폼(Android = Medium)과 품질 단계가 상한을 낮춘다. 변이: 상한을 무시하면 둘째 묶음이, 상한으로 에셋 품질을 올리면 넷째 묶음이 진다.
+ * @details 언리얼 r.MaterialQualityLevel 처럼 플랫폼(Android = Medium)과 품질 단계가 상한을 낮춘다. 변이: 상한을 무시하면 둘째 묶음이, 상한으로 에셋 품질을 올리면 넷째 묶음이,
+ *          품질 define 을 모든 머티리얼에 얹으면 다섯째 묶음이 진다.
  */
 SW_TEST_CASE( MaterialInstanceTest, QualityDefineFollowsTheLowerOfAssetAndPlatform )
 {
@@ -373,6 +375,15 @@ SW_TEST_CASE( MaterialInstanceTest, QualityDefineFollowsTheLowerOfAssetAndPlatfo
     material->setQualityCap( MaterialQualityLevel::Epic, MaterialPermutation::kNoShaderLODCap );
     SW_EXPECT_TRUE( MaterialInstanceTestUtil::hasDefine( material->getCachedShaderDefines(), "MATERIAL_QUALITY=0" ) );
     SW_EXPECT_TRUE( MaterialInstanceTestUtil::hasDefine( material->getCachedShaderDefines(), "MATERIAL_QUALITY_LOW" ) );
+
+    // 5) 품질을 읽는다고 적지 않은 머티리얼(`MATERIAL_QUALITY_SWITCH` 없음)은 품질 define 이 없고 상한을 바꿔도 해시가 같다 — 단계마다 변형을 가르지 않는다.
+    shared_ptr<Material> plain = Material::create();
+    SW_REQUIRE_TRUE( plain->loadFromDetachedText( MaterialInstanceTestUtil::kMaterial ) );
+    const uint64 plainHash = plain->getPermutationHash();
+    plain->setQualityCap( MaterialQualityLevel::Low, MaterialPermutation::kNoShaderLODCap );
+    SW_EXPECT_FALSE( MaterialPermutation::hasDefineName( plain->getCachedShaderDefines(), "MATERIAL_QUALITY" ) );
+    SW_EXPECT_FALSE( MaterialPermutation::hasDefineName( plain->getCachedShaderDefines(), "MATERIAL_QUALITY_LOW" ) );
+    SW_EXPECT_TRUE( plain->getPermutationHash() == plainHash );
 }
 
 /**
@@ -423,7 +434,7 @@ namespace
     {
         /** @brief 키워드를 내는 Bool 칸(`_detailMask` → `MATERIAL_DETAIL_MASK`, 기본 끔)을 선언한 부모입니다. */
         static constexpr const utf8* kKeywordValueMaterial = R"(<?xml version="1.0" encoding="utf-8"?>
-<MaterialDef formatVersion="0" name="KeywordValue" shaderPath="engine/shaders/pbr_lit.hlsl" surfaceModel="Lit" alphaMode="Opaque">
+<MaterialDef formatVersion="0" name="KeywordValue" shaderPath="engine/shaders/surface/pbr_lit.hlsl" surfaceModel="Lit" alphaMode="Opaque">
 	<_properties>
 		<item name="_color" type="Color" defaultValue="1 1 1 1"/>
 		<item name="_detailMask" type="Bool" defaultValue="0" shaderKeyword="MATERIAL_DETAIL_MASK"/>
@@ -469,7 +480,7 @@ namespace
         static string makeParent( const utf8* pKeyword, const utf8* pColor )
         {
             StringBuilder text;
-            text.appendFormat( R"(<MaterialDef formatVersion="0" name="Reload" shaderPath="engine/shaders/pbr_lit.hlsl" surfaceModel="Lit" alphaMode="Opaque">
+            text.appendFormat( R"(<MaterialDef formatVersion="0" name="Reload" shaderPath="engine/shaders/surface/pbr_lit.hlsl" surfaceModel="Lit" alphaMode="Opaque">
 	<_properties>
 		<item name="_color" type="Color" defaultValue="%#"/>
 		<item name="_roughness" type="Range" defaultValue="1" min="0.0" max="1.0"/>

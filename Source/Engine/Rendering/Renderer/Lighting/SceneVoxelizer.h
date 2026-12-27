@@ -32,7 +32,7 @@ namespace sw
     struct MeshDynamicVertices;
 
     /** @brief 이번에 칠할 격자 하나입니다 — 장면, 복셀 버퍼 안의 자리, 그 자리에 이미 칠해진 지난 장면. */
-    struct SceneVoxelPaintTarget
+    struct SceneVoxelizeTarget
     {
         const SceneVoxelizeInput* _pScene{ nullptr };
         const SceneVoxelizeInput* _pPainted{ nullptr };                                      ///< 지금 자리에 칠해져 있는 장면 — nullptr 이면 격자 전체를 새로 칠한다
@@ -46,7 +46,7 @@ namespace sw
      * @brief GPU 가 칠할 일 한 벌입니다 — 네 디스패치(지우기 → 칠하기 → 되돌리기 → 움직이는 것 칠하기)의 입력 행과, 그 일이 읽는 메시의 정점 · 인덱스 자리입니다.
      * @details 움직이는 층이 없는 장면은 앞의 둘만 쓴다. 움직이는 층이 있으면 앞의 둘은 정적 사본에 쓰고, 되돌리기가 바뀐 구간의 정적 사본을 읽을 자리로 옮긴 뒤 움직이는 메시를 그 위에 칠한다.
      */
-    struct SceneVoxelPaintPlan
+    struct SceneVoxelizePlan
     {
         /** @brief 칠하기가 읽는 메시 하나입니다(같은 메시는 한 번). */
         struct MeshSpan
@@ -68,7 +68,7 @@ namespace sw
         vector<MeshSpan> _listMesh{};
         uint32           _vertexCount{ 0 }; ///< 위치 버퍼에 든 정점 수
         uint32           _indexCount{ 0 };  ///< 인덱스 버퍼에 든 인덱스 수
-        /// @brief `planPaint` 의 작업 배열입니다. 계획과 함께 프레임을 넘어 쥐어 칸을 다시 쓴다(`clear` 가 비운다).
+        /// @brief `planVoxelize` 의 작업 배열입니다. 계획과 함께 프레임을 넘어 쥐어 칸을 다시 쓴다(`clear` 가 비운다).
         unordered_map<const Mesh*, uint32> _mapSpanScratch{};
         vector<SceneVoxelGrid::CellRange>  _listRangeScratch{};
 
@@ -153,6 +153,6 @@ namespace sw
          * @brief 격자들을 칠할 일을 @p outPlan 에 짭니다 — 다시 칠할 구간마다 칸을 지우고, 구간에 닿는 메시를 구간 안만 칠한다. 행 배치는 `scene_voxelize.hlsl` 머리 주석이다.
          * @param outPlan 앞 내용을 지우고 채운다(저장소는 다시 쓴다). 장면이 그대로인 프레임(@p listTarget 이 빔)은 비운 채로 둔다 — `isEmpty` 가 참이다.
          */
-        static void planPaint( const vector<SceneVoxelPaintTarget>& listTarget, SceneVoxelPaintPlan& outPlan );
+        static void planVoxelize( const vector<SceneVoxelizeTarget>& listTarget, SceneVoxelizePlan& outPlan );
     };
 } // namespace sw

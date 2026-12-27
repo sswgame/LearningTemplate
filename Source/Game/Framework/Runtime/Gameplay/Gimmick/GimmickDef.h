@@ -46,15 +46,31 @@ namespace sw
     class XMLNode;
 
     /** @brief 매개변수 하나입니다. 이름과 적힌 문자열을 그대로 담으며, 숫자, 벡터, 이름으로 해석하는 것은 노드 종류가 정합니다. */
-    struct GimmickParamDef
+    REFLECT()
+    struct SW_GAME_API GimmickParamDef
     {
-        hashed_string _name{};
-        string        _text{};
-    };
-} // namespace sw
+        REFLECT_BODY();
 
-namespace sw
-{
+        PROPERTY()
+        hashed_string _name{};
+        PROPERTY()
+        string _text{};
+    };
+
+    /** @brief `<Node>` 의 칸입니다. id · kind 말고는 모두 노드 종류의 매개변수입니다. */
+    REFLECT()
+    struct SW_GAME_API GimmickNodeParams
+    {
+        REFLECT_BODY();
+
+        PROPERTY()
+        hashed_string _id{};
+        PROPERTY()
+        hashed_string _kind{};
+        PROPERTY( ExtraAttributes )
+        vector<GimmickParamDef> _listParam{};
+    };
+
     /** @brief 노드 하나입니다. 회로 안에서 유일한 id, 종류 이름, 매개변수를 담습니다. */
     struct SW_GAME_API GimmickNodeDef
     {
@@ -72,10 +88,7 @@ namespace sw
          */
         void applyParamsText( string_view text, vector<string_view>& outListBadPair );
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 배선 하나입니다. `from` 노드의 출력 포트에서 `to` 노드의 입력 포트로 이어집니다. `_bInvert` 가 켜져 있으면 값을 뒤집어서 넣습니다. */
     struct GimmickWireDef
     {
@@ -85,10 +98,7 @@ namespace sw
         hashed_string _toPort{};
         uint8         _bInvert{ SW_FALSE };
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class GimmickDef
      * @brief 노드와 배선의 목록입니다. 같은 입력 포트로 들어오는 배선이 여럿이면 OR 입니다.
@@ -103,7 +113,7 @@ namespace sw
             { ".circuit.xml", AssetSuffixRole::Plain },
         };
         /** @brief 이 에셋 종류입니다(등록은 `GimmickDef.cpp` 의 줄이 로더를 더한다). */
-        static constexpr AssetTypeDef kAssetType{ "GimmickDef", kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} };
+        static constexpr AssetTypeDesc kAssetType{ "GimmickDef", kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} };
 
         /** @brief XML 텍스트를 읽습니다. 테스트와 에디터에서 씁니다. */
         [[nodiscard]] bool loadFromDetachedText( string_view xmlText, string_view sourceName = {} );

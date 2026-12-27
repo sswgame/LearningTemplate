@@ -40,10 +40,7 @@ namespace sw
 
         bool isEmpty() const { return _moveID.empty(); }
     };
-} // namespace sw
 
-namespace sw
-{
     struct MonsterGrowthEvent;
 
     /** @brief 개체 하나(잡은 몬스터, 야생, 트레이너의 몬스터)입니다. 능력치 `_arrStat` 는 `MonsterInstance::computeStats` 가 채웁니다. */
@@ -91,6 +88,8 @@ namespace sw
         int32 getStat( MonsterStat stat ) const { return _arrStat[static_cast<size_t>( stat )]; }
         bool  isFainted() const { return _hp <= 0; }
         int32 countMoves() const;
+        /** @brief PP 가 남은 기술이 하나라도 있으면 true 입니다. 없으면 기술 명령이 발버둥이 됩니다(`MonsterBattleRules::makeStruggleMove`). */
+        bool hasUsableMove() const;
         /** @brief 노력치 여섯 칸의 합입니다(`kMaxEvTotal` 이하가 규칙이다). */
         int32 getEvTotal() const;
         /** @brief 이 기술을 가진 슬롯을 반환합니다. 없으면 비어 있습니다. */
@@ -140,8 +139,8 @@ namespace sw
          * @param context 계기(아이템 · 교환 · 없으면 성장)와 시간대 · 장소. 레벨 · 친밀도는 개체의 값을 씁니다(`EvolutionDef`).
          */
         static hashed_string findEvolution( const MonsterCollectorCatalog& catalog, const MonsterInstance& monster, EvolutionContext context );
-        /** @brief 종을 바꾸고 능력치를 다시 계산하며 새 종이 지금 레벨에 배우는 기술을 배웁니다(개체값, 노력치, 성격, 경험치는 그대로 둡니다). shortcut: 슬롯이 차 있으면 그 기술은 버린다, 잊을 칸을 묻는 흐름(`submitReplaceMove`)을 진화에도 열 때 올린다 */
-        [[nodiscard]] static bool evolve( const MonsterCollectorCatalog& catalog, MonsterInstance& inoutMonster, const hashed_string& targetSpeciesID );
+        /** @brief 종을 바꾸고 능력치를 다시 계산하며 새 종이 지금 레벨에 배우는 기술을 배웁니다(개체값, 노력치, 성격, 경험치는 그대로 둡니다). 배웠거나 슬롯이 차 막힌 기술은 @p outListEvent 에 더합니다. */
+        [[nodiscard]] static bool evolve( const MonsterCollectorCatalog& catalog, MonsterInstance& inoutMonster, const hashed_string& targetSpeciesID, vector<MonsterGrowthEvent>& outListEvent );
         /** @brief HP, PP, 상태이상을 모두 회복합니다(포켓몬 센터). */
         static void restore( MonsterInstance& inoutMonster );
 
@@ -153,10 +152,7 @@ namespace sw
         [[nodiscard]] static optional<MonsterInstance> breed( const MonsterCollectorCatalog& catalog, const MonsterInstance& first, const MonsterInstance& second,
                                                               DeterministicRandom32& random );
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 성장에서 일어난 일입니다. */
     struct MonsterGrowthEvent
     {
@@ -166,23 +162,20 @@ namespace sw
             LevelUp = 0,
             LearnedMove,
             MoveLearnBlocked, ///< 슬롯 네 개가 다 찼다. 게임이 "무엇을 잊을까"를 묻고 `learnMove( …, slot )` 을 호출한다
-            CanEvolve         ///< 레벨이나 친밀도 진화 조건이 맞았다(`_id` 는 진화할 종). 게임이 B 취소를 받고 `evolve` 를 호출한다
+            CanEvolve,        ///< 레벨이나 친밀도 진화 조건이 맞았다(`_id` 는 진화할 종). 게임이 B 취소를 받고 `evolve` 를 호출한다
         };
         hashed_string _id{}; ///< 기술이나 종의 id
         int32         _level{ 0 };
         Kind          _kind{ Kind::LevelUp };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 보관한 곳입니다. */
     enum class MonsterStoragePlace : uint8
     {
         Party = 0,
         Box,
-        Full,   ///< 파티도 박스도 가득 찼다
-        Refused ///< 카탈로그에 없는 개체다(`createMonster` 가 거절한 빈 개체 등). 넣으면 세이브가 읽히지 않는다
+        Full,    ///< 파티도 박스도 가득 찼다
+        Refused, ///< 카탈로그에 없는 개체다(`createMonster` 가 거절한 빈 개체 등). 넣으면 세이브가 읽히지 않는다
     };
 
     /**

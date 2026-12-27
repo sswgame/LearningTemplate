@@ -1,0 +1,53 @@
+<Prefab formatVersion="0" name="PushBlock">
+	<GameObject _schemaVersion="0" _name="PushBlock" _bActive="true">
+		<_listComponent>
+			<BoxCollider2DComponent _localID="17134987369502387536" _componentName="BoxCollider2DComponent"
+			                        _bActive="true"
+			                        _localPosition="0,0,0"
+			                        _localRotation="0,0,0"
+			                        _localScale="1,1,1"
+			                        _attachOwner="None"
+			                        _attachOwnerID="0"
+			                        _attachComponent="None"
+			                        _offsetPosition="0,0"
+			                        _halfExtents="0.5,0.5"
+			                        _layer="Default"
+			                        _bContinuous="false"
+			                        _bTrigger="false" />
+			<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
+			               _bActive="true"
+			               _localPosition="0,-0.5,0"
+			               _localRotation="0,0,0"
+			               _localScale="4.762,4.762,4.762"
+			               _attachOwner="None"
+			               _attachOwnerID="0"
+			               _attachComponent="#edcbb43a3dfead50"
+			               _meshID="guid:276e6d2c0f3c31ac0780b75026feb5db"
+			               _materialPath="guid:407602a47206e37eafa06b574ff724fa"
+			               _boundsRadius="0.257"
+			               _gpuSpinSeed="0"
+			               _bVisible="true" />
+			<InteractableComponent _localID="10644522701805113517" _componentName="InteractableComponent"
+			                       _bActive="true"
+			                       _interactionID="Push"
+			                       _catalogPath="guid:cdbf334b25664cdc5567e078412c810f"
+			                       _lastInteractor="0"
+			                       _priority="0"
+			                       _bEnabled="true" />
+			<GimmickTriggerComponent _localID="5906677949702648734" _componentName="GimmickTriggerComponent"
+			                        _bActive="true"
+			                        _defaultWeight="1"
+			                        _bCountTriggers="false">
+				<_requiredTags>
+					<_listTag />
+				</_requiredTags>
+				<_listOccupant />
+			</GimmickTriggerComponent>
+			<PushBlockComponent _localID="9641762837265305338" _componentName="PushBlockComponent"
+			                    _bActive="true"
+			                    _cellSize="1"
+			                    _moveTime="0.3"
+			                    _bPlanar2D="false" />
+		</_listComponent>
+	</GameObject>
+</Prefab>

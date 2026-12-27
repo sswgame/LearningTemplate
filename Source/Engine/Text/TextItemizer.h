@@ -12,7 +12,7 @@
 
 namespace sw
 {
-    struct FontFaceChain;
+    struct FontFallbackChain;
 
     class FontSubsystem;
 
@@ -40,11 +40,13 @@ namespace sw
         [[nodiscard]] static bool isLineTerminator( uint32 codepoint );
         /** @brief 폭 없는 문자(형식 문자 `isFormatControl` 과 결합 분음 U+0300..U+036F)인지 확인합니다. */
         static bool isZeroWidth( uint32 codepoint );
+        /** @brief 사용자 정의 영역(U+E000..U+F8FF)이면 true 입니다. 아이콘 글꼴의 글자라 읽을 말이 없다(`TextWidget::describeAccessible`). */
+        [[nodiscard]] static bool isPrivateUse( uint32 codepoint );
 
         /**
          * @brief @p text 를 런으로 나눠 @p outListRun 을 채웁니다(앞을 비웁니다). 같은 면과 방향이 이어지면 한 런입니다.
          * @details 런의 `_text` 는 @p text 의 부분이라 @p text 가 사는 동안만 유효하다. 연쇄가 비면 런이 없다.
          */
-        static void itemize( FontSubsystem& fontService, const FontFaceChain& chain, string_view text, vector<ShapingRun>& outListRun );
+        static void itemize( FontSubsystem& fontService, const FontFallbackChain& chain, string_view text, vector<ShapingRun>& outListRun );
     };
 } // namespace sw

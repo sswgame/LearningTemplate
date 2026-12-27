@@ -11,13 +11,15 @@
 #include "Core/Container/vector.h"
 #include "Core/Event/EventBuffer.h"
 #include "Core/Math/DeterministicRandom32.h"
+#include "Core/Math/Math.h"
 #include "Core/String/Name/hashed_string.h"
+#include "Core/Time/Countdown.h"
 #include "Core/Time/TimeSeconds.h"
 
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
 
-#include "Game/Framework/Kits/Genre/Horror/CoopScavenger/ScavengerCarry.h"
 #include "Game/Framework/Kits/Genre/Horror/CoopScavenger/ScavengerFacility.h"
+#include "Game/Framework/Kits/Genre/Horror/CoopScavenger/ScavengerInventory.h"
 #include "Game/Framework/Kits/Genre/Horror/CoopScavenger/ScavengerQuota.h"
 #include "Game/Framework/Runtime/Character/AI/SpawnDirector.h"
 #include "Game/Framework/Runtime/Character/Combat/Health/HealthStateMachine.h"
@@ -28,6 +30,7 @@
 namespace sw
 {
     struct ScavengerMoonDef;
+    struct ScavengerSensesDef;
 
     class Archive;
     class GameFlags;
@@ -44,7 +47,7 @@ namespace sw
     enum class ScavengerPhase : uint8
     {
         InOrbit = 0, ///< 궤도에 있다. 위성을 고르고 상점에서 산다
-        Landed       ///< 위성에 내렸다. 하루가 흐른다
+        Landed,      ///< 위성에 내렸다. 하루가 흐른다
     };
 
     /** @brief 명령의 결과입니다. */
@@ -59,23 +62,26 @@ namespace sw
         Blocked,       ///< 이어지지 않았거나 문이 잠겼다
         NotCompany,    ///< 회사 위성에서만 팔 수 있다
         InvalidItem,   ///< 그 사람이 들고 있지 않은 물건이다
-        NotOnShip      ///< 우주선 안에서만 할 수 있다
+        NotOnShip,     ///< 우주선 안에서만 할 수 있다
     };
 
     /** @brief 사람 하나입니다. */
     struct ScavengerCrewMember
     {
-        HealthStateMachine _healthMachine{};
-        ScavengerCarry     _carry{};
+        HealthStateMachine _healthStateMachine{};
+        ScavengerInventory _carry{};
         hashed_string      _areaID{};                   ///< 있는 곳이다(`ship`, `outside`, 시설 방)
         uint8              _bBodyRecovered{ SW_FALSE }; ///< 죽었고 시신이 우주선에 실렸다
+        uint8              _bLightOn{ SW_FALSE };       ///< 손전등을 켰다
+        float2             _facing{ 0.0f, 1.0f };       ///< 보는 방향(x, y = 월드 x, z)
+        hashed_string      _warnedAreaID{};             ///< 동료가 위협이 있다고 알린 곳이다(`_warnRemaining` 동안)
+        Countdown          _warnRemaining{};
 
-        bool isDead() const { return _healthMachine.isDead(); }
+        bool isDead() const { return _healthStateMachine.isDead(); }
+        /** @brief @p targetID 를 보고 있으면 true 입니다. 같은 곳이거나 열린 길로 이어진 곳을 마주 봅니다. 실내는 손전등이 있어야 보입니다. */
+        bool isWatching( const ScavengerFacility& facility, const hashed_string& targetID ) const;
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief `ScavengerEvent` 의 종류입니다(`ScavengerEvent::Kind`). 사건별 소리 표(`EnumArray`)의 키라 리플렉션합니다. */
     ENUM()
     enum class ScavengerEventKind : uint8
@@ -92,7 +98,7 @@ namespace sw
         ScrapSold,     ///< `_value` 는 받은 크레딧이다
         QuotaMet,      ///< `_value` 는 새 할당량이다
         QuotaMissed,   ///< 마감에 할당량을 못 채웠다. `_value` 는 채운 양이다
-        Count
+        Count,
     };
 
     /** @brief 판에서 일어난 일을 알리는 이벤트입니다. */
@@ -105,10 +111,7 @@ namespace sw
         Kind            _kind{ Kind::Routed };
         uint8           _bIndoor{ SW_FALSE };
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 빌려 쓰는 데이터 번들입니다. 모두 있어야 하며 원정보다 오래 살아야 합니다.
      * @details 날씨 · 위협 · 상점이 없는 판은 데이터가 정한다 — 날씨 줄이 없는 날씨 표, 항목이 없는 위협 표, 터미널 가게가 없는 가게 표를 준다.
@@ -121,14 +124,11 @@ namespace sw
         const ShopCatalog&      _shopCatalog;
         const ItemCatalog&      _itemCatalog;
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class ScavengerExpedition
      * @brief 리썰 컴퍼니의 규칙을 구현합니다. 화면, 몸, 몬스터 행동은 게임이 맡고, 이 클래스는 어디에 누가 무엇을 들고 있는지와 언제 무엇이 나오는지만 정합니다.
-     * @details - 날씨 값 `scrapValue`(고철 가치 배율)와 `threat`(위협 배율)를 읽는다. 0(없음)은 1 로 본다.
+     * @details - 날씨 값 `scrapValue`(고철 가치 배율)와 `threat`(위협 배율)를 읽는다. 날씨 표의 줄은 둘을 0 보다 크게 적어야 하고, 줄이 없는 표의 날씨는 1 로 본다.
      *          - 위협은 실내 감독과 실외 감독이 같은 테이블을 태그로 나눠 쓴다. 예산이 쌓이는 시간은 실제 초 x 위성 위험도 x 날씨 위협이다.
      *          - 자정(`departHour`)이 되거나 모두 죽으면 우주선이 저절로 뜬다. 우주선 밖에 남은 사람은 죽고, 우주선 안의 사람이 든 고철은 실린다.
      *          - 이륙할 때 죽은 사람마다 크레딧의 일정 비율을 벌금으로 낸다(시신을 실었으면 더 적은 비율). 모두 죽었으면 우주선 고철의 일정 비율을 잃는다.
@@ -152,7 +152,7 @@ namespace sw
          * @brief 새 원정을 엽니다. 회사 돈, 시계, 날씨, 플래그(시설 문 잠금 `<Facility unlockFlags>`)를 @p wallet · @p clock · @p weather · @p flags 로 빌립니다. 지갑은 시작 크레딧으로 맞추고, 시계와 날씨는 직접 흘리지 않습니다
          *        (공유 상태의 주인이 흘립니다). 내리면 그 위성의 날씨로 바꾸고, 떠나면 시계를 다음 날 도착 시각으로 넘깁니다.
          *        터미널에서 산 물건은 빌린 우주선 창고(@p shipStorage)에 들어가며, 창고는 원정보다 오래 살아야 합니다.
-         *        @p crewCount 가 1 보다 작거나 승무원 체력 설정이 범위 밖이면 오류를 남기고 nullopt 를 반환합니다(승무원 수를 1 로 올려 대신 시작하지 않는다).
+         *        @p crewCount 가 1 보다 작거나 승무원 체력 설정이 범위 밖이거나 날씨 줄에 두 배율이 없으면 오류를 남기고 nullopt 를 반환합니다(승무원 수를 1 로 올려 대신 시작하지 않는다).
          */
         [[nodiscard]] static optional<ScavengerExpedition> make( const ScavengerExpeditionData& data, Wallet& wallet, WorldClock& clock, WeatherState& weather, GameFlags& flags, Inventory& shipStorage,
                                                                  uint32 seed, int32 crewCount );
@@ -180,8 +180,28 @@ namespace sw
         /** @brief 피해를 주고, 체력이 실제로 받은 양을 반환합니다. */
         float32 applyDamage( int32 player, float32 amount );
         void    killPlayer( int32 player );
+        /** @brief 산 승무원을 지도의 곳 @p areaID 에 바로 세웁니다(문을 보지 않는다). 내려 있지 않거나 없는 곳이면 false 입니다. */
+        [[nodiscard]] bool placeCrew( int32 player, const hashed_string& areaID );
+        /** @brief 내려 있는 하루를 시계의 @p hour 시로 넘깁니다. 지난 시각이거나 자동 이륙 시각 이후면 false 입니다. */
+        [[nodiscard]] bool skipToHour( float32 hour );
         /** @brief 게임 쪽 위협이 사라졌음을 알립니다. */
         void notifyThreatDespawned( bool bIndoor, uint32 spawnID );
+        /** @brief 산 승무원이 보는 방향을 바꿉니다. 0 벡터는 무시합니다. */
+        void setFacing( int32 player, const float2& facing );
+        /** @brief 산 승무원의 손전등을 켜고 끕니다(손전등이 있는지는 게임이 판단합니다). */
+        void toggleLight( int32 player );
+        /**
+         * @brief @p speaker 가 @p listThreatArea 의 위협을 말로 알립니다. 들은 사람은 가장 가까운 위협의 자리를 `warnTime` 동안 기억합니다.
+         * @details 무전기(@p bRadio)가 있으면 거리와 상관없이, 없으면 `voiceRange` 안의 산 사람만 듣습니다.
+         * @return 들은 사람 수입니다.
+         */
+        int32 warnCrew( int32 speaker, const vector<hashed_string>& listThreatArea, bool bRadio );
+        /** @brief @p player 가 기억하는 경고의 위협 자리까지 칸 수입니다(0 은 같은 칸). 내려 있지 않거나 죽었거나 경고가 없으면 없음입니다. */
+        optional<int32> computeWarningSteps( int32 player ) const;
+        /** @brief @p viewer 의 화면이 보이는 승무원입니다. 죽었으면 @p selected(죽었으면 다음 산 사람, 관전), 우주선에 있으면 고른 산 사람(지도 · 카메라 안내), 아니면 자신입니다. */
+        int32 findViewCrew( int32 viewer, int32 selected ) const;
+        /** @brief @p after 다음의 산 승무원입니다. 아무도 살아 있지 않으면 @p after 입니다. */
+        int32 findNextLivingCrew( int32 after ) const;
 
         /** @brief 회사에서 우주선 고철을 모두 팔고 받은 크레딧을 반환합니다(회사가 아니면 0 이고 @p outResult 에 사유를 담습니다). */
         int32 sellAllShipScrap( ScavengerActionResult& outResult );
@@ -198,11 +218,13 @@ namespace sw
          */
         SW_DECLARE_STATE_IO();
 
-        ScavengerPhase           getPhase() const { return _phase; }
-        const ScavengerMoonDef*  getMoon() const { return _pMoon; }
-        const ScavengerQuota&    getQuota() const { return _quota; }
-        int64                    getCredits() const;
-        const ScavengerFacility& getFacility() const { return _facility; }
+        ScavengerPhase          getPhase() const { return _phase; }
+        const ScavengerMoonDef* getMoon() const { return _pMoon; }
+        const ScavengerQuota&   getQuota() const { return _quota; }
+        /** @brief 카탈로그의 `<Senses>` 입니다. */
+        const ScavengerSensesDef& getSensesSettings() const;
+        int64                     getCredits() const;
+        const ScavengerFacility&  getFacility() const { return _facility; }
         /** @brief 터미널 상점(값 · 재고 · 살 수 있는지)입니다. 가게 id 는 카탈로그의 `getTerminalShopID` 입니다. */
         const ShopManager&            getShop() const { return _shop; }
         const vector<ScavengerScrap>& getShipScrap() const { return _listShipScrap; }

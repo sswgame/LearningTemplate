@@ -89,15 +89,15 @@ namespace sw
         }
         void serializeGameState( StateIO& io ) override
         {
-            io.header( FormatDesc{ "TGMC" } );
+            io.header( StateFormatDesc{ "TGMC" } );
             io.value( _handValue );
-            io.check( _handValue >= 0 );
+            io.validate( _handValue >= 0 );
             io.end();
             const bool bReadOk = io.isWriting() == false && io.isOk();
             if ( bReadOk == false || _viewPath.empty() )
                 return;
             const RuleViewDef* const pView = _pViews->find( hashed_string( "marine" ) );
-            if ( io.check( pView != nullptr ) == false )
+            if ( io.validate( pView != nullptr ) == false )
                 return;
             _pBound = _pViews.get();
             _pView  = pView;

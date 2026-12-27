@@ -6,11 +6,12 @@
 #include "Core/Base/Macros.h"
 #include "Core/Base/StdHeaders.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Base/atomic.h"
 #include "Core/Base/expected.h"
-#include "Core/Concurrency/atomic.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/Container/map.h"
 #include "Core/Container/set.h"
+#include "Core/Container/span.h"
 #include "Core/Container/string.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
@@ -45,7 +46,7 @@ namespace sw
         Engine = 0,
         Game,
         Editor, ///< 에디터 UI 문구입니다. 에디터 모듈이 로드하고 언로드하며 배포본에는 없습니다.
-        Module  ///< 키트 모듈이 올린 프로젝트입니다(`SW_LOCALIZATION_PROJECT`). 모듈이 내려가면 `syncModuleProjects` 가 뗀다
+        Module, ///< 키트 모듈이 올린 프로젝트입니다(`SW_LOCALIZATION_PROJECT`). 모듈이 내려가면 `syncModuleProjects` 가 뗀다
     };
 
     /**
@@ -58,7 +59,7 @@ namespace sw
     {
         static constexpr const utf8* kEntryKind = "Localization module project";
 
-        const utf8* _pProjectPath; ///< 프로젝트 에셋 id(`engine/localization/kits/chat/chat.locproject.xml`)
+        const utf8* _pProjectPath; ///< 프로젝트 에셋 id(`common/localization/kits/chat/chat.locproject.xml`)
 
         const utf8* getEntryName() const { return _pProjectPath; }
         /** @brief 등록 목록입니다. 함수 정적이라 다른 DLL 의 정적 등록자가 먼저 와도 비어 있는 채로 선다. 모듈 로더 스레드가 올려 잠금을 든다. */
@@ -70,11 +71,8 @@ namespace sw
     };
 
     /** @brief 키트 모듈이 두는 현지화 프로젝트 정적 등록자입니다(모듈이 내려가면 뺀다). */
-    SW_DEFINE_NAMED_ENTRY_REGISTRAR( LocalizationModuleProjectRegistrar, LocalizationModuleProject );
-} // namespace sw
+    SW_DEFINE_NAMED_ENTRY_AUTO_REGISTER( LocalizationModuleProjectAutoRegister, LocalizationModuleProject );
 
-namespace sw
-{
     /**
      * @class LocalizationSubsystem
      * @brief 문화권 테이블과 로컬라이제이션 프로젝트(원문 테이블 + 문화권 번역 테이블)를 로드해 키를 지금 문화권의 텍스트로 바꾸고, 문화권에 맞춰 메시지를 포맷합니다.
@@ -90,13 +88,13 @@ namespace sw
         REFLECT_BODY( DevOnly );
 
         /** @brief 서브시스템 이름입니다. 종료할 것이 없고 수명(서비스 범위 — 엔진 범위보다 먼저 서고 나중에 사라진다)은 컬렉션이 정한다. */
-        SW_SUBSYSTEM_NAME( "Localization" );
+        SW_SUBSYSTEM_NAME( "Localization", MemoryTag::EngineMisc );
         static constexpr SubsystemSimulationState kSimulationState = SubsystemSimulationState::presentation(); ///< 키에 싣지 않는다: 표시 글
 
         /** @brief 엔진의 언어 관리자로 섭니다 — 이 뒤로 언어를 바꾸면 엔진의 에셋 조건(`locale` 축)이 따라간다. */
         SubsystemInitResult initializeSubsystem() override;
         void                resetGameInstanceState( GameInstanceBoundary boundary ) override;
-        const utf8*         findGameInstanceState() const override;
+        const utf8*         findGameInstanceStateName() const override;
 
         using LanguageChangedCallback = sw::Delegate<void( string_view oldLanguage, string_view newLanguage )>;
 
@@ -154,10 +152,10 @@ namespace sw
          */
         void copyStateFrom( const LocalizationSubsystem& source );
         /**
-         * @brief 바뀐 파일이 로드한 프로젝트의 것이면 그 프로젝트를 다시 읽습니다(핫 리로드).
+         * @brief 바뀐 파일이 로드한 프로젝트의 것이면 그 프로젝트를 다시 읽습니다(핫 리로드). 디스크 경로는 어느 프로젝트와도 맞지 않아 에셋 id 형식만 받는다.
          * @return 다시 읽었으면 `Reloaded`, 로드한 프로젝트의 파일이 아니면 `NotTracked`, 다시 읽지 못했으면(오류를 남기고 이전 글을 지켰다) `Failed`
          */
-        [[nodiscard]] ReloadResult reloadChangedFile( string_view changedPath );
+        [[nodiscard]] ReloadResult reloadChangedFile( const AssetID& changedID );
         /** @brief 그 경로가 로드한 프로젝트의 파일(프로젝트, 원문 테이블, 번역 테이블)인지 확인합니다. */
         bool isProjectFile( string_view path ) const;
 
@@ -176,7 +174,8 @@ namespace sw
 
         /**
          * @brief 게임 프로젝트를 로드하고(앞의 게임 프로젝트는 언로드합니다) 활성 언어와 폴백 언어를 정합니다. 순서는 명령줄 `-lang`, @p defaultLanguage, 폴백, 아무 언어입니다.
-         * @return 프로젝트를 로드했으면 true 입니다.
+         *        그 프로젝트가 이미 올라 있고 파일이 그대로면 다시 읽지 않습니다(게임 다시 시작).
+         * @return 프로젝트가 올라 있으면 true 입니다.
          * @details 언어 기본값은 코드에 두지 않는다 — 게임은 `GameSettings` 의 기본 · 폴백 언어를 넘긴다.
          */
         [[nodiscard]] bool initialize( const AssetID& assetID, string_view defaultLanguage, string_view fallbackLanguage );
@@ -263,6 +262,7 @@ namespace sw
             vector<TranslationTable>             _listTranslation;
             LocalizationScope                    _scope{ LocalizationScope::Game };
             vector<string>                       _listCookedCulture; ///< 쿠킹본으로 올렸으면 쿠킹된 문화권(`collectCookedCultures`), 소스로 올렸으면 비었다
+            uint64                               _contentHash{ 0 };  ///< 읽은 파일들(`_listFilePath`)의 글 해시입니다. 다시 올릴 때 같으면 해석하지 않는다(`isGameProjectUnchanged`)
             map<string, LocalizationBinaryTable> _mapCookedTable;    ///< 쿠킹본으로 올린 프로젝트의 읽은 이진 표 — 조회 사슬에 든 문화권만
         };
 
@@ -278,8 +278,11 @@ namespace sw
         /** @brief 쿠킹본 구성의 읽기입니다 — 프로젝트 파일만 읽고 쿠킹된 문화권을 적는다. 이진 표는 `syncCookedTables` 가 사슬을 보고 읽는다. */
         [[nodiscard]] static bool readCookedProject( const AssetID& assetID, MountedProject& outProject );
         /** @brief `mountProject` 의 본문입니다. @p source 가 무엇을 읽을지 정한다(테스트가 쿠킹본 길을 고른다). */
-        FUNCTION( DevOnly )
-        [[nodiscard]] bool mountProjectFrom( const AssetID& assetID, LocalizationScope scope, ContentSource source );
+        [[nodiscard]] FUNCTION( DevOnly ) bool mountProjectFrom( const AssetID& assetID, LocalizationScope scope, ContentSource source );
+        /** @brief 읽은 프로젝트들을 한 번에 올립니다 — 키 충돌 검사 · 실행 표 다시 짓기 · 알림이 묶음에 한 번이다. 충돌이 있으면 오류를 남기고 하나도 올리지 않는다. */
+        [[nodiscard]] bool mountReadProjects( vector<MountedProject>&& listIncoming );
+        /** @brief 게임 범위에 @p assetID 의 프로젝트 하나만 올라 있고 그 파일들의 글이 올릴 때와 같은지입니다. */
+        [[nodiscard]] bool isGameProjectUnchanged( const AssetID& assetID ) const;
         /**
          * @brief 쿠킹본으로 올린 프로젝트의 이진 표를 지금 조회 사슬에 맞춥니다 — 사슬에 든 것은 읽고 빠진 것은 내린 뒤 실행 테이블을 다시 채운다.
          * @details 읽기는 잠금 밖에서 한다(잠금은 잎 잠금). 사슬을 바꾼 함수가 알림 전에 부른다. 읽지 못한 표는 오류를 남기고 사슬의 다음 문화권으로 넘어간다.
@@ -288,9 +291,9 @@ namespace sw
         /**
          * @brief 올린 프로젝트 · 낱개 표에 들어올 것을 더한 키 전체에서 "같은 64 비트 해시, 다른 키" 를 찾습니다(`_mutex` 를 잡은 상태에서 부릅니다).
          * @details 실행 표는 해시로만 열려 충돌하면 나중 것이 조용히 이긴다. 그래서 들이기 전에 검사하고 지면 들이지 않는다.
-         *          @p pIncomingProject 와 이름 · 경로가 같은 올린 프로젝트는 건너뛴다(그것을 바꿔 넣는 중이다). 쿠킹된 이진 표는 키 글이 없어 쿠킹 때 검사한다.
+         *          @p listIncoming 과 이름 · 경로가 같은 올린 프로젝트는 건너뛴다(그것을 바꿔 넣는 중이다). 쿠킹된 이진 표는 키 글이 없어 쿠킹 때 검사한다.
          */
-        [[nodiscard]] expected<void> validateKeyHashesLocked( const MountedProject* pIncomingProject, const TranslationTable* pIncomingLoose ) const SW_REQUIRES_LOCK( _mutex );
+        [[nodiscard]] expected<void> validateKeyHashesLocked( span<const MountedProject> listIncoming, const TranslationTable* pIncomingLoose ) const SW_REQUIRES_LOCK( _mutex );
         /** @brief @p incoming 의 항목을 그 언어의 낱개 테이블에 덮고 표를 다시 짓습니다. 키 해시가 다른 키와 겹치면 오류를 남기고 false 이며 아무것도 바꾸지 않습니다. */
         [[nodiscard]] bool mergeLooseTable( string_view languageCode, const TranslationTable& incoming );
         /** @brief 읽은 문화권 테이블을 들이고 실행 테이블 · 조회 순서를 다시 만듭니다(`_mutex` 밖에서 부릅니다). */
@@ -300,7 +303,7 @@ namespace sw
         /** @brief 조회 순서를 다시 계산합니다(`_mutex` 를 잡은 상태에서 부릅니다). */
         void rebuildLookupChainLocked() SW_REQUIRES_LOCK( _mutex );
         /** @brief 그 코드의 실행 테이블입니다. 없으면 만듭니다(`_mutex` 를 잡은 상태에서 부릅니다). */
-        StringTable& getOrCreateTableLocked( const string& code );
+        StringTable& getOrCreateTableLocked( const string& code ) SW_REQUIRES_LOCK( _mutex );
         /** @brief 미리 구한 해시로 조회 사슬을 한 번 훑습니다. */
         const utf8* findByHash( uint64 keyHash ) const;
         /** @brief 텍스트 버전을 올리고 콜백을 부릅니다. */
@@ -351,7 +354,7 @@ namespace sw
 /**
  * @brief 키트 모듈의 현지화 프로젝트를 등록합니다(그 모듈의 .cpp, 파일 범위). @p id 는 정적 이름 조각이고 @p ProjectPathLiteral 은 프로젝트 에셋 id 입니다.
  * @code
- *     SW_LOCALIZATION_PROJECT( Chat, "engine/localization/kits/chat/chat.locproject.xml" );
+ *     SW_LOCALIZATION_PROJECT( Chat, "common/localization/kits/chat/chat.locproject.xml" );
  * @endcode
  */
-#define SW_LOCALIZATION_PROJECT( id, ProjectPathLiteral ) SW_STATIC_REGISTRATION( localizationProject, ::sw::LocalizationModuleProject, ::sw::LocalizationModuleProjectRegistrar, id, ProjectPathLiteral )
+#define SW_LOCALIZATION_PROJECT( id, ProjectPathLiteral ) SW_STATIC_REGISTRATION( localizationProject, ::sw::LocalizationModuleProject, ::sw::LocalizationModuleProjectAutoRegister, id, ProjectPathLiteral )

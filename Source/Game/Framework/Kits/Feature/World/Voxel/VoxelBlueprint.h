@@ -19,10 +19,7 @@ namespace sw
         VoxelCoord      _offset{};
         VoxelBlockIndex _block{ kVoxelAirBlock };
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class VoxelBlueprint
      * @brief 떠 둔 블록들입니다. 공기는 담지 않아 붙여넣기가 빈 칸으로 남의 블록을 지우지 않습니다.

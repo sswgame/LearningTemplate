@@ -7,6 +7,7 @@
 #include "Core/String/StringBuilder.h"
 
 #include "Engine/Base/WorldOrigin.h"
+#include "Engine/Rendering/Graphics/Mesh/MeshAssetFormat.h"
 #include "Engine/Rendering/Visual/Component/MeshComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
@@ -28,11 +29,6 @@ namespace sw
         linkGameMode( gameMode );
         _buildingIndex = buildingIndex;
         _shownKey      = -1;
-    }
-
-    bool CityBuildingViewComponent::hasModel( const RuleViewCatalog& views, const CityBuildingDef& def )
-    {
-        return findView( views, def, 0, true ) != nullptr;
     }
 
     const RuleViewDef* CityBuildingViewComponent::findView( const RuleViewCatalog& views, const CityBuildingDef& def, int32 level, bool bInhabited )
@@ -73,7 +69,7 @@ namespace sw
         if ( key == _shownKey )
             return;
 
-        // 모델이 있는 건물은 바닥 가운데를 칸 묶음 가운데에, 정면을 카메라(남쪽 −Z) 쪽으로 돌려 둔다. 밭 · 조각상은 색 상자 그대로다.
+        // 모델이 있는 건물은 바닥 가운데를 칸 묶음 가운데에, 정면을 카메라(남쪽 −Z) 쪽으로 돌려 둔다. 줄이 없는 밭은 색 상자 그대로다.
         const CityBuildingDef& def    = *pBuilding->_pDef;
         const float32          size   = static_cast<float32>( def._size );
         const float3           center = float3{ static_cast<float32>( pBuilding->_origin._x ) + size * 0.5f, 0.0f, static_cast<float32>( pBuilding->_origin._y ) + size * 0.5f };
@@ -92,7 +88,7 @@ namespace sw
             const bool               bLevelHeight = def._kind == CityBuildingKind::House && bInhabited;
             const CityHouseLevelDef* pLevel       = bLevelHeight ? pGameMode->findCatalog()->findHouseLevel( pBuilding->_level ) : nullptr; // 열린 판은 카탈로그를 쥐고 있다
             const float32            height       = pLevel != nullptr ? pLevel->_blockHeight : def._blockHeight;
-            pMesh->setMeshID( def._kind == CityBuildingKind::Decoration ? "Cylinder" : "Cube" );
+            pMesh->setMeshID( def._kind == CityBuildingKind::Decoration ? MeshAssetFormat::kBuiltinCylinder : MeshAssetFormat::kBuiltinCube );
             pMesh->setLocalScale( float3{ size - _blockInset, height, size - _blockInset } );
             pMesh->setLocalPosition( origin.toLocal( center + float3{ 0.0f, height * 0.5f, 0.0f } ) );
         }

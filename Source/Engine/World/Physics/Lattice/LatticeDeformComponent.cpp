@@ -16,7 +16,7 @@
 #include "Engine/World/Object/GameObject/Tick/TickContext.h"
 #include "Engine/World/Physics/Field/ForceFieldSubsystem.h"
 
-#include "mesh/mesh_modifier_math.hlsli" // SW_MODIFIER_LATTICE(GPU 실행기와 한 벌)
+#include "shared/mesh/mesh_modifier_math.hlsli" // SW_MODIFIER_LATTICE(GPU 실행기와 한 벌)
 
 namespace sw
 {
@@ -24,9 +24,9 @@ namespace sw
     {
         struct LatticeDeformComponentInternal
         {
-            static constexpr float32 kMaxStepSeconds  = 1.0f / 120.0f; ///< 용수철 적분 한 걸음의 상한
-            static constexpr float32 kMaxFrameSeconds = 0.1f;          ///< 긴 프레임은 잘라 낸다(걸음 수 상한)
-            static constexpr float32 kRestThreshold   = 1e-3f;         ///< 변위 · 속도가 이 아래면 멎은 것
+            static constexpr float32 kMaxStepSeconds  = 1.0f / 120.0f;            ///< 용수철 적분 한 걸음의 상한
+            static constexpr float32 kMaxFrameSeconds = 0.1f;                     ///< 긴 프레임은 잘라 낸다(걸음 수 상한)
+            static constexpr float32 kRestThreshold   = MathUtil::kCoarseEpsilon; ///< 변위 · 속도가 이 아래면 멎은 것
 
             static float3 divideBySize( const float3& value, const float3& size )
             {
@@ -46,6 +46,7 @@ namespace sw
         , _reserved{ 0 }
         , _listOffset{}
         , _listVelocity{}
+        , _listAcceleration{}
         , _sourceMesh{}
         , _deformMesh{}
     {
@@ -77,10 +78,12 @@ namespace sw
         Component::onTick( context );
         if ( _bRejected != SW_FALSE )
             return;
-        const bool     bWasAtRest = _bAtRest != SW_FALSE;
-        vector<float3> listAcceleration;
-        collectAcceleration( listAcceleration );
-        step( context.getDeltaTime().count(), listAcceleration );
+        const bool   bWasAtRest = _bAtRest != SW_FALSE;
+        const size_t pointCount = static_cast<size_t>( getCountX() ) * getCountY() * getCountZ();
+        const bool   bPushed    = collectAcceleration( _listAcceleration );
+        const bool   bAwake     = bWasAtRest == false || _listOffset.size() != pointCount;
+        if ( bAwake || bPushed )
+            step( context.getDeltaTime().count(), _listAcceleration ); // 멎은 격자는 미는 힘이 생길 때까지 적분하지 않는다
         // 멎어 있고 이미 걸었으면 올리지 않는다
         const MeshComponent* pMesh   = getOwner().getComponent<MeshComponent>();
         const bool           bStayed = bWasAtRest && isAtRest();
@@ -101,7 +104,7 @@ namespace sw
         const float3   size  = _boxMax - _boxMin;
         const float3   push  = toBoxRatio( velocity, world, size );
         vector<float3> listIdentity;
-        LatticeDeform::buildIdentity( getCountX(), getCountY(), getCountZ(), listIdentity );
+        LatticeDeform::populateIdentity( getCountX(), getCountY(), getCountZ(), listIdentity );
         for ( size_t index = 0; index < listIdentity.size() && index < _listVelocity.size(); ++index )
         {
             const float3  position = float3::transform( _boxMin + float3::multiply( listIdentity[index], size ), world );
@@ -118,7 +121,7 @@ namespace sw
             return;
         const float4x4 world     = pMesh->getWorldMatrix();
         const float3   center    = float3::transform( ( _boxMin + _boxMax ) * 0.5f, world );
-        const float3   direction = ( center - sourcePosition ).normalize();
+        const float3   direction = ( center - sourcePosition ).normalized();
         const float32  reach     = float3::transformVector( _boxMax - _boxMin, world ).getLength();
         applyImpulse( center - direction * ( reach * 0.5f ), reach, direction * _hitSpeed );
         playSquash();
@@ -191,9 +194,9 @@ namespace sw
         _bAtRest = bRest ? SW_TRUE : SW_FALSE;
     }
 
-    void LatticeDeformComponent::buildControlPoints( vector<float3>& outListPoint ) const
+    void LatticeDeformComponent::rebuildControlPoints( vector<float3>& outListPoint ) const
     {
-        LatticeDeform::buildIdentity( getCountX(), getCountY(), getCountZ(), outListPoint );
+        LatticeDeform::populateIdentity( getCountX(), getCountY(), getCountZ(), outListPoint );
         float32 squash = 0.0f;
         if ( _bSquashPlaying != SW_FALSE )
         {
@@ -237,18 +240,18 @@ namespace sw
         return LatticeDeformComponentInternal::divideBySize( float3::transformVector( worldVector, world.inverseAffine() ), boxSize );
     }
 
-    void LatticeDeformComponent::buildProgram( const AABB& box, int32 countX, int32 countY, int32 countZ, const vector<float3>& listPoint, vector<float4>& outProgram )
+    void LatticeDeformComponent::rebuildProgram( const AABB& box, int32 countX, int32 countY, int32 countZ, const vector<float3>& listPoint, vector<float4>& outListProgram )
     {
-        outProgram.clear();
-        outProgram.push_back( float4{ 1.0f, 0.0f, 0.0f, 0.0f } ); // 머리: 기록 하나
-        const size_t recordStart = MeshDeformProgram::appendRecord( outProgram, SW_MODIFIER_LATTICE, 0u, box, float4x4{} );
-        const size_t paramStart  = outProgram.size();
+        outListProgram.clear();
+        outListProgram.push_back( float4{ 1.0f, 0.0f, 0.0f, 0.0f } ); // 머리: 기록 하나
+        const size_t recordStart = MeshDeformProgram::appendRecord( outListProgram, SW_MODIFIER_LATTICE, 0u, box, float4x4{} );
+        const size_t paramStart  = outListProgram.size();
         // 매개변수는 해상도 셋(에디터 모디파이어와 같은 배치), 그 뒤가 입력 블록이다
-        outProgram.push_back( float4{ static_cast<float32>( countX ), 0.0f, 0.0f, 0.0f } );
-        outProgram.push_back( float4{ static_cast<float32>( countY ), 0.0f, 0.0f, 0.0f } );
-        outProgram.push_back( float4{ static_cast<float32>( countZ ), 0.0f, 0.0f, 0.0f } );
-        LatticeDeform::packInputs( box, countX, countY, countZ, listPoint, outProgram );
-        outProgram[recordStart]._y = static_cast<float32>( outProgram.size() - paramStart );
+        outListProgram.push_back( float4{ static_cast<float32>( countX ), 0.0f, 0.0f, 0.0f } );
+        outListProgram.push_back( float4{ static_cast<float32>( countY ), 0.0f, 0.0f, 0.0f } );
+        outListProgram.push_back( float4{ static_cast<float32>( countZ ), 0.0f, 0.0f, 0.0f } );
+        LatticeDeform::packInputs( box, countX, countY, countZ, listPoint, outListProgram );
+        outListProgram[recordStart]._y = static_cast<float32>( outListProgram.size() - paramStart );
     }
 
     int32 LatticeDeformComponent::getCountX() const
@@ -307,7 +310,7 @@ namespace sw
         return true;
     }
 
-    void LatticeDeformComponent::collectAcceleration( vector<float3>& outListAcceleration ) const
+    bool LatticeDeformComponent::collectAcceleration( vector<float3>& outListAcceleration ) const
     {
         outListAcceleration.clear();
         const MeshComponent*     pMesh    = getOwner().getComponent<MeshComponent>();
@@ -315,16 +318,23 @@ namespace sw
         const bool               bReady   = pMesh != nullptr && pManager != nullptr;
         const bool               bDriven  = _deformMesh != nullptr && _fieldResponse > 0.0f;
         if ( bReady == false || bDriven == false )
-            return;
+            return false;
         const ForceFieldSubsystem& forceField = pManager->getSubsystem<ForceFieldSubsystem>();
-        const float4x4             world      = pMesh->getWorldMatrix();
-        const float3               size       = _boxMax - _boxMin;
-        LatticeDeform::buildIdentity( getCountX(), getCountY(), getCountZ(), outListAcceleration );
+        if ( forceField.hasSource() == false )
+            return false;
+        const float4x4 world        = pMesh->getWorldMatrix();
+        const float4x4 worldToLocal = world.inverseAffine();
+        const float3   size         = _boxMax - _boxMin;
+        bool           bPushed{ false };
+        LatticeDeform::populateIdentity( getCountX(), getCountY(), getCountZ(), outListAcceleration );
         for ( float3& value : outListAcceleration )
         {
-            const float3 position = float3::transform( _boxMin + float3::multiply( value, size ), world );
-            value                 = toBoxRatio( forceField.computeAirVelocity( position, float3{} ), world, size ) * _fieldResponse;
+            const float3 position    = float3::transform( _boxMin + float3::multiply( value, size ), world );
+            const float3 airVelocity = forceField.computeAirVelocity( position, float3{} );
+            bPushed                  = bPushed || airVelocity.getLengthSquared() > 0.0f;
+            value                    = LatticeDeformComponentInternal::divideBySize( float3::transformVector( airVelocity, worldToLocal ), size ) * _fieldResponse;
         }
+        return bPushed;
     }
 
     void LatticeDeformComponent::uploadProgram()
@@ -335,9 +345,9 @@ namespace sw
         if ( isAttached( *pMesh ) == false && attachMesh( *pMesh ) == false )
             return;
         vector<float3> listPoint;
-        buildControlPoints( listPoint );
+        rebuildControlPoints( listPoint );
         vector<float4> listProgram;
-        buildProgram( AABB{ _boxMin, _boxMax }, getCountX(), getCountY(), getCountZ(), listPoint, listProgram );
+        rebuildProgram( AABB{ _boxMin, _boxMax }, getCountX(), getCountY(), getCountZ(), listPoint, listProgram );
         _deformMesh->setGPUDeformProgram( listProgram );
     }
 } // namespace sw

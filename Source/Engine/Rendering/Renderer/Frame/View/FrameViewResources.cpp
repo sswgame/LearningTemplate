@@ -7,6 +7,7 @@
 #include "Engine/Rendering/Renderer/Frame/View/FrameViewResources.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Base/Duration.h"
 #include "Core/Base/EnumUtil.h"
 #include "Core/Log/LogOnce.h"
 #include "Core/Math/MathUtil.h"
@@ -17,8 +18,9 @@
 #include "Engine/Rendering/Graphics/RHI/IRHIDevice.h"
 #include "Engine/Rendering/Graphics/RHI/RHIFormatInfo.h"
 #include "Engine/Rendering/Graphics/RHI/RHITextureDesc.h"
-#include "Engine/Rendering/Renderer/Extension/FrameExtensionHost.h"
+#include "Engine/Rendering/Renderer/Extension/FrameExtensionPasses.h"
 #include "Engine/Rendering/Renderer/Frame/AttachmentNames.h"
+#include "Engine/Rendering/Renderer/Frame/FrameRenderState.h"
 #include "Engine/Rendering/Renderer/Frame/FrameRendererUtil.h"
 #include "Engine/Rendering/Renderer/Frame/Packet/RenderFrameSettings.h"
 #include "Engine/Rendering/Renderer/Frame/PostProcess/FrameAutoExposure.h"
@@ -28,10 +30,14 @@
 #include "Engine/Rendering/Renderer/Frame/View/RenderConvergenceSample.h"
 #include "Engine/Rendering/Renderer/Graph/RenderGraphAliasPlan.h"
 #include "Engine/Rendering/Renderer/Graph/RenderGraphMemoryPlan.h"
+#include "Engine/Rendering/Renderer/Lighting/ShadowFilter.h"
+#include "Engine/Rendering/Renderer/Pipeline/GBufferLayout.h"
 #include "Engine/Rendering/Renderer/Pipeline/RenderPassInputSignature.h"
 #include "Engine/Rendering/Renderer/Pipeline/RenderPassKindInfo.h"
 #include "Engine/Rendering/Renderer/Pipeline/RenderPipelineAsset.h"
 #include "Engine/System/Config/EngineConfig.h"
+
+#include "shared/binding/binding_slots.hlsli" // SW_CLOUD_FAR_START_KM(셰이더와 한 벌)
 
 namespace sw
 {
@@ -41,9 +47,29 @@ namespace sw
         static_cast<FrameViewState&>( *this ) = FrameViewState{};
     }
 
+    CloudFarInputs CloudFarInputs::make( const FrameSkyState& sky, const float4& keyLightColor, const float4& keyLight, Duration materialClock, uint32 mapWidth )
+    {
+        // 맵 방위 텍셀 하나가 가장 가까운 먼 거리에서 덮는 폭(km)이다 — 바람이 이만큼 흘러야 다시 굽는다. 더 먼 구름은 오차가 더 작다.
+        const float32  windStepKm = SW_CLOUD_FAR_START_KM * MathUtil::kTwoPi / static_cast<float32>( MathUtil::max( mapWidth, 1u ) );
+        CloudFarInputs inputs{};
+        inputs._shape              = sky._cloudShape;
+        inputs._wind               = sky._cloudWind;
+        inputs._color              = sky._cloudColor;
+        inputs._volume             = sky._cloudVolume;
+        inputs._volume._z          = 0.0f;
+        inputs._sun                = sky._cloudSun;
+        inputs._ambient            = sky._cloudAmbient;
+        inputs._ground             = sky._cloudGround;
+        inputs._keyLightColor      = keyLightColor;
+        inputs._keyLight           = keyLight;
+        inputs._windStepAndMode._x = MathUtil::floor( sky._cloudWind._z * materialClock.toSecondsFloat32() / windStepKm );
+        inputs._windStepAndMode._y = sky._atmosphereRayleigh._w;
+        return inputs;
+    }
+
     const TransientAttachmentPool::Attachment& FrameViewTarget::findSceneDepth() const
     {
-        return _transientPool.find( attachmentNames()._sceneDepth );
+        return _transientPool.find( AttachmentNames::getBuiltin()._sceneDepth );
     }
 
     void FrameViewTarget::clearTransparentOrder()
@@ -54,14 +80,30 @@ namespace sw
         _bHasTransparentRank = SW_FALSE;
         _bUsesViewSlotStream = SW_FALSE;
     }
-} // namespace sw
 
-namespace sw
-{
     namespace
     {
         struct FrameViewResourcesInternal
         {
+            /**
+             * @brief 이번 프레임에 먼 구름 맵의 어디를 구울지 정합니다. 맵이 없던 프레임(처음 · 패스가 빠졌다 돌아온 뒤)은 통째로, 그 뒤 값이 바뀌면 열 묶음을 돌려 가며 하나씩 굽는다.
+             * @details 값이 프레임마다 바뀌어도(시간대 변화) 처음 묶음부터 다시 시작하지 않아 모든 열이 차례로 갱신된다.
+             */
+            static void selectCloudFarSlice( FrameViewTarget& view, bool bHadMap )
+            {
+                if ( bHadMap == false )
+                {
+                    view._cloudFarDrawSlice     = CloudFarInputs::kColumnSliceCount;
+                    view._cloudFarPendingSlices = 0;
+                    return;
+                }
+                if ( view._cloudFarPendingSlices == 0 )
+                    return;
+                view._cloudFarDrawSlice   = view._cloudFarSliceCursor;
+                view._cloudFarSliceCursor = ( view._cloudFarSliceCursor + 1 ) % CloudFarInputs::kColumnSliceCount;
+                --view._cloudFarPendingSlices;
+            }
+
             /** @brief 선언한 첨부 @p index 의 칸을 올립니다. 칸은 선언한 첨부 자리마다 하나다(선언 밖 이름은 번호가 없어 적지 않는다). */
             static void setFlag( const optional<uint32>& index, vector<uint8>& outListFlag )
             {
@@ -124,7 +166,7 @@ namespace sw
             /**
              * @brief 패스가 이번 뷰에서 할 일이 있으면 true 입니다 — 판정은 이 하나다(언리얼 `ShouldRender<기능>` · `Is<효과>Enabled(View)` 처럼 긍정형).
              * @details 꺼진 효과(`shouldSkipWithoutPostProcess` —후처리를 끈 뷰 · 품질 · DOF · 모션 블러 · 접촉 그림자 · 후처리 머티리얼)와 그릴 것이 없는 덧그리는 패스(SSR · 왜곡)가 false 다.
-             *          결과를 어떻게 쓰는지는 패스 성격이 정한다 — 고를 수 있는 효과는 출력이 원본을 가리키거나(`kBypassesToSource`) 없고, 덧그리는 패스는 출력이 그대로다. 둘 다 실행 입구가 기록하지 않는다.
+             *          결과를 어떻게 쓰는지는 패스 성격이 정한다 — 고를 수 있는 효과는 출력이 원본을 가리키거나(`BypassesToSource`) 없고, 덧그리는 패스는 출력이 그대로다. 둘 다 실행 입구가 기록하지 않는다.
              *          예전에는 같은 뜻을 `isEffectOff`(꺼짐)와 `shouldRenderPass`(그림)가 반대 극성으로 따로 말했다.
              * @param bMotionStill 기록을 버리는 프레임(컷. 언리얼도 컷에서 모션 블러를 끈다)이거나, 이번 뷰-투영이 지난번 것과 같고 물체도 움직이지 않아 화면 속도가 모두 0 이다.
              */
@@ -135,120 +177,63 @@ namespace sw
                 const bool                bPostOff = settings.usesPostProcess() == false || pass._minPostQuality > frameSettings._postQuality;
                 if ( info.shouldSkipWithoutPostProcess() && bPostOff )
                     return false;
-                SW_ASSERT( info.isViewPass() ); // 뷰 그래프에는 뷰 패스 종류만 온다(로드 검증 `RenderPipelineAsset::validate`)
+                const bool bViewPass = info.isViewPass(); // 뷰 그래프에는 뷰 패스 종류만 온다(로드 검증 `RenderPipelineAsset::validate`)
+                SW_ASSERT( bViewPass );
+                if ( bViewPass == false )
+                    return false;
                 const RenderViewModeInfo& viewModeInfo = RenderViewModeInfo::find( settings._viewMode );
                 const bool                bShowsScene  = viewModeInfo.usesSceneEffects(); // 값 보기 · 와이어프레임이 아니라 장면 색을 그리는 뷰다
                 // 하늘 패스와 같은 판정이다(값 보기는 하늘을 그리지 않는다).
                 const bool bShowsClouds = bShowsScene && sceneState._bVolumetricClouds == SW_TRUE;
-                // 종류마다 case 를 둔다. `default` 가 없어 종류를 더하면 -Werror=switch 가 여기서 멈춘다. 늘 켜진 종류도 적는다(규칙을 정하지 않은 종류가 늘 켜진 채 지나가지 않게).
-                switch ( pass._type )
+                // 조건은 패스 종류 표의 칸이다(`RenderPassKindInfo::getViewCondition`) — 종류를 더해도 여기를 고치지 않는다. `default` 가 없어 조건을 더하면 -Werror=switch 가 여기서 멈춘다.
+                switch ( info.getViewCondition() )
                 {
-                    case RenderPassKind::ForwardOpaque:
-                    case RenderPassKind::GBuffer:
-                    case RenderPassKind::Lighting:
-                    case RenderPassKind::Transparent:
-                    case RenderPassKind::SSAO:
-                    case RenderPassKind::Bloom:
-                    case RenderPassKind::BloomDownsample:
-                    case RenderPassKind::BloomUpsample:
-                    case RenderPassKind::Outline:
-                    case RenderPassKind::Tonemap:
-                    case RenderPassKind::Present:
-                    case RenderPassKind::MeshOutline:
-                    case RenderPassKind::Sky:
-                    case RenderPassKind::Canvas:
-                    case RenderPassKind::ForwardOnlyOpaque:
-                    case RenderPassKind::HighlightOutline:
-                    case RenderPassKind::HighlightSense:
-                    case RenderPassKind::HighlightOccludedMask:
-                    case RenderPassKind::HighlightOccluded:
-                    case RenderPassKind::Fog:
-                    case RenderPassKind::SceneColorCopy:
-                    case RenderPassKind::SceneDepthCopy:
-                    case RenderPassKind::ScreenSpaceGI:
-                    case RenderPassKind::LensFlare:
-                    case RenderPassKind::LateOcclusion:
-                    case RenderPassKind::Compute:
-                    case RenderPassKind::Fullscreen:
+                    case RenderPassViewCondition::Always:
                         return true;
-                    case RenderPassKind::Shadow:
+                    case RenderPassViewCondition::ShadowTiles:
                         // 점광 · 스폿 아틀라스 패스는 타일이 없으면 지우지도 않는다. 그 프레임엔 그림자 칸을 받은 빛(params.x)이 없어 조명이 아틀라스를 읽지 않으니 내용은 상관없다.
                         return pass._resolvedDepthRole != EngineTextureRole::LocalShadowMap || sceneState._bLocalShadows == SW_TRUE;
-                    case RenderPassKind::DepthPrepass:
+                    case RenderPassViewCondition::ShadowMomentFilter:
+                        return ShadowFilter::usesMomentMap( static_cast<ShadowFilterMode>( frameSettings._shadowFilter ) );
+                    case RenderPassViewCondition::FilledSurfaces:
                         // 와이어프레임(겹침 아님)은 선만 그린다. 면 깊이를 먼저 쓰면 뒤 선이 가려지고 앞 선이 면 깊이와 다투어 끊긴다(프리패스 없는 파이프라인과 같은 그림으로).
                         return viewModeInfo._bWireframe == false || viewModeInfo._bOverlay;
-                    case RenderPassKind::ContactShadow:
+                    case RenderPassViewCondition::ContactShadows:
                         // 접촉 그림자를 켠 빛이 없는 프레임은 마스크가 모두 1 이다.
                         return sceneState._bContactShadows == SW_TRUE;
-                    case RenderPassKind::TAA:
+                    case RenderPassViewCondition::TemporalAntiAliasing:
                         // 꺼지면 출력이 원본을 가리키고 지터도 멈춘다(FrameRecorder::applyViewProjection).
                         return frameSettings._antiAliasing == AntiAliasingMethod::TAA;
-                    case RenderPassKind::DepthOfField:
+                    case RenderPassViewCondition::DepthOfField:
                         // 설정 층이 끔 · 핀홀(조리개 0) · 직교는 꺼짐
                         return frameSettings._bDepthOfField != SW_FALSE && settings._depthOfField.hasDepthOfField() && settings._projectionScaleY > 0.0f;
-                    case RenderPassKind::MotionBlur:
-                    case RenderPassKind::MotionBlurTileMax:
-                    case RenderPassKind::MotionBlurNeighborMax:
+                    case RenderPassViewCondition::MotionBlur:
                         return frameSettings._bMotionBlur != SW_FALSE && bMotionStill == false;
-                    case RenderPassKind::Distortion:
-                    case RenderPassKind::DistortionApply:
+                    case RenderPassViewCondition::DistortionBatches:
                         return bShowsScene && sceneState._bDistortionBatches == SW_TRUE;
-                    case RenderPassKind::ScreenSpaceReflection:
+                    case RenderPassViewCondition::OrderIndependentBatches:
+                        // 보기 모드와 무관하다 — 정렬 반투명이 뺀 배치라 값 보기에서도 여기서 그린다.
+                        return sceneState._bOrderIndependentBatches == SW_TRUE;
+                    case RenderPassViewCondition::ScreenSpaceReflection:
                         return settings.usesPostProcess() && settings._postProcess._screenSpaceReflectionIntensity > 0.0f;
-                    case RenderPassKind::Decal:
+                    case RenderPassViewCondition::Decals:
                         // 값 보기는 데칼을 덮지 않는다. 꺼지면 출력이 없어 베이스 패스가 DBuffer 를 걸지 않는다.
                         return bShowsScene && sceneState._bDecals == SW_TRUE;
-                    case RenderPassKind::PostProcessMaterial:
+                    case RenderPassViewCondition::PostProcessMaterials:
                         // 이 자리에 읽기를 마친 블렌더블이 없으면 꺼지고 출력이 원본을 가리킨다.
                         return settings.shouldDrawPostProcessMaterial( pass._blendableLocation );
-                    case RenderPassKind::VolumetricClouds:
+                    case RenderPassViewCondition::VolumetricClouds:
                         return bShowsClouds;
-                    case RenderPassKind::CloudShadow:
+                    case RenderPassViewCondition::CloudShadows:
                         return bShowsClouds && frameSettings._bCloudShadows != SW_FALSE;
-                    case RenderPassKind::SkyTransmittanceLUT:
-                    case RenderPassKind::SkyMultiScatteringLUT:
-                    case RenderPassKind::SkyViewLUT:
-                    case RenderPassKind::SkyAerialPerspective:
+                    case RenderPassViewCondition::CloudFarBake:
+                        return bShowsClouds && frameSettings._bCloudFarBake != SW_FALSE;
+                    case RenderPassViewCondition::SkyAtmosphere:
                         // 대기 모드가 아니면 읽는 쪽(하늘 · 안개)이 LUT 를 보지 않는다.
                         return bShowsScene && sceneState._bSkyAtmosphere == SW_TRUE;
-                    case RenderPassKind::VolumetricFog:
-                    case RenderPassKind::VolumetricFogIntegrate:
+                    case RenderPassViewCondition::VolumetricFog:
                         // 안개 패스와 같은 판정이다(값 보기는 안개를 그리지 않는다).
                         return bShowsScene && sceneState._bVolumetricFog == SW_TRUE;
-                    // 뷰 패스가 아닌 종류(프레임 패스 · 내부 슬롯)는 뷰 그래프에 오지 않는다.
-                    case RenderPassKind::Invalid:
-                    case RenderPassKind::ForwardOpaqueNoDepthWrite:
-                    case RenderPassKind::GPUCull:
-                    case RenderPassKind::InstanceAnimation:
-                    case RenderPassKind::InstanceSort:
-                    case RenderPassKind::InstanceSortMultiPass:
-                    case RenderPassKind::MeshMorph:
-                    case RenderPassKind::MeshSkin:
-                    case RenderPassKind::LightGrid:
-                    case RenderPassKind::VFXSimulation:
-                    case RenderPassKind::VFXMeshInstance:
-                    case RenderPassKind::VFXParticleSort:
-                    case RenderPassKind::DepthHistory:
-                    case RenderPassKind::AutoExposure:
-                    case RenderPassKind::UpscaleEasu:
-                    case RenderPassKind::UpscaleRcas:
-                    case RenderPassKind::HZBBuild:
-                    case RenderPassKind::SceneVoxelize:
-                    case RenderPassKind::ProbeUpdate:
-                    case RenderPassKind::CanvasMarker:
-                    case RenderPassKind::ShadowCacheRestore:
-                    case RenderPassKind::NanCheck:
-                    case RenderPassKind::IndirectArgsReset:
-                    case RenderPassKind::VisibleInstanceBlockOffsets:
-                    case RenderPassKind::VisibleInstanceCompact:
-                    case RenderPassKind::IndirectArgsCompact:
-                    case RenderPassKind::DeferredTileClassify:
-                    case RenderPassKind::AutoExposureHistogram:
-                    case RenderPassKind::DisplayEncodeHDR10:
-                    case RenderPassKind::DisplayEncodeScRGB:
-                    case RenderPassKind::DisplayCompositeUI:
-                    case RenderPassKind::Count:
-                        break;
                 }
                 return false;
             }
@@ -259,7 +244,7 @@ namespace sw
              */
             static RenderPassCacheInputs findUnchangedCacheInputs( const FrameViewTarget& view, const SkyLUTInputs& inputs, const float4x4& viewProj )
             {
-                if ( view._transientPool.hasLeases() )
+                if ( view._transientPool.hasSharedPool() )
                     return RenderPassCacheInputs::None;
                 if ( Memory::compare( view._skyLUTInputs._arrAtmosphere, inputs._arrAtmosphere, sizeof( inputs._arrAtmosphere ) ) != 0 )
                     return RenderPassCacheInputs::None;
@@ -279,7 +264,8 @@ namespace sw
         , _frameSettings{ frameSettings }
         , _autoExposure{ autoExposure }
         , _upscale{ upscale }
-        , _transientLeases{}
+        , _viewCapture{ pDevice, pipeline }
+        , _sharedTransientPool{}
         , _listScratchNeededAttachment{}
         , _listScratchNeededIfVisible{}
         , _listScratchWrittenAttachment{}
@@ -295,13 +281,14 @@ namespace sw
         const uint32  renderWidth    = TransientAttachmentPool::computeRenderExtent( width, renderScale );
         const uint32  renderHeight   = TransientAttachmentPool::computeRenderExtent( height, renderScale );
         const bool    bPoolUnchanged = renderWidth == pool.getWidth() && renderHeight == pool.getHeight() && width == pool.getOutputWidth() && height == pool.getOutputHeight() &&
-                                    view._shadowMapResolution == shadowResolution && view._transientAliasGeneration == aliasGeneration &&
-                                    view._skyCloudResolutionDivisor == _skyCloudResolutionDivisor;
+                                       view._shadowMapResolution == shadowResolution && view._transientAliasGeneration == aliasGeneration &&
+                                       view._skyCloudResolutionDivisor == _skyCloudResolutionDivisor;
         if ( bPoolUnchanged )
             return false;
 
         releaseViewTransients( view );
-        pool.setLeases( bMainView ? nullptr : &_transientLeases );
+        const bool bOwnTextures = bMainView || view._captureSerial != 0; // 찍는 뷰의 그림은 다음 프레임에 되읽는다 — 다른 뷰가 덮지 않게 자기 텍스처를 쓴다
+        pool.setSharedPool( bOwnTextures ? nullptr : &_sharedTransientPool );
         pool.setSize( renderWidth, renderHeight, width, height );
         view._shadowMapResolution       = shadowResolution;
         view._transientAliasGeneration  = aliasGeneration;
@@ -376,7 +363,7 @@ namespace sw
             return; // 장면 깊이가 없는 파이프라인(2D) — 옮길 깊이가 없다
 
         // 복사 PSO 와 같은 포맷 한 곳
-        RHITextureDesc historyDesc      = RHITextureDesc::makeColorTarget( depth._width, depth._height, RenderPassKindInfo::find( RenderPassKind::DepthHistory ).getColorFormats()[0] );
+        RHITextureDesc historyDesc      = RHITextureDesc::makeColorTarget( depth._width, depth._height, RenderPassKindInfo::find( "DepthHistory" ).getColorFormats()[0] );
         historyDesc._bIsUnorderedAccess = SW_TRUE;
         if ( view._depthHistory.ensure( *_pDevice, historyDesc, "DepthHistory" ) == RHITextureEnsureResult::Failed )
             SW_LOG_ERROR_ONCE_ID( "FrameViewResources.FailedCreateDepthHistory", "Failed to create the depth history (%#x%#, R32 float RT + UAV) - GPU particles do not collide with the scene depth", depth._width, depth._height );
@@ -452,7 +439,7 @@ namespace sw
         view._occlusionColumns = MathUtil::divideAndRoundUp( depth._width, FrameRendererUtil::kOcclusionTileSize );
         view._occlusionRows    = MathUtil::divideAndRoundUp( depth._height, FrameRendererUtil::kOcclusionTileSize );
         const bool bCreated    = view._hzb.ensureCapacity( _pDevice, static_cast<uint32>( 2 * sizeof( float32 ) ), layout._texelCount, kRHIStructuredReadWriteUsage, true, true, nullptr ) &&
-                              view._occlusionTiles.ensureCapacity( _pDevice, sizeof( float32 ), view._occlusionColumns * view._occlusionRows, kRHIStructuredReadWriteUsage, true, true, nullptr );
+                                 view._occlusionTiles.ensureCapacity( _pDevice, static_cast<uint32>( 2 * sizeof( float32 ) ), view._occlusionColumns * view._occlusionRows, kRHIStructuredReadWriteUsage, true, true, nullptr );
         if ( bCreated == false )
         {
             SW_LOG_ERROR_ONCE_ID( "FrameViewResources.FailedCreateHZB",
@@ -466,11 +453,12 @@ namespace sw
 
     void FrameViewResources::updateDeferredTileCapacity( FrameViewTarget& view )
     {
-        // 분류 컴퓨트가 G버퍼를 읽고 간접 인자를 쓴다(간접 인자 능력 — 컬링과 같다). 조명 패스가 없는 파이프라인(포워드)은 쓸 곳이 없다.
-        const bool bUsable = _pDevice != nullptr && _pDevice->getCapabilities()._bGPUCulling != SW_FALSE && _pipeline.hasPass( RenderPassKind::Lighting );
+        // 분류 컴퓨트가 G버퍼를 읽고 간접 인자를 쓴다(간접 인자 능력 — 컬링과 같다). 타일로 그리는 조명 패스가 없는 파이프라인(포워드)은 쓸 곳이 없다.
+        const bool bUsable = _pDevice != nullptr && _pDevice->getCapabilities()._bGPUCulling != SW_FALSE && _pipeline.findDeferredTilePass() != nullptr;
         if ( bUsable == false || view._deferredTileCapacity > 0 )
             return;
-        const TransientAttachmentPool::Attachment& albedo = view._transientPool.find( attachmentNames()._gbufferAlbedo );
+        static const hashed_string                 s_albedoName{ GBufferLayout::kAlbedoName };
+        const TransientAttachmentPool::Attachment& albedo = view._transientPool.find( s_albedoName );
         if ( albedo._texture == nullptr )
             return;
         view._deferredTileCapacity = MathUtil::divideAndRoundUp( albedo._width, kDeferredTileSize ) * MathUtil::divideAndRoundUp( albedo._height, kDeferredTileSize );
@@ -478,6 +466,8 @@ namespace sw
 
     void FrameViewResources::releaseViewTransients( FrameViewTarget& view )
     {
+        if ( view._captureSerial != 0 )
+            _viewCapture.release();
         _autoExposure.releaseAutoExposureHistory( view );
         _upscale.releaseUpscaleIntermediate( view );
         view._postProcessChainBeforeTonemap.release( _pDevice );
@@ -536,25 +526,26 @@ namespace sw
                 const bool              bDepth = RHIFormatInfo::isDepth( attachment._format );
                 const EngineTextureRole role   = attachment._resolvedRole;
                 // 그림자 맵(방향광 · 점광 스폿 아틀라스 둘)은 화면이 아니라 빛의 볼륨을 담는다 — 프레임 크기 대신 정사각 고정 크기로 만든다. 이름이 아니라 역할로 가린다(이름을 바꾼 그림자 첨부도 같다).
-                const bool bShadowAtlas = role == EngineTextureRole::ShadowMap || role == EngineTextureRole::LocalShadowMap;
+                const bool bShadowAtlas = attachment.isShadowAtlas();
                 // 볼륨 구름 첨부의 나눗수는 품질 값이다(SkyCloudSettings::_resolutionDivisor — 풀을 만들 때 고정). 하늘 적용이 정하기 전에는 이 첨부를 쓰는 패스가 돌지 않는다.
                 const bool   bSkyClouds = role == EngineTextureRole::SkyClouds;
                 const uint32 divisor    = bSkyClouds ? view._skyCloudResolutionDivisor : attachment._resolutionDivisor;
                 SW_ASSERT( divisor > 0 );
-                const bool bCompute = RenderGraphPassDesc::isUnorderedAccessAttachment( _pipeline.getDesc()._listPass, attachment._name, _pDevice->supportsNativeBindlessSampling() );
-                const bool bLeased  = name != attachmentNames()._sceneDepth; // 장면 깊이는 다음 프레임의 깊이 기록이 읽는다
+                const bool bCompute   = RenderGraphPassDesc::isUnorderedAccessAttachment( _pipeline.getDesc()._listPass, attachment._name, _pDevice->supportsNativeBindlessSampling() );
+                const bool bShareable = name != AttachmentNames::getBuiltin()._sceneDepth; // 장면 깊이는 다음 프레임의 깊이 기록이 읽는다
                 // 한 렌더 패스 묶음 안에서만 사는 첨부는 타일 GPU 에서 메모리 없는 텍스처다(별칭 계획은 이 첨부를 넣지 않았다, `FrameRecorder::rebuildTransientAliasPlan`).
+                const bool bCaptured   = view._captureSerial != 0; // 되읽을 그림이라 메모리에 남아야 한다
                 const bool bMemoryless = attachment.isMemoryless( _pDevice->getCapabilities()._bLazilyAllocatedMemory != SW_FALSE ) && bShadowAtlas == false && bSkyClouds == false &&
-                                         attachment.isFixedSize() == false && bCompute == false;
-                bool bMade = false;
+                                         attachment.isFixedSize() == false && bCompute == false && bCaptured == false;
+                bool       bMade       = false;
                 if ( bMemoryless )
                     bMade = pool.allocateMemoryless( _pDevice, name, attachment._format, bDepth, attachment.getOps(), attachment._resolutionSpace, divisor );
                 else if ( bShadowAtlas )
                     bMade = pool.allocateSized( _pDevice, name, attachment._format, bDepth, attachment.getOps(), view._shadowMapResolution, view._shadowMapResolution, false, true );
                 else if ( attachment.isFixedSize() ) // XML 이 정한 픽셀 크기(로드가 둘 다 적었는지 봤다) — 렌더 배율이 바꾸지 않는다
-                    bMade = pool.allocateSized( _pDevice, name, attachment._format, bDepth, attachment.getOps(), attachment._width, attachment._height, bCompute, bLeased );
+                    bMade = pool.allocateSized( _pDevice, name, attachment._format, bDepth, attachment.getOps(), attachment._width, attachment._height, bCompute, bShareable );
                 else
-                    bMade = pool.allocate( _pDevice, name, attachment._format, bDepth, attachment.getOps(), attachment._resolutionSpace, divisor, bCompute, bLeased );
+                    bMade = pool.allocate( _pDevice, name, attachment._format, bDepth, attachment.getOps(), attachment._resolutionSpace, divisor, bCompute, bShareable );
                 bAllocated = bMade || bAllocated;
             }
         }
@@ -609,7 +600,7 @@ namespace sw
                     pHistory->markWritten();
             }
         };
-        // 모듈 확장 패스는 늘 돈다 — 읽는 첨부의 쓰는 쪽이 빠지지 않고, 쓰는 첨부 · 깊이 첨부가 있다. 선언에 없는 이름(모듈 임시 텍스처)은 `FrameExtensionHost::allocateTextures` 가 만든다.
+        // 모듈 확장 패스는 늘 돈다 — 읽는 첨부의 쓰는 쪽이 빠지지 않고, 쓰는 첨부 · 깊이 첨부가 있다. 선언에 없는 이름(모듈 임시 텍스처)은 `FrameExtensionPasses::allocateTextures` 가 만든다.
         for ( const ExtensionFramePass& extension : listExtensionPass )
         {
             // 선언 첨부 번호는 선언 검사가 한 번 채웠다(`ExtensionPassAttachmentIndex`) — 이름으로 선언 목록을 훑지 않는다.
@@ -638,21 +629,27 @@ namespace sw
         // 남은 출력을 다시 읽는 패스(대기 LUT) — 읽는 값이 지난번과 같으면 패스는 기록하지 않고(빠진 패스 목록) 첨부는 도는 패스처럼 쥐어 읽는 쪽이 남은 내용을 건다.
         // 칸은 패스마다 읽고 바로 내린다. 아래에서 돌거나 다시 읽힌 패스만 올린다.
         const RenderPassCacheInputs unchangedInputs = Internal::findUnchangedCacheInputs( view, sceneState._skyLUTInputs, viewProj );
-        vector<uint8>&              listCacheValid  = view._listPassCacheValid;
+        if ( Memory::compare( &view._cloudFarInputs, &sceneState._cloudFarInputs, sizeof( CloudFarInputs ) ) != 0 )
+            view._cloudFarPendingSlices = CloudFarInputs::kColumnSliceCount;
+        vector<uint8>& listCacheValid = view._listPassCacheValid;
         if ( listCacheValid.size() != listPass.size() )
             listCacheValid.assign( listPass.size(), SW_FALSE );
         // 뒤에서부터 본다 — 패스가 돌지는 뒤의 패스가 그 출력을 읽는지로 정해진다(읽는 쪽은 늘 쓰는 쪽보다 뒤에 선언한다).
         for ( size_t passIndex = listPass.size(); passIndex-- > 0; )
         {
-            const RenderGraphPassDesc&  pass         = listPass[passIndex];
-            const RenderPassKindInfo&   info         = RenderPassKindInfo::find( pass._type );
-            const bool                  bEffectOff   = Internal::isPassEnabledInView( pass, view._settings, _frameSettings, sceneState, bMotionStill ) == false;
-            const bool                  bKindHidden  = bEffectOff == false && isHiddenKind( info.getRequiredVisibleBatches() );
-            const bool                  bTransparent = info.usesTransparentBatch();
-            const bool                  bSkipCopies  = bTransparent && sceneState._bRefractionBatches == SW_FALSE;
-            const RenderPassCacheInputs cacheInputs  = info.getCacheInputs();
-            const bool                  bCacheValid  = listCacheValid[passIndex] == SW_TRUE && cacheInputs != RenderPassCacheInputs::None && cacheInputs <= unchangedInputs;
-            listCacheValid[passIndex]                = SW_FALSE;
+            const RenderGraphPassDesc&  pass        = listPass[passIndex];
+            const RenderPassKindInfo&   info        = RenderPassKindInfo::find( pass._type );
+            const RenderPassCacheInputs cacheInputs = info.getCacheInputs();
+            // 나눠 쓰는 풀(추가 뷰)은 맵을 남기지 못해 매번 구워야 한다 — 그 뷰는 굽지 않고 구름 패스가 끝까지 걷는다.
+            const bool bNeverCached   = cacheInputs == RenderPassCacheInputs::CloudLayer && pool.hasSharedPool();
+            const bool bEffectOff     = bNeverCached || Internal::isPassEnabledInView( pass, view._settings, _frameSettings, sceneState, bMotionStill ) == false;
+            const bool bKindHidden    = bEffectOff == false && isHiddenKind( info.getRequiredVisibleBatches() );
+            const bool bTransparent   = info.usesTransparentBatch();
+            const bool bSkipCopies    = bTransparent && sceneState._bRefractionBatches == SW_FALSE;
+            const bool bSameInputs    = cacheInputs == RenderPassCacheInputs::CloudLayer ? view._cloudFarPendingSlices == 0 : cacheInputs <= unchangedInputs;
+            const bool bHadOutput     = listCacheValid[passIndex] == SW_TRUE;
+            const bool bCacheValid    = listCacheValid[passIndex] == SW_TRUE && cacheInputs != RenderPassCacheInputs::None && bSameInputs;
+            listCacheValid[passIndex] = SW_FALSE;
             if ( pass._bSelectable == SW_FALSE )
             {
                 // 비활성인 덧그리는 패스는 출력이 그대로라 입력을 필요로 하지 않는다 — 그것만 읽는 사본이 아래에서 빠진다.
@@ -717,8 +714,12 @@ namespace sw
             if ( cacheInputs != RenderPassCacheInputs::None )
             {
                 listCacheValid[passIndex] = SW_TRUE;
+                if ( cacheInputs == RenderPassCacheInputs::CloudLayer )
+                    Internal::selectCloudFarSlice( view, bHadOutput );
                 if ( bCacheValid )
                     view._listPassDisabled[passIndex] = SW_TRUE;
+                else if ( cacheInputs == RenderPassCacheInputs::CloudLayer )
+                    ++result._cloudFarBakedCount;
                 else
                     ++result._skyLUTBakedCount;
             }
@@ -731,10 +732,11 @@ namespace sw
             Internal::addWrites( pass, _listScratchWrittenAttachment );
         }
         // 구웠거나 남은 내용을 읽은 패스만 이번 값으로 맞다. 빠진 패스의 첨부는 곧 놓일 수 있어 칸이 내린 채다(다시 켜지는 프레임에 굽는다).
-        if ( pool.hasLeases() )
+        if ( pool.hasSharedPool() )
             listCacheValid.assign( listPass.size(), SW_FALSE );
         view._skyLUTInputs   = sceneState._skyLUTInputs;
         view._skyLUTViewProj = viewProj;
+        view._cloudFarInputs = sceneState._cloudFarInputs;
         // 첨부는 도는 패스가 쓸 때만 있다 — 패스의 종류 · 실행 방식을 가리지 않는다. 아무 패스도 쓰지 않은 첨부는 읽는 쪽이 걸지 않는다(`FrameRecorder::registerPassTexture`).
         // 빠진 패스의 출력은 이어서 오래(`TransientAttachmentPool::kIdleFramesBeforeRelease`) 빠져 있으면 놓는다. 놓은 GPU 자원은 백엔드 해제 큐가 앞 프레임들이 끝난 뒤에 지운다.
         const bool bAllocated = makeAttachments( view, aliasPlan );

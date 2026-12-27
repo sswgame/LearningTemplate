@@ -1,6 +1,6 @@
 /**
  * @file MainMenuScreen.h
- * @brief 메인 메뉴입니다. 엔진 기본 문서 `engine/ui/main_menu.ui.xml`(시작, 옵션, 끝내기)을 쓰며, 타이틀 씬에 둔 `TitleMenuComponent` 가 엽니다.
+ * @brief 메인 메뉴입니다. 엔진 기본 문서 `engine/ui/screens/main_menu.ui.xml`(시작, 옵션, 끝내기)을 쓰며, 타이틀 씬에 둔 `TitleMenuComponent` 가 엽니다.
  */
 #pragma once
 #include "Core/Base/Macros.h"

@@ -1,9 +1,9 @@
 /**
  * @file AbilityActions.h
  * @brief 어빌리티 · 체력 동작의 칸입니다 — `ability.applyEffect` · `ability.removeEffect` · `ability.removeStacks` · `ability.grant` · `ability.activate` · `health.kill`.
- * @details 대상은 실행기가 채운 `ActionTargetSlot` 이다(지역 효과는 대상 역할마다, 대화 · 행동 트리도 채우면 같은 이름이 든다). 건 이펙트는 `ActionSourceSlot` 의
+ * @details 대상은 실행기가 채운 `ActionTargetContextKey` 이다(지역 효과는 대상 역할마다, 대화 · 행동 트리도 채우면 같은 이름이 든다). 건 이펙트는 `ActionSourceContextKey` 의
  *          길(`volume:<이름>` · `surface:<종류>`)을 실어 Ability 디버거가 출처를 보이고, `ability.removeEffect` 가 이펙트 이름 없이 불리면 그 길의 것만 지운다.
- *          값(`value=damage`)은 실행기가 그 순간 계산한 수(`ActionValuesSlot`)를 SetByCaller 로 넣는다 — 저항 · 면역은 이펙트의 실행 · 수정자(대상 쪽)가 깎는다.
+ *          값(`value=damage`)은 실행기가 그 순간 계산한 수(`ActionValuesContextKey`)를 SetByCaller 로 넣는다 — 저항 · 면역은 이펙트의 실행 · 수정자(대상 쪽)가 깎는다.
  *          언리얼 GAS 의 Apply/Remove GameplayEffect · Give/TryActivate Ability 노드의 자리다(기억).
  */
 #pragma once

@@ -73,7 +73,7 @@ namespace
   <Weather id="Rain" boost="Water" weaken="Fire" turns="2"/>
   <Weather id="Sand" chip="16" immune="Rock" turns="5"/>
   <StatusImmunity status="Burn" types="Fire"/>
-  <Species id="flamo" name="Flamo" eggGroups="Field" types="Fire"stats="50 50 50 50 50 50" evYield="0 2 0 0 0 1" catchRate="255" baseExp="70">
+  <Species id="flamo" name="Flamo" eggGroups="Field" types="Fire" stats="50 50 50 50 50 50" evYield="0 2 0 0 0 1" catchRate="255" baseExp="70">
     <Learn level="1" move="strike"/><Learn level="3" move="growl"/><Evolve to="flamor" level="3"/><Evolve to="flamox" item="stone"/>
   </Species>
   <Trait id="veil" effect="TypeImmunity" type="Fire"/>
@@ -81,7 +81,7 @@ namespace
   <Trait id="snack" effect="EndOfRoundHeal" value="16" item="true"/>
   <Trait id="berry" effect="LowHPHeal" value="4" item="true"/>
   <Species id="warded" name="Warded" types="Normal" stats="50 50 50 50 50 50" trait="veil"/>
-  <Species id="flamor" name="Flamor" eggGroups="Field"types="Fire" stats="80 80 80 80 80 80"/>
+  <Species id="flamor" name="Flamor" eggGroups="Field" types="Fire" stats="80 80 80 80 80 80"/>
   <Species id="flamox" name="Flamox" types="Fire,Rock" stats="60 60 60 60 60 60"/>
   <Species id="pal" name="Pal" types="Normal" stats="50 50 50 50 50 50"><Evolve to="flamor" friendship="220"/></Species>
   <Species id="normie" name="Normie" types="Normal" stats="50 50 50 50 50 50" evYield="0 2 0 0 0 1" baseExp="70">
@@ -510,8 +510,8 @@ SW_TEST_CASE_F( MonsterCollectorRulesTest, Evolution )
     SW_EXPECT_TRUE( sw::MonsterInstance::findEvolution( _catalog, pal, {} ) == sw::hashed_string( "flamor" ) );
 
     sw::MonsterInstance adult = make( "flamo", 50 );
-    SW_EXPECT_FALSE( sw::MonsterInstance::evolve( _catalog, adult, "nope" ) );
-    SW_EXPECT_TRUE( sw::MonsterInstance::evolve( _catalog, adult, "flamor" ) );
+    SW_EXPECT_FALSE( sw::MonsterInstance::evolve( _catalog, adult, "nope", _listGrowth ) );
+    SW_EXPECT_TRUE( sw::MonsterInstance::evolve( _catalog, adult, "flamor", _listGrowth ) );
     SW_EXPECT_TRUE( adult._speciesID == sw::hashed_string( "flamor" ) );
     SW_EXPECT_TRUE( adult._nickname == "Flamor" );
     SW_EXPECT_EQUAL( 85, adult.getStat( sw::MonsterStat::Attack ) ); // 160 × 50 / 100 + 5
@@ -521,7 +521,7 @@ SW_TEST_CASE_F( MonsterCollectorRulesTest, Evolution )
     sw::MonsterInstance named = make( "flamo", 50 );
     named._nickname           = "Sparky";
     named._hp                 = 0;
-    SW_EXPECT_TRUE( sw::MonsterInstance::evolve( _catalog, named, "flamor" ) );
+    SW_EXPECT_TRUE( sw::MonsterInstance::evolve( _catalog, named, "flamor", _listGrowth ) );
     SW_EXPECT_TRUE( named._nickname == "Sparky" );
     SW_EXPECT_EQUAL( 0, named._hp );
 
@@ -1135,6 +1135,32 @@ SW_TEST_CASE_F( MonsterCollectorRulesTest, PpAndImmunity )
 }
 
 /**
+ * @brief [MonsterCollectorRulesTest] 결함: 모든 기술의 PP 가 떨어지면 할 수 있는 행동이 없어 볼 · 도망이 없는 트레이너전이 끝나지 않았다. 발버둥이 나가고 반동(최대 HP 의 1/4)이 있어 끝난다
+ */
+SW_TEST_CASE_F( MonsterCollectorRulesTest, NoPpLeftStrugglesUntilTheBattleEnds )
+{
+    const int32         player    = sw::MonsterBattle::kPlayerTeam;
+    const int32         foe       = sw::MonsterBattle::kFoeTeam;
+    sw::MonsterInstance exhausted = make( "swift", 50, "strike" );
+    exhausted._arrMove[0]._pp     = 0;
+    open( exhausted, exhausted );
+
+    SW_EXPECT_TRUE( _battle.setAction( player, sw::MonsterAction::makeMove( 1 ) ) ); // 빈 칸이어도 발버둥이다
+    _battle.resolveRound();
+    SW_EXPECT_EQUAL( 110 - 27, _battle.getActive( player )._hp ); // 110 / 4
+    SW_EXPECT_TRUE( _battle.getActive( foe )._hp < 110 );
+    SW_EXPECT_EQUAL( 0, countEvents( sw::MonsterBattleEvent::Kind::NoPp ) );
+
+    for ( int32 round = 0; round < 8 && _battle.getResult() == sw::MatchResult::Ongoing; ++round )
+    {
+        SW_EXPECT_TRUE( _battle.setAction( player, sw::MonsterAction::makeMove( 0 ) ) );
+        SW_EXPECT_TRUE( _battle.setAction( foe, sw::MonsterAction::makeMove( 0 ) ) );
+        _battle.resolveRound();
+    }
+    SW_EXPECT_TRUE( _battle.getResult() != sw::MatchResult::Ongoing );
+}
+
+/**
  * @brief [MonsterCollectorRulesTest] 쓰는 쪽 능력 변화는 상대가 쓰러져도 걸린다(인파이트). 예전에는 쓰러뜨리면 바로 돌아가 건너뛰었다(MC-05)
  */
 SW_TEST_CASE_F( MonsterCollectorRulesTest, SelfStatChangeAppliesOnKnockOut )
@@ -1556,8 +1582,8 @@ SW_TEST_CASE( MonsterCollectorTest, CatalogRefusesBrokenElements )
 {
     sw::MonsterCollectorCatalog catalog;
     SW_EXPECT_LOG( "MonsterCollectorCatalog.SpeciesTypesNeeds" );
-    SW_EXPECT_LOG( "Xml.MissingRequired" );
-    SW_EXPECT_LOG( "Xml.AttributeShapeMismatch" );
+    SW_EXPECT_LOG( "XMLFields.RequiredFieldMissing" );
+    SW_EXPECT_LOG( "XMLFields.ValueUnreadable" );
     SW_EXPECT_LOG( "MonsterCollectorCatalog.MoveSetsStatusBut" );
     SW_EXPECT_LOG( "MonsterCollectorCatalog.MoveCannotChangeHP" );
     SW_EXPECT_LOG( "MonsterCollectorCatalog.StatusImmunityNeedsKnownStatus" );

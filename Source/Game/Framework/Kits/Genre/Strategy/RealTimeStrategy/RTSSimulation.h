@@ -1,6 +1,6 @@
 /**
  * @file RTSSimulation.h
- * @brief RTS 한 판의 규칙을 담습니다. 플레이어, 유닛, 명령 대기열, 채취, 건설, 생산, 테크, 전투, 전장의 안개, 승패와 유닛 이웃 탐색 버킷(`RTSUnitBuckets`)을 다룹니다.
+ * @brief RTS 한 판의 규칙을 담습니다. 플레이어, 유닛, 명령 대기열, 채취, 건설, 생산, 테크, 전투, 전장의 안개, 승패와 유닛 이웃 탐색 버킷(`RTSUnitSpatialGrid`)을 다룹니다.
  */
 #pragma once
 #include "Core/Base/Constants.h"
@@ -38,12 +38,12 @@
 namespace sw
 {
     /**
-     * @class RTSUnitBuckets
+     * @class RTSUnitSpatialGrid
      * @brief 버킷마다 첫 슬롯(`_listHead`)과 슬롯마다 다음 슬롯(`_listNext`)을 듭니다. 할당 없이 걸음마다 다시 짓습니다(`rebuild`).
      * @details 유닛 슬롯 번호만 알고 유닛 모양은 모른다 — 위치를 주는 쪽(`RTSSimulation`)이 넣고 거른다. 훑는 순서는 버킷 행 · 열, 버킷 안은 나중에 넣은 슬롯부터다
      *          (결정적 시뮬레이션이라 순서가 결과에 들어간다). 해시 격자(`SpatialHashGrid2D`)는 맵 크기가 정해진 판에 비해 무겁고 결과를 정렬해 순서가 달라진다.
      */
-    class SW_KIT_API RTSUnitBuckets
+    class SW_KIT_API RTSUnitSpatialGrid
     {
     public:
         /** @brief 격자 크기와 버킷 한 변(셀 수)으로 비웁니다. */
@@ -102,18 +102,12 @@ namespace sw
         GridTopology  _topology{};      ///< 버킷 격자
         int32         _bucketSize{ 1 }; ///< 버킷 한 변의 셀 수
     };
-} // namespace sw
 
-namespace sw
-{
     struct RTSCommand;
 
     class Archive;
     class Wallet;
-} // namespace sw
 
-namespace sw
-{
     /** @brief 명령 종류입니다. */
     enum class RTSOrderKind : uint8
     {
@@ -124,7 +118,7 @@ namespace sw
         Build,      ///< 일꾼이 그 위치에 건물을 짓는다. 이미 놓인 건물이면 이어서 짓는다
         Hold,       ///< 제자리를 지키며 사거리 안의 적만 공격한다
         Patrol,     ///< 두 지점을 공격 이동으로 오간다(끝나지 않는다)
-        Enter       ///< 건물 · 수송에 탄다. 공병 · 첩보원이면 적 건물에 들어가 일한다
+        Enter,      ///< 건물 · 수송에 탄다. 공병 · 첩보원이면 적 건물에 들어가 일한다
     };
 
     /** @brief 유닛의 태세입니다(AoE 의 공격 · 방어 · 공격 안 함). 제자리 지키기는 `RTSOrderKind::Hold` 다. */
@@ -133,7 +127,7 @@ namespace sw
     {
         Aggressive = 0, ///< 시야 안의 적을 쫓는다
         Defensive,      ///< 사거리 안의 적만 친다(쫓지 않는다)
-        Passive         ///< 스스로 고르거나 반격하지 않는다(명령한 공격은 한다)
+        Passive,        ///< 스스로 고르거나 반격하지 않는다(명령한 공격은 한다)
     };
 
     /** @brief 명령 하나입니다. */
@@ -148,10 +142,7 @@ namespace sw
         RTSOrderKind     _type{ RTSOrderKind::Move };
         float3           _origin{}; ///< 순찰의 반대쪽 끝(도착할 때마다 `_target` 과 바꾼다)
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 명령과 생산의 결과입니다. */
     ENUM()
     enum class RTSCommandResult : uint8
@@ -164,7 +155,7 @@ namespace sw
         NotEnoughSupply,
         TechRequired,
         QueueFull,
-        InvalidPlacement
+        InvalidPlacement,
     };
 
     /** @brief 일꾼의 채취 단계입니다. */
@@ -173,7 +164,17 @@ namespace sw
         ToResource = 0,
         Waiting, ///< 다른 일꾼이 캐는 중이라 기다린다
         Harvesting,
-        Returning
+        Returning,
+    };
+
+    /** @brief 유닛 하나에 듣는 연구 · 진영 보너스의 합입니다(`RTSUnitDef` 의 Research 칸). */
+    struct RTSResearchBonus
+    {
+        float32 _damage{ 0.0f };
+        float32 _armor{ 0.0f };
+        float32 _range{ 0.0f };
+        float32 _sight{ 0.0f };
+        float32 _speed{ 0.0f }; ///< 이동 속도에 더하는 비율
     };
 
     /** @brief 유닛, 건물, 자원 하나입니다. */
@@ -189,11 +190,10 @@ namespace sw
         int2                                     _cell{ constant::invalid_index::kInt32, constant::invalid_index::kInt32 }; ///< 건물과 자원이 쓴다. 왼쪽 아래 셀이다
         RTSUnitID                                _id{};
         RTSUnitID                                _attackTarget{};   ///< 지금 공격하는 유닛(명령이나 자동 선택)
-        RTSUnitID                                _gatherTarget{};   ///< 채취하는 자원 또는 정제소
         RTSUnitID                                _harvester{};      ///< 자원과 정제소가 쓴다. 지금 캐고 있는 일꾼
         RTSUnitID                                _builder{};        ///< 건설 중인 건물이 쓴다. 짓고 있는 일꾼
         RTSUnitID                                _linkedResource{}; ///< 정제소가 쓴다. 아래에 있는 간헐천
-        PathRequestQueue<GridPathSolver>::Ticket _pathRequest{};    ///< 이번 걸음에 세운 땅 경로 요청(걸음 끝 `applyPathResults` 가 받는다 — 걸음을 넘겨 남지 않아 저장하지 않는다)
+        PathRequestQueue<GridPathSolver>::Handle _pathRequest{};    ///< 이번 걸음에 세운 땅 경로 요청(걸음 끝 `applyPathResults` 가 받는다 — 걸음을 넘겨 남지 않아 저장하지 않는다)
         float32                                  _hp{ 0.0f };
         Countdown                                _cooldown{};            ///< 다음 공격까지 남은 시간
         float32                                  _buildProgress{ 1.0f }; ///< 0..1 범위이고 1이면 건설이 끝난 것이다
@@ -215,6 +215,9 @@ namespace sw
         RTSStance                                _stance{ RTSStance::Aggressive };
         RTSUnitID                                _container{};       ///< 타고 있는 건물 · 수송. 있으면 판 위에 없다(고를 수 · 맞을 수 · 볼 수 없다)
         uint8                                    _bOpen{ SW_FALSE }; ///< 성문이 열려 있다
+        // 아래 둘은 저장하지 않는 캐시다(`restoreUnits` 가 다시 만든다).
+        RTSResearchBonus  _bonus{};         ///< 주인의 연구가 바뀌거나 주인이 바뀔 때만 다시 더한다(`applyResearch`)
+        vector<RTSUnitID> _listPassenger{}; ///< 태우고 있는 유닛(슬롯 순서). `_container` 의 반대쪽이고 `setContainer` 만 바꾼다
 
         bool isContained() const { return _container.isValid(); }
         bool isConstructed() const { return _buildProgress >= 1.0f; }
@@ -227,37 +230,31 @@ namespace sw
         bool            isIdle() const { return _listOrder.empty(); }
         const RTSOrder* findOrder() const { return _listOrder.empty() ? nullptr : &_listOrder.front(); }
     };
-} // namespace sw
 
-namespace sw
-{
     struct RTSStepTag;
     /** @brief RTS 월드의 고정 걸음 수입니다. */
-    using RTSStep = StepCount<RTSStepTag>;
+    using RTSStepCount = StepCount<RTSStepTag>;
 
     /** @brief 플레이어 하나입니다. */
     struct RTSPlayer
     {
-        float3                _startPosition{};
-        Wallet*               _pWallet{ nullptr }; ///< 빌린 지갑이다(`addPlayer` 뒤 늘 있다). `RTSRules` 의 통화(광물, 가스)를 담는다. 지역 플레이어는 공유 지갑을 쓰고, AI 의 지갑은 게임이 가지고 있다
-        int32                 _supplyUsed{ 0 };
-        int32                 _supplyCap{ 0 };
-        int32                 _powerProduced{ 0 }; ///< 걸음 시작에 `computeSupply` 가 다시 센다(저장하지 않는다)
-        int32                 _powerUsed{ 0 };     ///< 위와 같다
-        int32                 _team{ 0 };
-        optional<RTSStep>     _lastUnderAttackAlert{}; ///< "공격받고 있다" 를 마지막으로 알린 걸음(알린 적 없으면 비어 있다)
-        vector<RTSUnitID>     _listDepot{};            ///< 걸음 시작에 `computeSupply` 가 모은 본진 후보(슬롯 순서). 저장하지 않는 캐시다
-        vector<RTSUnitID>     _listHero{};             ///< `_listDepot` 처럼 걸음 시작에 모은 영웅. 저장하지 않는 캐시다
-        vector<hashed_string> _listResearch{};         ///< 끝낸 연구 · 시대 · 진영 보너스 id(끝낸 순서)
-        hashed_string         _faction{};              ///< 진영 id(비면 진영 없음)
-        Countdown             _blackout{};             ///< 첩보원이 끊은 전력이 돌아오기까지
-        uint8                 _bDefeated{ SW_FALSE };
-        uint8                 _bHadBuilding{ SW_FALSE }; ///< 건물을 가진 적이 있다(시작 전에는 패배하지 않는다)
+        float3                 _startPosition{};
+        Wallet*                _pWallet{ nullptr }; ///< 빌린 지갑이다(`addPlayer` 뒤 늘 있다). `RTSRules` 의 통화(광물, 가스)를 담는다. 지역 플레이어는 공유 지갑을 쓰고, AI 의 지갑은 게임이 가지고 있다
+        int32                  _supplyUsed{ 0 };
+        int32                  _supplyCap{ 0 };
+        int32                  _powerProduced{ 0 }; ///< 걸음 시작에 `computeSupply` 가 다시 센다(저장하지 않는다)
+        int32                  _powerUsed{ 0 };     ///< 위와 같다
+        int32                  _team{ 0 };
+        optional<RTSStepCount> _lastUnderAttackAlert{}; ///< "공격받고 있다" 를 마지막으로 알린 걸음(알린 적 없으면 비어 있다)
+        vector<RTSUnitID>      _listDepot{};            ///< 걸음 시작에 `computeSupply` 가 모은 본진 후보(슬롯 순서). 저장하지 않는 캐시다
+        vector<RTSUnitID>      _listHero{};             ///< `_listDepot` 처럼 걸음 시작에 모은 영웅. 저장하지 않는 캐시다
+        vector<hashed_string>  _listResearch{};         ///< 끝낸 연구 · 시대 · 진영 보너스 id(끝낸 순서)
+        hashed_string          _faction{};              ///< 진영 id(비면 진영 없음)
+        Countdown              _blackout{};             ///< 첩보원이 끊은 전력이 돌아오기까지
+        uint8                  _bDefeated{ SW_FALSE };
+        uint8                  _bHadBuilding{ SW_FALSE }; ///< 건물을 가진 적이 있다(시작 전에는 패배하지 않는다)
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 게임에 알리는 이벤트입니다. */
     struct RTSEvent
     {
@@ -278,7 +275,7 @@ namespace sw
             SuperweaponReady,    ///< 초무기 충전이 끝났다(모두에게 알린다)
             SuperweaponLaunched, ///< 초무기를 쐈다. `_position` 이 착탄점이다(모두에게 알린다)
             Captured,            ///< 건물을 빼앗겼다. `_player` 는 빼앗긴 쪽, `_unit` 은 건물
-            Infiltrated          ///< 첩보원이 일했다. `_player` 는 당한 쪽, `_value` 는 훔친 광물
+            Infiltrated,         ///< 첩보원이 일했다. `_player` 는 당한 쪽, `_value` 는 훔친 광물
         };
         hashed_string   _defID{};
         float3          _position{};
@@ -288,10 +285,7 @@ namespace sw
         int32           _value{ 0 };
         Kind            _kind{ Kind::UnitCreated };
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class RTSSimulation
      * @brief 스타크래프트 규칙을 줄인 RTS 한 판을 진행합니다. 화면과 입력은 게임이 맡고, 이 클래스는 규칙만 돌립니다.
@@ -322,6 +316,28 @@ namespace sw
         RTSSimulation( const RTSCatalog& catalog, int32 width, int32 height );
         RTSSimulation( const RTSSimulation& )            = delete;
         RTSSimulation& operator=( const RTSSimulation& ) = delete;
+
+        /** @brief 왼쪽 아래 칸 · 한 변 크기로 적은 정사각 발자국 둘이 겹치면 true 입니다. */
+        static bool overlapsFootprint( const int2& cellA, int32 sizeA, const int2& cellB, int32 sizeB )
+        {
+            const bool bAcrossX = cellA._x < cellB._x + sizeB && cellB._x < cellA._x + sizeA;
+            const bool bAcrossY = cellA._y < cellB._y + sizeB && cellB._y < cellA._y + sizeA;
+            return bAcrossX && bAcrossY;
+        }
+        /** @brief 발자국과 그 둘레 한 칸 중에 @p predicate( x, y ) 가 참인 칸이 있으면 true 입니다(해안 판정). */
+        template <typename Predicate>
+        static bool hasCellAround( const int2& cell, int32 footprint, Predicate&& predicate )
+        {
+            for ( int32 y = cell._y - 1; y <= cell._y + footprint; ++y )
+            {
+                for ( int32 x = cell._x - 1; x <= cell._x + footprint; ++x )
+                {
+                    if ( predicate( x, y ) )
+                        return true;
+                }
+            }
+            return false;
+        }
 
         /**
          * @brief @p outWorld 자리에 판을 짓습니다(앞 판은 먼저 지운다).
@@ -360,11 +376,11 @@ namespace sw
         /** @brief 충전이 끝난 초무기 건물로 @p target 을 칩니다. 반지름 안의 자원이 아닌 모든 것이 방어를 무시한 피해를 받습니다(아군 포함). */
         RTSCommandResult launchSuperweapon( RTSUnitID buildingID, const float3& target );
         // 연구 보너스를 더한 값
-        float32 computeDamage( const RTSUnit& unit ) const { return unit._pDef->_damage + computeBonus( unit, &RTSUnitDef::_damageBonus ); }
-        float32 computeArmor( const RTSUnit& unit ) const { return unit._pDef->_armor + computeBonus( unit, &RTSUnitDef::_armorBonus ); }
-        float32 computeRange( const RTSUnit& unit ) const { return unit._pDef->_range + computeBonus( unit, &RTSUnitDef::_rangeBonus ); }
-        float32 computeSight( const RTSUnit& unit ) const { return unit._pDef->_sight + computeBonus( unit, &RTSUnitDef::_sightBonus ); }
-        float32 computeSpeed( const RTSUnit& unit ) const { return unit._pDef->_speed * ( 1.0f + computeBonus( unit, &RTSUnitDef::_speedBonus ) ); }
+        float32 computeDamage( const RTSUnit& unit ) const { return unit._pDef->_damage + unit._bonus._damage; }
+        float32 computeArmor( const RTSUnit& unit ) const { return unit._pDef->_armor + unit._bonus._armor; }
+        float32 computeRange( const RTSUnit& unit ) const { return unit._pDef->_range + unit._bonus._range; }
+        float32 computeSight( const RTSUnit& unit ) const { return unit._pDef->_sight + unit._bonus._sight; }
+        float32 computeSpeed( const RTSUnit& unit ) const { return unit._pDef->_speed * ( 1.0f + unit._bonus._speed ); }
         /** @brief 유닛, 건물(건설이 끝난 상태), 자원을 놓습니다. 건물과 자원은 @p position 이 속한 셀이 왼쪽 아래가 됩니다. 놓을 수 없으면 무효 id 를 반환합니다. */
         RTSUnitID spawnUnit( const hashed_string& defID, int32 owner, const float3& position );
 
@@ -422,7 +438,7 @@ namespace sw
         /** @brief 고정 걸음 하나의 길이입니다. */
         StepSeconds getStep() const { return _stepTimer.getStep(); }
         /** @brief 이벤트를 꺼내는 창구입니다. `claim` 으로 표를 받은 쪽만 꺼낼 수 있다 — 같은 월드를 붙인 화면 · 시스템이 서로의 이벤트를 가져가지 못한다. */
-        NotificationPoller<RTSEvent> acquireEventPoller() { return NotificationPoller<RTSEvent>{ _eventBuffer }; }
+        NotificationPoller<RTSEvent> makeEventPoller() { return NotificationPoller<RTSEvent>{ _eventBuffer }; }
 
         // 조회
         const RTSUnit*   findUnit( RTSUnitID unitID ) const;
@@ -464,11 +480,11 @@ namespace sw
         /** @brief 건물을 그 셀에 놓을 수 있는지 반환합니다. 격자, 다른 건물, 땅 위의 유닛, 정제소는 간헐천 위인지, 빌린 공유 땅이 남의 것이 아닌지를 확인합니다. @p ignoreUnit 은 건설 중인 일꾼입니다. */
         bool canPlaceBuilding( const hashed_string& buildingID, const int2& cell, RTSUnitID ignoreUnit = RTSUnitID{} ) const;
         /** @brief @p nearPosition 둘레에서 건물을 놓을 자리를 찾습니다. 건물 둘레 한 셀은 비워 둡니다(AI 와 자동 배치용). 정제소는 가까운 빈 간헐천을 고릅니다. */
-        [[nodiscard]] bool findBuildSite( const hashed_string& buildingID, const float3& nearPosition, int32 minRadius, int32 maxRadius, int2& outCell ) const;
+        [[nodiscard]] bool tryGetBuildSite( const hashed_string& buildingID, const float3& nearPosition, int32 minRadius, int32 maxRadius, int2& outCell ) const;
         /** @brief @p position 에서 가장 가까운 그 종류의 자원을 반환합니다. @p maxDistance 밖이면 무효 id 입니다. */
         RTSUnitID findNearestResource( const float3& position, const hashed_string& resource, float32 maxDistance ) const;
         /** @brief 가장 많은 자원(팔 양 이상)을 팔아 가장 적은 자원을 사는 거래를 고릅니다. 고를 것이 없으면 false 입니다. */
-        [[nodiscard]] bool tryFindTradeOffer( int32 player, hashed_string& outSell, hashed_string& outBuy ) const;
+        [[nodiscard]] bool tryGetTradeOffer( int32 player, hashed_string& outSell, hashed_string& outBuy ) const;
         /** @brief 교역소 @p marketID 에서 @p sell 을 정한 양만큼 팔고 @p buy 를 받습니다. */
         RTSCommandResult trade( RTSUnitID marketID, const hashed_string& sell, const hashed_string& buy );
         /** @brief 그 플레이어의 가장 가까운, 건설이 끝난 본진을 반환합니다. */
@@ -479,7 +495,7 @@ namespace sw
         bool isVisibleTo( int32 player, RTSUnitID unitID ) const;
         /** @brief 이미 찾은 유닛으로 묻습니다(`forEachUnit` 안에서 id 를 다시 찾지 않는다). */
         bool isVisibleTo( int32 player, const RTSUnit& unit ) const;
-        /** @brief 두 플레이어가 서로 적인지 반환합니다. 팀이 다르면 적이며(`isHostileTeam`), 주인 없음 같은 없는 플레이어는 누구와도 적이 아닙니다. */
+        /** @brief 두 플레이어가 서로 적인지 반환합니다. 팀이 다르면 적이며(`TeamAttitudeInfo::isHostileTeam`), 주인 없음 같은 없는 플레이어는 누구와도 적이 아닙니다. */
         bool isEnemy( int32 playerA, int32 playerB ) const;
         /** @brief 남은 팀이 하나면 그 팀을 반환합니다. 판이 아직 이어지거나 무승부면 없습니다. */
         optional<int32> getWinningTeam() const;
@@ -514,14 +530,16 @@ namespace sw
         void releaseAllOrders( RTSUnit& unit );
         void snapToWalkable( RTSUnit& unit );
         /** @brief 길이 끊겨(성벽) 자동 목표에 닿지 못하면 길 끝에 가장 가까운 적 성벽 · 성문을 목표로 바꿉니다. */
-        void      retargetBlockingWall( RTSUnit& unit, const float3& pathEnd );
-        float32   computeRectDistance( const float3& position, const int2& cell, int32 footprint ) const;
+        void    retargetBlockingWall( RTSUnit& unit, const float3& pathEnd );
+        float32 computeRectDistance( const float3& position, const int2& cell, int32 footprint ) const;
+        /** @brief @p position 에서 @p target 의 가장자리(유닛은 반지름, 건물은 발자국)까지 거리입니다. */
+        float32   computeGap( const float3& position, const RTSUnit& target ) const;
         RTSUnitID allocateUnit();
         void      stepFixed( StepSeconds step );
         void      computeSupply();
         void      rebuildBuckets();
-        /** @brief 읽은 뒤 살아 있는 이동 유닛의 길찾기 에이전트를 맞추고, 흐름장을 쓰던 명령(@p listFlowFieldOrder, 유닛 · 명령 순서)에 흐름장을 다시 빌립니다. */
-        void restoreAgents( const vector<uint8>& listFlowFieldOrder );
+        /** @brief 읽은 뒤 저장하지 않는 칸(연구 보너스 · 탄 유닛 목록 · 길찾기 에이전트)을 다시 만들고, 흐름장을 쓰던 명령(@p listFlowFieldOrder, 유닛 · 명령 순서)에 흐름장을 다시 빌립니다. */
+        void restoreUnits( const vector<uint8>& listFlowFieldOrder );
         void updateUnit( RTSUnit& unit, StepSeconds step );
         void updateOrder( RTSUnit& unit, float32 deltaTime );
         void updateGather( RTSUnit& unit, RTSOrder& order, float32 deltaTime );
@@ -546,9 +564,14 @@ namespace sw
         bool    isWithinReach( const RTSUnit& unit, const RTSUnit& target, float32 reach ) const;
         float32 computeEdgeDistance( const RTSUnit& unit, const RTSUnit& target ) const;
         bool    canAttack( const RTSUnit& attacker, const RTSUnit& target ) const;
-        /** @brief 반경 안의 가장 먼저 칠 목표입니다. 후보는 `_listQueryScratch` 에 모은다(프레임마다 유닛마다 불려 지역 목록이면 그만큼 할당한다). */
+        /**
+         * @brief 반경 안의 가장 먼저 칠 목표입니다. 후보는 `_listQueryScratch` 에 모은다(프레임마다 유닛마다 불려 지역 목록이면 그만큼 할당한다).
+         * @details 이 유닛이 찾을 걸음이 아니면(`RTSRules::_autoTargetInterval`) 무효 id 입니다. 부르는 쪽은 목표가 없는 것과 똑같이 다룬다.
+         */
         RTSUnitID findAutoTarget( const RTSUnit& unit, float32 radius );
-        void      dealDamage( RTSUnit& attacker, RTSUnit& target );
+        /** @brief `queryUnits` 의 몸통입니다. @p maxExtent 는 찾을 상대의 몸 크기 상한이라 그만큼 떨어진 버킷까지 봅니다(더 큰 상대는 빠질 수 있다). */
+        void collectUnitsNear( const float3& center, float32 radius, float32 maxExtent, vector<RTSUnitID>& outListUnit ) const;
+        void dealDamage( RTSUnit& attacker, RTSUnit& target );
         /** @brief 이미 계산한 피해를 넣고 알림 · 반격 · 처치 수 · 진급을 처리합니다. */
         void applyDamage( RTSUnit& attacker, RTSUnit& target, float32 damage );
         void updateCharge( RTSUnit& building, float32 deltaTime );
@@ -559,18 +582,23 @@ namespace sw
         void               updateEnter( RTSUnit& unit, RTSOrder& order );
         void               updateContained( RTSUnit& unit );
         [[nodiscard]] bool unload( RTSUnit& passenger, const RTSUnit& container );
-        void               captureBuilding( RTSUnit& building, int32 newOwner );
-        void               infiltrate( RTSUnit& building, int32 spyOwner );
-        void               killUnit( RTSUnit& unit, RTSUnitID killerID );
-        void               placeFootprint( const RTSUnit& unit, bool bBlocked );
+        /** @brief 유닛을 @p containerID(무효 id 면 판 위)로 옮기고 태운 쪽 목록을 함께 맞춥니다. */
+        void setContainer( RTSUnit& passenger, RTSUnitID containerID );
+        void captureBuilding( RTSUnit& building, int32 newOwner );
+        void infiltrate( RTSUnit& building, int32 spyOwner );
+        void killUnit( RTSUnit& unit, RTSUnitID killerID );
+        void placeFootprint( const RTSUnit& unit, bool bBlocked );
         /** @brief 땅 격자를 지형, 남이 막은 땅, 서 있는 건물과 자원의 발자국으로 다시 칠합니다. */
-        void    repaintGrid();
-        void    startConstruction( RTSUnit& worker, RTSOrder& order );
-        void    completeProduction( RTSUnit& building );
-        float32 computeBonus( const RTSUnit& unit, float32 RTSUnitDef::* bonus ) const;
-        /** @brief 길찾기 에이전트의 반지름 · 최고 속도를 정의와 연구 보너스로 맞춥니다(놓기 · 복원 · 연구 완료). */
-        void               applyAgentSettings( RTSUnit& unit );
-        [[nodiscard]] bool findSpawnPosition( const RTSUnit& building, const NavGrid& grid, float3& outPosition ) const;
+        void rebuildGrid();
+        void startConstruction( RTSUnit& worker, RTSOrder& order );
+        void completeProduction( RTSUnit& building );
+        /** @brief 주인의 연구에서 보너스를 다시 더하고, 이동 유닛이면 길찾기 에이전트의 반지름 · 최고 속도도 맞춥니다(놓기 · 복원 · 연구 완료 · 점령). */
+        void applyResearch( RTSUnit& unit );
+        /** @brief 건물 발자국이 격자 안의 빈 땅이고 필요한 물가에 닿았는지입니다. 유닛 · 열린 성문은 보지 않습니다. */
+        [[nodiscard]] bool isGroundFree( const hashed_string& buildingID, const int2& cell, int32 footprint ) const;
+        /** @brief 땅 유닛이 서 있거나 열린 성문이 있어 건물을 놓지 못하는 칸을 SW_TRUE 로 채웁니다(격자 크기). 자리를 여럿 볼 때 자리마다 유닛을 훑지 않게 한다. */
+        void               collectOccupiedCells( vector<uint8>& outListOccupied ) const;
+        [[nodiscard]] bool tryGetSpawnPosition( const RTSUnit& building, const NavGrid& grid, float3& outPosition ) const;
         /** @brief 정의가 다니는 격자(땅 · 하늘 · 물)입니다. */
         const NavGrid& getDomainGrid( const RTSUnitDef& def ) const;
         /** @brief 해상 유닛을 만드는 건물이면 발자국 둘레에 물이 있어야 합니다. 그 밖은 늘 true 입니다. */
@@ -597,7 +625,7 @@ namespace sw
         vector<uint8>                           _listTerrainBlocked;
         vector<uint8>                           _listWater; ///< 칸마다 물이면 SW_TRUE
         FogOfWar                                _vision;    ///< 팀 시야(안개)와 다시 칠하기 타이머
-        RTSUnitBuckets                          _buckets;   ///< 이웃 탐색 버킷(버킷 하나는 `_settings._bucketSize` 셀)
+        RTSUnitSpatialGrid                      _buckets;   ///< 이웃 탐색 버킷(버킷 하나는 `_settings._bucketSize` 셀)
         vector<float3>                          _listNeighborScratch;
         vector<RTSUnitID>                       _listQueryScratch;
         vector<int32>                           _listBuildingCountScratch; ///< `updateDefeat` 가 걸음마다 쓰는 플레이어별 건물 수
@@ -606,10 +634,11 @@ namespace sw
         RTSRules                                _settings;
         FixedStepTimer                          _stepTimer;
         PROPERTY( Transient )
-        RTSStep     _stepCount;    ///< 판을 연 뒤 돈 고정 걸음 수(테스트가 반사 칸으로 읽는다)
-        LandBinding _land;         ///< 빌린 공유 땅(없으면 단독 동작)
-        int32       _winningTeam;  ///< 판이 이어지거나 무승부면 팀 정본의 `kNoTeam`(`TeamAttitude.h`)
-        uint32      _landRevision; ///< 마지막으로 땅 격자를 칠한 땅 리비전
-        uint8       _bMatchOver;   ///< 판이 끝났다. 이긴 팀이 없으면 무승부다
+        RTSStepCount _stepCount;    ///< 판을 연 뒤 돈 고정 걸음 수(테스트가 반사 칸으로 읽는다)
+        LandBinding  _land;         ///< 빌린 공유 땅(없으면 단독 동작)
+        int32        _winningTeam;  ///< 판이 이어지거나 무승부면 팀 정본의 `kNoTeam`(`TeamAttitude.h`)
+        uint32       _landRevision; ///< 마지막으로 땅 격자를 칠한 땅 리비전
+        float32      _mobileExtent; ///< 이동 유닛끼리의 이웃 조회에 더하는 거리(`rebuildBuckets` 가 카탈로그에서 구한다)
+        uint8        _bMatchOver;   ///< 판이 끝났다. 이긴 팀이 없으면 무승부다
     };
 } // namespace sw

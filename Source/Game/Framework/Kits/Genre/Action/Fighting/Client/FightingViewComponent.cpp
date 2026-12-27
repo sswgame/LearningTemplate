@@ -41,7 +41,7 @@ namespace sw
             return static_cast<uint8>( kCenter + ControlIntent::toStep( move._x, deadZone ) + kRowLength * ControlIntent::toStep( move._y, deadZone ) );
         }
         /** @brief 지금 자세의 몸 높이입니다(대전의 허트 높이와 같은 데이터). */
-        static float32 findBodyHeight( const FighterInstance& fighter, const FightingRules& rules )
+        static float32 computeBodyHeight( const FighterInstance& fighter, const FightingRules& rules )
         {
             const bool bDown = fighter._state == FighterState::Down || fighter._state == FighterState::Knockout;
             if ( bDown )
@@ -67,6 +67,8 @@ namespace sw
         void submitDraftInput( const GameModeInput& input, FightingGameModeComponent& director );
         /** @brief 캐릭터 @p player 의 몸 오브젝트를 대전의 자리 · 자세 높이에 둡니다. */
         void updateBody( GameObjectManager& manager, const FightingGameModeComponent& director, int32 player, GameObjectHandle body ) const;
+        /** @brief 캐릭터 @p player 가 쏜 투사체의 몸 @p body 를 그 자리 · 판정 상자 크기로 보이고, 날아가는 것이 없으면 숨깁니다. 몸을 두지 않은 씬은 아무 일도 없습니다. */
+        void updateProjectile( GameObjectManager& manager, const FightingGameModeComponent& director, int32 player, const GameObjectHandle& body ) const;
         void updateHUD( const FightingGameModeComponent& director );
 
     private:
@@ -74,12 +76,18 @@ namespace sw
         hashed_string _moveAction{ CommonInputActions::kMove };
         PROPERTY( Required, Category = "Input", DisplayName = "Button Actions", Tooltip = "InputMap actions of the attack buttons, in the catalog's button order (required)" )
         vector<hashed_string> _listButtonAction{};
+        PROPERTY( Category = "Input", DisplayName = "Training Action", Tooltip = "InputMap action that turns training on and off (empty = the match has no training switch)" )
+        hashed_string _trainingAction{};
         PROPERTY( Category = "Input", DisplayName = "Dead Zone", Tooltip = "An axis below this is neutral", Min = 0.0, Max = 1.0 )
         float32 _deadZone{ 0.4f };
         PROPERTY( Category = "Scene", DisplayName = "Player Body", Tooltip = "Object shown as player 0" )
         GameObjectHandle _playerBody{};
         PROPERTY( Category = "Scene", DisplayName = "Opponent Body", Tooltip = "Object shown as player 1" )
         GameObjectHandle _opponentBody{};
+        PROPERTY( Category = "Scene", DisplayName = "Player Projectile", Tooltip = "Object (with a mesh) shown as the projectile of player 0 while it flies" )
+        GameObjectHandle _playerProjectile{};
+        PROPERTY( Category = "Scene", DisplayName = "Opponent Projectile", Tooltip = "Object (with a mesh) shown as the projectile of player 1 while it flies" )
+        GameObjectHandle _opponentProjectile{};
 
         PROPERTY( Transient )
         unique_ptr<FightingHUDViewModel> _hudViewModel; ///< HUD 가 보는 값(이 컴포넌트가 소유하고 HUD 는 빌려 쓴다 — 먼저 지워지면 HUD 가 스스로 뗀다)
@@ -102,29 +110,31 @@ namespace sw
         dispatchInput( manager, director );
         updateBody( manager, director, FightingGameModeComponent::kPlayer, _playerBody );
         updateBody( manager, director, FightingGameModeComponent::kOpponent, _opponentBody );
+        updateProjectile( manager, director, FightingGameModeComponent::kPlayer, _playerProjectile );
+        updateProjectile( manager, director, FightingGameModeComponent::kOpponent, _opponentProjectile );
         updateHUD( director );
     }
 
     void FightingViewComponent::submitDraftInput( const GameModeInput& input, FightingGameModeComponent& director )
     {
-        const vector<FighterDef>& listFighter = director.getFighterChoices();
-        const int32               count       = static_cast<int32>( listFighter.size() );
-        _draftChoice                          = ( _draftChoice + _draftEdge.consume( input.getVector2D( _moveAction )._x, _deadZone ) + count ) % count;
-        bool bPressed                         = false;
+        const vector<hashed_string>& listChoice = director.getSetup().getChoices();
+        const int32                  count      = static_cast<int32>( listChoice.size() );
+        _draftChoice                            = ( _draftChoice + _draftEdge.consume( input.getVector2D( _moveAction )._x, _deadZone ) + count ) % count;
+        bool bPressed                           = false;
         for ( const hashed_string& action : _listButtonAction )
         {
             bPressed = input.wasActionTriggered( action ) || bPressed;
         }
         for ( int32 offset = 0; bPressed && offset < count; ++offset )
         {
-            if ( director.submitPlayerDraft( listFighter[static_cast<size_t>( ( _draftChoice + offset ) % count )]._id ) )
+            if ( director.submitPlayerDraft( listChoice[static_cast<size_t>( ( _draftChoice + offset ) % count )] ) )
                 break;
         }
     }
 
     void FightingViewComponent::submitInput( const GameModeInput& input, FightingGameModeComponent& director )
     {
-        if ( director.findDraft() != nullptr )
+        if ( director.getSetup().isActive() )
         {
             submitDraftInput( input, director );
             return;
@@ -137,6 +147,10 @@ namespace sw
         }
         // 대전이 끝났으면 디렉터가 거절한다 — 거절은 할 일이 없다는 뜻이라 버린다.
         (void)director.submitPlayerInput( toDirection( input.getVector2D( _moveAction ), _deadZone ), buttons );
+        // 훈련 액션은 버튼 뒤에 읽는다(발동 칸은 읽은 차례로 정해진다 — 액션을 두지 않은 씬의 칸 번호가 그대로다). 넷 대전이면 디렉터가 거절한다.
+        const bool bTrainingSwitched = _trainingAction.empty() == false && input.wasActionTriggered( _trainingAction );
+        if ( bTrainingSwitched )
+            (void)director.setTraining( director.getTraining() == 0 );
     }
 
     void FightingViewComponent::updateBody( GameObjectManager& manager, const FightingGameModeComponent& director, int32 player, GameObjectHandle body ) const
@@ -144,26 +158,43 @@ namespace sw
         const FighterInstance& fighter = director.requireMatch().getFighter( player );
         if ( fighter._pDef == nullptr )
             return;
-        const float32 height = findBodyHeight( fighter, director.requireMatch().getSettings() );
+        const float32 height = computeBodyHeight( fighter, director.requireMatch().getSettings() );
         const float32 width  = fighter._pDef->_hurtRadius * 2.0f;
         placeRoot( manager, body, director.getFighterPosition( player ) + float3( 0.0f, height * 0.5f, 0.0f ), float3( width, height, width ) );
+    }
+
+    void FightingViewComponent::updateProjectile( GameObjectManager& manager, const FightingGameModeComponent& director, int32 player, const GameObjectHandle& body ) const
+    {
+        const FighterInstance&   fighter    = director.requireMatch().getFighter( player );
+        const FighterProjectile& projectile = fighter._projectile;
+        if ( projectile.isActive() == false )
+        {
+            hideBody( manager, body );
+            return;
+        }
+        // 날아가는 투사체의 기술과 그 판정 상자는 대전이 지킨다(`FightingMatch::validateState` · 카탈로그 읽기).
+        const MoveHitbox& hitbox = fighter._pDef->_listMove[static_cast<size_t>( projectile._moveIndex )]._frame._listHitbox.front();
+        (void)placeBody( manager, body, AbsolutePosition{ float3( projectile._x, projectile._y, projectile._z ) }, float3( hitbox._width, hitbox._height, hitbox._width ) );
     }
 
     void FightingViewComponent::updateHUD( const FightingGameModeComponent& director )
     {
         (void)ensureHUDViewModel( _hudViewModel );
+        _hudViewModel->setTraining( director.getTraining() != 0 );
         _hudViewModel->setHealth( director.computeHealthRatio( FightingGameModeComponent::kPlayer ), director.computeHealthRatio( FightingGameModeComponent::kOpponent ) );
         _hudViewModel->setRounds( director.getPlayerRounds(), director.getOpponentRounds() );
         _hudViewModel->setSecondsRemaining( director.computeSecondsRemaining() );
         _hudViewModel->setMatchWinner( director.getMatchWinner() );
         StringBuilder<constant::buffer::kMax512> text;
-        const DraftState* const                  pDraft = director.findDraft();
+        const DraftState* const                  pDraft = director.getSetup().findDraft();
         const DraftTurn* const                   pTurn  = pDraft != nullptr ? pDraft->findTurn() : nullptr;
         if ( pTurn != nullptr )
         {
-            const vector<FighterDef>& listFighter = director.getFighterChoices();
-            text.appendFormat( "%# %# %#s: < %# >  Bans:", pTurn->_team == FightingGameModeComponent::kPlayer ? "Your" : "CPU", pTurn->_bBan ? "ban" : "pick",
-                               static_cast<int32>( pDraft->getRemainingSeconds() ), listFighter[static_cast<size_t>( _draftChoice )]._name.c_str() );
+            const vector<hashed_string>& listChoice = director.getSetup().getChoices();
+            const utf8* const            pSide      = pTurn->_team == director.getLocalPlayer() ? "Your" : "Opponent";
+            const utf8* const            pKind      = director.getSetup().isStagePhase() ? "stage " : "";
+            text.appendFormat( "%# %#%# %#s: < %# >  Bans:", pSide, pKind, pTurn->_bBan ? "ban" : "vote or pick", static_cast<int32>( pDraft->getRemainingSeconds() ),
+                               director.findChoiceName( listChoice[static_cast<size_t>( _draftChoice % static_cast<int32>( listChoice.size() ) )] ) );
             for ( const hashed_string& ban : pDraft->getBans() )
             {
                 text.appendFormat( " %#", ban.c_str() );

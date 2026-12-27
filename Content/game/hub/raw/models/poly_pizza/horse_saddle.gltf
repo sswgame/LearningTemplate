@@ -1,0 +1,114 @@
+{
+ "asset": {
+  "version": "2.0"
+ },
+ "scene": 0,
+ "scenes": [
+  {
+   "nodes": [
+    0
+   ]
+  }
+ ],
+ "nodes": [
+  {
+   "mesh": 0,
+   "name": "horse_saddle"
+  }
+ ],
+ "meshes": [
+  {
+   "name": "horse_saddle",
+   "primitives": [
+    {
+     "attributes": {
+      "POSITION": 0,
+      "NORMAL": 1,
+      "COLOR_0": 2
+     },
+     "indices": 3,
+     "material": 0
+    }
+   ]
+  }
+ ],
+ "materials": [
+  {
+   "name": "vertex_color",
+   "pbrMetallicRoughness": {
+    "baseColorFactor": [
+     1,
+     1,
+     1,
+     1
+    ],
+    "metallicFactor": 0,
+    "roughnessFactor": 0.8
+   }
+  }
+ ],
+ "buffers": [
+  {
+   "uri": "horse_saddle.bin",
+   "byteLength": 154944
+  }
+ ],
+ "bufferViews": [
+  {
+   "buffer": 0,
+   "byteOffset": 0,
+   "byteLength": 33600
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 33600,
+   "byteLength": 33600
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 67200,
+   "byteLength": 33600
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 100800,
+   "byteLength": 54144
+  }
+ ],
+ "accessors": [
+  {
+   "bufferView": 0,
+   "componentType": 5126,
+   "count": 2800,
+   "type": "VEC3",
+   "min": [
+    -0.3520634174346924,
+    -0.6216589212417603,
+    -0.36000001430511475
+   ],
+   "max": [
+    0.3520634174346924,
+    0.2225884050130844,
+    0.3400000035762787
+   ]
+  },
+  {
+   "bufferView": 1,
+   "componentType": 5126,
+   "count": 2800,
+   "type": "VEC3"
+  },
+  {
+   "bufferView": 2,
+   "componentType": 5126,
+   "count": 2800,
+   "type": "VEC3"
+  },
+  {
+   "bufferView": 3,
+   "componentType": 5125,
+   "count": 13536,
+   "type": "SCALAR"
+  }
+ ]
+}

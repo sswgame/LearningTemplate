@@ -68,10 +68,7 @@ namespace sw
 #endif
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     RHIMemoryBudget::RHIMemoryBudget() noexcept
         : _usageBytes{ 0 }
         , _budgetBytes{ 0 }
@@ -134,7 +131,7 @@ namespace sw
                 return kRHIMemoryUnknownBytes; // 블록 표가 없는 형식 · 32 비트를 넘는 밉
             sliceBytes += span._sizeBytes;
         }
-        return sliceBytes * sliceCount;
+        return sliceBytes * sliceCount * desc._sampleCount;
     }
 
     RHIMemoryTracker::RHIMemoryTracker()
@@ -234,12 +231,12 @@ namespace sw
         {
             for ( const auto& [id, entry] : _arrMapIDToEntry[spaceIndex] )
             {
-                RHIMemoryResourceEntry& out = outListEntry.emplace_back();
-                out._key                    = RHIMemoryKey{ id, static_cast<RHIMemoryKeySpace>( spaceIndex ) };
-                out._kind                   = entry._kind;
-                out._bytes                  = entry._bytes;
-                out._shape                  = entry._shape;
-                out._label                  = entry._label;
+                RHIMemoryResourceEntry& outValue = outListEntry.emplace_back();
+                outValue._key                    = RHIMemoryKey{ id, static_cast<RHIMemoryKeySpace>( spaceIndex ) };
+                outValue._kind                   = entry._kind;
+                outValue._bytes                  = entry._bytes;
+                outValue._shape                  = entry._shape;
+                outValue._label                  = entry._label;
             }
         }
     }

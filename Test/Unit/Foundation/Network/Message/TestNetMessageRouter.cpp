@@ -14,6 +14,7 @@
 #include "Unit/Foundation/Network/FakeNetPeers.h"
 #include "Unit/Foundation/Network/LoopbackCluster.h"
 #include "Unit/Foundation/Network/Message/NetMessageWriterTestAccess.h"
+#include "Unit/Foundation/Network/Message/NetNumberBody.h"
 #include "Unit/Foundation/Network/NetTestUtil.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 
@@ -22,6 +23,8 @@ SW_TEST_FILE_BEGIN( TestNetMessageRouter )
 // 메시지 라우터 — 영역 · 종류로 나눠 주기, 겹치는 처리기 거절, 라우터가 먼저 사라짐, 깨진 메시지 세기, 사건이 메시지보다 먼저, 상대 모두에게 보내기 · 중계.
 
 using namespace sw;
+using test::NetNumberBody;
+using test::NetNumberMessageDesc;
 using test::NetTestUtil;
 
 /** @brief 안을 보는 테스트 창구입니다(`PROPERTY( Transient )` 칸을 읽는다). */
@@ -560,9 +563,9 @@ SW_TEST_CASE( NetMessageRouterTest, WorldGenerationReachesEveryClient )
  */
 SW_TEST_CASE( NetMessageRouterTest, TableBuildsDirectionMaskFromMessageDescs )
 {
-    using Up                                = NetLimitedMessageDesc<NetMessageDesc<0, NetMessageDirection::ToServer, NetChannelKind::ReliableOrdered>, 8>;
-    using Down                              = NetMessageDesc<1, NetMessageDirection::ToClient, NetChannelKind::ReliableOrdered>;
-    using Both                              = NetLimitedMessageDesc<NetMessageDesc<2, NetMessageDirection::Both, NetChannelKind::ReliableOrdered>, 8>;
+    using Up                                = NetLimitedMessageDesc<NetNumberMessageDesc<0, NetMessageDirection::ToServer, NetChannelKind::ReliableOrdered>, 8>;
+    using Down                              = NetNumberMessageDesc<1, NetMessageDirection::ToClient, NetChannelKind::ReliableOrdered>;
+    using Both                              = NetLimitedMessageDesc<NetNumberMessageDesc<2, NetMessageDirection::Both, NetChannelKind::ReliableOrdered>, 8>;
     using Table                             = NetMessageTable<NetMessageRange::kGame, Up, Down, Both>;
     constexpr NetMessageDirectionMask kMask = Table::makeDirectionMask<Up, Down, Both>();
     static_assert( kMask._toServerMask == 0x5u, "ToServer and Both travel to the server" );
@@ -715,36 +718,41 @@ SW_TEST_CASE( NetMessageRouterTest, WrongDirectionMessageIsMalformedAndDisconnec
 
 namespace
 {
-    /** @brief 손 본문 메시지 하나를 받는 처리기 — 넘침을 보지 않고 Handled 를 돌려준다(빠뜨린 검사의 흉내). */
-    struct NoOverflowCheckHandler
+    /** @brief 메시지 하나를 받고 받은 수를 셉니다. */
+    struct BodyCountingHandler
     {
-        using Message = NetMessageDesc<0, NetMessageDirection::Both, NetChannelKind::ReliableOrdered>;
+        using Message = NetNumberMessageDesc<0, NetMessageDirection::Both, NetChannelKind::ReliableOrdered>;
 
-        NetHandleResult receive( Message, const NetMessageContext& context, BitReader& body )
+        int32 _receivedCount{ 0 };
+
+        NetHandleResult receive( Message, const NetMessageContext& /*context*/, const NetNumberBody& /*body*/ )
         {
-            (void)context;
-            (void)body.readVarUint();
+            ++_receivedCount;
             return NetHandleResult::Handled;
         }
     };
 } // namespace
 
 /**
- * @brief [NetMessageRouterTest] 손 본문 처리기가 넘침 검사를 빠뜨려도 표 받기가 깨진 메시지로 바꾼다
+ * @brief [NetMessageRouterTest] 잘린 본문 · 남는 바이트가 있는 본문은 처리기를 부르지 않고 깨진 메시지가 된다
  */
-SW_TEST_CASE( NetMessageRouterTest, DeliveryTurnsAnOverflowedHandBodyIntoMalformed )
+SW_TEST_CASE( NetMessageRouterTest, MalformedBodiesNeverReachTheTableHandler )
 {
-    NoOverflowCheckHandler handler;
-    const uint8            arrBody[] = { 0x05 };
-    BitReader              whole( arrBody, 1 );
-    BitReader              empty( arrBody, 0 );
-    NetMessageContext      context;
-    SW_EXPECT_TRUE( NetHandleResult::Handled == NetMessageDelivery::deliver<NoOverflowCheckHandler::Message>( handler, context, whole ) );
-    SW_EXPECT_TRUE( NetHandleResult::Malformed == NetMessageDelivery::deliver<NoOverflowCheckHandler::Message>( handler, context, empty ) );
+    BodyCountingHandler     handler;
+    const uint8             arrBody[] = { 0x05, 0x06, 0x00 };
+    BitReader               truncated( arrBody, 1 );
+    BitReader               whole( arrBody, 2 );
+    BitReader               trailing( arrBody, 3 );
+    const NetMessageContext context{};
+    SW_EXPECT_TRUE( NetHandleResult::Malformed == NetMessageDelivery::deliver<BodyCountingHandler::Message>( handler, context, truncated ) );
+    SW_EXPECT_TRUE( NetHandleResult::Malformed == NetMessageDelivery::deliver<BodyCountingHandler::Message>( handler, context, trailing ) );
+    SW_EXPECT_EQUAL( 0, handler._receivedCount );
+    SW_EXPECT_TRUE( NetHandleResult::Handled == NetMessageDelivery::deliver<BodyCountingHandler::Message>( handler, context, whole ) );
+    SW_EXPECT_EQUAL( 1, handler._receivedCount );
 }
 
 /**
- * @brief [NetMessageRouterTest] 손 본문을 서술자 채널 함수로, 서술자가 있는 메시지를 호출부 채널 함수로 보내려 하면 오류와 함께 보내지 않는다
+ * @brief [NetMessageRouterTest] 표 밖 종류를 서술자 채널 함수로, 서술자가 있는 메시지를 호출부 채널 함수로 보내려 하면 오류와 함께 보내지 않는다
  * @details 서술자가 있는 메시지의 채널은 서술자 하나에서만 나온다 — 스냅샷 확인이 서술자(비신뢰)와 다른 채널(순서 있는 비신뢰)로 나가던 자리.
  */
 SW_TEST_CASE( NetMessageRouterTest, WriterSendsTypedMessagesOnlyOnTheirDescriptorChannel )
@@ -761,7 +769,7 @@ SW_TEST_CASE( NetMessageRouterTest, WriterSendsTypedMessagesOnlyOnTheirDescripto
     SW_EXPECT_FALSE( writer.getMessageChannel().has_value() );
     SW_EXPECT_LOG( "Net.MessageNotTyped" );
     SW_EXPECT_FALSE( writer.send( pair.getClient( 0 ), NetSendTarget::connection( 0 ) ) );
-    SW_EXPECT_TRUE( writer.sendRaw( pair.getClient( 0 ), NetSendTarget::connection( 0 ), NetChannelKind::Unreliable ) ); // 손 본문은 호출부가 고른다
+    SW_EXPECT_TRUE( writer.sendRaw( pair.getClient( 0 ), NetSendTarget::connection( 0 ), NetChannelKind::Unreliable ) ); // 표 밖 종류는 호출부가 고른다
     pair.run( 0.2 );
     int32          connectionID = -1;
     NetChannelKind channel      = NetChannelKind::ReliableOrdered;
@@ -771,12 +779,12 @@ SW_TEST_CASE( NetMessageRouterTest, WriterSendsTypedMessagesOnlyOnTheirDescripto
 }
 
 /**
- * @brief [NetMessageRouterTest] 손으로 쓰는 표 메시지도 서술자 채널로 나간다 — 보내는 쪽이 고르는 서술자만 시작에서 채널을 고르고, 호출부 채널 함수는 거절한다
+ * @brief [NetMessageRouterTest] 표 메시지는 서술자 채널로 나간다 — 보내는 쪽이 고르는 서술자만 쓸 때 채널을 고르고, 호출부 채널 함수는 거절한다
  */
-SW_TEST_CASE( NetMessageRouterTest, HandWrittenTableMessagesTakeTheirChannelFromTheDescriptor )
+SW_TEST_CASE( NetMessageRouterTest, TableMessagesTakeTheirChannelFromTheDescriptor )
 {
-    using Fixed         = NetMessageDesc<0, NetMessageDirection::Both, NetChannelKind::ReliableOrdered>;
-    using SenderChannel = NetMessageSenderChannelDesc<1, NetMessageDirection::Both, NetChannelKind::Unreliable>;
+    using Fixed         = NetNumberMessageDesc<0, NetMessageDirection::Both, NetChannelKind::ReliableOrdered>;
+    using SenderChannel = NetNumberMessageDesc<1, NetMessageDirection::Both, NetChannelKind::Unreliable, NetChannelPolicy::SenderChooses>;
     using Table         = NetMessageTable<NetMessageRange::kGame, Fixed, SenderChannel>;
 
     test::LoopbackCluster pair( 81u );
@@ -787,11 +795,11 @@ SW_TEST_CASE( NetMessageRouterTest, HandWrittenTableMessagesTakeTheirChannelFrom
     SW_REQUIRE_TRUE( pair.getClient( 0 ).getConnectionState( 0 ) == NetConnectionState::Connected );
 
     NetMessageWriter writer;
-    writer.beginMessage<Table, Fixed>().writeVarUint( 1u );
+    SW_REQUIRE_TRUE( ( writer.writeMessage<Table, Fixed>( NetNumberBody{ 1u } ) ) );
     SW_EXPECT_LOG( "Net.MessageChannelChosenByCaller" );
     SW_EXPECT_FALSE( writer.sendRaw( pair.getClient( 0 ), NetSendTarget::connection( 0 ), NetChannelKind::Unreliable ) ); // 서술자와 다른 채널을 고를 수 없다
     SW_EXPECT_TRUE( writer.send( pair.getClient( 0 ), NetSendTarget::connection( 0 ) ) );
-    writer.beginMessage<Table, SenderChannel>( NetChannelKind::ReliableUnordered ).writeVarUint( 2u );
+    SW_REQUIRE_TRUE( ( writer.writeMessage<Table, SenderChannel>( NetNumberBody{ 2u }, NetChannelKind::ReliableUnordered ) ) );
     SW_EXPECT_TRUE( writer.send( pair.getClient( 0 ), NetSendTarget::connection( 0 ) ) );
     pair.run( 0.2 );
 
@@ -812,13 +820,12 @@ SW_TEST_CASE( NetMessageRouterTest, HandWrittenTableMessagesTakeTheirChannelFrom
 
 namespace
 {
-    /** @brief 열쇠(첫 값)가 준비됐을 때만 처리하는 보류 처리기입니다. 처리한 (열쇠, 값)을 순서대로 적습니다. */
-    class HoldingHandler final : public NetTableHandler<HoldingHandler, NetMessageTable<NetMessageRange::kGame, NetHeldMessageDesc<NetLimitedMessageDesc<NetMessageDesc<0, NetMessageDirection::Both, NetChannelKind::ReliableOrdered>, 1024>, 1000>>,
-                                                        NetHeldMessageDesc<NetLimitedMessageDesc<NetMessageDesc<0, NetMessageDirection::Both, NetChannelKind::ReliableOrdered>, 1024>, 1000>>
+    using HeldTestMessage = NetHeldMessageDesc<NetLimitedMessageDesc<NetNumberMessageDesc<0, NetMessageDirection::Both, NetChannelKind::ReliableOrdered>, 1024>, 1000>;
+
+    /** @brief 열쇠가 준비됐을 때만 처리하는 보류 처리기입니다. 처리한 (열쇠, 값)을 순서대로 적습니다. */
+    class HoldingHandler final : public NetTableHandler<HoldingHandler, NetMessageTable<NetMessageRange::kGame, HeldTestMessage>, HeldTestMessage>
     {
     public:
-        using Message = NetHeldMessageDesc<NetLimitedMessageDesc<NetMessageDesc<0, NetMessageDirection::Both, NetChannelKind::ReliableOrdered>, 1024>, 1000>;
-
         struct Entry
         {
             uint64 _key{ 0 };
@@ -829,18 +836,15 @@ namespace
         vector<Entry>  _listHandled{};
         vector<uint64> _listFailedKey{};
 
-        uint64 readHoldKey( Message, BitReader& body ) const { return body.readVarUint(); }
+        uint64 getHoldKey( HeldTestMessage, const NetNumberBody& body ) const { return body._key; }
 
-        NetHandleResult receive( Message, const NetMessageContext& context, BitReader& body )
+        NetHandleResult receive( HeldTestMessage, const NetMessageContext& /*context*/, const NetNumberBody& body )
         {
-            (void)context;
-            const uint64 key    = body.readVarUint();
-            const uint64 number = body.readVarUint();
             for ( const uint64 ready : _listReadyKey )
             {
-                if ( ready != key )
+                if ( ready != body._key )
                     continue;
-                _listHandled.push_back( Entry{ key, number } );
+                _listHandled.push_back( Entry{ body._key, body._number } );
                 return NetHandleResult::Handled;
             }
             return NetHandleResult::NotReady;
@@ -897,10 +901,8 @@ namespace
         void send( uint64 key, uint64 number )
         {
             NetMessageWriter writer;
-            BitWriter&       body = writer.begin( NetMessageRange::kGame );
-            body.writeVarUint( key );
-            body.writeVarUint( number );
-            SW_REQUIRE_TRUE( writer.sendRaw( _pair.getServer(), NetSendTarget::connection( 0 ), NetChannelKind::ReliableOrdered ) );
+            SW_REQUIRE_TRUE( ( writer.writeMessage<NetMessageTable<NetMessageRange::kGame, HeldTestMessage>, HeldTestMessage>( NetNumberBody{ number, key } ) ) );
+            SW_REQUIRE_TRUE( writer.send( _pair.getServer(), NetSendTarget::connection( 0 ) ) );
         }
     };
 } // namespace
@@ -985,11 +987,62 @@ SW_TEST_CASE( NetMessageRouterTest, ReliableMessagesWaitForTheirHandler )
 
 namespace
 {
+    /** @brief 준비된 뒤 받는 첫 메시지에서 세션을 닫는 보류 처리기입니다(메시지를 받다가 방을 떠나는 게임 코드의 모양). */
+    class SessionClosingHandler final : public NetTableHandler<SessionClosingHandler, NetMessageTable<NetMessageRange::kGame, HeldTestMessage>, HeldTestMessage>
+    {
+    public:
+        NetMessageRouter* _pRouter{ nullptr };
+        int32             _receivedCount{ 0 };
+        bool              _bReady{ false };
+
+        uint64 getHoldKey( HeldTestMessage, const NetNumberBody& body ) const { return body._key; }
+
+        NetHandleResult receive( HeldTestMessage, const NetMessageContext& /*context*/, const NetNumberBody& /*body*/ )
+        {
+            if ( _bReady == false )
+                return NetHandleResult::NotReady;
+            ++_receivedCount;
+            _pRouter->closeSession();
+            return NetHandleResult::Handled;
+        }
+    };
+} // namespace
+
+/**
+ * @brief [NetMessageRouterTest] 처리기가 보류 메시지를 받다가 세션을 닫으면 남은 보류는 버려진다 — 다시 세워져 다음 세션의 처리기에 닿지 않는다(감사 M)
+ * @details 떼어 둔 보류 줄을 도는 중에 세션이 닫히면 남은 메시지는 처리기가 없어 "아직" 으로 다시 세워졌고, 다음 세션의 처리기가 서면 그 메시지를 받았다.
+ */
+SW_TEST_CASE( NetMessageRouterTest, HeldMessagesOfAClosedSessionDoNotReachTheNextSession )
+{
+    HoldTestRig           rig;
+    SessionClosingHandler closing;
+    closing._pRouter                           = &rig._clientRouter;
+    const sw::Subscription closingSubscription = rig._clientRouter.registerHandler( &closing );
+    rig.send( 1, 10 );
+    rig.send( 2, 20 ); // 열쇠가 달라 앞 메시지에 막히지 않는다 — 둘 다 보류된다
+    rig.pollAll();
+    SW_REQUIRE_EQUAL( 2, RouterAccess::getHeldMessageCount( rig._clientRouter ) );
+
+    closing._bReady = true;
+    rig.pollAll(); // 첫 보류를 받으며 세션을 닫는다
+    SW_EXPECT_EQUAL( 1, closing._receivedCount );
+    SW_EXPECT_EQUAL( 0, RouterAccess::getHeldMessageCount( rig._clientRouter ) );
+
+    HoldingHandler next; // 다음 세션의 처리기
+    next._listReadyKey.push_back( 1 );
+    next._listReadyKey.push_back( 2 );
+    const sw::Subscription nextSubscription = rig._clientRouter.registerHandler( &next );
+    rig.pollAll();
+    SW_EXPECT_TRUE( next._listHandled.empty() );
+}
+
+namespace
+{
     /** @brief 월드 범위 표를 받는 처리기입니다 — 받은 값을 순서대로 적습니다. */
     struct WorldTestMessage
     {
-        using Order = NetLimitedMessageDesc<NetMessageDesc<0, NetMessageDirection::Both, NetChannelKind::ReliableOrdered>, 1024>;
-        using Pose  = NetLimitedMessageDesc<NetMessageDesc<1, NetMessageDirection::Both, NetChannelKind::Unreliable>, 1024>;
+        using Order = NetLimitedMessageDesc<NetNumberMessageDesc<0, NetMessageDirection::Both, NetChannelKind::ReliableOrdered>, 1024>;
+        using Pose  = NetLimitedMessageDesc<NetNumberMessageDesc<1, NetMessageDirection::Both, NetChannelKind::Unreliable>, 1024>;
         using Table = NetWorldMessageTable<NetMessageRange::kGame, Order, Pose>;
     };
 
@@ -1004,13 +1057,12 @@ namespace
         void            onPeerEnteredWorld( int32 connectionID ) override { _listEntered.push_back( connectionID ); }
         void            onPeerLeftWorld( int32 connectionID ) override { _listLeft.push_back( connectionID ); }
         void            onWorldOpened( uint32 ) override { ++_openedCount; }
-        NetHandleResult receive( WorldTestMessage::Order, const NetMessageContext& context, BitReader& body )
+        NetHandleResult receive( WorldTestMessage::Order, const NetMessageContext& /*context*/, const NetNumberBody& body )
         {
-            (void)context;
-            _listNumber.push_back( body.readVarUint() );
+            _listNumber.push_back( body._number );
             return NetHandleResult::Handled;
         }
-        NetHandleResult receive( WorldTestMessage::Pose, const NetMessageContext& context, BitReader& body )
+        NetHandleResult receive( WorldTestMessage::Pose, const NetMessageContext& context, const NetNumberBody& body )
         {
             return receive( WorldTestMessage::Order{}, context, body );
         }
@@ -1026,8 +1078,7 @@ namespace
         static int32 send( INetPeers& peers, uint64 number )
         {
             NetMessageWriter writer;
-            writer.beginMessage<WorldTestMessage::Table, TMessage>().writeVarUint( number );
-            return writer.send( peers, NetSendTarget::peers() );
+            return writer.writeMessage<WorldTestMessage::Table, TMessage>( NetNumberBody{ number } ) ? writer.send( peers, NetSendTarget::peers() ) : 0;
         }
     };
 } // namespace
@@ -1078,6 +1129,38 @@ SW_TEST_CASE( NetMessageRouterTest, WorldMessagesReachOnlyTheirOwnScene )
     SW_EXPECT_EQUAL( uint64{ 4 }, secondScene._listNumber[0] );
     SW_REQUIRE_EQUAL( size_t{ 1 }, serverHandler._listNumber.size() );
     SW_EXPECT_EQUAL( uint64{ 91 }, serverHandler._listNumber[0] );
+}
+
+/**
+ * @brief [NetMessageRouterTest] 월드를 나간 연결이 지금 세대로 보낸 월드 범위 메시지는 서버 처리기에 닿지 않고, 다시 들어오면 닿는다
+ *        결함: 세대 바이트만 봐서, 나간 뒤 보낸 조작이 `onPeerLeftWorld` 로 지워지지 않는 상태를 남겼다(항해의 선원 자리)
+ */
+SW_TEST_CASE( NetMessageRouterTest, WorldMessagesFromAPeerThatLeftAreDropped )
+{
+    HoldTestRig            rig;
+    WorldTestHandler       serverHandler;
+    WorldTestHandler       clientHandler;
+    const sw::Subscription serverSubscription = rig._serverRouter.registerHandler( &serverHandler );
+    const sw::Subscription clientSubscription = rig._clientRouter.registerHandler( &clientHandler );
+    rig._serverRouter.openWorld( rig._pair.getServer(), WorldTestUtil::kFirstScene );
+    rig._clientRouter.setLocalScene( rig._pair.getClient( 0 ), WorldTestUtil::kFirstScene );
+    rig.pollAll();
+    SW_REQUIRE_EQUAL( size_t{ 1 }, serverHandler._listEntered.size() );
+
+    NetMessageWriter writer;
+    writer.begin( NetMessageRange::kRouterPresenceKind ).writeBits( 0, 8 ); // 나갔다고만 알리고 이쪽 세대는 그대로 둔 클라이언트
+    SW_REQUIRE_TRUE( writer.sendRaw( rig._pair.getClient( 0 ), NetSendTarget::connection( 0 ), NetChannelKind::ReliableOrdered ) );
+    SW_EXPECT_EQUAL( 1, WorldTestUtil::send<WorldTestMessage::Order>( rig._pair.getClient( 0 ), 50 ) );
+    rig.pollAll();
+    SW_EXPECT_EQUAL( size_t{ 1 }, serverHandler._listLeft.size() );
+    SW_EXPECT_TRUE( serverHandler._listNumber.empty() );
+    SW_EXPECT_EQUAL( uint64{ 1 }, RouterAccess::getOtherWorldCount( rig._serverRouter ).get() );
+
+    rig._clientRouter.setLocalScene( rig._pair.getClient( 0 ), WorldTestUtil::kFirstScene );
+    SW_EXPECT_EQUAL( 1, WorldTestUtil::send<WorldTestMessage::Order>( rig._pair.getClient( 0 ), 51 ) );
+    rig.pollAll();
+    SW_REQUIRE_EQUAL( size_t{ 1 }, serverHandler._listNumber.size() );
+    SW_EXPECT_EQUAL( uint64{ 51 }, serverHandler._listNumber[0] );
 }
 
 /** @brief [NetMessageRouterTest] 늦게 단 서버 처리기도 이미 들어와 있는 연결을 한 번 알고, 같은 씬을 다시 세우거나(클라이언트) 다시 열면(서버) 다시 들어온 것이다 */

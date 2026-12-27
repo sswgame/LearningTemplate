@@ -19,10 +19,10 @@
 #include "Engine/Data/Serialization/Reference/DataPath.h"
 #include "Engine/Data/Serialization/Serializer/Archive.h"
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
-#include "Engine/World/TileMap/TileMapXMLData.h"
+#include "Engine/World/TileMap/TileMapData.h"
 
 #include "Game/Framework/Kits/Genre/Strategy/CityBuilder/Component/CityBuilderGameModeComponent.h"
-#include "Game/Framework/Kits/Genre/Strategy/CityBuilder/ICityAutoPlan.h"
+#include "Game/Framework/Kits/Genre/Strategy/CityBuilder/ICityAutoPlanner.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Wallet.h"
 #include "Game/Framework/Runtime/World/Environment/WorldClock.h"
 #include "Game/Samples/Hub/NileCity/NileCityPlanner.h"
@@ -50,7 +50,7 @@ namespace sw
         const Wallet* findCityWallet() const override { return &_wallet; }
         /** @brief 해 · 달 · 자동 계획 진행을 더한 도시 현황입니다. */
         void logStatus() const override;
-        /** @brief `ICityAutoPlan` 포트의 몸통입니다 — 자동 계획을 켜고 끕니다. 설정 PROPERTY 와 전역 변수와는 별개인 실행 상태를 뒤집는다. 판이 열리기 전이면 false 입니다. */
+        /** @brief `ICityAutoPlanner` 포트의 몸통입니다 — 자동 계획을 켜고 끕니다. 설정 PROPERTY 와 전역 변수와는 별개인 실행 상태를 뒤집는다. 판이 열리기 전이면 false 입니다. */
         [[nodiscard]] bool submitAutoPlanToggle();
 
     protected:
@@ -75,9 +75,11 @@ namespace sw
         DataPath _autoPlanPath{};
         PROPERTY( Category = "City", DisplayName = "Seconds Per Month", Tooltip = "Real seconds in one city month before the time scale", Min = 1.0, Units = s )
         Duration _monthLength{ Duration::fromSeconds( 20 ) };
+        PROPERTY( Category = "City", DisplayName = "Months", Tooltip = "Months of the city calendar in order (each is one day of the world clock); required" )
+        vector<hashed_string> _listMonth{};
 
         PROPERTY( Category = "Map", DisplayName = "Tile Map", Tooltip = "Tile map of the land: the city size and the data layer 'terrain' whose values are numbers of Terrains; required" )
-        AssetRef<TileMapXMLData> _tileMapPath;
+        AssetRef<TileMapData> _tileMapPath;
         PROPERTY( Category = "Map", DisplayName = "Terrains", Tooltip = "Terrains (city catalog) the map's data layer 'terrain' numbers from 0; every value of the layer needs one" )
         vector<CatalogKey<CityTerrainDef>> _listTerrain{};
         PROPERTY( Category = "Auto Plan", DisplayName = "Layout", Tooltip = "Road, farm and block thresholds the auto plan builds by" )
@@ -86,7 +88,7 @@ namespace sw
         PROPERTY( RuntimeState )
         Wallet _wallet{}; ///< 도시 금고. 키트 하나만 쓰는 게임이라 디렉터가 보관하고 빌려 준다(읽기는 제자리 대입이라 빌린 주소가 그대로다).
         PROPERTY( CustomState )
-        WorldClock _clock; ///< 달력. 하루가 한 달이다(계절 열둘 x 하루). 디렉터가 보관하고 시간을 흘린다.
+        WorldClock _clock; ///< 달력. 하루가 한 달이다(계절 이름은 `_listMonth`). 디렉터가 보관하고 시간을 흘린다.
         PROPERTY( CustomState )
         NileCityPlanner _planner;
         PROPERTY( Transient )
@@ -95,29 +97,23 @@ namespace sw
         int32 _monthCount{ 0 };
         PROPERTY( RuntimeState )
         int32 _evolvedCount{ 0 }; ///< 이번 달 올라간 집 수(월말 로그).
-        PROPERTY( Interface = ICityAutoPlan )
-        CityAutoPlanPort<NileGameModeComponent> _autoPlanPort{ *this };
+        PROPERTY( Interface = ICityAutoPlanner )
+        CityAutoPlannerPort<NileGameModeComponent> _autoPlanPort{ *this };
 
         PROPERTY( RuntimeState )
         uint8                  _bAutoPlanToggle : 1; ///< T 로 켠 자동 계획(설정 PROPERTY 와 전역 변수와는 별개인 실행 상태다).
         [[maybe_unused]] uint8 _reserved        : 7;
     };
-} // namespace sw
 
-namespace sw
-{
     namespace
     {
         struct NileGameModeComponentInternal
         {
-            static constexpr FormatDesc kStateFormat{ "NILE" };
-            static constexpr float32    kPercent = 100.0f; ///< 비율 → 백분율(로그)
+            static constexpr StateFormatDesc kStateFormat{ "NILE" };
+            static constexpr float32         kPercent = 100.0f; ///< 비율 → 백분율(로그)
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     NileGameModeComponent::NileGameModeComponent( GameObject& owner )
         : CityBuilderGameModeComponent{ owner }
         , _clock{}
@@ -172,11 +168,16 @@ namespace sw
     {
         if ( acquireCatalog() == false )
             return false;
+        if ( _listMonth.empty() )
+        {
+            SW_LOG_ERROR_ID( "NileGameMode.MonthsMissing", "[Nile] the game mode needs the months of its calendar (_listMonth) - the city cannot start" );
+            return false;
+        }
         if ( _clock.initialize( makeClockSettings() ) == false )
             return false; // 범위 밖(달 길이 `_monthLength` 등)은 시계가 오류를 남겼다
         _wallet.clear();
         _wallet.add( findCatalog()->getRules()._currency, getStartingMoney() );
-        TileMapXMLData tileMap;
+        TileMapData tileMap;
         if ( _tileMapPath.empty() || tileMap.load( AssetID{ _tileMapPath } ) == false )
         {
             SW_LOG_ERROR_ID( "NileGameMode.MapMissing", "[Nile] the game mode needs a readable _tileMapPath (got '%#') - the city cannot start", _tileMapPath.c_str() );
@@ -200,10 +201,7 @@ namespace sw
     WorldClockRules NileGameModeComponent::makeClockSettings() const
     {
         WorldClockRules settings;
-        for ( const utf8* pMonth : { "Akhet1", "Akhet2", "Akhet3", "Akhet4", "Peret1", "Peret2", "Peret3", "Peret4", "Shemu1", "Shemu2", "Shemu3", "Shemu4" } )
-        {
-            settings._listSeason.push_back( hashed_string( pMonth ) );
-        }
+        settings._listSeason    = _listMonth;
         settings._daysPerSeason = 1;
         settings._startHour     = 0.0f; // 첫 달도 꼭 한 달
         settings._dayLength     = _monthLength;
@@ -224,7 +222,7 @@ namespace sw
         if ( io.isOk() == false )
             return;
         // 열린 판(`hasCity`)만 쓰고 읽는다. 읽을 도시는 열린 도시와 같은 크기 · 카탈로그 · 지갑으로 만든다.
-        if ( io.check( hasCity() ) == false )
+        if ( io.validate( hasCity() ) == false )
             return;
         if ( io.isWriting() )
         {
@@ -233,7 +231,7 @@ namespace sw
         else
         {
             optional<CitySimulation> restored = CitySimulation::make( *findCatalog(), getCity().getWidth(), getCity().getHeight(), _wallet );
-            if ( io.check( restored.has_value() ) == false )
+            if ( io.validate( restored.has_value() ) == false )
                 return;
             io.value( *restored );
             if ( io.isOk() == false )
@@ -280,6 +278,12 @@ namespace sw
                     SW_LOG_INFO_ID( "NileGameMode.YearNileFloodedFarm", "[Nile] year %# - the Nile flooded, farm fertility %#%%", _clock.getYear(), event._value );
                     break;
                 }
+                case CityEvent::Kind::Disaster:
+                {
+                    SW_LOG_INFO_ID( "NileGameMode.Disaster", "[Nile] disaster - %# people lost", event._value );
+                    break;
+                }
+                case CityEvent::Kind::ZoneDeveloped:
                 case CityEvent::Kind::HouseDevolved:
                 case CityEvent::Kind::GoodsDelivered:
                 {

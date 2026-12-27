@@ -68,16 +68,16 @@ SW_TEST_CASE( SceneManagerTest, WorldPlayChangesAreBroadcastOnce )
     vector<int32>  listPlaying;
     Subscription   subscription = sceneManager.onWorldPlayChanged().add( SW_DELEGATE_LAMBDA( Delegate<void( bool )>, [&listPlaying]( bool bPlaying )
       { listPlaying.push_back( bPlaying ? 1 : 0 ); } ) );
-    sceneManager.setWorldPlaying( true );
-    sceneManager.setWorldPlaying( true );
-    sceneManager.setWorldPlaying( false );
+    sceneManager.setScenePlaying( true );
+    sceneManager.setScenePlaying( true );
+    sceneManager.setScenePlaying( false );
     SW_REQUIRE_TRUE( listPlaying.size() == 2 );
     SW_EXPECT_EQUAL( 1, listPlaying[0] );
     SW_EXPECT_EQUAL( 0, listPlaying[1] );
     subscription.reset();
-    sceneManager.setWorldPlaying( true );
+    sceneManager.setScenePlaying( true );
     SW_EXPECT_TRUE( listPlaying.size() == 2 );
-    sceneManager.setWorldPlaying( false );
+    sceneManager.setScenePlaying( false );
 }
 
 /**
@@ -93,15 +93,15 @@ SW_TEST_CASE( SceneManagerTest, ShutdownWhilePlayingBroadcastsTheEndAndForgetsMa
     Scene* const pScene = sceneManager.createEmptyActiveScene( "Playing" );
     SW_REQUIRE_TRUE( pScene != nullptr );
     GameObject* const pRoot = pScene->getObjectManager()->createGameObject( hashed_string( "Keeper" ) );
-    sceneManager.setWorldPlaying( true );
+    sceneManager.setScenePlaying( true );
     sceneManager.markPersistent( pRoot );
-    SW_REQUIRE_TRUE( sceneManager.findGameInstanceState() != nullptr );
+    SW_REQUIRE_TRUE( sceneManager.findGameInstanceStateName() != nullptr );
 
     sceneManager.shutdownSubsystem();
     SW_REQUIRE_EQUAL( size_t{ 2 }, listPlaying.size() );
     SW_EXPECT_EQUAL( 0, listPlaying[1] );
     SW_EXPECT_FALSE( sceneManager.isWorldPlaying() );
-    SW_EXPECT_TRUE( sceneManager.findGameInstanceState() == nullptr );
+    SW_EXPECT_TRUE( sceneManager.findGameInstanceStateName() == nullptr );
 }
 
 /** @brief [SceneManagerTest] 씬 핸들은 올라 있는 동안만 풀린다 — 내려간 씬의 핸들은 뒤에 연 씬으로 풀리지 않는다 */
@@ -158,7 +158,7 @@ SW_TEST_CASE( SceneManagerTest, SceneKeySeparatesActiveFromNone )
     SW_EXPECT_FALSE( sceneManager.findSceneKeyOf( nullptr ).has_value() );
 }
 
-/** @brief [ScenePreloadTest] 목록이 있는 씬은 미리 읽기를 걸고(두 번 불러도 같다), 목록이 없거나 빈 씬은 걸지 않는다 */
+/** @brief [ScenePreloadTest] 목록이 있는 씬은 미리 읽기를 걸고(두 번 불러도 같다), 목록이 없거나 빈 씬은 걸지 않는다. 방금 청한 씬으로 상한이 차면 새 청을 거절한다 */
 SW_TEST_CASE( ScenePreloadTest, PreloadsOnlyScenesWithAList )
 {
     const test::ScopedScratchDomain domain;
@@ -169,18 +169,50 @@ SW_TEST_CASE( ScenePreloadTest, PreloadsOnlyScenesWithAList )
     SW_REQUIRE_TRUE( ScenePreloadList::write( domain.makeDiskPath( "empty.preload.json" ), vector<string>{} ) );
 
     SceneSubsystem sceneManager;
-    SW_EXPECT_TRUE( sceneManager.preloadScene( scene ) );
-    SW_EXPECT_TRUE( sceneManager.preloadScene( scene ) );
-    SW_EXPECT_FALSE( sceneManager.preloadScene( empty ) ); // 목록이 비었다 — 걸지 않는다
+    SW_EXPECT_TRUE( sceneManager.preloadScene( scene ) == ScenePreloadResult::Reading );
+    SW_EXPECT_TRUE( sceneManager.preloadScene( scene ) == ScenePreloadResult::Reading );
+    SW_EXPECT_TRUE( sceneManager.preloadScene( empty ) == ScenePreloadResult::NoList ); // 목록이 비었다 — 걸지 않는다
     SW_EXPECT_TRUE( sceneManager.isScenePreloadDone( empty ) );
-    SW_EXPECT_FALSE( sceneManager.preloadScene( test::ScopedScratchDomain::makeID( "none.scene.xml" ).str() ) );
+    SW_EXPECT_TRUE( sceneManager.preloadScene( test::ScopedScratchDomain::makeID( "none.scene.xml" ).str() ) == ScenePreloadResult::NoList );
 
     // 다른 씬을 청해도 앞의 것은 남는다(링크 여럿) — 아직 한 프레임도 돌지 않아 둘 다 끝나지 않았다
     const string second = test::ScopedScratchDomain::makeID( "b.scene.xml" ).str();
     SW_REQUIRE_TRUE( ScenePreloadList::write( domain.makeDiskPath( "b.preload.json" ), vector<string>{ test::ScopedScratchDomain::makeID( "used.txt" ).str() } ) );
-    SW_EXPECT_TRUE( sceneManager.preloadScene( second ) );
+    SW_EXPECT_TRUE( sceneManager.preloadScene( second ) == ScenePreloadResult::Reading );
     SW_EXPECT_FALSE( sceneManager.isScenePreloadDone( scene ) );
     SW_EXPECT_FALSE( sceneManager.isScenePreloadDone( second ) );
+
+    // 상한(`gv_scenePreloadAheadCount` 기본 4)이 방금 청한 씬으로 차면 새 청을 거절하고 앞의 것을 남긴다
+    ScenePreloadResult last = ScenePreloadResult::Reading;
+    const utf8* const arrName[][2] = {
+        { "c.preload.json", "c.scene.xml" },
+        { "d.preload.json", "d.scene.xml" },
+        { "e.preload.json", "e.scene.xml" }
+    };
+    for ( const auto& arrFile : arrName )
+    {
+        SW_REQUIRE_TRUE( ScenePreloadList::write( domain.makeDiskPath( arrFile[0] ), vector<string>{ test::ScopedScratchDomain::makeID( "used.txt" ).str() } ) );
+        last = sceneManager.preloadScene( test::ScopedScratchDomain::makeID( arrFile[1] ).str() );
+    }
+    SW_EXPECT_TRUE( last == ScenePreloadResult::NoSlot );
+    SW_EXPECT_FALSE( sceneManager.isScenePreloadDone( scene ) );
+}
+
+/** @brief [ScenePreloadTest] 쿠킹이 쓴 목록은 차례까지 그대로 읽히고, `paths` 가 빠진 파일은 빈 목록으로 읽히지 않고 거절된다 */
+SW_TEST_CASE( ScenePreloadTest, ListRoundTripsAndRefusesAMissingKey )
+{
+    const test::ScopedScratchDomain domain;
+    const vector<string>            listWritten{ "game/a/models/rock.mesh", "game/a/soil.prefab.xml" };
+    SW_REQUIRE_TRUE( ScenePreloadList::write( domain.makeDiskPath( "round.preload.json" ), listWritten ) );
+    vector<string> listRead{ "stale" };
+    SW_REQUIRE_TRUE( ScenePreloadList::read( test::ScopedScratchDomain::makeID( "round.preload.json" ), listRead ) );
+    SW_EXPECT_TRUE( listRead == listWritten );
+
+    SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "broken.preload.json" ), R"({ "version": 1 })" ).has_value() );
+    SW_EXPECT_LOG( "JSONFields.RequiredFieldMissing" );
+    SW_EXPECT_LOG( "ScenePreloadList.ScenePreloadListCould" );
+    SW_EXPECT_FALSE( ScenePreloadList::read( test::ScopedScratchDomain::makeID( "broken.preload.json" ), listRead ) );
+    SW_EXPECT_TRUE( listRead.empty() );
 }
 
 /**

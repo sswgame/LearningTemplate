@@ -1,0 +1,77 @@
+<Prefab formatVersion="0" name="PlayerBody">
+	<GameObject _schemaVersion="0" _name="PlayerBody" _bActive="true">
+		<_listComponent>
+			<SkeletalMeshComponent _localID="15127961318995883145" _componentName="SkeletalMeshComponent"
+			                       _bActive="true"
+			                       _localPosition="0,0,0"
+			                       _localRotation="0,0,0"
+			                       _localScale="1,1,1"
+			                       _attachOwner="None"
+			                       _attachOwnerID="0"
+			                       _attachComponent="None"
+			                       _meshID=""
+			                       _materialPath=""
+			                       _boundsRadius="2"
+			                       _gpuSpinSeed="0"
+			                       _bVisible="true"
+			                       _skeletonPath=""
+			                       _updateRateDivisor="1"
+			                       _bFollowParentPose="false"
+			                       _visibilityBasedTickOption="AlwaysTickPose" />
+			<TagComponent _localID="6620915487213350917" _componentName="TagComponent" _bActive="true">
+				<_tags><_listTag><item>Tread.Walker</item></_listTag></_tags>
+			</TagComponent>
+			<SkeletalAnimatorComponent _localID="6157124105282015569" _componentName="SkeletalAnimatorComponent"
+			                           _bActive="true"
+			                           _animationGraphPath="guid:8cebced63ca8ff97b480861e215c639c"
+			                           _animationSetPath="guid:f0b1d424c1b442a0824d7783f34ced55"
+			                           _initialState="idle_loop"
+			                           _playRate="1"
+			                           _blend="0.2"
+			                           _syncGroup=""
+			                           _syncWeight="1"
+			                           _bExtractRootMotion="false"
+			                           _bPlayOnBegin="true" />
+			<AnimationNotifyComponent _localID="3803990792213876096" _componentName="AnimationNotifyComponent"
+			                          _bActive="true"
+			                          _notifyTablePath="guid:90d32d0e27254fb48fcd490fe15e2926" />
+			<PoseModifierComponent _localID="8397761042515027675" _componentName="PoseModifierComponent"
+			                       _bActive="true"
+			                       _rigPath="guid:da4c4d9ba9049f1730c2c0edc61b4520"
+			                       _socketSetPath=""
+			                       _physicsAssetPath=""
+			                       _bRigEnabled="true" />
+			<CharacterAppearanceComponent _localID="13827364293183997314" _componentName="CharacterAppearanceComponent"
+			                              _bActive="true"
+			                              _presetID="ShooterPlayer"
+			                              _seed="0" _surfaceChannelsPath="guid:480309ac75a2431aeb227f392cf1e577">
+				<!-- 1인칭에서 주 화면에만 감추는 부품 주인(칸 · 꾸미기 매개변수). 그림자는 남는다. -->
+				<_listFirstPersonHiddenSlot>
+					<item>Head</item>
+					<item>Hair</item>
+				</_listFirstPersonHiddenSlot>
+				<!-- 몸의 무기는 시점 무기가 대신 보인다 — 그림자도 뺀다(남기면 손에 든 총에 안 보이는 총의 그림자가 진다). -->
+				<_listViewModelSlot>
+					<item>MainHand</item>
+				</_listViewModelSlot>
+			</CharacterAppearanceComponent>
+			<CharacterWetnessComponent _localID="11376761862312545975" _wetChannel="Wet" _precipitationValue="wetness" _rainWetPerSecond="0.2" _shelterDistance="20" _immersionWetPerSecond="0.5" _bodyHeight="1.8" />
+			<CharacterBodyDynamicsComponent _flushTag="State.Combat.Attack" _localID="101379428086715354" _eyeSocket="Eyes" _hitImpulseScale="0.02" _sunTraceDistance="50" _wipeEvent="WipeFace" _fluidSmearStrength="0.6" />
+			<ShooterViewComponent _localID="4707964792541610014" _componentName="ShooterViewComponent"
+			                        _bActive="true"
+			                        _player="0"
+			                        _walkThreshold="0.4"
+			                        _runThreshold="3"
+			                        _hitPause="0.45"
+			                        _leftFootBone="foot_l"
+			                        _rightFootBone="foot_r"
+			                        _firstPersonHeadSlot="FirstPersonHead"
+			                        _firstPersonHandsSlot="FirstPersonHands"
+			                        _thirdPersonHandsSlot="ThirdPersonHands"
+			                        _twoHandHoldSlot="TwoHandHold"
+			                        _gunKickSlot="GunKick"
+			                        _strideNode="Stride"
+			                        _lookSourceObject="LookSource" />
+		</_listComponent>
+	</GameObject>
+</Prefab>

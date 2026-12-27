@@ -7,6 +7,7 @@
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Math/VectorMath.h"
 #include "Core/String/Name/hashed_string.h"
@@ -66,6 +67,8 @@ namespace sw
     private:
         /** @brief 틱 뒤에 영역마다 시전자 · 시한 · 경계 · 읽기를 봅니다. */
         void advance( GameObjectManager& manager );
+        /** @brief 미리 읽기를 켠 영역의 씬 파일을 씬 서비스에 청합니다(`SceneSubsystem::preloadScene`, 언리얼 레벨 프리스트리밍 자리). 선포하면 하위 레벨이 캐시에서 읽습니다. */
+        void preloadWorlds();
         /** @brief 여는 영역의 참가자를 고르고(새 세계면 옮긴다) `Open` 으로 바꿉니다. */
         void enter( GameObjectManager& manager, DomainState& domain );
         /** @brief 죽은 참가자를 빼고, 경계를 넘은 참가자를 되돌리거나 내보냅니다. */
@@ -74,7 +77,8 @@ namespace sw
         void pollOpening( GameObjectManager& manager, DomainState& domain );
         void close( GameObjectManager& manager, uint32 serial );
 
-        static void formatSubLevelName( uint32 serial, fixed_string<constant::buffer::kMax64>& outName );
+        /** @brief 영역 @p serial 이 연 새 세계(하위 레벨)의 이름입니다. */
+        static fixed_string<constant::buffer::kMax64> makeSubLevelName( uint32 serial );
         /** @brief @p object 를 절대 자리 @p position 으로 옮깁니다(속도 · 보간 이력 · 카메라 · 내비를 함께 옮기는 링크 길). */
         static void moveTo( GameObjectManager& manager, GameObject& object, const float3& position );
         /** @brief 새 세계의 참가자를 들기 전 자리와 세계로 돌려보냅니다. */
@@ -94,6 +98,14 @@ namespace sw
 
         PROPERTY( RuntimeState )
         DomainTree _tree{};
+        PROPERTY( Transient )
+        vector<string> _listPreloadScene{}; ///< 미리 읽어 붙들 새 세계 씬(`DomainDef::_bPreload`). 플레이를 시작할 때 카탈로그에서 모은다
+        PROPERTY( Transient )
+        vector<uint32> _listAdvanceSerial{}; ///< `advance` 가 도는 영역 번호(프레임 그릇)
+        PROPERTY( Transient )
+        vector<GameObjectHandle> _listLeaving{}; ///< `keepInside` 가 훑은 뒤에 뺄 참가자(프레임 그릇)
+        PROPERTY( Transient )
+        vector<GameObjectHandle> _listNestedMember{}; ///< 더 깊은 새 세계에 든 참가자(정렬, 프레임 그릇)
         PROPERTY( Transient )
         float32                       _pendingDelta{ 0.0f }; ///< 이번 틱의 게임 시간. 틱 뒤 작업이 시한을 흘린다
         SharedAssetRef<DomainCatalog> _pCatalog;

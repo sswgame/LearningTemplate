@@ -18,18 +18,18 @@
       "_name": "automationOnly on the root marks a pack for automation and the editor only",
       "_game": "game/hub",
       "_listManifest": [
-        { "_pack": "game/hub", "_text": "<ContentPack><Depends pack=\"dev\" automationOnly=\"true\"/><Depends pack=\"game/arena\"/></ContentPack>" },
-        { "_pack": "dev", "_text": "<ContentPack automationOnly=\"true\"/>" },
+        { "_pack": "game/hub", "_text": "<ContentPack><Depends pack=\"dev/game\" automationOnly=\"true\"/><Depends pack=\"game/arena\"/></ContentPack>" },
+        { "_pack": "dev/game", "_text": "<ContentPack automationOnly=\"true\"/>" },
         { "_pack": "game/arena", "_text": "<ContentPack automationOnly=\"false\"/>" }
       ],
-      "_listPack": ["game/hub", "dev", "game/arena"],
-      "_listAutomationOnly": ["dev"]
+      "_listPack": ["game/hub", "dev/game", "game/arena"],
+      "_listAutomationOnly": ["dev/game"]
     },
     {
       "_name": "an automation-only dependency whose manifest is missing (a shipped build left the pack out) drops out of the list",
       "_game": "game/hub",
       "_listManifest": [
-        { "_pack": "game/hub", "_text": "<ContentPack><Depends pack=\"dev\" automationOnly=\"true\"/><Depends pack=\"game/arena\"/></ContentPack>" },
+        { "_pack": "game/hub", "_text": "<ContentPack><Depends pack=\"dev/game\" automationOnly=\"true\"/><Depends pack=\"game/arena\"/></ContentPack>" },
         { "_pack": "game/arena", "_text": "<ContentPack/>" }
       ],
       "_listPack": ["game/hub", "game/arena"],
@@ -39,8 +39,8 @@
       "_name": "a Depends line without automationOnly on an automation-only pack is an error",
       "_game": "game/hub",
       "_listManifest": [
-        { "_pack": "game/hub", "_text": "<ContentPack><Depends pack=\"dev\"/></ContentPack>" },
-        { "_pack": "dev", "_text": "<ContentPack automationOnly=\"true\"/>" }
+        { "_pack": "game/hub", "_text": "<ContentPack><Depends pack=\"dev/game\"/></ContentPack>" },
+        { "_pack": "dev/game", "_text": "<ContentPack automationOnly=\"true\"/>" }
       ],
       "_bError": true
     },
@@ -57,8 +57,8 @@
       "_name": "a pack that one line marks automationOnly but another needs must exist",
       "_game": "game/hub",
       "_listManifest": [
-        { "_pack": "game/hub", "_text": "<ContentPack><Depends pack=\"dev\" automationOnly=\"true\"/><Depends pack=\"game/arena\"/></ContentPack>" },
-        { "_pack": "game/arena", "_text": "<ContentPack><Depends pack=\"dev\"/></ContentPack>" }
+        { "_pack": "game/hub", "_text": "<ContentPack><Depends pack=\"dev/game\" automationOnly=\"true\"/><Depends pack=\"game/arena\"/></ContentPack>" },
+        { "_pack": "game/arena", "_text": "<ContentPack><Depends pack=\"dev/game\"/></ContentPack>" }
       ],
       "_bError": true
     },
@@ -76,6 +76,23 @@
       "_listManifest": [
         { "_pack": "game/hub", "_text": "<ContentPack><Depends pack=\"game/a\"/></ContentPack>" },
         { "_pack": "game/a", "_text": "<Pack/>" }
+      ],
+      "_bError": true
+    },
+    {
+      "_name": "a Depends line on a DLC pack is an error - a player who does not own it could not start the game",
+      "_game": "game/hub",
+      "_listManifest": [
+        { "_pack": "game/hub", "_text": "<ContentPack><Depends pack=\"dlc/arena\"/></ContentPack>" },
+        { "_pack": "dlc/arena", "_text": "<ContentPack dlcAppID=\"10\"/>" }
+      ],
+      "_bError": true
+    },
+    {
+      "_name": "dlcAppID on a pack that is not a DLC is an error",
+      "_game": "game/hub",
+      "_listManifest": [
+        { "_pack": "game/hub", "_text": "<ContentPack dlcAppID=\"10\"/>" }
       ],
       "_bError": true
     },

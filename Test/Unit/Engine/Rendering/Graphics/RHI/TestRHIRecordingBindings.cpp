@@ -100,7 +100,7 @@ SW_TEST_CASE( RHIRecordingBindingsTest, AnotherPipelineClearsTheSlots )
     context.beginRenderPass( makeBackBufferPass() );
     context.setPipelineState( RHIPipelineStateHandle{ 10 } );
     context.bindStructuredBuffer( RHIBufferSRVIndex{ 7 }, 4 );
-    (void)context.bindTextureParameter( RHITextureParameter::materialSlot( 0 ), RHITextureSRVIndex{ 9 } );
+    (void)context.bindTextureParameter( RHITextureParameter::makeMaterialSlot( 0 ), RHITextureSRVIndex{ 9 } );
     context.bindConstantBuffer( RHIBufferSRVIndex{ 3 }, 0 );
     context.setVertexBuffer( 0, RHIBufferHandle{ 5 }, 12, 0 );
     SW_EXPECT_EQUAL( size_t{ 2 }, takeChanges( slots, RHIShaderSlotKind::ShaderResource ).size() );
@@ -118,6 +118,28 @@ SW_TEST_CASE( RHIRecordingBindingsTest, AnotherPipelineClearsTheSlots )
     SW_REQUIRE_TRUE( listChange.size() == 2 );
     SW_EXPECT_TRUE( listChange[0].second == kInvalidDescriptorIndex );
     SW_EXPECT_TRUE( listChange[1].second == kInvalidDescriptorIndex );
+}
+
+/** @brief [RHIRecordingBindingsTest] 장치에 셰이더 메시지 링이 있으면 PSO 를 걸 때마다 두 단계의 링 칸에 걸리고, 없으면 칸이 비어 있다. 변이: 걸기를 슬롯 비우기 앞에 두면 새 PSO 에서 링이 사라진다. */
+SW_TEST_CASE( RHIRecordingBindingsTest, MessageRingFollowsEveryPipeline )
+{
+    test::FakeRHIDevice         device;
+    test::FakeRHICommandContext context{ device };
+    const RHIShaderSlots&       graphics = context.getBindings().getSlots( RHIBindPoint::Graphics );
+    const RHIShaderSlots&       compute  = context.getBindings().getSlots( RHIBindPoint::Compute );
+
+    context.setComputePipelineState( RHIPipelineStateHandle{ 20 } );
+    SW_EXPECT_FALSE( compute.isBound( RHIShaderSlotKind::UnorderedAccess, shaderslot::kGPUMessageUAV ) );
+
+    device.setGPUMessageUAV( RHIUnorderedAccessIndex{ 6 } );
+    context.setComputePipelineState( RHIPipelineStateHandle{ 21 } );
+    context.beginRenderPass( makeBackBufferPass() );
+    for ( const uint32 pipeline : { 10u, 11u } )
+    {
+        context.setPipelineState( RHIPipelineStateHandle{ pipeline } );
+        SW_EXPECT_TRUE( graphics.isBound( RHIShaderSlotKind::UnorderedAccess, shaderslot::kGPUMessageUAV ) );
+    }
+    SW_EXPECT_TRUE( compute.isBound( RHIShaderSlotKind::UnorderedAccess, shaderslot::kGPUMessageUAV ) );
 }
 
 /** @brief [RHIRecordingBindingsTest] 렌더 패스를 열면 그래픽스 PSO · 슬롯이 비고 컴퓨트 쪽은 그대로다. */
@@ -239,13 +261,13 @@ SW_TEST_CASE( RHIRecordingBindingsTest, SlotOutsideTheRangeIsRejected )
     SW_EXPECT_LOG( "RHI.ShaderSlotOutOfRange" );
     context.bindConstantBuffer( RHIBufferSRVIndex{ 1 }, RHIShaderSlots::kConstantBufferCount );
     context.bindStructuredBuffer( RHIBufferSRVIndex{ 1 }, RHIShaderSlots::kBufferResourceCount );
-    (void)context.bindTextureParameter( RHITextureParameter::materialSlot( RHIShaderSlots::kShaderResourceCount ), RHITextureSRVIndex{ 1 } ); // 칸 16 + 64 는 표 밖
+    (void)context.bindTextureParameter( RHITextureParameter::makeMaterialSlot( RHIShaderSlots::kShaderResourceCount ), RHITextureSRVIndex{ 1 } ); // 머티리얼 칸 시작(16) + 표 크기는 표 밖
     RHICommandListTestAccess::bindComputeUAV( context, RHIUnorderedAccessIndex{ 1 }, RHIShaderSlots::kUnorderedAccessCount );
     for ( const RHIShaderSlots& slots : context.getBindings()._arrSlots )
     {
-        for ( const uint64 mask : slots._arrBoundMask )
+        for ( const RHIShaderSlots::Mask& mask : slots._arrBoundMask )
         {
-            SW_EXPECT_EQUAL( uint64{ 0 }, mask );
+            SW_EXPECT_FALSE( mask.any() );
         }
     }
 }
@@ -294,12 +316,45 @@ SW_TEST_CASE( RHIRecordingBindingsTest, EngineRoleTextureBindsTheRoleSlot )
     SW_EXPECT_TRUE( listChange[0].second == RHIDescriptorIndex{ 9 } );
 }
 
+/**
+ * @brief [RHIRecordingBindingsTest] 칸 번호가 64 를 넘는 역할도 걸리고, 비워지고, 다시 난다. 낮은 칸과 섞이지 않는다
+ * @details 변이: 칸 비트를 uint64 하나로 되돌리면 `1 << 64` 가 칸 0 의 비트가 되어(x86 의 시프트는 폭으로 나눈 나머지다) 칸 0 이 걸린 것으로 보여 진다.
+ */
+SW_TEST_CASE( RHIRecordingBindingsTest, RolePastSixtyFourSlotsBinds )
+{
+    constexpr uint32            kSlot = shaderslot::emulated::getSlot( EngineTextureRole::WaterRipple );
+    test::FakeRHIDevice         device;
+    test::FakeRHICommandContext context{ device };
+    RHIShaderSlots&             slots = context.getBindings().getSlots( RHIBindPoint::Graphics );
+    SW_REQUIRE_TRUE( kSlot >= 64u );
+
+    context.beginRenderPass( makeBackBufferPass() );
+    context.setPipelineState( RHIPipelineStateHandle{ 10 } );
+    (void)takeChanges( slots, RHIShaderSlotKind::ShaderResource );
+    (void)context.bindTextureParameter( EngineTextureRole::WaterRipple, RHITextureSRVIndex{ 9 } );
+    SW_EXPECT_TRUE( slots.isBound( RHIShaderSlotKind::ShaderResource, kSlot ) );
+    SW_EXPECT_FALSE( slots.isBound( RHIShaderSlotKind::ShaderResource, kSlot % 64u ) );
+    vector<pair<uint32, RHIDescriptorIndex>> listChange = takeChanges( slots, RHIShaderSlotKind::ShaderResource );
+    SW_REQUIRE_TRUE( listChange.size() == 1 );
+    SW_EXPECT_EQUAL( kSlot, listChange[0].first );
+    SW_EXPECT_TRUE( listChange[0].second == RHIDescriptorIndex{ 9 } );
+
+    slots.markAllDirty();
+    SW_EXPECT_EQUAL( size_t{ 1 }, takeChanges( slots, RHIShaderSlotKind::ShaderResource ).size() );
+
+    context.setPipelineState( RHIPipelineStateHandle{ 11 } );
+    listChange = takeChanges( slots, RHIShaderSlotKind::ShaderResource );
+    SW_REQUIRE_TRUE( listChange.size() == 1 );
+    SW_EXPECT_EQUAL( kSlot, listChange[0].first );
+    SW_EXPECT_TRUE( listChange[0].second == kInvalidDescriptorIndex );
+}
+
 /** @brief [RHIRecordingBindingsTest] 셰이더 번호 규약 — 네이티브는 자리와 상관없이 SRV 번호, 에뮬은 머티리얼 칸만 서수이고 나머지는 0 이다. 변이: 규약을 한 자리라도 바꾸면 진다. */
 SW_TEST_CASE( RHIRecordingBindingsTest, ShaderIndexFollowsTheParameterKind )
 {
     constexpr RHITextureSRVIndex  kSRV{ 41 };
     constexpr RHITextureParameter kRole{ EngineTextureRole::SceneDepth };
-    constexpr RHITextureParameter kMaterial = RHITextureParameter::materialSlot( 3 );
+    constexpr RHITextureParameter kMaterial = RHITextureParameter::makeMaterialSlot( 3 );
     static_assert( kRole.getShaderIndex( true, kSRV ) == 41u && kMaterial.getShaderIndex( true, kSRV ) == 41u, "네이티브는 SRV 번호다" );
     static_assert( kRole.getShaderIndex( false, kSRV ) == 0u && kMaterial.getShaderIndex( false, kSRV ) == 3u, "에뮬은 머티리얼 칸만 서수다" );
     static_assert( kRole.getEmulatedRegister() == shaderslot::emulated::getSlot( EngineTextureRole::SceneDepth ), "엔진 역할은 역할 칸에 건다" );
@@ -317,7 +372,7 @@ SW_TEST_CASE( RHIRecordingBindingsTest, MaterialTextureBindsTheOrdinalSlot )
     context.beginRenderPass( makeBackBufferPass() );
     context.setPipelineState( RHIPipelineStateHandle{ 10 } );
     (void)takeChanges( slots, RHIShaderSlotKind::ShaderResource );
-    SW_EXPECT_EQUAL( 2u, static_cast<uint32>( context.bindTextureParameter( RHITextureParameter::materialSlot( 2 ), RHITextureSRVIndex{ 9 } ) ) );
+    SW_EXPECT_EQUAL( 2u, static_cast<uint32>( context.bindTextureParameter( RHITextureParameter::makeMaterialSlot( 2 ), RHITextureSRVIndex{ 9 } ) ) );
     const vector<pair<uint32, RHIDescriptorIndex>> listChange = takeChanges( slots, RHIShaderSlotKind::ShaderResource );
     SW_REQUIRE_TRUE( listChange.size() == 1 );
     SW_EXPECT_EQUAL( shaderslot::kMaterialTexture0 + 2u, listChange[0].first );

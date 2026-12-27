@@ -45,10 +45,7 @@ namespace sw
 
     /** @brief 트윈 하나가 끝날 때 그 데이터를 받습니다. */
     using OnTweenFinishedDelegate = Delegate<void( const TweenDesc& )>;
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class TweenComponent
      * @brief `_listTween` 의 트윈을 돌립니다. 틱은 시간만 밀고, 값은 틱 뒤에 씁니다.

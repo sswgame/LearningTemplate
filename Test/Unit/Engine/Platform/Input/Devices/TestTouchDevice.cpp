@@ -50,12 +50,12 @@ SW_TEST_CASE( TouchDeviceTest, ReinitializeCachesTheNewTouchDevice )
 /** @brief [TouchDeviceTest] 입력 맵 슬롯은 `Touch.<손가락>` 글로 왕복합니다. */
 SW_TEST_CASE( TouchDeviceTest, SlotTextRoundTrips )
 {
-    InputSlot slot;
-    SW_REQUIRE_TRUE( InputSlot::tryParse( "Touch.2", slot ) );
-    SW_EXPECT_TRUE( slot == InputSlot::fromTouch( 2 ) );
-    SW_EXPECT_EQUAL( string( "Touch.2" ), InputSlot::toText( slot ) );
-    SW_EXPECT_FALSE( InputSlot::tryParse( "Touch.10", slot ) ); // 추적하는 손가락 밖이다
-    SW_EXPECT_FALSE( InputSlot::tryParse( "Touch.x", slot ) );
+    InputKey slot;
+    SW_REQUIRE_TRUE( InputKey::tryParse( "Touch.2", slot ) );
+    SW_EXPECT_TRUE( slot == InputKey::fromTouch( 2 ) );
+    SW_EXPECT_EQUAL( string( "Touch.2" ), InputKey::toText( slot ) );
+    SW_EXPECT_FALSE( InputKey::tryParse( "Touch.10", slot ) ); // 추적하는 손가락 밖이다
+    SW_EXPECT_FALSE( InputKey::tryParse( "Touch.x", slot ) );
 }
 
 /** @brief [TouchDeviceTest] 원시 이벤트가 입력 관리자를 지나 장치에 닿습니다. 창이 낼 이벤트와 같은 길입니다. */

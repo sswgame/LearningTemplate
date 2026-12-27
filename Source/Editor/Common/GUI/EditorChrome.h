@@ -12,6 +12,8 @@
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 
+struct ImVec2;
+
 namespace sw::editor
 {
     /**
@@ -42,14 +44,9 @@ namespace sw::editor
     {
         Always = 0, ///< 매 프레임
         Appearing,  ///< 창이 나타날 때마다(`ImGuiCond_Appearing`)
-        FirstUse    ///< 저장된 크기가 없을 때 한 번(`ImGuiCond_FirstUseEver`)
+        FirstUse,   ///< 저장된 크기가 없을 때 한 번(`ImGuiCond_FirstUseEver`)
     };
-} // namespace sw::editor
 
-struct ImVec2;
-
-namespace sw::editor
-{
     /**
      * @class EditorWidth
      * @brief 입력 칸 · 영역(`EditorSize` 의 가로)의 폭입니다. 글자 칸 수 · 논리 px(`EditorPx`) · 남은 폭 채우기 가운데 하나를 이름으로 고릅니다.
@@ -185,10 +182,7 @@ namespace sw::editor
         EditorWidth  _width;
         EditorHeight _height;
     };
-} // namespace sw::editor
 
-namespace sw::editor
-{
     // ------------------------------------------------------------------------------
     // 1) Panel Flags & Descs
     // ------------------------------------------------------------------------------
@@ -200,7 +194,7 @@ namespace sw::editor
         MenuBar         = BitUtil::bit( 1 ),
         NoScrollbar     = BitUtil::bit( 2 ),
         NoPadding       = BitUtil::bit( 3 ),
-        UnsavedDocument = BitUtil::bit( 4 )
+        UnsavedDocument = BitUtil::bit( 4 ),
     };
 
     // ------------------------------------------------------------------------------
@@ -215,7 +209,7 @@ namespace sw::editor
         HorizontalScrollbar = BitUtil::bit( 2 ),
         NoScrollbar         = BitUtil::bit( 3 ),
         NoScrollWithMouse   = BitUtil::bit( 4 ),
-        FillRemaining       = BitUtil::bit( 5 ) ///< Child 높이를 아래쪽 한 줄만 남기고 채운다
+        FillRemaining       = BitUtil::bit( 5 ), ///< Child 높이를 아래쪽 한 줄만 남기고 채운다
     };
 
     /** @brief 섹션(스크롤 가능한 자식 영역)을 여는 설정입니다. */
@@ -225,10 +219,7 @@ namespace sw::editor
         EditorSize         _childSize{ EditorSize::inherit() };
         EditorSectionFlags _flags{ EditorSectionFlags::None };
     };
-} // namespace sw::editor
 
-namespace sw::editor
-{
     // ------------------------------------------------------------------------------
     // 3) Overlay Flags & Descs
     // ------------------------------------------------------------------------------
@@ -244,7 +235,7 @@ namespace sw::editor
         AutoResize         = BitUtil::bit( 5 ),
         NoFocusOnAppearing = BitUtil::bit( 6 ),
         NoSavedSettings    = BitUtil::bit( 7 ),
-        NoDecoration       = BitUtil::bit( 8 )
+        NoDecoration       = BitUtil::bit( 8 ),
     };
 
     /** @brief 오버레이를 여는 설정입니다. */
@@ -260,10 +251,7 @@ namespace sw::editor
         EditorPx           _borderSize{ 0.0f }; ///< 0 이면 테마 값
         float32            _bgAlpha{ -1.0f };
     };
-} // namespace sw::editor
 
-namespace sw::editor
-{
     // ------------------------------------------------------------------------------
     // 5) Search Overlay: 뷰포트 중앙의 검색 팝업(커맨드 팔레트, 퀵 런처)
     // ------------------------------------------------------------------------------
@@ -280,31 +268,28 @@ namespace sw::editor
         float32          _borderAlpha{ 0.75f }; ///< 테두리는 테마 강조색에 이 알파를 곱한다
         uint8*           _pFocusOnOpen{ nullptr };
     };
-} // namespace sw::editor
 
-namespace sw::editor
-{
     // ------------------------------------------------------------------------------
-    // 6) EditorChromeScope · EditorChrome 클래스
+    // 6) ScopedEditorChrome · EditorChrome 클래스
     // ------------------------------------------------------------------------------
-    class EditorChildScope; // Common/Widgets/EditorWidgets.h
+    class ScopedEditorChild; // Common/Widgets/EditorWidgets.h
 
     /**
-     * @class EditorChromeScope
+     * @class ScopedEditorChrome
      * @brief `EditorChrome` 이 연 창(패널 · 오버레이) · 도구줄 묶음 · 묶음 · 막힌 구간의 범위입니다. 범위 끝에서 그 구간을 닫고, 열 때 넣은 스타일을 되돌립니다.
      * @details ImGui 는 `Begin` · `BeginGroup` · `BeginDisabled` 의 반환값과 상관없이 짝을 부르게 한다. 짝과 스타일 개수를 범위가 들어 begin · end 를 맞출 스택이 없다.
-     *          쓰는 꼴: `if ( const EditorChromeScope panel = EditorChrome::beginPanel( pTitle, &bOpen ) )`. 보임은 이름 붙은 변수로만 읽는다.
-     *          묶음 · 막힘은 블록으로 감싼다: `{ const EditorChromeScope disabledScope = EditorChrome::beginDisabled( bBusy ); … }`. 닫는 곳은 블록 끝이다.
+     *          쓰는 꼴: `if ( const ScopedEditorChrome panel = EditorChrome::beginPanel( pTitle, &bOpen ) )`. 보임은 이름 붙은 변수로만 읽는다.
+     *          묶음 · 막힘은 블록으로 감싼다: `{ const ScopedEditorChrome disabledScope = EditorChrome::beginDisabled( bBusy ); … }`. 닫는 곳은 블록 끝이다.
      *          짝을 부르는 몸통(소멸자 · `beginGroup` · `beginDisabled`)은 ImGui 위젯 어댑터 `EditorWidgets.cpp` 에 있다(원시 짝 함수 금지를 받지 않는 파일).
      */
-    class SW_EDITOR_API EditorChromeScope
+    class SW_EDITOR_API ScopedEditorChrome
     {
     public:
-        EditorChromeScope( EditorChromeScope&& other ) noexcept;
-        EditorChromeScope( const EditorChromeScope& )            = delete;
-        EditorChromeScope& operator=( EditorChromeScope&& )      = delete;
-        EditorChromeScope& operator=( const EditorChromeScope& ) = delete;
-        ~EditorChromeScope();
+        ScopedEditorChrome( ScopedEditorChrome&& other ) noexcept;
+        ScopedEditorChrome( const ScopedEditorChrome& )            = delete;
+        ScopedEditorChrome& operator=( ScopedEditorChrome&& )      = delete;
+        ScopedEditorChrome& operator=( const ScopedEditorChrome& ) = delete;
+        ~ScopedEditorChrome();
 
         [[nodiscard]] bool isVisible() const& { return _bVisible != 0; }
         bool               isVisible() const&& = delete;
@@ -327,10 +312,10 @@ namespace sw::editor
             None = 0, ///< 아무것도 열지 않았다(제목 없는 패널 · 뷰포트 없는 검색 오버레이)
             Window,   ///< `End`
             Group,    ///< `EndGroup`
-            Indent    ///< `Unindent( _indent )`
+            Indent,   ///< `Unindent( _indent )`
         };
 
-        EditorChromeScope( Kind kind, bool bVisible )
+        ScopedEditorChrome( Kind kind, bool bVisible )
             : _kind( kind )
             , _bVisible( bVisible ? SW_TRUE : SW_FALSE )
             , _bDisabled( SW_FALSE )
@@ -341,7 +326,7 @@ namespace sw::editor
 
     private:
         Kind    _kind;
-        uint8   _styleColorCount = 0; ///< 범위 끝에서 되돌릴 `EditorStyleScope::pushDetached` 개수
+        uint8   _styleColorCount = 0; ///< 범위 끝에서 되돌릴 `ScopedEditorStyle::pushDetached` 개수
         uint8   _styleVarCount   = 0;
         uint8   _bVisible  : 1;
         uint8   _bDisabled : 1; ///< 막힌 구간(`BeginDisabled`)
@@ -352,7 +337,7 @@ namespace sw::editor
     {
     public:
         /** @brief 도킹 패널을 엽니다. 거짓이면 접혔거나 탭이 가려진 상태입니다. */
-        [[nodiscard]] static EditorChromeScope beginPanel( const utf8* pTitle, bool* pOpen, EditorPanelFlags flags = EditorPanelFlags::None );
+        [[nodiscard]] static ScopedEditorChrome beginPanel( const utf8* pTitle, bool* pOpen, EditorPanelFlags flags = EditorPanelFlags::None );
         /** @brief 지금 그리는 창(`beginPanel` 범위 안)의 ImGui 창 id 입니다. */
         static uint32 getCurrentWindowID();
         /** @brief 키보드 포커스가 있는 창의 뿌리 창 id 입니다(패널 안 자식 창이면 그 패널 창). 포커스 창이 없으면 0 이고, 메뉴 · 팝업이 포커스면 그 창이라 어느 패널과도 맞지 않는다. */
@@ -390,7 +375,7 @@ namespace sw::editor
         [[nodiscard]] static float32 measureStepperInput( float32 digitColumns );
         /** @brief 단추(`ImGui::SmallButton` · `ImGui::Button` 은 좌우 안쪽 여백이 같다)의 폭입니다(글자 + 좌우 안쪽 여백) — `sameLineIfFits` 의 인자로 쓴다. 수를 미리 모르는 단추 줄(선택지마다 하나)이 창 밖으로 나가지 않게 한다. */
         [[nodiscard]] static float32 measureSmallButton( const utf8* pLabel );
-        /** @brief `ImGui::ArrowButton` 의 폭입니다(정사각 — 프레임 높이). 글자 칩(`EditorButtonShape::Chip`)은 `ImGui::Button` 이므로 `measureSmallButton` 으로 잰다. */
+        /** @brief `ImGui::ArrowButton` 의 폭입니다(정사각 — 프레임 높이). 글자 칩(`EditorButtonKind::Chip`)은 `ImGui::Button` 이므로 `measureSmallButton` 으로 잰다. */
         [[nodiscard]] static float32 measureArrowButton();
         /** @brief `ImGui::Checkbox` · `ImGui::RadioButton` 의 폭입니다(네모 칸 + 글자가 있으면 안쪽 간격 + 글자) — `sameLineIfFits` 의 인자로 쓴다. */
         [[nodiscard]] static float32 measureCheckbox( const utf8* pLabel );
@@ -408,29 +393,29 @@ namespace sw::editor
         [[nodiscard]] static bool tryGetMainViewportRect( float2& outPosition, float2& outSize );
 
         /** @brief 섹션(스크롤 가능한 자식 영역)을 엽니다. 범위 끝에서 닫힙니다(`EditorWidgets::beginChild` 와 같은 범위). */
-        [[nodiscard]] static EditorChildScope beginSection( const EditorSectionDesc& desc );
+        [[nodiscard]] static ScopedEditorChild beginSection( const EditorSectionDesc& desc );
 
         /** @brief 가로 툴바 묶음을 엽니다. 늘 보입니다. */
-        [[nodiscard]] static EditorChromeScope beginToolbar();
+        [[nodiscard]] static ScopedEditorChrome beginToolbar();
 
         /**
          * @brief 항목 묶음(`BeginGroup`)을 엽니다. 범위가 끝나면 묶음 전체가 "마지막 항목" 이 되어, 뒤의 `SameLine` · 호버 검사 · 툴팁이 묶음에 걸린다.
          * @details 언리얼 SHorizontalBox · 유니티 `BeginHorizontal` 자리다. 스타일을 넣지 않는 점만 `beginToolbar` 와 다르다.
          */
-        [[nodiscard]] static EditorChromeScope beginGroup();
+        [[nodiscard]] static ScopedEditorChrome beginGroup();
 
         /**
          * @brief @p bDisabled 면 범위 동안 항목을 막습니다(흐리게 그리고 입력을 받지 않는다, `BeginDisabled`). false 면 아무것도 바꾸지 않는다.
          * @details 막힌 항목에도 툴팁은 뜬다(`EditorWidgets::drawTooltip`). 막는 까닭을 보일 단추 · 토글은 이 범위 대신 desc 의 `_pDisabledReason` 을 쓴다.
          */
-        [[nodiscard]] static EditorChromeScope beginDisabled( bool bDisabled = true );
+        [[nodiscard]] static ScopedEditorChrome beginDisabled( bool bDisabled = true );
         /** @brief 범위 끝까지 커서 시작 x 를 @p width 만큼 들여씁니다(`ImGui::Indent` 자리, 0 이면 스타일의 `IndentSpacing`). 깊이 있는 목록 행이 쓴다. id 는 바뀌지 않는다. */
-        [[nodiscard]] static EditorChromeScope beginIndent( const EditorPx& width );
+        [[nodiscard]] static ScopedEditorChrome beginIndent( const EditorPx& width );
 
         /** @brief 오버레이를 엽니다. */
-        [[nodiscard]] static EditorChromeScope beginOverlay( const EditorOverlayDesc& desc );
+        [[nodiscard]] static ScopedEditorChrome beginOverlay( const EditorOverlayDesc& desc );
 
         /** @brief 뷰포트 중앙 검색 오버레이를 엽니다. */
-        [[nodiscard]] static EditorChromeScope beginSearchOverlay( const EditorSearchOverlayDesc& desc );
+        [[nodiscard]] static ScopedEditorChrome beginSearchOverlay( const EditorSearchOverlayDesc& desc );
     };
 } // namespace sw::editor

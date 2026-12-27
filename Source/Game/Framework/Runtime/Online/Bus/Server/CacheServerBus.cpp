@@ -28,10 +28,7 @@ namespace sw
             static string makeChannel( string_view topic ) { return CacheBusChannel{ topic }.str(); }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     CacheServerBus::CacheServerBus( CacheStoreRouter* pRouter, uint64 serverID )
         : _listSubscription{}
         , _messageBuffer{}
@@ -98,15 +95,15 @@ namespace sw
 
     int32 CacheServerBus::pollMessages( vector<ServerBusMessage>& outListMessage )
     {
-        return static_cast<int32>( _messageBuffer.moveAllTo( outListMessage ) );
+        return static_cast<int32>( _messageBuffer.takeAll( outListMessage ) );
     }
 
     void CacheServerBus::onChannelMessage( const CacheMessage& message )
     {
         string_view topic;
         const bool  bEnvelope = CacheBusChannel::tryParse( message._channel, topic ) && topic.empty() == false &&
-                               message._bytes.size() >= CacheServerBusInternal::kEnvelopeSize &&
-                               message._bytes.data()[0] == CacheServerBusInternal::kEnvelopeVersion;
+                                message._bytes.size() >= CacheServerBusInternal::kEnvelopeSize &&
+                                message._bytes.data()[0] == CacheServerBusInternal::kEnvelopeVersion;
         if ( bEnvelope == false )
         {
             ++_droppedCount;

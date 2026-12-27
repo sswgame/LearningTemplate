@@ -39,7 +39,7 @@ namespace sw
         Real,
         Text,
         Flag,
-        Experiment ///< A/B 실험이다. `_text` 가 변형과 비중이다
+        Experiment, ///< A/B 실험이다. `_text` 가 변형과 비중이다
     };
 
     /** @brief 실험 변형 하나입니다. */
@@ -48,10 +48,7 @@ namespace sw
         string _name{}; ///< `[0-9a-z_]` 이다
         int32  _weightBasisPoints{ 0 };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 값 하나입니다. 원격 설정 표(`remote_config`)의 레코드 형식이기도 하다. */
     REFLECT()
     struct RemoteConfigValue
@@ -75,10 +72,7 @@ namespace sw
 
         ServiceRecordUnknownFields _unknownProperties{};
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class RemoteConfig
      * @brief 원격 설정의 사본 하나(서버 · 클라이언트)입니다.
@@ -100,9 +94,9 @@ namespace sw
         /** @brief 운영자나 GM 이 값 하나를 바꿉니다. 버전 조건과 감사 줄을 한 트랜잭션에 넣습니다. 다른 서버는 주기적으로 다시 읽어 반영합니다. */
         void submitSet( ServiceStore& store, string_view key, const RemoteConfigValue& value, const ServiceAuditEntry& audit );
 
-        [[nodiscard]] bool findInteger( string_view key, int64& outValue ) const;
-        [[nodiscard]] bool findReal( string_view key, float64& outValue ) const;
-        [[nodiscard]] bool findText( string_view key, string& outValue ) const;
+        [[nodiscard]] bool tryGetInteger( string_view key, int64& outValue ) const;
+        [[nodiscard]] bool tryGetReal( string_view key, float64& outValue ) const;
+        [[nodiscard]] bool tryGetText( string_view key, string& outValue ) const;
         /**
          * @brief 클라이언트에 보이는 키(`_bClientVisible`)의 글 · 정수 값을 글로 돌려줍니다. 숨은 키 · 다른 종류 · 없는 키는 빈 값입니다.
          * @details 운영자가 쓴 이름(라이브 운영 매개변수의 '@키')으로 클라이언트에 나가는 값은 이것으로만 푼다 — 서버 전용 설정이 운영자의 다른 권한으로 새지 않고,

@@ -20,6 +20,7 @@
 #include "Game/Framework/Runtime/Gameplay/Inventory/ItemCatalog.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 #include "Unit/Game/Framework/Runtime/Gameplay/Ability/CombatAttributeTestUtil.h"
 
 SW_TEST_FILE_BEGIN( TestEquipmentEffects )
@@ -67,6 +68,7 @@ namespace
             bLoaded      = bLoaded && _database.finishLoad( _items );
             bLoaded      = bLoaded && _abilities.loadFromDetachedText( R"(<AbilityCatalog>
   <AbilityEffect id="GE_EquipmentStats" durationPolicy="Infinite"/>
+  <AbilityEffect id="GE_HeroStats" durationPolicy="Infinite"/>
   <AbilityEffect id="GE_Vigor" durationPolicy="Infinite"><Modifier attribute="MaxHealth" op="Add" magnitude="10"/></AbilityEffect>
   <AbilityEffect id="GE_Gem" durationPolicy="Infinite"><Modifier attribute="MaxHealth" op="Add" magnitude="5"/></AbilityEffect>
   <AbilityEffect id="GE_Oath" durationPolicy="Infinite"><Modifier attribute="MaxHealth" op="Add" magnitude="20"/><GrantAbility id="GA_Hold"/></AbilityEffect>
@@ -184,6 +186,81 @@ SW_TEST_CASE( EquipmentEffectsTest, WornAndSocketedEffectsFollowTheEquipment )
     SW_EXPECT_EQUAL( 0u, pAbility->getActiveEffectCount() );
     SW_EXPECT_NEAR( 100.0f, EquipmentEffectsTestUtil::readAttribute( *pAbility, "MaxHealth" ), 0.001f );
     SW_EXPECT_NEAR( 0.0f, EquipmentEffectsTestUtil::readAttribute( *pAbility, "Armor" ), 0.001f );
+    manager.endPlay();
+}
+
+/** @brief [EquipmentEffectsTest] 능력치는 컴포넌트의 칸이 고른 이펙트로 걸고, 카탈로그에 없는 이펙트면 걸지 않고 오류다 */
+SW_TEST_CASE( EquipmentEffectsTest, StatEffectComesFromTheComponentField )
+{
+    EquipmentEffectsFixture fixture;
+    SW_REQUIRE_TRUE( fixture._bReady == SW_TRUE );
+    SceneSubsystem& sceneManager = fixture._scope.emplaceSubsystem<SceneSubsystem>();
+    SW_REQUIRE_TRUE( sceneManager.initializeSubsystem() == SubsystemInitResult::Succeeded );
+    const game::ScopedGameScope scoped{ fixture._scope };
+    Scene* const                pScene = sceneManager.createEmptyActiveScene( "scenes/equipmentstateffect.scene" );
+    SW_REQUIRE_NOT_NULL( pScene );
+    GameObjectManager& manager = *pScene->getObjectManager();
+
+    AbilitySystemComponent*            pAbility          = nullptr;
+    AbilitySystemComponent*            pBrokenAbility    = nullptr;
+    CharacterEquipmentComponent* const pEquipment        = fixture.makeHero( manager, "Hero", pAbility );
+    CharacterEquipmentComponent* const pBrokenEquipment  = fixture.makeHero( manager, "Broken", pBrokenAbility );
+    test::ReflectedFieldRead::write( *pEquipment, "_statEffectID", hashed_string( "GE_HeroStats" ) );
+    test::ReflectedFieldRead::write( *pBrokenEquipment, "_statEffectID", hashed_string( "GE_Nowhere" ) );
+    if ( manager.hasBegunPlay() == false )
+        manager.beginPlay();
+    manager.update( GameSeconds{ 1.0f / 60.0f } );
+
+    SW_REQUIRE_TRUE( pEquipment->receiveItem( hashed_string( "helm" ), 1 ) == ItemGrantResult::Granted );
+    SW_REQUIRE_TRUE( EquipmentEffectsTestUtil::run( *pEquipment, InventoryCommandKind::Equip, 0, "Head" ) == InventoryCommandResult::Ok );
+    SW_EXPECT_NEAR( 3.0f, EquipmentEffectsTestUtil::readAttribute( *pAbility, "Armor" ), 0.001f );
+    bool bApplied = false;
+    for ( const auto& pEffect : pAbility->getActiveEffects() )
+    {
+        bApplied = bApplied || pEffect->_spec._pDef->_id == hashed_string( "GE_HeroStats" );
+    }
+    SW_EXPECT_TRUE( bApplied );
+
+    SW_REQUIRE_TRUE( pBrokenEquipment->receiveItem( hashed_string( "helm" ), 1 ) == ItemGrantResult::Granted );
+    SW_EXPECT_LOG( "CharacterEquipment.StatEffectMissing" );
+    SW_REQUIRE_TRUE( EquipmentEffectsTestUtil::run( *pBrokenEquipment, InventoryCommandKind::Equip, 0, "Head" ) == InventoryCommandResult::Ok );
+    SW_EXPECT_NEAR( 0.0f, EquipmentEffectsTestUtil::readAttribute( *pBrokenAbility, "Armor" ), 0.001f );
+    manager.endPlay();
+}
+
+/** @brief [EquipmentEffectsTest] 다른 가방에서 끼면 부옵션째 옮겨 가 능력치에 들고, 없는 아이템은 거절한다 */
+SW_TEST_CASE( EquipmentEffectsTest, WearingFromAnotherBagKeepsTheRolledOption )
+{
+    EquipmentEffectsFixture fixture;
+    SW_REQUIRE_TRUE( fixture._bReady == SW_TRUE );
+    SceneSubsystem& sceneManager = fixture._scope.emplaceSubsystem<SceneSubsystem>();
+    SW_REQUIRE_TRUE( sceneManager.initializeSubsystem() == SubsystemInitResult::Succeeded );
+    const game::ScopedGameScope scoped{ fixture._scope };
+    Scene* const                pScene = sceneManager.createEmptyActiveScene( "scenes/equipmentwear.scene" );
+    SW_REQUIRE_NOT_NULL( pScene );
+    GameObjectManager& manager = *pScene->getObjectManager();
+
+    AbilitySystemComponent*            pAbility   = nullptr;
+    CharacterEquipmentComponent* const pEquipment = fixture.makeHero( manager, "Hero", pAbility );
+    SW_REQUIRE_TRUE( pEquipment != nullptr && pAbility != nullptr );
+    if ( manager.hasBegunPlay() == false )
+        manager.beginPlay();
+    manager.update( GameSeconds{ 1.0f / 60.0f } );
+
+    Inventory     source{ fixture._items, 4 };
+    InventorySlot helm;
+    helm._itemID = hashed_string( "helm" );
+    helm._count  = 1;
+    RolledOption option;
+    option._id    = hashed_string( "armor" );
+    option._value = 4;
+    helm._listOption.push_back( option );
+    SW_REQUIRE_TRUE( source.addStack( helm ) );
+
+    SW_EXPECT_FALSE( pEquipment->wearFrom( source, hashed_string( "gem_missing" ) ) );
+    SW_REQUIRE_TRUE( pEquipment->wearFrom( source, hashed_string( "helm" ) ) );
+    SW_EXPECT_EQUAL( 0, source.getItemCount( hashed_string( "helm" ) ) );
+    SW_EXPECT_NEAR( 7.0f, EquipmentEffectsTestUtil::readAttribute( *pAbility, "Armor" ), 0.001f ); // 기본 3 + 부옵션 4
     manager.endPlay();
 }
 

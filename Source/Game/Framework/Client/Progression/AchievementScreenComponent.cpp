@@ -64,14 +64,14 @@ namespace sw
         if ( bReady == false || isScreenOpen() )
             return false;
         // 화면은 `_screen` 이 쥐고 이 컴포넌트와 함께 닫히므로 this 를 그대로 붙인다.
-        const RowPanelScreen::RowSource source = SW_DELEGATE_METHOD( RowPanelScreen::RowSource, &AchievementScreenComponent::buildRows, this );
-        const RowPanelScreen::RowAction action = SW_DELEGATE_METHOD( RowPanelScreen::RowAction, &AchievementScreenComponent::handleRow, this );
+        const RowPanelScreen::FillRowsDelegate   source = SW_DELEGATE_METHOD( RowPanelScreen::FillRowsDelegate, &AchievementScreenComponent::populateRows, this );
+        const RowPanelScreen::RowClickedDelegate action = SW_DELEGATE_METHOD( RowPanelScreen::RowClickedDelegate, &AchievementScreenComponent::handleRow, this );
 
         _screen = UIOwnedScreen( *pUI, RowPanelScreen::open( *pUI, _panelDocument.path(), source, action ) );
         return _screen.isHeld();
     }
 
-    void AchievementScreenComponent::buildRows( vector<PanelRow>& outListRow )
+    void AchievementScreenComponent::populateRows( vector<PanelRow>& outListRow )
     {
         outListRow.clear();
         const PlayerStatsSubsystem* const pStats = game::findSubsystem<PlayerStatsSubsystem>();
@@ -115,12 +115,12 @@ namespace sw
     {
         AchievementRewardComponent* const pReward = getOwner().getComponent<AchievementRewardComponent>();
         vector<PanelRow>                  listRow;
-        buildRows( listRow );
+        populateRows( listRow );
         const bool bInRange = 0 <= row && row < static_cast<int32>( listRow.size() );
         if ( pReward == nullptr || bInRange == false )
             return false;
         const PanelRow& panelRow = listRow[static_cast<size_t>( row )];
-        return panelRow._verb == kClaim && pReward->claimAchievementReward( panelRow._id );
+        return panelRow._command == kClaim && pReward->claimAchievementReward( panelRow._id );
     }
 
     void AchievementScreenComponent::handleRow( int32 row )

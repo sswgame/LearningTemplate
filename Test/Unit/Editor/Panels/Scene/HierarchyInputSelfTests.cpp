@@ -12,7 +12,7 @@
 
 #include "Editor/Common/Config/EditorIconGlyphTable.h"
 #include "Editor/Common/EditorSelfTestCase.h"
-#include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"
+#include "Editor/Common/GUI/Panel/EditorPanelCollectionSubsystem.h"
 #include "Editor/Common/GUI/Panel/Model/EditorPanelTitles.h"
 #include "Editor/Common/Input/EditorAutomationInput.h"
 #include "Editor/Common/Widgets/EditorWidgets.h"
@@ -58,9 +58,9 @@ namespace sw::editor
                 }
                 static test::TestStep runHierarchySearchTyping( test::TestStepContext& context )
                 {
-                    (void)editor::getSubsystem<EditorPanelRegistrySubsystem>().setPanelOpen<HierarchyPanel>( true );
-                    HierarchyPanel*    pHierarchy = editor::getSubsystem<EditorPanelRegistrySubsystem>().findPanel<HierarchyPanel>();
-                    GameObjectManager* pManager   = editor::getActiveObjectManager();
+                    (void)editor::getSubsystem<EditorPanelCollectionSubsystem>().setPanelOpen<HierarchyPanel>( true );
+                    HierarchyPanel*    pHierarchy = editor::getSubsystem<EditorPanelCollectionSubsystem>().findPanel<HierarchyPanel>();
+                    GameObjectManager* pManager   = editor::EditorSceneUtil::getActiveObjectManager();
                     if ( context.expect( pHierarchy != nullptr && pManager != nullptr, "no hierarchy panel or active scene" ) == false )
                         return test::TestStep::Done;
 
@@ -176,8 +176,8 @@ namespace sw::editor
             static string describeInputTarget( const utf8* pMarkKey )
             {
                 const ImGuiContext&                     imguiContext = *ImGui::GetCurrentContext();
-                EditorAutomationMark                    mark{};
-                const bool                              bHasMark       = EditorAutomationMarks::find( pMarkKey, mark );
+                EditorAutomationTag                    mark{};
+                const bool                              bHasMark       = EditorAutomationTags::find( pMarkKey, mark );
                 const ImGuiWindow*                      pHoveredWindow = imguiContext.HoveredWindow;
                 fixed_string<constant::buffer::kMax512> text;
                 formatTruncated( text, "active=%# field=%# hoveredID=%# hoveredWindow=%# wantTextInput=%#",
@@ -195,11 +195,11 @@ namespace sw::editor
             {
                 static test::TestStep runVisibilityToggleFits( test::TestStepContext& context )
                 {
-                    GameObjectManager* pManager = editor::getActiveObjectManager();
+                    GameObjectManager* pManager = editor::EditorSceneUtil::getActiveObjectManager();
                     if ( context.expect( pManager != nullptr, "no active scene" ) == false )
                         return test::TestStep::Done;
-                    (void)editor::getSubsystem<EditorPanelRegistrySubsystem>().setPanelOpen<HierarchyPanel>( true );
-                    HierarchyPanel* pHierarchy = editor::getSubsystem<EditorPanelRegistrySubsystem>().findPanel<HierarchyPanel>();
+                    (void)editor::getSubsystem<EditorPanelCollectionSubsystem>().setPanelOpen<HierarchyPanel>( true );
+                    HierarchyPanel* pHierarchy = editor::getSubsystem<EditorPanelCollectionSubsystem>().findPanel<HierarchyPanel>();
                     uint64&         objectID   = context.getTestState<ToggleTestState>()._objectID;
                     const uint32    stepIndex  = context.getStepIndex();
                     if ( stepIndex == 0 )
@@ -216,8 +216,8 @@ namespace sw::editor
 
                     // 앞 테스트가 연 창이 Hierarchy 를 가렸을 수 있으므로 몇 프레임은 레이블을 기다린다.
                     constexpr uint32     kMaxMarkWaitStep = 10;
-                    EditorAutomationMark mark{};
-                    const bool           bMarked = EditorAutomationMarks::find( "hierarchy.activeToggle", mark );
+                    EditorAutomationTag mark{};
+                    const bool           bMarked = EditorAutomationTags::find( "hierarchy.activeToggle", mark );
                     if ( bMarked == false && stepIndex < kMaxMarkWaitStep )
                     {
                         ImGuiWindow* pWindow = ImGui::FindWindowByName( EditorPanelTitles::makeWindowID( HierarchyPanel::kPanelTitle ).c_str() );
@@ -257,11 +257,11 @@ namespace sw::editor
                 {
                     constexpr const utf8* kRowTestObjectName = "EditorSelfTestRowProbe";
                     constexpr uint32      kMaxMarkWaitStep   = 10;
-                    GameObjectManager*    pManager           = editor::getActiveObjectManager();
+                    GameObjectManager*    pManager           = editor::EditorSceneUtil::getActiveObjectManager();
                     if ( context.expect( pManager != nullptr, "no active scene" ) == false )
                         return test::TestStep::Done;
-                    (void)editor::getSubsystem<EditorPanelRegistrySubsystem>().setPanelOpen<HierarchyPanel>( true );
-                    HierarchyPanel* pHierarchy = editor::getSubsystem<EditorPanelRegistrySubsystem>().findPanel<HierarchyPanel>();
+                    (void)editor::getSubsystem<EditorPanelCollectionSubsystem>().setPanelOpen<HierarchyPanel>( true );
+                    HierarchyPanel* pHierarchy = editor::getSubsystem<EditorPanelCollectionSubsystem>().findPanel<HierarchyPanel>();
                     uint64&         objectID   = context.getTestState<RowTestState>()._objectID;
                     const uint32    stepIndex  = context.getStepIndex();
                     if ( stepIndex == 0 )
@@ -276,13 +276,13 @@ namespace sw::editor
                         return test::TestStep::Continue;
                     }
 
-                    EditorAutomationMark                    row{};
-                    EditorAutomationMark                    toggle{};
+                    EditorAutomationTag                    row{};
+                    EditorAutomationTag                    toggle{};
                     fixed_string<constant::buffer::kMax128> rowKey;
                     formatTruncated( rowKey, "hierarchy.row.%#", kRowTestObjectName );
                     fixed_string<constant::buffer::kMax128> toggleKey;
                     formatTruncated( toggleKey, "hierarchy.toggle.%#", kRowTestObjectName );
-                    const bool bMarked = EditorAutomationMarks::find( rowKey, row ) && EditorAutomationMarks::find( toggleKey, toggle );
+                    const bool bMarked = EditorAutomationTags::find( rowKey, row ) && EditorAutomationTags::find( toggleKey, toggle );
                     if ( bMarked == false && stepIndex < kMaxMarkWaitStep )
                         return test::TestStep::Continue;
                     if ( context.expect( bMarked, "the probe row or its toggle left no mark" ) )

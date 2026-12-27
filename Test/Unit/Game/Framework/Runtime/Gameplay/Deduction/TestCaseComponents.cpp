@@ -30,7 +30,7 @@ namespace
         DialogueGraphAsset asset{};
         asset._maxTrust     = 2;
         asset._gameOverNode = kOver;
-        DialogueEvidence key{ hashed_string( "key" ), "Key", { "A key", "A key with a mark" } };
+        DialogueRecordItem key{ hashed_string( "key" ), "Key", { "A key", "A key with a mark" } };
         key._detailYaw       = 180.0f;
         key._detailTolerance = 30.0f;
         key._detailRevision  = 1;
@@ -73,13 +73,13 @@ SW_TEST_CASE( CaseComponentsTest, HiddenDetailShowsOnlyFromItsSide )
     DialogueRunnerComponent runner{ owner };
     runner.setGraph( makeCase() );
     SW_EXPECT_FALSE( runner.inspect( "key" ) );
-    SW_REQUIRE_TRUE( runner.grantEvidence( hashed_string( "key" ), 0 ) );
-    SW_EXPECT_FALSE( runner.grantEvidence( hashed_string( "key" ), 2 ) ); // 없는 개정
-    SW_EXPECT_FALSE( runner.grantEvidence( hashed_string( "none" ), 0 ) );
+    SW_REQUIRE_TRUE( runner.grantRecordItem( hashed_string( "key" ), 0 ) );
+    SW_EXPECT_FALSE( runner.grantRecordItem( hashed_string( "key" ), 2 ) ); // 없는 개정
+    SW_EXPECT_FALSE( runner.grantRecordItem( hashed_string( "none" ), 0 ) );
     SW_REQUIRE_TRUE( runner.inspect( "key" ) );
-    SW_EXPECT_FALSE( runner.examineEvidence() );
+    SW_EXPECT_FALSE( runner.examineRecordItem() );
     SW_REQUIRE_TRUE( runner.rotateEvidence( 200.0f, 0.0f ) ); // -160 도는 180 에서 20 도 벗어난다
-    SW_EXPECT_TRUE( runner.examineEvidence() );
+    SW_EXPECT_TRUE( runner.examineRecordItem() );
     SW_EXPECT_EQUAL( 1, runner.findEvidenceRevision( hashed_string( "key" ) ).value_or( -1 ) );
     SW_REQUIRE_TRUE( runner.startDialogue() ); // 줄이 뜨면 살피기가 닫힌다
     SW_EXPECT_TRUE( runner.getInspected().empty() );
@@ -122,6 +122,8 @@ SW_TEST_CASE( CaseComponentsTest, MindLockTicAndShout )
 /** @brief [CaseComponentsTest] 흔적이 없는 버릇 · 개정 없는 숨은 면은 읽기 오류다 */
 SW_TEST_CASE( CaseComponentsTest, RejectsBrokenCaseData )
 {
+    SW_EXPECT_LOG( "Dialogue.EvidenceDetailInvalid" );
+    SW_EXPECT_LOG( "Dialogue.TicInvalid" );
     DialogueGraphAsset asset = makeCase();
     asset._listEvidence.front()._detailRevision = 5;
     DialogueGraphAsset loaded{};

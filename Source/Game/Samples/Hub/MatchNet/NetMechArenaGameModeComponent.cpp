@@ -47,10 +47,7 @@ namespace sw
         PROPERTY( Transient )
         HubMatchNetSession _session; ///< 넷 세션이 열렸을 때의 처리기. 판 상태가 아니라 세이브에 싣지 않는다
     };
-} // namespace sw
 
-namespace sw
-{
     NetMechArenaGameModeComponent::NetMechArenaGameModeComponent( GameObject& owner )
         : MechArenaGameModeComponent{ owner }
         , _session{}
@@ -76,8 +73,8 @@ namespace sw
         if ( _session.consumeSendTurn( frameTime.count(), _netSendInterval, isMatchEnded() ) == false )
             return;
         MechArenaSnapshot snapshot;
-        getWorld().makeSnapshot( snapshot );
-        _session.sendMech( snapshot );
+        getSimulation().makeSnapshot( snapshot );
+        _session.sendMech( snapshot, isMatchEnded() );
     }
 
     optional<int32> NetMechArenaGameModeComponent::findNetSnapshotTick() const

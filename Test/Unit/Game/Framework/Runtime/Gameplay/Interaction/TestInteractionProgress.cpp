@@ -7,8 +7,6 @@
 
 #include "Framework/TestCaseRegistration.h"
 
-#include <cstring>
-
 SW_TEST_FILE_BEGIN( TestInteractionProgress )
 
 using namespace sw;
@@ -18,9 +16,9 @@ namespace
     constexpr uint32 kSurvivorID = 0xA1B2C3D4u;
     constexpr uint32 kStrangerID = 0x11223344u;
 
-    InteractionDesc makeSkillCheckDesc()
+    InteractionRules makeSkillCheckDesc()
     {
-        InteractionDesc desc;
+        InteractionRules desc;
         desc._duration           = Duration::fromSeconds( 100 );
         desc._skillCheckInterval = Duration::fromMilliseconds( 100 );
         desc._maxParticipants    = 2;
@@ -59,7 +57,7 @@ SW_TEST_CASE( InteractionProgressTest, RestoreRefusesASkillCheckForSomeoneNotInt
     for ( size_t offset = 0; offset + sizeof( uint32 ) <= listByte.size(); ++offset )
     {
         uint32 value = 0;
-        std::memcpy( &value, listByte.data() + offset, sizeof( uint32 ) );
+        Memory::copy( &value, listByte.data() + offset, sizeof( uint32 ) );
         if ( value == kSurvivorID )
             listOffset.push_back( offset );
     }
@@ -70,7 +68,7 @@ SW_TEST_CASE( InteractionProgressTest, RestoreRefusesASkillCheckForSomeoneNotInt
     Archive intactReading( listByte.data(), listByte.size() );
     SW_EXPECT_TRUE( intact.readState( intactReading ) ); // 고치지 않은 바이트는 읽힌다
 
-    std::memcpy( listByte.data() + listOffset[0], &kStrangerID, sizeof( uint32 ) );
+    Memory::copy( listByte.data() + listOffset[0], &kStrangerID, sizeof( uint32 ) );
     InteractionProgress restored;
     SW_REQUIRE_TRUE( restored.initialize( makeSkillCheckDesc(), &judge, 7u ) );
     Archive patchedReading( listByte.data(), listByte.size() );

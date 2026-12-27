@@ -45,7 +45,7 @@ namespace sw
     public:
         PairedAnimationReplicationClient();
 
-        /** @brief @p pManager 의 씬 오브젝트를 번호표(`NetObjectTableSubsystem::captureSceneObjects`)에 잡고 시작합니다. 연결 창구는 받기만 해서 쓰지 않는다(세션 컴포넌트의 `startReplicationSession` 이 서버 · 클라이언트에 같은 인자를 넘긴다). */
+        /** @brief @p pManager 의 씬 오브젝트를 번호표(`NetObjectTableSubsystem::captureGameObjects`)에 잡고 시작합니다. 연결 창구는 받기만 해서 쓰지 않는다(세션 컴포넌트의 `startReplicationSession` 이 서버 · 클라이언트에 같은 인자를 넘긴다). */
         void initialize( INetPeers* pHost, GameObjectManager* pManager, const SceneIterationKey& key );
         /**
          * @brief 복제 상태로 세션을 복원합니다(게임 스레드, 틱 밖). 받은 메시지와 롤백(되감은 뒤 소유 상태)이 함께 씁니다.
@@ -56,11 +56,11 @@ namespace sw
         [[nodiscard]] PairedAnimationStartResult applyState( const PairedAnimationNetState& state );
 
         // 표의 메시지
-        NetHandleResult receive( NetPairedAnimationMessage::SessionState, const NetMessageContext& context, BitReader& body );
+        NetHandleResult receive( NetPairedAnimationMessage::SessionState, const NetMessageContext& context, const PairedAnimationSessionStateBody& body );
         NetHandleResult receive( NetPairedAnimationMessage::SessionEnd, const NetMessageContext& context, const PairedAnimationSessionEndBody& body );
         /** @brief 보류의 열쇠는 세션 번호다 — 같은 세션의 상태 · 끝끼리 순서를 지킨다. */
-        uint64 readHoldKey( NetPairedAnimationMessage::SessionState, BitReader& body ) const;
-        uint64 readHoldKey( NetPairedAnimationMessage::SessionEnd, BitReader& body ) const;
+        uint64 getHoldKey( NetPairedAnimationMessage::SessionState, const PairedAnimationSessionStateBody& body ) const { return body._sessionID; }
+        uint64 getHoldKey( NetPairedAnimationMessage::SessionEnd, const PairedAnimationSessionEndBody& body ) const { return body._sessionID; }
 
         const PairedAnimationReplicationStats& getStats() const { return _stats; }
 

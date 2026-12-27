@@ -2,7 +2,7 @@
  * @file LoopbackCluster.h
  * @brief 네트워크 테스트의 엔드포인트 묶음 — 루프백 망 하나 위에서 엔드포인트마다 흉내(`NetEmulationTransport`)를 씌운 `NetEndpoint` 여럿을 손 시각이나 네트워크 스레드로 돌립니다.
  * @details Core 의 연결 · 라우터 · 스레드 단위 테스트가 함께 쓴다. 루프백 망은 프로세스 안 메모리라 포트가 실제 소켓과 부딪치지 않는다(고정 포트를 써도 된다).
- *          씬 · 오브젝트 · 라우터까지 세우는 판은 GameFramework 의 `NetSimHarness` 를 쓴다.
+ *          씬 · 오브젝트 · 라우터까지 세우는 판은 GameFramework 의 `NetSimulationHarness` 를 쓴다.
  */
 #pragma once
 #include "Core/Base/TypeAliases.h"

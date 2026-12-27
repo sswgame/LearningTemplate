@@ -22,6 +22,15 @@
 #include "Engine/Base/EngineSubsystemRegistration.h"
 #include "Engine/Base/EngineSubsystems.h"
 
+#if defined( SW_WITH_XTEST )
+    #include "Core/Base/PlatformOSHeaders.h"
+    #include "Core/Base/X11Headers.h"
+
+    #include <X11/extensions/XTest.h>
+// XTest 헤더가 더한 X11 매크로를 지운다. 주석 줄이 include 묶음을 끊어 clang-format 이 이 줄을 XTest 앞으로 옮기지 않는다.
+    #include "Core/Base/X11MacroUndef.h"
+#endif
+
 namespace sw
 {
     /**
@@ -32,7 +41,7 @@ namespace sw
     {
     public:
         /** @brief 서브시스템 이름입니다 — 엔진 범위 서비스 하나(개발 명령 `input.xtest` 가 찾는다). */
-        SW_SUBSYSTEM_NAME( "XTestInputInjectorSubsystem" );
+        SW_SUBSYSTEM_NAME( "XTestInputInjectorSubsystem", MemoryTag::EngineMisc );
 
         XTestInputInjectorSubsystem();
         ~XTestInputInjectorSubsystem();
@@ -54,19 +63,8 @@ namespace sw
 
         SW_SUBSYSTEM_SLOT( XTestInputInjectorSubsystem, Optional, HostOnly );
     };
-} // namespace sw
 
 #if defined( SW_WITH_XTEST )
-
-    #include "Core/Base/PlatformOSHeaders.h"
-    #include "Core/Base/X11Headers.h"
-
-    #include <X11/extensions/XTest.h>
-  // XTest 헤더가 더한 X11 매크로를 지운다. 주석 줄이 include 묶음을 끊어 clang-format 이 이 줄을 XTest 앞으로 옮기지 않는다.
-    #include "Core/Base/X11MacroUndef.h"
-
-namespace sw
-{
     XTestInputInjectorSubsystem::XTestInputInjectorSubsystem()
         : _pDisplay{ nullptr }
     {
@@ -135,12 +133,7 @@ namespace sw
         XFlush( pDisplay );
         return true;
     }
-} // namespace sw
-
 #else
-
-namespace sw
-{
     // `SW_ENABLE_XTEST=OFF` 이거나 libxtst 가 없다 — 폴백으로 입력을 흉내 내지 않고 실패를 돌려준다.
     XTestInputInjectorSubsystem::XTestInputInjectorSubsystem()
         : _pDisplay{ nullptr }
@@ -164,35 +157,31 @@ namespace sw
     {
         return false;
     }
-} // namespace sw
-
 #endif
 
-// 등록 · 명령은 두 갈래(XTest 있음 · 없음)가 함께 쓴다. 서브시스템 칸은 위 클래스 선언 바로 뒤다.
-namespace sw
-{
+    // 등록 · 명령은 두 갈래(XTest 있음 · 없음)가 함께 쓴다. 서브시스템 칸은 위 클래스 선언 바로 뒤다.
     namespace
     {
-        /// 동작 이름(down · up · tap · click)을 읽습니다. @p outPress · @p outRelease 는 누름 · 뗌이 필요한지입니다.
-        bool parseAction( const string& action, bool& outPress, bool& outRelease )
+        /// 동작 이름(down · up · tap · click)을 읽습니다. @p outbPress · @p outbRelease 는 누름 · 뗌이 필요한지입니다.
+        bool parseAction( const string& action, bool& outbPress, bool& outbRelease )
         {
             const string lower = StringUtil::toLower( action.c_str() );
             if ( lower == "down" )
             {
-                outPress   = true;
-                outRelease = false;
+                outbPress   = true;
+                outbRelease = false;
                 return true;
             }
             if ( lower == "up" )
             {
-                outPress   = false;
-                outRelease = true;
+                outbPress   = false;
+                outbRelease = true;
                 return true;
             }
             if ( lower == "tap" || lower == "click" )
             {
-                outPress   = true;
-                outRelease = true;
+                outbPress   = true;
+                outbRelease = true;
                 return true;
             }
             return false;

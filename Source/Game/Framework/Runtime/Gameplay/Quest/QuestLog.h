@@ -21,7 +21,7 @@ namespace sw
 {
     struct QuestDef;
     struct QuestReward;
-    struct QuestStage;
+    struct QuestStep;
     struct TagID;
 
     class Archive;
@@ -35,7 +35,7 @@ namespace sw
         NotStarted = 0,
         Active,
         Completed,
-        Failed
+        Failed,
     };
 
     /** @brief 받기의 결과입니다. */
@@ -48,8 +48,8 @@ namespace sw
         AlreadyDone, ///< 반복할 수 없는데 이미 끝냈다
         RequirementMissing,
         LevelTooLow,
-        RetryPending,  ///< 실패했고 재도전 대기 시간이 남았다
-        RetryForbidden ///< 실패했고 재도전할 수 없는 퀘스트다
+        RetryPending,   ///< 실패했고 재도전 대기 시간이 남았다
+        RetryForbidden, ///< 실패했고 재도전할 수 없는 퀘스트다
     };
 
     /** @brief 진행 중이거나 끝난 퀘스트 하나입니다. 리플렉션 구조체 — 일지의 상태 칸(`vector`)이 원소로 싣는다. */
@@ -79,10 +79,7 @@ namespace sw
         PROPERTY( Min = 0, Max = 1 )
         uint8 _bAwaitingChoice{ SW_FALSE };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 일지에서 일어난 일입니다. 보상은 정의 쪽을 가리키므로 카탈로그가 살아 있는 동안만 유효합니다. */
     struct QuestEvent
     {
@@ -96,7 +93,7 @@ namespace sw
             AwaitingChoice,
             Completed,
             Failed,
-            Abandoned
+            Abandoned,
         };
         hashed_string      _questID{};
         hashed_string      _stageID{};
@@ -105,10 +102,7 @@ namespace sw
         int32              _value{ 0 };
         Kind               _kind{ Kind::Started };
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class QuestLog
      * @brief 한 플레이어의 퀘스트입니다. 게임은 일어난 일을 `notify( "Kill", "wolf" )` 로 알리기만 하면 됩니다. 어느 퀘스트의 어느 목표가 그 일을 세는지는 일지가 판단합니다.
@@ -121,8 +115,8 @@ namespace sw
     public:
         REFLECT_BODY();
 
-        static constexpr int32      kMaxChainedStages = 32; ///< 한 번에 넘어가는 단계 수의 상한. 서로를 가리키는 단계에서 멈추게 한다
-        static constexpr FormatDesc kStateFormat{ "QLOG" };
+        static constexpr int32           kMaxChainedStages = 32; ///< 한 번에 넘어가는 단계 수의 상한. 서로를 가리키는 단계에서 멈추게 한다
+        static constexpr StateFormatDesc kStateFormat{ "QLOG" };
 
         /** @brief 카탈로그를 빌려 빈 일지를 엽니다. 카탈로그는 이 일지보다 오래 살아야 한다. 정의 없이 쓰는 판(허브)은 `QuestCatalog::getEmpty()` 를 주며, 빈 카탈로그의 일지는 읽은 진행을 정의 대조 없이 그대로 둔다. */
         explicit QuestLog( const QuestCatalog& catalog );
@@ -153,7 +147,7 @@ namespace sw
 
         QuestStatus          getStatus( const hashed_string& questID ) const;
         const QuestProgress* findProgress( const hashed_string& questID ) const;
-        const QuestStage*    findCurrentStage( const hashed_string& questID ) const;
+        const QuestStep*     findCurrentStage( const hashed_string& questID ) const;
         /**
          * @brief 퀘스트 @p questID 의 지금 단계에 종류 @p kind · 대상 @p target 의 목표가 아직 다 세지 않은 채 남아 있으면 true 입니다.
          * @details 퀘스트가 진행 중이고 선택을 기다리지 않을 때만이다. 월드 목표 마커(`QuestObjectiveMarkerComponent`)가 보일지 묻는다.
@@ -194,7 +188,7 @@ namespace sw
     private:
         QuestProgress* findProgressMutable( const hashed_string& questID );
         /** @brief 이미 찾은 진행 @p progress 의 지금 단계입니다. 진행 목록을 id 로 다시 찾지 않는다(`update` · `applyNotify` 가 진행마다 부른다). */
-        const QuestStage* findStageOf( const QuestProgress& progress ) const;
+        const QuestStep* findStageOf( const QuestProgress& progress ) const;
         /** @brief 퀘스트 @p questID 를 단계 @p stageID 로 넘깁니다. 진행은 id 로 찾는다(보상 동작이 다른 퀘스트를 시작하면 진행 목록이 커져 진행 참조가 무효가 된다). */
         void enterStage( hashed_string questID, const QuestDef& quest, const hashed_string& stageID, int32 depth );
         /** @brief 진행 중인 @p questID 를 규칙대로 실패시키고 `<Failure>` 동작을 부릅니다(`fail` · 시간 초과 · 실패 단계 · 끊긴 데이터의 한 길). 동작이 진행 목록을 키울 수 있어 id 로 받는다. */

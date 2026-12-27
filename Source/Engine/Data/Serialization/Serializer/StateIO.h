@@ -29,10 +29,10 @@ namespace sw
     struct DeterministicRandom32;
     struct FixedStepTimer;
     class FlagName;
-    struct FormatDesc;
     struct int2;
     struct Radians;
     struct RateAccumulator;
+    struct StateFormatDesc;
     struct TagID;
     struct TypeInfo;
     class ValidationContext;
@@ -66,33 +66,38 @@ namespace sw
         {
         };
 
-        /** @brief @p T 가 자기 상태 코덱을 가진 값 형식인지입니다. `serializeState` 가 있는 위층 형식이거나 `StateIO::value` 오버로드가 있는 Core 형식입니다. */
-        template <typename T>
-        constexpr bool isStateValue()
+        /** @brief `StateIO` 의 칸이 받는 형식인지 봅니다. */
+        struct StateTypeUtil
         {
-            if constexpr ( std::is_class_v<T> == false || HasReflectBody<T>::value )
+            /** @brief @p T 가 자기 상태 코덱을 가진 값 형식인지입니다. `serializeState` 가 있는 위층 형식이거나 `StateIO::value` 오버로드가 있는 Core 형식입니다. */
+            template <typename T>
+            static constexpr bool isStateValue()
             {
-                return false;
+                if constexpr ( std::is_class_v<T> == false || HasReflectBody<T>::value )
+                {
+                    return false;
+                }
+                else
+                {
+                    return HasSerializeState<T>::value || std::is_same_v<T, FlagName> || std::is_same_v<T, Countdown> || std::is_same_v<T, FixedStepTimer> || std::is_same_v<T, RateAccumulator> ||
+                           std::is_base_of_v<DeterministicRandom32, T>;
+                }
             }
-            else
-            {
-                return HasSerializeState<T>::value || std::is_same_v<T, FlagName> || std::is_same_v<T, Countdown> || std::is_same_v<T, FixedStepTimer> || std::is_same_v<T, RateAccumulator> ||
-                       std::is_base_of_v<DeterministicRandom32, T>;
-            }
-        }
 
-        /**
-         * @brief @p T 의 칸을 상태 바이트(`reflected` · `reflectedAs`)로 실어도 되는지입니다. 컴포넌트는 `Component::kStateBytesRoot` 를 켠 형식만 된다.
-         * @details `Component` 는 불완전 형식으로 충분하다(`is_base_of` 는 파생 쪽만 완전하면 된다). 컴포넌트 파생인 @p T 가 완전하면 `Component` 도 완전하다.
-         */
-        template <typename T>
-        constexpr bool isStateBytesCarried()
-        {
-            if constexpr ( std::is_base_of_v<Component, T> )
-                return T::kStateBytesRoot;
-            else
-                return true;
-        }
+            /**
+             * @brief @p T 의 칸을 상태 바이트(`reflected` · `reflectedAs`)로 실어도 되는지입니다. 컴포넌트는 `Component::kStateBytesRoot` 를 켠 형식만 된다.
+             * @details `Component` 는 불완전 형식으로 충분하다(`is_base_of` 는 파생 쪽만 완전하면 된다). 컴포넌트 파생인 @p T 가 완전하면 `Component` 도 완전하다.
+             */
+            template <typename T>
+            static constexpr bool isStateBytesCarried()
+            {
+                if constexpr ( std::is_base_of_v<Component, T> )
+                    return T::kStateBytesRoot;
+                else
+                    return true;
+            }
+        };
+
     } // namespace internal
 
     /**
@@ -105,9 +110,9 @@ namespace sw
      *          칸 사이의 검사)만 `reflected` 뒤에 더한다.
      *
      *          규칙은 다음과 같다.
-     *          - 실패는 아카이브의 끈적한 오류 하나다(`check` 가 거기에 남긴다). `serializeState` 는 값을 돌려주지 않으므로 실패한 읽기를 성공으로 돌려줄 길이 없다.
-     *            뒤따르는 코드가 깨진 값으로 범위를 넘을 수 있으면 `if ( io.check( … ) == false ) return;` 으로 바로 나간다.
-     *          - `check` 는 읽을 때만 거절한다. 쓸 때도 식은 평가되므로, 쓸 때 없는 포인터(읽을 때만 필수인 카탈로그)를 보는 식은 `if ( io.isReading() )` 안에 둔다.
+     *          - 실패는 아카이브의 끈적한 오류 하나다(`validate` 가 거기에 남긴다). `serializeState` 는 값을 돌려주지 않으므로 실패한 읽기를 성공으로 돌려줄 길이 없다.
+     *            뒤따르는 코드가 깨진 값으로 범위를 넘을 수 있으면 `if ( io.validate( … ) == false ) return;` 으로 바로 나간다.
+     *          - `validate` 는 읽을 때만 거절한다. 쓸 때도 식은 평가되므로, 쓸 때 없는 포인터(읽을 때만 필수인 카탈로그)를 보는 식은 `if ( io.isReading() )` 안에 둔다.
      *          - 값으로 구한 칸은 지역 변수에 지금 값을 넣고 `io.value( local )` 뒤 `if ( io.isReading() )` 에서 되돌린다. 쓰기 쪽은 그 값을 그대로 쓴다.
      *          - 반쯤 읽은 상태를 남기지 않는 일은 입구가 맡는다. `SW_DECLARE_STATE_IO` 의 `readState` 가 사본에 읽고 끝까지 맞으면 옮긴다(`readAtomic`).
      *            사본을 만들 수 없는 형식과 프레임마다 도는 경로만 `SW_DECLARE_STATE_IO_IN_PLACE` 를 쓴다 — 그때는 형식이 지역 변수에 읽어 원자성을 스스로 지킨다.
@@ -134,6 +139,7 @@ namespace sw
             : _pArchive( &archive )
             , _pSourceArchive( &archive )
             , _pUpgradedArchive{}
+            , _nestedDepth{ 0 }
             , _bReading{ static_cast<uint8>( archive.isReadMode() ? SW_TRUE : SW_FALSE ) }
         {
         }
@@ -142,7 +148,7 @@ namespace sw
         StateIO( const StateIO& )            = delete;
         StateIO& operator=( const StateIO& ) = delete;
 
-        bool isReading() const { return _bReading == SW_TRUE; }
+        bool isReading() const { return _bReading != SW_FALSE; }
         bool isWriting() const { return _bReading == SW_FALSE; }
         bool isOk() const { return _pArchive->isOk(); }
         /** @brief 코덱이 따로 있는 칸(넷 코덱 바이트, 리플렉션 직렬화)이 아카이브를 직접 볼 때 씁니다. `header` 가 판을 올리면 올린 바이트로 바뀌므로 `header` 뒤에 받습니다. */
@@ -154,13 +160,23 @@ namespace sw
         {
             static_assert( std::is_enum_v<T> == false, "열거는 enumValue 또는 valueAs 로 저장 폭을 적는다" );
             if constexpr ( HasSerializeState<T>::value )
+            {
+                ++_nestedDepth;
                 inoutValue.serializeState( *this );
+                --_nestedDepth;
+            }
             else if constexpr ( std::is_base_of_v<DeterministicRandom32, T> )
+            {
                 valueRandom( inoutValue ); // 파생 형식(`DeterministicRandom32`)은 템플릿이 겹지기 전에 기반으로 넘긴다
+            }
             else if ( isReading() )
+            {
                 *_pArchive >> inoutValue;
+            }
             else
+            {
                 *_pArchive << static_cast<const T&>( inoutValue );
+            }
         }
         /**
          * @brief 게임 오브젝트 id 입니다. 바이트는 `value` 와 같고, 읽을 때 아카이브의 표(`Archive::setObjectIDRemap`)로 지금 id 로 옮깁니다.
@@ -215,14 +231,14 @@ namespace sw
             string text = inoutValue.toText();
             value( text );
             if ( isReading() )
-                check( inoutValue.assign( text ) );
+                validate( inoutValue.assign( text ) );
         }
         /** @brief 글자입니다. 길이가 붙은 글자로 놓입니다. */
         void value( string& inoutText );
         void value( int2& inoutValue );
         /** @brief 각입니다. 라디안 float32 로 놓습니다(실수 칸과 같은 유한 검사). */
         void value( Radians& inoutValue );
-        /** @brief 시간 길이입니다. int64 나노초 한 칸으로 놓고 음수도 싣습니다. 음수를 거절할 칸은 부르는 쪽이 `check` 로 봅니다. */
+        /** @brief 시간 길이입니다. int64 나노초 한 칸으로 놓고 음수도 싣습니다. 음수를 거절할 칸은 부르는 쪽이 `validate` 로 봅니다. */
         void value( Duration& inoutValue );
         /** @brief 시각입니다. 그 형식의 틱 수를 int64 한 칸으로 놓습니다. 틱 단위는 형식이 정합니다. */
         template <typename TClockTag, int64 kTickNanoseconds>
@@ -278,7 +294,7 @@ namespace sw
         template <typename T>
         void reflected( T& inoutObject )
         {
-            static_assert( internal::isStateBytesCarried<T>(),
+            static_assert( internal::StateTypeUtil::isStateBytesCarried<T>(),
                            "a Component carries its RuntimeState fields through the object state (ObjectStateSerializer); set kStateBytesRoot = true on the base that carries them in state bytes" );
             const TypeInfo& type = requireReflectedType( typeFqn<T>() );
             reflectedObject( type, &inoutObject, findReflectedLayoutHash( type ) );
@@ -291,7 +307,7 @@ namespace sw
         template <typename T>
         void reflectedAs( const TypeInfo& dynamicType, T& inoutObject )
         {
-            static_assert( internal::isStateBytesCarried<T>(),
+            static_assert( internal::StateTypeUtil::isStateBytesCarried<T>(),
                            "a Component carries its RuntimeState fields through the object state (ObjectStateSerializer); set kStateBytesRoot = true on the base that carries them in state bytes" );
             reflectedDerived( dynamicType, typeFqn<T>(), &inoutObject );
         }
@@ -307,7 +323,7 @@ namespace sw
         static constexpr StateValueFunction findStateValue()
         {
             using Leaf = std::remove_all_extents_t<TField>;
-            if constexpr ( internal::isStateValue<Leaf>() )
+            if constexpr ( internal::StateTypeUtil::isStateValue<Leaf>() )
                 return &valueErased<Leaf>;
             else if constexpr ( internal::HasValueType<Leaf>::value )
                 return findStateValue<typename Leaf::value_type>();
@@ -331,7 +347,7 @@ namespace sw
          * @brief @p type 의 상태 칸 중 `reflected` 가 실을 수 없는 칸(안쪽 구조체 칸 포함)마다 오류(`StateIO.UnsupportedStateField`, 글 `형식::칸 (칸 형식)`)를 @p context 에 적습니다. 멈추지 않습니다.
          * @details 저장하는 순간 멈출 칸을 미리 찾는 검증기다. 결과는 검증 공용 형식(`ValidationContext`)에 적어 테스트 · 개발 도구가 같은 문맥으로 받는다(언리얼 `IsDataValid` 자리).
          *          판정은 배치 해시와 같은 걷기라 두 벌로 갈라지지 않는다. 걷기가 런타임 코드라 배포 구성에서 이 입구만 빼지 않는다. 판정은 상태 바이트로 오는 형식에만 맞다.
-         *          컴포넌트의 PROPERTY 는 오브젝트 상태(`ObjectStateSerializer`, 핸들은 저장 id 로 적고 읽은 뒤 되찾는다)가 싣고 상태 해시(`Component::foldStateHash`)가 접는다.
+         *          컴포넌트의 PROPERTY 는 오브젝트 상태(`ObjectStateSerializer`, 핸들은 저장 id 로 적고 읽은 뒤 되찾는다)가 싣고 상태 해시(`Component::hashCombineState`)가 접는다.
          *          그래서 컴포넌트의 핸들 상태 칸이 여기 걸려도 결함이 아니다(언리얼 SaveGame 칸의 오브젝트 참조가 아카이브 재매핑을 타는 자리). 상태 바이트로 오는 컴포넌트는
          *          `Component::kStateBytesRoot` 를 켠 형식뿐이고(컴파일이 막는다) 형식 정보의 `TypeDescFlag::kStateBytesRoot` 로 보인다. 테스트는 컴포넌트가 아닌 형식과
          *          그 표시가 있는 컴포넌트를 본다(`StateIOReflectedTest.EveryRuntimeStateFieldIsCarried` · `GameModeTest.EveryRuntimeStateFieldIsCarried`).
@@ -348,12 +364,15 @@ namespace sw
         template <typename T>
         void valueAtomic( T& inoutValue )
         {
-            if ( isReading() )
+            if ( isWriting() )
             {
-                (void)readAtomic( inoutValue, *_pArchive ); // 실패는 아카이브 오류에 남는다
+                value( inoutValue );
                 return;
             }
-            inoutValue.serializeState( *this );
+            T restored = inoutValue;
+            value( restored ); // 새 `StateIO` 를 열지 않는다 — 열면 이 형식의 `end()` 가 바깥의 남은 칸을 거절한다
+            if ( isOk() )
+                inoutValue = std::move( restored );
         }
 
         /**
@@ -370,7 +389,7 @@ namespace sw
                 return true;
             }
             T initialized;
-            if ( check( initialize( initialized ) ) == false )
+            if ( validate( initialize( initialized ) ) == false )
                 return false;
             value( initialized );
             if ( isOk() == false )
@@ -386,7 +405,7 @@ namespace sw
          * @return 쓰기이거나 읽어 옮겼으면 true 입니다. false 면 바로 나갑니다.
          */
         template <typename T, typename TMake>
-        [[nodiscard]] bool valueMade( optional<T>& inoutSlot, TMake&& makeValue )
+        [[nodiscard]] bool optionalValue( optional<T>& inoutSlot, TMake&& makeValue )
         {
             if ( isWriting() )
             {
@@ -396,7 +415,7 @@ namespace sw
                 return true;
             }
             optional<T> made = makeValue();
-            if ( check( made.has_value() ) == false )
+            if ( validate( made.has_value() ) == false )
                 return false;
             value( *made );
             if ( isOk() == false )
@@ -421,7 +440,7 @@ namespace sw
         {
             TStored stored = static_cast<TStored>( inoutValue );
             value( stored );
-            if ( isReading() && check( stored <= static_cast<TStored>( last ) ) )
+            if ( isReading() && validate( stored <= static_cast<TStored>( last ) ) )
                 inoutValue = static_cast<TEnum>( stored );
         }
 
@@ -430,7 +449,7 @@ namespace sw
         void flag( T& inoutFlag )
         {
             value( inoutFlag );
-            check( static_cast<uint8>( inoutFlag ) <= SW_TRUE );
+            validate( static_cast<uint8>( inoutFlag ) <= SW_TRUE );
         }
 
         /** @brief 고정된 값(형식 판, 설정이 정한 개수)입니다. 읽을 때 같지 않으면 거절합니다. */
@@ -439,23 +458,23 @@ namespace sw
         {
             T stored = expected;
             value( stored );
-            check( stored == expected );
+            validate( stored == expected );
         }
 
         /**
          * @brief 형식 @p format 의 머리(표 · 판)입니다. 읽을 때 표가 다르면 거절합니다.
-         * @details 읽은 판이 옛것이면 형식이 든 단계(`FormatDesc`)로 머리 뒤 바이트를 올린 뒤 이어 읽습니다.
-         *          단계가 없거나 실패하거나 새 판(내리기)이면 오류를 남기고 거절합니다(옛 판을 그대로 읽는 폴백은 없다). 올린 바이트는 이 입구가 들고,
+         * @details 읽은 판이 옛것이면 형식이 든 단계(`StateFormatDesc`)로 머리 뒤 바이트를 올린 뒤 이어 읽습니다.
+         *          단계가 실패하거나 새 판(내리기)이면 오류를 남기고 거절합니다(옛 판을 그대로 읽는 폴백은 없다). 올린 바이트는 이 입구가 들고,
          *          그 뒤의 칸(바깥 형식의 남은 칸 포함 — 단계가 그대로 옮긴다)은 거기서 읽힌다. 언리얼 `FCustomVersion` 의 판 분기를 순수 함수 사슬로 둔 자리다.
          *          표가 다르면 판을 알 수 없다는 경고(`StateIO.HeaderTagMismatch`)를 남기고 거절합니다 — 표가 있어 첫 판(0)과 판 칸이 없는 바이트가 갈린다.
          */
-        void header( const FormatDesc& format );
+        void header( const StateFormatDesc& format );
 
         /**
          * @brief 읽는 중이고 @p bCondition 이 거짓이면 거절합니다. 지금까지 맞으면 true 입니다. 쓰는 중에는 늘 true 입니다.
-         * @details 헤더에 둔다. 정적 분석기가 "읽는 중 거짓이면 false" 를 보아야 `io.check( p != nullptr )` 뒤의 역참조를 널로 보지 않는다.
+         * @details 헤더에 둔다. 정적 분석기가 "읽는 중 거짓이면 false" 를 보아야 `io.validate( p != nullptr )` 뒤의 역참조를 널로 보지 않는다.
          */
-        bool check( bool bCondition )
+        bool validate( bool bCondition )
         {
             if ( isReading() && bCondition == false )
                 _pArchive->setError();
@@ -463,7 +482,7 @@ namespace sw
         }
         /**
          * @brief 칸 @p slot 이 차 있으면 true 입니다. 비었으면 읽기와 쓰기 모두 거절하고(`fail`) false 입니다.
-         * @details `check` 는 쓰는 중에 늘 통과하므로(쓰는 값은 믿는다) 빈 `optional` 칸을 쓰려는 길을 못 막는다. 열리기 전 상태를 쓰면 호출 순서의 결함이라 거절로 끝낸다.
+         * @details `validate` 는 쓰는 중에 늘 통과하므로(쓰는 값은 믿는다) 빈 `optional` 칸을 쓰려는 길을 못 막는다. 열리기 전 상태를 쓰면 호출 순서의 결함이라 거절로 끝낸다.
          */
         template <typename T>
         [[nodiscard]] bool validateFilled( const optional<T>& slot )
@@ -472,8 +491,11 @@ namespace sw
                 fail();
             return slot.has_value();
         }
-        /** @brief 읽을 때 남은 바이트가 없어야 합니다. 상태 하나가 아카이브 하나를 차지하는 최상위 형식이 끝에 부릅니다. */
-        void end() { check( _pArchive->getRemainingBytes() == 0 ); }
+        /**
+         * @brief 읽을 때 남은 바이트가 없어야 합니다. 상태 하나가 아카이브 하나를 차지하는 형식이 끝에 부릅니다.
+         * @details 다른 상태의 칸(`value`)으로 읽히는 중이면 보지 않습니다. 남은 바이트는 바깥 형식의 뒤 칸이고 검사는 바깥의 `end()` 몫입니다.
+         */
+        void end() { validate( _nestedDepth != 0 || _pArchive->getRemainingBytes() == 0 ); }
         /** @brief 지금 읽기 · 쓰기를 실패로 남깁니다. */
         void fail() { _pArchive->setError(); }
         /** @brief 읽은 이름 @p name 이 선언 표에 없다고 알리고(`StateIO.UndeclaredName`) 읽기를 거절합니다(`declaredName`). */
@@ -557,7 +579,7 @@ namespace sw
                 value( id );
                 if ( isReading() )
                 {
-                    if ( isOk() == false || check( isValid( id ) ) == false )
+                    if ( isOk() == false || validate( isValid( id ) ) == false )
                         return;
                     inoutList.push_back( id );
                 }
@@ -573,7 +595,7 @@ namespace sw
             if ( isReading() )
             {
                 inoutDef = id.empty() ? nullptr : find( id );
-                check( id.empty() || inoutDef != nullptr );
+                validate( id.empty() || inoutDef != nullptr );
             }
         }
 
@@ -582,7 +604,7 @@ namespace sw
          * @details 쓸 때는 @p body 를 새 아카이브에 받아 길이를 붙이고, 읽을 때는 구간을 잘라 @p body 에 넘긴다. 본문 안의 거절은 바깥 아카이브에 옮겨진다.
          */
         template <typename TBody>
-        void section( const FormatDesc& format, TBody&& body )
+        void section( const StateFormatDesc& format, TBody&& body )
         {
             if ( isReading() )
             {
@@ -599,7 +621,7 @@ namespace sw
                     body( bodyIO );
                     bBodyRead = bodyIO.isOk();
                 } // 판을 올려 읽었으면 남은 바이트가 이때 본문에 돌아온다
-                check( bBodyRead && sectionBody.isOk() && sectionBody.getRemainingBytes() == 0 );
+                validate( bBodyRead && sectionBody.isOk() && sectionBody.getRemainingBytes() == 0 );
                 return;
             }
             Archive sectionBody;
@@ -690,7 +712,7 @@ namespace sw
          *          한 구간의 형식이 바뀌어도 다른 구간은 그대로 읽히고, 빠진 구간은 읽는 쪽이 새 판으로 둔다.
          *          @p body 는 쓰기 모드로 다 쓴 아카이브이다.
          */
-        static void writeSection( Archive& outArchive, const FormatDesc& format, const Archive& body );
+        static void writeSection( Archive& outArchive, const StateFormatDesc& format, const Archive& body );
         /**
          * @brief `writeSection` 이 쓴 구간 하나의 머리를 읽고 본문을 자릅니다. 본문은 읽기 전용 보기이며 @p archive 의 바이트를 가리킵니다.
          * @return 머리가 잘렸거나 길이가 남은 바이트를 넘으면 없음이며, @p archive 에 오류를 남긴다. 값으로 돌려줘 실패한 읽기가 부르는 쪽의 칸을 덮지 않는다.
@@ -701,13 +723,13 @@ namespace sw
          * @details 자리가 정해진 구간(디렉터가 든 키트 상태)은 이것으로 읽는다 — 표와 버전을 부르는 쪽이 따로 견주면 하나를 빼먹는다(버전을 안 봐 옛 판을 새 판으로 읽었다).
          *          옛 판 구간은 `upgradeSectionBody` 로 올린 본문(@p outBody 가 소유)을 돌려준다.
          */
-        [[nodiscard]] static bool readExpectedSection( Archive& archive, const FormatDesc& format, Archive& outBody );
+        [[nodiscard]] static bool readExpectedSection( Archive& archive, const StateFormatDesc& format, Archive& outBody );
         /**
          * @brief 형식 @p format 의 판 @p fromVersion 구간 본문 @p inoutBody 를 지금 판까지 올립니다(`header` 와 같은 단계). 같은 판이면 그대로 true 입니다.
-         * @details 올리면 @p inoutBody 는 올린 바이트를 소유한 읽기 아카이브가 된다. 단계가 빠졌거나 실패하면 오류를 남기고 false 이며 @p inoutBody 는 그대로다.
+         * @details 올리면 @p inoutBody 는 올린 바이트를 소유한 읽기 아카이브가 된다. 새 판이거나 단계가 실패하면 오류를 남기고 false 이며 @p inoutBody 는 그대로다.
          *          구간에 실린 상태의 단계는 구간 머리 뒤 바이트(그 상태가 쓴 바이트 전부 — 안쪽 머리가 있으면 그것까지)를 받는다.
          */
-        [[nodiscard]] static bool upgradeSectionBody( const FormatDesc& format, uint32 fromVersion, Archive& inoutBody );
+        [[nodiscard]] static bool upgradeSectionBody( const StateFormatDesc& format, uint32 fromVersion, Archive& inoutBody );
 
         static void               writeName( Archive& outArchive, const hashed_string& name );
         [[nodiscard]] static bool readName( Archive& archive, hashed_string& outName );
@@ -774,6 +796,7 @@ namespace sw
         Archive*            _pArchive;         ///< 지금 읽고 쓰는 아카이브 — 처음엔 받은 것, 판을 올리면 `_pUpgradedArchive`
         Archive*            _pSourceArchive;   ///< 받은 아카이브(빌림)
         unique_ptr<Archive> _pUpgradedArchive; ///< `header` 가 올린 바이트(올리지 않았으면 nullptr)
+        uint32              _nestedDepth;      ///< `value` 로 안쪽 상태를 읽고 쓰는 겹 수
         uint8               _bReading : 1;
     };
 } // namespace sw

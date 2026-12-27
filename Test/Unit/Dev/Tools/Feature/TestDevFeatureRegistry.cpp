@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#include "Core/Delegate/DecoratorSlot.h"
+#include "Core/Delegate/DecoratorChain.h"
 #include "Core/Delegate/DelegateSlot.h"
 
 #include "Dev/Engine/Rendering/Graphics/RHI/BindlessIndexValidationLayer.h"
@@ -29,20 +29,20 @@ namespace
             s_lastAttached = 0;
         }
 
-        static bool attach( sw::DevFeatureLease& lease, int32 version )
+        static bool attach( sw::DevFeatureCleanupList& cleanupList, int32 version )
         {
             ++s_attachCount;
             s_lastAttached = version;
-            lease.hold( s_observerSlot.bind( SW_DELEGATE_LAMBDA( sw::Delegate<void()>, []() {} ) ) );
-            lease.addCleanup( SW_DELEGATE_LAMBDA( sw::Delegate<void()>, []()
+            cleanupList.addCleanup( s_observerSlot.bind( SW_DELEGATE_LAMBDA( sw::Delegate<void()>, []() {} ) ) );
+            cleanupList.addCleanup( SW_DELEGATE_LAMBDA( sw::Delegate<void()>, []()
             { ++s_cleanupCount; } ) );
             return true;
         }
-        static bool attachOld( sw::DevFeatureLease& lease ) { return attach( lease, 1 ); }
-        static bool attachNew( sw::DevFeatureLease& lease ) { return attach( lease, 2 ); }
-        static bool attachFailing( sw::DevFeatureLease& lease )
+        static bool attachOld( sw::DevFeatureCleanupList& cleanupList ) { return attach( cleanupList, 1 ); }
+        static bool attachNew( sw::DevFeatureCleanupList& cleanupList ) { return attach( cleanupList, 2 ); }
+        static bool attachFailing( sw::DevFeatureCleanupList& cleanupList )
         {
-            lease.addCleanup( SW_DELEGATE_LAMBDA( sw::Delegate<void()>, []()
+            cleanupList.addCleanup( SW_DELEGATE_LAMBDA( sw::Delegate<void()>, []()
             { ++s_cleanupCount; } ) );
             return false;
         }
@@ -63,12 +63,12 @@ SW_TEST_CASE( DevFeatureRegistryTest, AttachesOnRegisterAndReleasesOnUnregister 
     SW_REQUIRE_TRUE( registration.isActive() );
     SW_EXPECT_TRUE( registry.isAttached( "probe" ) );
     SW_EXPECT_TRUE( DevFeatureProbe::s_observerSlot.isBound() );
-    SW_EXPECT_EQUAL( size_t{ 2 }, registry.getHeldTokenCount() );
+    SW_EXPECT_EQUAL( size_t{ 2 }, registry.getCleanupCount() );
     registration.reset();
     SW_EXPECT_FALSE( registry.isAttached( "Probe" ) );
     SW_EXPECT_FALSE( DevFeatureProbe::s_observerSlot.isBound() );
     SW_EXPECT_EQUAL( 1, DevFeatureProbe::s_cleanupCount );
-    SW_EXPECT_EQUAL( size_t{ 0 }, registry.getHeldTokenCount() );
+    SW_EXPECT_EQUAL( size_t{ 0 }, registry.getCleanupCount() );
 }
 
 // 붙이기가 지면 그때까지 쥔 것을 바로 풀고, 같은 등록으로 다시 붙이지 않는다.
@@ -158,12 +158,12 @@ namespace
     /** @brief 기능이 데코레이터를 더하는 칸입니다(RHI 의 bindless 검사 칸과 같은 형식 — RHI 없이 세운다). */
     struct ValidatorSlotProbe
     {
-        static inline sw::DecoratorSlot<sw::IBindlessIndexValidator>* s_pSlot = nullptr;
+        static inline sw::DecoratorChain<sw::IBindlessIndexValidator>* s_pSlot = nullptr;
     };
 
-    bool attachValidationLayer( sw::DevFeatureLease& lease )
+    bool attachValidationLayer( sw::DevFeatureCleanupList& cleanupList )
     {
-        lease.hold( ValidatorSlotProbe::s_pSlot->add( SW_DELEGATE_LAMBDA( sw::DecoratorSlot<sw::IBindlessIndexValidator>::MakeDelegate, []( sw::IBindlessIndexValidator& inner )
+        cleanupList.addCleanup( ValidatorSlotProbe::s_pSlot->add( SW_DELEGATE_LAMBDA( sw::DecoratorChain<sw::IBindlessIndexValidator>::FactoryDelegate, []( sw::IBindlessIndexValidator& inner )
         { return sw::unique_ptr<sw::IBindlessIndexValidator>{ sw::make_unique<sw::BindlessIndexValidationLayer>( inner ) }; } ) ) );
         return true;
     }
@@ -175,7 +175,7 @@ namespace
 SW_TEST_CASE( DevFeatureRegistryTest, DecoratorFollowsTheFeature )
 {
     sw::BindlessIndexValidatorBase                 base;
-    sw::DecoratorSlot<sw::IBindlessIndexValidator> slot{ base };
+    sw::DecoratorChain<sw::IBindlessIndexValidator> slot{ base };
     ValidatorSlotProbe::s_pSlot = &slot;
     sw::DevFeatureRegistrySubsystem registry;
     registry.setEngineRunning( true );

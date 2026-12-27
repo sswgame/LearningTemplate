@@ -11,14 +11,38 @@
 
 #include "Engine/Data/Content/AssetIO.h"
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
+#include "Engine/Data/Serialization/XML/XMLFields.h"
 
 #include "Game/Framework/Runtime/Base/SQL/ISQLDriver.h"
 #include "Game/Framework/Runtime/Base/SQL/SQLTransaction.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Online/Store/ServiceKeyUtil.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
+#include "Foundation/Reflection/ReflectionValidation.h"
+
 namespace sw
 {
+    /** @brief 이 번호를 모르는 옛 빌드가 계속 돌아도 되는지입니다(`SQLMigrationRunner.h` 머리글). */
+    ENUM()
+    enum class SQLMigrationCompatibility : uint8
+    {
+        Backward,
+        Breaking,
+    };
+
+    /** @brief 목록 파일의 `<Migration>` 한 줄입니다. 호환성은 기본값이 없다 — 옛 빌드가 계속 돌아도 되는지는 쓴 사람만 안다. */
+    REFLECT()
+    struct SQLMigrationListEntry
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Name = "_name", Required )
+        string _stem{}; ///< `NNNN_이름`
+        PROPERTY( Required )
+        SQLMigrationCompatibility _compatibility{ SQLMigrationCompatibility::Backward };
+    };
+
     namespace
     {
         struct SQLMigrationRunnerInternal
@@ -32,21 +56,6 @@ namespace sw
             static constexpr const utf8* kInsertHistorySQL  = "INSERT INTO sw_schema_migration ( version, name, checksum, applied_at_ms ) VALUES ( ?, ?, ?, ? )";
             static constexpr const utf8* kReadBreakingSQL   = "SELECT version FROM sw_schema_breaking";
             static constexpr const utf8* kInsertBreakingSQL = "INSERT INTO sw_schema_breaking ( version ) VALUES ( ? )";
-            static constexpr const utf8* kBackward          = "Backward";
-            static constexpr const utf8* kBreaking          = "Breaking";
-
-            /** @brief 목록의 한 줄입니다. */
-            struct ListEntry
-            {
-                string _stem;
-                uint8  _bBreaking : 1;
-
-                ListEntry()
-                    : _stem{}
-                    , _bBreaking{ SW_FALSE }
-                {
-                }
-            };
 
             /** @brief 파일 이름 하나를 해석한 결과입니다. */
             struct MigrationFile
@@ -86,12 +95,12 @@ namespace sw
             }
 
             /**
-             * @brief 목록 파일(`<SQLMigrationList><Migration _name="NNNN_이름" _compatibility="Backward|Breaking" />…</SQLMigrationList>`)을 읽습니다.
-             *        다른 요소 · 속성 · 빈 이름 · 빠진 호환성 · 빈 목록은 오류입니다(호환성은 기본값이 없다 — 옛 빌드가 계속 돌아도 되는지는 쓴 사람만 안다).
+             * @brief 목록 파일(`<SQLMigrationList><Migration name="NNNN_이름" compatibility="Backward|Breaking" />…</SQLMigrationList>`)을 읽습니다.
+             *        다른 요소 · 속성 · 빠진 호환성 · 빈 목록은 오류입니다.
              */
-            [[nodiscard]] static expected<void> readList( string_view folder, vector<ListEntry>& outListEntry )
+            [[nodiscard]] static expected<void> readList( string_view folder, vector<SQLMigrationListEntry>& outListEntry )
             {
-                const string listPath = PathText::joinPath( folder, SQLMigrationRunner::kListFileName );
+                const string listPath = PathUtil::joinPath( folder, SQLMigrationRunner::kListFileName );
                 string       text;
                 if ( AssetIO::readTextAsset( AssetID{ listPath }, text ) == false )
                     return unexpected( Error{ ErrorKind::InvalidArgument, "cannot read the migration list", listPath } );
@@ -102,24 +111,26 @@ namespace sw
                     errorBuilder.appendFormat( "%#, %#", listPath, document.getLastError() );
                     return unexpected( Error{ ErrorKind::InvalidArgument, "migration list is not XML", errorBuilder.view() } );
                 }
-                const XMLNode root = document.getRoot( "SQLMigrationList" );
-                if ( root.isValid() == false || root.getFirstAttribute().isValid() )
+                const XMLNode     root = document.getRoot( "SQLMigrationList" );
+                ValidationContext context( listPath );
+                // 뿌리는 속성을 받지 않는다 — 아는 이름이 없으니 적힌 속성은 모두 모르는 이름이다.
+                if ( root.isValid() == false || root.reportUnknownAttributes( nullptr, 0, context ) == false )
                     return unexpected( Error{ ErrorKind::InvalidArgument, "migration list must be a <SQLMigrationList> element without attributes", listPath } );
                 outListEntry.clear();
-                for ( const XMLNode entry : root.children() )
+                for ( const XMLNode node : root.children() )
                 {
-                    const XMLAttribute nameAttribute          = entry.getFirstAttribute();
-                    const XMLAttribute compatibilityAttribute = nameAttribute.isValid() ? nameAttribute.getNext() : XMLAttribute{};
-                    const string_view  compatibility          = compatibilityAttribute.isValid() ? string_view{ compatibilityAttribute.getValue() } : string_view{};
-                    const bool         bValidEntry            = entry.isNamed( "Migration" ) && nameAttribute.isValid() && nameAttribute.isNamed( "_name" ) &&
-                                             string_view{ nameAttribute.getValue() }.empty() == false && compatibilityAttribute.isValid() &&
-                                             compatibilityAttribute.isNamed( "_compatibility" ) && ( compatibility == kBackward || compatibility == kBreaking ) &&
-                                             compatibilityAttribute.getNext().isValid() == false;
-                    if ( bValidEntry == false )
-                        return unexpected( Error{ ErrorKind::InvalidArgument, "migration list must hold only <Migration _name=\"NNNN_name\" _compatibility=\"Backward|Breaking\" /> elements", listPath } );
-                    ListEntry& listEntry = outListEntry.emplace_back();
-                    listEntry._stem      = nameAttribute.getValue();
-                    listEntry._bBreaking = compatibility == kBreaking ? SW_TRUE : SW_FALSE;
+                    auto [entry, bEntryRead] = XMLFields::readProperties<SQLMigrationListEntry>( node, context );
+                    if ( node.isNamed( "Migration" ) == false || bEntryRead == false )
+                    {
+                        StringBuilder<constant::buffer::kMax256> errorBuilder;
+                        errorBuilder.append( listPath );
+                        for ( const ValidationIssue& issue : context.getIssues() )
+                        {
+                            errorBuilder.appendFormat( ", %#", issue._message );
+                        }
+                        return unexpected( Error{ ErrorKind::InvalidArgument, "migration list must hold only <Migration name=\"NNNN_name\" compatibility=\"Backward|Breaking\" /> elements", errorBuilder.view() } );
+                    }
+                    outListEntry.push_back( std::move( entry ) );
                 }
                 if ( outListEntry.empty() )
                     return unexpected( Error{ ErrorKind::InvalidArgument, "migration list must hold at least one <Migration>", listPath } );
@@ -138,7 +149,7 @@ namespace sw
             }
 
             /** @brief 폴더의 `.sql` 이 모두 목록의 마이그레이션(공통이나 방언 분기)인지 대조합니다. */
-            [[nodiscard]] static expected<void> validateFolderMatchesList( string_view folder, const vector<ListEntry>& listEntry )
+            [[nodiscard]] static expected<void> validateFolderMatchesList( string_view folder, const vector<SQLMigrationListEntry>& listEntry )
             {
                 vector<AssetID> listFilePath;
                 expected<void>  result = collectMigrationFiles( folder, listFilePath );
@@ -146,14 +157,14 @@ namespace sw
                     return result;
                 for ( const AssetID& filePath : listFilePath )
                 {
-                    const string  fileName{ PathText::getFileNamePart( filePath.view() ) };
+                    const string  fileName{ PathUtil::getFileNamePart( filePath.view() ) };
                     MigrationFile file;
                     if ( parseFileName( fileName, file ) == false )
                         return unexpected( Error{ ErrorKind::InvalidArgument, "migration file is not named NNNN_name.sql or NNNN_name.<driver>.sql", fileName } );
                     StringBuilder<constant::buffer::kMax256> stemBuilder;
                     stemBuilder.appendFormat( "%#%#", string_view( fileName ).substr( 0, static_cast<size_t>( kVersionDigitCount ) + 1 ), file._name );
                     const string stem    = stemBuilder.toString();
-                    const bool   bListed = VectorUtil::findBy<&ListEntry::_stem>( listEntry, stem ) != nullptr;
+                    const bool   bListed = VectorUtil::findBy<&SQLMigrationListEntry::_stem>( listEntry, stem ) != nullptr;
                     if ( bListed == false )
                     {
                         StringBuilder<constant::buffer::kMax128> errorBuilder;
@@ -165,14 +176,11 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     expected<void> SQLMigrationRunner::loadMigrations( string_view folder, string_view driverName, vector<SQLMigration>& outListMigration )
     {
-        vector<SQLMigrationRunnerInternal::ListEntry> listEntry;
-        expected<void>                                result = SQLMigrationRunnerInternal::readList( folder, listEntry );
+        vector<SQLMigrationListEntry> listEntry;
+        expected<void>                result = SQLMigrationRunnerInternal::readList( folder, listEntry );
         if ( result.has_value() == false )
             return result;
         expected<void> validateFolderMatchesListResult = SQLMigrationRunnerInternal::validateFolderMatchesList( folder, listEntry );
@@ -197,8 +205,8 @@ namespace sw
             // 방언 분기 파일이 있으면 공통 파일 대신 쓴다. 다른 드라이버의 방언 파일은 읽지 않는다.
             StringBuilder<constant::buffer::kMax256> driverFileName;
             driverFileName.appendFormat( "%#.%#.sql", stem, driverName );
-            const string driverPath = PathText::joinPath( folder, driverFileName.view() );
-            const string commonPath = PathText::joinPath( folder, commonFileName.view() );
+            const string driverPath = PathUtil::joinPath( folder, driverFileName.view() );
+            const string commonPath = PathUtil::joinPath( folder, commonFileName.view() );
             const bool   bHasDriver = AssetIO::hasAsset( AssetID{ driverPath } );
             if ( bHasDriver == false && AssetIO::hasAsset( AssetID{ commonPath } ) == false )
                 return unexpected( SQLMigrationRunnerInternal::makeError( ErrorKind::NotFound, "the migration has no common file and no file for the driver", file._version, driverName ) );
@@ -206,7 +214,7 @@ namespace sw
             SQLMigration& migration = outListMigration.emplace_back();
             migration._version      = file._version;
             migration._name         = file._name;
-            migration._bBreaking    = listEntry[stemIndex]._bBreaking;
+            migration._bBreaking    = listEntry[stemIndex]._compatibility == SQLMigrationCompatibility::Breaking ? SW_TRUE : SW_FALSE;
             if ( AssetIO::readTextAsset( AssetID{ path }, migration._sql ) == false )
                 return unexpected( Error{ ErrorKind::InvalidArgument, "cannot read migration file", path } );
             migration._sql = StringUtil::replace( migration._sql, "\r", "" ); // 체크아웃의 줄 끝이 달라도 같은 체크섬이다
@@ -223,7 +231,7 @@ namespace sw
         for ( const AssetID& filePath : listFilePath )
         {
             SQLMigrationRunnerInternal::MigrationFile file;
-            if ( SQLMigrationRunnerInternal::parseFileName( PathText::getFileNamePart( filePath.view() ), file ) == false || file._driverName.empty() )
+            if ( SQLMigrationRunnerInternal::parseFileName( PathUtil::getFileNamePart( filePath.view() ), file ) == false || file._driverName.empty() )
                 continue; // 이름이 틀린 파일은 `loadMigrations` 가 오류로 멈춘다
             VectorUtil::addUnique( inoutListName, file._driverName );
         }
@@ -247,9 +255,9 @@ namespace sw
         if ( connection.execute( SQLMigrationRunnerInternal::kReadHistorySQL, nullptr, 0, &rowSet ) != SQLResult::Ok )
             return unexpected( Error{ ErrorKind::ExternalFailure, "cannot read the migration history table", connection.getLastErrorText() } );
         map<int32, string> mapAppliedChecksum;
-        for ( const vector<SQLValue>& row : rowSet._listRow )
+        for ( const vector<SQLValue>& listRow : rowSet._listRow )
         {
-            mapAppliedChecksum[static_cast<int32>( row[0]._integer )] = string( row[1].getText() );
+            mapAppliedChecksum[static_cast<int32>( listRow[0]._integer )] = string( listRow[1].getText() );
         }
         // 이 빌드가 모르는 번호가 적용돼 있으면 더 새 빌드가 올린 스키마다. 그중 하나라도 Breaking 으로 적용됐으면 거절하고, 모두 Backward 면 경고만 남기고 돈다 —
         // 예전에는 모르는 번호면 늘 거절해 순차 배포(새 빌드가 스키마를 올린 뒤 옛 빌드가 다시 뜨는 때)가 막혔다. Flyway 의 future 마이그레이션 무시 + expand/contract 와 같다.
@@ -264,9 +272,9 @@ namespace sw
             SQLRowSet breakingRowSet;
             if ( connection.execute( SQLMigrationRunnerInternal::kReadBreakingSQL, nullptr, 0, &breakingRowSet ) != SQLResult::Ok )
                 return unexpected( Error{ ErrorKind::ExternalFailure, "cannot read the breaking migration table", connection.getLastErrorText() } );
-            for ( const vector<SQLValue>& row : breakingRowSet._listRow )
+            for ( const vector<SQLValue>& listRow : breakingRowSet._listRow )
             {
-                const int32 breakingVersion = static_cast<int32>( row[0]._integer );
+                const int32 breakingVersion = static_cast<int32>( listRow[0]._integer );
                 if ( VectorUtil::contains( listUnknownVersion, breakingVersion ) )
                     return unexpected( SQLMigrationRunnerInternal::makeError( ErrorKind::Unsupported, "a breaking migration unknown to this build is applied - the database is newer", breakingVersion, "" ) );
             }
@@ -338,3 +346,5 @@ namespace sw
         return ServiceKeyUtil::makeHex64( Hash::compute( sql.data(), sql.size(), TextCase::Exact ) );
     }
 } // namespace sw
+
+#include "SQLMigrationRunner.cpp.gen.inl"

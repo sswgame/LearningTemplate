@@ -231,7 +231,7 @@ SW_TEST_CASE( DebugDrawQueueSubsystemTest, AbsoluteShapesFollowTheWorldOrigin )
     SW_EXPECT_NEAR( 3.0f, queue.getVisibleLines()[0]._to._x, 1e-4f );
     SW_EXPECT_NEAR( 5.0f, queue.getVisibleSpheres()[0]._center._z, 1e-4f );
 
-    queue.shiftOrigin( sw::float3{ -100.0f, 0.0f, 0.0f } );
+    queue.applyWorldOffset( sw::float3{ -100.0f, 0.0f, 0.0f } );
     queue.endFrame( GameSeconds{} );
     SW_REQUIRE_EQUAL( size_t( 1 ), queue.getVisibleLines().size() );
     SW_EXPECT_NEAR( -99.0f, queue.getVisibleLines()[0]._from._x, 1e-4f );

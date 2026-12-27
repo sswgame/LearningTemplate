@@ -5,7 +5,6 @@
 #include "Core/Math/DeterministicRandom32.h"
 #include "Core/Math/MathUtil.h"
 
-#include "Engine/Rendering/Graphics/Lighting/ShadingMath.h"
 #include "Engine/Rendering/Graphics/Shader/Binding/GPULight.h"
 #include "Engine/Rendering/Graphics/Shader/Binding/ShaderBindingSlots.h"
 #include "Engine/Rendering/Renderer/Lighting/GPULightBuffer.h"
@@ -18,6 +17,8 @@
 #include "Engine/World/Physics/Scene/ScenePhysicsSubsystem.h"
 #include "Engine/World/Scene/Scene.h"
 
+#include "shared/surface/shading_math.hlsli"
+
 #include "Foundation/Reflection/PropertyInfo.h"
 #include "Foundation/Reflection/TypeInfo.h"
 
@@ -25,7 +26,7 @@ namespace sw
 {
     namespace
     {
-        struct LightProbeBakerInternal
+        struct LightProbeBakeInputInternal
         {
             /// @brief 방향 수열의 씨앗 — 모든 프로브가 같은 방향을 쏜다(결정적이고, 이웃 프로브의 잡음이 같은 모양이라 보간에서 튀지 않는다).
             static constexpr uint32 kSeed = 0x2545F491u;
@@ -54,10 +55,6 @@ namespace sw
     {
     }
 
-} // namespace sw
-
-namespace sw
-{
     expected<void> LightProbeBakeInput::collectInput( const Scene& scene, const LightProbeVolumeComponent& volume, unique_ptr<IPhysicsScene3D>& outOccluders,
                                                       LightProbeBakeInput& outInput )
     {
@@ -65,7 +62,7 @@ namespace sw
         const GameObjectManager* pObjects = scene.getObjectManager();
         // 플레이 씬이 아니라 정적 콜라이더만의 새 씬에 쏜다 — 편집 중에는 바디가 없고, 플레이 중이어도 움직이는 바디는 베이크에 들지 않는다.
         outOccluders = ( pObjects != nullptr ) ? pObjects->getSubsystem<ScenePhysicsSubsystem>().createStaticScene3D() : nullptr;
-        if ( outOccluders == nullptr )
+        if ( pObjects == nullptr || outOccluders == nullptr )
             return unexpected( Error{ ErrorKind::Unsupported, "the physics service is not running - light probes are not baked without occlusion" } );
         outInput._pPhysics = outOccluders.get();
         // 하늘이 없으면 findSky 가 세기 0 으로 비운다 — 빈 방향은 0 이다(폴백 없음).
@@ -73,13 +70,13 @@ namespace sw
         // 표본 수는 베이크만 읽는 칸이라 볼륨에 getter 를 두지 않고 PROPERTY 를 읽는다.
         outInput._sampleCount  = LightProbeVolumeComponent::StaticType()->requireCodeProperty( hashed_string( "_bakeSampleCount" ) ).getValue<uint32>( &volume );
         outInput._bounceAlbedo = volume.getBounceAlbedo();
-        collectSceneLights( &scene, outInput._listLight );
+        GPULightBuffer::collectSceneLights( &scene, outInput._listLight );
         return {};
     }
 
     expected<void> LightProbeBakeJob::begin( const LightProbeGridLayout& layout, const LightProbeBakeInput& input )
     {
-        using Internal           = LightProbeBakerInternal;
+        using Internal           = LightProbeBakeInputInternal;
         *this                    = LightProbeBakeJob{};
         const bool bMissingInput = input._pPhysics == nullptr || input._sampleCount == 0 || layout.getProbeCount() == 0;
         if ( bMissingInput )
@@ -102,7 +99,7 @@ namespace sw
 
     bool LightProbeBakeJob::step( uint32 maxProbeCount )
     {
-        using Internal = LightProbeBakerInternal;
+        using Internal = LightProbeBakeInputInternal;
         if ( _bBegun == false )
             return false;
         const IPhysicsScene3D& physics = *_input._pPhysics;
@@ -144,7 +141,7 @@ namespace sw
 
     float3 LightProbeBakeInput::computeDirectLight( const LightProbeBakeInput& input, const float3& position, const float3& normal )
     {
-        using Internal = LightProbeBakerInternal;
+        using Internal = LightProbeBakeInputInternal;
         float3 result{ 0.0f, 0.0f, 0.0f };
         for ( const GPULight& light : input._listLight )
         {
@@ -171,7 +168,7 @@ namespace sw
         outAttenuation         = 1.0f;
         outDistance            = -1.0f;
         // 받는 종류는 처리 표 하나가 정한다 — 면광원처럼 아래 식(점 근사)이 없는 종류는 표에 비트가 없다.
-        if ( LightKindTable::hasAbility( lightType, LightAbility::ProbeBake ) == false )
+        if ( LightKindTable::hasFeature( lightType, LightFeatureFlags::ProbeBake ) == false )
             return false;
         if ( lightType == shaderslot::kLightTypeDirectional )
             return true;

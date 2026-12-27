@@ -1,0 +1,133 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  환경 마당(maps/outdoor/weather_garden) — 풀베기 · 피 데칼 · 비 · 눈 · 웅덩이 · 실내 차폐 · 날씨 → 소리 · 조명 · 바람 → 천을 값으로 본다. 사진은 맑음과 폭풍이 다른지만 본다(골든 없음).
+  깊은 눈 · 모래: 파인 칸 · 감속 · 발 기준면(FootSink, Wader 의 골반) · 가루 효과 · 되메움 속도.
+  ① 맑음: 해 1.2, 바람 1 m/s(천이 조금만 날린다), 날씨 소리 없음.
+  ② 휘두르기(exec Fighter play 1H_Melee_Attack_Slice_Horizontal — Swing 구간의 HitWindow): 칼날 궤적 띠가 서고(WeaponTrail.SampleCount), 칼이 지난 풀이 베이고(Foliage.CutCount), 둘레 Target 이 맞아 데칼이 선다(Hit.DecalCount). 걷기로 돌아가면 3 초 뒤 풀이 다시 자란다.
+  ③ 폭풍(cheat.weather storm): 해가 0.25 배, 풍속 8 m/s, 천이 크게 날리고, 빗소리 · 바람 소리가 나며, 웅덩이가 차고(Weather.y), 비가 시점 앞에 떨어진다.
+  ④ 실내 차폐: 시점을 지붕 아래로 옮기면 하늘 열림 0(소리가 먹먹해진다), 지붕 아래 칸에는 빗방울이 없고 처마 밖에는 있다. 비가 태어나는 높이보다 높은 지붕(Hall) 아래에서도 생기지 않는다.
+  ⑤ 눈(cheat.weather snow): 비와 빗소리가 그치고 눈이 내리며 땅에 눈이 쌓인다(Weather.z).
+  ⑥ 색조: 노을 · 한밤 · 폭풍의 안개 · 하늘 · 색 보정이 시각과 날씨로 달라진다(cheat.hour).
+  실행: App -scenario=dev/game/automation/outdoor/weather_garden.scenario.xml -unattended (체인: ctest -R Scenario.hub)
+-->
+<Scenario name="game.outdoor.weather_garden" fixedDelta="0.0166667" timeoutFrames="4800" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+	<Launch variable="gv_firstScene" value="guid:b70f2e95d3c84a61924ae6f1c8d07b52"/>
+	<Launch variable="gv_deferredShading" value="1"/> <!-- 데칼은 디퍼드(또는 프리패스 포워드)만 그린다 -->
+	<!-- 콘텐츠 규칙: 시각 · 날씨를 붙든다. 6 시에서 240 프레임(게임 4 분) 흘러도 시계가 그대로다. 날씨는 아래 치트가 바꾸니 끝까지 붙든다 -->
+	<DevCommand line="exec Rules setRule world.timeCycle 0"/>
+	<DevCommand line="exec Rules setRule world.weatherCycle 0"/>
+	<Expect watch="ContentRules.Value" target="Rules" key="world.weatherCycle" equals="0"/>
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
+	<AdvanceSimulation frames="240"/>
+	<Expect watch="Clock.Hour" atMost="6.03"/>
+	<DevCommand line="exec Rules setRule world.timeCycle 1"/>
+
+	<!-- ① 맑음 -->
+	<Expect watch="Light.Intensity" target="Sun" near="1.2" tolerance="0.001"/>
+	<Expect watch="Wind.Speed" near="1" tolerance="0.001"/>
+	<Expect watch="Weather.SoundPlaying" key="Weather.Rain" equals="0"/>
+	<Expect watch="Foliage.CutCount" equals="0"/>
+	<AdvanceSimulation frames="120"/> <!-- 천이 걸려 처지는 2 초(결정적 시뮬레이션 시각) -->
+	<Expect watch="Cloth.HorizontalOffset" target="Flag" atMost="0.4"/>
+	<!-- 범위 표시(Telegraph 의 부채꼴, 1 초): 앞 2 m 의 Target 을 한 번 맞힌다 -->
+	<Expect watch="AreaIndicator.HitCount" equals="1"/>
+	<!-- 깊은 눈(Snowfield): 선 Wader 가 발밑을 파고, 남은 깊이만큼 걷는 계수가 준다 -->
+	<Expect watch="DeepGround.CarvedCellCount" atLeast="1"/>
+	<Expect watch="Surface.MoveScale" target="Wader" atMost="0.9"/>
+	<Expect watch="DeepGround.RefillSpeed" atMost="0.01"/> <!-- 눈이 안 오면 기본 속도(0.005) -->
+	<!-- 발 기준면: 도장 깊이(0.15)만큼 눌린 것이 Wader 의 발 디딤에 걸려 골반이 내려간다 -->
+	<Expect watch="DeepGround.FootSink" near="0.15" tolerance="0.001"/>
+	<WaitUntil watch="Rig.Output" target="Wader" key="Feet.pelvis_offset" near="-0.15" tolerance="0.03" timeoutFrames="120"/>
+	<!-- 새 눈 · 모래를 처음 헤친 자리의 가루(발자국 효과 풀) -->
+	<Expect watch="VFX.PoolPlayed" key="guid:ec621ac7a096485c8dc855a2d40cfe1e" atLeast="1"/>
+	<Expect watch="VFX.PoolPlayed" key="guid:cc92c69be3fc4c6b9b7c528be3d1f9a8" atLeast="1"/>
+	<!-- 눈 밖으로 옮기면 눌린 기준면이 풀려 골반이 돌아온다 -->
+	<DevCommand line="object.place Wader 8 0.05 -2"/>
+	<WaitUntil watch="Rig.Output" target="Wader" key="Feet.pelvis_offset" near="0" tolerance="0.02" timeoutFrames="180"/>
+	<!-- 골 보관: 변형 창(카메라 앞 20 m)이 떠났다가 돌아와도 Wader 가 판 골이 남는다(Wader 는 밖에 있어 다시 찍지 않는다) -->
+	<DevCommand line="object.place GameCamera -40 3 -10"/>
+	<WaitUntil watch="Surface.DeformDeepestNear" key="8 -8 0.5" atMost="0.001" timeoutFrames="60"/>
+	<DevCommand line="object.place GameCamera 0 3 -10"/>
+	<WaitUntil watch="Surface.DeformDeepestNear" key="8 -8 0.5" atLeast="0.05" timeoutFrames="60"/>
+	<DevCommand line="object.place Wader 8 0.05 -8"/>
+	<WaitUntil watch="Rig.Output" target="Wader" key="Feet.pelvis_offset" atMost="-0.1" timeoutFrames="180"/>
+	<Screenshot file="weathergarden_clear.ppm"/>
+
+	<!-- ② 풀베기 · 피 데칼 -->
+	<!-- 혈흔 규칙을 끄고 한 번 휘두르면 데칼이 없고, 켜고 다시 휘두르면 선다 -->
+	<DevCommand line="exec Rules setRule content.blood 0"/>
+	<DevCommand line="exec Fighter play 1H_Melee_Attack_Slice_Horizontal"/>
+	<WaitUntil watch="WeaponTrail.SampleCount" atLeast="3" timeout="4"/>
+	<WaitUntil watch="Foliage.CutCount" atLeast="3" timeout="4"/>
+	<DevCommand line="exec Fighter play Walking_A"/>
+	<WaitUntil watch="Foliage.CutCount" equals="0" timeout="8"/>
+	<Expect watch="Hit.DecalCount" target="Target" equals="0"/>
+	<DevCommand line="exec Rules setRule content.blood 1"/>
+	<DevCommand line="exec Fighter play 1H_Melee_Attack_Slice_Horizontal"/>
+	<WaitUntil watch="Hit.DecalCount" target="Target" atLeast="1" timeout="4"/>
+	<DevCommand line="exec Fighter play Walking_A"/>
+	<WaitUntil watch="Foliage.CutCount" equals="0" timeout="8"/>
+
+	<!-- ③ 폭풍 -->
+	<DevCommand line="cheat.weather storm"/>
+	<WaitUntil watch="Light.Intensity" target="Sun" near="0.3" tolerance="0.001" timeoutFrames="10"/>
+	<Expect watch="Wind.Speed" near="8" tolerance="0.01"/>
+	<Expect watch="Weather.SoundPlaying" key="Weather.Rain" equals="1"/>
+	<Expect watch="Weather.SoundPlaying" key="Weather.Wind" equals="1"/>
+	<WaitUntil watch="Weather.SkyOpenness" atLeast="0.99" timeoutFrames="10"/>
+	<WaitUntil watch="Material.CollectionValue" target="guid:d4a6dcfaefbfafcfd96263788f8a8e54" key="Weather.y" near="0.9" tolerance="0.001" timeoutFrames="10"/>
+	<WaitUntil watch="VFX.ParticlesInBox" target="Rain" key="-12 0 -12 12 4 2" atLeast="20" timeout="4"/>
+	<WaitUntil watch="Cloth.HorizontalOffset" target="Flag" atLeast="0.5" timeout="5"/>
+	<Screenshot file="weathergarden_storm.ppm"/>
+	<ExpectImagesDiffer first="weathergarden_clear.ppm" second="weathergarden_storm.ppm" region="0,0,1,1" minDiffering="0.2"/>
+
+	<!-- 이펙트 품질(gv_effectsSpawnScale) — 초당 800 방울 · 수명 1.1 초라 배율 1 은 880, 0.25 는 220 안팎이 떠 있다 -->
+	<Variable name="gv_effectsSpawnScale" value="0.25"/>
+	<AdvanceSimulation frames="90"/> <!-- 앞 배율로 난 비가 다 떨어지는 1.5 초(시간이 내용) -->
+	<Expect watch="VFX.ParticlesInBox" target="Rain" key="-40 -1 -40 40 20 40" atMost="250"/>
+	<Variable name="gv_effectsSpawnScale" value="1"/>
+	<AdvanceSimulation frames="90"/>
+	<Expect watch="VFX.ParticlesInBox" target="Rain" key="-40 -1 -40 40 20 40" atLeast="500"/>
+
+	<!-- ④ 실내 차폐 -->
+	<DevCommand line="object.place GameCamera 12 1.6 0"/>
+	<WaitUntil watch="Weather.SkyOpenness" atMost="0.01" timeoutFrames="10"/>
+	<WaitUntil watch="VFX.ParticlesInBox" target="Rain" key="3 0 -8 8 4 8" atLeast="10" timeout="4"/>
+	<AdvanceSimulation frames="90"/> <!-- 시점을 따라온 상자에서 난 비가 다 떨어지는 1.5 초(일어나지 않음 — 시간이 내용) -->
+	<Expect watch="VFX.ParticlesInBox" target="Rain" key="9.3 0 -2.7 14.7 2.8 2.7" equals="0"/>
+
+	<!-- 높은 실내: 지붕(14 m)이 비가 태어나는 높이(11.6 m)보다 높다 -->
+	<DevCommand line="object.place GameCamera -18 1.6 0"/>
+	<WaitUntil watch="VFX.ParticlesInBox" target="Rain" key="-12 0 -8 -9 4 8" atLeast="5" timeout="4"/>
+	<AdvanceSimulation frames="90"/> <!-- 앞 자리에서 난 비가 다 떨어지는 1.5 초(일어나지 않음 — 시간이 내용) -->
+	<Expect watch="VFX.ParticlesInBox" target="Rain" key="-22 0 -4 -14 13 4" equals="0"/>
+
+	<!-- ⑤ 눈 -->
+	<DevCommand line="object.place GameCamera 0 3 -10"/>
+	<DevCommand line="cheat.weather snow"/>
+	<WaitUntil watch="Weather.SoundPlaying" key="Weather.Rain" equals="0" timeoutFrames="10"/>
+	<WaitUntil watch="VFX.ParticlesInBox" target="Snow" key="-12 0 -22 12 8 2" atLeast="20" timeout="10"/>
+	<Expect watch="VFX.ParticlesInBox" target="Rain" key="-40 -1 -40 40 20 40" equals="0"/>
+	<WaitUntil watch="Material.CollectionValue" target="guid:d4a6dcfaefbfafcfd96263788f8a8e54" key="Weather.z" near="1" tolerance="0.001" timeoutFrames="10"/>
+	<WaitUntil watch="DeepGround.RefillSpeed" atLeast="0.05" timeoutFrames="10"/> <!-- 강설이 골을 빨리 덮는다 -->
+	<DevCommand line="cheat.weather clear"/>
+	<WaitUntil watch="Light.Intensity" target="Sun" near="1.2" tolerance="0.001" timeoutFrames="10"/>
+
+	<!-- ⑥ 시간대 x 날씨 색조: 시각을 붙들고 본다. 맑은 노을은 따뜻하고 한밤은 차다. 같은 노을 시각이라도 폭풍은 잿빛이고, 맑음으로 돌아오면 다시 따뜻하다 -->
+	<DevCommand line="exec Rules setRule world.timeCycle 0"/>
+	<DevCommand line="cheat.hour 18.5"/>
+	<Expect watch="Weather.TintWarmth" key="fog" near="0.55" tolerance="0.01"/>
+	<Expect watch="Weather.TintWarmth" key="gain" near="0.25" tolerance="0.01"/>
+	<AdvanceSimulation frames="2"/> <!-- 틱 뒤에 쓴 색조가 다음 프레임 그림에 든다 -->
+	<Screenshot file="weathergarden_dusk.ppm"/>
+	<DevCommand line="cheat.weather storm"/>
+	<Expect watch="Weather.TintWarmth" key="fog" near="-0.15" tolerance="0.01"/>
+	<DevCommand line="cheat.weather clear"/>
+	<Expect watch="Weather.TintWarmth" key="fog" near="0.55" tolerance="0.01"/>
+	<DevCommand line="cheat.hour 0"/>
+	<Expect watch="Weather.TintWarmth" key="ambient" near="-0.5" tolerance="0.01"/>
+	<AdvanceSimulation frames="2"/>
+	<Screenshot file="weathergarden_night.ppm"/>
+	<ExpectImagesDiffer first="weathergarden_dusk.ppm" second="weathergarden_night.ppm" region="0,0,1,1" minDiffering="0.2"/>
+	<Pass/>
+</Scenario>

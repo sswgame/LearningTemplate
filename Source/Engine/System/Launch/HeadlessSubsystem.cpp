@@ -18,7 +18,7 @@
 #include "Engine/Rendering/Graphics/2D/Render2DSettingsSubsystem.h"
 #include "Engine/Rendering/Graphics/RHI/RHIInitResult.h"
 #include "Engine/Rendering/Graphics/Shader/Compile/ShaderCacheSubsystem.h"
-#include "Engine/System/Module/ModuleLoadStageSubsystem.h"
+#include "Engine/System/Module/ModuleLoadPhaseSubsystem.h"
 #include "Engine/Text/FontSubsystem.h"
 #include "Engine/World/Scene/SceneSubsystem.h"
 
@@ -48,10 +48,7 @@ namespace sw
     // `Dev/Tools/Host/EditorModuleHeadlessSession.cpp`).
     using HeadlessInternal = HeadlessSubsystemInternal;
     SW_COMMANDLET( help, "Help", CommandletPriority::kHelp, SubsystemHostMask::All, Direct, Any, &HeadlessInternal::isHelpRequested, &HeadlessInternal::runHelpTask );
-} // namespace sw
 
-namespace sw
-{
     HeadlessSubsystem::HeadlessSubsystem( SubsystemHostMask host, CommandletState& outState )
         : _state{ outState }
         , _host{ host }
@@ -60,18 +57,18 @@ namespace sw
 
     SubsystemInitResult HeadlessSubsystem::initializeSubsystem()
     {
-        // 작업(테스트 · 쿠킹 · 도구)의 조회는 이 서브시스템의 의존이 아니다 — 초기화 조회 검사에서 뺀다(`SubsystemCollection::HostedCommandletScope`).
-        const SubsystemCollection::HostedCommandletScope hostedTask;
+        // 작업(테스트 · 쿠킹 · 도구)의 조회는 이 서브시스템의 의존이 아니다 — 초기화 조회 검사에서 뺀다(`SubsystemCollection::ScopedHostedCommandlet`).
+        const SubsystemCollection::ScopedHostedCommandlet hostedTask;
         // 작업 하나가 돌았거나 거절됐으면 이 단계에 기대는 단계(창 · RHI · 렌더러)를 건너뛴다. 고르는 규칙은 `CommandletRegistration::selectAndRun`.
-        CommandletContext      context{ engine::getSubsystem<CommandLine>(), _state, _host };
-        const CommandletResult result = CommandletRegistration::runRequested( context );
-        return result == CommandletResult::NotRequested ? SubsystemInitResult::Succeeded : SubsystemInitResult::SkipDependents;
+        CommandletContext         context{ engine::getSubsystem<CommandLine>(), _state, _host };
+        const CommandletSelection result = CommandletRegistration::runRequested( context );
+        return result == CommandletSelection::NotRequested ? SubsystemInitResult::Succeeded : SubsystemInitResult::SkipDependents;
     }
 
     span<const utf8* const> HeadlessSubsystem::getSubsystemDependencies() const
     {
         // 2D 렌더 설정은 씬 쿠킹의 컴포넌트 검증(정렬 레이어 이름)이 읽는다.
-        static constexpr const utf8* kArrDependency[] = { EngineDefaultAssetsSubsystem::kSubsystemName, ModuleLoadStageSubsystem::kSubsystemName, Render2DSettingsSubsystem::kSubsystemName,
+        static constexpr const utf8* kArrDependency[] = { EngineDefaultAssetsSubsystem::kSubsystemName, ModuleLoadPhaseSubsystem::kSubsystemName, Render2DSettingsSubsystem::kSubsystemName,
                                                           SceneSubsystem::kSubsystemName, ShaderCacheSubsystem::kSubsystemName };
         return kArrDependency;
     }
@@ -82,13 +79,10 @@ namespace sw
         static constexpr const utf8* kArrDependent[] = { FontSubsystem::kSubsystemName, kRHISubsystemName, UserSettingsSubsystem::kSubsystemName, SplashSubsystem::kSubsystemName };
         return kArrDependent;
     }
-} // namespace sw
 
-namespace sw
-{
     // 헤드리스 작업(셰이더 · 씬 쿠킹, 임포트)이면 그에 기대는 단계(창 · RHI · 렌더러)를 건너뛴다 — 결과는 호스트가 준 상태에 적는다.
-    SW_ENGINE_SUBSYSTEM( HeadlessSubsystem, Startup, []( engine::EngineSubsystemFactoryScope& scope, engine::EngineSubsystemBuild& build )
+    SW_ENGINE_SUBSYSTEM( HeadlessSubsystem, Startup, []( engine::ScopedEngineSubsystemFactory& scope, engine::EngineSubsystemFactoryContext& build )
     {
-        (void)scope.emplaceSubsystem<HeadlessSubsystem>( build._host, build._pStartupSetup->_headlessState );
+        (void)scope.emplaceSubsystem<HeadlessSubsystem>( build._host, build._pStartupContext->_headlessState );
     } );
 } // namespace sw

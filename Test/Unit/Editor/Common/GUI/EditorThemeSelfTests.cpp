@@ -11,6 +11,7 @@
 #include "Editor/Common/Config/EditorPreferencesStore.h"
 #include "Editor/Common/EditorSelfTestCase.h"
 #include "Editor/Common/GUI/EditorMenuBar.h"
+#include "Editor/Common/GUI/Model/EditorMainFrameSubsystem.h"
 #include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
 #include "Editor/Common/Input/EditorAutomationInput.h"
 
@@ -72,7 +73,7 @@ namespace sw::editor
                         {
                             SwatchTestState& probe = context.getTestState<SwatchTestState>();
                             probe._theme           = EditorThemeUtil::getActiveTheme();
-                            // 파일이 없을 수 있다. LocalState/Editor 는 git 이 무시하므로 새 체크아웃에는 없다. 없으면 읽지 않는다. readFile 은 없는 파일을 오류로 남기기 때문이다.
+                            // 파일이 없을 수 있다. State/Editor 는 git 이 무시하므로 새 체크아웃에는 없다. 없으면 읽지 않는다. readFile 은 없는 파일을 오류로 남기기 때문이다.
                             const AbsolutePath configPath = EditorPreferencesStore::getDefaultFilePath();
                             probe._bConfigExisted         = ( FileUtil::isRegularFile( configPath ) && FileUtil::readFile( configPath, probe._configBytes ).has_value() ) ? SW_TRUE : SW_FALSE;
                             (void)context.expect( EditorThemeUtil::applyThemeByName( "light" ), "the light theme token set is missing" );
@@ -115,7 +116,7 @@ namespace sw::editor
                     }
                     // 되돌린다. 사용자의 에디터 설정에 테스트의 테마가 남지 않게 하기 위해서다. 메모리(활성 설정)는 저장으로, 파일은 원래 바이트로 되돌린다. 저장기가 줄 끝과 마지막 줄바꿈을 바꾸기 때문이다.
                     SwatchTestState& probe = context.getTestState<SwatchTestState>();
-                    EditorMenuBar::closeThemeDialog();
+                    getInEditorScope<EditorMainFrameSubsystem>().getMenuBarState()._bShowThemePreferences = false;
                     EditorThemeUtil::applyTheme( probe._theme );
                     EditorThemeUtil::saveToConfig();
                     if ( probe._bConfigExisted && FileUtil::writeFile( EditorPreferencesStore::getDefaultFilePath(), probe._configBytes.data(), probe._configBytes.size() ).has_value() == false )

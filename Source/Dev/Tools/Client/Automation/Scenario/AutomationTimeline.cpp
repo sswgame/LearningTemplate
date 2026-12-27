@@ -10,9 +10,27 @@
 
 namespace sw
 {
+    namespace
+    {
+        /** @brief 긴 순으로 유지하는 목록 @p inoutListEntry 에 @p entry 를 끼우고 @p keepCount 개만 남깁니다. 길이가 같으면 먼저 온 것이 앞이다. */
+        template <typename TEntry>
+        void insertSlowest( vector<TEntry>& inoutListEntry, TEntry entry, Duration TEntry::* pTime, size_t keepCount )
+        {
+            size_t insertIndex = inoutListEntry.size();
+            while ( insertIndex > 0 && inoutListEntry[insertIndex - 1].*pTime < entry.*pTime )
+            {
+                --insertIndex;
+            }
+            inoutListEntry.insert( inoutListEntry.begin() + static_cast<ptrdiff_t>( insertIndex ), std::move( entry ) );
+            if ( inoutListEntry.size() > keepCount )
+                inoutListEntry.pop_back();
+        }
+    } // namespace
+
     AutomationTimeline::AutomationTimeline()
         : _arrSlice{}
         , _listSlowestWait{}
+        , _listSlowestFrame{}
         , _listStepKindCost{}
         , _pendingWaitFrameCount{ 0 }
         , _pendingWait{}
@@ -50,14 +68,48 @@ namespace sw
         wait._frameIndex       = frameIndex;
         wait._waitedFrameCount = waitedFrameCount;
         wait._waited           = waited;
-        size_t insertIndex     = _listSlowestWait.size();
-        while ( insertIndex > 0 && _listSlowestWait[insertIndex - 1]._waited < waited )
-        {
-            --insertIndex;
-        }
-        _listSlowestWait.insert( _listSlowestWait.begin() + static_cast<ptrdiff_t>( insertIndex ), std::move( wait ) );
-        if ( _listSlowestWait.size() > kSlowestWaitKeep )
-            _listSlowestWait.pop_back();
+        insertSlowest( _listSlowestWait, std::move( wait ), &AutomationSlowWait::_waited, kSlowestWaitKeep );
+    }
+
+    void AutomationLogGapTracker::recordLine( const string& logID, MonotonicNanoseconds now )
+    {
+        closeGap( logID, now );
+        _lastLogID = logID;
+    }
+
+    AutomationLogGap AutomationLogGapTracker::finishFrame( MonotonicNanoseconds now, bool bKeep )
+    {
+        closeGap( string_view{}, now );
+        // 꺼내 옮기지 않고 비우기만 한다 — 글 버퍼가 남아 다음 프레임의 `closeGap` 이 할당하지 않는다(프레임마다 도는 길이다).
+        AutomationLogGap result{};
+        if ( bKeep )
+            result = _longestGap;
+        _longestGap._time = Duration::zero();
+        _longestGap._afterLogID.clear();
+        _longestGap._beforeLogID.clear();
+        return result;
+    }
+
+    void AutomationLogGapTracker::closeGap( string_view beforeLogID, MonotonicNanoseconds now )
+    {
+        const Duration gap = now - _gapStart;
+        _gapStart          = now;
+        if ( gap <= _longestGap._time )
+            return;
+        _longestGap._time        = gap;
+        _longestGap._afterLogID  = _lastLogID; // 대입은 있는 버퍼에 덮어쓴다
+        _longestGap._beforeLogID = beforeLogID;
+    }
+
+    bool AutomationTimeline::isAmongSlowestFrames( Duration frameTime ) const
+    {
+        return _listSlowestFrame.size() < kSlowestFrameKeep || frameTime > _listSlowestFrame.back()._time;
+    }
+
+    void AutomationTimeline::recordSlowFrame( AutomationSlowFrame frame )
+    {
+        if ( isAmongSlowestFrames( frame._time ) )
+            insertSlowest( _listSlowestFrame, std::move( frame ), &AutomationSlowFrame::_time, kSlowestFrameKeep );
     }
 
     void AutomationTimeline::recordStepFrame( const string& stepKind, Duration frameTime )
@@ -99,6 +151,12 @@ namespace sw
         {
             const AutomationSlowWait& wait = _listSlowestWait.front();
             line.appendFormat( "; longest wait %#ms/%#f before %# #%#", toMilliseconds( wait._waited ), wait._waitedFrameCount, wait._stepKind, wait._stepNumber );
+        }
+        if ( _listSlowestFrame.empty() == false )
+        {
+            const AutomationSlowFrame& frame = _listSlowestFrame.front();
+            line.appendFormat( "; slowest frame %#ms %# %# #%# (no log for %#ms after '%#' before '%#')", toMilliseconds( frame._time ), getKindKey( frame._kind ), frame._stepKind,
+                               frame._stepNumber, toMilliseconds( frame._logGap._time ), frame._logGap._afterLogID, frame._logGap._beforeLogID );
         }
         return line.toString();
     }

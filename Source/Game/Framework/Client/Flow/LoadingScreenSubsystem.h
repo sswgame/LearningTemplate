@@ -23,8 +23,19 @@
 #include "Game/Framework/Runtime/Base/Flow/ILoadingScreen.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameInstanceSubsystem.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
+
 namespace sw
 {
+    /** @brief 팁 파일의 `<Tip>` 한 줄입니다. */
+    REFLECT()
+    struct LoadingTipParams
+    {
+        REFLECT_BODY();
+        PROPERTY()
+        string _text{};
+    };
+
     struct SaveGameLoadedEvent;
     struct SaveGameSavedEvent;
     struct SceneLoadCompletedEvent;
@@ -42,10 +53,7 @@ namespace sw
         Duration       _fadeIn{ Duration::fromSeconds( 0.35 ) };        ///< 닫은 뒤 검은 화면에서 씬으로 돌아오는 페이드 인
         uint32         _tipSeed{ DeterministicRandom32::kDefaultSeed }; ///< 팁 고르기 시드. 같은 시드면 같은 순서다
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class LoadingScreenSubsystem
      * @brief 로딩 화면과 화면 페이드를 그립니다. 언리얼 Lyra 의 `ULoadingScreenManager` 에 해당합니다.
@@ -69,7 +77,7 @@ namespace sw
     {
     public:
         static constexpr SubsystemSimulationState kSimulationState = SubsystemSimulationState::presentation(); ///< 키에 싣지 않는다: 로딩 화면
-        SW_SUBSYSTEM_NAME( "LoadingScreenSubsystem" );
+        SW_SUBSYSTEM_NAME( "LoadingScreenSubsystem", MemoryTag::Game );
         /** @brief gamesettings 의 로딩 문서와 UI 시스템을 묶습니다. UI 시스템이 없으면(전용 서버) 아무것도 띄우지 않습니다. */
         SubsystemInitResult initializeSubsystem() override;
         /** @brief UI 시스템을 풉니다(연 화면을 닫는다). */
@@ -95,7 +103,7 @@ namespace sw
 
         /** @brief 쓸 UI 시스템을 정합니다. 이전 UI 시스템의 화면은 닫으며, nullptr 이면 아무것도 띄우지 않습니다. 테스트는 자기 것을 넘깁니다. */
         void         linkUISystem( UISubsystem* pUISystem );
-        UISubsystem* getUISystem() const { return _pUISystem; }
+        UISubsystem* getUISubsystem() const { return _pUISubsystem; }
 
         /** @brief 설정을 바꿉니다. 팁 시드를 다시 겁니다. */
         void                         setSettings( const LoadingScreenSettings& settings );
@@ -166,7 +174,7 @@ namespace sw
         LoadingScreenProxy     _loadingScreenPort;
         LoadingScreenSettings  _settings;
         string                 _currentTip;
-        UISubsystem*           _pUISystem;
+        UISubsystem*           _pUISubsystem;
         LoadingScreenViewModel _viewModel; ///< 로딩 화면 문서가 읽는 진행 · 팁 — 화면보다 먼저 선언해 화면이 먼저 닫힌다
         UIOwnedScreen          _loadingScreen;
         UIOwnedScreen          _fadeScreen;

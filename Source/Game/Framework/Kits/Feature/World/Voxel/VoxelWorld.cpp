@@ -54,10 +54,6 @@ namespace sw
         };
     } // namespace
 
-} // namespace sw
-
-namespace sw
-{
     VoxelWorld::VoxelWorld()
         : _mapChunk{}
         , _mapStoredChunk{}
@@ -77,7 +73,7 @@ namespace sw
         _lastFullTarget.reset();
     }
 
-    void VoxelWorld::eraseChunk( uint64 key )
+    void VoxelWorld::removeChunk( uint64 key )
     {
         _mapChunk.erase( key );
         _lastFullTarget.reset();
@@ -107,7 +103,7 @@ namespace sw
     bool VoxelWorld::claimLand( LandRegistry& land, const int2& origin )
     {
         releaseLand(); // 다시 빌릴 때 앞 칸을 먼저 놓는다(같은 주인의 새 칸을 지우지 않게 빌리기 전에)
-        return _land.tryClaimAll( land, origin, hashed_string( "Voxel" ), getSizeX(), getSizeZ(), LandClaim::Blocking );
+        return _land.tryClaimAll( land, origin, hashed_string( "Voxel" ), getSizeX(), getSizeZ(), LandTraversal::Blocking );
     }
 
     void VoxelWorld::releaseLand()
@@ -116,15 +112,15 @@ namespace sw
         _land = LandBinding{};
     }
 
-    bool VoxelWorld::fillGeneratedBlocks( int32 chunkX, int32 chunkZ, vector<VoxelBlockIndex>& outBlocks ) const
+    bool VoxelWorld::fillGeneratedBlocks( int32 chunkX, int32 chunkZ, vector<VoxelBlockIndex>& outListBlock ) const
     {
-        outBlocks.assign( static_cast<size_t>( kVoxelChunkVolume ), kVoxelAirBlock );
+        outListBlock.assign( static_cast<size_t>( kVoxelChunkVolume ), kVoxelAirBlock );
         if ( _generator.isBound() == false )
         {
             SW_LOG_ERROR_ONCE_ID( "VoxelWorld.NoChunkGenerator", "VoxelWorld: chunk (%#, %#) has no saved blocks and the world has no chunk generator", chunkX, chunkZ );
             return false;
         }
-        _generator( *this, chunkX, chunkZ, outBlocks );
+        _generator( *this, chunkX, chunkZ, outListBlock );
         return true;
     }
 
@@ -155,7 +151,7 @@ namespace sw
             return;
         if ( chunkIt->second._bModified != SW_FALSE )
             VoxelWorldInternal::compressRuns( chunkIt->second._listBlock, _mapStoredChunk[key] );
-        eraseChunk( key );
+        removeChunk( key );
         advanceNeighborRevision( chunkX, chunkZ );
     }
 
@@ -235,18 +231,34 @@ namespace sw
         VoxelBlockIndex& slot = pChunk->_listBlock[VoxelChunk::computeLocalIndex( localX, y, localZ )];
         if ( slot == block )
             return true;
-        slot               = block;
-        pChunk->_bModified = SW_TRUE;
-        // 광량은 15칸(청크 하나 안쪽)까지 번지므로 둘레 여덟 청크의 메시도 낡는다.
-        // shortcut: 빛이 바뀌지 않는 편집도 아홉 청크를 다시 메싱한다. 프레임이 넘치면 광량 변화를 먼저 비교한다.
-        for ( int32 offsetZ = -1; offsetZ <= 1; ++offsetZ )
+        // 광량은 15칸(청크 하나 안쪽)까지 번지므로 가림 · 발광이 바뀐 편집은 둘레 여덟 청크의 메시도 낡는다.
+        // 빛이 그대로인 편집(흐르는 물 · 켜지는 전선 · 같은 종류끼리 바꾸기)은 제 청크와, 가장자리 칸이면 맞닿은 이웃(모서리는 대각선까지)만 낡는다.
+        const bool bLightChanged = hasLightChange( slot, block );
+        slot                     = block;
+        pChunk->_bModified       = SW_TRUE;
+        const int32 firstOffsetX = bLightChanged || localX == 0 ? -1 : 0;
+        const int32 lastOffsetX  = bLightChanged || localX == kVoxelChunkSize - 1 ? 1 : 0;
+        const int32 firstOffsetZ = bLightChanged || localZ == 0 ? -1 : 0;
+        const int32 lastOffsetZ  = bLightChanged || localZ == kVoxelChunkSize - 1 ? 1 : 0;
+        for ( int32 offsetZ = firstOffsetZ; offsetZ <= lastOffsetZ; ++offsetZ )
         {
-            for ( int32 offsetX = -1; offsetX <= 1; ++offsetX )
+            for ( int32 offsetX = firstOffsetX; offsetX <= lastOffsetX; ++offsetX )
             {
                 advanceChunkRevision( chunkX + offsetX, chunkZ + offsetZ );
             }
         }
         return true;
+    }
+
+    bool VoxelWorld::hasLightChange( VoxelBlockIndex previous, VoxelBlockIndex next ) const
+    {
+        if ( _pCatalog == nullptr )
+            return true;
+        const VoxelBlockDef* const pPrevious     = _pCatalog->findBlock( previous );
+        const VoxelBlockDef* const pNext         = _pCatalog->findBlock( next );
+        const int32                previousLight = pPrevious != nullptr ? pPrevious->_light : 0; // 공기는 정의가 없고 빛을 내지 않는다
+        const int32                nextLight     = pNext != nullptr ? pNext->_light : 0;
+        return previousLight != nextLight || _pCatalog->isOpaque( previous ) != _pCatalog->isOpaque( next );
     }
 
     uint32 VoxelWorld::dropFallingBlocks( int32 x, int32 y, int32 z )
@@ -299,28 +311,33 @@ namespace sw
         int32 savedCountZ = _chunkCountZ;
         io.value( savedCountX );
         io.value( savedCountZ );
-        if ( io.check( 0 <= savedCountX && 0 <= savedCountZ ) == false )
+        if ( io.validate( 0 <= savedCountX && 0 <= savedCountZ ) == false )
             return;
         // 팔레트: 이 세이브의 번호 i(1 부터) → 블록 id. 마인크래프트 1.13+ 의 이름 팔레트와 같은 까닭으로, 카탈로그 순서가 바뀌어도 블록은 id 로 다시 짝지어진다.
         // 마인크래프트는 청크마다 쓰인 블록만 싣지만 여기는 세이브 하나에 카탈로그 전체를 한 번 싣는다 — 블록이 255 종 이하라 몇 KB 를 넘지 않는다.
-        vector<hashed_string> listPaletteID;
-        if ( io.isWriting() && _pCatalog != nullptr )
+        vector<hashed_string>          listPaletteID;
+        const VoxelBlockCatalog* const pCatalog = _pCatalog;
+        const bool                     bWriting = io.isWriting();
+        if ( bWriting && pCatalog != nullptr )
         {
-            listPaletteID.reserve( _pCatalog->getBlocks().size() );
-            for ( const VoxelBlockDef& block : _pCatalog->getBlocks() )
+            listPaletteID.reserve( pCatalog->getBlocks().size() );
+            for ( const VoxelBlockDef& block : pCatalog->getBlocks() )
             {
                 listPaletteID.push_back( block._id ); // 카탈로그 번호 = 목록 자리 + 1 이므로 쓸 때는 번호를 그대로 쓴다
             }
         }
-        if ( io.isReading() && io.check( _pCatalog != nullptr ) == false )
+        if ( bWriting == false && pCatalog == nullptr )
+        {
+            io.fail();
             return;
-        io.nameList( listPaletteID, [this]( const hashed_string& blockID )
-        { return _pCatalog->findBlockIndex( blockID ).has_value(); } ); // 지금 카탈로그에 없는 블록은 공기로 바꾸지 않고 거절한다
+        }
+        io.nameList( listPaletteID, [pCatalog]( const hashed_string& blockID )
+        { return pCatalog != nullptr && pCatalog->findBlockIndex( blockID ).has_value(); } ); // 지금 카탈로그에 없는 블록은 공기로 바꾸지 않고 거절한다
         if ( io.isOk() == false )
             return;
         // 청크 하나는 적어도 좌표(4 + 4)와 닫는 구간(번호 2 + 길이 4)이다.
         constexpr uint32 kMinChunkBytes = sizeof( int32 ) * 2 + sizeof( uint16 ) + sizeof( uint32 );
-        if ( io.isWriting() )
+        if ( bWriting )
         {
             // 실을 청크: 저장본 + 올라와서 바뀐 청크. 좌표 순서로 써서 올라온 범위와 상관없이 같은 월드면 같은 바이트다.
             vector<uint64> listKey;
@@ -369,7 +386,7 @@ namespace sw
         listRemap.push_back( kVoxelAirBlock );
         for ( const hashed_string& blockID : listPaletteID )
         {
-            listRemap.push_back( _pCatalog->findBlockIndex( blockID ).value() ); // 위 nameList 가 모르는 id 를 거절했다 — 없으면 멈춘다
+            listRemap.push_back( pCatalog->findBlockIndex( blockID ).value() ); // 위 nameList 가 모르는 id 를 거절했다 — 없으면 멈춘다
         }
         uint32 chunkCount = 0;
         io.count( kMinChunkBytes, chunkCount ); // 남은 바이트로 담을 수 없는 청크 수를 거절한다
@@ -383,10 +400,10 @@ namespace sw
             io.value( chunkX );
             io.value( chunkZ );
             const bool bChunkInRange = 0 <= chunkX && chunkX < savedCountX && 0 <= chunkZ && chunkZ < savedCountZ;
-            if ( io.check( bChunkInRange ) == false )
+            if ( io.validate( bChunkInRange ) == false )
                 return;
             const uint64 key = makeChunkKey( chunkX, chunkZ );
-            if ( io.check( ContainerUtil::contains( mapStored, key ) == false ) == false )
+            if ( io.validate( ContainerUtil::contains( mapStored, key ) == false ) == false )
                 return; // 같은 청크가 두 번 실렸다
             vector<VoxelBlockRun> listRun;
             uint32                blockTotal = 0;
@@ -396,16 +413,16 @@ namespace sw
                 uint32 length        = 0;
                 io.value( paletteNumber );
                 io.value( length );
-                if ( io.check( static_cast<size_t>( paletteNumber ) < listRemap.size() ) == false )
+                if ( io.validate( static_cast<size_t>( paletteNumber ) < listRemap.size() ) == false )
                     return;
                 if ( length == 0 )
                     break;
-                if ( io.check( length <= static_cast<uint32>( kVoxelChunkVolume ) - blockTotal ) == false )
+                if ( io.validate( length <= static_cast<uint32>( kVoxelChunkVolume ) - blockTotal ) == false )
                     return;
                 listRun.push_back( VoxelBlockRun{ listRemap[paletteNumber], static_cast<uint16>( length ) } );
                 blockTotal += length;
             }
-            if ( io.check( blockTotal == static_cast<uint32>( kVoxelChunkVolume ) ) == false )
+            if ( io.validate( blockTotal == static_cast<uint32>( kVoxelChunkVolume ) ) == false )
                 return;
             if ( isChunkInside( chunkX, chunkZ ) )
             {
@@ -414,9 +431,12 @@ namespace sw
             }
             const bool bAllAir = VectorUtil::allOf( listRun, []( const VoxelBlockRun& run )
             { return run._block == kVoxelAirBlock; } );
-            if ( io.check( bAllAir ) == false )
+            if ( io.validate( bAllAir ) == false )
                 return; // 줄어든 월드 밖에 블록이 남았다 — 버리지 않는다
         }
+        io.end(); // 남이 만든 바이트(온라인 공유 섬)의 뒤에 붙은 바이트도 거절한다
+        if ( io.isOk() == false )
+            return;
         _mapStoredChunk = std::move( mapStored );
         // 올라와 있던 청크는 읽은 월드로 다시 채운다. 실리지 않은 청크는 바뀌지 않은 청크라 생성 훅이 같은 블록을 낸다.
         for ( auto& entry : _mapChunk )

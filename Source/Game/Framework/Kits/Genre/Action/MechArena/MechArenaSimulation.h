@@ -76,10 +76,7 @@ namespace sw
         PROPERTY()
         uint32 _seed{ 0x5D6C0F1u }; ///< 탄 퍼짐 시드(조종사 번호를 섞는다)
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 조종사 한 명의 한 걸음 입력입니다. 버튼은 "누르고 있다"를 뜻하고, 눌린 순간은 월드가 앞 걸음과 비교해서 압니다. */
     REFLECT()
     struct SW_KIT_API MechInput
@@ -121,10 +118,7 @@ namespace sw
                 _skillSlot = queued._skillSlot;
         }
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 조종사가 판에 들고 나오는 것입니다. */
     struct MechPilotDesc
     {
@@ -133,10 +127,7 @@ namespace sw
         float3                _spawnPosition{};
         int32                 _team{ 0 };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 조종사의 상태입니다. */
     ENUM()
     enum class MechPilotState : uint8
@@ -145,7 +136,7 @@ namespace sw
         Active,
         Down,      ///< 다운 상태로 누워 있다(조작할 수 없고, 다운치는 더 쌓이지 않는다)
         Destroyed, ///< 격추되어 리스폰을 기다린다(이때만 기체를 바꿀 수 있다)
-        Retired    ///< 판이 끝났거나 팀이 졌다
+        Retired,   ///< 판이 끝났거나 팀이 졌다
     };
 
     /** @brief 기체 교체 결과입니다. */
@@ -154,7 +145,7 @@ namespace sw
         Ok = 0,
         NotDestroyed, ///< 격추되어 리스폰을 기다릴 때만 바꿀 수 있다
         InvalidSlot,
-        OverCost ///< 그 기체의 코스트가 팀의 남은 게이지보다 크다
+        OverCost, ///< 그 기체의 코스트가 팀의 남은 게이지보다 크다
     };
 
     /** @brief `MechArenaEvent` 의 종류입니다(`MechArenaEvent::Kind`). 사건별 소리 표(`EnumArray`)의 키라 리플렉션합니다. */
@@ -174,7 +165,7 @@ namespace sw
         ComboAdvanced, ///< _pilot 의 콤보가 다음 단으로 넘어갔다. _value 는 새 단(0부터), _id 는 그 단의 기술
         MechSwapped,   ///< _pilot 이 기체를 바꿨다. _value 는 덱 슬롯
         MatchEnded,    ///< _other 가 이긴 팀(무승부면 비어 있다)
-        Count
+        Count,
     };
 
     /** @brief 판에서 생긴 일입니다. */
@@ -187,14 +178,11 @@ namespace sw
         optional<int32> _other{};
         Kind            _kind{ Kind::Fired };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 조종사 하나의 상태입니다. 월드가 가지고 있고, 읽기 전용으로 내줍니다. */
     struct SW_KIT_API MechPilot
     {
-        HealthStateMachine          _healthMachine{};
+        HealthStateMachine          _healthStateMachine{};
         RegenGauge                  _boost{};
         LockOnSelector              _lockOn{};
         MoveTimeline                _melee{};
@@ -246,10 +234,7 @@ namespace sw
             _bMeleeQueued = SW_FALSE;
         }
     };
-} // namespace sw
 
-namespace sw
-{
     class MechArenaProjectileQuery;
 
     /**
@@ -312,7 +297,9 @@ namespace sw
         /** @brief 모든 주무기에서 지난번 부른 뒤 난 소리(무기 표)를 2D 로 쌓습니다(`WeaponState::queueSound`). */
         void queueWeaponSound( GameSoundQueue& inoutQueue );
 
-        const MechPilot*               findPilot( int32 pilot ) const;
+        const MechPilot* findPilot( int32 pilot ) const;
+        /** @brief 조종사 @p pilot 이 록온한 조종사의 번호입니다. 록온이 없거나 없는 번호면 비어 있습니다. */
+        optional<int32>                findLockedPilot( int32 pilot ) const;
         int32                          getPilotCount() const { return static_cast<int32>( _listPilot.size() ); }
         const vector<ProjectileState>& getProjectiles() const { return _projectiles.getProjectiles(); }
         const MatchState&              getMatch() const { return _match; }

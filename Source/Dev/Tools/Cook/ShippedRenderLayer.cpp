@@ -9,9 +9,8 @@
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
-#include "Engine/Data/Serialization/JSON/JSONDocument.h"
 #include "Engine/System/Config/ConfigSubsystem.h"
-#include "Engine/System/Config/PlatformConfigOverride.h"
+#include "Engine/System/Config/Serialization/PlatformConfigOverride.h"
 
 #include "sw/config/ConfigConstants.h"
 
@@ -22,15 +21,17 @@ namespace sw
         const AbsolutePath projectRoot = ProcessRoots::get()._project;
         string             baseJSON;
         string             tiersJSON;
-        JSONDocument       tiers;
         const bool         bConfigRead = FileUtil::readTextFile( projectRoot.join( config::kFileRuntimeEngineConfig ), baseJSON ).has_value() &&
-                                 FileUtil::readTextFile( projectRoot.join( config::kFileRuntimeRenderQuality ), tiersJSON ).has_value() && tiers.parse( tiersJSON, config::kFileRuntimeRenderQuality );
+                                         FileUtil::readTextFile( projectRoot.join( config::kFileRuntimeRenderQuality ), tiersJSON ).has_value();
         if ( bConfigRead == false )
         {
             SW_LOG_ERROR_ID( "ShippedRenderLayer.EngineConfigUnreadable", "Cook: '%#' or '%#' could not be read - the shipped render layers are unknown", config::kFileRuntimeEngineConfig,
                              config::kFileRuntimeRenderQuality );
             return false;
         }
+        const optional<vector<string>> listTierName = RenderQualityOverride::readTierNames( tiersJSON, config::kFileRuntimeRenderQuality );
+        if ( listTierName.has_value() == false )
+            return false;
         vector<pair<string, string>> listLayer{
             { string( config::kFileRuntimeEngineConfig ), baseJSON }
         }; // (출처 글, 합친 JSON)
@@ -40,7 +41,7 @@ namespace sw
             return false;
         for ( const AbsolutePath& folder : listPlatformFolder )
         {
-            const string overridePath = PlatformConfigOverride::makeEngineConfigPath( PathText::getFileNamePart( folder.str() ) );
+            const string overridePath = PlatformConfigOverride::makeEngineConfigPath( PathUtil::getFileNamePart( folder.str() ) );
             string       overrideJSON;
             string       composedJSON;
             if ( FileUtil::isRegularFile( projectRoot.join( overridePath ) ) == false )
@@ -51,10 +52,7 @@ namespace sw
             listLayer.emplace_back( overridePath, std::move( composedJSON ) );
         }
         vector<string> listTier{ string() }; // 빈 이름 = 단계 없음
-        for ( const string& tierName : tiers.getRoot().getMemberNames() )
-        {
-            listTier.push_back( tierName );
-        }
+        listTier.insert( listTier.end(), listTierName->begin(), listTierName->end() );
         for ( const pair<string, string>& layer : listLayer )
         {
             for ( const string& tierName : listTier )

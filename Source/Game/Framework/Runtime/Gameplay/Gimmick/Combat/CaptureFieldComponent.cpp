@@ -6,10 +6,14 @@
 #include "Core/Base/Constants.h"
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
+#include "Core/String/StringBuilder.h"
 
 #include "Engine/Base/FormatDesc.h"
 #include "Engine/Base/WorldOrigin.h"
-#include "Engine/World/Environment/Surface/SurfaceKindTable.h"
+#include "Engine/Rendering/Graphics/Material/MaterialInstance.h"
+#include "Engine/Rendering/Graphics/Mesh/MeshAssetFormat.h"
+#include "Engine/Rendering/Visual/Component/MeshComponent.h"
+#include "Engine/World/Environment/Surface/SurfaceKindCatalog.h"
 #include "Engine/World/Object/Component/SceneComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
@@ -19,7 +23,7 @@
 #include "Engine/World/Object/GameObject/Tick/TickContext.h"
 #include "Engine/World/Physics/Field/ForceFieldSubsystem.h"
 
-#include "Game/Framework/Runtime/Base/Save/StatefulComponentRegistrar.h"
+#include "Game/Framework/Runtime/Base/Save/StatefulComponentAutoRegister.h"
 #include "Game/Framework/Runtime/World/Query/ScenePhysicsRaycastQuery.h"
 
 namespace sw
@@ -31,15 +35,12 @@ namespace sw
         /** @brief 매니저의 프레임 시스템 키입니다. */
         static constexpr const utf8* kFrameSystemKey = "CaptureFieldSystem";
     };
-} // namespace sw
 
-namespace sw
-{
     namespace
     {
         struct CaptureFieldComponentInternal
         {
-            static constexpr FormatDesc kStateFormat{ "CPTF", 0 };
+            static constexpr StateFormatDesc kStateFormat{ "CPTF" };
             /** @brief 지역 볼륨이 같은 오브젝트 id 로 게시하므로 게시자 번호를 갈라 둔다(서로의 필드를 덮지 않는다). */
             static constexpr uint64  kFieldOwnerBit = 1ull << 63;
             static constexpr float32 kFieldDrag     = 4.0f; ///< 궤도 속도를 따라잡는 비율(1/s)
@@ -69,7 +70,7 @@ namespace sw
             }
         };
 
-        const StatefulComponentRegistrar<CaptureFieldComponent> s_captureFieldStateRegistration{ "CaptureFieldComponent" };
+        const StatefulComponentAutoRegister<CaptureFieldComponent> s_captureFieldStateRegistration{ "CaptureFieldComponent" };
     } // namespace
 
     CaptureFieldComponent::CaptureFieldComponent( GameObject& owner )
@@ -81,16 +82,41 @@ namespace sw
     void CaptureFieldComponent::onBeginPlay()
     {
         Component::onBeginPlay();
-        _surfaceTableRef = SurfaceKindTable::findDefault(); // 못 읽으면 `findDefault` 가 오류를 남긴다
+        _surfaceTableRef = SurfaceKindCatalog::findDefault(); // 못 읽으면 `findDefault` 가 오류를 남긴다
         if ( _listPathPoint.empty() )
             SW_LOG_ERROR_ID( "CaptureField.NoPathPoints", "CaptureField '%#' has no _listPathPoint - it grabs nothing", getOwner().getName().c_str() );
+
+        // 왜곡 구는 시작할 때 꺼 둔 채 만든다 — 걸음 안에서 오브젝트를 만들지 않는다(`AreaIndicatorComponent` 와 같은 방식).
+        GameObjectManager* const pManager = findMutableManager();
+        if ( pManager == nullptr || _distortionMaterialPath.empty() )
+            return;
+        StringBuilder<constant::buffer::kMax128> name;
+        name.appendFormat( "%#_Distortion", getOwner().getName().c_str() );
+        GameObject* const pDistortion = pManager->createGameObject( hashed_string( name.view() ) );
+        if ( pDistortion == nullptr )
+            return;
+        pDistortion->setTransient( true );
+        MeshComponent* const pMesh = pDistortion->addComponent<MeshComponent>();
+        if ( pMesh != nullptr )
+        {
+            pMesh->setMeshID( MeshAssetFormat::kBuiltinSphere );
+            pMesh->setMaterialPath( _distortionMaterialPath );
+            PrimitiveRenderFlags flags = pMesh->getRenderFlags();
+            flags._bCastShadow         = false;
+            pMesh->setRenderFlags( flags );
+        }
+        pDistortion->setActive( false );
+        _distortionObject = pDistortion->getHandle();
     }
 
     void CaptureFieldComponent::onEndPlay()
     {
         GameObjectManager* const pManager = findMutableManager();
         if ( pManager != nullptr )
+        {
             releaseAll( *pManager, _releaseMode );
+            pManager->destroyGameObject( _distortionObject );
+        }
         Component::onEndPlay();
     }
 
@@ -146,23 +172,23 @@ namespace sw
         {
             seat._position += delta;
         }
-        _projectileSource.accessHeld().applyWorldOffset( delta );
-        _projectileSource.accessReleased().applyWorldOffset( delta );
+        _projectileSource.getMutableHeld().applyWorldOffset( delta );
+        _projectileSource.getMutableReleased().applyWorldOffset( delta );
     }
 
     void CaptureFieldComponent::serializeState( StateIO& io )
     {
         const GameObjectManager* const pManager        = findManager();
-        const bool                     bNothingHeld    = _listSeat.empty() && _projectileSource.accessReleased().getProjectiles().empty();
+        const bool                     bNothingHeld    = _listSeat.empty() && _projectileSource.getMutableReleased().getProjectiles().empty();
         const bool                     bNothingToCarry = io.isWriting() && bNothingHeld;
         if ( bNothingToCarry || pManager == nullptr )
             return;
         // 뜬 때와 되돌릴 때의 월드 원점이 다를 수 있다 — 자리는 절대로 싣는다.
         const WorldOrigin&        origin   = pManager->getWorldOrigin();
         vector<CaptureSeat>       listSeat = _listSeat;
-        vector<CaptureBodyRecord> listRecord{ _bodySource.accessRecords() };
-        ProjectileSimulation      held     = _projectileSource.accessHeld();
-        ProjectileSimulation      released = _projectileSource.accessReleased();
+        vector<CaptureBodyRecord> listRecord{ _bodySource.getMutableRecords() };
+        ProjectileSimulation      held     = _projectileSource.getMutableHeld();
+        ProjectileSimulation      released = _projectileSource.getMutableReleased();
         for ( CaptureSeat& seat : listSeat )
         {
             seat._position = origin.toAbsolute( seat._position );
@@ -190,7 +216,7 @@ namespace sw
             return;
         for ( CaptureSeat& seat : listSeat )
         {
-            if ( io.check( seat._sourceIndex < kSourceCount ) == false )
+            if ( io.validate( seat._sourceIndex < kSourceCount ) == false )
                 return;
             if ( seat._sourceIndex != kProjectileSource )
                 io.remapObjectID( seat._key ); // 탄의 열쇠는 탄 번호고 그 밖은 오브젝트 id 다
@@ -198,10 +224,10 @@ namespace sw
         }
         held.applyWorldOffset( origin.toLocal( float3{} ) );
         released.applyWorldOffset( origin.toLocal( float3{} ) );
-        _listSeat                          = std::move( listSeat );
-        _bodySource.accessRecords()        = std::move( listRecord );
-        _projectileSource.accessHeld()     = std::move( held );
-        _projectileSource.accessReleased() = std::move( released );
+        _listSeat                              = std::move( listSeat );
+        _bodySource.getMutableRecords()        = std::move( listRecord );
+        _projectileSource.getMutableHeld()     = std::move( held );
+        _projectileSource.getMutableReleased() = std::move( released );
     }
 
     bool CaptureFieldComponent::tryComputeFrame( float3& outCenter, float3& outAim ) const
@@ -210,7 +236,7 @@ namespace sw
         if ( pScene == nullptr )
             return false;
         outCenter = float3::transform( _anchorOffset, pScene->getWorldMatrix() );
-        outAim    = float3::transformVector( float3{ 0.0f, 0.0f, 1.0f }, pScene->getWorldMatrix() ).normalize();
+        outAim    = float3::transformVector( float3{ 0.0f, 0.0f, 1.0f }, pScene->getWorldMatrix() ).normalized();
         return true;
     }
 
@@ -279,7 +305,35 @@ namespace sw
             listField.push_back( field );
         }
         _publishedFieldCount = static_cast<int32>( listField.size() );
-        manager.getSubsystem<ForceFieldSubsystem>().publishFieldList( getOwner().getObjectID() | Internal::kFieldOwnerBit, listField );
+        manager.getSubsystem<ForceFieldSubsystem>().publishFieldList( getOwner().getObjectID() | Internal::kFieldOwnerBit, std::move( listField ) );
+        updateDistortion( manager, center, _publishedFieldCount > 0 );
+    }
+
+    void CaptureFieldComponent::updateDistortion( GameObjectManager& manager, const float3& center, bool bHasField )
+    {
+        const float32 held   = static_cast<float32>( _listSeat.size() ) / static_cast<float32>( MathUtil::max( _capacity, 1 ) );
+        _distortionIntensity = bHasField ? _distortionStrength * MathUtil::saturate( held ) : 0.0f;
+
+        GameObject* const    pDistortion = manager.resolveGameObject( _distortionObject );
+        MeshComponent* const pMesh       = pDistortion != nullptr ? pDistortion->getComponent<MeshComponent>() : nullptr;
+        if ( pMesh == nullptr )
+            return;
+        if ( bHasField == false )
+        {
+            pDistortion->setActive( false );
+            return;
+        }
+        pMesh->setWorldPosition( center );
+        // 내장 "Sphere" 의 반지름은 0.5 다
+        const float32 diameter = _radius * 2.0f;
+        pMesh->setLocalScale( float3{ diameter, diameter, diameter } );
+        MaterialInstance* const pInstance = pMesh->getOrCreateMaterialInstance();
+        if ( pInstance != nullptr )
+        {
+            static const hashed_string s_strength( "_strength" );
+            pInstance->setScalarParameter( s_strength, _distortionIntensity );
+        }
+        pDistortion->setActive( true );
     }
 
     void CaptureFieldComponent::releaseHeld()
@@ -304,7 +358,7 @@ namespace sw
         {
             _listTakenScratch.clear();
             getSource( sourceIndex ).capture( manager, center, _radius, wanted, _listTakenScratch );
-            for ( const CaptureTaken& taken : _listTakenScratch )
+            for ( const CapturedObject& taken : _listTakenScratch )
             {
                 CaptureSeat seat;
                 seat._key              = taken._key;
@@ -359,7 +413,7 @@ namespace sw
 
     void CaptureFieldComponent::stepReleased( GameObjectManager& manager )
     {
-        ProjectileSimulation& released = _projectileSource.accessReleased();
+        ProjectileSimulation& released = _projectileSource.getMutableReleased();
         if ( released.getProjectiles().empty() )
             return;
         manager.getTagIndex().findObjectsWithTags( _targetTags, _listTagged );

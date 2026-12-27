@@ -7,8 +7,9 @@
 #include "Core/Base/Macros.h"
 #include "Core/Base/StdHeaders.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Base/atomic.h"
 #include "Core/Concurrency/Queue/ConcurrentQueue.h"
-#include "Core/Concurrency/atomic.h"
+#include "Core/Concurrency/condition_variable.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/Concurrency/thread.h"
 #include "Core/Container/string.h"
@@ -20,8 +21,6 @@
 #include "Core/Log/Logger.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Path/AbsolutePath.h"
-
-#include <condition_variable>
 
 namespace sw
 {
@@ -45,7 +44,7 @@ namespace sw
         static constexpr MemoryTag kMemoryTag = MemoryTag::EngineMisc;
         /**
          * @brief 기본 출력 장치(콘솔 · 파일)를 하나씩 답니다. 전역 칸 등록은 장치를 연 뒤(`initialize`)에 한다.
-         * @param fixedLogFilePath 파일 장치가 쓸 파일 하나(`-log-file`). 비면 `Saved/Logs` 에 날짜 · 세션 이름으로 쓴다(`FileLogOutput`).
+         * @param fixedLogFilePath 파일 장치가 쓸 파일 하나(`-log-file`). 비면 `Logs` 에 날짜 · 세션 이름으로 쓴다(`FileLogOutput`).
          */
         explicit AsyncLogBackend( AbsolutePath fixedLogFilePath = {} );
         /** @brief 전역 백엔드가 자신이면 등록을 해제합니다. 출력 장치를 닫는 일은 shutdown 이 합니다. */
@@ -131,7 +130,7 @@ namespace sw
         FileLogOutput*                                   _pFileOutput; ///< _listOutput 이 소유한다. getLogFolderPath 용 비소유 포인터
         unique_ptr<ConcurrentQueue<LogRecord, 4096>>     _pQueue;      ///< 힙에 둔다 — 레코드마다 인라인 줄 칸(256 B)이 있어 4096 칸이 1 MB 를 넘는다(백엔드를 스택에 두면 넘친다)
         sw::thread                                       _workerThread;
-        std::condition_variable_any                      _cv;
+        condition_variable                               _cv;
         mutex                                            _mutex;   ///< 리스너 목록과 출력 목록을 보호한다
         mutex                                            _cvMutex; ///< 조건 변수 대기용 뮤텍스
         atomic<bool>                                     _bIsRunning;

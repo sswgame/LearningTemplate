@@ -79,7 +79,7 @@ namespace sw
                 []( void* pStorage )
             {
                 T* pPointer = *reinterpret_cast<T**>( pStorage );
-                sw_delete( pPointer );
+                Memory::destroy( pPointer );
             },
                 []( const void* pSourceStorage, void* pDestination )
             {
@@ -167,7 +167,7 @@ namespace sw
             else
             {
                 _pVtable                                    = getHeapVtable<Decayed>();
-                *reinterpret_cast<Decayed**>( _arrStorage ) = make_unique<Decayed>( std::forward<T>( value ) ).release(); // 소유를 저장소의 포인터 칸에 놓는다. 해제는 함수 표(`sw_delete`)
+                *reinterpret_cast<Decayed**>( _arrStorage ) = make_unique<Decayed>( std::forward<T>( value ) ).release(); // 소유를 저장소의 포인터 칸에 놓는다. 해제는 함수 표(`Memory::destroy`)
             }
         }
 
@@ -232,7 +232,7 @@ namespace sw
     /**
      * @class TaskArgs
      * @brief 위치 기반 태스크 인자 팩입니다.
-     * @details MakeTaskArgs<T0,T1,...>(...) 로 만들고 get<T0>(0), get<T1>(1), ... 로 읽습니다.
+     * @details TaskArgs::make<T0,T1,...>(...) 로 만들고 get<T0>(0), get<T1>(1), ... 로 읽습니다.
      */
     class TaskArgs
     {
@@ -287,16 +287,16 @@ namespace sw
             return fallbackValue;
         }
 
+        /** @brief 타입 목록을 명시해 TaskArgs 를 만듭니다. */
+        template <typename... Ts>
+        static TaskArgs make( Ts... values )
+        {
+            return TaskArgs( std::move( values )... );
+        }
+
     private:
         vector<TaskValue> _listValue;
     };
-
-    /** @brief 타입 목록을 명시해 TaskArgs 를 만듭니다. */
-    template <typename... Ts>
-    TaskArgs MakeTaskArgs( Ts... values )
-    {
-        return TaskArgs( std::move( values )... );
-    }
 
     /** @brief 위치 기반 TaskArgs 를 받는 태스크 델리게이트입니다. */
     using TaskArgsDelegate = Delegate<void( const TaskArgs& args )>;

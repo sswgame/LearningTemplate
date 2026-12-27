@@ -25,9 +25,9 @@ namespace sw
         pose._orthoHeight   = MathUtil::lerp( from._orthoHeight, to._orthoHeight, weight );
         pose._nearPlane     = MathUtil::lerp( from._nearPlane, to._nearPlane, weight );
         pose._farPlane      = MathUtil::lerp( from._farPlane, to._farPlane, weight );
-        pose._depthOfField  = CameraDepthOfFieldValues::blend( from._depthOfField, to._depthOfField, weight );
+        pose._depthOfField  = DepthOfFieldSettings::blend( from._depthOfField, to._depthOfField, weight );
         pose._lensShift     = float2::lerp( from._lensShift, to._lensShift, weight );
-        pose._postProcess   = PostProcessValues::blend( from._postProcess, to._postProcess, weight );
+        pose._postProcess   = PostProcessSettings::blend( from._postProcess, to._postProcess, weight );
         pose._bOrthographic = weight < 0.5f ? from._bOrthographic : to._bOrthographic;
         // 구멍이 한쪽에만 있으면 그 자리에서 반지름만 키우거나 줄인다. 없는 쪽의 중심(0, 0)에서 원을 끌고 오지 않게 한다.
         float4 fromHole = from._occlusionHole;
@@ -43,8 +43,8 @@ namespace sw
     CameraPose CameraPose::damp( const CameraPose& current, const CameraPose& target, const CameraDampingDef& damping, float32 deltaTime )
     {
         CameraPose pose = target;
-        pose._position  = float3::lerp( current._position, target._position, computeDampingAlpha( damping._positionTime, deltaTime ) );
-        pose._rotation  = quaternion::slerp( current._rotation, target._rotation, computeDampingAlpha( damping._orientationTime, deltaTime ) );
+        pose._position  = float3::lerp( current._position, target._position, CameraPresetCatalog::computeDampingAlpha( damping._positionTime, deltaTime ) );
+        pose._rotation  = quaternion::slerp( current._rotation, target._rotation, CameraPresetCatalog::computeDampingAlpha( damping._orientationTime, deltaTime ) );
         return pose;
     }
 
@@ -80,13 +80,13 @@ namespace sw
         }
         const float32 tanHalfY  = MathUtil::tan( pose._fieldOfViewY * 0.5f );
         float3        direction = forward + right * ( screenX * tanHalfY * aspect ) + up * ( screenY * tanHalfY );
-        direction               = direction.normalize();
+        direction               = direction.normalized();
         ray._origin             = pose._position;
         ray._direction          = direction;
         return ray;
     }
 
-    bool CameraPose::computeScreenPoint( const CameraPose& pose, float32 aspectRatio, const float3& point, float2& outNormalized )
+    bool CameraPose::tryComputeScreenPoint( const CameraPose& pose, float32 aspectRatio, const float3& point, float2& outNormalized )
     {
         const float3  right   = pose._rotation.getRightVector();
         const float3  up      = pose._rotation.getUpVector();

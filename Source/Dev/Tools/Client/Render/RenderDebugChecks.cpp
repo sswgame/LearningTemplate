@@ -1,6 +1,6 @@
 /**
  * @file RenderDebugChecks.cpp
- * @brief 주 렌더러의 실행기가 드는 렌더 스레드 검사 셋(`IRenderDebugChecks`)입니다. 우편함(`RenderDebugRegistrySubsystem`) 요청을 렌더 스레드에서 처리한다.
+ * @brief 주 렌더러의 실행기가 드는 렌더 스레드 검사 셋(`IRenderDebugHook`)입니다. 우편함(`RenderDebugRegistrySubsystem`) 요청을 렌더 스레드에서 처리한다.
  * @details 정점 대조 · RHI 계약 · 버퍼 보기 · NaN 감시 · 렌더 타깃 창 읽기 · `gpu.inspect` 첨부 값 덤프와 bindless 스트리밍 폭주 흉내(`-gv_stressTestBindlessChurn`)를 맡는다.
  *          명령 줄은 `GPUDiagnosticsDevCommands.cpp` 가 푼다. 배포 구성 · 전용 서버는 이 소스를 짓지 않아 실행기가 아무것도 부르지 않는다.
  */
@@ -49,21 +49,22 @@ namespace sw
     namespace
     {
         /** @class RenderDebugChecks @brief 실행기 하나(주 렌더러)가 드는 검사 셋입니다. 렌더 스레드에서만 쓴다. */
-        class RenderDebugChecks final : public IRenderDebugChecks
+        class RenderDebugChecks final : public IRenderDebugHook
         {
         public:
-            static unique_ptr<IRenderDebugChecks> create() { return make_unique<RenderDebugChecks>(); }
+            static unique_ptr<IRenderDebugHook> create() { return make_unique<RenderDebugChecks>(); }
 
             void recordAfterFrameUploads( IRHICommandList& cmd, IRHIDevice& device, const GPUScene& scene, RenderDebugRegistrySubsystem& registry ) override
             {
                 _meshVertexCheck.update( cmd, device, scene, registry );
                 _rhiContractCheck.update( cmd, device, registry );
-                updateBindlessStorm( device );
+                updateBindlessChurnTest( device );
             }
             void recordAfterFrameGraph( IRHICommandList& cmd, IRHIDevice* pDevice, const RenderGraphImportedResourceTable& table, const RenderGraphExecutionContext& context, RenderPSOCache& psoCache,
                                         RenderDebugRegistrySubsystem& registry ) override
             {
                 _bufferInspector.update( cmd, pDevice, table, context, psoCache, registry );
+                registry.publishNanCheck( _nanCheck.isActive(), _nanCheck.getBadTexelCount() );
             }
             bool initializeNanCheck( IRHIDevice* pDevice ) override { return _nanCheck.initialize( pDevice ); }
             bool isNanCheckActive() const override { return _nanCheck.isActive(); }
@@ -96,9 +97,9 @@ namespace sw
                         StringBuilder<constant::buffer::kMax64> name; // 슬롯을 이름으로 찾는다(GPUNanCheck::getOrCreateSlot)
                         name.appendFormat( "%#:%#", pass._name, output._attachment.view() );
                         // 컴퓨트가 엔진 텍스처로 읽도록 셰이더 읽기 상태로 옮기고, 다음 프레임의 패스가 쓰도록 렌더 타깃 상태로 돌려 둔다.
-                        pCmd->prepareTextureForShaderRead( attachment._texture );
+                        pCmd->transitionTextureToShaderRead( attachment._texture );
                         _nanCheck.scan( *pCmd, pipeline, name.view(), attachment._srv, attachment._width, attachment._height );
-                        pCmd->prepareTextureForRenderTarget( attachment._texture );
+                        pCmd->transitionTextureToRenderTarget( attachment._texture );
                     }
                 }
                 _nanCheck.requestReadback( *pCmd );
@@ -112,7 +113,7 @@ namespace sw
                 listTarget.reserve( pool.getAll().size() + listExtraTarget.size() );
                 for ( const auto& [name, attachment] : pool.getAll() )
                 {
-                    if ( attachment._texture == nullptr || attachment._bMemoryless != 0 ) // 메모리 없는 첨부는 셰이더로 읽을 수 없어 목록 창이 그리지 못한다
+                    if ( attachment._texture == nullptr || attachment.isShaderReadable() == false ) // 메모리 없는 첨부 · 멀티샘플 첨부는 셰이더로 읽을 수 없어 목록 창이 그리지 못한다
                         continue;
                     RenderTargetInfo info{};
                     info._name       = name.c_str();
@@ -185,7 +186,7 @@ namespace sw
                 _bufferInspector.release();
                 _meshVertexCheck.release( pDevice );
                 _rhiContractCheck.release( pDevice );
-                releaseBindlessStorm( pDevice );
+                releaseBindlessChurnTest( pDevice );
                 _nanCheckCommandList.reset();
                 _nanCheck.shutdown();
             }
@@ -232,7 +233,7 @@ namespace sw
                 SW_PROFILE_SCOPE( "RT.ReadRenderTarget" );
                 PendingRenderTargetRead& pending = *_pPendingTargetRead;
                 // 실패는 조용히 돌려 UI 가 새 핸들로 다시 요청하게 한다.
-                const auto publishFailure = [&]()
+                const auto publishFailure = [&]
                 {
                     RenderTargetReadback readback = std::move( pending._readback );
                     readback._byte.clear();
@@ -314,7 +315,7 @@ namespace sw
                     RHITextureMipSpan layout{};
                     float4            value{};
                     const bool        bRead = RHITransferUtil::readbackTexture2DAndWait( device, target._texture, 0, 0, bytes, layout ) &&
-                                       RenderTargetReadback::readPixel( bytes, layout, target._format, bDepth, x, y, value );
+                                              RenderTargetReadback::readPixel( bytes, layout, target._format, bDepth, x, y, value );
                     if ( bRead == false )
                     {
                         SW_LOG_WARNING_ID( "GPUInspect.ReadFailed", "pixel %#,%#: '%#' could not be read back", x, y, target._name.c_str() );
@@ -332,12 +333,12 @@ namespace sw
              * @details 텍스처 캐시가 로드 · 내림마다 번호를 받고 놓는 길(`registerBindlessTexture` · `unregisterBindlessTexture`)을 같은 잠금 아래에서 돌려
              *          공간별 최고 생존 수(`RT.Bindless.peakTextures`)와 잠금 대기(`RT.Bindless.lockWait`)를 잰다. 프레임 업로드 단계 바로 뒤(병렬 기록 밖)에 부른다.
              */
-            void updateBindlessStorm( IRHIDevice& device )
+            void updateBindlessChurnTest( IRHIDevice& device )
             {
-                unregisterStormIndices( &device );
+                unregisterChurnTestIndices( &device );
                 if ( gv_stressTestBindlessChurn <= 0 )
                 {
-                    _stormTexture.release( &device );
+                    _churnTestTexture.release( &device );
                     return;
                 }
                 RHITextureDesc desc{};
@@ -345,41 +346,41 @@ namespace sw
                 desc._height            = 1;
                 desc._format            = RHIFormat::R8G8B8A8_UNORM;
                 desc._bIsShaderResource = SW_TRUE;
-                if ( _stormTexture.ensure( device, desc, "BindlessStreamingStorm" ) == RHITextureEnsureResult::Failed )
+                if ( _churnTestTexture.ensure( device, desc, "BindlessStreamingStorm" ) == RHITextureEnsureResult::Failed )
                 {
                     SW_LOG_ERROR_ONCE_ID( "BindlessStreamingStorm.NoTexture", "-gv_stressTestBindlessChurn: the 1x1 texture could not be created - no indices are registered" );
                     return;
                 }
                 const uint32 count = static_cast<uint32>( gv_stressTestBindlessChurn );
-                _listStormIndex.reserve( count );
+                _listChurnTestIndex.reserve( count );
                 for ( uint32 at = 0; at < count; ++at )
                 {
-                    const RHITextureSRVIndex index = device.registerBindlessTexture( _stormTexture._texture );
+                    const RHITextureSRVIndex index = device.registerBindlessTexture( _churnTestTexture._texture );
                     if ( index == kInvalidDescriptorIndex )
                         break; // 표가 찼다 — 공통 입구가 이유를 남겼다
-                    _listStormIndex.push_back( index );
+                    _listChurnTestIndex.push_back( index );
                 }
-                SW_PROFILE_COUNT( "RT.Bindless.stormRegistered", _listStormIndex.size() );
+                SW_PROFILE_COUNT( "RT.Bindless.stormRegistered", _listChurnTestIndex.size() );
             }
 
             /** @brief 쥔 폭주 번호를 모두 놓고 목록을 비웁니다. @p pDevice 가 없으면 목록만 비운다. */
-            void unregisterStormIndices( IRHIDevice* pDevice )
+            void unregisterChurnTestIndices( IRHIDevice* pDevice )
             {
                 if ( pDevice != nullptr )
                 {
-                    for ( const RHITextureSRVIndex index : _listStormIndex )
+                    for ( const RHITextureSRVIndex index : _listChurnTestIndex )
                     {
                         pDevice->unregisterBindlessTexture( index );
                     }
                 }
-                _listStormIndex.clear();
+                _listChurnTestIndex.clear();
             }
 
             /** @brief 폭주 번호와 텍스처를 놓습니다. 여러 번 불러도 된다. */
-            void releaseBindlessStorm( IRHIDevice* pDevice )
+            void releaseBindlessChurnTest( IRHIDevice* pDevice )
             {
-                unregisterStormIndices( pDevice );
-                _stormTexture.release( pDevice ); // 텍스처 해제가 남은 번호도 모두 놓는다
+                unregisterChurnTestIndices( pDevice );
+                _churnTestTexture.release( pDevice ); // 텍스처 해제가 남은 번호도 모두 놓는다
             }
 
         private:
@@ -388,12 +389,12 @@ namespace sw
             RenderBufferInspector               _bufferInspector;
             GPUNanCheck                         _nanCheck;
             unique_ptr<IRHICommandList>         _nanCheckCommandList;
-            vector<RHITextureHandle>            _listScannedTexture; ///< 이번 프레임에 훑은 텍스처(용량을 프레임 사이에 다시 쓴다)
-            unique_ptr<PendingRenderTargetRead> _pPendingTargetRead; ///< 요청을 받았고 읽기가 끝나지 않은 렌더 타깃 읽기(렌더 스레드만 쓴다)
-            RHITextureSlot                      _stormTexture{};     ///< 폭주 번호가 가리킬 1x1 텍스처 하나(번호만 늘린다 — 텍스처를 만들고 부수는 비용은 재지 않는다)
-            vector<RHITextureSRVIndex>          _listStormIndex{};   ///< 앞 프레임에 폭주가 등록한 번호
+            vector<RHITextureHandle>            _listScannedTexture;   ///< 이번 프레임에 훑은 텍스처(용량을 프레임 사이에 다시 쓴다)
+            unique_ptr<PendingRenderTargetRead> _pPendingTargetRead;   ///< 요청을 받았고 읽기가 끝나지 않은 렌더 타깃 읽기(렌더 스레드만 쓴다)
+            RHITextureSlot                      _churnTestTexture{};   ///< 폭주 번호가 가리킬 1x1 텍스처 하나(번호만 늘린다 — 텍스처를 만들고 부수는 비용은 재지 않는다)
+            vector<RHITextureSRVIndex>          _listChurnTestIndex{}; ///< 앞 프레임에 폭주가 등록한 번호
         };
 
-        const IRenderDebugChecks::Registrar s_renderDebugChecksRegistrar{ &RenderDebugChecks::create };
+        const IRenderDebugHook::AutoRegister s_renderDebugChecksAutoRegister{ &RenderDebugChecks::create };
     } // namespace
 } // namespace sw

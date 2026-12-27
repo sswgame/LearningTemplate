@@ -3,11 +3,13 @@
 
 #include "Core/String/fixed_string.h"
 
+#include "Engine/Gameplay/Time/RewindComponent.h"
+#include "Engine/Gameplay/Time/TimeClockComponent.h"
 #include "Engine/World/Object/Component/SceneComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 #include "Engine/World/Object/GameObject/GameObjectManagerResolve.inl"
-#include "Engine/World/Object/GameObject/Subsystem/SceneNetLinkSubsystem.h"
+#include "Engine/World/Object/GameObject/Subsystem/SceneNetContextSubsystem.h"
 
 #include "Game/Framework/Runtime/Character/AI/AIStimulusSourceComponent.h"
 #include "Game/Framework/Runtime/Character/Control/Controller/FollowOwnerAIControllerComponent.h"
@@ -17,6 +19,7 @@
 #include "Game/Framework/Runtime/Gameplay/Vehicle/VehicleSeatComponent.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 
 SW_TEST_FILE_BEGIN( TestTaming )
 
@@ -27,7 +30,7 @@ namespace
     struct TamingTestUtil
     {
         static constexpr const utf8* kCatalogText =
-            "<Taming><Species id=\"wolf\" creaturePrefab=\"dev/prefabs/taming_wolf.prefab.xml\" controllerPrefab=\"dev/prefabs/tamed_controller.prefab.xml\" "
+            "<Taming><Species id=\"wolf\" creaturePrefab=\"dev/editor/prefabs/gameplay/taming_wolf.prefab.xml\" controllerPrefab=\"dev/editor/prefabs/gameplay/tamed_controller.prefab.xml\" "
             "food=\"taming_meat\" tool=\"taming_rope\" maxHealthRatio=\"0.5\" baseChance=\"0.25\" chancePerAffinity=\"0.01\"/></Taming>";
 
         static TamedCreatureRecord makeRecord( int32 affinity, int32 loyalty )
@@ -43,7 +46,7 @@ namespace
         {
             vector<AIStimulus> listStimulus;
             vector<Component*> listKey;
-            AIStimulusSourceComponent::gatherStimuli( manager, ownTeam, float3{}, 5.0f, 1.0f, listStimulus, listKey );
+            AIStimulusSourceComponent::collectStimuli( manager, ownTeam, float3{}, 5.0f, 1.0f, listStimulus, listKey );
             size_t count = 0;
             for ( const AIStimulus& stimulus : listStimulus )
             {
@@ -82,7 +85,7 @@ SW_TEST_CASE( TamingTest, CatalogReadsEvolutionAndRefusesTime )
 {
     TamingCatalog catalog;
     SW_EXPECT_TRUE( catalog.loadFromDetachedText(
-        "<Taming><Species id=\"wolf\" creaturePrefab=\"dev/prefabs/taming_wolf.prefab.xml\" controllerPrefab=\"dev/prefabs/tamed_controller.prefab.xml\" food=\"taming_meat\">"
+        "<Taming><Species id=\"wolf\" creaturePrefab=\"dev/editor/prefabs/gameplay/taming_wolf.prefab.xml\" controllerPrefab=\"dev/editor/prefabs/gameplay/tamed_controller.prefab.xml\" food=\"taming_meat\">"
         "<Evolve to=\"wolf\" friendship=\"25\" material=\"taming_meat\" revertible=\"true\"/></Species></Taming>",
         "test" ) );
     const TamingSpeciesDef* pSpecies = catalog.findSpecies( hashed_string( "wolf" ) );
@@ -92,7 +95,7 @@ SW_TEST_CASE( TamingTest, CatalogReadsEvolutionAndRefusesTime )
     SW_EXPECT_LOG( "TamingCatalog.EvolutionConditionUnsupported" );
     TamingCatalog refused;
     SW_EXPECT_FALSE( refused.loadFromDetachedText(
-        "<Taming><Species id=\"wolf\" creaturePrefab=\"dev/prefabs/taming_wolf.prefab.xml\" controllerPrefab=\"dev/prefabs/tamed_controller.prefab.xml\" food=\"taming_meat\">"
+        "<Taming><Species id=\"wolf\" creaturePrefab=\"dev/editor/prefabs/gameplay/taming_wolf.prefab.xml\" controllerPrefab=\"dev/editor/prefabs/gameplay/tamed_controller.prefab.xml\" food=\"taming_meat\">"
         "<Evolve to=\"wolf\" time=\"Night\"/></Species></Taming>",
         "test" ) );
 }
@@ -141,6 +144,25 @@ SW_TEST_CASE( TamingTest, WildCreatureRefusesOrder )
     SW_EXPECT_TRUE( pTameable->getOrder() == PartyOrder::Attack );
 }
 
+/** @brief [TamingTest] 다시 세운 생물은 어트리뷰트 · 성장이 열리기 전에도 기록의 체력 비율 · 레벨 · 경험치를 그대로 담는다 */
+SW_TEST_CASE( TamingTest, RestoredCreatureKeepsRecordBeforeFirstTick )
+{
+    GameObjectManager        manager;
+    const GameObjectHandle   owner     = manager.createGameObject( hashed_string( "Owner" ) )->getHandle();
+    TameableComponent* const pTameable = manager.createGameObject( hashed_string( "Creature" ) )->addComponent<TameableComponent>();
+    TamedCreatureRecord      record    = Util::makeRecord( 25, 60 );
+    record._healthRatio                = 0.5f;
+    record._level                      = 3;
+    record._experience                 = 120;
+    pTameable->restoreTamed( owner, record );
+
+    SW_REQUIRE_TRUE( pTameable->findHealthRatio().has_value() );
+    SW_EXPECT_TRUE( *pTameable->findHealthRatio() == 0.5f );
+    const TamedCreatureRecord stored = pTameable->makeRecord( *pTameable->findHealthRatio() );
+    SW_EXPECT_TRUE( stored._level == 3 );
+    SW_EXPECT_TRUE( stored._experience == 120 );
+}
+
 /** @brief [TamingTest] 상태를 정하지 않는 월드(서버의 사본)는 길들이기 · 먹이 · 명령 · 보관을 판정하지 않고 값이 그대로다 */
 SW_TEST_CASE( TamingTest, WorldWithoutAuthorityDoesNotJudge )
 {
@@ -150,7 +172,7 @@ SW_TEST_CASE( TamingTest, WorldWithoutAuthorityDoesNotJudge )
     TameableComponent* const pTameable = pCreature->addComponent<TameableComponent>();
     TamingRosterComponent* const pRoster = pOwner->addComponent<TamingRosterComponent>();
     pTameable->restoreTamed( pOwner->getHandle(), Util::makeRecord( 10, 50 ) );
-    manager.getSubsystem<SceneNetLinkSubsystem>().markServerWorld();
+    manager.getSubsystem<SceneNetContextSubsystem>().markServerWorld();
 
     SW_EXPECT_FALSE( pTameable->tame( *pOwner ) );
     SW_EXPECT_FALSE( pTameable->feed( *pOwner ) );
@@ -182,7 +204,7 @@ SW_TEST_CASE( TamingTest, EvolutionSelectionAndRejectedData )
 {
     const auto makeText = []( const utf8* pEvolve )
     {
-        static constexpr const utf8* kPrefabs = "creaturePrefab=\"dev/prefabs/taming_wolf.prefab.xml\" controllerPrefab=\"dev/prefabs/tamed_controller.prefab.xml\" food=\"taming_meat\"";
+        static constexpr const utf8* kPrefabs = "creaturePrefab=\"dev/editor/prefabs/gameplay/taming_wolf.prefab.xml\" controllerPrefab=\"dev/editor/prefabs/gameplay/tamed_controller.prefab.xml\" food=\"taming_meat\"";
         fixed_string<1024> text;
         (void)formatTruncated( text, "<Taming><Species id=\"cub\" %#>%#</Species><Species id=\"grown\" %#/></Taming>", kPrefabs, pEvolve, kPrefabs );
         return text;
@@ -198,8 +220,10 @@ SW_TEST_CASE( TamingTest, EvolutionSelectionAndRejectedData )
     SW_EXPECT_TRUE( pYoung->findEvolution( 2, 59 ) == nullptr );
     SW_EXPECT_TRUE( pYoung->findEvolution( 2, 60 ) != nullptr );
 
+    SW_EXPECT_LOG( "XMLCatalog.UnknownReference" );
     TamingCatalog unknown;
     SW_EXPECT_FALSE( unknown.loadFromDetachedText( makeText( "<Evolve to=\"dragon\" level=\"2\"/>" ).c_str(), "test" ) );
+    SW_EXPECT_LOG( "TamingCatalog.EvolutionConditionUnsupported" );
     TamingCatalog unsupported;
     SW_EXPECT_FALSE( unsupported.loadFromDetachedText( makeText( "<Evolve to=\"grown\" trade=\"true\"/>" ).c_str(), "test" ) );
 }
@@ -220,6 +244,73 @@ SW_TEST_CASE( TamingTest, SeatsBelongToTheOwner )
     manager.update( GameSeconds{ 1.0f / 60.0f } );
     SW_EXPECT_TRUE( pSeat->allowsRider( owner ) );
     SW_EXPECT_FALSE( pSeat->allowsRider( stranger ) );
+}
+
+/** @brief [TamingTest] 되감기가 보관한 생물을 되살리면 기록은 한 번만 빠지고, 소환했거나 진화시킨 기록은 거절한다 */
+SW_TEST_CASE( TamingTest, RewoundStoreTakesTheRecordBackOnce )
+{
+    GameObjectManager            manager;
+    TamingRosterComponent* const pRoster = manager.createGameObject( hashed_string( "Owner" ) )->addComponent<TamingRosterComponent>();
+    TamedCreatureRecord          record  = Util::makeRecord( 10, 50 );
+    record._speciesID                    = hashed_string( "wolf" );
+    record._receipt                      = 7;
+    test::ReflectedFieldRead::edit<vector<TamedCreatureRecord>>( *pRoster, "_listRecord" ).push_back( record );
+
+    SW_EXPECT_FALSE( pRoster->takeBackStored( 7, hashed_string( "dire_wolf" ) ) ); // 진화시켰다
+    SW_EXPECT_FALSE( pRoster->takeBackStored( 8, hashed_string( "wolf" ) ) );
+    SW_EXPECT_TRUE( pRoster->getStoredCount() == 1 );
+    SW_EXPECT_TRUE( pRoster->takeBackStored( 7, hashed_string( "wolf" ) ) );
+    SW_EXPECT_TRUE( pRoster->getStoredCount() == 0 );
+    SW_EXPECT_FALSE( pRoster->takeBackStored( 7, hashed_string( "wolf" ) ) ); // 소환해 이미 없다
+}
+
+/** @brief [TamingTest] 보관해 지운 생물을 되감으면 기록이 빠져 생물은 하나뿐이고, 그 기록을 이미 썼으면 되살리지 않는다 */
+SW_TEST_CASE( TamingTest, RewoundStoreRevivesTheCreatureOrStaysGone )
+{
+    static constexpr const utf8* kCatalogID = "dev/editor/definitions/gameplay/taming_demo.taming.xml";
+    for ( const bool bUsedBeforeRewind : { false, true } )
+    {
+        GameObjectManager            manager;
+        GameObject* const            pOwner    = manager.createGameObject( hashed_string( "Owner" ) );
+        TamingRosterComponent* const pRoster   = pOwner->addComponent<TamingRosterComponent>();
+        GameObject* const            pCreature = manager.createGameObject( hashed_string( "Creature" ) );
+        pCreature->addComponent<SceneComponent>();
+        TimeClockComponent* const pClock    = pCreature->addComponent<TimeClockComponent>();
+        TameableComponent* const  pTameable = pCreature->addComponent<TameableComponent>();
+        pCreature->addComponent<RewindComponent>()->setUndoLifetime( true, false );
+        SW_REQUIRE_TRUE( test::ReflectedFieldRead::edit<AssetRef<TamingCatalog>>( *pRoster, "_catalogPath" ).assign( kCatalogID ) );
+        SW_REQUIRE_TRUE( test::ReflectedFieldRead::edit<AssetRef<TamingCatalog>>( *pTameable, "_catalogPath" ).assign( kCatalogID ) );
+        test::ReflectedFieldRead::edit<hashed_string>( *pTameable, "_speciesID" ) = hashed_string( "wolf" );
+        TamedCreatureRecord record                                                = Util::makeRecord( 10, 50 );
+        record._healthRatio                                                       = 0.5f;
+        pTameable->restoreTamed( pOwner->getHandle(), record );
+        const GameObjectHandle creature = pCreature->getHandle();
+        manager.beginPlay();
+        manager.update( GameSeconds{ 0.1f } );
+        manager.update( GameSeconds{ 0.1f } );
+
+        SW_REQUIRE_TRUE( pRoster->store( *pCreature ) );
+        manager.update( GameSeconds{ 0.1f } );
+        SW_EXPECT_EQUAL( 1, pRoster->getStoredCount() );
+        SW_EXPECT_FALSE( pRoster->store( *pCreature ) ); // 되감기가 꺼 둔 생물을 다시 담지 않는다
+        if ( bUsedBeforeRewind )
+            SW_REQUIRE_TRUE( pRoster->takeBackStored( pCreature->getObjectID(), hashed_string( "wolf" ) ) );
+
+        SW_EXPECT_TRUE( pClock->setTimeScale( -1.0f ) );
+        manager.update( GameSeconds{ 0.3f } );
+        manager.update( GameSeconds{ 0.1f } );
+        SW_EXPECT_EQUAL( 0, pRoster->getStoredCount() );
+        if ( bUsedBeforeRewind )
+        {
+            SW_EXPECT_NULL( manager.resolveGameObject( creature ) );
+        }
+        else
+        {
+            SW_REQUIRE_NOT_NULL( manager.resolveGameObject( creature ) );
+            SW_EXPECT_FALSE( pCreature->isDestroyed() );
+            SW_EXPECT_TRUE( pTameable->isTamed() && pTameable->getLoyalty() == 50 );
+        }
+    }
 }
 
 SW_TEST_FILE_END()

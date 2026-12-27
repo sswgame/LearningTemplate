@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- meshlet 컬링을 켠 바닥(automation/rendering/meshlet_culling). 기본 머티리얼에 define 하나를 더한다. -->
+<MaterialDef formatVersion="0" name="MeshletGround" _base="guid:0e23c2ee4018be638b51655cf03239d2">
+	<_permutations>
+		<_alwaysDefines>
+			<item>MATERIAL_MESHLET_CULLING</item>
+		</_alwaysDefines>
+	</_permutations>
+</MaterialDef>

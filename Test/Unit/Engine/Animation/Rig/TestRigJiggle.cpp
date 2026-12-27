@@ -2,7 +2,7 @@
 
 #include "Core/Math/MathUtil.h"
 
-#include "Engine/Animation/Rig/RigBodyInput.h"
+#include "Engine/Animation/Rig/RigCharacterInput.h"
 #include "Engine/Animation/Rig/RigIKSolver.h"
 #include "Engine/Animation/Rig/RigJiggleNode.h"
 #include "Engine/Animation/Rig/RigNode.h"
@@ -45,7 +45,7 @@ namespace
     /** @brief 끝 입자가 애니메이션 방향(+z)에서 벌어진 각(도)입니다. */
     float32 measureSwingDegrees( const sw::RigSpringChain& chain )
     {
-        const sw::float3 direction = ( chain.getParticles()[1] - chain.getParticles()[0] ).normalize();
+        const sw::float3 direction = ( chain.getParticles()[1] - chain.getParticles()[0] ).normalized();
         return sw::MathUtil::acos( sw::MathUtil::clamp( direction._z, -1.0f, 1.0f ) ) * sw::MathUtil::kRadianToDegree;
     }
 } // namespace
@@ -127,7 +127,7 @@ SW_TEST_CASE( RigJiggleTest, MaxSwingClampsDisplacement )
  */
 SW_TEST_CASE( RigJiggleTest, ImpulseLatchesOncePerFrame )
 {
-    sw::RigBodyInput input;
+    sw::RigCharacterInput input;
     input.addImpulse( sw::float3{ 1.0f, 0.0f, 0.0f } );
     input.addImpulse( sw::float3{ 0.0f, 2.0f, 0.0f } );
     SW_EXPECT_NEAR( 0.0f, input.getFrameImpulse()._x, 1e-6f );
@@ -137,7 +137,7 @@ SW_TEST_CASE( RigJiggleTest, ImpulseLatchesOncePerFrame )
     input.beginFrame();
     SW_EXPECT_NEAR( 0.0f, input.getFrameImpulse()._y, 1e-6f );
     input.setMotionScale( 5.0f );
-    SW_EXPECT_NEAR( sw::RigBodyInput::kMaxMotionScale, input.getMotionScale(), 1e-6f );
+    SW_EXPECT_NEAR( sw::RigCharacterInput::kMaxMotionScale, input.getMotionScale(), 1e-6f );
 }
 
 SW_TEST_FILE_END()

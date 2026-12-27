@@ -25,10 +25,7 @@ namespace sw
 {
     class AssetManager;
     class GameObjectManager;
-} // namespace sw
 
-namespace sw
-{
     struct AssetIdentityRules; // Engine/Data/Serialization/Reference/AssetDatabase.h — 엔진 이름 공간이다
     struct AssetIndexEntry;    // Engine/Data/Content/AssetIndex.h
 
@@ -56,7 +53,7 @@ namespace sw::editor
     {
     public:
         /** @brief 서브시스템 이름입니다(다른 선언의 의존 칸이 이 상수를 가리킨다). */
-        SW_SUBSYSTEM_NAME( "AssetHotReloadSubsystem" );
+        SW_SUBSYSTEM_NAME( "AssetHotReloadSubsystem", MemoryTag::Editor );
 
         /**
          * @brief 동시에 기억하는 바뀐 파일 수의 한도입니다. 넘으면 개별 파일을 알 수 없는 것으로 치고 전체를 다시 읽게 합니다.
@@ -81,12 +78,12 @@ namespace sw::editor
         AssetHotReloadSubsystem& operator=( const AssetHotReloadSubsystem& ) = delete;
 
         /**
-         * @brief 파일 감시를 시작하고 `Content/` · 작업 도메인 · 원본 도메인(`Content_Raw/`, 소스 트리에만 있다) 워치를 등록합니다.
+         * @brief 파일 감시를 시작하고 `Content/`(임포트 원본도 그 아래다) · 작업 도메인 워치를 등록합니다.
          * @return 감시자를 만들었으면 true 입니다. 콘텐츠 루트가 없으면(팩만 있는 실행) false 입니다.
          */
         [[nodiscard]] bool initialize();
 
-        /** @brief 워치를 해제하고 감시 스레드를 멈춥니다. 끝나지 않은 임포트 · 미룬 파일 · 답을 기다리는 덮어쓰기 질문의 원본은 다음 인스턴스에 맡긴다(`storePendingPaths`). */
+        /** @brief 워치를 해제하고 감시 스레드를 멈춥니다. 끝나지 않은 임포트 · 미룬 파일 · 미룬 연쇄 · 답을 기다리는 덮어쓰기 질문의 원본은 다음 인스턴스에 맡긴다(`storePendingPaths`). */
         void shutdown();
         /**
          * @brief 아직 반영하지 못한 바뀐 파일(@p listPath)을 호스트의 맡김 칸에 맡깁니다. 빈 목록이면 맡기지 않습니다.
@@ -103,10 +100,17 @@ namespace sw::editor
         void update();
 
         /**
-         * @brief `Content/` · 작업 도메인 · `Content_Raw/` 아래의 파일이나 폴더가 바뀔 때마다 하나씩 올라가는 번호입니다. 종류와 무관하게 만들기, 지우기, 이름 바꾸기, 고치기가 모두 해당합니다.
+         * @brief `Content/` · 작업 도메인 아래의 파일이나 폴더가 바뀔 때마다 하나씩 올라가는 번호입니다. 종류와 무관하게 만들기, 지우기, 이름 바꾸기, 고치기가 모두 해당합니다.
          * @details 디스크 목록을 가진 화면(콘텐츠 브라우저)은 지난번 번호와 다르면 목록을 다시 읽는다. 에디터 바깥(탐색기, git)의 변경도 센다.
          */
         uint64 getContentChangeSerial() const { return _contentChangeSerial; }
+        /** @brief @p diskPath 의 내용 해시가 @p inoutHash 와 다르면 true 이고 @p inoutHash 를 새 해시로 바꿉니다. 파일이 없으면 false 입니다(지운 파일은 다시 읽을 것이 없다). */
+        [[nodiscard]] static bool updateContentHash( const DiskPath& diskPath, uint64& inoutHash );
+        /**
+         * @brief 변경 번호 @p serial(`getContentChangeSerial`)이 @p inoutSeenSerial 과 다르면 @p diskPath 의 내용 해시를 @p inoutHash 와 견줘 바뀌었으면 true 입니다. 파일 하나를 보이는 창(효과 · 텍스처 미리보기)이 다시 읽을 때를 정한다.
+         * @details 파일을 읽지 못하면(쓰는 중이거나 아직 없다) 번호를 소비하지 않는다. 소비하면 같은 저장을 다시 보지 않아 다음 변경까지 갱신이 멈춘다.
+         */
+        [[nodiscard]] static bool pollContentChange( const DiskPath& diskPath, uint64 serial, uint64& inoutSeenSerial, uint64& inoutHash );
 
         /**
          * @brief 마지막으로 꺼낸(또는 버린) 뒤 바뀐 파일의 에셋 id(소문자)를 꺼내 비웁니다. 디스크 목록을 가진 화면이 바뀐 파일만 다시 읽게 합니다(언리얼 에셋 레지스트리의 증분 갱신).
@@ -173,7 +177,7 @@ namespace sw::editor
          *          한 번에 잡 하나만 돌고 다음 잡은 `update` 가 시작한다.
          * @param pfnImport 워커에서 부를 임포터입니다(`AssetReloadRoute::_pfnImportBatch`). nullptr 이면 원본이 아닌 바뀐 입력이고, 잡은 그 파일을 입력으로 적은 원본만 찾아 돌려준다.
          */
-        void requestSourceImport( string_view relativePath, AssetSourceBatchImporterFunc pfnImport );
+        void requestSourceImport( string_view relativePath, AssetSourceBatchImporterFunction pfnImport );
 
         /** @brief 임포트가 제 산출물이 아닌 파일을 덮게 되어 멈춘 원본 하나입니다(`AssetImportSummary::_listOverwriteRefused` 의 에디터 쪽 — 다시 올릴 임포터를 함께 든다). */
         struct OverwriteQuestion
@@ -187,7 +191,7 @@ namespace sw::editor
         [[nodiscard]] uint64 getOverwriteQuestionGeneration() const { return _overwriteQuestionGeneration; }
         /**
          * @brief 덮어쓰기 질문 전부에 답합니다(언리얼 임포트의 덮어쓰기 확인). 에디터 스레드에서만 부릅니다.
-         * @details @p bOverwrite 면 그 파일과 곁 `.meta` 를 지우고(`AssetImportDigestUtil::removeOverwriteTargets`) 원본을 다시 임포트에 올린다. 아니면 파일을 그대로 두고 질문을 닫는다.
+         * @details @p bOverwrite 면 그 파일과 곁 `.meta` 를 지우고(`AssetImportPipeline::removeOverwriteTargets`) 원본을 다시 임포트에 올린다. 아니면 파일을 그대로 두고 질문을 닫는다.
          */
         void answerOverwrite( bool bOverwrite );
         /**
@@ -241,6 +245,7 @@ namespace sw::editor
         /**
          * @brief @p relativePath 를 (펼쳐 넣는 종류면) 역색인에서 먼저 다시 읽고, 그것을 (사슬로) 펼쳐 넣는 에셋 가운데 캐시에 로드된 것을 의존 순서로 다시 읽고 씬에 알립니다.
          * @details 바뀐 에셋 자신이 아무 캐시에도 없어도 돈다 — 부모 머티리얼을 아무도 직접 쓰지 않아도 그것을 펼친 자식은 로드돼 있다. 순환은 계획이 오류로 멈춘다.
+         *          역색인의 첫 스캔이 끝나기 전이면 `_pendingCascade` 에 미루고 `update` 가 스캔 뒤에 돌린다 — 버리면 자식이 부모가 다시 바뀔 때까지 옛 내용으로 남는다.
          */
         void reloadDependents( const string& relativePath );
         /**
@@ -248,7 +253,7 @@ namespace sw::editor
          * @details 도장(크기 · 쓰기 시각)으로 비교하면 저장 바로 뒤 같은 틱에 같은 크기로 바깥에서 다시 쓴 파일을 "이미 반영" 으로 건너뛰었다. 내용으로 본다(`ContentHash::computeFile`).
          */
         [[nodiscard]] bool isAlreadyApplied( const string& relativePath ) const;
-        /** @brief 표의 칸이 "로드할 때 참조를 펼쳐 넣는다" 인 종류면 true 입니다(`AssetInlinesReferencesFunc`). */
+        /** @brief 표의 칸이 "로드할 때 참조를 펼쳐 넣는다" 인 종류면 true 입니다(`AssetInlinesReferencesFunction`). */
         [[nodiscard]] static bool shouldInlineReferences( string_view assetID );
         /** @brief @p route 의 캐시(빈 이름이면 리로드 함수를 가진 아무 캐시)가 그 에셋을 지금 들고 있으면 true 입니다. */
         [[nodiscard]] static bool isHeldInCaches( const AssetReloadRoute& route, const AssetID& assetID );
@@ -279,6 +284,7 @@ namespace sw::editor
         UniqueList<EditorAssetImportItem, string>                                        _queuedImport;                ///< 아직 잡에 싣지 않은 원본. 키는 소문자 경로다
         UniqueList<EditorAssetImportItem, string>                                        _runningImport;               ///< 지금 도는 잡의 원본(키는 같다)
         UniqueList<string>                                                               _deferredFile;                ///< 임포트가 도는 동안 미룬 바뀐 파일
+        UniqueList<string>                                                               _pendingCascade;              ///< 역색인의 첫 스캔을 기다리는 바뀐 파일(`reloadDependents`)
         vector<OverwriteQuestion>                                                        _listOverwriteQuestion;       ///< 답을 기다리는 덮어쓰기 질문(`answerOverwrite`)
         uint64                                                                           _overwriteQuestionGeneration; ///< `_listOverwriteQuestion` 이 바뀔 때마다 늘어난다
         uint8                                                                            _bImportInFlight      : 1;    ///< 잡을 시작했고 결과를 아직 안 가져왔다
@@ -291,7 +297,6 @@ namespace sw::editor
         Subscription                                                                     _contentWatch;                ///< 확장자와 무관한 감시 구독이다. 변경 번호와 바뀐 파일을 모은다
         Subscription                                                                     _scratchAssetWatch;           ///< 작업 도메인의 에셋 종류 감시 구독(`_assetWatch` 와 같은 처리)
         Subscription                                                                     _scratchContentWatch;         ///< 작업 도메인의 확장자와 무관한 감시 구독(`_contentWatch` 와 같은 처리)
-        vector<Subscription>                                                             _listSiblingRootWatch;        ///< 원본 뿌리(`AssetPaths::collectSiblingRoots`)마다 에셋 종류 · 확장자 무관 감시 구독 한 쌍. 원본을 고치면 다시 임포트한다
         uint64                                                                           _contentChangeSerial;
         UniqueList<string>                                                               _changedPath;       ///< 마지막 `takeChangedPaths` 뒤 바뀐 파일의 에셋 id(소문자). 묶음 하나가 수천 개다
         shared_ptr<const AssetIdentityRules>                                             _pIdentityRules;    ///< 정체성 규칙(`Config/Dev/AssetIdentity.json`) — 워커 읽기와 함께 든다. 못 읽으면 비었다

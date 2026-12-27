@@ -69,10 +69,7 @@ namespace sw
          */
         [[nodiscard]] static bool makeBorderFractions( const float4& uvRect, const float4& borderPixels, const float2& atlasPixelSize, float4& outBorder );
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @struct SpriteClipKey
      * @brief 클립의 트랜스폼 키입니다. 위치와 회전을 시간에 따라 움직이는 선택 트랙입니다.
@@ -92,10 +89,7 @@ namespace sw
         PROPERTY( Tooltip = "Rotation about Z at this key" )
         Radians _angle{};
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @struct SpriteClipAnimation
      * @brief 이름 붙은 프레임 구간 하나입니다(예: "run" = 프레임 4..7). 애니메이터의 `play( name )` 이 이 이름으로 구간을 찾습니다.
@@ -117,10 +111,7 @@ namespace sw
         PROPERTY( Tooltip = "What the range does at its end (Once or Loop; PingPong is rejected on load)" )
         LoopMode _loopMode{ LoopMode::Loop };
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class SpriteClipAsset
      * @brief `.sprite.xml` 하나입니다. 에디터(SpriteClipPanel)가 쓰고 런타임(SpriteComponent, SpriteAnimatorComponent)이 읽는 하나의 파서입니다.
@@ -142,7 +133,7 @@ namespace sw
             { kExtension, AssetSuffixRole::Plain },
         };
         /** @brief 이 에셋 종류입니다(등록은 `SpriteClipAsset.cpp` 의 `SW_ASSET_TYPE`). */
-        static constexpr AssetTypeDef kAssetType{ "SpriteClipAsset", kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} };
+        static constexpr AssetTypeDesc kAssetType{ "SpriteClipAsset", kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} };
 
         PROPERTY( Tooltip = "Atlas texture path" )
         AssetRef<Texture2D> _atlasPath;
@@ -160,10 +151,10 @@ namespace sw
         /** @brief 빈 클립을 만듭니다. */
         SpriteClipAsset();
 
-        /** @brief 에셋 id 의 클립을 읽습니다. OS 경로는 받지 않습니다(`loadFromDiskFile`). 빈 id 면 비우고 false, 읽지 못하면 false 이고 내용은 부르기 전 값 그대로입니다(`StagedRead`). */
+        /** @brief 에셋 id 의 클립을 읽습니다. OS 경로는 받지 않습니다(`loadFromFile`). 빈 id 면 비우고 false, 읽지 못하면 false 이고 내용은 부르기 전 값 그대로입니다(`StagedRead`). */
         [[nodiscard]] bool loadFromAsset( const AssetID& assetID );
         /** @brief 디스크 파일의 클립을 읽습니다. 에셋 id 로 풀지 않습니다(에디터 문서 · 도구 · 테스트용). 실패 규칙은 `loadFromAsset` 과 같습니다. */
-        [[nodiscard]] bool loadFromDiskFile( const DiskPath& diskPath );
+        [[nodiscard]] bool loadFromFile( const DiskPath& diskPath );
         /** @brief 파일로 씁니다(부모 폴더를 만듭니다). */
         [[nodiscard]] bool saveToFile( const AbsolutePath& absPath ) const;
         /** @brief XML 본문을 읽습니다. 구문이 틀렸거나, 모르는 속성 · 자식 · 읽지 못한 값이 있으면 false 이고 내용은 부르기 전 값 그대로입니다. */

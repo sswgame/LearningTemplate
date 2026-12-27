@@ -89,7 +89,7 @@ namespace sw
         slot._bInUse          = false;
         slot._bStolen         = false;
         slot._bWaitingForClip = false;
-        slot._playingID       = AudioPlayingID{};
+        slot._playingID       = SoundPlayingID{};
         slot._instanceIndex.reset();
     }
 

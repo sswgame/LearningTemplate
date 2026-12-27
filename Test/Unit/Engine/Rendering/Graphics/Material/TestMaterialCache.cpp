@@ -55,12 +55,12 @@ SW_TEST_CASE( MaterialCacheTest, DrawLeaseSkipsMissingFileAndReleasesOnDestroy )
     const size_t countBefore = cache.getCachedCount();
     const string   missingPath = "engine/test/vs10/missing.material.xml";
     {
-        const MaterialCache::Lease empty = cache.acquireForDraw( {} );
+        const MaterialCache::Handle empty = cache.acquireForDraw( {} );
         SW_EXPECT_TRUE( empty.get() == nullptr );
 
-        const MaterialCache::Lease lease = cache.acquireForDraw( missingPath );
+        const MaterialCache::Handle handle = cache.acquireForDraw( missingPath );
         SW_EXPECT_FALSE( cache.isCached( missingPath ) );
-        SW_EXPECT_TRUE( lease.getPath() != missingPath ); // 빠진 머티리얼 체커이거나(기본 에셋이 있으면) 빈 값이다
+        SW_EXPECT_TRUE( handle.getPath() != missingPath ); // 빠진 머티리얼 체커이거나(기본 에셋이 있으면) 빈 값이다
     }
     (void)cache.collectUnused( 0 ); // 누락 체커가 올라와 있으면 놓인 채 남는다
     SW_EXPECT_EQUAL( countBefore, cache.getCachedCount() );

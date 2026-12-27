@@ -42,4 +42,31 @@ SW_TEST_CASE( RenderTargetRegistryTest, OnlyPublishedHandlesAreReadable )
     SW_EXPECT_FALSE( registry.isPublished( RHITextureHandle{ 9 } ) );
 }
 
+/**
+ * @brief [RenderTargetRegistryTest] 읽기 요청은 요청 뒤에 프레임이 시작해야 나오고, 보는 첨부의 이름은 알리기를 멈추면 풀린다
+ * @details 톤맵이 주 출력에 바로 그리는 프레임은 목록의 첨부를 쓰지 않는다. 창이 알린 이름을 받은 프레임이 그 첨부를 쓴 뒤에만 읽어야 쓰인 적 없는 메모리를 복사하지 않는다.
+ */
+SW_TEST_CASE( RenderTargetRegistryTest, ReadbackWaitsForAFrameThatKeepsTheExtractedTarget )
+{
+    RenderTargetRegistrySubsystem registry;
+    SW_EXPECT_TRUE( registry.beginFrame() == hashed_string{} );
+
+    registry.setExtractedTarget( "TonemapColor" );
+    const uint32     serial = registry.requestReadback( RHITextureHandle{ 7 }, 0 );
+    RHITextureHandle texture;
+    uint32           mip         = 0;
+    uint32           takenSerial = 0;
+    SW_EXPECT_FALSE( registry.takeReadbackRequest( texture, mip, takenSerial ) );
+
+    SW_EXPECT_TRUE( registry.beginFrame() == hashed_string( "TonemapColor" ) );
+    SW_REQUIRE_TRUE( registry.takeReadbackRequest( texture, mip, takenSerial ) );
+    SW_EXPECT_EQUAL( serial, takenSerial );
+
+    for ( uint32 frame = 1; frame < RenderTargetRegistrySubsystem::kExtractedTargetFrames; ++frame )
+    {
+        SW_EXPECT_TRUE( registry.beginFrame() == hashed_string( "TonemapColor" ) );
+    }
+    SW_EXPECT_TRUE( registry.beginFrame() == hashed_string{} );
+}
+
 SW_TEST_FILE_END()

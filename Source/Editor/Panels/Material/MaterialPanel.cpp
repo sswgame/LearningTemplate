@@ -12,7 +12,7 @@
 #include "Editor/Common/Asset/Texture/TextureImporter.h"
 #include "Editor/Common/Config/EditorIconGlyphTable.h"
 #include "Editor/Common/GUI/EditorChrome.h"
-#include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"
+#include "Editor/Common/GUI/Panel/EditorPanelCollectionSubsystem.h"
 #include "Editor/Common/GUI/Panel/EditorPanelWatch.h"
 #include "Editor/Common/GUI/Panel/EditorPreviewPanel.h"
 #include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
@@ -76,7 +76,7 @@ namespace sw::editor
 
         /**
          * @brief 머티리얼 프로퍼티 하나를 타입에 맞는 위젯으로 그립니다. 바뀌었으면 true 입니다.
-         * @details 경우마다 짧은 `switch` 디스패처라 나누지 않습니다(`LongFunctions` 의 유지 기준). 타입을 더하면 `switch` 에 경우가 없다는 경고가 서므로 빠뜨릴 수 없습니다.
+         * @details 경우마다 짧은 `switch` 디스패처라 나누지 않습니다(`LongFunctions` 의 유지 기준). 전용 위젯을 적지 않은 타입은 값 글 칸으로 보입니다.
          */
         static bool drawTypedProperty( MaterialProperty& prop )
         {
@@ -97,7 +97,7 @@ namespace sw::editor
                     if ( StringUtil::tryParseBool( prop._value, bValue ) == false )
                         return drawUnreadableValue( pLabel, prop );
                     EditorWidgets::drawPropertyRowLabel( pLabel );
-                    if ( EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, pID, &bValue } ) )
+                    if ( EditorWidgets::drawToggle( { EditorToggleKind::Checkbox, pID, &bValue } ) )
                     {
                         prop._value = bValue ? "true" : "false";
                         return true;
@@ -145,7 +145,7 @@ namespace sw::editor
                             pPreview = entry._name.c_str();
                     }
                     bool bChanged{ false };
-                    if ( const EditorMenuScope combo = EditorWidgets::beginCombo( pLabel, pPreview ) )
+                    if ( const ScopedEditorMenu combo = EditorWidgets::beginCombo( pLabel, pPreview ) )
                     {
                         for ( const MaterialEnumEntry& entry : prop._listEnumEntry )
                         {
@@ -174,19 +174,7 @@ namespace sw::editor
                     prop._assetPath = texture.path();
                     return true;
                 }
-                case MaterialPropertyKind::Float4x4:
-                case MaterialPropertyKind::Uint:
-                case MaterialPropertyKind::Uint2:
-                case MaterialPropertyKind::Uint3:
-                case MaterialPropertyKind::Uint4:
-                case MaterialPropertyKind::Int2:
-                case MaterialPropertyKind::Int3:
-                case MaterialPropertyKind::Int4:
-                case MaterialPropertyKind::BitFlag:
-                case MaterialPropertyKind::ChannelMask:
-                case MaterialPropertyKind::Keyword:
-                case MaterialPropertyKind::Unknown:
-                case MaterialPropertyKind::Count:
+                default: // 전용 위젯이 없는 종류(행렬 · 부호 없는 정수 · 정수 벡터 · 비트 깃발 · 채널 마스크 · 키워드)는 값 글을 그대로 고친다
                 {
                     return EditorWidgets::drawTextField( pLabel, prop._value );
                 }
@@ -194,13 +182,13 @@ namespace sw::editor
         }
 
     public:
-        /** @brief 패널 id 입니다. 등록(`SW_EDITOR_PANEL`)과 조회(`EditorPanelRegistrySubsystem::findPanel<…>` · `setPanelOpen<…>`)가 모두 이 상수에서 온다. */
+        /** @brief 패널 id 입니다. 등록(`SW_EDITOR_PANEL`)과 조회(`EditorPanelCollectionSubsystem::findPanel<…>` · `setPanelOpen<…>`)가 모두 이 상수에서 온다. */
         static constexpr const utf8* kPanelID = "material";
 
         MaterialPanel();
 
         /** @brief 지난 그리기의 미리보기 평균 (R - B)(0..255)입니다. 지난 프레임에 그리지 않았으면 false 입니다(감시 값 `Editor.MaterialPreviewRedMinusBlue`). */
-        [[nodiscard]] bool findPreviewRedMinusBlue( float32& outValue ) const { return _model.findPreviewRedMinusBlue( outValue ); }
+        [[nodiscard]] bool tryGetPreviewRedMinusBlue( float32& outValue ) const { return _model.tryGetPreviewRedMinusBlue( outValue ); }
         /** @brief 미저장 편집 때문에 "그래도 바꿀까요?" 대답을 기다리는 중이면 true 입니다(감시 값 `Editor.MaterialSwitchPending`). */
         bool isWaitingForSwitchAnswer() const { return isSwitchConfirmPending(); }
 
@@ -217,7 +205,9 @@ namespace sw::editor
         void onPanelCollapsed() override { _model.beginFrame(); }
 
         /** @brief 미리보기 씬에 구 하나(`PreviewSubject`)를 스폰하고 카메라를 맞춥니다. */
-        void populatePreviewScene( Scene& scene ) override;
+        void        populatePreviewScene( Scene& scene ) override;
+        string_view getPreviewModel() const override { return _model.getPreviewModel(); }
+        void        setPreviewModel( string_view meshID ) override { _model.setPreviewModel( getPreviewScene(), meshID ); }
 
     private:
         /** @brief 문서를 읽어 내용을 채웁니다. 읽음 표시는 기반이 결과로 합니다(`EditorDocumentPanel::reloadDocument`). */
@@ -249,14 +239,10 @@ namespace sw::editor
         MaterialProperty                       _editedProperty;      ///< 프로퍼티 목록이 행마다 위젯으로 고치는 사본(`drawPropertyList` 안에서만 쓴다)
     };
 
-} // namespace sw::editor
-
-namespace sw::editor
-{
     SW_EDITOR_PANEL( MaterialPanel, MaterialPanel::kPanelID, EditorPanelCategory::Tool, Material );
     SW_AUTOMATION_PANEL_WATCH( editorMaterialPreviewRedMinusBlue, "Editor.MaterialPreviewRedMinusBlue",
                                "Mean (R - B) of the Material panel's sphere preview in the last frame (0..255; red materials are high)",
-                               MaterialPanel, &MaterialPanel::findPreviewRedMinusBlue, Render );
+                               MaterialPanel, &MaterialPanel::tryGetPreviewRedMinusBlue, Render );
     SW_AUTOMATION_PANEL_WATCH( editorMaterialDocumentIsWatchAsset, "Editor.MaterialDocumentIsWatchAsset",
                                "1 when the document open in the Material panel is gv_editorWatchAsset (tells a document switch that did not happen from a preview that did not follow)",
                                MaterialPanel, &EditorPreviewPanel::tryGetDocumentIsWatchAsset, Simulation );
@@ -280,7 +266,7 @@ namespace sw::editor
         , _previewRedMinusBlue{ 0.0f }
         , _editedProperty{}
     {
-        _model.registerDocumentEditRecorder( getDocumentEditRecorder() ); // 문서 편집 알림은 모델이 낸다(감사 E-16)
+        _model.setDocumentEditRecorder( getDocumentEditRecorder() ); // 문서 편집 알림은 모델이 낸다(감사 E-16)
     }
 
     void MaterialPanel::drawDocumentContent()
@@ -293,16 +279,16 @@ namespace sw::editor
 
         if ( getLoadedAssetPath().empty() )
         {
-            EditorWidgets::drawEmptyHint( SW_LOCKEY( "EditorMaterial", "OpenMaterialHint" ) );
+            drawEmptyState( SW_LOCKEY( "EditorMaterial", "OpenMaterialHint" ) );
             return;
         }
 
         // 문서 경로는 위의 문서 고르기 칸이 보인다 — 같은 경로를 한 줄 더 쓰지 않는다.
         // 글 단추 셋(다시 읽기 · 저장 · 선택에 적용)은 아이콘 단추 + 툴팁으로 줄인다(언리얼 머티리얼 에디터 툴바 · Godot 인스펙터 머리 줄과 같은 모양).
-        (void)drawDocumentFileButton( EditorDocumentFileAction::Reload, "material", SW_LOCKEY( "EditorMaterial", "ReloadTip" ), EditorButtonShape::Icon );
-        (void)drawDocumentFileButton( EditorDocumentFileAction::Save, "material", SW_LOCKEY( "EditorMaterial", "SaveTip" ), EditorButtonShape::Icon );
+        (void)drawDocumentFileButton( EditorDocumentFileAction::Reload, "material", SW_LOCKEY( "EditorMaterial", "ReloadTip" ), EditorButtonKind::Icon );
+        (void)drawDocumentFileButton( EditorDocumentFileAction::Save, "material", SW_LOCKEY( "EditorMaterial", "SaveTip" ), EditorButtonKind::Icon );
         ImGui::SameLine();
-        if ( EditorWidgets::drawButton( { EditorButtonShape::Icon, "##materialApply", false, SW_EDITOR_ICON( "Check" ), SW_LOCKEY( "EditorMaterial", "ApplyToSelectionTip" ) } ) )
+        if ( EditorWidgets::drawButton( { EditorButtonKind::Icon, "##materialApply", false, SW_EDITOR_ICON( "Check" ), SW_LOCKEY( "EditorMaterial", "ApplyToSelectionTip" ) } ) )
             applyLivePreview();
         drawPreview();
         // 렌더러가 그리는 미리보기 씬의 구 — 메인 뷰포트의 선택 오브젝트를 빌리지 않는다.
@@ -310,7 +296,7 @@ namespace sw::editor
         ImGui::SameLine();
         const float32 previewSide = kPreviewSide.toScreen();
         drawPreviewViewport( float2{ previewSide * kPreviewSceneAspect, previewSide }, false ); // 기즈모가 없다
-        EditorAutomationMarks::record( "material.previewScene" );
+        EditorAutomationTags::record( "material.previewScene" );
 
         EditorWidgets::drawPropertyRowLabel( SW_LOCKEY( "EdField", "NameAlt" ) );
         EditorWidgets::inputText( SW_WIDGET_ID( "##name" ), _model.editNameBuffer() );
@@ -322,7 +308,7 @@ namespace sw::editor
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorMaterial", "NameTip" ) );
         string shaderPath = _model.getShaderPath();
         {
-            const EditorChromeScope groupScope = EditorChrome::beginGroup(); // 슬롯은 항목 여럿이라 툴팁을 그룹 전체에 붙인다
+            const ScopedEditorChrome groupScope = EditorChrome::beginGroup(); // 슬롯은 항목 여럿이라 툴팁을 그룹 전체에 붙인다
             if ( EditorWidgets::drawAssetSlot( SW_LOCKEY( "EdWidget", "Shader" ), shaderPath, ShaderSourceAsset::kFileSuffix ) )
                 _model.setShaderPath( shaderPath );
         }
@@ -355,25 +341,25 @@ namespace sw::editor
             edited                        = source;
             MaterialProperty* const pProp = &edited;
             ++shownCount;
-            const EditorIDScope idScope( static_cast<int32>( propIndex ) );
+            const ScopedEditorID idScope( static_cast<int32>( propIndex ) );
             // 값 칸 휠클릭 = 기본값으로(R10) — 되돌리기 단추와 같은 조건 · 같은 모델 연산이다.
-            const bool        bModified     = isModified( *pProp );
-            EditorChromeScope resetGroup    = EditorWidgets::beginResetToDefaultGroup();
-            bool              bChanged      = drawTypedProperty( edited );
-            bool              bHovered      = false;
-            const bool        bResetByWheel = resetGroup.finishResetToDefaultGroup( bModified, bHovered );
-            EditorAutomationMarks::recordFormat( "material.property.%s", pProp->_name.c_str() );
+            const bool         bModified     = isModified( *pProp );
+            ScopedEditorChrome resetGroup    = EditorWidgets::beginResetToDefaultGroup();
+            bool               bChanged      = drawTypedProperty( edited );
+            bool               bHovered      = false;
+            const bool         bResetByWheel = resetGroup.finishResetToDefaultGroup( bModified, bHovered );
+            EditorAutomationTags::recordFormat( "material.property.%s", pProp->_name.c_str() );
             // 기본값과 다른 행만 되돌리기 단추를 둔다 — 인스펙터와 같은 공용 단추라 모양 · 툴팁이 같다.
             if ( bModified )
             {
-                const bool bResetPressed   = EditorWidgets::drawButton( { EditorButtonShape::Small, "##reset", false, SW_EDITOR_ICON( "Refresh" ), SW_LOCKEY( "EditorInspector", "ResetToDefaultTooltip" ) } );
+                const bool bResetPressed   = EditorWidgets::drawButton( { EditorButtonKind::Small, "##reset", false, SW_EDITOR_ICON( "Refresh" ), SW_LOCKEY( "EditorInspector", "ResetToDefaultTooltip" ) } );
                 const bool bResetRequested = bResetPressed || bResetByWheel;
                 if ( bResetRequested && _model.resetProperty( hashed_string( pProp->_name.c_str() ) ) )
                 {
                     applyLivePreview();
                     bChanged = false; // 되돌린 값이 사본의 값이다 — 위젯이 고친 사본을 다시 쓰지 않는다
                 }
-                EditorAutomationMarks::recordFormat( "material.reset.%s", pProp->_name.c_str() );
+                EditorAutomationTags::recordFormat( "material.reset.%s", pProp->_name.c_str() );
             }
             if ( bChanged && _model.setProperty( edited ) )
                 applyLivePreview();
@@ -405,7 +391,7 @@ namespace sw::editor
         {
             _previewInputs = inputs;
             _listPreviewVertex.clear();
-            _listPreviewVertex.reserve( static_cast<size_t>( 1 + kRingCount * kSegmentCount ) );
+            _listPreviewVertex.reserve( 1 + MathUtil::multiplySize( kRingCount, kSegmentCount ) );
             const auto addVertex = [&]( float32 nx, float32 ny )
             {
                 const float3 color = MaterialPreviewInputs::shadePoint( inputs, nx, ny );
@@ -427,7 +413,7 @@ namespace sw::editor
         const float32 side        = kPreviewSide.toScreen();
         const ImVec2  minPosition = ImGui::GetCursorScreenPos();
         EditorWidgets::dummy( EditorSize::measured( side, side ) );
-        EditorAutomationMarks::record( "material.preview" );
+        EditorAutomationTags::record( "material.preview" );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorMaterial", "PreviewTip" ) );
 
         ImDrawList*   pDrawList = ImGui::GetWindowDrawList();

@@ -2,12 +2,12 @@
  * @file ZoneTracker.h
  * @brief 지역 효과의 처리 길 하나입니다 — 입력(볼륨 겹침 · 표면 디딤 · 부딪힘 · 잠김)이 이번 프레임에 안에 있는 대상과 위치 값을 알리면, 진입 · 체류 · 이탈을 가려 모듈 처리기에 넘깁니다.
  * @details 볼륨(`ZoneVolumeComponent`)과 표면 접촉(`ZoneContactComponent`)이 각자 하나씩 들지만 처리는 이 클래스 하나다 — 플레이어 · NPC · 탈것 · 물리 바디가 같은 길을 지난다.
- *          대상마다 위치 값(`ZoneSample`)과 모듈마다의 기억(`ZoneModuleMemory` — 주기 · 조건 전환 · 지연)을 든다. 대상 역할(들어온 개체 · 탈것 · 탑승자 · 근처)을 풀어 처리기를 부르고,
+ *          대상마다 위치 값(`ZoneSample`)과 모듈마다의 기억(`ZoneBehaviorMemory` — 주기 · 조건 전환 · 지연)을 든다. 대상 역할(들어온 개체 · 탈것 · 탑승자 · 근처)을 풀어 처리기를 부르고,
  *          처리기가 부르는 동작은 출처(`volume:<이름>` · `surface:<종류>`)를 실어 Ability 디버거 · 동작 추적(`action.trace`)에 남는다. 진입 · 이탈 · 전환은 고정 용량 기록(`collectEventLog`)에도 든다.
  *          게임 스레드에서 틱 뒤에 부른다(물리 자리 읽기 · 동작이 오브젝트를 만들고 지운다).
  *          나타남(`setIgnoreSpawnInside`): 기본은 트리거 계약대로 안에서 생긴 대상도 진입이다. 켜면 활성자 볼륨과 같은 판정(`TriggerSpawnInterval`)으로 나타난 대상을
  *          나갈 때까지 대상으로 세지 않는다(진입 · 체류 없음) — 나갔다 다시 들어오면 진입이다.
- *          판정 자리: 대상 기록(진입 · 이탈 기록 포함)은 모든 넷 월드가 같이 하고, 처리기 사건은 모듈 종류의 판정 자리(`IZoneModuleProcessor::getAuthority`)가 이 월드를 고를 때만 낸다.
+ *          판정 자리: 대상 기록(진입 · 이탈 기록 포함)은 모든 넷 월드가 같이 하고, 처리기 사건은 모듈 종류의 판정 자리(`IZoneBehavior::getAuthority`)가 이 월드를 고를 때만 낸다.
  */
 #pragma once
 #include "Core/Base/Macros.h"
@@ -17,8 +17,8 @@
 #include "Core/String/Name/hashed_string.h"
 
 #include "Game/Framework/Runtime/Base/Trigger/TriggerComponent.h"
-#include "Game/Framework/Runtime/Gameplay/Zone/IZoneModuleProcessor.h"
-#include "Game/Framework/Runtime/Gameplay/Zone/ZoneCompiledModule.h"
+#include "Game/Framework/Runtime/Gameplay/Zone/IZoneBehavior.h"
+#include "Game/Framework/Runtime/Gameplay/Zone/ZoneCompiledBehavior.h"
 #include "Game/Framework/Runtime/Gameplay/Zone/ZoneOccupantIndex.h"
 
 #include "Foundation/Object/GameObjectHandle.h"
@@ -33,7 +33,7 @@ namespace sw
     enum class ZoneLogEvent : uint8
     {
         Enter = 0,
-        Exit
+        Exit,
     };
 
     /** @brief 지역 기록 한 줄입니다(진단 HUD 섹션 `zone`). */
@@ -60,9 +60,9 @@ namespace sw
         /** @brief 모듈 하나가 붙든 대상 하나입니다(들어온 개체의 역할을 푼 것 — 탑승자 · 탈것 · 근처). */
         struct ModuleTarget
         {
-            GameObjectHandle _target{};
-            ZoneModuleMemory _memory{};
-            uint32           _module{ 0 }; ///< 프로필 순서의 모듈 번호
+            GameObjectHandle   _target{};
+            ZoneBehaviorMemory _memory{};
+            uint32             _module{ 0 }; ///< 프로필 순서의 모듈 번호
         };
 
         /** @brief 대상 하나의 기록입니다. */
@@ -110,7 +110,7 @@ namespace sw
         {
             Enter = 0,
             Stay,
-            Exit
+            Exit,
         };
 
         /**
@@ -119,9 +119,9 @@ namespace sw
          */
         void updateModuleTargets( GameObjectManager& manager, const ZoneCompiledProfile& profile, const ActionSource& source, OccupantRecord& occupancy, bool bInside, float32 deltaTime );
         /** @brief 대상 하나에 모듈의 사건 @p event 를 넘깁니다. */
-        static void dispatch( GameObjectManager& manager, const ZoneCompiledModule& module, const ActionSource& source, const OccupantRecord& occupancy, GameObject& target, ZoneModuleMemory& memory, Event event, float32 deltaTime );
+        static void dispatch( GameObjectManager& manager, const ZoneCompiledBehavior& module, const ActionSource& source, const OccupantRecord& occupancy, GameObject& target, ZoneBehaviorMemory& memory, Event event, float32 deltaTime );
         /** @brief 모듈 @p module 의 대상 역할을 @p occupant 기준으로 풉니다. 근처 역할은 후보를 이 추적기의 작업 목록에 받는다. */
-        void resolveRoleTargets( GameObjectManager& manager, const ZoneCompiledModule& module, GameObject& occupant, vector<GameObject*>& outListTarget );
+        void resolveRoleTargets( GameObjectManager& manager, const ZoneCompiledBehavior& module, GameObject& occupant, vector<GameObject*>& outListTarget );
         void appendLog( const ActionSource& source, const OccupantRecord& occupancy, ZoneLogEvent event );
         /** @brief 안에 든 @p target 을 나타남으로 뺄지입니다(`setIgnoreSpawnInside`) — 이미 빠져 있었거나, 아직 대상이 아닌데 진입이 나타남에서 왔으면 뺀다(`_listSpawnHeldNext` 에 적는다). */
         bool holdSpawnedInside( const GameObject& target );

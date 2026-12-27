@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  꾸미기 씬의 거울(평면 반사). 시간을 멈추고 오브젝트(DressingMirror)를 켜고 끈 두 장을 견준다.
+  실행: App -scenario=dev/game/automation/shooter_3d/shooter_3d_dressing_mirror.scenario.xml -unattended
+-->
+<Scenario name="game.shooter_3d.shooter_3d_dressing_mirror" fixedDelta="0.0166667" timeoutFrames="1800" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+	<Launch variable="gv_firstScene" value="guid:07fd8e4827554f62a9809a466d2785c7"/>
+	<Launch variable="gv_renderScale" value="1"/>
+	<Variable name="gv_hubAutoPlay" value="0"/>
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
+	<Variable name="gv_timeScale" value="0"/>
+	<DevCommand line="camera.cut"/>
+	<Screenshot file="shooter_3d_dressing_mirror_on.ppm"/>
+	<DevCommand line="object.active DressingMirror 0"/>
+	<DevCommand line="camera.cut"/>
+	<Screenshot file="shooter_3d_dressing_mirror_off.ppm"/>
+	<Variable name="gv_timeScale" value="1"/>
+
+	<ExpectImagesDiffer first="shooter_3d_dressing_mirror_on.ppm" second="shooter_3d_dressing_mirror_off.ppm" region="0,0,1,1" minDiffering="0.01"/>
+	<Pass/>
+</Scenario>

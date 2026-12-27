@@ -13,13 +13,15 @@
 #include "Game/Framework/Kits/Feature/Online/Economy/Runtime/OfferCatalog.h"
 #include "Game/Framework/Kits/Feature/Online/Economy/Runtime/ReceiptBuyerToken.h"
 #include "Game/Framework/Kits/Feature/Online/Economy/Server/EconomyDeliveryRecord.h"
+#include "Game/Framework/Kits/Feature/Online/Economy/Server/EconomyMarketLogic.h"
 #include "Game/Framework/Kits/Feature/Online/Economy/Server/EconomyService.h"
 #include "Game/Framework/Kits/Feature/Online/Economy/Server/EconomyStoreLogic.h"
 #include "Game/Framework/Kits/Feature/Online/Economy/Server/Receipt/IReceiptValidator.h"
 #include "Game/Framework/Kits/Feature/Online/Economy/Server/Receipt/SteamReceiptValidator.h"
 #include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/LedgerAuditReport.h"
+#include "Game/Framework/Runtime/Gameplay/Inventory/ItemCatalog.h"
 #include "Game/Framework/Runtime/Online/Audit/Server/ServiceAuditLog.h"
-#include "Game/Framework/Runtime/Online/Ledger/Server/Ledger.h"
+#include "Game/Framework/Runtime/Online/Ledger/Server/LedgerStore.h"
 #include "Game/Framework/Runtime/Online/Scheduler/Server/ServiceScheduler.h"
 #include "Game/Framework/Runtime/Online/Store/Server/MemoryServiceStore.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceRecordCodec.h"
@@ -30,6 +32,7 @@
 #include "Unit/Dev/Features/Economy/Server/EconomyServiceTestAccess.h"
 #include "Unit/Game/Framework/Runtime/Online/Audit/Server/ServiceAuditTestCount.h"
 #include "Unit/Game/Framework/Runtime/Online/Cache/Server/MemoryCacheRig.h"
+#include "Unit/Game/Framework/Runtime/Online/Ledger/OpenLedgerPolicy.h"
 #include "Unit/Game/Framework/Runtime/Online/Ledger/Server/LedgerTestUtil.h"
 #include "Unit/Game/Framework/Runtime/Online/Store/Server/ServiceStoreEntryTestUtil.h"
 
@@ -40,9 +43,9 @@ using namespace sw;
 namespace
 {
     /** @brief 테스트의 경제 운영 값입니다(키트 설정 `_policy` — 코드 기본값이 없다). */
-    EconomyPolicy makeEconomyPolicy()
+    EconomySettings makeEconomyPolicy()
     {
-        EconomyPolicy policy;
+        EconomySettings policy;
         policy._withdrawalSpan       = Duration::fromMilliseconds( 604800000 );
         policy._refundCursorRetry    = Duration::fromMilliseconds( 30000 );
         policy._deliveryScanInterval = Duration::fromMilliseconds( 300000 );
@@ -76,6 +79,10 @@ namespace
     <Product store="fake" id="com.x.gold5"/>
     <Grant asset="cur.gold" amount="5"/>
   </Offer>
+  <Offer id="blade" payAmount="1200">
+    <Product store="fake" id="com.x.blade"/>
+    <Grant asset="item.blade" amount="1"/>
+  </Offer>
 </OfferCatalog>)";
 
     /** @brief 계정 @p _linkedAccount 만 제공자 "steam" 의 주체 "S1" 에 연동된 가짜 연동 조회입니다. */
@@ -99,16 +106,19 @@ namespace
         MemoryServiceDatabase _database;
         CurrencyCatalog       _currencies;
         OfferCatalog          _offers;
+        ItemCatalog           _items; ///< 상품 `blade` 가 주는 장비의 정의. 서비스는 이것과 대조해 상품 카탈로그를 받는다
         EconomyServiceResult  _lastServiceResult{}; ///< 마지막 `redeem` · `withdraw` 의 결과이다. 공통 범주면 응답은 뜻이 없다
 
         ReceiptFixture()
             : _database{}
             , _currencies{}
             , _offers{}
+            , _items{}
             , _lastServiceResult{}
         {
             SW_EXPECT_TRUE( _currencies.loadFromDetachedText( kCurrencyXML, "test" ) );
             SW_EXPECT_TRUE( _offers.loadFromDetachedText( kOfferXML, "test" ) );
+            SW_EXPECT_TRUE( _items.loadFromDetachedText( R"(<ItemCatalog><Item id="blade" category="Weapon" slot="MainHand" durability="40"/></ItemCatalog>)", "test" ) );
         }
 
         EconomyRedeemReply redeem( AccountID accountID, string_view transactionID = "tx1", ReceiptStatus status = ReceiptStatus::Valid, string_view productID = "com.x.gem100", bool bSandbox = false, bool bAcceptSandbox = false )
@@ -225,6 +235,30 @@ namespace
             journalKey.appendFormat( "test/spend/%#/%#", accountID, amount );
             test::LedgerTestUtil::spend( _database, accountID, assetID, amount, journalKey.view() );
         }
+
+        /** @brief 401 일 뒤 운영과 같은 분개 쓸기 규칙을 돌려 분개(감사 내역)를 모두 지웁니다. 공급 합은 이월로 남는다. */
+        void sweepJournal()
+        {
+            constexpr Duration    kRetention = Duration::fromSeconds( 401 * constant::time::kSecondsPerDay );
+            ServiceTTLRule        rule       = LedgerStore::makeJournalTTLRule( kRetention );
+            ServiceTTLSweepReport sweepReport;
+            SW_REQUIRE_TRUE( ServiceTTLRule::sweep( _database, rule, kNow + kRetention, 1000, 1000, sweepReport ) == ServiceStoreResult::Ok );
+            SW_REQUIRE_TRUE( sweepReport._deletedCount > 0 );
+            vector<ServiceRecord> listJournal;
+            SW_REQUIRE_TRUE( ServiceStoreTestAccess::listRecords( _database, LedgerStore::getJournalTable(), { "", "", 1000 }, listJournal ) == ServiceStoreResult::Ok );
+            SW_REQUIRE_TRUE( listJournal.empty() );
+        }
+
+        /** @brief 계정 @p accountID 를 탈퇴 정리와 같은 원장 길(묘비 · 소각 대기, 그 뒤 소각)로 지웁니다. */
+        void deleteAccount( AccountID accountID )
+        {
+            ServiceTransaction deletion;
+            LedgerStore::stageAccountDeletion( accountID, ( kNow + Duration::fromMilliseconds( 1 ) ).count(), deletion );
+            SW_REQUIRE_TRUE( _database.commit( deletion ) == ServiceStoreResult::Ok );
+            int32 burnedCount = 0;
+            SW_REQUIRE_TRUE( LedgerStore::burnDeletedAccounts( _database, ( kNow + Duration::fromMilliseconds( 2 ) ).count(), 8, burnedCount ) == ServiceStoreResult::Ok );
+            SW_EXPECT_EQUAL( 1, burnedCount );
+        }
     };
 
     /**
@@ -255,7 +289,7 @@ namespace
         {
             return ServiceStoreTestAccess::listRecords( _rig._database, table, query, outListRecord );
         }
-        ServiceStoreResult commit( const ServiceTransaction& transaction, ServiceCommitResponse* pOutInfo ) override
+        ServiceStoreResult commit( const ServiceTransaction& transaction, ServiceCommitResult* pOutInfo ) override
         {
             if ( _bCutDone == SW_FALSE )
             {
@@ -389,7 +423,8 @@ namespace
         EconomyReplySink         _sink;
         EconomyServiceResult     _lastServiceResult; ///< 마지막 `call` 의 결과이다
 
-        explicit EconomyServiceFixture( bool bAcceptSandbox = false, int32 redeemLimit = makeEconomyPolicy()._receiptRedeemLimit, const EconomyStashPolicy& stash = EconomyStashPolicy{} )
+        explicit EconomyServiceFixture( bool bAcceptSandbox = false, int32 redeemLimit = makeEconomyPolicy()._receiptRedeemLimit, const EconomyStashSettings& stash = EconomyStashSettings{},
+                                        const EconomyMarketSettings& market = EconomyMarketSettings{} )
             : _data{}
             , _store{ &_data._database }
             , _scheduler{}
@@ -404,15 +439,17 @@ namespace
             SW_EXPECT_TRUE( _registry.registerValidator( &_validator ) );
             _scheduler.initialize( _store, 1 );
             EconomyServiceDesc settings;
-            static_cast<EconomyPolicy&>( settings ) = makeEconomyPolicy();
+            static_cast<EconomySettings&>( settings ) = makeEconomyPolicy();
             settings._pScheduler                    = &_scheduler;
             settings._pCurrencyCatalog              = &_data._currencies;
             settings._pOfferCatalog                 = SharedAssetRef<OfferCatalog>::borrow( &_data._offers );
+            settings._pItemCatalog                  = &_data._items;
             settings._pReceiptRegistry              = &_registry;
             settings._bAcceptSandboxReceipts        = bAcceptSandbox ? SW_TRUE : SW_FALSE;
             settings._refundRecovery                = EconomyRefundRecoveryMode::Debt;
             settings._receiptRedeemLimit            = redeemLimit;
             settings._stash                         = stash;
+            settings._market                        = market;
             SW_EXPECT_TRUE( _service.initialize( _store, settings ) );
             _service.attachCache( _cache._router );
         }
@@ -482,10 +519,11 @@ namespace
             SW_EXPECT_TRUE( _registry.registerValidator( &_validator ) );
             _scheduler.initialize( store, 1 );
             EconomyServiceDesc settings;
-            static_cast<EconomyPolicy&>( settings ) = makeEconomyPolicy();
+            static_cast<EconomySettings&>( settings ) = makeEconomyPolicy();
             settings._pScheduler                    = &_scheduler;
             settings._pCurrencyCatalog              = &data._currencies;
             settings._pOfferCatalog                 = SharedAssetRef<OfferCatalog>::borrow( &data._offers );
+            settings._pItemCatalog                  = &data._items;
             settings._pReceiptRegistry              = &_registry;
             settings._deliveryScanInterval          = Duration::fromMilliseconds( 1000 );
             settings._deliveryAlarmMargin           = Duration::fromMilliseconds( 100 );
@@ -586,6 +624,11 @@ SW_TEST_CASE( EconomyReceiptsTest, RedeemGrantsEveryItemTimesItsQuantity )
                                                  ReceiptLineItem{ "com.x.gem100", 9 }
     } )
                         ._result == EconomyResult::AlreadyRedeemed ); // 같은 거래의 다른 내용은 더 지급하지 않는다
+    // 결함: 한 분개의 한도를 넘는 다시 보내기가 이미 준 주문을 "환불하라" 는 오류로 남겼다(기대하지 않은 오류 로그는 케이스가 진다).
+    SW_EXPECT_TRUE( rig.redeemItems( kBuyer, {
+                                                 ReceiptLineItem{ "com.x.gem100", LedgerConstant::kMaxAmount }
+    } )
+                        ._result == EconomyResult::AlreadyRedeemed );
     SW_EXPECT_EQUAL( int64( 300 ), rig.getBalanceOf( kBuyer ) );
     SW_EXPECT_EQUAL( int64( 50 ), rig.getBalanceOf( kBuyer, "cur.gold" ) );
 
@@ -642,21 +685,34 @@ SW_TEST_CASE( EconomyReceiptsTest, RedeemStaysSpentAfterTheJournalIsSwept )
     SW_REQUIRE_TRUE( rig.redeem( kBuyer )._result == EconomyResult::Ok );
     SW_REQUIRE_EQUAL( int64( 100 ), rig.getBalanceOf( kBuyer ) );
 
-    // 401 일 뒤 운영과 같은 분개 쓸기 규칙 — 분개(감사 내역)는 지워지고 공급 합은 이월로 남는다
-    constexpr Duration    kRetention = Duration::fromSeconds( 401 * constant::time::kSecondsPerDay );
-    ServiceTTLRule        rule       = Ledger::makeJournalTTLRule( kRetention );
-    ServiceTTLSweepReport sweepReport;
-    SW_REQUIRE_TRUE( ServiceTTLRule::sweep( rig._database, rule, kNow + kRetention, 1000, 1000, sweepReport ) == ServiceStoreResult::Ok );
-    SW_REQUIRE_TRUE( sweepReport._deletedCount > 0 );
-    vector<ServiceRecord> listJournal;
-    SW_REQUIRE_TRUE( ServiceStoreTestAccess::listRecords( rig._database, Ledger::getJournalTable(), { "", "", 1000 }, listJournal ) == ServiceStoreResult::Ok );
-    SW_REQUIRE_TRUE( listJournal.empty() );
-
+    rig.sweepJournal();
     SW_EXPECT_TRUE( rig.redeem( kBuyer )._result == EconomyResult::AlreadyRedeemed );
     SW_EXPECT_EQUAL( int64( 100 ), rig.getBalanceOf( kBuyer ) );
     LedgerAuditReport audit;
     SW_REQUIRE_TRUE( LedgerAuditReport::computeReport( rig._database, audit ) == ServiceStoreResult::Ok );
     SW_EXPECT_TRUE( audit.isBalanced() );
+}
+
+/** @brief [EconomyReceiptsTest] 분개가 지워진 뒤 다시 낸 영수증은 잔액이 상한에 차 새 지급이면 거절될 때도 AlreadyRedeemed 다(결함: 원장이 새 지급으로 보고 낸 상한 오류가 나갔다) */
+SW_TEST_CASE( EconomyReceiptsTest, SweptReceiptAtTheBalanceCapIsAlreadyRedeemed )
+{
+    ReceiptFixture rig;
+    SW_REQUIRE_TRUE( rig._currencies.loadFromDetachedText( R"(<CurrencyCatalog><Currency id="cur.gold"/><Currency id="cur.gem_paid" paid="true" cap="100"/></CurrencyCatalog>)", "test" ) );
+    SW_REQUIRE_TRUE( rig.redeem( kBuyer )._result == EconomyResult::Ok );
+    rig.sweepJournal();
+    SW_EXPECT_TRUE( rig.redeem( kBuyer )._result == EconomyResult::AlreadyRedeemed );
+    SW_EXPECT_EQUAL( int64( 100 ), rig.getBalanceOf( kBuyer ) );
+}
+
+/** @brief [EconomyReceiptsTest] 지급한 뒤 상품이 카탈로그에서 빠져도 다시 낸 영수증은 AlreadyRedeemed 다(결함: UnknownProduct 라 클라이언트가 거래를 마치지 못했다). 지급한 적 없는 거래는 그대로 UnknownProduct 다 */
+SW_TEST_CASE( EconomyReceiptsTest, RedeemedReceiptOfARemovedProductIsAlreadyRedeemed )
+{
+    ReceiptFixture rig;
+    SW_REQUIRE_TRUE( rig.redeem( kBuyer )._result == EconomyResult::Ok );
+    SW_REQUIRE_TRUE( rig._offers.loadFromDetachedText( R"(<OfferCatalog><Offer id="hat"><Price asset="cur.gold" amount="1"/><Grant asset="item.hat" amount="1"/></Offer></OfferCatalog>)", "test" ) );
+    SW_EXPECT_TRUE( rig.redeem( kBuyer )._result == EconomyResult::AlreadyRedeemed );
+    SW_EXPECT_TRUE( rig.redeem( kBuyer, "tx_never_granted" )._result == EconomyResult::UnknownProduct );
+    SW_EXPECT_EQUAL( int64( 100 ), rig.getBalanceOf( kBuyer ) );
 }
 
 /**
@@ -671,14 +727,9 @@ SW_TEST_CASE( EconomyReceiptsTest, AccountDeletionKeepsAuditBalancedAndReceiptAn
     SW_REQUIRE_TRUE( rig.redeem( kBuyer )._result == EconomyResult::Ok );
     SW_REQUIRE_EQUAL( int64( 100 ), rig.getBalanceOf( kBuyer ) );
 
-    ServiceTransaction deletion;
-    Ledger::stageAccountDeletion( kBuyer, ( kNow + Duration::fromMilliseconds( 1 ) ).count(), deletion );
-    SW_REQUIRE_TRUE( rig._database.commit( deletion ) == ServiceStoreResult::Ok );
-    int32 burnedCount = 0;
-    SW_REQUIRE_TRUE( Ledger::burnDeletedAccounts( rig._database, ( kNow + Duration::fromMilliseconds( 2 ) ).count(), 8, burnedCount ) == ServiceStoreResult::Ok );
-    SW_EXPECT_EQUAL( 1, burnedCount );
+    rig.deleteAccount( kBuyer );
     vector<LedgerBalance> listBalance;
-    SW_REQUIRE_TRUE( Ledger::listBalances( rig._database, LedgerHolder::makeAccount( kBuyer ), listBalance ) == ServiceStoreResult::Ok );
+    SW_REQUIRE_TRUE( LedgerStore::listBalances( rig._database, LedgerHolder::makeAccount( kBuyer ), listBalance ) == ServiceStoreResult::Ok );
     SW_EXPECT_TRUE( listBalance.empty() );
     LedgerAuditReport audit;
     SW_REQUIRE_TRUE( LedgerAuditReport::computeReport( rig._database, audit ) == ServiceStoreResult::Ok );
@@ -708,7 +759,7 @@ SW_TEST_CASE( EconomyReceiptsTest, AccountDeletionKeepsAuditBalancedAndReceiptAn
     SW_EXPECT_TRUE( rig.refund( "tx1", &listChange ) == EconomyResult::Ok );
     SW_EXPECT_TRUE( listChange.empty() );
     listBalance.clear();
-    SW_REQUIRE_TRUE( Ledger::listBalances( rig._database, LedgerHolder::makeAccount( kBuyer ), listBalance ) == ServiceStoreResult::Ok );
+    SW_REQUIRE_TRUE( LedgerStore::listBalances( rig._database, LedgerHolder::makeAccount( kBuyer ), listBalance ) == ServiceStoreResult::Ok );
     SW_EXPECT_TRUE( listBalance.empty() );
     SW_EXPECT_TRUE( rig.refund() == EconomyResult::AlreadyRefunded );
     SW_REQUIRE_TRUE( LedgerAuditReport::computeReport( rig._database, audit ) == ServiceStoreResult::Ok );
@@ -783,10 +834,11 @@ SW_TEST_CASE( EconomyReceiptsTest, ServiceRefusesLinkedBindingWithoutThePort )
     ServiceScheduler scheduler;
     scheduler.initialize( store, 1 );
     EconomyServiceDesc settings;
-    static_cast<EconomyPolicy&>( settings ) = makeEconomyPolicy();
+    static_cast<EconomySettings&>( settings ) = makeEconomyPolicy();
     settings._pScheduler                    = &scheduler;
     settings._pCurrencyCatalog              = &data._currencies;
     settings._pOfferCatalog                 = SharedAssetRef<OfferCatalog>::borrow( &data._offers );
+    settings._pItemCatalog                  = &data._items;
     settings._pReceiptRegistry              = &registry;
     settings._refundRecovery                = EconomyRefundRecoveryMode::Debt;
     MetricRegistry metricRegistry;
@@ -1005,6 +1057,169 @@ SW_TEST_CASE( EconomyReceiptsTest, PartialRefundRevokesOnlyItsUnits )
     SW_EXPECT_TRUE( audit.isBalanced() );
 }
 
+namespace
+{
+    /** @brief 현금으로 산 장비 `blade` 를 다루는 묶음입니다. */
+    struct EquipmentReceiptFixture : ReceiptFixture
+    {
+        EconomyRedeemReply redeemBlade( int64 quantity, uint64 randomRoll )
+        {
+            EconomyRedeemInput input;
+            input._receipt._storeName     = "fake";
+            input._receipt._transactionID = "tx1";
+            input._receipt._status        = ReceiptStatus::Valid;
+            input._accountID              = kBuyer;
+            input._now                    = kNow;
+            input._pItemCatalog           = &_items;
+            input._randomRoll             = randomRoll;
+            input._bRandomReady           = SW_TRUE;
+            input._receipt._listItem.push_back( ReceiptLineItem{ "com.x.blade", quantity } );
+            return redeemInput( _database, input );
+        }
+
+        /** @brief @p holder 가 지금 가진 장비 개체입니다. */
+        vector<LedgerAssetID> listOwnedItems( const LedgerHolder& holder )
+        {
+            vector<LedgerBalance> listBalance;
+            SW_EXPECT_TRUE( LedgerStore::listBalances( _database, holder, listBalance ) == ServiceStoreResult::Ok );
+            vector<LedgerAssetID> listBlade;
+            for ( const LedgerBalance& balance : listBalance )
+            {
+                if ( balance._assetID.getKind() == LedgerAssetKind::ItemInstance && balance._amount == 1 )
+                    listBlade.push_back( balance._assetID );
+            }
+            return listBlade;
+        }
+
+        /** @brief 구매자의 개체 @p assetID 를 @p to 로 옮깁니다. 창고로 보낼 때만 @p bOwnerStorage 를 켠다(귀속 장비). */
+        LedgerResult moveBlade( const LedgerAssetID& assetID, const LedgerHolder& to, string_view journalKey, bool bOwnerStorage )
+        {
+            LedgerTransferRequest request = LedgerTransferRequest::makeWithoutPolicy();
+            request._journalKey           = string( journalKey );
+            request._reason               = "test.move";
+            request._bOwnerStorage        = bOwnerStorage ? SW_TRUE : SW_FALSE;
+            request.addPosting( LedgerHolder::makeAccount( kBuyer ), to, assetID, 1 );
+            LedgerTransferResult moved;
+            return LedgerStore::executeTransfer( _database, request, moved );
+        }
+    };
+} // namespace
+
+/**
+ * @brief [EconomyReceiptsTest] 현금으로 산 장비는 귀속 개체로 한 번 들어온다. 같은 영수증을 다른 난수로 다시 내도 둘째 개체가 생기지 않고 남에게 넘길 수 없다
+ * @details 변이: 지급 난수를 영수증 레코드에 남기지 않으면 재전송이 다른 분개가 되어 처음 결과를 돌려주지 못한다.
+ */
+SW_TEST_CASE( EconomyReceiptsTest, RedeemedEquipmentIsBoundAndIssuedOnce )
+{
+    EquipmentReceiptFixture rig;
+    const LedgerHolder      buyer = LedgerHolder::makeAccount( kBuyer );
+    SW_REQUIRE_TRUE( rig.redeemBlade( 1, 0x1111 )._result == EconomyResult::Ok );
+    const vector<LedgerAssetID> listFirst = rig.listOwnedItems( buyer );
+    SW_REQUIRE_EQUAL( size_t( 1 ), listFirst.size() );
+    SW_EXPECT_EQUAL( int64( 0 ), rig.getBalanceOf( kBuyer, "item.blade" ) );
+    LedgerItemState state;
+    SW_REQUIRE_TRUE( LedgerStore::readItem( rig._database, listFirst[0], state ) == ServiceStoreResult::Ok );
+    SW_EXPECT_TRUE( state._bBound == SW_TRUE );
+    SW_EXPECT_NEAR( 40.0f, state._durability, 1.0e-4f );
+
+    const EconomyRedeemReply replayed = rig.redeemBlade( 1, 0x2222 );
+    SW_EXPECT_TRUE( replayed._result == EconomyResult::Ok );
+    SW_EXPECT_TRUE( replayed._bReplayed == SW_TRUE );
+    SW_EXPECT_TRUE( rig.listOwnedItems( buyer ) == listFirst );
+    SW_EXPECT_TRUE( rig.moveBlade( listFirst[0], LedgerHolder::makeAccount( kOther ), "test/move/other", false ) == LedgerResult::Invalid );
+}
+
+/** @brief [EconomyReceiptsTest] 분개가 보존 정리로 지워진 뒤 같은 장비 영수증을 다시 내면 AlreadyRedeemed 이고 개체가 늘지 않는다(결함: 이미 있는 개체를 다시 발행하려 해 잘못된 요청이 나갔다) */
+SW_TEST_CASE( EconomyReceiptsTest, RedeemedEquipmentStaysSpentAfterTheJournalIsSwept )
+{
+    EquipmentReceiptFixture rig;
+    const LedgerHolder      buyer = LedgerHolder::makeAccount( kBuyer );
+    SW_REQUIRE_TRUE( rig.redeemBlade( 1, 0x1111 )._result == EconomyResult::Ok );
+    const vector<LedgerAssetID> listFirst = rig.listOwnedItems( buyer );
+    SW_REQUIRE_EQUAL( size_t( 1 ), listFirst.size() );
+    rig.sweepJournal();
+
+    SW_EXPECT_TRUE( rig.redeemBlade( 1, 0x2222 )._result == EconomyResult::AlreadyRedeemed );
+    SW_EXPECT_TRUE( rig.listOwnedItems( buyer ) == listFirst );
+    LedgerAuditReport audit;
+    SW_REQUIRE_TRUE( LedgerAuditReport::computeReport( rig._database, audit ) == ServiceStoreResult::Ok );
+    SW_EXPECT_TRUE( audit.isBalanced() );
+}
+
+/** @brief [EconomyReceiptsTest] 탈퇴가 소각한 장비의 환불은 상태만 바꾸고 거두지 못했다는 경고를 남기지 않는다(운영이 거둘 것이 없다 — 남기면 기대하지 않은 경고로 진다) */
+SW_TEST_CASE( EconomyReceiptsTest, EquipmentRefundOfADeletedAccountIsQuiet )
+{
+    EquipmentReceiptFixture rig;
+    SW_REQUIRE_TRUE( rig.redeemBlade( 1, 0x1111 )._result == EconomyResult::Ok );
+    rig.deleteAccount( kBuyer );
+    SW_REQUIRE_TRUE( rig.listOwnedItems( LedgerHolder::makeAccount( kBuyer ) ).empty() );
+    SW_EXPECT_TRUE( rig.refund() == EconomyResult::Ok );
+    SW_EXPECT_TRUE( rig.refund() == EconomyResult::AlreadyRefunded );
+}
+
+/** @brief [EconomyReceiptsTest] 장비의 부분 환불은 개체를 하나씩 거두고 창고에 넣은 것도 거둔다. 모두 거둔 뒤 빚이 남지 않는다 */
+SW_TEST_CASE( EconomyReceiptsTest, EquipmentRefundTakesOneInstancePerUnit )
+{
+    EquipmentReceiptFixture rig;
+    const LedgerHolder      buyer = LedgerHolder::makeAccount( kBuyer );
+    const LedgerHolder      stash = EconomyStoreLogic::makeStashHolder( kBuyer );
+    SW_REQUIRE_TRUE( rig.redeemBlade( 2, 0x1111 )._result == EconomyResult::Ok );
+    const vector<LedgerAssetID> listOwned = rig.listOwnedItems( buyer );
+    SW_REQUIRE_EQUAL( size_t( 2 ), listOwned.size() );
+    SW_REQUIRE_TRUE( rig.moveBlade( listOwned[1], stash, "test/move/stash", true ) == LedgerResult::Ok );
+
+    SW_EXPECT_TRUE( rig.refundUnits( "r1", "com.x.blade", 1 ) == EconomyResult::Ok );
+    SW_EXPECT_EQUAL( size_t( 1 ), rig.listOwnedItems( buyer ).size() + rig.listOwnedItems( stash ).size() );
+    SW_EXPECT_TRUE( rig.refundUnits( "r1", "com.x.blade", 1 ) == EconomyResult::AlreadyRefunded );
+    SW_EXPECT_TRUE( rig.refundUnits( "r2", "com.x.blade", 1 ) == EconomyResult::Ok );
+    SW_EXPECT_TRUE( rig.listOwnedItems( buyer ).empty() );
+    SW_EXPECT_TRUE( rig.listOwnedItems( stash ).empty() );
+    SW_EXPECT_EQUAL( int64( 0 ), rig.getBalanceOf( kBuyer, "item.blade" ) );
+    LedgerAuditReport audit;
+    SW_REQUIRE_TRUE( LedgerAuditReport::computeReport( rig._database, audit ) == ServiceStoreResult::Ok );
+    SW_EXPECT_TRUE( audit.isBalanced() );
+}
+
+/** @brief [EconomyReceiptsTest] 이미 부서져 없는 장비의 환불은 빚을 만들지 않고 경고를 남긴다. 다시 온 환불은 멱등이다 */
+SW_TEST_CASE( EconomyReceiptsTest, MissingEquipmentIsNeverDebt )
+{
+    SW_EXPECT_LOG( "EconomyStoreLogic.EquipmentNotRecovered" );
+    EquipmentReceiptFixture rig;
+    SW_REQUIRE_TRUE( rig.redeemBlade( 1, 0x1111 )._result == EconomyResult::Ok );
+    const vector<LedgerAssetID> listOwned = rig.listOwnedItems( LedgerHolder::makeAccount( kBuyer ) );
+    SW_REQUIRE_EQUAL( size_t( 1 ), listOwned.size() );
+    SW_REQUIRE_TRUE( rig.moveBlade( listOwned[0], LedgerHolder::makeSink(), "test/move/broken", false ) == LedgerResult::Ok );
+
+    SW_EXPECT_TRUE( rig.refund() == EconomyResult::Ok );
+    SW_EXPECT_EQUAL( int64( 0 ), rig.getBalanceOf( kBuyer, "item.blade" ) );
+    SW_EXPECT_EQUAL( int64( 0 ), rig.getBalanceOf( kBuyer, listOwned[0].getText() ) );
+    SW_EXPECT_TRUE( rig.refund() == EconomyResult::AlreadyRefunded );
+}
+
+/** @brief [EconomyReceiptsTest] 청약철회는 손대지 않은 장비만 돌려받고, 손댄 것은 계정에 남긴다 */
+SW_TEST_CASE( EconomyReceiptsTest, WithdrawTakesOnlyUntouchedEquipment )
+{
+    EquipmentReceiptFixture rig;
+    const LedgerHolder      buyer = LedgerHolder::makeAccount( kBuyer );
+    SW_REQUIRE_TRUE( rig.redeemBlade( 2, 0x1111 )._result == EconomyResult::Ok );
+    const vector<LedgerAssetID> listOwned = rig.listOwnedItems( buyer );
+    SW_REQUIRE_EQUAL( size_t( 2 ), listOwned.size() );
+    LedgerItemState worn;
+    SW_REQUIRE_TRUE( LedgerStore::readItem( rig._database, listOwned[0], worn ) == ServiceStoreResult::Ok );
+    worn._durability = 12.0f;
+    ServiceTransaction wear;
+    SW_REQUIRE_TRUE( LedgerStore::stageItemState( rig._database, kBuyer, listOwned[0], worn, wear ) == ServiceStoreResult::Ok );
+    SW_REQUIRE_TRUE( rig._database.commit( wear ) == ServiceStoreResult::Ok );
+
+    const EconomyWithdrawReply withdrawn = rig.withdraw( kBuyer );
+    SW_EXPECT_TRUE( withdrawn._result == EconomyResult::Ok );
+    SW_REQUIRE_EQUAL( size_t( 1 ), withdrawn._listWithdrawn.size() );
+    SW_EXPECT_TRUE( withdrawn._listWithdrawn[0]._assetID == listOwned[1] );
+    const vector<LedgerAssetID> listLeft = rig.listOwnedItems( buyer );
+    SW_REQUIRE_EQUAL( size_t( 1 ), listLeft.size() );
+    SW_EXPECT_TRUE( listLeft[0] == listOwned[0] );
+}
+
 /** @brief [EconomyReceiptsTest] 상품을 말하지 않는 부분 환불(구글)은 상품 하나짜리 주문에만 맞는다. 줄이 여럿이면 거두지 않고 오류 로그를 남긴다 */
 SW_TEST_CASE( EconomyReceiptsTest, PartialRefundWithoutProductNeedsASingleLine )
 {
@@ -1162,7 +1377,7 @@ SW_TEST_CASE( EconomyReceiptsTest, ServiceRedeemsThroughTheValidator )
 /** @brief [EconomyReceiptsTest] 서비스: 창고를 바꾸는 요청은 멱등 키가 있어야 하고, 같은 키의 재시도는 한 번만 옮긴다. 로그인 전 요청은 거절한다 */
 SW_TEST_CASE( EconomyReceiptsTest, ServiceMovesTheStashOnce )
 {
-    EconomyStashPolicy stash;
+    EconomyStashSettings stash;
     stash._baseSlotCount     = 1;
     stash._slotsPerExpansion = 1;
     stash._maxExpansionCount = 1;
@@ -1357,9 +1572,9 @@ SW_TEST_CASE( EconomyReceiptsTest, DeliveryRecordRules )
     receipt._storeName     = "fake";
     receipt._transactionID = "tx1";
     ReceiptDeliveryTask task;
-    SW_EXPECT_FALSE( EconomyStoreLogic::makeDeliveryTask( receipt, task ) );
+    SW_EXPECT_FALSE( EconomyStoreLogic::tryMakeDeliveryTask( receipt, task ) );
     receipt._deliveryKey = "k";
-    SW_EXPECT_TRUE( EconomyStoreLogic::makeDeliveryTask( receipt, task ) );
+    SW_EXPECT_TRUE( EconomyStoreLogic::tryMakeDeliveryTask( receipt, task ) );
     SW_EXPECT_FALSE( task._recordKey.empty() );
 
     ServiceTransaction broken;
@@ -1412,10 +1627,11 @@ SW_TEST_CASE( EconomyReceiptsTest, RefundCursorSurvivesARestart )
     const auto         makeSettings = [&data]( ReceiptValidatorRegistry& registry, ServiceScheduler& scheduler )
     {
         EconomyServiceDesc settings;
-        static_cast<EconomyPolicy&>( settings ) = makeEconomyPolicy();
+        static_cast<EconomySettings&>( settings ) = makeEconomyPolicy();
         settings._pScheduler                    = &scheduler;
         settings._pCurrencyCatalog              = &data._currencies;
         settings._pOfferCatalog                 = SharedAssetRef<OfferCatalog>::borrow( &data._offers );
+        settings._pItemCatalog                  = &data._items;
         settings._pReceiptRegistry              = &registry;
         settings._refundRecovery                = EconomyRefundRecoveryMode::Debt;
         return settings;
@@ -1470,10 +1686,11 @@ SW_TEST_CASE( EconomyReceiptsTest, UnreadableRefundCursorHoldsThePolling )
     ServiceScheduler scheduler;
     scheduler.initialize( store, 1 );
     EconomyServiceDesc settings;
-    static_cast<EconomyPolicy&>( settings ) = makeEconomyPolicy();
+    static_cast<EconomySettings&>( settings ) = makeEconomyPolicy();
     settings._pScheduler                    = &scheduler;
     settings._pCurrencyCatalog              = &data._currencies;
     settings._pOfferCatalog                 = SharedAssetRef<OfferCatalog>::borrow( &data._offers );
+    settings._pItemCatalog                  = &data._items;
     settings._pReceiptRegistry              = &registry;
     settings._refundCursorRetry             = Duration::fromMilliseconds( 1000 );
     settings._refundRecovery                = EconomyRefundRecoveryMode::Debt;
@@ -1530,9 +1747,10 @@ SW_TEST_CASE( EconomyReceiptsTest, ServiceNeedsDependencies )
     MemoryServiceStore store{ &data._database };
     SW_EXPECT_FALSE( service.initialize( store, EconomyServiceDesc{} ) );
     EconomyServiceDesc settings;
-    static_cast<EconomyPolicy&>( settings ) = makeEconomyPolicy();
+    static_cast<EconomySettings&>( settings ) = makeEconomyPolicy();
     settings._pCurrencyCatalog              = &data._currencies;
     settings._pOfferCatalog                 = SharedAssetRef<OfferCatalog>::borrow( &data._offers );
+    settings._pItemCatalog                  = &data._items;
     SW_EXPECT_FALSE( service.initialize( store, settings ) ); // 회수 정책은 코드 기본값이 없다 — 설정 `_refundRecovery` 가 고른다
 }
 
@@ -1543,9 +1761,10 @@ SW_TEST_CASE( EconomyReceiptsTest, ServiceNeedsScheduler )
     ReceiptFixture     data;
     MemoryServiceStore store{ &data._database };
     EconomyServiceDesc settings;
-    static_cast<EconomyPolicy&>( settings ) = makeEconomyPolicy();
+    static_cast<EconomySettings&>( settings ) = makeEconomyPolicy();
     settings._pCurrencyCatalog              = &data._currencies;
     settings._pOfferCatalog                 = SharedAssetRef<OfferCatalog>::borrow( &data._offers );
+    settings._pItemCatalog                  = &data._items;
     settings._refundRecovery                = EconomyRefundRecoveryMode::Debt;
     MetricRegistry metricRegistry;
     EconomyService service{ metricRegistry };
@@ -1622,10 +1841,11 @@ SW_TEST_CASE( EconomyReceiptsTest, ShutdownAnswersAValidationInFlight )
     ServiceScheduler scheduler;
     scheduler.initialize( store, 1 );
     EconomyServiceDesc settings;
-    static_cast<EconomyPolicy&>( settings ) = makeEconomyPolicy();
+    static_cast<EconomySettings&>( settings ) = makeEconomyPolicy();
     settings._pScheduler                    = &scheduler;
     settings._pCurrencyCatalog              = &data._currencies;
     settings._pOfferCatalog                 = SharedAssetRef<OfferCatalog>::borrow( &data._offers );
+    settings._pItemCatalog                  = &data._items;
     settings._pReceiptRegistry              = &registry;
     settings._refundRecovery                = EconomyRefundRecoveryMode::Debt;
     MetricRegistry       metricRegistry;
@@ -1681,6 +1901,36 @@ SW_TEST_CASE( EconomyReceiptsTest, RedeemWindowIsPerAccount )
     (void)rig.redeem( kOther, "fake|com.x.gem100|tx4|ok" );
     SW_EXPECT_TRUE( rig._lastServiceResult.hasError( OnlineError::kUnavailable ) );
     SW_EXPECT_EQUAL( 0, countRedeemDeniedOf( rig._data._database, kOther ) ); // 세지 못한 거절은 한도 거절이 아니다
+}
+
+/** @brief [EconomyReceiptsTest] 거래소를 연 서비스는 틱에서 기간이 끝난 등록을 판 사람에게 돌려준다(판 사람이 거두지 않아도 된다) */
+SW_TEST_CASE( EconomyReceiptsTest, ServiceTickReturnsExpiredListings )
+{
+    EconomyMarketSettings market;
+    market._worldName           = "alpha";
+    market._priceCurrency       = "cur.gold";
+    market._minPrice            = 1;
+    market._maxPrice            = 100;
+    market._maxListingCount     = 1;
+    market._listingDuration     = Duration::fromHours( 1 );
+    market._expirySweepInterval = Duration::fromSeconds( 60 );
+    market._expirySweepMaxCount = 64;
+    EconomyServiceFixture rig{ false, makeEconomyPolicy()._receiptRedeemLimit, EconomyStashSettings{}, market };
+    test::LedgerTestUtil::grant( rig._data._database, test::OpenLedgerPolicy::get(), kBuyer, "item.hat", 1, "test/grant/hat" );
+    EconomyMarketInput input;
+    input._assetID    = LedgerAssetID::parseOrEmpty( "item.hat" );
+    input._listingID  = "l1";
+    input._journalKey = LedgerJournalKey::makeFromIdempotency( LedgerJournalKey::makeAccountScope( kBuyer ), 1, 1 );
+    input._amount     = 1;
+    input._price      = 10;
+    input._accountID  = kBuyer;
+    input._now        = kNow - Duration::fromHours( 2 );
+    EconomyPurchaseReply reply;
+    SW_REQUIRE_TRUE( EconomyMarketLogic::sell( rig._data._database, rig._data._currencies, market, input, reply ) == EconomyResult::Ok );
+    SW_EXPECT_EQUAL( int64( 0 ), rig._data.getBalanceOf( kBuyer, "item.hat" ) );
+    rig.poll();
+    SW_EXPECT_EQUAL( int64( 1 ), rig._data.getBalanceOf( kBuyer, "item.hat" ) );
+    SW_EXPECT_EQUAL( 0, rig._data._database.countRecords( EconomyMarketLogic::getListingTable() ) );
 }
 
 SW_TEST_FILE_END()

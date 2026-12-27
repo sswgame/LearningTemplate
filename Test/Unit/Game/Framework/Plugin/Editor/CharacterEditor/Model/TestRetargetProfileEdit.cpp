@@ -102,7 +102,7 @@ SW_TEST_CASE( RetargetProfileEditTest, AChainIsMadeOnlyWithBonesOnBothSides )
     profile.setSkeletonPaths( "a.skeleton.xml", "b.skeleton.xml" );
     profile.addChain( RetargetChain{ hashed_string( "Empty" ), {}, {}, false } );
     RetargetProfile reread;
-    SW_EXPECT_LOG( "Rig.Rig" );
+    SW_EXPECT_LOG( "XMLFields.EmptyList" );
     SW_EXPECT_FALSE( reread.loadFromDetachedText( profile.toXML(), "empty chain" ) ); // 이 모양이 왜 막혔는지 그대로 적어 둔다
 }
 
@@ -189,7 +189,7 @@ SW_TEST_CASE( RetargetProfileInspectionTest, MissingBonesAreNamedWithoutErrorLog
 
     const expected<void> noSource = RetargetProfileInspection::inspect( profile, nullptr, &skeleton, inspection );
     SW_REQUIRE_FALSE( noSource.has_value() );
-    SW_EXPECT_TRUE( noSource.error().message().find( "source skeleton" ) != std::string_view::npos );
+    SW_EXPECT_TRUE( noSource.error().message().find( "source skeleton" ) != string_view::npos );
 }
 
 // 뒤집힌 사슬 · 겹친 대상 본 · 본 하나짜리 IK 는 묶이지만 뜻대로 돌지 않는다 — 저장은 막지 않고 알린다.
@@ -232,7 +232,7 @@ SW_TEST_CASE( RetargetPreviewViewModelTest, OnlyASkeletonPathChangeIsStaleAndFra
     SW_EXPECT_FALSE( preview.isAnyReady() );
     float3  center{};
     float32 radius = 0.0f;
-    SW_EXPECT_FALSE( preview.findFrameSphere( center, radius ) );
+    SW_EXPECT_FALSE( preview.tryGetFrameSphere( center, radius ) );
 
     preview.applySkeletons( profile, &skeleton, &skeleton );
     SW_EXPECT_FALSE( preview.isStale( profile ) );
@@ -292,7 +292,7 @@ SW_TEST_CASE( RetargetPreviewViewModelTest, FrameSphereHoldsEveryBoneAndAMissing
 
     float3  center{};
     float32 radius = 0.0f;
-    SW_REQUIRE_TRUE( preview.findFrameSphere( center, radius ) );
+    SW_REQUIRE_TRUE( preview.tryGetFrameSphere( center, radius ) );
     SW_EXPECT_NEAR( 2.5f, center._y, 1e-4f ); // 본은 1 ~ 4 m 높이에 있다
     SW_EXPECT_NEAR( 1.5f * RetargetPreviewViewModel::kFramePadding, radius, 1e-4f );
 }

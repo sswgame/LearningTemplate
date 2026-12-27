@@ -17,6 +17,48 @@
 #include <iterator>
 #include <sstream>
 
+namespace sw
+{
+    /**
+     * @brief 이동 생성 횟수를 세는 원소입니다. @p kRelocatable 이 참인 쪽만 바이트로 옮겨도 된다고 올린다(아래 특수화) — 두 쪽은 그 표시만 다르다.
+     * @details 특수화는 `::sw` 에 있어야 해서 파일 이름공간 밖에 둔다.
+     */
+    template <bool kRelocatable>
+    struct VectorTestMoveProbe
+    {
+        static int32 s_moveCount;
+
+        int32 _value{ 0 };
+
+        explicit VectorTestMoveProbe( int32 value )
+            : _value{ value }
+        {
+        }
+
+        VectorTestMoveProbe( VectorTestMoveProbe&& other ) noexcept
+            : _value{ other._value }
+        {
+            ++s_moveCount;
+        }
+
+        VectorTestMoveProbe& operator=( VectorTestMoveProbe&& other ) noexcept
+        {
+            _value = other._value;
+            return *this;
+        }
+
+        ~VectorTestMoveProbe() {} // 사용자 소멸자 — 기본 판정(복사 · 소멸에 사용자 코드 없음)에서는 바이트로 옮기지 않는다
+    };
+
+    template <bool kRelocatable>
+    int32 VectorTestMoveProbe<kRelocatable>::s_moveCount{ 0 };
+
+    template <>
+    struct is_bitwise_relocatable<VectorTestMoveProbe<true>> : std::true_type
+    {
+    };
+} // namespace sw
+
 SW_TEST_FILE_BEGIN( TestVector )
 
 using namespace sw;
@@ -113,17 +155,17 @@ SW_TEST_CASE( VectorTest, ValueLifetimeAndMutation )
 {
     const int32 liveCountBefore = TrackedValue::s_liveCount; // 정적 칸 — 앞 케이스가 남긴 값에 기대지 않고 이 케이스의 몫만 본다
     {
-        sw::vector<TrackedValue> listValues{};
-        listValues.emplace_back( 10 );
-        listValues.emplace_back( 30 );
-        listValues.insert( listValues.begin() + 1, TrackedValue{ 20 } );
-        listValues.erase( listValues.begin() );
+        sw::vector<TrackedValue> listValue{};
+        listValue.emplace_back( 10 );
+        listValue.emplace_back( 30 );
+        listValue.insert( listValue.begin() + 1, TrackedValue{ 20 } );
+        listValue.erase( listValue.begin() );
 
-        sw::vector<TrackedValue> copiedValues{ listValues };
-        sw::vector<TrackedValue> movedValues{ std::move( copiedValues ) };
-        SW_EXPECT_EQUAL( 2u, movedValues.size() );
-        SW_EXPECT_EQUAL( 20, movedValues[0]._value );
-        SW_EXPECT_EQUAL( 30, movedValues[1]._value );
+        sw::vector<TrackedValue> listCopiedValue{ listValue };
+        sw::vector<TrackedValue> listMovedValue{ std::move( listCopiedValue ) };
+        SW_EXPECT_EQUAL( 2u, listMovedValue.size() );
+        SW_EXPECT_EQUAL( 20, listMovedValue[0]._value );
+        SW_EXPECT_EQUAL( 30, listMovedValue[1]._value );
     }
 
     SW_EXPECT_EQUAL( liveCountBefore, TrackedValue::s_liveCount );
@@ -529,32 +571,32 @@ SW_TEST_CASE( VectorTest, InlineStorageMoveKeepsElements )
  */
 SW_TEST_CASE( VectorTest, CopyAssignReusesElementStorage )
 {
-    sw::vector<sw::string> source;
-    source.emplace_back( "first-value-long-enough-to-leave-sso-behind" );
-    source.emplace_back( "second-value-long-enough-to-leave-sso-behind" );
+    sw::vector<sw::string> listSource;
+    listSource.emplace_back( "first-value-long-enough-to-leave-sso-behind" );
+    listSource.emplace_back( "second-value-long-enough-to-leave-sso-behind" );
 
-    sw::vector<sw::string> target;
-    target.emplace_back( "0123456789012345678901234567890123456789-old" ); // 소스보다 긴 버퍼
-    target.emplace_back( "0123456789012345678901234567890123456789-old" );
-    target.emplace_back( "third-that-goes-away" );
-    const utf8* pFirstBufferBefore = target[0].data();
+    sw::vector<sw::string> listTarget;
+    listTarget.emplace_back( "0123456789012345678901234567890123456789-old" ); // 소스보다 긴 버퍼
+    listTarget.emplace_back( "0123456789012345678901234567890123456789-old" );
+    listTarget.emplace_back( "third-that-goes-away" );
+    const utf8* pFirstBufferBefore = listTarget[0].data();
 
-    target = source;
-    SW_EXPECT_EQUAL( size_t( 2 ), target.size() );
-    SW_EXPECT_TRUE( target[0] == source[0] );
-    SW_EXPECT_TRUE( target[1] == source[1] );
+    listTarget = listSource;
+    SW_EXPECT_EQUAL( size_t( 2 ), listTarget.size() );
+    SW_EXPECT_TRUE( listTarget[0] == listSource[0] );
+    SW_EXPECT_TRUE( listTarget[1] == listSource[1] );
     // 대입이면 첫 원소의 버퍼가 그대로다 — 새로 만들었다면 주소가 바뀐다.
-    SW_EXPECT_TRUE_MSG( target[0].data() == pFirstBufferBefore, "복사 대입이 원소를 새로 만들었다 — 안의 힙 용량이 버려진다" );
+    SW_EXPECT_TRUE_MSG( listTarget[0].data() == pFirstBufferBefore, "복사 대입이 원소를 새로 만들었다 — 안의 힙 용량이 버려진다" );
 
     // 용량이 모자라면 늘린다.
-    sw::vector<sw::string> bigger;
+    sw::vector<sw::string> listBigger;
     for ( uint32 index = 0; index < 8; ++index )
     {
-        bigger.emplace_back( "value-long-enough-to-leave-sso-behind" );
+        listBigger.emplace_back( "value-long-enough-to-leave-sso-behind" );
     }
-    target = bigger;
-    SW_EXPECT_EQUAL( size_t( 8 ), target.size() );
-    SW_EXPECT_TRUE( target[7] == bigger[7] );
+    listTarget = listBigger;
+    SW_EXPECT_EQUAL( size_t( 8 ), listTarget.size() );
+    SW_EXPECT_TRUE( listTarget[7] == listBigger[7] );
 }
 
 /**
@@ -977,6 +1019,42 @@ SW_TEST_CASE( VectorTest, RelocatedOwnersKeepValuesAndLifetime )
         SW_EXPECT_EQUAL( 29, TrackedValue::s_liveCount );
     }
     SW_EXPECT_EQUAL( 0, TrackedValue::s_liveCount );
+}
+
+/**
+ * @brief [VectorTest] 바이트로 옮겨도 된다고 올린 형식은 벡터가 키울 때 이동 생성자를 부르지 않고(바이트 복사 한 번), 올리지 않은 형식은 원소마다 부른다
+ * @details 올린 형식의 이동 생성자가 불리면 판정이 키우기 길에 닿지 않는 것이고, 올리지 않은 형식이 불리지 않으면 자기 주소를 든 형식도 바이트로 옮겨진다.
+ */
+SW_TEST_CASE( VectorTest, GrowthCallsTheMoveConstructorOnlyForUnmarkedTypes )
+{
+    using Relocatable = sw::VectorTestMoveProbe<true>;
+    using Moved       = sw::VectorTestMoveProbe<false>;
+    static_assert( sw::is_bitwise_relocatable_v<Relocatable>, "특수화로 올린 형식" );
+    static_assert( sw::is_bitwise_relocatable_v<Moved> == false, "사용자 소멸자가 있어 기본 판정은 거짓" );
+    constexpr int32 kElementCount = 40;
+
+    // 채운 뒤 `reserve` 로만 키워 센다. 꽉 찬 `emplace_back` 은 새 원소를 임시로 만들어 옮기므로(인자가 자기 원소일 수 있다) 그 이동이 섞인다.
+    sw::vector<Moved> listMoved;
+    for ( int32 index = 0; index < kElementCount; ++index )
+    {
+        listMoved.emplace_back( index );
+    }
+    Moved::s_moveCount = 0;
+    listMoved.reserve( listMoved.capacity() * 2 );
+    SW_EXPECT_EQUAL( kElementCount, Moved::s_moveCount ); // 원소마다 이동 생성 한 번
+    SW_EXPECT_EQUAL( kElementCount - 1, listMoved.back()._value );
+
+    sw::vector<Relocatable> listRelocatable;
+    for ( int32 index = 0; index < kElementCount; ++index )
+    {
+        listRelocatable.emplace_back( index );
+    }
+    Relocatable::s_moveCount = 0;
+    listRelocatable.reserve( listRelocatable.capacity() * 2 );
+    SW_EXPECT_TRUE( Relocatable::s_moveCount == 0 || sw::kUsesStdContainers ); // std 저장은 이 판정을 모른다
+    SW_REQUIRE_EQUAL( static_cast<size_t>( kElementCount ), listRelocatable.size() );
+    SW_EXPECT_EQUAL( 0, listRelocatable.front()._value );
+    SW_EXPECT_EQUAL( kElementCount - 1, listRelocatable.back()._value ); // 바이트로 옮긴 값이 그대로다
 }
 
 /**

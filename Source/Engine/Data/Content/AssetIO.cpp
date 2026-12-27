@@ -15,6 +15,7 @@
 #include "Engine/Data/Content/AssetPaths.h"
 #include "Engine/Data/Content/AssetReadOrigin.h"
 #include "Engine/Data/Content/AssetReadRemapHook.h"
+#include "Engine/Data/Content/ContentHash.h"
 #include "Engine/Data/Content/CookJob.h"
 #include "Engine/Data/Content/Pack/PackManager.h"
 
@@ -47,9 +48,9 @@ namespace sw
          *          읽고, 루트 밖 폴더를 에셋으로 읽어야 하면 `AssetPaths::mountDiskDomain` 으로 붙인다. 예전에는 OS 절대 경로를 디스크에서 바로 읽고
          *          배포 구성만 루트 안 경로를 거절해, 잘못 넣은 호출이 Dev 테스트를 지나 Shipping 에서야 드러났다(2026-10-19 CI).
          */
-        bool shouldRejectOSPath( string_view relativePath )
+        bool rejectOSPath( string_view relativePath )
         {
-            if ( PathText::isAbsolutePath( relativePath ) == false )
+            if ( PathUtil::isAbsolutePath( relativePath ) == false )
                 return false;
             SW_LOG_ERROR_ID( "AssetIO.OSPathRejected", "'%#' is an OS path, not an asset id - read disk files through AssetIO::readTextFile / readBinaryFile or a loader's "
                                                        "*FromDiskFile entry, or mount the folder with AssetPaths::mountDiskDomain",
@@ -61,7 +62,7 @@ namespace sw
          * @brief 에셋 하나를 찾아 읽습니다. 순서는 텍스트 · 바이너리가 같습니다.
          * @param readFromDisk 디스크 절대 경로에서 읽는 방법.
          * @param readFromPack 마운트된 팩에서 읽는 방법(팩 매니저와 읽은 자리를 받을 곳 `pOutOrigin` 을 받는다. null 이면 담지 않는다).
-         * @details 인자는 에셋 id 하나다 — OS 경로는 오류로 거절한다(`shouldRejectOSPath`). 순서는 둘입니다. (1) 낱개 파일 우선이 켜져 있거나 붙인 디스크
+         * @details 인자는 에셋 id 하나다 — OS 경로는 오류로 거절한다(`rejectOSPath`). 순서는 둘입니다. (1) 낱개 파일 우선이 켜져 있거나 붙인 디스크
          *          도메인(`AssetPaths::mountDiskDomain`)이면 디스크, (2) 마운트된 팩. 붙인 도메인은 팩에 없으므로 (2) 를 보지 않는다.
          *          풀지 못한 id 를 작업 폴더 기준 경로로 다시 열어 보는 마지막 단계는 없앴다 — 에셋 id 가 아닌 것을 디스크에서 찾는 폴백이었다.
          *
@@ -76,7 +77,7 @@ namespace sw
         {
             const AssetReadRemapHook* const pHook = engine::findSubsystem<AssetReadRemapHook>();
             string                          remapped;
-            const bool                      bRemapActive = pHook != nullptr && CookJob::findCurrent() == nullptr;
+            const bool                      bRemapActive = pHook != nullptr && CookJob::isInsideJob() == false;
             if ( bRemapActive && pHook->tryResolve( relativePath, remapped ) )
             {
                 storage = std::move( remapped );
@@ -89,14 +90,14 @@ namespace sw
         [[nodiscard]] bool readAssetCommon( string_view requestedPath, AssetReadOrigin* pOutOrigin,
                                             const DiskReadFn& readFromDisk, const PackReadFn& readFromPack )
         {
-            if ( requestedPath.empty() || shouldRejectOSPath( requestedPath ) )
+            if ( requestedPath.empty() || rejectOSPath( requestedPath ) )
                 return false;
             string            remappedPath;
             const string_view relativePath = remapForRead( requestedPath, remappedPath );
             // 이 호스트가 읽지 않는 에셋 종류(전용 서버의 텍스처 · 셰이더 바이너리 · 오디오)는 없는 것으로 친다 — 서버 팩에는 들어 있지도 않다.
             if ( engine::getSubsystem<AssetPaths>().isExcludedForHost( relativePath ) )
                 return false;
-            if ( PathText::hasParentComponent( relativePath ) )
+            if ( PathUtil::hasParentComponent( relativePath ) )
             {
                 SW_LOG_WARNING_ID( "AssetIO.RefusingAssetIdWould", "Refusing asset id '%#' — '..' would leave the content root", relativePath );
                 return false;
@@ -110,13 +111,13 @@ namespace sw
                 // 0. 패치 팩(모드의 덮어쓰기)은 낱개 파일 위에 선다(`PackManager::hasPatchFile`) — 팩만 읽는 구성은 아래 2 의 우선순위가 이미 그렇다.
                 if ( pPackManager != nullptr && pPackManager->hasPatchPacks() )
                 {
-                    const string patchedKey = PathText::normalizePath( relativePath ).str();
+                    const string patchedKey = PathUtil::normalizePath( relativePath ).str();
                     if ( pPackManager->hasPatchFile( patchedKey ) && readFromPack( *pPackManager, patchedKey, pOutOrigin ) )
                         return true;
                 }
                 const optional<DiskPath> looseFile     = engine::getSubsystem<AssetPaths>().findLooseFile( relativePath );
                 const bool               bHasLoosePath = looseFile.has_value() && looseFile->empty() == false;
-                if ( bHasLoosePath && IContentFileSource::getCurrent().isFile( *looseFile ) )
+                if ( bHasLoosePath && engine::getSubsystem<AssetPaths>().getFileSource().isFile( *looseFile ) )
                 {
                     if ( pOutOrigin != nullptr )
                         *pOutOrigin = AssetReadOrigin::makeLooseFile( *looseFile );
@@ -127,14 +128,11 @@ namespace sw
                 return false;
 
             // 2. 마운트된 팩에서 O(1) 해시로 찾아 압축을 풀어 읽는다(엔진 밖이면 마운트된 팩이 없다)
-            const string normalizedKey = PathText::normalizePath( relativePath ).str();
+            const string normalizedKey = PathUtil::normalizePath( relativePath ).str();
             return pPackManager != nullptr && readFromPack( *pPackManager, normalizedKey, pOutOrigin );
         }
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     ContentSource AssetIO::getContentSource()
     {
         const PackManager* pPackManager = findPackManager();
@@ -143,18 +141,19 @@ namespace sw
 
     bool AssetIO::usesSource()
     {
-        return getContentSource() == ContentSource::Source || CookJob::findCurrent() != nullptr;
+        return getContentSource() == ContentSource::Source || CookJob::isInsideJob();
     }
 
-    bool AssetIO::readTextAsset( const AssetID& id, string& outText, AssetReadOrigin* pOutOrigin )
+    bool AssetIO::readTextAsset( const AssetID& id, string& outText, AssetReadOrigin* pOutOrigin, uint64* pOutContentHash )
     {
         const string_view relativePath = id.view();
-        const bool        bRead        = readAssetCommon(
+        vector<uint8>     bytes; // 해시와 쿠킹 입력은 파일의 바이트로 센다. BOM 을 뗀 글로 세면 디스크 해시(`ContentHash::computeFile`)와 어긋난다
+        const bool        bRead = readAssetCommon(
             relativePath, pOutOrigin,
-            [&outText]( const DiskPath& absPath )
-        { return IContentFileSource::getCurrent().readTextFile( absPath, outText ); },
-            [&outText]( const PackManager& packManager, string_view key, AssetReadOrigin* pOutPackOrigin )
-        { return packManager.readTextFile( key, outText, pOutPackOrigin ); } );
+            [&bytes]( const DiskPath& absPath )
+        { return engine::getSubsystem<AssetPaths>().getFileSource().readFile( absPath, ByteRange::whole(), bytes ); },
+            [&bytes]( const PackManager& packManager, string_view key, AssetReadOrigin* pOutPackOrigin )
+        { return packManager.readFile( key, ByteRange::whole(), bytes, pOutPackOrigin ); } );
         // 쿠킹 작업 안의 읽기는 그 작업의 입력이다. 쿠킹 세션 안인데 작업 밖이면 기록이 빠지므로 읽기가 실패한다(`CookJob`).
         // 찾지 못한 것도 입력이다(해시 없음) — 그 파일이 생기면 다시 베이크한다.
         if ( bRead == false )
@@ -162,17 +161,22 @@ namespace sw
             CookJob::recordMissingRead( id );
             return false;
         }
-        return CookJob::recordReadInput( id, reinterpret_cast<const uint8*>( outText.data() ), outText.size() );
+        StringUtil::assignTextWithoutBom( outText, bytes );
+        if ( pOutContentHash != nullptr )
+            *pOutContentHash = ContentHash::computeBytesHash( bytes );
+        return CookJob::recordReadInput( id, bytes.data(), bytes.size() );
     }
 
     bool AssetIO::readTextFile( const DiskPath& filePath, string& outText )
     {
-        if ( FileUtil::readTextFile( filePath, outText ).has_value() == false )
+        vector<uint8> bytes; // 기록은 BOM 을 떼기 전 바이트로 한다(`readTextAsset` 와 같다)
+        if ( FileUtil::readFile( filePath, bytes ).has_value() == false )
         {
             CookJob::recordMissingDiskRead( filePath );
             return false;
         }
-        return CookJob::recordDiskReadInput( filePath, reinterpret_cast<const uint8*>( outText.data() ), outText.size() );
+        StringUtil::assignTextWithoutBom( outText, bytes );
+        return CookJob::recordDiskReadInput( filePath, bytes.data(), bytes.size() );
     }
 
     bool AssetIO::readBinaryFile( const AbsolutePath& filePath, vector<uint8>& outBytes )
@@ -188,7 +192,7 @@ namespace sw
     bool AssetIO::readBinaryAsset( const AssetID& id, ByteRange range, vector<uint8>& outBytes )
     {
         const bool bWhole = range.isWhole();
-        if ( bWhole == false && CookJob::findCurrent() != nullptr )
+        if ( bWhole == false && CookJob::isInsideJob() )
         {
             SW_LOG_ERROR_ID( "AssetIO.RangeReadDuringCooking", "'%#' was read by range during cooking - a range cannot be recorded as a cook input; cookers read whole files", id.view() );
             outBytes.clear();
@@ -197,7 +201,7 @@ namespace sw
         const bool bRead = readAssetCommon(
             id.view(), nullptr,
             [&outBytes, range]( const DiskPath& absPath )
-        { return IContentFileSource::getCurrent().readFile( absPath, range, outBytes ); },
+        { return engine::getSubsystem<AssetPaths>().getFileSource().readFile( absPath, range, outBytes ); },
             [&outBytes, range]( const PackManager& packManager, string_view key, AssetReadOrigin* )
         { return packManager.readFile( key, range, outBytes ); } );
         if ( bRead == false )
@@ -242,11 +246,11 @@ namespace sw
             [&io, &handle, range, priority, &onComplete]( const DiskPath& absPath )
         {
             // 받은 완료(델리게이트 64 B)는 캡처에 담지 못해 요청과 같이 사는 공유 칸에 둔다(요청마다 한 번, 요청이 이미 할당한다).
-            handle = IContentFileSource::getCurrent().readAsync( io, absPath, range, priority,
-                                                                 SW_DELEGATE_LAMBDA( AsyncReadCompleteDelegate, [pOnComplete = make_shared<const AssetReadCompleteDelegate>( onComplete )]( AsyncReadResult& result )
+            handle = engine::getSubsystem<AssetPaths>().getFileSource().readAsync( io, absPath, range, priority,
+                                                                                   SW_DELEGATE_LAMBDA( AsyncReadCompleteDelegate, [pOnComplete = make_shared<const AssetReadCompleteDelegate>( onComplete )]( AsyncReadResult& result )
             {
                 if ( pOnComplete->isBound() )
-                    ( *pOnComplete )( result.isSucceeded(), result._bytes );
+                    ( *pOnComplete )( result.hasSucceeded(), result._bytes );
             } ) );
             return handle.isValid();
         },
@@ -261,11 +265,12 @@ namespace sw
     optional<uint64> AssetIO::findAssetSize( const AssetID& id )
     {
         optional<uint64> size;
+        // 찾았는지는 `size` 가 말한다.
         (void)readAssetCommon(
             id.view(), nullptr,
             [&size]( const DiskPath& absPath )
         {
-            const AsyncFileHandle file = IContentFileSource::getCurrent().open( absPath );
+            const AsyncFileHandle file = engine::getSubsystem<AssetPaths>().getFileSource().open( absPath );
             if ( file.isValid() == false )
                 return false;
             size = file.getSize();
@@ -296,13 +301,13 @@ namespace sw
     {
         const string_view relativeFolder = folderID.view();
         outListID.clear();
-        const bool bNotAssetID = relativeFolder.empty() || PathText::isAbsolutePath( relativeFolder ) || PathText::hasParentComponent( relativeFolder );
+        const bool bNotAssetID = relativeFolder.empty() || PathUtil::isAbsolutePath( relativeFolder ) || PathUtil::hasParentComponent( relativeFolder );
         if ( bNotAssetID )
         {
             SW_LOG_ERROR_ID( "AssetIO.CannotListAssetFolder", "Cannot list '%#' - an asset folder is a relative asset id without '..'", relativeFolder );
             return AssetFolderListing::Failed;
         }
-        const string folder = PathText::trimTrailingSlashes( PathText::normalizeSeparators( relativeFolder ) );
+        const string folder = PathUtil::trimTrailingSlashes( PathUtil::normalizeSeparators( relativeFolder ) );
 
         // 찾는 순서는 읽기와 같다 — 낱개 파일을 허용하면 디스크가 먼저(같은 이름이면 그 표기가 남는다), 그다음 우선순위 순서의 팩.
         vector<string>     listCandidate;
@@ -316,7 +321,7 @@ namespace sw
             for ( const DiskPath& diskFolder : listDiskFolder )
             {
                 vector<DiskPath> listDiskFile;
-                if ( IContentFileSource::getCurrent().collectFiles( diskFolder, listDiskFile ) == false )
+                if ( engine::getSubsystem<AssetPaths>().getFileSource().collectFiles( diskFolder, listDiskFile ) == false )
                 {
                     SW_LOG_ERROR_ID( "AssetIO.CannotListAssetFolder2", "Cannot list the asset folder '%#' (%#)", folder, diskFolder.str() );
                     return AssetFolderListing::Failed;
@@ -324,7 +329,7 @@ namespace sw
                 bFolderFound = true;
                 for ( const DiskPath& filePath : listDiskFile )
                 {
-                    listCandidate.push_back( PathText::joinPath( folder, PathText::getFileNamePart( filePath.str() ) ) );
+                    listCandidate.push_back( PathUtil::joinPath( folder, PathUtil::getFileNamePart( filePath.str() ) ) );
                 }
             }
         }

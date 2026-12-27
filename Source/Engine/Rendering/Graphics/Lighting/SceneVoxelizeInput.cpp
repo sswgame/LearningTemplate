@@ -9,7 +9,7 @@
 
 namespace sw
 {
-    bool SceneVoxelSource::isSamePaint( const SceneVoxelSource& other ) const
+    bool SceneVoxelSource::hasSameVoxelization( const SceneVoxelSource& other ) const
     {
         return _mesh == other._mesh && _contentID == other._contentID && _world == other._world && _firstIndex == other._firstIndex && _indexCount == other._indexCount &&
                _packedEmission == other._packedEmission && _pDynamicVertices == other._pDynamicVertices;
@@ -37,7 +37,7 @@ namespace sw
         _listEmissionPalette.clear();
         const auto addEmission = [this]( const SceneVoxelSource& source )
         {
-            if ( source.isPainted() && source._packedEmission != 0 )
+            if ( source.hasMesh() && source._packedEmission != 0 )
                 _listEmissionPalette.push_back( source._packedEmission );
         };
         for ( const SceneVoxelSource& source : getStaticSources() )

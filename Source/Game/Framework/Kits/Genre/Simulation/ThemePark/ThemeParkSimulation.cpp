@@ -5,6 +5,7 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/Constants.h"
 #include "Core/Base/Duration.h"
+#include "Core/Base/expected.h"
 #include "Core/Math/MathUtil.h"
 
 #include "Engine/Base/WorldOrigin.h"
@@ -27,10 +28,15 @@ namespace sw
 {
     namespace
     {
-        struct ThemeParkInternal
+        struct ThemeParkSimulationInternal
         {
-            static constexpr float32 kMinDivisor         = 1.0e-3f; ///< 걷는 시간 · 줄 방향 길이를 나눌 때 0 나누기를 막는 하한
-            static constexpr int32   kWanderSearchRadius = 8;       ///< 둘러볼 자리가 막혔으면 이 칸 수 안의 걸을 칸을 찾는다
+            static constexpr float32 kMinDivisor            = 1.0e-3f; ///< 걷는 시간 · 줄 방향 길이를 나눌 때 0 나누기를 막는 하한
+            static constexpr int32   kWanderSearchRadius    = 8;       ///< 둘러볼 자리가 막혔으면 이 칸 수 안의 걸을 칸을 찾는다
+            static constexpr float32 kStartHappiness        = 0.7f;    ///< 들어온 손님의 기분(0..1)
+            static constexpr float32 kArriveDistanceSquared = 1.0e-4f;
+            static constexpr float32 kExcitementPerAnimal   = 0.3f;
+            static constexpr float32 kMaxExcitement         = 10.0f;
+            static constexpr float32 kHabitatStep           = 0.1f; ///< 우리 손보기 한 번이 옮기는 구성의 양
 
             /**
              * @brief 줄 또는 탑승자 목록 하나가 손님과 맞는지 봅니다. 모든 id 는 그 놀이기구를 고른 손님이고, 그 상태이며, 다른 목록에 또 있지 않아야 합니다.
@@ -77,7 +83,7 @@ namespace sw
                 {
                     const ParkRide& ride        = listRide[rideIndex];
                     const bool      bListsValid = isGuestListValid( ride._listQueue, listGuest, static_cast<int32>( rideIndex ), ParkGuestState::Queuing, listListed ) &&
-                                             isGuestListValid( ride._listRider, listGuest, static_cast<int32>( rideIndex ), ParkGuestState::Riding, listListed );
+                                                  isGuestListValid( ride._listRider, listGuest, static_cast<int32>( rideIndex ), ParkGuestState::Riding, listListed );
                     if ( bListsValid == false )
                         return false;
                 }
@@ -89,14 +95,31 @@ namespace sw
                 }
                 return true;
             }
+
+            /** @brief 손님 수치 표입니다. 기분은 저절로 바뀌지 않고, 멀미는 0 에서 시작해 가라앉으며, 기력은 가득 차서 시작해 줄어듭니다. */
+            [[nodiscard]] static bool tryMakeNeedCatalog( const ThemeParkRules& rules, NeedCatalog& outCatalog )
+            {
+                NeedDef happiness{};
+                happiness._id         = ParkGuest::getHappinessName();
+                happiness._max        = 1.0f;
+                happiness._startRatio = kStartHappiness;
+                NeedDef nausea{};
+                nausea._id         = ParkGuest::getNauseaName();
+                nausea._max        = 1.0f;
+                nausea._startRatio = 0.0f;
+                nausea._rate       = -rules._nauseaRecoveryPerSecond;
+                NeedDef energy{};
+                energy._id   = ParkGuest::getEnergyName();
+                energy._max  = 1.0f;
+                energy._rate = -rules._energyDrainPerSecond;
+                return outCatalog.addNeed( happiness ) && outCatalog.addNeed( nausea ) && outCatalog.addNeed( energy );
+            }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     ThemeParkSimulation::ThemeParkSimulation()
         : _settings{}
+        , _needCatalog{}
         , _arrival{}
         , _pWallet{ nullptr }
         , _pLand{ nullptr }
@@ -108,7 +131,7 @@ namespace sw
 
     bool ThemeParkSimulation::initialize( const ThemeParkRules& settings, Wallet& wallet, const NavGrid& walkGrid )
     {
-        if ( ConfigRangeUtil::acceptRanges( settings, "ThemeParkSimulation" ) == false )
+        if ( ConfigRangeUtil::validateRanges( settings, "ThemeParkSimulation" ) == false )
             return false;
         const bool bPairsOk = settings._guestCashMin <= settings._guestCashMax && settings._guestMaxIntensityMin <= settings._guestMaxIntensityMax &&
                               settings._guestNauseaToleranceMin <= settings._guestNauseaToleranceMax;
@@ -117,14 +140,27 @@ namespace sw
             SW_LOG_ERROR_ID( "ThemePark.RefusedSettings", "ThemeParkSimulation: refused settings - a minimum is above its maximum (guest cash, intensity or nausea tolerance)" );
             return false;
         }
-        _settings  = settings;
-        _pWallet   = &wallet;
-        _pWalkGrid = &walkGrid;
+        NeedCatalog needCatalog;
+        if ( ThemeParkSimulationInternal::tryMakeNeedCatalog( settings, needCatalog ) == false )
+            return false;
+        _needCatalog = std::move( needCatalog );
+        _settings    = settings;
+        _pWallet     = &wallet;
+        _pWalkGrid   = &walkGrid;
         _listRide.clear();
         _listGuest.clear();
+        _listStaff.clear();
+        _listLitter.clear();
+        _listExhibit.clear();
+        _accidentPenalty     = 0.0f;
+        _litterCleaned       = 0;
+        _accidentCount       = 0;
+        _escapeCount         = 0;
+        _birthCount          = 0;
+        _mechanicRepairCount = 0;
         _arrival.reset();
         _runningCost.reset();
-        _stepCount = ParkStep{};
+        _stepCount = ParkStepCount{};
         _stepTimer = FixedStepTimer( settings._fixedStep, settings._maxFrameTime );
         _guestIDAllocator.restore( 1 );
         _totalVisitorCount = 0;
@@ -135,10 +171,9 @@ namespace sw
 
     void ThemeParkSimulation::update( GameSeconds frameTime )
     {
-        const int32 stepCount = _stepTimer.consume( frameTime );
-        for ( int32 stepIndex = 0; stepIndex < stepCount; ++stepIndex )
+        for ( const StepSeconds stepTime : _stepTimer.consume( frameTime ) )
         {
-            stepFixed( _stepTimer.getStep() );
+            stepFixed( stepTime );
         }
     }
 
@@ -151,7 +186,7 @@ namespace sw
     int32 ThemeParkSimulation::buildRide( const ParkRide& ride, int32 buildCost )
     {
         const bool bClaimLand = _pLand != nullptr && _landOwner != LandRegistry::kNoOwner && ride._footprintSize._x > 0.0f && ride._footprintSize._z > 0.0f;
-        if ( bClaimLand && _pLand->claimWorldRect( _landOwner, AbsolutePosition{ ride._footprintCenter }, ride._footprintSize, LandClaim::Blocking ) == false )
+        if ( bClaimLand && _pLand->claimWorldRect( _landOwner, AbsolutePosition{ ride._footprintCenter }, ride._footprintSize, LandTraversal::Blocking ) == false )
             return constant::invalid_index::kInt32;
         if ( _pWallet->trySpend( _settings._currency, MathUtil::max( 0, buildCost ) ) == false )
         {
@@ -168,9 +203,13 @@ namespace sw
         built._totalRiders = 0;
         built._totalIncome = 0;
         built._repairTimer.clear();
-        built._breakdownCount = 0;
-        built._capacity       = MathUtil::max( 1, built._capacity );
-        built._cycleTime      = MathUtil::max( Duration::fromSeconds( 1 ), built._cycleTime );
+        built._breakdownCount   = 0;
+        built._sinceInspection  = 0.0f;
+        built._bMechanicArrived = SW_FALSE;
+        built._bExhibit         = SW_FALSE; // 우리는 `buildExhibit` 만 켠다
+        built._bAnimalLoose     = SW_FALSE;
+        built._capacity         = MathUtil::max( 1, built._capacity );
+        built._cycleTime        = MathUtil::max( Duration::fromSeconds( 1 ), built._cycleTime );
         _listRide.push_back( built );
         updateParkRating();
         return static_cast<int32>( _listRide.size() ) - 1;
@@ -183,20 +222,9 @@ namespace sw
             return;
         ParkRide& ride = *pRide;
         ride._bOpen    = bOpen ? SW_TRUE : SW_FALSE;
-        if ( bOpen )
-            return;
         // 닫으면 줄이 흩어진다(타고 있는 손님은 이번 바퀴를 마저 돈다).
-        const vector<uint32> listQueued = ride._listQueue;
-        ride._listQueue.clear();
-        for ( const uint32 guestID : listQueued )
-        {
-            ParkGuest* pGuest = findGuest( guestID );
-            if ( pGuest != nullptr )
-            {
-                pGuest->_targetRideIndex = constant::invalid_index::kInt32;
-                chooseNextRide( *pGuest );
-            }
-        }
+        if ( bOpen == false )
+            scatterQueue( ride );
     }
 
     void ThemeParkSimulation::setRidePrice( int32 rideIndex, int32 price )
@@ -222,6 +250,7 @@ namespace sw
         guest._nauseaTolerance = nauseaTolerance;
         guest._state           = ParkGuestState::Walking;
         guest._walkTimer.clear(); // 다음 갱신에 바로 고른다
+        guest._needs.reset( _needCatalog );
         _pWallet->add( _settings._currency, _settings._entryFee );
         ++_totalVisitorCount;
         _listGuest.push_back( guest );
@@ -262,7 +291,7 @@ namespace sw
         {
             if ( guest._state == ParkGuestState::Left )
                 continue;
-            total += guest._happiness;
+            total += guest.getHappiness();
             ++guestCount;
         }
         return guestCount > 0 ? total / static_cast<float32>( guestCount ) : 0.0f;
@@ -289,9 +318,12 @@ namespace sw
         spawnGuests( deltaTime );
         runRides( step );
         updateGuests( deltaTime );
+        updateStaff( deltaTime );
+        updateExhibits( deltaTime );
+        _accidentPenalty = MathUtil::max( 0.0f, _accidentPenalty - _settings._accidentPenaltyRecovery * deltaTime );
 
-        // 운영비는 열린 놀이기구마다 분당 나간다.
-        float32 costPerSecond = 0.0f;
+        // 운영비는 열린 놀이기구와 직원마다 분당 나간다.
+        float32 costPerSecond = static_cast<float32>( _listStaff.size() ) * static_cast<float32>( _settings._staffWagePerMinute ) / static_cast<float32>( constant::time::kSecondsPerMinute );
         for ( const ParkRide& ride : _listRide )
         {
             if ( ride._bOpen == SW_TRUE )
@@ -330,7 +362,11 @@ namespace sw
         for ( size_t rideIndex = 0; rideIndex < _listRide.size(); ++rideIndex )
         {
             ParkRide& ride = _listRide[rideIndex];
-            ride._repairTimer.update( step );
+            ride._sinceInspection += step.count();
+            if ( ride._repairTimer.update( step ) )
+                ride._sinceInspection = 0.0f; // 정비공이 오지 않은 수리도 점검이다 — 고친 직후 사고 판정에 걸리지 않는다
+            if ( ride.isBroken() == false )
+                ride._bMechanicArrived = SW_FALSE;
 
             // 1) 도는 중이면 시간을 흘리고, 다 돌면 내린다.
             if ( ride._listRider.empty() == false )
@@ -348,27 +384,34 @@ namespace sw
                         continue;
                     float32 fun      = _settings._rideFunBase + ride._excitement * _settings._rideFunPerExcitement;
                     pGuest->_thought = ride._excitement >= _settings._greatRideExcitement ? ParkGuestThought::GreatRide : ParkGuestThought::None;
-                    if ( ride._intensity < pGuest->_minIntensity )
+                    if ( ride._bExhibit == SW_FALSE && ride._intensity < pGuest->_minIntensity )
                     {
                         fun *= _settings._tameRideFunScale;
                         pGuest->_thought = ParkGuestThought::TooTame;
                     }
-                    pGuest->_nausea = MathUtil::min( 1.0f, pGuest->_nausea + ride._nausea * _settings._nauseaPerRating );
-                    if ( pGuest->_nausea > pGuest->_nauseaTolerance )
+                    (void)pGuest->_needs.addValue( _needCatalog, ParkGuest::getNauseaName(), ride._nausea * _settings._nauseaPerRating );
+                    if ( pGuest->getNausea() > pGuest->_nauseaTolerance )
                     {
                         fun -= _settings._sickFunPenalty;
                         pGuest->_thought = ParkGuestThought::Sick;
                     }
-                    pGuest->_happiness = MathUtil::clamp( pGuest->_happiness + fun, 0.0f, 1.0f );
-                    pGuest->_energy    = MathUtil::max( 0.0f, pGuest->_energy - _settings._rideEnergyCost );
+                    (void)pGuest->_needs.addValue( _needCatalog, ParkGuest::getHappinessName(), fun );
+                    (void)pGuest->_needs.addValue( _needCatalog, ParkGuest::getEnergyName(), -_settings._rideEnergyCost );
                     ++pGuest->_rideCount;
                     pGuest->_position = ride._entrance;
                     pGuest->_state    = ParkGuestState::Walking;
+                    // 확률이 0 인 공원은 난수를 뽑지 않아 손님 흐름이 그대로다.
+                    if ( _settings._litterChance > 0.0f )
+                    {
+                        const bool bDropLitter = pGuest->_thought == ParkGuestThought::Sick || nextRandom() < _settings._litterChance;
+                        if ( bDropLitter )
+                            dropLitter( ride._entrance );
+                    }
                     chooseNextRide( *pGuest );
                 }
                 ride._totalRiders += static_cast<uint32>( listRider.size() );
-                // 확률이 0 인 공원은 난수를 뽑지 않아 손님 흐름이 그대로다.
-                if ( _settings._rideBreakdownChance > 0.0f && nextRandom() < _settings._rideBreakdownChance )
+                const bool bCanBreakDown = ride._bExhibit == SW_FALSE && _settings._rideBreakdownChance > 0.0f;
+                if ( bCanBreakDown && nextRandom() < _settings._rideBreakdownChance )
                 {
                     ride._repairTimer.start( _settings._rideRepairTime );
                     ++ride._breakdownCount;
@@ -377,8 +420,7 @@ namespace sw
             }
 
             // 2) 쉬고 있으면 줄 앞에서 정원만큼 태운다. 정비 중이면 줄은 기다린다(참을성이 다하면 스스로 떠난다).
-            const bool bStopped = ride._bOpen == SW_FALSE || ride.isBroken();
-            if ( bStopped || ride._listQueue.empty() )
+            if ( ride.isStopped() || ride._listQueue.empty() )
                 continue;
             const size_t         boardCount = MathUtil::min( ride._listQueue.size(), static_cast<size_t>( ride._capacity ) );
             const vector<uint32> listBoarding( ride._listQueue.begin(), ride._listQueue.begin() + static_cast<ptrdiff_t>( boardCount ) );
@@ -401,19 +443,27 @@ namespace sw
                 pGuest->_position = ride._entrance;
                 ride._listRider.push_back( guestID );
             }
-            if ( ride._listRider.empty() == false )
+            if ( ride._listRider.empty() )
+                continue;
+            const float32 inspectionInterval = _settings._inspectionInterval.toSecondsFloat32();
+            const bool    bInspected         = ride._bExhibit == SW_FALSE && inspectionInterval > 0.0f;
+            const bool    bOverdue           = bInspected && ride._sinceInspection > inspectionInterval;
+            const bool    bAccidentRoll      = bOverdue && _settings._accidentChance > 0.0f;
+            if ( bAccidentRoll && nextRandom() < _settings._accidentChance )
+                crashRide( ride );
+            else
                 ride._cycleTimer.start( ride._cycleTime );
         }
     }
 
     void ThemeParkSimulation::updateGuests( float32 deltaTime )
     {
+        const NeedEnvironment environment{};
         for ( ParkGuest& guest : _listGuest )
         {
             if ( guest._state == ParkGuestState::Left )
                 continue;
-            guest._energy = MathUtil::max( 0.0f, guest._energy - _settings._energyDrainPerSecond * deltaTime );
-            guest._nausea = MathUtil::max( 0.0f, guest._nausea - _settings._nauseaRecoveryPerSecond * deltaTime );
+            guest._needs.advance( _needCatalog, deltaTime, environment ); // 멀미가 가라앉고 기력이 준다
 
             switch ( guest._state )
             {
@@ -421,7 +471,7 @@ namespace sw
                 case ParkGuestState::Leaving:
                 {
                     (void)guest._walkTimer.update( GameSeconds{ deltaTime } ); // 도착은 아래 isActive 로 본다
-                    const float32 progress = 1.0f - guest._walkTimer.getRemaining() / MathUtil::max( ThemeParkInternal::kMinDivisor, guest._walkDuration.toSecondsFloat32() );
+                    const float32 progress = 1.0f - guest._walkTimer.getRemaining() / MathUtil::max( ThemeParkSimulationInternal::kMinDivisor, guest._walkDuration.toSecondsFloat32() );
                     guest._position        = float3::lerpDelta( guest._walkFrom, guest._walkTo, MathUtil::saturate( progress ) );
                     if ( guest._walkTimer.isActive() )
                         break;
@@ -430,7 +480,7 @@ namespace sw
                     {
                         const float3 next = guest._listWalkPoint.front();
                         guest._listWalkPoint.erase( guest._listWalkPoint.begin() );
-                        startWalkLeg( guest, next, Duration::fromSeconds( ThemeParkInternal::kMinDivisor ) );
+                        startWalkLeg( guest, next, Duration::fromSeconds( ThemeParkSimulationInternal::kMinDivisor ) );
                         break;
                     }
                     if ( guest._state == ParkGuestState::Leaving )
@@ -442,8 +492,8 @@ namespace sw
                                              _listRide[static_cast<size_t>( guest._targetRideIndex )]._bOpen == SW_TRUE;
                     if ( bTargetOpen )
                     {
-                        guest._state     = ParkGuestState::Queuing;
-                        guest._queueTime = 0.0f;
+                        guest._state = ParkGuestState::Queuing;
+                        guest._queueWait.start();
                         _listRide[static_cast<size_t>( guest._targetRideIndex )]._listQueue.push_back( guest._id );
                     }
                     else
@@ -454,13 +504,12 @@ namespace sw
                 }
                 case ParkGuestState::Queuing:
                 {
-                    guest._queueTime += deltaTime;
-                    guest._happiness = MathUtil::max( 0.0f, guest._happiness - _settings._queueUnhappinessPerSecond * deltaTime );
-                    if ( guest._queueTime > _settings._queuePatience )
+                    (void)guest._needs.addValue( _needCatalog, ParkGuest::getHappinessName(), -_settings._queueUnhappinessPerSecond * deltaTime );
+                    if ( guest._queueWait.advance( deltaTime, _settings._queuePatience ) )
                     {
                         leaveQueue( guest );
-                        guest._thought   = ParkGuestThought::QueueTooLong;
-                        guest._happiness = MathUtil::max( 0.0f, guest._happiness - _settings._queueGiveUpUnhappiness );
+                        guest._thought = ParkGuestThought::QueueTooLong;
+                        (void)guest._needs.addValue( _needCatalog, ParkGuest::getHappinessName(), -_settings._queueGiveUpUnhappiness );
                         chooseNextRide( guest );
                         break;
                     }
@@ -491,20 +540,31 @@ namespace sw
     void ThemeParkSimulation::chooseNextRide( ParkGuest& guest )
     {
         // 떠날 때인지 판단한다. 지쳤거나, 기분이 바닥이거나, 멀미가 심하거나, 돈이 바닥이면 떠난다.
-        if ( guest._energy < _settings._leaveEnergy )
+        if ( guest.getEnergy() < _settings._leaveEnergy )
         {
             sendHome( guest, ParkGuestThought::Tired );
             return;
         }
-        if ( guest._happiness < _settings._leaveHappiness )
+        if ( guest.getHappiness() < _settings._leaveHappiness )
         {
             sendHome( guest, guest._thought );
             return;
         }
-        if ( guest._nausea > _settings._leaveNausea )
+        if ( guest.getNausea() > _settings._leaveNausea )
         {
             sendHome( guest, ParkGuestThought::Sick );
             return;
+        }
+
+        // 길의 쓰레기를 보면 기분이 상한다.
+        const float32 litterRadiusSquared = _settings._litterRadius * _settings._litterRadius;
+        for ( const float3& litter : _listLitter )
+        {
+            if ( float3::getDistanceSquared( guest._position, litter ) > litterRadiusSquared )
+                continue;
+            (void)guest._needs.addValue( _needCatalog, ParkGuest::getHappinessName(), -_settings._litterUnhappiness );
+            guest._thought = ParkGuestThought::DirtyPaths;
+            break;
         }
 
         const int32      previousRide = guest._targetRideIndex;
@@ -514,14 +574,14 @@ namespace sw
         for ( size_t rideIndex = 0; rideIndex < _listRide.size(); ++rideIndex )
         {
             const ParkRide& ride = _listRide[rideIndex];
-            if ( ride._bOpen == SW_FALSE || ride.isBroken() )
+            if ( ride.isStopped() )
                 continue;
             if ( ride._intensity > guest._maxIntensity )
             {
                 lastReject = ParkGuestThought::TooIntense;
                 continue;
             }
-            if ( guest._nausea + ride._nausea * _settings._nauseaPerRating > guest._nauseaTolerance )
+            if ( guest.getNausea() + ride._nausea * _settings._nauseaPerRating > guest._nauseaTolerance )
             {
                 lastReject = ParkGuestThought::Sick;
                 continue;
@@ -544,7 +604,7 @@ namespace sw
             }
 
             float32 score = ride._excitement + nextRandom() * _settings._rideChoiceJitter;
-            if ( ride._intensity < guest._minIntensity )
+            if ( ride._bExhibit == SW_FALSE && ride._intensity < guest._minIntensity )
                 score -= _settings._tameRideChoicePenalty;
             if ( static_cast<int32>( rideIndex ) == previousRide )
                 score -= _settings._repeatRideChoicePenalty;
@@ -558,7 +618,7 @@ namespace sw
         if ( bestRide < 0 )
         {
             // 탈 것이 없으면 기분이 조금 상하고 둘러본다.
-            guest._happiness       = MathUtil::max( 0.0f, guest._happiness - _settings._nothingToRideUnhappiness );
+            (void)guest._needs.addValue( _needCatalog, ParkGuest::getHappinessName(), -_settings._nothingToRideUnhappiness );
             guest._thought         = lastReject == ParkGuestThought::None ? ParkGuestThought::NothingToRide : lastReject;
             guest._targetRideIndex = constant::invalid_index::kInt32;
             if ( lastReject == ParkGuestThought::OutOfCash )
@@ -574,7 +634,7 @@ namespace sw
             const int2    cell   = _pWalkGrid->computeCell( spot );
             int2          open{};
             const bool    bBlocked = _pWalkGrid->isInside( cell ) && _pWalkGrid->isWalkable( cell ) == false;
-            if ( bBlocked && _pWalkGrid->findNearestWalkable( cell, ThemeParkInternal::kWanderSearchRadius, open ) )
+            if ( bBlocked && _pWalkGrid->tryGetNearestWalkable( cell, ThemeParkSimulationInternal::kWanderSearchRadius, open ) )
                 spot = _pWalkGrid->computeCellCenter( open ); // 가판 안을 둘러볼 자리로 고르지 않는다
             startWalking( guest, spot );
             return;
@@ -593,7 +653,7 @@ namespace sw
         if ( bInside && grid.hasLineOfSight( fromCell, toCell ) == false )
         {
             // 일정의 격자 길과 같은 길이다 — 점 목록의 첫 점은 시작이라 뺀다.
-            NavGridSchedulePathing( &grid, &inoutPathfinder, WorldPlane::XZ ).makeRoute( ScheduleLocation{ from }, ScheduleLocation{ to }, outListPoint );
+            NavGridSchedulePathing( &grid, &inoutPathfinder, WorldPlane::XZ ).collectRoutePoints( ScheduleLocation{ from }, ScheduleLocation{ to }, outListPoint );
             outListPoint.erase( outListPoint.begin() );
         }
         if ( outListPoint.empty() )
@@ -630,7 +690,7 @@ namespace sw
     float3 ThemeParkSimulation::computeQueuePosition( const ParkRide& ride, size_t lineIndex ) const
     {
         const float32 distance = _settings._queueSpacing * static_cast<float32>( lineIndex + 1 );
-        return ISchedulePathing::computePointAlong( ride._listQueuePoint, MathUtil::min( 1.0f, distance / MathUtil::max( ThemeParkInternal::kMinDivisor, ride._queueLength ) ) );
+        return ISchedulePathing::computePointAlong( ride._listQueuePoint, MathUtil::min( 1.0f, distance / MathUtil::max( ThemeParkSimulationInternal::kMinDivisor, ride._queueLength ) ) );
     }
 
     void ThemeParkSimulation::sendHome( ParkGuest& guest, ParkGuestThought thought )
@@ -664,8 +724,8 @@ namespace sw
             if ( guest._state == ParkGuestState::Left )
                 continue;
             ++guestCount;
-            totalNausea += guest._nausea;
-            totalHappiness += guest._happiness;
+            totalNausea += guest.getNausea();
+            totalHappiness += guest.getHappiness();
             if ( guest._thought == ParkGuestThought::QueueTooLong )
                 ++complaintCount;
         }
@@ -679,20 +739,18 @@ namespace sw
             const float32 averageNausea = totalNausea / static_cast<float32>( guestCount );
             const float32 queueShare    = static_cast<float32>( complaintCount ) / static_cast<float32>( guestCount );
             rating                      = _settings._ratingBase + totalHappiness / static_cast<float32>( guestCount ) * _settings._ratingPerHappiness - averageNausea * _settings._ratingPerNausea +
-                     rideBonus - queueShare * _settings._ratingPerQueueComplaint;
+                                          rideBonus - queueShare * _settings._ratingPerQueueComplaint;
         }
+        rating -= static_cast<float32>( _listLitter.size() ) * _settings._ratingPerLitter + _accidentPenalty;
         _parkRating = static_cast<int32>( MathUtil::clamp( rating, 0.0f, static_cast<float32>( kMaxParkRating ) ) );
     }
 
     ParkGuest* ThemeParkSimulation::findGuest( uint32 guestID )
     {
-        const auto guestIter = ThemeParkInternal::lowerBoundGuest( _listGuest, guestID );
+        const auto guestIter = ThemeParkSimulationInternal::lowerBoundGuest( _listGuest, guestID );
         return ( guestIter != _listGuest.end() && guestIter->_id == guestID ) ? &*guestIter : nullptr;
     }
-} // namespace sw
 
-namespace sw
-{
     // ------------------------------------------------------------------------------
     // 상태 쓰기와 읽기(핫 리로드, 세이브)
     // ------------------------------------------------------------------------------
@@ -701,7 +759,7 @@ namespace sw
         // 놀이기구(남은 운행 시간 포함) · 손님 · 경과 · 평가 · 다음 손님 번호 · 누적 방문 · 운영비 누적 · 걸음 타이머 · 난수는 리플렉션 상태 칸이다(칸마다의 범위는 `PROPERTY( Min · Max )`).
         io.reflected( *this );
         io.value( _settings._entryFee ); // 리플렉션 밖 값 — 입장료(설정 칸)와 1 위로 쌓일 수 있는 도착 누적
-        io.check( 0 <= _settings._entryFee );
+        io.validate( 0 <= _settings._entryFee );
         io.value( _arrival._fraction );
         if ( io.isWriting() || io.isOk() == false )
             return;
@@ -709,18 +767,409 @@ namespace sw
         const int32 rideCount = static_cast<int32>( _listRide.size() );
         for ( const ParkRide& ride : _listRide )
         {
-            io.check( ride._id.empty() == false && static_cast<int32>( ride._listRider.size() ) <= ride._capacity );
+            io.validate( ride._id.empty() == false && static_cast<int32>( ride._listRider.size() ) <= ride._capacity );
         }
         for ( const ParkGuest& guest : _listGuest )
         {
-            io.check( guest._targetRideIndex < rideCount );
+            io.validate( guest._targetRideIndex < rideCount && guest._needs.isMatching( _needCatalog ) );
         }
         const uint32 guestCount = static_cast<uint32>( _listGuest.size() );
         // 운영비는 정수 부분을 걸음마다 빼 가 1 아래이다. 도착 누적은 공원이 차면 1 위로 쌓일 수 있다(`admitGuest` 가 정원에서 멈춘다).
-        io.check( 0.0f <= _arrival._fraction && _arrival._fraction <= RateAccumulator::kMaxFraction ); // 상한 밖은 `takeOne` 이 1 을 못 빼 도착 고리가 끝나지 않는다
-        io.check( 0.0f <= _runningCost._fraction && _runningCost._fraction < 1.0f );
-        io.check( guestCount <= _totalVisitorCount && static_cast<int64>( guestCount ) <= _settings._maxGuests );
-        io.check( ThemeParkInternal::isEveryLinkValid( _listRide, _listGuest, _guestIDAllocator.getNextValue() ) );
+        io.validate( 0.0f <= _arrival._fraction && _arrival._fraction <= RateAccumulator::kMaxFraction ); // 상한 밖은 `takeOne` 이 1 을 못 빼 도착 고리가 끝나지 않는다
+        io.validate( 0.0f <= _runningCost._fraction && _runningCost._fraction < 1.0f );
+        io.validate( guestCount <= _totalVisitorCount && static_cast<int64>( guestCount ) <= _settings._maxGuests );
+        io.validate( static_cast<int64>( _listStaff.size() ) <= _settings._maxStaff && static_cast<int64>( _listLitter.size() ) <= kMaxLitter );
+        for ( const ParkStaff& staff : _listStaff )
+        {
+            io.validate( staff._role < ParkStaffRole::Count );
+        }
+        // 우리 상태는 놀이기구 번호로 찌른다(`updateExhibits`) — 관람 줄과 하나씩 맞아야 한다.
+        vector<uint8> listExhibitSeen( _listRide.size(), SW_FALSE );
+        for ( const ParkExhibit& exhibit : _listExhibit )
+        {
+            const bool bLinked = VectorUtil::isValidIndex( _listRide, exhibit._rideIndex ) && _listRide[static_cast<size_t>( exhibit._rideIndex )]._bExhibit != SW_FALSE &&
+                                 listExhibitSeen[static_cast<size_t>( exhibit._rideIndex )] == SW_FALSE && exhibit._animalCount <= exhibit._maxAnimals;
+            io.validate( bLinked );
+            if ( bLinked )
+                listExhibitSeen[static_cast<size_t>( exhibit._rideIndex )] = SW_TRUE;
+        }
+        for ( size_t rideIndex = 0; rideIndex < _listRide.size(); ++rideIndex )
+        {
+            io.validate( ( _listRide[rideIndex]._bExhibit != SW_FALSE ) == ( listExhibitSeen[rideIndex] != SW_FALSE ) );
+        }
+        io.validate( ThemeParkSimulationInternal::isEveryLinkValid( _listRide, _listGuest, _guestIDAllocator.getNextValue() ) );
     }
 
+    // 운영 — 직원 · 쓰레기 · 사고 · 동물 우리
+    bool ThemeParkSimulation::hireStaff( ParkStaffRole role )
+    {
+        if ( role >= ParkStaffRole::Count || static_cast<int32>( _listStaff.size() ) >= _settings._maxStaff )
+            return false;
+        ParkStaff staff;
+        staff._role     = role;
+        staff._position = _settings._gatePosition;
+        staff._target   = _settings._gatePosition;
+        _listStaff.push_back( staff );
+        return true;
+    }
+
+    int32 ThemeParkSimulation::buildExhibit( const ParkRide& ride, const ParkExhibit& exhibit, int32 buildCost )
+    {
+        const int32 rideIndex = buildRide( ride, buildCost );
+        if ( rideIndex < 0 )
+            return rideIndex;
+        ParkRide&   viewing   = _listRide[static_cast<size_t>( rideIndex )];
+        ParkExhibit built     = exhibit;
+        built._rideIndex      = rideIndex;
+        built._baseExcitement = viewing._excitement;
+        built._animalCount    = MathUtil::clamp( built._animalCount, 0, MathUtil::max( 1, built._maxAnimals ) );
+        built._breedProgress  = 0.0f;
+        built._unhappyElapsed = 0.0f;
+        built._looseElapsed   = 0.0f;
+        viewing._bExhibit     = SW_TRUE;
+        viewing._excitement   = computeExhibitExcitement( built );
+        _listExhibit.push_back( built );
+        return rideIndex;
+    }
+
+    float32 ThemeParkSimulation::computeExhibitExcitement( const ParkExhibit& exhibit )
+    {
+        const float32 excitement = exhibit._baseExcitement * exhibit._happiness + ThemeParkSimulationInternal::kExcitementPerAnimal * static_cast<float32>( exhibit._animalCount );
+        return MathUtil::clamp( excitement, 0.0f, ThemeParkSimulationInternal::kMaxExcitement );
+    }
+
+    const ParkExhibit* ThemeParkSimulation::findExhibit( int32 rideIndex ) const
+    {
+        return VectorUtil::findBy<&ParkExhibit::_rideIndex>( _listExhibit, rideIndex );
+    }
+
+    const ParkGuest* ThemeParkSimulation::findGuestByID( uint32 guestID ) const
+    {
+        return VectorUtil::findBy<&ParkGuest::_id>( _listGuest, guestID );
+    }
+
+    bool ThemeParkSimulation::improveHabitat( int32 rideIndex )
+    {
+        ParkExhibit* const pExhibit = VectorUtil::findBy<&ParkExhibit::_rideIndex>( _listExhibit, rideIndex );
+        if ( pExhibit == nullptr )
+            return false;
+        ParkHabitat&  habitat = pExhibit->_habitat;
+        float32*      arrValue[ParkHabitat::kFeatureCount]{ &habitat._grass, &habitat._foliage, &habitat._water };
+        const float32 arrWanted[ParkHabitat::kFeatureCount]{ pExhibit->_preferred._grass, pExhibit->_preferred._foliage, pExhibit->_preferred._water };
+        int32         worst = 0;
+        for ( int32 index = 1; index < ParkHabitat::kFeatureCount; ++index )
+        {
+            if ( MathUtil::abs( *arrValue[index] - arrWanted[index] ) > MathUtil::abs( *arrValue[worst] - arrWanted[worst] ) )
+                worst = index;
+        }
+        const float32 gap = arrWanted[worst] - *arrValue[worst];
+        if ( gap == 0.0f || _pWallet->trySpend( _settings._currency, _settings._habitatImproveCost ) == false )
+            return false;
+        *arrValue[worst] += MathUtil::clamp( gap, -ThemeParkSimulationInternal::kHabitatStep, ThemeParkSimulationInternal::kHabitatStep );
+        return true;
+    }
+
+    void ThemeParkSimulation::scatterQueue( ParkRide& inoutRide )
+    {
+        const vector<uint32> listQueued = inoutRide._listQueue;
+        inoutRide._listQueue.clear();
+        for ( const uint32 guestID : listQueued )
+        {
+            ParkGuest* pGuest = findGuest( guestID );
+            if ( pGuest != nullptr )
+            {
+                pGuest->_targetRideIndex = constant::invalid_index::kInt32;
+                chooseNextRide( *pGuest );
+            }
+        }
+    }
+
+    void ThemeParkSimulation::dropLitter( const float3& position )
+    {
+        if ( static_cast<int32>( _listLitter.size() ) < kMaxLitter )
+            _listLitter.push_back( position );
+    }
+
+    void ThemeParkSimulation::crashRide( ParkRide& inoutRide )
+    {
+        const vector<uint32> listRider = inoutRide._listRider;
+        inoutRide._listRider.clear();
+        inoutRide._cycleTimer.clear();
+        inoutRide._repairTimer.start( _settings._rideRepairTime );
+        inoutRide._sinceInspection = 0.0f;
+        ++inoutRide._breakdownCount;
+        ++_accidentCount;
+        _accidentPenalty += static_cast<float32>( _settings._accidentRatingPenalty );
+        _pWallet->charge( _settings._currency, _settings._rideRepairCost );
+        for ( const uint32 guestID : listRider )
+        {
+            ParkGuest* pGuest = findGuest( guestID );
+            if ( pGuest == nullptr )
+                continue;
+            pGuest->_needs.setValue( _needCatalog, ParkGuest::getHappinessName(), 0.0f );
+            sendHome( *pGuest, ParkGuestThought::Accident );
+        }
+        scatterQueue( inoutRide );
+    }
+
+    bool ThemeParkSimulation::walkStaff( ParkStaff& inoutStaff, const float3& target, float32 deltaTime )
+    {
+        const bool bNewTarget = float3::getDistanceSquared( inoutStaff._target, target ) > ThemeParkSimulationInternal::kArriveDistanceSquared;
+        const bool bStranded  = inoutStaff._listRoute.empty() && float3::getDistanceSquared( inoutStaff._position, target ) > ThemeParkSimulationInternal::kArriveDistanceSquared;
+        if ( bNewTarget || bStranded )
+        {
+            inoutStaff._target = target;
+            findWalkRoute( *_pWalkGrid, _pathfinder, inoutStaff._position, target, inoutStaff._listRoute );
+        }
+        float32 budget = _settings._staffSpeed * deltaTime;
+        while ( inoutStaff._listRoute.empty() == false && budget > 0.0f )
+        {
+            const float3  next     = inoutStaff._listRoute.front();
+            const float32 distance = float3::getDistance( inoutStaff._position, next );
+            if ( distance > budget )
+            {
+                inoutStaff._position = float3::lerpDelta( inoutStaff._position, next, budget / distance );
+                break;
+            }
+            inoutStaff._position = next;
+            budget -= distance;
+            VectorUtil::removeAt( inoutStaff._listRoute, 0 );
+        }
+        return inoutStaff._listRoute.empty();
+    }
+
+    void ThemeParkSimulation::updateStaff( float32 deltaTime )
+    {
+        _listLitterClaim.assign( _listLitter.size(), SW_FALSE );
+        _listRideClaim.assign( _listRide.size(), 0 );
+        for ( ParkStaff& staff : _listStaff )
+        {
+            switch ( staff._role )
+            {
+                case ParkStaffRole::Handyman:
+                {
+                    cleanLitter( staff, deltaTime );
+                    break;
+                }
+                case ParkStaffRole::Mechanic:
+                {
+                    serviceRide( staff, deltaTime );
+                    break;
+                }
+                case ParkStaffRole::Entertainer:
+                {
+                    entertainQueue( staff, deltaTime );
+                    break;
+                }
+                case ParkStaffRole::Zookeeper:
+                {
+                    tendExhibit( staff, deltaTime );
+                    break;
+                }
+                case ParkStaffRole::Count:
+                {
+                    break;
+                }
+            }
+        }
+    }
+
+    bool ThemeParkSimulation::isRideFree( size_t rideIndex, ParkStaffRole role ) const
+    {
+        return ( _listRideClaim[rideIndex] & ( 1u << static_cast<uint32>( role ) ) ) == 0;
+    }
+
+    void ThemeParkSimulation::claimRide( size_t rideIndex, ParkStaffRole role )
+    {
+        _listRideClaim[rideIndex] = static_cast<uint8>( _listRideClaim[rideIndex] | ( 1u << static_cast<uint32>( role ) ) );
+    }
+
+    void ThemeParkSimulation::cleanLitter( ParkStaff& inoutStaff, float32 deltaTime )
+    {
+        // 겹침은 자리가 아니라 번호로 본다 — 쓰레기는 놀이기구 입구 한 점에 쌓인다.
+        int32   litterIndex = constant::invalid_index::kInt32;
+        float32 best        = std::numeric_limits<float32>::max();
+        for ( size_t index = 0; index < _listLitter.size(); ++index )
+        {
+            const float32 distance = float3::getDistanceSquared( inoutStaff._position, _listLitter[index] );
+            if ( distance < best && _listLitterClaim[index] == SW_FALSE )
+            {
+                best        = distance;
+                litterIndex = static_cast<int32>( index );
+            }
+        }
+        if ( litterIndex < 0 )
+            return;
+        _listLitterClaim[static_cast<size_t>( litterIndex )] = SW_TRUE;
+        if ( walkStaff( inoutStaff, _listLitter[static_cast<size_t>( litterIndex )], deltaTime ) == false )
+            return;
+        VectorUtil::removeAt( _listLitter, static_cast<size_t>( litterIndex ) );
+        VectorUtil::removeAt( _listLitterClaim, static_cast<size_t>( litterIndex ) );
+        ++_litterCleaned;
+    }
+
+    void ThemeParkSimulation::serviceRide( ParkStaff& inoutStaff, float32 deltaTime )
+    {
+        // 고장 난 것이 먼저이고, 없으면 점검이 가장 오래된 것을 점검한다(점검 주기를 쓰는 공원만).
+        optional<size_t> targetIndex;
+        for ( size_t rideIndex = 0; rideIndex < _listRide.size(); ++rideIndex )
+        {
+            const bool bNeedsRepair = _listRide[rideIndex].isBroken() && _listRide[rideIndex]._bMechanicArrived == SW_FALSE;
+            if ( bNeedsRepair && isRideFree( rideIndex, inoutStaff._role ) )
+            {
+                targetIndex = rideIndex;
+                break;
+            }
+        }
+        const float32 inspectionInterval = _settings._inspectionInterval.toSecondsFloat32();
+        if ( targetIndex.has_value() == false && inspectionInterval > 0.0f )
+        {
+            float32 oldest = inspectionInterval * 0.5f; // 반이 지나기 전에는 가지 않는다
+            for ( size_t rideIndex = 0; rideIndex < _listRide.size(); ++rideIndex )
+            {
+                const ParkRide& ride         = _listRide[rideIndex];
+                const bool      bWorkingRide = ride._bExhibit == SW_FALSE && ride.isBroken() == false;
+                const bool      bFreeRide    = bWorkingRide && isRideFree( rideIndex, inoutStaff._role );
+                if ( bFreeRide && ride._sinceInspection > oldest )
+                {
+                    oldest      = ride._sinceInspection;
+                    targetIndex = rideIndex;
+                }
+            }
+        }
+        if ( targetIndex.has_value() == false )
+            return;
+        claimRide( *targetIndex, inoutStaff._role );
+        ParkRide* const pTarget = &_listRide[*targetIndex];
+        if ( walkStaff( inoutStaff, pTarget->_entrance, deltaTime ) == false )
+            return;
+        if ( pTarget->isBroken() )
+        {
+            pTarget->_repairTimer.start( Duration::fromSeconds( pTarget->_repairTimer.getRemaining() * _settings._mechanicRepairScale ) );
+            pTarget->_bMechanicArrived = SW_TRUE;
+            ++_mechanicRepairCount;
+        }
+        pTarget->_sinceInspection = 0.0f;
+    }
+
+    void ThemeParkSimulation::entertainQueue( ParkStaff& inoutStaff, float32 deltaTime )
+    {
+        optional<size_t> longestIndex;
+        size_t           longestCount = 0;
+        for ( size_t rideIndex = 0; rideIndex < _listRide.size(); ++rideIndex )
+        {
+            const size_t queueCount = _listRide[rideIndex]._listQueue.size();
+            if ( queueCount > longestCount && isRideFree( rideIndex, inoutStaff._role ) )
+            {
+                longestCount = queueCount;
+                longestIndex = rideIndex;
+            }
+        }
+        if ( longestIndex.has_value() )
+        {
+            claimRide( *longestIndex, inoutStaff._role );
+            (void)walkStaff( inoutStaff, _listRide[*longestIndex]._entrance, deltaTime ); // 걷는 동안에도 둘레 손님을 돋운다
+        }
+        const float32 radiusSquared = _settings._entertainRadius * _settings._entertainRadius;
+        for ( ParkGuest& guest : _listGuest )
+        {
+            if ( guest._state == ParkGuestState::Queuing && float3::getDistanceSquared( guest._position, inoutStaff._position ) <= radiusSquared )
+                (void)guest._needs.addValue( _needCatalog, ParkGuest::getHappinessName(), _settings._entertainPerSecond * deltaTime );
+        }
+    }
+
+    void ThemeParkSimulation::tendExhibit( ParkStaff& inoutStaff, float32 deltaTime )
+    {
+        // 탈출한 우리가 먼저이고, 없으면 적합도가 가장 낮은 우리를 돌본다.
+        ParkExhibit* pTarget = nullptr;
+        bool         bLoose  = false;
+        for ( ParkExhibit& exhibit : _listExhibit )
+        {
+            if ( isRideFree( static_cast<size_t>( exhibit._rideIndex ), inoutStaff._role ) == false )
+                continue;
+            const bool bThisLoose  = _listRide[static_cast<size_t>( exhibit._rideIndex )]._bAnimalLoose != SW_FALSE;
+            const bool bFirstLoose = bThisLoose && bLoose == false;
+            const bool bSameState  = pTarget != nullptr && bThisLoose == bLoose;
+            const bool bWorse      = bSameState && exhibit.computeWelfare() < pTarget->computeWelfare();
+            const bool bBetter     = bFirstLoose || bWorse;
+            if ( pTarget == nullptr || bBetter )
+            {
+                pTarget = &exhibit;
+                bLoose  = bThisLoose;
+            }
+        }
+        if ( pTarget == nullptr )
+            return;
+        claimRide( static_cast<size_t>( pTarget->_rideIndex ), inoutStaff._role );
+        if ( walkStaff( inoutStaff, _listRide[static_cast<size_t>( pTarget->_rideIndex )]._entrance, deltaTime ) == false )
+            return;
+        if ( bLoose )
+            recaptureAnimal( *pTarget );
+        else
+            pTarget->_happiness = MathUtil::min( 1.0f, pTarget->_happiness + _settings._keeperCarePerSecond * deltaTime );
+    }
+
+    void ThemeParkSimulation::recaptureAnimal( ParkExhibit& inoutExhibit )
+    {
+        _listRide[static_cast<size_t>( inoutExhibit._rideIndex )]._bAnimalLoose = SW_FALSE;
+        ++inoutExhibit._animalCount;
+        inoutExhibit._looseElapsed   = 0.0f;
+        inoutExhibit._unhappyElapsed = 0.0f;
+        inoutExhibit._happiness      = MathUtil::max( inoutExhibit._happiness, _settings._escapeHappiness );
+    }
+
+    void ThemeParkSimulation::releaseAnimal( ParkExhibit& inoutExhibit )
+    {
+        ParkRide& ride = _listRide[static_cast<size_t>( inoutExhibit._rideIndex )];
+        --inoutExhibit._animalCount;
+        ride._bAnimalLoose = SW_TRUE;
+        ++_escapeCount;
+        const float32 radiusSquared = _settings._escapeScareRadius * _settings._escapeScareRadius;
+        for ( ParkGuest& guest : _listGuest )
+        {
+            const bool bInPark = guest._state == ParkGuestState::Walking || guest._state == ParkGuestState::Queuing;
+            if ( bInPark && float3::getDistanceSquared( guest._position, ride._entrance ) <= radiusSquared )
+                sendHome( guest, ParkGuestThought::AnimalLoose );
+        }
+        scatterQueue( ride );
+    }
+
+    void ThemeParkSimulation::updateExhibits( float32 deltaTime )
+    {
+        const float32 escapeTime       = _settings._escapeTime.toSecondsFloat32();
+        const float32 escapeReturnTime = _settings._escapeReturnTime.toSecondsFloat32();
+        const float32 breedTime        = _settings._breedTime.toSecondsFloat32();
+        for ( ParkExhibit& exhibit : _listExhibit )
+        {
+            ParkRide& ride = _listRide[static_cast<size_t>( exhibit._rideIndex )];
+            exhibit._happiness += ( exhibit.computeWelfare() - exhibit._happiness ) * MathUtil::min( 1.0f, _settings._welfareRate * deltaTime );
+
+            if ( ride._bAnimalLoose != SW_FALSE )
+            {
+                exhibit._looseElapsed += deltaTime;
+                if ( exhibit._looseElapsed >= escapeReturnTime )
+                    recaptureAnimal( exhibit ); // 사육사가 없어도 언젠가 잡힌다(우리가 영영 닫혀 있지 않게)
+            }
+            else
+            {
+                exhibit._unhappyElapsed = exhibit._happiness < _settings._escapeHappiness ? exhibit._unhappyElapsed + deltaTime : 0.0f;
+                const bool bEscapeDue   = escapeTime > 0.0f && exhibit._unhappyElapsed >= escapeTime;
+                if ( bEscapeDue && exhibit._animalCount > 0 )
+                    releaseAnimal( exhibit );
+            }
+
+            const bool bHappyAtHome = ride._bAnimalLoose == SW_FALSE && exhibit._happiness >= _settings._breedHappiness;
+            const bool bHasRoom     = 2 <= exhibit._animalCount && exhibit._animalCount < exhibit._maxAnimals;
+            const bool bBreedOn     = breedTime > 0.0f && bHappyAtHome;
+            const bool bCanBreed    = bBreedOn && bHasRoom;
+            exhibit._breedProgress  = bCanBreed ? exhibit._breedProgress + deltaTime : 0.0f;
+            if ( bCanBreed && exhibit._breedProgress >= breedTime )
+            {
+                ++exhibit._animalCount;
+                ++_birthCount;
+                exhibit._breedProgress = 0.0f;
+            }
+            ride._excitement = computeExhibitExcitement( exhibit );
+        }
+    }
 } // namespace sw

@@ -14,7 +14,7 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/String/Name/TagID.h"
 
-#include "Engine/Rendering/Graphics/View/PostProcessValues.h"
+#include "Engine/Rendering/Graphics/View/PostProcessSettings.h"
 #include "Engine/World/Object/Component/Component.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
@@ -60,7 +60,7 @@ namespace sw
         PROPERTY( Category = "Reaction", DisplayName = "Tag", Tooltip = "While the object has this tag the screen look blends in; empty reacts to pulses only" )
         TagID _tag{};
         PROPERTY( Category = "Reaction", DisplayName = "Post Process", Tooltip = "Look at full weight (vignette, saturation, contrast, exposure); neutral fields change nothing" )
-        PostProcessValues _postProcess{};
+        PostProcessSettings _postProcess{};
         PROPERTY( Category = "Reaction", DisplayName = "Fade In Time", Min = 0.0, Tooltip = "Seconds from no look to full look after the tag appears (0 = at once)", Units = s )
         Duration _fadeInTime{ Duration::fromMilliseconds( 500 ) };
         PROPERTY( Category = "Reaction", DisplayName = "Fade Out Time", Min = 0.0, Tooltip = "Seconds from full look to none after the tag goes (0 = at once)", Units = s )

@@ -66,10 +66,7 @@ namespace sw
 
     // 개발 겹치기 층(디버그 HUD 위) — 사진 캡처 뒤에 화면에만 합친다. 개발 그림이 게임 출력 사진에 섞이지 않는다.
     SW_CANVAS_OVERLAY( DebugDrawGameView, "DebugDraw", 0, CanvasOverlayLayer::DevOverlay, &DebugDrawCanvasOverlayInternal::paintOverlay );
-} // namespace sw
 
-namespace sw
-{
     bool DebugDrawCanvasOverlay::isGameViewOverlayEnabled()
     {
         return gv_debugDrawGameView;

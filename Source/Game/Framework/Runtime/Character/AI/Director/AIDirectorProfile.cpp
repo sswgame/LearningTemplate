@@ -18,17 +18,6 @@
 
 namespace sw
 {
-    namespace
-    {
-        struct AIDirectorProfileInternal
-        {
-            static constexpr const utf8* kArrRootAttribute[] = { "startPhase" };
-        };
-    } // namespace
-} // namespace sw
-
-namespace sw
-{
     AIDirectorProfile::AIDirectorProfile()
         : _intensity{}
         , _listPhase{}
@@ -89,10 +78,9 @@ namespace sw
 
     bool AIDirectorProfile::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
     {
-        using Internal = AIDirectorProfileInternal;
         // 빈 프로필에 읽는다(`loadFromAsset` · `loadFromDetachedText` 가 새 값을 넘기고, 지면 버린다).
-        bool bValid = root.getRawNode().reportUnknownAttributes( Internal::kArrRootAttribute, context ); // 손 읽기: 루트 속성 이름만 본다
-        _startPhase = hashed_string( root.getAttributeText( "startPhase" ) );
+        auto [rootParams, bValid] = root.readProperties<AIDirectorRootParams>( context );
+        _startPhase               = rootParams._startPhase;
 
         /** 풀은 달력 이름를 받아야 해서 문맥을 든 읽는 쪽을 둔다. 함수 안의 형식이라 이 클래스의 비공개를 볼 수 있다. */
         struct DirectorElementReader
@@ -180,7 +168,7 @@ namespace sw
 
         for ( const XMLNode child : node.children( "Encounter" ) )
         {
-            auto [encounter, bEncounterRead] = XMLFields::readProperties<AIDirectorEncounterDef>( child, context, &ScheduleCondition::isConditionAttribute );
+            auto [encounter, bEncounterRead] = XMLFields::readProperties<AIDirectorEncounterDef>( child, context, &XMLFields::isFieldName<ScheduleConditionParams> );
             if ( bEncounterRead == false )
             {
                 bValid = false;
@@ -271,10 +259,7 @@ namespace sw
         }
         return bValid;
     }
-} // namespace sw
 
-namespace sw
-{
     /**
      * `AIDirectorProfile` 의 데이터 파일 종류와 그 공유 캐시입니다(스키마 테스트와 카탈로그 편집기가 이 줄로 어떤 파일을 어떻게 읽는지 압니다).
      * 감독이 국면 · 풀 번호로 읽으므로 다시 읽기는 떼어 낸다(`Detach`).

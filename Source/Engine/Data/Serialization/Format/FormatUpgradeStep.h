@@ -1,7 +1,7 @@
 /**
  * @file FormatUpgradeStep.h
  * @brief 종류 · 타입이 판을 든 형식(XML 에셋 · 리플렉션 본문)의 판 올림 사슬입니다 — n → n+1 순수 함수를 등록하고(`SW_ASSET_FORMAT_UPGRADE` · `SW_TYPE_VERSION_PATCH`) 읽는 쪽이 지금 판까지 한 판씩 올립니다.
- * @details 바이트 형식(세이브 · 상태 · 쿠킹본 · 캐시)은 단계를 선언 자신이 든다(`FormatDesc`). 이 둘만 판이 밖(종류 정의 · 생성 코드)에 있어 단계를 이름으로 잇는다.
+ * @details 세이브 · 상태 바이트는 단계를 선언 자신이 들고(`StateFormatDesc`), 쿠킹본 · 캐시는 올리지 않고 다시 만든다(`FormatDesc`). 이 둘만 판이 밖(종류 정의 · 생성 코드)에 있어 단계를 이름으로 잇는다.
  *          빠진 단계는 오류다 — 옛 판을 그대로 읽거나 기본값으로 채우는 폴백은 없다.
  */
 #pragma once
@@ -22,7 +22,7 @@ namespace sw
     ENUM()
     enum class FormatUpgradeDomain : uint8
     {
-        AssetXML, ///< XML 에셋 — 종류 이름은 `AssetTypeDef::_name`, 판은 루트의 `formatVersion`
+        AssetXML, ///< XML 에셋 — 종류 이름은 `AssetTypeDesc::_name`, 판은 루트의 `formatVersion`
         /**
          * 리플렉션 타입 하나의 본문 — 종류 이름은 타입 FQN(`TypeInfo::_fullyQualifiedName`), 판은 `REFLECT( Version = N )`(`TypeMetadata::getVersion`).
          * 판은 그릇이 아니라 타입에 있다: 이 타입을 싣는 곳(상태 바이트의 `StateIO::reflected` 본문, 서비스 레코드)마다 같은 사슬이 돈다(ezEngine GraphPatch 의 타입 판 자리).
@@ -100,35 +100,32 @@ namespace sw
 
         /**
          * @brief 바이트 형식 @p format 의 판 @p fromVersion 본문 @p inoutBody(머리 뒤)를 지금 판까지 올립니다. 같은 판이면 그대로 true 입니다.
-         * @details 단계는 형식이 든다(`FormatDesc::_pSteps`). 단계가 `Archive` 를 받아 형식(층 0)이 아니라 이 층에 둔다.
-         * @return 새 판(내리기) · 단계 없음 · 단계 실패면 오류를 남기고 false 입니다(@p inoutBody 는 중간 판일 수 있다 — 쓰지 않는다).
+         * @details 단계는 형식이 든다(`StateFormatDesc::_pSteps`). 단계가 `Archive` 를 받아 형식(층 0)이 아니라 이 층에 둔다.
+         * @return 새 판(내리기) · 단계 실패면 오류를 남기고 false 입니다(@p inoutBody 는 중간 판일 수 있다 — 쓰지 않는다).
          */
-        [[nodiscard]] static bool raise( const FormatDesc& format, uint32 fromVersion, vector<uint8>& inoutBody );
+        [[nodiscard]] static bool upgrade( const StateFormatDesc& format, uint32 fromVersion, vector<uint8>& inoutBody );
         /** @brief 단계 하나로 @p inoutBody 의 앞 칸을 다시 쓰고 읽지 않은 나머지를 그대로 붙입니다(`SW_TYPE_VERSION_PATCH` 가 부른다). */
-        [[nodiscard]] static bool runStep( FormatStep pStep, vector<uint8>& inoutBody );
+        [[nodiscard]] static bool runStep( FormatDescUpgradeFunction pStep, vector<uint8>& inoutBody );
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief `SW_*_FORMAT_UPGRADE` 가 두는 정적 등록자입니다. */
-    SW_DEFINE_NAMED_ENTRY_REGISTRAR( FormatUpgradeRegistrar, FormatUpgradeStep );
+    SW_DEFINE_NAMED_ENTRY_AUTO_REGISTER( FormatUpgradeAutoRegister, FormatUpgradeStep );
 } // namespace sw
 
 /**
- * @brief XML 에셋 종류 @p kindName(`AssetTypeDef::_name`)의 판 @p fromVersion → @p toVersion 단계를 등록합니다(.cpp 의 파일 범위, `namespace sw` 안).
+ * @brief XML 에셋 종류 @p kindName(`AssetTypeDesc::_name`)의 판 @p fromVersion → @p toVersion 단계를 등록합니다(.cpp 의 파일 범위, `namespace sw` 안).
  *        @p toVersion 은 @p fromVersion + 1 이어야 한다(한 단계씩 — 건너뛰는 단계는 컴파일 오류). @p id 는 정적 이름을 만드는 식별자입니다.
  */
 #define SW_ASSET_FORMAT_UPGRADE( id, kindName, fromVersion, toVersion, pFunction )                             \
     static_assert( ( toVersion ) == ( fromVersion ) + 1, "a format upgrade step raises exactly one version" ); \
-    SW_STATIC_REGISTRATION( formatUpgrade, ::sw::FormatUpgradeStep, ::sw::FormatUpgradeRegistrar, id, ::sw::FormatUpgradeDomain::AssetXML, kindName, fromVersion, pFunction )
+    SW_STATIC_REGISTRATION( formatUpgrade, ::sw::FormatUpgradeStep, ::sw::FormatUpgradeAutoRegister, id, ::sw::FormatUpgradeDomain::AssetXML, kindName, fromVersion, pFunction )
 
 /**
- * @brief 리플렉션 타입 @p typeFqn(`"sw::LevelProgress"` — `TypeInfo::_fullyQualifiedName` 과 같은 글)의 판 @p fromVersion → @p toVersion 패치 @p pFunction(`FormatStep`)을 등록합니다.
+ * @brief 리플렉션 타입 @p typeFqn(`"sw::LevelProgress"` — `TypeInfo::_fullyQualifiedName` 과 같은 글)의 판 @p fromVersion → @p toVersion 패치 @p pFunction(`FormatDescUpgradeFunction`)을 등록합니다.
  * @details 판은 타입의 `REFLECT( Version = N )` 한 곳이다. 패치는 옛 판 본문에서 자기 칸만 읽어 다음 판 칸으로 쓴다(읽지 않은 꼬리는 그대로 붙는다).
  *          이 타입을 싣는 모든 그릇이 같은 사슬을 탄다 — `StateIO::reflected` 의 상태 본문과 `ServiceRecordUtil` 의 영속 레코드.
  *          ezEngine `ezGraphPatch`(타입 이름 + 판마다 패치 하나, 그릇이 아니라 타입마다)를 바이트 본문에 둔 자리다. 규칙은 `SW_ASSET_FORMAT_UPGRADE` 와 같다.
  */
 #define SW_TYPE_VERSION_PATCH( id, typeFqn, fromVersion, toVersion, pFunction )                                \
     static_assert( ( toVersion ) == ( fromVersion ) + 1, "a format upgrade step raises exactly one version" ); \
-    SW_STATIC_REGISTRATION( formatUpgrade, ::sw::FormatUpgradeStep, ::sw::FormatUpgradeRegistrar, id, ::sw::FormatUpgradeDomain::ReflectedType, typeFqn, fromVersion, +[]( ::sw::FormatUpgradePayload& payload ) -> bool { return ::sw::FormatUpgradeStep::runStep( pFunction, payload.getBytes() ); } )
+    SW_STATIC_REGISTRATION( formatUpgrade, ::sw::FormatUpgradeStep, ::sw::FormatUpgradeAutoRegister, id, ::sw::FormatUpgradeDomain::ReflectedType, typeFqn, fromVersion, +[]( ::sw::FormatUpgradePayload& payload ) -> bool { return ::sw::FormatUpgradeStep::runStep( pFunction, payload.getBytes() ); } )

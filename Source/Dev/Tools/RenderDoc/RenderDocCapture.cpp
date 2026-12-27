@@ -2,7 +2,7 @@
 
 #include "Dev/Tools/RenderDoc/RenderDocCapture.h"
 
-#include "Core/Concurrency/atomic.h"
+#include "Core/Base/atomic.h"
 #include "Core/File/FileUtil.h"
 #include "Core/File/ProcessRoots.h"
 #include "Core/Module/DynamicLibrary.h"
@@ -19,17 +19,11 @@ namespace sw
     {
         struct RenderDocCaptureInternal
         {
-            /** @brief 캡처 파일 경로 템플릿입니다(RenderDoc 이 `_frame<N>.rdc` 를 붙입니다). 실행 산출물 루트(`ProcessRoots::_saved`) 아래다. */
-            static string makeCaptureFilePathTemplate() { return ProcessRoots::get()._saved.join( "RenderDoc/capture" ).str(); }
+            /** @brief 캡처 파일 경로 템플릿입니다(RenderDoc 이 `_frame<N>.rdc` 를 붙입니다). 실행 산출물 루트(`ProcessRoots::_output`) 아래다. */
+            static string makeCaptureFilePathTemplate() { return ProcessRoots::get()._output.join( "RenderDoc/capture" ).str(); }
 
             inline static RENDERDOC_API_1_6_0* _s_pAPI = nullptr;
             inline static atomic<bool>         _s_bTried{ false };
-
-            /**
-             * @brief 프로젝트가 받아 두는 RenderDoc 폴더(프로젝트 루트 기준)입니다. `py -3 -m Scripts setup --install` 이 판을 고정해 받는 자리와 같다
-             *        (`Config/Environment/SearchPaths.defaults.json` 의 `renderdoc_tools_subdir`). 판을 저장소가 정해 기계마다 같은 RenderDoc 을 쓴다.
-             */
-            static constexpr const utf8* kToolsFolder = "Tools/RenderDoc";
 
             /**
              * @brief RenderDoc 라이브러리를 로드하고 프로세스 끝까지 둡니다(API 포인터가 기댄다). 없으면 빈 뷰입니다.
@@ -38,8 +32,11 @@ namespace sw
             static DynamicLibraryView loadInstalledLibrary( const string& libraryName )
             {
 #if defined( SW_PLATFORM_WINDOWS )
-                vector<AbsolutePath> listFolder{ ProcessRoots::get()._project.join( kToolsFolder ) };
-                string               programFiles;
+                // 프로젝트가 받아 두는 RenderDoc 폴더(프로젝트 루트 기준)다. `py -3 -m Scripts setup --install` 이 판을 고정해 받는 자리와 같다
+                // (`Config/Environment/SearchPaths.defaults.json` 의 `renderdoc_tools_subdir`). 판을 저장소가 정해 기계마다 같은 RenderDoc 을 쓴다.
+                static constexpr const utf8* kToolsFolder = "Tools/RenderDoc";
+                vector<AbsolutePath>         listFolder{ ProcessRoots::get()._project.join( kToolsFolder ) };
+                string                       programFiles;
                 if ( Process::tryReadEnvironmentNonEmpty( "ProgramFiles", programFiles ) )
                 {
                     const optional<AbsolutePath> programFilesPath = AbsolutePath::tryMake( programFiles );
@@ -94,10 +91,7 @@ namespace sw
     SW_DEV_COMMAND( RenderDocCaptureFrame, "renderdoc.capture", "renderdoc.capture", "Capture the next frame with RenderDoc (needs -renderdoc or a RenderDoc launch)",
                     &RenderDocCaptureInternal::runCapture );
     SW_DEV_COMMAND( RenderDocReplayUI, "renderdoc.ui", "renderdoc.ui", "Open the RenderDoc replay UI attached to this process", &RenderDocCaptureInternal::runUI );
-} // namespace sw
 
-namespace sw
-{
     void RenderDocCapture::initialize( bool bLoadIfMissing )
     {
         if ( RenderDocCaptureInternal::_s_bTried.exchange( true ) ) // 첫 호출 하나만 초기화한다

@@ -20,13 +20,13 @@ namespace sw
 {
     namespace
     {
-        struct RHIBackendRegistryInternal
+        struct RHIBackendRegistrySubsystemInternal
         {
             /** @brief 정적 등록자 사슬입니다(상수 초기화 — 정적 초기화 순서와 무관하다). */
-            static SW_DEFINE_REGISTRATION_CHAIN( getStaticChain, RHIStaticBackendRegistrar )
+            static SW_DEFINE_REGISTRATION_CHAIN( getStaticChain, RHIStaticBackendAutoRegister )
 
                 /** @brief 장치를 만드는 C 함수(정적 등록자의 `CreateFunction` · 모듈이 내보낸 `PFN_CreateRHIDevice`, 같은 서명)를 팩토리로 감쌉니다. */
-                [[nodiscard]] static RHIDeviceFactoryDelegate makeFactory( RHIStaticBackendRegistrar::CreateFunction pCreate )
+                [[nodiscard]] static RHIDeviceFactoryDelegate makeFactory( RHIStaticBackendAutoRegister::CreateFunction pCreate )
             {
                 return SW_DELEGATE_LAMBDA( RHIDeviceFactoryDelegate, [pCreate]( uint32 deviceGeneration ) -> sw::unique_ptr<IRHIDevice>
                 {
@@ -63,20 +63,17 @@ namespace sw
 #endif
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
-    RHIStaticBackendRegistrar::RHIStaticBackendRegistrar( RHIBackend backend, CreateFunction pCreate )
+    RHIStaticBackendAutoRegister::RHIStaticBackendAutoRegister( RHIBackend backend, CreateFunction pCreate )
         : _backend{ backend }
         , _pCreate{ pCreate }
-        , _pNext{ RHIBackendRegistryInternal::getStaticChain().pushFront( this ) }
+        , _pNext{ RHIBackendRegistrySubsystemInternal::getStaticChain().pushFront( this ) }
     {
     }
 
-    const RHIStaticBackendRegistrar* RHIStaticBackendRegistrar::getHead()
+    const RHIStaticBackendAutoRegister* RHIStaticBackendAutoRegister::getHead()
     {
-        return RHIBackendRegistryInternal::getStaticChain().getHead();
+        return RHIBackendRegistrySubsystemInternal::getStaticChain().getHead();
     }
 
     RHIBackendRegistrySubsystem::RHIBackendRegistrySubsystem()
@@ -84,9 +81,9 @@ namespace sw
         , _lastDeviceGeneration{ 0 }
     {
         // 정적으로 링크한 백엔드(배포)는 스스로 올랐다 — 동적 모듈 구성은 비어 있고 `createDevice` 가 필요할 때 모듈을 올린다.
-        for ( const RHIStaticBackendRegistrar* pRegistrar = RHIStaticBackendRegistrar::getHead(); pRegistrar != nullptr; pRegistrar = pRegistrar->_pNext )
+        for ( const RHIStaticBackendAutoRegister* pAutoRegister = RHIStaticBackendAutoRegister::getHead(); pAutoRegister != nullptr; pAutoRegister = pAutoRegister->_pNext )
         {
-            registerBackend( pRegistrar->_backend, RHIBackendRegistryInternal::makeFactory( pRegistrar->_pCreate ), DynamicLibrary{} );
+            registerBackend( pAutoRegister->_backend, RHIBackendRegistrySubsystemInternal::makeFactory( pAutoRegister->_pCreate ), DynamicLibrary{} );
         }
     }
 
@@ -128,7 +125,7 @@ namespace sw
     {
 #if SW_WITH_DYNAMIC_MODULES
         // 못 올렸으면 바로 아래 조회가 등록되지 않은 백엔드로 보고 무엇이 있는지와 함께 알린다.
-        (void)RHIBackendRegistryInternal::ensureBackendModuleLoaded( backend );
+        (void)RHIBackendRegistrySubsystemInternal::ensureBackendModuleLoaded( backend );
 #endif
 
         const RHIBackendEntry* pEntry = findBackend( backend );
@@ -168,7 +165,7 @@ namespace sw
             (void)library.unloadModule();
             return false;
         }
-        if ( engine::isModuleBuiltWithThisEngine( library.getView(), pInfo->_pModuleName ) == false )
+        if ( engine::EngineABIUtil::isModuleBuiltWithThisEngine( library.getView(), pInfo->_pModuleName ) == false )
         {
             (void)library.unloadModule();
             return false;
@@ -181,7 +178,7 @@ namespace sw
             return false;
         }
 
-        registerBackend( backend, RHIBackendRegistryInternal::makeFactory( pfnCreate ), std::move( library ) );
+        registerBackend( backend, RHIBackendRegistrySubsystemInternal::makeFactory( pfnCreate ), std::move( library ) );
 
         SW_LOG_INFO_ID( "RHIBackendRegistrySubsystem.LoadedModuleBackend", "Loaded module %# for backend %#", modulePath, RHI::getBackendTypeName( backend ) );
         return true;
@@ -209,10 +206,7 @@ namespace sw
     {
         unloadModules();
     }
-} // namespace sw
 
-namespace sw
-{
     SW_ENGINE_SUBSYSTEM_SLOT( RHIBackendRegistrySubsystem );
     SW_ENGINE_SUBSYSTEM( RHIBackendRegistrySubsystem, Shared, engine::kDefaultSubsystemFactory );
 } // namespace sw

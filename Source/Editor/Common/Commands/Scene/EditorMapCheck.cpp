@@ -2,6 +2,7 @@
 
 #include "Editor/Common/Commands/Scene/EditorMapCheck.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/File/FileUtil.h"
 #include "Core/Hash/Hash.h"
 #include "Core/Log/Logger.h"
@@ -27,22 +28,13 @@ namespace sw::editor
             /** @brief 검사 출처 번호의 표시 비트입니다(오브젝트 id 는 이 비트를 쓰지 않는다). */
             static constexpr uint64 kCheckSourceBit = 1ull << 63u;
 
-            /** @brief 활성 게임이 싣는 팩(`EditorPaths::collectGamePackFolders`)의 데이터 XML 을 에셋 id 로 모읍니다. 활성 게임이 없으면 비어 있습니다. */
-            static void collectPackAssets( vector<string>& outListAsset )
+            /** @brief 검사할 팩입니다: 활성 게임이 싣는 팩과, 그 의존 줄에 없지만 늘 함께 실리는 엔진 팩. 활성 게임이 없으면 비어 있습니다. */
+            static vector<string> collectCheckedPackRoots()
             {
-                const AssetPaths& assetPaths = editor::getSubsystem<AssetPaths>();
-                vector<DiskPath>  listFile;
-                for ( const DiskPath& dataFolder : EditorPaths::collectGamePackFolders( constant::path::kDataFolder ) ) // 데이터 폴더가 없는 팩은 검사할 것도 없다
-                {
-                    listFile.clear();
-                    (void)EditorContentScan::collectFiles( dataFolder, ".xml", listFile, ScanDepth::Recursive );
-                    for ( const DiskPath& file : listFile )
-                    {
-                        string assetID = assetPaths.toAssetID( file );
-                        if ( assetID.empty() == false )
-                            outListAsset.push_back( std::move( assetID ) );
-                    }
-                }
+                vector<string> listPackRoot = EditorPaths::collectGamePackRoots();
+                if ( listPackRoot.empty() == false )
+                    VectorUtil::addUnique( listPackRoot, string_view{ constant::path::kEnginePack } );
+                return listPackRoot;
             }
         };
     } // namespace
@@ -73,14 +65,36 @@ namespace sw::editor
         return ( sourceID & EditorMapCheckInternal::kCheckSourceBit ) != 0;
     }
 
+    vector<string> EditorMapCheck::collectPackAssets( const vector<string>& listPackRoot )
+    {
+        const AssetPaths& assetPaths = editor::getSubsystem<AssetPaths>();
+        vector<string>    listAsset;
+        vector<DiskPath>  listFile;
+        for ( const string& packRoot : listPackRoot )
+        {
+            const DiskPath packFolder = EditorPaths::findContentFolder( packRoot );
+            if ( packFolder.empty() )
+                continue;
+            listFile.clear();
+            (void)EditorContentScan::collectFiles( packFolder, ".xml", listFile, ScanDepth::Recursive );
+            for ( const DiskPath& file : listFile )
+            {
+                string     assetID  = assetPaths.toAssetID( file );
+                const bool bChecked = assetID.empty() == false && EditorContentScan::isAutomationAsset( assetID ) == false;
+                if ( bChecked )
+                    listAsset.push_back( std::move( assetID ) );
+            }
+        }
+        return listAsset;
+    }
+
     uint32 EditorMapCheck::runAll( GameObjectManager& manager )
     {
         using MapCheckRegistry = NamedEntryRegistry<EditorMapCheckRegistration>;
-        const Stopwatch stopwatch;
-        vector<string>  listPackAsset;
-        EditorMapCheckInternal::collectPackAssets( listPackAsset );
-        SceneValidationIssuesSubsystem& log   = manager.getSubsystem<SceneValidationIssuesSubsystem>();
-        uint32                          count = 0;
+        const Stopwatch                 stopwatch;
+        const vector<string>            listPackAsset = collectPackAssets( EditorMapCheckInternal::collectCheckedPackRoots() );
+        SceneValidationIssuesSubsystem& log           = manager.getSubsystem<SceneValidationIssuesSubsystem>();
+        uint32                          count         = 0;
         for ( uint32 index = 0; index < MapCheckRegistry::getCount(); ++index )
         {
             const EditorMapCheckRegistration& registration = MapCheckRegistry::getAt( index );

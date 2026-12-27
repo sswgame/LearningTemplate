@@ -8,12 +8,13 @@
 #include "Engine/World/Object/Component/SceneComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
+#include "Engine/World/Object/GameObject/GameObjectManager.inl"
 #include "Engine/World/Object/GameObject/GameObjectManagerResolve.inl"
 #include "Engine/World/Object/GameObject/Tick/TickContext.h"
 
 #include "Game/Framework/Runtime/Gameplay/Gimmick/Combat/TurretComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Gimmick/GimmickUtil.h"
-#include "Game/Framework/Runtime/Gameplay/Match/TagProximity.h"
+#include "Game/Framework/Runtime/Gameplay/Match/TagProximityUtil.h"
 
 namespace sw
 {
@@ -84,8 +85,8 @@ namespace sw
         const SceneComponent* const pAttacker = hit._pInstigator != nullptr ? hit._pInstigator->getPrimarySceneComponent() : nullptr;
         if ( pScene != nullptr && pAttacker != nullptr )
         {
-            const float3 toward  = float3{ pAttacker->getWorldPosition() - pScene->getWorldPosition() }.normalize();
-            const float3 forward = float3::transformVector( float3{ 0.0f, 0.0f, 1.0f }, pScene->getWorldMatrix() ).normalize();
+            const float3 toward  = float3{ pAttacker->getWorldPosition() - pScene->getWorldPosition() }.normalized();
+            const float3 forward = float3::transformVector( float3{ 0.0f, 0.0f, 1.0f }, pScene->getWorldMatrix() ).normalized();
             attack._facingDot    = forward.dot( toward );
         }
 
@@ -102,14 +103,10 @@ namespace sw
 
     HealthReading EnergyBladeComponent::getHealthReading() const
     {
-        HealthReading reading;
-        reading._health    = _health.getHealth();
-        reading._maxHealth = _health.getSettings()._maxHealth;
-        reading._bDead     = _health.isAlive() ? SW_FALSE : SW_TRUE;
-        return reading;
+        return HealthReading::fromState( _health );
     }
 
-    bool EnergyBladeComponent::guard()
+    bool EnergyBladeComponent::startGuard()
     {
         if ( _health.isAlive() == false )
             return false;
@@ -118,7 +115,7 @@ namespace sw
         return true;
     }
 
-    bool EnergyBladeComponent::lower()
+    bool EnergyBladeComponent::stopGuard()
     {
         _defense.setStance( DefenseStance::None );
         return true;
@@ -130,7 +127,7 @@ namespace sw
         const bool               bBusy    = _health.isAlive() == false || isSwingActive();
         if ( pManager == nullptr || bBusy )
             return false;
-        TagProximity::collectWithin( *pManager, _targetTags, getOwner(), _reach, _listTagged );
+        TagProximityUtil::collectWithin( *pManager, _targetTags, getOwner(), _reach, _listTagged );
         if ( _listTagged.empty() )
             return false;
         _swingWait.start( _swingTime );

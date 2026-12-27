@@ -2,7 +2,7 @@
 
 #include "Editor/Common/Backend/Model/FileDialog.h"
 
-#include "Core/Concurrency/atomic.h"
+#include "Core/Base/atomic.h"
 #include "Core/Concurrency/thread.h"
 #include "Core/File/FileUtil.h"
 #include "Core/File/ProcessRoots.h"
@@ -15,9 +15,9 @@
 #include "Editor/Common/EditorThreadAccess.h"
 
 #if defined( SW_PLATFORM_WINDOWS )
-    #include "Editor/Common/Backend/Model/Platform/WindowsFileDialog.h"
+    #include "Editor/Common/Backend/Model/Platform/Windows/WindowsFileDialog.h"
 #elif defined( SW_PLATFORM_LINUX )
-    #include "Editor/Common/Backend/Model/Platform/LinuxFileDialog.h"
+    #include "Editor/Common/Backend/Model/Platform/Linux/LinuxFileDialog.h"
 #endif
 
 namespace sw
@@ -49,12 +49,10 @@ namespace sw
         s_pOpenDialog                 = make_unique<OpenFileDialog>();
         s_pOpenDialog->_delegate      = std::move( onSuccess );
         OpenFileDialog* const pDialog = s_pOpenDialog.get();
-        pDialog->_thread              = thread( EditorThreadAccess::getKey(), "FileDialog", [pDialog, params, memoryTag = Memory::getCurrentMemoryTag()]()
-                     {
-            // 이 스레드의 할당은 대화상자를 연 쪽의 용도로 센다.
-            const ScopedMemoryTag threadMemoryTag{ memoryTag };
-            vector<string>        listResult;
-            bool                  bSuccess{ false };
+        pDialog->_thread              = thread( EditorThreadAccess::getKey(), "FileDialog", [pDialog, params]
+        {
+            vector<string> listResult;
+            bool           bSuccess{ false };
 #if defined( SW_PLATFORM_WINDOWS )
             bSuccess = WindowsFileDialog::open( params, listResult );
 #elif defined( SW_PLATFORM_LINUX )
@@ -69,7 +67,7 @@ namespace sw
                 for ( string& path : listResult )
                 {
                     string relative;
-                    if ( PathText::tryMakePathUnderRoot( ProcessRoots::get()._content.str(), path, relative ) )
+                    if ( PathUtil::tryMakePathUnderRoot( ProcessRoots::get()._content.str(), path, relative ) )
                         path = ProcessRoots::get()._content.join( StringUtil::toLower( relative.c_str() ) ).str();
                 }
             }

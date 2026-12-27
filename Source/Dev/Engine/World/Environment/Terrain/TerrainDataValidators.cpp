@@ -28,7 +28,7 @@ namespace sw
                 const float3   axisY        = float3::transformVector( float3{ 0.0f, 1.0f, 0.0f }, world );
                 const float3   axisZ        = float3::transformVector( float3{ 0.0f, 0.0f, 1.0f }, world );
                 const bool     bAxisAligned = ( axisX - float3{ 1.0f, 0.0f, 0.0f } ).getLength() <= MathUtil::kCoarseEpsilon && ( axisY - float3{ 0.0f, 1.0f, 0.0f } ).getLength() <= MathUtil::kCoarseEpsilon &&
-                                          ( axisZ - float3{ 0.0f, 0.0f, 1.0f } ).getLength() <= MathUtil::kCoarseEpsilon;
+                                              ( axisZ - float3{ 0.0f, 0.0f, 1.0f } ).getLength() <= MathUtil::kCoarseEpsilon;
                 if ( bAxisAligned == false )
                     context.addWarning( "The terrain uses only its world position - rotation and scale on it or its parents are not applied (drawing, collision, layer and surface queries stay axis aligned)" );
             }
@@ -36,5 +36,5 @@ namespace sw
     } // namespace
 } // namespace sw
 
-SW_STATIC_REGISTRATION( dataValidator, ::sw::DataValidator, ::sw::DataValidatorRegistrar, TerrainPlacement, "TerrainComponent._size", &::sw::findStaticType<::sw::TerrainComponent>, "_size",
+SW_STATIC_REGISTRATION( dataValidator, ::sw::DataValidator, ::sw::DataValidatorAutoRegister, TerrainPlacement, "TerrainComponent._size", &::sw::TypeCastUtil::findStaticType<::sw::TerrainComponent>, "_size",
                         &::sw::TerrainDataValidatorsInternal::validatePlacement );

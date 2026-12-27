@@ -15,7 +15,7 @@ namespace sw
         struct ZoneProfileInternal
         {
             /** @brief @p over 가 적은 칸만 @p inoutBase 에 얹습니다(종류 · 모듈 에셋 · 조건 · 대상, 매개변수는 이름으로, 경우는 이름으로). 경우의 바꾸기 · 빼기가 없는 이름이면 false 입니다. */
-            static bool mergeModule( ZoneModuleDef& inoutBase, const ZoneModuleDef& over, string_view sourceName )
+            static bool mergeModule( ZoneBehaviorDef& inoutBase, const ZoneBehaviorDef& over, string_view sourceName )
             {
                 if ( over._kind.empty() == false )
                     inoutBase._kind = over._kind;
@@ -69,19 +69,16 @@ namespace sw
     } // namespace
 
     SW_MODULE_SHARED_ASSET_CACHE( ZoneProfiles, ZoneProfile, SW_GAME_API, ZoneProfile::kAssetType.withLoader( AssetTypeLoader::of<ZoneProfile>( MemoryTag::Game ) ) );
-    SW_MODULE_SHARED_ASSET_CACHE( ZoneModules, ZoneModuleDef, SW_GAME_API, ZoneModuleDef::kAssetType.withLoader( AssetTypeLoader::of<ZoneModuleDef>( MemoryTag::Game ) ) );
-} // namespace sw
+    SW_MODULE_SHARED_ASSET_CACHE( ZoneBehaviors, ZoneBehaviorDef, SW_GAME_API, ZoneBehaviorDef::kAssetType.withLoader( AssetTypeLoader::of<ZoneBehaviorDef>( MemoryTag::Game ) ) );
 
-namespace sw
-{
-    void ZoneModuleDef::validate( ValidationContext& context ) const
+    void ZoneBehaviorDef::validate( ValidationContext& context ) const
     {
         // 모듈 에셋은 끝이다 — 다른 모듈 에셋을 가리키면 사슬이 프로필 상속과 겹친다(변형은 모듈 에셋의 `_base` 로 한다).
         if ( _modulePath.isSet() || _kind.empty() )
             context.addError( "Zone.ModuleAssetInvalid", "a zone module asset needs _kind and cannot name another _modulePath" );
     }
 
-    const ZoneParamDef* ZoneModuleDef::findParam( const hashed_string& name ) const
+    const ZoneParamDef* ZoneBehaviorDef::findParam( const hashed_string& name ) const
     {
         return VectorUtil::findBy<&ZoneParamDef::_name>( _listParam, name );
     }
@@ -91,7 +88,7 @@ namespace sw
         bool bOk = true;
         for ( size_t moduleIndex = 0; bOk && moduleIndex < _listModule.size(); ++moduleIndex )
         {
-            ZoneModuleDef& module = _listModule[moduleIndex];
+            ZoneBehaviorDef& module = _listModule[moduleIndex];
             // 파일 층의 `_op` 는 합치기가 먼저 소비한다 — 남아 있으면 부모 없는 파일에 적은 것이다(뺄 것이 없다).
             if ( module._op != ZoneOverrideOp::Merge )
             {
@@ -101,7 +98,7 @@ namespace sw
             }
             if ( module._modulePath.isSet() )
             {
-                shared_ptr<const ZoneModuleDef> pAsset = SharedAssetCache<ZoneModuleDef>::acquire( module._modulePath.get() ).snapshot();
+                shared_ptr<const ZoneBehaviorDef> pAsset = SharedAssetCache<ZoneBehaviorDef>::acquire( module._modulePath.get() ).snapshot();
                 if ( pAsset == nullptr )
                 {
                     SW_LOG_ERROR_ID( "Zone.ModuleAssetMissing", "%#: module '%#' names '%#', which could not be read", path, module._name.c_str(), module._modulePath.c_str() );
@@ -109,13 +106,13 @@ namespace sw
                     break;
                 }
                 // 에셋이 출발이고 프로필이 적은 칸이 그 위에 얹힌다 — 덮어쓰기 층과 같은 합치기다.
-                ZoneModuleDef merged = *pAsset;
-                merged._name         = module._name;
-                merged._modulePath   = module._modulePath;
-                bOk                  = ZoneProfileInternal::mergeModule( merged, module, path );
-                module               = merged;
+                ZoneBehaviorDef merged = *pAsset;
+                merged._name           = module._name;
+                merged._modulePath     = module._modulePath;
+                bOk                    = ZoneProfileInternal::mergeModule( merged, module, path );
+                module                 = merged;
             }
-            const optional<size_t> firstIndex = VectorUtil::findIndexBy<&ZoneModuleDef::_name>( _listModule, module._name );
+            const optional<size_t> firstIndex = VectorUtil::findIndexBy<&ZoneBehaviorDef::_name>( _listModule, module._name );
             const bool             bRepeated  = firstIndex.has_value() && *firstIndex < moduleIndex;
             if ( bOk && bRepeated )
             {
@@ -131,18 +128,18 @@ namespace sw
         return bOk;
     }
 
-    bool ZoneModuleDef::isEmptyOverride() const
+    bool ZoneBehaviorDef::isEmptyOverride() const
     {
         return _op == ZoneOverrideOp::Merge && _kind.empty() && _modulePath.isSet() == false && _condition.empty() && _target == ZoneTargetRole::Inherit && _listParam.empty() &&
                _listCase.empty();
     }
 
-    bool ZoneModuleDef::setOverrideParam( vector<ZoneModuleDef>& inoutListOverride, const hashed_string& moduleName, const hashed_string& paramName, string_view value )
+    bool ZoneBehaviorDef::setOverrideParam( vector<ZoneBehaviorDef>& inoutListOverride, const hashed_string& moduleName, const hashed_string& paramName, string_view value )
     {
-        ZoneModuleDef* pOver = VectorUtil::findBy<&ZoneModuleDef::_name>( inoutListOverride, moduleName );
+        ZoneBehaviorDef* pOver = VectorUtil::findBy<&ZoneBehaviorDef::_name>( inoutListOverride, moduleName );
         if ( pOver == nullptr )
         {
-            ZoneModuleDef over;
+            ZoneBehaviorDef over;
             over._name = moduleName;
             over._op   = ZoneOverrideOp::Merge;
             inoutListOverride.push_back( std::move( over ) );
@@ -163,9 +160,9 @@ namespace sw
         return true;
     }
 
-    bool ZoneModuleDef::revertOverrideParam( vector<ZoneModuleDef>& inoutListOverride, const hashed_string& moduleName, const hashed_string& paramName )
+    bool ZoneBehaviorDef::revertOverrideParam( vector<ZoneBehaviorDef>& inoutListOverride, const hashed_string& moduleName, const hashed_string& paramName )
     {
-        const optional<size_t> overIndex = VectorUtil::findIndexBy<&ZoneModuleDef::_name>( inoutListOverride, moduleName );
+        const optional<size_t> overIndex = VectorUtil::findIndexBy<&ZoneBehaviorDef::_name>( inoutListOverride, moduleName );
         if ( overIndex.has_value() == false || VectorUtil::removeSingleBy<&ZoneParamDef::_name>( inoutListOverride[*overIndex]._listParam, paramName ) == 0 )
             return false;
         if ( inoutListOverride[*overIndex].isEmptyOverride() )
@@ -173,17 +170,17 @@ namespace sw
         return true;
     }
 
-    bool ZoneModuleDef::revertOverrideModule( vector<ZoneModuleDef>& inoutListOverride, const hashed_string& moduleName )
+    bool ZoneBehaviorDef::revertOverrideModule( vector<ZoneBehaviorDef>& inoutListOverride, const hashed_string& moduleName )
     {
-        return VectorUtil::removeSingleBy<&ZoneModuleDef::_name>( inoutListOverride, moduleName ) > 0;
+        return VectorUtil::removeSingleBy<&ZoneBehaviorDef::_name>( inoutListOverride, moduleName ) > 0;
     }
 
-    bool ZoneProfile::applyOverrides( const vector<ZoneModuleDef>& listOverride, string_view sourceName )
+    bool ZoneProfile::applyOverrides( const vector<ZoneBehaviorDef>& listOverride, string_view sourceName )
     {
         bool bOk = true;
-        for ( const ZoneModuleDef& over : listOverride )
+        for ( const ZoneBehaviorDef& over : listOverride )
         {
-            const optional<size_t> found  = VectorUtil::findIndexBy<&ZoneModuleDef::_name>( _listModule, over._name );
+            const optional<size_t> found  = VectorUtil::findIndexBy<&ZoneBehaviorDef::_name>( _listModule, over._name );
             const bool             bFound = found.has_value();
             if ( over._op != ZoneOverrideOp::Merge && bFound == false )
             {
@@ -196,14 +193,14 @@ namespace sw
                 VectorUtil::removeAt( _listModule, *found );
                 continue;
             }
-            ZoneModuleDef base = ( bFound && over._op == ZoneOverrideOp::Merge ) ? _listModule[*found] : ZoneModuleDef{};
-            base._name         = over._name;
+            ZoneBehaviorDef base = ( bFound && over._op == ZoneOverrideOp::Merge ) ? _listModule[*found] : ZoneBehaviorDef{};
+            base._name           = over._name;
             // 바꾸는 모듈 · 더하는 모듈도 모듈 에셋을 가리킬 수 있다 — 에셋이 출발이고 적은 칸이 얹힌다.
             const DataPath& assetPath     = over._modulePath.isSet() ? over._modulePath : base._modulePath;
             const bool      bNewFromAsset = bFound == false && assetPath.isSet();
             if ( over._modulePath.isSet() || bNewFromAsset )
             {
-                shared_ptr<const ZoneModuleDef> pAsset = SharedAssetCache<ZoneModuleDef>::acquire( assetPath.get() ).snapshot();
+                shared_ptr<const ZoneBehaviorDef> pAsset = SharedAssetCache<ZoneBehaviorDef>::acquire( assetPath.get() ).snapshot();
                 if ( pAsset == nullptr )
                 {
                     SW_LOG_ERROR_ID( "Zone.ModuleAssetMissing", "%#: module '%#' names '%#', which could not be read", sourceName, over._name.c_str(), assetPath.c_str() );
@@ -220,7 +217,7 @@ namespace sw
             else
                 _listModule.push_back( base );
         }
-        for ( const ZoneModuleDef& module : _listModule )
+        for ( const ZoneBehaviorDef& module : _listModule )
         {
             if ( module._kind.empty() )
             {

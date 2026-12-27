@@ -2,6 +2,8 @@
 
 #include "Editor/Common/GUI/Panel/Model/EditorPreviewPrefabSlot.h"
 
+#include "Editor/Common/Workspace/Scene/EditorObjectRemoval.h"
+
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 #include "Engine/World/Object/Prefab/PrefabCache.h"
@@ -31,7 +33,7 @@ namespace sw::editor
     expected<GameObject*> EditorPreviewPrefabSlot::respawn( GameObjectManager& manager )
     {
         _bRespawnPending = SW_FALSE;
-        manager.destroyGameObject( _object );
+        EditorObjectRemoval::remove( manager, manager.resolveGameObject( _object ) );
         _object = GameObjectHandle{};
         if ( _activePath.empty() )
             return static_cast<GameObject*>( nullptr );

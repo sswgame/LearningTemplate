@@ -28,7 +28,7 @@ namespace sw::editor
         CutHole,    ///< 셀에 구멍을 낸다(언리얼 Visibility 의 칠하기)
         FillHole,   ///< 셀의 구멍을 메운다
         EraseLayer, ///< 레이어 하나의 가중치를 내리고 합을 1 로 맞춘다(폴리지 밀도 지우기)
-        Count
+        Count,
     };
 
     /** @brief 모드가 고치는 배열입니다. 드래그 사본 · 되돌리기 자료 · 쓰기 API 가 이 값 하나로 갈린다. */
@@ -51,10 +51,7 @@ namespace sw::editor
         /** @brief 가중치가 1 로 가득한 안쪽 반경입니다. 감쇠 계산과 뷰포트의 안쪽 원이 함께 쓴다. */
         [[nodiscard]] float32 getInnerRadius() const;
     };
-} // namespace sw::editor
 
-namespace sw::editor
-{
     /** @brief 브러시가 닿는 샘플 하나입니다. */
     struct TerrainBrushSample
     {
@@ -62,10 +59,7 @@ namespace sw::editor
         uint32  _sampleZ{ 0 };
         float32 _weight{ 0.0f }; ///< (0, 1]
     };
-} // namespace sw::editor
 
-namespace sw::editor
-{
     /** @brief 지형 격자의 배치입니다. 샘플 (0, 0) 이 `_origin` 이다. */
     struct TerrainBrushGrid
     {
@@ -73,10 +67,7 @@ namespace sw::editor
         float2 _cellSize{}; ///< 셀 한 변(x, z)
         uint32 _resolution{ 0 };
     };
-} // namespace sw::editor
 
-namespace sw::editor
-{
     /**
      * @struct TerrainBrush
      * @brief 브러시 감쇠, 닿는 샘플 고르기, 높이 · 가중치 적용입니다.

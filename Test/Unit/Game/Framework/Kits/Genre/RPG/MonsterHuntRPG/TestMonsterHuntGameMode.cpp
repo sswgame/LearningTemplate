@@ -18,6 +18,7 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Data/Content/ScopedScratchDomain.h"
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 #include "Unit/Game/Framework/Runtime/Base/GameMode/RecordingSoundPlayer.h"
 
 SW_TEST_FILE_BEGIN( TestMonsterHuntGameMode )
@@ -41,14 +42,18 @@ namespace
     <Step id="lair"><Clue id="bones" position="1,0,0" radius="2" order="0"/></Step>
   </Contract>
   <Contract id="sworn" quest="oath" reward="100"><Step id="tracks"><Clue id="net" position="1,0,0" radius="2" order="0"/></Step></Contract>
+  <Contract id="weary" fatigue="60" jobLevels="2" reward="100"><Step id="tracks"><Clue id="net" position="1,0,0" radius="2" order="0"/></Step></Contract>
+  <Job id="adept" stat="signIntensity" value="7"/>
+  <Job id="tracker" stat="attackPower" value="50"/>
+  <Job id="duelist" stat="attackPower" value="4"><Require job="tracker" level="3"/></Job>
 )";
 
     constexpr const utf8* kHuntChartBody = R"(<Element id="Beast"/><Element id="BeastOil"/><Element id="Gust"/><Rule attack="BeastOil" defend="Beast" multiplier="1.5"/>)";
 
-    /** @brief 루트 @p root 로 감싼 본문 뒤에 시험용 줄 @p extra 를 붙여 @p out 에 짓습니다(상태이상 시험만 카탈로그 · 상성표에 줄을 더한다). */
-    void buildHuntText( StringBuilder<constant::buffer::kMax4096>& out, string_view root, const utf8* pBody, string_view extra )
+    /** @brief 루트 @p root 로 감싼 본문 뒤에 시험용 줄 @p extra 를 붙여 @p outValue 에 짓습니다(상태이상 시험만 카탈로그 · 상성표에 줄을 더한다). */
+    void buildHuntText( StringBuilder<constant::buffer::kMax4096>& outValue, string_view root, const utf8* pBody, string_view extra )
     {
-        out.appendFormat( "<%#>%#%#</%#>", root, pBody, extra, root );
+        outValue.appendFormat( "<%#>%#%#</%#>", root, pBody, extra, root );
     }
 
     constexpr const utf8* kHuntRecipeXML = R"(<RecipeCatalog><Recipe id="beast_oil"><In item="fat" count="1"/><Out item="beast_oil"/></Recipe></RecipeCatalog>)";
@@ -110,7 +115,7 @@ namespace
             if ( _catalog.loadFromDetachedText( catalogText.view(), "MonsterHuntGameModeTest" ) == false || _scope.registerBorrowed<const MonsterHuntCatalog>( &_catalog ) == false )
                 return false;
             StringBuilder<constant::buffer::kMax2048> attributes;
-            attributes.appendFormat( "_contract=\"ferry\" _monster=\"howler\" _askStep=\"30\" _elementChart=\"%#\" _oil=\"beast_oil\" _potion=\"tonic\" _sign=\"gust\" "
+            attributes.appendFormat( "_progressFile=\"monster_hunt_test.progress\" _contract=\"ferry\" _monster=\"howler\" _askStep=\"30\" _elementChart=\"%#\" _oil=\"beast_oil\" _potion=\"tonic\" _sign=\"gust\" "
                                      "_startPosition=\"0,0\" _spawnPosition=\"1,0\" _playerMaxHP=\"40\" _fastDamage=\"20\" _attackReach=\"2\" _signReach=\"5\" _attackCooldownDuration=\"0.25\" "
                                      "_dodgeDuration=\"0.5\" _monsterMaxHP=\"90\" _monsterDamage=\"15\" _monsterReach=\"1.5\" _monsterSpeed=\"0\" _monsterAttackInterval=\"2\" "
                                      "_skillTreeCatalog=\"%#\" _skillTree=\"hunter\" _skillPoints=\"2\" _attackStat=\"attackPower\" _brewRecipe=\"beast_oil\"",
@@ -201,6 +206,20 @@ SW_TEST_CASE( MonsterHuntGameModeTest, ContractQuestWithoutQuestCatalogDoesNotOp
     fixture._manager.endPlay();
 }
 
+/** @brief [MonsterHuntGameModeTest] 결함: 진행 파일 이름(`_progressFile`)을 빠뜨린 판이 오류 로그만 남기고 열려 피로도 · 직업 레벨을 저장 없이 돌렸다. 판을 열지 않는다 */
+SW_TEST_CASE( MonsterHuntGameModeTest, ContractWithoutAProgressFileDoesNotOpen )
+{
+    SW_EXPECT_LOG( "PlayerStatsSubsystem.ProgressFileInvalid" );
+    const test::ScopedScratchDomain domain;
+    MonsterHuntGameModeFixture      fixture;
+    SW_REQUIRE_TRUE( fixture.initialize( domain ) );
+    test::ReflectedFieldRead::write( *fixture._pGameMode, "_progressFile", string{} ); // 기반 `GameModeComponent` 의 씬 칸
+    game::ScopedGameScope scopedScope( fixture._scope );
+    fixture._manager.beginPlay();
+    SW_EXPECT_FALSE( fixture._pGameMode->isStarted() );
+    fixture._manager.endPlay();
+}
+
 /** @brief [MonsterHuntGameModeTest] 흥정으로 올린 보상, 단서가 올린 지식, 표식 · 오일 공격으로 쓰러뜨린 괴물이 승리로 이어진다 */
 SW_TEST_CASE( MonsterHuntGameModeTest, HaggleInvestigateAndHuntToVictory )
 {
@@ -242,6 +261,58 @@ SW_TEST_CASE( MonsterHuntGameModeTest, HaggleInvestigateAndHuntToVictory )
     SW_EXPECT_EQUAL( 2, fixture._soundPlayer.countPosted( "MonsterHuntStep" ) );
     SW_EXPECT_EQUAL( 1, fixture._soundPlayer.countPosted( "MonsterHuntSolved" ) );
     SW_EXPECT_TRUE( fixture._soundPlayer.countPosted( "MonsterHuntKnowledge" ) >= 1 );
+    fixture._manager.endPlay();
+}
+
+/** @brief [MonsterHuntGameModeTest] 의뢰를 받으면 일일 피로도를 쓰고, 모자라면 다음 의뢰를 받지 않는다 */
+SW_TEST_CASE( MonsterHuntGameModeTest, ContractSpendsDailyFatigueAndRefusesWhenTooTired )
+{
+    const test::ScopedScratchDomain domain;
+    MonsterHuntGameModeFixture      fixture;
+    SW_REQUIRE_TRUE( fixture.initialize( domain ) );
+    game::ScopedGameScope scopedScope( fixture._scope );
+    SW_REQUIRE_TRUE( readDirector( fixture._pGameMode, R"(_contract="weary")",
+                                   R"(<_fatigueRules><_listAllowance><AllowanceDef _id="hunt_fatigue" _limit="100" _period="Daily"/></_listAllowance></_fatigueRules>)" ) );
+    fixture.beginPlay();
+    SW_REQUIRE_TRUE( fixture._pGameMode->isStarted() );
+    SW_EXPECT_EQUAL( 100, fixture._pGameMode->getFatigueLeft() );
+    SW_REQUIRE_TRUE( fixture._pGameMode->submitAccept() );
+    SW_EXPECT_EQUAL( 40, fixture._pGameMode->getFatigueLeft() );
+    fixture._manager.endPlay();
+
+    fixture.beginPlay(); // 같은 날의 다음 판 — 쓴 피로도는 남는다
+    SW_REQUIRE_TRUE( fixture._pGameMode->isStarted() );
+    SW_EXPECT_FALSE( fixture._pGameMode->submitAccept() );
+    SW_EXPECT_FALSE( fixture._pGameMode->submitRaise() );
+    SW_EXPECT_EQUAL( MonsterHuntPhase::Haggle, fixture._pGameMode->getPhase() );
+    fixture._pGameMode->resetProgress();
+    SW_EXPECT_TRUE( fixture._pGameMode->submitAccept() );
+    fixture._manager.endPlay();
+}
+
+/** @brief [MonsterHuntGameModeTest] 직업은 선행 레벨이 차야 고르고, 지금 직업의 능력치만 더하며, 의뢰를 완수하면 그 직업이 오른다 */
+SW_TEST_CASE( MonsterHuntGameModeTest, HunterJobAddsItsStatAndLevelsOnCompletion )
+{
+    const test::ScopedScratchDomain domain;
+    MonsterHuntGameModeFixture      fixture;
+    SW_REQUIRE_TRUE( fixture.initialize( domain ) );
+    game::ScopedGameScope scopedScope( fixture._scope );
+    fixture.beginPlay();
+    SW_REQUIRE_TRUE( fixture._pGameMode->isStarted() );
+    SW_EXPECT_FALSE( fixture._pGameMode->submitJob( "duelist" ) ); // 추적자 3 레벨이 먼저다
+    SW_REQUIRE_TRUE( fixture._pGameMode->submitJob( "adept" ) );
+    SW_EXPECT_EQUAL( 7, fixture._pGameMode->getSignIntensity() );
+    SW_REQUIRE_TRUE( fixture._pGameMode->submitJob( "tracker" ) );
+    SW_EXPECT_EQUAL( 0, fixture._pGameMode->getSignIntensity() ); // 바꾼 직업의 것만 받는다
+    SW_REQUIRE_TRUE( fixture.beginHunt() );
+    SW_EXPECT_FALSE( fixture._pGameMode->submitJob( "adept" ) ); // 사냥 중에는 바꾸지 않는다
+    SW_REQUIRE_TRUE( fixture._pGameMode->submitOil() );
+    SW_REQUIRE_TRUE( fixture._pGameMode->submitAttack( false ) ); // 20 × (1 + 0.5) × 1.5 = 45
+    SW_EXPECT_EQUAL( 45, fixture._pGameMode->getMonsterHP() );
+    fixture.update( 2 );
+    SW_REQUIRE_TRUE( fixture._pGameMode->submitAttack( false ) );
+    SW_REQUIRE_EQUAL( MatchResult::Win, fixture._pGameMode->getMatchResult() );
+    SW_EXPECT_EQUAL( 2, fixture._pGameMode->getJobLevel() );
     fixture._manager.endPlay();
 }
 

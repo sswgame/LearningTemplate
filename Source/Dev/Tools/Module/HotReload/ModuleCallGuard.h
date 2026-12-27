@@ -2,7 +2,7 @@
  * @file ModuleCallGuard.h
  * @brief 새 모듈 코드를 처음 부르는 자리를 하드웨어 예외로부터 지킵니다.
  *
- * @note 핫 리로드(`ModuleHotReloadManager`)와 그 테스트만 쓰고, Shipping 빌드에서 함께 빠집니다(`Source/Host/ModuleManager/CMakeLists.txt` 의 제외 목록).
+ * @note 핫 리로드(`ModuleHotReloadManager`)와 그 테스트만 쓰고, Shipping 빌드에서 함께 빠집니다(`Source/Host/GameHost/CMakeLists.txt` 의 제외 목록).
  */
 #pragma once
 #include "Core/Base/TypeAliases.h"
@@ -20,7 +20,7 @@ namespace sw
      *          - 잡은 뒤의 상태는 온전하지 않습니다. 결함 난 호출 안쪽 프레임의 소멸자는 돌지 않고(쥔 락 · 할당이 남는다), 그 모듈의
      *            자료도 반쯤 만들어진 채입니다. 이것은 저장하고 재시작할 시간을 버는 장치이지 계속 돌리는 장치가 아닙니다.
      *          - 모듈 로드(정적 초기화) 자체는 지키지 않습니다. 로더 락을 쥔 채 빠져나오면 다음 로드가 멈춥니다.
-     *          - 메인 스레드에서만 부릅니다. 리눅스의 시그널 처리기는 프로세스 전체에 걸리므로 겹쳐 부르면 바깥 것만 설치 · 해제하고, 지키는
+     *          - 메인 스레드에서만 부릅니다(`run` 이 단언한다). 리눅스의 시그널 처리기는 프로세스 전체에 걸리므로 겹쳐 부르면 바깥 것만 설치 · 해제하고, 지키는
      *            호출 밖(다른 스레드)의 결함은 원래 처리기(크래시 처리기)로 돌려보냅니다.
      */
     struct ModuleCallGuard

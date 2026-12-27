@@ -4,7 +4,7 @@
 
 #include "Engine/Data/Asset/Cache/SharedAssetRef.h"
 
-#include "Game/Framework/Kits/Feature/Online/Leaderboard/Server/LeaderboardCatalog.h"
+#include "Game/Framework/Kits/Feature/Online/Leaderboard/Runtime/LeaderboardCatalog.h"
 #include "Game/Framework/Kits/Feature/Online/Leaderboard/Server/LeaderboardKitConfig.h"
 #include "Game/Framework/Kits/Feature/Online/Leaderboard/Server/LeaderboardLogic.h"
 #include "Game/Framework/Kits/Feature/Online/Leaderboard/Server/LeaderboardScoreSink.h"
@@ -127,12 +127,12 @@ namespace sw
                 for ( const LeaderboardDef& board : listBoard )
                 {
                     if ( _service.registerBoard( board ) == false )
-                        return unexpected( Error{ ErrorKind::InvalidArgument, "the leaderboard breaks a board rule (see the warning above)", board._boardID } );
+                        return unexpected( Error{ ErrorKind::InvalidArgument, "the leaderboard breaks a board rule (see the error above)", board._boardID } );
                 }
                 for ( const OnlineAchievementDef& achievement : listAchievement )
                 {
                     if ( _service.registerAchievement( achievement ) == false )
-                        return unexpected( Error{ ErrorKind::InvalidArgument, "the achievement breaks an achievement rule (see the warning above)", achievement._achievementID } );
+                        return unexpected( Error{ ErrorKind::InvalidArgument, "the achievement breaks an achievement rule (see the error above)", achievement._achievementID } );
                 }
                 return {};
             }
@@ -145,9 +145,6 @@ namespace sw
             AccountDeletionHookMember<LeaderboardLogic, &LeaderboardLogic::deleteAccount, IAccountDeletionHook::kFirstVersion> _accountDeletionHook; ///< `_service` 를 빌린다(뒤에 선언)
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
-    SW_REGISTER_ONLINE_SERVER_KIT( LeaderboardOnlineServerKit, OnlineServerKitName::kLeaderboard );
+    SW_GAME_REGISTER_ONLINE_SERVER_KIT( LeaderboardOnlineServerKit, OnlineServerKitName::kLeaderboard );
 } // namespace sw

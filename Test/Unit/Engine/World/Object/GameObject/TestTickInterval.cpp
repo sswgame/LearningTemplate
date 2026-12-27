@@ -6,7 +6,7 @@
 #include "Engine/World/Object/GameObject/Subsystem/SceneEngineSubsystems.h"
 #include "Engine/World/Object/GameObject/Tick/TickBatchRegistrySubsystem.h"
 #include "Engine/World/Object/GameObject/Tick/TickRegistry.h"
-#include "Engine/World/Object/GameObject/Tick/TickTurn.h"
+#include "Engine/World/Object/GameObject/Tick/TickSchedule.h"
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/World/Object/Component/ComponentTestAccess.h"
@@ -34,7 +34,7 @@ namespace
     struct TickIntervalRig
     {
         TickBatchRegistrySubsystem         _batchRegistry;
-        TickBatchRegistrySubsystem::Entry  _intervalEntry{ makeDeclaredTickEntry<TickIntervalTestComponent, kIntervalBatchScopeName>() };
+        TickBatchRegistrySubsystem::Entry  _intervalEntry{ TickBatchOf<TickIntervalTestComponent, kIntervalBatchScopeName>::makeDeclaredTickEntry() };
         TickBatchRegistrySubsystem::Entry  _mainEntry{ &TickModeMainTestComponent::StaticType, nullptr, TickMode::Main };
         GameObjectManager                  _manager;
         Subscription                       _intervalBinding; ///< 매니저보다 뒤에 두어 매니저보다 먼저 등록을 지운다
@@ -93,7 +93,7 @@ namespace
             time._startSeconds = time._endSeconds;
             time._endSeconds += static_cast<float64>( kFrameSeconds );
             time._deltaTime     = GameSeconds{ kFrameSeconds };
-            const TickTurn turn = TickTurn::compute( TickIntervalTestComponent::kTickInterval, component.getComponentID(), time );
+            const TickSchedule turn = TickSchedule::compute( TickIntervalTestComponent::kTickInterval, component.getComponentID(), time );
             for ( uint32 index = 0; index < turn._intervalCount; ++index )
             {
                 listExpected.push_back( frame );
@@ -167,7 +167,7 @@ SW_TEST_CASE( TickIntervalTest, LongFrameCountsIntervalsAndDisabledTimeIsDropped
 SW_TEST_CASE( TickIntervalTest, FixedStepIntervalFillsOncePerFrame )
 {
     constexpr float32 kStep = 1.0f / 60.0f;
-    for ( uint64 tickKey = 1; tickKey <= TickTurn::kPhaseCount; ++tickKey )
+    for ( uint64 tickKey = 1; tickKey <= TickSchedule::kPhaseCount; ++tickKey )
     {
         TickFrameTime time{};
         bool          bOncePerFrame = true;
@@ -176,14 +176,14 @@ SW_TEST_CASE( TickIntervalTest, FixedStepIntervalFillsOncePerFrame )
             time._startSeconds = time._endSeconds;
             time._endSeconds += static_cast<float64>( kStep );
             time._deltaTime = GameSeconds{ kStep };
-            bOncePerFrame   = bOncePerFrame && TickTurn::compute( Duration::fromSeconds( kStep ), tickKey, time )._intervalCount == 1u;
+            bOncePerFrame   = bOncePerFrame && TickSchedule::compute( Duration::fromSeconds( kStep ), tickKey, time )._intervalCount == 1u;
         }
         SW_EXPECT_TRUE( bOncePerFrame );
     }
-    SW_EXPECT_EQUAL( 90, TickTurn::countIntervals( Component::kFixedStepTickInterval, Duration::fromMilliseconds( 1500 ), 1 ) );
-    SW_EXPECT_EQUAL( 1, TickTurn::countIntervals( Component::kFixedStepTickInterval, Duration::zero(), 1 ) );
+    SW_EXPECT_EQUAL( 90, TickSchedule::computeIntervalCount( Component::kFixedStepTickInterval, Duration::fromMilliseconds( 1500 ), 1 ) );
+    SW_EXPECT_EQUAL( 1, TickSchedule::computeIntervalCount( Component::kFixedStepTickInterval, Duration::zero(), 1 ) );
     // 데이터로 줄 수 있는 긴 길이(1e8 초)는 스텝 수가 int32 를 넘는다. 감겨 한 스텝이 되지 않고 int32 최댓값에서 멈춘다.
-    SW_EXPECT_EQUAL( MathUtil::kMaxInt32, TickTurn::countIntervals( Component::kFixedStepTickInterval, Duration::fromSeconds( 100000000 ), 1 ) );
+    SW_EXPECT_EQUAL( MathUtil::kMaxInt32, TickSchedule::computeIntervalCount( Component::kFixedStepTickInterval, Duration::fromSeconds( 100000000 ), 1 ) );
 }
 
 /** @brief [TickIntervalTest] 음수 주기의 서브틱은 등록하지 않는다(주기는 Duration 이라 NaN 이 없다) */

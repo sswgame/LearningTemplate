@@ -11,6 +11,8 @@
 
 namespace sw
 {
+    class HealthStateMachine;
+
     /** @brief 체력 원천이 지금 가진 체력입니다(`IHealthSource::getHealthReading`). */
     struct HealthReading
     {
@@ -19,11 +21,11 @@ namespace sw
         uint8   _bHasHealth{ SW_TRUE }; ///< 체력이 있는 주인인지. 체력 어트리뷰트가 없는 어빌리티 시스템은 SW_FALSE 다
         uint8   _bDead{ SW_FALSE };     ///< 쓰러졌는지
         uint8   _arrReserved[2]{};
-    };
-} // namespace sw
 
-namespace sw
-{
+        /** @brief 체력 상태 기계를 가진 주인의 읽기입니다. 다운(`Downed`)도 쓰러짐이다. */
+        SW_GAME_API static HealthReading fromState( const HealthStateMachine& health );
+    };
+
     class GameObject;
 
     /**

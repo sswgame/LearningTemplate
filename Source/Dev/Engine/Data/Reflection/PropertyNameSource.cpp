@@ -10,7 +10,7 @@
 #include "Core/String/StringUtil.h"
 
 #include "Foundation/Reflection/IContainerWrapper.h"
-#include "Foundation/Reflection/IPropertyNameCheck.h"
+#include "Foundation/Reflection/IPropertyNameValidator.h"
 #include "Foundation/Reflection/PropertyInfo.h"
 #include "Foundation/Reflection/PropertyMetadata.h"
 #include "Foundation/Reflection/ReflectionValidation.h"
@@ -54,10 +54,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     SW_DEFINE_REGISTRATION_LIST( PropertyNameSource::getEntries, const PropertyNameSource, "PropertyNameSource", RegistrationOrder::Insertion )
 
     bool PropertyNameSource::collectNames( const hashed_string& source, vector<hashed_string>& outListName )
@@ -114,7 +111,7 @@ namespace sw
     namespace
     {
         /** @brief 엔진 리플렉션 검증이 이름 칸마다 부르는 창구의 구현입니다(상태가 없다). */
-        class PropertyNameCheck final : public IPropertyNameCheck
+        class PropertyNameCheck final : public IPropertyNameValidator
         {
         public:
             void validateProperty( const PropertyInfo& prop, const void* pInstance, ValidationContext& context, PropertyNameListCache& inoutCache ) const override
@@ -123,7 +120,7 @@ namespace sw
             }
         };
 
-        const PropertyNameCheck             s_propertyNameCheck{};
-        const IPropertyNameCheck::Registrar s_propertyNameCheckRegistrar{ &s_propertyNameCheck };
+        const PropertyNameCheck                    s_propertyNameCheck{};
+        const IPropertyNameValidator::AutoRegister s_propertyNameCheckAutoRegister{ &s_propertyNameCheck };
     } // namespace
 } // namespace sw

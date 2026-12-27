@@ -62,6 +62,10 @@ namespace sw
     public:
         REFLECT_BODY();
 
+        /** @brief 노리는 대상의 자리 · 거리입니다. 행동 트리 데이터가 이름으로 읽어, 대상을 감각하는 파생이 모두 이 키를 씁니다. */
+        static constexpr BlackboardKey<float3>  kTargetPositionKey{ "TargetPosition" };
+        static constexpr BlackboardKey<float32> kTargetDistanceKey{ "TargetDistance" };
+
         explicit AIControllerComponent( GameObject& owner );
         ~AIControllerComponent() override = default;
         /**

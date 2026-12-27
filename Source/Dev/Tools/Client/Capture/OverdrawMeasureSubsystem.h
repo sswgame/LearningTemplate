@@ -14,8 +14,8 @@ namespace sw
 {
     struct AutomationImage;
 
-    /** @struct OverdrawStatistics @brief 화면 한 장의 겹침 수치입니다. */
-    struct SW_DEV_TOOLS_API OverdrawStatistics
+    /** @struct OverdrawStats @brief 화면 한 장의 겹침 수치입니다. */
+    struct SW_DEV_TOOLS_API OverdrawStats
     {
         /** @brief 한 겹이 더하는 빨강(0..255)입니다. 셰이더 `kViewModeOverdrawStep`(0.08)과 같은 값이어야 합니다. */
         static constexpr float32 kRedPerLayer  = 0.08f * 255.0f;
@@ -28,18 +28,17 @@ namespace sw
         bool    _bSaturated{ false }; ///< 빨강이 255 에 닿은 화소가 있다(실제 최대 겹은 더 많을 수 있다)
 
         /** @brief @p image 의 화소마다 겹을 되세어 수치를 냅니다. 빈 그림이면 모두 0 입니다. */
-        static OverdrawStatistics compute( const AutomationImage& image, uint32 threshold );
+        static OverdrawStats compute( const AutomationImage& image, uint32 threshold );
     };
 
     /**
      * @class OverdrawMeasureSubsystem
-     * @brief 화면을 맡기고(`request`) 다 쓰이면 읽어 `OverdrawStatistics` 를 듭니다. 게임 스레드에서만 부릅니다.
+     * @brief 화면을 맡기고(`request`) 다 쓰이면 읽어 `OverdrawStats` 를 듭니다. 게임 스레드에서만 부릅니다.
      */
     class SW_DEV_TOOLS_API OverdrawMeasureSubsystem final : public Subsystem
     {
     public:
-        SW_SUBSYSTEM_NAME( "OverdrawMeasure" );
-        static constexpr MemoryTag kSubsystemMemoryTag = MemoryTag::RenderCPU;
+        SW_SUBSYSTEM_NAME( "OverdrawMeasure", MemoryTag::RenderCPU );
 
         OverdrawMeasureSubsystem();
         ~OverdrawMeasureSubsystem() override                                   = default;
@@ -53,14 +52,14 @@ namespace sw
         /** @brief 맡긴 화면이 다 쓰였으면 읽어 결과를 바꿉니다. 결과를 보는 쪽이 매번 부릅니다. */
         void poll();
 
-        bool                      isPending() const { return _pendingTicket != 0; }
-        bool                      hasResult() const { return _bHasResult != SW_FALSE; }
-        const OverdrawStatistics& getResult() const { return _result; }
+        bool                 isPending() const { return _pendingTicket != 0; }
+        bool                 hasResult() const { return _bHasResult != SW_FALSE; }
+        const OverdrawStats& getResult() const { return _result; }
 
     private:
-        OverdrawStatistics _result;
-        uint32             _pendingTicket;
-        uint32             _pendingThreshold;
-        uint8              _bHasResult : 1;
+        OverdrawStats _result;
+        uint32        _pendingTicket;
+        uint32        _pendingThreshold;
+        uint8         _bHasResult : 1;
     };
 } // namespace sw

@@ -15,10 +15,7 @@
 namespace sw
 {
     struct CharacterCommand2D;
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class CharacterController2DComponent
      * @brief 2D 캐릭터 컨트롤러입니다(플랫포머의 키네마틱 무버). 이 컴포넌트의 월드 XY 가 발이고 Z 는 그대로 둡니다. 3D 판과 규칙이 같습니다 —
@@ -61,7 +58,7 @@ namespace sw
         /** @brief 조종이 요청한 수평 속도(`setMoveVelocity`)입니다 — "요청 → 실제" 를 비교한다. 아무 스레드에서 읽어도 된다. */
         float32 getRequestedMoveVelocity() const;
         /** @brief 상태 해시에 트랜스폼과 속도 · 접지를 접습니다. */
-        void foldStateHash( Hasher& inoutBuilder ) const override;
+        void hashCombineState( Hasher& inoutBuilder ) const override;
 
         /** @brief 월드 배율(마지막 물리 프레임에 읽은 값)을 굽은 충돌 캡슐입니다 — 백엔드 캐릭터가 이 크기로 지어진다(반지름은 X, 높이는 Y). */
         PhysicsShapeDesc2D getScaledCapsule() const;
@@ -69,7 +66,7 @@ namespace sw
         void               setRadius( float32 radius );
         float32            getHalfHeight() const { return _halfHeight; }
         void               setHalfHeight( float32 halfHeight );
-        /** @brief 보간하는 두 자리와 읽어 둔 월드 자리를 옮깁니다 — 캐릭터 상태는 2D 씬이 옮긴다(`Box2DPhysicsScene::shiftOrigin`). */
+        /** @brief 보간하는 두 자리와 읽어 둔 월드 자리를 옮깁니다 — 캐릭터 상태는 2D 씬이 옮긴다(`Box2DPhysicsScene::applyWorldOffset`). */
         void onWorldOriginShifted( const float3& delta ) override;
         /** @brief 자기 오브젝트가 링크를 넘었으면 공중 속도 · 수직 속도 · 입력을 링크 변환으로 돌립니다(3D 컨트롤러와 같다). */
         void onLinkTraversed( const GameObject& traveler, const SceneLinkTransform& link ) override;
@@ -81,6 +78,13 @@ namespace sw
         void onPrePhysicsStep( const FixedStepContext& context );
         void onPhysicsFrameEnd( const FixedStepContext& context );
         void releasePhysics( ScenePhysicsSubsystem& physics ) override;
+        /**
+         * @brief 보간하는 앞 스텝 자리와 마지막 걸음의 자리 · 속도 · 바닥 법선을 리플레이 키에 싣고 되읽습니다(3D 컨트롤러와 같다). 캐릭터가 없으면 싣지 않는다.
+         * @details 2D 씬은 시뮬레이션 상태를 뜨지 못해 캐릭터가 트랜스폼(두 스텝 사이를 그린 자리)에 다시 선다 — 되읽은 걸음 자리와 다르면 백엔드 캐릭터도 그 자리로 옮긴다.
+         */
+        void serializeStepState( StateIO& io ) override;
+        /** @brief 입력 칸(대기 · 유지하는 요청)을 리플레이 키에 싣고 되읽습니다(`PhysicsComponent::serializeInputState`). */
+        void serializeInputState( StateIO& io ) override;
         /** @brief 이어받은 운동(떨어지던 속도 · 공중 관성)과 대기 중인 점프 · 발사를 다음 스텝에 지웁니다(3D `stopMovementImmediately` 와 같은 계약). */
         void resetMotion() override;
 

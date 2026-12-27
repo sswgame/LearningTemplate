@@ -1,6 +1,6 @@
 /**
  * @file PartyItemSpawner.h
- * @brief 파티 미니 게임에 나오는 아이템의 정의(카탈로그)입니다. 나오는 아이템 · 가중치와 간격 · 수명 · 높이 · 동시 상한만 둡니다. 놓인 아이템은 진행(`PartyItemSpawnProgress`)이 갖습니다.
+ * @brief 파티 미니 게임에 나오는 아이템의 정의(카탈로그)입니다. 나오는 아이템 · 가중치와 간격 · 수명 · 높이 · 동시 상한만 둡니다. 놓인 아이템은 진행(`PartyItemSpawnState`)이 갖습니다.
  * @details 아이템이 무엇을 하는지는 모른다. 아이템은 공통 `ItemCatalog` 에 있고, 효과 이름은 `PartyItem` 조각(`PartyItemFragment::_effect`), 수치는 아이템의 `<Stats>` 다.
  *          미니 게임이 읽는다(트램펄린 아레나는 `SuperBounce`, `Heavy`, `Shield` 를 쓴다).
  */
@@ -40,10 +40,7 @@ namespace sw
         PROPERTY( Required )
         hashed_string _effect{}; ///< 미니 게임이 읽는 효과 이름이다
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 아이템이 나오는 규칙(루트 속성)입니다. 간격 · 상한은 카탈로그의 스폰 표(`SpawnTable` 간격 방식)에 옮긴다. 놓을 원판(가운데 · 반지름)은 무대가 정한다. */
     REFLECT()
     struct PartyItemSpawnRules
@@ -61,10 +58,7 @@ namespace sw
         PROPERTY( Min = 1 )
         int32 _maxActive{ 2 };
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class PartyItemSpawner
      * @brief `<PartyItems minInterval="4" maxInterval="8" lifetime="10" height="1.5" maxActive="2"><Spawn item="spring" weight="3"/><Spawn item="anvil" weight="2"/></PartyItems>` 를 읽습니다.
@@ -81,7 +75,7 @@ namespace sw
             { ".partyitems.xml", AssetSuffixRole::Plain },
         };
         /** @brief 이 에셋 종류입니다(등록은 `PartyItemSpawner.cpp` 의 줄이 로더를 더한다). */
-        static constexpr AssetTypeDef kAssetType{ "PartyItemSpawner", kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} };
+        static constexpr AssetTypeDesc kAssetType{ "PartyItemSpawner", kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} };
 
         PartyItemSpawner();
 

@@ -14,7 +14,7 @@
 #include "Game/Framework/Kits/Feature/Online/Social/Server/SocialLogic.h"
 #include "Game/Framework/Runtime/Online/Identity/Server/IAccountNameIndex.h"
 #include "Game/Framework/Runtime/Online/Ledger/LedgerTransferRequest.h"
-#include "Game/Framework/Runtime/Online/Ledger/Server/Ledger.h"
+#include "Game/Framework/Runtime/Online/Ledger/Server/LedgerStore.h"
 #include "Game/Framework/Runtime/Online/Service/OnlineLimit.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceCommitRunner.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceReadSetConnection.h"
@@ -32,53 +32,53 @@ namespace sw
     namespace
     {
         /** @brief 멤버(`social_guild_member`) 키 `<길드>/<계정>` 입니다. */
-        struct GuildMemberKeyShape
+        struct GuildMemberKeyLayout
         {
             static constexpr const utf8* kLayout = "%x/%x";
         };
         /** @brief 초대(`social_guild_invite`) 키 `<계정>/<길드>` 입니다. 받은 사람 앞으로 열거한다. */
-        struct GuildInviteKeyShape
+        struct GuildInviteKeyLayout
         {
             static constexpr const utf8* kLayout = "%x/%x";
         };
         /** @brief 가입 신청(`social_guild_application`) 키 `<길드>/<계정>` 입니다. */
-        struct GuildApplicationKeyShape
+        struct GuildApplicationKeyLayout
         {
             static constexpr const utf8* kLayout = "%x/%x";
         };
         /** @brief 신청의 역색인(`social_account_application`) 키 `<계정>/<길드>` 입니다. 신청 키의 칸을 뒤집은 것이다. */
-        struct GuildAccountApplicationKeyShape
+        struct GuildAccountApplicationKeyLayout
         {
             static constexpr const utf8* kLayout = "%x/%x";
         };
         /** @brief 맡긴 사람(`social_guild_depositor`) 키 `<길드>/<맡긴 사람>` 입니다. */
-        struct GuildDepositorKeyShape
+        struct GuildDepositorKeyLayout
         {
             static constexpr const utf8* kLayout = "%x/%x";
         };
         /** @brief 꺼내기 허용(`social_guild_storage_grant`) 키 `<길드>/<맡긴 사람>/<받는 계정>/<자산>` 입니다. 맡긴 사람의 허용은 `<길드>/<맡긴 사람>/` 로 열거한다. */
-        struct GuildGrantKeyShape
+        struct GuildGrantKeyLayout
         {
             static constexpr const utf8* kLayout = "%x/%x/%x/%s";
         };
         /** @brief 길드(`social_guild`) 키 `<길드 16진>` 입니다. */
-        struct GuildKeyShape
+        struct GuildKeyLayout
         {
             static constexpr const utf8* kLayout = "%x";
         };
         /** @brief 계정의 길드 링크(`social_account_guild`) 키 `<계정 16진>` 입니다. */
-        struct GuildAccountKeyShape
+        struct GuildAccountKeyLayout
         {
             static constexpr const utf8* kLayout = "%x";
         };
-        using GuildKey                   = ServiceKey<GuildKeyShape>;
-        using GuildAccountKey            = ServiceKey<GuildAccountKeyShape>;
-        using GuildMemberKey             = ServiceKey<GuildMemberKeyShape>;
-        using GuildInviteKey             = ServiceKey<GuildInviteKeyShape>;
-        using GuildApplicationKey        = ServiceKey<GuildApplicationKeyShape>;
-        using GuildAccountApplicationKey = ServiceKey<GuildAccountApplicationKeyShape>;
-        using GuildDepositorKey          = ServiceKey<GuildDepositorKeyShape>;
-        using GuildGrantKey              = ServiceKey<GuildGrantKeyShape>;
+        using GuildKey                   = ServiceKey<GuildKeyLayout>;
+        using GuildAccountKey            = ServiceKey<GuildAccountKeyLayout>;
+        using GuildMemberKey             = ServiceKey<GuildMemberKeyLayout>;
+        using GuildInviteKey             = ServiceKey<GuildInviteKeyLayout>;
+        using GuildApplicationKey        = ServiceKey<GuildApplicationKeyLayout>;
+        using GuildAccountApplicationKey = ServiceKey<GuildAccountApplicationKeyLayout>;
+        using GuildDepositorKey          = ServiceKey<GuildDepositorKeyLayout>;
+        using GuildGrantKey              = ServiceKey<GuildGrantKeyLayout>;
 
         struct GuildLogicInternal
         {
@@ -135,7 +135,7 @@ namespace sw
              * @brief 저장소에서 읽은 신청 키 `<길드>/<계정>` 의 역색인 줄 `<계정>/<길드>` 를 지우는 쓰기를 붙입니다.
              * @details 모양이 다른 키(깨진 레코드)는 건너뛴다. 역색인 줄은 id 로만 만들어 그런 키의 짝이 없다.
              */
-            static void eraseAccountApplication( ServiceTransaction& inoutTransaction, string_view applicationKey )
+            static void removeAccountApplication( ServiceTransaction& inoutTransaction, string_view applicationKey )
             {
                 uint64 guildID   = 0;
                 uint64 accountID = 0;
@@ -270,7 +270,7 @@ namespace sw
             {
                 for ( const ServiceRecord* pRecord : listErased )
                 {
-                    eraseAccountApplication( inoutTransaction, pRecord->_key );
+                    removeAccountApplication( inoutTransaction, pRecord->_key );
                 }
                 return ServiceStoreResult::Ok;
             }
@@ -300,7 +300,7 @@ namespace sw
             static int64 applyBonus( int64 amount, int32 percent ) { return addCapped( amount, amount * percent / kPercentScale ); }
 
             /** @brief 켜 둔 버프와 가진 거점이 주는 @p effect 의 합(%)입니다. */
-            static int32 computeBonus( const GuildActivityPolicy& policy, const GuildActivityState& state, uint64 guildID, GuildEffect effect )
+            static int32 computeBonus( const GuildActivitySettings& policy, const GuildActivityState& state, uint64 guildID, GuildEffect effect )
             {
                 int32 percent = 0;
                 for ( const GuildBuffState& buff : state._guild._listBuff )
@@ -318,7 +318,7 @@ namespace sw
             }
 
             /** @brief 경험치와 길드 자금을 보너스를 얹어 더합니다. */
-            static void grant( const GuildActivityPolicy& policy, GuildActivityState& inoutState, GuildInfo& inoutInfo, int32 experiencePercent, int64 experience, int64 funds )
+            static void grant( const GuildActivitySettings& policy, GuildActivityState& inoutState, GuildInfo& inoutInfo, int32 experiencePercent, int64 experience, int64 funds )
             {
                 const int32 experienceBonus = computeBonus( policy, inoutState, inoutInfo._guildID, GuildEffect::ExperienceBonus );
                 const int32 fundsBonus      = computeBonus( policy, inoutState, inoutInfo._guildID, GuildEffect::FundsBonus );
@@ -327,7 +327,7 @@ namespace sw
             }
 
             /** @brief @p metric 퀘스트를 @p amount 만큼 진행합니다. 목표에 처음 닿으면 보상합니다. */
-            static void advanceQuests( const GuildActivityPolicy& policy, GuildActivityState& inoutState, GuildInfo& inoutInfo, int32 experiencePercent, GuildQuestMetric metric,
+            static void advanceQuests( const GuildActivitySettings& policy, GuildActivityState& inoutState, GuildInfo& inoutInfo, int32 experiencePercent, GuildQuestMetric metric,
                                        int64 amount )
             {
                 for ( const GuildQuestDef& def : policy._listQuest )
@@ -341,7 +341,7 @@ namespace sw
                         pProgress      = &inoutState._guild._listQuest.back();
                         pProgress->_id = def._id;
                     }
-                    pProgress->_progress = std::min( def._target, addCapped( pProgress->_progress, amount ) );
+                    pProgress->_progress = MathUtil::min( def._target, addCapped( pProgress->_progress, amount ) );
                     if ( pProgress->_bRewarded == SW_TRUE || pProgress->_progress < def._target )
                         continue;
                     pProgress->_bRewarded = SW_TRUE;
@@ -377,7 +377,7 @@ namespace sw
             }
 
             /** @brief 거점 하나를 읽어 해산한 길드의 점유 · 도전을 지우고 끝난 전쟁을 정산합니다. */
-            static ServiceStoreResult readBase( IServiceStoreConnection& connection, const GuildBaseDef& def, const GuildActivityPolicy& policy, UnixMilliseconds now,
+            static ServiceStoreResult readBase( IServiceStoreConnection& connection, const GuildBaseDef& def, const GuildActivitySettings& policy, UnixMilliseconds now,
                                                 GuildActivityState& inoutState )
             {
                 GuildBaseStoreRecord     base;
@@ -411,7 +411,7 @@ namespace sw
                 return ServiceStoreResult::Ok;
             }
 
-            static GuildActivityInfo makeView( const GuildActivityPolicy& policy, const GuildActivityState& state, const GuildInfo& info, GuildRole role, int32 level )
+            static GuildActivityInfo makeView( const GuildActivitySettings& policy, const GuildActivityState& state, const GuildInfo& info, GuildRole role, int32 level )
             {
                 GuildActivityInfo view;
                 view._guildID            = info._guildID;
@@ -446,18 +446,18 @@ namespace sw
         };
 
         /** @brief 길드 요청 하나를 저장소 스레드에서 처리합니다. 읽기, 규칙 검사, 버전 조건 쓰기 순서로 진행하며 충돌이 나면 다시 시도합니다. 한 번 쓰고 버린다. */
-        class GuildStoreRun final
+        class GuildStoreJobs final
         {
         public:
-            GuildStoreRun( const GuildRequest& request, const GuildPolicy& policy, const ExperienceCurve& levelCurve, const ILedgerPolicy& ledgerPolicy,
-                           const IAccountNameIndex* pNameIndex )
+            GuildStoreJobs( const GuildRequest& request, const GuildSettings& policy, const ExperienceCurve& levelCurve, const ILedgerPolicy& ledgerPolicy,
+                            const IAccountNameIndex* pNameIndex )
                 : _request{ request }
                 , _serviceResult{}
                 , _levelCurve{ levelCurve }
                 , _policy{ policy }
                 , _ledgerPolicy{ ledgerPolicy }
                 , _pNameIndex{ pNameIndex }
-                , _bGrantErasePending{ SW_FALSE }
+                , _bGrantRemovalPending{ SW_FALSE }
             {
             }
 
@@ -476,13 +476,13 @@ namespace sw
                 ServiceStoreResult result = ServiceStoreResult::Ok;
                 do
                 {
-                    _bGrantErasePending = SW_FALSE;
-                    result              = ServiceCommitRunner::runStatus<ServiceStoreResult>( connection, "Guild.Request", [this]( ServiceCommitAttempt& attempt )
-                                 {
+                    _bGrantRemovalPending = SW_FALSE;
+                    result                = ServiceCommitRunner::runStatus<ServiceStoreResult>( connection, "Guild.Request", [this]( ServiceCommitAttempt& attempt )
+                    {
                         _serviceResult = GuildResult{};
                         return runOnce( attempt );
                     } );
-                } while ( result == ServiceStoreResult::Ok && _bGrantErasePending == SW_TRUE );
+                } while ( result == ServiceStoreResult::Ok && _bGrantRemovalPending == SW_TRUE );
                 if ( result == ServiceStoreResult::Ok )
                 {
                     collectMembers( connection );
@@ -638,7 +638,7 @@ namespace sw
                     {
                         ++deadCount;
                         transaction.erase( GuildLogic::getApplicationTable(), record._key, record._version ); // 죽었거나 읽을 수 없는 신청이다
-                        Internal::eraseAccountApplication( transaction, record._key );
+                        Internal::removeAccountApplication( transaction, record._key );
                     }
                     return liveCount < _policy._maxApplication; // 상한에 닿으면 더 볼 것이 없다
                 } );
@@ -689,7 +689,7 @@ namespace sw
                 const GuildInviteKey inviteKey{ _request._accountID, _request._guildID };
                 const string         guildKey = GuildKey{ _request._guildID }.str();
                 const bool           bInvited = connection.readRecord( GuildLogic::getInviteTable(), inviteKey.view(), inviteRecord ) == ServiceStoreResult::Ok &&
-                                      Internal::decodeInviteExpiry( inviteRecord, expires );
+                                                Internal::decodeInviteExpiry( inviteRecord, expires );
                 if ( bInvited == false )
                     return fail( SocialServiceResult::fail( OnlineError::kNotFound ) );
                 if ( _request._now >= expires )
@@ -722,7 +722,7 @@ namespace sw
                 GuildMember   selfMember;
                 const string  guildKey = GuildKey{ guildID }.str();
                 const bool    bReadOk  = Internal::readGuild( connection, guildID, guildRecord, info ) &&
-                                     Internal::readMember( connection, guildID, _request._accountID, selfMemberRecord, selfMember );
+                                         Internal::readMember( connection, guildID, _request._accountID, selfMemberRecord, selfMember );
                 if ( bReadOk == false )
                     return ServiceStoreResult::Unavailable;
                 _serviceResult._guildID = guildID;
@@ -829,7 +829,7 @@ namespace sw
                 AccountBlockState selfBlock   = AccountBlockState::Unknown;
                 AccountBlockState targetBlock = AccountBlockState::Unknown;
                 const bool        bBlockRead  = SocialLogic::readBlockState( connection, _request._accountID, targetID, selfBlock ) == ServiceStoreResult::Ok &&
-                                        SocialLogic::readBlockState( connection, targetID, _request._accountID, targetBlock ) == ServiceStoreResult::Ok;
+                                                SocialLogic::readBlockState( connection, targetID, _request._accountID, targetBlock ) == ServiceStoreResult::Ok;
                 if ( bBlockRead == false )
                     return ServiceStoreResult::Unavailable;
                 if ( selfBlock == AccountBlockState::Blocked )
@@ -860,9 +860,9 @@ namespace sw
                 if ( selfMember._role == GuildRole::Master && inoutInfo._memberCount > 1 )
                     return fail( SocialResult::NotAllowed ); // 길드장을 넘기고 떠난다
                 ServiceTransaction       transaction;
-                ServiceTransaction       grantErase;
+                ServiceTransaction       grantRemoval;
                 const ServiceStoreResult staged = selfMember._role == GuildRole::Master ? stageDissolution( connection, guildID, transaction )
-                                                                                        : stageMemberExit( connection, guildID, _request._accountID, transaction, grantErase );
+                                                                                        : stageMemberExit( connection, guildID, _request._accountID, transaction, grantRemoval );
                 if ( staged != ServiceStoreResult::Ok )
                     return staged;
                 transaction.erase( GuildLogic::getMemberTable(), GuildMemberKey{ guildID, _request._accountID }.view(), selfMemberRecord._version );
@@ -878,33 +878,33 @@ namespace sw
                     transaction.put( GuildLogic::getGuildTable(), GuildKey{ guildID }.view(), Internal::encodeGuild( inoutInfo ), guildRecord._version );
                 }
                 _serviceResult._leftID = _request._accountID;
-                return commitMemberExit( connection, transaction, grantErase ); // 몫을 돌려주는 이동이 그사이 바뀐 잔액과 부딪히면 Conflict 로 다시 읽는다
+                return commitMemberExit( connection, transaction, grantRemoval ); // 몫을 돌려주는 이동이 그사이 바뀐 잔액과 부딪히면 Conflict 로 다시 읽는다
             }
 
             /**
-             * @brief 멤버가 나가는 @p transaction 에 그가 받은 허용 지우기 @p grantErase 를 붙여 커밋합니다.
+             * @brief 멤버가 나가는 @p transaction 에 그가 받은 허용 지우기 @p grantRemoval 를 붙여 커밋합니다.
              * @details 받은 허용은 멤버 수만큼의 맡긴 사람이 줄 수 있어 쓰기 상한(`ServiceTransaction::kMaxWriteCount`)을 넘을 수 있다. 넘으면 허용 한 쪽만 지우고
-             *          요청을 처음부터 다시 돌린다(`_bGrantErasePending`). 그 쪽 커밋도 판단에 쓴 읽기를 조건으로 걸므로 나갈 수 없는 요청은 허용을 지우지 못한다.
+             *          요청을 처음부터 다시 돌린다(`_bGrantRemovalPending`). 그 쪽 커밋도 판단에 쓴 읽기를 조건으로 걸므로 나갈 수 없는 요청은 허용을 지우지 못한다.
              *          권한이 줄기만 하는 쓰기라 나가기와 한 트랜잭션이 아니어도 된다(계정 삭제의 `removeGrants` 와 같다).
              */
-            ServiceStoreResult commitMemberExit( ServiceCommitAttempt& connection, ServiceTransaction& transaction, const ServiceTransaction& grantErase )
+            ServiceStoreResult commitMemberExit( ServiceCommitAttempt& connection, ServiceTransaction& transaction, const ServiceTransaction& grantRemoval )
             {
-                const vector<ServiceWrite>& listErase  = grantErase.getWrites();
-                const size_t                writeCount = transaction.getWrites().size() + listErase.size();
+                const vector<ServiceWrite>& listRemoval = grantRemoval.getWrites();
+                const size_t                writeCount  = transaction.getWrites().size() + listRemoval.size();
                 if ( writeCount <= static_cast<size_t>( ServiceTransaction::kMaxWriteCount ) )
                 {
-                    transaction.append( grantErase );
+                    transaction.append( grantRemoval );
                     return connection.commit( transaction );
                 }
                 ServiceTransaction page;
-                const size_t       pageCount = std::min( listErase.size(), static_cast<size_t>( ServiceTransaction::kMaxWriteCount ) );
+                const size_t       pageCount = MathUtil::min( listRemoval.size(), static_cast<size_t>( ServiceTransaction::kMaxWriteCount ) );
                 for ( size_t index = 0; index < pageCount; ++index )
                 {
-                    page.addWrite( listErase[index] );
+                    page.addWrite( listRemoval[index] );
                 }
                 const ServiceStoreResult committed = connection.commit( page );
                 if ( committed == ServiceStoreResult::Ok )
-                    _bGrantErasePending = SW_TRUE;
+                    _bGrantRemovalPending = SW_TRUE;
                 return committed;
             }
 
@@ -917,7 +917,7 @@ namespace sw
             {
                 using Internal = GuildLogicInternal;
                 vector<LedgerBalance> listBalance;
-                if ( Ledger::listBalances( connection, Internal::makeStorageHolder( guildID ), listBalance ) != ServiceStoreResult::Ok )
+                if ( LedgerStore::listBalances( connection, Internal::makeStorageHolder( guildID ), listBalance ) != ServiceStoreResult::Ok )
                     return ServiceStoreResult::Unavailable;
                 if ( listBalance.empty() == false )
                     return fail( SocialResult::StorageNotEmpty );
@@ -925,11 +925,11 @@ namespace sw
                 ServiceStoreResult       stopped = ServiceStoreResult::Ok;
                 const ServiceStoreResult listed  = ServiceRecordReader::visitAll( connection, GuildLogic::getDepositorTable(), GuildDepositorKey::makePrefix( guildID ), GuildLimit::kMaxMember,
                                                                                   [&]( const ServiceRecord& record )
-                 {
+                {
                     uint64     keyGuildID  = 0;
                     AccountID  depositorID = kInvalidAccountID;
                     const bool bShareRead  = GuildDepositorKey::tryParse( record._key, keyGuildID, depositorID ) &&
-                                            Ledger::listBalances( connection, Internal::makeDepositorHolder( guildID, depositorID ), listBalance ) == ServiceStoreResult::Ok;
+                                             LedgerStore::listBalances( connection, Internal::makeDepositorHolder( guildID, depositorID ), listBalance ) == ServiceStoreResult::Ok;
                     if ( bShareRead == false )
                         stopped = ServiceStoreResult::Unavailable;
                     else if ( listBalance.empty() == false )
@@ -947,17 +947,17 @@ namespace sw
             }
 
             /**
-             * @brief 떠나거나 내보내지는 @p accountID 의 창고 정리를 붙입니다. 맡긴 몫을 돌려주는 쓰기는 @p inoutTransaction 에, 그가 받거나 준 꺼내기 허용 지우기는 @p outGrantErase 에 둡니다.
+             * @brief 떠나거나 내보내지는 @p accountID 의 창고 정리를 붙입니다. 맡긴 몫을 돌려주는 쓰기는 @p inoutTransaction 에, 그가 받거나 준 꺼내기 허용 지우기는 @p outGrantRemoval 에 둡니다.
              * @details 허용을 남기면 다시 들어올 때 상대가 모르는 사이 권한이 살아난다 — 멤버 자격과 함께 끝낸다. 허용은 맡긴 적이 없어도 줄 수 있으므로 준 허용도 몫과 따로 지운다.
              *          받은 허용은 쓰기 상한을 넘을 수 있어 따로 모으고 `commitMemberExit` 가 커밋한다.
              */
             ServiceStoreResult stageMemberExit( IServiceStoreConnection& connection, uint64 guildID, AccountID accountID, ServiceTransaction& inoutTransaction,
-                                                ServiceTransaction& outGrantErase )
+                                                ServiceTransaction& outGrantRemoval )
             {
-                const ServiceStoreResult received = stageReceivedGrantRemoval( connection, guildID, accountID, outGrantErase );
+                const ServiceStoreResult received = stageReceivedGrantRemoval( connection, guildID, accountID, outGrantRemoval );
                 if ( received != ServiceStoreResult::Ok )
                     return received;
-                const ServiceStoreResult given = stageGrantRemoval( connection, GuildGrantKey::makePrefix( guildID, accountID ), outGrantErase );
+                const ServiceStoreResult given = stageGrantRemoval( connection, GuildGrantKey::makePrefix( guildID, accountID ), outGrantRemoval );
                 return given == ServiceStoreResult::Ok ? stageShareRefund( connection, guildID, accountID, inoutTransaction ) : given;
             }
 
@@ -999,7 +999,7 @@ namespace sw
                     return ServiceStoreResult::Unavailable;
                 const LedgerHolder    share = Internal::makeDepositorHolder( guildID, depositorID );
                 vector<LedgerBalance> listBalance;
-                if ( Ledger::listBalances( connection, share, listBalance ) != ServiceStoreResult::Ok )
+                if ( LedgerStore::listBalances( connection, share, listBalance ) != ServiceStoreResult::Ok )
                     return ServiceStoreResult::Unavailable;
                 if ( listBalance.empty() == false )
                 {
@@ -1016,9 +1016,11 @@ namespace sw
                     transfer._instigatorID   = _request._accountID;
                     transfer._instigatorKind = LedgerInstigatorKind::Player;
                     LedgerTransferResult transferResult;
-                    const LedgerResult   staged = Ledger::stageTransfer( connection, transfer, inoutTransaction, transferResult );
+                    const LedgerResult   staged = LedgerStore::stageTransfer( connection, transfer, inoutTransaction, transferResult );
                     if ( staged != LedgerResult::Ok )
                         return failLedger( staged );
+                    if ( transferResult._bReplayed == SW_FALSE )
+                        transferResult.appendAccountChanges( _serviceResult._listBalanceChange ); // 커밋이 지면 시도가 결과를 비운다
                 }
                 inoutTransaction.erase( GuildLogic::getDepositorTable(), depositorKey.view(), depositorRecord._version );
                 return ServiceStoreResult::Ok;
@@ -1049,7 +1051,7 @@ namespace sw
                 const bool                    bInvalidPage  = _request._storageMaxCount < 1 || ( cursor.isEnd() && cursor._depositorID != kInvalidAccountID );
                 if ( bInvalidPage )
                     return fail( SocialServiceResult::fail( OnlineError::kInvalidRequest ) );
-                const int32 maxCount = std::min( _request._storageMaxCount, GuildLimit::kMaxStoragePage );
+                const int32 maxCount = MathUtil::min( _request._storageMaxCount, GuildLimit::kMaxStoragePage );
 
                 // 커서가 든 보유자(처음이면 공용 창고)의 남은 품목부터 읽는다.
                 const LedgerHolder firstHolder = cursor._depositorID == kInvalidAccountID ? Internal::makeStorageHolder( guildID )
@@ -1116,7 +1118,7 @@ namespace sw
                 if ( remaining <= 0 )
                     return ServiceStoreResult::Ok;
                 vector<LedgerBalance>    listBalance;
-                const ServiceStoreResult listed = Ledger::listBalancePage( connection, holder, afterAssetID, remaining, listBalance );
+                const ServiceStoreResult listed = LedgerStore::listBalancePage( connection, holder, afterAssetID, remaining, listBalance );
                 if ( listed != ServiceStoreResult::Ok )
                     return listed;
                 for ( LedgerBalance& balance : listBalance )
@@ -1141,7 +1143,7 @@ namespace sw
                         UnixMilliseconds expires;
                         uint64           keyGuildID = 0;
                         const bool       bLive      = Internal::decodeApplication( record, application._applied, expires ) && _request._now < expires &&
-                                           GuildApplicationKey::tryParse( record._key, keyGuildID, application._accountID );
+                                                      GuildApplicationKey::tryParse( record._key, keyGuildID, application._accountID );
                         if ( bLive )
                             _serviceResult._listApplication.push_back( application );
                         return _serviceResult._listApplication.size() < static_cast<size_t>( GuildLimit::kMaxApplication );
@@ -1153,7 +1155,7 @@ namespace sw
                 UnixMilliseconds          expires;
                 const GuildApplicationKey applicationKey{ guildID, _request._targetID };
                 const bool                bApplicationRead = connection.readRecord( GuildLogic::getApplicationTable(), applicationKey.view(), applicationRecord ) == ServiceStoreResult::Ok &&
-                                              Internal::decodeApplication( applicationRecord, applied, expires );
+                                                             Internal::decodeApplication( applicationRecord, applied, expires );
                 if ( bApplicationRead == false )
                     return fail( SocialServiceResult::fail( OnlineError::kNotFound ) );
                 ServiceTransaction transaction;
@@ -1192,13 +1194,13 @@ namespace sw
                 const GuildMemberKey targetMemberKey{ guildID, _request._targetID };
                 const string         guildKey  = GuildKey{ guildID }.str();
                 const bool           bTargetOk = _request._targetID != _request._accountID &&
-                                       Internal::readMember( connection, guildID, _request._targetID, targetMemberRecord, targetMember );
+                                                 Internal::readMember( connection, guildID, _request._targetID, targetMemberRecord, targetMember );
                 if ( bTargetOk == false )
                     return fail( SocialServiceResult::fail( OnlineError::kNotFound ) );
                 ServiceTransaction transaction;
                 if ( _request._operation == GuildOperation::Kick )
                 {
-                    ServiceTransaction grantErase;
+                    ServiceTransaction grantRemoval;
                     if ( selfMember._role <= targetMember._role )
                         return fail( SocialResult::NotAllowed );
                     ServiceRecord            targetGuildRecord;
@@ -1206,7 +1208,7 @@ namespace sw
                     const ServiceStoreResult targetRead    = readAccountGuild( connection, _request._targetID, targetGuildID, targetGuildRecord );
                     if ( targetRead == ServiceStoreResult::Unavailable )
                         return ServiceStoreResult::Unavailable;
-                    const ServiceStoreResult refunded = stageMemberExit( connection, guildID, _request._targetID, transaction, grantErase );
+                    const ServiceStoreResult refunded = stageMemberExit( connection, guildID, _request._targetID, transaction, grantRemoval );
                     if ( refunded != ServiceStoreResult::Ok )
                         return refunded;
                     --inoutInfo._memberCount;
@@ -1214,7 +1216,7 @@ namespace sw
                     transaction.erase( GuildLogic::getAccountGuildTable(), GuildAccountKey{ _request._targetID }.view(), targetGuildRecord._version );
                     transaction.put( GuildLogic::getGuildTable(), guildKey, Internal::encodeGuild( inoutInfo ), guildRecord._version );
                     _serviceResult._leftID = _request._targetID;
-                    return commitMemberExit( connection, transaction, grantErase );
+                    return commitMemberExit( connection, transaction, grantRemoval );
                 }
                 if ( selfMember._role != GuildRole::Master )
                     return fail( SocialResult::NotAllowed );
@@ -1238,7 +1240,7 @@ namespace sw
                     return ServiceStoreResult::Conflict;
                 if ( result == LedgerResult::Unavailable )
                     return ServiceStoreResult::Unavailable;
-                return fail( Ledger::toRequestResult<SocialResult>( result ) );
+                return fail( LedgerStore::toRequestResult<SocialResult>( result ) );
             }
 
             /**
@@ -1251,7 +1253,7 @@ namespace sw
                 using Internal      = GuildLogicInternal;
                 const bool bDeposit = _request._operation == GuildOperation::Deposit;
                 const bool bValid   = _request._assetID.isValidAmount( _request._amount ) &&
-                                    LedgerJournalKey::isValid( _request._journalKey );
+                                      LedgerJournalKey::isValid( _request._journalKey );
                 if ( bValid == false )
                     return fail( SocialServiceResult::fail( OnlineError::kInvalidRequest ) );
                 const bool bShare = _ledgerPolicy.isTransferable( _request._assetID.getText() ) == false;
@@ -1273,9 +1275,9 @@ namespace sw
                 else if ( bShare )
                 {
                     vector<LedgerBalance> listBalance;
-                    if ( Ledger::listBalances( connection, storage, listBalance ) != ServiceStoreResult::Ok )
+                    if ( LedgerStore::listBalances( connection, storage, listBalance ) != ServiceStoreResult::Ok )
                         return ServiceStoreResult::Unavailable;
-                    if ( Ledger::hasRoomForAsset( listBalance, _request._assetID, GuildLimit::kMaxDepositorAsset ) == false )
+                    if ( LedgerStore::hasRoomForAsset( listBalance, _request._assetID, GuildLimit::kMaxDepositorAsset ) == false )
                         return fail( SocialResult::StorageLimit ); // 떠날 때 몫 전체를 이동 하나(다리 상한)로 돌려준다
                     transaction.put( GuildLogic::getDepositorTable(), GuildDepositorKey{ guildID, depositorID }.view(), depositorID );
                 }
@@ -1291,14 +1293,15 @@ namespace sw
                 if ( bDeposit ) // 길드 레코드 버전을 올려 해산의 "창고가 비었다" 확인과 겹치지 않게 한다. 맡기기끼리도 줄을 세워 몫의 자산 종류 상한을 지킨다
                     transaction.put( GuildLogic::getGuildTable(), GuildKey{ guildID }.view(), Internal::encodeGuild( info ), guildRecord._version );
                 LedgerTransferResult transferResult;
-                const LedgerResult   staged = Ledger::stageTransfer( connection, transfer, transaction, transferResult );
+                const LedgerResult   staged = LedgerStore::stageTransfer( connection, transfer, transaction, transferResult );
                 if ( staged != LedgerResult::Ok )
                     return failLedger( staged );
                 if ( transferResult._bReplayed == SW_FALSE )
                 {
-                    const LedgerResult committed = Ledger::commitTransfer( connection, transaction, transfer, transferResult );
+                    const LedgerResult committed = LedgerStore::commitTransfer( connection, transaction, transfer, transferResult );
                     if ( committed != LedgerResult::Ok )
                         return committed == LedgerResult::Conflict ? ServiceStoreResult::Conflict : ServiceStoreResult::Unavailable;
+                    transferResult.appendAccountChanges( _serviceResult._listBalanceChange ); // 다시 온 요청의 잔액은 그때 값이라 알리지 않는다
                 }
                 const AccountID                            itemDepositorID = bShare ? depositorID : kInvalidAccountID;
                 const LedgerTransferResult::HolderBalance* pStorageBalance =
@@ -1309,7 +1312,7 @@ namespace sw
                     return ServiceStoreResult::Ok;
                 }
                 LedgerBalance balance; // 다시 온 요청이면 이동 뒤 잔액이 없을 수 있어 지금 잔액을 읽는다
-                if ( Ledger::readBalance( connection, storage, _request._assetID, balance ) == ServiceStoreResult::Ok )
+                if ( LedgerStore::readBalance( connection, storage, _request._assetID, balance ) == ServiceStoreResult::Ok )
                     _serviceResult._listStorage.push_back( GuildStorageItem{ _request._assetID, balance._amount, itemDepositorID } );
                 return ServiceStoreResult::Ok;
             }
@@ -1340,7 +1343,7 @@ namespace sw
                 if ( bAllowed )
                     return ServiceStoreResult::Ok;
                 LedgerJournalEntry       entry;
-                const ServiceStoreResult found = Ledger::findJournal( connection, _request._journalKey, entry );
+                const ServiceStoreResult found = LedgerStore::findJournal( connection, _request._journalKey, entry );
                 if ( found == ServiceStoreResult::NotFound )
                     return fail( SocialResult::NotAllowed );
                 return found == ServiceStoreResult::Ok ? ServiceStoreResult::Ok : ServiceStoreResult::Unavailable;
@@ -1458,11 +1461,11 @@ namespace sw
              */
             ServiceStoreResult runActivity( ServiceCommitAttempt& connection, GuildInfo& inoutInfo, const ServiceRecord& guildRecord, GuildRole role )
             {
-                using Activity                     = GuildActivityInternal;
-                const GuildActivityPolicy& rules   = _policy._activity;
-                const uint64               guildID = inoutInfo._guildID;
-                GuildActivityState         state;
-                const ServiceStoreResult   read = readActivity( connection, guildID, state );
+                using Activity                       = GuildActivityInternal;
+                const GuildActivitySettings& rules   = _policy._activity;
+                const uint64                 guildID = inoutInfo._guildID;
+                GuildActivityState           state;
+                const ServiceStoreResult     read = readActivity( connection, guildID, state );
                 if ( read != ServiceStoreResult::Ok )
                     return read;
 
@@ -1496,7 +1499,7 @@ namespace sw
                         transfer._time            = _request._now;
                         transfer._instigatorID    = _request._accountID;
                         transfer._instigatorKind  = LedgerInstigatorKind::Player;
-                        const LedgerResult staged = Ledger::stageTransfer( connection, transfer, transaction, transferResult );
+                        const LedgerResult staged = LedgerStore::stageTransfer( connection, transfer, transaction, transferResult );
                         if ( staged != LedgerResult::Ok )
                             return failLedger( staged );
                         if ( transferResult._bReplayed == SW_TRUE )
@@ -1548,9 +1551,10 @@ namespace sw
                     }
                     if ( _request._operation == GuildOperation::Donate )
                     {
-                        const LedgerResult committed = Ledger::commitTransfer( connection, transaction, transfer, transferResult );
+                        const LedgerResult committed = LedgerStore::commitTransfer( connection, transaction, transfer, transferResult );
                         if ( committed != LedgerResult::Ok )
                             return committed == LedgerResult::Conflict ? ServiceStoreResult::Conflict : ServiceStoreResult::Unavailable;
+                        transferResult.appendAccountChanges( _serviceResult._listBalanceChange );
                     }
                     else
                     {
@@ -1568,9 +1572,9 @@ namespace sw
             /** @brief 길드 · 계정의 활동 레코드와 거점을 읽고, 지난 날짜 · 퀘스트 기간 · 만료 버프를 정리합니다. */
             ServiceStoreResult readActivity( IServiceStoreConnection& connection, uint64 guildID, GuildActivityState& outState )
             {
-                const GuildActivityPolicy& rules     = _policy._activity;
-                const ServiceStoreResult   guildRead = GuildLogic::getActivityTable().read( connection, GuildKey{ guildID }.view(), outState._guild, &outState._guildVersion );
-                const ServiceStoreResult   accountRead =
+                const GuildActivitySettings& rules     = _policy._activity;
+                const ServiceStoreResult     guildRead = GuildLogic::getActivityTable().read( connection, GuildKey{ guildID }.view(), outState._guild, &outState._guildVersion );
+                const ServiceStoreResult     accountRead =
                     GuildLogic::getAccountActivityTable().read( connection, GuildAccountKey{ _request._accountID }.view(), outState._account, &outState._accountVersion );
                 if ( ServiceStoreResultInfo::isReadAnswered( guildRead ) == false || ServiceStoreResultInfo::isReadAnswered( accountRead ) == false )
                     return ServiceStoreResult::Unavailable;
@@ -1599,10 +1603,8 @@ namespace sw
                     outState._guild._questPeriod = period;
                     outState._guild._listQuest.clear();
                 }
-                vector<GuildBuffState>& listBuff = outState._guild._listBuff;
-                listBuff.erase( std::remove_if( listBuff.begin(), listBuff.end(), [this]( const GuildBuffState& buff )
-                { return buff._expires <= _request._now; } ),
-                                listBuff.end() );
+                VectorUtil::removeIf( outState._guild._listBuff, [this]( const GuildBuffState& buff )
+                { return buff._expires <= _request._now; } );
                 return ServiceStoreResult::Ok;
             }
 
@@ -1623,7 +1625,7 @@ namespace sw
 
             ServiceStoreResult activateBuff( GuildActivityState& inoutState, const GuildInfo& info, GuildRole role )
             {
-                const GuildActivityPolicy& rules = _policy._activity;
+                const GuildActivitySettings& rules = _policy._activity;
                 if ( role < rules._minBuffRole )
                     return fail( SocialResult::NotAllowed );
                 const GuildBuffDef* pDef = VectorUtil::findBy<&GuildBuffDef::_id>( rules._listBuff, _request._text );
@@ -1648,7 +1650,7 @@ namespace sw
             /** @brief 빈 거점은 점령하고, 남의 거점은 선전포고합니다. 길드 하나는 단계마다 하나(점유 또는 도전)만 가지며, 성은 거점을 가진 길드만 노립니다. */
             ServiceStoreResult claimBase( GuildActivityState& inoutState, const GuildInfo& info, GuildRole role )
             {
-                const GuildActivityPolicy& rules = _policy._activity;
+                const GuildActivitySettings& rules = _policy._activity;
                 if ( role < rules._minWarRole )
                     return fail( SocialResult::NotAllowed );
                 const GuildBaseDef* pDef = VectorUtil::findBy<&GuildBaseDef::_id>( rules._listBase, _request._text );
@@ -1693,16 +1695,16 @@ namespace sw
             /** @brief 성공한 뒤 멤버 목록을 읽습니다. 조회이면 정보로, 변경이면 알림 대상으로 씁니다. 창고 요청(이동 · 목록 · 허용)은 멤버 정보가 바뀌지 않으므로 읽지 않습니다. */
             void collectMembers( IServiceStoreConnection& connection )
             {
-                const bool bStorage = _request._operation == GuildOperation::Deposit || _request._operation == GuildOperation::Withdraw ||
-                                      _request._operation == GuildOperation::ListStorage || _request._operation == GuildOperation::GrantWithdrawal ||
-                                      _request._operation == GuildOperation::RevokeWithdrawal;
+                const bool bStorage     = _request._operation == GuildOperation::Deposit || _request._operation == GuildOperation::Withdraw ||
+                                          _request._operation == GuildOperation::ListStorage || _request._operation == GuildOperation::GrantWithdrawal ||
+                                          _request._operation == GuildOperation::RevokeWithdrawal;
                 const bool bApplication = _request._operation == GuildOperation::Apply || _request._operation == GuildOperation::ListApplications ||
                                           _request._operation == GuildOperation::Reject;
                 // 조회 · 출석 · 납품은 남의 화면을 바꾸라고 알릴 일이 아니다. 버프 · 거점은 알린다
                 const bool bActivity = _request._operation == GuildOperation::ViewActivity || _request._operation == GuildOperation::CheckIn ||
                                        _request._operation == GuildOperation::Donate;
-                const bool bSkip = _serviceResult._guildID == 0 || _request._operation == GuildOperation::Attach || _request._operation == GuildOperation::Invite || bStorage ||
-                                   bApplication || bActivity;
+                const bool bSkip     = _serviceResult._guildID == 0 || _request._operation == GuildOperation::Attach || _request._operation == GuildOperation::Invite || bStorage ||
+                                       bApplication || bActivity;
                 if ( bSkip )
                     return;
                 vector<ServiceRecord> listRecord;
@@ -1725,17 +1727,14 @@ namespace sw
         private:
             GuildRequest             _request;
             GuildResult              _serviceResult;
-            ExperienceCurve          _levelCurve;             ///< 길드 레벨 곡선의 사본이다
-            GuildPolicy              _policy;                 ///< 서비스 스레드에서 복사해 둔다. 저장소 스레드는 서비스를 읽지 않는다
-            const ILedgerPolicy&     _ledgerPolicy;           ///< 화폐 카탈로그의 것이다. 읽기만 하므로 저장소 스레드에서 불러도 된다
-            const IAccountNameIndex* _pNameIndex;             ///< 초대 대상 확인에 쓴다. 상태가 없어 저장소 스레드에서 불러도 된다
-            uint8                    _bGrantErasePending : 1; ///< 떠나는 멤버가 받은 허용 한 쪽만 지웠다 — 요청을 처음부터 다시 돈다(`commitMemberExit`)
+            ExperienceCurve          _levelCurve;               ///< 길드 레벨 곡선의 사본이다
+            GuildSettings            _policy;                   ///< 서비스 스레드에서 복사해 둔다. 저장소 스레드는 서비스를 읽지 않는다
+            const ILedgerPolicy&     _ledgerPolicy;             ///< 화폐 카탈로그의 것이다. 읽기만 하므로 저장소 스레드에서 불러도 된다
+            const IAccountNameIndex* _pNameIndex;               ///< 초대 대상 확인에 쓴다. 상태가 없어 저장소 스레드에서 불러도 된다
+            uint8                    _bGrantRemovalPending : 1; ///< 떠나는 멤버가 받은 허용 한 쪽만 지웠다 — 요청을 처음부터 다시 돈다(`commitMemberExit`)
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     GuildLogic::GuildLogic()
         : _completionBuffer{}
         , _notificationBuffer{}
@@ -1749,7 +1748,7 @@ namespace sw
         _levelCurve.setTable( {} ); // 테이블을 받기 전에는 모든 길드가 레벨 1 이다
     }
 
-    void GuildLogic::initialize( ServiceStore* pStore, const GuildPolicy& policy, const ILedgerPolicy& ledgerPolicy, const IAccountNameIndex* pNameIndex )
+    void GuildLogic::initialize( ServiceStore* pStore, const GuildSettings& policy, const ILedgerPolicy& ledgerPolicy, const IAccountNameIndex* pNameIndex )
     {
         SW_ASSERT( pStore != nullptr );
         _policy        = policy;
@@ -1777,7 +1776,7 @@ namespace sw
                 ServiceStoreResult       committed = ServiceStoreResult::Ok;
                 const ServiceStoreResult listed    = ServiceRecordReader::visitAll( connection, GuildLogic::getGrantTable(), GuildGrantKey::makePrefix( guildID ), GuildLogicInternal::kGrantPageSize,
                                                                                     [&]( const ServiceRecord& record )
-                   {
+                {
                     uint64      keyGuildID  = 0;
                     AccountID   depositorID = kInvalidAccountID;
                     AccountID   granteeID   = kInvalidAccountID;
@@ -1805,7 +1804,7 @@ namespace sw
                 journalPrefixBuilder.appendFormat( "%#/guild.share.%#.%#.", LedgerJournalKey::makeAccountScope( deletedID ), ServiceKeyUtil::makeHex64( guildID ),
                                                    ServiceKeyUtil::makeHex64( depositorID ) );
                 const string             journalPrefix = journalPrefixBuilder.toString();
-                const ServiceStoreResult burned        = Ledger::burnEscrow( connection, Internal::makeDepositorHolder( guildID, depositorID ), journalPrefix, now );
+                const ServiceStoreResult burned        = LedgerStore::burnEscrow( connection, Internal::makeDepositorHolder( guildID, depositorID ), journalPrefix, now );
                 if ( burned != ServiceStoreResult::Ok )
                     return burned;
                 ServiceTransaction transaction;
@@ -1875,7 +1874,7 @@ namespace sw
                     StringBuilder<constant::buffer::kMax128> storagePrefixBuilder;
                     storagePrefixBuilder.appendFormat( "%#/guild.storage.%#.", LedgerJournalKey::makeAccountScope( accountID ), guildKey );
                     const string             storagePrefix = storagePrefixBuilder.toString();
-                    const ServiceStoreResult storage       = Ledger::burnEscrow( connection, Internal::makeStorageHolder( guildID ), storagePrefix, now );
+                    const ServiceStoreResult storage       = LedgerStore::burnEscrow( connection, Internal::makeStorageHolder( guildID ), storagePrefix, now );
                     if ( storage != ServiceStoreResult::Ok )
                         return storage;
                     // 맡긴 몫을 끝까지 태운다 — 한 쪽만 보면 뒤의 몫이 해산한 길드에 남는다
@@ -2009,7 +2008,7 @@ namespace sw
         {
             const uint32 codepoint = StringUtil::decodeUTF8( name, offset );
             const bool   bBad      = codepoint == GuildLogicInternal::kReplacementChar || codepoint < GuildLogicInternal::kFirstPrintable ||
-                              codepoint == GuildLogicInternal::kDeleteChar;
+                                     codepoint == GuildLogicInternal::kDeleteChar;
             if ( bBad )
                 return false;
         }
@@ -2021,7 +2020,7 @@ namespace sw
         SW_ASSERT( _pLedgerPolicy != nullptr ); // `initialize` 앞 · `shutdown` 뒤의 요청이다
         _store.submit( [request, policy = _policy, levelCurve = _levelCurve, pLedgerPolicy = _pLedgerPolicy, pNameIndex = _pNameIndex]( IServiceStoreConnection& connection )
         {
-            GuildStoreRun runner{ request, policy, levelCurve, *pLedgerPolicy, pNameIndex };
+            GuildStoreJobs runner{ request, policy, levelCurve, *pLedgerPolicy, pNameIndex };
             return runner.run( connection );
         }, [this, request, requestTag]( GuildResult& serviceResult )
         { applyServiceResult( request, requestTag, std::move( serviceResult ) ); } );
@@ -2046,7 +2045,7 @@ namespace sw
         submit( request, 0 );
     }
 
-    expected<void> GuildActivityPolicy::validate() const
+    expected<void> GuildActivitySettings::validate() const
     {
         const optional<LedgerAssetID> currency = LedgerAssetID::tryParse( _currency );
         if ( currency.has_value() == false || currency->getKind() != LedgerAssetKind::Currency )
@@ -2072,7 +2071,7 @@ namespace sw
             if ( StringUtil::isTokenText( id, GuildLimit::kMaxIDSize, "_" ) == false )
                 return unexpected( Error{ ErrorKind::InvalidArgument, "a guild activity id is empty, too long or has characters outside [a-z0-9_]", id } );
         }
-        std::sort( listID.begin(), listID.end() );
+        VectorUtil::sort( listID );
         if ( std::adjacent_find( listID.begin(), listID.end() ) != listID.end() )
             return unexpected( Error{ ErrorKind::InvalidArgument, "the guild activity ids are not unique" } );
         return {};
@@ -2132,6 +2131,7 @@ namespace sw
             completion._listGrant         = std::move( serviceResult._listGrant );
             completion._activity          = std::move( serviceResult._activity );
             completion._browse            = std::move( serviceResult._browse );
+            completion._listBalanceChange = std::move( serviceResult._listBalanceChange );
             _completionBuffer.push( std::move( completion ) );
         }
         if ( serviceResult._result != SocialResult::Ok )
@@ -2162,10 +2162,7 @@ namespace sw
         if ( _onEvent.isBound() )
             _onEvent.get()( GuildEvent{ accountID, guildID, now, kind } );
     }
-} // namespace sw
 
-namespace sw
-{
     const ServiceRecordTable<GuildStoreRecord>& GuildLogic::getGuildTable()
     {
         static const ServiceRecordTable<GuildStoreRecord> s_table{ "social_guild" };

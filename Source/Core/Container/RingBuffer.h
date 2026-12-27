@@ -15,9 +15,9 @@
 #include "Core/Base/Macros.h"
 #include "Core/Base/StdHeaders.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Base/atomic.h"
 #include "Core/Concurrency/SeqlockCell.h"
 #include "Core/Concurrency/SpinLock.h"
-#include "Core/Concurrency/atomic.h"
 #include "Core/Container/IndexIterator.h"
 #include "Core/Container/array.h"
 #include "Core/Container/span.h"
@@ -46,7 +46,7 @@ namespace sw
      * @brief seqlock 진단 링입니다(`SeqlockSingleWriter` · `SeqlockMultipleWriters`). 다른 스레드 모델은 아래 부분 특수화입니다.
      * @details 칸마다 `SeqlockCell` 이고 칸 순번은 "쓴 번호 + 1" 이다. 읽는 쪽은 그 순번만 받으므로 쓰는 중이거나 읽는 동안 덮인 칸은 건너뛴다.
      *          seqlock 의 규약은 쓰기가 하나일 때만 성립한다. `SeqlockMultipleWriters` 는 리눅스 커널 `seqlock_t` 처럼 쓰기끼리 잠금으로 한 줄로 세우고
-     *          (잠금 없이 칸을 다투면 한 바퀴 차이 나는 두 쓰기가 같은 칸에 섞여 쓴다), 읽기는 잠그지 않는다. 멈춘 스레드를 대신 보고하는 쪽은 `tryPushWithoutWaiting`.
+     *          (잠금 없이 칸을 다투면 한 바퀴 차이 나는 두 쓰기가 같은 칸에 섞여 쓴다), 읽기는 잠그지 않는다. 멈춘 스레드를 대신 보고하는 쪽은 `tryPush`.
      * @tparam T          값 형식(복사가 바이트 복사인 형식)
      * @tparam TCapacity  용량(2 의 거듭제곱)
      * @tparam TThreading 스레드 모델(넘침 정책도 이것이 정한다)
@@ -79,7 +79,7 @@ namespace sw
          * @brief 다른 쓰기를 기다리지 않고 넣습니다. 다른 스레드가 쓰는 중이면 넣지 않고 false 입니다.
          * @details 멈춘 스레드를 대신해 보고하는 쪽(행 감시)이 쓴다 — 멈춘 스레드가 쓰기 잠금을 쥔 채 섰어도 보고가 막히지 않는다.
          */
-        [[nodiscard]] bool tryPushWithoutWaiting( const T& value )
+        [[nodiscard]] bool tryPush( const T& value )
         {
             static_assert( TThreading == RingThreading::SeqlockMultipleWriters, "only a multiple-writer ring has other writers to wait for" );
             if ( _writerLock.try_lock() == false )

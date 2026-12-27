@@ -1,0 +1,3 @@
+<SQLMigrationList>
+	<Migration name="0000_records" compatibility="Backward" />
+</SQLMigrationList>

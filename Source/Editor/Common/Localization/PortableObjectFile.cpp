@@ -16,7 +16,7 @@ namespace sw
             Context,
             Source,
             Translation,
-            PreviousSource
+            PreviousSource,
         };
 
         struct PortableObjectFileInternal
@@ -88,7 +88,7 @@ namespace sw
             bool                        _bHasTranslation{ false };
 
             /** @brief 항목 하나를 마칩니다. 머리 항목(msgid "")은 Language 와 프로젝트 이름만 읽습니다. */
-            void flush()
+            void finishEntry()
             {
                 if ( _bHasSource && _current._source.empty() )
                 {
@@ -113,7 +113,7 @@ namespace sw
             {
                 const bool bStartsEntryPart = line[0] == '#' || StringUtil::startsWith( line, "msgctxt" ) || StringUtil::startsWith( line, "msgid " );
                 if ( bStartsEntryPart && _bHasTranslation )
-                    flush();
+                    finishEntry();
 
                 if ( StringUtil::startsWith( line, "#," ) )
                 {
@@ -195,10 +195,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     string PortableObjectFile::escapeText( string_view text )
     {
         string escaped;
@@ -236,7 +233,7 @@ namespace sw
             if ( line.empty() )
             {
                 if ( state._bHasTranslation )
-                    state.flush();
+                    state.finishEntry();
                 continue;
             }
 
@@ -249,7 +246,7 @@ namespace sw
             pError = "msgid without msgstr";
         if ( pError != nullptr )
             return unexpected( Error{ ErrorKind::InvalidArgument, pError, "line " }.appendDetail( to_string( lineNumber ) ) );
-        state.flush();
+        state.finishEntry();
         _language    = state._language;
         _projectName = state._projectName;
         _listEntry   = std::move( state._listEntry );

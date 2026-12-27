@@ -7,14 +7,14 @@
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 
-#include "Game/Framework/Runtime/Base/Save/StatefulComponentRegistrar.h"
+#include "Game/Framework/Runtime/Base/Save/StatefulComponentAutoRegister.h"
 #include "Game/Framework/Runtime/Gameplay/Dialogue/DialogueRunnerComponent.h"
 
 namespace sw
 {
     namespace
     {
-        const StatefulComponentRegistrar<InvestigationComponent> s_investigationComponentStateRegistration{ "InvestigationComponent" };
+        const StatefulComponentAutoRegister<InvestigationComponent> s_investigationComponentStateRegistration{ "InvestigationComponent" };
     } // namespace
 
     InvestigationComponent::InvestigationComponent( GameObject& owner )
@@ -93,7 +93,7 @@ namespace sw
         const ClueBoard&    evidence = pRunner->getRecord().getEvidence();
         if ( evidence.hasClue( first ) == false || evidence.hasClue( second ) == false )
             return false;
-        for ( const InvestigationLogic& logic : _listLogic )
+        for ( const InvestigationDeduction& logic : _listLogic )
         {
             if ( ClueLink{ logic._first, logic._second }.isSame( first, second ) )
                 return pRunner->startDialogue( logic._node );
@@ -142,12 +142,7 @@ namespace sw
     {
         vector<const InvestigationSpot*> listSpot;
         collectOpenSpots( listSpot );
-        for ( const InvestigationSpot* pSpot : listSpot )
-        {
-            if ( pSpot->_id == spotID )
-                return pSpot;
-        }
-        return nullptr;
+        return VectorUtil::findBy<&InvestigationSpot::_id>( listSpot, spotID );
     }
 
     void InvestigationComponent::showLocation()

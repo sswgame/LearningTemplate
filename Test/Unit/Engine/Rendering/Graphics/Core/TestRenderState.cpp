@@ -152,13 +152,13 @@ SW_TEST_CASE( RenderStateTest, BlendTargetCountPastCapacityStaysInArray )
 /** @brief [RenderStateTest] 불투명 띠: 보통 상태는 Ordinary, 깊이 Always · 블렌드 · 스텐실 비교는 ReadsTarget, 비교 없는 스텐실 쓰기는 StencilWrite 다 */
 SW_TEST_CASE( RenderStateTest, OpaqueDrawBandClassification )
 {
-    SW_EXPECT_TRUE( Util::makeOverride( []( FixedRenderState& ) {} ).classifyOpaqueDrawBand() == OpaqueDrawBand::Ordinary );
+    SW_EXPECT_TRUE( Util::makeOverride( []( FixedRenderState& ) {} ).classifyOpaqueDrawOrder() == OpaqueDrawOrder::Ordinary );
     SW_EXPECT_TRUE( Util::makeOverride( []( FixedRenderState& state )
     { state._depthCompare = CompareOp::Always; } )
-                        .classifyOpaqueDrawBand() == OpaqueDrawBand::ReadsTarget );
+                        .classifyOpaqueDrawOrder() == OpaqueDrawOrder::ReadsTarget );
     SW_EXPECT_TRUE( Util::makeOverride( []( FixedRenderState& state )
     { state._bEnableDepthWrite = SW_FALSE; } )
-                        .classifyOpaqueDrawBand() == OpaqueDrawBand::ReadsTarget );
+                        .classifyOpaqueDrawOrder() == OpaqueDrawOrder::ReadsTarget );
 
     const RenderStateOverride mask = Util::makeOverride( []( FixedRenderState& state )
     {
@@ -166,18 +166,18 @@ SW_TEST_CASE( RenderStateTest, OpaqueDrawBandClassification )
         state._stencilFrontPass = StencilOp::Replace;
         state._stencilBackPass  = StencilOp::Replace;
     } );
-    SW_EXPECT_TRUE( mask.classifyOpaqueDrawBand() == OpaqueDrawBand::StencilWrite );
+    SW_EXPECT_TRUE( mask.classifyOpaqueDrawOrder() == OpaqueDrawOrder::StencilWrite );
     const RenderStateOverride masked = Util::makeOverride( []( FixedRenderState& state )
     {
         state._bEnableStencil      = SW_TRUE;
         state._stencilFrontCompare = CompareOp::Equal;
     } );
-    SW_EXPECT_TRUE( masked.classifyOpaqueDrawBand() == OpaqueDrawBand::ReadsTarget );
+    SW_EXPECT_TRUE( masked.classifyOpaqueDrawOrder() == OpaqueDrawOrder::ReadsTarget );
 
     RenderStateOverride blended = Util::makeOverride( []( FixedRenderState& ) {} );
     blended._arrBlendTarget[0]  = BlendTargetState::makeStraightAlpha();
     blended._blendTargetCount   = 1;
-    SW_EXPECT_TRUE( blended.classifyOpaqueDrawBand() == OpaqueDrawBand::ReadsTarget );
+    SW_EXPECT_TRUE( blended.classifyOpaqueDrawOrder() == OpaqueDrawOrder::ReadsTarget );
     SW_EXPECT_TRUE( blended.computeHash() != Util::makeOverride( []( FixedRenderState& ) {} ).computeHash() );
 }
 

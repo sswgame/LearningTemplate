@@ -74,10 +74,7 @@ namespace sw
         PROPERTY( Name = "tokenPagination" )
         GoogleTokenPagination _pagination{};
     };
-} // namespace sw
 
-namespace sw
-{
     namespace
     {
         struct GoogleReceiptValidatorInternal
@@ -106,10 +103,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     GoogleReceiptValidator::GoogleReceiptValidator( GoogleReceiptSettings settings, INetSecurityProvider* pSecurity, HTTPClient* pHTTPClient )
         : StoreReceiptValidator{
               settings._buyerRule, ReceiptPollSpan{ settings._voidedPollInterval, settings._voidedLookback, settings._voidedMaxAge },
@@ -214,7 +208,7 @@ namespace sw
             }
             case ReceiptCall::Kind::RefundPage:
             {
-                url = makeVoidedURL( getRefundPollSpan().getFrom(), call._pageToken );
+                url = makeVoidedURL( getRefundPollSpan().getQueryStartTime(), call._pageToken );
                 break;
             }
         }

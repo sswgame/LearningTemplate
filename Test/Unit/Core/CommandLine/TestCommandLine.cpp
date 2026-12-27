@@ -17,9 +17,10 @@ constexpr sw::CommandLineOption kLayerCheck{ "layer-test-check" };
 constexpr sw::CommandLineOption kLayerPath{ "layer-test-dir" };
 constexpr sw::CommandLineOption kLayerOffset{ "layer-test-offset", -1, 100 };
 constexpr sw::CommandLineOption kLayerRun{ "layer-test-run", sw::CommandLineRunKind::Unattended };
+constexpr sw::CommandLineOption kLayerScope{ "layer-test-scope", sw::CommandLineTextRule::NonEmpty };
 
-const sw::CommandLineOptionRegistrar s_arrLayerRegistrar[] = {
-    { kLayerFlag, false }, { kLayerCheck, false }, { kLayerPath, sw::CommandLineDiskPath{} }, { kLayerOffset, 0 }, { kLayerRun, "" },
+const sw::CommandLineOptionAutoRegister s_arrLayerAutoRegister[] = {
+    { kLayerFlag, false }, { kLayerCheck, false }, { kLayerPath, sw::CommandLineDiskPath{} }, { kLayerOffset, 0 }, { kLayerRun, "" }, { kLayerScope, "" },
 };
 
 /**
@@ -57,8 +58,8 @@ SW_TEST_CASE( CommandLineTest, ParseWidthArgument )
     commandManager.parse( 2, argv, sw::test::makeScratchPath( "base" ) );
 
     int32 width{ 0 };
-    bool  hasWidth = commandManager.getArgument( sw::CommandLineArgument::WIDTH, width );
-    SW_EXPECT_TRUE( hasWidth );
+    bool  bHasWidth = commandManager.getArgument( sw::CommandLineArgument::WIDTH, width );
+    SW_EXPECT_TRUE( bHasWidth );
     SW_EXPECT_EQUAL( 1920, width );
 }
 
@@ -198,8 +199,8 @@ SW_TEST_CASE( CommandLineTest, GetArgumentNotFoundReturnsFalse )
     commandManager.initialize();
 
     sw::string cookedDir;
-    bool       hasCookedDir = commandManager.getArgument( kLayerPath, cookedDir );
-    SW_EXPECT_FALSE( hasCookedDir );
+    bool       bHasCookedDir = commandManager.getArgument( kLayerPath, cookedDir );
+    SW_EXPECT_FALSE( bHasCookedDir );
 }
 
 /**
@@ -262,8 +263,8 @@ SW_TEST_CASE( CommandLineTest, StringKeyAndUTF16Parse )
     commandManager.parse( 2, wargv, sw::test::makeScratchPath( "base" ) );
 
     int32 width{ 0 };
-    bool  hasWidth = commandManager.getArgument( std::string_view( "W" ), width );
-    SW_EXPECT_TRUE( hasWidth );
+    bool  bHasWidth = commandManager.getArgument( sw::string_view( "W" ), width );
+    SW_EXPECT_TRUE( bHasWidth );
     SW_EXPECT_EQUAL( 2560, width );
 }
 
@@ -355,12 +356,12 @@ SW_TEST_CASE( CommandLineTest, ComplexPrefixAndCustomArguments )
     SW_EXPECT_EQUAL( 1080, height );
 
     sw::string customLevel;
-    SW_EXPECT_TRUE( commandManager.getArgument( std::string_view( "custom_level" ), customLevel ) );
+    SW_EXPECT_TRUE( commandManager.getArgument( sw::string_view( "custom_level" ), customLevel ) );
     SW_EXPECT_EQUAL( sw::string( "DesertStage" ), customLevel );
 
-    bool enableProfiler{ false };
-    SW_EXPECT_TRUE( commandManager.getArgument( std::string_view( "enable_profiler" ), enableProfiler ) );
-    SW_EXPECT_TRUE( enableProfiler );
+    bool bEnableProfiler{ false };
+    SW_EXPECT_TRUE( commandManager.getArgument( sw::string_view( "enable_profiler" ), bEnableProfiler ) );
+    SW_EXPECT_TRUE( bEnableProfiler );
 }
 
 /**
@@ -439,8 +440,8 @@ SW_TEST_CASE( CommandLineTest, ProvidedIsNotTheSameAsReadable )
     // 적은 것만 읽히고, 안 적은 것은 값을 건드리지 않는다.
     int32 given{ 0 };
     int32 omitted{ -1 };
-    SW_EXPECT_TRUE( commandManager.getArgument( std::string_view( "given_value" ), given ) );
-    SW_EXPECT_FALSE( commandManager.getArgument( std::string_view( "omitted_value" ), omitted ) );
+    SW_EXPECT_TRUE( commandManager.getArgument( sw::string_view( "given_value" ), given ) );
+    SW_EXPECT_FALSE( commandManager.getArgument( sw::string_view( "omitted_value" ), omitted ) );
     SW_EXPECT_EQUAL( 3, given );
     SW_EXPECT_EQUAL( -1, omitted );
 
@@ -471,14 +472,14 @@ SW_TEST_CASE( CommandLineTest, EnumLookupMatchesStringLookup )
     int32 heightByEnum{ 0 };
     int32 heightByName{ 0 };
     SW_EXPECT_TRUE( commandManager.getArgument( sw::CommandLineArgument::HEIGHT, heightByEnum ) );
-    SW_EXPECT_TRUE( commandManager.getArgument( std::string_view( "H" ), heightByName ) );
+    SW_EXPECT_TRUE( commandManager.getArgument( sw::string_view( "H" ), heightByName ) );
     SW_EXPECT_EQUAL( 1440, heightByEnum );
     SW_EXPECT_EQUAL( heightByName, heightByEnum );
 
     sw::string langByEnum;
     sw::string langByName;
     SW_EXPECT_TRUE( commandManager.getArgument( sw::CommandLineArgument::LANGUAGE, langByEnum ) );
-    SW_EXPECT_TRUE( commandManager.getArgument( std::string_view( "lang" ), langByName ) );
+    SW_EXPECT_TRUE( commandManager.getArgument( sw::string_view( "lang" ), langByName ) );
     SW_EXPECT_EQUAL( sw::string( "ko" ), langByEnum );
     SW_EXPECT_EQUAL( langByName, langByEnum );
 
@@ -516,15 +517,15 @@ SW_TEST_CASE( CommandLineTest, ValuelessNonBooleanArgumentKeepsItsType )
 
     // 값이 없었으므로 적히지 않은 것으로 남는다 — 표에는 기본값이 없고(기본값은 설정이 가진다, 셋째 칸은 형식 견본) 읽기는 false 이며 값을 건드리지 않는다.
     int32 meshCount{ -1 };
-    SW_EXPECT_FALSE( commandManager.getArgument( std::string_view( "gv_benchMeshes" ), meshCount ) );
+    SW_EXPECT_FALSE( commandManager.getArgument( sw::string_view( "gv_benchMeshes" ), meshCount ) );
     SW_EXPECT_EQUAL( -1, meshCount );
 
     sw::string sceneName{ "untouched" };
-    SW_EXPECT_FALSE( commandManager.getArgument( std::string_view( "gv_startupScene" ), sceneName ) );
+    SW_EXPECT_FALSE( commandManager.getArgument( sw::string_view( "gv_startupScene" ), sceneName ) );
     SW_EXPECT_EQUAL( sw::string( "untouched" ), sceneName );
 
     float32 radius{ -1.0f };
-    SW_EXPECT_FALSE( commandManager.getArgument( std::string_view( "gv_lightRadius" ), radius ) );
+    SW_EXPECT_FALSE( commandManager.getArgument( sw::string_view( "gv_lightRadius" ), radius ) );
     SW_EXPECT_TRUE( radius < 0.0f );
 
     SW_EXPECT_TRUE_MSG( commandManager.isArgumentProvided( "gv_benchMeshes" ) == false,
@@ -541,7 +542,7 @@ SW_TEST_CASE( CommandLineTest, ValuelessNonBooleanArgumentKeepsItsType )
     withValue.parse( 2, argvWithValue, sw::test::makeScratchPath( "base" ) );
 
     int32 givenCount{ 0 };
-    SW_EXPECT_TRUE( withValue.getArgument( std::string_view( "gv_benchMeshes" ), givenCount ) );
+    SW_EXPECT_TRUE( withValue.getArgument( sw::string_view( "gv_benchMeshes" ), givenCount ) );
     SW_EXPECT_EQUAL( 512, givenCount );
     SW_EXPECT_TRUE( withValue.isArgumentProvided( "gv_benchMeshes" ) );
 }
@@ -597,7 +598,7 @@ SW_TEST_CASE( CommandLineTest, InitializeIsNotShiftedByEarlierArguments )
 
     // 비우기의 대가: 먼저 넣은 커스텀 인자는 함께 사라진다. 문서가 약속한 그대로인지 못박는다.
     int32 custom{ -1 };
-    SW_EXPECT_FALSE( commandManager.getArgument( std::string_view( "early_custom" ), custom ) );
+    SW_EXPECT_FALSE( commandManager.getArgument( sw::string_view( "early_custom" ), custom ) );
 
     // 표가 제자리이므로 평소의 파싱이 그대로 된다.
     utf8* argv[] = {
@@ -795,7 +796,7 @@ SW_TEST_CASE( CommandLineTest, SeparateValueTakesNextArgument )
 
 /**
  * @brief `@파일` 은 응답 파일이다 — 줄 하나가 인자 하나(공백 · 따옴표는 그대로), 빈 줄과 줄 끝 `\r` 은 버리고, 줄 전체를 감싼 따옴표만 뗀다.
- *        파일 끝의 키는 명령줄의 다음 인자를 값으로 가져가고, 원본 인자에는 `@파일` 이 그대로 남는다.
+ *        파일 끝의 키는 명령줄의 다음 인자를 값으로 가져가고, 원본 인자에는 `@파일` 대신 그 안의 줄이 남는다(자식 프로세스에 넘길 인자를 거르는 쪽이 놓치지 않는다).
  */
 SW_TEST_CASE( CommandLineTest, ResponseFileExpandsOneArgumentPerLine )
 {
@@ -842,8 +843,10 @@ SW_TEST_CASE( CommandLineTest, ResponseFileExpandsOneArgumentPerLine )
     sw::string moduleName;
     SW_EXPECT_TRUE( commandManager.getArgument( "module", moduleName ) );
     SW_EXPECT_TRUE( moduleName == "Game" );
-    SW_REQUIRE_TRUE( commandManager.getOriginalArguments().size() == 2 );
-    SW_EXPECT_TRUE( commandManager.getOriginalArguments()[0] == responseArgument );
+    // 원본 인자는 파일 안의 줄 7 개와 `Game` 이다.
+    SW_REQUIRE_TRUE( commandManager.getOriginalArguments().size() == 8 );
+    SW_EXPECT_TRUE( commandManager.getOriginalArguments().front() == "--include" );
+    SW_EXPECT_TRUE( commandManager.getOriginalArguments().back() == "Game" );
 
     // 읽는 함수가 없거나 못 읽은 응답 파일은 오류다.
     sw::CommandLine withoutReader;
@@ -920,6 +923,30 @@ SW_TEST_CASE( CommandLineTest, LayerOptionRangeRefusesValueOutsideMinMax )
 }
 
 /**
+ * @brief `CommandLineTextRule::NonEmpty` 인자는 빈 값을 `parse` 가 거절하고, 규칙 없는 글 인자는 빈 값을 그대로 받는다.
+ * @details 적지 않은 것이 "전부" 를 뜻하는 인자(`-cook-dlc`)가 빈 셸 변수로 범위를 조용히 넓히던 결함이다.
+ */
+SW_TEST_CASE( CommandLineTest, NonEmptyTextRefusesAnEmptyValue )
+{
+    sw::CommandLine refused;
+    refused.initialize();
+    utf8* refusedArgv[] = { const_cast<utf8*>( "App.exe" ), const_cast<utf8*>( "-layer-test-scope=" ) };
+    refused.parse( 2, refusedArgv, sw::test::makeScratchPath( "base" ) );
+    SW_EXPECT_EQUAL( size_t( 1 ), refused.getParseErrors().size() );
+    SW_EXPECT_FALSE( refused.isArgumentProvided( kLayerScope ) );
+
+    sw::CommandLine accepted;
+    accepted.initialize();
+    utf8* acceptedArgv[] = { const_cast<utf8*>( "App.exe" ), const_cast<utf8*>( "-layer-test-scope=a" ), const_cast<utf8*>( "-layer-test-run=" ) };
+    accepted.parse( 3, acceptedArgv, sw::test::makeScratchPath( "base" ) );
+    SW_EXPECT_TRUE( accepted.getParseErrors().empty() );
+    sw::string scope;
+    SW_EXPECT_TRUE( accepted.readText( kLayerScope, scope ) );
+    SW_EXPECT_EQUAL( sw::string( "a" ), scope );
+    SW_EXPECT_FALSE( accepted.isTextGiven( kLayerRun ) );
+}
+
+/**
  * @brief `RunKind::Unattended` 인자는 적으면 자동화 실행이 된다(`isAutomatedRun`) — 핵심은 개발 인자(`-scenario`)의 이름을 모르고도 같은 판정을 한다.
  */
 SW_TEST_CASE( CommandLineTest, UnattendedRunKindMakesAutomatedRun )
@@ -973,6 +1000,33 @@ SW_TEST_CASE( CommandLineTest, UsageTextBeforeInitializeHasNoArgumentLines )
     SW_EXPECT_TRUE( sw::StringUtil::startsWith( usage, "Usage:" ) );
     SW_EXPECT_TRUE( sw::StringUtil::contains( usage, "-gv_<name>" ) );
     SW_EXPECT_FALSE( sw::StringUtil::contains( usage, "-unattended" ) );
+}
+
+/**
+ * @brief [CommandLineTest] 출력 인자에 이름만 주면 `<폴더>` 아래이고, 폴더가 든 경로와 입력 인자는 기동 폴더 기준이다
+ * @details 변이: 이름만 받은 값을 기동 폴더에 풀면 첫 단언, 폴더가 든 값까지 산출물 폴더로 보내면 둘째, 입력 인자를 보내면 셋째가 진다.
+ */
+SW_TEST_CASE( CommandLineTest, BareOutputNameGoesUnderSaved )
+{
+    const sw::AbsolutePath base  = sw::test::makeScratchPath( "cwd" );
+    const sw::AbsolutePath saved = sw::test::makeScratchPath( "Output" );
+
+    sw::CommandLine commandManager;
+    commandManager.addArgument( { "out-bare" }, sw::CommandLineDiskPath::makeOutput( "Logs" ) );
+    commandManager.addArgument( { "out-folder" }, sw::CommandLineDiskPath::makeOutput( "Logs" ) );
+    commandManager.addArgument( { "in" }, sw::CommandLineDiskPath{} );
+
+    utf8  arrArgument[][32] = { "app", "-out-bare=dbg.log", "-out-folder=build/dbg.log", "-in=slot.bin" };
+    utf8* arrPointer[]      = { arrArgument[0], arrArgument[1], arrArgument[2], arrArgument[3] };
+    commandManager.parse( 4, arrPointer, base, saved );
+
+    sw::AbsolutePath path;
+    SW_REQUIRE_TRUE( commandManager.getArgument( "out-bare", path ) );
+    SW_EXPECT_TRUE( path == saved.join( "Logs/dbg.log" ) );
+    SW_REQUIRE_TRUE( commandManager.getArgument( "out-folder", path ) );
+    SW_EXPECT_TRUE( path == base.join( "build/dbg.log" ) );
+    SW_REQUIRE_TRUE( commandManager.getArgument( "in", path ) );
+    SW_EXPECT_TRUE( path == base.join( "slot.bin" ) );
 }
 
 SW_TEST_FILE_END()

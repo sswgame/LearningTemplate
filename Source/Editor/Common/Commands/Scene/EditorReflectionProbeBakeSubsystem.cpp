@@ -39,7 +39,7 @@ namespace sw::editor
      */
     struct EditorReflectionProbeFilterInput
     {
-        shared_ptr<const ReflectionProbeCapture> _pCapture{};
+        shared_ptr<const ReflectionProbeFaceSet> _pFaceSet{};
         string                                   _assetPath{};
         uint64                                   _objectID{ 0 };
 
@@ -52,7 +52,7 @@ namespace sw::editor
             EditorReflectionProbeFilterResult result;
             result._assetPath         = input._assetPath;
             result._objectID          = input._objectID;
-            const expected<void> made = input._pCapture->makeProbeData( result._data );
+            const expected<void> made = input._pFaceSet->makeProbeData( result._data );
             result._bSucceeded        = made.has_value();
             if ( made.has_value() == false )
                 result._error = toString( made.error() );
@@ -173,15 +173,15 @@ namespace sw::editor
         // 프로브 하나씩 찍는다 — 씬 → 패킷은 이 스레드가, 그리기 · 읽기는 렌더 스레드가 명령으로 한다(`ReflectionProbeCapture::captureProbes`).
         vector<ReflectionProbeComponent*> listProbe;
         listProbe.push_back( pProbe );
-        vector<ReflectionProbeCapture> listCapture;
-        const expected<void>           captured = ReflectionProbeCapture::captureProbes( *pRenderThread, scene, listProbe, listCapture );
-        if ( captured.has_value() == false || listCapture.empty() )
+        vector<ReflectionProbeFaceSet> listFaceSet;
+        const expected<void>           captured = ReflectionProbeCapture::captureProbes( *pRenderThread, scene, listProbe, listFaceSet );
+        if ( captured.has_value() == false || listFaceSet.empty() )
         {
             reportFailure( captured.has_value() ? string( "the baker captured nothing" ) : toString( captured.error() ) );
             return;
         }
         EditorReflectionProbeFilterInput input;
-        input._pCapture  = make_shared<const ReflectionProbeCapture>( std::move( listCapture[0] ) );
+        input._pFaceSet  = make_shared<const ReflectionProbeFaceSet>( std::move( listFaceSet[0] ) );
         input._assetPath = assetPath;
         input._objectID  = objectID;
         _pFilterJob->start<&EditorReflectionProbeFilterInput::filter>( "EditorReflectionProbeFilter", std::move( input ) );

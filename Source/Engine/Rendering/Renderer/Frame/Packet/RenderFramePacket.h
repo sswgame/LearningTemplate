@@ -3,12 +3,14 @@
  * @brief 게임 스레드 → 렌더 스레드로 넘기는 프레임 제출 데이터입니다.
  */
 #pragma once
+#include "Core/Container/IdentityToken.h"
+
 #include "Engine/Base/EngineMinimal.h"
 #include "Engine/Base/SceneKey.h"
 #include "Engine/Rendering/Graphics/Canvas/CanvasDrawList.h"
 #include "Engine/Rendering/Graphics/Material/MaterialGlobals.h"
+#include "Engine/Rendering/Graphics/View/FrameSkipSubsystem.h"
 #include "Engine/Rendering/Graphics/View/ScreenshotRequestQueueSubsystem.h"
-#include "Engine/Rendering/Graphics/View/SimulationOnlyFrameCounterSubsystem.h"
 #include "Engine/Rendering/Renderer/Frame/Packet/RenderFrameSettings.h"
 #include "Engine/Rendering/Renderer/Frame/View/RenderView.h"
 #include "Engine/Rendering/Renderer/Lighting/FrameShadowData.h"
@@ -16,12 +18,14 @@
 #include "Engine/Rendering/Renderer/Lighting/LensFlareSpriteBuffer.h"
 #include "Engine/Rendering/Renderer/Scene/GPUSceneSnapshot.h"
 #include "Engine/Rendering/Visual/Component/DecalComponent.h"
+#include "Engine/Rendering/Visual/Component/StrandHairComponent.h"
 #include "Engine/Text/GlyphAtlas.h"
 #include "Engine/World/Environment/Fog/FogSettings.h"
 #include "Engine/World/Environment/Fog/LocalFogVolumeComponent.h"
 #include "Engine/World/Environment/Rain/RainOcclusionSettings.h"
 #include "Engine/World/Environment/Sky/SkyGradient.h"
 #include "Engine/World/Environment/Surface/SurfaceDeformBinding.h"
+#include "Engine/World/Environment/Water/WaterWakeComponent.h"
 #include "Engine/World/Physics/Smoke/SmokeHole.h"
 
 namespace sw
@@ -99,9 +103,9 @@ namespace sw
          * @details 불변 공유 값이다 — 내용이 그대로면 프레임마다 같은 포인터라 렌더 스레드가 다시 올리지 않는다. 없으면 nullptr 입니다.
          */
         shared_ptr<const vector<float4>> _pLightProbe{};
-        /** @brief 쿠키(빛 텍스처)를 쓰는 빛들입니다(`collectSceneLights`). 렌더러가 쿠키 아틀라스 칸을 나눠 `_listLight` 원소의 `_extra.w` 에 적습니다. */
+        /** @brief 쿠키(빛 텍스처)를 쓰는 빛들입니다(`GPULightBuffer::collectSceneLights`). 렌더러가 쿠키 아틀라스 칸을 나눠 `_listLight` 원소의 `_extra.w` 에 적습니다. */
         vector<GPULightCookie> _listLightCookie{};
-        /** @brief 실시간으로 갱신할 라이트 프로브 볼륨들의 요청입니다(`collectSceneLights`). 볼륨 원소는 `_listLight` 에 있고 복셀 격자는 공유 포인터로 실린다(렌더 스레드는 읽기만 한다). */
+        /** @brief 실시간으로 갱신할 라이트 프로브 볼륨들의 요청입니다(`GPULightBuffer::collectSceneLights`). 볼륨 원소는 `_listLight` 에 있고 복셀 격자는 공유 포인터로 실린다(렌더 스레드는 읽기만 한다). */
         vector<RealtimeProbeRequest> _listRealtimeProbe{};
         /** @brief 렌즈 플레어를 단 빛들입니다(`RenderPacketSceneCollector::collectLensFlares`). 렌더 스레드가 주 시점에 투영해 스프라이트로 펼친다. */
         vector<LensFlareRequest> _listLensFlare{};
@@ -120,6 +124,10 @@ namespace sw
         vector<LocalFogVolumeDrawData> _listLocalFogVolume{};
         /** @brief 켜진 연막 구름의 구멍(`SmokeCloudComponent::getHoles`)입니다. 지역 안개 볼륨 원소 뒤에 붙여 올린다. */
         vector<SmokeHoleDrawData> _listSmokeHole{};
+        /** @brief 씬의 가닥 머리카락(`StrandHairComponent`)입니다. 컴퓨트가 시뮬레이션하고 주 시점의 불투명 뒤에 그린다(`StrandHairRenderer`). */
+        vector<StrandHairDrawData> _listStrandHair{};
+        /** @brief 물 수면 가까이에 있는 항적 원천(`WaterWakeComponent`)입니다. 렌더러가 잔물결 층을 컴퓨트로 풀어 물 셰이더가 읽는다(`WaterRippleRenderer`). */
+        vector<WaterWakeDrawData> _listWaterWake{};
         /** @brief 씬의 마스크 볼륨(`MaskVolumeComponent::collectGPUElements`) 원소입니다. 렌더러가 라이트 버퍼의 그림자 타일 뒤에 붙인다(binding_slots.hlsli 10 절 SW_MASK_*). */
         vector<GPULight> _listMaskVolume{};
         /** @brief 씬의 표면 변형 층(`SurfaceDeformSubsystem`)입니다. 핸들이 비면 층이 없고 셰이더는 정점을 옮기지 않는다(`g_SurfaceDeformParams.z` 가 0). */
@@ -128,6 +136,8 @@ namespace sw
         RainOcclusionSettings _rainOcclusion{};
         /** @brief 이 프레임의 전역 머티리얼 값(날씨 · 환경 시간)입니다(`SceneEnvironmentSubsystem::collectMaterialGlobals` → PassCB `g_MaterialGlobal*`). */
         MaterialGlobals _materialGlobals{};
+        /** @brief 이 프레임의 환경이 든 씬의 정체성입니다(`SceneEnvironmentSubsystem::getIdentity`). 바뀌면 렌더러가 지난 씬에서 쌓은 월드 공간 상태(`WaterRippleRenderer`)를 버린다. */
+        IdentityToken _environmentIdentity{};
         /** @brief 이번 프레임의 추가 뷰(CCTV, 백미러, 분할 화면, PiP)입니다. 쉬는 뷰도 실립니다(`RenderViewRequest::_bRender`). */
         vector<RenderViewRequest> _listView{};
         /**
@@ -156,9 +166,9 @@ namespace sw
         uint32        _viewportWidth{ 0 };  ///< 주 출력의 픽셀 너비 — 백버퍼 경로도 스왑체인 크기로 풀어 싣는다(0 은 정말 빈 화면, 최소화)
         uint32        _viewportHeight{ 0 }; ///< 주 출력의 픽셀 높이(너비와 같은 규칙)
         uint64        _frameIndex{ 0 };
-        /** @brief 이 패킷을 그리는가입니다. `SimulationOnly` 면 렌더 스레드가 상태(업로드)만 받고 기록 · Present · 사진을 하지 않는다(`SimulationOnlyFrameCounterSubsystem`). */
+        /** @brief 이 패킷을 그리는가입니다. `SimulationOnly` 면 렌더 스레드가 상태(업로드)만 받고 기록 · Present · 사진을 하지 않는다(`FrameSkipSubsystem`). */
         FrameDrawMode _drawMode{ FrameDrawMode::Draw };
-        /** @brief 짓는 때까지 그리지 않은 프레임의 번호(`SimulationOnlyFrameCounterSubsystem::getLastSkippedSerial`)입니다 — 그린 패킷이 끝나면 따라잡기를 이 번호까지 적는다. */
+        /** @brief 짓는 때까지 그리지 않은 프레임의 번호(`FrameSkipSubsystem::getLastSkippedSerial`)입니다 — 그린 패킷이 끝나면 따라잡기를 이 번호까지 적는다. */
         uint64 _simulationOnlySerial{ 0 };
         /** @brief `_viewProj` · `_cameraPosition` 가 카메라에서 온 주 시점이면 1 입니다. 0 인 패킷은 그리지 않습니다(`FrameRenderer::executePacket` — 기본 카메라로 대신 그리지 않는다). `setMainView` 로만 켭니다. */
         uint8 _bHasViewProj : 1;
@@ -169,7 +179,7 @@ namespace sw
         uint8 _bHasSky : 1;
         /** @brief 씬에 안개(`FogComponent` 또는 물속)가 있어 `_fog` 가 유효하면 1 입니다. */
         uint8 _bHasFog : 1;
-        /** @brief 자동 렌더 배율이 켜져 GPU 프레임 시간(`GPUFrameClock`)을 원하면 1 입니다. 렌더 스레드가 시계에 넘긴다(`FrameRenderer::executePacket`). */
+        /** @brief 자동 렌더 배율이 켜져 GPU 프레임 시간(`GPUFrameTimer`)을 원하면 1 입니다. 렌더 스레드가 시계에 넘긴다(`FrameRenderer::executePacket`). */
         uint8                  _bWantsGPUFrameTime : 1;
         [[maybe_unused]] uint8 _reserved           : 2;
 
@@ -222,10 +232,13 @@ namespace sw
             _fog      = FogSettings{};
             _listLocalFogVolume.clear();
             _listSmokeHole.clear();
+            _listStrandHair.clear();
+            _listWaterWake.clear();
             _listMaskVolume.clear();
             _surfaceDeform   = SurfaceDeformBinding{};
             _rainOcclusion   = RainOcclusionSettings{};
             _materialGlobals = MaterialGlobals{};
+            _environmentIdentity.reset();
             _listView.clear();
             _canvas.clear();
             _mainView          = RenderViewSettings{};

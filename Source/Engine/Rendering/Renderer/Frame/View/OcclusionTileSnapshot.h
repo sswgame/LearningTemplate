@@ -20,11 +20,13 @@ namespace sw
     /** @brief 주 시점 GPU 컬링 통계입니다(`PassVisibilityReadback` 이 몇 프레임 늦게 되읽은 값). 렌더 디버거 · 감시 값이 읽는다. */
     struct RenderCullStats
     {
+        uint64 _visibleTriangles{ 0 };   ///< 그 인스턴스들의 삼각형 수(배치 인자의 인덱스 수 / 3 × 인스턴스 수의 합 — meshlet 컬링이 빼기 전의 수)
         uint32 _visibleInstances{ 0 };   ///< 컬링을 지나 그린 인스턴스 수(배치 인자의 인스턴스 수 합)
         uint32 _candidateInstances{ 0 }; ///< 컬링에 들어간 인스턴스 수(배치 인스턴스 구간의 합)
         uint32 _batchCount{ 0 };
         uint32 _frustumCulled{ 0 };            ///< 절두체 밖이라 빠진 인스턴스 수(`_bCullReasonsValid` 일 때만)
         uint32 _occluded{ 0 };                 ///< 가려서 빠진 인스턴스 수(2 단계 가림은 뒤 단계의 마지막 판정)
+        uint32 _meshletCulled{ 0 };            ///< 절두체 · 원뿔로 빠진 (인스턴스, meshlet) 쌍 수(`_bCullReasonsValid` 일 때만)
         uint8  _bValid{ SW_FALSE };            ///< 되읽은 값이 있다(컬링이 없는 백엔드 · 첫 프레임들은 없다)
         uint8  _bCullReasonsValid{ SW_FALSE }; ///< 나눈 수가 있다(`requestCullReasons` 뒤 몇 프레임). LOD 크로스페이드 · GPU 메시 입자 빈 칸 · 패스 · 레이어로 뺀 칸이 없으면 둘의 합이 후보 - 그린 수다
     };
@@ -41,8 +43,9 @@ namespace sw
         uint32          _tileSize{ 0 };      ///< 타일 한 변(px)
         float32         _depthWidth{ 0.0f }; ///< 깊이 히스토리 크기(px)
         float32         _depthHeight{ 0.0f };
-        uint64          _serial{ 0 };     ///< 이 사본을 요청한 번호(커질수록 최근)
-        vector<float32> _listTileDepth{}; ///< 타일마다 최대 깊이, 행 우선(`_columns` x `_rows`)
+        uint64          _serial{ 0 };        ///< 이 사본을 요청한 번호(커질수록 최근)
+        vector<float32> _listTileDepth{};    ///< 타일마다 최대 깊이, 행 우선(`_columns` x `_rows`)
+        vector<float32> _listTileMinDepth{}; ///< 타일마다 최소 깊이(가상 그림자 페이지 마킹). 비면 마킹하지 않는다
 
         /** @brief 격자와 타일 수가 맞아 판정에 쓸 수 있는가. */
         bool isValid() const
@@ -60,10 +63,7 @@ namespace sw
          */
         static bool isSphereOccluded( const OcclusionTileSnapshot& snapshot, const float3& center, float32 radius );
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class OcclusionTileMailbox
      * @brief 렌더 스레드가 올린 가장 최근 사본을 게임 스레드가 가져가는 우편함입니다. 락은 포인터 하나를 바꾸는 동안만 잡습니다.

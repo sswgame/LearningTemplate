@@ -2,7 +2,7 @@
 
 #include "Editor/Common/Backend/ImGuiRenderer.h"
 
-#include "Core/Concurrency/atomic.h"
+#include "Core/Base/atomic.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/Container/IDAllocator.h"
 #include "Core/Container/unordered_map.h"
@@ -17,7 +17,7 @@
 #include "Editor/Common/Backend/EditorDrawDataSnapshot.h"
 #include "Editor/Common/Backend/IImGuiPlatformBackend.h"
 #include "Editor/Common/Backend/Model/EditorDrawReleaseQueue.h"
-#include "Editor/Common/EditorProfileScope.h"
+#include "Editor/Common/ScopedEditorProfile.h"
 
 #include "Engine/Platform/Window/GenericWindow.h"
 #include "Engine/Rendering/Graphics/RHI/IRHICommandContext.h"
@@ -98,7 +98,7 @@ namespace sw::editor
                 {
                     const ImGuiViewportP* const pViewport    = static_cast<const ImGuiViewportP*>( ImGui::GetPlatformIO().Viewports[index] );
                     const bool                  bPanelWindow = pViewport->RendererUserData != nullptr && pViewport->Window != nullptr &&
-                                              ( pViewport->Window->Flags & ( ImGuiWindowFlags_Tooltip | ImGuiWindowFlags_Popup ) ) == 0;
+                                                               ( pViewport->Window->Flags & ( ImGuiWindowFlags_Tooltip | ImGuiWindowFlags_Popup ) ) == 0;
                     count += bPanelWindow ? 1u : 0u;
                 }
                 outValue = static_cast<float64>( count );
@@ -137,6 +137,28 @@ namespace sw::editor
                 }
             }
 
+            /**
+             * @brief 그리기 목록을 버퍼에 놓는 차례입니다 — 목록마다 정점 칸 뒤에 인덱스 칸(16비트 둘이 한 칸, 홀수면 반 칸이 남는다)을 잇고, nullptr 항목은 건너뜁니다. 총 칸 수를 돌려줍니다.
+             * @details 시작 칸을 정하는 쪽(`prepareFrame`)과 바이트를 쓰는 쪽(`writeDrawLists`)이 함께 지난다. @p visit 는 (목록, 정점 시작 칸, 인덱스 시작 칸)을 받는다.
+             */
+            template <typename TVisit>
+            static size_t forEachDrawList( const vector<ImDrawData*>& listDrawData, TVisit&& visit )
+            {
+                size_t wordOffset = 0;
+                for ( const ImDrawData* pDrawData : listDrawData )
+                {
+                    if ( pDrawData == nullptr )
+                        continue;
+                    for ( const ImDrawList* pList : pDrawData->CmdLists )
+                    {
+                        const size_t indexWordOffset = wordOffset + static_cast<size_t>( pList->VtxBuffer.Size ) * kVertexWords;
+                        visit( *pList, wordOffset, indexWordOffset );
+                        wordOffset = indexWordOffset + ( static_cast<size_t>( pList->IdxBuffer.Size ) + 1u ) / 2u;
+                    }
+                }
+                return wordOffset;
+            }
+
             /** @brief 보조 창의 스왑체인 크기(픽셀)입니다. 0 이면 1 로 둔다 — 스왑체인은 0 크기로 만들 수 없다. */
             static uint32 toPixels( float32 size, float32 scale ) { return MathUtil::max( 1u, static_cast<uint32>( size * ( scale > 0.0f ? scale : 1.0f ) ) ); }
         };
@@ -146,10 +168,7 @@ namespace sw::editor
                          &ImGuiRendererInternal::tryGetPlatformWindows, Render );
     SW_AUTOMATION_WATCH( editorPlatformWindowFrames, "Editor.PlatformWindowFrames", "Times the editor drew a floating window into its own swap chain (cumulative)",
                          &ImGuiRendererInternal::tryGetPlatformWindowFrames, Render );
-} // namespace sw::editor
 
-namespace sw::editor
-{
     struct ImGuiRenderer::Impl
     {
         /** @brief 그리기 목록 하나가 버퍼에서 시작하는 칸(uint 번호)입니다. */
@@ -199,7 +218,6 @@ namespace sw::editor
         RHIPipelineState                           _pso{};                           ///< UI 대상 포맷의 PSO(캡처 텍스처 · 보조 창도 같은 포맷이다)
         RHIFormat                                  _psoFormat{ RHIFormat::Unknown }; ///< `_pso` 를 만든 포맷 — 스왑체인을 다시 만들어 UI 대상 포맷이 바뀌면 `prepareFrame` 이 다시 만든다
         RHIStructuredBuffer                        _wordBuffer{};                    ///< 이번 프레임의 정점 · 인덱스(uint 칸)
-        vector<uint32>                             _listWord;                        ///< 올릴 칸 모으기(프레임마다 크기를 맞추고 덮어쓴다)
         unordered_map<const ImDrawList*, ListBase> _mapListBase;                     ///< 이번 프레임에 올린 목록의 시작 칸
         vector<FrameTexture>                       _listFrameTexture;                ///< 이번 프레임의 칸별 bindless 번호 · sRGB 여부(그리기가 잠금 없이 읽는다 — `prepareFrame` 이 채운다)
         /// @brief 패널이 등록한(이 렌더러가 만들지 않은) 텍스처마다 한 번 받은 bindless 번호입니다(렌더 스레드 전용). 번호는 텍스처 주인의 파괴가 놓는다 — 이 렌더러는
@@ -422,43 +440,21 @@ namespace sw::editor
             }
         }
 
-        // 3) 그리기 목록 — 정점(uint 다섯) 다음에 16비트 인덱스를 그대로(uint 하나에 둘, 홀수면 반 칸을 비운다) 목록마다 잇는다.
+        // 3) 그리기 목록 — 정점(uint 다섯) 다음에 16비트 인덱스를 그대로(uint 하나에 둘, 홀수면 남는 반 칸은 0) 목록마다 잇는다.
+        //    여기서는 목록마다의 시작 칸만 정하고, 바이트는 아래에서 업로드 메모리에 바로 쓴다(`writeDrawLists`). 차례는 둘 다 `forEachDrawList` 하나가 정한다.
         SW_EDITOR_PROFILE_SCOPE( "RT.Editor.drawListUpload" );
         impl._mapListBase.clear();
-        size_t wordTotal = 0;
-        for ( const ImDrawData* pDrawData : listDrawData )
+        const size_t wordTotal = Internal::forEachDrawList( listDrawData, [&impl]( const ImDrawList& list, size_t vertexWord, size_t indexWord )
         {
-            if ( pDrawData == nullptr )
-                continue;
-            for ( const ImDrawList* pList : pDrawData->CmdLists )
-            {
-                wordTotal += static_cast<size_t>( pList->VtxBuffer.Size ) * Internal::kVertexWords + ( static_cast<size_t>( pList->IdxBuffer.Size ) + 1u ) / 2u;
-            }
-        }
+            Impl::ListBase base{};
+            base._vertexWord         = static_cast<uint32>( vertexWord );
+            base._indexHalf          = static_cast<uint32>( indexWord * 2u );
+            impl._mapListBase[&list] = base;
+        } );
         if ( wordTotal == 0 )
             return;
-        // 비우지 않고 크기만 맞춘다 — 늘어난 만큼만 0 으로 채운다. 곧 덮어쓰고, 홀수 인덱스의 남는 반 칸은 읽지 않는다.
-        impl._listWord.resize( wordTotal );
-        size_t wordOffset = 0;
-        for ( const ImDrawData* pDrawData : listDrawData )
-        {
-            if ( pDrawData == nullptr )
-                continue;
-            for ( const ImDrawList* pList : pDrawData->CmdLists )
-            {
-                const size_t   vertexWordCount = static_cast<size_t>( pList->VtxBuffer.Size ) * Internal::kVertexWords;
-                const size_t   indexWordCount  = ( static_cast<size_t>( pList->IdxBuffer.Size ) + 1u ) / 2u;
-                Impl::ListBase base{};
-                base._vertexWord = static_cast<uint32>( wordOffset );
-                base._indexHalf  = static_cast<uint32>( ( wordOffset + vertexWordCount ) * 2u );
-                Memory::copy( impl._listWord.data() + wordOffset, pList->VtxBuffer.Data, vertexWordCount * sizeof( uint32 ) );
-                Memory::copy( impl._listWord.data() + wordOffset + vertexWordCount, pList->IdxBuffer.Data, static_cast<size_t>( pList->IdxBuffer.Size ) * sizeof( ImDrawIdx ) );
-                impl._mapListBase[pList] = base;
-                wordOffset += vertexWordCount + indexWordCount;
-            }
-        }
         const uint32 wordCount = static_cast<uint32>( wordTotal );
-        // 버퍼 늘리기 · 올리기를 `drawListUpload` 의 칸 모으기와 나눠 잰다.
+        // 버퍼 늘리기 · 올리기를 `drawListUpload` 의 칸 정하기와 나눠 잰다.
         SW_EDITOR_PROFILE_SCOPE( "RT.Editor.drawListSubmit" );
         // 모자라면 `ensureCapacity` 가 1.5 배로 키워 다시 만든다(창이 커지며 프레임마다 조금씩 늘 때 다시 만들기를 줄인다).
         if ( impl._wordBuffer.ensureCapacity( &device, sizeof( uint32 ), wordCount, RHIBufferUsage::ShaderResource, true, false, nullptr ) == false )
@@ -467,7 +463,25 @@ namespace sw::editor
             impl._mapListBase.clear();
             return;
         }
-        (void)impl._wordBuffer.upload( phase, impl._listWord.data(), wordCount * static_cast<uint32>( sizeof( uint32 ) ) ); // 프레임마다 통째로 올린다
+        // 프레임마다 통째로 올린다. 스냅샷의 목록에서 업로드 메모리로 바로 쓴다(`RHIStructuredBuffer::fill`) — 이어 붙인 사본을 거치면 UI 정점 · 인덱스 전부를 프레임마다 두 번 복사한다.
+        const RHIBufferFillDelegate fillWords = SW_DELEGATE_LAMBDA( RHIBufferFillDelegate, [&listDrawData]( void* pDestination )
+        { writeDrawLists( listDrawData, static_cast<uint32*>( pDestination ) ); } );
+        // 못 올렸으면 버퍼는 지난 프레임 것이라 시작 칸과 맞지 않는다 — 이번 프레임은 UI 를 그리지 않는다(`render` 가 빈 표를 보고 빠진다).
+        if ( impl._wordBuffer.fill( phase, wordCount * static_cast<uint32>( sizeof( uint32 ) ), fillWords ) != RHISubmitResult::Accepted )
+            impl._mapListBase.clear();
+    }
+
+    void ImGuiRenderer::writeDrawLists( const vector<ImDrawData*>& listDrawData, uint32* pDestination )
+    {
+        (void)ImGuiRendererInternal::forEachDrawList( listDrawData, [pDestination]( const ImDrawList& list, size_t vertexWord, size_t indexWord )
+        {
+            const size_t     indexCount = static_cast<size_t>( list.IdxBuffer.Size );
+            ImDrawIdx* const pIndex     = reinterpret_cast<ImDrawIdx*>( pDestination + indexWord );
+            Memory::copy( pDestination + vertexWord, list.VtxBuffer.Data, ( indexWord - vertexWord ) * sizeof( uint32 ) );
+            Memory::copy( pIndex, list.IdxBuffer.Data, indexCount * sizeof( ImDrawIdx ) );
+            if ( indexCount % 2u != 0 )
+                pIndex[indexCount] = 0; // 남는 반 칸 — 셰이더는 읽지 않지만 올리는 바이트를 정해 둔다
+        } );
     }
 
     void ImGuiRenderer::render( IRHIDevice& device, const ImDrawData& drawData, span<const uint64> listExcludedTexture )
@@ -477,7 +491,8 @@ namespace sw::editor
         IRHICommandContext* const pCmd           = device.getFrameStreamContext();
         const float32             framebufferW   = drawData.DisplaySize.x * drawData.FramebufferScale.x;
         const float32             framebufferH   = drawData.DisplaySize.y * drawData.FramebufferScale.y;
-        const bool                bNothingToDraw = pCmd == nullptr || impl._pso.isValid() == false || impl._wordBuffer.isValid() == false || framebufferW <= 0.0f || framebufferH <= 0.0f;
+        const bool                bNoUpload      = impl._wordBuffer.isValid() == false || impl._mapListBase.empty();
+        const bool                bNothingToDraw = pCmd == nullptr || impl._pso.isValid() == false || bNoUpload || framebufferW <= 0.0f || framebufferH <= 0.0f;
         if ( bNothingToDraw )
             return;
 
@@ -542,7 +557,7 @@ namespace sw::editor
                 root._indexBase  = it->second._indexHalf + cmd.IdxOffset;
                 // 네이티브는 전역 번호, 에뮬은 머티리얼 칸 0 의 서수(MaterialTexture::sampleIndexTexture 가 고른다). 같은 텍스처를 이어 그리면 다시 걸지 않는다.
                 if ( srv != boundSRV )
-                    textureIndex = pCmd->bindTextureParameter( RHITextureParameter::materialSlot( 0 ), srv );
+                    textureIndex = pCmd->bindTextureParameter( RHITextureParameter::makeMaterialSlot( 0 ), srv );
                 boundSRV          = srv;
                 root._texture     = textureIndex;
                 root._linearTexel = texture._bLinearTexel ? 1u : 0u;

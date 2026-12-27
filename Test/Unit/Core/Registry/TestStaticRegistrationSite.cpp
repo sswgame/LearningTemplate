@@ -3,7 +3,7 @@
 #include "pch.h"
 
 #include "Core/Process/Process.h"
-#include "Core/Registry/ModuleObjectRegistrar.h"
+#include "Core/Registry/ModuleObjectAutoRegister.h"
 #include "Core/Registry/RegistrationList.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
@@ -22,32 +22,30 @@ namespace
     struct DuplicateProbe
     {
         const utf8* _pName;
+        uint32      _siteLine{ 0 }; ///< 이 대상을 올리는 등록자가 넘긴 자리의 줄(중첩 테스트만 채운다)
     };
 
     /** @brief 이 테스트만의 정적 등록 표입니다(이름 필수). */
     struct DuplicateProbeRegistry
     {
-        static Subscription subscribe( const DuplicateProbe* pProbe ) { return getList().addSubscribed( pProbe, "Duplicate probe", pProbe->_pName ); }
+        static Subscription subscribe( const DuplicateProbe* pProbe ) { return getList().subscribe( pProbe, "Duplicate probe", pProbe->_pName ); }
 
         static SW_DEFINE_REGISTRATION_LIST( getList, const DuplicateProbe, "DuplicateProbeRegistry", RegistrationOrder::Insertion )
     };
 
-    SW_DEFINE_STATIC_REGISTRAR( DuplicateProbeRegistrar, const DuplicateProbe*, &DuplicateProbeRegistry::subscribe );
+    SW_DEFINE_STATIC_AUTO_REGISTER( DuplicateProbeAutoRegister, const DuplicateProbe*, &DuplicateProbeRegistry::subscribe );
 
-    /** @brief 올리는 동안 다른 정적 등록자를 세웠다 내리고, 그 뒤에도 "올리는 중" 자리가 바깥 등록자(`outer_site.cpp(1)`)인지 봅니다. */
-    Subscription subscribeWithNestedRegistrar( const DuplicateProbe* pProbe )
+    /** @brief 올리는 동안 다른 정적 등록자를 세웠다 내리고, 그 뒤에도 "올리는 중" 자리가 바깥 등록자(@p pProbe 의 `_siteLine`)인지 봅니다. */
+    Subscription subscribeWithNestedAutoRegister( const DuplicateProbe* pProbe )
     {
         {
             const DuplicateProbe                         inner{ "nestedInner" };
-            const StaticRegistrar<const DuplicateProbe*> innerRegistrar{ &inner, &DuplicateProbeRegistry::subscribe, SourceLocation{ "inner_site.cpp", 2 } };
+            const StaticAutoRegister<const DuplicateProbe*> innerAutoRegister{ &inner, &DuplicateProbeRegistry::subscribe, source_location::current() };
         }
-        const optional<SourceLocation> site = StaticRegistrarSite::findActiveRegistrationSite();
+        const optional<source_location> site = StaticAutoRegisterSite::findActiveRegistrationSite();
         SW_EXPECT_TRUE( site.has_value() );
         if ( site.has_value() )
-        {
-            SW_EXPECT_EQUAL( 1, site->_line );
-            SW_EXPECT_TRUE( StringUtil::contains( site->_pFile, "outer_site.cpp" ) );
-        }
+            SW_EXPECT_EQUAL( pProbe->_siteLine, site->line() );
         return DuplicateProbeRegistry::subscribe( pProbe );
     }
 } // namespace
@@ -55,29 +53,38 @@ namespace
 /** @brief [StaticRegistrationTest] 등록 함수 안에서 다른 정적 등록자가 오르내려도 바깥 등록의 "올리는 중" 자리가 남고, 바깥이 끝나면 비운다 */
 SW_TEST_CASE( StaticRegistrationTest, NestedRegistrationKeepsTheOuterSite )
 {
-    const DuplicateProbe outer{ "nestedOuter" };
+    const source_location outerSite = source_location::current();
+    const DuplicateProbe outer{ "nestedOuter", outerSite.line() };
     {
-        const StaticRegistrar<const DuplicateProbe*> outerRegistrar{ &outer, &subscribeWithNestedRegistrar, SourceLocation{ "outer_site.cpp", 1 } };
+        const StaticAutoRegister<const DuplicateProbe*> outerAutoRegister{ &outer, &subscribeWithNestedAutoRegister, outerSite };
         SW_EXPECT_TRUE( DuplicateProbeRegistry::getList().findByName( "nestedOuter" ) == &outer );
     }
-    SW_EXPECT_FALSE( StaticRegistrarSite::findActiveRegistrationSite().has_value() );
+    SW_EXPECT_FALSE( StaticAutoRegisterSite::findActiveRegistrationSite().has_value() );
 }
 
 /**
  * @brief 자식 역할: 같은 이름의 정적 등록자 둘을 세우고, 거절된 정적 등록 줄(시작 단계가 로드 오류로 읽는 값)을 표식과 함께 찍는다.
  * @details 정적 등록 거절 수는 프로세스 전역이라 자식에서 센다 — 이 실행의 다른 케이스 · 시나리오가 그 수를 보지 않게.
  */
-SW_TEST_CHILD_ROLE( StaticRegistrationTest, DuplicateRegistrarChild )
+SW_TEST_CHILD_ROLE( StaticRegistrationTest, DuplicateAutoRegisterChild )
 {
     SW_EXPECT_LOG( "Registration.DuplicateName" );
-    SW_EXPECT_TRUE( collectRejectedStaticRegistrations().empty() ); // 이 실행 파일의 기동에는 겹친 정적 등록이 없다(있으면 `App --test` 가 시작하지 않았다)
+    SW_EXPECT_TRUE( RegistrationListBase::collectRejectedStaticRegistrations().empty() ); // 이 실행 파일의 기동에는 겹친 정적 등록이 없다(있으면 `App --test` 가 시작하지 않았다)
     const DuplicateProbe                         first{ "probe" };
     const DuplicateProbe                         second{ "probe" };
-    const StaticRegistrar<const DuplicateProbe*> firstRegistrar{ &first, &DuplicateProbeRegistry::subscribe, SourceLocation{ "first_site.cpp", 10 } };
-    const StaticRegistrar<const DuplicateProbe*> secondRegistrar{ &second, &DuplicateProbeRegistry::subscribe, SourceLocation{ "second_site.cpp", 20 } };
-    const vector<string> listRejected = collectRejectedStaticRegistrations();
+    const source_location firstSite  = source_location::current();
+    const source_location secondSite = source_location::current();
+    const StaticAutoRegister<const DuplicateProbe*> firstAutoRegister{ &first, &DuplicateProbeRegistry::subscribe, firstSite };
+    const StaticAutoRegister<const DuplicateProbe*> secondAutoRegister{ &second, &DuplicateProbeRegistry::subscribe, secondSite };
+    const vector<string> listRejected = RegistrationListBase::collectRejectedStaticRegistrations();
     SW_REQUIRE_EQUAL( 1u, static_cast<uint32>( listRejected.size() ) );
     SW_EXPECT_TRUE( DuplicateProbeRegistry::getList().findByName( "probe" ) == &first ); // 먼저 것을 둔다
+    for ( const source_location& site : { firstSite, secondSite } )
+    {
+        StringBuilder<constant::buffer::kMax256> siteText;
+        siteText.appendFormat( "%#(%#)", site.file_name(), site.line() );
+        SW_EXPECT_TRUE_MSG( StringUtil::contains( listRejected.front(), siteText.view() ), listRejected.front() );
+    }
     StringBuilder<constant::buffer::kMax512> output;
     output.appendFormat( "SW_REJECTED:%#\n", listRejected.front() );
     SW_EXPECT_TRUE( Process::writeStandardOutput( output.view() ) );
@@ -89,19 +96,17 @@ SW_TEST_CHILD_ROLE( StaticRegistrationTest, DuplicateRegistrarChild )
  */
 SW_TEST_CASE( StaticRegistrationTest, DuplicateStaticRegistrationIsALoadErrorWithBothSites, ._tags = "slow", ._timeout = Duration::fromSeconds( 180 ) )
 {
-    const test::ChildRunResult child = test::runChildRole( "StaticRegistrationTest.DuplicateRegistrarChild", {}, Duration::fromSeconds( 120 ) );
+    const test::ChildRunResult child = test::runChildRole( "StaticRegistrationTest.DuplicateAutoRegisterChild", {}, Duration::fromSeconds( 120 ) );
     SW_REQUIRE_TRUE_MSG( child._exitCode.has_value(), child.getOutputTail() );
-    SW_EXPECT_TRUE_MSG( *child._exitCode == 0, child.getOutputTail() );
+    SW_EXPECT_TRUE_MSG( *child._exitCode == 0, child.getOutputTail() ); // 두 자리가 줄에 있는지는 자리를 아는 자식이 본다
     SW_EXPECT_TRUE_MSG( StringUtil::contains( child._output, "SW_REJECTED:" ), child.getOutputTail() );
-    SW_EXPECT_TRUE_MSG( StringUtil::contains( child._output, "first_site.cpp(10)" ), child.getOutputTail() );
-    SW_EXPECT_TRUE_MSG( StringUtil::contains( child._output, "second_site.cpp(20)" ), child.getOutputTail() );
 }
 
 /**
- * @brief [StaticRegistrationTest] 모듈 이미지를 올리는 구간(`ModuleImageLoadScope`)에서 만든 정적 등록자는 사슬에 달려 붙일 때 오르고, 떼면 내리고, 다시 붙이면 다시 오른다. 구간 밖은 만들 때 오른다
- * @details 핫 리로드는 옛 이미지를 뗀 뒤 새 이미지를 붙여 같은 이름이 겹치지 않는다. 사슬을 걷어 붙이는 쪽은 엔진 모듈 등록이다(`engine::registerModuleTypes`).
+ * @brief [StaticRegistrationTest] 모듈 이미지를 올리는 구간(`ScopedModuleLibraryLoad`)에서 만든 정적 등록자는 사슬에 달려 붙일 때 오르고, 떼면 내리고, 다시 붙이면 다시 오른다. 구간 밖은 만들 때 오른다
+ * @details 핫 리로드는 옛 이미지를 뗀 뒤 새 이미지를 붙여 같은 이름이 겹치지 않는다. 사슬을 걷어 붙이는 쪽은 엔진 모듈 등록이다(`engine::ModuleRegistrationUtil::registerModuleTypes`).
  */
-SW_TEST_CASE( StaticRegistrationTest, RegistrarBuiltWhileAModuleImageLoadsWaitsForTheAttach )
+SW_TEST_CASE( StaticRegistrationTest, AutoRegisterBuiltWhileAModuleImageLoadsWaitsForTheAttach )
 {
     struct NoSubsystems final : ISubsystemLocator
     {
@@ -110,32 +115,32 @@ SW_TEST_CASE( StaticRegistrationTest, RegistrarBuiltWhileAModuleImageLoadsWaitsF
     };
     const NoSubsystems scope;
 
-    RegistrationChain<ModuleObjectRegistrar>&           chain = ModuleObjectRegistrar::getChain();
-    const test::ScopedChainHead<ModuleObjectRegistrar> previousHead{ chain }; // 다른 이미지가 단 것은 끝에 되돌린다
+    RegistrationChain<ModuleObjectAutoRegister>&           chain = ModuleObjectAutoRegister::getChain();
+    const test::ScopedChainHead<ModuleObjectAutoRegister> previousHead{ chain }; // 다른 이미지가 단 것은 끝에 되돌린다
     (void)chain.takeAll();
     const DuplicateProbe immediate{ "immediate" };
     const DuplicateProbe deferred{ "deferred" };
     {
-        const StaticRegistrar<const DuplicateProbe*> immediateRegistrar{ &immediate, &DuplicateProbeRegistry::subscribe, SourceLocation::current() };
+        const StaticAutoRegister<const DuplicateProbe*> immediateAutoRegister{ &immediate, &DuplicateProbeRegistry::subscribe, source_location::current() };
         SW_EXPECT_TRUE( DuplicateProbeRegistry::getList().findByName( "immediate" ) == &immediate );
         SW_EXPECT_TRUE( chain.getHead() == nullptr );
 
-        optional<StaticRegistrar<const DuplicateProbe*>> deferredRegistrar;
+        optional<StaticAutoRegister<const DuplicateProbe*>> deferredAutoRegister;
         {
-            const ModuleImageLoadScope imageLoadScope;
-            deferredRegistrar.emplace( &deferred, &DuplicateProbeRegistry::subscribe, SourceLocation::current() );
+            const ScopedModuleLibraryLoad imageLoadScope;
+            deferredAutoRegister.emplace( &deferred, &DuplicateProbeRegistry::subscribe, source_location::current() );
         }
-        SW_EXPECT_FALSE( ModuleImageLoadScope::isActive() );
-        ModuleObjectRegistrar* const pTaken = chain.takeAll();
-        SW_EXPECT_TRUE( pTaken == &*deferredRegistrar );
-        SW_EXPECT_TRUE( deferredRegistrar->getAttachStage() == ModuleObjectAttachStage::BeforeTypes );
+        SW_EXPECT_FALSE( ScopedModuleLibraryLoad::isActive() );
+        ModuleObjectAutoRegister* const pTaken = chain.takeAll();
+        SW_EXPECT_TRUE( pTaken == &*deferredAutoRegister );
+        SW_EXPECT_TRUE( deferredAutoRegister->getAttachStage() == ModuleObjectAttachStage::BeforeTypes );
         SW_EXPECT_NULL( DuplicateProbeRegistry::getList().findByName( "deferred" ) );
 
-        deferredRegistrar->attach( scope );
+        deferredAutoRegister->attach( scope );
         SW_EXPECT_TRUE( DuplicateProbeRegistry::getList().findByName( "deferred" ) == &deferred );
-        deferredRegistrar->detach( scope );
+        deferredAutoRegister->detach( scope );
         SW_EXPECT_NULL( DuplicateProbeRegistry::getList().findByName( "deferred" ) );
-        deferredRegistrar->attach( scope ); // 같은 이미지로 다시 올린다(`ModuleLibrary::registerTypes`)
+        deferredAutoRegister->attach( scope ); // 같은 이미지로 다시 올린다(`ModuleLibrary::registerTypes`)
         SW_EXPECT_TRUE( DuplicateProbeRegistry::getList().findByName( "deferred" ) == &deferred );
     }
     // 소멸이 붙어 있던 것을 내린다.
@@ -143,30 +148,29 @@ SW_TEST_CASE( StaticRegistrationTest, RegistrarBuiltWhileAModuleImageLoadsWaitsF
     SW_EXPECT_NULL( DuplicateProbeRegistry::getList().findByName( "immediate" ) );
 }
 
-/** @brief [StaticRegistrationTest] `SW_DEFINE_STATIC_REGISTRAR` 형식은 자리를 넘기지 않아도 등록자를 만든 줄을 제 자리로 든다 — 손으로 둔 정적 등록자의 겹침도 두 자리가 찍힌다 */
-SW_TEST_CASE( StaticRegistrationTest, DefinedRegistrarRecordsTheLineThatBuiltIt )
+/** @brief [StaticRegistrationTest] `SW_DEFINE_STATIC_AUTO_REGISTER` 형식은 자리를 넘기지 않아도 등록자를 만든 줄을 제 자리로 든다 — 손으로 둔 정적 등록자의 겹침도 두 자리가 찍힌다 */
+SW_TEST_CASE( StaticRegistrationTest, DefinedAutoRegisterRecordsTheLineThatBuiltIt )
 {
     const DuplicateProbe          probe{ "sited" };
-    const int32                   builtLine = __LINE__ + 1;
-    const DuplicateProbeRegistrar registrar{ &probe };
-    const optional<SourceLocation> site = StaticRegistrarSite::findSiteOf( &probe );
+    const uint32                  builtLine = source_location::current().line() + 1;
+    const DuplicateProbeAutoRegister autoRegister{ &probe };
+    const optional<source_location> site = StaticAutoRegisterSite::findSiteOf( &probe );
     SW_REQUIRE_TRUE( site.has_value() );
-    SW_REQUIRE_NOT_NULL( site->_pFile );
-    SW_EXPECT_TRUE( StringUtil::contains( site->_pFile, "TestStaticRegistrationSite" ) );
-    SW_EXPECT_EQUAL( builtLine, site->_line );
+    SW_EXPECT_TRUE( StringUtil::contains( site->file_name(), "TestStaticRegistrationSite" ) );
+    SW_EXPECT_EQUAL( builtLine, site->line() );
 }
 
 /** @brief [StaticRegistrationTest] 실행 중 손으로 부른 등록이 겹치면(테스트가 일부러 겹치는 것) 오류 로그는 남지만 정적 등록 거절로 세지 않는다 — 시작 검사를 흔들지 않는다 */
 SW_TEST_CASE( StaticRegistrationTest, RuntimeDuplicateIsNotCountedAsStatic )
 {
     SW_EXPECT_LOG( "Registration.DuplicateName" );
-    const size_t         before = collectRejectedStaticRegistrations().size();
+    const size_t         before = RegistrationListBase::collectRejectedStaticRegistrations().size();
     const DuplicateProbe first{ "runtime" };
     const DuplicateProbe second{ "runtime" };
     const Subscription   firstBinding = DuplicateProbeRegistry::subscribe( &first );
     SW_EXPECT_TRUE( firstBinding.isActive() );
     SW_EXPECT_FALSE( DuplicateProbeRegistry::subscribe( &second ).isActive() );
-    SW_EXPECT_EQUAL( before, collectRejectedStaticRegistrations().size() );
+    SW_EXPECT_EQUAL( before, RegistrationListBase::collectRejectedStaticRegistrations().size() );
 }
 
 SW_TEST_FILE_END()

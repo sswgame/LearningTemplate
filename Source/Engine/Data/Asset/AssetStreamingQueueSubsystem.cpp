@@ -39,24 +39,24 @@ namespace sw
     {
         if ( engine::isEveryEngineSubsystemBound() == false )
             return; // 태스크는 엔진 서비스가 묶여 있을 때만 낸다
-        TaskStageHandle stage;
+        TaskGroupHandle stage;
         {
             ScopedLock<mutex> lock{ _mutex };
             stage = _taskStage;
         }
-        engine::getSubsystem<TaskSubsystem>().waitStage( stage, owner );
+        engine::getSubsystem<TaskSubsystem>().waitTaskGroup( stage, owner );
     }
 
     uint32 AssetStreamingQueueSubsystem::getOwnTaskPendingCount() const
     {
         if ( engine::isEveryEngineSubsystemBound() == false )
             return 0;
-        TaskStageHandle stage;
+        TaskGroupHandle stage;
         {
             ScopedLock<mutex> lock{ _mutex };
             stage = _taskStage;
         }
-        return engine::getSubsystem<TaskSubsystem>().getStagePendingCount( stage );
+        return engine::getSubsystem<TaskSubsystem>().getTaskGroupPendingCount( stage );
     }
 
     void AssetStreamingQueueSubsystem::shutdown()
@@ -144,7 +144,7 @@ namespace sw
             {
                 const ScopedDeferredLog deferredLog;
                 ScopedLock<mutex>       lock{ _mutex };
-                engine::getSubsystem<TaskSubsystem>().addToStage( _taskStage, handle, "AssetStreaming" ); // 제출 전에 넣는다
+                engine::getSubsystem<TaskSubsystem>().addToTaskGroup( _taskStage, handle, "AssetStreaming" ); // 제출 전에 넣는다
             }
             handle.submit();
         }
@@ -385,10 +385,7 @@ namespace sw
                 item._callback( item._path, item._bSuccess, item._bytes );
         }
     }
-} // namespace sw
 
-namespace sw
-{
     SubsystemInitResult AssetStreamingQueueSubsystem::initializeSubsystem()
     {
         return SubsystemInitResult::Succeeded;
@@ -399,10 +396,7 @@ namespace sw
         static constexpr const utf8* kArrDependency[] = { AsyncFileIOSubsystem::kSubsystemName, TaskSubsystem::kSubsystemName };
         return kArrDependency;
     }
-} // namespace sw
 
-namespace sw
-{
     // 스트리밍 큐의 소멸자는 태스크를 기다리므로 Task 보다 먼저 놓는다(그 의존은 `getSubsystemDependencies` 가 선언한다).
     SW_ENGINE_SUBSYSTEM_SLOT( AssetStreamingQueueSubsystem );
     SW_ENGINE_SUBSYSTEM( AssetStreamingQueueSubsystem, Startup, engine::kDefaultSubsystemFactory );

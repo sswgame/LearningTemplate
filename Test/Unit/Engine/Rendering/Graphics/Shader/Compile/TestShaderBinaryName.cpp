@@ -95,10 +95,10 @@ SW_TEST_CASE( ShaderBinaryNameTest, EmptyDefineValueMatchesCompilerAndKey )
     SW_EXPECT_EQUAL( string( "1" ), define._value );
 
     const vector<string> listText{ "FOO=" };
-    const vector<string> canonical = ShaderCooker::makeCanonicalDefines( listText );
-    SW_REQUIRE_EQUAL( size_t( 1 ), canonical.size() );
-    SW_EXPECT_EQUAL( string( "FOO=1" ), canonical[0] );
-    SW_EXPECT_TRUE( canonical == ShaderCooker::makeCanonicalDefines( ShaderCooker::makeCompileDefines( listText ) ) );
+    const vector<string> listCanonical = ShaderCooker::makeCanonicalDefines( listText );
+    SW_REQUIRE_EQUAL( size_t( 1 ), listCanonical.size() );
+    SW_EXPECT_EQUAL( string( "FOO=1" ), listCanonical[0] );
+    SW_EXPECT_TRUE( listCanonical == ShaderCooker::makeCanonicalDefines( ShaderCooker::makeCompileDefines( listText ) ) );
     SW_EXPECT_EQUAL( ShaderCooker::computePermutationHash( listText ), ShaderCooker::computePermutationHash( vector<string>{ "FOO" } ) );
 }
 
@@ -112,7 +112,7 @@ SW_TEST_CASE( ShaderBinaryNameTest, CacheKeyKeepsDefineBoundaries )
     SW_REQUIRE_TRUE( cache.initializeWithProvider( make_unique<CountingProvider>() ) );
 
     ShaderCompileDesc joined;
-    joined._source          = ShaderSourceID{ "engine/shaders/forward_lit.hlsl" };
+    joined._source          = ShaderSourceID{ "engine/shaders/surface/forward_lit.hlsl" };
     joined._entryPoint      = "PSMain";
     joined._stage           = ShaderStage::Pixel;
     joined._targetFormat    = RHIBackend::Vulkan;

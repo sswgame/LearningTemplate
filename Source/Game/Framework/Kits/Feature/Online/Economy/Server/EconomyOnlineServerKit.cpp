@@ -1,5 +1,7 @@
 #include "pch.h"
 
+#include "Core/Registry/RegistrationList.h"
+
 #include "Engine/Data/Asset/Cache/SharedAssetRef.h"
 
 #include "Game/Framework/Kits/Feature/Online/Economy/Runtime/CurrencyCatalog.h"
@@ -11,6 +13,7 @@
 #include "Game/Framework/Kits/Feature/Online/Economy/Server/Receipt/ReceiptProviderConfig.h"
 #include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/AccountPresence.h"
 #include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/OnlineProviderGroup.h"
+#include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/ServiceIdempotency.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Online/Identity/Server/IAccountDeletionHook.h"
 #include "Game/Framework/Runtime/Online/Identity/Server/IAccountExternalLinks.h"
@@ -18,6 +21,7 @@
 #include "Game/Framework/Runtime/Online/Server/OnlineServerConfig.h"
 #include "Game/Framework/Runtime/Online/Server/OnlineServerKit.h"
 #include "Game/Framework/Runtime/Online/Service/Server/OnlineServiceHost.h"
+#include "Game/Framework/Runtime/Online/Store/ServiceKey.h"
 
 #include "Foundation/Network/Security/INetSecurityProvider.h"
 
@@ -39,6 +43,7 @@ namespace sw
                 : _pCurrencyCatalog{}
                 , _pOfferCatalog{}
                 , _pItemCatalog{}
+                , _ledgerPolicy{}
                 , _receiptProviders{}
                 , _receiptRegistry{}
                 , _service{}
@@ -66,13 +71,22 @@ namespace sw
                 const bool bStashPriceDefined = _pCurrencyCatalog->findCurrency( kitConfig._stash._expansionCurrency ) != nullptr;
                 if ( bStashPriceDefined == false || kitConfig._stash.isValidTotalSlotCount() == false )
                     return unexpected( Error{ ErrorKind::InvalidArgument, "_stash needs an _expansionCurrency of the currency catalog and a total slot count within the reply list limit", kitConfig._stash._expansionCurrency } );
-                const EconomyMarketPolicy& market = kitConfig._market;
+                const EconomyMarketSettings& market = kitConfig._market;
                 if ( market.isEnabled() )
                 {
                     const CurrencyDef* pPrice = _pCurrencyCatalog->findCurrency( market._priceCurrency );
                     const bool         bPrice = pPrice != nullptr && pPrice->_bPaid == false; // 유료 재화는 계정 사이로 옮길 수 없다
                     if ( bPrice == false || market.makeScopeKey().has_value() == false )
-                        return unexpected( Error{ ErrorKind::InvalidArgument, "_market needs an unpaid _priceCurrency of the currency catalog, 1 <= _minPrice <= _maxPrice, a listing count and duration, and the names its _scope uses", market._priceCurrency } );
+                        return unexpected( Error{ ErrorKind::InvalidArgument, "_market needs an unpaid _priceCurrency of the currency catalog, 1 <= _minPrice <= _maxPrice, a listing count and duration, an expiry sweep interval and count, and the names its _scope uses", market._priceCurrency } );
+                }
+                const EconomyWorkshopSettings& workshop = kitConfig._workshop;
+                if ( workshop.isEnabled() )
+                {
+                    const CurrencyDef* pPrice = _pCurrencyCatalog->findCurrency( workshop._currency );
+                    const bool         bPrice = pPrice != nullptr && pPrice->_bPaid == false && pPrice->isVirtual() == false;
+                    const bool         bRule  = _pItemCatalog != nullptr && workshop._maxWearPerReport > 0.0f;
+                    if ( bPrice == false || bRule == false )
+                        return unexpected( Error{ ErrorKind::InvalidArgument, "_workshop needs an unpaid, non-virtual _currency of the currency catalog, a positive _maxWearPerReport and the _itemCatalog", workshop._currency } );
                 }
                 // 여기부터 실패하면 세운 것을 스스로 내린다 — 초기화에 실패한 키트는 stop · shutdown 을 받지 않는다.
                 expected<void> providers = createReceiptProviders( entry, context, kitConfig ).and_then( [&]
@@ -84,21 +98,22 @@ namespace sw
                     return providers;
                 }
                 EconomyServiceDesc settings;
-                settings._pCurrencyCatalog              = _pCurrencyCatalog.get();
-                settings._pOfferCatalog                 = _pOfferCatalog;
-                settings._pItemCatalog                  = _pItemCatalog.get();
-                settings._pReceiptRegistry              = &_receiptRegistry;
-                settings._pScheduler                    = context._pScheduler;                            // 원장 보존 검사를 매일 서버 하나가 돌린다
-                settings._pRandomSource                 = &game::getSubsystem<INetSecurityProvider>();    // 확률 상품 추첨
-                settings._pPresence                     = interfaces.find<AccountPresence>();             // 계정 키트(다른 서버에 붙은 계정에 잔액 변경 알림을 중계). 선택 의존이라 먼저 섰다
-                settings._pExternalLinks                = interfaces.find<const IAccountExternalLinks>(); // 계정 키트(영수증 구매자를 외부 로그인으로 묶는 제공자가 쓴다 — 그런 제공자가 있는데 없으면 서비스가 거절한다)
-                static_cast<EconomyPolicy&>( settings ) = kitConfig._policy;
-                settings._bAcceptSandboxReceipts        = kitConfig._bAcceptSandboxReceipts ? SW_TRUE : SW_FALSE;
-                settings._refundRecovery                = kitConfig._refundRecovery;
-                settings._stash                         = kitConfig._stash;
-                settings._market                        = kitConfig._market;
-                settings._pNameIndex                    = interfaces.find<const IAccountNameIndex>(); // 계정 키트(선물 받는 사람을 이름으로 찾는다)
-                EconomyService& service                 = _service.emplace( context._metricRegistry );
+                settings._pCurrencyCatalog                = _pCurrencyCatalog.get();
+                settings._pOfferCatalog                   = _pOfferCatalog;
+                settings._pItemCatalog                    = _pItemCatalog.get();
+                settings._pReceiptRegistry                = &_receiptRegistry;
+                settings._pScheduler                      = context._pScheduler;                            // 원장 보존 검사를 매일 서버 하나가 돌린다
+                settings._pRandomSource                   = &game::getSubsystem<INetSecurityProvider>();    // 확률 상품 추첨
+                settings._pPresence                       = interfaces.find<AccountPresence>();             // 계정 키트(다른 서버에 붙은 계정에 잔액 변경 알림을 중계). 선택 의존이라 먼저 섰다
+                settings._pExternalLinks                  = interfaces.find<const IAccountExternalLinks>(); // 계정 키트(영수증 구매자를 외부 로그인으로 묶는 제공자가 쓴다 — 그런 제공자가 있는데 없으면 서비스가 거절한다)
+                static_cast<EconomySettings&>( settings ) = kitConfig._policy;
+                settings._bAcceptSandboxReceipts          = kitConfig._bAcceptSandboxReceipts ? SW_TRUE : SW_FALSE;
+                settings._refundRecovery                  = kitConfig._refundRecovery;
+                settings._stash                           = kitConfig._stash;
+                settings._market                          = kitConfig._market;
+                settings._workshop                        = kitConfig._workshop;
+                settings._pNameIndex                      = interfaces.find<const IAccountNameIndex>(); // 계정 키트(선물 받는 사람을 이름으로 찾는다)
+                EconomyService& service                   = _service.emplace( context._metricRegistry );
                 if ( service.initialize( *context._pStore, settings ) == false )
                 {
                     _receiptRegistry.shutdown();
@@ -106,11 +121,14 @@ namespace sw
                     return unexpected( Error{ ErrorKind::InvalidArgument, "the economy service refused its settings (see the error above)" } );
                 }
                 // 원장 정책은 우편함 · GM · 거래가, 잔액 변경 알림은 GM 키트가 지급 · 회수 뒤에 쓴다.
-                expected<void> exposed = registerServerService( context, entry, &service )
-                                             .and_then( [&]
-                { return exposeInterface<const ILedgerPolicy>( context, entry, _pCurrencyCatalog->getLedgerPolicy() ); } )
-                                             .and_then( [&]
-                { return exposeInterface<IBalanceChangedListener>( context, entry, service.getBalanceNotification() ); } );
+                EconomyLedgerPolicy& ledgerPolicy = _ledgerPolicy.emplace( _pCurrencyCatalog->getLedgerPolicy(), _pItemCatalog.get() );
+                expected<void>       exposed      = registerServerService( context, entry, &service )
+                                                        .and_then( [&]
+                { return exposeInterface<const ILedgerPolicy>( context, entry, ledgerPolicy ); } )
+                                                        .and_then( [&]
+                { return exposeInterface<IBalanceChangedListener>( context, entry, service.getBalanceListener() ); } )
+                                                        .and_then( [&]
+                { return ServiceIdempotency::addTTLRule( context, entry ); } ); // 작업장 응답의 멱등 기록
                 if ( exposed.has_value() == false )
                 {
                     stop();
@@ -127,7 +145,7 @@ namespace sw
                 return {};
             }
 
-            /** @brief 탈퇴한 계정의 구매 수 · 창고를 지운다(`EconomyStoreLogic::deleteAccount`) — 계정 잔액은 탈퇴 정리가 원장에서 소각한다. */
+            /** @brief 탈퇴한 계정의 구매 수 · 창고 · 멱등 기록을 지운다(`EconomyStoreLogic::deleteAccount`) — 계정 잔액은 탈퇴 정리가 원장에서 소각한다. */
             const IAccountDeletionHook* getAccountDeletionHook() const override { return &_accountDeletionHook; }
 
             /** @brief 종료 드레인이 기다릴 진행 중인 일 — 끝나지 않은 지급 · 구매 · 환불 호출(돈이 오가는 일이라 끊지 않고 마무리한다). */
@@ -175,15 +193,13 @@ namespace sw
             shared_ptr<const CurrencyCatalog>                                                                   _pCurrencyCatalog; ///< 공유 캐시의 한 벌
             SharedAssetRef<OfferCatalog>                                                                        _pOfferCatalog;    ///< 공유 캐시의 한 벌
             shared_ptr<const ItemCatalog>                                                                       _pItemCatalog;     ///< 공유 캐시의 한 벌. 설정 `_itemCatalog` 를 비우면 없다
+            optional<EconomyLedgerPolicy>                                                                       _ledgerPolicy;     ///< 다른 키트에 내놓는 정책. 위 두 카탈로그를 빌린다
             OnlineProviderGroup<ReceiptProviderConfig>                                                          _receiptProviders; ///< 레지스트리보다 오래 산다(먼저 선언)
             ReceiptValidatorRegistry                                                                            _receiptRegistry;
             optional<EconomyService>                                                                            _service; ///< 지표 레지스트리는 `initialize` 의 문맥에서야 받는다 — 그때 만든다
             AccountDeletionHookFunction<&EconomyStoreLogic::deleteAccount, IAccountDeletionHook::kFirstVersion> _accountDeletionHook;
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
-    SW_REGISTER_ONLINE_SERVER_KIT( EconomyOnlineServerKit, OnlineServerKitName::kEconomy );
+    SW_GAME_REGISTER_ONLINE_SERVER_KIT( EconomyOnlineServerKit, OnlineServerKitName::kEconomy );
 } // namespace sw

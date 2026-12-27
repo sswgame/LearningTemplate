@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 초원 마을(maps/meadow_village) 하우징 부품 카탈로그(Game_Housing, HousingPartCatalog) — 마을 판 상태 오브젝트(VillageState)의 부지가 쓴다. 칸 1 m(공유 땅 칸과 같다), 층 3 m.
+     벽과 문은 끝 소켓(wallEnd)에 서로 붙는다. 프리팹 원점은 점유 칸의 가운데 바닥(회전 0). -->
+<HousingPartCatalog currency="Gold" cellSize="1" levelHeight="3" socketSnapRadius="0.6" restAffinity="5" idlePerHour="20" idleCapHours="8">
+	<Part id="floor" name="Floor" prefab="guid:f5cbb6bbba27405d9d256415bba2e1d7" layer="Floor" height="0.1" cost="5" refundRatio="0.5" decor="1"/>
+	<Part id="wall" name="Wall" prefab="guid:f8adfc981c7d4f1685787330ecaaf965" layer="Structure" height="2.8" cost="10" refundRatio="0.5" decor="1" snapTo="wallEnd">
+		<Socket kind="wallEnd" position="-0.5,0,0"/>
+		<Socket kind="wallEnd" position="0.5,0,0"/>
+	</Part>
+	<Part id="door" name="Door" prefab="guid:7a24372c0ca94d03b1b77ccd95df6ef6" layer="Structure" height="2.8" cost="20" refundRatio="0.5" decor="2" snapTo="wallEnd">
+		<Socket kind="wallEnd" position="-0.5,0,0"/>
+		<Socket kind="wallEnd" position="0.5,0,0"/>
+	</Part>
+	<Part id="table" name="Table" prefab="guid:8e28bb64368e4904a63afce77fa34214" sizeX="2" sizeZ="1" height="0.8" cost="30" refundRatio="0.5" decor="10"/>
+	<Part id="bed" name="Bed" prefab="guid:5b1c0a7d9e2f4c36a8d41f7e62b90a13" sizeX="2" sizeZ="2" height="0.7" cost="60" refundRatio="0.5" decor="8" function="Bed">
+		<Material item="wood_log" count="4"/>
+	</Part>
+	<Part id="chest" name="Chest" prefab="guid:9a3e61c84b0d4f17b2c5e8d0a7419f62" height="0.6" cost="40" refundRatio="0.5" decor="2" function="Storage" storageSlots="12"/>
+	<Part id="workbench" name="Workbench" prefab="guid:c2f80d4e17a94b5c8e6b3a91f05d7248" sizeX="2" sizeZ="1" height="0.9" cost="50" refundRatio="0.5" decor="2" function="Workbench" station="Carpentry"/>
+	<Part id="chair" name="Chair" prefab="guid:3e7a9b1502c64d8f9c14a6e8b23f50d7" height="1.05" cost="15" refundRatio="0.5" decor="3" function="Seat"/>
+	<Part id="lamp" name="Lamp" prefab="guid:6d05c3f2a81e47b99f3c27d4e1a6805b" prefabOn="guid:1f8a4c6b2d9e4053a7b1c8e05f3d6a29" height="1.7" cost="20" refundRatio="0.5" decor="4" function="Light"/>
+	<!-- 입주 NPC: id 는 friendship.xml 의 세력 · 맵 PartyComponent 의 일원 id 와 같다 -->
+	<Resident id="resident.willow" name="Willow" minDecor="20" companion="true"/>
+	<Resident id="resident.bramble" name="Bramble" minDecor="20" requiresPet="creature.sprout"/>
+</HousingPartCatalog>

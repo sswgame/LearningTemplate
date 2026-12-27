@@ -7,11 +7,12 @@
 
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
 #include "Engine/Data/Serialization/XML/XMLFields.h"
-#include "Engine/Data/Serialization/XML/XMLReadUtil.h"
 #include "Engine/System/Module/ModuleSharedAssetCache.h"
 
 #include "Game/Framework/Runtime/Base/GameData/GameDataXML.h"
 #include "Game/Framework/Runtime/Base/GameData/XMLCatalogElement.h"
+
+#include "Foundation/Reflection/ReflectionValidation.h"
 
 namespace sw
 {
@@ -25,15 +26,36 @@ namespace sw
 
     RunUpgradeCatalog::RunUpgradeCatalog()
         : _listDeathLine{}
+        , _listTagSet{}
     {
     }
 
-    const RunDialogueLine* RunUpgradeCatalog::findDeathLine( int32 deathCount ) const
+    const RunDialogueLine* RunUpgradeCatalog::findDeathDialogue( int32 deathCount ) const
     {
         if ( deathCount <= 0 || _listDeathLine.empty() )
             return nullptr;
         const size_t index = MathUtil::min( static_cast<size_t>( deathCount ), _listDeathLine.size() ) - 1;
         return &_listDeathLine[index];
+    }
+
+    bool RunUpgradeCatalog::validateStatNames( vector_reference<const utf8* const> listName ) const
+    {
+        ValidationContext context( kXMLRootName );
+        for ( const RunUpgradeDef& def : getAll() )
+        {
+            for ( const StatBlock* pStats : { &def._baseStats, &def._rankStats, &def._curseStats } )
+            {
+                (void)pStats->validateNames( listName, def._id.c_str(), context ); // 틀린 이름을 모두 적고 끝에서 판정한다
+            }
+        }
+        for ( const RunTagSetDef& tagSet : _listTagSet )
+        {
+            for ( const RunTagBonusDef& bonus : tagSet._listBonus )
+            {
+                (void)bonus._stats.validateNames( listName, tagSet._tag.c_str(), context );
+            }
+        }
+        return context.report();
     }
 
     XMLElementReadResult RunUpgradeCatalog::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
@@ -42,31 +64,17 @@ namespace sw
         static constexpr Element kArrElement[] = {
             Element::of<&RunUpgradeCatalog::loadUpgrade>( "Upgrade" ),
             Element::of<&RunUpgradeCatalog::loadLine>( "Line" ).uncounted(),
+            Element::of<&RunUpgradeCatalog::loadTagSet>( "TagSet" ).uncounted(),
         };
-        return XMLCatalogLoader::readInDocumentOrder( *this, root, context, kArrElement );
+        const XMLElementReadResult result = XMLCatalogLoader::readInDocumentOrder( *this, root, context, kArrElement );
+        return validateTags( context ) ? result : XMLElementReadResult::makeFailed();
     }
 
     bool RunUpgradeCatalog::loadUpgrade( const XMLNode& node, ValidationContext& context )
     {
-        PropertyReadResult<RunUpgradeDef> read   = XMLFields::readProperties<RunUpgradeDef>( node, context );
-        RunUpgradeDef&                    def    = read._value; // 람다가 잡는다 — C++17 은 구조적 바인딩을 람다로 잡지 못한다
-        bool                              bValid = read._bValid;
+        auto [def, bValid] = XMLFields::readProperties<RunUpgradeDef>( node, context );
         if ( def._name.empty() )
             def._name = def._id.c_str();
-        XMLReadUtil::forEachNamedNumber( node.getAttributeText( "requires" ), SkillRank{}._rank, XMLReadUtil::MissingValue::UseDefault,
-                                         [&]( string_view token, string_view name, int32 rank, bool bNumberValid )
-        {
-            if ( bNumberValid == false || rank < 1 )
-            {
-                context.addError( "RunUpgrade.InvalidRequirement", "upgrade '%#' has an invalid requirement '%#'", def._id.c_str(), token );
-                bValid = false;
-                return;
-            }
-            SkillRank requirement;
-            requirement._id   = hashed_string( name );
-            requirement._rank = rank;
-            def._listRequirement.push_back( requirement );
-        } );
         const XMLNode statNode = node.findChild( "Stats" );
         if ( statNode && def._baseStats.readAttributes( statNode, context ) == false )
             bValid = false;
@@ -82,6 +90,61 @@ namespace sw
     bool RunUpgradeCatalog::loadLine( const XMLNode& node, ValidationContext& context )
     {
         return GameDataXML::readInto( node, context, _listDeathLine );
+    }
+
+    bool RunUpgradeCatalog::loadTagSet( const XMLNode& node, ValidationContext& context )
+    {
+        auto [tagSet, bValid] = XMLFields::readProperties<RunTagSetDef>( node, context );
+        for ( const XMLNode child : node.children( "Bonus" ) )
+        {
+            auto [bonus, bBonusRead] = XMLFields::readProperties<RunTagBonusDef>( child, context );
+            const XMLNode statNode   = child.findChild( "Stats" );
+            bValid                   = bBonusRead && statNode && bonus._stats.readAttributes( statNode, context ) && bValid;
+            if ( statNode.isValid() == false )
+                context.addError( "RunUpgradeCatalog.TagBonusEmpty", "<TagSet tag=\"%#\"> 의 <Bonus count=\"%#\"> 에 <Stats> 가 없습니다", tagSet._tag.c_str(), bonus._count );
+            tagSet._listBonus.push_back( std::move( bonus ) );
+        }
+        if ( VectorUtil::containsBy<&RunTagSetDef::_tag>( _listTagSet, tagSet._tag ) || tagSet._listBonus.empty() )
+        {
+            context.addError( "RunUpgradeCatalog.TagSetShape", "<TagSet tag=\"%#\"> 은 태그마다 하나이고 <Bonus> 가 하나 이상 있어야 합니다", tagSet._tag.c_str() );
+            bValid = false;
+        }
+        if ( bValid )
+            _listTagSet.push_back( std::move( tagSet ) );
+        return bValid;
+    }
+
+    bool RunUpgradeCatalog::validateTags( ValidationContext& context ) const
+    {
+        bool bValid = true;
+        for ( const RunUpgradeDef& def : getAll() )
+        {
+            // 판을 넘는 종류는 판의 선택(`RunBuild`)과 다른 벌에 쌓인다 — 함께 세지 않으므로 태그를 적지 못한다.
+            const bool bAcrossRuns = def._kind == RunUpgradeKind::Condition || def._kind == RunUpgradeKind::Permanent || def._kind == RunUpgradeKind::Keepsake;
+            if ( bAcrossRuns && def._listTag.empty() == false )
+            {
+                context.addError( "RunUpgradeCatalog.TagAcrossRuns", "<Upgrade id=\"%#\"> 은 판 안에서 고르는 종류가 아니라 tags 를 적을 수 없습니다", def._id.c_str() );
+                bValid = false;
+            }
+            for ( const hashed_string& tag : def._listTag )
+            {
+                if ( VectorUtil::containsBy<&RunTagSetDef::_tag>( _listTagSet, tag ) )
+                    continue;
+                context.addError( "RunUpgradeCatalog.TagUnknown", "<Upgrade id=\"%#\"> 의 태그 '%#' 에 <TagSet> 이 없습니다", def._id.c_str(), tag.c_str() );
+                bValid = false;
+            }
+        }
+        for ( const RunTagSetDef& tagSet : _listTagSet )
+        {
+            const int32 taggedCount = ContainerUtil::countIf( getAll(), [&tagSet]( const RunUpgradeDef& def )
+            { return VectorUtil::contains( def._listTag, tagSet._tag ); } );
+            CountTierUtil::forEachProblem( tagSet._listBonus, taggedCount, [&]( const RunTagBonusDef& bonus, const utf8* pReason )
+            {
+                context.addError( "RunUpgradeCatalog.TagBonusTier", "<TagSet tag=\"%#\"> 의 <Bonus count=\"%#\">(그 태그의 선택지 %# 개): %#", tagSet._tag.c_str(), bonus._count, taggedCount, pReason );
+                bValid = false;
+            } );
+        }
+        return bValid;
     }
 
     // ------------------------------------------------------------------------------
@@ -165,6 +228,16 @@ namespace sw
         return true;
     }
 
+    bool RunBuild::cycle( const RunUpgradeCatalog& catalog, const hashed_string& id )
+    {
+        const RunUpgradeDef* pDef = catalog.find( id );
+        if ( pDef == nullptr || getRank( id ) < pDef->_maxRank )
+            return take( catalog, id );
+        VectorUtil::removeIf( _listRank, [&id]( const SkillRank& rank )
+        { return rank._id == id; } );
+        return true;
+    }
+
     bool RunBuild::buy( const RunUpgradeCatalog& catalog, const hashed_string& id, int32& inoutGold )
     {
         const RunUpgradeDef* pDef        = catalog.find( id );
@@ -172,6 +245,20 @@ namespace sw
         if ( bAffordable == false || take( catalog, id ) == false )
             return false;
         inoutGold -= pDef->_price;
+        return true;
+    }
+
+    bool RunBuild::refund( const RunUpgradeCatalog& catalog, int32& inoutGold )
+    {
+        if ( _listRank.empty() )
+            return false;
+        for ( const SkillRank& rank : _listRank )
+        {
+            const RunUpgradeDef* pDef = catalog.find( rank._id );
+            if ( pDef != nullptr )
+                inoutGold += pDef->_price * rank._rank;
+        }
+        clear();
         return true;
     }
 
@@ -208,6 +295,33 @@ namespace sw
             else
                 pDef->addStats( rank._rank, outStats );
         }
+        for ( const RunTagSetDef& tagSet : catalog.getTagSets() )
+        {
+            CountTierUtil::forEachReached( tagSet._listBonus, countTag( catalog, tagSet._tag ), [&outStats]( const RunTagBonusDef& bonus )
+            { outStats.merge( bonus._stats ); } );
+        }
+    }
+
+    int32 RunBuild::countTag( const RunUpgradeCatalog& catalog, const hashed_string& tag ) const
+    {
+        int32 count = 0;
+        for ( const SkillRank& rank : _listRank )
+        {
+            const RunUpgradeDef* pDef = catalog.find( rank._id );
+            count += pDef != nullptr && VectorUtil::contains( pDef->_listTag, tag ) ? 1 : 0;
+        }
+        return count;
+    }
+
+    int32 RunBuild::countTagBonuses( const RunUpgradeCatalog& catalog ) const
+    {
+        int32 count = 0;
+        for ( const RunTagSetDef& tagSet : catalog.getTagSets() )
+        {
+            CountTierUtil::forEachReached( tagSet._listBonus, countTag( catalog, tagSet._tag ), [&count]( const RunTagBonusDef& )
+            { ++count; } );
+        }
+        return count;
     }
 
     int32 RunBuild::computeHeat( const RunUpgradeCatalog& catalog ) const
@@ -228,9 +342,6 @@ namespace sw
         _listBanished.clear();
         _listCurse.clear();
     }
-} // namespace sw
 
-namespace sw
-{
     SW_MODULE_SHARED_ASSET_CACHE( RunUpgradeCatalog, RunUpgradeCatalog, SW_GAME_API, RunUpgradeCatalog::kAssetType.withLoader( AssetTypeLoader::of<RunUpgradeCatalog>( MemoryTag::Game ) ) );
 } // namespace sw

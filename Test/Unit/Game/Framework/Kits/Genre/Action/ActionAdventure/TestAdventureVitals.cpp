@@ -1,5 +1,7 @@
 #include "pch.h"
 
+#include "Core/Math/MathUtil.h"
+
 #include "Engine/Data/Serialization/Serializer/Archive.h"
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
 
@@ -9,7 +11,6 @@
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 #include "Unit/Game/Framework/Kits/Genre/Action/ActionAdventure/AdventureVitalsTestAccess.h"
 
-#include <cstring>
 #include <limits>
 
 SW_TEST_FILE_BEGIN( TestAdventureVitals )
@@ -19,20 +20,21 @@ SW_TEST_FILE_BEGIN( TestAdventureVitals )
 
 namespace
 {
-    constexpr float32 kVitalsTolerance = 1.0e-3f;
+    constexpr float32 kVitalsTolerance = sw::MathUtil::kCoarseEpsilon;
 
     struct AdventureVitalsTestUtil
     {
-        /** @brief 마력 · 스태미나 게이지 칸(`PROPERTY( RuntimeState )`)을 고칠 수 있는 참조로 받습니다. */
-        static sw::RegenGauge& editGauge( sw::AdventureVitals& vitals, const utf8* pField ) { return sw::test::ReflectedFieldRead::edit<sw::RegenGauge>( vitals, pField ); }
-        static bool            trySpendMagic( sw::AdventureVitals& vitals, float32 amount ) { return editGauge( vitals, "_magic" ).trySpend( amount ); }
-        static bool            trySpendStamina( sw::AdventureVitals& vitals, float32 amount ) { return editGauge( vitals, "_stamina" ).trySpend( amount ); }
+        /** @brief 마력 @p amount 를 더합니다(음수면 씁니다). 0 과 최대 사이로 잘립니다. */
+        static void changeMagic( sw::AdventureVitals& vitals, float32 amount )
+        {
+            const sw::NeedCatalog& catalog = sw::AdventureVitalsTestAccess::getNeedCatalog( vitals );
+            (void)sw::AdventureVitalsTestAccess::editNeeds( vitals ).addValue( catalog, "magic", amount );
+        }
 
         static constexpr const utf8* kHeartPieceCountField = "_heartPieceCount"; ///< `PROPERTY( RuntimeState )` 칸
         static constexpr const utf8* kMagicUpgradedField   = "_bMagicUpgraded";  ///< 같은 형식의 `PROPERTY( RuntimeState )` 칸
 
         static int32                 getHeartPieceCount( const sw::AdventureVitals& vitals ) { return sw::test::ReflectedFieldRead::read<int32>( vitals, kHeartPieceCountField ); }
-        static const sw::RegenGauge& getMagic( const sw::AdventureVitals& vitals ) { return sw::test::ReflectedFieldRead::readReference<sw::RegenGauge>( vitals, "_magic" ); }
         static bool                  isMagicUpgraded( const sw::AdventureVitals& vitals ) { return sw::test::ReflectedFieldRead::read<uint8>( vitals, kMagicUpgradedField ) == SW_TRUE; }
 
         /** @brief 바이트의 @p offset 을 @p value 로 덮어쓴 상태를 @p target 에 읽고 그 결과를 돌려줍니다. */
@@ -40,7 +42,7 @@ namespace
         static bool readPatched( const sw::Archive& written, size_t offset, const TValue& value, sw::AdventureVitals& target )
         {
             sw::vector<uint8> listByte( written.getData(), written.getData() + static_cast<size_t>( written.getSize() ) );
-            std::memcpy( listByte.data() + offset, &value, sizeof( TValue ) );
+            sw::Memory::copy( listByte.data() + offset, &value, sizeof( TValue ) );
             sw::Archive reading( listByte.data(), listByte.size() );
             return target.readState( reading );
         }
@@ -136,27 +138,25 @@ SW_TEST_CASE( AdventureVitalsTest, HeartPiecesBecomeContainersUpToTheLimit )
 }
 
 /**
- * @brief [AdventureVitalsTest] 마법은 남은 만큼만 쓰고 저절로 차지 않으며, 두 배 마법은 한 번만 받고 그만큼 함께 찬다
+ * @brief [AdventureVitalsTest] 마법은 저절로 차지 않으며, 두 배 마법은 한 번만 받고 그만큼 함께 찬다. 0 과 최대를 넘지 않는다
  */
 SW_TEST_CASE( AdventureVitalsTest, MagicSpendsAndUpgradesOnce )
 {
     sw::AdventureVitals vitals;
-    SW_EXPECT_FALSE( AdventureVitalsTestUtil::trySpendMagic( vitals, 49.0f ) );
-    SW_EXPECT_FALSE( AdventureVitalsTestUtil::trySpendMagic( vitals, -1.0f ) );
-    SW_EXPECT_TRUE( AdventureVitalsTestUtil::trySpendMagic( vitals, 48.0f ) );
-    SW_EXPECT_NEAR( 0.0f, AdventureVitalsTestUtil::getMagic( vitals ).getValue(), kVitalsTolerance );
+    AdventureVitalsTestUtil::changeMagic( vitals, -1000.0f );
+    SW_EXPECT_NEAR( 0.0f, sw::AdventureVitalsTestAccess::getMagic( vitals ), kVitalsTolerance );
     (void)vitals.updateStamina( sw::AdventureStaminaAction::Idle, sw::GameSeconds{ 100.0f } );
-    SW_EXPECT_NEAR( 0.0f, AdventureVitalsTestUtil::getMagic( vitals ).getValue(), kVitalsTolerance );
+    SW_EXPECT_NEAR( 0.0f, sw::AdventureVitalsTestAccess::getMagic( vitals ), kVitalsTolerance );
 
     SW_EXPECT_TRUE( vitals.upgradeMagic() );
     SW_EXPECT_TRUE( AdventureVitalsTestUtil::isMagicUpgraded( vitals ) );
-    SW_EXPECT_NEAR( 96.0f, AdventureVitalsTestUtil::getMagic( vitals ).getMax(), kVitalsTolerance );
-    SW_EXPECT_NEAR( 48.0f, AdventureVitalsTestUtil::getMagic( vitals ).getValue(), kVitalsTolerance );
+    SW_EXPECT_NEAR( 96.0f, sw::AdventureVitalsTestAccess::getMagicMax( vitals ), kVitalsTolerance );
+    SW_EXPECT_NEAR( 48.0f, sw::AdventureVitalsTestAccess::getMagic( vitals ), kVitalsTolerance );
     SW_EXPECT_FALSE( vitals.upgradeMagic() );
-    SW_EXPECT_NEAR( 96.0f, AdventureVitalsTestUtil::getMagic( vitals ).getMax(), kVitalsTolerance );
+    SW_EXPECT_NEAR( 96.0f, sw::AdventureVitalsTestAccess::getMagicMax( vitals ), kVitalsTolerance );
 
-    AdventureVitalsTestUtil::editGauge( vitals, "_magic" ).restore( 1000.0f );
-    SW_EXPECT_NEAR( 96.0f, AdventureVitalsTestUtil::getMagic( vitals ).getValue(), kVitalsTolerance );
+    AdventureVitalsTestUtil::changeMagic( vitals, 1000.0f );
+    SW_EXPECT_NEAR( 96.0f, sw::AdventureVitalsTestAccess::getMagic( vitals ), kVitalsTolerance );
 }
 
 /**
@@ -179,17 +179,17 @@ SW_TEST_CASE( AdventureVitalsTest, StaminaResultDependsOnTheAction )
     {
         sw::AdventureVitals vitals;
         SW_EXPECT_TRUE( vitals.updateStamina( testCase._action, sw::GameSeconds{ 1.0f } ) == sw::AdventureStaminaResult::Continue );
-        SW_EXPECT_TRUE( sw::AdventureVitalsTestAccess::getStamina( vitals ).getValue() < 100.0f );
+        SW_EXPECT_TRUE( sw::AdventureVitalsTestAccess::getStamina( vitals ) < 100.0f );
         SW_EXPECT_TRUE( vitals.updateStamina( testCase._action, sw::GameSeconds{ 1000.0f } ) == testCase._result );
     }
 
     sw::AdventureVitals vitals;
     SW_EXPECT_TRUE( vitals.updateStamina( sw::AdventureStaminaAction::Climb, sw::GameSeconds{ 1.0f } ) == sw::AdventureStaminaResult::Continue );
-    SW_EXPECT_NEAR( 90.0f, sw::AdventureVitalsTestAccess::getStamina( vitals ).getValue(), kVitalsTolerance );
+    SW_EXPECT_NEAR( 90.0f, sw::AdventureVitalsTestAccess::getStamina( vitals ), kVitalsTolerance );
     SW_EXPECT_TRUE( vitals.updateStamina( sw::AdventureStaminaAction::Sprint, sw::GameSeconds{ 1.0f } ) == sw::AdventureStaminaResult::Continue );
-    SW_EXPECT_NEAR( 75.0f, sw::AdventureVitalsTestAccess::getStamina( vitals ).getValue(), kVitalsTolerance );
+    SW_EXPECT_NEAR( 75.0f, sw::AdventureVitalsTestAccess::getStamina( vitals ), kVitalsTolerance );
     SW_EXPECT_TRUE( vitals.updateStamina( sw::AdventureStaminaAction::Idle, sw::GameSeconds{ 100.0f } ) == sw::AdventureStaminaResult::Continue );
-    SW_EXPECT_NEAR( 100.0f, sw::AdventureVitalsTestAccess::getStamina( vitals ).getValue(), kVitalsTolerance );
+    SW_EXPECT_NEAR( 100.0f, sw::AdventureVitalsTestAccess::getStamina( vitals ), kVitalsTolerance );
 }
 
 /**
@@ -199,20 +199,19 @@ SW_TEST_CASE( AdventureVitalsTest, ExhaustionLocksUntilRecovered )
 {
     sw::AdventureVitals vitals;
     SW_REQUIRE_TRUE( vitals.updateStamina( sw::AdventureStaminaAction::Sprint, sw::GameSeconds{ 1000.0f } ) == sw::AdventureStaminaResult::Stop );
-    SW_EXPECT_TRUE( sw::AdventureVitalsTestAccess::getStamina( vitals ).isExhausted() );
-    SW_EXPECT_FALSE( AdventureVitalsTestUtil::trySpendStamina( vitals, 1.0f ) );
+    SW_EXPECT_TRUE( sw::AdventureVitalsTestAccess::isExhausted( vitals ) );
 
     // 지연 0.5 초 뒤 초당 40: 2 초 쉬면 60 이고 아직 잠겨 있다(회복 수준 100).
     (void)vitals.updateStamina( sw::AdventureStaminaAction::Idle, sw::GameSeconds{ 2.0f } );
-    SW_EXPECT_NEAR( 60.0f, sw::AdventureVitalsTestAccess::getStamina( vitals ).getValue(), kVitalsTolerance );
-    SW_EXPECT_TRUE( sw::AdventureVitalsTestAccess::getStamina( vitals ).isExhausted() );
+    SW_EXPECT_NEAR( 60.0f, sw::AdventureVitalsTestAccess::getStamina( vitals ), kVitalsTolerance );
+    SW_EXPECT_TRUE( sw::AdventureVitalsTestAccess::isExhausted( vitals ) );
     SW_EXPECT_TRUE( vitals.updateStamina( sw::AdventureStaminaAction::Climb, sw::GameSeconds{ 0.1f } ) == sw::AdventureStaminaResult::Fall );
-    SW_EXPECT_NEAR( 60.0f, sw::AdventureVitalsTestAccess::getStamina( vitals ).getValue(), kVitalsTolerance ); // 잠겨 있으면 깎이지도 않는다
+    SW_EXPECT_NEAR( 60.0f, sw::AdventureVitalsTestAccess::getStamina( vitals ), kVitalsTolerance ); // 잠겨 있으면 깎이지도 않는다
 
     (void)vitals.updateStamina( sw::AdventureStaminaAction::Idle, sw::GameSeconds{ 1.0f } );
-    SW_EXPECT_NEAR( 100.0f, sw::AdventureVitalsTestAccess::getStamina( vitals ).getValue(), kVitalsTolerance );
-    SW_EXPECT_FALSE( sw::AdventureVitalsTestAccess::getStamina( vitals ).isExhausted() );
-    SW_EXPECT_TRUE( AdventureVitalsTestUtil::trySpendStamina( vitals, 1.0f ) );
+    SW_EXPECT_NEAR( 100.0f, sw::AdventureVitalsTestAccess::getStamina( vitals ), kVitalsTolerance );
+    SW_EXPECT_FALSE( sw::AdventureVitalsTestAccess::isExhausted( vitals ) );
+    SW_EXPECT_TRUE( vitals.updateStamina( sw::AdventureStaminaAction::Climb, sw::GameSeconds{ 0.1f } ) == sw::AdventureStaminaResult::Continue );
 }
 
 /**
@@ -224,8 +223,8 @@ SW_TEST_CASE( AdventureVitalsTest, DrowningDamagesAndRefills )
     SW_REQUIRE_TRUE( vitals.updateStamina( sw::AdventureStaminaAction::Sprint, sw::GameSeconds{ 1000.0f } ) == sw::AdventureStaminaResult::Stop );
     SW_EXPECT_TRUE( vitals.updateStamina( sw::AdventureStaminaAction::Swim, sw::GameSeconds{ 0.1f } ) == sw::AdventureStaminaResult::Drown );
     SW_EXPECT_EQUAL( 8, vitals.computeHealthQuarters() );
-    SW_EXPECT_FALSE( sw::AdventureVitalsTestAccess::getStamina( vitals ).isExhausted() );
-    SW_EXPECT_NEAR( 100.0f, sw::AdventureVitalsTestAccess::getStamina( vitals ).getValue(), kVitalsTolerance );
+    SW_EXPECT_FALSE( sw::AdventureVitalsTestAccess::isExhausted( vitals ) );
+    SW_EXPECT_NEAR( 100.0f, sw::AdventureVitalsTestAccess::getStamina( vitals ), kVitalsTolerance );
 
     SW_EXPECT_TRUE( vitals.updateStamina( sw::AdventureStaminaAction::Swim, sw::GameSeconds{ 1000.0f } ) == sw::AdventureStaminaResult::Drown );
     SW_EXPECT_TRUE( vitals.updateStamina( sw::AdventureStaminaAction::Swim, sw::GameSeconds{ 1000.0f } ) == sw::AdventureStaminaResult::Drown );
@@ -245,11 +244,11 @@ SW_TEST_CASE( AdventureVitalsTest, StaminaVesselsStopAtTheLimit )
     sw::AdventureVitals vitals;
     SW_REQUIRE_TRUE( vitals.initialize( settings ) );
     SW_EXPECT_TRUE( vitals.addStaminaVessel() );
-    SW_EXPECT_NEAR( 120.0f, sw::AdventureVitalsTestAccess::getStamina( vitals ).getValue(), kVitalsTolerance );
+    SW_EXPECT_NEAR( 120.0f, sw::AdventureVitalsTestAccess::getStamina( vitals ), kVitalsTolerance );
     SW_EXPECT_TRUE( vitals.addStaminaVessel() );
     SW_EXPECT_FALSE( vitals.addStaminaVessel() );
-    SW_EXPECT_NEAR( 140.0f, sw::AdventureVitalsTestAccess::getStamina( vitals ).getMax(), kVitalsTolerance );
-    SW_EXPECT_NEAR( 100.0f, sw::AdventureVitalsTestAccess::getStamina( vitals ).getSettings()._exhaustThreshold, kVitalsTolerance );
+    SW_EXPECT_NEAR( 140.0f, sw::AdventureVitalsTestAccess::getStaminaMax( vitals ), kVitalsTolerance );
+    SW_EXPECT_NEAR( 100.0f, sw::AdventureVitalsTestAccess::getNeedCatalog( vitals ).findNeed( "stamina" )->_exhaustRecover, kVitalsTolerance );
 }
 
 /**
@@ -276,7 +275,7 @@ SW_TEST_CASE( AdventureVitalsTest, HealthEventsCanBeDrained )
 }
 
 /**
- * @brief [AdventureVitalsTest] 쓰고 읽으면 하트 · 조각 · 두 배 마법 · 체력 · 게이지와 탈진 잠금까지 이어지고, 체력 최대는 하트 수로 다시 정한다
+ * @brief [AdventureVitalsTest] 쓰고 읽으면 하트 · 조각 · 두 배 마법 · 체력 · 마력 · 지구력과 탈진 잠금까지 이어지고, 체력 최대는 하트 수로 다시 정한다
  */
 SW_TEST_CASE( AdventureVitalsTest, StateRoundTripKeepsEverything )
 {
@@ -285,7 +284,7 @@ SW_TEST_CASE( AdventureVitalsTest, StateRoundTripKeepsEverything )
     SW_EXPECT_FALSE( original.addHeartPiece() );
     SW_EXPECT_FALSE( original.applyDamage( 5 ) );
     SW_EXPECT_TRUE( original.upgradeMagic() );
-    SW_EXPECT_TRUE( AdventureVitalsTestUtil::trySpendMagic( original, 10.0f ) );
+    AdventureVitalsTestUtil::changeMagic( original, -10.0f );
     SW_EXPECT_TRUE( original.addStaminaVessel() );
     SW_REQUIRE_TRUE( original.updateStamina( sw::AdventureStaminaAction::Sprint, sw::GameSeconds{ 1000.0f } ) == sw::AdventureStaminaResult::Stop );
 
@@ -301,10 +300,10 @@ SW_TEST_CASE( AdventureVitalsTest, StateRoundTripKeepsEverything )
     SW_EXPECT_EQUAL( 16, restored.getMaxHealthQuarters() );
     SW_EXPECT_NEAR( 16.0f, sw::AdventureVitalsTestAccess::getHealth( restored ).getSettings()._maxHealth, kVitalsTolerance );
     SW_EXPECT_TRUE( AdventureVitalsTestUtil::isMagicUpgraded( restored ) );
-    SW_EXPECT_NEAR( 86.0f, AdventureVitalsTestUtil::getMagic( restored ).getValue(), kVitalsTolerance );
-    SW_EXPECT_NEAR( 96.0f, AdventureVitalsTestUtil::getMagic( restored ).getMax(), kVitalsTolerance );
-    SW_EXPECT_TRUE( sw::AdventureVitalsTestAccess::getStamina( restored ).isExhausted() );
-    SW_EXPECT_NEAR( 120.0f, sw::AdventureVitalsTestAccess::getStamina( restored ).getMax(), kVitalsTolerance );
+    SW_EXPECT_NEAR( 86.0f, sw::AdventureVitalsTestAccess::getMagic( restored ), kVitalsTolerance );
+    SW_EXPECT_NEAR( 96.0f, sw::AdventureVitalsTestAccess::getMagicMax( restored ), kVitalsTolerance );
+    SW_EXPECT_TRUE( sw::AdventureVitalsTestAccess::isExhausted( restored ) );
+    SW_EXPECT_NEAR( 120.0f, sw::AdventureVitalsTestAccess::getStaminaMax( restored ), kVitalsTolerance );
     SW_EXPECT_EQUAL( 5, restored.heal( 100 ) );
 }
 
@@ -316,38 +315,43 @@ SW_TEST_CASE( AdventureVitalsTest, ReadRejectsValuesAboveTheirMax )
     sw::AdventureVitals source;
     sw::Archive         written;
     source.writeState( written );
-    const size_t size = static_cast<size_t>( written.getSize() );
-    // 자리는 부분 바이트의 길이에서 센다. 앞: 리플렉션 머리 뒤 하트 수(4) 조각(4) 두 배 마법(1), 다음이 체력(첫 칸이 체력 값). 뒤: 마력, 지구력 게이지 순이고
-    // 게이지는 값(4) 보너스(4) 순이다. 체력 · 게이지는 안쪽 구조체라 머리 없이 놓인다 — 따로 쓴 바이트에서 머리를 뺀 길이가 그 칸의 길이다.
-    sw::Archive magicBytes;
-    AdventureVitalsTestUtil::getMagic( source ).writeState( magicBytes );
-    sw::Archive staminaBytes;
-    sw::AdventureVitalsTestAccess::getStamina( source ).writeState( staminaBytes );
-    const size_t header      = sw::StateIO::kReflectedHeaderBytes;
-    const size_t healthAt    = header + 9;
-    const size_t magicSize   = static_cast<size_t>( magicBytes.getSize() ) - header;
-    const size_t staminaSize = static_cast<size_t>( staminaBytes.getSize() ) - header;
-    SW_REQUIRE_TRUE( size > healthAt + magicSize + staminaSize );
-    const size_t magicAt   = size - magicSize - staminaSize;
-    const size_t staminaAt = size - staminaSize;
+    // 체력 · 하트 칸은 머리 뒤의 정해진 자리를 덮는다(하트 수 4, 조각 4, 두 배 마법 1, 체력 값 4).
+    const size_t header   = sw::StateIO::kReflectedHeaderBytes;
+    const size_t healthAt = header + 9;
 
     sw::AdventureVitals target;
     SW_EXPECT_FALSE( target.applyDamage( 1 ) );
-    const auto expectRejected = [&]( size_t offset, auto value )
+    const auto expectUnchanged = [&]()
     {
-        SW_EXPECT_FALSE( AdventureVitalsTestUtil::readPatched( written, offset, value, target ) );
         SW_EXPECT_EQUAL( 11, target.computeHealthQuarters() );
         SW_EXPECT_EQUAL( 3, target.getHeartCount() );
     };
+    const auto expectRejected = [&]( size_t offset, auto value )
+    {
+        SW_EXPECT_FALSE( AdventureVitalsTestUtil::readPatched( written, offset, value, target ) );
+        expectUnchanged();
+    };
+    // 마력(0) · 지구력(1) 값은 쓰는 쪽에서 고쳐 쓴다(가변 길이 바이트를 세지 않는다).
+    const auto expectRejectedNeed = [&]( size_t index, auto field, auto value )
+    {
+        sw::AdventureVitals broken;
+        sw::AdventureVitalsTestAccess::editNeeds( broken )._listValue[index].*field = value;
+        sw::Archive bytes;
+        broken.writeState( bytes );
+        sw::Archive reading( bytes.getData(), bytes.getSize() );
+        SW_EXPECT_FALSE( target.readState( reading ) );
+        expectUnchanged();
+    };
     const float32 huge = 1.0e6f;
-    expectRejected( healthAt, huge );       // 체력 > 하트 × 4
-    expectRejected( magicAt, huge );        // 마력 > 최대
-    expectRejected( staminaAt, huge );      // 지구력 > 최대
-    expectRejected( magicAt + 4, 5.0f );    // 받지 않은 두 배 마법의 보너스
-    expectRejected( magicAt + 4, -1.0f );   // 음수 보너스
-    expectRejected( staminaAt + 4, huge );  // 그릇 상한 초과
-    expectRejected( staminaAt + 4, -1.0f ); // 음수 보너스
-    expectRejected( staminaAt + 4, std::numeric_limits<float32>::quiet_NaN() );
+    expectRejected( healthAt, huge ); // 체력 > 하트 × 4
+    expectRejectedNeed( 0, &sw::NeedValue::_value, huge );
+    expectRejectedNeed( 1, &sw::NeedValue::_value, huge );
+    expectRejectedNeed( 0, &sw::NeedValue::_maxBonus, 5.0f );  // 받지 않은 두 배 마법의 보너스
+    expectRejectedNeed( 0, &sw::NeedValue::_maxBonus, -1.0f ); // 음수 보너스
+    expectRejectedNeed( 1, &sw::NeedValue::_maxBonus, huge );  // 그릇 상한 초과
+    expectRejectedNeed( 1, &sw::NeedValue::_maxBonus, -1.0f );
+    expectRejectedNeed( 1, &sw::NeedValue::_maxBonus, std::numeric_limits<float32>::quiet_NaN() );
+    expectRejectedNeed( 0, &sw::NeedValue::_bExhausted, static_cast<uint8>( 1 ) ); // 탈진이 없는 수치의 잠금
     expectRejected( header, static_cast<int32>( 0 ) );     // 하트 수 0
     expectRejected( header, static_cast<int32>( 21 ) );    // 최대 초과
     expectRejected( header + 4, static_cast<int32>( 4 ) ); // 조각 = 그릇 하나 분량

@@ -39,6 +39,13 @@ namespace sw
         SlopeDown, ///< 왼쪽으로 오르는 45° 땅
     };
 
+    /** @brief 선분이 처음 들어선 벽 칸입니다(`PlatformTileMap::findSolidOnSegment`). */
+    struct PlatformTileHit
+    {
+        float2 _position{}; ///< 벽 면 위의 자리
+        float2 _normal{};   ///< 들어선 면의 바깥 법선. 벽 안에서 출발했으면 들어선 면이 없어 0 이다
+    };
+
     /** @brief 타일 지형입니다. (0,0) 타일의 왼쪽 아래가 `_origin` 입니다. */
     class SW_GAME_API PlatformTileMap
     {
@@ -54,13 +61,20 @@ namespace sw
 
         /** @brief 맵 밖은 벽으로 봐서 떨어져 나가지 않게 합니다. 아래쪽 밖만 빈 타일(구덩이)입니다. */
         PlatformTile getTile( int32 x, int32 y ) const;
-        int32        computeTileX( float32 worldX ) const;
-        int32        computeTileY( float32 worldY ) const;
-        float32      getTileLeft( int32 x ) const { return _origin._x + static_cast<float32>( x ) * _tileSize; }
-        float32      getTileBottom( int32 y ) const { return _origin._y + static_cast<float32>( y ) * _tileSize; }
-        float32      getTileSize() const { return _tileSize; }
-        int32        getWidth() const { return _topology._width; }
-        int32        getHeight() const { return _topology._height; }
+        /** @brief 선분 @p from → @p to 가 지나는 칸을 차례로 밟아 처음 만난 벽 칸입니다. 빠른 탄이 끝 칸만 보아 얇은 벽을 건너뛰지 않게 쓴다. */
+        [[nodiscard]] optional<PlatformTileHit> findSolidOnSegment( const float2& from, const float2& to ) const;
+        /**
+         * @brief 중력 없이 바닥을 걷는 몸(반폭 @p halfWidth)이 @p position 에서 x 로 @p delta 만큼 걸은 뒤의 x 입니다. 벽 · 위험 칸 앞과 발판 끝에서는 걷지 않고 지금 x 를 답합니다.
+         * @details 발밑에 바닥이 없는 몸(끌려와 떠 있는 적)은 발판 끝을 보지 않는다. 발판이 없어 영영 서 있지 않게 한다.
+         */
+        [[nodiscard]] float32 computeWalkX( const float2& position, float32 delta, float32 halfWidth ) const;
+        int32                 computeTileX( float32 worldX ) const;
+        int32                 computeTileY( float32 worldY ) const;
+        float32               getTileLeft( int32 x ) const { return _origin._x + static_cast<float32>( x ) * _tileSize; }
+        float32               getTileBottom( int32 y ) const { return _origin._y + static_cast<float32>( y ) * _tileSize; }
+        float32               getTileSize() const { return _tileSize; }
+        int32                 getWidth() const { return _topology._width; }
+        int32                 getHeight() const { return _topology._height; }
         /** @brief 칸이 바뀔 때마다 새로 받는 토큰입니다. 칸에서 만든 보기 목록을 든 쪽이 토큰을 들고 견주어 다시 만들지 정한다(복사한 지도는 같은 칸이라 같은 토큰). */
         const IdentityToken& getRevision() const { return _revision; }
 
@@ -75,10 +89,7 @@ namespace sw
         float32              _tileSize{ 1.0f };
         GridTopology         _topology{}; ///< 타일 격자의 너비, 높이, 타일 번호
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 움직임 수치입니다. 점프는 높이와 정점까지 시간으로 정합니다(중력 · 초속은 거기서 나온다).
      * @details 키트의 규칙 자산(액션 플랫포머 카탈로그의 `<Motor …/>`)이 읽는 칸은 모두 `Required` 다 — 데이터가 모든 칸을 적어야 하고 C++ 초기값은 데이터 길에 쓰이지 않는다(감사 K-4).
@@ -156,10 +167,7 @@ namespace sw
             return inertia;
         }
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 한 틱의 입력입니다. */
     struct PlatformerInput
     {
@@ -168,10 +176,7 @@ namespace sw
         uint8  _bJumpHeld{ SW_FALSE };
         uint8  _bDashPressed{ SW_FALSE };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 한 틱에 일어난 일(비트)입니다. */
     struct PlatformerEvent
     {
@@ -183,10 +188,7 @@ namespace sw
         static constexpr uint32 kHitCeiling    = 1u << 5;
         static constexpr uint32 kTouchedHazard = 1u << 6;
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class PlatformerMotor2D
      * @brief 고정 틱(권장 1/60)으로 부릅니다. 겹침은 축마다 따로 해소해(X 다음 Y) 모서리에 걸리지 않게 하고, 한 틱 이동이 타일 반보다 크면 나눠 움직입니다.
@@ -237,7 +239,7 @@ namespace sw
          * @brief 몸 아래(왼쪽 끝 · 가운데 · 오른쪽 끝)의 가장 높은 경사 빗변을 찾습니다. 발이 빗변보다 @p snapUp 아래 · @p snapDown 위 사이면 빗변 높이와 오르는 쪽(+1 오른쪽, -1 왼쪽)을 냅니다.
          * @details 경사 칸은 상자 충돌(`isBlocked`)에서 비어 있다 — 걸으며 빗변에 파고든 만큼 올리고(오르막), 서 있던 몸은 빗변을 따라 내린다(내리막에서 뜨지 않게).
          */
-        bool findSlopeSurface( const PlatformTileMap& map, float32 snapUp, float32 snapDown, float32& outSurfaceY, int32& outRise ) const;
+        bool tryGetSlopeSurface( const PlatformTileMap& map, float32 snapUp, float32 snapDown, float32& outSurfaceY, int32& outRise ) const;
         void moveAxis( const PlatformTileMap& map, float32 delta, bool bVertical );
         void startJump( float32 speed, uint32 event );
         /** @brief 대시를 누르고 쓸 수 있으면 입력 방향으로 대시를 시작합니다. 입력이 없으면 바라보는 쪽입니다. 대시는 중력 없이 곧게 갑니다. */

@@ -1,0 +1,20 @@
+<Prefab formatVersion="0" name="NileBlock">
+	<GameObject _schemaVersion="0" _name="NileBlock" _bActive="true">
+		<_listComponent>
+			<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
+			               _bActive="true"
+			               _localPosition="0,0,0"
+			               _localRotation="0,0,0"
+			               _localScale="1,1,1"
+			               _attachOwner="None"
+			               _attachOwnerID="0"
+			               _attachComponent="None"
+			               _meshID="guid:62112473f4e9b78973b21b9057917928"
+			               _materialPath="guid:0e23c2ee4018be638b51655cf03239d2"
+			               _boundsRadius="0.866"
+			               _gpuSpinSeed="0"
+			               _bVisible="false" />
+			<CityBuildingViewComponent _localID="1593519265945852497" _componentName="CityBuildingViewComponent" _bActive="true" _gameMode="0" _buildingIndex="-1" />
+		</_listComponent>
+	</GameObject>
+</Prefab>

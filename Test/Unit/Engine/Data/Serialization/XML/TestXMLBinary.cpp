@@ -16,8 +16,6 @@
 #include "Unit/Engine/Data/Content/ScopedScratchDomain.h"
 #include "Unit/Engine/Data/Serialization/Compose/ScopedAssetTags.h"
 
-#include <cstring>
-
 SW_TEST_FILE_BEGIN( TestXMLBinary )
 
 using namespace sw;
@@ -172,13 +170,13 @@ SW_TEST_CASE( XMLBinaryTest, TooDeepDocumentsAreRefused )
     const uint32          nodeCount = ReadLimits::kMaxDocumentDepth + 1;
     const XMLBinaryHeader header{ XMLBinary::kFormat._tag, XMLBinary::kFormat._version, nodeCount, 0, 2 };
     vector<uint8>         chain( sizeof( header ) + nodeCount * sizeof( XMLBinaryNode ) + header._stringBytes, uint8{ 0 } );
-    std::memcpy( chain.data(), &header, sizeof( header ) );
+    Memory::copy( chain.data(), &header, sizeof( header ) );
     chain[chain.size() - 2] = 'a';
     for ( uint32 index = 0; index < nodeCount; ++index )
     {
         const size_t        offset = sizeof( header ) + index * sizeof( XMLBinaryNode );
         const XMLBinaryNode node{ static_cast<uint32>( offset ), 0, 1, XMLBinary::kNone, index + 1 < nodeCount ? index + 1 : XMLBinary::kNone, XMLBinary::kNone };
-        std::memcpy( chain.data() + offset, &node, sizeof( node ) );
+        Memory::copy( chain.data() + offset, &node, sizeof( node ) );
     }
     SW_EXPECT_FALSE( XMLBinary::validate( viewBytes( chain ) ) );
 }
@@ -225,14 +223,14 @@ SW_TEST_CASE( XMLBinaryTest, OversizedDocumentsAreRefused )
     const XMLBinaryHeader header{ XMLBinary::kFormat._tag, XMLBinary::kFormat._version, 1, attributeCount, 2 };
     const size_t          attributeBase = sizeof( header ) + sizeof( XMLBinaryNode );
     vector<uint8>         wide( attributeBase + size_t{ attributeCount } * sizeof( XMLBinaryAttribute ) + header._stringBytes, uint8{ 0 } );
-    std::memcpy( wide.data(), &header, sizeof( header ) );
+    Memory::copy( wide.data(), &header, sizeof( header ) );
     const XMLBinaryNode node{ static_cast<uint32>( sizeof( header ) ), 0, 1, 0, XMLBinary::kNone, XMLBinary::kNone };
-    std::memcpy( wide.data() + sizeof( header ), &node, sizeof( node ) );
+    Memory::copy( wide.data() + sizeof( header ), &node, sizeof( node ) );
     for ( uint32 index = 0; index < attributeCount; ++index )
     {
         const size_t             offset = attributeBase + size_t{ index } * sizeof( XMLBinaryAttribute );
         const XMLBinaryAttribute attribute{ static_cast<uint32>( offset ), 0, 1, index + 1 < attributeCount ? index + 1 : XMLBinary::kNone };
-        std::memcpy( wide.data() + offset, &attribute, sizeof( attribute ) );
+        Memory::copy( wide.data() + offset, &attribute, sizeof( attribute ) );
     }
     wide[wide.size() - 2] = 'r';
     SW_EXPECT_FALSE( XMLBinary::validate( viewBytes( wide ) ) );
@@ -240,11 +238,11 @@ SW_TEST_CASE( XMLBinaryTest, OversizedDocumentsAreRefused )
     const uint32          fewerCount = attributeCount - 1;
     const XMLBinaryHeader fewer{ header._magic, header._version, 1, fewerCount, 2 };
     vector<uint8>         trimmed( attributeBase + size_t{ fewerCount } * sizeof( XMLBinaryAttribute ) + fewer._stringBytes, uint8{ 0 } );
-    std::memcpy( trimmed.data(), wide.data(), trimmed.size() - fewer._stringBytes );
-    std::memcpy( trimmed.data(), &fewer, sizeof( fewer ) );
+    Memory::copy( trimmed.data(), wide.data(), trimmed.size() - fewer._stringBytes );
+    Memory::copy( trimmed.data(), &fewer, sizeof( fewer ) );
     const size_t             lastOffset = attributeBase + size_t{ fewerCount - 1 } * sizeof( XMLBinaryAttribute );
     const XMLBinaryAttribute last{ static_cast<uint32>( lastOffset ), 0, 1, XMLBinary::kNone };
-    std::memcpy( trimmed.data() + lastOffset, &last, sizeof( last ) );
+    Memory::copy( trimmed.data() + lastOffset, &last, sizeof( last ) );
     trimmed[trimmed.size() - 2] = 'r';
     SW_EXPECT_TRUE( XMLBinary::validate( viewBytes( trimmed ) ) );
 }

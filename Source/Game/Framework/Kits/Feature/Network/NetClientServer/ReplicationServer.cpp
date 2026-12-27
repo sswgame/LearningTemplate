@@ -5,9 +5,8 @@
 #include "Core/Algorithm/CompareUtil.h"
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Math/MathUtil.h"
-#include "Core/Serialization/BitWriter.h"
 
-#include "Game/Framework/Kits/Feature/Network/NetClientServer/ReplicationIntentWire.h"
+#include "Game/Framework/Kits/Feature/Network/NetClientServer/ReplicationIntentCodec.h"
 #include "Game/Framework/Runtime/Base/GameData/ConfigRangeUtil.h"
 
 #include "Foundation/Network/Connection/NetEndpoint.h"
@@ -59,7 +58,7 @@ namespace sw
     {
         // 실패하면 호스트 없는 서버로 남기고 지난 설정을 그대로 둔다. 값을 범위 안으로 맞춰 돌지 않는다.
         _pHost = nullptr;
-        if ( ConfigRangeUtil::acceptRanges( settings, "ReplicationServer" ) == false )
+        if ( ConfigRangeUtil::validateRanges( settings, "ReplicationServer" ) == false )
             return false;
         _pHost    = pHost;
         _settings = settings;
@@ -271,18 +270,18 @@ namespace sw
 
         // 입력(빈틈없이 받은 다음 틱)은 전송 전에 게임 스레드가 넣었다 — 여러 워커가 읽기만 한다.
         const NetDeltaSource source{ world._listNetObject, listRelevantIndex, listOrder, client._ownerState, world._tick, client._input.getFirstMissingTick() };
-        BitWriter&           writer = scratch._messageWriter.beginMessage<NetClientServerMessage::Table, NetClientServerMessage::Snapshot>();
+        NetSnapshotBody&     body = scratch._snapshotBody;
         // 보낸 기록은 그 틱의 슬롯에 바로 쓴다. 같은 틱을 두 번 보내서 기준 슬롯과 겹치면 사본을 거친다. 슬롯의 이전 버퍼는 남는다.
         NetSentSnapshot& slot = client._listSent.claim( world._tick );
         if ( &slot == pBaseline )
         {
             NetSentSnapshot written;
-            NetSnapshot::writeDelta( writer, source, pBaseline, client._snapshotBudgetBytes, written, scratch._listCurrent );
+            NetSnapshot::writeDelta( source, pBaseline, client._snapshotBudgetBytes, body, written, scratch._listCurrent );
             slot = std::move( written );
         }
         else
         {
-            NetSnapshot::writeDelta( writer, source, pBaseline, client._snapshotBudgetBytes, slot, scratch._listCurrent );
+            NetSnapshot::writeDelta( source, pBaseline, client._snapshotBudgetBytes, body, slot, scratch._listCurrent );
         }
         // 받는 쪽이 이미 지금 상태인 복제 객체는 확정으로 보고 우선도를 0으로 되돌린다. 이번에 실은 복제 객체도 확인을 기다리는 전송으로 두고 0으로 되돌린다.
         // 못 실은 복제 객체는 우선도가 쌓인 채로 남아 다음 스냅샷에서 앞선다.
@@ -294,7 +293,8 @@ namespace sw
             else if ( scratch._listCurrent[index] == NetSnapshot::kNetObjectWritten )
                 prioritizer.markSentUnconfirmed( netObjectID, world._tick );
         }
-        (void)scratch._messageWriter.send( *_pHost, NetSendTarget::connection( connectionID ) ); // 여러 스레드가 동시에 호출해도 NetEndpoint 가 보호한다
+        if ( scratch._messageWriter.writeMessage<NetClientServerMessage::Table, NetClientServerMessage::Snapshot>( body ) )
+            (void)scratch._messageWriter.send( *_pHost, NetSendTarget::connection( connectionID ) ); // 여러 스레드가 동시에 호출해도 NetEndpoint 가 보호한다
     }
 
     void ReplicationServer::resolveUnconfirmedSends( ClientState& client, const vector<uint32>& listRelevantIndex ) const
@@ -335,17 +335,16 @@ namespace sw
         return NetHandleResult::Handled;
     }
 
-    NetHandleResult ReplicationServer::receive( NetClientServerMessage::Input, const NetMessageContext& context, BitReader& body )
+    NetHandleResult ReplicationServer::receive( NetClientServerMessage::Input, const NetMessageContext& context, const NetInputBody& body )
     {
         ClientState& client = getOrCreateClient( context._connectionID );
-        return handleInput( client, body ) ? NetHandleResult::Handled : NetHandleResult::Malformed;
-    }
-
-    bool ReplicationServer::handleInput( ClientState& client, BitReader& reader )
-    {
-        // 이미 꺼낸 틱과 이미 가진 틱은 버퍼에 넣지 않고 넘긴다. 길이나 개수가 상한을 넘거나 모자라면 하나도 넣지 않고 손상된 메시지로 본다.
-        // 보던 틱은 항목마다의 스탬프로 온다 — 꺼낼 때(`popIntent`) 그 입력의 값으로 정한다.
-        return client._input.read( reader ); // 번들은 메시지 끝이다 — 남는 바이트가 있으면 하나도 넣지 않는다
+        uint32       tick   = body._firstTick;
+        for ( const NetInputItemBody& input : body._listInput )
+        {
+            // 이미 꺼낸 틱과 이미 가진 틱(다시 보낸 것)은 버퍼가 버린다. 보던 틱은 입력 안에 있다 — 꺼낼 때(`popIntent`) 그 입력의 값으로 정한다.
+            (void)client._input.store( tick++, input._bytes.data(), static_cast<int32>( input._bytes.size() ) );
+        }
+        return NetHandleResult::Handled;
     }
 
     optional<uint32> ReplicationServer::findOldestInputTick( int32 connectionID ) const
@@ -391,22 +390,22 @@ namespace sw
         ClientState* const pClient = _clientTable.find( connectionID );
         if ( pClient == nullptr || takeInput( *pClient, tick, outbExact ) == false )
             return false;
-        ClientState&                            client     = *pClient;
-        const int32                             inputBytes = static_cast<int32>( client._lastInput.size() );
-        BitReader                               reader( client._lastInput.data(), inputBytes );
-        ControlIntent                           received;
-        uint32                                  claimCount      = 0;
-        uint32                                  pawnNetObjectID = 0;
-        const ReplicationIntentWire::ReadResult readResult      = ReplicationIntentWire::read( reader, received, outListClaim, claimCount, pawnNetObjectID );
-        if ( readResult != ReplicationIntentWire::ReadResult::Ok )
+        ClientState&                             client     = *pClient;
+        const int32                              inputBytes = static_cast<int32>( client._lastInput.size() );
+        BitReader                                reader( client._lastInput.data(), inputBytes );
+        ControlIntent                            received;
+        uint32                                   claimCount      = 0;
+        uint32                                   pawnNetObjectID = 0;
+        const ReplicationIntentCodec::ReadResult readResult      = ReplicationIntentCodec::read( reader, received, outListClaim, claimCount, pawnNetObjectID );
+        if ( readResult != ReplicationIntentCodec::ReadResult::Ok )
         {
             const bool bFirstMalformed = client._malformedIntentCount == 0;
-            if ( bFirstMalformed && readResult == ReplicationIntentWire::ReadResult::BadIntent )
+            if ( bFirstMalformed && readResult == ReplicationIntentCodec::ReadResult::BadIntent )
             {
                 SW_LOG_WARNING_ID( "ReplicationServer.ReplicationServerConnectionSentMalformed", "ReplicationServer: connection %# sent a malformed control intent for tick %# (%# byte(s))", connectionID, tick,
                                    inputBytes );
             }
-            if ( bFirstMalformed && readResult == ReplicationIntentWire::ReadResult::BadClaims )
+            if ( bFirstMalformed && readResult == ReplicationIntentCodec::ReadResult::BadClaims )
                 SW_LOG_WARNING_ID( "ReplicationServer.ReplicationServerConnectionSentMalformedClaims", "ReplicationServer: connection %# sent malformed melee claims for tick %# (%# claim(s))", connectionID, tick, claimCount );
             rejectMalformedIntent( connectionID, client );
             return false;
@@ -485,7 +484,7 @@ namespace sw
         NetOwnerState& ownerState = pClient->_ownerState;
         ownerState._buffer        = buffer;
         ownerState._inputTick     = inputTick;
-        ownerState._bPresent      = SW_TRUE;
+        ownerState._bPresent      = true;
         return true;
     }
 

@@ -19,7 +19,7 @@ namespace sw
 {
     namespace
     {
-        struct ShaderSourceInternal
+        struct ShaderSourceResolverInternal
         {
             /** @brief 문제 한 줄을 서식으로 만들어 더합니다. */
             template <typename... Args>
@@ -33,7 +33,7 @@ namespace sw
             /** @brief 소스 절대 경로를 @p shadersDir 기준 소문자 상대 경로로 바꿉니다. 그 아래가 아니면 빈 글입니다. */
             static string makeRelativeKey( string_view absSourcePath, const string& shadersDir )
             {
-                const string norm = PathText::normalizeSeparators( absSourcePath );
+                const string norm = PathUtil::normalizeSeparators( absSourcePath );
                 if ( norm.size() <= shadersDir.size() + 1 )
                     return string{};
                 return StringUtil::toLower( norm.substr( shadersDir.size() + 1 ).c_str() );
@@ -59,7 +59,7 @@ namespace sw
             }
 
             /** @brief @p shadersDir(`<도메인>/shaders`)의 `.hlsli` 가 include 루트 도메인의 `.hlsli` 와 같은 상대 경로이면 그 쌍을 적습니다. 문제가 없으면 true 입니다. */
-            [[nodiscard]] static bool findShadowedInDir( const vector<ShaderIncludeRootDomain>& listRootDomain, const DiskPath& shadersDir, vector<string>& outListProblem )
+            [[nodiscard]] static bool validateNoShadowedHeadersInFolder( const vector<ShaderIncludeRootDomain>& listRootDomain, const DiskPath& shadersDir, vector<string>& outListProblem )
             {
                 vector<DiskPath> listOwn;
                 if ( FileUtil::isFolder( shadersDir ) && FileUtil::collectFiles( shadersDir, ".hlsli", listOwn, ScanDepth::Recursive ) == false )
@@ -102,10 +102,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     optional<string_view> ShaderSourceID::getShadersFolder() const
     {
         // 칸 단위로 본다 — `myshaders/` 나 `shadersx/` 는 `shaders` 칸이 아니다(예전 글자 검색 `shaders/` 는 앞을, `/shaders/` 는 둘 다 놓쳤다).
@@ -137,7 +134,7 @@ namespace sw
 
     string ShaderSourceID::getStemLower() const
     {
-        return StringUtil::toLower( PathText::removeExtension( PathText::getFileNamePart( _id.view() ) ) );
+        return StringUtil::toLower( PathUtil::removeExtension( PathUtil::getFileNamePart( _id.view() ) ) );
     }
 
     optional<ShaderBinaryLocation> ShaderBinaryLocation::make( const ShaderSourceID& source, RHIBackend format )
@@ -150,13 +147,13 @@ namespace sw
 
     ShaderBinaryLocation ShaderBinaryLocation::makeForDomain( string_view domain, RHIBackend format )
     {
-        return makeUnderShadersFolder( PathText::joinPath( domain, constant::path::kShaderFolder ), format );
+        return makeUnderShadersFolder( PathUtil::joinPath( domain, constant::path::kShaderFolder ), format );
     }
 
     ShaderBinaryLocation ShaderBinaryLocation::makeUnderShadersFolder( string_view shadersFolder, RHIBackend format )
     {
         ShaderBinaryLocation location;
-        location._binFolder = PathText::joinPath( PathText::joinPath( shadersFolder, kBinFolder ), ShaderCooker::getSubfolderForFormat( format ) );
+        location._binFolder = PathUtil::joinPath( PathUtil::joinPath( shadersFolder, kBinFolder ), ShaderCooker::getSubfolderForFormat( format ) );
         return location;
     }
 
@@ -177,7 +174,7 @@ namespace sw
 
     AssetID ShaderBinaryLocation::makeFileID( string_view fileName ) const
     {
-        return AssetID{ PathText::joinPath( _binFolder, fileName ) };
+        return AssetID{ PathUtil::joinPath( _binFolder, fileName ) };
     }
 
     ShaderIncludeCache::ShaderIncludeCache()
@@ -209,7 +206,7 @@ namespace sw
         }
         else if ( FileUtil::readFile( candidate, file._bytes ).has_value() ) // 실패 로그는 readFile 이 남긴다
         {
-            file._input     = CookJob::makeDiskInput( candidate, ContentHash::computeBytes( file._bytes ) );
+            file._input     = CookJob::makeDiskInput( candidate, ContentHash::computeBytesHash( file._bytes ) );
             file._bReadable = file._input.has_value() ? SW_TRUE : SW_FALSE;
         }
         return file;
@@ -238,8 +235,7 @@ namespace sw
     optional<DiskPath> ShaderIncludeResolver::readInclude( const DiskPath& candidate, vector<uint8>& outBytes ) const
     {
         outBytes.clear();
-        CookJob* const pJob = CookJob::findCurrent();
-        if ( pJob == nullptr )
+        if ( CookJob::isInsideJob() == false )
         {
             // 작업 밖(엔진 범위 없는 도구 · 테스트)은 입력 값을 짓지 않는다. 쿠킹 세션 안이면 `recordDiskReadInput` 이 읽기를 거절한다.
             if ( FileUtil::isRegularFile( candidate ) == false || FileUtil::readFile( candidate, outBytes ).has_value() == false )
@@ -249,16 +245,16 @@ namespace sw
         const shared_ptr<const ShaderIncludeCache::File> pFile = _pCache != nullptr ? _pCache->read( candidate )
                                                                                     : shared_ptr<const ShaderIncludeCache::File>( sw::make_shared<ShaderIncludeCache::File>( ShaderIncludeCache::readFromDisk( candidate ) ) );
         if ( pFile->_input.has_value() )
-            pJob->recordInput( *pFile->_input );
+            CookJob::replayInputs( span<const CookInput>( &*pFile->_input, 1 ) );
         if ( pFile->_bReadable == SW_FALSE )
             return nullopt;
         outBytes = pFile->_bytes;
         return candidate;
     }
 
-    bool ShaderIncludeResolver::findShadowedHeaders( const DiskPath& shadersFolder, vector<string>& outListProblem ) const
+    bool ShaderIncludeResolver::validateNoShadowedHeaders( const DiskPath& shadersFolder, vector<string>& outListProblem ) const
     {
-        return ShaderSourceInternal::findShadowedInDir( _listRootDomain, shadersFolder, outListProblem );
+        return ShaderSourceResolverInternal::validateNoShadowedHeadersInFolder( _listRootDomain, shadersFolder, outListProblem );
     }
 
     ShaderSourceResolver::ShaderSourceResolver( const AssetPaths& assetPaths, ShaderIncludeResolver includeResolver )
@@ -269,14 +265,14 @@ namespace sw
 
     optional<ShaderSourceResolver> ShaderSourceResolver::make( const AssetPaths& assetPaths, shared_ptr<ShaderIncludeCache> pCache )
     {
-        if ( ShaderSourceInternal::validatePriority( assetPaths.getSearchPriority() ) == false )
+        if ( ShaderSourceResolverInternal::validatePriority( assetPaths.getSearchPriority() ) == false )
             return nullopt; // 오류는 위 함수가 남겼다
         // 셰이더 `#include` 가 자기 폴더 다음으로 찾는 도메인 종류(`engine`, `common` 순)의 `<도메인>/shaders` 다.
         vector<ShaderIncludeRootDomain> listRootDomain;
         for ( const utf8* pDomain : constant::path::kArrSharedPack )
         {
             const string             domain{ pDomain };
-            const optional<DiskPath> folder = assetPaths.toDiskPath( PathText::joinPath( domain, constant::path::kShaderFolder ) );
+            const optional<DiskPath> folder = assetPaths.toDiskPath( PathUtil::joinPath( domain, constant::path::kShaderFolder ) );
             const bool               bFound = folder.has_value() && FileUtil::isFolder( *folder );
             // 엔진 헤더는 필수다. 공용 팩의 `shaders` 는 셰이더를 가진 때만 있다(git 은 빈 폴더를 두지 않는다) — 없으면 `#include` 뿌리가 아니다.
             if ( bFound == false && domain != constant::path::kEnginePack )
@@ -303,14 +299,14 @@ namespace sw
             return unexpected( Error{ ErrorKind::NotFound, "Shader source file not found", source.str() } );
         const optional<DiskPath> shadersFolder = _pAssetPaths->toDiskPath( *shadersFolderID );
         const bool               bInsideFolder = shadersFolder.has_value() &&
-                                   PathText::isPathUnderRoot( shadersFolder->str(), sourceFile->str(), RootInclusion::IncludeRoot );
+                                                 PathUtil::isPathUnderRoot( shadersFolder->str(), sourceFile->str(), RootInclusion::IncludeRoot );
         if ( bInsideFolder == false )
         {
             // 스탬프 키와 가림 검사는 소스가 자기 `shaders` 폴더 아래라는 데 기댄다 - 다른 자리로 풀린 소스(덮어쓴 도메인)를 고르지 않고 멈춘다.
             return unexpected( Error{ ErrorKind::InvalidArgument, "Shader source resolves outside its 'shaders' folder", sourceFile->str() } );
         }
 
-        const optional<AbsolutePath> sourceDir = AbsolutePath::tryMake( PathText::getFolderPart( sourceFile->str() ) );
+        const optional<AbsolutePath> sourceDir = AbsolutePath::tryMake( PathUtil::getFolderPart( sourceFile->str() ) );
         if ( sourceDir.has_value() == false )
             return unexpected( Error{ ErrorKind::InvalidArgument, "Shader source folder cannot be resolved", sourceFile->str() } );
         vector<DiskPath> listIncludeRoot{ *sourceDir };
@@ -323,7 +319,7 @@ namespace sw
 
     optional<DiskPath> ShaderSourceResolver::findDomainShadersFolder( string_view domain ) const
     {
-        const optional<DiskPath> folder = _pAssetPaths->toDiskPath( PathText::joinPath( domain, constant::path::kShaderFolder ) );
+        const optional<DiskPath> folder = _pAssetPaths->toDiskPath( PathUtil::joinPath( domain, constant::path::kShaderFolder ) );
         return folder.has_value() && FileUtil::isFolder( *folder ) ? folder : nullopt;
     }
 } // namespace sw

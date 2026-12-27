@@ -1,7 +1,7 @@
 // 셰이더 메모리 캐시 — 쿠킹본 정책은 같은 요청의 둘째 로드부터 공급자(팩)를 다시 읽지 않고, 깨진 편집은 마지막 성공 판을 쓴다(nogpu · 팩 없음).
 #include "pch.h"
 
-#include "Core/Concurrency/DiskIOForbiddenScope.h"
+#include "Core/Concurrency/ThreadRole.h"
 #include "Core/File/FileUtil.h"
 #include "Core/Path/AbsolutePath.h"
 
@@ -52,7 +52,7 @@ namespace
     ShaderCompileDesc makeDesc( const utf8* pEntryPoint )
     {
         ShaderCompileDesc desc;
-        desc._source       = ShaderSourceID{ "engine/shaders/forward_lit.hlsl" };
+        desc._source       = ShaderSourceID{ "engine/shaders/surface/forward_lit.hlsl" };
         desc._entryPoint   = pEntryPoint;
         desc._stage        = ShaderStage::Pixel;
         desc._targetFormat = RHIBackend::Vulkan;
@@ -191,6 +191,34 @@ SW_TEST_CASE( ShaderCacheTest, BrokenEditKeepsLastGoodVersion )
 }
 
 /**
+ * @brief [ShaderCacheTest] 처음부터 진 셰이더도 수동 리로드 목록에 남고, 새 바이트를 받으면 항목 하나가 된다
+ * @details 예전에는 목록이 캐시 항목과 진행 중인 로드뿐이라, 처음부터 틀린 셰이더는 고친 뒤 Ctrl+F8 을 눌러도 다시 컴파일되지 않았다.
+ */
+SW_TEST_CASE( ShaderCacheTest, FailedFirstLoadStaysInReloadList )
+{
+    ShaderCacheSubsystem             cache;
+    unique_ptr<EditableFakeProvider> pOwnedProvider = make_unique<EditableFakeProvider>();
+    pOwnedProvider->_bBroken                        = SW_TRUE;
+    SW_REQUIRE_TRUE( cache.initializeWithProvider( std::move( pOwnedProvider ) ) );
+
+    const ShaderCompileDesc desc = makeDesc( "PSMain" );
+    SW_EXPECT_FALSE( cache.getOrCompile( desc )->_bSuccess );
+    vector<ShaderCompileDesc> listDesc;
+    cache.collectCompiledDescs( listDesc );
+    SW_REQUIRE_TRUE( listDesc.size() == 1 );
+    SW_EXPECT_TRUE( listDesc[0]._entryPoint == desc._entryPoint );
+    SW_EXPECT_EQUAL( string( "syntax error" ), cache.findCompileFailure( desc._source.str() ).value_or( string{} ) );
+
+    ShaderCompileResult recompiled;
+    recompiled._bytecode = { 2 };
+    recompiled._bSuccess = true;
+    SW_REQUIRE_TRUE( cache.replaceCompiled( listDesc[0], recompiled ) );
+    cache.collectCompiledDescs( listDesc );
+    SW_EXPECT_EQUAL( size_t{ 1 }, listDesc.size() );
+    SW_EXPECT_FALSE( cache.findCompileFailure( desc._source.str() ).has_value() );
+}
+
+/**
  * @brief [ShaderCacheTest] define 차례만 다른 같은 조합은 같은 캐시 항목이다 — 둘째 요청이 메모리 캐시에 맞고 정본 목록 · 퍼뮤테이션 해시가 같다
  * @details 예전에는 메모리 캐시 키와 셰이더 DDC 키가 define 을 받은 차례로 적어, 같은 조합이 차례만 달라 헛 미스가 나고 DDC 에 두 벌이 쌓였다(쿠킹 파일 이름의 해시만 정렬했다).
  */
@@ -206,11 +234,11 @@ SW_TEST_CASE( ShaderCacheTest, DefineOrderDoesNotSplitEntries )
     reversed._listDefine.push_back( ShaderMacroDefine::parse( "SW_FORWARD=1" ) );
     reversed._listDefine.push_back( ShaderMacroDefine::parse( "MATERIAL_WET=1" ) );
 
-    const vector<string> canonical = ShaderCooker::makeCanonicalDefines( forward._listDefine );
-    SW_REQUIRE_EQUAL( size_t( 2 ), canonical.size() );
-    SW_EXPECT_EQUAL( string( "MATERIAL_WET=1" ), canonical[0] );
-    SW_EXPECT_EQUAL( string( "SW_FORWARD=1" ), canonical[1] );
-    SW_EXPECT_TRUE( canonical == ShaderCooker::makeCanonicalDefines( reversed._listDefine ) );
+    const vector<string> listCanonical = ShaderCooker::makeCanonicalDefines( forward._listDefine );
+    SW_REQUIRE_EQUAL( size_t( 2 ), listCanonical.size() );
+    SW_EXPECT_EQUAL( string( "MATERIAL_WET=1" ), listCanonical[0] );
+    SW_EXPECT_EQUAL( string( "SW_FORWARD=1" ), listCanonical[1] );
+    SW_EXPECT_TRUE( listCanonical == ShaderCooker::makeCanonicalDefines( reversed._listDefine ) );
     SW_EXPECT_EQUAL( ShaderCooker::computePermutationHash( forward._listDefine ), ShaderCooker::computePermutationHash( reversed._listDefine ) );
 
     SW_REQUIRE_TRUE( cache.getOrCompile( forward )->_bSuccess );
@@ -312,7 +340,7 @@ namespace
         void note() const
         {
             ++_loadCount;
-            if ( DiskIOForbiddenScope::isActive() )
+            if ( ScopedDisallowDiskIO::isActive() )
                 ++_forbiddenCount;
         }
     };
@@ -373,7 +401,7 @@ SW_TEST_CASE( ShaderCacheTest, RetryDialogRecompilesFailedShader )
     unique_ptr<FixedOnRetryProvider> pOwnedProvider = make_unique<FixedOnRetryProvider>();
     FixedOnRetryProvider* const      pProvider      = pOwnedProvider.get();
     SW_REQUIRE_TRUE( cache.initializeWithProvider( std::move( pOwnedProvider ) ) );
-    const ShaderCompileRetrySubscription registration = cache.registerCompileRetryDialog( &fakeRetryDialog );
+    const ShaderCompileRetrySubscription registration = cache.subscribeCompileRetryDialog( &fakeRetryDialog );
     SW_REQUIRE_TRUE( registration.isActive() );
 
     // 첫 컴파일이 지고 창이 다시 컴파일을 골랐다 — 둘째 읽기의 성공으로 잇고 캐시에 넣는다.
@@ -392,6 +420,22 @@ SW_TEST_CASE( ShaderCacheTest, RetryDialogRecompilesFailedShader )
     SW_EXPECT_EQUAL( 2u, pProvider->_brokenLoadCount );
 }
 
+/** @brief [ShaderCacheTest] 작업 도메인 소스(그래프 창의 미리보기)의 실패는 창이 걸려 있어도 묻지 않는다 — 본문을 치는 글자마다 창이 뜨지 않게 */
+SW_TEST_CASE( ShaderCacheTest, RetryDialogSkipsScratchSources )
+{
+    ShaderCacheSubsystem             cache;
+    unique_ptr<FixedOnRetryProvider> pOwnedProvider = make_unique<FixedOnRetryProvider>();
+    FixedOnRetryProvider* const      pProvider      = pOwnedProvider.get();
+    SW_REQUIRE_TRUE( cache.initializeWithProvider( std::move( pOwnedProvider ) ) );
+    const ShaderCompileRetrySubscription registration = cache.subscribeCompileRetryDialog( &fakeRetryDialog );
+    SW_REQUIRE_TRUE( registration.isActive() );
+
+    ShaderCompileDesc preview = makeDesc( "PSMain" );
+    preview._source           = ShaderSourceID{ "scratch/shaders/matgraph/preview.hlsl" };
+    SW_EXPECT_FALSE( cache.getOrCompile( preview )->_bSuccess );
+    SW_EXPECT_EQUAL( 1u, pProvider->_fixableLoadCount );
+}
+
 /**
  * @brief [ShaderCacheTest] 디스크 IO 가 금지된 스레드(렌더 스레드의 패킷)의 동기 요청은 공급자를 로드 스레드에서 돌린다 — 답은 같다
  * @details 공급자는 소스 지문 · DDC · 팩을 읽는다. 변이: `getOrCompile` · `acquireReflection` 이 부른 스레드에서 공급자를 부르면 금지 수가 0 이 아니다.
@@ -403,13 +447,13 @@ SW_TEST_CASE( ShaderCacheTest, ForbiddenThreadLoadsOnTheLoadThread )
     ThreadProbeProvider* const      pProvider      = pOwnedProvider.get();
     SW_REQUIRE_TRUE( cache.initializeWithProvider( std::move( pOwnedProvider ) ) );
     {
-        const DiskIOForbiddenScope forbidden;
+        const ScopedDisallowDiskIO forbidden;
         for ( int32 repeat = 0; repeat < 3; ++repeat )
         {
             SW_EXPECT_TRUE( cache.getOrCompile( makeDesc( "PSMain" ) )->_bSuccess );
         }
         SW_EXPECT_TRUE( cache.acquireReflection( makeDesc( "PSOther" ) ) != nullptr );
-        SW_EXPECT_TRUE( DiskIOForbiddenScope::isActive() );
+        SW_EXPECT_TRUE( ScopedDisallowDiskIO::isActive() );
     }
     SW_EXPECT_EQUAL( 5u, pProvider->_loadCount ); // 컴파일 셋 + 리플렉션과 그 안의 컴파일
     SW_EXPECT_EQUAL( 0u, pProvider->_forbiddenCount );
@@ -454,7 +498,7 @@ SW_TEST_CASE( ShaderCacheTest, LiveProviderReflectsEachBytecodeOnce )
     unique_ptr<HashedSPIRVProvider> pOwnedProvider = make_unique<HashedSPIRVProvider>();
     HashedSPIRVProvider* const      pProvider      = pOwnedProvider.get();
     SW_REQUIRE_TRUE( cache.initializeWithProvider( std::move( pOwnedProvider ) ) );
-    const LiveShaderBytecodeProvider live{ false, Duration::fromHours( 1 ) };
+    const RuntimeShaderBytecodeProvider live{ false, Duration::fromHours( 1 ) };
 
     // 공급자 몫(컴파일)은 인자로 받은 캐시가 맡는다 — 리플렉션과 기억 표만 실시간 공급자의 것이다.
     const shared_ptr<const ShaderReflectionData> pFirst = live.acquireReflection( cache, makeDesc( "PSMain" ) );
@@ -488,7 +532,7 @@ SW_TEST_CASE( ShaderCacheTest, LiveProviderHashesEachInputOncePerSession )
     CookInput input;
     input._kind        = CookInputKind::DiskFile;
     input._source      = inputPath.str();
-    input._contentHash = ContentHash::computeBytes( reinterpret_cast<const uint8*>( "aaaa" ), 4 );
+    input._contentHash = ContentHash::computeBytesHash( reinterpret_cast<const uint8*>( "aaaa" ), 4 );
     ShaderCompileResult result;
     result._bSuccess = true;
     result._record._listInput.push_back( input );
@@ -496,7 +540,7 @@ SW_TEST_CASE( ShaderCacheTest, LiveProviderHashesEachInputOncePerSession )
     desc._enginePolicy     = ShaderEnginePolicy{};
 
     const ContentHashCacheSubsystem& hashCache = engine::getSubsystem<ContentHashCacheSubsystem>();
-    const LiveShaderBytecodeProvider sessionProvider{ false, Duration::fromHours( 1 ) };
+    const RuntimeShaderBytecodeProvider sessionProvider{ false, Duration::fromHours( 1 ) };
     const uint64                     base = hashCache.getHashedByteCount();
     SW_EXPECT_FALSE( sessionProvider.isCurrent( result, desc ) );
     SW_EXPECT_EQUAL( base + 4, hashCache.getHashedByteCount() );
@@ -551,6 +595,72 @@ SW_TEST_CASE( ShaderCacheTest, RequestPolicyDoesNotSplitEntries )
     SW_REQUIRE_TRUE( cache.getOrCompile( withPolicy )->_bSuccess );
     SW_EXPECT_EQUAL( uint64( 1 ), cache.getProviderLoadCount().get() );
     SW_EXPECT_EQUAL( uint64( 2 ), cache.getMemoryHitCount().get() );
+}
+
+namespace
+{
+    /** @brief 구워 둔 것이 하나도 없는 소스 정책 공급자입니다. 컴파일을 부른 수만 센다. */
+    class NothingBakedProvider final : public IShaderBytecodeProvider
+    {
+    public:
+        mutable uint32 _compileCount{ 0 };
+
+        [[nodiscard]] ShaderCompileResult load( const ShaderCompileDesc& ) const override
+        {
+            ShaderCompileResult result;
+            result._bNotBaked    = true;
+            result._errorMessage = "not baked";
+            return result;
+        }
+        [[nodiscard]] ShaderCompileResult compile( const ShaderCompileKey&, const ShaderCompileDesc& ) const override
+        {
+            ++_compileCount;
+            ShaderCompileResult result;
+            result._bytecode = { 1 };
+            result._bSuccess = true;
+            return result;
+        }
+        [[nodiscard]] bool                                   isCurrent( const ShaderCompileResult&, const ShaderCompileDesc& ) const override { return true; }
+        [[nodiscard]] shared_ptr<const ShaderReflectionData> acquireReflection( ShaderCacheSubsystem&, const ShaderCompileDesc& ) const override { return nullptr; }
+    };
+} // namespace
+
+/**
+ * @brief [ShaderCacheTest] 굽지 않은 셰이더는 컴파일하지 않고 오류다. 사용자가 고친 소스와 작업 도메인만 컴파일하고, 시나리오가 막으면 그것도 컴파일하지 않는다
+ * @details 사용자 결정(2026-12-27). 변이: `loadOrCompile` 이 증표를 고친 소스로 거르지 않으면 첫 단언이, `setEditCompileAllowed` 를 보지 않으면 마지막 단언이 진다.
+ */
+SW_TEST_CASE( ShaderCacheTest, MissIsAnErrorUnlessTheSourceWasEdited )
+{
+    ShaderCacheSubsystem             cache;
+    unique_ptr<NothingBakedProvider> pOwnedProvider = make_unique<NothingBakedProvider>();
+    NothingBakedProvider* const      pProvider      = pOwnedProvider.get();
+    SW_REQUIRE_TRUE( cache.initializeWithProvider( std::move( pOwnedProvider ) ) );
+
+    const ShaderCompileDesc desc = makeDesc( "PSMain" );
+    {
+        SW_EXPECT_LOG( "ShaderCacheSubsystem.ShaderNotBaked" );
+        const shared_ptr<const ShaderCompileResult> pMissed = cache.getOrCompile( desc );
+        SW_EXPECT_FALSE( pMissed->_bSuccess );
+        SW_EXPECT_TRUE( pMissed->_bNotBaked );
+    }
+    SW_EXPECT_EQUAL( 0u, pProvider->_compileCount );
+
+    const ShaderCompileKey* const pKey = cache.findEditCompileKey();
+    SW_REQUIRE_TRUE( pKey != nullptr );
+    cache.allowCompile( *pKey, desc._source );
+    SW_EXPECT_TRUE( cache.getOrCompile( desc )->_bSuccess );
+    SW_EXPECT_EQUAL( 1u, pProvider->_compileCount );
+
+    ShaderCompileDesc preview = makeDesc( "PSMain" );
+    preview._source           = ShaderSourceID{ "scratch/shaders/matgraph/preview.hlsl" };
+    SW_EXPECT_TRUE( cache.getOrCompile( preview )->_bSuccess );
+    SW_EXPECT_EQUAL( 2u, pProvider->_compileCount );
+
+    cache.setEditCompileAllowed( false );
+    SW_EXPECT_TRUE( cache.findEditCompileKey() == nullptr );
+    SW_EXPECT_LOG( "ShaderCacheSubsystem.ShaderNotBaked" );
+    SW_EXPECT_FALSE( cache.getOrCompile( makeDesc( "PSOther" ) )->_bSuccess ); // 고친 소스의 새 변형도 막힌다
+    SW_EXPECT_EQUAL( 2u, pProvider->_compileCount );
 }
 
 SW_TEST_FILE_END()

@@ -1,7 +1,7 @@
 /**
  * @file SkyComponent.h
  * @brief 씬의 하늘입니다. 천정 · 지평선 · 땅 색의 그러데이션 또는 대기 산란(레일리 · 미)으로 방향마다의 하늘빛(복사휘도)을 정하고, 그 위에 구름 층을 얹을 수 있습니다.
- * @details 렌더러는 이 값을 패킷으로 받아 스카이 패스(`RenderPassKind::Sky`, `sky.hlsl`)가 아무것도 그리지 않은 곳(깊이 원경)을 칠한다.
+ * @details 렌더러는 이 값을 패킷으로 받아 스카이 패스(`Sky`, `sky.hlsl`)가 아무것도 그리지 않은 곳(깊이 원경)을 칠한다.
  *          같은 식(`SkyGradient::evaluateRadiance`)을 간접 조명 베이크가 프로브마다 SH 로 투영한다.
  *          언리얼 `SkyAtmosphere` + `SkyLight`, 유니티 `RenderSettings.skybox`(Gradient 앰비언트 · Panoramic) 자리다. HDRI 모드는 큐브로 굽지 않고 등장방형을 바로 읽는다(유니티 Panoramic 과 같다) — 프리팹 `engine/prefabs/sky/` 아래 파일 이 텍스처와 투영한 SH 계수를 함께 든다.
  *          대기 모드의 시간대는 씬의 방향광 방향이 정한다(해 = 방향광이 오는 쪽) — 방향광이 없으면 하늘이 어둡다. 구름은 평면 노이즈 층이거나 볼륨이다(`SkyClouds`).
@@ -24,10 +24,7 @@ namespace sw
     class GameObjectManager;
     class Texture2D;
     struct OctahedralRadianceMap;
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class SkyComponent
      * @brief 전역 하늘 하나입니다. 켜진 것이 둘이면 오류로 쓰지 않습니다(`findSky`). 없으면 배경은 파이프라인의 SceneColor 클리어 색입니다.
@@ -50,6 +47,11 @@ namespace sw
         void        setIntensity( float32 intensity ) { _intensity = intensity; }
         /** @brief 적은 세기에 곱할 배율입니다(날씨 — 흐린 하늘). 저장하지 않습니다. 음수는 0 으로 자릅니다. */
         void setIntensityScale( float32 scale ) { _intensityScale = scale > 0.0f ? scale : 0.0f; }
+        /**
+         * @brief 하늘빛에 곱할 색조입니다(시간대 x 날씨). 간접광도 같은 하늘을 읽으므로 함께 물듭니다. 선형으로 풀어 곱하고 저장하지 않습니다.
+         * @details 그러데이션은 세 색에, 대기는 해 색에 곱한다 — 땅 색은 산란 LUT 의 입력이라 곱하면 틱마다 다시 굽는다. HDRI 는 그림의 색 그대로다(그림 · 반사 맵이 셰이더에서 따로 읽힌다).
+         */
+        void setColorTint( const SRGBColor& tint ) { _colorTint = tint; }
         void setMode( SkyMode mode ) { _mode = mode; }
         /** @brief 적은 구름 종류입니다(품질이 바꾸기 전 값, 씬 쿠킹이 볼륨 구름 요구를 읽는다). */
         SkyCloudMode getCloudMode() const { return _clouds._mode; }
@@ -78,9 +80,9 @@ namespace sw
         AssetRef<Texture2D> _hdriTexture;
         PROPERTY( Category = "HDRI", DisplayName = "Rotation", EditCondition = "_mode == Hdri", Tooltip = "Turns the sky around the vertical axis" )
         Radians _hdriRotation{};
-        PROPERTY( Category = "HDRI", DisplayName = "Radiance Map", EditCondition = "_mode == Hdri", Tooltip = "Octahedral .radiancemap of the source image the sky light filters for reflections (roughness to level); written by Scripts/content_baking/make_sky_hdri_prefabs.py" )
+        PROPERTY( Category = "HDRI", DisplayName = "Radiance Map", EditCondition = "_mode == Hdri", Tooltip = "Octahedral .radiancemap of the source image the sky light filters for reflections (roughness to level); written by Scripts/assets/make_sky_hdri_prefabs.py" )
         AssetRef<OctahedralRadianceMap> _hdriRadianceMap;
-        PROPERTY( Category = "HDRI", DisplayName = "Ambient SH", EditCondition = "_mode == Hdri", Tooltip = "27 SH9 coefficients of the source image (basis * 3 + channel) lighting the probes; written by Scripts/content_baking/make_sky_hdri_prefabs.py" )
+        PROPERTY( Category = "HDRI", DisplayName = "Ambient SH", EditCondition = "_mode == Hdri", Tooltip = "27 SH9 coefficients of the source image (basis * 3 + channel) lighting the probes; written by Scripts/assets/make_sky_hdri_prefabs.py" )
         vector<float32> _listHdriAmbient{};
         PROPERTY( Category = "Atmosphere", DisplayName = "Atmosphere", EditCondition = "_mode == Atmosphere", Tooltip = "Rayleigh and Mie scattering, planet and sun disc values" )
         SkyAtmosphere _atmosphere{};
@@ -92,6 +94,8 @@ namespace sw
 
         PROPERTY( Transient )
         float32 _intensityScale; ///< 날씨 같은 실행 중 배율(저장하지 않는다)
+        PROPERTY( Transient )
+        SRGBColor _colorTint; ///< 시간대 x 날씨가 정하는 하늘 색조(저장하지 않는다)
         /// 지난번 `makeGradient` 가 구운 대기 LUT — 매질 · 땅 색이 같으면 다시 굽지 않는다(게임 스레드만 부른다). 캐시라 const 함수가 바꾼다.
         PROPERTY( Transient )
         mutable shared_ptr<const SkyAtmosphereTables> _pAtmosphereTables;

@@ -18,7 +18,7 @@ namespace sw
     namespace
     {
         /** @brief 포즈 이름이 모두 비지 않았고 겹치지 않는지 봅니다. 어긋난 줄마다 오류를 남깁니다. */
-        bool hasUniquePoseNames( const vector<FacialPose>& listPose, const utf8* pListName, string_view sourceLabel )
+        bool validatePoseNames( const vector<FacialPose>& listPose, const utf8* pListName, string_view sourceLabel )
         {
             bool                         bValid = true;
             unordered_set<hashed_string> uniqueSeen;
@@ -34,23 +34,20 @@ namespace sw
             return bValid;
         }
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     bool FacialRig::postLoad( string_view sourceLabel )
     {
         // 영 벡터를 정규화하지 않도록 검사가 먼저다.
         if ( validateFile( sourceLabel ) == false )
             return false;
-        _gaze._forwardAxis = _gaze._forwardAxis.normalize();
+        _gaze._forwardAxis = _gaze._forwardAxis.normalized();
         return true;
     }
 
     bool FacialRig::validateFile( string_view sourceLabel ) const
     {
-        bool bValid = hasUniquePoseNames( _listExpression, "_listExpression", sourceLabel );
-        if ( hasUniquePoseNames( _listViseme, "_listViseme", sourceLabel ) == false )
+        bool bValid = validatePoseNames( _listExpression, "_listExpression", sourceLabel );
+        if ( validatePoseNames( _listViseme, "_listViseme", sourceLabel ) == false )
             bValid = false;
         const bool bInvalidBlinkSettings = _blink._minInterval <= Duration::zero() || _blink._maxInterval < _blink._minInterval || _blink._duration <= Duration::zero();
         if ( bInvalidBlinkSettings )
@@ -134,11 +131,7 @@ namespace sw
     {
         return VectorUtil::findIndexBy<&FacialPose::_name, uint32>( _listViseme, name );
     }
-} // namespace sw
-
-namespace sw
-{
 
     /** @brief 얼굴 리그 데이터 파일 종류와 그 공유 캐시입니다(스키마 테스트와 카탈로그 편집기가 이 줄로 파일을 읽는다). */
-    SW_SHARED_ASSET_CACHE( FacialRig, FacialRig, FacialRig::kAssetType.withPathRule( AssetPathRule{ {}, {}, FacialRig::kExtension } ).withLoader( AssetTypeLoader::of<FacialRig>( MemoryTag::Animation ) ) );
+    SW_SHARED_ASSET_CACHE( FacialRig, FacialRig, FacialRig::kAssetType.withSuffixPathRule().withLoader( AssetTypeLoader::of<FacialRig>( MemoryTag::Animation ) ) );
 } // namespace sw

@@ -29,7 +29,7 @@ namespace sw
             static constexpr int32 kSizeXZ = kVoxelChunkSize + 2;
             static constexpr int32 kSizeY  = kVoxelChunkHeight + 2;
 
-            array<VoxelBlockIndex, static_cast<size_t>( kSizeXZ* kSizeY* kSizeXZ )> _arrBlock;
+            array<VoxelBlockIndex, static_cast<size_t>( kSizeXZ * kSizeY * kSizeXZ )> _arrBlock;
 
             static constexpr int32 computeIndex( int32 localX, int32 y, int32 localZ ) { return ( ( y + 1 ) * kSizeXZ + ( localZ + 1 ) ) * kSizeXZ + ( localX + 1 ); }
             /** @brief 축(0 X, 1 Y, 2 Z)을 한 칸 가는 인덱스 걸음입니다. */
@@ -69,12 +69,12 @@ namespace sw
             static constexpr uint32 kOcclusionAllOpen = 3u * kOcclusionRepeat; // 네 꼭짓점이 모두 트인 3
             static constexpr int32  kBorder           = 1;                     // 지역 배열이 청크 밖으로 읽는 테두리 폭
 
-            static int32& axis( VoxelCoord& coord, int32 axisIndex ) { return axisIndex == 0 ? coord._x : ( axisIndex == 1 ? coord._y : coord._z ); }
+            static int32& getMutableAxis( VoxelCoord& coord, int32 axisIndex ) { return axisIndex == 0 ? coord._x : ( axisIndex == 1 ? coord._y : coord._z ); }
 
             static VoxelCoord unit( int32 axisIndex, int32 length )
             {
                 VoxelCoord coord{};
-                axis( coord, axisIndex ) = length;
+                getMutableAxis( coord, axisIndex ) = length;
                 return coord;
             }
 
@@ -201,12 +201,12 @@ namespace sw
                                     uint32 occlusionBits, int32 lightLevel, vector<MeshBuildVertex>& outList )
             {
                 const VoxelFaceFrame& frame     = kArrFaceFrame[static_cast<int32>( face )];
-                const VoxelCoord      normal    = getVoxelFaceOffset( face );
+                const VoxelCoord      normal    = VoxelCoord::getFaceOffset( face );
                 const VoxelCoord      extent    = VoxelCoord{ 1, 1, 1 } + unit( frame._axisU, width - 1 ) + unit( frame._axisV, height - 1 );
                 const int32           tile      = block._arrFaceTile[static_cast<int32>( face )];
                 const int32           atlasRow  = tile / catalog.getAtlasColumns();
                 const float2          tileBase  = float2{ static_cast<float32>( tile % catalog.getAtlasColumns() ) * VoxelMesher::kTileUVStride,
-                                                static_cast<float32>( atlasRow ) * VoxelMesher::kTileUVStride };
+                                                          static_cast<float32>( atlasRow ) * VoxelMesher::kTileUVStride };
                 const float32         faceShade = VoxelMesher::getFaceShade( face ) * VoxelMesher::getLightShade( lightLevel );
 
                 MeshBuildVertex arrVertex[4];
@@ -236,7 +236,7 @@ namespace sw
                                            const VoxelCoord& chunkOrigin, VoxelFace face, int32 solidHeight, VoxelChunkMesh& outMesh )
             {
                 const VoxelFaceFrame& frame  = kArrFaceFrame[static_cast<int32>( face )];
-                const VoxelCoord      normal = getVoxelFaceOffset( face );
+                const VoxelCoord      normal = VoxelCoord::getFaceOffset( face );
                 // 면마다 축별 인덱스 걸음을 한 번 정해 칸마다 좌표 덧셈 · 축 분기를 하지 않는다.
                 const int32                  strideU     = VoxelMesherVolume::computeAxisStride( frame._axisU );
                 const int32                  strideV     = VoxelMesherVolume::computeAxisStride( frame._axisV );
@@ -322,10 +322,7 @@ namespace sw
 
         static_assert( VoxelMesher::kTileUVStride > static_cast<float32>( kVoxelChunkHeight ), "the tile stride must exceed the longest merged face" );
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     float32 VoxelMesher::getFaceShade( VoxelFace face )
     {
         switch ( face )

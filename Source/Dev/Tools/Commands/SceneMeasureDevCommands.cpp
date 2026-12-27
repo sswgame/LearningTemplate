@@ -58,7 +58,7 @@ namespace sw
 
             static void writeCamera( DebugHUDSectionWriter& writer )
             {
-                const GameObjectManager* const pManager = engine::findActiveObjectManager();
+                const GameObjectManager* const pManager = engine::ActiveSceneUtil::findActiveObjectManager();
                 const CameraComponent* const   pCamera  = pManager != nullptr ? findDebugCamera( *pManager ) : nullptr;
                 if ( pCamera == nullptr )
                 {
@@ -73,7 +73,7 @@ namespace sw
             /** @brief 디버그 카메라가 있으면 숫자패드로 옮깁니다. 게임 시간 배율 · 일시정지와 상관없이 실제 프레임 시간을 씁니다. */
             static void flyCamera( const DebugHUDSectionDraw& /*draw*/ )
             {
-                const GameObjectManager* const      pManager        = engine::findActiveObjectManager();
+                const GameObjectManager* const      pManager        = engine::ActiveSceneUtil::findActiveObjectManager();
                 CameraComponent* const              pCamera         = pManager != nullptr ? findDebugCamera( *pManager ) : nullptr;
                 const InputSubsystem* const         pInput          = engine::findSubsystem<InputSubsystem>();
                 const GameTimeScaleSubsystem* const pTimeScale      = engine::findSubsystem<GameTimeScaleSubsystem>();
@@ -107,7 +107,7 @@ namespace sw
 
             static DevCommandResult runMeasure( const vector<string>& listArgument )
             {
-                const GameObjectManager* const pManager = engine::findActiveObjectManager();
+                const GameObjectManager* const pManager = engine::ActiveSceneUtil::findActiveObjectManager();
                 if ( pManager == nullptr )
                     return DevCommandFailure::noActiveScene();
                 const expected<const SceneComponent*> from = findRoot( *pManager, listArgument[0] );
@@ -140,7 +140,7 @@ namespace sw
             /** @brief 지금 게임 카메라가 보는 방향에 가장 가까운 오브젝트를 디버그 대상으로 잡습니다(게임 화면에서 누르는 고르기 자리). */
             static DevCommandResult runPick( const SceneIterationKey& key, const vector<string>& /*listArgument*/ )
             {
-                const GameObjectManager* const pManager = engine::findActiveObjectManager();
+                const GameObjectManager* const pManager = engine::ActiveSceneUtil::findActiveObjectManager();
                 if ( pManager == nullptr )
                     return DevCommandFailure::noActiveScene();
                 const CameraComponent* pCamera = pManager->getCameraRegistry().getCutCamera();
@@ -183,6 +183,7 @@ namespace sw
                 if ( pSection == nullptr )
                     return DevCommandFailure::makeFormat( "debug.select: no section '%#' (hud list)", listArgument[0] );
                 DebugHUDSectionWriter writer{ key };
+                writer.showAllLines();
                 DebugHUDSectionLines::write( *pSection, writer );
                 const GameObjectHandle object = DebugHUDSectionLines::findLineObject( writer, listArgument[1] );
                 if ( object.isValid() == false )
@@ -199,7 +200,7 @@ namespace sw
              */
             static DevCommandResult runGoto( const vector<string>& listArgument )
             {
-                GameObjectManager* const pManager = engine::findActiveObjectManager();
+                GameObjectManager* const pManager = engine::ActiveSceneUtil::findActiveObjectManager();
                 if ( pManager == nullptr )
                     return DevCommandFailure::noActiveScene();
                 const hashed_string cameraName( kCameraName );

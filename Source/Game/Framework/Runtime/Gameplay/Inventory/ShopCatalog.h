@@ -3,7 +3,7 @@
  * @brief 지갑과 가게입니다. 통화를 여러 개 가진 지갑, XML 가게 카탈로그(재고, 가격, 배율, 재입고, 잠금 조건), 사기와 팔기, 시세를 다룹니다. 시세는 많이 팔면 값이 떨어지고 날마다 회복됩니다.
  * @details 식당 경영(재료 사기, 요리 팔기), JRPG 상점, 리썰 컴퍼니 터미널(매입률), 생활 게임(출하 시세)이 같은 규칙을 쓴다.
  *          아이템은 기존 `Inventory` 와 `ItemCatalog` 를 그대로 쓴다. 가격이 적혀 있지 않은 재고는 `ItemDef::_value` 를 가격으로 쓴다.
- *          이 파일은 오프라인과 로컬 상점을 위한 것이다. 온라인(서버 권위) 게임의 상점은 원장 위에 만든 Game_Economy 이고, 이때 지갑은 원장의 읽기 전용 사본(`EconomyClientState`)이다.
+ *          이 파일은 오프라인과 로컬 상점을 위한 것이다. 온라인(서버 권위) 게임의 상점은 원장 위에 만든 Game_Economy 이고, 이때 지갑은 원장의 읽기 전용 사본(`EconomyBalanceSyncUtil`)이다.
  */
 #pragma once
 #include "Core/Base/Macros.h"
@@ -69,10 +69,7 @@ namespace sw
         /** @brief 남은 재고 수 @p stockCount 가 끝이 있는 재고인지입니다(무한 재고는 `kUnlimitedStock` 로 든다). */
         static bool isFiniteStock( int32 stockCount ) { return stockCount != kUnlimitedStock; }
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 가게의 조건부 할인 하나입니다(`<Discount requires="reputationTier(npc.merchant) >= 1" multiplier="0.9"/>`). 단골 · 호감 단계의 값 할인에 씁니다. */
     REFLECT()
     struct SW_GAME_API ShopDiscountDef
@@ -85,10 +82,7 @@ namespace sw
         PROPERTY( Required, Min = 0.0, Max = 1.0, Units = ratio )
         float32 _multiplier{ 1.0f }; ///< 사는 값에 곱한다
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 가게 하나입니다. */
     REFLECT()
     struct SW_GAME_API ShopDef
@@ -97,8 +91,8 @@ namespace sw
 
         PROPERTY( Required )
         hashed_string _id{};
-        PROPERTY()
-        hashed_string           _currency{};     ///< 이 가게가 받고 주는 통화(비어 있으면 `Wallet::getDefaultCurrency`)
+        PROPERTY( Required )
+        hashed_string           _currency{};     ///< 이 가게가 받고 주는 통화
         vector<ShopStockDef>    _listStock{};    ///< 진열 순서(`<Stock>`)
         vector<ShopDiscountDef> _listDiscount{}; ///< 조건이 맞는 것 가운데 가장 싼 하나만 걸린다(겹쳐 곱하지 않는다)
         PROPERTY( Name = "refuses" )
@@ -125,10 +119,7 @@ namespace sw
         const ShopStockDef* findStock( const hashed_string& itemID ) const;
         bool                isRefusedCategory( const hashed_string& category ) const;
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class ShopCatalog
      * @brief `<ShopCatalog><Shop id="general" currency="Gold" buyMultiplier="1" sellMultiplier="0.5" restockDays="1" saturation="0.05"
@@ -145,7 +136,7 @@ namespace sw
             { ".shops.xml", AssetSuffixRole::Plain },
         };
         /** @brief 이 에셋 종류입니다(등록은 `ShopCatalog.cpp` 의 줄이 로더를 더한다). */
-        static constexpr AssetTypeDef kAssetType{ "ShopCatalog", kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} };
+        static constexpr AssetTypeDesc kAssetType{ "ShopCatalog", kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} };
 
     private:
         static constexpr const utf8* kXMLRootName = "ShopCatalog"; ///< 루트 원소(`XMLCatalog`)
@@ -155,10 +146,7 @@ namespace sw
 
     /** @brief 공유 캐시는 이 카탈로그의 .cpp 가 인스턴스화합니다. 쓰는 쪽은 사본을 읽지 않고 `SharedAssetCache<ShopCatalog>::acquire` 로 한 벌을 받습니다. */
     SW_DECLARE_SHARED_ASSET_CACHE( SW_GAME_API_EXTERN_TEMPLATE, ShopCatalog );
-} // namespace sw
 
-namespace sw
-{
     /** @brief 사기와 팔기의 결과입니다. */
     ENUM()
     enum class ShopResult : uint8
@@ -176,13 +164,9 @@ namespace sw
         WalletFull,      ///< 판 돈을 더하면 잔액이 int64 를 넘는다
         NotOnDisplay,    ///< 이번 교체 회차에 진열하지 않는다
         MissingMaterial, ///< 값으로 치를 재료가 모자라다
-        Count
+        Count,
     };
 
-} // namespace sw
-
-namespace sw
-{
     /** @brief 가게에서 일어난 일 하나입니다. */
     struct ShopEvent
     {
@@ -192,7 +176,7 @@ namespace sw
             Bought = 0, ///< 손님이 샀다
             Sold,       ///< 손님이 팔았다
             BoughtBack, ///< 손님이 판 것을 되샀다(`buyBack`, WoW `BuybackItem`)
-            Restocked   ///< 재입고(아이템마다 하나씩)
+            Restocked,  ///< 재입고(아이템마다 하나씩)
         };
         hashed_string _shopID{};
         hashed_string _itemID{};
@@ -200,10 +184,7 @@ namespace sw
         int32         _count{ 0 };
         Kind          _kind{ Kind::Bought };
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 되사기 목록의 판매 하나입니다. 판 조각을 개체 상태(내구도 · 꾸미기 · 뗀 부품)째 들고, 되사면 받은 돈 그대로 돌려받고 조각을 그대로 돌려준다.
      * @details id 로 다시 넣으면 닳은 장비가 새것이 된다 — 제작 대기열의 꺼낸 재료(`CraftJob::_listUnitInput`)와 같은 모양이다(WoW 의 Buyback 탭, Lyra 는 아이템 인스턴스를 옮긴다).
@@ -214,20 +195,14 @@ namespace sw
         hashed_string         _itemID{};
         int64                 _price{ 0 }; ///< 팔 때 받은 돈이자 되살 때 내는 돈
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 장바구니 한 줄입니다. */
     struct ShopCartLine
     {
         hashed_string _itemID{};
         int32         _count{ 0 };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 시세가 떨어진 아이템 하나입니다. */
     struct ShopSellFactor
     {
@@ -248,10 +223,7 @@ namespace sw
         int32                    _daysSinceRestock{ 0 };
         int32                    _dayCount{ 0 }; ///< 지난 날 수. 교체 진열의 회차가 여기서 나온다
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class ShopManager
      * @brief 모든 가게의 재고, 시세, 가격 배율을 관리합니다. 카탈로그 두 개는 소유하지 않고 참조만 하므로 이 객체보다 오래 살아 있어야 합니다.
@@ -262,7 +234,7 @@ namespace sw
     class SW_GAME_API ShopManager
     {
     public:
-        static constexpr FormatDesc kStateFormat{ "SHOP", 5 }; ///< 5: 가방 슬롯에 부옵션 · 강화 실패 누적. 옛 판은 읽지 않는다
+        static constexpr StateFormatDesc kStateFormat{ "SHOP" };
 
         /**
          * @brief 가게 · 아이템 카탈로그를 빌려 모든 가게를 처음 재고로 엽니다. 가게가 없는 판은 줄 없는 가게 카탈로그를 준다.

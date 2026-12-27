@@ -6,7 +6,7 @@
 #include "Game/Framework/Runtime/Base/Save/Local/MemoryLocalStoreBackend.h"
 #include "Game/Framework/Runtime/Base/Save/LocalStoreSubsystem.h"
 #include "Game/Framework/Runtime/Base/Save/SaveEnvelope.h"
-#include "Game/Framework/Runtime/Base/Save/SaveLock.h"
+#include "Game/Framework/Runtime/Base/Save/SaveBlockList.h"
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Game/Framework/Runtime/Base/Save/Local/ImmediateLocalStore.h"
@@ -25,7 +25,7 @@ namespace
     {
         sw::vector<sw::string>                           _listSavedState{};
         sw::string                                       _loadedState{};
-        sw::SaveLock                                     _saveLock{};
+        sw::SaveBlockList                                     _saveBlockList{};
         sw::Subscription                                 _brokenRestoreBlock{};
         sw::vector<uint8>                                _deferredBytes{};
         sw::Subscription                                 _readRequest{};
@@ -73,7 +73,7 @@ namespace
         {
             if ( _bBreakRestore == SW_TRUE )
             {
-                _brokenRestoreBlock = _saveLock.block( sw::hashed_string( "restore.broken" ) );
+                _brokenRestoreBlock = _saveBlockList.block( sw::hashed_string( "restore.broken" ) );
                 return false;
             }
             _brokenRestoreBlock.reset();
@@ -118,7 +118,7 @@ SW_TEST_CASE( AutosaveTest, RestoredProgressForgetsThePreviousRun )
     FakeGame                                      game;
     const sw::unique_ptr<sw::LocalStoreSubsystem> store = makeStore( database );
     sw::AutosaveController                        manager;
-    SW_REQUIRE_TRUE( manager.initialize( makeSettings(), *store, game._saveLock, game.makeSave(), game.makeLoad( *store ) ) );
+    SW_REQUIRE_TRUE( manager.initialize( makeSettings(), *store, game._saveBlockList, game.makeSave(), game.makeLoad( *store ) ) );
     step( manager, *store, 0.0f );
     game._playTime = 100.0;
     SW_REQUIRE_TRUE( manager.saveNow( sw::AutosaveTrigger::Manual ) );
@@ -147,7 +147,7 @@ SW_TEST_CASE( AutosaveTest, SaveCapturedWritesGivenBytesWithoutCapturing )
     FakeGame                                      game;
     const sw::unique_ptr<sw::LocalStoreSubsystem> store = makeStore( database );
     sw::AutosaveController                        manager;
-    SW_REQUIRE_TRUE( manager.initialize( makeSettings(), *store, game._saveLock, game.makeSave(), game.makeLoad( *store ) ) );
+    SW_REQUIRE_TRUE( manager.initialize( makeSettings(), *store, game._saveBlockList, game.makeSave(), game.makeLoad( *store ) ) );
     step( manager, *store, 0.0f );
 
     const sw::string captured{ "captured" };
@@ -177,7 +177,7 @@ SW_TEST_CASE( AutosaveTest, RotatesSlotsAndContinuesAcrossRuns )
     {
         sw::unique_ptr<sw::LocalStoreSubsystem> store = makeStore( database );
         sw::AutosaveController                  manager;
-        SW_REQUIRE_TRUE( manager.initialize( settings, *store, game._saveLock, game.makeSave(), game.makeLoad( *store ) ) );
+        SW_REQUIRE_TRUE( manager.initialize( settings, *store, game._saveBlockList, game.makeSave(), game.makeLoad( *store ) ) );
         manager.update( sw::GameSeconds{ 0.0f } ); // 첫 프레임이 슬롯 기록 읽기를 맡긴다
         SW_EXPECT_TRUE( manager.isScanning() );
         store->update();
@@ -196,7 +196,7 @@ SW_TEST_CASE( AutosaveTest, RotatesSlotsAndContinuesAcrossRuns )
 
     sw::unique_ptr<sw::LocalStoreSubsystem> store = makeStore( database );
     sw::AutosaveController                  next;
-    SW_REQUIRE_TRUE( next.initialize( settings, *store, game._saveLock, game.makeSave(), game.makeLoad( *store ) ) );
+    SW_REQUIRE_TRUE( next.initialize( settings, *store, game._saveBlockList, game.makeSave(), game.makeLoad( *store ) ) );
     next.update( sw::GameSeconds{ 0.0f } ); // 첫 프레임이 슬롯 기록 읽기를 맡긴다
     store->update();
     SW_REQUIRE_TRUE( next.findLatestSlot() != nullptr );
@@ -222,7 +222,7 @@ SW_TEST_CASE( AutosaveTest, MergesWaitsAndBlocks )
     sw::unique_ptr<sw::LocalStoreSubsystem> store = makeStore( database );
     FakeGame                                game;
     sw::AutosaveController                  manager;
-    SW_REQUIRE_TRUE( manager.initialize( settings, *store, game._saveLock, game.makeSave(), game.makeLoad( *store ) ) );
+    SW_REQUIRE_TRUE( manager.initialize( settings, *store, game._saveBlockList, game.makeSave(), game.makeLoad( *store ) ) );
     manager.update( sw::GameSeconds{ 0.0f } ); // 첫 프레임이 슬롯 기록 읽기를 맡긴다
     store->update();
 
@@ -240,7 +240,7 @@ SW_TEST_CASE( AutosaveTest, MergesWaitsAndBlocks )
     step( manager, *store, 25.0f );
     SW_EXPECT_EQUAL( 2u, manager.getSaveCount() );
 
-    sw::Subscription cinematicBlock = game._saveLock.block( sw::hashed_string( "cinematic" ) );
+    sw::Subscription cinematicBlock = game._saveBlockList.block( sw::hashed_string( "cinematic" ) );
     manager.requestSave( sw::AutosaveTrigger::BeforeBoss, sw::hashed_string( "dragon" ) );
     step( manager, *store, 60.0f );
     SW_EXPECT_EQUAL( 2u, manager.getSaveCount() );
@@ -265,7 +265,7 @@ SW_TEST_CASE( AutosaveTest, RestoresTheLatestCheckpoint )
     sw::unique_ptr<sw::LocalStoreSubsystem> store = makeStore( database );
     FakeGame                                game;
     sw::AutosaveController                  manager;
-    SW_REQUIRE_TRUE( manager.initialize( settings, *store, game._saveLock, game.makeSave(), game.makeLoad( *store ) ) );
+    SW_REQUIRE_TRUE( manager.initialize( settings, *store, game._saveBlockList, game.makeSave(), game.makeLoad( *store ) ) );
     manager.update( sw::GameSeconds{ 0.0f } ); // 첫 프레임이 슬롯 기록 읽기를 맡긴다
     store->update();
 
@@ -301,7 +301,7 @@ SW_TEST_CASE( AutosaveTest, FailedWriteLeavesNoStaleSlotInfo )
     {
         sw::unique_ptr<sw::LocalStoreSubsystem> store = makeStore( database );
         sw::AutosaveController                  manager;
-        SW_REQUIRE_TRUE( manager.initialize( settings, *store, game._saveLock, game.makeSave(), game.makeLoad( *store ) ) );
+        SW_REQUIRE_TRUE( manager.initialize( settings, *store, game._saveBlockList, game.makeSave(), game.makeLoad( *store ) ) );
         manager.update( sw::GameSeconds{ 0.0f } ); // 첫 프레임이 슬롯 기록 읽기를 맡긴다
         store->update();
         database.failNextWrite(); // 상태 슬롯 쓰기가 도중에 꺼진다
@@ -313,7 +313,7 @@ SW_TEST_CASE( AutosaveTest, FailedWriteLeavesNoStaleSlotInfo )
     }
     sw::unique_ptr<sw::LocalStoreSubsystem> store = makeStore( database );
     sw::AutosaveController                  next;
-    SW_REQUIRE_TRUE( next.initialize( settings, *store, game._saveLock, game.makeSave(), game.makeLoad( *store ) ) );
+    SW_REQUIRE_TRUE( next.initialize( settings, *store, game._saveBlockList, game.makeSave(), game.makeLoad( *store ) ) );
     next.update( sw::GameSeconds{ 0.0f } ); // 첫 프레임이 슬롯 기록 읽기를 맡긴다
     store->update();
     SW_EXPECT_TRUE( next.findLatestSlot() == nullptr );
@@ -332,7 +332,7 @@ SW_TEST_CASE( AutosaveTest, FailedRestoreBlocksSaving )
     sw::unique_ptr<sw::LocalStoreSubsystem> store = makeStore( database );
     FakeGame                                game;
     sw::AutosaveController                  manager;
-    SW_REQUIRE_TRUE( manager.initialize( settings, *store, game._saveLock, game.makeSave(), game.makeLoad( *store ) ) );
+    SW_REQUIRE_TRUE( manager.initialize( settings, *store, game._saveBlockList, game.makeSave(), game.makeLoad( *store ) ) );
     manager.update( sw::GameSeconds{ 0.0f } ); // 첫 프레임이 슬롯 기록 읽기를 맡긴다
     store->update();
     SW_REQUIRE_TRUE( manager.saveNow( sw::AutosaveTrigger::Manual ) );
@@ -376,7 +376,7 @@ SW_TEST_CASE( AutosaveTest, DeferredRestoreMarksCheckpointOnCompletion )
     sw::unique_ptr<sw::LocalStoreSubsystem> store = makeStore( database );
     FakeGame                                game;
     sw::AutosaveController                  manager;
-    SW_REQUIRE_TRUE( manager.initialize( settings, *store, game._saveLock, game.makeSave(), game.makeLoad( *store ) ) );
+    SW_REQUIRE_TRUE( manager.initialize( settings, *store, game._saveBlockList, game.makeSave(), game.makeLoad( *store ) ) );
     manager.update( sw::GameSeconds{ 0.0f } ); // 첫 프레임이 슬롯 기록 읽기를 맡긴다
     store->update();
     manager.reachCheckpoint( sw::hashed_string( "gate" ) );

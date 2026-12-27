@@ -117,6 +117,25 @@ SW_TEST_CASE_F( CardBattleGameModeTest, CardsAndTurnsFollowTheRulesAndTheStateRo
     _manager.endPlay();
 }
 
+/** @brief [CardBattleGameModeTest] 쥐여 준 카드는 덱의 한 장이 되어 상태를 왕복하고, 없는 카드 · 찬 손은 거절한다 */
+SW_TEST_CASE_F( CardBattleGameModeTest, GivenCardJoinsTheDeck )
+{
+    _manager.beginPlay();
+    SW_REQUIRE_TRUE( _pGameMode->isStarted() );
+    SW_EXPECT_FALSE( _pGameMode->giveCard( hashed_string( "nothing" ) ) );
+    for ( int32 given = 0; given < 5; ++given )
+    {
+        SW_EXPECT_TRUE( _pGameMode->giveCard( hashed_string( "strike" ) ) );
+    }
+    SW_EXPECT_FALSE( _pGameMode->giveCard( hashed_string( "strike" ) ) ); // 손의 상한은 열 장이다
+    vector<uint8> bytes = StateIOTestUtil::computeStateBytes( *_pGameMode );
+    SW_EXPECT_TRUE( _pGameMode->playCard( 9 ) );
+    sw::ComponentStateCodec::restoreComponent( *_pGameMode, std::move( bytes ) );
+    SW_EXPECT_EQUAL( 10, _pGameMode->getHandCount() );
+    SW_EXPECT_EQUAL( 30, _pGameMode->getEnemyHP() );
+    _manager.endPlay();
+}
+
 /** @brief [CardBattleGameModeTest] 자동 플레이가 이기면 상금을 내고, 결과를 보인 뒤 미니게임을 한 번 끝낸다(흐름이 없으면 오류) */
 SW_TEST_CASE_F( CardBattleGameModeTest, AutoPlayedBattleIsWonWithTheReward )
 {
@@ -140,7 +159,8 @@ SW_TEST_CASE_F( CardBattleGameModeTest, AutoPlayedBattleIsWonWithTheReward )
 /** @brief [CardBattleGameModeTest] 카드 효과 · 상대 의도의 음수 양은 `_amount` 의 Min 밖이라 카탈로그를 읽지 않는다(음수 공격은 방어를 채우고, 음수 방어 · 기력은 상태 읽기가 거절한다) */
 SW_TEST_CASE( CardBattleGameModeTest, NegativeEffectAmountIsRefused )
 {
-    SW_EXPECT_LOG( "CardBattle.CardUnreadableEffect" );
+    SW_EXPECT_LOG( "XMLFields.ValueOutOfRange" );
+    SW_EXPECT_LOG( "Serialization.ValueOutOfRange" );
     CardBattleCatalog negativeCard;
     SW_EXPECT_FALSE( negativeCard.loadFromDetachedText( R"(<CardBattleCatalog><Card id="strike" name="Strike" cost="1" effects="Damage:6"/>
         <Card id="leech" name="Leech" cost="0" effects="Block:-5"/></CardBattleCatalog>)",

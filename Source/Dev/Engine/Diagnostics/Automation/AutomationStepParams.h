@@ -176,7 +176,7 @@ namespace sw
         PROPERTY( Required )
         DataPath _path; ///< 씬(GUID, 작업 사본 `scratch/…` 과 없는 씬을 일부러 여는 단계는 경로 글)
         PROPERTY( Min = 1 )
-        uint32 _timeoutFrames{ 600 };
+        optional<uint32> _timeoutFrames{}; ///< 비우면 단계의 기본 시한(`SceneAutomationSteps.cpp`)
     };
 
     /**
@@ -192,7 +192,7 @@ namespace sw
         PROPERTY( Required )
         string _object{};
         PROPERTY( Min = 1 )
-        uint32 _timeoutFrames{ 3600 };
+        optional<uint32> _timeoutFrames{}; ///< 비우면 단계의 기본 시한(`SceneAutomationSteps.cpp`)
         PROPERTY( Min = 0.0, Tooltip = "PlaySequence: play rate above 0 (0 keeps the scene's rate)" )
         float32 _rate{ 0.0f };
         PROPERTY( Tooltip = "PlaySequence: Forward plays from the start, Reverse from the end" )
@@ -338,6 +338,31 @@ namespace sw
         string _configFile{};
         PROPERTY()
         DataPath _from;
+    };
+
+    /** @brief 폰을 `frames` 틱 동안 모는 단계(`_bDrivesPawn`)의 칸입니다. 시나리오 읽기가 같은 폰의 다음 단계를 뒤 프레임으로 넘길 때 이 칸을 읽는다. */
+    REFLECT()
+    struct SW_DEV_ENGINE_API AutomationPawnDriveParams
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Required )
+        string _pawn{};
+        PROPERTY( Min = 1, Max = 36000 )
+        uint32 _frames{ 1 }; ///< 의도 목록을 이 수만큼 한 번에 만든다. 상한(60 Hz 로 10 분)이 없으면 오타가 수백 GB 할당으로 멈춘다
+    };
+
+    /**
+     * @brief 판정이 백엔드에 달릴 수 있는 에디터 단계의 칸입니다 — true 면 백엔드 나누기가 모든 백엔드에서 그 시나리오를 돕니다(`AutomationPerBackend`).
+     * @details 패널 · 글자만 찍은 캡처는 적지 않는다. 자체 테스트(`EditorSelfTestParams`)는 같은 이름의 필수 칸을 따로 갖는다.
+     */
+    REFLECT()
+    struct SW_DEV_ENGINE_API AutomationEveryBackendParams
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Name = "everyBackend" )
+        optional<bool> _bEveryBackend{};
     };
 
     /** @brief 인자가 없는 단계의 스키마입니다 — 적힌 속성은 모두 오타입니다. */

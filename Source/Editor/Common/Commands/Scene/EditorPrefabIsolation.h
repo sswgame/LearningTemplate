@@ -17,20 +17,14 @@ namespace sw
 namespace sw::editor
 {
     class EditorWorkspaceSubsystem;
-} // namespace sw::editor
 
-namespace sw::editor
-{
     /** @brief 격리에서 숨긴 오브젝트와 그 이전 활성 상태입니다. */
     struct PrefabIsolationHiddenObject
     {
         uint64 _objectID{ 0 };
         uint8  _bWasActive{ SW_FALSE };
     };
-} // namespace sw::editor
 
-namespace sw::editor
-{
     /** @brief 프리팹 격리의 한 단계입니다. */
     struct PrefabIsolationFrame
     {
@@ -39,10 +33,7 @@ namespace sw::editor
         uint64                              _rootObjectID{ 0 };
         uint8                               _bSpawnedRoot{ SW_FALSE }; ///< 이 단계가 루트를 새로 스폰했다(원래 씬에 있던 중첩 부품이 아니다)
     };
-} // namespace sw::editor
 
-namespace sw::editor
-{
     /**
      * @class EditorPrefabIsolation
      * @brief 격리 단계를 쌓고 되돌립니다. 스택은 전역이 아니라 창이 보관합니다. 창의 씬이 사라지면 스택도 함께 사라지므로, 사라진 씬의 오브젝트 id 를 가진 채 남지 않습니다.

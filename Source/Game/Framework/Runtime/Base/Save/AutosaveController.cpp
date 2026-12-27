@@ -20,8 +20,8 @@
 #include "Game/Framework/Runtime/Base/GameData/XMLCatalogRoot.h"
 #include "Game/Framework/Runtime/Base/Save/Local/ILocalStore.h"
 #include "Game/Framework/Runtime/Base/Save/LocalStoreSubsystem.h"
+#include "Game/Framework/Runtime/Base/Save/SaveBlockList.h"
 #include "Game/Framework/Runtime/Base/Save/SaveEnvelope.h"
-#include "Game/Framework/Runtime/Base/Save/SaveLock.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 
 #include "Foundation/Reflection/EnumNameCache.h"
@@ -33,16 +33,13 @@ namespace sw
 {
     namespace
     {
-        struct AutosaveInternal
+        struct AutosaveControllerInternal
         {
-            static constexpr FormatDesc  kInfoFormat{ "ASAV" };
-            static constexpr const utf8* kInfoExtension = ".info";
+            static constexpr StateFormatDesc kInfoFormat{ "ASAV" };
+            static constexpr const utf8*     kInfoExtension = ".info";
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     AutosaveRules::AutosaveRules()
         : _bOnAreaChange{ SW_TRUE }
         , _bOnCheckpoint{ SW_TRUE }
@@ -91,7 +88,7 @@ namespace sw
     string AutosaveRules::makeInfoSlotName( int32 slot ) const
     {
         StringBuilder<constant::buffer::kMax256> resultBuilder;
-        resultBuilder.appendFormat( "%#/%#%#%#", _group, _prefix, slot, AutosaveInternal::kInfoExtension );
+        resultBuilder.appendFormat( "%#/%#%#%#", _group, _prefix, slot, AutosaveControllerInternal::kInfoExtension );
         return resultBuilder.toString();
     }
 
@@ -103,7 +100,7 @@ namespace sw
         , _onSave{}
         , _onLoad{}
         , _pStore{ nullptr }
-        , _pSaveLock{ nullptr }
+        , _pSaveBlockList{ nullptr }
         , _listSlot{}
         , _savingSlot{}
         , _pendingLabel{}
@@ -125,7 +122,7 @@ namespace sw
     {
     }
 
-    bool AutosaveController::initialize( const AutosaveRules& settings, LocalStoreSubsystem& store, const SaveLock& saveLock, const SaveDelegate& onSave, const LoadDelegate& onLoad )
+    bool AutosaveController::initialize( const AutosaveRules& settings, LocalStoreSubsystem& store, const SaveBlockList& saveBlockList, const SaveDelegate& onSave, const LoadDelegate& onLoad )
     {
         const bool bRangesValid = PropertyConstraints::isWithinDeclaredRanges( *AutosaveRules::StaticType(), ObjectAddress{ &settings } ); // AutosaveRules 의 PROPERTY( Min · Max )
         // 가장 긴 이름(마지막 슬롯의 기록)이 규칙을 지키면 모든 슬롯 이름이 지킨다.
@@ -138,7 +135,7 @@ namespace sw
         }
         _settings              = settings;
         _pStore                = &store;
-        _pSaveLock             = &saveLock;
+        _pSaveBlockList        = &saveBlockList;
         _onSave                = onSave;
         _onLoad                = onLoad;
         _pendingLabel          = hashed_string{};
@@ -215,7 +212,7 @@ namespace sw
         // 종료는 기다릴 수 없다 — 막혀 있으면(씬 전환 · 연출 · 깨진 복원) 쓰지 않고 마지막 좋은 슬롯을 남긴다.
         if ( isBlocked() )
         {
-            SW_LOG_INFO_ID( "Autosave.QuitSaveSkippedBlocked", "Quit autosave skipped - saving is blocked ('%#'), the latest slot is kept", _pSaveLock->findBlockReason()->c_str() );
+            SW_LOG_INFO_ID( "Autosave.QuitSaveSkippedBlocked", "Quit autosave skipped - saving is blocked ('%#'), the latest slot is kept", _pSaveBlockList->findBlockReason()->c_str() );
             return false;
         }
         _bPending = SW_FALSE;
@@ -232,7 +229,7 @@ namespace sw
 
     bool AutosaveController::isBlocked() const
     {
-        return _pSaveLock != nullptr && _pSaveLock->isBlocked(); // 초기화 전에는 저장할 델리게이트도 없다
+        return _pSaveBlockList != nullptr && _pSaveBlockList->isBlocked(); // 초기화 전에는 저장할 델리게이트도 없다
     }
 
     bool AutosaveController::restoreLatest()
@@ -476,7 +473,7 @@ namespace sw
         }
         AutosaveSlotRecord info{};
         const bool         bRead = completion._result == LocalStoreResult::Ok && slot < _settings._slotCount &&
-                           readSlotInfo( completion._bytes, info );
+                                   readSlotInfo( completion._bytes, info );
         if ( bRead == false )
         {
             SW_LOG_WARNING_ID( "Autosave.AutosaveSlotInfoCould2", "Autosave slot info %# could not be read (local store result %#) - that slot is treated as empty", completion._slot.c_str(),
@@ -492,7 +489,7 @@ namespace sw
     bool AutosaveController::writeSlotInfo( const AutosaveSlotRecord& info, vector<uint8>& outBytes )
     {
         Archive archive;
-        archive.writeFormatHead( AutosaveInternal::kInfoFormat );
+        archive.writeFormatHeader( AutosaveControllerInternal::kInfoFormat );
         archive << info._sequence;
         archive << info._playTime;
         archive << static_cast<uint8>( info._trigger );
@@ -506,7 +503,7 @@ namespace sw
     bool AutosaveController::readSlotInfo( const vector<uint8>& bytes, AutosaveSlotRecord& outInfo )
     {
         Archive archive( bytes.data(), bytes.size() );
-        if ( archive.validateFormatHead( AutosaveInternal::kInfoFormat ).has_value() == false ) // 부르는 쪽이 칸 이름과 함께 알린다
+        if ( archive.validateFormatHeader( AutosaveControllerInternal::kInfoFormat ).has_value() == false ) // 부르는 쪽이 칸 이름과 함께 알린다
             return false;
         uint8 trigger = 0;
         archive >> outInfo._sequence;

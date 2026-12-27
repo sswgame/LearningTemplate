@@ -11,7 +11,7 @@
 
 #include "Editor/Common/GUI/EditorChrome.h"
 #include "Editor/Common/GUI/Panel/EditorPanel.h"
-#include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"
+#include "Editor/Common/GUI/Panel/EditorPanelCollectionSubsystem.h"
 #include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
 #include "Editor/Common/Input/EditorAutomationInput.h"
 #include "Editor/Common/Widgets/EditorWidgets.h"
@@ -72,12 +72,12 @@ namespace sw::editor
         const FogVolumeState state = _viewState._volumeState;
         // 상태는 문장으로 — 색만으로 알리지 않는다. 켜짐은 Success, 못 켬은 Warning, 고른 꺼짐은 흐린 글이다.
         {
-            const EditorStyleScope textColor{
+            const ScopedEditorStyle textColor{
                 { ImGuiCol_Text, EditorThemeUtil::findEnumColor( VolumetricFogViewModel::getSeverity( state ) ) }
             };
             ImGui::TextWrapped( "%s", LocalizedText::findEnum( state ) );
         }
-        EditorAutomationMarks::record( "volumetricFog.state" );
+        EditorAutomationTags::record( "volumetricFog.state" );
         drawDebugViewRow( VolumetricFogViewModel::canShowVolumeViews( state ) );
         drawFogObjectRow();
         // 진단 보기는 뷰포트 그림을 바꾸므로 에디터가 쉬지 않고 다시 그리게 한다(상태도 프레임마다 바뀔 수 있다).
@@ -107,18 +107,18 @@ namespace sw::editor
             // 볼륨이 없으면 비교 · 단면은 그릴 것이 없다 — 단추를 끄고 까닭은 위 문장이 말한다.
             // 첫 칩은 앞 항목(구분 제목)이 줄을 다 써 늘 새 줄에서 시작한다.
             {
-                const EditorChromeScope disabledScope = EditorChrome::beginDisabled( chip._view != FogDebugView::None && bVolumeActive == false );
-                if ( EditorWidgets::drawInlineButton( { EditorButtonShape::Chip, chip._pLabel, bActive } ) && bActive == false )
+                const ScopedEditorChrome disabledScope = EditorChrome::beginDisabled( chip._view != FogDebugView::None && bVolumeActive == false );
+                if ( EditorWidgets::drawInlineButton( { EditorButtonKind::Chip, chip._pLabel, bActive } ) && bActive == false )
                     _viewModel.setDebugView( chip._view );
             }
-            EditorAutomationMarks::recordFormat( "volumetricFog.view.%#", pName );
+            EditorAutomationTags::recordFormat( "volumetricFog.view.%#", pName );
         }
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorVolumetricFog", "DebugViewTip" ) );
         int32 slice = _viewState._slice;
         EditorWidgets::drawPropertyRowLabel( SW_LOCKEY( "EditorVolumetricFog", "Slice" ), SW_LOCKEY( "EditorVolumetricFog", "SliceTip" ) );
         if ( EditorWidgets::sliderInt( SW_WIDGET_ID( "##fogSlice" ), &slice, 0, static_cast<int32>( SW_FOG_VOLUME_DIM_Z ) - 1 ) )
             _viewModel.setSlice( slice );
-        EditorAutomationMarks::record( "volumetricFog.slice" );
+        EditorAutomationTags::record( "volumetricFog.slice" );
     }
 
     void VolumetricFogPanel::drawFogObjectRow()
@@ -131,8 +131,8 @@ namespace sw::editor
         }
         ImGui::TextUnformatted( _viewState._fogObjectName.c_str() );
         // 값은 인스펙터에서 고친다 — 씬의 `FogComponent` 가 정본이고 이 창은 사본을 두지 않는다.
-        if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonShape::Text, SW_LOCKEY( "EditorVolumetricFog", "SelectFog" ), SW_LOCKEY( "EditorVolumetricFog", "SelectFogTip" ) ) ) )
+        if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonKind::Text, SW_LOCKEY( "EditorVolumetricFog", "SelectFog" ), SW_LOCKEY( "EditorVolumetricFog", "SelectFogTip" ) ) ) )
             _viewModel.selectFogObject( _viewState._fogObjectID );
-        EditorAutomationMarks::record( "volumetricFog.selectFog" );
+        EditorAutomationTags::record( "volumetricFog.selectFog" );
     }
 } // namespace sw::editor

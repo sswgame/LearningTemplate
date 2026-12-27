@@ -56,7 +56,7 @@ namespace sw
             if ( normal._x * middle._x + normal._y * middle._y < 0.0f )
                 normal = float2{ -normal._x, -normal._y };
             if ( normal.getLengthSquared() > MathUtil::kEpsilon )
-                normal = normal.normalize();
+                normal = normal.normalized();
             appendRecord( float4{ start._x, start._y, end._x, end._y }, normal );
         }
     }

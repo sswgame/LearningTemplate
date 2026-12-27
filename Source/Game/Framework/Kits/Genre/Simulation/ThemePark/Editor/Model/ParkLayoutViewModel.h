@@ -29,7 +29,7 @@ namespace sw::editor
     {
         Overlap = 0,             ///< 다른 놀이기구와 바닥 영역이 겹친다
         EntranceInsideFootprint, ///< 줄 입구가 자기 바닥 영역 안이다
-        DuplicateID              ///< 다른 놀이기구와 id 가 같다
+        DuplicateID,             ///< 다른 놀이기구와 id 가 같다
     };
 
     /** @brief 놀이기구 하나에 달린 문제입니다. */
@@ -47,16 +47,16 @@ namespace sw::editor
         BuildCost,
         Capacity,
         Time,
-        Price
+        Price,
     };
 
     /** @brief 배치 파일을 읽은 결과입니다. */
-    enum class ParkLayoutState : uint8
+    enum class ParkLayoutLoadState : uint8
     {
         Unread = 0, ///< 아직 읽지 않았다
         Loaded,     ///< 놀이기구가 읽혔다
         Missing,    ///< 활성 팩에 배치 파일이 없다(이 게임은 공원 배치 데이터가 없다)
-        Failed      ///< 파일이 있지만 읽지 못했거나 틀렸다
+        Failed,     ///< 파일이 있지만 읽지 못했거나 틀렸다
     };
 
     /** @brief 겹쳐 그릴 선분의 색입니다. 부르는 쪽이 테마 토큰에서 풀어 넘깁니다. */
@@ -66,10 +66,7 @@ namespace sw::editor
         float4 _track{ 1.0f, 1.0f, 1.0f, 1.0f };
         float4 _selected{ 1.0f, 1.0f, 1.0f, 1.0f };
     };
-} // namespace sw::editor
 
-namespace sw::editor
-{
     /** @brief 놀이기구 하나의 미리보기입니다. */
     struct ParkRidePreview
     {
@@ -101,10 +98,7 @@ namespace sw::editor
         /** @brief 줄 입구가 자기 바닥 영역 안이면 true 입니다. 코스터는 입구가 아직 없어 false 입니다. */
         bool isEntranceInsideFootprint() const;
     };
-} // namespace sw::editor
 
-namespace sw::editor
-{
     /**
      * @class ParkLayoutViewModel
      * @brief 배치 · 코스터 파일의 글로 미리보기를 짓고, 표(거르기 · 정렬 · 고르기) · 합계 · 배치 검사 · 겹쳐 그릴 선분을 내놓습니다.
@@ -131,7 +125,7 @@ namespace sw::editor
         /** @brief 미리보기를 비우고 읽지 못한 상태로 둡니다. */
         void setFailed();
 
-        ParkLayoutState                getState() const { return _state; }
+        ParkLayoutLoadState            getState() const { return _state; }
         const vector<ParkRidePreview>& getRides() const { return _listRide; }
         const float3&                  getGatePosition() const { return _gatePosition; }
         int32                          getStartingCash() const { return _startingCash; }
@@ -159,7 +153,7 @@ namespace sw::editor
         void rebuild( const ParkLayout& layout, const CoasterLayoutCatalog& catalog );
         /** @brief 놀이기구마다 배치 문제를 다시 찾습니다. */
         void rebuildIssues();
-        void clearPreview( ParkLayoutState state );
+        void clearPreview( ParkLayoutLoadState state );
 
     private:
         vector<ParkRidePreview> _listRide;
@@ -168,6 +162,6 @@ namespace sw::editor
         ListSelection           _selectedRide; ///< 고른 놀이기구 번호
         int32                   _startingCash;
         int32                   _entryFee;
-        ParkLayoutState         _state;
+        ParkLayoutLoadState     _state;
     };
 } // namespace sw::editor

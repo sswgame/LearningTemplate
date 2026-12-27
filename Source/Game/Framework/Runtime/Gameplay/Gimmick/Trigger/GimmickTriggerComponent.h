@@ -8,7 +8,7 @@
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
-#include "Core/Concurrency/atomic.h"
+#include "Core/Base/atomic.h"
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Subscription.h"
 
@@ -48,10 +48,7 @@ namespace sw
         PROPERTY( Category = "Gimmick", DisplayName = "Weight", Min = 0.0, Units = kg )
         float32 _weight{ 1.0f };
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 트리거에서 한 번 읽은 충격 몫입니다. 회로 틱이 `peekDamage` · `peekUses` 로 읽고(남의 오브젝트라 틱에서는 쓰지 않는다)
      *        틱 뒤에 `acknowledgeDamage` · `acknowledgeUses` 로 그만큼만 비운다 — 그 사이 들어온 충격은 다음 틱에 남는다.
@@ -62,10 +59,7 @@ namespace sw
         float32 _pending{ 0.0f };     ///< 읽을 때 쌓여 있던 몫(피해만)
         uint32  _completedCount{ 0 }; ///< 읽을 때의 `InteractableComponent::getCompletedCount`(사용만)
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class GimmickTriggerComponent
      * @brief 겹친 오브젝트 목록(태그로 거름), 쌓이는 피해, 상호작용 완료 수, 신호 하나를 담습니다. 틱하지 않습니다.

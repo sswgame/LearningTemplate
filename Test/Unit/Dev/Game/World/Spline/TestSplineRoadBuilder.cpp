@@ -71,10 +71,10 @@ namespace
         }
 
         /** @brief 길 엔티티 하나입니다(`makeRoadObject` 를 씬 엔티티로 감싼다). @p pExtra 는 엔티티 원소에 더할 속성입니다. */
-        static string makeRoadSceneObject( const utf8* pID, const utf8* pName, float32 radius, float32 width, const utf8* pExtra = "" )
+        static string makeRoadGameObject( const utf8* pID, const utf8* pName, float32 radius, float32 width, const utf8* pExtra = "" )
         {
             StringBuilder<constant::buffer::kMax2048> builder;
-            builder.appendFormat( "<entity id=\"%#\" name=\"%#\" %#>%#</entity>", pID, pName, pExtra, makeRoadObject( pName, radius, width ) );
+            builder.appendFormat( "<node id=\"%#\" name=\"%#\" %#>%#</node>", pID, pName, pExtra, makeRoadObject( pName, radius, width ) );
             return string( builder.view() );
         }
 
@@ -300,12 +300,12 @@ SW_TEST_CASE( SplineRoadTest, PreviewReportsEachProblemOnce )
 SW_TEST_CASE( SplineRoadCookTest, TransformBakesRoadMeshAndCollision )
 {
     const test::ScopedScratchDomain domain;
-    const string                    otherSceneObject = "<entity id=\"5\" name=\"Other\"><GameObject _schemaVersion=\"0\" _name=\"Other\" _bActive=\"true\"><_listComponent><MeshComponent _localPosition=\"0,0,0\" "
-                                                       "_localRotation=\"0,0,0\" _localScale=\"1,1,1\" _attachOwner=\"None\" _attachComponent=\"None\" _bVisible=\"true\" /></_listComponent></GameObject></entity>";
+    const string                    otherGameObject = "<node id=\"5\" name=\"Other\"><GameObject _schemaVersion=\"0\" _name=\"Other\" _bActive=\"true\"><_listComponent><MeshComponent _localPosition=\"0,0,0\" "
+                                                       "_localRotation=\"0,0,0\" _localScale=\"1,1,1\" _attachOwner=\"None\" _attachComponent=\"None\" _bVisible=\"true\" /></_listComponent></GameObject></node>";
     const AbsolutePath              scenePath        = domain.makeDiskPath( "road.scene.xml" );
-    SW_REQUIRE_TRUE( FileUtil::writeFile( scenePath, test::makeSceneObjectsXML( "RoadCook", { Util::makeRoadSceneObject( "3", "RoadA", 40.0f, 8.0f ), Util::makeRoadSceneObject( "4", "RoadB", 20.0f, 4.0f ), otherSceneObject } ) ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( scenePath, test::SceneXMLTestUtil::makeGameObjectsXML( "RoadCook", { Util::makeRoadGameObject( "3", "RoadA", 40.0f, 8.0f ), Util::makeRoadGameObject( "4", "RoadB", 20.0f, 4.0f ), otherGameObject } ) ).has_value() );
 
-    const SceneCookTransform* const pTransform = SceneCookTransformRegistry::find( CookCodeDigest::getName( SplineRoadBuilder::kCookTransform ) );
+    const SceneCookProcessor* const pTransform = SceneCookProcessorRegistry::find( CookCodeDigest::getName( SplineRoadBuilder::kCookTransform ) );
     SW_REQUIRE_NOT_NULL( pTransform );
     const string cookedScene = Util::makeScratchID( "road.scene.bin" );
     const string outputID    = pTransform->makeOutputID( cookedScene );
@@ -313,11 +313,11 @@ SW_TEST_CASE( SplineRoadCookTest, TransformBakesRoadMeshAndCollision )
 
     // 쿠커와 같은 길: 문서를 짓고 상태를 굽는 엔티티 오브젝트를 모은다.
     SceneDocument doc{};
-    SW_REQUIRE_TRUE( doc.loadFromDiskFile( scenePath ) );
+    SW_REQUIRE_TRUE( doc.loadFromFile( scenePath ) );
     Scene built{ "RoadCook" };
     SW_REQUIRE_TRUE( built.instantiate( doc ) );
     vector<SceneCookObject> listObject;
-    SceneCookTransform::collectSceneObjects( built, doc, listObject );
+    SceneCookProcessor::collectGameObjects( built, doc, listObject );
     SW_REQUIRE_EQUAL( size_t{ 3 }, listObject.size() );
 
     // 곁 출력: 길 둘의 메시가 파일 하나에 든다(길마다 전체 구간 + 슬롯 구간).
@@ -331,7 +331,7 @@ SW_TEST_CASE( SplineRoadCookTest, TransformBakesRoadMeshAndCollision )
     SW_EXPECT_TRUE( Util::findSection( baked, hashed_string( "road4_slot0" ) ) != nullptr );
 
     // 오브젝트 고치기: 길에는 구운 메시 · 구간, 스플라인에 붙은 정적 삼각 메시 충돌. 길이 아닌 엔티티는 그대로다.
-    SW_REQUIRE_TRUE( SceneCookTransform::applyToObjects( listObject, cookedScene ) );
+    SW_REQUIRE_TRUE( SceneCookProcessor::applyToObjects( listObject, cookedScene ) );
     GameObjectManager&      objects = *built.getObjectManager();
     const GameObject* const pOther  = objects.findGameObjectByName( hashed_string( "Other" ) );
     SW_REQUIRE_NOT_NULL( pOther );
@@ -377,33 +377,33 @@ SW_TEST_CASE( SplineRoadCookTest, TerrainLayersBakeIntoTheCookedHeightfield )
     SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "flat.heightfield" ), bytes.data(), static_cast<uint64>( bytes.size() ) ).has_value() );
 
     StringBuilder<constant::buffer::kMax1024> terrain;
-    terrain.appendFormat( "<entity id=\"1\" name=\"Ground\"><GameObject _schemaVersion=\"0\" _name=\"Ground\" _bActive=\"true\"><_listComponent><TerrainComponent _materialPath=\"guid:f8349c02da55a1d5c28265c9247af3a9\" _localPosition=\"-64,0,-64\" "
+    terrain.appendFormat( "<node id=\"1\" name=\"Ground\"><GameObject _schemaVersion=\"0\" _name=\"Ground\" _bActive=\"true\"><_listComponent><TerrainComponent _materialPath=\"guid:f8349c02da55a1d5c28265c9247af3a9\" _localPosition=\"-64,0,-64\" "
                           "_localRotation=\"0,0,0\" _localScale=\"1,1,1\" _attachOwner=\"None\" _attachComponent=\"None\" _heightfieldPath=\"%#\" _size=\"128,128\" _heightMin=\"%#\" _heightMax=\"10\" "
-                          "_chunkCells=\"32\" /></_listComponent></GameObject></entity>",
+                          "_chunkCells=\"32\" /></_listComponent></GameObject></node>",
                           test::ScopedScratchDomain::makeID( "flat.heightfield" ).str(), kHeightMin );
-    string            road     = Util::makeRoadSceneObject( "2", "Road", 40.0f, 6.0f );
+    string            road     = Util::makeRoadGameObject( "2", "Road", 40.0f, 6.0f );
     const string_view roadHead = "<SplineRoadComponent _bActive=\"true\"";
     const size_t      headAt   = road.find( roadHead.data(), 0, roadHead.size() );
     SW_REQUIRE_TRUE( headAt != string::npos );
     road.insert( headAt + roadHead.size(), " _bFlattenTerrain=\"true\" _terrainFalloff=\"2\"" );
     const AbsolutePath scenePath = domain.makeDiskPath( "flatten.scene.xml" );
-    SW_REQUIRE_TRUE( FileUtil::writeFile( scenePath, test::makeSceneObjectsXML( "Flatten", { terrain.view(), road } ) ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( scenePath, test::SceneXMLTestUtil::makeGameObjectsXML( "Flatten", { terrain.view(), road } ) ).has_value() );
 
-    const SceneCookTransform* const pTransform = SceneCookTransformRegistry::find( CookCodeDigest::getName( SplineRoadBuilder::kTerrainCookTransform ) );
+    const SceneCookProcessor* const pTransform = SceneCookProcessorRegistry::find( CookCodeDigest::getName( SplineRoadBuilder::kTerrainCookTransform ) );
     SW_REQUIRE_NOT_NULL( pTransform );
     const string cookedScene = Util::makeScratchID( "flatten.scene.bin" );
     const string outputID    = pTransform->makeOutputID( cookedScene );
     SW_REQUIRE_EQUAL( Util::makeScratchID( "flatten.scene.cooked.heightfield" ), outputID );
 
     SceneDocument doc{};
-    SW_REQUIRE_TRUE( doc.loadFromDiskFile( scenePath ) );
+    SW_REQUIRE_TRUE( doc.loadFromFile( scenePath ) );
     Scene built{ "Flatten" };
     SW_REQUIRE_TRUE( built.instantiate( doc ) );
     vector<SceneCookObject> listObject;
-    SceneCookTransform::collectSceneObjects( built, doc, listObject );
+    SceneCookProcessor::collectGameObjects( built, doc, listObject );
     SW_REQUIRE_TRUE( pTransform->_pWrite( listObject, domain.makeDiskPath( "flatten.scene.cooked.heightfield" ) ) == CookOutputResult::Written );
 
-    SW_REQUIRE_TRUE( SceneCookTransform::applyToObjects( listObject, cookedScene ) );
+    SW_REQUIRE_TRUE( SceneCookProcessor::applyToObjects( listObject, cookedScene ) );
     GameObject* const pGround = built.getObjectManager()->findGameObjectByName( hashed_string( "Ground" ) );
     SW_REQUIRE_NOT_NULL( pGround );
     TerrainComponent* const pTerrain = pGround->getComponent<TerrainComponent>();
@@ -444,9 +444,9 @@ SW_TEST_CASE( SplineRoadCookTest, CircuitCookMatchesThePreview )
     SW_REQUIRE_EQUAL( size_t{ 1 }, pStack->getLayers().size() );
 
     vector<SceneCookObject> listObject;
-    SceneCookTransform::collectSceneObjects( built, doc, listObject );
-    const SceneCookTransform* const pRoadCook    = SceneCookTransformRegistry::find( CookCodeDigest::getName( SplineRoadBuilder::kCookTransform ) );
-    const SceneCookTransform* const pTerrainCook = SceneCookTransformRegistry::find( CookCodeDigest::getName( SplineRoadBuilder::kTerrainCookTransform ) );
+    SceneCookProcessor::collectGameObjects( built, doc, listObject );
+    const SceneCookProcessor* const pRoadCook    = SceneCookProcessorRegistry::find( CookCodeDigest::getName( SplineRoadBuilder::kCookTransform ) );
+    const SceneCookProcessor* const pTerrainCook = SceneCookProcessorRegistry::find( CookCodeDigest::getName( SplineRoadBuilder::kTerrainCookTransform ) );
     SW_REQUIRE_TRUE( pRoadCook != nullptr && pTerrainCook != nullptr );
     SW_REQUIRE_TRUE( pRoadCook->_pWrite( listObject, domain.makeDiskPath( "circuit.scene.road.mesh" ) ) == CookOutputResult::Written );
     SW_REQUIRE_TRUE( pTerrainCook->_pWrite( listObject, domain.makeDiskPath( "circuit.scene.cooked.heightfield" ) ) == CookOutputResult::Written );
@@ -484,28 +484,28 @@ SW_TEST_CASE( SplineRoadCookTest, CircuitCookMatchesThePreview )
 SW_TEST_CASE( SplineRoadCookTest, NestedSceneMembersAreTransformed )
 {
     const test::ScopedScratchDomain domain;
-    SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "inner.scene.xml" ), test::makeSceneObjectsXML( "Inner", { Util::makeRoadSceneObject( "1", "Road", 30.0f, 6.0f ) } ) ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "inner.scene.xml" ), test::SceneXMLTestUtil::makeGameObjectsXML( "Inner", { Util::makeRoadGameObject( "1", "Road", 30.0f, 6.0f ) } ) ).has_value() );
     StringBuilder<constant::buffer::kMax512> anchorAttribute;
     anchorAttribute.appendFormat( "scene=\"%#\"", test::ScopedScratchDomain::makeID( "inner.scene.xml" ).str() );
     StringBuilder<constant::buffer::kMax1024> leftAnchor;
-    leftAnchor.appendFormat( "<entity id=\"1\" name=\"Left\" %#><GameObject _schemaVersion=\"0\" _name=\"Left\" _bActive=\"true\"><_listComponent><SceneComponent _localID=\"1\" /></_listComponent></GameObject></entity>",
+    leftAnchor.appendFormat( "<node id=\"1\" name=\"Left\" %#><GameObject _schemaVersion=\"0\" _name=\"Left\" _bActive=\"true\"><_listComponent><SceneComponent _localID=\"1\" /></_listComponent></GameObject></node>",
                              anchorAttribute.view() );
     StringBuilder<constant::buffer::kMax1024> rightAnchor;
-    rightAnchor.appendFormat( "<entity id=\"2\" name=\"Right\" %#><GameObject _schemaVersion=\"0\" _name=\"Right\" _bActive=\"true\"><_listComponent><SceneComponent _localID=\"1\" /></_listComponent></GameObject></entity>",
+    rightAnchor.appendFormat( "<node id=\"2\" name=\"Right\" %#><GameObject _schemaVersion=\"0\" _name=\"Right\" _bActive=\"true\"><_listComponent><SceneComponent _localID=\"1\" /></_listComponent></GameObject></node>",
                               anchorAttribute.view() );
     const AbsolutePath scenePath = domain.makeDiskPath( "outer.scene.xml" );
-    SW_REQUIRE_TRUE( FileUtil::writeFile( scenePath, test::makeSceneObjectsXML( "Outer", { leftAnchor.view(), rightAnchor.view() } ) ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( scenePath, test::SceneXMLTestUtil::makeGameObjectsXML( "Outer", { leftAnchor.view(), rightAnchor.view() } ) ).has_value() );
 
     SceneDocument doc{};
-    SW_REQUIRE_TRUE( doc.loadFromDiskFile( scenePath ) );
+    SW_REQUIRE_TRUE( doc.loadFromFile( scenePath ) );
     Scene built{ "Outer" };
     SW_REQUIRE_TRUE( built.instantiate( doc ) );
     vector<SceneCookObject> listObject;
-    SceneCookTransform::collectSceneObjects( built, doc, listObject );
+    SceneCookProcessor::collectGameObjects( built, doc, listObject );
     const string cookedScene = Util::makeScratchID( "outer.scene.bin" );
-    SW_REQUIRE_TRUE( SceneCookTransform::applyToObjects( listObject, cookedScene ) );
+    SW_REQUIRE_TRUE( SceneCookProcessor::applyToObjects( listObject, cookedScene ) );
 
-    const SceneCookTransform* const pTransform = SceneCookTransformRegistry::find( CookCodeDigest::getName( SplineRoadBuilder::kCookTransform ) );
+    const SceneCookProcessor* const pTransform = SceneCookProcessorRegistry::find( CookCodeDigest::getName( SplineRoadBuilder::kCookTransform ) );
     SW_REQUIRE_NOT_NULL( pTransform );
     GameObjectManager& objects = *built.getObjectManager();
     vector<uint64>     listKey;
@@ -543,16 +543,16 @@ SW_TEST_CASE( SplineRoadCookTest, PrefabNestedPartIsTransformed )
     SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "track.prefab.xml" ), track.view() ).has_value() );
 
     PrefabAsset asset;
-    SW_REQUIRE_TRUE( asset.loadFromDiskFile( domain.makeDiskPath( "track.prefab.xml" ) ) );
+    SW_REQUIRE_TRUE( asset.loadFromFile( domain.makeDiskPath( "track.prefab.xml" ) ) );
     PrefabCache nestedPrefabs;
     SW_REQUIRE_TRUE( nestedPrefabs.flattenNestedInstances( asset ) );
     SW_REQUIRE_EQUAL( size_t{ 1 }, asset.getNestedInstances().size() );
     const string rootBefore   = asset.getStateData();
     const string cookedPrefab = Util::makeScratchID( "track.prefab.bin" );
-    SW_REQUIRE_TRUE( SceneCookTransform::applyToPrefab( asset, cookedPrefab ) );
+    SW_REQUIRE_TRUE( SceneCookProcessor::applyToPrefab( asset, cookedPrefab ) );
     SW_EXPECT_EQUAL( rootBefore, asset.getStateData() );
 
-    const SceneCookTransform* const pTransform = SceneCookTransformRegistry::find( CookCodeDigest::getName( SplineRoadBuilder::kCookTransform ) );
+    const SceneCookProcessor* const pTransform = SceneCookProcessorRegistry::find( CookCodeDigest::getName( SplineRoadBuilder::kCookTransform ) );
     SW_REQUIRE_NOT_NULL( pTransform );
     const string outputID = pTransform->makeOutputID( cookedPrefab );
     SW_REQUIRE_EQUAL( Util::makeScratchID( "track.prefab.road.mesh" ), outputID );
@@ -567,7 +567,7 @@ SW_TEST_CASE( SplineRoadCookTest, PrefabNestedPartIsTransformed )
 
     // 곁 출력: 같은 읽기 · 펼치기로 부품을 지어 굽는다. 구간은 미리보기 메시와 같다.
     PrefabAsset source;
-    SW_REQUIRE_TRUE( source.loadFromDiskFile( domain.makeDiskPath( "track.prefab.xml" ) ) );
+    SW_REQUIRE_TRUE( source.loadFromFile( domain.makeDiskPath( "track.prefab.xml" ) ) );
     PrefabCache sourcePrefabs;
     SW_REQUIRE_TRUE( sourcePrefabs.flattenNestedInstances( source ) );
     SW_REQUIRE_TRUE( pTransform->writePrefabOutput( source, domain.makeDiskPath( "track.prefab.road.mesh" ) ) == CookOutputResult::Written );
@@ -613,7 +613,7 @@ SW_TEST_CASE( SplineRoadCookTest, PrefabRoadFlattensATerrainInAnotherPart )
                         test::ScopedScratchDomain::makeID( "ground.prefab.xml" ).str(), test::ScopedScratchDomain::makeID( "road.prefab.xml" ).str() );
     SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "track.prefab.xml" ), track.view() ).has_value() );
 
-    const SceneCookTransform* const pTransform = SceneCookTransformRegistry::find( CookCodeDigest::getName( SplineRoadBuilder::kTerrainCookTransform ) );
+    const SceneCookProcessor* const pTransform = SceneCookProcessorRegistry::find( CookCodeDigest::getName( SplineRoadBuilder::kTerrainCookTransform ) );
     SW_REQUIRE_NOT_NULL( pTransform );
     const string cookedPrefab = Util::makeScratchID( "track.prefab.bin" );
     const string outputID     = pTransform->makeOutputID( cookedPrefab );
@@ -621,7 +621,7 @@ SW_TEST_CASE( SplineRoadCookTest, PrefabRoadFlattensATerrainInAnotherPart )
 
     // 곁 출력: 길 부품이 다른 부품의 지형을 깎는다. 길 가운데(40, 0)는 길 높이 0, 먼 모서리는 원래 땅이다.
     PrefabAsset source;
-    SW_REQUIRE_TRUE( source.loadFromDiskFile( domain.makeDiskPath( "track.prefab.xml" ) ) );
+    SW_REQUIRE_TRUE( source.loadFromFile( domain.makeDiskPath( "track.prefab.xml" ) ) );
     PrefabCache sourcePrefabs;
     SW_REQUIRE_TRUE( sourcePrefabs.flattenNestedInstances( source ) );
     SW_REQUIRE_EQUAL( size_t{ 2 }, source.getNestedInstances().size() );
@@ -635,11 +635,11 @@ SW_TEST_CASE( SplineRoadCookTest, PrefabRoadFlattensATerrainInAnotherPart )
 
     // 오브젝트 고치기: 지형 부품(펼친 노드 0)의 상태가 곁 출력을 가리키고, 길 부품은 구운 메시를 받는다. 루트는 그대로다.
     PrefabAsset asset;
-    SW_REQUIRE_TRUE( asset.loadFromDiskFile( domain.makeDiskPath( "track.prefab.xml" ) ) );
+    SW_REQUIRE_TRUE( asset.loadFromFile( domain.makeDiskPath( "track.prefab.xml" ) ) );
     PrefabCache nestedPrefabs;
     SW_REQUIRE_TRUE( nestedPrefabs.flattenNestedInstances( asset ) );
     const string rootBefore = asset.getStateData();
-    SW_REQUIRE_TRUE( SceneCookTransform::applyToPrefab( asset, cookedPrefab ) );
+    SW_REQUIRE_TRUE( SceneCookProcessor::applyToPrefab( asset, cookedPrefab ) );
     SW_EXPECT_EQUAL( rootBefore, asset.getStateData() );
     SW_EXPECT_TRUE( asset.getNestedInstances()[0]._resolvedStateXML.find( outputID ) != string::npos );
     SW_EXPECT_TRUE( asset.getNestedInstances()[1]._resolvedStateXML.find( Util::makeScratchID( "track.prefab.road.mesh" ) ) != string::npos );

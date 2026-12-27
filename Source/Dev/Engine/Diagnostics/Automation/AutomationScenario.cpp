@@ -6,15 +6,18 @@
 #include "Core/Base/ReadResult.h"
 #include "Core/Base/StdHeaders.h"
 #include "Core/File/FileUtil.h"
-#include "Core/File/PathText.h"
+#include "Core/File/PathUtil.h"
 #include "Core/File/ProcessRoots.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
 #include "Dev/Engine/Diagnostics/Automation/AutomationResult.h"
+#include "Dev/Engine/Diagnostics/Automation/AutomationRunnerParams.h"
 #include "Dev/Engine/Diagnostics/Automation/AutomationStepParams.h"
 #include "Dev/Engine/Diagnostics/Automation/AutomationStepRegistry.h"
+#include "Dev/Engine/Diagnostics/Automation/AutomationWatchRegistry.h"
+#include "Dev/Engine/Diagnostics/Automation/Serialization/AutomationScaleText.h"
 #include "Dev/Engine/System/Console/DevCommandRegistrySubsystem.h"
 
 #include "Engine/Base/EngineSubsystems.h"
@@ -24,10 +27,7 @@
 #include "Engine/Data/Content/Pack/PackManager.h"
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
 #include "Engine/Data/Serialization/XML/XMLFields.h"
-#include "Engine/System/Config/EngineDefaultAssets.h"
-#include "Engine/System/Config/NetEmulationPresetTable.h"
 
-#include "Foundation/Network/Transport/NetEmulationTransport.h"
 #include "Foundation/Reflection/ReflectionValidation.h"
 
 namespace sw
@@ -98,33 +98,49 @@ namespace sw
             /**
              * @brief `<AdvanceSimulation frames="N" [render="true"]/>` 를 읽습니다. 시뮬레이션을 고정 프레임 N 개 진행합니다 — 시간 자체가 테스트 내용인 구간(누른 채인 구간 · 이동 거리 ·
              *        "다음 프레임에" 단언 · 프레임 경계 맞추기 · 사진 앞 진행 · "아무 일도 안 일어난다" 를 본 뒤의 `<Expect>`)에만 쓴다. 무엇이 끝나기를 기다리는 것은 `<WaitUntil>`(시한은 넘으면 실패)이다.
-             * @details 고정 프레임 시간이 있는 시나리오(루트 `fixedDelta`)만 받는다 — 벽시계로 도는 시나리오에서 N 프레임은 몇 초인지 정해지지 않는다.
-             *          기본은 그리지 않고 진행하고 마지막 몇 프레임만 그린다(수는 `Config/Dev/DevConfig.json:_goldenImage` 의 `_advanceDrawnFrames` — 실행기가 정한다, TAA 기록 · 노출 적응 · GPU 입자가 사진 전에 자리 잡게).
+             * @details 고정 프레임 시간을 적은 시나리오(루트 `fixedDelta`)만 받는다 — N 프레임이 몇 초인지 파일에서 읽혀야 한다.
+             *          기본은 그리지 않고 진행한다. 바로 뒤 단계가 그린 결과를 읽을 때만(`AutomationScenario::needsDrawnAdvanceTail`) 마지막 몇 프레임을 그린다(수는 `Config/Dev/DevConfig.json:_goldenImage` 의 `_advanceDrawnFrames`).
              *          `render="true"` 는 모든 프레임을 그린다 — 그린 프레임 자체가 내용인 구간(프레임 시간 측정 · 부하 측정 창 · 그리지 않는 진행과 견줄 기준 · 에디터 UI 가 그려야 도는 입력).
+             *          `<Load>` 가 없는 시나리오에서 뒤에 그린 결과를 읽는 단계(`mayReadDrawnResult`)가 없으면 읽기 오류다 — 그리기만 늘린다.
              *          언리얼 기능 테스트의 `FWaitForFrames` 잠복 명령 · 유니티 테스트의 `yield return new WaitForFixedUpdate()` 반복 · Godot GUT 의 `simulate( obj, N, delta )` 와 같은 자리다.
              *          예전의 `<Wait frames>` 는 그리며 흘리는 진행이었다 — 이제 `render="true"` 가 그 자리다(V3 `render=false` 결정을 기본값으로 뒤집었다).
              */
             [[nodiscard]] static expected<AutomationAdvanceSimulationParams> readAdvanceSimulation( const XMLNode& node, bool bFixedDeltaDeclared )
             {
                 if ( bFixedDeltaDeclared == false )
-                    return unexpected( Error{ ErrorKind::InvalidArgument, "<AdvanceSimulation> needs a fixed frame time - set fixedDelta on <Scenario> without realTime (frames on the wall clock have no fixed length)" } );
+                    return unexpected( Error{ ErrorKind::InvalidArgument, "<AdvanceSimulation> needs a fixed frame time - set fixedDelta on <Scenario>" } );
                 return readElement<AutomationAdvanceSimulationParams>( node );
+            }
+
+            /**
+             * @brief @p step 이 그린 결과(`AutomationReadSource::Render` 인 단계 · 감시 값)를 읽을 수 있으면 true 입니다.
+             * @details 이 프로세스에 등록되지 않은 이름(없는 모듈의 단계 · 감시 값)은 읽는다고 본다 — 그리기를 빼거나 시나리오를 거절하는 쪽이 틀리지 않게.
+             */
+            [[nodiscard]] static bool mayReadDrawnResult( const AutomationStep& step )
+            {
+                const AutomationStepRegistration*  pRegistration = AutomationStepRegistry::find( step._kind );
+                const bool                         bNamesWatch   = step.readPart<AutomationRecordParams>().has_value();
+                const AutomationWatchRegistration* pWatch        = AutomationWatchRegistry::findRegistrationForStep( step );
+                const bool                         bUnknown      = pRegistration == nullptr || ( bNamesWatch && pWatch == nullptr );
+                if ( bUnknown )
+                    return true;
+                return pRegistration->_source == AutomationReadSource::Render || ( pWatch != nullptr && pWatch->_source == AutomationReadSource::Render );
             }
 
             /**
              * @brief `<Launch variable="gv_…" value="…"/>` 하나를 읽어 @p inoutList 에 더합니다.
              * @details 값은 명령줄 토큰 하나가 되므로 공백 · 따옴표를 받지 않는다. 같은 변수를 두 번 적으면 어느 쪽이 이기는지 모호하므로 오류다.
              */
-            [[nodiscard]] static expected<void> readLaunchVariable( const XMLNode& node, vector<AutomationAttribute>& inoutList )
+            [[nodiscard]] static expected<void> readLaunchVariable( const XMLNode& node, vector<NamedText>& inoutList )
             {
                 const expected<AutomationLaunchParams> read = readElement<AutomationLaunchParams>( node );
                 if ( read.has_value() == false )
                     return unexpected( read.error() );
-                AutomationAttribute entry{ read->_variable, read->_value };
-                const bool          bWellFormed = StringUtil::startsWith( entry._name, "gv_" ) && entry._value.empty() == false && entry._value.find_first_of( " 	\"'" ) == string::npos;
+                NamedText  entry{ read->_variable, read->_value };
+                const bool bWellFormed = StringUtil::startsWith( entry._name, "gv_" ) && entry._value.empty() == false && entry._value.find_first_of( " 	\"'" ) == string::npos;
                 if ( bWellFormed == false )
                     return unexpected( makeValueError( "<Launch> needs variable=\"gv_…\" and a value without spaces or quotes", entry._name, entry._value ) );
-                for ( const AutomationAttribute& declared : inoutList )
+                for ( const NamedText& declared : inoutList )
                 {
                     if ( declared._name == entry._name )
                         return unexpected( Error{ ErrorKind::AlreadyExists, "<Launch> declares the variable twice", entry._name } );
@@ -134,13 +150,10 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
-    AbsolutePath makeAutomationOutputFolderPath()
+    AbsolutePath AutomationScenario::makeOutputFolderPath()
     {
-        return ProcessRoots::get()._saved.join( "Automation" ); // `kAutomationOutputFolder` 의 디스크 자리 - 작업 폴더가 아니라 실행 산출물 루트다
+        return ProcessRoots::get()._output.join( config::kDirAutomation ); // `kAutomationOutputFolder` 의 디스크 자리 - 작업 폴더가 아니라 실행 산출물 루트다
     }
 
     AutomationRunResult::AutomationRunResult( AutomationResult result, AutomationFailureKind kind, string_view reason, string_view stepLocation, bool bSkippedByBuild )
@@ -238,9 +251,9 @@ namespace sw
         return AutomationResult::Failed;
     }
 
-    string getAutomationScenarioStem( string_view path )
+    string AutomationScenario::getScenarioStem( string_view path )
     {
-        const string_view fileName = PathText::getFileNamePart( path );
+        const string_view fileName = PathUtil::getFileNamePart( path );
         return string( fileName.substr( 0, fileName.find( '.' ) ) );
     }
 
@@ -253,7 +266,7 @@ namespace sw
             context.addError( "AutomationScratch.Invalid", "<Scratch> needs from=\"<asset id>\" and as=\"%#/<name>\"", scratchDomain );
             return;
         }
-        const bool bLeavesTree = PathText::hasParentComponent( _sourceID ) || PathText::hasParentComponent( _scratchID );
+        const bool bLeavesTree = PathUtil::hasParentComponent( _sourceID ) || PathUtil::hasParentComponent( _scratchID );
         if ( bLeavesTree )
         {
             context.addError( "AutomationScratch.Invalid", "<Scratch> ids may not use '..'" );
@@ -290,10 +303,35 @@ namespace sw
         return result;
     }
 
-    const string* AutomationStep::findAttribute( string_view name ) const
+    void AutomationStep::setAttribute( string_view name, string_view value )
     {
-        const AutomationAttribute* pAttribute = VectorUtil::findBy<&AutomationAttribute::_name>( _listAttribute, name );
-        return pAttribute != nullptr ? &pAttribute->_value : nullptr;
+        for ( NamedText& attribute : _listAttribute )
+        {
+            if ( string_view{ attribute._name } == name )
+            {
+                attribute._value = string( value );
+                return;
+            }
+        }
+        _listAttribute.push_back( NamedText{ string( name ), string( value ) } );
+    }
+
+    void AutomationStep::expandToken( string_view token, string_view text )
+    {
+        for ( NamedText& attribute : _listAttribute )
+        {
+            attribute._value = StringUtil::replace( attribute._value, token, text );
+        }
+    }
+
+    bool AutomationStep::hasValueContaining( string_view text ) const
+    {
+        for ( const NamedText& attribute : _listAttribute )
+        {
+            if ( string_view{ attribute._value }.find( text ) != string_view::npos )
+                return true;
+        }
+        return false;
     }
 
     string AutomationStep::describe() const
@@ -310,13 +348,20 @@ namespace sw
         return resultBuilder.toString();
     }
 
-    expected<void> AutomationStep::readPropertiesOf( void* pParams, const void* pDefaults, const TypeInfo& typeInfo ) const
+    expected<void> AutomationStep::readPropertiesOf( void* pParams, const void* pDefaults, const TypeInfo& typeInfo, AttributeScope scope ) const
     {
         // 속성은 파일을 읽을 때 글로 풀어 뒀다 — 원소 하나를 다시 지어 XML 칸 읽기(`XMLFields`)와 같은 규칙으로 읽는다.
         XMLDocument   document;
         const XMLNode node = document.appendRoot( _kind.c_str() );
-        for ( const AutomationAttribute& attribute : _listAttribute )
+        for ( const NamedText& attribute : _listAttribute )
         {
+            if ( XMLFields::isFieldName( typeInfo, attribute._name.c_str() ) == false )
+            {
+                if ( scope == AttributeScope::DeclaredOnly )
+                    continue;
+                // `XMLFields` 는 공용 머리(`id` · `kind` · 판 · 부모)를 칸이 아니어도 넘긴다. 단계에는 머리가 없으니 여기서 거절한다.
+                return unexpected( Error{ ErrorKind::InvalidArgument, "unknown attribute", attribute._name } );
+            }
             node.setAttribute( attribute._name.c_str(), string_view{ attribute._value } );
         }
         // 단계 위치는 `describeError` 가 붙이므로 결과 글 앞에 짧은 출처 이름만 단다.
@@ -326,27 +371,10 @@ namespace sw
         return unexpected( AutomationScenarioInternal::makeFieldReadError( "attributes do not fit the step", issues ) );
     }
 
-    expected<void> AutomationStep::validateAllowedAttributes( std::initializer_list<string_view> listAllowed ) const
-    {
-        for ( const AutomationAttribute& attribute : _listAttribute )
-        {
-            if ( VectorUtil::contains( listAllowed, string_view{ attribute._name } ) == false )
-                return unexpected( Error{ ErrorKind::InvalidArgument, "unknown attribute", attribute._name } );
-        }
-        return {};
-    }
-
-    expected<const string*> AutomationStep::requireAttribute( string_view name ) const
-    {
-        const string* pValue = findAttribute( name );
-        if ( pValue == nullptr )
-            return unexpected( Error{ ErrorKind::NotFound, "needs the attribute", name } );
-        return pValue;
-    }
-
     AutomationScenario::AutomationScenario()
         : _listStep{}
         , _listAdvanceSpan{}
+        , _listRenderedAdvanceSpan{}
         , _testParams{}
         , _name{}
         , _sourcePath{}
@@ -357,8 +385,6 @@ namespace sw
         , _startCondition{ AutomationStartCondition::ScenePlaying }
         , _inputMode{ VirtualInputMode::Exclusive }
         , _bFixedDeltaDeclared{ SW_FALSE }
-        , _bRealTime{ SW_FALSE }
-        , _bLoadWindowByStep{ SW_FALSE }
         , _reservedScenario{ 0 }
     {
     }
@@ -379,6 +405,12 @@ namespace sw
         return pSpan != nullptr ? pSpan->_frameCount : 0;
     }
 
+    uint32 AutomationScenario::findRenderedAdvanceFramesStartingAt( uint32 frameIndex ) const
+    {
+        const AdvanceSpan* pSpan = VectorUtil::findBy<&AdvanceSpan::_firstFrame>( _listRenderedAdvanceSpan, frameIndex );
+        return pSpan != nullptr ? pSpan->_frameCount : 0;
+    }
+
     bool AutomationScenario::hasFrameStartJobAt( size_t firstStepIndex, uint32 frameIndex ) const
     {
         if ( findAdvanceSimulationFramesStartingAt( frameIndex ) > 0 )
@@ -391,6 +423,76 @@ namespace sw
                 return true;
         }
         return false;
+    }
+
+    bool AutomationScenario::hasDrawnResultReaderFrom( size_t firstStepIndex ) const
+    {
+        for ( size_t stepIndex = firstStepIndex; stepIndex < _listStep.size(); ++stepIndex )
+        {
+            if ( AutomationScenarioInternal::mayReadDrawnResult( _listStep[stepIndex] ) )
+                return true;
+        }
+        return false;
+    }
+
+    bool AutomationScenario::needsDrawnFramesFrom( size_t firstStepIndex ) const
+    {
+        bool bStable = false; // 앞선 렌더 정착 단계가 기록을 새로 쌓는다 — 뒤의 렌더 읽기는 그 앞 프레임과 상관없다
+        for ( size_t stepIndex = firstStepIndex; stepIndex < _listStep.size(); ++stepIndex )
+        {
+            const AutomationStep&              step          = _listStep[stepIndex];
+            const AutomationStepRegistration*  pRegistration = AutomationStepRegistry::find( step._kind );
+            const AutomationWatchRegistration* pWatch        = AutomationWatchRegistry::findRegistrationForStep( step );
+            const bool                         bReadsRender  = AutomationScenarioInternal::mayReadDrawnResult( step );
+            const bool                         bReadsHistory = pRegistration != nullptr && pRegistration->_bReadsFrameHistory;
+            if ( bReadsRender && bReadsHistory )
+                return true;
+            const bool bWaitStep    = pRegistration != nullptr && pRegistration->isWaitOnly();
+            const bool bStableWatch = pWatch != nullptr && pWatch->_bRenderStableOrder;
+            const bool bOwnWait     = pRegistration != nullptr && pRegistration->_bWaitsUntilStable;
+            const bool bSelfStable  = ( bWaitStep && bStableWatch ) || bOwnWait;
+            if ( bStable || bSelfStable )
+                continue;
+            // 정착하지 않는 사진(`Assets` · `None`)은 앞에 그린 기록을 그대로 찍는다.
+            if ( pRegistration != nullptr && pRegistration->needsRenderStable( step ) )
+                bStable = true;
+            else if ( bReadsRender )
+                return true;
+        }
+        return false;
+    }
+
+    bool AutomationScenario::needsDrawnAdvanceTail( uint32 spanFirstFrame, uint32 tailFrameCount ) const
+    {
+        // 끝을 스스로 그리는 다음 구간의 첫 프레임 — 그 뒤의 읽기는 그 구간(이나 더 뒤 구간)이 맡는다. 없으면 시나리오 끝까지 본다. 구간은 읽은 순서가 프레임 순서다.
+        uint32 readerEndFrame = UINT32_MAX;
+        for ( const AdvanceSpan& span : _listAdvanceSpan )
+        {
+            if ( span._firstFrame > spanFirstFrame && span._frameCount >= tailFrameCount )
+            {
+                readerEndFrame = span._firstFrame;
+                break;
+            }
+        }
+        for ( const AutomationStep& step : _listStep )
+        {
+            // 단계는 구간 안에 서지 않는다 — 구간의 첫 프레임 뒤에 적힌 단계는 모두 구간 뒤에 돈다.
+            const bool bInRange = spanFirstFrame < step._frameIndex && step._frameIndex < readerEndFrame;
+            if ( bInRange && AutomationScenarioInternal::mayReadDrawnResult( step ) )
+                return true;
+        }
+        return false;
+    }
+
+    bool AutomationScenario::isFollowedByRenderStableStep( size_t stepIndex ) const
+    {
+        if ( stepIndex + 1 >= _listStep.size() )
+            return false;
+        const AutomationStep&             next            = _listStep[stepIndex + 1];
+        const AutomationStepRegistration* pRegistration   = AutomationStepRegistry::find( next._kind );
+        const bool                        bNextFrame      = next._frameIndex == _listStep[stepIndex]._frameIndex + 1u;
+        const bool                        bWaitsForRender = pRegistration != nullptr && pRegistration->needsRenderStable( next );
+        return bNextFrame && bWaitsForRender;
     }
 
     const AutomationStep* AutomationScenario::findOtherStepAtSameFrame( const AutomationStep& step ) const
@@ -407,14 +509,11 @@ namespace sw
     {
         for ( AutomationStep& step : _listStep )
         {
-            for ( AutomationAttribute& attribute : step._listAttribute )
-            {
-                attribute._value = StringUtil::replace( attribute._value, kAutomationOutputToken, outputFolder );
-            }
+            step.expandToken( kAutomationOutputToken, outputFolder );
         }
     }
 
-    expected<void> AutomationScenario::loadFromPath( const AssetID& assetID )
+    expected<void> AutomationScenario::loadFromPath( const AssetID& assetID, const AutomationLoadRequest& loadRequest )
     {
         const string_view path = assetID.view();
         XMLDocument       doc;
@@ -425,7 +524,7 @@ namespace sw
                 return unexpected( Error{ ErrorKind::InvalidArgument, "[xml] the scenario is not well-formed XML", doc.getLastError() } );
             return unexpected( Error{ ErrorKind::NotFound, "[read] the scenario file was not found", AutomationScenarioInternal::describeReadFailure( path ) } );
         }
-        return parse( doc.saveToString(), path );
+        return parse( doc.saveToString(), path, loadRequest );
     }
 
     expected<void> AutomationScenario::parseRoot( const XMLNode& root )
@@ -446,8 +545,6 @@ namespace sw
             _fixedDelta          = *attributes._fixedDelta;
             _bFixedDeltaDeclared = SW_TRUE;
         }
-        if ( attributes._bRealTime.has_value() )
-            _bRealTime = *attributes._bRealTime ? SW_TRUE : SW_FALSE;
         _timeoutFrames      = attributes._timeoutFrames.value_or( _timeoutFrames );
         _startTimeoutFrames = attributes._startTimeoutFrames.value_or( _startTimeoutFrames );
         if ( attributes._wallTimeout.has_value() )
@@ -471,16 +568,17 @@ namespace sw
         _testParams._bRequiresEditor      = attributes._bRequiresEditor.value_or( _testParams._bRequiresEditor );
         _testParams._bPresents            = attributes._bPresents.value_or( _testParams._bPresents );
         _testParams._bKeepsPresentCapture = attributes._bKeepsPresentCapture.value_or( _testParams._bKeepsPresentCapture );
-        if ( root.findAttribute( XMLFields::getFieldAttributeName( attributes, attributes._listRequiredModule ).c_str() ) != nullptr )
+        _testParams._bAllowsShaderCompile = attributes._bAllowsShaderCompile.value_or( _testParams._bAllowsShaderCompile );
+        if ( attributes._requiredModules.has_value() )
         {
-            if ( attributes._listRequiredModule.empty() )
+            _testParams._listRequiredModule = StringUtil::splitToStrings( *attributes._requiredModules, ",", StringUtil::kSplitTrimDropEmpty );
+            if ( _testParams._listRequiredModule.empty() )
                 return unexpected( Error{ ErrorKind::InvalidArgument, "needsModule needs at least one module name (comma separated)" } );
-            _testParams._listRequiredModule = attributes._listRequiredModule;
         }
         return {};
     }
 
-    expected<void> AutomationScenario::parseStepNode( const XMLNode& stepNode, uint32 frameIndex, uint32& inoutOrderInFile )
+    expected<AutomationStep> AutomationScenario::parseStepNode( const XMLNode& stepNode ) const
     {
         const string_view kind = stepNode.getName();
         if ( kind.empty() )
@@ -488,18 +586,17 @@ namespace sw
         if ( stepNode.findChild().isValid() )
             return unexpected( Error{ ErrorKind::InvalidArgument, "a step has child elements - steps are flat, written in the order they run", kind } );
         AutomationStep step{};
-        step._kind        = string( kind );
-        step._frameIndex  = frameIndex;
-        step._orderInFile = inoutOrderInFile++;
-        for ( XMLAttribute attribute = stepNode.getFirstAttribute(); attribute.isValid(); attribute = attribute.getNext() )
+        step._kind = string( kind );
+        // 속성 이름은 단계 종류가 정한다 — 열린 이름 목록으로 받고 단계 처리기가 제 구조체로 읽는다.
+        ValidationContext issues;
+        const auto [attributes, bAttributesRead] = XMLFields::readProperties<AutomationStepAttributes>( stepNode, issues );
+        if ( bAttributesRead == false )
+            return unexpected( AutomationScenarioInternal::makeFieldReadError( "a step attribute cannot be read", issues ) );
+        for ( const NamedText& attribute : attributes._listAttribute )
         {
-            AutomationAttribute value{};
-            value._name  = attribute.getName();
-            value._value = attribute.getValue();
-            step._listAttribute.push_back( std::move( value ) );
+            step.setAttribute( attribute._name, attribute._value );
         }
-        _listStep.push_back( std::move( step ) );
-        return {};
+        return step;
     }
 
     expected<void> AutomationScenario::parseChildren( const XMLNode& root )
@@ -509,18 +606,28 @@ namespace sw
         uint32 frameCursor       = 0;     ///< 지금까지 `<AdvanceSimulation>` 이 흘린 프레임 — 단계는 적은 순서대로 이 프레임에 돈다
         bool   bCursorFrameUsed  = false; ///< 지금 프레임에 이미 단계가 있다
         bool   bFrameEndAtCursor = false; ///< 지금 프레임에 틱 뒤 단계(판정 · 사진)가 이미 있다
+        /// 마지막 `render="true"` 진행 뒤 첫 단계의 순번 — 그 뒤에 읽는 단계가 있으면 앞선 진행에도 있다
+        optional<size_t> renderedAdvanceEnd;
+        /// 짧은 `<Tap>` 이 누른 슬롯과 떼는 프레임 — 같은 슬롯의 다음 입력은 그 뒤에 든다
+        struct TappedKey
+        {
+            string _key{}; ///< 슬롯 글. `<Action>` 은 액션 이름
+            uint32 _releaseFrame{ 0 };
+        };
+        vector<TappedKey> listTappedKey;
+        /// 폰을 모는 단계(`<Intent>`)가 도는 프레임과 끝난 뒤 프레임
+        struct DrivenPawn
+        {
+            string _pawn{};
+            uint32 _startFrame{ 0 };
+            uint32 _endFrame{ 0 };
+        };
+        vector<DrivenPawn> listDrivenPawn;
         for ( const XMLNode atNode : root.children() )
         {
             const string_view elementName = atNode.getName();
             if ( atNode.isNamed( "Load" ) )
-            {
-                if ( _testParams._load.has_value() )
-                    return unexpected( Error{ ErrorKind::AlreadyExists, "only one <Load> may sit under <Scenario>", _sourcePath } );
-                expected<void> loaded = parseLoad( atNode );
-                if ( loaded.has_value() == false )
-                    return loaded;
-                continue;
-            }
+                continue; // 규모가 다른 값의 자리 표시를 정하므로 먼저 읽었다(`parseLoad`)
             if ( atNode.isNamed( "Scratch" ) )
             {
                 // 칸은 리플렉션 구조체가 정한다 — 원본 폴더는 경로 칸(`DataPath`)이라 참조 검사 · 옮기기가 따라간다.
@@ -545,7 +652,7 @@ namespace sw
                 const bool bValid = allow->_id.empty() == false && allow->_reason.empty() == false && allow->_id.find_first_of( "*?" ) == string::npos;
                 if ( bValid == false )
                     return unexpected( Error{ ErrorKind::InvalidArgument, "<AllowLog> needs exactly id=\"<log id>\" and reason=\"<why it is allowed>\" (no wildcard)", allow->_id } );
-                _testParams._listAllowedLog.push_back( AutomationAttribute{ allow->_id, allow->_reason } );
+                _testParams._listAllowedLog.push_back( NamedText{ allow->_id, allow->_reason } );
                 continue;
             }
             if ( atNode.isNamed( "Launch" ) )
@@ -570,17 +677,19 @@ namespace sw
             }
             if ( atNode.isNamed( "AdvanceSimulation" ) )
             {
-                const expected<AutomationAdvanceSimulationParams> advance = Internal::readAdvanceSimulation( atNode, _bFixedDeltaDeclared == SW_TRUE && _bRealTime == SW_FALSE );
+                const expected<AutomationAdvanceSimulationParams> advance = Internal::readAdvanceSimulation( atNode, _bFixedDeltaDeclared == SW_TRUE );
                 if ( advance.has_value() == false )
                     return unexpected( advance.error() );
                 // 진행 구간은 앞 단계가 돈 프레임 뒤부터 다음 단계가 도는 프레임 앞까지다 — 단계가 도는 프레임(판정 · 사진)은 늘 보통 프레임이다.
-                // 모두 그리는 진행(`render="true"`)은 구간을 두지 않는다 — 그 프레임은 보통 프레임이다.
+                // 모두 그리는 진행(`render="true"`)의 프레임은 보통 프레임이라 목록을 따로 둔다 — 재지 않는 부하 실행만 그 구간의 걸음을 묶는다.
                 const uint32           firstFrame = bCursorFrameUsed ? frameCursor + 1u : frameCursor;
                 const expected<uint32> endFrame   = Internal::advanceCursor( frameCursor, advance->_frames ); // 다음 단계의 프레임(빼고)
                 if ( endFrame.has_value() == false )
                     return unexpected( endFrame.error() );
-                if ( advance->_bRender == false && *endFrame > firstFrame )
-                    _listAdvanceSpan.push_back( AdvanceSpan{ firstFrame, *endFrame - firstFrame } );
+                if ( advance->_bRender )
+                    renderedAdvanceEnd = _listStep.size();
+                if ( *endFrame > firstFrame )
+                    ( advance->_bRender ? _listRenderedAdvanceSpan : _listAdvanceSpan ).push_back( AdvanceSpan{ firstFrame, *endFrame - firstFrame } );
                 frameCursor       = *endFrame;
                 bCursorFrameUsed  = false;
                 bFrameEndAtCursor = false;
@@ -604,28 +713,113 @@ namespace sw
                 frameCursor       = *nextFrame;
                 bFrameEndAtCursor = false;
             }
-            expected<void> parsed = parseStepNode( atNode, frameCursor, orderInFile );
-            if ( parsed.has_value() == false )
-                return parsed;
+            // 떼기 전(또는 떼는 프레임)의 같은 슬롯 누름은 눌린 채로 합쳐져 새 누름이 되지 않는다 — 떼는 프레임 다음으로 넘긴다. 다른 슬롯은 한 프레임에 함께 든다(조합 키).
+            expected<AutomationStep> stepRead = parseStepNode( atNode );
+            if ( stepRead.has_value() == false )
+                return unexpected( std::move( stepRead ).error() );
+            AutomationStep& step = *stepRead;
+            // 여기서 못 읽은 값은 단계의 시작 검사가 거절하므로 기본값으로 센다.
+            const bool             bPressesAction = pRegistration != nullptr && pRegistration->_bPressesAction;
+            const bool             bPressDuration = pRegistration != nullptr && pRegistration->_bPressDuration;
+            AutomationActionParams action{};
+            uint32                 tapHold = 1;
+            string                 pressKey;
+            if ( bPressesAction )
+            {
+                const expected<AutomationActionParams> read = step.readPart<AutomationActionParams>();
+                if ( read.has_value() )
+                    action = *read;
+                pressKey = action._name;
+            }
+            else if ( bPressDuration )
+            {
+                const expected<AutomationSlotStepParams> read = step.readPart<AutomationSlotStepParams>();
+                if ( read.has_value() )
+                {
+                    pressKey = read->_slot;
+                    tapHold  = read->_hold;
+                }
+            }
+            else
+            {
+                const expected<AutomationSlotParams> read = step.readPart<AutomationSlotParams>();
+                if ( read.has_value() )
+                    pressKey = read->_slot;
+            }
+            for ( const TappedKey& tapped : listTappedKey )
+            {
+                if ( tapped._key != pressKey || tapped._releaseFrame < frameCursor )
+                    continue;
+                const expected<uint32> nextFrame = Internal::advanceCursor( tapped._releaseFrame, 1 );
+                if ( nextFrame.has_value() == false )
+                    return unexpected( nextFrame.error() );
+                frameCursor       = *nextFrame;
+                bCursorFrameUsed  = false;
+                bFrameEndAtCursor = false;
+            }
+            // 같은 폰의 `<Intent>` 둘이 한 프레임에 들면 뒤 것이 앞 트랙을 덮어 앞 것이 한 틱도 돌지 않는다 — 앞 것이 끝난 프레임으로 넘긴다.
+            const bool                bDrivesPawn = pRegistration != nullptr && pRegistration->_bDrivesPawn;
+            AutomationPawnDriveParams drive{};
+            if ( bDrivesPawn )
+            {
+                const expected<AutomationPawnDriveParams> read = step.readPart<AutomationPawnDriveParams>();
+                if ( read.has_value() )
+                    drive = *read;
+                for ( const DrivenPawn& driven : listDrivenPawn )
+                {
+                    if ( driven._pawn != drive._pawn || driven._startFrame != frameCursor )
+                        continue;
+                    frameCursor       = driven._endFrame;
+                    bCursorFrameUsed  = false;
+                    bFrameEndAtCursor = false;
+                }
+            }
+            step._frameIndex  = frameCursor;
+            step._orderInFile = orderInFile++;
+            _listStep.push_back( std::move( step ) );
+            if ( bDrivesPawn )
+            {
+                const expected<uint32> endFrame = Internal::advanceCursor( frameCursor, drive._frames );
+                if ( endFrame.has_value() == false )
+                    return unexpected( endFrame.error() );
+                listDrivenPawn.push_back( DrivenPawn{ drive._pawn, frameCursor, *endFrame } );
+            }
             bCursorFrameUsed  = true;
             bFrameEndAtCursor = bFrameEndAtCursor || ( pRegistration != nullptr && bWaitUntil == false && bRunsAtFrameStart == false );
             // `<Tap hold="N">`(누르는 길이를 받는 단계, `_bPressDuration`)은 누른 프레임부터 N 프레임 뒤에 뗀다 — 뒤 단계를 떼는 프레임으로 넘긴다. 안 넘기면 뒤 단계가
-            // 누르는 동안에 돌고, 같은 슬롯의 다음 `<Tap>` 은 아직 눌린 키를 다시 눌러 새 누름이 되지 않았다(일시정지 메뉴의 둘째 Esc 가 닫지 못함 — cutscene_trigger). hold 1 은 지금처럼 다음 프레임에 뗀다.
-            if ( pRegistration != nullptr && pRegistration->_bPressDuration )
+            // 누르는 동안에 돌고, 같은 슬롯의 다음 `<Tap>` 은 아직 눌린 키를 다시 눌러 새 누름이 되지 않았다(일시정지 메뉴의 둘째 Esc 가 닫지 못함 — cutscene_trigger).
+            // hold 1 은 다른 단계를 밀지 않고, 같은 슬롯만 위에서 넘긴다(연달은 `<Tap slot="Key.B">` 아홉 번이 한 번으로 합쳐졌다).
+            if ( bPressDuration )
             {
-                const string_view holdText  = atNode.getAttributeText( "hold" );
-                int32             hold      = 1;
-                const bool        bLongHold = holdText.empty() == false && StringUtil::parseInt( holdText, hold ) && hold > 1;
-                if ( bLongHold )
+                if ( tapHold > 1 )
                 {
                     // 떼는 프레임(+hold)의 다음 — 같은 프레임의 떼기 · 누르기는 장치가 눌린 채로 끝난다
-                    const expected<uint32> releasedFrame = Internal::advanceCursor( frameCursor, static_cast<uint64>( hold ) + 1u );
+                    const expected<uint32> releasedFrame = Internal::advanceCursor( frameCursor, static_cast<uint64>( tapHold ) + 1u );
                     if ( releasedFrame.has_value() == false )
                         return unexpected( releasedFrame.error() );
                     frameCursor       = *releasedFrame;
                     bCursorFrameUsed  = false;
                     bFrameEndAtCursor = false;
                 }
+                else
+                {
+                    const expected<uint32> releaseFrame = Internal::advanceCursor( frameCursor, 1 );
+                    if ( releaseFrame.has_value() == false )
+                        return unexpected( releaseFrame.error() );
+                    listTappedKey.push_back( TappedKey{ pressKey, *releaseFrame } );
+                }
+            }
+            // `<Action>` 은 뒤 단계를 밀지 않고 같은 액션의 다음 누름만 떼는 프레임 뒤로 넘긴다(Tap 과 같은 합쳐짐).
+            // shortcut: `holdTime` · `intervalTime`(초)은 세지 않는다. 그 뒤에 같은 액션을 바로 누르는 시나리오가 생기면 프레임으로 바꿔 센다.
+            if ( bPressesAction )
+            {
+                const uint32           hold         = MathUtil::max( action._hold.value_or( 1u ), 1u );
+                const uint32           interval     = action._interval.value_or( 0u );
+                const uint64           repeatFrames = static_cast<uint64>( MathUtil::max( action._count, 1u ) - 1u ) * ( interval > 0 ? interval : hold + 1u );
+                const expected<uint32> releaseFrame = Internal::advanceCursor( frameCursor, repeatFrames + hold );
+                if ( releaseFrame.has_value() == false )
+                    return unexpected( releaseFrame.error() );
+                listTappedKey.push_back( TappedKey{ pressKey, *releaseFrame } );
             }
             if ( bWaitUntil )
             {
@@ -637,22 +831,31 @@ namespace sw
                 bFrameEndAtCursor = false;
             }
         }
+        // `<Load>` 측정 창은 그린 프레임의 시간이 내용이다. 그 밖에는 그린 결과를 읽는 단계가 뒤에 있어야 한다.
+        const bool bRenderedUnread = renderedAdvanceEnd.has_value() && hasDrawnResultReaderFrom( *renderedAdvanceEnd ) == false;
+        if ( bRenderedUnread && _testParams._load.has_value() == false )
+        {
+            return unexpected( Error{ ErrorKind::InvalidArgument,
+                                      "<AdvanceSimulation render=\"true\"> draws frames nothing reads - drop render=\"true\", read the drawn result afterwards (a Render watch or step), "
+                                      "or declare <Load> when frame time is the test",
+                                      _sourcePath } );
+        }
         return {};
     }
 
-    expected<void> AutomationScenario::parse( string_view xmlText, string_view sourceName )
+    expected<void> AutomationScenario::parse( string_view xmlText, string_view sourceName, const AutomationLoadRequest& loadRequest )
     {
         expected<void> result{};
         if ( StagedRead::into( *this, [&]( AutomationScenario& staged )
         {
-            result = staged.parseDocument( xmlText, sourceName );
+            result = staged.parseDocument( xmlText, sourceName, loadRequest );
             return result.has_value();
         } ) == false )
             return result;
         return {};
     }
 
-    expected<void> AutomationScenario::parseDocument( string_view xmlText, string_view sourceName )
+    expected<void> AutomationScenario::parseDocument( string_view xmlText, string_view sourceName, const AutomationLoadRequest& loadRequest )
     {
         _sourcePath = sourceName.empty() ? string( "<memory>" ) : string( sourceName );
 
@@ -662,6 +865,20 @@ namespace sw
         const XMLNode root = doc.getRoot( nullptr );
         if ( root.isValid() == false || root.isNamed( "Scenario" ) == false )
             return unexpected( Error{ ErrorKind::InvalidArgument, "the root element must be <Scenario>", _sourcePath } );
+
+        // 규모를 먼저 정하고 루트와 자식의 값에서 자리 표시를 바꾼다 — 뒤의 읽기는 바뀐 글만 본다(단계는 평평해 자식 한 층이 전부다).
+        expected<void> loadRead = parseLoad( root, loadRequest );
+        if ( loadRead.has_value() == false )
+            return loadRead;
+        expected<void> rootExpanded = AutomationScaleText::expandAttributes( root, _testParams._loadScale );
+        if ( rootExpanded.has_value() == false )
+            return rootExpanded;
+        for ( const XMLNode child : root.children() )
+        {
+            expected<void> childExpanded = AutomationScaleText::expandAttributes( child, _testParams._loadScale );
+            if ( childExpanded.has_value() == false )
+                return childExpanded;
+        }
 
         // 루트 속성: 모르는 속성은 읽기 오류다(오타가 기본값으로 조용히 바뀌지 않게 한다).
         expected<void> rootRead = parseRoot( root );
@@ -677,32 +894,38 @@ namespace sw
             return lhs._frameIndex < rhs._frameIndex;
         } );
         // 부하 시나리오는 측정 창이 끝낸다 — `<Pass/>` 가 있으면 창이 닫히기 전에 프로세스가 끝나 보고가 없다.
+        const bool bLoad           = _testParams._load.has_value();
+        uint32     loadWindowCount = 0;
+        bool       bEveryStepKnown = true;
         for ( const AutomationStep& step : _listStep )
         {
-            for ( const AutomationAttribute& attribute : step._listAttribute )
+            if ( step.hasValueContaining( string{ kAutomationOutputFolder }.append( "/" ) ) ) // 시나리오 글 안의 직접 표기를 찾는다. 폴더 이름만 있는 값(열거 글)은 경로가 아니다
             {
-                if ( attribute._value.find( kAutomationOutputFolder ) != string::npos ) // 시나리오 글 안의 직접 표기를 찾는다(폴더 자신도 직접 표기다)
-                {
-                    return unexpected( Error{ ErrorKind::InvalidArgument,
-                                              "write the run's output folder as {out} (kAutomationOutputToken) - a literal path has no process suffix, so runs side by side (one per backend) "
-                                              "overwrite each other's files",
-                                              step.describe() } );
-                }
+                return unexpected( Error{ ErrorKind::InvalidArgument,
+                                          "write the run's output folder as {out} (kAutomationOutputToken) - a literal path has no process suffix, so runs side by side (one per backend) "
+                                          "overwrite each other's files",
+                                          step.describe() } );
             }
             const AutomationStepRegistration* pRegistration = AutomationStepRegistry::find( step._kind );
             if ( pRegistration == nullptr )
+            {
+                bEveryStepKnown = false;
                 continue;
-            const bool bLoad = _testParams._load.has_value();
+            }
             if ( bLoad && pRegistration->_bEndsWithPass )
                 return unexpected( Error{ ErrorKind::InvalidArgument, "a scenario with <Load> ends when its measurement window closes - remove <Pass/>", step.describe() } );
             if ( pRegistration->_bLoadWindowBegin == false )
                 continue;
-            if ( bLoad == false || _bLoadWindowByStep == SW_TRUE )
+            if ( bLoad == false || loadWindowCount > 0 )
                 return unexpected( Error{ ErrorKind::InvalidArgument, "<BeginLoadWindow/> needs <Load> and appears once", step.describe() } );
-            _bLoadWindowByStep = SW_TRUE;
+            ++loadWindowCount;
         }
+        // 창이 열리지 않으면 끝나지 않는다. 단계를 등록한 모듈이 없는 프로세스는 어느 단계가 창을 여는지 모르므로 묻지 않는다(시작 검사가 모르는 단계를 막는다).
+        const bool bWindowStepMissing = bEveryStepKnown && loadWindowCount == 0;
+        if ( bLoad && bWindowStepMissing )
+            return unexpected( Error{ ErrorKind::InvalidArgument, "<Load> needs one <BeginLoadWindow/> after the setup steps", _sourcePath } );
         // 프레임 시한은 적은 프레임(고정 대기 · 단계)만 센다 — 붙잡는 대기는 저마다 제 시한이 있다. 그래서 마지막 단계가 시한 밖이면 실행 전에 늘 지는 파일이다.
-        const bool bLastStepPastTimeout = _testParams._load.has_value() == false && _listStep.empty() == false && _listStep.back()._frameIndex > _timeoutFrames;
+        const bool bLastStepPastTimeout = bLoad == false && _listStep.empty() == false && _listStep.back()._frameIndex > _timeoutFrames;
         if ( bLastStepPastTimeout )
         {
             utf8 arrFrames[constant::buffer::kMax64]{};
@@ -717,30 +940,74 @@ namespace sw
     string AutomationTestParams::makeLaunchArguments() const
     {
         StringBuilder<constant::buffer::kMax256> arguments;
-        for ( const AutomationAttribute& variable : _listLaunchVariable )
+        for ( const NamedText& variable : _listLaunchVariable )
         {
             arguments.appendFormat( "%#%#=%#", arguments.size() == 0 ? "-" : " -", variable._name, variable._value );
         }
         return arguments.toString();
     }
 
-    expected<void> AutomationScenario::parseLoad( const XMLNode& node )
+    expected<uint32> AutomationLoad::selectScale( uint32 requestedScale ) const
     {
+        uint64 previous = 0;
+        uint64 selected = 0;
+        for ( const string& scaleText : StringUtil::splitToStrings( _scales, ",", StringSplitParams{ ._bTrim = true } ) )
+        {
+            uint64     scale      = 0;
+            const bool bAscending = StringUtil::parseDecimalDigits( scaleText, scale, MathUtil::kMaxInt32 ) && scale > previous;
+            if ( bAscending == false )
+                return unexpected( Error{ ErrorKind::InvalidArgument, "<Load scales> must be positive whole numbers in ascending order (comma separated)", _scales } );
+            const bool bWanted = requestedScale == 0 ? previous == 0 : scale == requestedScale;
+            if ( bWanted )
+                selected = scale;
+            previous = scale;
+        }
+        if ( selected == 0 )
+            return unexpected( Error{ ErrorKind::InvalidArgument, "the requested scale is not in <Load scales>", to_string( requestedScale ) }.appendDetail( " not in " ).appendDetail( _scales ) );
+        return static_cast<uint32>( selected );
+    }
+
+    vector<uint32> AutomationLoad::collectRemainingScales( const AutomationLoadRequest& request ) const
+    {
+        vector<uint32> listLater;
+        if ( request._scale != 0 || request._bCheckOnly )
+            return listLater;
+        const vector<string> listScaleText = StringUtil::splitToStrings( _scales, ",", StringSplitParams{ ._bTrim = true } );
+        for ( size_t index = 1; index < listScaleText.size(); ++index )
+        {
+            uint64 scale = 0;
+            if ( StringUtil::parseDecimalDigits( listScaleText[index], scale, MathUtil::kMaxInt32 ) ) // 모양은 읽을 때 `selectScale` 이 검사했다
+                listLater.push_back( static_cast<uint32>( scale ) );
+        }
+        return listLater;
+    }
+
+    expected<void> AutomationScenario::parseLoad( const XMLNode& root, const AutomationLoadRequest& loadRequest )
+    {
+        const XMLNode node = root.findChild( "Load" );
+        if ( node.isValid() == false )
+        {
+            if ( loadRequest._scale != 0 || loadRequest._frames != 0 )
+                return unexpected( Error{ ErrorKind::InvalidArgument, "a load scale or frame count was given but the scenario has no <Load>", _sourcePath } );
+            return {};
+        }
+        if ( node.findNextSibling( "Load" ).isValid() )
+            return unexpected( Error{ ErrorKind::AlreadyExists, "only one <Load> may sit under <Scenario>", _sourcePath } );
         expected<AutomationLoad> load = AutomationScenarioInternal::readElement<AutomationLoad>( node );
         if ( load.has_value() == false )
             return unexpected( load.error() );
-        if ( load->_duration <= Duration::zero() )
-            return unexpected( Error{ ErrorKind::InvalidArgument, "<Load> needs duration > 0 (the measurement window)" } );
-        if ( load->_network.empty() == false )
-        {
-            NetEmulationPresetTable presetTable;
-            const DataPath&         presetPath = engine::getSubsystem<EngineDefaultAssets>()._netEmulationPresets;
-            if ( presetTable.loadFromAsset( AssetID{ presetPath.get() } ) == false )
-                return unexpected( Error{ ErrorKind::NotFound, "<Load network> presets could not be read", presetPath.get() } );
-            if ( presetTable.findPreset( load->_network ) == nullptr )
-                return unexpected( Error{ ErrorKind::NotFound, "<Load> names an unknown network preset", load->_network }.appendDetail( " (" ).appendDetail( presetTable.makePresetNames() ).appendDetail( ")" ) );
-        }
-        _testParams._load = std::move( *load );
+        const vector<string> listScope     = StringUtil::splitToStrings( load->_scope, ",", StringSplitParams{ ._bTrim = true } );
+        const bool           bScopesFilled = listScope.empty() == false && VectorUtil::allOf( listScope, []( const string& scopeName )
+        { return scopeName.empty() == false; } );
+        if ( bScopesFilled == false )
+            return unexpected( Error{ ErrorKind::InvalidArgument, "<Load scope> needs profile scope names without empty items (comma separated)", load->_scope } );
+        const expected<uint32> scale = load->selectScale( loadRequest._scale );
+        if ( scale.has_value() == false )
+            return unexpected( scale.error() );
+        if ( loadRequest._frames != 0 )
+            load->_frames = loadRequest._frames;
+        _testParams._loadScale = *scale;
+        _testParams._load      = std::move( *load );
         return {};
     }
 } // namespace sw

@@ -14,13 +14,13 @@ SW_TEST_FILE_BEGIN( TestEditorScenarioRecord )
 SW_TEST_CASE( EditorScenarioRecordTest, StartWhileRecordingIsRefused )
 {
     sw::editor::EditorScenarioRecordSubsystem recorder;
-    SW_REQUIRE_TRUE( recorder.start( "Saved/Automation/Recorded/first.scenario.xml" ).has_value() );
+    SW_REQUIRE_TRUE( recorder.start( "Automation/Recorded/first.scenario.xml" ).has_value() );
     SW_EXPECT_TRUE( recorder.isRecording() );
 
-    const sw::expected<void> second = recorder.start( "Saved/Automation/Recorded/second.scenario.xml" );
+    const sw::expected<void> second = recorder.start( "Automation/Recorded/second.scenario.xml" );
     SW_EXPECT_FALSE( second.has_value() );
     SW_EXPECT_TRUE( recorder.isRecording() );
-    SW_EXPECT_TRUE( recorder.getOutputPath() == "Saved/Automation/Recorded/first.scenario.xml" );
+    SW_EXPECT_TRUE( recorder.getOutputPath() == "Automation/Recorded/first.scenario.xml" );
 }
 
 SW_TEST_FILE_END()

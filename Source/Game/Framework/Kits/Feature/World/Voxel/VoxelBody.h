@@ -46,10 +46,7 @@ namespace sw
         PROPERTY( Required, Min = 0.001, Units = s )
         Duration _maxStep{}; ///< 한 걸음의 최대 시간이다. 빠르게 떨어져도 블록을 뚫지 않게 한다
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class VoxelBody
      * @brief 발 가운데 위치(`_position`)를 가진 상자 몸입니다. 축마다 따로(Y, X, Z 순서로) 움직이고, 단단한 블록에 닿으면 그 축의 속도를 0으로 둡니다.
@@ -90,6 +87,8 @@ namespace sw
         bool overlapsBlock( const VoxelCoord& coord ) const;
         /** @brief 몸 위치 @p position 이 단단한 블록과 겹치면 true 입니다. */
         bool isBlockedAt( const VoxelWorld& world, const float3& position ) const;
+        /** @brief 지금 자리가 블록에 묻혀 있으면 겹치지 않는 높이까지 위로 올립니다. 월드를 통째로 바꾼 뒤(섬 불러오기)에 부릅니다. */
+        void liftOutOfBlocks( const VoxelWorld& world );
 
         const float3& getPosition() const { return _position; }
         float3        getEyePosition() const { return float3{ _position._x, _position._y + _settings._eyeHeight, _position._z }; }

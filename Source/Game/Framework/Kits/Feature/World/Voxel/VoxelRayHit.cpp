@@ -3,7 +3,6 @@
 #include "Game/Framework/Kits/Feature/World/Voxel/VoxelRayHit.h"
 
 #include "Core/Math/MathUtil.h"
-#include "Core/Spatial/GridTopology.h"
 
 #include "Game/Framework/Kits/Feature/World/Voxel/VoxelWorld.h"
 
@@ -11,7 +10,7 @@ namespace sw
 {
     namespace
     {
-        struct VoxelRaycastInternal
+        struct VoxelRayHitInternal
         {
             /** @brief 한 축의 걸음 준비 값입니다. 다음 셀 경계까지의 t 와 셀 하나를 건너는 t 를 가집니다. */
             static void prepareAxis( float32 origin, float32 direction, int32 cell, int32& outStep, float32& outNextT, float32& outDeltaT )
@@ -43,10 +42,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     bool VoxelRayHit::raycast( const VoxelWorld& world, const float3& origin, const float3& direction, float32 maxDistance, VoxelRayHit& outHit, bool bHitNonSolid )
     {
         const float32 length = direction.getLength();
@@ -54,8 +50,7 @@ namespace sw
             return false;
         const float3 dir = direction * ( 1.0f / length );
 
-        VoxelCoord cell{ GridTopology::floorToCoordinate( origin._x ), GridTopology::floorToCoordinate( origin._y ),
-                         GridTopology::floorToCoordinate( origin._z ) };
+        VoxelCoord cell   = VoxelCoord::fromPosition( origin );
         int32      stepX  = 0;
         int32      stepY  = 0;
         int32      stepZ  = 0;
@@ -65,9 +60,9 @@ namespace sw
         float32    deltaX = 0.0f;
         float32    deltaY = 0.0f;
         float32    deltaZ = 0.0f;
-        VoxelRaycastInternal::prepareAxis( origin._x, dir._x, cell._x, stepX, nextX, deltaX );
-        VoxelRaycastInternal::prepareAxis( origin._y, dir._y, cell._y, stepY, nextY, deltaY );
-        VoxelRaycastInternal::prepareAxis( origin._z, dir._z, cell._z, stepZ, nextZ, deltaZ );
+        VoxelRayHitInternal::prepareAxis( origin._x, dir._x, cell._x, stepX, nextX, deltaX );
+        VoxelRayHitInternal::prepareAxis( origin._y, dir._y, cell._y, stepY, nextY, deltaY );
+        VoxelRayHitInternal::prepareAxis( origin._z, dir._z, cell._z, stepZ, nextZ, deltaZ );
 
         VoxelCoord previous = cell;
         VoxelCoord normal{};
@@ -75,7 +70,7 @@ namespace sw
         while ( distance <= maxDistance )
         {
             const VoxelBlockIndex block = world.getBlock( cell );
-            if ( VoxelRaycastInternal::isStopBlock( world, block, bHitNonSolid ) )
+            if ( VoxelRayHitInternal::isStopBlock( world, block, bHitNonSolid ) )
             {
                 outHit._block      = cell;
                 outHit._previous   = previous;

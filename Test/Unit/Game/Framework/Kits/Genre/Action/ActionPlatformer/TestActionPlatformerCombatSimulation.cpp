@@ -1,6 +1,7 @@
 #include "pch.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Math/MathUtil.h"
 
 #include "Engine/Data/Serialization/Serializer/Archive.h"
 
@@ -14,13 +15,12 @@
 #include "Unit/Engine/Data/Serialization/Serializer/StateBytesTestUtil.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 
-#include <cstring>
 #include <limits>
 
 SW_TEST_FILE_BEGIN( TestActionPlatformerCombatSimulation )
 
 // ActionCombatSimulationTest — 플랫포머 싸움: 콤보 잇기(캔슬 창 · 공격 기억 · 끝난 뒤 시작), 히트스톱이 세상을 멈춤, 패리 반사 경계, 탄 수명 · 벽 · 맞은 탄 꺼내기, 총, 상태 왕복과 깨진 탄 거절.
-// 결함: 기술 표에 없는 기술을 든 콤보가 공격을 말없이 삼킴 · 음수 반경이 맞음 · 겹치는 탄 id · 수치가 깨진 탄을 받음. 키트 Game_ActionPlatformer(nogpu).
+// 결함: 기술 표에 없는 기술을 든 콤보가 공격을 말없이 삼킴(이제 기술 표 읽기가 거절) · 음수 반경이 맞음 · 겹치는 탄 id · 수치가 깨진 탄을 받음. 키트 Game_ActionPlatformer(nogpu).
 
 namespace
 {
@@ -28,10 +28,6 @@ namespace
   <Motor halfExtents="0.35,0.45" runSpeed="7" groundAcceleration="70" airAcceleration="40" jumpHeight="3.2" timeToApex="0.38" fallGravityScale="1.6" jumpCutRatio="0.45" maxFallSpeed="18" coyoteTime="0.1" jumpBufferTime="0.12" wallSlideSpeed="2.5" wallJumpSpeedX="7.5" wallJumpSpeedY="12" wallJumpLockTime="0.15" dashSpeed="18" dashDuration="0.15" dashCooldown="0.3" climbSpeed="4" dropThroughTime="0.25" dashEndSpeedScale="0.4" climbJumpScale="0.8" climbSideScale="0.5" moveDeadzone="0.1" extraJumpCount="0" airDashCount="1" wallJump="true"/>
   <Grading><Grade id="S" min="90"/></Grading>
   <Defense reflectRadius="2" reflectSpeed="2" reflectDamage="3" reflectTime="0.0666"><Cue kind="Parried" hitstop="0.0834"/></Defense>
-  <Combo id="sword" moves="slash1,slash2" buffer="3"/>
-  <Combo id="long" moves="heavy" buffer="3"/>
-  <Combo id="ghost" moves="slash1,missing" buffer="3"/>
-  <Combo id="spear" moves="slash2" buffer="3" switchMove="heavy" switchCooldown="5"/>
 </ActionPlatformer>)";
 
     // slash1 전체 6 프레임(캔슬 창 2..6), slash2 전체 2 프레임, heavy 전체 9 프레임.
@@ -39,6 +35,9 @@ namespace
   <Move id="slash1" startup="2" active="1" recovery="4" hitstop="3"><Cancel from="2" to="6" moves="slash2,heavy"/></Move>
   <Move id="slash2" startup="1" active="1" recovery="1"/>
   <Move id="heavy" startup="1" active="1" recovery="8"/>
+  <Combo id="sword" moves="slash1,slash2" buffer="3"/>
+  <Combo id="long" moves="heavy" buffer="3"/>
+  <Combo id="spear" moves="slash2" buffer="3" switchMove="heavy" switchCooldown="5"/>
 </MoveCatalog>)";
 
     const sw::hashed_string kSword{ "sword" };
@@ -47,15 +46,15 @@ namespace
     const sw::hashed_string kSlash2{ "slash2" };
 
     const sw::float2  kRigPlayer{ 0.0f, 0.0f };
-    constexpr float32 kRigTolerance = 1.0e-3f;
+    constexpr float32 kRigTolerance = sw::MathUtil::kCoarseEpsilon;
 
     struct ActionCombatSimulationTestUtil
     {
         /** @brief `PROPERTY( RuntimeState )` 칸(`_hitStop` · `_comboIndex` · `_gun`)을 읽습니다. */
-        static int32 getHitstopFrames( const sw::ActionPlatformerCombatSimulation& sim ) { return sw::test::ReflectedFieldRead::read<sw::HitStopClock>( sim, "_hitStop" ).getRemaining(); }
-        static bool  isParryActive( const sw::ActionPlatformerCombatSimulation& sim ) { return sim.getDefense().isReflectActive(); }
-        static int32 getComboIndex( const sw::ActionPlatformerCombatSimulation& sim ) { return sw::test::ReflectedFieldRead::read<int32>( sim, "_comboIndex" ); }
-        static const sw::WeaponState& getGun( const sw::ActionPlatformerCombatSimulation& sim ) { return sw::test::ReflectedFieldRead::readReference<sw::WeaponState>( sim, "_gun" ); }
+        static int32 getHitstopFrames( const sw::ActionPlatformerCombatSimulation& simulation ) { return sw::test::ReflectedFieldRead::read<sw::HitStopClock>( simulation, "_hitStop" ).getRemaining(); }
+        static bool  isParryActive( const sw::ActionPlatformerCombatSimulation& simulation ) { return simulation.getDefense().isReflectActive(); }
+        static int32 getComboIndex( const sw::ActionPlatformerCombatSimulation& simulation ) { return sw::test::ReflectedFieldRead::read<int32>( simulation, "_comboIndex" ); }
+        static const sw::WeaponState& getGun( const sw::ActionPlatformerCombatSimulation& simulation ) { return sw::test::ReflectedFieldRead::readReference<sw::WeaponState>( simulation, "_gun" ); }
 
         static sw::ProjectileState makeShot( const sw::float2& position, const sw::float2& velocity, int32 team = sw::ActionPlatformerCombatSimulation::kEnemyTeam, float32 damage = 5.0f,
                                              sw::Duration lifetimeSeconds = sw::Duration::fromSeconds( 3 ) )
@@ -231,11 +230,17 @@ SW_TEST_CASE( ActionCombatSimulationTest, AttackBufferExpires )
 }
 
 /**
- * @brief [ActionCombatSimulationTest] 결함: 기술 표에 없는 기술을 든 콤보를 받아, 그 차례의 공격이 말없이 사라졌다. 모르는 콤보 · 기술 표 없음과 함께 초기화가 거절하고, 총과 패리는 그대로 쓴다
+ * @brief [ActionCombatSimulationTest] 결함: 기술 표에 없는 기술을 든 콤보를 받아, 그 차례의 공격이 말없이 사라졌다. 그런 콤보는 기술 표 읽기가 거절하고, 모르는 콤보는 초기화가 거절하며 총과 패리는 그대로 쓴다
  */
 SW_TEST_CASE( ActionCombatSimulationTest, ComboWithUnknownMoveIsRejected )
 {
-    SW_EXPECT_LOG( "ActionPlatformerCombatSimulation.ComboMoveUnknown" );
+    SW_EXPECT_LOG( "FrameData.ComboUnknownMove" );
+    SW_EXPECT_LOG( "FrameData.ComboNeedsMoves" );
+    sw::MoveCatalog broken;
+    SW_EXPECT_FALSE( broken.loadFromDetachedText( R"(<MoveCatalog><Move id="slash1"/><Combo id="empty"/></MoveCatalog>)", "ActionCombatSimulationTest" ) );
+    SW_EXPECT_FALSE( broken.loadFromDetachedText( R"(<MoveCatalog><Move id="slash1"/><Combo id="ghost" moves="slash1,missing"/></MoveCatalog>)", "ActionCombatSimulationTest" ) );
+    SW_EXPECT_FALSE( broken.loadFromDetachedText( R"(<MoveCatalog><Move id="slash1"/><Combo id="ghost" moves="slash1" switchMove="missing"/></MoveCatalog>)", "ActionCombatSimulationTest" ) );
+
     sw::ActionPlatformerCatalog catalog;
     SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kRigCatalogXML, "ActionCombatSimulationTest" ) );
     sw::MoveCatalog moves;
@@ -243,7 +248,6 @@ SW_TEST_CASE( ActionCombatSimulationTest, ComboWithUnknownMoveIsRejected )
 
     sw::ActionPlatformerCombatSimulation rig{ catalog, moves };
     SW_EXPECT_FALSE( rig.initialize( sw::hashed_string( "nothing" ) ) );
-    SW_EXPECT_FALSE( rig.initialize( sw::hashed_string( "ghost" ) ) );
 
     rig.pressAttack();
     rig.advanceFrame( ActionCombatSimulationTestUtil::getOpenMap(), kRigPlayer );
@@ -264,14 +268,14 @@ SW_TEST_CASE( ActionCombatSimulationTest, HitstopFreezesTheWorld )
     sw::ActionPlatformerCombatSimulation rig{ catalog, moves };
     SW_REQUIRE_TRUE( rig.initialize( kSword ) );
 
-    rig.registerMeleeContact( false ); // 기술이 없다
+    rig.onMeleeContact( false ); // 기술이 없다
     SW_EXPECT_FALSE( rig.isFrozen() );
 
     rig.pressAttack();
     rig.advanceFrame( ActionCombatSimulationTestUtil::getOpenMap(), kRigPlayer );
     (void)rig.spawnProjectile( ActionCombatSimulationTestUtil::makeShot( sw::float2{ 50.0f, 0.0f }, sw::float2{ 60.0f, 0.0f } ) );
     rig.pressGuard();
-    rig.registerMeleeContact( false );
+    rig.onMeleeContact( false );
     SW_EXPECT_TRUE( rig.isFrozen() );
     SW_EXPECT_EQUAL( 3, ActionCombatSimulationTestUtil::getHitstopFrames( rig ) );
 
@@ -328,7 +332,7 @@ SW_TEST_CASE( ActionCombatSimulationTest, ParryReflectsOnlyEnemyShotsInRadius )
     SW_EXPECT_NEAR( 5.0f, listShot[2]._damage, kRigTolerance );
 
     SW_EXPECT_EQUAL( 5, ActionCombatSimulationTestUtil::getHitstopFrames( rig ) );
-    rig.registerMeleeContact( false ); // 기술의 히트스톱 3 < 남은 5
+    rig.onMeleeContact( false ); // 기술의 히트스톱 3 < 남은 5
     SW_EXPECT_EQUAL( 5, ActionCombatSimulationTestUtil::getHitstopFrames( rig ) );
 
     sw::vector<sw::ActionPlatformerCombatEvent> listEvent;
@@ -348,7 +352,7 @@ SW_TEST_CASE( ActionCombatSimulationTest, ParryReflectsOnlyEnemyShotsInRadius )
         rig.advanceFrame( ActionCombatSimulationTestUtil::getOpenMap(), kRigPlayer );
     }
     SW_EXPECT_FALSE( rig.isFrozen() );
-    SW_EXPECT_FALSE( rig.getTimeline().isInHitstop() );
+    SW_EXPECT_FALSE( rig.getTimeline().isInHitStop() );
     SW_EXPECT_EQUAL( 1, rig.getTimeline().getFrame() );
 }
 
@@ -403,6 +407,86 @@ SW_TEST_CASE( ActionCombatSimulationTest, ProjectilesExpireAndHitWalls )
     (void)open.spawnProjectile( ActionCombatSimulationTestUtil::makeShot( start, fast ) );
     open.advanceFrame( ActionCombatSimulationTestUtil::getOpenMap(), kRigPlayer );
     SW_EXPECT_EQUAL( size_t( 1 ), open.getProjectiles().size() );
+}
+
+/**
+ * @brief [ActionCombatSimulationTest] 결함: 선분 끝 칸만 봐 한 프레임에 두 칸을 나는 탄이 얇은 벽을 건너뛰었다. 지나는 칸을 차례로 밟아 처음 만난 벽 면에서 멈춘다
+ */
+SW_TEST_CASE( ActionCombatSimulationTest, FastShotStopsAtTheThinWall )
+{
+    sw::PlatformTileMap map;
+    SW_REQUIRE_TRUE( map.loadFromDetachedText( "      \n  #   \n      \n", 1.0f, sw::float2{ 0.0f, 0.0f } ) );
+    const sw::optional<sw::PlatformTileHit> right = map.findSolidOnSegment( sw::float2{ 0.5f, 1.5f }, sw::float2{ 5.5f, 1.5f } );
+    SW_REQUIRE_TRUE( right.has_value() );
+    SW_EXPECT_NEAR( 2.0f, right->_position._x, kRigTolerance );
+    SW_EXPECT_NEAR( -1.0f, right->_normal._x, kRigTolerance );
+    const sw::optional<sw::PlatformTileHit> down = map.findSolidOnSegment( sw::float2{ 2.5f, 2.5f }, sw::float2{ 2.5f, 0.5f } );
+    SW_REQUIRE_TRUE( down.has_value() );
+    SW_EXPECT_NEAR( 2.0f, down->_position._y, kRigTolerance );
+    SW_EXPECT_NEAR( 1.0f, down->_normal._y, kRigTolerance );
+    SW_EXPECT_FALSE( map.findSolidOnSegment( sw::float2{ 0.5f, 2.5f }, sw::float2{ 5.5f, 2.5f } ).has_value() );    // 벽 위를 지난다
+    SW_EXPECT_FALSE( map.findSolidOnSegment( sw::float2{ 0.5f, 0.5f }, sw::float2{ 0.5f, -500.0f } ).has_value() ); // 아래쪽 밖은 구덩이다
+    const sw::optional<sw::PlatformTileHit> inside = map.findSolidOnSegment( sw::float2{ 2.5f, 1.5f }, sw::float2{ 5.5f, 1.5f } );
+    SW_REQUIRE_TRUE( inside.has_value() );
+    SW_EXPECT_NEAR( 0.0f, inside->_normal.getLength(), kRigTolerance );
+
+    sw::ActionPlatformerCatalog catalog;
+    sw::MoveCatalog             moves;
+    SW_REQUIRE_TRUE( ActionCombatSimulationTestUtil::loadRigData( catalog, moves ) );
+    sw::ActionPlatformerCombatSimulation rig{ catalog, moves };
+    (void)rig.spawnProjectile( ActionCombatSimulationTestUtil::makeShot( sw::float2{ 1.5f, 1.5f }, sw::float2{ 120.0f, 0.0f } ) ); // 한 프레임에 1.5 → 3.5
+    rig.advanceFrame( map, kRigPlayer );
+    SW_EXPECT_TRUE( rig.getProjectiles().empty() );
+}
+
+/**
+ * @brief [ActionCombatSimulationTest] 결함: 탄의 끝 자리만 봐 한 프레임에 몸을 지나친 탄이 맞지 않았다. 지난 길이 몸에 닿으면 맞고, 몸을 지난 뒤 같은 프레임에 벽에서 끝난 탄도 맞으며 한 번만 맞는다
+ */
+SW_TEST_CASE( ActionCombatSimulationTest, FastShotHitsTheBodyItPassed )
+{
+    sw::ActionPlatformerCatalog catalog;
+    sw::MoveCatalog             moves;
+    SW_REQUIRE_TRUE( ActionCombatSimulationTestUtil::loadRigData( catalog, moves ) );
+    sw::ActionPlatformerCombatSimulation rig{ catalog, moves };
+    sw::vector<sw::ProjectileState>      listHit;
+    (void)rig.spawnProjectile( ActionCombatSimulationTestUtil::makeShot( sw::float2{ 5.0f, 0.0f }, sw::float2{ -600.0f, 0.0f } ) ); // 한 프레임에 5 → -5
+    rig.advanceFrame( ActionCombatSimulationTestUtil::getOpenMap(), kRigPlayer );
+    SW_EXPECT_EQUAL( 0, rig.takeProjectileHits( sw::ActionPlatformerCombatSimulation::kEnemyTeam, sw::float2{ 0.0f, 1.0f }, 0.5f, listHit ) );
+    SW_EXPECT_EQUAL( 1, rig.takeProjectileHits( sw::ActionPlatformerCombatSimulation::kEnemyTeam, kRigPlayer, 0.5f, listHit ) );
+    SW_EXPECT_TRUE( rig.getProjectiles().empty() );
+
+    sw::PlatformTileMap map;
+    SW_REQUIRE_TRUE( map.loadFromDetachedText( "      \n    # \n      \n", 1.0f, sw::float2{ 0.0f, 0.0f } ) );
+    const sw::float2 body{ 2.5f, 1.5f };
+    (void)rig.spawnProjectile( ActionCombatSimulationTestUtil::makeShot( sw::float2{ 0.5f, 1.5f }, sw::float2{ 300.0f, 0.0f } ) ); // 한 프레임에 0.5 → 벽(4)
+    rig.advanceFrame( map, kRigPlayer );
+    SW_EXPECT_TRUE( rig.getProjectiles().empty() );
+    SW_EXPECT_EQUAL( 1, rig.takeProjectileHits( sw::ActionPlatformerCombatSimulation::kEnemyTeam, body, 0.5f, listHit ) );
+    SW_EXPECT_EQUAL( 0, rig.takeProjectileHits( sw::ActionPlatformerCombatSimulation::kEnemyTeam, body, 0.5f, listHit ) );
+}
+
+/**
+ * @brief [ActionCombatSimulationTest] 결함: 쓰러진 뒤 다시 선 몸이 옛 휘두름을 이어 갔다. 동작을 끊으면 기술 · 기억한 공격 · 패리 · 히트스톱이 사라지고 날던 탄은 그대로다
+ */
+SW_TEST_CASE( ActionCombatSimulationTest, CancelActionsDropsTheSwingAndKeepsShots )
+{
+    sw::ActionPlatformerCatalog catalog;
+    sw::MoveCatalog             moves;
+    SW_REQUIRE_TRUE( ActionCombatSimulationTestUtil::loadRigData( catalog, moves ) );
+    sw::ActionPlatformerCombatSimulation rig{ catalog, moves };
+    SW_REQUIRE_TRUE( rig.initialize( kSword ) );
+    (void)rig.spawnProjectile( ActionCombatSimulationTestUtil::makeShot( sw::float2{ 50.0f, 0.0f }, sw::float2{} ) );
+    rig.pressAttack();
+    rig.advanceFrame( ActionCombatSimulationTestUtil::getOpenMap(), kRigPlayer );
+    rig.pressAttack();
+    rig.pressGuard();
+    rig.onMeleeContact( false );
+    rig.cancelActions();
+    SW_EXPECT_FALSE( rig.isFrozen() );
+    SW_EXPECT_FALSE( ActionCombatSimulationTestUtil::isParryActive( rig ) );
+    rig.advanceFrame( ActionCombatSimulationTestUtil::getOpenMap(), kRigPlayer );
+    SW_EXPECT_FALSE( rig.getTimeline().isPlaying() );
+    SW_EXPECT_EQUAL( size_t( 1 ), rig.getProjectiles().size() );
 }
 
 /**
@@ -513,9 +597,9 @@ SW_TEST_CASE( ActionCombatSimulationTest, StateRoundTripResumesIdentically )
     sw::Archive forNoGun( written.getData(), written.getSize() );
     SW_EXPECT_FALSE( noGun.readState( forNoGun ) );
 
-    sw::ActionPlatformerCatalog otherCatalog;
-    SW_REQUIRE_TRUE( otherCatalog.loadFromDetachedText( R"(<ActionPlatformer><Motor halfExtents="0.35,0.45" runSpeed="7" groundAcceleration="70" airAcceleration="40" jumpHeight="3.2" timeToApex="0.38" fallGravityScale="1.6" jumpCutRatio="0.45" maxFallSpeed="18" coyoteTime="0.1" jumpBufferTime="0.12" wallSlideSpeed="2.5" wallJumpSpeedX="7.5" wallJumpSpeedY="12" wallJumpLockTime="0.15" dashSpeed="18" dashDuration="0.15" dashCooldown="0.3" climbSpeed="4" dropThroughTime="0.25" dashEndSpeedScale="0.4" climbJumpScale="0.8" climbSideScale="0.5" moveDeadzone="0.1" extraJumpCount="0" airDashCount="1" wallJump="true"/><Grading><Grade id="S" min="90"/></Grading></ActionPlatformer>)", "other" ) );
-    sw::ActionPlatformerCombatSimulation otherCombo{ otherCatalog, moves };
+    sw::MoveCatalog otherMoves; // 콤보 sword 가 없는 기술 표
+    SW_REQUIRE_TRUE( otherMoves.loadFromDetachedText( R"(<MoveCatalog><Move id="slash1" startup="2" active="1" recovery="4"/></MoveCatalog>)", "ActionCombatSimulationTest" ) );
+    sw::ActionPlatformerCombatSimulation otherCombo{ catalog, otherMoves };
     SW_EXPECT_FALSE( otherCombo.initialize( kSword ) );
     SW_REQUIRE_TRUE( otherCombo.equipGun( gun, pellet, 0, sw::WorldSeed::makeFixed( 1u ) ) );
     sw::Archive forOther( written.getData(), written.getSize() );
@@ -567,7 +651,7 @@ SW_TEST_CASE( ActionCombatSimulationTest, ReadRejectsBrokenProjectiles )
     const size_t projectileEnd = sw::StateIO::kReflectedHeaderBytes + 4 + 4 + ProjectileAt::kNameLength;
     SW_REQUIRE_TRUE( size > projectileEnd );
     uint32 writtenID = 0;
-    std::memcpy( &writtenID, written.getData() + projectileEnd - ProjectileAt::kID, sizeof( writtenID ) );
+    sw::Memory::copy( &writtenID, written.getData() + projectileEnd - ProjectileAt::kID, sizeof( writtenID ) );
     SW_REQUIRE_EQUAL( uint32( 1 ), writtenID ); // 자리 계산이 맞는지 본다 — 틀리면 아래 거절이 다른 까닭으로 거짓 통과한다
 
     sw::ActionPlatformerCombatSimulation target{ catalog, moves };
@@ -575,7 +659,7 @@ SW_TEST_CASE( ActionCombatSimulationTest, ReadRejectsBrokenProjectiles )
     const auto expectRejected = [&]( size_t offsetFromEnd, const void* pValue, size_t valueSize )
     {
         sw::vector<uint8> listByte( written.getData(), written.getData() + size );
-        std::memcpy( listByte.data() + projectileEnd - offsetFromEnd, pValue, valueSize );
+        sw::Memory::copy( listByte.data() + projectileEnd - offsetFromEnd, pValue, valueSize );
         sw::Archive reading( listByte.data(), listByte.size() );
         SW_EXPECT_FALSE( target.readState( reading ) );
         SW_EXPECT_TRUE( target.getProjectiles().empty() );

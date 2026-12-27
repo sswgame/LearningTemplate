@@ -7,7 +7,7 @@
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 
-#include "Game/Framework/Runtime/Gameplay/Gimmick/Combat/KickShellComponent.h"
+#include "Game/Framework/Runtime/Gameplay/Gimmick/Combat/KickableShellComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Gimmick/Combat/StompTargetComponent.h"
 
 #include "Framework/TestCaseRegistration.h"
@@ -30,12 +30,12 @@ SW_TEST_CASE( StompTest, OnlyFallingBodiesBounce )
 /** @brief [KickShellTest] 걷는 것은 위에서만 멈추고, 멈춘 것은 어디서든 차이며, 미끄러지는 것은 밟아야 멈춘다 */
 SW_TEST_CASE( KickShellTest, TouchTable )
 {
-    SW_EXPECT_TRUE( KickShellComponent::computeTouch( KickShellState::Walking, true ) == KickShellTouch::Stomp );
-    SW_EXPECT_TRUE( KickShellComponent::computeTouch( KickShellState::Walking, false ) == KickShellTouch::Damage );
-    SW_EXPECT_TRUE( KickShellComponent::computeTouch( KickShellState::Idle, false ) == KickShellTouch::Kick );
-    SW_EXPECT_TRUE( KickShellComponent::computeTouch( KickShellState::Idle, true ) == KickShellTouch::Kick );
-    SW_EXPECT_TRUE( KickShellComponent::computeTouch( KickShellState::Sliding, true ) == KickShellTouch::Stop );
-    SW_EXPECT_TRUE( KickShellComponent::computeTouch( KickShellState::Sliding, false ) == KickShellTouch::Damage );
+    SW_EXPECT_TRUE( KickableShellComponent::computeTouch( KickShellState::Walking, true ) == KickShellTouch::Stomp );
+    SW_EXPECT_TRUE( KickableShellComponent::computeTouch( KickShellState::Walking, false ) == KickShellTouch::Damage );
+    SW_EXPECT_TRUE( KickableShellComponent::computeTouch( KickShellState::Idle, false ) == KickShellTouch::Kick );
+    SW_EXPECT_TRUE( KickableShellComponent::computeTouch( KickShellState::Idle, true ) == KickShellTouch::Kick );
+    SW_EXPECT_TRUE( KickableShellComponent::computeTouch( KickShellState::Sliding, true ) == KickShellTouch::Stop );
+    SW_EXPECT_TRUE( KickableShellComponent::computeTouch( KickShellState::Sliding, false ) == KickShellTouch::Damage );
 }
 
 /** @brief [KickShellTest] 밟고 옆에서 차면 찬 쪽 반대로 미끄러진다 */
@@ -46,7 +46,7 @@ SW_TEST_CASE( KickShellTest, StompThenKickSlidesAway )
     GameObject* const         pKicker      = manager.createGameObject( hashed_string( "Kicker" ) );
     SceneComponent* const     pShellRoot   = pShellObject->addComponent<SceneComponent>();
     SceneComponent* const     pKickerRoot  = pKicker->addComponent<SceneComponent>();
-    KickShellComponent* const pShell       = pShellObject->addComponent<KickShellComponent>();
+    KickableShellComponent* const pShell       = pShellObject->addComponent<KickableShellComponent>();
     manager.beginPlay();
 
     pKickerRoot->setLocalPosition( float3{ 0.0f, 1.0f, 0.0f } );

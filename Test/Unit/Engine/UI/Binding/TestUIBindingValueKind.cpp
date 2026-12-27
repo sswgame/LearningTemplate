@@ -1,4 +1,4 @@
-// ReflectBuiltinClass — UI 바인딩의 값 종류는 내장 타입 표의 갈래에서 나온다. 성분이 하나인 압축 타입은 숫자 바인딩이고 여럿이면 그 밖이다(nogpu).
+// ReflectBuiltinKind — UI 바인딩의 값 종류는 내장 타입 표의 갈래에서 나온다. 성분이 하나인 압축 타입은 숫자 바인딩이고 여럿이면 그 밖이다(nogpu).
 #include "pch.h"
 
 #include "Core/String/Name/hashed_string.h"
@@ -56,12 +56,12 @@ SW_TEST_CASE( UIBindingValueKindTest, IntegerWriteRejectsNonFiniteAndSaturates )
  */
 SW_TEST_CASE( UIBindingValueKindTest, KindFollowsTheBuiltinClass )
 {
-    SW_EXPECT_TRUE( ReflectBuiltinInfo::getBuiltinClass( ReflectBuiltinIndex::kunorm8 ) == ReflectBuiltinClass::Number );
-    SW_EXPECT_TRUE( ReflectBuiltinInfo::getBuiltinClass( ReflectBuiltinIndex::khalf ) == ReflectBuiltinClass::Number );
-    SW_EXPECT_TRUE( ReflectBuiltinInfo::getBuiltinClass( ReflectBuiltinIndex::khalf2 ) == ReflectBuiltinClass::Other );
-    SW_EXPECT_TRUE( ReflectBuiltinInfo::getBuiltinClass( ReflectBuiltinIndex::kfloat32 ) == ReflectBuiltinClass::Number );
-    SW_EXPECT_TRUE( ReflectBuiltinInfo::getBuiltinClass( ReflectBuiltinIndex::kbool ) == ReflectBuiltinClass::Bool );
-    SW_EXPECT_TRUE( ReflectBuiltinInfo::getBuiltinClass( ReflectBuiltinIndex::kstring ) == ReflectBuiltinClass::Text );
+    SW_EXPECT_TRUE( ReflectBuiltinInfo::getBuiltinKind( ReflectBuiltinIndex::kunorm8 ) == ReflectBuiltinKind::Number );
+    SW_EXPECT_TRUE( ReflectBuiltinInfo::getBuiltinKind( ReflectBuiltinIndex::khalf ) == ReflectBuiltinKind::Number );
+    SW_EXPECT_TRUE( ReflectBuiltinInfo::getBuiltinKind( ReflectBuiltinIndex::khalf2 ) == ReflectBuiltinKind::Other );
+    SW_EXPECT_TRUE( ReflectBuiltinInfo::getBuiltinKind( ReflectBuiltinIndex::kfloat32 ) == ReflectBuiltinKind::Number );
+    SW_EXPECT_TRUE( ReflectBuiltinInfo::getBuiltinKind( ReflectBuiltinIndex::kbool ) == ReflectBuiltinKind::Bool );
+    SW_EXPECT_TRUE( ReflectBuiltinInfo::getBuiltinKind( ReflectBuiltinIndex::kstring ) == ReflectBuiltinKind::Text );
 }
 
 /**
@@ -74,9 +74,9 @@ SW_TEST_CASE( UIBindingValueKindTest, EveryRowKindComesFromItsOwnClass )
     {
         const ReflectBuiltinIndex builtinIndex = static_cast<ReflectBuiltinIndex>( index );
         const hashed_string&      typeName     = ReflectBuiltinInfo::getBuiltinTypeName( builtinIndex );
-        const ReflectBuiltinClass kind         = ReflectBuiltinInfo::getBuiltinClass( builtinIndex );
+        const ReflectBuiltinKind kind         = ReflectBuiltinInfo::getBuiltinKind( builtinIndex );
         if ( ReflectBuiltinTraitTable::get( builtinIndex )._layout == ReflectBuiltinLayout::Number )
-            SW_EXPECT_TRUE_MSG( kind == ReflectBuiltinClass::Number, typeName.c_str() );
+            SW_EXPECT_TRUE_MSG( kind == ReflectBuiltinKind::Number, typeName.c_str() );
     }
 }
 

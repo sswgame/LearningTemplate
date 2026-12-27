@@ -5,6 +5,8 @@
  *          - `Period`: 걸음 수가 `1/rate`(내림)의 배수인 걸음마다 조우한다. 난수를 쓰지 않아 기록 재생 · 테스트에서 같은 걸음에 난다.
  *          - `Chance`: 걸음마다 `rate` 확률로 굴린다. 난수는 부르는 쪽 것을 받는다(세이브가 그 난수를 싣는다).
  *          - 두 방식 모두 rate 0 이하는 끄는 값, 1 이상은 매 걸음이다. 조우 뒤 `_graceSteps` 걸음 동안은 굴리지 않는다(난수도 쓰지 않는다).
+ *          - `Range`: 조우 사이 걸음 수를 [`_minSteps`, `_maxSteps`] 에서 뽑아 그만큼 걸으면 조우한다(걸은 거리로 정하는 3D 필드 조우 — 너무 일찍도 너무 늦게도 나지 않는다).
+ *            뽑은 수는 씨앗과 지난 조우가 난 걸음의 함수라 셈에 칸을 더하지 않고 난수 수열도 쓰지 않는다. `_maxSteps` 0 이하는 끄는 값이다.
  */
 #pragma once
 #include "Core/Base/Macros.h"
@@ -21,22 +23,20 @@ namespace sw
     {
         Period = 0, ///< 결정적 주기(`1/rate` 걸음마다)
         Chance,     ///< 걸음마다 확률
+        Range,      ///< 조우 사이 걸음 수를 범위에서 뽑는다(걸은 거리)
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 조우 규칙 한 벌입니다. 값은 게임 데이터(지역 표 · 이동 설정)가 정합니다. */
     struct StepEncounterRule
     {
         StepEncounterMode _mode{ StepEncounterMode::Chance };
-        float32           _rate{ 0.0f };    ///< 0 이하는 끄고, 1 이상은 매 걸음이다
+        float32           _rate{ 0.0f };    ///< `Period` · `Chance`: 0 이하는 끄고, 1 이상은 매 걸음이다
         int32             _graceSteps{ 0 }; ///< 조우한 뒤 이 걸음 수까지는 굴리지 않는다
+        int32             _minSteps{ 0 };   ///< `Range`: 조우 사이 걸음 수의 하한
+        int32             _maxSteps{ 0 };   ///< `Range`: 조우 사이 걸음 수의 상한. 0 이하는 끈다
+        uint32            _seed{ 0 };       ///< `Range`: 걸음 수를 뽑는 씨앗(씨앗 · 걸음이 같으면 같은 걸음에서 조우한다)
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class StepEncounterCounter
      * @brief 걸음 수와 조우 뒤 걸음 수를 세고 규칙으로 이번 걸음의 조우를 정합니다. 시드 · 걸음이 같으면 같은 걸음에서 조우합니다.
@@ -58,7 +58,7 @@ namespace sw
         void advance();
         /**
          * @brief 이번 걸음(`advance` 뒤)에 조우하는지 정합니다. 셈은 바꾸지 않습니다 — 조우를 받아들이면 `markEncounter` 를 부릅니다.
-         * @param pRandom `Chance` 이면 필수(없으면 단언), `Period` 이면 쓰지 않습니다.
+         * @param pRandom `Chance` 이면 필수(없으면 단언), `Period` · `Range` 이면 쓰지 않습니다.
          */
         [[nodiscard]] bool roll( const StepEncounterRule& rule, DeterministicRandom32* pRandom ) const;
         /** @brief 조우했음을 적고 유예를 처음부터 셉니다. 마을에서 나왔을 때 · 성수를 썼을 때 유예를 다시 셀 때도 부릅니다. */

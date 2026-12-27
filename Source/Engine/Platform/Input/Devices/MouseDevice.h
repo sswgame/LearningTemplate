@@ -22,7 +22,7 @@ namespace sw
     {
         None = 0,
         ConfinedToWindow,
-        LockedInCenter
+        LockedInCenter,
     };
 
     /**
@@ -57,6 +57,8 @@ namespace sw
         void onEventsDispatched( float32 deltaTime ) override;
         void onFrameEnd() override;
         void resetState() override;
+        void hideFrameEdges() override;
+        void restoreFrameEdges() override;
 
         bool isControlDown( uint16 controlIndex ) const override;
         bool wasControlPressed( uint16 controlIndex ) const override;
@@ -175,6 +177,21 @@ namespace sw
     private:
         static constexpr size_t kButtonCount = kEnumCount<MouseButton>;
 
+        /** @brief `hideFrameEdges` 가 따로 둔 이번 프레임의 순간 값입니다. */
+        struct HiddenFrame
+        {
+            InputButtonState<kButtonCount> _buttons{};
+            int2                           _delta{};
+            float2                         _rawDelta{};
+            float2                         _smoothDelta{};
+            float32                        _wheel{ 0.0f };
+            float32                        _wheelHorizontal{ 0.0f };
+            uint8                          _bRawMotionThisFrame{ SW_FALSE };
+            uint8                          _bPointerEntered{ SW_FALSE };
+            uint8                          _bPointerLeft{ SW_FALSE };
+        };
+
+        HiddenFrame                    _hiddenFrame;
         InputButtonState<kButtonCount> _buttons;                   /**< MouseButton 번호의 눌림 · 순간 비트입니다. 순간은 onFrameBegin/onFrameEnd 에서 지운다. */
         int2                           _mouse;                     /**< 현재 프레임의 마우스 화면 좌표입니다(창 클라이언트 기준). */
         int2                           _previousMouse;             /**< 직전 프레임의 마우스 좌표입니다. 델타 계산에 씁니다. */
@@ -201,10 +218,7 @@ namespace sw
         uint8                          _bRawMotionThisFrame : 1; /**< 이번 프레임에 원시 이동 이벤트(`addRawDelta`)가 왔는지입니다. 가상 입력 · 다른 플랫폼의 잠금 이동이 여기로 온다. */
         uint8                          _bRawMotionConfirmed : 1; /**< 등록(`setRawMotionSource`) 뒤 원시 이동 보고가 한 번이라도 왔는지입니다. 등록을 바꾸면 지운다. */
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class TouchDevice
      * @brief 터치 스크린 장치입니다. 손가락 눌림과 위치를 맡고, 손가락 번호가 컨트롤 번호라 입력 맵은 키처럼 `Touch.0` 슬롯으로 묶습니다.
@@ -228,6 +242,8 @@ namespace sw
         void onFrameBegin( float32 deltaTime ) override;
         void onFrameEnd() override;
         void resetState() override;
+        void hideFrameEdges() override;
+        void restoreFrameEdges() override { _pointers = _hiddenPointers; }
 
         bool isControlDown( uint16 controlIndex ) const override;
         bool wasControlPressed( uint16 controlIndex ) const override;
@@ -240,6 +256,7 @@ namespace sw
 
     private:
         int2                               _arrPosition[kMaxPointerCount];
-        InputButtonState<kMaxPointerCount> _pointers; ///< 손가락 번호의 눌림 · 순간 비트입니다
+        InputButtonState<kMaxPointerCount> _pointers;       ///< 손가락 번호의 눌림 · 순간 비트입니다
+        InputButtonState<kMaxPointerCount> _hiddenPointers; ///< `hideFrameEdges` 가 따로 둔 값
     };
 } // namespace sw

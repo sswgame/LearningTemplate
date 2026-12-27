@@ -49,10 +49,7 @@ namespace sw
         PROPERTY( MaxCount = kMaxSlotCount )
         vector<int32> _listIntState{};
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 회로 하나의 상태입니다. 노드 목록이 비어 있으면 저장된 상태가 없다는 뜻입니다(만들어진 회로는 노드가 하나 이상입니다). */
     REFLECT()
     struct SW_GAME_API GimmickState

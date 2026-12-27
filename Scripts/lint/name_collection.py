@@ -13,7 +13,7 @@ from common.project_paths import CODE_ROOTS
 from common.project_constants import ENGINE_CPP_SUFFIXES
 
 from common.cpp_text import strip_comments_and_strings
-from lint.lint_scope import LintScope, read_texts
+from common.repo_index import LintScope, read_texts
 
 ANY_WORD = re.compile(r"[A-Z]+(?![a-z])|[A-Z]?[a-z0-9]+")
 
@@ -52,7 +52,7 @@ PARAMETER_PREFIXES = ("out", "inout", "outb", "inoutb", "arr", "list", "map", "s
 DECLARATION_KINDS = ("type", "enumerator", "alias", "function", "member", "constant", "variable", "macro", "command", "file", "folder")
 
 
-def classify_variable(name: str) -> str:
+def _classify_variable(name: str) -> str:
     if name.startswith(("_", "m_", "s_")) or re.match(r"m[A-Z]", name):
         return "member"
     if re.match(r"k[A-Z]", name):
@@ -87,7 +87,7 @@ def collect_declarations(code: str) -> list[tuple[str, str]]:
         before, name = match.group(1), match.group(2)
         if before not in NOT_BEFORE_VARIABLE and name not in NOT_NAME \
                 and MACRO_NAME.fullmatch(name) is None:
-            list_declaration.append((classify_variable(name), name))
+            list_declaration.append((_classify_variable(name), name))
     return list_declaration
 
 
@@ -148,18 +148,18 @@ def list_file_names(path: str, text: str) -> list[tuple[str, str]]:
     """파일 하나가 선언한 (종류, 이름) — C++ 은 @p text 가 주석 · 문자열을 지운 글(전처리 줄은 둔 것)이다."""
     if path.startswith(CODE_ROOTS) and path.endswith(ENGINE_CPP_SUFFIXES):
         return collect_declarations(text)
-    if is_script(path):
+    if _is_script(path):
         return collect_script_declarations(path, text)
     return [("function", name) for name in CMAKE_FUNCTION.findall(text)]
 
 
 def declares_names(path: str) -> bool:
     """`list_file_names` 로 볼 파일 — Source C++, 스크립트, cmake 밖의 CMake(받아 온 포트 제외)."""
-    return ((path.startswith(CODE_ROOTS) and path.endswith(ENGINE_CPP_SUFFIXES)) or is_script(path) or path == "CMakeLists.txt"
+    return ((path.startswith(CODE_ROOTS) and path.endswith(ENGINE_CPP_SUFFIXES)) or _is_script(path) or path == "CMakeLists.txt"
             or (is_cmake_path(path) and path.startswith(tuple(root + "/" for root in CMAKE_OUTSIDE_ROOTS)) and FOREIGN_CMAKE_PART not in path.split("/")))
 
 
-def is_script(path: str) -> bool:
+def _is_script(path: str) -> bool:
     return path.startswith(tuple(root + "/" for root in SCRIPT_ROOTS)) and (path.endswith(SCRIPT_EXTENSIONS) or path.endswith("CMakeLists.txt"))
 
 
@@ -167,7 +167,7 @@ def list_path_names(path: str) -> list[tuple[str, str]]:
     """경로의 (file · folder, 이름) — Source 의 모든 파일과 스크립트."""
     if path.startswith(CODE_ROOTS):
         return collect_path_names(path)
-    if is_script(path):
+    if _is_script(path):
         return [(kind, name) for kind, name in collect_path_names(path, 2 if path.startswith(".claude/") else 1) if name != "CMakeLists"]
     return []
 

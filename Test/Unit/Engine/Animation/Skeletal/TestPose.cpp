@@ -1,6 +1,7 @@
 #include "pch.h"
 
 #include "Core/Container/vector.h"
+#include "Core/Math/MathUtil.h"
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Animation/Skeletal/Pose.h"
@@ -17,7 +18,7 @@ namespace
     struct PoseTestUtil
     {
         static constexpr uint32  kBoneCount = 9;
-        static constexpr float32 kTolerance = 1.0e-4f;
+        static constexpr float32 kTolerance = MathUtil::kLooseEpsilon;
 
         /** @brief 뿌리 하나에서 가지가 갈라지는 본 사슬입니다. */
         static void makeSkeleton( Skeleton& outSkeleton )
@@ -138,7 +139,7 @@ SW_TEST_CASE( PoseTest, BlendsMatchPerBoneMath )
             const bool bOpposite = first.getBoneTransform( boneIndex )._rotation.dot( source._rotation ) < 0.0f;
             expected._rotation += source._rotation * ( bOpposite ? -weight : weight );
         }
-        expected._rotation = expected._rotation.normalize();
+        expected._rotation = expected._rotation.normalized();
         PoseTestUtil::expectBone( blended, boneIndex, expected );
         PoseTestUtil::expectBone( inPlace, boneIndex, BoneTransform::blend( first.getBoneTransform( boneIndex ), second.getBoneTransform( boneIndex ), 0.25f ) );
     }

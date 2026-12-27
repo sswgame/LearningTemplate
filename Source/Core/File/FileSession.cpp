@@ -143,7 +143,7 @@ namespace sw
 
     AbsolutePath FileSession::makeRoot( const ProcessRoots& roots )
     {
-        return roots._localState.join( FileSessionInternal::kRootFolderName ); // 배포본의 쓰기 자리는 ProcessRoots 가 정한다(`findInstalledDataFolder`)
+        return roots._state.join( FileSessionInternal::kRootFolderName ); // 배포본의 쓰기 자리는 ProcessRoots 가 정한다(`findInstalledDataFolder`)
     }
 
     expected<void> FileSession::open( const AbsolutePath& root )
@@ -239,7 +239,7 @@ namespace sw
             endTemp( tempPath );
     }
 
-    void FileSession::recoverAbandonedWith( const AbsolutePath& root, const RecordRecoverFn recoverRecords, void* const pContext )
+    void FileSession::recoverAbandonedWith( const AbsolutePath& root, const RecordRecoverFunction recoverRecords, void* const pContext )
     {
         if constexpr ( kHasProcessFileLock == false )
             return; // 잠금이 늘 잡혀 살아 있는 세션(자기 것 포함)을 끝난 세션으로 거둔다

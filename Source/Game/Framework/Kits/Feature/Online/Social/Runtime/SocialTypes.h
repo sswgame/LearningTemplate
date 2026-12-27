@@ -49,7 +49,7 @@ namespace sw
         BaseProtected,    ///< 전쟁 직후 보호 기간이다
         WarInProgress,    ///< 그 거점은 이미 전쟁 중이다
         NodeRequired,     ///< 성은 거점(Node)을 가진 길드만 노린다
-        Count
+        Count,
     };
 
     /**
@@ -58,10 +58,7 @@ namespace sw
      *          꺼내면 계정 잔액 상한을 넘으면 `kCapExceeded` 이다. 자기 자신 · 0 · 규칙 밖 값은 `kInvalidRequest`, 저장소 · 캐시 장애는 `kUnavailable`, 다시 해도 경합이면 `kBusy`, 로그인 없음은 `kUnauthenticated` 이다.
      */
     using SocialServiceResult = OnlineServiceResult<SocialResult>;
-} // namespace sw
 
-namespace sw
-{
     /** @brief "나에서 상대로" 가는 한 줄의 상태입니다. 와이어와 레코드에 쓰는 값입니다. */
     ENUM()
     enum class SocialLinkState : uint8
@@ -71,12 +68,9 @@ namespace sw
         Outgoing, ///< 내가 신청했다
         Incoming, ///< 신청을 받았다
         Blocked,  ///< 내가 막았다
-        Count
+        Count,
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 관계 한 줄입니다. 응답(`SocialLinksReply`)에 스키마 결합형으로 실립니다. */
     REFLECT()
     struct SocialLink
@@ -89,10 +83,7 @@ namespace sw
         PROPERTY()
         SocialLinkState _state{ SocialLinkState::None };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 접속 상태입니다. 와이어 값입니다. */
     ENUM()
     enum class SocialPresenceStatus : uint8
@@ -102,12 +93,9 @@ namespace sw
         Away    ENUMERATOR( DisplayName = "away" ),
         Busy    ENUMERATOR( DisplayName = "busy" ),
         InGame  ENUMERATOR( DisplayName = "in game" ),
-        Count
+        Count,
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 한 계정의 접속 상태입니다. 친구에게 보이는 값입니다.
      * @details 응답과 알림에는 스키마 결합형으로, 서버 버스(`SocialBus::kPresenceTopic`)에는 자기 기술형으로 실립니다.
@@ -125,10 +113,7 @@ namespace sw
         PROPERTY()
         SocialPresenceStatus _status{ SocialPresenceStatus::Offline };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 알림 종류입니다. 와이어 값이므로 새 값은 끝에만 추가합니다. */
     ENUM()
     enum class SocialNotificationKind : uint8
@@ -139,12 +124,9 @@ namespace sw
         PresenceChanged, ///< 친구의 접속 상태가 바뀌었다
         GuildInvited,    ///< 길드 초대이다. 상대는 초대한 사람이고 길드는 `_guildID` 이다
         GuildChanged,    ///< 멤버, 역할, 공지가 바뀌었다. 다시 조회해야 하며, 내보내졌다면 조회 결과가 NotInGuild 이다
-        Count
+        Count,
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 알림 하나입니다. 알림(`SocialMethod::Notification`)의 본문입니다. 받는 사람(`_recipientID`)은 `PROPERTY` 가 아니어서 와이어에 싣지 않으며, 서버가 고른 연결로 전달됩니다. */
     REFLECT()
     struct SW_KIT_API SocialNotification
@@ -161,21 +143,15 @@ namespace sw
         PROPERTY()
         SocialNotificationKind _kind{ SocialNotificationKind::FriendRequested };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 상한 값들입니다. 상한은 저장소 트랜잭션이 버전 조건으로 지키므로 경합이 나도 넘지 않습니다. */
     struct SocialLimit
     {
-        static constexpr int32 kMaxFriend       = 200;  ///< 와이어 상한(`ListPresence` 응답)이다. 운영 값은 서버 설정 `SocialLinkPolicy::_maxFriend` 가 이 안에서 정한다
+        static constexpr int32 kMaxFriend       = 200;  ///< 와이어 상한(`ListPresence` 응답)이다. 운영 값은 서버 설정 `SocialLinkSettings::_maxFriend` 가 이 안에서 정한다
         static constexpr int32 kMaxActivitySize = 64;   ///< UTF-8 바이트 수이다
         static constexpr int32 kMaxLinkPage     = 1000; ///< 와이어 상한(`ListLinks` 응답)이다. 서버 설정의 친구 · 받은 신청 · 보낸 신청 · 막음 상한의 합이 이것을 넘으면 기동 오류다
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 길드 역할입니다. 와이어와 레코드에 쓰는 값입니다. */
     ENUM()
     enum class GuildRole : uint8
@@ -183,12 +159,9 @@ namespace sw
         Member = 0,
         Officer, ///< 초대, 공지, 멤버 내보내기를 할 수 있다
         Master,  ///< 길드에 하나뿐이다. 역할 바꾸기와 길드장 넘기기를 할 수 있고, 혼자일 때만 떠날 수 있으며 그러면 길드가 해산된다
-        Count
+        Count,
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 길드 멤버 하나입니다. */
     REFLECT()
     struct GuildMember
@@ -201,10 +174,7 @@ namespace sw
         PROPERTY()
         GuildRole _role{ GuildRole::Member };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 길드 정보입니다. 조회는 멤버 목록까지 담고, 만들기 응답은 id 와 이름만 담습니다. 응답(`GuildInfoReply`)에 스키마 결합형으로 실립니다. */
     REFLECT()
     struct GuildInfo
@@ -231,10 +201,7 @@ namespace sw
         PROPERTY( Min = 0, Max = 1 )
         uint8 _bOpenToApply{ SW_FALSE }; ///< 누구나 가입 신청을 낼 수 있는 공개 길드이면 1 이다
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 길드 창고의 자산 하나입니다. 자산 상한은 `LedgerConstant::kMaxAssetIDSize` 와 같은 값입니다.
      * @details 이전 가능 자산은 공용 맡김(`esc/guild/<길드 16진>`)이고 `_depositorID` 가 없다. 이전 불가 자산(유료 재화)은 맡긴 사람별 맡김
@@ -282,10 +249,7 @@ namespace sw
 
         [[nodiscard]] bool isEnd() const { return _assetID.isEmpty(); }
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 공개 길드의 가입 신청 하나입니다. 임원 이상이 목록으로 받습니다. */
     REFLECT()
     struct GuildApplication
@@ -296,10 +260,7 @@ namespace sw
         PROPERTY( Name = "_appliedMs" )
         UnixMilliseconds _applied{};
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 길드 버프 · 거점이 주는 효과입니다. 값은 %이며 서버가 적용합니다. */
     ENUM()
     enum class GuildEffect : uint8
@@ -307,7 +268,7 @@ namespace sw
         ExperienceBonus = 0, ///< 납품 · 출석 · 퀘스트의 길드 경험치
         FundsBonus,          ///< 납품 · 출석 · 퀘스트의 길드 자금
         WarScoreBonus,       ///< 거점 전쟁 점수
-        Count
+        Count,
     };
 
     /** @brief 길드 퀘스트가 세는 일입니다. 서버가 스스로 아는 일만 있습니다. */
@@ -316,7 +277,7 @@ namespace sw
     {
         Donation = 0, ///< 납품한 재화
         CheckIn,      ///< 출석한 사람 · 날
-        Count
+        Count,
     };
 
     /** @brief 이번 기간의 길드 퀘스트 하나입니다. */
@@ -359,7 +320,7 @@ namespace sw
     {
         Node = 0, ///< 거점전의 대상
         Castle,   ///< 공성전의 대상. 거점을 가진 길드만 노린다
-        Count
+        Count,
     };
 
     /** @brief 거점 하나의 정의와 점유 · 전쟁 상태입니다. */
@@ -461,12 +422,12 @@ namespace sw
         static constexpr int32 kMaxBase             = 8;
         static constexpr int32 kMaxBrowse           = 20;                               ///< 목록 한 번에 싣는 공개 길드 · 초대 수
         static constexpr int32 kMaxStoragePage      = 128;                              ///< 창고 목록 한 쪽의 품목 수 상한이다. 요청의 쪽 크기가 더 크면 서버가 이 값으로 자른다
-        static constexpr int32 kMaxMember           = 100;                              ///< 와이어 상한(`GuildInfo::_listMember`)이다. 정원은 서버 설정 `GuildPolicy::_maxMember` 가 이 안에서 정한다
+        static constexpr int32 kMaxMember           = 100;                              ///< 와이어 상한(`GuildInfo::_listMember`)이다. 정원은 서버 설정 `GuildSettings::_maxMember` 가 이 안에서 정한다
         static constexpr int32 kMaxNameSize         = 24;                               ///< UTF-8 바이트 수이다
         static constexpr int32 kMaxAnnouncementSize = 256;                              ///< UTF-8 바이트 수이다
-        static constexpr int32 kMaxApplication      = 50;                               ///< 와이어 상한(`ListApplications` 응답)이다. 살아 있는 신청 수는 서버 설정 `GuildPolicy::_maxApplication` 이 이 안에서 정한다
+        static constexpr int32 kMaxApplication      = 50;                               ///< 와이어 상한(`ListApplications` 응답)이다. 살아 있는 신청 수는 서버 설정 `GuildSettings::_maxApplication` 이 이 안에서 정한다
         static constexpr int32 kMaxLevelCount       = 100;                              ///< 레벨 테이블의 길이 상한이다
         static constexpr int32 kMaxDepositorAsset   = LedgerConstant::kMaxPostingCount; ///< 맡긴 사람 한 명의 몫에 드는 이전 불가 자산 종류 수이다. 떠날 때 돌려주는 이동 하나(다리 상한)에 담긴다
-        static constexpr int32 kMaxStorageGrant     = 32;                               ///< 맡긴 사람 한 명의 꺼내기 허용(받는 계정 · 자산 쌍)을 한 번에 읽는 수의 위 끝이다. 줄 수 있는 수는 서버 설정 `GuildPolicy::_maxStorageGrant` 가 이 안에서 정한다
+        static constexpr int32 kMaxStorageGrant     = 32;                               ///< 맡긴 사람 한 명의 꺼내기 허용(받는 계정 · 자산 쌍)을 한 번에 읽는 수의 위 끝이다. 줄 수 있는 수는 서버 설정 `GuildSettings::_maxStorageGrant` 가 이 안에서 정한다
     };
 } // namespace sw

@@ -3,7 +3,7 @@
 // 루프백으로 잇는다 — 저장 규칙은 LoginStoreLogicTest, 서비스 규칙은 LoginLogicTest 가 본다. 온라인 키트라 `UnitTests.OnlineKits` 가 돌린다(nogpu).
 #include "pch.h"
 
-#include "Core/Concurrency/atomic.h"
+#include "Core/Base/atomic.h"
 #include "Core/Hash/Hash.h"
 #include "Core/Task/TaskSubsystem.h"
 #include "Core/Time/IClock.h"
@@ -16,7 +16,7 @@
 #include "Game/Framework/Runtime/Online/Audit/Server/ServiceAuditLog.h"
 #include "Game/Framework/Runtime/Online/Config/Server/RemoteConfig.h"
 #include "Game/Framework/Runtime/Online/Report/Server/ServiceReportStore.h"
-#include "Game/Framework/Runtime/Online/Sanction/Server/ServiceSanction.h"
+#include "Game/Framework/Runtime/Online/Sanction/Server/ServiceSanctionStore.h"
 #include "Game/Framework/Runtime/Online/Service/OnlineServiceClient.h"
 #include "Game/Framework/Runtime/Online/Service/Server/OnlineServiceHost.h"
 
@@ -133,10 +133,10 @@ namespace
         {
             for ( int32 round = 0; round < 7; ++round ) // 비밀번호 로그인의 시도 창 다섯과 낯익은 곳 표지 읽기가 캐시를 한 번씩 오간다
             {
-                test::updateAll( { &_pRig->_server }, _pRig->_clients, test::OnlineTestClock{ kNow }, 4 );
+                test::OnlineTestUtil::updateAll( { &_pRig->_server }, _pRig->_clients, test::OnlineTestClock{ kNow }, 4 );
                 (void)test::LoginTestUtil::waitForPasswordHashes( *game::findSubsystem<TaskSubsystem>(), kHashWait );
             }
-            test::updateAll( { &_pRig->_server }, _pRig->_clients, test::OnlineTestClock{ kNow }, 4 );
+            test::OnlineTestUtil::updateAll( { &_pRig->_server }, _pRig->_clients, test::OnlineTestClock{ kNow }, 4 );
         }
 
         vector<AccountClientReply> takeAll( int32 index )
@@ -199,10 +199,10 @@ namespace
         static void suspend( MemoryServiceDatabase& database, AccountID accountID, UnixMilliseconds until )
         {
             ServiceSanctionState state;
-            SW_EXPECT_TRUE( ServiceSanction::readState( database, accountID, state ) == ServiceStoreResult::Ok );
+            SW_EXPECT_TRUE( ServiceSanctionStore::readState( database, accountID, state ) == ServiceStoreResult::Ok );
             state._arrUntil[ServiceSanctionKind::Suspend] = until;
             ServiceTransaction transaction;
-            ServiceSanction::stageWrite( transaction, accountID, state );
+            ServiceSanctionStore::stageWrite( transaction, accountID, state );
             SW_EXPECT_TRUE( database.commit( transaction ) == ServiceStoreResult::Ok );
         }
 
@@ -241,20 +241,20 @@ SW_TEST_CASE( AccountServiceTest, RegisterLoginLogout )
     SW_EXPECT_NOT_EQUAL( kInvalidAccountID, accountID );
     SW_EXPECT_FALSE( rig.getAccount( client ).isLoggedIn() ); // 가입은 연결을 묶지 않는다
     StreamConnectionHandle connection;
-    SW_EXPECT_FALSE( rig.getHost().findConnection( accountID, connection ) );
+    SW_EXPECT_FALSE( rig.getHost().tryGetConnection( accountID, connection ) );
 
     (void)rig.getAccount( client ).login( "alice_01", kPassword );
     const AccountClientReply loggedIn = rig.take( client );
     SW_REQUIRE_TRUE( loggedIn._result == LoginResult::Ok );
     SW_EXPECT_EQUAL( accountID, loggedIn._grant._identity._accountID );
     SW_EXPECT_EQUAL( loggedIn._grant._token._sessionID, rig._accountService.findSessionID( accountID ) );
-    SW_EXPECT_TRUE( rig.getHost().findConnection( accountID, connection ) );
+    SW_EXPECT_TRUE( rig.getHost().tryGetConnection( accountID, connection ) );
     SW_EXPECT_TRUE( rig._loginLogic.isAccountOnline( accountID ) );
 
     (void)rig.getAccount( client ).logout();
     SW_EXPECT_TRUE( rig.take( client )._result == LoginResult::Ok );
     SW_EXPECT_EQUAL( uint64( 0 ), rig._accountService.findSessionID( accountID ) );
-    SW_EXPECT_FALSE( rig.getHost().findConnection( accountID, connection ) );
+    SW_EXPECT_FALSE( rig.getHost().tryGetConnection( accountID, connection ) );
     SW_EXPECT_TRUE( rig.getAccount( client ).getToken().isEmpty() );
 }
 
@@ -286,7 +286,7 @@ SW_TEST_CASE( AccountServiceTest, MalformedBodiesAreRefused )
     for ( const uint16 method : { AccountMethod::Register::kID, AccountMethod::Login::kID, AccountMethod::GuestLogin::kID, AccountMethod::PlatformLogin::kID, AccountMethod::Resume::kID } )
     {
         SW_EXPECT_EQUAL( OnlineError::kInvalidRequest, rig.sendRaw( client, method, BitWriter{} )._errorCode );
-        SW_EXPECT_EQUAL( OnlineError::kInvalidRequest, rig.sendRaw( client, method, test::makeJunkBody( 32 ) )._errorCode );
+        SW_EXPECT_EQUAL( OnlineError::kInvalidRequest, rig.sendRaw( client, method, test::OnlineTestUtil::makeJunkBody( 32 ) )._errorCode );
     }
     SW_EXPECT_EQUAL( OnlineError::kInvalidRequest, rig.sendRaw( client, AccountMethod::Login::kID, AccountServiceTestUtil::makeTruncatedLogin( "alice_01", 12 ) )._errorCode );
     SW_EXPECT_EQUAL( pendingBefore, rig._loginLogic.getPendingCount() );
@@ -322,7 +322,7 @@ SW_TEST_CASE( AccountServiceTest, SessionMethodsCheckTheirBodies )
 
     for ( const uint16 method : { AccountMethod::LinkCredential::kID, AccountMethod::LinkPlatform::kID, AccountMethod::UnlinkPlatform::kID, AccountMethod::IssueGameTicket::kID } )
     {
-        SW_EXPECT_EQUAL( OnlineError::kInvalidRequest, rig.sendRaw( client, method, test::makeJunkBody( 16 ) )._errorCode );
+        SW_EXPECT_EQUAL( OnlineError::kInvalidRequest, rig.sendRaw( client, method, test::OnlineTestUtil::makeJunkBody( 16 ) )._errorCode );
     }
     (void)rig.getAccount( client ).issueGameTicket( "" );
     SW_EXPECT_TRUE( rig.take( client )._result.hasError( OnlineError::kInvalidRequest ) );
@@ -422,7 +422,7 @@ SW_TEST_CASE( AccountServiceTest, DuplicateLoginKicksTheOldConnection )
     SW_EXPECT_FALSE( rig.getAccount( first ).isLoggedIn() );
     SW_EXPECT_TRUE( rig.getAccount( second ).isLoggedIn() );
     StreamConnectionHandle connection;
-    SW_EXPECT_TRUE( rig.getHost().findConnection( accountID, connection ) );
+    SW_EXPECT_TRUE( rig.getHost().tryGetConnection( accountID, connection ) );
 }
 
 /** @brief [AccountServiceTest] 로그인이 끝나기 전에 끊긴 연결은 같은 계정의 멀쩡한 앞 연결을 밀어내지 않는다(묶기 실패 까닭이 ConnectionGone) */
@@ -440,11 +440,11 @@ SW_TEST_CASE( AccountServiceTest, LoginFromAClosedConnectionKeepsTheLiveSession 
     // 서버가 로그인을 받아 로그인 로직에 넘길 때까지만 돌리고(해시 · 저장소 완료 전), 그 연결을 끊는다.
     for ( int32 round = 0; round < 16 && rig._loginLogic.getPendingCount() == 0; ++round )
     {
-        test::updateAll( { &rig._pRig->_server }, rig._pRig->_clients, test::OnlineTestClock{ kNow }, 1 );
+        test::OnlineTestUtil::updateAll( { &rig._pRig->_server }, rig._pRig->_clients, test::OnlineTestClock{ kNow }, 1 );
     }
     const bool bPending = rig._loginLogic.getPendingCount() > 0;
     rig._pRig->_clients.drop( second );
-    test::updateAll( { &rig._pRig->_server }, rig._pRig->_clients, test::OnlineTestClock{ kNow }, 2 ); // 서버가 끊김을 본다(해시는 아직 붙잡혀 있다)
+    test::OnlineTestUtil::updateAll( { &rig._pRig->_server }, rig._pRig->_clients, test::OnlineTestClock{ kNow }, 2 ); // 서버가 끊김을 본다(해시는 아직 붙잡혀 있다)
     rig._hasher._bHeld.store( false, std::memory_order_release );
     SW_REQUIRE_TRUE( bPending );
     rig.poll();
@@ -453,7 +453,7 @@ SW_TEST_CASE( AccountServiceTest, LoginFromAClosedConnectionKeepsTheLiveSession 
     SW_EXPECT_TRUE( rig.takeEvents( first ).empty() ); // DuplicateLogin 알림이 없다
     SW_EXPECT_TRUE( rig.getAccount( first ).isLoggedIn() );
     StreamConnectionHandle connection;
-    SW_EXPECT_TRUE( rig.getHost().findConnection( accountID, connection ) );
+    SW_EXPECT_TRUE( rig.getHost().tryGetConnection( accountID, connection ) );
 }
 
 /** @brief [AccountServiceTest] 끊김: 묶음과 세션 표에서 빠지지만 저장소의 세션은 유예로 남아, 새 연결이 토큰으로 같은 세션에 돌아오고 비밀은 새로 받는다 */
@@ -469,17 +469,17 @@ SW_TEST_CASE( AccountServiceTest, DisconnectThenResumeOnANewConnection )
     SW_EXPECT_EQUAL( uint64( 0 ), rig._accountService.findSessionID( accountID ) );
     SW_EXPECT_FALSE( rig._loginLogic.isAccountOnline( accountID ) );
     StreamConnectionHandle connection;
-    SW_EXPECT_FALSE( rig.getHost().findConnection( accountID, connection ) );
+    SW_EXPECT_FALSE( rig.getHost().tryGetConnection( accountID, connection ) );
 
     const int32              second = rig.addClient( &token );
     const AccountClientReply reply  = rig.take( second );
     SW_REQUIRE_TRUE( reply._result == LoginResult::Ok );
-    SW_EXPECT_TRUE( reply._operation == AccountMethodName::Resume );
+    SW_EXPECT_TRUE( reply._operation == AccountMethodID::Resume );
     SW_EXPECT_TRUE( reply._bAutomatic == SW_TRUE );
     SW_EXPECT_EQUAL( token._sessionID, rig.getAccount( second ).getToken()._sessionID );
     SW_EXPECT_FALSE( token._secret.isEqual( rig.getAccount( second ).getToken()._secret ) );
     SW_EXPECT_EQUAL( token._sessionID, rig._accountService.findSessionID( accountID ) );
-    SW_EXPECT_TRUE( rig.getHost().findConnection( accountID, connection ) );
+    SW_EXPECT_TRUE( rig.getHost().tryGetConnection( accountID, connection ) );
 }
 
 /** @brief [AccountServiceTest] 위조 토큰: 비밀이 다르거나 없는 세션이면 InvalidToken 이고 연결을 묶지 않으며, 진짜 세션을 건드리지 않는다 */
@@ -536,10 +536,10 @@ SW_TEST_CASE( AccountServiceTest, RevokeNotificationFromAnotherServer )
     const uint64          sessionID = rig._accountService.findSessionID( accountID );
 
     test::OnlineTestFixture& world = *rig._pRig;
-    test::OnlineTestServer   other( world._network, &world._database, &world._cacheDatabase, &world._hub, 2 );
+    test::OnlineTestServer   other( world._network, &world._database, &world._cacheDatabase, &world._broker, 2 );
     other.start();
     const auto pollBoth = [&]()
-    { test::updateAll( { &world._server, &other }, world._clients, test::OnlineTestClock{ kNow }, 12 ); };
+    { test::OnlineTestUtil::updateAll( { &world._server, &other }, world._clients, test::OnlineTestClock{ kNow }, 12 ); };
     pollBoth();
 
     AccountRevoked notification;
@@ -682,7 +682,7 @@ SW_TEST_CASE( AccountServiceTest, RetryableResultReachesTheServiceAgain )
     SW_EXPECT_TRUE( LoginRetry::isRetryable( LoginResult::AccountLocked ) );
     SW_EXPECT_FALSE( LoginRetry::isRetryable( LoginResult::Ok ) );
     SW_EXPECT_FALSE( LoginRetry::isRetryable( LoginResult::WrongCredentials ) );
-    SW_EXPECT_TRUE( isOnlineReplyRetryable( AccountGrantReply{ LoginGrant{}, LoginResult::ProviderUnavailable } ) );
+    SW_EXPECT_TRUE( OnlineReplyUtil::isRetryable( AccountGrantReply{ LoginGrant{}, LoginResult::ProviderUnavailable } ) );
 
     AccountServiceFixture rig;
     const int32           client    = rig.addClient();

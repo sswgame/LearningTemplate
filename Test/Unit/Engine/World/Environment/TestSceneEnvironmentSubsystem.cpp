@@ -2,6 +2,7 @@
 
 #include "Engine/World/Environment/Fog/FogComponent.h"
 #include "Engine/World/Environment/Fog/FogSettings.h"
+#include "Engine/World/Environment/Foliage/FoliageInfluencerComponent.h"
 #include "Engine/World/Environment/SceneEnvironmentSubsystem.h"
 #include "Engine/World/Environment/Sky/SkyComponent.h"
 #include "Engine/World/Environment/Sky/SkyGradient.h"
@@ -62,12 +63,12 @@ SW_TEST_CASE( SceneEnvironmentTest, EnvironmentTimeFlowsWithTheScene )
 {
     GameObjectManager          manager;
     SceneEnvironmentSubsystem& environment = manager.getSubsystem<SceneEnvironmentSubsystem>();
-    SW_EXPECT_NEAR( 0.0f, environment.collectMaterialGlobals()._environment._w, 1.0e-6f );
+    SW_EXPECT_NEAR( 0.0f, environment.collectMaterialGlobals()._arrValue[MaterialGlobal::Environment]._w, 1.0e-6f );
     environment.update( GameSeconds{ 0.25f } );
     environment.update( GameSeconds{ 0.5f } );
-    SW_EXPECT_NEAR( 0.75f, environment.collectMaterialGlobals()._environment._w, 1.0e-6f );
+    SW_EXPECT_NEAR( 0.75f, environment.collectMaterialGlobals()._arrValue[MaterialGlobal::Environment]._w, 1.0e-6f );
     manager.clear();
-    SW_EXPECT_NEAR( 0.0f, environment.collectMaterialGlobals()._environment._w, 1.0e-6f );
+    SW_EXPECT_NEAR( 0.0f, environment.collectMaterialGlobals()._arrValue[MaterialGlobal::Environment]._w, 1.0e-6f );
 }
 
 /**
@@ -77,7 +78,7 @@ SW_TEST_CASE( SceneEnvironmentTest, MaterialGlobalWindComesFromTheWindComponent 
 {
     GameObjectManager          manager;
     SceneEnvironmentSubsystem& environment = manager.getSubsystem<SceneEnvironmentSubsystem>();
-    SW_EXPECT_NEAR( 0.0f, environment.collectMaterialGlobals()._wind._w, 1.0e-6f );
+    SW_EXPECT_NEAR( 0.0f, environment.collectMaterialGlobals()._arrValue[MaterialGlobal::Wind]._w, 1.0e-6f );
 
     GameObject*    pObject = manager.createGameObject( hashed_string( "Wind" ) );
     WindComponent* pWind   = pObject != nullptr ? pObject->addComponent<WindComponent>() : nullptr;
@@ -87,11 +88,39 @@ SW_TEST_CASE( SceneEnvironmentTest, MaterialGlobalWindComesFromTheWindComponent 
     pWind->setDirection( 0.0f );
     pWind->setStrength( 0.5f );
     pWind->setSpeed( 3.0f );
-    const float4 wind = environment.collectMaterialGlobals()._wind;
+    const float4 wind = environment.collectMaterialGlobals()._arrValue[MaterialGlobal::Wind];
     SW_EXPECT_NEAR( 1.0f, wind._x, 1.0e-5f );
     SW_EXPECT_NEAR( 0.0f, wind._y, 1.0e-5f );
     SW_EXPECT_NEAR( 3.0f, wind._z, 1.0e-6f );
     SW_EXPECT_NEAR( 0.5f, wind._w, 1.0e-6f );
+}
+
+/**
+ * @brief [SceneEnvironmentTest] 전역 머티리얼 값은 시점에 가까운 식생 눕히는 구부터 싣고 남은 칸은 반지름 0 이다 — 식생마다 다시 모으지 않는다
+ */
+SW_TEST_CASE( SceneEnvironmentTest, MaterialGlobalsCarryTheNearestFoliageInfluencers )
+{
+    GameObjectManager          manager;
+    SceneEnvironmentSubsystem& environment = manager.getSubsystem<SceneEnvironmentSubsystem>();
+    SW_EXPECT_NEAR( 0.0f, environment.collectMaterialGlobals().getFoliageInfluencer( 0 )._w, 1.0e-6f );
+
+    // 먼 것부터 만든다. 상한보다 하나 많아 가장 먼 것 하나가 빠진다.
+    const uint32 influencerCount = MaterialGlobals::kFoliageInfluencerCount + 1u;
+    for ( uint32 index = influencerCount; index > 0; --index )
+    {
+        GameObject*                 pObject     = manager.createGameObject( hashed_string( "Influencer" ) );
+        FoliageInfluencerComponent* pInfluencer = pObject != nullptr ? pObject->addComponent<FoliageInfluencerComponent>() : nullptr;
+        SW_REQUIRE_NOT_NULL( pInfluencer );
+        pInfluencer->setLocalPosition( float3{ static_cast<float32>( index ), 0.0f, 0.0f } );
+        pInfluencer->setRadius( 0.5f );
+    }
+    manager.flushSceneTransforms();
+    const MaterialGlobals globals = environment.collectMaterialGlobals();
+    for ( uint32 slot = 0; slot < MaterialGlobals::kFoliageInfluencerCount; ++slot )
+    {
+        SW_EXPECT_NEAR( static_cast<float32>( slot + 1u ), globals.getFoliageInfluencer( slot )._x, 1.0e-5f );
+        SW_EXPECT_NEAR( 0.5f, globals.getFoliageInfluencer( slot )._w, 1.0e-6f );
+    }
 }
 
 /**

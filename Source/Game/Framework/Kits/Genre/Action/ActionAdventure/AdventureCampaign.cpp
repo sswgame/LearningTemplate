@@ -32,6 +32,8 @@ namespace sw
                 hashed_string _defeat{ kEventDefeat };
                 hashed_string _gold{ AdventureCampaign::kRewardGold };
                 hashed_string _heart{ AdventureCampaign::kRewardHeart };
+                hashed_string _stamina{ AdventureCampaign::kRewardStamina };
+                hashed_string _magic{ AdventureCampaign::kRewardMagic };
 
                 static const Names& get()
                 {
@@ -100,12 +102,12 @@ namespace sw
         }
     }
 
-    void AdventureCampaign::applyReward( const hashed_string& rewardID, int32 amount, Wallet& wallet, const utf8* pSourceID )
+    void AdventureCampaign::applyReward( const hashed_string& rewardID, int32 amount, Wallet& wallet, const hashed_string& currency, const utf8* pSourceID )
     {
         using Internal = AdventureCampaignInternal;
         if ( rewardID == Internal::Names::get()._gold )
         {
-            wallet.add( Wallet::getDefaultCurrency(), amount );
+            wallet.add( currency, amount );
         }
         else if ( rewardID == Internal::Names::get()._heart )
         {
@@ -115,13 +117,26 @@ namespace sw
                     SW_LOG_WARNING_ID( "Adventure.HeartAtLimit", "'%#' gives a heart container, but the hearts are already at the limit", pSourceID );
             }
         }
+        else if ( rewardID == Internal::Names::get()._stamina )
+        {
+            for ( int32 index = 0; index < amount; ++index )
+            {
+                if ( _vitals.addStaminaVessel() == false )
+                    SW_LOG_WARNING_ID( "Adventure.StaminaAtLimit", "'%#' gives a stamina vessel, but the stamina is already at the limit", pSourceID );
+            }
+        }
+        else if ( rewardID == Internal::Names::get()._magic )
+        {
+            if ( amount > 0 && _vitals.upgradeMagic() == false )
+                SW_LOG_WARNING_ID( "Adventure.MagicAtLimit", "'%#' doubles the magic, but it is already doubled", pSourceID );
+        }
         else
         {
-            SW_LOG_WARNING_ID( "Adventure.UnknownReward", "'%#' gives '%#', which the adventure does not know (gold, heart)", pSourceID, rewardID.c_str() );
+            SW_LOG_WARNING_ID( "Adventure.UnknownReward", "'%#' gives '%#', which the adventure does not know (gold, heart, stamina, magic)", pSourceID, rewardID.c_str() );
         }
     }
 
-    int32 AdventureCampaign::applyQuestEvents( const vector<QuestEvent>& listEvent, Wallet& wallet )
+    int32 AdventureCampaign::applyQuestEvents( const vector<QuestEvent>& listEvent, Wallet& wallet, const hashed_string& currency )
     {
         int32 completedCount = 0;
         for ( const QuestEvent& event : listEvent )
@@ -132,7 +147,7 @@ namespace sw
                 continue;
             for ( const StatValue& reward : event._pReward->_values.getValues() )
             {
-                applyReward( reward._name, static_cast<int32>( reward._value ), wallet, event._questID.c_str() );
+                applyReward( reward._name, static_cast<int32>( reward._value ), wallet, currency, event._questID.c_str() );
             }
         }
         return completedCount;

@@ -3,7 +3,7 @@
 내보낸 glTF 를 엔진 메시로 임포트하는 명령 — `App --import-models`. **bpy 를 쓰지 않는다.**
 
 App 은 작업 폴더에서 위로 올라가며 `Content/` 를 찾으므로 `build/<프리셋>/Bin` 에서 띄운다(저장소 스크립트와 같은 규칙).
-임포트는 원본 폴더(`Content_Raw/…/models/`)의 `import.stamp` 와 원본 해시를 대조해 바뀐 원본만 다시 쓴다 — 방금 내보낸 파일이 그 하나다.
+임포트는 원본 폴더(`Content/<도메인>/raw/…/models/`)의 `import.stamp` 와 원본 해시를 대조해 바뀐 원본만 다시 쓴다 — 방금 내보낸 파일이 그 하나다.
 """
 
 from __future__ import annotations
@@ -12,7 +12,7 @@ import os
 import subprocess
 from pathlib import Path
 
-#: App 이 있을 수 있는 빌드 폴더 — `Scripts/common/AppBinary.py` 의 `kAppBuildBinDir` 과 같은 순서다(Dev 빌드만: 임포트는 에디터 모듈의 일이다).
+#: App 이 있을 수 있는 빌드 폴더(찾는 차례, Dev 빌드만: 임포트는 에디터 모듈의 일이다).
 kAppBuildBinDir: tuple[str, ...] = (
     "build/Ninja-Debug/Bin",
     "build/Ninja-Release/Bin",

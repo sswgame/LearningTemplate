@@ -38,7 +38,7 @@ SW_TEST_CASE( GridPathSolverTest, QueuedPathsMatchSynchronousPaths )
 
     sw::vector<sw::float3>                                       listFrom;
     sw::vector<sw::float3>                                       listTarget;
-    sw::vector<sw::PathRequestQueue<sw::GridPathSolver>::Ticket> listHandle;
+    sw::vector<sw::PathRequestQueue<sw::GridPathSolver>::Handle> listHandle;
     for ( int32 index = 0; index < 40; ++index )
     {
         const sw::float3 from{ 0.5f + static_cast<float32>( index % 5 ), 0.0f, 0.5f + static_cast<float32>( index % 11 ) };
@@ -82,7 +82,7 @@ SW_TEST_CASE( GridPathSolverTest, BlockedStartReportsNoPath )
     sw::GridPathJob                          request;
     request._from                                           = sw::float3{ 6.5f, 0.0f, 6.5f }; // 벽 칸
     request._target                                         = sw::float3{ 0.5f, 0.0f, 0.5f };
-    sw::PathRequestQueue<sw::GridPathSolver>::Ticket handle = queue.request( std::move( request ) );
+    sw::PathRequestQueue<sw::GridPathSolver>::Handle handle = queue.request( std::move( request ) );
     queue.launch( "Test", nullptr, sw::PathRequestQueue<sw::GridPathSolver>::kNoLaunchLimit );
     (void)queue.complete();
     sw::GridPathJob job;

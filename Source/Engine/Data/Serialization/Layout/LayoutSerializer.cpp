@@ -31,13 +31,13 @@ namespace sw
             static constexpr ReadLimits kDependencyLimits = ReadLimits::depthOnly( 32 );
 
             /** @brief 스키마 해시 @p hash 에 정수를 낮은 바이트부터 이어 접습니다. 호스트 바이트 순서와 무관합니다. */
-            static uint64 appendHashInteger( const uint64 hash, const uint64 value ) noexcept { return Hasher{ hash }.add( value ).finish(); }
+            static uint64 hashCombineInteger( const uint64 hash, const uint64 value ) noexcept { return Hasher{ hash }.add( value ).finish(); }
 
             /**
              * @brief 의존 스키마가 모두 적격인지 따라 내려가 봅니다. 아니면 그 이유(대상은 `필드 (타입): 깊은 쪽 까닭` 경로)입니다.
              * @param listVisited 지금 확인 중인 스키마들입니다. 서로를 담는 타입이 다시 나오면 이미 확인 중이므로 통과합니다.
              */
-            static expected<void> isEveryDependencyValid( const LayoutSchema& schema, vector<const LayoutSchema*>& listVisited )
+            static expected<void> validateDependencies( const LayoutSchema& schema, vector<const LayoutSchema*>& listVisited )
             {
                 if ( schema._dependencyState.load( std::memory_order_acquire ) == LayoutSchemaDependencyState::Valid )
                     return {};
@@ -61,7 +61,7 @@ namespace sw
                         nestedReason = "type has no generated layout schema";
                     else if ( pNested->isEligible() == false )
                         nestedReason = pNested->_pIneligibleReason;
-                    else if ( ( nested = isEveryDependencyValid( *pNested, listVisited ) ).has_value() )
+                    else if ( ( nested = validateDependencies( *pNested, listVisited ) ).has_value() )
                         continue;
 
                     listVisited.pop_back();
@@ -84,10 +84,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     LayoutSchema::Dependency::Dependency( const utf8* pFieldName, const utf8* pTypeFqn )
         : _pFieldName{ pFieldName }
         , _fqn{ pTypeFqn }
@@ -95,10 +92,6 @@ namespace sw
     {
     }
 
-} // namespace sw
-
-namespace sw
-{
     bool LayoutFieldCodec::isRangeEncodable( const int64 minValue, const int64 maxValue ) noexcept
     {
         // 폭은 64 비트까지 받는다. 시간 길이 칸은 int64 나노초라 몇 초 범위만 돼도 32 비트를 넘는다(60 초는 36 비트).
@@ -163,10 +156,12 @@ namespace sw
         // 칸 수가 32 비트를 넘으면 정수 변환이 넘칩니다. 실수 양자화는 이 코덱 하나다.
         // 유한한 범위 밖 값은 경계로 자릅니다(`Step` 실수는 경계로 자른다). 범위는 선언의 `Min` · `Max` 라
         // 스키마 해시에 들어가고, 자른 값도 같은 해시의 받는 쪽이 같은 뜻으로 읽습니다.
-        const float64 indexCount = ( static_cast<float64>( maxValue ) - static_cast<float64>( minValue ) ) / static_cast<float64>( step );
-        if ( indexCount >= static_cast<float64>( std::numeric_limits<uint32>::max() ) )
+        // 정수로 바꿀 바로 그 float32 값을 봅니다. float64 로 따로 셈하면 2^32 바로 아래 값이 검사를 지난 뒤 float32 에서 2^32 가 되고, 그 변환은 x64 와 ARM64 가 다릅니다.
+        // 견주는 상수도 float32 로는 2^32 이고, NaN 도 거절하려고 `<` 의 반대로 적습니다.
+        const float32 indexCount = ( maxValue - minValue ) / step;
+        if ( ( indexCount < static_cast<float32>( std::numeric_limits<uint32>::max() ) ) == false )
             return false;
-        outIndexCount = MathUtil::roundToInt<uint32>( ( maxValue - minValue ) / step );
+        outIndexCount = MathUtil::roundToInt<uint32>( indexCount );
         return true;
     }
 
@@ -278,18 +273,15 @@ namespace sw
         outValue = std::move( value );
         return LayoutReadResult::Ok;
     }
-} // namespace sw
 
-namespace sw
-{
     namespace
     {
         /** @brief 범위 이름이 볼 수 있는 객체 하나입니다. 최상위가 깊이 0 이고, 펼친 중첩 타입(`Inline`)마다 하나씩 쌓입니다. 호출 스택에만 삽니다. */
-        struct LayoutScope
+        struct ScopedLayout
         {
-            const void*        _pObject;
-            const LayoutScope* _pParent;
-            uint32             _depth;
+            const void*         _pObject;
+            const ScopedLayout* _pParent;
+            uint32              _depth;
         };
 
         template <typename T>
@@ -347,7 +339,7 @@ namespace sw
              *        예전 생성 식 `static_cast<Target>( ( -object._x ) )` 와 같은 값이다(float32 자리를 float64 를 거쳐 바꾸면 두 번 반올림된다).
              */
             template <typename Target>
-            static Target loadBound( const LayoutBound& bound, const LayoutScope& scope, const Target missing )
+            static Target loadBound( const LayoutBound& bound, const ScopedLayout& scope, const Target missing )
             {
                 if ( bound._kind == LayoutBound::Kind::None )
                     return missing;
@@ -358,7 +350,7 @@ namespace sw
                     else
                         return static_cast<Target>( bound._float );
                 }
-                const LayoutScope* pScope = &scope;
+                const ScopedLayout* pScope = &scope;
                 while ( pScope->_depth != bound._scopeDepth )
                 {
                     pScope = pScope->_pParent;
@@ -395,15 +387,29 @@ namespace sw
                 {
                     case LayoutFieldKind::Bool:
                     case LayoutFieldKind::BitFieldBool:
+                    {
                         return 1;
+                    }
                     case LayoutFieldKind::Float32:
+                    {
                         return element._step > 0.0f ? 0u : static_cast<uint32>( sizeof( float32 ) * 8 );
+                    }
                     case LayoutFieldKind::Float64:
+                    {
                         return static_cast<uint32>( sizeof( float64 ) * 8 );
+                    }
                     case LayoutFieldKind::Integer:
-                        return element._min.isPresent() && element._max.isPresent() ? 0u : kVarIntChunkBits;
+                    {
+                        if ( element._min.isPresent() == false || element._max.isPresent() == false )
+                            return kVarIntChunkBits;
+                        // 범위가 둘 다 숫자면 원소마다 쓰는 비트가 정해져 있다 — 길이만 크게 적은 바이트 덩어리에 받을 버퍼를 잡지 않는다.
+                        const bool bLiteral = element._min._kind == LayoutBound::Kind::Literal && element._max._kind == LayoutBound::Kind::Literal;
+                        return bLiteral ? static_cast<uint32>( BitMath::computeBitsRequired( element._min._integer, element._max._integer ) ) : 0u;
+                    }
                     default:
+                    {
                         return 0;
+                    }
                 }
             }
 
@@ -427,11 +433,11 @@ namespace sw
             {
                 if ( schema._pBaseCast != nullptr && writeObject( requireDependency( schema, 0 ), writer, schema._pBaseCast( pObject ) ) == false )
                     return false;
-                const LayoutScope scope{ pObject, nullptr, 0 };
+                const ScopedLayout scope{ pObject, nullptr, 0 };
                 return writeChildren( schema, 0, schema._fieldCount, writer, pObject, scope );
             }
 
-            static bool writeChildren( const LayoutSchema& schema, const uint32 first, const uint32 count, BitWriter& writer, const void* pBase, const LayoutScope& scope )
+            static bool writeChildren( const LayoutSchema& schema, const uint32 first, const uint32 count, BitWriter& writer, const void* pBase, const ScopedLayout& scope )
             {
                 for ( uint32 index = first; index < first + count; ++index )
                 {
@@ -441,12 +447,30 @@ namespace sw
                 return true;
             }
 
-            static bool writeElements( const LayoutSchema& schema, const LayoutFieldDesc& desc, BitWriter& writer, const void* pSequence, const LayoutScope& scope )
+            /**
+             * @brief 원소가 8 비트 그대로 실리는 바이트(`uint8`, `Min = 0, Max = 255`)이고 이어진 저장인지입니다. 그러면 원소마다 해석하지 않고 덩어리로 옮긴다.
+             * @details 비트는 원소마다 쓴 것과 같다 — 8 비트를 낮은 쪽부터 잇는다. 넷 본문의 바이트 덩어리(복제 상태 · 음성)가 틱마다 이 길을 탄다.
+             */
+            static bool isByteBlock( const LayoutSequenceOps& ops, const LayoutFieldDesc& element ) noexcept
+            {
+                const bool bByte      = element._kind == LayoutFieldKind::Integer && element._numberType == LayoutScalarType::UInt8;
+                const bool bLiteral   = element._min._kind == LayoutBound::Kind::Literal && element._max._kind == LayoutBound::Kind::Literal;
+                const bool bFullRange = bLiteral && element._min._integer == 0 && element._max._integer == std::numeric_limits<uint8>::max();
+                return bByte && bFullRange && ops._pData != nullptr;
+            }
+
+            static bool writeElements( const LayoutSchema& schema, const LayoutFieldDesc& desc, BitWriter& writer, const void* pSequence, const ScopedLayout& scope )
             {
                 const LayoutSequenceOps& ops     = *desc._pSequenceOps;
                 const size_t             count   = ops._pSize( pSequence );
                 const uint8* const       pData   = ops.getData( pSequence );
                 const LayoutFieldDesc&   element = schema._pField[desc._firstChild];
+                if ( isByteBlock( ops, element ) )
+                {
+                    if ( count > 0 )
+                        writer.writeBytes( pData, static_cast<int32>( count ) );
+                    return writer.hasFailed() == false;
+                }
                 for ( size_t index = 0; index < count; ++index )
                 {
                     if ( writeField( schema, element, writer, ops.getElement( pSequence, pData, index ), scope ) == false )
@@ -455,7 +479,7 @@ namespace sw
                 return true;
             }
 
-            static bool writeField( const LayoutSchema& schema, const LayoutFieldDesc& desc, BitWriter& writer, const void* pBase, const LayoutScope& scope )
+            static bool writeField( const LayoutSchema& schema, const LayoutFieldDesc& desc, BitWriter& writer, const void* pBase, const ScopedLayout& scope )
             {
                 const void* const pValue = static_cast<const uint8*>( pBase ) + desc._offset;
                 switch ( desc._kind )
@@ -547,7 +571,7 @@ namespace sw
                     }
                     case LayoutFieldKind::Inline:
                     {
-                        const LayoutScope inner{ pValue, &scope, scope._depth + 1 };
+                        const ScopedLayout inner{ pValue, &scope, scope._depth + 1 };
                         return writeChildren( schema, desc._firstChild, desc._childCount, writer, pValue, inner );
                     }
                     case LayoutFieldKind::Dependency:
@@ -570,7 +594,7 @@ namespace sw
                     if ( result != LayoutReadResult::Ok )
                         return result;
                 }
-                const LayoutScope scope{ pObject, nullptr, 0 };
+                const ScopedLayout scope{ pObject, nullptr, 0 };
                 result = readChildren( schema, 0, schema._fieldCount, reader, pObject, scope );
                 if ( result != LayoutReadResult::Ok )
                     return result;
@@ -600,7 +624,7 @@ namespace sw
             }
 
             /** @brief 몸통을 다 읽었는지 봅니다. 남은 비트는 마지막 바이트를 채운 0 비트만 받는다. */
-            static LayoutReadResult requireBodyEnd( BitReader& reader )
+            static LayoutReadResult validateBodyEnd( BitReader& reader )
             {
                 const int32 bitsRemaining = reader.getBitsRemaining();
                 if ( bitsRemaining >= 8 )
@@ -610,7 +634,7 @@ namespace sw
                 return LayoutReadResult::Ok;
             }
 
-            static LayoutReadResult readChildren( const LayoutSchema& schema, const uint32 first, const uint32 count, BitReader& reader, void* pBase, const LayoutScope& scope )
+            static LayoutReadResult readChildren( const LayoutSchema& schema, const uint32 first, const uint32 count, BitReader& reader, void* pBase, const ScopedLayout& scope )
             {
                 for ( uint32 index = first; index < first + count; ++index )
                 {
@@ -621,12 +645,14 @@ namespace sw
                 return LayoutReadResult::Ok;
             }
 
-            static LayoutReadResult readElements( const LayoutSchema& schema, const LayoutFieldDesc& desc, BitReader& reader, void* pSequence, const LayoutScope& scope )
+            static LayoutReadResult readElements( const LayoutSchema& schema, const LayoutFieldDesc& desc, BitReader& reader, void* pSequence, const ScopedLayout& scope )
             {
                 const LayoutSequenceOps& ops     = *desc._pSequenceOps;
                 const size_t             count   = ops._pSize( pSequence );
                 uint8* const             pData   = ops.getWritableData( pSequence );
                 const LayoutFieldDesc&   element = schema._pField[desc._firstChild];
+                if ( isByteBlock( ops, element ) )
+                    return count == 0 || reader.readBytes( pData, static_cast<int32>( count ) ) ? LayoutReadResult::Ok : LayoutReadResult::Truncated;
                 for ( size_t index = 0; index < count; ++index )
                 {
                     const LayoutReadResult result = readField( schema, element, reader, ops.getWritableElement( pSequence, pData, index ), scope );
@@ -636,7 +662,7 @@ namespace sw
                 return LayoutReadResult::Ok;
             }
 
-            static LayoutReadResult readField( const LayoutSchema& schema, const LayoutFieldDesc& desc, BitReader& reader, void* pBase, const LayoutScope& scope )
+            static LayoutReadResult readField( const LayoutSchema& schema, const LayoutFieldDesc& desc, BitReader& reader, void* pBase, const ScopedLayout& scope )
             {
                 void* const pValue = static_cast<uint8*>( pBase ) + desc._offset;
                 switch ( desc._kind )
@@ -742,7 +768,7 @@ namespace sw
                     }
                     case LayoutFieldKind::Inline:
                     {
-                        const LayoutScope inner{ pValue, &scope, scope._depth + 1 };
+                        const ScopedLayout inner{ pValue, &scope, scope._depth + 1 };
                         return readChildren( schema, desc._firstChild, desc._childCount, reader, pValue, inner );
                     }
                     case LayoutFieldKind::Dependency:
@@ -857,10 +883,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     expected<const LayoutSchema*> LayoutSerializer::findSchema( const TypeInfo& type )
     {
         const LayoutSchema* pCodec = static_cast<const LayoutSchema*>( type._pLayoutSchema );
@@ -880,7 +903,7 @@ namespace sw
             return {};
 
         vector<const LayoutSchema*> listVisited;
-        expected<void>              dependencies = LayoutSerializerInternal::isEveryDependencyValid( schema, listVisited );
+        expected<void>              dependencies = LayoutSerializerInternal::validateDependencies( schema, listVisited );
         if ( dependencies.has_value() == false )
             return unexpected( dependencies.error() );
         schema._dependencyState.store( LayoutSchemaDependencyState::Valid, std::memory_order_release );
@@ -908,7 +931,7 @@ namespace sw
         uint64 hash = computeSchemaHash( kVersion, schema._pCanonical, {} );
         for ( uint32 index = 0; index < schema._dependencyCount; ++index )
         {
-            hash = LayoutSerializerInternal::appendHashInteger( hash, getSchemaHash( LayoutInterpreter::requireDependency( schema, index ) ) );
+            hash = LayoutSerializerInternal::hashCombineInteger( hash, getSchemaHash( LayoutInterpreter::requireDependency( schema, index ) ) );
         }
         schema._schemaHash.store( hash, std::memory_order_release );
         return hash;
@@ -946,7 +969,7 @@ namespace sw
             const LayoutReadResult validated = LayoutInterpreter::validateObject( schema, pObject );
             if ( validated != LayoutReadResult::Ok )
                 return validated;
-            const LayoutReadResult bodyEnd = LayoutInterpreter::requireBodyEnd( reader );
+            const LayoutReadResult bodyEnd = LayoutInterpreter::validateBodyEnd( reader );
             if ( bodyEnd == LayoutReadResult::Ok )
                 SerializePostReadEntry::apply( typeFqn.view(), pObject );
             return bodyEnd;
@@ -1003,7 +1026,7 @@ namespace sw
         const LayoutReadResult result = readPropertiesWithSchema( schema, reader, pObject );
         if ( result != LayoutReadResult::Ok )
             return result;
-        const LayoutReadResult bodyEnd = LayoutInterpreter::requireBodyEnd( reader );
+        const LayoutReadResult bodyEnd = LayoutInterpreter::validateBodyEnd( reader );
         if ( bodyEnd == LayoutReadResult::Ok )
             SerializePostReadEntry::apply( typeFqn.view(), pObject ); // 안쪽 의존 객체는 `readField` 가 이미 세웠다
         return bodyEnd;

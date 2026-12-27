@@ -53,7 +53,7 @@ namespace sw
             _currentSpeaker  = pSpeaker->getHandle();
         }
         const GameObject*        pCounterpart    = findCounterpart( *pRunner, manager, *pSpeaker );
-        CameraDirectorComponent* pDirector       = CameraDirectorComponent::findViewDirector( manager );
+        CameraDirectorComponent* pDirector       = CameraDirectorComponent::findViewDirector( manager, _localPlayerIndex );
         const SceneComponent*    pSpeakerScene   = pSpeaker->getPrimarySceneComponent();
         const SceneComponent*    pListenerScene  = pCounterpart != nullptr ? pCounterpart->getPrimarySceneComponent() : nullptr;
         const bool               bMissingSubject = pDirector == nullptr || pSpeakerScene == nullptr || pListenerScene == nullptr;
@@ -97,14 +97,14 @@ namespace sw
         forward._y     = 0.0f;
         if ( forward.dot( forward ) <= MathUtil::kLooseEpsilon )
             return false;
-        forward      = forward.normalize();
+        forward      = forward.normalized();
         float3 right = float3{ 0.0f, 1.0f, 0.0f }.cross( forward );
         if ( right.dot( inoutSide ) < 0.0f )
             right = right * -1.0f;
         inoutSide = right;
 
         const float3 position  = speakerHead - forward * _distance + right * _shoulderOffset;
-        const float3 direction = ( speakerHead - position ).normalize();
+        const float3 direction = ( speakerHead - position ).normalized();
         outShot._position      = position;
         outShot._euler         = float3{ -MathUtil::asin( MathUtil::clamp( direction._y, -1.0f, 1.0f ) ), OrientationUtil::computeYaw( direction ), 0.0f };
         outShot._fieldOfViewY  = _fieldOfView.radians();

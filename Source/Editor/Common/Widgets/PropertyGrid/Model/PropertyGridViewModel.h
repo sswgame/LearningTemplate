@@ -28,7 +28,21 @@
 
 #include "Foundation/Reflection/ReflectedValue.h"
 #include "Foundation/Reflection/ReflectionInvoke.h"
-#include "Foundation/Reflection/TextAddress.h"
+#include "Foundation/Reflection/TypedAddress.h"
+
+namespace sw
+{
+    struct EventInfo;
+    struct FunctionInfo;
+    struct PropertyInfo;
+    struct TypeInfo;
+
+    class Component;
+    class ComponentHandle;
+    class GameObject;
+    class GameObjectManager;
+    class TypeRegistry;
+} // namespace sw
 
 // 인스펙터가 마지막으로 부른 FUNCTION 의 결과입니다: 실패 갈래(`ReflectCallResult`), 부른 대상 수와 실패 수, 첫 성공 대상의 반환값 글. 다중 선택은 같은 메서드를 대상마다 부르므로 결과가 대상 수만큼 온다. 패널은 한 줄(성공이면 반환값, 실패면 첫 실패 갈래와 실패 수/대상 수)만 보인다. 언리얼 Details 의 CallInEditor 는 결과를 보이지 않는다 — 우리는 틀린 인자 · 없는 함수를 삼키지 않으려고 둔다.
 namespace sw::editor
@@ -74,32 +88,12 @@ namespace sw::editor
         /** @brief 실패한 대상이 하나라도 있으면 true 입니다. */
         bool hasFailure() const { return _failureCount != 0; }
     };
-} // namespace sw::editor
 
-namespace sw
-{
-    struct EventInfo;
-    struct FunctionInfo;
-    struct PropertyInfo;
-    struct TypeInfo;
-
-    class Component;
-    class ComponentHandle;
-    class GameObject;
-    class GameObjectManager;
-    class TypeRegistry;
-} // namespace sw
-
-namespace sw::editor
-{
     struct EditorAssetIndexEntry;
 
     class PropertyGridFavorites;
     class PropertyDrawerSubsystem;
-} // namespace sw::editor
 
-namespace sw::editor
-{
     /** @brief 씬 대상의 오브젝트를 찾을 선택 범위입니다. */
     enum class EditorPropertyGridScope : uint8
     {
@@ -132,10 +126,7 @@ namespace sw::editor
         /** @brief @p scope 씬의 오브젝트 @p objectID 의 컴포넌트 @p componentID(0 이면 오브젝트 자신) 대상입니다. */
         static EditorPropertyGridTarget makeSceneTarget( EditorPropertyGridScope scope, uint64 objectID, uint64 componentID );
     };
-} // namespace sw::editor
 
-namespace sw::editor
-{
     /**
      * @class PropertyGridViewModel
      * @brief 프로퍼티 그리드 하나의 편집 모델입니다. 그리드(View)가 하나씩 들고, 대상을 그리는 동안(`beginTarget` ~ `endTarget`) 그 대상에 묶입니다.
@@ -184,7 +175,7 @@ namespace sw::editor
         void gather( const PropertyGridGatherParams& params, PropertyGridViewState& outState );
         /**
          * @brief 행 @p rowID 의 값 자리와 프로퍼티를 찾습니다. 값이 없는 행(카테고리 머리 · 화면 밖)이거나 없는 번호면 false 입니다.
-         * @details Model 층의 값 모음(`SceneObjectReferencePickerState`)이 행 하나의 값을 읽는 길이다. View 는 부르지 않는다(값은 행에 있다).
+         * @details Model 층의 값 모음(`GameObjectReferencePickerState`)이 행 하나의 값을 읽는 길이다. View 는 부르지 않는다(값은 행에 있다).
          */
         [[nodiscard]] bool findRowValue( uint32 rowID, MutableObjectAddress& outInstance, const PropertyInfo*& outProp ) const;
         /** @brief 숫자 행 @p rowID 의 printf 서식입니다 — @p pNumberFormat 에 단위를 붙인다(`PropertyGridLayout::appendUnitSuffix`). 묶음에 든 프로퍼티는 처음 한 번만 짓습니다. */
@@ -221,11 +212,11 @@ namespace sw::editor
         // ------------------------------------------------------------------------------
         // 명령: 값을 바꾸는 한 길. 행 번호로 받아 편집 요청(`PropertyEditRequest`: 경로 · 종류 · 새 값)으로 바꾼다. 씬 대상은 요청을 게임 단계에 넘기고
         // (UI 프레임은 씬 메모리에 쓰지 않는다 — 적용 · 알림은 `EditorCommandSubsystem::requestSceneEdit` 의 실행이 한다), 넘기기 전에 편집 구간을 연다
-        // (`PropertyEditSpan` — 대상마다 그 프로퍼티의 값 글만 찍는다). 구간은 위젯이 풀리면 한 단계로 오른다. 씬 밖 대상은 바로(주인이 `_applyEdit` 를 걸었으면 그 안에서) 적용하고 `_onEdited` 로 알린다
+        // (`PropertyEditTransaction` — 대상마다 그 프로퍼티의 값 글만 찍는다). 구간은 위젯이 풀리면 한 단계로 오른다. 씬 밖 대상은 바로(주인이 `_applyEdit` 를 걸었으면 그 안에서) 적용하고 `_onEdited` 로 알린다
         // ------------------------------------------------------------------------------
         /**
          * @brief 내장 값 행 @p rowID 에 위젯이 고친 사본 @p value 를 씁니다(`Builtin` 은 그 C++ 타입, `BitField` 는 bool). 끄는 동안 프레임마다 불린다.
-         * @details 첫 쓰기가 그 행의 편집 구간을 열고 끄는 동안의 쓰기는 그 구간을 잇는다 — 위젯이 풀린 프레임의 마감이 한 단계로 올린다(`PropertyEditSpanSet`).
+         * @details 첫 쓰기가 그 행의 편집 구간을 열고 끄는 동안의 쓰기는 그 구간을 잇는다 — 위젯이 풀린 프레임의 마감이 한 단계로 올린다(`PropertyEditTransactionSet`).
          *          끄는 동안의 값은 프레임마다 요청으로 적용돼 뷰포트에 바로 보이고(언리얼 `InteractiveChange`), 되돌리기는 놓을 때 한 단계다.
          */
         void setRowValue( uint32 rowID, const TaskValue& value );
@@ -317,7 +308,7 @@ namespace sw::editor
         [[nodiscard]] static bool collectNameChoices( const hashed_string& source, const hashed_string& current, vector<hashed_string>& outListName );
 
         // ------------------------------------------------------------------------------
-        // 편집 구간 — View 가 위젯 상태를 넘기고 프레임 끝에 마감한다(`PropertyEditSpanSet`)
+        // 편집 구간 — View 가 위젯 상태를 넘기고 프레임 끝에 마감한다(`PropertyEditTransactionSet`)
         // ------------------------------------------------------------------------------
         /** @brief View: 행 @p rowID 를 그리는 동안 활성 위젯을 그렸습니다(끄는 중 · 치는 중) — 그 행(깊이 0 조상)의 구간이 이어진다. */
         void touchRow( uint32 rowID );
@@ -338,7 +329,7 @@ namespace sw::editor
         /** @brief 프로퍼티 타입별 그리기 확장 관리자입니다(에디터 범위 서브시스템). View 가 작업 공간 헤더를 보지 않고 찾는 길이다. */
         static PropertyDrawerSubsystem& getPropertyDrawerSubsystem();
         /** @brief @p scope 씬의 오브젝트 @p objectID 입니다. 미리보기 범위는 지금 겨눈 미리보기 선택의 씬이고, 겨눈 창이 미리보기가 아니거나 없으면 nullptr 입니다. */
-        static GameObject* findSceneObject( EditorPropertyGridScope scope, uint64 objectID );
+        static GameObject* findGameObject( EditorPropertyGridScope scope, uint64 objectID );
         /** @brief 리플렉션 타입 레지스트리입니다. */
         static const TypeRegistry& getTypeRegistry();
 
@@ -351,7 +342,7 @@ namespace sw::editor
             PropertyGridDisplay* _pDisplay{ nullptr };             ///< 묶음 줄의 표시 정보. 깊이 0 값 행만 갖는다(중첩 필드 · 원소 · 맵 값은 nullptr)
             uint64               _key{ 0 };                        ///< `PropertyValueRow::_key`
             uint32               _rootRowID{ 0 };                  ///< 깊이 0 조상 행 — 알림은 그 프로퍼티로 한다
-            uint32               _parentRowID{ 0 };                ///< 부모 행. 깊이 0 행은 자신이다 — 편집 경로(`buildEditPath`)가 이것으로 올라간다
+            uint32               _parentRowID{ 0 };                ///< 부모 행. 깊이 0 행은 자신이다 — 편집 경로(`tryMakeEditPath`)가 이것으로 올라간다
             uint32               _ordinal{ 0 };                    ///< 원소 · 맵 항목의 자리(경로 마디)
             PropertyRowChild     _child{ PropertyRowChild::None }; ///< 부모 아래 갈래(경로 마디의 종류). None 이고 부모가 있으면 값 자리가 부모와 같다(키 원소)
             uint8                _bDefaultOpen{ 0 };               ///< 펼침 상태를 적지 않았을 때 펼쳐져 있다(카테고리 머리)
@@ -414,7 +405,7 @@ namespace sw::editor
         /** @brief 다중 선택에서 주 대상 말고 편집 · 호출이 닿는 대상들과 그 씬 키입니다(`_collectEditTargets`). 씬 밖 대상 · 단일 선택이면 비워 둡니다. */
         void collectOtherEditTargets( vector<PropertyEditTarget>& outListOther, optional<SceneKey>& outSceneKey ) const;
         /** @brief 행 @p rowID 의 값 자리까지의 경로(깊이 0 프로퍼티 + 필드 · 원소 · 맵 항목 마디)를 @p outPath 에 채웁니다. 값 행이 아니면 false 입니다. */
-        bool buildEditPath( uint32 rowID, PropertyEditPath& outPath ) const;
+        bool tryMakeEditPath( uint32 rowID, PropertyEditPath& outPath ) const;
         /**
          * @brief 행 @p rowID 의 편집 요청 @p request 를 냅니다(경로는 여기서 채운다) — 명령의 한 길이다. 씬 대상은 편집 구간을 열고(@p undoLabel 은 되돌리기 이름,
          *        비면 프로퍼티 표시 이름) 게임 단계에 넘기며, 씬 밖 대상은 바로 적용하고 알린다.
@@ -432,7 +423,7 @@ namespace sw::editor
         EditorPropertyGridTarget::ApplyEditDelegate _applyEdit;            ///< 묶은 대상의 `_applyEdit`
         Delegate<bool( const PropertyInfo& )>       _isMixed;              ///< 묶은 대상의 `_isMixed`
         Delegate<void( vector<Component*>& )>       _collectEditTargets;   ///< 묶은 대상의 `_collectEditTargets`
-        PropertyEditSpanSet                         _editSpans;            ///< 이 그리드의 편집 구간(인스펙터 창마다 따로 닫힌다)
+        PropertyEditTransactionSet                  _editSpans;            ///< 이 그리드의 편집 구간(인스펙터 창마다 따로 닫힌다)
         PropertyGridFavorites*                      _pFavorites;           ///< 즐겨찾기 집합. nullptr 이면 즐겨찾기를 쓰지 않는다
         PropertyGridFavorites*                      _pActionFavorites;     ///< 메서드 액션 즐겨찾기 집합. nullptr 이면 쓰지 않는다
         PropertyGridLayoutCache                     _layoutCache;          ///< 타입 · 확장이 그린 이름 · 검색 글 · 레지스트리 세대마다 지은 묶음과 프로퍼티별 표시 정보

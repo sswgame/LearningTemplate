@@ -202,7 +202,7 @@ namespace sw::editor
 
     void ProfilerTimelineViewModel::saveTrace() const
     {
-        const DevCommandResult saved = ProfilerTraceExport::saveRecentFrames( getFrameProfiler(), _frameCount, {}, "Editor" );
+        const DevCommandResult saved = ProfilerTraceFile::saveRecentFrames( getFrameProfiler(), _frameCount, {}, "Editor" );
         if ( saved.has_value() )
             SW_LOG_INFO_ID( "Profiler.TimelineTrace", "Timeline trace: %#", *saved );
         else
@@ -211,7 +211,7 @@ namespace sw::editor
 
     bool ProfilerTimelineViewModel::loadTraceFile( const AbsolutePath& path )
     {
-        expected<ProfilerLoadedTrace> loaded = ProfilerTraceExport::loadTraceFile( path );
+        expected<ProfilerLoadedTrace> loaded = ProfilerTraceFile::loadTraceFile( path );
         if ( loaded.has_value() == false )
         {
             _traceStatus = SW_LOCKEYFORMAT( "EdStatus", "TraceLoadFailed", TextArgumentList().addText( "reason", toString( loaded.error() ) ) );
@@ -222,14 +222,14 @@ namespace sw::editor
         _bLoadedTrace    = SW_TRUE;
         _bTimelineZoomed = SW_FALSE;
         _bDrawStale      = SW_TRUE;
-        _traceStatus     = SW_LOCKEYFORMAT( "EdStatus", "TraceLoaded", TextArgumentList().addText( "file", PathText::getFileNamePart( path.str() ) ).addInteger( "threadCount", static_cast<int64>( _loadedTrace._listThread.size() ) ).addInteger( "scopeCount", static_cast<int64>( _loadedTrace._listSlotName.size() ) ) );
+        _traceStatus     = SW_LOCKEYFORMAT( "EdStatus", "TraceLoaded", TextArgumentList().addText( "file", PathUtil::getFileNamePart( path.str() ) ).addInteger( "threadCount", static_cast<int64>( _loadedTrace._listThread.size() ) ).addInteger( "scopeCount", static_cast<int64>( _loadedTrace._listSlotName.size() ) ) );
         SW_LOG_INFO_ID( "ProfilerTimelineViewModel.TraceLoaded", "Trace loaded: %#", _traceStatus );
         return true;
     }
 
     bool ProfilerTimelineViewModel::loadLatestTrace()
     {
-        const AbsolutePath path = ProfilerTraceExport::findLatestTraceFile();
+        const AbsolutePath path = ProfilerTraceFile::findLatestTraceFile();
         if ( path.empty() )
         {
             _traceStatus = SW_LOCKEY( "EdStatus", "TraceNotFound" );
@@ -347,10 +347,7 @@ namespace sw::editor
             _callTreeOrderTime = now;
         }
     }
-} // namespace sw::editor
 
-namespace sw::editor
-{
     namespace
     {
         /** @brief 범위를 한도 안으로 옮깁니다. 범위가 한도보다 넓으면 한도 전체입니다. */
@@ -376,10 +373,7 @@ namespace sw::editor
             }
         }
     } // namespace
-} // namespace sw::editor
 
-namespace sw::editor
-{
     float32 ProfilerTimelineLayout::computeX( uint64 nanos, uint64 visibleBegin, uint64 visibleEnd, float32 width )
     {
         if ( visibleEnd <= visibleBegin )

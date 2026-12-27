@@ -36,10 +36,7 @@ namespace sw
 {
     // 기하 기여 등록 목록(`NavGeometryContributorRegistry.h`)은 읽는 쪽인 이 파일이 정의한다.
     SW_DEFINE_REGISTRATION_LIST( NavGeometryContribution::getEntries, const NavGeometryContribution, "NavGeometryContributorRegistry", RegistrationOrder::Insertion )
-} // namespace sw
 
-namespace sw
-{
     namespace
     {
         struct NavGeometryCollectorInternal
@@ -157,7 +154,7 @@ namespace sw
             }
 
             /** @brief 표면의 경계 상자입니다. 정하지 않았으면 false 입니다. */
-            [[nodiscard]] static bool findSurfaceBox( const NavMeshSurfaceComponent* pSurface, AABB& outBox )
+            [[nodiscard]] static bool tryGetSurfaceBox( const NavMeshSurfaceComponent* pSurface, AABB& outBox )
             {
                 if ( pSurface == nullptr )
                     return false;
@@ -171,10 +168,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     AABB NavGeometryCollector::clipToSurfaceBox( const AABB& geometryBounds, const AABB& surfaceBox )
     {
         const AABB clipped{
@@ -190,13 +184,13 @@ namespace sw
     {
         AABB bounds = NavMeshAsset::computeBakeBounds( geometry );
         AABB surfaceBox{};
-        if ( NavGeometryCollectorInternal::findSurfaceBox( pSurface, surfaceBox ) )
+        if ( NavGeometryCollectorInternal::tryGetSurfaceBox( pSurface, surfaceBox ) )
             bounds = clipToSurfaceBox( bounds, geometry.getWorldOrigin().toAbsolute( surfaceBox ) ); // 기하는 절대, 표면 상자는 로컬 월드 자리다
         return bounds;
     }
 
     uint32 NavGeometryCollector::collectGeometry( const SceneIterationKey& key, GameObjectManager& manager, const NavMeshSurfaceComponent* pSurface, const NavMeshSettings& settings,
-                                                  const vector<INavGeometrySource*>& listSource, NavMeshArrival arrival, NavMeshGeometry& outGeometry )
+                                                  const vector<INavGeometrySource*>& listSource, NavPendingMeshPolicy arrival, NavMeshGeometry& outGeometry )
     {
         using Internal = NavGeometryCollectorInternal;
         SW_PROFILE_SCOPE( "GT.Navigation.collectGeometry" );
@@ -206,11 +200,11 @@ namespace sw
         const bool              bMeshes    = source == NavGeometrySource::RenderMeshes || source == NavGeometrySource::Both;
         const bool              bColliders = source == NavGeometrySource::PhysicsColliders || source == NavGeometrySource::Both;
         AABB                    surfaceBox{};
-        const bool              bSurfaceBox  = Internal::findSurfaceBox( pSurface, surfaceBox );
-        const TypeInfo*         pMeshType    = findStaticType<MeshComponent>();
-        const TypeInfo*         pBodyType    = findStaticType<RigidBodyComponent>();
-        const TypeInfo*         pSkinnedType = findStaticType<SkeletalMeshComponent>();
-        const TypeInfo*         pLinkType    = findStaticType<NavMeshLinkComponent>();
+        const bool              bSurfaceBox  = Internal::tryGetSurfaceBox( pSurface, surfaceBox );
+        const TypeInfo*         pMeshType    = TypeCastUtil::findStaticType<MeshComponent>();
+        const TypeInfo*         pBodyType    = TypeCastUtil::findStaticType<RigidBodyComponent>();
+        const TypeInfo*         pSkinnedType = TypeCastUtil::findStaticType<SkeletalMeshComponent>();
+        const TypeInfo*         pLinkType    = TypeCastUtil::findStaticType<NavMeshLinkComponent>();
         uint32                  pendingMeshCount{ 0 };
         manager.forEachGameObject( key, [&]( GameObject* pObject )
         {
@@ -259,7 +253,7 @@ namespace sw
                         const bool    bMeshAsset = StringUtil::endsWith( meshID, MeshAssetFormat::kExtension, TextCase::IgnoreCase );
                         // 런타임은 컴포넌트의 로드(워커)를 기다리지 않는다 — 센 수를 보고 부르는 쪽이 다음 갱신에 다시 모은다(언리얼 내비 생성도 레벨 스트리밍 뒤에 다시 짓는다).
                         // 쿠킹 · 도구는 결과를 그 자리에서 쓴다(입력 해시를 같은 기하로 내야 한다) — 그 자리에서 읽는다.
-                        if ( bMeshAsset && arrival == NavMeshArrival::Defer )
+                        if ( bMeshAsset && arrival == NavPendingMeshPolicy::Defer )
                         {
                             if ( pMeshComponent->isMeshLoading() )
                                 ++pendingMeshCount;
@@ -273,7 +267,7 @@ namespace sw
                     {
                         // 그리기용으로 읽은 메시는 CPU 정점을 놓는다 — 쥐도록 요청한다(놓았으면 파일을 다시 읽는다). 런타임은 기다리지 않고 다음 모으기에 넣는다.
                         const string& sourceID = mesh->getSourceAsset().str();
-                        if ( arrival == NavMeshArrival::Defer )
+                        if ( arrival == NavPendingMeshPolicy::Defer )
                         {
                             const MeshHandle load = MeshCache::request( sourceID, MeshCPUAccess::Keep );
                             if ( load.isLoading() )

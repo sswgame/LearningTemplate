@@ -17,7 +17,7 @@
 #include "Editor/Common/Config/EditorIconGlyphTable.h"
 #include "Editor/Common/Config/EditorPaths.h"
 #include "Editor/Common/GUI/EditorChrome.h"
-#include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"
+#include "Editor/Common/GUI/Panel/EditorPanelCollectionSubsystem.h"
 #include "Editor/Common/GUI/Panel/EditorPanelWatch.h"
 #include "Editor/Common/GUI/Panel/EditorStateDocumentPanel.h"
 #include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
@@ -56,7 +56,7 @@ namespace sw::editor
         static constexpr EditorPanelSize kInitialSize = EditorPanelSize::ofText( 109.0f, 27.0f ); ///< 떠 있는 창으로 처음 열 때의 크기(글자 칸 · 줄)
 
     public:
-        /** @brief 패널 id 입니다. 등록(`SW_EDITOR_PANEL`)과 조회(`EditorPanelRegistrySubsystem::findPanel<…>` · `setPanelOpen<…>`)가 모두 이 상수에서 온다. */
+        /** @brief 패널 id 입니다. 등록(`SW_EDITOR_PANEL`)과 조회(`EditorPanelCollectionSubsystem::findPanel<…>` · `setPanelOpen<…>`)가 모두 이 상수에서 온다. */
         static constexpr const utf8* kPanelID = "projectsettings";
 
         ProjectSettingsPanel();
@@ -78,7 +78,7 @@ namespace sw::editor
         [[nodiscard]] bool saveDocument( AssetWriter& writer ) override;
         void               revertDocument() override;
         /** @brief 고친 설정 파일 하나의 저장 글입니다(`ProjectSettingsPage::tryMakeText`). */
-        [[nodiscard]] expected<string> tryMakeFileText( const DiskPath& absolutePath ) const override;
+        [[nodiscard]] expected<string> makeFileText( const DiskPath& absolutePath ) const override;
         [[nodiscard]] bool             isEditingFile( const DiskPath& absolutePath ) override;
         /** @brief 설정 파일 하나의 사본 글을 그 페이지에 입히고 고릅니다. 되돌리기 단계는 버립니다. */
         [[nodiscard]] bool applyFileText( const DiskPath& absolutePath, const string& text ) override;
@@ -110,10 +110,6 @@ namespace sw::editor
         uint8                    _bCatalogLoaded : 1;
     };
 
-} // namespace sw::editor
-
-namespace sw::editor
-{
     ProjectSettingsPanel::ProjectSettingsPanel()
         : EditorStateDocumentPanel( kInitialSize )
         , _listPage{}
@@ -146,8 +142,8 @@ namespace sw::editor
         ProjectSettingsPage::collectPages( getDocumentCommandStack(), readInteraction, _listPage ); // 사라진 페이지의 단계는 그 문서와 함께 스택에서 빠진다
         for ( const unique_ptr<Page>& pPage : _listPage )
         {
-            pPage->_tableDocument.registerUndoApplied( SW_DELEGATE_METHOD( Delegate<void()>, &ProjectSettingsPanel::onUndoMoved, this ) );
-            pPage->_document.registerUndoApplied( SW_DELEGATE_METHOD( Delegate<void()>, &ProjectSettingsPanel::onUndoMoved, this ) );
+            pPage->_tableDocument.setUndoAppliedDelegate( SW_DELEGATE_METHOD( Delegate<void()>, &ProjectSettingsPanel::onUndoMoved, this ) );
+            pPage->_document.setUndoAppliedDelegate( SW_DELEGATE_METHOD( Delegate<void()>, &ProjectSettingsPanel::onUndoMoved, this ) );
         }
     }
 
@@ -208,7 +204,7 @@ namespace sw::editor
         return nullptr;
     }
 
-    expected<string> ProjectSettingsPanel::tryMakeFileText( const DiskPath& absolutePath ) const
+    expected<string> ProjectSettingsPanel::makeFileText( const DiskPath& absolutePath ) const
     {
         const Page* pPage = findPage( absolutePath );
         if ( pPage == nullptr )
@@ -266,13 +262,13 @@ namespace sw::editor
             }
             if ( page.isUnsaved() )
                 label += " *";
-            const EditorIDScope idScope( static_cast<int32>( index ) );
+            const ScopedEditorID idScope( static_cast<int32>( index ) );
             {
-                const EditorChromeScope disabledScope = EditorChrome::beginDisabled( page._bTypeFound == false );
+                const ScopedEditorChrome disabledScope = EditorChrome::beginDisabled( page._bTypeFound == false );
                 if ( EditorWidgets::drawSelectable( { label.c_str(), _pSelected == &page } ) )
                     selectPage( page );
             }
-            EditorAutomationMarks::recordFormat( "projectsettings.page.%#", page._entry._page );
+            EditorAutomationTags::recordFormat( "projectsettings.page.%#", page._entry._page );
             EditorWidgets::drawTooltip( page._entry._relativePath.c_str() );
         }
     }
@@ -305,7 +301,7 @@ namespace sw::editor
                 EditorWidgets::drawChip( "Table", SW_THEME_COLOR( "Base", "Accent" ) );
             drawPageActions( page );
             {
-                const EditorChildScope childScope = EditorWidgets::beginChild( "##ProjectSettingsTable", EditorSize::inherit() );
+                const ScopedEditorChild childScope = EditorWidgets::beginChild( "##ProjectSettingsTable", EditorSize::inherit() );
                 if ( _tableView.draw( table, _statusText ) ) // 표 편집은 문서가 창 스택에 바로 올린다
                     refreshDirtyState();
             }
@@ -335,7 +331,7 @@ namespace sw::editor
         drawPageActions( page );
 
         _grid.drawSearchBar( "projectsettings.search" );
-        const EditorChildScope   childScope = EditorWidgets::beginChild( "##ProjectSettingsProperties", EditorSize::inherit() );
+        const ScopedEditorChild  childScope = EditorWidgets::beginChild( "##ProjectSettingsProperties", EditorSize::inherit() );
         EditorPropertyGridTarget target{};
         target._pInstance = document.getInstance();
         target._pType     = document.getType();
@@ -348,8 +344,8 @@ namespace sw::editor
         const bool bTable      = page._entry.isTable();
         const bool bLoadFailed = bTable == false && page._document.isLoadFailed();
         {
-            const EditorChromeScope disabledScope = EditorChrome::beginDisabled( page.isUnsaved() == false || bLoadFailed );
-            if ( EditorWidgets::drawButton( { EditorButtonShape::Text, EditorThemeUtil::makeIconLabel( SW_EDITOR_ICON( "Save" ), SW_LOCKEY( "EdVerb", "Save" ), "Save" ) } ) )
+            const ScopedEditorChrome disabledScope = EditorChrome::beginDisabled( page.isUnsaved() == false || bLoadFailed );
+            if ( EditorWidgets::drawButton( { EditorButtonKind::Text, EditorThemeUtil::makeIconLabel( SW_EDITOR_ICON( "Save" ), SW_LOCKEY( "EdVerb", "Save" ), "Save" ) } ) )
             {
                 bool bApplied = false;
                 if ( page.saveDocument( getAssetWriter(), bApplied ) )
@@ -363,29 +359,29 @@ namespace sw::editor
                     _statusText = SW_LOCKEY( "EdStatus", "SaveFailedSeeLog" );
                 }
             }
-            EditorAutomationMarks::record( "projectsettings.save" );
+            EditorAutomationTags::record( "projectsettings.save" );
         }
         {
-            const EditorChromeScope disabledScope = EditorChrome::beginDisabled( page.isUnsaved() == false && bLoadFailed == false );
-            if ( EditorWidgets::drawInlineButton( { EditorButtonShape::Text, EditorThemeUtil::makeIconLabel( SW_EDITOR_ICON( "Undo" ), SW_LOCKEY( "EdVerb", "Revert" ), "Revert" ) } ) )
+            const ScopedEditorChrome disabledScope = EditorChrome::beginDisabled( page.isUnsaved() == false && bLoadFailed == false );
+            if ( EditorWidgets::drawInlineButton( { EditorButtonKind::Text, EditorThemeUtil::makeIconLabel( SW_EDITOR_ICON( "Undo" ), SW_LOCKEY( "EdVerb", "Revert" ), "Revert" ) } ) )
             {
                 _tableView.resetDraft();
                 page.revert( getAssetWriter() ); // 이 페이지 문서의 단계만 스택에서 빠진다
                 refreshDirtyState();
                 _statusText = SW_LOCKEY( "EdStatus", "SettingsReverted" );
             }
-            EditorAutomationMarks::record( "projectsettings.revert" );
+            EditorAutomationTags::record( "projectsettings.revert" );
         }
         // 표는 형식이 없어 기본값을 모른다 — 단추를 두지 않는다(누를 수 없는 단추가 이유 없이 흐리게 남지 않게).
         if ( bTable == false )
         {
-            if ( EditorWidgets::drawInlineButton( { EditorButtonShape::Text, EditorThemeUtil::makeIconLabel( SW_EDITOR_ICON( "Refresh" ), SW_LOCKEY( "EdButton", "ResetToDefault" ), "Reset to Default" ) } ) )
+            if ( EditorWidgets::drawInlineButton( { EditorButtonKind::Text, EditorThemeUtil::makeIconLabel( SW_EDITOR_ICON( "Refresh" ), SW_LOCKEY( "EdButton", "ResetToDefault" ), "Reset to Default" ) } ) )
             {
                 page.resetToDefault(); // 문서가 되돌리기 한 단계로 올린다
                 refreshDirtyState();
                 _statusText = SW_LOCKEY( "EdStatus", "SettingsResetToDefaults" );
             }
-            EditorAutomationMarks::record( "projectsettings.reset" );
+            EditorAutomationTags::record( "projectsettings.reset" );
             EditorWidgets::drawTooltip( SW_LOCKEY( "EdTip", "SetsEveryValueToItsDefaultThe" ) );
         }
         if ( _statusText.empty() == false )
@@ -408,7 +404,7 @@ namespace sw::editor
         if ( _listPage.empty() )
         {
             EditorWidgets::drawEmptyHint( SW_LOCKEY( "EdLabel", "NoSettingsFileWasLoadedFromConfigOr" ) );
-            if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdText", "ReloadList" ) } ) )
+            if ( EditorWidgets::drawButton( { EditorButtonKind::Text, SW_LOCKEY( "EdText", "ReloadList" ) } ) )
                 _bCatalogLoaded = SW_FALSE;
             return;
         }
@@ -422,12 +418,12 @@ namespace sw::editor
             selectPage( *pPage );
         }
         {
-            const EditorChildScope childScope = EditorWidgets::beginChild( "##ProjectSettingsPages", EditorSize{ EditorWidth::measured( listWidth ), EditorHeight::inherit() }, ImGuiChildFlags_Borders );
+            const ScopedEditorChild childScope = EditorWidgets::beginChild( "##ProjectSettingsPages", EditorSize{ EditorWidth::measured( listWidth ), EditorHeight::inherit() }, ImGuiChildFlags_Borders );
             drawPageList();
         }
         ImGui::SameLine();
         {
-            const EditorChildScope childScope = EditorWidgets::beginChild( "##ProjectSettingsDetail", EditorSize::inherit() );
+            const ScopedEditorChild childScope = EditorWidgets::beginChild( "##ProjectSettingsDetail", EditorSize::inherit() );
             if ( _pSelected != nullptr )
                 drawPageDetail( *_pSelected );
             else

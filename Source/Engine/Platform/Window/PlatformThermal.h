@@ -1,6 +1,6 @@
 /**
  * @file PlatformThermal.h
- * @brief 기기의 열 상태를 묻는 플랫폼 질의입니다(창 계층). 자동 렌더 배율(`RenderScaleAdjuster`)이 목표 프레임 시간과 배율 상한을 낮추는 데 쓴다.
+ * @brief 기기의 열 상태를 묻는 플랫폼 질의입니다(창 계층). 자동 렌더 배율(`DynamicResolutionController`)이 목표 프레임 시간과 배율 상한을 낮추는 데 쓴다.
  * @details Android 는 `PowerManager.getCurrentThermalStatus`(API 29) 값을 그대로 옮기고, 열 상태를 알려 주지 않는 플랫폼(Windows · Linux · 웹 · 서버)은 `Unknown` 이다.
  *          언리얼 `FAndroidMisc::GetThermalStatus` 류 질의 · 유니티 Adaptive Performance 의 `ThermalStatus.WarningLevel` 자리다.
  */

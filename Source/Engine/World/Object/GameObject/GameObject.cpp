@@ -8,6 +8,7 @@
 #include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Diagnostics/Profiling/FrameProfilerSubsystem.h"
 #include "Engine/World/Object/Component/ComponentStableKey.h"
+#include "Engine/World/Object/Component/IDestroyHandler.h"
 #include "Engine/World/Object/Component/SceneComponent.h"
 #include "Engine/World/Object/Component/TagComponent.h"
 #include "Engine/World/Object/GameObject/GameObjectEvents.h"
@@ -19,6 +20,8 @@
 #include "Engine/World/Object/GameObject/Tick/SceneTimeClocks.h"
 #include "Engine/World/Object/GameObject/Tick/StructuralChangeBuffer.h"
 #include "Engine/World/Object/GameObject/Tick/TickRegistry.h"
+
+#include "sw/config/ScriptReadMembers/GameObject.gen.h" // 스크립트가 쓰는 멤버 이름을 바꾸면 여기서 컴파일이 멈춘다
 
 #include "Foundation/Reflection/ReflectedValue.h"
 #include "Foundation/Reflection/TypeInfo.h"
@@ -35,7 +38,7 @@ namespace sw
             static constexpr size_t kInlineHierarchyStack = 16;
         };
 
-        /** @brief 이 스레드에서 진행 중인 컴포넌트 ID 복원입니다. `GameObject::ComponentIDRestoreScope` 가 채우고 되돌립니다. */
+        /** @brief 이 스레드에서 진행 중인 컴포넌트 ID 복원입니다. `GameObject::ScopedComponentIDRestore` 가 채우고 되돌립니다. */
         struct ComponentIDRestoreState
         {
             const GameObject*     _pTarget{ nullptr };
@@ -70,10 +73,7 @@ namespace sw
             return false;
         }
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     // 오브젝트는 수천 개가 풀(16 B 단위 블록)에서 나온다. 필드 크기 합을 정렬로 올린 값을 넘으면 필드 사이에 패딩이 생긴 것이다(블록이 한 단계 커진다).
     static_assert( sizeof( GameObject ) <=
                        ( sizeof( uint64 ) + sizeof( hashed_string ) + sizeof( GameObjectManager* ) + sizeof( atomic<bool> ) * 4 + sizeof( uint32 ) +
@@ -167,7 +167,7 @@ namespace sw
         }
     }
 
-    void GameObject::onPropertyChanged( hashed_string /*propertyName*/ )
+    void GameObject::onPropertyChanged( PropertyName /*propertyName*/ )
     {
         // 인스펙터는 `_bActive` 를 세터가 아니라 멤버에 직접 쓴다. setActive 가 해 주던 계층 전파를
         // 여기서 해 줘야 자식들의 isActiveInHierarchy 가 따라온다. 렌더 더티도 그 안에서 표시된다.
@@ -182,6 +182,12 @@ namespace sw
         if ( _pOwnerManager == nullptr )
             return;
         _pOwnerManager->destroyGameObject( this );
+    }
+
+    bool GameObject::isDestroyed() const
+    {
+        const IDestroyHandler* pHandler = findTickSafeInterface<IDestroyHandler>();
+        return isPendingDestroy() || ( pHandler != nullptr && pHandler->isDestroyHeld() );
     }
 
     bool GameObject::tryMarkPendingDestroy()
@@ -225,9 +231,8 @@ namespace sw
         // 컴포넌트의 자기 비트는 건드리지 않는다. 이 비트를 소유 컴포넌트마다 복사하면 꺼 둔 컴포넌트가 오브젝트를 껐다 켤 때
         // 다시 켜진다(로드, 되돌리기, 시퀀서 트랙, 에디터 계층 토글마다). `Component::isActiveInHierarchy` 가 이미 소유 오브젝트의 계층 활성을
         // 함께 본다. 유니티의 SetActive 와 enabled 를 나눈 것과 같다. 같은 값이어도 계층은 다시 맞춘다(로드가 그것에 기댄다).
-        static const hashed_string s_activeName( "_bActive" );
         _bActive.store( bActive, std::memory_order_relaxed );
-        onPropertyChanged( s_activeName );
+        onPropertyChanged( SW_PROPERTY_NAME( GameObject, _bActive ) );
     }
 
     bool GameObject::getWorldBox( AABB& outBox ) const
@@ -296,7 +301,7 @@ namespace sw
         {
             const uint64 childID  = _objectID;
             const uint64 parentID = pParent->getObjectID();
-            pManager->deferHierarchyChange( [pManager, childID, parentID, rule]()
+            pManager->deferHierarchyChange( [pManager, childID, parentID, rule]
             {
                 GameObject* pChildObject  = pManager->findGameObjectByID( childID );
                 GameObject* pParentObject = pManager->findGameObjectByID( parentID );
@@ -328,7 +333,7 @@ namespace sw
         if ( pManager != nullptr && pManager->isStructuralMutationFrozen() )
         {
             const uint64 childID = _objectID;
-            pManager->deferHierarchyChange( [pManager, childID, rule]()
+            pManager->deferHierarchyChange( [pManager, childID, rule]
             {
                 GameObject* pChildObject = pManager->findGameObjectByID( childID );
                 if ( pChildObject != nullptr )
@@ -379,6 +384,16 @@ namespace sw
             return 1.0f;
         const SceneTimeClocks& clocks = static_cast<const GameObjectManager*>( _pOwnerManager )->getTimeClocks();
         return clocks.getRelativeScale( getTimeClock() );
+    }
+
+    float32 GameObject::computePhysicsTimeScale() const
+    {
+        return MathUtil::min( computeTimeScale(), 1.0f );
+    }
+
+    bool GameObject::isSteppedOut() const
+    {
+        return _pOwnerManager != nullptr && static_cast<const GameObjectManager*>( _pOwnerManager )->getTimeClocks().isSteppedOut( getTimeClock() );
     }
 
     void GameObject::refreshActiveInHierarchy()
@@ -475,6 +490,34 @@ namespace sw
         return false;
     }
 
+    void GameObject::setTimeClock( const uint16 clock )
+    {
+        const uint16 before = getTimeClock();
+        _timeClock          = clock;
+        if ( getTimeClock() != before )
+            markTimeClockDirty(); // 풀 효과는 낼 때마다 같은 값을 다시 정한다 — 바뀔 때만 다시 짓는다
+    }
+
+    void GameObject::markTimeClockDirty()
+    {
+        small_vector<GameObject*, GameObjectInternal::kInlineHierarchyStack> listStack;
+        listStack.push_back( this );
+        while ( listStack.empty() == false )
+        {
+            GameObject* const pObject = listStack.back();
+            listStack.pop_back();
+            // 항목이 없는 오브젝트는 다시 지을 것이 없다(`refreshActiveInHierarchy` 와 같은 까닭).
+            if ( pObject->_listTickItem.empty() == false )
+                pObject->markTickOrderDirty();
+            (void)pObject->visitChildObjects( [&listStack]( GameObject& child )
+            {
+                if ( child._timeClock == SceneTimeClocks::kInheritClock )
+                    listStack.push_back( &child );
+                return false;
+            } );
+        }
+    }
+
     void GameObject::getChildren( vector<GameObject*>& outListChild ) const
     {
         outListChild.clear();
@@ -524,6 +567,14 @@ namespace sw
         }
         _pPrimaryScene.store( pFound, std::memory_order_relaxed );
         return static_cast<SceneComponent*>( pFound );
+    }
+
+    optional<float3> GameObject::findWorldPosition() const
+    {
+        const SceneComponent* pScene = getPrimarySceneComponent();
+        if ( pScene == nullptr )
+            return nullopt;
+        return pScene->getWorldPosition();
     }
 
     void GameObject::addTag( TagID tag )
@@ -703,7 +754,7 @@ namespace sw
             markTickOrderDirty();
     }
 
-    GameObject::ComponentIDRestoreScope::ComponentIDRestoreScope( const GameObject* pTarget, const ObjectIdentity* pIdentity )
+    GameObject::ScopedComponentIDRestore::ScopedComponentIDRestore( const GameObject* pTarget, const ObjectIdentity* pIdentity )
         : _pPreviousTarget{ t_componentIDRestore._pTarget }
         , _pPreviousIdentity{ t_componentIDRestore._pIdentity }
         , _previousCursor{ t_componentIDRestore._cursor }
@@ -713,7 +764,7 @@ namespace sw
         t_componentIDRestore._cursor    = 0;
     }
 
-    GameObject::ComponentIDRestoreScope::~ComponentIDRestoreScope()
+    GameObject::ScopedComponentIDRestore::~ScopedComponentIDRestore()
     {
         t_componentIDRestore._pTarget   = _pPreviousTarget;
         t_componentIDRestore._pIdentity = _pPreviousIdentity;
@@ -773,7 +824,10 @@ namespace sw
             markTickOrderDirty();
         // primary 가 없어졌으니 부모도 없다(자식들은 부모 컴포넌트의 소멸자가 분리하며 스스로 맞췄다).
         if ( isPendingDestroy() == false )
+        {
             refreshActiveInHierarchy();
+            markTimeClockDirty();
+        }
     }
 
     void GameObject::destroyOwnedComponent( Component* pComp )
@@ -785,7 +839,7 @@ namespace sw
         }
         // 매니저 없이 만든 오브젝트다(레지스트리에 등록된 적이 없다). 해제 콜백만 부르고 힙으로 반환한다.
         pComp->onDestroy();
-        sw_delete( pComp );
+        Memory::destroy( pComp );
     }
 
     Component* GameObject::findComponentByID( uint64 componentID, bool bIncludePendingDestroy ) const
@@ -863,8 +917,12 @@ namespace sw
         if ( bTickJobs )
             markTickOrderDirty();
         // primary 가 바뀌면 부모(primary 의 부모)도 바뀐다. 값이 그대로면 재계산은 O(1) 로 끝난다.
+        // 틱 중에 표시만 된 컴포넌트는 primary 조회가 이미 건너뛰어 앞뒤 값을 견줄 수 없다 — 씬 컴포넌트를 빼면 늘 시계를 다시 담는다.
         if ( bWasScene && isPendingDestroy() == false )
+        {
             refreshActiveInHierarchy();
+            markTimeClockDirty();
+        }
         return true;
     }
 

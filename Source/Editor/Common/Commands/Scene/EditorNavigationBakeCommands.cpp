@@ -12,7 +12,7 @@
 #include "Editor/Common/Commands/Scene/EditorBakeSubsystem.h"
 #include "Editor/Common/Config/EditorIconGlyphTable.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
-#include "Editor/Common/Workspace/Layout/EditorStateSubsystem.h"
+#include "Editor/Common/Workspace/HotReload/EditorExtensionHostSubsystem.h"
 #include "Editor/Common/Workspace/Notification/EditorNotificationSubsystem.h"
 
 #include "Engine/World/Navigation/INavMesh.h"
@@ -23,9 +23,27 @@
 
 namespace sw::editor
 {
+    /** @class EditorNavigationBakeSubsystem @brief 이 에디터 세션에서 `navigation.bake` 가 끝난 횟수(감시 값 `Editor.NavigationBakeCount`)의 주인입니다. */
+    class EditorNavigationBakeSubsystem final : public EditorSubsystem
+    {
+    public:
+        static constexpr int32 kSubsystemOrder = 9130; ///< 시나리오 기록(9120) 다음 — 서로 의존하지 않는다
+
+        SW_SUBSYSTEM_NAME( "EditorNavigationBakeSubsystem", MemoryTag::Editor );
+        void resetToFreshEditor() override { _runCount = 0; }
+
+        void   recordRun() { ++_runCount; }
+        uint32 getRunCount() const { return _runCount; }
+
+    private:
+        uint32 _runCount{ 0 };
+    };
+
+    SW_EDITOR_SUBSYSTEM( EditorNavigationBakeSubsystem, EditorNavigationBakeSubsystem::kSubsystemOrder );
+
     namespace
     {
-        struct EditorNavigationBakeCommandInternal
+        struct EditorNavigationBakeCommandsInternal
         {
             /** @brief 지금 베이크해 둔 에이전트 종류 수입니다(감시 값 `Editor.NavMeshCount`). */
             static uint32 countBakedMeshes( GameObjectManager& manager )
@@ -60,19 +78,13 @@ namespace sw::editor
                 return bakedCount;
             }
 
-            /** @brief 이 에디터 세션에서 `navigation.bake` 가 끝난 횟수(감시 값 `Editor.NavigationBakeCount`)의 상태입니다. 에디터 범위의 상태 저장소가 소유한다. */
-            struct BakeRunState
-            {
-                uint32 _count{ 0 };
-            };
-
             static void runBake()
             {
-                GameObjectManager* pManager = editor::getActiveObjectManager();
+                GameObjectManager* pManager = editor::EditorSceneUtil::getActiveObjectManager();
                 if ( pManager == nullptr )
                     return;
                 const uint32 bakedCount = bakeAll( *pManager );
-                ++getEditorState<BakeRunState>()._count;
+                editor::getSubsystem<EditorNavigationBakeSubsystem>().recordRun();
                 if ( bakedCount == 0 )
                 {
                     editor::getSubsystem<EditorNotificationSubsystem>().push( { "Bake Navigation", "Nothing to bake - add a NavMeshSurface and geometry", NotificationKind::Warning } );
@@ -87,13 +99,16 @@ namespace sw::editor
 
             [[nodiscard]] static bool tryGetBakeRunCount( const GameObjectManager* /*pManager*/, float64& outValue )
             {
-                outValue = static_cast<float64>( getEditorState<BakeRunState>()._count );
+                const EditorNavigationBakeSubsystem* const pBake = editor::findSubsystem<EditorNavigationBakeSubsystem>(); // 첫 에디터 프레임 앞에는 없다
+                if ( pBake == nullptr )
+                    return false;
+                outValue = static_cast<float64>( pBake->getRunCount() );
                 return true;
             }
 
             [[nodiscard]] static bool tryGetNavMeshCount( const GameObjectManager* /*pManager*/, float64& outValue )
             {
-                GameObjectManager* pManager = editor::getActiveObjectManager();
+                GameObjectManager* pManager = editor::EditorSceneUtil::getActiveObjectManager();
                 outValue                    = pManager != nullptr ? static_cast<float64>( countBakedMeshes( *pManager ) ) : 0.0;
                 return true;
             }
@@ -101,10 +116,10 @@ namespace sw::editor
     } // namespace
 
     // 켜짐 조건은 프로브 베이크와 같다. 편집 상태에서만 켜지는 것(플레이 중 다시 구우면 군중이 내비메시를 잃는다)은 레지스트리가 묻는 편집 허용 답이다(`SceneUnrecorded`).
-    SW_EDITOR_COMMAND( NavigationBake, "navigation.bake", &EditorNavigationBakeCommandInternal::runBake, &EditorBakeSubsystem::isCommandEnabled, SceneUnrecorded, nullptr ); // 굽기 작업을 시작한다 — 씬 기록이 아니다
+    SW_EDITOR_COMMAND( NavigationBake, "navigation.bake", &EditorNavigationBakeCommandsInternal::runBake, &EditorBakeSubsystem::isCommandEnabled, SceneUnrecorded, nullptr ); // 굽기 작업을 시작한다 — 씬 기록이 아니다
 
     SW_AUTOMATION_WATCH( editorNavigationBakeCount, "Editor.NavigationBakeCount", "Times the navigation.bake command ran in this editor session",
-                         &EditorNavigationBakeCommandInternal::tryGetBakeRunCount, Simulation );
+                         &EditorNavigationBakeCommandsInternal::tryGetBakeRunCount, Simulation );
     SW_AUTOMATION_WATCH( editorNavMeshCount, "Editor.NavMeshCount", "Agent types that have a baked navmesh in the active scene",
-                         &EditorNavigationBakeCommandInternal::tryGetNavMeshCount, Simulation );
+                         &EditorNavigationBakeCommandsInternal::tryGetNavMeshCount, Simulation );
 } // namespace sw::editor

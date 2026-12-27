@@ -80,10 +80,7 @@ namespace sw
                 return LayoutSerializer::read( reader, inoutMessage );
         }
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 키트의 메서드 서술자 목록입니다(`OnlineMethodTable::Method`). */
     template <typename... TMethod>
     struct OnlineMethodList
@@ -170,13 +167,10 @@ namespace sw
             return bMethodOk && bPushOk;
         }
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class OnlineProtocolEntry
-     * @brief 키트 프로토콜 하나의 등록 항목입니다. 제 정적 등록자(`StaticRegistrar`)로 오르고 내립니다. 키트는 Shared `.cpp` 의 이름 공간 범위에 둡니다.
+     * @brief 키트 프로토콜 하나의 등록 항목입니다. 제 정적 등록자(`StaticAutoRegister`)로 오르고 내립니다. 키트는 Shared `.cpp` 의 이름 공간 범위에 둡니다.
      * @details 모듈을 올릴 때 등록되고 내릴 때 제거돼야 빌드의 키트 목록과 같아집니다. 함수 안의 정적 객체로 두면 처음 부를 때에야 등록돼 클라이언트와 서버가 어긋납니다.
      *          키트 이미지의 항목은 모듈 등록이 붙이고 떼므로 핫 리로드는 옛 항목을 뗀 뒤 새 항목을 붙인다(겹친 이름에 멈추는 표라 새 이미지가 먼저 오르면 안 된다).
      *          메시지 스키마 해시는 타입 등록이 끝난 뒤(`OnlineProtocolRegistry::computeSchemaHash`)에 계산합니다. 정적 초기화 순서는 타입 등록보다 앞설 수 있기 때문입니다.
@@ -194,8 +188,8 @@ namespace sw
          * 두 번째 인자는 키트의 프로토콜 표입니다. 영역, 이름 순서, 메서드와 타입의 짝을 여기서 가져옵니다.
          */
         template <typename TMethodTable, typename TMethodList, typename TPushList, typename TErrorBodyList>
-        OnlineProtocolEntry( const utf8* pName, OnlineProtocolTable<TMethodTable, TMethodList, TPushList, TErrorBodyList>, SourceLocation site = SourceLocation::current() )
-            : OnlineProtocolEntry( pName, TMethodTable::kRangeBase, &computeMethodHash<typename TMethodTable::MethodName, typename TMethodTable::PushName>,
+        OnlineProtocolEntry( const utf8* pName, OnlineProtocolTable<TMethodTable, TMethodList, TPushList, TErrorBodyList>, source_location site = source_location::current() )
+            : OnlineProtocolEntry( pName, TMethodTable::kRangeBase, &computeMethodHash<typename TMethodTable::MethodID, typename TMethodTable::PushID>,
                                    &OnlineProtocolTable<TMethodTable, TMethodList, TPushList, TErrorBodyList>::computeMessageHash, site )
         {
         }
@@ -230,7 +224,7 @@ namespace sw
 
         using SchemaHashFunction = uint64 ( * )();
 
-        OnlineProtocolEntry( const utf8* pName, uint16 methodRange, SchemaHashFunction pComputeMethodHash, SchemaHashFunction pComputeMessageHash, SourceLocation site );
+        OnlineProtocolEntry( const utf8* pName, uint16 methodRange, SchemaHashFunction pComputeMethodHash, SchemaHashFunction pComputeMessageHash, source_location site );
 
         /** @brief @p enumFqn 열거형의 0 .. @p count - 1 열거자 이름입니다. 이름이 없는 값이 있으면 이유를 남기고 멈춥니다. */
         static vector<string> collectEnumNames( const hashed_string& enumFqn, int32 count );
@@ -238,16 +232,13 @@ namespace sw
         [[nodiscard]] static Subscription subscribeOrStop( const OnlineProtocolEntry* pEntry );
 
     private:
-        const utf8*                                 _pName;
-        SchemaHashFunction                          _pComputeMethodHash;
-        SchemaHashFunction                          _pComputeMessageHash;
-        uint16                                      _methodRange;
-        StaticRegistrar<const OnlineProtocolEntry*> _registrar; ///< 칸을 다 채운 뒤 만들어 먼저 사라진다
+        const utf8*                                    _pName;
+        SchemaHashFunction                             _pComputeMethodHash;
+        SchemaHashFunction                             _pComputeMessageHash;
+        uint16                                         _methodRange;
+        StaticAutoRegister<const OnlineProtocolEntry*> _autoRegister; ///< 칸을 다 채운 뒤 만들어 먼저 사라진다
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @struct OnlineProtocolRegistry
      * @brief 키트 프로토콜 항목의 레지스트리입니다. GameFramework 에 하나 있고 키트 모듈이 로드될 때 항목이 오릅니다.

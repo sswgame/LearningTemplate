@@ -9,6 +9,7 @@
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/expected.h"
+#include "Core/Container/span.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Subscription.h"
@@ -107,7 +108,7 @@ namespace sw
     {
         REFLECT_BODY();
 
-        static constexpr FormatDesc kStateFormat{ "GROW", 1 };
+        static constexpr StateFormatDesc kStateFormat{ "GROW" };
 
         PROPERTY( RuntimeState )
         LevelProgress _level{};
@@ -176,7 +177,7 @@ namespace sw
         /** @brief 점수를 쓰지 않고 스킬 랭크 1 을 전수합니다(비급 · 스승). 선행 · 레벨 조건은 그대로 봅니다. 이미 익혔거나 트리에 없거나 조건이 안 되면 false 입니다. */
         [[nodiscard]] bool grantSkill( const hashed_string& skillID );
         /** @brief 스킬 @p skillID 의 정의입니다. 어느 트리에도 없으면 nullptr 입니다. */
-        const SkillDef* acquireSkill( const hashed_string& skillID );
+        const SkillDef* acquireSkillDef( const hashed_string& skillID );
         /**
          * @brief 배운 스킬이 지금 진화할 수 있는 어빌리티 id 입니다(분기 선택). 이미 진화했으면 비어 있습니다.
          * @details 분기는 한 단계입니다. shortcut: 진화한 어빌리티가 다시 진화하는 데이터가 생기면 분기에 `from` 을 둔다.
@@ -210,9 +211,13 @@ namespace sw
         int32                       findProficiencyLevel( const hashed_string& abilityID ) const;
         const CharacterGrowthState& getState() const { return _state; }
         /** @brief 트리 @p treeIndex 입니다(카탈로그를 처음 읽는다). 없으면 nullptr 입니다. */
-        const SkillTreeDef* acquireSkillTree( int32 treeIndex );
+        const SkillTreeDef* acquireSkillTreeDef( int32 treeIndex );
         /** @brief 지금 상태의 랭크로 세운 트리 @p treeIndex 의 상태입니다. 트리가 없거나 랭크가 트리에 맞지 않으면 비어 있습니다. 화면은 까닭(`evaluateRankUp`)을 여기서 읽는다. */
         optional<SkillTreeState> makeSkillState( const CharacterGrowthState& state, int32 treeIndex );
+        /** @brief 모든 트리의 랭크 × `<Stats>` 합으로 @p outStats 를 채웁니다. 어빌리티가 아닌 수치 특전(근접 피해 …)은 쓰는 쪽이 이것으로 읽습니다. */
+        void computeSkillStats( StatBlock& outStats );
+        /** @brief 모든 트리의 `<Stats>` 이름이 `computeSkillStats` 를 읽는 쪽이 아는 @p listName 안인지 봅니다. 아닌 것마다 오류 로그를 남기고 false 입니다. */
+        [[nodiscard]] bool validateSkillStatNames( vector_reference<const utf8* const> listName );
 
         /** @brief 스킬 트리 카탈로그를 직접 정합니다(테스트). nullptr 이면 `_skillTreeCatalog` 경로의 공유 캐시를 씁니다. */
         void setSkillTreeCatalog( const SkillTreeCatalog* pCatalog ) { _pCatalogOverride = pCatalog; }
@@ -245,6 +250,8 @@ namespace sw
         void submitLinkRecord();
         /** @brief 스킬 @p skillID 를 가진 트리의 번호입니다. */
         [[nodiscard]] optional<int32> acquireSkillTreeIndex( const hashed_string& skillID );
+        /** @brief 스킬 랭크를 하나 올리거나(@p bUp) 내리고, 됐으면 적고 그 어빌리티를 맞춥니다. */
+        SkillResult changeSkillRank( const hashed_string& skillID, bool bUp );
         /** @brief 트리 상태의 랭크 · 남은 점수를 상태에 적습니다(다른 트리의 랭크는 그대로). */
         void storeSkillRankList( const SkillTreeState& skills );
         /** @brief @p listRank 에서 빠진 전수 스킬을 @p inoutListGranted 에서 지우고, 거둘 점수를 돌려줍니다. */
@@ -256,9 +263,9 @@ namespace sw
         /** @brief 퀵슬롯 · 매크로에 올린 앞 어빌리티를 새 것으로 바꿉니다. 다른 스킬이 앞 어빌리티를 아직 주면 그대로 둡니다. */
         void replaceSlotAbility( const hashed_string& fromID, const hashed_string& toID );
         /** @brief 진화한 어빌리티의 앞 어빌리티입니다(숙련은 그것으로 센다). 진화한 것이 아니면 그대로입니다. */
-        hashed_string acquireBaseAbility( const hashed_string& abilityID );
+        hashed_string acquireBaseAbilityID( const hashed_string& abilityID );
         /** @brief 진화 조건의 계기 아이템 · 재료를 가진 가방입니다. 없으면 nullptr 입니다. */
-        Inventory* acquireBag();
+        Inventory* findBag();
         /** @brief 저장 상태의 진화한 스킬이 모두 트리의 분기에 있는지입니다. */
         [[nodiscard]] bool validateSkillFormList( const vector<SkillForm>& listForm );
         /** @brief 트리 랭크가 남았으면 맞추고 없으면 배운 어빌리티를 잊습니다. */

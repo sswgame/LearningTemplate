@@ -47,7 +47,7 @@ namespace sw
         TurnRight,   ///< 오른쪽으로 돌며, 나머지는 TurnLeft 와 같다
         Loop,        ///< 수직 클로소이드 루프이다(높이 2 x `_radius`, 아래는 1.4R, 위는 0.6R). 끝이 옆으로 `_width` 만큼 비켜 나가서 자기 자신과 겹치지 않는다
         Brakes,      ///< 수평 직선에 브레이크가 붙는다(그 속도 위이면 감속한다)
-        Booster      ///< 수평 직선에 부스터가 붙는다(그 속도 아래이면 가속한다)
+        Booster,     ///< 수평 직선에 부스터가 붙는다(그 속도 아래이면 가속한다)
     };
 
     /** @brief 트랙 점 하나에 붙는 구간 표시(비트)입니다. 열차 물리가 읽습니다. */
@@ -59,10 +59,7 @@ namespace sw
         static constexpr uint8 kBrake   = 1u << 2;
         static constexpr uint8 kBooster = 1u << 3;
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 조각 하나입니다. 종류마다 쓰는 값이 다르며, 쓰지 않는 값은 무시합니다. `<Piece>` 의 스키마이기도 합니다. */
     REFLECT()
     struct CoasterTrackPiece
@@ -84,10 +81,6 @@ namespace sw
         PROPERTY( Min = 0.0 )
         float32 _width{ 3.0f }; ///< 옆 비킴(m)이다. Loop 가 쓴다
     };
-} // namespace sw
-
-namespace sw
-{
 
     // ------------------------------------------------------------------------------
     // 2) 트랙: 샘플 점 목록과 거리 매개변수
@@ -101,10 +94,7 @@ namespace sw
         float3 _right{ 1.0f, 0.0f, 0.0f };
         uint8  _flags{ CoasterSegmentFlag::kNone };
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class CoasterTrack
      * @brief 일정 간격(약 0.25 m)으로 샘플한 트랙 곡선입니다. 거리 `s`(m)로 위치와 좌표계를 묻습니다.
@@ -151,10 +141,7 @@ namespace sw
         float32       _minHeight;
         uint8         _bClosed;
     };
-} // namespace sw
 
-namespace sw
-{
     // ------------------------------------------------------------------------------
     // 3) 빌더: 조각을 이어 붙여 트랙을 만든다
     // ------------------------------------------------------------------------------
@@ -198,10 +185,7 @@ namespace sw
         float32                     _startHeading;
         float32                     _heading;
     };
-} // namespace sw
 
-namespace sw
-{
     // ------------------------------------------------------------------------------
     // 4) 레이아웃 카탈로그: XML 의 조각 목록
     // ------------------------------------------------------------------------------
@@ -223,10 +207,7 @@ namespace sw
         /** @brief 스테이션 자리 @p stationPosition 에서 `_startHeight` 만큼 올려 방향 @p headingDegrees(요, 도)로 조각을 이은 닫힌 트랙을 만듭니다. 건설과 에디터 미리보기가 같이 쓴다. */
         CoasterTrack makeTrack( const float3& stationPosition, float32 headingDegrees ) const;
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 승차 평가(강도 · 멀미 · 흥분, 0..`_maxRating`)를 측정값에서 내는 계수입니다(타이쿤의 평가 공식). 공원마다 데이터로 바꾼다.
      * @details 강도 = 누르는 G × `_intensityPerPositiveG` + 띄우는 G × … + 최고 속도 / `_intensitySpeedScale`. 흥분은 강도가 `_excitementIntensityLimit`
@@ -307,10 +288,7 @@ namespace sw
         Duration             _gForceWarmup{};  ///< 승차 평가에서 출발 직후 이 시간 동안은 G 를 측정하지 않는다(첫 차분이 없기 때문이다)
         CoasterRatingWeights _ratingWeights{}; ///< `CoasterRideStats::analyze` 가 평가를 낼 때 쓴다(`<Rating>` 줄에서 읽는다)
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class CoasterLayoutCatalog
      * @brief `<CoasterLayoutCatalog><Physics gravity="9.81" .../><Rating maxRating="10" .../><Layout id="..." name="..." startHeight="1"><Piece type="LiftHill" length="30" height="25"/>...` 를 읽습니다.
@@ -324,7 +302,7 @@ namespace sw
         /** @brief 데이터 종류 이름입니다(`SW_ASSET_TYPE` 등록 줄과 팩 경로 `GamePackDataUtil::tryMakeKindPath` 가 이것을 쓴다). */
         static constexpr const utf8* kDataKind = "coasters";
         /** @brief 이 데이터 종류입니다(등록은 `ThemeParkDataKinds.cpp` 의 공유 캐시 줄이 로더를 더한다). 접미사가 없어 타입 있는 참조 `AssetRef<CoasterLayoutCatalog>` 는 경로 규칙으로 가른다. */
-        static constexpr AssetTypeDef kAssetType = AssetTypeDef::makePackData( kDataKind, {} );
+        static constexpr AssetTypeDesc kAssetType = AssetTypeDesc::makePackData( kDataKind, {} );
 
         CoasterLayoutCatalog();
 

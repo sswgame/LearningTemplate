@@ -43,6 +43,7 @@
 
 namespace sw
 {
+    struct ServiceBackfillReport;
     struct ServiceTTLRule;
 
     enum class ServiceStoreResult : uint8;
@@ -62,10 +63,7 @@ namespace sw
 
     template <typename TItem>
     struct ServiceScanPage;
-} // namespace sw
 
-namespace sw
-{
     /** @brief 해시를 마친 새 비밀번호입니다(가입 · 연동 · 매개변수가 바뀐 계정의 다시 해시). 해시 줄이 새 솔트로 계산한다. */
     struct PasswordHashRecord
     {
@@ -124,10 +122,7 @@ namespace sw
         uint64            _sessionID{ 0 };
         LoginRevokeReason _reason{ LoginRevokeReason::None };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 저장 부분이 서비스에 넘기는 부작용입니다. `applyCompletion` 이 밀려남, 오프라인, 끊김, 온라인, 이벤트 순서로 적용합니다. */
     struct LoginStoreResult
     {
@@ -139,10 +134,7 @@ namespace sw
         uint64                  _suspendedAccountID{ 0 }; ///< 자격을 확인했지만 정지라 거절한 계정이다. 이 연결의 이의 신청 자격이 된다
         UnixMilliseconds        _appealExpiry{};          ///< 그 자격이 끝나는 시각
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class LoginStoreLogic
      * @brief 로그인 흐름의 저장 부분입니다. 작업 하나가 도는 동안만 사는 객체입니다.
@@ -156,8 +148,9 @@ namespace sw
         LoginStoreLogic( IServiceStoreConnection& connection, ILoginCrypto& crypto, const LoginLogicDesc& settings, const LoginTicketAuthority& ticketAuthority,
                          LoginStoreResult& outResult );
 
-        /** @brief 가입합니다. @p prepared 는 해시 줄이 새 솔트 · 설정 매개변수로 계산한 비밀번호입니다. 비밀번호 형식은 해시를 맡기기 전에 `validateNewCredential` 이 봤다 — 비밀번호는 저장소 일로 오지 않는다. */
-        LoginServiceResult registerAccount( const LoginCredential& credential, const PasswordHashRecord& prepared, uint64* pOutAccountID );
+        /** @brief 가입합니다. @p prepared 는 해시 줄이 새 솔트 · 설정 매개변수로 계산한 비밀번호입니다. 비밀번호 형식은 해시를 맡기기 전에 `validateNewCredential` 이 봤다 — 비밀번호는 저장소 일로 오지 않는다.
+         *         @p seedAccountID 가 0 이 아니면 그 id 로 만든다(개발용 시드). 이미 쓰는 id 면 `kInvalidRequest` 다. */
+        LoginServiceResult registerAccount( const LoginCredential& credential, const PasswordHashRecord& prepared, uint64* pOutAccountID, uint64 seedAccountID = 0 );
         /** @brief 새 비밀번호를 받는 요청(가입 · 연동)의 이름 · 비밀번호 형식을 봅니다. 해시를 맡기기 전에 서비스 스레드가 부른다(형식 밖 입력에 해시를 치르지 않는다). */
         static LoginServiceResult validateNewCredential( const LoginCredential& credential );
         /** @brief ASCII 영숫자와 `_` 로 된 3~16자 이름을 소문자 키로 바꿉니다. 규칙에 맞지 않으면 false 입니다. 저장소 키와 서비스의 (이름, 주소) 시도 키가 같은 정규형을 쓴다. */
@@ -211,7 +204,7 @@ namespace sw
         LoginServiceResult cancelDeletion( const LoginSessionToken& token, UnixMilliseconds now );
         /**
          * @brief 예약 시각이 지난 계정을 @p maxCount 개까지 지웁니다. 이름, 프로필, 게스트, 외부 연결, 세션을 지웁니다.
-         * @details 원장에는 묘비를 세우고(`Ledger::stageAccountDeletion`, 계정 지우기와 한 트랜잭션) 남은 잔액은 소각 분개로 0 으로 만든다(`Ledger::burnDeletedAccounts`).
+         * @details 원장에는 묘비를 세우고(`LedgerStore::stageAccountDeletion`, 계정 지우기와 한 트랜잭션) 남은 잔액은 소각 분개로 0 으로 만든다(`LedgerStore::burnDeletedAccounts`).
          *          분개 · 감사 기록은 회계 · 분쟁 근거라 보존 기간까지 남긴다. 거기에는 계정 id 만 있고 개인정보는 없다(GDPR 17 조 3 항 (b) · (e) 의 보존 예외).
          *          그 뒤 지운 계정마다 키트 훅 @p listAccountDeletionHook 를 모두 부르고(대기열 `account_after_delete`, 모두 Ok 일 때 뺀다), 원장 잔액을 소각한다.
          * @return 지운 계정 수입니다. 저장소에 문제가 생기면 그 지점에서 멈춥니다.
@@ -219,14 +212,14 @@ namespace sw
         int32 deleteDueAccounts( UnixMilliseconds now, int32 maxCount, const vector<AccountDeletionHookEntry>& listAccountDeletionHook );
         /**
          * @brief 판이 오른 탈퇴 훅(@p listAccountDeletionHook 중 판 2 이상)을 탈퇴를 마친 계정 모두에 한 번 다시 부릅니다. 한 호출은 묘비 한 쪽(@p maxCount 개)까지 부른다.
-         * @details 대상은 원장 묘비(`Ledger::readDeletedAccounts`)뿐이다. 살아 있는 계정과 유예 중인 탈퇴 예약은 묘비가 없어 부르지 않는다.
+         * @details 대상은 원장 묘비(`LedgerStore::readDeletedAccounts`)뿐이다. 살아 있는 계정과 유예 중인 탈퇴 예약은 묘비가 없어 부르지 않는다.
          *          훅마다 판 있는 백필(`ServiceBackfillRecord`, 진행은 `account_after_delete_replay` 의 키트 이름 줄)이다. 훅이 한 계정이라도 Ok 가 아니면 그 쪽의 진행을 적지 않고
          *          그 결과로 멈춘다(다음 회차가 그 쪽을 처음부터 다시 부른다, 훅은 멱등). 다른 서버가 그사이 진행을 옮겼으면 Conflict 다. 저장소 스레드에서 부른다.
          * @param rollout 순차 배포 창. 판을 처음 본 뒤 이 안에 끝난 바퀴는 다시 돌아, 옛 빌드가 대기열로 옛 판 훅만 부른 탈퇴까지 덮는다
-         * @param outbDone 판이 오른 훅이 모두 끝 표지를 세웠으면 참이다. 다시 불러도 읽기만 하고 훅을 부르지 않는다.
+         * @param outReport 판이 오른 훅이 모두 끝 표지를 세웠으면 `_bDone` 이 참이다. 배포 창을 기다리는 훅에서 멈췄으면 `isWaitingForRollout` 이 참이다. 다시 불러도 읽기만 하고 훅을 부르지 않는다.
          */
         [[nodiscard]] static ServiceStoreResult replayAccountDeletionHook( IServiceStoreConnection& connection, const vector<AccountDeletionHookEntry>& listAccountDeletionHook, int32 maxCount,
-                                                                           Duration rollout, UnixMilliseconds now, bool& outbDone );
+                                                                           Duration rollout, UnixMilliseconds now, ServiceBackfillReport& outReport );
 
         /** @brief 서비스가 고른 세션을 다시 읽어, 다른 프로세스가 밀어냈거나 끝난 세션을 `_listRevoked` 에 넣습니다. 저장소에 문제가 있으면 아무도 끊지 않습니다. */
         void refreshSessions( const vector<LoginSessionRef>& listOnline, UnixMilliseconds now );
@@ -295,10 +288,7 @@ namespace sw
         const LoginTicketAuthority& _ticketAuthority;
         LoginStoreResult&           _result;
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class AccountExternalLinks
      * @brief 외부 로그인 연동 조회입니다. @p pCrypto 는 빌려 쓰며 주체를 저장할 때와 같은 다이제스트를 계산합니다.

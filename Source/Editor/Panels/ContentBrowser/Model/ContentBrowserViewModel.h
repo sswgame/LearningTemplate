@@ -11,9 +11,11 @@
 
 #include "Editor/Common/Asset/EditorAssetIndex.h"
 #include "Editor/Common/Commands/Asset/EditorAssetIndexJob.h"
+#include "Editor/Common/EditorSubsystem.h"
 #include "Editor/Common/Workspace/Asset/EditorAssetTypeRegistry.h"
 #include "Editor/Common/Workspace/Selection/ListSelection.h"
 #include "Editor/Panels/ContentBrowser/Model/ContentBrowserBreadcrumb.h"
+#include "Editor/Panels/ContentBrowser/Model/ContentBrowserFavorite.h"
 #include "Editor/Panels/ContentBrowser/Model/ContentBrowserFileActions.h"
 
 #include "Foundation/Reflection/ReflectionEnumMacros.h"
@@ -50,10 +52,7 @@ namespace sw::editor
         vector<EditorAssetReference> _listResult;
         uint8                        _bDependencyQuery : 1; ///< 마지막 질의가 Show Dependencies 였다
     };
-} // namespace sw::editor
 
-namespace sw::editor
-{
     /**
      * @class ContentBrowserTypeFilter
      * @brief 종류 필터 목록을 종류 등록에서 만들고, 고른 필터로 항목을 거릅니다.
@@ -91,10 +90,7 @@ namespace sw::editor
         uint8                            _bSelectedOther : 1; ///< Other 를 골랐다
         uint8                            _bBuilt         : 1; ///< 목록을 한 번이라도 만들었다
     };
-} // namespace sw::editor
 
-namespace sw::editor
-{
     /** @brief `ContentBrowserViewModel::collectVisibleEntries` 의 지난 입력과 결과입니다. 입력이 모두 같으면 결과를 다시 짓지 않습니다. */
     struct ContentBrowserVisibleCache
     {
@@ -132,10 +128,7 @@ namespace sw::editor
     private:
         LockedSwapQueue<string> _pendingPath;
     };
-} // namespace sw::editor
 
-namespace sw::editor
-{
     struct EditorNewAssetTemplate;
 
     /** @brief 이름이 있는 콘텐츠 루트입니다. 표시 이름과 절대 경로를 가집니다. */
@@ -164,6 +157,32 @@ namespace sw::editor
         AbsolutePath              _absolutePath;
     };
 
+    /** @brief 창이 내건 지금 선택입니다. 대상 없이 부른 명령(단축키)이 읽는다. */
+    struct ContentBrowserPublishedSelection
+    {
+        AbsolutePath _assetAbs;
+        bool         _bFile{ false }; ///< 폴더가 아닌 파일이다. 선택이 바뀐 프레임에 한 번 디스크에서 본다
+    };
+
+    /**
+     * @class ContentBrowserRequestSubsystem
+     * @brief 에셋 명령과 콘텐츠 브라우저 창 사이에 오가는 값(명령이 쌓은 요청 · 창이 내건 선택)의 주인입니다. 에디터 범위 서브시스템이고 UI 스레드에서만 쓴다.
+     * @details 명령은 Model 에 있어 창 인스턴스를 모르고, 창이 닫혀 있어도 요청을 쌓아 둔다.
+     */
+    class ContentBrowserRequestSubsystem final : public EditorSubsystem
+    {
+    public:
+        SW_SUBSYSTEM_NAME( "ContentBrowserRequestSubsystem", MemoryTag::Editor );
+        void resetToFreshEditor() override;
+
+        vector<ContentBrowserRequest>&    getRequests() { return _listRequest; }
+        ContentBrowserPublishedSelection& getSelection() { return _selection; }
+
+    private:
+        vector<ContentBrowserRequest>    _listRequest{};
+        ContentBrowserPublishedSelection _selection{};
+    };
+
     /**
      * @class ContentBrowserViewModel
      * @brief 콘텐츠 브라우저 창(`ContentBrowserPanel`)의 모델입니다. 창은 이것을 들고 그리기만 하고, 디스크 · 선택 · 색인을 바꾸는 일은 모두 여기를 지납니다.
@@ -190,8 +209,8 @@ namespace sw::editor
         static void showInFileExplorer( string_view absolutePath );
         /** @brief 메인 씬 선택이 가리키는 에셋의 에셋 id 입니다(선택 동기화 — 미리보기 창의 선택은 따르지 않는다). 없으면 빈 글입니다. */
         [[nodiscard]] static string findMainSelectionAssetID();
-        /** @brief 참조 역색인이 마지막 `Content/` 변경을 반영했으면 @p outCurrent 가 true 입니다. 에디터 범위가 없으면 false 를 돌려줍니다(감시 값). */
-        [[nodiscard]] static bool tryGetReferenceIndexCurrent( bool& outCurrent );
+        /** @brief 참조 역색인이 마지막 `Content/` 변경을 반영했으면 @p outbCurrent 가 true 입니다. 에디터 범위가 없으면 false 를 돌려줍니다(감시 값). */
+        [[nodiscard]] static bool tryGetReferenceIndexCurrent( bool& outbCurrent );
         /** @brief 에셋 명령의 요청을 쌓고 창 열기를 요청합니다(창이 닫혀 있으면 다음 프레임에 열려 꺼낸다 — 언리얼 Sync to Content Browser). */
         static void postRequest( ContentBrowserRequestKind kind, const AbsolutePath& absolutePath );
         /** @brief 창의 지금 선택(절대 경로)입니다 — 대상 없이 부른 명령(단축키)이 쓴다. 창이 한 번도 그려지지 않았으면 비어 있다. */
@@ -244,7 +263,9 @@ namespace sw::editor
 
         /** @brief 게임 팩 루트의 수입니다. 활성 게임이 있으면 그 게임이 싣는 팩 가운데 공용 팩 밖의 수입니다. */
         uint32 getGameRootCount() const { return _gameRootCount; }
-        /** @brief 즐겨찾기(`ContentBrowserFavorite::getFavorites`)마다 푼 디스크 폴더입니다(같은 차례, 못 찾으면 빈 경로). 루트를 다시 읽을 때(`refreshRoots`) 바뀐다. */
+        /** @brief 즐겨찾기 표입니다(보이는 순서, 이름은 지금 언어). */
+        const vector<ContentBrowserFavorite>& acquireFavorites() { return _favoriteList.acquire(); }
+        /** @brief 즐겨찾기(`acquireFavorites`)마다 푼 디스크 폴더입니다(같은 차례, 못 찾으면 빈 경로). 루트를 다시 읽을 때(`refreshRoots`) 바뀐다. */
         const vector<AbsolutePath>& getFavoriteFolders() const { return _listFavoriteFolder; }
         /** @brief 그 표시 이름(`game`, `engine`)을 가진 루트가 있으면 true 입니다. */
         bool hasRoot( string_view displayName ) const;
@@ -346,8 +367,15 @@ namespace sw::editor
         void showReferences( const AbsolutePath& absolutePath, bool bDependencies );
         /** @brief 에디터 전역의 참조 역색인입니다(`AssetHotReloadSubsystem::getReferenceIndex`). */
         static const EditorAssetIndex& getReferenceIndex();
+        /** @brief 임포트가 기다리거나 돌고 있으면 true 입니다(`AssetHotReloadSubsystem::isImportBusy`). */
+        static bool isImportBusy();
         /** @brief 역색인 스캔이 워커에서 진행 중이면 true 입니다. */
         static bool isReferenceScanPending();
+        /**
+         * @brief 색인에서 고르는 썸네일 이미지(머티리얼의 알베도 …)가 바뀔 수 있을 때마다 바뀌는 번호입니다. 창은 이 번호가 바뀌면 미리보기 경로 캐시를 비운다.
+         * @details 색인이 마지막 `Content/` 변경을 반영한 프레임(`update`)에 그 변경 번호로 바뀐다. 한 번도 반영하지 못했으면 0 이고, 스캔 도중에는 그대로라 지난 색인으로 고른 그림을 계속 쓴다.
+         */
+        uint64 getPreviewSourceRevision() const { return _previewSourceRevision; }
 
         /** @brief 항목 옆에 그릴 버전 관리 표지입니다. 잠금(누가 걸었든)이 읽기 전용보다 먼저다. */
         ENUM()
@@ -355,7 +383,7 @@ namespace sw::editor
         {
             None,
             ReadOnly,
-            Locked
+            Locked,
         };
         /** @brief 항목의 표지를 돌려줍니다. 글을 짓지 않아 보이는 카드마다 프레임마다 불러도 된다(폴더는 `None`). */
         static SourceControlBadge getSourceControlBadge( const AssetEntry& entry );
@@ -409,10 +437,12 @@ namespace sw::editor
         ContentBrowserFolderCache                                                       _folderCache;             /**< 폴더 트리의 하위 폴더. 그릴 때마다 디스크를 읽지 않도록 캐시한다 */
         uint64                                                                          _seenContentChangeSerial; /**< 마지막으로 반영한 `AssetHotReloadSubsystem::getContentChangeSerial` */
         uint64                                                                          _visibleInputRevision;    /**< `_listEntry` 나 `_listExpandedSourceID` 가 바뀔 때마다 오른다(1 부터). 둘을 바꾸는 곳(`refreshAll` · `applyFolderListing` · `toggleSubAssets` · `expandSubAssets`)이 올린다 */
+        uint64                                                                          _previewSourceRevision;   /**< `getPreviewSourceRevision` — 색인이 따라온 마지막 `Content/` 변경 번호 + 1(0 = 아직 색인 없음) */
         ContentBrowserVisibleCache                                                      _visibleCache;            /**< 마지막 `collectVisibleEntries` 의 입력과 결과 */
         vector<string>                                                                  _listExpandedSourceID;    /**< 하위 에셋을 펼친 원본의 에셋 id(정규화). 폴더를 옮겨도 남는다(유니티 프로젝트 창과 같다) */
         vector<string>                                                                  _listGamePackRoot;        /**< 활성 게임이 싣는 팩(`EditorPaths::collectGamePackRoots`, `refreshRoots` 가 읽는다 — 그릴 때마다 매니페스트를 읽지 않는다) */
-        vector<AbsolutePath>                                                            _listFavoriteFolder;      /**< 즐겨찾기마다 푼 디스크 폴더(`ContentBrowserFavorite::getFavorites` 와 같은 차례, 못 찾으면 빈 경로). `refreshRoots` 가 푼다 — 그릴 때마다 디스크를 찾지 않는다 */
+        ContentBrowserFavoriteList                                                      _favoriteList;            /**< 즐겨찾기 표와 지금 언어로 푼 이름 */
+        vector<AbsolutePath>                                                            _listFavoriteFolder;      /**< 즐겨찾기마다 푼 디스크 폴더(`acquireFavorites` 와 같은 차례, 못 찾으면 빈 경로). `refreshRoots` 가 푼다 — 그릴 때마다 디스크를 찾지 않는다 */
         uint32                                                                          _gameRootCount;           /**< `_listRoot` 가운데 게임 팩 루트의 수(`refreshRoots` 가 센다) */
         uint8                                                                           _bRootsDirty         : 1;
         uint8                                                                           _bFolderDirty        : 1;

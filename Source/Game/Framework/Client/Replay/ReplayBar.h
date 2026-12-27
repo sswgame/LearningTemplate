@@ -1,7 +1,7 @@
 /**
  * @file ReplayBar.h
  * @brief 리플레이 재생 막대입니다. 재생 틱을 슬라이더로 보이고 끌어 탐색하며, 1 초 되감기 · 일시정지 · 배속 · 자유 시점 · 기록 파일 불러오기 · 닫기 버튼을 받습니다.
- * @details 화면 문서(`Content/engine/ui/replay_bar.ui.xml` 모양)를 UI 시스템으로 열고 리플레이 세션(`ReplaySubsystem`)을 부린다. 막대는 세계를 돌리지 않는다.
+ * @details 화면 문서(`Content/engine/resource/ui/screens/replay_bar.ui.xml` 모양)를 UI 시스템으로 열고 리플레이 세션(`ReplaySubsystem`)을 부린다. 막대는 세계를 돌리지 않는다.
  *          세션이 프레임마다 재생기를 돌리고(`ReplaySubsystem::update`), 막대는 세션의 재생 상태를 위젯에 맞추고 버튼을 세션 호출로 바꾼다.
  *          여닫기는 `ReplayBarHostSubsystem` 이 재생 수명에 맞춰 한다.
  *          - 배속: 렌더 프레임 하나에 돌 기록 틱 수(1 → 2 → 4 → 8 → 1). 시간 배율을 쓰지 않는다(`ReplayPlayer` 의 배속 규칙). 일시정지는 0 틱이다.
@@ -17,6 +17,15 @@
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/UI/Screen/UIOwnedScreen.h"
+
+// 막대 문서가 보내는 화면 명령이다(상수 이름 · 명령 글 — 문서와의 계약). 명령을 더하면 여기 한 줄과 `ReplayBar::onCommand` 의 갈래다.
+#define SW_REPLAY_BAR_COMMAND_LIST( X )    \
+    X( StepBack, "Replay.StepBack" )       \
+    X( TogglePause, "Replay.TogglePause" ) \
+    X( Speed, "Replay.Speed" )             \
+    X( FreeCamera, "Replay.FreeCamera" )   \
+    X( Load, "Replay.Load" )               \
+    X( Close, "Replay.Close" )
 
 namespace sw
 {
@@ -68,10 +77,17 @@ namespace sw
         /** @brief 막대를 닫힌 상태로 둡니다(닫기 단추 · 뒤로 가기 · `close` 가 함께 쓴다). 막대로 건 일시정지를 풉니다. */
         void markClosed();
 
+        /** @brief 화면에 등록하는 명령 글입니다(목록 차례). */
+        static constexpr const utf8* kArrCommand[] = {
+#define SW_REPLAY_BAR_COMMAND_TEXT( id, text ) text,
+            SW_REPLAY_BAR_COMMAND_LIST( SW_REPLAY_BAR_COMMAND_TEXT )
+#undef SW_REPLAY_BAR_COMMAND_TEXT
+        };
+
     private:
         ReplaySubsystem* _pReplay;
-        Subscription     _scrubSubscription;         ///< 슬라이더 값 변경 구독. 화면이 먼저 닫혀 슬라이더가 사라지면 무효가 된다
-        Subscription     _arrCommandRegistration[6]; ///< 화면 명령 등록 구독. 화면이 먼저 닫히면 무효가 된다
+        Subscription     _scrubSubscription;                                  ///< 슬라이더 값 변경 구독. 화면이 먼저 닫혀 슬라이더가 사라지면 무효가 된다
+        Subscription     _arrCommandRegistration[SW_COUNT_OF( kArrCommand )]; ///< 화면 명령 등록 구독(명령마다 하나). 화면이 먼저 닫히면 무효가 된다
         float32          _shownMin;
         float32          _shownMax;
         uint32           _ticksPerFrame;

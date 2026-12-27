@@ -43,16 +43,23 @@ namespace sw::editor
     /**
      * @brief 값 N 개가 첫 값(0 번)과 모두 같은지를 여러 gather 에 나눠 알아냅니다. 처음 한 번은 전부 견주고, 그 뒤 `step` 하나의 비용은 N 과 무관합니다.
      * @details 값 변경을 알리는 통로가 하나가 아니라(콘솔 · 플레이 · 직접 쓰기) 무효화만으로는 못 지킨다. 그래서 혼합이면 달랐던 값 하나만 다시 보고
-     *          (같아졌으면 전부 다시), 모두 같았으면 `kValuesPerStep` 개씩 돌며 본다. 상용 엔진(언리얼 디테일 · 유니티 인스펙터)은 매번 전부 견준다.
-     *          shortcut: 알림 없이 바뀐 값의 혼합 표시는 N / kValuesPerStep gather 까지 늦다. 값 변경 세대가 생기면 그것으로 `reset` 한다.
+     *          (같아졌으면 전부 다시), 모두 같았으면 `computeValuesPerStep` 개씩 돌며 본다. 상용 엔진(언리얼 디테일 · 유니티 인스펙터)은 매번 전부 견준다.
+     *          shortcut: 알림 없이 바뀐 값의 혼합 표시는 N / 한 step 의 몫 gather 까지 늦다(프로퍼티 8 개 · 8000 개면 250). 값 변경 세대가 생기면 그것으로 `reset` 한다.
      */
     struct InspectorMixedScan
     {
-        static constexpr uint32 kValuesPerStep = 64;
+        static constexpr uint32 kValuesPerFrame   = 256; ///< 한 프레임의 `updateMixedValues` 가 나눠 쓰는 비교 수
+        static constexpr uint32 kMinValuesPerStep = 16;  ///< 프로퍼티가 많아도 `step` 하나가 보는 최소 수
 
         uint32 _cursor{ 1 };
         uint32 _differIndex{ 0 }; ///< 0 번과 달랐던 값의 번호. 0 이면 혼합이 아니다
         bool   _bScannedAll{ false };
+
+        /**
+         * @brief 한 프레임에 `step` 을 @p stepCount 번 부를 때 하나의 몫입니다.
+         * @details 결정적 실행에서도 같다. 커서가 차례대로 정한 수만 보고 워커 · 벽시계가 끼지 않아, 같은 입력이면 같은 프레임에 같은 답이 나온다(`FrameCountLimit` 을 쓰지 않는 까닭).
+         */
+        static uint32 computeValuesPerStep( uint32 stepCount );
 
         /** @brief 다음 `step` 이 전부 다시 견줍니다(대상이 바뀌었을 때). */
         void reset() { *this = InspectorMixedScan{}; }
@@ -63,11 +70,14 @@ namespace sw::editor
          */
         InspectorMultiSelection::ActiveState updateActiveState( const vector<GameObject*>& listObject );
         /** @brief 프로퍼티 @p prop 의 값이 @p listComponent 사이에서 다르면 true 입니다. 이 객체는 같은 목록 · 프로퍼티에 다시 씁니다. */
-        bool updateMixedValues( const PropertyInfo& prop, const vector<Component*>& listComponent );
+        bool updateMixedValues( const PropertyInfo& prop, const vector<Component*>& listComponent, uint32 valuesPerStep );
 
-        /** @brief @p isDifferent( index ) 는 index 번 값이 0 번과 다르면 true 입니다. 값 @p count 개 가운데 다른 것이 있다고 알고 있으면 true 입니다. */
+        /**
+         * @brief @p isDifferent( index ) 는 index 번 값이 0 번과 다르면 true 입니다. 값 @p count 개 가운데 다른 것이 있다고 알고 있으면 true 입니다.
+         *        처음 한 바퀴 뒤에는 @p valuesPerStep 개만 봅니다.
+         */
         template <typename Predicate>
-        bool step( uint32 count, Predicate&& isDifferent )
+        bool step( uint32 count, uint32 valuesPerStep, Predicate&& isDifferent )
         {
             if ( _differIndex != 0 )
             {
@@ -77,7 +87,7 @@ namespace sw::editor
             }
             if ( count < 2 )
                 return false;
-            const uint32 budget = _bScannedAll ? MathUtil::min( kValuesPerStep, count - 1 ) : count - 1;
+            const uint32 budget = _bScannedAll ? MathUtil::min( valuesPerStep, count - 1 ) : count - 1;
             for ( uint32 compared = 0; compared < budget; ++compared )
             {
                 if ( _cursor >= count )

@@ -104,15 +104,15 @@ SW_TEST_CASE( ShopPurchaseTest, TotalRejectsBadCountsAndOverflow )
     offer._unitPrice = 30;
     offer._maxCount  = 5;
     int64 total      = 0;
-    SW_EXPECT_TRUE( offer.computeTotal( 3, total ) );
+    SW_EXPECT_TRUE( offer.tryComputeTotal( 3, total ) );
     SW_EXPECT_EQUAL( int64( 90 ), total );
-    SW_EXPECT_FALSE( offer.computeTotal( 0, total ) );
-    SW_EXPECT_FALSE( offer.computeTotal( 6, total ) );
+    SW_EXPECT_FALSE( offer.tryComputeTotal( 0, total ) );
+    SW_EXPECT_FALSE( offer.tryComputeTotal( 6, total ) );
     offer._unitPrice = -1;
-    SW_EXPECT_FALSE( offer.computeTotal( 1, total ) );
+    SW_EXPECT_FALSE( offer.tryComputeTotal( 1, total ) );
     offer._unitPrice = int64( 1 ) << 62;
     offer._maxCount  = 1000;
-    SW_EXPECT_FALSE( offer.computeTotal( 4, total ) );
+    SW_EXPECT_FALSE( offer.tryComputeTotal( 4, total ) );
 }
 
 /** @brief [ShopPurchaseTest] 목록은 진열 순서이고 잠긴 진열은 빠진다. 가격 · 재고 · 한 번에 살 수(겹침 수)를 싣는다 */

@@ -24,6 +24,7 @@
 #include "Engine/Base/EngineMinimal.h"
 #include "Engine/Data/Serialization/Serializer/ReflectedAny.h"
 #include "Engine/Data/Serialization/Serializer/SecretText.h"
+#include "Engine/Data/Serialization/XML/NamedText.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 #include "Foundation/Reflection/ReflectionValidation.h"
@@ -117,10 +118,7 @@ namespace sw
         All   = 0x07,
         Pair  = 0x30,
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief `NarrowEnum` 뒤에 반사하지 않는 1 바이트 필드를 두어 enum 읽기의 초과 기록을 잡는다. */
     REFLECT()
     struct NarrowEnumHost
@@ -134,10 +132,7 @@ namespace sw
         uint8 _guard2{ 0xCD };
         uint8 _guard3{ 0xEF };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 역할 플래그 · 검증 함수가 하나도 없는 평범한 샘플입니다. */
     REFLECT()
     struct SampleTestSubject
@@ -158,10 +153,7 @@ namespace sw
         FUNCTION()
         int32 getHp() const { return _hp; }
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 이름으로 부르기 · 기본 인자 · 이벤트 샘플입니다(`ReflectionInvokeTest` · `ReflectionDocWriterTest`). */
     REFLECT()
     struct SW_API InvokeDemoSubject
@@ -230,10 +222,7 @@ namespace sw
             return _hp;
         }
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 역할 플래그(복제 · 세이브 · 보간) 샘플입니다(`ReflectionPropertyRoleTest`). */
     REFLECT()
     struct PropertyRoleSubject
@@ -281,10 +270,7 @@ namespace sw
         /** @brief 팀이 복제로 바뀐 뒤 불립니다. */
         void onTeamReplicated() { ++_teamNotifyCount; }
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 저장 목적 표의 네 행(플래그 없음 · Transient · RuntimeState · SaveGame 과 RuntimeState)을 가진 옵트인 세이브 샘플입니다(`ReflectionPurposeTest`).
      * @details `Transient` 하나만 적으면 리플렉션 칸이 되지 않아 직렬화기가 건너뛰는 길을 지나지 않는다 — 칸으로 남게 `HideInInspector` 를 함께 적는다.
@@ -309,10 +295,7 @@ namespace sw
         PROPERTY( RuntimeState, SaveGame )
         int32 _savedRuntime = 0;
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief `SaveGame` 필드가 없는(옵트인이 아닌) 저장 목적 샘플입니다 — 세이브는 Transient 밖을 모두 씁니다(`ReflectionPurposeTest`). */
     REFLECT()
     struct PurposePlainSample
@@ -328,10 +311,7 @@ namespace sw
         PROPERTY( RuntimeState )
         int32 _runtime = 0;
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 원소가 `PurposePlainSample` 인 목록을 든 샘플입니다 — 원소 안의 RuntimeState 필드가 바깥 읽기에 어떻게 올라오는지 봅니다(`ReflectionPurposeTest`). */
     REFLECT()
     struct PurposeListHolder
@@ -344,10 +324,7 @@ namespace sw
         PROPERTY()
         int32 _after = 0; ///< 목록 뒤의 칸 — 목록을 읽다 어긋나면 여기가 틀린다
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 표시 메타 샘플의 모드입니다. */
     ENUM()
     enum class DisplayMetaMode : uint8
@@ -405,10 +382,7 @@ namespace sw
         PROPERTY()
         int32 _after = 0; ///< 배열 뒤의 칸 — 배열을 읽다 스트림이 어긋나면 여기가 틀린다
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 검증 샘플 — 값으로 들리는 구조체입니다(`ReflectionValidationTest`). 검증은 테스트가 데이터 검증 목록(`DataValidator`)에 올린다. */
     REFLECT()
     struct ValidatedPart
@@ -425,10 +399,7 @@ namespace sw
                 context.addError( "weight is negative" );
         }
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 검증 샘플 — 프로퍼티 검증 · 값 구조체 · 그 시퀀스입니다(`ReflectionValidationTest`). 읽기 검사는 `ValidatedRecord` 가 든다. */
     REFLECT()
     struct ValidatedSubject
@@ -465,10 +436,7 @@ namespace sw
                 context.addError( "min is greater than max" );
         }
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 검증 샘플 — 자기 검증 없이 값 구조체(`ValidatedPart`)만 든다. 값 멤버에만 올라온 검증도 돌아야 한다(`ReflectionValidationTest`). */
     REFLECT()
     struct ValidatedPartHolder
@@ -478,10 +446,7 @@ namespace sw
         PROPERTY()
         ValidatedPart _part;
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 검증 함수는 상속된다 — 이 타입은 자기 것이 없어도 기반의 것이 돈다. */
     REFLECT()
     struct ValidatedChildSubject : public ValidatedSubject
@@ -491,10 +456,7 @@ namespace sw
         PROPERTY()
         int32 _extra = 0;
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 읽기 검사(`REFLECT( ReadValidate )`) 샘플입니다(`ReflectionValidationTest`). 배포에서도 도는 검사다. */
     REFLECT( ReadValidate = validateLimit )
     struct ValidatedRecord
@@ -521,20 +483,14 @@ namespace sw
     {
         REFLECT_BODY();
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 부모 사슬 · `isDerivedFrom` 샘플의 바탕입니다(`ReflectionTypeInfoTest`). 옛 테스트는 손으로 등록했다 — 지금은 코드젠이 등록한다. */
     REFLECT()
     struct DummyBase
     {
         REFLECT_BODY();
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 프로퍼티 셋을 가진 `DummyBase` 의 자식입니다(`ReflectionTypeInfoTest` · `ReflectionPropertyInfoTest`). */
     REFLECT()
     struct DummySubject : public DummyBase
@@ -550,10 +506,7 @@ namespace sw
         PROPERTY()
         float32 _speed{ 0.0f };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 스칼라 · 비트플래그 · 시퀀스 · 맵을 고루 가진 직렬화 샘플입니다. */
     REFLECT()
     struct ComplexData
@@ -575,10 +528,7 @@ namespace sw
         PROPERTY()
         map<string, int32> _mapStat;
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 같은 잎 이름(`Kind`)의 클래스 안 열거를 가진 두 형식 가운데 하나입니다(`ReflectionEnumInfoTest`). 열거자 이름 · 값을 서로 다르게 둔다. */
     REFLECT()
     struct NestedKindLight
@@ -626,10 +576,7 @@ namespace sw
         PROPERTY()
         vector<Kind> _listKind;
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 메타(`Meta = "…"`)가 붙은 열거형입니다(`ReflectionMetadataTest`). */
     ENUM( Meta = "Doc=EnumForTesting, Version=2" )
     enum class TestMetaEnum : uint32
@@ -638,10 +585,7 @@ namespace sw
         Second                                                                                                                               = 1,
         Legacy ENUMERATOR( Hidden )                                                                                                          = 2,
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 프로퍼티 별칭(옛 키 읽기)과 필드 순서 바뀜 샘플입니다. */
     REFLECT()
     struct AliasAndReorderTestSubject
@@ -654,10 +598,7 @@ namespace sw
         PROPERTY()
         int32 _score = 50;
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 타입 개명 호환 — 옛 FQN `sw::LegacyRenameSubject` 로 `findType` 한다. */
     REFLECT( Alias = LegacyRenameSubject )
     struct RenameCompatSubject
@@ -667,10 +608,7 @@ namespace sw
         PROPERTY()
         int32 _hp = 100;
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 파일에 없는 필드는 `Default` 를 쓴다(클래스 초기값이 아니라) — 샘플입니다. */
     REFLECT()
     struct DefaultValueTestSubject
@@ -684,10 +622,7 @@ namespace sw
         PROPERTY( Default = "Apprentice", XMLAttribute )
         string _title = "unset";
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 중첩 컨테이너의 원소 구조체입니다. */
     REFLECT()
     struct NestedInner
@@ -697,10 +632,7 @@ namespace sw
         PROPERTY()
         int32 _x{ 0 };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 중첩 컨테이너(시퀀스의 시퀀스 · 맵의 시퀀스 · 맵의 맵 · 구조체 원소) 샘플입니다. */
     REFLECT()
     struct NestedContainerSubject
@@ -728,10 +660,7 @@ namespace sw
         PROPERTY()
         NestedInner _inner;
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief RPC 함수 샘플입니다. */
     REFLECT()
     struct RPCDemoSubject
@@ -745,10 +674,7 @@ namespace sw
         FUNCTION( Server, Reliable, Category = "Combat", DisplayName = "Apply Damage", Tooltip = "Subtracts amount from HP" )
         void applyDamage( int32 amount ) { _hp -= amount; }
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 언리얼 UCLASS(Abstract) 꼴 — 등록되지만 만들 수 없습니다. */
     REFLECT( Abstract )
     struct AbstractDemoBase
@@ -763,10 +689,7 @@ namespace sw
         /** @brief 추상 틱 훅. */
         virtual void updateAbstract() = 0;
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief BlueprintFunctionLibrary 꼴의 static 도우미입니다. */
     REFLECT( Static )
     struct StaticDemoLibrary
@@ -777,10 +700,7 @@ namespace sw
         FUNCTION( Category = "Math", DisplayName = "Double Int", Tooltip = "Returns value * 2" )
         static int32 doubleInt( int32 value ) { return value * 2; }
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief `ReflectedAny` 다형 칸에 담기는 값입니다. */
     REFLECT()
     struct PolyPayloadA
@@ -790,10 +710,7 @@ namespace sw
         PROPERTY()
         int32 _a{ 1 };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 글 · 다형 값 프로퍼티 샘플입니다. */
     REFLECT()
     struct AnyValueSubject
@@ -806,10 +723,7 @@ namespace sw
         PROPERTY()
         ReflectedAny _payload;
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief `Abstract = true` — 단독 토큰이 아니라 대입 꼴로 적은 표본입니다.
      * @details 플래그 줄(`PredefinedAnnotationField.xxx` 의 uint8 멤버)은 단독 토큰과 `X = true` 를 둘 다 받아야 합니다 — 한쪽만 받으면 이 꼴이 버려집니다.
@@ -827,10 +741,7 @@ namespace sw
         /** @brief 추상 훅. */
         virtual void updateAssigned() = 0;
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief `Static = true` 대입 꼴 표본입니다. */
     REFLECT( Static = true )
     struct AssignedStaticLibrary
@@ -841,10 +752,7 @@ namespace sw
         FUNCTION()
         static int32 increment( int32 value ) { return value + 1; }
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 프로퍼티 · 함수 플래그를 모두 `X = true` 로 적은 표본입니다. */
     REFLECT()
     struct AssignedFlagSubject
@@ -865,10 +773,7 @@ namespace sw
         FUNCTION( Server, Reliable = true, Validate = true )
         void ping( int32 value ) { _tag = value; }
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 명시적 생성자 — 코드젠이 `$ctor` / `$ctor(int32)` 를 낸다. */
     REFLECT()
     struct CtorDemoSubject
@@ -890,10 +795,7 @@ namespace sw
         {
         }
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 코드젠이 내는 PROPERTY 어노테이션 메타 샘플입니다. */
     REFLECT()
     struct MetadataDemoSubject
@@ -903,10 +805,7 @@ namespace sw
         PROPERTY( Category = "Stats", DisplayName = "Hit Points", Tooltip = "Current HP", ReadOnly )
         int32 _hp = 10;
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 비트필드(uint8 : 1) 샘플입니다. */
     REFLECT()
     struct BitfieldTestSubject
@@ -934,10 +833,7 @@ namespace sw
         {
         }
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief uint16 · uint32 · uint64 비트필드 플래그(: 1) 샘플입니다. */
     REFLECT()
     struct WideBitfieldTestSubject
@@ -982,10 +878,7 @@ namespace sw
         {
         }
     };
-} // namespace sw
 
-namespace sw
-{
     namespace InnerNamespaceForTest
     {
         /** @brief 이름공간 안의 바깥 구조체 · 안쪽 구조체 · 안쪽 클래스 · 안쪽 열거형 샘플입니다(`ReflectionInnerTypesTest`). */
@@ -1061,10 +954,7 @@ namespace sw
             HiddenNestedRecord _record{};
         };
     } // namespace InnerNamespaceForTest
-} // namespace sw
 
-namespace sw
-{
     /** @brief 반사하지 않는 클래스의 private 열거 샘플입니다 — 생성 코드가 friend 없이 받아 온다(`ReflectionEnumInfoTest`). 음수 값으로 부호를 본다. */
     class HiddenKindOwner
     {
@@ -1082,10 +972,7 @@ namespace sw
             Hot  = 40,
         };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 직렬화가 덜 다루던 컨테이너 모양 — set · 정수 · 열거형 키 맵 · 맵 안의 set · 시퀀스 안의 맵 · 세 겹. */
     REFLECT()
     struct ContainerShapeSubject
@@ -1116,10 +1003,7 @@ namespace sw
         PROPERTY()
         int32 _after = 0; ///< 컨테이너 뒤의 칸 — 컨테이너를 읽다 스트림이 어긋나면 여기가 틀린다
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 타입 · 프로퍼티 · 함수의 풍부한 메타 샘플입니다(`ReflectionMetadataTest`). */
     REFLECT( Category = "Gameplay", DisplayName = "Meta Test Actor", Tooltip = "Actor for testing rich metadata", HideInMenu, Meta = "CustomTag=SubjectVal, Priority=10" )
     struct MetaTestSubject
@@ -1136,10 +1020,7 @@ namespace sw
         FUNCTION( Category = "Actions", DisplayName = "Reset Health", Tooltip = "Resets health to 100", CallInEditor, Exec, Meta = "ActionType=Reset", EditorPreview = "HealthReset" )
         void resetHealth() { _health = 100; }
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 값이 객체 밖에 있는 프로퍼티(접근자 프로퍼티) 샘플입니다. 씬 컴포넌트의 로컬 TRS 가 트랜스폼 저장소의 칸에 사는 모양의 축소판입니다.
      * @details `_position` 은 필드처럼 붙인 프로퍼티 이름일 뿐이고, 값은 바깥 배열 `s_arrExternalPosition` 의 이 객체 칸(`_storageIndex`)에 있습니다.
@@ -1163,10 +1044,7 @@ namespace sw
         /** @brief `s_arrExternalPosition` 에서 이 객체가 쓰는 칸입니다. 리플렉션 대상이 아닙니다. */
         uint32 _storageIndex{ 0 };
     };
-} // namespace sw
 
-namespace sw
-{
     /// @brief 별칭으로 적은 컨테이너 — 파서가 벗겨서 컨테이너로 알아봐야 한다(`AliasContainerSubject`).
     using TestAliasScoreList = sw::vector<int32>;
     /// @brief 별칭으로 적은 스칼라 — 이름(int32 의 별칭)이 그대로여야 한다.
@@ -1189,10 +1067,7 @@ namespace sw
         PROPERTY()
         sw::vector<TestAliasElementID> _listAliasID;
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 고정 배열 프로퍼티 샘플입니다. */
     REFLECT()
     struct FixedArraySubject
@@ -1205,10 +1080,7 @@ namespace sw
         PROPERTY()
         int32 _after{ 0 }; ///< 배열 뒤의 칸 — 배열을 읽다 스트림이 어긋나면 여기가 틀린다
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 열거자로 색인하는 배열 프로퍼티 샘플입니다(`ReflectionContainersTest.EnumArrayRoundTripsAsEnumeratorMap`). 텍스트 키는 열거자 이름이다. */
     REFLECT()
     struct EnumArraySubject
@@ -1272,14 +1144,12 @@ namespace sw
         int64 _quantity{ 0 };
     };
 
-    /** @brief 손 읽기 칸 표시 샘플입니다(`ReflectionPropertyInfoTest.HandReadMarksOnlyTheMarkedField`). */
+    /** @brief 수 칸 하나짜리 샘플입니다(`ReflectionContainersTest.FieldNameWinsOverOtherReaderPredicate`). */
     REFLECT()
-    struct HandReadSubject
+    struct SingleCountSubject
     {
         REFLECT_BODY();
 
-        PROPERTY( HandRead )
-        int32 _layout{ 0 };
         PROPERTY()
         int32 _count{ 0 };
     };
@@ -1342,5 +1212,199 @@ namespace sw
         int32 _minimum{ 0 };
         PROPERTY()
         float32 _plain{ 0.0f };
+    };
+
+    /** @brief 속성 글 목록의 구조체 원소 샘플입니다(`archer:2`). */
+    REFLECT()
+    struct TextListEntrySubject
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Required )
+        hashed_string _id{};
+        PROPERTY( Min = 0 )
+        int32 _count{ 1 };
+    };
+
+    /** @brief 칸이 목록 하나뿐인 구조체 값 샘플입니다(`TagContainer` 꼴). */
+    REFLECT()
+    struct TextListStructSubject
+    {
+        REFLECT_BODY();
+
+        PROPERTY()
+        vector<hashed_string> _listName{};
+    };
+
+    /** @brief 속성 하나에 적는 목록 샘플입니다(`ReflectionContainersTest.AttributeTextListReadsStructsVectorsAndFixedArrays`). */
+    REFLECT()
+    struct TextListSubject
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Name = "units" )
+        vector<TextListEntrySubject> _listUnit{};
+        PROPERTY( Name = "points" )
+        vector<float2> _listPoint{};
+        PROPERTY( Name = "slots", Min = 0 )
+        int32 _arrSlot[3]{ 1, 1, 1 };
+        PROPERTY( Name = "names" )
+        TextListStructSubject _names{};
+        PROPERTY( Name = "waits", Units = s )
+        vector<Duration> _listWait{};
+    };
+
+    /** @brief 선언하지 않은 이름을 받는 목록 샘플입니다(`ReflectionContainersTest.ExtraAttributesCollectUndeclaredNames`). */
+    REFLECT()
+    struct ExtraAttributesSubject
+    {
+        REFLECT_BODY();
+
+        PROPERTY()
+        int32 _limit{ 1 };
+        PROPERTY( ExtraAttributes )
+        vector<TextListEntrySubject> _listEntry{};
+    };
+
+    /** @brief 칸이 수 목록 하나뿐인 줄 샘플입니다(`<Frame>0.1; 0.2</Frame>`). */
+    REFLECT()
+    struct ElementTextRowSubject
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Required )
+        vector<float32> _listWeight{};
+    };
+
+    /** @brief 범위가 있는 칸 하나뿐인 줄 샘플입니다(`<level>3</level>`). */
+    REFLECT()
+    struct ElementRangedRowSubject
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Min = 0, Max = 10 )
+        int32 _level{ 1 };
+    };
+
+    /** @brief 자식 원소를 가진 줄 샘플입니다(줄 안의 줄). */
+    REFLECT()
+    struct ElementRowSubject
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Required )
+        hashed_string _name{};
+        PROPERTY( Min = 0 )
+        int32 _count{ 1 };
+        PROPERTY( ChildElement, Name = "tags" )
+        vector<hashed_string> _listTag{};
+    };
+
+    /** @brief 자식 원소로 적는 칸 샘플입니다(`ReflectionContainersTest.ChildElementsRoundTrip`). */
+    REFLECT()
+    struct ElementFieldSubject
+    {
+        REFLECT_BODY();
+
+        PROPERTY()
+        int32 _limit{ 1 };
+        PROPERTY( ChildElement )
+        ElementRowSubject _source{};
+        PROPERTY( ChildElement )
+        optional<ElementRowSubject> _target{};
+        PROPERTY( ChildElement, ItemElement = "node", Name = "nodes" )
+        vector<ElementRowSubject> _listNode{};
+        PROPERTY( ChildElement, ItemElement = "Frame", Name = "frames" )
+        vector<ElementTextRowSubject> _listFrame{};
+        PROPERTY( RepeatedElement, Name = "clip" )
+        vector<ElementRowSubject> _listClip{};
+        PROPERTY( RepeatedElement, Name = "level" )
+        vector<ElementRangedRowSubject> _listLevel{};
+        PROPERTY( ChildElement, NonEmpty, Name = "marks" )
+        vector<hashed_string> _listMark{};
+    };
+
+    /** @brief 종류 키와 열린 이름 목록을 가진 줄 샘플입니다(`ReflectionContainersTest.KindKeyedRowReadsItsOpenNamesAsAStruct`). 품은 줄 목록(`rows`)도 열린 이름의 글로 온다. */
+    REFLECT()
+    struct KindKeyedRowSubject
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Required )
+        string _kind{};
+        PROPERTY( ExtraAttributes )
+        vector<NamedText> _listArgument{};
+    };
+
+    /** @brief 이름과 JSON 원문을 받는 열린 이름 원소 샘플입니다. */
+    REFLECT()
+    struct RawJSONEntrySubject
+    {
+        REFLECT_BODY();
+
+        PROPERTY()
+        string _key{};
+        PROPERTY( RawJSON )
+        string _rawJSON{};
+    };
+
+    /** @brief JSON 원문 칸(`PROPERTY( RawJSON )`)과 원문을 받는 열린 이름 목록 샘플입니다(`ReflectionContainersTest.RawJSONKeepsTheWrittenValue`). */
+    REFLECT()
+    struct RawJSONSubject
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Name = "body", RawJSON )
+        string _body{};
+        PROPERTY( Name = "rest", ExtraAttributes )
+        vector<RawJSONEntrySubject> _listRest{};
+    };
+
+    /** @brief 맵 · optional 칸이 담는 구조체 샘플입니다(`StructMapSubject`). */
+    REFLECT()
+    struct StructMapValueSubject
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Required )
+        int32 _count{ 0 };
+        PROPERTY()
+        string _label{ "none" };
+    };
+
+    /** @brief 구조체를 담은 맵 · optional 칸 샘플입니다(`ReflectionContainersTest.JSONStructMapAndOptionalFollowTheKeyRules`). */
+    REFLECT()
+    struct StructMapSubject
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Name = "states" )
+        map<SampleStatus, StructMapValueSubject> _mapState{};
+        PROPERTY( Name = "names" )
+        map<string, StructMapValueSubject> _mapName{};
+        PROPERTY()
+        optional<StructMapValueSubject> _choice{};
+    };
+
+    /** @brief 속성과 본문 칸(`PROPERTY( ElementText )`)을 함께 가진 원소 샘플입니다(`ReflectionContainersTest.ElementTextReadsAndWritesTheBody`). */
+    REFLECT()
+    struct ElementTextSubject
+    {
+        REFLECT_BODY();
+
+        PROPERTY()
+        hashed_string _name{};
+        PROPERTY( ElementText )
+        vector<int32> _listValue{};
+    };
+
+    /** @brief 본문 칸이 필수인 원소 샘플입니다 — 빈 본문은 적지 않은 것이다. */
+    REFLECT()
+    struct RequiredElementTextSubject
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Required, ElementText )
+        string _text{};
     };
 } // namespace sw

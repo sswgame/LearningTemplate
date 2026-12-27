@@ -39,10 +39,7 @@ namespace sw
         Output = 0, ///< 출력 레이아웃(장치 · `audio.speakerMode`)과 같다.
         Stereo,     ///< 출력과 상관없이 두 채널(FL FR)이다.
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 버스 하나에서 다른 버스로 보내는 센드입니다. Wwise 의 aux send, 언리얼의 submix send 에 해당합니다.
      * @code
@@ -61,10 +58,7 @@ namespace sw
         PROPERTY( Tooltip = "Send before the bus fader (volume, mute) instead of after it" )
         bool _bPreFader{ false };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 이펙트 파라미터 값 하나입니다(이름은 이펙트 종류가 서술한 이름). */
     REFLECT()
     struct SW_API AudioEffectParameterDef
@@ -76,10 +70,7 @@ namespace sw
         PROPERTY( Tooltip = "Value; clamped to the parameter range" )
         float32 _value{ 0.0f };
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 버스의 이펙트 하나입니다. 종류는 `AudioEffectRegistry` 의 이름이고, 적지 않은 파라미터는 종류의 기본값입니다.
      * @code
@@ -108,10 +99,7 @@ namespace sw
         /** @brief 스냅샷이 찾는 이름입니다(비었으면 종류 이름). */
         const hashed_string& getEffectName() const { return _name.empty() ? _type : _name; }
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 사이드체인 덕킹 하나입니다. 다른 버스의 출력이 임계값을 넘으면 이 버스를 눌러 줍니다(대사가 나올 때 음악 낮추기).
      *        Wwise 의 Auto-Ducking, 언리얼 서브믹스의 Ducking 에 해당합니다.
@@ -140,10 +128,7 @@ namespace sw
         PROPERTY( Min = 0.0, Tooltip = "Time to come back once the source falls quiet", Units = s )
         Duration _release{ Duration::fromMilliseconds( 500 ) };
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 버스(서브믹스) 하나입니다. 입력은 이 버스로 보낸 보이스, 자식 버스, 센드의 합이며, 이펙트 체인을 지나 페이더를 거친 뒤 부모로 갑니다.
      * @code
@@ -180,10 +165,7 @@ namespace sw
         PROPERTY( Tooltip = "Keeps playing while the game is paused (menus, music); other buses stand still where they are. Child buses follow a parent that plays in pause" )
         bool _bPlaysInGamePause{ false };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 스냅샷이 버스 페이더에 더하는 오프셋입니다. */
     REFLECT()
     struct SW_API AudioSnapshotBusDef
@@ -195,10 +177,7 @@ namespace sw
         PROPERTY( Tooltip = "Fader offset at full intensity (intensities add in dB)", Meta = "Units=dB" )
         float32 _volumeDb{ 0.0f };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 스냅샷이 바꾸는 센드 레벨입니다. */
     REFLECT()
     struct SW_API AudioSnapshotSendDef
@@ -212,10 +191,7 @@ namespace sw
         PROPERTY( Tooltip = "Send level at full intensity", Meta = "Units=dB" )
         float32 _levelDb{ 0.0f };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 스냅샷이 바꾸는 이펙트 파라미터입니다. */
     REFLECT()
     struct SW_API AudioSnapshotEffectDef
@@ -231,10 +207,7 @@ namespace sw
         PROPERTY( Tooltip = "Value at full intensity (frequencies blend on a log scale)" )
         float32 _value{ 0.0f };
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 믹스 스냅샷 하나입니다. Wwise 의 State/Mix, FMOD 의 Snapshot, 언리얼의 Sound Mix 에 해당합니다. 켜면 세기가 0 에서 1 로 올라오고, 끄면 1 에서 0 으로 내려갑니다.
      * @details 세기는 시간(`startSnapshot`, `stopSnapshot`)이나 게임 값(`setSnapshotIntensity`, 예: 리버브 존의 경계 블렌드)이 정한다.
@@ -263,10 +236,7 @@ namespace sw
         PROPERTY( Min = 0.0, Tooltip = "Time to fall back to zero", Units = s )
         Duration _fadeOut{ Duration::fromMilliseconds( 500 ) };
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 믹서 그래프 하나입니다. 버스 목록과 보이스 상한을 담습니다.
      * @details 버스 이름은 겹치지 않아야 하고, `master` 가 유일한 루트여야 한다. 부모와 센드 대상은 테이블에 있는 이름이어야 하며, 부모와 센드가 고리를 만들면 안 된다.
@@ -292,7 +262,7 @@ namespace sw
             { kExtension, AssetSuffixRole::Plain },
         };
         /** @brief 이 에셋 종류입니다(등록은 `AudioMixerDef.cpp` 의 `SW_ASSET_TYPE`). */
-        static constexpr AssetTypeDef kAssetType{ "AudioMixerDef", kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} };
+        static constexpr AssetTypeDesc kAssetType{ "AudioMixerDef", kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} };
 
         PROPERTY( Tooltip = "Buses (submixes); the master bus is the only root" )
         vector<AudioBusDef> _listBus{};

@@ -12,7 +12,7 @@
 #include "Engine/World/Object/GameObject/GameObjectManagerResolve.inl"
 #include "Engine/World/Object/GameObject/Tick/TickContext.h"
 
-#include "Game/Framework/Runtime/Base/Save/StatefulComponentRegistrar.h"
+#include "Game/Framework/Runtime/Base/Save/StatefulComponentAutoRegister.h"
 #include "Game/Framework/Runtime/World/Spline/SplineComponent.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
@@ -60,14 +60,11 @@ namespace sw
         /** @brief 링크 수 상한(데이터 실수로 간격이 아주 작을 때 메모리를 지킨다). */
         static constexpr uint32 kMaxLinkCount = 4096;
     };
-} // namespace sw
 
-namespace sw
-{
     namespace
     {
         /** @brief 체인이 흐른 거리를 모든 게임의 상태 스냅샷에 싣는다. */
-        const StatefulComponentRegistrar<ChainTrackComponent> s_chainTrackComponentStateRegistration{ "ChainTrackComponent" };
+        const StatefulComponentAutoRegister<ChainTrackComponent> s_chainTrackComponentStateRegistration{ "ChainTrackComponent" };
     } // namespace
 
     ChainTrackComponent::ChainTrackComponent( GameObject& owner )

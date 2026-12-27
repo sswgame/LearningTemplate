@@ -17,6 +17,7 @@ namespace sw
     FlatRideComponent::FlatRideComponent( GameObject& owner )
         : GameComponent{ owner }
         , _angle{ 0.0f }
+        , _transform{}
     {
     }
 
@@ -33,8 +34,7 @@ namespace sw
         Component::onTick( context );
         if ( _spin == 0.0f )
             return;
-        MeshComponent* pMesh = getOwner().getComponent<MeshComponent>();
-        if ( pMesh == nullptr )
+        if ( _transform.isTargetAlive() == false && _transform.tryLink( getOwner().getComponent<MeshComponent>() ) == false )
             return;
         const ParkGameModeComponent* pGameMode = findGameMode<ParkGameModeComponent>();
         if ( pGameMode == nullptr )
@@ -45,6 +45,6 @@ namespace sw
         if ( pRide == nullptr || pRide->_listRider.empty() )
             return;
         _angle = MathUtil::wrapAngle( _angle + _spin * context.getDeltaTime().count() ); // 감지 않으면 오래 돌수록 float 자리가 모자라 회전이 끊긴다
-        pMesh->setLocalRotation( float3{ 0.0f, _angle, 0.0f } );
+        _transform.setLocalRotation( float3{ 0.0f, _angle, 0.0f } );
     }
 } // namespace sw

@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  방 설정(클라이언트) — `py -3 -m Scripts online-service-session room` 이 전용 서버와 두 프로세스로 돈다.
+  허브의 방 설정 초안(ShooterRoomDesk)에서 난이도를 바꾸고 사격장 온라인 매치에 들어가면 대기열 대신 방(arena_room)을 만든다. 배정 뒤 매치 서버가 설정을 콘텐츠 규칙에 적용한다(실행기가 서버 로그 `Shooter.RoomRuleApplied` 를 본다).
+-->
+<Scenario name="game.testbed.netpair.online_room" fixedDelta="0.0166667" timeoutFrames="36000" startAfter="ScenePlaying" startTimeoutFrames="900">
+	<Variable name="gv_hubAutoPlay" value="0"/>
+	<DevCommand line="online.connect"/>
+	<WaitUntil watch="Online.SessionState" isOneOf="Ready,VersionMismatch,HandshakeFailed" timeoutWall="30"/>
+	<DevCommand line="hub.online.login"/>
+	<WaitUntil watch="Hub.OnlineLoggedIn" equals="1" timeout="30"/>
+	<Expect watch="ContentRules.Value" target="ShooterRoomDesk" key="difficulty" equals="1"/>
+	<!-- 일시정지 메뉴의 "게임 규칙" 으로 방 설정 화면을 열고 난이도 줄을 한 번 누른다(Normal → Hard). -->
+	<Tap slot="Key.Escape" hold="6"/>
+	<WaitUntil watch="UI.FocusedWidget" is="Resume" timeoutFrames="30"/>
+	<Tap slot="Key.Down" hold="1"/>
+	<WaitUntil watch="UI.FocusedWidget" is="Options" timeoutFrames="10"/>
+	<Tap slot="Key.Down" hold="1"/>
+	<WaitUntil watch="UI.FocusedWidget" is="OpenGameRules" timeoutFrames="10"/>
+	<Tap slot="Key.Enter" hold="1"/>
+	<WaitUntil watch="ContentRulesScreen.Open" target="ShooterRoomDesk" equals="1" timeoutFrames="30"/>
+	<DevCommand line="exec ShooterRoomDesk pickRuleRow 0"/>
+	<Expect watch="ContentRules.Value" target="ShooterRoomDesk" key="difficulty" equals="2"/>
+	<Tap slot="Key.Escape" hold="1"/>
+	<WaitUntil watch="ContentRulesScreen.Open" target="ShooterRoomDesk" equals="0" timeoutFrames="30"/>
+	<DevCommand line="minigame.enter shooter3d_match"/>
+	<WaitUntil watch="Log.SimulationCount" key="Hub.OnlineRoomStarted" atLeast="1" timeout="60"/>
+	<WaitUntil watch="Hub.OnlineMatchFound" equals="1" timeout="60"/>
+	<WaitUntil watch="Hub.MatchState" is="Playing" timeout="60"/>
+	<WaitUntil watch="Shooter.ServerHealth" atLeast="1" timeout="60"/>
+	<DevCommand line="minigame.quit"/>
+	<WaitUntil watch="Minigame.RestoreCount" equals="1" timeout="60"/>
+	<DevCommand line="online.disconnect"/>
+	<Pass/>
+</Scenario>

@@ -7,7 +7,7 @@
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/Tick/TickContext.h"
 
-#include "Game/Framework/Runtime/Base/Save/StatefulComponentRegistrar.h"
+#include "Game/Framework/Runtime/Base/Save/StatefulComponentAutoRegister.h"
 #include "Game/Framework/Runtime/Gameplay/Gimmick/Element/ElementRuleCatalog.h"
 #include "Game/Framework/Runtime/Gameplay/Gimmick/Trigger/GimmickTriggerComponent.h"
 
@@ -17,7 +17,7 @@ namespace sw
 {
     namespace
     {
-        const StatefulComponentRegistrar<ElementStatusComponent> s_elementStatusComponentStateRegistration{ "ElementStatusComponent" };
+        const StatefulComponentAutoRegister<ElementStatusComponent> s_elementStatusComponentStateRegistration{ "ElementStatusComponent" };
     } // namespace
 
     ElementStatusComponent::ElementStatusComponent( GameObject& owner )
@@ -83,13 +83,8 @@ namespace sw
 
     void ElementStatusComponent::serializeState( StateIO& io )
     {
-        if ( _restore.writeBeforeOpen( io ) )
-            return;
-        io.reflected( *this );
-        if ( io.valueMade( _grid, [this]()
-        { return makeGrid(); } ) == false )
-            return;
-        io.end();
+        _restore.serializeSlot( io, *this, _grid, [this]
+        { return makeGrid(); } );
     }
 
     void ElementStatusComponent::onStateApplied( bool /*bRestored*/ )

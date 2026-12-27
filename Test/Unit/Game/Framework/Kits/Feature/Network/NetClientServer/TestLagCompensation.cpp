@@ -67,14 +67,14 @@ SW_TEST_CASE( LagCompensationTest, SampleInterpolatesAndClampsToTheRememberedRan
     LagCompensationHistory history( 4 );
     LagCompensationTestUtil::recordWalker( history, 0.5f, 0.0f );
     LagRecord record;
-    SW_REQUIRE_TRUE( history.sampleAt( 7.5f, LagCompensationTestUtil::kWalkerID, record ) );
+    SW_REQUIRE_TRUE( history.trySampleAt( 7.5f, LagCompensationTestUtil::kWalkerID, record ) );
     SW_EXPECT_NEAR( 7.5f, record._position._x, 1e-4f );
     // 네 틱만 기억한다 — 틱 6 이 가장 오래된 틱이다.
-    SW_REQUIRE_TRUE( history.sampleAt( 1.0f, LagCompensationTestUtil::kWalkerID, record ) );
+    SW_REQUIRE_TRUE( history.trySampleAt( 1.0f, LagCompensationTestUtil::kWalkerID, record ) );
     SW_EXPECT_NEAR( 6.0f, record._position._x, 1e-4f );
-    SW_REQUIRE_TRUE( history.sampleAt( 100.0f, LagCompensationTestUtil::kWalkerID, record ) );
+    SW_REQUIRE_TRUE( history.trySampleAt( 100.0f, LagCompensationTestUtil::kWalkerID, record ) );
     SW_EXPECT_NEAR( 9.0f, record._position._x, 1e-4f );
-    SW_EXPECT_FALSE( history.sampleAt( 8.0f, 99, record ) );
+    SW_EXPECT_FALSE( history.trySampleAt( 8.0f, 99, record ) );
 }
 
 /** @brief [LagCompensationTest] 지금은 비켜 있어도 보던 시각의 자리를 쏘면 맞고, 지금 자리를 쏘면 맞지 않는다. */
@@ -179,12 +179,12 @@ SW_TEST_CASE( LagCompensationTest, AbsentAndTeleportedBodiesFollowTheDisplayRule
     history.record( 3, listBody );   // 다시 태어났다
     history.record( 4, listNobody ); // 쓰러졌다
     LagRecord record;
-    SW_EXPECT_FALSE( history.sampleAt( 0.5, 1, record ) );
-    SW_REQUIRE_TRUE( history.sampleAt( 2.5, 1, record ) );
+    SW_EXPECT_FALSE( history.trySampleAt( 0.5, 1, record ) );
+    SW_REQUIRE_TRUE( history.trySampleAt( 2.5, 1, record ) );
     SW_EXPECT_NEAR( 0.0f, record._position._x, 1e-4f ); // 25 m 의 허공이 아니다
-    SW_REQUIRE_TRUE( history.sampleAt( 3.5, 1, record ) );
+    SW_REQUIRE_TRUE( history.trySampleAt( 3.5, 1, record ) );
     SW_EXPECT_NEAR( 50.0f, record._position._x, 1e-4f ); // 화면에는 아직 서 있다
-    SW_EXPECT_FALSE( history.sampleAt( 4.0, 1, record ) );
+    SW_EXPECT_FALSE( history.trySampleAt( 4.0, 1, record ) );
     vector<LagRecord> listPast;
     history.collectAt( 3.5, 0, listPast );
     SW_EXPECT_TRUE( listPast.empty() ); // 지금 쓰러진 몸은 맞지 않는다

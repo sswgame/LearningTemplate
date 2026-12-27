@@ -15,6 +15,8 @@
 
 #include "Engine/System/Config/GameSelection.h"
 
+#include "sw/config/ConfigConstants.h"
+
 namespace sw
 {
     ModuleBuildProcessSlot::ModuleBuildProcessSlot()
@@ -125,7 +127,7 @@ namespace sw
         // 빌드가 쓰는 모듈을 하나씩 올리지 않게 감시를 멈춘다 — 끝나면 `runBuildThread` 가 결과를 넘긴다.
         _buildWatch.notifyBuildStarted();
 
-        _workerThread = sw::thread( DevToolsThreadAccess::getKey(), "ModuleCompiler", &ModuleCompiler::runBuildThread, this, string( moduleName ), string( targetName ), Memory::getCurrentMemoryTag() );
+        _workerThread = sw::thread( DevToolsThreadAccess::getKey(), "ModuleCompiler", &ModuleCompiler::runBuildThread, this, string( moduleName ), string( targetName ) );
         return true;
     }
 
@@ -143,7 +145,7 @@ namespace sw
         _currentProcess.terminate();
     }
 
-    float32 ModuleCompiler::getElapsedTimeSec() const
+    float32 ModuleCompiler::getElapsedSeconds() const
     {
         if ( _bIsCompiling.load( std::memory_order_relaxed ) == false )
             return _lastDurationSec.load( std::memory_order_relaxed );
@@ -163,6 +165,18 @@ namespace sw
         const AbsolutePath parentDir  = ProcessRoots::get()._binary.getParent();
         const bool         bBuildTree = FileUtil::isRegularFile( parentDir.join( "build.ninja" ) ) || FileUtil::isRegularFile( parentDir.join( "CMakeCache.txt" ) );
         return bBuildTree ? parentDir : AbsolutePath{};
+    }
+
+    vector<string> ModuleCompiler::makeBuildArguments( const AbsolutePath& buildDir, string_view targetName )
+    {
+        vector<string> listArgument{ "--build", buildDir.str() };
+        if ( targetName.empty() == false ) // 전체 빌드에는 스탬프 대상이 이미 든다(ALL)
+        {
+            listArgument.push_back( "--target" );
+            listArgument.push_back( string( targetName ) );
+            listArgument.push_back( config::kTargetModuleBuildMarker );
+        }
+        return listArgument;
     }
 
     void ModuleCompiler::failBeforeBuild( const string& moduleName )
@@ -235,11 +249,9 @@ namespace sw
         return false;
     }
 
-    void ModuleCompiler::runBuildThread( const string& moduleName, const string& targetName, MemoryTag memoryTag, const StopToken& stopToken )
+    void ModuleCompiler::runBuildThread( const string& moduleName, const string& targetName, const StopToken& stopToken )
     {
-        // 이 스레드의 할당은 빌드를 요청한 쪽의 용도로 센다.
-        const ScopedMemoryTag threadMemoryTag{ memoryTag };
-        const AbsolutePath    buildDir = findBuildFolder();
+        const AbsolutePath buildDir = findBuildFolder();
         if ( buildDir.empty() || FileUtil::isFolder( buildDir ) == false )
         {
             SW_LOG_ERROR_ID( "ModuleCompiler.NoCMakeBuildTree", "No CMake build tree (build.ninja / CMakeCache.txt) next to the binary folder '%#' - this build cannot compile modules", ProcessRoots::get()._binary.str() );
@@ -250,12 +262,7 @@ namespace sw
         const string targetDisplayName = targetName.empty() ? "all" : targetName;
         SW_LOG_INFO_ID( "ModuleCompiler.StartingCompilationTargetBuild", "Starting compilation for target '%#' (Build dir: %#)...", targetDisplayName.c_str(), buildDir.c_str() );
 
-        ProcessCommand command = ProcessCommand::fromSearchPath( "cmake", { "--build", buildDir.str() } );
-        if ( targetName.empty() == false )
-        {
-            command._listArgument.push_back( "--target" );
-            command._listArgument.push_back( targetName );
-        }
+        const ProcessCommand command = ProcessCommand::fromSearchPath( "cmake", makeBuildArguments( buildDir, targetName ) );
 
         ProcessParams params{};
         params._workingFolder = buildDir.str();

@@ -21,10 +21,7 @@ namespace sw
             return bLhsEnd && bRhsEnd == false;
         }
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     void IAnimationPlayable::collectFiredNotifies( const AnimationTimeStep& step, float32 weight, vector<AnimationFiredNotify>& outListFired ) const
     {
         const AnimationNotifyTrack* pTrack = findNotifyTrack();

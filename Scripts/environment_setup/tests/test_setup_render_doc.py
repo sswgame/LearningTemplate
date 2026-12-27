@@ -1,11 +1,12 @@
 """
-setup_render_doc 회귀 검사 — 이미 깔린 판은 다시 받지 않고, renderdoc.dll 없는 폴더는 지우지 않고 멈추며, 압축 안에 필수 파일이 빠지면 Tools 에 옮기지 않는다.
+setup_render_doc 회귀 검사 — 이미 깔린 판은 다시 받지 않고, 다른 판이나 renderdoc.dll 없는 폴더는 지우지 않고 멈추며, 압축 안에 필수 파일이 빠지면 Tools 에 옮기지 않는다.
 
 실행: python -X utf8 Scripts/environment_setup/tests/test_setup_render_doc.py. 내려받기 · 압축 풀기는 가짜로 바꾸고 임시 폴더에만 쓴다.
 """
 
 from __future__ import annotations
 
+import contextlib
 import sys
 import tempfile
 import unittest
@@ -37,7 +38,7 @@ class SetupRenderDocTest(unittest.TestCase):
             patcher.start()
             self.addCleanup(patcher.stop)
 
-    def _extract_with(self, list_file: list[str]):
+    def _extract_with(self, list_file: list[str]) -> contextlib.AbstractContextManager[object]:
         def extract(_archive: Path, staging: Path) -> None:
             unpacked = staging / Path(ARCHIVE).stem
             unpacked.mkdir(parents=True)
@@ -52,6 +53,14 @@ class SetupRenderDocTest(unittest.TestCase):
         self.assertFalse(self._tools.with_name("_RenderDoc_staging").exists())
         self.assertEqual(toolchain_detect.setup_render_doc(), self._tools)
         self.assertEqual(self._download.call_count, 1)
+
+    def test_install_of_another_version_is_kept_and_refused(self) -> None:
+        self._tools.mkdir()
+        (self._tools / "renderdoc.dll").write_bytes(b"old")
+        with self.assertRaises(RuntimeError):
+            toolchain_detect.setup_render_doc()
+        self.assertTrue((self._tools / "renderdoc.dll").is_file())
+        self._download.assert_not_called()
 
     def test_folder_without_the_dll_is_kept_and_refused(self) -> None:
         self._tools.mkdir()

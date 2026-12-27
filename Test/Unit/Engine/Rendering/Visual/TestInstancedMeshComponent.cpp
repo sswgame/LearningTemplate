@@ -29,15 +29,15 @@ SW_TEST_CASE( InstancedMeshComponentTest, OnlyBatchPropertiesRebuild )
     GameObject*                   pObject   = manager.createGameObject( hashed_string( "Batch" ) );
     const InstancedMeshComponent* pInstance = pObject->addComponent<InstancedMeshComponent>();
     SW_REQUIRE_NOT_NULL( pInstance );
-    SW_EXPECT_TRUE( pInstance->isBatchProperty( hashed_string( "_listInstance" ) ) );
-    SW_EXPECT_TRUE( pInstance->isBatchProperty( hashed_string( "_renderFlags" ) ) );
-    SW_EXPECT_TRUE( pInstance->isBatchProperty( hashed_string( "_listPart" ) ) );
-    SW_EXPECT_TRUE( pInstance->isBatchProperty( hashed_string( "_meshID" ) ) );
+    SW_EXPECT_TRUE( pInstance->isBatchProperty( PropertyName::fromData( hashed_string( "_listInstance" ) ) ) );
+    SW_EXPECT_TRUE( pInstance->isBatchProperty( PropertyName::fromData( hashed_string( "_renderFlags" ) ) ) );
+    SW_EXPECT_TRUE( pInstance->isBatchProperty( PropertyName::fromData( hashed_string( "_listPart" ) ) ) );
+    SW_EXPECT_TRUE( pInstance->isBatchProperty( PropertyName::fromData( hashed_string( "_meshID" ) ) ) );
     uint32 baseCount = 0;
     SceneComponent::StaticType()->forEachProperty( [&]( const PropertyInfo& property )
     {
         ++baseCount;
-        SW_EXPECT_FALSE( pInstance->isBatchProperty( property._name ) );
+        SW_EXPECT_FALSE( pInstance->isBatchProperty( property.getPropertyName() ) );
     } );
     SW_EXPECT_TRUE( baseCount > 0 );
 }

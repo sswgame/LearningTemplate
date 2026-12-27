@@ -8,8 +8,8 @@
 
 #include "Core/Container/unordered_set.h"
 
-#include "Editor/Common/EditorProfileScope.h"
-#include "Editor/Common/GUI/Theme/EditorComponentIconRow.h"
+#include "Editor/Common/GUI/Theme/Model/EditorComponentIconRow.h"
+#include "Editor/Common/ScopedEditorProfile.h"
 #include "Editor/Viewport/EditorViewportVisualizer.h"
 #include "Editor/Viewport/Model/EditorViewportProjection.h"
 #include "Editor/Viewport/Model/Visualizers/EditorVisualizerDrawList.h"
@@ -32,7 +32,7 @@ namespace sw::editor
         struct BillboardVisualizerInternal
         {
             /** @brief 컴포넌트의 월드 위치입니다. 씬 컴포넌트면 그것, 아니면 오브젝트의 주 씬 컴포넌트입니다. */
-            [[nodiscard]] static bool findWorldPosition( GameObject& object, Component& component, float3& outPosition )
+            [[nodiscard]] static bool tryGetWorldPosition( GameObject& object, Component& component, float3& outPosition )
             {
                 const SceneComponent* pScene = isA<SceneComponent>( &component ) ? static_cast<const SceneComponent*>( &component ) : object.getPrimarySceneComponent();
                 if ( pScene == nullptr )
@@ -42,7 +42,7 @@ namespace sw::editor
             }
 
             /** @brief 컴포넌트가 배지를 가질 수 있고 캔버스 안에 보이면 더합니다. 오브젝트마다 하나만 둔다(빛과 카메라가 같이 있어도 배지가 겹치지 않게). */
-            static void addComponent( const EditorViewportVisualizerArgs& args, Component* pComponent, unordered_set<uint64>& inoutSetBadgeObject, EditorVisualizerDrawList& outDrawList )
+            static void addComponent( const EditorViewportVisualizerArgs& args, Component* pComponent, unordered_set<uint64>& inoutUniqueBadgeObject, EditorVisualizerDrawList& outDrawList )
             {
                 if ( pComponent == nullptr || pComponent == args._pActiveCamera )
                     return;
@@ -51,13 +51,13 @@ namespace sw::editor
                 if ( bObjectNotVisible )
                     return;
                 const uint64 objectID = owner.getObjectID();
-                if ( inoutSetBadgeObject.find( objectID ) != inoutSetBadgeObject.end() )
+                if ( inoutUniqueBadgeObject.find( objectID ) != inoutUniqueBadgeObject.end() )
                     return;
                 const EditorComponentIconRow row = EditorComponentIconRow::findRow( pComponent->getTypeInfo() );
                 float3                       position{};
                 float2                       screen{};
                 const bool                   bBillboardNotProjectable =
-                    row._bBillboard == false || findWorldPosition( owner, *pComponent, position ) == false ||
+                    row._bBillboard == false || tryGetWorldPosition( owner, *pComponent, position ) == false ||
                     EditorViewportProjection::projectPoint( *args._pViewProj, position, args._canvasPosition, args._canvasSize, screen ) == false;
                 if ( bBillboardNotProjectable || EditorViewportProjection::isInsideCanvas( screen, args._canvasPosition, args._canvasSize ) == false )
                     return;
@@ -68,7 +68,7 @@ namespace sw::editor
                 badge._position    = position;
                 badge._name        = owner.getName().c_str();
                 outDrawList._listBillboard.push_back( badge );
-                inoutSetBadgeObject.insert( objectID );
+                inoutUniqueBadgeObject.insert( objectID );
             }
 
             /** @brief 레지스트리의 빌보드 종류 컴포넌트 가운데 화면에 들어오는 것을 모읍니다. 씬 전체를 훑지 않고 레지스트리만 본다(그 종류의 수만큼 든다). */
@@ -78,22 +78,22 @@ namespace sw::editor
                 const GameObjectManager* pManager = args._pObjectManager;
                 if ( pManager == nullptr || args._pViewProj == nullptr )
                     return;
-                unordered_set<uint64> setBadgeObject;
+                unordered_set<uint64> uniqueBadgeObject;
                 for ( CameraComponent* pCamera : pManager->getCameraRegistry().getAll() )
                 {
-                    addComponent( args, pCamera, setBadgeObject, outDrawList );
+                    addComponent( args, pCamera, uniqueBadgeObject, outDrawList );
                 }
                 const ComponentRegistry& registry = pManager->getComponentRegistry();
                 for ( uint32 lightType = 0; lightType < shaderslot::kLightTypeCount; ++lightType )
                 {
                     for ( LightComponent* pLight : registry.getAll<LightComponent>( lightType ) )
                     {
-                        addComponent( args, pLight, setBadgeObject, outDrawList );
+                        addComponent( args, pLight, uniqueBadgeObject, outDrawList );
                     }
                 }
                 for ( WindComponent* pWind : registry.getAll<WindComponent>() )
                 {
-                    addComponent( args, pWind, setBadgeObject, outDrawList );
+                    addComponent( args, pWind, uniqueBadgeObject, outDrawList );
                 }
             }
         };

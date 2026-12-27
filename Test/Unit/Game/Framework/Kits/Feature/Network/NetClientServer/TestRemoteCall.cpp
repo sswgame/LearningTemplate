@@ -15,6 +15,7 @@
 #include "Foundation/Reflection/TypeInfo.h"
 #include "Foundation/Reflection/TypeRegistry.h"
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Net/Network/NetBodyTestUtil.h"
 #include "Unit/Foundation/Network/Message/NetMessageWriterTestAccess.h"
 #include "Unit/Foundation/Network/FakeNetPeers.h"
 #include "Unit/Foundation/Network/LoopbackCluster.h"
@@ -300,36 +301,30 @@ namespace
         /** @brief 클라이언트를 거치지 않고 손으로 짠 호출을 서버에 넘깁니다(조작한 클라이언트의 흉내). */
         NetHandleResult craftCall( uint32 targetID, string_view functionName, const vector<int64>& listInteger, NetChannelKind channel )
         {
-            return craftCallWith( targetID, functionName, static_cast<uint32>( listInteger.size() ), channel, [&listInteger]( BitWriter& writer )
-            {
-                for ( const int64 integer : listInteger )
-                {
-                    writer.writeVarInt( integer );
-                }
-            } );
+            RemoteCallBody body;
+            body._listInteger = listInteger;
+            return craftCallWith( targetID, functionName, std::move( body ), channel );
         }
 
         /** @brief 실수 하나를 받는 함수(`moveStep`)의 손 호출입니다. */
         NetHandleResult craftFloatCall( uint32 targetID, string_view functionName, float32 number, NetChannelKind channel )
         {
-            return craftCallWith( targetID, functionName, 1u, channel, [number]( BitWriter& writer )
-            { writer.writeFloat( number ); } );
+            RemoteCallBody body;
+            body._listNumber = { static_cast<float64>( number ) };
+            return craftCallWith( targetID, functionName, std::move( body ), channel );
         }
 
-        template <typename TWriteArguments>
-        NetHandleResult craftCallWith( uint32 targetID, string_view functionName, uint32 argumentCount, NetChannelKind channel, TWriteArguments&& writeArguments )
+        /** @brief 인자 목록을 채운 본문에 대상 · 함수를 적어 서버에 넘깁니다. */
+        NetHandleResult craftCallWith( uint32 targetID, string_view functionName, RemoteCallBody body, NetChannelKind channel )
         {
+            body._sequence        = 1;
+            body._targetID        = targetID;
+            body._worldGeneration = _serverRouter.getWorldGeneration();
+            body._functionID      = hashed_string::computeHash( functionName ); // 함수 번호 = 이름 해시(`RemoteCallTargets::getFunctionID`)
             NetMessageWriter messageWriter;
-            BitWriter&       writer = messageWriter.begin( NetRemoteCallMessage::kCall );
-            writer.writeVarUint( 1u );
-            writer.writeVarUint( targetID );
-            if ( targetID != RemoteCallTargets::kSessionTargetID )
-                writer.writeBits( _serverRouter.getWorldGeneration(), 8 );
-            writer.writeUint32( hashed_string::computeHash( functionName ) ); // 함수 번호 = 이름 해시(`RemoteCallTargets::getFunctionID`)
-            writer.writeVarUint( argumentCount );
-            writeArguments( writer );
-            const vector<uint8>& bytes = NetMessageWriterTestAccess::getBytes( messageWriter );
-            return _server.handleMessage( _connectionID, bytes.data(), messageWriter.getByteCount(), channel );
+            if ( messageWriter.writeMessage<NetRemoteCallMessage::Table, NetRemoteCallMessage::Call>( body, channel ) == false )
+                return NetHandleResult::NotMine; // 실을 수 없는 본문이다 — 서버에 닿지 않았다
+            return _server.handleMessage( _connectionID, NetMessageWriterTestAccess::getBytes( messageWriter ).data(), messageWriter.getByteCount(), channel );
         }
     };
 } // namespace
@@ -360,7 +355,7 @@ SW_TEST_CASE( RemoteCallTest, UnreliableFunctionTravelsUnreliable )
     SW_EXPECT_NEAR( 2.5, rig._serverAvatar._movedDistance, 1e-4 );
 }
 
-/** @brief [RemoteCallTest] 인자는 타입별 이진 꼴로 오간다 — 정수 끝값 · uint64 · float64 · 글 · bool · 열거형이 바이트 손실 없이 같은 값으로 닿는다. */
+/** @brief [RemoteCallTest] 인자는 종류별 목록으로 오간다 — 정수 끝값 · uint64 · float64 · 글 · bool · 열거형이 바이트 손실 없이 같은 값으로 닿는다. */
 SW_TEST_CASE( RemoteCallTest, ArgumentsTravelAsTypedBinary )
 {
     RemoteCallTestRig rig;
@@ -377,23 +372,20 @@ SW_TEST_CASE( RemoteCallTest, ArgumentsTravelAsTypedBinary )
     SW_EXPECT_TRUE( rig._serverAvatar._lastMode == RemoteCallTestMode::Loud );
     SW_EXPECT_TRUE( rig._serverAvatar._bLastFlag );
 
-    // 등록되지 않은 열거자 · 유한하지 않은 실수는 몸에 닿지 않는다(거절 · 깨진 호출).
-    const auto writeAll = []( int64 mode, float64 value )
-    {
-        return [mode, value]( BitWriter& writer )
-        {
-            uint64 bits = 0;
-            Memory::copy( &bits, &value, sizeof( bits ) );
-            writer.writeVarUint( bigID );
-            writer.writeUint32( static_cast<uint32>( bits ) );
-            writer.writeUint32( static_cast<uint32>( bits >> 32 ) );
-            writer.writeVarUint( 0u ); // 빈 글의 길이
-            writer.writeBool( false );
-            writer.writeVarInt( mode );
-        };
-    };
-    SW_EXPECT_TRUE( rig.craftCallWith( kAvatarID, "recordArguments", 5u, NetChannelKind::ReliableOrdered, writeAll( 99, 1.0 ) ) == NetHandleResult::Handled );
-    SW_EXPECT_TRUE( rig.craftCallWith( kAvatarID, "recordArguments", 5u, NetChannelKind::ReliableOrdered, writeAll( 0, std::numeric_limits<float64>::infinity() ) ) == NetHandleResult::Malformed );
+    // 등록되지 않은 열거자는 거절이고, 종류가 어긋난 목록 · bool 자리의 2 는 깨진 호출이다. 어느 것도 몸에 닿지 않는다.
+    RemoteCallBody unknownMode;
+    unknownMode._listUnsigned = { bigID };
+    unknownMode._listNumber   = { 1.0 };
+    unknownMode._listText.emplace_back();
+    unknownMode._listInteger = { 0, 99 }; // bool, 열거형
+    SW_EXPECT_TRUE( rig.craftCallWith( kAvatarID, "recordArguments", unknownMode, NetChannelKind::ReliableOrdered ) == NetHandleResult::Handled );
+    RemoteCallBody wrongKind = unknownMode;
+    wrongKind._listNumber.clear();
+    wrongKind._listInteger = { 0, 0, 0 };
+    SW_EXPECT_TRUE( rig.craftCallWith( kAvatarID, "recordArguments", wrongKind, NetChannelKind::ReliableOrdered ) == NetHandleResult::Malformed );
+    RemoteCallBody wrongFlag = unknownMode;
+    wrongFlag._listInteger   = { 2, 0 };
+    SW_EXPECT_TRUE( rig.craftCallWith( kAvatarID, "recordArguments", wrongFlag, NetChannelKind::ReliableOrdered ) == NetHandleResult::Malformed );
     SW_EXPECT_EQUAL( uint64{ 1 }, readServerStats( rig._server )._invokedCount );
     SW_EXPECT_EQUAL( uint64{ 1 }, readServerStats( rig._server )._rejectedCount );
 }
@@ -467,15 +459,6 @@ SW_TEST_CASE( RemoteCallTest, UnknownTargetAndBadArgumentsAreRejected )
     SW_EXPECT_TRUE( listNotification[2]._error == RemoteCallError::UnknownFunction );
     SW_EXPECT_EQUAL( uint64{ 0 }, readServerStats( rig._server )._violationCount );
     SW_EXPECT_EQUAL( uint64{ 3 }, readServerStats( rig._server )._rejectedCount );
-}
-
-/** @brief [RemoteCallTest] 상한을 넘는 인자 수는 손상된 메시지다. */
-SW_TEST_CASE( RemoteCallTest, TooManyArgumentsAreMalformed )
-{
-    RemoteCallTestRig rig;
-    SW_REQUIRE_TRUE( rig.hold( rig._server.registerTarget( kAvatarID, *RemoteCallTestAvatar::StaticType(), &rig._serverAvatar, rig._connectionID ) ) );
-    const vector<int64> listInteger( static_cast<size_t>( NetRemoteCallMessage::kMaxArgumentCount + 1 ), int64{ 1 } );
-    SW_EXPECT_TRUE( rig.craftCall( kAvatarID, "attackTarget", listInteger, NetChannelKind::ReliableOrdered ) == NetHandleResult::Malformed );
 }
 
 /** @brief [RemoteCallTest] 서버가 주인 클라이언트의 `Client` 함수를 부른다. 서버는 `Server` 함수를 클라이언트에 보내지 않는다. */
@@ -707,15 +690,14 @@ SW_TEST_CASE( RemoteCallTest, ReliableCallWaitsForItsTarget )
     NetMessageWriter  messageWriter;
     const auto        writeCall = [&messageWriter]( uint8 worldGeneration )
     {
-        BitWriter& writer = messageWriter.begin( NetRemoteCallMessage::kCall );
-        writer.writeVarUint( 0u );
-        writer.writeVarUint( kAvatarID );
-        writer.writeBits( worldGeneration, 8 );
-        writer.writeUint32( hashed_string::computeHash( "receiveHealth" ) );
-        writer.writeVarUint( 1u );
-        writer.writeVarInt( 42 );
+        RemoteCallBody body;
+        body._targetID        = kAvatarID;
+        body._worldGeneration = worldGeneration;
+        body._functionID      = hashed_string::computeHash( "receiveHealth" );
+        body._listInteger     = { 42 };
+        return messageWriter.writeMessage<NetRemoteCallMessage::Table, NetRemoteCallMessage::Call>( body, NetChannelKind::ReliableOrdered );
     };
-    writeCall( 0 );
+    SW_REQUIRE_TRUE( writeCall( 0 ) );
     const uint8* pData = NetMessageWriterTestAccess::getBytes( messageWriter ).data();
     const int32  size  = messageWriter.getByteCount();
     SW_EXPECT_TRUE( NetHandleResult::NotReady == rig._client.handleMessage( 0, pData, size, NetChannelKind::ReliableOrdered ) );
@@ -724,7 +706,7 @@ SW_TEST_CASE( RemoteCallTest, ReliableCallWaitsForItsTarget )
     SW_REQUIRE_TRUE( rig.hold( rig._client.registerTarget( kAvatarID, *RemoteCallTestAvatar::StaticType(), &rig._clientAvatar ) ) );
     SW_EXPECT_TRUE( NetHandleResult::Handled == rig._client.handleMessage( 0, pData, size, NetChannelKind::ReliableOrdered ) );
     SW_EXPECT_EQUAL( 42, rig._clientAvatar._shownHealth );
-    writeCall( 7 ); // 뒤 월드의 호출이다 — 그 씬이 설 때까지 기다린다
+    SW_REQUIRE_TRUE( writeCall( 7 ) ); // 뒤 월드의 호출이다 — 그 씬이 설 때까지 기다린다
     SW_EXPECT_TRUE( NetHandleResult::NotReady == rig._client.handleMessage( 0, NetMessageWriterTestAccess::getBytes( messageWriter ).data(), messageWriter.getByteCount(), NetChannelKind::ReliableOrdered ) );
 }
 
@@ -776,40 +758,72 @@ SW_TEST_CASE( RemoteCallTest, CallFromAnEarlierWorldIsRejected )
     SW_EXPECT_TRUE( NetHandleResult::Handled == rig.craftCall( kAvatarID, "attackTarget", { 7, 20 }, NetChannelKind::ReliableOrdered ) );
     SW_EXPECT_EQUAL( uint64{ 1 }, readServerStats( rig._server )._invokedCount );
 
-    // 세션 대상은 세대를 싣지 않는다 — 씬이 바뀌어도 그 연결의 것이다.
+    // 세션 대상은 세대를 보지 않는다 — 씬이 바뀌어도 그 연결의 것이다.
     SW_REQUIRE_TRUE( rig.hold( rig._server.registerSessionTarget( rig._connectionID, *RemoteCallTestAvatar::StaticType(), &rig._serverAvatar ) ) );
     SW_EXPECT_TRUE( NetHandleResult::Handled == rig.craftCall( RemoteCallTargets::kSessionTargetID, "attackTarget", { 7, 20 }, NetChannelKind::ReliableOrdered ) );
     SW_EXPECT_EQUAL( uint64{ 2 }, readServerStats( rig._server )._invokedCount );
 }
 
 /**
- * @brief [RemoteCallTest] 손 본문 호출 — 인자 뒤 남는 바이트 · 상한 넘는 인자 수 · 잘린 호출은 깨진 메시지이고 몸을 부르지 않는다
+ * @brief [RemoteCallTest] 호출 본문 — 남는 바이트 · 상한 넘는 인자 수 · 잘림 · 유한하지 않은 실수 · 깨진 글은 깨진 메시지이고, 상한에 닿은 호출은 신뢰 메시지 하나에 든다
  */
-SW_TEST_CASE( RemoteCallTest, CallBodyRejectsTrailingBytesAndHugeArgumentCounts )
+SW_TEST_CASE( RemoteCallTest, CallBodyIsStrict )
 {
-    RemoteCallTestRig rig;
-    SW_REQUIRE_TRUE( rig.hold( rig._server.registerTarget( kAvatarID, *RemoteCallTestAvatar::StaticType(), &rig._serverAvatar, rig._connectionID ) ) );
-    NetMessageWriter messageWriter;
-    BitWriter&       writer = messageWriter.begin( NetRemoteCallMessage::kCall );
-    writer.writeVarUint( 1u );
-    writer.writeVarUint( kAvatarID );
-    writer.writeBits( 0, 8 ); // 월드 세대
-    writer.writeUint32( 0 );  // 함수 번호
-    writer.writeVarUint( 0u );
-    writer.writeBits( 0xFFu, 8 ); // 남는 바이트
-    SW_EXPECT_TRUE( NetHandleResult::Malformed == rig._server.handleMessage( rig._connectionID, NetMessageWriterTestAccess::getBytes( messageWriter ) ) );
+    using Call = NetRemoteCallMessage::Call;
+    test::NetBodyTestUtil::expectStrict<Call>( RemoteCallBody{} );
 
-    BitWriter& hugeCount = messageWriter.begin( NetRemoteCallMessage::kCall );
-    hugeCount.writeVarUint( 2u );
+    RemoteCallBody full;
+    full._sequence        = 7;
+    full._targetID        = kAvatarID;
+    full._functionID      = 0xFFFFFFFFu;
+    full._worldGeneration = 255;
+    full._listInteger     = { std::numeric_limits<int64>::min(), std::numeric_limits<int64>::max() };
+    full._listUnsigned    = { std::numeric_limits<uint64>::max() };
+    full._listNumber      = { -0.5 };
+    RemoteCallText text;
+    text._text = "가 나";
+    full._listText.push_back( text );
+    test::NetBodyTestUtil::expectStrict<Call>( full );
+
+    RemoteCallBody longest;
+    text._text.assign( static_cast<size_t>( NetRemoteCallMessage::kMaxArgumentBytes ), 'a' );
+    longest._listText.assign( static_cast<size_t>( NetRemoteCallMessage::kMaxArgumentCount ), text );
+    SW_EXPECT_TRUE( test::NetBodyTestUtil::write<Call>( longest ).size() <= static_cast<size_t>( NetConnection::kMaxReliableMessageSize ) );
+
+    RemoteCallBody tooMany;
+    tooMany._listInteger.assign( static_cast<size_t>( NetRemoteCallMessage::kMaxArgumentCount ) + 1, 0 );
+    RemoteCallBody tooLong = longest;
+    tooLong._listText[0]._text.push_back( 'a' );
+    RemoteCallBody notFinite;
+    notFinite._listNumber = { std::numeric_limits<float64>::infinity() };
+    SW_EXPECT_LOG( "Net.MessageBodyOutOfRange" );
+    test::NetBodyTestUtil::expectWriteRefused<Call>( tooMany );
+    test::NetBodyTestUtil::expectWriteRefused<Call>( tooLong );
+    test::NetBodyTestUtil::expectWriteRefused<Call>( notFinite );
+
+    // 쓰는 쪽이 막는 값도 받는 쪽이 따로 막는다 — 바이트를 손으로 고쳐 보낸다.
+    BitWriter hugeCount;
+    hugeCount.writeVarUint( 1u );
     hugeCount.writeVarUint( kAvatarID );
-    hugeCount.writeBits( 0, 8 ); // 월드 세대
-    hugeCount.writeUint32( 0 );  // 함수 번호
-    hugeCount.writeVarUint( static_cast<uint64>( NetRemoteCallMessage::kMaxArgumentCount ) + 1 );
-    SW_EXPECT_TRUE( NetHandleResult::Malformed == rig._server.handleMessage( rig._connectionID, NetMessageWriterTestAccess::getBytes( messageWriter ) ) );
-
-    const uint8 arrTruncated[] = { NetRemoteCallMessage::kCall, 3 };
-    SW_EXPECT_TRUE( NetHandleResult::Malformed == rig._server.handleMessage( rig._connectionID, arrTruncated, 2 ) );
-    SW_EXPECT_EQUAL( uint64{ 0 }, readServerStats( rig._server )._invokedCount );
+    hugeCount.writeVarUint( 0u ); // 함수 번호
+    hugeCount.writeBits( 0, 8 );  // 월드 세대
+    hugeCount.writeBits( 9, 4 );  // 정수 인자 수 — 상한 8
+    for ( int32 index = 0; index < 9; ++index )
+    {
+        hugeCount.writeVarInt( 0 );
+    }
+    hugeCount.writeBits( 0, 12 ); // 나머지 목록이 비었다
+    test::NetBodyTestUtil::expectReadRefused<Call>( hugeCount );
+    BitWriter brokenText;
+    brokenText.writeVarUint( 1u );
+    brokenText.writeVarUint( kAvatarID );
+    brokenText.writeVarUint( 0u );
+    brokenText.writeBits( 0, 8 );
+    brokenText.writeBits( 0, 12 );   // 정수 · 부호 없는 · 실수 목록이 비었다
+    brokenText.writeBits( 1, 4 );    // 글 하나
+    brokenText.writeBits( 1, 9 );    // 길이 1(상한 256 — 9 비트)
+    brokenText.writeBits( 0xFF, 8 ); // UTF-8 이 아닌 바이트
+    test::NetBodyTestUtil::expectReadRefused<Call>( brokenText );
 }
 
 SW_TEST_FILE_END()

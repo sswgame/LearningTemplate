@@ -54,7 +54,7 @@ namespace sw
         template <typename WriteSlotFunction>
         void fillSlot( uint32 slot, WriteSlotFunction&& writeSlot )
         {
-            const uint32 slotBit = getSlotBitOf( slot );
+            const uint32 slotBit = getSlotBit( slot );
             for ( Shard& shard : _arrShard )
             {
                 ScopedLock<mutex> lock{ shard._mutex };
@@ -93,7 +93,7 @@ namespace sw
          * @brief 링 칸 @p slot 의 [@p offset, @p offset + @p size) 가 칸(@p slotBytes) 안이고 버퍼(@p bufferBytes) 안이면 버퍼 앞에서의 바이트 위치를 @p outWriteOffset 에 답합니다.
          * @details 넘으면 자르지 않고 false 다. 자르면 상수 일부만 갱신된 채 그려진다. 입구(`RHICheckedBufferWrite`)가 칸 크기를 봤어도 칸 번호 · 버퍼 크기는 백엔드만 안다.
          */
-        [[nodiscard]] static constexpr bool tryFindSlotWriteOffset( uint64 slotBytes, uint32 slot, uint32 offset, uint32 size, uint64 bufferBytes, uint64& outWriteOffset ) noexcept
+        [[nodiscard]] static constexpr bool tryGetSlotWriteOffset( uint64 slotBytes, uint32 slot, uint32 offset, uint32 size, uint64 bufferBytes, uint64& outWriteOffset ) noexcept
         {
             const bool bInsideSlot = size != 0 && offset < slotBytes && size <= slotBytes - offset;
             if ( bInsideSlot == false || slot >= constant::render::kMaxFrameCountInFlight )
@@ -117,7 +117,7 @@ namespace sw
         };
 
         /** @brief 슬롯 번호의 비트를 반환합니다. */
-        static uint32 getSlotBitOf( uint32 slot ) { return 1u << ( slot % constant::render::kMaxFrameCountInFlight ); }
+        static uint32 getSlotBit( uint32 slot ) { return 1u << ( slot % constant::render::kMaxFrameCountInFlight ); }
         /** @brief 버퍼 핸들로 나눈 칸 하나입니다. 잠금 · 대기 목록이 칸마다 따로다. */
         struct Shard
         {

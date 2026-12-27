@@ -11,6 +11,8 @@
 #include "Game/Framework/Runtime/Base/GameData/XMLCatalogElement.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/ItemCatalog.h"
 
+#include "Foundation/Reflection/ReflectionValidation.h"
+
 namespace sw
 {
     bool MonsterHuntAlchemyFragment::load( const XMLNode& node, ValidationContext& context )
@@ -28,7 +30,7 @@ namespace sw
         return true;
     }
 
-    SW_ITEM_FRAGMENT( MonsterHuntAlchemy, MonsterHuntAlchemyFragment );
+    SW_GAME_ITEM_FRAGMENT( MonsterHuntAlchemy, MonsterHuntAlchemyFragment );
 
     MonsterHuntCatalog::MonsterHuntCatalog()
         : _monsterCatalog{}
@@ -37,6 +39,8 @@ namespace sw
         , _mutagenCatalog{}
         , _contractCatalog{}
         , _skillColorCatalog{}
+        , _jobCatalog{}
+        , _jobTree{}
         , _listSlotGroup{}
         , _combat{}
         , _alchemy{}
@@ -63,6 +67,7 @@ namespace sw
             Element::of<&MonsterHuntCatalog::_statusCatalog>( "Status" ),
             Element::of<&MonsterHuntCatalog::_mutagenCatalog>( "Mutagen" ),
             Element::of<&MonsterHuntCatalog::loadContract>( "Contract" ),
+            Element::of<&MonsterHuntCatalog::loadJob>( "Job" ),
         };
         const XMLElementReadResult result = XMLCatalogLoader::readInDocumentOrder( *this, root, context, kArrElement );
         // 약점은 종류(`kind`)에 따라 표식 · 연금술 아이템을 가리킨다. 갈래가 값에 달려 참조 표 한 줄로 적을 수 없어 여기서 본다. 깨진 필수 참조는 로드 실패다(표와 같은 정책).
@@ -79,7 +84,38 @@ namespace sw
                 bReferenced = false;
             }
         }
+        for ( const JobDef& job : _jobTree._listJob )
+        {
+            for ( const JobRequirement& require : job._listRequire )
+            {
+                if ( _jobCatalog.find( require._job ) != nullptr )
+                    continue;
+                context.addError( "MonsterHuntCatalog.JobRequiresUnknownJob", "job '%#' requires an unknown job '%#' - the catalog does not load", job._id.c_str(), require._job.c_str() );
+                bReferenced = false;
+            }
+        }
         return bReferenced ? result : XMLElementReadResult::makeFailed();
+    }
+
+    bool MonsterHuntCatalog::validateStatNames( vector_reference<const utf8* const> listName ) const
+    {
+        ValidationContext context( kXMLRootName );
+        const auto        validateStat = [&]( const hashed_string& ownerID, const hashed_string& statID )
+        {
+            StatBlock stat;
+            if ( statID.empty() == false )
+                stat.setValue( statID, 0.0f );
+            (void)stat.validateNames( listName, ownerID.c_str(), context ); // 틀린 이름을 모두 적고 끝에서 판정한다
+        };
+        for ( const MonsterHuntMutagenDef& mutagen : _mutagenCatalog.getAll() )
+        {
+            validateStat( mutagen._id, mutagen._statID );
+        }
+        for ( const MonsterHuntJobDef& job : _jobCatalog.getAll() )
+        {
+            validateStat( job._id, job._statID );
+        }
+        return context.report();
     }
 
     bool MonsterHuntCatalog::validateItems( const ItemCatalog& items ) const
@@ -133,10 +169,17 @@ namespace sw
         }
         return bValid && GameDataXML::addUnique( contract, context, _contractCatalog );
     }
-} // namespace sw
 
-namespace sw
-{
-    /** 쓰는 쪽은 공유 캐시의 한 벌을 받는다(`SharedAssetCache<MonsterHuntCatalog>::acquire`). 경로 규칙 없이 접미사로 가르는 종류라 카탈로그 편집기에는 나오지 않는다. */
+    bool MonsterHuntCatalog::loadJob( const XMLNode& node, ValidationContext& context )
+    {
+        auto [job, bValid] = XMLFields::readProperties<MonsterHuntJobDef>( node, context );
+        bValid             = GameDataXML::readChildrenInto( node, "Require", context, job._listRequire ) && bValid;
+        if ( bValid == false || GameDataXML::addUnique( job, context, _jobCatalog ) == false )
+            return false;
+        _jobTree._listJob.push_back( JobDef{ job._id, job._listRequire } );
+        return true;
+    }
+
+    /** 쓰는 쪽은 공유 캐시의 한 벌을 받는다(`SharedAssetCache<MonsterHuntCatalog>::acquire`). */
     SW_MODULE_SHARED_ASSET_CACHE( MonsterHuntCatalog, MonsterHuntCatalog, SW_KIT_API, MonsterHuntCatalog::kAssetType.withLoader( AssetTypeLoader::of<MonsterHuntCatalog>( MemoryTag::Game ) ) );
 } // namespace sw

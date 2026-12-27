@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  연애 · 결혼 · 아이 · 목축 — 밭 어귀에 들른 pierre 에게 꽃다발과 반지를 건네고, 14 일 뒤 아이를 본다. 닭을 쓰다듬고 먹이면 다음 날 알이 나온다.
+  실행: App -scenario=dev/game/automation/harvest_valley/harvest_valley_family.scenario.xml -unattended
+-->
+<Scenario name="game.harvest_valley.harvest_valley_family" fixedDelta="0.0166667" timeoutFrames="1800" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+	<Launch variable="gv_firstMinigame" value="harvestvalley"/>
+	<Variable name="gv_hubAutoPlay" value="0"/>
+	<WaitUntil watch="Object.Exists" target="Villager.pierre" equals="1" timeoutFrames="60"/>
+	<DevCommand line="cheat.weather sunny 200000"/>
+	<WaitUntil watch="Farm.Raining" equals="0" timeoutFrames="10"/>
+
+	<!-- 7:30 에 pierre 가 밭 어귀에 온다(harvest_valley_friend_visit 와 같은 자리) -->
+	<AdvanceGameTime toHour="7.5"/>
+	<WaitUntil watch="Schedule.Activity" target="pierre" is="GoTo" timeoutFrames="10"/>
+	<Expect watch="Schedule.DistanceToPlace" target="pierre" key="farm_gate" atMost="1"/>
+	<!-- 태그 취향: 품질 1 이상의 산물(Produce)은 보통 선물 8 이 아니라 10 이다 -->
+	<Expect watch="Reputation.Value" target="pierre" equals="0"/>
+	<DevCommand line="farm.give FarmGameMode large_egg 1"/>
+	<DevCommand line="farm.hold FarmGameMode large_egg"/>
+	<WaitUntil watch="FarmLife.HeldItem" is="large_egg" timeoutFrames="10"/>
+	<Action name="Farm.Gift"/>
+	<WaitUntil watch="Reputation.Value" target="pierre" equals="10" timeoutFrames="10"/>
+	<Expect watch="FarmLife.ItemCount" key="large_egg" equals="0"/>
+	<DevCommand line="farm.bond FarmGameMode pierre 100"/>
+	<DevCommand line="farm.give FarmGameMode bouquet 1"/>
+	<Action name="Farm.ItemNext"/>
+	<WaitUntil watch="FarmLife.HeldItem" is="turnip_seed" timeoutFrames="10"/>
+	<Action name="Farm.ItemNext"/>
+	<WaitUntil watch="FarmLife.HeldItem" is="bouquet" timeoutFrames="10"/>
+	<Action name="Farm.Gift"/>
+	<WaitUntil watch="FarmLife.Dating" is="pierre" timeoutFrames="10"/>
+	<DevCommand line="farm.give FarmGameMode ring 1"/>
+	<Action name="Farm.ItemNext"/>
+	<WaitUntil watch="FarmLife.HeldItem" is="turnip_seed" timeoutFrames="10"/>
+	<Action name="Farm.ItemNext"/>
+	<WaitUntil watch="FarmLife.HeldItem" is="ring" timeoutFrames="10"/>
+	<Action name="Farm.Gift"/>
+	<WaitUntil watch="FarmLife.Spouse" is="pierre" timeoutFrames="10"/>
+	<Expect watch="FarmLife.Children" equals="0"/>
+
+	<!-- 가판대에서 사료를 사고 닭을 돌본다: 쓰다듬기 → 먹이. 하룻밤을 넘기면 농부는 집 앞에서 깬다 -->
+	<DevCommand line="farm.goto FarmGameMode hay"/>
+	<Action name="Farm.Interact"/>
+	<WaitUntil watch="FarmLife.ItemCount" key="hay" equals="1" timeoutFrames="10"/>
+	<DevCommand line="farm.goto FarmGameMode chicken"/>
+	<Action name="Farm.Interact"/>
+	<WaitUntil watch="Reputation.Value" target="chicken" equals="10" timeoutFrames="10"/>
+	<Action name="Farm.Interact"/>
+	<WaitUntil watch="FarmLife.ItemCount" key="hay" equals="0" timeoutFrames="10"/>
+	<AdvanceGameTime hours="24"/>
+	<WaitUntil watch="Clock.Day" equals="1" timeoutFrames="10"/>
+	<DevCommand line="farm.goto FarmGameMode chicken"/>
+	<Action name="Farm.Interact"/>
+	<WaitUntil watch="FarmLife.Products" equals="1" timeoutFrames="10"/>
+
+	<!-- 결혼하고 14 일 뒤 아이 -->
+	<AdvanceGameTime hours="336"/>
+	<WaitUntil watch="FarmLife.Children" equals="1" timeoutFrames="30"/>
+	<Pass/>
+</Scenario>

@@ -45,7 +45,7 @@ namespace sw
         bool isMatchInProgress() const { return isStarted() && isMatchEnded() == false; }
         /**
          * @brief 판의 결과입니다. 도는 판이면 `Ongoing` 입니다. 키트는 결과를 따로 들지 않고 이것을 읽는다(HUD · 감시 값).
-         * @details 감시 값은 키트마다 두지 않고 여기 하나다 — 씬에서 오브젝트 번호가 가장 작은 판 디렉터를 고른다(`ReflectedDevEntrySubsystem`, 미니게임 씬은 디렉터가 하나다).
+         * @details 감시 값은 키트마다 두지 않고 여기 하나다 — 씬에서 오브젝트 번호가 가장 작은 판 디렉터를 고른다(`ReflectedDevEntrySubsystem`, 미니게임 씬에 판을 끝내는 디렉터는 하나다).
          */
         FUNCTION( Watch = "Match.Result", Tooltip = "MatchResult name of the active match director (Ongoing until finishMatch)" )
         MatchResult getMatchResult() const { return _matchResult; }
@@ -78,7 +78,7 @@ namespace sw
 
     private:
         /**
-         * @brief 이 디렉터가 도는 미니게임을 `_matchResult` 의 이름(`findResultName`)으로 끝냅니다. 켜진 미니게임이 없으면 오류를 남긴다(허브 판에서 부르면 계약 위반이다).
+         * @brief 이 디렉터가 도는 미니게임을 `_matchResult` 의 이름(`findResultName`)으로 끝냅니다. 켜진 미니게임이 없거나 이 디렉터가 맨 위 미니게임의 것이 아니면 오류를 남기고 끝내지 않는다(허브 판에서 부르면 계약 위반이다).
          * @details 나가기는 다음 게임 인스턴스 갱신(틱 밖)이 한다(`MinigameSubsystem::requestLeave`) — 하위 레벨 나가기가 이 디렉터를 지우므로 규칙 안에서 바로 나가지 않는다.
          */
         void finishMinigame();

@@ -53,10 +53,7 @@ namespace sw
          */
         virtual const IAnimationPoseNode* findPoseNode() const { return nullptr; }
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @struct AnimationTimeStep
      * @brief 커서가 한 번 나아간 구간입니다. 알림은 이 구간에서 고릅니다.
@@ -77,10 +74,7 @@ namespace sw
         uint8   _bReachedEnd{ SW_FALSE };    ///< 반복하지 않는 재생이 이번 걸음에 끝에 닿았습니다.
         uint8   _bIncludesStart{ SW_FALSE }; ///< 시작 시각 자체를 구간에 넣습니다(첫 걸음).
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class AnimationClipCursor
      * @brief 재생 위치 하나입니다. 반복이면 한 바퀴 안으로 감고(오래 켜 둔 루프의 float 정밀도를 지킵니다), 아니면 끝에서 멈춥니다.
@@ -115,10 +109,7 @@ namespace sw
         float32 _time{ 0.0f };
         uint8   _bFresh{ SW_TRUE };
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @struct AnimationNotifyEvent
      * @brief 클립 시각에 붙은 이름 하나입니다(발소리, 칼 휘두름 시작). `_duration` 가 0 보다 크면 구간 알림(NotifyState)입니다.
@@ -137,10 +128,7 @@ namespace sw
         PROPERTY( Min = 0.0, Tooltip = "Length of a state notify (0: a one-shot notify)", Units = s )
         Duration _duration{};
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @struct AnimationFiredNotify
      * @brief 이번 갱신에 울린 알림 하나입니다. `_weight` 는 그 클립의 섞임 가중치입니다(크로스페이드 중에는 두 클립 모두 울립니다).
@@ -156,10 +144,7 @@ namespace sw
         uint32                    _eventIndex{ 0 };
         AnimationNotifyPhase      _phase{ AnimationNotifyPhase::Instant };
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class AnimationNotifyTrack
      * @brief 시각순으로 정렬된 알림 목록입니다. 커서 걸음 하나에서 지나간 것을 정확히 한 번씩 고릅니다(반복 경계 포함).

@@ -40,7 +40,7 @@ namespace sw
              */
             static DevCommandResult runCameraCut( const vector<string>& /*listArgument*/ )
             {
-                Scene*           pScene  = engine::findActiveScene();
+                Scene*           pScene  = engine::ActiveSceneUtil::findActiveScene();
                 CameraComponent* pCamera = pScene != nullptr ? pScene->getActiveGameCamera() : nullptr;
                 if ( pCamera == nullptr )
                     return DevCommandFailure::make( "camera.cut: the active scene has no game camera" );
@@ -51,7 +51,7 @@ namespace sw
             /** @brief `scene.layer <name> <on|off>` — 활성 씬의 데이터 레이어를 켜고 끕니다. 인자가 없으면 켜진 레이어를 알립니다. */
             static DevCommandResult runDataLayer( const vector<string>& listArgument )
             {
-                Scene* pScene = engine::findActiveScene();
+                Scene* pScene = engine::ActiveSceneUtil::findActiveScene();
                 if ( pScene == nullptr || pScene->getObjectManager() == nullptr )
                     return DevCommandFailure::noActiveScene();
                 SceneDataLayerSubsystem& layers = pScene->getObjectManager()->getSubsystem<SceneDataLayerSubsystem>();
@@ -74,7 +74,7 @@ namespace sw
              */
             static DevCommandResult runSubLevel( const vector<string>& listArgument )
             {
-                Scene* pScene = engine::findActiveScene();
+                Scene* pScene = engine::ActiveSceneUtil::findActiveScene();
                 if ( pScene == nullptr || pScene->getObjectManager() == nullptr )
                     return DevCommandFailure::noActiveScene();
                 SceneSubLevelSubsystem& subLevels = pScene->getObjectManager()->getSubsystem<SceneSubLevelSubsystem>();
@@ -101,12 +101,15 @@ namespace sw
                 SceneSubLevelSubsystem::Placement placement{};
                 float32                           yawDegrees{ 0.0f };
                 const bool                        bParsed = listArgument[0] == "add" && ( listArgument.size() == 6 || listArgument.size() == 7 ) &&
-                                     DevCommandRegistrySubsystem::readFloat3Argument( listArgument, 3, placement._position ) &&
-                                     ( listArgument.size() == 6 || StringUtil::parseFloat( listArgument[6], yawDegrees ) );
+                                                            DevCommandRegistrySubsystem::readFloat3Argument( listArgument, 3, placement._position ) &&
+                                                            ( listArgument.size() == 6 || StringUtil::parseFloat( listArgument[6], yawDegrees ) );
                 if ( bParsed == false )
                     return DevCommandFailure::invalidArguments();
+                const expected<string, DevCommandFailure> scenePath = DevCommandRegistrySubsystem::readAssetArgument( listArgument[2] );
+                if ( scenePath.has_value() == false )
+                    return DevCommandFailure::make( scenePath.error() );
                 placement._rotation._y = yawDegrees * MathUtil::kDegreeToRadian;
-                if ( subLevels.addSubLevel( *pScene, listArgument[1], listArgument[2], placement ) == false )
+                if ( subLevels.addSubLevel( *pScene, listArgument[1], *scenePath, placement ) == false )
                     return DevCommandFailure::makeFormat( "sub-level '%#' was not added (see the log)", listArgument[1] );
                 return DevCommandReply::okFormat( "adding sub-level %#", listArgument[1] );
             }
@@ -114,7 +117,7 @@ namespace sw
             /** @brief `world.origin <x> <z>` — 활성 씬의 월드 원점을 절대 자리 (x, z) 로 옮깁니다(자동 옮기기와 같은 길). 인자가 없으면 지금 원점을 알립니다. */
             static DevCommandResult runWorldOrigin( const vector<string>& listArgument )
             {
-                Scene* pScene = engine::findActiveScene();
+                Scene* pScene = engine::ActiveSceneUtil::findActiveScene();
                 if ( pScene == nullptr )
                     return DevCommandFailure::noActiveScene();
                 float32 x{ 0.0f };
@@ -152,7 +155,7 @@ namespace sw
              */
             static DevCommandResult runStreamingCells( const vector<string>& /*listArgument*/ )
             {
-                Scene* pScene = engine::findActiveScene();
+                Scene* pScene = engine::ActiveSceneUtil::findActiveScene();
                 if ( pScene == nullptr || pScene->getObjectManager() == nullptr )
                     return DevCommandFailure::noActiveScene();
                 const SceneStreamingSubsystem& streaming = pScene->getObjectManager()->getSubsystem<SceneStreamingSubsystem>();
@@ -175,8 +178,11 @@ namespace sw
                 const bool      bInvalidArguments      = listArgument.size() == 2 && DevCommandRegistrySubsystem::readIntArgument( listArgument[1], 1, MathUtil::kMaxInt32, measuredRounds ) == false;
                 if ( bInvalidArguments )
                     return DevCommandFailure::invalidArguments();
+                const expected<string, DevCommandFailure> scenePath = DevCommandRegistrySubsystem::readAssetArgument( listArgument[0] );
+                if ( scenePath.has_value() == false )
+                    return DevCommandFailure::make( scenePath.error() );
                 SceneSubsystem* pManager = &engine::getSubsystem<SceneSubsystem>();
-                if ( pManager->startLoadLeakCheck( listArgument[0], static_cast<uint32>( measuredRounds ) ) == false )
+                if ( pManager->startLoadLeakCheck( *scenePath, static_cast<uint32>( measuredRounds ) ) == false )
                     return DevCommandFailure::make( "could not start (see the log)" );
                 return DevCommandReply::ok( "scene leak probe started - the verdict goes to the log when the rounds finish" );
             }
@@ -198,7 +204,7 @@ namespace sw
             }
 
             /** @brief 감시 값 `Time.ScaleSetting` — `timescale` 이 정한 배율입니다(정지 요청은 `Time.Paused` 가 따로 본다). */
-            [[nodiscard]] static bool readTimeScaleSetting( const GameObjectManager* /*pManager*/, float64& outValue )
+            [[nodiscard]] static bool tryGetTimeScaleSetting( const GameObjectManager* /*pManager*/, float64& outValue )
             {
                 const GameTimeScaleSubsystem* const pTimeScale = engine::findSubsystem<GameTimeScaleSubsystem>();
                 if ( pTimeScale == nullptr )
@@ -214,7 +220,7 @@ namespace sw
             static DevCommandResult runStreamingQueue( const vector<string>& /*listArgument*/ )
             {
                 constexpr uint32 kMaxListedEntries = 16;
-                Scene*           pScene            = engine::findActiveScene();
+                Scene*           pScene            = engine::ActiveSceneUtil::findActiveScene();
                 if ( pScene == nullptr || pScene->getObjectManager() == nullptr )
                     return DevCommandFailure::noActiveScene();
                 const SceneStreamingSubsystem&                  streaming = pScene->getObjectManager()->getSubsystem<SceneStreamingSubsystem>();
@@ -267,6 +273,6 @@ namespace sw
     SW_DEV_COMMAND( TagAdd, "tag.add", "tag.add <object> <tag>", "Add a gameplay tag to a named object of the active scene", &SceneDevCommandsInternal::runTagAdd );
     SW_DEV_COMMAND( TimeScale, "timescale", "timescale [scale]", "Show or set the game time scale (gv_timeScale, 0 = frozen)",
                     &SceneDevCommandsInternal::runTimeScale );
-    SW_AUTOMATION_WATCH( timeScaleSetting, "Time.ScaleSetting", "Game time scale set by timescale or gv_timeScale (a held pause is Time.Paused)", &SceneDevCommandsInternal::readTimeScaleSetting,
+    SW_AUTOMATION_WATCH( timeScaleSetting, "Time.ScaleSetting", "Game time scale set by timescale or gv_timeScale (a held pause is Time.Paused)", &SceneDevCommandsInternal::tryGetTimeScaleSetting,
                          Simulation );
 } // namespace sw

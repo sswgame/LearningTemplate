@@ -1,0 +1,483 @@
+<Scene formatVersion="0" name="NileCity">
+	<SceneSettings _bStreaming="false" _unloadMargin="0" _maxCellLoadsPerFrame="0" _addToWorldBudgetMicroseconds="0">
+		<_cellGrid _cellSize="0" _loadingRadius="0" />
+	</SceneSettings>
+	<gameObjects>
+		<node id="1" name="GameCamera">
+			<GameObject _schemaVersion="0" _name="GameCamera" _bActive="true">
+				<_listComponent>
+					<CameraComponent _localID="17709685451340727998" _componentName="CameraComponent"
+					                 _bActive="true"
+					                 _localPosition="26,98.29825,-54.829178"
+					                 _localRotation="0.9599311,0,0"
+					                 _localScale="1,1,1"
+					                 _attachOwner="None"
+					                 _attachOwnerID="0"
+					                 _attachComponent="None"
+					                 _fovY="40.107045"
+					                 _nearZ="0.1"
+					                 _farZ="300"
+					                 _orthoHeight="34"
+					                 _priority="0"
+					                 _role="Game"
+					                 _bOrthographic="true" />
+					<CameraDirectorComponent _localID="17954231826208681790" _componentName="CameraDirectorComponent"
+					                         _bActive="true"
+					                         _catalogPath="guid:cbcaba6cf2261a7d29c20ce2cea941ef"
+					                         _initialPreset="city"
+					                         _focusPoint="26,0,14"
+					                         _bReadInput="true">
+						<_listGroupTarget />
+					</CameraDirectorComponent>
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="2" name="Sun">
+			<GameObject _schemaVersion="0" _name="Sun" _bActive="true">
+				<_listComponent>
+					<DirectionalLightComponent _localID="51927904365891271" _componentName="DirectionalLightComponent"
+					                           _bActive="true"
+					                           _localPosition="0,0,0"
+					                           _localRotation="0.310517,-2.145455,0"
+					                           _localScale="1,1,1"
+					                           _attachOwner="None"
+					                           _attachOwnerID="0"
+					                           _attachComponent="None"
+					                           _color="1,0.82,0.62,1"
+					                           _intensity="1.6"
+					                           _ambient="0.28"
+					                           _shadowExtent="60"
+					                           _shadowDistance="120"
+					                           _shadowViewDistance="1000"
+					                           _shadowReceiverMinHeight="-2"
+					                           _shadowReceiverMaxHeight="20"
+					                           _bCastShadow="true" />
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="3" name="BuildCursor">
+			<GameObject _schemaVersion="0" _name="BuildCursor" _bActive="true">
+				<_listComponent>
+					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
+					               _bActive="true"
+					               _localPosition="0,-5,0"
+					               _localRotation="0,0,0"
+					               _localScale="1,0.12,1"
+					               _attachOwner="None"
+					               _attachOwnerID="0"
+					               _attachComponent="None"
+					               _meshID="Cube"
+					               _materialPath="guid:2832bbce29e9c9322240745e0c2f8c65"
+					               _boundsRadius="0.866"
+					               _gpuSpinSeed="0"
+					               _bVisible="false" />
+					<CityBuildCursorComponent _localID="14598015409775632575" _componentName="CityBuildCursorComponent"
+					                     _bActive="true"
+					                     _gameMode="4"
+					                     _height="0.1"
+					                     _thickness="0.12" />
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="4" name="NileGameMode">
+			<GameObject _schemaVersion="0" _name="NileGameMode" _bActive="true">
+				<_listComponent>
+					<NileGameModeComponent _localID="3793514620491349462" _componentName="NileGameModeComponent"
+					                       _bActive="true"
+					                       _cityDataPath="guid:b9b78a37f924b6b00dd1d7c53dc18678"
+					                       _autoPlanPath="guid:32449a3941f2568d5a842067fcba3de2"
+					                       _startingMoney="1500"
+					                       _tileMapPath="guid:1fe61e0ed0e5eb32fd3d7b3ab943268f"
+					                       _bAutoPlay="false">
+						<_speedRange _minTimeScale="0.25" _maxTimeScale="8" _stepFactor="2" />
+						<_listTerrain>
+							<item>Grass</item>
+							<item>Water</item>
+							<item>Floodplain</item>
+							<item>Sand</item>
+							<item>Rock</item>
+						</_listTerrain>
+						<_listMonth>
+							<item>Akhet1</item>
+							<item>Akhet2</item>
+							<item>Akhet3</item>
+							<item>Akhet4</item>
+							<item>Peret1</item>
+							<item>Peret2</item>
+							<item>Peret3</item>
+							<item>Peret4</item>
+							<item>Shemu1</item>
+							<item>Shemu2</item>
+							<item>Shemu3</item>
+							<item>Shemu4</item>
+						</_listMonth>
+					</NileGameModeComponent>
+					<CityBuildInputComponent _localID="8074901273520097621" _componentName="CityBuildInputComponent"
+					                         _bActive="true"
+					                         _cameraRig="1"
+					                         _placeAction="Nile.Place"
+					                         _demolishAction="Nile.Demolish"
+					                         _nextToolAction="Nile.NextTool"
+					                         _previousToolAction="Nile.PrevTool"
+					                         _roadToolAction="Nile.RoadTool"
+					                         _autoPlanAction="Nile.ToggleAutoPlan"
+					                         _pauseAction="Pause"
+					                         _fasterAction="Faster"
+					                         _slowerAction="Slower"
+					                         _statusAction="Status"
+					                         _tradeAction="Nile.Trade"
+					                         _disasterAction="Nile.Disaster"
+					                         _selectSound="CitySelect"
+					                         _builtSound="CityBuilt"
+					                         _blockedSound="CityBlocked"
+					                         _evolvedSound="CityEvolved" />
+					<CityViewComponent _localID="8729144825244003241" _componentName="CityViewComponent"
+					                   _bActive="true"
+					                   _buildingViewPath="guid:19e9eb9b00c34ed88428b1e975dff82b"
+					                   _groundPrefab="guid:4fd765a713c513e798d217154532dcbb"
+					                   _zonePrefab="guid:4fd765a713c513e798d217154532dcbb"
+					                   _roadPrefab="guid:6e1634b5f8bc1b3df6202cf7625cc6bc"
+					                   _modelBuildingPrefab="guid:ad46b28ed66a05e4410802ed533e5c39"
+					                   _blockBuildingPrefab="guid:0a2d41b08b824afbf96953e786e3f5d8"
+					                   _walkerPrefab="guid:9b0d32ccdd12f098be57031c1e7f094a"
+					                   _roadColor="1,1,1,1">
+						<_arrWalkerColor>
+							<entry key="Service">0.6,0.6,0.6,1</entry>
+							<entry key="Trader">1,0.6,0.2,1</entry>
+							<entry key="Cart">0.45,0.3,0.15,1</entry>
+						</_arrWalkerColor>
+					</CityViewComponent>
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="5" name="Cc0.building_type_a">
+			<GameObject _schemaVersion="0" _name="Cc0.building_type_a" _bActive="true">
+				<_listComponent>
+					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
+					               _bActive="true"
+					               _localPosition="-30,0,-30"
+					               _localRotation="0,0,0"
+					               _localScale="1,1,1"
+					               _attachOwner="None"
+					               _attachOwnerID="0"
+					               _attachComponent="None"
+					               _meshID="guid:07679fcf34b7323d0628b013620b7118"
+					               _materialPath="guid:29ce1e750ae5713e282c51fead5df3d5"
+					               _boundsRadius="0.866"
+					               _gpuSpinSeed="0"
+					               _bVisible="true" />
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="6" name="Cc0.building_type_b">
+			<GameObject _schemaVersion="0" _name="Cc0.building_type_b" _bActive="true">
+				<_listComponent>
+					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
+					               _bActive="true"
+					               _localPosition="-26,0,-30"
+					               _localRotation="0,0,0"
+					               _localScale="1,1,1"
+					               _attachOwner="None"
+					               _attachOwnerID="0"
+					               _attachComponent="None"
+					               _meshID="guid:553059eecc329e93042440c7314e1b20"
+					               _materialPath="guid:29ce1e750ae5713e282c51fead5df3d5"
+					               _boundsRadius="0.866"
+					               _gpuSpinSeed="0"
+					               _bVisible="true" />
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="7" name="Cc0.building_type_c">
+			<GameObject _schemaVersion="0" _name="Cc0.building_type_c" _bActive="true">
+				<_listComponent>
+					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
+					               _bActive="true"
+					               _localPosition="-22,0,-30"
+					               _localRotation="0,0,0"
+					               _localScale="1,1,1"
+					               _attachOwner="None"
+					               _attachOwnerID="0"
+					               _attachComponent="None"
+					               _meshID="guid:b6d61fe09565c19973498271284ab6e9"
+					               _materialPath="guid:29ce1e750ae5713e282c51fead5df3d5"
+					               _boundsRadius="0.866"
+					               _gpuSpinSeed="0"
+					               _bVisible="true" />
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="8" name="Cc0.building_type_d">
+			<GameObject _schemaVersion="0" _name="Cc0.building_type_d" _bActive="true">
+				<_listComponent>
+					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
+					               _bActive="true"
+					               _localPosition="-18,0,-30"
+					               _localRotation="0,0,0"
+					               _localScale="1,1,1"
+					               _attachOwner="None"
+					               _attachOwnerID="0"
+					               _attachComponent="None"
+					               _meshID="guid:83f063b3f7b9447a1f4c880426c74277"
+					               _materialPath="guid:29ce1e750ae5713e282c51fead5df3d5"
+					               _boundsRadius="0.866"
+					               _gpuSpinSeed="0"
+					               _bVisible="true" />
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="9" name="Cc0.building_type_e">
+			<GameObject _schemaVersion="0" _name="Cc0.building_type_e" _bActive="true">
+				<_listComponent>
+					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
+					               _bActive="true"
+					               _localPosition="-14,0,-30"
+					               _localRotation="0,0,0"
+					               _localScale="1,1,1"
+					               _attachOwner="None"
+					               _attachOwnerID="0"
+					               _attachComponent="None"
+					               _meshID="guid:96d01080aaa94e8b6a14e24c29c91d4b"
+					               _materialPath="guid:29ce1e750ae5713e282c51fead5df3d5"
+					               _boundsRadius="0.866"
+					               _gpuSpinSeed="0"
+					               _bVisible="true" />
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="10" name="Cc0.building_type_f">
+			<GameObject _schemaVersion="0" _name="Cc0.building_type_f" _bActive="true">
+				<_listComponent>
+					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
+					               _bActive="true"
+					               _localPosition="-10,0,-30"
+					               _localRotation="0,0,0"
+					               _localScale="1,1,1"
+					               _attachOwner="None"
+					               _attachOwnerID="0"
+					               _attachComponent="None"
+					               _meshID="guid:fb34fe34171a5f0e6909ba4dd21189ef"
+					               _materialPath="guid:29ce1e750ae5713e282c51fead5df3d5"
+					               _boundsRadius="0.866"
+					               _gpuSpinSeed="0"
+					               _bVisible="true" />
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="11" name="Cc0.building_type_g">
+			<GameObject _schemaVersion="0" _name="Cc0.building_type_g" _bActive="true">
+				<_listComponent>
+					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
+					               _bActive="true"
+					               _localPosition="-6,0,-30"
+					               _localRotation="0,0,0"
+					               _localScale="1,1,1"
+					               _attachOwner="None"
+					               _attachOwnerID="0"
+					               _attachComponent="None"
+					               _meshID="guid:2c61f6f5eafadaa4c5179797b6c5c8de"
+					               _materialPath="guid:29ce1e750ae5713e282c51fead5df3d5"
+					               _boundsRadius="0.866"
+					               _gpuSpinSeed="0"
+					               _bVisible="true" />
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="12" name="Cc0.crops_dirt_row">
+			<GameObject _schemaVersion="0" _name="Cc0.crops_dirt_row" _bActive="true">
+				<_listComponent>
+					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
+					               _bActive="true"
+					               _localPosition="-30,0,-36"
+					               _localRotation="0,0,0"
+					               _localScale="1,1,1"
+					               _attachOwner="None"
+					               _attachOwnerID="0"
+					               _attachComponent="None"
+					               _meshID="guid:7cb5552e291b37173b5b8c894fda3ea6"
+					               _materialPath="guid:8b4c93815b75d42e37170b030d0e0776"
+					               _boundsRadius="0.866"
+					               _gpuSpinSeed="0"
+					               _bVisible="true" />
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="13" name="Cc0.crops_wheat_stage_a">
+			<GameObject _schemaVersion="0" _name="Cc0.crops_wheat_stage_a" _bActive="true">
+				<_listComponent>
+					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
+					               _bActive="true"
+					               _localPosition="-27,0,-36"
+					               _localRotation="0,0,0"
+					               _localScale="1,1,1"
+					               _attachOwner="None"
+					               _attachOwnerID="0"
+					               _attachComponent="None"
+					               _meshID="guid:422b5661f6436629df195b6702c60d64"
+					               _materialPath="guid:8b4c93815b75d42e37170b030d0e0776"
+					               _boundsRadius="0.866"
+					               _gpuSpinSeed="0"
+					               _bVisible="true" />
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="14" name="Cc0.crops_wheat_stage_b">
+			<GameObject _schemaVersion="0" _name="Cc0.crops_wheat_stage_b" _bActive="true">
+				<_listComponent>
+					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
+					               _bActive="true"
+					               _localPosition="-24,0,-36"
+					               _localRotation="0,0,0"
+					               _localScale="1,1,1"
+					               _attachOwner="None"
+					               _attachOwnerID="0"
+					               _attachComponent="None"
+					               _meshID="guid:8314c1a9c4998a88e9b87406bac886b3"
+					               _materialPath="guid:8b4c93815b75d42e37170b030d0e0776"
+					               _boundsRadius="0.866"
+					               _gpuSpinSeed="0"
+					               _bVisible="true" />
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="15" name="Cc0.fence_low">
+			<GameObject _schemaVersion="0" _name="Cc0.fence_low" _bActive="true">
+				<_listComponent>
+					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
+					               _bActive="true"
+					               _localPosition="-21,0,-36"
+					               _localRotation="0,0,0"
+					               _localScale="1,1,1"
+					               _attachOwner="None"
+					               _attachOwnerID="0"
+					               _attachComponent="None"
+					               _meshID="guid:e67e72dc719400f23bb3de574a5edc35"
+					               _materialPath="guid:8b4c93815b75d42e37170b030d0e0776"
+					               _boundsRadius="0.866"
+					               _gpuSpinSeed="0"
+					               _bVisible="true" />
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="16" name="Cc0.planter">
+			<GameObject _schemaVersion="0" _name="Cc0.planter" _bActive="true">
+				<_listComponent>
+					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
+					               _bActive="true"
+					               _localPosition="-18,0,-36"
+					               _localRotation="0,0,0"
+					               _localScale="1,1,1"
+					               _attachOwner="None"
+					               _attachOwnerID="0"
+					               _attachComponent="None"
+					               _meshID="guid:695c333b6dddf799f725463e3f4cef9b"
+					               _materialPath="guid:8b4c93815b75d42e37170b030d0e0776"
+					               _boundsRadius="0.866"
+					               _gpuSpinSeed="0"
+					               _bVisible="true" />
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="17" name="Cc0.statue_block">
+			<GameObject _schemaVersion="0" _name="Cc0.statue_block" _bActive="true">
+				<_listComponent>
+					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
+					               _bActive="true"
+					               _localPosition="-15,0,-36"
+					               _localRotation="0,0,0"
+					               _localScale="1,1,1"
+					               _attachOwner="None"
+					               _attachOwnerID="0"
+					               _attachComponent="None"
+					               _meshID="guid:19efbbac93e6f9f1b63f9edb8b4de168"
+					               _materialPath="guid:8b4c93815b75d42e37170b030d0e0776"
+					               _boundsRadius="0.866"
+					               _gpuSpinSeed="0"
+					               _bVisible="true" />
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="18" name="Cc0.statue_column">
+			<GameObject _schemaVersion="0" _name="Cc0.statue_column" _bActive="true">
+				<_listComponent>
+					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
+					               _bActive="true"
+					               _localPosition="-12,0,-36"
+					               _localRotation="0,0,0"
+					               _localScale="1,1,1"
+					               _attachOwner="None"
+					               _attachOwnerID="0"
+					               _attachComponent="None"
+					               _meshID="guid:befbdb37fbd9bc5978ceb206577e248f"
+					               _materialPath="guid:8b4c93815b75d42e37170b030d0e0776"
+					               _boundsRadius="0.866"
+					               _gpuSpinSeed="0"
+					               _bVisible="true" />
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="19" name="Cc0.statue_head">
+			<GameObject _schemaVersion="0" _name="Cc0.statue_head" _bActive="true">
+				<_listComponent>
+					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
+					               _bActive="true"
+					               _localPosition="-9,0,-36"
+					               _localRotation="0,0,0"
+					               _localScale="1,1,1"
+					               _attachOwner="None"
+					               _attachOwnerID="0"
+					               _attachComponent="None"
+					               _meshID="guid:73513ab9bfac2c349a666d26ff6aed86"
+					               _materialPath="guid:8b4c93815b75d42e37170b030d0e0776"
+					               _boundsRadius="0.866"
+					               _gpuSpinSeed="0"
+					               _bVisible="true" />
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="20" name="Cc0.statue_obelisk">
+			<GameObject _schemaVersion="0" _name="Cc0.statue_obelisk" _bActive="true">
+				<_listComponent>
+					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
+					               _bActive="true"
+					               _localPosition="-6,0,-36"
+					               _localRotation="0,0,0"
+					               _localScale="1,1,1"
+					               _attachOwner="None"
+					               _attachOwnerID="0"
+					               _attachComponent="None"
+					               _meshID="guid:f4febe5b942b6181a7c516f83f3023a1"
+					               _materialPath="guid:8b4c93815b75d42e37170b030d0e0776"
+					               _boundsRadius="0.866"
+					               _gpuSpinSeed="0"
+					               _bVisible="true" />
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="21" name="Cc0.tree_large">
+			<GameObject _schemaVersion="0" _name="Cc0.tree_large" _bActive="true">
+				<_listComponent>
+					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
+					               _bActive="true"
+					               _localPosition="-3,0,-36"
+					               _localRotation="0,0,0"
+					               _localScale="0.1095,0.1095,0.1095"
+					               _attachOwner="None"
+					               _attachOwnerID="0"
+					               _attachComponent="None"
+					               _meshID="guid:418dac8941392d1e746f7db119a8cb81"
+					               _materialPath="guid:8d2b33a04d428c72ff997621f7d97521"
+					               _boundsRadius="0.866"
+					               _gpuSpinSeed="0"
+					               _bVisible="true"
+					               _sectionName="bark_normaltree" />
+					<MeshSectionComponent _localID="2542659449416077965" _componentName="MeshSectionComponent"
+					                      _bActive="true"
+					                      _attachComponent="#0244d8c8807cd288"
+					                      _materialPath="guid:7a29955d26486f9bbd635f68a82ec787"
+					                      _sectionName="leaves_normaltree" />
+				</_listComponent>
+			</GameObject>
+		</node>
+	</gameObjects>
+</Scene>

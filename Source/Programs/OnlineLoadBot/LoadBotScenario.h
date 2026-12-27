@@ -31,7 +31,7 @@ namespace sw
     {
         Closed = 0, ///< 응답을 받은 뒤부터 기다림을 센다
         Open,       ///< 보내려던 시각부터 기다림을 센다 — 지연은 보내려던 시각 기준
-        Count
+        Count,
     };
 
     /**
@@ -62,10 +62,7 @@ namespace sw
         LoadBotPacing        _pacing;
         uint8                _bWaited; ///< 마지막 단계 뒤에 기다림이 있었다 — 다음 단계는 시각표의 시각에 보내려던 것이다
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class LoadBotArrivalSchedule
      * @brief 도착률 실행기(`constant_arrival_rate`)의 도착 시각표입니다. 0 에 첫 도착, 그 뒤 `1 / 속도` 초마다 하나, 길이 안에서만 — 서버 속도와 무관하다(열린 모델).
@@ -87,10 +84,7 @@ namespace sw
         int32 _ratePerSecond;
         int64 _totalCount;
     };
-} // namespace sw
 
-namespace sw
-{
     class JSONValue;
 
     /** @brief 단계 하나의 동작입니다. 이름은 `toString` · 시나리오 `_action` 칸. */
@@ -115,7 +109,7 @@ namespace sw
         WaitMatch,
         PartyCreate,
         LiveOpsState,
-        GameConnect,       ///< 전용 서버의 게임 UDP 포트에 붙는다(실행 인자 `--game-address`) — Profiler 탭이 보는 `net.stats` 세션(서버 디버깅 S5)
+        GameConnect,       ///< 게임 UDP 포트에 붙는다(전용 서버는 실행 인자 `--game` 과 접속 티켓, 로컬 서버는 평문) — Profiler 탭이 보는 `net.stats` 세션(서버 디버깅 S5)
         GameDisconnect,    ///< 게임 UDP 세션을 끊는다
         Pick,              ///< 자식 단계 하나를 `_weight` 비율로 골라 돈다(행동 비율)
         EconomyWallet,     ///< 지갑(원장 잔액) 읽기
@@ -127,17 +121,14 @@ namespace sw
         GuildDeposit,      ///< 길드 창고에 맡기기(`_asset` `_amount`)
         GuildWithdraw,     ///< 길드 공용 창고에서 꺼내기(`_asset` `_amount`)
         LeaderboardSubmit, ///< 점수 제출(`_board` `_amount`) — 보드의 `clientSubmit` 이 켜져 있어야 한다
-        Count
+        Count,
     };
 
     const utf8* toString( LoadBotAction action );
-} // namespace sw
 
-// 단계의 칸은 동작 종류마다 리플렉션 구조체 하나이고, 단계는 그 구조체를 그대로 든다(`LoadBotStep::_params`).
-// 받는 키 · 필수 · 범위는 구조체의 `PROPERTY` 가 정본이고, 시나리오 키는 앞 밑줄을 그대로 쓴다(`ExternalKey`).
-// 횟수 · 양 · 시간은 시나리오가 정한다(읽는 코드에 숨은 기본값이 없다). 시간 칸의 단위는 `PROPERTY( Units = ms )` 가 정한다.
-namespace sw
-{
+    // 단계의 칸은 동작 종류마다 리플렉션 구조체 하나이고, 단계는 그 구조체를 그대로 든다(`LoadBotStep::_params`).
+    // 받는 키 · 필수 · 범위는 구조체의 `PROPERTY` 가 정본이고, 시나리오 키는 앞 밑줄을 그대로 쓴다(`ExternalKey`).
+    // 횟수 · 양 · 시간은 시나리오가 정한다(읽는 코드에 숨은 기본값이 없다). 시간 칸의 단위는 `PROPERTY( Units = ms )` 가 정한다.
     /** @brief `login` · `matchmaking_queue` 의 칸입니다. 로그인 방식의 허용 값은 동작 표가 본다. */
     REFLECT()
     struct LoadBotModeParams
@@ -293,10 +284,7 @@ namespace sw
         PROPERTY( Required, Min = 1, ExternalKey = "_amount" )
         int64 _amount{ 1 };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 단계의 칸입니다. 칸 없는 동작과 `pick` 은 monostate 이고, 동작 → 구조체는 읽기 표(`LoadBotScenario.cpp` 의 `kArrAction`)가 정한다. */
     using LoadBotStepParams = std::variant<std::monostate, LoadBotModeParams, LoadBotWaitParams, LoadBotRepeatParams, LoadBotKindParams, LoadBotChannelParams,
                                            LoadBotChatSendParams, LoadBotChatHistoryParams, LoadBotPresenceParams, LoadBotBoardRangeParams, LoadBotTimeoutParams,
@@ -310,7 +298,7 @@ namespace sw
         static constexpr string_view kLoginModePassword = "password";
         static constexpr string_view kArrLoginMode[]    = { kLoginModeGuest, kLoginModePassword };
         /** @brief `social_presence` 의 상태 낱말입니다. 비우면 online 이다. */
-        static constexpr EnumArray<SocialPresenceStatus, string_view> kArrPresenceStatus = makeKeyedEnumTable<SocialPresenceStatus, string_view>( {
+        static constexpr EnumArray<SocialPresenceStatus, string_view> kArrPresenceStatus = EnumArray<SocialPresenceStatus, string_view>::makeKeyed( {
             {SocialPresenceStatus::Offline, "offline"},
             { SocialPresenceStatus::Online,  "online"},
             {   SocialPresenceStatus::Away,    "away"},
@@ -332,16 +320,13 @@ namespace sw
             return *pParams;
         }
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 봇을 띄우는 실행기입니다. 시나리오 `_executor` 칸(필수). */
     enum class LoadBotExecutor : uint8
     {
         PerUserIterations = 0, ///< `per_vu_iterations` — 봇 `_load._clients` 개를 늘리는 시간 동안 고르게 띄우고 봇마다 한 바퀴(동시 사용자 수가 정해진 닫힌 모델)
         ConstantArrivalRate,   ///< `constant_arrival_rate` — 길이 동안 초당 `_arrivalRatePerSecond` 개씩 띄운다. `_load._clients` 는 봇 풀이고 모자라면 그 도착은 버린다(k6 `dropped_iterations`)
-        Count
+        Count,
     };
 
     /** @brief 시나리오 · 보고서의 철자입니다(`closed` · `open`, `per_vu_iterations` · `constant_arrival_rate`). 읽기와 쓰기가 같은 표를 쓴다. */
@@ -351,12 +336,14 @@ namespace sw
     /** @brief 시나리오 하나입니다. */
     struct LoadBotScenario
     {
+        static constexpr int32 kMaxBotCount = 10000; ///< 한 프로세스가 띄울 봇 수의 상한(봇마다 연결 · 버퍼를 미리 잡는다) — 시나리오의 `_clients` 와 명령줄 `--clients` 가 함께 쓴다
+
         vector<LoadBotStep> _listStep{};
         string              _name{}; ///< 파일 이름(확장자 뺌, `loadFromFile`). 글에서 읽으면 비어 있다
         string              _region{ "kr" };
-        // 부하 값 셋은 시나리오의 `_load{ _clients, _rampUp, _duration }` 한 곳에서 온다(명령줄 · 다른 파일에 두 벌 두지 않는다).
+        // 부하 값 셋은 시나리오의 `_load{ _clients, _rampUp, _duration }` 한 곳에서 온다. 명령줄 `--clients` 는 그 값을 기준으로 규모만 바꾼다(`scaleToBotCount`).
         Duration        _rampUp{};
-        Duration        _duration{}; ///< 늘린 뒤 이만큼 지나면 다 돌지 못한 봇이 있어도 끝낸다
+        Duration        _duration{}; ///< 늘린 뒤 이만큼 지나면 끝낸다. 다 돌지 못한 봇은 `run.timeout` 오류다
         int32           _botCount{ 0 };
         uint32          _seed{ 1 };
         LoadBotPacing   _pacing{ LoadBotPacing::Closed };                ///< `_pacing` 칸(필수) — 열린 루프면 지연을 보내려던 시각부터 잰다(`LoadBotSchedule`)
@@ -367,5 +354,13 @@ namespace sw
         /** @brief 파일을 읽습니다. 실패하면 그 이유(대상은 경로 · 칸 이름)입니다. */
         [[nodiscard]] static expected<LoadBotScenario> loadFromFile( const AbsolutePath& path );
         [[nodiscard]] static expected<LoadBotScenario> loadFromDetachedText( string_view jsonText );
+
+        /**
+         * @brief 읽은 시나리오의 규모를 봇 @p botCount 로 바꿉니다. 도착률 실행기는 초당 도착 수도 같은 비율로 바꿉니다(길이는 그대로라 규모마다 걸리는 시간이 같다).
+         * @details 봇 수가 1..`kMaxBotCount` 밖이거나 바뀐 도착률이 정수가 아니면 오류이고 아무것도 바꾸지 않는다. 반올림하면 도착 수가 봇 풀과 어긋나 버린 도착이나 놀리는 봇이 조용히 생긴다.
+         */
+        [[nodiscard]] expected<void> scaleToBotCount( int32 botCount );
+        /** @brief 단계 나무 어디에든 @p action 이 있으면 true 입니다. */
+        [[nodiscard]] bool hasAction( LoadBotAction action ) const;
     };
 } // namespace sw

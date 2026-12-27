@@ -2,17 +2,20 @@
  * @file EditorViewSurface.h
  * @brief 씬 뷰 · 게임 뷰 패널이 자기 렌더 타깃(이미지)을 다루는 창구입니다 — 그릴 텍스처, 크기 맞추기, 그린 자리 알리기, 게임 뷰 초점, 스크린숏.
  * @details 뷰 렌더 타깃은 작업 공간의 `EditorRenderViewSubsystem` 가 소유한다. 패널 View 는 작업 공간 · 커맨드 헤더를 보지 않으므로(`docs/agents/EditorUI.md` MVVM 계약) 여기를 지난다 —
- *          이 헤더는 값 헤더(`EditorViewRect.h`)와 Core 만 include 하고 본문(.cpp)이 작업 공간 · 스크린숏 커맨드를 부른다(언리얼 `SViewport` 가 `FSceneViewport` 를 쥐는 자리).
+ *          이 헤더는 값 헤더(`EditorViewRect.h`) · 텍스처 핸들과 Core 만 include 하고 본문(.cpp)이 작업 공간 · 스크린숏 커맨드를 부른다(언리얼 `SViewport` 가 `FSceneViewport` 를 쥐는 자리).
  *          크기 맞추기는 명령으로 게임 스레드에 보낸다(`EditorUICommandQueueSubsystem` — UI 출력 계약). 그린 자리 · 초점은 이번 UI 프레임의 값 묶음에 쓰고 프레임 끝에 통째로 넘긴다(`EditorUIFrameOutput`).
  */
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Container/string.h"
+#include "Core/Container/vector.h"
 #include "Core/Math/VectorMath.h"
 
 #include "Editor/Common/Workspace/View/EditorViewRect.h"
 
 #include "Engine/Rendering/Graphics/RHI/RHIHandle.h"
+#include "Engine/Rendering/Graphics/Texture/TextureCache.h"
 
 namespace sw::editor
 {
@@ -42,7 +45,7 @@ namespace sw::editor
         static void captureScreenshot( EditorViewKind kind );
     };
 
-    /** @brief `EditorViewImageSlot` 이 등록하는 이미지의 쓰임입니다. 색 공간과 UI 캡처 여부를 정한다. */
+    /** @brief `EditorViewImageRegistration` 이 등록하는 이미지의 쓰임입니다. 색 공간과 UI 캡처 여부를 정한다. */
     enum class EditorViewImageUse : uint8
     {
         Canvas,      ///< Canvas 가 감마 공간에 그린 신호(UI 미리보기)
@@ -51,15 +54,15 @@ namespace sw::editor
     };
 
     /**
-     * @class EditorViewImageSlot
+     * @class EditorViewImageRegistration
      * @brief 패널 · 뷰모델이 든 ImGui 이미지 등록 하나입니다(RHI 텍스처와 받은 id). 텍스처가 바뀌면 옛 id 를 놓고 다시 등록한다.
      * @details 렌더러가 아직 없거나 렌더 스레드가 텍스처를 아직 만들지 않았으면 id 가 비고, 다음 `sync` 가 다시 등록한다.
      *          사라질 때 놓지 않는다. 주인이 `shutdown` 에서 `release` 를 부른다(에디터 범위가 먼저 내려가면 놓을 상대가 없다).
      */
-    class SW_EDITOR_API EditorViewImageSlot
+    class SW_EDITOR_API EditorViewImageRegistration
     {
     public:
-        explicit EditorViewImageSlot( EditorViewImageUse use );
+        explicit EditorViewImageRegistration( EditorViewImageUse use );
 
         /** @brief 등록을 @p texture 에 맞춥니다. 0 이면 놓기만 한다. 프레임마다 그리기 앞에서 부른다. */
         void sync( RHITextureHandle texture );
@@ -72,5 +75,34 @@ namespace sw::editor
         void*              _pTextureID;
         RHITextureHandle   _texture; ///< 그 id 의 RHI 텍스처
         EditorViewImageUse _use;
+    };
+
+    /**
+     * @class EditorViewCPUImage
+     * @brief CPU 가 만든 RGBA8 이미지 하나를 ImGui 이미지로 보입니다(렌더 타깃 스냅샷 · 텍스처 미리보기). 뷰모델이 값으로 든다.
+     * @details 엔진 CPU 텍스처(`cpu/editor/…`)로 만들고 GPU 자원은 엔진이 렌더 쪽에서 올린다. 에디터는 RHI 를 부르지 않는다(유니티 `Texture2D.SetPixels` · `Apply` 와 같은 자리).
+     *          이미지를 바꿀 때마다 새 경로다. 쓰던 것에 다시 올리면 아직 그것을 그리는 프레임과 겹친다.
+     *          사라질 때 놓지 않는다. 주인이 `shutdown` 에서 `release` 를 부른다(`EditorViewImageRegistration` 과 같다).
+     */
+    class SW_EDITOR_API EditorViewCPUImage
+    {
+    public:
+        /** @param pPathStem CPU 텍스처 경로의 줄기입니다(정적 글, 예: `editor/texturepreview`). 뒤에 캐시가 번호를 붙인다. */
+        explicit EditorViewCPUImage( const utf8* pPathStem );
+
+        /** @brief 보일 이미지를 RGBA8 @p rgbaBytes (행 사이 빈틈 없음)로 바꿉니다. 렌더러가 없으면(테스트) 앞 이미지만 놓는다. */
+        void setImage( uint32 width, uint32 height, vector<uint8> rgbaBytes );
+        /** @brief 엔진이 텍스처를 올렸으면 ImGui 에 등록합니다. 프레임마다 그리기 앞에서 부른다. */
+        void sync();
+        /** @brief 이미지와 등록을 놓습니다. 여러 번 불러도 된다. 텍스처는 이미 낸 그리기가 끝난 뒤에 사라진다. */
+        void release();
+        /** @brief ImGui 이미지 id 입니다. 이미지가 없거나 아직 올라가지 않았으면 nullptr 입니다. */
+        void* getTextureID() const { return _pTextureID; }
+
+    private:
+        const utf8*   _pPathStem;
+        string        _path; ///< 엔진 CPU 텍스처 경로(이미지가 없으면 빈 글)
+        TextureHandle _handle;
+        void*         _pTextureID;
     };
 } // namespace sw::editor

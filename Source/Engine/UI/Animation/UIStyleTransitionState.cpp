@@ -21,7 +21,7 @@ namespace sw
 {
     namespace
     {
-        struct UIStyleTransitionInternal
+        struct UIStyleTransitionStateInternal
         {
             static constexpr utf8 kAllName[] = "all";
 
@@ -32,7 +32,7 @@ namespace sw
                 const float32 duration = channel._duration.toSecondsFloat32();
                 const float32 delay    = channel._delay.toSecondsFloat32();
                 const float32 progress = duration > 0.0f ? MathUtil::clamp( ( channel._elapsed - delay ) / duration, 0.0f, 1.0f ) : 1.0f;
-                const float32 weight   = evaluateUICurve( channel._curve, progress );
+                const float32 weight   = UIAnimatedProperty::evaluateCurve( channel._curve, progress );
                 for ( uint32 index = 0; index < WidgetStyle::kComponentCount; ++index )
                 {
                     outArr[index] = MathUtil::lerp( channel._arrFrom[index], channel._arrTo[index], weight );
@@ -93,7 +93,7 @@ namespace sw
                 const bool bAll = StringUtil::equals( listToken[0], string_view( kAllName ) );
                 if ( bAll == false )
                 {
-                    if ( UIStyleFieldTable::tryFindField( listToken[0], entry._field ) == false )
+                    if ( UIStyleFieldTable::tryGetField( listToken[0], entry._field ) == false )
                         return unexpected( Error{ ErrorKind::NotFound, "a transition names an unknown style property", listToken[0] } );
                     if ( UIStyleTransition::isInterpolable( entry._field ) == false )
                         return unexpected( Error{ ErrorKind::Unsupported, "the style property cannot transition (not a number, size or color)", listToken[0] } );
@@ -132,10 +132,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     const UIStyleTransition::Entry* UIStyleTransition::findEntry( UIStyleField field ) const
     {
         return VectorUtil::findBy<&Entry::_field>( _listEntry, field );
@@ -152,7 +149,7 @@ namespace sw
         {
             if ( item.empty() )
                 return unexpected( Error{ ErrorKind::InvalidArgument, "a transition has an empty item", text } );
-            expected<void> parsed = UIStyleTransitionInternal::parseEntry( item, outTransition );
+            expected<void> parsed = UIStyleTransitionStateInternal::parseEntry( item, outTransition );
             if ( parsed.has_value() == false )
                 return parsed;
         }
@@ -187,7 +184,7 @@ namespace sw
 
     void UIStyleTransitionState::refreshShownStyle( Widget& widget, UIStyleTransitionState& state, const UIComputedStyle& newStyle )
     {
-        using Internal = UIStyleTransitionInternal;
+        using Internal = UIStyleTransitionStateInternal;
         // 보이는 값은 새 목표에 도는 필드의 지금 값을 반영한 것이다. 새로 들어온 위젯이면 트리의 전환 목록에 올린다.
         state._shown = newStyle;
         for ( const UIStyleTransitionState::Channel& channel : state._listChannel )
@@ -215,7 +212,7 @@ namespace sw
             return false;
         UIStyleTransitionState::Channel mirrored{};
         const bool                      bMirror = bOwnTransition == false && newStyle.has( field ) && ( UIStyleFieldTable::getFlags( field ) & UIStyleFieldTable::kInherited ) != 0 &&
-                             findParentChannel( widget, field, channel._arrTo, mirrored );
+                                                  findParentChannel( widget, field, channel._arrTo, mirrored );
         if ( bOwnTransition == false && bMirror == false )
             return false; // 적지 않은 필드는 바로 바꾼다
         if ( bMirror )
@@ -252,7 +249,7 @@ namespace sw
 
     void UIStyleTransitionState::onStyleChanged( Widget& widget, const UIComputedStyle* pOld, const UIComputedStyle* pNew, uint32 changedProperties, uint32 oldStates, uint32 newStates )
     {
-        using Internal = UIStyleTransitionInternal;
+        using Internal = UIStyleTransitionStateInternal;
         // 처음 맞추는 위젯, 스타일이 사라진 경우, 움직임 줄이기는 전환 없이 바로 바꾼다.
         const bool bSnapWithoutTransition = pOld == nullptr || pNew == nullptr || gv_uiReduceMotion;
         if ( bSnapWithoutTransition )
@@ -295,7 +292,7 @@ namespace sw
 
     uint32 UIStyleTransitionState::update( WidgetTree& tree, float32 deltaSeconds )
     {
-        using Internal = UIStyleTransitionInternal;
+        using Internal = UIStyleTransitionStateInternal;
         if ( tree._uniqueStyleTransition.empty() )
             return 0;
         const bool    bReduceMotion = gv_uiReduceMotion;

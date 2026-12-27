@@ -13,7 +13,7 @@ namespace sw
 {
     namespace
     {
-        struct CameraModeInternal
+        struct CameraModeStateInternal
         {
             /**
              * @brief 모드가 정하는 시점(위치, 회전, 투영)입니다. 렌즈의 나머지 값(초점, 조리개, 시프트, 더치)과 후처리는 `CameraModeState::evaluate` 가 적용한다.
@@ -115,21 +115,18 @@ namespace sw
                 if ( inoutState._armLength < 0.0f || allowed < inoutState._armLength )
                     inoutState._armLength = allowed;
                 else
-                    inoutState._armLength += ( allowed - inoutState._armLength ) * computeDampingAlpha( collision._recoverTime, deltaTime );
+                    inoutState._armLength += ( allowed - inoutState._armLength ) * CameraPresetCatalog::computeDampingAlpha( collision._recoverTime, deltaTime );
                 return inoutState._armLength;
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
-    float2 computeLookAngles( const float3& from, const float3& to )
+    float2 CameraModeState::computeLookAngles( const float3& from, const float3& to )
     {
         float3 direction = to - from;
         if ( direction.getLengthSquared() <= MathUtil::kEpsilon )
             return float2{ 0.0f, 0.0f };
-        direction = direction.normalize();
+        direction = direction.normalized();
         return float2{ OrientationUtil::computeYaw( direction ), -MathUtil::asin( MathUtil::clamp( direction._y, -1.0f, 1.0f ) ) };
     }
 
@@ -137,21 +134,21 @@ namespace sw
     {
         const CameraInputDef&    inputDef = def._input;
         const CameraConfinerDef& confiner = def._confiner;
-        const bool               bOrtho   = CameraModeInternal::isOrthographic( def );
+        const bool               bOrtho   = CameraModeStateInternal::isOrthographic( def );
 
         const bool bLook = inputDef._lookSensitivity > 0.0f && ( inputDef._bLookWhileHeld == false || input._bLookHeld == SW_TRUE );
         if ( bLook )
         {
             inoutState._yawOffset = MathUtil::wrapAngle( inoutState._yawOffset + input._lookDelta._x * inputDef._lookSensitivity );
             // 1인칭 · 3인칭은 대상의 피치에 더하므로 여기서는 오프셋만 자르고, 합은 평가가 다시 자른다.
-            const float32 pitch     = CameraModeInternal::clampPitch( confiner, def._view._pitch.radians() + inoutState._pitchOffset + input._lookDelta._y * inputDef._lookSensitivity );
+            const float32 pitch     = CameraModeStateInternal::clampPitch( confiner, def._view._pitch.radians() + inoutState._pitchOffset + input._lookDelta._y * inputDef._lookSensitivity );
             inoutState._pitchOffset = pitch - def._view._pitch.radians();
         }
 
         if ( inputDef._zoomStep > 0.0f && input._zoomNotches != 0.0f )
         {
             const float32 current = inoutState._zoom > 0.0f ? inoutState._zoom : ( bOrtho ? def._lens._orthoHeight : def._view._distance );
-            inoutState._zoom      = CameraModeInternal::clampZoom( confiner, current * MathUtil::pow( inputDef._zoomStep, input._zoomNotches ) );
+            inoutState._zoom      = CameraModeStateInternal::clampZoom( confiner, current * MathUtil::pow( inputDef._zoomStep, input._zoomNotches ) );
         }
 
         const bool bPanInput = input._pan._x != 0.0f || input._pan._y != 0.0f;
@@ -161,8 +158,8 @@ namespace sw
             // XY 평면(2D)은 화면 위가 +Y, 오른쪽이 +X 다.
             const float32 yaw     = def._view._yaw.radians() + inoutState._yawOffset + inoutState._rotateYawShown;
             const bool    bPlanar = def._view._mode == CameraPresetMode::FollowXY;
-            const float3  forward = bPlanar ? float3::Up : CameraModeInternal::rotateByYaw( float3::Forward, yaw );
-            const float3  right   = bPlanar ? float3::Right : CameraModeInternal::rotateByYaw( float3::Right, yaw );
+            const float3  forward = bPlanar ? float3::Up : CameraModeStateInternal::rotateByYaw( float3::Forward, yaw );
+            const float3  right   = bPlanar ? float3::Right : CameraModeStateInternal::rotateByYaw( float3::Right, yaw );
             const float32 zoom    = inoutState._zoom > 0.0f ? inoutState._zoom : def._lens._orthoHeight;
             const float32 scale   = ( bOrtho && def._lens._orthoHeight > 0.0f ) ? zoom / def._lens._orthoHeight : 1.0f;
             inoutState._panOffset = inoutState._panOffset + ( forward * input._pan._x + right * input._pan._y ) * ( inputDef._panSpeed * scale * MathUtil::max( 0.0f, deltaTime ) );
@@ -172,7 +169,7 @@ namespace sw
             inoutState._rotateYaw += static_cast<float32>( input._rotateSteps ) * inputDef._rotateStep.radians();
     }
 
-    float32 CameraModeInternal::applyZoom( const CameraPresetDef& def, const CameraTarget& target, const CameraModeState& state, CameraPose& inoutPose )
+    float32 CameraModeStateInternal::applyZoom( const CameraPresetDef& def, const CameraTarget& target, const CameraModeState& state, CameraPose& inoutPose )
     {
         const CameraConfinerDef& confiner = def._confiner;
         const CameraFramingDef&  framing  = def._framing;
@@ -200,22 +197,22 @@ namespace sw
         return distance;
     }
 
-    float3 CameraModeInternal::computeLookAheadFocus( const CameraFramingDef& framing, const CameraTarget& target, float32 elapsed, CameraModeState& inoutState )
+    float3 CameraModeStateInternal::computeLookAheadFocus( const CameraFramingDef& framing, const CameraTarget& target, float32 elapsed, CameraModeState& inoutState )
     {
         if ( framing._lookAheadTime <= Duration::zero() )
             return target._focus;
         if ( inoutState._bHasPreviousFocus == SW_TRUE && elapsed > 0.0f )
         {
             const float3 velocity = ( target._focus - inoutState._previousFocus ) * ( 1.0f / elapsed );
-            inoutState._lookAhead = float3::lerp( inoutState._lookAhead, velocity * framing._lookAheadTime.toSecondsFloat32(), computeDampingAlpha( framing._lookAheadSmoothing, elapsed ) );
+            inoutState._lookAhead = float3::lerp( inoutState._lookAhead, velocity * framing._lookAheadTime.toSecondsFloat32(), CameraPresetCatalog::computeDampingAlpha( framing._lookAheadSmoothing, elapsed ) );
         }
         inoutState._previousFocus     = target._focus;
         inoutState._bHasPreviousFocus = SW_TRUE;
         return target._focus + inoutState._lookAhead;
     }
 
-    bool CameraModeInternal::placeByMode( const CameraPresetDef& def, const CameraTarget& target, float32 inputYaw, CameraModeState& inoutState, CameraRig& inoutRig,
-                                          CameraPose& inoutPose )
+    bool CameraModeStateInternal::placeByMode( const CameraPresetDef& def, const CameraTarget& target, float32 inputYaw, CameraModeState& inoutState, CameraRig& inoutRig,
+                                               CameraPose& inoutPose )
     {
         const CameraViewDef&     view     = def._view;
         const CameraConfinerDef& confiner = def._confiner;
@@ -233,7 +230,7 @@ namespace sw
                 }
                 // 점이나 대상을 보는 고정 카메라(CCTV)다. 보는 각에 훑기와 입력을 더한다.
                 inoutRig._hoverPoint = view._aim == CameraAimMode::Point ? target._worldOrigin.toLocal( view._lookAt ) : inoutRig._focus;
-                const float2 toAim   = computeLookAngles( inoutPose._position, inoutRig._hoverPoint );
+                const float2 toAim   = CameraModeState::computeLookAngles( inoutPose._position, inoutRig._hoverPoint );
                 inoutRig._yaw        = toAim._x + inputYaw;
                 inoutRig._pitch      = toAim._y + inoutState._pitchOffset;
                 inoutRig._bCompose   = view._aim == CameraAimMode::Target;
@@ -317,7 +314,7 @@ namespace sw
                     inoutPose._position = target._worldOrigin.toLocal( view._offset );
                 }
                 inoutRig._hoverPoint = inoutRig._focus;
-                const float2 toAim   = computeLookAngles( inoutPose._position, inoutRig._hoverPoint );
+                const float2 toAim   = CameraModeState::computeLookAngles( inoutPose._position, inoutRig._hoverPoint );
                 inoutRig._yaw        = toAim._x + inputYaw;
                 inoutRig._pitch      = toAim._y + inoutState._pitchOffset;
                 inoutRig._bCompose   = true;
@@ -327,12 +324,12 @@ namespace sw
         return false;
     }
 
-    quaternion CameraModeInternal::composeFraming( const CameraFramingDef& framing, const CameraTarget& target, const CameraPose& pose, const float3& aimPoint,
-                                                   float32 elapsed, CameraModeState& inoutState )
+    quaternion CameraModeStateInternal::composeFraming( const CameraFramingDef& framing, const CameraTarget& target, const CameraPose& pose, const float3& aimPoint,
+                                                        float32 elapsed, CameraModeState& inoutState )
     {
         const float32 tanHalfY     = MathUtil::tan( pose._fieldOfViewY * 0.5f );
         const float32 tanHalfX     = tanHalfY * MathUtil::max( CameraTarget::kMinAspectRatio, target._aspectRatio );
-        const float2  toAim        = computeLookAngles( pose._position, aimPoint );
+        const float2  toAim        = CameraModeState::computeLookAngles( pose._position, aimPoint );
         const float32 screenYaw    = computeAtan( ( framing._screenPosition._x - 0.5f ) * 2.0f * tanHalfX );
         const float32 screenPitch  = computeAtan( ( framing._screenPosition._y - 0.5f ) * 2.0f * tanHalfY );
         const float32 desiredYaw   = toAim._x - screenYaw;
@@ -345,7 +342,7 @@ namespace sw
         }
         else
         {
-            const float32 alpha  = computeDampingAlpha( framing._damping, elapsed );
+            const float32 alpha  = CameraPresetCatalog::computeDampingAlpha( framing._damping, elapsed );
             inoutState._aimYaw   = composeAxis( inoutState._aimYaw, desiredYaw, computeAtan( framing._deadZone._x * tanHalfX ), computeAtan( framing._softZone._x * tanHalfX ), alpha );
             inoutState._aimPitch = composeAxis( inoutState._aimPitch, desiredPitch, computeAtan( framing._deadZone._y * tanHalfY ), computeAtan( framing._softZone._y * tanHalfY ),
                                                 alpha );
@@ -353,15 +350,15 @@ namespace sw
         return quaternion::makeFromYawPitchRoll( inoutState._aimYaw, inoutState._aimPitch, 0.0f );
     }
 
-    CameraPose CameraModeInternal::evaluateView( const CameraPresetDef& def, const CameraTarget& target, float32 deltaTime, CameraModeState& inoutState,
-                                                 const ICameraCollisionProbe* pProbe )
+    CameraPose CameraModeStateInternal::evaluateView( const CameraPresetDef& def, const CameraTarget& target, float32 deltaTime, CameraModeState& inoutState,
+                                                      const ICameraCollisionProbe* pProbe )
     {
         const CameraViewDef&     view     = def._view;
         const CameraConfinerDef& confiner = def._confiner;
         const CameraFramingDef&  framing  = def._framing;
         const float32            elapsed  = MathUtil::max( 0.0f, deltaTime );
         inoutState._time += elapsed;
-        inoutState._rotateYawShown += ( inoutState._rotateYaw - inoutState._rotateYawShown ) * computeDampingAlpha( def._input._rotateTime, elapsed );
+        inoutState._rotateYawShown += ( inoutState._rotateYaw - inoutState._rotateYawShown ) * CameraPresetCatalog::computeDampingAlpha( def._input._rotateTime, elapsed );
 
         CameraPose pose;
         pose._fieldOfViewY  = def._lens.computeFieldOfViewY();
@@ -410,7 +407,7 @@ namespace sw
     CameraPose CameraModeState::evaluate( const CameraPresetDef& def, const CameraTarget& target, float32 deltaTime, CameraModeState& inoutState,
                                           const ICameraCollisionProbe* pProbe )
     {
-        CameraPose           pose         = CameraModeInternal::evaluateView( def, target, deltaTime, inoutState, pProbe );
+        CameraPose           pose         = CameraModeStateInternal::evaluateView( def, target, deltaTime, inoutState, pProbe );
         const CameraLensDef& lens         = def._lens;
         pose._depthOfField._focusDistance = lens._focusDistance;
         pose._depthOfField._aperture      = lens._aperture;
@@ -447,7 +444,7 @@ namespace sw
             const float32 speed        = inoutState._bobDistance / deltaTime;
             const float32 targetWeight = MathUtil::saturate( speed / MathUtil::max( MathUtil::kEpsilon, headBob._referenceSpeed ) );
             inoutState._bobDistance    = 0.0f;
-            inoutState._bobWeight += ( targetWeight - inoutState._bobWeight ) * computeDampingAlpha( headBob._blendTime, deltaTime );
+            inoutState._bobWeight += ( targetWeight - inoutState._bobWeight ) * CameraPresetCatalog::computeDampingAlpha( headBob._blendTime, deltaTime );
         }
         // 한 주기(두 걸음)에 위아래는 두 번, 좌우는 한 번 — 발이 땅을 디딜 때마다 내려간다.
         offset._position = float3{ MathUtil::sin( inoutState._bobPhase ) * headBob._lateralAmplitude, MathUtil::sin( inoutState._bobPhase * 2.0f ) * headBob._verticalAmplitude,

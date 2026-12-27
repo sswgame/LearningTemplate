@@ -37,10 +37,7 @@ namespace sw
         /** @brief 코드의 키(`SW_LOCTEXT( "Namespace", "Key", … )`)를 표의 키(`Namespace.Key`)로 잇습니다. 이름공간이 비면 키 그대로입니다. */
         static string makeFullKey( string_view textNamespace, string_view key );
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class LocalizationEntryTable
      * @brief 원문 · 번역 표가 함께 쓰는 몸통(문화권 + 키 → 항목)입니다. 형식마다 다른 것은 루트 이름 · 읽기 · 쓰기뿐이라 그것만 파생 형식이 둔다.
@@ -87,7 +84,7 @@ namespace sw
             { kExtension, AssetSuffixRole::Plain },
         };
         /** @brief 이 에셋 종류입니다(등록은 `LocalizationProject.cpp` 의 `SW_ASSET_TYPE`). */
-        static constexpr AssetTypeDef kAssetType{ "SourceStringTable", kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} };
+        static constexpr AssetTypeDesc kAssetType{ "SourceStringTable", kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} };
 
         /** @brief 글을 읽습니다. 틀리면 모든 오류를 한 줄에 하나씩(`원본:줄: 까닭`) 담은 오류이고 내용은 그대로입니다. */
         [[nodiscard]] expected<void> loadFromDetachedText( string_view xmlText, string_view sourceName );
@@ -98,10 +95,7 @@ namespace sw
         /** @brief 문화권 코드를 정규 표기로 적습니다(`CultureTable::normalizeCode`). */
         void setCulture( string_view culture );
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 번역 표의 한 줄입니다. */
     struct TranslationEntry
     {
@@ -111,7 +105,27 @@ namespace sw
         bool   _bReview{ false };  ///< 검토가 필요한지 나타냅니다(번역 메모리의 근사 일치, PO `#, fuzzy`). 화면에 나오지 않습니다.
     };
 
-    // 표 항목(`<entry …/>`)의 속성 스키마다 — `XMLFields::readProperties` 가 필수 칸 · 값 꼴 · 모르는 속성을 본다(원본 · 번역 표가 같은 길).
+    // 표 루트와 항목(`<entry …/>`)의 속성 스키마다 — `XMLFields` 가 이 칸으로 읽고 쓰며 필수 칸 · 값 꼴 · 모르는 속성을 본다(원본 · 번역 표가 같은 길).
+
+    /** @brief 원본 · 번역 표의 루트(`<SourceStringTable culture>` · `<TranslationTable culture>`)입니다. */
+    REFLECT()
+    struct LocalizationTableDef
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Required )
+        string _culture;
+    };
+
+    /** @brief 목록 원소 `<item>글</item>` 하나입니다(출처 · 문화권 · 표 이름 · 코드 뿌리 · 규칙 원소). */
+    REFLECT()
+    struct LocalizationItemDef
+    {
+        REFLECT_BODY();
+
+        PROPERTY( ElementText )
+        string _text;
+    };
 
     /** @brief 원본 표의 `<entry key source context comment maxLength>` 입니다. */
     REFLECT()
@@ -148,10 +162,7 @@ namespace sw
         PROPERTY()
         string _translatorComment;
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 번역 한 줄이 지금 원문에 대해 어떤 상태인지입니다. */
     ENUM()
     enum class TranslationState : uint8
@@ -160,12 +171,9 @@ namespace sw
         Current,     ///< 지금 원문의 번역이며 화면에 나옵니다.
         Stale,       ///< 원문이 바뀐 뒤의 번역입니다.
         Review,      ///< 검토 표시가 있습니다.
-        Orphan       ///< 원문 테이블에 없는 키의 번역입니다.
+        Orphan,      ///< 원문 테이블에 없는 키의 번역입니다.
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class TranslationTable
      * @brief 문화권 하나의 번역 테이블 파일(`<culture>.translation.xml`)입니다.
@@ -180,7 +188,7 @@ namespace sw
             { kExtension, AssetSuffixRole::Plain },
         };
         /** @brief 이 에셋 종류입니다(등록은 `LocalizationProject.cpp` 의 `SW_ASSET_TYPE`). */
-        static constexpr AssetTypeDef kAssetType{ "TranslationTable", kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} };
+        static constexpr AssetTypeDesc kAssetType{ "TranslationTable", kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} };
 
         /** @brief 글을 읽습니다. 틀리면 모든 오류를 한 줄에 하나씩(`원본:줄: 까닭`) 담은 오류이고 내용은 그대로입니다. */
         [[nodiscard]] expected<void> loadFromDetachedText( string_view xmlText, string_view sourceName );
@@ -194,36 +202,39 @@ namespace sw
         /** @brief @p pSource 원문에 대한 @p key 번역의 상태입니다(@p pSource 가 nullptr 이면 원문 테이블에 없는 키입니다). */
         TranslationState computeState( string_view key, const SourceTextEntry* pSource ) const;
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 에셋 규칙이 모은 속성 값의 뜻입니다(규칙의 `kind`, 열거자 이름 그대로). */
     ENUM()
     enum class LocalizationAssetValueKind : uint8
     {
         Text = 0, ///< 키이거나 텍스트 그대로 — 텍스트면 원문 표에 넣는다
-        Key       ///< 키 참조 — 원문 표에 있어야 한다
+        Key,      ///< 키 참조 — 원문 표에 있어야 한다
+        NotText   ///< 번역하지 않는 값(조건식 · 이름 목록 · 고유 명사) — 모으지 않고, 카탈로그의 글 추정 경고에서 뺀다
     };
 
     /**
      * @struct LocalizationAssetRule
      * @brief 리플렉션으로 읽지 않는 데이터(손으로 읽는 XML 카탈로그, 스키마)에서 텍스트를 모으는 규칙 한 줄입니다(프로젝트의 `assetRules`).
      * @details `<rule files=".items.xml" attribute="name" kind="Text" context="Item name"><elements><item>Item</item></elements></rule>` 형태이며, 파일 이름이 `files` 로
-     *          끝나는 XML 에서 그 요소들의 속성 값을 모은다.
+     *          끝나는 XML 에서 그 요소들의 속성 값을 모은다. 카탈로그 파일의 글로 보이는 속성에 줄이 없으면 수집이 경고한다(`LocalizationTools::gatherAssetFile`).
      */
+    REFLECT()
     struct LocalizationAssetRule
     {
-        string                     _fileSuffix;
-        vector<string>             _listElement;
-        string                     _attribute;
-        string                     _context;
+        REFLECT_BODY();
+
+        PROPERTY( Required, Name = "files" )
+        string _fileSuffix;
+        PROPERTY( Required )
+        string _attribute;
+        PROPERTY()
+        string _context;
+        PROPERTY( ChildElement, Required, NonEmpty, Name = "elements" )
+        vector<string> _listElement;
+        PROPERTY( Required )
         LocalizationAssetValueKind _kind{ LocalizationAssetValueKind::Text };
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class LocalizationProject
      * @brief 로컬라이제이션 프로젝트 파일(`*.locproject.xml`)입니다. 원문 문화권, 대상 문화권, 수집 설정을 담습니다(언리얼 Localization Dashboard 의 타깃 하나에 해당).
@@ -233,7 +244,7 @@ namespace sw
      *          번역 메모리는 `tm/<culture>.tm.xml`, 교환 파일은 `po/<culture>.po` 이다. 배포 팩에는 프로젝트 파일과 쿠킹본(`.locres`)만 든다 — 원문 · 번역 테이블 XML 은 팩 제외 규칙(`PackConfig.json` 의 `Exclude_Localization_Authoring_Tables`)이 뺀다.
      *          `stagedCultures` 는 출시하는 문화권이다(언리얼 패키징 설정의 Cultures to Stage). `cultures` 의 부분 집합이어야 하고, `--check-text` 는 이 문화권의
      *          빠지거나 낡은 번역을 실패로 본다. 목록 밖 문화권은 번역 중으로 보고 개수만 보고한다.
-     *          자산 뿌리(`assetRoots`)는 에셋 경로 칸이라 리플렉션 칸으로 선언한다 — 참조 검사 · 옮기기가 칸 이름을 생성 목록에서 안다(읽기는 아래 손 읽기가 한다. 목록 모양은 리플렉션 컨테이너와 같다).
+     *          자산 뿌리(`assetRoots`)는 에셋 경로 칸이라 리플렉션 칸으로 선언한다 — 참조 검사 · 옮기기가 칸 이름을 생성 목록에서 안다. 목록은 모두 자식 원소 칸(`<이름><item>…</item></이름>`, 규칙 줄은 `<rule>`)이다.
      */
     REFLECT()
     class SW_API LocalizationProject
@@ -247,23 +258,30 @@ namespace sw
             { kExtension, AssetSuffixRole::Plain },
         };
 
-        string         _name;
-        string         _sourceCulture;
+        PROPERTY( Required )
+        string _name;
+        PROPERTY( Required )
+        string _sourceCulture;
+        PROPERTY( ChildElement, Name = "cultures" )
         vector<string> _listCulture;
+        PROPERTY( ChildElement, Name = "stagedCultures" )
         vector<string> _listStagedCulture;
+        PROPERTY( ChildElement, Required, NonEmpty, Name = "stringTables" )
         vector<string> _listStringTable;
+        PROPERTY( ChildElement, Name = "codeRoots" )
         vector<string> _listCodeRoot;
-        PROPERTY( Name = "assetRoots" )
-        vector<DataPath>              _listAssetRoot; ///< 글을 모을 에셋 폴더(폴더는 정체성이 없어 경로 글이다)
+        PROPERTY( ChildElement, Name = "assetRoots" )
+        vector<DataPath> _listAssetRoot; ///< 글을 모을 에셋 폴더(폴더는 정체성이 없어 경로 글이다)
+        PROPERTY( ChildElement, Name = "assetRules", ItemElement = "rule" )
         vector<LocalizationAssetRule> _listAssetRule;
         /**
          * @brief 이 프로젝트가 키를 빌려 쓰는 다른 프로젝트입니다(키트 프로젝트 → 엔진 프로젝트). 수집이 그 원문 표를 참조로만 본다 — 키를 옮겨 오지 않는다.
          * @details 언리얼 현지화 타깃의 Dependencies(플러그인 타깃이 Engine 타깃에 기대어 같은 글을 다시 모으지 않는다)와 같은 자리다. 실행 중에는 올린 프로젝트를 모두 찾으므로 쓰지 않는다.
          */
-        PROPERTY( Name = "dependencies" )
+        PROPERTY( ChildElement, Name = "dependencies" )
         vector<DataPath> _listDependency;
         /** @brief 이 에셋 종류입니다(등록은 `LocalizationProject.cpp` 의 `SW_ASSET_TYPE`). */
-        static constexpr AssetTypeDef kAssetType{ "LocalizationProject", kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} };
+        static constexpr AssetTypeDesc kAssetType{ "LocalizationProject", kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} };
 
         /** @brief 글을 읽습니다. 틀리면 모든 오류를 한 줄에 하나씩(`원본:줄: 까닭`) 담은 오류이고 내용은 그대로입니다. */
         [[nodiscard]] expected<void> loadFromDetachedText( string_view xmlText, string_view sourceName );

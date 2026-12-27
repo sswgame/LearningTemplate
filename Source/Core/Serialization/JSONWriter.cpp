@@ -6,8 +6,6 @@
 #include "Core/String/StringUtil.h"
 
 #include <charconv>
-#include <cmath>
-#include <cstring>
 
 namespace sw
 {
@@ -39,10 +37,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     JSONWriter::JSONWriter( int32 indent )
         : JSONWriter( &_ownedText, nullptr, 0, indent )
     {
@@ -122,11 +117,11 @@ namespace sw
         appendChar( '"' );
     }
 
-    void JSONWriter::valueBool( bool value )
+    void JSONWriter::valueBool( bool bValue )
     {
         if ( prepareValue() == false )
             return;
-        append( value ? string_view{ "true" } : string_view{ "false" } );
+        append( bValue ? string_view{ "true" } : string_view{ "false" } );
     }
 
     void JSONWriter::valueInt( int64 value )
@@ -225,7 +220,7 @@ namespace sw
             return;
         const size_t room  = _capacity - 1 - _writtenSize;
         const size_t count = MathUtil::min<size_t>( text.size(), room );
-        std::memcpy( _pBuffer + _writtenSize, text.data(), count );
+        Memory::copy( _pBuffer + _writtenSize, text.data(), count );
         _writtenSize += count;
         _pBuffer[_writtenSize] = '\0';
         if ( count < text.size() )
@@ -262,7 +257,7 @@ namespace sw
 
     void JSONWriter::writeItemSeparator()
     {
-        Scope& scope = _arrScope[_depth - 1];
+        ScopedElement& scope = _arrScope[_depth - 1];
         if ( scope._bHasItem )
             appendChar( ',' );
         scope._bHasItem = true;
@@ -306,7 +301,7 @@ namespace sw
             return;
         }
         appendChar( opening );
-        _arrScope[_depth++] = Scope{ bObject, false };
+        _arrScope[_depth++] = ScopedElement{ bObject, false };
     }
 
     void JSONWriter::closeScope( bool bObject, utf8 closing )

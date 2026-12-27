@@ -2,6 +2,8 @@
 
 #include "Game/Samples/Hub/FeatureDemo/RPGSystemsDemoComponent.h"
 
+#include "Core/Algorithm/VectorUtil.h"
+
 #include "Engine/Base/FormatDesc.h"
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
 
@@ -11,7 +13,7 @@ namespace sw
     {
         struct RPGSystemsDemoComponentInternal
         {
-            static constexpr FormatDesc kStateFormat{ "FDRS" };
+            static constexpr StateFormatDesc kStateFormat{ "FDRS" };
         };
     } // namespace
 
@@ -43,12 +45,8 @@ namespace sw
 
     int32 RPGSystemsDemoComponent::getOptionValue( const hashed_string& id ) const
     {
-        for ( const RolledOption& option : _listOption )
-        {
-            if ( option._id == id )
-                return option._value;
-        }
-        return 0;
+        const RolledOption* const pOption = VectorUtil::findBy<&RolledOption::_id>( _listOption, id );
+        return pOption != nullptr ? pOption->_value : 0;
     }
 
     void RPGSystemsDemoComponent::serializeGameState( StateIO& io )

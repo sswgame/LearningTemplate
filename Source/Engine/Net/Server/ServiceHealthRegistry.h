@@ -25,14 +25,11 @@ namespace sw
     {
         Ok = 0,
         Degraded, ///< 돌지만 나빠졌다(캐시 없이 영속만 — 준비됨은 유지)
-        Failing   ///< 준비 필수 검사면 준비되지 않음
+        Failing,  ///< 준비 필수 검사면 준비되지 않음
     };
 
     SW_API const utf8* toString( HealthState state );
-} // namespace sw
 
-namespace sw
-{
     /** @class ServiceHealthRegistry @brief 서버 상태 모음입니다(프로세스에 하나 — 서버 조립이 들고 넘긴다). */
     class SW_API ServiceHealthRegistry
     {

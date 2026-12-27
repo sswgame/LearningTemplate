@@ -11,7 +11,7 @@
 #include "Editor/Common/Commands/EditorCommandSubsystem.h"
 #include "Editor/Common/Config/EditorPaths.h"
 #include "Editor/Common/GUI/EditorChrome.h"
-#include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"
+#include "Editor/Common/GUI/Panel/EditorPanelCollectionSubsystem.h"
 #include "Editor/Common/GUI/Panel/EditorPreviewPanel.h"
 #include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
 #include "Editor/Common/Widgets/EditorNodeGraph.h"
@@ -43,6 +43,9 @@ namespace sw::editor
         static constexpr string_view kTextureSampleKindName = "TextureSample";
         /** @brief 미리보기의 세로 / 가로 비율입니다. */
         static constexpr float32 kPreviewAspect = 0.75f;
+        /** @brief Custom 노드의 함수 본문 설정 이름과 그 여러 줄 칸의 줄 수입니다. */
+        static constexpr string_view kCustomBodyValueName = "Body";
+        static constexpr uint32      kCustomBodyLineCount = 8;
 
         /** @brief 형식의 핀 색 번호입니다. `any` 는 색 표 밖이라 글자색이다. */
         [[nodiscard]] static uint32 toPinColorIndex( MaterialGraphValueKind type )
@@ -65,7 +68,9 @@ namespace sw::editor
         string             captureDocumentText() const override { return _model.captureText(); }
         [[nodiscard]] bool applyDocumentText( string_view text ) override;
         void               populatePreviewScene( Scene& scene ) override;
-        bool               findPreviewFrameSphere( float3& outCenter, float32& outRadius ) const override;
+        string_view        getPreviewModel() const override { return _model.getPreviewModel(); }
+        void               setPreviewModel( string_view meshID ) override { _model.setPreviewModel( getPreviewScene(), meshID ); }
+        bool               tryGetPreviewFrameSphere( float3& outCenter, float32& outRadius ) const override;
         void               drawDocumentContent() override;
         [[nodiscard]] bool saveDocument( AssetWriter& writer ) override;
 
@@ -82,7 +87,7 @@ namespace sw::editor
         void drawValueRow( uint32 nodeIndex, const utf8* pName, MaterialGraphValueKind type, string_view defaultText, bool bColor );
         void drawIssues();
         /** @brief 캔버스 프레임워크가 묻는 핀 정보입니다. float 출력은 어느 입력으로든 넓어져 와일드카드입니다. */
-        [[nodiscard]] bool findGraphPin( uint32 pinID, EditorGraphPinInfo& outInfo );
+        [[nodiscard]] bool tryGetGraphPin( uint32 pinID, EditorGraphPinInfo& outInfo );
         /** @brief 등록표에서 노드 종류 목록 · 에셋 놓기 표를 다시 짓습니다. */
         void rebuildKindMenu();
         /** @brief 노드 추가 팝업이 열릴 때 묻는 노드 종류 목록입니다. 번호는 `_listKind` 의 자리다. */
@@ -101,10 +106,6 @@ namespace sw::editor
         uint64                               _issueGeneration;   ///< 캔버스에 넘긴 문제 목록의 모델 세대(모델은 1 부터라 0 이면 아직 안 넘겼다)
     };
 
-} // namespace sw::editor
-
-namespace sw::editor
-{
     namespace ed = ax::NodeEditor;
 
     MaterialGraphPanel::MaterialGraphPanel()
@@ -117,7 +118,7 @@ namespace sw::editor
         , _kindGeneration{ 0 }
         , _issueGeneration{ 0 }
     {
-        _model.registerDocumentEditRecorder( getDocumentEditRecorder() ); // 문서 편집 알림은 모델이 낸다(감사 E-16)
+        _model.setDocumentEditRecorder( getDocumentEditRecorder() ); // 문서 편집 알림은 모델이 낸다(감사 E-16)
         _nodeGraph.setCommentsEnabled( true );
         // 색은 데이터(값의 형식)에만 쓴다 — float · float2 · float3 · float4 순서다.
         _nodeGraph.setPinTypeColors( { SW_THEME_COLOR( "Graph", "FlowPin" ), SW_THEME_COLOR( "Graph", "Trigger" ), SW_THEME_COLOR( "Graph", "Operator" ), SW_THEME_COLOR( "Graph", "Actuator" ) } );
@@ -190,14 +191,14 @@ namespace sw::editor
         getPreviewViewport().frameSphere( float3{ 0.0f, 0.0f, 0.0f }, MaterialViewModel::kPreviewSphereRadius );
     }
 
-    bool MaterialGraphPanel::findPreviewFrameSphere( float3& outCenter, float32& outRadius ) const
+    bool MaterialGraphPanel::tryGetPreviewFrameSphere( float3& outCenter, float32& outRadius ) const
     {
         outCenter = float3{ 0.0f, 0.0f, 0.0f };
         outRadius = MaterialViewModel::kPreviewSphereRadius;
         return true;
     }
 
-    bool MaterialGraphPanel::findGraphPin( uint32 pinID, EditorGraphPinInfo& outInfo )
+    bool MaterialGraphPanel::tryGetGraphPin( uint32 pinID, EditorGraphPinInfo& outInfo )
     {
         uint32 nodeIndex = 0;
         uint32 slot      = 0;
@@ -213,8 +214,8 @@ namespace sw::editor
 
     void MaterialGraphPanel::drawToolbar()
     {
-        (void)drawDocumentFileButton( EditorDocumentFileAction::Reload, kPanelID, SW_LOCKEY( "EditorMaterialGraph", "ReloadTip" ), EditorButtonShape::Icon );
-        (void)drawDocumentFileButton( EditorDocumentFileAction::Save, kPanelID, SW_LOCKEY( "EditorMaterialGraph", "SaveTip" ), EditorButtonShape::Icon ); // 막힌 까닭은 문제 목록과 로그가 알린다
+        (void)drawDocumentFileButton( EditorDocumentFileAction::Reload, kPanelID, SW_LOCKEY( "EditorMaterialGraph", "ReloadTip" ), EditorButtonKind::Icon );
+        (void)drawDocumentFileButton( EditorDocumentFileAction::Save, kPanelID, SW_LOCKEY( "EditorMaterialGraph", "SaveTip" ), EditorButtonKind::Icon ); // 막힌 까닭은 문제 목록과 로그가 알린다
     }
 
     void MaterialGraphPanel::drawCanvasNode( uint32 nodeIndex )
@@ -225,7 +226,7 @@ namespace sw::editor
         ImGui::TextUnformatted( node._name.c_str() );
         EditorThemeUtil::textMuted( node._kind.c_str() );
         {
-            const EditorChromeScope             groupScope = EditorChrome::beginGroup();
+            const ScopedEditorChrome            groupScope = EditorChrome::beginGroup();
             const vector<MaterialGraphPinInfo>& listInput  = _model.getInputPins( nodeIndex );
             for ( uint32 slot = 0; slot < static_cast<uint32>( listInput.size() ); ++slot )
             {
@@ -238,7 +239,7 @@ namespace sw::editor
         }
         ImGui::SameLine();
         {
-            const EditorChromeScope             groupScope = EditorChrome::beginGroup();
+            const ScopedEditorChrome            groupScope = EditorChrome::beginGroup();
             const vector<MaterialGraphPinInfo>& listOutput = _model.getOutputPins( nodeIndex );
             for ( uint32 slot = 0; slot < static_cast<uint32>( listOutput.size() ); ++slot )
             {
@@ -271,7 +272,7 @@ namespace sw::editor
     {
         if ( _kindGeneration != MaterialGraphNodeRegistry::getRemovalGeneration() )
             rebuildKindMenu(); // 다른 소유자가 팩 종류를 내렸다 — 메뉴가 사라진 종류를 가리키지 않게 한다
-        const EditorChildScope childScope = EditorWidgets::beginChild( "##MaterialGraphCanvasRegion", EditorSize{ EditorWidth::measured( canvasWidth ), EditorHeight::inherit() }, ImGuiChildFlags_Borders, ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse );
+        const ScopedEditorChild childScope = EditorWidgets::beginChild( "##MaterialGraphCanvasRegion", EditorSize{ EditorWidth::measured( canvasWidth ), EditorHeight::inherit() }, ImGuiChildFlags_Borders, ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse );
         if ( _nodeGraph.beginCanvas( "MaterialGraphCanvas", EditorPaths::kMaterialGraphCanvasFileName, "materialGraph" ) == false )
         {
             if ( _nodeGraph.hasContext() == false )
@@ -303,7 +304,7 @@ namespace sw::editor
 
         uint32 fromPin{ 0 };
         uint32 toPin{ 0 };
-        if ( _nodeGraph.queryNewLink( SW_DELEGATE_METHOD( Delegate<bool( uint32, EditorGraphPinInfo& )>, &MaterialGraphPanel::findGraphPin, this ), fromPin, toPin ) )
+        if ( _nodeGraph.queryNewLink( SW_DELEGATE_METHOD( Delegate<bool( uint32, EditorGraphPinInfo& )>, &MaterialGraphPanel::tryGetGraphPin, this ), fromPin, toPin ) )
             (void)_model.connectPins( fromPin, toPin ); // 고리는 그리지 않는다
 
         uint32 kindID{ 0 };
@@ -321,9 +322,9 @@ namespace sw::editor
 
     void MaterialGraphPanel::drawValueRow( uint32 nodeIndex, const utf8* pName, MaterialGraphValueKind type, string_view defaultText, bool bColor )
     {
-        const EditorIDScope idScope( pName );
-        const string        text  = _model.readValue( nodeIndex, pName, defaultText );
-        uint32              count = 0; // 실수 칸이 아니면 0 — 글 칸으로 그린다
+        const ScopedEditorID idScope( pName );
+        const string         text  = _model.readValue( nodeIndex, pName, defaultText );
+        uint32               count = 0; // 실수 칸이 아니면 0 — 글 칸으로 그린다
         switch ( type )
         {
             case MaterialGraphValueKind::Float:
@@ -340,6 +341,7 @@ namespace sw::editor
                 break;
             case MaterialGraphValueKind::Any:
             case MaterialGraphValueKind::String:
+            case MaterialGraphValueKind::Asset: // 모델이 경로로 보이고 정체성 참조로 적는다
             case MaterialGraphValueKind::Invalid:
                 break;
         }
@@ -355,8 +357,10 @@ namespace sw::editor
         if ( bRead == false )
         {
             // 글 칸: 이름 설정이거나, 형식대로 읽지 못한 값이다 — 0 으로 메우지 않고 원문을 보여 고치게 한다.
-            string edited = text;
-            if ( EditorWidgets::drawTextField( pName, edited ) )
+            string     edited   = text;
+            const bool bCode    = string_view{ pName } == kCustomBodyValueName; // 함수 본문은 여러 줄 칸이다(언리얼 Custom 노드의 Code)
+            const bool bChanged = bCode ? EditorWidgets::drawTextFieldMultiline( pName, edited, kCustomBodyLineCount ) : EditorWidgets::drawTextField( pName, edited );
+            if ( bChanged )
                 _model.setValue( nodeIndex, pName, edited );
         }
     }
@@ -391,16 +395,17 @@ namespace sw::editor
             if ( bChanged )
                 _model.setAssetPath( nodeIndex, assetPath );
         }
-        // 잇지 않은 입력 핀의 상수 — 언리얼 노드의 인라인 값과 같은 자리다.
-        for ( uint32 slot = 0; slot < pKind->getInputCount(); ++slot )
+        // 잇지 않은 입력 핀의 상수 — 언리얼 노드의 인라인 값과 같은 자리다. 핀은 노드의 것을 쓴다: Custom · CustomFunction 의 핀은 등록이 아니라 `Inputs` 값이 정한다.
+        if ( pKind->getRole() == MaterialGraphNodeRole::Subgraph )
+            return;
+        const vector<MaterialGraphPinInfo> listPin = _model.getInputPins( nodeIndex ); // 사본 — 값을 고치면 모델이 핀 목록을 다시 짓는다
+        for ( const MaterialGraphPinInfo& pin : listPin )
         {
-            const MaterialGraphInputInfo& pin = pKind->getInput( slot );
             if ( node.findLink( pin._name ) != nullptr )
                 continue;
-            const string name{ pin._name };
             // `any` 핀은 float 로 시작한다. 기본값이 식이면(메시 UV 등) 글 칸이 그 식을 보인다.
             const MaterialGraphValueKind rowType = pin._type == MaterialGraphValueKind::Any ? MaterialGraphValueKind::Float : pin._type;
-            drawValueRow( nodeIndex, name.c_str(), rowType, pin._default.empty() ? string_view{ "0" } : pin._default, false );
+            drawValueRow( nodeIndex, pin._name.c_str(), rowType, pin._default.empty() ? string_view{ "0" } : string_view{ pin._default }, false );
         }
     }
 
@@ -414,6 +419,15 @@ namespace sw::editor
         const vector<MaterialGraphIssue>& listIssue = _model.getIssues();
         if ( listIssue.empty() )
         {
+            const optional<string> failure = _model.findPreviewCompileFailure();
+            if ( failure.has_value() )
+            {
+                const ScopedEditorStyle errorText{
+                    { ImGuiCol_Text, SW_THEME_COLOR( "Signal", "Error" ) }
+                };
+                ImGui::TextWrapped( "%s", failure->c_str() );
+                return;
+            }
             EditorThemeUtil::textMuted( SW_LOCKEY( "EditorMaterialGraph", "CompiledStatus" ) );
             return;
         }
@@ -426,8 +440,8 @@ namespace sw::editor
 
     void MaterialGraphPanel::drawSidePanel()
     {
-        const EditorChildScope childScope = EditorWidgets::beginChild( "##MaterialGraphSide", EditorSize::inherit(), ImGuiChildFlags_Borders );
-        const float32          width      = ImGui::GetContentRegionAvail().x;
+        const ScopedEditorChild childScope = EditorWidgets::beginChild( "##MaterialGraphSide", EditorSize::inherit(), ImGuiChildFlags_Borders );
+        const float32           width      = ImGui::GetContentRegionAvail().x;
         drawPreviewViewport( float2{ width, width * kPreviewAspect }, false ); // 기즈모가 없다
         drawInspector();
         ImGui::Separator();
@@ -442,7 +456,7 @@ namespace sw::editor
         drawDocumentOpenBar( kPanelID );
         if ( getLoadedAssetPath().empty() || isDocumentLoadFailed() )
         {
-            EditorWidgets::drawEmptyHint( SW_LOCKEY( "EditorMaterialGraph", "NoGraph" ) );
+            drawEmptyState( SW_LOCKEY( "EditorMaterialGraph", "NoGraph" ) );
             return;
         }
         drawToolbar();

@@ -6,14 +6,14 @@
 #include "Core/Base/Macros.h"
 #include "Core/Base/PassKey.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Base/atomic.h"
 #include "Core/Concurrency/ThreadRole.h"
-#include "Core/Concurrency/atomic.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/Container/PagedArray.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/unordered_set.h"
 #include "Core/Container/vector.h"
-#include "Core/Delegate/DecoratorSlot.h"
+#include "Core/Delegate/DecoratorChain.h"
 #include "Core/Diagnostics/PhaseTimings.h"
 #include "Core/Memory/Memory.h"
 
@@ -152,7 +152,7 @@ namespace sw
     enum class RHIBindlessIndexSpace : uint8
     {
         Texture = 0, ///< `registerBindlessTexture` 가 준 텍스처 SRV 인덱스
-        Buffer       ///< `registerBindlessBufferSRV` 가 준 버퍼(구조 버퍼 SRV · 상수 버퍼) 인덱스
+        Buffer,      ///< `registerBindlessBufferSRV` 가 준 버퍼(구조 버퍼 SRV · 상수 버퍼) 인덱스
     };
 
     /** @brief `RHINativeHandles` 의 버전 번호입니다. 필드, 순서, 의미가 바뀌면 올립니다. */
@@ -183,10 +183,7 @@ namespace sw
         uint32     _imageCount{ 0 };                        ///< 스왑체인 이미지 수(Vulkan)
         RHIBackend _backend{ RHIBackend::DirectX12 };       ///< 핸들을 채운 디바이스의 백엔드
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class IRHIDevice
      * @brief DX11, DX12, Vulkan, OpenGL, WebGPU 하드웨어 디바이스의 추상화입니다.
@@ -199,13 +196,13 @@ namespace sw
      *          각 줄을 `RHIDeviceTest` 의 다섯 백엔드 테스트가 건다(괄호 안).
      *          - `waitIdle`: 앞서 제출한 모든 GPU 작업이 끝난 뒤 돌아오고 해제 큐를 비운다. 돌아온 직후 읽기 버퍼를 콜백 없이 읽을 수 있다
      *            (`WaitIdleLeavesTheSubmittedCopyReadableOnEveryBackend`). 잃은 장치(DX12 제거, Vulkan 손실)는 끝나지 않을 일을 기다리지 않고 큐만 비운다.
-     *            기다림을 확인했으면 남은 통지(`notifyFrameCompletion`)는 `Completed`, 못 기다렸으면(잃은 장치 · 시간 초과) `Abandoned` 다. 해제(`enqueueGPURelease`)는 어느 쪽이든 놓는다.
+     *            기다림을 확인했으면 남은 통지(`enqueueFrameCompletion`)는 `Completed`, 못 기다렸으면(잃은 장치 · 시간 초과) `Abandoned` 다. 해제(`enqueueGPURelease`)는 어느 쪽이든 놓는다.
      *            구현: DX11 이벤트 쿼리, DX12 펜스, Vulkan 큐마다 빈 제출의 펜스, GL 펜스, WebGPU 낸 프레임마다 프레임 펜스(`wgpuInstanceWaitAny`).
      *            펜스 · 쿼리 · 퓨처 대기는 모두 `waitForGPU` 하나로 간다(제한 시간 `_rhi._gpuWaitTimeout`, 넘으면 장치 소실).
      *            브라우저는 DOM 이벤트 콜백 스택을 멈출 수 없다 — 창 콜백에서 부르지 않는다(적어 두고 프레임에서, `WebWindow`).
      *          - `enqueueGPURelease`: 맡긴 프레임의 GPU 작업이 끝난 뒤에만 부른다. 프레임 수를 세어 짐작하지 않는다
      *            (`EnqueuedGPUReleaseRunsOnlyAfterTheFrameGPUWorkIsDone`, `EnqueuedGPUReleaseRunsOnceAfterItsFrame`). 구현: DX12 · Vulkan 펜스, DX11 프레임 끝 이벤트 쿼리 링, GL 프레임 끝 `glFenceSync` 링,
-     *            WebGPU 프레임 펜스(`onSubmittedWorkDone` 퓨처). `notifyFrameCompletion` 의 `Completed` 도 같은 자리에서만 나간다.
+     *            WebGPU 프레임 펜스(`onSubmittedWorkDone` 퓨처). `enqueueFrameCompletion` 의 `Completed` 도 같은 자리에서만 나간다.
      *          - 앞서가기 제한: GPU 가 `constant::render::kMaxFrameCountInFlight` 프레임보다 더 뒤처지지 못한다. 링이 차면 가장 오래된 프레임을 기다린다
      *            (공통 `RHIFrameFenceRing` — Vulkan · WebGPU · DX12 `beginFrame` 의 칸 대기, DX11 · GL `endFrame` 의 칸 대기). Present 를 하지 않는 반복에도 적용된다.
      *          - `readReadbackBuffer`: 기다리지 않는다. 복사를 기록한 프레임이 끝난 뒤(위 콜백)에만 부르고, 읽기 버퍼가 아닌 핸들과
@@ -324,15 +321,15 @@ namespace sw
          *          엔진 바깥 모듈(에디터의 ImGui 렌더러)이 자기 네이티브 자원(디스크립터)을 엔진 자원과 같은 기준으로 해제할 때 쓰는 함수다.
          *          프레임을 기록하는 스레드(렌더 스레드)에서 불러야 한다. 펜스 값을 읽는 스레드가 그 값을 올리는 스레드여야 "이 프레임" 이 맞는다.
          *          콜백은 백엔드가 완료를 확인하는 스레드에서 불리고, `waitIdle` 과 `shutdown` 이 남은 콜백을 모두 부른다.
-         *          놓기 전용이다 — 기다리지 못한 비우기(잃은 장치 · 시간 초과 · 종료)에서도 불린다. "GPU 가 끝났다" 를 믿고 읽거나 다시 쓰는 일은 `notifyFrameCompletion` 으로 한다.
+         *          놓기 전용이다 — 기다리지 못한 비우기(잃은 장치 · 시간 초과 · 종료)에서도 불린다. "GPU 가 끝났다" 를 믿고 읽거나 다시 쓰는 일은 `enqueueFrameCompletion` 으로 한다.
          */
         void enqueueGPURelease( RHIResourceReleaseDelegate releaseDelegate ) { _releaseQueue.enqueueGPURelease( std::move( releaseDelegate ), _frameFenceRing.getRecordingSerial() ); }
         /**
          * @brief 지금 기록 중인 프레임의 GPU 작업이 끝나면 @p completionDelegate 를 `Completed` 로, 끝났는지 모른 채 큐를 비우면 `Abandoned` 로 부릅니다.
-         * @details 되읽기(`AsyncBufferReadback`)와 구간 재사용 펜스(`RHIFence`)가 쓴다. 기준 프레임 · 부르는 스레드 · 렌더 스레드 제약은 `enqueueGPURelease` 와 같다.
+         * @details 되읽기(`AsyncBufferReadback`)와 구간 재사용 펜스(`GPUFrameFence`)가 쓴다. 기준 프레임 · 부르는 스레드 · 렌더 스레드 제약은 `enqueueGPURelease` 와 같다.
          *          `Completed` 는 대기를 확인한 경우(펜스 · 쿼리 · WebGPU 프레임 펜스)뿐이다. 언리얼 `FRHIGPUFence` 의 "끝났나" 질의와 같은 자리를 콜백으로 둔다.
          */
-        void notifyFrameCompletion( RHIFrameCompletionDelegate completionDelegate ) { _releaseQueue.enqueueCompletion( std::move( completionDelegate ), _frameFenceRing.getRecordingSerial() ); }
+        void enqueueFrameCompletion( RHIFrameCompletionDelegate completionDelegate ) { _releaseQueue.enqueueCompletion( std::move( completionDelegate ), _frameFenceRing.getRecordingSerial() ); }
         /** @brief 해제 큐에서 아직 불리지 않은 해제 · 통지 수입니다(전송을 기다리는 해제는 그 전송이 끝난 뒤부터 센다). `waitIdle` 과 `shutdown` 뒤에는 0 이어야 합니다(`shutdown` 이 단언한다). */
         uint32 getPendingReleaseCount() const { return _releaseQueue.getPendingReleaseCount(); }
         /**
@@ -376,13 +373,13 @@ namespace sw
          * @param pContext         그 함수에 넘길 값(렌더 스레드 객체)입니다.
          * @param renderThreadID   렌더 스레드입니다. 이 스레드에서 부른 `waitIdle` 은 자기 자신을 기다리지 않습니다.
          */
-        void setRenderThreadFlush( RenderThreadFlushFunction pfnFlush, void* pContext, std::thread::id renderThreadID );
+        void setRenderThreadFlush( RenderThreadFlushFunction pfnFlush, void* pContext, thread::id renderThreadID );
         /**
          * @brief 이 스레드가 렌더 스레드 역할을 가졌다고 적습니다. 렌더 쪽 객체(`GPUScene`, `MaterialRenderProxy`)의 진입이 부른다.
          * @details Debug 는 스레드를 확인한다 — 렌더 스레드가 떠 있으면 그 스레드여야 한다(다른 스레드의 렌더 일은 `RenderThread::executeAndWait` 로 넘긴다).
          *          렌더 스레드가 없는 구성(인라인 실행)은 패킷을 실행하는 스레드가 곧 렌더 스레드라 확인하지 않는다.
          */
-        void assumeRenderThreadRole() const SW_ASSERT_CAPABILITY_LOCK( _renderThread ) { _renderThread.assumeHeld(); }
+        void assumeRenderThreadRole() const SW_ASSERT_CAPABILITY_LOCK( _renderThread ) { _renderThread.assertHeld(); }
 
         /**
          * @brief 버퍼 하나를 해제합니다 — 자원 해제의 진입점은 이 오버로드 묶음 하나다(종류는 핸들 형식이 고른다, 팩터리의 파괴 함수는 장치만 부른다).
@@ -438,7 +435,7 @@ namespace sw
          * @brief 주 스왑체인 이미지를 엔진이 미리 돌려 써야 하는 각도입니다(pre-rotation). 기본은 돌리지 않음이다.
          * @details Vulkan 이 회전한 서피스(Android)에서 스왑체인을 `currentTransform` 으로 만들 때만 Identity 가 아니다.
          *          그때 `getBackBufferExtent` 는 논리 크기이고 실제 이미지는 `getSurfaceRotation().getPhysicalExtent()` 다. 렌더러는 화면에 쓰는 마지막 그리기
-         *          (Present · Canvas · 개발 겹치기 · 에디터 UI)에서 클립 위치를 돌려 스왑체인 이미지에 바로 쓴다(`findTargetTransform`).
+         *          (Present · Canvas · 개발 겹치기 · 에디터 UI)에서 클립 위치를 돌려 스왑체인 이미지에 바로 쓴다(`getTargetTransform`).
          */
         virtual RHISurfaceTransform getSurfaceTransform() const { return getForcedSurfaceTransform(); }
         /** @brief 주 스왑체인의 회전과 논리 크기(백버퍼 크기)입니다. 렌더러가 이 프레임을 짠 이미지 크기(`RHIPhysicalExtent`)는 여기서 나온다. */
@@ -455,7 +452,7 @@ namespace sw
          * @brief 주 스왑체인에 그리는 대상 @p texture 의 회전입니다. 백버퍼(`kRHIBackBufferTexture`)면 서피스 회전, 텍스처면 Identity 다.
          * @details 화면에 쓰는 그리기는 모두 이 판정 하나로 클립 위치 · 뷰포트 · 가위를 돌린다(렌더러는 패스를 열기 전에, 열린 패스에 그리는 쪽은 `IRHICommandContext::getOpenPassSurfaceRotation`).
          */
-        RHISurfaceTransform findTargetTransform( RHITextureHandle texture ) const { return texture == kRHIBackBufferTexture ? getSurfaceTransform() : RHISurfaceTransform::Identity; }
+        RHISurfaceTransform getTargetTransform( RHITextureHandle texture ) const { return texture == kRHIBackBufferTexture ? getSurfaceTransform() : RHISurfaceTransform::Identity; }
         /**
          * @brief 개발 강제 회전(`setForcedSurfaceTransform`)을 받는 백엔드인지입니다. 주 스왑체인 이미지를 창과 다른 크기로 만들 수 있어야 한다.
          * @details DXGI 는 이미지를 창에 맞춰 늘려 보인다(DXGI_SCALING_STRETCH). GL 은 돌린 크기의 FBO 를 백버퍼로 두고 표시 앞에 창으로 늘려 옮긴다.
@@ -509,7 +506,7 @@ namespace sw
          * @details 프레임 스트림에 열린 렌더 패스를 먼저 닫는다 — 패스는 프레임을 넘지 못한다(다섯 백엔드가 같다, `IRHICommandContext`). 예전에는 DX12 · Vulkan 만 백엔드에서 닫아
          *          DX11 · GL 은 열린 패스가 다음 프레임으로 넘어갔다.
          */
-        void endFrame( bool vsync = true, bool bPresent = true );
+        void endFrame( bool bVsync = true, bool bPresent = true );
 
         // ------------------------------------------------------------------------------
         // GPU 타임스탬프 계측 — 기본값은 계측이 없는 디바이스(테스트 목)의 답이다. 기록은 `IRHICommandList::writeTimestamp` 가 한다.
@@ -623,13 +620,13 @@ namespace sw
          *            넷(DX12 · Vulkan · GL · WebGPU)은 `Constant` 와 같은 버퍼이고, DX11 은 구간 갱신(`UpdateSubresource1`)이 되는 기본 용도 버퍼다(동적 버퍼의 WRITE_DISCARD 는 페이지 전체를 버린다).
          *          - `Structured`: 범용 GPU 버퍼(구조화 · UAV · 간접 인자 · raw). 서술은 `isValidBufferDesc` 를 지켜야 한다(원소 크기 · 원소 수가 0 이 아니고 바이트 수가 그 곱).
          *            처음 내용은 생성 때 받는 백엔드(DX11 원시 버퍼 · GL SSBO)가 아니면 만든 뒤 올린다(`uploadInitialContent`).
-         *          - `Vertex`: 내용을 담아 만드는 정점 버퍼. 레이아웃은 PSO 의 입력 레이아웃(`constant::render::getMeshVertexAttributes`)이 정한다.
+         *          - `Vertex`: 내용을 담아 만드는 정점 버퍼. 레이아웃은 PSO 의 입력 레이아웃(`constant::render::MeshVertexTable::getAttributes`)이 정한다.
          *          - `GPUVertex`: 내용 없이 GPU 쪽에만 있는 정점 버퍼. GPU 복사(`IRHICommandList::copyBufferRegion`)의 도착이다(감사 R-15, 정점 풀이 CPU 정점 대신 GPU 원본에서 채운다).
          *            내용은 GPU 복사나, 동적 메시면 `updateBufferRegions` 의 스테이징 복사로 들어온다(`GPUMeshVertexPool::queueMeshFill`). 백엔드: DX12 default 힙(상태 추적, COMMON 으로 시작) ·
          *            Vulkan 전송 도착 · 원본 용도(호스트 보임 메모리) · DX11 DEFAULT · GL 빈 `glBufferData` · WebGPU CopyDst · CopySrc. 처음 내용은 0 이다(DX12 · Vulkan 은 정해지지 않아 복사 전에는 읽지 않는다).
          *          - `Index`: 내용을 담아 만드는 인덱스 버퍼(uint16, uint32). 인덱스 크기는 바인딩할 때(`setIndexBuffer`) 다시 알려 준다. 백엔드마다 인덱스 버퍼 용도로 만든다 — 구조화 버퍼로
          *            대신하면 D3D11 은 BUFFER_STRUCTURED 에 BIND_INDEX_BUFFER 를 붙일 수 없고 Vulkan 은 검증 레이어가 용도 위반으로 잡는다.
-         *          - `Readback`: GPU 에서 CPU 로 되읽을 버퍼(원소 크기 x 원소 수 바이트). `IRHICommandList::copyBufferToReadback` 이 채우고, 그 프레임이 끝난 뒤(`notifyFrameCompletion` 의 `Completed`)
+         *          - `Readback`: GPU 에서 CPU 로 되읽을 버퍼(원소 크기 x 원소 수 바이트). `IRHICommandList::copyBufferToReadback` 이 채우고, 그 프레임이 끝난 뒤(`enqueueFrameCompletion` 의 `Completed`)
          *            `readReadbackBuffer` 로 읽는다. 원본이 구조화 버퍼면 같은 원소 크기로 만든다(DX11 은 구조화 버퍼끼리만 복사한다).
          * @return 만들지 못하면 0 입니다(이유는 로그). 지우는 것은 `releaseHandle` 이다.
          */
@@ -673,7 +670,7 @@ namespace sw
          *          거기서 `Busy` 면 큐에 남아 그다음 프레임에 다시 낸다. 렌더 그래프를 기록하는 스레드에서 부르면 `Rejected` 다(배포 구성 포함, `routeBufferUpload`).
          *
          *          범위 · 정렬은 이 입구가 본다. 한 조각이라도 버퍼나 원본(@p sourceBytes)을 넘거나 오프셋 · 크기가 4 의 배수가 아니면 다섯 백엔드 모두 아무것도 쓰지 않고
-         *          `RHI.BufferWriteOutside` · `RHI.BufferRegionUnaligned` 를 남긴다(`RHICheckedBufferRegions`). 프레임 업로드 예산(`chargeUploadBytes`)은
+         *          `RHI.BufferWriteOutside` · `RHI.BufferRegionUnaligned` 를 남긴다(`RHICheckedBufferRegions`). 프레임 업로드 예산(`addUploadBytes`)은
          *          `Accepted` 인 갱신의 조각 크기 합만 센다.
          * @return 텍스처 제출과 같은 결과다. `Accepted` 는 원본을 이미 복사했다. `Busy` 는 스테이징을 못 얻어 아무것도 쓰지 않았고, 부르는 쪽이 다음 프레임에 다시 낸다.
          *         `Rejected` 는 종류 · 범위 · 정렬 · 핸들 · 장치가 틀려 다시 내도 안 된다. 조각이 0 개면 할 일이 없어 `Accepted` 다.
@@ -700,7 +697,7 @@ namespace sw
 
         /**
          * @brief 읽기 버퍼의 앞쪽 @p sizeBytes 를 @p pDestination 에 복사합니다. 끝난 작업을 기다리지 않습니다(DX11 은 드라이버의 사용 추적을 맞추려 짧게 기다리는 Map 이다).
-         * @details 복사를 기록한 프레임의 GPU 작업이 끝난 뒤에만 부른다 — `notifyFrameCompletion` 의 `Completed` 통지 안이 그 자리다. 콜백은 완료를 확인하는 스레드에서 불리므로
+         * @details 복사를 기록한 프레임의 GPU 작업이 끝난 뒤에만 부른다 — `enqueueFrameCompletion` 의 `Completed` 통지 안이 그 자리다. 콜백은 완료를 확인하는 스레드에서 불리므로
          *          이 함수는 어느 스레드에서 불러도 안전하다(DX11 은 즉시 컨텍스트를 잠그고 GL 은 컨텍스트를 빌린다). 끝나기 전에 부르면 결과가 정해져 있지 않다(DX11 은 GPU 가 끝나기를 기다리고, DX12 · Vulkan 은 이전 내용이거나 0, GL 은 드라이버가 암묵적으로 기다린다).
          * @return 핸들이 읽기 버퍼가 아니거나 크기가 버퍼를 넘거나 내용을 가져오지 못하면 false 입니다(이유는 로그). 읽기 버퍼인지는 이 입구가 종류로 본다(`validateBufferKind`).
          */
@@ -923,8 +920,7 @@ namespace sw
          * @details 입구가 검사한 서술만 온다. `Vertex` · `Index` 는 복사 정렬로 늘린 크기와 끝을 0 으로 채운 내용이, `GPUVertex` 는 늘린 크기가 온다.
          *          `ConstantPage` 는 그 종류로 오고, 입구가 만든 뒤 `Constant` 로 적는다.
          */
-        FUNCTION( DevOnly )
-        [[nodiscard]] virtual RHIBufferHandle createBufferNative( const RHIBufferDesc& desc ) = 0;
+        [[nodiscard]] FUNCTION( DevOnly ) virtual RHIBufferHandle createBufferNative( const RHIBufferDesc& desc ) = 0;
         /**
          * @brief 방금 만든 `Structured` 버퍼 @p buffer 에 서술의 처음 내용을 올리고 그 버퍼를 돌려줍니다. 내용이 없거나 버퍼가 0 이면 그대로 돌려준다.
          * @details 생성 때 내용을 받지 않는 백엔드가 쓴다. 첫 내용 갱신이 종류를 보므로 입구의 `trackCreated` 보다 먼저 종류를 적는다.
@@ -944,8 +940,7 @@ namespace sw
         /** @brief 방금 @p desc 로 만든 텍스처의 할당 바이트입니다. 기본은 서술로 계산한 크기다(`RHIMemorySizeBasis::Logical`). 할당 크기를 물을 API 가 있는 백엔드가 재정의한다. */
         [[nodiscard]] virtual uint64 findAllocationBytesNative( RHITextureHandle texture, const RHITextureDesc& desc ) const;
         [[nodiscard]] virtual bool   readReadbackBufferNative( RHIBufferHandle readback, uint32 sizeBytes, void* pDestination ) = 0;
-        FUNCTION( DevOnly )
-        [[nodiscard]] virtual RHITextureHandle createTextureNative( const RHITextureDesc& desc ) = 0;
+        [[nodiscard]] FUNCTION( DevOnly ) virtual RHITextureHandle createTextureNative( const RHITextureDesc& desc )            = 0;
         /** @brief 네이티브 객체에 디버그 이름을 붙입니다. 진단용이라 수단이 없는 백엔드는 할 일이 없다. */
         virtual void                                   setTextureDebugNameNative( RHITextureHandle /*texture*/, const utf8* /*pName*/ ) {}
         [[nodiscard]] virtual RHITextureAllocationInfo getTextureAllocationInfoNative( const RHITextureDesc& /*desc*/ ) { return {}; }
@@ -1062,11 +1057,18 @@ namespace sw
          */
         IBindlessIndexValidator* findBindlessIndexValidator() const;
         /** @brief 검사 칸을 겁니다. RHI 가 디바이스를 만든 직후 렌더 스레드가 서기 전에 부른다. 칸은 디바이스보다 오래 산다. */
-        void setBindlessIndexValidatorSlot( DecoratorSlot<IBindlessIndexValidator>* pSlot ) { _pBindlessIndexValidatorSlot = pSlot; }
+        void setBindlessIndexValidatorSlot( DecoratorChain<IBindlessIndexValidator>* pSlot ) { _pBindlessIndexValidatorSlot = pSlot; }
         /** @brief 구조 버퍼 SRV 의 원소 크기 표입니다(검사의 `validateStride` 가 읽는다). 병렬 기록 스레드에서 불러도 된다. */
         RHIBufferStrideTable& getBufferStrideTable() const { return *_pBufferStrideTable; }
         /** @brief 컴퓨트 디스패치가 건 버퍼의 기록입니다(개발 구성만 채운다 — 버퍼 보기). 병렬 기록 스레드에서 불러도 된다. */
         RHIComputeBindingLog& getComputeBindingLog() const { return *_pComputeBindingLog; }
+        /**
+         * @brief 셰이더 메시지 링(`GPUMessageChannel`)의 쓰기 번호입니다. 무효면 링이 없다. 컨텍스트가 PSO 를 걸 때마다 두 단계의 `kGPUMessageUAV` 칸에 건다.
+         * @details 패스마다 링을 걸면 거는 것을 빠뜨린 패스의 메시지가 조용히 사라진다. 한 곳에서 걸어 어느 셰이더든 메시지를 쓸 수 있게 한다.
+         *          렌더러가 여럿이면 렌더 스레드가 프레임 기록 앞에 그 렌더러의 링으로 바꾼다. 병렬 기록 스레드는 기록 구간 안에서 읽기만 한다.
+         */
+        RHIUnorderedAccessIndex getGPUMessageUAV() const { return _gpuMessageUAV; }
+        void                    setGPUMessageUAV( RHIUnorderedAccessIndex index ) { _gpuMessageUAV = index; }
 
         // ------------------------------------------------------------------------------
         // 컨텍스트 스레드 바인딩 — DX11 즉시 컨텍스트와 OpenGL(wgl/egl MakeCurrent)만 덮는다. DX12 · Vulkan · WebGPU 는 컨텍스트가 스레드에 묶이지 않아 기본값이다.
@@ -1250,25 +1252,25 @@ namespace sw
         bool isParallelRecording() const { return _bParallelRecording.load( std::memory_order_relaxed ); }
 
         /**
-         * @class PassRecordingScope
+         * @class ScopedPassRecording
          * @brief 렌더 스레드가 렌더 그래프(패스 몸통)를 기록하는 구간입니다. 겹치지 않는다.
          * @details 구간을 연 스레드를 적는다. 그 스레드의 버퍼 갱신과 텍스처 다시 쓰기는 배포 구성에서도 거절된다(`routeBufferUpload` · `acceptTextureUpload`).
          *          업로드 구간(`RHIUploadPhase`)이 열린 채로 이 구간을 열면 개발 구성에서 멈춘다. 패스 람다가 토큰을 참조로 잡아 그래프 실행까지 끌고 가는 길이다.
          */
-        class PassRecordingScope
+        class ScopedPassRecording
         {
         public:
-            explicit PassRecordingScope( IRHIDevice& device )
+            explicit ScopedPassRecording( IRHIDevice& device )
                 : _device{ device }
             {
 #if defined( SW_DO_CHECKS )
                 SW_ASSERT( _device._openUploadPhaseCount == 0 );
 #endif
-                _device._passRecordingThreadID.store( std::this_thread::get_id(), std::memory_order_relaxed );
+                _device._passRecordingThreadID.store( ThreadUtil::getCurrentThreadID(), std::memory_order_relaxed );
             }
-            ~PassRecordingScope() { _device._passRecordingThreadID.store( std::thread::id{}, std::memory_order_relaxed ); }
-            PassRecordingScope( const PassRecordingScope& )            = delete;
-            PassRecordingScope& operator=( const PassRecordingScope& ) = delete;
+            ~ScopedPassRecording() { _device._passRecordingThreadID.store( thread::id{}, std::memory_order_relaxed ); }
+            ScopedPassRecording( const ScopedPassRecording& )            = delete;
+            ScopedPassRecording& operator=( const ScopedPassRecording& ) = delete;
 
         private:
             IRHIDevice& _device;
@@ -1286,7 +1288,7 @@ namespace sw
          * @brief 버퍼 갱신 하나가 갈 길을 정합니다(다섯 백엔드가 같다). 갱신의 공통 입구(`acceptBufferUpload` · `flushQueuedBufferUploads`)만 부릅니다.
          * @details 렌더 스레드 밖의 갱신은 기록하는 프레임과 순서가 없어 바로 내지 않는다. 팩토리가 원본을 복사해 큐에 두고 `beginFrame` 이 그 프레임의 어떤 기록보다 먼저 한 번 비운다
          *          (언리얼 `FRHIResourceUpdateBatcher` · RDG `QueueBufferUpload` 자리). 그래서 다른 스레드의 갱신이 그래프 실행 · 비동기 컴퓨트 포크와 겹칠 길이 없다.
-         *          렌더 그래프를 기록하는 스레드(`PassRecordingScope`)의 갱신은 배포 구성에서도 거절하고 `RHI.UploadDuringPassRecording` 을 남긴다. 패스는 자기 리스트에 기록하는데 갱신은
+         *          렌더 그래프를 기록하는 스레드(`ScopedPassRecording`)의 갱신은 배포 구성에서도 거절하고 `RHI.UploadDuringPassRecording` 을 남긴다. 패스는 자기 리스트에 기록하는데 갱신은
          *          프레임 스트림에 기록되어 그 리스트 앞에 실행되므로, 그래프가 기록한 전이(추적 상태)와 어긋나고 앞 패스가 새 내용을 읽는다(Godot 도 draw list 안의 `buffer_update` 를 거절한다).
          *          지금 기록하는 갱신이 프레임 스트림의 열린 렌더 패스 안이면 알리고(`RHI.BufferUpdateInsideRenderPass`) 그 패스를 닫는다. Vulkan 은 패스 안에 복사를 기록할 수 없어서
          *          어느 백엔드에서든 같은 오류로 드러나게 한다.
@@ -1298,7 +1300,7 @@ namespace sw
          * @brief 텍스처 쓰기 전송 하나를 받을지 정합니다(다섯 백엔드가 같다). 전송의 공통 입구(`submitTextureUpload` · `submitTextureRegionUpload`)만 부릅니다.
          * @details 전송은 이번 프레임이 기록한 것보다 먼저 실행된다(전송 계약 3). 이미 내용이 있는 텍스처의 다시 쓰기(@p bRewrite)는 배포 구성에서도 두 자리에서 거절한다:
          *          - 렌더 스레드가 떠 있는데 다른 스레드다(`RHI.TextureRewriteOffRenderThread`). 기록 중인 프레임이 그 텍스처를 읽을 수 있고, 전송은 그 프레임과 순서가 없다.
-         *          - 렌더 그래프를 기록하는 스레드다(`PassRecordingScope`, `RHI.UploadDuringPassRecording`). 전송이 이미 기록한 패스 리스트 앞에 실행된다.
+         *          - 렌더 그래프를 기록하는 스레드다(`ScopedPassRecording`, `RHI.UploadDuringPassRecording`). 전송이 이미 기록한 패스 리스트 앞에 실행된다.
          *          첫 내용은 어느 스레드에서든 받는다(동기 로드 · 도구). 아직 어느 프레임도 읽지 않는 텍스처라 순서가 없어도 된다. 언리얼도 초기 데이터를 주는 생성은 어느 스레드에서든 되고
          *          `RHIUpdateTexture2D` 는 렌더 스레드에서만 부른다. 렌더 스레드 밖의 다시 쓰기는 렌더 스레드로 보내는 큐가 맡는다(`TextureCache::requestRegionUpdate`).
          *          개발 구성은 여기에 더해 이번 프레임이 그 텍스처의 전이 · 렌더 타깃을 기록한 뒤의 전송과, 다른 스레드가 기록하는 프레임이 쓰는 텍스처의 전송에서 멈춘다(`RHIContractValidator`).
@@ -1314,8 +1316,8 @@ namespace sw
          *          버퍼 갱신은 그 프레임이 그릴 내용이라 미루지 않고 세기만 하고, 미룰 수 있는 비동기 텍스처 로드 · 밉 스트리밍이 `isUploadBudgetSpent` 를 보고 다음 프레임으로 넘긴다.
          *          프레임 시작(`beginFrame`)은 예산을 넘친 몫을 다음 프레임으로 넘긴다. 큰 업로드 하나도 들어가되 그 뒤 프레임들의 몫에서 빠진다.
          */
-        void chargeUploadBytes( uint64 bytes ) { (void)_uploadBytesThisFrame.fetch_add( bytes, std::memory_order_relaxed ); }
-        /** @brief 이번 프레임의 업로드 예산을 다 썼는지입니다(`chargeUploadBytes`). 참이면 미룰 수 있는 업로드는 다음 프레임에 낸다. */
+        void addUploadBytes( uint64 bytes ) { (void)_uploadBytesThisFrame.fetch_add( bytes, std::memory_order_relaxed ); }
+        /** @brief 이번 프레임의 업로드 예산을 다 썼는지입니다(`addUploadBytes`). 참이면 미룰 수 있는 업로드는 다음 프레임에 낸다. */
         [[nodiscard]] bool isUploadBudgetSpent() const { return _uploadBytesThisFrame.load( std::memory_order_relaxed ) >= _uploadBudgetBytesPerFrame; }
 
         /**
@@ -1432,10 +1434,10 @@ namespace sw
         /** @brief 백엔드의 프레임 시작입니다(`beginFrame` 이 렌더 스레드 역할을 확인한 뒤 부른다). */
         virtual void beginFrameInternal() = 0;
         /** @brief 백엔드의 프레임 끝입니다(`endFrame` 이 렌더 스레드 역할을 확인한 뒤 부른다). */
-        virtual void endFrameInternal( bool vsync, bool bPresent ) = 0;
+        virtual void endFrameInternal( bool bVsync, bool bPresent ) = 0;
 
         /** @brief 렌더 스레드 역할의 소유자가 바뀌었습니다(`setRenderThreadFlush`). 자기 역할을 따로 든 백엔드 부품(스왑체인)이 같은 소유자로 맞춥니다. 빈 id 면 풀렸다. */
-        virtual void onRenderThreadRoleChanged( std::thread::id /*owner*/ ) {}
+        virtual void onRenderThreadRoleChanged( thread::id /*owner*/ ) {}
 
         /** @brief `createSwapChain` 의 백엔드 훅입니다. 렌더 스레드와 GPU 는 이미 비었습니다. 백엔드가 소유하고 `destroySwapChainInternal` 까지 살립니다. */
         [[nodiscard]] virtual IRHISwapChain* createSwapChainInternal( const RHISwapChainDesc& desc ) = 0;
@@ -1472,9 +1474,9 @@ namespace sw
         static void requireFrameSegment( bool bOpened, const utf8* pBackend );
 
         /** @brief 렌더 스레드가 떠 있는지입니다(`setRenderThreadFlush` 가 함수를 걸어 둔 동안). 렌더 스레드가 없는 실행은 부른 스레드가 그 역할이다. */
-        [[nodiscard]] bool isRenderThreadUp() const { return _pfnRenderThreadFlush.load( std::memory_order_acquire ) != nullptr; }
+        [[nodiscard]] bool isRenderThreadRunning() const { return _pfnRenderThreadFlush.load( std::memory_order_acquire ) != nullptr; }
         /** @brief 렌더 스레드가 떠 있고 부른 스레드가 그것이 아닌지입니다. 렌더 스레드가 없으면 "밖" 이 없어 false 다. 업로드 · 해제가 이것으로 프레임 세그먼트와 큐를 가른다. */
-        [[nodiscard]] bool isOffRenderThread() const { return isRenderThreadUp() && std::this_thread::get_id() != _renderThreadID.load( std::memory_order_relaxed ); }
+        [[nodiscard]] bool isOffRenderThread() const { return isRenderThreadRunning() && ThreadUtil::getCurrentThreadID() != _renderThreadID.load( std::memory_order_relaxed ); }
 
     private:
         friend class IRHICommandContext; ///< 통째 상수 버퍼 쓰기의 기본 구현(`updateConstantBufferNative`)이 검사한 쓰기를 장치 몸통에 넘긴다
@@ -1486,7 +1488,7 @@ namespace sw
          */
         [[nodiscard]] uint32 getRawMaterialTextureIndex( RHITextureSRVIndex srv, uint32 ordinal ) const
         {
-            return RHITextureParameter::materialSlot( ordinal ).getShaderIndex( supportsNativeBindlessSampling(), srv );
+            return RHITextureParameter::makeMaterialSlot( ordinal ).getShaderIndex( supportsNativeBindlessSampling(), srv );
         }
         /** @brief 모든 해제 오버로드의 본문입니다 — 지금 놓을지 다음에 넘길 프레임 뒤로 미룰지 정한다. 0 은 무시한다. */
         void releaseHandleInternal( RHIHandleKind kind, uint64 packed );
@@ -1567,7 +1569,7 @@ namespace sw
         {
             if ( isDeviceLost() )
                 return false;
-            const RHIFenceWaitResult result = RHIFenceWait::run( SystemMonotonicClock::get(), _gpuWaitTimeout, fnWaitSlice );
+            const RHIFenceWaitResult result = RHIFenceWait::run( SystemMonotonicClock{}, _gpuWaitTimeout, fnWaitSlice );
             if ( result == RHIFenceWaitResult::Reached )
                 return true;
             reportGPUWaitFailure( pWhat, result );
@@ -1591,7 +1593,7 @@ namespace sw
 
         IRenderSurface* _pSurface;
         /// @brief 렌더 스레드 역할입니다(잠금이 아니라 분석용 능력). 프레임 진행 상태(백엔드의 프레임 링 · 스왑체인 깃발 · 진행 중 커맨드 버퍼)는 이 역할 아래에 있고,
-        ///        그 상태를 만지는 함수는 렌더 스레드에서 돌거나 렌더 스레드를 세운 뒤(`RenderThread::waitIdle` · 초기화 · 종료) 불린다고 진입에서 `assumeHeld` 로 적는다.
+        ///        그 상태를 만지는 함수는 렌더 스레드에서 돌거나 렌더 스레드를 세운 뒤(`RenderThread::waitIdle` · 초기화 · 종료) 불린다고 진입에서 `assertHeld` 로 적는다.
         ThreadRole _renderThread;
         /// @brief SDR 이던 마지막 백버퍼 포맷입니다 — HDR 인 동안의 `getUITargetFormat` 이다(`initialize` 와 `setBackBufferColorSpace` 가 SDR 을 떠나기 전에 적는다).
         RHIFormat _sdrBackBufferFormat{ constant::render::kBackBufferFormat };
@@ -1601,7 +1603,7 @@ namespace sw
         /// @details 세울 때는 컨텍스트와 id 를 먼저 쓰고 함수를 release 로 마지막에, 풀 때는 함수를 먼저 지웁니다. 읽는 쪽은 함수를 acquire 로 먼저 읽습니다.
         atomic<RenderThreadFlushFunction> _pfnRenderThreadFlush;
         atomic<void*>                     _pRenderThreadFlushContext;
-        atomic<std::thread::id>           _renderThreadID;
+        atomic<thread::id>                _renderThreadID;
         RHILogicalExtent                  _backBufferExtent;
         /// @brief 개발 강제 회전입니다(`setForcedSurfaceTransform`). 받는 백엔드에서만 Identity 가 아니다.
         RHISurfaceTransform _forcedSurfaceTransform{ RHISurfaceTransform::Identity };
@@ -1618,10 +1620,10 @@ namespace sw
         uint8 _bGPUBreadcrumbs : 1;
         /// @brief 자원 공통 입구를 묶었다(`bindResourceFront`). 묶기 전(백엔드 기동 · 기동하지 않는 테스트 가짜)에는 프레임 순서 · 메모리 추적 · 업로드 예산을 보지 않는다.
         uint8 _bResourceFrontBound : 1;
-        /// @brief 렌더 그래프를 기록하는 스레드입니다(`PassRecordingScope`, 구간 밖이면 빈 id). 다른 스레드의 갱신도 이 값을 읽으므로 atomic 입니다.
-        atomic<std::thread::id> _passRecordingThreadID;
+        /// @brief 렌더 그래프를 기록하는 스레드입니다(`ScopedPassRecording`, 구간 밖이면 빈 id). 다른 스레드의 갱신도 이 값을 읽으므로 atomic 입니다.
+        atomic<thread::id> _passRecordingThreadID;
 #if defined( SW_DO_CHECKS )
-        /// @brief 열려 있는 업로드 구간(`RHIUploadPhase`) 수입니다. 렌더 스레드만 연다. `PassRecordingScope` 가 0 인지 본다.
+        /// @brief 열려 있는 업로드 구간(`RHIUploadPhase`) 수입니다. 렌더 스레드만 연다. `ScopedPassRecording` 가 0 인지 본다.
         uint32 _openUploadPhaseCount{ 0 };
 #endif
         /// @brief 지금이 병렬 패스 기록 구간인지 나타냅니다(setParallelRecording 참고). 렌더 스레드가 쓰고 등록 · 해제를 감시하는 다른 스레드가 읽으므로 atomic 입니다.
@@ -1646,9 +1648,11 @@ namespace sw
         /// @brief 구조 버퍼 SRV 의 원소 크기 표입니다(getBufferStrideTable 참고). 장치와 함께 생기고 사라진다 — 번호는 장치마다 다르다.
         unique_ptr<RHIBufferStrideTable> _pBufferStrideTable;
         /// @brief RHI 가 든 bindless 검사 칸입니다(findBindlessIndexValidator 참고). 없으면 검사하지 않는다.
-        DecoratorSlot<IBindlessIndexValidator>* _pBindlessIndexValidatorSlot;
+        DecoratorChain<IBindlessIndexValidator>* _pBindlessIndexValidatorSlot;
         /// @brief 컴퓨트 디스패치가 건 버퍼의 기록입니다(getComputeBindingLog 참고).
         unique_ptr<RHIComputeBindingLog> _pComputeBindingLog;
+        /// @brief 지금 기록하는 렌더러의 셰이더 메시지 링입니다(getGPUMessageUAV 참고).
+        RHIUnorderedAccessIndex _gpuMessageUAV{};
         /// @brief 공통 입구의 계약 검사입니다(`getContractValidator`).
         unique_ptr<RHIContractValidator> _pContractValidator;
         /// @brief 마지막 `initialize` 의 단계별 시간입니다(`markInitPhase`).
@@ -1656,7 +1660,7 @@ namespace sw
         /// @brief 드로우 기록 진단입니다(`getDrawDiagnostics`). 장치와 함께 생기고 사라진다 — 백엔드를 바꾸면 횟수가 다시 시작한다.
         RHIDrawDiagnostics _drawDiagnostics;
         PROPERTY( Transient )
-        atomic<uint64> _uploadBytesThisFrame{ 0 }; ///< 이번 프레임에 센 업로드 바이트(`chargeUploadBytes`, 앞 프레임에서 넘친 몫 포함. 테스트가 개발 구성 칸으로 읽는다)
+        atomic<uint64> _uploadBytesThisFrame{ 0 }; ///< 이번 프레임에 센 업로드 바이트(`addUploadBytes`, 앞 프레임에서 넘친 몫 포함. 테스트가 개발 구성 칸으로 읽는다)
         /// @brief 프레임당 업로드 바이트 예산입니다. `initialize` 가 `_rhi._uploadMegabytesPerFrame` 으로 정하고 0 이면 기동을 거절한다.
         ///        `initialize` 를 부르지 않는 테스트 가짜 장치만 처음 값(상한 없음)으로 남는다.
         uint64 _uploadBudgetBytesPerFrame{ UINT64_MAX };

@@ -30,10 +30,7 @@ namespace sw
         /** @brief 레이어가 마스크에 포함되는지 반환합니다. */
         bool canAcceptLayer( uint8 layer ) const { return layer < 32 && ( _layerMask & ( 1u << layer ) ) != 0; }
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 레이나 셰이프 캐스트가 처음 닿은 지점입니다. */
     template <typename TDimension>
     struct PhysicsCastHit
@@ -57,7 +54,7 @@ namespace sw
         static uint32 keepNearestPerBody( vector<PhysicsCastHit>& inoutListHit, size_t firstIndex )
         {
             // 시작 반복자는 erase 뒤 무효라 쓸 때마다 번호에서 다시 잡는다.
-            const auto first = [&inoutListHit, firstIndex]()
+            const auto first = [&inoutListHit, firstIndex]
             { return inoutListHit.begin() + static_cast<ptrdiff_t>( firstIndex ); };
             VectorUtil::sortRange( first(), inoutListHit.end(), []( const PhysicsCastHit& lhs, const PhysicsCastHit& rhs )
             { return lhs._body == rhs._body ? lhs._fraction < rhs._fraction : lhs._body < rhs._body; } );

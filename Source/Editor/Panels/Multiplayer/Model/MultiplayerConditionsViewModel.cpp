@@ -82,7 +82,7 @@ namespace sw::editor
             }
 
             /** @brief 모든 프로세스에 보고를 한 번 묻고 모두 답하거나 @p timeout 이 지날 때까지 기다립니다. 답한 수를 돌려줍니다. */
-            static int32 askStats( EditorNetPlaySessionSubsystem& session, Duration timeout, int32& outAskedCount )
+            static int32 requestStats( EditorNetPlaySessionSubsystem& session, Duration timeout, int32& outAskedCount )
             {
                 const int32    processCount = session.getProcessCount();
                 vector<uint32> listReportCount;
@@ -95,7 +95,7 @@ namespace sw::editor
                 }
                 const int32 askedCount    = outAskedCount;
                 int32       answeredCount = 0;
-                session.updateUntil( timeout, [&]()
+                session.updateUntil( timeout, [&]
                 {
                     answeredCount = 0;
                     for ( int32 processIndex = 0; processIndex < processCount; ++processIndex )
@@ -129,7 +129,7 @@ namespace sw::editor
                 if ( pSession == nullptr )
                     return DevCommandFailure::make( "no multiplayer session is running" );
                 int32       askedCount    = 0;
-                const int32 answeredCount = askStats( *pSession, Duration::fromSeconds( seconds ), askedCount );
+                const int32 answeredCount = requestStats( *pSession, Duration::fromSeconds( seconds ), askedCount );
                 // 시한 안에 모두 답하지 않았으면 실패다
                 return DevCommandReply::okOrFailure( askedCount != 0 && answeredCount >= askedCount, makeStatsReply( *pSession, answeredCount, askedCount ).toString() );
             }
@@ -144,23 +144,23 @@ namespace sw::editor
                 int32      wantedCount = 0;
                 int32      seconds     = 0;
                 const bool bParsed     = DevCommandRegistrySubsystem::readIntArgument( listArgument[0], 0, MathUtil::kMaxInt32, wantedCount ) &&
-                                     DevCommandRegistrySubsystem::readIntArgument( listArgument[1], 0, MathUtil::kMaxInt32, seconds );
+                                         DevCommandRegistrySubsystem::readIntArgument( listArgument[1], 0, MathUtil::kMaxInt32, seconds );
                 if ( bParsed == false )
                     return DevCommandFailure::invalidArguments();
                 EditorNetPlaySessionSubsystem* pSession = MultiplayerSessionViewModel::findRunningSession();
                 if ( pSession == nullptr )
                     return DevCommandFailure::make( "no multiplayer session is running" );
-                const Deadline deadline      = Deadline::after( SystemMonotonicClock::get(), Duration::fromSeconds( seconds ) );
+                const Deadline deadline      = Deadline::after( ClockReference::realTime(), Duration::fromSeconds( seconds ) );
                 int32          askedCount    = 0;
                 int32          answeredCount = 0;
                 bool           bReached      = false;
                 while ( true )
                 {
-                    answeredCount = askStats( *pSession, deadline.getRemaining(), askedCount );
+                    answeredCount = requestStats( *pSession, deadline.getRemaining(), askedCount );
                     bReached      = static_cast<int32>( sumReports( *pSession )._resentMessageCount ) >= wantedCount;
                     if ( bReached || deadline.isExpired() )
                         break;
-                    pSession->updateUntil( kResentPoll, []()
+                    pSession->updateUntil( kResentPoll, []
                     { return false; } );
                 }
                 const DevCommandReply stats = makeStatsReply( *pSession, answeredCount, askedCount );
@@ -190,10 +190,7 @@ namespace sw::editor
     SW_DEV_COMMAND( NetPlayWaitResent, "netplay.waitResent", "netplay.waitResent <count> <seconds>",
                     "Ask the multiplayer session's processes for stats again and again until they resent at least that many reliable messages or the seconds run out",
                     &MultiplayerConditionsViewModelInternal::runWaitResent );
-} // namespace sw::editor
 
-namespace sw::editor
-{
     EditorNetEmulationParams EditorNetEmulationParams::makeLinkParams( const NetEmulationConditions& conditions )
     {
         using Internal = MultiplayerConditionsViewModelInternal;
@@ -255,12 +252,12 @@ namespace sw::editor
 
     bool EditorNetEmulationParams::tryParseTarget( string_view text, int32 processCount, int32& outFirstIndex, int32& outLastIndex )
     {
-        using Internal         = MultiplayerConditionsViewModelInternal;
-        int32      firstIndex  = 0;
-        int32      lastIndex   = constant::invalid_index::kInt32;
-        int32      number      = 0;
-        const bool bClientName = text.size() > Internal::kClientPrefix.size() && text.substr( 0, Internal::kClientPrefix.size() ) == Internal::kClientPrefix &&
-                                 StringUtil::parseInt( text.substr( Internal::kClientPrefix.size() ), number ) && number >= 1;
+        using Internal            = MultiplayerConditionsViewModelInternal;
+        int32      firstIndex     = 0;
+        int32      lastIndex      = constant::invalid_index::kInt32;
+        int32      number         = 0;
+        const bool bClientName    = text.size() > Internal::kClientPrefix.size() && text.substr( 0, Internal::kClientPrefix.size() ) == Internal::kClientPrefix &&
+                                    StringUtil::parseInt( text.substr( Internal::kClientPrefix.size() ), number ) && number >= 1;
         const bool bProcessNumber = bClientName == false && StringUtil::parseInt( text, number ) && number >= 0;
         if ( text == "all" )
         {
@@ -354,11 +351,11 @@ namespace sw::editor
             return;
         const EditorNetEmulationParams params = direction == NetEmulationDirection::Down ? pLink->_down : pLink->_up;
         if ( bApplyToAll )
-            spreadLink( direction, params );
+            setAllLinks( direction, params );
         sendToTargets( targetIndex, bApplyToAll, EditorNetEmulationParams::makeLinkCommand( direction, params ) );
     }
 
-    void MultiplayerConditionsViewModel::spreadLink( NetEmulationDirection direction, const EditorNetEmulationParams& params )
+    void MultiplayerConditionsViewModel::setAllLinks( NetEmulationDirection direction, const EditorNetEmulationParams& params )
     {
         // 모두에 보낸 값은 모든 프로세스의 패널 값이다. 대상 칸만 두면 다른 프로세스를 고를 때 보낸 적 없는 옛 값이 보였다(프리셋 모두 적용과 같은 규칙).
         for ( ProcessLink& link : _listLink )

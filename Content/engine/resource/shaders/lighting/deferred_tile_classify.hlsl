@@ -1,0 +1,64 @@
+/**
+ * deferred_tile_classify.hlsl — 디퍼드 조명 타일 분류(컴퓨트, DeferredTileClassify — 언리얼 Substrate 타일 분류 · 유니티 HDRP 디퍼드 타일).
+ *
+ * 그룹 하나가 타일 하나(SW_DEFERRED_TILE_SIZE² px)다. 픽셀마다 G버퍼 알베도 알파의 셰이딩 모델 번호를 그룹 공유 비트에 OR 하고, 첫 스레드가 비트로 종류를 골라
+ * (deferred_tile_class.hlsli) 그 종류의 간접 인자 인스턴스 수를 하나 올려 받은 자리에 타일 좌표(x | y << 16)를 적는다 — 그리지 않은 타일(번호가 모두 NONE)은 어느 목록에도 들지 않는다.
+ * 조명 패스가 종류마다 drawIndirect 한 번으로 그 목록의 타일 사각형만 그린다(deferred_lighting.hlsl VSTile).
+ * 간접 인자는 같은 PSO 의 지우기 디스패치(루트 상수 `_mode` = 0, 그룹 하나)가 먼저 초기화한다(gpu_cull 의 되돌리기 커널과 같은 모양).
+ * 알베도는 네이티브 bindless 면 번호로, 에뮬 백엔드(DX11 · GL · WebGPU)면 GBufferAlbedo 칸으로 읽는다(C++ 이 `bindComputeTextureParameter` 로 건다).
+ * C++: FrameRecorder::executeTiledLighting — 조명 패스의 렌더 패스를 열기 전.
+ */
+#include "binding/binding.hlsli"
+#include "shared/common/root_constant_blocks.hlsli"
+#include "shared/lighting/deferred_tile_class.hlsli"
+SW_ROOT_CONSTANTS_BEGIN
+{
+    DeferredTileRootConstants g_Root;
+};
+SW_ROOT_CONSTANTS_END
+
+/// 종류 하나의 간접 그리기 인자 — C++ RHIDrawIndirectCommand 와 같은 배치(vertexCount · instanceCount · startVertex · startInstance, 16 바이트).
+/// 간접 인자 버퍼는 모든 백엔드에서 원시 버퍼다(C++ `IRHIDevice::isValidBufferDesc`, scene_draw_args.hlsli 머리말).
+static const uint kDeferredTileArgsStride              = 16u;
+static const uint kDeferredTileArgsInstanceCountOffset = 4u;
+
+SW_DECLARE_RW_BYTE_ADDRESS_BUFFER( g_DeferredTileArgsRW, 0 );
+SW_DECLARE_RW_STRUCTURED_BUFFER( uint, g_DeferredTileListRW, 1 );
+
+groupshared uint gs_TileModelMask;
+
+static const uint kDeferredTileModeClear = SW_DEFERRED_TILE_MODE_CLEAR;
+
+/** @brief 타일의 번호 비트로 종류를 고른다 — SIMPLE 이 받는 번호만 있으면 SIMPLE, 아니면 COMPLEX. */
+uint selectTileClass( uint modelMask )
+{
+    return ( modelMask & ~SW_DEFERRED_TILE_SIMPLE_MODELS ) == 0u ? SW_DEFERRED_TILE_CLASS_SIMPLE : SW_DEFERRED_TILE_CLASS_COMPLEX;
+}
+
+SW_NUMTHREADS( SW_DEFERRED_TILE_SIZE, SW_DEFERRED_TILE_SIZE, 1 )
+void CSMain( uint3 groupID : SV_GroupID, uint3 dispatchThreadID : SV_DispatchThreadID, uint groupIndex : SV_GroupIndex )
+{
+    if ( SW_ROOT( g_Root )._mode == kDeferredTileModeClear )
+    {
+        if ( groupIndex < SW_DEFERRED_TILE_CLASS_COUNT )
+            g_DeferredTileArgsRW.Store4( groupIndex * kDeferredTileArgsStride, uint4( SW_DEFERRED_TILE_VERTEX_COUNT, 0u, 0u, 0u ) );
+        return;
+    }
+    if ( groupIndex == 0u )
+        gs_TileModelMask = 0u;
+    GroupMemoryBarrierWithGroupSync();
+    const bool bInside = dispatchThreadID.x < SW_ROOT( g_Root )._width && dispatchThreadID.y < SW_ROOT( g_Root )._height;
+    if ( bInside )
+    {
+        const uint shadingModel = SurfaceOutput::decodeShadingModel( Bindless::loadEngineTexel( SW_ROOT( g_Root )._albedoIndex, SW_EMU_SLOT_GBufferAlbedo, int2( dispatchThreadID.xy ) ).a );
+        if ( shadingModel != SW_SHADING_MODEL_ID_NONE )
+            InterlockedOr( gs_TileModelMask, 1u << min( shadingModel, 31u ) );
+    }
+    GroupMemoryBarrierWithGroupSync();
+    if ( groupIndex != 0u || gs_TileModelMask == 0u )
+        return;
+    const uint tileClass = selectTileClass( gs_TileModelMask );
+    uint       slot      = 0u;
+    g_DeferredTileArgsRW.InterlockedAdd( tileClass * kDeferredTileArgsStride + kDeferredTileArgsInstanceCountOffset, 1u, slot );
+    g_DeferredTileListRW[tileClass * SW_ROOT( g_Root )._capacity + slot] = groupID.x | ( groupID.y << 16u );
+}

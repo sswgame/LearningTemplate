@@ -16,7 +16,7 @@ namespace sw
             /** @brief 이보다 작은 행렬식은 광선이 삼각형 면과 나란한 것으로 봅니다. */
             static constexpr float32 kParallelDeterminant = 1.0e-12f;
             /** @brief 이보다 작은 1 - cos² 는 광선이 축과 나란한 것으로 봅니다. */
-            static constexpr float32 kParallelAxis = 1.0e-6f;
+            static constexpr float32 kParallelAxis = MathUtil::kEpsilon;
         };
     } // namespace
 
@@ -104,16 +104,16 @@ namespace sw
         float32    nearDistance = 0.0f;
         float32    farDistance  = maxDistance;
         const bool bHit         = clipSlab( ray._origin._x, ray._direction._x, boxMin._x, boxMax._x, nearDistance, farDistance ) &&
-                          clipSlab( ray._origin._y, ray._direction._y, boxMin._y, boxMax._y, nearDistance, farDistance ) &&
-                          clipSlab( ray._origin._z, ray._direction._z, boxMin._z, boxMax._z, nearDistance, farDistance );
+                                  clipSlab( ray._origin._y, ray._direction._y, boxMin._y, boxMax._y, nearDistance, farDistance ) &&
+                                  clipSlab( ray._origin._z, ray._direction._z, boxMin._z, boxMax._z, nearDistance, farDistance );
         if ( bHit )
             outDistance = nearDistance;
         return bHit;
     }
 
-    bool Ray::clipSlab( float32 origin, float32 direction, float32 slabMin, float32 slabMax, float32& inoutNear, float32& inoutFar, bool& outEnteredMaxFace )
+    bool Ray::clipSlab( float32 origin, float32 direction, float32 slabMin, float32 slabMax, float32& inoutNear, float32& inoutFar, bool& outbEnteredMaxFace )
     {
-        outEnteredMaxFace = false;
+        outbEnteredMaxFace = false;
         if ( MathUtil::abs( direction ) < MathUtil::kEpsilon )
             return slabMin <= origin && origin <= slabMax; // 나누면 무한대가 된다
         const float32 inverse  = 1.0f / direction;
@@ -122,7 +122,7 @@ namespace sw
         if ( entering > leaving )
         {
             std::swap( entering, leaving );
-            outEnteredMaxFace = true;
+            outbEnteredMaxFace = true;
         }
         inoutNear = MathUtil::max( inoutNear, entering );
         inoutFar  = MathUtil::min( inoutFar, leaving );

@@ -1,0 +1,18 @@
+<Prefab formatVersion="0" name="bush_common_flowers">
+	<GameObject _schemaVersion="0" _name="bush_common_flowers" _bActive="true">
+		<_listComponent>
+			<MeshComponent _componentName="MeshComponent"
+			               _localID="1"
+			               _bActive="true"
+			               _meshID="guid:b34f4e586a11b4e6738529a9c60faeb9"
+			               _materialPath="guid:284b35ec9a775d35485612fbd25fbfe7"
+			               _sectionName="leaves_normaltree" />
+			<MeshSectionComponent _componentName="MeshSectionComponent"
+			                      _localID="2"
+			                      _bActive="true"
+			                      _attachComponent="#0000000000000001"
+			                      _materialPath="guid:451183a49602986f9f64d40f9589ee1b"
+			                      _sectionName="flowers" />
+		</_listComponent>
+	</GameObject>
+</Prefab>

@@ -5,7 +5,7 @@
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
-#include "Core/Concurrency/atomic.h"
+#include "Core/Base/atomic.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Memory/Memory.h"
@@ -17,7 +17,7 @@
 
 namespace sw
 {
-    class AssetLoadScope;
+    class ScopedAssetLoad;
     class IRHIDevice;
     class Mesh;
     struct MeshAssetData;
@@ -45,7 +45,7 @@ namespace sw
 
     private:
         /** @brief 읽은 내용으로 메시를 만듭니다(표에는 넣지 않는다). 구간 · LOD 가 정점과 맞지 않는 깨진 파일이면 nullptr 입니다. */
-        [[nodiscard]] shared_ptr<Mesh> createFromData( MeshAssetData&& data, AssetLoadScope& loadScope ) const;
+        [[nodiscard]] shared_ptr<Mesh> createFromData( MeshAssetData&& data, ScopedAssetLoad& loadScope ) const;
 
     private:
         friend class AssetLoadTable<MeshLoadPolicy>; // 캐시 적중은 읽지 않고 메시를 채워 `Ready` 로 만든다
@@ -53,10 +53,7 @@ namespace sw
         shared_ptr<Mesh>      _pAsset;
         atomic<MeshCPUAccess> _cpuAccess; ///< 읽은 메시의 CPU 정점 — 읽는 동안 온 `Keep` 요청이 올린다(진행 중 표의 잠금 안)
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 메시 로드 핸들입니다. */
     using MeshHandle = AssetHandle<MeshLoadOperation>;
 
@@ -93,7 +90,7 @@ namespace sw
         static MeshHandle request( string_view path, MeshCPUAccess cpuAccess );
 
         /**
-         * @brief 경로의 메시를 공유받습니다. `request` 와 같은 로드 작업을 기다립니다 — 아직 아무도 읽지 않았으면 이 스레드가 읽습니다(`ExecutionPlacement::CallingThread`).
+         * @brief 경로의 메시를 공유받습니다. `request` 와 같은 로드 작업을 기다립니다 — 아직 아무도 읽지 않았으면 이 스레드가 읽습니다(`TaskExecutionThread::CallingThread`).
          * @param cpuAccess `request` 와 같다
          * @return 읽을 수 없으면 nullptr 입니다.
          */
@@ -121,6 +118,8 @@ namespace sw
 
         /** @brief 레지스트리의 종류 이름입니다. `AssetManager::getAssetCache<T>()` 가 이것으로 찾습니다. */
         static constexpr const utf8* kAssetKindName = "Mesh";
+        /** @brief 메시와 표를 세는 용도입니다(로드 작업 · `AssetLoadTable` 이 이 태그 구간에서 돈다 — 요청한 쪽의 용도로 잡히지 않는다). */
+        static constexpr MemoryTag kMemoryTag = MemoryTag::Mesh;
         /** @brief 레지스트리의 종류 이름("Mesh")입니다. 에디터 에셋 종류 목록이 이 이름으로 핫 리로드를 보냅니다. */
         const utf8* getAssetKindName() const override { return kAssetKindName; }
         /** @brief 그 경로의 메시가 사용 중이면 true 입니다. */
@@ -140,17 +139,14 @@ namespace sw
         AssetPin pinAsset( string_view relativePath ) override;
 
     private:
-        /** @brief `request` 와 `acquire` 의 본문입니다. 새 로드를 @p placement 에서 시작합니다(동기 API 는 이 자리에서 읽는다 — `ExecutionPlacement`). */
-        static MeshHandle requestWith( string_view path, MeshCPUAccess cpuAccess, ExecutionPlacement placement );
+        /** @brief `request` 와 `acquire` 의 본문입니다. 새 로드를 @p placement 에서 시작합니다(동기 API 는 이 자리에서 읽는다 — `TaskExecutionThread`). */
+        static MeshHandle requestWith( string_view path, MeshCPUAccess cpuAccess, TaskExecutionThread placement );
         /** @brief 메시에서 기하를 만든 위 층 캐시(엔진 범위의 `IMeshDerivedCache`)를 비웁니다. 걸린 것이 없으면(물리 없는 실행) 할 일이 없다. */
         static void invalidateDerivedCaches();
 
         unique_ptr<State> _pState;
     };
-} // namespace sw
 
-namespace sw
-{
     struct MeshAssetFormat;
 
     /**

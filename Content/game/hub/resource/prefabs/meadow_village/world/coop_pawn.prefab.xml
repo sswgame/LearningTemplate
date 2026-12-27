@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 협동 자리의 폰 — 조종자가 폰을 갖지 않은 자리에 CoopGroupComponent 가 세우고, 클라이언트는 같은 몸을 CoopPawnNetSessionComponent 가 세운다.
+     걷기 · 상호작용 버튼은 앉은 사람의 입력이 서버 폰에 그대로 실린다. -->
+<Prefab formatVersion="0" name="CoopPawn">
+	<GameObject _schemaVersion="0" _name="CoopPawn" _bActive="true">
+		<_listComponent>
+			<CharacterControllerComponent _localID="12574257654564749350" _componentName="CharacterControllerComponent" _bActive="true"
+			                              _localPosition="0,0.05,0" _radius="0.3" _halfHeight="0.6" _stepHeight="0.3" _maxSlopeAngle="45"
+			                              _gravityScale="1" _mass="70" _layer="Character" />
+			<MeshComponent _localID="163493842152903307" _componentName="MeshComponent" _bActive="true"
+			               _localPosition="0,0.9,0" _localScale="0.9,0.9,0.9" _attachOwner="None" _attachComponent="#ae80bcb72e918026"
+			               _meshID="guid:bdb27124c865483aa1080a328bd9a3c2" _materialPath="guid:bfc19c51b5252a851d4b9e7efa4ce412" _boundsRadius="1.1" />
+			<PawnComponent _localID="12574257654564749351" _componentName="PawnComponent" _bActive="true"
+			               _moveAction="Move" _lookAction="None" _upAction="None"
+			               _aiControllerPrefab="" _autoPossess="None">
+				<_listButton>
+					<item>Interact</item>
+				</_listButton>
+				<_listAnalog />
+				<_listInputLayer>
+					<item>Movement</item>
+					<item>Interaction</item>
+				</_listInputLayer>
+			</PawnComponent>
+			<CharacterMovementComponent _localID="14594004469458933706" _componentName="CharacterMovementComponent" _bActive="true"
+			                            _sprintButton="None" _jumpButton="None" _walkSpeed="3.5" _sprintSpeed="3.5"
+			                            _acceleration="30" _deceleration="40" _turnRate="12" _facingMode="MoveDirection" />
+			<InteractorComponent _localID="7301592846105370013" _componentName="InteractorComponent" _bActive="true" _interactButton="Interact" />
+		</_listComponent>
+	</GameObject>
+</Prefab>

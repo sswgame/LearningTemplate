@@ -67,10 +67,7 @@ namespace sw
         string _topic{};
         uint8  _bSubscribe{ SW_TRUE };
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class IServerBusTransport
      * @brief 서버 간 버스의 바이트 전송입니다. 서비스 스레드 하나가 발행하고 틱마다 회수합니다.
@@ -104,10 +101,7 @@ namespace sw
         /** @brief 구독할 주제가 규칙을 지키는가입니다. 어기면 경고를 남기고 false 다(구현이 무시한다). */
         [[nodiscard]] static bool validateSubscription( string_view topic );
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class ServerBus
      * @brief 타입 있는 버스의 앞입니다. 키트 의존성은 이것만 받습니다. 전송과 읽기 기록은 빌려 쓰며 이 객체보다 오래 살아야 합니다.

@@ -4,6 +4,7 @@
 
 #include "Editor/Common/GUI/EditorChrome.h"
 #include "Editor/Common/GUI/Panel/EditorDocumentPanelBase.h"
+#include "Editor/Common/GUI/Panel/Model/EditorPanelTitles.h"
 #include "Editor/Common/Input/EditorInputGUI.h"
 #include "Editor/Common/Widgets/EditorWidgets.h"
 #include "Editor/Common/Workspace/Asset/EditorAssetType.h"
@@ -33,11 +34,11 @@ namespace sw::editor
             panelFlags |= EditorPanelFlags::UnsavedDocument;
 
         {
-            bool                    bOpen = isOpen(); // ImGui 가 X 로 내리는 값을 받는 지역 값이다(비트 필드는 주소가 없다)
-            const EditorChromeScope panel = EditorChrome::beginPanel( getPanelTitle(), &bOpen, panelFlags );
-            _bOpen                        = bOpen ? SW_TRUE : SW_FALSE;
-            _windowID                     = EditorChrome::getCurrentWindowID(); // 접힌 창도 창은 있다 — 포커스 창과 맞출 id
-            absorbCloseButton();                                                // 접힌 창과 숨은 탭의 X 도 같은 확인을 거친다
+            bool                     bOpen = isOpen(); // ImGui 가 X 로 내리는 값을 받는 지역 값이다(비트 필드는 주소가 없다)
+            const ScopedEditorChrome panel = EditorChrome::beginPanel( getPanelTitle(), &bOpen, panelFlags );
+            _bOpen                         = bOpen ? SW_TRUE : SW_FALSE;
+            _windowID                      = EditorChrome::getCurrentWindowID(); // 접힌 창도 창은 있다 — 포커스 창과 맞출 id
+            absorbCloseButton();                                                 // 접힌 창과 숨은 탭의 X 도 같은 확인을 거친다
             if ( panel )
             {
                 _bWindowFocused     = ImGui::IsWindowFocused( ImGuiFocusedFlags_RootAndChildWindows );
@@ -66,6 +67,11 @@ namespace sw::editor
             _bClosedWhileDrawing = SW_FALSE;
             onPanelClosed(); // 그리기 중에 닫혔다 — 내용이 다 끝난 뒤에 자원을 놓는다
         }
+    }
+
+    void EditorPanel::drawEmptyState( const utf8* pText ) const
+    {
+        (void)EditorWidgets::drawEmptyState( EditorPanelTitles::findIcon( getPanelTitle() ), pText, nullptr ); // 단추가 없어 눌림도 없다
     }
 
     bool EditorPanel::hasUnsavedDocument() const

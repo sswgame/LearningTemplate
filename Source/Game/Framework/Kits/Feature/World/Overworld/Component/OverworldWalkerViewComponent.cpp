@@ -24,7 +24,7 @@ namespace sw
      * @brief `TickGroup::PostUpdate` 에서 디렉터를 읽기만 하고 자기 오브젝트의 자리와 같은 오브젝트의 `SpriteAnimatorComponent` 에만 씁니다.
      * @details 애니메이션 이름은 `<idle|walk>_<down|left|right|up>` 이고, 스프라이트 클립(`.sprite.xml`)의 구간 이름이 그 기준이다 — 클립에 없는 이름은
      *          애니메이터가 알린다. 같은 이름이면 다시 틀지 않아(처음부터 다시 재생하지 않아) 칸을 이어 걸어도 걸음 동작이 끊기지 않는다.
-     *          앞뒤 정렬은 깊이(Z)다: 직교 카메라의 투명 정렬(`engine/data/engine.render2d.xml` 의 Auto = 시선 축)이 Z 가 큰 것을 먼저 그리므로,
+     *          앞뒤 정렬은 깊이(Z)다: 직교 카메라의 투명 정렬(`engine/definitions/catalogs/engine.render2d.xml` 의 Auto = 시선 축)이 Z 가 큰 것을 먼저 그리므로,
      *          화면 위쪽(월드 Y 가 큰) 캐릭터가 뒤에 그려지도록 Z = 발 Y × `_depthPerUnitY` 로 둔다(유니티 Custom Axis (0, 1, 0) 와 같은 결과).
      */
     REFLECT( Category = "Overworld", DisplayName = "Overworld Walker View", Tooltip = "Follows the overworld game mode hero and picks the walk or idle animation for its facing" )
@@ -50,11 +50,15 @@ namespace sw
 
         PROPERTY( Transient )
         int32 _playingKey; ///< 마지막으로 튼 애니메이션의 `방향 * 2 + 걷는 중`(같으면 다시 틀지 않는다). `kNoPlayingKey` 면 아직 튼 것이 없다
+
+        PROPERTY( Transient )
+        SceneTransformSlotRef _transform; ///< 자기 루트
     };
 
     OverworldWalkerViewComponent::OverworldWalkerViewComponent( GameObject& owner )
         : GameComponent{ owner }
         , _playingKey{ kNoPlayingKey }
+        , _transform{}
     {
     }
 
@@ -67,15 +71,14 @@ namespace sw
     void OverworldWalkerViewComponent::onTick( TickContext& context )
     {
         Component::onTick( context );
-        GameObject&     owner  = getOwner();
-        SceneComponent* pScene = findOwnerScene();
-        if ( pScene == nullptr )
+        GameObject& owner = getOwner();
+        if ( _transform.isTargetAlive() == false && _transform.tryLink( findOwnerScene() ) == false )
             return;
         const OverworldGameModeComponent* pGameMode = findGameMode<OverworldGameModeComponent>();
         if ( pGameMode == nullptr || pGameMode->isStarted() == false )
             return;
         const float3& feet = pGameMode->getHeroPosition();
-        pScene->setLocalPosition( float3{ feet._x + _spriteOffset._x, feet._y + _spriteOffset._y, feet._y * _depthPerUnitY } );
+        _transform.setLocalPosition( float3{ feet._x + _spriteOffset._x, feet._y + _spriteOffset._y, feet._y * _depthPerUnitY } );
 
         SpriteAnimatorComponent* pAnimator = owner.getComponent<SpriteAnimatorComponent>();
         if ( pAnimator == nullptr )

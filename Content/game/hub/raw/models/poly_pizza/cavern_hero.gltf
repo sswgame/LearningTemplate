@@ -1,0 +1,114 @@
+{
+ "asset": {
+  "version": "2.0"
+ },
+ "scene": 0,
+ "scenes": [
+  {
+   "nodes": [
+    0
+   ]
+  }
+ ],
+ "nodes": [
+  {
+   "mesh": 0,
+   "name": "cavern_hero"
+  }
+ ],
+ "meshes": [
+  {
+   "name": "cavern_hero",
+   "primitives": [
+    {
+     "attributes": {
+      "POSITION": 0,
+      "NORMAL": 1,
+      "COLOR_0": 2
+     },
+     "indices": 3,
+     "material": 0
+    }
+   ]
+  }
+ ],
+ "materials": [
+  {
+   "name": "vertex_color",
+   "pbrMetallicRoughness": {
+    "baseColorFactor": [
+     1,
+     1,
+     1,
+     1
+    ],
+    "metallicFactor": 0,
+    "roughnessFactor": 0.8
+   }
+  }
+ ],
+ "buffers": [
+  {
+   "uri": "cavern_hero.bin",
+   "byteLength": 862860
+  }
+ ],
+ "bufferViews": [
+  {
+   "buffer": 0,
+   "byteOffset": 0,
+   "byteLength": 246828
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 246828,
+   "byteLength": 246828
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 493656,
+   "byteLength": 246828
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 740484,
+   "byteLength": 122376
+  }
+ ],
+ "accessors": [
+  {
+   "bufferView": 0,
+   "componentType": 5126,
+   "count": 20569,
+   "type": "VEC3",
+   "min": [
+    -0.21148824233503216,
+    -0.5,
+    -0.25550338575647064
+   ],
+   "max": [
+    0.21148824233503216,
+    0.5,
+    0.25550338575647064
+   ]
+  },
+  {
+   "bufferView": 1,
+   "componentType": 5126,
+   "count": 20569,
+   "type": "VEC3"
+  },
+  {
+   "bufferView": 2,
+   "componentType": 5126,
+   "count": 20569,
+   "type": "VEC3"
+  },
+  {
+   "bufferView": 3,
+   "componentType": 5125,
+   "count": 30594,
+   "type": "SCALAR"
+  }
+ ]
+}

@@ -28,6 +28,7 @@ namespace sw
     {
         hashed_string _name;
         uint32        _count{ 0 };
+        uint32        _tickingCount{ 0 }; ///< 주 틱에 참여하는 수(`Component::canEverTick`)
     };
 
     /** @brief 레벨 하나가 내는 드로우 · 삼각형입니다. */
@@ -51,7 +52,7 @@ namespace sw
         /** @brief 바디 · 컴포넌트 · 접촉 · 스텝 수를 적습니다(깨움 · 잠듦은 감시 값 묶음 `Physics` 가 붙인다). */
         static void writePhysics( DebugHUDSectionWriter& writer, const ScenePhysicsSubsystem& physics );
         /**
-         * @brief 직전 프레임의 생성 · 파괴 수와 일괄 틱 시간이 긴 타입(@p listType 가운데 @p maxTypes 개까지)을 적습니다. 가상 틱 타입은 구간이 없어 나오지 않습니다.
+         * @brief 직전 프레임의 생성 · 파괴 수와 일괄 틱 시간이 긴 타입(@p listType 가운데 HUD 는 @p maxTypes 개까지)을 시간 · 틱 수로 적습니다. 가상 틱 타입은 구간이 없어 나오지 않습니다.
          * @details 프로파일러가 꺼져 있으면 `profiler: off` 만 적습니다.
          */
         static void writeTickCost( DebugHUDSectionWriter& writer, const FrameProfilerSubsystem& profiler, const vector<DebugSceneTypeCount>& listType, size_t maxTypes );

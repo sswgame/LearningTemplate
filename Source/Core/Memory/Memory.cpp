@@ -2,8 +2,8 @@
 
 #include "Core/Memory/Memory.h"
 
-#include "Core/Concurrency/RealtimeSection.h"
-#include "Core/Concurrency/atomic.h"
+#include "Core/Base/atomic.h"
+#include "Core/Concurrency/ScopedRealtimeSection.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Memory/MemoryBackend.h"
 
@@ -58,7 +58,7 @@ namespace sw
 
 #if !defined( SW_SHIPPING )
         /** @brief 걸린 할당 관찰자입니다. 할당마다 acquire 읽기 하나입니다. */
-        ObserverSlot<const MemoryAllocationObserver> s_allocationObserverSlot{};
+        ObserverSlot<const MemoryAllocationHook> s_allocationObserverSlot{};
         /** @brief 이 스레드의 sw 할당 횟수입니다(`Memory::getThreadAllocationCount`). 헤더를 쓰는 길에서 스레드 지역 증가 하나입니다. */
         thread_local uint64 t_allocationCount{ 0 };
         /** @brief 이 스레드가 태그마다 잡은 바이트 − 놓은 바이트입니다(`Memory::getThreadLiveBytes`). */
@@ -70,7 +70,7 @@ namespace sw
              * @brief 사용자 블록 앞의 헤더를 채우고 프로파일러에 할당을 알립니다. `allocate` · `allocateAligned` 가 함께 씁니다.
              * @return 사용자 블록 주소(`pUserPtr`) 그대로입니다.
              */
-            static void* writeAllocHeader( void* pUserPtr, void* pRawPtr, size_t size, MemoryTag tag )
+            static void* writeAllocationHeader( void* pUserPtr, void* pRawPtr, size_t size, MemoryTag tag )
             {
                 AllocHeader* pHeader  = reinterpret_cast<AllocHeader*>( static_cast<utf8*>( pUserPtr ) - sizeof( AllocHeader ) );
                 pHeader->_size        = size;
@@ -81,7 +81,7 @@ namespace sw
                 pHeader->_pRawPtr     = pRawPtr;
                 pHeader->_trackerID   = 0;
                 pHeader->_bObserved   = SW_FALSE;
-                RealtimeSection::recordAllocation(); // 실시간 구간(오디오 장치 콜백)의 할당을 센다 — 검사 구성의 할당은 모두 여기를 지난다
+                ScopedRealtimeSection::recordAllocation(); // 실시간 구간(오디오 장치 콜백)의 할당을 센다 — 검사 구성의 할당은 모두 여기를 지난다
                 ++t_allocationCount;
                 t_arrLiveBytes[static_cast<size_t>( tag )] += static_cast<int64>( size );
 
@@ -97,7 +97,7 @@ namespace sw
                     }
                 }
 
-                const MemoryAllocationObserver* pObserver = s_allocationObserverSlot.get();
+                const MemoryAllocationHook* pObserver = s_allocationObserverSlot.get();
                 if ( pObserver != nullptr )
                 {
                     pHeader->_bObserved = SW_TRUE;
@@ -116,16 +116,26 @@ namespace sw
                 SW_LOW_LEVEL_ERROR( "[Memory] free of a block this allocator does not own (double free or foreign pointer): %p", pUserPtr );
             }
 
+            /** @brief 사용자 블록 앞의 헤더입니다. 이 할당기의 블록이 아니면 알리고 nullptr 입니다. */
+            static const AllocHeader* findAllocationHeader( const void* pUserPtr )
+            {
+                const AllocHeader* pHeader = reinterpret_cast<const AllocHeader*>( static_cast<const utf8*>( pUserPtr ) - sizeof( AllocHeader ) );
+                if ( pHeader->_magic == kAllocMagic )
+                    return pHeader;
+                SW_LOW_LEVEL_ERROR( "[Memory] 이 할당기의 블록이 아닌 포인터의 크기를 물었습니다(이미 풀었거나 남의 힙): %p", pUserPtr );
+                return nullptr;
+            }
+
             /**
              * @brief 헤더를 확인하고 프로파일러에 해제를 알린 뒤 매직을 지웁니다(이중 해제 방지). 보통 · 정렬 블록 모두 `free` 가 씁니다.
              * @return OS 에 돌려줄 원래 할당 주소입니다. 헤더가 손상됐거나 엔진이 할당한 블록이 아니면 nullptr 이고, 그때는 해제하지 않습니다.
              */
-            static void* releaseAllocHeader( void* pUserPtr )
+            static void* releaseAllocationHeader( void* pUserPtr )
             {
                 AllocHeader* pHeader = reinterpret_cast<AllocHeader*>( static_cast<utf8*>( pUserPtr ) - sizeof( AllocHeader ) );
                 if ( pHeader->_magic != kAllocMagic )
                     return nullptr;
-                RealtimeSection::recordFree();
+                ScopedRealtimeSection::recordFree();
                 t_arrLiveBytes[static_cast<size_t>( pHeader->_tag )] -= static_cast<int64>( pHeader->_size );
 
                 // 센 블록을 센 기록기에만 알린다. 기록기가 떨어졌거나 다른 기록기로 바뀌었으면 알릴 곳이 없다.
@@ -139,7 +149,7 @@ namespace sw
                 // 관찰 중에 할당된 블록만 알린다. 관찰자가 그 사이 떨어졌으면 알릴 곳이 없다.
                 if ( pHeader->_bObserved == SW_TRUE )
                 {
-                    const MemoryAllocationObserver* pObserver = s_allocationObserverSlot.get();
+                    const MemoryAllocationHook* pObserver = s_allocationObserverSlot.get();
                     if ( pObserver != nullptr )
                         pObserver->_pOnFree( pUserPtr, pHeader->_tag );
                 }
@@ -184,7 +194,7 @@ namespace sw
 
         const uintptr_t rawAddr  = reinterpret_cast<uintptr_t>( pRawPtr );
         const uintptr_t userAddr = MathUtil::align( rawAddr + sizeof( AllocHeader ), static_cast<uintptr_t>( blockAlign ) );
-        return MemoryInternal::writeAllocHeader( reinterpret_cast<void*>( userAddr ), pRawPtr, size, tag );
+        return MemoryInternal::writeAllocationHeader( reinterpret_cast<void*>( userAddr ), pRawPtr, size, tag );
 #endif // SW_SHIPPING
     }
 
@@ -214,7 +224,7 @@ namespace sw
         if ( pRawPtr == nullptr )
             return nullptr;
 
-        return MemoryInternal::writeAllocHeader( static_cast<utf8*>( pRawPtr ) + sizeof( AllocHeader ), pRawPtr, size, tag );
+        return MemoryInternal::writeAllocationHeader( static_cast<utf8*>( pRawPtr ) + sizeof( AllocHeader ), pRawPtr, size, tag );
 #endif // SW_SHIPPING
     }
 
@@ -229,7 +239,7 @@ namespace sw
 #if defined( SW_SHIPPING )
         MemoryBackend::free( pPointer );
 #else  // SW_SHIPPING
-        void* pRawPtr = MemoryInternal::releaseAllocHeader( pPointer );
+        void* pRawPtr = MemoryInternal::releaseAllocationHeader( pPointer );
         if ( pRawPtr != nullptr )
             MemoryBackend::free( pRawPtr );
         else
@@ -237,21 +247,61 @@ namespace sw
 #endif // SW_SHIPPING
     }
 
+#if defined( SW_SHIPPING )
+    void* Memory::reallocate( void* pBlock, size_t newSize )
+    {
+        return MemoryBackend::reallocate( pBlock, newSize );
+    }
+
+    size_t Memory::getAllocationSize( const void* pBlock )
+    {
+        return MemoryBackend::getUsableSize( pBlock ); // nullptr 은 0 이다
+    }
+
     size_t Memory::getAllocationHeaderSize()
     {
-#if defined( SW_SHIPPING )
         return 0;
-#else
-        return sizeof( AllocHeader );
-#endif
     }
+#else  // SW_SHIPPING
+    void* Memory::reallocate( void* pBlock, size_t newSize )
+    {
+        if ( newSize == 0 )
+        {
+            free( pBlock );
+            return nullptr;
+        }
+        if ( pBlock == nullptr )
+            return allocate( newSize );
+        const AllocHeader* pHeader = MemoryInternal::findAllocationHeader( pBlock );
+        if ( pHeader == nullptr )
+            return nullptr;
+        // 헤더의 기록(콜 스택 · 스탬프)은 블록마다라 백엔드의 제자리 늘리기를 쓰지 않고 새 블록으로 옮긴다.
+        void* pNewBlock = allocate( newSize, pHeader->_tag );
+        if ( pNewBlock == nullptr )
+            return nullptr;
+        copy( pNewBlock, pBlock, MathUtil::min( pHeader->_size, newSize ) );
+        free( pBlock );
+        return pNewBlock;
+    }
+
+    size_t Memory::getAllocationSize( const void* pBlock )
+    {
+        const AllocHeader* pHeader = pBlock != nullptr ? MemoryInternal::findAllocationHeader( pBlock ) : nullptr;
+        return pHeader != nullptr ? pHeader->_size : 0;
+    }
+
+    size_t Memory::getAllocationHeaderSize()
+    {
+        return sizeof( AllocHeader );
+    }
+#endif // SW_SHIPPING
 
     bool Memory::isInCRTHeap()
     {
         return MemoryBackend::isInCRTHeap();
     }
 
-    Memory::AllocationObserverSubscription Memory::registerAllocationObserver( [[maybe_unused]] const MemoryAllocationObserver* pObserver )
+    Memory::AllocationObserverSubscription Memory::registerAllocationObserver( [[maybe_unused]] const MemoryAllocationHook* pObserver )
     {
 #if defined( SW_SHIPPING )
         return {}; // 배포본은 블록 헤더가 없어 알릴 길이 없다
@@ -315,10 +365,7 @@ namespace sw
             return 1;
         return std::memcmp( pLhs, pRhs, size );
     }
-} // namespace sw
 
-namespace sw
-{
     AllocationTracker::AllocationTracker()
         : _trackerID{ s_nextTrackerID.fetch_add( 1, std::memory_order_relaxed ) + 1 }
     {

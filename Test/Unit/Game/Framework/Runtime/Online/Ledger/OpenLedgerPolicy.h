@@ -11,8 +11,19 @@ namespace sw::test
     class OpenLedgerPolicy final : public ILedgerPolicy
     {
     public:
+        static constexpr const utf8* kInstanceOnlyAsset = "item.instance_only"; ///< 개체로만 발행하는 자산(장비)
+
         int64 getBalanceCap( string_view /*assetID*/ ) const override { return 0; }
         bool  isTransferable( string_view /*assetID*/ ) const override { return true; }
+        bool  needsInstance( string_view assetID ) const override { return assetID == kInstanceOnlyAsset; }
+        /** @brief 기본 상태의 개체 `item.instance_only-<seed 16 진>` 입니다. */
+        [[nodiscard]] optional<LedgerItem> issueItem( string_view assetID, uint64 seed ) const override
+        {
+            const optional<LedgerAssetID> instanceID = LedgerAssetID::makeItemInstance( "instance_only", seed );
+            if ( needsInstance( assetID ) == false || instanceID.has_value() == false )
+                return nullopt;
+            return LedgerItem{ *instanceID, {} };
+        }
 
         /** @brief 테스트가 함께 쓰는 하나입니다. 상태가 없어 저장소 스레드와 나눠도 된다. */
         static const ILedgerPolicy& get()

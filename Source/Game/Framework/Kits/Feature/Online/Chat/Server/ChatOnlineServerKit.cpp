@@ -15,6 +15,9 @@
 #include "Game/Framework/Runtime/Online/Server/OnlineServerKit.h"
 #include "Game/Framework/Runtime/Online/Service/Server/OnlineServiceHost.h"
 
+#include "sw/config/ScriptReadMembers/ChatKitConfig.gen.h" // 스크립트가 쓰는 멤버 이름을 바꾸면 여기서 컴파일이 멈춘다
+#include "sw/config/ScriptReadMembers/ChatWordFilter.gen.h"
+
 // 채팅 키트의 서버 조립 — 채팅 서비스와 바인딩을 만든다. 표시 이름과 접속 여부는 계정 키트(필수), 다른 서버 귓속말은 접속 상태, 차단은 친구 키트의 차단 목록을 받는다.
 // 길드와 파티 채널의 멤버 창(`IGroupChannelMembership`)을 문맥에 내놓는다. 친구 키트(길드)와 매칭 키트(파티)가 자기 이벤트에서 부른다.
 // 설정은 `ChatKitConfig` 이다.
@@ -40,7 +43,9 @@ namespace sw
                     return;
                 const string            channelID = makeChannelID( kind, groupID );
                 const ChatServiceResult result    = _pService->addMember( accountID, channelID, now );
-                if ( result != ChatResult::Ok )
+                // 이 서버에 접속하지 않은 길드원은 들어올 때 길드가 다시 넣는다(`GuildEvent::Kind::MemberAttached`) — 접속하지 않은 신청자를 승인하는 보통 일이다.
+                const bool bAddedOnAttach = kind == GroupChannelKind::Guild && result == ChatResult::TargetOffline;
+                if ( result != ChatResult::Ok && bAddedOnAttach == false )
                 {
                     SW_LOG_WARNING_ID( "ChatOnlineServerKit.ChatAccountNotAdded", "Chat: account %# was not added to %# (result %#, error %#)", accountID, channelID.c_str(), static_cast<int32>( result._result ),
                                        static_cast<int32>( result._errorCode ) );
@@ -53,10 +58,10 @@ namespace sw
                     _pService->removeGroupMember( accountID, makeChannelID( kind, groupID ) ); // 그 계정이 다른 서버에 접속해 있어도 빠진다
             }
 
-            void refreshSanction( AccountID accountID ) override
+            void invalidateSanctionCache( AccountID accountID ) override
             {
                 if ( _pService != nullptr )
-                    _pService->refreshSanction( accountID );
+                    _pService->invalidateSanctionCache( accountID );
             }
 
         private:
@@ -164,9 +169,6 @@ namespace sw
             AccountDeletionHookMember<ChatLogic, &ChatLogic::deleteAccountWithQueue, ChatLogic::kAccountDeletionHookVersion> _accountDeletionHook;
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
-    SW_REGISTER_ONLINE_SERVER_KIT( ChatOnlineServerKit, OnlineServerKitName::kChat );
+    SW_GAME_REGISTER_ONLINE_SERVER_KIT( ChatOnlineServerKit, OnlineServerKitName::kChat );
 } // namespace sw

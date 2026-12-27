@@ -4,12 +4,13 @@
 
 #include "Core/String/fixed_string.h"
 
-#include "Engine/Data/Serialization/JSON/JSONDocument.h"
+#include "Engine/Data/Serialization/JSON/JSONFields.h"
 
 #include "Game/Framework/Kits/Feature/Online/Account/Server/LoginTicketAuthority.h"
 #include "Game/Framework/Kits/Feature/Online/Account/Server/Platform/IPlatformLoginProvider.h"
 #include "Game/Framework/Kits/Feature/Online/Account/Server/Platform/PlatformLoginProviderConfig.h"
 #include "Game/Framework/Kits/Feature/Online/Account/Server/Platform/AppleLoginProvider.h"
+#include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/OnlineProviderFile.h"
 
 #include "Framework/TestCaseRegistration.h"
 
@@ -23,9 +24,9 @@ namespace
     {
         [[nodiscard]] static bool readProvider( string_view text, PlatformLoginProviderConfig& outSettings )
         {
-            JSONDocument document;
-            SW_EXPECT_TRUE( document.tryParse( text ) );
-            const expected<void> read = PlatformLoginProviderConfig::readEntry( document.getRoot(), outSettings );
+            const auto [entry, bEntryRead] = JSONFields::readText<OnlineProviderEntry>( text, "entry" );
+            SW_EXPECT_TRUE( bEntryRead );
+            const expected<void> read = PlatformLoginProviderConfig::readEntry( entry, outSettings );
             SW_EXPECT_TRUE( read.has_value() || read.error().message().empty() == false ); // 실패면 까닭이 있다
             return read.has_value();
         }
@@ -86,8 +87,8 @@ SW_TEST_CASE( PlatformLoginProviderConfigTest, ReadsEachKind )
 {
     {
         PlatformLoginProviderConfig settings;
-        SW_REQUIRE_TRUE( AccountConfigTestUtil::readProvider( R"({"name":"google","kind":"Oidc","issuer":"https://i","jwksUrl":"https://j","clientIds":["a","b"],"requireNonce":true})", settings ) );
-        SW_EXPECT_TRUE( settings._kind == PlatformLoginProviderKind::Oidc );
+        SW_REQUIRE_TRUE( AccountConfigTestUtil::readProvider( R"({"name":"google","kind":"OIDC","issuer":"https://i","jwksUrl":"https://j","clientIds":["a","b"],"requireNonce":true})", settings ) );
+        SW_EXPECT_TRUE( settings._kind == PlatformLoginProviderKind::OIDC );
         SW_EXPECT_EQUAL( string( "sub" ), settings._subjectPath );
         SW_EXPECT_EQUAL( size_t( 2 ), settings._listClientID.size() );
         SW_EXPECT_TRUE( settings._bRequireNonce == SW_TRUE );
@@ -125,12 +126,12 @@ SW_TEST_CASE( PlatformLoginProviderConfigTest, RefusesBrokenEntries )
     SW_EXPECT_LOG( "JSONFields.RequiredFieldMissing" );
     SW_EXPECT_LOG( "JSONFields.ValueUnreadable" );
     for ( const utf8* pText : {
-              R"({"name":"google","kind":"Oidc","issuer":"https://i","jwksUrl":"https://j","clientIds":["a"],"typo":1})",
-              R"({"name":"google","kind":"Oidc","issuer":"https://i","jwksUrl":"https://j","clientIds":["a"],"ticketParam":"ticket"})", // TicketQuery 의 키다
+              R"({"name":"google","kind":"OIDC","issuer":"https://i","jwksUrl":"https://j","clientIds":["a"],"typo":1})",
+              R"({"name":"google","kind":"OIDC","issuer":"https://i","jwksUrl":"https://j","clientIds":["a"],"ticketParam":"ticket"})", // TicketQuery 의 키다
               R"({"name":"google","kind":"saml"})",
               R"({"name":"google","kind":"oidc","issuer":"https://i","jwksUrl":"https://j","clientIds":["a"]})", // 열거자 이름은 철자 그대로다
-              R"({"name":"google","kind":"Oidc","issuer":"https://i","jwksUrl":"https://j"})",
-              R"({"name":"google","kind":"Oidc","jwksUrl":"https://j","clientIds":["a"]})",
+              R"({"name":"google","kind":"OIDC","issuer":"https://i","jwksUrl":"https://j"})",
+              R"({"name":"google","kind":"OIDC","jwksUrl":"https://j","clientIds":["a"]})",
               R"({"name":"Google","kind":"AccessTokenProfile","profileUrl":"https://p"})",
               R"({"name":"","kind":"AccessTokenProfile","profileUrl":"https://p"})",
               R"({"name":"averyveryverylongname","kind":"AccessTokenProfile","profileUrl":"https://p"})",
@@ -142,7 +143,7 @@ SW_TEST_CASE( PlatformLoginProviderConfigTest, RefusesBrokenEntries )
               R"({"name":"steam","kind":"TicketQuery","profileUrl":"https://q","ticketParam":"ticket","keyParam":"key","keySecretEnvironment":"K","resultPath":"r","resultValue":"OK"})",
               R"({"name":"steam","kind":"TicketQuery","profileUrl":"https://q","ticketParam":"ticket","keyParam":"key","keySecretEnvironment":"K","identityParam":"identity","identity":"a&b","resultPath":"r","resultValue":"OK"})",
               R"({"name":"apple","kind":"AppleSignIn","issuer":"https://i","jwksUrl":"https://j","clientIds":["a"],"teamId":"T","keySecretEnvironment":"K"})",
-              R"({"name":"google","kind":"Oidc","issuer":"https://i","jwksUrl":"https://j","clientIds":["a"],"requireNonce":"maybe"})",
+              R"({"name":"google","kind":"OIDC","issuer":"https://i","jwksUrl":"https://j","clientIds":["a"],"requireNonce":"maybe"})",
           } )
     {
         PlatformLoginProviderConfig settings;
@@ -157,7 +158,7 @@ SW_TEST_CASE( PlatformLoginProviderConfigTest, RefusesBrokenEntries )
 SW_TEST_CASE( PlatformLoginProviderConfigTest, URLsAreCheckedWhenRead )
 {
     for ( const utf8* pText : {
-              R"({"name":"google","kind":"Oidc","issuer":"https://i","jwksUrl":"http://j","clientIds":["a"]})",
+              R"({"name":"google","kind":"OIDC","issuer":"https://i","jwksUrl":"http://j","clientIds":["a"]})",
               R"({"name":"kakao","kind":"AccessTokenProfile","profileUrl":"http://p","audiencePath":"app_id","clientIds":["1"]})",
               R"({"name":"apple","kind":"AppleSignIn","issuer":"https://i","jwksUrl":"https://j","clientIds":["a"],"teamId":"T","signingKeyId":"S","keySecretEnvironment":"K","tokenUrl":"http://t"})",
               R"({"name":"apple","kind":"AppleSignIn","issuer":"https://i","jwksUrl":"https://j","clientIds":["a"],"teamId":"T","signingKeyId":"S","keySecretEnvironment":"K","revokeUrl":"ftp://r"})",

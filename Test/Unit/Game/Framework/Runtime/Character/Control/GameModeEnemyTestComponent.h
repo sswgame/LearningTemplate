@@ -11,7 +11,7 @@
 
 #include "Engine/Base/FormatDesc.h"
 #include "Engine/World/Object/Component/SceneComponent.h"
-#include "Engine/World/Object/GameObject/DerivedKey.h"
+#include "Engine/World/Object/GameObject/SpawnedChildKey.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
@@ -54,7 +54,7 @@ namespace sw
 
         SW_DECLARE_STATE_IO_IN_PLACE()
         {
-            io.header( FormatDesc{ "TGBC" } );
+            io.header( StateFormatDesc{ "TGBC" } );
             io.value( _tickCount );
         }
 
@@ -70,7 +70,7 @@ namespace sw
     };
 
     /**
-     * @brief 디렉터가 아닌 주인(외형 부품 · 절단 조각 · 플레이어 몸을 세우는 쪽)의 모양입니다. 시작할 때 몸 하나를 파생으로 세우고(`Component::spawnDerived`) 꾸민다.
+     * @brief 디렉터가 아닌 주인(외형 부품 · 절단 조각 · 플레이어 몸을 세우는 쪽)의 모양입니다. 시작할 때 몸 하나를 파생으로 세우고(`Component::spawnChild`) 꾸민다.
      * @details 몸 상태를 싣지 않는다. 키 복원이 이 주인을 다시 시작하면 같은 열쇠로 다시 세우고, 몸 상태는 상태 코덱이 이 오브젝트의 바이트로 실어 꾸미기 뒤에 입힌다.
      */
     REFLECT( HideInMenu )
@@ -168,7 +168,7 @@ namespace sw
         }
         void serializeGameState( StateIO& io ) override
         {
-            io.header( FormatDesc{ "TGME" } );
+            io.header( StateFormatDesc{ "TGME" } );
             io.end();
         }
         void updateGame( GameSeconds frameTime ) override { (void)frameTime; }
@@ -179,7 +179,7 @@ namespace sw
             {
                 const uint32      number = _listEnemyNumber[_listEnemy.size()];
                 const float32     height = static_cast<float32>( number );
-                GameObject* const pEnemy = spawnPrefab( manager, _enemyPrefab, DerivedKey::make( kEnemySpawnKind, number ), "Enemy", _pool );
+                GameObject* const pEnemy = spawnPrefab( manager, _enemyPrefab, SpawnedChildKey::make( kEnemySpawnKind, number ), "Enemy", _pool );
                 SceneComponent*   pRoot  = pEnemy != nullptr ? pEnemy->getPrimarySceneComponent() : nullptr;
                 if ( pRoot != nullptr )
                     pRoot->setWorldPosition( float3{ 0.3f * height, 1.0f + 1.2f * height, 0.0f } ); // 서로 부딪히게 쌓는다
@@ -188,11 +188,11 @@ namespace sw
                 _listEnemy.push_back( pEnemy != nullptr ? pEnemy->getHandle() : GameObjectHandle{} );
                 if ( _controllerPrefab.empty() )
                     continue;
-                GameObject* const pController = spawnPrefab( manager, _controllerPrefab, DerivedKey::make( kControllerSpawnKind, number ), "Controller", _pool );
+                GameObject* const pController = spawnPrefab( manager, _controllerPrefab, SpawnedChildKey::make( kControllerSpawnKind, number ), "Controller", _pool );
                 _listController.push_back( pController != nullptr ? pController->getHandle() : GameObjectHandle{} );
             }
             if ( _bEffectPending == SW_TRUE )
-                (void)spawnPrefab( manager, _effectPrefab, DerivedKey::make( kEffectSpawnKind, 0 ), "Effect" );
+                (void)spawnPrefab( manager, _effectPrefab, SpawnedChildKey::make( kEffectSpawnKind, 0 ), "Effect" );
             _bEffectPending = SW_FALSE;
         }
         void onViewsDespawned() override

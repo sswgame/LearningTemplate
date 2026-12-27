@@ -1,7 +1,0 @@
-<Prefab formatVersion="0" name="TamedController">
-	<GameObject _schemaVersion="0" _name="TamedController" _bActive="true">
-		<_listComponent>
-			<TamedFollowerAIControllerComponent _localID="6170423982215531001" _componentName="TamedFollowerAIControllerComponent" _bActive="true" _behaviorTree="dev/ai/tamed_follower.bt.xml" _arriveDistance="1.2" />
-		</_listComponent>
-	</GameObject>
-</Prefab>

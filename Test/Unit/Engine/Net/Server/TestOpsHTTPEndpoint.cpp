@@ -1,7 +1,7 @@
 #include "pch.h"
 
 #include "Core/Concurrency/ScopedLock.h"
-#include "Core/Concurrency/atomic.h"
+#include "Core/Base/atomic.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/Concurrency/thread.h"
 #include "Core/String/StringUtil.h"
@@ -20,8 +20,6 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Framework/TestWait.h"
 #include "Unit/Foundation/Network/LoopbackStreamNetwork.h"
-
-#include <thread>
 
 SW_TEST_FILE_BEGIN( TestOpsHTTPEndpoint )
 
@@ -197,10 +195,10 @@ SW_TEST_CASE( OpsHTTPEndpointTest, HostMustNameThisMachineOnALoopbackBind )
     host._name               = "Host";
     host._value              = "gameserver.internal:9100";
     HTTPServerResponse privateBind;
-    OpsHTTPEndpoint::answer( request, NetAddress::make( 10, 1, 2, 3, 9100 ), metrics, &health, MonotonicNanoseconds{}, {}, privateBind );
+    OpsHTTPEndpoint::respond( request, NetAddress::make( 10, 1, 2, 3, 9100 ), metrics, &health, MonotonicNanoseconds{}, {}, privateBind );
     SW_EXPECT_EQUAL( HTTPConstant::kStatusOk, privateBind._statusCode );
     HTTPServerResponse loopbackBind;
-    OpsHTTPEndpoint::answer( request, NetAddress::makeLoopback( 9100 ), metrics, &health, MonotonicNanoseconds{}, {}, loopbackBind );
+    OpsHTTPEndpoint::respond( request, NetAddress::makeLoopback( 9100 ), metrics, &health, MonotonicNanoseconds{}, {}, loopbackBind );
     SW_EXPECT_EQUAL( HTTPConstant::kStatusMisdirectedRequest, loopbackBind._statusCode );
 }
 
@@ -319,7 +317,8 @@ SW_TEST_CASE( OpsHTTPEndpointTest, ServesHealthOverARealSocketOnThisMachine )
     SW_REQUIRE_TRUE( serverTransport != nullptr && clientTransport != nullptr );
     MetricRegistry        metrics;
     ServiceHealthRegistry health{ Duration::fromSeconds( 10 ) };
-    OpsHTTPEndpoint       endpoint{ SystemMonotonicClock::get() }; // 실제 소켓을 기다린다
+    const SystemMonotonicClock clock{}; // 실제 소켓을 기다린다
+    OpsHTTPEndpoint            endpoint{ clock };
     OpsHTTPProbe          probe;
     OpsHTTPEndpointDesc   opsSettings;
     SW_EXPECT_TRUE( opsSettings._bindAddress == NetAddress::makeLoopback( 9100 ) ); // 기본은 이 기계만

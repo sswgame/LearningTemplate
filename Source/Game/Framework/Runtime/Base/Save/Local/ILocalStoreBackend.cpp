@@ -6,7 +6,7 @@
 
 namespace sw
 {
-    bool LocalStoreRequest::makeInvalidCompletion( const LocalStoreRequest& request, LocalStoreCompletion& outCompletion )
+    bool LocalStoreRequest::tryMakeInvalidCompletion( const LocalStoreRequest& request, LocalStoreCompletion& outCompletion )
     {
         bool bValid = false;
         switch ( request._operation )
@@ -37,7 +37,7 @@ namespace sw
     LocalStoreCompletion LocalStoreRequest::execute( LocalStoreRequest& request, ILocalStoreBackend& storage, const LocalSealContext& sealContext )
     {
         LocalStoreCompletion completion;
-        if ( makeInvalidCompletion( request, completion ) )
+        if ( tryMakeInvalidCompletion( request, completion ) )
             return completion;
         completion = makeCompletion( request, LocalStoreResult::Ok );
         switch ( request._operation )
@@ -59,8 +59,8 @@ namespace sw
                     vector<uint8> previousBody;
                     uint32        previousVersion = 0;
                     const bool    bRecovered      = storage.readPreviousSlot( request._slot, previousBytes ) == LocalStoreResult::Ok &&
-                                            LocalSealContext::open( sealContext, LocalStoreSeal::None, previousBytes.data(), previousBytes.size(), previousBody, previousVersion ) ==
-                                                LocalStoreResult::Ok;
+                                                    LocalSealContext::open( sealContext, LocalStoreSeal::None, previousBytes.data(), previousBytes.size(), previousBody, previousVersion ) ==
+                                                        LocalStoreResult::Ok;
                     if ( bRecovered )
                     {
                         SW_LOG_WARNING_ID( "LocalStore.ReadPreviousGeneration", "Local store slot '%#' is corrupt - read its previous generation instead (the last write is lost)",

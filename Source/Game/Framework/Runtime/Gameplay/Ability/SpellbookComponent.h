@@ -8,6 +8,7 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
 #include "Core/String/Name/hashed_string.h"
+#include "Core/Time/Countdown.h"
 
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
 #include "Engine/World/Object/Component/Component.h"
@@ -56,11 +57,44 @@ namespace sw
         Duration _duration{ Duration::zero() };
     };
 
+    /** @brief 외침의 단어 하나입니다. 배운 단어 수만큼의 단어가 나갑니다(스카이림의 힘의 말 — 단어가 늘수록 세고 오래 쉰다). */
+    REFLECT()
+    struct SW_GAME_API SpellShoutWord
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Required, Tooltip = "Effect id in the AbilityCatalog" )
+        hashed_string _effect{};
+        PROPERTY( Required, Tooltip = "SetByCaller name the value goes to" )
+        hashed_string _setByCaller{};
+        PROPERTY( Tooltip = "Value of the effect" )
+        float32 _value{ 0.0f };
+        PROPERTY( Units = s, Tooltip = "How long a lasting effect stays" )
+        Duration _duration{ Duration::zero() };
+        PROPERTY( Units = s, Min = 0.0, Tooltip = "Wait before any shout can be used again" )
+        Duration _cooldown{ Duration::zero() };
+    };
+
+    /** @brief 외침 하나입니다. 단어는 적은 순서로 배웁니다. */
+    REFLECT()
+    struct SW_GAME_API SpellShout
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Required, Tooltip = "Name the word wall teaches" )
+        hashed_string _id{};
+        PROPERTY( Name = "words" )
+        vector<SpellShoutWord> _listWord{};
+        PROPERTY( Tooltip = "Hit the nearest other ability system in range instead of the caster" )
+        bool _bOnOther{ false };
+    };
+
     /**
      * @class SpellbookComponent
      * @brief 제단 대화가 `spell.compose` 로 초안에 효과를 더하고 `spell.commit` 로 새깁니다. 새긴 주문은 `_castAction` 입력이 씁니다.
      * @details 비용은 효과마다 `_baseCost/10 * 크기^1.28 * 시간 * 0.15` 의 합이다(오블리비언 주문 제작의 식, 1 미만의 값은 1로 본다). 마나는 `_manaCostEffect` 가 뺀다.
-     *          shortcut: 새긴 주문은 하나다. 여러 칸과 고르기는 주문 화면이 생길 때 더한다.
+     *          단어 벽 대화가 `spell.learnWord` 로 외침의 단어를 하나씩 가르치고, `_shoutAction` 입력이 마지막으로 배운 외침을 외친다. 마나 대신 모든 외침이 함께 쓰는 재사용 대기가 있다.
+     *          shortcut: 새긴 주문은 하나이고 외침은 마지막에 배운 것이다. 여러 칸과 고르기는 주문 화면이 생길 때 더한다.
      */
     REFLECT( Category = "Gameplay", DisplayName = "Spellbook", Tooltip = "Composes spells from data ingredients and casts them for mana" )
     class SW_GAME_API SpellbookComponent : public Component
@@ -96,6 +130,19 @@ namespace sw
         float32 getDraftCount() const { return static_cast<float32>( _listDraft.size() ); }
         FUNCTION( Watch = "Spell.Count", Tooltip = "Effects in the inscribed spell" )
         float32 getSpellCount() const { return static_cast<float32>( _listSpell.size() ); }
+        /** @brief 외침 목록에 하나 더합니다(코드 · 테스트). 데이터는 `_listShout` 에 적습니다. */
+        void addShout( const SpellShout& shout ) { _listShout.push_back( shout ); }
+        /** @brief 외침 @p shoutID 의 다음 단어를 배우고 그 외침을 고릅니다. 모르는 외침이거나 다 배웠으면 false 입니다. */
+        bool learnWord( const hashed_string& shoutID );
+        /** @brief 고른 외침을 배운 단어 수만큼 외칩니다. 배운 것이 없거나 재사용 대기 중이거나 맞힐 상대가 없으면 false 입니다. */
+        bool shout();
+        /** @brief 재사용 대기를 흘립니다(틱). */
+        void advanceShoutCooldown( GameSeconds deltaTime ) { (void)_shoutCooldown.update( deltaTime ); }
+        FUNCTION( Watch = "Spell.WordCount", Tooltip = "Words learned of the chosen shout" )
+        float32 getWordCount() const { return static_cast<float32>( countWords( _chosenShout ) ); }
+        FUNCTION( Watch = "Spell.ShoutResting", Tooltip = "1 while no shout can be used again yet" )
+        bool isShoutResting() const { return _shoutCooldown.isActive(); }
+
         /** @brief 새긴 주문의 마나 비용입니다. */
         FUNCTION( Watch = "Spell.Cost", Tooltip = "Mana cost of the inscribed spell" )
         float32 getSpellCost() const;
@@ -103,6 +150,7 @@ namespace sw
     private:
         const SpellIngredient*  findIngredient( const hashed_string& ingredientID ) const;
         AbilitySystemComponent* findNearestOther() const;
+        int32                   countWords( const hashed_string& shoutID ) const;
 
     private:
         PROPERTY( Category = "Spell", DisplayName = "Ingredients", Tooltip = "Effects this caster can combine" )
@@ -118,6 +166,17 @@ namespace sw
         PROPERTY( DefaultName, Category = "Spell", DisplayName = "Mana Cost Effect", Tooltip = "Instant effect that adds the SetByCaller Data.Mana to the mana attribute" )
         hashed_string _manaCostEffect{ "GE_SpellManaCost" };
 
+        PROPERTY( Category = "Shout", DisplayName = "Shouts", Tooltip = "Shouts this caster can learn word by word" )
+        vector<SpellShout> _listShout{};
+        PROPERTY( Category = "Shout", DisplayName = "Shout Action", Tooltip = "Input action that shouts the chosen shout" )
+        hashed_string _shoutAction{};
+
+        PROPERTY( RuntimeState )
+        vector<hashed_string> _listLearnedWord{}; ///< 배운 단어마다 외침 id 하나
+        PROPERTY( RuntimeState )
+        hashed_string _chosenShout{};
+        PROPERTY( RuntimeState )
+        Countdown _shoutCooldown{};
         PROPERTY( RuntimeState )
         vector<SpellPart> _listDraft{};
         PROPERTY( RuntimeState )

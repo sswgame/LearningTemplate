@@ -109,11 +109,11 @@ namespace sw
             return;
         const UIInputRouter&  input        = _pUI->getInputRouter();
         const UIPointerState& pointer      = input.getPointerState();
-        const WidgetTree*     pHoverTree   = pointer.getHoverTree();
+        const WidgetTree*     pHoverTree   = pointer.findHoverTree();
         const bool            bPointerMode = input.getInputMode() == UIInputMode::Pointer;
 
         // 커서: 호버가 없으면 화살표. 화면이 커서를 숨기는 동안(잠금)은 입력 관리자가 적용을 미룬다.
-        InputSubsystem* pInputManager = input.getInputManager();
+        InputSubsystem* pInputManager = input.getInputSubsystem();
         if ( pInputManager != nullptr )
             pInputManager->setCursorShape( pHoverTree != nullptr ? resolveCursorShape( *pHoverTree, pointer.getHoverPath() ) : CursorShape::Arrow );
 
@@ -140,7 +140,7 @@ namespace sw
             clear();
     }
 
-    const utf8* UITooltipSubsystem::findGameInstanceState() const
+    const utf8* UITooltipSubsystem::findGameInstanceStateName() const
     {
         return _screen.isHeld() ? "a shown tooltip" : nullptr;
     }
@@ -187,9 +187,6 @@ namespace sw
         _screen.reset();
         _shownOwner = kInvalidWidgetID;
     }
-} // namespace sw
 
-namespace sw
-{
     SW_ENGINE_SUBSYSTEM( UITooltipSubsystem, Startup, engine::kDefaultSubsystemFactory );
 } // namespace sw

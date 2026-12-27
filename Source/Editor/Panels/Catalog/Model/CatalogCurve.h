@@ -33,10 +33,7 @@ namespace sw::editor
         string  _interpolation{};
         bool    _bValid{ false };
     };
-} // namespace sw::editor
 
-namespace sw::editor
-{
     struct CatalogGradient;
 
     /** @brief 곡선 하나입니다. */
@@ -67,7 +64,7 @@ namespace sw::editor
         /** @brief 읽은 키로 엔진 곡선을 짓습니다. 읽지 못한 키는 건너뜁니다. 정렬과 자동 접선을 마친 곡선입니다. */
         static FloatCurve makeFloatCurve( const CatalogCurve& curve );
         /** @brief 곡선의 값을 @p sampleCount 개 표본으로 냅니다(시각 0 ~ @p endTime). 키가 없으면 false 입니다. */
-        [[nodiscard]] static bool sample( const CatalogCurve& curve, float32 endTime, uint32 sampleCount, vector<float32>& outListValue );
+        [[nodiscard]] static bool trySample( const CatalogCurve& curve, float32 endTime, uint32 sampleCount, vector<float32>& outListValue );
         /** @brief 곡선의 마지막 키 시각입니다(1 보다 작으면 1). 표본 구간을 정한다. */
         static float32 computeEndTime( const CatalogCurve& curve );
         /**
@@ -89,10 +86,7 @@ namespace sw::editor
          */
         [[nodiscard]] static bool applyEditedCurve( CatalogDocument& inoutDocument, int32 curveElementIndex, const FloatCurve& edited );
     };
-} // namespace sw::editor
 
-namespace sw::editor
-{
     /** @brief 같은 부모 아래 네 채널이 다 있는 곡선 묶음입니다(`_curves` 의 인덱스). */
     struct CatalogGradient
     {

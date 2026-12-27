@@ -52,7 +52,7 @@ namespace sw::editor
          */
         const vector<const EditorPreferencesRegistration*>& refreshVisibleSections( const utf8* pFilterText );
         /** @brief 고른 섹션입니다. 없으면 nullptr 입니다. */
-        const EditorPreferencesRegistration* getSelected() const { return _pSelected; }
+        const EditorPreferencesRegistration* findSelected() const { return _pSelected; }
         /** @brief 목록에서 @p registration 을 고릅니다. */
         void selectSection( const EditorPreferencesRegistration& registration );
         /** @brief 지난 `refreshVisibleSections` 가 보인 섹션 수입니다. */

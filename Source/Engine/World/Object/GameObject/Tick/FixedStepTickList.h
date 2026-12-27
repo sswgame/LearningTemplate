@@ -18,7 +18,7 @@
  * [켜고 끄기]
  * 구성원은 등록 범위(`add` ~ `remove`, 빼기는 모든 그룹을 함께 뺀다)이고, 켜짐(`setEnabled`)은 값이라 구간을 지을 때 그때의 값만 본다. 바꾸는 쪽에서 지금 값과 견주어 일찍 돌아가지
  * 않으므로 "끄기를 미루고 켜기는 같다고 버림" 같은 늦은 비교 결함이 없다. 그룹을 도는 중에 바꾸면 그 그룹의 구간은 그대로 끝까지 돌고, 다음 그룹부터 맞다.
- * 구간이 날 포인터를 들고 돌므로 `run` 은 콜백 동결(`StructuralFreezeScope`) 안에서만 부른다. 훅이 컴포넌트를 지우면 삭제 대기로 남았다가 파괴 단계에서 빠진다.
+ * 구간이 날 포인터를 들고 돌므로 `run` 은 콜백 동결(`ScopedStructuralFreeze`) 안에서만 부른다. 훅이 컴포넌트를 지우면 삭제 대기로 남았다가 파괴 단계에서 빠진다.
  * 계층 활성으로 빼지 않는다. 물리는 꺼진 컴포넌트에서도 프레임 시작 훅으로 백엔드 객체를 놓는다. 매니저의 비우기도 따로 비우지 않는다.
  * 구성원은 컴포넌트의 등록 · 해제가 넣고 빼므로, 오브젝트를 지우는 길이 해제에서 빼 간다.
  *
@@ -38,7 +38,7 @@
 namespace sw
 {
     class Component;
-    class StructuralFreezeScope;
+    class ScopedStructuralFreeze;
     enum class TickPhase : uint8;
 
     /** @class FixedStepTickList @brief 고정 스텝 그룹의 구성원 · 일괄 구간입니다. 파일 머리말 참고. */
@@ -63,15 +63,15 @@ namespace sw
          * @details 서명은 `void ( T::* )( const FixedStepContext& )` 여야 컴파일된다(`FixedStepMethodClass`). 반환은 `addFunction` 과 같다.
          */
         template <auto TMethod>
-        bool add( Component& component, FixedStepGroup group, TickPhase phase )
+        bool add( Component& component, FixedStepGroup group, TickPhase phase, FixedStepScope scope = FixedStepScope::OwnerClock )
         {
-            return addFunction( component, group, phase, &runFixedStepBatch<TMethod> );
+            return addFunction( component, group, phase, &FixedStepContext::runBatch<TMethod>, scope );
         }
         /**
          * @brief @p component 의 그룹 @p group 함수를 @p pFunction 으로 둡니다. 처음이면 단계 @p phase 의 끝에 켜진 구성원으로 넣습니다.
          * @return 넣었으면 true. 그 그룹이 이미 있거나, 이미 다른 단계의 구성원이면(오류를 남긴다) false 입니다.
          */
-        bool addFunction( Component& component, FixedStepGroup group, TickPhase phase, FixedStepBatchFunction pFunction );
+        bool addFunction( Component& component, FixedStepGroup group, TickPhase phase, FixedStepBatchFunction pFunction, FixedStepScope scope = FixedStepScope::OwnerClock );
         /** @brief @p component 가 그룹 @p group 에 등록했으면 true 입니다(진단 · 테스트). */
         bool isRegistered( const Component& component, FixedStepGroup group ) const;
         /** @brief @p component 를 모든 그룹에서 뺍니다. 그 단계의 끝 구성원이 그 자리로 옵니다. 없으면 아무것도 하지 않습니다(false). */
@@ -85,7 +85,7 @@ namespace sw
          * @param freeze 열려 있는 콜백 동결 — 이것 없이는 부를 수 없다(파일 머리말)
          * @return 부른 구성원 수입니다.
          */
-        uint32 run( FixedStepGroup group, const FixedStepContext& context, const StructuralFreezeScope& freeze );
+        uint32 run( FixedStepGroup group, const FixedStepContext& context, const ScopedStructuralFreeze& freeze );
 
         /** @brief 구성원의 자리입니다(`_arrListMember[_bucket][_index]`). 테스트가 자리 표를 `readReference` 로 읽으려고 이름을 쓴다. */
         struct Location
@@ -100,6 +100,7 @@ namespace sw
         {
             Component*                                        _pComponent{ nullptr };
             EnumArray<FixedStepGroup, FixedStepBatchFunction> _arrFunction{}; ///< 등록하지 않은 그룹은 nullptr
+            FixedStepScope                                    _scope{ FixedStepScope::OwnerClock };
             uint8                                             _bEnabled{ SW_TRUE };
         };
         /** @brief 그룹 구간 하나입니다 — `_arrListComponent[group]` 의 `[_start, _start + _count)` 에 함수 하나를 부른다. */
@@ -108,6 +109,7 @@ namespace sw
             FixedStepBatchFunction _pFunction{ nullptr };
             uint32                 _start{ 0 };
             uint32                 _count{ 0 };
+            FixedStepScope         _scope{ FixedStepScope::OwnerClock };
         };
 
         /** @brief 낡았으면 모든 그룹의 구간을 다시 짓습니다. */

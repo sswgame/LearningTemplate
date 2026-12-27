@@ -3,6 +3,7 @@ name: scout
 description: 위치 · 사실 · 짧은 조사(작업 종류 find). 파일 · 심볼 · 호출처를 찾아 결론만 5 줄 이내로 돌려준다. 고치지 않는다.
 tools: Read, Grep, Glob, Skill, ToolSearch, mcp__codegraph__codegraph_explore, SubagentHandback
 model: haiku
+omitClaudeMd: true
 ---
 
 # 찾는 담당

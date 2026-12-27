@@ -1,0 +1,28 @@
+<Prefab formatVersion="0" name="ArenaCompanion">
+	<GameObject _schemaVersion="0" _name="ArenaCompanion" _bActive="true">
+		<_listComponent>
+			<MeshComponent _localID="5201000000000000001" _componentName="MeshComponent" _bActive="true" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="1.8,1.8,1.8"
+			               _meshID="guid:29d96fad084c461263603103acb96bf4" _materialPath="guid:dbd65db778768cf619dfcefae9bef66b" _boundsRadius="0.866" _bVisible="true" />
+			<AbilitySystemComponent _localID="5201000000000000002" _componentName="AbilitySystemComponent" _bActive="true" _healthAttribute="Health" _maxHealthAttribute="MaxHealth"
+			                        _damageNumberOffset="0,0.6,0" _bShowDamageNumbers="true" />
+			<PawnComponent _localID="5201000000000000003" _componentName="PawnComponent" _bActive="true" _moveAction="Move" _lookAction="None" _upAction="None" _aiControllerPrefab="" _autoPossess="None">
+				<_listButton>
+					<item>Arena.Melee</item>
+					<item>Arena.Assist</item>
+				</_listButton>
+				<_listAnalog />
+			</PawnComponent>
+			<ArenaUnitComponent _localID="5201000000000000004" _componentName="ArenaUnitComponent" _bActive="true" _gameMode="0" _kind="Companion" _facingMode="ControlYaw">
+				<_listAbilityButton>
+					<ArenaAbilityButton _button="Arena.Melee" _inputID="1" />
+				</_listAbilityButton>
+			</ArenaUnitComponent>
+			<CharacterGrowthComponent _localID="5201000000000000007" _componentName="CharacterGrowthComponent" _bActive="true" _levelEffect="GE_HeroGrowth">
+				<_levelCurve _linear="10" _maxLevel="10" />
+			</CharacterGrowthComponent>
+			<CharacterEquipmentComponent _localID="5201000000000000008" _componentName="CharacterEquipmentComponent" _bActive="true" _bagSlotCount="8" />
+			<ArenaSquashOnDeathComponent _localID="5201000000000000005" _componentName="ArenaSquashOnDeathComponent" _bActive="true" _minSquashRatio="0.05" />
+			<NavMeshModifierComponent _localID="5201000000000000006" _componentName="NavMeshModifierComponent" _bActive="true" _areaName="" _bIgnoreFromBuild="true" />
+		</_listComponent>
+	</GameObject>
+</Prefab>

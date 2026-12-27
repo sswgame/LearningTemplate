@@ -9,7 +9,7 @@
 #include "Core/Container/vector.h"
 #include "Core/String/Name/hashed_string.h"
 
-#include "Game/Framework/Runtime/Gameplay/Progression/LiveProgress.h"
+#include "Game/Framework/Runtime/Gameplay/Progression/PeriodicProgress.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 
@@ -26,10 +26,7 @@ namespace sw
         PROPERTY()
         vector<hashed_string> _listChapter{};
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 파티 대화 하나입니다. 참가자가 모두 파티에 있고 챕터를 모두 마쳤으면 한 번 나옵니다. */
     REFLECT()
     struct SW_GAME_API PartyChatDef
@@ -43,10 +40,7 @@ namespace sw
         PROPERTY()
         vector<hashed_string> _listChapter{};
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief `StoryRoster` 의 데이터입니다. */
     REFLECT()
     struct SW_GAME_API StoryRules
@@ -60,10 +54,7 @@ namespace sw
 
         const StoryCharacterDef* findCharacter( const hashed_string& id ) const;
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 주인공들의 진행 상태입니다. */
     REFLECT()
     class SW_GAME_API StoryRoster

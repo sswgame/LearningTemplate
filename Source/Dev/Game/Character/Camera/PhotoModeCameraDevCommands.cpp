@@ -24,22 +24,35 @@ namespace sw
         struct PhotoModeCameraDevCommandsInternal
         {
             /**
-             * @brief 화면 시점을 모는 디렉터(`CameraDirectorComponent::findViewDirector` — 씬에 하나)입니다. @p bInPhotoMode 이면 포토 모드가 켜져 있을 때만 냅니다.
+             * @brief 인자(없으면 0 번)의 플레이어 화면 시점을 모는 디렉터(`CameraDirectorComponent::findViewDirector`)입니다. @p bInPhotoMode 이면 포토 모드가 켜져 있을 때만 냅니다.
              * @details 매니저가 있는 게임(사격장 · 서부 평원)은 디렉터가 뷰 타깃에 있고 매니저가 그 포즈를 화면 카메라로 옮긴다(언리얼 PlayerCameraManager 의 뷰 타깃).
              */
-            static CameraDirectorComponent* findDirector( bool bInPhotoMode )
+            static CameraDirectorComponent* findDirector( uint32 playerIndex, bool bInPhotoMode )
             {
-                const GameObjectManager* pManager  = engine::findActiveObjectManager();
-                CameraDirectorComponent* pDirector = pManager != nullptr ? CameraDirectorComponent::findViewDirector( *pManager ) : nullptr;
+                const GameObjectManager* pManager  = engine::ActiveSceneUtil::findActiveObjectManager();
+                CameraDirectorComponent* pDirector = pManager != nullptr ? CameraDirectorComponent::findViewDirector( *pManager, playerIndex ) : nullptr;
                 if ( pDirector == nullptr )
                     return nullptr;
                 const bool bWrongMode = bInPhotoMode && pDirector->isInPhotoMode() == false;
                 return bWrongMode ? nullptr : pDirector;
             }
 
-            static DevCommandResult runOn( const vector<string>& /*listArgument*/ )
+            /** @brief 선택 인자 `[playerIndex]` 를 읽습니다. 없으면 0, 읽지 못하면 값이 없습니다. */
+            static optional<uint32> readPlayerIndex( const vector<string>& listArgument )
             {
-                CameraDirectorComponent* pDirector = findDirector( false );
+                int32      playerIndex = 0;
+                const bool bInvalid    = listArgument.empty() == false && DevCommandRegistrySubsystem::readIntArgument( listArgument[0], 0, MathUtil::kMaxInt32, playerIndex ) == false;
+                if ( bInvalid )
+                    return nullopt;
+                return static_cast<uint32>( playerIndex );
+            }
+
+            static DevCommandResult runOn( const vector<string>& listArgument )
+            {
+                const optional<uint32> playerIndex = readPlayerIndex( listArgument );
+                if ( playerIndex.has_value() == false )
+                    return DevCommandFailure::invalidArguments();
+                CameraDirectorComponent* pDirector = findDirector( *playerIndex, false );
                 // 켜졌는지는 감시 값 `PhotoMode.Active` 가 낸다.
                 if ( pDirector == nullptr )
                     return DevCommandFailure::make( "photo mode: no game camera director in the active scene" );
@@ -50,9 +63,12 @@ namespace sw
                 return DevCommandReply::ok( "photo mode: on (game paused)" );
             }
 
-            static DevCommandResult runOff( const vector<string>& /*listArgument*/ )
+            static DevCommandResult runOff( const vector<string>& listArgument )
             {
-                CameraDirectorComponent* pDirector = findDirector( true );
+                const optional<uint32> playerIndex = readPlayerIndex( listArgument );
+                if ( playerIndex.has_value() == false )
+                    return DevCommandFailure::invalidArguments();
+                CameraDirectorComponent* pDirector = findDirector( *playerIndex, true );
                 if ( pDirector == nullptr )
                     return DevCommandReply::ok( "photo mode: already off" );
                 pDirector->exitPhotoMode();
@@ -61,6 +77,6 @@ namespace sw
         };
     } // namespace
 
-    SW_DEV_COMMAND( PhotoOn, "photo.on", "photo.on", "Pause the game and fly a free camera from the current view (photo mode)", &PhotoModeCameraDevCommandsInternal::runOn );
-    SW_DEV_COMMAND( PhotoOff, "photo.off", "photo.off", "Leave photo mode and restore the game camera and time", &PhotoModeCameraDevCommandsInternal::runOff );
+    SW_DEV_COMMAND( PhotoOn, "photo.on", "photo.on [playerIndex]", "Pause the game and fly a free camera from the player's current view (photo mode)", &PhotoModeCameraDevCommandsInternal::runOn );
+    SW_DEV_COMMAND( PhotoOff, "photo.off", "photo.off [playerIndex]", "Leave photo mode and restore the game camera and time", &PhotoModeCameraDevCommandsInternal::runOff );
 } // namespace sw

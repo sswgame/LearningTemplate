@@ -10,13 +10,15 @@
 #include "Engine/Base/WorldOrigin.h"
 #include "Engine/Data/Asset/AssetRef.h"
 #include "Engine/Platform/Input/Map/GameInputView.h"
+#include "Engine/Rendering/VFX/VFXEffectDef.h"
+#include "Engine/Rendering/VFX/VFXEffectPoolSubsystem.h"
 #include "Engine/Rendering/Visual/Component/InstancedMeshComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 #include "Engine/World/Object/Prefab/PrefabAsset.h"
 
 #include "Game/Framework/Client/View/GameModeViewComponent.h"
-#include "Game/Framework/Client/View/PrefabViewBatch.h"
+#include "Game/Framework/Client/View/PrefabViewPool.h"
 #include "Game/Framework/Client/View/RunHUDViewModel.h"
 #include "Game/Framework/Kits/Genre/Action/Survivors/Component/SurvivorsGameModeComponent.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
@@ -61,9 +63,11 @@ namespace sw
         void submitInput( const GameModeInput& input, SurvivorsGameModeComponent& director );
         void showRun( GameObjectManager& manager, const SurvivorsGameModeComponent& director );
         void showSwarm( const SurvivorsGameModeComponent& director );
+        /** @brief 지난번 뒤로 주운 보석이 있으면 사람 자리에서 흡수 효과를 한 번 틉니다. 입자는 GPU 방출기가 돌리고 줍기 판정은 규칙(`SurvivorsRun::collectGems`)에 그대로 있다. */
+        void playGemAbsorb( GameObjectManager& manager, const SurvivorsGameModeComponent& director );
         void updateHUD( const SurvivorsGameModeComponent& director );
-        /** @brief 같은 오브젝트의 인스턴스 메시 @p name 에 @p listInstance 를 @p capacity 개로 채워 냅니다. */
-        void writeInstances( const utf8* name, vector<InstancedMeshTransform>& listInstance, int32 capacity );
+        /** @brief 같은 오브젝트의 인스턴스 메시 @p pName 에 @p listInstance 를 @p capacity 개로 채워 냅니다. */
+        void writeInstances( const utf8* pName, vector<InstancedMeshTransform>& listInstance, int32 capacity );
 
     private:
         PROPERTY( Category = "Input", DisplayName = "Move Action", Tooltip = "InputMap 2D action: moves the player, or steps the picked slot while choosing" )
@@ -84,17 +88,25 @@ namespace sw
         SRGBColor _choiceColor{};
         PROPERTY( Required, Category = "View", DisplayName = "Picked Color" )
         SRGBColor _pickedColor{};
+        PROPERTY( Category = "View", DisplayName = "Gem Absorb Effect", Tooltip = "One-shot effect played at the player when gems are collected; empty for none" )
+        AssetRef<VFXEffectDef> _gemAbsorbEffect;
+        PROPERTY( Category = "View", DisplayName = "Gem Absorb Pool Size", Min = 1, Max = 64, Tooltip = "Copies of the absorb effect that play at once; the oldest restarts when all play" )
+        uint32 _gemAbsorbPoolSize{ 8 };
 
         PROPERTY( Transient )
-        PrefabViewBatch _playerViews;
+        PrefabViewPool _playerViews;
         PROPERTY( Transient )
-        PrefabViewBatch _choiceViews;
+        PrefabViewPool _choiceViews;
         PROPERTY( Transient )
         unique_ptr<RunHUDViewModel> _hudViewModel; ///< HUD 가 보는 값(이 컴포넌트가 소유하고 HUD 는 빌려 쓴다)
         PROPERTY( Transient, ReadOnly, Watch = "Survivors.SelectedSlot", Tooltip = "Picked slot (0 = leftmost)" )
         int32 _selectedSlot{ 0 };
         PROPERTY( Transient )
         AxisStepEdge _pickEdge;
+        PROPERTY( Transient )
+        int32 _seenCollectedGemCount{ 0 }; ///< 지난번에 본 `SurvivorsRun::getCollectedGemCount`
+        PROPERTY( Transient, ReadOnly, Watch = "Survivors.GemAbsorbs", Tooltip = "Gem absorb effects the view has played" )
+        int32 _gemAbsorbCount{ 0 };
     };
 
     SurvivorsViewComponent::SurvivorsViewComponent( GameObject& owner )
@@ -131,7 +143,23 @@ namespace sw
         _selectedSlot        = MathUtil::clamp( _selectedSlot, 0, MathUtil::max( 0, lastSlot ) );
         drawFrame( std::tie( _playerViews, _choiceViews ), manager, &SurvivorsViewComponent::showRun, manager, director );
         showSwarm( director );
+        playGemAbsorb( manager, director );
         updateHUD( director );
+    }
+
+    void SurvivorsViewComponent::playGemAbsorb( GameObjectManager& manager, const SurvivorsGameModeComponent& director )
+    {
+        const SurvivorsRun& run       = director.getRun();
+        const int32         collected = run.getCollectedGemCount();
+        // 줄어든 값(새 판 · 되감기)은 다시 맞추기만 한다.
+        const bool bFresh      = collected > _seenCollectedGemCount;
+        _seenCollectedGemCount = collected;
+        if ( bFresh == false || _gemAbsorbEffect.empty() )
+            return;
+        const float2& player = run.getPlayerPosition();
+        // 프레임에 몇 개를 주웠든 효과는 하나다 — 입자 수는 효과 데이터가 정한다. 전용 서버는 틀지 않는다.
+        if ( manager.getSubsystem<VFXEffectPoolSubsystem>().play( _gemAbsorbEffect.getKey(), manager.getWorldOrigin().toLocal( AbsolutePosition::fromGround( player, kGemSize ) ), _gemAbsorbPoolSize ) )
+            ++_gemAbsorbCount;
     }
 
     void SurvivorsViewComponent::updateHUD( const SurvivorsGameModeComponent& director )
@@ -150,9 +178,7 @@ namespace sw
         const float2 move = input.getVector2D( _moveAction );
         if ( director.getRun().getPhase() == SurvivorsPhase::Playing )
         {
-            const float32 length = MathUtil::sqrt( move._x * move._x + move._y * move._y );
-            const float32 scale  = length > 1.0f ? 1.0f / length : 1.0f;
-            director.setMoveInput( float2{ move._x * scale, move._y * scale } );
+            director.setMoveInput( move.clampedToLength( 1.0f ) );
             return;
         }
         const int32 lastSlot = static_cast<int32>( director.getRun().getChoices().size() ) - 1;
@@ -190,8 +216,11 @@ namespace sw
 
     void SurvivorsViewComponent::showSwarm( const SurvivorsGameModeComponent& director )
     {
-        const SurvivorsRun&            run = director.getRun();
+        const SurvivorsRun& run = director.getRun();
+        // 목록은 인스턴스 메시로 넘겨 주므로(`moveInstances`) 프레임마다 새로 잡는다. 끝 크기(`capacity`)를 미리 잡아 채우는 동안 다시 할당하지 않는다.
+        const size_t                   capacity = static_cast<size_t>( MathUtil::max( 0, director.getMaxEnemyCount() ) );
         vector<InstancedMeshTransform> listEnemy;
+        listEnemy.reserve( capacity );
         for ( const SurvivorsEnemy& enemy : run.getEnemies() )
         {
             const float32          size = enemy._bElite ? kEliteSize : kEnemySize;
@@ -202,6 +231,7 @@ namespace sw
         }
         writeInstances( "Enemies", listEnemy, director.getMaxEnemyCount() );
         vector<InstancedMeshTransform> listGem;
+        listGem.reserve( capacity );
         for ( const SurvivorsGem& gem : run.getGems() )
         {
             InstancedMeshTransform transform;
@@ -212,9 +242,9 @@ namespace sw
         writeInstances( "Gems", listGem, director.getMaxEnemyCount() );
     }
 
-    void SurvivorsViewComponent::writeInstances( const utf8* name, vector<InstancedMeshTransform>& listInstance, int32 capacity )
+    void SurvivorsViewComponent::writeInstances( const utf8* pName, vector<InstancedMeshTransform>& listInstance, int32 capacity )
     {
-        InstancedMeshComponent* pMesh = getOwner().findComponentByName<InstancedMeshComponent>( hashed_string( name ) );
+        InstancedMeshComponent* pMesh = getOwner().findComponentByName<InstancedMeshComponent>( hashed_string( pName ) );
         if ( pMesh == nullptr )
             return;
         // 수가 바뀌면 `moveInstances` 가 배치를 다시 짓는다 — 늘 같은 수를 내고 남는 칸은 크기 0 으로 숨긴다.

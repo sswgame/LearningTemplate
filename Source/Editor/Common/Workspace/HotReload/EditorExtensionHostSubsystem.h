@@ -50,10 +50,7 @@ namespace sw::editor
             scope.unregisterBorrowed<TSubsystem>();
         }
     };
-} // namespace sw::editor
 
-namespace sw::editor
-{
     /**
      * @class EditorExtensionHostSubsystem
      * @brief 확장이 기여한 에디터 서브시스템의 소유자입니다(에디터 범위의 하위 객체).
@@ -61,7 +58,7 @@ namespace sw::editor
     class SW_EDITOR_API EditorExtensionHostSubsystem final : public EditorSubsystem
     {
     public:
-        SW_SUBSYSTEM_NAME( "EditorExtensionHostSubsystem" );
+        SW_SUBSYSTEM_NAME( "EditorExtensionHostSubsystem", MemoryTag::Editor );
 
         /** @brief 기여받은 서브시스템을 @p scope(에디터 범위)에 겁니다. 범위는 이 객체보다 오래 삽니다. */
         explicit EditorExtensionHostSubsystem( SubsystemCollection& scope );

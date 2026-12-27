@@ -22,7 +22,7 @@ namespace sw
     bool TileMap::load( string_view assetRelativePath )
     {
         // 새 맵에 채우고 다 읽었을 때만 옮긴다 — 진 다시 읽기가 걷던 맵을 지우지 않는다.
-        TileMapXMLData xmlData{};
+        TileMapData xmlData{};
         if ( xmlData.load( AssetID{ assetRelativePath } ) == false )
             return false;
         TileMap staged;
@@ -42,7 +42,7 @@ namespace sw
         return true;
     }
 
-    bool TileMap::assign( const TileMapXMLData& data, const TileSetAsset& tileSet )
+    bool TileMap::assign( const TileMapData& data, const TileSetAsset& tileSet )
     {
         _data = data; // 파생 표는 `rebuildDerived` 가 통째로 다시 만든다 — 먼저 비울 필요가 없다
         rebuildDerived();
@@ -54,7 +54,7 @@ namespace sw
         return false;
     }
 
-    bool TileMap::addSolidLayer( const TileMapXMLData& layer, const TileSetAsset& tileSet )
+    bool TileMap::addSolidLayer( const TileMapData& layer, const TileSetAsset& tileSet )
     {
         if ( layer._width != _data._width || layer._height != _data._height )
         {
@@ -82,17 +82,17 @@ namespace sw
 
     void TileMap::clear()
     {
-        _data = TileMapXMLData{};
+        _data = TileMapData{};
         rebuildDerived();
     }
 
     void TileMap::resize( int32 width, int32 height )
     {
-        // 크기 상한은 `TileMapXMLData` 가 기준이다. 로더와 에디터(`TileMapPanel::resize`)가 같은 값을 본다.
+        // 크기 상한은 `TileMapData` 가 기준이다. 로더와 에디터(`TileMapPanel::resize`)가 같은 값을 본다.
         if ( _data.resetTiles( width, height ) == false )
         {
             SW_LOG_WARNING_ID( "TileMap.TileMapResizeXBeyond", "TileMap resize %#x%# is beyond the supported tile count (%#)",
-                               width, height, TileMapXMLData::kMaxTileCount );
+                               width, height, TileMapData::kMaxTileCount );
             return;
         }
         rebuildDerived();
@@ -209,6 +209,9 @@ namespace sw
         const bool bInvalidWarpArguments = _data._width <= 0 || _data._height <= 0 || targetMap.empty();
         if ( bInvalidWarpArguments )
             return;
+        AssetRef<TileMapData> target;
+        if ( target.assign( targetMap ) == false )
+            return; // 타일맵이 아니다(오류는 `assign` 이 남긴다). 빈 대상으로 칠하면 같은 맵 워프가 된다
 
         auto placeWarp = [&]( int32 tileX, int32 tileY )
         {
@@ -216,7 +219,7 @@ namespace sw
             TileWarp warp{};
             warp._tileX       = tileX;
             warp._tileY       = tileY;
-            warp._targetMap   = targetMap;
+            warp._targetMap   = target;
             warp._targetTileX = tx;
             warp._targetTileY = ty;
             setOrUpdateWarp( warp );

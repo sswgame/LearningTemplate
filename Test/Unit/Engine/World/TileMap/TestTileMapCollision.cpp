@@ -18,7 +18,7 @@
 #include "Engine/World/Physics/Scene/ScenePhysicsSubsystem.h"
 #include "Engine/Data/Serialization/Serializer/Archive.h"
 #include "Engine/World/TileMap/TileMapComponent.h"
-#include "Engine/World/TileMap/TileMapXMLData.h"
+#include "Engine/World/TileMap/TileMapData.h"
 #include "Engine/World/TileMap/TileSetAsset.h"
 
 #include "Framework/TestCaseRegistration.h"
@@ -34,7 +34,7 @@ namespace
         static constexpr float32 kFrame = 1.0f / 60.0f;
 
         /** @brief 단단한 벽 하나만 든 타일셋(칸 한 변 1 미터). */
-        static constexpr const utf8* kTileSetXML = "<TileSet atlas=\"engine/textures/test/quadrants.dds\" columns=\"4\" rows=\"4\" tileSize=\"1\">"
+        static constexpr const utf8* kTileSetXML = "<TileSet atlas=\"dev/engine/textures/test/quadrants.dds\" columns=\"4\" rows=\"4\" tileSize=\"1\">"
                                                    "  <Tile name=\"wall\" cell=\"0\" solid=\"true\"/>"
                                                    "</TileSet>";
 
@@ -53,7 +53,7 @@ namespace
             Rig( int32 width, int32 height, const vector<int32>& listWallRow )
             {
                 shared_ptr<TileSetAsset> pTileSet = make_shared<TileSetAsset>();
-                TileMapXMLData           map;
+                TileMapData           map;
                 if ( pTileSet->loadFromDetachedText( kTileSetXML, "<test>" ) == false || map.resetTiles( width, height ) == false )
                     return;
                 map._tileSetPath = "<test>";

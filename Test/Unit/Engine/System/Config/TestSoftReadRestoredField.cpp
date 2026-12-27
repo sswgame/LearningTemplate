@@ -104,11 +104,11 @@ SW_TEST_CASE( SoftReadRestoredFieldTest, BinaryUnknownTagInStructFieldIsOneOrpha
     for ( size_t offset = 0; offset + sizeof( uint32 ) <= bytes.size() && bReplaced == false; ++offset )
     {
         uint32 value = 0;
-        std::memcpy( &value, bytes.data() + offset, sizeof( uint32 ) );
+        Memory::copy( &value, bytes.data() + offset, sizeof( uint32 ) );
         if ( value != tagHash )
             continue;
         const uint32 unknownHash = 0xDEADBEEFu;
-        std::memcpy( bytes.data() + offset, &unknownHash, sizeof( uint32 ) );
+        Memory::copy( bytes.data() + offset, &unknownHash, sizeof( uint32 ) );
         bReplaced = true;
     }
     SW_REQUIRE_TRUE( bReplaced );

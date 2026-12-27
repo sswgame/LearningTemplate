@@ -1,0 +1,73 @@
+<Scene formatVersion="0" name="VfxGPULights">
+	<!-- 파티클 라이트 시나리오(automation/vfxgpulights)의 무대 — 어두운 방의 바닥 위에서 불똥(engine/vfx/gpu/spark_lights)이 튄다.
+	     바닥은 밝은 격자다 — 빛이 어두운 바닥(prototypegrid_dark)에서는 색 거리 3~5 밖에 못 올려 화소 비교의 하한(6)에 닿지 못했다. 해와 주변광이 약해 바닥 자체는 어둡다.
+	     불똥 그림은 아주 작아 바닥의 밝기 변화가 거의 빛(GPU 구간의 파티클 라이트)이다. 효과 오브젝트의 이름은 Effect — 시나리오가 순간이동으로 멀리 보내 빛을 뺀다. -->
+	<SceneSettings _bStreaming="false" _unloadMargin="0" _maxCellLoadsPerFrame="0" _addToWorldBudgetMicroseconds="0">
+		<_cellGrid _cellSize="0" _loadingRadius="0" />
+	</SceneSettings>
+	<gameObjects>
+		<node id="1" name="GameCamera">
+			<GameObject _schemaVersion="0" _name="GameCamera" _bActive="true">
+				<_listComponent>
+					<CameraComponent _localID="17709685451340727998" _localPosition="0,2.5,-3"
+					                 _localRotation="0.5,0,0"
+					                 _localScale="1,1,1"
+					                 _attachOwner="None"
+					                 _attachComponent="None"
+					                 _fovY="51.5662"
+					                 _nearZ="0.1"
+					                 _farZ="60"
+					                 _orthoHeight="10"
+					                 _priority="0"
+					                 _role="Game"
+					                 _bOrthographic="false" />
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="2" name="Sun">
+			<GameObject _schemaVersion="0" _name="Sun" _bActive="true">
+				<_listComponent>
+					<DirectionalLightComponent _localID="51927904365891271" _localPosition="0,0,0"
+					                           _localRotation="0.628882,0.93002,0"
+					                           _localScale="1,1,1"
+					                           _attachOwner="None"
+					                           _attachComponent="None"
+					                           _color="1,0.96,0.9,1"
+					                           _intensity="0.05"
+					                           _ambient="0.02"
+					                           _shadowExtent="8"
+					                           _shadowDistance="20"
+					                           _bCastShadow="false" />
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="3" name="Ground">
+			<GameObject _schemaVersion="0" _name="Ground" _bActive="true">
+				<_listComponent>
+					<MeshComponent _localID="163493842152903304" _localPosition="0,0,2"
+					               _localRotation="0,0,0"
+					               _localScale="16,1,16"
+					               _attachOwner="None"
+					               _attachComponent="None"
+					               _meshID="Plane"
+					               _materialPath="guid:8c9750760f544d393d0405c50debad00"
+					               _boundsRadius="12" />
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="4" name="Effect">
+			<GameObject _schemaVersion="0" _name="Effect" _bActive="true">
+				<_listComponent>
+					<VFXComponent _localID="7647927963071728401" _localPosition="0,0.5,2"
+					              _localRotation="0,0,0"
+					              _localScale="1,1,1"
+					              _attachOwner="None"
+					              _attachComponent="None"
+					              _effectPath="guid:d1cc457f18d12bcc89836e0633961a76"
+					              _seed="1"
+					              _bPlayOnBegin="true" />
+				</_listComponent>
+			</GameObject>
+		</node>
+	</gameObjects>
+</Scene>

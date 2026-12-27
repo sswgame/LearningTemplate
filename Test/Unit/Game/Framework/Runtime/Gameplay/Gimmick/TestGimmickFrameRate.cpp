@@ -16,8 +16,8 @@
 #include "Game/Framework/Runtime/Gameplay/Gimmick/Combat/ExplosiveBarrelComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Gimmick/Trigger/NoiseEmitterComponent.h"
 
-#include "Foundation/Reflection/TypeInfo.h"
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 
 SW_TEST_FILE_BEGIN( TestGimmickFrameRate )
 
@@ -39,17 +39,6 @@ namespace
             {
                 manager.update( GameSeconds{ deltaTime } );
             }
-        }
-
-        /** @brief 반사 칸 @p name 의 Duration 을 @p value 로 둡니다(편집기에서 적는 설정 칸). 칸이 없으면 false 입니다. */
-        template <typename T>
-        [[nodiscard]] static bool setDuration( T& component, const hashed_string& name, Duration value )
-        {
-            const PropertyInfo* const pProperty = T::StaticType()->findProperty( name );
-            if ( pProperty == nullptr )
-                return false;
-            *static_cast<Duration*>( pProperty->getRawPointer( static_cast<void*>( &component ) ) ) = value;
-            return true;
         }
     };
 } // namespace
@@ -74,7 +63,7 @@ SW_TEST_CASE( GimmickFrameRateTest, NoiseIntervalIsTheSameAtEveryFrameRate )
         SW_REQUIRE_NOT_NULL( pMachine->addComponent<AIStimulusSourceComponent>() );
         NoiseEmitterComponent* pEmitter = pMachine->addComponent<NoiseEmitterComponent>();
         SW_REQUIRE_NOT_NULL( pEmitter );
-        SW_REQUIRE_TRUE( Internal::setDuration( *pEmitter, hashed_string( "_interval" ), Duration::fromMilliseconds( 500 ) ) );
+        test::ReflectedFieldRead::edit<Duration>( *pEmitter, "_interval" ) = Duration::fromMilliseconds( 500 );
         manager.beginPlay();
 
         Internal::runFixedSteps( manager, frameRate, 190 ); // 위상 · float 누적으로 189~191 걸음이어도 30 걸음마다 여섯 번이다
@@ -100,7 +89,7 @@ SW_TEST_CASE( GimmickFrameRateTest, FuseDelayIsTheSameAtEveryFrameRate )
         (void)pBarrel->addComponent<SceneComponent>();
         ExplosiveBarrelComponent* pBlast = pBarrel->addComponent<ExplosiveBarrelComponent>();
         SW_REQUIRE_NOT_NULL( pBlast );
-        SW_REQUIRE_TRUE( Internal::setDuration( *pBlast, hashed_string( "_fuseTime" ), Duration::fromSeconds( 1.0 ) ) );
+        test::ReflectedFieldRead::edit<Duration>( *pBlast, "_fuseTime" ) = Duration::fromSeconds( 1.0 );
         manager.beginPlay();
 
         Internal::runFixedSteps( manager, frameRate, 50 );

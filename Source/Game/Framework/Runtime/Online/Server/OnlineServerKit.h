@@ -1,6 +1,6 @@
 /**
  * @file OnlineServerKit.h
- * @brief 온라인 서비스 키트가 서버 조립(`OnlineServerRuntime`)에 붙는 진입점입니다. 키트는 `.cpp` 한 줄(`SW_REGISTER_ONLINE_SERVER_KIT`)로 자기 조립을 등록합니다.
+ * @brief 온라인 서비스 키트가 서버 조립(`OnlineServerRuntime`)에 붙는 진입점입니다. 키트는 `.cpp` 한 줄(`SW_GAME_REGISTER_ONLINE_SERVER_KIT`)로 자기 조립을 등록합니다.
  * @details - 키트끼리는 서로 모르므로(include 금지) 서버 조립도 키트 하나가 다른 키트를 부르지 않습니다. 런타임이 공통 기반(호스트, 저장소, 캐시, 버스, 예약 작업)을 만들어
  *            문맥(`OnlineServerKitContext`)에 넣고, 키트는 자기 담당을 만든 뒤 다른 키트가 쓸 기반 인터페이스(신원, 접속 상태, 차단, 원장 정책)를 문맥의 지역 범위에
  *            타입으로 겁니다(`exposeInterface`).
@@ -60,10 +60,35 @@ namespace sw
 
     template <class TRequired, class TOptional, class TUnordered, class TImplementationList>
     class OnlineServerKit;
-} // namespace sw
 
-namespace sw
-{
+    /** @brief 필수로 받는 인터페이스 형식 목록입니다. 제공 키트(`T::kProviderKit`)가 설정에 없으면 기동 오류이고, 걸지 않았으면 이 키트의 `initialize` 가 오류로 거절됩니다. */
+    template <class... TInterface>
+    struct OnlineKitRequired
+    {
+    };
+    /**
+     * @brief 선택으로 받는 인터페이스 형식 목록입니다. 제공 키트가 설정에 있으면 먼저 서고, 없으면 null 로 받습니다.
+     * @details 인터페이스가 `static constexpr bool kRequiredInMultiServer = true` 를 적으면 서버 여러 대 구성에서는 필수다 — 서버끼리 나누는 인터페이스라 없으면 서버마다 따로 돈다.
+     *          받는 키트가 아니라 인터페이스가 적으므로 새로 받는 키트도 빠뜨릴 수 없다.
+     */
+    template <class... TInterface>
+    struct OnlineKitOptional
+    {
+    };
+    /** @brief 순서 없이 받는 인터페이스 형식 목록입니다. 의존에 넣지 않으며(서로 찾는 키트의 순환을 막는다) `start` 에서만 받습니다. 없으면 null 입니다. */
+    template <class... TInterface>
+    struct OnlineKitUnordered
+    {
+    };
+    /**
+     * @brief 여러 키트가 저마다 하나씩 내는 인터페이스(`T::kProviderKits`) 형식 목록입니다. 설정에 있는 제공 키트가 건 구현을 모두 받습니다(없으면 빈 목록).
+     * @details 제공 키트는 선택 의존처럼 이 키트보다 먼저 서므로 `initialize` 부터 쓸 수 있다.
+     */
+    template <class... TInterface>
+    struct OnlineKitImplementationList
+    {
+    };
+
     namespace internal
     {
         /** @brief 인터페이스 @p T 를 여러 키트가 저마다 내는지(`T::kProviderKits`)입니다. 하나만 내는 인터페이스는 `T::kProviderKit` 을 적습니다. */
@@ -71,11 +96,60 @@ namespace sw
         inline constexpr bool kIsImplementationInterface = false;
         template <class T>
         inline constexpr bool kIsImplementationInterface<T, std::void_t<decltype( T::kProviderKits )>> = true;
-    } // namespace internal
-} // namespace sw
 
-namespace sw
-{
+        /** @brief 인터페이스 @p T 가 서버 여러 대에서 필수인지입니다(`T::kRequiredInMultiServer`). 적지 않은 인터페이스는 false 입니다. */
+        template <class T, class = void>
+        inline constexpr bool kIsRequiredInMultiServer = false;
+        template <class T>
+        inline constexpr bool kIsRequiredInMultiServer<T, std::void_t<decltype( T::kRequiredInMultiServer )>> = T::kRequiredInMultiServer;
+
+        /** @brief 제공 키트 이름을 앞에서부터 담은 배열입니다. 크기는 컴파일 때 정한 상한이고 담은 수는 `_count` 입니다. */
+        template <size_t TCapacity>
+        struct KitNameList
+        {
+            const utf8* _arrName[TCapacity]{};
+            size_t      _count{ 0 };
+
+            template <size_t TCount>
+            constexpr void append( const utf8* const ( &arrName )[TCount] )
+            {
+                for ( size_t index = 0; index < TCount; ++index )
+                {
+                    _arrName[_count++] = arrName[index];
+                }
+            }
+        };
+
+        /** @brief 선언한 형식 목록에서 제공 키트의 이름 배열을 짓습니다. */
+        struct KitNameUtil
+        {
+            template <class... TInterface>
+            static constexpr KitNameList<sizeof...( TInterface ) + 1> makeMultiServerKitNames()
+            {
+                KitNameList<sizeof...( TInterface ) + 1> names{};
+                ( ( kIsRequiredInMultiServer<TInterface> ? (void)( names._arrName[names._count++] = std::remove_const_t<TInterface>::kProviderKit ) : (void)0 ), ... );
+                return names;
+            }
+
+            /** @brief 선택 형식의 제공 키트 뒤에 구현 형식마다 그 제공 키트 목록을 이어 붙인 배열입니다. 둘 다 설정에 있을 때만 먼저 선다. */
+            template <class... TOptional, class... TImplementation>
+            static constexpr auto makeOptionalKitNames( OnlineKitOptional<TOptional...>, OnlineKitImplementationList<TImplementation...> )
+            {
+                constexpr size_t       kCapacity = sizeof...( TOptional ) + ( size_t{ 0 } + ... + std::size( std::remove_const_t<TImplementation>::kProviderKits ) ) + 1;
+                KitNameList<kCapacity> names{};
+                ( (void)( names._arrName[names._count++] = std::remove_const_t<TOptional>::kProviderKit ), ... );
+                ( names.append( std::remove_const_t<TImplementation>::kProviderKits ), ... );
+                return names;
+            }
+        };
+
+        template <class... TInterface>
+        inline constexpr KitNameList<sizeof...( TInterface ) + 1> kMultiServerKitNames = KitNameUtil::makeMultiServerKitNames<TInterface...>();
+
+        template <class TOptional, class TImplementationList>
+        inline constexpr auto kOptionalKitNames = KitNameUtil::makeOptionalKitNames( TOptional{}, TImplementationList{} );
+    } // namespace internal
+
     /** @brief 키트가 받는 서버 조립의 문맥입니다. 런타임이 채우는 기반 칸과 키트끼리 인터페이스를 거는 지역 범위가 있습니다. 포인터는 모두 빌려 쓰며 키트보다 오래 삽니다. */
     struct OnlineServerKitContext
     {
@@ -85,7 +159,7 @@ namespace sw
         template <class, class, class, class>
         friend class OnlineServerKit;
 
-        const IClock&   _clock;          ///< 시한 · 백오프를 재는 단조 시계(외부 HTTP 클라이언트가 받는다). 요청 시각(`_now`)과 형식이 달라 섞이지 않는다
+        const IClock&   _clock;          ///< 외부 HTTP 클라이언트의 시한 · 백오프를 재는 단조 시계(벽시계). 요청 시각(`_now`)과 형식이 달라 섞이지 않는다
         MetricRegistry& _metricRegistry; ///< 서버 조립의 지표 레지스트리다. 키트는 늘 센다(없는 실행이 없다 — 테스트 · 봇도 자기 레지스트리를 든다)
 
         // 런타임이 채운다.
@@ -130,10 +204,7 @@ namespace sw
         SubsystemCollection&   _kits;               ///< 키트가 `initialize` 에서 인터페이스를 거는 지역 범위다(게임 모듈 창구와 테스트는 `OnlineServerRuntime::getKitScope` 로 본다)
         vector<Implementation> _listImplementation; ///< 키트가 `initialize` 에서 건 구현이다. 문맥과 함께 사라진다(지역 범위의 칸과 같은 수명)
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class IOnlineServerKit
      * @brief 키트 하나의 서버 조립입니다. 모든 함수는 서비스 스레드(서버 루프)에서 불립니다. 키트는 이것을 직접 상속하지 못하고 `OnlineServerKit<…>` 을 상속합니다.
@@ -251,88 +322,6 @@ namespace sw
         template <class, class, class, class>
         friend class OnlineServerKit;
     };
-} // namespace sw
-
-namespace sw
-{
-    /** @brief 필수로 받는 인터페이스 형식 목록입니다. 제공 키트(`T::kProviderKit`)가 설정에 없으면 기동 오류이고, 걸지 않았으면 이 키트의 `initialize` 가 오류로 거절됩니다. */
-    template <class... TInterface>
-    struct OnlineKitRequired
-    {
-    };
-    /**
-     * @brief 선택으로 받는 인터페이스 형식 목록입니다. 제공 키트가 설정에 있으면 먼저 서고, 없으면 null 로 받습니다.
-     * @details 인터페이스가 `static constexpr bool kRequiredInMultiServer = true` 를 적으면 서버 여러 대 구성에서는 필수다 — 서버끼리 나누는 인터페이스라 없으면 서버마다 따로 돈다.
-     *          받는 키트가 아니라 인터페이스가 적으므로 새로 받는 키트도 빠뜨릴 수 없다.
-     */
-    template <class... TInterface>
-    struct OnlineKitOptional
-    {
-    };
-    /** @brief 순서 없이 받는 인터페이스 형식 목록입니다. 의존에 넣지 않으며(서로 찾는 키트의 순환을 막는다) `start` 에서만 받습니다. 없으면 null 입니다. */
-    template <class... TInterface>
-    struct OnlineKitUnordered
-    {
-    };
-    /**
-     * @brief 여러 키트가 저마다 하나씩 내는 인터페이스(`T::kProviderKits`) 형식 목록입니다. 설정에 있는 제공 키트가 건 구현을 모두 받습니다(없으면 빈 목록).
-     * @details 제공 키트는 선택 의존처럼 이 키트보다 먼저 서므로 `initialize` 부터 쓸 수 있다.
-     */
-    template <class... TInterface>
-    struct OnlineKitImplementationList
-    {
-    };
-
-    namespace internal
-    {
-        /** @brief 인터페이스 @p T 가 서버 여러 대에서 필수인지입니다(`T::kRequiredInMultiServer`). 적지 않은 인터페이스는 false 입니다. */
-        template <class T, class = void>
-        inline constexpr bool kIsRequiredInMultiServer = false;
-        template <class T>
-        inline constexpr bool kIsRequiredInMultiServer<T, std::void_t<decltype( T::kRequiredInMultiServer )>> = T::kRequiredInMultiServer;
-
-        /** @brief 제공 키트 이름을 앞에서부터 담은 배열입니다. 크기는 컴파일 때 정한 상한이고 담은 수는 `_count` 입니다. */
-        template <size_t TCapacity>
-        struct KitNameList
-        {
-            const utf8* _arrName[TCapacity]{};
-            size_t      _count{ 0 };
-
-            template <size_t TCount>
-            constexpr void append( const utf8* const ( &arrName )[TCount] )
-            {
-                for ( size_t index = 0; index < TCount; ++index )
-                {
-                    _arrName[_count++] = arrName[index];
-                }
-            }
-        };
-
-        template <class... TInterface>
-        constexpr KitNameList<sizeof...( TInterface ) + 1> makeMultiServerKitNames()
-        {
-            KitNameList<sizeof...( TInterface ) + 1> names{};
-            ( ( kIsRequiredInMultiServer<TInterface> ? (void)( names._arrName[names._count++] = std::remove_const_t<TInterface>::kProviderKit ) : (void)0 ), ... );
-            return names;
-        }
-
-        template <class... TInterface>
-        inline constexpr KitNameList<sizeof...( TInterface ) + 1> kMultiServerKitNames = makeMultiServerKitNames<TInterface...>();
-
-        /** @brief 선택 형식의 제공 키트 뒤에 구현 형식마다 그 제공 키트 목록을 이어 붙인 배열입니다. 둘 다 설정에 있을 때만 먼저 선다. */
-        template <class... TOptional, class... TImplementation>
-        constexpr auto makeOptionalKitNames( OnlineKitOptional<TOptional...>, OnlineKitImplementationList<TImplementation...> )
-        {
-            constexpr size_t       kCapacity = sizeof...( TOptional ) + ( size_t{ 0 } + ... + std::size( std::remove_const_t<TImplementation>::kProviderKits ) ) + 1;
-            KitNameList<kCapacity> names{};
-            ( (void)( names._arrName[names._count++] = std::remove_const_t<TOptional>::kProviderKit ), ... );
-            ( names.append( std::remove_const_t<TImplementation>::kProviderKits ), ... );
-            return names;
-        }
-
-        template <class TOptional, class TImplementationList>
-        inline constexpr auto kOptionalKitNames = makeOptionalKitNames( TOptional{}, TImplementationList{} );
-    } // namespace internal
 
     template <class TRequired, class TOptional, class TImplementationList>
     class OnlineKitDependencies;
@@ -472,10 +461,7 @@ namespace sw
     private:
         Dependencies _dependencies; ///< `initialize` 앞에서 채우고 `start` 에도 같은 것을 넘긴다
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 키트 조립 팩토리입니다. 등록자가 가진 정적 객체이고 키트 모듈이 로드될 때 오릅니다. 순서는 쓰지 않는다(이름 의존이 정한다).
      * @details 올리기 · 내리기 · 찾기는 `NamedEntryRegistry<OnlineServerKitFactory>` 가 한다. 만들기 함수가 비면 거절 로그를 남기고 올리지 않는다(`isEntryValid`).
@@ -494,32 +480,29 @@ namespace sw
         /** @brief 등록 표입니다(이름 순). GameFramework 이미지의 함수 정적이라 키트 이미지의 정적 등록자가 먼저 와도 서 있다. */
         SW_GAME_API static RegistrationList<const OnlineServerKitFactory>& getEntries();
     };
-} // namespace sw
 
-namespace sw
-{
     /**
-     * @class OnlineServerKitRegistrar
-     * @brief 키트 조립 타입 하나를 정적 초기화 때 등록하고 모듈 언로드 때 해제합니다. `SW_REGISTER_ONLINE_SERVER_KIT` 로 씁니다.
+     * @class OnlineServerKitAutoRegister
+     * @brief 키트 조립 타입 하나를 정적 초기화 때 등록하고 모듈 언로드 때 해제합니다. `SW_GAME_REGISTER_ONLINE_SERVER_KIT` 로 씁니다.
      */
     template <typename TKit>
-    class OnlineServerKitRegistrar
+    class OnlineServerKitAutoRegister
     {
     public:
-        explicit OnlineServerKitRegistrar( const utf8* pName, SourceLocation site = SourceLocation::current() )
-            : _factory{ pName, &OnlineServerKitRegistrar::create }
-            , _registrar{ &_factory, &NamedEntryRegistry<OnlineServerKitFactory>::subscribeEntry, site }
+        explicit OnlineServerKitAutoRegister( const utf8* pName, source_location site = source_location::current() )
+            : _factory{ pName, &OnlineServerKitAutoRegister::create }
+            , _autoRegister{ &_factory, &NamedEntryRegistry<OnlineServerKitFactory>::subscribeEntry, site }
         {
         }
 
-        OnlineServerKitRegistrar( const OnlineServerKitRegistrar& )            = delete;
-        OnlineServerKitRegistrar& operator=( const OnlineServerKitRegistrar& ) = delete;
+        OnlineServerKitAutoRegister( const OnlineServerKitAutoRegister& )            = delete;
+        OnlineServerKitAutoRegister& operator=( const OnlineServerKitAutoRegister& ) = delete;
 
     private:
         static unique_ptr<IOnlineServerKit> create() { return make_unique<TKit>(); }
 
-        OnlineServerKitFactory                         _factory;   ///< 목록에 오르는 줄(이 등록자와 수명이 같다)
-        StaticRegistrar<const OnlineServerKitFactory*> _registrar; ///< 줄 다음에 만들어 줄보다 먼저 사라진다
+        OnlineServerKitFactory                            _factory;      ///< 목록에 오르는 줄(이 등록자와 수명이 같다)
+        StaticAutoRegister<const OnlineServerKitFactory*> _autoRegister; ///< 줄 다음에 만들어 줄보다 먼저 사라진다
     };
 } // namespace sw
 
@@ -528,8 +511,8 @@ namespace sw
  * @param Type `IOnlineServerKit` 파생 타입
  * @param Name 설정 파일(`_mapKit` 의 키)과 로그 · 의존 칸에 쓰는 이름(`OnlineServerKitName::k*`)
  */
-#define SW_REGISTER_ONLINE_SERVER_KIT( Type, Name )                             \
-    const ::sw::OnlineServerKitRegistrar<Type> s_onlineServerKitRegistrar##Type \
-    {                                                                           \
-        Name                                                                    \
+#define SW_GAME_REGISTER_ONLINE_SERVER_KIT( Type, Name )                              \
+    const ::sw::OnlineServerKitAutoRegister<Type> s_onlineServerKitAutoRegister##Type \
+    {                                                                                 \
+        Name                                                                          \
     }

@@ -40,7 +40,7 @@ namespace sw::editor
     class SpriteClipPanel : public EditorDocumentPanel
     {
     public:
-        /** @brief 패널 id 입니다. 등록(`SW_EDITOR_PANEL`)과 조회(`EditorPanelRegistrySubsystem::findPanel<…>` · `setPanelOpen<…>`)가 모두 이 상수에서 온다. */
+        /** @brief 패널 id 입니다. 등록(`SW_EDITOR_PANEL`)과 조회(`EditorPanelCollectionSubsystem::findPanel<…>` · `setPanelOpen<…>`)가 모두 이 상수에서 온다. */
         static constexpr const utf8* kPanelID = "sprite_clip";
 
         /** @brief 스프라이트 클립 도구를 생성합니다. */
@@ -56,7 +56,7 @@ namespace sw::editor
         /** @brief 고른 프레임의 폭(아틀라스 픽셀)입니다. 아틀라스 크기를 모르면 uv 폭입니다(감시 값 `Editor.SpriteClipSelectedFrameWidthPx`). */
         [[nodiscard]] bool tryGetSelectedFrameWidthPixels( float32& outWidth ) const;
         /** @brief 고른 프레임의 네 가장자리가 모두 아틀라스 픽셀 경계 위인지입니다(불규칙 프레임 끌기가 픽셀에 맞췄는지, 감시 값 `Editor.SpriteClipSelectedFrameOnPixels`). */
-        [[nodiscard]] bool tryGetSelectedFrameOnPixels( bool& outOnPixels ) const;
+        [[nodiscard]] bool tryGetSelectedFrameOnPixels( bool& outbOnPixels ) const;
 
     protected:
         // ------------------------------------------------------------------------------
@@ -147,13 +147,13 @@ namespace sw::editor
         return true;
     }
 
-    bool SpriteClipPanel::tryGetSelectedFrameOnPixels( bool& outOnPixels ) const
+    bool SpriteClipPanel::tryGetSelectedFrameOnPixels( bool& outbOnPixels ) const
     {
         float4 bounds{};
         if ( isDocumentLoaded() == false || _model.findSelectedFrameBounds( bounds ) == false )
             return false;
-        outOnPixels = _model.snapToAtlasPixel( bounds._x, CoordinateAxis::X ) == bounds._x && _model.snapToAtlasPixel( bounds._z, CoordinateAxis::X ) == bounds._z &&
-                      _model.snapToAtlasPixel( bounds._y, CoordinateAxis::Y ) == bounds._y && _model.snapToAtlasPixel( bounds._w, CoordinateAxis::Y ) == bounds._w;
+        outbOnPixels = _model.snapToAtlasPixel( bounds._x, CoordinateAxis::X ) == bounds._x && _model.snapToAtlasPixel( bounds._z, CoordinateAxis::X ) == bounds._z &&
+                       _model.snapToAtlasPixel( bounds._y, CoordinateAxis::Y ) == bounds._y && _model.snapToAtlasPixel( bounds._w, CoordinateAxis::Y ) == bounds._w;
         return true;
     }
 
@@ -166,7 +166,7 @@ namespace sw::editor
         , _bAtlasPress{ SW_FALSE }
         , _bEdgeMoved{ SW_FALSE }
     {
-        _model.registerDocumentEditRecorder( getDocumentEditRecorder() ); // 문서 편집 알림은 모델이 낸다(감사 E-16)
+        _model.setDocumentEditRecorder( getDocumentEditRecorder() ); // 문서 편집 알림은 모델이 낸다(감사 E-16)
     }
 
     void SpriteClipPanel::drawDocumentContent()
@@ -195,12 +195,12 @@ namespace sw::editor
         if ( EditorWidgets::drawAssetPathField( "##Atlas", _model.editAtlasPath(), "atlas", nullptr, nullptr )._bDeactivatedAfterEdit ) // 콘텐츠 브라우저에서 끌어 놓을 수 있다
             _model.commitAtlasPath();
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorSpriteClip", "AtlasTip" ) );
-        if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdVerb", "Load" ) } ) )
+        if ( EditorWidgets::drawButton( { EditorButtonKind::Text, SW_LOCKEY( "EdVerb", "Load" ) } ) )
             reloadDocument();
-        EditorAutomationMarks::record( "spriteClip.load" );
+        EditorAutomationTags::record( "spriteClip.load" );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorSpriteClip", "LoadTip" ) );
         (void)drawDocumentFileButton( EditorDocumentFileAction::Save, "spriteClip", SW_LOCKEY( "EditorSpriteClip", "SaveTip" ) );
-        ImGui::TextDisabled( "%s", SW_LOCKEYFORMAT( "EdFormat", "SeparateFromAnimationGraph", TextArgumentList().addText( "dirLocalStateEditor", config::kDirLocalStateEditor ).addText( "spriteClipDocumentFileName", EditorPaths::kSpriteClipDocumentFileName ) ).c_str() );
+        ImGui::TextDisabled( "%s", SW_LOCKEYFORMAT( "EdFormat", "SeparateFromAnimationGraph", TextArgumentList().addText( "dirStateEditor", config::kDirStateEditor ).addText( "spriteClipDocumentFileName", EditorPaths::kSpriteClipDocumentFileName ) ).c_str() );
     }
 
     bool SpriteClipPanel::drawEditedDragFloat( const utf8* pLabel, float32* pValue, float32 speed, const utf8* pTooltip )
@@ -208,7 +208,7 @@ namespace sw::editor
         // 이름표는 왼쪽 열이다 — ImGui 기본(오른쪽 이름표)은 같은 창의 다른 칸과 줄이 맞지 않았다. 입력을 마칠 때 한 번 기록하므로 칸마다 되돌리기 하나다(묶음 키를 쓰면 다른 프레임의 편집까지 하나로 합쳐졌다).
         EditorWidgets::drawPropertyRowLabel( pLabel );
         {
-            const EditorIDScope idScope( pLabel );
+            const ScopedEditorID idScope( pLabel );
             EditorWidgets::dragFloat( SW_WIDGET_ID( "##value" ), pValue, speed );
         }
         const bool bCommitted = ImGui::IsItemDeactivatedAfterEdit();
@@ -221,18 +221,18 @@ namespace sw::editor
     {
         ImGui::Separator();
         ImGui::TextUnformatted( SW_LOCKEY( "EdText", "FramesUVWHDurationMs" ) );
-        if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdText", "AddFrame" ) } ) )
+        if ( EditorWidgets::drawButton( { EditorButtonKind::Text, SW_LOCKEY( "EdText", "AddFrame" ) } ) )
             _model.addFrame();
-        EditorAutomationMarks::record( "spriteClip.addFrame" );
-        if ( EditorWidgets::drawInlineButton( { EditorButtonShape::Text, SW_LOCKEY( "EdText", "RemoveFrame" ) } ) )
+        EditorAutomationTags::record( "spriteClip.addFrame" );
+        if ( EditorWidgets::drawInlineButton( { EditorButtonKind::Text, SW_LOCKEY( "EdText", "RemoveFrame" ) } ) )
             (void)_model.removeSelectedFrame(); // 바꿨으면 모델이 되돌리기 이름으로 알린다(감사 E-16)
-        EditorAutomationMarks::record( "spriteClip.removeFrame" );
-        if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonShape::Text, SW_LOCKEY( "EditorSpriteClip", "DuplicateFrame" ), SW_LOCKEY( "EditorSpriteClip", "DuplicateFrameTip" ) ) ) )
+        EditorAutomationTags::record( "spriteClip.removeFrame" );
+        if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonKind::Text, SW_LOCKEY( "EditorSpriteClip", "DuplicateFrame" ), SW_LOCKEY( "EditorSpriteClip", "DuplicateFrameTip" ) ) ) )
             (void)_model.duplicateSelectedFrame(); // 바꿨으면 모델이 되돌리기 이름으로 알린다(감사 E-16)
-        EditorAutomationMarks::record( "spriteClip.duplicateFrame" );
-        if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonShape::Text, SW_LOCKEY( "EditorSpriteClip", "MoveFrameEarlier" ), SW_LOCKEY( "EditorSpriteClip", "MoveFrameEarlierTip" ) ) ) )
+        EditorAutomationTags::record( "spriteClip.duplicateFrame" );
+        if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonKind::Text, SW_LOCKEY( "EditorSpriteClip", "MoveFrameEarlier" ), SW_LOCKEY( "EditorSpriteClip", "MoveFrameEarlierTip" ) ) ) )
             (void)_model.moveSelectedFrame( -1 ); // 바꿨으면 모델이 되돌리기 이름으로 알린다(감사 E-16)
-        if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonShape::Text, SW_LOCKEY( "EditorSpriteClip", "MoveFrameLater" ), SW_LOCKEY( "EditorSpriteClip", "MoveFrameLaterTip" ) ) ) )
+        if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonKind::Text, SW_LOCKEY( "EditorSpriteClip", "MoveFrameLater" ), SW_LOCKEY( "EditorSpriteClip", "MoveFrameLaterTip" ) ) ) )
             (void)_model.moveSelectedFrame( 1 ); // 바꿨으면 모델이 되돌리기 이름으로 알린다(감사 E-16)
 
         const int32 frameCount = static_cast<int32>( _model.getFrames().size() );
@@ -242,12 +242,12 @@ namespace sw::editor
         {
             for ( int32 frameIndex = frameList.getBegin(); frameIndex < frameList.getEnd(); ++frameIndex )
             {
-                const EditorIDScope                    idScope( frameIndex );
+                const ScopedEditorID                   idScope( frameIndex );
                 fixed_string<constant::buffer::kMax32> label;
                 formatstring( label, "Frame %#", frameIndex );
                 if ( EditorWidgets::drawSelectable( { label.c_str(), _model.getSelectedFrame() == frameIndex } ) )
                     _model.selectFrame( frameIndex );
-                EditorAutomationMarks::recordFormat( "spriteClip.frame.%#", frameIndex ); // 시나리오가 프레임을 고른다(앞쪽 줄만 쓴다)
+                EditorAutomationTags::recordFormat( "spriteClip.frame.%#", frameIndex ); // 시나리오가 프레임을 고른다(앞쪽 줄만 쓴다)
             }
         }
 
@@ -290,9 +290,9 @@ namespace sw::editor
     void SpriteClipPanel::drawPreviewSection()
     {
         ImGui::Separator();
-        if ( EditorWidgets::drawButton( { EditorButtonShape::Text, _model.isPreviewPlaying() ? SW_LOCKEY( "EdText", "StopPreview" ) : SW_LOCKEY( "EdText", "PlayPreview" ) } ) )
+        if ( EditorWidgets::drawButton( { EditorButtonKind::Text, _model.isPreviewPlaying() ? SW_LOCKEY( "EdText", "StopPreview" ) : SW_LOCKEY( "EdText", "PlayPreview" ) } ) )
             _model.togglePreview();
-        EditorAutomationMarks::record( "spriteClip.preview" );
+        EditorAutomationTags::record( "spriteClip.preview" );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorSpriteClip", "PreviewTip" ) );
         if ( _model.isPreviewPlaying() )
         {
@@ -317,9 +317,9 @@ namespace sw::editor
     {
         ImGui::Separator();
         ImGui::TextUnformatted( SW_LOCKEY( "EdText", "TransformAnimationKeysOptional" ) );
-        if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdLabel", "AddKey" ) } ) )
+        if ( EditorWidgets::drawButton( { EditorButtonKind::Text, SW_LOCKEY( "EdLabel", "AddKey" ) } ) )
             _model.addKey();
-        if ( EditorWidgets::drawInlineButton( { EditorButtonShape::Text, SW_LOCKEY( "EdText", "RemoveKey" ) } ) )
+        if ( EditorWidgets::drawInlineButton( { EditorButtonKind::Text, SW_LOCKEY( "EdText", "RemoveKey" ) } ) )
             (void)_model.removeSelectedKey(); // 바꿨으면 모델이 되돌리기 이름으로 알린다(감사 E-16)
 
         EditorVirtualList keyList( static_cast<int32>( _model.getKeys().size() ) );
@@ -327,7 +327,7 @@ namespace sw::editor
         {
             for ( int32 keyIndex = keyList.getBegin(); keyIndex < keyList.getEnd(); ++keyIndex )
             {
-                const EditorIDScope                    idScope( 1000 + keyIndex );
+                const ScopedEditorID                   idScope( 1000 + keyIndex );
                 fixed_string<constant::buffer::kMax32> label;
                 formatstring( label, "Key %#", keyIndex );
                 if ( EditorWidgets::drawSelectable( { label.c_str(), _model.getSelectedKey() == keyIndex } ) )
@@ -373,9 +373,9 @@ namespace sw::editor
         EditorWidgets::inputInt( SW_WIDGET_ID( "##Rows" ), &_model.editSliceRows() );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorSpriteClip", "SliceRowsTip" ) );
         _model.clampSliceGrid();
-        if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EditorSpriteClip", "AddAllCells" ) } ) )
+        if ( EditorWidgets::drawButton( { EditorButtonKind::Text, SW_LOCKEY( "EditorSpriteClip", "AddAllCells" ) } ) )
             _model.addFramesFromGrid();
-        EditorAutomationMarks::record( "spriteClip.addAllCells" );
+        EditorAutomationTags::record( "spriteClip.addAllCells" );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorSpriteClip", "AddAllCellsTip" ) );
 
         void* pTexture = _atlasThumbnail.findTexture( _model.getAtlasPath() );
@@ -390,7 +390,7 @@ namespace sw::editor
         const ImVec2       imageMin = ImGui::GetCursorScreenPos();
         EditorWidgets::image( pTexture, EditorSize::measured( side, side ) );
         const bool bHovered = ImGui::IsItemHovered();
-        EditorAutomationMarks::recordRect( "spriteClip.atlas", float2{ imageMin.x, imageMin.y }, float2{ imageMin.x + side, imageMin.y + side } );
+        EditorAutomationTags::recordRect( "spriteClip.atlas", float2{ imageMin.x, imageMin.y }, float2{ imageMin.x + side, imageMin.y + side } );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorSpriteClip", "AtlasCellTip" ) );
 
         // 셀 격자와 고른 프레임 사각형을 이미지 위에 그린다.
@@ -443,7 +443,7 @@ namespace sw::editor
         for ( uint32 edge = 0; edge < 4; ++edge )
         {
             const float2& center = arrEdgeCenter[edge];
-            EditorAutomationMarks::recordRect( arrEdgeMark[edge], float2{ center._x - reach, center._y - reach }, float2{ center._x + reach, center._y + reach } );
+            EditorAutomationTags::recordRect( arrEdgeMark[edge], float2{ center._x - reach, center._y - reach }, float2{ center._x + reach, center._y + reach } );
         }
         const bool bInsideY = top - reach <= mouse._y && mouse._y <= bottom + reach;
         const bool bInsideX = left - reach <= mouse._x && mouse._x <= right + reach;
@@ -512,11 +512,11 @@ namespace sw::editor
     {
         ImGui::Separator();
         ImGui::TextUnformatted( SW_LOCKEY( "EdText", "AnimationsNameFirstFrameFrameCountLoopNone" ) );
-        if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdText", "AddAnimation" ) } ) )
+        if ( EditorWidgets::drawButton( { EditorButtonKind::Text, SW_LOCKEY( "EdText", "AddAnimation" ) } ) )
             (void)_model.addAnimation(); // 바꿨으면 모델이 되돌리기 이름으로 알린다(감사 E-16)
-        EditorAutomationMarks::record( "spriteClip.addAnimation" );
+        EditorAutomationTags::record( "spriteClip.addAnimation" );
         ImGui::SameLine();
-        if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdText", "RemoveAnimation" ) } ) )
+        if ( EditorWidgets::drawButton( { EditorButtonKind::Text, SW_LOCKEY( "EdText", "RemoveAnimation" ) } ) )
             (void)_model.removeSelectedAnimation(); // 바꿨으면 모델이 되돌리기 이름으로 알린다(감사 E-16)
 
         const vector<SpriteClipAnimation>& listAnimation = _model.getAnimations();
@@ -525,7 +525,7 @@ namespace sw::editor
         {
             for ( int32 animationIndex = animationList.getBegin(); animationIndex < animationList.getEnd(); ++animationIndex )
             {
-                const EditorIDScope idScope( 2000 + animationIndex );
+                const ScopedEditorID idScope( 2000 + animationIndex );
                 if ( EditorWidgets::drawSelectable( { listAnimation[static_cast<size_t>( animationIndex )]._name.c_str(), _model.getSelectedAnimation() == animationIndex } ) )
                     _model.selectAnimation( animationIndex );
             }
@@ -551,7 +551,7 @@ namespace sw::editor
             (void)_model.commitAnimationRange(); // 바꿨으면 모델이 되돌리기 이름으로 알린다(감사 E-16)
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorSpriteClip", "AnimationFrameCountTip" ) );
         bool bLoop = pAnimation->_loopMode == LoopMode::Loop; // 체크 상자는 Once · Loop 둘만 고른다
-        if ( EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, SW_LOCKEY( "EdLabel", "LoopAlt" ), &bLoop } ) )
+        if ( EditorWidgets::drawToggle( { EditorToggleKind::Checkbox, SW_LOCKEY( "EdLabel", "LoopAlt" ), &bLoop } ) )
             (void)_model.setSelectedAnimationLoopMode( bLoop ? LoopMode::Loop : LoopMode::Once );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorSpriteClip", "AnimationLoopTip" ) );
     }

@@ -12,7 +12,7 @@
 #include "Engine/World/Object/GameObject/GameObjectManagerResolve.inl"
 #include "Engine/World/Object/GameObject/Registry/ComponentRegistry.h"
 #include "Engine/World/Object/GameObject/Tick/TickContext.h"
-#include "Engine/World/Object/GameObject/Tick/TickTurn.h"
+#include "Engine/World/Object/GameObject/Tick/TickSchedule.h"
 
 #include "Game/Framework/Runtime/Character/Combat/Health/IHealthSource.h"
 #include "Game/Framework/Runtime/Gameplay/Gimmick/GimmickUtil.h"
@@ -27,7 +27,7 @@ namespace sw
             /** @brief 폭발 신호 · 맞음 출처 이름입니다. 터질 때마다 intern 표를 찾지 않게 한 번만 만든다. */
             static const hashed_string& getBlastKind()
             {
-                static const hashed_string s_name( "Explosion" );
+                static const hashed_string s_name( ExplosiveBarrelComponent::kBlastKind );
                 return s_name;
             }
         };
@@ -85,7 +85,7 @@ namespace sw
         if ( _fuseTime > Duration::zero() )
         {
             if ( _fuseStepsLeft < 0 )
-                _fuseStepsLeft = TickTurn::countIntervals( kTickInterval, _fuseTime, 1 );
+                _fuseStepsLeft = TickSchedule::computeIntervalCount( kTickInterval, _fuseTime, 1 );
             if ( --_fuseStepsLeft <= 0 )
             {
                 explode( owner );

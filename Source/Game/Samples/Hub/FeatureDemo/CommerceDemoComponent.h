@@ -1,6 +1,6 @@
 /**
  * @file CommerceDemoComponent.h
- * @brief 상점 · 은행 · 창고 · 택배 · 배달 의뢰 · 노점 · 거래소 시연 컴포넌트입니다. 화면은 클라이언트의 `CommerceCounterComponent` 가 이 창구 줄을 보입니다.
+ * @brief 상점 · 은행 · 창고 · 택배 · 배달 의뢰 · 노점 · 거래소 시연 컴포넌트입니다. 화면은 클라이언트의 `CommerceKioskComponent` 가 이 창구 줄을 보입니다.
  */
 #pragma once
 #include "Core/Base/Macros.h"
@@ -19,8 +19,8 @@
 #include "Game/Framework/Runtime/Character/Control/ICommandable.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/AuctionHouse.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/BankAccount.h"
-#include "Game/Framework/Runtime/Gameplay/Inventory/DeliveryBoard.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/LootCatalog.h"
+#include "Game/Framework/Runtime/Gameplay/Inventory/ParcelTracker.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/PlayerStall.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/ShopCatalog.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/ShoppingBasket.h"
@@ -33,50 +33,58 @@
 namespace sw
 {
     class CharacterEquipmentComponent;
+    class ItemCatalog;
 
     /** @brief 창구 화면의 한 줄입니다. */
-    struct CommerceCounterRow
+    struct CommerceKioskRow
     {
         string _label{};
         bool   _bEnabled{ false };
     };
 
-    /** @brief 시연 명령의 종류입니다. 리플레이 바이트에 실리므로 뒤에만 더한다. */
+    // 시연 명령의 목록이다(이름, 캐릭터 가방이 있어야 하는지). 열거자(`CommerceOp`)와 가방 표(`CommerceDemoComponent::run`)가 여기서 나온다 —
+    // 명령을 더하면 여기 한 줄이고, 그 명령이 하는 일은 `run` 의 갈래에 적는다. 번호가 리플레이 바이트에 실리므로 뒤에만 더한다.
+#define SW_COMMERCE_OP_LIST( X ) \
+    X( Pick, false )             \
+    X( ReturnItem, false )       \
+    X( Checkout, true )          \
+    X( Deposit, false )          \
+    X( Withdraw, false )         \
+    X( Borrow, false )           \
+    X( Repay, false )            \
+    X( BuyTab, false )           \
+    X( StoreItem, true )         \
+    X( TakeItem, true )          \
+    X( SendParcel, true )        \
+    X( ClaimParcel, false )      \
+    X( AcceptJob, false )        \
+    X( DamageCargo, false )      \
+    X( CompleteJob, false )      \
+    X( ListStall, true )         \
+    X( CollectStall, false )     \
+    X( ReclaimStall, true )      \
+    X( AdvanceDay, false )       \
+    X( AuctionList, true )       \
+    X( AuctionBid, false )       \
+    X( AuctionCancel, false )    \
+    X( AuctionClaim, true )      \
+    X( GuildJoin, false )        \
+    X( GuildTurnIn, true )       \
+    X( OpenBox, true )           \
+    X( Transfer, false )         \
+    X( MoveCargo, false )        \
+    X( LoadCargo, false )        \
+    X( Talk, false )
+
+#define SW_COMMERCE_OP_ENUMERATOR( id, bNeedsBag ) id,
+    /** @brief 시연 명령의 종류입니다(`SW_COMMERCE_OP_LIST`). */
     ENUM()
     enum class CommerceOp : uint8
     {
-        Pick = 0,
-        ReturnItem,
-        Checkout,
-        Deposit,
-        Withdraw,
-        Borrow,
-        Repay,
-        BuyTab,
-        StoreItem,
-        TakeItem,
-        SendParcel,
-        ClaimParcel,
-        AcceptJob,
-        DamageCargo,
-        CompleteJob,
-        ListStall,
-        CollectStall,
-        ReclaimStall,
-        AdvanceDay,
-        AuctionList,
-        AuctionBid,
-        AuctionCancel,
-        AuctionClaim,
-        GuildJoin,
-        GuildTurnIn,
-        OpenBox,
-        Transfer,
-        MoveCargo,
-        LoadCargo,
-        Talk,
-        Count ///< 명령 종류 수. 기록된 명령은 이 값보다 작아야 읽는다
+        SW_COMMERCE_OP_LIST( SW_COMMERCE_OP_ENUMERATOR )
+        Count, ///< 명령 종류 수. 기록된 명령은 이 값보다 작아야 읽는다
     };
+#undef SW_COMMERCE_OP_ENUMERATOR
 
     /** @brief 시연 명령 하나입니다. 인자의 뜻은 종류마다 다릅니다(`CommerceDemoComponent` 의 개발 명령). */
     struct CommerceCommand
@@ -155,11 +163,11 @@ namespace sw
 
         /**
          * @brief 창구 종류(`Shop` 진열 비교 · 장바구니, `Storage` 은행 · 창고, `Post` 소포 · 화물, `Auction` 거래소, `Guild` NPC 길드, `Boxes` 확률 상자)와
-         *        창구가 선 곳 @p place 를 정하고 줄을 만듭니다. 소포 받기 · 의뢰 넘기기는 그곳에서 이뤄집니다. 화면은 `CommerceCounterComponent`(클라이언트)가 엽니다.
+         *        창구가 선 곳 @p place 를 정하고 줄을 만듭니다. 소포 받기 · 의뢰 넘기기는 그곳에서 이뤄집니다. 화면은 `CommerceKioskComponent`(클라이언트)가 엽니다.
          */
-        [[nodiscard]] FUNCTION( Category = "Demo", Exec ) bool selectCounter( const hashed_string& kind, const hashed_string& place );
+        [[nodiscard]] FUNCTION( Category = "Demo", Exec ) bool selectKiosk( const hashed_string& kind, const hashed_string& place );
         /** @brief 창구의 줄을 다시 만듭니다. 머리 줄은 누를 수 없습니다. */
-        void buildCounter( vector<CommerceCounterRow>& outListRow );
+        void collectKioskRows( vector<CommerceKioskRow>& outListRow );
         /** @brief 지금 창구의 @p row 번째 줄을 누릅니다(화면의 줄 단추와 같은 길). 머리 줄이면 false 입니다. */
         [[nodiscard]] FUNCTION( Category = "Demo", Exec ) bool pickRow( int32 row );
 
@@ -215,16 +223,14 @@ namespace sw
     private:
         /** @brief 명령을 바이트로 적어 입구에 넣습니다. 시작 전이거나 입구가 거절하면(재생 중) false 입니다. */
         [[nodiscard]] bool submit( CommerceOp op, const hashed_string& name, int32 first, int32 second, int32 third );
-        /** @brief 입구를 지난 명령을 적용합니다(라이브와 재생이 함께 쓴다). */
+        /** @brief 입구를 지난 명령을 적용합니다(라이브와 재생이 함께 쓴다). 가방이 필요한 명령(`SW_COMMERCE_OP_LIST` 의 둘째 칸)은 캐릭터 가방이 없으면 `NoCharacter` 를 남깁니다. */
         void run( const CommerceCommand& command, const AcceptedGameCommand& accepted );
-        /** @brief 가방이 필요한 명령입니다. 캐릭터 가방이 없으면 `NoCharacter` 를 남깁니다. */
-        void runWithBag( const CommerceCommand& command, Inventory& bag );
-        void buildShopCounter( const Inventory& bag, const CharacterEquipmentComponent& character );
-        void buildStorageCounter( const Inventory& bag );
-        void buildPostCounter( const Inventory& bag );
-        void buildAuctionCounter( const Inventory& bag );
-        void buildGuildCounter();
-        void buildBoxCounter();
+        void collectShopKioskRows( const Inventory& bag, const CharacterEquipmentComponent& character );
+        void collectStorageKioskRows( const Inventory& bag );
+        void collectPostKioskRows( const Inventory& bag );
+        void collectAuctionKioskRows( const Inventory& bag );
+        void collectGuildKioskRows();
+        void collectBoxKioskRows();
         /** @brief 게임 날짜 하루를 넘깁니다(시계의 날 넘김과 개발 명령 `advanceDay` 가 함께 씁니다). */
         void runDayAdvance();
         /** @brief 상자를 굴려 가방에 넣습니다. 거절하면 돈 · 횟수가 그대로라 같은 상자를 다시 굴려 고를 수 없습니다. */
@@ -248,13 +254,12 @@ namespace sw
             _lastResult = hashed_string( getEnumName( result ) );
         }
 
-        [[nodiscard]] optional<ShopManager>  makeShop() const;
-        [[nodiscard]] optional<StorageVault> makeVault() const;
-        [[nodiscard]] optional<PlayerStall>  makeStall() const;
-        [[nodiscard]] optional<AuctionHouse> makeAuction() const;
-        [[nodiscard]] BankAccount            makeBank() const;
-        [[nodiscard]] DeliveryBoard          makeBoard() const;
-        [[nodiscard]] NPCGuild               makeGuild() const;
+        [[nodiscard]] StorageVault  makeVault() const;
+        [[nodiscard]] PlayerStall   makeStall() const;
+        [[nodiscard]] AuctionHouse  makeAuction() const;
+        [[nodiscard]] BankAccount   makeBank() const;
+        [[nodiscard]] ParcelTracker makeBoard() const;
+        [[nodiscard]] NPCGuild      makeGuild() const;
 
     private:
         PROPERTY( Category = "Data", DisplayName = "Shops", Tooltip = "Shop catalog of the shelf shop" )
@@ -356,6 +361,8 @@ namespace sw
         int32 _boxesOpened{ 0 }; ///< 난수 회차
         PROPERTY( Transient )
         BoundAssetRef<ShopCatalog> _pShops;
+        PROPERTY( Transient )
+        BoundAssetRef<ItemCatalog> _pItemCatalog; ///< 게임 범위의 아이템 카탈로그. 가게 · 창고 · 노점 · 거래소가 빌린다
         PROPERTY( CustomState )
         optional<ShopManager> _shop;
         PROPERTY( CustomState )
@@ -365,7 +372,7 @@ namespace sw
         PROPERTY( CustomState )
         optional<StorageVault> _vault;
         PROPERTY( CustomState )
-        optional<DeliveryBoard> _board;
+        optional<ParcelTracker> _board;
         PROPERTY( CustomState )
         optional<PlayerStall> _stall;
         PROPERTY( CustomState )
@@ -385,7 +392,7 @@ namespace sw
         PROPERTY( Transient )
         hashed_string _lastResult;
         PROPERTY( Transient )
-        vector<CommerceCounterRow> _listCounterRow; ///< 마지막에 만든 창구 줄
+        vector<CommerceKioskRow> _listCounterRow; ///< 마지막에 만든 창구 줄
         PROPERTY( Transient )
         vector<CommerceCommand> _listCounterCommand; ///< 줄마다의 명령(머리 줄의 것은 쓰지 않는다)
         PROPERTY( Transient )

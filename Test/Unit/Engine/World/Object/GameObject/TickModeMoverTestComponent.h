@@ -6,16 +6,17 @@
  */
 #pragma once
 #include "Core/Base/TypeAliases.h"
+#include "Core/Concurrency/thread.h"
 
 #include "Engine/World/Object/Component/Component.h"
 #include "Engine/World/Object/Component/SceneComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
+#include "Engine/World/Object/GameObject/GameObjectManagerResolve.inl"
+#include "Engine/World/Object/GameObject/Tick/SceneTimeClocks.h"
 #include "Engine/World/Object/GameObject/Tick/TickContext.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
-
-#include <thread>
 
 namespace sw
 {
@@ -87,6 +88,51 @@ namespace sw
             SceneComponent* pRoot = getOwner().getComponent<SceneComponent>();
             if ( pRoot != nullptr )
                 pRoot->setLocalPosition( position );
+        }
+    };
+
+    /** @brief 자기 오브젝트 루트의 자리를 컴포넌트 → 오브젝트 → 씬 컴포넌트로 따라가 씁니다(`TestTickDispatchOrderBench.cpp` 의 가장 흔한 틱 모양). */
+    REFLECT( HideInMenu )
+    struct TickOrderBenchTestComponent : public Component
+    {
+        REFLECT_BODY();
+        float32 _elapsed = 0.0f;
+
+        explicit TickOrderBenchTestComponent( GameObject& owner )
+            : Component{ owner }
+        {
+        }
+
+        void onTick( TickContext& context ) override
+        {
+            _elapsed += context.getDeltaTime().count();
+            SceneComponent* pRoot = getOwner().getPrimarySceneComponent();
+            if ( pRoot != nullptr )
+                pRoot->setLocalPosition( float3{ _elapsed, 0.0f, 0.0f } );
+        }
+    };
+
+    /** @brief `TickOrderBenchTestComponent` 와 같은 값을 칸 참조(`SceneTransformSlotRef`)로 씁니다. 대상은 테스트가 `_target.link` 로 정한다. */
+    REFLECT( HideInMenu )
+    struct TickSlotWriteTestComponent : public Component
+    {
+        REFLECT_BODY();
+        float32               _elapsed = 0.0f;
+        SceneTransformSlotRef _target{};
+        uint8                 _bWritesRotation : 1; ///< 회전도 쓴다(벤치는 위치만 쓰는 모양이다)
+
+        explicit TickSlotWriteTestComponent( GameObject& owner )
+            : Component{ owner }
+            , _bWritesRotation{ SW_FALSE }
+        {
+        }
+
+        void onTick( TickContext& context ) override
+        {
+            _elapsed += context.getDeltaTime().count();
+            _target.setLocalPosition( float3{ _elapsed, 0.0f, 0.0f } );
+            if ( _bWritesRotation == SW_TRUE )
+                _target.setLocalRotation( float3{ 0.0f, _elapsed, 0.0f } );
         }
     };
 
@@ -207,7 +253,7 @@ namespace sw
     struct TickModeMainTestComponent : public Component
     {
         REFLECT_BODY();
-        std::thread::id _tickThread{};
+        thread::id _tickThread{};
         uint32          _tickCount = 0;
 
         explicit TickModeMainTestComponent( GameObject& owner )
@@ -217,7 +263,7 @@ namespace sw
 
         void onTick( TickContext& /*context*/ ) override
         {
-            _tickThread = std::this_thread::get_id();
+            _tickThread = ThreadUtil::getCurrentThreadID();
             ++_tickCount;
         }
     };
@@ -234,7 +280,7 @@ namespace sw
     };
 
     /**
-     * @brief 틱을 protected 로 재정의한 컴포넌트입니다 — 재정의 트레이트(`HasOnTickOverride_v`)와 일괄 등록(`makeDeclaredTickEntry`)이 친구 통로(`ReflectAccess`)로 본다.
+     * @brief 틱을 protected 로 재정의한 컴포넌트입니다 — 재정의 트레이트(`HasOnTickOverride_v`)와 일괄 등록(`TickBatchOf::makeDeclaredTickEntry`)이 친구 통로(`ReflectAccess`)로 본다.
      * @details 예전 트레이트는 바깥 부분 특수화에서 `&T::onTick` 을 물어 이 모양에서 하드 오류였다.
      */
     REFLECT( HideInMenu )
@@ -264,6 +310,61 @@ namespace sw
         explicit TickModeInheritedGroupTestComponent( GameObject& owner )
             : TickModeProtectedTickTestComponent{ owner }
         {
+        }
+    };
+
+    /**
+     * @brief 틱마다 받은 시간과 선행 컴포넌트가 그때까지 돈 수를 적는 컴포넌트입니다(`TestSceneTimeClocks.cpp` — 배속 걸음).
+     * @details 주인에게 루트가 있으면 받은 시간만큼 x 로 옮긴다(읽고 더해 쓴다 — 앞 걸음의 쓰기를 읽는지 본다).
+     */
+    REFLECT( HideInMenu )
+    class TickStepRecorderTestComponent : public Component
+    {
+    public:
+        REFLECT_BODY();
+        SW_REGISTERED_COMPONENT( TickStepRecorderTestComponent );
+
+        vector<float32>                _listDeltaSeconds;
+        vector<uint32>                 _listLeaderTickCount; ///< 틱마다 본 `_pLeader` 의 틱 수
+        TickStepRecorderTestComponent* _pLeader{ nullptr };
+        uint32                         _extraStepTickCount    = 0; ///< 객체 시계만 도는 추가 걸음(`SceneTimeClocks::isExtraStep`)에서 받은 틱 수
+        uint32                         _deferredCount      = 0; ///< 틱이 미룬 일이 돈 수
+        uint32                         _deferredFirstCount = 0; ///< 그중 추가 걸음이 아닐 때 돈 수
+        uint32                         _framePassCount     = 0; ///< 컴포넌트 프레임 시스템이 부른 수
+
+        void countFramePass( GameObjectManager& ) { ++_framePassCount; }
+
+        explicit TickStepRecorderTestComponent( GameObject& owner )
+            : Component{ owner }
+        {
+        }
+
+        void onBeginPlay() override
+        {
+            Component::onBeginPlay();
+            if ( _pLeader != nullptr )
+                (void)addTickPrerequisite( kMainTickID, _pLeader->getTickHandle(), TickPrerequisiteKind::ReadsWrites );
+        }
+
+        void onTick( TickContext& context ) override
+        {
+            _listDeltaSeconds.push_back( context.getDeltaTime().count() );
+            if ( _pLeader != nullptr )
+                _listLeaderTickCount.push_back( static_cast<uint32>( _pLeader->_listDeltaSeconds.size() ) );
+            if ( getOwner().getManager()->getTimeClocks().isExtraStep() )
+                ++_extraStepTickCount;
+            context.deferPostTickOnComponent( *this, []( TickStepRecorderTestComponent& self )
+            {
+                ++self._deferredCount;
+                if ( self.getOwner().getManager()->getTimeClocks().isExtraStep() == false )
+                    ++self._deferredFirstCount;
+            } );
+            SceneComponent* const pRoot = getOwner().getComponent<SceneComponent>();
+            if ( pRoot == nullptr )
+                return;
+            float3 position = pRoot->getLocalPosition();
+            position._x += context.getDeltaTime().count();
+            pRoot->setLocalPosition( position );
         }
     };
 

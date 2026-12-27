@@ -37,6 +37,10 @@ namespace sw
         Transparent = 1, ///< 반투명 배치 목록으로 간다
     };
 
+    /** @brief 이 분류의 배치에 디더 변형(등장 · LOD 전환 · 카메라 가림)이 있는지입니다 — 투명은 정렬 · 블렌드가 있어 디더하지 않는다. 배치 만들기 · PSO 미리 만들기 · 셰이더 쿠커가 이 판정 하나를 본다. */
+    constexpr bool supportsFadeDither( BlendMode blendMode )
+    { return blendMode != BlendMode::Transparent; }
+
     /**
      * @enum FillMode
      * @brief 래스터라이저의 채우기 방식(솔리드, 와이어프레임)입니다.
@@ -44,8 +48,8 @@ namespace sw
     ENUM()
     enum class FillMode : uint8
     {
-        Solid,    ///< 일반 채우기
-        Wireframe ///< 와이어프레임
+        Solid,     ///< 일반 채우기
+        Wireframe, ///< 와이어프레임
     };
 
     /**
@@ -58,7 +62,7 @@ namespace sw
         None,  ///< 컬링 없음(양면)
         Front, ///< 전면 컬링
         Back,  ///< 후면 컬링
-        Count  ///< 열거자 수(백엔드 변환 표의 크기)
+        Count, ///< 열거자 수(백엔드 변환 표의 크기)
     };
 
     /**
@@ -154,7 +158,7 @@ namespace sw
 
     /**
      * @struct BlendTargetState
-     * @brief 컬러 첨부 하나의 블렌드입니다(색 · 알파 분리, 쓰기 마스크). XML 은 프리셋 이름(`engine/render/default.blendpresets.xml`) 또는 이 칸들로 적습니다.
+     * @brief 컬러 첨부 하나의 블렌드입니다(색 · 알파 분리, 쓰기 마스크). XML 은 프리셋 이름(`engine/render/blend_presets/default.blendpresets.xml`) 또는 이 칸들로 적습니다.
      */
     REFLECT()
     struct SW_API BlendTargetState
@@ -296,13 +300,13 @@ namespace sw
     static_assert( sizeof( RenderState ) == sizeof( FixedRenderState ) + sizeof( BlendTargetState ) * kMaxColorAttachments, "RenderState is compared as bytes - it must have no padding" );
 
     /**
-     * @enum OpaqueDrawBand
+     * @enum OpaqueDrawOrder
      * @brief 불투명 그리기의 띠입니다 — 이미 그려진 것에 기대는 렌더 상태는 뒤 띠로 간다(유니티 Geometry 큐 뒤의 큐 · 언리얼 커스텀 깊이 · 스텐실 패스 자리).
-     * @details 띠는 머티리얼이 덮은 렌더 상태에서 나온다(`RenderStateOverride::classifyOpaqueDrawBand`) — 차례(`renderQueue`)를 적지 않아도 바닥 뒤에 그려진다.
+     * @details 띠는 머티리얼이 덮은 렌더 상태에서 나온다(`RenderStateOverride::classifyOpaqueDrawOrder`) — 차례(`renderQueue`)를 적지 않아도 바닥 뒤에 그려진다.
      *          같은 띠 안의 순서만 차례 → 퍼뮤테이션 해시가 정한다. 띠가 없으면 순서에 기대는 머티리얼이 해시 순서로 먼저 그려져 지운 색 · 빈 스텐실 위에 그렸다.
      */
     ENUM()
-    enum class OpaqueDrawBand : uint8
+    enum class OpaqueDrawOrder : uint8
     {
         Ordinary,     ///< 모든 색 채널을 덮어쓰고 보통 깊이 비교(Less · LessEqual)로 그린다 — 순서와 상관없다
         StencilWrite, ///< 스텐실을 쓰기만 한다(마스크) — 그것을 읽는 띠보다 먼저다
@@ -320,7 +324,7 @@ namespace sw
     {
         /**
          * @enum Scope
-         * @brief 패스 종류가 머티리얼에게 내주는 칸의 범위입니다(표: `docs/agents/Rendering.md`, 고르는 쪽 `RenderPassTraitFlag::kMaterialFixedState` 등).
+         * @brief 패스 종류가 머티리얼에게 내주는 칸의 범위입니다(표: `docs/agents/Rendering.md`, 고르는 쪽 `RenderPassTraitFlag::MaterialFixedState` 등).
          */
         ENUM()
         enum class Scope : uint8
@@ -355,8 +359,8 @@ namespace sw
          *          깊이 첨부가 없는 패스(`_bEnableDepthTest` 꺼짐)는 깊이 · 스텐실 칸을 받지 않는다 — 붙일 첨부가 없다. 깊이 테스트 칸 자체는 언제나 패스의 것이다(첨부와 함께 움직인다).
          */
         [[nodiscard]] RenderState applyTo( const RenderState& passState, Scope scope ) const noexcept;
-        /** @brief 덮은 칸으로 불투명 그리기 띠를 정합니다(`OpaqueDrawBand`). 덮지 않은 칸은 패스의 보통 값이라 띠를 바꾸지 않는다. */
-        [[nodiscard]] OpaqueDrawBand classifyOpaqueDrawBand() const noexcept;
+        /** @brief 덮은 칸으로 불투명 그리기 띠를 정합니다(`OpaqueDrawOrder`). 덮지 않은 칸은 패스의 보통 값이라 띠를 바꾸지 않는다. */
+        [[nodiscard]] OpaqueDrawOrder classifyOpaqueDrawOrder() const noexcept;
         /** @brief 덮는 칸 · 값의 해시입니다. 머티리얼의 배치 키와 PSO 변형 키에 들어갑니다. */
         [[nodiscard]] uint64 computeHash() const noexcept;
     };

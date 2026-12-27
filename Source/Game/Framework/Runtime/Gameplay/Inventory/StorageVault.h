@@ -30,7 +30,7 @@ namespace sw
         NoRoom,         ///< 받는 쪽에 자리가 없다
         TabLimit,       ///< 탭을 더 늘릴 수 없다
         NotEnoughMoney, ///< 탭 값이 모자라다
-        Count
+        Count,
     };
 
     /** @brief 창고의 크기 · 확장 값입니다. */
@@ -49,7 +49,7 @@ namespace sw
     class SW_GAME_API StorageVault
     {
     public:
-        static constexpr FormatDesc kStateFormat{ "STVT", 3 }; ///< 3: 가방 슬롯에 부옵션 · 강화 실패 누적. 옛 판은 읽지 않는다
+        static constexpr StateFormatDesc kStateFormat{ "STVT" };
 
         StorageVault( const ItemCatalog& catalog, const StorageVaultDesc& desc );
 

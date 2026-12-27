@@ -22,10 +22,7 @@ namespace sw
             static constexpr BlackboardKey<float3> kThreatKey{ "Threat" }; ///< 본진 가까이에서 공격받은 자리(지키면 지운다)
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     RTSCommanderAI::RTSCommanderAI()
         : _tree{}
         , _runner{}
@@ -112,7 +109,7 @@ namespace sw
         if ( pDepot == nullptr )
             return false;
         int2 cell{};
-        if ( _pWorld->findBuildSite( buildingID, pDepot->_position, _settings._buildSiteMinRadius, _settings._buildSiteMaxRadius, cell ) == false )
+        if ( _pWorld->tryGetBuildSite( buildingID, pDepot->_position, _settings._buildSiteMinRadius, _settings._buildSiteMaxRadius, cell ) == false )
             return false;
         // 짐 없이 노는 일꾼을 먼저, 광물로 가는 일꾼을 그다음에 고른다.
         RTSUnitID workerID{};
@@ -151,7 +148,7 @@ namespace sw
     ActionResult RTSCommanderAI::taskDefend( ActionContext& context, const EmptyParams& /*params*/ )
     {
         RTSCommanderAI&        self   = *static_cast<RTSCommanderAI*>( context._pOwner );
-        Blackboard&            board  = *context._world.find<BlackboardWriteSlot>(); // 러너가 틱마다 채운다
+        Blackboard&            board  = *context._world.find<BlackboardWriteContextKey>(); // 러너가 틱마다 채운다
         const optional<float3> threat = board.get( RTSCommanderAIInternal::kThreatKey );
         if ( threat.has_value() == false )
             return ActionResult::Failed; // 위협 자리가 없으면 막을 곳이 없다

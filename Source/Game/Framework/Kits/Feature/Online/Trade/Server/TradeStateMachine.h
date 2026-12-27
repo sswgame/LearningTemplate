@@ -30,10 +30,7 @@ namespace sw
         virtual bool  isTradable( const LedgerAssetID& assetID ) const = 0;
         virtual int32 getMaxLegsPerSide() const                        = 0;
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 거래 명령 종류입니다. */
     enum class TradeCommandKind : uint8
     {
@@ -42,7 +39,7 @@ namespace sw
         SetOffer,
         Lock,
         Confirm,
-        Cancel
+        Cancel,
     };
 
     /** @brief 명령 하나입니다. */
@@ -55,10 +52,7 @@ namespace sw
         TradeCloseReason          _reason{ TradeCloseReason::CancelledByParty }; ///< Cancel
         TradeCommandKind          _kind{ TradeCommandKind::Cancel };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 거래 상태 기계입니다. */
     struct SW_KIT_SERVER_API TradeStateMachine
     {

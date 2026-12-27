@@ -23,6 +23,7 @@ namespace sw
     class DevFeatureRegistrySubsystem;
     class FileReadDiagnostics;
     class FileChangeWatcher;
+    class IDevToolsClientSubsystem;
     class InputSubsystem;
 
     /**
@@ -33,22 +34,20 @@ namespace sw
      *          - 파일 읽기 관찰자(`FileReadDiagnostics`): 만들 때 걸어 기동 첫 읽기부터 디스크 흉내 · 읽기 기록을 한다(호스트 범위 수명).
      *          - 누수 기준선 질의(`gv_leakWindowFullStacks` — `MemoryProfiler::registerLeakBaselineDetailQuery`): 만들 때 걸어 기동 기준선 창의 기록 수준을 답한다.
      *          - 프레임 훅(`EngineFrameHooks`): 씬 틱 뒤에 HUD 를 돌리고, 프레임 끝에 셰이더 재컴파일을 돌리고(Debug) 강제 리로드 단축키를 읽고, 설정 파일 변화를 반영한다.
+     *          호스트 범위가 소유하고 엔진 서비스 칸이 없어 개발 명령은 `getSubsystemFrom<DevToolsHostSubsystem>( engine::getEngineSubsystems() )` 으로 찾는다(이 계층이 있어야 명령이 등록되므로 없으면 멈춘다).
      *          언리얼의 개발 모듈(HotReload · DirectoryWatcher · ShaderCompiler 의 재컴파일)이 엔진 바깥에서 엔진 확장점에 붙는 모양과 같다. 게임 스레드에서만 쓴다.
      */
     class SW_DEV_TOOLS_API DevToolsHostSubsystem final : public Subsystem
     {
     public:
         /** @brief 서브시스템 이름입니다. */
-        SW_SUBSYSTEM_NAME( "DevTools" );
+        SW_SUBSYSTEM_NAME( "DevTools", MemoryTag::EngineMisc );
 
         /** @brief @p fileWatch 는 호스트 개발 계층의 파일 감시 창구입니다(이것보다 오래 산다). */
         explicit DevToolsHostSubsystem( FileChangeWatcher& fileWatch );
         ~DevToolsHostSubsystem() override;
         DevToolsHostSubsystem( const DevToolsHostSubsystem& )            = delete;
         DevToolsHostSubsystem& operator=( const DevToolsHostSubsystem& ) = delete;
-
-        /** @brief 호스트 범위에 서 있는 개발 도구입니다. 개발 명령은 이 계층이 있어야 등록되므로 없으면 부른 쪽의 잘못이라 모든 구성에서 오류를 남기고 멈춥니다(`engine::getSubsystem` 과 같은 계약). */
-        static DevToolsHostSubsystem& getRunning();
 
         /**
          * @brief 게임 창 개발 콘솔과 표준 입력 명령 채널을 세웁니다(App 이 호스트 서브시스템 `DevConsole` 자리에서 부른다). @p hostKind 가 Editor 면 입력은 받지 않고 시작 명령만 돌린다.
@@ -57,6 +56,9 @@ namespace sw
         void startConsole( HostKind hostKind );
         /** @brief 콘솔을 내립니다(입력 관리자 · UI 보다 먼저 — 엔진 종료 전). 세우지 않았으면 아무것도 하지 않습니다. */
         void stopConsole();
+
+        /** @brief 정적 등록으로 걸린 클라이언트 전용 부분입니다. 그 소스를 짓지 않는 전용 서버는 nullptr 입니다. 등록 칸을 읽는 곳은 여기 하나다. */
+        [[nodiscard]] IDevToolsClientSubsystem* findClientSubsystem() const;
 
         /** @brief 콘텐츠 폴더 감시 창구입니다 — 호스트가 범위에 `IDirectoryWatcher` 로 건다(기능 · 게임의 데이터 다시 읽기가 찾는다). */
         ContentFolderWatcher& getContentFolderWatcher() { return *_pContentFolderWatcher; }
@@ -80,9 +82,9 @@ namespace sw
          * @details 언리얼 `DemoRec` 처럼 늘 도는 녹화가 아니라 사람이 켜고 끄는 고정 용량 기록이다. 개발 명령 `bugreport.input.start` 가 부른다.
          *          입력 관리자가 아니라 여기에 두는 까닭: 기록 형식(`.swreplay`)은 입력(3 층)보다 위인 Engine/World/Replay(6 층)에 있고, 이 기록은 개발 도구만 쓴다.
          */
-        void startSessionInput( uint32 maxFrameCount ) { _sessionInput.startRecording( maxFrameCount ); }
+        void startSessionInputRecording( uint32 maxFrameCount ) { _sessionInput.startRecording( maxFrameCount ); }
         /** @brief 세션 입력 기록을 멈춥니다. 담은 프레임은 다음 시작까지 남습니다(버그 리포트가 읽는다). */
-        void stopSessionInput() { _sessionInput.stopRecording(); }
+        void stopSessionInputRecording() { _sessionInput.stopRecording(); }
         /**
          * @brief @p filePath(.swreplay)의 원시 입력 트랙을 세션 입력 기록으로 읽어 @p input 에 배타 가상 입력으로 붙입니다(앞 재생은 끝낸다).
          * @details 끝 프레임을 낸 프레임의 끝에서 스스로 떼고, 덮었던 원천(시나리오)이 다시 낸다. 다른 원천에 덮인 동안에는 떼지 않는다(떼면 위도 함께 떨어진다).
@@ -109,7 +111,7 @@ namespace sw
         unique_ptr<FileReadDiagnostics>                     _pFileReadDiagnostics;    ///< 파일 읽기 관찰자(디스크 흉내 · 읽기 기록) — 만들 때 걸고 소멸할 때 뗀다
         MemoryProfiler::LeakBaselineDetailQuerySubscription _leakBaselineDetailQuery; ///< 누수 기준선 창의 기록 수준 질의(이 객체와 함께 걷힌다)
         FrameHitchInjection                                 _frameHitchInjection;     ///< `profile.stall` 이 건 지연(`onAfterSceneTick` 이 소비한다)
-        ReplayRawInputTrack                                 _sessionInput;            ///< 버그 리포트용 세션 입력 기록(`startSessionInput`, 고정 용량)
+        ReplayRawInputTrack                                 _sessionInput;            ///< 버그 리포트용 세션 입력 기록(`startSessionInputRecording`, 고정 용량)
         Subscription                                        _sessionInputPlayback;    ///< 세션 입력 기록 재생의 붙임(`playSessionInput`). 입력 관리자가 먼저 사라지면 무효가 된다
         uint32                                              _sessionInputBeginFrame;  ///< 마지막으로 담은 `InputSubsystem::getBeginFrameCount`(같은 프레임을 두 번 담지 않게)
         DevFeatureRegistrySubsystem*                        _pDevFeatures;            ///< `attachDevFeatures` 가 찾은 프로세스 범위 등록부(빌려 쓴다). 엔진이 선 뒤 붙이고 내리기 전에 푼다

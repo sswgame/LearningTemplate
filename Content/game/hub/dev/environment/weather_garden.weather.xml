@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 환경 마당(maps/outdoor/weather_garden)의 날씨 — 시나리오가 cheat.weather 로 바꾸므로 맑음만 고를 무게를 갖고 나머지는 무게 0 이다(저절로 오지 않는다).
+     MaterialBinding: 지면 묶음의 젖음 · 웅덩이 · 눈, 빗방울 링. SceneBinding: skyLight(맑음 1 .. 폭풍 0)가 해 · 하늘을 어둡게, fog 가 안개를 짙게, wind 가 풀 · 천 · 돛의 바람을 세게 한다.
+     SoundBinding: 빗소리 · 바람 소리(game/audio/hub/hub.audioevents.xml). ColorKey: 시각 x 날씨의 안개 · 하늘 · 색 보정 색조(날씨를 적지 않은 줄은 제 키가 없는 날씨가 함께 쓴다). rain · snowfall 은 떨어지는 입자의 세기이기도 하다(PrecipitationComponent). -->
+<WeatherCatalog transition="3" materialCollection="guid:d4a6dcfaefbfafcfd96263788f8a8e54">
+	<MaterialBinding parameter="Weather" valueX="wetness" valueY="puddle" valueZ="snowfall"/>
+	<MaterialBinding parameter="Rain" valueX="rain"/>
+	<SceneBinding target="SunIntensity" value="skyLight" atZero="0.25" atOne="1"/>
+	<SceneBinding target="SkyIntensity" value="skyLight" atZero="0.35" atOne="1"/>
+	<SceneBinding target="FogDensity" value="fog" atZero="1" atOne="5"/>
+	<SceneBinding target="WindStrength" value="wind" atZero="1" atOne="2.5"/>
+	<SceneBinding target="WindSpeed" value="wind" atZero="1" atOne="8"/>
+	<SoundBinding event="Weather.Rain" value="rain" parameter="WeatherRain" opennessParameter="WeatherOpenness"/>
+	<SoundBinding event="Weather.Wind" value="wind" parameter="WeatherWind" opennessParameter="WeatherOpenness"/>
+	<ColorKey hour="0" fogTint="0.35,0.45,0.8,1" ambientTint="0.35,0.45,0.85,1" gain="0.85,0.92,1.1" saturation="0.8"/>
+	<ColorKey hour="6"/> <!-- 시작 시각 — 씬에 적은 색 그대로 -->
+	<ColorKey hour="16"/>
+	<ColorKey hour="18.5" fogTint="1,0.7,0.45,1" ambientTint="1,0.8,0.6,1" gain="1.1,0.98,0.85" saturation="1.1"/>
+	<ColorKey hour="21" fogTint="0.35,0.45,0.8,1" ambientTint="0.35,0.45,0.85,1" gain="0.85,0.92,1.1" saturation="0.8"/>
+	<ColorKey hour="12" weather="storm" fogTint="0.6,0.66,0.75,1" ambientTint="0.7,0.75,0.85,1" gain="0.92,0.97,1.05" saturation="0.7"/> <!-- 폭풍은 하루 내내 잿빛이다 -->
+	<Weather id="clear" weight="1" minDuration="100000" maxDuration="100000">
+		<Values skyLight="1" wetness="0" puddle="0" rain="0" snowfall="0" wind="0" fog="0"/>
+	</Weather>
+	<Weather id="rain" weight="0" minDuration="100000" maxDuration="100000">
+		<Values skyLight="0.4" wetness="1" puddle="0.7" rain="0.7" snowfall="0" wind="0.3" fog="0.3"/>
+	</Weather>
+	<Weather id="storm" weight="0" minDuration="100000" maxDuration="100000">
+		<Values skyLight="0" wetness="1" puddle="0.9" rain="1" snowfall="0" wind="1" fog="1"/>
+	</Weather>
+	<Weather id="snow" weight="0" minDuration="100000" maxDuration="100000">
+		<Values skyLight="0.7" wetness="0.1" puddle="0" rain="0" snowfall="1" wind="0" fog="0.4"/>
+	</Weather>
+</WeatherCatalog>

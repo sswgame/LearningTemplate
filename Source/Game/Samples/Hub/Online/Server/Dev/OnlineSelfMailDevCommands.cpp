@@ -1,33 +1,37 @@
 /**
  * @file OnlineSelfMailDevCommands.cpp
- * @brief 프로세스 안 서버의 저장소에 금화 우편을 넣는 개발 명령(`hub.online.sendmail`)과 그 저장소 작업입니다.
- * @details 우편 넣기(`ServiceMail`)와 저장소 작업(`ServiceStoreJob`)은 서버 코드라 이 폴더(`Server/Dev/`)에 둔다 — 클라이언트 구성과 배포 구성은 짓지 않아 명령이 없고,
+ * @brief 서버 저장소에 금화 우편을 넣거나(`hub.online.sendmail`) 장비 개체를 발행하는(`hub.online.sendequipment`) 개발 명령과 그 저장소 작업입니다.
+ * @details 우편 넣기(`ServiceMailStore`)와 저장소 작업(`ServiceStoreJob`)은 서버 코드라 이 폴더(`Server/Dev/`)에 둔다 — 클라이언트 구성과 배포 구성은 짓지 않아 명령이 없고,
  *          공유 헤더(`HubOnlineFlow.h`)는 저장소 형식을 모른다(프로세스 안 서버도 없으니 쓸 데가 없다). 언리얼에서 서버 전용 치트를 `WITH_SERVER_CODE` 안에 두는 것과 같은 갈림이다.
  *          작업은 저장소가 들고 끝나면 지운다 — 종료 때 기다릴 일이 없는 개발 명령이라 추적기(`ServiceStoreTracker`)를 두지 않는다.
  */
 #include "pch.h"
 
 #include "Core/Math/MathUtil.h"
+#include "Core/Math/SecureRandom.h"
 #include "Core/Memory/Memory.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
-#include "Core/Time/WallClock.h"
 
 #include "Dev/Engine/System/Console/DevCommandRegistrySubsystem.h"
 
+#include "Engine/Base/DeterministicRunSubsystem.h"
 #include "Engine/Base/Module/IServerKitLocator.h"
 
 #include "Game/Framework/Runtime/Base/GameData/GameSettings.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Online/Identity/Server/IAccountDirectory.h"
 #include "Game/Framework/Runtime/Online/Ledger/LedgerTransferRequest.h"
-#include "Game/Framework/Runtime/Online/Mail/Server/ServiceMail.h"
+#include "Game/Framework/Runtime/Online/Ledger/Server/LedgerStore.h"
+#include "Game/Framework/Runtime/Online/Mail/Server/ServiceMailStore.h"
 #include "Game/Framework/Runtime/Online/Service/OnlineSessionSubsystem.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceCommitRunner.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceReadSetConnection.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceStore.h"
-#include "Game/Samples/Hub/Online/Dev/HubOnlineDevParts.h"
+#include "Game/Samples/Hub/Online/Dev/HubOnlineDevContext.h"
 #include "Game/Samples/Hub/Online/HubOnlineFlow.h"
+
+#include "Foundation/Reflection/EnumNameCache.h"
 
 namespace sw
 {
@@ -64,7 +68,7 @@ namespace sw
                 ServiceTransaction transaction;
                 string             mailKey;
                 bool               bReplayed = false;
-                const bool         bStaged   = ServiceMail::stageSend( connection, _message, transaction, mailKey, bReplayed ) == LedgerResult::Ok;
+                const bool         bStaged   = ServiceMailStore::stageSend( connection, _message, transaction, mailKey, bReplayed ) == LedgerResult::Ok;
                 _bSent                       = ( bStaged && ServiceCommitRunner::commitOnce( connection, transaction ) == ServiceStoreResult::Ok ) ? SW_TRUE : SW_FALSE;
             }
 
@@ -81,15 +85,45 @@ namespace sw
         {
         }
 
+        /** @brief 장비 개체 발행 요청 하나를 저장소 스레드에서 원장에 넣는 작업입니다. */
+        class OnlineEquipmentMintJob final : public ServiceStoreJob
+        {
+        public:
+            explicit OnlineEquipmentMintJob( LedgerTransferRequest request )
+                : _request{ std::move( request ) }
+                , _result{ LedgerResult::Unavailable }
+            {
+            }
+
+            void complete() override
+            {
+                if ( _result == LedgerResult::Ok )
+                    SW_LOG_INFO_ID( "Hub.OnlineEquipmentSent", "[Hub] equipment is minted into the account" );
+                else if ( isCancelled() == false ) // 종료 중 취소는 오류가 아니다
+                    SW_LOG_ERROR_ID( "Hub.OnlineEquipmentFailed", "[Hub] the equipment could not be minted: %#", getEnumName( _result ) );
+            }
+
+        private:
+            void run( ServiceReadSetConnection& connection ) override
+            {
+                LedgerTransferResult result;
+                _result = LedgerStore::executeTransfer( connection, _request, result );
+            }
+
+        private:
+            LedgerTransferRequest _request;
+            LedgerResult          _result;
+        };
+
         /** @brief 개발 명령 `hub.online.sendmail` 입니다. 세션과 흐름은 게임 범위에서 찾습니다. */
-        struct OnlineSelfMailInternal
+        struct OnlineSelfMailDevCommandsInternal
         {
             /** @brief 계정 @p accountID 앞으로 금화 우편을 저장소에 맡깁니다. */
             static void submitMail( ServiceStore& store, HubOnlineFlow& flow, const string& currency, AccountID accountID, int64 amount, UnixMilliseconds now )
             {
                 StringBuilder<constant::buffer::kMax256> idempotencyKeyBuilder;
                 idempotencyKeyBuilder.appendFormat( "hub.selfmail.%#.%#", accountID, now.count() );
-                ServiceMailMessage message = ServiceMail::makeMintMessage( accountID, idempotencyKeyBuilder.toString(), now ); // 운영 · 보상 우편과 같은 기본 보관 기간을 둔다
+                ServiceMailMessage message = ServiceMailStore::makeMintMessage( accountID, idempotencyKeyBuilder.toString(), now ); // 운영 · 보상 우편과 같은 기본 보관 기간을 둔다
                 message._listAttachment.push_back( LedgerAssetAmount{ LedgerAssetID::parseOrEmpty( currency ), amount } );
                 message._titleKey = "mail.reward";
                 // 서버 키트 없이 기반의 우편 표만 써서 금화 우편 하나를 넣는다
@@ -113,7 +147,7 @@ namespace sw
                 const optional<OnlineSelfMailKits> kits       = OnlineSelfMailKits::resolve( game::findSubsystem<IServerKitLocator>() );
                 IAccountDirectory* const           pDirectory = kits.has_value() ? kits->find<IAccountDirectory>() : nullptr;
                 AccountIdentity                    identity;
-                if ( pDirectory == nullptr || pDirectory->findIdentityByDisplayName( displayName, identity ) == false )
+                if ( pDirectory == nullptr || pDirectory->tryGetIdentityByDisplayName( displayName, identity ) == false )
                     return false;
                 submitMail( kits->get<ServiceStore>(), flow, currency, identity._accountID, amount, now );
                 return true;
@@ -126,16 +160,84 @@ namespace sw
                     return DevCommandFailure::invalidArguments();
                 OnlineSessionSubsystem* pSession = nullptr;
                 HubOnlineFlow*          pFlow    = nullptr;
-                if ( HubOnlineDevParts::tryFindParts( pSession, pFlow ) == false )
-                    return DevCommandFailure::make( HubOnlineDevParts::kNoGameReply );
+                if ( HubOnlineDevContext::tryGetContext( pSession, pFlow ) == false )
+                    return DevCommandFailure::make( HubOnlineDevContext::kNoGameReply );
                 const string& currency = pSession->getGameSettings()._onlineSoftCurrency;
                 if ( HubOnlineFlow::requireSetting( currency, "onlineSoftCurrency" ) == false )
                     return DevCommandFailure::make( "hub.online.sendmail: the game setting onlineSoftCurrency is empty" );
-                const UnixMilliseconds now   = WallClock::nowUnixMilliseconds();
+                const UnixMilliseconds now   = DeterministicRunUtil::nowUnixMilliseconds();
                 const bool             bSent = listArgument.size() == 2 ? sendOnDedicatedServer( *pFlow, currency, listArgument[1], amount, now ) : sendOnLocalServer( *pSession, *pFlow, currency, amount, now );
                 if ( ( bSent ) == false )
                     return DevCommandFailure::make( "hub.online: needs the in-process server and a login, or a dedicated server and the name of an online account" );
                 return DevCommandReply::ok( "hub.online: mail queued" );
+            }
+
+            /** @brief `<정의>:<강화>:<끼운 것,… | ->:<free | bound>` 를 읽어 새 개체 하나를 발행 요청에 싣습니다. */
+            [[nodiscard]] static bool tryAddEquipment( string_view text, const LedgerHolder& account, LedgerTransferRequest& inoutRequest )
+            {
+                vector<string_view> listField;
+                StringUtil::forEachToken( text, ":", [&listField]( string_view field )
+                { listField.push_back( field ); } );
+                if ( listField.size() != 4 )
+                    return false;
+                const bool bBound = listField[3] == "bound";
+                if ( bBound == false && listField[3] != "free" )
+                    return false;
+                LedgerItem item;
+                if ( StringUtil::parseInt( listField[1], item._state._enhanceLevel ) == false )
+                    return false;
+                if ( listField[2] != "-" )
+                {
+                    bool bAllItems = true;
+                    StringUtil::forEachToken( listField[2], ",", [&item, &bAllItems]( string_view socketed )
+                    {
+                        const optional<LedgerAssetID> socketedID = LedgerAssetID::make( LedgerAssetKind::Item, socketed );
+                        if ( socketedID.has_value() )
+                            item._state._listSocketed.push_back( *socketedID );
+                        else
+                            bAllItems = false;
+                    } );
+                    if ( bAllItems == false )
+                        return false;
+                }
+                item._state._bBound                   = bBound ? SW_TRUE : SW_FALSE;
+                const optional<LedgerAssetID> assetID = LedgerAssetID::makeItemInstance( listField[0], SecureRandom::nextUint64() );
+                if ( assetID.has_value() == false || item._state.isValid() == false )
+                    return false;
+                item._assetID = *assetID;
+                inoutRequest.addPosting( LedgerHolder::makeMint(), account, *assetID, 1 );
+                inoutRequest._listMintItem.push_back( std::move( item ) );
+                return true;
+            }
+
+            /**
+             * @brief `hub.online.sendequipment` 입니다. 전용 서버에 접속한 계정에 장비 개체를 발행합니다.
+             * @details 운영자가 쓰는 개발 명령이라 정의 · 끼운 것을 아이템 카탈로그와 견주지 않는다(원장 글자 · 범위 규칙만 본다).
+             */
+            static DevCommandResult runSendEquipment( const vector<string>& listArgument )
+            {
+                const optional<OnlineSelfMailKits> kits       = OnlineSelfMailKits::resolve( game::findSubsystem<IServerKitLocator>() );
+                IAccountDirectory* const           pDirectory = kits.has_value() ? kits->find<IAccountDirectory>() : nullptr;
+                AccountIdentity                    identity;
+                if ( pDirectory == nullptr || pDirectory->tryGetIdentityByDisplayName( listArgument[0], identity ) == false )
+                    return DevCommandFailure::make( "hub.online.sendequipment: needs a dedicated server and the name of an online account" );
+
+                LedgerTransferRequest request = LedgerTransferRequest::makeWithoutPolicy();
+                const LedgerHolder    account = LedgerHolder::makeAccount( identity._accountID );
+                for ( size_t i = 1; i < listArgument.size(); ++i )
+                {
+                    if ( tryAddEquipment( listArgument[i], account, request ) == false )
+                        return DevCommandFailure::invalidArguments();
+                }
+                if ( request._listMintItem.empty() )
+                    return DevCommandFailure::invalidArguments();
+                // 개체 id 가 새 난수라 그 16 진이 요청마다 다른 분개 토큰이다
+                if ( LedgerJournalKey::tryMakeFromToken( "hub.dev", request._listMintItem.front()._assetID.getName(), request._journalKey ) == false )
+                    return DevCommandFailure::invalidArguments();
+                request._reason = "admin.grant";
+                request._time   = DeterministicRunUtil::nowUnixMilliseconds();
+                kits->get<ServiceStore>().submit( make_unique<OnlineEquipmentMintJob>( std::move( request ) ) );
+                return DevCommandReply::ok( "hub.online: equipment queued" );
             }
 
             /** @brief `hub.online.sendasset` 입니다. 게임 설정의 화폐가 아닌 자산(유료 젬)을 시나리오가 받는 길입니다. */
@@ -147,15 +249,16 @@ namespace sw
                     return DevCommandFailure::invalidArguments();
                 OnlineSessionSubsystem* pSession = nullptr;
                 HubOnlineFlow*          pFlow    = nullptr;
-                if ( HubOnlineDevParts::tryFindParts( pSession, pFlow ) == false )
-                    return DevCommandFailure::make( HubOnlineDevParts::kNoGameReply );
-                if ( sendOnLocalServer( *pSession, *pFlow, listArgument[0], amount, WallClock::nowUnixMilliseconds() ) == false )
+                if ( HubOnlineDevContext::tryGetContext( pSession, pFlow ) == false )
+                    return DevCommandFailure::make( HubOnlineDevContext::kNoGameReply );
+                if ( sendOnLocalServer( *pSession, *pFlow, listArgument[0], amount, DeterministicRunUtil::nowUnixMilliseconds() ) == false )
                     return DevCommandFailure::make( "hub.online.sendasset: needs the in-process server and a login" );
                 return DevCommandReply::ok( "hub.online: mail queued" );
             }
         };
     } // namespace
 
-    SW_DEV_COMMAND( HubOnlineSendMail, "hub.online.sendmail", "hub.online.sendmail <amount> [<display name>]", "Write a gold mail for the logged-in account into the in-process server's store, or on a dedicated server for an online account", &OnlineSelfMailInternal::runSendMail );
-    SW_DEV_COMMAND( HubOnlineSendAsset, "hub.online.sendasset", "hub.online.sendasset <currency id> <amount>", "Write a mail of any currency for the logged-in account into the in-process server's store", &OnlineSelfMailInternal::runSendAsset );
+    SW_DEV_COMMAND( HubOnlineSendMail, "hub.online.sendmail", "hub.online.sendmail <amount> [<display name>]", "Write a gold mail for the logged-in account into the in-process server's store, or on a dedicated server for an online account", &OnlineSelfMailDevCommandsInternal::runSendMail );
+    SW_DEV_COMMAND( HubOnlineSendAsset, "hub.online.sendasset", "hub.online.sendasset <currency id> <amount>", "Write a mail of any currency for the logged-in account into the in-process server's store", &OnlineSelfMailDevCommandsInternal::runSendAsset );
+    SW_DEV_COMMAND( HubOnlineSendEquipment, "hub.online.sendequipment", "hub.online.sendequipment <display name> <spec> [spec]", "Mint equipment (definition:enhance:sockets|-:free|bound) for an online account of this dedicated server", &OnlineSelfMailDevCommandsInternal::runSendEquipment );
 } // namespace sw

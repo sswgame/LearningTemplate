@@ -376,10 +376,7 @@ namespace sw::editor
             }
         };
     } // namespace
-} // namespace sw::editor
 
-namespace sw::editor
-{
     bool EditorViewportRayPick::pick( GameObjectManager* pManager, const Ray& ray, ViewDimension dimension, EditorPickResult& outResult )
     {
         outResult = EditorPickResult{};

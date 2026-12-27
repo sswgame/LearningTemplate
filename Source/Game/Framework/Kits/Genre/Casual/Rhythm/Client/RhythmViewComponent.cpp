@@ -16,7 +16,7 @@
 #include "Engine/World/Object/Prefab/PrefabAsset.h"
 
 #include "Game/Framework/Client/View/GameModeViewComponent.h"
-#include "Game/Framework/Client/View/PrefabViewBatch.h"
+#include "Game/Framework/Client/View/PrefabViewPool.h"
 #include "Game/Framework/Kits/Genre/Casual/Rhythm/Client/RhythmHUDViewModel.h"
 #include "Game/Framework/Kits/Genre/Casual/Rhythm/Component/RhythmGameModeComponent.h"
 #include "Game/Framework/Runtime/Base/GameMode/GameSound.h"
@@ -69,7 +69,7 @@ namespace sw
             Idle = 0, ///< 아직 틀지 않았다
             Stopping, ///< 앞 음악이 멈추기를 기다린다
             Playing,  ///< 이 곡을 틀었다
-            Refused   ///< 틀지 못했다 — 다시 해 보지 않는다(오류는 남겼다)
+            Refused,  ///< 틀지 못했다 — 다시 해 보지 않는다(오류는 남겼다)
         };
 
         /** @brief 틱 뒤 게임 스레드: 음악 시계를 넘기고 입력을 명령으로 내고 모습과 HUD 를 맞춥니다. */
@@ -106,9 +106,9 @@ namespace sw
         SRGBColor _noteColor{};
 
         PROPERTY( Transient )
-        PrefabViewBatch _laneViews;
+        PrefabViewPool _laneViews;
         PROPERTY( Transient )
-        PrefabViewBatch _noteViews;
+        PrefabViewPool _noteViews;
         PROPERTY( Transient )
         unique_ptr<RhythmHUDViewModel> _hudViewModel; ///< HUD 가 보는 값(이 컴포넌트가 소유하고 HUD 는 빌려 쓴다)
         PROPERTY( Transient )
@@ -194,7 +194,7 @@ namespace sw
                 // 앞 음악의 위치를 이 곡의 시각으로 읽으면 노트가 한꺼번에 지나간다 — 멈춘 것을 본 뒤에 튼다.
                 if ( musicSeconds.has_value() )
                     return;
-                const bool bPlaying = GameSound::playAdaptiveMusic( _music.id() );
+                const bool bPlaying = GameSound::playAdaptiveMusic( _music.getAssetID() );
                 if ( bPlaying == false )
                     SW_LOG_ERROR_ID( "Rhythm.MusicNotPlaying", "Rhythm view: the music '%#' could not be played - the song does not advance", _music.c_str() );
                 _musicPhase   = bPlaying ? MusicPhase::Playing : MusicPhase::Refused;

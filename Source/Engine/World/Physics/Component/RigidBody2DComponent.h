@@ -68,11 +68,11 @@ namespace sw
         /** @brief 바디가 잠들었는지입니다. */
         bool isSleeping() const { return _motion.isSleeping(); }
         /** @brief 상태 해시에 트랜스폼과, 동적 바디면 선속도 · 각속도를 접습니다. */
-        void foldStateHash( Hasher& inoutBuilder ) const override;
+        void hashCombineState( Hasher& inoutBuilder ) const override;
         /** @brief 움직이는 동적 바디의 선속도 · 각속도입니다(언리얼 `FRepMovement` 자리 — 자세는 트랜스폼이 싣는다). 멈춘 바디 · 정적 · 키네마틱은 쓰는 것이 없다. */
         SW_DECLARE_STATE_IO_IN_PLACE();
         /** @brief 보간하는 두 자세 · 키네마틱 목표 · 읽어 둔 월드 자리를 옮깁니다 — 바디는 물리 씬이 옮긴다(`ScenePhysicsSubsystem::onWorldOriginShifted`). */
-        void onWorldOriginShifted( const float3& delta ) override { _motion.shiftOrigin( delta ); }
+        void onWorldOriginShifted( const float3& delta ) override { _motion.applyWorldOffset( delta ); }
         /** @brief 자기 오브젝트가 링크를 넘었으면 동적 바디의 선속도 · 각속도를 돌립니다(3D 판과 같다 — XY 평면 성분만 남긴다). */
         void onLinkTraversed( const GameObject& traveler, const SceneLinkTransform& link ) override;
 
@@ -83,6 +83,8 @@ namespace sw
         void onRegister( GameObjectManager& manager ) override;
         void onPhysicsFrameBegin( const FixedStepContext& context );
         void onPrePhysicsStep( const FixedStepContext& context );
+        /** @brief 3D 와 같은 창구입니다. 2D 씬은 시뮬레이션 상태를 뜨지 못해 지금은 싣는 것이 없다(`RigidBodyMotion::serializeStepState`). */
+        void serializeStepState( StateIO& io ) override { _motion.serializeStepState( io ); }
         void onPhysicsFrameEnd( const FixedStepContext& context ) { _motion.endFrame( context ); }
         void releasePhysics( ScenePhysicsSubsystem& physics ) override { _motion.releaseBody( physics ); }
 

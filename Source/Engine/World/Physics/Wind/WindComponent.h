@@ -1,6 +1,6 @@
 /**
  * @file WindComponent.h
- * @brief 씬의 바람입니다. 방향, 세기, 돌풍, 풍속을 담습니다. 식생(`FoliageComponent`)이 틱마다 읽어 머티리얼에 싣고, 돛(`BoatComponent`)과 천(`ClothComponent`)이 풍속을 힘으로 읽습니다.
+ * @brief 씬의 바람입니다. 방향, 세기, 돌풍, 풍속을 담습니다. 식생(`FoliageComponent`)이 틱마다 읽어 머티리얼에 싣고, 돛(`BoatComponent`) · 천(`ClothComponent`) · 이펙트 · 바디는 `ForceFieldSubsystem` 이 낸 풍속을 힘으로 읽습니다.
  */
 #pragma once
 #include "Core/Base/TypeAliases.h"
@@ -16,7 +16,7 @@ namespace sw
     class GameObjectManager;
 
     /**
-     * @brief 바람 값 한 벌입니다. 씬에 `WindComponent` 가 없으면 기본값(약한 바람)입니다.
+     * @brief 바람 값 한 벌입니다. 씬에 `WindComponent` 가 없으면 식생의 흔들림(그림)만 기본값(약한 바람)을 쓰고, 힘으로 받는 쪽(`ForceFieldSubsystem::computeWindVelocity`)은 바람이 없습니다.
      * @details `WindComponent` 가 이 값을 칸 하나로 들고 저장한다(`FogComponent` 와 `FogSettings` 의 꼴). 방향만은 적는 꼴(각도)과 읽는 꼴(xz 단위 벡터)이 달라
      *          컴포넌트가 각도로 들고, 여기의 방향은 `WindComponent::makeSettings` 가 채운다(저장하지 않는다).
      */
@@ -49,10 +49,7 @@ namespace sw
         /** @brief @p position 에서 시각 @p time(초)의 바람 속도(m/s)입니다 — 풍속에 돌풍(`_gustStrength` 배까지 더한다)이 풀(foliage.hlsl)과 같은 위상으로 지나갑니다. */
         float3 computeVelocity( const float3& position, float32 time ) const;
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class WindComponent
      * @brief 전역 바람 하나입니다(유니티 WindZone 의 방향성 바람, 언리얼 WindDirectionalSource). 켜진 것이 둘 이상이면 오류이고 바람을 쓰지 않습니다(`findWind`).

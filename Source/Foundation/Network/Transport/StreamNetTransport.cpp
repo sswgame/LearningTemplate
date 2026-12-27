@@ -7,8 +7,6 @@
 
 #include "Foundation/Network/NetProtocol.h"
 
-#include <chrono>
-
 namespace sw
 {
     namespace
@@ -170,7 +168,7 @@ namespace sw
         UniqueLock<mutex> lock{ _mutex };
         if ( timeout > Duration::zero() )
         {
-            _receivedCondition.wait_for( lock, timeout.toChrono(), [this]
+            _receivedCondition.wait_for( lock, timeout, [this]
             { return _listInbox.empty() == false || _bWakeRequested == SW_TRUE; } );
         }
         _bWakeRequested = SW_FALSE;

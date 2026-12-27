@@ -123,7 +123,7 @@ namespace sw
             vector<string> listUnknownToken; // 그 열거형의 헤더를 수집할 때 알립니다. 여기서 다시 알리지 않습니다
             sw::AnnotationLookup::apply( spelling, annotated, listUnknownToken );
             result->_bIsBitFlag      = annotated._bIsBitFlag;
-            result->_countEnumerator = CursorReader::resolveCountEnumerator( TypeSpelling::scopeLeaf( annotated._countEnumerator ), result->_listEnumerator, annotated._bIsBitFlag != SW_FALSE );
+            result->_countEnumerator = CursorReader::resolveCountEnumerator( TypeSpelling::getScopeLeaf( annotated._countEnumerator ), result->_listEnumerator, annotated._bIsBitFlag != SW_FALSE );
             return result;
         }
 
@@ -362,7 +362,7 @@ namespace sw
                 const size_t      openAngle  = written.find( '<' );
                 const size_t      closeAngle = written.rfind( '>' );
                 const bool        bHasAngles = openAngle != string_view::npos && closeAngle != string_view::npos;
-                if ( bHasAngles && TypeSpelling::scopeLeaf( StringUtil::trim( written.substr( 0, openAngle ) ) ) == "optional" )
+                if ( bHasAngles && TypeSpelling::getScopeLeaf( StringUtil::trim( written.substr( 0, openAngle ) ) ) == "optional" )
                     method._optionalValueTypeName = session._typeNameMap.normalize( string( written.substr( openAngle + 1, closeAngle - openAngle - 1 ) ) );
                 else
                     method._optionalValueTypeName = session._typeNameMap.normalize( CursorReader::takeString( clang_getTypeSpelling( valueType ) ) );
@@ -619,12 +619,12 @@ namespace sw
 
     CXChildVisitResult MemberCollector::memberCollectVisitor( CXCursor cursor, CXCursor, CXClientData data )
     {
-        MemberCollector&   collector = *static_cast<MemberCollector*>( data );
-        const CXCursorKind kind      = clang_getCursorKind( cursor );
-        const bool         bFunction = kind == CXCursor_CXXMethod || kind == CXCursor_Constructor || kind == CXCursor_FunctionTemplate ||
-                               kind == CXCursor_FunctionDecl || kind == CXCursor_Destructor;
-        const bool bExportAttribute = kind == CXCursor_DLLExport || kind == CXCursor_DLLImport || kind == CXCursor_VisibilityAttr;
-        const bool bBusVersion      = kind == CXCursor_VarDecl && CursorReader::isStringEqual( clang_getCursorSpelling( cursor ), annotation::kBusVersionMember );
+        MemberCollector&   collector        = *static_cast<MemberCollector*>( data );
+        const CXCursorKind kind             = clang_getCursorKind( cursor );
+        const bool         bFunction        = kind == CXCursor_CXXMethod || kind == CXCursor_Constructor || kind == CXCursor_FunctionTemplate ||
+                                              kind == CXCursor_FunctionDecl || kind == CXCursor_Destructor;
+        const bool         bExportAttribute = kind == CXCursor_DLLExport || kind == CXCursor_DLLImport || kind == CXCursor_VisibilityAttr;
+        const bool         bBusVersion      = kind == CXCursor_VarDecl && CursorReader::isStringEqual( clang_getCursorSpelling( cursor ), annotation::kBusVersionMember );
         if ( kind == CXCursor_CXXBaseSpecifier )
         {
             collector.collectBase( cursor );
@@ -688,10 +688,10 @@ namespace sw
         }
         for ( const string& token : AnnotationLookup::splitAnnotationArgs( AnnotationLookup::annotationArgumentText( spelling, annotation::kProperty._pPrefix ) ) )
         {
-            // 키 철자가 곧 필드 표의 줄 이름이다. 모르는 키는 위의 적용이 이미 알렸다.
+            // 키 철자가 곧 필드 표의 줄 이름이다. 모르는 키는 위의 적용이 이미 알리고 멈췄다.
             const size_t      equalsPosition = token.find( '=' );
             const string_view key            = equalsPosition == string::npos ? string_view( token ) : StringUtil::trim( string_view( token ).substr( 0, equalsPosition ) );
-            if ( getAnnotationScope<ParsedPropertyInfo>().findField( key ) != nullptr && AnnotationLookup::canAcceptOnEvent( key ) == false )
+            if ( AnnotationLookup::canAcceptOnEvent( key ) == false )
             {
                 SW_PARSER_LOG_ERROR_AT( "AstVisitor.ERRORPROPERTYEventEvent", CursorReader::makeSourceSite( cursor ),
                                         "PROPERTY() on event '%#' has '%#'. An event (multicast delegate) takes display metadata only (%#).", owner, token,
@@ -807,7 +807,7 @@ namespace sw
         const CXType resultType = clang_getCursorResultType( cursor );
         const CXType valueType  = clang_getPointeeType( resultType );
         const bool   bShapeOk   = clang_CXXMethod_isStatic( cursor ) == 0 && clang_Cursor_getNumArguments( cursor ) == 0 &&
-                              resultType.kind == CXType_LValueReference && clang_isConstQualifiedType( valueType ) == 0;
+                                  resultType.kind == CXType_LValueReference && clang_isConstQualifiedType( valueType ) == 0;
         if ( bShapeOk == false )
         {
             SW_PARSER_LOG_ERROR_AT( "AstVisitor.ERRORPROPERTYMethodNeeds", CursorReader::makeSourceSite( cursor ),
@@ -1067,13 +1067,13 @@ namespace sw
         if ( VectorUtil::contains( listBaseType, fqn ) )
             return true;
 
-        unordered_map<string, bool>& mapFqnToDerives = s_mapListToDerives[&listBaseType];
-        const auto                   cacheIt         = mapFqnToDerives.find( fqn );
-        if ( cacheIt != mapFqnToDerives.end() )
+        unordered_map<string, bool>& mapFqnToDerive = s_mapListToDerives[&listBaseType];
+        const auto                   cacheIt        = mapFqnToDerive.find( fqn );
+        if ( cacheIt != mapFqnToDerive.end() )
             return cacheIt->second;
 
         // 캐시 미스. 순환 참조를 막으려고 먼저 false 로 넣는다
-        mapFqnToDerives[fqn] = false;
+        mapFqnToDerive[fqn] = false;
 
         bool bDerives = false;
         for ( const CXCursor baseDecl : CursorReader::collectBaseDeclarations( cursor ) )

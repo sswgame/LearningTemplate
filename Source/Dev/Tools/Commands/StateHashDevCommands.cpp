@@ -8,7 +8,7 @@
 
 #include "Engine/Base/EngineSubsystems.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
-#include "Engine/World/Scene/SceneObjectHash.h"
+#include "Engine/World/Scene/GameObjectHash.h"
 #include "Engine/World/Scene/SceneSubsystem.h"
 
 namespace sw
@@ -32,36 +32,36 @@ namespace sw
             static DevCommandResult runStateHash( const SceneIterationKey& key, const vector<string>& /*listArgument*/ )
             {
                 string             reply;
-                GameObjectManager* pManager = engine::findActiveObjectManager();
+                GameObjectManager* pManager = engine::ActiveSceneUtil::findActiveObjectManager();
                 if ( pManager == nullptr )
                     return DevCommandFailure::noActiveScene();
                 vector<StateHashSample> listSample;
-                listSample.push_back( StateHashSample{ 0, SceneObjectHash::compute( key, *pManager ) } );
+                listSample.push_back( StateHashSample{ 0, GameObjectHash::compute( key, *pManager ) } );
                 StateHashHistorySubsystem::writeReport( listSample, reply );
                 return DevCommandReply::ok( reply );
             }
 
-            /** @brief `state.objects` — 이름 있는 오브젝트마다 해시(`<16자리 16진 해시> <이름>`)를 답합니다. 어긋난 틱 근처에서 두 프로세스의 답을 견주면 어느 오브젝트가 다른지 나옵니다(`SceneObjectHash::findDifferingObjects`). */
+            /** @brief `state.objects` — 이름 있는 오브젝트마다 해시(`<16자리 16진 해시> <이름>`)를 답합니다. 어긋난 틱 근처에서 두 프로세스의 답을 견주면 어느 오브젝트가 다른지 나옵니다(`GameObjectHash::findDifferingObjects`). */
             static DevCommandResult runStateObjects( const SceneIterationKey& key, const vector<string>& /*listArgument*/ )
             {
-                string                  reply;
-                vector<SceneObjectHash> listObject;
-                const expected<uint64>  tick = collectTickedObjects( key, listObject );
+                string                 reply;
+                vector<GameObjectHash> listObject;
+                const expected<uint64> tick = collectTickedObjects( key, listObject );
                 if ( tick.has_value() == false )
                     return DevCommandFailure::make( tick.error() );
-                SceneObjectHash::writeTickedObjectReport( *tick, listObject, reply );
+                GameObjectHash::writeTickedObjectReport( *tick, listObject, reply );
                 return DevCommandReply::ok( reply );
             }
 
-            /** @brief `state.objectline` — `state.objects` 와 같은 값(틱 + 오브젝트별 해시)을 한 줄(`SceneObjectHash::writeObjectReportLine`)로 답합니다. 표준 입력으로 묻는 에디터 Sync 탭의 클라이언트 칸이 쓴다. */
+            /** @brief `state.objectline` — `state.objects` 와 같은 값(틱 + 오브젝트별 해시)을 한 줄(`GameObjectHash::writeObjectReportLine`)로 답합니다. 표준 입력으로 묻는 에디터 Sync 탭의 클라이언트 칸이 쓴다. */
             static DevCommandResult runStateObjectLine( const SceneIterationKey& key, const vector<string>& /*listArgument*/ )
             {
-                string                  replyText;
-                vector<SceneObjectHash> listObject;
-                const expected<uint64>  tick = collectTickedObjects( key, listObject );
+                string                 replyText;
+                vector<GameObjectHash> listObject;
+                const expected<uint64> tick = collectTickedObjects( key, listObject );
                 if ( tick.has_value() == false )
                     return DevCommandFailure::make( tick.error() );
-                if ( SceneObjectHash::writeObjectReportLine( *tick, listObject, replyText ) == false )
+                if ( GameObjectHash::writeObjectReportLine( *tick, listObject, replyText ) == false )
                     return DevCommandFailure::makeFormat( "the object report does not fit one line (%# objects, limit %# bytes) - use state.objects", listObject.size(), DebugReplyLine::kMaxBytes );
                 return DevCommandReply::ok( replyText );
             }
@@ -70,7 +70,7 @@ namespace sw
              * @brief 두 `state.objects*` 명령이 같이 쓰는 값입니다. 돌려주는 틱은 이력의 가장 최근 틱이다 — 이력이 없으면 어느 틱의 해시인지 말할 수 없어
              *        답하지 않는다(그 까닭 — 문장이 명령 답이다).
              */
-            [[nodiscard]] static expected<uint64> collectTickedObjects( const SceneIterationKey& key, vector<SceneObjectHash>& outListObject )
+            [[nodiscard]] static expected<uint64> collectTickedObjects( const SceneIterationKey& key, vector<GameObjectHash>& outListObject )
             {
                 const expected<const StateHashHistorySubsystem*> history = findRecordingHistory();
                 if ( history.has_value() == false )
@@ -78,10 +78,10 @@ namespace sw
                 StateHashSample latest;
                 if ( ( *history )->tryGetLatest( latest ) == false )
                     return unexpected( Error{ ErrorKind::NotFound, "state hash history has no tick yet" } );
-                GameObjectManager* pManager = engine::findActiveObjectManager();
+                GameObjectManager* pManager = engine::ActiveSceneUtil::findActiveObjectManager();
                 if ( pManager == nullptr )
                     return unexpected( Error{ ErrorKind::NotFound, "no active scene" } );
-                SceneObjectHash::collectObjects( key, *pManager, outListObject );
+                GameObjectHash::collectObjects( key, *pManager, outListObject );
                 return latest._tick;
             }
 

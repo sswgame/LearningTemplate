@@ -5,6 +5,7 @@
 #include "Engine/Text/Localization/LocalizedText.h"
 #include "Engine/UI/Widgets/TextWidget.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
 #include "Foundation/Reflection/TypeInfo.h"
 
 namespace sw
@@ -25,6 +26,16 @@ namespace sw
     }
 
     ChoiceButtonWidget::~ChoiceButtonWidget() = default;
+
+    const PropertyName& ChoiceButtonWidget::getSelectedIndexPropertyName()
+    {
+        return SW_PROPERTY_NAME( ChoiceButtonWidget, _selectedIndex );
+    }
+
+    const PropertyName& ChoiceButtonWidget::getChoicesPropertyName()
+    {
+        return SW_PROPERTY_NAME( ChoiceButtonWidget, _listOption );
+    }
 
     void ChoiceButtonWidget::setChoices( const vector<string>& listOption )
     {
@@ -50,7 +61,7 @@ namespace sw
             return false;
         setSelectedIndex( index );
         _onSelectionChanged.broadcast( index );
-        notifyValueEdited( "_selectedIndex" );
+        notifyValueEdited( getSelectedIndexPropertyName() );
         return true;
     }
 

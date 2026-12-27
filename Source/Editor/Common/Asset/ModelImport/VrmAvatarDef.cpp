@@ -24,6 +24,7 @@
 
 #include "Editor/Common/Asset/ModelImport/ModelImportJSON.h"
 
+#include "Engine/Animation/Facial/FacialRig.h"
 #include "Engine/Animation/Rig/RigNodeParams.h"
 #include "Engine/Animation/Rig/RigSpringChain.h"
 #include "Engine/Animation/Skeletal/Skeleton.h"
@@ -564,7 +565,7 @@ namespace sw::editor
                     VrmKeysOnlyParams    colliderKeys;
                     VrmKeysOnlyParams    shapeKeys;
                     const expected<void> keysRead =
-                        ModelImportJSON::overlayExternal( colliderValue, "VRMC_springBone.colliders", colliderContext, colliderKeys, pOutListIgnored, { "node", "shape" } ).and_then( [&]()
+                        ModelImportJSON::overlayExternal( colliderValue, "VRMC_springBone.colliders", colliderContext, colliderKeys, pOutListIgnored, { "node", "shape" } ).and_then( [&]
                     { return ModelImportJSON::overlayExternal( shape, "VRMC_springBone.colliders.shape", colliderContext, shapeKeys, pOutListIgnored, { "sphere", "capsule" } ); } );
                     if ( keysRead.has_value() == false )
                         return keysRead;
@@ -707,11 +708,11 @@ namespace sw::editor
             {
                 VrmKeysOnlyParams springBoneKeys;
                 return ModelImportJSON::overlayExternal( springBone, "VRMC_springBone", "VRM 1.0 VRMC_springBone", springBoneKeys, pOutListIgnored, { "specVersion", "colliders", "colliderGroups", "springs" } )
-                    .and_then( [&]()
+                    .and_then( [&]
                 { return readVrm1Colliders( springBone, names, inoutDef, pOutListIgnored ); } )
-                    .and_then( [&]()
+                    .and_then( [&]
                 { return readVrm1ColliderGroups( springBone, inoutDef, pOutListIgnored ); } )
-                    .and_then( [&]()
+                    .and_then( [&]
                 { return readVrm1SpringChains( springBone, names, inoutDef, pOutListIgnored ); } );
             }
 
@@ -731,15 +732,15 @@ namespace sw::editor
 
             static void writePose( const XMLNode& entry, string_view name, const VrmExpression* pExpression )
             {
-                entry.setAttribute( "_name", name );
-                const XMLNode list = entry.appendChild( "_listTarget" );
+                entry.setAttribute( SW_PROPERTY_NAME_TEXT( FacialPose, _name ), name );
+                const XMLNode list = entry.appendChild( SW_PROPERTY_NAME_TEXT( FacialPose, _listTarget ) );
                 if ( pExpression == nullptr )
                     return;
                 for ( const VrmExpressionBind& bind : pExpression->_listBind )
                 {
                     const XMLNode target = list.appendChild( "FacialTargetWeight" );
-                    target.setAttribute( "_target", string_view{ bind._morphTarget } );
-                    target.setAttribute( "_weight", bind._weight );
+                    target.setAttribute( SW_PROPERTY_NAME_TEXT( FacialTargetWeight, _target ), string_view{ bind._morphTarget } );
+                    target.setAttribute( SW_PROPERTY_NAME_TEXT( FacialTargetWeight, _weight ), bind._weight );
                 }
             }
 
@@ -764,7 +765,7 @@ namespace sw::editor
                 const VrmSpring& spring = def._listSpring[springIndex];
                 SpringChainDesc  current;
                 current._springIndex = springIndex;
-                auto flush           = [&]()
+                auto flush           = [&]
                 {
                     if ( current._listBone.size() >= 2 )
                     {
@@ -805,10 +806,7 @@ namespace sw::editor
             }
         };
     } // namespace
-} // namespace sw::editor
 
-namespace sw::editor
-{
     string VrmAvatarDef::findBone( string_view humanBone ) const
     {
         for ( const VrmHumanBone& bone : _listHumanBone )
@@ -832,11 +830,11 @@ namespace sw::editor
         const expected<void> read =
             ModelImportJSON::overlayExternal( vrm, "VRM", "VRM 0.x", rootKeys, pOutListIgnored,
                                               { "exporterVersion", "specVersion", "meta", "humanoid", "firstPerson", "blendShapeMaster", "secondaryAnimation", "materialProperties" } )
-                .and_then( [&]()
+                .and_then( [&]
         { return humanoid.isObject() ? Internal::readVrm0Humanoid( humanoid, names, def, pOutListIgnored ) : expected<void>{}; } )
-                .and_then( [&]()
+                .and_then( [&]
         { return master.isObject() ? Internal::readVrm0Expressions( master, names, def, pOutListIgnored ) : expected<void>{}; } )
-                .and_then( [&]()
+                .and_then( [&]
         { return secondary.isObject() ? Internal::readVrm0Springs( secondary, names, def, pOutListIgnored ) : expected<void>{}; } );
         if ( read.has_value() == false )
             return unexpected( read.error() );
@@ -862,11 +860,11 @@ namespace sw::editor
         VrmKeysOnlyParams    keysOnly;
         const expected<void> keysRead =
             ModelImportJSON::overlayExternal( vrmcVrm, "VRMC_vrm", "VRM 1.0", keysOnly, pOutListIgnored, { "specVersion", "meta", "humanoid", "firstPerson", "lookAt", "expressions" } )
-                .and_then( [&]()
+                .and_then( [&]
         { return ModelImportJSON::overlayExternal( humanoid, "VRMC_vrm.humanoid", "VRM 1.0 humanoid", keysOnly, pOutListIgnored, { "humanBones" } ); } )
-                .and_then( [&]()
+                .and_then( [&]
         { return ModelImportJSON::overlayExternal( expressions, "VRMC_vrm.expressions", "VRM 1.0 expressions", keysOnly, pOutListIgnored, { "preset", "custom" } ); } )
-                .and_then( [&]()
+                .and_then( [&]
         { return ModelImportJSON::overlayExternal( firstPerson, "VRMC_vrm.firstPerson", "VRM 1.0 firstPerson", keysOnly, pOutListIgnored, { "meshAnnotations" } ); } );
         if ( keysRead.has_value() == false )
             return unexpected( keysRead.error() );
@@ -965,7 +963,7 @@ namespace sw::editor
         XMLDocument   document;
         const XMLNode root = document.appendRoot( "FacialRig" );
 
-        const XMLNode listExpression = root.appendChild( "_listExpression" );
+        const XMLNode listExpression = root.appendChild( FacialRig::kExpressionListKey );
         for ( const VrmExpression& expression : _listExpression )
         {
             Internal::writePose( listExpression.appendChild( "FacialPose" ), expression._name, &expression );
@@ -986,7 +984,7 @@ namespace sw::editor
         }
 
         // 비즘 — 무음 하나와 VRM 입 모양 셋. 립싱크 표의 이름이다.
-        const XMLNode listViseme = root.appendChild( "_listViseme" );
+        const XMLNode listViseme = root.appendChild( FacialRig::kVisemeListKey );
         Internal::writePose( listViseme.appendChild( "FacialPose" ), kSilenceViseme, nullptr );
         for ( const VisemeMapping& mapping : kArrVisemeMapping )
         {
@@ -1021,8 +1019,8 @@ namespace sw::editor
         }
         if ( listBlinkTarget.empty() == false )
         {
-            const XMLNode blink = root.appendChild( "_blink" );
-            const XMLNode list  = blink.appendChild( "_listTarget" );
+            const XMLNode blink = root.appendChild( FacialRig::kBlinkKey );
+            const XMLNode list  = blink.appendChild( SW_PROPERTY_NAME_TEXT( FacialBlinkDef, _listTarget ) );
             for ( const string& target : listBlinkTarget )
             {
                 (void)list.appendChild( kXMLItemTag, string_view{ target } );
@@ -1054,7 +1052,7 @@ namespace sw::editor
         const float32 step = RigSpringSettings{}._fixedStep.toSecondsFloat32();
         XMLDocument   document;
         const XMLNode root           = document.appendRoot( "RigAsset" );
-        const XMLNode nodes          = root.appendChild( "nodes" );
+        const XMLNode nodes          = root.appendChild( RigAssetRootParams::kNodesElement );
         uint32        previousSpring = MathUtil::kMaxUInt32;
         uint32        partIndex      = 0;
         for ( const Internal::SpringChainDesc& chain : listChain )
@@ -1083,16 +1081,13 @@ namespace sw::editor
                 ModelImportJSON::addIgnored( pOutListIgnored, ignoredBuilder.toString() );
                 continue;
             }
-            // 칸 이름은 읽기(`RigXMLReader::readProperties`)가 쓰는 PROPERTY(RigNodeParams.h) 하나다. 손으로 적는 것은 읽기도 손으로 읽는 키뿐이다(type · gravity · bones · joints · colliders).
-            const XMLNode node = nodes.appendChild( kXMLItemTag );
-            node.setAttribute( "type", "SpringChain" );
+            RigSpringChainParams chainParams;
+            chainParams._type = hashed_string( "SpringChain" );
             StringBuilder<constant::buffer::kMax256> textBuilder;
             textBuilder.appendFormat( "Spring%#", chain._springIndex );
             if ( partIndex > 0 )
                 textBuilder.appendFormat( "_%#", partIndex );
-            RigNodeCommonParams common;
-            common._name = hashed_string( textBuilder.view() );
-            XMLFields::writeProperties( node, common );
+            chainParams._name = hashed_string( textBuilder.view() );
             // VRM(three-vrm VRMSpringBoneJoint.update) 의 한 프레임: 다음 끝 = 끝 + (끝 − 이전 끝) × (1 − dragForce) + 뼈 방향 × stiffness × dt + gravityDir × gravityPower × dt,
             // 그 뒤 길이를 맞추고 충돌체(hitRadius + 반지름)에서 밀어낸다. 리그 사슬의 고정 스텝과 항마다 같다 — 감쇠 = dragForce, axis_pull = stiffness(m/s),
             // 중력 가속도 = gravityDir × gravityPower ÷ 스텝(스텝마다 가속도 × 스텝² = gravityPower × 스텝), 비율 당김(stiffness) 은 0, 반지름 = hitRadius.
@@ -1103,26 +1098,20 @@ namespace sw::editor
             chainSpring._axisPull       = first._stiffness;
             chainSpring._damping        = MathUtil::saturate( first._dragForce );
             chainSpring._particleRadius = first._hitRadius;
-            XMLFields::writeProperties( node, chainSpring );
-            const float3 gravity = first._gravityDirection * ( first._gravityPower / step );
-            node.setAttribute( "gravity", string_view{ XMLReadUtil::makeFloatListText( &gravity._x, 3 ) } );
-            const XMLNode bones = node.appendChild( "bones" );
+            chainParams._gravity        = first._gravityDirection * ( first._gravityPower / step );
             for ( const string& bone : chain._listBone )
             {
-                (void)bones.appendChild( kXMLItemTag, string_view{ bone } );
+                chainParams._listBone.emplace_back( string_view{ bone } );
             }
-            const XMLNode joints = node.appendChild( "joints" );
             for ( size_t boneIndex = 0; boneIndex + 1 < chain._listBone.size(); ++boneIndex )
             {
-                const VrmSpringJoint&     joint = *Internal::findJoint( spring, chain._listBone[boneIndex], chain._listBone[boneIndex + 1] );
-                RigSpringParticleSettings jointParams;
-                jointParams._stiffness = 0.0f;
-                jointParams._axisPull  = joint._stiffness;
-                jointParams._damping   = MathUtil::saturate( joint._dragForce );
-                jointParams._gravity   = joint._gravityDirection * ( joint._gravityPower / step );
-                jointParams._radius    = joint._hitRadius;
-                // 적지 않은 관절 칸은 형식 기본값이 아니라 사슬 값으로 읽힌다(`RigSpringChainNode::parse` 의 overlayProperties) — 기본값과 같아도 모두 적는다.
-                XMLFields::writeEveryField( joints.appendChild( kXMLItemTag ), jointParams );
+                const VrmSpringJoint& joint       = *Internal::findJoint( spring, chain._listBone[boneIndex], chain._listBone[boneIndex + 1] );
+                RigSpringJointParams& jointParams = chainParams._listJoint.emplace_back();
+                jointParams._stiffness            = 0.0f;
+                jointParams._axisPull             = joint._stiffness;
+                jointParams._damping              = MathUtil::saturate( joint._dragForce );
+                jointParams._gravity              = joint._gravityDirection * ( joint._gravityPower / step );
+                jointParams._radius               = joint._hitRadius;
             }
 
             vector<uint32> listCollider;
@@ -1140,7 +1129,6 @@ namespace sw::editor
                     VectorUtil::addUnique( listCollider, colliderIndex );
                 }
             }
-            const XMLNode colliders = node.appendChild( "colliders" );
             for ( const uint32 colliderIndex : listCollider )
             {
                 if ( colliderIndex >= _listCollider.size() )
@@ -1158,18 +1146,17 @@ namespace sw::editor
                     ModelImportJSON::addIgnored( pOutListIgnored, ignoredBuilder.toString() );
                     continue;
                 }
-                const bool              bCapsule = collider._bCapsule != SW_FALSE;
-                RigSpringColliderParams colliderParams; // 붙을 본과 모양은 한 요소를 두 구조체로 나눠 읽는다(`RigSpringChainNode::parse`)
-                colliderParams._bone = hashed_string( collider._bone );
-                RigSpringCollider shape;
-                shape._shape               = bCapsule ? RigSpringColliderShape::Capsule : RigSpringColliderShape::Sphere;
-                shape._pointA              = collider._offset;
-                shape._pointB              = bCapsule ? collider._tail : float3{};
-                shape._radius              = collider._radius;
-                const XMLNode colliderNode = colliders.appendChild( kXMLItemTag );
-                XMLFields::writeProperties( colliderNode, colliderParams );
-                XMLFields::writeProperties( colliderNode, shape );
+                const bool               bCapsule       = collider._bCapsule != SW_FALSE;
+                RigSpringColliderParams& colliderParams = chainParams._listCollider.emplace_back();
+                colliderParams._boneName                = hashed_string( collider._bone );
+                colliderParams._shape                   = bCapsule ? RigSpringColliderShape::Capsule : RigSpringColliderShape::Sphere;
+                colliderParams._pointA                  = collider._offset;
+                colliderParams._pointB                  = bCapsule ? collider._tail : float3{};
+                colliderParams._radius                  = collider._radius;
             }
+            const XMLNode node = nodes.appendChild( kXMLItemTag );
+            XMLFields::writeProperties( node, chainParams );
+            XMLFields::writeProperties( node, chainSpring );
         }
         return document.saveToString();
     }

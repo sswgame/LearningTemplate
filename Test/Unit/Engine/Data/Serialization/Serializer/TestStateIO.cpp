@@ -15,13 +15,12 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Data/Serialization/Serializer/StateBytesTestUtil.h"
 
-#include <cstring>
 #include <limits>
 
 SW_TEST_FILE_BEGIN( TestStateIO )
 using namespace sw;
 
-// StateIOTest — 상태 구간: 기대한 표의 구간만 읽히고(옛 판은 판 올림 사슬로 올리고, 단계가 없거나 새 판이면 거절), 표로 갈라 읽는 쪽은 아무 구간이나 받는다.
+// StateIOTest — 상태 구간: 기대한 표의 구간만 읽히고(옛 판은 판 올림 사슬로 올리고, 단계가 실패하거나 새 판이면 거절), 표로 갈라 읽는 쪽은 아무 구간이나 받는다.
 // 머리(`header`)의 판 올림: 옛 판 바이트 → 단계를 차례로 → 새 판 값, 바깥 형식의 남은 칸은 그대로(감사 A-6).
 // 누적기: 음수와 터무니없는 값을 거절한다(1e30 은 빼도 줄지 않아 소비 고리가 끝나지 않는다)(nogpu).
 
@@ -164,12 +163,12 @@ SW_TEST_CASE( StateIOTest, GridTopologyRoundTrip )
 SW_TEST_CASE( StateIOTest, StepCountRoundTripsTicks )
 {
     struct MatchStepTag;
-    using MatchStep = sw::StepCount<MatchStepTag>;
-    static_assert( sw::StateIO::findStateValue<MatchStep>() != nullptr, "리플렉션 상태 칸이 StepCount 코덱을 찾아야 한다" );
+    using MatchStepCount = sw::StepCount<MatchStepTag>;
+    static_assert( sw::StateIO::findStateValue<MatchStepCount>() != nullptr, "리플렉션 상태 칸이 StepCount 코덱을 찾아야 한다" );
 
     for ( const uint64 ticks : { uint64{ 0 }, uint64{ 216000 }, std::numeric_limits<uint64>::max() } )
     {
-        MatchStep   saved{ ticks };
+        MatchStepCount   saved{ ticks };
         sw::Archive written;
         {
             sw::StateIO io( written );
@@ -177,7 +176,7 @@ SW_TEST_CASE( StateIOTest, StepCountRoundTripsTicks )
         }
         SW_EXPECT_EQUAL( sizeof( uint64 ), written.getSize() );
         sw::Archive reading( written.getData(), written.getSize() );
-        MatchStep   restored;
+        MatchStepCount   restored;
         {
             sw::StateIO io( reading );
             io.value( restored );
@@ -191,13 +190,13 @@ SW_TEST_CASE( StateIOTest, StepCountRoundTripsTicks )
 SW_TEST_CASE( StateIOTest, OptionalRoundTripsPresenceThenValue )
 {
     struct MatchStepTag;
-    using MatchStep = sw::StepCount<MatchStepTag>;
+    using MatchStepCount = sw::StepCount<MatchStepTag>;
 
     for ( const bool bPresent : { false, true } )
     {
-        sw::optional<MatchStep> saved;
+        sw::optional<MatchStepCount> saved;
         if ( bPresent )
-            saved = MatchStep{ 42 };
+            saved = MatchStepCount{ 42 };
         sw::Archive written;
         {
             sw::StateIO io( written );
@@ -205,7 +204,7 @@ SW_TEST_CASE( StateIOTest, OptionalRoundTripsPresenceThenValue )
         }
         SW_EXPECT_EQUAL( bPresent ? sizeof( uint8 ) + sizeof( uint64 ) : sizeof( uint8 ), written.getSize() );
         sw::Archive             reading( written.getData(), written.getSize() );
-        sw::optional<MatchStep> restored = MatchStep{ 7 };
+        sw::optional<MatchStepCount> restored = MatchStepCount{ 7 };
         {
             sw::StateIO io( reading );
             io.value( restored );
@@ -219,7 +218,7 @@ SW_TEST_CASE( StateIOTest, OptionalRoundTripsPresenceThenValue )
     sw::Archive broken;
     broken << uint8{ 2 };
     sw::Archive             reading( broken.getData(), broken.getSize() );
-    sw::optional<MatchStep> restored;
+    sw::optional<MatchStepCount> restored;
     sw::StateIO             io( reading );
     io.value( restored );
     SW_EXPECT_FALSE( io.isOk() );
@@ -232,18 +231,18 @@ SW_TEST_CASE( StateIOTest, DurationAndTimePointRoundTripAsOneInt64 )
 {
     constexpr int64                kMax = std::numeric_limits<int64>::max();
     constexpr int64                kMin = std::numeric_limits<int64>::min();
-    const sw::Duration             listDuration[]{ sw::Duration::zero(), sw::Duration::fromMilliseconds( -250 ), sw::Duration::fromNanoseconds( kMax ), sw::Duration::fromNanoseconds( kMin ) };
-    const sw::MonotonicNanoseconds listMonotonic[]{ sw::MonotonicNanoseconds{}, sw::MonotonicNanoseconds{ -7 }, sw::MonotonicNanoseconds::min(), sw::MonotonicNanoseconds::max() };
+    const sw::Duration             arrListDuration[]{ sw::Duration::zero(), sw::Duration::fromMilliseconds( -250 ), sw::Duration::fromNanoseconds( kMax ), sw::Duration::fromNanoseconds( kMin ) };
+    const sw::MonotonicNanoseconds arrListMonotonic[]{ sw::MonotonicNanoseconds{}, sw::MonotonicNanoseconds{ -7 }, sw::MonotonicNanoseconds::min(), sw::MonotonicNanoseconds::max() };
     const sw::UnixMilliseconds     unixTime{ 1700000000123 };
 
     sw::Archive written;
     {
         sw::StateIO io( written );
-        for ( sw::Duration duration : listDuration )
+        for ( sw::Duration duration : arrListDuration )
         {
             io.value( duration );
         }
-        for ( sw::MonotonicNanoseconds time : listMonotonic )
+        for ( sw::MonotonicNanoseconds time : arrListMonotonic )
         {
             io.value( time );
         }
@@ -251,27 +250,27 @@ SW_TEST_CASE( StateIOTest, DurationAndTimePointRoundTripAsOneInt64 )
         io.value( copy );
     }
     sw::Archive byHand;
-    for ( const sw::Duration& duration : listDuration )
+    for ( const sw::Duration& duration : arrListDuration )
     {
         byHand << duration.toNanoseconds();
     }
-    for ( const sw::MonotonicNanoseconds& time : listMonotonic )
+    for ( const sw::MonotonicNanoseconds& time : arrListMonotonic )
     {
         byHand << time.count();
     }
     byHand << unixTime.count(); // 밀리초 틱 수 그대로다(나노초로 바꾸지 않는다)
     SW_REQUIRE_TRUE( written.getSize() == byHand.getSize() );
-    SW_EXPECT_TRUE( std::memcmp( written.getData(), byHand.getData(), written.getSize() ) == 0 );
+    SW_EXPECT_TRUE( Memory::compare( written.getData(), byHand.getData(), written.getSize() ) == 0 );
 
     sw::Archive reading( written.getData(), written.getSize() );
     sw::StateIO io( reading );
-    for ( const sw::Duration& expected : listDuration )
+    for ( const sw::Duration& expected : arrListDuration )
     {
         sw::Duration restored = sw::Duration::fromSeconds( 1 );
         io.value( restored );
         SW_EXPECT_TRUE( restored == expected );
     }
-    for ( const sw::MonotonicNanoseconds& expected : listMonotonic )
+    for ( const sw::MonotonicNanoseconds& expected : arrListMonotonic )
     {
         sw::MonotonicNanoseconds restored{ 1 };
         io.value( restored );
@@ -286,12 +285,22 @@ SW_TEST_CASE( StateIOTest, DurationAndTimePointRoundTripAsOneInt64 )
 
 namespace
 {
+    /** @brief 부르면 지는 단계입니다. 상태 형식의 판은 단계 수라, 0 이 아닌 판이 필요한 테스트가 이것으로 판을 만든다. */
+    bool refuseUpgrade( sw::Archive&, sw::Archive& )
+    {
+        return false;
+    }
+    constexpr sw::FormatDescUpgradeFunction kArrOneStep[] = { &refuseUpgrade };
+    constexpr sw::FormatDescUpgradeFunction kArrTwoStep[] = { &refuseUpgrade, &refuseUpgrade };
+
+    /** @brief 임의의 판 @p version 을 적은 구간입니다. 상태 형식에는 숫자 판을 줄 수 없어 머리와 본문을 나눠 쓴다. */
     sw::Archive makeSection( uint32 version, int32 value )
     {
         sw::Archive body;
         body << value;
         sw::Archive outer;
-        sw::StateIO::writeSection( outer, sw::FormatDesc{ "TEST", version }, body );
+        outer.writeFormatHeader( sw::FormatDesc{ "TEST", version } );
+        outer.writeSection( body.getData(), body.getSize() );
         return outer;
     }
 } // namespace
@@ -305,7 +314,7 @@ SW_TEST_CASE( StateIOTest, ExpectedSectionRejectsOtherVersionOrTag )
 
     sw::Archive same( written.getData(), written.getSize() );
     sw::Archive body;
-    SW_REQUIRE_TRUE( sw::StateIO::readExpectedSection( same, sw::FormatDesc{ "TEST", 2 }, body ) );
+    SW_REQUIRE_TRUE( sw::StateIO::readExpectedSection( same, sw::StateFormatDesc{ "TEST", kArrTwoStep }, body ) );
     int32 value = 0;
     body >> value;
     SW_EXPECT_EQUAL( 42, value );
@@ -313,9 +322,9 @@ SW_TEST_CASE( StateIOTest, ExpectedSectionRejectsOtherVersionOrTag )
 
     SW_EXPECT_LOG( "FormatUpgrade.NewerThanSupported" );
     sw::Archive readAsOld( written.getData(), written.getSize() );
-    SW_EXPECT_FALSE( sw::StateIO::readExpectedSection( readAsOld, sw::FormatDesc{ "TEST", 1 }, body ) ); // 새 판을 옛 판으로 읽지 않는다
+    SW_EXPECT_FALSE( sw::StateIO::readExpectedSection( readAsOld, sw::StateFormatDesc{ "TEST", kArrOneStep }, body ) ); // 새 판을 옛 판으로 읽지 않는다
     sw::Archive otherTag( written.getData(), written.getSize() );
-    SW_EXPECT_FALSE( sw::StateIO::readExpectedSection( otherTag, sw::FormatDesc{ "OTHR", 2 }, body ) );
+    SW_EXPECT_FALSE( sw::StateIO::readExpectedSection( otherTag, sw::StateFormatDesc{ "OTHR", kArrTwoStep }, body ) );
 
     sw::Archive                              any( written.getData(), written.getSize() );
     const sw::optional<sw::StateIO::Section> section = sw::StateIO::readSection( any );
@@ -372,9 +381,62 @@ namespace
         StateIOTestKind kind = static_cast<StateIOTestKind>( _kind );
         io.enumValue( kind, StateIOTestKind::Last );
         _kind = static_cast<uint8>( kind );
-        io.check( 1 <= _level );
+        io.validate( 1 <= _level );
     }
 } // namespace
+
+namespace
+{
+    /** @brief 혼자면 아카이브 하나를 차지해 `end()` 를 부르고, 다른 상태의 칸으로도 실리는 상태입니다. */
+    struct StateIOTestClosedState
+    {
+        SW_DECLARE_STATE_IO();
+
+        int32 _value{ 0 };
+    };
+
+    struct StateIOTestPairState
+    {
+        SW_DECLARE_STATE_IO();
+
+        StateIOTestClosedState _first{};
+        StateIOTestClosedState _second{};
+    };
+
+    void StateIOTestClosedState::serializeState( sw::StateIO& io )
+    {
+        io.value( _value );
+        io.end();
+    }
+
+    void StateIOTestPairState::serializeState( sw::StateIO& io )
+    {
+        io.value( _first );
+        io.valueAtomic( _second );
+        io.end();
+    }
+} // namespace
+
+/**
+ * @brief [StateIOTest] 결함: 안쪽 상태의 `end()` 가 뒤 칸을 남은 바이트로 보아 거절했다(복셀 몹 뒤에 수레). 바깥의 `end()` 와 혼자 읽을 때는 그대로 거절한다
+ */
+SW_TEST_CASE( StateIOTest, NestedStateEndAcceptsTheOuterBytes )
+{
+    StateIOTestPairState state;
+    state._first._value  = 1;
+    state._second._value = 2;
+    sw::Archive written;
+    state.writeState( written );
+
+    sw::Archive          reading( written.getData(), written.getSize() );
+    StateIOTestPairState restored;
+    SW_REQUIRE_TRUE( restored.readState( reading ) );
+    SW_EXPECT_EQUAL( 2, restored._second._value );
+
+    sw::Archive            trailing( written.getData(), written.getSize() );
+    StateIOTestClosedState alone;
+    SW_EXPECT_FALSE( alone.readState( trailing ) );
+}
 
 /**
  * @brief [StateIOTest] 한 함수가 쓴 바이트가 손으로 놓은 칸 순서 · 폭과 같고, 다시 읽어 같은 상태가 된다
@@ -399,7 +461,7 @@ SW_TEST_CASE( StateIOTest, WritesPropertiesInOrderAndRoundTrips )
     byHand << uint8{ SW_TRUE };
     byHand << uint8{ 1 };
     SW_REQUIRE_TRUE( written.getSize() == byHand.getSize() );
-    SW_EXPECT_TRUE( std::memcmp( written.getData(), byHand.getData(), written.getSize() ) == 0 );
+    SW_EXPECT_TRUE( Memory::compare( written.getData(), byHand.getData(), written.getSize() ) == 0 );
 
     sw::Archive      reading( written.getData(), written.getSize() );
     StateIOTestState restored;
@@ -442,8 +504,8 @@ SW_TEST_CASE( StateIOTest, RejectedReadLeavesStateUntouched )
  */
 SW_TEST_CASE( StateIOTest, SectionChecksTagVersionAndConsumption )
 {
-    constexpr sw::FormatDesc kFormat{ "TEST", 1 };
-    sw::Archive              outer;
+    constexpr sw::StateFormatDesc kFormat{ "TEST" };
+    sw::Archive                   outer;
     {
         sw::StateIO io( outer );
         int32       value = 42;
@@ -460,11 +522,11 @@ SW_TEST_CASE( StateIOTest, SectionChecksTagVersionAndConsumption )
         SW_EXPECT_EQUAL( 42, value );
     }
     {
-        SW_EXPECT_LOG( "FormatUpgrade.StepMissing" );
+        SW_EXPECT_LOG( "FormatUpgrade.StepFailed" );
         sw::Archive reading( outer.getData(), outer.getSize() );
         sw::StateIO io( reading );
-        io.section( sw::FormatDesc{ "TEST", 2 }, []( sw::StateIO& ) {} );
-        SW_EXPECT_FALSE( io.isOk() ); // 다른 판 — 올릴 단계가 없다
+        io.section( sw::StateFormatDesc{ "TEST", kArrOneStep }, []( sw::StateIO& ) {} );
+        SW_EXPECT_FALSE( io.isOk() ); // 다른 판 — 올리는 단계가 실패했다
     }
     {
         sw::Archive reading( outer.getData(), outer.getSize() );
@@ -502,8 +564,8 @@ namespace
      */
     struct StateUpgradeTestState
     {
-        static constexpr FormatStep kArrStep[] = { &StateUpgradeTestSteps::convertHealthToInt32, &StateUpgradeTestSteps::addSpeed };
-        static constexpr FormatDesc kStateFormat{ "TUPG", kArrStep };
+        static constexpr FormatDescUpgradeFunction kArrStep[] = { &StateUpgradeTestSteps::convertHealthToInt32, &StateUpgradeTestSteps::addSpeed };
+        static constexpr StateFormatDesc kStateFormat{ "TUPG", kArrStep };
 
         SW_DECLARE_STATE_IO();
 
@@ -541,7 +603,7 @@ namespace
 SW_TEST_CASE( StateIOTest, HeaderUpgradesOldVersionThroughTheChain )
 {
     sw::Archive written;
-    written.writeFormatHead( sw::FormatDesc{ "TUPG" } );
+    written.writeFormatHeader( sw::FormatDesc{ "TUPG" } );
     written << int16{ 7 };
     written << int32{ 99 }; // 바깥 형식의 뒤 칸
 
@@ -565,24 +627,19 @@ SW_TEST_CASE( StateIOTest, HeaderUpgradesOldVersionThroughTheChain )
 }
 
 /**
- * @brief [StateIOTest] 올릴 단계가 없는 형식의 옛 판과 새 판(3)은 거절하고 상태는 그대로다 — 옛 판을 그대로 읽는 폴백은 없다
+ * @brief [StateIOTest] 이 빌드보다 새 판(3)은 거절하고 상태는 그대로다. 지금 판(2)은 읽는다(단계가 빠진 상태 형식은 선언할 수 없다)
  */
-SW_TEST_CASE( StateIOTest, HeaderRefusesVersionWithoutChain )
+SW_TEST_CASE( StateIOTest, HeaderRefusesNewerVersion )
 {
     const auto readVersion = []( uint32 version, StateUpgradeTestState& inoutState )
     {
         sw::Archive crafted;
-        crafted.writeFormatHead( sw::FormatDesc{ "TUPG", version } );
+        crafted.writeFormatHeader( sw::FormatDesc{ "TUPG", version } );
         crafted << int32{ 3 } << 2.0f;
         return sw::StateBytesTestUtil::readFrom( crafted, inoutState );
     };
     StateUpgradeTestState state;
     state._health = 11;
-    SW_EXPECT_LOG( "FormatUpgrade.StepMissing" );
-    sw::Archive body;
-    body << int32{ 3 } << 2.0f;
-    body.setReadModeAndResetPosition( true );
-    SW_EXPECT_FALSE( sw::StateIO::upgradeSectionBody( sw::FormatDesc{ "TUPG", 3 }, 2, body ) ); // 단계 없는 형식은 옛 판을 읽지 않는다
     SW_EXPECT_LOG( "FormatUpgrade.NewerThanSupported" );
     SW_EXPECT_FALSE( readVersion( 3, state ) );
     SW_EXPECT_EQUAL( 11, state._health );
@@ -598,7 +655,7 @@ SW_TEST_CASE( StateIOTest, SectionUpgradesOldVersionThroughTheChain )
     sw::Archive body;
     body << int16{ 21 };
     sw::Archive outer;
-    sw::StateIO::writeSection( outer, sw::FormatDesc{ "TUPG" }, body );
+    sw::StateIO::writeSection( outer, sw::StateFormatDesc{ "TUPG" }, body );
 
     sw::Archive reading( outer.getData(), outer.getSize() );
     sw::StateIO io( reading );

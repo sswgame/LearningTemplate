@@ -18,8 +18,8 @@
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Base/atomic.h"
 #include "Core/Base/expected.h"
-#include "Core/Concurrency/atomic.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Memory/Memory.h"
@@ -45,7 +45,7 @@ namespace sw
 
     /** @brief 이름 하나를 받는 조건의 칸입니다(`blackboard(target)`). 선언 표가 있는 이름은 제 형식의 칸을 쓴다(`flag` 는 `FlagName`, `tag` 는 `TagID`). */
     REFLECT()
-    struct SW_API ConditionNameArgument
+    struct SW_API ConditionNameParams
     {
         REFLECT_BODY();
 
@@ -55,7 +55,7 @@ namespace sw
 
     /** @brief 이름 목록을 받는 조건의 칸입니다(`weather(rain, storm)`). 목록에 든 값이면 참이다. */
     REFLECT()
-    struct SW_API ConditionNameListArgs
+    struct SW_API ConditionNameListParams
     {
         REFLECT_BODY();
 
@@ -68,17 +68,14 @@ namespace sw
      * @details 백분율로 적은 `chance(50)` 은 늘 참, `chance(-1)` 은 늘 거짓인 조건이 되어 오류 없이 지나갔다(유니티 `Random.value` 비교 · 언리얼 확률 칸의 0..1 메타처럼 범위를 칸에 둔다).
      */
     REFLECT()
-    struct SW_API ConditionChanceArgument
+    struct SW_API ConditionChanceParams
     {
         REFLECT_BODY();
 
         PROPERTY( Required, Min = 0.0, Max = 1.0 )
         float32 _value{ 0.0f };
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 식의 그냥 이름(호출도 인자 없는 등록 조건도 아닌 이름)을 어느 조건이 읽는지 정하는 이름 표입니다. 컴파일하는 쪽이 자기 실행기가 아는 이름으로 넘깁니다.
      * @details 표에 없는 이름은 컴파일 오류다. 언리얼 GameplayTag 가 등록 표에 없는 이름을 거절하는 것과 같다.
@@ -102,16 +99,10 @@ namespace sw
          */
         static ConditionNameResolver only( const utf8* pCondition ) { return ConditionNameResolver{ pCondition, nullptr, true }; }
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 형식을 지운 조건 함수입니다. 수를 돌려주며 0 과 NaN 은 거짓입니다. */
     using ConditionFunction = float64 ( * )( const GameplayContext& context, const void* pArgs );
-} // namespace sw
 
-namespace sw
-{
     /** @brief 후위 배열의 명령입니다. */
     ENUM()
     enum class ConditionOpCode : uint8
@@ -125,7 +116,7 @@ namespace sw
         Add,
         Subtract,
         Multiply,
-        Divide
+        Divide,
     };
 
     /** @brief 명령 하나입니다. 호출이면 함수와 호출 자리 번호, 수이면 값을 씁니다. 호출의 인자 · 등록 줄은 `ConditionExpr::_listArgs[_callIndex]` 가 쥔다. */

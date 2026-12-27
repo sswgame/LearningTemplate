@@ -3,8 +3,10 @@
  * @brief 방출기 하나의 시간과 생성 일정(`VFXEmitterClock`)입니다. CPU 시뮬레이션과 GPU 시뮬레이션이 같은 일정으로 입자를 만듭니다.
  */
 #pragma once
+#include "Core/Base/Duration.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Base/expected.h"
 #include "Core/Container/vector.h"
 #include "Core/Memory/Memory.h"
 
@@ -18,10 +20,7 @@ namespace sw
         uint64 _firstParticleIndex{ 0 }; ///< 이 단계의 첫 입자 번호(난수 수열의 번호 — 만든 순서)
         uint32 _count{ 0 };              ///< 이 단계에 만들려는 입자 수(풀 한도 전)
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class VFXEmitterClock
      * @brief 프레임 시간을 고정 단계로 나누고, 단계마다 버스트와 생성률로 만들 입자 수와 첫 번호를 냅니다.
@@ -62,6 +61,13 @@ namespace sw
         [[nodiscard]] uint64 skipExpiredSteps( uint64 doneStepCount, uint64 targetStepCount, float32 stepSeconds );
         /** @brief 방출기 시간을 0 으로 되돌립니다(같은 데이터면 같은 일정이 다시 나온다). */
         void restart();
+        /**
+         * @brief 되감을 시간 @p rewound 를 쌓고, 한 단계 이상이 되면 시계를 0 으로 되돌린 뒤 다시 돌아야 할 단계 수를 돌려줍니다.
+         * @details 시뮬레이션은 씨앗과 단계 수로 정해지므로 거꾸로 계산하지 않고 그 단계까지 다시 돕니다(호출자가 `skipExpiredSteps` 로 수명 창 밖은 건너뜁니다). 되감을 단계가 없으면 비어 있습니다.
+         */
+        [[nodiscard]] optional<uint64> rewind( Duration rewound );
+        /** @brief 처음부터 지난 단계 수입니다(방출이 끝난 뒤의 단계도 센다). */
+        uint64 getStepCount() const { return _stepCount; }
 
         /** @brief 아직 방출 중이면 true 입니다(반복 방출기는 늘 true). */
         bool isEmitting() const { return _bEmitting; }
@@ -84,6 +90,8 @@ namespace sw
         shared_ptr<const VFXEmitterDef> _pDef;
         vector<uint8>                   _listBurstFired;
         uint64                          _spawnedCount;
+        uint64                          _stepCount;
+        Duration                        _pendingRewind;  ///< 아직 단계가 되지 않은 되감을 시간
         float64                         _emitterSeconds; ///< 이번 바퀴의 방출기 시간 — 배정밀도라 단계를 오래 더해도 반복 경계 · 버스트 시각이 단계 하나씩 흔들리지 않는다
         float32                         _spawnCarry;
         float32                         _spawnScale;     ///< 생성률 · 버스트 수에 곱한다(이펙트 품질)

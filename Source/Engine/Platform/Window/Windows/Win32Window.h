@@ -44,7 +44,7 @@ namespace sw
         /** @brief 만든 창(HWND)을 파괴합니다. */
         void destroy() override;
 
-        /** @brief Windows 메시지 큐(PeekMessage)를 처리합니다. */
+        /** @brief Windows 메시지 큐(PeekMessage)를 처리하고, 전경 창이 이 프로세스의 것인지 물어 포커스 상태를 맞춥니다(`syncPlatformFocus`). */
         bool processMessages() override;
         /** @brief `MsgWaitForMultipleObjects` 로 메시지가 올 때까지 잡니다. */
         void waitForMessages( uint32 timeoutMilliseconds ) override;
@@ -58,7 +58,7 @@ namespace sw
         bool               setDisplayMode( WindowDisplayMode mode, uint32 width, uint32 height ) override;
         [[nodiscard]] bool canMinimize() const override { return true; }
         bool               setMinimized( bool bMinimized ) override;
-        /** @brief `WM_SETFOCUS` · `WM_KILLFOCUS` 를 자기 창에 `SendMessageW` 로 보냅니다. 처리기는 이 호출 안에서 돈다. */
+        /** @brief 포커스 상태를 적고 `WM_SETFOCUS` · `WM_KILLFOCUS` 를 자기 창에 `SendMessageW` 로 보냅니다. 처리기는 이 호출 안에서 돈다. */
         [[nodiscard]] bool sendFocusEvent( bool bFocused ) override;
         /** @brief `GetWindowRect` 와 화면 좌표의 클라이언트 사각형(`GetClientRect` + `ClientToScreen`) 차이입니다. 숨은 창에도 맞는 값이다. */
         [[nodiscard]] bool tryGetFrameExtents( WindowFrameExtents& outExtents ) const override;
@@ -115,6 +115,8 @@ namespace sw
         void applyTextInputWanted( bool bWanted ) override;
         /** @brief `ImmSetCompositionWindow` · `ImmSetCandidateWindow` 로 조합 · 후보 창을 글 커서에 놓습니다. */
         void applyTextInputArea( const WindowTextInputArea& area ) override;
+        /** @brief 켤 것이 없다 — 데스크톱의 자이로는 패드의 것이고 패드 길(XInput · HID)이 읽는다. */
+        void applyMotionSensorWanted( bool /*bWanted*/ ) override {}
 
         /** @brief 창을 화면에 띄우거나 숨깁니다. */
         void applyWindowVisibility( bool bShow ) override;
@@ -126,7 +128,7 @@ namespace sw
         /** @brief `WM_SIZE` 를 처리합니다. 최소화(0x0)는 창 크기로 기억하지 않고, 그 밖은 크기만 적습니다(`notifyResized` — 콜백은 프레임 시작). */
         void onSizeMessage( WPARAM wParam, LPARAM lParam );
         /**
-         * @brief `WM_SIZE` · `WM_ACTIVATEAPP` 로 최소화 · 포커스 상태를 적습니다.
+         * @brief `WM_SIZE` 로 최소화 상태를, 모니터 메시지로 모니터 세대를 적습니다. 포커스는 메시지로 적지 않는다(`processMessages` 가 전경 창을 묻는다).
          * @details 외부 처리기(ImGui)보다 먼저 부른다 — 처리기가 메시지를 먹어도 상태는 놓치지 않는다.
          */
         void trackActivityMessage( UINT message, WPARAM wParam );

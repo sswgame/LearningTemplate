@@ -14,7 +14,7 @@ namespace sw
 {
     UITextAssetCache::UITextAssetCache( const utf8* pAssetKindName, const utf8* pAssetLabel, UITextAssetParseFunction pParse )
         : AssetCacheBase{ CacheTracking::counted( pAssetKindName ) } // 캐시는 엔진 범위마다 있어(엔진을 다시 세우면 새 캐시) 같은 이름의 칸을 이어 쓴다
-        , _table{}
+        , _table{ kMemoryTag }
         , _mapPathToMemoryText{}
         , _onReloaded{}
         , _pAssetKindName{ pAssetKindName }
@@ -56,7 +56,8 @@ namespace sw
         }
 
         getCacheStats().recordMiss();
-        string text;
+        const ScopedMemoryTag memoryScope{ kMemoryTag };
+        string                text;
         if ( readText( normalized, AssetID{ path }, text ) == false )
             return unexpected( Error{ ErrorKind::NotFound, "the UI text asset was not found", path }.appendDetail( " (" ).appendDetail( _pAssetLabel ).appendDetail( ")" ) );
         expected<shared_ptr<const void>> asset = parseText( text, path, tagOverride );
@@ -73,7 +74,8 @@ namespace sw
 
     void UITextAssetCache::registerMemoryText( string_view path, string_view text )
     {
-        const string key          = AssetIndex::toCacheKey( path );
+        const ScopedMemoryTag memoryScope{ kMemoryTag };
+        const string          key = AssetIndex::toCacheKey( path );
         _mapPathToMemoryText[key] = string( text );
         (void)_table.eraseIf( [&key]( const string& /*entryKey*/, const Entry& entry )
         { return entry._path == key; } );
@@ -119,9 +121,10 @@ namespace sw
 
     ReloadResult UITextAssetCache::reload( const AssetID& assetID )
     {
-        const string_view relativePath = assetID.view();
-        const string      key          = AssetIndex::toCacheKey( relativePath );
-        string            text;
+        const ScopedMemoryTag memoryScope{ kMemoryTag }; // 처음 읽을 때와 같은 태그 — 다시 읽은 에셋도 같은 줄에서 센다
+        const string_view     relativePath = assetID.view();
+        const string          key          = AssetIndex::toCacheKey( relativePath );
+        string                text;
         if ( readText( key, assetID, text ) == false )
         {
             SW_LOG_ERROR_ID( "UITextAssetCache.ReloadFailedNotFound", "[UI] %# reload failed - not found, keeping the old one: %#", _pAssetLabel, relativePath );

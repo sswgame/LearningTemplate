@@ -10,7 +10,7 @@
 #include "Engine/World/Link/SceneLinkViewComponent.h"
 #include "Engine/World/Object/Component/SceneComponent.h"
 #include "Engine/World/Object/Component/SceneLinkComponent.h"
-#include "Engine/World/Object/Component/SceneWorldMemberComponent.h"
+#include "Engine/World/Object/Component/SubLevelMemberComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 #include "Engine/World/Object/GameObject/Registry/ComponentRegistry.h"
@@ -38,7 +38,7 @@ namespace
         static string makeObject( const utf8* pID, const utf8* pName, string_view components, const utf8* pActive = "true" )
         {
             StringBuilder<constant::buffer::kMax1024> builder;
-            builder.appendFormat( "<entity id=\"%#\" name=\"%#\"><GameObject _schemaVersion=\"0\" _name=\"%#\" _bActive=\"%#\"><_listComponent>%#</_listComponent></GameObject></entity>",
+            builder.appendFormat( "<node id=\"%#\" name=\"%#\"><GameObject _schemaVersion=\"0\" _name=\"%#\" _bActive=\"%#\"><_listComponent>%#</_listComponent></GameObject></node>",
                                   pID, pName, pName, pActive, components );
             return string( builder.view() );
         }
@@ -46,7 +46,7 @@ namespace
         /** @brief 바탕(문 · 보는 자 · `Home` · 해) → 별관(배속 0.5, 제 해, 더 깊은 문) → 깊은 곳(별관의 `Exit` 로 돌아가는 문). */
         static void writeNestedScenes( const test::ScopedScratchDomain& domain )
         {
-            const string environment = "<SceneComponent _localID=\"1\" /><SceneWorldEnvironmentComponent _localID=\"2\" />";
+            const string environment = "<SceneComponent _localID=\"1\" /><SubLevelEnvironmentComponent _localID=\"2\" />";
             StringBuilder<constant::buffer::kMax1024> door;
             door.appendFormat( "<SceneLinkComponent _localID=\"1\" _localPosition=\"0,0,0\" _worldName=\"Annex\" _worldScene=\"%#\" _worldPosition=\"200,0,0\" _exitName=\"Exit\" "
                                "_worldTimeScale=\"0.5\" _preloadDistance=\"10\" _openDistance=\"5\" _releaseDistance=\"15\" />",
@@ -55,14 +55,14 @@ namespace
             toDeep.appendFormat( "<SceneLinkComponent _localID=\"1\" _localPosition=\"0,0,-1\" _worldName=\"Deep\" _worldScene=\"%#\" _worldPosition=\"400,0,0\" _exitName=\"Exit\" "
                                  "_preloadDistance=\"10\" _openDistance=\"5\" _releaseDistance=\"15\" />",
                                  test::ScopedScratchDomain::makeID( "deep.scene.xml" ).str() );
-            const string deep  = test::makeSceneObjectsXML(
+            const string deep  = test::SceneXMLTestUtil::makeGameObjectsXML(
                 "Deep", { makeObject( "1", "Exit", "<SceneComponent _localID=\"1\" />" ),
                           makeObject( "2", "Back", "<SceneLinkComponent _localID=\"1\" _localPosition=\"0,0,1\" _worldName=\"Annex\" _exitName=\"Exit\" />" ) } );
-            const string middle = test::makeSceneObjectsXML(
+            const string middle = test::SceneXMLTestUtil::makeGameObjectsXML(
                 "Annex", { makeObject( "1", "Exit", "<SceneComponent _localID=\"1\" />" ),
                            makeObject( "2", "Back", "<SceneLinkComponent _localID=\"1\" _localPosition=\"0,0,1\" _exitName=\"Home\" />" ),
                            makeObject( "3", "ToDeep", toDeep.view() ), makeObject( "4", "Sun", environment, "false" ) } );
-            const string host  = test::makeSceneObjectsXML(
+            const string host  = test::SceneXMLTestUtil::makeGameObjectsXML(
                 "Host", { makeObject( "1", "Door", door.view() ),
                           makeObject( "2", "Viewer", "<SceneComponent _localID=\"1\" _localPosition=\"100,0,0\" /><SignificanceSourceComponent _localID=\"2\" />" ),
                           makeObject( "3", "Home", "<SceneComponent _localID=\"1\" _localPosition=\"0,0,3\" />" ), makeObject( "4", "Sun", environment ),
@@ -80,11 +80,11 @@ namespace
             door.appendFormat( "<SceneLinkComponent _localID=\"1\" _localPosition=\"0,0,0\" _transition=\"%#\" _worldName=\"Annex\" _worldScene=\"%#\" _worldPosition=\"200,0,0\" "
                                "_exitName=\"Exit\" _preloadDistance=\"10\" _openDistance=\"5\" _releaseDistance=\"15\" />",
                                pTransition, test::ScopedScratchDomain::makeID( pWorldScene ).str() );
-            const string otherScene = test::makeSceneObjectsXML(
+            const string otherScene = test::SceneXMLTestUtil::makeGameObjectsXML(
                 "Annex", { makeObject( "1", "Exit", "<SceneComponent _localID=\"1\" _localPosition=\"0,0,0\" />" ),
                            makeObject( "2", "Back", "<SceneLinkComponent _localID=\"1\" _localPosition=\"0,0,1\" _exitName=\"Home\" />" ),
                            makeObject( "3", "Crate", "<SceneComponent _localID=\"1\" _localPosition=\"0,0,2\" /><SignificanceComponent _localID=\"2\" _tag=\"Crate\" />" ) } );
-            const string host = test::makeSceneObjectsXML(
+            const string host = test::SceneXMLTestUtil::makeGameObjectsXML(
                 "Host", { makeObject( "1", "Door", door.view() ),
                           makeObject( "2", "Viewer", "<SceneComponent _localID=\"1\" _localPosition=\"100,0,0\" /><SignificanceSourceComponent _localID=\"2\" />" ),
                           makeObject( "3", "Home", "<SceneComponent _localID=\"1\" _localPosition=\"0,0,3\" />" ) } );
@@ -162,7 +162,7 @@ SW_TEST_CASE( SceneLinkSubsystemTest, WorldFollowsSourceDistanceAndOccupancy )
     SW_REQUIRE_TRUE( pDoor->traverse( *pViewer ) );
     objects.mergePendingAdds();
     SW_EXPECT_NEAR( 200.0f, pViewer->getPrimarySceneComponent()->getWorldPosition()._x, 0.01f );
-    const SceneWorldMemberComponent* pMember = pViewer->getComponent<SceneWorldMemberComponent>();
+    const SubLevelMemberComponent* pMember = pViewer->getComponent<SubLevelMemberComponent>();
     SW_REQUIRE_NOT_NULL( pMember );
     SW_EXPECT_TRUE( pMember->getWorldName() == "Annex" );
     Util::step( scene );
@@ -175,7 +175,7 @@ SW_TEST_CASE( SceneLinkSubsystemTest, WorldFollowsSourceDistanceAndOccupancy )
     SW_REQUIRE_NOT_NULL( pBack );
     SW_EXPECT_TRUE( pBack->getState() == SceneLinkState::Open );
     SW_REQUIRE_TRUE( pBack->traverse( *pViewer ) );
-    SW_EXPECT_TRUE( pViewer->getComponent<SceneWorldMemberComponent>()->getWorldName().empty() );
+    SW_EXPECT_TRUE( pViewer->getComponent<SubLevelMemberComponent>()->getWorldName().empty() );
     Util::step( scene );
     SW_EXPECT_EQUAL( 1u, links.getHeldWorldCount() ); // 문 곁(4 m)이라 그대로
 
@@ -259,9 +259,9 @@ SW_TEST_CASE( SceneLinkSubsystemTest, EnvironmentFollowsViewerWithoutLinks )
 {
     const test::ScopedScratchDomain          domain;
     const test::ScopedDeterministicRunPolicy finishJobs{ true };
-    const string                             environment = "<SceneComponent _localID=\"1\" /><SceneWorldEnvironmentComponent _localID=\"2\" />";
-    const string                             arena       = test::makeSceneObjectsXML( "Arena", { Util::makeObject( "1", "Sun", environment, "false" ) } );
-    const string                             host        = test::makeSceneObjectsXML(
+    const string                             environment = "<SceneComponent _localID=\"1\" /><SubLevelEnvironmentComponent _localID=\"2\" />";
+    const string                             arena       = test::SceneXMLTestUtil::makeGameObjectsXML( "Arena", { Util::makeObject( "1", "Sun", environment, "false" ) } );
+    const string                             host        = test::SceneXMLTestUtil::makeGameObjectsXML(
         "Host", { Util::makeObject( "1", "Viewer", "<SceneComponent _localID=\"1\" /><SignificanceSourceComponent _localID=\"2\" />" ), Util::makeObject( "2", "Sun", environment ) } );
     SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "arena.scene.xml" ), arena ).has_value() );
     SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "host.scene.xml" ), host ).has_value() );
@@ -282,7 +282,7 @@ SW_TEST_CASE( SceneLinkSubsystemTest, EnvironmentFollowsViewerWithoutLinks )
     SW_EXPECT_TRUE( pSun->isActiveSelf() );
     SW_EXPECT_FALSE( pArenaSun->isActiveSelf() );
 
-    SceneWorldMemberComponent::assign( *pViewer, "Arena" );
+    SubLevelMemberComponent::assign( *pViewer, "Arena" );
     objects.mergePendingAdds();
     Util::step( scene );
     SW_EXPECT_TRUE( pArenaSun->isActiveSelf() );
@@ -308,17 +308,19 @@ SW_TEST_CASE( SceneLinkSubsystemTest, DeclaredWorldScaleFollowsTheSubLevel )
     Util::step( scene );
     GameObject* pViewer = objects.findGameObjectByName( hashed_string( "Viewer" ) );
     SW_REQUIRE_NOT_NULL( pViewer );
-    SceneWorldMemberComponent::assign( *pViewer, "Domain_1" );
+    SubLevelMemberComponent::assign( *pViewer, "Domain_1" );
     objects.mergePendingAdds();
 
     links.setWorldTimeScale( "Domain_1", 0.5f );
     Util::step( scene );
+    objects.getTimeClocks().beginFrame( GameSeconds{ 0.0f } ); // 배속은 프레임을 열 때 셈한다
     SW_EXPECT_NEAR( 0.5f, pViewer->computeTimeScale(), 1.0e-3f );
 
     SW_REQUIRE_TRUE( subLevels.removeSubLevel( "Domain_1" ) );
-    SceneWorldMemberComponent::assign( *pViewer, "" );
+    SubLevelMemberComponent::assign( *pViewer, "" );
     Util::step( scene );
     Util::step( scene );
+    objects.getTimeClocks().beginFrame( GameSeconds{ 0.0f } );
     SW_EXPECT_NEAR( 1.0f, pViewer->computeTimeScale(), 1.0e-3f );
 }
 
@@ -493,11 +495,11 @@ SW_TEST_CASE( SceneLinkSubsystemTest, LoadingPassageBuildsAfterCrossing )
     SW_REQUIRE_TRUE( pDoor->traverse( *pHome ) );
     SW_EXPECT_NEAR( 0.0f, pViewer->getPrimarySceneComponent()->getWorldPosition()._x, 0.01f ); // 아직 옮기지 않았다
     Util::moveTo( objects, "Viewer", float3{ 0.0f, 0.0f, 5.0f } );                             // 기다리는 동안 더 걷는다
-    for ( uint32 frame = 0; frame < 8 && pViewer->getComponent<SceneWorldMemberComponent>() == nullptr; ++frame )
+    for ( uint32 frame = 0; frame < 8 && pViewer->getComponent<SubLevelMemberComponent>() == nullptr; ++frame )
     {
         Util::step( scene );
     }
-    SW_REQUIRE_NOT_NULL( pViewer->getComponent<SceneWorldMemberComponent>() );
+    SW_REQUIRE_NOT_NULL( pViewer->getComponent<SubLevelMemberComponent>() );
     SW_EXPECT_NEAR( 200.0f, pViewer->getPrimarySceneComponent()->getWorldPosition()._x, 0.01f );
     SW_EXPECT_NEAR( -1.0f, pViewer->getPrimarySceneComponent()->getWorldPosition()._z, 0.01f ); // 넘은 자리(z 1)에서 옮긴다
     SW_EXPECT_NEAR( -3.0f, pHome->getPrimarySceneComponent()->getWorldPosition()._z, 0.01f );
@@ -510,6 +512,7 @@ SW_TEST_CASE( SceneLinkSubsystemTest, FailedWorldDropsPendingCrossing )
 {
     SW_EXPECT_LOG( "Scene.FileNotFound" );
     SW_EXPECT_LOG( "SceneSubLevels.SceneNotLoaded" );
+    SW_EXPECT_LOG( "SceneLinks.CrossingDropped" );
     const test::ScopedScratchDomain          domain;
     const test::ScopedDeterministicRunPolicy finishJobs{ true };
     Util::writeScenes( domain, "Loading", "missing.scene.xml" );
@@ -529,7 +532,7 @@ SW_TEST_CASE( SceneLinkSubsystemTest, FailedWorldDropsPendingCrossing )
         Util::step( scene );
     }
     SW_EXPECT_EQUAL( 0u, links.getHeldWorldCount() );
-    SW_EXPECT_TRUE( pViewer->getComponent<SceneWorldMemberComponent>() == nullptr );
+    SW_EXPECT_TRUE( pViewer->getComponent<SubLevelMemberComponent>() == nullptr );
     SW_EXPECT_NEAR( 100.0f, pViewer->getPrimarySceneComponent()->getWorldPosition()._x, 0.01f );
 }
 
@@ -610,7 +613,7 @@ SW_TEST_CASE( SceneLinkSubsystemTest, RestoredWorldKeepsItsTimeScale )
     SW_REQUIRE_TRUE( subLevels.addSubLevel( scene, "Annex", test::ScopedScratchDomain::makeID( "annex.scene.xml" ).str(), placement ) );
     GameObject* pViewer = objects.findGameObjectByName( hashed_string( "Viewer" ) );
     SW_REQUIRE_TRUE( pViewer != nullptr );
-    pViewer->addComponent<SceneWorldMemberComponent>()->setWorldName( "Annex" );
+    pViewer->addComponent<SubLevelMemberComponent>()->setWorldName( "Annex" );
     objects.mergePendingAdds();
 
     Util::step( scene );

@@ -278,7 +278,7 @@ SW_TEST_CASE( SkyLightTest, HdriSkyFiltersTheRadianceMap )
     const uint32 roughLevel = data._reflection._levelCount - 1u;
     SW_EXPECT_TRUE( data._reflection.sampleLevel( roughLevel, front )._x < 8.0f );
     // 반사 로브는 노멀의 반구만 모은다 — 정면으로 등진 쪽은 거칠어도 그대로고, 밝은 쪽을 반쯤 보는 옆은 밝아진다.
-    const float3 side = float3{ 0.95f, 0.0f, 0.31f }.normalizeOr( front, 1e-6f );
+    const float3 side = float3{ 0.95f, 0.0f, 0.31f }.normalizedOr( front, 1e-6f );
     SW_EXPECT_NEAR( 0.2f, data._reflection.sampleLevel( 0, side )._x, 0.05f );
     SW_EXPECT_TRUE( data._reflection.sampleLevel( roughLevel, side )._x > 0.4f );
     // 확산도 원본에서 투영한다 — 앞을 보는 면이 뒤보다 밝다(SH9 계수 한 색이면 같았을 것이다).

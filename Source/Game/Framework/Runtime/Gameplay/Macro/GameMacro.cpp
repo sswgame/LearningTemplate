@@ -20,8 +20,6 @@ namespace sw
                 return name.empty() == false && name.view().find_first_of( kSeparators ) == string_view::npos;
             }
 
-            static bool parseFloatValue( string_view value, float32& outValue ) { return StringUtil::parseFloat( value, outValue ); }
-
             /** @brief `step=` 뒤의 `Kind:id,키=값,…` 를 읽습니다. */
             static optional<GameMacroStep> parseStep( string_view text )
             {
@@ -61,7 +59,7 @@ namespace sw
                     {
                         string_view name;
                         string_view amount;
-                        const bool  bRead = StringUtil::trySplitOnce( value, ':', name, amount ) && parseFloatValue( amount, number );
+                        const bool  bRead = StringUtil::trySplitOnce( value, ':', name, amount ) && StringUtil::parseFloat( amount, number );
                         if ( bRead )
                         {
                             step._attribute    = hashed_string( name );
@@ -70,13 +68,17 @@ namespace sw
                         bValid = bValid && bRead;
                         return;
                     }
-                    const bool bNumber = parseFloatValue( value, number ) && number >= 0.0f;
+                    const bool bNumber = StringUtil::parseFloat( value, number ) && number >= 0.0f;
                     if ( bNumber && key == "delay" )
                         step._delay = Duration::fromSeconds( number );
                     else if ( bNumber && key == "minhp" )
                         step._minHealthRatio = number;
                     else if ( bNumber && key == "maxhp" )
                         step._maxHealthRatio = number;
+                    else if ( bNumber && key == "mindist" )
+                        step._minTargetDistance = number;
+                    else if ( bNumber && key == "maxdist" )
+                        step._maxTargetDistance = number;
                     else
                         bValid = false;
                 } );
@@ -87,7 +89,7 @@ namespace sw
         };
     } // namespace
 
-    bool GameMacroStep::isMet( const IGameMacroActionSink& sink ) const
+    bool GameMacroStep::isMet( const IGameMacroContext& sink ) const
     {
         const bool bHealthCondition = _minHealthRatio > 0.0f || _maxHealthRatio < 1.0f;
         if ( bHealthCondition )
@@ -103,7 +105,13 @@ namespace sw
             if ( value.has_value() == false || *value < _minAttribute )
                 return false;
         }
-        return _bNeedsTarget == false || sink.hasTarget();
+        const bool bDistanceCondition = _minTargetDistance > 0.0f || _maxTargetDistance > 0.0f;
+        if ( bDistanceCondition == false && _bNeedsTarget == false )
+            return true;
+        const optional<float32> distance = sink.getTargetDistance();
+        if ( distance.has_value() == false || *distance < _minTargetDistance )
+            return false;
+        return _maxTargetDistance <= 0.0f || *distance <= _maxTargetDistance;
     }
 
     bool GameMacro::isValid( const GameMacroPolicy& policy ) const
@@ -180,6 +188,10 @@ namespace sw
                 builder.appendFormat( ",res=%#:%#", step._attribute.c_str(), step._minAttribute );
             if ( step._bNeedsTarget )
                 builder.append( ",target" );
+            if ( step._minTargetDistance > 0.0f )
+                builder.appendFormat( ",mindist=%#", step._minTargetDistance );
+            if ( step._maxTargetDistance > 0.0f )
+                builder.appendFormat( ",maxdist=%#", step._maxTargetDistance );
             text.append( builder.view() );
         }
         return text;
@@ -258,7 +270,7 @@ namespace sw
         _wait.clear();
     }
 
-    void GameMacroRunner::advance( GameSeconds deltaTime, const GameMacro& macro, const GameMacroPolicy& policy, IGameMacroActionSink& sink )
+    void GameMacroRunner::advance( GameSeconds deltaTime, const GameMacro& macro, const GameMacroPolicy& policy, IGameMacroContext& sink )
     {
         if ( isRunning() == false )
             return;
@@ -322,7 +334,7 @@ namespace sw
         }
     }
 
-    bool GameMacroRunner::tryStep( const GameMacroStep& step, const GameMacroPolicy& policy, IGameMacroActionSink& sink )
+    bool GameMacroRunner::tryStep( const GameMacroStep& step, const GameMacroPolicy& policy, IGameMacroContext& sink )
     {
         const bool bReady = step.isMet( sink ) && sink.canPerform( step._action );
         if ( bReady == false || sink.perform( step._action ) == false )

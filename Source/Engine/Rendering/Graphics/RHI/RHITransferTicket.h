@@ -45,7 +45,7 @@ namespace sw
          * @brief 받아들인 제출을 만듭니다. 시리얼 0 은 무효 티켓이라 받아들였다고 할 수 없다 — 백엔드가 0 을 넘기면 Debug 에서 단언이 걸린다.
          * @param deviceGeneration 발급한 장치의 세대입니다(`RHIBackendRegistrySubsystem::createDevice` 가 붙인 값, 0 이 아니다).
          */
-        [[nodiscard]] static RHITransferSubmit accepted( uint64 serial, uint32 deviceGeneration ) noexcept
+        [[nodiscard]] static RHITransferSubmit makeAccepted( uint64 serial, uint32 deviceGeneration ) noexcept
         {
             SW_ASSERT( serial != 0 && deviceGeneration != 0 );
             return RHITransferSubmit{
@@ -53,18 +53,18 @@ namespace sw
             };
         }
         /** @brief 스테이징이 모자라 받지 못한 결과입니다. */
-        [[nodiscard]] static constexpr RHITransferSubmit busy() noexcept { return RHITransferSubmit{ RHISubmitResult::Busy, RHITransferTicket{} }; }
+        [[nodiscard]] static constexpr RHITransferSubmit makeBusy() noexcept { return RHITransferSubmit{ RHISubmitResult::Busy, RHITransferTicket{} }; }
         /** @brief 검사에 걸려 거절한 결과입니다. */
-        [[nodiscard]] static constexpr RHITransferSubmit rejected() noexcept { return RHITransferSubmit{ RHISubmitResult::Rejected, RHITransferTicket{} }; }
+        [[nodiscard]] static constexpr RHITransferSubmit makeRejected() noexcept { return RHITransferSubmit{ RHISubmitResult::Rejected, RHITransferTicket{} }; }
         /**
-         * @brief 스테이징 할당이 `Accepted` 가 아닐 때 그 결과를 제출 결과로 옮깁니다. `Busy` 는 `busy()`, 나머지는 `rejected()` 입니다.
+         * @brief 스테이징 할당이 `Accepted` 가 아닐 때 그 결과를 제출 결과로 옮깁니다. `Busy` 는 `makeBusy()`, 나머지는 `makeRejected()` 입니다.
          * @details 다섯 백엔드가 `allocateStagingSpan` 의 결과를 이 한 함수로 옮긴다. `Accepted` 는 티켓이 필요해 부르는 쪽이 시리얼로 만든다(`RHITransferSerials::makeAccepted`) —
-         *          `Accepted` 를 넘기면 Debug 에서 단언이 걸리고 `rejected()` 를 돌려준다(티켓 없는 `Accepted` 가 호출자에게 새지 않는다).
+         *          `Accepted` 를 넘기면 Debug 에서 단언이 걸리고 `makeRejected()` 를 돌려준다(티켓 없는 `Accepted` 가 호출자에게 새지 않는다).
          */
         [[nodiscard]] static RHITransferSubmit fromUnaccepted( RHISubmitResult result ) noexcept
         {
             SW_ASSERT( result != RHISubmitResult::Accepted );
-            return result == RHISubmitResult::Busy ? busy() : rejected();
+            return result == RHISubmitResult::Busy ? makeBusy() : makeRejected();
         }
     };
 } // namespace sw

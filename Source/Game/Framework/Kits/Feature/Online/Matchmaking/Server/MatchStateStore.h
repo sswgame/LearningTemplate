@@ -20,7 +20,7 @@ namespace sw
 {
     /** @brief 경기 상태 저장의 운영 값입니다(서버 설정 `MatchmakingKitConfig::_matchState` — 값이 없으면 기동 오류). */
     REFLECT()
-    struct MatchStatePolicy
+    struct MatchStateSettings
     {
         REFLECT_BODY();
         /** @brief 게임이 주기 저장하는 간격(밀리초)입니다. 서버가 죽으면 잃는 진행의 상한이다. */
@@ -33,11 +33,8 @@ namespace sw
         PROPERTY( Required, Min = 64, Max = 65536 )
         int32 _maxBytes{ 0 };
     };
-} // namespace sw
 
-namespace sw
-{
-    class MatchServerAgent;
+    class MatchServerRoster;
     class ServiceStore;
 
     /**
@@ -63,7 +60,7 @@ namespace sw
         MatchStateStore();
 
         /** @brief 저장소와 키(서버 id) · 운영 값을 받습니다. @p pAgent 는 명단을 가진 객체이며 없을 수 있습니다(테스트). */
-        void initialize( ServiceStore* pStore, uint64 serverID, const MatchStatePolicy& policy, const MatchServerAgent* pAgent );
+        void initialize( ServiceStore* pStore, uint64 serverID, const MatchStateSettings& policy, const MatchServerRoster* pAgent );
         /** @brief 지난 상태를 읽기 시작합니다. 끝나면 `tryGetLoaded` 가 true 입니다. */
         void startLoading( UnixMilliseconds now );
         /** @brief 아직 끝나지 않은 저장소 일의 수입니다. */
@@ -80,11 +77,11 @@ namespace sw
         void submitWrite( vector<uint8> bytes, UnixMilliseconds now );
 
     private:
-        shared_ptr<Shared>      _pShared;
-        MatchStatePolicy        _policy;
-        string                  _key;
-        ServiceStore*           _pStore;
-        const MatchServerAgent* _pAgent;
-        uint64                  _lastSequence;
+        shared_ptr<Shared>       _pShared;
+        MatchStateSettings       _policy;
+        string                   _key;
+        ServiceStore*            _pStore;
+        const MatchServerRoster* _pAgent;
+        uint64                   _lastSequence;
     };
 } // namespace sw

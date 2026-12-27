@@ -18,7 +18,7 @@ namespace sw
 {
     namespace
     {
-        struct NetEmulationInternal
+        struct NetEmulationTransportInternal
         {
             static constexpr float32 kPercent     = 0.01f;
             static constexpr uint8   kCorruptMask = 0x5A; ///< 깨짐 — 고른 바이트에 XOR 한다
@@ -110,17 +110,17 @@ namespace sw
         };
 
         /** @brief 덮어쓰기 글의 칸 표입니다. `makeOverrideText` 가 이 차례로 쓴다. */
-        constexpr NetEmulationInternal::ConditionField kArrConditionField[] = {
-            {         "latency", &NetEmulationInternal::readDurationField<&NetEmulationConditions::_latency>, &NetEmulationInternal::writeDurationField<&NetEmulationConditions::_latency>},
-            {          "jitter",  &NetEmulationInternal::readDurationField<&NetEmulationConditions::_jitter>,  &NetEmulationInternal::writeDurationField<&NetEmulationConditions::_jitter>},
-            {     "lossPercent",      &NetEmulationInternal::readPercent<&NetEmulationConditions::_lossRate>,      &NetEmulationInternal::writePercent<&NetEmulationConditions::_lossRate>},
-            {"duplicatePercent", &NetEmulationInternal::readPercent<&NetEmulationConditions::_duplicateRate>, &NetEmulationInternal::writePercent<&NetEmulationConditions::_duplicateRate>},
-            {  "reorderPercent",   &NetEmulationInternal::readPercent<&NetEmulationConditions::_reorderRate>,   &NetEmulationInternal::writePercent<&NetEmulationConditions::_reorderRate>},
-            {   "bandwidthKBps",                               &NetEmulationInternal::readKilobytesPerSecond,                               &NetEmulationInternal::writeKilobytesPerSecond},
+        constexpr NetEmulationTransportInternal::ConditionField kArrConditionField[] = {
+            {         "latency", &NetEmulationTransportInternal::readDurationField<&NetEmulationConditions::_latency>, &NetEmulationTransportInternal::writeDurationField<&NetEmulationConditions::_latency>},
+            {          "jitter",  &NetEmulationTransportInternal::readDurationField<&NetEmulationConditions::_jitter>,  &NetEmulationTransportInternal::writeDurationField<&NetEmulationConditions::_jitter>},
+            {     "lossPercent",      &NetEmulationTransportInternal::readPercent<&NetEmulationConditions::_lossRate>,      &NetEmulationTransportInternal::writePercent<&NetEmulationConditions::_lossRate>},
+            {"duplicatePercent", &NetEmulationTransportInternal::readPercent<&NetEmulationConditions::_duplicateRate>, &NetEmulationTransportInternal::writePercent<&NetEmulationConditions::_duplicateRate>},
+            {  "reorderPercent",   &NetEmulationTransportInternal::readPercent<&NetEmulationConditions::_reorderRate>,   &NetEmulationTransportInternal::writePercent<&NetEmulationConditions::_reorderRate>},
+            {   "bandwidthKBps",                               &NetEmulationTransportInternal::readKilobytesPerSecond,                               &NetEmulationTransportInternal::writeKilobytesPerSecond},
         };
 
         /** @brief 보고 줄의 칸 표입니다. `makeLine` 이 이 차례로 쓴다. */
-        constexpr NetEmulationInternal::ReportField kArrReportField[] = {
+        constexpr NetEmulationTransportInternal::ReportField kArrReportField[] = {
             {"connections",     &DebugReplyLine::appendNumberField<&NetEmulationReport::_connectionCount>,     &DebugReplyLine::parseNumberField<&NetEmulationReport::_connectionCount>},
             {       "sent",     &DebugReplyLine::appendNumberField<&NetEmulationReport::_sentPacketCount>,     &DebugReplyLine::parseNumberField<&NetEmulationReport::_sentPacketCount>},
             {    "dropped",  &DebugReplyLine::appendNumberField<&NetEmulationReport::_droppedPacketCount>,  &DebugReplyLine::parseNumberField<&NetEmulationReport::_droppedPacketCount>},
@@ -129,15 +129,12 @@ namespace sw
             {      "rttMs",     &DebugReplyLine::appendNumberField<&NetEmulationReport::_rttMilliseconds>,     &DebugReplyLine::parseNumberField<&NetEmulationReport::_rttMilliseconds>},
         };
 
-        const NetEmulationInternal::ConditionField* NetEmulationInternal::findConditionField( string_view key )
+        const NetEmulationTransportInternal::ConditionField* NetEmulationTransportInternal::findConditionField( string_view key )
         {
             return VectorUtil::findBy<&ConditionField::_key>( kArrConditionField, key );
         }
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     bool NetEmulationConditions::isActive() const
     {
         return _latency > Duration::zero() || _jitter > Duration::zero() || _lossRate > 0.0f || _duplicateRate > 0.0f || _reorderRate > 0.0f || _corruptRate > 0.0f ||
@@ -146,7 +143,7 @@ namespace sw
 
     expected<NetEmulationConditions> NetEmulationConditions::parseOverrides( string_view text, const NetEmulationConditions& base )
     {
-        using Internal                = NetEmulationInternal;
+        using Internal                = NetEmulationTransportInternal;
         NetEmulationConditions parsed = base;
         optional<Error>        failure;
         StringUtil::forEachToken( text, " \t", [&parsed, &failure]( string_view token ) -> bool
@@ -188,9 +185,9 @@ namespace sw
     string NetEmulationConditions::makeOverrideText() const
     {
         string text;
-        for ( const NetEmulationInternal::ConditionField& field : kArrConditionField )
+        for ( const NetEmulationTransportInternal::ConditionField& field : kArrConditionField )
         {
-            NetEmulationInternal::appendValue( text, field._key, field._pRead( *this ) );
+            NetEmulationTransportInternal::appendValue( text, field._key, field._pRead( *this ) );
         }
         return text;
     }
@@ -213,7 +210,7 @@ namespace sw
         , _listPending{}
         , _listIncoming{}
         , _receivedBytes{}
-        , _listLink{}
+        , _mapLink{}
         , _defaultConditions{}
         , _incomingConditions{}
         , _stats{}
@@ -252,7 +249,7 @@ namespace sw
     {
         ScopedLock<mutex> lock{ _mutex };
         _defaultConditions = conditions;
-        for ( LinkState& link : _listLink )
+        for ( auto& [to, link] : _mapLink )
         {
             if ( link._bOverride == SW_FALSE )
                 link._conditions = conditions;
@@ -276,15 +273,18 @@ namespace sw
     void NetEmulationTransport::clearConditions( const NetAddress& to )
     {
         ScopedLock<mutex> lock{ _mutex };
-        LinkState&        link = getOrCreateLink( to );
-        link._conditions       = _defaultConditions;
-        link._bOverride        = SW_FALSE;
+        LinkState* const  pLink = findLink( to );
+        if ( pLink == nullptr )
+            return; // 덮어쓴 적이 없다 — 이미 기본 조건이다
+        pLink->_conditions = _defaultConditions;
+        pLink->_bOverride  = SW_FALSE;
+        removeIdleLinkLocked( to );
     }
 
     NetEmulationConditions NetEmulationTransport::findConditions( const NetAddress& to ) const
     {
-        ScopedLock<mutex> lock{ _mutex };
-        const LinkState*  pLink = VectorUtil::findBy<&LinkState::_to>( _listLink, to );
+        ScopedLock<mutex>      lock{ _mutex };
+        const LinkState* const pLink = findLink( to );
         return pLink != nullptr ? pLink->_conditions : _defaultConditions;
     }
 
@@ -301,8 +301,9 @@ namespace sw
             ++_stats._outageDroppedCount;
             return true;
         }
-        LinkState&                    link       = getOrCreateLink( to );
-        const NetEmulationConditions& conditions = link._conditions;
+        // 회선 상태는 줄을 세울 때에만 만든다 — 그대로 넘기거나 버리는 패킷은 목적지마다 칸을 남기지 않는다. 조건은 값으로 잡는다(아래에서 칸을 만들면 표가 다시 짜인다).
+        const LinkState* const       pKnownLink = findLink( to );
+        const NetEmulationConditions conditions = pKnownLink != nullptr ? pKnownLink->_conditions : _defaultConditions;
         if ( conditions._pDropFilter != nullptr && conditions._pDropFilter( to, pData, size, conditions._pDropFilterContext ) )
         {
             ++_stats._droppedCount;
@@ -310,7 +311,8 @@ namespace sw
             return true;
         }
         // 나쁘게 할 것이 없고 줄도 비었으면 그대로 넘긴다(순서를 지킨다).
-        if ( conditions.isActive() == false && link._queuedBytes == 0 )
+        const bool bQueueEmpty = pKnownLink == nullptr || pKnownLink->_queuedBytes == 0;
+        if ( conditions.isActive() == false && bQueueEmpty )
         {
             ++_stats._sentCount;
             return _pInner->send( to, pData, size );
@@ -320,6 +322,7 @@ namespace sw
             ++_stats._droppedCount;
             return true; // 손실은 보내는 쪽이 모른다
         }
+        LinkState&  link       = getOrCreateLink( to );
         const bool  bDuplicate = _random.nextFloat() < conditions._duplicateRate;
         const int32 copyCount  = bDuplicate ? 2 : 1;
         _stats._duplicatedCount += bDuplicate ? 1u : 0u;
@@ -348,7 +351,7 @@ namespace sw
             {
                 // 한 바이트를 뒤집는다 — 받는 쪽 체크섬이 걸러야 한다. 깨짐 난수는 켰을 때만 뽑아 다른 조건의 수열을 바꾸지 않는다.
                 const int32 index = MathUtil::min( size - 1, static_cast<int32>( _random.nextFloat() * static_cast<float32>( size ) ) );
-                pending._buffer.data()[index] ^= NetEmulationInternal::kCorruptMask;
+                pending._buffer.data()[index] ^= NetEmulationTransportInternal::kCorruptMask;
                 ++_stats._corruptedCount;
             }
             pending._address     = to;
@@ -357,6 +360,7 @@ namespace sw
             link._queuedBytes += static_cast<uint64>( size );
             _listPending.push_back( std::move( pending ) );
         }
+        removeIdleLinkLocked( to ); // 큐 상한이 사본을 모두 버렸으면 줄 선 것이 없는 칸이 남는다
         return true;
     }
 
@@ -373,7 +377,7 @@ namespace sw
         // 때가 된 것 가운데 가장 이른 것(같으면 도착 순서)을 넘긴다. 힙의 맨 앞이 때가 아니면 때가 된 것이 없다.
         if ( _listIncoming.empty() || _listIncoming.front()._deliverTime > _time )
             return false;
-        std::pop_heap( _listIncoming.begin(), _listIncoming.end(), &NetEmulationInternal::isDeliveredLater<Delayed> );
+        std::pop_heap( _listIncoming.begin(), _listIncoming.end(), &NetEmulationTransportInternal::isDeliveredLater<Delayed> );
         Delayed& due = _listIncoming.back();
         outFrom      = due._address;
         outBuffer.swap( due._buffer );
@@ -401,7 +405,7 @@ namespace sw
             incoming._address         = from;
             incoming._deliverTime     = _time + MathUtil::max( Duration::zero(), delay );
             incoming._order           = _order++;
-            std::push_heap( _listIncoming.begin(), _listIncoming.end(), &NetEmulationInternal::isDeliveredLater<Delayed> );
+            std::push_heap( _listIncoming.begin(), _listIncoming.end(), &NetEmulationTransportInternal::isDeliveredLater<Delayed> );
             _stats._incomingDelayedCount += delay > Duration::zero() ? 1u : 0u;
         }
     }
@@ -425,9 +429,12 @@ namespace sw
             VectorUtil::sort( listDue, Ascending<&Delayed::_deliverTime, &Delayed::_order>{} );
             for ( const Delayed& pending : listDue )
             {
-                LinkState& link   = getOrCreateLink( pending._address );
-                link._queuedBytes = link._queuedBytes >= pending._buffer.size() ? link._queuedBytes - pending._buffer.size() : 0;
                 ++_stats._sentCount;
+                LinkState* const pLink = findLink( pending._address );
+                if ( pLink == nullptr )
+                    continue;
+                pLink->_queuedBytes = pLink->_queuedBytes >= pending._buffer.size() ? pLink->_queuedBytes - pending._buffer.size() : 0;
+                removeIdleLinkLocked( pending._address );
             }
         }
         if ( _pInner == nullptr )
@@ -479,22 +486,42 @@ namespace sw
         return _listPending.size();
     }
 
-    NetEmulationTransport::LinkState& NetEmulationTransport::getOrCreateLink( const NetAddress& to )
+    NetEmulationTransport::LinkState* NetEmulationTransport::findLink( const NetAddress& to )
     {
-        if ( LinkState* pFound = VectorUtil::findBy<&LinkState::_to>( _listLink, to ) )
-            return *pFound;
-        LinkState link{};
-        link._to         = to;
-        link._conditions = _defaultConditions;
-        _listLink.push_back( link );
-        return _listLink.back();
+        const auto iter = _mapLink.find( to );
+        return iter != _mapLink.end() ? &iter->second : nullptr;
     }
 
-    Duration NetEmulationTransport::drawDelayLocked( const NetEmulationConditions& conditions, bool& outReordered )
+    const NetEmulationTransport::LinkState* NetEmulationTransport::findLink( const NetAddress& to ) const
+    {
+        const auto iter = _mapLink.find( to );
+        return iter != _mapLink.end() ? &iter->second : nullptr;
+    }
+
+    NetEmulationTransport::LinkState& NetEmulationTransport::getOrCreateLink( const NetAddress& to )
+    {
+        const auto [iter, bInserted] = _mapLink.try_emplace( to );
+        if ( bInserted )
+            iter->second._conditions = _defaultConditions;
+        return iter->second;
+    }
+
+    void NetEmulationTransport::removeIdleLinkLocked( const NetAddress& to )
+    {
+        const auto iter = _mapLink.find( to );
+        if ( iter == _mapLink.end() )
+            return;
+        const LinkState& link  = iter->second;
+        const bool       bIdle = link._bOverride == SW_FALSE && link._queuedBytes == 0 && link._busyUntil <= _time;
+        if ( bIdle )
+            _mapLink.erase( iter );
+    }
+
+    Duration NetEmulationTransport::drawDelayLocked( const NetEmulationConditions& conditions, bool& outbReordered )
     {
         Duration delay = conditions._latency + conditions._jitter.scaledBy( static_cast<float64>( _random.nextFloat() * 2.0f - 1.0f ) );
-        outReordered   = _random.nextFloat() < conditions._reorderRate;
-        if ( outReordered )
+        outbReordered  = _random.nextFloat() < conditions._reorderRate;
+        if ( outbReordered )
             delay += conditions._reorderDelay;
         return delay;
     }

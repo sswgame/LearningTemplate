@@ -45,7 +45,7 @@ namespace
     {
     };
     template <typename T>
-    struct HasTextureTransition<T, std::void_t<decltype( std::declval<T&>().prepareTextureForShaderRead( RHITextureHandle{} ) )>> : std::true_type
+    struct HasTextureTransition<T, std::void_t<decltype( std::declval<T&>().transitionTextureToShaderRead( RHITextureHandle{} ) )>> : std::true_type
     {
     };
     template <typename T, typename = void>
@@ -211,7 +211,7 @@ SW_TEST_CASE( RenderGraphImportedResourceTableTest, ChangedAccessesReturnToTheir
     SW_REQUIRE_TRUE( graph.addPass( hashed_string( "ParticleSort" ), { RenderGraphBufferSRV{ particles }, RenderGraphBufferSRV{ args } } ) );
     SW_REQUIRE_TRUE( graph.compile() );
     vector<RenderGraphBarrier> listLastBarrier;
-    graph.setLevelPrologue( SW_DELEGATE_LAMBDA( RenderGraphLevelPrologueFn, [&listLastBarrier]( const RenderGraphLevelContext& levelContext )
+    graph.setLevelPrologue( SW_DELEGATE_LAMBDA( RenderGraphLevelPrologueFunction, [&listLastBarrier]( const RenderGraphLevelContext& levelContext )
     { listLastBarrier = *levelContext._pListBarrier; } ) );
     RenderGraphExecutionContext context;
     SW_REQUIRE_TRUE( graph.execute( context ) );

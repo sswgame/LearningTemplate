@@ -66,25 +66,25 @@ namespace sw::editor
     {
         // 패널마다 단추를 따로 적으면 글 키 · 표지 · 켜짐 조건이 패널마다 갈린다(글 키 넷 · 표지 꼴 다섯이었다).
         {
-            const EditorChromeScope disabledScope = EditorChrome::beginDisabled( canUndoDocument() == false );
-            const EditorButtonDesc  undoDesc{ EditorButtonShape::Text, SW_LOCKEY( "EdVerb", "Undo" ) };
-            const bool              bUndo = bSameLineIfFits ? EditorWidgets::drawInlineButton( undoDesc ) : EditorWidgets::drawButton( undoDesc );
+            const ScopedEditorChrome disabledScope = EditorChrome::beginDisabled( canUndoDocument() == false );
+            const EditorButtonDesc   undoDesc{ EditorButtonKind::Text, SW_LOCKEY( "EdVerb", "Undo" ) };
+            const bool               bUndo = bSameLineIfFits ? EditorWidgets::drawInlineButton( undoDesc ) : EditorWidgets::drawButton( undoDesc );
             if ( bUndo )
             {
                 SW_LOG_INFO_ID( "EditorDocumentPanel.UndoButton", "%# undo", pMarkPrefix );
                 (void)undoDocument(); // 기록이 있을 때만 켜져 있다
             }
         }
-        EditorAutomationMarks::recordFormat( "%#.undo", pMarkPrefix );
+        EditorAutomationTags::recordFormat( "%#.undo", pMarkPrefix );
         {
-            const EditorChromeScope disabledScope = EditorChrome::beginDisabled( canRedoDocument() == false );
-            if ( EditorWidgets::drawInlineButton( { EditorButtonShape::Text, SW_LOCKEY( "EdVerb", "Redo" ) } ) )
+            const ScopedEditorChrome disabledScope = EditorChrome::beginDisabled( canRedoDocument() == false );
+            if ( EditorWidgets::drawInlineButton( { EditorButtonKind::Text, SW_LOCKEY( "EdVerb", "Redo" ) } ) )
             {
                 SW_LOG_INFO_ID( "EditorDocumentPanel.RedoButton", "%# redo", pMarkPrefix );
                 (void)redoDocument();
             }
         }
-        EditorAutomationMarks::recordFormat( "%#.redo", pMarkPrefix );
+        EditorAutomationTags::recordFormat( "%#.redo", pMarkPrefix );
     }
 
     AssetWriter& EditorDocumentPanelBase::getAssetWriter()
@@ -107,28 +107,15 @@ namespace sw::editor
         if ( prepareDocumentForSave() == false || canSaveDocument() == false )
             return false;
         // 저장이 쓸 파일을 패널이 내놓고 여기서 하나씩 본다 — 문서 하나가 여러 파일을 쓰거나(데이터 테이블) 연 경로가 없는 문서(프로젝트 설정)도 같은 확인을 지난다.
+        // 쓴 파일의 새 기준은 문(`AssetWriter`)이 쓰면서 적는다. 여기서 목록을 다시 재면 이번에 쓰지 않은 파일의 바깥 변경까지 기준이 된다.
         vector<DiskPath> listPath;
         collectFilesToSave( listPath );
         AssetWriter& writer = getAssetWriter();
         if ( writer.validateSave( listPath ) == false || saveDocument( writer ) == false )
             return false;
-        for ( const DiskPath& path : listPath )
-        {
-            writer.capture( path );
-        }
         clearDocumentDirty();
         onDocumentSaved();
         return true;
-    }
-
-    void EditorDocumentPanelBase::captureDiskBaseline()
-    {
-        vector<DiskPath> listPath;
-        collectFilesToSave( listPath );
-        for ( const DiskPath& path : listPath )
-        {
-            getAssetWriter().capture( path );
-        }
     }
 
     void EditorDocumentPanelBase::applyCloseChoice( EditorUnsavedChoice choice )
@@ -137,9 +124,9 @@ namespace sw::editor
             return;
         _bConfirmClose = SW_FALSE;
         (void)EditorSessionPolicy::applyUnsavedChoice(
-            choice, [this]()
-        { return saveDocumentAndClearDirty(); }, [this]()
-        { discardDirtyDocument(); }, [this]()
+            choice, [this]
+        { return saveDocumentAndClearDirty(); }, [this]
+        { discardDirtyDocument(); }, [this]
         { closeNow(); } );
     }
 
@@ -153,7 +140,7 @@ namespace sw::editor
 
     void EditorDocumentPanelBase::drawCloseConfirm()
     {
-        const EditorIDScope idScope( this ); // 확인이 여러 패널에 동시에 걸릴 수 있다(최대화 · 레이아웃 불러오기)
+        const ScopedEditorID idScope( this ); // 확인이 여러 패널에 동시에 걸릴 수 있다(최대화 · 레이아웃 불러오기)
         applyCloseChoice( EditorWidgets::drawUnsavedChangesModal( "##UnsavedPanelClose", SW_LOCKEY( "EdText", "DocumentHasUnsavedChangesCloseAnyway" ) ) );
     }
 } // namespace sw::editor

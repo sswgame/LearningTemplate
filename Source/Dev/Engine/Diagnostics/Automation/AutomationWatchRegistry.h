@@ -29,7 +29,7 @@ namespace sw
         NotGiven = 0, ///< `target` 이 없다
         Found,        ///< 오브젝트 하나를 찾았다
         Missing,      ///< 그 이름(그 번호)의 오브젝트가 없다 — `Object.Exists` 는 0 이다
-        Rejected      ///< 글이 잘못됐거나 여럿 중 하나를 고를 수 없다 — 어떤 감시 값도 값을 내지 않는다
+        Rejected,     ///< 글이 잘못됐거나 여럿 중 하나를 고를 수 없다 — 어떤 감시 값도 값을 내지 않는다
     };
 
     /**
@@ -91,10 +91,7 @@ namespace sw
         string                 _targetProblem{};
         AutomationTargetLookup _targetLookup{ AutomationTargetLookup::NotGiven };
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @struct AutomationTarget
      * @brief 시나리오의 `target` 글을 오브젝트 하나로 고르는 규칙입니다. 감시 값과 단계(`Mount` 의 rider 등)가 모두 이것을 씁니다.
@@ -114,7 +111,7 @@ namespace sw
         [[nodiscard]] static expected<GameObject*> find( GameObjectManager* pManager, string_view target );
         /** @brief 위와 같되 const 매니저(감시 질의)에서는 const 오브젝트입니다(`GameObjectManager::findGameObjectByName` 의 상수성). */
         [[nodiscard]] static expected<const GameObject*> find( const GameObjectManager* pManager, string_view target );
-        /** @brief 활성 씬(`engine::findActiveObjectManager`)에서 `find` 합니다. 사람이 적은 이름을 받는 개발 명령 · 감시 값이 쓴다. */
+        /** @brief 활성 씬(`engine::ActiveSceneUtil::findActiveObjectManager`)에서 `find` 합니다. 사람이 적은 이름을 받는 개발 명령 · 감시 값이 쓴다. */
         [[nodiscard]] static expected<GameObject*> findInActiveScene( string_view target );
         /** @brief `find` 의 까닭을 질의의 결과 종류로 옮깁니다. */
         [[nodiscard]] static AutomationTargetLookup classifyLookupError( const Error& error );
@@ -146,10 +143,7 @@ namespace sw
         /** @brief 컴포넌트를 못 꺼낸 까닭입니다. 대상(`'X' T`)에 @p target 과 형식 이름을 적는다. */
         [[nodiscard]] static unexpected<Error> failComponent( const utf8* pMessage, string_view target, const TypeInfo* pType );
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class AutomationWatchRegistry
      * @brief 감시 값 레지스트리입니다. 모듈을 언로드하면(핫 리로드) 그 모듈의 감시 값도 빠집니다. 같은 이름이 둘이면 뒤의 것을 거절하고 오류를 남깁니다.

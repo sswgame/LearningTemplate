@@ -23,9 +23,9 @@
 namespace sw
 {
     /** @brief 테스트가 겹침 칸 열쇠(`GameObjectEvents::OverlapListenKey`)를 받는 곳입니다. */
-    struct OverlapTestAccess : private KeyIssuer<GameObjectEvents::OverlapListenKey>
+    struct OverlapTestAccess : private PassKeyAccess<GameObjectEvents::OverlapListenKey>
     {
-        static GameObjectEvents::OverlapEvent getOverlapEvent( bool bBegin ) { return GameObjectEvents::getOverlapEvent( issueKey(), bBegin ); }
+        static GameObjectEvents::OverlapEvent getOverlapEvent( bool bBegin ) { return GameObjectEvents::getOverlapEvent( makeKey(), bBegin ); }
     };
 
     /** @brief 겹침 진입 · 이탈을 세고 차례를 남깁니다(파일 머리말). 상대의 트리거 겹침은 세지 않는다(몸만). */
@@ -100,8 +100,6 @@ namespace
 {
     struct TestTriggerOverlapContractInternal
     {
-        static constexpr float32 kFrame = 1.0f / 60.0f;
-
         /** @brief 반 크기 2 인 정적 3D 트리거와 기록 컴포넌트를 원점에 둡니다. */
         static OverlapRecorderTestComponent* addTrigger3D( GameObjectManager& manager, RigidBodyComponent** ppOutBody = nullptr )
         {
@@ -153,14 +151,6 @@ namespace
         {
             return test::PhysicsTestBodies::addBox2D( object, position, 0.25f, PhysicsBodyType::Dynamic, false );
         }
-
-        static void run( GameObjectManager& manager, uint32 frameCount )
-        {
-            for ( uint32 frame = 0; frame < frameCount; ++frame )
-            {
-                manager.update( GameSeconds{ kFrame } );
-            }
-        }
     };
 } // namespace
 
@@ -172,18 +162,18 @@ SW_TEST_CASE( TriggerOverlapContractTest, SpawnInsideAndDestroyInside3D )
     OverlapRecorderTestComponent* pRecorder = Internal::addTrigger3D( manager );
     SW_REQUIRE_NOT_NULL( pRecorder );
     manager.beginPlay();
-    Internal::run( manager, 3 );
+    test::PhysicsTestBodies::runFrames( manager,3 );
     SW_EXPECT_EQUAL( 0u, pRecorder->_beginCount );
 
     GameObject* pHero = Internal::addVisitor3D( manager, "Hero", float3{ 0.0f, 0.0f, 0.0f } ); // 플레이 중 안에서 생성(로그인 · 스폰)
-    Internal::run( manager, 3 );
+    test::PhysicsTestBodies::runFrames( manager,3 );
     SW_EXPECT_EQUAL( 1u, pRecorder->_beginCount );
     SW_EXPECT_EQUAL( 0u, pRecorder->_endCount );
     const ScenePhysicsSubsystem& physics = manager.getSubsystem<ScenePhysicsSubsystem>();
     SW_EXPECT_EQUAL( 1u, physics.getOverlapTracker().getOverlapCount( pHero->getObjectID() ) );
 
     manager.destroyGameObject( pHero ); // 안에서 파괴(로그아웃 · 죽음)
-    Internal::run( manager, 3 );
+    test::PhysicsTestBodies::runFrames( manager,3 );
     SW_EXPECT_EQUAL( 1u, pRecorder->_beginCount );
     SW_EXPECT_EQUAL( 1u, pRecorder->_endCount );
     SW_EXPECT_EQUAL( 0u, physics.getOverlapTracker().getOverlapCount( pRecorder->getOwner().getObjectID() ) );
@@ -200,7 +190,7 @@ SW_TEST_CASE( TriggerOverlapContractTest, SpawnedInsideMarkSurvivesFramesWithout
     OverlapRecorderTestComponent* pRecorder = Internal::addTrigger3D( manager );
     SW_REQUIRE_NOT_NULL( pRecorder );
     manager.beginPlay();
-    Internal::run( manager, 3 );
+    test::PhysicsTestBodies::runFrames( manager,3 );
 
     GameObject*                  pHero      = Internal::addVisitor3D( manager, "Hero", float3{ 0.0f, 0.0f, 0.0f } );
     const ScenePhysicsSubsystem& physics    = manager.getSubsystem<ScenePhysicsSubsystem>();
@@ -209,36 +199,36 @@ SW_TEST_CASE( TriggerOverlapContractTest, SpawnedInsideMarkSurvivesFramesWithout
     // 프레임이 고정 스텝보다 훨씬 짧다 — 첫 스텝까지 수십 프레임이 지난다(예전 8 프레임 창은 여기서 걸어 든 것으로 쳤다).
     while ( physics.getStepCount() == stepStart && frameCount < 1000 )
     {
-        manager.update( GameSeconds{ Internal::kFrame / 64.0f } );
+        manager.update( GameSeconds{ test::PhysicsTestBodies::kFrame / 64.0f } );
         ++frameCount;
     }
     SW_REQUIRE_TRUE( frameCount > 8 );
-    Internal::run( manager, 2 );
+    test::PhysicsTestBodies::runFrames( manager,2 );
     SW_EXPECT_EQUAL( 1u, pRecorder->_beginCount );
     SW_EXPECT_EQUAL( 1u, pRecorder->_spawnedInsideBeginCount );
 
     pHero->setActive( false ); // 다시 켜짐 — 바디를 다시 짓지만 첫 바디가 아니다
-    Internal::run( manager, 3 );
+    test::PhysicsTestBodies::runFrames( manager,3 );
     pHero->setActive( true );
-    Internal::run( manager, 3 );
+    test::PhysicsTestBodies::runFrames( manager,3 );
     SW_EXPECT_EQUAL( 2u, pRecorder->_beginCount );
     SW_EXPECT_EQUAL( 1u, pRecorder->_spawnedInsideBeginCount );
 
     RigidBodyComponent* pBody = pHero->getComponent<RigidBodyComponent>();
     SW_REQUIRE_NOT_NULL( pBody );
     pBody->setLocalPosition( float3{ 10.0f, 0.0f, 0.0f } );
-    Internal::run( manager, 3 );
+    test::PhysicsTestBodies::runFrames( manager,3 );
     pBody->setLocalPosition( float3{ 0.0f, 0.0f, 0.0f } ); // 순간 이동으로 안에 든다
-    Internal::run( manager, 3 );
+    test::PhysicsTestBodies::runFrames( manager,3 );
     SW_EXPECT_EQUAL( 3u, pRecorder->_beginCount );
     SW_EXPECT_EQUAL( 1u, pRecorder->_spawnedInsideBeginCount );
 
     GameObject* pWalker = Internal::addVisitor3D( manager, "Walker", float3{ 10.0f, 0.0f, 0.0f } ); // 밖에서 생겨 나중에 든다
-    Internal::run( manager, 3 );
+    test::PhysicsTestBodies::runFrames( manager,3 );
     RigidBodyComponent* pWalkerBody = pWalker->getComponent<RigidBodyComponent>();
     SW_REQUIRE_NOT_NULL( pWalkerBody );
     pWalkerBody->setLocalPosition( float3{ 0.5f, 0.0f, 0.0f } );
-    Internal::run( manager, 3 );
+    test::PhysicsTestBodies::runFrames( manager,3 );
     SW_EXPECT_EQUAL( 4u, pRecorder->_beginCount );
     SW_EXPECT_EQUAL( 1u, pRecorder->_spawnedInsideBeginCount );
 }
@@ -254,21 +244,21 @@ SW_TEST_CASE( TriggerOverlapContractTest, DeactivateAndToggleTrigger3D )
     SW_REQUIRE_NOT_NULL( pRecorder );
     SW_REQUIRE_NOT_NULL( pTriggerBody );
     manager.beginPlay();
-    Internal::run( manager, 3 );
+    test::PhysicsTestBodies::runFrames( manager,3 );
     SW_REQUIRE_EQUAL( 1u, pRecorder->_beginCount );
 
     pHero->setActive( false );
-    Internal::run( manager, 3 );
+    test::PhysicsTestBodies::runFrames( manager,3 );
     SW_EXPECT_EQUAL( 1u, pRecorder->_endCount );
     pHero->setActive( true );
-    Internal::run( manager, 3 );
+    test::PhysicsTestBodies::runFrames( manager,3 );
     SW_EXPECT_EQUAL( 2u, pRecorder->_beginCount );
 
     pTriggerBody->setActive( false ); // 트리거 콜리전 끔 — 기록 컴포넌트는 켜진 채 이탈을 받는다
-    Internal::run( manager, 3 );
+    test::PhysicsTestBodies::runFrames( manager,3 );
     SW_EXPECT_EQUAL( 2u, pRecorder->_endCount );
     pTriggerBody->setActive( true );
-    Internal::run( manager, 3 );
+    test::PhysicsTestBodies::runFrames( manager,3 );
     SW_EXPECT_EQUAL( 3u, pRecorder->_beginCount );
     SW_EXPECT_EQUAL( 2u, pRecorder->_endCount );
 }
@@ -281,18 +271,18 @@ SW_TEST_CASE( TriggerOverlapContractTest, TeleportAcrossAndInto3D )
     OverlapRecorderTestComponent* pRecorder = Internal::addTrigger3D( manager );
     GameObject*                   pHero     = Internal::addVisitor3D( manager, "Hero", float3{ -10.0f, 0.0f, 0.0f } );
     manager.beginPlay();
-    Internal::run( manager, 2 );
+    test::PhysicsTestBodies::runFrames( manager,2 );
     RigidBodyComponent* pBody = pHero->getComponent<RigidBodyComponent>();
     SW_REQUIRE_NOT_NULL( pBody );
     pBody->setLocalPosition( float3{ 10.0f, 0.0f, 0.0f } );
-    Internal::run( manager, 3 );
+    test::PhysicsTestBodies::runFrames( manager,3 );
     SW_EXPECT_EQUAL( 0u, pRecorder->_beginCount );
     SW_EXPECT_EQUAL( 0u, pRecorder->_endCount );
     pBody->setLocalPosition( float3{ 0.0f, 0.0f, 0.0f } );
-    Internal::run( manager, 3 );
+    test::PhysicsTestBodies::runFrames( manager,3 );
     SW_EXPECT_EQUAL( 1u, pRecorder->_beginCount );
     pBody->setLocalPosition( float3{ 10.0f, 0.0f, 0.0f } );
-    Internal::run( manager, 3 );
+    test::PhysicsTestBodies::runFrames( manager,3 );
     SW_EXPECT_EQUAL( 1u, pRecorder->_endCount );
 }
 
@@ -308,16 +298,16 @@ SW_TEST_CASE( TriggerOverlapContractTest, TwoBodiesCountOnce3D )
     SW_REQUIRE_NOT_NULL( pFront );
     SW_REQUIRE_NOT_NULL( pBack );
     manager.beginPlay();
-    Internal::run( manager, 3 );
+    test::PhysicsTestBodies::runFrames( manager,3 );
     const ScenePhysicsSubsystem& physics = manager.getSubsystem<ScenePhysicsSubsystem>();
     SW_EXPECT_EQUAL( 2u, physics.getOverlapTracker().getBodyPairCount( pCart->getObjectID(), pRecorder->getOwner().getObjectID() ) );
     SW_EXPECT_EQUAL( 1u, pRecorder->_beginCount );
 
     pBack->setActive( false ); // 몸 하나가 빠진다 — 오브젝트는 아직 안이다
-    Internal::run( manager, 3 );
+    test::PhysicsTestBodies::runFrames( manager,3 );
     SW_EXPECT_EQUAL( 0u, pRecorder->_endCount );
     manager.destroyGameObject( pCart );
-    Internal::run( manager, 3 );
+    test::PhysicsTestBodies::runFrames( manager,3 );
     SW_EXPECT_EQUAL( 1u, pRecorder->_beginCount );
     SW_EXPECT_EQUAL( 1u, pRecorder->_endCount );
 }
@@ -331,12 +321,12 @@ SW_TEST_CASE( TriggerOverlapContractTest, ExitBeforeEnterInOneFrame3D )
     GameObject*                   pHero     = Internal::addVisitor3D( manager, "Hero", float3{ 0.0f, 0.0f, 0.0f } );
     GameObject*                   pCrate    = Internal::addVisitor3D( manager, "Crate", float3{ 10.0f, 0.0f, 0.0f } );
     manager.beginPlay();
-    Internal::run( manager, 3 );
+    test::PhysicsTestBodies::runFrames( manager,3 );
     SW_REQUIRE_EQUAL( 1u, pRecorder->_beginCount );
     pHero->getComponent<RigidBodyComponent>()->setLocalPosition( float3{ -10.0f, 0.0f, 0.0f } );
     pCrate->getComponent<RigidBodyComponent>()->setLocalPosition( float3{ 0.0f, 0.0f, 0.0f } );
-    manager.update( GameSeconds{ Internal::kFrame } ); // 한 프레임 — 둘이 같은 스텝에 바뀐다
-    Internal::run( manager, 2 );
+    manager.update( GameSeconds{ test::PhysicsTestBodies::kFrame } ); // 한 프레임 — 둘이 같은 스텝에 바뀐다
+    test::PhysicsTestBodies::runFrames( manager,2 );
     SW_REQUIRE_EQUAL( 6u, static_cast<uint32>( pRecorder->_listOrder.size() ) );
     SW_EXPECT_EQUAL( static_cast<uint8>( 'E' ), pRecorder->_listOrder[2] );
     SW_EXPECT_EQUAL( static_cast<uint8>( pHero->getObjectID() & 0xFFu ), pRecorder->_listOrder[3] );
@@ -354,7 +344,7 @@ SW_TEST_CASE( TriggerOverlapContractTest, DestroyInsideCallback3D )
     (void)Internal::addVisitor3D( manager, "Coin", float3{ 0.0f, 0.0f, 0.0f } );
     (void)Internal::addVisitor3D( manager, "Gem", float3{ 1.0f, 1.0f, 0.0f } );
     manager.beginPlay();
-    Internal::run( manager, 5 );
+    test::PhysicsTestBodies::runFrames( manager,5 );
     SW_EXPECT_EQUAL( 2u, pRecorder->_beginCount );
     SW_EXPECT_EQUAL( 2u, pRecorder->_endCount );
     SW_EXPECT_EQUAL( 0u, manager.getSubsystem<ScenePhysicsSubsystem>().getOverlapTracker().getOverlapCount( pRecorder->getOwner().getObjectID() ) );
@@ -368,24 +358,24 @@ SW_TEST_CASE( TriggerOverlapContractTest, SpawnToggleAndDestroy2D )
     OverlapRecorderTestComponent* pRecorder = Internal::addTrigger2D( manager );
     SW_REQUIRE_NOT_NULL( pRecorder );
     manager.beginPlay();
-    Internal::run( manager, 2 );
+    test::PhysicsTestBodies::runFrames( manager,2 );
     GameObject* pCart = manager.createGameObject( hashed_string( "Cart2D" ) );
     (void)Internal::addBody2D( *pCart, float3{ 0.75f, 0.0f, 0.0f } );
     RigidBody2DComponent* pBack = Internal::addBody2D( *pCart, float3{ -1.5f, 0.0f, 0.0f } ); // primary 에 붙는다 — 월드 x = -0.75
-    Internal::run( manager, 3 );
+    test::PhysicsTestBodies::runFrames( manager,3 );
     SW_EXPECT_EQUAL( 1u, pRecorder->_beginCount );
 
     pBack->setActive( false );
-    Internal::run( manager, 3 );
+    test::PhysicsTestBodies::runFrames( manager,3 );
     SW_EXPECT_EQUAL( 0u, pRecorder->_endCount );
     pCart->setActive( false );
-    Internal::run( manager, 3 );
+    test::PhysicsTestBodies::runFrames( manager,3 );
     SW_EXPECT_EQUAL( 1u, pRecorder->_endCount );
     pCart->setActive( true );
-    Internal::run( manager, 3 );
+    test::PhysicsTestBodies::runFrames( manager,3 );
     SW_EXPECT_EQUAL( 2u, pRecorder->_beginCount );
     manager.destroyGameObject( pCart );
-    Internal::run( manager, 3 );
+    test::PhysicsTestBodies::runFrames( manager,3 );
     SW_EXPECT_EQUAL( 2u, pRecorder->_endCount );
 }
 
@@ -413,7 +403,7 @@ SW_TEST_CASE( TriggerOverlapContractTest, CollisionStaysPerBodyPair3D )
     pFront->setGravityFactor( 1.0f );
     pBack->setGravityFactor( 1.0f );
     manager.beginPlay();
-    Internal::run( manager, 60 );
+    test::PhysicsTestBodies::runFrames( manager,60 );
     SW_EXPECT_EQUAL( 2u, pRecorder->_collisionBeginCount );
     SW_EXPECT_EQUAL( 0u, pRecorder->_beginCount );
 }

@@ -37,7 +37,7 @@ namespace sw
     {
         Village = 0, ///< 일꾼과 건물 슬롯을 준다
         Outpost,     ///< 작은 수입을 주는 전진 기지이다
-        Fortress     ///< 성문, 성벽, 주둔군이 있다
+        Fortress,    ///< 성문, 성벽, 주둔군이 있다
     };
 
     /** @brief 병종의 공성 역할입니다. */
@@ -45,8 +45,8 @@ namespace sw
     enum class ConquestSiegeRole : uint8
     {
         None = 0,
-        Ram,   ///< 성문을 크게 때리고, 성문이 부서지면 성벽을 때린다
-        Ladder ///< 성벽에 걸치면 성문을 부수지 않고 넘어간다. 싸우지 않는다
+        Ram,    ///< 성문을 크게 때리고, 성문이 부서지면 성벽을 때린다
+        Ladder, ///< 성벽에 걸치면 성문을 부수지 않고 넘어간다. 싸우지 않는다
     };
 
     /** @brief 건물 하나입니다. */
@@ -71,10 +71,7 @@ namespace sw
         PROPERTY( Min = 0 )
         int32 _housing{ 0 }; ///< 늘려 주는 인구 한도
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 병종 하나입니다. */
     REFLECT()
     struct ConquestUnitDef
@@ -103,36 +100,30 @@ namespace sw
         PROPERTY( Name = "siege" )
         ConquestSiegeRole _siegeRole{ ConquestSiegeRole::None };
     };
-} // namespace sw
 
-namespace sw
-{
-    /** @brief 거점에 처음 배치하는 주둔군 한 줄입니다. */
+    /** @brief 거점에 처음 배치하는 주둔군 한 줄입니다(`garrison="spearman:3,ram"`, 수를 빼면 하나). */
     REFLECT()
     struct ConquestGarrisonDef
     {
         REFLECT_BODY();
 
-        PROPERTY()
+        PROPERTY( Required )
         hashed_string _unitID{};
-        PROPERTY()
+        PROPERTY( Min = 0 )
         int32 _count{ 1 };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 거점 하나입니다. */
     REFLECT()
-    struct ConquestSiteDef
+    struct SW_KIT_API ConquestSiteDef
     {
         REFLECT_BODY();
 
         PROPERTY( Required )
         hashed_string _id{};
         StatBlock     _income{}; ///< 수입 주기마다 주인에게 준다(경제가 있는 쪽은 플레이어뿐이다)
-        PROPERTY( HandRead, Name = "garrison" )
-        vector<ConquestGarrisonDef> _listGarrison{}; ///< `병종:수` 목록 글이라 카탈로그가 손으로 푼다
+        PROPERTY( Name = "garrison" )
+        vector<ConquestGarrisonDef> _listGarrison{};
         PROPERTY()
         float32 _x{ 0.0f };
         PROPERTY( Min = 0.5 )
@@ -152,10 +143,7 @@ namespace sw
         PROPERTY( Min = -1, Max = 1 )
         int32 _owner{ kNoTeam }; ///< 팀 번호(-1 중립, 0 플레이어, 1 적)
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 규칙 수치입니다. 시간 단위는 초, 거리 단위는 x 입니다. */
     REFLECT()
     struct ConquestRules
@@ -208,10 +196,7 @@ namespace sw
         PROPERTY( Min = 0 )
         int32 _basePopulation{ 5 };
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class ConquestCatalog
      * @brief `<ConquestCatalog><Rules waveUnit="raider" waveInterval="60" .../><Start wood="50" gold="20"/>
@@ -228,15 +213,15 @@ namespace sw
     public:
         REFLECT_BODY( DevOnly );
 
-        /** @brief 데이터 종류 이름입니다. 게임 기능이 팩의 `*.conquest.xml` 을 게임 범위에 건다(`GameFeatureScope::registerCatalog`). */
-        static constexpr const utf8* kDataKind = "ConquestCatalog";
+        /** @brief 데이터 종류 이름입니다. 게임 기능이 팩의 `*.conquest.xml` 을 게임 범위에 건다(`ScopedGameFeature::registerCatalog`). */
+        static constexpr const utf8* kDataKind = "conquest";
         /** @brief 이 에셋 종류의 접미사입니다(종류 표 `AssetTypeRegistry`). 타입 있는 참조 `AssetRef<ConquestCatalog>` 가 접미사로 가른다. */
         static constexpr AssetSuffix kArrAssetSuffix[] = {
             { ".conquest.xml", AssetSuffixRole::Plain },
         };
         /** @brief 이 에셋 종류입니다(등록은 `ConquestCatalog.cpp` 의 줄이 로더를 더한다). 팩의 `*.conquest.xml` 은 경로 규칙으로 가른다. */
-        static constexpr AssetTypeDef kAssetType =
-            AssetTypeDef{ kDataKind, kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} }.withPackDeclaration();
+        static constexpr AssetTypeDesc kAssetType =
+            AssetTypeDesc{ kDataKind, kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} }.withPackDeclaration();
 
         ConquestCatalog();
 

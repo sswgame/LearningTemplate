@@ -56,11 +56,11 @@ namespace sw::test
         {
             const AbsolutePath path = test::makeScratchPath( "pipeline.xml" );
             SW_EXPECT_TRUE( FileUtil::writeFile( path, xml ).has_value() );
-            return asset.loadFromDiskFile( path );
+            return asset.loadFromFile( path );
         }
 
         /**
-         * @brief 콘텐츠의 파이프라인 폴더(`engine/pipeline`, @p bGamePacks 면 `game` · `dev` 의 `pipeline` 도)에 있는 XML 의 에셋 id 입니다.
+         * @brief 콘텐츠의 파이프라인 폴더(`engine/pipelines`, @p bGamePacks 면 `game` · `dev` 의 `pipelines` 도)에 있는 XML 의 에셋 id 입니다.
          * @details 폴더를 훑으므로 새로 더한 파이프라인이 목록을 고치지 않아도 테스트에 든다.
          */
         [[nodiscard]] static vector<string> collectPipelineIDs( bool bGamePacks )
@@ -76,7 +76,7 @@ namespace sw::test
             vector<string> listID;
             for ( const string& domain : listDomain )
             {
-                const AbsolutePath folder = AssetPaths::joinContentPath( contentRoot, domain ).join( "pipeline" );
+                const AbsolutePath folder = AssetPaths::joinContentPath( contentRoot, domain ).join( "pipelines" );
                 if ( FileUtil::isFolder( folder ) == false )
                     continue; // 파이프라인을 두지 않은 도메인
                 vector<AbsolutePath> listFile;

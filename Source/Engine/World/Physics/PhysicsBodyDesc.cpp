@@ -10,7 +10,7 @@ namespace sw
 {
     namespace
     {
-        struct PhysicsDescInternal
+        struct PhysicsBodyDescInternal
         {
             /** @brief 소프트 바디 정점 · 삼각형 수의 상한입니다. 백엔드는 정점 번호를 uint32 로 받고, 변 구속 표가 정점 수에 비례해 커진다(언리얼 Chaos Cloth 도 LOD 하나에 6.5 만 정점 아래를 권한다). */
             static constexpr size_t kMaxSoftBodyVertexCount   = 65536;
@@ -42,13 +42,13 @@ namespace sw
             }
 
             /** @brief 바퀴 값이 백엔드가 받는 범위인지입니다. 조향 한계는 음수도 뜻이 있다(뒷바퀴 역위상 조향). */
-            static bool isWheelUsable( const PhysicsWheelDesc& wheel )
+            static bool isWheelValid( const PhysicsWheelDesc& wheel )
             {
                 const bool bSize       = isNonNegative( wheel._radius ) && wheel._radius > 0.0f && isNonNegative( wheel._width ) && wheel._width > 0.0f;
                 const bool bSuspension = isNonNegative( wheel._suspensionMinLength ) && isNonNegative( wheel._suspensionMaxLength ) &&
                                          wheel._suspensionMinLength <= wheel._suspensionMaxLength && isNonNegative( wheel._suspensionFrequency ) &&
                                          isNonNegative( wheel._suspensionDamping );
-                const bool bControl = isFiniteValue( wheel._maxSteerAngle ) && isNonNegative( wheel._maxBrakeTorque ) && isNonNegative( wheel._maxHandBrakeTorque );
+                const bool bControl    = isFiniteValue( wheel._maxSteerAngle ) && isNonNegative( wheel._maxBrakeTorque ) && isNonNegative( wheel._maxHandBrakeTorque );
                 return isFiniteValue( wheel._position ) && bSize && bSuspension && bControl;
             }
 
@@ -96,7 +96,7 @@ namespace sw
 
     bool PhysicsSoftBodyDesc::validate() const
     {
-        using Internal                = PhysicsDescInternal;
+        using Internal                = PhysicsBodyDescInternal;
         const size_t vertexCount      = _listVertex.size();
         const bool   bWholeTriangles  = _listTriangleIndex.empty() == false && ( _listTriangleIndex.size() % 3 ) == 0;
         const bool   bInvalidSoftBody = vertexCount == 0 || bWholeTriangles == false || Internal::isNonNegative( _vertexMass ) == false || _vertexMass == 0.0f;
@@ -157,7 +157,7 @@ namespace sw
             }
             listPinned[vertexIndex] = SW_TRUE;
         }
-        if ( PhysicsDescInternal::validateSkinning( *this, span<const uint8>{ listPinned.data(), listPinned.size() } ) == false )
+        if ( PhysicsBodyDescInternal::validateSkinning( *this, span<const uint8>{ listPinned.data(), listPinned.size() } ) == false )
             return false;
         for ( size_t index = 0; index < _listTriangleIndex.size(); index += 3 )
         {
@@ -173,22 +173,19 @@ namespace sw
         }
         return true;
     }
-} // namespace sw
 
-namespace sw
-{
     template <typename TDimension>
     bool PhysicsBodyDesc<TDimension>::validate() const
     {
-        using Internal = PhysicsDescInternal;
+        using Internal = PhysicsBodyDescInternal;
         // 백엔드는 레이어 번호를 오브젝트 레이어로 그대로 넘긴다(Jolt `makeObjectLayer`). 범위 밖이면 레이어 표 밖을 읽는다.
         if ( Internal::isLayerInRange( _layer ) == false )
         {
             SW_LOG_ERROR_ID( "PhysicsScene.BodyLayerOutOfRange", "createBody: layer %# is out of range (%# layers)", _layer, CollisionLayers::kLayerCount );
             return false;
         }
-        const bool bFinitePose = Internal::isFiniteValue( _position ) && Internal::isFiniteValue( _rotation ) && Internal::isFiniteValue( _linearVelocity ) &&
-                                 Internal::isFiniteValue( _angularVelocity );
+        const bool bFinitePose   = Internal::isFiniteValue( _position ) && Internal::isFiniteValue( _rotation ) && Internal::isFiniteValue( _linearVelocity ) &&
+                                   Internal::isFiniteValue( _angularVelocity );
         const bool bUsableValues = Internal::isNonNegative( _mass ) && Internal::isNonNegative( _linearDamping ) && Internal::isNonNegative( _angularDamping ) &&
                                    Internal::isFiniteValue( _gravityFactor );
         if ( bFinitePose == false || bUsableValues == false )
@@ -225,7 +222,7 @@ namespace sw
         }
         for ( size_t shapeIndex = 0; shapeIndex < listShape.size(); ++shapeIndex )
         {
-            if ( PhysicsDescInternal::isShapeUsable( listShape[shapeIndex] ) == false )
+            if ( PhysicsBodyDescInternal::isShapeUsable( listShape[shapeIndex] ) == false )
             {
                 SW_LOG_ERROR_ID( "PhysicsScene.ShapeValuesInvalid", "Shape %# has a negative or non-finite size, or a non-finite place or point", shapeIndex );
                 return false;
@@ -264,7 +261,7 @@ namespace sw
             SW_LOG_ERROR_ID( "PhysicsScene.CreateJointUnsupportedType", "createJoint: this dimension cannot make joint type %# (2D has no Cone or Pulley joint)", static_cast<uint32>( _type ) );
             return false;
         }
-        using Internal         = PhysicsDescInternal;
+        using Internal         = PhysicsBodyDescInternal;
         const bool bFinitePose = Internal::isFiniteValue( _anchor ) && Internal::isFiniteValue( _anchorB ) && Internal::isFiniteValue( _axis ) && Internal::isFiniteValue( _normalAxis );
         if ( bFinitePose == false )
         {
@@ -272,37 +269,37 @@ namespace sw
             return false;
         }
         // 두 백엔드(Jolt · Box2D)는 아래 값을 Debug 단언으로만 본다. 백엔드마다 따로 두지 않고 씬 입구(`createJoint`)에서 한 번 거절한다.
-        if ( isConeAxesUsable() == false )
+        if ( areConeAxesValid() == false )
         {
             SW_LOG_ERROR_ID( "PhysicsScene.JointConeAxesInvalid", "createJoint: cone twist axis (length %#) and reference axis (length %#) must be perpendicular unit axes", _axis.getLength(),
                              _normalAxis.getLength() );
             return false;
         }
-        if ( isConeLimitsUsable() == false )
+        if ( areConeLimitsValid() == false )
         {
             SW_LOG_ERROR_ID( "PhysicsScene.JointConeLimitsInvalid", "createJoint: cone twist [%#, %#] or swing (%#, %#) limits are not usable - twist in [-pi, pi] with lower <= upper, swing in [0, pi]",
                              _minLimit, _maxLimit, _swingLimitNormal, _swingLimitPlane );
             return false;
         }
-        if ( isHingeUsable() == false )
+        if ( isHingeValid() == false )
         {
             SW_LOG_ERROR_ID( "PhysicsScene.JointHingeLimitsInvalid", "createJoint: hinge limits [%#, %#] are not usable - lower in [-0.99 pi, 0], upper in [0, 0.99 pi] and above the lower", _minLimit,
                              _maxLimit );
             return false;
         }
-        if ( isSliderUsable() == false )
+        if ( isSliderValid() == false )
         {
             SW_LOG_ERROR_ID( "PhysicsScene.JointSliderInvalid", "createJoint: slider axis length %# with limits [%#, %#] - the axis needs a direction and limits lower <= 0 <= upper with lower < upper",
                              _axis.getLength(), _minLimit, _maxLimit );
             return false;
         }
-        if ( isPulleyUsable() == false )
+        if ( isPulleyValid() == false )
         {
             SW_LOG_ERROR_ID( "PhysicsScene.JointPulleyInvalid", "createJoint: 도르래 로프 길이 %# · 한계 [%#, %#] 를 쓸 수 없다 — 바퀴 점은 유한하고 길이는 0 보다 크며 0 <= 아래 <= 위",
                              ( _anchor - _fixedPointA ).getLength() + ( _anchorB - _fixedPointB ).getLength(), _minLimit, _maxLimit );
             return false;
         }
-        if ( isDistanceUsable() == false )
+        if ( isDistanceValid() == false )
         {
             SW_LOG_ERROR_ID( "PhysicsScene.JointDistanceInvalid", "createJoint: distance joint anchors are %# apart with limits [%#, %#] - anchors must be a finite distance apart and limits 0 <= lower <= upper",
                              ( _anchorB - _anchor ).getLength(), _minLimit, _maxLimit );
@@ -316,7 +313,7 @@ namespace sw
     {
         if ( validateCapsule( _radius, _halfHeight ) == false )
             return false;
-        using Internal           = PhysicsDescInternal;
+        using Internal           = PhysicsBodyDescInternal;
         const bool bUsableValues = Internal::isFiniteValue( _position ) && Internal::isNonNegative( _maxSlopeAngle ) && Internal::isNonNegative( _stepHeight ) &&
                                    Internal::isNonNegative( _mass ) && Internal::isNonNegative( _maxStrength );
         if ( bUsableValues == false || Internal::isLayerInRange( _layer ) == false )
@@ -331,8 +328,8 @@ namespace sw
     template <typename TDimension>
     bool PhysicsCharacterDesc<TDimension>::validateCapsule( float32 radius, float32 halfHeight )
     {
-        const bool bRadiusInvalid = PhysicsDescInternal::isNonNegative( radius ) == false || radius == 0.0f;
-        if ( bRadiusInvalid || PhysicsDescInternal::isNonNegative( halfHeight ) == false )
+        const bool bRadiusInvalid = PhysicsBodyDescInternal::isNonNegative( radius ) == false || radius == 0.0f;
+        if ( bRadiusInvalid || PhysicsBodyDescInternal::isNonNegative( halfHeight ) == false )
         {
             SW_LOG_ERROR_ID( "PhysicsScene.CharacterCapsuleInvalid", "Character radius %# and half height %# do not make a capsule", radius, halfHeight );
             return false;
@@ -349,7 +346,7 @@ namespace sw
 
     bool PhysicsWheeledVehicleDesc::validate() const
     {
-        using Internal     = PhysicsDescInternal;
+        using Internal     = PhysicsBodyDescInternal;
         const bool bPaired = ( _listDrivenAxle.size() % 2 ) == 0;
         if ( _listWheel.empty() || bPaired == false )
         {
@@ -410,7 +407,7 @@ namespace sw
         }
         for ( size_t wheelIndex = 0; wheelIndex < _listWheel.size(); ++wheelIndex )
         {
-            if ( Internal::isWheelUsable( _listWheel[wheelIndex] ) == false )
+            if ( Internal::isWheelValid( _listWheel[wheelIndex] ) == false )
             {
                 SW_LOG_ERROR_ID( "PhysicsScene.WheeledVehicleValuesInvalid", "차량 %# 번 바퀴의 자리 · 크기 · 서스펜션 · 토크 값이 틀렸습니다", wheelIndex );
                 return false;

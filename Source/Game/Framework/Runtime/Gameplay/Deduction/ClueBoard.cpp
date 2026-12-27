@@ -2,10 +2,8 @@
 
 #include "Game/Framework/Runtime/Gameplay/Deduction/ClueBoard.h"
 
+#include "Core/Algorithm/ContainerUtil.h"
 #include "Core/Algorithm/VectorUtil.h"
-#include "Core/String/StringUtil.h"
-
-#include "Engine/Data/Serialization/XML/XMLReadUtil.h"
 
 namespace sw
 {
@@ -13,27 +11,21 @@ namespace sw
     {
         if ( clueID.empty() || revision < 0 )
             return false;
-        for ( ClueEntry& entry : _listClue )
+        ClueEntry* const pEntry = VectorUtil::findBy<&ClueEntry::_id>( _listClue, clueID );
+        if ( pEntry == nullptr )
         {
-            if ( entry._id != clueID )
-                continue;
-            if ( revision <= entry._revision )
-                return false;
-            entry._revision = revision;
+            _listClue.push_back( ClueEntry{ clueID, revision } );
             return true;
         }
-        _listClue.push_back( ClueEntry{ clueID, revision } );
+        if ( revision <= pEntry->_revision )
+            return false;
+        pEntry->_revision = revision;
         return true;
     }
 
     const ClueEntry* ClueBoard::findClue( const hashed_string& clueID ) const
     {
-        for ( const ClueEntry& entry : _listClue )
-        {
-            if ( entry._id == clueID )
-                return &entry;
-        }
-        return nullptr;
+        return VectorUtil::findBy<&ClueEntry::_id>( _listClue, clueID );
     }
 
     optional<int32> ClueBoard::findRevision( const hashed_string& clueID ) const
@@ -68,12 +60,8 @@ namespace sw
 
     bool ClueBoard::isLinked( const hashed_string& first, const hashed_string& second ) const
     {
-        for ( const ClueLink& linked : _listLink )
-        {
-            if ( linked.isSame( first, second ) )
-                return true;
-        }
-        return false;
+        return ContainerUtil::containsIf( _listLink, [&]( const ClueLink& linked )
+        { return linked.isSame( first, second ); } );
     }
 
     void ClueBoard::clear()
@@ -122,24 +110,5 @@ namespace sw
             }
         }
         return true;
-    }
-
-    bool ClueBoard::parseLinks( string_view text, vector<ClueLink>& outListLink, string_view& outBadToken )
-    {
-        outListLink.clear();
-        outBadToken = string_view{};
-        StringUtil::forEachToken( text, XMLReadUtil::kListSeparators, [&]( string_view token )
-        {
-            const size_t dash       = token.find( '-' );
-            const bool   bMalformed = dash == string_view::npos || dash == 0 || dash + 1 >= token.size();
-            // 자기 자신과의 연결은 보드가 받지 않으므로 그런 결론은 낼 수 없다.
-            if ( bMalformed || token.substr( 0, dash ) == token.substr( dash + 1 ) )
-            {
-                outBadToken = token;
-                return;
-            }
-            outListLink.push_back( ClueLink{ hashed_string( token.substr( 0, dash ) ), hashed_string( token.substr( dash + 1 ) ) } );
-        } );
-        return outBadToken.empty();
     }
 } // namespace sw

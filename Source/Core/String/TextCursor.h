@@ -42,22 +42,28 @@ namespace sw
         /** @brief @p count 바이트 넘깁니다(끝에서 멈춘다). */
         void advance( size_t count = 1 ) { _position = count < _text.size() - _position ? _position + count : _text.size(); }
 
-        /** @brief @p predicate 가 참인 글자를 이어 읽어 그 조각을 돌려줍니다. 없으면 빈 뷰입니다. */
+        /** @brief @p predicate 가 참인 글자를 건너뜁니다. 조각을 쓰면 `readWhile` 입니다. */
         template <typename TPredicate>
-        string_view readWhile( TPredicate&& predicate )
+        void skipWhile( TPredicate&& predicate )
         {
-            const size_t start = _position;
             while ( _position < _text.size() && predicate( _text[_position] ) )
             {
                 ++_position;
             }
+        }
+        /** @brief @p predicate 가 참인 글자를 이어 읽어 그 조각을 돌려줍니다. 없으면 빈 뷰입니다. 건너뛰기만 하면 `skipWhile` 입니다. */
+        template <typename TPredicate>
+        [[nodiscard]] string_view readWhile( TPredicate&& predicate )
+        {
+            const size_t start = _position;
+            skipWhile( predicate );
             return _text.substr( start, _position - start );
         }
-        /** @brief 공백 · 탭 · 줄 바꿈(`CharUtil::isSpace`)을 건너뜁니다. */
+        /** @brief 공백 · 탭 · 줄 바꿈(`CharUtil::isJSONSpace`)을 건너뜁니다. */
         void skipSpace()
         {
-            (void)readWhile( []( utf8 ch )
-            { return CharUtil::isSpace( ch ); } );
+            skipWhile( []( utf8 ch )
+            { return CharUtil::isJSONSpace( ch ); } );
         }
 
         /** @brief 다음 글자가 @p ch 이면 넘기고 true 입니다. */

@@ -3,7 +3,7 @@
  * @brief 리플렉션 컨테이너(시퀀스 · 맵 · 중첩 · 소유 포인터)를 도는 순회 하나와, 형식(XML · JSON · 바이너리)이 구현하는 쓰기 · 읽기 계약입니다.
  * @details 원소가 어떤 모양으로 실리는지(중첩 컨테이너 · 소유 포인터 · 값 구조체 · 스칼라)는 순회가 컨테이너마다 한 번 정하고, 형식은 그 모양의 원소
  *          하나를 어떻게 적고 읽는지만 답합니다. 새 컨테이너 종류는 래퍼(`IContainerWrapper.h`)와 이 순회 한 곳만 고칩니다.
- *          주소는 `TextAddress.h` 형식으로 받습니다. 컨테이너 · 키 · 원소는 값 주소, 소유 포인터 원소는 객체 주소입니다 — `void*` 로 받으면 객체 주소를
+ *          주소는 `TypedAddress.h` 형식으로 받습니다. 컨테이너 · 키 · 원소는 값 주소, 소유 포인터 원소는 객체 주소입니다 — `void*` 로 받으면 객체 주소를
  *          값 자리에 넘겨도 컴파일되어 오프셋이 한 번 더 더해집니다.
  */
 #pragma once
@@ -11,7 +11,7 @@
 
 #include "Engine/Base/EngineMinimal.h"
 
-#include "Foundation/Reflection/TextAddress.h"
+#include "Foundation/Reflection/TypedAddress.h"
 
 namespace sw
 {
@@ -61,10 +61,7 @@ namespace sw
         FieldFailed,    ///< 이 필드를 읽지 못했습니다(모양 · 값이 다르다). 이어 읽는 읽기는 이 필드만 넘깁니다.
         ObjectRejected, ///< 객체째 실패여야 합니다 — 저작 파일의 금지된 필드, 되돌리지 못한 필드(읽다 만 소유 포인터 목록, 코덱 결함). 넘기지 않습니다.
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 컨테이너 하나의 원소 계획입니다. 원소마다 타입 표를 다시 찾지 않게 순회 전에 한 번 만듭니다. */
     struct ContainerElementPlan
     {
@@ -77,10 +74,7 @@ namespace sw
          */
         static ContainerElementPlan make( const NestedContainerInfo& nested, ContainerSlot slot, const SerializeContext& context );
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 형식 하나가 컨테이너를 적는 방법입니다. `ContainerVisitor::write` 가 이 순서로 부릅니다.
      * @details beginSequence → (원소마다 write* 하나, 원소가 컨테이너면 beginNestedContainer … endNestedContainer) → endSequence,
@@ -115,10 +109,7 @@ namespace sw
         /** @brief 스칼라 원소 하나를 적습니다. */
         virtual void writeScalar( ValueAddress value, const hashed_string& typeName, ContainerSlot slot ) = 0;
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 원소 하나를 읽게 하는 콜백입니다. 인자는 읽는 순서의 순번(0 부터)입니다. 형식이 그 원소의 자리로 옮긴 뒤 부릅니다. */
     using ContainerElementVisitDelegate = Delegate<ContainerReadResult( size_t elementIndex )>;
 
@@ -158,10 +149,7 @@ namespace sw
         /** @brief 넣을 칸이 없는 원소(고정 배열보다 많다)를 지나갑니다. 원소 크기를 모르는 형식은 StreamBroken 입니다. */
         [[nodiscard]] virtual ContainerReadResult skipElement( size_t elementIndex ) = 0;
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 컨테이너 순회 하나입니다. 형식은 `IContainerWriter` · `IContainerReader` 로 들어옵니다. */
     struct SW_API ContainerVisitor
     {

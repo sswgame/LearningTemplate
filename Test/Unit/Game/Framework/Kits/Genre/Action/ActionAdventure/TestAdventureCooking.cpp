@@ -1,11 +1,14 @@
 #include "pch.h"
 
+#include "Core/Math/MathUtil.h"
+
 #include "Game/Framework/Kits/Genre/Action/ActionAdventure/AdventureCooking.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Inventory.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/ItemCatalog.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/RecipeCatalog.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Framework/TestTags.h"
 
 SW_TEST_FILE_BEGIN( TestAdventureCooking )
 
@@ -51,7 +54,7 @@ namespace
     const sw::hashed_string kPie{ "pie" };
     const sw::hashed_string kFusion{ "fusion" };
 
-    constexpr float32 kCookTolerance = 1.0e-3f;
+    constexpr float32 kCookTolerance = sw::MathUtil::kCoarseEpsilon;
 
     /** @brief 카탈로그 셋과 인벤토리를 묶어 둔 냄비입니다. */
     struct CookingBench
@@ -239,6 +242,30 @@ SW_TEST_CASE( AdventureCookingTest, CookFallsToGenericWithoutAUsableRecipe )
     SW_EXPECT_TRUE( dish._bNamedRecipe == SW_FALSE );
     SW_EXPECT_EQUAL( 0, bench._inventory.getItemCount( kFusion ) );
     SW_EXPECT_EQUAL( 1, bench._inventory.getItemCount( kDubious ) );
+}
+
+/**
+ * @brief [AdventureCookingTest] 태그 재료가 있는 레시피는 냄비 레시피로 고르지 않는다 — 고르면 냄비에 넣지 않은 아이템이 가방에서 빠진다
+ */
+SW_TEST_CASE( AdventureCookingTest, RecipeWithATagInputIsNotAPotRecipe )
+{
+    (void)sw::test::declareTestTag( "Test.Produce" );
+    CookingBench bench;
+    SW_REQUIRE_TRUE( bench.setUp( 4 ) );
+    SW_REQUIRE_TRUE( bench._items.loadFromDetachedText( R"(<ItemCatalog>
+  <Item id="apple" maxStack="5"><AdventureIngredient hearts="2"/></Item><Item id="spice" maxStack="5" tags="Test.Produce"/>
+  <Item id="simmeredDish" maxStack="5"/><Item id="pie" maxStack="5"/>
+</ItemCatalog>)",
+                                                        "items" ) );
+    SW_REQUIRE_TRUE( bench._recipes.loadFromDetachedText( R"(<RecipeCatalog><Recipe id="spicedPie" station="CookingPot"><In item="apple"/><InTag tag="Test.Produce"/><Out item="pie"/></Recipe></RecipeCatalog>)", "recipes" ) );
+    const sw::hashed_string taggedItem{ "spice" };
+    SW_REQUIRE_EQUAL( 1, bench._inventory.addItem( kApple, 1 ) );
+    SW_REQUIRE_EQUAL( 1, bench._inventory.addItem( taggedItem, 1 ) );
+
+    sw::AdventureDish dish;
+    SW_EXPECT_TRUE( bench.cook( { kApple }, dish ) == sw::AdventureCookResult::Ok );
+    SW_EXPECT_EQUAL( kSimmered, dish._itemID );
+    SW_EXPECT_EQUAL( 1, bench._inventory.getItemCount( taggedItem ) );
 }
 
 /**

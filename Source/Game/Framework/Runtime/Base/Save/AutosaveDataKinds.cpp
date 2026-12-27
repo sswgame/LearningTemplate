@@ -4,12 +4,12 @@
  */
 #include "pch.h"
 
-#include "Engine/Data/Content/AssetTypeRegistrar.h"
+#include "Engine/Data/Content/AssetTypeAutoRegister.h"
 #include "Engine/Data/Content/AssetTypeRegistry.h"
 
 #include "Game/Framework/Runtime/Base/Save/AutosaveController.h"
 
 namespace sw
 {
-    SW_ASSET_TYPE( AutosaveRules, AssetTypeDef::makePackData( "autosave", AssetTypeLoader::of<AutosaveRules>() ) );
+    SW_ASSET_TYPE( AutosaveRules, AssetTypeDesc::makePackData( "autosave", AssetTypeLoader::of<AutosaveRules>() ) );
 } // namespace sw

@@ -14,9 +14,9 @@
 #include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
 #include "Editor/Common/Input/EditorInputGUI.h"
 #include "Editor/Common/Input/Model/EditorInputActionNames.h"
-#include "Editor/Viewport/EditorViewportCamera.h"
 #include "Editor/Viewport/EditorViewportProjectionUtil.h"
 #include "Editor/Viewport/Model/EditorGridLevel.h"
+#include "Editor/Viewport/Model/EditorViewportCamera.h"
 #include "Editor/Viewport/Model/EditorViewportProjection.h"
 #include "Editor/Viewport/Model/EditorViewportRayPick.h"
 
@@ -99,7 +99,7 @@ namespace sw::editor
                     ImU32   runColor = 0;
                     float32 runFrom  = 0.0f;
                     float32 runTo    = 0.0f;
-                    auto    flushRun = [&]()
+                    auto    flushRun = [&]
                     {
                         if ( runColor == 0 )
                             return;
@@ -138,10 +138,7 @@ namespace sw::editor
             }
         };
     } // namespace
-} // namespace sw::editor
 
-namespace sw::editor
-{
     EditorViewportGuides::EditorViewportGuides()
         : _gridStats{}
         , _rulerStartWorld{ 0.0f, 0.0f, 0.0f }

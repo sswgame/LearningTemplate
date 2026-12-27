@@ -48,12 +48,12 @@ namespace
             vector<uint32>      listSlot;
             simulation.writeParticles( listParticle );
             simulation.writeInstanceSlots( listSlot );
-            unordered_map<uint32, float32> lifeBySlot;
+            unordered_map<uint32, float32> mapLifeBySlot;
             for ( size_t index = 0; index < listSlot.size() && index < listParticle.size(); ++index )
             {
-                lifeBySlot[listSlot[index]] = listParticle[index]._rotationLife._y;
+                mapLifeBySlot[listSlot[index]] = listParticle[index]._rotationLife._y;
             }
-            return lifeBySlot;
+            return mapLifeBySlot;
         }
 
         /** @brief 배치에서 보이는 항목 번호입니다(오름차순). */
@@ -104,7 +104,7 @@ SW_TEST_CASE( VFXMeshSlotsTest, ParticleKeepsItsSlotAndDeadSlotsAreReused )
         float32 _life{ 0.0f };
         uint32  _stepIndex{ 0 };
     };
-    unordered_map<uint32, SlotState> lastSeen; // 칸마다 마지막으로 본 수명 비율과 단계
+    unordered_map<uint32, SlotState> mapLastSeen; // 칸마다 마지막으로 본 수명 비율과 단계
     uint32                           maxSlot     = 0;
     uint32                           reusedCount = 0;
     for ( uint32 stepIndex = 1; stepIndex <= 40; ++stepIndex )
@@ -120,8 +120,8 @@ SW_TEST_CASE( VFXMeshSlotsTest, ParticleKeepsItsSlotAndDeadSlotsAreReused )
         for ( const auto& [slot, life] : Util::readLifeBySlot( simulation ) )
         {
             maxSlot   = MathUtil::max( maxSlot, slot );
-            auto seen = lastSeen.find( slot );
-            if ( seen != lastSeen.end() )
+            auto seen = mapLastSeen.find( slot );
+            if ( seen != mapLastSeen.end() )
             {
                 // 바로 앞 단계에도 있었으면 같은 입자이거나(비율이 한 단계만큼 늘었다) 그 사이 죽고 새 입자가 받은 칸이다(비율이 줄었다). 비었다 돌아왔으면 다시 쓴 칸이다.
                 const bool bContinuous   = seen->second._stepIndex + 1u == stepIndex;
@@ -130,7 +130,7 @@ SW_TEST_CASE( VFXMeshSlotsTest, ParticleKeepsItsSlotAndDeadSlotsAreReused )
                 SW_EXPECT_TRUE( bSameParticle || bReused );
                 reusedCount += bReused ? 1u : 0u;
             }
-            lastSeen[slot] = SlotState{ life, stepIndex };
+            mapLastSeen[slot] = SlotState{ life, stepIndex };
         }
     }
     // 살아 있는 수는 넷 안팎이다 — 죽은 칸을 다시 쓰지 않으면 칸이 40 단계 동안 계속 커진다.

@@ -23,16 +23,13 @@ namespace sw
 
     class AudioEngine;
     class AudioMusicPlayer;
-} // namespace sw
 
-namespace sw
-{
     /** @brief 음악 레이어 · 스팅어 보이스 하나를 시작하는 요청입니다. 클립이 늦게 와도 `_startFrame` 에 맞춰 소리를 낸다. */
     struct AudioMusicVoiceRequest
     {
         hashed_string  _clipPath{};
         hashed_string  _bus{};
-        AudioPlayingID _playingID{ 0 };
+        SoundPlayingID _playingID{ 0 };
         uint64         _startFrame{ 0 };                            ///< 소리가 시작할 음악 시계의 프레임이다.
         int32          _segment{ constant::invalid_index::kInt32 }; ///< 구간 번호다(스팅어는 `AudioMusicPlayer::kStingerSegment`).
         int32          _layer{ constant::invalid_index::kInt32 };   ///< 레이어 번호다(-1 = 스팅어, 게인을 따라가지 않는다).
@@ -40,10 +37,7 @@ namespace sw
         Duration       _fadeIn{};
         LoopMode       _loopMode{ LoopMode::Once };
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class AudioMusicPlayer
      * @brief 적응형 음악 하나의 재생 위치 · 구간 전환 예약 · 세로 레이어 게인을 맡습니다.
@@ -59,9 +53,9 @@ namespace sw
         AudioMusicPlayer();
 
         /** @brief 음악을 시작합니다. 재생 중인 음악은 @p fadeSeconds 동안 줄이고, 지금 블록에서 시작 구간을 재생합니다. */
-        void start( AudioEngine& voices, shared_ptr<const AudioMusicDef> pMusic, AudioPlayingID playingID, Duration fadeSeconds );
+        void start( AudioEngine& voices, shared_ptr<const AudioMusicDef> pMusic, SoundPlayingID playingID, Duration fadeSeconds );
         /** @brief 구간 전환을 전환 규칙의 맞춤 지점(박, 마디, 구간 끝)에 예약하고 스팅어를 냅니다. 같은 구간이면 아무것도 하지 않습니다. */
-        void setSegment( AudioEngine& voices, const hashed_string& segment ) { scheduleTransition( voices, segment, false ); }
+        void requestSegment( AudioEngine& voices, const hashed_string& segment ) { scheduleTransition( voices, segment, false ); }
         /** @brief 음악 보이스를 @p fadeSeconds 로 멈춥니다. */
         void stop( AudioEngine& voices, Duration fadeSeconds );
         /** @brief 예약한 전환 시각이 되면 구간을 넘깁니다. 루프하지 않는 구간의 끝은 다음 구간으로 연결하고, 레이어 게인을 파라미터에 맞춥니다. */
@@ -71,7 +65,7 @@ namespace sw
          * @details 멈춘 동안 음악 시계(`getMusicClock`)가 서서 구간 위치 · 예약한 전환 · 보이스 시작이 소리와 함께 그 자리에 남는다. 재생 위치가 곧 시계인 유니티 `AudioSource.Pause` · Godot `stream_paused` 의 모양이다
          *          (언리얼은 소리 `UAudioComponent::SetPaused` 와 Quartz 시계 `PauseClock` 을 따로 멈춰야 해 한쪽만 멈출 수 있다).
          */
-        void setPaused( AudioPlayingID playingID, bool bPaused );
+        void setPaused( SoundPlayingID playingID, bool bPaused );
         /** @brief 음악이 멈춰 있는지 여부입니다. 멈춘 동안 시작한 보이스도 멈춘 채 시작합니다. */
         bool isPaused() const { return _bPaused == SW_TRUE || _bHeldByGamePause == SW_TRUE; }
         /** @brief 음악을 멈춰 두라고 청했는가입니다(`setPaused`). 게임 일시정지는 들지 않는다 — 그것은 블록마다 버스가 정한다. */

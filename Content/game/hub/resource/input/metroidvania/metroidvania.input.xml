@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  메트로배니아 미니게임(maps/metroidvania)의 입력 차이 — Hub 공통 묶음(*.gamesettings.xml 의 <inputMap> 줄) 위에 얹힌다. 달리기 · 사다리는 공통 Move 축이다.
+  레이어 Metroidvania 는 꺼져 있고 미니게임의 inputContexts 가 들어가 있는 동안만 켠다. 막기는 누른 순간 패리, 누른 채 가드다.
+-->
+<InputMap>
+	<layers>
+		<layer name="Metroidvania" enabled="0" blockLower="0"/>
+	</layers>
+	<action name="Metroidvania.Jump" layer="Metroidvania" trigger="Down">
+		<bind source="Key" code="Space"/>
+		<bind source="Gamepad" code="A"/>
+	</action>
+	<action name="Metroidvania.Attack" layer="Metroidvania" trigger="Pressed">
+		<bind source="Key" code="J"/>
+		<bind source="Gamepad" code="X"/>
+	</action>
+	<action name="Metroidvania.HeavyAttack" layer="Metroidvania" trigger="Down">
+		<bind source="Key" code="L"/>
+		<bind source="Gamepad" code="RightThumb"/>
+	</action>
+	<action name="Metroidvania.Guard" layer="Metroidvania" trigger="Down">
+		<bind source="Key" code="K"/>
+		<bind source="Gamepad" code="LeftShoulder"/>
+	</action>
+	<action name="Metroidvania.Dash" layer="Metroidvania" trigger="Pressed">
+		<bind source="Key" code="LeftShift"/>
+		<bind source="Gamepad" code="B"/>
+	</action>
+	<action name="Metroidvania.Use" layer="Metroidvania" trigger="Pressed">
+		<bind source="Key" code="E"/>
+		<bind source="Gamepad" code="Y"/>
+	</action>
+	<action name="Metroidvania.Flask" layer="Metroidvania" trigger="Pressed">
+		<bind source="Key" code="Q"/>
+		<bind source="Gamepad" code="RightShoulder"/>
+	</action>
+	<action name="Metroidvania.Focus" layer="Metroidvania" trigger="Down">
+		<bind source="Key" code="F"/>
+		<bind source="Gamepad" code="LeftThumb"/>
+	</action>
+	<action name="Metroidvania.Tool" layer="Metroidvania" trigger="Pressed">
+		<bind source="Key" code="I"/>
+		<bind source="Gamepad" code="DPadUp"/>
+	</action>
+	<action name="Metroidvania.Crest" layer="Metroidvania" trigger="Pressed">
+		<bind source="Key" code="V"/>
+		<bind source="Gamepad" code="DPadDown"/>
+	</action>
+	<action name="Metroidvania.Listen" layer="Metroidvania" trigger="Pressed">
+		<bind source="Key" code="T"/>
+		<bind source="Gamepad" code="DPadLeft"/>
+	</action>
+	<action name="Metroidvania.CharmNext" layer="Metroidvania" trigger="Pressed">
+		<bind source="Key" code="N"/>
+		<bind source="Gamepad" code="DPadRight"/>
+	</action>
+	<action name="Metroidvania.Charm" layer="Metroidvania" trigger="Pressed">
+		<bind source="Key" code="C"/>
+		<bind source="Gamepad" code="Back"/>
+	</action>
+	<action name="Metroidvania.Map" layer="Metroidvania" trigger="Pressed">
+		<bind source="Key" code="M"/>
+		<bind source="Gamepad" code="LeftTrigger"/>
+	</action>
+</InputMap>

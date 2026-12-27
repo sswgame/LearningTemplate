@@ -45,10 +45,7 @@ namespace sw
         PROPERTY( Min = 0, Max = 1 )
         uint8 _bDefeated{ SW_FALSE };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 한 차례의 결과입니다. */
     struct SurvivalHorrorTurnResult
     {
@@ -59,10 +56,7 @@ namespace sw
         int32 _sanityLoss{ 0 };
         int32 _healthLoss{ 0 };
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class SurvivalHorrorEncounter
      * @brief 한 번의 초자연 전투를 진행합니다. 끝날 때까지 `playNextTurn` 을 호출합니다.

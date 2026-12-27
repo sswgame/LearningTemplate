@@ -6,14 +6,14 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/Math/PackedValues.h"
 
-#include "Engine/Rendering/Graphics/Lighting/ShadingMath.h"
+#include "shared/surface/shading_math.hlsli"
 
 namespace sw
 {
     namespace
     {
         /// 번호 → 이름입니다. 순서는 ShadingModelID 와 같습니다(디버그 표시의 값 줄 이름).
-        constexpr auto s_arrShadingModelName = makeKeyedEnumTable<ShadingModelID, const utf8*>( {
+        constexpr auto s_arrShadingModelName = EnumArray<ShadingModelID, const utf8*>::makeKeyed( {
             {               ShadingModelID::None,                "Shading model: None"},
             {              ShadingModelID::Unlit,               "Shading model: Unlit"},
             {         ShadingModelID::DefaultLit,          "Shading model: DefaultLit"},

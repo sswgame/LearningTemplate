@@ -56,10 +56,7 @@ namespace sw
             return bTargets && bRanges && _buildSiteMinRadius >= 1 && _buildSiteMaxRadius >= _buildSiteMinRadius;
         }
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 컴퓨터 상대가 짓고 만드는 유닛의 카탈로그 id 입니다. 값은 데이터(디렉터의 PROPERTY)에 있다. */
     REFLECT()
     struct SW_KIT_API RTSCommanderUnits
@@ -76,10 +73,7 @@ namespace sw
         PROPERTY( Required, DisplayName = "Army", Tooltip = "Unit the AI trains and attacks with" )
         CatalogKey<RTSUnitDef> _armyUnitID{};
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class RTSCommanderAI
      * @brief 플레이어 한 명을 맡는 AI 입니다. 트리는 데이터(`*.bt.xml`, 게임 팩의 `commander.bt.xml`)이고 아래 모양이 기본 데이터다. 반응형 셀렉터라서 위쪽 노드를 먼저 평가합니다.

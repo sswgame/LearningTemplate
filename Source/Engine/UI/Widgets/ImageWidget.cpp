@@ -72,7 +72,7 @@ namespace sw
             return;
         CanvasBrush brush = _brush.makeCanvasBrush( _image );
         if ( bImagePath )
-            brush._imagePath = _imagePath.key(); // 칠할 때마다 intern 하지 않는다
+            brush._imagePath = _imagePath.getKey(); // 칠할 때마다 intern 하지 않는다
         if ( _bMirrorInRTL && isRightToLeft() )
         {
             const float32 u0 = brush._uvRect._x;
@@ -85,10 +85,7 @@ namespace sw
         }
         painter.fillRect( float2{}, getGeometry()._size, brush );
     }
-} // namespace sw
 
-namespace sw
-{
     void ImageWidget::describeAccessible( AccessibleInfo& outInfo )
     {
         outInfo._name = getAccessibleName();

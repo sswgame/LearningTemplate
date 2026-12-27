@@ -60,7 +60,7 @@ namespace sw
         /** @brief 씬 서브시스템 등록 줄입니다(`SW_SCENE_SUBSYSTEM` 가 정의한다). */
         static const SceneSubsystemRegistration& getSceneSubsystemRegistration();
         /** @brief 서브시스템 이름입니다. */
-        SW_SUBSYSTEM_NAME( "MeshLODSubsystem" );
+        SW_SUBSYSTEM_NAME( "MeshLODSubsystem", MemoryTag::RenderCPU );
         /** @brief 고정 단계가 없음(화면 오차로 고른다)을 뜻하는 `setForcedLOD` 값입니다. */
         static constexpr int32 kPickByScreenError = -1;
 
@@ -119,7 +119,7 @@ namespace sw
         bool needsCPUSelection() const;
         /**
          * @brief @p mesh 를 스킨 칸 @p skinSlot 으로 그리는 것의 단계를 GPU 컬링이 고를 수 있으면 true 입니다. GPU 그룹(`GPUSceneBuilder::applyGPULODGroup`)과 CPU 선택(`update`)이 같은 규칙을 쓴다.
-         * @details 스킨 칸이 있으면(칸마다 그리는 단계 하나만 스키닝한다, `GPUMeshMorphPool`) 구간 메시면(구간마다 단계 범위, `MeshComponent::findDrawSection`) 컴포넌트가 고른 단계를 그려야 하므로
+         * @details 스킨 칸이 있으면(칸마다 그리는 단계 하나만 스키닝한다, `GPUDeformPool`) 구간 메시면(구간마다 단계 범위, `MeshComponent::findDrawSection`) 컴포넌트가 고른 단계를 그려야 하므로
          *          늘 CPU 가 고른다(언리얼도 스켈레탈 메시 LOD 는 컴포넌트가 CPU 에서 고르고 GPU 인스턴스 LOD 는 정적 메시만이다).
          */
         static bool isGPUSelectable( const Mesh& mesh, uint32 skinSlot );
@@ -159,11 +159,11 @@ namespace sw
         int32 getForcedLOD() const { return _forcedLOD; }
 
         /**
-         * @brief 허용 오차 @p allowedError(`computeAllowedError`)에서 지금 단계 @p currentLOD 다음에 그릴 단계입니다. 거친 쪽은 바로, 고운 쪽은 여유(`MeshLODSettings::_refineHysteresis`.
+         * @brief 허용 오차 @p allowedError(`computeAllowedError`)에서 지금 단계 @p currentLOD 다음에 그릴 단계입니다. 거친 쪽은 바로, 고운 쪽은 여유 @p refineHysteresis(`MeshLODSettings::_refineHysteresis`.
          *        문턱에서 카메라가 흔들려 단계가 프레임마다 오가지 않게)를 두고 바꾼다.
          * @details 메시 하나의 판정이라 테스트가 뷰 없이 직접 부른다.
          */
-        static uint32 selectNextLOD( const MeshLODTable& levels, float32 allowedError, uint32 currentLOD );
+        static uint32 selectNextLOD( const MeshLODTable& levels, float32 allowedError, uint32 currentLOD, float32 refineHysteresis );
 
         /** @brief 스킨 변형 풀 예산 맞추기(`fitSkinDeformBudget`)의 후보 하나입니다. 스킨 칸으로 그리고 CPU 가 화면 오차로 단계를 고른 컴포넌트입니다. */
         struct SkinBudgetCandidate
@@ -176,14 +176,14 @@ namespace sw
             uint32 _primitiveIndex{ 0 };
         };
         /**
-         * @brief 후보들의 스킨 결과 정점 합(`GPUMeshMorphPool` 은 칸마다 그 단계 정점만큼 쓴다)이 @p budgetVertices 를 넘으면 모든 후보의 허용 오차에 같은 배율을 곱해 합을 예산 안에 넣습니다.
+         * @brief 후보들의 스킨 결과 정점 합(`GPUDeformPool` 은 칸마다 그 단계 정점만큼 쓴다)이 @p budgetVertices 를 넘으면 모든 후보의 허용 오차에 같은 배율을 곱해 합을 예산 안에 넣습니다.
          * @return 맞춘 뒤의 정점 합입니다. 모두 가장 거친 단계여도 넘으면 예산보다 크다(그때는 풀이 넘친 캐릭터를 빼고 오류를 남긴다).
          * @details 배율은 "다음 단계로 내렸을 때의 오차 / 허용" 이 작은 캐릭터부터 한 단계씩 내려 합이 예산에 닿을 때까지 키운다. 먼 캐릭터일수록 허용이 커 먼저 내려간다
          *          (Nanite 의 예산에 따른 오차 문턱 조정 · 유니티 LOD bias 자리. 언리얼 스킨 캐시는 한도를 넘으면 그리는 길을 바꿀 뿐 단계를 고르지 않는다).
-         *          단계는 배율을 곱한 허용으로 `selectNextLOD` 를 다시 돌려 정한다. 예산 때문에 내려간 캐릭터도 배율 × 허용이 여유(`_refineHysteresis`)만큼 줄어야 고운 쪽으로 돌아온다.
+         *          단계는 배율을 곱한 허용으로 `selectNextLOD` 를 다시 돌려 정한다. 예산 때문에 내려간 캐릭터도 배율 × 허용이 여유(@p refineHysteresis)만큼 줄어야 고운 쪽으로 돌아온다.
          *          예산이 남으면 아무것도 바꾸지 않는다. 메시와 수만 보므로 테스트가 뷰 없이 부른다.
          */
-        static uint64 fitSkinDeformBudget( vector<SkinBudgetCandidate>& inoutListCandidate, uint64 budgetVertices );
+        static uint64 fitSkinDeformBudget( vector<SkinBudgetCandidate>& inoutListCandidate, uint64 budgetVertices, float32 refineHysteresis );
         /**
          * @brief 컴포넌트 하나의 LOD 판정을 한 줄로 설명합니다(LOD 판정 확인 — 개발 명령 `lod.explain`).
          * @details `LOD <지금>/<단계 수> screen <화면 크기> allowed error <허용 오차> errors [<단계별 오차>] by <고른 쪽>`. 고른 쪽은 forced(고정 단계) · no-views(뷰 없음, 지난 단계) ·
@@ -196,27 +196,32 @@ namespace sw
         /** @brief 임포스터 카드 · 머티리얼 한 벌입니다. (메시, 색)마다 하나를 나눠 써 같은 유닛이 한 배치로 묶인다. */
         struct ImpostorDraw;
 
-        /** @brief `MeshImpostorComponent` 마다 화면 크기로 카드와 원래 메시를 고릅니다(게임 스레드). */
-        void updateImpostorLOD();
+        /** @brief `MeshImpostorComponent` 마다 화면 크기로 카드와 원래 메시를 고릅니다(게임 스레드). 원래 메시로 돌아가는 여유는 @p refineHysteresis 입니다. */
+        void updateImpostorLOD( float32 refineHysteresis );
         /** @brief (메시, 색)의 카드 · 머티리얼을 찾거나 만듭니다. 머티리얼이나 카드를 못 만들면 nullptr 입니다. */
         const ImpostorDraw* findOrCreateImpostorDraw( const MeshComponent& component, const Mesh& mesh, const float4& tint );
 
-        /** @brief `LODPick` 의 "단계를 건드리지 않는다" 입니다(구간 컴포넌트 · GPU 가 고르는 것 · 뷰 없음). */
+        /** @brief `LODSelection` 의 "단계를 건드리지 않는다" 입니다(구간 컴포넌트 · GPU 가 고르는 것 · 뷰 없음). */
         static constexpr uint32 kKeepLOD = constant::invalid_index::kUint32;
 
         /** @brief 칸 하나의 판정입니다. */
-        struct LODPick
+        struct LODSelection
         {
             uint32  _lodIndex{ kKeepLOD }; ///< 줄 단계(`kKeepLOD` 면 그대로)
             float32 _allowedError{ 0.0f }; ///< 화면 오차로 골랐을 때의 허용 오차(스킨 예산 맞추기가 쓴다). 고정 단계 · 그대로면 0
+
+            /** @brief 어느 뷰의 절두체에도 없다고 판정했으면 true 입니다(`LODViewSet::computeAllowedError` 의 `kMaxFloat`). 그런 스킨 칸은 변형 풀 예산을 차지하지 않는다. */
+            bool isOutOfView() const;
         };
 
         /** @brief 넘기는 고르기의 입력입니다. 일이 도는 동안 바뀌지 않습니다. */
         struct PickInput
         {
             LODViewSet           _views;
-            vector<MeshSlotCopy> _listSlot;        ///< 메시 칸 순서의 사본
-            uint64               _skinBudget{ 0 }; ///< 변형 풀 예산(정점)
+            vector<MeshSlotCopy> _listSlot;                 ///< 메시 칸 순서의 사본
+            uint64               _skinBudget{ 0 };          ///< 변형 풀 예산(정점)
+            float32              _errorNDC{ 0.0f };         ///< 허용 화면 오차(`MeshLODSettings::computeErrorNDC`)
+            float32              _refineHysteresis{ 0.0f }; ///< 고운 쪽 여유(`MeshLODSettings::_refineHysteresis`)
             int32                _forcedLOD{ kPickByScreenError };
             uint8                _bGPUPicks{ SW_FALSE }; ///< GPU 컬링이 고른다
             uint8                _bViewCut{ SW_FALSE };  ///< 뷰 컷 — 지금 단계를 이력으로 보지 않는다(`selectForViewCut`)
@@ -228,27 +233,27 @@ namespace sw
         /** @brief 넘긴 고르기의 출력입니다. */
         struct PickOutput
         {
-            vector<LODPick>             _listPicked;            ///< 메시 칸 순서의 고른 단계(재사용)
+            vector<LODSelection>        _listPicked;            ///< 메시 칸 순서의 고른 단계(재사용)
             vector<SkinBudgetCandidate> _listSkinCandidate;     ///< 스킨 예산 후보(재사용)
             vector<uint32>              _listSkinCandidatePick; ///< 후보마다 `_listPicked` 의 칸 번호(재사용)
         };
 
         /** @brief 칸 사본 하나에 줄 단계입니다. */
-        static LODPick pickLOD( const PickInput& input, const MeshSlotCopy& copy );
+        static LODSelection computeLOD( const PickInput& input, const MeshSlotCopy& copy );
         /** @brief 바뀐 칸의 사본을 맞춥니다. 새 칸 · 다시 쓴 칸 · 메시가 바뀐 칸 · 순간이동한 칸은 `_listFreshSlot` 에 담습니다. */
         void refreshSlotCopies( vector<MeshSlotCopy>& inoutListSlot );
         /** @brief 사본을 비우고 다음에 전부 다시 베끼게 합니다. */
         void releaseSlotCopies();
         /** @brief 새 칸(`_listFreshSlot`)을 게임 스레드에서 바로 고르고 적용합니다. */
-        void pickFreshSlots( PickInput& inoutInput, PickOutput& inoutOutput );
+        void selectFreshSlots( PickInput& inoutInput, PickOutput& inoutOutput );
         /** @brief 칸 @p slot 에 판정을 적용하고 적용한 단계를 돌려줍니다. 칸이 사본을 뜬 때의 컴포넌트 · 메시 내용이 아니거나 그 뒤 순간이동했으면 버리고 값이 없습니다. */
-        optional<uint8> applyPick( uint32 slot, const MeshSlotCopy& copy, const LODPick& pick );
+        optional<uint8> applySelection( uint32 slot, const MeshSlotCopy& copy, const LODSelection& pick );
         /** @brief 스킨 칸으로 그리는 컴포넌트의 고른 단계를 변형 풀 예산(`RenderSettings::_meshDeformPoolMaxVertices`) 안으로 내립니다(`fitSkinDeformBudget`). */
-        static void fitPickedSkinLODs( const PickInput& input, PickOutput& inoutOutput );
+        static void fitSelectedSkinLODs( const PickInput& input, PickOutput& inoutOutput );
         /** @brief 넘긴 일의 본문입니다(워커). */
-        static void runPickJob( const PickInput& input, PickOutput& outOutput );
-        /** @brief 뷰 묶음 · 경계 · 월드 최대 축 스케일로 구한 허용 오차입니다. */
-        static optional<float32> computeAllowedError( const LODViewSet& views, const float3& center, float32 radius, float32 worldScale );
+        static void runSelectJob( const PickInput& input, PickOutput& outOutput );
+        /** @brief 뷰 묶음 · 경계 · 월드 최대 축 스케일로 구한 허용 오차입니다. @p errorNDC 는 허용 화면 오차(`MeshLODSettings::computeErrorNDC`)입니다. */
+        static optional<float32> computeAllowedError( const LODViewSet& views, const float3& center, float32 radius, float32 worldScale, float32 errorNDC );
         /** @brief GPU 선택 규칙입니다(`isGPUSelectable`). */
         static bool isGPUSelectable( uint32 skinSlot, bool bHasSections );
 

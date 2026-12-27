@@ -1,0 +1,16 @@
+{
+    "scenario": "dev/game/automation/rendering/post_process_volume.scenario.xml",
+    "backend": "dx12",
+    "platform": "windows",
+    "commit": "cd027eafc9290d6946f16c4f30259c345ca725d2-dirty",
+    "recordedUnixMs": 1798303394978,
+    "reason": "missing",
+    "width": 160,
+    "height": 90,
+    "previousDifference": null,
+    "limits": {
+        "maxDifferingFraction": 0.01,
+        "maxMeanDistance": 0.005,
+        "maxDeepRegionPixels": 16
+    }
+}

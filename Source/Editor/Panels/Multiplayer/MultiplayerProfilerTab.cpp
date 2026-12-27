@@ -77,10 +77,10 @@ namespace sw::editor
         {
             const MultiplayerProfilerGraph&        graph = _viewState._arrGraph[channel];
             fixed_string<constant::buffer::kMax64> overlay;
-            formatTruncated( overlay, "%# %# (peak %#)", Fmt( graph._latest, Format().precision( 1 ) ), getEnumeratorEditorMetadata( channel )._unit.c_str(),
+            formatTruncated( overlay, "%# %# (peak %#)", Fmt( graph._latest, Format().precision( 1 ) ), EnumNameCache::getEnumeratorEditorMetadata( channel )._unit.c_str(),
                              Fmt( graph._peak, Format().precision( 1 ) ) );
             ImGui::TextUnformatted( LocalizedText::findEnum( channel ) );
-            const EditorIDScope idScope( static_cast<int32>( channel ) );
+            const ScopedEditorID idScope( static_cast<int32>( channel ) );
             EditorWidgets::plotLines( "##Graph", graph._listValue.data(), static_cast<int32>( graph._listValue.size() ), 0, overlay.c_str(), 0.0f, graph._peak > 0.0f ? graph._peak : 1.0f,
                                       EditorSize{ EditorWidth::fill(), EditorHeight::measured( height ) } );
         }
@@ -93,7 +93,7 @@ namespace sw::editor
             ImGui::TextDisabled( "%s", SW_LOCKEY( "EditorMultiplayer", "ProfilerNoKinds" ) );
             return;
         }
-        if ( const EditorTableScope table = EditorWidgets::beginHeaderTable( "##ProfilerKinds", { { "Kind" }, { "Messages" }, { "Bytes" }, { "Share" } }, ImGuiTableFlags_RowBg | ImGuiTableFlags_SizingStretchProp ) )
+        if ( const ScopedEditorTable table = EditorWidgets::beginHeaderTable( "##ProfilerKinds", { { "Kind" }, { "Messages" }, { "Bytes" }, { "Share" } }, ImGuiTableFlags_RowBg | ImGuiTableFlags_SizingStretchProp ) )
         {
             utf8 arrNumber[constant::buffer::kMax32];
             for ( const EditorNetKindShare& share : _viewState._listKindShare )
@@ -119,7 +119,7 @@ namespace sw::editor
             ImGui::TextDisabled( "%s", SW_LOCKEY( "EditorMultiplayer", "ProfilerNoReplicas" ) );
             return;
         }
-        if ( const EditorTableScope table = EditorWidgets::beginHeaderTable( "##ProfilerReplicas", { { "Name" }, { "Updates/s" }, { "Bytes/s" }, { "Share" } }, ImGuiTableFlags_RowBg | ImGuiTableFlags_SizingStretchProp ) )
+        if ( const ScopedEditorTable table = EditorWidgets::beginHeaderTable( "##ProfilerReplicas", { { "Name" }, { "Updates/s" }, { "Bytes/s" }, { "Share" } }, ImGuiTableFlags_RowBg | ImGuiTableFlags_SizingStretchProp ) )
         {
             for ( const EditorNetReplicaRate& rate : _viewState._listReplicaRate )
             {
@@ -140,7 +140,7 @@ namespace sw::editor
         const MultiplayerSessionViewState& session = *context._pState;
         _viewModel.update();
         _viewModel.gather( context._targetProcessIndex, _bAllProcessKinds == SW_TRUE, _bSentKinds == SW_TRUE, _viewState );
-        EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, SW_LOCKEY( "EdLabel", "RecordWhileHidden" ) }, _bRecordHidden );
+        EditorWidgets::drawToggle( { EditorToggleKind::Checkbox, SW_LOCKEY( "EdLabel", "RecordWhileHidden" ) }, _bRecordHidden );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorMultiplayer", "ProfilerRecordHidden" ) );
         if ( _viewState._bHasData == SW_FALSE )
         {
@@ -155,7 +155,7 @@ namespace sw::editor
         const string& label       = session._listProcess[static_cast<size_t>( targetIndex )]._label;
         ImGui::TextUnformatted( SW_LOCKEYFORMAT( "EdFormat", "ConnectionsSamples", TextArgumentList().addText( "label", label.c_str() ).addInteger( "connectionCount", static_cast<int64>( _viewState._connectionCount ) ).addInteger( "seriesCount", static_cast<int64>( _viewState._sampleCount ) ) ).c_str() );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorMultiplayer", "ProfilerSource" ) );
-        if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonShape::Text, SW_LOCKEY( "EdVerb", "Clear" ), SW_LOCKEY( "EditorMultiplayer", "ProfilerClear" ) ) ) )
+        if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonKind::Text, SW_LOCKEY( "EdVerb", "Clear" ), SW_LOCKEY( "EditorMultiplayer", "ProfilerClear" ) ) ) )
         {
             _viewModel.clear();
             return;
@@ -167,10 +167,10 @@ namespace sw::editor
         ImGui::Separator();
         ImGui::TextUnformatted( SW_LOCKEY( "EditorMultiplayer", "ProfilerKinds" ) );
         EditorChrome::sameLineIfFits( EditorChrome::measureCheckbox( SW_LOCKEY( "EdLabel", "AllProcesses" ) ) );
-        EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, SW_LOCKEY( "EdLabel", "AllProcesses" ) }, _bAllProcessKinds );
+        EditorWidgets::drawToggle( { EditorToggleKind::Checkbox, SW_LOCKEY( "EdLabel", "AllProcesses" ) }, _bAllProcessKinds );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorMultiplayer", "ProfilerKindsAllProcesses" ) );
         EditorChrome::sameLineIfFits( EditorChrome::measureCheckbox( SW_LOCKEY( "EdLabel", "Sent" ) ) );
-        EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, SW_LOCKEY( "EdLabel", "Sent" ) }, _bSentKinds );
+        EditorWidgets::drawToggle( { EditorToggleKind::Checkbox, SW_LOCKEY( "EdLabel", "Sent" ) }, _bSentKinds );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorMultiplayer", "ProfilerKindsSent" ) );
         drawKindShares();
 

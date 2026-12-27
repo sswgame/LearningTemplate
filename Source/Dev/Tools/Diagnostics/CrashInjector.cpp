@@ -3,7 +3,7 @@
 #include "Dev/Tools/Diagnostics/CrashInjector.h"
 
 #include "Core/Base/Constants.h"
-#include "Core/Concurrency/atomic.h"
+#include "Core/Base/atomic.h"
 #include "Core/Concurrency/thread.h"
 #include "Core/Log/Logger.h"
 #include "Core/Process/Process.h"
@@ -61,14 +61,15 @@ namespace sw
                 if ( bStop )
                     return 0;
                 // 재귀 뒤에 값을 더해 꼬리 호출로 바뀌지 않게 한다(꼬리 호출이면 스택이 자라지 않는다).
-                return overflowStack( depth + 1, bStop ) + arrPad[0];
+                return overflowStack( depth + 1, bStop ) + arrPad[depth % constant::buffer::kMax4096]; // 위에서 쓴 칸만 읽는다(다른 칸은 값이 없다)
             }
 
             /** @brief 널 포인터에 씁니다(접근 위반). `volatile` 이라 컴파일러가 쓰기를 없애지 않는다. */
             static void writeThroughNullPointer()
             {
                 volatile int32* pNull = nullptr;
-                *pNull                = 1;
+                // NOLINTNEXTLINE(clang-analyzer-core.NullDereference): 크래시 보고 경로를 테스트하려고 일부러 접근 위반을 낸다
+                *pNull = 1;
             }
 
             static void overflowStackOnWorker()

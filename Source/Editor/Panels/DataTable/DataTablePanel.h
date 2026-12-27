@@ -25,7 +25,7 @@ namespace sw::editor
     class DataTablePanel : public EditorDocumentPanel
     {
     public:
-        /** @brief 패널 id 입니다. 등록(`SW_EDITOR_PANEL`)과 조회(`EditorPanelRegistrySubsystem::findPanel<…>` · `setPanelOpen<…>`)가 모두 이 상수에서 온다. */
+        /** @brief 패널 id 입니다. 등록(`SW_EDITOR_PANEL`)과 조회(`EditorPanelCollectionSubsystem::findPanel<…>` · `setPanelOpen<…>`)가 모두 이 상수에서 온다. */
         static constexpr const utf8* kPanelID = "data_table";
 
         /** @brief 데이터 테이블 창을 만듭니다. */
@@ -38,6 +38,8 @@ namespace sw::editor
         // ------------------------------------------------------------------------------
         /** @brief 창 제목을 반환합니다. */
         const utf8* getPanelTitle() const override { return "Data Table Editor"; }
+        /** @brief 데이터 XML 이면 모두 받는 창이라 전용 창 · 카탈로그 편집기가 받는 파일은 그쪽이 연다. */
+        EditorDocumentScope getDocumentScope() const override { return EditorDocumentScope::AnyData; }
         /** @brief 떠 있는 도구 창입니다(문서 기반의 기본인 가운데 탭이 아니다 — 옮기기 전 자리를 지킨다). */
         EditorDockSlot getDefaultDockSlot() const override { return EditorDockSlot::Floating; }
         /** @brief 연 문서가 아니라 모델이 쓸 파일들이다(현지화 표 · 게임 데이터 파일 — `DataTableViewModel::collectFilesToSave`). */

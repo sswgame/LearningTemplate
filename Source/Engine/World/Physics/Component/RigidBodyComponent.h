@@ -34,15 +34,12 @@ namespace sw
 
         void               beginPhysics( const float4x4& worldTransform, const float3& linearVelocity ) override;
         void               endPhysics() override;
-        [[nodiscard]] bool findBodyWorldTransform( float4x4& outWorldTransform ) const override;
+        [[nodiscard]] bool tryGetBodyWorldTransform( float4x4& outWorldTransform ) const override;
 
     private:
         RigidBodyComponent& _owner;
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class RigidBodyComponent
      * @brief 3D 강체입니다(유니티 Rigidbody + Collider · 언리얼 바디 인스턴스를 든 프리미티브). 셰이프는 이 컴포넌트의 속성입니다 — 둘 이상이면 컴파운드.
@@ -107,16 +104,16 @@ namespace sw
         float32 computeRelativeDensity( const ScenePhysicsSubsystem& physics ) const;
         /** @brief 바디가 잠들었는지입니다. */
         bool isSleeping() const { return _motion.isSleeping(); }
-        /** @brief 소켓 부착이 물리로 뗄 때 쓰는 얼굴입니다(`SocketBindingComponent` 가 같은 오브젝트의 강체를 찾아 건다). */
+        /** @brief 소켓 부착이 물리로 뗄 때 쓰는 얼굴입니다(`SocketAttachmentComponent` 가 같은 오브젝트의 강체를 찾아 건다). */
         ISocketPhysicsBody& getSocketPhysicsBody() { return _socketPhysics; }
         /** @brief 상태 해시에 트랜스폼과 선속도 · 각속도를 접습니다. */
-        void foldStateHash( Hasher& inoutBuilder ) const override;
+        void hashCombineState( Hasher& inoutBuilder ) const override;
         /** @brief 움직이는 동적 바디의 선속도 · 각속도입니다(언리얼 `FRepMovement` 자리 — 자세는 트랜스폼이 싣는다). 멈춘 바디 · 정적 · 키네마틱은 쓰는 것이 없다. */
         SW_DECLARE_STATE_IO_IN_PLACE();
         /** @brief 셰이프를 덮는 월드 상자입니다 — 메시 없이 충돌만 있는 바닥 · 벽도 자기 크기만큼 스트리밍된다. 메시 에셋에서 점을 채우는 셰이프(`_meshPath`)는 잴 점이 없어 뺀다(그 메시를 그리는 컴포넌트가 낸다). */
-        bool computeStreamingBounds( AABB& outBox ) const override;
+        bool tryComputeStreamingBounds( AABB& outBox ) const override;
         /** @brief 보간하는 두 자세와 키네마틱 목표를 옮깁니다 — 바디는 물리 씬이 옮긴다(`ScenePhysicsSubsystem::onWorldOriginShifted`). */
-        void onWorldOriginShifted( const float3& delta ) override { _motion.shiftOrigin( delta ); }
+        void onWorldOriginShifted( const float3& delta ) override { _motion.applyWorldOffset( delta ); }
         /** @brief 자기 오브젝트가 링크를 넘었으면 동적 바디의 선속도 · 각속도를 돌립니다(자리는 순간이동이 옮긴다). */
         void onLinkTraversed( const GameObject& traveler, const SceneLinkTransform& link ) override;
 
@@ -133,6 +130,8 @@ namespace sw
         void onPrePhysicsStep( const FixedStepContext& context );
         /** @brief 키네마틱 바디의 이동 출발 자세를 키에서 되돌린 바디 자세로 맞춥니다(트랜스폼에서 다시 지은 바디는 이미 옮긴 목표에서 출발해 첫 스텝이 기록과 갈렸다). */
         void onSimulationStateRestored( ScenePhysicsSubsystem& physics ) override;
+        /** @brief 보간하는 두 스텝 자세를 리플레이 키에 싣고 되읽습니다(`RigidBodyMotion::serializeStepState`). */
+        void serializeStepState( StateIO& io ) override { _motion.serializeStepState( io ); }
         void onPhysicsFrameEnd( const FixedStepContext& context ) { _motion.endFrame( context ); }
         void releasePhysics( ScenePhysicsSubsystem& physics ) override { _motion.releaseBody( physics ); }
         /** @brief 정적이고 트리거가 아니면 지금 자리의 바디 서술자 하나를 냅니다(바디를 만들 때와 같은 서술자). */

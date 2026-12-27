@@ -110,10 +110,7 @@ namespace sw
         PROPERTY( Transient )
         uint32 _primitiveIndex;
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class PrimitiveBatch
      * @brief 씬 컴포넌트 없이 항목 N 개를 프리미티브 번호 N 개로 등록하는 배치의 기반입니다. 레지스트리 포인터와 항목 수만 가집니다.

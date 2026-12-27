@@ -1,0 +1,182 @@
+<Scene formatVersion="0" _base="guid:00b449d65480c509bf9771ffdda59360" name="WaterPlay">
+	<!-- 물 · 지형 물리 시나리오(automation/waterplay)의 무대 — envshowcase 를 물려받아 물리를 얹는다.
+	     지형에 충돌(TerrainColliderComponent)을 더하고, 강 경로를 스플라인이 몰게 하고(SplineRiverPathComponent), 호수 위 상자는 폰툰으로 뜨고(BuoyancyComponent — 파도 있는 물),
+	     공중의 물통(흐름이 있는 호수 WaterBodyComponent)에 떨어진 상자는 폰툰으로 떠서 흐름을 따라 밀리고, 지형에 떨어진 상자는 풀을 눕히며(FoliageInfluencerComponent) 지형 위에 멈추고,
+	     간판은 경첩(JointComponent)으로 고리에 매달려 흔들린다. 언리얼 Water 플러그인의 폰툰 · 유니티 부력 스크립트 · Physics Constraint 의 자리. -->
+	<gameObjects>
+		<node id="4" name="Terrain">
+			<GameObject _schemaVersion="0" _name="Terrain" _bActive="true">
+				<_listComponent>
+					<TerrainComponent _localID="1728601763249011038" _componentName="TerrainComponent"
+					                  _bActive="true"
+					                  _localPosition="-128,0,-128"
+					                  _localRotation="0,0,0"
+					                  _localScale="1,1,1"
+					                  _attachOwner="None"
+					                  _attachOwnerID="0"
+					                  _attachComponent="None"
+					                  _heightfieldPath="guid:75518446e6f8ea20de63ef832da69631"
+					                  _materialPath="guid:f8349c02da55a1d5c28265c9247af3a9"
+					                  _layerWeightsPath="guid:9b202b1315460ef5dfe237580af37ac6"
+					                  _detailTexturePath="guid:8cb5719f760f68154b72860300cc8b8d"
+					                  _size="256,256"
+					                  _heightMin="0"
+					                  _heightMax="40"
+					                  _detailTiling="0.25"
+					                  _chunkCells="32"
+					                  _lodDistance="48">
+						<_listLayer>
+							<TerrainLayer _name="Grass" _color="0.484529,0.634253,0.34919,1" _detailStrength="0.45" _bTriplanar="false" />
+							<TerrainLayer _name="Dirt" _color="0.609712,0.527113,0.423583,1" _detailStrength="0.5" _bTriplanar="false" />
+							<TerrainLayer _name="Rock" _color="0.665185,0.657628,0.642167,1" _detailStrength="0.7" _bTriplanar="true" />
+							<TerrainLayer _name="Sand" _color="0.832284,0.785777,0.665185,1" _detailStrength="0.4" _bTriplanar="false" />
+						</_listLayer>
+					</TerrainComponent>
+					<TerrainColliderComponent _localID="13188084309070950590" _componentName="TerrainColliderComponent" _bActive="true" _layer="Default" _material="" />
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="6" name="River">
+			<GameObject _schemaVersion="0" _name="River" _bActive="true">
+				<_listComponent>
+					<WaterBodyComponent _localID="5729965392566960456" _componentName="WaterBodyComponent"
+					                    _bActive="true"
+					                    _localPosition="0,0,0"
+					                    _localRotation="0,0,0"
+					                    _localScale="1,1,1"
+					                    _attachOwner="None"
+					                    _attachOwnerID="0"
+					                    _attachComponent="None"
+					                    _shape="River"
+					                    _materialPath="guid:1546675df109d0a941207e13ed3a21b6"
+					                    _size="64,64"
+					                    _cellSize="1"
+					                    _riverWidth="8"
+					                    _flowSpeed="0.8"
+					                    _shallowColor="0.349,0.701,0.701,0.35"
+					                    _deepColor="0.1,0.313,0.437,0.92"
+					                    _skyColor="0.55,0.7,0.85,1"
+					                    _deepDepth="4"
+					                    _foamWidth="0.35"
+					                    _rippleStrength="0.35"
+					                    _bUnderwaterFog="true"
+					                    _fogColor="0.05,0.2,0.25,1"
+					                    _fogDensity="0.15">
+						<_listRiverPoint>
+							<item>-104,16,-88</item>
+							<item>-58,13,-50</item>
+							<item>-24,10.5,-16</item>
+							<item>4,8,8</item>
+						</_listRiverPoint>
+						<_listWave>
+							<GerstnerWave _direction="45.836624" _wavelength="3" _amplitude="0.03" _steepness="0.4" />
+						</_listWave>
+					</WaterBodyComponent>
+					<SplineComponent _localID="1299529188794216424" _samplesPerSegment="16" _type="CatmullRom" _bClosed="false">
+						<_listControlPoint>
+							<item>-104,16,-88</item>
+							<item>-58,13,-50</item>
+							<item>-24,10.5,-16</item>
+							<item>4,8,8</item>
+						</_listControlPoint>
+					</SplineComponent>
+					<SplineRiverPathComponent _localID="8342539082839150571" _sampleSpacing="4" />
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="20" name="Floater">
+			<GameObject _schemaVersion="0" _name="Floater" _bActive="true">
+				<_listComponent>
+					<RigidBodyComponent _localID="7198733165449302788" _localPosition="40,12,30" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _bodyType="Dynamic" _layer="Default" _material="None" _mass="20">
+						<_listShape>
+							<PhysicsShapeDesc3D _type="Box" _halfExtents="0.5,0.5,0.5" _radius="0.5" _halfHeight="0.5" _localPosition="0,0,0" _localRotation="0,0,0" _material="None">
+								<_listPoint />
+								<_listIndex />
+							</PhysicsShapeDesc3D>
+						</_listShape>
+					</RigidBodyComponent>
+					<MeshComponent _localID="163493842152903304" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="#63e709ac676dd304" _meshID="Cube" _materialPath="guid:386a9fa40afcc411ebf30ea39c8adf0b" _boundsRadius="1" />
+					<BuoyancyComponent _localID="14871376986610601733" _waterDensity="1000" _linearDrag="200">
+						<_listPontoon>
+							<BuoyancyPontoon _localPosition="0.4,-0.3,0.4" _radius="0.35" />
+							<BuoyancyPontoon _localPosition="-0.4,-0.3,0.4" _radius="0.35" />
+							<BuoyancyPontoon _localPosition="0.4,-0.3,-0.4" _radius="0.35" />
+							<BuoyancyPontoon _localPosition="-0.4,-0.3,-0.4" _radius="0.35" />
+						</_listPontoon>
+					</BuoyancyComponent>
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="21" name="WaterTank">
+			<GameObject _schemaVersion="0" _name="WaterTank" _bActive="true">
+				<_listComponent>
+					<WaterBodyComponent _localID="8700096275853675763" _componentName="WaterBodyComponent" _bActive="true" _localPosition="-60,52,60" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachOwnerID="0" _attachComponent="None"
+					                    _shape="Lake" _materialPath="guid:1546675df109d0a941207e13ed3a21b6" _size="6,6" _cellSize="1" _flowSpeed="0.3" _flowDirection="0" _bUnderwaterFog="false" />
+					<MeshComponent _localID="163493842152903304" _localPosition="0,-2.1,0" _localRotation="0,0,0" _localScale="6,4,6" _attachOwner="None" _attachComponent="None" _meshID="Cube" _materialPath="guid:1546675df109d0a941207e13ed3a21b6" _boundsRadius="5" />
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="22" name="Bobber">
+			<GameObject _schemaVersion="0" _name="Bobber" _bActive="true">
+				<_listComponent>
+					<RigidBodyComponent _localID="7198733165449302788" _localPosition="-60,55,60" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _bodyType="Dynamic" _layer="Default" _material="None" _mass="20">
+						<_listShape>
+							<PhysicsShapeDesc3D _type="Box" _halfExtents="0.5,0.5,0.5" _radius="0.5" _halfHeight="0.5" _localPosition="0,0,0" _localRotation="0,0,0" _material="None">
+								<_listPoint />
+								<_listIndex />
+							</PhysicsShapeDesc3D>
+						</_listShape>
+					</RigidBodyComponent>
+					<MeshComponent _localID="163493842152903304" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="#63e709ac676dd304" _meshID="Cube" _materialPath="guid:386a9fa40afcc411ebf30ea39c8adf0b" _boundsRadius="1" />
+					<BuoyancyComponent _localID="14871376986610601733" _waterDensity="1000" _linearDrag="200">
+						<_listPontoon>
+							<BuoyancyPontoon _localPosition="0.4,-0.3,0.4" _radius="0.35" />
+							<BuoyancyPontoon _localPosition="-0.4,-0.3,0.4" _radius="0.35" />
+							<BuoyancyPontoon _localPosition="0.4,-0.3,-0.4" _radius="0.35" />
+							<BuoyancyPontoon _localPosition="-0.4,-0.3,-0.4" _radius="0.35" />
+						</_listPontoon>
+					</BuoyancyComponent>
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="23" name="Roller">
+			<GameObject _schemaVersion="0" _name="Roller" _bActive="true">
+				<_listComponent>
+					<RigidBodyComponent _localID="7198733165449302788" _localPosition="-20,45,-40" _localRotation="0.3,0.2,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _bodyType="Dynamic" _layer="Default" _material="None" _mass="20">
+						<_listShape>
+							<PhysicsShapeDesc3D _type="Box" _halfExtents="0.5,0.5,0.5" _radius="0.5" _halfHeight="0.5" _localPosition="0,0,0" _localRotation="0,0,0" _material="None">
+								<_listPoint />
+								<_listIndex />
+							</PhysicsShapeDesc3D>
+						</_listShape>
+					</RigidBodyComponent>
+					<MeshComponent _localID="163493842152903304" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="#63e709ac676dd304" _meshID="Cube" _materialPath="guid:386a9fa40afcc411ebf30ea39c8adf0b" _boundsRadius="1" />
+					<FoliageInfluencerComponent _localID="8452882449997777425" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="#63e709ac676dd304" _radius="1.5" />
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="24" name="SignHook">
+			<GameObject _schemaVersion="0" _name="SignHook" _bActive="true">
+				<_listComponent>
+					<SceneComponent _localID="12574257654564749349" _localPosition="-40,49,20" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="25" name="Sign">
+			<GameObject _schemaVersion="0" _name="Sign" _bActive="true">
+				<_listComponent>
+					<RigidBodyComponent _localID="7198733165449302788" _localPosition="-40,48,20" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _bodyType="Dynamic" _layer="Default" _material="None" _mass="5">
+						<_listShape>
+							<PhysicsShapeDesc3D _type="Box" _halfExtents="0.6,0.4,0.05" _radius="0.5" _halfHeight="0.5" _localPosition="0,0,0" _localRotation="0,0,0" _material="None">
+								<_listPoint />
+								<_listIndex />
+							</PhysicsShapeDesc3D>
+						</_listShape>
+					</RigidBodyComponent>
+					<MeshComponent _localID="163493842152903304" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="1.2,0.8,0.1" _attachOwner="None" _attachComponent="#63e709ac676dd304" _meshID="Cube" _materialPath="guid:a475fbe06e97f84b16b8333ffad1ed79" _boundsRadius="1" />
+					<JointComponent _localID="17555290165949469737" _localPosition="0,1,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="#63e709ac676dd304" _jointType="Hinge" _axis="1,0,0" _normalAxis="0,1,0" _minLimit="0" _maxLimit="0" _swingLimitNormal="0" _swingLimitPlane="0" _motorMode="Off" _motorTarget="0" _motorMaxForce="0" _bLimitsEnabled="false" _bCollideConnectedBodies="false" _bConnectToWorld="true" />
+				</_listComponent>
+			</GameObject>
+		</node>
+	</gameObjects>
+</Scene>

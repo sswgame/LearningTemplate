@@ -34,7 +34,7 @@ namespace sw
         Yellow,
         Green,
         Blue,
-        Wild ///< 와일드 카드의 색이거나 "고르지 않음" 을 뜻한다
+        Wild, ///< 와일드 카드의 색이거나 "고르지 않음" 을 뜻한다
     };
 
     /** @brief 값입니다(0..9 는 숫자 그대로입니다). */
@@ -46,7 +46,7 @@ namespace sw
         Reverse,
         DrawTwo,
         Wild,
-        WildDrawFour
+        WildDrawFour,
     };
 
     /**
@@ -68,16 +68,13 @@ namespace sw
         uint8 _bStackDrawFour{ SW_FALSE };     ///< 쌓인 벌칙 위에 +4 를 쌓아 넘길 수 있다
         uint8 _bStrictWildDrawFour{ SW_TRUE }; ///< 지금 색의 카드가 있으면 +4 를 낼 수 없다
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 행동의 종류입니다(`CardAction::_kind`). */
     enum class SheddingCardActionKind : uint8
     {
         Play = 0, ///< `_cardID` 는 낼 카드이고, 와일드이면 `_targetID` 가 고른 색이다. `_amount` 가 0 이 아니면 셰딩 카드 게임 선언이다
         Draw,
-        CallLastCard
+        CallLastCard,
     };
 
     /** @brief 판에서 일어난 일을 알리는 이벤트입니다. */
@@ -94,17 +91,14 @@ namespace sw
             LastCardDeclared,
             LastCardPenalty, ///< `_player` 는 벌칙을 받은 사람이고 `_value` 는 장수이다
             Reshuffled,
-            Won
+            Won,
         };
         optional<int32> _player{};
         int32           _value{ 0 };
         uint16          _cardID{ Card::kNoCard };
         Kind            _kind{ Kind::Played };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 판의 시작 배치입니다(테스트와 리플레이용). */
     struct SheddingCardLayout
     {
@@ -114,10 +108,7 @@ namespace sw
         int32             _firstPlayer{ 0 };
         SheddingCardColor _color{ SheddingCardColor::Red };
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class SheddingCardGame
      * @brief 셰딩 카드 게임 한 판을 진행합니다. 결과가 결정적입니다. 뽑을 더미가 떨어지면 버린 더미를 같은 난수로 섞습니다.

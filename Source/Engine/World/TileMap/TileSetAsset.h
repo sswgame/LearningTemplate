@@ -44,10 +44,7 @@ namespace sw
         /** @brief 재생 시각 @p elapsed 에 보일 아틀라스 셀을 반환합니다. 셀이 없으면(읽기가 거절하는 고치는 중의 모습) 비어 있습니다. */
         SW_API optional<int32> computeCellAt( Duration elapsed ) const;
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @enum TileNeighborRule
      * @brief 규칙 타일의 이웃 한 셀에 거는 조건입니다(유니티 RuleTile 의 This, NotThis, 상관없음). 패턴 글자는 'o', 'x', '.' 입니다.
@@ -74,10 +71,7 @@ namespace sw
         /** @brief 이웃 조건 하나의 패턴 글자(`.` · `o` · `x`)입니다. 파일 읽기 · 쓰기와 에디터 단추가 이 하나를 쓴다 — 파일과 화면이 같은 글자다. */
         SW_API static utf8 getPatternCharacter( TileNeighborRule rule );
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @struct TileBrush
      * @brief 칠할 수 있는 것 하나입니다. 그냥 타일(모습 하나)이거나 규칙 타일(이웃에 따라 모습이 바뀜)입니다. 맵은 셀마다 브러시를 칠합니다.
@@ -97,10 +91,7 @@ namespace sw
         /** @brief 규칙 타일이면 true 입니다. */
         bool isRuleTile() const { return _listRule.empty() == false; }
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief `<TileSet>` 루트의 칸입니다. 그림 셀 수(`columns` × `rows`)와 타일 한 칸의 월드 크기(`tileSize`)는 모두 양수다(적지 않으면 1). */
     REFLECT()
     struct SW_API TileSetRootParams
@@ -123,18 +114,19 @@ namespace sw
         TileSetRootParams();
     };
 
-    /** @brief 브러시 · 규칙의 그림 칸입니다. `cell` 과 `frames` · `fps` 는 서로 배타라 `TileSetAsset::parseVisual` 이 손으로 읽는다. */
+    /** @brief 브러시 · 규칙의 그림 칸입니다. `frames`(+ `fps`)를 적으면 애니메이션이고, 아니면 `cell` 하나다. 둘 다 없으면 읽기 오류다. */
     REFLECT()
     struct SW_API TileVisualParams
     {
         REFLECT_BODY();
 
-        PROPERTY( HandRead )
-        int32 _cell{ 0 };
-        PROPERTY( HandRead )
-        string _frames{};
-        PROPERTY( HandRead )
-        float32 _fps{ 0.0f };
+        PROPERTY()
+        optional<int32> _cell{};
+        PROPERTY( Name = "frames" )
+        vector<int32> _listFrameCell{};
+        /** @brief 상한(`TileVisual::kMaxFramesPerSecond`)은 `TileSetContent::validate` 가 본다 — 에디터가 고친 값도 같은 규칙이다. */
+        PROPERTY( Min = 0.0 )
+        optional<float32> _fps{};
     };
 
     /** @brief `<Tile>` · `<RuleTile>` 의 칸입니다. 그림 칸은 기반(`TileVisualParams`)이다. */
@@ -234,7 +226,7 @@ namespace sw
             { kExtension, AssetSuffixRole::Plain },
         };
         /** @brief 이 에셋 종류입니다(등록은 `TileSetAsset.cpp` 의 공유 캐시 줄). 접미사가 있어 에디터 종류 · 콘텐츠 브라우저가 타일셋 편집 창으로 연다. */
-        static constexpr AssetTypeDef kAssetType{ "TileSetAsset", kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} };
+        static constexpr AssetTypeDesc kAssetType{ "TileSetAsset", kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} };
 
         /** @brief XML 본문을 읽습니다. 형식이 틀리거나 규칙 위반(`TileSetContent::validate`)이 있으면 오류를 남기고 false 이며 내용은 바뀌지 않습니다. */
         [[nodiscard]] bool loadFromDetachedText( string_view xmlText, string_view sourceName );

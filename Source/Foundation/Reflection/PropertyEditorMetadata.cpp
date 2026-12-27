@@ -17,7 +17,7 @@ namespace sw
 
     namespace
     {
-        struct ReflectionEditorMetadataInternal
+        struct PropertyEditorMetadataInternal
         {
             /** @brief 커스텀 메타 줄을 넣습니다. 같은 키가 이미 있으면 먼저 적은 값이 남습니다. */
             static void addCustomMeta( unordered_map<hashed_string, string>& outMap, const EditorMetadataRow& row )
@@ -103,6 +103,11 @@ namespace sw
                     case EditorMetadataField::HideInInspector:
                     {
                         outMetadata._bHideInInspector = SW_TRUE;
+                        break;
+                    }
+                    case EditorMetadataField::InspectorExtension:
+                    {
+                        outMetadata._bInspectorExtension = SW_TRUE;
                         break;
                     }
                     case EditorMetadataField::EditConditionHides:
@@ -224,6 +229,7 @@ namespace sw
         , _bColorHDR{ SW_FALSE }
         , _bMultiline{ SW_FALSE }
         , _bHideInInspector{ SW_FALSE }
+        , _bInspectorExtension{ SW_FALSE }
         , _reservedDisplay{ 0 }
     {
     }
@@ -279,20 +285,20 @@ namespace sw
             switch ( row._target )
             {
                 case EditorMetadataTarget::Type:
-                    ReflectionEditorMetadataInternal::applyRow( outSet._type, row );
+                    PropertyEditorMetadataInternal::applyRow( outSet._type, row );
                     break;
                 case EditorMetadataTarget::Property:
-                    ReflectionEditorMetadataInternal::applyRow( outSet.addProperty( hashed_string{ row._pName } ), row );
+                    PropertyEditorMetadataInternal::applyRow( outSet.addProperty( hashed_string{ row._pName } ), row );
                     break;
                 case EditorMetadataTarget::Event:
-                    ReflectionEditorMetadataInternal::applyRow( outSet.addEvent( hashed_string{ row._pName } ), row );
+                    PropertyEditorMetadataInternal::applyRow( outSet.addEvent( hashed_string{ row._pName } ), row );
                     break;
                 case EditorMetadataTarget::Function:
-                    ReflectionEditorMetadataInternal::applyRow( outSet.addFunction( hashed_string{ row._pName } ), row );
+                    PropertyEditorMetadataInternal::applyRow( outSet.addFunction( hashed_string{ row._pName } ), row );
                     break;
                 case EditorMetadataTarget::Enum:
                 case EditorMetadataTarget::Enumerator:
-                    ReflectionEditorMetadataInternal::failUnknownField( row );
+                    PropertyEditorMetadataInternal::failUnknownField( row );
             }
         }
     }
@@ -303,11 +309,11 @@ namespace sw
         {
             const EditorMetadataRow& row = _pRow[rowIndex];
             if ( row._target == EditorMetadataTarget::Enumerator )
-                ReflectionEditorMetadataInternal::applyRow( outMetadata.addEnumerator( hashed_string{ row._pName } ), row );
+                PropertyEditorMetadataInternal::applyRow( outMetadata.addEnumerator( hashed_string{ row._pName } ), row );
             else if ( row._target == EditorMetadataTarget::Enum && row._field == EditorMetadataField::CustomMeta )
-                ReflectionEditorMetadataInternal::addCustomMeta( outMetadata._mapCustomMeta, row );
+                PropertyEditorMetadataInternal::addCustomMeta( outMetadata._mapCustomMeta, row );
             else
-                ReflectionEditorMetadataInternal::failUnknownField( row );
+                PropertyEditorMetadataInternal::failUnknownField( row );
         }
     }
 

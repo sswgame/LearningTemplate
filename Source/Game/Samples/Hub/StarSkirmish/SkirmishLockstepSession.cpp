@@ -62,7 +62,7 @@ namespace sw
 
     bool SkirmishLockstepSession::releaseLostSession()
     {
-        return _link.releaseLost( _session.getMatchID(), _bReportedDesync != SW_FALSE, [this]()
+        return _link.closeIfPeerLost( _session.getMatchID(), _bReportedDesync != SW_FALSE, [this]()
         { close(); } );
     }
 

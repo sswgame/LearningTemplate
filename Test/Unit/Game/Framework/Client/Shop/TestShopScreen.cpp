@@ -11,7 +11,7 @@ using namespace sw;
 
 namespace
 {
-    ShopOffer makeOffer( const utf8* pOfferID, int64 unitPrice )
+    ShopOffer tryMakeOffer( const utf8* pOfferID, int64 unitPrice )
     {
         ShopOffer offer{};
         offer._offerID   = pOfferID;
@@ -24,8 +24,8 @@ namespace
 /** @brief [ShopScreenTest] 확인 창이 떠 있는 동안 앞 줄이 빠져 순번이 밀려도 확인한 상품을 id 로 찾는다 */
 SW_TEST_CASE( ShopScreenTest, ConfirmedOfferIsFoundByIDAfterTheListShifts )
 {
-    const ShopOffer   confirmed = makeOffer( "potion", 10 );
-    vector<ShopOffer> listOffer{ makeOffer( "sword", 500 ), confirmed, makeOffer( "shield", 300 ) };
+    const ShopOffer   confirmed = tryMakeOffer( "potion", 10 );
+    vector<ShopOffer> listOffer{ tryMakeOffer( "sword", 500 ), confirmed, tryMakeOffer( "shield", 300 ) };
     listOffer.erase( listOffer.begin() ); // 확인 창 뒤에 첫 줄이 잠겼다 — 순번 1 은 이제 shield 다
     const ShopOffer* pFound = ShopScreen::findConfirmedOffer( listOffer, confirmed );
     SW_REQUIRE_NOT_NULL( pFound );
@@ -35,9 +35,9 @@ SW_TEST_CASE( ShopScreenTest, ConfirmedOfferIsFoundByIDAfterTheListShifts )
 /** @brief [ShopScreenTest] 확인한 상품이 목록에서 빠졌거나 단가 · 재화가 바뀌었으면 사지 않는다(nullptr) */
 SW_TEST_CASE( ShopScreenTest, ChangedOrMissingOfferIsNotBought )
 {
-    const ShopOffer confirmed = makeOffer( "potion", 10 );
-    SW_EXPECT_TRUE( ShopScreen::findConfirmedOffer( { makeOffer( "sword", 500 ) }, confirmed ) == nullptr );
-    SW_EXPECT_TRUE( ShopScreen::findConfirmedOffer( { makeOffer( "potion", 12 ) }, confirmed ) == nullptr );
+    const ShopOffer confirmed = tryMakeOffer( "potion", 10 );
+    SW_EXPECT_TRUE( ShopScreen::findConfirmedOffer( { tryMakeOffer( "sword", 500 ) }, confirmed ) == nullptr );
+    SW_EXPECT_TRUE( ShopScreen::findConfirmedOffer( { tryMakeOffer( "potion", 12 ) }, confirmed ) == nullptr );
     ShopOffer otherCurrency = confirmed;
     otherCurrency._currency = hashed_string( "gem" );
     SW_EXPECT_TRUE( ShopScreen::findConfirmedOffer( { otherCurrency }, confirmed ) == nullptr );

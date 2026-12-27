@@ -15,7 +15,7 @@
 
 namespace sw
 {
-    struct InputSlot;
+    struct InputKey;
 
     class UserSettingsSubsystem;
 
@@ -38,6 +38,13 @@ namespace sw
         /** @brief 키를 기다리다 이 시간이 지나면 취소하고 닫습니다(패드 사용자도 빠져나올 길이 있어야 하고, 패드 B 는 바인딩할 수 있는 입력이라 취소 단추로 쓸 수 없습니다). */
         static constexpr Duration kListenTimeoutSeconds = Duration::fromSeconds( 10 );
 
+        // 문서가 두는 위젯의 이름이다. `validateWidgets` 가 모두 있는지 본다.
+        static constexpr utf8 kPromptName[]          = "Prompt";          ///< 키를 기다리는 동안의 안내입니다.
+        static constexpr utf8 kConflictRowName[]     = "ConflictRow";     ///< 겹칠 때 보이는 안내 줄입니다.
+        static constexpr utf8 kConflictTargetName[]  = "ConflictTarget";  ///< 겹친 상대의 이름을 쓰는 텍스트입니다.
+        static constexpr utf8 kConflictButtonsName[] = "ConflictButtons"; ///< 바꾸기와 취소 단추를 담는 칸입니다.
+        static constexpr utf8 kSwapCommand[]         = "Swap";            ///< 바꾸기 단추의 이름이자 명령입니다.
+
         KeyRebindScreen( const UIScreenDef& desc, unique_ptr<Widget> root );
         ~KeyRebindScreen() override;
 
@@ -49,10 +56,12 @@ namespace sw
         void onTick( float32 deltaSeconds ) override;
         /** @brief 키를 받는 동안은 UI 액션을 끕니다(겹침을 묻는 동안은 받습니다). */
         bool needsUIActions() const override { return _bListening == false; }
+        /** @brief 이 창이 찾는 위젯이 문서에 모두 있으면 true 입니다. 빠진 위젯마다 오류를 남깁니다. */
+        [[nodiscard]] bool validateWidgets() const;
 
     private:
         /** @brief 받은 슬롯을 소비하고, 겹치면 묻는 상태로 바꾸며, 아니면 보류 값으로 넣고 닫습니다. */
-        void capture( const InputSlot& slot );
+        void capture( const InputKey& slot );
         /** @brief 겹침을 묻는 상태로 바꿉니다. 상대 이름, 바꾸기 버튼(상대가 설정일 때만), 포커스를 맞춥니다. */
         void showConflict( const hashed_string& otherSettingID, const hashed_string& otherAction );
 

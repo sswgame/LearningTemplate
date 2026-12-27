@@ -9,7 +9,6 @@
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
 #include "Engine/Data/Serialization/XML/XMLFields.h"
-#include "Engine/Data/Serialization/XML/XMLReadUtil.h"
 #include "Engine/System/Module/ModuleSharedAssetCache.h"
 
 #include "Game/Framework/Runtime/Base/GameData/GameDataXML.h"
@@ -23,13 +22,10 @@ namespace sw
     {
         struct PlayerStatsInternal
         {
-            static constexpr FormatDesc kStateFormat{ "STAT" };
+            static constexpr StateFormatDesc kStateFormat{ "STAT" };
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     // ------------------------------------------------------------------------------
     // 카탈로그
     // ------------------------------------------------------------------------------
@@ -246,10 +242,7 @@ namespace sw
         }
         _mapValue = std::move( mapValue );
     }
-} // namespace sw
 
-namespace sw
-{
-    /** 쓰는 쪽은 공유 캐시의 한 벌을 받는다(`SharedAssetCache<StatCatalog>::acquire`). 경로 규칙 없이 접미사로 가르는 종류라 카탈로그 편집기에는 나오지 않는다. */
-    SW_MODULE_SHARED_ASSET_CACHE( StatCatalog, StatCatalog, SW_GAME_API, StatCatalog::kAssetType.withLoader( AssetTypeLoader::of<StatCatalog>( MemoryTag::Game ) ) );
+    /** 쓰는 쪽은 공유 캐시의 한 벌을 받는다(`SharedAssetCache<StatCatalog>::acquire`). */
+    SW_MODULE_SHARED_ASSET_CACHE( StatCatalog, StatCatalog, SW_GAME_API, StatCatalog::kAssetType.withSuffixPathRule().withLoader( AssetTypeLoader::of<StatCatalog>( MemoryTag::Game ) ) );
 } // namespace sw

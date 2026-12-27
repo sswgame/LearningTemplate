@@ -29,10 +29,7 @@ namespace sw
             return boneModel.compose( RigidTransform{ local, offsetRotation } );
         }
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     RigInstance::RigInstance()
         : _asset{}
         , _listTargetDef{}
@@ -200,7 +197,7 @@ namespace sw
         return true;
     }
 
-    bool RigInstance::resolveTarget( uint32 targetIndex, RigPoseBuffer& pose, RigidTransform& outTarget ) const
+    bool RigInstance::tryResolveTarget( uint32 targetIndex, RigPoseBuffer& pose, RigidTransform& outTarget ) const
     {
         if ( targetIndex >= _listTargetDef.size() )
             return false;
@@ -216,7 +213,7 @@ namespace sw
             if ( contact._weight <= 0.0f )
                 return false;
             outTarget._position = contact._hitModel + contact._normalModel * _listTargetDef[targetIndex]._trace._surfaceOffset;
-            outTarget._rotation = ( quaternion::fromToRotation( float3::UnitY, contact._normalModel ) * _listTargetOffset[targetIndex]._rotation ).normalize();
+            outTarget._rotation = ( quaternion::fromToRotation( float3::UnitY, contact._normalModel ) * _listTargetOffset[targetIndex]._rotation ).normalized();
             return true;
         }
         if ( anchor._kind == TargetAnchorKind::Bone )
@@ -263,7 +260,7 @@ namespace sw
             ContactState& contact = _listContact[targetIndex];
             RigGroundHit  hit{};
             const float3  origin    = float3::transform( contact._originModel, context._worldFromModel );
-            const float3  direction = float3::transformVector( def._trace._direction, context._worldFromModel ).normalize();
+            const float3  direction = float3::transformVector( def._trace._direction, context._worldFromModel ).normalized();
             bool          bHit      = context._pGroundQuery != nullptr && context._pGroundQuery->raycastGround( origin, direction, def._trace._distance, hit );
             if ( bHit && hit._normal.getLengthSquared() <= MathUtil::kEpsilon )
             {
@@ -275,7 +272,7 @@ namespace sw
             if ( bHit )
             {
                 contact._hitModel    = float3::transform( hit._position, modelFromWorld );
-                contact._normalModel = float3::transformVector( hit._normal, modelFromWorld ).normalize();
+                contact._normalModel = float3::transformVector( hit._normal, modelFromWorld ).normalized();
             }
             const float32 goal = bHit ? 1.0f : 0.0f;
             contact._weight    = def._trace._blendSpeed > 0.0f ? MathUtil::moveToward( contact._weight, goal, def._trace._blendSpeed * MathUtil::max( context._deltaSeconds, 0.0f ) ) : goal;
@@ -351,7 +348,7 @@ namespace sw
         return pNode != nullptr && pNode->setControl( control, value );
     }
 
-    bool RigInstance::getNodeOutputValue( const hashed_string& nodeName, const hashed_string& output, float32& outValue ) const
+    bool RigInstance::tryGetNodeOutputValue( const hashed_string& nodeName, const hashed_string& output, float32& outValue ) const
     {
         const RigNode* pNode = findNode( nodeName );
         return pNode != nullptr && pNode->getOutputValue( output, outValue );

@@ -6,6 +6,7 @@
 #include "Game/Framework/Kits/Feature/Online/Economy/Runtime/OfferCatalog.h"
 #include "Game/Framework/Kits/Feature/Online/Economy/Runtime/ReceiptBuyerToken.h"
 #include "Game/Framework/Runtime/Base/ContentRule/ContentRatingSubsystem.h"
+#include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 
 namespace sw
 {
@@ -53,7 +54,7 @@ namespace sw
         }
         // 월 결제 한도(원)도 이 기기의 연령 기록으로 판정한다. 값은 등급 데이터다
         static const hashed_string    s_limitRule( "commerce.monthlyPayLimit" );
-        ContentRatingSubsystem* const pRating = ContentRatingSubsystem::find();
+        ContentRatingSubsystem* const pRating = game::findSubsystem<ContentRatingSubsystem>();
         optional<int32>               limit;
         if ( pRating != nullptr )
         {
@@ -125,7 +126,7 @@ namespace sw
         finished._redeem  = request;
         finished._key     = reply._idempotencyKey;
         finished._billing = StoreBillingStatus::Purchased;
-        finished._result  = reply._errorCode != OnlineError::kOk ? EconomyServiceResult::fail( reply._errorCode ) : EconomyServiceResult{ reply._reply._result };
+        finished._result  = EconomyServiceResult::fromReply( reply._errorCode, reply._reply._result );
 
         const EconomyServiceResult result = finished._result;
         // 공통 범주의 재시도(장애 · 충돌 · 도배 제한)와 업무 결과의 재시도(스토어 대기)를 `OnlineResult::isRetryable` 이 함께 본다

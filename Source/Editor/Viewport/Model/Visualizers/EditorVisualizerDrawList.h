@@ -12,7 +12,8 @@
 #include "Core/Math/VectorMath.h"
 
 #include "Editor/Common/Config/EditorThemeColorKey.h"
-#include "Editor/Common/GUI/Theme/EditorComponentIconRow.h"
+#include "Editor/Common/EditorRefreshBudget.h"
+#include "Editor/Common/GUI/Theme/Model/EditorComponentIconRow.h"
 
 #include "Engine/World/Physics/IPhysicsDebugRenderer.h"
 
@@ -27,6 +28,7 @@ namespace sw
 namespace sw::editor
 {
     struct EditorViewportVisualizerArgs;
+    struct EditorVisualizerDrawList;
     class EditorVisualizerToggles;
 
     /**
@@ -107,10 +109,36 @@ namespace sw::editor
         float32 _radius{ 0.0f }; ///< 배지 반지름(픽셀 — DPI 배율을 먹였다)
         uint32  _codePoint{ 0 }; ///< 넘긴 글리프의 코드 포인트. 글이 한 글자가 아니면(무효 메모리를 읽은 쓰레기 문자열) 0 — 감시 값 `Editor.BillboardIcon`
     };
-} // namespace sw::editor
 
-namespace sw::editor
-{
+    /**
+     * @struct EditorVisualizerRetainedShapes
+     * @brief 한 박자 늦어도 되는 시각화 하나가 지난번에 모은 선 · 글자와, 다시 모으는 창 예산입니다(`EditorVisualizerDrawList::tryReuseGathered`).
+     * @details 배지(`_listBillboard`)는 간직하지 않는다 — 클릭 선택이 그 프레임에 그은 자리로 집는다.
+     */
+    struct SW_EDITOR_API EditorVisualizerRetainedShapes
+    {
+        /** @brief 모으기 함수입니다(`EditorVisualizerRegistration::GatherFunction` 과 같은 꼴). */
+        using GatherFunction = void ( * )( const EditorViewportVisualizerArgs& args, EditorVisualizerDrawList& outDrawList );
+
+        enum class State : uint8
+        {
+            Empty = 0, ///< 간직한 것이 없다(다시 쓰기를 청하지 않는 시각화는 늘 이 상태다)
+            Gathering, ///< 다시 쓰기를 청했고 이번에 새로 모으는 중이다 — 모으기가 끝나면 그 구간을 간직한다
+            Retained   ///< 지난번에 모은 도형을 간직하고 있다
+        };
+
+        vector<EditorVisualizerLine> _listLine;
+        vector<EditorVisualizerText> _listText;
+        EditorRefreshBudget          _refreshBudget;
+        GatherFunction               _pGather;         ///< 이 칸의 모으기 함수. 등록 줄이 바뀌면(확장 다시 읽기) 칸을 새로 만든다
+        uint64                       _inputDigest;     ///< 모을 때의 입력 요약 — 달라지면 예산과 무관하게 다시 모은다
+        size_t                       _gatherLineBegin; ///< `Gathering`: 이 시각화의 첫 선 자리
+        size_t                       _gatherTextBegin; ///< `Gathering`: 이 시각화의 첫 글자 자리
+        State                        _state;
+
+        EditorVisualizerRetainedShapes( ClockReference clock, GatherFunction pGather );
+    };
+
     /**
      * @struct EditorVisualizerDrawList
      * @brief 한 프레임에 모은 시각화 도형입니다. 뷰포트가 값으로 들고 프레임마다 `clear` 해 다시 쓴다(용량은 남는다).
@@ -125,10 +153,14 @@ namespace sw::editor
          */
         static constexpr uint32 kMaxDrawnSelectionCount = 256;
 
-        vector<EditorVisualizerLine>      _listLine;
-        vector<EditorVisualizerText>      _listText;
-        vector<EditorVisualizerBillboard> _listBillboard;
-        bool                              _bDebugDrawGathered{ false };
+        vector<EditorVisualizerLine>           _listLine;
+        vector<EditorVisualizerText>           _listText;
+        vector<EditorVisualizerBillboard>      _listBillboard;
+        vector<uint32>                         _listGatheredLineCount; ///< 등록 순서마다 이번 프레임에 모은 선분 수(끈 것은 0) — 감시 값 `Editor.VisualizerSegments`
+        bool                                   _bDebugDrawGathered{ false };
+        vector<EditorVisualizerRetainedShapes> _listRetained;                        ///< 등록 순서마다 간직한 도형(프레임 사이에 남는다 — `clear` 가 지우지 않는다)
+        EditorVisualizerRetainedShapes*        _pGatheringRetained{ nullptr };       ///< `gatherOne` 이 모으기 함수를 부르는 동안의 그 칸
+        ClockReference                         _clock{ ClockReference::realTime() }; ///< 다시 모으는 창을 재는 시계(테스트가 손 시계로 바꾼다)
 
         /** @brief 목록을 비웁니다(용량은 남긴다). */
         void clear();
@@ -145,11 +177,18 @@ namespace sw::editor
         static bool isDebugTarget( const EditorViewportVisualizerArgs& args, const GameObject& object, const GameObject* pLogicOwner = nullptr );
         /** @brief 비운 뒤 켜진 시각화의 모으기 함수(`EditorVisualizerRegistration::_pGather`)를 차례로 불러 채웁니다(메인 스레드, 씬을 읽는다). */
         void gatherAll( const EditorViewportVisualizerArgs& args, const EditorVisualizerToggles& toggles );
+        /** @brief 등록 순서 @p slot 의 모으기 함수 @p pGather 를 한 번 부릅니다(`gatherAll` 의 한 걸음). 함수가 다시 쓰기를 청했으면(`tryReuseGathered`) 새로 모은 구간을 그 칸에 간직합니다. */
+        void gatherOne( uint32 slot, EditorVisualizerRetainedShapes::GatherFunction pGather, const EditorViewportVisualizerArgs& args );
+        /**
+         * @brief 한 박자 늦어도 되는 시각화의 모으기 함수가 첫머리에 부릅니다. 지난번에 모은 선 · 글자를 다시 써도 되면 그것을 싣고 true 를 돌려주니, 함수는 모으지 않고 돌아갑니다.
+         * @param inputDigest 바뀌면 바로 다시 모아야 하는 입력(씬 · 설정)의 요약입니다. 같을 때만 다시 씁니다.
+         * @details 다시 쓰는 때는 입력이 그대로이고 이 시각화의 창 예산(`EditorRefreshBudget`)이 찬 동안이다. 가벼운 모으기는 예산 안이라 매 프레임 새로 모으고, 무거운 것만 창마다 한 번으로 준다.
+         *          결정적 실행은 예산이 무제한이라 늘 새로 모은다. 움직이는 상태(물리 · 골격 · AI · 디버그 큐)를 보여 주는 시각화는 부르지 않는다 — 늦은 그림이 결함으로 읽힌다.
+         *          `gatherOne` 밖에서(모으기 함수를 바로 부른 테스트) 부르면 간직할 칸이 없어 늘 false 다.
+         */
+        [[nodiscard]] bool tryReuseGathered( uint64 inputDigest );
     };
-} // namespace sw::editor
 
-namespace sw::editor
-{
     /**
      * @class EditorVisualizerLineSink
      * @brief 물리 · 내비메시의 디버그 선 출구(`IPhysicsDebugRenderer`)를 도형 목록으로 받습니다. 엔진은 그리는 쪽을 모르므로 선 값만 넘긴다.

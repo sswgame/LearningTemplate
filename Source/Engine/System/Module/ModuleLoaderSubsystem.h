@@ -2,7 +2,7 @@
  * @file ModuleLoaderSubsystem.h
  * @brief 호스트 범위의 모듈 라이브러리 창구입니다 — 타입 공급자 모듈을 올리는 로더와 씬이 사라진 뒤 모듈 DLL 을 내리는 훅을 호스트에게서 델리게이트로 받습니다.
  * @details App 과 Server 가 같은 모양으로 씁니다(`HostLaunch::initializeHostScope` 가 호스트 범위에 건다). 엔진의 `ModuleLoadStage` · `ModuleUnloadStage` 단계가 부모 범위에서 찾아 부르고,
- *          호스트 범위가 없으면(테스트 하네스) 건너뜁니다. 구현이 하나라 가상 창구를 두지 않고, 호스트 쪽 일(라이브러리 올리기 · 내리기)은 델리게이트로 받아 엔진이 ModuleManager 를 보지 않는다.
+ *          호스트 범위가 없으면(테스트 하네스) 건너뜁니다. 구현이 하나라 가상 창구를 두지 않고, 호스트 쪽 일(라이브러리 올리기 · 내리기)은 델리게이트로 받아 엔진이 GameHost 를 보지 않는다.
  *          로더는 만들 때 받고, 씬 뒤 훅은 핫 리로드 컨트롤러가 선 뒤에 걸 수 있다(개발 전용이라 배포는 걸지 않는다).
  *          언리얼 `FModuleManager` 가 엔진(Core) 쪽 구체 클래스 하나인 자리다.
  */
@@ -19,10 +19,7 @@ namespace sw
 {
     /** @brief 호스트의 타입 공급자 로더입니다. 라이브러리를 올리고 타입을 등록하면 true 입니다. */
     SW_DECLARE_DELEGATE( bool, ModuleTypeLoaderDelegate, void );
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class ModuleLoaderSubsystem
      * @brief 호스트 범위에서 모듈 라이브러리 창구를 맡는 서브시스템입니다. 엔진의 `ModuleLoadStage` · `ModuleUnloadStage` 가 `findSubsystemFrom<ModuleLoaderSubsystem>` 로 찾습니다.
@@ -31,7 +28,7 @@ namespace sw
     {
     public:
         /** @brief 서브시스템 이름입니다(같은 범위의 다른 서브시스템이 의존 칸에 적는다). */
-        SW_SUBSYSTEM_NAME( "ModuleLoader" );
+        SW_SUBSYSTEM_NAME( "ModuleLoader", MemoryTag::EngineMisc );
 
         /** @brief @p moduleTypeLoader 는 타입 공급자 로더입니다. 묶이지 않았으면 올릴 것이 없습니다. */
         explicit ModuleLoaderSubsystem( ModuleTypeLoaderDelegate moduleTypeLoader );

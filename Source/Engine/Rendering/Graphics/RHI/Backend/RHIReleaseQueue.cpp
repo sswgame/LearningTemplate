@@ -114,14 +114,14 @@ namespace sw
 
         vector<RHIFrameCompletionDelegate> listCompletion;
         listCompletion.reserve( listCompletionFlush.size() );
-        listCompletionFlush.extractAll( listCompletion );
+        listCompletionFlush.takeAll( listCompletion );
         for ( const RHIFrameCompletionDelegate& callback : listCompletion )
         {
             callback( result );
         }
         vector<ReleaseEntry> listFlush;
         listFlush.reserve( listGPUFlush.size() );
-        listGPUFlush.extractAll( listFlush );
+        listGPUFlush.takeAll( listFlush );
         runReleases( listFlush );
     }
 

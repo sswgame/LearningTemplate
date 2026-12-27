@@ -9,7 +9,7 @@
 #include "Core/Base/Macros.h"
 #include "Core/Base/PassKey.h"
 #include "Core/Base/TypeAliases.h"
-#include "Core/Concurrency/atomic.h"
+#include "Core/Base/atomic.h"
 #include "Core/Container/string.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
@@ -204,19 +204,19 @@ namespace sw
          *          예전에는 디바이스를 인자로 받아 에디터 패널 · 인스펙터 · 게임 인터페이스까지 디바이스가 관통했다.
          */
         /// @param group 밉 스트리밍을 받는가(`TextureStreamingGroup`) — 메시 머티리얼만 `Streamable` 이다. 같은 텍스처를 `NeverStream` 으로 요청하면 그것이 이긴다.
-        TextureHandle request( string_view relativePath, ExecutionPlacement placement, TextureStreamingGroup group );
+        TextureHandle request( string_view relativePath, TaskExecutionThread placement, TextureStreamingGroup group );
         /** @brief 올릴 디바이스를 붙이거나(엔진이 RHI 를 세울 때) 뗍니다(nullptr, 내릴 때). 붙은 디바이스가 없으면 `request` 는 실패 핸들을 돌려준다. */
         void linkDevice( IRHIDevice* pDevice );
         /** @brief 붙은 디바이스입니다(`linkDevice`). 없으면 nullptr 입니다. */
         IRHIDevice* getBoundDevice() const;
-        /** @brief 캐시가 쥔 자리 텍스처 참조를 놓고 자리를 비웁니다(붙은 디바이스에서). 다음 `ensureStandInTextures` 가 다시 올린다. 그 디바이스를 떼기 전에 부른다. */
-        void releaseStandInTextures();
+        /** @brief 캐시가 쥔 자리 텍스처 참조를 놓고 자리를 비웁니다(붙은 디바이스에서). 다음 `ensurePlaceholderTextures` 가 다시 올린다. 그 디바이스를 떼기 전에 부른다. */
+        void releasePlaceholderTextures();
         /**
          * @brief 자리 텍스처(로드 중 텍스처 · 누락 체커)를 올려 둡니다. 엔진 서비스가 없으면 아무것도 하지 않는다.
          * @details 동기 `acquire` 로 올리므로 디스크를 읽는다. 엔진은 장치를 묶은 게임 스레드에서 한 번 부른다(`SceneRHISubsystem`). 첫 비동기 요청이 렌더 스레드 패킷(VFX 텍스처)에서
          *          오면 그 안은 디스크 읽기가 금지다. 비동기 요청도 부르지만 이미 올라 있으면 바로 돌아간다. 디바이스 교체로 GPU 자원을 잃었으면 다시 올린다.
          */
-        void ensureStandInTextures();
+        void ensurePlaceholderTextures();
         /**
          * @brief 붙은 장치가 지원하는 첫 형식 묶음의 파일 접미사입니다(`TextureFormatFamily`, `linkDevice` 가 정한다). BC(데스크톱)는 빈 글이고 임포트한 DDS 를 그대로 읽습니다. 어느 스레드에서든 부릅니다.
          */
@@ -241,7 +241,7 @@ namespace sw
          * @brief `completePendingLoads` 의 차단 판입니다 — 기다리는 로드를 상한 없이 모두 제출하고 업로드 끝남까지 기다립니다(결정적 실행, `DeterministicRunPolicy::shouldFinishAssetJobsEachFrame`).
          * @details 스테이징이 차서 `Busy` 로 돌아간 로드는 앞 업로드가 끝난 뒤 다시 낸다 — 두 목록이 빌 때까지 되풀이한다. 끝낸 수를 반환합니다.
          */
-        uint32 finishPendingLoads( IRHIDevice* pDevice );
+        uint32 flushPendingLoads( IRHIDevice* pDevice );
         /**
          * @brief 아래쪽 밉만 올린 텍스처(비동기 로드, `TextureResidency::StreamingBase`)의 위쪽 밉을 업로드합니다(렌더 스레드, 기록 전, `completePendingLoads` 뒤). 바꿔 끼운 수를 반환합니다.
          * @details 텍스처 밉 스트리밍(계획 PreloadAndLOD P6)이다 — 첫 화면은 작은 밉으로 빨리 나오고 위쪽 밉은 한 프레임에 @p maxCount 개씩 들어온다(먼저 읽힌 것부터).
@@ -275,12 +275,14 @@ namespace sw
          * @details 시나리오의 스크린샷이 로드 중 텍스처 · 아직 작은 밉을 찍지 않게 기다릴 때 씁니다(`AutomationRunner`).
          */
         uint32 countLoadsInFlight() const;
+        /** @brief 올라와 있는 파일 텍스처의 GPU 바이트 합입니다(어느 스레드든, 올라온 밉만). 진단 읽기다(감시 값 `Texture.ResidentMegabytes`). */
+        [[nodiscard]] uint64 computeResidentBytes() const;
         /**
          * @brief 지금까지 도착한 텍스처 수입니다(어느 스레드든). 첫 로드가 끝나거나 다시 읽은(핫 리로드) 뒤 오릅니다 — 그때 안정 SRV 번호는 이미 새 텍스처를 가리킵니다.
          * @details 안정 번호(R-6)라 도착이 머티리얼 · 프리미티브를 더럽히지 않는다. 도착 전 그림을 캐시하는 쪽(그림자 캐시)이 이 수로 다시 그린다.
          *          밉 올리기 · 내리기는 세지 않는다 — 카메라가 움직일 때마다 바뀌어 캐시가 늘 버려진다(모양은 작은 밉과 같다).
          */
-        [[nodiscard]] uint64 getArrivalCount() const;
+        [[nodiscard]] uint64 getLoadedCount() const;
         /**
          * @brief 키가 가리키는 텍스처나 그 GPU 자원(핸들)이 바뀔 때마다 오르는 세대입니다(어느 스레드든). 로드 끝 · 다시 읽기 · 렌더 텍스처 다시 만들기 · 밉 올리기 · 내리기 끝 · 장치 교체 · 비우기에서 오른다.
          * @details 옛 핸들이 해제 줄로 가는 세 곳(`_retired.add`)이 모두 올린다. `find` 로 찾은 텍스처의 핸들을 쥔 쪽(에디터 썸네일)이 같은 세대면 다시 찾지 않는다.
@@ -420,7 +422,7 @@ namespace sw
          * @details 내리기로 한 키를 @p outMapDemotionKey 에 담는다 — `updateStreaming` 이 줄에서 먼저 낸다. 바꾸는 중인 항목은 바이트만 세고 결정에서 뺀다.
          */
         void collectStreamingDecisions( const unordered_map<string, TextureStreamingDemand>& mapFrameDemand, const TextureStreamingBudget& budget, unordered_map<string, uint8>& outMapDemotionKey );
-        /** @brief `completePendingLoads` · `finishPendingLoads` 의 본체입니다 — 제출한 로드의 끝남 확인(@p asyncWait 가 `Block` 이면 끝날 때까지) 뒤 @p maxCount 개까지 새로 제출합니다. */
+        /** @brief `completePendingLoads` · `flushPendingLoads` 의 본체입니다 — 제출한 로드의 끝남 확인(@p asyncWait 가 `Block` 이면 끝날 때까지) 뒤 @p maxCount 개까지 새로 제출합니다. */
         uint32 processPendingLoads( IRHIDevice* pDevice, uint32 maxCount, AsyncWait asyncWait );
 
     private:
@@ -432,10 +434,7 @@ namespace sw
         PROPERTY( Transient )
         unordered_map<string, RenderTargetDeclaration> _mapRenderTargetDeclaration;
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class TextureLoadOperation
      * @brief 텍스처 로드 하나의 공유 상태입니다. 로드 단계(워커)는 DDS 를 읽고, 완료 단계(디바이스 스레드)는 GPU 에 올려 항목을 공개합니다.
@@ -499,7 +498,7 @@ namespace sw
         /** @brief 두 대기 목록에서 이 로드 작업을 뺍니다(다른 스레드가 먼저 집었거나 끝났을 때). */
         void removeFromPollLists( TextureCache::Impl& cache );
         /** @brief 업로드가 끝난(또는 실패한) 뒤의 마무리입니다 — 항목을 공개하고 결과를 단계 결과로 바꿉니다. */
-        [[nodiscard]] expected<AssetCompletionStep> concludeCompletion( TextureCache::Impl& cache, bool bReady );
+        [[nodiscard]] expected<AssetCompletionStep> finalizeLoad( TextureCache::Impl& cache, bool bReady );
 
     private:
         friend class TextureCache;                    // 캐시 적중은 단계를 거치지 않고 참조를 쥔 `Ready` 로 만든다 · 렌더 타깃 크기를 적는다
@@ -521,10 +520,7 @@ namespace sw
         atomic<IRHIDevice*>            _pFailedSRVDevice;    ///< `_failedSRV` 를 받은 디바이스 — 놓을 때 아직 붙은 디바이스인지 본다
         uint8                          _bHoldsReference : 1; ///< 항목의 참조 하나를 쥐었는가(완료에 성공했거나 캐시 적중)
     };
-} // namespace sw
 
-namespace sw
-{
     /// 기본 몸체는 `AssetRef.h` — 특수화에는 선언만 있으면 되어 이 헤더가 공유 에셋 캐시 사슬을 끌어오지 않는다.
     template <typename T>
     struct AssetRefCache;

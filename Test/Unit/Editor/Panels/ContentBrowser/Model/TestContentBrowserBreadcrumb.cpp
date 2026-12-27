@@ -22,7 +22,7 @@ namespace
     {
         static inline uint32 s_scanCount = 0;
 
-        static AbsolutePath makePath( string_view relative ) { return ProcessRoots::get()._saved.join( relative ); }
+        static AbsolutePath makePath( string_view relative ) { return ProcessRoots::get()._output.join( relative ); }
 
         static AbsolutePath withTrailingSlash( const AbsolutePath& path )
         {

@@ -30,15 +30,13 @@ namespace sw
         Between,     ///< 두 표본 사이다(앞 이하, 뒤 초과). 비율은 0~1이다.
         AfterLast,   ///< 마지막 표본 이후다(같은 틱 포함). 앞과 뒤가 모두 마지막 표본이다.
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class NetSampleRatio
      * @brief 앞뒤 두 표본 사이의 한 시각입니다. 칸마다의 규칙(잇는 칸 · 이산 칸 · 있고 없음 · 순간 이동)을 이 형식이 정합니다.
      * @details 비율을 그대로 내주면 쓰는 곳마다 규칙이 갈린다 — 자리는 잇고 생사 · 무기는 뒤 표본을 바로 써서 아직 살아 있는 자리에 시체가 서거나, 서버의 되감기와 클라이언트의 화면이
-     *          다른 규칙을 썼다. 그래서 비율은 꺼내지 못하고 아래 연산만 있다: 잇는 칸은 `interpolate`, 이산 칸은 `choose`(뒤 표본의 시각이 되어야 바뀐다), 있고 없음은 `isPresent`(같은 규칙).
+     *          다른 규칙을 썼다. 그래서 비율은 꺼내지 못하고 아래 연산만 있다: 잇는 칸은 `interpolate`, 이산 칸은 `choose`(뒤 표본의 시각이 되어야 바뀐다), 있고 없음은 `isPresent`(같은 규칙),
+     *          사건 뒤 흐른 시간은 `interpolateElapsed`.
      *          두 표본이 이어지지 않으면(순간 이동 · 다시 태어남, `breakAt`) 잇는 칸도 이산 칸처럼 바뀌고 속도는 0 이다. 유니티 Netcode `SmoothingAction`(Interpolate · Clamp) ·
      *          `[GhostField]` 최대 보간 거리, Valve 랙 보정의 `LC_ALIVE` · 순간 이동 중단과 같은 자리.
      */
@@ -78,6 +76,21 @@ namespace sw
         {
             return _bContinuous == SW_TRUE && _spanTicks > 0.0f && tickInterval > Duration::zero() ? ( to - from ) * ( 1.0f / ( _spanTicks * tickInterval.toSecondsFloat32() ) ) : float3{ 0.0f, 0.0f, 0.0f };
         }
+        /**
+         * @brief 사건 뒤 흐른 시간(초) 칸입니다 — 보내는 쪽이 사건(발사)에 0 으로 되돌리고 그 밖에는 시간만큼 늘리는 값을 화면 시각의 값으로 냅니다.
+         * @details 뒤 값이 앞 값보다 작으면 두 표본 사이에 사건이 있었다. 뒤 값을 화면 시각으로 되돌려 센 값이 0 이상이면 사건이 이미 일어난 시각이고(사건 시각부터 센다),
+         *          아니면 아직이라 앞 값에서 이어 센다. 받는 쪽이 사건을 세는 상태를 두지 않아 처음 보인 몸 · 표본을 건너뛴 몸도 같은 값을 낸다.
+         *          상한에서 멈춘 칸(앞뒤가 같다)은 그 값 그대로다. 사건 사이가 표본 간격보다 짧으면 뒤 사건만 보인다.
+         */
+        float32 interpolateElapsed( float32 from, float32 to, Duration tickInterval ) const
+        {
+            const float32 span      = _spanTicks * tickInterval.toSecondsFloat32();
+            const float32 sinceFrom = from + _ratio * span;
+            if ( to >= from )
+                return MathUtil::min( sinceFrom, to );
+            const float32 sinceTo = to - ( 1.0f - _ratio ) * span;
+            return sinceTo >= 0.0f ? sinceTo : sinceFrom;
+        }
 
     private:
         NetSampleRatio( float32 ratio, float32 spanTicks )
@@ -94,10 +107,7 @@ namespace sw
         float32 _spanTicks; ///< 두 표본 사이의 틱 수. 멈춘 표본이면 0
         uint8   _bContinuous : 1;
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class InterpolationBuffer
      * @brief 틱 오름차순 표본 큐입니다(틱마다 하나). `initialize` 의 상한을 넘으면 가장 오래된 표본을 버립니다.

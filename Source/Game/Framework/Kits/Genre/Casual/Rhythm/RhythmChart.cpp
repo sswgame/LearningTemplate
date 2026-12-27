@@ -64,10 +64,12 @@ namespace sw
             [[nodiscard]] static bool readNote( const XMLNode& node, ValidationContext& context, int32 laneCount, vector<RhythmNote>& outListNote )
             {
                 // 노트 하나의 판정은 문맥에 적고 바로 낸다.
-                auto [noteDef, bProperties]     = XMLFields::readProperties<RhythmNoteDef>( node, context );
-                const optional<float32> endBeat = noteDef._endBeat;
-                const bool              bLane   = node.readAttributeInRange( "lane", Requirement::Required, 0, laneCount - 1, noteDef._lane, context );
-                const bool              bOrder  = endBeat.has_value() == false || *endBeat >= noteDef._beat;
+                const auto [noteDef, bProperties] = XMLFields::readProperties<RhythmNoteDef>( node, context );
+                const optional<float32> endBeat   = noteDef._endBeat;
+                const bool              bLane     = noteDef._lane < laneCount;
+                const bool              bOrder    = endBeat.has_value() == false || *endBeat >= noteDef._beat;
+                if ( bLane == false )
+                    context.addError( "RhythmChart.LaneOutOfRange", "박 %# 의 노트가 레인 %# 에 있는데 레인은 %# 개다", noteDef._beat, noteDef._lane, laneCount );
                 if ( bOrder == false )
                     context.addError( "RhythmChart.InvalidNote", "note at beat %# ends at %# before it starts", noteDef._beat, *endBeat );
                 const bool bNote = bProperties && bLane && bOrder;
@@ -83,10 +85,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     RhythmChart::RhythmChart()
         : _listNote{}
         , _listTimingPoint{}
@@ -226,9 +225,7 @@ namespace sw
         }
         makeTimingPoints( listBpmChange, listStop );
         // 스크롤 기준 BPM 은 적지 않으면 0 박의 BPM 이다(곡의 첫 빠르기를 기준으로 흐른다).
-        float32 baseBpm = findBpmAt( 0.0f );
-        bValid          = root.readAttributeInRange( "baseBpm", Requirement::Optional, 1.0f, MathUtil::kMaxFloat, baseBpm, context ) && bValid;
-        _baseBpm        = baseBpm;
+        _baseBpm = rootDef._baseBpm.has_value() ? *rootDef._baseBpm : findBpmAt( 0.0f );
         VectorUtil::sort<SortStability::Stable>( _listMeasureChange, &RhythmChartInternal::isMeasureChangeBefore );
 
         VectorUtil::sort<SortStability::Stable>( _listNote, &RhythmChartInternal::isNoteBefore );
@@ -308,10 +305,7 @@ namespace sw
             _listTimingPoint.push_back( next );
         }
     }
-} // namespace sw
 
-namespace sw
-{
     /** 쓰는 쪽은 공유 캐시의 한 벌을 받는다(`SharedAssetCache<RhythmChart>::acquire`). 접미사(`.chart.xml`)로 가르는 종류라 타입 있는 참조(`AssetRef`)가 가리킬 수 있다. */
     SW_MODULE_SHARED_ASSET_CACHE( RhythmChart, RhythmChart, SW_KIT_API, RhythmChart::kAssetType.withLoader( AssetTypeLoader::of<RhythmChart>( MemoryTag::Game ) ) );
 } // namespace sw

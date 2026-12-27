@@ -15,7 +15,7 @@ namespace sw
 {
     /**
      * @class GhostHuntHUDViewModel
-     * @brief 유령 사냥 HUD 의 뷰모델입니다. `GhostHuntAvatarComponent` 가 소유하고 `IHUDViewModelBinder` 로 HUD 화면에 겁니다.
+     * @brief 유령 사냥 HUD 의 뷰모델입니다. `GhostHuntViewComponent` 가 소유하고 `IHUDViewModelBinder` 로 HUD 화면에 겁니다.
      * @details 글은 문서의 번역 키다 — 여기는 수와 보임만 든다. 세터는 값이 같으면 알리지 않으므로 매 프레임 불러도 된다. 게임 스레드만.
      */
     REFLECT( DisplayName = "Ghost Hunt HUD View Model" )

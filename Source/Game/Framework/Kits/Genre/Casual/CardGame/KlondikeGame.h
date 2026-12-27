@@ -38,10 +38,7 @@ namespace sw
         /** @brief 되돌린 수 @p recycleCount 가 이 규칙에서 있을 수 있는 값인지입니다(저장 검사). */
         bool isRecycleCountValid( int32 recycleCount ) const { return 0 <= recycleCount && ( _maxRecycle == kUnlimitedRecycle || recycleCount <= _maxRecycle ); }
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 판 전체의 상태입니다. 되돌리기는 이 상태를 통째로 쌓아 둡니다(52장이라 작습니다). */
     struct KlondikeState
     {
@@ -56,10 +53,7 @@ namespace sw
         int32    _recycleCount{ 0 };
         int32    _moveCount{ 0 };
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class KlondikeGame
      * @brief 클론다이크 한 판을 진행합니다. 옮기기는 모두 규칙을 검사하고, 어긋나면 false 를 반환하며 아무것도 바꾸지 않습니다.

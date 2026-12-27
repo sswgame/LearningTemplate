@@ -1,6 +1,6 @@
 /**
  * @file IEditorPanelSubsystem.h
- * @brief 아래 층(커맨드 · 작업 공간 · 뷰포트)이 패널과 도킹을 부르는 진입점입니다. 구현은 GUI 층의 패널 매니저(`EditorPanelRegistrySubsystem`)입니다.
+ * @brief 아래 층(커맨드 · 작업 공간 · 뷰포트)이 패널과 도킹을 부르는 진입점입니다. 구현은 GUI 층의 패널 매니저(`EditorPanelCollectionSubsystem`)입니다.
  */
 #pragma once
 #include "Core/Base/TypeAliases.h"
@@ -9,11 +9,6 @@
 
 #include "Editor/Common/EditorSubsystem.h"
 
-namespace sw::editor
-{
-    struct EditorPanelID;
-} // namespace sw::editor
-
 namespace sw
 {
     class CommandStack;
@@ -21,6 +16,8 @@ namespace sw
 
 namespace sw::editor
 {
+    struct EditorPanelID;
+
     /**
      * @brief 열린 패널 창 하나가 Ctrl+Z 에 답하는 스택입니다(`IEditorPanelSubsystem::collectPanelCommandStacks`).
      * @details Ctrl+Z 를 처리하는 순간 키보드 포커스 창을 이 줄들과 맞춰 스택을 고른다(`chooseFocusedCommandStack`) — 미리 걸어 둔 스택은 한 프레임 늦는다.
@@ -78,7 +75,7 @@ namespace sw::editor
         /** @brief 최대화 전 배치(임시 레이아웃)를 다음 프레임에 되읽습니다. 그 파일이 없으면 false 입니다. */
         [[nodiscard]] virtual bool restoreMaximizedLayout() = 0;
 
-        /** @brief @p scope 안의 dirty 도구 문서를 저장하고 결과를 돌려줍니다(`EditorPanelRegistrySubsystem::saveDirtyDocuments`). */
+        /** @brief @p scope 안의 dirty 도구 문서를 저장하고 결과를 돌려줍니다(`EditorPanelCollectionSubsystem::saveDirtyDocuments`). */
         [[nodiscard]] virtual EditorDocumentSaveResult saveDirtyDocuments( EditorDocumentSaveScope scope ) = 0;
         /** @brief 모든 dirty 도구 문서를 저장하지 않고 버립니다. */
         virtual void discardAllDirtyDocuments() = 0;
@@ -91,7 +88,7 @@ namespace sw::editor
 
         /**
          * @brief Ctrl+Z 가 갈 스택을 고릅니다. 포커스 창(@p focusedWindowID)이 패널이면 그 답(메인이면 @p pMain), 패널이 아니거나(메뉴 · 팝업) 겨눈 스택을 지키는 창(History)이면
-         *        앞서 포커스였던 패널(@p rememberedPanelID, `setFocusedPanel`)의 지금 답, 그 패널이 열려 있지 않으면 @p pMain 입니다.
+         *        앞서 포커스였던 패널(@p rememberedPanelID, `EditorFocusUtil::setFocusedPanel`)의 지금 답, 그 패널이 열려 있지 않으면 @p pMain 입니다.
          * @details 처리하는 순간의 포커스로 고른다 — 포커스를 옮긴 바로 그 프레임의 Ctrl+Z 도 새 창의 스택으로 간다. 메뉴의 Edit > Undo 는 메뉴가 포커스라 앞 창의 것이다.
          *          앞 포커스는 스택 포인터가 아니라 패널 id 로 기억한다 — 스택이 사라지거나 창이 닫힐 때 손으로 풀 일이 없고(풀기를 잊으면 사라진 스택을 겨눴다), 닫힌 패널은 목록에 없다.
          */

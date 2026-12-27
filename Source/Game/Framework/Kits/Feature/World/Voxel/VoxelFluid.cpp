@@ -14,15 +14,33 @@ namespace sw
     {
         struct VoxelFluidInternal
         {
-            static VoxelCoord getNeighbor( const VoxelCoord& coord, int32 faceIndex ) { return coord + getVoxelFaceOffset( static_cast<VoxelFace>( faceIndex ) ); }
+            static VoxelCoord getNeighbor( const VoxelCoord& coord, int32 faceIndex ) { return coord + VoxelCoord::getFaceOffset( static_cast<VoxelFace>( faceIndex ) ); }
             /** @brief 옆 면(위 · 아래가 아닌 면)이면 true 입니다. */
             static bool isSideFace( int32 faceIndex ) { return static_cast<VoxelFace>( faceIndex ) != VoxelFace::PositiveY && static_cast<VoxelFace>( faceIndex ) != VoxelFace::NegativeY; }
+
+            /**
+             * @brief 칸이나 옆 칸의 청크가 내려가 있으면 true 입니다.
+             * @details 내려간 청크는 공기로 읽히고 쓰기를 거절한다. 그대로 계산하면 가장자리의 흐른 칸이 받침을 못 찾아 마르거나, 번지지 못한 채 잊혀 이웃이 올라와도 이어 흐르지 않는다.
+             */
+            static bool isAwaitingAround( const VoxelWorld& world, const VoxelCoord& coord )
+            {
+                if ( world.isAwaitingChunk( coord._x, coord._z ) )
+                    return true;
+                for ( int32 faceIndex = 0; faceIndex < kVoxelFaceCount; ++faceIndex )
+                {
+                    const VoxelCoord side = getNeighbor( coord, faceIndex );
+                    if ( isSideFace( faceIndex ) && world.isAwaitingChunk( side._x, side._z ) )
+                        return true;
+                }
+                return false;
+            }
         };
     } // namespace
 
     VoxelFluid::VoxelFluid()
         : _mapLevel{}
         , _setDirty{}
+        , _listStepCell{}
         , _blocks{}
         , _stepCount{ 0 }
     {
@@ -124,7 +142,7 @@ namespace sw
             if ( bSupported == false )
                 return write( world, coord, kVoxelAirBlock, 0 );
         }
-        const VoxelCoord below = coord + getVoxelFaceOffset( VoxelFace::NegativeY );
+        const VoxelCoord below = coord + VoxelCoord::getFaceOffset( VoxelFace::NegativeY );
         if ( coord._y > 0 && world.getBlock( below ) == kVoxelAirBlock )
             return write( world, below, block, 1 );
         const uint8 reach          = bWater ? kWaterReach : kLavaReach;
@@ -151,19 +169,18 @@ namespace sw
     {
         const bool bLavaStep = _stepCount % kLavaStepPeriod == 0;
         ++_stepCount;
-        vector<uint64> listCell;
-        listCell.reserve( _setDirty.size() );
+        _listStepCell.clear(); // 그릇은 멤버라 걸음마다 새로 잡지 않는다
         for ( const uint64 key : _setDirty )
         {
-            listCell.push_back( key );
+            _listStepCell.push_back( key );
         }
         _setDirty.clear();
         uint32 changedCount = 0;
         uint32 visitedCount = 0;
-        for ( const uint64 key : listCell )
+        for ( const uint64 key : _listStepCell )
         {
             const VoxelCoord coord = toCoord( key );
-            const bool       bHeld = visitedCount >= kMaxCellsPerStep || world.isAwaitingChunk( coord._x, coord._z );
+            const bool       bHeld = visitedCount >= kMaxCellsPerStep || VoxelFluidInternal::isAwaitingAround( world, coord );
             if ( bHeld )
             {
                 _setDirty.insert( key );
@@ -207,19 +224,19 @@ namespace sw
         }
         uint32 dirtyCount = static_cast<uint32>( listDirty.size() );
         io.count( sizeof( uint64 ), dirtyCount );
-        set<uint64> setRead;
+        set<uint64> uniqueRead;
         for ( uint32 index = 0; index < dirtyCount && io.isOk(); ++index )
         {
             uint64 key = io.isWriting() ? listDirty[index] : 0;
             io.value( key );
             if ( io.isReading() )
-                setRead.insert( key );
+                uniqueRead.insert( key );
         }
         io.value( _stepCount );
         if ( io.isReading() && io.isOk() )
         {
             _mapLevel = std::move( mapRead );
-            _setDirty = std::move( setRead );
+            _setDirty = std::move( uniqueRead );
         }
     }
 } // namespace sw

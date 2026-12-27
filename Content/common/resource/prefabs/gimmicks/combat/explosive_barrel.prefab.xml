@@ -1,0 +1,46 @@
+<Prefab formatVersion="0" name="ExplosiveBarrel">
+	<GameObject _schemaVersion="0" _name="ExplosiveBarrel" _bActive="true">
+		<_listComponent>
+			<BoxCollider2DComponent _localID="17134987369502387536" _componentName="BoxCollider2DComponent"
+			                        _bActive="true"
+			                        _localPosition="0,0,0"
+			                        _localRotation="0,0,0"
+			                        _localScale="1,1,1"
+			                        _attachOwner="None"
+			                        _attachOwnerID="0"
+			                        _attachComponent="None"
+			                        _offsetPosition="0,0"
+			                        _halfExtents="0.4,0.6"
+			                        _layer="Default"
+			                        _bContinuous="false"
+			                        _bTrigger="false" />
+			<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
+			               _bActive="true"
+			               _localPosition="-0,-0.6,-0"
+			               _localRotation="0,0,0"
+			               _localScale="1.262,1.29,1.253"
+			               _attachOwner="None"
+			               _attachOwnerID="0"
+			               _attachComponent="#edcbb43a3dfead50"
+			               _meshID="guid:d687e9ad1468083b43a5853e622571bf"
+			               _materialPath="guid:8019c36c607865404f18b442ea604cc2"
+			               _boundsRadius="1.034"
+			               _gpuSpinSeed="0"
+			               _bVisible="true" />
+			<GimmickTriggerComponent _localID="5906677949702648734" _componentName="GimmickTriggerComponent"
+			                        _bActive="true"
+			                        _defaultWeight="1"
+			                        _bCountTriggers="false">
+				<_requiredTags>
+					<_listTag />
+				</_requiredTags>
+				<_listOccupant />
+			</GimmickTriggerComponent>
+			<ExplosiveBarrelComponent _localID="2817874053379422564" _componentName="ExplosiveBarrelComponent"
+			                          _bActive="true"
+			                          _health="30"
+			                          _radius="4"
+			                          _damage="80" />
+		</_listComponent>
+	</GameObject>
+</Prefab>

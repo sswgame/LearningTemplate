@@ -46,21 +46,20 @@ namespace sw
         struct ObjectGameActionsInternal
         {
             /** @brief 대상과 그 매니저입니다. 대상 칸이 없거나 지우는 중이면 false 입니다. */
-            static bool findTarget( const ActionContext& context, GameObject*& outTarget, GameObjectManager*& outManager )
+            static bool tryGetTarget( const ActionContext& context, GameObject*& outTarget, GameObjectManager*& outManager )
             {
-                outTarget  = context._world.find<ActionTargetSlot>();
+                outTarget  = context._world.find<ActionTargetContextKey>();
                 outManager = outTarget != nullptr ? outTarget->getMutableManager() : nullptr;
-                return outManager != nullptr && outTarget->isPendingDestroy() == false;
+                return outManager != nullptr && outTarget->isDestroyed() == false; // 되감기가 꺼 둔 것을 다시 바꾸지 않는다
             }
 
             /** @brief @p object 의 월드 자리입니다. 장면 컴포넌트가 없으면 오류를 남기고 비어 있습니다 — 원점으로 접으면 물체가 월드 원점으로 옮겨지거나 거기 선다. */
             static optional<float3> findPosition( const GameObject& object, const utf8* pAction )
             {
-                const SceneComponent* const pScene = object.getPrimarySceneComponent();
-                if ( pScene != nullptr )
-                    return pScene->getWorldPosition();
-                SW_LOG_ERROR_ID( "ObjectActions.NoPosition", "%#: object '%#' has no scene component, so it has no position", pAction, object.getName().c_str() );
-                return nullopt;
+                const optional<float3> position = object.findWorldPosition();
+                if ( position.has_value() == false )
+                    SW_LOG_ERROR_ID( "ObjectActions.NoPosition", "%#: object '%#' has no scene component, so it has no position", pAction, object.getName().c_str() );
+                return position;
             }
 
             /** @brief 프리팹 @p path 를 @p position 에 세웁니다. 못 세우면 오류를 남기고 nullptr 입니다. */
@@ -83,9 +82,9 @@ namespace sw
             {
                 GameObject*        pTarget  = nullptr;
                 GameObjectManager* pManager = nullptr;
-                if ( findTarget( context, pTarget, pManager ) == false )
+                if ( tryGetTarget( context, pTarget, pManager ) == false )
                     return ActionResult::Failed;
-                pManager->destroyGameObject( pTarget );
+                pTarget->destroy();
                 return ActionResult::Succeeded;
             }
 
@@ -93,13 +92,16 @@ namespace sw
             {
                 GameObject*        pTarget  = nullptr;
                 GameObjectManager* pManager = nullptr;
-                if ( findTarget( context, pTarget, pManager ) == false )
+                if ( tryGetTarget( context, pTarget, pManager ) == false )
                     return ActionResult::Failed;
                 // 바꿀 것이 서지 못하면 원래 것을 지우지 않는다(물체가 조용히 사라지지 않게).
                 const optional<float3> position = findPosition( *pTarget, "object.replace" );
-                if ( position.has_value() == false || spawnAt( *pManager, params._prefab.path(), *position ) == nullptr )
+                if ( position.has_value() == false )
                     return ActionResult::Failed;
-                pManager->destroyGameObject( pTarget );
+                const GameObject* const pReplacement = spawnAt( *pManager, params._prefab.path(), *position );
+                if ( pReplacement == nullptr )
+                    return ActionResult::Failed;
+                pManager->destroyGameObjectAfterTransfer( pTarget, GameObjectManager::makeReplacementUndo( pReplacement->getHandle() ) );
                 return ActionResult::Succeeded;
             }
 
@@ -107,7 +109,7 @@ namespace sw
             {
                 GameObject*        pTarget  = nullptr;
                 GameObjectManager* pManager = nullptr;
-                if ( findTarget( context, pTarget, pManager ) == false )
+                if ( tryGetTarget( context, pTarget, pManager ) == false )
                     return ActionResult::Failed;
                 const optional<float3> position = findPosition( *pTarget, "object.spawn" );
                 if ( position.has_value() == false )
@@ -119,7 +121,7 @@ namespace sw
             {
                 GameObject*        pTarget  = nullptr;
                 GameObjectManager* pManager = nullptr;
-                if ( findTarget( context, pTarget, pManager ) == false )
+                if ( tryGetTarget( context, pTarget, pManager ) == false )
                     return ActionResult::Failed;
                 const GameObject* const pDestination = pManager->findGameObjectByName( params._to );
                 SceneComponent* const   pScene       = pTarget->getPrimarySceneComponent();

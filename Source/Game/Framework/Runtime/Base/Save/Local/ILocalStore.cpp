@@ -8,7 +8,7 @@ namespace sw
 {
     namespace
     {
-        struct LocalStoreInternal
+        struct ILocalStoreInternal
         {
             static bool isSlotCharacter( utf8 character )
             {
@@ -29,10 +29,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     uint64 ILocalStore::submitRead( string_view slot, LocalStoreSeal seal )
     {
         LocalStoreRequest request;
@@ -74,8 +71,8 @@ namespace sw
             return false;
         const size_t separator = slot.find( '/' );
         if ( separator == string_view::npos )
-            return LocalStoreInternal::isValidSegment( slot );
-        return LocalStoreInternal::isValidSegment( slot.substr( 0, separator ) ) && LocalStoreInternal::isValidSegment( slot.substr( separator + 1 ) );
+            return ILocalStoreInternal::isValidSegment( slot );
+        return ILocalStoreInternal::isValidSegment( slot.substr( 0, separator ) ) && ILocalStoreInternal::isValidSegment( slot.substr( separator + 1 ) );
     }
 
     bool ILocalStore::isValidGroupPrefix( string_view groupPrefix )
@@ -83,6 +80,6 @@ namespace sw
         if ( groupPrefix.empty() )
             return true;
         const bool bEndsWithSeparator = groupPrefix.back() == '/' && static_cast<int32>( groupPrefix.size() ) <= kMaxSlotNameSize;
-        return bEndsWithSeparator && LocalStoreInternal::isValidSegment( groupPrefix.substr( 0, groupPrefix.size() - 1 ) );
+        return bEndsWithSeparator && ILocalStoreInternal::isValidSegment( groupPrefix.substr( 0, groupPrefix.size() - 1 ) );
     }
 } // namespace sw

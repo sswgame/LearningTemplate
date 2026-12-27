@@ -32,7 +32,7 @@ namespace sw
     enum class HousingPlacementMode : uint8
     {
         Grid = 0,
-        Free
+        Free,
     };
 
     /** @brief 배치 · 치우기 · 옮기기 · 되돌리기의 결과입니다. `Ok` 가 아니면 아무것도 바뀌지 않았고 값이 그 까닭입니다(고스트가 보여 준다). */
@@ -62,7 +62,7 @@ namespace sw
         MaxExpansion,       ///< 더 넓힐 단계가 없다
         LandTaken,          ///< 넓힐 칸이 공유 땅 밖이거나 다른 키트의 것이다
         NotOpen,            ///< 방문을 받지 않는 부지다
-        VisitorsFull        ///< 이번에 연 동안 받을 수 있는 방문자가 다 찼다
+        VisitorsFull,       ///< 이번에 연 동안 받을 수 있는 방문자가 다 찼다
     };
 
     /** @brief 부지 안의 변환입니다. 자리는 부지 원점 기준 XZ(m, 점유 칸의 가운데), 층은 0 부터, 요는 라디안(0 ~ 2π)입니다. */
@@ -111,7 +111,7 @@ namespace sw
     };
 
     /** @brief 검증 결과입니다. 스냅한 변환 · 덮는 칸 · 값과 까닭을 함께 돌려줘 고스트가 그대로 그립니다. */
-    struct HousingPlaceCheck
+    struct HousingPlacementValidation
     {
         HousingPlaceResult _result{ HousingPlaceResult::Ok };
         HousingTransform   _transform{};
@@ -197,10 +197,7 @@ namespace sw
             return true;
         }
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class HousingLayout
      * @brief 부지 하나의 배치 목록과 칸 점유입니다. 놓기 · 치우기 · 옮기기는 검증하고, 값을 지갑에서 받고 돌려주며, 되돌리기 이력에 남깁니다.
@@ -217,8 +214,8 @@ namespace sw
     public:
         REFLECT_BODY();
 
-        static constexpr FormatDesc kStateFormat{ "HOUS" };
-        static constexpr int32      kMaxVisitors = 64; ///< 한 번 연 동안 세는 방문자 수
+        static constexpr StateFormatDesc kStateFormat{ "HOUS" };
+        static constexpr int32           kMaxVisitors = 64; ///< 한 번 연 동안 세는 방문자 수
 
         HousingLayout();
 
@@ -261,7 +258,7 @@ namespace sw
         bool hasClaimedLand() const { return _land.isBound(); }
 
         /** @brief 스냅하고 검증합니다. 아무것도 바꾸지 않습니다(고스트 미리보기). */
-        HousingPlaceCheck evaluate( const HousingCandidate& candidate ) const;
+        HousingPlacementValidation evaluate( const HousingCandidate& candidate ) const;
         /** @brief 놓습니다. `Ok` 면 @p outPlacementID 에 새 id 를 담습니다. */
         HousingPlaceResult place( const HousingCandidate& candidate, uint32& outPlacementID );
         /** @brief 치우고 부품의 회수 비율만큼(내림) 돌려받습니다. */
@@ -324,7 +321,7 @@ namespace sw
         {
             Place,
             Remove,
-            Move
+            Move,
         };
         /** @brief 이력 한 칸입니다. 놓기는 `_after`, 치우기는 `_before`, 옮기기는 둘 다를 씁니다. `_amount` 는 낸 값(놓기) · 돌려받은 값(치우기)입니다. */
         struct Edit
@@ -337,8 +334,8 @@ namespace sw
         };
 
         /** @brief 소켓 · 격자 스냅을 합니다(검증 없음). 자유 배치를 허락하지 않으면 그 결과입니다. @p ignoreID 의 소켓에는 붙지 않습니다(옮기는 자신). */
-        HousingPlaceCheck snap( const HousingPartDef& part, const HousingCandidate& candidate, uint32 ignoreID ) const;
-        bool              hasMaterials( const ItemStackList& materials ) const;
+        HousingPlacementValidation snap( const HousingPartDef& part, const HousingCandidate& candidate, uint32 ignoreID ) const;
+        bool                       hasMaterials( const ItemStackList& materials ) const;
         /** @brief 변환이 덮는 칸(양 끝 포함)입니다. 회전한 점유 상자의 축 정렬 상자로 셉니다. */
         void computeCells( const HousingPartDef& part, const HousingTransform& transform, int2& outMin, int2& outMax ) const;
         /** @brief 층 · 부지 범위 · 겹침 · 받침을 봅니다. @p ignoreID 의 칸은 빈 칸으로 봅니다. */

@@ -29,6 +29,7 @@
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Delegate.h"
 #include "Core/Math/VectorMath.h"
+#include "Core/Memory/Memory.h"
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Base/WorldOrigin.h"
@@ -55,7 +56,7 @@ namespace sw
         None = 0,
         Self,
         Other,
-        Count
+        Count,
     };
 
     /** @brief 편집 판정(서버 → 요청한 클라이언트) 본문입니다. 필드 순서가 와이어 형식이다. */
@@ -102,52 +103,23 @@ namespace sw
     };
 
     /**
-     * @brief 손 본문(편집 요청 · 부지 델타)에 싣는 날 변환입니다. 칸 선언(`Replicated` · 범위)이 곧 바이트이고 범위가 신뢰 경계의 검사다(`ReplicatedLayout`).
-     * @details 예전에는 쓰기 · 읽기 짝을 손으로 맞추고 범위를 상수 둘로 따로 봤다. 범위 밖 · NaN · 무한대는 읽기가 거절한다(깨진 메시지).
-     *          레이아웃 규칙의 `HousingTransform` 과 칸이 같다 — 와이어 칸은 여기서만 정한다. 칸을 바꾸면 `Edit` · `PlotDelta` 의 본문 판을 올린다(손 본문이라 판이 스키마 해시를 따라가지 않는다).
+     * @brief 편집 요청 · 부지 델타에 싣는 날 변환입니다. 칸의 범위가 신뢰 경계의 검사다 — 범위 밖 · NaN · 무한대는 읽기가 거절한다(깨진 메시지).
+     * @details 레이아웃 규칙의 `HousingTransform` 과 칸이 같고 범위만 다르다 — 레이아웃의 칸 계산이 정수로 넘치지 않게 하는 범위는 여기서만 정한다.
      */
     REFLECT()
     struct HousingTransformNetState
     {
         REFLECT_BODY();
-        PROPERTY( Replicated, Min = -100000, Max = 100000 )
+        PROPERTY( Min = -100000, Max = 100000 )
         float2 _position{ 0.0f, 0.0f }; ///< 부지 원점 기준 XZ(m)
-        PROPERTY( Replicated )
+        PROPERTY()
         int32 _level{ 0 };
-        PROPERTY( Replicated, Min = -1000, Max = 1000 )
+        PROPERTY( Min = -1000, Max = 1000 )
         float32 _yaw{ 0.0f }; ///< 라디안. 레이아웃이 [0, 2π) 를 다시 본다
     };
 
-    /** @brief 하우징 키트의 메시지 표입니다. 종류 · 마스크 · 와이어 버전은 표에서 나온다(`NetMessageTable`). */
-    struct NetHousingMessage
-    {
-        /** @brief 클라이언트 → 서버. 편집 요청 — 요청 번호(varuint) · 부지 id 해시(varuint) · 종류(4 비트) · 종류마다의 날 값. */
-        using Edit = NetLimitedMessageDesc<NetMessageDesc<0, NetMessageDirection::ToServer, NetChannelKind::ReliableOrdered, 1>, NetRequestLimit::kBurst>; ///< 변환을 칸 선언(`HousingTransformNetState`)으로 쓴다
-        /** @brief 서버 → 요청한 클라이언트. 판정(`HousingReplyBody`). */
-        using Reply = NetMessageBodyDesc<1, NetMessageDirection::ToClient, NetChannelKind::ReliableOrdered, HousingReplyBody>;
-        /** @brief 서버 → 클라이언트. 부지 상태 조각(`HousingPlotSnapshotBody`) — 부지 전체를 메시지 하나(64 KB 상한)가 아니라 조각으로 나눠 보낸다. */
-        using PlotSnapshot = NetMessageBodyDesc<2, NetMessageDirection::ToClient, NetChannelKind::ReliableOrdered, HousingPlotSnapshotBody>;
-        /**
-         * @brief 서버 → 클라이언트. 부지 델타 — 부지 id 해시 · 주인(2 비트) · 잔액(varint) · 다음 배치 id(varuint) · 사라진 id 수와 id 들(varuint) ·
-         *        새로 · 바뀐 배치 수와 배치 들(id · 부품 id 해시 · 부품 판 · x · z · 층 · 요).
-         */
-        using PlotDelta = NetMessageDesc<3, NetMessageDirection::ToClient, NetChannelKind::ReliableOrdered, 1>; ///< 변환을 칸 선언(`HousingTransformNetState`)으로 쓴다. 판 1 은 켬 비트
-        /** @brief 클라이언트 → 서버. 부지 상태를 처음부터 다시 달라는 요청(`HousingSnapshotRequestBody`). */
-        using SnapshotRequest = NetLimitedMessageDesc<NetMessageBodyDesc<4, NetMessageDirection::ToServer, NetChannelKind::ReliableOrdered, HousingSnapshotRequestBody>, NetRequestLimit::kPerTick>;
-        using Table           = NetWorldMessageTable<NetKitMessageRange::kHousing, Edit, Reply, PlotSnapshot, PlotDelta, SnapshotRequest>;
-
-        static constexpr uint8 kEdit            = Table::getKindOf<Edit>();
-        static constexpr uint8 kReply           = Table::getKindOf<Reply>();
-        static constexpr uint8 kPlotSnapshot    = Table::getKindOf<PlotSnapshot>();
-        static constexpr uint8 kPlotDelta       = Table::getKindOf<PlotDelta>();
-        static constexpr uint8 kSnapshotRequest = Table::getKindOf<SnapshotRequest>();
-
-        static constexpr int32 kSnapshotChunkBytes = 16 * 1024;                                                     ///< 상태 조각 하나의 바이트(신뢰 메시지 64 KB 안 — 창을 조금씩 채운다)
-        static constexpr int32 kMaxDeltaBytes      = 16 * 1024;                                                     ///< 델타 메시지가 이보다 크면 조각 전송으로 보낸다
-        static constexpr int32 kMaxSnapshotBytes   = static_cast<int32>( 4 * constant::memory::kBytesPerMegabyte ); ///< 부지 상태 하나의 상한(64 x 64 칸 · 8 층을 꽉 채워도 들어간다). 넘는 전체 크기는 깨진 메시지다
-    };
-
-    /** @brief 편집 요청의 종류입니다. 값은 와이어 형식(`Edit` 의 4 비트)이라 바꾸면 `Edit` 의 본문 판을 올린다. */
+    /** @brief 편집 요청의 종류입니다. */
+    ENUM( Count = Count )
     enum class HousingEditOp : uint8
     {
         Claim = 0, ///< 주인 없는 부지를 차지한다
@@ -160,7 +132,91 @@ namespace sw
         OpenVisit,  ///< 방문을 받는다
         CloseVisit, ///< 방문을 그만 받는다
         Visit,      ///< 주인이 아닌 연결의 방문
-        Count
+        Count,
+    };
+
+    /** @brief 편집 요청(클라이언트 → 서버) 본문입니다. 종류가 쓰지 않는 칸은 0 이고 서버가 읽지 않는다. */
+    REFLECT()
+    struct HousingEditBody
+    {
+        REFLECT_BODY();
+        PROPERTY()
+        uint32 _requestID{ 0 };
+        PROPERTY()
+        uint64 _plotHash{ 0 };
+        PROPERTY()
+        HousingEditOp _op{ HousingEditOp::Claim };
+        PROPERTY()
+        uint64 _partHash{ 0 }; ///< 놓기의 부품 id 해시
+        PROPERTY()
+        uint32 _placementID{ 0 }; ///< 치우기 · 옮기기의 배치 id
+        PROPERTY()
+        HousingTransformNetState _transform{}; ///< 놓기 · 옮기기
+        PROPERTY()
+        HousingPlacementMode _mode{ HousingPlacementMode::Grid }; ///< 놓기 · 옮기기
+    };
+
+    /** @brief 델타의 배치 하나입니다(부품은 해시 — 적용할 때 부지의 카탈로그로 찾는다). */
+    REFLECT()
+    struct HousingDeltaPlacement
+    {
+        REFLECT_BODY();
+        PROPERTY()
+        uint32 _placementID{ 0 };
+        PROPERTY()
+        uint64 _partHash{ 0 };
+        PROPERTY()
+        int32 _partVersion{ 0 };
+        PROPERTY()
+        bool _bSwitchedOn{ false };
+        PROPERTY()
+        HousingTransformNetState _transform{};
+    };
+
+    /** @brief 부지 델타(서버 → 클라이언트) 본문입니다. 마지막으로 보낸 배치와 지금 배치의 차이와 잔액 · 주인이다. */
+    REFLECT()
+    struct HousingPlotDeltaBody
+    {
+        REFLECT_BODY();
+        PROPERTY()
+        uint64 _plotHash{ 0 };
+        PROPERTY()
+        HousingPlotOwner _owner{ HousingPlotOwner::None };
+        PROPERTY()
+        int64 _funds{ 0 };
+        PROPERTY()
+        uint32 _nextPlacementID{ 0 };
+        PROPERTY( MaxCount = NetHousingMessage::kMaxDeltaEntries )
+        vector<uint32> _listRemovedID{}; ///< 사라진 배치
+        PROPERTY( MaxCount = NetHousingMessage::kMaxDeltaEntries )
+        vector<HousingDeltaPlacement> _listUpsert{}; ///< 새로 놓이거나 바뀐 배치
+    };
+
+    /** @brief 하우징 키트의 메시지 표입니다. 종류 · 마스크 · 와이어 버전은 표에서 나온다(`NetMessageTable`). */
+    struct NetHousingMessage
+    {
+        /** @brief 클라이언트 → 서버. 편집 요청(`HousingEditBody`). */
+        using Edit = NetLimitedMessageDesc<NetMessageBodyDesc<0, NetMessageDirection::ToServer, NetChannelKind::ReliableOrdered, HousingEditBody>, NetRequestLimit::kBurst>;
+        /** @brief 서버 → 요청한 클라이언트. 판정(`HousingReplyBody`). */
+        using Reply = NetMessageBodyDesc<1, NetMessageDirection::ToClient, NetChannelKind::ReliableOrdered, HousingReplyBody>;
+        /** @brief 서버 → 클라이언트. 부지 상태 조각(`HousingPlotSnapshotBody`) — 부지 전체를 메시지 하나(64 KB 상한)가 아니라 조각으로 나눠 보낸다. */
+        using PlotSnapshot = NetMessageBodyDesc<2, NetMessageDirection::ToClient, NetChannelKind::ReliableOrdered, HousingPlotSnapshotBody>;
+        /** @brief 서버 → 클라이언트. 부지 델타(`HousingPlotDeltaBody`). */
+        using PlotDelta = NetMessageBodyDesc<3, NetMessageDirection::ToClient, NetChannelKind::ReliableOrdered, HousingPlotDeltaBody>;
+        /** @brief 클라이언트 → 서버. 부지 상태를 처음부터 다시 달라는 요청(`HousingSnapshotRequestBody`). */
+        using SnapshotRequest = NetLimitedMessageDesc<NetMessageBodyDesc<4, NetMessageDirection::ToServer, NetChannelKind::ReliableOrdered, HousingSnapshotRequestBody>, NetRequestLimit::kPerTick>;
+        using Table           = NetWorldMessageTable<NetKitMessageRange::kHousing, Edit, Reply, PlotSnapshot, PlotDelta, SnapshotRequest>;
+
+        static constexpr uint8 kEdit            = Table::getKindOf<Edit>();
+        static constexpr uint8 kReply           = Table::getKindOf<Reply>();
+        static constexpr uint8 kPlotSnapshot    = Table::getKindOf<PlotSnapshot>();
+        static constexpr uint8 kPlotDelta       = Table::getKindOf<PlotDelta>();
+        static constexpr uint8 kSnapshotRequest = Table::getKindOf<SnapshotRequest>();
+
+        static constexpr int32 kSnapshotChunkBytes = 16 * 1024;                                                     ///< 상태 조각 하나의 바이트(신뢰 메시지 64 KB 안 — 창을 조금씩 채운다)
+        static constexpr int32 kMaxDeltaBytes      = 16 * 1024;                                                     ///< 델타 메시지가 이보다 크면 조각 전송으로 보낸다
+        static constexpr int32 kMaxDeltaEntries    = kMaxDeltaBytes;                                                ///< 델타의 사라진 id 수 · 배치 수의 상한(하나가 적어도 1 바이트다). 넘으면 조각 전송이다
+        static constexpr int32 kMaxSnapshotBytes   = static_cast<int32>( 4 * constant::memory::kBytesPerMegabyte ); ///< 부지 상태 하나의 상한(64 x 64 칸 · 8 층을 꽉 채워도 들어간다). 넘는 전체 크기는 깨진 메시지다
     };
 
     /**
@@ -240,10 +296,7 @@ namespace sw
         int32                _maxRequestsPerTick{ 0 }; ///< 연결 하나가 서버 틱 하나에 줄에 넣을 수 있는 요청 수
         HousingCallerLocator _callerLocator{};         ///< `_maxReach` 가 0 보다 큰 부지가 있으면 필요하다
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class HousingReplicationServer
      * @brief 서버 쪽 — 편집 · 상태 요청을 줄에 넣고 `update` 에서 판정 · 적용 · 답하고, 바뀐 부지는 델타로, 처음 받는 연결은 조각 전송으로 보냅니다.
@@ -268,7 +321,7 @@ namespace sw
         /** @brief 줄의 요청을 판정해 적용하고 답한 뒤, 바뀐 부지의 델타 · 조각 전송을 보냅니다. */
         void update( const vector<HousingNetPlotRef>& listPlot );
 
-        NetHandleResult receive( NetHousingMessage::Edit, const NetMessageContext& context, BitReader& body );
+        NetHandleResult receive( NetHousingMessage::Edit, const NetMessageContext& context, const HousingEditBody& body );
         NetHandleResult receive( NetHousingMessage::SnapshotRequest, const NetMessageContext& context, const HousingSnapshotRequestBody& body );
         void            onPeerEnteredWorld( int32 connectionID ) override;
         void            onPeerLeftWorld( int32 connectionID ) override;
@@ -276,12 +329,12 @@ namespace sw
         /** @brief 연결 하나에 보내는 부지 상태 하나입니다. 창이 차면 다음 틱에 `_offset` 부터 잇는다. 테스트가 `readReference` 의 형식으로 쓰므로 공개입니다. */
         struct Transfer
         {
-            vector<uint8>    _bytes{};
-            uint64           _plotHash{ 0 };
-            int64            _funds{ 0 };
-            int32            _connectionID{ constant::invalid_index::kInt32 };
-            int32            _offset{ 0 };
-            HousingPlotOwner _owner{ HousingPlotOwner::None };
+            shared_ptr<const vector<uint8>> _pBytes{}; ///< 부지 상태. 같은 갱신에 시작한 전송들이 한 벌을 나눠 든다(`startTransfer` 가 늘 채운다)
+            uint64                          _plotHash{ 0 };
+            int64                           _funds{ 0 };
+            int32                           _connectionID{ constant::invalid_index::kInt32 };
+            int32                           _offset{ 0 };
+            HousingPlotOwner                _owner{ HousingPlotOwner::None };
         };
 
     private:
@@ -307,14 +360,8 @@ namespace sw
 
         struct PendingEdit
         {
-            HousingTransform     _transform{};
-            uint64               _plotHash{ 0 };
-            uint64               _partHash{ 0 };
-            int32                _connectionID{ constant::invalid_index::kInt32 };
-            uint32               _requestID{ 0 };
-            uint32               _placementID{ 0 };
-            HousingEditOp        _op{ HousingEditOp::Claim };
-            HousingPlacementMode _mode{ HousingPlacementMode::Grid };
+            HousingEditBody _body{};
+            int32           _connectionID{ constant::invalid_index::kInt32 };
         };
 
         struct ConnectionLoad
@@ -333,7 +380,7 @@ namespace sw
         /** @brief 이번 틱에 이 연결이 넣을 수 있는 요청이면 셈을 올리고 true 입니다. */
         [[nodiscard]] bool acceptRequest( int32 connectionID );
         uint64             findCallerOwner( int32 connectionID ) const;
-        HousingPlaceResult evaluateEdit( const PendingEdit& edit, const vector<HousingNetPlotRef>& listPlot, uint32& outPlacementID );
+        HousingPlaceResult evaluateEdit( const PendingEdit& pending, const vector<HousingNetPlotRef>& listPlot, uint32& outPlacementID );
         /** @brief 부지의 `_maxReach` 를 봅니다. 제한이 없거나 모든 자리가 안이면 true 입니다. @p listLocal 은 부지 기준 3D 자리들입니다. */
         bool isWithinReach( PlotEntry& entry, const HousingNetPlotRef& plot, int32 connectionID, const vector<float3>& listLocal ) const;
         /** @brief 세션 주체의 주인이 닫힌 연결이면 주인 없음으로 돌리고 이력을 비웁니다. */
@@ -341,7 +388,7 @@ namespace sw
         void reply( int32 connectionID, uint32 requestID, uint64 plotHash, HousingPlaceResult result, uint32 placementID );
         void sendPlotChanges( PlotEntry& entry, const HousingNetPlotRef& plot, const vector<int32>& listFresh );
         /** @brief @p connectionID 에 부지 상태 조각 전송을 (다시) 시작합니다. 보내던 같은 부지의 전송은 새 상태로 바꾼다. */
-        void startTransfer( const HousingNetPlotRef& plot, uint64 plotHash, int32 connectionID, const vector<uint8>& bytes );
+        void startTransfer( const HousingNetPlotRef& plot, uint64 plotHash, int32 connectionID, const shared_ptr<const vector<uint8>>& pBytes );
         /** @brief 조각 전송들을 신뢰 창이 받는 만큼 보냅니다. */
         void sendTransfers();
         bool hasTransfer( uint64 plotHash, int32 connectionID ) const;
@@ -363,10 +410,7 @@ namespace sw
         NetMessageWriter        _writer;
         INetPeers*              _pHost;
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class HousingReplicationClient
      * @brief 클라이언트 쪽 — 편집 요청을 보내고, 받은 상태 조각을 모으고 델타와 함께 받은 순서대로 `update` 에서 부지 레이아웃 · 지갑에 적용하고, 판정을 돌려줍니다.
@@ -402,37 +446,27 @@ namespace sw
 
         NetHandleResult receive( NetHousingMessage::Reply, const NetMessageContext& context, const HousingReplyBody& body );
         NetHandleResult receive( NetHousingMessage::PlotSnapshot, const NetMessageContext& context, const HousingPlotSnapshotBody& body );
-        NetHandleResult receive( NetHousingMessage::PlotDelta, const NetMessageContext& context, BitReader& body );
+        NetHandleResult receive( NetHousingMessage::PlotDelta, const NetMessageContext& context, const HousingPlotDeltaBody& body );
 
     private:
-        /** @brief 델타의 배치 하나입니다(부품은 해시 — 적용할 때 부지의 카탈로그로 찾는다). */
-        struct DeltaPlacement
-        {
-            HousingTransform _transform{};
-            uint64           _partHash{ 0 };
-            uint32           _placementID{ 0 };
-            int32            _partVersion{ 0 };
-            bool             _bSwitchedOn{ false };
-        };
-
         ENUM()
         enum class OpKind : uint8
         {
             Snapshot = 0,
-            Delta
+            Delta,
         };
 
         /** @brief 받은 순서대로 적용할 일 하나 — 다 모은 상태 또는 델타입니다. */
         struct PendingOp
         {
-            vector<uint8>          _snapshotBytes{};
-            vector<uint32>         _listRemovedID{};
-            vector<DeltaPlacement> _listUpsert{};
-            uint64                 _plotHash{ 0 };
-            int64                  _funds{ 0 };
-            uint32                 _nextPlacementID{ 0 };
-            HousingPlotOwner       _owner{ HousingPlotOwner::None };
-            OpKind                 _kind{ OpKind::Delta };
+            vector<uint8>                 _snapshotBytes{};
+            vector<uint32>                _listRemovedID{};
+            vector<HousingDeltaPlacement> _listUpsert{};
+            uint64                        _plotHash{ 0 };
+            int64                         _funds{ 0 };
+            uint32                        _nextPlacementID{ 0 };
+            HousingPlotOwner              _owner{ HousingPlotOwner::None };
+            OpKind                        _kind{ OpKind::Delta };
         };
 
         struct Assembly
@@ -467,6 +501,7 @@ namespace sw
         vector<PendingOp>        _listOp;
         vector<Assembly>         _listAssembly;
         vector<AwaitingSnapshot> _listAwaitingSnapshot; ///< 다시 맞추기를 요청한 부지 — 상태가 올 때까지 그 부지의 델타는 버린다
+        vector<uint64>           _listStalePlot;        ///< 쌓인 일을 상한에서 버린, 아직 없는 부지 — 생기면 상태를 다시 받는다
         vector<HousingReplyBody> _listReply;            ///< 받은 판정 — 등록 열거자 밖 결과는 본문 읽기가 거절했다
         vector<OwnerEntry>       _listOwner;
         PROPERTY( Transient )

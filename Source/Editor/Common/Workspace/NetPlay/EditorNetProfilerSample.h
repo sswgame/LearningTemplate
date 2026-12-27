@@ -33,12 +33,9 @@ namespace sw::editor
         RttMilliseconds ENUMERATOR( DisplayName = "Round-trip time (highest connection, ms)", Unit = "ms" ),
         /// 연결들이 측정한 손실 중 가장 큰 값
         LossPercent ENUMERATOR( DisplayName = "Packet loss (highest connection, %)", Unit = "%" ),
-        Count
+        Count,
     };
-} // namespace sw::editor
 
-namespace sw::editor
-{
     struct EditorNetKindShare;
     struct EditorNetReplicaRate;
 
@@ -72,10 +69,7 @@ namespace sw::editor
         static void computeReplicaRates( const vector<NetStatsReplicaEntry>& listPrevious, const vector<NetStatsReplicaEntry>& listCurrent, float64 elapsedSeconds,
                                          vector<EditorNetReplicaRate>& outListRate );
     };
-} // namespace sw::editor
 
-namespace sw::editor
-{
     /** @brief 메시지 종류 하나의 비중입니다(받은 바이트 기준). */
     struct EditorNetKindShare
     {
@@ -84,10 +78,7 @@ namespace sw::editor
         float32 _share{ 0.0f }; ///< 모든 종류의 바이트 합에 대한 비율(0~1)
         uint8   _kind{ 0 };
     };
-} // namespace sw::editor
 
-namespace sw::editor
-{
     /** @brief 복제 셈 하나의 초당 값입니다(`replicas=` 의 누적 값 두 보고의 차). */
     struct EditorNetReplicaRate
     {

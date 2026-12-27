@@ -2,7 +2,7 @@
 
 #include "Engine/Rendering/Renderer/Capture/SceneCapture.h"
 
-#include "Core/Concurrency/atomic.h"
+#include "Core/Base/atomic.h"
 #include "Core/Time/MonotonicClock.h"
 
 #include "Engine/Rendering/Graphics/RHI/IRHIDevice.h"
@@ -18,19 +18,6 @@
 
 namespace sw
 {
-    namespace
-    {
-        struct SceneCaptureInternal
-        {
-            /**
-             * @brief 진척 없이 다 그려진 장을 기다리는 시한(초)입니다 — 머티리얼 PSO 를 만드는 중인 장(셰이더 컴파일 중)마다 다시 센다.
-             * @details 벽시계로만 재면 빈 셰이더 캐시의 첫 실행(GL · DX11 은 변형마다 수 초)이 일하는 중에 실패했다. 언리얼 썸네일 · 초상화도 셰이더 컴파일을 끝까지 기다린 뒤 찍는다.
-             *          컴파일은 끝나거나 실패로 끝난다(실패한 변형은 '만드는 중' 이 아니다) — 이 시한은 씬 쪽 일(에셋)이 멈춘 경우를 잡는다.
-             */
-            static constexpr Duration kReadyWait = Duration::fromSeconds( 30 );
-        };
-    } // namespace
-
     SceneCapture::SceneCapture()
         : _pRenderThread{ nullptr }
         , _pipeline{}
@@ -93,13 +80,13 @@ namespace sw
         _job._bRead                   = false;
         _job._pendingPSOBatches       = 0;
         _job._pResult                 = &outResult;
-        MonotonicNanoseconds deadline = MonotonicClock::now() + SceneCaptureInternal::kReadyWait;
+        MonotonicNanoseconds deadline = MonotonicClock::now() + CaptureReadiness::kReadyWait;
         while ( _job._bSucceeded && _job._bRead == false )
         {
             if ( MonotonicClock::now() > deadline )
             {
                 SW_LOG_ERROR_ID( "SceneCapture.CaptureNeverDrewComplete", "The capture never drew a complete frame within %# s (scene work %#, or batches waiting for their material PSO) - nothing was read ('%#')",
-                                 SceneCaptureInternal::kReadyWait.toSeconds(), CaptureReadiness::countPendingSceneJobs( scene.getObjectManager() ), _pipeline._path.c_str() );
+                                 CaptureReadiness::kReadyWait.toSeconds(), CaptureReadiness::countPendingSceneJobs( scene.getObjectManager() ), _pipeline._path.c_str() );
                 _job._bSucceeded = false;
                 break;
             }
@@ -113,7 +100,7 @@ namespace sw
             const bool bRan                   = _pRenderThread->executeAndWait( SW_DELEGATE_METHOD( RenderCommandDelegate, &SceneCapture::renderFrameOnRenderThread, this ) );
             _job._bSucceeded                  = bRan && _job._bSucceeded;
             if ( _job._pendingPSOBatches > 0 ) // 셰이더를 컴파일하는 중이다 — 진척이 있으니 시한을 다시 센다
-                deadline = MonotonicClock::now() + SceneCaptureInternal::kReadyWait;
+                deadline = MonotonicClock::now() + CaptureReadiness::kReadyWait;
         }
         _job._pResult = nullptr;
         _scene.shutdown(); // 씬의 소유(메시 · 머티리얼)를 여기서 놓는다 — 씬보다 먼저 사라지는 쪽이 놓아야 한다
@@ -158,6 +145,14 @@ namespace sw
         // 다 그려진 장만 읽는다 — 씬 쪽 남은 일(게임 스레드가 보고 넘겼다)과 이 렌더러가 빠뜨린 배치(`CaptureReadiness`). 아니면 다음 장을 그린다(`capture`).
         if ( _job._bReadNow == false || CaptureReadiness::isFrameComplete( *pRenderer ) == false )
             return;
+        const uint32 failedBatchCount = pRenderer->getLastFailedBatchCount();
+        if ( failedBatchCount != 0 )
+        {
+            // 기다려도 그려지지 않는다 — 대상이 빠진 그림을 성공으로 돌려주지 않는다.
+            SW_LOG_ERROR_ID( "SceneCapture.BatchesNotDrawn", "캡처가 배치 묶음 %# 개를 그리지 못했다 — 읽지 않는다. 까닭은 앞선 셰이더 · PSO 오류다 ('%#')", failedBatchCount, _pipeline._path.c_str() );
+            _job._bSucceeded = false;
+            return;
+        }
         _job._bRead                = true;
         SceneCaptureResult& result = *_job._pResult;
         if ( request._attachmentName.empty() )

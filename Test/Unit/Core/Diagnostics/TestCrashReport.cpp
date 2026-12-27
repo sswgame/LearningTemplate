@@ -1,5 +1,5 @@
 // 크래시 보고 — 크래시 경로에서 할당 없이 미리 담아 둔 문맥(키-값 · 빵부스러기)과 세 플랫폼이 함께 쓰는 보고 본문. 앞 절은 케이스마다 제 처리기(설치하지 않은
-// `CrashHandler`)를 만들어 보고 조각을 직접 부른다 — 앱의 처리기는 건드리지 않는다. 끝 절은 자식 역할(`SW_TEST_CHILD_ROLE`)을 띄워 진짜로 죽인다.
+// `CrashHandler`)를 만들어 보고 조각을 직접 부른다 — 앱의 처리기는 건드리지 않는다. 진짜로 죽는 자식이 남기는 보고 · 덤프 · 종료 값은 `Test/Unit/Dev/Tools/Diagnostics/TestCrashInjector.cpp` 가 본다.
 #include "pch.h"
 
 #include "Core/Base/PlatformOSHeaders.h"
@@ -21,7 +21,7 @@ using namespace sw;
 
 namespace
 {
-    /** @brief 케이스의 처리기(설치하지 않는다)와 그 보고 폴더입니다. */
+    /** @brief 케이스의 처리기(필터 케이스 말고는 설치하지 않는다)와 그 보고 폴더입니다. */
     struct CrashReportTest
     {
 
@@ -119,7 +119,7 @@ SW_TEST_CASE_F( CrashReportTest, ExtraTextWriterAppendsAndALaterOneReplacesIt )
 }
 
 /**
- * @brief 경로에 한글이 든 보고 폴더에도 파일이 써진다 — 사용자 이름이 한글이면 `Saved/` 경로도 한글이고, ANSI 로 열면 크래시 경로라 아무 말 없이 하나도 남지 않는다.
+ * @brief 경로에 한글이 든 보고 폴더에도 파일이 써진다 — 사용자 이름이 한글이면 산출물 폴더 경로도 한글이고, ANSI 로 열면 크래시 경로라 아무 말 없이 하나도 남지 않는다.
  */
 SW_TEST_CASE_F( CrashReportTest, ReportFolderWithANonASCIINameReceivesTheFiles )
 {
@@ -303,5 +303,50 @@ SW_TEST_CASE_F( CrashReportTest, BreadcrumbsKeepTheLatestLinesInOrder )
     }
     SW_EXPECT_EQUAL( CrashBreadcrumbRing::kMaxBreadcrumb, lineCount );
 }
+
+// 새니타이저는 치명 시그널 · 예외 필터를 제가 쥔다 — 그 구성에서는 짓지 않는다(`TestCrashInjector.cpp` 와 같다).
+#if defined( SW_PLATFORM_WINDOWS ) && !defined( SW_SANITIZER_ADDRESS ) && !defined( SW_SANITIZER_THREAD )
+namespace
+{
+    /** @brief 필터에 넘길 가짜 예외의 코드입니다(사용자 정의 코드 — 접근 위반 · C++ 예외로 읽히지 않는다). */
+    constexpr DWORD kProbeExceptionCode = 0xE0535710;
+} // namespace
+
+/**
+ * @brief 보고를 남긴 크래시는 예외 필터가 `EXCEPTION_EXECUTE_HANDLER` 로 끝낸다 — OS 의 기본 처리(Windows 오류 보고)로 넘기지 않는다.
+ * @details 넘기면(`EXCEPTION_CONTINUE_SEARCH`) WER 이 같은 크래시를 한 번 더 덤프하는 동안 죽는 프로세스가 붙들린다. 죽음을 확인하는 자식 케이스 하나가
+ *          덜 바쁠 때 4~7 초, 검증이 겹쳐 돌 때 26~54 초를 거기서 썼다. 답은 걸린 필터를 가짜 예외로 직접 불러 본다 — 죽지 않고, 걸린 시간에 기대지 않는다.
+ *          이 케이스만 처리기를 설치한다(앱의 처리기 위에 쌓여 보고가 케이스 폴더에 남고, 소멸자가 뗀다).
+ */
+SW_TEST_CASE_F( CrashReportTest, FilterEndsAReportedCrashWithoutPassingItOn )
+{
+    SW_EXPECT_LOG( "Crash.Report" ); // 보고 본문은 오류 로그로도 남는다
+    SW_REQUIRE_FALSE( useReportFolder( "filter" ).empty() );
+    _handler.install();
+
+    // 걸린 최상위 필터를 읽는 API 가 없다 — 비웠다가 바로 되돌려 받는다.
+    const LPTOP_LEVEL_EXCEPTION_FILTER pfnFilter = ::SetUnhandledExceptionFilter( nullptr );
+    ::SetUnhandledExceptionFilter( pfnFilter );
+    SW_REQUIRE_TRUE( pfnFilter != nullptr );
+
+    CONTEXT context{};
+    ::RtlCaptureContext( &context ); // 보고가 이 자리부터 스택을 따라간다
+    EXCEPTION_RECORD record{};
+    record.ExceptionCode  = kProbeExceptionCode;
+    record.ExceptionFlags = EXCEPTION_NONCONTINUABLE;
+    EXCEPTION_POINTERS pointers{ &record, &context };
+
+    const LONG answer = pfnFilter( &pointers );
+    SW_EXPECT_TRUE_MSG( answer == EXCEPTION_EXECUTE_HANDLER, "필터가 보고를 남긴 크래시를 OS 로 넘겼다 - Windows 오류 보고가 같은 크래시를 다시 덤프하는 동안 죽는 프로세스가 붙들린다" );
+
+    // 보고를 남겼기에 끝낸 것이다(남기지 못한 크래시는 이전 필터로 넘긴다).
+    string text;
+    SW_EXPECT_TRUE( readReportFile( "stack.txt", text ) && text.find( "CRASH" ) != string::npos );
+    utf8 arrDumpPath[constant::buffer::kMax1024]{};
+    _handler.makeReportPath( arrDumpPath, constant::buffer::kMax1024, "dmp" );
+    FileStat dumpStat{};
+    SW_EXPECT_TRUE( FileUtil::getFileStat( FileUtil::toDiskPath( arrDumpPath ), dumpStat ) && dumpStat._sizeBytes > 0 );
+}
+#endif
 
 SW_TEST_FILE_END()

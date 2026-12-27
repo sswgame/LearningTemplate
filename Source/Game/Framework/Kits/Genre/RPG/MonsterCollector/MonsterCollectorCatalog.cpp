@@ -5,10 +5,8 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Math/DeterministicRandom32.h"
 #include "Core/Math/MathUtil.h"
-#include "Core/String/StringUtil.h"
 
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
-#include "Engine/Data/Serialization/XML/XMLReadUtil.h"
 #include "Engine/System/Module/ModuleSharedAssetCache.h"
 
 #include "Game/Framework/Runtime/Base/GameData/GameDataXML.h"
@@ -35,16 +33,6 @@ namespace sw
                 rules._maxValue   = kFriendshipMax;
                 rules._startValue = kFriendshipStart;
                 return rules;
-            }
-
-            /** @brief 능력치 여섯 칸(HP 공격 방어 특공 특방 스피드 순)을 @p minValue 이상의 정수로 읽습니다. 규칙은 `XMLReadUtil::readIntArray` 입니다. */
-            [[nodiscard]] static bool readStats( const XMLNode& node, const utf8* pName, Requirement requirement, int32 minValue, ValidationContext& context,
-                                                 int32 ( &inoutArrValue )[kMonsterStatCount] )
-            {
-                return XMLReadUtil::readIntArray( node, pName, requirement, "HP Attack Defense SpecialAttack SpecialDefense Speed (integers)", context,
-                                                  [minValue]( string_view token, int32& outValue )
-                { return StringUtil::parseInt( token, outValue ) && outValue >= minValue; },
-                                                  inoutArrValue );
             }
 
             /** @brief 지역 · 시간대에 맞는 조우표의 슬롯을 표 순서대로 @p outListSlot 에 모읍니다. 조우가 날 때만 부르므로 목록 할당은 걸음마다 생기지 않는다. */
@@ -87,6 +75,15 @@ namespace sw
         return 100;
     }
 
+    MonsterMoveDef MonsterBattleRules::makeStruggleMove() const
+    {
+        MonsterMoveDef move;
+        move._id       = hashed_string( kStruggleMoveID );
+        move._power    = _strugglePower;
+        move._accuracy = 0;
+        return move;
+    }
+
     MonsterCollectorCatalog::MonsterCollectorCatalog()
         : _speciesCatalog{}
         , _moveCatalog{}
@@ -102,7 +99,7 @@ namespace sw
         // 그룹마다 레벨 n 까지의 총 경험치(빠름 4n³/5 · 보통 n³ · 느림 5n³/4, 레벨 1 은 0)를 레벨 사이 차이의 표 곡선으로 둔다.
         for ( size_t group = 0; group < SW_COUNT_OF( _arrExpCurve ); ++group )
         {
-            const auto computeTotal = [group]( int64 level ) -> int64
+            const auto tryComputeTotal = [group]( int64 level ) -> int64
             {
                 const int64 cube = level * level * level;
                 return level <= 1 ? 0 : group == 0 ? cube * 4 / 5
@@ -113,7 +110,7 @@ namespace sw
             listXPToNext.reserve( static_cast<size_t>( kMaxLevel - 1 ) );
             for ( int64 level = 1; level < kMaxLevel; ++level )
             {
-                listXPToNext.push_back( computeTotal( level + 1 ) - computeTotal( level ) );
+                listXPToNext.push_back( tryComputeTotal( level + 1 ) - tryComputeTotal( level ) );
             }
             _arrExpCurve[group].setTable( listXPToNext );
         }
@@ -190,7 +187,7 @@ namespace sw
         };
         const XMLElementReadResult result = XMLCatalogLoader::readInDocumentOrder( *this, root, context, kArrElement );
 
-        // 서로 가리키는 id 는 데이터 표(`engine/settings/datacatalogreferences.xml`)가 정하고 카탈로그 읽기가 이 뒤에 본다 — 쿠커도 같은 표로 본다.
+        // 서로 가리키는 id 는 데이터 표(`engine/settings/data_catalog_references.xml`)가 정하고 카탈로그 읽기가 이 뒤에 본다 — 쿠커도 같은 표로 본다.
         return result;
     }
 
@@ -287,15 +284,12 @@ namespace sw
 
     bool MonsterCollectorCatalog::loadSpecies( const XMLNode& node, ValidationContext& context )
     {
-        using Internal     = MonsterCollectorCatalogInternal;
         auto [def, bValid] = XMLFields::readProperties<MonsterSpeciesDef>( node, context );
         if ( def._listType.empty() || def._listType.size() > 2 )
         {
             context.addError( "MonsterCollectorCatalog.SpeciesTypesNeeds", "species '%#' has %# types - needs 1 or 2", def._id.c_str(), static_cast<uint32>( def._listType.size() ) );
             bValid = false;
         }
-        bValid = Internal::readStats( node, "stats", Requirement::Required, 1, context, def._arrBaseStat ) && bValid;
-        bValid = Internal::readStats( node, "evYield", Requirement::Optional, 0, context, def._arrEvYield ) && bValid;
 
         using Element                          = XMLCatalogElement<MonsterSpeciesDef>;
         static constexpr Element kArrElement[] = {
@@ -327,10 +321,7 @@ namespace sw
         bValid             = GameDataXML::readChildrenInto( node, "Slot", context, def._listSlot ) && bValid;
         return bValid && GameDataXML::addUnique( def, context, _encounterCatalog );
     }
-} // namespace sw
 
-namespace sw
-{
-    /** 쓰는 쪽은 공유 캐시의 한 벌을 받는다(`SharedAssetCache<MonsterCollectorCatalog>::acquire`). 경로 규칙 없이 접미사로 가르는 종류라 카탈로그 편집기에는 나오지 않는다. */
+    /** 쓰는 쪽은 공유 캐시의 한 벌을 받는다(`SharedAssetCache<MonsterCollectorCatalog>::acquire`). */
     SW_MODULE_SHARED_ASSET_CACHE( MonsterCollectorCatalog, MonsterCollectorCatalog, SW_KIT_API, MonsterCollectorCatalog::kAssetType.withLoader( AssetTypeLoader::of<MonsterCollectorCatalog>( MemoryTag::Game ) ) );
 } // namespace sw

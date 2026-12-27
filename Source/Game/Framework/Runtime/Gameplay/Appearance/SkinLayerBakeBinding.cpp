@@ -20,9 +20,15 @@
 
 namespace sw
 {
+    // 섞기 번호와 격자 범위는 층 값 그대로 굽기 셰이더로 간다 — 셰이더 정의(binding_slots.hlsli SW_LAYER_BAKE_*)와 어긋나면 여기서 컴파일이 멈춘다.
+    static_assert( static_cast<uint32>( SkinLayerBlend::Normal ) == TextureLayerBakeConstants::kBlendNormal && static_cast<uint32>( SkinLayerBlend::Multiply ) == TextureLayerBakeConstants::kBlendMultiply &&
+                   static_cast<uint32>( SkinLayerBlend::Overlay ) == TextureLayerBakeConstants::kBlendOverlay );
+    static_assert( SkinLayerValue::kMinScale == TextureLayerBakeConstants::kMinScale && SkinLayerValue::kMaxScale == TextureLayerBakeConstants::kMaxScale &&
+                   SkinLayerValue::kMaxRotation == TextureLayerBakeConstants::kMaxRotation );
+
     namespace
     {
-        struct SkinLayerBakeInternal
+        struct SkinLayerBakeBindingInternal
         {
             static constexpr uint64 kOwnerPathSalt = 0x534B4E4C4F574E52ull; ///< 번짐 굽기의 결과 경로를 주인마다 가르는 섞음 값("SKNLOWNR")
 
@@ -67,7 +73,7 @@ namespace sw
 
     uint64 SkinLayerBakeBinding::computeStackKey( vector_reference<const ResolvedSkinLayer> listLayer, vector_reference<const uint32> listSmearRevision, string_view basePath, uint32 resolution, uint64 ownerKey )
     {
-        using Internal = SkinLayerBakeInternal;
+        using Internal = SkinLayerBakeBindingInternal;
         uint64 key     = Hash::compute<HashAlgorithm::Local>( Hash::compute( basePath, TextCase::IgnoreCase ), static_cast<uint64>( resolution ) ); // 경로 · 마스크는 64 비트 해시 — 32 비트 이름 해시면 다른 굽기가 같은 키를 쓴다
         bool   bSmear  = false;
         for ( size_t index = 0; index < listLayer.size(); ++index )
@@ -118,7 +124,7 @@ namespace sw
                 return 0;
             }
             texture._path     = path;
-            texture._load     = cache.request( path, ExecutionPlacement::Worker, TextureStreamingGroup::NeverStream );
+            texture._load     = cache.request( path, TaskExecutionThread::Worker, TextureStreamingGroup::NeverStream );
             texture._revision = smear.getRevision();
         }
         else if ( texture._revision != smear.getRevision() )
@@ -155,7 +161,7 @@ namespace sw
 
     void SkinLayerBakeBinding::apply( uint64 ownerKey, uint32 resolvedSerial, vector_reference<const ResolvedSkinLayer> listLayer, vector_reference<const SkinLayerSmearState> listSmear, uint32 resolution, MaterialInstance& instance )
     {
-        using Internal       = SkinLayerBakeInternal;
+        using Internal       = SkinLayerBakeBindingInternal;
         TextureCache* pCache = AssetManager::findAssetCache<TextureCache>( game::findSubsystem<AssetManager>() );
         if ( pCache == nullptr )
             return;
@@ -221,7 +227,7 @@ namespace sw
         {
             // 번짐이 있으면 주인마다 한 벌을 계속 다시 굽는다(우는 동안 프레임마다 새 타깃을 만들지 않게), 없으면 열쇠마다 한 벌을 캐릭터끼리 나눈다.
             const bool   bSmear  = ContainerUtil::containsIf( listSmearRevision, []( uint32 revision )
-               { return revision != 0u; } );
+            { return revision != 0u; } );
             const uint64 pathKey = bSmear ? Hash::compute<HashAlgorithm::Local>( ownerKey, Internal::kOwnerPathSalt ) : key;
             BakeSet      set{};
             set._key                     = key;
@@ -236,15 +242,15 @@ namespace sw
             for ( const string& target : arrTarget )
             {
                 pCache->getRenderTargetDeclarationSink().declareRenderTarget( target, resolution, resolution, RenderTargetColorSpace::Linear ); // 머티리얼이 선형으로 샘플하는 굽기 결과
-                set._listHandle.push_back( pCache->request( target, ExecutionPlacement::Worker, TextureStreamingGroup::NeverStream ) );         // 결과가 맨 앞이다(`findResultHandle`)
+                set._listHandle.push_back( pCache->request( target, TaskExecutionThread::Worker, TextureStreamingGroup::NeverStream ) );        // 결과가 맨 앞이다(`findResultHandle`)
             }
-            set._listHandle.push_back( pCache->request( basePath, ExecutionPlacement::Worker, TextureStreamingGroup::NeverStream ) );
+            set._listHandle.push_back( pCache->request( basePath, TaskExecutionThread::Worker, TextureStreamingGroup::NeverStream ) );
             for ( uint32 index = 0; index < listLayer.size(); ++index )
             {
                 TextureLayerBakeLayer layer = Internal::makeBakeLayer( listLayer[index] );
                 if ( listSmearRevision[index] != 0u )
                     layer._smear = _listSmearTexture[index]._path; // 핸들은 번짐 텍스처가 쥔다
-                set._listHandle.push_back( pCache->request( layer._mask, ExecutionPlacement::Worker, TextureStreamingGroup::NeverStream ) );
+                set._listHandle.push_back( pCache->request( layer._mask, TaskExecutionThread::Worker, TextureStreamingGroup::NeverStream ) );
                 set._request._listLayer.push_back( std::move( layer ) );
             }
             _pending = std::move( set );

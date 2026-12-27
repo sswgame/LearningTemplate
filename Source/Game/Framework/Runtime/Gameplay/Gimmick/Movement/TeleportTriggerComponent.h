@@ -8,6 +8,8 @@
 #include "Core/Container/vector.h"
 #include "Core/Math/VectorMath.h"
 
+#include "Engine/World/Object/Component/SceneTeleportCursor.h"
+
 #include "Game/Framework/Runtime/Base/Trigger/TriggerComponent.h"
 
 #include "Foundation/Object/GameObjectHandle.h"
@@ -28,6 +30,8 @@ namespace sw
         GameObjectHandle _object{};
         PROPERTY()
         float3 _previousPosition{}; ///< 지난번에 본 자리(월드 원점과 무관한 절대 자리)
+        /** @brief 지난번 뒤 순간이동한 몸은 그 사이를 지나온 것이 아니라 경계를 넘은 것으로 세지 않는다. */
+        SceneTeleportCursor _teleportCursor{};
     };
 
     /**
@@ -40,7 +44,7 @@ namespace sw
      *          같은 오브젝트에 `SceneLinkComponent` 가 있으면 링크 모드다. 들어온 순간이 아니라 링크 경계를 넘을 때 링크의 출구로 옮기며 운동량을 잇는다(`GameObjectManager::traverseLink`).
      *          `_destination` 은 비워 두고 `_bMatchFacing` 은 보지 않는다(링크가 돌린다). 겹침 볼륨은 경계 앞으로 한 프레임에 가는 거리보다 넉넉히 나와 있어야 한다.
      */
-    REFLECT( Category = "Gimmick", DisplayName = "Teleport Trigger", Tooltip = "Moves what enters to the destination object (portal, floor door); with a Scene Link it moves what crosses the boundary" )
+    REFLECT( TickMode = Main, Category = "Gimmick", DisplayName = "Teleport Trigger", Tooltip = "Moves what enters to the destination object (portal, floor door); with a Scene Link it moves what crosses the boundary" )
     class SW_GAME_API TeleportTriggerComponent : public TriggerComponent
     {
     public:
@@ -55,7 +59,7 @@ namespace sw
         void onBeginPlay() override;
         /** @brief 도착했는데 겹침이 생기지 않은 것과 거리로 재어 나간 것을 도착에서 빼고, 링크 모드면 경계를 넘은 것을 옮깁니다. */
         void onTick( TickContext& context ) override;
-        void onPropertyChanged( hashed_string propertyName ) override;
+        void onPropertyChanged( PropertyName propertyName ) override;
 
     protected:
         [[nodiscard]] bool onVolumeActivated( const GameObject& activator ) override;

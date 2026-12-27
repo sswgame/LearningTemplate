@@ -42,10 +42,7 @@ namespace sw
         PROPERTY()
         bool _bFavorite{ false }; ///< 즐겨찾기
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 외형 프리셋 세이브 본문(JSON)입니다. 판(`_formatVersion`)이 `UserAppearancePresetStore::kFormat` 의 판이 아니면 읽지 않습니다. */
     REFLECT()
     struct SW_GAME_API UserAppearancePresetFile
@@ -61,10 +58,7 @@ namespace sw
         /** @brief 같은 이름의 프리셋 둘과 빈 이름을 거절합니다 — 이름으로 찾으므로 뒤 것은 고르거나 지울 수 없다(`ConfigSubsystem::readConfigJSON` 이 부른다). */
         void validate( ValidationContext& context ) const;
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class UserAppearancePresetStore
      * @brief 플레이어 프리셋 목록을 리플렉션 JSON(`UserAppearancePresetFile`)으로 읽고 씁니다. 로컬 저장 슬롯의 본문에 해당합니다. 프리셋 내용은 공유 코드(`AppearanceSelection`) 한 줄로 싣습니다.
@@ -74,7 +68,7 @@ namespace sw
     class SW_GAME_API UserAppearancePresetStore
     {
     public:
-        static constexpr FormatDesc kFormat{ "UAPP" };
+        static constexpr StateFormatDesc kFormat{ "UAPP" };
 
         UserAppearancePresetStore();
 

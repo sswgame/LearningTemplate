@@ -36,10 +36,7 @@ namespace sw
         NextBar,       ///< 다음 마디에서 전환한다.
         SegmentEnd,    ///< 현재 구간(루프 한 바퀴)의 끝에서 전환한다.
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 구간의 레이어 하나입니다(세로 레이어링). */
     REFLECT()
     struct SW_API AudioMusicLayerDef
@@ -55,10 +52,7 @@ namespace sw
         PROPERTY( Tooltip = "Layer trim", Meta = "Units=dB" )
         float32 _volumeDb{ 0.0f };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 음악 구간 하나입니다. */
     REFLECT()
     struct SW_API AudioMusicSegmentDef
@@ -80,10 +74,7 @@ namespace sw
         PROPERTY( Tooltip = "Loop repeats until a transition; Once moves to _next at the end; PingPong is rejected" )
         LoopMode _loopMode{ LoopMode::Loop };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 구간 사이 전환 규칙 하나입니다. `_from` 이 비었거나 `*` 면 어느 구간에서든입니다. */
     REFLECT()
     struct SW_API AudioMusicTransitionDef
@@ -103,10 +94,7 @@ namespace sw
         PROPERTY( Tooltip = "Switch point" )
         AudioMusicSync _sync{ AudioMusicSync::NextBar };
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 적응형 음악 하나입니다.
      * @code

@@ -9,7 +9,7 @@
 #pragma once
 #include "Core/Base/Duration.h"
 #include "Core/Base/TypeAliases.h"
-#include "Core/Concurrency/atomic.h"
+#include "Core/Base/atomic.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 
@@ -26,17 +26,11 @@ namespace sw
 
 namespace sw::editor
 {
-    /**
-     * @brief 오브젝트 하나의 베이크 결과 에셋 id 입니다 — `<씬 id 에서 .scene.xml 을 뗀 것>.<오브젝트 이름 소문자><extension>`. 디스크 자리는 부르는 쪽이 `AssetPaths::toDiskPath` 로 푼다.
-     * @details 씬 id 와 이름만 보는 순수 함수다. 에셋 경로는 소문자만 받는다. 이름의 영숫자 밖 글자는 `_` 로 바꾼다.
-     * @return @p sceneAssetID 가 `.scene.xml` 로 끝나지 않거나 @p ownerName 이 비었으면 빈 문자열입니다 — 다른 글을 씬 id 로 보고 옆에 붙이지 않는다.
-     */
-    [[nodiscard]] string makeSceneBakeAssetPath( string_view sceneAssetID, string_view ownerName, string_view extension );
 
     /**
      * @class EditorBakeSubsystem
      * @brief 오브젝트 하나씩 굽는 베이크의 요청 · 시작 · 멈춤 · 끝 알림을 맡습니다. 무엇을 어떻게 굽는가는 파생이 `bakeSlice` 에서 정한다.
-     * @details 베이크는 시작할 때의 씬을 읽으며 여러 프레임에 걸쳐 돈다. 그래서 시작하면 씬 편집을 막고(`EditorPlaySessionSubsystem::holdSceneEdits`), 프레임마다 씬이 바뀌었는지(세대),
+     * @details 베이크는 시작할 때의 씬을 읽으며 여러 프레임에 걸쳐 돈다. 그래서 시작하면 씬 편집을 막고(`EditorPlaySessionSubsystem::lockSceneEdits`), 프레임마다 씬이 바뀌었는지(세대),
      *          플레이가 시작됐는지, 잠금을 지나친 편집이 있었는지 묻는다(`findStopReason`). 하나라도 해당하면 멈춘다. 끝난(취소 포함) 횟수는 씬 세대마다 센다.
      */
     class EditorBakeSubsystem : public EditorSubsystem
@@ -106,6 +100,13 @@ namespace sw::editor
         template <class TComponent>
         [[nodiscard]] static bool tryGetBakedTargetCount( const GameObjectManager* pManager, float64& outValue );
 
+        /**
+         * @brief 오브젝트 하나의 베이크 결과 에셋 id 입니다 — `<씬 id 에서 .scene.xml 을 뗀 것>.<오브젝트 이름 소문자><extension>`. 디스크 자리는 부르는 쪽이 `AssetPaths::toDiskPath` 로 푼다.
+         * @details 씬 id 와 이름만 보는 순수 함수다. 에셋 경로는 소문자만 받는다. 이름의 영숫자 밖 글자는 `_` 로 바꾼다.
+         * @return @p sceneAssetID 가 `.scene.xml` 로 끝나지 않거나 @p ownerName 이 비었으면 빈 문자열입니다 — 다른 글을 씬 id 로 보고 옆에 붙이지 않는다.
+         */
+        [[nodiscard]] static string makeSceneBakeAssetPath( string_view sceneAssetID, string_view ownerName, string_view extension );
+
     protected:
         /** @brief 알림 · 로그에 쓰는 글입니다(정적 문자열). */
         struct BakeText
@@ -141,7 +142,7 @@ namespace sw::editor
         /** @brief 실패를 오류 로그로 남기고 끝 알림에 싣습니다. */
         void reportFailure( const string& error );
         /**
-         * @brief 주인 @p pOwner 의 결과 에셋 id(`makeSceneBakeAssetPath`)입니다. 저장한 적 없는 씬, 이름 없는 주인, 디스크 자리로 풀리지 않는 id 면 실패를 알리고 빈 글입니다.
+         * @brief 주인 @p pOwner 의 결과 에셋 id(`EditorBakeSubsystem::makeSceneBakeAssetPath`)입니다. 저장한 적 없는 씬, 이름 없는 주인, 디스크 자리로 풀리지 않는 id 면 실패를 알리고 빈 글입니다.
          * @details 쓸 자리는 굽기 전에 정한다. 씬 · 서비스는 이 스레드에서만 본다.
          */
         [[nodiscard]] string resolveOutputPath( const Scene& scene, const GameObject* pOwner, string_view extension );
@@ -170,7 +171,7 @@ namespace sw::editor
         uint32              _finishedRunCount;
         uint32              _nextTargetIndex;
         uint32              _bakedCount;
-        EditorSceneEditHold _hold;           ///< 도는 동안 쥔 씬 편집 막기 — `finish` 가 놓는다
+        ScopedSceneEditLock _hold;           ///< 도는 동안 쥔 씬 편집 막기 — `finish` 가 놓는다
         atomic<bool>        _startRequested; ///< UI 가 남긴 시작 요청(`requestStart`) — 게임 단계가 받는다
         uint8               _bRunning         : 1;
         uint8               _bDeferFirstSlice : 1; ///< 시작한 프레임의 `update` 는 굽지 않고 넘긴다(상태줄이 먼저 그려지게)

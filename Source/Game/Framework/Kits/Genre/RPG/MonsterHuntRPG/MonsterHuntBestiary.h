@@ -28,17 +28,14 @@ namespace sw
         enum class Kind : uint8
         {
             KnowledgeRaised = 0, ///< _value 는 새 단계
-            WeaknessRevealed     ///< _weaknessID 가 공개되었다
+            WeaknessRevealed,    ///< _weaknessID 가 공개되었다
         };
         hashed_string _monsterID{};
         hashed_string _weaknessID{};
         int32         _value{ 0 };
         Kind          _kind{ Kind::KnowledgeRaised };
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class MonsterHuntBestiary
      * @brief 한 위쳐의 도감입니다. 지식은 내려가지 않습니다. 책은 그 괴물의 읽기 단계까지, 처치는 정한 수마다 한 단계씩(처치 상한까지),

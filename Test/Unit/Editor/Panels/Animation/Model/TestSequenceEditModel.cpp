@@ -4,7 +4,7 @@
 #include "Core/Math/MathUtil.h"
 
 #include "Editor/Common/Workspace/Undo/DocumentEditRecorder.h"
-#include "Editor/Common/Workspace/Undo/DocumentEditSpan.h"
+#include "Editor/Common/Workspace/Undo/DocumentEditTransaction.h"
 #include "Editor/Panels/Animation/Model/SequenceEditModel.h"
 
 #include "Engine/World/Object/Component/SceneComponent.h"
@@ -51,7 +51,7 @@ namespace
         static SequenceEditModel makeDocument()
         {
             SequenceEditModel document;
-            document.registerDocumentEditRecorder( getIgnoredRecorder() );
+            document.setDocumentEditRecorder( getIgnoredRecorder() );
             (void)document.addBinding( "Hero" );
             return document;
         }
@@ -123,6 +123,33 @@ SW_TEST_CASE( SequenceEditModelTest, RestoreClampsTheSelection )
     SW_EXPECT_EQUAL( -1, document.getSelectedItem() );
     SW_EXPECT_EQUAL( -1, document.getSelectedTrack() );
     SW_EXPECT_TRUE( document.findSelectedTrack() == nullptr );
+}
+
+// 칸이 고친 섞임 길이는 항목에 들어가고, 구간보다 길면 거절하며, 구간을 줄이면 함께 잘린다(안 자르면 저장한 파일이 읽히지 않는다).
+SW_TEST_CASE( SequenceEditModelTest, EaseFramesCommitAndStayInsideTheSpan )
+{
+    SequenceEditModel document = SequenceEditModelTestUtil::makeDocument();
+    SW_EXPECT_TRUE( document.addCameraCut( 0 ).has_value() );
+    document.selectItem( 0 );
+    document.syncItemEdit();
+    const int32 maxFrames             = document._itemEdit.getMaxEaseFrames();
+    document._itemEdit._easeInFrames  = 6;
+    document._itemEdit._easeOutFrames = 4;
+    SW_EXPECT_TRUE( document.commitItemEdit() );
+    SW_EXPECT_EQUAL( 6, document._asset._listItem[0]._easeInFrames );
+    SW_EXPECT_EQUAL( 4, document._asset._listItem[0]._easeOutFrames );
+
+    document._itemEdit._easeInFrames = maxFrames + 1;
+    SW_EXPECT_FALSE( document.commitItemEdit() );
+    SW_EXPECT_EQUAL( 6, document._asset._listItem[0]._easeInFrames );
+    SW_EXPECT_EQUAL( 6, document._itemEdit._easeInFrames );
+
+    // 컷을 3 프레임에서 나누면 앞 컷은 0..2 라 섞임이 2 로 잘린다.
+    SW_EXPECT_TRUE( document.splitCameraCut( 3 ).has_value() );
+    SW_EXPECT_EQUAL( 2, document._asset._listItem[0]._easeInFrames );
+    SW_EXPECT_EQUAL( 2, document._asset._listItem[0]._easeOutFrames );
+    SequenceAsset reloaded;
+    SW_EXPECT_TRUE( reloaded.loadFromDetachedText( document._asset.toXML() ) );
 }
 
 SW_TEST_CASE( SequenceEditModelTest, ResetSelectionPicksTheFirstTrack )
@@ -267,6 +294,25 @@ SW_TEST_CASE( SequenceEditModelTest, ClearingARequiredFieldIsRefusedAndRestored 
     SW_EXPECT_TRUE( document._asset._listItem[0]._spawnPrefab == "b.prefab.xml" );
     SequenceAsset readBack;
     SW_EXPECT_TRUE( readBack.loadFromDetachedText( document._asset.toXML() ) );
+}
+
+// 섞임 미리보기는 항목 구간의 `computeEaseWeight` 다. Ease 가 없으면 그릴 것이 없다.
+SW_TEST_CASE( SequenceEditModelTest, EaseWeightPreviewFollowsTheItem )
+{
+    SequenceTrackItem item = SequenceEditModelTestUtil::makeFilledItem( SequenceItemKind::Clip );
+    item._start            = 10;
+    item._end              = 30;
+    SW_EXPECT_TRUE( SequenceEditModel::makeEaseWeightPreview( item )._listKey.empty() );
+
+    item._easeInFrames     = 10;
+    item._easeInCurve      = BlendCurve::Linear;
+    const FloatCurve curve = SequenceEditModel::makeEaseWeightPreview( item );
+    SW_REQUIRE_EQUAL( size_t{ 21 }, curve._listKey.size() );
+    SW_EXPECT_NEAR( 10.0f, curve._listKey.front()._time, 1e-5f );
+    SW_EXPECT_NEAR( 30.0f, curve._listKey.back()._time, 1e-5f );
+    SW_EXPECT_NEAR( 0.0f, *curve.evaluate( 10.0f ), 1e-5f );
+    SW_EXPECT_NEAR( 0.5f, *curve.evaluate( 15.0f ), 1e-5f );
+    SW_EXPECT_NEAR( 1.0f, *curve.evaluate( 25.0f ), 1e-5f );
 }
 
 // 사본은 글 칸만 적용한다 - 칸을 고치는 사이 타임라인이 옮긴 구간을 옛 값으로 덮지 않는다.
@@ -554,7 +600,7 @@ SW_TEST_CASE( SequenceEditModelTest, BindingsAreRemovedOnlyWhenUnused )
     SW_EXPECT_EQUAL( 3u, document.addBinding( "Again" ) ); // 지운 id 2 는 다시 주지 않는다
 
     SequenceEditModel empty;
-    empty.registerDocumentEditRecorder( SequenceEditModelTestUtil::getIgnoredRecorder() );
+    empty.setDocumentEditRecorder( SequenceEditModelTestUtil::getIgnoredRecorder() );
     SW_EXPECT_FALSE( empty.addTrack( SequenceTrackKind::Transform ) ); // 고른 바인딩이 없으면 트랙을 더할 대상이 없다
     SW_EXPECT_FALSE( empty.addItem( SequenceItemKind::Clip, "Clip" ).has_value() );
     SW_EXPECT_TRUE( empty.isDraftingItem() );
@@ -597,7 +643,7 @@ SW_TEST_CASE( SequenceEditModelTest, AddCameraCutSplitsTheLane )
     SW_EXPECT_FALSE( document.addCameraCut( 200 ).has_value() );
 
     vector<int32> listLane;
-    document.collectCutLane( listLane );
+    document.collectCameraCutTrack( listLane );
     SW_REQUIRE_EQUAL( size_t{ 3 }, listLane.size() );
     SW_EXPECT_EQUAL( 0, listLane[0] );
     SW_EXPECT_EQUAL( 2, listLane[1] );
@@ -865,7 +911,7 @@ SW_TEST_CASE( SequenceEditModelTest, EditOperationNotifiesOnceWithModelName )
         lastLabel = string{ label };
     } ) };
     SequenceEditModel          document;
-    document.registerDocumentEditRecorder( recorder );
+    document.setDocumentEditRecorder( recorder );
     SW_EXPECT_EQUAL( document.addBinding( "" ), 0u );
     SW_EXPECT_EQUAL( count, 0u );
     SW_EXPECT_TRUE( document.addBinding( "Hero" ) != 0u );
@@ -874,14 +920,14 @@ SW_TEST_CASE( SequenceEditModelTest, EditOperationNotifiesOnceWithModelName )
 }
 
 /**
- * @brief [SequenceEditModelTest] 채널 값 끌기는 끄는 동안 알림이 여러 번 와도 놓을 때 되돌리기 한 단계다(상호작용 구간 — 문서 패널의 `EditorStateTextHistory` 와 같은 `DocumentEditSpan` 길)
+ * @brief [SequenceEditModelTest] 채널 값 끌기는 끄는 동안 알림이 여러 번 와도 놓을 때 되돌리기 한 단계다(상호작용 구간 — 문서 패널의 `EditorStateTextHistory` 와 같은 `DocumentEditTransaction` 길)
  * @details 감사 E-16 으로 알림이 놓을 때 한 번에서 값마다로 바뀌었다 — 구간이 묶지 못하면 끌기 한 번이 프레임마다 한 단계가 된다(감사 P0-1 의 되풀이).
  */
 SW_TEST_CASE( SequenceEditModelTest, ChannelDragIsOneUndoStep )
 {
     SequenceEditModel document = SequenceEditModelTestUtil::makeDocument();
     SW_REQUIRE_TRUE( document.addTrack( SequenceTrackKind::Transform ) );
-    DocumentEditSpan span;
+    DocumentEditTransaction span;
     span.resetBaseline( document._asset.toXML() );
     EditInteraction interaction{ EditInteraction::Continuous };
     uint32          stepCount{ 0 };
@@ -891,10 +937,10 @@ SW_TEST_CASE( SequenceEditModelTest, ChannelDragIsOneUndoStep )
     const DocumentEditRecorder recorder{ SW_DELEGATE_LAMBDA( DocumentEditRecorder::RecordDelegate, [&]( string_view label )
     {
         ++notifyCount;
-        if ( span.notifyEdited( label, interaction, capture ).has_value() )
+        if ( span.updateEdit( label, interaction, capture ).has_value() )
             ++stepCount;
     } ) };
-    document.registerDocumentEditRecorder( recorder );
+    document.setDocumentEditRecorder( recorder );
 
     SequenceKeyTrack& track = document._asset._listTrack[0];
     for ( uint32 frameIndex = 1; frameIndex <= 5; ++frameIndex )

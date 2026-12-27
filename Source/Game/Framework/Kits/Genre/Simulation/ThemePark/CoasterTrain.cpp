@@ -71,10 +71,7 @@ namespace sw
             };
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     CoasterTrain::CoasterTrain()
         : _params{}
         , _gForce{}
@@ -92,14 +89,14 @@ namespace sw
     bool CoasterTrain::initialize( const CoasterTrack* pTrack, const CoasterPhysicsParams& params, float32 startDistance )
     {
         // 범위는 `CoasterPhysicsParams` 의 PROPERTY( Min · Max ) 한 곳에 적는다. 밖이면 자르지 않고 거절한다.
-        if ( ConfigRangeUtil::acceptRanges( params, "CoasterPhysicsParams" ) == false )
+        if ( ConfigRangeUtil::validateRanges( params, "CoasterPhysicsParams" ) == false )
             return false;
         _pTrack               = pTrack;
         _params               = params;
         _gForce               = CoasterGForce{};
         _previousVelocity     = float3{};
         _speed                = 0.0f;
-        _stepCount            = CoasterStep{};
+        _stepCount            = CoasterStepCount{};
         _stepTimer            = FixedStepTimer( _params._fixedStep, constant::time::kDefaultMaxFrameSeconds );
         _lapCount             = 0;
         _bHasPreviousVelocity = SW_FALSE;
@@ -112,10 +109,9 @@ namespace sw
         const float32 deltaTime = frameTime.count();
         if ( _pTrack == nullptr || deltaTime <= 0.0f )
             return;
-        const int32 stepCount = _stepTimer.consume( frameTime );
-        for ( int32 stepIndex = 0; stepIndex < stepCount; ++stepIndex )
+        for ( const StepSeconds stepTime : _stepTimer.consume( frameTime ) )
         {
-            integrate( _stepTimer.getStep() );
+            integrate( stepTime );
         }
     }
 
@@ -289,13 +285,13 @@ namespace sw
         const float32     inversions = static_cast<float32>( stats._inversionCount );
         const float32     drops      = static_cast<float32>( stats._dropCount );
         const float32     intensity  = positiveG * weights._intensityPerPositiveG + negativeG * weights._intensityPerNegativeG + stats._maxLateralG * weights._intensityPerLateralG +
-                                  stats._maxSpeed / weights._intensitySpeedScale;
-        stats._intensity     = MathUtil::clamp( intensity, 0.0f, weights._maxRating );
-        const float32 nausea = stats._maxLateralG * weights._nauseaPerLateralG + inversions * weights._nauseaPerInversion + stats._airtime * weights._nauseaPerAirtime +
-                               stats._intensity * weights._nauseaPerIntensity;
-        stats._nausea      = MathUtil::clamp( nausea, 0.0f, weights._maxRating );
-        float32 excitement = stats._maxSpeed / weights._excitementSpeedScale + stats._airtime * weights._excitementPerAirtime + inversions * weights._excitementPerInversion +
-                             drops * weights._excitementPerDrop + stats._maxDropHeight / weights._excitementDropHeightScale + stats._length / weights._excitementLengthScale;
+                                       stats._maxSpeed / weights._intensitySpeedScale;
+        stats._intensity             = MathUtil::clamp( intensity, 0.0f, weights._maxRating );
+        const float32 nausea         = stats._maxLateralG * weights._nauseaPerLateralG + inversions * weights._nauseaPerInversion + stats._airtime * weights._nauseaPerAirtime +
+                                       stats._intensity * weights._nauseaPerIntensity;
+        stats._nausea                = MathUtil::clamp( nausea, 0.0f, weights._maxRating );
+        float32 excitement           = stats._maxSpeed / weights._excitementSpeedScale + stats._airtime * weights._excitementPerAirtime + inversions * weights._excitementPerInversion +
+                                       drops * weights._excitementPerDrop + stats._maxDropHeight / weights._excitementDropHeightScale + stats._length / weights._excitementLengthScale;
         if ( intensity > weights._excitementIntensityLimit )
             excitement -= intensity - weights._excitementIntensityLimit;
         if ( stats._bCompleted == SW_FALSE )

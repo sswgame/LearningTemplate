@@ -1,7 +1,7 @@
 /**
  * @file RPGSystemsDemoComponent.h
  * @brief RPG 공용 규칙(주기 진행 · 챕터 · 직업 · 패시브 · 뽑기 · 부옵션 · 원소 반응 · 분대 버스트)의 시연입니다. 개발 명령 `rpg.*` 가 움직입니다.
- * @details 시나리오: `dev/automation/testbed/rpg_systems.scenario.xml`(무대 maps/rpg_systems).
+ * @details 시나리오: `dev/game/automation/gameplay/rpg_systems.scenario.xml`(무대 maps/gameplay/rpg_systems).
  */
 #pragma once
 #include "Core/Base/TypeAliases.h"
@@ -17,10 +17,10 @@
 #include "Game/Framework/Runtime/Character/Combat/Damage/ElementChart.h"
 #include "Game/Framework/Runtime/Character/Combat/SquadBurst.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/ItemOptionDef.h"
-#include "Game/Framework/Runtime/Gameplay/Progression/DrawHistory.h"
+#include "Game/Framework/Runtime/Gameplay/Progression/GachaState.h"
 #include "Game/Framework/Runtime/Gameplay/Progression/JobTree.h"
-#include "Game/Framework/Runtime/Gameplay/Progression/LiveProgress.h"
 #include "Game/Framework/Runtime/Gameplay/Progression/PassiveLoadout.h"
+#include "Game/Framework/Runtime/Gameplay/Progression/PeriodicProgress.h"
 #include "Game/Framework/Runtime/Gameplay/Progression/StoryRoster.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
@@ -44,16 +44,16 @@ namespace sw
         FUNCTION( DevCommand = "rpg.stat", Tooltip = "Add to a mission stat" )
         void addStat( const hashed_string& stat, int32 amount ) { _live.addStat( _liveRules, stat, amount ); }
         [[nodiscard]] FUNCTION( DevCommand = "rpg.claim", Tooltip = "Claim a finished mission" ) bool claim( const hashed_string& id ) { return _live.tryClaim( _liveRules, id ); }
-        [[nodiscard]] FUNCTION( DevCommand = "rpg.attend", Tooltip = "Check in for today" ) bool attend() { return _live.tryAttend( _liveRules ).has_value(); }
+        [[nodiscard]] FUNCTION( DevCommand = "rpg.attend", Tooltip = "Check in for today" ) bool claimDailyCheckIn() { return _live.tryClaimDailyCheckIn( _liveRules ).has_value(); }
         FUNCTION( DevCommand = "rpg.idle", Tooltip = "Claim the idle reward at a unix time in seconds" )
-        void claimIdle( int32 unixSeconds ) { _idleTotal += _live.claimIdle( _liveRules, unixSeconds ); }
+        void claimIdleReward( int32 unixSeconds ) { _idleTotal += _live.claimIdle( _liveRules, unixSeconds ); }
 
         // ---- 챕터 · 직업 · 패시브 ----
         [[nodiscard]] FUNCTION( DevCommand = "rpg.hero", Tooltip = "Switch the played character" ) bool switchHero( const hashed_string& id ) { return _story.switchTo( _storyRules, id ); }
         [[nodiscard]] FUNCTION( DevCommand = "rpg.chapter", Tooltip = "Finish the played character's next chapter" ) bool finishChapter() { return _story.completeChapter( _storyRules ).has_value(); }
         [[nodiscard]] FUNCTION( DevCommand = "rpg.chat", Tooltip = "Play the next party chat of the whole party" ) bool playChat();
-        [[nodiscard]] FUNCTION( DevCommand = "rpg.job", Tooltip = "Set the main job" ) bool setMainJob( const hashed_string& id ) { return _job.setMain( _jobRules, id ); }
-        [[nodiscard]] FUNCTION( DevCommand = "rpg.subjob", Tooltip = "Set the sub job" ) bool setSubJob( const hashed_string& id ) { return _job.setSub( _jobRules, id ); }
+        [[nodiscard]] FUNCTION( DevCommand = "rpg.job", Tooltip = "Set the main job" ) bool setMainJob( const hashed_string& id ) { return _job.setMainJob( _jobRules, id ); }
+        [[nodiscard]] FUNCTION( DevCommand = "rpg.subjob", Tooltip = "Set the sub job" ) bool setSecondaryJob( const hashed_string& id ) { return _job.setSecondaryJob( _jobRules, id ); }
         FUNCTION( DevCommand = "rpg.joblevel", Tooltip = "Add levels to the main job" )
         void addJobLevel( int32 levels ) { _job.addLevel( levels ); }
         FUNCTION( DevCommand = "rpg.battle", Tooltip = "Finish a battle with the worn gear passives" )
@@ -80,7 +80,7 @@ namespace sw
         FUNCTION( Watch = "RPG.HasTitle", Tooltip = "1 when the title is held" )
         int32 hasTitle( const hashed_string& id ) const { return _live.hasTitle( id ) ? 1 : 0; }
         FUNCTION( Watch = "RPG.Attendance", Tooltip = "Cumulative check-in days" )
-        int32 getAttendanceDays() const { return _live.getAttendanceDays(); }
+        int32 getCheckInCount() const { return _live.getCheckInCount(); }
         FUNCTION( Watch = "RPG.Idle", Tooltip = "Idle reward collected in total" )
         int32 getIdleTotal() const { return _idleTotal; }
         FUNCTION( Watch = "RPG.Chapters", Tooltip = "Chapters a character finished" )
@@ -92,13 +92,13 @@ namespace sw
         FUNCTION( Watch = "RPG.Owned", Tooltip = "Copies drawn of an entry" )
         int32 getOwned( const hashed_string& id ) const { return _draw.getOwnedCount( id ); }
         FUNCTION( Watch = "RPG.Breakthrough", Tooltip = "Breakthrough level of an entry from duplicates" )
-        int32 getBreakthrough( const hashed_string& id ) const { return _draw.getBreakthrough( _banner, id ); }
+        int32 getLimitBreakLevel( const hashed_string& id ) const { return _draw.getLimitBreakLevel( _banner, id ); }
         FUNCTION( Watch = "RPG.OptionValue", Tooltip = "Value of a rolled gear option (0 when absent)" )
         int32 getOptionValue( const hashed_string& id ) const;
         FUNCTION( Watch = "RPG.Reaction", Tooltip = "1 when the last element hit caused this reaction" )
         int32 isLastReaction( const hashed_string& id ) const { return _lastReaction == id ? 1 : 0; }
         FUNCTION( Watch = "RPG.BurstStage", Tooltip = "Current squad burst stage" )
-        int32 getBurstStage() const { return _burst.getStage(); }
+        int32 getBurstPhase() const { return _burst.getStage(); }
         FUNCTION( Watch = "RPG.FullBurst", Tooltip = "1 while full burst is on" )
         int32 getFullBurst() const { return _burst.isFullBurst() ? 1 : 0; }
         FUNCTION( Watch = "RPG.CoverHP", Tooltip = "Cover hit points" )
@@ -113,7 +113,7 @@ namespace sw
 
     private:
         PROPERTY( Category = "RPG", DisplayName = "Live Rules" )
-        LiveProgressRules _liveRules{};
+        PeriodicProgressRules _liveRules{};
         PROPERTY( Category = "RPG", DisplayName = "Story Rules" )
         StoryRules _storyRules{};
         PROPERTY( Category = "RPG", DisplayName = "Job Rules" )
@@ -138,7 +138,7 @@ namespace sw
         BoundAssetRef<ElementChart> _pChart{};
 
         PROPERTY( RuntimeState )
-        LiveProgress _live{};
+        PeriodicProgress _live{};
         PROPERTY( RuntimeState )
         StoryRoster _story{};
         PROPERTY( RuntimeState )
@@ -146,7 +146,7 @@ namespace sw
         PROPERTY( RuntimeState )
         PassiveLoadout _passive{};
         PROPERTY( RuntimeState )
-        DrawHistory _draw{};
+        GachaState _draw{};
         PROPERTY( RuntimeState )
         vector<RolledOption> _listOption{};
         PROPERTY( RuntimeState )

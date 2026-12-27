@@ -225,7 +225,7 @@ namespace sw
                         bound._value    = term._number;
                         bound._bLiteral = SW_TRUE;
                         // 경계는 float32 로 보관합니다(`PropertyMetadata::_minRange`). 정수 경계는 float32 로 정확히 나타나야 두 형식이 같은 값을 봅니다.
-                        const bool bWholeNumber = std::floor( bound._value ) == bound._value;
+                        const bool bWholeNumber = MathUtil::floor( bound._value ) == bound._value;
                         const bool bExact       = static_cast<float64>( static_cast<float32>( bound._value ) ) == bound._value;
                         if ( bInteger && bWholeNumber == false )
                         {
@@ -341,33 +341,33 @@ namespace sw
                 return {};
             }
 
-            static void appendEnumCanonical( LayoutCanonicalBuilder& out, const ParsedLayoutEnum& enumInfo )
+            static void appendEnumCanonical( LayoutCanonicalBuilder& outValue, const ParsedLayoutEnum& enumInfo )
             {
-                out.appendFormat( "enum{%#;%#;", enumInfo._fullyQualifiedName, enumInfo._underlyingTypeName );
-                out.append( enumInfo._bIsBitFlag == SW_TRUE ? "flags" : "plain" );
+                outValue.appendFormat( "enum{%#;%#;", enumInfo._fullyQualifiedName, enumInfo._underlyingTypeName );
+                outValue.append( enumInfo._bIsBitFlag == SW_TRUE ? "flags" : "plain" );
                 if ( enumInfo._countEnumerator.empty() == false )
-                    out.appendFormat( ";count=%#", enumInfo._countEnumerator );
+                    outValue.appendFormat( ";count=%#", enumInfo._countEnumerator );
                 for ( const ParsedEnumeratorInfo& enumerator : enumInfo._listEnumerator )
                 {
-                    out.appendFormat( ";%#=%#", enumerator._name, static_cast<int64>( enumerator._value ) );
+                    outValue.appendFormat( ";%#=%#", enumerator._name, static_cast<int64>( enumerator._value ) );
                 }
-                out.append( '}' );
+                outValue.append( '}' );
             }
 
-            static void appendFieldHead( LayoutCanonicalBuilder& out, const ParsedPropertyInfo& prop )
+            static void appendFieldHead( LayoutCanonicalBuilder& outValue, const ParsedPropertyInfo& prop )
             {
-                out.appendFormat( "F=%#:%#", prop._memberName, prop._typeName );
+                outValue.appendFormat( "F=%#:%#", prop._memberName, prop._typeName );
                 if ( prop._bIsBitField == SW_TRUE )
-                    out.append( ":bit" );
+                    outValue.append( ":bit" );
                 if ( prop._minRangeExpr._text.empty() == false )
-                    out.appendFormat( ":min=%#", prop._minRangeExpr._text );
+                    outValue.appendFormat( ":min=%#", prop._minRangeExpr._text );
                 if ( prop._maxRangeExpr._text.empty() == false )
-                    out.appendFormat( ":max=%#", prop._maxRangeExpr._text );
+                    outValue.appendFormat( ":max=%#", prop._maxRangeExpr._text );
                 if ( prop._bHasStep == SW_TRUE )
-                    out.appendFormat( ":step=%#", CodeEmit::floatText( static_cast<float64>( prop._step ) ) );
+                    outValue.appendFormat( ":step=%#", CodeEmit::floatText( static_cast<float64>( prop._step ) ) );
                 if ( prop._bHasMaxCount == SW_TRUE )
-                    out.appendFormat( ":maxcount=%#", static_cast<int64>( prop._maxCount ) );
-                out.append( ':' );
+                    outValue.appendFormat( ":maxcount=%#", static_cast<int64>( prop._maxCount ) );
+                outValue.append( ':' );
             }
 
             static LayoutSchemaNode makeInteger( const LayoutSchemaSite& site, const LayoutSchemaBound& minBound, const LayoutSchemaBound& maxBound )
@@ -659,16 +659,16 @@ namespace sw
                     state.markIneligible( prop, "field type was not classified" );
                     return;
                 }
-                const ParsedLayoutType& type     = *prop._layoutType;
-                const ParsedLayoutType& leaf     = type.getLeaf();
-                const LayoutValueKind   leafKind = leaf._kind;
-                const int32             variable = countVariableLengthLevels( type );
-                const bool              bNumeric = leafKind == LayoutValueKind::Integer || leafKind == LayoutValueKind::Float32 || leafKind == LayoutValueKind::Float64 ||
-                                      leafKind == LayoutValueKind::Math;
-                const bool   bHasRange    = prop._minRangeExpr._text.empty() == false || prop._maxRangeExpr._text.empty() == false;
-                const bool   bMath        = leafKind == LayoutValueKind::Math;
-                const size_t elementCount = bMath ? leaf._listMathMember.size() : 1;
-                const bool   bIntegerMath = bMath && leaf._bIntegerMath == SW_TRUE;
+                const ParsedLayoutType& type         = *prop._layoutType;
+                const ParsedLayoutType& leaf         = type.getLeaf();
+                const LayoutValueKind   leafKind     = leaf._kind;
+                const int32             variable     = countVariableLengthLevels( type );
+                const bool              bNumeric     = leafKind == LayoutValueKind::Integer || leafKind == LayoutValueKind::Float32 || leafKind == LayoutValueKind::Float64 ||
+                                                       leafKind == LayoutValueKind::Math;
+                const bool              bHasRange    = prop._minRangeExpr._text.empty() == false || prop._maxRangeExpr._text.empty() == false;
+                const bool              bMath        = leafKind == LayoutValueKind::Math;
+                const size_t            elementCount = bMath ? leaf._listMathMember.size() : 1;
+                const bool              bIntegerMath = bMath && leaf._bIntegerMath == SW_TRUE;
 
                 // 1) 키 검사. 생성 오류입니다
                 const bool bRangeOnNonNumeric = bHasRange && bNumeric == false && leafKind != LayoutValueKind::Ineligible;
@@ -954,10 +954,7 @@ namespace sw
             line.appendFormat( "  LAYOUT schema: not eligible - %#", plan._reason );
         return line.toString();
     }
-} // namespace sw
 
-namespace sw
-{
     LayoutSchemaBound::LayoutSchemaBound() noexcept
         : _text{}
         , _ownerFqn{}
@@ -1027,7 +1024,7 @@ namespace sw
     {
         vector<pair<string, string>>& listDependency = _tables._listDependency;
         const optional<uint32>        found          = VectorUtil::findIndexIf<uint32>( listDependency, [&fqn]( const pair<string, string>& dependency )
-                        { return dependency.second == fqn; } );
+        { return dependency.second == fqn; } );
         if ( found.has_value() )
             return *found;
         listDependency.emplace_back( fieldName, fqn );

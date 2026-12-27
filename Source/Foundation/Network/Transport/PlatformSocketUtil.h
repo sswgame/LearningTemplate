@@ -18,7 +18,7 @@ namespace sw
     {
         Received = 0,
         WouldBlock, ///< 받을 것이 없다
-        Error
+        Error,
     };
 
     /** @brief 일괄 받기의 한 칸입니다. 부른 쪽이 버퍼를 정하고, 받은 뒤 `_from` 과 `_size` 가 채워진다. */
@@ -35,12 +35,9 @@ namespace sw
     enum class UDPPortSharing : uint8
     {
         Exclusive = 0, ///< 이 소켓만 그 포트를 쓴다
-        ReusePort      ///< 리눅스 `SO_REUSEPORT` — 같은 포트의 소켓 여럿에 커널이 4-튜플로 나눠 준다(포트 샤딩의 한 포트 판). 다른 플랫폼은 열지 못한다
+        ReusePort,     ///< 리눅스 `SO_REUSEPORT` — 같은 포트의 소켓 여럿에 커널이 4-튜플로 나눠 준다(포트 샤딩의 한 포트 판). 다른 플랫폼은 열지 못한다
     };
-} // namespace sw
 
-namespace sw
-{
     struct SW_API PlatformSocketUtil
     {
         static constexpr uint64 kInvalidSocket = ~0ull;

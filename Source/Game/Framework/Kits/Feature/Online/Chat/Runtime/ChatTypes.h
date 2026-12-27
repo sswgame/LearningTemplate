@@ -39,7 +39,7 @@ namespace sw
         Rejected        ENUMERATOR( DisplayName = "Message was blocked by the word filter" ), ///< 금칙어이다. 거절 방식일 때 나온다
         TargetOffline   ENUMERATOR( DisplayName = "That player is offline" ),                 ///< 귓속말 상대가 없다
         TooManyChannels ENUMERATOR( DisplayName = "Too many channels" ),
-        Count
+        Count,
     };
 
     /**
@@ -59,12 +59,9 @@ namespace sw
         Custom,
         Whisper,
         Channel, ///< 게임 채널(`channel.<번호 16진>`)의 대화방. 채널 로직만 멤버를 넣는다. 저장 값이라 끝에 더했다
-        Count
+        Count,
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 채팅의 상한 값들입니다. */
     struct ChatLimit
     {
@@ -73,10 +70,7 @@ namespace sw
         static constexpr int32 kMaxHistoryPage   = 50;
         static constexpr int32 kMaxReasonSize    = ServiceReportConstant::kMaxReasonSize; ///< 신고 사유 코드의 상한이다
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 메시지 하나입니다. (보낸 시각, 서버, 서버 안 순번)이 같은 채널 안의 시간 순 정렬 키입니다.
      * @details 알림, 응답, 서버 버스에는 스키마 결합형으로, 저장소의 기록 레코드에는 자기 기술형(A, 채팅 기록 표 `chat_history` 의 레코드 형식)으로 실립니다.
@@ -108,10 +102,7 @@ namespace sw
         /// 이 빌드가 모르는 칸(배포 중 새 빌드가 더한 칸)이다. PROPERTY 가 아니다 — 영속 읽기가 담고 쓰기가 그대로 싣는다(`ServiceRecordUtil`).
         ServiceRecordUnknownFields _unknownProperties{};
     };
-} // namespace sw
 
-namespace sw
-{
     /** @struct ChatChannelID @brief 채널 id 규칙입니다. 언리얼 OSS 의 방 종류 열거처럼 종류가 id 모양을 고르고, 읽기는 종류 표의 모양으로만 한다. */
     struct SW_KIT_API ChatChannelID
     {

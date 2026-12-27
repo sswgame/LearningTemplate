@@ -1,7 +1,7 @@
 /**
  * @file IHubServer.h
  * @brief 허브의 서버 · 클라이언트 망 잇기입니다 — 반사 함수 호출(`RemoteCall`)로 행동을 서버에 청하고, MMO 복제(`MMOReplicator`)로 근처의 짐승 · 버섯 · 아바타를 받습니다.
- * @details - 세션 대상: 연결마다 `HubAvatarAgent` 하나가 양쪽의 id 0 이다(언리얼 PlayerController 자리). 클라이언트는 `Server` 함수(공격 · 채집 · 파티)를 부르고,
+ * @details - 세션 대상: 연결마다 `HubPlayerController` 하나가 양쪽의 id 0 이다(언리얼 PlayerController 자리). 클라이언트는 `Server` 함수(공격 · 채집 · 파티)를 부르고,
  *            서버는 그 결과와 진행을 `Client` 함수로 알린다. 행동의 판정은 서버의 `HubSimulation` 가 한다 — 클라이언트는 결과를 보여 줄 뿐이다.
  *          - 검증 짝(`validate*`)은 지어낸 번호 · 자기 초대 같은 조작만 거른다(실패하면 연결을 끊는다). 사거리 · 재사용 대기 같은 게임 규칙은 결과로 알린다.
  *          - 계정: 접속 인증기의 주체(`INetPeers::getConnectionPrincipal`, 게임 접속 티켓의 계정)만 쓴다. 주체가 없는 연결(자격 없이 붙은)은 경고하고 끊는다.
@@ -38,7 +38,7 @@ namespace sw
      * @details 같은 형식이 양쪽에 있다(언리얼 PlayerController 처럼). `Server` 함수 몸은 서버에서만, `Client` 함수 몸은 클라이언트에서만 불린다(`RemoteCall` 이 역할로 막는다).
      */
     REFLECT()
-    struct HubAvatarAgent
+    struct HubPlayerController
     {
         REFLECT_BODY();
 
@@ -64,11 +64,11 @@ namespace sw
         PROPERTY()
         int32 _resultCount{ 0 };
         PROPERTY()
-        uint32 _attackReadyTick{ 0 }; ///< 다음 공격을 받아 주는 월드 서버 틱(`SceneNetLinkSubsystem::getServerClock`)
+        uint32 _attackReadyTick{ 0 }; ///< 다음 공격을 받아 주는 월드 서버 틱(`SceneNetContextSubsystem::getServerClock`)
 
-        HubSimulation*                                     _pWorld{ nullptr };                               ///< 서버 — 판정하는 허브. 클라이언트는 비어 있다
-        Delegate<void( HubAvatarAgent&, HubActionResult )> _onAction{};                                      ///< 서버 — 판정을 알릴 곳(서버 링크)
-        int32                                              _connectionID{ constant::invalid_index::kInt32 }; ///< 서버 — 이 객체의 연결
+        HubSimulation*                                          _pWorld{ nullptr };                               ///< 서버 — 판정하는 허브. 클라이언트는 비어 있다
+        Delegate<void( HubPlayerController&, HubActionResult )> _onAction{};                                      ///< 서버 — 판정을 알릴 곳(서버 링크)
+        int32                                                   _connectionID{ constant::invalid_index::kInt32 }; ///< 서버 — 이 객체의 연결
 
         /** @brief 짐승 하나를 칩니다. */
         FUNCTION( Server, Reliable, Validate )
@@ -107,10 +107,7 @@ namespace sw
         FUNCTION( Client, Reliable )
         void receiveActionResult( HubActionResult result, uint32 attackReadyTick );
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 복제 객체의 종류 번호입니다(서버가 올리고 클라이언트 보기가 가른다). */
     struct HubNetObjectType
     {
@@ -169,10 +166,7 @@ namespace sw
         /** @brief 허브를 세우고 라우터에 답니다. 진행 저장소는 전용 서버의 온라인 조립 저장소다. 세우지 못하면 오류를 남기고 비어 있습니다. */
         [[nodiscard]] virtual unique_ptr<IHubServer> createServer( INetPeers& peers, NetMessageRouter& router, const HubRules& rules, const StreamingCellGridDef& gridDef ) = 0;
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class HubClientLink
      * @brief 클라이언트 쪽입니다. 세션 대상(id 0)에 서버가 알린 진행이 쌓이고, 행동은 `Server` 함수 호출로 청합니다.
@@ -193,12 +187,12 @@ namespace sw
         /** @brief 세션 대상의 `Server` 함수를 부릅니다. 보내지 못하면 0 입니다(`RemoteCallClient::callServer`). */
         uint32 callServerFunction( string_view functionName, const vector<ReflectedValue>& listArgument );
 
-        bool                  isActive() const { return _bActive != SW_FALSE; }
-        const HubAvatarAgent& getAgent() const { return _agent; }
-        const MMOClientView&  getView() const { return _view; }
+        bool                       isActive() const { return _bActive != SW_FALSE; }
+        const HubPlayerController& getPlayerController() const { return _agent; }
+        const MMOClientView&       getView() const { return _view; }
 
     private:
-        HubAvatarAgent                 _agent;
+        HubPlayerController            _agent;
         RemoteCallClient               _remoteCalls;
         MMOClientView                  _view;
         vector<RemoteCallRejectedBody> _listRejectScratch;

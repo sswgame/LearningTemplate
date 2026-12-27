@@ -4,6 +4,7 @@
 # ==============================================================================
 
 include("${CMAKE_CURRENT_LIST_DIR}/../Config/Log.cmake")
+include("${CMAKE_CURRENT_LIST_DIR}/../Config/CMakeUtility.cmake")
 
 # ------------------------------------------------------------------------------
 # 이 구성이 일부러 짓지 않는 소스 — 빼는 자리가 적는 목록(`SW_EXCLUDED_SOURCES`)
@@ -12,17 +13,17 @@ include("${CMAKE_CURRENT_LIST_DIR}/../Config/Log.cmake")
 # `sw_remove_excluded_sources`), 리플렉션 훑기와 `sw_require_built_sources` 가 이 목록을 읽는다.
 # **다른 타겟으로 옮겨 짓는 것(키트 폴더 · RHI 모듈)은 적지 않는다** — 지어지지 않으면 게이트가 잡아야 한다.
 # ------------------------------------------------------------------------------
-include("${CMAKE_CURRENT_LIST_DIR}/PlatformFolders.cmake")
+include("${CMAKE_CURRENT_LIST_DIR}/../Config/TargetPlatform.cmake") # sw_get_excluded_platform_patterns
 include("${CMAKE_CURRENT_LIST_DIR}/SourceFolderTable.cmake")
 
-set(SW_DEV_FOLDER_TABLE "${CMAKE_SOURCE_DIR}/Config/Rules/Build/DevFolders.json")
-set(SW_TARGET_FOLDER_TABLE "${CMAKE_SOURCE_DIR}/Config/Rules/Build/TargetFolders.json")
+set(SW_DEV_FOLDER_TABLE "${CMAKE_SOURCE_DIR}/Config/Build/DevFolders.json")
+set(SW_TARGET_FOLDER_TABLE "${CMAKE_SOURCE_DIR}/Config/Build/TargetFolders.json")
 set_property(DIRECTORY "${CMAKE_SOURCE_DIR}" APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${SW_DEV_FOLDER_TABLE}" "${SW_TARGET_FOLDER_TABLE}")
 
 # 배포 구성이 짓지 않는 개발 전용 단위 폴더(`Dev/` — 호스트의 개발 계층 · 서버 개발 조종 · 에디터 모듈 개발 경로). 테스트는 여기 없다 — 배포 구성은 `Test/` 뿌리를 훑지 않는다(SourceTree.cmake).
 # 파일 이름 꼬리로 빼지 않는다: 개발 명령 · 캐시 리로드 · 온라인 개발 대체물은 기능 파일에 두고 등록 매크로가 배포에서 등록하지 않는다(`docs/agents/CppStyle.md "Build configuration switches"`).
 #
-# `Dev/` 는 아무 폴더에나 붙는 패턴이 아니라 표(`Config/Rules/Build/DevFolders.json`)에 적은 자리만이다 — 예전 `/Dev/` 한 줄은 어디든 `Dev/` 를 만들면 배포에서 빠지는
+# `Dev/` 는 아무 폴더에나 붙는 패턴이 아니라 표(`Config/Build/DevFolders.json`)에 적은 자리만이다 — 예전 `/Dev/` 한 줄은 어디든 `Dev/` 를 만들면 배포에서 빠지는
 # 편의라 개발 기능이 DevTools 대신 엔진 곳곳에 쌓였다. 표 밖 `Source/` 의 `Dev/` 폴더는 린트 `folder-layout` 이 멈춘다. 언리얼이 개발 코드를 Developer 모듈 단위로만 빼는 자리다.
 sw_read_source_folder_table("${SW_DEV_FOLDER_TABLE}" _devFolderAllowed Dev "/" dev_folder_patterns)
 set(SW_DEV_ONLY_SOURCE_PATTERNS ${dev_folder_patterns})
@@ -35,7 +36,7 @@ set(SW_DEV_ONLY_SOURCE_PATTERNS ${dev_folder_patterns})
 sw_read_source_folder_table("${SW_TARGET_FOLDER_TABLE}" _clientOnlyFolders Client "/" SW_CLIENT_ONLY_SOURCE_PATTERNS)
 sw_read_source_folder_table("${SW_TARGET_FOLDER_TABLE}" _serverOnlyFolders Server "/" SW_SERVER_ONLY_SOURCE_PATTERNS)
 
-# 전용 서버가 통째로 짓지 않는 엔진 폴더(`Source/Engine/` 기준) — 같은 표의 `_serverExcludedEngineFolders`. 타깃 경계(`Scripts/common/target_rules.py`)도 이 칸으로 헤더를 막는다.
+# 전용 서버가 통째로 짓지 않는 엔진 폴더(`Source/Engine/` 기준) — 같은 표의 `_serverExcludedEngineFolders`. 타깃 경계(`Scripts/common/layer_rules.py`)도 이 칸으로 헤더를 막는다.
 # 칸이 없거나 비었으면 멈춘다(빈 목록이면 서버가 렌더러를 조용히 짓는다). 줄이 가리키는 폴더가 있는지는 린트 `folder-layout` 이 본다.
 sw_require_json_value(engine_folder_count "${SW_TARGET_FOLDER_TABLE}" LENGTH _serverExcludedEngineFolders)
 if(engine_folder_count EQUAL 0)
@@ -53,7 +54,7 @@ endforeach()
 
 # 이 타깃이 짓지 않는 Engine 폴더. Engine 은 그 폴더의 소스 · 리플렉션 헤더를 빼고(Source/Engine/CMakeLists.txt), 헤더는 타깃 가드 `serverbuild`(린트 `layers`)가 막는다.
 # 전용 서버는 그리지도 화면을 띄우지도 소리를 내지도 않는다 — 렌더러는 `IEngineRenderer`, 런타임 UI 는 `IEngineUI`, 오디오는 `IEngineAudio` ·
-# `ISoundPlayer` · `IVoiceDecoder` 와 게임 코드의 창구(주인 폴더의 `Interface/`)로만 이어진다. 언리얼 데디케이티드 서버는 오디오 모듈을 싣고
+# `ISoundPlayer` · `IMonoAudioDecoder` 와 게임 코드의 창구(주인 폴더의 `Interface/`)로만 이어진다. 언리얼 데디케이티드 서버는 오디오 모듈을 싣고
 # 장치만 만들지 않는다 — 여기는 코드를 싣지 않는다. Windows 서버는 Win32 창 · 입력을 그대로 짓는다(user32 는 모든 Windows Server 에 있다).
 set(SW_EXCLUDED_ENGINE_FOLDERS "")
 if(SW_TARGET_TYPE STREQUAL "Server")
@@ -64,7 +65,7 @@ endif()
 # 전용 서버 구성의 표(아래)와 클라이언트 전용 형식 표(Source/Host/Server/CMakeLists.txt — Game 구성의 Server 도 만든다)가 이 목록 하나를 읽는다.
 set(SW_SERVER_EXCLUDED_SOURCE_PATTERNS ${SW_CLIENT_ONLY_SOURCE_PATTERNS})
 # 그 폴더의 `Interface/`(서버가 보는 창구, FolderLayout 4 절)는 서버도 짓는다. CMake 정규식에는 부정 전방 탐색이 없어 "바로 아래 파일이거나 이름이
-# `Interface` 가 아닌 하위 폴더" 를 글자마다 갈라 적는다. 판정 짝은 `Scripts/common/target_rules.py` 의 `is_blocked_by` 다.
+# `Interface` 가 아닌 하위 폴더" 를 글자마다 갈라 적는다. 판정 짝은 `Scripts/common/layer_rules.py` 의 `is_blocked_by` 다.
 set(not_interface_path "([^/]+$|[^I/][^/]*/|I[^n/][^/]*/|In[^t/][^/]*/|Int[^e/][^/]*/|Inte[^r/][^/]*/|Inter[^f/][^/]*/|Interf[^a/][^/]*/|Interfa[^c/][^/]*/|Interfac[^e/][^/]*/|Interface[^/]+/)")
 foreach(engine_folder IN LISTS SW_SERVER_EXCLUDED_ENGINE_FOLDERS)
 	list(APPEND SW_SERVER_EXCLUDED_SOURCE_PATTERNS "/Source/Engine/${engine_folder}/${not_interface_path}")
@@ -129,26 +130,10 @@ function(sw_remove_excluded_sources LIST_VAR)
 endfunction()
 
 # 목록 변수 LIST_VAR(절대 경로)에서 이 구성이 짓지 않는 소스(표 SW_EXCLUDED_SOURCE_PATTERNS)를 빼고 "이 구성이 짓지 않는 소스" 로 적는다.
-# 소스를 트리째 모으는 타깃(Core · Engine · DevTools · ModuleManager · App · Server · GameFramework · 모듈 라이브러리)이 모두 이 함수 하나를 지난다.
+# 소스를 트리째 모으는 타깃(Core · Engine · DevTools · GameHost · App · Server · GameFramework · 모듈 라이브러리)이 모두 이 함수 하나를 지난다.
 function(sw_filter_configuration_sources LIST_VAR)
 	sw_remove_excluded_sources(${LIST_VAR} ${SW_EXCLUDED_SOURCE_PATTERNS})
 	set(${LIST_VAR} "${${LIST_VAR}}" PARENT_SCOPE)
-endfunction()
-
-# 타깃 TARGET_NAME 의 SOURCES 가운데 .c · .cpp 를 절대 경로(정규화)로 OUT_VAR 에 담는다. 생성기 식(`$<…>`)은 뺀다.
-function(sw_get_target_compiled_sources_internal OUT_VAR TARGET_NAME)
-	set(list_source_path "")
-	get_target_property(list_source ${TARGET_NAME} SOURCES)
-	if(list_source)
-		get_target_property(target_source_dir ${TARGET_NAME} SOURCE_DIR)
-		list(FILTER list_source INCLUDE REGEX "\\.(c|cpp)$")
-		list(FILTER list_source EXCLUDE REGEX "^\\$<")
-		foreach(source IN LISTS list_source)
-			cmake_path(ABSOLUTE_PATH source BASE_DIRECTORY "${target_source_dir}" NORMALIZE OUTPUT_VARIABLE source_path)
-			list(APPEND list_source_path "${source_path}")
-		endforeach()
-	endif()
-	set(${OUT_VAR} ${list_source_path} PARENT_SCOPE)
 endfunction()
 
 # 걸린 파일(ARGN)마다 "<타깃>: <경로> (REASON)" 줄을 부른 쪽의 list_violation 에 더한다. 타깃의 소스는 부른 쪽의 list_target · list_source_of_<타깃> 을 본다.
@@ -178,7 +163,7 @@ function(sw_require_built_sources)
 	sw_get_all_targets(list_target)
 	set(list_all "")
 	foreach(target IN LISTS list_target)
-		sw_get_target_compiled_sources_internal(list_source_of_${target} ${target})
+		sw_get_target_compiled_sources(list_source_of_${target} ${target})
 		list(APPEND list_all ${list_source_of_${target}})
 	endforeach()
 	list(REMOVE_DUPLICATES list_all)

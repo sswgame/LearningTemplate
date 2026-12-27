@@ -30,7 +30,7 @@ namespace sw
             static constexpr float32 kAheadPriority = 100.0f; ///< 빨간 껍질은 바로 앞 순위의 차를 먼저 잡는다
 
             /** @brief 차 한 대입니다. 경기 걸음 @p raceStep 보다 뒤인 걸음은 거절한다(`getElapsedSince` 가 멈추는 값이다). */
-            static void serializeRacer( StateIO& io, int32 racerCount, const KartTrack* pTrack, KartStep raceStep, KartRacer& kart )
+            static void serializeRacer( StateIO& io, int32 racerCount, const KartTrack* pTrack, KartStepCount raceStep, KartRacer& kart )
             {
                 int32 driftSide = kart._ai.getDriftSide();
                 io.value( kart._motor );
@@ -42,7 +42,7 @@ namespace sw
                 io.flag( kart._input._vehicle._bJumpPressed );
                 io.flag( kart._input._bUseItem );
                 io.flag( kart._input._bGuardItem );
-                if ( io.check( -1 <= driftSide && driftSide <= 1 ) == false )
+                if ( io.validate( -1 <= driftSide && driftSide <= 1 ) == false )
                     return;
                 if ( io.isReading() )
                     kart._ai.setDriftSide( driftSide );
@@ -63,6 +63,7 @@ namespace sw
                 io.value( kart._throttleTime );
                 io.value( kart._slipstreamCount );
                 io.value( kart._startBoostCount );
+                io.value( kart._spinBoostCount );
                 io.value( kart._coinScale );
                 io.value( kart._coinCount );
                 io.value( kart._lastCoin );
@@ -78,21 +79,21 @@ namespace sw
                 io.flag( kart._bEliminated );
                 if ( io.isWriting() )
                     return;
-                io.check( 0 <= kart._place && kart._place <= racerCount && 0 <= kart._finishPlace && kart._finishPlace <= racerCount && 0 <= kart._balloonCount );
+                io.validate( 0 <= kart._place && kart._place <= racerCount && 0 <= kart._finishPlace && kart._finishPlace <= racerCount && 0 <= kart._balloonCount );
                 // 체크포인트 수는 문 번호로 바로 쓰인다(`computeProgress`). 트랙 데이터가 바뀐 세이브면 문 밖을 읽는다.
-                io.check( 0 <= kart._nextCheckpoint && kart._nextCheckpoint <= pTrack->getCheckpointCount() && 0 <= kart._lap && kart._lap <= pTrack->getLapCount() + 1 );
+                io.validate( 0 <= kart._nextCheckpoint && kart._nextCheckpoint <= pTrack->getCheckpointCount() && 0 <= kart._lap && kart._lap <= pTrack->getLapCount() + 1 );
                 // 비교는 NaN 에서 거짓이다. 기록이 NaN 이면 최고 기록이 줄줄이 깨진다.
                 const auto isRecord = []( const optional<float32>& record )
                 { return record.has_value() == false || 0.0f <= *record; };
-                const auto isReached = [raceStep]( const optional<KartStep>& step )
+                const auto isReached = [raceStep]( const optional<KartStepCount>& step )
                 { return step.has_value() == false || *step <= raceStep; };
-                io.check( isRecord( kart._bestLapTime ) && isRecord( kart._finishTime ) && kart._speedScale > 0.0f );
-                io.check( kart._lapStartStep <= raceStep && isReached( kart._wrongWaySince ) && isReached( kart._itemTakenStep ) );
+                io.validate( isRecord( kart._bestLapTime ) && isRecord( kart._finishTime ) && kart._speedScale > 0.0f );
+                io.validate( kart._lapStartStep <= raceStep && isReached( kart._wrongWaySince ) && isReached( kart._itemTakenStep ) );
                 // 바퀴를 뒤로 지우면 이번 바퀴 시작에서 마친 바퀴의 걸음을 뺀다. 합이 시작 걸음을 넘으면 0 아래로 돈다.
                 uint64 remaining = kart._lapStartStep.getTicks();
                 for ( const uint64 lapStepCount : kart._listLapStepCount )
                 {
-                    if ( io.check( lapStepCount <= remaining ) == false )
+                    if ( io.validate( lapStepCount <= remaining ) == false )
                         return;
                     remaining -= lapStepCount;
                 }
@@ -113,7 +114,7 @@ namespace sw
         {
         }
 
-        bool findTargetPoint( const ProjectileState& projectile, float3& outPoint ) const override
+        bool tryGetTargetPoint( const ProjectileState& projectile, float3& outPoint ) const override
         {
             if ( VectorUtil::isValidIndex( _race._listRacer, projectile._target.toIndex() ) == false )
                 return false;
@@ -152,10 +153,7 @@ namespace sw
     private:
         const KartRace& _race;
     };
-} // namespace sw
 
-namespace sw
-{
     KartRace::KartRace()
         : _listRacer{}
         , _eventBuffer{}
@@ -205,7 +203,7 @@ namespace sw
         _listItemBoxTimer.resize( track.getItemBoxPositions().size() );
         _pGhost     = nullptr;
         _ghostRacer = constant::invalid_index::kInt32;
-        _raceStep   = KartStep{};
+        _raceStep   = KartStepCount{};
         _countdown.clear();
         _bestLapTime.reset();
         _firstFinishStep.reset();
@@ -296,7 +294,7 @@ namespace sw
             startGhostRecording( _ghostRacer, *_pGhost );
         _phase = MatchPhase::Warmup;
         _countdown.start( _settings._countdown );
-        _raceStep = KartStep{};
+        _raceStep = KartStepCount{};
         updatePlaces();
         if ( _countdown.isActive() == false )
         {
@@ -322,7 +320,7 @@ namespace sw
 
     int32 KartRace::update( GameSeconds frameTime )
     {
-        const int32 stepCount = _timer.consume( frameTime );
+        const int32 stepCount = _timer.consume( frameTime ).getCount();
         for ( int32 stepIndex = 0; stepIndex < stepCount; ++stepIndex )
         {
             step();
@@ -484,10 +482,10 @@ namespace sw
         }
     }
 
-    KinematicVehicleInput KartRace::resolveInput( int32 racer, bool& outUseItem )
+    KinematicVehicleInput KartRace::resolveInput( int32 racer, bool& outbUseItem )
     {
         KartRacer& kart = _listRacer[static_cast<size_t>( racer )];
-        outUseItem      = false;
+        outbUseItem     = false;
         const bool bOut = isBattle() && kart._bFinished == SW_TRUE; // 빠진 차는 선다
         if ( bOut || kart._spinTime.isActive() )
         {
@@ -509,12 +507,12 @@ namespace sw
                 context._gapAhead = _listRacer[static_cast<size_t>( *ahead )]._progress - kart._progress;
             if ( behind.has_value() )
                 context._gapBehind = kart._progress - _listRacer[static_cast<size_t>( *behind )]._progress;
-            outUseItem = kart._ai.shouldUseItem( context );
+            outbUseItem = kart._ai.shouldUseItem( context );
             return kart._ai.computeInput( *_pTrack, kart._motor, kart._distance );
         }
         // 사람은 양자화한 입력으로 달린다(고스트와 락스텝이 같은 경로를 내게 하려는 것이다).
         const KinematicVehicleInput input   = KartGhost::quantizeInput( kart._input._vehicle );
-        outUseItem                          = kart._input._bUseItem != SW_FALSE;
+        outbUseItem                         = kart._input._bUseItem != SW_FALSE;
         kart._input._vehicle._bBoostPressed = SW_FALSE;
         kart._input._vehicle._bJumpPressed  = SW_FALSE;
         kart._input._bUseItem               = SW_FALSE;
@@ -532,7 +530,7 @@ namespace sw
         const int32 checkpointCount = _pTrack->getCheckpointCount();
         // 한 걸음에 여러 문을 지날 수 있다(가까이 놓인 문, 같은 자리의 문). 하나만 세면 뒤의 문은 다시 지날 길이 없어 그 바퀴를 끝낼 수 없다.
         bool       bPassedForward  = false;
-        const auto passCheckpoints = [&]()
+        const auto passCheckpoints = [&]
         {
             while ( kart._nextCheckpoint < checkpointCount && _pTrack->computeGateCrossing( kart._nextCheckpoint + 1, kart._previousPosition, position ) > 0 )
             {
@@ -570,7 +568,7 @@ namespace sw
             if ( kart._listLapStepCount.empty() == false && kart._lap >= 1 )
             {
                 // 지운 바퀴의 시작으로 돌아간다. 마친 바퀴들의 걸음 합은 그 바퀴를 연 걸음을 넘지 않는다.
-                kart._lapStartStep = KartStep{ kart._lapStartStep.getTicks() - kart._listLapStepCount.back() };
+                kart._lapStartStep = KartStepCount{ kart._lapStartStep.getTicks() - kart._listLapStepCount.back() };
                 kart._listLapStepCount.pop_back();
                 kart._bestLapTime.reset();
                 for ( const uint64 lapStepCount : kart._listLapStepCount )
@@ -762,8 +760,10 @@ namespace sw
                 for ( KartRacer* const pKart : { &left, &right } )
                 {
                     const KartSurfaceZoneDef* const pZone = _pTrack->findZoneAt( pKart->_motor.getPosition(), KartZoneKind::AntiGravity );
-                    if ( pZone != nullptr && pKart->_motor.isBoosting() == false )
-                        boostKart( *pKart, pZone->_spinBoost );
+                    if ( pZone == nullptr || pKart->_motor.isBoosting() )
+                        continue;
+                    boostKart( *pKart, pZone->_spinBoost );
+                    ++pKart->_spinBoostCount;
                 }
             }
         }
@@ -866,7 +866,7 @@ namespace sw
             }
             case KartItemKind::RedShell:
             {
-                projectile._target = ProjectileTargetID::fromIndex( pickRedShellTarget( racer ) ); // 못 고르면 곧게 나간다
+                projectile._target = ProjectileTargetID::fromIndex( pickHomingShellTarget( racer ) ); // 못 고르면 곧게 나간다
                 (void)_projectiles.spawn( projectile );
                 break;
             }
@@ -901,7 +901,7 @@ namespace sw
         return nullopt;
     }
 
-    optional<int32> KartRace::pickRedShellTarget( int32 owner ) const
+    optional<int32> KartRace::pickHomingShellTarget( int32 owner ) const
     {
         // 기반 록온: 앞쪽 원뿔 안의 차를 고르되, 바로 앞 순위의 차에 큰 우선도를 준다(없으면 원뿔 안에서 가장 좋은 차, 그것도 없으면 곧게 나간다).
         const KartRacer&        shooter = _listRacer[static_cast<size_t>( owner )];
@@ -932,7 +932,7 @@ namespace sw
         if ( _items.has_value() == false )
             return;
         // 걸음 전: 카탈로그에서 빠진 아이템은 끝내고, 1등 공격은 항상 지금의 1등을 쫓는다.
-        for ( ProjectileState& projectile : _projectiles.accessProjectiles() )
+        for ( ProjectileState& projectile : _projectiles.getMutableProjectiles() )
         {
             const KartItemFragment* pItem = findKartItem( projectile._defID );
             if ( pItem == nullptr )
@@ -947,7 +947,7 @@ namespace sw
         const vector<ProjectileEvent>& listEvent = _projectiles.step( deltaTime, query );
 
         // 걸음 뒤: 날아가는 아이템은 트랙 높이를 따르고(바나나는 놓인 자리), 맞은 아이템은 효과를 준다.
-        for ( ProjectileState& projectile : _projectiles.accessProjectiles() )
+        for ( ProjectileState& projectile : _projectiles.getMutableProjectiles() )
         {
             if ( projectile._velocity.getLengthSquared() > 0.0f )
                 projectile._position._y = _pTrack->sampleHeight( projectile._position._x, projectile._position._z );
@@ -1171,7 +1171,7 @@ namespace sw
 
     void KartRace::pollEvents( vector<KartRaceEvent>& outListEvent )
     {
-        _eventBuffer.moveAllTo( outListEvent );
+        _eventBuffer.takeAll( outListEvent );
     }
 
     void KartRace::serializeState( StateIO& io )
@@ -1183,17 +1183,17 @@ namespace sw
         if ( io.isReading() && io.isOk() )
         {
             // 첫 결승이 경기 걸음보다 뒤면 시한 셈이 멈춘다. 순위 · 들어온 수의 상한은 차 수가 정한다.
-            io.check( _listItemBoxTimer.size() == savedBoxCount && ( _listPlaceOrder.empty() || _listPlaceOrder.size() == static_cast<size_t>( racerCount ) ) &&
-                      ( _firstFinishStep.has_value() == false || *_firstFinishStep <= _raceStep ) && getFinishedCount() <= racerCount );
+            io.validate( _listItemBoxTimer.size() == savedBoxCount && ( _listPlaceOrder.empty() || _listPlaceOrder.size() == static_cast<size_t>( racerCount ) ) &&
+                         ( _firstFinishStep.has_value() == false || *_firstFinishStep <= _raceStep ) && getFinishedCount() <= racerCount );
             for ( const int32 racer : _listPlaceOrder )
             {
-                io.check( racer < racerCount );
+                io.validate( racer < racerCount );
             }
             for ( const ProjectileState& projectile : _projectiles.getProjectiles() )
             {
                 // 아이템 종류는 정의 id 가 정한다(빈 id 는 아이템이 아니다).
-                io.check( projectile._defID.empty() == false && isKnownItem( projectile._defID ) && -1 <= projectile._owner.toIndex() && projectile._owner.toIndex() < racerCount && -1 <= projectile._target.toIndex() &&
-                          projectile._target.toIndex() < racerCount );
+                io.validate( projectile._defID.empty() == false && isKnownItem( projectile._defID ) && -1 <= projectile._owner.toIndex() && projectile._owner.toIndex() < racerCount && -1 <= projectile._target.toIndex() &&
+                             projectile._target.toIndex() < racerCount );
             }
         }
         io.expect( static_cast<uint32>( _listRacer.size() ) );
@@ -1204,7 +1204,7 @@ namespace sw
             KartRaceInternal::serializeRacer( io, racerCount, _pTrack, _raceStep, kart );
             if ( io.isWriting() )
                 continue;
-            if ( io.isOk() == false || io.check( isKnownItem( kart._itemID ) ) == false )
+            if ( io.isOk() == false || io.validate( isKnownItem( kart._itemID ) ) == false )
                 return;
             // 러버밴딩 배율이 바꾼 최고 속도를 기본 설정에서 다시 계산한다.
             kart.applySpeedScale();
@@ -1228,10 +1228,7 @@ namespace sw
         event._time  = time;
         _eventBuffer.push( event );
     }
-} // namespace sw
 
-namespace sw
-{
     namespace
     {
         struct KartGhostInternal
@@ -1249,10 +1246,7 @@ namespace sw
             static float32 decodeAxis( int8 value ) { return static_cast<float32>( value ) / kAxisScale; }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     KartGhost::KartGhost()
         : _listFrame{}
         , _listBoost{}
@@ -1475,7 +1469,7 @@ namespace sw
 
     int32 KartGhostPlayer::advance( GameSeconds frameTime )
     {
-        const int32 stepCount = _timer.consume( frameTime );
+        const int32 stepCount = _timer.consume( frameTime ).getCount();
         int32       stepped   = 0;
         for ( int32 stepIndex = 0; stepIndex < stepCount; ++stepIndex )
         {

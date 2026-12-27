@@ -26,10 +26,7 @@ namespace sw
             return MathUtil::lerp( current, target, MathUtil::saturate( speed * deltaTime ) );
         }
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     HealthBarComponent::HealthBarComponent( GameObject& owner )
         : Component{ owner }
         , _spawnRatio{ 0.0f }
@@ -115,7 +112,7 @@ namespace sw
             scheduleRefresh();
     }
 
-    void HealthBarComponent::onPropertyChanged( hashed_string propertyName )
+    void HealthBarComponent::onPropertyChanged( PropertyName propertyName )
     {
         Component::onPropertyChanged( propertyName );
         if ( hasBegunPlay() )

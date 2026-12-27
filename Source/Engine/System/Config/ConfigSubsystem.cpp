@@ -13,7 +13,6 @@
 #include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Data/Content/AssetPaths.h"
 #include "Engine/Data/Serialization/Format/SchemaOrphanValue.h"
-#include "Engine/Data/Serialization/JSON/JSONDocument.h"
 #include "Engine/Data/Serialization/Serializer/JSONSerializer.h"
 #include "Engine/Data/Serialization/Serializer/PropertyConstraints.h"
 #include "Engine/Data/Serialization/Serializer/ReloadResult.h"
@@ -22,51 +21,16 @@
 #include "Engine/System/Config/EngineConfig.h"
 #include "Engine/System/Config/GameConfig.h"
 #include "Engine/System/Config/GameSelection.h"
-#include "Engine/System/Config/PlatformConfigOverride.h"
+#include "Engine/System/Config/Serialization/ConfigText.h"
+#include "Engine/System/Config/Serialization/PlatformConfigOverride.h"
 
 #include "sw/config/ConfigConstants.h"
+#include "sw/config/ScriptReadMembers/GameConfig.gen.h" // 스크립트가 쓰는 멤버 이름을 바꾸면 여기서 컴파일이 멈춘다
 #include "sw/config/ShippingGameDefaults.h"
 #include "sw/config/ShippingHostDefaults.h"
 
 #include "Foundation/Reflection/PropertyMetadata.h"
 #include "Foundation/Reflection/ReflectionValidation.h"
-
-namespace sw
-{
-    namespace
-    {
-        /** @brief @p fileObject 의 키마다 두 쪽 값이 같은 JSON 이면 경로를 담습니다. 파일 쪽이 객체면 안으로 들어간다(구조체 칸). */
-        void collectEqualMembers( const JSONValue& fileObject, const JSONValue& left, const JSONValue& right, const string& prefix,
-                                  vector<string>& outListKey )
-        {
-            for ( const string& key : fileObject.getMemberNames() )
-            {
-                StringBuilder<constant::buffer::kMax256> pathBuilder;
-                if ( prefix.empty() == false )
-                    pathBuilder.appendFormat( "%#.", prefix );
-                pathBuilder.append( key );
-                const string    path       = pathBuilder.toString();
-                const JSONValue fileValue  = fileObject.get( key );
-                const JSONValue leftValue  = left.get( key );
-                const JSONValue rightValue = right.get( key );
-                if ( leftValue.isValid() == false || rightValue.isValid() == false )
-                    continue;
-                const bool bRecurseIntoMembers = fileValue.isObject() && leftValue.isObject() && rightValue.isObject() && fileValue.getMemberNames().empty() == false;
-                if ( bRecurseIntoMembers )
-                {
-                    collectEqualMembers( fileValue, leftValue, rightValue, path, outListKey );
-                    continue;
-                }
-                // 글로 못 쓰는 값(잘못된 UTF-8)은 같다고 보지 않는다 - 같은 키로 모이면 파일에서 지워진다.
-                const expected<string> leftText  = leftValue.dump();
-                const expected<string> rightText = rightValue.dump();
-                const bool             bBothText = leftText.has_value() && rightText.has_value();
-                if ( bBothText && *leftText == *rightText )
-                    outListKey.push_back( path );
-            }
-        }
-    } // namespace
-} // namespace sw
 
 // 언리얼 스케일러빌리티 그룹(`sg.*`) · 유니티 품질 단계 자리. 기본 단계 high 는 바탕 값 그대로다. 사용자 옵션 `graphics.renderQuality` 가 값을 넣고(명령줄이 이긴다),
 // 바뀌면 엔진 설정을 제자리에서 다시 읽는다(`ConfigSubsystem::applyRenderQuality`).
@@ -85,21 +49,21 @@ namespace sw
         // 그 위에 고른 품질 단계(`RenderQualityOverride`, `gv_renderQuality`)가 선다 — 디스크 구성은 단계 표 파일, 정적 구성은 구운 표.
         const string       qualityTier  = gv_renderQuality.get();
         const ConfigSource engineSource = build::kStaticModules
-                                            ? ConfigSource::baked( shipping_host::kEngineConfigJSON, shipping_host::kEngineConfigPlatformOverrideJSON )
+                                            ? ConfigSource::makeFromBaked( shipping_host::kEngineConfigJSON, shipping_host::kEngineConfigPlatformOverrideJSON )
                                                   .withRenderQuality( shipping_host::kRenderQualityJSON, qualityTier )
-                                            : ConfigSource::disk( config::kFileRuntimeEngineConfig, PlatformConfigOverride::makeEngineConfigPath() )
+                                            : ConfigSource::makeFromDisk( config::kFileRuntimeEngineConfig, PlatformConfigOverride::makeEngineConfigPath() )
                                                   .withRenderQuality( config::kFileRuntimeRenderQuality, qualityTier );
         if ( loadEngineConfig( engineSource ) == nullptr )
             return SubsystemInitResult::Failed;
         // 사용자 설정이 기동 때 저장값을 넣거나 메뉴 · 콘솔이 바꾸면 그 자리에서 다시 읽는다.
-        GlobalVariableInfo* const pRenderQualityVariable = engine::getSubsystem<GlobalVariableManager>().findVariable( "gv_renderQuality" );
+        GlobalVariableInfo* const pRenderQualityVariable = engine::getSubsystem<GlobalVariableManager>().findVariableOf( gv_renderQuality );
         if ( pRenderQualityVariable == nullptr )
         {
             SW_LOG_ERROR_ID( "ConfigSubsystem.RenderQualityVariableMissing", "gv_renderQuality is not registered - the render quality option cannot reach the engine config" );
             return SubsystemInitResult::Failed;
         }
-        _renderQualitySubscription    = pRenderQualityVariable->registerOnValueChanged( SW_DELEGATE_METHOD( GlobalVariableChangedDelegate, &ConfigSubsystem::onRenderQualityChanged, this ) );
-        const ConfigSource gameSource = build::kStaticModules ? ConfigSource::baked( shipping_host::kGameConfigJSON ) : ConfigSource::disk( GameSelection::getConfigPath() );
+        _renderQualitySubscription    = pRenderQualityVariable->registerValueChanged( SW_DELEGATE_METHOD( GlobalVariableChangedDelegate, &ConfigSubsystem::onRenderQualityChanged, this ) );
+        const ConfigSource gameSource = build::kStaticModules ? ConfigSource::makeFromBaked( shipping_host::kGameConfigJSON ) : ConfigSource::makeFromDisk( GameSelection::getConfigPath() );
         if ( loadHostConfig<GameConfig>( gameSource ) == nullptr )
             return SubsystemInitResult::Failed;
         return SubsystemInitResult::Succeeded;
@@ -214,19 +178,7 @@ namespace sw
             return unexpected( Error{ ErrorKind::ExternalFailure, "the config file could not be read, or its _base chain could not be merged", pPath } );
         if ( pSection == nullptr )
             return text;
-        const string label = makeSourceLabel( pPath, pSection );
-        JSONDocument document;
-        if ( document.parse( text, pPath ) == false || document.getRoot().isObject() == false )
-            return unexpected( Error{ ErrorKind::InvalidArgument, "the config file is not a JSON object of sections", pPath } );
-        const JSONValue section = document.getRoot().get( pSection );
-        if ( section.isValid() == false )
-            return unexpected( Error{ ErrorKind::NotFound, "the config section is missing", label } );
-        if ( section.isObject() == false )
-            return unexpected( Error{ ErrorKind::InvalidArgument, "the config section is not a JSON object", label } );
-        expected<string> sectionText = section.dump();
-        if ( sectionText.has_value() == false )
-            return unexpected( Error{ ErrorKind::InvalidArgument, "the config section could not be written back as JSON", label } );
-        return sectionText;
+        return ConfigText::extractSection( text, pPath, pSection );
     }
 
     string ConfigSubsystem::makeSourceLabel( const utf8* pPath, const utf8* pSection )
@@ -271,16 +223,14 @@ namespace sw
 
     bool ConfigSubsystem::collectEqualKeys( const void* pLeft, const void* pRight, const TypeInfo& typeInfo, string_view jsonString, vector<string>& outListKey )
     {
-        JSONDocument           fileDoc;
-        JSONDocument           leftDoc;
-        JSONDocument           rightDoc;
-        const expected<string> leftText     = JSONSerializer::serialize( pLeft, typeInfo );
-        const expected<string> rightText    = JSONSerializer::serialize( pRight, typeInfo );
-        const bool             bParseFailed = leftText.has_value() == false || rightText.has_value() == false || fileDoc.parse( jsonString ) == false ||
-                                  leftDoc.parse( *leftText ) == false || rightDoc.parse( *rightText ) == false;
-        if ( bParseFailed )
+        const expected<string> leftText  = JSONSerializer::serialize( pLeft, typeInfo );
+        const expected<string> rightText = JSONSerializer::serialize( pRight, typeInfo );
+        if ( leftText.has_value() == false || rightText.has_value() == false )
             return false;
-        collectEqualMembers( fileDoc.getRoot(), leftDoc.getRoot(), rightDoc.getRoot(), string(), outListKey );
+        const optional<vector<string>> listKey = ConfigText::findEqualKeys( jsonString, *leftText, *rightText );
+        if ( listKey.has_value() == false )
+            return false;
+        outListKey.insert( outListKey.end(), listKey->begin(), listKey->end() );
         return true;
     }
 
@@ -305,12 +255,12 @@ namespace sw
 
     ReloadResult ConfigSubsystem::reloadConfigFile( string_view changedPath )
     {
-        const ComparableDiskPath changedKey = PathText::makeComparableDiskPath( changedPath ); // 출처마다 견주는 고정 쪽은 한 번 접는다
+        const ComparableDiskPath changedKey = PathUtil::makeComparableDiskPath( changedPath ); // 출처마다 견주는 고정 쪽은 한 번 접는다
         for ( [[maybe_unused]] const auto& [key, source] : _mapSource )
         {
-            const bool bOverrideChanged = ( source._resolvedOverridePath.empty() == false && PathText::isSameDiskPath( changedKey, source._resolvedOverridePath.str() ) ) ||
-                                          ( source._resolvedQualityPath.empty() == false && PathText::isSameDiskPath( changedKey, source._resolvedQualityPath.str() ) );
-            const bool bSourceChanged = PathText::isSameDiskPath( changedKey, source._resolvedPath.str() ) || bOverrideChanged;
+            const bool bOverrideChanged = ( source._resolvedOverridePath.empty() == false && PathUtil::isSameDiskPath( changedKey, source._resolvedOverridePath.str() ) ) ||
+                                          ( source._resolvedQualityPath.empty() == false && PathUtil::isSameDiskPath( changedKey, source._resolvedQualityPath.str() ) );
+            const bool bSourceChanged   = PathUtil::isSameDiskPath( changedKey, source._resolvedPath.str() ) || bOverrideChanged;
             if ( source._pReload != nullptr && bSourceChanged )
                 return source._pReload( *this, source ) ? ReloadResult::Reloaded : ReloadResult::Failed;
         }
@@ -319,7 +269,7 @@ namespace sw
 
     AbsolutePath ConfigSubsystem::resolveConfigPath( const string& filePath )
     {
-        if ( PathText::isAbsolutePath( filePath ) )
+        if ( PathUtil::isAbsolutePath( filePath ) )
             return FileUtil::toDiskPath( filePath );
         return ProcessRoots::get()._project.join( filePath );
     }
@@ -378,12 +328,9 @@ namespace sw
         outLabel += qualityLabel.view();
         return ReadResult::Read;
     }
-} // namespace sw
 
-namespace sw
-{
     // 설정 표는 Config 서브시스템이다 — 엔진 · 게임 설정을 읽어 자기 자리에 둔다(Resource 가 그 뒤에 서서 팩 루트를 안다).
-    SW_ENGINE_SUBSYSTEM( ConfigSubsystem, Startup, []( engine::EngineSubsystemFactoryScope& scope, engine::EngineSubsystemBuild& /*build*/ )
+    SW_ENGINE_SUBSYSTEM( ConfigSubsystem, Startup, []( engine::ScopedEngineSubsystemFactory& scope, engine::EngineSubsystemFactoryContext& /*build*/ )
     {
         ConfigSubsystem& configManager = scope.emplaceSubsystem<ConfigSubsystem>();
         // 호스트 설정 둘은 Config 가 소유한다 - 읽는 것은 Config 의 초기화이고, 서브시스템 칸(`engine::getSubsystem<EngineConfig>()`)은 이 자리의 주소를 묶는다.

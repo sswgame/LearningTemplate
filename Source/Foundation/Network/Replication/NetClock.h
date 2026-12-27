@@ -28,7 +28,7 @@ namespace sw
     enum class NetClockSide : uint8
     {
         Authority = 0, ///< 서버 — 흐른 시간이 시각이다
-        Replica        ///< 클라이언트 — 받은 틱에서 추정한다
+        Replica,       ///< 클라이언트 — 받은 틱에서 추정한다
     };
 
     /**
@@ -59,7 +59,7 @@ namespace sw
         /**
          * @brief 받은 가장 새 틱에 그 뒤 흐른 시간을 더한 값입니다 — 지금 회선의 한쪽 지연만큼 서버보다 뒤다. 서버의 시계에서는 지금 틱이다.
          * @details `getServerTick` 은 되돌아가지 않으려고 지연이 가장 짧았던 때의 추정을 이어 가, 지연이 늘어난 뒤에는 한쪽 지연보다 앞선다 — 거기에 왕복의 절반을 더하면 지연을 두 번 센다.
-         *          서버의 지금을 어림하는 쪽(`SceneNetLinkSubsystem::computeSecondsSince`)은 이 값에 왕복의 절반을 더한다.
+         *          서버의 지금을 어림하는 쪽(`SceneNetContextSubsystem::computeSecondsSince`)은 이 값에 왕복의 절반을 더한다.
          */
         float64 getReceivedTick() const;
         /** @brief 이미 지난 서버 틱입니다. */
@@ -76,10 +76,7 @@ namespace sw
         NetClockSide _side;
         uint8        _bObserved;
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 화면 시계 설정입니다. */
     struct NetRenderClockDesc
     {
@@ -87,10 +84,7 @@ namespace sw
         Duration _interpolationDelay{ Duration::fromSeconds( 0.1 ) }; ///< 화면 지연의 최솟값. 실제 지연은 이 값과 (표본 간격 x `NetRenderClock::kSampleIntervalsBehind`) 중 큰 쪽이다
         Duration _sampleInterval{ Duration::zero() };                 ///< 표본(스냅샷, 자세)이 오는 간격. 0이면 최솟값만 쓴다
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class NetRenderClock
      * @brief 기능 하나가 그리는 시각입니다 — 월드의 서버 시계보다 보간 지연만큼 뒤이고, 받은 표본을 지나치지 않으며, 되돌아가지 않습니다. 단위는 그 기능의 틱(소수)입니다.

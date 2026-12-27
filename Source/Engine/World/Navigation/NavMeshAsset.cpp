@@ -12,7 +12,7 @@
 
 #include "Engine/Base/EngineThreadAccess.h"
 #include "Engine/Data/Content/AssetIO.h"
-#include "Engine/Data/Content/AssetTypeRegistrar.h"
+#include "Engine/Data/Content/AssetTypeAutoRegister.h"
 #include "Engine/Diagnostics/Profiling/FrameProfilerSubsystem.h"
 #include "Engine/World/Navigation/INavMesh.h"
 #include "Engine/World/Navigation/NavMeshGeometry.h"
@@ -64,10 +64,7 @@ namespace sw
             };
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     NavMeshAsset::NavMeshAsset()
         : _listEntry{}
         , _bHeadOnly{ SW_FALSE }
@@ -172,7 +169,7 @@ namespace sw
         }
         uint64     nextContentOffset = 0;
         const bool bEntriesRead      = reader.readList( _listEntry, entryCount, NavMeshAssetInternal::kMinEntryBytes, [&]( NavMeshAssetEntry& entry ) -> bool
-             {
+        {
             string agentType;
             uint32 tileCount    = 0;
             agentType           = reader.readString();
@@ -189,7 +186,7 @@ namespace sw
             entry._listTileRange.clear();
             entry._listTileInputHash.clear();
             const bool bTiles = reader.readList( entry._listTile, tileCount, NavMeshAssetInternal::kMinTileBytes, [&]( NavTileData& tile ) -> bool
-                 {
+            {
                 NavTileRange range{};
                 uint64       inputHash = 0;
                 tile._tileX            = reader.readPod<decltype( tile._tileX )>();
@@ -281,10 +278,7 @@ namespace sw
         else
             _listEntry.push_back( std::move( entry ) );
     }
-} // namespace sw
 
-namespace sw
-{
     bool NavMeshAsset::bakeAllTiles( INavMesh& navMesh, NavMeshGeometry& geometry, const vector<NavConvexVolume>* pExtraVolume, NavMeshBakeStats* pOutStats )
     {
         const Stopwatch    stopwatch;
@@ -353,9 +347,6 @@ namespace sw
             float3{ 1.0f,  1.0f,  1.0f}
         };
     }
-} // namespace sw
 
-namespace sw
-{
     SW_ASSET_TYPE( NavMeshAsset, NavMeshAsset::kAssetType );
 } // namespace sw

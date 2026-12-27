@@ -10,14 +10,13 @@
 #include "Core/Serialization/ReadLimits.h"
 #include "Core/Serialization/VarIntUtil.h"
 
-#include <cstring>
 #include <limits>
 
 namespace sw
 {
     namespace
     {
-        struct BitStreamInternal
+        struct BitWriterInternal
         {
             /**
              * @brief 가변 길이 정수 바이트를 @p reader 에서 읽어 @p outValue 에 담습니다. 깨진 값(64 비트를 넘거나 끝나지 않는다)이나 비트가 모자라면 false 이고 0 입니다.
@@ -33,10 +32,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     // ------------------------------------------------------------------------------
     // BitWriter
     // ------------------------------------------------------------------------------
@@ -229,7 +225,7 @@ namespace sw
             const size_t offset = static_cast<size_t>( _bitCount >> 3 );
             ensureCapacity( offset + static_cast<size_t>( byteCount ) );
             _buffer.resize( offset + static_cast<size_t>( byteCount ) );
-            std::memcpy( _buffer.data() + offset, pData, static_cast<size_t>( byteCount ) );
+            Memory::copy( _buffer.data() + offset, pData, static_cast<size_t>( byteCount ) );
             _bitCount += byteCount * 8;
             return;
         }
@@ -239,7 +235,7 @@ namespace sw
         for ( ; index + kWordByteCount <= byteCount; index += kWordByteCount )
         {
             uint32 word = 0;
-            std::memcpy( &word, pData + index, sizeof( word ) );
+            Memory::copy( &word, pData + index, sizeof( word ) );
             writeBits( word, BitMath::kMaxBitsPerCall );
         }
         for ( ; index < byteCount; ++index )
@@ -343,7 +339,7 @@ namespace sw
         uint64       word          = 0;
         if ( byteAvailable >= static_cast<int32>( sizeof( word ) ) )
         {
-            std::memcpy( &word, pBytes, sizeof( word ) );
+            Memory::copy( &word, pBytes, sizeof( word ) );
         }
         else
         {
@@ -426,7 +422,7 @@ namespace sw
     {
         static_assert( std::is_same_v<T, uint64> || std::is_same_v<T, uint32> || std::is_same_v<T, int32> || std::is_same_v<T, int64>, "readVarUint takes uint64, uint32, int32 or int64" );
         uint64 value = 0;
-        if ( BitStreamInternal::decodeVarUint( *this, value ) == false )
+        if ( BitWriterInternal::decodeVarUint( *this, value ) == false )
             _bOverflow = SW_TRUE;
         if constexpr ( std::is_same_v<T, uint64> )
         {
@@ -503,7 +499,7 @@ namespace sw
         if ( ( _bitPosition & 7 ) == 0 )
         {
             if ( byteCount > 0 )
-                std::memcpy( pOutData, _pData + ( _bitPosition >> 3 ), static_cast<size_t>( byteCount ) );
+                Memory::copy( pOutData, _pData + ( _bitPosition >> 3 ), static_cast<size_t>( byteCount ) );
             _bitPosition += byteCount * 8;
             return true;
         }
@@ -512,7 +508,7 @@ namespace sw
         for ( ; index + kWordByteCount <= byteCount; index += kWordByteCount )
         {
             const uint32 word = readBits( BitMath::kMaxBitsPerCall );
-            std::memcpy( pOutData + index, &word, sizeof( word ) );
+            Memory::copy( pOutData + index, &word, sizeof( word ) );
         }
         for ( ; index < byteCount; ++index )
         {

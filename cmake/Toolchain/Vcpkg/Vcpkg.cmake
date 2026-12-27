@@ -14,7 +14,6 @@
 # 다음 configure에서 불필요한 재설치를 건너뛴다.
 #
 # @note 런타임 헬퍼(sw_copy_vcpkg_*)는 cmake/Modules/Build/RuntimeDependencies.cmake
-# VcpkgRuntime은 OutputLayout.cmake의 sw_queue_runtime_copy에 의존하므로 internal에 유지
 # ==============================================================================
 
 include("${CMAKE_CURRENT_LIST_DIR}/../../Modules/Config/Log.cmake")
@@ -39,22 +38,16 @@ endif()
 # 포함: vcpkg.json, vcpkg-configuration.json, ThirdParty/*/vcpkg-port 의 모든 파일(VcpkgInstallPolicy.cmake), 오버레이 triplet (.cmake), 선택 기능. 없으면 빈 문자열
 # ------------------------------------------------------------------------------
 function(sw_compute_vcpkg_manifest_hash_internal OUT_VAR)
-    set(src_dir "${CMAKE_CURRENT_SOURCE_DIR}")
-
-    if(DEFINED CMAKE_SOURCE_DIR AND NOT CMAKE_SOURCE_DIR STREQUAL "")
-        set(src_dir "${CMAKE_SOURCE_DIR}")
-    endif()
-
     set(hash "")
 
     foreach(manifest_file IN ITEMS vcpkg.json vcpkg-configuration.json)
-        if(EXISTS "${src_dir}/${manifest_file}")
-            sw_hash_normalized_file("${src_dir}/${manifest_file}" manifest)
+        if(EXISTS "${CMAKE_SOURCE_DIR}/${manifest_file}")
+            sw_hash_normalized_file("${CMAKE_SOURCE_DIR}/${manifest_file}" manifest)
             string(APPEND hash "${manifest}")
         endif()
     endforeach()
 
-    sw_hash_vcpkg_overlay_ports("${src_dir}" overlay)
+    sw_hash_vcpkg_overlay_ports("${CMAKE_SOURCE_DIR}" overlay)
     string(APPEND hash "${overlay}")
 
     # 생성한 오버레이(triplet · 포트 툴체인 · 컴파일 규칙 — 4 절이 이 함수보다 먼저 만든다). 포트 ABI 와 같은 입력이다.
@@ -89,7 +82,7 @@ endfunction()
 # 포트를 지운다 — 그래서 설치 여부는 계획(지울 것 · 지을 것)으로 정한다.
 # 계획을 얻지 못하면 구성 오류 — 예전에는 그때 설치를 켜 공유 설치 폴더의 포트를 지울 수 있었다. OUT_REMOVE · OUT_BUILD: 지울 · 지을(다시 지을 포함) 포트 목록
 # ------------------------------------------------------------------------------
-function(sw_plan_vcpkg_manifest_install_internal src_dir OUT_REMOVE OUT_BUILD)
+function(sw_plan_vcpkg_manifest_install_internal OUT_REMOVE OUT_BUILD)
     set(vcpkg_exe "${SW_VCPKG_ROOT}/vcpkg${CMAKE_HOST_EXECUTABLE_SUFFIX}")
 
     if(NOT DEFINED SW_VCPKG_ROOT OR SW_VCPKG_ROOT STREQUAL "" OR NOT EXISTS "${vcpkg_exe}")
@@ -101,7 +94,12 @@ function(sw_plan_vcpkg_manifest_install_internal src_dir OUT_REMOVE OUT_BUILD)
         "--triplet=${VCPKG_TARGET_TRIPLET}"
         "--host-triplet=${VCPKG_HOST_TRIPLET}"
         "--x-install-root=${VCPKG_INSTALLED_DIR}"
-        "--x-manifest-root=${src_dir}"
+        "--x-manifest-root=${CMAKE_SOURCE_DIR}"
+        # 계획은 포트를 짓지 않는다. 제 폴더를 주어, 다른 빌드가 공유 buildtrees · packages 에서 포트를 짓는 동안(dawn 하나가 한 시간이다) 그 잠금에 걸려 구성이 지지 않게 한다.
+        "--x-buildtrees-root=${CMAKE_BINARY_DIR}/Intermediate/vcpkg_plan/buildtrees"
+        "--x-packages-root=${CMAKE_BINARY_DIR}/Intermediate/vcpkg_plan/packages"
+        # 설치 폴더의 잠금은 기다린다. 그 폴더를 나눠 쓰는 다른 프리셋(Shipping · Shipping-Server)이 까는 중이면 다 깔린 뒤에 계획해야 맞다. 실제 설치(vcpkg.cmake)도 같은 옵션을 준다.
+        "--x-wait-for-lock"
     )
 
     # 실제 설치(vcpkg 툴체인)와 같은 기능 집합으로 계획한다 — 빼면 선택 기능의 포트가 "지울 것" 으로 잡힌다.
@@ -125,7 +123,7 @@ function(sw_plan_vcpkg_manifest_install_internal src_dir OUT_REMOVE OUT_BUILD)
     # 계획 읽기는 영어 머리 줄에 기댄다 — 언어를 고정한다(vcpkg 는 VSLANG 의 LCID 로 메시지 언어를 고른다, 1033 = en-US).
     execute_process(
         COMMAND "${CMAKE_COMMAND}" -E env VSLANG=1033 "${vcpkg_exe}" ${args}
-        WORKING_DIRECTORY "${src_dir}"
+        WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}"
         RESULT_VARIABLE result
         OUTPUT_VARIABLE output
         ERROR_VARIABLE error
@@ -206,81 +204,71 @@ foreach(cross_env IN ITEMS EMSDK ANDROID_NDK_HOME)
     endif()
 endforeach()
 
-if(NOT DEFINED VCPKG_TARGET_TRIPLET OR VCPKG_TARGET_TRIPLET STREQUAL "")
+# Windows 배포는 서드파티를 정적으로 링크해 실행 파일 하나를 낸다(언리얼 · 유니티의 monolithic shipping). CRT 는 동적이다(`<arch>-windows-static-md`).
+# 옛 구성이 캐시에 남긴 동적 triplet 도 다시 고른다.
+if(NOT DEFINED VCPKG_TARGET_TRIPLET OR VCPKG_TARGET_TRIPLET STREQUAL "" OR (SW_SHIPPING_BUILD AND VCPKG_TARGET_TRIPLET MATCHES "-windows$"))
     # 이 파일은 project() **앞**에서 include 되므로 CMAKE_SYSTEM_PROCESSOR 가 아직 비어 있다.
     # 그 상태로 매치를 돌리면 언제나 마지막 else() 로 떨어져 **호스트가 무엇이든 x64** 가 됐다 —
     # 아키텍처는 project() 없이도 물을 수 있으니(OS_PLATFORM: AMD64 · x86_64 · arm64 · aarch64)
     # 프로세서가 비어 있으면 그것을 대신 본다. 대소문자는 OS 마다 달라서 낮춰서 본다.
-    set(SW_VCPKG_PROCESSOR "${CMAKE_SYSTEM_PROCESSOR}")
+    set(vcpkg_processor "${CMAKE_SYSTEM_PROCESSOR}")
 
-    if(SW_VCPKG_PROCESSOR STREQUAL "")
-        cmake_host_system_information(RESULT SW_VCPKG_PROCESSOR QUERY OS_PLATFORM)
+    if(vcpkg_processor STREQUAL "")
+        cmake_host_system_information(RESULT vcpkg_processor QUERY OS_PLATFORM)
     endif()
 
-    string(TOLOWER "${SW_VCPKG_PROCESSOR}" SW_VCPKG_PROCESSOR)
+    string(TOLOWER "${vcpkg_processor}" vcpkg_processor)
 
-    if(SW_VCPKG_PROCESSOR MATCHES "^(aarch64|arm64)$" OR CMAKE_GENERATOR_PLATFORM MATCHES "[Aa][Rr][Mm]64")
-        set(SW_VCPKG_ARCH "arm64")
-    elseif(SW_VCPKG_PROCESSOR MATCHES "^(x86_64|amd64|x64)$" OR CMAKE_GENERATOR_PLATFORM MATCHES "[Xx]64")
-        set(SW_VCPKG_ARCH "x64")
-    elseif(SW_VCPKG_PROCESSOR MATCHES "^(x86|i[3-6]86)$")
-        set(SW_VCPKG_ARCH "x86")
+    if(vcpkg_processor MATCHES "^(aarch64|arm64)$" OR CMAKE_GENERATOR_PLATFORM MATCHES "[Aa][Rr][Mm]64")
+        set(vcpkg_architecture "arm64")
+    elseif(vcpkg_processor MATCHES "^(x86_64|amd64|x64)$" OR CMAKE_GENERATOR_PLATFORM MATCHES "[Xx]64")
+        set(vcpkg_architecture "x64")
+    elseif(vcpkg_processor MATCHES "^(x86|i[3-6]86)$")
+        set(vcpkg_architecture "x86")
     else()
-        sw_log(ThirdParty FATAL_ERROR "vcpkg: unknown processor '${SW_VCPKG_PROCESSOR}' - set VCPKG_TARGET_TRIPLET in the preset")
+        sw_log(ThirdParty FATAL_ERROR "vcpkg: unknown processor '${vcpkg_processor}' - set VCPKG_TARGET_TRIPLET in the preset")
     endif()
 
     # 대상 OS 는 이름으로 고른다 — `else()` 에 Linux 를 두면 Android · Emscripten 툴체인도 조용히 linux 패키지를 받는다.
     # `project()` 앞이라 교차 툴체인이 없으면 CMAKE_SYSTEM_NAME 이 비어 있다 — 그때는 호스트와 같은 대상이다.
     # 정의되지 않은 변수를 따옴표 없이 비교하면 이름 글자 그대로 비교된다(`if(CMAKE_SYSTEM_NAME STREQUAL "")` 는 늘 거짓) — 값을 지역에 받아 비교한다.
     # 그 틀린 비교가 새 빌드 폴더의 첫 구성(Linux-Debug-ASan)만 멈췄다. 있는 폴더는 캐시의 VCPKG_TARGET_TRIPLET 로 이 길을 지나지 않는다.
-    set(SW_VCPKG_TARGET_SYSTEM "${CMAKE_SYSTEM_NAME}")
-    if(WIN32 OR (SW_VCPKG_TARGET_SYSTEM STREQUAL "" AND CMAKE_HOST_WIN32))
-        set(SW_VCPKG_TRIPLET "${SW_VCPKG_ARCH}-windows")
-    elseif(SW_VCPKG_TARGET_SYSTEM STREQUAL "Linux" OR (SW_VCPKG_TARGET_SYSTEM STREQUAL "" AND CMAKE_HOST_SYSTEM_NAME STREQUAL "Linux"))
-        set(SW_VCPKG_TRIPLET "${SW_VCPKG_ARCH}-linux")
+    set(vcpkg_target_system "${CMAKE_SYSTEM_NAME}")
+    if(WIN32 OR (vcpkg_target_system STREQUAL "" AND CMAKE_HOST_WIN32))
+        set(vcpkg_triplet "${vcpkg_architecture}-windows")
+    elseif(vcpkg_target_system STREQUAL "Linux" OR (vcpkg_target_system STREQUAL "" AND CMAKE_HOST_SYSTEM_NAME STREQUAL "Linux"))
+        set(vcpkg_triplet "${vcpkg_architecture}-linux")
     else()
-        sw_log(ThirdParty FATAL_ERROR "vcpkg: no default triplet for target '${SW_VCPKG_TARGET_SYSTEM}' (host '${CMAKE_HOST_SYSTEM_NAME}') - set VCPKG_TARGET_TRIPLET in the preset (arm64-android, wasm32-emscripten-pthread)")
+        sw_log(ThirdParty FATAL_ERROR "vcpkg: no default triplet for target '${vcpkg_target_system}' (host '${CMAKE_HOST_SYSTEM_NAME}') - set VCPKG_TARGET_TRIPLET in the preset (arm64-android, wasm32-emscripten-pthread)")
     endif()
 
-    set(VCPKG_TARGET_TRIPLET "${SW_VCPKG_TRIPLET}" CACHE STRING "" FORCE)
-    set(VCPKG_HOST_TRIPLET "${SW_VCPKG_TRIPLET}" CACHE STRING "" FORCE)
-endif()
-
-set(src_dir "${CMAKE_CURRENT_SOURCE_DIR}")
-
-if(DEFINED CMAKE_SOURCE_DIR AND NOT CMAKE_SOURCE_DIR STREQUAL "")
-    set(src_dir "${CMAKE_SOURCE_DIR}")
+    set(VCPKG_HOST_TRIPLET "${vcpkg_triplet}" CACHE STRING "" FORCE)
+    if(SW_SHIPPING_BUILD AND vcpkg_triplet MATCHES "-windows$")
+        string(APPEND vcpkg_triplet "-static-md")
+    endif()
+    set(VCPKG_TARGET_TRIPLET "${vcpkg_triplet}" CACHE STRING "" FORCE)
 endif()
 
 if(NOT DEFINED VCPKG_INSTALLED_DIR OR VCPKG_INSTALLED_DIR STREQUAL "")
-    set(VCPKG_INSTALLED_DIR "${src_dir}/build/vcpkg_installed" CACHE PATH "vcpkg 설치 디렉터리" FORCE)
+    set(VCPKG_INSTALLED_DIR "${CMAKE_SOURCE_DIR}/build/vcpkg_installed" CACHE PATH "vcpkg 설치 디렉터리" FORCE)
 endif()
 
-# 패키지 트리(설치 폴더/triplet)가 지난 구성과 다르면 옛 트리를 가리키는 캐시 항목(find_package · find_path 결과 — ZLIB_INCLUDE_DIR · PNG_LIBRARY · *_DIR …)을
-# 지운다. 남겨 두면 find 가 캐시 값을 믿고 다시 찾지 않아, 지워진 옛 폴더를 가리키는 IMPORTED 타깃으로 생성이 멈췄다(Android 설치 폴더 분리 · 웹 pthread triplet 때 두 번).
-set(vcpkg_tree_now "${VCPKG_INSTALLED_DIR}/${VCPKG_TARGET_TRIPLET}")
-if(DEFINED SW_VCPKG_LAST_TREE AND NOT SW_VCPKG_LAST_TREE STREQUAL vcpkg_tree_now)
-    set(vcpkg_tree_old "${SW_VCPKG_LAST_TREE}") # 기록 변수도 옛 트리 값이라 아래에서 함께 지워진다 — 먼저 받아 둔다
-    get_cmake_property(cache_names CACHE_VARIABLES)
-    set(cleared_count 0)
-    foreach(cache_name IN LISTS cache_names)
-        get_property(cache_value CACHE "${cache_name}" PROPERTY VALUE)
-        string(FIND "${cache_value}" "${vcpkg_tree_old}/" old_tree_at)
-        if(NOT old_tree_at EQUAL -1 OR cache_value STREQUAL vcpkg_tree_old)
-            unset("${cache_name}" CACHE)
-            math(EXPR cleared_count "${cleared_count} + 1")
-        endif()
-    endforeach()
-    sw_log(ThirdParty STATUS "vcpkg: package tree changed (${vcpkg_tree_old} -> ${vcpkg_tree_now}) - cleared ${cleared_count} cached paths into the old tree")
+if(VCPKG_TARGET_TRIPLET MATCHES "-windows-static-md$")
+    # 정적 트리는 따로 둔다. 매니페스트 설치는 설치 폴더에서 계획 밖 triplet 의 포트를 지우므로 개발 트리를 나눠 쓸 수 없다.
+    # 프리셋이 아니라 여기서 옮긴다: ninja 의 재구성은 캐시의 옛 폴더를 들고 온다.
+    if(VCPKG_INSTALLED_DIR MATCHES "/build/vcpkg_installed$")
+        set(VCPKG_INSTALLED_DIR "${VCPKG_INSTALLED_DIR}_static" CACHE PATH "vcpkg 설치 디렉터리" FORCE)
+    endif()
+    # 옆에 복사할 DLL 이 없다. 동적으로만 지어지는 vulkan-1.dll 은 GPU 드라이버가 System32 에 둔 로더를 쓴다.
+    set(VCPKG_APPLOCAL_DEPS OFF CACHE BOOL "vcpkg applocal" FORCE)
 endif()
-set(SW_VCPKG_LAST_TREE "${vcpkg_tree_now}" CACHE INTERNAL "지난 구성의 vcpkg 패키지 트리 — 바뀌면 옛 트리를 가리키는 캐시를 지운다")
 
 # 바이너리 캐시는 환경 변수로만 전달된다. CMakePresets.json 의 `environment` 는 `cmake --preset` 으로 구성할 때만 걸리고,
 # ninja 가 부르는 재구성(`cmake --regenerate-during-build`)과 `cmake -S -B` 에는 없다 — 그러면 vcpkg 가 기본 캐시(%LOCALAPPDATA%)를 보고
 # 포트 전체를 소스에서 다시 짓는다(35 개 포트 · 20 분, 새 결과는 저장소 캐시에 안 쌓인다). 프리셋과 같은 값을 여기서도 정한다.
 if(NOT DEFINED ENV{VCPKG_BINARY_SOURCES} OR "$ENV{VCPKG_BINARY_SOURCES}" STREQUAL "")
-    set(ENV{VCPKG_BINARY_SOURCES} "clear;files,${src_dir}/build/vcpkg_cache,readwrite")
-    sw_log(ThirdParty STATUS "vcpkg: VCPKG_BINARY_SOURCES not set in the environment — using ${src_dir}/build/vcpkg_cache")
+    set(ENV{VCPKG_BINARY_SOURCES} "clear;files,${CMAKE_SOURCE_DIR}/build/vcpkg_cache,readwrite")
+    sw_log(ThirdParty STATUS "vcpkg: VCPKG_BINARY_SOURCES not set in the environment — using ${CMAKE_SOURCE_DIR}/build/vcpkg_cache")
 endif()
 
 # 오버레이 triplet 은 구성마다 빌드 폴더에 생성한다(VcpkgTriplets.cmake — 포트 ABI 가 풀린 도구 · 플래그만 보게). 재구성(ninja 의
@@ -291,14 +279,14 @@ set(VCPKG_OVERLAY_TRIPLETS "${generated_triplet_dir}" CACHE STRING "vcpkg 오버
 unset(ENV{VCPKG_OVERLAY_TRIPLETS})
 
 # 데스크톱(Windows · Linux) 포트는 위에서 만든 오버레이 triplet 으로만 짓는다. 생성기에 없는 triplet(arm64 · x86 호스트의 `<arch>-windows` · `<arch>-linux`)이면
-# vcpkg 가 기본 triplet(MSVC · 시스템 GCC)으로 조용히 지어 본 구성과 ABI 가 갈린다 — 생성기(VcpkgTriplets.cmake)에 더하기 전에는 멈춘다. Android · 웹 triplet 은 vcpkg 것을 그대로 쓴다.
+# vcpkg 가 기본 triplet(MSVC · 시스템 GCC)으로 조용히 지어 본 구성과 ABI 가 갈린다 — 생성기(VcpkgTriplets.cmake)에 더하기 전에는 멈춘다. Android · 웹 triplet 은 생성기가 vcpkg 것을 include 하고 깃발만 더한다.
 foreach(desktop_triplet IN ITEMS "${VCPKG_TARGET_TRIPLET}" "${VCPKG_HOST_TRIPLET}")
     if(desktop_triplet MATCHES "-(windows|linux)" AND NOT EXISTS "${generated_triplet_dir}/${desktop_triplet}.cmake")
         sw_log(ThirdParty FATAL_ERROR "vcpkg: triplet '${desktop_triplet}' has no generated overlay in ${generated_triplet_dir} - add it to sw_write_vcpkg_overlay_triplets (cmake/Toolchain/Vcpkg/VcpkgTriplets.cmake) before building on this host")
     endif()
 endforeach()
 
-file(GLOB vcpkg_overlay_ports "${src_dir}/ThirdParty/*/vcpkg-port")
+file(GLOB vcpkg_overlay_ports "${CMAKE_SOURCE_DIR}/ThirdParty/*/vcpkg-port")
 
 if(vcpkg_overlay_ports)
     set(VCPKG_OVERLAY_PORTS "${vcpkg_overlay_ports}" CACHE STRING "vcpkg 오버레이 포트 경로(들)" FORCE)
@@ -312,6 +300,27 @@ endif()
 sw_compute_vcpkg_manifest_hash_internal(manifest_hash)
 
 set(vcpkg_tree "${VCPKG_INSTALLED_DIR}/${VCPKG_TARGET_TRIPLET}")
+
+# 패키지 트리(설치 폴더/triplet)나 매니페스트(포트 판)가 지난 구성과 다르면 그 트리를 가리키는 캐시 항목(find_package · find_path 결과 — ZLIB_INCLUDE_DIR · PNG_LIBRARY · *_DIR …)을
+# 지운다. 남겨 두면 find 가 캐시 값을 믿고 다시 찾지 않아, 지워진 옛 폴더를 가리키는 IMPORTED 타깃으로 생성이 멈췄고(Android 설치 폴더 분리 · 웹 pthread triplet),
+# 폴더가 같아도 새 판이 라이브러리 이름을 바꾸면 없는 파일에 링크했다(zlib 1.4: z.lib → libz.lib).
+string(SHA256 manifest_id "${manifest_hash}") # 해시 글은 파일마다 이어 붙인 것이라 길다
+if(DEFINED SW_VCPKG_LAST_TREE AND NOT "${SW_VCPKG_LAST_TREE}|${SW_VCPKG_LAST_MANIFEST}" STREQUAL "${vcpkg_tree}|${manifest_id}")
+    set(vcpkg_tree_old "${SW_VCPKG_LAST_TREE}") # 기록 변수도 옛 트리 값이라 아래에서 함께 지워진다 — 먼저 받아 둔다
+    get_cmake_property(cache_names CACHE_VARIABLES)
+    set(cleared_count 0)
+    foreach(cache_name IN LISTS cache_names)
+        get_property(cache_value CACHE "${cache_name}" PROPERTY VALUE)
+        string(FIND "${cache_value}" "${vcpkg_tree_old}/" old_tree_at)
+        if(NOT old_tree_at EQUAL -1 OR cache_value STREQUAL vcpkg_tree_old)
+            unset("${cache_name}" CACHE)
+            math(EXPR cleared_count "${cleared_count} + 1")
+        endif()
+    endforeach()
+    sw_log(ThirdParty STATUS "vcpkg: package tree or manifest changed (${vcpkg_tree_old} -> ${vcpkg_tree}) - cleared ${cleared_count} cached paths into the old tree")
+endif()
+set(SW_VCPKG_LAST_TREE "${vcpkg_tree}" CACHE INTERNAL "지난 구성의 vcpkg 패키지 트리 — 바뀌면 옛 트리를 가리키는 캐시를 지운다")
+set(SW_VCPKG_LAST_MANIFEST "${manifest_id}" CACHE INTERNAL "지난 구성의 매니페스트 해시 — 바뀌면 옛 포트를 가리키는 캐시를 지운다")
 set(stamp "${VCPKG_INSTALLED_DIR}/.sw_vcpkg_manifest_sha_${VCPKG_TARGET_TRIPLET}") # triplet 마다 — 한 폴더에 triplet 이 여럿이면 한쪽 스탬프가 다른 쪽 설치를 가렸다
 set(tree_ready FALSE)
 
@@ -332,7 +341,8 @@ if(tree_ready AND EXISTS "${stamp}" AND NOT manifest_hash STREQUAL "")
     endif()
 endif()
 
-sw_get_vcpkg_install_read_only_reason("${src_dir}" "${VCPKG_INSTALLED_DIR}" "${SW_VCPKG_USER_INSTALL}" read_only_reason)
+set(VCPKG_MANIFEST_MODE ON CACHE BOOL "vcpkg 매니페스트 모드" FORCE)
+sw_get_vcpkg_install_read_only_reason("${CMAKE_SOURCE_DIR}" "${VCPKG_INSTALLED_DIR}" "${SW_VCPKG_USER_INSTALL}" read_only_reason)
 
 if(NOT read_only_reason STREQUAL "")
     # 읽기 전용 — 폴백 없이 멈출 것은 멈춘다. 매니페스트와 다른 포트는 find_package 에서 드러난다.
@@ -347,26 +357,21 @@ if(NOT read_only_reason STREQUAL "")
             "Copy an installed tree into this source tree's build/vcpkg_installed, or configure without those options.")
     endif()
 
-    set(VCPKG_MANIFEST_MODE ON CACHE BOOL "vcpkg 매니페스트 모드" FORCE)
     set(VCPKG_MANIFEST_INSTALL OFF CACHE BOOL "매니페스트에서 vcpkg 자동 설치" FORCE)
     set_property(GLOBAL PROPERTY SW_VCPKG_STAMP_HELD TRUE)
     sw_log(ThirdParty STATUS "vcpkg: Read-only installed tree (${read_only_reason}) — no install, no stamp")
 elseif(SW_VCPKG_FORCE_INSTALL)
-    set(VCPKG_MANIFEST_MODE ON CACHE BOOL "vcpkg 매니페스트 모드" FORCE)
     set(VCPKG_MANIFEST_INSTALL ON CACHE BOOL "매니페스트에서 vcpkg 자동 설치" FORCE)
     sw_log(ThirdParty STATUS "vcpkg: SW_VCPKG_FORCE_INSTALL=ON — manifest install enabled")
 elseif(tree_ready AND stamp_match)
-    set(VCPKG_MANIFEST_MODE ON CACHE BOOL "vcpkg 매니페스트 모드" FORCE)
     set(VCPKG_MANIFEST_INSTALL OFF CACHE BOOL "매니페스트에서 vcpkg 자동 설치" FORCE)
     sw_log(ThirdParty STATUS "vcpkg: Installed tree matches manifest stamp — skipping install (VCPKG_MANIFEST_INSTALL=OFF)")
 elseif(tree_ready AND manifest_hash STREQUAL "")
-    set(VCPKG_MANIFEST_MODE ON CACHE BOOL "vcpkg 매니페스트 모드" FORCE)
     set(VCPKG_MANIFEST_INSTALL OFF CACHE BOOL "매니페스트에서 vcpkg 자동 설치" FORCE)
     sw_log(ThirdParty STATUS "vcpkg: Installed tree present (no manifest hash) — VCPKG_MANIFEST_INSTALL=OFF")
 elseif(tree_ready)
     # 스탬프가 다르다(이 매니페스트가 바뀌었거나, 설치 폴더를 나눠 쓰는 다른 워크트리가 덮었다). 해시만으로 설치하지 않고 계획을 본다.
-    set(VCPKG_MANIFEST_MODE ON CACHE BOOL "vcpkg 매니페스트 모드" FORCE)
-    sw_plan_vcpkg_manifest_install_internal("${src_dir}" plan_remove plan_build)
+    sw_plan_vcpkg_manifest_install_internal(plan_remove plan_build)
 
     if(plan_remove)
         # 지우게 되면 멈춘다 — 다른 워크트리(최신 main)가 쓰는 포트일 수 있다. 빠진 포트는 find_package 에서 드러난다.
@@ -385,7 +390,6 @@ elseif(tree_ready)
         sw_log(ThirdParty STATUS "vcpkg: Stamp differs but every port of this manifest is already installed — skipping install (VCPKG_MANIFEST_INSTALL=OFF)")
     endif()
 else()
-    set(VCPKG_MANIFEST_MODE ON CACHE BOOL "vcpkg 매니페스트 모드" FORCE)
     set(VCPKG_MANIFEST_INSTALL ON CACHE BOOL "매니페스트에서 vcpkg 자동 설치" FORCE)
     sw_log(ThirdParty STATUS "vcpkg: Installed tree missing — install enabled")
 endif()

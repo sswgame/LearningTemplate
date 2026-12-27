@@ -10,7 +10,7 @@
 
 #include "Editor/Common/Config/EditorIconGlyphTable.h"
 #include "Editor/Common/GUI/EditorChrome.h"
-#include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"
+#include "Editor/Common/GUI/Panel/EditorPanelCollectionSubsystem.h"
 #include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
 #include "Editor/Common/Input/EditorAutomationInput.h"
 #include "Editor/Common/Input/EditorInputGUI.h"
@@ -28,8 +28,8 @@
 
 namespace sw
 {
-    // ThemePark 키트의 글(엔진 현지화 폴더의 `editor_plugins/theme_park/`) — 이 모듈이 올라온 동안 조회 사슬에 든다. 에디터 모듈이라 배포 팩에 담지 않는다(언리얼 플러그인 현지화 타깃)
-    SW_LOCALIZATION_PROJECT( ThemeParkKit, "engine/localization/editor_plugins/theme_park/theme_park.locproject.xml" );
+    // ThemePark 키트의 글(에디터 현지화 폴더의 `plugins/theme_park/`) — 이 모듈이 올라온 동안 조회 사슬에 든다. 에디터 모듈이라 배포 팩에 담지 않는다(언리얼 플러그인 현지화 타깃)
+    SW_LOCALIZATION_PROJECT( ThemeParkKit, "editor/localization/plugins/theme_park/theme_park.locproject.xml" );
 } // namespace sw
 
 namespace sw::editor
@@ -41,7 +41,7 @@ namespace sw::editor
             /** @brief 읽힌 공원 배치의 놀이기구 수입니다(감시 값 `Editor.ParkLayoutRideCount`). 배치를 읽지 않았으면 값을 내지 않는다. */
             [[nodiscard]] static bool readRideCount( const GameObjectManager* /*pManager*/, float64& outValue )
             {
-                const ParkLayoutPreviewSubsystem* pPreview = ParkLayoutPreviewSubsystem::find();
+                const ParkLayoutPreviewSubsystem* pPreview = findInEditorScope<ParkLayoutPreviewSubsystem>();
                 if ( pPreview == nullptr || pPreview->isLoaded() == false )
                     return false;
                 outValue = static_cast<float64>( pPreview->getRides().size() );
@@ -108,21 +108,21 @@ namespace sw::editor
 
     void ParkLayoutPanel::drawContent()
     {
-        ParkLayoutPreviewSubsystem* pPreview = ParkLayoutPreviewSubsystem::find();
+        ParkLayoutPreviewSubsystem* pPreview = findInEditorScope<ParkLayoutPreviewSubsystem>();
         if ( pPreview == nullptr )
             return; // 이 확장의 서브시스템이 아직 걸리지 않았다(프레임 앞 sync 전)
         ParkLayoutPreviewSubsystem& preview = *pPreview;
         bool                        bForce  = false;
-        if ( EditorWidgets::drawButton( { EditorButtonShape::Text, EditorThemeUtil::makeIconLabel( SW_EDITOR_ICON( "Refresh" ), SW_LOCKEY( "EdPluginButton", "Reload" ), "Reload" ) } ) )
+        if ( EditorWidgets::drawButton( { EditorButtonKind::Text, EditorThemeUtil::makeIconLabel( SW_EDITOR_ICON( "Refresh" ), SW_LOCKEY( "EdPluginButton", "Reload" ), "Reload" ) } ) )
             bForce = true;
-        EditorAutomationMarks::record( "themepark.layout.reload" );
+        EditorAutomationTags::record( "themepark.layout.reload" );
         // [/doc:panel-draw]
         const bool bReread = preview.refresh( bForce );
         if ( preview.isLoaded() == false )
         {
             const string hint = preview.isMissing() ? SW_LOCKEYFORMAT( "EdPluginParkLayout", "NoLayoutHint", TextArgumentList().addText( "path", preview.getLayoutPath() ) )
                                                     : SW_LOCKEYFORMAT( "EdPluginParkLayout", "ReadFailedHint", TextArgumentList().addText( "path", preview.getLayoutPath() ) );
-            EditorWidgets::drawEmptyHint( hint.c_str() );
+            drawEmptyState( hint.c_str() );
             return;
         }
         if ( bReread && bForce )
@@ -130,9 +130,9 @@ namespace sw::editor
 
         ParkLayoutViewModel& model = preview.editModel();
         ImGui::SameLine();
-        if ( EditorWidgets::drawButton( { EditorButtonShape::Text, EditorThemeUtil::makeIconLabel( SW_EDITOR_ICON( "Map" ), SW_LOCKEY( "EdPluginParkLayout", "FocusGate" ), "FocusGate" ) } ) )
+        if ( EditorWidgets::drawButton( { EditorButtonKind::Text, EditorThemeUtil::makeIconLabel( SW_EDITOR_ICON( "Map" ), SW_LOCKEY( "EdPluginParkLayout", "FocusGate" ), "FocusGate" ) } ) )
             (void)SceneViewModel::requestFocus( model.getGatePosition(), ParkLayoutPanelInternal::kGateFocusRadius ); // 씬 뷰가 닫혀 있으면 할 일이 없다
-        EditorAutomationMarks::record( "themepark.layout.gate" );
+        EditorAutomationTags::record( "themepark.layout.gate" );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EdPluginParkLayout", "FocusGateTip" ) );
 
         // 정렬은 표를 연 뒤에야 알 수 있어 건수는 거르기로 먼저 센다(정렬은 건수를 바꾸지 않는다).
@@ -152,16 +152,16 @@ namespace sw::editor
         // 정렬 명세가 돌려줄 열 id 가 곧 정렬 기준이다
         const auto sortColumn = []( const utf8* pLabel, ParkRideSortColumn column )
         { return EditorTableColumn{ pLabel }.withUserID( static_cast<uint32>( column ) ); };
-        if ( const EditorTableScope table = EditorWidgets::beginHeaderTable( "##ParkRides",
-                                                                             {
-                                                                                 sortColumn( SW_LOCKEY( "EdPluginParkLayout", "ColumnRide" ), ParkRideSortColumn::Name ),
-                                                                                 sortColumn( SW_LOCKEY( "EdPluginParkLayout", "ColumnCost" ), ParkRideSortColumn::BuildCost ),
-                                                                                 sortColumn( SW_LOCKEY( "EdPluginParkLayout", "ColumnCapacity" ), ParkRideSortColumn::Capacity ),
-                                                                                 sortColumn( SW_LOCKEY( "EdPluginParkLayout", "ColumnTime" ), ParkRideSortColumn::Time ),
-                                                                                 sortColumn( SW_LOCKEY( "EdPluginParkLayout", "ColumnPrice" ), ParkRideSortColumn::Price ),
-                                                                                 { SW_LOCKEY( "EdPluginParkLayout", "ColumnCheck" ), ImGuiTableColumnFlags_NoSort }
+        if ( const ScopedEditorTable table = EditorWidgets::beginHeaderTable( "##ParkRides",
+                                                                              {
+                                                                                  sortColumn( SW_LOCKEY( "EdPluginParkLayout", "ColumnRide" ), ParkRideSortColumn::Name ),
+                                                                                  sortColumn( SW_LOCKEY( "EdPluginParkLayout", "ColumnCost" ), ParkRideSortColumn::BuildCost ),
+                                                                                  sortColumn( SW_LOCKEY( "EdPluginParkLayout", "ColumnCapacity" ), ParkRideSortColumn::Capacity ),
+                                                                                  sortColumn( SW_LOCKEY( "EdPluginParkLayout", "ColumnTime" ), ParkRideSortColumn::Time ),
+                                                                                  sortColumn( SW_LOCKEY( "EdPluginParkLayout", "ColumnPrice" ), ParkRideSortColumn::Price ),
+                                                                                  { SW_LOCKEY( "EdPluginParkLayout", "ColumnCheck" ), ImGuiTableColumnFlags_NoSort }
         },
-                                                                             kTableFlags, EditorSize{ EditorWidth::inherit(), EditorHeight::fillLeaving( ImGui::GetFrameHeightWithSpacing() ) } ) )
+                                                                              kTableFlags, EditorSize{ EditorWidth::inherit(), EditorHeight::fillLeaving( ImGui::GetFrameHeightWithSpacing() ) } ) )
         {
             const ImGuiTableSortSpecs* pSortState = ImGui::TableGetSortSpecs();
             if ( pSortState != nullptr && pSortState->SpecsCount > 0 )
@@ -177,13 +177,13 @@ namespace sw::editor
                 ImGui::TableNextRow();
                 ImGui::TableSetColumnIndex( 0 );
                 {
-                    const EditorIDScope idScope( static_cast<int32>( rideIndex ) );
+                    const ScopedEditorID idScope( static_cast<int32>( rideIndex ) );
                     if ( EditorWidgets::drawSelectable( { ride._name.c_str(), rideIndex == model.getSelectedRide(), EditorSelectableFlags::SpanAllColumns | EditorSelectableFlags::AllowDoubleClick } ) )
                         model.selectRide( rideIndex );
                     if ( EditorInputGUI::wasItemDoubleClicked() )
                         (void)SceneViewModel::requestFocus( ride.computeFocusCenter(), ride.computeFocusRadius() ); // 씬 뷰가 닫혀 있으면 할 일이 없다
                 }
-                EditorAutomationMarks::recordFormat( "themepark.layout.ride.%#", rideIndex ); // 시나리오가 줄을 두 번 눌러 카메라를 옮긴다 — 번호는 파일 순서라 정렬해도 그대로다
+                EditorAutomationTags::recordFormat( "themepark.layout.ride.%#", rideIndex ); // 시나리오가 줄을 두 번 눌러 카메라를 옮긴다 — 번호는 파일 순서라 정렬해도 그대로다
                 ImGui::TableSetColumnIndex( 1 );
                 ParkLayoutPanelInternal::drawNumberCell( ride._buildCost );
                 ImGui::TableSetColumnIndex( 2 );

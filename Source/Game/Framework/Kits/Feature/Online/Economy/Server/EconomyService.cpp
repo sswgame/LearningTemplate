@@ -12,6 +12,7 @@
 #include "Game/Framework/Kits/Feature/Online/Economy/Server/EconomyDevExtension.h"
 #include "Game/Framework/Kits/Feature/Online/Economy/Server/EconomyMarketLogic.h"
 #include "Game/Framework/Kits/Feature/Online/Economy/Server/EconomyStoreLogic.h"
+#include "Game/Framework/Kits/Feature/Online/Economy/Server/EconomyWorkshopJob.h"
 #include "Game/Framework/Kits/Feature/Online/Economy/Server/Receipt/IReceiptValidator.h"
 #include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/AccountPresence.h"
 #include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/LedgerAuditReport.h"
@@ -49,13 +50,14 @@ namespace sw
             static constexpr int32 kBuyIndex      = EconomyMethod::toIndex( EconomyMethod::BuyFromMarket::kID );
             static constexpr int32 kCancelIndex   = EconomyMethod::toIndex( EconomyMethod::CancelListing::kID );
             static constexpr int32 kBrowseIndex   = EconomyMethod::toIndex( EconomyMethod::BrowseMarket::kID );
+            static constexpr int32 kWorkshopIndex = EconomyMethod::toIndex( EconomyMethod::UseWorkshop::kID );
 
-            /** @brief 상점 · 거래소에서 값이 오가는 메서드입니다. 멱등 키가 필수이고 기능 플래그가 끄면 막힙니다. */
+            /** @brief 상점 · 거래소 · 작업장에서 값이 오가는 메서드입니다. 멱등 키가 필수이고 기능 플래그가 끄면 막힙니다. */
             static constexpr bool isShopTrade( uint16 method )
             {
                 const bool bShop   = method == EconomyMethod::Purchase::kID || method == EconomyMethod::RefundPurchase::kID || method == EconomyMethod::GiftPurchase::kID;
                 const bool bMarket = method == EconomyMethod::SellOnMarket::kID || method == EconomyMethod::BuyFromMarket::kID || method == EconomyMethod::CancelListing::kID;
-                return bShop || bMarket;
+                return bShop || bMarket || method == EconomyMethod::UseWorkshop::kID;
             }
 
             /** @brief 분개 키를 요청의 멱등 키로 만드는 메서드입니다(영수증 · 철회는 거래 id 로, 환불은 구매 키로 만든다). */
@@ -63,6 +65,13 @@ namespace sw
             {
                 const bool bStash = method == EconomyMethod::StashDeposit::kID || method == EconomyMethod::StashWithdraw::kID || method == EconomyMethod::StashExpand::kID;
                 return isShopTrade( method ) || bStash;
+            }
+
+            /** @brief 보안 난수 하나를 @p outRoll 에 채웁니다. 난수원이 없거나 실패하면 `SW_FALSE` 입니다. */
+            static uint8 fillRoll( INetSecurityProvider* pRandomSource, uint64& outRoll )
+            {
+                const bool bFilled = pRandomSource != nullptr && pRandomSource->fillRandomBytes( reinterpret_cast<uint8*>( &outRoll ), static_cast<int32>( sizeof( outRoll ) ) );
+                return bFilled ? SW_TRUE : SW_FALSE;
             }
 
             static string makeJournalKey( AccountID accountID, const NetIdempotencyKey& key )
@@ -83,11 +92,11 @@ namespace sw
         };
 
         /** @brief 계정의 서버 전체 영수증 지급 요청 창 `econ/rcpt/<계정 16진>` 입니다. */
-        struct ReceiptRedeemWindowKeyShape
+        struct ReceiptRedeemWindowKeyLayout
         {
             static constexpr const utf8* kLayout = "econ/rcpt/%x";
         };
-        using ReceiptRedeemWindowKey = ServiceKey<ReceiptRedeemWindowKeyShape>;
+        using ReceiptRedeemWindowKey = ServiceKey<ReceiptRedeemWindowKeyLayout>;
 
         /** @brief 환불 회수 한 번이 완료로 넘기는 값입니다. */
         struct EconomyRefundResult
@@ -106,10 +115,7 @@ namespace sw
             EconomyServiceResult  _serviceResult{ EconomyServiceResult::fail( OnlineError::kUnavailable ) };
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     SW_DEFINE_DEV_ONLINE_EXTENSION( EconomyDevExtension, "the development receipt provider kind (DevFeature_Server_Economy)" )
 
     EconomyService::EconomyService( MetricRegistry& metricRegistry )
@@ -125,6 +131,8 @@ namespace sw
         , _auditJob{}
         , _refundCursorJob{}
         , _deliveryJob{}
+        , _listingExpiryPass{}
+        , _listingExpiryJob{}
         , _receiptWindow{}
         , _uniqueSetWindowCall{}
         , _bLastAuditBalanced{ SW_FALSE }
@@ -148,7 +156,7 @@ namespace sw
             SW_LOG_ERROR_ID( "EconomyService.EconomyServiceNeedsCatalogs", "EconomyService needs both catalogs" );
             return false;
         }
-        if ( ConfigRangeUtil::acceptRanges( static_cast<const EconomyPolicy&>( settings ), "EconomyService (economy kit _policy)" ) == false )
+        if ( ConfigRangeUtil::validateRanges( static_cast<const EconomySettings&>( settings ), "EconomyService (economy kit _policy)" ) == false )
             return false;
         // 서명 없는 개발 전용 제공자는 개발 기능 DLL(DevFeature_Server_Economy)이 확장점을 올린 구성(개발)에서만 받는다. 배포는 그 DLL 과 가짜 코드를 짓지 않고, 이 거절은 2선 방어로 남긴다.
         const bool bDevValidatorRefused = settings._pReceiptRegistry != nullptr && settings._pReceiptRegistry->hasDevelopmentValidator() && DevOnlineExtension<EconomyDevExtension>::isRegistered() == false;
@@ -184,6 +192,7 @@ namespace sw
         }
         _refundCursorJob.setPeriod( settings._refundCursorRetry ); // 첫 틱에 읽고, 못 읽었으면 이 간격 뒤에 다시 읽는다
         _deliveryJob.setPeriod( settings._deliveryScanInterval );  // 기동 직후 한 번 읽는다
+        _listingExpiryJob.setPeriod( settings._market._expirySweepInterval );
         _presenceFinds.link( settings._pPresence );
         ScheduleDef schedule;
         schedule._jobID       = kAuditJobID;
@@ -212,8 +221,8 @@ namespace sw
             failCallByID( callID, OnlineError::kUnavailable );
         }
         // 영수증 검증 완료도 호출을 끝내므로 단계마다 같이 회수한다.
-        _store.flushUntilIdle( [this]()
-        { return getOpenJobCount() == 0; }, [this]()
+        _store.flushUntilIdle( [this]
+        { return getOpenJobCount() == 0; }, [this]
         { return pollReceipts(); } );
         _calls.abandonAll();
         _localCalls.clear();
@@ -335,6 +344,13 @@ namespace sw
         startCall( economyCall, call._callID );
     }
 
+    void EconomyService::handleCall( OnlineServerCall<EconomyMethod::UseWorkshop> call, const OnlineCallContext& context, const EconomyWorkshopRequest& request )
+    {
+        EconomyCall economyCall = EconomyServiceInternal::makeCall<EconomyMethod::UseWorkshop>( context );
+        economyCall._workshop   = request;
+        startCall( economyCall, call._callID );
+    }
+
     void EconomyService::onServiceTick( OnlineServiceHost& host, UnixMilliseconds now )
     {
         (void)attachHostOnce( host );
@@ -352,13 +368,41 @@ namespace sw
         pollRefunds();
         updateRefundCursors( now );
         updateDeliveries( now );
+        updateListingExpiry( now );
         _calls.publishPendingCount();
+    }
+
+    void EconomyService::updateListingExpiry( UnixMilliseconds now )
+    {
+        if ( _settings._market.isEnabled() == false || _listingExpiryJob.tryStart( now ) == false )
+            return;
+        _store.submit( [pCurrencies = _settings._pCurrencyCatalog, now, maxCount = _settings._market._expirySweepMaxCount, pass = _listingExpiryPass]( IServiceStoreConnection& connection )
+        {
+            EconomyMarketSweepStats stats;
+            EconomyMarketLogic::sweepExpired( connection, *pCurrencies, now, maxCount, pass, stats );
+            return stats;
+        }, [this]( const EconomyMarketSweepStats& stats, ServiceStoreCompletion completion )
+        { completeListingExpiry( stats, completion ); } );
+    }
+
+    void EconomyService::completeListingExpiry( const EconomyMarketSweepStats& stats, ServiceStoreCompletion completion )
+    {
+        _listingExpiryJob.finish();
+        _listingExpiryPass = stats._pass;
+        _balanceNotification.notifyChanges( stats._listChange );
+        if ( _listingExpiryPass.hasMore() )
+        {
+            _listingExpiryJob.request(); // 바퀴가 남았으므로 다음 틱에 바로 잇는다
+            return;
+        }
+        if ( _listingExpiryPass._failedCount > 0 && completion.isCancelled() == false )
+            SW_LOG_WARNING_ID( "EconomyService.ListingExpiryLeft", "만료된 거래소 등록 %# 건을 돌려주지 못했습니다 - 다음 정리가 다시 합니다", _listingExpiryPass._failedCount );
     }
 
     void EconomyService::confirmDelivery( const ReceiptValidationResult& receipt )
     {
         ReceiptDeliveryTask task;
-        if ( EconomyStoreLogic::makeDeliveryTask( receipt, task ) )
+        if ( EconomyStoreLogic::tryMakeDeliveryTask( receipt, task ) )
             startDelivery( task );
     }
 
@@ -524,7 +568,8 @@ namespace sw
         {
             case EconomyServiceInternal::kWalletIndex:
             {
-                submitStoreCall<EconomyWalletReply>( callID, [accountID, now, pOffers]( IServiceStoreConnection& connection, EconomyWalletReply& outReply ) -> EconomyServiceResult
+                const float32 maxWear = _settings._workshop.isEnabled() ? _settings._workshop._maxWearPerReport : 0.0f;
+                submitStoreCall<EconomyWalletReply>( callID, [accountID, now, pOffers, maxWear]( IServiceStoreConnection& connection, EconomyWalletReply& outReply ) -> EconomyServiceResult
                 {
                     const EconomyServiceResult result = EconomyStoreLogic::readWallet( connection, accountID, outReply );
                     if ( result != EconomyResult::Ok )
@@ -533,6 +578,7 @@ namespace sw
                         return EconomyServiceResult::fail( OnlineError::kUnavailable );
                     if ( pOffers != nullptr && EconomyStoreLogic::readPurchaseUse( connection, *pOffers, accountID, now, outReply._listPurchaseUse ) == false )
                         return EconomyServiceResult::fail( OnlineError::kUnavailable );
+                    outReply._maxWearPerReport = maxWear;
                     return result;
                 } );
                 return;
@@ -552,8 +598,8 @@ namespace sw
                 purchase._now        = now;
                 purchase._journalKey = EconomyServiceInternal::makeJournalKey( accountID, call._idempotencyKey );
                 // 추첨 난수는 서버가 만든다. 멱등 키로 정하면 클라이언트가 키를 골라 좋은 항목을 찾을 수 있다
-                const bool bRolled     = _settings._pRandomSource != nullptr && _settings._pRandomSource->fillRandomBytes( reinterpret_cast<uint8*>( &purchase._randomRoll ), static_cast<int32>( sizeof( purchase._randomRoll ) ) );
-                purchase._bRandomReady = bRolled ? SW_TRUE : SW_FALSE;
+                purchase._bRandomReady = EconomyServiceInternal::fillRoll( _settings._pRandomSource, purchase._randomRoll );
+                purchase._pItemCatalog = _settings._pItemCatalog;
                 submitStoreCall<EconomyPurchaseReply>( callID, [pCurrencies, pOffers, purchase]( IServiceStoreConnection& connection, EconomyPurchaseReply& outReply )
                 { return EconomyStoreLogic::purchase( connection, *pCurrencies, *pOffers, purchase, outReply ); } );
                 return;
@@ -563,7 +609,7 @@ namespace sw
                 // 스토어 검증 HTTP 를 부르기 전에 센다. 한도를 넘은 거절은 감사 줄로 남긴다(세지 못한 거절은 캐시 장애라 남기지 않는다).
                 const SharedWindowLimit limit = SharedWindowLimit::fromWindow( _settings._receiptRedeemLimit, _settings._receiptRedeemSpan );
                 _uniqueSetWindowCall.insert( callID );
-                _receiptWindow.record( ReceiptRedeemWindowKey{ accountID }.view(), limit, [this, callID, accountID, now, redeem = call._redeem]( const SharedWindowReply& windowReply )
+                _receiptWindow.record( ReceiptRedeemWindowKey{ accountID }.view(), limit, [this, callID, accountID, now, redeem = call._redeem]( const SharedWindowDecision& windowReply )
                 {
                     _uniqueSetWindowCall.erase( callID );
                     if ( windowReply.isAllowed() )
@@ -663,6 +709,20 @@ namespace sw
                 startMarketCall( call, callID );
                 return;
             }
+            case EconomyServiceInternal::kWorkshopIndex:
+            {
+                EconomyWorkshopJob job;
+                job._request        = call._workshop;
+                job._idempotencyKey = call._idempotencyKey;
+                job._journalKey     = EconomyServiceInternal::makeJournalKey( accountID, call._idempotencyKey );
+                job._pItemCatalog   = _settings._pItemCatalog;
+                job._accountID      = accountID;
+                job._now            = now;
+                job._bRandomReady   = EconomyServiceInternal::fillRoll( _settings._pRandomSource, job._randomRoll ); // 굴림도 클라이언트가 고른 키가 아니라 서버 난수다
+                submitStoreCall<EconomyWorkshopReply>( callID, [pCurrencies, policy = _settings._workshop, job]( IServiceStoreConnection& connection, EconomyWorkshopReply& outReply )
+                { return job.execute( connection, *pCurrencies, policy, outReply ); } );
+                return;
+            }
             default:
             {
                 failCallByID( callID, OnlineError::kInvalidRequest );
@@ -746,7 +806,7 @@ namespace sw
         audit._after      = "rate-limited"; // 영수증 · 스토어 이름은 클라이언트가 보낸 글이라 싣지 않는다
         audit._time       = now;
         _store.submit( [audit]( IServiceStoreConnection& connection )
-        { ServiceAuditLog::commitRejection( connection, audit ); }, []() {} );
+        { ServiceAuditLog::commitRejection( connection, audit ); }, [] {} );
     }
 
     template <typename TReply, typename TRun>
@@ -780,6 +840,8 @@ namespace sw
             redeem._accountID                                = receiptCall._accountID;
             redeem._now                                      = _now;
             redeem._bAcceptSandbox                           = _settings._bAcceptSandboxReceipts;
+            redeem._pItemCatalog                             = _settings._pItemCatalog;
+            redeem._bRandomReady                             = EconomyServiceInternal::fillRoll( _settings._pRandomSource, redeem._randomRoll );
             const CurrencyCatalog*               pCurrencies = _settings._pCurrencyCatalog;
             const shared_ptr<const OfferCatalog> pOffers     = acquireCheckedOffers(); // 저장소 일감이 끝날 때까지 그 판을 쥔다
             ReceiptValidationResult              receipt     = redeem._receipt;        // 지급이 커밋되면 완료가 스토어에 알린다
@@ -888,7 +950,7 @@ namespace sw
         (void)_presenceFinds.findByAccount( accountID, accountID, [this, accountID, changed = std::move( changed )]( const AccountPresenceResult& result )
         {
             if ( result.isOnline() && _presenceFinds.hasPresence() )
-                (void)_presenceFinds.getPresence()->sendRemotePush( accountID, EconomyPushName::BalanceChanged, changed ); // 붙어 있지 않으면 보내지 않는다
+                (void)_presenceFinds.getPresence()->sendRemotePush( accountID, EconomyPushID::BalanceChanged, changed ); // 붙어 있지 않으면 보내지 않는다
         } );
     }
 
@@ -966,9 +1028,6 @@ namespace sw
         _pRefusedOffers = nullptr;
         return _pCheckedOffers;
     }
-} // namespace sw
 
-namespace sw
-{
     const OnlinePushRelayEntry kEconomyBalanceChangedRelay{ "Economy.BalanceChanged", EconomyMethod::BalanceChanged{}, EconomyProtocol::MessageTypes{} };
 } // namespace sw

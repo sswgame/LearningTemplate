@@ -71,22 +71,16 @@ namespace sw
         int32   _pendingReliableCount{ 0 };   ///< 확인을 기다리는 신뢰 메시지 수(`NetConnection::getPendingReliableCount`). 사본을 만들 때 채운다(`NetEndpoint::getConnectionStats`).
         float32 _sendBytesPerSecond{ 0.0f };  ///< 지금 송신 속도 상한(초당 바이트, `NetSendThrottle`). 사본을 만들 때 채운다(`NetEndpoint::getConnectionStats`).
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 비신뢰 메시지와 앞서 넣은 신뢰 메시지 사이의 순서입니다. 보내는 쪽만 알고 와이어에는 ID 만 실립니다. */
     ENUM()
     enum class NetReliableOrder : uint8
     {
         Independent = 0, ///< 닿는 대로 넘긴다
         AfterReliable,   ///< 마지막 장벽까지의 신뢰 메시지를 모두 넘긴 뒤에 넘긴다(`NetChannelKind::Unreliable` 만)
-        Barrier          ///< 뒤에 넣는 `AfterReliable` 메시지가 앞지르지 못하는 신뢰 메시지(신뢰 채널만)
+        Barrier,         ///< 뒤에 넣는 `AfterReliable` 메시지가 앞지르지 못하는 신뢰 메시지(신뢰 채널만)
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class NetConnection
      * @brief 보낼 메시지를 채널에 쌓고(`sendMessage`), 매 송신마다 `writePacket` 이 시퀀스, 확인, 메시지를 한 패킷에 담습니다.
@@ -401,10 +395,11 @@ namespace sw
         uint16                                                                                 _nextReliableSendID;
         uint16                                                                                 _oldestUnackedReliableID;
         uint16                                                                                 _nextReliableReceiveID;
-        optional<uint16>                                                                       _barrierEndID;        ///< 확인을 기다리는 마지막 장벽 바로 다음 신뢰 ID. 확인되면 비운다(오래 남으면 16비트 번호가 한 바퀴 돈다)
-        uint8                                                                                  _bAckPending;         ///< 받은 패킷이 있어 확인을 돌려줘야 한다.
-        uint8                                                                                  _bDiscardingAssembly; ///< 모으던 메시지가 상한을 넘었다(상대의 규약 위반). 마지막 조각까지 버린다.
-        uint8                                                                                  _bUnreliableFirst;    ///< 다음 패킷은 순서만과 비신뢰 메시지부터 싣는다(앞 패킷의 조각이 그쪽을 남겼다).
-        uint8                                                                                  _bReceiveOverflowed;  ///< 받은 큐가 상한을 넘었다(`hasReceiveOverflowed`).
+        uint16                                                                                 _heldReleaseReliableID; ///< 붙든 비신뢰를 마지막으로 본 때의 받기 커서. 커서가 그대로면 넘길 것이 없다(`releaseHeldUnreliable`)
+        optional<uint16>                                                                       _barrierEndID;          ///< 확인을 기다리는 마지막 장벽 바로 다음 신뢰 ID. 확인되면 비운다(오래 남으면 16비트 번호가 한 바퀴 돈다)
+        uint8                                                                                  _bAckPending;           ///< 받은 패킷이 있어 확인을 돌려줘야 한다.
+        uint8                                                                                  _bDiscardingAssembly;   ///< 모으던 메시지가 상한을 넘었다(상대의 규약 위반). 마지막 조각까지 버린다.
+        uint8                                                                                  _bUnreliableFirst;      ///< 다음 패킷은 순서만과 비신뢰 메시지부터 싣는다(앞 패킷의 조각이 그쪽을 남겼다).
+        uint8                                                                                  _bReceiveOverflowed;    ///< 받은 큐가 상한을 넘었다(`hasReceiveOverflowed`).
     };
 } // namespace sw

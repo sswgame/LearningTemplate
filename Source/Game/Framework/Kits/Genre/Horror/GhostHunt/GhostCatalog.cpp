@@ -2,8 +2,6 @@
 
 #include "Game/Framework/Kits/Genre/Horror/GhostHunt/GhostCatalog.h"
 
-#include "Core/Algorithm/VectorUtil.h"
-
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
 #include "Engine/System/Module/ModuleSharedAssetCache.h"
 
@@ -54,6 +52,12 @@ namespace sw
             context.addError( "GhostCatalog.VacuumNeedsStages", "<Vacuum> needs stages=\"...\"" );
             return false;
         }
+        const bool bCostsMismatched = vacuum._listStageCost.empty() == false && vacuum._listStageCost.size() + 1 != vacuum._listStagePower.size();
+        if ( bCostsMismatched )
+        {
+            context.addError( "GhostCatalog.VacuumStageCostCount", "<Vacuum> has %# stages but %# stageCosts (one less than the stages, or none)", vacuum._listStagePower.size(), vacuum._listStageCost.size() );
+            return false;
+        }
         _vacuum = vacuum;
         return true;
     }
@@ -61,25 +65,15 @@ namespace sw
     bool GhostCatalog::loadFurniture( const XMLNode& node, ValidationContext& context )
     {
         auto [furniture, bValid] = XMLFields::readProperties<GhostFurnitureDef>( node, context );
-        // 뒤지는 방법은 적었으면 그것만 된다(적지 않으면 둘 다). 모르는 이름은 목록 칸 읽기가 오류로 남긴다.
-        const bool bSearchWritten = node.findAttribute( XMLFields::getFieldAttributeName( furniture, furniture._listSearch ).c_str() ) != nullptr;
-        if ( bSearchWritten && bValid )
+        // 구분자만 적으면 어느 방법으로도 뒤질 수 없는 가구가 된다. 모르는 이름은 목록 칸 읽기가 오류로 남긴다.
+        if ( bValid && furniture._listSearch.empty() )
         {
-            furniture._bVacuum = VectorUtil::contains( furniture._listSearch, GhostSearchMode::Vacuum );
-            furniture._bShake  = VectorUtil::contains( furniture._listSearch, GhostSearchMode::Shake );
-            // 구분자만 적으면 어느 방법으로도 뒤질 수 없는 가구가 된다.
-            if ( furniture._listSearch.empty() )
-            {
-                context.addError( "GhostCatalog.FurnitureNeedsSearchMode", "furniture '%#' has an empty search mode (Vacuum, Shake)", furniture._id.c_str() );
-                bValid = false;
-            }
+            context.addError( "GhostCatalog.FurnitureNeedsSearchMode", "furniture '%#' has an empty search mode (Vacuum, Shake)", furniture._id.c_str() );
+            bValid = false;
         }
         return bValid && GameDataXML::addUnique( furniture, context, _furnitureCatalog );
     }
-} // namespace sw
 
-namespace sw
-{
-    /** 쓰는 쪽은 공유 캐시의 한 벌을 받는다(`SharedAssetCache<GhostCatalog>::acquire`). 경로 규칙 없이 접미사로 가르는 종류라 카탈로그 편집기에는 나오지 않는다. */
+    /** 쓰는 쪽은 공유 캐시의 한 벌을 받는다(`SharedAssetCache<GhostCatalog>::acquire`). */
     SW_MODULE_SHARED_ASSET_CACHE( GhostCatalog, GhostCatalog, SW_KIT_API, GhostCatalog::kAssetType.withLoader( AssetTypeLoader::of<GhostCatalog>( MemoryTag::Game ) ) );
 } // namespace sw

@@ -10,8 +10,8 @@
 #include "Engine/World/Object/Component/Component.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
-#include "Engine/World/Object/GameObject/Subsystem/SceneNetLinkSubsystem.h"
-#include "Engine/Data/Serialization/Layout/ReplicatedLayout.h"
+#include "Engine/World/Object/GameObject/Subsystem/NetObjectTableSubsystem.h"
+#include "Engine/World/Object/GameObject/Subsystem/SceneNetContextSubsystem.h"
 
 #include "Game/Framework/Kits/Feature/Network/NetDestruction/DestructionNetSessionComponent.h"
 #include "Game/Framework/Kits/Feature/Network/NetDestruction/DestructionReplicationServer.h"
@@ -99,11 +99,11 @@ SW_TEST_CASE( DestructionNetSessionComponentTest, ServerSessionUpdatesOncePerFra
     test::FakeNetPeers peers{ NetPeerRole::Server };
     NetMessageRouter   router;
     GameObjectManager  manager;
-    NetLinkValue       link;
+    SceneNetContext       link;
     link._pPeers  = &peers;
     link._pRouter = &router;
     link._role    = NetPeerRole::Server;
-    SW_REQUIRE_TRUE( manager.getSubsystem<SceneNetLinkSubsystem>().link( link, 0 ) );
+    SW_REQUIRE_TRUE( manager.getSubsystem<SceneNetContextSubsystem>().link( link, 0 ) );
     DestructionNetSessionComponent*     pComponent = manager.createGameObject( hashed_string( "DestructionNet" ) )->addComponent<DestructionNetSessionComponent>();
     DestructionTickReaderTestComponent* pReader    = manager.createGameObject( hashed_string( "Reader" ) )->addComponent<DestructionTickReaderTestComponent>();
     pReader->_pSession                             = pComponent;
@@ -141,11 +141,11 @@ SW_TEST_CASE( DestructionNetSessionComponentTest, DestroyedFractureObjectLeavesT
     test::FakeNetPeers peers{ NetPeerRole::Server };
     NetMessageRouter   router;
     GameObjectManager  manager;
-    NetLinkValue       link;
+    SceneNetContext       link;
     link._pPeers  = &peers;
     link._pRouter = &router;
     link._role    = NetPeerRole::Server;
-    SW_REQUIRE_TRUE( manager.getSubsystem<SceneNetLinkSubsystem>().link( link, 0 ) );
+    SW_REQUIRE_TRUE( manager.getSubsystem<SceneNetContextSubsystem>().link( link, 0 ) );
     GameObject* const pWall = manager.createGameObject( hashed_string( "Wall" ) );
     SW_REQUIRE_NOT_NULL( pWall->addComponent<FractureComponent>() );
     DestructionNetSessionComponent* pComponent = manager.createGameObject( hashed_string( "DestructionNet" ) )->addComponent<DestructionNetSessionComponent>();
@@ -160,6 +160,56 @@ SW_TEST_CASE( DestructionNetSessionComponentTest, DestroyedFractureObjectLeavesT
     manager.update( deltaTime ); // 지연 파괴가 오브젝트를 놓는다
     manager.update( deltaTime ); // 놓인 뒤의 복제 · 해시 기록
     SW_EXPECT_EQUAL( Hasher{}.finish(), DestructionNetSessionTestAccess::getSession( *pComponent ).computeStateHash() );
+    manager.endPlay();
+}
+
+/**
+ * @brief [DestructionNetSessionComponentTest] 결함: 지워진 파괴 오브젝트의 등록이 세션에 남아 목록이 플레이 내내 자랐다. 항목이 빠지고, 남은 오브젝트와 나중에 생긴 오브젝트는 제 번호로 찾는다
+ */
+SW_TEST_CASE( DestructionNetSessionComponentTest, DestroyedObjectsAreUnregistered )
+{
+    SW_EXPECT_LOG( "ObjectValidation.RequiredEmptyAtBeginPlay" ); // 시험 주제는 등록 해제라 프로필 경로 없이 플레이를 시작한다
+    test::FakeNetPeers peers{ NetPeerRole::Server };
+    NetMessageRouter   router;
+    GameObjectManager  manager;
+    SceneNetContext    link;
+    link._pPeers  = &peers;
+    link._pRouter = &router;
+    link._role    = NetPeerRole::Server;
+    SW_REQUIRE_TRUE( manager.getSubsystem<SceneNetContextSubsystem>().link( link, 0 ) );
+    vector<GameObject*> listWall;
+    for ( const utf8* pName : { "WallA", "WallB", "WallC" } )
+    {
+        listWall.push_back( manager.createGameObject( hashed_string( pName ) ) );
+        SW_REQUIRE_NOT_NULL( listWall.back()->addComponent<FractureComponent>() );
+    }
+    DestructionNetSessionComponent* pComponent = manager.createGameObject( hashed_string( "DestructionNet" ) )->addComponent<DestructionNetSessionComponent>();
+    manager.beginPlay();
+    const DestructionNetSession& session  = DestructionNetSessionTestAccess::getSession( *pComponent );
+    NetObjectTableSubsystem&     table    = manager.getSubsystem<NetObjectTableSubsystem>();
+    const NetObjectID            removed  = table.findID( *listWall[0] );
+    const NetObjectID            survivor = table.findID( *listWall[2] );
+    vector<NetObjectID>          listNetID;
+    session.collectObjectIDs( listNetID );
+    SW_REQUIRE_EQUAL( size_t{ 3 }, listNetID.size() );
+
+    const GameSeconds deltaTime{ constant::time::kDefaultFixedStepSeconds };
+    manager.destroyGameObject( listWall[0] );
+    manager.destroyGameObject( listWall[1] );
+    manager.update( deltaTime );
+    manager.update( deltaTime );
+    session.collectObjectIDs( listNetID );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, listNetID.size() );
+    SW_EXPECT_EQUAL( survivor, listNetID[0] );
+    SW_EXPECT_TRUE( session.findObjectName( survivor ) == string_view( "WallC" ) );
+    SW_EXPECT_TRUE( session.findObjectName( removed ).empty() );
+
+    GameObject* const pSpawned = manager.createGameObject( hashed_string( "WallD" ) );
+    SW_REQUIRE_NOT_NULL( pSpawned->addComponent<FractureComponent>() );
+    const NetObjectID spawnedID = table.registerSpawned( *pSpawned );
+    manager.update( deltaTime );
+    manager.update( deltaTime );
+    SW_EXPECT_TRUE( session.findObjectName( spawnedID ) == string_view( "WallD" ) );
     manager.endPlay();
 }
 
@@ -197,45 +247,24 @@ SW_TEST_CASE( DestructionReplicationTest, BodyMessagesRejectTruncatedAndTrailing
 }
 
 /**
- * @brief [DestructionReplicationTest] 손 본문 자세 — 남는 바이트 · 잘린 자세 · 유한하지 않은 자세는 깨진 메시지다(하나도 적용하지 않는다)
+ * @brief [DestructionReplicationTest] 등록하지 않은 오브젝트의 온전한 자세는 소비하고 버리며, 단위가 아닌 회전 · 남는 바이트는 깨진 메시지다(하나도 적용하지 않는다)
  */
-SW_TEST_CASE( DestructionReplicationTest, PoseMessagesRejectTrailingBytesAndNonFinitePoses )
+SW_TEST_CASE( DestructionReplicationTest, PoseMessagesRejectTrailingBytesAndNonUnitRotations )
 {
     DestructionReplicationClient client;
-    BitWriter                    writer;
-    DestructionExactPoseNetState pose; // 회전 기본값 — 단위 사원수
-    writer.writeBits( NetDestructionMessage::kPose, 8 );
-    writer.writeBits( 0, 8 );   // 월드 세대(라우터 없는 직접 전달)
-    writer.writeBool( true );   // 멈춤 — 정확한 자세
-    writer.writeVarUint( 42u ); // 오브젝트(등록 없음 — 소비하고 버린다)
-    writer.writeVarUint( 3u );  // 틱
-    writer.writeBool( true );   // 자세가 이어진다
-    writer.writeVarUint( 5u );  // 덩어리
-    SW_REQUIRE_TRUE( ReplicatedLayout::writeFull( pose, writer ) );
-    writer.writeBool( false ); // 끝
-    SW_EXPECT_TRUE( NetHandleResult::Handled == client.handleMessage( 0, writer.getBytes() ) );
-    vector<uint8> listTrailing = writer.getBytes();
+    NetMessageWriter             writer;
+    DestructionPoseBody          body;
+    body._netID    = 42; // 등록 없음
+    body._listRest = { DestructionRestPose{ 5u, {} } };
+    SW_REQUIRE_TRUE( ( writer.writeMessage<NetDestructionMessage::Table, NetDestructionMessage::Pose>( body, NetChannelKind::Unreliable ) ) );
+    SW_EXPECT_TRUE( NetHandleResult::Handled == client.handleMessage( 0, NetMessageWriterTestAccess::getBytes( writer ) ) );
+    vector<uint8> listTrailing = NetMessageWriterTestAccess::getBytes( writer );
     listTrailing.push_back( 0xFF );
     SW_EXPECT_TRUE( NetHandleResult::Malformed == client.handleMessage( 0, listTrailing ) );
-    const vector<uint8> listTruncated( writer.getBytes().begin(), writer.getBytes().end() - 2 );
-    SW_EXPECT_TRUE( NetHandleResult::Malformed == client.handleMessage( 0, listTruncated ) );
 
-    // 자리에 NaN 비트를 실은 자세 — 칸 선언의 범위가 거절한다.
-    writer.clear();
-    writer.writeBits( NetDestructionMessage::kPose, 8 );
-    writer.writeBits( 0, 8 ); // 월드 세대(라우터 없는 직접 전달)
-    writer.writeBool( true );
-    writer.writeVarUint( 42u );
-    writer.writeVarUint( 3u );
-    writer.writeBool( true );
-    writer.writeVarUint( 5u );
-    writer.writeFloat( std::numeric_limits<float32>::quiet_NaN() );
-    for ( int32 index = 0; index < 6; ++index )
-    {
-        writer.writeFloat( index == 5 ? 1.0f : 0.0f ); // 나머지 자리 · 회전(w = 1)
-    }
-    writer.writeBool( false );
-    SW_EXPECT_TRUE( NetHandleResult::Malformed == client.handleMessage( 0, writer.getBytes() ) );
+    body._listRest.push_back( DestructionRestPose{ 6u, { float3{}, quaternion{ 0.0f, 0.0f, 0.0f, 0.5f } } } );
+    SW_REQUIRE_TRUE( ( writer.writeMessage<NetDestructionMessage::Table, NetDestructionMessage::Pose>( body, NetChannelKind::Unreliable ) ) );
+    SW_EXPECT_TRUE( NetHandleResult::Malformed == client.handleMessage( 0, NetMessageWriterTestAccess::getBytes( writer ) ) );
 }
 
 /**
@@ -260,18 +289,10 @@ SW_TEST_CASE( DestructionReplicationTest, ClientBuffersAreCapped )
     SW_EXPECT_EQUAL( uint32{ 12 }, client.getStats()._overflowCount );
 
     // 0 번을 잃은 채 1 번부터 오는 사건은 앞선 사건으로 쌓인다 — 상한을 넘는 사건에서 다 버리고 스냅숏을 기다린다.
-    const DestructionEventNetState eventState;
     for ( uint32 index = 1; index <= DestructionReplicationClient::kMaxFutureEventCount + 1; ++index )
     {
-        BitWriter event;
-        event.writeBits( NetDestructionMessage::kEvent, 8 );
-        event.writeBits( 0, 8 ); // 월드 세대(라우터 없는 직접 전달)
-        event.writeVarUint( 42u );
-        event.writeVarUint( 3u ); // 틱
-        event.writeVarUint( index );
-        SW_REQUIRE_TRUE( ReplicatedLayout::writeFull( eventState, event ) );
-        event.writeBool( false ); // 덩어리 자세 없음
-        SW_EXPECT_TRUE( NetHandleResult::Handled == client.handleMessage( 0, event.getBytes() ) );
+        SW_REQUIRE_TRUE( ( writer.writeMessage<NetDestructionMessage::Table, NetDestructionMessage::Event>( DestructionEventBody{ 42u, 3u, index, {}, {} } ) ) );
+        SW_EXPECT_TRUE( NetHandleResult::Handled == client.handleMessage( 0, NetMessageWriterTestAccess::getBytes( writer ) ) );
     }
     SW_EXPECT_EQUAL( uint32{ 12 } + static_cast<uint32>( DestructionReplicationClient::kMaxFutureEventCount ) + 1, client.getStats()._overflowCount );
     SW_EXPECT_EQUAL( uint32{ 1 }, client.getStats()._hashMismatchCount ); // 스냅숏 요청
@@ -351,21 +372,14 @@ SW_TEST_CASE( DestructionReplicationTest, UnservableSnapshotRequestIsAnswered )
     FractureComponent*           pFracture = manager.createGameObject( hashed_string( "Wall" ) )->addComponent<FractureComponent>();
     DestructionReplicationClient client;
     client.registerObject( 42, *pFracture );
-    const DestructionEventNetState eventState;
-    const auto                     overflow = [&client, &eventState]()
+    NetMessageWriter writer;
+    const auto       overflow = [&client, &writer]()
     {
         // 0 번을 잃은 채 1 번부터 오는 사건이 상한을 넘으면 스냅숏을 묻는다.
         for ( uint32 index = 1; index <= DestructionReplicationClient::kMaxFutureEventCount + 1; ++index )
         {
-            BitWriter event;
-            event.writeBits( NetDestructionMessage::kEvent, 8 );
-            event.writeBits( 0, 8 ); // 월드 세대(라우터 없는 직접 전달)
-            event.writeVarUint( 42u );
-            event.writeVarUint( 3u ); // 틱
-            event.writeVarUint( index );
-            SW_REQUIRE_TRUE( ReplicatedLayout::writeFull( eventState, event ) );
-            event.writeBool( false ); // 덩어리 자세 없음
-            SW_EXPECT_TRUE( NetHandleResult::Handled == client.handleMessage( 0, event.getBytes() ) );
+            SW_REQUIRE_TRUE( ( writer.writeMessage<NetDestructionMessage::Table, NetDestructionMessage::Event>( DestructionEventBody{ 42u, 3u, index, {}, {} } ) ) );
+            SW_EXPECT_TRUE( NetHandleResult::Handled == client.handleMessage( 0, NetMessageWriterTestAccess::getBytes( writer ) ) );
         }
     };
     overflow();
@@ -381,7 +395,6 @@ SW_TEST_CASE( DestructionReplicationTest, UnservableSnapshotRequestIsAnswered )
     server.initialize( &peers, &serverManager, DestructionReplicationDesc{} );
     DestructionSnapshotRequestBody request;
     request._netID = 42; // 서버에 등록하지 않은 오브젝트
-    NetMessageWriter writer;
     SW_REQUIRE_TRUE( ( writer.writeMessage<NetDestructionMessage::Table, NetDestructionMessage::SnapshotRequest>( request ) ) );
     SW_EXPECT_TRUE( NetHandleResult::Handled == server.handleMessage( kConnectionID, NetMessageWriterTestAccess::getBytes( writer ) ) );
     const vector<test::FakeNetPeers::Sent> listSent = peers.takeSent();

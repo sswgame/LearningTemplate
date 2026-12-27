@@ -16,9 +16,14 @@
 #include "Core/Diagnostics/ProfilerTimeline.h"
 #include "Core/Time/TimePoint.h"
 
-#include "Dev/Tools/Profiling/ProfilerTraceExport.h"
+#include "Dev/Tools/Profiling/ProfilerTraceFile.h"
 
 #include "Editor/Panels/Profiler/Model/ProfilerCallNode.h"
+
+namespace sw
+{
+    class FrameProfilerSubsystem;
+} // namespace sw
 
 // 프로파일러 패널 Timeline 탭의 배치 계산입니다 — 사건을 화면 x 범위 · 스레드 줄 · 겹으로 바꿉니다(ImGui 없음, EditorTest 가 본다).
 namespace sw::editor
@@ -34,10 +39,7 @@ namespace sw::editor
         uint8   _bShowsLabel{ SW_FALSE }; ///< 이름을 쓸 만큼 넓다
         uint8   _bMatched{ SW_TRUE };     ///< 검색어와 맞는다(`layout` 이 정한다)
     };
-} // namespace sw::editor
 
-namespace sw::editor
-{
     /** @brief Timeline 탭의 배치 계산입니다. 보이는 시간 범위(나노초)를 폭(픽셀)에 펼칩니다. */
     struct ProfilerTimelineLayout
     {
@@ -63,15 +65,7 @@ namespace sw::editor
         /** @brief 범위를 @p deltaPixels 만큼 옮깁니다(양수 = 화면을 오른쪽으로 끌기 = 이른 시각으로). 범위는 한도 안에 둡니다. */
         static void pan( uint64& inoutBegin, uint64& inoutEnd, float32 deltaPixels, float32 width, uint64 limitBegin, uint64 limitEnd );
     };
-} // namespace sw::editor
 
-namespace sw
-{
-    class FrameProfilerSubsystem;
-} // namespace sw
-
-namespace sw::editor
-{
     class ProfilerCaptureViewModel;
 
     /** @brief 녹화 단추가 있는 탭입니다. 시작할 때 비우는 것이 다릅니다. */
@@ -80,10 +74,7 @@ namespace sw::editor
         Timeline = 0,
         CallTree,
     };
-} // namespace sw::editor
 
-namespace sw::editor
-{
     /**
      * @class ProfilerTimelineViewModel
      * @brief 타임라인과 호출 트리가 보는 녹화 사건, 보이는 범위, 불러온 트레이스를 가집니다.
@@ -166,7 +157,7 @@ namespace sw::editor
         // ------------------------------------------------------------------------------
         // 3) 트레이스 저장 · 불러오기 · 검색
         // ------------------------------------------------------------------------------
-        /** @brief 엔진 프로파일러의 최근 프레임을 `Saved/Traces` 에 씁니다. 결과를 로그에 남깁니다. */
+        /** @brief 엔진 프로파일러의 최근 프레임을 `Traces` 에 씁니다. 결과를 로그에 남깁니다. */
         void saveTrace() const;
         /** @brief 지정한 파일을 불러옵니다. 성공하면 true 이며, 결과 한 줄은 `getTraceStatus` 에 남습니다. */
         [[nodiscard]] bool loadTraceFile( const AbsolutePath& path );

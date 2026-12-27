@@ -4,7 +4,7 @@
 
 #include "Core/Hash/RandomMix.h"
 #include "Core/Math/MathUtil.h"
-#include "Core/Math/ValueNoise.h"
+#include "Core/Math/Noise.h"
 
 #include "Game/Framework/Kits/Feature/World/Voxel/VoxelWorld.h"
 
@@ -33,7 +33,7 @@ namespace sw
             }
         };
 
-        struct VoxelTerrainInternal
+        struct VoxelTerrainRulesInternal
         {
             static constexpr uint32 kTreeSalt    = 0x5bd1e995u;
             static constexpr uint32 kOreSalt     = 0x27d4eb2fu;
@@ -219,14 +219,11 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     int32 VoxelTerrainRules::computeSurfaceHeight( int32 x, int32 z, const VoxelTerrainRules& settings )
     {
-        const float32 noise = ValueNoise::sampleFractal( static_cast<float32>( x ) * settings._noiseScale, static_cast<float32>( z ) * settings._noiseScale,
-                                                         settings._seed, settings._octaveCount );
+        const float32 noise = Noise::sampleFractal( static_cast<float32>( x ) * settings._noiseScale, static_cast<float32>( z ) * settings._noiseScale,
+                                                    settings._seed, settings._octaveCount );
         // 제곱을 취해 낮은 땅을 넓히고 산을 드물게 만든다. 그래서 평지와 물가가 생긴다.
         const int32 height = settings._baseHeight + MathUtil::roundToInt<int32>( noise * noise * 1.6f * static_cast<float32>( settings._heightAmplitude ) );
         return MathUtil::clamp( height, 1, kVoxelChunkHeight - 10 );
@@ -236,8 +233,8 @@ namespace sw
     {
         if ( settings._biomeScale <= 0.0f )
             return VoxelBiome::Plains;
-        const float32 noise = ValueNoise::sampleFractal( static_cast<float32>( x ) * settings._biomeScale, static_cast<float32>( z ) * settings._biomeScale,
-                                                         settings._seed ^ VoxelTerrainInternal::kBiomeSalt, 2 );
+        const float32 noise = Noise::sampleFractal( static_cast<float32>( x ) * settings._biomeScale, static_cast<float32>( z ) * settings._biomeScale,
+                                                    settings._seed ^ VoxelTerrainRulesInternal::kBiomeSalt, 2 );
         if ( noise < settings._desertBelow )
             return VoxelBiome::Desert;
         return noise > settings._snowyAbove ? VoxelBiome::Snowy : VoxelBiome::Plains;
@@ -251,21 +248,21 @@ namespace sw
         // 굴은 평면 노이즈의 등고선(0.5 근처)을 따라 흐르고, 굴의 높이는 다른 노이즈가 정한다. 3D 노이즈 없이 이어진 굴이 나온다.
         const float32 sampleX = static_cast<float32>( x ) * settings._caveScale;
         const float32 sampleZ = static_cast<float32>( z ) * settings._caveScale;
-        const float32 path    = ValueNoise::sampleFractal( sampleX, sampleZ, settings._seed ^ VoxelTerrainInternal::kCaveSalt, 2 );
+        const float32 path    = Noise::sampleFractal( sampleX, sampleZ, settings._seed ^ VoxelTerrainRulesInternal::kCaveSalt, 2 );
         if ( MathUtil::abs( path - 0.5f ) >= settings._caveWidth )
             return false;
-        const float32 level  = ValueNoise::sampleFractal( sampleX * 0.5f, sampleZ * 0.5f, settings._seed ^ VoxelTerrainInternal::kCaveYSalt, 2 );
+        const float32 level  = Noise::sampleFractal( sampleX * 0.5f, sampleZ * 0.5f, settings._seed ^ VoxelTerrainRulesInternal::kCaveYSalt, 2 );
         const int32   center = 2 + MathUtil::roundToInt<int32>( level * static_cast<float32>( MathUtil::max( surfaceHeight - kCaveDepth - 2, 0 ) ) );
         return MathUtil::abs( y - center ) <= 1;
     }
 
-    VoxelTerrainReport VoxelTerrainRules::fillChunk( const VoxelWorld& world, const VoxelTerrainRules& settings, int32 chunkX, int32 chunkZ, vector<VoxelBlockIndex>& outBlocks )
+    VoxelTerrainReport VoxelTerrainRules::fillChunk( const VoxelWorld& world, const VoxelTerrainRules& settings, int32 chunkX, int32 chunkZ, vector<VoxelBlockIndex>& outListBlock )
     {
         VoxelTerrainReport report;
         report._minHeight                 = kVoxelChunkHeight;
         report._maxHeight                 = 0;
         const VoxelBlockCatalog* pCatalog = world.getCatalog();
-        outBlocks.assign( static_cast<size_t>( kVoxelChunkVolume ), kVoxelAirBlock );
+        outListBlock.assign( static_cast<size_t>( kVoxelChunkVolume ), kVoxelAirBlock );
         if ( pCatalog == nullptr )
             return report;
         // 카탈로그를 다시 읽으면 번호가 바뀔 수 있어 청크마다 푼다(블록 열 개 남짓의 해시 조회다).
@@ -273,7 +270,7 @@ namespace sw
         if ( palette.has_value() == false )
             return report;
         const VoxelTerrainPalette& blocks = *palette;
-        VoxelTerrainChunk          chunk{ outBlocks, chunkX * kVoxelChunkSize, chunkZ * kVoxelChunkSize };
+        VoxelTerrainChunk          chunk{ outListBlock, chunkX * kVoxelChunkSize, chunkZ * kVoxelChunkSize };
 
         for ( int32 z = chunk._originZ; z < chunk._originZ + kVoxelChunkSize; ++z )
         {
@@ -282,7 +279,7 @@ namespace sw
                 const int32 height      = computeSurfaceHeight( x, z, settings );
                 report._minHeight       = MathUtil::min( report._minHeight, height );
                 report._maxHeight       = MathUtil::max( report._maxHeight, height );
-                const bool       bBeach = VoxelTerrainInternal::isBeachHeight( height, settings );
+                const bool       bBeach = VoxelTerrainRulesInternal::isBeachHeight( height, settings );
                 const VoxelBiome biome  = computeBiome( x, z, settings );
                 const bool       bSandy = bBeach || biome == VoxelBiome::Desert;
                 for ( int32 y = 0; y <= height; ++y )
@@ -308,24 +305,24 @@ namespace sw
         // 나무는 지형을 다 채운 뒤에 세운다. 이웃 청크에 줄기가 선 나무도 잎이 이 청크에 걸칠 수 있어 테두리만큼 넓게 본다.
         if ( settings._treeChance > 0.0f )
         {
-            const int32 margin = VoxelTerrainInternal::kTreeMargin;
+            const int32 margin = VoxelTerrainRulesInternal::kTreeMargin;
             for ( int32 z = chunk._originZ - margin; z < chunk._originZ + kVoxelChunkSize + margin; ++z )
             {
                 for ( int32 x = chunk._originX - margin; x < chunk._originX + kVoxelChunkSize + margin; ++x )
                 {
-                    const optional<uint32> treeHash = VoxelTerrainInternal::findTreeRoot( x, z, settings, world.getSizeX(), world.getSizeZ() );
+                    const optional<uint32> treeHash = VoxelTerrainRulesInternal::findTreeRoot( x, z, settings, world.getSizeX(), world.getSizeZ() );
                     if ( treeHash.has_value() == false )
                         continue;
                     const int32 trunkHeight = 4 + static_cast<int32>( ( *treeHash >> 16 ) % 3u );
-                    VoxelTerrainInternal::placeTree( chunk, x, computeSurfaceHeight( x, z, settings ), z, trunkHeight, blocks );
+                    VoxelTerrainRulesInternal::placeTree( chunk, x, computeSurfaceHeight( x, z, settings ), z, trunkHeight, blocks );
                     if ( chunk.contains( x, 0, z ) )
                         ++report._treeCount;
                 }
             }
         }
-        VoxelTerrainInternal::decorate( chunk, *pCatalog, settings, blocks );
-        VoxelTerrainInternal::placeRuin( chunk, settings, blocks, chunkX, chunkZ );
-        VoxelTerrainInternal::placeDungeon( chunk, settings, blocks, chunkX, chunkZ );
+        VoxelTerrainRulesInternal::decorate( chunk, *pCatalog, settings, blocks );
+        VoxelTerrainRulesInternal::placeRuin( chunk, settings, blocks, chunkX, chunkZ );
+        VoxelTerrainRulesInternal::placeDungeon( chunk, settings, blocks, chunkX, chunkZ );
         return report;
     }
 
@@ -360,7 +357,7 @@ namespace sw
     VoxelChunkGenerator VoxelTerrainRules::makeChunkGenerator( const VoxelTerrainRules& settings )
     {
         // 규칙 사본은 델리게이트 인라인 버퍼(40 B)에 들지 않으므로 공유 상태로 붙잡는다.
-        return VoxelChunkGenerator( [pSettings = sw::make_shared<const VoxelTerrainRules>( settings )]( const VoxelWorld& world, int32 chunkX, int32 chunkZ, vector<VoxelBlockIndex>& outBlocks )
-        { (void)fillChunk( world, *pSettings, chunkX, chunkZ, outBlocks ); } );
+        return VoxelChunkGenerator( [pSettings = sw::make_shared<const VoxelTerrainRules>( settings )]( const VoxelWorld& world, int32 chunkX, int32 chunkZ, vector<VoxelBlockIndex>& outListBlock )
+        { (void)fillChunk( world, *pSettings, chunkX, chunkZ, outListBlock ); } );
     }
 } // namespace sw

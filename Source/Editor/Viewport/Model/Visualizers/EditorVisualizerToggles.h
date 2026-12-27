@@ -18,10 +18,7 @@ namespace sw::editor
         string _id;
         bool   _bOn{ false };
     };
-} // namespace sw::editor
 
-namespace sw::editor
-{
     /**
      * @class EditorVisualizerToggles
      * @brief 뷰포트 시각화의 켬/끔입니다. 등록 줄의 기본값 위에 사용자가 바꾼 것만 id 로 보관합니다.

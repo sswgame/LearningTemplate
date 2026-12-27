@@ -48,10 +48,7 @@ namespace sw
         /** @brief 신호 값을 반환합니다. 보상 풀의 "필요"가 읽으며, 모르는 신호면 0 입니다. */
         virtual float32 getSignal( const hashed_string& signalID ) const = 0;
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class AIDirectorIntensityModel
      * @brief `<Intensity>` 의 신호로 도는 기본 모델입니다.
@@ -64,6 +61,8 @@ namespace sw
     {
     public:
         REFLECT_BODY();
+
+        static constexpr utf8 kEnemiesNearSignal[] = "enemiesNear"; ///< 플레이어 · 거점 가까이의 적 수(Rate). 프로필이 이 신호를 두지 않으면 긴장도에 넣지 않는다
 
         AIDirectorIntensityModel();
 

@@ -13,6 +13,7 @@
 #include "Game/Samples/Hub/StarSkirmish/SkirmishLockstepSession.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Net/Network/LoopbackServerConfig.h"
 
 SW_TEST_FILE_BEGIN( TestSkirmishLockstepSession )
 
@@ -23,9 +24,7 @@ SW_TEST_CASE( SkirmishLockstepSessionTest, PeerLeavingTheWorldReleasesTheLockste
 {
     NetSessionSubsystem session{ engine::getSubsystem<AssetComposition>() };
     session.setRunWireContent( NetSessionWireContent{} );
-    ServerConfig config;
-    config._listenAddress = "127.0.0.1";
-    config._gamePort      = 0; // 운영체제가 고른다
+    ServerConfig config = test::LoopbackServerConfig::make();
     NetSessionParams params;
     SW_REQUIRE_TRUE( session.makeServerParams( config, params ) );
     SW_REQUIRE_TRUE( session.initialize( params ) );
@@ -51,9 +50,7 @@ SW_TEST_CASE( SkirmishLockstepSessionTest, ClosedSessionReleasesTheLockstep )
 {
     NetSessionSubsystem session{ engine::getSubsystem<AssetComposition>() };
     session.setRunWireContent( NetSessionWireContent{} );
-    ServerConfig config;
-    config._listenAddress = "127.0.0.1";
-    config._gamePort      = 0; // 운영체제가 고른다
+    ServerConfig config = test::LoopbackServerConfig::make();
     NetSessionParams params;
     SW_REQUIRE_TRUE( session.makeServerParams( config, params ) );
     SW_REQUIRE_TRUE( session.initialize( params ) );

@@ -60,10 +60,7 @@ namespace sw::test
             return false;
         }
     };
-} // namespace sw::test
 
-namespace sw::test
-{
     /** @brief 결정적인 가짜 래스터라이저입니다. */
     class FakeFontRasterizer final : public IFontRasterizer
     {
@@ -88,10 +85,10 @@ namespace sw::test
         /** @brief 지금까지 연 면 수입니다(같은 파일을 두 번 열지 않는지 본다). */
         uint32 getLoadCount() const { return _loadCount; }
 
-        FontFaceID loadFace( vector<uint8> fileBytes, uint32 faceIndex, string_view debugName ) override
+        using IFontRasterizer::loadFace;
+        FontFaceID loadFace( FontFaceBytes source, string_view debugName ) override
         {
-            (void)faceIndex;
-            if ( fileBytes.empty() )
+            if ( source.getBytes().empty() )
                 return kInvalidFontFaceID;
             ++_loadCount;
             const auto       iter = _mapConfigByPath.find( string( debugName ) );
@@ -102,7 +99,7 @@ namespace sw::test
 
         void unloadFace( FontFaceID face ) override { _mapFace.erase( face ); }
 
-        [[nodiscard]] bool findFaceMetrics( FontFaceID face, FontFaceMetrics& outMetrics ) const override
+        [[nodiscard]] bool tryGetFaceMetrics( FontFaceID face, FontFaceMetrics& outMetrics ) const override
         {
             const auto iter = _mapFace.find( face );
             if ( iter == _mapFace.end() )
@@ -122,7 +119,7 @@ namespace sw::test
             return codepoint;
         }
 
-        [[nodiscard]] bool findGlyphMetrics( FontFaceID face, uint32 glyphIndex, GlyphMetrics& outMetrics ) const override
+        [[nodiscard]] bool tryGetGlyphMetrics( FontFaceID face, uint32 glyphIndex, GlyphMetrics& outMetrics ) const override
         {
             if ( _mapFace.find( face ) == _mapFace.end() )
                 return false;
@@ -217,10 +214,7 @@ namespace sw::test
         uint32                                      _loadCount{ 0 };
         float2                                      _shapingOffset{};
     };
-} // namespace sw::test
 
-namespace sw::test
-{
     /**
      * @brief 가짜 래스터라이저를 든 FontSubsystem 을 세우는 도우미입니다. 카탈로그 면 경로마다 메모리 글꼴 한 바이트를 등록해 "파일" 이 읽히게 합니다.
      * @details 래스터라이저는 FontSubsystem 이 소유하므로, 설정을 고칠 포인터(`_pRasterizer`)를 따로 듭니다. 엔진의 `Fonts` 서브시스템은 건드리지 않는다(별도 인스턴스).

@@ -5,6 +5,7 @@
 #include "Core/Hash/Hash.h"
 #include "Core/Math/MathUtil.h"
 
+#include "Engine/Data/Serialization/Serializer/StateIO.h"
 #include "Engine/World/Object/Component/SceneLinkTransform.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/Tick/FixedStepContext.h"
@@ -70,6 +71,8 @@ namespace sw
 
     void CharacterController2DComponent::addSurfaceVelocity( float32 velocity )
     {
+        if ( getOwner().isSteppedOut() )
+            return; // 물리 프레임마다 쌓는 값이다 — 배속 걸음이 곱하지 않는다
         _commandSlot.edit( [velocity]( CharacterCommand2D& command )
         { command._pendingSurfaceVelocity += velocity; } );
     }
@@ -86,9 +89,9 @@ namespace sw
         requestRebuild();
     }
 
-    void CharacterController2DComponent::foldStateHash( Hasher& inoutBuilder ) const
+    void CharacterController2DComponent::hashCombineState( Hasher& inoutBuilder ) const
     {
-        PhysicsComponent::foldStateHash( inoutBuilder );
+        PhysicsComponent::hashCombineState( inoutBuilder );
         inoutBuilder.add( getVelocity() );
         inoutBuilder.add( static_cast<uint8>( isGrounded() ? 1 : 0 ) );
     }
@@ -226,10 +229,10 @@ namespace sw
         if ( decomposeWorldMatrix( bodyPosition, bodyRotation, bodyScale ) )
             setLocalRotation( float3{ 0.0f, SceneLinkTransform::computeUprightYaw( bodyRotation ), 0.0f } );
 
-        const float3 velocity = link.mapDirection( float3{ _airVelocity, _verticalSpeed, 0.0f } );
+        const float3 velocity = link.transformDirection( float3{ _airVelocity, _verticalSpeed, 0.0f } );
         _airVelocity          = velocity._x;
         _verticalSpeed        = velocity._y;
-        _frameSurfaceVelocity = link.mapDirection( float3{ _frameSurfaceVelocity, 0.0f, 0.0f } )._x;
+        _frameSurfaceVelocity = link.transformDirection( float3{ _frameSurfaceVelocity, 0.0f, 0.0f } )._x;
         if ( link.isTilted() )
         {
             _bGrounded        = SW_FALSE;
@@ -237,12 +240,12 @@ namespace sw
         }
         _commandSlot.edit( [&link]( CharacterCommand2D& command )
         {
-            command._moveVelocity  = link.mapDirection( float3{ command._moveVelocity, 0.0f, 0.0f } )._x;
-            const float3 launch    = link.mapDirection( float3{ command._pendingLaunch._x, command._pendingLaunch._y, 0.0f } );
+            command._moveVelocity  = link.transformDirection( float3{ command._moveVelocity, 0.0f, 0.0f } )._x;
+            const float3 launch    = link.transformDirection( float3{ command._pendingLaunch._x, command._pendingLaunch._y, 0.0f } );
             command._pendingLaunch = float2{ launch._x, launch._y };
         } );
 
-        ScenePhysicsSubsystem* const pPhysics = getScenePhysics();
+        ScenePhysicsSubsystem* const pPhysics = findScenePhysics();
         IPhysicsScene2D* const       pScene   = pPhysics != nullptr ? pPhysics->findScene2D() : nullptr;
         if ( pScene == nullptr || _character.isValid() == false )
             return;
@@ -261,7 +264,7 @@ namespace sw
         if ( pScene == nullptr || _character.isValid() == false )
             return;
         // 이 캐릭터의 스텝 시간은 오브젝트 배속만큼이다(3D 와 같다). 멈춘 시계는 스텝을 돌지 않고 입력 칸을 남긴다.
-        const float32 fixedDeltaTime = context.getFixedDeltaTime().count() * getOwner().computeTimeScale();
+        const float32 fixedDeltaTime = context.getFixedDeltaTime().count() * getOwner().computePhysicsTimeScale();
         if ( fixedDeltaTime <= 0.0f )
         {
             _previousPosition = _state._position;
@@ -331,6 +334,44 @@ namespace sw
             return; // 배율 0 — 트랜스폼을 덮어쓰지 않는다(다음 프레임 시작 훅이 캐릭터를 놓는다)
         // 강체와 같이 모아 한 번에 쓴다 — 적용 · 변경 번호 맞추기는 `ScenePhysicsSubsystem::queuePoseWrite` 가 한다.
         physics.queuePoseWrite( *this, float3{ position._x, position._y, _worldPosition._z }, _worldRotation, _worldScale );
+    }
+
+    void CharacterController2DComponent::serializeStepState( StateIO& io )
+    {
+        if ( io.isWriting() && _character.isValid() == false )
+            return; // 캐릭터가 없으면 보간할 두 자리도 걸음 결과도 없다
+        float2 previousPosition = _previousPosition;
+        float2 position         = _state._position;
+        float2 velocity         = _state._velocity;
+        float2 groundNormal     = _state._groundNormal;
+        io.value( previousPosition );
+        io.value( position );
+        io.value( velocity );
+        io.value( groundNormal );
+        if ( io.isWriting() || io.isOk() == false )
+            return;
+        // 캐릭터를 지을 때 두 자리를 트랜스폼(두 스텝 사이를 그린 자리)으로 잡는다 — 걸음 자리가 그것과 다르면 백엔드 캐릭터부터 옮긴다(2D 씬은 상태를 되돌리지 못한다).
+        ScenePhysicsSubsystem* const pPhysics = findScenePhysics();
+        IPhysicsScene2D* const       pScene   = pPhysics != nullptr ? pPhysics->findScene2D() : nullptr;
+        const bool                   bMoved   = _character.isValid() && ( position == _state._position ) == false;
+        if ( pScene != nullptr && bMoved )
+            pScene->setCharacterPosition( _character, position );
+        _previousPosition    = previousPosition;
+        _state._position     = position;
+        _state._velocity     = velocity;
+        _state._groundNormal = groundNormal;
+    }
+
+    void CharacterController2DComponent::serializeInputState( StateIO& io )
+    {
+        CharacterCommand2D command{};
+        _commandSlot.edit( [&command]( const CharacterCommand2D& pending )
+        { command = pending; } );
+        command.serializeCommand( io );
+        if ( io.isWriting() || io.isOk() == false )
+            return;
+        _commandSlot.edit( [&command]( CharacterCommand2D& pending )
+        { pending = command; } );
     }
 
     PhysicsShapeDesc2D CharacterController2DComponent::getScaledCapsule() const

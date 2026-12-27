@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  시간 능력(TimeAbilityComponent) — 값으로 판정한다(골든 없음).
+  ① 멈춘 상자에 충격량을 모으면 그 자리에 서 있고 ② 풀리면 한 번에 날아가며 ③ 되돌리면 지나온 길로 처음 자리에 돌아온다.
+  실행: App -scenario=dev/game/automation/gameplay/time_ability.scenario.xml -unattended (체인: ctest -R Scenario.hub)
+-->
+<Scenario name="game.gameplay.time_ability" fixedDelta="0.0166667" timeoutFrames="1200" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+	<Launch variable="gv_firstScene" value="guid:7c1e5a9b3d2f4860a1b7c8d9e0f12a34"/>
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
+	<Expect watch="TimeAbility.Mode" target="Crate" is="idle"/>
+	<WaitUntil watch="Object.Speed" target="Crate" atMost="0.01" timeout="3"/>
+
+	<DevCommand line="exec Crate freeze 1.0"/>
+	<Expect watch="TimeAbility.Mode" target="Crate" is="frozen"/>
+	<DevCommand line='exec Crate strike "30 0 0"'/>
+	<Expect watch="TimeAbility.Charge" target="Crate" near="30" tolerance="0.01"/>
+	<Expect watch="Object.X" target="Crate" atMost="-1.9"/>
+
+	<WaitUntil watch="TimeAbility.Mode" target="Crate" is="idle" timeout="3"/>
+	<WaitUntil watch="Object.X" target="Crate" atLeast="-1.0" timeout="3"/>
+	<WaitUntil watch="Object.Speed" target="Crate" atMost="0.01" timeout="5"/>
+
+	<DevCommand line="exec Crate recall 6.0"/>
+	<Expect watch="TimeAbility.Mode" target="Crate" is="rewinding"/>
+	<WaitUntil watch="TimeAbility.Mode" target="Crate" is="idle" timeout="8"/>
+	<Expect watch="Object.X" target="Crate" atMost="-1.8"/>
+	<Pass/>
+</Scenario>

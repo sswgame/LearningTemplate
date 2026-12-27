@@ -14,6 +14,7 @@
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Container/DeadlineQueue.h"
 #include "Core/Container/span.h"
 #include "Core/Container/string.h"
 #include "Core/Container/unordered_map.h"
@@ -32,7 +33,7 @@ namespace sw
 
     class AccountPresence;
     class IGroupChannelMembership;
-    class MatchServerAgent;
+    class MatchServerRoster;
     class MetricRegistry;
 
     /**
@@ -45,7 +46,7 @@ namespace sw
         MatchmakingService();
 
         /** @brief 넘긴 객체는 빌려 씁니다. @p pAgent 는 게임 서버일 때만, @p pPresence 는 서버가 여러 대일 때만 넘기고 없으면 nullptr 입니다. */
-        void initialize( PartyLobbyLogic* pPartyLobby, MatchQueueLogic* pQueue, MatchServerAgent* pAgent, AccountPresence* pPresence, MetricRegistry& metricRegistry );
+        void initialize( PartyLobbyLogic* pPartyLobby, MatchQueueLogic* pQueue, MatchServerRoster* pAgent, AccountPresence* pPresence, MetricRegistry& metricRegistry );
         /** @brief 버스 구독을 해제하고 유예 중인 계정을 파티와 로비에서 뺍니다. 로직은 호출하는 쪽이 종료합니다. */
         void shutdown();
         /** @brief 떠난 계정을 파티와 로비에 남겨 둘 시간입니다. 0 이면 바로 뺍니다. */
@@ -88,7 +89,7 @@ namespace sw
         /** @brief 유예가 끝난 계정을 접속 상태로 묻거나(서버 여러 대) 바로 뺍니다. */
         void expireGrace( UnixMilliseconds now );
         /** @brief 유예가 끝난 계정 @p accountID 를 찾은 답입니다. 어느 서버에도 돌아오지 않았으면 파티 · 로비에서 뺀다. 서비스가 내려가 취소되면 유예를 지금 끝낸다. */
-        void handleGracePresenceResult( AccountID accountID, const AccountPresenceResult& result, PendingRequestEnd end );
+        void handleGracePresenceResult( AccountID accountID, const AccountPresenceResult& result, PendingRequestEndReason end );
         void onPartyFound( uint64 lookupTag, MatchmakingServiceResult result, const PartySnapshot& party );
         /** @brief 매칭 제한 확인을 기다리는 로비 만들기 · 들어가기입니다. */
         struct LobbyEntry
@@ -107,25 +108,25 @@ namespace sw
          * @details @p senderID 는 알림을 낳은 계정(파티 초대한 사람)이고 받는 계정이 막았으면 받는 서버가 거른다(`OnlineServiceHost::sendPushFrom`). 시스템 알림은 `kInvalidAccountID` 입니다.
          */
         template <typename TBody>
-        void push( OnlineServiceHost& host, AccountID senderID, span<const AccountID> listRecipientID, MatchmakingPushName pushName, const TBody& message );
+        void push( OnlineServiceHost& host, AccountID senderID, span<const AccountID> listRecipientID, MatchmakingPushID pushName, const TBody& message );
 
     private:
-        vector<PartyLobbyCompletion>               _listPartyCompletionScratch;
-        vector<PartyLobbyNotification>             _listPartyNotificationScratch;
-        vector<LobbySnapshot>                      _listLobbyStartScratch; ///< 시작한 로비(`PartyLobbyLogic::pollLobbyStarts`)
-        vector<uint64>                             _listBrokenTicketScratch;
-        vector<MatchQueueCompletion>               _listQueueCompletionScratch;
-        vector<MatchQueueNotification>             _listQueueNotificationScratch;
-        vector<ServerBusTopicChange>               _listTopicChangeScratch;
-        unordered_map<string, Subscription>        _mapTopicSubscription; ///< 버스 주제 → 그 구독(배정 주제와 큐가 고른 주제). 서버가 한 대면 비어 있다
-        PartyLobbyLogic*                           _pPartyLobby;
-        MatchQueueLogic*                           _pQueue;
-        MatchServerAgent*                          _pAgent;
-        unordered_map<uint64, LobbyEntry>          _mapCallToLobbyEntry;  ///< 호출 번호 → 제한 확인을 기다리는 로비 요청
-        unordered_map<AccountID, UnixMilliseconds> _mapAccountToGraceEnd; ///< 떠났지만 파티와 로비에 남겨 둔 계정과 유예 끝 시각이다
-        AccountPresenceTracker                     _presenceFinds;        ///< 유예가 끝나 접속 상태를 묻는 계정 · 다른 서버로의 중계(서버 여러 대일 때만 묶인다)
-        IGroupChannelMembership*                   _pGroupChannels;
-        UnixMilliseconds                           _now;
-        Duration                                   _reconnectGrace;
+        vector<PartyLobbyCompletion>        _listPartyCompletionScratch;
+        vector<PartyLobbyNotification>      _listPartyNotificationScratch;
+        vector<LobbySnapshot>               _listLobbyStartScratch; ///< 시작한 로비(`PartyLobbyLogic::pollLobbyStarts`)
+        vector<uint64>                      _listBrokenTicketScratch;
+        vector<MatchQueueCompletion>        _listQueueCompletionScratch;
+        vector<MatchQueueNotification>      _listQueueNotificationScratch;
+        vector<ServerBusTopicChange>        _listTopicChangeScratch;
+        unordered_map<string, Subscription> _mapTopicSubscription; ///< 버스 주제 → 그 구독(배정 주제와 큐가 고른 주제). 서버가 한 대면 비어 있다
+        PartyLobbyLogic*                    _pPartyLobby;
+        MatchQueueLogic*                    _pQueue;
+        MatchServerRoster*                  _pAgent;
+        unordered_map<uint64, LobbyEntry>   _mapCallToLobbyEntry; ///< 호출 번호 → 제한 확인을 기다리는 로비 요청
+        DeadlineQueue<AccountID>            _graceQueue;          ///< 떠났지만 파티와 로비에 남겨 둔 계정과 유예 끝 시각이다
+        AccountPresenceTracker              _presenceFinds;       ///< 유예가 끝나 접속 상태를 묻는 계정 · 다른 서버로의 중계(서버 여러 대일 때만 묶인다)
+        IGroupChannelMembership*            _pGroupChannels;
+        UnixMilliseconds                    _now;
+        Duration                            _reconnectGrace;
     };
 } // namespace sw

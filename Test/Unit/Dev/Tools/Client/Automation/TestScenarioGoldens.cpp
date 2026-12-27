@@ -1,8 +1,10 @@
 #include "pch.h"
 
+#include "Core/Registry/RegistrationList.h"
 #include "Core/File/FileUtil.h"
 #include "Core/String/StringBuilder.h"
 
+#include "Dev/Engine/Diagnostics/Automation/AutomationRunnerParams.h"
 #include "Dev/Engine/Diagnostics/Automation/AutomationScenario.h"
 #include "Dev/Tools/Client/Automation/Runner/AutomationGoldenUtil.h"
 
@@ -60,16 +62,18 @@ namespace
                 const string goldenFolder = AutomationGoldenUtil::makeGoldenFolderID( scenarioID.view() );
                 for ( const AutomationStep& step : scenario.getSteps() )
                 {
-                    const string* pGolden = string_view{ step._kind } == "ExpectImage" ? step.findAttribute( "golden" ) : nullptr;
-                    if ( pGolden == nullptr )
+                    if ( string_view{ step._kind } != "ExpectImage" )
                         continue;
+                    const expected<AutomationExpectImageParams> image = step.readPart<AutomationExpectImageParams>();
+                    if ( image.has_value() == false )
+                        continue; // 틀린 인자는 ScenarioFilesTest 가 낸다
                     StringBuilder<constant::buffer::kMax256> message;
-                    message.appendFormat( "%# golden '%#' has no golden for:", scenarioID.view(), *pGolden );
+                    message.appendFormat( "%# golden '%#' has no golden for:", scenarioID.view(), image->_golden );
                     uint32 foundCount   = 0;
                     uint32 missingCount = 0;
                     for ( const string& tag : listTag )
                     {
-                        const string goldenID = AutomationGoldenUtil::makeGoldenID( goldenFolder, scenario.getName(), *pGolden, tag, "" );
+                        const string goldenID = AutomationGoldenUtil::makeGoldenID( goldenFolder, scenario.getName(), image->_golden, tag, "" );
                         if ( AssetIO::hasAsset( AssetID{ goldenID } ) )
                         {
                             ++foundCount;
@@ -100,20 +104,19 @@ SW_TEST_CASE( ScenarioGoldensTest, EveryChainBackendHasGoldens )
     const string_view fixtureDomain = AssetPaths::getDomainName( AssetDomainRole::ScenarioFixture );
     const bool        bWasMounted   = paths.isMountedDiskDomainID( fixtureDomain );
     SW_REQUIRE_TRUE( AutomationGoldenUtil::mountFixtureDomain() );
-    SW_EXPECT_TRUE( Util::validateFolder( "dev/automation/engine", listTag ) );
-    (void)Util::validateFolder( "dev/automation/engine/editor", listTag );
-    (void)Util::validateFolder( "dev/automation/engine/rhi_swap", listTag );
-    (void)Util::validateFolder( "dev/automation/engine/render", listTag );
-    bool bGameScenario = false; // 묶음마다 시나리오가 있지는 않지만 게임 전체로는 하나 이상 있어야 한다
-    for ( const string& gameFolder : test::listGameAutomationFolders( engine::getSubsystem<AssetPaths>().getRootFolderPath(), {} ) )
+    for ( const string_view domain : { "engine", "editor", "game" } )
     {
-        bGameScenario = Util::validateFolder( gameFolder, listTag ) || bGameScenario;
-        for ( const string_view subFolder : { "desktop", "sequence", "showcase" } )
+        bool bAnyScenario = false; // 묶음마다 시나리오가 있지는 않지만 도메인 전체로는 하나 이상 있어야 한다
+        for ( const string& groupFolder : test::ScenarioFileCheck::listAutomationFolders( engine::getSubsystem<AssetPaths>().getRootFolderPath(), domain, {} ) )
         {
-            bGameScenario = Util::validateFolder( PathText::joinPath( gameFolder, subFolder ), listTag ) || bGameScenario;
+            bAnyScenario = Util::validateFolder( groupFolder, listTag ) || bAnyScenario;
+            for ( const string_view subFolder : { "editor", "render", "rhi_swap", "desktop", "sequence", "showcase" } )
+            {
+                bAnyScenario = Util::validateFolder( PathUtil::joinPath( groupFolder, subFolder ), listTag ) || bAnyScenario;
+            }
         }
+        SW_EXPECT_TRUE( bAnyScenario );
     }
-    SW_EXPECT_TRUE( bGameScenario );
     if ( bWasMounted == false )
         SW_EXPECT_TRUE( paths.unmountDiskDomain( fixtureDomain ) );
 }

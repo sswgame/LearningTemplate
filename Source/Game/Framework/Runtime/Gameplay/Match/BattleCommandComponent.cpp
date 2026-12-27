@@ -7,24 +7,18 @@
 #include "Engine/World/Object/Component/SceneComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
+#include "Engine/World/Object/GameObject/GameObjectManager.inl"
 #include "Engine/World/Object/GameObject/GameObjectManagerResolve.inl"
 #include "Engine/World/Object/GameObject/Tick/TickContext.h"
 
 #include "Game/Framework/Runtime/Character/Control/Pawn/PawnComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Gimmick/Combat/EnergyBladeComponent.h"
-#include "Game/Framework/Runtime/Gameplay/Gimmick/Combat/ForcePowerComponent.h"
+#include "Game/Framework/Runtime/Gameplay/Gimmick/Combat/TelekinesisComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Match/BattleSoldierComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Match/CommanderComponent.h"
 
 namespace sw
 {
-    namespace
-    {
-        /** @brief `Button` 차례의 입력 액션 이름입니다(`battlefield.input.xml`). */
-        constexpr const utf8* kArrButtonAction[] = { "BattleOrder", "BattleNextSquad", "BattleNextTarget", "BattleSupport", "BattleRescue", "BattleSpot",
-                                                     "BladeSwing", "ForcePush", "ForcePull", "BladeGuard" };
-    } // namespace
-
     BattleCommandComponent::BattleCommandComponent( GameObject& owner )
         : Component{ owner }
         , _bGuardHeld{ SW_FALSE }
@@ -34,7 +28,6 @@ namespace sw
     void BattleCommandComponent::onBeginPlay()
     {
         Component::onBeginPlay();
-        static_assert( SW_COUNT_OF( kArrButtonAction ) == kButtonCount );
         for ( int32 index = 0; index < kButtonCount; ++index )
         {
             _arrButtonIndex[index] = PawnComponent::findOwnerButton( *this, hashed_string( kArrButtonAction[index] ) );
@@ -134,7 +127,7 @@ namespace sw
                 return;
             const float3 position = pScene->getWorldPosition();
             const bool   bSeen    = ContainerUtil::containsIf( listEye, [this, &position]( const float3& eye )
-                 { return ( position - eye ).getLength() <= _spotRadius; } );
+            { return ( position - eye ).getLength() <= _spotRadius; } );
             if ( bSeen )
                 _listFoundEnemy.push_back( soldier.getOwner().getHandle() );
         } );
@@ -155,13 +148,13 @@ namespace sw
             if ( bHeld != _bGuardHeld )
             {
                 _bGuardHeld = bHeld;
-                (void)( bHeld ? pBlade->guard() : pBlade->lower() );
+                (void)( bHeld ? pBlade->startGuard() : pBlade->stopGuard() );
             }
             if ( wasPressed( Button::BladeSwing ) )
                 (void)pBlade->swing();
             _guardRatio = pBlade->getGuardRatio();
         }
-        ForcePowerComponent* const pForce = pDuelist->getComponent<ForcePowerComponent>();
+        TelekinesisComponent* const pForce = pDuelist->getComponent<TelekinesisComponent>();
         if ( pForce == nullptr )
             return;
         if ( wasPressed( Button::ForcePush ) )

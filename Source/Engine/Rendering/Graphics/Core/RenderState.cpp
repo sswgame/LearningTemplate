@@ -33,11 +33,11 @@ namespace sw
             }
 
             /** @brief 값 상태를 바이트로 접습니다. 실수 칸(`_slopeScaledDepthBias`)만 값 `add` 와 같은 규칙으로 -0 · NaN 을 맞춘 사본을 접는다. */
-            static void foldValueBytes( Hasher& hasher, FixedRenderState state ) noexcept
+            static void hashCombineValueBytes( Hasher& hasher, FixedRenderState state ) noexcept
             {
                 if ( state._slopeScaledDepthBias == 0.0f )
                     state._slopeScaledDepthBias = 0.0f;
-                if ( std::isnan( state._slopeScaledDepthBias ) )
+                if ( MathUtil::isNan( state._slopeScaledDepthBias ) )
                     state._slopeScaledDepthBias = std::numeric_limits<float32>::quiet_NaN();
                 foldBytes( hasher, state );
             }
@@ -118,7 +118,7 @@ namespace sw
     uint64 RenderState::computeHash() const noexcept
     {
         Hasher hasher;
-        RenderStateInternal::foldValueBytes( hasher, *this );
+        RenderStateInternal::hashCombineValueBytes( hasher, *this );
         RenderStateInternal::foldBytes( hasher, _arrBlendTarget );
         return hasher.finish();
     }
@@ -174,7 +174,7 @@ namespace sw
         return _blendTargetCount != 0 || _mask != makeFilledState( 0 );
     }
 
-    OpaqueDrawBand RenderStateOverride::classifyOpaqueDrawBand() const noexcept
+    OpaqueDrawOrder RenderStateOverride::classifyOpaqueDrawOrder() const noexcept
     {
         // 보통 불투명 패스(기본 상태: 깊이 테스트 · 쓰기, LessEqual, 블렌드 끔) 위에 덮은 결과로 본다. 덮지 않은 칸은 보통 값이라 띠를 바꾸지 않는다.
         const RenderState state = applyTo( RenderState{}, Scope::FixedAndBlend );
@@ -196,11 +196,11 @@ namespace sw
             bStencil && state._stencilWriteMask != 0 &&
             ( state._stencilFrontPass != StencilOp::Keep || state._stencilBackPass != StencilOp::Keep || state._stencilFrontFail != StencilOp::Keep ||
               state._stencilBackFail != StencilOp::Keep || state._stencilFrontDepthFail != StencilOp::Keep || state._stencilBackDepthFail != StencilOp::Keep );
-        OpaqueDrawBand band = OpaqueDrawBand::Ordinary;
+        OpaqueDrawOrder band = OpaqueDrawOrder::Ordinary;
         if ( bReadsTarget || bStencilReads )
-            band = OpaqueDrawBand::ReadsTarget;
+            band = OpaqueDrawOrder::ReadsTarget;
         else if ( bStencilWrites )
-            band = OpaqueDrawBand::StencilWrite;
+            band = OpaqueDrawOrder::StencilWrite;
         return band;
     }
 
@@ -252,7 +252,7 @@ namespace sw
     {
         // 쓰지 않는 블렌드 칸은 기본값이라(읽을 때 그 칸만 채운다) 모두 접어도 같은 값은 같은 해시다.
         Hasher hasher;
-        RenderStateInternal::foldValueBytes( hasher, _values );
+        RenderStateInternal::hashCombineValueBytes( hasher, _values );
         RenderStateInternal::foldBytes( hasher, _mask ); // 마스크의 실수 칸은 비트 마스크라 -0 · NaN 으로 맞추면 다른 마스크가 겹친다
         RenderStateInternal::foldBytes( hasher, _arrBlendTarget );
         return hasher.add( _blendTargetCount ).finish();

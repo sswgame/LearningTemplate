@@ -29,53 +29,30 @@ namespace sw
     {
         struct BehaviorTreeAssetInternal
         {
-            /** @brief 원소에 적을 수 있는 공통 속성입니다. 칸 구조체가 아니라 노드가 직접 듭니다. */
-            static bool isHandRead( const utf8* pName )
-            {
-                return XMLNode::isSameName( pName, "id" ) || XMLNode::isSameName( pName, "name" );
-            }
-
             /** @brief 작업 노드에서 동작 칸이 아닌 속성입니다. */
             static bool isTaskOwnAttribute( const utf8* pName )
             {
-                return isHandRead( pName ) || XMLNode::isSameName( pName, "task" );
+                return XMLFields::isFieldName<BehaviorNodeHeadParams>( pName ) || XMLFields::isFieldName<BehaviorActionParams>( pName );
             }
 
-            /** @brief 작업 노드의 스키마를 읽을 때 `task` 말고는 모두 동작의 칸이다. */
-            static bool isNotTaskField( const utf8* pName )
+            /** @brief 공통 칸 · `task` 를 읽을 때 나머지 이름은 모두 같은 원소를 읽는 다음 스키마가 판정한다. */
+            static bool isLeftToNextSchema( const utf8* )
             {
-                return XMLNode::isSameName( pName, "task" ) == false;
+                return true;
             }
 
-            /** @brief 종류와 스키마의 짝은 이 switch 하나다 — 읽기 · 쓰기 · 인스펙터가 모두 이것을 지난다. */
+            /** @brief 종류와 스키마의 짝은 종류 목록(`SW_BEHAVIOR_NODE_KIND_LIST`)의 셋째 칸이다 — 읽기 · 쓰기 · 인스펙터가 모두 이것을 지난다. */
             static const InstancedStructOps& findPropertiesOps( BehaviorNodeKind type )
             {
                 switch ( type )
                 {
-                    case BehaviorNodeKind::Selector:
-                        return InstancedStructOps::of<BehaviorSelectorParams>();
-                    case BehaviorNodeKind::Repeat:
-                        return InstancedStructOps::of<BehaviorRepeatParams>();
-                    case BehaviorNodeKind::Cooldown:
-                    case BehaviorNodeKind::TimeLimit:
-                    case BehaviorNodeKind::Wait:
-                        return InstancedStructOps::of<BehaviorTimedParams>();
-                    case BehaviorNodeKind::BlackboardCondition:
-                        return InstancedStructOps::of<BehaviorConditionDecoratorParams>();
-                    case BehaviorNodeKind::Condition:
-                        return InstancedStructOps::of<BehaviorConditionParams>();
-                    case BehaviorNodeKind::Action:
-                        return InstancedStructOps::of<BehaviorActionParams>();
-                    case BehaviorNodeKind::MoveTo:
-                        return InstancedStructOps::of<BehaviorMoveToParams>();
-                    case BehaviorNodeKind::SubTree:
-                        return InstancedStructOps::of<BehaviorSubTreeParams>();
-                    case BehaviorNodeKind::Sequence:
-                    case BehaviorNodeKind::Inverter:
-                    case BehaviorNodeKind::ForceSuccess:
-                        break;
+#define SW_BEHAVIOR_NODE_KIND_PARAMS( id, category, paramsType ) \
+    case BehaviorNodeKind::id:                                   \
+        return InstancedStructOps::of<paramsType>();
+                    SW_BEHAVIOR_NODE_KIND_LIST( SW_BEHAVIOR_NODE_KIND_PARAMS )
+#undef SW_BEHAVIOR_NODE_KIND_PARAMS
                 }
-                return InstancedStructOps::of<EmptyParams>();
+                return InstancedStructOps::of<EmptyParams>(); // 열거 밖 값
             }
         };
 
@@ -245,7 +222,7 @@ namespace sw
                     return expandSubTree( pParams->_tree.path(), parent, depth );
             }
             const expected<int32> index = addNode( data, node, parent, bValid );
-            if ( BehaviorTree::getShape( type ) == BehaviorNodeShape::Leaf )
+            if ( BehaviorTree::getCategory( type ) == BehaviorNodeCategory::Leaf )
             {
                 if ( node.findChild() )
                 {
@@ -263,10 +240,7 @@ namespace sw
             return bValid;
         }
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     bool BehaviorTreeNames::parse( string_view text, BehaviorNodeKind& outValue )
     {
         const optional<BehaviorNodeKind> value = tryParseEnum<BehaviorNodeKind>( text );
@@ -286,17 +260,14 @@ namespace sw
     string BehaviorTreeNames::joinNodeTypeNames()
     {
         string          text;
-        const EnumInfo* pInfo = findEnumInfo<BehaviorNodeKind>();
+        const EnumInfo* pInfo = EnumNameCache::findEnumInfo<BehaviorNodeKind>();
         if ( pInfo == nullptr )
             return text;
         StringUtil::appendJoined( text, pInfo->_listEnumerator, ", ", []( const EnumeratorInfo& enumerator )
         { return enumerator._name.view(); } );
         return text;
     }
-} // namespace sw
 
-namespace sw
-{
     void BehaviorTreeXML::resetNodeProperties( BehaviorNodeKind type, BehaviorTreeNodeData& inoutData )
     {
         inoutData._type         = type;
@@ -309,12 +280,14 @@ namespace sw
     {
         using Internal = BehaviorTreeAssetInternal;
         resetNodeProperties( type, inoutData );
-        inoutData._inheritID = string( node.getAttributeText( "id" ) );
-        inoutData._name      = string( node.getAttributeText( "name" ) );
+        auto [head, bHead]   = XMLFields::readProperties<BehaviorNodeHeadParams>( node, context, &Internal::isLeftToNextSchema );
+        inoutData._inheritID = head._inheritID;
+        inoutData._name      = head._name;
         const InstancedStruct defaults( *inoutData._params.getOps() );
         if ( type != BehaviorNodeKind::Action )
-            return XMLFields::readProperties( node, inoutData._params.getInstance(), defaults.getInstance(), *inoutData._params.getType(), context, &Internal::isHandRead );
-        bool                     bValid = XMLFields::readProperties( node, inoutData._params.getInstance(), defaults.getInstance(), *inoutData._params.getType(), context, &Internal::isNotTaskField );
+            return XMLFields::readProperties( node, inoutData._params.getInstance(), defaults.getInstance(), *inoutData._params.getType(), context, &XMLFields::isFieldName<BehaviorNodeHeadParams> ) && bHead;
+        const bool               bTask  = XMLFields::readProperties( node, inoutData._params.getInstance(), defaults.getInstance(), *inoutData._params.getType(), context, &Internal::isLeftToNextSchema );
+        const bool               bValid = bTask && bHead;
         const ActionEntry* const pEntry = ActionRegistry::find( inoutData._params.find<BehaviorActionParams>()->_task );
         if ( pEntry != nullptr )
         {
@@ -323,12 +296,9 @@ namespace sw
             return XMLFields::readProperties( node, inoutData._actionParams.getInstance(), actionDefaults.getInstance(), *inoutData._actionParams.getType(), context, &Internal::isTaskOwnAttribute ) &&
                    bValid;
         }
-        for ( XMLAttribute attribute = node.getFirstAttribute(); attribute.isValid(); attribute = attribute.getNext() )
-        {
-            if ( Internal::isTaskOwnAttribute( attribute.getName() ) == false )
-                inoutData._listRawParam.push_back( BehaviorRawParam{ string( attribute.getName() ), string( attribute.getValue() ) } );
-        }
-        return bValid;
+        auto [rawParams, bRaw]  = XMLFields::readProperties<BehaviorRawActionParams>( node, context, &Internal::isTaskOwnAttribute );
+        inoutData._listRawParam = rawParams._listParam;
+        return bValid && bRaw;
     }
 
     void BehaviorTreeXML::writeNodeProperties( const XMLNode& node, const BehaviorTreeNodeData& data )
@@ -344,10 +314,7 @@ namespace sw
             const InstancedStruct defaultParams( *data._actionParams.getOps() );
             XMLFields::writeProperties( node, data._actionParams.getInstance(), defaultParams.getInstance(), *data._actionParams.getType() );
         }
-        for ( const BehaviorRawParam& param : data._listRawParam )
-        {
-            node.setAttribute( param._name.c_str(), string_view{ param._value } );
-        }
+        XMLFields::writeProperties( node, BehaviorRawActionParams{ data._listRawParam } );
     }
 
     void BehaviorTreeXML::selectTask( BehaviorTreeNodeData& inoutData, string_view task )
@@ -360,10 +327,7 @@ namespace sw
         const ActionEntry* const pEntry = ActionRegistry::find( task );
         inoutData._actionParams         = pEntry != nullptr ? InstancedStruct( *pEntry->_pParamsOps ) : InstancedStruct{};
     }
-} // namespace sw
 
-namespace sw
-{
     BehaviorTreeAsset::BehaviorTreeAsset()
         : _tree{}
         , _pSource{ nullptr }
@@ -453,10 +417,7 @@ namespace sw
         }
         return XMLElementReadResult::makeCounted( static_cast<uint32>( _tree.getNodeCount() ), 0 ); // 틀린 노드가 있으면 위에서 멈췄다
     }
-} // namespace sw
 
-namespace sw
-{
     BehaviorSubTreeParams::BehaviorSubTreeParams() = default;
 
     /** 쓰는 쪽은 공유 캐시의 한 벌을 받는다(`SharedAssetCache<BehaviorTreeAsset>::acquire`). 경로 규칙 없이 접미사로 가르는 종류라 카탈로그 편집기에는 나오지 않는다. */

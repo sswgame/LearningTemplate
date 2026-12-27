@@ -16,7 +16,7 @@
 
 #include "Editor/Common/GUI/EditorChrome.h"
 #include "Editor/Common/GUI/Panel/EditorPanel.h"
-#include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"
+#include "Editor/Common/GUI/Panel/EditorPanelCollectionSubsystem.h"
 #include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
 #include "Editor/Common/Input/EditorAutomationInput.h"
 #include "Editor/Common/Widgets/EditorWidgets.h"
@@ -40,7 +40,7 @@ namespace sw::editor
         static constexpr EditorPanelSize kInitialSize = EditorPanelSize::ofText( 101.0f, 29.0f ); ///< 떠 있는 창으로 처음 열 때의 크기(글자 칸 · 줄)
 
     public:
-        /** @brief 패널 id 입니다. 등록(`SW_EDITOR_PANEL`)과 조회(`EditorPanelRegistrySubsystem::findPanel<…>` · `setPanelOpen<…>`)가 모두 이 상수에서 온다. */
+        /** @brief 패널 id 입니다. 등록(`SW_EDITOR_PANEL`)과 조회(`EditorPanelCollectionSubsystem::findPanel<…>` · `setPanelOpen<…>`)가 모두 이 상수에서 온다. */
         static constexpr const utf8* kPanelID = "multiplayer";
 
         MultiplayerPanel();
@@ -136,12 +136,12 @@ namespace sw::editor
         context._pSession           = &_viewModel;
         context._pState             = &_viewState;
         context._targetProcessIndex = drawTargetPicker();
-        if ( const EditorTabScope tabBar = EditorWidgets::beginTabBar( "##MultiplayerTabs" ) )
+        if ( const ScopedEditorTab tabBar = EditorWidgets::beginTabBar( "##MultiplayerTabs" ) )
         {
             for ( TabEntry& entry : _listTab )
             {
-                const EditorTabScope tab = EditorWidgets::beginTabItem( entry._pRegistration->_pLabel );
-                EditorAutomationMarks::recordFormat( "multiplayer.tab.%#", entry._pRegistration->_pID ); // 자동화가 탭 제목을 눌러 탭을 고른다
+                const ScopedEditorTab tab = EditorWidgets::beginTabItem( entry._pRegistration->_pLabel );
+                EditorAutomationTags::recordFormat( "multiplayer.tab.%#", entry._pRegistration->_pID ); // 자동화가 탭 제목을 눌러 탭을 고른다
                 if ( tab )
                     entry._pTab->drawTab( context );
                 else

@@ -21,8 +21,9 @@ import re
 from pathlib import Path
 from typing import Sequence
 
+from common.cpp_text import get_line_of  # noqa: E402
 from common.script_command import Command, CommandError, ScriptContext  # noqa: E402
-from common.exit_code import ExitCode  # noqa: E402
+from common.run_process import ExitCode  # noqa: E402
 
 #: 인자가 여러 줄에 걸친 `REFLECT( …,\n … )` 도 잡는다(괄호 한 겹 안의 괄호까지) — 한 줄만 보던 꼴은 두 줄 REFLECT 아바타를 표에서 빠뜨려 서버 쿠킹이 졌다.
 REFLECTED_TYPE = re.compile(r"^\s*REFLECT\s*\((?:[^()]|\([^()]*\))*\)\s*\n\s*(?:class|struct)\s+(?:SW_\w+\s+)?(\w+)", re.M)
@@ -32,7 +33,7 @@ REFLECTED_TYPE = re.compile(r"^\s*REFLECT\s*\((?:[^()]|\([^()]*\))*\)\s*\n\s*(?:
 REFLECT_LINE = re.compile(r"^[ 	]*REFLECT\s*\(", re.M)
 
 
-def collect_type_names(list_header: Sequence[Path]) -> list[str]:
+def _collect_type_names(list_header: Sequence[Path]) -> list[str]:
     """헤더 · .cpp 의 리플렉션 형식 이름(글자 순, 겹침 없음)입니다. 읽지 못하는 헤더 · 이름을 읽지 못한 `REFLECT(` 는 멈춘다(빠진 표로 대신하지 않는다)."""
     set_name: set[str] = set()
     for header in list_header:
@@ -41,12 +42,12 @@ def collect_type_names(list_header: Sequence[Path]) -> list[str]:
         set_read = {match.start() + len(match.group()) - len(match.group().lstrip()) for match in list_match}
         for match in REFLECT_LINE.finditer(text):
             if match.start() + len(match.group()) - len(match.group().lstrip()) not in set_read:
-                raise CommandError(f"{header}:{text.count(chr(10), 0, match.start()) + 1} 의 REFLECT 다음에서 형식 이름을 읽지 못했다 - client_only_types.py 의 REFLECTED_TYPE 이 아는 꼴로 적거나 꼴을 더한다")
+                raise CommandError(f"{header}:{get_line_of(text, match.start())} 의 REFLECT 다음에서 형식 이름을 읽지 못했다 - client_only_types.py 의 REFLECTED_TYPE 이 아는 꼴로 적거나 꼴을 더한다")
         set_name.update(match.group(1) for match in list_match)
     return sorted(set_name)
 
 
-def make_table_text(list_name: list[str]) -> str:
+def _make_table_text(list_name: list[str]) -> str:
     """C++ 헤더 글 — 이름마다 한 줄, 끝은 nullptr(빈 표도 배열이 서도록)."""
     list_row = [f'        "{name}",' for name in list_name]
     return "\n".join([
@@ -66,8 +67,8 @@ def make_table_text(list_name: list[str]) -> str:
 
 def write_table(list_header: Sequence[Path], output: Path) -> int:
     """표를 쓴다 — 글이 같으면 건드리지 않는다(시각이 바뀌지 않아 이를 include 한 .cpp 가 다시 컴파일되지 않는다). 돌려주는 것은 형식 수."""
-    list_name = collect_type_names(list_header)
-    text = make_table_text(list_name)
+    list_name = _collect_type_names(list_header)
+    text = _make_table_text(list_name)
     if not output.is_file() or output.read_text(encoding="utf-8") != text:
         output.parent.mkdir(parents=True, exist_ok=True)
         output.write_text(text, encoding="utf-8", newline="\n")
@@ -76,7 +77,6 @@ def write_table(list_header: Sequence[Path], output: Path) -> int:
 
 class ClientOnlyTypesCommand(Command):
     name = "client-only-types"
-    help = "전용 서버가 짓지 않는 소스의 리플렉션 형식 이름 표를 쓴다(서버 구성 빌드가 부른다)"
 
     def add_arguments(self, parser: argparse.ArgumentParser) -> None:
         parser.add_argument("--headers", type=Path, required=True, help="헤더 · 리플렉션 매크로가 있는 .cpp 절대 경로를 한 줄에 하나씩 적은 파일")

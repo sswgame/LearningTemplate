@@ -44,7 +44,7 @@ SW_TEST_CASE( AreaIndicatorTest, BuildKeepsVertexCount )
     vector<float3> listPoint( AreaIndicatorComponent::kPointCount, float3{ 0.0f, 0.0f, 0.0f } );
     listPoint.back() = float3{ 1.0f, 0.0f, 1.0f };
     vector<MeshVertex> listVertex;
-    AreaIndicatorComponent::buildVertices( listPoint, 1, listVertex );
+    AreaIndicatorComponent::rebuildVertices( listPoint, 1, listVertex );
     SW_EXPECT_EQUAL( static_cast<size_t>( AreaIndicatorComponent::kRowCount * AreaIndicatorComponent::kVerticesPerRow ), listVertex.size() );
     // 채우지 않은 행은 첫 점에 접는다.
     SW_EXPECT_NEAR( 0.0f, listVertex.back().getPosition()._x, 0.0001f );

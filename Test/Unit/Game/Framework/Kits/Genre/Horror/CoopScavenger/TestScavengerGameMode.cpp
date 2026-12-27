@@ -11,6 +11,7 @@
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 
 #include "Game/Framework/Kits/Genre/Horror/CoopScavenger/Component/ScavengerGameModeComponent.h"
+#include "Game/Framework/Kits/Genre/Horror/CoopScavenger/Component/ScavengerNetSessionComponent.h"
 #include "Game/Framework/Runtime/Base/Minigame/MinigameStack.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Gameplay/GameState/GameStateComponent.h"
@@ -38,11 +39,13 @@ namespace
   <Facility rooms="4" roomsMax="4" lockedChance="1" loopChance="0" fireExits="0" unlockFlags="scavengerTest.unlocked.room1,scavengerTest.unlocked.room2,scavengerTest.unlocked.room3"/>
   <Scrap id="bolt" min="10" max="10" weight="5"/>
   <Moon id="rust" name="Rust" cost="0" scrap="3" scrapMax="3"/>
+  <Moon id="far" name="Far" cost="25" scrap="5" scrapMax="5"/>
   <Moon id="company" name="Company" company="true"/>
+  <Threat id="lurker"/>
 </ScavengerCatalog>)";
 
     constexpr const utf8* kScavengerGameModeThreats = R"(<SpawnTable budgetPerMinute="0" maxBudget="1" startBudget="0" refund="false"><Entry id="lurker" cost="1" weight="1" tags="Indoor"/></SpawnTable>)";
-    constexpr const utf8* kScavengerGameModeItems   = R"(<ItemCatalog><Item id="lockpick" category="Tool"/><Item id="boots" category="Tool"/></ItemCatalog>)";
+    constexpr const utf8* kScavengerGameModeItems   = R"(<ItemCatalog><Item id="lockpick" category="Tool"/><Item id="boots" category="Tool"/><Item id="flashlight" category="Tool"/><Item id="shovel" category="Tool"/><Item id="walkie" category="Tool"/></ItemCatalog>)";
     constexpr const utf8* kScavengerGameModeShops   = R"(<ShopCatalog><Shop id="terminal" currency="Credits" buybackLimit="0"><Stock item="lockpick" price="15" count="1"/><Stock item="boots" price="100"/></Shop></ShopCatalog>)";
     constexpr const utf8* kScavengerGameModeWeather = R"(<WeatherCatalog transition="1"><Weather id="clear" minDuration="86400" maxDuration="86400"><Values scrapValue="1" threat="1"/></Weather>
   <Weather id="eclipse" seasons="rust:100000000" minDuration="86400" maxDuration="86400"><Values scrapValue="2" threat="3"/></Weather></WeatherCatalog>)";
@@ -82,11 +85,30 @@ namespace
                               PropertyTestUtil::applyText( *pDirector, "_pickupSound", "ScavengerPickup" ) && PropertyTestUtil::applyText( *pDirector, "_loadedSound", "ScavengerLoaded" ) &&
                               PropertyTestUtil::applyText( *pDirector, "_unlockedSound", "ScavengerUnlocked" ) && PropertyTestUtil::applyText( *pDirector, "_boughtSound", "ScavengerBought" ) &&
                               PropertyTestUtil::applyText( *pDirector, "_refusedSound", "ScavengerRefused" ) && PropertyTestUtil::applyText( *pDirector, "_wonSound", "ScavengerWon" ) &&
-                              PropertyTestUtil::applyText( *pDirector, "_lostSound", "ScavengerLost" );
+                              PropertyTestUtil::applyText( *pDirector, "_talkSound", "ScavengerTalk" ) && PropertyTestUtil::applyText( *pDirector, "_radioSound", "ScavengerRadio" ) &&
+                              PropertyTestUtil::applyText( *pDirector, "_lightSound", "ScavengerLight" ) && PropertyTestUtil::applyText( *pDirector, "_hitSound", "ScavengerHit" ) &&
+                              PropertyTestUtil::applyText( *pDirector, "_killSound", "ScavengerKill" ) &&
+                              PropertyTestUtil::applyText( *pDirector, "_lostSound", "ScavengerLost" ) && PropertyTestUtil::applyText( *pDirector, "_talkSound", "ScavengerBought" ) &&
+                              PropertyTestUtil::applyText( *pDirector, "_hitSound", "ScavengerLoaded" ) && PropertyTestUtil::applyText( *pDirector, "_lightItem", "flashlight" ) &&
+                              PropertyTestUtil::applyText( *pDirector, "_weaponItem", "shovel" ) && PropertyTestUtil::applyText( *pDirector, "_radioItem", "walkie" );
             return bSet ? pDirector : nullptr; // 결과 유지 시간이 길어 미니게임 흐름이 없는 테스트가 끝내기를 부르지 않는다
         }
     };
 } // namespace
+
+/** @brief [ScavengerGameModeTest] 말은 이웃한 곳까지만 들리고, 무전기는 거리를 없애며, 죽은 이의 말은 죽은 이만 듣는다 */
+SW_TEST_CASE( ScavengerGameModeTest, TalkReachFollowsDistanceRadioAndDeath )
+{
+    using Session = ScavengerNetSessionComponent;
+    SW_EXPECT_EQUAL( 1.0f, Session::computeTalkGain( false, false, false, 0, 0.5f ) );
+    SW_EXPECT_EQUAL( 0.5f, Session::computeTalkGain( false, false, false, 1, 0.5f ) );
+    SW_EXPECT_EQUAL( 0.0f, Session::computeTalkGain( false, false, false, 2, 0.5f ) );
+    SW_EXPECT_EQUAL( 0.0f, Session::computeTalkGain( false, false, false, -1, 0.5f ) );
+    SW_EXPECT_EQUAL( 1.0f, Session::computeTalkGain( false, false, true, -1, 0.5f ) );
+    SW_EXPECT_EQUAL( 0.0f, Session::computeTalkGain( true, false, true, 0, 0.5f ) );
+    SW_EXPECT_EQUAL( 1.0f, Session::computeTalkGain( true, true, false, 3, 0.5f ) );
+    SW_EXPECT_EQUAL( 1.0f, Session::computeTalkGain( false, true, false, 3, 0.5f ) );
+}
 
 /** @brief [ScavengerGameModeTest] 판이 열리기 전의 명령은 거절한다 */
 SW_TEST_CASE( ScavengerGameModeTest, CommandsBeforeTheExpeditionOpensAreRefused )
@@ -139,6 +161,37 @@ SW_TEST_CASE( ScavengerGameModeTest, CrewLandsAndWalksToNeighbours )
     SW_EXPECT_TRUE( pDirector->submitCrewCommand( 0, walk ) );
     manager.update( GameSeconds{ kScavengerGameModeStep } );
     SW_EXPECT_FALSE( pDirector->isPlayerInShip() );
+    manager.endPlay();
+}
+
+/** @brief [ScavengerGameModeTest] 로컬 사용자가 떠난 승무원은 봇이 이어받는다. 승무원 0 은 늘 사람이고, 접속한 사람이 잡은 승무원의 받아 둔 명령은 지우지 않는다 */
+SW_TEST_CASE( ScavengerGameModeTest, ReleasedCrewIsPlayedByTheBot )
+{
+    ScavengerGameModeBench bench;
+    SW_REQUIRE_TRUE( bench.setUp() );
+    game::ScopedGameScope       scopedScope( bench._scope );
+    GameObjectManager           manager;
+    ScavengerGameModeComponent* pDirector = ScavengerGameModeBench::addDirector( manager, "company", false );
+    SW_REQUIRE_NOT_NULL( pDirector );
+    SW_REQUIRE_TRUE( PropertyTestUtil::applyText( *pDirector, "_crewCount", "2" ) );
+    manager.beginPlay();
+    SW_REQUIRE_TRUE( pDirector->isStarted() );
+    ScavengerCommand talk;
+    talk._bTalkTriggered = SW_TRUE;
+    SW_REQUIRE_TRUE( pDirector->submitCrewCommand( 1, talk ) );
+    SW_EXPECT_TRUE( pDirector->isHuman( 1 ) );
+    pDirector->releaseCrew( 1 );
+    pDirector->releaseCrew( 0 );
+    pDirector->releaseCrew( 2 ); // 없는 승무원은 아무 일도 없다
+    SW_EXPECT_FALSE( pDirector->isHuman( 1 ) );
+    SW_EXPECT_TRUE( pDirector->isHuman( 0 ) );
+    SW_EXPECT_TRUE( pDirector->takeCrewCommand( 1 ).isIdle() );
+
+    pDirector->setRemoteSeats( 1u << 1u );
+    SW_REQUIRE_TRUE( pDirector->submitCrewCommand( 1, talk ) );
+    pDirector->releaseCrew( 1 ); // 이 화면의 둘째 패드가 없다 — 접속한 사람의 자리다
+    SW_EXPECT_TRUE( pDirector->isHuman( 1 ) );
+    SW_EXPECT_FALSE( pDirector->takeCrewCommand( 1 ).isIdle() );
     manager.endPlay();
 }
 
@@ -259,6 +312,37 @@ SW_TEST_CASE( ScavengerGameModeTest, TerminalSellsInOrbit )
         SW_EXPECT_EQUAL( 45, pDirector->getCredits() );
     }
     SW_EXPECT_TRUE( pDirector->canUnlockDoor() );
+    manager.endPlay();
+}
+
+/** @brief [ScavengerGameModeTest] 궤도의 터미널은 비용을 받고 다른 위성으로 돌리고, 모르는 위성은 거절하며, 레버는 고른 위성에 내린다 */
+SW_TEST_CASE( ScavengerGameModeTest, TerminalRoutesToAnotherMoon )
+{
+    ScavengerGameModeBench bench;
+    SW_REQUIRE_TRUE( bench.setUp() );
+    game::ScopedGameScope       scopedScope( bench._scope );
+    GameObjectManager           manager;
+    ScavengerGameModeComponent* pDirector = ScavengerGameModeBench::addDirector( manager, "company", false );
+    SW_REQUIRE_NOT_NULL( pDirector );
+    manager.beginPlay();
+    SW_REQUIRE_TRUE( pDirector->isStarted() );
+    ScavengerCommand route;
+    route._routeMoonID = hashed_string( "nowhere" );
+    SW_EXPECT_TRUE( pDirector->submitCrewCommand( 0, route ) );
+    manager.update( GameSeconds{ kScavengerGameModeStep } );
+    SW_EXPECT_EQUAL( 60, pDirector->getCredits() );
+    for ( int32 press = 0; press < 2; ++press )
+    {
+        route._routeMoonID = hashed_string( "far" ); // 이미 그 위성이면 값을 다시 받지 않는다
+        SW_EXPECT_TRUE( pDirector->submitCrewCommand( 0, route ) );
+        manager.update( GameSeconds{ kScavengerGameModeStep } );
+        SW_EXPECT_EQUAL( 35, pDirector->getCredits() );
+    }
+    ScavengerCommand lever;
+    lever._bLeverTriggered = SW_TRUE;
+    SW_EXPECT_TRUE( pDirector->submitCrewCommand( 0, lever ) );
+    manager.update( GameSeconds{ kScavengerGameModeStep } );
+    SW_EXPECT_EQUAL( 5, pDirector->getGroundScrapCount() );
     manager.endPlay();
 }
 

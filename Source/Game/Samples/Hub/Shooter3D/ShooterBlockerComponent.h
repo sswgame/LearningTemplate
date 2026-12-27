@@ -5,6 +5,7 @@
 #pragma once
 #include "Core/Base/TypeAliases.h"
 #include "Core/Math/Math.h"
+#include "Core/Math/MathUtil.h"
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/World/Object/Component/Component.h"
@@ -47,13 +48,13 @@ namespace sw
          * @brief 발 @p feet(절대)에서 @p reach 안의 옆면이 있으면 그 면에서 몸 반지름 @p radius 만큼 떨어진 자리와 밖 법선을 냅니다(엄폐 붙기).
          * @details 윗면이 @p minTop 보다 낮은 상자는 몸을 가리지 못해 받지 않는다. 상자 안이나 모서리 바깥(두 축 모두 밖)은 면이 아니다.
          */
-        [[nodiscard]] bool tryFindCoverFace( const float3& feet, float32 radius, float32 reach, float32 minTop, float3& outPoint, float3& outNormal ) const
+        [[nodiscard]] bool tryGetCoverFace( const float3& feet, float32 radius, float32 reach, float32 minTop, float3& outPoint, float3& outNormal ) const
         {
             if ( getTop() < minTop )
                 return false;
             const float3  local    = toBoxSpace( feet );
-            const float32 outsideX = ( local._x < 0.0f ? -local._x : local._x ) - _halfSize._x;
-            const float32 outsideZ = ( local._z < 0.0f ? -local._z : local._z ) - _halfSize._z;
+            const float32 outsideX = MathUtil::abs( local._x ) - _halfSize._x;
+            const float32 outsideZ = MathUtil::abs( local._z ) - _halfSize._z;
             const bool    bNearX   = 0.0f < outsideX && outsideX <= reach;
             const bool    bNearZ   = 0.0f < outsideZ && outsideZ <= reach;
             const bool    bFaceX   = bNearX && outsideZ <= 0.0f;
@@ -72,10 +73,7 @@ namespace sw
             return true;
         }
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class ShooterBlockerComponent
      * @brief 씬에 놓인 벽 · 엄폐물 상자입니다. 디렉터가 플레이 시작에 모아 몸 이동 판정에 쓰고, 플레이 시작에 같은 상자의 정적 강체를 만들어

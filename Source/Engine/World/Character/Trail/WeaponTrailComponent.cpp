@@ -92,7 +92,7 @@ namespace sw
         _listSample.erase( _listSample.begin(), _listSample.begin() + expiredCount );
     }
 
-    bool WeaponTrailComponent::buildVertices( const vector<WeaponTrailSample>& listSample, uint32 maxSampleCount, float32 lifetime, vector<MeshVertex>& outListVertex )
+    bool WeaponTrailComponent::rebuildVertices( const vector<WeaponTrailSample>& listSample, uint32 maxSampleCount, float32 lifetime, vector<MeshVertex>& outListVertex )
     {
         outListVertex.clear();
         const bool bTooFew = listSample.size() < kMinSampleCount || maxSampleCount < kMinSampleCount;
@@ -107,14 +107,14 @@ namespace sw
             const bool bUsed        = static_cast<size_t>( segment ) + 1 < listSample.size();
             if ( bUsed )
             {
-                for ( uint32 end = 0; end < 2; ++end )
+                for ( size_t end = 0; end < 2; ++end )
                 {
                     const WeaponTrailSample& sample = listSample[segment + end];
                     arrCorner[end * 2]              = sample._base + ( sample._tip - sample._base ) * MathUtil::saturate( sample._age / lifetime );
                     arrCorner[end * 2 + 1]          = sample._tip;
                 }
             }
-            const float3 normal        = ( arrCorner[1] - arrCorner[0] ).cross( arrCorner[2] - arrCorner[0] ).normalize();
+            const float3 normal        = ( arrCorner[1] - arrCorner[0] ).cross( arrCorner[2] - arrCorner[0] ).normalized();
             const uint32 arrFace[2][6] = {
                 {0, 1, 2, 2, 1, 3},
                 {0, 2, 1, 2, 3, 1}
@@ -123,7 +123,8 @@ namespace sw
             {
                 for ( const uint32 corner : arrFace[face] )
                 {
-                    const float2 uv{ static_cast<float32>( segment + corner / 2 ) / static_cast<float32>( segmentCount ), static_cast<float32>( corner % 2 ) };
+                    const uint32 sampleIndex = segment + corner / 2; // 모서리 0 · 1 은 앞 샘플, 2 · 3 은 뒤 샘플
+                    const float2 uv{ static_cast<float32>( sampleIndex ) / static_cast<float32>( segmentCount ), static_cast<float32>( corner % 2 ) };
                     outListVertex.push_back( MeshVertex::make( arrCorner[corner], face == 0 ? normal : normal * -1.0f, uv ) );
                 }
             }
@@ -144,7 +145,7 @@ namespace sw
         if ( pMesh == nullptr )
             return;
         vector<MeshVertex> listVertex;
-        if ( buildVertices( _listSample, computeMaxSampleCount(), _lifetime.toSecondsFloat32(), listVertex ) == false )
+        if ( rebuildVertices( _listSample, computeMaxSampleCount(), _lifetime.toSecondsFloat32(), listVertex ) == false )
         {
             pTrail->setActive( false );
             _bShown = SW_FALSE;

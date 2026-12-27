@@ -3,7 +3,7 @@
 #include "Engine/Data/Serialization/Compose/AssetRemap.h"
 
 #include "Core/Algorithm/VectorUtil.h"
-#include "Core/Concurrency/atomic.h"
+#include "Core/Base/atomic.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/Container/vector.h"
 #include "Core/Log/Logger.h"
@@ -19,6 +19,7 @@
 #include "Engine/Data/Serialization/Compose/AssetComposition.h"
 #include "Engine/Data/Serialization/Compose/AssetTags.h"
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
+#include "Engine/Data/Serialization/XML/XMLFields.h"
 
 namespace sw
 {
@@ -53,7 +54,7 @@ namespace sw
     class AssetRemapTableSubsystem final : public Subsystem
     {
     public:
-        SW_SUBSYSTEM_NAME( "AssetRemapTableSubsystem" );
+        SW_SUBSYSTEM_NAME( "AssetRemapTableSubsystem", MemoryTag::Asset );
 
         AssetRemapTableSubsystem()
             : _state{}
@@ -100,10 +101,7 @@ namespace sw
                 engine::getSubsystem<AssetComposition>().notifyRemapChanged( listChangedID );
         }
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     bool AssetRemap::loadFromDetachedText( string_view text, string_view sourceName )
     {
         using Internal = AssetRemapInternal;
@@ -129,25 +127,24 @@ namespace sw
                 SW_LOG_ERROR_ID( "AssetRemap.UnknownElement", "Asset remap table '%#': <%#> is not <%#>", sourceName, node.getName(), Internal::kRemapElement );
                 return false;
             }
-            const string_view assetID = node.getAttributeText( "id" );
-            const string_view target  = node.getAttributeText( "to" );
-            const utf8*       pWhen   = node.findAttribute( "when" );
-            const bool        bNoEnds = assetID.empty() || target.empty();
-            if ( bNoEnds || pWhen == nullptr )
+            auto [def, bRead] = XMLFields::readPropertiesAndReport<AssetRemapEntryDef>( node, sourceName );
+            if ( bRead == false )
+                return false;
+            if ( def._id.empty() || def._to.empty() )
             {
-                SW_LOG_ERROR_ID( "AssetRemap.MissingField", "Asset remap table '%#': a <%#> needs id, when and to", sourceName, Internal::kRemapElement );
+                SW_LOG_ERROR_ID( "AssetRemap.MissingField", "Asset remap table '%#': a <%#> needs a non-empty id and to", sourceName, Internal::kRemapElement );
                 return false;
             }
-            if ( assetID == target )
+            if ( def._id == def._to )
             {
-                SW_LOG_ERROR_ID( "AssetRemap.SelfRemap", "Asset remap table '%#': '%#' is remapped to itself", sourceName, assetID );
+                SW_LOG_ERROR_ID( "AssetRemap.SelfRemap", "Asset remap table '%#': '%#' is remapped to itself", sourceName, def._id );
                 return false;
             }
             Internal::Entry entry;
-            entry._assetID = string{ assetID };
-            entry._target  = string{ target };
-            if ( AssetTags::compileTest( pWhen, sourceName, entry._test ) == false )
+            if ( AssetTags::compileTest( def._when, sourceName, entry._test ) == false )
                 return false;
+            entry._assetID = std::move( def._id );
+            entry._target  = std::move( def._to );
             listEntry.push_back( std::move( entry ) );
         }
         for ( const Internal::Entry& entry : listEntry )
@@ -210,13 +207,10 @@ namespace sw
             engine::getSubsystem<AssetComposition>().recordRemap( readGeneration, assetID, listLoadTag );
         return bRemapped;
     }
-} // namespace sw
 
-namespace sw
-{
     // 경로 교체 표 — 팩 설정(`PackEngineSettingsSubsystem`)이 채우고 파일 읽기(`AssetIO`)가 교체 함수 칸으로 묻는다.
     SW_ENGINE_SUBSYSTEM_SLOT( AssetRemapTableSubsystem );
-    SW_ENGINE_SUBSYSTEM( AssetRemapTableSubsystem, Shared, []( engine::EngineSubsystemFactoryScope& scope, engine::EngineSubsystemBuild& /*build*/ )
+    SW_ENGINE_SUBSYSTEM( AssetRemapTableSubsystem, Shared, []( engine::ScopedEngineSubsystemFactory& scope, engine::EngineSubsystemFactoryContext& /*build*/ )
     {
         AssetRemapTableSubsystem& table = scope.emplaceSubsystem<AssetRemapTableSubsystem>();
         (void)scope.exposeMember( table, table.getReadRemapHook() ); // 새 범위라 겹치지 않는다

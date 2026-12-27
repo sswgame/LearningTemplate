@@ -45,10 +45,7 @@ namespace sw
         float4x4                _viewProj{}; ///< 히스토리를 그린 프레임의 뷰-투영
         float3                  _eye{};      ///< 그 프레임의 눈 위치
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief `VFXGPUSimulation::prepareFrame` 이 이번 프레임에 받는 렌더러 쪽 입력입니다. */
     struct VFXSimulationFrameInput
     {
@@ -65,30 +62,21 @@ namespace sw
         bool                    _bSortPipelineReady{ false };         ///< vfx_particle_sort.hlsl PSO 가 있다
         bool                    _bNativeBindless{ SW_FALSE };         ///< DX12 · Vulkan 이면 true(RW 텍스처를 번호로 고른다)
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 방출기 하나가 파티클 라이트에 받은 GPU 구간의 슬롯 범위입니다(구간 안의 상대 번호). `_count` 가 0 이면 라이트를 쓰지 않는다. */
     struct VFXGPULightRange
     {
         uint32 _first{ 0 };
         uint32 _count{ 0 };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief `VFXGPUSimulation::assignLightRanges` 의 결과 요약입니다. */
     struct VFXGPULightAssignment
     {
         uint32 _slotCount{ 0 };            ///< 나눈 슬롯의 합 — GPU 구간이 받아야 할 크기
         uint32 _overflowEmitterCount{ 0 }; ///< 구간 상한에 들지 못해 라이트를 받지 못한 방출기 수
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class VFXGPUSimulation
      * @brief 재생 토큰(`VFXGPUEmitterRequest::_pRunToken`)마다 GPU 상태(입자 상태 두 반쪽, 렌더 입력, 간접 인자)를 들고, 프레임마다 밀린 단계를 디스패치합니다.
@@ -189,7 +177,7 @@ namespace sw
 
         /**
          * @brief 이번 프레임의 디스패치를 다 돌고도 남는 단계 수의 최댓값입니다(방출기 하나가 디스패치 상한 `SW_VFX_MAX_STEPS_PER_DISPATCH` 보다 밀렸다).
-         * @details 그리지 않고 진행한 프레임(`SimulationOnlyFrameCounterSubsystem`) 뒤에 따라잡는 중이면 0 이 아니다 — 캡처 준비가 이것이 0 이 될 때까지 기다린다.
+         * @details 그리지 않고 진행한 프레임(`FrameSkipSubsystem`) 뒤에 따라잡는 중이면 0 이 아니다 — 캡처 준비가 이것이 0 이 될 때까지 기다린다.
          */
         uint64 getPendingStepCount() const { return _pendingStepCount; }
         /** @brief 이번 프레임에 인스턴스 칸을 쓰는 GPU 메시 방출기마다 되읽기 출처를 @p outListSource 에 채웁니다(앞의 내용은 지운다). 실린 칸이 없는 방출기는 넣지 않는다. */

@@ -18,14 +18,9 @@
 
 namespace sw
 {
-    class CacheValue;
-    struct CacheReply;
     template <typename TShape>
     class ServiceKey;
-} // namespace sw
 
-namespace sw
-{
     class BitReader;
     class BitWriter;
 
@@ -37,12 +32,9 @@ namespace sw
         Open        ENUMERATOR( DisplayName = "open" ),
         Draining    ENUMERATOR( DisplayName = "draining" ),    ///< 새 손님은 받지 않고 있는 손님은 둔다(종료 전)
         Maintenance ENUMERATOR( DisplayName = "maintenance" ), ///< 점검 중이라 허용 계정만 받는다
-        Count
+        Count,
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 서버 하나의 설명(띄울 때 정해진다)입니다.
      * @details 게임 포트는 `_port` 부터 `_portCount` 개다(포트 샤딩 — `ServerConfig::_gamePortShardCount`, 한 포트를 나누면 1). 배정은 `pickPort` 로 계정마다 한 포트를 고른다.
@@ -84,7 +76,7 @@ namespace sw
         }
         /**
          * @brief 첫 포트 @p firstPort 부터 @p portCount 개가 1..`kMaxPortCount` 개이고 포트 범위 안에서 끝나는지입니다.
-         * @details 등록(`ServerRegistration::initialize`)과 읽는 쪽(`ServerRecord::decode` · 백필 요청)이 이 규칙 하나를 본다. 칸마다의 `PROPERTY( Min, Max )` 는
+         * @details 등록(`ServerRegistration::initialize`)과 읽는 쪽(`ServerRegistration::decode` · 백필 요청)이 이 규칙 하나를 본다. 칸마다의 `PROPERTY( Min, Max )` 는
          *          둘의 합을 보지 못한다. 끝이 65535 를 넘으면 `pickShardPort` 가 낮은 포트로 감겨 다른 서비스의 포트를 알린다.
          */
         static constexpr bool isValidPortRange( uint16 firstPort, int32 portCount )
@@ -92,10 +84,7 @@ namespace sw
             return 1 <= portCount && portCount <= kMaxPortCount && static_cast<int32>( firstPort ) + portCount - 1 <= constant::network::kMaxPort;
         }
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 서버 하나의 상태입니다. */
     REFLECT()
     struct ServerStatus
@@ -110,10 +99,7 @@ namespace sw
         PROPERTY()
         ServerState _state{ ServerState::Starting };
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @struct ServerRecord
      * @brief 키 · 형식입니다.
@@ -124,7 +110,7 @@ namespace sw
         static constexpr int32 kMaxAddressSize = 128;
 
         /** @brief 서버 기록 키 `sd/srv/<서버 16진>` 입니다. */
-        struct RecordKeyShape
+        struct RecordKeyLayout
         {
             static constexpr const utf8* kLayout = "sd/srv/%x";
         };
@@ -133,27 +119,22 @@ namespace sw
          * @details 배정이 더하고(`ServerDirectoryReader::pickServer`) 게임 서버가 받은 사람을 부하로 알리면서 뺀다(`ServerRegistration::confirmSeats`). 확정되지 않은 예약은 창이 끝나면 사라진다 —
          *          Agones `GameServerAllocation` 이 Ready 서버를 Allocated 로 잡아 두고, 게임 서버가 받지 않으면 풀리는 것과 같은 자리다.
          */
-        struct SeatKeyShape
+        struct SeatKeyLayout
         {
             static constexpr const utf8* kLayout = "sd/seat/%x";
         };
         /** @brief 종류별 서버 색인(정렬 집합) 키 `sd/idx/<종류>` 입니다. */
-        struct IndexKeyShape
+        struct IndexKeyLayout
         {
             static constexpr const utf8* kLayout = "sd/idx/%s";
         };
-        using RecordKey = ServiceKey<RecordKeyShape>;
-        using SeatKey   = ServiceKey<SeatKeyShape>;
-        using IndexKey  = ServiceKey<IndexKeyShape>;
+        using RecordKey = ServiceKey<RecordKeyLayout>;
+        using SeatKey   = ServiceKey<SeatKeyLayout>;
+        using IndexKey  = ServiceKey<IndexKeyLayout>;
 
         static string             makeMember( uint64 serverID );
         [[nodiscard]] static bool parseMember( string_view member, uint64& outServerID );
         /** @brief 종류 · 지역 이름 규칙(`[0-9a-z_-]`, 1..16 바이트)을 지키는가입니다. */
         static bool isValidName( string_view name );
-
-        /** @brief 서버 기록의 휘발 값입니다(`CacheRecordTable<ServerStatus>`). 선언 범위 밖이면 오류 로그를 남기고 false 입니다. */
-        [[nodiscard]] static bool makeValue( const ServerStatus& status, CacheValue& outValue );
-        /** @brief 서버 기록을 읽습니다. 없거나 다른 판 · 깨진 값 · 누구도 가질 수 없는 상태 · 포트 범위를 넘는 포트(`ServerDescriptor::isValidPortRange`)면 false 입니다. */
-        [[nodiscard]] static bool decode( const CacheReply& reply, ServerStatus& outStatus );
     };
 } // namespace sw

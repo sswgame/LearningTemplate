@@ -88,12 +88,13 @@ namespace sw
                 return string( arrText, 11 );
             }
 
-            /** @brief 모습 하나를 노드 속성으로 씁니다 — 셀 하나는 `cell`, 둘 이상은 `frames` + `fps` 입니다(`parseVisual` 의 짝). */
+            /** @brief 모습 하나를 노드 속성으로 씁니다 — 셀 하나는 `cell`, 둘 이상은 `frames` + `fps` 입니다(`makeVisual` 의 짝). */
             static void writeVisual( const XMLNode& node, const TileVisual& visual )
             {
+                const TileVisualParams shape{};
                 if ( visual._listFrameCell.size() == 1 )
                 {
-                    node.setAttribute( "cell", visual._listFrameCell[0] );
+                    node.setAttribute( XMLFields::getFieldAttributeName( shape, shape._cell ).c_str(), visual._listFrameCell[0] );
                     return;
                 }
                 StringBuilder<constant::buffer::kMax256> frames;
@@ -103,8 +104,8 @@ namespace sw
                         frames.append( ' ' );
                     frames.appendFormat( "%#", cell );
                 }
-                node.setAttribute( "frames", frames.view() );
-                node.setAttribute( "fps", visual._framesPerSecond );
+                XMLFields::writeFieldText( node, shape, shape._listFrameCell, frames.view() );
+                node.setAttribute( XMLFields::getFieldAttributeName( shape, shape._fps ).c_str(), visual._framesPerSecond );
             }
 
             /** @brief 규칙 위반 하나를 그 자리(브러시 · 규칙) 경로와 함께 적습니다. */
@@ -146,31 +147,32 @@ namespace sw
                     textBuilder.appendFormat( "%# has frames but no positive fps", owner );
                     addIssue( context, brushIndex, ruleIndex, textBuilder.view() );
                 }
+                if ( visual._framesPerSecond > TileVisual::kMaxFramesPerSecond )
+                {
+                    StringBuilder<constant::buffer::kMax256> textBuilder;
+                    textBuilder.appendFormat( "%# fps %# is above %#", owner, visual._framesPerSecond, TileVisual::kMaxFramesPerSecond );
+                    addIssue( context, brushIndex, ruleIndex, textBuilder.view() );
+                }
             }
 
-            /** @brief 노드의 `cell` 또는 `frames` 와 `fps` 를 읽습니다. 둘 다 없으면 오류입니다. 값의 규칙(셀 범위 · fps)은 `validate` 가 본다. */
-            static bool parseVisual( const XMLNode& node, ValidationContext& context, TileVisual& outVisual )
+            /** @brief 읽은 그림 칸의 모습입니다 — `frames` 가 있으면 애니메이션, 없으면 `cell` 하나. 둘 다 없으면 오류를 적고 비어 있습니다. 값의 규칙(셀 범위 · fps)은 `validate` 가 본다. */
+            [[nodiscard]] static optional<TileVisual> makeVisual( const TileVisualParams& params, const utf8* pElementName, ValidationContext& context )
             {
-                outVisual = TileVisual{};
-                if ( node.findAttribute( "frames" ) != nullptr )
+                TileVisual visual{};
+                if ( params._listFrameCell.empty() == false )
                 {
-                    if ( StringUtil::parseIntList( node.getAttributeText( "frames" ), XMLReadUtil::kListSeparators, outVisual._listFrameCell ) == false || outVisual._listFrameCell.empty() )
-                    {
-                        context.addError( "TileSet.Invalid", "<%#> frames must be cell numbers", node.getName() );
-                        return false;
-                    }
-                    return node.readAttributeInRange( "fps", Requirement::Optional, 0.0f, TileVisual::kMaxFramesPerSecond, outVisual._framesPerSecond, context );
+                    visual._listFrameCell = params._listFrameCell;
+                    if ( params._fps.has_value() )
+                        visual._framesPerSecond = *params._fps;
+                    return visual;
                 }
-                if ( node.findAttribute( "cell" ) != nullptr )
+                if ( params._cell.has_value() )
                 {
-                    optional<int32> cell;
-                    if ( node.readAttribute( "cell", Requirement::Required, cell, context ) == false )
-                        return false;
-                    outVisual._listFrameCell.push_back( *cell );
-                    return true;
+                    visual._listFrameCell.push_back( *params._cell );
+                    return visual;
                 }
-                context.addError( "TileSet.Invalid", "<%#> needs cell=\"n\" or frames=\"a b c\"", node.getName() );
-                return false;
+                context.addError( "TileSet.Invalid", "<%#> needs cell=\"n\" or frames=\"a b c\"", pElementName );
+                return nullopt;
             }
 
             /** @brief `<RuleTile>` 안의 `<Rule>` 하나를 읽어 @p inoutBrush 에 더합니다. */
@@ -185,8 +187,10 @@ namespace sw
                     context.addError( "TileSet.Invalid", "rule pattern '%#' of '%#' must be nine of . o x", ruleProperties._pattern.c_str(), inoutBrush._name.view() );
                     return false;
                 }
-                if ( parseVisual( ruleNode, context, rule._visual ) == false )
+                const optional<TileVisual> visual = makeVisual( ruleProperties, ruleNode.getName(), context );
+                if ( visual.has_value() == false )
                     return false;
+                rule._visual = *visual;
                 inoutBrush._listRule.push_back( rule );
                 return true;
             }
@@ -197,11 +201,13 @@ namespace sw
                 auto [params, bParamsRead] = XMLFields::readProperties<TileBrushParams>( node, context );
                 if ( bParamsRead == false || params._name.empty() )
                     return false;
-                TileBrush&        brush = outBrush;
-                const string_view name  = params._name.view();
-                brush._name             = params._name;
-                if ( TileSetAssetInternal::parseVisual( node, context, brush._defaultVisual ) == false )
+                TileBrush&        brush           = outBrush;
+                const string_view name            = params._name.view();
+                brush._name                       = params._name;
+                const optional<TileVisual> visual = makeVisual( params, node.getName(), context );
+                if ( visual.has_value() == false )
                     return false;
+                brush._defaultVisual                  = *visual;
                 brush._bSolid                         = params._bSolid ? SW_TRUE : SW_FALSE;
                 brush._navCost                        = static_cast<uint8>( params._navCost );
                 const string_view outside             = params._outside;
@@ -274,10 +280,7 @@ namespace sw
         const uint64  index           = static_cast<uint64>( frame ) % static_cast<uint64>( _listFrameCell.size() );
         return _listFrameCell[static_cast<size_t>( index )];
     }
-} // namespace sw
 
-namespace sw
-{
     optional<uint32> TileSetContent::findBrush( const hashed_string& name ) const
     {
         return VectorUtil::findIndexBy<&TileBrush::_name, uint32>( _listBrush, name );
@@ -343,7 +346,7 @@ namespace sw
     string TileSetContent::saveToString() const
     {
         using Internal = TileSetAssetInternal;
-        // 칸 이름 · 기본값 생략은 읽기와 같은 스키마(`TileSetRootParams` · `TileBrushParams` · `TileRuleParams`)가 정한다. 그림 칸은 손 읽기라 손으로 쓴다.
+        // 칸 이름 · 기본값 생략은 읽기와 같은 스키마(`TileSetRootParams` · `TileBrushParams` · `TileRuleParams`)가 정한다. 그림 칸은 셀 수가 `cell` · `frames` 가운데 하나를 고르므로 `writeVisual` 이 쓴다.
         XMLDocument       doc;
         const XMLNode     root = doc.appendRoot( "TileSet" );
         TileSetRootParams rootParams;
@@ -378,10 +381,7 @@ namespace sw
         }
         return doc.saveToString();
     }
-} // namespace sw
 
-namespace sw
-{
     bool TileSetAsset::loadFromAsset( const AssetID& assetID )
     {
         const string_view path = assetID.view();
@@ -461,7 +461,7 @@ namespace sw
             Row::of<&TileSetAssetInternal::readBrush<false>>( "Tile" ),
             Row::of<&TileSetAssetInternal::readBrush<true>>( "RuleTile" ),
         };
-        Reader reader{ loaded, XMLSourceText::of( doc ) };
+        Reader reader{ loaded, XMLSourceText::make( doc ) };
         if ( XMLElementReadResult::readChildren( reader, root, context, kArrRow, reader._source ).isClean() == false )
         {
             (void)context.report();
@@ -513,10 +513,7 @@ namespace sw
         }
         return &brush._defaultVisual;
     }
-} // namespace sw
 
-namespace sw
-{
     /** 공유 캐시로 찾는 종류다(접미사 `.tileset.xml` — 에디터의 타일셋 편집 창이 이 종류로 문서를 받는다). 칸마다 지은 브러시 번호를 지키려 다시 읽기는 떼어 낸다(`Detach`). */
     SW_SHARED_ASSET_CACHE( TileSetAsset, TileSetAsset, TileSetAsset::kAssetType.withLoader( AssetTypeLoader::of<TileSetAsset>( MemoryTag::Asset ) ) );
 } // namespace sw

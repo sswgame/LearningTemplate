@@ -11,7 +11,7 @@
 #include "Engine/World/Object/GameObject/GameObjectManagerResolve.inl"
 #include "Engine/World/Object/GameObject/Registry/ComponentRegistry.h"
 #include "Engine/World/Object/GameObject/Subsystem/NetObjectTableSubsystem.h"
-#include "Engine/World/Object/GameObject/Subsystem/SceneNetLinkSubsystem.h"
+#include "Engine/World/Object/GameObject/Subsystem/SceneNetContextSubsystem.h"
 
 #include "Game/Framework/Runtime/Character/Control/ControlSystem.h"
 #include "Game/Framework/Runtime/Character/Control/Pawn/PawnComponent.h"
@@ -49,7 +49,7 @@ namespace sw
         _playIDAllocator.restore( 1 );
         if ( pManager == nullptr )
             return;
-        pManager->getSubsystem<NetObjectTableSubsystem>().captureSceneObjects( key );
+        pManager->getSubsystem<NetObjectTableSubsystem>().captureGameObjects( key );
         // 시작 전에 튼 재생은 보내지 않는다 — 지금 발동 수가 기준이다.
         for ( SequenceTriggerComponent* pTrigger : pManager->getComponentRegistry().getAll<SequenceTriggerComponent>() )
         {
@@ -73,7 +73,7 @@ namespace sw
             // 그 플레이어만의 재생은 그 폰을 가진 연결 하나의 것이다. 새 연결은 그 폰을 갖지 않는다.
             [this]( const Play& play )
         { return play._audience == SequenceTriggerAudience::Everyone && writeStart( play ); },
-            [this]()
+            [this]
         { sendNewPlays(); } );
         _stats._startSentCount += joined._sentCount;
         _stats._sendRejectedCount += joined._rejectedCount;
@@ -110,7 +110,7 @@ namespace sw
         return VectorUtil::findBy<&Play::_playID>( _livePlay.getItems(), playID );
     }
 
-    bool SequenceReplicationServer::makePlay( const SequenceTriggerComponent& trigger, const SequenceTriggerPlay& triggerPlay, Play& outPlay )
+    bool SequenceReplicationServer::tryMakePlay( const SequenceTriggerComponent& trigger, const SequenceTriggerPlay& triggerPlay, Play& outPlay )
     {
         const NetObjectTableSubsystem& table      = _pManager->getSubsystem<NetObjectTableSubsystem>();
         const GameObject*              pDirector  = _pManager->resolveGameObject( trigger.getSequence() );
@@ -151,7 +151,7 @@ namespace sw
         body._activator  = play._activatorNetID;
         body._frame      = static_cast<uint32>( pPlayer->getCurrentFrame() > 0 ? pPlayer->getCurrentFrame() : 0 );
         body._audience   = static_cast<uint8>( play._audience );
-        body._serverTick = _pManager->getSubsystem<SceneNetLinkSubsystem>().getServerTick();
+        body._serverTick = _pManager->getSubsystem<SceneNetContextSubsystem>().getServerTick();
         return _writer.writeMessage<NetSequenceMessage::Table, NetSequenceMessage::Start>( body );
     }
 
@@ -178,7 +178,7 @@ namespace sw
     void SequenceReplicationServer::startPlay( const SequenceTriggerComponent& trigger, const SequenceTriggerPlay& triggerPlay )
     {
         Play play{};
-        if ( makePlay( trigger, triggerPlay, play ) == false )
+        if ( tryMakePlay( trigger, triggerPlay, play ) == false )
         {
             ++_stats._unreplicableCount;
             return;

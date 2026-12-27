@@ -7,14 +7,14 @@
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 
 #include "Game/Framework/Client/View/GameModeViewComponent.h"
-#include "Game/Framework/Kits/Genre/Strategy/CityBuilder/Component/CityGameModeComponent.h"
+#include "Game/Framework/Kits/Genre/Strategy/CityBuilder/Component/SharedCityGameModeComponent.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {
-    class CityGameModeComponent;
+    class SharedCityGameModeComponent;
     class GameObjectManager;
 
     /**
@@ -34,8 +34,8 @@ namespace sw
 
     private:
         /** @brief 틱 뒤 게임 스레드: 빨리 감기 입력을 넘깁니다. */
-        void updateInput( GameObjectManager& manager, CityGameModeComponent& director );
-        void submitInput( const GameModeInput& input, CityGameModeComponent& director );
+        void updateInput( GameObjectManager& manager, SharedCityGameModeComponent& director );
+        void submitInput( const GameModeInput& input, SharedCityGameModeComponent& director );
 
     private:
         PROPERTY( Required, Category = "Input", DisplayName = "Fast Forward Action", Tooltip = "InputMap action held to fast-forward the city (required)" )
@@ -49,12 +49,12 @@ namespace sw
 
     CityFastForwardInputComponent::~CityFastForwardInputComponent() = default;
 
-    void CityFastForwardInputComponent::updateInput( GameObjectManager& manager, CityGameModeComponent& director )
+    void CityFastForwardInputComponent::updateInput( GameObjectManager& manager, SharedCityGameModeComponent& director )
     {
         dispatchInput( manager, director );
     }
 
-    void CityFastForwardInputComponent::submitInput( const GameModeInput& input, CityGameModeComponent& director )
+    void CityFastForwardInputComponent::submitInput( const GameModeInput& input, SharedCityGameModeComponent& director )
     {
         (void)director.submitFastForward( input.isActionDown( _fastForwardAction ) ); // 열린 판인지는 베이스가 보았다
     }

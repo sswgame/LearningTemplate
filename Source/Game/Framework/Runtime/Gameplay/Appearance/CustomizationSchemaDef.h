@@ -13,7 +13,7 @@
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Data/Asset/AssetRef.h"
-#include "Engine/Data/Asset/PrefabAssetKind.h"
+#include "Engine/Data/Asset/PrefabAssetType.h"
 
 #include "Game/Framework/Runtime/Base/GameData/CustomizationValueSet.h"
 #include "Game/Framework/Runtime/Base/GameData/GameCatalog.h"
@@ -34,7 +34,7 @@ namespace sw
         Slider = 0, ///< 범위 안의 수. 모프 가중치, 본 비율, 머티리얼 스칼라에 쓴다
         Color,      ///< rgba 값. 머티리얼 값, 마스크 염색 채널, 스프라이트 팔레트에 쓴다
         Choice,     ///< 항목 하나. 부품(외형), 메시 변형, 머티리얼 변형에 쓴다
-        Attachment  ///< 항목 하나. 부품 소켓에 다는 것(총의 조준경, 검의 보석, 데칼)에 쓴다
+        Attachment, ///< 항목 하나. 부품 소켓에 다는 것(총의 조준경, 검의 보석, 데칼)에 쓴다
     };
 
     /** @brief 슬라이더와 색이 움직이는 대상의 종류입니다. */
@@ -46,7 +46,7 @@ namespace sw
         MaterialScalar, ///< 머티리얼 스칼라(슬라이더)
         MaterialColor,  ///< 머티리얼 색 값(색)
         DyeChannel,     ///< 마스크 염색 채널 0..2(색)
-        PaletteSwap     ///< 스프라이트 팔레트 슬롯(색, 2D 종이 인형)
+        PaletteSwap,    ///< 스프라이트 팔레트 슬롯(색, 2D 종이 인형)
     };
 
     /** @brief 슬라이더와 색 값이 움직이는 대상 하나입니다. 슬라이더는 범위 [min, max] 를 [from, to] 로 옮겨서 씁니다. */
@@ -73,13 +73,13 @@ namespace sw
         PROPERTY()
         hashed_string _owner{};
         /**
-         * @brief 머티리얼 드라이브(`MaterialScalar` · `MaterialColor` · `DyeChannel`)가 건드릴 구간입니다(`include="cloth" exclude="buckle"` — 구간의 날 이름 · 별칭 · 묶음). 손으로 읽는다.
+         * @brief 머티리얼 드라이브(`MaterialScalar` · `MaterialColor` · `DyeChannel`)가 건드릴 구간입니다(`include="cloth" exclude="buckle"` — 구간의 날 이름 · 별칭 · 묶음).
          * @details 둘 다 비어 있으면 주인의 모든 구간이다. 염색은 `dyeable="false"` 구간을 늘 건너뛴다. 외형에 없는 이름은 로드 오류다(`Appearance.SectionTagUnknown`).
          *          한 구간 안의 마스크 염색 채널(`channel`)은 그대로 쓴다 — 별칭은 어느 구간에 채널을 거는지만 고른다(오른눈 · 왼눈 홍채를 따로 칠하는 이색증도 이 길이다).
          */
-        PROPERTY( HandRead, Name = "include" )
+        PROPERTY( Name = "include" )
         vector<hashed_string> _listInclude{};
-        PROPERTY( HandRead, Name = "exclude" )
+        PROPERTY( Name = "exclude" )
         vector<hashed_string> _listExclude{};
 
         bool isMaterialDrive() const { return _kind == CustomizationDriveKind::MaterialScalar || _kind == CustomizationDriveKind::MaterialColor || _kind == CustomizationDriveKind::DyeChannel; }
@@ -90,16 +90,13 @@ namespace sw
     };
 
     /**
-     * @brief 매개변수 원소(`<Slider>` · `<Color>` · `<Choice>` · `<Attachment>`)가 모두 받는 칸이고, `<Choice>` 의 칸 구조체입니다. `default` 는 종류마다 꼴이 달라 손으로 푼다.
-     * @details 종류마다 받는 칸은 아래 파생 구조체가 정한다. 받지 않는 칸은 칸 읽기가 오류로 낸다(언리얼의 기반 USTRUCT 와 파생 USTRUCT, Godot 의 Resource 상속과 같은 자리).
+     * @brief 매개변수 원소(`<Slider>` · `<Color>` · `<Choice>` · `<Attachment>`)가 모두 받는 칸입니다.
+     * @details `default` 는 종류마다 꼴이 달라(수 · 색 · 선택지 이름) 파생 구조체가 저마다 갖는다. 받지 않는 칸은 칸 읽기가 오류로 낸다(언리얼의 기반 USTRUCT 와 파생 USTRUCT, Godot 의 Resource 상속과 같은 자리).
      */
     REFLECT()
     struct SW_GAME_API CustomizationParamEntryParams
     {
         REFLECT_BODY();
-
-        PROPERTY( HandRead )
-        string _default{}; ///< 종류마다 꼴이 달라(수 · 색 · 이름) `readParameter` 가 손으로 푼다
 
         PROPERTY( Required )
         hashed_string _name{};
@@ -119,6 +116,8 @@ namespace sw
         float32 _min{ 0.0f };
         PROPERTY()
         float32 _max{ 1.0f };
+        PROPERTY()
+        optional<float32> _default{}; ///< 적지 않으면 범위의 아래 끝
     };
 
     /** @brief `<Color>` 의 칸입니다. */
@@ -129,11 +128,23 @@ namespace sw
 
         PROPERTY()
         hashed_string _palette{}; ///< 고를 수 있는 견본 묶음(`<Palette id>`). 비어 있으면 자유 색
+        PROPERTY()
+        float4 _default{ 1.0f, 1.0f, 1.0f, 1.0f };
+    };
+
+    /** @brief `<Choice>` 의 칸입니다. */
+    REFLECT()
+    struct SW_GAME_API CustomizationChoiceParams : public CustomizationParamEntryParams
+    {
+        REFLECT_BODY();
+
+        PROPERTY()
+        optional<hashed_string> _default{}; ///< 선택지 이름. 적지 않으면 첫 선택지
     };
 
     /** @brief `<Attachment>` 의 칸입니다. */
     REFLECT()
-    struct SW_GAME_API CustomizationAttachmentParams : public CustomizationParamEntryParams
+    struct SW_GAME_API CustomizationAttachmentParams : public CustomizationChoiceParams
     {
         REFLECT_BODY();
 
@@ -168,7 +179,7 @@ namespace sw
         EulerAngles _rotation{};
     };
 
-    /** @brief 조건(`<Condition parameter options min max/>`)의 칸입니다. 선택지 목록은 손으로 푼다. 구간은 적지 않으면 대상 슬라이더의 범위다. */
+    /** @brief 조건(`<Condition parameter options min max/>`)의 칸입니다. 구간은 적지 않으면 대상 슬라이더의 범위다. */
     REFLECT()
     struct SW_GAME_API CustomizationConditionParams
     {
@@ -180,13 +191,10 @@ namespace sw
         optional<float32> _min{};
         PROPERTY()
         optional<float32> _max{};
-        PROPERTY( HandRead, Name = "options" )
-        vector<hashed_string> _listOption{}; ///< 선택지 이름 목록(대상 매개변수의 항목인지 보며 손으로 푼다)
+        PROPERTY( Name = "options" )
+        vector<hashed_string> _listOption{}; ///< 선택지 이름 목록(대상 매개변수의 항목인지는 읽은 뒤 본다)
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 고르기와 부착의 항목 하나입니다. 비워 둔 항목은 그 효과가 없다는 뜻입니다. */
     struct CustomizationOptionDef
     {
@@ -199,10 +207,7 @@ namespace sw
         hashed_string _asset{};           ///< 부착: 프리팹(3D)이나 스프라이트(2D) 경로
         hashed_string _voiceSound{};      ///< 고르기: 이 목소리로 말할 때의 타자음 오디오 이벤트
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 다른 매개변수에 건 조건입니다. 맞지 않으면 이 매개변수는 꺼지고 값이 쓰이지 않습니다. */
     struct CustomizationConditionDef
     {
@@ -211,17 +216,14 @@ namespace sw
         float32               _min{ 0.0f }; ///< 슬라이더: [min, max]
         float32               _max{ 0.0f };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 스키마 판 올림의 단계 종류입니다(`<Migration>` 의 자식 원소 이름). */
     enum class CustomizationMigrationKind : uint8
     {
         Rename = 0,          ///< `<Rename from to/>` — 매개변수 이름을 바꾼다
         Split,               ///< `<Split from to="A B"/>` — 값 하나를 여러 매개변수에 똑같이 나눠 준다(염색 채널 하나 → 둘)
         PaletteIndexToColor, ///< `<PaletteIndexToColor parameter palette/>` — 슬라이더에 담던 견본 번호를 그 견본의 색으로 바꾼다
-        Remove               ///< `<Remove parameter/>` — 값을 지운다(지운 매개변수가 새 이름으로 다시 쓰일 때 옛 값이 끼어들지 않게)
+        Remove,              ///< `<Remove parameter/>` — 값을 지운다(지운 매개변수가 새 이름으로 다시 쓰일 때 옛 값이 끼어들지 않게)
     };
 
     /** @brief 판 올림 단계 하나입니다. 이름은 공유 코드가 해시만 실은 자리 이름(`#1a2b3c4d`)과도 맞춘다(`CustomizationSchemaDef::matchesStoredName`). */
@@ -242,10 +244,7 @@ namespace sw
 
         static constexpr uint32 kFirstVersion = 1; ///< 첫 단계가 올리는 판(첫 판은 0 이다)
     };
-} // namespace sw
 
-namespace sw
-{
     struct CustomizationSchemaDef;
 
     /** @brief 매개변수 하나입니다. */
@@ -285,10 +284,7 @@ namespace sw
         /** @brief 슬라이더 값을 대상에 보내는 출력값입니다. 범위 [min,max] 를 [from,to] 로 옮긴 값입니다. */
         float32 computeDriveValue( const CustomizationDriveDef& drive, float32 value ) const;
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 스키마 하나입니다. 캐릭터 종류 하나(사람)나 아이템 종류 하나(소총)의 꾸미기 매개변수를 담습니다. 이 순서가 정규화와 조건 판정의 순서입니다.
      * @details 판(`version`, 적지 않으면 0): 매개변수의 뜻이 바뀌면(이름 · 채널 나눔 · 팔레트 번호가 색으로) 판을 올리고 `<Migration toVersion>` 에 옛 값을 옮기는 단계를 적는다.
@@ -341,10 +337,7 @@ namespace sw
          */
         [[nodiscard]] bool applyValue( const CustomizationValue& value, bool bSymmetric, CustomizationValueSet& inoutValues ) const;
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class CustomizationSchemaCatalog
      * @brief `<CustomizationSchemaCatalog><Schema id="Human"><Slider name="Height" category="Body" min="0" max="1" default="0.5"><Drive kind="BoneProportion" target="Height"/></Slider>

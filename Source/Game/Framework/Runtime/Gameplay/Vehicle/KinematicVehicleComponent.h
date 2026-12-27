@@ -28,7 +28,7 @@
 namespace sw
 {
     struct ControlIntent;
-    struct SurfaceKindTable;
+    struct SurfaceKindCatalog;
 
     /**
      * @class KinematicVehicleComponent
@@ -90,11 +90,11 @@ namespace sw
         class PhysicsGround final : public IVehicleGround
         {
         public:
-            GameObjectManager*               _pManager;       ///< 이 차의 씬(등록된 동안). nullptr 이면 평면이다
-            SharedAssetRef<SurfaceKindTable> _pSurfaceTable;  ///< 표면 종류 표(시작에서 받는다)
-            uint64                           _ownerID;        ///< 광선이 건너뛸 이 차의 오브젝트
-            float32                          _fallbackHeight; ///< 맞지 않을 때의 높이
-            float32                          _probeTop;       ///< 광선을 쏘는 높이(차 위)
+            GameObjectManager*                 _pManager;       ///< 이 차의 씬(등록된 동안). nullptr 이면 평면이다
+            SharedAssetRef<SurfaceKindCatalog> _pSurfaceTable;  ///< 표면 종류 표(시작에서 받는다)
+            uint64                             _ownerID;        ///< 광선이 건너뛸 이 차의 오브젝트
+            float32                            _fallbackHeight; ///< 맞지 않을 때의 높이
+            float32                            _probeTop;       ///< 광선을 쏘는 높이(차 위)
 
             PhysicsGround();
             float32        sampleHeight( float32 x, float32 z ) const override;

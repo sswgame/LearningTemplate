@@ -28,7 +28,7 @@
 namespace sw
 {
     class IRaycastQuery;
-    struct SurfaceKindTable;
+    struct SurfaceKindCatalog;
 
     /** @brief 포탑 탄이 맞힐 대상 하나입니다(이번 스텝의 자리와 오브젝트). */
     struct TurretShotTarget
@@ -49,17 +49,17 @@ namespace sw
         TurretShotWorld( const vector<TurretShotTarget>& listTarget, float32 hitRadius, const IRaycastQuery& blockers, uint64 ownerID );
 
         /** @brief 표면 반응 · 수면 · 박힘을 켭니다. 켜지 않은 세계의 탄은 막히면 끝납니다. 인자는 이 객체보다 오래 살아야 합니다. */
-        void setSurfaceContext( const GameObjectManager& manager, const SurfaceKindTable& table, const TagContainer& shotTags );
+        void setSurfaceContext( const GameObjectManager& manager, const SurfaceKindCatalog& table, const TagContainer& shotTags );
         /** @brief 탄의 폭발이 힘장에 주는 중심 속도 변화(m/s)입니다. 0 이면 바람이 없습니다. */
         void setBlastWindSpeed( float32 windSpeed ) { _blastWindSpeed = windSpeed; }
         /** @brief 이번 걸음에 날아간 구간(남은 탄과 끝난 탄)의 연막 구멍을 냅니다. @p listEvent 는 그 걸음의 `step` 결과입니다. */
         static void publishSmokeHoles( const GameObjectManager& manager, const ProjectileSimulation& simulation, const vector<ProjectileEvent>& listEvent );
 
-        bool                      findTargetPoint( const ProjectileState& projectile, float3& outPoint ) const override;
+        bool                      tryGetTargetPoint( const ProjectileState& projectile, float3& outPoint ) const override;
         bool                      sweep( const ProjectileState& projectile, const float3& from, const float3& to, ProjectileHit& outHit ) const override;
         const SurfaceReactionDef* findSurfaceReaction( const ProjectileState& projectile, const ProjectileHit& hit, const SurfaceContact& contact ) const override;
-        bool                      sampleField( const float3& position, PhysicsFieldSample& outSample ) const override;
-        bool                      findAnchorTransform( uint64 objectID, float4x4& outWorld ) const override;
+        bool                      trySampleField( const float3& position, PhysicsFieldSample& outSample ) const override;
+        bool                      tryGetAnchorTransform( uint64 objectID, float4x4& outWorld ) const override;
 
         /**
          * @brief 탄 사건 하나의 표면 반응(틱 뒤)과 맞음 · 범위 피해를 냅니다. 포탑과 붙잡는 힘장이 함께 씁니다.
@@ -78,7 +78,7 @@ namespace sw
         const vector<TurretShotTarget>& _listTarget;
         const IRaycastQuery&            _blockers;
         const GameObjectManager*        _pManager;  ///< 표면 문맥(`setSurfaceContext`). nullptr 면 반응 없는 세계
-        const SurfaceKindTable*         _pTable;    ///< 표면 문맥
+        const SurfaceKindCatalog*       _pTable;    ///< 표면 문맥
         const TagContainer*             _pShotTags; ///< 표면 문맥 — 반응 줄의 태그 조건
         uint64                          _ownerID;
         float32                         _hitRadius;
@@ -94,7 +94,7 @@ namespace sw
      *          따라잡을 수 없거나 닿지 않는 대상에는 쏘지 않는다. 날아가는 중인 탄은 값 목록(`ProjectileSimulation`)이고 상태로 싣는다(자리는 절대) — 불러온 뒤에도 날아와 맞는다.
      *          날아가는 탄은 걸음마다 막는 것을 본다(`TurretShotWorld`) — 쏜 뒤 끼어든 벽에 맞아 끝난다.
      */
-    REFLECT( Category = "Gimmick", DisplayName = "Turret", Tooltip = "Picks the nearest visible tagged target, turns, fires hitscan shots" )
+    REFLECT( TickMode = Main, Category = "Gimmick", DisplayName = "Turret", Tooltip = "Picks the nearest visible tagged target, turns, fires hitscan shots" )
     class SW_GAME_API TurretComponent : public Component
     {
     public:
@@ -195,7 +195,7 @@ namespace sw
         PROPERTY( RuntimeState, Category = "Turret", DisplayName = "Recovered Count", Tooltip = "Runtime" )
         int32 _recoveredCount{ 0 };
         PROPERTY( Transient )
-        SharedAssetRef<SurfaceKindTable> _surfaceTableRef{}; ///< 탄 맞음의 반응 줄을 찾는 기본 표면 표
+        SharedAssetRef<SurfaceKindCatalog> _surfaceTableRef{}; ///< 탄 맞음의 반응 줄을 찾는 기본 표면 표
         PROPERTY( RuntimeState, Category = "Turret", DisplayName = "Target", Tooltip = "Runtime" )
         GameObjectHandle _target{};
         PROPERTY( RuntimeState, Category = "Turret", DisplayName = "Cooldown Steps", Tooltip = "Runtime" )

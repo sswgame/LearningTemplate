@@ -21,6 +21,7 @@
 namespace sw
 {
     class CrashHandler;
+    class MemoryProfiler;
 } // namespace sw
 
 namespace sw::test
@@ -68,7 +69,7 @@ namespace sw::test
         string            _filter{ "*" };    ///< 케이스 이름 와일드카드(쉼표로 여럿, 앞에 `-` 면 뺀다)
         string            _sourceFolder{};   ///< 비지 않으면 정의한 파일의 모듈 경로에 이 폴더(`/` 구분, 쉼표로 여럿, 예: `Source/Editor/` 는 `Test/Unit/Editor/` 와 같다)가 든 케이스만 돈다 — 에디터 이미지의 케이스를 에디터 안에서, 게임이 싣는 키트 케이스를 그 게임으로(`--test-source`)
         AbsolutePath      _reportPath{};     ///< JSON 보고를 쓸 경로(비면 실패한 실행만 남겨 둔 쓰기 폴더 `<뿌리>/<프로세스>/report.json` 에 쓴다 — 모두 통과한 실행은 폴더째 지운다)
-        string            _scratchRoot{};    ///< 케이스별 쓰기 폴더의 뿌리(비면 `Saved/Test`)
+        string            _scratchRoot{};    ///< 케이스별 쓰기 폴더의 뿌리(비면 `Test`)
         string            _childRole{};      ///< 비지 않으면 이 자식 역할(`SW_TEST_CHILD_ROLE`) 하나만 돈다 — 거르개 · 샤드 · 반복은 보지 않는다(`runChildRole` 이 띄운 자식)
         string            _childArgument{};  ///< 자식 역할이 `getChildRoleArgument` 로 받는 값
         string            _isolatedCase{};   ///< 비지 않으면 이 케이스(`._bIsolated` 인 보통 케이스) 하나만 이 프로세스에서 돈다 — 부모 실행기가 격리 케이스마다 띄운 자식이다. 거르개 · 샤드 · 반복은 보지 않는다
@@ -83,6 +84,7 @@ namespace sw::test
         /// 케이스 뒤, 로그를 아직 이 케이스의 것으로 모으는 동안 부른다 — 케이스가 흘린 것을 한 줄씩 채우면 그 케이스가 `StateLeak` 으로 진다(`Dev/Tools/Diagnostics/TestCaseStateSnapshot`)
         Delegate<void( vector<string>& )> _onCaseEnd{};
         CrashHandler*                     _pCrashHandler{ nullptr }; ///< 도는 케이스 이름을 문맥(`TestCase`)에 적을 크래시 처리기 — 크래시 보고에 어느 케이스였는지 남는다. nullptr 이면 적지 않는다
+        MemoryProfiler*                   _pMemoryProfiler{ nullptr }; ///< 할당기에 걸린 메모리 프로파일러 — 케이스가 `test::findRunMemoryProfiler` 로 받는다. nullptr 이면 받지 못한다
         /**
          * 호스트 프레임 디스패처. 호스트가 대기 종류(`TestStep::Continue` 는 다음 프레임, `WaitStable` 은 호스트가 멈춘 뒤)대로 프레임을 돌린 뒤 그 프레임 안에서 본문 한 번을 부른다.
          * 호스트가 끝나 부를 수 없으면 false 를 돌려주고 그 케이스는 실패다. 묶지 않으면 실행기가 본문을 바로 부른다(헤드리스 `App --test`).

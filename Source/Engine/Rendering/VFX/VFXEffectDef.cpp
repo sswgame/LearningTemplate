@@ -14,7 +14,7 @@
 #include "Engine/Rendering/Graphics/Mesh/MeshAssetFormat.h"
 #include "Engine/Rendering/Graphics/Texture/Texture2D.h"
 
-#include "vfx/vfx_module_math.hlsli"
+#include "shared/effects/vfx_module_math.hlsli"
 
 #include "Foundation/Reflection/ReflectionValidation.h"
 
@@ -113,12 +113,8 @@ namespace sw
      * 효과 데이터 파일 종류와 그 공유 캐시입니다(스키마 테스트가 이 줄로 파일을 읽어 본다). 접미사 글자는 에셋 종류와 같은 `kExtension` 하나다.
      * 시뮬레이션이 방출기 정의를 별칭 포인터로 쥐므로 다시 읽기는 떼어 낸다(`Detach`).
      */
-    SW_SHARED_ASSET_CACHE( VFXEffectDef, VFXEffectDef,
-                           VFXEffectDef::kAssetType.withPathRule( AssetPathRule{ {}, {}, VFXEffectDef::kExtension } ).withLoader( AssetTypeLoader::of<VFXEffectDef>( MemoryTag::Asset ) ) );
-} // namespace sw
+    SW_SHARED_ASSET_CACHE( VFXEffectDef, VFXEffectDef, VFXEffectDef::kAssetType.withSuffixPathRule().withLoader( AssetTypeLoader::of<VFXEffectDef>( MemoryTag::Asset ) ) );
 
-namespace sw
-{
     VFXMeshRenderDef::VFXMeshRenderDef() = default;
 
     VFXEmitterDef::VFXEmitterDef() = default;
@@ -272,8 +268,10 @@ namespace sw
         Check::expect( bRotationOrdered, context, _name, "_rotation max values must not be below the min values" );
         Check::expect( _force._turbulenceStrength == 0.0f || _force._turbulenceFrequency > 0.0f, context, _name, "_force._turbulenceFrequency must be above 0 when _force._turbulenceStrength is set" );
 
-        const bool bBoidsValid = _boids.isEnabled() == false || ( _boids._separationRadius <= _boids._neighborRadius && _maxParticles <= SW_VFX_BOIDS_MAX_PARTICLES );
-        Check::expect( bBoidsValid, context, _name, "_boids needs _separationRadius within _neighborRadius and a pool of at most 4096 particles" );
+        const bool bBoidsValid = _boids.isEnabled() == false || _boids._separationRadius <= _boids._neighborRadius;
+        Check::expect( bBoidsValid, context, _name, "_boids needs _separationRadius within _neighborRadius" );
+        if ( _boids.isEnabled() && _maxParticles > kMaxGPUBoidParticles )
+            context.addError( "VFXEffectDef.VFXEmitter", "emitter '%#' _boids flocks at most %# particles - lower _maxParticles", _name, kMaxGPUBoidParticles );
 
         const bool bVelocityOrdered = _velocityMin._x <= _velocityMax._x && _velocityMin._y <= _velocityMax._y && _velocityMin._z <= _velocityMax._z;
         Check::expect( bVelocityOrdered, context, _name, "_velocityMax must not be below _velocityMin on any axis" );
@@ -305,10 +303,7 @@ namespace sw
         if ( computeSupportedTargets().isEmpty() )
             context.addError( "VFX.NoSimulationTargetForEmitter", "emitter '%#' uses %# (no CPU simulation) and %# (no GPU simulation) - no simulation target runs both", _name, findModuleExcluding( ProcessorKind::CPU ), findModuleExcluding( ProcessorKind::GPU ) );
     }
-} // namespace sw
 
-namespace sw
-{
     shared_ptr<const VFXEffectDef> VFXEffectDef::createFromXMLText( string_view xmlText, string_view sourceLabel )
     {
         const shared_ptr<VFXEffectDef> pEffect = make_shared<VFXEffectDef>();

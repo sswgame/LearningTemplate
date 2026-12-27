@@ -24,10 +24,7 @@ namespace sw::editor
         unique_ptr<EditorPopup>        _pInstance;
         const EditorPopupRegistration* _pRegistration{ nullptr }; ///< 이 인스턴스를 만든 등록 줄(팝업은 등록 줄로만 만든다)
     };
-} // namespace sw::editor
 
-namespace sw::editor
-{
     /**
      * @struct EditorPopupRegistration
      * @brief 팝업 한 종류의 등록 줄입니다. 팝업의 .cpp 가 `SW_EDITOR_POPUP` 으로 둡니다. id 는 팝업의 `kPopupID` 입니다.
@@ -38,16 +35,6 @@ namespace sw::editor
 
         unique_ptr<EditorPopup> ( *_pCreate )();
     };
-} // namespace sw::editor
-
-namespace sw::editor
-{
-    /** @brief 등록 줄이 가리키는 팝업 생성 함수입니다. */
-    template <typename TPopup>
-    unique_ptr<EditorPopup> createEditorPopup()
-    {
-        return make_unique<TPopup>();
-    }
 
     /**
      * @class EditorPopupSubsystem
@@ -66,7 +53,7 @@ namespace sw::editor
             return SubsystemInitResult::Succeeded;
         }
         /** @brief 서브시스템 이름입니다(다른 선언의 의존 칸이 이 상수를 가리킨다). */
-        SW_SUBSYSTEM_NAME( "EditorPopupSubsystem" );
+        SW_SUBSYSTEM_NAME( "EditorPopupSubsystem", MemoryTag::Editor );
         void resetToFreshEditor() override
         {
             clear();
@@ -100,9 +87,9 @@ namespace sw::editor
 } // namespace sw::editor
 
 /**
- * @brief 팝업 종류를 그 팝업의 .cpp 에서 등록합니다. 예: `SW_EDITOR_POPUP( QuickLauncherPopup, 100 );`
+ * @brief 팝업 종류를 그 팝업의 .cpp 에서 등록합니다. 예: `SW_EDITOR_POPUP( QuickSearchPopup, 100 );`
  * @param TPopup 기본 생성자와 `static constexpr const utf8* kPopupID` 가 있는 `EditorPopup` 구현
  * @param order  그리기 순서(작을수록 먼저 — 뒤의 것이 위에 그려집니다)
  */
 #define SW_EDITOR_POPUP( TPopup, order ) \
-    SW_EDITOR_REGISTER( ::sw::editor::EditorPopupRegistration, Popup_##TPopup, { TPopup::kPopupID, order }, &::sw::editor::createEditorPopup<TPopup> )
+    SW_EDITOR_REGISTER( ::sw::editor::EditorPopupRegistration, Popup_##TPopup, { TPopup::kPopupID, order }, []() -> ::sw::unique_ptr<::sw::editor::EditorPopup> { return ::sw::make_unique<TPopup>(); } )

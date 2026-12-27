@@ -1,0 +1,455 @@
+<Scene formatVersion="0" name="Front">
+	<SceneSettings _bStreaming="false" _unloadMargin="0" _maxCellLoadsPerFrame="0" _addToWorldBudgetMicroseconds="0">
+		<_cellGrid _cellSize="0" _loadingRadius="0" />
+	</SceneSettings>
+	<gameObjects>
+		<node id="1" name="Camera">
+			<GameObject _schemaVersion="0" _name="Camera" _bActive="true">
+				<_listComponent>
+					<CameraComponent _localID="17709685451340727998" _localPosition="0,30,-32" _localRotation="0.75,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _fovY="50" _nearZ="0.1" _farZ="200" _orthoHeight="10" _priority="0" _role="Game" _bOrthographic="false" />
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="2" name="Ground">
+			<GameObject _schemaVersion="0" _name="Ground" _bActive="true">
+				<_listComponent>
+					<SceneComponent _localID="12574257654564749349" _localPosition="0,-0.6,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
+					<MeshComponent _localID="163493842152903304" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="44,0.2,44" _attachOwner="None" _attachComponent="#ae80bcb72e918025" _meshID="Cube" _materialPath="guid:e008c61f4630344a9417725cd9a9bf5e" _boundsRadius="0.866" />
+					<RigidBodyComponent _localID="7198733165449302788" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _bodyType="Static" _layer="Static" _mass="0">
+						<_listShape><PhysicsShapeDesc3D _type="Box" _halfExtents="22,0.1,22" /></_listShape>
+					</RigidBodyComponent>
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="3" name="Commander">
+			<GameObject _schemaVersion="0" _name="Commander" _bActive="true">
+				<_listComponent>
+					<SceneComponent _localID="12574257654564749349" _localPosition="0,0,-20" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
+					<CommanderComponent _localID="6120000000000000001" _team="0" _supportPrefab="guid:7b2e91c4d05a4f3e9c618a2d4e7f1a03" _supportCooldown="10" />
+					<PawnComponent _localID="6120000000000000002" _moveAction="None" _lookAction="None" _upAction="None" _autoPossess="Player0" _bLockMouse="false">
+						<_listButton>
+							<item>BattleOrder</item>
+							<item>BattleNextSquad</item>
+							<item>BattleNextTarget</item>
+							<item>BattleSupport</item>
+							<item>BattleRescue</item>
+							<item>BattleSpot</item>
+							<item>BladeSwing</item>
+							<item>ForcePush</item>
+							<item>ForcePull</item>
+							<item>BladeGuard</item>
+						</_listButton>
+						<_listInputLayer>
+							<item>Movement</item>
+							<item>Battlefield</item>
+						</_listInputLayer>
+					</PawnComponent>
+					<BattleCommandComponent _localID="6120000000000000003" _duelist="DuelistA" _spotRadius="40">
+						<_listSquad><item>0</item><item>1</item><item>2</item></_listSquad>
+						<_listTarget><item>RallyPoint</item><item>SupportTarget</item><item>ChaseExit</item></_listTarget>
+					</BattleCommandComponent>
+					<MarkComponent _localID="6120000000000000004"><_rules _maxMarks="8" _cooldown="0" /></MarkComponent>
+					<HUDControllerComponent _localID="6120000000000000005" _documentPath="guid:3f9a61c7d20e4b58a4c1d9e37b6f5a21" />
+					<BattleHUDComponent _localID="6120000000000000006" />
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="4" name="FrontPoint">
+			<GameObject _schemaVersion="0" _name="FrontPoint" _bActive="true">
+				<_listComponent>
+					<SceneComponent _localID="12574257654564749349" _localPosition="0,-0.4,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
+					<MeshComponent _localID="163493842152903304" _localPosition="0,0.017,0" _localRotation="0,0,0" _localScale="1.5,0.667,1.5" _attachOwner="None" _attachComponent="#ae80bcb72e918025" _meshID="guid:5a485fd676fa5d3fd8c9c9b6ce521b35" _materialPath="guid:2beb61c1485660ca589cdbd85874fcfc" _boundsRadius="1.418" />
+					<CapturePointComponent _localID="7301592846105379421" _radius="5" _captureTime="2"><_firstTeamTags><_listTag><item>Objective.TeamA</item></_listTag></_firstTeamTags><_secondTeamTags><_listTag><item>Objective.TeamB</item></_listTag></_secondTeamTags></CapturePointComponent>
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="5" name="Tickets">
+			<GameObject _schemaVersion="0" _name="Tickets" _bActive="true">
+				<_listComponent>
+					<SceneComponent _localID="12574257654564749349" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
+					<TicketCounterComponent _localID="8463029175648201739" _startTickets="100" _drainPerSecond="1" />
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="6" name="Cart">
+			<GameObject _schemaVersion="0" _name="Cart" _bActive="true">
+				<_listComponent>
+					<SceneComponent _localID="12574257654564749349" _localPosition="14,0,-12" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
+					<MeshComponent _localID="163493842152903304" _localPosition="0.002,-0.402,0.736" _localRotation="0,0,0" _localScale="0.646,0.646,0.646" _attachOwner="None" _attachComponent="#ae80bcb72e918025" _meshID="guid:fcf5995a170542fcb13dfef77727314c" _materialPath="guid:7caceebf921424288a4e865bf2246012" _boundsRadius="3.638" />
+					<PayloadComponent _localID="5928174630295817346" _radius="4" _speed="2" _rollbackSpeed="0.5"><_listPathPoint><item>0,0,24</item></_listPathPoint><_pusherTags><_listTag><item>Objective.TeamA</item></_listTag></_pusherTags><_blockerTags><_listTag><item>Objective.TeamB</item></_listTag></_blockerTags></PayloadComponent>
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="7" name="CartEscort">
+			<GameObject _schemaVersion="0" _name="CartEscort" _bActive="true">
+				<_listComponent>
+					<SceneComponent _localID="12574257654564749349" _localPosition="13,1,-12" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
+					<MeshComponent _localID="163493842152903304" _localPosition="0,-0.58,0" _localRotation="0,0,0" _localScale="0.9,0.64,1.8" _attachOwner="None" _attachComponent="#ae80bcb72e918025" _meshID="guid:20c081ae89254fb6b94cc662efcd9e6c" _materialPath="guid:0e23c2ee4018be638b51655cf03239d2" _boundsRadius="0.866" />
+					<TagComponent _localID="5249839963692551013"><_tags><_listTag><item>Objective.TeamA</item></_listTag></_tags></TagComponent>
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="8" name="RallyPoint">
+			<GameObject _schemaVersion="0" _name="RallyPoint" _bActive="true">
+				<_listComponent>
+					<SceneComponent _localID="12574257654564749349" _localPosition="0,1,2" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="9" name="SupportTarget">
+			<GameObject _schemaVersion="0" _name="SupportTarget" _bActive="true">
+				<_listComponent>
+					<SceneComponent _localID="12574257654564749349" _localPosition="-18,0,16" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="10" name="AssaultA">
+			<GameObject _schemaVersion="0" _name="AssaultA" _bActive="true">
+				<_listComponent>
+					<SceneComponent _localID="12574257654564749349" _localPosition="-2,1,-16" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
+					<SkeletalMeshComponent _localID="15127961318995883145" _localPosition="0,-0.8,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="#ae80bcb72e918025" _meshID="" _materialPath="" _boundsRadius="2" />
+					<SkeletalAnimatorComponent _localID="6157124105282015569" _animationGraphPath="guid:afc8082939b10b841fc07700d309fd09" _animationSetPath="guid:594f05e80f63e6d0d710fedaa21bc48e" _initialState="Locomotion" _bPlayOnBegin="true" />
+					<CharacterAppearanceComponent _localID="13827364293183997314" _presetID="TownsfolkMale" _seed="1" _bMergeParts="true" _surfaceChannelsPath="guid:480309ac75a2431aeb227f392cf1e577" />
+					<MoveAnimationComponent _localID="16603661262427416962" _speedParameter="Speed" />
+					<TagComponent _localID="5249839963692551013"><_tags><_listTag><item>Objective.TeamA</item></_listTag></_tags></TagComponent>
+					<InventoryComponent _localID="5205000000000000003" _openSlotCount="8" />
+					<BattleSoldierComponent _localID="6120000000000000010" _team="0" _squad="0" _classID="assault" _respawnDelay="2" _spawnProtection="0.5" _engagedRadius="8">
+						<_healthRules _bDownedEnabled="1" _reviveTime="1" />
+						<_listPreset>
+							<LoadoutPreset _id="assault" _damage="25" _range="10" _fireInterval="0.4" _moveSpeed="6">
+								<_listItem><LoadoutItem _item="scifi_rifle" _count="1" /><LoadoutItem _item="ammo_rifle" _count="90" /></_listItem>
+							</LoadoutPreset>
+							<LoadoutPreset _id="support" _damage="18" _range="8" _fireInterval="0.6" _moveSpeed="5">
+								<_listItem><LoadoutItem _item="scifi_shotgun" _count="1" /><LoadoutItem _item="potion_health" _count="3" /></_listItem>
+							</LoadoutPreset>
+						</_listPreset>
+						<_listReward><KillStreakReward _kills="2" _prefab="guid:7b2e91c4d05a4f3e9c618a2d4e7f1a03" _bAtTarget="true" /><KillStreakReward _kills="3" _prefab="guid:c48d0f7a2b6e41d98a35f1e60b9c7d24" _bAtTarget="false" /></_listReward>
+					</BattleSoldierComponent>
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="11" name="SupportA">
+			<GameObject _schemaVersion="0" _name="SupportA" _bActive="true">
+				<_listComponent>
+					<SceneComponent _localID="12574257654564749349" _localPosition="2,1,-16" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
+					<SkeletalMeshComponent _localID="15127961318995883145" _localPosition="0,-0.8,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="#ae80bcb72e918025" _meshID="" _materialPath="" _boundsRadius="2" />
+					<SkeletalAnimatorComponent _localID="6157124105282015569" _animationGraphPath="guid:afc8082939b10b841fc07700d309fd09" _animationSetPath="guid:594f05e80f63e6d0d710fedaa21bc48e" _initialState="Locomotion" _bPlayOnBegin="true" />
+					<CharacterAppearanceComponent _localID="13827364293183997314" _presetID="TownsfolkMale" _seed="0" _bMergeParts="true" _surfaceChannelsPath="guid:480309ac75a2431aeb227f392cf1e577" />
+					<MoveAnimationComponent _localID="16603661262427416962" _speedParameter="Speed" />
+					<TagComponent _localID="5249839963692551013"><_tags><_listTag><item>Objective.TeamA</item></_listTag></_tags></TagComponent>
+					<InventoryComponent _localID="5205000000000000003" _openSlotCount="8" />
+					<BattleSoldierComponent _localID="6120000000000000010" _team="0" _squad="0" _classID="support" _respawnDelay="2" _spawnProtection="0.5" _engagedRadius="8">
+						<_healthRules _bDownedEnabled="1" _reviveTime="1" />
+						<_listPreset>
+							<LoadoutPreset _id="support" _damage="18" _range="8" _fireInterval="0.6" _moveSpeed="5">
+								<_listItem><LoadoutItem _item="scifi_shotgun" _count="1" /><LoadoutItem _item="potion_health" _count="3" /></_listItem>
+							</LoadoutPreset>
+						</_listPreset>
+					</BattleSoldierComponent>
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="12" name="AceA">
+			<GameObject _schemaVersion="0" _name="AceA" _bActive="true">
+				<_listComponent>
+					<SceneComponent _localID="12574257654564749349" _localPosition="0,1,-18" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
+					<SkeletalMeshComponent _localID="15127961318995883145" _localPosition="0,-0.9,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="#ae80bcb72e918025" _meshID="" _materialPath="" _boundsRadius="2" />
+					<SkeletalAnimatorComponent _localID="6157124105282015569" _animationGraphPath="guid:afc8082939b10b841fc07700d309fd09" _animationSetPath="guid:594f05e80f63e6d0d710fedaa21bc48e" _initialState="Locomotion" _bPlayOnBegin="true" />
+					<CharacterAppearanceComponent _localID="13827364293183997314" _presetID="TownsfolkMale" _seed="7" _bMergeParts="true" _surfaceChannelsPath="guid:480309ac75a2431aeb227f392cf1e577" />
+					<MoveAnimationComponent _localID="16603661262427416962" _speedParameter="Speed" />
+					<TagComponent _localID="5249839963692551013"><_tags><_listTag><item>Objective.TeamA</item></_listTag></_tags></TagComponent>
+					<BattleSoldierComponent _localID="6120000000000000010" _team="0" _squad="1" _classID="sniper" _respawnDelay="2" _spawnProtection="0.5" _engagedRadius="8">
+						<_listPreset>
+							<LoadoutPreset _id="sniper" _damage="100" _range="10" _fireInterval="0.5" _moveSpeed="6" />
+						</_listPreset>
+						<_listReward><KillStreakReward _kills="2" _prefab="guid:7b2e91c4d05a4f3e9c618a2d4e7f1a03" _bAtTarget="true" /><KillStreakReward _kills="3" _prefab="guid:c48d0f7a2b6e41d98a35f1e60b9c7d24" _bAtTarget="false" /></_listReward>
+					</BattleSoldierComponent>
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="13" name="RecruitB1">
+			<GameObject _schemaVersion="0" _name="RecruitB1" _bActive="true">
+				<_listComponent>
+					<SceneComponent _localID="12574257654564749349" _localPosition="0,1,9" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
+					<SkeletalMeshComponent _localID="15127961318995883145" _localPosition="0,-0.8,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="#ae80bcb72e918025" _meshID="" _materialPath="" _boundsRadius="2" />
+					<SkeletalAnimatorComponent _localID="6157124105282015569" _animationGraphPath="guid:afc8082939b10b841fc07700d309fd09" _animationSetPath="guid:594f05e80f63e6d0d710fedaa21bc48e" _initialState="Locomotion" _bPlayOnBegin="true" />
+					<CharacterAppearanceComponent _localID="13827364293183997314" _presetID="SeaRaider" _seed="6" _bMergeParts="true" _surfaceChannelsPath="guid:480309ac75a2431aeb227f392cf1e577" />
+					<MoveAnimationComponent _localID="16603661262427416962" _speedParameter="Speed" />
+					<TagComponent _localID="5249839963692551013"><_tags><_listTag><item>Objective.TeamB</item></_listTag></_tags></TagComponent>
+					<BattleSoldierComponent _localID="6120000000000000010" _team="1" _squad="0" _classID="recruit" _respawnDelay="30" _spawnProtection="0.5">
+						<_listPreset><LoadoutPreset _id="recruit" _damage="4" _range="5" _fireInterval="0.8" _moveSpeed="3" /></_listPreset>
+					</BattleSoldierComponent>
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="14" name="RecruitB2">
+			<GameObject _schemaVersion="0" _name="RecruitB2" _bActive="true">
+				<_listComponent>
+					<SceneComponent _localID="12574257654564749349" _localPosition="2,1,10" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
+					<SkeletalMeshComponent _localID="15127961318995883145" _localPosition="0,-0.8,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="#ae80bcb72e918025" _meshID="" _materialPath="" _boundsRadius="2" />
+					<SkeletalAnimatorComponent _localID="6157124105282015569" _animationGraphPath="guid:afc8082939b10b841fc07700d309fd09" _animationSetPath="guid:594f05e80f63e6d0d710fedaa21bc48e" _initialState="Locomotion" _bPlayOnBegin="true" />
+					<CharacterAppearanceComponent _localID="13827364293183997314" _presetID="SeaRaider" _seed="5" _bMergeParts="true" _surfaceChannelsPath="guid:480309ac75a2431aeb227f392cf1e577" />
+					<MoveAnimationComponent _localID="16603661262427416962" _speedParameter="Speed" />
+					<TagComponent _localID="5249839963692551013"><_tags><_listTag><item>Objective.TeamB</item></_listTag></_tags></TagComponent>
+					<BattleSoldierComponent _localID="6120000000000000010" _team="1" _squad="0" _classID="recruit" _respawnDelay="30" _spawnProtection="0.5">
+						<_listPreset><LoadoutPreset _id="recruit" _damage="4" _range="5" _fireInterval="0.8" _moveSpeed="3" /></_listPreset>
+					</BattleSoldierComponent>
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="15" name="RecruitB3">
+			<GameObject _schemaVersion="0" _name="RecruitB3" _bActive="true">
+				<_listComponent>
+					<SceneComponent _localID="12574257654564749349" _localPosition="-2,1,10" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
+					<SkeletalMeshComponent _localID="15127961318995883145" _localPosition="0,-0.8,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="#ae80bcb72e918025" _meshID="" _materialPath="" _boundsRadius="2" />
+					<SkeletalAnimatorComponent _localID="6157124105282015569" _animationGraphPath="guid:afc8082939b10b841fc07700d309fd09" _animationSetPath="guid:594f05e80f63e6d0d710fedaa21bc48e" _initialState="Locomotion" _bPlayOnBegin="true" />
+					<CharacterAppearanceComponent _localID="13827364293183997314" _presetID="SeaRaider" _seed="4" _bMergeParts="true" _surfaceChannelsPath="guid:480309ac75a2431aeb227f392cf1e577" />
+					<MoveAnimationComponent _localID="16603661262427416962" _speedParameter="Speed" />
+					<TagComponent _localID="5249839963692551013"><_tags><_listTag><item>Objective.TeamB</item></_listTag></_tags></TagComponent>
+					<BattleSoldierComponent _localID="6120000000000000010" _team="1" _squad="0" _classID="recruit" _respawnDelay="30" _spawnProtection="0.5">
+						<_listPreset><LoadoutPreset _id="recruit" _damage="4" _range="5" _fireInterval="0.8" _moveSpeed="3" /></_listPreset>
+					</BattleSoldierComponent>
+				</_listComponent>
+			</GameObject>
+		</node>
+		<!-- 6 자유도 우주선. 조종하지 않을 때는 착륙장에 앉는다 -->
+		<node id="21" name="ShipPad">
+			<GameObject _schemaVersion="0" _name="ShipPad" _bActive="true">
+				<_listComponent>
+					<RigidBodyComponent _localID="7198733165449302788" _localPosition="18,-0.5,-16" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _bodyType="Static" _layer="Default" _mass="0">
+						<_listShape><PhysicsShapeDesc3D _type="Box" _halfExtents="3,0.5,3" /></_listShape>
+					</RigidBodyComponent>
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="20" name="Fighter">
+			<GameObject _schemaVersion="0" _name="Fighter" _bActive="true">
+				<_listComponent>
+					<RigidBodyComponent _localID="7198733165449302788" _localPosition="18,0.5,-16" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _bodyType="Dynamic" _layer="Default" _mass="800" _linearDamping="0">
+						<_listShape><PhysicsShapeDesc3D _type="Box" _halfExtents="0.8,0.4,1.4" /></_listShape>
+					</RigidBodyComponent>
+					<MeshComponent _localID="163493842152903304" _localPosition="0,-0.4,0" _localRotation="0,0,0" _localScale="1.2,1.2,1.2" _attachOwner="None" _attachComponent="#63e709ac676dd304" _meshID="guid:82a1c0f37a9b89561e6a56cf0de23d7b" _materialPath="guid:8c9750760f544d393d0405c50debad00" _boundsRadius="1.656" />
+					<PawnComponent _localID="11149290121538025405" _upAction="Aircraft.Lift" _maxPitch="80.21409" _bLockMouse="false">
+						<_listAnalog>
+							<item>Aircraft.Rudder</item>
+							<item>Aircraft.Pitch</item>
+							<item>Aircraft.Roll</item>
+						</_listAnalog>
+						<_listInputLayer>
+							<item>Movement</item>
+							<item>Aircraft</item>
+						</_listInputLayer>
+					</PawnComponent>
+					<VehicleSeatComponent _localID="4013" _seatOffset="0,0.4,0.6" _exitOffset="-2,0,0" />
+					<AircraftComponent _localID="4003" _rudderAnalog="Aircraft.Rudder" _pitchAnalog="Aircraft.Pitch" _rollAnalog="Aircraft.Roll">
+						<_flight _kind="Spacecraft" _thrust="8" _hoverDamping="2" />
+					</AircraftComponent>
+				</_listComponent>
+			</GameObject>
+		</node>
+		<!-- 결투장: 에너지 검 · 포탑 · 밀기 -->
+		<node id="16" name="DuelistA">
+			<GameObject _schemaVersion="0" _name="DuelistA" _bActive="true">
+				<_listComponent>
+					<SceneComponent _localID="12574257654564749349" _localPosition="-18,1,-6" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
+					<SkeletalMeshComponent _localID="15127961318995883145" _localPosition="0,-0.8,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="#ae80bcb72e918025" _meshID="" _materialPath="" _boundsRadius="2" />
+					<SkeletalAnimatorComponent _localID="6157124105282015569" _animationGraphPath="guid:afc8082939b10b841fc07700d309fd09" _animationSetPath="guid:594f05e80f63e6d0d710fedaa21bc48e" _initialState="Locomotion" _bPlayOnBegin="true" />
+					<CharacterAppearanceComponent _localID="13827364293183997314" _presetID="TownsfolkMale" _seed="1" _bMergeParts="true" _surfaceChannelsPath="guid:480309ac75a2431aeb227f392cf1e577" />
+					<MoveAnimationComponent _localID="16603661262427416962" _speedParameter="Speed" />
+					<TagComponent _localID="5249839963692551013"><_tags><_listTag><item>Player</item></_listTag></_tags></TagComponent>
+					<EnergyBladeComponent _localID="6120000000000000020" _team="0" _damage="30" _reach="2.5">
+						<_targetTags><_listTag><item>Capture.Shooter</item></_listTag></_targetTags>
+						<_rules _guardArc="360" _guardChip="0.2" _reflectRadius="3" _reflectTime="5" />
+					</EnergyBladeComponent>
+					<TelekinesisComponent _localID="6120000000000000021" _range="6" _halfAngle="60" _speed="8">
+						<_targetTags><_listTag><item>Capture.Body</item></_listTag></_targetTags>
+					</TelekinesisComponent>
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="17" name="SparringA">
+			<GameObject _schemaVersion="0" _name="SparringA" _bActive="true">
+				<_listComponent>
+					<SceneComponent _localID="12574257654564749349" _localPosition="-19.5,1,-6" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
+					<SkeletalMeshComponent _localID="15127961318995883145" _localPosition="0,-0.8,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="#ae80bcb72e918025" _meshID="" _materialPath="" _boundsRadius="2" />
+					<SkeletalAnimatorComponent _localID="6157124105282015569" _animationGraphPath="guid:afc8082939b10b841fc07700d309fd09" _animationSetPath="guid:594f05e80f63e6d0d710fedaa21bc48e" _initialState="Locomotion" _bPlayOnBegin="true" />
+					<CharacterAppearanceComponent _localID="13827364293183997314" _presetID="TownsfolkMale" _seed="0" _bMergeParts="true" _surfaceChannelsPath="guid:480309ac75a2431aeb227f392cf1e577" />
+					<MoveAnimationComponent _localID="16603661262427416962" _speedParameter="Speed" />
+					<TagComponent _localID="5249839963692551013"><_tags><_listTag><item>Capture.Shooter</item></_listTag></_tags></TagComponent>
+					<EnergyBladeComponent _localID="6120000000000000020" _team="1" _damage="20" _reach="2.5">
+						<_targetTags><_listTag><item>Player</item></_listTag></_targetTags>
+						<_rules _guardArc="360" _guardCost="5" _guardBreakTime="2" />
+					</EnergyBladeComponent>
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="18" name="DuelTurret">
+			<GameObject _schemaVersion="0" _name="DuelTurret" _bActive="true">
+				<_listComponent>
+					<SceneComponent _localID="12574257654564749349" _localPosition="-18,1,5" _localRotation="0,3.1415927,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
+					<MeshComponent _localID="163493842152903304" _localPosition="0,-0.4,0.01" _localRotation="0,0,0" _localScale="0.889,0.889,0.889" _attachOwner="None" _attachComponent="#ae80bcb72e918025" _meshID="guid:145ca1976496a42d47e1890f463b02f1" _materialPath="guid:51749176fa5a59f663092304d160221f" _boundsRadius="1.019" />
+					<TurretComponent _localID="209058562689039049" _range="14" _viewAngle="0" _turnSpeed="6.2831855" _aimTolerance="10" _fireInterval="1" _damage="4" _projectileSpeed="12">
+						<_targetTags><_listTag><item>Player</item></_listTag></_targetTags>
+					</TurretComponent>
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="19" name="ForceCrate">
+			<GameObject _schemaVersion="0" _name="ForceCrate" _bActive="true">
+				<_listComponent>
+					<RigidBodyComponent _localID="7198733165449302788" _localPosition="-15.5,1,-4" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _bodyType="Dynamic" _layer="Default" _mass="10" _gravityFactor="0">
+						<_listShape><PhysicsShapeDesc3D _type="Box" _halfExtents="0.4,0.4,0.4" /></_listShape>
+					</RigidBodyComponent>
+					<MeshComponent _localID="163493842152903304" _localPosition="0,-0.4,0" _localRotation="0,0,0" _localScale="3.81,3.81,3.81" _attachOwner="None" _attachComponent="#63e709ac676dd304" _meshID="guid:276e6d2c0f3c31ac0780b75026feb5db" _materialPath="guid:407602a47206e37eafa06b574ff724fa" _boundsRadius="0.257" />
+					<TagComponent _localID="5249839963692551013"><_tags><_listTag><item>Capture.Body</item></_listTag></_tags></TagComponent>
+				</_listComponent>
+			</GameObject>
+		</node>
+		<!-- 무너지는 건물: 지휘관의 포격(SupportTarget)이 받침 둘을 부수면 바닥판 셋이 떨어진다 -->
+		<node id="22" name="Tower">
+			<GameObject _schemaVersion="0" _name="Tower" _bActive="true">
+				<_listComponent>
+					<SceneComponent _localID="12574257654564749349" _localPosition="-18,0,16" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
+					<CollapseComponent _localID="6120000000000000100" _radius="4" _minSupports="1"><_pieceTags><_listTag><item>Collapse.Piece</item></_listTag></_pieceTags><_supportTags><_listTag><item>Collapse.Support</item></_listTag></_supportTags><_runnerTags><_listTag><item>Collapse.Runner</item></_listTag></_runnerTags></CollapseComponent>
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="23" name="TowerPillarL">
+			<GameObject _schemaVersion="0" _name="TowerPillarL" _bActive="true">
+				<_listComponent>
+					<SceneComponent _localID="12574257654564749349" _localPosition="-19.5,0.5,16" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
+					<MeshComponent _localID="163493842152903304" _localPosition="-0,-1,-0" _localRotation="0,0,0" _localScale="0.946,2.149,0.94" _attachOwner="None" _attachComponent="#ae80bcb72e918025" _meshID="guid:d687e9ad1468083b43a5853e622571bf" _materialPath="guid:8019c36c607865404f18b442ea604cc2" _boundsRadius="1.034" />
+					<GimmickTriggerComponent _localID="5906677949702648734" />
+					<ExplosiveBarrelComponent _localID="2817874053379422564" _health="30" _radius="0" _damage="0" />
+					<TagComponent _localID="5249839963692551013"><_tags><_listTag><item>Collapse.Support</item></_listTag></_tags></TagComponent>
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="24" name="TowerPillarR">
+			<GameObject _schemaVersion="0" _name="TowerPillarR" _bActive="true">
+				<_listComponent>
+					<SceneComponent _localID="12574257654564749349" _localPosition="-16.5,0.5,16" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
+					<MeshComponent _localID="163493842152903304" _localPosition="-0,-1,-0" _localRotation="0,0,0" _localScale="0.946,2.149,0.94" _attachOwner="None" _attachComponent="#ae80bcb72e918025" _meshID="guid:d687e9ad1468083b43a5853e622571bf" _materialPath="guid:8019c36c607865404f18b442ea604cc2" _boundsRadius="1.034" />
+					<GimmickTriggerComponent _localID="5906677949702648734" />
+					<ExplosiveBarrelComponent _localID="2817874053379422564" _health="30" _radius="0" _damage="0" />
+					<TagComponent _localID="5249839963692551013"><_tags><_listTag><item>Collapse.Support</item></_listTag></_tags></TagComponent>
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="25" name="TowerFloor1">
+			<GameObject _schemaVersion="0" _name="TowerFloor1" _bActive="true">
+				<_listComponent>
+					<RigidBodyComponent _localID="7198733165449302788" _localPosition="-18,2,16" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _bodyType="Kinematic" _layer="Default" _mass="200">
+						<_listShape><PhysicsShapeDesc3D _type="Box" _halfExtents="2,0.2,2" /></_listShape>
+					</RigidBodyComponent>
+					<MeshComponent _localID="163493842152903304" _localPosition="0,0.067,0" _localRotation="0,0,0" _localScale="2,2.667,2" _attachOwner="None" _attachComponent="#63e709ac676dd304" _meshID="guid:5a485fd676fa5d3fd8c9c9b6ce521b35" _materialPath="guid:2beb61c1485660ca589cdbd85874fcfc" _boundsRadius="1.418" />
+					<TagComponent _localID="5249839963692551013"><_tags><_listTag><item>Collapse.Piece</item></_listTag></_tags></TagComponent>
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="26" name="TowerFloor2">
+			<GameObject _schemaVersion="0" _name="TowerFloor2" _bActive="true">
+				<_listComponent>
+					<RigidBodyComponent _localID="7198733165449302788" _localPosition="-18,3.5,16" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _bodyType="Kinematic" _layer="Default" _mass="200">
+						<_listShape><PhysicsShapeDesc3D _type="Box" _halfExtents="2,0.2,2" /></_listShape>
+					</RigidBodyComponent>
+					<MeshComponent _localID="163493842152903304" _localPosition="0,0.067,0" _localRotation="0,0,0" _localScale="2,2.667,2" _attachOwner="None" _attachComponent="#63e709ac676dd304" _meshID="guid:5a485fd676fa5d3fd8c9c9b6ce521b35" _materialPath="guid:2beb61c1485660ca589cdbd85874fcfc" _boundsRadius="1.418" />
+					<TagComponent _localID="5249839963692551013"><_tags><_listTag><item>Collapse.Piece</item></_listTag></_tags></TagComponent>
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="27" name="TowerFloor3">
+			<GameObject _schemaVersion="0" _name="TowerFloor3" _bActive="true">
+				<_listComponent>
+					<RigidBodyComponent _localID="7198733165449302788" _localPosition="-18,5,16" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _bodyType="Kinematic" _layer="Default" _mass="200">
+						<_listShape><PhysicsShapeDesc3D _type="Box" _halfExtents="2,0.2,2" /></_listShape>
+					</RigidBodyComponent>
+					<MeshComponent _localID="163493842152903304" _localPosition="0,0.067,0" _localRotation="0,0,0" _localScale="2,2.667,2" _attachOwner="None" _attachComponent="#63e709ac676dd304" _meshID="guid:5a485fd676fa5d3fd8c9c9b6ce521b35" _materialPath="guid:2beb61c1485660ca589cdbd85874fcfc" _boundsRadius="1.418" />
+					<TagComponent _localID="5249839963692551013"><_tags><_listTag><item>Collapse.Piece</item></_listTag></_tags></TagComponent>
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="28" name="Bystander">
+			<GameObject _schemaVersion="0" _name="Bystander" _bActive="true">
+				<_listComponent>
+					<SceneComponent _localID="12574257654564749349" _localPosition="-18,0.5,14" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
+					<TagComponent _localID="5249839963692551013"><_tags><_listTag><item>Collapse.Runner</item></_listTag></_tags></TagComponent>
+				</_listComponent>
+			</GameObject>
+		</node>
+		<!-- 추격 장면: exec Chase collapse 로 시작해 앞선이 뒤에서 다리를 무너뜨린다. Runner 는 분대 명령으로 ChaseExit 까지 달아난다 -->
+		<node id="29" name="Chase">
+			<GameObject _schemaVersion="0" _name="Chase" _bActive="true">
+				<_listComponent>
+					<SceneComponent _localID="12574257654564749349" _localPosition="20,0,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
+					<CollapseComponent _localID="6120000000000000100" _radius="20" _speed="3" _maxLead="6" _catchUpScale="2" _startDistance="5" _escapeDistance="16"><_pieceTags><_listTag><item>Collapse.Piece</item></_listTag></_pieceTags><_runnerTags><_listTag><item>Collapse.Runner</item></_listTag></_runnerTags></CollapseComponent>
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="30" name="ChaseExit">
+			<GameObject _schemaVersion="0" _name="ChaseExit" _bActive="true">
+				<_listComponent>
+					<SceneComponent _localID="12574257654564749349" _localPosition="20,1,20" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="31" name="Runner">
+			<GameObject _schemaVersion="0" _name="Runner" _bActive="true">
+				<_listComponent>
+					<SceneComponent _localID="12574257654564749349" _localPosition="20,1,3" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
+					<SkeletalMeshComponent _localID="15127961318995883145" _localPosition="0,-0.8,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="#ae80bcb72e918025" _meshID="" _materialPath="" _boundsRadius="2" />
+					<SkeletalAnimatorComponent _localID="6157124105282015569" _animationGraphPath="guid:afc8082939b10b841fc07700d309fd09" _animationSetPath="guid:594f05e80f63e6d0d710fedaa21bc48e" _initialState="Locomotion" _bPlayOnBegin="true" />
+					<CharacterAppearanceComponent _localID="13827364293183997314" _presetID="SeaRaider" _seed="4" _bMergeParts="true" _surfaceChannelsPath="guid:480309ac75a2431aeb227f392cf1e577" />
+					<MoveAnimationComponent _localID="16603661262427416962" _speedParameter="Speed" />
+					<TagComponent _localID="5249839963692551013"><_tags><_listTag><item>Collapse.Runner</item></_listTag></_tags></TagComponent>
+					<BattleSoldierComponent _localID="6120000000000000010" _team="0" _squad="2" _classID="runner" _respawnDelay="30" _spawnProtection="0.5">
+						<_listPreset><LoadoutPreset _id="runner" _damage="0" _range="0.1" _fireInterval="1" _moveSpeed="6" /></_listPreset>
+					</BattleSoldierComponent>
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="32" name="Bridge1">
+			<GameObject _schemaVersion="0" _name="Bridge1" _bActive="true">
+				<_listComponent>
+					<RigidBodyComponent _localID="7198733165449302788" _localPosition="21.5,3,4" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _bodyType="Kinematic" _layer="Default" _mass="200">
+						<_listShape><PhysicsShapeDesc3D _type="Box" _halfExtents="0.75,0.2,1.4" /></_listShape>
+					</RigidBodyComponent>
+					<MeshComponent _localID="163493842152903304" _localPosition="0,0.067,0" _localRotation="0,0,0" _localScale="0.75,2.667,1.4" _attachOwner="None" _attachComponent="#63e709ac676dd304" _meshID="guid:5a485fd676fa5d3fd8c9c9b6ce521b35" _materialPath="guid:2beb61c1485660ca589cdbd85874fcfc" _boundsRadius="1.418" />
+					<TagComponent _localID="5249839963692551013"><_tags><_listTag><item>Collapse.Piece</item></_listTag></_tags></TagComponent>
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="33" name="Bridge2">
+			<GameObject _schemaVersion="0" _name="Bridge2" _bActive="true">
+				<_listComponent>
+					<RigidBodyComponent _localID="7198733165449302788" _localPosition="21.5,3,7" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _bodyType="Kinematic" _layer="Default" _mass="200">
+						<_listShape><PhysicsShapeDesc3D _type="Box" _halfExtents="0.75,0.2,1.4" /></_listShape>
+					</RigidBodyComponent>
+					<MeshComponent _localID="163493842152903304" _localPosition="0,0.067,0" _localRotation="0,0,0" _localScale="0.75,2.667,1.4" _attachOwner="None" _attachComponent="#63e709ac676dd304" _meshID="guid:5a485fd676fa5d3fd8c9c9b6ce521b35" _materialPath="guid:2beb61c1485660ca589cdbd85874fcfc" _boundsRadius="1.418" />
+					<TagComponent _localID="5249839963692551013"><_tags><_listTag><item>Collapse.Piece</item></_listTag></_tags></TagComponent>
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="34" name="Bridge3">
+			<GameObject _schemaVersion="0" _name="Bridge3" _bActive="true">
+				<_listComponent>
+					<RigidBodyComponent _localID="7198733165449302788" _localPosition="21.5,3,10" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _bodyType="Kinematic" _layer="Default" _mass="200">
+						<_listShape><PhysicsShapeDesc3D _type="Box" _halfExtents="0.75,0.2,1.4" /></_listShape>
+					</RigidBodyComponent>
+					<MeshComponent _localID="163493842152903304" _localPosition="0,0.067,0" _localRotation="0,0,0" _localScale="0.75,2.667,1.4" _attachOwner="None" _attachComponent="#63e709ac676dd304" _meshID="guid:5a485fd676fa5d3fd8c9c9b6ce521b35" _materialPath="guid:2beb61c1485660ca589cdbd85874fcfc" _boundsRadius="1.418" />
+					<TagComponent _localID="5249839963692551013"><_tags><_listTag><item>Collapse.Piece</item></_listTag></_tags></TagComponent>
+				</_listComponent>
+			</GameObject>
+		</node>
+		<!-- 작전 홀로그램: 아군이 집결지에 오면 솟아올라 돈다 -->
+		<node id="35" name="Hologram">
+			<GameObject _schemaVersion="0" _name="Hologram" _bActive="true">
+				<_listComponent>
+					<SceneComponent _localID="12574257654564749349" _localPosition="0,2.5,2" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
+					<MeshComponent _localID="163493842152903304" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="1.5,1.5,1.5" _attachOwner="None" _attachComponent="#ae80bcb72e918025" _meshID="Cube" _materialPath="guid:f08db4e9d34e1bc88d370d7cab7247a7" _boundsRadius="0.866" />
+					<HologramComponent _localID="6120000000000000200" _radius="3"><_viewerTags><_listTag><item>Objective.TeamA</item></_listTag></_viewerTags></HologramComponent>
+				</_listComponent>
+			</GameObject>
+		</node>
+	</gameObjects>
+</Scene>

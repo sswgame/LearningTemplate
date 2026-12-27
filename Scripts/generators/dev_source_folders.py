@@ -1,8 +1,8 @@
 """
 Scripts/generators/dev_source_folders.py
 
-Config/Rules/Build/DevFolders.json(개발 전용 소스 자리의 단일 출처)을 읽어 C++ 헤더(sw/config/DevSourceFolders.gen.h)를 생성합니다.
-개발 등록 매크로 · 테스트 전역 변수의 경로 검사(`Core/Base/DevSourcePath.h`)가 이 표를 읽는다. CMake(`ExcludedSources.cmake`)는 같은 JSON 의
+Config/Build/DevFolders.json(개발 전용 소스 자리의 단일 출처)을 읽어 C++ 헤더(sw/config/DevSourceFolders.gen.h)를 생성합니다.
+개발 등록 매크로 · 테스트 전역 변수의 경로 검사(`Core/Base/SourcePathUtil.h`)가 이 표를 읽는다. CMake(`ExcludedSources.cmake`)는 같은 JSON 의
 `_devFolderAllowed` 로 배포에서 `Dev/` 를 뺀다 — 자리를 두 곳에 적지 않는다.
 """
 
@@ -73,10 +73,10 @@ namespace sw
 """)
 
 
-def generate_dev_source_folders(header_path: Path) -> None:
+def _generate_dev_source_folders(header_path: Path) -> None:
     write_generated_file(header_path, make_header_text(load_tables(get_project_root())), tag=TAG)
 
 
 class DevSourceFoldersGenerator(CodeGenerator):
     def generate(self, header_dir: Path, table_dir: Path) -> None:
-        generate_dev_source_folders(header_dir / "DevSourceFolders.gen.h")
+        _generate_dev_source_folders(header_dir / "DevSourceFolders.gen.h")

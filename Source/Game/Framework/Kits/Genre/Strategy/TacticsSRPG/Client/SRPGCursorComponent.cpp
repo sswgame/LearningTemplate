@@ -30,6 +30,7 @@ namespace sw
         , _unitViews{}
         , _cursor{}
         , _listThreat{}
+        , _hudViewModel{}
         , _cursorEdgeX{}
         , _cursorEdgeY{}
         , _bCursorPlaced{ SW_FALSE }
@@ -45,6 +46,7 @@ namespace sw
         GameModeViewComponent::onBeginPlay();
         _bCursorPlaced = SW_FALSE;
         _bThreatFresh  = SW_FALSE; // 새 판의 전장은 개정 번호가 처음부터 다시 센다
+        _screen        = SRPGBattleHUDScreen::None;
         _cursorEdgeX.reset();
         _cursorEdgeY.reset();
     }
@@ -53,6 +55,7 @@ namespace sw
     {
         _cubeViews.destroyAll( manager );
         _unitViews.destroyAll( manager );
+        _hudViewModel.reset();
     }
 
     void SRPGCursorComponent::moveCursor( const GameModeInput& input, const SRPGGameModeComponent& director )
@@ -82,10 +85,28 @@ namespace sw
         }
         dispatchInput( manager, director );
         drawFrame( std::tie( _cubeViews, _unitViews ), manager, &SRPGCursorComponent::showField, director, manager );
+        _developBranchCount = ensureHUDViewModel( _hudViewModel ).show( director, _cursor, _screen );
     }
 
     void SRPGCursorComponent::submitInput( const GameModeInput& input, SRPGGameModeComponent& director )
     {
+        // 자동 전투 · 건너뛰기 · 배속은 AI 가 도는 페이즈에도 받는다. 액션을 적지 않은 씬은 그 입력이 없다.
+        if ( _autoAction.empty() == false && input.wasActionTriggered( _autoAction ) )
+            (void)director.toggleAutoBattle();
+        if ( _skipAction.empty() == false && input.wasActionTriggered( _skipAction ) )
+            (void)director.skipAIPhase();
+        const bool bSpeedActions = _pauseAction.empty() == false && _fasterAction.empty() == false && _slowerAction.empty() == false;
+        if ( bSpeedActions )
+            input.submitSpeedActions( director, _pauseAction, _fasterAction, _slowerAction );
+        // 화면(계통도 · 뽑기)은 보기만 하므로 언제든 넘긴다.
+        if ( _screenAction.empty() == false && input.wasActionTriggered( _screenAction ) )
+            _screen = static_cast<SRPGBattleHUDScreen>( ( static_cast<uint8>( _screen ) + 1 ) % static_cast<uint8>( SRPGBattleHUDScreen::Count ) );
+        // 커서와 유닛 명령은 사람이 모는 아군 페이즈에만 받는다.
+        if ( director.isAwaitingCommand() == false )
+            return;
+        const bool bDrawOpen = _screen == SRPGBattleHUDScreen::Draw && _drawAction.empty() == false;
+        if ( bDrawOpen && input.wasActionTriggered( _drawAction ) )
+            (void)director.drawUnit();
         moveCursor( input, director );
         // 할 수 없는 칸 · 페이즈 밖 명령은 디렉터가 거절하고 까닭을 남긴다 — 커서는 결과로 바뀌지 않는다.
         if ( input.wasActionTriggered( _confirmAction ) )
@@ -93,7 +114,7 @@ namespace sw
         if ( input.wasActionTriggered( _endTurnAction ) )
             (void)director.endPlayerPhase();
         if ( input.wasActionTriggered( _developAction ) )
-            (void)director.developSelected();
+            (void)director.upgradeSelected();
         if ( input.wasActionTriggered( _shoveAction ) )
             (void)director.shoveCell( _cursor );
     }
@@ -117,7 +138,7 @@ namespace sw
             for ( const int2& threatCell : _listThreat )
             {
                 if ( field.isInside( threatCell ) )
-                    _listThreatMark[static_cast<size_t>( threatCell._y * field.getWidth() + threatCell._x )] = SW_TRUE;
+                    _listThreatMark[MathUtil::multiplySize( threatCell._y, field.getWidth() ) + static_cast<size_t>( threatCell._x )] = SW_TRUE;
             }
             _threatUnit     = cursorUnit;
             _threatRevision = field.getRevision();
@@ -128,7 +149,7 @@ namespace sw
         {
             for ( int32 x = 0; x < width; ++x )
             {
-                const bool      bThreat = _listThreatMark[static_cast<size_t>( y * width + x )] != SW_FALSE;
+                const bool      bThreat = _listThreatMark[MathUtil::multiplySize( y, width ) + static_cast<size_t>( x )] != SW_FALSE;
                 const SRGBColor color   = field.isBurning( int2{ x, y } ) ? _burningColor : ( bThreat ? _threatColor : _tileColor );
                 const float32   lift    = static_cast<float32>( field.computeHeight( int2{ x, y } ) ) * _heightStep;
                 (void)_cubeViews.show( manager, _cubePrefab, AbsolutePosition{ float3( static_cast<float32>( x ), lift - _tileHalfExtent._y, static_cast<float32>( y ) ) }, tileScale, 0.0f, color );

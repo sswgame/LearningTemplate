@@ -117,9 +117,9 @@ namespace
         MemoryServiceDatabase  _database{};
         SystemMonotonicClock   _cacheClock{};
         MemoryCacheDatabase    _cacheDatabase{ _cacheClock };
-        LocalServerBusHub      _hub{};
-        test::OnlineTestServer _serverA{ _network, &_database, &_cacheDatabase, &_hub, kServer };
-        test::OnlineTestServer _serverB{ _network, &_database, &_cacheDatabase, &_hub, kOther };
+        LocalServerBusBroker      _broker{};
+        test::OnlineTestServer _serverA{ _network, &_database, &_cacheDatabase, &_broker, kServer };
+        test::OnlineTestServer _serverB{ _network, &_database, &_cacheDatabase, &_broker, kOther };
         OnlinePushRelayLog     _relayLogA{ _serverA._metricRegistry };
         OnlinePushRelayLog     _relayLogB{ _serverB._metricRegistry };
         CacheAccountPresence   _presenceA{};
@@ -133,7 +133,7 @@ namespace
             _serverB.start();
             _presenceA.attach( &_serverA._host, _relayLogA );
             _presenceB.attach( &_serverB._host, _relayLogB );
-            _ownerB = _presenceB.openFindOwner();
+            _ownerB = _presenceB.createFindSubscription();
         }
 
         ~PresenceFixture()
@@ -296,7 +296,7 @@ SW_TEST_CASE( CacheAccountPresenceTest, DetachedFindEndsFailedOnTheNextTick )
     CacheAccountPresence presence;
     presence.attach( nullptr, relayLog );
     SW_EXPECT_FALSE( presence.isEnabled() );
-    Subscription owner = presence.openFindOwner();
+    Subscription owner = presence.createFindSubscription();
     FoundSink    sink;
     const uint64 lookupID = presence.submitFindByAccount( kAlice, SW_DELEGATE_METHOD( AccountPresenceDelegate, &FoundSink::onFound, &sink ), owner );
     SW_EXPECT_TRUE( lookupID != 0 );
@@ -321,7 +321,7 @@ SW_TEST_CASE( CacheAccountPresenceTest, ReleasedOwnerIsNotCalled )
     PresenceFixture rig;
     rig._presenceA.recordOnline( CacheAccountPresenceTestUtil::makeIdentity( kAlice, "Alice" ) );
     rig.poll();
-    Subscription owner = rig._presenceB.openFindOwner();
+    Subscription owner = rig._presenceB.createFindSubscription();
     (void)rig._presenceB.submitFindByAccount( kAlice, rig.makeDelegate(), owner );
     owner.reset();
     rig.poll();
@@ -364,19 +364,19 @@ SW_TEST_CASE( CacheAccountPresenceTest, RelayedPushFromABlockedSenderIsDroppedOn
     pollAll();
     rig._serverB._host.setBlockList( &blockList );
 
-    SW_EXPECT_TRUE( rig._presenceA.sendRemotePushFrom( Block::kBlockedSender, Block::kBob, AccountPushName::Revoked, CacheAccountPresenceTestUtil::makeRevoked( "blocked" ) ) );
-    SW_EXPECT_TRUE( rig._presenceA.sendRemotePushFrom( Block::kCarol, Block::kBob, AccountPushName::Revoked, CacheAccountPresenceTestUtil::makeRevoked( "unread" ) ) );
+    SW_EXPECT_TRUE( rig._presenceA.sendRemotePushFrom( Block::kBlockedSender, Block::kBob, AccountPushID::Revoked, CacheAccountPresenceTestUtil::makeRevoked( "blocked" ) ) );
+    SW_EXPECT_TRUE( rig._presenceA.sendRemotePushFrom( Block::kCarol, Block::kBob, AccountPushID::Revoked, CacheAccountPresenceTestUtil::makeRevoked( "unread" ) ) );
     pollAll();
     SW_EXPECT_TRUE( sink._listReasonCode.empty() );
 
-    SW_EXPECT_TRUE( rig._presenceA.sendRemotePushFrom( Block::kDave, Block::kBob, AccountPushName::Revoked, CacheAccountPresenceTestUtil::makeRevoked( "friend" ) ) );
-    SW_EXPECT_TRUE( rig._presenceA.sendRemotePush( Block::kBob, AccountPushName::Revoked, CacheAccountPresenceTestUtil::makeRevoked( "system" ) ) );
+    SW_EXPECT_TRUE( rig._presenceA.sendRemotePushFrom( Block::kDave, Block::kBob, AccountPushID::Revoked, CacheAccountPresenceTestUtil::makeRevoked( "friend" ) ) );
+    SW_EXPECT_TRUE( rig._presenceA.sendRemotePush( Block::kBob, AccountPushID::Revoked, CacheAccountPresenceTestUtil::makeRevoked( "system" ) ) );
     pollAll();
     SW_EXPECT_EQUAL( 1, sink.countOf( "friend" ) );
     SW_EXPECT_EQUAL( 1, sink.countOf( "system" ) );
 
     rig._serverB._host.setBlockList( nullptr );
-    SW_EXPECT_TRUE( rig._presenceA.sendRemotePushFrom( Block::kBlockedSender, Block::kBob, AccountPushName::Revoked, CacheAccountPresenceTestUtil::makeRevoked( "blocked" ) ) );
+    SW_EXPECT_TRUE( rig._presenceA.sendRemotePushFrom( Block::kBlockedSender, Block::kBob, AccountPushID::Revoked, CacheAccountPresenceTestUtil::makeRevoked( "blocked" ) ) );
     pollAll();
     SW_EXPECT_EQUAL( 1, sink.countOf( "blocked" ) );
     SW_EXPECT_EQUAL( 0, sink.countOf( "unread" ) );

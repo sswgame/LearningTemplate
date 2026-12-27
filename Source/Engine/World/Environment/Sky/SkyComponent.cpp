@@ -14,11 +14,14 @@
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 #include "Engine/World/Object/GameObject/Registry/ComponentRegistry.h"
 
+#include "sw/config/ScriptReadMembers/SkyComponent.gen.h" // 스크립트가 쓰는 멤버 이름을 바꾸면 여기서 컴파일이 멈춘다
+
 namespace sw
 {
     SkyComponent::SkyComponent( GameObject& owner )
         : Component{ owner }
         , _intensityScale{ 1.0f }
+        , _colorTint{}
         , _pAtmosphereTables{}
     {
     }
@@ -39,10 +42,17 @@ namespace sw
         gradient._horizonExponent = _horizonExponent;
         gradient._mode            = _mode;
         gradient._hdriRotation    = _hdriRotation.radians();
+        if ( _mode == SkyMode::Gradient )
+        {
+            const float3 tint      = _colorTint.toLinearRGB();
+            gradient._zenithColor  = float3::multiply( gradient._zenithColor, tint );
+            gradient._horizonColor = float3::multiply( gradient._horizonColor, tint );
+            gradient._groundColor  = float3::multiply( gradient._groundColor, tint );
+        }
         if ( _mode == SkyMode::Hdri )
         {
             gradient._hdriTexture     = hashed_string( _hdriTexture.c_str() );
-            gradient._hdriRadianceMap = _hdriRadianceMap.key();
+            gradient._hdriRadianceMap = _hdriRadianceMap.getKey();
             // 칸 수가 틀리면 간접 조명을 지어내지 않는다 — 계수는 0 이고 하늘 그림만 나온다.
             if ( _listHdriAmbient.size() == SH9Color::kCoefficientCount )
                 Memory::copy( gradient._hdriAmbient._arrCoefficient, _listHdriAmbient.data(), sizeof( gradient._hdriAmbient._arrCoefficient ) );
@@ -70,7 +80,11 @@ namespace sw
             outGradient._sourceID = pSky->getComponentID();
             // 대기 모드의 해는 씬의 주광(가장 밝은 활성 방향광)이다. 없으면 해 색 0 — 하늘이 어둡다. 구름도 같은 해로 빛을 받는다.
             if ( const DirectionalLightComponent* const pDirectional = DirectionalLightComponent::findActive( &manager ) )
-                outGradient.setSun( pDirectional->getLightDirection(), pDirectional->getLinearColor() );
+            {
+                const float3 sunColor = pDirectional->getLinearColor();
+                const bool   bTintSun = outGradient._mode == SkyMode::Atmosphere; // 산란 전체가 해 색에 비례한다 — 색조를 여기서 곱한다
+                outGradient.setSun( pDirectional->getLightDirection(), bTintSun ? float3::multiply( sunColor, pSky->_colorTint.toLinearRGB() ) : sunColor );
+            }
             return true;
         }
         return false;

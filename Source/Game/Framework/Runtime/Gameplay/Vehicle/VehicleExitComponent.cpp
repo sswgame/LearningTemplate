@@ -10,8 +10,8 @@
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManagerResolve.inl"
 #include "Engine/World/Object/GameObject/Registry/ComponentRegistry.h"
-#include "Engine/World/Object/GameObject/Subsystem/SceneNetLinkSubsystem.h"
 
+#include "Game/Framework/Runtime/Base/Trigger/GameplayAuthority.h"
 #include "Game/Framework/Runtime/Character/Control/Pawn/PawnComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Vehicle/VehicleSeatComponent.h"
 
@@ -77,7 +77,7 @@ namespace sw
     {
         GameObject&        owner    = getOwner();
         GameObjectManager* pManager = findMutableManager();
-        if ( pManager == nullptr || pManager->getSubsystem<SceneNetLinkSubsystem>().hasAuthority() == false )
+        if ( pManager == nullptr || GameplayAuthorityInfo::hasAuthority( GameplayAuthority::Server, *pManager ) == false )
             return; // 접속한 클라이언트에서는 서버의 탈것이 내린다
         const VehicleSeatComponent* pSeat = VehicleSeatComponent::findDriverSeat( &owner );
         if ( pSeat == nullptr || pSeat->isFree() )

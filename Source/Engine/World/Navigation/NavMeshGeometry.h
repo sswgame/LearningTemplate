@@ -38,10 +38,7 @@ namespace sw
         /** @brief 점이 셋 이상이고 점 · 높이가 모두 유한하며 최소 Y 가 최대 Y 이하면 true 입니다. */
         [[nodiscard]] bool isValid() const;
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 오프 메시 링크입니다. 걸을 면으로 연결되지 않은 두 점(사다리 · 점프 · 문)을 연결합니다. 언리얼 NavLink Proxy(`FNavigationLink`) · 유니티 `NavMeshLink` 에 해당합니다.
      * @details 링크는 시작점이 포함된 타일에 함께 베이크된다(Detour 규칙). 두 끝은 걸을 면에서 `_radius` 안에 있어야 연결되고, 아니면 그 끝은 버려진다.
@@ -60,10 +57,7 @@ namespace sw
         /** @brief 두 끝을 반지름만큼 넓힌 상자입니다(바뀌면 이 상자의 타일을 다시 베이크한다). */
         AABB computeBounds() const;
     };
-} // namespace sw
 
-namespace sw
-{
     /** @class NavMeshGeometry @brief 베이크 입력 하나입니다. 파일 머리말 참고. */
     class SW_API NavMeshGeometry
     {

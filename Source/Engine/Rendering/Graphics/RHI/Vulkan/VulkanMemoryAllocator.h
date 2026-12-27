@@ -27,12 +27,9 @@ namespace sw
         HostWrite,    ///< CPU 가 매핑해 순서대로 쓴다(상수 링 · 업로드 스테이징). 쓴 뒤 `VulkanMemoryAllocator::flush`
         HostRead,     ///< GPU 가 쓰고 CPU 가 매핑해 읽는다(되읽기). 읽기 전 `VulkanMemoryAllocator::invalidate`
         HostCoherent, ///< `HostRead` 이되 일관 메모리여야 한다 — 장치를 잃은 뒤에도 매핑만으로 읽는 브레드크럼
-        DeviceLocal   ///< GPU 가 그리며 읽는다(정점 · 인덱스 · 구조 버퍼). 내용은 스테이징 복사로 들어온다
+        DeviceLocal,  ///< GPU 가 그리며 읽는다(정점 · 인덱스 · 구조 버퍼). 내용은 스테이징 복사로 들어온다
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @struct VulkanAllocation
      * @brief VMA 할당 하나입니다. 버퍼 · 이미지를 만든 것과 함께 놓는다(`VulkanMemoryAllocator::destroyBuffer` · `destroyImage`).
@@ -45,10 +42,7 @@ namespace sw
 
         bool isValid() const { return _allocation != nullptr; }
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class VulkanPlacementLog
      * @brief 할당마다 차지한 메모리 구간의 기록입니다(개발 진단 — 같은 메모리가 두 번 나가거나 놓은 뒤에 쓰인 자리를 찾는다). 할당기가 하나 든다.

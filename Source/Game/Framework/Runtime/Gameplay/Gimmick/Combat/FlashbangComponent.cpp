@@ -4,7 +4,6 @@
 
 #include "Core/Math/MathUtil.h"
 
-#include "Engine/World/Character/Hit/CharacterRayHit.h"
 #include "Engine/World/Environment/Fog/SmokeCloudComponent.h"
 #include "Engine/World/Object/Component/SceneComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
@@ -12,12 +11,14 @@
 #include "Engine/World/Object/GameObject/GameObjectManagerResolve.inl"
 #include "Engine/World/Object/GameObject/Registry/ComponentRegistry.h"
 #include "Engine/World/Object/GameObject/Tick/TickContext.h"
-#include "Engine/World/Object/GameObject/Tick/TickTurn.h"
-#include "Engine/World/Physics/Smoke/SmokeHoleSubsystem.h"
+#include "Engine/World/Object/GameObject/Tick/TickSchedule.h"
+#include "Engine/World/Physics/Smoke/SmokeHoleQueueSubsystem.h"
 
 #include "Game/Framework/Runtime/Character/AI/AIStimulusSourceComponent.h"
 #include "Game/Framework/Runtime/Character/Combat/FlashReactionComponent.h"
+#include "Game/Framework/Runtime/Gameplay/Gimmick/Combat/ExplosiveBarrelComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Gimmick/GimmickUtil.h"
+#include "Game/Framework/Runtime/World/Query/ScenePhysicsRaycastQuery.h"
 
 namespace sw
 {
@@ -44,7 +45,7 @@ namespace sw
 
             static const hashed_string& getCueName()
             {
-                static const hashed_string s_name( "Explosion" );
+                static const hashed_string s_name( ExplosiveBarrelComponent::kBlastKind );
                 return s_name;
             }
         };
@@ -82,7 +83,7 @@ namespace sw
         if ( _bExploded == SW_TRUE )
             return;
         if ( _fuseStepsLeft < 0 )
-            _fuseStepsLeft = TickTurn::countIntervals( kTickInterval, _fuseTime, 1 );
+            _fuseStepsLeft = TickSchedule::computeIntervalCount( kTickInterval, _fuseTime, 1 );
         if ( --_fuseStepsLeft > 0 )
             return;
         _bExploded                        = SW_TRUE;
@@ -108,19 +109,17 @@ namespace sw
             const float32 distance = toFlash.getLength();
             if ( distance >= _maxRadius )
                 continue;
-            const float3    direction = distance > MathUtil::kEpsilon ? toFlash * ( 1.0f / distance ) : pVictim->computeViewForward();
-            CharacterRayHit hit;
-            const bool      bRayHit = distance > Internal::kBodyClearance &&
-                                 CharacterRayHit::raycast3D( manager, eye, direction, distance - Internal::kBodyClearance, CharacterRayHit::kAllLayers,
-                                                             pVictim->getOwner().getObjectID(), hit );
-            const bool    bBlocked      = bRayHit && ( hit._pObject == nullptr || hit._pObject->getObjectID() != ownerID );
+            const float3 direction = distance > MathUtil::kEpsilon ? toFlash * ( 1.0f / distance ) : pVictim->computeViewForward();
+            const float3 rayEnd    = eye + direction * ( distance - Internal::kBodyClearance );
+            const bool   bBlocked =
+                distance > Internal::kBodyClearance && ScenePhysicsRaycastQuery{ manager }.hasLineOfSight( eye, rayEnd, pVictim->getOwner().getObjectID(), ownerID ) == false;
             const float32 transmittance = SmokeCloudComponent::computeTransmittance( manager, eye, center );
             pVictim->applyFlash( computeScreenIntensity( distance, direction.dot( pVictim->computeViewForward() ), bBlocked, transmittance, _fullRadius, _maxRadius ),
                                  computeDeafness( distance, bBlocked, _fullRadius, _maxRadius ) );
         }
 
         // 연막 구멍은 세기를 잰 뒤에 낸다 — 이 폭발이 낸 구멍은 다음 프레임부터 보인다.
-        SmokeHoleSubsystem::addHole( manager, SmokeHole::makeBlast( center, _smokeRadius ) );
+        SmokeHoleQueueSubsystem::addHole( manager, SmokeHole::makeBlast( center, _smokeRadius ) );
         if ( AIStimulusSourceComponent* pStimulus = owner.getComponent<AIStimulusSourceComponent>() )
             pStimulus->reportNoise( _noiseRadius );
         GimmickUtil::sendCue( owner, Internal::getCueName(), center, 1.0f );

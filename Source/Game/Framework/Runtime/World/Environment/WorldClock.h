@@ -20,10 +20,7 @@ namespace sw
 {
     class Archive;
     class ValidationContext;
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 시계 설정입니다. 시각은 0..24 시입니다.
      * @details 범위는 필드의 `PROPERTY( Min, Max )` 이고, 벗어난 값은 `WorldClock::initialize` 가 오류로 거절한다(`ConfigRangeUtil`).
@@ -33,8 +30,10 @@ namespace sw
     struct SW_GAME_API WorldClockRules
     {
         REFLECT_BODY();
+        static constexpr utf8 kNoSeasonName[] = "Default"; ///< 계절을 쓰지 않는 시계의 계절 이름
+
         PROPERTY()
-        vector<hashed_string> _listSeason{}; ///< 비면 계절 하나("Default")다. 빈 목록은 틀린 값이 아니라 "계절을 쓰지 않는 게임" 이라는 계약이고, 계절 번호와 이름 계산이 늘 항목 하나 이상을 보게 한다
+        vector<hashed_string> _listSeason{}; ///< 비면 계절 하나(`kNoSeasonName`)다. 빈 목록은 틀린 값이 아니라 "계절을 쓰지 않는 게임" 이라는 계약이고, 계절 번호와 이름 계산이 늘 항목 하나 이상을 보게 한다
         PROPERTY( Min = 1, Units = s )
         Duration _dayLength{ Duration::fromSeconds( 1440 ) }; ///< 하루의 실제 길이. 기본은 24 분이다
         PROPERTY( Min = 0, Max = 23.99 )
@@ -50,10 +49,7 @@ namespace sw
         PROPERTY( Min = 1 )
         int32 _daysPerSeason{ 28 };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 하루의 때(새벽, 낮, 해질녘, 밤)입니다. */
     ENUM()
     enum class DayPhase : uint8
@@ -61,7 +57,7 @@ namespace sw
         Night = 0,
         Dawn,
         Day,
-        Dusk
+        Dusk,
     };
 
     /** @brief 시계가 넘은 경계입니다. */
@@ -74,15 +70,12 @@ namespace sw
             PhaseChanged,    ///< _value = DayPhase
             DayChanged,      ///< _value = 새 날(0 부터 센 전체 날)
             SeasonChanged,   ///< _value = 계절 번호
-            YearChanged      ///< _value = 해(1 부터)
+            YearChanged,     ///< _value = 해(1 부터)
         };
         int32 _value{ 0 };
         Kind  _kind{ Kind::HourChanged };
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class WorldClock
      * @brief 오픈월드, 농장, 생활 장르의 시계입니다. 시간은 `update` 로만 흐르며, 한 번에 많이 흘러도 넘은 시와 날의 경계를 모두 알립니다. 잠과 빨리 감기가 그 경우입니다.
@@ -94,7 +87,7 @@ namespace sw
     public:
         REFLECT_BODY();
 
-        static constexpr FormatDesc kStateFormat{ "CLOK" };
+        static constexpr StateFormatDesc kStateFormat{ "CLOK" };
 
         WorldClock();
 
@@ -117,10 +110,10 @@ namespace sw
         void advanceMinutes( float32 gameMinutes );
 
         float32                getHour() const;
-        int32                  getHourInt() const { return static_cast<int32>( getHour() ); }
+        int32                  getWholeHour() const { return static_cast<int32>( getHour() ); }
         int32                  getMinute() const;
         int32                  getDay() const { return _day; }
-        int32                  getDayOfSeason() const;
+        int32                  getDayOfSeason() const; ///< 1 부터
         int32                  getSeasonIndex() const;
         hashed_string          getSeasonName() const;
         int32                  getYear() const;

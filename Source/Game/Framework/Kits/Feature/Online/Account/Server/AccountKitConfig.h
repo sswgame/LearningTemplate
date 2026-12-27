@@ -19,7 +19,7 @@ namespace sw
 {
     /** @brief 로그인 · 세션 · 탈퇴의 운영 값입니다. 코드 기본값이 없다. */
     REFLECT()
-    struct SW_KIT_SERVER_API LoginPolicy
+    struct SW_KIT_SERVER_API LoginSettings
     {
         REFLECT_BODY();
         PROPERTY( Required, Min = 1, Units = ms )
@@ -97,7 +97,7 @@ namespace sw
 
     /** @brief 계정 서버가 도는 주기와 한 번에 다루는 수입니다. 코드 기본값이 없다. */
     REFLECT()
-    struct SW_KIT_SERVER_API AccountServicePolicy
+    struct SW_KIT_SERVER_API AccountServiceSettings
     {
         REFLECT_BODY();
         PROPERTY( Required, Min = 1, Units = ms )
@@ -111,10 +111,7 @@ namespace sw
         PROPERTY( Required )
         CacheAccountPresenceConfig _presence{}; ///< 접속 상태 기록
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 서버가 서자마자 가입시켜 둘 개발용 계정 하나입니다. 이미 있으면 그대로 둡니다. */
     REFLECT()
     struct AccountSeedEntry
@@ -124,6 +121,9 @@ namespace sw
         string _loginName{};
         PROPERTY( Required )
         SecretText _password{}; ///< 설정 글에서 지우는 형식으로 바로 읽는다(`JSONValue::readSecret`). 글로 쓰면 가린 글이 나간다
+        /** @brief 정한 계정 id 입니다. 0 이면 무작위다. GM 키트의 첫 관리자(`_listSeedAdmin`)가 id 로 가리키므로, 메모리 저장소의 개발 서버에서 관리자를 심으려면 정한다. */
+        PROPERTY( Min = 0 )
+        int64 _accountID{ 0 };
     };
 
     /** @brief 계정 키트의 서버 설정입니다. 파일 경로는 프로젝트 루트 기준이고, 기동 때 절대 경로로 풀며 못 풀면 기동 실패입니다. */
@@ -157,10 +157,10 @@ namespace sw
         string _linkSecretKeySecretEnvironment{};
         /** @brief 로그인 · 시도 창 · 세션 · 탈퇴의 운영 값입니다. 로그인 서비스 설정(`LoginLogicDesc`)이 그대로 품는다. */
         PROPERTY( Required )
-        LoginPolicy _login{};
+        LoginSettings _login{};
         /** @brief 계정 서버가 도는 주기와 접속 상태 기록입니다. */
         PROPERTY( Required )
-        AccountServicePolicy _server{};
+        AccountServiceSettings _server{};
     };
 
     /** @brief 게임 서버 조립(`gameConnect`)의 서버 설정입니다. */

@@ -21,10 +21,7 @@ namespace sw
         Arrived,  ///< 목적지(멈춤 거리 안)에 닿았다
         Failed,   ///< 목적지로 가는 길이 없다(내비메시나 격자 밖이거나 막혔다).
     };
-} // namespace sw
 
-namespace sw
-{
     /** @class INavMover @brief 파일 머리말 참고. */
     class INavMover
     {

@@ -1,6 +1,7 @@
 #include "pch.h"
 
 #include "Game/Framework/Kits/Genre/Casual/HiddenRole/HiddenRoleRound.h"
+#include "Game/Framework/Runtime/Base/Network/NetSelfPose.h"
 
 #include "Engine/Data/Serialization/Serializer/Archive.h"
 
@@ -81,6 +82,15 @@ SW_TEST_CASE( HiddenRoleTest, WitnessTellsOthersAndVoteEjectsTheImpostor )
     SW_EXPECT_FALSE( round.isWinner( HiddenRoleRound::kLocalPlayer ) );
 }
 
+SW_TEST_CASE( HiddenRoleTest, BotsLeavingSpawnDoNotCallAnEmergencyMeeting )
+{
+    const HiddenRoleRules rules = makeRules();
+    HiddenRoleRound       round;
+    SW_REQUIRE_TRUE( round.start( rules, HiddenRoleRole::Crew, 3 ) );
+    round.update( rules, kStep, false ); // 봇은 버튼 곁의 시작 자리에서 임무로 걸어간다
+    SW_EXPECT_TRUE( round.getPhase() == HiddenRolePhase::Playing );
+}
+
 SW_TEST_CASE( HiddenRoleTest, GhostsFinishTasksForTheCrew )
 {
     const HiddenRoleRules rules = makeRules();
@@ -147,6 +157,38 @@ SW_TEST_CASE( HiddenRoleTest, HumanSeatsAreNotBotsAndVoiceFadesWithDistance )
     const float2 before = round.getPlayers()[1]._position;
     round.update( rules, kStep, false );
     SW_EXPECT_TRUE( round.getPlayers()[1]._position == before );
+}
+
+/** @brief [HiddenRoleTest] 클라이언트의 자기 몸 예측은 입력한 걸음에 움직이고, 벽을 따라 미끄러지는 자리와 유령이 벽을 지나는 자리가 서버의 규칙과 같다 */
+SW_TEST_CASE( HiddenRoleTest, SelfPredictionWalksLikeTheServer )
+{
+    constexpr GameSeconds kFrame{ NetClock::kTickStep };
+    constexpr int32       kSeat = 1;
+    const HiddenRoleRules rules = makeRules();
+    const float2          direction{ 0.6f, 0.8f };
+    for ( const bool bGhost : { false, true } )
+    {
+        HiddenRoleRound round;
+        SW_REQUIRE_TRUE( round.start( rules, HiddenRoleRole::Impostor, 3 ) );
+        round.setBotsFrozen( true );
+        if ( bGhost )
+            round.downPlayer( rules, kSeat );
+        SW_REQUIRE_TRUE( round.getPhase() == HiddenRolePhase::Playing );
+        const float2 start{ -2.0f, 4.0f }; // 벽(y 4.5 ~ 5.5, x -3 ~ 3) 앞이다
+        round.placePlayer( kSeat, start );
+        const auto walk = [&round, &rules]( const float2& position, const float2& move, float32 seconds )
+        { return round.computeMove( rules, 1, position, move, seconds ); };
+        NetSelfPose self;
+        for ( int32 frame = 0; frame < 30; ++frame )
+        {
+            self.update( kFrame, true, start, start, direction, walk );
+            round.move( rules, kSeat, direction, kFrame );
+            const float2 served = round.getPlayers()[kSeat]._position;
+            SW_EXPECT_TRUE( served._x > start._x );
+            SW_REQUIRE_TRUE( float2::getDistance( served, self.computeShown( start ) ) < 1.0e-3f );
+        }
+        SW_EXPECT_TRUE( bGhost == ( self.computeShown( start )._y > 4.5f ) );
+    }
 }
 
 SW_TEST_FILE_END()

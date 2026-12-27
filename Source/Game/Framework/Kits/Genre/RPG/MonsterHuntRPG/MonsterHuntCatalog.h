@@ -7,6 +7,7 @@
 #include "Core/Base/Duration.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Container/span.h"
 #include "Core/Container/vector.h"
 #include "Core/Math/Math.h"
 #include "Core/String/Name/hashed_string.h"
@@ -17,6 +18,7 @@
 
 #include "Game/Framework/Runtime/Base/GameData/GameCatalog.h"
 #include "Game/Framework/Runtime/Base/GameData/XMLCatalog.h"
+#include "Game/Framework/Runtime/Gameplay/Progression/JobTree.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 
@@ -31,7 +33,7 @@ namespace sw
     {
         Oil = 0,
         Bomb,
-        Sign
+        Sign,
     };
 
     /** @brief 도감에 적힌 약점 하나입니다. */
@@ -47,10 +49,7 @@ namespace sw
         PROPERTY()
         MonsterHuntWeaknessKind _kind{ MonsterHuntWeaknessKind::Oil };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 괴물 한 종입니다. */
     REFLECT()
     struct MonsterHuntMonsterDef
@@ -75,10 +74,7 @@ namespace sw
         PROPERTY( Min = 0, Max = "_maxKnowledge" )
         int32 _investigateLevel{ 1 }; ///< 흔적을 조사하면 이 단계까지 오른다
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 연금술 물건의 종류입니다. */
     ENUM()
     enum class MonsterHuntAlchemyKind : uint8
@@ -86,7 +82,7 @@ namespace sw
         Potion = 0,
         Decoction, ///< 변이 혼합물이다. 오래 가고 독성이 효과 동안 묶인다
         Oil,
-        Bomb
+        Bomb,
     };
 
     /**
@@ -116,10 +112,7 @@ namespace sw
         /** @brief 스키마로 읽고, 오일이면 적중 횟수(`hits`)가 1 이상인지 봅니다. 틀리면 오류를 남기고 false 입니다(아이템을 넣지 않는다). */
         [[nodiscard]] bool load( const XMLNode& node, ValidationContext& context );
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 표식 하나입니다. */
     REFLECT()
     struct MonsterHuntSignDef
@@ -143,10 +136,7 @@ namespace sw
         PROPERTY( Min = 0.0 )
         float32 _altPowerScale{ 1.5f };
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 괴물에게 걸리는 상태이상 하나입니다. 표식의 속성이 상성표의 `<Status element status chance/>` 확률로 건다(`MonsterHuntCombat::castSign` 이 굴린다).
      * @details 걸려 있는 동안 괴물이 `_speedScale` 배로 걷고, `_tickDamage` 가 0 보다 크면 `_tickInterval` 마다 그만큼 피해를 입는다(상성과 무관한 고정 피해).
@@ -167,10 +157,7 @@ namespace sw
         PROPERTY( Name = "speed", Min = 0.0, Max = 1.0 )
         float32 _speedScale{ 1.0f };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 전투 수치입니다. */
     REFLECT()
     struct MonsterHuntCombatDef
@@ -202,10 +189,7 @@ namespace sw
         PROPERTY( Name = "adrenalineBonus", Min = 0.0 )
         float32 _adrenalineDamageBonus{ 0.1f }; ///< 쌓인 포인트(정수) 하나마다 피해 배율에 더하는 값
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 연금술 수치입니다. */
     REFLECT()
     struct MonsterHuntAlchemyRuleDef
@@ -219,10 +203,7 @@ namespace sw
         PROPERTY( Min = 0.0 )
         float32 _toxicityDecay{ 2.0f }; ///< 초당 감소량이며, 묶이지 않은 독성만 줄어든다
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 스킬 하나의 색입니다(변이원 색 맞춤에 씁니다). */
     REFLECT()
     struct MonsterHuntSkillColorDef
@@ -234,10 +215,7 @@ namespace sw
         PROPERTY()
         hashed_string _color{};
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 변이원 하나입니다. */
     REFLECT()
     struct MonsterHuntMutagenDef
@@ -255,10 +233,7 @@ namespace sw
         PROPERTY()
         float32 _matchValue{ 0.0f }; ///< 같은 그룹에서 색이 맞는 스킬마다 더하는 값
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 스킬 슬롯 그룹 하나입니다(변이원 슬롯 하나를 공유합니다). */
     REFLECT()
     struct MonsterHuntSlotGroupDef
@@ -270,10 +245,27 @@ namespace sw
         PROPERTY( Name = "slots", Min = 1, Max = 16 )
         int32 _slotCount{ 3 };
     };
-} // namespace sw
 
-namespace sw
-{
+    /**
+     * @brief 사냥꾼의 직업 하나입니다(`JobTree` 의 조건에 레벨마다의 능력치를 더한다). 능력치는 지금 직업 것만 받는다.
+     * @code
+     *     <Job id="duelist" stat="attackPower" value="5"><Require job="tracker" level="3"/></Job>
+     * @endcode
+     */
+    REFLECT()
+    struct MonsterHuntJobDef
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Required )
+        hashed_string _id{};
+        PROPERTY( Name = "stat" )
+        hashed_string _statID{}; ///< 능력치 이름
+        PROPERTY( Name = "value" )
+        float32                _valuePerLevel{ 0.0f }; ///< 직업 레벨 하나가 주는 능력치
+        vector<JobRequirement> _listRequire{};
+    };
+
     /** @brief 계약의 단서 하나입니다. */
     REFLECT()
     struct MonsterHuntClueDef
@@ -289,10 +281,7 @@ namespace sw
         PROPERTY( Min = 0 )
         int32 _order{ 0 }; ///< 같은 단계에서 이보다 작은 순서의 단서를 모두 찾아야 열린다
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 계약의 조사 단계 하나입니다. */
     REFLECT()
     struct MonsterHuntContractStepDef
@@ -303,10 +292,7 @@ namespace sw
         hashed_string              _id{};
         vector<MonsterHuntClueDef> _listClue{};
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 계약 하나입니다. */
     REFLECT()
     struct MonsterHuntContractDef
@@ -320,6 +306,10 @@ namespace sw
         vector<MonsterHuntContractStepDef> _listStep{};
         PROPERTY( Min = 0 )
         int32 _reward{ 100 }; ///< 처음 제시하는 보상
+        PROPERTY( Min = 0 )
+        int32 _fatigue{ 0 }; ///< 의뢰를 받을 때 쓰는 일일 피로도(0 이면 무료)
+        PROPERTY( Min = 0 )
+        int32 _jobLevels{ 1 }; ///< 완수하면 지금 직업이 오르는 레벨
         PROPERTY( Name = "limit", Min = 1.0 )
         float32 _limitRatio{ 1.3f }; ///< 의뢰인이 받아들이는 최대 배율
         PROPERTY( Min = 0.01 )
@@ -329,10 +319,7 @@ namespace sw
         PROPERTY( Min = 0.0 )
         float32 _angerPerRound{ 0.1f }; ///< 흥정할 때마다 오르는 분노
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class MonsterHuntCatalog
      * @brief 위쳐 키트의 XML 하나를 읽는 카탈로그입니다. 형식은 다음과 같습니다.
@@ -363,25 +350,30 @@ namespace sw
         friend class XMLCatalog<MonsterHuntCatalog>;
 
     public:
-        /** @brief 데이터 종류 이름입니다. 게임 기능이 팩의 `*.monsterhunt.xml` 을 게임 범위에 건다(`GameFeatureScope::registerCatalog`). */
-        static constexpr const utf8* kDataKind = "MonsterHuntCatalog";
+        /** @brief 데이터 종류 이름입니다. 게임 기능이 팩의 `*.monsterhunt.xml` 을 게임 범위에 건다(`ScopedGameFeature::registerCatalog`). */
+        static constexpr const utf8* kDataKind = "monsterhunt";
         /** @brief 이 에셋 종류의 접미사입니다(종류 표 `AssetTypeRegistry`). 타입 있는 참조 `AssetRef<MonsterHuntCatalog>` 가 접미사로 가른다. */
         static constexpr AssetSuffix kArrAssetSuffix[] = {
             { ".monsterhunt.xml", AssetSuffixRole::Plain },
         };
         /** @brief 이 에셋 종류입니다(등록은 `MonsterHuntCatalog.cpp` 의 줄이 로더를 더한다). 팩의 `*.monsterhunt.xml` 은 경로 규칙으로 가른다. */
-        static constexpr AssetTypeDef kAssetType =
-            AssetTypeDef{ kDataKind, kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} }.withPackDeclaration();
+        static constexpr AssetTypeDesc kAssetType =
+            AssetTypeDesc{ kDataKind, kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} }.withPackDeclaration();
 
         MonsterHuntCatalog();
 
         /** @brief 오일 · 폭탄 약점이 @p items 의 연금술 조각을 든 아이템인지 봅니다. 아닌 것마다 오류 로그를 남기고 false 입니다(판을 열지 않는다). */
-        [[nodiscard]] bool            validateItems( const ItemCatalog& items ) const;
+        [[nodiscard]] bool validateItems( const ItemCatalog& items ) const;
+        /** @brief 변이원 · 직업이 주는 능력치가 모두 판이 읽는 @p listName 안인지 봅니다. 아닌 것마다 오류 로그를 남기고 false 입니다(판을 열지 않는다). */
+        [[nodiscard]] bool            validateStatNames( vector_reference<const utf8* const> listName ) const;
         const MonsterHuntMonsterDef*  findMonster( const hashed_string& id ) const { return _monsterCatalog.find( id ); }
         const MonsterHuntSignDef*     findSign( const hashed_string& id ) const { return _signCatalog.find( id ); }
         const MonsterHuntStatusDef*   findStatus( const hashed_string& id ) const { return _statusCatalog.find( id ); }
         const MonsterHuntMutagenDef*  findMutagen( const hashed_string& id ) const { return _mutagenCatalog.find( id ); }
         const MonsterHuntContractDef* findContract( const hashed_string& id ) const { return _contractCatalog.find( id ); }
+        const MonsterHuntJobDef*      findJob( const hashed_string& id ) const { return _jobCatalog.find( id ); }
+        /** @brief `<Job>` 의 선행 조건을 모은 직업 트리입니다(적은 순서 = 직업 고르기 순서). */
+        const JobTreeRules& getJobTree() const { return _jobTree; }
         /** @brief 스킬의 색을 반환합니다. 정하지 않은 스킬은 빈 이름이며, 어느 변이원과도 맞지 않습니다. */
         hashed_string getSkillColor( const hashed_string& skillID ) const;
 
@@ -394,6 +386,7 @@ namespace sw
         XMLElementReadResult         loadRoot( const XMLCatalogRoot& root, ValidationContext& context );
         [[nodiscard]] bool           loadMonster( const XMLNode& node, ValidationContext& context );
         [[nodiscard]] bool           loadContract( const XMLNode& node, ValidationContext& context );
+        [[nodiscard]] bool           loadJob( const XMLNode& node, ValidationContext& context );
 
     private:
         GameCatalog<MonsterHuntMonsterDef>    _monsterCatalog;
@@ -402,6 +395,8 @@ namespace sw
         GameCatalog<MonsterHuntMutagenDef>    _mutagenCatalog;
         GameCatalog<MonsterHuntContractDef>   _contractCatalog;
         GameCatalog<MonsterHuntSkillColorDef> _skillColorCatalog;
+        GameCatalog<MonsterHuntJobDef>        _jobCatalog;
+        JobTreeRules                          _jobTree;
         vector<MonsterHuntSlotGroupDef>       _listSlotGroup; ///< 읽은 순서(그룹 번호)
         MonsterHuntCombatDef                  _combat;
         MonsterHuntAlchemyRuleDef             _alchemy;

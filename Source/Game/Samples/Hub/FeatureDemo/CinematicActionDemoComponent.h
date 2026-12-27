@@ -1,7 +1,7 @@
 /**
  * @file CinematicActionDemoComponent.h
  * @brief 시네마틱 액션 어드벤처 요소의 시연입니다. 회수 무기 · 처형 · 분노 · 듣기 · 동행 · 장치 · 수집품 · 제작 · 진동을 런타임 규칙에 잇습니다.
- * @details 시나리오: `dev/automation/testbed/action_adventure.scenario.xml`(무대 maps/action_adventure_demo). 조작은 개발 명령 `cine.*` 입니다.
+ * @details 시나리오: `dev/game/automation/gameplay/action_adventure.scenario.xml`(무대 maps/gameplay/action_adventure_demo). 조작은 개발 명령 `cine.*` 입니다.
  */
 #pragma once
 #include "Core/Base/Duration.h"
@@ -18,12 +18,12 @@
 
 #include "Game/Framework/Runtime/Base/GameData/BoundAssetRef.h"
 #include "Game/Framework/Runtime/Base/GameMode/GameModeComponent.h"
-#include "Game/Framework/Runtime/Character/AI/ListenSense.h"
+#include "Game/Framework/Runtime/Character/AI/ListenMode.h"
 #include "Game/Framework/Runtime/Character/Combat/AwakeningGauge.h"
 #include "Game/Framework/Runtime/Character/Combat/FinisherRule.h"
 #include "Game/Framework/Runtime/Character/Combat/Weapon/ReturningWeapon.h"
 #include "Game/Framework/Runtime/Character/Movement/GadgetSlot.h"
-#include "Game/Framework/Runtime/Gameplay/Dialogue/BarkBoard.h"
+#include "Game/Framework/Runtime/Gameplay/Dialogue/BarkState.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/RecipeCatalog.h"
 #include "Game/Framework/Runtime/Gameplay/Progression/CollectibleLog.h"
 
@@ -33,6 +33,7 @@ namespace sw
 {
     class GameObject;
     class GameObjectManager;
+    class InventoryComponent;
 
     /** @brief 재질 하나를 만졌을 때의 진동입니다. */
     REFLECT()
@@ -45,10 +46,7 @@ namespace sw
         PROPERTY()
         AssetRef<HapticEffectDef> _effect{};
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class CinematicActionDemoComponent
      * @brief 씬에 이름으로 놓인 플레이어 · 동행 · 적 · 수집품을 규칙에 잇고 결과를 상태 칸에 적습니다.
@@ -106,6 +104,8 @@ namespace sw
 
     private:
         GameObject* findByName( const hashed_string& name );
+        /** @brief 플레이어의 열린 가방입니다. 플레이어 · 가방이 없거나 열기 전이면 nullptr 입니다. */
+        InventoryComponent* findPlayerBag();
         /** @brief 살아 있는 적 @p enemyName 의 번호입니다. 없으면 `_listHealth` 크기입니다. */
         size_t findLivingEnemy( const hashed_string& enemyName ) const;
         /** @brief 적 @p index 에 피해를 줍니다. 0 이하가 되면 쓰러집니다. */
@@ -146,6 +146,12 @@ namespace sw
         hashed_string _barrelName{};
         PROPERTY( Category = "Actors", DisplayName = "Camera" )
         hashed_string _cameraName{};
+        PROPERTY( Required, Category = "Rules", DisplayName = "Workbench Station", Tooltip = "Station (Recipe station) the workbench stands for when the weapon is modified" )
+        hashed_string _workbenchStation{};
+        PROPERTY( DefaultName, Category = "Camera", DisplayName = "Follow Preset", Tooltip = "Camera preset (*.cameras.xml) while playing" )
+        hashed_string _followPreset{ "follow" };
+        PROPERTY( DefaultName, Category = "Camera", DisplayName = "Finisher Preset", Tooltip = "Camera preset shown during a finisher" )
+        hashed_string _finisherPreset{ "finisher" };
         PROPERTY( Category = "Actors", DisplayName = "Enemies" )
         vector<hashed_string> _listEnemyName{};
         PROPERTY( Category = "Actors", DisplayName = "Collectibles" )
@@ -159,7 +165,7 @@ namespace sw
         PROPERTY( Category = "Rules", DisplayName = "Finisher" )
         FinisherRule _finisherRule{};
         PROPERTY( Category = "Rules", DisplayName = "Listen" )
-        ListenRules _listenRules{};
+        ListenModeRules _listenModeRules{};
         PROPERTY( Category = "Rules", DisplayName = "Gadget" )
         GadgetRules _gadgetRules{};
         PROPERTY( Category = "Rules", DisplayName = "Breath" )
@@ -219,9 +225,9 @@ namespace sw
         PROPERTY( Transient )
         ReturningWeapon _weapon;
         PROPERTY( Transient )
-        BarkBoard _barkBoard;
+        BarkState _barkState;
         PROPERTY( Transient )
-        ListenSense _listenSense;
+        ListenMode _listenMode;
         PROPERTY( Transient )
         GadgetSlot _gadget;
         PROPERTY( Transient )

@@ -43,8 +43,8 @@ namespace sw
             return unexpected( Error{ ErrorKind::Unsupported, "an animated property cannot be a container", path } );
         }
         const PropertyInfo&       leaf         = outProperty._path.getLeafProperty();
-        const ReflectBuiltinIndex builtinIndex = leaf.resolveValueFacts( engine::getSubsystem<TypeRegistry>() )._builtinIndex;
-        const uint8               count        = leaf._bIsBitField == SW_TRUE ? 0 : static_cast<uint8>( ReflectedAnimation::findInterpolatedCount( builtinIndex ) );
+        const ReflectBuiltinIndex builtinIndex = leaf.resolveValueTypes( engine::getSubsystem<TypeRegistry>() )._builtinIndex;
+        const uint8               count        = leaf._bIsBitField == SW_TRUE ? 0 : static_cast<uint8>( AnimatedPropertyUtil::findInterpolatedCount( builtinIndex ) );
         outProperty._kind                      = count > 0 ? UIAnimatedValueKind::Float : UIAnimatedValueKind::Discrete;
         outProperty._componentCount            = count;
         outProperty._builtinIndex              = count > 0 ? builtinIndex : ReflectBuiltinIndex::kNone;
@@ -66,7 +66,7 @@ namespace sw
         const PropertyInfo& leaf = _path.getLeafProperty();
         if ( ValueSerializer::parseTextValue( MutableValueAddress{ &scratch }, leaf._typeName, text, SerializeContext::getDefault( SerializePurpose::Authoring ) ) == false )
             return false;
-        ReflectedAnimation::readComponents( _builtinIndex, _componentCount, &scratch, outValue._arrComponent );
+        AnimatedPropertyUtil::readComponents( _builtinIndex, _componentCount, &scratch, outValue._arrComponent );
         return true;
     }
 
@@ -80,7 +80,7 @@ namespace sw
         if ( pOwner == nullptr )
             return value;
         if ( _kind == UIAnimatedValueKind::Float )
-            ReflectedAnimation::readComponents( _builtinIndex, _componentCount, leaf.getRawPointer( pOwner ), value._arrComponent );
+            AnimatedPropertyUtil::readComponents( _builtinIndex, _componentCount, leaf.getRawPointer( pOwner ), value._arrComponent );
         else
             value._text = PropertySerializer::formatPropertyText( leaf, ObjectAddress{ pOwner }, SerializeContext::getDefault( SerializePurpose::Authoring ) );
         return value;
@@ -97,7 +97,7 @@ namespace sw
         bool bChanged = false;
         if ( _kind == UIAnimatedValueKind::Float )
         {
-            bChanged = ReflectedAnimation::writeComponents( _builtinIndex, _componentCount, leaf.getRawPointer( pOwner ), value._arrComponent );
+            bChanged = AnimatedPropertyUtil::writeComponents( _builtinIndex, _componentCount, leaf.getRawPointer( pOwner ), value._arrComponent );
         }
         else
         {
@@ -114,7 +114,7 @@ namespace sw
         return bChanged;
     }
 
-    float32 evaluateUICurve( BlendCurve curve, float32 normalizedTime )
+    float32 UIAnimatedProperty::evaluateCurve( BlendCurve curve, float32 normalizedTime )
     {
         BlendCurveDef curveDef{};
         curveDef._curve    = curve;

@@ -72,7 +72,7 @@ namespace sw::editor
 
     void EditorDebugHUDViewModel::followSelection()
     {
-        const EditorSelectionSubsystem& selection = editor::getMainSceneSelection();
+        const EditorSelectionSubsystem& selection = editor::EditorFocusUtil::getMainSceneSelection();
         if ( selection.getRevision() == _followedSelectionRevision )
             return;
         _followedSelectionRevision        = selection.getRevision();

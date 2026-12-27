@@ -16,9 +16,9 @@
 #include "Core/Subsystem/SubsystemSlot.h"
 
 #include "Engine/Base/EngineSubsystemHost.h"
-#include "Engine/Diagnostics/Telemetry/ConsentLink.h"
+#include "Engine/Diagnostics/Telemetry/ConsentSettingListener.h"
 
-#include "Foundation/Reflection/ReflectionEnumMacros.h"
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {
@@ -36,7 +36,7 @@ namespace sw
         Local = 0, ///< 묶음만 만들어 기계 안에 둔다(기본)
         Ask,       ///< 묶음마다 "보낼까요?" — 게임 UI 가 `decide` 로 답한다
         Send,      ///< 묶자마자 보낼 줄에 세운다
-        Count      ///< 값이 아니다 — 열거자 수(이름 표가 이 수와 다르면 컴파일이 멈춘다)
+        Count,     ///< 값이 아니다 — 열거자 수(이름 표가 이 수와 다르면 컴파일이 멈춘다)
     };
 
     /** @brief 묶음 하나의 상태(매니페스트의 `state`)입니다. */
@@ -48,7 +48,7 @@ namespace sw
         Queued,           ///< 보낼 줄 — 보고 프로세스가 올린다
         Sent,             ///< 받는 쪽이 받았다
         Declined,         ///< 플레이어가 보내지 않기로 했다
-        Count             ///< 값이 아니다 — 열거자 수
+        Count,            ///< 값이 아니다 — 열거자 수
     };
 
     SW_API const utf8* toString( CrashReportConsent consent );
@@ -67,10 +67,62 @@ namespace sw
         uint32           _attempts{ 0 };
         CrashReportState _state{ CrashReportState::Local };
     };
-} // namespace sw
 
-namespace sw
-{
+    /** @brief 매니페스트 `files` 의 원소 하나입니다. */
+    REFLECT()
+    struct CrashReportFileEntry
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Required, Name = "name" )
+        string _name;
+        PROPERTY( Name = "bytes" )
+        uint64 _bytes{ 0 };
+    };
+
+    /**
+     * @brief 묶음의 매니페스트(`manifest.json`) 스키마입니다. 파이썬 도구도 같은 키로 읽고 쓴다(`CrashReportManifestKey`).
+     * @details 보고 프로세스는 엔진 없이 읽으므로(`ScopedStartupTypeRegistry`) 칸은 내장 형식뿐이다. 객체 · 배열 칸은 원문(`RawJSON`)이고, 모르는 상태 이름은 Local 로 본다.
+     */
+    REFLECT()
+    struct CrashReportManifest
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Name = "schema" )
+        uint32 _schema{ 1 };
+        PROPERTY( Required, Name = "session" )
+        string _session;
+        PROPERTY( Required, Name = "crashTime" )
+        uint64 _crashTime{ 0 }; ///< 크래시 파일 시각(초)
+        PROPERTY( Name = "bundledBy" )
+        string _bundledBy; ///< 묶은 실행의 세션
+        PROPERTY( Name = "context", RawJSON )
+        string _context; ///< 컨텍스트 파일의 `키 : 값` 줄
+        PROPERTY( Name = "reason" )
+        string _reason;
+        PROPERTY( Name = "buildID" )
+        string _buildID;
+        PROPERTY( Name = "build" )
+        string _build;
+        PROPERTY( Name = "platform" )
+        string _platform;
+        PROPERTY( Name = "rhi" )
+        string _rhi;
+        PROPERTY( Name = "gpu" )
+        string _gpu;
+        PROPERTY( Name = "system", RawJSON )
+        string _system; ///< 묶은 기계의 사양
+        PROPERTY( Name = "files", RawJSON )
+        string _files; ///< 묶은 파일(`CrashReportFileEntry` 배열)
+        PROPERTY( Name = "breadcrumbCount" )
+        uint32 _breadcrumbCount{ 0 };
+        PROPERTY( Required, Name = "attempts" )
+        uint32 _attempts{ 0 };
+        PROPERTY( Name = "state" )
+        string _state; ///< `toString( CrashReportState )`
+    };
+
     /**
      * @class CrashReportSubsystem
      * @brief 엔진 서비스입니다(`game::findSubsystem<CrashReportSubsystem>()`). 클라이언트는 `CrashReportStartupSubsystem`, 전용 서버는 `ServerApp` 이 세우고 지난 크래시를 묶습니다.
@@ -84,16 +136,15 @@ namespace sw
     {
     public:
         /** @brief 서브시스템 이름입니다. 초기화 · 종료할 것이 없고 수명(서비스 범위 — 엔진 범위보다 먼저 서고 나중에 사라진다)만 컬렉션이 정한다. */
-        SW_SUBSYSTEM_NAME( "CrashReport" );
+        SW_SUBSYSTEM_NAME( "CrashReport", MemoryTag::EngineMisc );
 
         static constexpr const utf8* kConsentSettingID = "telemetry.crashReports";
         /** @brief 보고 프로세스를 띄우는 명령줄 키입니다 — `ArgumentList.xxx` 의 CRASH_REPORTER 철자(`-crash-reporter=<폴더>`). */
         static constexpr const utf8* kReporterArgument   = "-crash-reporter";
         static constexpr const utf8* kManifestFileName   = "manifest.json";
         static constexpr const utf8* kReportFolderPrefix = "crash_";
-        static constexpr const utf8* kReportsFolderName  = "CrashReports"; ///< 로그 폴더(Saved/Logs) 옆의 묶음 폴더 이름
-        static constexpr uint32      kMaxAttempts        = 3;              ///< 보고 프로세스가 묶음 하나를 올려 보는 횟수 상한
-        static constexpr uint32      kMaxReports         = 10;             ///< 남겨 두는 묶음 수
+        static constexpr uint32      kMaxAttempts        = 3;  ///< 보고 프로세스가 묶음 하나를 올려 보는 횟수 상한
+        static constexpr uint32      kMaxReports         = 10; ///< 남겨 두는 묶음 수
         static constexpr uint64      kMaxLogBytes        = uint64{ 512 } * 1024u;
         static constexpr uint64      kMaxTextFileBytes   = uint64{ 1024 } * 1024u; ///< 컨텍스트 · 빵부스러기 · 매니페스트 읽기 상한(지난 실행이 쓴 디스크 글이다)
 
@@ -112,7 +163,7 @@ namespace sw
         void               setConsent( CrashReportConsent consent );
         CrashReportConsent getConsent() const { return _consent; }
         /** @brief 사용자 설정 `kConsentSettingID` 를 동의로 씁니다 — 지금 값을 읽고, 적용 · 되돌리기 · 로드 통보마다 다시 읽습니다. */
-        void linkConsentSetting( UserSettingsSubsystem& settings ) { _consentLink.link( settings ); }
+        void linkConsentSetting( UserSettingsSubsystem& settings ) { _consentSettingListener.link( settings ); }
 
         /** @brief 지난 실행의 크래시를 묶습니다(원본은 매니페스트를 쓴 뒤에 지운다). 새로 만든 묶음 수입니다. */
         uint32 collectNewCrashes();
@@ -146,13 +197,13 @@ namespace sw
         void               enforceReportCap();
 
     private:
-        AbsolutePath                    _crashFolder;
-        AbsolutePath                    _reportsFolder;
-        string                          _currentSessionID;
-        AbsolutePath                    _reporterExecutable;
-        ConsentLink<CrashReportConsent> _consentLink; ///< 동의 설정 `kConsentSettingID` → `setConsent`(`linkConsentSetting` ~ `shutdown`)
-        CrashReportConsent              _consent;
-        uint8                           _bInitialized;
+        AbsolutePath                               _crashFolder;
+        AbsolutePath                               _reportsFolder;
+        string                                     _currentSessionID;
+        AbsolutePath                               _reporterExecutable;
+        ConsentSettingListener<CrashReportConsent> _consentSettingListener; ///< 동의 설정 `kConsentSettingID` → `setConsent`(`linkConsentSetting` ~ `shutdown`)
+        CrashReportConsent                         _consent;
+        uint8                                      _bInitialized;
 
         SW_SUBSYSTEM_SLOT( CrashReportSubsystem, Required, GameVisible );
     };
@@ -167,7 +218,7 @@ namespace sw
     class SW_API CrashReportStartupSubsystem final : public Subsystem
     {
     public:
-        SW_SUBSYSTEM_NAME( "CrashReportStartup" );
+        SW_SUBSYSTEM_NAME( "CrashReportStartup", MemoryTag::EngineMisc );
 
         SubsystemInitResult     initializeSubsystem() override;
         void                    shutdownSubsystem() override;
@@ -176,7 +227,7 @@ namespace sw
         SubsystemHostMask getSubsystemHost() const override { return EngineSubsystemHost::kClient; }
 
         /**
-         * @brief 클라이언트 시동 본문입니다. @p crashFolder 옆 `CrashReportSubsystem::kReportsFolderName` 을 묶음 폴더로 세우고, 동의를 @p settings 에 묶고,
+         * @brief 클라이언트 시동 본문입니다. @p crashFolder 옆 `constant::path::kCrashesFolder` 을 묶음 폴더로 세우고, 동의를 @p settings 에 묶고,
          *        지난 크래시를 묶고, 보낼 것이 있으면 @p reporterExecutable 로 보고 프로세스를 띄웁니다(비면 띄우지 않는다).
          * @return 새로 묶은 수입니다. @p crashFolder 가 비면(크래시 파일을 쓰지 않는 실행) 아무것도 하지 않고 0 이다.
          */

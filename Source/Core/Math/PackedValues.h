@@ -106,7 +106,7 @@ namespace sw
         /** @brief 비트 패턴입니다. */
         [[nodiscard]] constexpr uint16 getBits() const noexcept { return _bits; }
         /** @brief NaN 인가(지수가 모두 1 이고 가수가 0 이 아님). */
-        [[nodiscard]] constexpr bool isNaN() const noexcept
+        [[nodiscard]] constexpr bool isNan() const noexcept
         {
             const uint32 bits = _bits;
             return ( bits & kExponentMask ) == kExponentMask && ( bits & kMantissaMask ) != 0;
@@ -159,17 +159,11 @@ namespace sw
             return bRoundUp ? truncated + 1u : truncated;
         }
     };
-} // namespace sw
 
-namespace sw
-{
     // CPU · GPU 구조체 미러에 쓰이므로 크기 · 정렬을 못 박는다(패딩 없음, 비트 복사 가능). 묶음(half2 · half3 · half4)은 `NormalizedVector` 뒤에 있다.
     static_assert( sizeof( half ) == 2 && alignof( half ) == 2, "half 는 2 바이트다" );
     static_assert( std::is_trivially_copyable_v<half> && std::is_standard_layout_v<half>, "half 는 비트 복사가 가능해야 한다" );
-} // namespace sw
 
-namespace sw
-{
     /**
      * @struct NormalizedMath
      * @brief 정규화 정수의 양자화 한 걸음입니다. `unorm` · `snorm` · `RGB10A2` 가 같은 반올림을 쓰도록 한 곳에 둡니다.
@@ -204,10 +198,7 @@ namespace sw
             return 0;
         }
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @struct unorm
      * @brief 부호 없는 정수 @p TStorage 에 [0, 1] 을 담는 값입니다(`unorm8` · `unorm16`).
@@ -239,10 +230,7 @@ namespace sw
         /** @brief 정수 값입니다. */
         [[nodiscard]] constexpr TStorage getRaw() const noexcept { return _value; }
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @struct snorm
      * @brief 부호 있는 정수 @p TStorage 에 [-1, 1] 을 담는 값입니다(`snorm8` · `snorm16`). 0 이 정확히 0 입니다.
@@ -278,10 +266,7 @@ namespace sw
         /** @brief 정수 값입니다. */
         [[nodiscard]] constexpr TStorage getRaw() const noexcept { return _value; }
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @struct NormalizedVector
      * @brief 같은 저장 스칼라(정규화 정수 · `half`) @p kCount 개의 묶음입니다(`unorm8x4` · `half4` 등). 성분 순서는 x, y, z, w(색이면 r, g, b, a)이고 메모리에 그 순서로 놓입니다.
@@ -385,10 +370,7 @@ namespace sw
     static_assert( sizeof( snorm16x4 ) == 8 && alignof( snorm16x4 ) == 2, "snorm16x4 는 8 바이트다" );
     static_assert( std::is_trivially_copyable_v<unorm8x4> && std::is_standard_layout_v<unorm8x4>, "unorm8x4 는 비트 복사가 가능해야 한다" );
     static_assert( std::is_trivially_copyable_v<snorm16x4> && std::is_standard_layout_v<snorm16x4>, "snorm16x4 는 비트 복사가 가능해야 한다" );
-} // namespace sw
 
-namespace sw
-{
     /**
      * @struct OctahedralNormal
      * @brief 옥타헤드럴 좌표 둘(`_u`, `_v`)입니다. 메모리에서 `snorm16x2`(DXGI `R16G16_SNORM`)와 같은 배치라 GPU 가 그대로 `float2` 로 풉니다.
@@ -445,7 +427,7 @@ namespace sw
                 normal._x             = foldedX;
                 normal._y             = foldedY;
             }
-            return normal.normalize();
+            return normal.normalized();
         }
 
     private:
@@ -457,10 +439,7 @@ namespace sw
     static_assert( sizeof( OctahedralNormal ) == 4 && alignof( OctahedralNormal ) == 2, "OctahedralNormal 은 snorm16 두 개, 4 바이트다" );
     static_assert( sizeof( OctahedralNormal ) == sizeof( snorm16x2 ), "R16G16_SNORM 과 같은 크기다" );
     static_assert( std::is_trivially_copyable_v<OctahedralNormal> && std::is_standard_layout_v<OctahedralNormal>, "OctahedralNormal 은 비트 복사가 가능해야 한다" );
-} // namespace sw
 
-namespace sw
-{
     /**
      * @struct RGB10A2
      * @brief R · G · B 각 10 비트와 A 2 비트의 unorm 묶음입니다.
@@ -526,14 +505,11 @@ namespace sw
     // CPU · GPU 구조체 미러에 쓰이므로 크기 · 정렬을 못 박는다(`R10G10B10A2_UNORM` 과 같은 4 바이트, 패딩 없음).
     static_assert( sizeof( RGB10A2 ) == 4 && alignof( RGB10A2 ) == 4, "RGB10A2 는 uint32 하나, 4 바이트다" );
     static_assert( std::is_trivially_copyable_v<RGB10A2> && std::is_standard_layout_v<RGB10A2>, "RGB10A2 는 비트 복사가 가능해야 한다" );
-} // namespace sw
 
-namespace sw
-{
     /**
      * @struct PackUtil
      * @brief 32 비트 단어 하나와 실수 묶음 사이의 패킹입니다(셰이더 `pack.hlsli` 의 `PackUtil` 짝). GPU 구조체 · 버퍼 단어를 CPU 에서 만들고 읽을 때 씁니다.
-     * @details 셰이더 `Content/engine/shaders/pack.hlsli` 의 `PackUtil` 과 이름 · 인자 순서 · 비트 배치가 같습니다. 한쪽을 고치면 다른 쪽도 고칩니다.
+     * @details 셰이더 `Content/engine/resource/shaders/common/pack.hlsli` 의 `PackUtil` 과 이름 · 인자 순서 · 비트 배치가 같습니다. 한쪽을 고치면 다른 쪽도 고칩니다.
      *          단어 안 순서는 모두 x(첫 성분)가 아래 비트입니다(DXGI R8G8B8A8 · R16G16 · R10G10B10A2 · R9G9B9E5 와 같은 배치, 리틀 엔디언 메모리의 바이트 순서).
      *          성분 하나의 양자화는 위의 저장 타입(`unorm` · `snorm` · `half` · `RGB10A2`)이 정본이고, 이 도우미는 그것을 단어로 묶기만 합니다.
      *          상용 엔진의 대응: 언리얼 `BitPacking.ush` · `PackUnitVector` 와 C++ `FPackedNormal` 짝, DirectXMath `XMConvertFloatToHalf`.
@@ -685,10 +661,7 @@ namespace sw
             return MathUtil::floorToIntClamped<uint32>( value / scale + 0.5f, 0u, kRGB9E5MantissaMask );
         }
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 압축 타입 값 하나의 실수 성분입니다. 쓰는 성분은 앞쪽 `kComponentCount` 개이고 나머지는 0 입니다.
      * @details 압축 타입을 실수 성분 묶음으로 푸는 정의는 `PackedValueTraits<T>` 한 곳입니다. 리플렉션 · 직렬화 · 에디터 인스펙터가 압축 타입을 값으로 다루는
@@ -718,19 +691,13 @@ namespace sw
         template <typename T>
         [[nodiscard]] constexpr bool isInRange() const noexcept;
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 압축 타입 @p T 의 성분 규칙입니다. 압축 타입마다 특수화하고, 아닌 타입은 비어 있습니다. */
     template <typename T>
     struct PackedValueTraits
     {
     };
-} // namespace sw
 
-namespace sw
-{
     template <typename T, typename = void>
     struct IsPackedValue : std::false_type
     {
@@ -744,10 +711,7 @@ namespace sw
     /** @brief @p T 가 `PackedValueTraits` 특수화를 가진 압축 타입인지입니다. */
     template <typename T>
     inline constexpr bool kIsPackedValue = IsPackedValue<T>::value;
-} // namespace sw
 
-namespace sw
-{
     /** @brief 성분이 하나인 압축 타입(`half` · `unorm` · `snorm`)의 공통 풀이입니다. 범위는 특수화가 채웁니다. */
     template <typename T>
     struct PackedScalarTraits
@@ -786,10 +750,7 @@ namespace sw
         static constexpr float32 kRangeMax  = 1.0f;
         static constexpr float32 kDragSpeed = 0.005f;
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 저장 스칼라 묶음(`unorm8x4` · `snorm16x2` · `half4` …)입니다. 성분은 메모리 순서이고 범위는 성분 하나의 범위입니다. */
     template <typename TScalar, uint32 kCount>
     struct PackedValueTraits<NormalizedVector<TScalar, kCount>>
@@ -869,10 +830,7 @@ namespace sw
             return RGB10A2::fromFloat4( float4{ floats._arrValue[0], floats._arrValue[1], floats._arrValue[2], floats._arrValue[3] } );
         }
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 라디안 각의 바깥 표현은 도 하나입니다(`Radians.h`). 범위는 데이터 오타(라디안을 도 칸에 적음 등)가 아니라 float32 를 지키는 넉넉한 경계입니다.
      * @details `toFloats` 는 1 자리부터 `kMaxDecimalDigits` 자리까지 늘려 가며 같은 라디안으로 돌아오는 첫 십진수를 고른다 — 단순히 float32 로 자르면 `2.5` 도가 `2.4999998` 로 저장됐다.
@@ -896,11 +854,11 @@ namespace sw
             const bool bSearchShort = MathUtil::isFinite( degrees ) && degrees != 0.0;
             if ( bSearchShort == false )
                 return result;
-            const float64 magnitude = std::floor( std::log10( std::fabs( degrees ) ) );
+            const float64 magnitude = MathUtil::floor( std::log10( MathUtil::abs( degrees ) ) );
             for ( int32 digits = 1; digits <= kMaxDecimalDigits; ++digits )
             {
-                const float64 scale     = std::pow( kDecimalBase, static_cast<float64>( digits - 1 ) - magnitude );
-                const float32 candidate = static_cast<float32>( std::round( degrees * scale ) / scale );
+                const float64 scale     = MathUtil::pow( kDecimalBase, static_cast<float64>( digits - 1 ) - magnitude );
+                const float32 candidate = static_cast<float32>( MathUtil::round( degrees * scale ) / scale );
                 if ( Radians::fromDegrees( candidate ) == value )
                 {
                     result._arrValue[0] = candidate;
@@ -961,10 +919,7 @@ namespace sw
             return int2{ static_cast<int32>( floats._arrValue[0] ), static_cast<int32>( floats._arrValue[1] ) };
         }
     };
-} // namespace sw
 
-namespace sw
-{
     template <typename T, typename = void>
     struct HasIntegerPackedComponents : std::false_type
     {
@@ -973,10 +928,7 @@ namespace sw
     struct HasIntegerPackedComponents<T, std::void_t<decltype( PackedValueTraits<T>::kIntegerComponents )>> : std::bool_constant<PackedValueTraits<T>::kIntegerComponents>
     {
     };
-} // namespace sw
 
-namespace sw
-{
     template <typename T>
     constexpr bool PackedFloats::isInRange() const noexcept
     {

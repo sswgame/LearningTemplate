@@ -58,10 +58,7 @@ namespace sw
         string _symbol{};             ///< 화면에 쓰는 기호(`₩`)
         uint8  _minorDigitCount{ 2 }; ///< 소수 자리 수(KRW · JPY 0, USD · EUR 2). 표의 `digits` 는 필수다
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief CLDR 복수형 범주입니다. 이름은 ICU MessageFormat 의 키워드(`zero`, `one`, `two`, `few`, `many`, `other`)와 같습니다. */
     ENUM()
     enum class PluralCategory : uint8
@@ -72,7 +69,7 @@ namespace sw
         Few,
         Many,
         Other,
-        Count
+        Count,
     };
 
     /** @brief 의사 로컬라이제이션 방식입니다(`*.cultures.xml` 의 `_pseudoMode`). */
@@ -81,12 +78,9 @@ namespace sw
     {
         None = 0,
         Accented, ///< 악센트를 붙이고 길이를 늘리고 괄호로 감쌉니다. 잘림과 하드코딩 텍스트를 찾는 용도입니다(`qps-ploc`).
-        Mirrored  ///< 위 처리에 더해 오른쪽에서 왼쪽 표시 문자로 감쌉니다. RTL 배치를 확인하는 용도입니다(`qps-plocm`).
+        Mirrored, ///< 위 처리에 더해 오른쪽에서 왼쪽 표시 문자로 감쌉니다. RTL 배치를 확인하는 용도입니다(`qps-plocm`).
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 날짜와 시각 값입니다(달력은 그레고리력입니다).
      * @details 값은 받은 그대로 쓰고 시간대 변환은 하지 않습니다. 시간대가 필요하면 `TimeZoneInfo::convertUnixMilliseconds` 가 UTC 시각을 그 시간대의 값으로 바꾸고
@@ -103,10 +97,7 @@ namespace sw
         uint8 _second{ 0 };
         bool  _bZoned{ false };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 날짜 패턴 묶음(CLDR dateFormats 의 short · medium · long)입니다. 물려받을 때 적은 스타일만 덮는다(상속 규칙 표의 구조체 칸). */
     REFLECT()
     struct SW_API CultureDatePatternSet
@@ -132,15 +123,12 @@ namespace sw
         PROPERTY( Required )
         string _medium;
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @struct CultureInfo
      * @brief 문화권 하나의 형식 데이터입니다. 표의 `<CultureInfo>` 한 장을 부모(`_base`)와 합친 뒤 리플렉션 XML 직렬화로 읽은 값입니다.
      * @details 이 구조체의 `PROPERTY` 가 곧 스키마다 — 칸 목록을 파서가 따로 알지 않는다. 부모 병합은 카탈로그 항목 상속(`DataCatalogInheritance`,
-     *          규칙 줄은 `datacataloginheritance.xml` 의 `CultureTable`)이 읽기 전에 끝내므로, 읽는 쪽에는 부모가 없다. 그래서 `Required` 가
+     *          규칙 줄은 `data_catalog_inheritance.xml` 의 `CultureTable`)이 읽기 전에 끝내므로, 읽는 쪽에는 부모가 없다. 그래서 `Required` 가
      *          "사슬의 뿌리가 꼭 적는 칸" 이다(자식은 뿌리에서 물려받아 늘 채워진다). 생성자의 초기값은 표 밖에서 만드는 `CultureInfo{}`(불변 문화권)의 값이고,
      *          표 읽기는 그 값으로 빈 칸을 메우지 않는다(필수 칸이 빠지면 오류).
      *          복수형 규칙은 범주 키워드 → CLDR 규칙 글의 맵으로 읽고 `PluralRuleSet` 으로 컴파일한다(`_pluralRuleSet`).
@@ -180,7 +168,7 @@ namespace sw
         PROPERTY()
         vector<string> _listDayPeriod{}; ///< 2 개(오전, 오후)이며 `a` 에 씁니다.
         PROPERTY()
-        vector<string> _listFont{}; ///< 폰트 대체 목록입니다(패밀리 이름이며 앞이 우선). UI 폰트 렌더러가 읽습니다.
+        vector<string> _listFont{}; ///< 폰트 대체 목록입니다(패밀리 이름이며 앞이 우선). 카탈로그 기본 패밀리를 적으면 그 자리에 오고, 적지 않으면 기본 패밀리가 맨 앞입니다(`FontFallbackChain`).
         PROPERTY( Required, Tooltip = "Plural category keyword -> CLDR rule text with its samples (empty when every number is other)" )
         map<string, string> _pluralRules{};
         PROPERTY( Tooltip = "Ordinal category keyword -> CLDR rule text with its samples" )
@@ -236,10 +224,7 @@ namespace sw
         /** @brief ASCII 숫자열을 세 자리마다 이 문화권의 구분 기호로 나누고, 이 문화권의 숫자 글자로 붙입니다. */
         void appendGroupedDigits( string& inoutText, string_view asciiDigits ) const;
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class CultureTable
      * @brief 문화권 테이블(`*.cultures.xml`)입니다. 문화권은 카탈로그 항목이라 `_base` 로 부모를 가리키고 적은 칸만 덮으며, 지역이 붙은 코드(`ko_kr`)는 없으면 언어(`ko`)로 찾습니다.
@@ -270,7 +255,7 @@ namespace sw
             { kExtension, AssetSuffixRole::Plain },
         };
         /** @brief 이 에셋 종류입니다(등록은 `CultureInfo.cpp` 의 `SW_ASSET_TYPE`). 판 1 은 문화권을 리플렉션 원소 · `_base` 상속으로 적는다. */
-        static constexpr AssetTypeDef kAssetType{ "CultureTable", kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} };
+        static constexpr AssetTypeDesc kAssetType{ "CultureTable", kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} };
 
         /** @brief 언어 코드의 정규 표기입니다. 소문자로 쓰고 `-` 는 `_` 로 바꿉니다(`ko-KR` → `ko_kr`). */
         static string normalizeCode( string_view code );

@@ -74,7 +74,7 @@ namespace sw
     {
     }
 
-    void AttributeSet::postGameplayEffectExecute( const AttributeModCallbackData& /*data*/ )
+    void AttributeSet::postEffectExecute( const AttributeModCallbackData& /*data*/ )
     {
     }
 

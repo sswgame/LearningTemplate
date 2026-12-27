@@ -2,7 +2,7 @@
  * @file ScopedScratchPack.h
  * @brief 임시 콘텐츠 도메인(`ScopedScratchDomain`)을 팩 하나로 쓰는 테스트 픽스처입니다. 도메인 매니페스트에 데이터 줄을 쓰고 그 GUID 를 색인 사본에 적습니다.
  * @details 만들 때 지금 색인의 사본을 걸고 소멸자가 원래 색인으로 되돌린다. 중간 REQUIRE 로 케이스가 멈춰도 사본이나 빈 색인이 다음 케이스로 남지 않는다.
- *          종류 표(`IAssetKindSource`)는 도메인을 뗄 때 디스크 도메인 세대가 올라 다시 지어진다. 언리얼 자동화가 임시 마운트 지점과 레지스트리 항목을 함께 등록 · 해제하는 자리다.
+ *          종류 표(`IAssetTypeSource`)는 도메인을 뗄 때 디스크 도메인 세대가 올라 다시 지어진다. 언리얼 자동화가 임시 마운트 지점과 레지스트리 항목을 함께 등록 · 해제하는 자리다.
  */
 #pragma once
 #include "Core/Base/Constants.h"
@@ -12,7 +12,7 @@
 #include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Data/Content/AssetGUID.h"
 #include "Engine/Data/Content/AssetIndex.h"
-#include "Engine/Data/Content/IAssetKindSource.h"
+#include "Engine/Data/Content/IAssetTypeSource.h"
 
 #include "Unit/Engine/Data/Content/ScopedAssetIndex.h"
 #include "Unit/Engine/Data/Content/ScopedScratchDomain.h"
@@ -64,7 +64,7 @@ namespace sw::test
             manifestName.appendFormat( "%#.pack.xml", ScopedScratchDomain::kDomain );
             if ( FileUtil::writeFile( _domain.makeDiskPath( manifestName.view() ), manifest.view() ).has_value() == false )
                 return false;
-            engine::getSubsystem<IAssetKindSource>().invalidate(); // 붙인 뒤 매니페스트를 새로 썼다
+            engine::getSubsystem<IAssetTypeSource>().invalidate(); // 붙인 뒤 매니페스트를 새로 썼다
             return true;
         }
 

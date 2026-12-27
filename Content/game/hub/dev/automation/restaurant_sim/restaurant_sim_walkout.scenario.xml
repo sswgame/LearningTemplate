@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  식당 경영 — 첫날은 예약을 몰아 받아 기다리다 떠나는 손님을, 둘째 날은 지불 의사를 넘는 값에 그냥 나가는 손님을 본다.
+  첫날: 예약 40 명이 2 초(20 분) 안에 온다. 서버 하나가 손님마다 3 분(나르기 2 · 계산 1)을 쓰니 한 시간에 스무 명을 넘지 못하고, 인내 40 분이 지난 나머지가 떠난다(한 명에 평판 -15).
+  둘째 날: 요리값을 네 단계(+16) 올려 56 · 64 — 두 요리 모두 지불 의사 1.3 배(52 · 62.4)를 넘는다. 재료가 있어도 시키지 않는다. 기다린 것이 아니므로 떠난 손님(WalkoutCount)으로는 세지 않는다.
+  마지막 남은 요리사 · 서버는 내보낼 수 없어(RestaurantGameModeComponent::submitFire) 직원을 비우는 대신 손님을 몰아 넣는다.
+  실행: ctest -R Scenario.hub
+-->
+<Scenario name="game.restaurant_sim.restaurant_sim_walkout" fixedDelta="0.0166667" timeoutFrames="6000" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+	<Launch variable="gv_firstMinigame" value="restaurantsim"/>
+	<Variable name="gv_hubAutoPlay" value="0"/>
+	<WaitUntil watch="Restaurant.Gold" equals="200" timeoutFrames="120"/>
+	<Expect watch="Restaurant.Reputation" equals="50"/>
+	<AdvanceSimulation frames="1"/>
+	<Action name="Restaurant.Buy"/>
+	<WaitUntil watch="Restaurant.Gold" equals="150" timeoutFrames="30"/>
+	<ActionAxis name="Move" x="1" holdTime="0.2"/>
+	<AdvanceSimulation frames="20"/> <!-- 줄이 하나 옮는 시간(시간이 내용) -->
+	<Action name="Restaurant.Buy"/>
+	<WaitUntil watch="Restaurant.Gold" equals="70" timeoutFrames="30"/>
+	<Action name="Restaurant.Open"/>
+	<WaitUntil watch="Restaurant.Phase" is="Open" timeoutFrames="30"/>
+	<Action name="Restaurant.Reserve" count="40" interval="3"/>
+	<WaitUntil watch="Restaurant.ArrivalCount" atLeast="40" timeoutFrames="180"/>
+	<WaitUntil watch="Restaurant.WalkoutCount" atLeast="15" timeoutFrames="600"/>
+	<Expect watch="Restaurant.Reputation" atMost="49"/>
+	<WaitUntil watch="Restaurant.Phase" is="Closed" timeoutFrames="1500"/>
+	<Expect watch="Restaurant.Served" atLeast="1"/>
+	<!-- 둘째 날 — 값을 올린다(고른 줄은 생선이다) -->
+	<AdvanceSimulation frames="1"/>
+	<Action name="Restaurant.Open"/>
+	<WaitUntil watch="Restaurant.Day" equals="2" timeoutFrames="30"/>
+	<Action name="Restaurant.Buy"/>
+	<Action name="Restaurant.PriceUp" count="4" interval="3"/>
+	<AdvanceSimulation frames="20"/> <!-- 네 번을 다 누르는 시간(시간이 내용) -->
+	<ExpectLog id="Restaurant.Bought" count="3"/>
+	<AdvanceSimulation frames="1"/>
+	<ActionAxis name="Move" x="1" holdTime="0.2"/>
+	<AdvanceSimulation frames="20"/> <!-- 국수 줄로 돌아오는 시간(시간이 내용) -->
+	<Action name="Restaurant.PriceUp" count="4" interval="3"/>
+	<WaitUntil watch="Restaurant.MenuPrice" equals="56" timeoutFrames="60"/>
+	<Action name="Restaurant.Open"/>
+	<WaitUntil watch="Restaurant.Phase" is="Open" timeoutFrames="30"/>
+	<WaitUntil watch="Restaurant.Phase" is="Closed" timeoutFrames="1500"/>
+	<Expect watch="Restaurant.NoChoiceCount" atLeast="3"/>
+	<Store watch="Restaurant.ArrivalCount" as="arrivals"/>
+	<Expect watch="Restaurant.NoChoiceCount" sameAs="arrivals"/>
+	<Expect watch="Restaurant.WalkoutCount" equals="0"/>
+	<Expect watch="Restaurant.Served" equals="0"/>
+	<Pass/>
+</Scenario>

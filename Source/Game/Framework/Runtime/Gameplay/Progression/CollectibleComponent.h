@@ -15,7 +15,7 @@
 namespace sw
 {
     class GameObjectManager;
-    struct AdventureTome;
+    struct CollectionCodex;
 
     /**
      * @class CollectibleComponent
@@ -36,7 +36,7 @@ namespace sw
         void onBeginPlay() override;
 
         /** @brief 씬의 @p regionStatID 지역 수집품을 모두 담습니다. */
-        static void gatherRegion( GameObjectManager& manager, const hashed_string& regionStatID, AdventureTome& outTome );
+        static void collectRegion( GameObjectManager& manager, const hashed_string& regionStatID, CollectionCodex& outTome );
 
     protected:
         /** @brief 처음 닿으면 도감에 적고 저장한 뒤 자막을 냅니다. */

@@ -29,7 +29,7 @@ namespace sw
      * @brief 웹의 스트림 전송 — 브라우저에는 원시 TCP 가 없어 연결 하나를 WebSocket(이진 프레임) 하나로 연다. 서버는 같은 리슨에서 `WebSocketAcceptTransport` 가 받는다.
      * @details Emscripten `emscripten/websocket.h`(-lwebsocket.js)를 쓴다. 소켓은 늘 브라우저 메인 스레드에 있고(라이브러리가 그렇게 만든다 — 다른 스레드의 호출은 메인으로
      *          동기 위임된다), 콜백도 메인 런타임 스레드로 받는다 — 메인 루프가 프레임마다 브라우저에 돌려주므로 그 사이에 온다. 그래서 I/O 스레드를 두지 않는다(`pollIO` 는 다시 연 연결의 든 바이트만 넘긴다).
-     *          연결 주소는 `<ws|wss>://<이름 또는 숫자 주소>:<포트>/` 다. https 페이지는 혼합 콘텐츠라 `wss://` 만 열 수 있고(TLS 는 서버 앞의 종단 프록시가 푼다, `deploy/haproxy/web-tls.cfg`),
+     *          연결 주소는 `<ws|wss>://<이름 또는 숫자 주소>:<포트>/` 다. https 페이지는 혼합 콘텐츠라 `wss://` 만 열 수 있고(TLS 는 서버 앞의 종단 프록시가 푼다),
      *          인증서는 이름으로 확인하므로 주소를 만든 이름(`PlatformSocketUtil::resolveAddress` — Emscripten 은 이름마다 가짜 주소를 준다)을 되찾아 쓴다.
      *          `connect` 는 아무 스레드에서나 부른다. 만들기부터 칸 등록까지 메인 런타임 스레드에서 한 번에 한다(그 사이 브라우저 이벤트가 끼지 않는다). 할 수 없는 것: 리슨(브라우저는 받지 못한다 — false). 읽기 멈춤은 브라우저 WebSocket 에 흐름 제어가 없어
      *          전송이 받은 바이트를 들고 있다가 다시 열면 `pollIO` 가 넘긴다(`StreamReceiveHold`, 상한 `_maxHeldReceiveBytes` 를 넘으면 닫는다).
@@ -60,7 +60,7 @@ namespace sw
 
         /**
          * @brief 주소의 호스트 글입니다 — 이름을 푼 가짜 주소면 그 이름, 아니면 숫자 주소입니다.
-         * @details Emscripten 은 이름을 풀지 못해 이름마다 172.29.x.x 를 주고 `getnameinfo` 로 되찾게 한다(6.0.13 `src/lib/libcore.js` 의 `$DNS`). 숫자 주소는 `NI_NAMEREQD` 가 실패로 알린다.
+         * @details Emscripten 은 이름을 풀지 못해 이름마다 172.29.x.x 를 주고 `getnameinfo` 로 되찾게 한다(7.0.5 `src/lib/libcore.js` 의 `$DNS`). 숫자 주소는 `NI_NAMEREQD` 가 실패로 알린다.
          *          호스트 이름은 버퍼보다 길 수 있다(`NI_MAXHOST`). 잘린 주소로 다른 곳에 붙지 않게 넘치면 false 다.
          */
         [[nodiscard]] static bool formatURL( const NetAddress& remote, fixed_string<constant::buffer::kMax512>& outURL )
@@ -118,9 +118,9 @@ namespace sw
         using SlotTable = SlotHandleTable<Slot, SlotTableSync::External, void, StreamConnectionHandle>;
 
         /** @brief 소켓 번호의 연결 핸들입니다. 없으면 무효 핸들입니다. */
-        [[nodiscard]] StreamConnectionHandle findHandleLocked( int32 socket ) const;
+        [[nodiscard]] StreamConnectionHandle findHandleLocked( int32 socket ) const SW_REQUIRES_LOCK( _mutex );
         /** @brief 칸을 비웁니다. 닫힘을 알릴 까닭을 돌려줍니다. 소켓 지우기는 부르는 쪽이 잠금을 놓은 뒤 한다. */
-        StreamCloseReason releaseSlotLocked( StreamConnectionHandle handle, bool bWasClean );
+        StreamCloseReason releaseSlotLocked( StreamConnectionHandle handle, bool bWasClean ) SW_REQUIRES_LOCK( _mutex );
 
     private:
         IStreamHandler*      _pHandler;
@@ -129,10 +129,7 @@ namespace sw
         SlotTable            _slotTable;
         StreamTransportStats _stats;
     };
-} // namespace sw
 
-namespace sw
-{
     WebSocketStreamTransport::WebSocketStreamTransport()
         : _pHandler{ nullptr }
         , _settings{}
@@ -429,10 +426,7 @@ namespace sw
         ++_stats._arrTotal[StreamTransportStat::ClosedCount];
         return reason; // 꺼낸 칸의 든 바이트는 `SecretBuffer` 가 지우며 놓는다
     }
-} // namespace sw
 
-namespace sw
-{
     unique_ptr<IStreamTransport> StreamTransportFactory::createPlatformTransport()
     {
         return make_unique<WebSocketStreamTransport>();

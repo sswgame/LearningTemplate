@@ -57,7 +57,7 @@ namespace
 
 /**
  * @brief [Texture2DStableSRVTest] 위쪽 밉을 올려도 SRV 번호가 그대로이고 그 번호가 새 텍스처를 가리킨다(언리얼 `RHIUpdateTextureReference`).
- * @details 변이: `finishUpgradeResidency` 가 새 번호를 등록하면(예전 길) 번호가 바뀌어 첫 단언이 진다. 번호를 다시 묶지 않으면 두 번째 단언이 진다.
+ * @details 변이: `finishStreamIn` 가 새 번호를 등록하면(예전 길) 번호가 바뀌어 첫 단언이 진다. 번호를 다시 묶지 않으면 두 번째 단언이 진다.
  */
 SW_TEST_CASE( Texture2DStableSRVTest, PromotionKeepsSRV )
 {
@@ -70,7 +70,7 @@ SW_TEST_CASE( Texture2DStableSRVTest, PromotionKeepsSRV )
     const RHITextureHandle   lowMips = texture.getHandle();
     // 올리기 줄은 바이트를 쥐지 않고 밉 범위를 다시 읽는다(MR-2) — 여기서는 그 범위를 이미지에서 잘라 넘긴다.
     const TextureMipLayout layout   = Texture2D::makeMipLayout( image );
-    const uint32           firstMip = Texture2D::computeUpgradeFirstMip( layout, 0 );
+    const uint32           firstMip = Texture2D::computeStreamInFirstMip( layout, 0 );
     uint64                 offset{ 0 };
     uint64                 size{ 0 };
     layout.getRange( firstMip, static_cast<uint32>( layout._listMip.size() ) - firstMip, offset, size );
@@ -79,7 +79,7 @@ SW_TEST_CASE( Texture2DStableSRVTest, PromotionKeepsSRV )
     SW_REQUIRE_TRUE( texture.beginUploadMips( &device, layout, firstMip, mipBytes, 0, AsyncWait::Block ) == Texture2DUploadStep::Submitted );
     SW_EXPECT_EQUAL( static_cast<size_t>( size ), mipBytes.size() ); // 바이트는 부른 쪽에 돌아온다
     RHIBindlessTexture retired{};
-    SW_REQUIRE_TRUE( texture.finishUpgradeResidency( &device, AsyncWait::Block, retired ) == AsyncLoadState::Ready );
+    SW_REQUIRE_TRUE( texture.finishStreamIn( &device, AsyncWait::Block, retired ) == AsyncLoadState::Ready );
 
     SW_EXPECT_EQUAL( srv, texture.getSRV() );
     SW_EXPECT_EQUAL( texture.getHandle(), device.findTexture( srv ) );
@@ -176,7 +176,7 @@ SW_TEST_CASE( Texture2DStableSRVTest, DeviceChangeResubmitsLoadInFlight )
     TextureCache          cache;
     cache.linkDevice( &device );
     cache.getRenderTargetDeclarationSink().declareRenderTarget( kPath, kRenderTargetExtent, kRenderTargetExtent, RenderTargetColorSpace::Linear );
-    TextureHandle load = cache.request( kPath, ExecutionPlacement::CallingThread, TextureStreamingGroup::NeverStream );
+    TextureHandle load = cache.request( kPath, TaskExecutionThread::CallingThread, TextureStreamingGroup::NeverStream );
     (void)cache.completePendingLoads( &device, FrameCountLimit::fromCount( 1 ) );
     SW_REQUIRE_FALSE( load.isReady() );
     Texture2D* const pTexture = load.getOperation()->getTexture();
@@ -204,7 +204,7 @@ SW_TEST_CASE( Texture2DStableSRVTest, RenderTargetColorSpaceFollowsDeclaration )
     constexpr string_view kPath = "rendertarget/test_color_space";
     TextureCache          cache;
     cache.linkDevice( &device );
-    TextureHandle load = cache.request( kPath, ExecutionPlacement::CallingThread, TextureStreamingGroup::NeverStream ); // 알리기 전에 빌린다(머티리얼이 먼저)
+    TextureHandle load = cache.request( kPath, TaskExecutionThread::CallingThread, TextureStreamingGroup::NeverStream ); // 알리기 전에 빌린다(머티리얼이 먼저)
     (void)cache.completePendingLoads( &device, FrameCountLimit::fromCount( 1 ) );
     Texture2D* const pTexture = load.getOperation()->getTexture();
     SW_REQUIRE_NOT_NULL( pTexture );
@@ -233,8 +233,8 @@ SW_TEST_CASE( Texture2DStableSRVTest, MaterialTextureIndexTagsDisplaySignalOnly 
     constexpr uint32      kIndex  = 7u; // 에뮬 장치의 칸 서수
     TextureCache          cache;
     cache.linkDevice( &device );
-    TextureHandle linearLoad = cache.request( kLinear, ExecutionPlacement::CallingThread, TextureStreamingGroup::NeverStream );
-    TextureHandle signalLoad = cache.request( kSignal, ExecutionPlacement::CallingThread, TextureStreamingGroup::NeverStream );
+    TextureHandle linearLoad = cache.request( kLinear, TaskExecutionThread::CallingThread, TextureStreamingGroup::NeverStream );
+    TextureHandle signalLoad = cache.request( kSignal, TaskExecutionThread::CallingThread, TextureStreamingGroup::NeverStream );
     (void)cache.completePendingLoads( &device, FrameCountLimit::fromCount( 2 ) ); // 렌더 타깃 둘을 만들어 낸다
     (void)cache.completePendingLoads( &device, FrameCountLimit::fromCount( 2 ) ); // 끝남을 보고 번호를 등록한다(자리 텍스처가 없는 동기 요청은 미리 예약한 번호가 없다)
     SW_REQUIRE_TRUE( linearLoad.isReady() && signalLoad.isReady() );
@@ -314,7 +314,7 @@ SW_TEST_CASE( Texture2DStableSRVTest, LoadCompletionKeepsSRVUploadedByDeviceChan
     TextureCache          cache;
     cache.linkDevice( &device );
     cache.getRenderTargetDeclarationSink().declareRenderTarget( kPath, kRenderTargetExtent, kRenderTargetExtent, RenderTargetColorSpace::Linear );
-    TextureHandle    load     = cache.request( kPath, ExecutionPlacement::CallingThread, TextureStreamingGroup::NeverStream );
+    TextureHandle    load     = cache.request( kPath, TaskExecutionThread::CallingThread, TextureStreamingGroup::NeverStream );
     Texture2D* const pTexture = load.getOperation()->getTexture();
     SW_REQUIRE_NOT_NULL( pTexture );
     SW_REQUIRE_TRUE( pTexture->createRenderTarget( &device, kPath, kRenderTargetExtent, kRenderTargetExtent, RHIFormat::R8G8B8A8_UNORM, RenderTargetColorSpace::Linear ) ); // 장치 교체의 `initRHI`
@@ -331,7 +331,7 @@ SW_TEST_CASE( Texture2DStableSRVTest, LoadCompletionKeepsSRVUploadedByDeviceChan
 
 /**
  * @brief [Texture2DStableSRVTest] 밉을 내려도(R6-6) SRV 번호가 그대로이고 그 번호가 작은 새 텍스처를 가리킨다 — 다시 올릴 위쪽 밉 수가 남는다(언리얼 `FTexture2DStreamOut`)
- * @details 변이: 내리기가 새 번호를 등록하면 첫 단언이, `finishUpgradeResidency` 가 위쪽 밉 수를 0 으로 두면 마지막 단언이 진다.
+ * @details 변이: 내리기가 새 번호를 등록하면 첫 단언이, `finishStreamIn` 가 위쪽 밉 수를 0 으로 두면 마지막 단언이 진다.
  */
 SW_TEST_CASE( Texture2DStableSRVTest, DemotionKeepsSRV )
 {
@@ -351,13 +351,13 @@ SW_TEST_CASE( Texture2DStableSRVTest, DemotionKeepsSRV )
     mipBytes.assign( image._bytes.begin() + static_cast<ptrdiff_t>( offset ), image._bytes.begin() + static_cast<ptrdiff_t>( offset + size ) );
     SW_REQUIRE_TRUE( texture.beginUploadMips( &device, layout, target, mipBytes, 0, AsyncWait::Block ) == Texture2DUploadStep::Submitted );
     RHIBindlessTexture retired{};
-    SW_REQUIRE_TRUE( texture.finishUpgradeResidency( &device, AsyncWait::Block, retired ) == AsyncLoadState::Ready );
+    SW_REQUIRE_TRUE( texture.finishStreamIn( &device, AsyncWait::Block, retired ) == AsyncLoadState::Ready );
 
     SW_EXPECT_EQUAL( srv, texture.getSRV() );
     SW_EXPECT_EQUAL( texture.getHandle(), device.findTexture( srv ) );
     SW_EXPECT_EQUAL( fullMips, retired._handle ); // 큰 텍스처는 해제 줄로 간다
     SW_EXPECT_EQUAL( 1u, texture.getMipCount() );
-    SW_EXPECT_EQUAL( target, texture.getStreamedMipCount() );
+    SW_EXPECT_EQUAL( target, texture.getPendingMipCount() );
     texture.releaseRHI( &device );
 }
 
@@ -388,14 +388,14 @@ SW_TEST_CASE( Texture2DStableSRVTest, FirstLoadReadsTailOnly )
     SW_REQUIRE_TRUE( texture.beginUploadTail( &device, "textures/tail.dds", layout, tailMip, tailBytes, 0, AsyncWait::Block ) == Texture2DUploadStep::Submitted );
     SW_REQUIRE_TRUE( texture.finishUpload( &device, AsyncWait::Block ) == AsyncLoadState::Ready );
     SW_EXPECT_EQUAL( mipCount - tailMip, texture.getMipCount() );
-    SW_EXPECT_EQUAL( tailMip, texture.getStreamedMipCount() );
+    SW_EXPECT_EQUAL( tailMip, texture.getPendingMipCount() );
     SW_EXPECT_FALSE( texture.isFullyResident() );
     const RHITextureSRVIndex srv = texture.getSRV();
 
     vector<uint8> topBytes = copyMipRange( 0, mipCount );
     SW_REQUIRE_TRUE( texture.beginUploadMips( &device, layout, 0, topBytes, 0, AsyncWait::Block ) == Texture2DUploadStep::Submitted );
     RHIBindlessTexture retired{};
-    SW_REQUIRE_TRUE( texture.finishUpgradeResidency( &device, AsyncWait::Block, retired ) == AsyncLoadState::Ready );
+    SW_REQUIRE_TRUE( texture.finishStreamIn( &device, AsyncWait::Block, retired ) == AsyncLoadState::Ready );
     SW_EXPECT_EQUAL( srv, texture.getSRV() );
     SW_EXPECT_TRUE( texture.isFullyResident() );
     SW_EXPECT_EQUAL( mipCount, texture.getMipCount() );
@@ -441,11 +441,11 @@ SW_TEST_CASE( Texture2DStableSRVTest, StandInReservationRunsOutsideTheCacheLock 
     constexpr string_view kPath = "rendertarget/test_reserve_outside_lock";
     TextureCache          cache;
     cache.linkDevice( &device );
-    cache.ensureStandInTextures();
+    cache.ensurePlaceholderTextures();
     const uint32 reserveCountBefore = device._reserveCount;
-    device._reserveHeldLockDepth    = 0; // 자리 텍스처 올리기는 `_standInMutex` 를 쥔 채 요청한다(이 테스트가 보는 자리가 아니다)
+    device._reserveHeldLockDepth    = 0; // 자리 텍스처 올리기는 `_placeholderMutex` 를 쥔 채 요청한다(이 테스트가 보는 자리가 아니다)
 
-    TextureHandle load = cache.request( kPath, ExecutionPlacement::CallingThread, TextureStreamingGroup::NeverStream );
+    TextureHandle load = cache.request( kPath, TaskExecutionThread::CallingThread, TextureStreamingGroup::NeverStream );
     SW_REQUIRE_EQUAL( reserveCountBefore + 1u, device._reserveCount );
     SW_EXPECT_EQUAL( 0u, device._reserveHeldLockDepth );
     Texture2D* const pTexture = load.getOperation()->getTexture();
@@ -458,7 +458,7 @@ SW_TEST_CASE( Texture2DStableSRVTest, StandInReservationRunsOutsideTheCacheLock 
     SW_REQUIRE_TRUE( load.isReady() );
     SW_EXPECT_EQUAL( reserved, pTexture->getSRV() );
     load.reset();
-    cache.releaseStandInTextures();
+    cache.releasePlaceholderTextures();
     cache.linkDevice( nullptr );
 }
 
@@ -483,7 +483,7 @@ SW_TEST_CASE( Texture2DStableSRVTest, ReleasedTextureDoesNotStreamTopMips )
     TextureCache        cache;
     cache.linkDevice( &device );
 
-    TextureHandle load = cache.request( assetID.str(), ExecutionPlacement::Worker, TextureStreamingGroup::Streamable );
+    TextureHandle load = cache.request( assetID.str(), TaskExecutionThread::Worker, TextureStreamingGroup::Streamable );
     SW_REQUIRE_NOT_NULL( load.wait().get() );
     (void)cache.completePendingLoads( &device, FrameCountLimit::fromCount( 4 ) ); // 대기 목록이 쥔 로드 작업을 놓는다
     SW_REQUIRE_EQUAL( size_t( 1 ), cache.captureStreamingQueue()._listWaiting.size() );
@@ -495,7 +495,7 @@ SW_TEST_CASE( Texture2DStableSRVTest, ReleasedTextureDoesNotStreamTopMips )
     SW_EXPECT_EQUAL( 0u, cache.captureStreamingQueue()._readingCount );
     SW_EXPECT_EQUAL( size_t( 0 ), cache.captureStreamingQueue()._listWaiting.size() );
 
-    load = cache.request( assetID.str(), ExecutionPlacement::CallingThread, TextureStreamingGroup::NeverStream );
+    load = cache.request( assetID.str(), TaskExecutionThread::CallingThread, TextureStreamingGroup::NeverStream );
     (void)cache.updateStreaming( &device, budget, FrameCountLimit::fromCount( 4 ) );
     SW_EXPECT_EQUAL( 1u, cache.captureStreamingQueue()._readingCount );
 
@@ -505,7 +505,7 @@ SW_TEST_CASE( Texture2DStableSRVTest, ReleasedTextureDoesNotStreamTopMips )
         (void)cache.updateStreaming( &device, budget, FrameCountLimit::fromCount( 4 ) );
     }
     load.reset();
-    cache.releaseStandInTextures();
+    cache.releasePlaceholderTextures();
     cache.linkDevice( nullptr );
 }
 

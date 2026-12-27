@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  장르 렌더 — 팀 색 마스크(forward_lit MATERIAL_TEAM_MASK): 빨강 · 파랑은 다르고, 마스크를 쓴 빨강은 전체를 칠한 빨강과 다르다.
+  헤어 카드(hair.hlsl)는 `WindComponent` 를 켜면 가닥 끝이 밀려 그림이 달라진다(풀 · 천과 같은 바람).
+  에셋은 사진 단계가 게임 시간을 멈추고 기다린다. 여기서 따로 기다리면 읽는 프레임 수만큼 바람이 흘러 사진이 실행마다 달라진다.
+  실행: ctest -R Scenario.game.testbed.render_genre
+-->
+<Scenario name="game.rendering.render_genre" fixedDelta="0.0166667" timeoutFrames="1500" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+	<Launch variable="gv_firstScene" value="guid:fac00ee0d904d1093062dc7eadfe4f9d"/>
+	<Launch variable="gv_renderScale" value="1"/>
+	<DevCommand line="scene.layer TeamRed on"/>
+	<DevCommand line="camera.cut"/>
+	<Screenshot file="genre_team_red.ppm"/>
+	<DevCommand line="scene.layer TeamRed off"/>
+	<DevCommand line="scene.layer TeamBlue on"/>
+	<DevCommand line="camera.cut"/>
+	<Screenshot file="genre_team_blue.ppm"/>
+	<DevCommand line="scene.layer TeamBlue off"/>
+	<DevCommand line="scene.layer TeamWhole on"/>
+	<DevCommand line="camera.cut"/>
+	<Screenshot file="genre_team_whole.ppm"/>
+	<DevCommand line="scene.layer TeamWhole off"/>
+	<ExpectImagesDiffer first="genre_team_red.ppm" second="genre_team_blue.ppm" region="0.3,0.3,0.7,0.8" minDiffering="0.05"/>
+	<ExpectImagesDiffer first="genre_team_red.ppm" second="genre_team_whole.ppm" region="0.3,0.3,0.7,0.8" minDiffering="0.03"/>
+	<DevCommand line="scene.layer Hair on"/>
+	<DevCommand line="camera.cut"/>
+	<Screenshot file="genre_hair_calm.ppm"/>
+	<DevCommand line="scene.layer HairWind on"/>
+	<DevCommand line="camera.cut"/>
+	<Screenshot file="genre_hair_wind.ppm"/>
+	<ExpectImagesDiffer first="genre_hair_calm.ppm" second="genre_hair_wind.ppm" region="0.3,0.3,0.7,0.8" minDiffering="0.005"/>
+	<Pass/>
+</Scenario>

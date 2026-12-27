@@ -8,9 +8,11 @@
  *          - `per_vu_iterations`: 늘리는 시간 동안 봇 풀 전부를 고르게 띄운다. 시나리오를 다 돌았거나(모든 봇이 끝남) 늘린 뒤 `_duration` 이 지나면 `update` 가 false 다.
  *          - `constant_arrival_rate`: 길이 동안 초당 `_arrivalRatePerSecond` 개를 띄운다(`LoadBotArrivalSchedule`). 풀이 바닥나면 그 도착은 버린 수로 센다(k6 `dropped_iterations`).
  *            도착이 끝나고 띄운 봇이 다 끝났거나 길이 + `_gracefulStop` 이 지나면 `update` 가 false 다.
+ *          - 시한이 지났는데 끝나지 않은 봇은 하나마다 `run.timeout` 오류로 센다. 세지 않으면 서버가 답을 멈춘 실행이 오류 0 으로 통과한다. 단계가 남은 채 연결을 잃은 봇도 하나씩 센다(`LoadBot::fail`).
  */
 #pragma once
 #include "Core/Base/TypeAliases.h"
+#include "Core/Container/string.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
 #include "Core/Memory/Memory.h"
@@ -31,17 +33,16 @@ namespace sw
     class LoadBot;
 
     /** @brief 실행기 설정입니다. */
-    struct LoadBotRunnerSettings
+    struct LoadBotRunnerDesc
     {
         NetAddress    _serverAddress{};
         NetAddress    _gameAddress{};          ///< 게임 UDP 포트 — 시나리오의 `game_connect` 가 붙는다. 비어 있으면(`isValid` 거짓) 그 동작은 `game.noaddress` 오류다
+        string        _gameServerID{};         ///< 접속 티켓이 가리킬 게임 서버 이름(서버의 계정 키트 `gameConnect._serverName`). 비면 티켓 없이 평문으로 붙는다(로컬 서버)
+        uint32        _gameWireVersion{ 0 };   ///< 티켓으로 붙을 서버의 최종 와이어 버전(서버 로그 `NetSessionSubsystem.ListenWireVersion`). `_gameServerID` 가 있을 때만 쓴다
         ITLSContext*  _pTLSContext{ nullptr }; ///< 있으면 모든 연결이 TLS 1.3(전용 서버의 서비스 포트). 빌려 쓰며 실행기보다 오래 산다
         const IClock* _pClock{ nullptr };      ///< 필수. 실행기 시각을 재는 단조 시계(실행은 `SystemMonotonicClock`, 결정적 테스트는 `ManualClock`). 빌려 쓴다
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class LoadBotRunner
      * @brief 봇 실행기입니다.
@@ -60,16 +61,16 @@ namespace sw
         LoadBotRunner& operator=( const LoadBotRunner& ) = delete;
 
         /** @brief @p pTransport 를 빌려 엔드포인트 · 요청 클라이언트를 띄웁니다. 실패하면 그 이유입니다. */
-        [[nodiscard]] expected<void> initialize( IStreamTransport* pTransport, const LoadBotScenario& scenario, const LoadBotRunnerSettings& settings );
+        [[nodiscard]] expected<void> initialize( IStreamTransport* pTransport, const LoadBotScenario& scenario, const LoadBotRunnerDesc& settings );
         void                         shutdown();
 
         /** @brief 한 틱 — 전송 · 엔드포인트 · 요청 시한을 돌고, 늘리는 중이면 봇을 더 띄우고, 봇마다 다음 단계를 본다. 시나리오가 끝났으면 false. */
         bool update();
 
-        const LoadBotMetrics&        getMetrics() const { return _metrics; }
-        const LoadBotScenario&       getScenario() const { return _scenario; }
-        const LoadBotRunnerSettings& getSettings() const { return _settings; }
-        int32                        getBotCount() const { return static_cast<int32>( _listBot.size() ); }
+        const LoadBotMetrics&    getMetrics() const { return _metrics; }
+        const LoadBotScenario&   getScenario() const { return _scenario; }
+        const LoadBotRunnerDesc& getSettings() const { return _settings; }
+        int32                    getBotCount() const { return static_cast<int32>( _listBot.size() ); }
         /** @brief 실행 하나를 가르는 값(시작한 벽시계 밀리초)입니다 — 영수증 거래 id 처럼 저장소가 남는 실행 사이에서 겹치면 안 되는 글에 붙인다. */
         int64 getRunID() const { return _runID; }
         /** @brief 시작(첫 틱)부터 지난 시간입니다. */
@@ -98,7 +99,7 @@ namespace sw
         vector<unique_ptr<LoadBot>>    _listBot;
         unordered_map<uint64, int32>   _mapConnectionToBot; ///< 연결(packed) → 봇 번호
         LoadBotScenario                _scenario;
-        LoadBotRunnerSettings          _settings;
+        LoadBotRunnerDesc              _settings;
         LoadBotMetrics                 _metrics;
         LoadBotArrivalSchedule         _arrivalSchedule; ///< 도착률 실행기의 시각표(그 밖에는 쓰지 않는다)
         StreamMessageEndpoint          _endpoint;

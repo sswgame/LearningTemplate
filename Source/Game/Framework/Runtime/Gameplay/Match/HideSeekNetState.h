@@ -32,22 +32,13 @@ namespace sw
         uint8   _bSeeker{ SW_FALSE };
         uint8   _bAbsent{ SW_FALSE }; ///< 자리의 참가자가 씬에서 사라졌다(자리 번호를 지키려고 칸은 남긴다)
 
-        static bool isValid( const float3& value, float32 limit )
-        {
-            const bool bX = HideSeekUserMap::isInRange( value._x, -limit, limit );
-            const bool bY = HideSeekUserMap::isInRange( value._y, -limit, limit );
-            const bool bZ = HideSeekUserMap::isInRange( value._z, -limit, limit );
-            return bX && bY && bZ;
-        }
+        static bool isValid( const float3& value, float32 limit ) { return HideSeekUserMap::isInRange( value, -limit, limit ); }
 
         void serializeState( StateIO& io )
         {
-            for ( float3* pValue : { &_position, &_scale, &_color } )
-            {
-                io.value( pValue->_x );
-                io.value( pValue->_y );
-                io.value( pValue->_z );
-            }
+            io.value( _position );
+            io.value( _scale );
+            io.value( _color );
             io.value( _yaw );
             io.value( _owner );
             io.value( _pose );
@@ -56,16 +47,16 @@ namespace sw
             io.flag( _bAbsent );
             const bool bPlaced = isValid( _position, kMaxPosition ) && isValid( _scale, kMaxScale );
             const bool bLook   = isValid( _color, 1.0f ) && HideSeekUserMap::isInRange( _yaw, -kMaxPosition, kMaxPosition );
-            io.check( bPlaced && bLook );
+            io.validate( bPlaced && bLook );
         }
     };
 
     /** @brief 판 하나의 스냅샷입니다. 참가자는 자리 차례이고, 놓은 소품은 여기 싣지 않고 `HideSeekUserMap` 레코드로 보냅니다(상태 상한). */
     struct HideSeekNetState
     {
-        static constexpr FormatDesc kFormat{ "HSNT" };
-        static constexpr uint32     kMaxPlayers    = 16;
-        static constexpr uint32     kMaxCloneTotal = 48;
+        static constexpr StateFormatDesc kFormat{ "HSNT" };
+        static constexpr uint32          kMaxPlayers    = 16;
+        static constexpr uint32          kMaxCloneTotal = 48;
 
         vector<HideSeekNetBody> _listPlayer{};
         vector<HideSeekNetBody> _listClone{};
@@ -73,6 +64,8 @@ namespace sw
         int32                   _round{ 0 };
         int32                   _winner{ kNoTeam };
         int32                   _wrongPickCount{ 0 };
+        uint32                  _serverTick{ 0 }; ///< 상태를 쓴 서버 틱 — 남의 몸을 그 시간축에서 보간한다
+        uint32                  _inputAck{ 0 };   ///< 받는 자리의 몸에 이미 든 마지막 입력 차례(`SeatInput::_sequence`), 아직 없으면 0
 
         void serializeState( StateIO& io )
         {
@@ -85,7 +78,9 @@ namespace sw
             io.value( _round );
             io.value( _winner );
             io.value( _wrongPickCount );
-            io.check( _listPlayer.size() <= kMaxPlayers && _listClone.size() <= kMaxCloneTotal );
+            io.value( _serverTick );
+            io.value( _inputAck );
+            io.validate( _listPlayer.size() <= kMaxPlayers && _listClone.size() <= kMaxCloneTotal );
             io.end();
         }
     };
@@ -93,7 +88,7 @@ namespace sw
     /** @brief 몸 하나의 바탕색과 붓 자국입니다. 바뀔 때만 보냅니다. */
     struct HideSeekNetPaint
     {
-        static constexpr FormatDesc kFormat{ "HSPT" };
+        static constexpr StateFormatDesc kFormat{ "HSPT" };
 
         vector<PaintStroke> _listStroke{};
         float3              _base{ 1.0f, 1.0f, 1.0f };
@@ -101,21 +96,16 @@ namespace sw
         void serializeState( StateIO& io )
         {
             io.header( kFormat );
-            io.value( _base._x );
-            io.value( _base._y );
-            io.value( _base._z );
+            io.value( _base );
             io.list( _listStroke, []( StateIO& entry, PaintStroke& stroke )
             {
-                entry.value( stroke._uv._x );
-                entry.value( stroke._uv._y );
+                entry.value( stroke._uv );
                 entry.value( stroke._radius );
-                entry.value( stroke._color._x );
-                entry.value( stroke._color._y );
-                entry.value( stroke._color._z );
+                entry.value( stroke._color );
                 const bool bColor = HideSeekNetBody::isValid( stroke._color, 1.0f );
-                entry.check( PaintStroke::tryNormalize( stroke ) && bColor );
+                entry.validate( PaintStroke::tryNormalize( stroke ) && bColor );
             } );
-            io.check( _listStroke.size() <= PaintStroke::kMaxCount && HideSeekNetBody::isValid( _base, 1.0f ) );
+            io.validate( _listStroke.size() <= PaintStroke::kMaxCount && HideSeekNetBody::isValid( _base, 1.0f ) );
             io.end();
         }
     };

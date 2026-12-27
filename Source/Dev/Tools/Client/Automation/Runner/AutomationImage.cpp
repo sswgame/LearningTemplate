@@ -86,10 +86,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     expected<AutomationImage> AutomationImage::loadPpm( const AbsolutePath& path )
     {
         vector<uint8> bytes;
@@ -122,13 +119,13 @@ namespace sw
 
     bool AutomationImage::tryParseRegion( string_view text, AutomationImageRegion& outRegion )
     {
-        const vector<string_view> parts = StringUtil::split( text, ",", StringUtil::kSplitDropEmpty );
-        if ( parts.size() != 4 )
+        const vector<string_view> listPart = StringUtil::split( text, ",", StringUtil::kSplitDropEmpty );
+        if ( listPart.size() != 4 )
             return false;
         float32 arrValue[4]{};
         for ( size_t index = 0; index < 4; ++index )
         {
-            const bool bInvalidRectComponent = StringUtil::parseFloat( StringUtil::trim( parts[index] ), arrValue[index] ) == false || arrValue[index] < 0.0f || arrValue[index] > 1.0f;
+            const bool bInvalidRectComponent = StringUtil::parseFloat( StringUtil::trim( listPart[index] ), arrValue[index] ) == false || arrValue[index] < 0.0f || arrValue[index] > 1.0f;
             if ( bInvalidRectComponent )
                 return false;
         }
@@ -237,7 +234,7 @@ namespace sw
         {
             const uint8* pA       = &actual._listRGB[pixel * 3u];
             const uint8* pB       = &golden._listRGB[pixel * 3u];
-            const uint32 distance = static_cast<uint32>( std::abs( pA[0] - pB[0] ) + std::abs( pA[1] - pB[1] ) + std::abs( pA[2] - pB[2] ) );
+            const uint32 distance = static_cast<uint32>( MathUtil::abs( pA[0] - pB[0] ) + MathUtil::abs( pA[1] - pB[1] ) + MathUtil::abs( pA[2] - pB[2] ) );
             distanceSum += distance;
             if ( distance >= measure._differingMinDistance )
                 ++differingCount;

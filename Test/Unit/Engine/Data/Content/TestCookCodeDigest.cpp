@@ -12,7 +12,7 @@ using namespace sw;
 
 /**
  * @brief [CookCodeDigestTest] 모든 쿠커가 이름과 입력 목록의 지문을 갖고, 이름은 서로 다르다. 지문을 나눠 쓰는 쿠커(팩 고르기 · 게임 규칙 → 팩)만 지문이 같다
- * @details 변이: 열거자를 더하고 이름 표나 `Config/Dev/CookCodeInputs.json` 에 올리지 않으면 이름이 비거나 지문이 0 이라 진다.
+ * @details 변이: 열거자를 더하고 이름 표나 `Config/Build/CookCodeInputs.json` 에 올리지 않으면 이름이 비거나 지문이 0 이라 진다.
  */
 SW_TEST_CASE( CookCodeDigestTest, EveryCookerHasItsOwnDigest )
 {
@@ -30,7 +30,7 @@ SW_TEST_CASE( CookCodeDigestTest, EveryCookerHasItsOwnDigest )
             SW_EXPECT_TRUE_MSG( seen != string_view( pName ), pName );
         }
         listSeenName.push_back( pName );
-        const bool bSharedDigest = cooker == CookerID::PackReach || cooker == CookerID::PackGameRules;
+        const bool bSharedDigest = cooker == CookerID::PackDependency || cooker == CookerID::PackGameRules;
         if ( bSharedDigest )
             continue;
         for ( const uint64 seen : listSeenDigest )
@@ -39,7 +39,7 @@ SW_TEST_CASE( CookCodeDigestTest, EveryCookerHasItsOwnDigest )
         }
         listSeenDigest.push_back( digest );
     }
-    SW_EXPECT_EQUAL( CookCodeDigest::find( CookerID::Pack ), CookCodeDigest::find( CookerID::PackReach ) );
+    SW_EXPECT_EQUAL( CookCodeDigest::find( CookerID::Pack ), CookCodeDigest::find( CookerID::PackDependency ) );
     SW_EXPECT_EQUAL( CookCodeDigest::find( CookerID::Pack ), CookCodeDigest::find( CookerID::PackGameRules ) );
 }
 

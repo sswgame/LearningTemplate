@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  걸으며 말하기 — 안내원은 길 끝까지 걸으며 세 줄을 말하고, 듣는 이가 멀리 있는 안내원은 서서 기다린다.
+  실행: ctest -R Scenario.game.testbed.walk_talk
+-->
+<Scenario name="game.avatar.walk_talk" fixedDelta="0.0166667" timeoutFrames="600" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+	<Launch variable="gv_firstScene" value="guid:ad0c4f736c2746dc8dc985b393b80b58"/>
+	<WaitUntil watch="WalkTalk.LineCount" target="Guide" atLeast="3" timeoutFrames="400"/>
+	<Expect watch="WalkTalk.Distance" target="Guide" atLeast="8"/>
+	<Expect watch="WalkTalk.Distance" target="Waiting" atMost="0"/>
+	<Pass/>
+</Scenario>

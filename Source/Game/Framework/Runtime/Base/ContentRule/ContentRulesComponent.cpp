@@ -2,6 +2,7 @@
 
 #include "Game/Framework/Runtime/Base/ContentRule/ContentRulesComponent.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
@@ -16,7 +17,8 @@
 #include "Game/Framework/Runtime/Base/Condition/IGameFlagsOwner.h"
 #include "Game/Framework/Runtime/Base/ContentRule/ContentRatingSubsystem.h"
 #include "Game/Framework/Runtime/Base/ContentRule/ContentRuleCatalog.h"
-#include "Game/Framework/Runtime/Base/Save/StatefulComponentRegistrar.h"
+#include "Game/Framework/Runtime/Base/Save/StatefulComponentAutoRegister.h"
+#include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Base/Trigger/GameplayAuthority.h"
 
 #include "Foundation/Reflection/TypeFqn.h"
@@ -25,7 +27,7 @@ namespace sw
 {
     namespace
     {
-        const StatefulComponentRegistrar<ContentRulesComponent> s_contentRulesStateRegistration{ "ContentRulesComponent" };
+        const StatefulComponentAutoRegister<ContentRulesComponent> s_contentRulesStateRegistration{ "ContentRulesComponent" };
     } // namespace
 
     ContentRulesComponent::ContentRulesComponent( GameObject& owner )
@@ -93,7 +95,7 @@ namespace sw
             }
         }
         // 씬이 선언하지 않은 규칙(등급 표)은 기기의 연령 기록이 정한다
-        ContentRatingSubsystem* const pRating = ContentRatingSubsystem::find();
+        ContentRatingSubsystem* const pRating = game::findSubsystem<ContentRatingSubsystem>();
         return pRating != nullptr ? pRating->readRule( id ) : nullopt;
     }
 
@@ -104,7 +106,7 @@ namespace sw
 
     int32 ContentRulesComponent::getAllowedAge() const
     {
-        ContentRatingSubsystem* const pRating = ContentRatingSubsystem::find();
+        ContentRatingSubsystem* const pRating = game::findSubsystem<ContentRatingSubsystem>();
         return pRating != nullptr ? pRating->getAllowedAge() : MathUtil::kMaxInt32;
     }
 
@@ -133,12 +135,7 @@ namespace sw
 
     const ContentRuleDef* ContentRulesComponent::findRule( const hashed_string& id ) const
     {
-        for ( const ContentRuleDef& rule : getRules() )
-        {
-            if ( rule._id == id )
-                return &rule;
-        }
-        return nullptr;
+        return VectorUtil::findBy<&ContentRuleDef::_id>( getRules(), id );
     }
 
     int32 ContentRulesComponent::getChosenValue( const ContentRuleDef& rule ) const
@@ -194,7 +191,7 @@ namespace sw
     {
         const GameObjectManager* const pManager = getOwner().getManager();
         // 방 설정 초안은 이 클라이언트의 것이다 — 값은 매치 서버가 다시 검사한다.
-        return _bRoomDraft || pManager == nullptr || GameplayAuthorityRule::hasAuthority( GameplayAuthority::Server, *pManager );
+        return _bRoomDraft || pManager == nullptr || GameplayAuthorityInfo::hasAuthority( GameplayAuthority::Server, *pManager );
     }
 
     void ContentRulesComponent::mirrorFlags()

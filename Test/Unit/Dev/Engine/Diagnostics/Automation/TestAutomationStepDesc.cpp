@@ -5,7 +5,10 @@
 #include "Dev/Engine/Diagnostics/Automation/AutomationStepParams.h"
 #include "Dev/Engine/Diagnostics/Automation/AutomationStepRegistry.h"
 
+#include "Engine/Data/Serialization/XML/XMLFields.h"
+
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Data/Serialization/FormatRoundTripTestUtil.h"
 
 SW_TEST_FILE_BEGIN( TestAutomationStepDesc )
 
@@ -17,9 +20,9 @@ namespace
     {
         static bool               run( IAutomationStepContext&, const AutomationStep& ) { return true; }
         static expected<void>     prepare( IAutomationStepContext&, const AutomationStep& ) { return {}; }
-        static AutomationStepHold hold( IAutomationStepContext&, const AutomationStep&, InputSubsystem& ) { return AutomationStepHold::Run; }
+        static AutomationStepReadiness hold( IAutomationStepContext&, const AutomationStep&, InputSubsystem& ) { return AutomationStepReadiness::Run; }
         static bool               needsStable( const AutomationStep& step ) { return step._frameIndex == 0; }
-        static const string*      declaredLog( const AutomationStep& step ) { return step.findAttribute( "id" ); }
+        static optional<string>   declaredLog( const AutomationStep& ) { return {}; }
     };
 } // namespace
 
@@ -30,9 +33,9 @@ SW_TEST_CASE( AutomationStepParamsTest, ParamsReachTheirRegistrationProperties )
 {
     using Util = AutomationStepDescTestUtil;
 
-    const AutomationStepRegistration plain{ AutomationStepDesc{}, "Plain", &Util::run, nullptr, AutomationReadSource::Simulation };
+    const AutomationStepRegistration plain{ AutomationStepDesc{}, "Plain", &Util::run, AutomationStepSchema{},AutomationReadSource::Simulation };
     SW_EXPECT_TRUE( plain._pPrepare == nullptr );
-    SW_EXPECT_TRUE( plain._pHold == nullptr );
+    SW_EXPECT_TRUE( plain._pStepReadiness == nullptr );
     SW_EXPECT_FALSE( plain._bBeforeInput );
     SW_EXPECT_FALSE( plain._bUsesDesktop );
     SW_EXPECT_TRUE( plain._wallBudget == Duration::zero() );
@@ -43,20 +46,21 @@ SW_TEST_CASE( AutomationStepParamsTest, ParamsReachTheirRegistrationProperties )
     SW_EXPECT_FALSE( plain._bPressDuration );
     SW_EXPECT_FALSE( plain._bEndsWithPass );
     SW_EXPECT_FALSE( plain._bReadsFrameHistory );
+    SW_EXPECT_FALSE( plain._bWaitsUntilStable );
     SW_EXPECT_FALSE( plain._bWritesImage );
     SW_EXPECT_FALSE( plain._bImageComparison );
     AutomationStep step;
     SW_EXPECT_FALSE( plain.needsRenderStable( step ) ); // 묻는 함수가 없으면 정착을 기다리지 않는다
 
-    const AutomationStepRegistration full{ AutomationStepDesc{}.withPrepare( &Util::prepare ).withHold( &Util::hold ).withBeforeInput().withDesktop().withWallBudget( Duration::fromSeconds( 7 ) ), "Full", &Util::run, nullptr, AutomationReadSource::Render };
+    const AutomationStepRegistration full{ AutomationStepDesc{}.withPrepare( &Util::prepare ).withStepReadiness( &Util::hold ).withBeforeInput().withDesktop().withWallBudget( Duration::fromSeconds( 7 ) ), "Full", &Util::run, AutomationStepSchema{},AutomationReadSource::Render };
     SW_EXPECT_TRUE( full._pPrepare == &Util::prepare );
-    SW_EXPECT_TRUE( full._pHold == &Util::hold );
+    SW_EXPECT_TRUE( full._pStepReadiness == &Util::hold );
     SW_EXPECT_TRUE( full._bBeforeInput );
     SW_EXPECT_TRUE( full._bUsesDesktop );
     SW_EXPECT_TRUE( full._wallBudget == Duration::fromSeconds( 7 ) );
     SW_EXPECT_TRUE( full._source == AutomationReadSource::Render );
 
-    const AutomationStepRegistration waitOnly{ AutomationStepDesc{}.withHold( &Util::hold ), "Wait", nullptr, nullptr, AutomationReadSource::Simulation };
+    const AutomationStepRegistration waitOnly{ AutomationStepDesc{}.withStepReadiness( &Util::hold ), "Wait", nullptr, AutomationStepSchema{},AutomationReadSource::Simulation };
     SW_EXPECT_TRUE( waitOnly.isWaitOnly() );
     SW_EXPECT_FALSE( full.isWaitOnly() );
 }
@@ -75,15 +79,17 @@ SW_TEST_CASE( AutomationStepParamsTest, TraitsReachTheirRegistrationProperties )
                                         .withPressDuration()
                                         .withPassEnd()
                                         .withFrameHistory()
+                                        .withStableWait()
                                         .withImageOutput()
                                         .withImageComparison();
-    const AutomationStepRegistration traits{ desc, "Traits", &Util::run, nullptr, AutomationReadSource::Simulation };
+    const AutomationStepRegistration traits{ desc, "Traits", &Util::run, AutomationStepSchema{},AutomationReadSource::Simulation };
     SW_EXPECT_TRUE( traits._pNeedsRenderStable == &Util::needsStable );
     SW_EXPECT_TRUE( traits._pDeclaredLog == &Util::declaredLog );
     SW_EXPECT_TRUE( traits._reference == AutomationStepReference::DevCommandLine );
     SW_EXPECT_TRUE( traits._bPressDuration );
     SW_EXPECT_TRUE( traits._bEndsWithPass );
     SW_EXPECT_TRUE( traits._bReadsFrameHistory );
+    SW_EXPECT_TRUE( traits._bWaitsUntilStable );
     SW_EXPECT_TRUE( traits._bWritesImage );
     SW_EXPECT_TRUE( traits._bImageComparison );
     SW_EXPECT_TRUE( traits._pPrepare == nullptr );
@@ -101,13 +107,25 @@ SW_TEST_CASE( AutomationStepParamsTest, TraitsReachTheirRegistrationProperties )
 SW_TEST_CASE( AutomationStepParamsTest, ValidatePropertiesFollowsTheSchema )
 {
     AutomationStep step;
-    step._kind = "Pass";
-    SW_EXPECT_TRUE( AutomationStep::validateProperties<AutomationNoParams>( step ).has_value() );
+    step._kind                        = "Pass";
+    const AutomationStepSchema schema = AutomationStepSchema::of<AutomationNoParams>();
+    SW_EXPECT_TRUE( schema.validate( step ).has_value() );
 
-    step._listAttribute.push_back( { "unknown", "1" } );
-    const expected<void> rejected = AutomationStep::validateProperties<AutomationNoParams>( step );
+    step.setAttribute( "unknown", "1" );
+    const expected<void> rejected = schema.validate( step );
     SW_REQUIRE_FALSE( rejected.has_value() );
     SW_EXPECT_TRUE( rejected.error().detail().find( "unknown" ) != string_view::npos );
+
+    // 공용 머리 이름은 `XMLFields` 가 칸이 아니어도 넘기지만 단계에서는 오타다
+    AutomationStep headerStep;
+    headerStep._kind = "Pass";
+    headerStep.setAttribute( "id", "1" );
+    SW_EXPECT_FALSE( schema.validate( headerStep ).has_value() );
+
+    // 인자 이름은 단계를 돌리지 않고 스키마의 형식에서 안다
+    const TypeInfo& screenshot = AutomationStepSchema::of<AutomationScreenshotParams>()._pParamsType();
+    SW_EXPECT_TRUE( XMLFields::isFieldName( screenshot, "stability" ) );
+    SW_EXPECT_FALSE( XMLFields::isFieldName( screenshot, "unknown" ) );
 }
 
 /**
@@ -117,19 +135,25 @@ SW_TEST_CASE( AutomationStepParamsTest, ScreenshotStabilityReadsEnumeratorNames 
 {
     AutomationStep step;
     step._kind = "Screenshot";
-    step._listAttribute.push_back( { "file", "a.ppm" } );
+    step.setAttribute( "file", "a.ppm" );
     const expected<AutomationScreenshotParams> render = step.readProperties<AutomationScreenshotParams>();
     SW_REQUIRE_TRUE( render.has_value() );
     SW_EXPECT_TRUE( render->_stability == AutomationScreenshotStability::Render );
 
-    step._listAttribute.push_back( { "stability", "None" } );
+    step.setAttribute( "stability", "None" );
     const expected<AutomationScreenshotParams> none = step.readProperties<AutomationScreenshotParams>();
     SW_REQUIRE_TRUE( none.has_value() );
     SW_EXPECT_TRUE( none->_stability == AutomationScreenshotStability::None );
 
     SW_EXPECT_LOG( "Serialization.UnknownEnumerator" );
-    step._listAttribute.back()._value = "assets";
+    step.setAttribute( "stability", "assets" );
     SW_EXPECT_FALSE( step.readProperties<AutomationScreenshotParams>().has_value() );
+}
+
+/** @brief [AutomationStepParamsTest] 단계 원소의 속성은 열린 이름 목록으로 읽고 쓰고 다시 읽어도 같다 */
+SW_TEST_CASE( AutomationStepParamsTest, StepAttributesSurviveRewrite )
+{
+    FormatRoundTripTestUtil::expectXMLSurvivesRewrite( "sw::AutomationStepAttributes", R"(<WaitUntil condition="ready" frames="3"/>)" );
 }
 
 SW_TEST_FILE_END()

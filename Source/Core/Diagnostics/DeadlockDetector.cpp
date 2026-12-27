@@ -15,10 +15,10 @@ namespace sw
         /** @brief 잠금 관찰자 함수 표가 부르는 받이입니다. `pUser` 는 검출기다. */
         struct DeadlockDetectorInternal
         {
-            static void recordAttempt( void* pUser, void* pLock, LockAccess access ) { static_cast<DeadlockDetector*>( pUser )->recordLockAttempt( pLock, access ); }
-            static void recordAcquired( void* pUser, void* pLock, LockAccess access ) { static_cast<DeadlockDetector*>( pUser )->recordLockAcquired( pLock, access ); }
+            static void recordAttempt( void* pUser, void* pLock, LockMode access ) { static_cast<DeadlockDetector*>( pUser )->recordLockAttempt( pLock, access ); }
+            static void recordAcquired( void* pUser, void* pLock, LockMode access ) { static_cast<DeadlockDetector*>( pUser )->recordLockAcquired( pLock, access ); }
             // 푸는 쪽은 방식과 상관없이 이 스레드를 주인 목록에서 뺀다.
-            static void recordReleased( void* pUser, void* pLock, LockAccess /*access*/ ) { static_cast<DeadlockDetector*>( pUser )->recordLockReleased( pLock ); }
+            static void recordReleased( void* pUser, void* pLock, LockMode /*access*/ ) { static_cast<DeadlockDetector*>( pUser )->recordLockReleased( pLock ); }
 
             /** @brief 대기 사슬을 따라 내려갈 스레드 수 상한입니다. 탐색은 잠금을 잡으려는 스레드의 스택에서 재귀하므로 스레드 수만큼 깊어지면 스택이 넘친다. */
             static constexpr size_t kMaxWaitChainDepth = 256;
@@ -28,7 +28,7 @@ namespace sw
     DeadlockDetector::DeadlockDetector()
         : _bInitialized{ SW_FALSE }
         , _mutex{}
-        , _lockObserver{ this, &DeadlockDetectorInternal::recordAttempt, &DeadlockDetectorInternal::recordAcquired, &DeadlockDetectorInternal::recordReleased }
+        , _lockHook{ this, &DeadlockDetectorInternal::recordAttempt, &DeadlockDetectorInternal::recordAcquired, &DeadlockDetectorInternal::recordReleased }
         , _mapThreadState{}
         , _mapLockOwner{}
     {
@@ -49,7 +49,7 @@ namespace sw
 
         CallStackCapture::initialize();
 
-        _lockObserverRegistration = mutex::registerLockObserver( &_lockObserver );
+        _lockObserverRegistration = mutex::registerLockObserver( &_lockHook );
     }
 
     /**
@@ -64,21 +64,21 @@ namespace sw
         {
             // 꺼진 탐지기는 표를 쥘 까닭이 없다 — 저장소까지 놓는다(케이스 밖에 사는 테스트 탐지기의 표가 종료 누수 보고에 찍혔다).
             ScopedLock<mutex> lock{ _mutex };
-            _mapThreadState = unordered_map<std::thread::id, ThreadState>{};
+            _mapThreadState = unordered_map<thread::id, ThreadState>{};
             _mapLockOwner   = unordered_map<void*, LockOwners>{};
         }
 
         CallStackCapture::shutdown();
     }
 
-    void DeadlockDetector::recordLockAttempt( void* pLock, LockAccess access )
+    void DeadlockDetector::recordLockAttempt( void* pLock, LockMode access )
     {
         if ( _bInitialized.load() == false )
             return;
         const ScopedMemoryTag memoryScope{ kMemoryTag };
 
-        std::thread::id tid = std::this_thread::get_id();
-        CallStack       currentStack;
+        thread::id tid = ThreadUtil::getCurrentThreadID();
+        CallStack  currentStack;
         CallStackCapture::capture( currentStack, 3 );
 
         ScopedLock<mutex> lock{ _mutex };
@@ -90,19 +90,19 @@ namespace sw
         state._waitingCallStack = currentStack;
 
         // 순환 대기가 생겼는지 바로 검사한다
-        vector<std::thread::id> listPath;
+        vector<thread::id> listPath;
         listPath.push_back( tid );
         if ( findCycle( tid, pLock, access, listPath ) )
             dumpDeadlock( listPath );
     }
 
-    void DeadlockDetector::recordLockAcquired( void* pLock, LockAccess access )
+    void DeadlockDetector::recordLockAcquired( void* pLock, LockMode access )
     {
         if ( _bInitialized.load() == false )
             return;
         const ScopedMemoryTag memoryScope{ kMemoryTag };
 
-        const std::thread::id tid = std::this_thread::get_id();
+        const thread::id tid = ThreadUtil::getCurrentThreadID();
 
         ScopedLock<sw::mutex> lock{ _mutex };
         ThreadState&          state = _mapThreadState[tid];
@@ -139,7 +139,7 @@ namespace sw
             return;
         const ScopedMemoryTag memoryScope{ kMemoryTag };
 
-        std::thread::id tid = std::this_thread::get_id();
+        thread::id tid = ThreadUtil::getCurrentThreadID();
 
         ScopedLock<mutex> lock{ _mutex };
         const auto        stateIt = _mapThreadState.find( tid );
@@ -164,21 +164,21 @@ namespace sw
     /**
      * @brief 대기 그래프(wait-for graph)에서 시작 스레드부터 막는 주인들을 따라가며 순환이 있는지 판정합니다.
      */
-    bool DeadlockDetector::findCycle( std::thread::id startThreadID, void* pLock, LockAccess access, vector<std::thread::id>& inoutPath ) const
+    bool DeadlockDetector::findCycle( thread::id startThreadID, void* pLock, LockMode access, vector<thread::id>& inoutListPath ) const
     {
         const auto ownersIt = _mapLockOwner.find( pLock );
         // 이 락을 가진 스레드가 없거나, 공유 요청이 공유 주인들만 만났으면 기다리지 않는다
         if ( ownersIt == _mapLockOwner.end() )
             return false;
-        if ( access == LockAccess::Shared && ownersIt->second._access == LockAccess::Shared )
+        if ( access == LockMode::Shared && ownersIt->second._access == LockMode::Shared )
             return false;
 
-        for ( const std::thread::id ownerThread : ownersIt->second._listThreadID )
+        for ( const thread::id ownerThread : ownersIt->second._listThreadID )
         {
-            if ( ownerThread == startThreadID || VectorUtil::contains( inoutPath, ownerThread ) )
+            if ( ownerThread == startThreadID || VectorUtil::contains( inoutListPath, ownerThread ) )
             {
                 // 대기 체인이 시작 스레드로 돌아왔거나 체인 안에서 순환이 생겼다. 교착 상태가 확정됐다.
-                inoutPath.push_back( ownerThread );
+                inoutListPath.push_back( ownerThread );
                 return true;
             }
 
@@ -186,13 +186,13 @@ namespace sw
             if ( stateIt == _mapThreadState.end() || stateIt->second._pWaitingLock == nullptr )
                 continue; // 이 주인은 다른 락을 기다리지 않는다 — 언젠가 푼다
             // shortcut: 상한보다 긴 사슬 끝의 사이클은 보고하지 않는다. 스레드 수백이 한 줄로 막히는 실행이 생기면 반복 탐색으로 바꾼다.
-            if ( inoutPath.size() >= DeadlockDetectorInternal::kMaxWaitChainDepth )
+            if ( inoutListPath.size() >= DeadlockDetectorInternal::kMaxWaitChainDepth )
                 continue;
 
-            inoutPath.push_back( ownerThread );
-            if ( findCycle( startThreadID, stateIt->second._pWaitingLock, stateIt->second._waitingAccess, inoutPath ) )
+            inoutListPath.push_back( ownerThread );
+            if ( findCycle( startThreadID, stateIt->second._pWaitingLock, stateIt->second._waitingAccess, inoutListPath ) )
                 return true;
-            inoutPath.pop_back();
+            inoutListPath.pop_back();
         }
         return false;
     }
@@ -200,7 +200,7 @@ namespace sw
     /**
      * @brief 교착 상태에 걸린 모든 스레드와 락의 콜 스택을 자세히 출력하고 디버거에서 멈춥니다.
      */
-    void DeadlockDetector::dumpDeadlock( const vector<std::thread::id>& listCycle )
+    void DeadlockDetector::dumpDeadlock( const vector<thread::id>& listCycle )
     {
         const ScopedLeafLockExemption             exemption; // 검출기의 보고는 잠금 상태 자체를 알리는 글이라 잎 잠금 규칙 밖이다
         StringBuilder<constant::buffer::kMax8192> builder;
@@ -211,8 +211,8 @@ namespace sw
 
         for ( size_t cycleIndex = 0; cycleIndex < listCycle.size(); ++cycleIndex )
         {
-            std::thread::id tid   = listCycle[cycleIndex];
-            ThreadState&    state = _mapThreadState[tid];
+            thread::id   tid   = listCycle[cycleIndex];
+            ThreadState& state = _mapThreadState[tid];
 
             const uint64 tidHash = ThreadUtil::getThreadNumber( tid ); // 레이스 보고 · GL 로그와 같은 값(예전 uint32 잘림은 다른 보고와 맞춰 볼 수 없었다)
             builder.appendFormat( "Thread [%#] is waiting for lock at address: 0x%#\n", tidHash,

@@ -1,6 +1,9 @@
+#define SW_TEST_INTERNAL // 읽기 검증에 엔진의 타입 표를 넘긴다
 #include "pch.h"
 
 #include "Core/Math/MathUtil.h"
+
+#include "Engine/Base/EngineSubsystems.h"
 
 #include "Game/Framework/Runtime/Character/Camera/CameraModeState.h"
 #include "Game/Framework/Runtime/Character/Camera/CameraPoseBlender.h"
@@ -9,6 +12,7 @@
 
 #include "Foundation/Reflection/ReflectionValidation.h"
 #include "Foundation/Reflection/TypeInfo.h"
+#include "Foundation/Reflection/TypeRegistry.h"
 #include "Framework/TestCaseRegistration.h"
 
 SW_TEST_FILE_BEGIN( TestCameraMode )
@@ -39,7 +43,7 @@ namespace
 
     struct CameraModeTestUtil
     {
-        static constexpr float32 kNear = 1e-3f;
+        static constexpr float32 kNear = MathUtil::kCoarseEpsilon;
 
         [[nodiscard]] static CameraPresetDef makePreset( CameraPresetMode mode )
         {
@@ -67,17 +71,17 @@ namespace
     };
 } // namespace
 
-// 각과 회전은 같은 규약이어야 한다: `computeLookAngles` 로 구한 각으로 돈 카메라는 그 점을 본다.
+// 각과 회전은 같은 규약이어야 한다: `CameraModeState::computeLookAngles` 로 구한 각으로 돈 카메라는 그 점을 본다.
 SW_TEST_CASE( CameraModeTest, LookAnglesPointTheCameraAtTheTarget )
 {
     const float3 from{ 1.0f, 2.0f, 3.0f };
     const float3 to{ -4.0f, -1.0f, 9.0f };
-    const float2 angles = computeLookAngles( from, to );
+    const float2 angles = CameraModeState::computeLookAngles( from, to );
     float3       toward = to - from;
-    toward              = toward.normalize();
+    toward              = toward.normalized();
     CameraModeTestUtil::expectPoint( float3::transform( float3{ 0.0f, 0.0f, 1.0f }, quaternion::makeFromYawPitchRoll( angles._x, angles._y, 0.0f ) ), toward );
 
-    const float2 same = computeLookAngles( from, from );
+    const float2 same = CameraModeState::computeLookAngles( from, from );
     SW_EXPECT_EQUAL( same._x, 0.0f );
     SW_EXPECT_EQUAL( same._y, 0.0f );
 }
@@ -552,11 +556,11 @@ SW_TEST_CASE( CameraModeTest, LensFocalLengthFieldOfViewMustBeInTheCameraRange )
     const TypeInfo& type = *CameraLensDef::StaticType();
     CameraLensDef   lens;
     lens._focalLength = 24.0f;
-    SW_EXPECT_FALSE( ReflectionValidation::validateRead( type, &lens ).hasError() );
+    SW_EXPECT_FALSE( ReflectionValidation::validateRead( type, &lens, engine::getSubsystem<TypeRegistry>() ).hasError() );
     lens._focalLength = 900.0f; // 24 mm 센서에서 약 1.5 도 — 최소 5.7 도보다 좁다
-    SW_EXPECT_TRUE( ReflectionValidation::validateRead( type, &lens ).hasError() );
+    SW_EXPECT_TRUE( ReflectionValidation::validateRead( type, &lens, engine::getSubsystem<TypeRegistry>() ).hasError() );
     lens._sensorSize = float2{ 300.0f, 200.0f }; // 큰 센서면 같은 초점 길이도 범위 안이다
-    SW_EXPECT_FALSE( ReflectionValidation::validateRead( type, &lens ).hasError() );
+    SW_EXPECT_FALSE( ReflectionValidation::validateRead( type, &lens, engine::getSubsystem<TypeRegistry>() ).hasError() );
 }
 
 /**

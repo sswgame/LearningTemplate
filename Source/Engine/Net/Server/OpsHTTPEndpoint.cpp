@@ -72,11 +72,8 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
-    OpsHTTPEndpoint::OpsHTTPEndpoint( const IClock& clock )
+    OpsHTTPEndpoint::OpsHTTPEndpoint( ClockReference clock )
         : _server{ clock }
         , _settings{}
         , _pMetricRegistry{}
@@ -129,8 +126,8 @@ namespace sw
         return _server.getListenPort();
     }
 
-    void OpsHTTPEndpoint::answer( const HTTPServerRequest& request, const NetAddress& bindAddress, const MetricRegistry& metricRegistry, const ServiceHealthRegistry* pHealthRegistry,
-                                  MonotonicNanoseconds now, const SecretText& bearerToken, HTTPServerResponse& outResponse )
+    void OpsHTTPEndpoint::respond( const HTTPServerRequest& request, const NetAddress& bindAddress, const MetricRegistry& metricRegistry, const ServiceHealthRegistry* pHealthRegistry,
+                                   MonotonicNanoseconds now, const SecretText& bearerToken, HTTPServerResponse& outResponse )
     {
         using Internal = OpsHTTPEndpointInternal;
         if ( Internal::isMisdirected( request, bindAddress ) )
@@ -185,7 +182,7 @@ namespace sw
         else if ( state != StreamParseResult::Complete || parser.takeRequest( request ) == false )
             response._statusCode = HTTPConstant::kStatusBadRequest;
         else
-            answer( request, settings._bindAddress, metricRegistry, pHealthRegistry, now, bearerToken, response );
+            respond( request, settings._bindAddress, metricRegistry, pHealthRegistry, now, bearerToken, response );
         vector<uint8> bytes;
         if ( HTTPServerResponse::write( response, bytes ) == false )
         {
@@ -200,6 +197,6 @@ namespace sw
     void OpsHTTPEndpoint::onRequest( const HTTPServerRequest& request, HTTPServerResponse& outResponse )
     {
         // 처리기는 `initialize` 가 레지스트리를 받은 뒤에만 불린다.
-        answer( request, _settings->_bindAddress, *_pMetricRegistry.get(), _pHealthRegistry.get(), MonotonicClock::now(), _settings->_bearerToken, outResponse );
+        respond( request, _settings->_bindAddress, *_pMetricRegistry.get(), _pHealthRegistry.get(), MonotonicClock::now(), _settings->_bearerToken, outResponse );
     }
 } // namespace sw

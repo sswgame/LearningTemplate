@@ -24,7 +24,7 @@ namespace
     template <typename FTryReceive>
     bool receiveUDPTestDatagramWithin( INetTransport& transport, FTryReceive&& tryReceive )
     {
-        const Deadline deadline = Deadline::after( SystemMonotonicClock::get(), Duration::fromMilliseconds( 5000 ) );
+        const Deadline deadline = Deadline::after( ClockReference::realTime(), Duration::fromMilliseconds( 5000 ) );
         while ( tryReceive() == false )
         {
             if ( deadline.isExpired() )

@@ -7,8 +7,8 @@
 #include "Core/String/StringUtil.h"
 
 #include "Engine/Data/Content/AssetIndex.h"
-#include "Engine/Data/Serialization/JSON/JSONDocument.h"
 #include "Engine/Data/Serialization/Format/SchemaOrphanValue.h"
+#include "Engine/Data/Serialization/JSON/JSONDocument.h"
 #include "Engine/Data/Serialization/Reference/DataPath.h"
 #include "Engine/Data/Serialization/Serializer/Archive.h"
 #include "Engine/Data/Serialization/Serializer/BinarySerializer.h"
@@ -238,7 +238,7 @@ SW_TEST_CASE( PropertySerializerTest, BitFieldHelpersTouchOnlyTheirOwnBit )
 
     SerializerSample cleared;
     cleared._bSecond = 1;
-    SW_REQUIRE_TRUE( applyPropertyTextCoerced( first, MutableObjectAddress{ &cleared }, "1", getContext() ) );
+    SW_REQUIRE_TRUE( SchemaReadUtil::applyPropertyTextCoerced( first, MutableObjectAddress{ &cleared }, "1", getContext() ) );
     SW_EXPECT_EQUAL( 1, static_cast<int32>( cleared._bFirst ) );
     SW_EXPECT_EQUAL( 1, static_cast<int32>( cleared._bSecond ) );
 }
@@ -275,8 +275,8 @@ SW_TEST_CASE( PropertySerializerTest, AuthoredPropertiesCopyEverySetting )
 /** @brief [ValueSerializerTest] 바이너리 실수 칸은 NaN · 무한대를 거절하고 값 · 위치를 그대로 둔다 — 텍스트 읽기 · `Archive` 와 같은 규칙이다 */
 SW_TEST_CASE( ValueSerializerTest, BinaryFloatRefusesNonFinite )
 {
-    const SerializeContext::BinaryReadFn* pReadFloat  = getContext().findBinaryReader( hashed_string( "float32" ) );
-    const SerializeContext::BinaryReadFn* pReadDouble = getContext().findBinaryReader( hashed_string( "float64" ) );
+    const SerializeContext::BinaryReadFunction* pReadFloat  = getContext().findBinaryReader( hashed_string( "float32" ) );
+    const SerializeContext::BinaryReadFunction* pReadDouble = getContext().findBinaryReader( hashed_string( "float64" ) );
     SW_REQUIRE_NOT_NULL( pReadFloat );
     SW_REQUIRE_NOT_NULL( pReadDouble );
 
@@ -299,7 +299,7 @@ SW_TEST_CASE( ValueSerializerTest, BinaryFloatRefusesNonFinite )
     SW_EXPECT_EQUAL( 1.0, doubleValue );
 
     // `Radians` 는 실수형이 아니라 Layout `angle` 갈래로 거른다
-    const SerializeContext::BinaryReadFn* pReadAngle = getContext().findBinaryReader( hashed_string( "Radians" ) );
+    const SerializeContext::BinaryReadFunction* pReadAngle = getContext().findBinaryReader( hashed_string( "Radians" ) );
     SW_REQUIRE_NOT_NULL( pReadAngle );
     for ( const uint32 bits : arrFloatBits )
     {
@@ -387,9 +387,9 @@ SW_TEST_CASE( SchemaMigrateTest, AnotherVersionIsRejectedWithoutMigration )
 {
     const vector<SchemaOrphanValue> listOrphan{ makeTextOrphan( "_oldName" ) };
     SW_EXPECT_LOG( "Schema.VersionMismatch" );
-    SW_EXPECT_FALSE( finishVersionedRead( 1, 2, getSampleType(), listOrphan, SchemaOrphanPolicy::Ignore ) );
-    SW_EXPECT_FALSE( finishVersionedRead( 3, 2, getSampleType(), {}, SchemaOrphanPolicy::Ignore ) ); // 앞선 판도 받지 않는다
-    SW_EXPECT_TRUE( finishVersionedRead( 2, 2, getSampleType(), {}, SchemaOrphanPolicy::Reject ) );
+    SW_EXPECT_FALSE( SchemaReadUtil::finishVersionedRead( 1, 2, getSampleType(), listOrphan, SchemaOrphanPolicy::Ignore ) );
+    SW_EXPECT_FALSE( SchemaReadUtil::finishVersionedRead( 3, 2, getSampleType(), {}, SchemaOrphanPolicy::Ignore ) ); // 앞선 판도 받지 않는다
+    SW_EXPECT_TRUE( SchemaReadUtil::finishVersionedRead( 2, 2, getSampleType(), {}, SchemaOrphanPolicy::Reject ) );
 }
 
 /** @brief [SchemaMigrateTest] 판이 같을 때 orphan 은 정책을 따른다 — 텍스트(Ignore)는 버리고 한 번 알리고, 바이너리(Reject)는 하나라도 있으면 거절한다 */
@@ -398,8 +398,8 @@ SW_TEST_CASE( SchemaMigrateTest, OrphanPolicyDropsWithAWarningOrRejects )
     const vector<SchemaOrphanValue> listOrphan{ makeTextOrphan( "_typo" ), makeTextOrphan( "_typo" ), makeTextOrphan( "_gone" ) };
     SW_EXPECT_LOG( "Schema.FieldsDropped" );
     SW_EXPECT_LOG( "Schema.OrphansRejected" );
-    SW_EXPECT_TRUE( finishVersionedRead( 0, 0, getSampleType(), listOrphan, SchemaOrphanPolicy::Ignore ) );
-    SW_EXPECT_FALSE( finishVersionedRead( 0, 0, getSampleType(), listOrphan, SchemaOrphanPolicy::Reject ) );
+    SW_EXPECT_TRUE( SchemaReadUtil::finishVersionedRead( 0, 0, getSampleType(), listOrphan, SchemaOrphanPolicy::Ignore ) );
+    SW_EXPECT_FALSE( SchemaReadUtil::finishVersionedRead( 0, 0, getSampleType(), listOrphan, SchemaOrphanPolicy::Reject ) );
 }
 
 /**
@@ -416,7 +416,7 @@ SW_TEST_CASE( SchemaMigrateTest, ManyDroppedNamesWarnOnceInBoundedText )
         listOrphan.push_back( SchemaOrphanValue::makeUnknownName( name.view(), nullptr, "1" ) );
     }
     SW_EXPECT_LOG( "Schema.FieldsDropped" );
-    SW_EXPECT_TRUE( finishVersionedRead( 0, 0, getSampleType(), listOrphan, SchemaOrphanPolicy::Ignore ) );
+    SW_EXPECT_TRUE( SchemaReadUtil::finishVersionedRead( 0, 0, getSampleType(), listOrphan, SchemaOrphanPolicy::Ignore ) );
 }
 
 /** @brief [SchemaMigrateTest] JSON 읽기: 모르는 키와 틀린 형식의 값은 넘기고 아는 칸은 읽는다. 틀린 칸은 읽기 전 값으로 남고, 옛 판 문서는 거절한다 */
@@ -534,13 +534,13 @@ SW_TEST_CASE( SchemaMigrateTest, ArchiveCompressedObjectReadsWithoutReadOption )
 SW_TEST_CASE( SchemaMigrateTest, ValueOnlyCoercionPairs )
 {
     const hashed_string modeType = getSampleProperty( "_mode" )._typeName;
-    SW_EXPECT_TRUE( isValueOnlyCoercion( hashed_string( "int32" ), hashed_string( "float32" ) ) );
-    SW_EXPECT_TRUE( isValueOnlyCoercion( hashed_string( "string" ), hashed_string( "int32" ) ) );
-    SW_EXPECT_TRUE( isValueOnlyCoercion( hashed_string( "string" ), modeType ) );
-    SW_EXPECT_FALSE( isValueOnlyCoercion( hashed_string( "int32" ), hashed_string( "int32" ) ) );
-    SW_EXPECT_FALSE( isValueOnlyCoercion( hashed_string( "int32" ), hashed_string{} ) );
-    SW_EXPECT_FALSE( isValueOnlyCoercion( hashed_string( "int32" ), hashed_string( "string" ) ) );
-    SW_EXPECT_FALSE( isValueOnlyCoercion( modeType, modeType ) );
+    SW_EXPECT_TRUE( SchemaReadUtil::isValueOnlyCoercion( hashed_string( "int32" ), hashed_string( "float32" ) ) );
+    SW_EXPECT_TRUE( SchemaReadUtil::isValueOnlyCoercion( hashed_string( "string" ), hashed_string( "int32" ) ) );
+    SW_EXPECT_TRUE( SchemaReadUtil::isValueOnlyCoercion( hashed_string( "string" ), modeType ) );
+    SW_EXPECT_FALSE( SchemaReadUtil::isValueOnlyCoercion( hashed_string( "int32" ), hashed_string( "int32" ) ) );
+    SW_EXPECT_FALSE( SchemaReadUtil::isValueOnlyCoercion( hashed_string( "int32" ), hashed_string{} ) );
+    SW_EXPECT_FALSE( SchemaReadUtil::isValueOnlyCoercion( hashed_string( "int32" ), hashed_string( "string" ) ) );
+    SW_EXPECT_FALSE( SchemaReadUtil::isValueOnlyCoercion( modeType, modeType ) );
 }
 
 /** @brief [SchemaMigrateTest] 형식이 바뀐 칸: 수는 값으로 옮기고(비트 재해석 없음), 값이 맞지 않거나 크기가 틀린 페이로드는 실패이며 대상은 그대로다 */
@@ -550,29 +550,29 @@ SW_TEST_CASE( SchemaMigrateTest, CoercedBinaryPayloadMovesTheValue )
 
     const vector<uint8> hundred = toBytes( int32( 100 ) );
     float32             asFloat = 0.0f;
-    SW_REQUIRE_TRUE( tryCoerceBinaryPayload( MutableValueAddress{ &asFloat }, hashed_string( "float32" ), hundred.data(), hundred.size(), context, hashed_string( "int32" ) ) ==
+    SW_REQUIRE_TRUE( SchemaReadUtil::tryCoerceBinaryPayload( MutableValueAddress{ &asFloat }, hashed_string( "float32" ), hundred.data(), hundred.size(), context, hashed_string( "int32" ) ) ==
                      FieldReadResult::Read );
     SW_EXPECT_NEAR( 100.0f, asFloat, 1e-6 );
 
     const vector<uint8> oneAndHalf = toBytes( 1.5f );
     string              asText;
-    SW_REQUIRE_TRUE( tryCoerceBinaryPayload( MutableValueAddress{ &asText }, hashed_string( "string" ), oneAndHalf.data(), oneAndHalf.size(), context, hashed_string( "float32" ) ) ==
+    SW_REQUIRE_TRUE( SchemaReadUtil::tryCoerceBinaryPayload( MutableValueAddress{ &asText }, hashed_string( "string" ), oneAndHalf.data(), oneAndHalf.size(), context, hashed_string( "float32" ) ) ==
                      FieldReadResult::Read );
     float32 reread = 0.0f;
     SW_REQUIRE_TRUE( ValueSerializer::parseTextValue( MutableValueAddress{ &reread }, hashed_string( "float32" ), asText, context ) );
     SW_EXPECT_NEAR( 1.5f, reread, 1e-6 ); // 비트값(1069547520)이 아니라 수
 
     int32 asInt = -9;
-    SW_EXPECT_TRUE( tryCoerceBinaryPayload( MutableValueAddress{ &asInt }, hashed_string( "int32" ), oneAndHalf.data(), oneAndHalf.size(), context, hashed_string( "float32" ) ) ==
+    SW_EXPECT_TRUE( SchemaReadUtil::tryCoerceBinaryPayload( MutableValueAddress{ &asInt }, hashed_string( "int32" ), oneAndHalf.data(), oneAndHalf.size(), context, hashed_string( "float32" ) ) ==
                     FieldReadResult::FieldFailed );
-    SW_EXPECT_TRUE( tryCoerceBinaryPayload( MutableValueAddress{ &asInt }, hashed_string( "int32" ), hundred.data(), 3, context, hashed_string( "float64" ) ) ==
+    SW_EXPECT_TRUE( SchemaReadUtil::tryCoerceBinaryPayload( MutableValueAddress{ &asInt }, hashed_string( "int32" ), hundred.data(), 3, context, hashed_string( "float64" ) ) ==
                     FieldReadResult::FieldFailed ); // 기록 타입과 크기가 맞지 않는 손상
     SW_EXPECT_EQUAL( -9, asInt );
 
     const vector<uint8> textBlob = makeTextBlob( "42" );
-    SW_REQUIRE_TRUE( tryCoerceBinaryPayload( MutableValueAddress{ &asInt }, hashed_string( "int32" ), textBlob.data(), textBlob.size(), context, hashed_string( "string" ) ) == FieldReadResult::Read );
+    SW_REQUIRE_TRUE( SchemaReadUtil::tryCoerceBinaryPayload( MutableValueAddress{ &asInt }, hashed_string( "int32" ), textBlob.data(), textBlob.size(), context, hashed_string( "string" ) ) == FieldReadResult::Read );
     SW_EXPECT_EQUAL( 42, asInt );
-    SW_EXPECT_TRUE( tryCoerceBinaryPayload( MutableValueAddress{ &asInt }, hashed_string( "int32" ), nullptr, 0, context, hashed_string( "int32" ) ) == FieldReadResult::FieldFailed );
+    SW_EXPECT_TRUE( SchemaReadUtil::tryCoerceBinaryPayload( MutableValueAddress{ &asInt }, hashed_string( "int32" ), nullptr, 0, context, hashed_string( "int32" ) ) == FieldReadResult::FieldFailed );
 }
 
 /**
@@ -584,10 +584,10 @@ SW_TEST_CASE( SchemaMigrateTest, UnknownWireTypeIsNotGuessed )
     const SerializeContext& context = getContext();
     const vector<uint8>     hundred = toBytes( int32( 100 ) );
     float32                 asFloat = 2.0f;
-    SW_EXPECT_TRUE( tryCoerceBinaryPayload( MutableValueAddress{ &asFloat }, hashed_string( "float32" ), hundred.data(), hundred.size(), context, hashed_string{} ) == FieldReadResult::FieldFailed );
+    SW_EXPECT_TRUE( SchemaReadUtil::tryCoerceBinaryPayload( MutableValueAddress{ &asFloat }, hashed_string( "float32" ), hundred.data(), hundred.size(), context, hashed_string{} ) == FieldReadResult::FieldFailed );
     SW_EXPECT_NEAR( 2.0f, asFloat, 1e-6 );
     string asText{ "kept" };
-    SW_EXPECT_TRUE( tryCoerceBinaryPayload( MutableValueAddress{ &asText }, hashed_string( "string" ), hundred.data(), hundred.size(), context, hashed_string{} ) == FieldReadResult::FieldFailed );
+    SW_EXPECT_TRUE( SchemaReadUtil::tryCoerceBinaryPayload( MutableValueAddress{ &asText }, hashed_string( "string" ), hundred.data(), hundred.size(), context, hashed_string{} ) == FieldReadResult::FieldFailed );
     SW_EXPECT_EQUAL( string( "kept" ), asText );
 }
 
@@ -599,14 +599,14 @@ SW_TEST_CASE( SchemaMigrateTest, CoercedBitFieldWritesOnlyItsBit )
     sample._bFirst = 1;
 
     const vector<uint8> one = toBytes( int32( 1 ) );
-    SW_REQUIRE_TRUE( tryCoercePropertyBinary( second, MutableObjectAddress{ &sample }, one.data(), one.size(), getContext(), hashed_string( "int32" ), kCurrentBinaryWireVersion ) ==
+    SW_REQUIRE_TRUE( SchemaReadUtil::tryCoercePropertyBinary( second, MutableObjectAddress{ &sample }, one.data(), one.size(), getContext(), hashed_string( "int32" ), kCurrentBinaryWireVersion ) ==
                      FieldReadResult::Read );
     SW_EXPECT_EQUAL( 1, static_cast<int32>( sample._bFirst ) );
     SW_EXPECT_EQUAL( 1, static_cast<int32>( sample._bSecond ) );
 
     const vector<uint8> textBlob = makeTextBlob( "maybe" );
-    SW_EXPECT_TRUE( tryCoercePropertyBinary( second, MutableObjectAddress{ &sample }, textBlob.data(), textBlob.size(), getContext(), hashed_string( "string" ),
-                                             kCurrentBinaryWireVersion ) == FieldReadResult::FieldFailed );
+    SW_EXPECT_TRUE( SchemaReadUtil::tryCoercePropertyBinary( second, MutableObjectAddress{ &sample }, textBlob.data(), textBlob.size(), getContext(), hashed_string( "string" ),
+                                                             kCurrentBinaryWireVersion ) == FieldReadResult::FieldFailed );
     SW_EXPECT_EQUAL( 1, static_cast<int32>( sample._bFirst ) );
     SW_EXPECT_EQUAL( 1, static_cast<int32>( sample._bSecond ) );
 }
@@ -615,12 +615,12 @@ SW_TEST_CASE( SchemaMigrateTest, CoercedBitFieldWritesOnlyItsBit )
 SW_TEST_CASE( SchemaMigrateTest, ScratchInstanceStartsDefaultAndIsDestroyed )
 {
     vector<uint8> listStorage;
-    void*         pScratch = createScratchInstance( getSampleType(), listStorage );
+    void*         pScratch = SchemaReadUtil::createScratchInstance( getSampleType(), listStorage );
     SW_REQUIRE_NOT_NULL( pScratch );
     const SerializerSample& scratch = *static_cast<const SerializerSample*>( pScratch );
     SW_EXPECT_TRUE( scratch._name.empty() );
     SW_EXPECT_EQUAL( 0, static_cast<int32>( scratch._bFirst ) );
-    destroyScratchInstance( pScratch, getSampleType() );
+    SchemaReadUtil::destroyScratchInstance( pScratch, getSampleType() );
 }
 
 namespace
@@ -644,21 +644,21 @@ namespace
  */
 SW_TEST_CASE( SchemaMigrateTest, ScratchLifetimeIsPaired )
 {
-    TypeInfo paired          = getSampleType();
-    paired._destroyInstance  = &XScratchDestroyCounter::destroy;
+    TypeInfo paired                 = getSampleType();
+    paired._destroyInstance         = &XScratchDestroyCounter::destroy;
     XScratchDestroyCounter::s_count = 0;
     vector<uint8> listStorage;
-    void*         pScratch = createScratchInstance( paired, listStorage );
+    void*         pScratch = SchemaReadUtil::createScratchInstance( paired, listStorage );
     SW_REQUIRE_NOT_NULL( pScratch );
-    destroyScratchInstance( pScratch, paired );
+    SchemaReadUtil::destroyScratchInstance( pScratch, paired );
     SW_EXPECT_EQUAL( 1, XScratchDestroyCounter::s_count );
 
     TypeInfo unpaired         = getSampleType();
     unpaired._destroyInstance = nullptr;
-    pScratch                  = createScratchInstance( unpaired, listStorage );
+    pScratch                  = SchemaReadUtil::createScratchInstance( unpaired, listStorage );
     SW_REQUIRE_NOT_NULL( pScratch );
     SW_EXPECT_TRUE( static_cast<const SerializerSample*>( pScratch )->_name.empty() ); // 칸 단위로 세운 글 칸
-    destroyScratchInstance( pScratch, unpaired );
+    SchemaReadUtil::destroyScratchInstance( pScratch, unpaired );
     SW_EXPECT_EQUAL( 1, XScratchDestroyCounter::s_count );
 }
 
@@ -692,11 +692,11 @@ SW_TEST_CASE( SchemaMigrateTest, EnumOfAnotherTypeMovesByEnumeratorName )
     vector<uint8>              payload;
     SW_REQUIRE_TRUE( ValueSerializer::serializeValueBinary( ValueAddress{ &fast }, modeType, payload, getContext() ) );
     string asText;
-    SW_REQUIRE_TRUE( tryCoerceBinaryPayload( MutableValueAddress{ &asText }, hashed_string( "string" ), payload.data(), payload.size(), getContext(), modeType ) ==
+    SW_REQUIRE_TRUE( SchemaReadUtil::tryCoerceBinaryPayload( MutableValueAddress{ &asText }, hashed_string( "string" ), payload.data(), payload.size(), getContext(), modeType ) ==
                      FieldReadResult::Read );
     SW_EXPECT_TRUE( asText.find( "Fast" ) != string::npos );
     int32 asInt = 4;
-    SW_EXPECT_TRUE( tryCoerceBinaryPayload( MutableValueAddress{ &asInt }, hashed_string( "int32" ), payload.data(), payload.size(), getContext(), modeType ) ==
+    SW_EXPECT_TRUE( SchemaReadUtil::tryCoerceBinaryPayload( MutableValueAddress{ &asInt }, hashed_string( "int32" ), payload.data(), payload.size(), getContext(), modeType ) ==
                     FieldReadResult::FieldFailed );
     SW_EXPECT_EQUAL( 4, asInt );
 }
@@ -705,23 +705,23 @@ SW_TEST_CASE( SchemaMigrateTest, EnumOfAnotherTypeMovesByEnumeratorName )
 SW_TEST_CASE( SchemaMigrateTest, TextCoercionStripsQuotesAndRejectsNonNumbers )
 {
     int32 number = 0;
-    SW_REQUIRE_TRUE( parseTextValueCoerced( MutableValueAddress{ &number }, hashed_string( "int32" ), "\"7\"", getContext() ) );
+    SW_REQUIRE_TRUE( SchemaReadUtil::parseTextValueCoerced( MutableValueAddress{ &number }, hashed_string( "int32" ), "\"7\"", getContext() ) );
     SW_EXPECT_EQUAL( 7, number );
-    SW_EXPECT_FALSE( parseTextValueCoerced( MutableValueAddress{ &number }, hashed_string( "int32" ), "abc", getContext() ) );
+    SW_EXPECT_FALSE( SchemaReadUtil::parseTextValueCoerced( MutableValueAddress{ &number }, hashed_string( "int32" ), "abc", getContext() ) );
     SW_EXPECT_EQUAL( 7, number );
     string text;
-    SW_REQUIRE_TRUE( parseTextValueCoerced( MutableValueAddress{ &text }, hashed_string( "string" ), "123", getContext() ) );
+    SW_REQUIRE_TRUE( SchemaReadUtil::parseTextValueCoerced( MutableValueAddress{ &text }, hashed_string( "string" ), "123", getContext() ) );
     SW_EXPECT_EQUAL( string( "123" ), text );
-    SW_EXPECT_FALSE( parseTextValueCoerced( MutableValueAddress{ nullptr }, hashed_string( "int32" ), "1", getContext() ) );
+    SW_EXPECT_FALSE( SchemaReadUtil::parseTextValueCoerced( MutableValueAddress{ nullptr }, hashed_string( "int32" ), "1", getContext() ) );
 }
 
 /** @brief [SchemaMigrateTest] 기록 타입 해시는 등록 타입 · enum 이름으로 바뀌고, 모르는 해시는 빈 이름이다(이관이 칸 실패로 돌려준다) */
 SW_TEST_CASE( SchemaMigrateTest, WireTypeNameIsFoundOrEmpty )
 {
     const hashed_string modeType = getSampleProperty( "_mode" )._typeName;
-    SW_EXPECT_TRUE( findWireTypeName( static_cast<uint32>( hashed_string( "int32" ).getHash() ) ) == hashed_string( "int32" ) );
-    SW_EXPECT_FALSE( findWireTypeName( static_cast<uint32>( modeType.getHash() ) ).empty() );
-    SW_EXPECT_TRUE( findWireTypeName( static_cast<uint32>( hashed_string::computeHash( string_view{ "SchemaMigrateTest.NoSuchType" } ) ) ).empty() );
+    SW_EXPECT_TRUE( SchemaReadUtil::findWireTypeName( static_cast<uint32>( hashed_string( "int32" ).getHash() ) ) == hashed_string( "int32" ) );
+    SW_EXPECT_FALSE( SchemaReadUtil::findWireTypeName( static_cast<uint32>( modeType.getHash() ) ).empty() );
+    SW_EXPECT_TRUE( SchemaReadUtil::findWireTypeName( static_cast<uint32>( hashed_string::computeHash( string_view{ "SchemaMigrateTest.NoSuchType" } ) ) ).empty() );
 }
 
 /** @brief [BinarySerializerTest] 쿠킹 배치 스트림은 태그 스트림과 같은 값을 읽고 더 작으며, 이어 쓴 Archive 에서 끝을 알고, 켜지 않은 읽기와 배치가 다른 읽기는 하나도 쓰지 않고 거절한다 */
@@ -879,7 +879,7 @@ SW_TEST_CASE( XMLSerializerPropertyTest, RepeatedAndMisplacedPropertiesAreReport
     SW_EXPECT_EQUAL( size_t{ 1 }, readOrphanCount( R"(<SerializerSampleGroup><_count>5</_count></SerializerSampleGroup>)" ) );                // 속성이어야 할 값
     SW_EXPECT_EQUAL( size_t{ 1 }, readOrphanCount( R"(<SerializerSampleGroup _listText="a" />)" ) );                                          // 원소여야 할 값
     SW_EXPECT_EQUAL( size_t{ 1 }, readOrphanCount( R"(<SerializerSampleGroup><_part><_count>5</_count></_part></SerializerSampleGroup>)" ) ); // 안쪽 원소도 같다
-    SW_EXPECT_EQUAL( size_t{ 1 }, readOrphanCount( R"(<SerializerSampleGroup><_unknown _name="_count" /></SerializerSampleGroup>)" ) );         // 아는 칸 이름을 `_name` 속성에 적어도 모르는 자식이다
+    SW_EXPECT_EQUAL( size_t{ 1 }, readOrphanCount( R"(<SerializerSampleGroup><_unknown _name="_count" /></SerializerSampleGroup>)" ) );       // 아는 칸 이름을 `_name` 속성에 적어도 모르는 자식이다
 
     SW_EXPECT_LOG( "Serialization.OrphanValue" );
     SerializerSampleGroup group;
@@ -933,7 +933,7 @@ SW_TEST_CASE( SchemaMigrateTest, ThreeFormatsReadTheSameOrphansAndValues )
     SW_REQUIRE_TRUE( BinarySerializer::serialize( &source, partType, bytes ) );
 
     vector<uint32> listExpectedHash{ static_cast<uint32>( hashed_string::computeHash( string_view{ "_name" } ) ), static_cast<uint32>( hashed_string::computeHash( string_view{ "_extra" } ) ) };
-    std::sort( listExpectedHash.begin(), listExpectedHash.end() );
+    VectorUtil::sort( listExpectedHash );
     const auto expectSameRead = [&listExpectedHash]( const bool bRead, const SerializerSampleGroup& read, const vector<SchemaOrphanValue>& listOrphan )
     {
         SW_EXPECT_TRUE( bRead );
@@ -944,7 +944,7 @@ SW_TEST_CASE( SchemaMigrateTest, ThreeFormatsReadTheSameOrphansAndValues )
         {
             listHash.push_back( orphan._nameHash );
         }
-        std::sort( listHash.begin(), listHash.end() );
+        VectorUtil::sort( listHash );
         SW_EXPECT_TRUE( listHash == listExpectedHash );
     };
 
@@ -1078,21 +1078,21 @@ SW_TEST_CASE( ValueSerializerTest, ValueBindingMatchesNameLookup )
     const PropertyInfo& mode     = getSampleProperty( "_mode" );
     SW_REQUIRE_TRUE( count.findValueBinding() != nullptr && mode.findValueBinding() != nullptr );
 
-    const ReflectValueFacts countFacts = count.findValueBinding()->resolve( count._typeName, registry );
+    const ReflectValueTypeInfo countFacts = count.findValueBinding()->resolve( count._typeName, registry );
     SW_EXPECT_TRUE( countFacts._builtinIndex == ReflectBuiltinOf<int32>::kIndex );
     SW_EXPECT_TRUE( countFacts._pEnum == nullptr );
 
-    const ReflectValueFacts modeFacts = mode.findValueBinding()->resolve( mode._typeName, registry );
+    const ReflectValueTypeInfo modeFacts = mode.findValueBinding()->resolve( mode._typeName, registry );
     SW_EXPECT_TRUE( modeFacts._pEnum != nullptr && modeFacts._pEnum == registry.findEnum( mode._typeName ) );
     SW_EXPECT_TRUE( modeFacts._builtinIndex == ReflectBuiltinIndex::kNone );
     // 프로퍼티가 답하는 사실은 묶음의 것과 같고, 레지스트리를 따로 준 자리는 그 레지스트리에서 찾는다(묶음이 다른 레지스트리의 답을 담지 않는다).
-    SW_EXPECT_TRUE( count.resolveValueFacts( registry )._builtinIndex == countFacts._builtinIndex );
-    SW_EXPECT_TRUE( mode.resolveValueFacts( registry )._pEnum == modeFacts._pEnum );
-    SW_EXPECT_TRUE( mode.resolveValueFacts( registry ).findStructType() == nullptr );
+    SW_EXPECT_TRUE( count.resolveValueTypes( registry )._builtinIndex == countFacts._builtinIndex );
+    SW_EXPECT_TRUE( mode.resolveValueTypes( registry )._pEnum == modeFacts._pEnum );
+    SW_EXPECT_TRUE( mode.resolveValueTypes( registry ).findStructType() == nullptr );
     const TypeRegistry emptyRegistry;
-    SW_EXPECT_TRUE( mode.resolveValueFacts( emptyRegistry )._pEnum == nullptr );
-    SW_EXPECT_TRUE( mode.resolveValueFacts( registry )._pEnum == modeFacts._pEnum );
-    const ReflectValueFacts modeAgain = mode.findValueBinding()->resolve( mode._typeName, registry );
+    SW_EXPECT_TRUE( mode.resolveValueTypes( emptyRegistry )._pEnum == nullptr );
+    SW_EXPECT_TRUE( mode.resolveValueTypes( registry )._pEnum == modeFacts._pEnum );
+    const ReflectValueTypeInfo modeAgain = mode.findValueBinding()->resolve( mode._typeName, registry );
     SW_EXPECT_TRUE( modeAgain._pEnum == modeFacts._pEnum );
 
     // 묶음으로 쓴 바이트와 이름으로 쓴 바이트가 같고, 묶음으로 다시 읽힌다.
@@ -1107,6 +1107,52 @@ SW_TEST_CASE( ValueSerializerTest, ValueBindingMatchesNameLookup )
     SW_EXPECT_TRUE( ValueSerializer::deserializeValueBinary( MutableValueAddress{ &read }, mode._typeName, byBinding.data(), byBinding.size(), offset,
                                                              getContext(), kCurrentBinaryWireVersion, mode.findValueBinding() ) == FieldReadResult::Read );
     SW_EXPECT_TRUE( read == SerializerSampleMode::Fast );
+}
+
+/**
+ * @brief [ValueSerializerTest] 열거 바이너리 읽기는 끝 표식(`Count`) 이상인 값을 받지 않는다 — 이름 해시로 실렸든 이름 없는 값으로 실렸든 같고, 읽기 실패 되돌리기만 받는다
+ * @details 변이: 거절을 빼면 바이트의 `Count` 가 열거 크기 표(`EnumArray`)를 한 줄 넘겨 읽는 색인이 된다. 되돌리기까지 막으면 읽기 전 값이 끝 표식인 칸의
+ *          읽기 실패가 객체째 실패(`Serialization.RestoreFailed`)로 커진다.
+ */
+SW_TEST_CASE( ValueSerializerTest, EnumBinaryReadRejectsTheEndMarker )
+{
+    const hashed_string enumType( "sw::TestTrailingCountEnum" );
+    const auto          readEnum = [&enumType]( const vector<uint8>& bytes, const SerializeContext& context, TestTrailingCountEnum& inoutValue )
+    {
+        size_t offset = 0;
+        return ValueSerializer::deserializeValueBinary( MutableValueAddress{ &inoutValue }, enumType, bytes.data(), bytes.size(), offset, context );
+    };
+
+    // 쓰는 쪽은 칸에 든 값을 그대로 싣는다(끝 표식은 이름 해시로).
+    const TestTrailingCountEnum endMarker = TestTrailingCountEnum::Count;
+    vector<uint8>               named;
+    SW_REQUIRE_TRUE( ValueSerializer::serializeValueBinary( ValueAddress{ &endMarker }, enumType, named, getContext() ) );
+    TestTrailingCountEnum value = TestTrailingCountEnum::Beta;
+    SW_EXPECT_TRUE( readEnum( named, getContext(), value ) == FieldReadResult::FieldFailed );
+    SW_EXPECT_TRUE( value == TestTrailingCountEnum::Beta );
+
+    // 이름 없이 값으로 실린 항목(해시 0 + int64)은 이름 표를 지나지 않는다. 끝 표식과 그 뒤 값 모두 표 밖이다.
+    for ( const int64 rawValue : { static_cast<int64>( TestTrailingCountEnum::Count ), static_cast<int64>( TestTrailingCountEnum::Count ) + 1 } )
+    {
+        vector<uint8> unnamed;
+        ByteOrderCodec::appendUint32( unnamed, 0 );
+        ByteOrderCodec::appendInt64( unnamed, rawValue );
+        SW_EXPECT_TRUE( readEnum( unnamed, getContext(), value ) == FieldReadResult::FieldFailed );
+        SW_EXPECT_TRUE( value == TestTrailingCountEnum::Beta );
+    }
+
+    // 선언된 열거자는 그대로 읽힌다.
+    const TestTrailingCountEnum gamma = TestTrailingCountEnum::Gamma;
+    vector<uint8>               declared;
+    SW_REQUIRE_TRUE( ValueSerializer::serializeValueBinary( ValueAddress{ &gamma }, enumType, declared, getContext() ) );
+    SW_EXPECT_TRUE( readEnum( declared, getContext(), value ) == FieldReadResult::Read );
+    SW_EXPECT_TRUE( value == TestTrailingCountEnum::Gamma );
+
+    // 읽기 실패 되돌리기는 방금 쓴 읽기 전 값이라 끝 표식도 돌려놓는다.
+    SerializeContext restoreContext = getContext();
+    restoreContext.setRestoringValueBeforeRead();
+    SW_EXPECT_TRUE( readEnum( named, restoreContext, value ) == FieldReadResult::Read );
+    SW_EXPECT_TRUE( value == TestTrailingCountEnum::Count );
 }
 
 /** @brief [ValueSerializerTest] 내장형 처리기는 색인으로도 이름으로도 같은 것이 나오고, 빌린 문맥은 자기 등록이 빌린 표를 이긴다 */

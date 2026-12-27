@@ -17,7 +17,7 @@ namespace sw
 {
     namespace
     {
-        struct ShaderReflectionInternal
+        struct ShaderReflectionDataInternal
         {
             /** @brief WebGPU 바인드 그룹 0 의 번호를 레지스터 번호로 되돌립니다(`shaderslot::wgpu` 의 띠). 바인딩 검사 · 머티리얼 패커가 DX11 과 같은 레지스터 번호를 본다. */
             static uint32 toRegister( uint32 binding )
@@ -36,7 +36,7 @@ namespace sw
             static expected<ShaderReflectionData> reflectWebGPU( const vector<uint8>& bytecode )
             {
                 vector_reference<const uint8> spirv;
-                if ( WebGPUShaderContainer::findSpirv( bytecode, spirv ) == false )
+                if ( WebGPUShaderContainer::findSPIRV( bytecode, spirv ) == false )
                     return unexpected( Error{ ErrorKind::InvalidArgument, "the WebGPU bytecode is not a WebGPU shader container" } );
                 expected<ShaderReflectionData> reflected = ShaderReflectionUtil::reflectSPIRV( vector<uint8>( spirv.begin(), spirv.end() ) );
                 if ( reflected.has_value() == false )
@@ -53,14 +53,14 @@ namespace sw
         {
             for ( ShaderBufferInfo& buffer : _listConstantBuffer )
             {
-                buffer._bindPoint = ShaderReflectionInternal::toRegister( buffer._bindPoint );
+                buffer._bindPoint = ShaderReflectionDataInternal::toRegister( buffer._bindPoint );
             }
             for ( ShaderReflectedBinding& resource : _listResource )
             {
-                // SPIR-V 는 읽기 · 쓰기 구조버퍼를 모두 StorageBuffer 로 보고한다. 번호를 되돌리면 띠가 사라져 읽기 t4(인스턴스)와 쓰기 u4(메시지 링)가 같은 4 가 되므로 종류를 먼저 정한다.
+                // SPIR-V 는 읽기 · 쓰기 구조버퍼를 모두 StorageBuffer 로 보고한다. 번호를 되돌리면 띠가 사라져 읽기 t2 와 쓰기 u2 가 같은 2 가 되므로 종류를 먼저 정한다.
                 if ( resource._kind == ShaderBindingKind::StructuredBuffer )
                     resource._kind = resource._bindPoint >= shaderslot::wgpu::kUShift ? ShaderBindingKind::RwStructuredBuffer : ShaderBindingKind::StructuredBuffer;
-                resource._bindPoint = ShaderReflectionInternal::toRegister( resource._bindPoint );
+                resource._bindPoint = ShaderReflectionDataInternal::toRegister( resource._bindPoint );
             }
             return;
         }
@@ -73,7 +73,7 @@ namespace sw
         const uint32 tShift = bVulkan ? shaderslot::vk::kTShift : 0u;
         for ( ShaderReflectedBinding& resource : _listResource )
         {
-            // GL 의 컴퓨트 RW 텍스처 칸은 이미지 유닛 번호다(common.hlsli 의 명시 binding). 컴퓨트 매개변수 표가 거는 레지스터 u5..u7 로 되돌린다.
+            // GL 의 컴퓨트 RW 텍스처 칸은 이미지 유닛 번호다(common.hlsli 의 명시 binding). 컴퓨트 매개변수 표가 거는 레지스터 u4..u6 으로 되돌린다.
             const bool bImageUnitTexture = resource._kind == ShaderBindingKind::RwTexture && resource._registerSpace == 0 && resource._bindPoint >= shaderslot::gl::kImageUnit0;
             if ( bOpenGL && bImageUnitTexture )
             {
@@ -113,7 +113,7 @@ namespace sw
             }
             case RHIBackend::WebGPU:
             {
-                return ShaderReflectionInternal::reflectWebGPU( bytecode );
+                return ShaderReflectionDataInternal::reflectWebGPU( bytecode );
             }
             case RHIBackend::Count:
             {

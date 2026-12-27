@@ -2,8 +2,9 @@
 
 #include "Editor/Common/Localization/LocalizationTools.h"
 
+#include "Core/Algorithm/ContainerUtil.h"
 #include "Core/Algorithm/VectorUtil.h"
-#include "Core/Base/DevSourcePath.h"
+#include "Core/Base/SourcePathUtil.h"
 #include "Core/Container/set.h"
 #include "Core/File/FileUtil.h"
 #include "Core/File/ProcessRoots.h"
@@ -26,12 +27,15 @@
 
 #include "Engine/Base/EngineConstants.h"
 #include "Engine/Data/Content/AssetPaths.h"
+#include "Engine/Data/Serialization/Inherit/DataCatalogReferenceRules.h"
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
 #include "Engine/Gameplay/Dialogue/DialogueGraphAsset.h"
 #include "Engine/System/Config/EngineDefaultAssets.h"
 #include "Engine/Text/Localization/CultureInfo.h"
 #include "Engine/Text/Localization/LocalizationProject.h"
 #include "Engine/Text/Localization/TextFormatter.h"
+
+#include "Foundation/Reflection/TypeRegistry.h"
 
 namespace sw
 {
@@ -48,9 +52,27 @@ namespace sw
             static DiskPath resolveAbsolutePath( string_view path )
             {
                 if ( AbsolutePath::isStrictAbsolute( path ) )
-                    return FileUtil::toDiskPath( PathText::normalizeSeparators( path ) );
+                    return FileUtil::toDiskPath( PathUtil::normalizeSeparators( path ) );
                 const optional<DiskPath> diskPath = editor::getSubsystem<AssetPaths>().findLooseFile( path );
                 return diskPath.has_value() ? *diskPath : DiskPath{};
+            }
+
+            /** @brief @p folder 아래(하위 폴더 포함)의 프로젝트 파일을 이름 차례로 @p inoutListProjectPath 뒤에 더합니다. 이미 있는 것과 없는 폴더는 건너뛴다. */
+            static void appendFolderProjects( const DiskPath& folder, vector<string>& inoutListProjectPath )
+            {
+                vector<DiskPath> listFile;
+                const bool       bFolder = folder.empty() == false && FileUtil::isFolder( folder );
+                if ( bFolder == false || editor::EditorContentScan::collectFiles( folder, ".xml", listFile, ScanDepth::Recursive ) == false )
+                    return;
+                VectorUtil::sort( listFile );
+                for ( const DiskPath& filePath : listFile )
+                {
+                    const bool bProject = StringUtil::endsWith( filePath.str(), LocalizationProject::kExtension, TextCase::IgnoreCase );
+                    const bool bListed  = bProject && ContainerUtil::containsIf( inoutListProjectPath, [&filePath]( const string& listed )
+                    { return PathUtil::isSameDiskPath( listed, filePath.str() ); } ); // 훑은 표기와 설정 표기는 대소문자가 다를 수 있다
+                    if ( bProject && bListed == false )
+                        inoutListProjectPath.push_back( PathUtil::normalizeSeparators( filePath.str() ) );
+                }
             }
 
             static void applyAssetRule( const LocalizationAssetRule& rule, const XMLNode& node, TextGatherer& gatherer, string_view origin, uint32 depth )
@@ -65,14 +87,92 @@ namespace sw
                     const string_view value = node.getAttributeText( rule._attribute.c_str() );
                     if ( value.empty() )
                         continue;
-                    if ( rule._kind == LocalizationAssetValueKind::Key )
-                        gatherer.addKeyReference( value, origin );
-                    else
-                        gatherer.addTextOrKey( value, rule._context, origin );
+                    switch ( rule._kind )
+                    {
+                        case LocalizationAssetValueKind::Text:
+                        {
+                            gatherer.addTextOrKey( value, rule._context, origin );
+                            break;
+                        }
+                        case LocalizationAssetValueKind::Key:
+                        {
+                            gatherer.addKeyReference( value, origin );
+                            break;
+                        }
+                        case LocalizationAssetValueKind::NotText:
+                        {
+                            break;
+                        }
+                    }
                 }
                 for ( const XMLNode child : node.children() )
                 {
                     applyAssetRule( rule, child, gatherer, origin, depth + 1 );
+                }
+            }
+
+            /** @brief 파일 @p origin 의 원소 @p pElement 속성 @p pAttribute 를 다루는 규칙 줄이 @p project 에 있는지입니다(`NotText` 줄도 다루는 줄이다). */
+            static bool hasAssetRule( const LocalizationProject& project, string_view origin, const utf8* pElement, const utf8* pAttribute )
+            {
+                return ContainerUtil::containsIf( project._listAssetRule, [&]( const LocalizationAssetRule& rule )
+                {
+                    const bool bSameAttribute = rule._attribute == pAttribute && StringUtil::endsWith( origin, rule._fileSuffix, TextCase::IgnoreCase );
+                    return bSameAttribute && ContainerUtil::containsIf( rule._listElement, [pElement]( const string& element )
+                    { return element == pElement; } );
+                } );
+            }
+
+            /**
+             * @brief 카탈로그 원소 @p node 아래에서 규칙 줄이 없는 속성 값이 사람이 읽는 글로 보이면(`TextGatherer::isLikelyUserFacingText`) 경고 글을 @p outListWarning 에 모읍니다.
+             * @details 카탈로그 정의는 형식 이름이 아니라 원소 이름(`<Food name>`)으로 적혀 리플렉션 수집(`Meta = "Localizable"`)이 닿지 않는다. 규칙 줄을 잊은 확장자의 글은
+             *          오류 없이 번역 표 밖에 남았다(`.actionplatformer.xml` · `.runupgrades.xml`). 이름이 리플렉션 형식인 원소는 `gatherReflectedXML` 이 같은 추정으로 본다.
+             *          한 파일의 같은 원소 · 속성은 한 번만 알린다(@p inoutUniqueSeen).
+             */
+            static void collectMissingRuleText( const LocalizationProject& project, const XMLNode& node, string_view origin, uint32 depth, set<string>& inoutUniqueSeen, vector<string>& outListWarning )
+            {
+                if ( TextGatherer::kXMLLimits.allowsDepth( depth ) == false )
+                    return; // 깊이 오류는 규칙 · 리플렉션 훑기가 알린다
+                const utf8* pName           = node.getName();
+                const bool  bCatalogElement = StringUtil::isNullOrEmpty( pName ) == false && editor::getSubsystem<TypeRegistry>().findType( hashed_string( pName ) ) == nullptr;
+                for ( XMLAttribute attribute = bCatalogElement ? node.getFirstAttribute() : XMLAttribute{}; attribute.isValid(); attribute = attribute.getNext() )
+                {
+                    const string_view value = node.getAttributeText( attribute.getName() );
+                    if ( TextGatherer::isLikelyUserFacingText( value ) == false || hasAssetRule( project, origin, pName, attribute.getName() ) )
+                        continue;
+                    StringBuilder<constant::buffer::kMax256> seenKey;
+                    seenKey.appendFormat( "%# %#", pName, attribute.getName() );
+                    if ( inoutUniqueSeen.insert( seenKey.toString() ).second == false )
+                        continue;
+                    fixed_string<constant::buffer::kMax512> warningText;
+                    formatTruncated( warningText, "possible user-facing text in <%# %#>: '%#' - add an assetRules line for it to the localization project (kind \"Text\", or \"NotText\" if it is not translated)", pName,
+                                     attribute.getName(), value );
+                    outListWarning.push_back( string( warningText.view() ) );
+                }
+                for ( const XMLNode child : node.children() )
+                {
+                    collectMissingRuleText( project, child, origin, depth + 1, inoutUniqueSeen, outListWarning );
+                }
+            }
+
+            /**
+             * @brief @p root 가 카탈로그 루트(쿠킹 루트 `DataCatalogReferenceRules::isCookedRoot` — `XMLCatalog` 의 루트는 선언에서 저절로 든다)면 규칙 없는 글 후보를 경고로 남깁니다.
+             * @details 경고는 확인 모드(`--check-text`)를 지게 한다 — 새 카탈로그의 화면 글에 규칙 줄을 더하거나 `NotText` 로 적어야 통과한다. 후보가 없는 파일은 표를 읽지 않는다.
+             */
+            static void reportMissingRuleText( const LocalizationProject& project, const XMLNode& root, TextGatherer& gatherer, string_view origin )
+            {
+                set<string>    uniqueSeen;
+                vector<string> listWarning;
+                collectMissingRuleText( project, root, origin, 0, uniqueSeen, listWarning );
+                if ( listWarning.empty() )
+                    return;
+                const shared_ptr<const DataCatalogReferenceRules> pCatalogRules = DataCatalogReferenceRules::load(); // 못 읽으면 표 읽기가 오류를 남겼다
+                const utf8*                                       pRootName     = root.getName();
+                const bool                                        bCatalogRoot  = pCatalogRules != nullptr && StringUtil::isNullOrEmpty( pRootName ) == false && pCatalogRules->isCookedRoot( pRootName );
+                if ( bCatalogRoot == false )
+                    return;
+                for ( const string& warning : listWarning )
+                {
+                    gatherer.addIssue( origin, warning, LogLevel::Warning );
                 }
             }
 
@@ -81,7 +181,7 @@ namespace sw
                                              TextGatherReport& inoutReport )
             {
                 // 문제가 없는 번역이 대부분이라 위치 글은 문제를 적을 때만 만든다.
-                const auto makeLocation = [&]()
+                const auto makeLocation = [&]
                 {
                     StringBuilder<constant::buffer::kMax256> locationBuilder;
                     locationBuilder.appendFormat( "%#:%#", culture, key );
@@ -288,8 +388,11 @@ namespace sw
             {
                 LocalizationCultureReport& cultureReport = inoutResult._listCulture.emplace_back();
                 cultureReport._culture                   = culture;
-                const DiskPath       path                = LocalizationProject::makeTranslationPath( projectPath, culture );
-                const DiskPath       memoryPath          = makeMemoryPath( projectPath, culture );
+                const DiskPath      path                 = LocalizationProject::makeTranslationPath( projectPath, culture );
+                const DiskPath      memoryPath           = makeMemoryPath( projectPath, culture );
+                editor::AssetWriter writer{ editor::AssetWriteBaseline::Captured };
+                writer.acceptRead( editor::AssetReadBaseline{ path } );
+                writer.acceptRead( editor::AssetReadBaseline{ memoryPath } );
                 TranslationTable     translation;
                 const expected<void> read = loadTranslation( path, culture, translation );
                 if ( read.has_value() == false )
@@ -316,7 +419,7 @@ namespace sw
                     return;
                 }
                 const bool               bHasTranslations = translation.getEntries().empty() == false || FileUtil::exists( path );
-                const optional<DiskPath> failedPath       = writeTranslation( path, translation, bHasTranslations, memoryPath, memory, bMemoryChanged );
+                const optional<DiskPath> failedPath       = writeTranslation( writer, path, translation, bHasTranslations, memoryPath, memory, bMemoryChanged );
                 if ( failedPath.has_value() )
                     inoutResult._report._listIssue.push_back( { failedPath->str(), "translation table or memory could not be written - neither was changed", LogLevel::Error } );
             }
@@ -324,27 +427,27 @@ namespace sw
             /**
              * @brief 번역 표 @p translation(@p bWriteTable 일 때)과 번역 메모리 @p memory(@p bWriteMemory 일 때)를 파일 저널 하나로 씁니다(`EditorFileTransaction::writeFile`).
              * @details 둘 중 하나라도 지면 모두 되돌린다. 표와 메모리 가운데 한쪽만 새것으로 남지 않는다.
+             * @param writer 두 파일을 읽기 앞에 기준을 뜬 쓰기 문. 읽은 뒤 밖에서 바뀐 파일은 거절한다
              * @return 못 쓴 파일의 경로입니다(저널을 열거나 끝내지 못했으면 표 경로). 다 썼으면 빈 값입니다.
              */
-            [[nodiscard]] static optional<DiskPath> writeTranslation( const DiskPath& path, const TranslationTable& translation, bool bWriteTable, const DiskPath& memoryPath,
+            [[nodiscard]] static optional<DiskPath> writeTranslation( editor::AssetWriter& writer, const DiskPath& path, const TranslationTable& translation, bool bWriteTable, const DiskPath& memoryPath,
                                                                       const TranslationMemory& memory, bool bWriteMemory )
             {
                 if ( bWriteTable == false && bWriteMemory == false )
                     return nullopt;
-                editor::AssetWriter           writer;
                 editor::EditorFileTransaction transaction{ editor::EditorFileTransaction::getDefaultJournalRoot(), "write translation" };
                 if ( transaction.begin() == false )
                     return path;
                 optional<DiskPath> failedPath;
-                if ( bWriteTable && transaction.writeFile( writer, path, [&]()
+                if ( bWriteTable && transaction.writeFile( writer, path, [&]
                 { return writer.saveAsset( path, translation ); } ) == false )
                     failedPath = path;
                 const bool bWritesMemory = failedPath.has_value() == false && bWriteMemory;
-                if ( bWritesMemory && transaction.writeFile( writer, memoryPath, [&]()
+                if ( bWritesMemory && transaction.writeFile( writer, memoryPath, [&]
                 { return writer.saveAsset( memoryPath, memory ); } ) == false )
                     failedPath = memoryPath;
                 // 되돌리지 못한 것은 `finish` 가 알리고 저널이 남아 다음 기동이 다시 한다.
-                if ( transaction.finish( failedPath.has_value() == false ) == editor::EditorFileTransaction::Finish::Committed )
+                if ( transaction.finish( failedPath.has_value() == false ) == editor::EditorFileTransaction::FinishResult::Committed )
                     return nullopt;
                 return failedPath.has_value() ? failedPath : optional<DiskPath>{ path };
             }
@@ -471,22 +574,22 @@ namespace sw
                     return {}; // 코드 루트가 없으면 안쪽 루트도 없다 — 모든 팩의 프로젝트를 읽지 않는다
                 vector<string> listProjectPath;
                 LocalizationTools::collectProjectPaths( listProjectPath, true );
-                const ComparableDiskPath selfKey = PathText::makeComparableDiskPath( resolveAbsolutePath( projectPath ).str() ); // 프로젝트마다 견주는 고정 쪽은 한 번 접는다
+                const ComparableDiskPath selfKey = PathUtil::makeComparableDiskPath( resolveAbsolutePath( projectPath ).str() ); // 프로젝트마다 견주는 고정 쪽은 한 번 접는다
                 vector<string>           listNested;
                 for ( const string& otherPath : listProjectPath )
                 {
-                    if ( PathText::isSameDiskPath( selfKey, otherPath ) )
+                    if ( PathUtil::isSameDiskPath( selfKey, otherPath ) )
                         continue;
                     LocalizationProject other;
                     if ( other.loadFromFile( resolveAbsolutePath( otherPath ) ).has_value() == false )
                         continue; // 그 프로젝트의 수집이 읽기 오류를 알린다
                     for ( const string& otherRoot : other._listCodeRoot )
                     {
-                        const string otherPath = PathText::normalizeSeparators( otherRoot );
+                        const string otherPath = PathUtil::normalizeSeparators( otherRoot );
                         for ( const string& ownRoot : project._listCodeRoot )
                         {
                             string_view rest;
-                            if ( otherRoot.size() > ownRoot.size() && PathText::tryStripFolderPrefix( otherPath, PathText::normalizeSeparators( ownRoot ), rest ) )
+                            if ( otherRoot.size() > ownRoot.size() && PathUtil::tryStripFolderPrefix( otherPath, PathUtil::normalizeSeparators( ownRoot ), rest ) )
                                 listNested.push_back( otherPath );
                         }
                     }
@@ -510,16 +613,16 @@ namespace sw
                     for ( const DiskPath& filePath : listFile )
                     {
                         // 테스트 소스는 배포 문구가 아니다(배포 빌드도 짓지 않는다). 테스트가 쓰는 키가 엔진 표에 오르지 않게 한다.
-                        if ( isTestSourcePath( filePath.str().c_str() ) )
+                        if ( SourcePathUtil::isTestSourcePath( filePath.str().c_str() ) )
                             continue;
                         string relative;
                         if ( FileUtil::makeRelativePath( repositoryRoot, filePath, relative ) == false )
                             relative = filePath.str();
-                        relative           = PathText::normalizeSeparators( relative );
+                        relative           = PathUtil::normalizeSeparators( relative );
                         const bool bNested = ContainerUtil::containsIf( listNestedRoot, [&relative]( const string& nestedRoot )
                         {
                             string_view rest;
-                            return PathText::tryStripFolderPrefix( relative, nestedRoot, rest );
+                            return PathUtil::tryStripFolderPrefix( relative, nestedRoot, rest );
                         } );
                         if ( bNested )
                             continue;
@@ -567,10 +670,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     void LocalizationTools::collectProjectPaths( vector<string>& outListProjectPath, bool bAllGames )
     {
         outListProjectPath.clear();
@@ -581,17 +681,7 @@ namespace sw
         {
             const DiskPath engineProject = LocalizationToolsInternal::resolveAbsolutePath( pDefaultAssets->_localizationProject.get() );
             outListProjectPath.push_back( engineProject.str() );
-            // 키트 프로젝트(엔진 현지화 폴더 아래 `kits/<키트>/`)는 키트 모듈이 실행 중에 올린다(`SW_LOCALIZATION_PROJECT`) — 수집은 엔진 프로젝트와 함께 모은다.
-            vector<DiskPath> listNested;
-            if ( editor::EditorContentScan::collectFiles( engineProject.getParent(), ".xml", listNested, ScanDepth::Recursive ) )
-            {
-                VectorUtil::sort( listNested );
-                for ( const DiskPath& nestedPath : listNested )
-                {
-                    if ( StringUtil::endsWith( nestedPath.str(), LocalizationProject::kExtension, TextCase::IgnoreCase ) && nestedPath.isSamePath( engineProject ) == false ) // 훑은 표기와 설정 표기는 대소문자가 다를 수 있다
-                        outListProjectPath.push_back( PathText::normalizeSeparators( nestedPath.str() ) );
-                }
-            }
+            LocalizationToolsInternal::appendFolderProjects( engineProject.getParent(), outListProjectPath );
         }
         else
         {
@@ -600,17 +690,25 @@ namespace sw
         // 에디터 UI 문구 — 명령줄 도구는 에디터 범위 없이 돌므로 표를 직접 읽는다.
         editor::EditorDefaultAssets editorAssets;
         if ( editor::EditorDefaultAssets::load( editorAssets ) )
-            outListProjectPath.push_back( LocalizationToolsInternal::resolveAbsolutePath( editorAssets._localizationProject.get() ).str() );
+        {
+            const DiskPath editorProject = LocalizationToolsInternal::resolveAbsolutePath( editorAssets._localizationProject.get() );
+            outListProjectPath.push_back( editorProject.str() );
+            LocalizationToolsInternal::appendFolderProjects( editorProject.getParent(), outListProjectPath ); // 에디터 플러그인(`plugins/<플러그인>/`)
+        }
         else
+        {
             SW_LOG_ERROR_ID( "LocalizationTools.EditorDefaultAssetsNot", "Editor default assets are not loaded - the editor localization project is left out" );
+        }
 
-        const string     localizationFolder{ constant::path::kLocalizationFolder }; // 팩 뿌리의 형식 폴더다(엔진 팩의 `engine/localization` 과 같은 자리)
+        const string localizationFolder{ constant::path::kLocalizationFolder }; // 팩 뿌리의 형식 폴더다(엔진 팩의 `engine/localization` 과 같은 자리)
+        // 키트 프로젝트(`common/localization/kits/<키트>/`)는 키트 모듈이 실행 중에 올린다(`SW_LOCALIZATION_PROJECT`) — 활성 게임이 공용 팩에 기대지 않아도 모은다.
+        LocalizationToolsInternal::appendFolderProjects( editor::EditorPaths::findContentFolder( PathUtil::joinPath( constant::path::kCommonPack, localizationFolder ) ), outListProjectPath );
         vector<DiskPath> listGameFolder;
         if ( bAllGames )
         {
             for ( const string& packDomain : AssetPaths::collectProjectDomains( editor::getSubsystem<AssetPaths>().getRootFolderPath() ) )
             {
-                listGameFolder.push_back( editor::EditorPaths::findContentFolder( PathText::joinPath( packDomain, localizationFolder ) ) );
+                listGameFolder.push_back( editor::EditorPaths::findContentFolder( PathUtil::joinPath( packDomain, localizationFolder ) ) );
             }
         }
         else
@@ -620,15 +718,7 @@ namespace sw
 
         for ( const DiskPath& gameFolder : listGameFolder )
         {
-            vector<DiskPath> listFile;
-            const bool       bSkipGameFolder = gameFolder.empty() || FileUtil::isFolder( gameFolder ) == false || FileUtil::collectFiles( gameFolder, ".xml", listFile, ScanDepth::Recursive ) == false; // 게임 표는 미니게임 폴더(`game/localization/hub/`)에 있다
-            if ( bSkipGameFolder )
-                continue;
-            for ( const DiskPath& filePath : listFile )
-            {
-                if ( StringUtil::endsWith( filePath.str(), LocalizationProject::kExtension, TextCase::IgnoreCase ) )
-                    outListProjectPath.push_back( PathText::normalizeSeparators( filePath.str() ) );
-            }
+            LocalizationToolsInternal::appendFolderProjects( gameFolder, outListProjectPath );
         }
     }
 
@@ -647,7 +737,7 @@ namespace sw
             {
                 gatherer.addTextOrKey( speaker._name, "Dialogue speaker name", origin );
             }
-            for ( const DialogueEvidence& evidence : dialogue._listEvidence )
+            for ( const DialogueRecordItem& evidence : dialogue._listEvidence )
             {
                 gatherer.addTextOrKey( evidence._name, "Dialogue evidence name", origin );
                 for ( const string& description : evidence._listDescription )
@@ -672,21 +762,24 @@ namespace sw
         if ( StringUtil::endsWith( origin, ".xml", TextCase::IgnoreCase ) == false )
             return;
 
+        XMLDocument document; // 규칙 · 카탈로그 글 추정 · 리플렉션 훑기가 한 번 푼 문서를 함께 본다
+        if ( document.parse( fileText, origin ) == false )
+        {
+            fixed_string<constant::buffer::kMax512> issueText;
+            formatTruncated( issueText, "XML cannot be parsed: %#", document.getLastError() );
+            gatherer.addIssue( origin, issueText, LogLevel::Error );
+            return;
+        }
+        const XMLNode root = document.getRoot();
+        if ( root.isValid() == false )
+            return;
         for ( const LocalizationAssetRule& rule : project._listAssetRule )
         {
-            if ( StringUtil::endsWith( origin, rule._fileSuffix, TextCase::IgnoreCase ) == false )
-                continue;
-            XMLDocument document;
-            if ( document.parse( fileText, origin ) == false )
-            {
-                fixed_string<constant::buffer::kMax512> issueText;
-                formatTruncated( issueText, "XML cannot be parsed: %#", document.getLastError() );
-                gatherer.addIssue( origin, issueText, LogLevel::Error );
-                return;
-            }
-            LocalizationToolsInternal::applyAssetRule( rule, document.getRoot(), gatherer, origin, 0 );
+            if ( StringUtil::endsWith( origin, rule._fileSuffix, TextCase::IgnoreCase ) )
+                LocalizationToolsInternal::applyAssetRule( rule, root, gatherer, origin, 0 );
         }
-        gatherer.gatherReflectedXML( fileText, origin );
+        LocalizationToolsInternal::reportMissingRuleText( project, root, gatherer, origin );
+        gatherer.gatherReflectedXML( root, origin );
     }
 
     bool LocalizationTools::gatherProject( string_view projectPath, const DiskPath& repositoryRoot, WriteMode mode, LocalizationGatherResult& outResult )
@@ -703,6 +796,9 @@ namespace sw
         }
         outResult._projectName = project._name;
 
+        outResult._gatherTablePath = LocalizationProject::makeSiblingPath( absolute, project._listStringTable.front() ); // 빈 목록은 프로젝트 읽기가 거절한다
+        editor::AssetWriter writer{ editor::AssetWriteBaseline::Captured };
+        writer.acceptRead( editor::AssetReadBaseline{ outResult._gatherTablePath } ); // 표를 읽기 앞이다 — 코드 훑기가 도는 동안 밖에서 고친 표를 덮지 않는다
         vector<SourceStringTable> listTable;
         if ( Internal::loadGatherTables( absolute, project, listTable ) == false )
             return false;
@@ -735,7 +831,6 @@ namespace sw
                 listOtherTable.push_back( &table );
             }
         }
-        outResult._gatherTablePath = LocalizationProject::makeSiblingPath( absolute, project._listStringTable.front() );
 
         // 1) 코드 2) 데이터
         TextGatherer gatherer;
@@ -752,7 +847,6 @@ namespace sw
         {
             if ( mode == WriteMode::Apply )
             {
-                editor::AssetWriter writer;
                 outResult._bWritten = writer.saveAsset( outResult._gatherTablePath, gatherTable ) == editor::AssetWriteResult::Written;
                 // 쓰지 못한 원문 표는 수집 오류다 — 보고에 없으면 `--gather-text` 가 종료 코드 0 으로 끝나 낡은 표가 남은 줄 모른다(번역 표 쓰기와 같은 규칙).
                 if ( outResult._bWritten == false )
@@ -903,7 +997,7 @@ namespace sw
             const string             text = file.toText();
             string                   existing;
             const bool               bSame = FileUtil::readOptionalTextFile( result._path, existing ) == ReadResult::Read && existing == text;
-            editor::AssetWriter      writer;
+            editor::AssetWriter      writer{ editor::AssetWriteBaseline::None };
             if ( bSame )
                 continue;
             const editor::AssetWriteResult written = writer.writeText( result._path, text );
@@ -941,7 +1035,11 @@ namespace sw
         }
         outResult._culture = culture;
 
-        const DiskPath       translationPath = LocalizationProject::makeTranslationPath( absolute, culture );
+        const DiskPath      translationPath = LocalizationProject::makeTranslationPath( absolute, culture );
+        const DiskPath      memoryPath      = LocalizationToolsInternal::makeMemoryPath( absolute, culture );
+        editor::AssetWriter writer{ editor::AssetWriteBaseline::Captured };
+        writer.acceptRead( editor::AssetReadBaseline{ translationPath } );
+        writer.acceptRead( editor::AssetReadBaseline{ memoryPath } );
         TranslationTable     translation;
         const expected<void> read = LocalizationToolsInternal::loadTranslation( translationPath, culture, translation );
         if ( read.has_value() == false )
@@ -950,7 +1048,6 @@ namespace sw
             return false;
         }
         TranslationMemory memory;
-        const DiskPath    memoryPath = LocalizationToolsInternal::makeMemoryPath( absolute, culture );
         if ( LocalizationToolsInternal::loadMemoryOrLog( memoryPath, culture, "ImportPo", memory ) == false )
             return false;
 
@@ -979,7 +1076,7 @@ namespace sw
                 (void)memory.addPair( poEntry._source, poEntry._translation );
         }
         // 쓰지 못한 이유(거절 · 쓰기 실패)는 쓰기 문과 저널이 이미 알렸다.
-        return LocalizationToolsInternal::writeTranslation( translationPath, translation, true, memoryPath, memory, true ).has_value() == false;
+        return LocalizationToolsInternal::writeTranslation( writer, translationPath, translation, true, memoryPath, memory, true ).has_value() == false;
     }
 
     bool LocalizationTools::runExportCommand( string_view projectArgument )

@@ -40,10 +40,7 @@ namespace sw
 
         LayoutSchemaBound() noexcept;
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 값 하나를 쓰는 자리입니다. 서술자 칸의 오프셋 · 값 타입 식 · 원소마다의 범위를 담습니다. */
     struct LayoutSchemaSite
     {
@@ -55,10 +52,7 @@ namespace sw
         vector<LayoutSchemaBound> _listMax;
         uint8                     _bBitField;
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 서술자 칸 하나입니다. 자식이 있으면 표를 펼 때 그 첫 칸 번호(묶음이면 개수도)를 `_call` 뒤에 붙입니다. */
     struct LayoutSchemaNode
     {
@@ -77,20 +71,14 @@ namespace sw
         LayoutSchemaNode() noexcept;
         LayoutSchemaNode( string call, ChildArgs childArgs ) noexcept;
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 범위 이름을 찾는 범위 하나입니다. 타입과 볼 수 있는 필드 수(앞선 필드만)를 담습니다. 범위 깊이는 목록의 자리입니다. */
     struct LayoutSchemaScopeFrame
     {
         const ParsedTypeInfo* _pType;
         size_t                _limit;
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 칸 묶음 하나(전체 스키마 또는 복제 스키마)의 표 재료입니다. 만드는 동안은 `LayoutSchemaEmitState` 가, 계획 뒤에는 `LayoutSchemaGenerator` 가 든다. */
     struct LayoutSchemaTables
     {
@@ -138,10 +126,7 @@ namespace sw
         /** @brief 플래그가 아닌 열거형의 등록 값 표 이름입니다(`static constexpr int64 …[]`). */
         static string makeEnumValueTableName( const ParsedLayoutEnum& enumInfo );
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 헤더 하나의 타입마다 스키마를 계획하고 그 표를 냅니다. 계획(`makePlan`)을 먼저 부릅니다. */
     class LayoutSchemaGenerator
     {
@@ -151,7 +136,7 @@ namespace sw
         /** @brief 타입마다 적격 판정 · 서술자 칸을 만듭니다. 생성 오류가 있으면 모두 알리고 false 입니다. */
         [[nodiscard]] bool makePlan();
 
-        /** @brief 타입 서술자 함수(`Registrar<T>::getDesc`) 안, 서술자 앞에 필드 표와 스키마(`s_layoutSchema`)을 씁니다. 읽기 검사는 앞서 낸 `kReadValidate` 다(타입이 `ReadValidate` 를 적었을 때). */
+        /** @brief 타입 서술자 함수(`DescProvider<T>::getDesc`) 안, 서술자 앞에 필드 표와 스키마(`s_layoutSchema`)을 씁니다. 읽기 검사는 앞서 낸 `kReadValidate` 다(타입이 `ReadValidate` 를 적었을 때). */
         void emitRegistration( CodeEmit& emit, size_t typeIndex ) const;
         /** @brief `<FQN> | <정규 문자열 또는 이유>` 한 줄(끝 줄바꿈 없음)입니다. 스탬프의 `schema` 줄로 적히고 `LayoutSchemas.gen.txt` 가 그 줄을 모읍니다. */
         [[nodiscard]] string makeSchemaLine( size_t typeIndex ) const;

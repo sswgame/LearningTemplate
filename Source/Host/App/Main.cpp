@@ -5,7 +5,7 @@
 #include "Host/App/AppEntry.h"
 
 #if defined( SW_PLATFORM_WINDOWS )
-// Windows 는 이 코드가 `Bin/Modules/AppMain.dll` 에 들고, 실행 파일(부트스트랩, cmake/Templates/WindowsHostBootstrap.cpp.in)이 이 함수를 찾아 부른다(`sw_add_host_executable`).
+// Windows 의 진입 함수다(`sw_add_host_executable`). 개발은 `Bin/Modules/AppMain.dll` 에 들어 부트스트랩이 찾아 부르고, 배포는 App.exe 에 함께 링크돼 생성된 `main` 이 부른다(cmake/Templates/WindowsHostBootstrap.cpp.in).
 // 외장 GPU 를 고르는 드라이버 내보내기(NvOptimusEnablement)도 드라이버가 실행 파일만 보므로 부트스트랩에 있다.
 extern "C" SW_DLL_EXPORT int32 swHostMain( int32 argc, utf8* pArgv[] )
 {

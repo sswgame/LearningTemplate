@@ -35,8 +35,11 @@ namespace sw
 
             static DevCommandResult runRead( const vector<string>& listArgument )
             {
+                const expected<string, DevCommandFailure> assetID = DevCommandRegistrySubsystem::readAssetArgument( listArgument[0] );
+                if ( assetID.has_value() == false )
+                    return DevCommandFailure::make( assetID.error() );
                 string text;
-                if ( XMLReadUtil::readText( AssetID{ listArgument[0] }, text ) == false ) // 팩의 카탈로그는 이진 쿠킹본이다
+                if ( XMLReadUtil::readText( AssetID{ *assetID }, text ) == false ) // 팩의 카탈로그는 이진 쿠킹본이다
                     return DevCommandFailure::makeFormat( "mod.read %#: not found", listArgument[0] );
                 string line{ StringUtil::trim( text ) };
                 for ( utf8& ch : line )
@@ -79,7 +82,7 @@ namespace sw
     SW_DEV_COMMAND( ModStatus, "mod.status", "mod.status", "Show the mods of this session: count, id@version#content hash list and the config hash", &ModSessionDevCommandsInternal::runStatus );
     SW_DEV_COMMAND( ModRead, "mod.read", "mod.read <asset id> [<expected text>]", "Read a text asset through the asset entrance (mod packs included) and reply its text on one line; fail if it lacks the expected text",
                     &ModSessionDevCommandsInternal::runRead );
-    SW_DEV_COMMAND( ModPack, "mod.pack", "mod.pack <mod id>", "Pack the source mod <id> from the Mods folder into Saved/ModPacks/<id> (mod.xml + content.pack) for a shipping package",
+    SW_DEV_COMMAND( ModPack, "mod.pack", "mod.pack <mod id>", "Pack the source mod <id> from the Mods folder into ModPacks/<id> (mod.xml + content.pack) for a shipping package",
                     &ModSessionDevCommandsInternal::runPack );
     SW_AUTOMATION_WATCH( modActiveCount, "Mods.ActiveCount", "Mods mounted for this game session", &ModSessionDevCommandsInternal::readActiveCount, Simulation );
 } // namespace sw

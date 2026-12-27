@@ -2,8 +2,11 @@
 #include "pch.h"
 #include "Core/Base/CharUtil.h"
 #include "Core/Container/EnumArray.h"
+#include "Core/Container/unordered_set.h"
 #include "Core/String/fixed_string.h"
 
+#include "Engine/Base/EngineSubsystems.h"
+#include "Engine/Data/Asset/EngineDefaultAssetsSubsystem.h"
 #include "Engine/System/Config/EngineDefaultAssets.h"
 #include "Engine/Data/Content/AssetIO.h"
 #include "Engine/Rendering/Graphics/View/RenderViewMode.h"
@@ -12,6 +15,7 @@
 #include "Foundation/Reflection/EnumNameCache.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Rendering/Renderer/Pipeline/RenderPipelineTestUtil.h"
 
 SW_TEST_FILE_BEGIN( TestRenderPassKindInfo )
 
@@ -20,10 +24,22 @@ using namespace sw;
 namespace
 {
     /** @brief 셰이더 전처리 줄에서 define 이름을 찾는 도우미입니다. 이름이 C++ 문자열과 HLSL 두 곳에 있고 "정의되지 않음" 도 합법이라 철자가 어긋나도 컴파일된다. */
-    struct ShaderDefineSpellingTestInternal
+    struct RenderPassKindInfoTestInternal
     {
         /** @brief "SW_PASS_X=1" 의 이름 부분입니다. */
         static string_view getDefineName( string_view define ) { return define.substr( 0, define.find( '=' ) ); }
+
+        /** @brief 기동이 읽어 둔 배포 표의 줄입니다. */
+        static const vector<RenderPassKindInfo>& getKinds() { return RenderPassKindTable::getLoaded( engine::getSubsystem<EngineDefaultAssetsSubsystem>() )._listKind; }
+
+        /** @brief 줄 글 @p kinds(`<_listKind>` 의 안쪽)로 표를 읽습니다. 읽기 · 표 검사 · 읽은 뒤 단계가 모두 받으면 true 입니다. */
+        static bool loadTable( string_view kinds, RenderPassKindTable& outTable )
+        {
+            string text{ "<RenderPassKindTable><_listKind>" };
+            text.append( kinds.data(), kinds.size() );
+            text += "</_listKind></RenderPassKindTable>";
+            return outTable.loadFromDetachedText( string_view( text ), "TestRenderPassKindInfo" );
+        }
 
         /** @brief @p text 에 @p name 이 낱말 하나로 있는지 봅니다. SW_VIEWMODE_LODFADE 가 더 긴 이름 안에서 맞으면 안 된다. */
         static bool containsToken( string_view text, string_view name )
@@ -44,14 +60,14 @@ namespace
          * @details 패스 define 은 include 한 헤더(binding.hlsli · material_shader_main.hlsli)에서 갈리기도 한다. include 글은 컴파일러(`ShaderIncludeResolver`)처럼 `shaders` 루트 기준이고,
          *          `.hlsl` · `.hlsli` 만 따라간다(`Core/...h` 는 C++ 공유 헤더다).
          */
-        static bool collectPreprocessorText( const string& assetPath, vector<string>& inoutVisited, string& inoutPreprocessorText )
+        static bool collectPreprocessorText( const string& assetPath, vector<string>& inoutListVisited, string& inoutPreprocessorText )
         {
-            for ( const string& visited : inoutVisited )
+            for ( const string& visited : inoutListVisited )
             {
                 if ( visited == assetPath )
                     return true;
             }
-            inoutVisited.push_back( assetPath );
+            inoutListVisited.push_back( assetPath );
             string text;
             if ( AssetIO::readTextAsset( AssetID{ assetPath }, text ) == false )
                 return false;
@@ -65,7 +81,7 @@ namespace
                 const size_t end     = newline == string::npos ? text.size() : newline;
                 string_view  line( text.data() + begin, end - begin );
                 begin = end + 1;
-                while ( line.empty() == false && CharUtil::isSpace( line.back() ) ) // 줄은 `\n` 으로 나눠 `\n` 이 없다
+                while ( line.empty() == false && CharUtil::isJSONSpace( line.back() ) ) // 줄은 `\n` 으로 나눠 `\n` 이 없다
                 {
                     line.remove_suffix( 1 );
                 }
@@ -85,7 +101,7 @@ namespace
                         {
                             string includePath( root.data(), root.size() );
                             includePath.append( name.data(), name.size() );
-                            bReadAll = collectPreprocessorText( includePath, inoutVisited, inoutPreprocessorText ) && bReadAll;
+                            bReadAll = collectPreprocessorText( includePath, inoutListVisited, inoutPreprocessorText ) && bReadAll;
                         }
                     }
                 }
@@ -114,15 +130,15 @@ namespace
  */
 SW_TEST_CASE( RenderPassKindInfoTest, BlendMatchesHowThePassDraws )
 {
-    SW_EXPECT_TRUE( RenderPassKindInfo::find( RenderPassKind::DisplayCompositeUI ).getBlend() == RenderPassBlend::Premultiplied );
-    SW_EXPECT_TRUE( RenderPassKindInfo::find( RenderPassKind::Canvas ).getBlend() == RenderPassBlend::Premultiplied );
-    SW_EXPECT_TRUE( RenderPassKindInfo::find( RenderPassKind::Fog ).getBlend() == RenderPassBlend::Premultiplied );
-    SW_EXPECT_TRUE( RenderPassKindInfo::find( RenderPassKind::ScreenSpaceReflection ).getBlend() == RenderPassBlend::Premultiplied );
-    SW_EXPECT_TRUE( RenderPassKindInfo::find( RenderPassKind::Transparent ).getBlend() == RenderPassBlend::Straight );
-    SW_EXPECT_TRUE( RenderPassKindInfo::find( RenderPassKind::Decal ).getBlend() == RenderPassBlend::Straight );
-    SW_EXPECT_TRUE( RenderPassKindInfo::find( RenderPassKind::DisplayEncodeHDR10 ).getBlend() == RenderPassBlend::None );
-    SW_EXPECT_TRUE( RenderPassKindInfo::find( RenderPassKind::DisplayEncodeScRGB ).getBlend() == RenderPassBlend::None );
-    SW_EXPECT_TRUE( RenderPassKindInfo::find( RenderPassKind::Present ).getBlend() == RenderPassBlend::None );
+    SW_EXPECT_TRUE( RenderPassKindInfo::find( "DisplayCompositeUI" ).getBlend() == RenderPassBlend::Premultiplied );
+    SW_EXPECT_TRUE( RenderPassKindInfo::find( "Canvas" ).getBlend() == RenderPassBlend::Premultiplied );
+    SW_EXPECT_TRUE( RenderPassKindInfo::find( "Fog" ).getBlend() == RenderPassBlend::Premultiplied );
+    SW_EXPECT_TRUE( RenderPassKindInfo::find( "ScreenSpaceReflection" ).getBlend() == RenderPassBlend::Premultiplied );
+    SW_EXPECT_TRUE( RenderPassKindInfo::find( "Transparent" ).getBlend() == RenderPassBlend::Straight );
+    SW_EXPECT_TRUE( RenderPassKindInfo::find( "Decal" ).getBlend() == RenderPassBlend::Straight );
+    SW_EXPECT_TRUE( RenderPassKindInfo::find( "DisplayEncodeHDR10" ).getBlend() == RenderPassBlend::None );
+    SW_EXPECT_TRUE( RenderPassKindInfo::find( "DisplayEncodeScRGB" ).getBlend() == RenderPassBlend::None );
+    SW_EXPECT_TRUE( RenderPassKindInfo::find( "Present" ).getBlend() == RenderPassBlend::None );
 }
 
 /**
@@ -133,11 +149,11 @@ SW_TEST_CASE( RenderPassKindInfoTest, ReadableRolesComeFromTheContract )
 {
     const auto hasRole = []( uint64 mask, EngineTextureRole role )
     { return ( ( mask >> static_cast<uint32>( role ) ) & 1u ) != 0; };
-    const uint64 taa = RenderPassKindInfo::find( RenderPassKind::TAA ).getReadableRoleMask();
+    const uint64 taa = RenderPassKindInfo::find( "TAA" ).getReadableRoleMask();
     SW_EXPECT_TRUE( hasRole( taa, EngineTextureRole::SourceColor ) );
     SW_EXPECT_TRUE( hasRole( taa, EngineTextureRole::GBufferAlbedo ) );
     SW_EXPECT_FALSE( hasRole( taa, EngineTextureRole::Distortion ) );
-    SW_EXPECT_EQUAL( RenderPassKindInfo::kAnyRoleMask, RenderPassKindInfo::find( RenderPassKind::Shadow ).getReadableRoleMask() ); // 계약 없는 메시 패스는 보지 않는다
+    SW_EXPECT_EQUAL( RenderPassKindInfo::kAnyRoleMask, RenderPassKindInfo::find( "Shadow" ).getReadableRoleMask() ); // 계약 없는 메시 패스는 보지 않는다
 
     EngineTextureRole role = EngineTextureRole::Invalid;
     SW_EXPECT_TRUE( tryParseRoleIndexVariable( "g_SceneDepthIndex", role ) );
@@ -152,46 +168,239 @@ SW_TEST_CASE( RenderPassKindInfoTest, ReadableRolesComeFromTheContract )
 }
 
 /**
- * @brief [RenderPassKindInfoTest] 깊이 프리패스는 모양을 바꾸는 머티리얼(정점 변형 · 컷오프 · 변위)을 머티리얼 셰이더로 그리고, 그림자를 끈 머티리얼도 빼지 않는다
+ * @brief [RenderPassKindInfoTest] 깊이 프리패스는 모양을 바꾸는 머티리얼(정점 변형 · 컷오프 · 변위)을 머티리얼 셰이더로 그리고, 그림자를 끈 머티리얼도 빼지 않는다(그림자 패스만 뺀다)
  * @details 프리패스가 돈 프레임의 불투명 패스는 깊이를 쓰지 않아 프리패스에서 빠진 배치는 장면 깊이에 없다 — 정점 변형(지형)을 빼자 그 아래 물이 지형을 덮었다.
- *          변이: 정점 변형을 그림자 패스만으로 되돌리면 첫 단언이, 등장 디더의 픽셀 스테이지를 빼면 마지막 단언이 진다.
+ *          변이: 정점 변형을 그림자 패스만으로 되돌리면 첫 단언이, 표의 그림자 줄에서 `excludedMaterialDefine` 을 빼면 그림자를 끈 머티리얼의 거르기 단언이, 등장 디더의 픽셀 스테이지를 빼면 마지막 단언이 진다.
  */
 SW_TEST_CASE( RenderPassKindInfoTest, DepthPrepassDrawsShapeChangingMaterialsWithTheirShader )
 {
-    const RenderPassKindInfo& prepass = RenderPassKindInfo::find( RenderPassKind::DepthPrepass );
-    const RenderPassKindInfo& shadow  = RenderPassKindInfo::find( RenderPassKind::Shadow );
-    const vector<string>      deform{ string( kMaterialVertexDeformDefine ) };
-    const vector<string>      deformNoShadow{ string( kMaterialVertexDeformDefine ), string( kMaterialShadowCastOffDefine ) };
-    const vector<string>      deformDither{ string( kMaterialVertexDeformDefine ), string( kAppearanceDitherDefine ) };
-    const vector<string>      plain{};
-    SW_EXPECT_TRUE( prepass.usesMaterialShaderForDepth( &deform ) );
-    SW_EXPECT_TRUE( shadow.usesMaterialShaderForDepth( &deform ) );
-    SW_EXPECT_TRUE( prepass.usesMaterialShaderForDepth( &deformNoShadow ) );
-    SW_EXPECT_FALSE( shadow.usesMaterialShaderForDepth( &deformNoShadow ) );
-    SW_EXPECT_FALSE( prepass.usesMaterialShaderForDepth( &plain ) );
-    SW_EXPECT_FALSE( prepass.hasMaterialDepthPixelStage( &deform ) );
-    SW_EXPECT_TRUE( prepass.hasMaterialDepthPixelStage( &deformDither ) );
+    const RenderPassKindInfo& prepass = RenderPassKindInfo::find( "DepthPrepass" );
+    const RenderPassKindInfo& shadow  = RenderPassKindInfo::find( "Shadow" );
+    const vector<string>      listDeform{ string( kMaterialVertexDeformDefine ) };
+    const vector<string>      listDeformNoShadow{ string( kMaterialVertexDeformDefine ), string( kMaterialShadowCastOffDefine ) };
+    const vector<string>      listDeformDither{ string( kMaterialVertexDeformDefine ), string( kAppearanceDitherDefine ) };
+    const vector<string>      listPlain{};
+    SW_EXPECT_TRUE( prepass.usesMaterialShaderForDepth( &listDeform ) );
+    SW_EXPECT_TRUE( shadow.usesMaterialShaderForDepth( &listDeform ) );
+    SW_EXPECT_TRUE( prepass.usesMaterialShaderForDepth( &listDeformNoShadow ) );
+    SW_EXPECT_TRUE( prepass.getDefaultMaterialFilter().shouldDraw( &listDeformNoShadow ) );
+    SW_EXPECT_FALSE( shadow.getDefaultMaterialFilter().shouldDraw( &listDeformNoShadow ) );
+    SW_EXPECT_TRUE( shadow.getDefaultMaterialFilter().shouldDraw( &listDeform ) );
+    SW_EXPECT_TRUE( shadow.getDefaultMaterialFilter().shouldDraw( nullptr ) ); // 머티리얼 없는 배치는 그림자를 드리운다
+    SW_EXPECT_FALSE( prepass.usesMaterialShaderForDepth( &listPlain ) );
+    SW_EXPECT_FALSE( prepass.hasMaterialDepthPixelStage( &listDeform ) );
+    SW_EXPECT_TRUE( prepass.hasMaterialDepthPixelStage( &listDeformDither ) );
+}
+
+/**
+ * @brief [RenderPassKindInfoTest] 어느 메시 패스도 후처리 영역 머티리얼을 그리지 않고, 투명에는 디더 변형이 없다
+ * @details 고정한 머티리얼의 PSO 미리 만들기가 쿠커와 다르게 답해 아무도 그리지 않고 굽지도 않는 변형을 찾았다(배포에서는 셰이더 없음 오류).
+ *          변이: `MaterialPassFilter::shouldDraw` 의 후처리 줄을 빼면 패스 단언이, `supportsFadeDither` 가 늘 참이면 끝 단언이 진다.
+ */
+SW_TEST_CASE( RenderPassKindInfoTest, NoMeshPassDrawsPostProcessMaterials )
+{
+    const vector<string> listPostProcess{ string( kMaterialDomainPostProcessDefine ) };
+    for ( const RenderPassKindInfo& info : RenderPassKindInfoTestInternal::getKinds() )
+    {
+        SW_EXPECT_FALSE( info.getDefaultMaterialFilter().shouldDraw( &listPostProcess ) );
+    }
+    SW_EXPECT_TRUE( supportsFadeDither( BlendMode::Opaque ) );
+    SW_EXPECT_FALSE( supportsFadeDither( BlendMode::Transparent ) );
+}
+
+/**
+ * @brief [RenderPassKindInfoTest] 종류의 정체는 줄의 이름이다 — 리터럴 열쇠와 데이터에서 온 이름(대소문자 무시)이 같은 줄을 찾고, 빈 이름은 Invalid 줄이고, 표에 없는 이름은 줄이 없다
+ * @details 변이: 이름 색인(`RenderPassKindTable::postLoad`)의 정렬이 틀리면 줄마다 도는 첫 단언이, `RenderPassKindKey` 가 빈 이름을 Invalid 로 보내지 않으면 다섯째 단언이 진다.
+ */
+SW_TEST_CASE( RenderPassKindInfoTest, KindsAreFoundByNameKey )
+{
+    const vector<RenderPassKindInfo>& listKind = RenderPassKindInfoTestInternal::getKinds();
+    SW_EXPECT_TRUE( listKind.size() > 80u ); // 배포 표를 못 읽어 하나도 안 본 채 지나가지 않게
+    for ( const RenderPassKindInfo& info : listKind )
+    {
+        SW_EXPECT_TRUE( RenderPassKindInfo::tryGet( hashed_string{ info.getName() } ) == &info );
+        SW_EXPECT_TRUE( &listKind[info.getIndex()] == &info );
+    }
+    SW_EXPECT_TRUE( RenderPassKindInfo::find( "GPUCull" ).isFramePass() );                                               // 리터럴 이름은 컴파일 때 해시가 된다
+    SW_EXPECT_TRUE( &RenderPassKindInfo::find( "GPUCull" ) == &RenderPassKindInfo::find( hashed_string{ "gpucull" } ) ); // XML 의 철자는 대소문자를 가리지 않는다
+    SW_EXPECT_TRUE( string_view{ RenderPassKindInfo::find( hashed_string{} ).getName() } == "Invalid" );
+    SW_EXPECT_TRUE( RenderPassKindInfo::tryGet( hashed_string{ "NoSuchPassKind" } ) == nullptr );
+}
+
+/**
+ * @brief [RenderPassKindInfoTest] 종류를 더할 때 고치는 곳은 표 XML 의 줄 하나다 — 코드에 없는 이름의 줄이 있는 원형(일반 풀스크린)과 등록된 이름(엔진 기본 에셋의 셰이더 칸)으로 선다
+ * @details 변이: `RenderPassKindTable::postLoad` 가 입력 계약 · 줄 번호 · 색인을 풀지 않으면 그 줄의 단언이 진다. 표를 코드의 목록과 맞대는 검사가 남아 있으면 모르는 이름 "Sepia" 에서 읽기가 진다.
+ */
+SW_TEST_CASE( RenderPassKindInfoTest, KindAddedInDataNeedsNoCode )
+{
+    RenderPassKindTable table;
+    SW_REQUIRE_TRUE( RenderPassKindInfoTestInternal::loadTable(
+        R"(<RenderPassKindInfo _name="Invalid" _scope="Internal"/>
+           <RenderPassKindInfo _name="Sepia" _scope="View" _defaultShader="_shaderTonemap" _flags="HasInputContract | GenericFullscreen | BypassesToSource | PostChain">
+               <_listRequiredInput><item>SourceColor</item></_listRequiredInput>
+               <_listRule><item>DepthAttachment</item></_listRule>
+           </RenderPassKindInfo>)",
+        table ) );
+    const RenderPassKindInfo* const pAdded = table.tryGet( "Sepia" );
+    SW_REQUIRE_NOT_NULL( pAdded );
+    SW_EXPECT_TRUE( pAdded == table.tryGet( hashed_string{ "sepia" } ) );
+    SW_EXPECT_EQUAL( 1u, pAdded->getIndex() );
+    SW_EXPECT_TRUE( pAdded->isViewPass() && pAdded->isGenericFullscreen() && pAdded->shouldBypassToSource() );
+    SW_EXPECT_TRUE( pAdded->getInputContract().isRequired( EngineTextureRole::SourceColor ) );
+    SW_EXPECT_FALSE( pAdded->getInputContract().hasRole( EngineTextureRole::SceneDepth ) );
+    SW_EXPECT_EQUAL( 1u, pAdded->getColorTargetCount() );
+    const EngineDefaultAssets& assets = engine::getSubsystem<EngineDefaultAssets>();
+    SW_EXPECT_TRUE( pAdded->findDefaultShader( assets ) == &assets._shaderTonemap ); // 줄이 적은 이름이 그 칸을 가리킨다
+    SW_EXPECT_TRUE( table.tryGet( "Tonemap" ) == nullptr );                          // 읽은 표에는 적은 줄만 있다(내장 줄이 없다)
+    // 코드가 종류 이름으로 가르던 일도 줄이 고른다 — 새 이름이 톤맵 자리가 되고 파이프라인 규칙을 받는다
+    SW_EXPECT_TRUE( pAdded->isTonemapStage() && pAdded->isPostChainOutput() == false );
+    SW_EXPECT_TRUE( pAdded->hasRule( RenderPassRule::DepthAttachment ) );
+    SW_EXPECT_FALSE( pAdded->hasRule( RenderPassRule::SwapchainLast ) );
+}
+
+namespace
+{
+    struct PassKindBranchCase
+    {
+        const utf8* _pWhat;
+        bool ( *_pQuery )( const RenderPassKindInfo& info );
+        const utf8* _pKinds; ///< 이 질의가 참이어야 하는 종류 이름(빈칸으로 가른다) — 코드가 이름으로 견주던 종류 그대로다
+    };
+
+    const PassKindBranchCase kArrPassKindBranchCase[] = {
+        { "후처리 체인", []( const RenderPassKindInfo& info ) { return info.isPostChain(); }, "Tonemap Present" },
+        { "톤맵 자리", []( const RenderPassKindInfo& info ) { return info.isTonemapStage(); }, "Tonemap" },
+        { "주 출력의 후처리 체인", []( const RenderPassKindInfo& info ) { return info.isPostChainOutput(); }, "Present" },
+        { "가닥 머리카락 깊이", []( const RenderPassKindInfo& info ) { return info.shouldDrawStrandHairDepth(); }, "Shadow DepthPrepass" },
+        { "가닥 머리카락 색", []( const RenderPassKindInfo& info ) { return info.shouldDrawStrandHairColor(); }, "ForwardOpaque ForwardOnlyOpaque" },
+        { "원본 복사", []( const RenderPassKindInfo& info ) { return info.isSourceCopy(); }, "SceneColorCopy" },
+        { "이름으로 읽는 풀스크린", []( const RenderPassKindInfo& info ) { return info.usesNamedInputs(); }, "Fullscreen" },
+        { "G버퍼 명세", []( const RenderPassKindInfo& info ) { return info.usesGBufferLayout(); }, "GBuffer" },
+        { "표가 MRT 수를 정한 뷰 패스", []( const RenderPassKindInfo& info ) { return info.isViewPass() && info.getColorTargetCount() > 1; }, "GBuffer WeightedTransparent" },
+        { "깊이 프리패스 뒤의 슬롯", []( const RenderPassKindInfo& info ) { return info.getDepthPrimedSlot().empty() == false; }, "ForwardOpaque" },
+        { "XML 이 셰이더를 고르는 컴퓨트", []( const RenderPassKindInfo& info ) { return info.isPipelineComputePass(); }, "Compute" },
+        { "타일 분류로 그리는 조명", []( const RenderPassKindInfo& info ) { return info.usesDeferredTiles(); }, "Lighting" },
+        { "렌즈 값을 받는 컴퓨트 구현", []( const RenderPassKindInfo& info ) { return info.getComputeImplementationConstant() == EngineConstant::CameraLens; }, "DepthOfField" },
+        { "블룸 값을 받는 컴퓨트 구현", []( const RenderPassKindInfo& info ) { return info.getComputeImplementationConstant() == EngineConstant::BloomParams; }, "BloomDownsample" },
+        { "ShadowDepthRole", []( const RenderPassKindInfo& info ) { return info.hasRule( RenderPassRule::ShadowDepthRole ); }, "Shadow" },
+        { "BlendableLocation", []( const RenderPassKindInfo& info ) { return info.hasRule( RenderPassRule::BlendableLocation ); }, "PostProcessMaterial" },
+        { "TemporalJitter", []( const RenderPassKindInfo& info ) { return info.hasRule( RenderPassRule::TemporalJitter ); }, "TAA" },
+        { "ShadowMomentInput", []( const RenderPassKindInfo& info ) { return info.hasRule( RenderPassRule::ShadowMomentInput ); }, "ShadowMoment" },
+        { "SortedTransparency", []( const RenderPassKindInfo& info ) { return info.hasRule( RenderPassRule::SortedTransparency ); }, "Transparent" },
+        { "WeightedTransparency", []( const RenderPassKindInfo& info ) { return info.hasRule( RenderPassRule::WeightedTransparency ); }, "WeightedTransparent" },
+        { "SwapchainLast", []( const RenderPassKindInfo& info ) { return info.hasRule( RenderPassRule::SwapchainLast ); }, "Canvas" },
+        { "DepthAttachment", []( const RenderPassKindInfo& info ) { return info.hasRule( RenderPassRule::DepthAttachment ); }, "Sky" },
+        { "FogVolumeOutput", []( const RenderPassKindInfo& info ) { return info.hasRule( RenderPassRule::FogVolumeOutput ); }, "VolumetricFog VolumetricFogIntegrate" },
+        { "FixedSizeLoadOutput", []( const RenderPassKindInfo& info ) { return info.hasRule( RenderPassRule::FixedSizeLoadOutput ); }, "CloudFarBake" },
+        { "DBufferOutputs", []( const RenderPassKindInfo& info ) { return info.hasRule( RenderPassRule::DBufferOutputs ); }, "Decal" },
+        { "AmbientOcclusionNormalSource", []( const RenderPassKindInfo& info ) { return info.hasRule( RenderPassRule::AmbientOcclusionNormalSource ); }, "SSAO" },
+    };
+} // namespace
+
+/**
+ * @brief [RenderPassKindInfoTest] 코드가 종류 이름으로 가르던 일(`pass._type == "Sky"`)은 표의 칸이 고른다 — 배포 표에서 그 칸이 참인 종류가 전에 이름으로 견주던 종류와 같다
+ * @details 변이: 표의 줄에서 깃발 · 규칙을 빼거나 다른 줄에 붙이면 그 줄의 단언이 진다(이름 비교를 칸으로 옮기며 받는 종류가 달라진 것을 잡는다).
+ */
+SW_TEST_CASE_EACH( RenderPassKindInfoTest, KindsOnceComparedByNameAreColumns, kArrPassKindBranchCase )
+{
+    uint32 trueCount{ 0 };
+    for ( const RenderPassKindInfo& info : RenderPassKindInfoTestInternal::getKinds() )
+    {
+        const bool bExpected = RenderPassKindInfoTestInternal::containsToken( param._pKinds, info.getName() );
+        SW_EXPECT_TRUE_MSG( param._pQuery( info ) == bExpected, info.getName() );
+        trueCount += bExpected ? 1u : 0u;
+    }
+    SW_EXPECT_TRUE_MSG( trueCount > 0u, param._pWhat ); // 기대 목록의 이름이 표에 없어 하나도 안 본 채 지나가지 않게
+    // 깊이 프리패스 뒤의 슬롯은 가리키는 쪽(`_targetSourceKind`) 한 곳에서 풀린다
+    SW_EXPECT_TRUE( string_view{ RenderPassKindInfo::find( "ForwardOpaque" ).getDepthPrimedSlot().c_str() } == "ForwardOpaqueNoDepthWrite" );
+}
+
+namespace
+{
+    struct BrokenPassKindTable
+    {
+        const utf8* _pKinds; ///< `<_listKind>` 의 안쪽
+        const utf8* _pExpectedID;
+    };
+
+    const BrokenPassKindTable kArrBrokenPassKindTable[] = {
+        // 빈 이름의 열쇠가 읽을 줄이 없다
+        { R"(<RenderPassKindInfo _name="K" _scope="Internal"/>)", "RenderPassKindTable.InvalidKindMissing" },
+        // 필수 칸(범위)을 적지 않았다
+        { R"(<RenderPassKindInfo _name="Invalid" _scope="Internal"/><RenderPassKindInfo _name="K"/>)", "RenderPassKindTable.ColumnMissing" },
+        // 이름은 대소문자를 가리지 않는다
+        { R"(<RenderPassKindInfo _name="Invalid" _scope="Internal"/><RenderPassKindInfo _name="invalid" _scope="Internal"/>)", "RenderPassKindTable.KindNameDuplicated" },
+        // 줄이 이름으로 가리킨 것이 등록돼 있지 않다 — 기본 셰이더 칸 · 컴퓨트 셰이더 형식 · 대신 그리는 종류
+        { R"(<RenderPassKindInfo _name="Invalid" _scope="Internal"/><RenderPassKindInfo _name="K" _scope="Internal" _defaultShader="_shaderNoSuchColumn"/>)", "RenderPassKindTable.NameUnknown" },
+        { R"(<RenderPassKindInfo _name="Invalid" _scope="Internal"/><RenderPassKindInfo _name="K" _scope="Internal" _execution="EngineCompute" _defaultShader="_shaderGPUCull" _computeShader="NoSuchShader"/>)",
+          "RenderPassKindTable.NameUnknown" },
+        { R"(<RenderPassKindInfo _name="Invalid" _scope="Internal"/><RenderPassKindInfo _name="K" _scope="Internal" _targetSourceKind="NoSuchKind"/>)", "RenderPassKindTable.NameUnknown" },
+        // 줄 사이 규칙 — 파이프라인 패스가 실행 원형을 고를 길이 없다, 빠지는 방법이 둘이다
+        { R"(<RenderPassKindInfo _name="Invalid" _scope="Internal"/><RenderPassKindInfo _name="K" _scope="View"/>)", "RenderPassKindTable.RuleBroken" },
+        { R"(<RenderPassKindInfo _name="Invalid" _scope="Internal"/><RenderPassKindInfo _name="K" _scope="Internal" _flags="BypassesToSource | OmittedWhenOff"/>)", "RenderPassKindTable.RuleBroken" },
+        // 새 칸의 규칙 — 규칙은 뷰 패스만 받는다, 이름으로 읽는 풀스크린은 역할 계약이 없다, 깊이 프리패스 뒤의 슬롯은 종류마다 하나다
+        { R"(<RenderPassKindInfo _name="Invalid" _scope="Internal"/><RenderPassKindInfo _name="K" _scope="Internal"><_listRule><item>DepthAttachment</item></_listRule></RenderPassKindInfo>)",
+          "RenderPassKindTable.RuleBroken" },
+        { R"(<RenderPassKindInfo _name="Invalid" _scope="Internal"/><RenderPassKindInfo _name="K" _scope="Internal" _flags="BindsInputsByName | HasInputContract"/>)", "RenderPassKindTable.RuleBroken" },
+        { R"(<RenderPassKindInfo _name="Invalid" _scope="Internal"/><RenderPassKindInfo _name="A" _scope="Internal" _targetSourceKind="Invalid"/><RenderPassKindInfo _name="B" _scope="Internal" _targetSourceKind="Invalid"/>)",
+          "RenderPassKindTable.RuleBroken" },
+        // 컴퓨트 구현이 받는 엔진 상수는 그 실행의 줄만, 꼭 적는다(빠지면 셰이더가 0 을 읽는다)
+        { R"(<RenderPassKindInfo _name="Invalid" _scope="Internal"/><RenderPassKindInfo _name="K" _scope="View" _execution="GraphicsOrCompute" _defaultShader="_shaderPostBloom" _flags="HasInputContract | GenericFullscreen"/>)",
+          "RenderPassKindTable.RuleBroken" },
+        { R"(<RenderPassKindInfo _name="Invalid" _scope="Internal"/><RenderPassKindInfo _name="K" _scope="Internal" _computeImplementationConstant="BloomParams"/>)", "RenderPassKindTable.RuleBroken" },
+        // 깃발 · 칸 이름의 오타는 읽기가 거절한다
+        { R"(<RenderPassKindInfo _name="Invalid" _scope="Internal"/><RenderPassKindInfo _name="K" _scope="Internal" _flags="DepthTset"/>)", "Serialization.UnknownEnumerator" },
+        { R"(<RenderPassKindInfo _name="Invalid" _scope="Internal"/><RenderPassKindInfo _name="K" _scope="Internal" _shader="_shaderTonemap"/>)", "Serialization.OrphanValue" },
+    };
+} // namespace
+
+/**
+ * @brief [RenderPassKindInfoTest] 틀린 표는 로드 시점에 오류다 — 빠진 칸, 겹친 이름, 등록되지 않은 이름, 줄 사이 규칙, 모르는 깃발 · 칸. 실패하면 표가 비어 코드 폴백이 없다
+ * @details 표가 코드였을 때 static_assert 가 보던 규칙이다. 변이: `RenderPassKindTable::validate` 에서 그 규칙을 빼면 그 줄의 읽기가 통과한다.
+ */
+SW_TEST_CASE_EACH( RenderPassKindInfoTest, BrokenTableIsRejectedAtLoad, kArrBrokenPassKindTable )
+{
+    SW_EXPECT_LOG( param._pExpectedID );
+    RenderPassKindTable table;
+    SW_EXPECT_FALSE_MSG( RenderPassKindInfoTestInternal::loadTable( param._pKinds, table ), param._pKinds );
+    SW_EXPECT_TRUE( table._listKind.empty() );
+}
+
+/**
+ * @brief [RenderPassKindInfoTest] 외곽선 깊이 패스는 늘 머티리얼 셰이더로 껍질을 그리고, 픽셀을 버리는 변형(컷오프 · 등장 디더)만 픽셀 스테이지가 있다
+ * @details 변이: 모양을 바꾸는 머티리얼만 갈아타게 하면 평범한 툰 머티리얼의 첫 단언이 진다 — 껍질이 밀리지 않아 외곽선 자리에 깊이가 없다.
+ */
+SW_TEST_CASE( RenderPassKindInfoTest, MeshOutlineDepthDrawsTheShellWithTheMaterialShader )
+{
+    const RenderPassKindInfo& outlineDepth = RenderPassKindInfo::find( "MeshOutlineDepth" );
+    const vector<string>      listOutline{ string( kMaterialOutlineDefine ) };
+    const vector<string>      listCutoff{ string( kMaterialOutlineDefine ), string( kMaterialAlphaCutoffDefine ) };
+    const vector<string>      listDither{ string( kMaterialOutlineDefine ), string( kAppearanceDitherDefine ) };
+    SW_EXPECT_TRUE( outlineDepth.usesMaterialShaderForDepth( &listOutline ) );
+    SW_EXPECT_FALSE( outlineDepth.hasMaterialDepthPixelStage( &listOutline ) );
+    SW_EXPECT_TRUE( outlineDepth.hasMaterialDepthPixelStage( &listCutoff ) );
+    SW_EXPECT_TRUE( outlineDepth.hasMaterialDepthPixelStage( &listDither ) );
+    SW_EXPECT_TRUE( outlineDepth.getDefaultMaterialFilter().shouldDraw( &listOutline ) );
 }
 
 /**
  * @brief [RenderPassKindInfoTest] 패스 표의 define 은 그 패스 기본 셰이더(와 include)의 `#if` 가 읽고, 보기 모드 define 은 binding_output.hlsli(와 include)의 `#if` 가 읽는다
  * @details 셰이더에 없는 이름도 오류 없이 컴파일된다. 패스 define 이 빠지면 같은 파일의 `#else` 커널(Present 가지 · EASU · 단일 정렬)이 구워지고, 보기 모드는 그림만 그대로다.
- *          변이: kPassBloomUpsampleDefine 을 "SW_PASS_BLOOM_UPSMPLE=1" 로, 보기 모드 LODFadeCode 를 "SW_VIEWMODE_LODFADECODE=1" 로 바꾸면 각각 그 줄의 단언이 진다.
+ *          변이: 표 XML 의 BloomUpsample 줄 `_passDefine` 을 "SW_PASS_BLOOM_UPSMPLE=1" 로, 보기 모드 LODFadeCode 를 "SW_VIEWMODE_LODFADECODE=1" 로 바꾸면 각각 그 줄의 단언이 진다.
  */
 SW_TEST_CASE( RenderPassKindInfoTest, PassAndViewModeDefinesAreReadByTheirShaders )
 {
-    using Internal                                = ShaderDefineSpellingTestInternal;
+    using Internal                                = RenderPassKindInfoTestInternal;
     const unique_ptr<EngineDefaultAssets> pAssets = EngineDefaultAssets::load();
     SW_REQUIRE_NOT_NULL( pAssets.get() );
     uint32 passDefineCount = 0;
-    for ( uint32 index = 0; index < kRenderPassKindCount; ++index )
+    for ( const RenderPassKindInfo& info : Internal::getKinds() )
     {
-        const RenderPassKindInfo& info = RenderPassKindInfo::find( static_cast<RenderPassKind>( index ) );
-        if ( info.getPassDefine() == nullptr )
+        if ( info.getPassDefine().empty() )
             continue;
-        SW_REQUIRE_TRUE( info.getDefaultShader() != nullptr ); // 표 검사가 이미 막지만 아래 역참조의 전제다
+        SW_REQUIRE_TRUE( info.hasDefaultShader() ); // 패스 define 은 표의 셰이더에 붙는다 — 아래 역참조의 전제다
         ++passDefineCount;
-        Internal::expectDefineUsed( ( pAssets.get()->*info.getDefaultShader() ).get(), info.getPassDefine(), "pass kind" );
+        Internal::expectDefineUsed( info.findDefaultShader( *pAssets )->get(), info.getPassDefine(), "pass kind" );
     }
     SW_EXPECT_TRUE( passDefineCount > 20u ); // 표를 못 읽어 하나도 안 본 채 지나가지 않게
 
@@ -205,6 +414,85 @@ SW_TEST_CASE( RenderPassKindInfoTest, PassAndViewModeDefinesAreReadByTheirShader
         Internal::expectDefineUsed( "engine/shaders/binding/binding_output.hlsli", info._pShaderDefine, getEnumName( renderViewMode ) );
     }
     SW_EXPECT_TRUE( viewModeDefineCount > 10u );
+}
+
+/**
+ * @brief [RenderPassKindInfoTest] 파이프라인 패스가 적은 define(`_listPermutation`)은 모두 어느 셰이더 원본에 낱말로 있는 이름이다
+ * @details 아무 셰이더도 읽지 않는 define 은 그림을 바꾸지 않으면서 그 패스가 그리는 머티리얼 변형(요청 · 바이너리 · PSO)을 한 벌 더 만든다. 포워드 계열의 불투명 · 반투명 패스가
+ *          그런 표지 define 을 하나씩 적어 배포 열거 97,465 개 가운데 42,432 개가 같은 글의 다른 해시였다. 유니티가 셰이더에 선언(`#pragma multi_compile`)이 없는 키워드로는 변형을 만들지 않는 자리다.
+ *          값 define(가중 누적의 무게 상한)은 `#if` 가 아닌 식에서 읽으므로 위 케이스와 달리 글 전체에서 찾고, 머티리얼 셰이더가 읽는 이름도 있어 패스 셰이더만 보지 않는다.
+ *          변이: 파이프라인 패스의 `_listPermutation` 에 `<item>SW_FORWARD=1</item>` 을 더하면 진다.
+ */
+SW_TEST_CASE( RenderPassKindInfoTest, PipelinePassDefinesAreReadBySomeShader )
+{
+    using Internal                  = RenderPassKindInfoTestInternal;
+    const AbsolutePath& contentRoot = engine::getSubsystem<AssetPaths>().getRootFolderPath();
+    vector<string>      listShaderText;
+    for ( const utf8* pExtension : { ".hlsl", ".hlsli" } )
+    {
+        vector<AbsolutePath> listShaderFile;
+        SW_REQUIRE_TRUE( AssetPaths::collectContentFiles( contentRoot, pExtension, listShaderFile ) );
+        for ( const AbsolutePath& shaderFile : listShaderFile )
+        {
+            string text;
+            SW_REQUIRE_TRUE_MSG( FileUtil::readTextFile( shaderFile, text ).has_value(), shaderFile.str().c_str() );
+            listShaderText.push_back( std::move( text ) );
+        }
+    }
+    SW_REQUIRE_TRUE( listShaderText.size() > 50u ); // 원본을 못 모은 채 모든 define 이 "읽지 않는다" 로 지지 않게
+
+    unordered_set<string> uniqueCheckedName; // 물려받은 패스가 파이프라인마다 같은 이름을 되풀이한다 — 이름마다 한 번만 찾는다
+    for ( const string& id : test::RenderPipelineTestUtil::collectPipelineIDs( true ) )
+    {
+        RenderPipelineAsset asset;
+        SW_REQUIRE_TRUE_MSG( asset.load( AssetID{ string_view( id ) }, SerializeFormat::XML ), id.c_str() );
+        for ( const vector<RenderGraphPassDesc>* pListPass : { &asset.getDesc()._listPass, &asset.getDesc()._listFramePass } )
+        {
+            for ( const RenderGraphPassDesc& pass : *pListPass )
+            {
+                for ( const string& define : pass._listPermutation )
+                {
+                    const string_view name = Internal::getDefineName( define );
+                    if ( uniqueCheckedName.insert( string( name ) ).second == false )
+                        continue;
+                    bool bRead = false;
+                    for ( const string& text : listShaderText )
+                    {
+                        bRead = bRead || Internal::containsToken( text, name );
+                    }
+                    fixed_string<constant::buffer::kMax512> message;
+                    formatTruncated( message, "%# pass '%#': no shader source reads the define '%#' - it only duplicates the variants this pass draws", id, pass._name.c_str(), name );
+                    SW_EXPECT_TRUE_MSG( bRead, message );
+                }
+            }
+        }
+    }
+    SW_EXPECT_TRUE( uniqueCheckedName.size() > 10u ); // 파이프라인을 못 읽어 하나도 안 본 채 지나가지 않게
+}
+
+/**
+ * @brief [RenderPassKindInfoTest] 반투명 목록을 그리는 패스는 반투명 머티리얼(`MATERIAL_BLEND_TRANSLUCENT`)만, 나머지 메시 패스는 그 밖의 머티리얼만 만난다
+ * @details 쿠커가 이 판정 없이 모든 메시 패스에 모든 머티리얼을 곱해 런타임이 만들지 않는 변형(유리의 G버퍼 · 그림자, 불투명 머티리얼의 가중 누적)을 구웠다.
+ *          런타임은 배치 목록이 달라 그 곱을 만나지 않는다(`MaterialPSOVariantManager::ensureMaterialPSOs`). 변이: `shouldDrawBatchListOf` 가 늘 참이면 거짓 단언이 모두 진다.
+ */
+SW_TEST_CASE( RenderPassKindInfoTest, MeshPassDrawsOnlyItsBatchList )
+{
+    const vector<string> listTranslucent{ string( kMaterialTranslucentDefine ) };
+    const vector<string> listCutoff{ string( kMaterialAlphaCutoffDefine ) };
+    for ( const hashed_string transparentKind : std::initializer_list<hashed_string>{ "Transparent", "WeightedTransparent", "Distortion" } )
+    {
+        const RenderPassKindInfo& info = RenderPassKindInfo::find( transparentKind );
+        SW_EXPECT_TRUE( info.shouldDrawBatchListOf( &listTranslucent ) );
+        SW_EXPECT_FALSE( info.shouldDrawBatchListOf( &listCutoff ) );
+        SW_EXPECT_FALSE( info.shouldDrawBatchListOf( nullptr ) ); // 머티리얼 없는 배치는 불투명 목록이다
+    }
+    for ( const hashed_string opaqueKind : std::initializer_list<hashed_string>{ "Shadow", "DepthPrepass", "ForwardOpaque", "GBuffer", "MeshOutline" } )
+    {
+        const RenderPassKindInfo& info = RenderPassKindInfo::find( opaqueKind );
+        SW_EXPECT_FALSE( info.shouldDrawBatchListOf( &listTranslucent ) );
+        SW_EXPECT_TRUE( info.shouldDrawBatchListOf( &listCutoff ) );
+        SW_EXPECT_TRUE( info.shouldDrawBatchListOf( nullptr ) );
+    }
 }
 
 SW_TEST_FILE_END()

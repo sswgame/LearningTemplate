@@ -71,7 +71,7 @@ namespace sw
 
     /** @brief 두 증거를 이어 얻는 결론 하나입니다. */
     REFLECT()
-    struct SW_GAME_API InvestigationLogic
+    struct SW_GAME_API InvestigationDeduction
     {
         REFLECT_BODY();
 
@@ -99,7 +99,7 @@ namespace sw
         PROPERTY( Category = "Investigation", Tooltip = "What people say when shown evidence" )
         vector<InvestigationReaction> _listReaction{};
         PROPERTY( Category = "Investigation", Tooltip = "Pairs of evidence that lead to a conclusion" )
-        vector<InvestigationLogic> _listLogic{};
+        vector<InvestigationDeduction> _listLogic{};
 
         explicit InvestigationComponent( GameObject& owner );
         ~InvestigationComponent() override = default;

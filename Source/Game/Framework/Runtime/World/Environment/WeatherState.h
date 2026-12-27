@@ -7,8 +7,11 @@
 #include "Core/Base/Duration.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Base/expected.h"
 #include "Core/Container/vector.h"
+#include "Core/Math/Color.h"
 #include "Core/Math/DeterministicRandom32.h"
+#include "Core/Math/VectorMath.h"
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Base/FormatDesc.h"
@@ -38,13 +41,10 @@ namespace sw
 
         PROPERTY()
         hashed_string _season{};
-        PROPERTY()
-        float32 _weight{ 0.0f };
+        PROPERTY( Min = 0.0 )
+        optional<float32> _weight{}; ///< 비면 그 날씨의 `weight`
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 날씨 한 종류입니다. */
     REFLECT()
     struct SW_GAME_API WeatherDef
@@ -53,8 +53,8 @@ namespace sw
 
         PROPERTY( Required )
         hashed_string _id{};
-        PROPERTY( HandRead, Name = "seasons" )
-        vector<WeatherSeasonWeight> _listSeasonWeight{}; ///< 비면 모든 계절에 `_weight` — `seasons="Spring:3,Summer:1"` 은 `계절:가중치` 목록 글이라 손으로 푼다
+        PROPERTY( Name = "seasons" )
+        vector<WeatherSeasonWeight> _listSeasonWeight{}; ///< `seasons="Spring:3,Summer:1"`(`계절:가중치`). 비면 모든 계절에 `_weight`
         StatBlock                   _values{};           ///< `<Values wetness="1" wind="0.6" fog="0.2"/>` . 렌더러와 게임 규칙이 읽는다
         PROPERTY( Min = 0.0 )
         float32 _weight{ 1.0f };
@@ -65,10 +65,7 @@ namespace sw
 
         float32 computeWeight( const hashed_string& season ) const;
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 머티리얼 파라미터 묶음 칸 하나와 그 채널마다의 날씨 값 이름입니다(`<MaterialBinding parameter="Weather" valueX="wetness" valueY="puddle"/>`).
      * @details 비운 채널은 묶음 파일의 값 그대로다(설선 높이처럼 날씨가 정하지 않는 값). 판 상태의 쓰개(`WeatherMaterialWriter`)가 틱마다 쓴다.
@@ -89,10 +86,7 @@ namespace sw
         PROPERTY( Tooltip = "Weather value written to w (empty: the file value)" )
         hashed_string _valueW{};
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 날씨가 배율로 움직이는 씬의 값입니다 — 배율은 씬 데이터에 적은 값에 곱합니다. */
     ENUM()
     enum class WeatherSceneTarget : uint8
@@ -145,10 +139,31 @@ namespace sw
         PROPERTY( Tooltip = "Audio parameter (RTPC) that receives the sky openness at the listener, 0 indoors .. 1 open sky (empty: the sound ignores roofs)" )
         hashed_string _opennessParameter{};
     };
-} // namespace sw
 
-namespace sw
-{
+    /**
+     * @brief 시각 하나 · 날씨 하나의 색조입니다(`<ColorKey hour="18" weather="storm" fogTint="0.6,0.62,0.7,1" ambientTint="…" gain="0.9,0.95,1.1" saturation="0.7"/>`).
+     * @details 키 사이는 시각으로 섞고 자정을 넘어 이어지며, 날씨가 넘어가는 동안은 두 날씨의 색을 그 정도로 섞는다(`WeatherSceneWriter::computeColor`). 색은 씬에 적은 값에 곱한다 —
+     *          밝기 배율은 `<SceneBinding>` 몫이다. 언리얼은 시간대 곡선(`Curve Linear Color`)을 레벨마다 잇고, 여기서는 날씨 카탈로그가 시각 x 날씨 표 하나로 든다.
+     */
+    REFLECT()
+    struct SW_GAME_API WeatherColorKey
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Required, Min = 0.0, Max = 23.99, Tooltip = "Hour of day of this key (midnight is 0)" )
+        float32 _hour{ 0.0f };
+        PROPERTY( Tooltip = "Weather id this key belongs to; empty is used by every weather without keys of its own" )
+        hashed_string _weather{};
+        PROPERTY( Tooltip = "Tint multiplied onto the scene's fog colors" )
+        SRGBColor _fogTint{};
+        PROPERTY( Tooltip = "Tint multiplied onto the sky, which also lights the scene indirectly" )
+        SRGBColor _ambientTint{};
+        PROPERTY( Tooltip = "Color grading gain (rgb) multiplied onto post process volumes that override Color Gain" )
+        float3 _gain{ 1.0f, 1.0f, 1.0f };
+        PROPERTY( Min = 0.0, Tooltip = "Saturation multiplied onto post process volumes that override Saturation" )
+        float32 _saturation{ 1.0f };
+    };
+
     /** @brief 날씨 표 루트(`<WeatherCatalog transition>`)의 칸입니다. 적지 않은 칸은 이 선언의 기본값이고, 카탈로그가 이 값을 그대로 든다. */
     REFLECT()
     struct SW_GAME_API WeatherCatalogRootParams
@@ -168,6 +183,7 @@ namespace sw
      * @brief 날씨 카탈로그(`<WeatherCatalog>`)를 읽습니다.
      * @details `materialCollection` 과 `<MaterialBinding>` 은 날씨 값을 지면 머티리얼이 읽는 파라미터 묶음 칸에 잇는다 — 날씨를 연 판 상태가 늘 쓴다(`WeatherMaterialWriter`).
      *          바인딩이 있는데 묶음이 없으면 읽기 오류다. `<SceneBinding>` 은 해 · 하늘 · 안개 · 바람을, `<SoundBinding>` 은 빗소리 · 바람 소리를 날씨에 잇는다(`WeatherSceneWriter`).
+     *          `<ColorKey>` 는 시각 x 날씨의 안개 · 하늘 · 색 보정 색조다(`WeatherColorKey`).
      * @code
      *     <WeatherCatalog transition="60" materialCollection="guid:…">
      *         <MaterialBinding parameter="Weather" valueX="wetness"/>
@@ -185,7 +201,7 @@ namespace sw
             { ".weather.xml", AssetSuffixRole::Plain },
         };
         /** @brief 이 에셋 종류입니다(등록은 `WeatherState.cpp` 의 줄이 로더를 더한다). */
-        static constexpr AssetTypeDef kAssetType{ "WeatherCatalog", kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} };
+        static constexpr AssetTypeDesc kAssetType{ "WeatherCatalog", kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} };
 
         /** @brief 날씨가 바뀔 때 섞는 길이(게임 시간)입니다. */
         Duration getTransitionSeconds() const { return _params._transition; }
@@ -197,6 +213,8 @@ namespace sw
         const vector<WeatherSceneBinding>& getSceneBindings() const { return _listSceneBinding; }
         /** @brief 날씨 값 → 반복 소리 바인딩입니다(`<SoundBinding>`). */
         const vector<WeatherSoundBinding>& getSoundBindings() const { return _listSoundBinding; }
+        /** @brief 시각 x 날씨 색조 키입니다(`<ColorKey>`). 하나라도 있으면 모든 날씨가 제 키나 공통 키를 갖는다(읽기가 본다). */
+        const vector<WeatherColorKey>& getColorKeys() const { return _listColorKey; }
 
     private:
         static constexpr const utf8* kXMLRootName = "WeatherCatalog"; ///< 루트 원소(`XMLCatalog`)
@@ -205,20 +223,21 @@ namespace sw
         [[nodiscard]] bool           loadMaterialBinding( const XMLNode& node, ValidationContext& context );
         [[nodiscard]] bool           loadSceneBinding( const XMLNode& node, ValidationContext& context );
         [[nodiscard]] bool           loadSoundBinding( const XMLNode& node, ValidationContext& context );
+        [[nodiscard]] bool           loadColorKey( const XMLNode& node, ValidationContext& context );
+        /** @brief 색조 키가 있는데 제 키도 공통 키도 없는 날씨가 있으면 오류를 적고 false 입니다. 날씨를 모두 읽은 뒤에 봅니다. */
+        [[nodiscard]] bool validateColorKeys( ValidationContext& context ) const;
 
     private:
         WeatherCatalogRootParams       _params{};
         vector<WeatherMaterialBinding> _listMaterialBinding{};
         vector<WeatherSceneBinding>    _listSceneBinding{};
         vector<WeatherSoundBinding>    _listSoundBinding{};
+        vector<WeatherColorKey>        _listColorKey{};
     };
 
     /** @brief 공유 캐시는 이 카탈로그의 .cpp 가 인스턴스화합니다. 쓰는 쪽은 사본을 읽지 않고 `SharedAssetCache<WeatherCatalog>::acquire` 로 한 벌을 받습니다. */
     SW_DECLARE_SHARED_ASSET_CACHE( SW_GAME_API_EXTERN_TEMPLATE, WeatherCatalog );
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class WeatherState
      * @brief 지금 날씨와 넘어가는 중인 이전 날씨를 보관합니다. 시간은 게임 초(`WorldClock` 과 같은 배율)로 넘기며, 시드가 같으면 같은 날씨가 이어집니다.
@@ -229,7 +248,7 @@ namespace sw
     public:
         REFLECT_BODY();
 
-        static constexpr FormatDesc kStateFormat{ "WTHR" };
+        static constexpr StateFormatDesc kStateFormat{ "WTHR" };
         /** @brief 강수 · 표면 젖음 날씨 값 이름입니다(날씨 카탈로그 `<Values wetness>`). 비 판정(농사) · 데칼 씻김 · 캐릭터 젖음이 같은 칸을 읽는다. */
         static constexpr const utf8* kWetnessValueName = "wetness";
 

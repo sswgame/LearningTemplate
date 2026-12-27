@@ -9,6 +9,7 @@
 #include "Core/Log/Logger.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Path/AbsolutePath.h"
+#include "Core/Registry/RegistrationSlot.h"
 #include "Core/String/Name/hashed_string.h"
 #include "Core/String/StringUtil.h"
 #include "Core/Subsystem/Subsystem.h"
@@ -21,11 +22,12 @@
 #include "Dev/Tools/Console/DevConsoleHost.h"
 #include "Dev/Tools/DebugDraw/DebugDrawQueueSubsystem.h"
 #include "Dev/Tools/DevToolsArguments.h"
+#include "Dev/Tools/DevToolsVariables.h"
 #include "Dev/Tools/Diagnostics/FileReadDiagnostics.h"
 #include "Dev/Tools/Feature/DevFeatureRegistrySubsystem.h"
 #include "Dev/Tools/FileWatch/FileChangeWatcher.h"
 #include "Dev/Tools/IDevToolsClientSubsystem.h"
-#include "Dev/Tools/Maintenance/SavedCleanupSubsystem.h"
+#include "Dev/Tools/Maintenance/OutputCleanupSubsystem.h"
 #include "Dev/Tools/Network/NetEmulationSubsystem.h"
 #include "Dev/Tools/Network/NetListenLaunchSubsystem.h"
 #include "Dev/Tools/Network/ServerPoseOverlaySubsystem.h"
@@ -33,7 +35,7 @@
 #include "Dev/Tools/Profiling/FrameProfileSessionSubsystem.h"
 #include "Dev/Tools/Profiling/Memory/MemoryExportSubsystem.h"
 #include "Dev/Tools/Profiling/ProfilerLaunchSubsystem.h"
-#include "Dev/Tools/Profiling/ProfilerTraceExport.h"
+#include "Dev/Tools/Profiling/ProfilerTraceFile.h"
 #include "Dev/Tools/RenderDoc/RenderDocCapture.h"
 
 #include "Engine/Base/CommandletRegistration.h"
@@ -45,7 +47,7 @@
 #include "Engine/Platform/Input/Map/InputMap.h"
 #include "Engine/System/Config/EngineDefaultAssets.h"
 #include "Engine/System/Launch/Engine.h"
-#include "Engine/World/Scene/SceneObjectHash.h"
+#include "Engine/World/Scene/GameObjectHash.h"
 #include "Engine/World/Scene/SceneSubsystem.h"
 
 #include "Foundation/Reflection/TypeRegistry.h"
@@ -54,10 +56,16 @@ namespace sw
 {
     /**
      * @brief `-gv_userSettingsFile=<경로>`: 사용자 설정 파일 자리입니다(비면 사용자 폴더의 usersettings.json, 무인 실행은 실행마다 새 자리).
-     * @details 실행 짝(`Scripts/network_sessions/lockstep_session.py`) · 순서 시나리오(`Test/Integration/Scenario/RunStateDirPair.cmake`)가 한 파일을 이어 쓰거나 사람의 파일을 피할 때 쓴다.
+     * @details 두 번 띄우는 실행(`Scripts/network_sessions/telemetry_session.py`) ·순서 시나리오(`Test/Integration/Scenario/RunStateDirPair.cmake`)가 한 파일을 이어 쓰거나 사람의 파일을 피할 때 쓴다.
      *          배포본에는 없다 — 배포본의 자리를 가를 때는 환경 변수 `SW_USER_DATA_ROOT`(`Core/File/UserDataPath.h`)다.
      */
     SW_TEST_GLOBAL_VARIABLE( sw::GlobalDiskPath, gv_userSettingsFile, "", "사용자 설정 파일 경로 (비면 사용자 폴더의 usersettings.json)" );
+    /**
+     * @brief `-gv_editorStateDir=<경로>`: 에디터 상태 폴더입니다(`EditorPaths::getEditorStateFolder` 가 읽는다).
+     * @details 에디터 모듈이 아니라 여기 두는 까닭은 자동화 실행의 상태 자리 검사(`AutomationUserDataSubsystem`)가 에디터 모듈이 서기 전에 값을 읽기 때문이다.
+     */
+    SW_TEST_GLOBAL_VARIABLE( sw::GlobalDiskPath, gv_editorStateDir, "",
+                             "에디터 상태 폴더(build/State/Editor 대신, 절대 경로 또는 기동한 셸의 작업 폴더 기준 상대 경로) — 자동화가 빈 폴더로 시작할 때 쓴다 (비우면 build/State/Editor)" );
 
     /**
      * @brief `-gv_dumpReflection=CameraComponent,CameraRole`: 첫 프레임에 그 타입 · enum 의 등록 내용을 로그로 남깁니다(`TypeRegistry::describeType`).
@@ -87,7 +95,7 @@ namespace sw
         class StateHashRecorderSubsystem final : public Subsystem
         {
         public:
-            SW_SUBSYSTEM_NAME( "StateHashRecorderSubsystem" );
+            SW_SUBSYSTEM_NAME( "StateHashRecorderSubsystem", MemoryTag::EngineMisc );
 
             SubsystemInitResult initializeSubsystem() override
             {
@@ -108,7 +116,8 @@ namespace sw
         struct DevToolsHostSubsystemInternal
         {
             /** @brief 누수 기준선 질의의 답입니다 — 스위치를 그 자리에서 읽는다(`MemoryProfiler::registerLeakBaselineDetailQuery`). */
-            static LeakSpanDetail queryLeakBaselineDetail() { return gv_leakWindowFullStacks ? LeakSpanDetail::FullStacks : LeakSpanDetail::TagTotals; }
+            static LeakSpanDetail queryLeakBaselineDetail()
+            { return gv_leakWindowFullStacks ? LeakSpanDetail::FullStacks : LeakSpanDetail::TagTotals; }
 
             /** @brief `-gv_dumpReflection` 요청이 있으면 그 이름들의 등록 내용을 로그로 남기고 요청을 비웁니다. */
             static void dumpPendingReflection()
@@ -128,8 +137,16 @@ namespace sw
                 }
                 gv_dumpReflection.set( {} ); // 한 번만
             }
+
+            /** @brief 클라이언트 전용 소스가 건 창구의 칸입니다(이미지에 하나 — 둘째는 거절). 함수 정적이라 등록자의 정적 초기화 순서와 무관하다. */
+            static SW_DEFINE_REGISTRATION_SLOT( getClientSlot, IDevToolsClientSubsystem, "DevToolsClientSubsystem" )
         };
     } // namespace
+
+    Subscription IDevToolsClientSubsystem::subscribe( IDevToolsClientSubsystem* pPart )
+    {
+        return DevToolsHostSubsystemInternal::getClientSlot().bind( pPart, "Dev tools client part" );
+    }
 
     DevToolsHostSubsystem::DevToolsHostSubsystem( FileChangeWatcher& fileWatch )
         : _fileWatch{ fileWatch }
@@ -143,11 +160,6 @@ namespace sw
         , _sessionInputBeginFrame{ 0 }
         , _pDevFeatures{ nullptr }
     {
-    }
-
-    DevToolsHostSubsystem& DevToolsHostSubsystem::getRunning()
-    {
-        return engine::EngineSubsystemLookup::get<DevToolsHostSubsystem>();
     }
 
     bool DevToolsHostSubsystem::playSessionInput( InputSubsystem& input, const AbsolutePath& filePath )
@@ -165,7 +177,7 @@ namespace sw
             _sessionInput.recordFrame( deltaTime, input.getLastFrameEvents() );
         _sessionInputBeginFrame = input.getBeginFrameCount();
         // 재생은 끝 프레임이 맵까지 흐른 프레임의 끝에서 뗀다(떼면 장치 상태를 지운다).
-        if ( input.getVirtualInput() == &_sessionInput && _sessionInput.isFinished( input.getVirtualFrameIndex( _sessionInput ) ) )
+        if ( input.findTopVirtualInput() == &_sessionInput && _sessionInput.isFinished( input.getVirtualFrameIndex( _sessionInput ) ) )
             _sessionInputPlayback.reset();
     }
 
@@ -206,11 +218,16 @@ namespace sw
         _pDevFeatures = nullptr;
     }
 
+    IDevToolsClientSubsystem* DevToolsHostSubsystem::findClientSubsystem() const
+    {
+        return DevToolsHostSubsystemInternal::getClientSlot().get();
+    }
+
     void DevToolsHostSubsystem::startConsole( HostKind hostKind )
     {
         stopConsole();
         _pConsole = make_unique<DevConsoleHost>();
-        _pConsole->initialize( hostKind );
+        _pConsole->initialize( hostKind, findClientSubsystem() );
     }
 
     void DevToolsHostSubsystem::stopConsole()
@@ -242,8 +259,8 @@ namespace sw
         // RenderDoc — 그래픽 API 를 만들 때 끼어들므로 RHI 디바이스보다 먼저 올린다(기동 단계는 아직 초기화 전이다). `-renderdoc` 이면 설치 경로에서 로드한다.
         if ( pEngineRenderer != nullptr ) // 엔진 렌더러는 RHI 와 같은 조건으로 선다
             RenderDocCapture::initialize( pCommandLine != nullptr && pCommandLine->isArgumentProvided( DevToolsArguments::kRenderdoc ) );
-        // 오래된 실행 산출물(`Saved` — 자동화 실행 · 로그 · 스크린샷 · 트레이스 …)을 자기 스레드에서 지운다.
-        (void)startup.emplaceSubsystem<SavedCleanupSubsystem>();
+        // 오래된 실행 산출물(자동화 실행 · 로그 · 스크린샷 · 트레이스 …)을 자기 스레드에서 지운다.
+        (void)startup.emplaceSubsystem<OutputCleanupSubsystem>();
         // 리로드 결과 집계 — 설정 · 셰이더 · 에디터 에셋 리로드가 결과를 적는다(`reload.status`). 리로드 주인보다 먼저 선다(셰이더 라이브 리로드는 클라이언트 부분 `IDevToolsClientSubsystem` 가 세운다).
         (void)startup.emplaceSubsystem<HotReloadTrackerSubsystem>();
         // 설정 파일 리로드는 서버에도 선다. 헤드리스 작업은 프레임을 돌지 않아 리로드할 자리가 없다 — `Config/` 감시를 걸지 않는다.
@@ -277,7 +294,7 @@ namespace sw
                 pUserSettings->setUserFilePath( gv_userSettingsFile.getPath() );
         }
         // 클라이언트 전용 부분(셰이더 라이브 리로드 · 디버그 HUD) — 전용 서버는 그 소스를 짓지 않아 창구가 없다.
-        if ( IDevToolsClientSubsystem* const pClientSubsystem = IDevToolsClientSubsystem::find() )
+        if ( IDevToolsClientSubsystem* const pClientSubsystem = findClientSubsystem() )
             pClientSubsystem->addStartupSubsystems( startup );
     }
 
@@ -293,7 +310,7 @@ namespace sw
                 pServerPose->update( pSceneManager->getActiveScene(), engine::getSubsystem<DebugDrawQueueSubsystem>() );
         }
         InputMap* const pShellMap = engine::getSubsystem<DebugKeyActionsSubsystem>().getInputMap(); // 호스트 루프가 처음 돌리기 전에는 nullptr
-        if ( IDevToolsClientSubsystem* const pClientSubsystem = IDevToolsClientSubsystem::find() )
+        if ( IDevToolsClientSubsystem* const pClientSubsystem = findClientSubsystem() )
             pClientSubsystem->onAfterSceneTick( pShellMap ); // 디버그 HUD(클라이언트 전용)
         // 게임 창 콘솔 — 호스트가 이번 프레임의 디버그 키 액션을 갱신한 뒤다(App 루프가 `beginFrame` 뒤에 갱신한다).
         if ( _pConsole != nullptr )
@@ -304,7 +321,7 @@ namespace sw
     {
         // 긴 캡처(`profile.trace record`)의 끝 시각 확인(진행 중이 아니면 atomic 하나) — 루프가 `FrameProfilerSubsystem` 프레임을 마감한 뒤다. 내보내기는 개발 도구라
         // 엔진 루프가 이름으로 부르지 않고 이 훅이 부른다(언리얼 Insights 내보내기도 Developer 쪽).
-        ProfilerTraceExport::updateRecording( engine::getSubsystem<FrameProfilerSubsystem>() );
+        ProfilerTraceFile::updateRecording( engine::getSubsystem<FrameProfilerSubsystem>() );
         // 세션 입력 기록(`bugreport.input.start`) — 입력 프레임을 닫기 전이라 이번 `beginFrame` 의 이벤트가 아직 있다.
         if ( context._pInput != nullptr )
             updateSessionInput( *context._pInput, context._unscaledDeltaTime );
@@ -315,7 +332,7 @@ namespace sw
         if ( ProfilerLaunchSubsystem* const pProfilerSwitches = engine::findSubsystem<ProfilerLaunchSubsystem>() )
             pProfilerSwitches->onFrameEnd(); // 느린 프레임 자동 캡처(`-gv_traceSlowTickMs`)
         // 셰이더 재컴파일 · 강제 리로드 단축키(`gv_shaderHotReload`) · 시작 인자 사진 — 클라이언트 전용 부분이 한다. 먼저 끝난 쪽의 종료 코드를 돌려준다.
-        if ( IDevToolsClientSubsystem* const pClientSubsystem = IDevToolsClientSubsystem::find() )
+        if ( IDevToolsClientSubsystem* const pClientSubsystem = findClientSubsystem() )
             exitCode = EngineFrameHookList::keepFirstExit( exitCode, pClientSubsystem->onFrameEnd() );
         // 파일 감시 — 프로세스의 감시(설정 · 데이터 폴더 · 에디터 에셋 · 모듈 빌드 스탬프)를 여기서 한 번 나눠 준다.
         _fileWatch.update( MonotonicClock::now() );

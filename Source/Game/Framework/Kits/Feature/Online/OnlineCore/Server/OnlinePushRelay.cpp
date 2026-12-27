@@ -32,21 +32,18 @@ namespace sw
             return;
         SW_LOG_ERROR_ID( "OnlinePushRelay.DroppedRelayedPushBody", "Dropped a relayed push %#::%# (body %#): %# - logged once per push and reason", relay._pushEnum.c_str(), relay._pushName.c_str(), relay._bodyType.c_str(), pReason );
     }
-} // namespace sw
 
-namespace sw
-{
     SW_DEFINE_REGISTRATION_LIST( OnlinePushRelayEntry::getEntries, OnlinePushRelayEntry::EntryList, "online push relay", RegistrationOrder::ByOrderThenName )
 
     OnlinePushRelayEntry::OnlinePushRelayEntry( const utf8* pName, uint16 kind, int64 pushValue, FqnFunction pGetPushEnumFqn, FqnFunction pGetBodyFqn,
-                                                ConvertFunction pConvert, SourceLocation site )
+                                                ConvertFunction pConvert, source_location site )
         : _pName{ pName }
         , _pGetPushEnumFqn{ pGetPushEnumFqn }
         , _pGetBodyFqn{ pGetBodyFqn }
         , _pConvert{ pConvert }
         , _pushValue{ pushValue }
         , _kind{ kind }
-        , _registrar{ this, &OnlinePushRelayEntry::subscribeOrStop, site }
+        , _autoRegister{ this, &OnlinePushRelayEntry::subscribeOrStop, site }
     {
     }
 
@@ -65,7 +62,7 @@ namespace sw
         const hashed_string pushEnum = _pGetPushEnumFqn();
         if ( string_view( pushEnum.c_str() ) != string_view( relay._pushEnum ) )
             return false;
-        const utf8* pName = findEnumName( pushEnum, _pushValue );
+        const utf8* pName = EnumNameCache::findEnumName( pushEnum, _pushValue );
         return pName != nullptr && string_view( pName ) == string_view( relay._pushName );
     }
 

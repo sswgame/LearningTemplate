@@ -25,10 +25,7 @@ namespace sw
         void* _pContext{ nullptr };                                  /**< @brief 호스트의 받는 쪽(예: 바이트 벡터). `allocate` 에 그대로 넘긴다. */
         void* ( *allocate )(void* pContext, uint32 size){ nullptr }; /**< @brief @p size 바이트를 쓸 호스트 메모리를 돌려준다. 받지 못하면 nullptr. */
     };
-} // namespace sw
 
-namespace sw
-{
     // ------------------------------------------------------------------------------
     // 1) GameAPI — C ABI 함수 테이블
     //    IGame 구현은 SWGame 안에 두고, App 은 이 포인터만 부른다

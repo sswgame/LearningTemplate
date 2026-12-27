@@ -3,10 +3,10 @@
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/Windows/ScopedWindowsHandle.h"
+#include "Core/Base/atomic.h"
 #include "Core/Concurrency/Futex.h"
 #include "Core/Concurrency/OnceInit.h"
 #include "Core/Concurrency/StopToken.h"
-#include "Core/Concurrency/atomic.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/Concurrency/thread.h"
 #include "Core/Container/vector.h"
@@ -25,9 +25,6 @@
 #include <WinSock2.h>
 #include <MSWSock.h>
 #include <WS2tcpip.h>
-#include <cstring>
-#include <mutex>
-#include <thread>
 
 namespace sw
 {
@@ -55,10 +52,7 @@ namespace sw
         void                   setReceivePaused( StreamConnectionHandle handle, bool bPaused ) override;
         int32                  pollIO( int32 timeoutMilli ) override;
     };
-} // namespace sw
 
-namespace sw
-{
     namespace
     {
         enum class IocpOperationKind : uint8
@@ -66,7 +60,7 @@ namespace sw
             Receive = 0,
             Send,
             Connect,
-            Accept
+            Accept,
         };
 
         /** @brief 요청해 둔 비동기 작업 하나입니다. OVERLAPPED 가 맨 앞이라 완료 통지의 포인터에서 바로 되찾을 수 있습니다. 슬롯은 움직이지 않습니다(연결과 수락 슬롯이 unique_ptr 이거나 고정 배열입니다). */
@@ -79,14 +73,18 @@ namespace sw
 
         struct IocpStreamTransportInternal
         {
-            static constexpr ULONG_PTR kSocketKey          = 1;
-            static constexpr ULONG_PTR kStopKey            = 2;
-            static constexpr ULONG_PTR kRetireKey          = 3; ///< 걸린 작업이 없는 연결을 닫았을 때 쓰는 키다. 바이트 수 필드에 슬롯 번호를 담는다.
-            static constexpr int32     kAcceptPostCount    = 16;
-            static constexpr int32     kCompletionBatch    = 64;
-            static constexpr int32     kLoopWaitMilli      = 100;
-            static constexpr Duration  kPortFailureReport  = Duration::fromSeconds( 5 );  ///< 포트 실패 뒤 OS 가 걸린 작업을 놓기를 기다리며 경고하는 간격(끝날 때까지 기다린다)
-            static constexpr DWORD     kAcceptAddressBytes = sizeof( sockaddr_in6 ) + 16; ///< AcceptEx 의 주소 칸 — 두 주소군 다 든다
+            static constexpr ULONG_PTR kSocketKey       = 1;
+            static constexpr ULONG_PTR kStopKey         = 2;
+            static constexpr ULONG_PTR kRetireKey       = 3; ///< 걸린 작업이 없는 연결을 닫았을 때 쓰는 키다. 바이트 수 필드에 슬롯 번호를 담는다.
+            static constexpr int32     kAcceptPostCount = 16;
+            static constexpr int32     kCompletionBatch = 64;
+            static constexpr int32     kLoopWaitMilli   = 100;
+            /// 걸어 두는 쓰기 하나의 바이트 상한이다. 겹친 WSASend 는 버퍼를 전송이 다 가져가야 완료되고 그때에만 보내기 멈춤 시계(`StreamSendQueue::consume`)가 돈다.
+            /// 256 KB 를 걸면 약 4.4 KB/s 아래로 꾸준히 받는 상대가 60 초 시한에 끊긴다. 64 KB 면 그 문턱이 약 1.1 KB/s 다.
+            /// 출처: https://learn.microsoft.com/windows/win32/api/winsock2/nf-winsock2-wsasend ("when the buffer(s) have been consumed by the transport")
+            static constexpr int32    kMaxPostedSendBytes = 64 * 1024;
+            static constexpr Duration kPortFailureReport  = Duration::fromSeconds( 5 );  ///< 포트 실패 뒤 OS 가 걸린 작업을 놓기를 기다리며 경고하는 간격(끝날 때까지 기다린다)
+            static constexpr DWORD    kAcceptAddressBytes = sizeof( sockaddr_in6 ) + 16; ///< AcceptEx 의 주소 칸 — 두 주소군 다 든다
 
             /** @brief 확장 함수(AcceptEx, ConnectEx)를 얻습니다. 함수 포인터 변수에 바로 받으므로 객체와 함수 포인터 사이의 캐스트가 없습니다. */
             template <typename TFunction>
@@ -130,7 +128,7 @@ namespace sw
             StreamReceiveScratch& getReceiveScratch() { return _receiveBuffer; }
 
             /** @brief 빈 슬롯 @p index 를 소켓 @p socket 의 연결로 엽니다(잠금 안). 여는 쪽이 작업 참조를 하나 잡는다 — 열림 콜백(수락)이나 ConnectEx(연결)가 끝나면 놓는다. */
-            void openLocked( uint32 index, SOCKET socket, const NetAddress& remote, StreamConnectionPhase phase, const StreamTransportDesc& settings )
+            void openLocked( uint32 index, SOCKET socket, const NetAddress& remote, StreamConnectionPhase phase, const StreamTransportDesc& settings ) SW_REQUIRES_LOCK( _mutex )
             {
                 openStateLocked( remote, phase, settings );
                 _receiveBuffer.resize( settings._receiveChunkBytes );
@@ -144,9 +142,9 @@ namespace sw
             }
 
             /** @brief ConnectEx 를 걸 작업 칸을 비워 돌려줍니다(받기 칸을 같이 쓴다 — 받기는 연결이 열린 뒤에 건다). */
-            IocpOperation& beginConnectOperationLocked()
+            IocpOperation& beginConnectOperationLocked() SW_REQUIRES_LOCK( _mutex )
             {
-                std::memset( &_receiveOperation._overlapped, 0, sizeof( _receiveOperation._overlapped ) );
+                Memory::set( &_receiveOperation._overlapped, 0, sizeof( _receiveOperation._overlapped ) );
                 _receiveOperation._kind = IocpOperationKind::Connect;
                 _bConnectPosted         = SW_TRUE; // 바로 실패해도 실패 완료를 넣으므로 걸린 것으로 센다
                 return _receiveOperation;
@@ -157,7 +155,7 @@ namespace sw
              * @details 완료 패킷이 실패한 포트에 갇혀 오지 않으므로, OS 가 OVERLAPPED 를 놓았는지(`HasOverlappedIoCompleted`)를 걸림 표시마다 본다.
              *          아직 쥔 작업은 꺼내지 않는다(부르는 쪽이 연결이 다 거둬질 때까지 다시 본다).
              */
-            bool takeReleasedOperationLocked( IocpOperationKind& outKind ) const
+            bool takeReleasedOperationLocked( IocpOperationKind& outKind ) const SW_REQUIRES_LOCK( _mutex )
             {
                 const bool bReceiveSlotPosted = _bReceivePosted == SW_TRUE || _bConnectPosted == SW_TRUE;
                 if ( bReceiveSlotPosted && HasOverlappedIoCompleted( &_receiveOperation._overlapped ) )
@@ -173,7 +171,7 @@ namespace sw
                 return false;
             }
 
-            void closeSocketLocked( StreamCloseReason reason, bool bAbortive, HANDLE completionPort )
+            void closeSocketLocked( StreamCloseReason reason, bool bAbortive, HANDLE completionPort ) SW_REQUIRES_LOCK( _mutex )
             {
                 if ( _socket == INVALID_SOCKET )
                     return;
@@ -187,13 +185,13 @@ namespace sw
                 (void)PostQueuedCompletionStatus( completionPort, _receiveOperation._index, IocpStreamTransportInternal::kRetireKey, nullptr );
             }
 
-            void postReceiveLocked( HANDLE completionPort )
+            void postReceiveLocked( HANDLE completionPort ) SW_REQUIRES_LOCK( _mutex )
             {
                 const bool bCannotPostReceive = canReceiveLocked() == false || isReceivePausedLocked() || _socket == INVALID_SOCKET || _bReceivePosted == SW_TRUE;
                 if ( bCannotPostReceive )
                     return;
                 IocpOperation& operation = _receiveOperation;
-                std::memset( &operation._overlapped, 0, sizeof( operation._overlapped ) );
+                Memory::set( &operation._overlapped, 0, sizeof( operation._overlapped ) );
                 operation._kind = IocpOperationKind::Receive;
                 WSABUF buffer{};
                 buffer.len  = static_cast<ULONG>( _receiveBuffer.size() );
@@ -208,7 +206,7 @@ namespace sw
                 ++_pendingOperationCount;
             }
 
-            void postSendLocked( HANDLE completionPort )
+            void postSendLocked( HANDLE completionPort ) SW_REQUIRES_LOCK( _mutex )
             {
                 const bool bCannotPostSend = canSendLocked() == false || _socket == INVALID_SOCKET || _bSendPosted == SW_TRUE;
                 if ( bCannotPostSend )
@@ -219,14 +217,14 @@ namespace sw
                     return;
                 }
                 StreamSendSpan arrSpan[kMaxSendSpans];
-                const int32    spanCount = _sendQueue.collectSpans( arrSpan, kMaxSendSpans, kMaxSendBytes );
+                const int32    spanCount = _sendQueue.collectSpans( arrSpan, kMaxSendSpans, IocpStreamTransportInternal::kMaxPostedSendBytes );
                 for ( int32 index = 0; index < spanCount; ++index )
                 {
                     _arrSendBuffer[index].len = static_cast<ULONG>( arrSpan[index]._size );
                     _arrSendBuffer[index].buf = reinterpret_cast<CHAR*>( const_cast<uint8*>( arrSpan[index]._pData ) );
                 }
                 IocpOperation& operation = _sendOperation;
-                std::memset( &operation._overlapped, 0, sizeof( operation._overlapped ) );
+                Memory::set( &operation._overlapped, 0, sizeof( operation._overlapped ) );
                 operation._kind = IocpOperationKind::Send;
                 if ( WSASend( _socket, _arrSendBuffer, static_cast<DWORD>( spanCount ), nullptr, 0, &operation._overlapped, nullptr ) == SOCKET_ERROR && WSAGetLastError() != WSA_IO_PENDING )
                 {
@@ -238,10 +236,10 @@ namespace sw
             }
 
             /** @brief 작업 참조 하나를 놓습니다(잠금 안). 마지막이었는지는 `takeRetireLocked` 가 본다. */
-            void releaseOperationLocked() { --_pendingOperationCount; }
+            void releaseOperationLocked() SW_REQUIRES_LOCK( _mutex ) { --_pendingOperationCount; }
 
             /** @brief 소켓이 닫혔고 걸린 작업이 없으면 정리 상태로 바꾸고 true 를 반환합니다. 부르는 쪽이 잠금을 푼 뒤 닫힘을 알리고 `freeLocked` 해야 합니다. */
-            bool takeRetireLocked( uint32 index, StreamConnectionHandle& outHandle, StreamCloseReason& outReason )
+            bool takeRetireLocked( uint32 index, StreamConnectionHandle& outHandle, StreamCloseReason& outReason ) SW_REQUIRES_LOCK( _mutex )
             {
                 if ( _pendingOperationCount != 0 )
                     return false;
@@ -252,7 +250,7 @@ namespace sw
              * @brief 받기 완료를 반영합니다(잠금 안). 받은 바이트를 넘길 차례면 true 다 — 부르는 쪽이 잠금 밖에서 `getReceiveScratch` 로 넘긴 뒤 받기를 다시 건다.
              * @details 0 바이트는 상대의 FIN 이다(`markRemoteFinishedLocked`).
              */
-            bool completeReceiveLocked( bool bSucceeded, DWORD transferred, Duration closeLinger, HANDLE completionPort )
+            bool completeReceiveLocked( bool bSucceeded, DWORD transferred, Duration closeLinger, HANDLE completionPort ) SW_REQUIRES_LOCK( _mutex )
             {
                 _bReceivePosted = SW_FALSE;
                 if ( bSucceeded == false )
@@ -273,7 +271,7 @@ namespace sw
             }
 
             /** @brief 보내기 완료를 반영하고 다음 보내기를 겁니다(잠금 안). 큐가 낮은 수위 밑으로 내려가 쓰기 가능을 알릴 차례면 true 다. */
-            bool completeSendLocked( bool bSucceeded, DWORD transferred, HANDLE completionPort )
+            bool completeSendLocked( bool bSucceeded, DWORD transferred, HANDLE completionPort ) SW_REQUIRES_LOCK( _mutex )
             {
                 _bSendPosted = SW_FALSE;
                 if ( bSucceeded == false )
@@ -287,7 +285,7 @@ namespace sw
             }
 
             /** @brief 연결 완료를 반영합니다(잠금 안). 열렸으면 true 이고 @p outRemote 에 상대 주소를 담는다. 실패면 소켓을 닫는다. */
-            bool completeConnectLocked( bool bSucceeded, bool bTCPNoDelay, HANDLE completionPort, NetAddress& outRemote )
+            bool completeConnectLocked( bool bSucceeded, bool bTCPNoDelay, HANDLE completionPort, NetAddress& outRemote ) SW_REQUIRES_LOCK( _mutex )
             {
                 outRemote                   = _remote;
                 _bConnectPosted             = SW_FALSE;
@@ -303,7 +301,7 @@ namespace sw
             }
 
             /** @brief 보낼 바이트를 큐에 넣고 보내기를 겁니다(잠금 안). 살아 있는 열린 · 연결 중 연결이 아니면 닫힘이다. */
-            StreamSendResult appendSendLocked( StreamConnectionHandle handle, const uint8* pData, int32 size, HANDLE completionPort )
+            StreamSendResult appendSendLocked( StreamConnectionHandle handle, const uint8* pData, int32 size, HANDLE completionPort ) SW_REQUIRES_LOCK( _mutex )
             {
                 if ( canQueueSendLocked( handle ) == false )
                     return StreamSendResult::Closed;
@@ -314,7 +312,7 @@ namespace sw
             }
 
             /** @brief 닫기를 요청합니다(잠금 안). 끊기 · 연결 중이면 바로 닫고, 열려 있으면 큐를 비운 뒤 FIN 을 주고받는 우아한 종료로 간다. */
-            void requestCloseLocked( StreamConnectionHandle handle, StreamCloseMode mode, Duration closeLinger, HANDLE completionPort )
+            void requestCloseLocked( StreamConnectionHandle handle, StreamCloseMode mode, Duration closeLinger, HANDLE completionPort ) SW_REQUIRES_LOCK( _mutex )
             {
                 switch ( StreamConnectionState::requestCloseLocked( handle, mode, closeLinger ) )
                 {
@@ -336,7 +334,7 @@ namespace sw
                 }
             }
 
-            void setReceivePausedLocked( StreamConnectionHandle handle, bool bPaused, HANDLE completionPort )
+            void setReceivePausedLocked( StreamConnectionHandle handle, bool bPaused, HANDLE completionPort ) SW_REQUIRES_LOCK( _mutex )
             {
                 if ( StreamConnectionState::setReceivePausedLocked( handle, bPaused ) && bPaused == false )
                     postReceiveLocked( completionPort );
@@ -344,7 +342,7 @@ namespace sw
 
         private:
             /** @brief 보내기 큐가 빈 뒤의 우아한 종료 단계를 밟습니다 — FIN 을 보내고, 상대 FIN 도 받았으면 닫는다. */
-            void finishFlushedSendLocked( HANDLE completionPort )
+            void finishFlushedSendLocked( HANDLE completionPort ) SW_REQUIRES_LOCK( _mutex )
             {
                 StreamConnectionState::SendFlushedStep step = takeSendFlushedStepLocked();
                 if ( step == SendFlushedStep::ShutdownSend )
@@ -376,10 +374,7 @@ namespace sw
             uint8         _arrAddress[IocpStreamTransportInternal::kAcceptAddressBytes * 2]{};
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     struct IocpStreamTransportState : PlatformStreamTransportState<IocpConnection>
     {
         using Internal = IocpStreamTransportInternal;
@@ -395,7 +390,7 @@ namespace sw
         atomic<bool>                 _bExitThreads{ false };                  ///< I/O 스레드가 끝난다. 종료 키는 깨우기만 한다(한 배치에서 종료 키 여럿을 한 스레드가 가져갈 수 있다).
         atomic<bool>                 _bPortFailed{ false };                   ///< 완료 포트가 실패했다. I/O 스레드는 모두 나가고, 마지막 스레드가 `failPort` 로 맡은 것을 끝낸다
         atomic<int32>                _runningThreadCount{ 0 };                ///< 아직 도는 I/O 스레드 수(`initialize` 가 띄우기 전에 정한다)
-        FutexBroadcast               _progressBroadcast;                      ///< I/O 스레드가 완료 묶음을 처리할 때마다 깨운다 — `shutdown` 이 열린 연결 · 걸린 수락이 0 이 되기를 여기서 기다린다
+        EventCount                   _progressBroadcast;                      ///< I/O 스레드가 완료 묶음을 처리할 때마다 깨운다 — `shutdown` 이 열린 연결 · 걸린 수락이 0 이 되기를 여기서 기다린다
         NetAddressFamily             _listenFamily{ NetAddressFamily::Ipv4 }; ///< 리슨 소켓의 주소군 — 받기 칸의 소켓을 같은 군으로 연다
 
         // ---- 슬롯 ----
@@ -403,14 +398,14 @@ namespace sw
         /** @brief 소켓 @p socket 의 연결 슬롯을 엽니다. nullptr 이면 부르는 쪽이 소켓을 닫는다(`allocateConnection`). */
         IocpConnection* openSocketConnection( SOCKET socket, const NetAddress& remote, StreamConnectionPhase phase, StreamConnectionHandle& outHandle )
         {
-            return allocateConnection( remote, phase, [&]( IocpConnection& connection, uint32 index )
+            return allocateConnection( remote, phase, [&]( IocpConnection& connection, uint32 index ) SW_REQUIRES_LOCK( connection.getMutex() )
             { connection.openLocked( index, socket, remote, phase, _settings.get() ); }, outHandle );
         }
 
         void retire( IocpConnection& connection, StreamConnectionHandle handle, StreamCloseReason reason )
         {
             _pHandler->onStreamClosed( handle, reason );
-            _table.release( connection, handle.index(), []( IocpConnection& freed )
+            _table.release( connection, handle.index(), []( IocpConnection& freed ) SW_REQUIRES_LOCK( freed.getMutex() )
             { freed.freeLocked(); } );
         }
 
@@ -505,7 +500,7 @@ namespace sw
                 slot._bRetryDue.store( true, std::memory_order_release );
                 return;
             }
-            std::memset( &slot._operation._overlapped, 0, sizeof( slot._operation._overlapped ) );
+            Memory::set( &slot._operation._overlapped, 0, sizeof( slot._operation._overlapped ) );
             slot._operation._kind  = IocpOperationKind::Accept;
             slot._operation._index = slotIndex;
             DWORD bytes            = 0;
@@ -517,7 +512,9 @@ namespace sw
                 const int32 error = WSAGetLastError();
                 if ( error == ERROR_IO_PENDING )
                     return;
-                SW_LOG_WARNING_ID( "IocpStreamTransport.AcceptExFailed", "AcceptEx failed for an accept slot (%#) - the next sweep posts it again", error );
+                // 위 검사 뒤에 `shutdown` 이 리슨 소켓을 닫으면 여기서 WSAENOTSOCK 이 난다. 멈추는 중의 실패는 알릴 일이 아니다
+                if ( _stop.isStopRequested() == false )
+                    SW_LOG_WARNING_ID( "IocpStreamTransport.AcceptExFailed", "AcceptEx failed for an accept slot (%#) - the next sweep posts it again", error );
                 _pendingAcceptCount.fetch_sub( 1, std::memory_order_relaxed );
                 closesocket( slot._socket );
                 slot._socket = INVALID_SOCKET;
@@ -542,7 +539,6 @@ namespace sw
             IocpAcceptSlot& slot     = _arrAcceptSlot[slotIndex];
             const SOCKET    accepted = slot._socket;
             slot._socket             = INVALID_SOCKET;
-            _pendingAcceptCount.fetch_sub( 1, std::memory_order_relaxed );
             const bool bStopping     = _stop.isStopRequested();
             const bool bAcceptUsable = bSucceeded && bStopping == false && accepted != INVALID_SOCKET;
             if ( bAcceptUsable )
@@ -552,12 +548,11 @@ namespace sw
                 sockaddr_storage remote{};
                 int32            length = sizeof( remote );
                 (void)getpeername( accepted, reinterpret_cast<sockaddr*>( &remote ), &length );
-                const bool             bFull   = _table.getOpenCount() >= _settings->_maxConnections;
                 const NetAddress       address = NativeSocketAddress::fromNative( remote );
                 StreamConnectionHandle handle{};
                 IocpConnection*        pConnection = nullptr;
-                if ( bFull == false && CreateIoCompletionPort( reinterpret_cast<HANDLE>( accepted ), _completionPort.get(), Internal::kSocketKey, 0 ) != nullptr )
-                    pConnection = openSocketConnection( accepted, address, StreamConnectionPhase::Open, handle ); // 표가 가득 차면 nullptr
+                if ( CreateIoCompletionPort( reinterpret_cast<HANDLE>( accepted ), _completionPort.get(), Internal::kSocketKey, 0 ) != nullptr )
+                    pConnection = openSocketConnection( accepted, address, StreamConnectionPhase::Open, handle ); // 연결 상한 · 주소당 상한을 넘으면 nullptr(슬롯 표가 판정하고 센다)
                 if ( pConnection == nullptr )
                 {
                     PlatformSocketUtil::closeAbortive( static_cast<uint64>( accepted ) );
@@ -581,6 +576,20 @@ namespace sw
             }
             if ( bStopping == false )
                 postAccept( slotIndex );
+            // 연결을 표에 올리고 다음 수락을 건 뒤에 내린다. 먼저 내리면 그 사이 걸린 수 · 열린 수가 함께 0 으로 보여 `shutdown` 이 이 연결을 두고 나간다(`hasOutstandingOperation`).
+            _pendingAcceptCount.fetch_sub( 1, std::memory_order_release );
+        }
+
+        /**
+         * @brief 걸린 수락이나 닫히지 않은 연결이 남았는지입니다. 두 수를 따로 읽지 않고 늘 이것을 씁니다.
+         * @details 수락은 연결을 표에 올린 뒤에 걸린 수를 내린다(`handleAccept`). 그래서 걸린 수를 먼저 읽어 0 을 봤으면 그 수락이 올린 연결은 다음에 읽는 열린 수에 들어 있다.
+         *          열린 수를 먼저 읽으면 두 읽기 사이에 넘어간 연결을 놓친다. 콜백 안의 `connect` 는 부른 연결이 콜백이 끝날 때까지 열린 수에 있어(`retire`) 틈이 없다.
+         */
+        bool hasOutstandingOperation() const
+        {
+            if ( _pendingAcceptCount.load( std::memory_order_acquire ) > 0 )
+                return true;
+            return _table.getOpenCount() > 0;
         }
 
         void handleRetireProbe( uint32 index )
@@ -605,11 +614,20 @@ namespace sw
                 return;
             retryFailedAccepts();
             const Duration idleTimeout = _settings->_idleTimeout;
+            // 멈추는 중이면 아직 열린 연결을 닫는다. `handleAccept` 와 콜백 안의 `connect` 는 멈춤 깃발을 읽은 뒤에 연결을 표에 올리므로, `shutdown` 이 표를 훑고 지나간 뒤에
+            // 올라온 연결은 여기서 닫힌다(epoll 의 `sweepLoop` 과 같다). `shutdown` 은 이 연결이 열린 수에서 빠질 때까지 기다린다(`hasOutstandingOperation`).
+            const bool bStopping = _stop.isStopRequested();
             _table.forEachSlot( [&]( IocpConnection& connection, uint32 )
             {
                 ScopedLock<mutex> lock{ connection.getMutex() };
-                connection.closeIfExpiredLocked( now, idleTimeout, [&connection, this]( StreamCloseReason reason )
-                { connection.closeSocketLocked( reason, true, _completionPort.get() ); } );
+                if ( bStopping )
+                {
+                    connection.closeSocketLocked( StreamCloseReason::Shutdown, true, _completionPort.get() );
+                    return;
+                }
+                const optional<StreamCloseReason> expired = connection.sweepLocked( now, idleTimeout );
+                if ( expired.has_value() )
+                    connection.closeSocketLocked( *expired, true, _completionPort.get() );
             } );
         }
 
@@ -691,7 +709,7 @@ namespace sw
          * @brief 완료 포트를 다시 쓸 수 없게 됐습니다. 맡은 것(걸린 수락 · 받기 · 보내기 · 연결, 닫힘 콜백)을 모두 실패로 끝낸 뒤에야 돌아온다.
          * @details 완료 패킷은 실패한 포트에 갇혀 오지 않는다. 소켓을 닫아 OS 가 걸린 작업을 취소하게 하고, OS 가 OVERLAPPED 를 놓으면(`HasOverlappedIoCompleted`)
          *          그 작업의 실패 완료를 직접 처리한다. 놓기 전에 끝내면 OS 가 아직 쓰는 버퍼를 다시 쓴다. 파일 IOCP 백엔드의 `failPort` 와 같은 규칙이다.
-         *          I/O 스레드가 모두 나간 뒤(또는 스레드 없이 `shutdown` 이 돌릴 때) 한 스레드에서만 부른다.
+         *          I/O 스레드가 모두 나간 뒤(또는 스레드 없이 `shutdown` 이 돌릴 때) 한 스레드에서만 부른다. 포트가 멀쩡해도 꺼낼 스레드가 없으면 같은 처지라 `shutdown` 이 합류한 뒤에도 부른다.
          */
         void failPort()
         {
@@ -699,8 +717,8 @@ namespace sw
             const SOCKET listenSocket = _listenSocket.exchange( INVALID_SOCKET, std::memory_order_acq_rel );
             if ( listenSocket != INVALID_SOCKET )
                 closesocket( listenSocket ); // 걸린 AcceptEx 가 취소된다
-            Deadline reportDeadline = Deadline::after( SystemMonotonicClock::get(), Internal::kPortFailureReport );
-            while ( _table.getOpenCount() > 0 || _pendingAcceptCount.load() > 0 )
+            Deadline reportDeadline = Deadline::after( ClockReference::realTime(), Internal::kPortFailureReport );
+            while ( hasOutstandingOperation() )
             {
                 for ( uint32 index = 0; _arrAcceptSlot != nullptr && index < static_cast<uint32>( Internal::kAcceptPostCount ); ++index )
                 {
@@ -714,7 +732,7 @@ namespace sw
                 {
                     SW_LOG_WARNING_ID( "IocpStreamTransport.CompletionPortFailureStillPending", "%# connection(s) and %# accept(s) still held by the OS after the completion port failed - waiting",
                                        _table.getOpenCount(), _pendingAcceptCount.load() );
-                    reportDeadline = Deadline::after( SystemMonotonicClock::get(), Internal::kPortFailureReport );
+                    reportDeadline = Deadline::after( ClockReference::realTime(), Internal::kPortFailureReport );
                 }
                 // 일부러 쉬는 대기다. OS 가 OVERLAPPED 를 놓았다는 알림은 실패한 포트에 갇히고 소켓은 닫았으며, `shutdown` 은 이 함수를 기다리므로 깨울 사건이 없다.
                 ThreadUtil::sleep( Duration::fromMilliseconds( 1 ) );
@@ -745,10 +763,7 @@ namespace sw
             handleRetireProbe( index ); // 걸린 작업이 없는 닫힌 연결을 거둔다(이미 거뒀거나 빈 칸이면 아무 일도 없다)
         }
     };
-} // namespace sw
 
-namespace sw
-{
     IocpStreamTransport::IocpStreamTransport() = default;
 
     IocpStreamTransport::~IocpStreamTransport()
@@ -797,12 +812,12 @@ namespace sw
             connection.closeSocketLocked( StreamCloseReason::Shutdown, true, state._completionPort.get() );
         } );
         // 닫힘 콜백이 모두 나가고 걸린 수락이 돌아올 때까지 돈다(스레드가 없으면 여기서 돈다).
-        const Deadline deadline = Deadline::after( SystemMonotonicClock::get(), State::kShutdownTimeout );
+        const Deadline deadline = Deadline::after( ClockReference::realTime(), State::kShutdownTimeout );
         for ( ;; )
         {
             // 세대를 먼저 읽고 남은 수를 본다 — 그 뒤에 I/O 스레드가 처리한 묶음은 세대를 올려 아래 대기가 바로 돌아온다.
             const uint32   epoch     = state._progressBroadcast.prepareWait();
-            const bool     bBusy     = state._table.getOpenCount() > 0 || state._pendingAcceptCount.load() > 0;
+            const bool     bBusy     = state.hasOutstandingOperation();
             const Duration remaining = deadline.getRemaining();
             if ( bBusy == false || remaining <= Duration::zero() )
             {
@@ -822,7 +837,7 @@ namespace sw
                 state._progressBroadcast.commitWait( epoch, static_cast<uint32>( remaining.toWaitMilliseconds() ) ); // 남은 것이 양수라 1 이상이다(0 은 무제한)
             }
         }
-        if ( state._table.getOpenCount() > 0 || state._pendingAcceptCount.load() > 0 )
+        if ( state.hasOutstandingOperation() )
             SW_LOG_ERROR_ID( "IocpStreamTransport.IocpStreamTransportShutdownTimedOut", "IocpStreamTransport::shutdown timed out with %# connections and %# accepts outstanding", state._table.getOpenCount(), state._pendingAcceptCount.load() );
         state._bExitThreads.store( true, std::memory_order_release );
         for ( size_t index = 0; index < state._listThread.size(); ++index )
@@ -834,6 +849,9 @@ namespace sw
             thread.join();
         }
         state._listThread.clear();
+        // 멈춤을 보기 전에 시작한 다시 걸기(`retryFailedAccepts`)나 시한을 넘긴 것이 남았을 수 있다. 이제 이 스레드뿐이므로 포트가 실패했을 때처럼 직접 끝낸다(epoll 의 `shutdown` 꼬리와 같다).
+        if ( state.hasOutstandingOperation() )
+            state.failPort();
         state._completionPort.reset(); // I/O 스레드를 모두 합류한 뒤다
         state._arrAcceptSlot.reset();
         state.resetAfterShutdown();
@@ -854,10 +872,10 @@ namespace sw
         sockaddr_storage          bound{};
         int32                     length    = sizeof( bound );
         const bool                bListened = bDualStackFailed == false && bind( listenSocket, local.get(), local._length ) == 0 &&
-                               ::listen( listenSocket, state._settings->_listenBacklog ) == 0 &&
-                               CreateIoCompletionPort( reinterpret_cast<HANDLE>( listenSocket ), state._completionPort.get(), IocpStreamTransportInternal::kSocketKey, 0 ) != nullptr &&
-                               getsockname( listenSocket, reinterpret_cast<sockaddr*>( &bound ), &length ) == 0;
-        state._pAcceptEx = bListened ? IocpStreamTransportInternal::findExtension<LPFN_ACCEPTEX>( listenSocket, WSAID_ACCEPTEX ) : nullptr;
+                                              ::listen( listenSocket, state._settings->_listenBacklog ) == 0 &&
+                                              CreateIoCompletionPort( reinterpret_cast<HANDLE>( listenSocket ), state._completionPort.get(), IocpStreamTransportInternal::kSocketKey, 0 ) != nullptr &&
+                                              getsockname( listenSocket, reinterpret_cast<sockaddr*>( &bound ), &length ) == 0;
+        state._pAcceptEx                    = bListened ? IocpStreamTransportInternal::findExtension<LPFN_ACCEPTEX>( listenSocket, WSAID_ACCEPTEX ) : nullptr;
         if ( state._pAcceptEx == nullptr )
         {
             SW_LOG_ERROR_ID( "IocpStreamTransport.CouldNotListenStream", "Could not listen on stream address %# (%#)", bindAddress.toString().c_str(), WSAGetLastError() );
@@ -955,10 +973,7 @@ namespace sw
             _state->failPort(); // 스레드가 없으면 폴하는 스레드가 맡은 것을 끝낸다(두 번째부터는 남은 것이 없어 바로 돌아온다)
         return handled;
     }
-} // namespace sw
 
-namespace sw
-{
     unique_ptr<IStreamTransport> StreamTransportFactory::createPlatformTransport()
     {
         return make_unique<IocpStreamTransport>();

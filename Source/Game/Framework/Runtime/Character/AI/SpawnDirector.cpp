@@ -12,7 +12,6 @@
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
 #include "Engine/Data/Serialization/XML/XMLElementReadResult.h"
 #include "Engine/Data/Serialization/XML/XMLFields.h"
-#include "Engine/Data/Serialization/XML/XMLReadUtil.h"
 #include "Engine/System/Module/ModuleSharedAssetCache.h"
 
 #include "Game/Framework/Runtime/Base/GameData/GameDataXML.h"
@@ -126,7 +125,7 @@ namespace sw
     {
         const vector<SpawnEntryDef>& listEntry = _pTable->getEntries();
         const optional<int32>        index     = _random.pickWeightedIndex( listEntry, [this, &listEntry]( const SpawnEntryDef& entry )
-                   { return isEligible( static_cast<int32>( &entry - listEntry.data() ) ) ? entry._weight : 0.0f; } );
+        { return isEligible( static_cast<int32>( &entry - listEntry.data() ) ) ? entry._weight : 0.0f; } );
         _pendingIndex                          = index.has_value() ? *index : -1;
     }
 
@@ -145,7 +144,7 @@ namespace sw
     {
         const SpawnEntryDef& entry = _pTable->getEntries()[static_cast<size_t>( _pendingIndex )];
         ++_listAliveCount[static_cast<size_t>( _pendingIndex )];
-        SpawnAlive alive;
+        ActiveSpawn alive;
         alive._spawnID    = _spawnIDAllocator.allocate();
         alive._entryIndex = _pendingIndex;
         _listAlive.push_back( alive );
@@ -212,7 +211,7 @@ namespace sw
 
     bool SpawnDirector::notifyDespawned( uint32 spawnID )
     {
-        const optional<SpawnAlive> alive = VectorUtil::extractBy<&SpawnAlive::_spawnID>( _listAlive, spawnID );
+        const optional<ActiveSpawn> alive = VectorUtil::extractBy<&ActiveSpawn::_spawnID>( _listAlive, spawnID );
         if ( alive.has_value() == false )
             return false;
         const SpawnEntryDef& entry = _pTable->getEntries()[static_cast<size_t>( alive->_entryIndex )];
@@ -232,7 +231,7 @@ namespace sw
 
     void SpawnDirector::pollEvents( vector<SpawnEvent>& outListEvent )
     {
-        _eventBuffer.moveAllTo( outListEvent );
+        _eventBuffer.takeAll( outListEvent );
     }
 
     int32 SpawnDirector::getAliveCount( const hashed_string& entryID ) const
@@ -250,7 +249,7 @@ namespace sw
     {
         outListSpawnID.clear();
         outListSpawnID.reserve( _listAlive.size() );
-        for ( const SpawnAlive& alive : _listAlive )
+        for ( const ActiveSpawn& alive : _listAlive )
         {
             outListSpawnID.push_back( alive._spawnID );
         }
@@ -275,7 +274,7 @@ namespace sw
         if ( maxAlive != SpawnEntryDef::kUnlimitedAlive && getTotalAliveCount() > maxAlive )
             context.addError( "spawn director holds more alive spawns than its table allows" );
         vector<int32> listCounted( _listAliveCount.size(), 0 );
-        for ( const SpawnAlive& alive : _listAlive )
+        for ( const ActiveSpawn& alive : _listAlive )
         {
             if ( alive._entryIndex < 0 || alive._entryIndex >= entryCount )
             {
@@ -288,16 +287,9 @@ namespace sw
             context.addError( "spawn director alive counts do not match its alive list" );
     }
 
-} // namespace sw
-
-namespace sw
-{
     // 감독을 칸으로 든 형식(`AIDirector` · 키트)의 상태 읽기도 읽기 전 알림을 버리게 형식에 단다.
     SW_SERIALIZE_POST_READ( sw::SpawnDirector, SpawnDirector, &sw::SpawnDirector::discardEvents );
-} // namespace sw
 
-namespace sw
-{
     /** @brief `SpawnTable` 의 데이터 파일 종류입니다(스키마 테스트와 카탈로그 편집기가 이 줄로 어떤 파일을 어떻게 읽는지 압니다). */
     SW_MODULE_SHARED_ASSET_CACHE( SpawnTable, SpawnTable, SW_GAME_API, SpawnTable::kAssetType.withLoader( AssetTypeLoader::of<SpawnTable>( MemoryTag::Game ) ) );
 } // namespace sw

@@ -80,7 +80,7 @@ namespace sw
                 candidate._stageItem._objectID = objectID;
                 if ( bTypeOrder )
                 {
-                    const TypeInfo* pType             = item._pComponent->findCachedTypeInfo();
+                    const TypeInfo* pType             = item._pComponent->getCachedTypeInfo();
                     const uint64    typeID            = pType != nullptr ? pType->_typeID : 0u;
                     candidate._stageItem._typeSortKey = ( typeID << 32 ) | item._subTickID;
                 }
@@ -160,7 +160,7 @@ namespace sw
              * @brief 후보들 사이의 선행 조건 그래프를 짓습니다. 후보에 없는 선행 조건은 여기서 보지 않습니다(보통 길 — `findExternalGroup`).
              * @details 찾을 수 없는 선행 조건과 자기 자신은 순서를 만들지 않습니다. 간선을 한 번 모아 세어 나누는 정렬로 CSR 을 만듭니다(후보마다 벡터 할당 없음).
              */
-            static void buildPrerequisiteGraph( const vector<StageCandidate>& listCandidate, const CandidateIndex& index, PrerequisiteGraph& outGraph )
+            static void populatePrerequisiteGraph( const vector<StageCandidate>& listCandidate, const CandidateIndex& index, PrerequisiteGraph& outGraph )
             {
                 const size_t count = listCandidate.size();
                 outGraph._listOffset.assign( count + 1, 0 );
@@ -549,10 +549,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     TickStageGraph::TickStageGraph()
         : _stageItemCount{ 0 }
         , _stageEditOrder{ 0 }
@@ -769,7 +766,7 @@ namespace sw
             {
                 const TickStageGraphInternal::StageCandidate& entry = listNew[cursor];
                 bWaits                                              = bWaits || ( entry._externalWriteGroup.has_value() &&
-                                     *entry._externalWriteGroup >= TickStageGraphInternal::getPhaseFirstGroup( group ) );
+                                                                                  *entry._externalWriteGroup >= TickStageGraphInternal::getPhaseFirstGroup( group ) );
                 const bool     bLastOfGroup                         = cursor + 1 == listNew.size() || listNew[cursor + 1]._stageItem._item._group != group;
                 StageInsertion insertion{};
                 insertion._stageItem        = entry._stageItem;
@@ -805,7 +802,7 @@ namespace sw
                 const bool              bSameAsLast = bPerItem == false && stage._listBatch.empty() == false && stage._listBatch.back().isKeyOf( pFunction, item );
                 if ( bSameAsLast == false )
                     stage._listBatch.emplace_back().setKey( pFunction, item );
-                stage._listBatch.back()._listElement.push_back( TickBatchElement{ pComp, &pComp->getOwner() } );
+                stage._listBatch.back()._listElement.push_back( TickBatchElement::make( *pComp, pComp->getOwner() ) );
             }
             stage._listRunOrder.clear();
             if ( bPerItem )
@@ -885,7 +882,7 @@ namespace sw
         _uniqueReferencedObjectID.insert( listReferencedObjectID.begin(), listReferencedObjectID.end() );
 
         TickStageGraphInternal::PrerequisiteGraph graph;
-        TickStageGraphInternal::buildPrerequisiteGraph( listCandidate, candidateIndex, graph );
+        TickStageGraphInternal::populatePrerequisiteGraph( listCandidate, candidateIndex, graph );
         TickStageGraphInternal::raiseGroupsToPrerequisites( listCandidate, graph );
 
         TickStageGraphInternal::StageBuilder builder{ listCandidate.size(), objectOrdinal };

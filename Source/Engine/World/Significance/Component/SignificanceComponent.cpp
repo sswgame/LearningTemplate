@@ -5,11 +5,11 @@
 #include "Core/Math/MathUtil.h"
 
 #include "Engine/World/Object/GameObject/GameObject.h"
-#include "Engine/World/Object/GameObject/Tick/TickTurn.h"
+#include "Engine/World/Object/GameObject/Tick/TickSchedule.h"
 
 namespace sw
 {
-    uint32 SignificanceTable::findTier( float32 distance ) const
+    uint32 SignificanceTierCatalog::findTier( float32 distance ) const
     {
         uint32 tier = 0;
         while ( tier + 1 < _listTier.size() && distance > _listTier[tier]._maxDistance )
@@ -19,7 +19,7 @@ namespace sw
         return tier;
     }
 
-    uint32 SignificanceTable::classify( float32 distance, uint32 previousTier ) const
+    uint32 SignificanceTierCatalog::classify( float32 distance, uint32 previousTier ) const
     {
         if ( _listTier.empty() )
             return 0;
@@ -45,7 +45,13 @@ namespace sw
         return pSignificance != nullptr && pSignificance->isActiveSelf() ? pSignificance->getFramePeriod() : 1u;
     }
 
-    uint32 SignificanceComponent::updateScoreTier( float32 score, const SignificanceTable& table )
+    bool SignificanceComponent::isSimplifiedObject( const GameObject& object )
+    {
+        const SignificanceComponent* const pSignificance = object.getComponent<SignificanceComponent>();
+        return pSignificance != nullptr && pSignificance->isActiveSelf() && pSignificance->isSimplified();
+    }
+
+    uint32 SignificanceComponent::updateScoreTier( float32 score, const SignificanceTierCatalog& table )
     {
         const bool bJumped = _bScored == SW_FALSE || MathUtil::abs( score - _lastScore ) > table._hysteresis;
         _scoreTier         = bJumped ? table.findTier( score ) : table.classify( score, _scoreTier );
@@ -66,7 +72,7 @@ namespace sw
         _waitDuration += delta;
         // 위상은 오브젝트 이름의 해시다 — 같은 프레임에 내려간 것들이 한 프레임에 몰리지 않는다. id 는 할당 순서를 따라 서버 · 클라이언트 · 다시 연 씬마다 다르다
         const uint32 phase = static_cast<uint32>( getOwner().getName().getHash() % _framePeriod );
-        if ( bRaised == false && TickTurn::isOnFrame( frameIndex, phase, _framePeriod ) == false )
+        if ( bRaised == false && TickSchedule::isOnFrame( frameIndex, phase, _framePeriod ) == false )
             return;
         _turnDuration = _waitDuration;
         _waitDuration = Duration::zero();

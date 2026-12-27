@@ -83,10 +83,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     HousingLayout::HousingLayout()
         : _settings{}
         , _pCatalog{ nullptr }
@@ -126,7 +123,7 @@ namespace sw
         releaseLand();
         StringBuilder<constant::buffer::kMax128> landName;
         landName.appendFormat( "Housing.%#", _settings._plotID.c_str() );
-        if ( _land.tryClaimAll( land, origin, hashed_string( landName.view() ), getSizeX(), getSizeZ(), LandClaim::Walkable ) == false )
+        if ( _land.tryClaimAll( land, origin, hashed_string( landName.view() ), getSizeX(), getSizeZ(), LandTraversal::Walkable ) == false )
         {
             SW_LOG_ERROR_ID( "HousingLayout.LandTaken", "Housing plot '%#': its %#x%# cells at land cell %#,%# are outside the land or used by another kit", _settings._plotID.c_str(), getSizeX(),
                              getSizeZ(), origin._x, origin._y );
@@ -199,9 +196,9 @@ namespace sw
         if ( _land.isBound() )
         {
             _land.releaseRect( 0, 0, getSizeX() - 1, getSizeZ() - 1 );
-            if ( _land.claimRect( 0, 0, size._x - 1, size._y - 1, LandClaim::Walkable ) == false )
+            if ( _land.claimRect( 0, 0, size._x - 1, size._y - 1, LandTraversal::Walkable ) == false )
             {
-                (void)_land.claimRect( 0, 0, getSizeX() - 1, getSizeZ() - 1, LandClaim::Walkable ); // 방금 놓은 내 칸이다
+                (void)_land.claimRect( 0, 0, getSizeX() - 1, getSizeZ() - 1, LandTraversal::Walkable ); // 방금 놓은 내 칸이다
                 return false;
             }
         }
@@ -249,10 +246,10 @@ namespace sw
         _editCursor = 0;
     }
 
-    HousingPlaceCheck HousingLayout::snap( const HousingPartDef& part, const HousingCandidate& candidate, uint32 ignoreID ) const
+    HousingPlacementValidation HousingLayout::snap( const HousingPartDef& part, const HousingCandidate& candidate, uint32 ignoreID ) const
     {
         using Internal = HousingLayoutInternal;
-        HousingPlaceCheck check;
+        HousingPlacementValidation check;
         check._transform        = candidate._transform;
         const bool bFreeRefused = _settings._bFreePlacement == false || part._bFreePlacement == false;
         if ( candidate._mode == HousingPlacementMode::Free && bFreeRefused )
@@ -265,9 +262,15 @@ namespace sw
         if ( part._snapKind.empty() == false )
         {
             float32 bestDistanceSq = root._socketSnapRadius * root._socketSnapRadius;
+            // 미리보기는 프레임마다 여기를 지난다. 소켓이 닿을 수 없이 먼 배치는 부품 · 소켓을 보지 않고 거리 하나로 넘긴다.
+            const float32 reach   = _pCatalog->computeSocketReach( root._socketSnapRadius );
+            const float32 reachSq = reach * reach;
             for ( const HousingPlacement& target : _listPlacement )
             {
-                const HousingPartDef* pTargetPart = target._placementID != ignoreID && target._transform._level == candidate._transform._level ? _pCatalog->findPart( target._partID ) : nullptr;
+                const bool bSameLevel = target._placementID != ignoreID && target._transform._level == candidate._transform._level;
+                if ( bSameLevel == false || ( target._transform._position - candidate._transform._position ).getLengthSquared() > reachSq )
+                    continue;
+                const HousingPartDef* pTargetPart = _pCatalog->findPart( target._partID );
                 if ( pTargetPart == nullptr )
                     continue;
                 for ( const HousingSocketDef& targetSocket : pTargetPart->_listSocket )
@@ -284,7 +287,7 @@ namespace sw
                         bOwnSocket           = true;
                         const float2  center = socketPosition - Internal::rotate( float2{ ownSocket._position._x, ownSocket._position._z }, yaw );
                         const float2  offset = center - candidate._transform._position;
-                        const float32 distSq = offset._x * offset._x + offset._y * offset._y;
+                        const float32 distSq = offset.getLengthSquared();
                         if ( distSq > bestDistanceSq )
                             continue;
                         bestDistanceSq           = distSq;
@@ -292,7 +295,7 @@ namespace sw
                         check._socketPlacementID = target._placementID;
                     }
                     const float2  offset = socketPosition - candidate._transform._position;
-                    const float32 distSq = offset._x * offset._x + offset._y * offset._y;
+                    const float32 distSq = offset.getLengthSquared();
                     if ( bOwnSocket || distSq > bestDistanceSq )
                         continue;
                     bestDistanceSq           = distSq;
@@ -332,9 +335,9 @@ namespace sw
         const float32 extentZ  = s * halfX + c * halfZ;
         const float2& center   = transform._position;
         outMin                 = int2{ Internal::toCellCoordinate( MathUtil::floor( ( center._x - extentX ) / cellSize + MathUtil::kCoarseEpsilon ), getSizeX() ),
-                       Internal::toCellCoordinate( MathUtil::floor( ( center._y - extentZ ) / cellSize + MathUtil::kCoarseEpsilon ), getSizeZ() ) };
+                                       Internal::toCellCoordinate( MathUtil::floor( ( center._y - extentZ ) / cellSize + MathUtil::kCoarseEpsilon ), getSizeZ() ) };
         outMax                 = int2{ Internal::toCellCoordinate( MathUtil::floor( ( center._x + extentX ) / cellSize - MathUtil::kCoarseEpsilon ), getSizeX() ),
-                       Internal::toCellCoordinate( MathUtil::floor( ( center._y + extentZ ) / cellSize - MathUtil::kCoarseEpsilon ), getSizeZ() ) };
+                                       Internal::toCellCoordinate( MathUtil::floor( ( center._y + extentZ ) / cellSize - MathUtil::kCoarseEpsilon ), getSizeZ() ) };
     }
 
     size_t HousingLayout::computeCellIndex( HousingPartLayer layer, int32 level, int32 x, int32 z ) const
@@ -414,21 +417,38 @@ namespace sw
         using Internal                  = HousingLayoutInternal;
         const HousingPartDef* pPart     = _pCatalog->findPart( placement._partID );
         const optional<int32> heldLevel = Internal::computeSupportedLevel( *pPart, placement._transform._level );
-        if ( heldLevel.has_value() == false )
+        if ( heldLevel.has_value() == false || *heldLevel >= _settings._levelCount )
             return false;
-        for ( const HousingPlacement& other : _listPlacement )
+        // 이 부품에 기댈 수 있는 것은 제 발자국 칸에 걸친 것뿐이다. 배치 전체가 아니라 칸 주인만 본다(부지를 통째로 비우는 일이 배치² 가 되지 않는다).
+        int2 ownMin;
+        int2 ownMax;
+        computeCells( *pPart, placement._transform, ownMin, ownMax );
+        uint32 checkedOwner = 0; // 방금 본 주인. 큰 부품은 이어진 칸에 같은 번호로 나온다
+        for ( const HousingPartLayer layer : EnumRange<HousingPartLayer>{} )
         {
-            if ( other._placementID == placement._placementID || other._transform._level != *heldLevel )
-                continue;
-            const HousingPartDef* pOther = _pCatalog->findPart( other._partID );
             // 같은 층의 바닥끼리 · 위층의 벽 · 가구는 이 부품에 기대지 않는다(겹침 규칙의 반대).
-            if ( Internal::isConflicting( pPart->_layer, pOther->_layer ) )
+            if ( Internal::isConflicting( pPart->_layer, layer ) )
                 continue;
-            int2 cellMin;
-            int2 cellMax;
-            computeCells( *pOther, other._transform, cellMin, cellMax );
-            if ( isSupported( *pOther, other._transform._level, cellMin, cellMax, placement._placementID ) == false )
-                return true;
+            for ( int32 z = ownMin._y; z <= ownMax._y; ++z )
+            {
+                for ( int32 x = ownMin._x; x <= ownMax._x; ++x )
+                {
+                    const uint32 owner    = findOwner( layer, *heldLevel, x, z );
+                    const bool   bChecked = owner == placement._placementID || owner == checkedOwner;
+                    if ( owner == 0 || bChecked )
+                        continue;
+                    checkedOwner                             = owner;
+                    const HousingPlacement* const pOther     = findPlacement( owner );
+                    const HousingPartDef* const   pOtherPart = pOther != nullptr ? _pCatalog->findPart( pOther->_partID ) : nullptr;
+                    if ( pOtherPart == nullptr )
+                        continue;
+                    int2 cellMin;
+                    int2 cellMax;
+                    computeCells( *pOtherPart, pOther->_transform, cellMin, cellMax );
+                    if ( isSupported( *pOtherPart, pOther->_transform._level, cellMin, cellMax, placement._placementID ) == false )
+                        return true;
+                }
+            }
         }
         return false;
     }
@@ -476,8 +496,9 @@ namespace sw
                     ++room._cellCount;
                     for ( const HousingPartLayer layer : { HousingPartLayer::Floor, HousingPartLayer::Furniture } )
                     {
+                        // 겹친 번호는 방을 다 채운 뒤 한 번에 걷는다(칸마다 목록을 훑으면 칸 × 방의 배치 수다)
                         const uint32 owner = findOwner( layer, level, current._x, current._y );
-                        if ( owner != 0 && VectorUtil::contains( room._listPlacementID, owner ) == false )
+                        if ( owner != 0 )
                             room._listPlacementID.push_back( owner );
                     }
                     for ( int32 direction = 0; direction < Internal::kNeighbourCount; ++direction )
@@ -491,7 +512,7 @@ namespace sw
                             bEnclosed = false; // 열린 곳으로 샌다 — 끝까지 채워 같은 덩어리를 다시 보지 않는다
                             continue;
                         }
-                        const size_t slot = static_cast<size_t>( next._y * sizeX + next._x );
+                        const size_t slot = MathUtil::multiplySize( next._y, sizeX ) + static_cast<size_t>( next._x );
                         if ( listVisited[slot] == SW_FALSE )
                         {
                             listVisited[slot] = SW_TRUE;
@@ -501,6 +522,7 @@ namespace sw
                 }
                 if ( bEnclosed == false )
                     continue;
+                VectorUtil::sortUnique( room._listPlacementID );
                 for ( const uint32 placementID : room._listPlacementID )
                 {
                     const HousingPartDef* pPart = _pCatalog->findPart( findPlacement( placementID )->_partID );
@@ -513,18 +535,18 @@ namespace sw
         }
     }
 
-    HousingPlaceCheck HousingLayout::evaluate( const HousingCandidate& candidate ) const
+    HousingPlacementValidation HousingLayout::evaluate( const HousingCandidate& candidate ) const
     {
         const HousingPartDef* pPart = _pCatalog != nullptr ? _pCatalog->findPart( candidate._partID ) : nullptr;
         if ( pPart == nullptr )
         {
-            HousingPlaceCheck check;
+            HousingPlacementValidation check;
             check._result    = HousingPlaceResult::UnknownPart;
             check._transform = candidate._transform;
             return check;
         }
-        HousingPlaceCheck check = snap( *pPart, candidate, 0 );
-        check._cost             = pPart->_cost;
+        HousingPlacementValidation check = snap( *pPart, candidate, 0 );
+        check._cost                      = pPart->_cost;
         if ( check._result != HousingPlaceResult::Ok )
             return check;
         check._result = validateFootprint( *pPart, check._transform, 0, check._cellMin, check._cellMax );
@@ -663,15 +685,13 @@ namespace sw
     void HousingLayout::recordEdit( const Edit& edit )
     {
         _listEdit.resize( _editCursor ); // 새 편집은 다시 할 것을 버린다
-        if ( _listEdit.size() >= static_cast<size_t>( _settings._historyLimit ) )
-            _listEdit.erase( _listEdit.begin() );
-        _listEdit.push_back( edit );
+        VectorUtil::pushKeepingLast( _listEdit, edit, _settings._historyLimit );
         _editCursor = static_cast<uint32>( _listEdit.size() );
     }
 
     HousingPlaceResult HousingLayout::place( const HousingCandidate& candidate, uint32& outPlacementID )
     {
-        const HousingPlaceCheck check = evaluate( candidate );
+        const HousingPlacementValidation check = evaluate( candidate );
         if ( check._result != HousingPlaceResult::Ok )
             return check._result;
         HousingPlacement placement;
@@ -730,10 +750,10 @@ namespace sw
         if ( pPart == nullptr )
             return HousingPlaceResult::UnknownPart;
         HousingCandidate candidate;
-        candidate._partID             = pPlacement->_partID;
-        candidate._transform          = rawTransform;
-        candidate._mode               = mode;
-        const HousingPlaceCheck check = snap( *pPart, candidate, placementID );
+        candidate._partID                      = pPlacement->_partID;
+        candidate._transform                   = rawTransform;
+        candidate._mode                        = mode;
+        const HousingPlacementValidation check = snap( *pPart, candidate, placementID );
         if ( check._result != HousingPlaceResult::Ok )
             return check._result;
         const HousingPlacement   before = *pPlacement;
@@ -943,13 +963,13 @@ namespace sw
             return;
         const int32 savedLevel = _expansionLevel;
         _expansionLevel        = openLevel; // 칸 표 · 땅은 아직 열려 있던 단계다
-        if ( io.check( savedLevel <= static_cast<int32>( _settings._listExpansion.size() ) && resizeGrid( savedLevel ) ) == false )
+        if ( io.validate( savedLevel <= static_cast<int32>( _settings._listExpansion.size() ) && resizeGrid( savedLevel ) ) == false )
             return;
         for ( const HousingPlacement& placement : _listPlacement )
         {
-            io.check( placement._partID.empty() == false && placement._transform._yaw < MathUtil::kTwoPi ); // 열린 위 끝 · 빈 이름만 손으로
+            io.validate( placement._partID.empty() == false && placement._transform._yaw < MathUtil::kTwoPi ); // 열린 위 끝 · 빈 이름만 손으로
         }
-        if ( io.check( validatePlacements() ) == false )
+        if ( io.validate( validatePlacements() ) == false )
             return;
         clearHistory();
         ++_stateRevision;

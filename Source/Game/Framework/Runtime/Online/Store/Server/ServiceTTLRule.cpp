@@ -18,16 +18,16 @@ namespace sw
     namespace
     {
         /** @brief TTL 색인 키 `<시각 16진>/<대상 키>` 입니다. 시각이 앞이라 기간이 지난 줄을 범위로 읽는다. */
-        struct ServiceTTLIndexKeyShape
+        struct ServiceTTLIndexKeyLayout
         {
             static constexpr const utf8* kLayout = "%t/%s";
         };
         /** @brief TTL 색인 백필 진행(`service_ttl_backfill`) 키 `<표 이름>/<규칙 접두>` 입니다. 규칙 하나(표 · 접두)에 진행 줄 하나다. */
-        struct ServiceTTLBackfillProgressKeyShape
+        struct ServiceTTLBackfillProgressKeyLayout
         {
             static constexpr const utf8* kLayout = "%s/%s";
         };
-        using ServiceTTLBackfillProgressKey = ServiceKey<ServiceTTLBackfillProgressKeyShape>;
+        using ServiceTTLBackfillProgressKey = ServiceKey<ServiceTTLBackfillProgressKeyLayout>;
 
         /** @brief TTL 색인 백필의 쪽 하나입니다. 규칙의 표(`_keyPrefix` 아래)를 읽어 레코드마다 색인 줄을 넣는다. */
         class ServiceTTLIndexBackfillStep final : public IServiceBackfillStep
@@ -51,7 +51,7 @@ namespace sw
                 for ( const ServiceRecord& record : listRecord )
                 {
                     string indexKey;
-                    if ( _pRule->_pBackfillSource->makeIndexKey( connection, record, indexKey ) == false )
+                    if ( _pRule->_pBackfillSource->tryMakeIndexKey( connection, record, indexKey ) == false )
                         continue; // 기준 시각이 아직 없는 레코드(열린 거래 · 열린 신고)다. 시각이 생기는 쓰기가 줄을 넣는다
                     if ( ServiceTransaction::isValidKey( indexKey ) == false )
                     {
@@ -110,11 +110,17 @@ namespace sw
                 count = ( count + 1 ) / 2;
             }
         }
-    } // namespace
-} // namespace sw
 
-namespace sw
-{
+        /** @brief 키 형식이 틀린 색인 줄 @p entry 를 지웁니다. 데이터가 아니라 색인이므로 지워도 잃는 것이 없고, 남기면 앞자리를 막는다. 그사이 바뀐 줄(Conflict)은 Ok 입니다. */
+        ServiceStoreResult dropMalformedEntry( IServiceStoreConnection& connection, const hashed_string& indexTable, const ServiceRecord& entry )
+        {
+            ServiceTransaction drop;
+            drop.erase( indexTable, entry._key, entry._version );
+            const ServiceStoreResult dropped = ServiceCommitRunner::commitOnce( connection, drop );
+            return dropped == ServiceStoreResult::Conflict ? ServiceStoreResult::Ok : dropped;
+        }
+    } // namespace
+
     ServiceStoreResult ServiceTTLRule::sweep( IServiceStoreConnection& connection, ServiceTTLRule& inoutRule, UnixMilliseconds now, int32 maxScanCount, int32 maxDeleteCount,
                                               ServiceTTLSweepReport& outReport )
     {
@@ -224,18 +230,50 @@ namespace sw
 
     string ServiceTTLRule::makeTTLIndexKey( UnixMilliseconds time, string_view target )
     {
-        return ServiceKey<ServiceTTLIndexKeyShape>{ time, target }.str();
+        return ServiceKey<ServiceTTLIndexKeyLayout>{ time, target }.str();
     }
 
     bool ServiceTTLRule::parseTTLIndexKey( string_view indexKey, UnixMilliseconds& outTime, string_view& outTarget )
     {
         UnixMilliseconds time{};
         string_view      target;
-        if ( ServiceKey<ServiceTTLIndexKeyShape>::tryParse( indexKey, time, target ) == false || target.empty() )
+        if ( ServiceKey<ServiceTTLIndexKeyLayout>::tryParse( indexKey, time, target ) == false || target.empty() )
             return false;
         outTime   = time;
         outTarget = target;
         return true;
+    }
+
+    void ServiceTTLRule::readDuePage( IServiceStoreConnection& connection, const ServiceIndexTable& indexTable, UnixMilliseconds now, int32 maxCount, ServiceTTLDuePass& inoutPass,
+                                      vector<ServiceRecord>& outListDue )
+    {
+        if ( inoutPass.hasMore() == false )
+            inoutPass._failedCount = 0; // 새 바퀴다
+        vector<ServiceRecord>   listEntry;
+        const ServiceRecordPage page = ServiceRecordReader::readPage( connection, indexTable, "", inoutPass._cursor, maxCount, SortOrder::Ascending, listEntry );
+        inoutPass._cursor            = page._nextCursor;
+        if ( page.isOk() == false )
+        {
+            ++inoutPass._failedCount;
+            return;
+        }
+        for ( ServiceRecord& entry : listEntry )
+        {
+            UnixMilliseconds time{};
+            string_view      target;
+            if ( parseTTLIndexKey( entry._key, time, target ) == false )
+            {
+                if ( dropMalformedEntry( connection, indexTable, entry ) != ServiceStoreResult::Ok )
+                    ++inoutPass._failedCount;
+                continue;
+            }
+            if ( time > now )
+            {
+                inoutPass._cursor.clear(); // 시각 순이다. 여기부터는 아직 기한 전이다
+                return;
+            }
+            outListDue.push_back( std::move( entry ) );
+        }
     }
 
     ServiceStoreResult ServiceTTLRule::sweepTTLIndex( IServiceStoreConnection& connection, const ServiceTTLRule& rule, UnixMilliseconds cutoff, int32 maxScanCount,
@@ -266,11 +304,8 @@ namespace sw
                 ++outReport._scannedCount;
                 if ( bParsed == false )
                 {
-                    // 색인 형식이 틀린 줄이다. 데이터가 아니라 색인이므로 지워도 잃는 것이 없고, 남기면 앞자리를 막는다
-                    ServiceTransaction drop;
-                    drop.erase( rule._ttlIndexTable, entry._key, entry._version );
-                    const ServiceStoreResult dropped = ServiceCommitRunner::commitOnce( connection, drop );
-                    if ( dropped != ServiceStoreResult::Ok && dropped != ServiceStoreResult::Conflict )
+                    const ServiceStoreResult dropped = dropMalformedEntry( connection, rule._ttlIndexTable, entry );
+                    if ( dropped != ServiceStoreResult::Ok )
                         return dropped;
                     cursor = entry._key;
                     continue;

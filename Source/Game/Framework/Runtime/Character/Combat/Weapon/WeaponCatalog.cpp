@@ -2,6 +2,7 @@
 
 #include "Game/Framework/Runtime/Character/Combat/Weapon/WeaponCatalog.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Math/DeterministicRandom32.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Math/Ray.h"
@@ -13,7 +14,6 @@
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
 #include "Engine/Data/Serialization/XML/XMLElementReadResult.h"
 #include "Engine/Data/Serialization/XML/XMLFields.h"
-#include "Engine/Data/Serialization/XML/XMLReadUtil.h"
 #include "Engine/System/Module/ModuleSharedAssetCache.h"
 
 #include "Game/Framework/Runtime/Base/Condition/GameConditions.h"
@@ -30,7 +30,7 @@ namespace sw
 {
     namespace
     {
-        struct WeaponInternal
+        struct WeaponCatalogInternal
         {
             static constexpr float32 kNearlyVerticalY    = 0.99f; ///< 방향의 y 가 이보다 크면 위(+Y) 대신 +X 로 직교 축을 만든다(평행한 두 벡터의 외적은 0)
             static constexpr float32 kDefaultYawRatio    = 0.25f; ///< 패턴이 없는 총의 좌우 반동(위 반동 대비)
@@ -58,12 +58,10 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     WeaponAttachmentDef::WeaponAttachmentDef()
-        : _fitsExpr{}
+        : _bAutoZero{ SW_FALSE }
+        , _fitsExpr{}
         , _listModifier{}
     {
     }
@@ -80,7 +78,14 @@ namespace sw
         , _acceptsExpr{}
         , _listModifier{}
         , _listRecoil{}
+        , _listTriggerEffect{}
     {
+    }
+
+    GamepadTriggerEffect WeaponDef::getTriggerEffect( GamepadTrigger trigger ) const
+    {
+        const TriggerEffectDef* const pEffect = VectorUtil::findBy<&TriggerEffectDef::_trigger>( _listTriggerEffect, trigger );
+        return pEffect != nullptr ? static_cast<const GamepadTriggerEffect&>( *pEffect ) : GamepadTriggerEffect{};
     }
 
     bool WeaponDef::compileAccepts( string_view sourceName )
@@ -90,12 +95,9 @@ namespace sw
 
     bool WeaponDef::isSuppressing( const float3& from, const float3& to, const float3& target ) const
     {
-        const float3  segment  = to - from;
-        const float32 lengthSq = segment.getLengthSquared();
-        if ( _suppressRadius <= 0.0f || lengthSq <= MathUtil::kEpsilon )
+        if ( _suppressRadius <= 0.0f || float3::getDistanceSquared( from, to ) <= MathUtil::kEpsilon )
             return false;
-        const float32 along = MathUtil::saturate( ( target - from ).dot( segment ) / lengthSq );
-        return ( from + segment * along - target ).getLength() <= _suppressRadius;
+        return float3::getDistanceSquaredToSegment( target, from, to ) <= _suppressRadius * _suppressRadius;
     }
 
     bool WeaponDef::canAccept( const ProjectileDef& projectile ) const
@@ -115,12 +117,7 @@ namespace sw
 
     const WeaponAttachmentDef* WeaponCatalog::findAttachment( const hashed_string& id ) const
     {
-        for ( const WeaponAttachmentDef& attachment : _listAttachment )
-        {
-            if ( attachment._id == id )
-                return &attachment;
-        }
-        return nullptr;
+        return VectorUtil::findBy<&WeaponAttachmentDef::_id>( _listAttachment, id );
     }
 
     bool WeaponCatalog::loadAttachment( const XMLNode& node, ValidationContext& context )
@@ -163,6 +160,26 @@ namespace sw
         bValid = weapon.compileAccepts( context.getSourceLabel() ) && bValid;
         bValid = GameDataXML::readChildrenInto( node, "Modifier", context, weapon._listModifier ) && bValid;
         bValid = GameDataXML::readChildrenInto( node, "Recoil", context, weapon._listRecoil ) && bValid;
+        bValid = GameDataXML::readChildrenInto( node, "TriggerEffect", context, weapon._listTriggerEffect ) && bValid;
+        // 방아쇠 하나에 줄 하나다 — 둘이면 어느 쪽이 걸리는지 줄 차례에 달린다
+        const size_t effectCount  = weapon._listTriggerEffect.size();
+        const bool   bSameTrigger = effectCount == 2 && weapon._listTriggerEffect[0]._trigger == weapon._listTriggerEffect[1]._trigger;
+        if ( effectCount > 2 || bSameTrigger )
+        {
+            context.addError( "Weapon.TriggerEffectRepeated", "weapon '%#' has more than one <TriggerEffect> for the same trigger", pID );
+            bValid = false;
+        }
+        for ( const TriggerEffectDef& effect : weapon._listTriggerEffect )
+        {
+            // 패드가 아무 힘도 내지 않는 값이다. 끄려면 mode="Off" 로 적는다
+            const bool bEmptyRange = effect._mode == GamepadTriggerEffectMode::Weapon && effect._end <= effect._start;
+            const bool bNoShake    = effect._mode == GamepadTriggerEffectMode::Vibration && effect._frequency <= 0.0f;
+            if ( bEmptyRange || bNoShake )
+            {
+                context.addError( "Weapon.TriggerEffectInvalid", "무기 '%#' 의 <TriggerEffect> 가 틀렸습니다: Weapon 은 end 가 start 보다 커야 하고 Vibration 은 frequency 가 0 보다 커야 합니다", pID );
+                bValid = false;
+            }
+        }
         if ( bValid == false )
         {
             context.addError( "Weapon.WeaponInvalidFieldsSkipped", "weapon '%#' has invalid fields - skipped", pID );
@@ -284,13 +301,6 @@ namespace sw
             _listAttachmentID.push_back( attachment._id );
         }
         rebuild( ProjectileDef{ _baseProjectile } );
-        // 작은 탄창으로 바꾸면 넘는 탄은 예비탄으로 돌려준다
-        const int32 excess = _magazineAmmo - getCapacity();
-        if ( excess > 0 )
-        {
-            _magazineAmmo -= excess;
-            addReserveAmmo( excess );
-        }
         return true;
     }
 
@@ -327,6 +337,13 @@ namespace sw
         }
         _shot              = ResolvedShot::resolve( _baseProjectile, _def._listModifier, listModifier );
         _boundProjectileID = _shot._id;
+        // 탄창이 작아졌으면(부착물 · 다시 읽은 무기 표) 넘는 탄은 예비탄으로 돌려준다
+        const int32 excess = _magazineAmmo - getCapacity();
+        if ( excess > 0 )
+        {
+            _magazineAmmo -= excess;
+            addReserveAmmo( excess );
+        }
     }
 
     void WeaponState::update( GameSeconds frameTime )
@@ -339,7 +356,7 @@ namespace sw
         _recoilWindow.update( frameTime );
         _currentSpread = MathUtil::max( _def._minSpread, getCurrentSpread() - _def._spreadRecovery * deltaTime ).radians();
         _heat          = MathUtil::max( 0.0f, _heat - _def._coolRate * deltaTime );
-        if ( _bOverheated == SW_TRUE && _heat <= WeaponInternal::kOverheatResumeHeat )
+        if ( _bOverheated == SW_TRUE && _heat <= WeaponCatalogInternal::kOverheatResumeHeat )
             _bOverheated = SW_FALSE;
 
         if ( _reload.update( frameTime ) )
@@ -395,7 +412,7 @@ namespace sw
         {
             const float32 side   = ( _recoilIndex % 2 ) == 0 ? 1.0f : -1.0f;
             outShot._recoilPitch = _def._recoilPitch;
-            outShot._recoilYaw   = _def._recoilPitch * ( WeaponInternal::kDefaultYawRatio * side );
+            outShot._recoilYaw   = _def._recoilPitch * ( WeaponCatalogInternal::kDefaultYawRatio * side );
         }
         else
         {
@@ -415,7 +432,7 @@ namespace sw
         {
             Ray ray;
             ray._origin    = aim._origin;
-            ray._direction = WeaponInternal::applySpread( aim._direction, coneHalfAngle, _random );
+            ray._direction = WeaponCatalogInternal::applySpread( aim._direction, coneHalfAngle, _random );
             outShot._listRay.push_back( ray );
         }
         _currentSpread = MathUtil::min( _def._maxSpread, getCurrentSpread() + _def._spreadPerShot ).radians();
@@ -518,10 +535,6 @@ namespace sw
     // 무기를 칸으로 든 형식의 상태 읽기도 되돌리기 전에 생긴 소리를 버리게 형식에 단다.
     SW_SERIALIZE_POST_READ( sw::WeaponState, WeaponState, &sw::WeaponState::discardQueuedSound );
 
-} // namespace sw
-
-namespace sw
-{
     /** @brief `WeaponCatalog` 의 데이터 파일 종류입니다(스키마 테스트와 카탈로그 편집기가 이 줄로 어떤 파일을 어떻게 읽는지 압니다). */
     SW_MODULE_SHARED_ASSET_CACHE( Weapons, WeaponCatalog, SW_GAME_API, WeaponCatalog::kAssetType.withLoader( AssetTypeLoader::of<WeaponCatalog>( MemoryTag::Game ) ) );
 } // namespace sw

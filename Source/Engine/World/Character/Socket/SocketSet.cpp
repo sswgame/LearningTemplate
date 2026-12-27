@@ -9,7 +9,7 @@
 #include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Data/Content/AssetID.h"
 #include "Engine/Data/Content/AssetIO.h"
-#include "Engine/Data/Content/AssetTypeRegistrar.h"
+#include "Engine/Data/Content/AssetTypeAutoRegister.h"
 #include "Engine/Data/Content/AssetTypeRegistry.h"
 #include "Engine/Data/Serialization/Compose/AssetComposer.h"
 #include "Engine/Data/Serialization/Inherit/DataCatalogInheritance.h"
@@ -53,19 +53,16 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     bool SocketKindTable::loadFromDetachedText( string_view xmlText, string_view sourceName )
     {
         // 새 표에 읽어 옮긴다. 같은 파일을 다시 읽어도 앞 종류와 겹쳐 `Character.SocketKindRepeated` 로 지지 않고, 지면 앞 표 그대로다.
-        return CharacterDataReader::loadStaged( CharacterDataSource::fromDetachedText( xmlText, sourceName ), "SocketKinds", *this, &SocketKindTable::readRoot );
+        return CharacterDataReader::loadStaged( CharacterDataSource::loadFromDetachedText( xmlText, sourceName ), "SocketKinds", *this, &SocketKindTable::readRoot );
     }
 
     bool SocketKindTable::loadFromAsset( const AssetID& assetID )
     {
-        return CharacterDataReader::loadStaged( CharacterDataSource::fromAsset( assetID ), "SocketKinds", *this, &SocketKindTable::readRoot );
+        return CharacterDataReader::loadStaged( CharacterDataSource::loadFromAsset( assetID ), "SocketKinds", *this, &SocketKindTable::readRoot );
     }
 
     bool SocketKindTable::loadDefault()
@@ -79,24 +76,15 @@ namespace sw
 
     void SocketKindTable::readRoot( const XMLNode& root, CharacterDataReader& reader )
     {
-        reader.reportUnexpectedAttributes( root );
-        for ( const XMLNode child : root.children() )
+        const SocketKindsRootParams params = reader.readProperties<SocketKindsRootParams>( root )._value; // 오류는 읽개의 목록에 쌓인다
+        for ( const SocketKindParams& kind : params._listKind )
         {
-            if ( child.isNamed( "Kind" ) == false )
-            {
-                reader.reportUnknownElement( child );
+            if ( kind._name.empty() )
                 continue;
-            }
-            SocketKindParams    kindProperties = reader.readProperties<SocketKindParams>( child )._value; // 오류는 읽개의 목록에 쌓인다
-            const hashed_string name           = kindProperties._name;
-            if ( name.empty() )
-                continue;
-            if ( hasKind( name ) )
-            {
-                reader.addError( "Character.SocketKindRepeated", child, "repeats kind '%#'", name.c_str() );
-                continue;
-            }
-            _listKind.push_back( name );
+            if ( hasKind( kind._name ) )
+                reader.addError( "Character.SocketKindRepeated", "<Kind> repeats kind '%#'", kind._name.c_str() );
+            else
+                _listKind.push_back( kind._name );
         }
     }
 
@@ -111,10 +99,7 @@ namespace sw
     {
         return VectorUtil::contains( _listKind, name );
     }
-} // namespace sw
 
-namespace sw
-{
     float4x4 SocketDef::makeLocalTransform() const
     {
         return float4x4::makeTrs( _translation, _rotation, _scale );
@@ -124,13 +109,10 @@ namespace sw
     {
         return CharacterGeometryUtil::blendTransforms( from, to, _weight );
     }
-} // namespace sw
 
-namespace sw
-{
     bool SocketSet::loadFromDetachedText( string_view xmlText, string_view sourceName, const SocketKindTable& kinds, const CharacterBoneArray* pBones )
     {
-        return CharacterDataReader::loadStaged( CharacterDataSource::fromDetachedText( xmlText, sourceName ), "SocketSet", *this, &SocketSet::readLoaded, xmlText, kinds, pBones );
+        return CharacterDataReader::loadStaged( CharacterDataSource::loadFromDetachedText( xmlText, sourceName ), "SocketSet", *this, &SocketSet::readLoaded, xmlText, kinds, pBones );
     }
 
     void SocketSet::readLoaded( const XMLNode& root, string_view text, const SocketKindTable& kinds, const CharacterBoneArray* pBones, CharacterDataReader& reader )
@@ -151,7 +133,7 @@ namespace sw
             reader.addError( "Character.FileUnreadable", "cannot read" );
             return reader.finish();
         }
-        return CharacterDataReader::loadStaged( CharacterDataSource::fromAssetText( text, assetID ), "SocketSet", *this, &SocketSet::readLoaded, string_view{ text }, kinds, pBones );
+        return CharacterDataReader::loadStaged( CharacterDataSource::loadFromAssetText( text, assetID ), "SocketSet", *this, &SocketSet::readLoaded, string_view{ text }, kinds, pBones );
     }
 
     bool SocketSet::saveToFile( const AbsolutePath& absPath, const SocketKindTable& kinds ) const
@@ -195,74 +177,64 @@ namespace sw
 
     void SocketSet::readRoot( const XMLNode& root, const SocketKindTable& kinds, CharacterDataReader& reader )
     {
-        reader.reportUnexpectedAttributes( root );
-        for ( const XMLNode child : root.children() )
+        // 칸 · 필수 · 모르는 이름은 스키마가 본다. 여기서는 겹친 이름과 종류만 본다.
+        const SocketSetRootParams params = reader.readProperties<SocketSetRootParams>( root )._value;
+        for ( const VirtualBoneDef& virtualBone : params._listVirtualBone )
         {
-            if ( child.isNamed( "Socket" ) )
-                readSocket( child, kinds, reader );
-            else if ( child.isNamed( "VirtualBone" ) )
-                readVirtualBone( child, reader );
+            const bool bIncompleteVirtualBone = virtualBone._name.empty() || virtualBone._from.empty() || virtualBone._to.empty();
+            if ( bIncompleteVirtualBone )
+                continue;
+            if ( findVirtualBone( virtualBone._name ) != nullptr )
+                reader.addError( "Character.VirtualBoneRepeated", "<VirtualBone> repeats virtual bone '%#'", virtualBone._name.c_str() );
             else
-                reader.reportUnknownElement( child );
+                _listVirtualBone.push_back( virtualBone );
+        }
+        for ( const SocketParams& socket : params._listSocket )
+        {
+            addSocket( socket, kinds, reader );
         }
     }
 
-    void SocketSet::readSocket( const XMLNode& node, const SocketKindTable& kinds, CharacterDataReader& reader )
+    void SocketSet::addSocket( const SocketParams& params, const SocketKindTable& kinds, CharacterDataReader& reader )
     {
-        // 칸은 스키마로 읽고, 적은 칸만 덮어쓰기 표시를 단다(층이 쌓일 때 적지 않은 칸은 아래 층의 값을 둔다).
-        SocketParams params = reader.readProperties<SocketParams>( node )._value;
-        SocketDef    socket;
+        SocketDef socket;
         socket._fieldMask = 0;
         socket._name      = params._name;
         if ( socket._name.empty() )
             return;
         if ( findSocket( socket._name ) != nullptr )
         {
-            reader.addError( "Character.SocketRepeated", node, "repeats socket '%#'", socket._name.c_str() );
+            reader.addError( "Character.SocketRepeated", "<Socket> repeats socket '%#'", socket._name.c_str() );
             return;
         }
-        const auto markWritten = [&node, &socket]( const utf8* pName, uint16 bit )
+        // 적은 칸만 덮어쓰기 표시를 단다(층이 쌓일 때 적지 않은 칸은 아래 층의 값을 둔다).
+        const auto markWritten = [&socket]( bool bWritten, uint16 bit )
         {
-            const bool bWritten = node.hasAttribute( pName );
             if ( bWritten )
                 socket._fieldMask |= bit;
             return bWritten;
         };
-        if ( markWritten( "parent", SocketFieldBit::kParent ) )
-            socket._parent = params._parent;
-        if ( markWritten( "kind", SocketFieldBit::kKind ) )
+        if ( markWritten( params._parent.has_value(), SocketFieldBit::kParent ) )
+            socket._parent = *params._parent;
+        if ( markWritten( params._kind.has_value(), SocketFieldBit::kKind ) )
         {
-            socket._kind = params._kind;
+            socket._kind = *params._kind;
             if ( socket._kind.empty() == false && kinds.hasKind( socket._kind ) == false )
-                reader.addError( "Character.SocketKindUnknown", node, "has unknown kind '%#'", socket._kind.c_str() );
+                reader.addError( "Character.SocketKindUnknown", "<Socket name=\"%#\"> has unknown kind '%#'", socket._name.c_str(), socket._kind.c_str() );
         }
-        if ( markWritten( "translation", SocketFieldBit::kTranslation ) )
-            socket._translation = params._translation;
-        if ( markWritten( "rotation", SocketFieldBit::kRotation ) )
-            socket._rotation = quaternion::makeFromYawPitchRoll( params._rotation.radians() );
-        if ( markWritten( "scale", SocketFieldBit::kScale ) )
-            socket._scale = params._scale;
-        if ( markWritten( "preview", SocketFieldBit::kPreview ) )
-            socket._previewMesh = string( StringUtil::trim( params._preview ) );
-        if ( markWritten( "fallback", SocketFieldBit::kFallback ) )
-            reader.readAttribute( node, "fallback", Requirement::Optional, socket._listFallback );
-        if ( markWritten( "anchor", SocketFieldBit::kAnchor ) )
-            socket._anchor = params._anchor;
+        if ( markWritten( params._translation.has_value(), SocketFieldBit::kTranslation ) )
+            socket._translation = *params._translation;
+        if ( markWritten( params._rotation.has_value(), SocketFieldBit::kRotation ) )
+            socket._rotation = quaternion::makeFromYawPitchRoll( params._rotation->radians() );
+        if ( markWritten( params._scale.has_value(), SocketFieldBit::kScale ) )
+            socket._scale = *params._scale;
+        if ( markWritten( params._preview.has_value(), SocketFieldBit::kPreview ) )
+            socket._previewMesh = string( StringUtil::trim( *params._preview ) );
+        if ( markWritten( params._listFallback.empty() == false, SocketFieldBit::kFallback ) )
+            socket._listFallback = params._listFallback;
+        if ( markWritten( params._anchor.has_value(), SocketFieldBit::kAnchor ) )
+            socket._anchor = *params._anchor;
         _listSocket.push_back( std::move( socket ) );
-    }
-
-    void SocketSet::readVirtualBone( const XMLNode& node, CharacterDataReader& reader )
-    {
-        const VirtualBoneDef virtualBone            = reader.readProperties<VirtualBoneDef>( node )._value;
-        const bool           bIncompleteVirtualBone = virtualBone._name.empty() || virtualBone._from.empty() || virtualBone._to.empty();
-        if ( bIncompleteVirtualBone )
-            return;
-        if ( findVirtualBone( virtualBone._name ) != nullptr )
-        {
-            reader.addError( "Character.VirtualBoneRepeated", node, "repeats virtual bone '%#'", virtualBone._name.c_str() );
-            return;
-        }
-        _listVirtualBone.push_back( virtualBone );
     }
 
     string SocketSet::saveToString() const
@@ -272,32 +244,33 @@ namespace sw
         for ( const VirtualBoneDef& virtualBone : _listVirtualBone )
         {
             XMLNode node = root.appendChild( "VirtualBone" );
-            node.setAttribute( "name", virtualBone._name.view() );
-            node.setAttribute( "from", virtualBone._from.view() );
-            node.setAttribute( "to", virtualBone._to.view() );
-            node.setAttribute( "weight", CharacterDataReader::formatFloat( virtualBone._weight ).c_str() );
+            XMLFields::writeFieldText( node, virtualBone, virtualBone._name, virtualBone._name.view() );
+            XMLFields::writeFieldText( node, virtualBone, virtualBone._from, virtualBone._from.view() );
+            XMLFields::writeFieldText( node, virtualBone, virtualBone._to, virtualBone._to.view() );
+            XMLFields::writeFieldText( node, virtualBone, virtualBone._weight, CharacterDataReader::formatFloat( virtualBone._weight ) );
         }
+        const SocketParams shape{};
         for ( const SocketDef& socket : _listSocket )
         {
             XMLNode node = root.appendChild( "Socket" );
-            node.setAttribute( "name", socket._name.view() );
+            XMLFields::writeFieldText( node, shape, shape._name, socket._name.view() );
             const uint16 mask = socket._fieldMask;
             if ( ( mask & SocketFieldBit::kParent ) != 0 && socket._parent.empty() == false )
-                node.setAttribute( "parent", socket._parent.view() );
+                XMLFields::writeFieldText( node, shape, shape._parent, socket._parent.view() );
             if ( ( mask & SocketFieldBit::kKind ) != 0 && socket._kind.empty() == false )
-                node.setAttribute( "kind", socket._kind.view() );
+                XMLFields::writeFieldText( node, shape, shape._kind, socket._kind.view() );
             if ( ( mask & SocketFieldBit::kTranslation ) != 0 )
-                node.setAttribute( "translation", CharacterDataReader::formatFloat3( socket._translation ).c_str() );
+                XMLFields::writeFieldText( node, shape, shape._translation, CharacterDataReader::formatFloat3( socket._translation ) );
             if ( ( mask & SocketFieldBit::kRotation ) != 0 )
-                node.setAttribute( "rotation", CharacterDataReader::formatRotation( socket._rotation ).c_str() );
+                XMLFields::writeFieldText( node, shape, shape._rotation, CharacterDataReader::formatRotation( socket._rotation ) );
             if ( ( mask & SocketFieldBit::kScale ) != 0 )
-                node.setAttribute( "scale", CharacterDataReader::formatFloat3( socket._scale ).c_str() );
+                XMLFields::writeFieldText( node, shape, shape._scale, CharacterDataReader::formatFloat3( socket._scale ) );
             if ( ( mask & SocketFieldBit::kPreview ) != 0 && socket._previewMesh.empty() == false )
-                node.setAttribute( "preview", socket._previewMesh.c_str() );
+                XMLFields::writeFieldText( node, shape, shape._preview, socket._previewMesh );
             if ( ( mask & SocketFieldBit::kFallback ) != 0 && socket._listFallback.empty() == false )
-                node.setAttribute( "fallback", CharacterDataReader::formatNameList( socket._listFallback ).c_str() );
+                XMLFields::writeFieldText( node, shape, shape._listFallback, CharacterDataReader::formatNameList( socket._listFallback ) );
             if ( ( mask & SocketFieldBit::kAnchor ) != 0 )
-                node.setAttribute( "anchor", getEnumName( socket._anchor ) );
+                XMLFields::writeFieldText( node, shape, shape._anchor, getEnumName( socket._anchor ) );
         }
         return document.saveToString();
     }
@@ -413,5 +386,5 @@ namespace sw
     }
 
     /** @brief 소켓 종류 표 데이터 파일 종류입니다(스키마 테스트와 카탈로그 편집기가 이 줄로 파일을 읽는다). */
-    SW_ASSET_TYPE( SocketKinds, AssetTypeDef::makeDataFile( "socketkinds", AssetPathRule{ {}, {}, ".socketkinds.xml" }, AssetTypeLoader::of<SocketKindTable>() ) );
+    SW_ASSET_TYPE( SocketKinds, AssetTypeDesc::makeDataFile( "socketkinds", AssetPathRule{ {}, {}, ".socketkinds.xml" }, AssetTypeLoader::of<SocketKindTable>() ) );
 } // namespace sw

@@ -22,7 +22,7 @@ namespace sw
     {
         Modified = 0, ///< 상태를 다시 읽었다
         Recreated,    ///< 원래 id 로 복원했다
-        Destroyed     ///< 없앤다(지연 파괴이며, 알림은 없애기 직전에 보낸다)
+        Destroyed,    ///< 없앤다(지연 파괴이며, 알림은 없애기 직전에 보낸다)
     };
 
     /**
@@ -42,23 +42,23 @@ namespace sw
     class CommandStack;
 
     /**
-     * @class CommandStackInteractionScope
+     * @class ScopedCommandStackInteraction
      * @brief 스택 하나에 연 상호작용(`CommandStack::openInteraction`)의 범위형 핸들입니다 — 사라지거나 `reset` 하면 닫는다. 옮길 수 있고 복사할 수 없다.
      * @details 소멸할 때 상호작용을 닫아 기즈모가 끌기 중 사라져도 스택이 열린 채 남지 않게 한다. 스택이 먼저 사라지면 생존 표지로 해제를 건너뛴다.
      *          언리얼 `FScopedTransaction` 과 같은 범위형 핸들이다.
      */
-    class SW_EDITOR_API CommandStackInteractionScope final
+    class SW_EDITOR_API ScopedCommandStackInteraction final
     {
     public:
-        CommandStackInteractionScope() = default;
-        ~CommandStackInteractionScope() { reset(); }
-        CommandStackInteractionScope( const CommandStackInteractionScope& )            = delete;
-        CommandStackInteractionScope& operator=( const CommandStackInteractionScope& ) = delete;
-        CommandStackInteractionScope( CommandStackInteractionScope&& other ) noexcept
+        ScopedCommandStackInteraction() = default;
+        ~ScopedCommandStackInteraction() { reset(); }
+        ScopedCommandStackInteraction( const ScopedCommandStackInteraction& )            = delete;
+        ScopedCommandStackInteraction& operator=( const ScopedCommandStackInteraction& ) = delete;
+        ScopedCommandStackInteraction( ScopedCommandStackInteraction&& other ) noexcept
             : _pStack{ std::move( other._pStack ) }
         {
         }
-        CommandStackInteractionScope& operator=( CommandStackInteractionScope&& other ) noexcept
+        ScopedCommandStackInteraction& operator=( ScopedCommandStackInteraction&& other ) noexcept
         {
             if ( this != &other )
             {
@@ -75,7 +75,7 @@ namespace sw
 
     private:
         friend class CommandStack;
-        explicit CommandStackInteractionScope( shared_ptr<CommandStack*> pStack )
+        explicit ScopedCommandStackInteraction( shared_ptr<CommandStack*> pStack )
             : _pStack{ std::move( pStack ) }
         {
         }
@@ -132,12 +132,17 @@ namespace sw
         /** @brief 명령 스택에 새로운 명령을 추가합니다. undo 와 redo 가 비었거나(트랜잭션 묶음 제외) 실행 중이면 버립니다. */
         void push( Command cmd );
         /**
-         * @brief 이 스택의 문서 밖을 바꾼 명령(메인 스택의 에셋 서술 · 리그 파일 · 지형 편집)을 올립니다. 되돌리기 차례에는 끼지만 판 번호는 아래 상태의 것을 이어받는다.
+         * @brief 이 스택의 문서 밖을 바꾼 명령(메인 스택의 지형 · 리그 노드 값 편집)을 올립니다. 에셋 파일을 쓴 명령은 `pushAssetEdit` 로 올린다. 되돌리기 차례에는 끼지만 판 번호는 아래 상태의 것을 이어받는다.
          * @details 그래서 올리거나 되돌려도 저장 지점 판정(`isAtSavePoint`)이 바뀌지 않는다. 트랜잭션 안이면 묶음에 문서 편집이 하나라도 있을 때만 새 번호다.
          *          Godot 은 씬 밖의 편집을 전역 history 에 따로 쌓고, 언리얼은 트랜잭션이 하나라도 dirty 는 Modify 한 패키지에만 선다. 스택을 둘로 나누지 않고 번호만 이어받는다.
          *          판 번호로 맨 위 명령을 알아보는 기록기(`UndoRecorder`)를 묶은 스택에는 쓰지 않는다.
          */
         void pushOutsideDocument( Command cmd );
+        /**
+         * @brief 에셋 파일을 쓴 명령을 올립니다. 판 번호는 `pushOutsideDocument` 와 같고, 내역을 보관한 동안(`suspendHistory` — Play)에는 보관한 내역 위에 올린다.
+         * @details 파일은 Stop 이 되돌리지 않으므로 그 단계도 Stop · 일시정지 · 플레이 중 레벨 이동이 비우는 플레이 기록에 두지 않는다. 언리얼도 PIE 중의 에셋 편집을 끝난 뒤 되돌릴 수 있다.
+         */
+        void pushAssetEdit( Command cmd );
         /** @brief 복합 트랜잭션을 시작합니다. */
         void beginTransaction( string_view label = "" );
         /** @brief 트랜잭션을 종료하고 수집된 명령들을 단일 복합 명령으로 커밋합니다. */
@@ -147,11 +152,11 @@ namespace sw
         /** @brief 트랜잭션 진행 여부를 반환합니다. */
         bool isInsideTransaction() const { return _transactionDepth != 0; }
         /**
-         * @brief 여러 프레임에 걸친 상호작용(기즈모 끌기 · 문서 위젯 끌기 — `DocumentEditSpan`)을 엽니다. 돌려준 핸들이 닫을 때까지 되돌리기 · 다시 하기 · 이동을 거절한다.
+         * @brief 여러 프레임에 걸친 상호작용(기즈모 끌기 · 문서 위젯 끌기 — `DocumentEditTransaction`)을 엽니다. 돌려준 핸들이 닫을 때까지 되돌리기 · 다시 하기 · 이동을 거절한다.
          * @details 상호작용은 시작 전 상태를 쥐고 끝에 한 단계를 올린다. 그 사이에 되돌리면 쥔 "전" 이 낡아 끝의 단계가 되돌린 편집을 다시 덮고 다시 하기 기록을 자른다(감사 E-2).
-         *          언리얼 `UTransBuffer::CanUndo` 가 열린 트랜잭션이 있으면 거절하는 것과 같은 자리다. 닫기는 핸들만 한다(`CommandStackInteractionScope` — 짝을 잊을 수 없다, 중첩은 센다).
+         *          언리얼 `UTransBuffer::CanUndo` 가 열린 트랜잭션이 있으면 거절하는 것과 같은 자리다. 닫기는 핸들만 한다(`ScopedCommandStackInteraction` — 짝을 잊을 수 없다, 중첩은 센다).
          */
-        [[nodiscard]] CommandStackInteractionScope openInteraction();
+        [[nodiscard]] ScopedCommandStackInteraction openInteraction();
         /** @brief 트랜잭션이나 상호작용이 열려 있으면 true 입니다 — 이 동안 `undo` · `redo` · `jumpTo` 는 거절한다. */
         bool isEditOpen() const { return _transactionDepth != 0 || _interactionDepth != 0; }
 
@@ -174,7 +179,7 @@ namespace sw
         void clear();
         /**
          * @brief 현재 내역(명령과 위치)을 보관해 두고 스택을 비웁니다. 이미 보관한 것이 있으면 버리고 새로 보관합니다.
-         * @details 에디터가 Play 를 시작할 때 부른다. 플레이 중 편집은 Stop 이 스냅샷으로 되돌리므로 그 동안의 기록은 쓰지 않지만, Play 전 편집은
+         * @details 에디터가 Play 를 시작할 때 부른다. 플레이 중 씬 편집은 Stop 이 스냅샷으로 되돌리므로 그 동안의 기록은 쓰지 않지만, Play 전 편집과 플레이 중 에셋 파일 편집(`pushAssetEdit`)은
          *          Stop 뒤에도 되돌릴 수 있어야 한다(유니티, 언리얼과 같다). 보관한 명령도 주인이 사라질 때 같은 규칙(`removeOwnedBy`)으로 정리한다.
          */
         void suspendHistory();
@@ -238,7 +243,7 @@ namespace sw
         [[nodiscard]] bool load( Archive& archive );
 
     private:
-        friend class CommandStackInteractionScope;
+        friend class ScopedCommandStackInteraction;
         /** @brief 핸들이 상호작용 하나를 닫습니다. */
         void closeInteraction();
 
@@ -269,8 +274,8 @@ namespace sw
         static bool isPersistable( const Command& cmd );
         /** @brief @p cmd(와 그 안쪽)에 주인이 @p ownerID 인 코드 단계가 있는지 확인합니다. */
         static bool isOwnedBy( const Command& cmd, uint64 ownerID );
-        /** @brief 한도(`UndoBufferLimit`)를 넘으면 가장 오래된 명령부터 버리고 위치를 맞춥니다. 가장 새 명령 하나는 남긴다. */
-        void evictOverLimit();
+        /** @brief @p inoutHistory 가 한도(`UndoBufferLimit`)를 넘으면 가장 오래된 명령부터 버리고 위치를 맞춥니다. 가장 새 명령 하나는 남긴다. */
+        void evictOverLimit( History& inoutHistory ) const;
         /** @brief 실행할 것이 있는 명령인지 확인합니다(undo 와 redo 가 둘 다 있거나 트랜잭션 묶음). */
         static bool isExecutable( const Command& cmd );
         /**
@@ -280,6 +285,8 @@ namespace sw
         uint32 dropOwnedBy( History& inoutHistory, uint64 ownerID );
         /** @brief 문서 편집이면 새 판 번호를, 문서 밖 편집(`pushOutsideDocument`)이면 지금 번호를 매겨 올립니다. */
         void pushVersioned( Command cmd, bool bDocumentEdit );
+        /** @brief @p inoutHistory 의 다시 하기를 버리고 맨 위에 @p cmd 를 얹습니다. 판 번호는 `pushVersioned` 의 규칙이고 한도를 넘으면 오래된 것부터 버린다. */
+        void append( History& inoutHistory, Command cmd, bool bDocumentEdit );
         /** @brief 저장 지점을 다루는 내역입니다. 보관 중(`suspendHistory`)이면 보관한 내역이다. */
         History&       getSavePointHistory() { return _bHistorySuspended ? _suspended : _history; }
         const History& getSavePointHistory() const { return _bHistorySuspended ? _suspended : _history; }

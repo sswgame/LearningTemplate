@@ -14,20 +14,28 @@
 
 #include "Engine/Rendering/Graphics/Material/MaterialPermutation.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
+
 namespace sw
 {
     class Material;
 
     /**
      * @brief 색인 한 줄입니다. define 은 머티리얼의 에셋 상태 그대로다(`Material::getCachedShaderDefines` — 정렬). 실행 중 켠 런타임 스위치는 들지 않는다.
-     * @details 머티리얼은 참조 글로 가리킨다(`AssetIdentityRules::makeIdentityReference`) — 정체성이 있으면 `guid:<32자>`, 원본 없는 임포트 산출물(`imported/`)은 경로 글이다.
+     * @details 머티리얼은 참조 글로 가리킨다(`AssetIdentityRules::makeIdentityReference`) — 정체성이 있으면 `guid:<32자>`, 정체성을 건너뛰는 파일은 경로 글이다.
      *          팩이 그 에셋을 싣는 키와 같고, 쓰는 쪽은 다른 참조 칸처럼 `AssetIndex::readReferenceText` 로 푼다.
      */
-    struct MaterialTagEntry
+    REFLECT()
+    struct SW_API MaterialTagEntry
     {
-        string         _reference;
-        string         _shaderPath;
-        vector<string> _listDefine;
+        REFLECT_BODY();
+
+        PROPERTY( Required, Name = "asset" )
+        string _reference{};
+        PROPERTY( Name = "shader" )
+        string _shaderPath{};
+        PROPERTY( Name = "defines" )
+        vector<string> _listDefine{}; ///< 속성 하나에 빈칸으로 잇는다(define 글에는 빈칸이 없다 — `NAME` · `NAME=VALUE`)
     };
 
     /**

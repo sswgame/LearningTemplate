@@ -6,8 +6,10 @@
 #include "Core/Math/OrientationUtil.h"
 
 #include "Engine/Animation/Component/SkeletalAnimatorComponent.h"
+#include "Engine/Animation/Component/SkeletalMeshComponent.h"
 #include "Engine/World/Character/PoseModifier/PoseModifierComponent.h"
-#include "Engine/World/Character/Socket/SocketBindingComponent.h"
+#include "Engine/World/Character/Socket/SocketAttachmentComponent.h"
+#include "Engine/World/Character/Socket/SocketSetComponent.h"
 #include "Engine/World/Object/Component/SceneComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectEvents.h"
@@ -16,7 +18,7 @@
 #include "Engine/World/Object/GameObject/Tick/ComponentFrameSystem.h"
 #include "Engine/World/Object/GameObject/Tick/TickContext.h"
 #include "Engine/World/Physics/Component/CharacterControllerComponent.h"
-#include "Engine/World/Physics/Smoke/SmokeHoleSubsystem.h"
+#include "Engine/World/Physics/Smoke/SmokeHoleQueueSubsystem.h"
 
 #include "Game/Framework/Runtime/Base/GameMode/GameSound.h"
 #include "Game/Framework/Runtime/Base/Trigger/OccupantIndex.h"
@@ -46,10 +48,7 @@ namespace sw
         /** @brief 매니저의 프레임 시스템 키입니다. */
         static constexpr const utf8* kFrameSystemKey = "VehicleSeatSystem";
     };
-} // namespace sw
 
-namespace sw
-{
     namespace
     {
         struct VehicleSeatComponentInternal
@@ -68,13 +67,10 @@ namespace sw
             static constexpr float32 kWakeRadius  = 1.5f;
 
             /** @brief 로컬 단위 축 @p localAxis 를 @p matrix 로 옮긴 월드 단위 축입니다(배율을 걷는다). */
-            static float3 makeAxis( const float4x4& matrix, const float3& localAxis ) { return float3::transformVector( localAxis, matrix ).normalizeOr( float3{}, MathUtil::kEpsilon ); }
+            static float3 makeAxis( const float4x4& matrix, const float3& localAxis ) { return float3::transformVector( localAxis, matrix ).normalizedOr( float3{}, MathUtil::kEpsilon ); }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     float2 RideFeelSettings::computeLean( const float3& localAcceleration ) const
     {
         // 가속도를 거슬러 기운다: 앞 가속(+z)이면 뒤로(숙임 −), 오른쪽 가속(+x)이면 왼쪽(+).
@@ -107,6 +103,7 @@ namespace sw
         , _bRidePending{ 0 }
         , _bRestorePending{ 0 }
         , _bDriverSeat{ SW_TRUE }
+        , _bPoseSeat{ SW_FALSE }
         , _reservedRideFlags{ 0 }
     {
     }
@@ -188,7 +185,7 @@ namespace sw
         {
             const float3 acceleration = ( velocity - _lastSeatVelocity ) * ( 1.0f / context.getDeltaTime().count() );
             rawLocal                  = float3{ acceleration.dot( Internal::makeAxis( world, float3{ 1.0f, 0.0f, 0.0f } ) ), acceleration.dot( Internal::makeAxis( world, float3{ 0.0f, 1.0f, 0.0f } ) ),
-                               acceleration.dot( Internal::makeAxis( world, float3{ 0.0f, 0.0f, 1.0f } ) ) };
+                                                acceleration.dot( Internal::makeAxis( world, float3{ 0.0f, 0.0f, 1.0f } ) ) };
             const float32 blend       = _rideFeel._smoothingTime > Duration::zero() ? context.getDeltaTime().count() / ( _rideFeel._smoothingTime.toSecondsFloat32() + context.getDeltaTime().count() ) : 1.0f;
             _rideAcceleration         = _rideAcceleration + ( rawLocal - _rideAcceleration ) * blend;
         }
@@ -200,7 +197,7 @@ namespace sw
         const bool               bDriving  = _bDriverSeat && pManager != nullptr;
         if ( bDriving && bMovedFar )
         {
-            SmokeHoleSubsystem::addHole( *pManager, SmokeHole::makeWake( _lastWakePosition, position, Internal::kWakeRadius ) );
+            SmokeHoleQueueSubsystem::addHole( *pManager, SmokeHole::makeWake( _lastWakePosition, position, Internal::kWakeRadius ) );
             _lastWakePosition = position;
         }
         _lastSeatPosition = position;
@@ -281,10 +278,14 @@ namespace sw
         GameObject* pRider = manager.resolveGameObject( _occupant );
         if ( pRider == nullptr )
             return;
+        // 뼈를 따르는 좌석(말 안장)은 지금 포즈의 자리로 간다. 가속감은 탈 때의 자리(`_seatInVehicle`)로 재서 걸음새의 오르내림이 기울임 · 충격에 섞이지 않는다
+        float4x4 seatInVehicle = _seatInVehicle;
+        if ( _bPoseSeat == SW_TRUE )
+            (void)tryComputePoseSeat( seatInVehicle ); // 못 풀면 탈 때의 자리다
         // 기울임은 좌석 소켓 변환에 얹는 회전이다(행벡터 — 먼저 탑승자를 기울이고 소켓으로 옮긴다). 피치 +는 머리가 앞(+Z)으로, 롤 +는 머리가 왼쪽(−X)으로 간다.
-        SocketBindingComponent* pBinding = pRider->getComponent<SocketBindingComponent>();
-        if ( pBinding != nullptr && pBinding->getState() == SocketBindingState::Bound )
-            pBinding->updateSocketTransform( float4x4::makeRotationZ( _riderLean._y ) * float4x4::makeRotationX( _riderLean._x ) * _seatInVehicle );
+        SocketAttachmentComponent* pBinding = pRider->getComponent<SocketAttachmentComponent>();
+        if ( pBinding != nullptr && pBinding->getState() == SocketBindingState::Attached )
+            pBinding->updateSocketTransform( float4x4::makeRotationZ( _riderLean._y ) * float4x4::makeRotationX( _riderLean._x ) * seatInVehicle );
         SkeletalAnimatorComponent* pAnimator = pRider->getComponent<SkeletalAnimatorComponent>();
         if ( pAnimator == nullptr || _rideFeel._maxLean <= Radians{} )
             return;
@@ -292,6 +293,20 @@ namespace sw
             (void)pAnimator->getParameters().setNumberByName( _rideFeel._leanForwardParameter, _riderLean._x / _rideFeel._maxLean.radians() );
         if ( _rideFeel._leanSideParameter.empty() == false )
             (void)pAnimator->getParameters().setNumberByName( _rideFeel._leanSideParameter, -_riderLean._y / _rideFeel._maxLean.radians() );
+    }
+
+    bool VehicleSeatComponent::tryComputePoseSeat( float4x4& outSeatInVehicle ) const
+    {
+        const SceneComponent* const pRoot = findOwnerScene();
+        float4x4                    socketWorld;
+        if ( pRoot == nullptr || SocketSetComponent::tryGetSocketWorldTransform( getOwner(), _socketName, socketWorld ) == false )
+            return false;
+        float3     scale;
+        quaternion rotation;
+        float3     translation;
+        (void)( socketWorld * pRoot->getWorldMatrix().inverse() ).decomposeLossy( scale, rotation, translation ); // 뼈의 배율(임포트한 스켈레톤의 루트 100 배)을 탑승자에게 물려주지 않는다
+        outSeatInVehicle = float4x4::makeFromQuaternion( rotation ) * float4x4::makeTranslation( translation );
+        return true;
     }
 
     void VehicleSeatComponent::applyRideFeedback()
@@ -338,10 +353,7 @@ namespace sw
         _pendingFieldOfViewKick = 0.0f;
         _pendingBumpShake       = 0.0f;
     }
-} // namespace sw
 
-namespace sw
-{
     namespace
     {
         struct VehicleSeatMountInternal
@@ -399,10 +411,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     MountResult VehicleSeatComponent::mount( PawnComponent& riderPawn, VehicleSeatComponent& seat )
     {
         using Internal                   = VehicleSeatMountInternal;
@@ -424,24 +433,45 @@ namespace sw
             return MountResult::TooFar;
 
         // 운전석은 빙의를 넘긴다. 넘길 조종자와 받을 폰이 있어야 한다.
-        PawnComponent*       pVehiclePawn = seat.isDriverSeat() ? ownerObject.getComponent<PawnComponent>() : nullptr;
+        const bool           bDriverSeat  = seat.isDriverSeat();
+        PawnComponent*       pVehiclePawn = bDriverSeat ? ownerObject.getComponent<PawnComponent>() : nullptr;
         ControllerComponent* pController  = pManager->resolveComponent( riderPawn.getController() );
-        if ( seat.isDriverSeat() && pVehiclePawn == nullptr )
+        if ( bDriverSeat && pVehiclePawn == nullptr )
             return MountResult::NoVehiclePawn;
-        if ( seat.isDriverSeat() && pController == nullptr )
+        if ( bDriverSeat && pController == nullptr )
             return MountResult::NotPossessed;
 
         // 소켓 변환은 탈것 외형의 소켓을 쓴다. 이름이 비어 있으면 좌석 오프셋(탈것 루트 기준)을 쓴다.
         float4x4 socketInVehicle = float4x4::makeTranslation( seat.getSeatOffset() );
+        bool     bPoseSeat       = false;
         if ( seat.getSocketName().empty() == false )
         {
             const CharacterAppearanceComponent* pAppearance = ownerObject.getComponent<CharacterAppearanceComponent>();
-            if ( pAppearance == nullptr || pAppearance->findBindSocketTransform( seat.getSocketName(), socketInVehicle ) == false )
-                return MountResult::NoSocket;
+            const SkeletalMeshComponent*        pUnit       = ownerObject.getComponent<SkeletalMeshComponent>();
+            if ( pAppearance != nullptr )
+            {
+                if ( pAppearance->tryGetBindSocketTransform( seat.getSocketName(), socketInVehicle ) == false )
+                    return MountResult::NoSocket;
+            }
+            else if ( pUnit == nullptr )
+            {
+                return MountResult::NoSocket; // 소켓을 가질 외형도 스킨 메시도 없다
+            }
+            else if ( pUnit->hasDataSkeleton() )
+            {
+                // 외형이 없는 탈것(스킨 메시 하나인 말)은 소켓 표 · 뼈에서 지금 포즈의 자리를 받고, 탄 동안 그 자리를 따라간다. 스켈레톤이 있는데 소켓이 없으면 데이터가 틀린 것이다.
+                bPoseSeat = true;
+                if ( seat.tryComputePoseSeat( socketInVehicle ) == false )
+                {
+                    SW_LOG_ERROR_ID( "VehicleSeat.SocketMissing", "'%#': 좌석 소켓 '%#' 가 탈것의 소켓 표와 스켈레톤에 없다", ownerObject.getName().c_str(), seat.getSocketName().c_str() );
+                    return MountResult::NoSocket;
+                }
+            }
+            // 데이터 스켈레톤을 받지 않은 월드(전용 서버)는 포즈가 없어 좌석 오프셋에 앉는다
         }
-        SocketBindingComponent* pBinding = owner.getComponent<SocketBindingComponent>();
+        SocketAttachmentComponent* pBinding = owner.getComponent<SocketAttachmentComponent>();
         if ( pBinding == nullptr )
-            pBinding = owner.addComponent<SocketBindingComponent>();
+            pBinding = owner.addComponent<SocketAttachmentComponent>();
         Subscription suspension = Internal::suspendRider( owner );
         if ( pBinding == nullptr || pBinding->attachToSocket( &ownerObject, seat.getSocketName(), socketInVehicle ) == false )
             return MountResult::NoSocket;
@@ -457,8 +487,9 @@ namespace sw
         owner.setKeptWhenParentDestroyed( true ); // 소켓으로 붙어도 탈것의 일부가 아니다 — 탈것이 사라지면 내린다
         seat.setOccupant( pManager, owner.getHandle() );
         seat._seatInVehicle   = socketInVehicle; // 탑승 가속감의 기울임이 이 위에 얹힌다
+        seat._bPoseSeat       = bPoseSeat ? SW_TRUE : SW_FALSE;
         seat._rideSampleCount = 0;
-        if ( seat.isDriverSeat() )
+        if ( bDriverSeat )
         {
             seat._occupantController        = TComponentHandle<ControllerComponent>{ pController };
             seat._previousVehicleController = pVehiclePawn->getController();
@@ -488,8 +519,8 @@ namespace sw
 
         // 소켓에서 분리한다. 지금 월드 위치를 유지한다. 강제(쓰러짐)이고 물리 바디(래그돌)가 있으면 물리로 떨어지고 걷기를 켜지 않는다.
         // 강제가 아니면 하차 위치로 옮긴다.
-        SocketBindingComponent* pBinding           = owner.getComponent<SocketBindingComponent>();
-        const bool              bReleasedToPhysics = bForced && pBinding != nullptr && pBinding->release( SocketReleaseMode::Physics );
+        SocketAttachmentComponent* pBinding           = owner.getComponent<SocketAttachmentComponent>();
+        const bool                 bReleasedToPhysics = bForced && pBinding != nullptr && pBinding->release( SocketReleaseMode::Physics );
         if ( pBinding != nullptr && bReleasedToPhysics == false )
             (void)pBinding->release( SocketReleaseMode::Animated );
         const bool bPlaceRiderAtExit = bForced == false && pVehicleRoot != nullptr && pRiderRoot != nullptr;

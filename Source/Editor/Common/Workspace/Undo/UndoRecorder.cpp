@@ -15,7 +15,7 @@ namespace sw::editor
     { finishEdit( label ); } ),
                                                              SW_DELEGATE_LAMBDA( DocumentEditRecorder::BeginDelegate, [this]()
     { beginEdit(); } ) ) }
-        , _pInteraction{ make_unique<CommandStackInteractionScope>() }
+        , _pInteraction{ make_unique<ScopedCommandStackInteraction>() }
         , _captureBefore{}
         , _pushBefore{}
         , _readInteraction{}
@@ -43,7 +43,7 @@ namespace sw::editor
         command._label = string{ label };
         // 감싼 델리게이트(64 B)는 인라인 버퍼(40 B)에 들지 않으므로 공유 상태로 붙잡는다.
         command._undo              = UndoStep::makeTransient( SW_DELEGATE_LAMBDA( Delegate<bool()>, [this, pUndo = make_shared<const Delegate<bool()>>( undo ), stepBefore]()
-                     {
+        {
             if ( ( *pUndo )() == false )
                 return false; // 문서는 그대로다 — 편집 단계도 그대로 둔다
             _editStep = stepBefore;
@@ -51,7 +51,7 @@ namespace sw::editor
         } ),
                                                               *_pOwner, heldBytes ); // 명령이 쥔 바이트는 한 번만 센다
         command._redo              = UndoStep::makeTransient( SW_DELEGATE_LAMBDA( Delegate<bool()>, [this, pRedo = make_shared<const Delegate<bool()>>( redo ), stepAfter]()
-                     {
+        {
             if ( ( *pRedo )() == false )
                 return false;
             _editStep = stepAfter;

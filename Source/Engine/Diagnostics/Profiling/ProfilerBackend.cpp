@@ -7,7 +7,7 @@
 #include "Engine/Diagnostics/Profiling/ProfilerBackend.h"
 
 #include "Core/Base/StdHeaders.h"
-#include "Core/Concurrency/atomic.h"
+#include "Core/Base/atomic.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/Container/EnumArray.h"
 #include "Core/Hash/Hash.h"
@@ -38,21 +38,6 @@ namespace sw
             /** @brief 지점 · 그래프 이름 저장소입니다(`s_siteMutex` 를 잡고 쓴다). */
             static ProfileNameArena<ProfilerBackend::kNameArenaBytes> s_nameArena;
 
-            /** @brief 파일 경로를 `Source/` 부터 자릅니다. 절대 경로는 기계마다 다르고 길다. `Source/` 가 없으면 그대로, nullptr 면 빈 문자열입니다(저장소가 담는 꼴과 같게). */
-            static const utf8* trimSourcePath( const utf8* pFile )
-            {
-                if ( pFile == nullptr )
-                    return "";
-                for ( const utf8* pCursor = pFile; *pCursor != '\0'; ++pCursor )
-                {
-                    const bool bSeparator         = ( pCursor == pFile ) || pCursor[-1] == '/' || pCursor[-1] == '\\';
-                    const bool bSourceFolderMatch = bSeparator && std::strncmp( pCursor, "Source", 6 ) == 0 && ( pCursor[6] == '/' || pCursor[6] == '\\' );
-                    if ( bSourceFolderMatch )
-                        return pCursor;
-                }
-                return pFile;
-            }
-
 #if SW_PROFILER_BACKEND_COMPILED
             /** @brief Core 할당 관찰 → 활성 출력. 받는 쪽은 할당하지 않는다(Tracy 는 자기 할당기를 쓴다). */
             static void onAllocateObserved( const void* pPointer, size_t size, MemoryTag tag )
@@ -69,7 +54,7 @@ namespace sw
                     pBackend->onFree( pPointer, getMemoryTagName( tag ) );
             }
 
-            static constexpr MemoryAllocationObserver kObserver{ &onAllocateObserved, &onFreeObserved };
+            static constexpr MemoryAllocationHook kObserver{ &onAllocateObserved, &onFreeObserved };
 
             /** @brief 태스크 구간 지점 캐시의 칸 수입니다(스레드마다). 태스크 이름은 수십 가지다 — 겹치면 그 칸을 덮어쓴다. */
             static constexpr uint32 kTaskSiteCacheSize = 64;
@@ -97,7 +82,7 @@ namespace sw
                 if ( kind != TaskProfileZoneKind::Execute )
                     zoneName.append( "Wait " );
                 zoneName.appendTruncated( pName ); // 지점은 위 키(전체 이름의 해시)로 찾고 이름은 표시에만 쓴다
-                static constexpr EnumArray<TaskProfileZoneKind, const utf8*> kArrFunction = makeKeyedEnumTable<TaskProfileZoneKind, const utf8*>( {
+                static constexpr EnumArray<TaskProfileZoneKind, const utf8*> kArrFunction = EnumArray<TaskProfileZoneKind, const utf8*>::makeKeyed( {
                     {  TaskProfileZoneKind::Execute,      "TaskSubsystem::executeTask"},
                     {TaskProfileZoneKind::WaitStage,        "TaskSubsystem::waitStage"},
                     { TaskProfileZoneKind::WaitJoin, "TaskSubsystem::runParallelRange"},
@@ -196,19 +181,19 @@ namespace sw
         if ( pName == nullptr )
             return nullptr;
 
-        const utf8*       pTrimmedFile = ProfilerBackendInternal::trimSourcePath( pFile );
+        const utf8*       pFileText = pFile != nullptr ? pFile : ""; // 저장소는 nullptr 대신 빈 글을 담는다
         ScopedLock<mutex> lock{ ProfilerBackendInternal::s_siteMutex };
         for ( uint32 index = 0; index < ProfilerBackendInternal::s_siteCount; ++index )
         {
             const ProfileZoneSite& site       = ProfilerBackendInternal::s_arrSite[index];
-            const bool             bSameEntry = site._line == line && std::strcmp( site._pFile, pTrimmedFile ) == 0 && std::strcmp( site._pName, pName ) == 0;
+            const bool             bSameEntry = site._line == line && std::strcmp( site._pFile, pFileText ) == 0 && std::strcmp( site._pName, pName ) == 0;
             if ( bSameEntry )
                 return &site;
         }
         if ( ProfilerBackendInternal::s_siteCount >= kMaxZoneSite )
             return nullptr;
 
-        const utf8* const arrText[] = { pName, pFunction, pTrimmedFile };
+        const utf8* const arrText[] = { pName, pFunction, pFileText };
         const utf8*       arrStable[3]{};
         if ( ProfilerBackendInternal::s_nameArena.internAll( arrText, arrStable ) == false )
             return nullptr;

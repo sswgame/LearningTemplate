@@ -41,11 +41,13 @@ namespace sw
 
         /** @brief `CloseWindow` 의 기본 종료 시한입니다. */
         static constexpr Duration kDefaultExitWithin = Duration::fromSeconds( TimeLimitConfig::kDefaultExitWithinSeconds );
-        /** @brief 부하 시나리오(`<Load>`)의 벽시계 상한에 더하는 여유입니다. 상한에 측정 창 길이의 두 배와 이것을 더한다. 워밍업(60 프레임)과 느린 기계를 넉넉히 덮는다. */
+        /** @brief 부하 시나리오(`<Load>`)의 벽시계 상한에 더하는 여유입니다. 상한에 측정 프레임 수 × `kLoadFrameWall` 과 이것을 더한다. 워밍업(60 프레임)을 넉넉히 덮는다. */
         static constexpr Duration kLoadDeadlineSlack = Duration::fromSeconds( TimeLimitConfig::kLoadDeadlineSlackSeconds );
+        /** @brief 부하 측정 창의 프레임 하나에 주는 벽시계 몫입니다. 창 길이가 프레임 수라 느린 기계는 오래 걸린다 — 10 fps 까지는 시한이 아니라 예산이 판정한다. */
+        static constexpr Duration kLoadFrameWall = Duration::fromMilliseconds( TimeLimitConfig::kLoadFrameWallMilliseconds );
         /**
          * @brief 시나리오 실행이 끝난 뒤 프로세스 종료(엔진 · 모듈 내리기)에 주는 벽시계 시한(`gv_scenarioWallScale` 배)입니다. 넘으면 종료 감시가 종료 코드 12 로 끝낸다.
-         * @details 종료 대기(`TaskSubsystem::waitAll` · `waitStage`)는 기한 없이 기다린다 — 교착이면 ctest 시한(`kProcessKillSeconds`)까지 아무 판정 없이 갔다. Debug 종료는 몇 초다.
+         * @details 종료 대기(`TaskSubsystem::waitAll` · `waitTaskGroup`)는 기한 없이 기다린다 — 교착이면 ctest 시한(`kProcessKillSeconds`)까지 아무 판정 없이 갔다. Debug 종료는 몇 초다.
          */
         static constexpr Duration kShutdownWall = Duration::fromSeconds( TimeLimitConfig::kShutdownWallSeconds );
         /** @brief `WaitUntil` 의 기본 시한(프레임)입니다. 부하가 걸린 기계에서 에디터가 에셋을 여는 데 드는 시간보다 넉넉하게 잡습니다. */
@@ -64,7 +66,7 @@ namespace sw
         static constexpr uint32 kMaxFinishWaitFrames = TimeLimitConfig::kMaxFinishWaitFrames;
         /**
          * @brief 체인(`-scenario=a,b,c`)의 단계 하나가 프로세스 시한에 더하는 몫(초)입니다. 에디터 체인(125 단계, Debug)은 혼자 돌아도 2 분 남짓이다.
-         * @details 체인 시한 식(단계 수 × 이 몫 + `kProcessKillSeconds`)은 파이썬 `common/time_limits.get_chain_kill_seconds` 한 곳에 둔다(스크립트 시한 검사가 쓴다).
+         * @details 체인 시한 식(단계 수 × 이 몫 + `kProcessKillSeconds`)은 파이썬 `common/key_tables.get_chain_kill_seconds` 한 곳에 둔다(스크립트 시한 검사가 쓴다).
          *          C++ 에는 그 식을 부르는 곳이 static_assert 뿐이었고, 그 관계는 아래 assert 가 이미 지킨다(프로세스 시한 > 시계 보류 > 감시 + 유예).
          */
         static constexpr uint32 kChainStageSeconds = TimeLimitConfig::kChainStageSeconds;

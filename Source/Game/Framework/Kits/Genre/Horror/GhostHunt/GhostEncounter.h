@@ -38,7 +38,7 @@ namespace sw
         Stunned,    ///< 기절했다. 청소기로 빨아들일 수 있다
         Sucking,    ///< 흡입 중이다. 줄다리기를 한다
         Caught,
-        Count
+        Count,
     };
 
     /** @brief 싸움 중인 유령 하나입니다. */
@@ -52,10 +52,7 @@ namespace sw
         uint32          _id{ 0 };
         GhostState      _state{ GhostState::Hidden };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 유령 이벤트의 종류입니다. */
     ENUM()
     enum class GhostEventKind : uint8
@@ -67,7 +64,7 @@ namespace sw
         Escaped, ///< 흡입이 끊겨 달아났다(체력은 남는다)
         Caught,  ///< `_coins` 는 떨어뜨린 동전이다
         Surge,   ///< `_amount` 는 서지 피해이다
-        Count
+        Count,
     };
 
     /** @brief 유령 이벤트 하나입니다. */
@@ -78,10 +75,7 @@ namespace sw
         int32          _coins{ 0 };
         GhostEventKind _type{ GhostEventKind::Appeared };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 흡입을 한 번 갱신한 결과입니다(`updateSuction`). */
     struct GhostSuctionResult
     {
@@ -91,10 +85,7 @@ namespace sw
         uint8   _bAligned{ SW_FALSE };
         uint8   _bCaught{ SW_FALSE };
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class GhostEncounter
      * @brief 한 방의 유령들과 손전등, 청소기를 관리합니다. 흡입은 한 번에 한 유령에게만 합니다.
@@ -133,7 +124,8 @@ namespace sw
         /** @brief 서지 게이지가 찼으면 한 번에 큰 피해를 줍니다. 흡입 중이 아니거나 덜 찼으면 false 를 반환합니다. */
         bool triggerSurge();
         /** @brief 청소기 강화 단계를 정합니다(없는 단계는 마지막 단계로 자릅니다). */
-        void setVacuumStage( int32 stage );
+        void  setVacuumStage( int32 stage );
+        int32 getVacuumStage() const { return _vacuumStage; }
         /** @brief 시간을 진행합니다. 숨음, 나타남, 공격, 기절 시간과 흡입 중 도망 방향 바꾸기를 처리합니다. */
         void update( GameSeconds frameTime );
         /** @brief 쌓인 이벤트를 @p outListEvent 뒤에 붙이고 비웁니다. */
@@ -150,8 +142,10 @@ namespace sw
         const vector<GhostInstance>& getGhosts() const { return _listGhost; }
         int32                        countRemaining() const;
         uint32                       getSuctionTarget() const { return _suctionTarget; }
-        float32                      getSurgeGauge() const { return _surgeGauge; }
-        float32                      computeVacuumPower() const;
+        /** @brief 스트로브를 모은 시간(초)입니다. 카탈로그의 `strobeCharge` 에 닿으면 다 모였습니다. */
+        float32 getStrobeCharge() const { return _strobeCharge; }
+        float32 getSurgeGauge() const { return _surgeGauge; }
+        float32 computeVacuumPower() const;
 
     private:
         GhostEncounter( const GhostCatalog& catalog, uint32 seed );

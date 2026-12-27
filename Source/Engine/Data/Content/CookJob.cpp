@@ -3,7 +3,7 @@
 #include "Engine/Data/Content/CookJob.h"
 
 #include "Core/Algorithm/VectorUtil.h"
-#include "Core/Concurrency/atomic.h"
+#include "Core/Base/atomic.h"
 #include "Core/Container/EnumArray.h"
 #include "Core/File/FileUtil.h"
 #include "Core/Hash/Hash.h"
@@ -30,7 +30,7 @@ namespace sw
             inline static thread_local CookJob* _t_pCurrent{ nullptr };
 
             /** @brief 에셋 읽기 입력의 id 입니다(`normalizeAssetID` 로 맞춘다). 루트 밖으로 나가는 id(`..`)는 입력이 될 수 없어 오류를 남기고 false 입니다. */
-            [[nodiscard]] static bool makeInputID( const AssetID& id, string& outID )
+            [[nodiscard]] static bool tryMakeInputID( const AssetID& id, string& outID )
             {
                 outID = AssetPaths::normalizeAssetID( id.view() );
                 if ( outID.empty() == false )
@@ -43,7 +43,7 @@ namespace sw
              * @brief 입력으로 적을 수 있는 디스크 경로면 true 입니다. 빈 경로면 오류를 남기고 false 입니다(파일 머리말).
              * @details `DiskPath` 는 만들 때 `.` · `..` · 끝 구분자를 접은 정규형이라 같은 파일의 입력이 그대로 한 글로 적힌다 — 글로 되돌려 다시 풀지 않는다.
              */
-            [[nodiscard]] static bool isRecordableDiskPath( const DiskPath& diskPath )
+            [[nodiscard]] static bool validateInputDiskPath( const DiskPath& diskPath )
             {
                 if ( diskPath.empty() == false )
                     return true;
@@ -73,10 +73,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     CookSession::CookSession( AssetPaths& assetPaths, const AbsolutePath& cookedFolder )
         : _assetPaths{ assetPaths }
         , _bOpen{ assetPaths.openCookSession( cookedFolder ) ? SW_TRUE : SW_FALSE }
@@ -93,18 +90,18 @@ namespace sw
     {
         // 셰이더 작업의 지문은 도구 지문이다 — 입력 목록의 지문으로 지으면 DXC 를 바꿔도 키가 그대로다.
         if ( cooker == CookerID::Shader )
-            internal::reportContractViolation( "CookJobDesc::make got CookerID::Shader - shader jobs use makeShader with the toolchain digest" );
+            internal::LowLevelReportUtil::reportContractViolation( "CookJobDesc::make got CookerID::Shader - shader jobs use makeShader with the toolchain digest" );
         const uint64 codeDigest = CookCodeDigest::find( cooker );
         // 표에 없으면(입력 목록에 올리지 않음) 만드는 자리에서 멈춘다 — 키를 지을 때 멈추면 어느 쿠커인지 멀다.
         if ( codeDigest == 0 )
-            internal::reportContractViolation( "CookJobDesc::make got a cooker that Config/Dev/CookCodeInputs.json does not list" );
+            internal::LowLevelReportUtil::reportContractViolation( "CookJobDesc::make got a cooker that Config/Build/CookCodeInputs.json does not list" );
         return CookJobDesc{ cooker, codeDigest, target, settingsHash };
     }
 
     CookJobDesc CookJobDesc::makeShader( const uint64 toolchainDigest, const string_view target, const uint64 settingsHash )
     {
         if ( toolchainDigest == 0 )
-            internal::reportContractViolation( "CookJobDesc::makeShader got no toolchain digest" );
+            internal::LowLevelReportUtil::reportContractViolation( "CookJobDesc::makeShader got no toolchain digest" );
         return CookJobDesc{ CookerID::Shader, toolchainDigest, target, settingsHash };
     }
 
@@ -124,9 +121,9 @@ namespace sw
         CookJobInternal::_t_pCurrent = _pOuter;
     }
 
-    CookJob* CookJob::findCurrent()
+    bool CookJob::isInsideJob()
     {
-        return CookJobInternal::_t_pCurrent;
+        return CookJobInternal::_t_pCurrent != nullptr;
     }
 
     expected<optional<uint64>> CookInput::computeCurrentHash() const
@@ -196,9 +193,9 @@ namespace sw
         if ( pJob == nullptr )
             return CookJobInternal::allowReadOutsideJob( id.view() );
         string inputID;
-        if ( CookJobInternal::makeInputID( id, inputID ) == false )
+        if ( CookJobInternal::tryMakeInputID( id, inputID ) == false )
             return false;
-        CookJobInternal::recordContentInput( *pJob, CookInputKind::Asset, std::move( inputID ), ContentHash::computeBytes( pData, size ) );
+        CookJobInternal::recordContentInput( *pJob, CookInputKind::Asset, std::move( inputID ), ContentHash::computeBytesHash( pData, size ) );
         return true;
     }
 
@@ -207,7 +204,7 @@ namespace sw
         CookJob* pJob = CookJobInternal::_t_pCurrent;
         if ( pJob == nullptr )
             return CookJobInternal::allowReadOutsideJob( diskPath.str() );
-        return pJob->recordDiskInput( diskPath, ContentHash::computeBytes( pData, size ) );
+        return pJob->recordDiskInput( diskPath, ContentHash::computeBytesHash( pData, size ) );
     }
 
     bool CookJob::needsCallingThreadRead()
@@ -228,7 +225,7 @@ namespace sw
     {
         CookJob* pJob = CookJobInternal::_t_pCurrent;
         string   inputID;
-        if ( pJob != nullptr && CookJobInternal::makeInputID( id, inputID ) ) // 루트 밖 id 는 오류 로그로 남는다 — 읽기는 이미 실패다
+        if ( pJob != nullptr && CookJobInternal::tryMakeInputID( id, inputID ) ) // 루트 밖 id 는 오류 로그로 남는다 — 읽기는 이미 실패다
             CookJobInternal::recordContentInput( *pJob, CookInputKind::Asset, std::move( inputID ), nullopt );
     }
 
@@ -253,7 +250,7 @@ namespace sw
         CookInput input;
         input._kind = CookInputKind::Listing;
         // 폴더는 절대 경로로 둔다 — 도메인 폴더(`engine`)는 에셋 id 로 줄이면 다시 풀 때 같은 폴더로 돌아오지 않는다.
-        if ( CookJobInternal::isRecordableDiskPath( folderPath ) == false )
+        if ( CookJobInternal::validateInputDiskPath( folderPath ) == false )
             return false;
         input._source    = folderPath.str();
         input._extension = string( extension );
@@ -276,12 +273,12 @@ namespace sw
 
     uint64 CookJob::computeListingHash( const AbsolutePath& folderPath, const vector<AbsolutePath>& listFile )
     {
-        const string   root = PathText::trimTrailingSlashes( PathText::normalizeSeparators( folderPath.str() ) );
+        const string   root = PathUtil::trimTrailingSlashes( PathUtil::normalizeSeparators( folderPath.str() ) );
         vector<string> listRelative;
         listRelative.reserve( listFile.size() );
         for ( const AbsolutePath& filePath : listFile )
         {
-            const string normalized = PathText::normalizeSeparators( filePath.str() );
+            const string normalized = PathUtil::normalizeSeparators( filePath.str() );
             listRelative.push_back( normalized.size() > root.size() ? string( normalized.substr( root.size() + 1 ) ) : normalized );
         }
         VectorUtil::sort( listRelative );
@@ -297,7 +294,7 @@ namespace sw
 
     optional<CookInput> CookJob::makeDiskInput( const DiskPath& diskPath, optional<uint64> contentHash )
     {
-        if ( CookJobInternal::isRecordableDiskPath( diskPath ) == false )
+        if ( CookJobInternal::validateInputDiskPath( diskPath ) == false )
             return nullopt;
         // 붙인 도메인 · 콘텐츠 루트 아래면 에셋(id), 밖이면 디스크 파일(절대 경로)이다.
         CookInput input;
@@ -326,9 +323,9 @@ namespace sw
         }
     }
 
-    void CookJob::replayInputs( const vector<CookInput>& listInput )
+    void CookJob::replayInputs( span<const CookInput> listInput )
     {
-        CookJob* const pJob = findCurrent();
+        CookJob* const pJob = CookJobInternal::_t_pCurrent;
         if ( pJob == nullptr )
             return;
         for ( const CookInput& input : listInput )

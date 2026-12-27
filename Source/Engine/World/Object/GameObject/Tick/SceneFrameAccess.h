@@ -34,7 +34,7 @@ namespace sw
         Navigation,    ///< 내비게이션 에이전트의 목적지 · 이동 상태 · 속도
         SpatialIndex,  ///< 씬 공간 색인의 격자(`SceneSpatialGridSubsystem`). 항목을 가진 컴포넌트가 올리고 빼며, 읽는 쪽은 질의만 한다
         HitRecord,     ///< 서버 근접 스윕 기록 장부(`MeleeSweepHistory`)
-        Count
+        Count,
     };
 
     /** @brief `SceneDataKind` 의 집합입니다(비트 하나가 종류 하나). */
@@ -82,10 +82,7 @@ namespace sw
 
         uint64 _bits;
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @struct SceneFrameAccess
      * @brief 프레임 시스템 하나가 `runMain` · `runOnAnyThread` 에서 하는 일의 접근 선언입니다. 시스템 밖(컴포넌트 틱 · 다른 단계)이 하는 일은 적지 않습니다.

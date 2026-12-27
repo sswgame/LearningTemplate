@@ -111,13 +111,6 @@ namespace sw::editor
          *          도장(크기 · 쓰기 시각)을 비교하면 같은 틱 안에 같은 크기로 다시 쓴 저장을 놓쳤다 — 해시 캐시(`ContentHash::computeFile`)가 도장이 그대로인 동안은 파일을 열지 않는다.
          */
         [[nodiscard]] bool pollFileChanged();
-        /** @brief @p diskPath 의 내용 해시가 @p inoutHash 와 다르면 true 이고 @p inoutHash 를 새 해시로 바꿉니다. 파일이 없으면 false 입니다(지운 파일은 다시 읽을 것이 없다). */
-        [[nodiscard]] static bool updateContentHash( const DiskPath& diskPath, uint64& inoutHash );
-        /**
-         * @brief 감시 변경 번호 @p serial 이 @p inoutSeenSerial 과 다르면 @p diskPath 의 내용 해시를 @p inoutHash 와 견줘 바뀌었으면 true 입니다(`pollFileChanged` 의 몸).
-         * @details 파일을 읽지 못하면(쓰는 중) 번호를 소비하지 않는다. 소비하면 같은 저장을 다시 보지 않아 다음 변경까지 갱신이 멈춘다.
-         */
-        [[nodiscard]] static bool pollContentChange( const DiskPath& diskPath, uint64 serial, uint64& inoutSeenSerial, uint64& inoutHash );
         /**
          * @brief 바뀐 효과 파일 @p assetPath 를 공유 캐시에서 먼저 새 글로 다시 읽습니다(`AssetHotReloadSubsystem::applySavedAsset` — 감시 사건이 뒤늦게 와도 같은 저장을 두 번 읽지 않게 도장을 남긴다).
          * @details 그래야 다시 연 문서와 다시 건 효과가 새 정의다. View 가 작업 공간 헤더를 보지 않게 여기를 지난다.
@@ -165,7 +158,7 @@ namespace sw::editor
 
         // 캐릭터 타깃(애니메이션이 도는 몸에 효과를 붙여 트레일 · 잔상 · 손 효과를 본다 — 언리얼 Niagara 미리보기의 Preview Mesh)
         /** @brief 입력란이 직접 고치는 타깃 프리팹 경로입니다(Spawn 을 눌러야 적용한다). */
-        string& editTargetPrefabPath() { return _target.editInputPath(); }
+        string& getMutableTargetPrefabPath() { return _target.editInputPath(); }
         /** @brief 입력란의 타깃 경로를 확정하고 다음 `syncPlayback` 이 몸을 놓게 합니다. 빈 경로면 타깃을 치웁니다(효과는 원점에 선다). */
         void commitTargetPrefabPath();
         /** @brief 놓은 타깃 몸이 있으면 true 입니다(감시 값 `Editor.VFXPreviewHasTarget`). */

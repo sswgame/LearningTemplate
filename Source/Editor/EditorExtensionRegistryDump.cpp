@@ -6,13 +6,13 @@
 #include "Core/Log/Logger.h"
 
 #include "Editor/Common/Commands/EditorCommandSubsystem.h"
-#include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"
+#include "Editor/Common/GUI/Panel/EditorPanelCollectionSubsystem.h"
 #include "Editor/Common/GUI/Popup/EditorPopupSubsystem.h"
 #include "Editor/Common/GUI/Status/EditorStatusBarItemRegistration.h"
 #include "Editor/Common/Input/EditorInputActionSubsystem.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Common/Workspace/View/EditorFrameStepRegistration.h"
-#include "Editor/Panels/Inspector/Model/InspectorComponentSubsystem.h"
+#include "Editor/Panels/Inspector/Model/ComponentInspectorSubsystem.h"
 #include "Editor/Panels/Multiplayer/IMultiplayerTab.h"
 #include "Editor/Viewport/EditorViewportVisualizer.h"
 
@@ -36,10 +36,7 @@ namespace sw::editor
             }
         };
     } // namespace
-} // namespace sw::editor
 
-namespace sw::editor
-{
     // 이 파일만 읽으므로 여기서 정의한다(헤더에 선언하지 않는다).
     /** @brief `-gv_editorRegistryDump=1`: 시작할 때 에디터 레지스트리(패널 · 팝업 · 인스펙터 · 시각화 · 프레임 단계 · 커맨드 메뉴)를 한 줄씩 덤프합니다. */
     SW_TEST_GLOBAL_VARIABLE( bool, gv_editorRegistryDump, false, "시작할 때 에디터 레지스트리(패널 · 팝업 · 인스펙터 · 시각화 · 메뉴)를 로그로 덤프" );
@@ -50,7 +47,7 @@ namespace sw::editor
             return;
 
         // 패널은 등록 줄이 아니라 매니저가 만든 인스턴스를 본다 — 메뉴에 보이는 제목까지 같이 남긴다.
-        for ( const EditorPanelEntry& entry : editor::getSubsystem<EditorPanelRegistrySubsystem>().getPanels() )
+        for ( const EditorPanelEntry& entry : editor::getSubsystem<EditorPanelCollectionSubsystem>().getPanels() )
         {
             SW_LOG_INFO_ID( "EditorExtensionRegistryDump.EditorExtensionRegistryPanel", "EditorExtensionRegistry|panel|%#|%#|%#", entry._id.c_str(), getEnumName( entry._category ),
                             entry._title.c_str() );

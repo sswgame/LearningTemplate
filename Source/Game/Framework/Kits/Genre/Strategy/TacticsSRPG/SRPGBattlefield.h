@@ -33,7 +33,7 @@ namespace sw
     struct SRPGForecast;
     struct SRPGStrikePreview;
 
-    // 팀은 판의 int32 팀 번호다(`TeamAttitude.h`, 언리얼 Lyra 의 int32 TeamId 자리). 다른 팀끼리는 모두 적이라(`isHostileTeam`) 제3세력은 양쪽 모두와 싸운다.
+    // 팀은 판의 int32 팀 번호다(`TeamAttitude.h`, 언리얼 Lyra 의 int32 TeamId 자리). 다른 팀끼리는 모두 적이라(`TeamAttitudeInfo::isHostileTeam`) 제3세력은 양쪽 모두와 싸운다.
     static constexpr int32 kSRPGPlayerTeam = 0;
     static constexpr int32 kSRPGEnemyTeam  = 1;
     static constexpr int32 kSRPGThirdTeam  = 2;
@@ -50,12 +50,9 @@ namespace sw
         NotAfterMove, ///< 이동한 뒤에는 쓸 수 없는 무기이다
         CannotAct,    ///< 그 유닛의 차례가 아니거나 이미 공격했다
         OutOfRange,
-        InvalidTarget
+        InvalidTarget,
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 전장의 유닛 하나입니다. 번호는 `addUnit` 이 반환한 슬롯이며, 격파되어도 슬롯은 남습니다. */
     struct SRPGUnit
     {
@@ -72,20 +69,19 @@ namespace sw
         int32                        _dodge{ 0 };                                     ///< 이동 회피로 쌓인 값
         int32                        _rosterIndex{ constant::invalid_index::kInt32 }; ///< 캠페인 명단의 슬롯이다(없으면 -1)
         int32                        _team{ kSRPGPlayerTeam };
+        int32                        _extraActions{ 0 }; ///< 이번 차례에 격파로 얻은 추가 행동 수(`SRPGRules::_extraActionLimit` 까지)
         uint8                        _bAlive{ SW_TRUE };
         uint8                        _bMoved{ SW_FALSE };
         uint8                        _bAttacked{ SW_FALSE };
         uint8                        _bActed{ SW_FALSE };
         uint8                        _bCommander{ SW_FALSE };
-        uint8                        _bSupportUsed{ SW_FALSE }; ///< 이번 차례에 지원 공격이나 지원 방어를 했다
-        uint8                        _bShoveUsed{ SW_FALSE };   ///< 이번 차례에 밀치기(보조 행동)를 했다
+        uint8                        _bSupportUsed{ SW_FALSE };      ///< 이번 차례에 지원 공격이나 지원 방어를 했다
+        uint8                        _bShoveUsed{ SW_FALSE };        ///< 이번 차례에 밀치기(보조 행동)를 했다
+        uint8                        _bExtraActionReady{ SW_FALSE }; ///< 방금 추가 행동을 얻었다. 그 공격을 맺는 `endUnitAction` 한 번이 차례를 넘기지 않고 이 표시를 쓴다
 
         int32 computeStat( SRPGPilotStat stat ) const { return _pPilot != nullptr ? _pPilot->computeStat( stat, _pilotLevel.getLevel() ) : 0; }
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief `SRPGEvent` 의 종류입니다(`SRPGEvent::Kind`). 사건별 소리 표(`EnumArray`)의 키라 리플렉션합니다. */
     ENUM()
     enum class SRPGEventKind : uint8
@@ -102,7 +98,10 @@ namespace sw
         Shoved,           ///< `_unit` 이 `_other` 를 한 칸 밀었다
         Fell,             ///< `_unit` 이 밀려 떨어졌고 `_value` 는 낙하 피해이다
         Burned,           ///< `_unit` 이 불타는 칸에서 `_value` 피해를 입었다
-        Count
+        ExtraAction,      ///< `_unit` 이 격파로 추가 행동을 얻었고 `_value` 는 이번 차례에 얻은 수이다
+        MoraleTier,       ///< `_unit` 의 사기 단계가 `_value` 로 바뀌었다(0 은 단계 없음)
+        Supported,        ///< 지원 유닛 `_unit` 이 이웃한 아군 `_other` 를 고치고 채웠으며 `_value` 는 고친 HP 이다
+        Count,
     };
 
     /** @brief 전장의 이벤트입니다. */
@@ -116,10 +115,7 @@ namespace sw
         Kind            _kind{ Kind::PhaseStarted };
         int32           _team{ kSRPGPlayerTeam };
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class SRPGBattlefield
      * @brief 엔진 없이 도는 전장 상태입니다. 전투 계산은 이 클래스의 `compute*` · `execute*`(결과 형식은 `SRPGCombatResult.h`), 적 AI 는 `SRPGCommanderAI`, 승패는 `SRPGMissionRule` 이 이 클래스를 사용해 처리합니다.
@@ -153,7 +149,10 @@ namespace sw
 
         // --- 차례 ---
         bool canAct( int32 unitIndex ) const;
-        /** @brief 유닛의 행동을 끝냅니다. 페이즈의 모든 유닛이 끝났으면 다음 페이즈(또는 다음 유닛)로 넘깁니다. */
+        /**
+         * @brief 유닛의 행동을 끝냅니다. 페이즈의 모든 유닛이 끝났으면 다음 페이즈(또는 다음 유닛)로 넘깁니다.
+         * @details 방금 격파로 추가 행동을 얻은 유닛(`SRPGUnit::_bExtraActionReady`)은 이 호출 한 번이 차례를 넘기지 않는다 — 공격 뒤에 행동을 끝내는 호출자(디렉터 · AI)가 규칙을 다시 묻지 않는다.
+         */
         void endUnitAction( int32 unitIndex );
         /** @brief 지금 페이즈를 통째로 끝냅니다(남은 유닛은 대기). 개별 행동 순이면 지금 유닛만 끝냅니다. */
         void  endPhase();
@@ -165,8 +164,6 @@ namespace sw
         // --- 이동 ---
         /** @brief 유닛이 그 셀에 들어가는 비용을 반환합니다(지형, 이동 타입, 적성 반영). 들어갈 수 없으면 -1 이며, 다른 유닛은 고려하지 않습니다. */
         int32 computeTerrainCost( const SRPGUnit& unit, const int2& cell ) const;
-        /** @brief 그 셀이 @p unit 의 적과 이웃한지(ZOC) 반환합니다. */
-        bool isInEnemyZone( const SRPGUnit& unit, const int2& cell ) const;
         /** @brief 이동 범위를 구합니다. 적이 선 셀은 막히고, 아군이 선 셀은 지나갈 수 있지만 멈출 수는 없습니다. ZOC 가 켜져 있으면 적과 이웃한 셀에서 더 나아가지 못합니다. */
         void computeMoveRange( int32 unitIndex, GridReachability& outReach ) const;
         /** @brief 유닛을 이동합니다(차례이고, 아직 움직이지 않았고, 범위 안이어야 함). 걸은 셀 수만큼 이동 회피가 쌓입니다. */
@@ -200,14 +197,14 @@ namespace sw
         [[nodiscard]] bool collectMapCells( int32 unitIndex, int32 weaponIndex, const int2& aimCell, vector<int2>& outListCell ) const;
 
         // --- 상태 변화(전투 계산이 호출한다) ---
-        /** @brief 피해를 줍니다. 격파하면 true 를 반환합니다. */
+        /** @brief 피해를 줍니다. 격파하면 true 를 반환하고, 제 차례에 공격을 건 @p attackerIndex 는 추가 행동을 얻습니다(`SRPGRules::_extraActionLimit`, 반격 · 지원 · 동기 타격과 밀치기 낙하는 얻지 못한다). */
         [[nodiscard]] bool applyDamage( int32 unitIndex, int32 amount, optional<int32> attackerIndex );
         void               addMorale( int32 unitIndex, int32 delta );
         /** @brief 파일럿과 기체에 경험치를 줍니다. */
         void addXP( int32 unitIndex, int64 amount );
         void pushEvent( const SRPGEvent& event ) { _eventBuffer.push( event ); }
         /** @brief 이벤트를 꺼내는 창구입니다. `claim` 으로 표를 받은 쪽만 꺼낼 수 있다 — 같은 월드를 붙인 화면 · 시스템이 서로의 이벤트를 가져가지 못한다. */
-        NotificationPoller<SRPGEvent> acquireEventPoller() { return NotificationPoller<SRPGEvent>{ _eventBuffer }; }
+        NotificationPoller<SRPGEvent> makeEventPoller() { return NotificationPoller<SRPGEvent>{ _eventBuffer }; }
 
         /**
          * @brief 크기, 셀마다 지형 정의 id, 유닛(기체와 파일럿 id, 탄, 레벨 둘, 셀, HP, EN, 기력, 회피, 명단 슬롯, 팀, 차례 비트), 차례(`TurnOrder`), 난수,
@@ -221,7 +218,7 @@ namespace sw
         /** @brief 기체 레벨 조건을 채운 개발 분기를 모읍니다. 격파된 유닛은 분기가 없습니다. */
         void collectDevelopChoices( int32 unitIndex, vector<hashed_string>& outListUnitID ) const;
         /** @brief 다른 기체로 개발합니다. 파일럿과 위치는 그대로이고 기체 레벨은 1 이 되며 HP, EN, 탄이 가득 찹니다. 조건이 안 되면 false 를 반환합니다. */
-        [[nodiscard]] bool developUnit( int32 unitIndex, const hashed_string& targetUnitID );
+        [[nodiscard]] bool upgradeUnit( int32 unitIndex, const hashed_string& targetUnitID );
 
         // --- 조회 ---
         /** @brief @p cell 에서 @p unit 의 가장 가까운 살아 있는 적까지의 거리입니다. 적이 없으면 -1 입니다. */
@@ -230,6 +227,8 @@ namespace sw
         const SRPGTerrainDef* findTerrainAt( const int2& cell ) const;
         /** @brief 그 셀에 선 살아 있는 유닛을 반환합니다. 없으면 비어 있습니다. */
         optional<int32> findUnitAt( const int2& cell ) const;
+        /** @brief 표면 원소 표에서 "불타는 중" 상태의 번호입니다. 표면 격자가 없거나 표에 그 상태가 없으면 없습니다. */
+        optional<int32> findBurningStatus() const;
         /** @brief 유닛이 그 셀에서 쓰는 적성(%)을 반환합니다. */
         int32 computeAptitude( const SRPGUnit& unit, const int2& cell ) const;
         /** @brief 그 팀의 살아 있는 유닛 수를 반환합니다. */
@@ -238,7 +237,7 @@ namespace sw
         bool isBattleDecided() const;
 
         /** @brief 유닛을 고치려고 받습니다. 받는 순간 개정 번호를 올리므로 읽기만 할 때는 `findUnit` 을 씁니다. */
-        SRPGUnit*               editUnit( int32 unitIndex );
+        SRPGUnit*               getMutableUnit( int32 unitIndex );
         const SRPGUnit*         findUnit( int32 unitIndex ) const;
         const vector<SRPGUnit>& getUnits() const { return _listUnit; }
         const SRPGRules&        getSettings() const { return _settings; }
@@ -247,7 +246,7 @@ namespace sw
         int32                   getHeight() const { return _topology._height; }
         /**
          * @brief 유닛 · 지형 · 차례가 바뀔 때마다 오르는 개정 번호입니다. 같으면 `collectThreatCells` 같은 조회의 입력이 그대로라 결과를 다시 쓸 수 있습니다.
-         * @details 유닛을 고치는 길은 `editUnit` 과 아래 변경 함수뿐이라 그 자리에서 올린다(읽기 전용 `getUnits` 는 올리지 않는다).
+         * @details 유닛을 고치는 길은 `getMutableUnit` 과 아래 변경 함수뿐이라 그 자리에서 올린다(읽기 전용 `getUnits` 는 올리지 않는다).
          */
         uint32 getRevision() const { return _revision; }
 
@@ -256,8 +255,8 @@ namespace sw
         // - 공격력 = 위력 x (100 + 능력치) / 100 x 적성 / 100 x 기력 / 100. 능력치는 무기에 따라 사격, 격투, 각성 중 하나이다.
         // - 방어력 = (장갑 + 수비) x (100 + 지형 방어) / 100
         // - 피해 = max( 최소 피해, 공격력 - 방어력 ) x 비율 / 100. 비율은 지원 방어와 동기 공격에서 100 미만이고, 크리티컬이면 크리티컬 배율 / 100 을 곱한다.
-        // - 명중 = ( 기본 + 무기 명중 + 반응 차 + 크기 차 x 크기 단계 - 지형 회피 - 운동성 - 이동 회피 ) x 적성 / 100 이며 0..100 으로 자른다.
-        // - 크리티컬 = 기본 + 무기 크리티컬 + max( 0, 각성 차 ) / 2 이며 0..100 으로 자른다.
+        // - 명중 = ( 기본 + 무기 명중 + 반응 차 + 크기 차 x 크기 단계 - 지형 회피 - 운동성 - 이동 회피 + 사기 단계 명중 ) x 적성 / 100 이며 0..100 으로 자른다.
+        // - 크리티컬 = 기본 + 무기 크리티컬 + max( 0, 각성 차 ) / 2 + 사기 단계 크리티컬이며 0..100 으로 자른다. 사기 단계는 공격자의 기력이 닿은 가장 높은 단계(`SRPGRules::countMoraleTier`)다.
         // 실제 전투 순서는 주 공격, 동기 공격, 지원 공격, 반격(방어자가 살아 있을 때)이다. 판정 순서가 항상 같으므로 같은 시드이면 같은 결과가 나온다.
         /** @brief 한 번의 타격을 예측합니다(사거리와 차례는 보지 않습니다). @p damagePercent 는 피해 비율입니다. */
         SRPGStrikePreview computeStrike( int32 attackerIndex, const int2& attackerCell, int32 weaponIndex, int32 defenderIndex,
@@ -282,6 +281,10 @@ namespace sw
         /** @brief 무기의 원소를 셀들의 표면에 가합니다. 원소 없는 무기면 아무것도 하지 않습니다. */
         void applyElement( const SRPGWeaponDef& weapon, const vector<int2>& listCell );
         void advancePhase();
+        /** @brief 공격 중인 유닛이 격파했을 때 이동 · 공격을 다시 열어 줍니다(차례당 `_extraActionLimit` 번까지). */
+        void grantExtraAction( int32 unitIndex );
+        /** @brief 차례가 시작된 유닛이 지원 유닛이면(`SRPGUnitDef::_supportRepair` · `_supportSupply`) 이웃한 아군의 HP · EN 을 정의의 상한까지 채웁니다. */
+        void applyUnitSupport( int32 unitIndex );
         void activateNextUnit();
         void resetUnitTurn( SRPGUnit& unit );
         void refillUnit( SRPGUnit& unit );

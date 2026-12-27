@@ -119,10 +119,7 @@ namespace sw
     private:
         SerializePurpose _purpose;
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @struct ObjectLoadContext
      * @brief 오브젝트 상태 하나를 읽을 때의 문맥입니다. 목적(`SerializePurpose`)은 필수이고, 나머지 기본값은 "상태 하나를 새 id 로 읽기"입니다.
@@ -138,7 +135,7 @@ namespace sw
         /** @brief 이 상태가 저장될 때 이 오브젝트의 id 입니다. 같은 배치의 다른 상태가 이 값으로 이 오브젝트를 가리킵니다. 0 이면 `_pIdentity` 의 것을 씁니다. */
         uint64 _savedID{ 0 };
         /**
-         * @brief 상태 안의 참조 id 를 배치의 id 로 옮길 때 XOR 하는 값입니다. 0 이면 그대로입니다. 씬 인스턴스의 글 상태가 씁니다(`SceneObjectNode::_idScope`).
+         * @brief 상태 안의 참조 id 를 배치의 id 로 옮길 때 XOR 하는 값입니다. 0 이면 그대로입니다. 씬 인스턴스의 글 상태가 씁니다(`GameObjectNode::_idScope`).
          * @details 상태는 내부 씬의 파일 id 로 적혀 있고 배치는 인스턴스마다 겹치지 않는 평평한 id 를 쓴다. XOR 라서 범위 밖(바깥 씬)의 대상도 같은 식으로 왕복한다(유니티 스트립 오브젝트의 fileID 도 XOR 이다 — 기억에 의존).
          */
         uint64 _savedIDScope{ 0 };
@@ -177,10 +174,7 @@ namespace sw
     private:
         SerializePurpose _purpose;
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @struct ObjectIdentity
      * @brief 오브젝트 하나와 그 컴포넌트들의 런타임 ID 입니다. 같은 오브젝트를 복원할 때 핸들이 끊기지 않게 상태와 함께 적어 둡니다.
@@ -208,10 +202,7 @@ namespace sw
         uint64                 _objectID{ 0 };
         vector<ComponentEntry> _listComponent;
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 배치가 읽지 않은 오브젝트를 묻는 해석기입니다. 인자는 저장된 id, 저장된 이름입니다 — id 로 물으면 이름이 비고, 이름으로 물으면 id 가 0 입니다. 없으면 nullptr 입니다.
      * @details 이미 올라 있는 오브젝트를 배치마다 모두 기록하지 않고 가리킨 것만 묻는다(언리얼 링커가 바깥 패키지 참조를 가리킨 것만 찾는 자리).
@@ -334,10 +325,10 @@ namespace sw
         /**
          * @brief 저장된 컴포넌트 핸들 하나가 이 실행에서 가리키는 컴포넌트의 핸들을 반환합니다(클래스 설명의 규칙).
          * @param leafProperty 이 핸들이 든 필드다. 대상 타입(`_handleTargetTypeName`)이 여기 있다.
-         * @param outInvalid 대상이 대상 타입이 아니거나 대상 타입을 알 수 없으면 true 로 바꿉니다(오류 로그와 함께). 부르는 쪽이 로드 오류로 처리합니다.
+         * @param outbInvalid 대상이 대상 타입이 아니거나 대상 타입을 알 수 없으면 true 로 바꿉니다(오류 로그와 함께). 부르는 쪽이 로드 오류로 처리합니다.
          */
         ComponentHandle resolveComponentReference( const Entry& entry, const TypeRegistry& registry, ComponentHandle savedHandle, const PropertyInfo& leafProperty,
-                                                   bool& outInvalid ) const;
+                                                   bool& outbInvalid ) const;
 
     private:
         vector<Entry>                        _listEntry;
@@ -349,10 +340,7 @@ namespace sw
         uint8                                _bFinished           : 1;
         uint8                                _bReferencesResolved : 1; ///< `finish` 의 결과다. 두 번째 호출이 그대로 돌려준다
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class ObjectStateSerializer
      * @brief GameObject 상태를 XML, JSON, 바이너리로 저장하고 로드합니다.
@@ -447,16 +435,13 @@ namespace sw
         template <typename DeserializeStateFunc>
         [[nodiscard]] static bool loadStateInPlace( GameObject* pGameObject, const ObjectLoadContext& context, DeserializeStateFunc&& deserializeState );
     };
-} // namespace sw
 
-/*
- * 전용 서버가 짓지 않는 소스(런타임 UI · `Client/`)의 리플렉션 형식 이름 표입니다 — 서버가 씬에서 그 컴포넌트를 만나면 `MissingComponent` 가 아니라 조용히 건너뜁니다.
- * 표는 빌드(`Source/Engine/CMakeLists.txt`)가 클라이언트 전용 헤더에서 C++ 헤더로 만들어(`Scripts/generators/client_only_types.py`) Engine 이미지에 굽는다(날 파일이 없어 이미지와 어긋나지 않는다). 서버는 그 형식을 모르므로
- *          이름 바꾸기 · 빠진 모듈(오류, 경고를 남기고 원문을 지킨다)과 클라이언트 전용(정상, 서버에는 할 일이 없다)을 이 표로 가른다.
- *          언리얼은 클래스를 서버도 지어 두고 HUD 를 띄우지 않지만, 여기는 클래스를 짓지 않으니 이름만 싣는다(기억). 클라이언트로 선 프로세스는 표를 읽지 않는다.
- */
-namespace sw
-{
+    /*
+     * 전용 서버가 짓지 않는 소스(런타임 UI · `Client/`)의 리플렉션 형식 이름 표입니다 — 서버가 씬에서 그 컴포넌트를 만나면 `MissingComponent` 가 아니라 조용히 건너뜁니다.
+     * 표는 빌드(`Source/Engine/CMakeLists.txt`)가 클라이언트 전용 헤더에서 C++ 헤더로 만들어(`Scripts/generators/client_only_types.py`) Engine 이미지에 굽는다(날 파일이 없어 이미지와 어긋나지 않는다). 서버는 그 형식을 모르므로
+     *          이름 바꾸기 · 빠진 모듈(오류, 경고를 남기고 원문을 지킨다)과 클라이언트 전용(정상, 서버에는 할 일이 없다)을 이 표로 가른다.
+     *          언리얼은 클래스를 서버도 지어 두고 HUD 를 띄우지 않지만, 여기는 클래스를 짓지 않으니 이름만 싣는다(기억). 클라이언트로 선 프로세스는 표를 읽지 않는다.
+     */
     /** @struct ClientOnlyTypeTable @brief 표 읽기입니다. 전용 서버로 선 프로세스의 기동이 한 번 이미지의 표로 집합을 만들어 둡니다(`EngineStartupSettings`). */
     struct SW_API ClientOnlyTypeTable
     {

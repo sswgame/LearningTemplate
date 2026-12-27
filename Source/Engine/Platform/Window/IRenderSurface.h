@@ -37,7 +37,7 @@ namespace sw
         /** @brief 네이티브 표면 핸들입니다(HWND, X11 Window, wl_surface*, ANativeWindow*, canvas 선택자). */
         virtual void* getSurfaceHandle() const = 0;
         /** @brief 네이티브 디스플레이 연결입니다(X11 Display*, wl_display*). 없으면 nullptr 입니다. */
-        virtual void* getSurfaceDisplay() const = 0;
+        virtual void* findSurfaceDisplay() const = 0;
         /** @brief 표면 크기(픽셀, 사용자가 보는 방향)입니다. 미리 돌린 스왑체인 이미지 크기는 RHI 가 `RHISurfaceRotation` 으로 구한다. */
         virtual RHILogicalExtent getSurfaceExtent() const = 0;
         /**

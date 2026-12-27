@@ -9,7 +9,7 @@
 #include "Engine/Data/Serialization/Serializer/ObjectIDRemap.h"
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
 
-#include "Game/Framework/Kits/Genre/RPG/OpenWorldWestern/Component/WesternDeedComponent.h"
+#include "Game/Framework/Kits/Genre/RPG/OpenWorldWestern/Component/WesternInteractionComponent.h"
 #include "Game/Framework/Kits/Genre/RPG/OpenWorldWestern/WesternCatalog.h"
 #include "Game/Framework/Kits/Genre/RPG/OpenWorldWestern/WesternOutlaw.h"
 #include "Game/Framework/Kits/Genre/RPG/OpenWorldWestern/WesternStore.h"
@@ -56,7 +56,10 @@ namespace
   <Animal id="deer" size="Medium" quality="3" pelt="30" carcass="10" decayHours="48" loot="venison"/>
   <HitZone id="head" penalty="0"/>
   <PeltGrade scales="0,0.3,0.6,1"/>
-  <DeadEye level="1" timeScale="0.5" marks="2"/>
+  <SlowAim level="1" timeScale="0.5" marks="2"/>
+  <WeaponCare foulPerShot="25" dirtyAt="100" starPenalty="1" cleanCost="3"/>
+  <Store bagItem="paper_bag" styleCategories="Hair"/>
+  <Business id="saloon" price="10" income="4" periodDays="2" owner="rancher"/>
 </WesternCatalog>)";
 
     // 음식 · 옷 · 사냥 무기는 아이템 조각이다. 전리품 meat 는 적지 않아 가방에서 겹치지 않는다(겹침 수 1).
@@ -67,7 +70,23 @@ namespace
   <Item id="rifle"><WesternHuntWeapon sizes="Medium,Large"/></Item>
 </ItemCatalog>)";
 
-    constexpr const utf8* kOutlawLootXML = R"(<LootCatalog><Table id="venison"><Entry item="meat" min="2"/></Table></LootCatalog>)";
+    // 쫓기는 판: 첫 추적 단계부터 현상금 사냥꾼이라 숨어도 수배가 식지 않고, 잡은 사체는 말에 실어야 가진 것이 된다(한 구). 전리품 표를 적은 동물은 없다.
+    constexpr const utf8* kHuntedXML = R"(<WesternCatalog currency="Dollar" extraHitPenalty="1">
+  <Crime id="warrant" reportTime="1" bounty="60" wanted="1" reputation="-20"/>
+  <Region id="frontier" wantedCooldown="2" bountyDecayPerDay="0" maxWanted="3"/>
+  <Pursuit level="1" name="Bounty Hunters" lawmen="2" bountyHunter="true"/>
+  <Honor min="-1000" max="1000" start="0">
+    <Tier name="Neutral" min="-1000"/>
+  </Honor>
+  <Survival comfortMin="-100" comfortMax="100" coreDrain="1.5" temperatureDrain="0" minRegenScale="0.2" healthRegenDelay="4" staminaRegenDelay="1" deadEyeRegenDelay="2" exhaustRatio="0.2"/>
+  <Animal id="deer" size="Medium" quality="3" pelt="30" carcass="40" decayHours="48"/>
+  <HitZone id="head" penalty="0"/>
+  <PeltGrade scales="0,0.3,0.6,1"/>
+  <SlowAim level="1" timeScale="0.5" marks="2"/>
+  <Haul capacity="1"/>
+</WesternCatalog>)";
+
+    constexpr const utf8* kOutlawLootXML =R"(<LootCatalog><Table id="venison"><Entry item="meat" min="2"/></Table></LootCatalog>)";
 
     constexpr const utf8* kOutlawShopXML = R"(<ShopCatalog>
   <Shop id="general" currency="Dollar" buybackLimit="0" restockDays="1"><Stock item="jerky" price="2" count="4" restock="4"/></Shop>
@@ -98,9 +117,9 @@ namespace
         Inventory       _bag{ _items, 4 }; ///< 카탈로그는 빌리기만 한다 — 아래 생성자 본문이 읽는다
         optional<WesternOutlaw> _outlaw{};
 
-        OutlawRig()
+        explicit OutlawRig( const utf8* pCatalogXML = kOutlawXML )
         {
-            SW_REQUIRE_TRUE( _catalog.loadFromDetachedText( kOutlawXML, "WesternOutlawTest" ) );
+            SW_REQUIRE_TRUE( _catalog.loadFromDetachedText( pCatalogXML, "WesternOutlawTest" ) );
             SW_REQUIRE_TRUE( _clock.initialize( WorldClockRules{} ) );
             SW_REQUIRE_TRUE( _loot.loadFromDetachedText( kOutlawLootXML, "WesternOutlawTestLoot" ) );
             SW_REQUIRE_TRUE( _items.loadFromDetachedText( kOutlawItemsXML, "WesternOutlawTestItems" ) );
@@ -119,14 +138,14 @@ namespace
             io.value( *_outlaw );
         }
 
-        [[nodiscard]] bool doDeed( WesternDeedKind kind, const utf8* pID = "", const vector<LawWitness>& listWitness = {} )
+        [[nodiscard]] bool doDeed( WesternInteractionKind kind, const utf8* pID = "", const vector<LawWitness>& listWitness = {} )
         {
-            WesternDeed deed;
+            WesternInteraction deed;
             deed._kind   = kind;
             deed._id     = hashed_string( pID );
             deed._weapon = hashed_string( "rifle" );
             deed._zone   = hashed_string( "head" );
-            return _outlaw->commitDeed( deed, listWitness );
+            return _outlaw->performInteraction( deed, listWitness );
         }
 
         static LawWitness makeWitness( uint64 witnessID, bool bLawman )
@@ -145,9 +164,9 @@ namespace
 SW_TEST_CASE( WesternOutlawTest, StateRemapsObjectIDs )
 {
     OutlawRig rig;
-    SW_REQUIRE_TRUE( rig.doDeed( WesternDeedKind::Crime, "theft", { OutlawRig::makeWitness( 71, false ) } ) );
+    SW_REQUIRE_TRUE( rig.doDeed( WesternInteractionKind::Crime, "theft", { OutlawRig::makeWitness( 71, false ) } ) );
     WesternSurvival& survival = rig._outlaw->getMutableSurvival();
-    SW_REQUIRE_TRUE( survival.activateDeadEye() );
+    SW_REQUIRE_TRUE( survival.activateSlowAim() );
     SW_REQUIRE_TRUE( survival.markTarget( 72 ) );
 
     vector<uint64> listRecorded;
@@ -176,7 +195,7 @@ SW_TEST_CASE( WesternOutlawTest, StateRemapsObjectIDs )
 SW_TEST_CASE( WesternOutlawTest, WitnessedCrimeReportsAfterItsTime )
 {
     OutlawRig rig;
-    SW_REQUIRE_TRUE( rig.doDeed( WesternDeedKind::Crime, "theft", { OutlawRig::makeWitness( 1, false ) } ) );
+    SW_REQUIRE_TRUE( rig.doDeed( WesternInteractionKind::Crime, "theft", { OutlawRig::makeWitness( 1, false ) } ) );
     SW_EXPECT_EQUAL( -20, rig._outlaw->getHonorValue() );
     SW_EXPECT_EQUAL( 1, rig._outlaw->countPendingReports() );
     SW_EXPECT_EQUAL( 0, rig._outlaw->getBounty() );
@@ -205,17 +224,17 @@ SW_TEST_CASE( WesternOutlawTest, WitnessedCrimeReportsAfterItsTime )
 SW_TEST_CASE( WesternOutlawTest, OnlySeenCrimesTellTheLawWhereToGo )
 {
     OutlawRig rig;
-    SW_REQUIRE_TRUE( rig.doDeed( WesternDeedKind::Crime, "theft" ) );
+    SW_REQUIRE_TRUE( rig.doDeed( WesternInteractionKind::Crime, "theft" ) );
     SW_EXPECT_FALSE( rig._outlaw->takeSighting().has_value() );
-    SW_REQUIRE_TRUE( rig.doDeed( WesternDeedKind::Crime, "theft", { OutlawRig::makeWitness( 1, false ) } ) );
+    SW_REQUIRE_TRUE( rig.doDeed( WesternInteractionKind::Crime, "theft", { OutlawRig::makeWitness( 1, false ) } ) );
     SW_EXPECT_TRUE( rig._outlaw->takeSighting().has_value() );
 
     OutlawRig   alarmed;
-    WesternDeed deed;
-    deed._kind   = WesternDeedKind::Crime;
+    WesternInteraction deed;
+    deed._kind   = WesternInteractionKind::Crime;
     deed._id     = hashed_string( "theft" );
     deed._bAlarm = SW_TRUE;
-    SW_REQUIRE_TRUE( alarmed._outlaw->commitDeed( deed, {} ) );
+    SW_REQUIRE_TRUE( alarmed._outlaw->performInteraction( deed, {} ) );
     SW_EXPECT_EQUAL( 25, alarmed._outlaw->getBounty() );
     SW_EXPECT_TRUE( alarmed._outlaw->takeSighting().has_value() );
 }
@@ -224,11 +243,11 @@ SW_TEST_CASE( WesternOutlawTest, OnlySeenCrimesTellTheLawWhereToGo )
 SW_TEST_CASE( WesternOutlawTest, UnseenCrimeCostsOnlyHonor )
 {
     OutlawRig rig;
-    SW_REQUIRE_TRUE( rig.doDeed( WesternDeedKind::Crime, "theft" ) );
+    SW_REQUIRE_TRUE( rig.doDeed( WesternInteractionKind::Crime, "theft" ) );
     rig._outlaw->update( GameSeconds{ 5.0f } );
     SW_EXPECT_EQUAL( -20, rig._outlaw->getHonorValue() );
     SW_EXPECT_EQUAL( 0, rig._outlaw->getBounty() );
-    SW_EXPECT_FALSE( rig.doDeed( WesternDeedKind::Crime, "arson" ) );
+    SW_EXPECT_FALSE( rig.doDeed( WesternInteractionKind::Crime, "arson" ) );
 }
 
 /** @brief [WesternOutlawTest] 항복하면 갇히고(가게 행동도 거절), 탈옥은 현상금을 올리고, 형기는 시계를 건너뛰며, 보석은 돈이 있어야 한다. 갇힘은 저장에 남는다 */
@@ -237,13 +256,14 @@ SW_TEST_CASE( WesternOutlawTest, SurrenderServeBailAndEscape )
     OutlawRig   rig;
     ShopCatalog shops;
     SW_REQUIRE_TRUE( shops.loadFromDetachedText( kOutlawShopXML, "WesternOutlawTestShop" ) );
-    WesternStore store{ shops, rig._items, hashed_string( "general" ), rig._wallet, rig._bag };
-    WesternDeed  pick;
-    pick._kind                 = WesternDeedKind::PickGoods;
+    SW_REQUIRE_NOT_NULL( rig._catalog.findStore() );
+    WesternStore store{ *rig._catalog.findStore(), shops, rig._items, hashed_string( "general" ), rig._wallet, rig._bag };
+    WesternInteraction  pick;
+    pick._kind                 = WesternInteractionKind::PickGoods;
     pick._id                   = hashed_string( "jerky" );
     const auto commitAndReport = [&rig]()
     {
-        SW_REQUIRE_TRUE( rig.doDeed( WesternDeedKind::Crime, "theft", { OutlawRig::makeWitness( 1, false ) } ) );
+        SW_REQUIRE_TRUE( rig.doDeed( WesternInteractionKind::Crime, "theft", { OutlawRig::makeWitness( 1, false ) } ) );
         rig._outlaw->update( GameSeconds{ 1.1f } );
     };
     const auto reload = [&rig]()
@@ -255,24 +275,26 @@ SW_TEST_CASE( WesternOutlawTest, SurrenderServeBailAndEscape )
         reading.setObjectIDRemap( &remap );
         SW_REQUIRE_TRUE( rig._outlaw->readState( reading ) );
     };
-    SW_EXPECT_FALSE( rig.doDeed( WesternDeedKind::Surrender ) ); // 현상금이 없다
+    SW_EXPECT_FALSE( rig.doDeed( WesternInteractionKind::Surrender ) ); // 현상금이 없다
     commitAndReport();
-    SW_REQUIRE_TRUE( rig.doDeed( WesternDeedKind::Surrender ) );
+    SW_REQUIRE_TRUE( rig.doDeed( WesternInteractionKind::Surrender ) );
     SW_EXPECT_EQUAL( 0, rig._outlaw->getBounty() );
     SW_EXPECT_EQUAL( 1, rig._outlaw->getSentenceDays() );
-    SW_EXPECT_FALSE( rig.doDeed( WesternDeedKind::Crime, "theft" ) ); // 갇힌 동안
-    SW_EXPECT_FALSE( rig._outlaw->commitDeed( pick, {}, &store ) );   // 가게 행동도 같다
+    SW_EXPECT_FALSE( rig.doDeed( WesternInteractionKind::Crime, "theft" ) ); // 갇힌 동안
+    SW_EXPECT_FALSE( rig._outlaw->performInteraction( pick, {}, &store ) );   // 가게 행동도 같다
+    SW_EXPECT_FALSE( rig.doDeed( WesternInteractionKind::HonorAction, "help" ) ); // 갇힘 표에서 꺼진 종류는 밖에서 되던 것도 거절이다
+    SW_EXPECT_TRUE( rig.doDeed( WesternInteractionKind::Eat, "jerky" ) );         // 켜진 종류(먹기 · 형기 · 보석 · 탈옥)만 된다
 
     (void)rig._outlaw->takeSighting(); // 앞 절도가 남긴 자리를 비운다
-    SW_REQUIRE_TRUE( rig.doDeed( WesternDeedKind::Escape ) );
+    SW_REQUIRE_TRUE( rig.doDeed( WesternInteractionKind::Escape ) );
     SW_EXPECT_TRUE( rig._outlaw->takeSighting().has_value() ); // 탈옥은 법이 바로 안다
     SW_EXPECT_EQUAL( 0, rig._outlaw->getSentenceDays() );
     SW_EXPECT_EQUAL( 30, rig._outlaw->getBounty() );
-    SW_EXPECT_TRUE( rig._outlaw->commitDeed( pick, {}, &store ) );
+    SW_EXPECT_TRUE( rig._outlaw->performInteraction( pick, {}, &store ) );
 
-    WesternDeed surrender;
-    surrender._kind = WesternDeedKind::Surrender;
-    SW_REQUIRE_TRUE( rig._outlaw->commitDeed( surrender, {}, &store ) );
+    WesternInteraction surrender;
+    surrender._kind = WesternInteractionKind::Surrender;
+    SW_REQUIRE_TRUE( rig._outlaw->performInteraction( surrender, {}, &store ) );
     SW_EXPECT_TRUE( store.getBasketItems().isEmpty() ); // 갇히면 계산 안 한 물건은 진열로 돌아간다(갇힌 채 들고 나갈 수 없다)
     SW_REQUIRE_EQUAL( 2, rig._outlaw->getSentenceDays() );
     reload();
@@ -280,7 +302,7 @@ SW_TEST_CASE( WesternOutlawTest, SurrenderServeBailAndEscape )
 
     const float32 staminaBefore = rig._outlaw->getSurvival().getCore( WesternCore::Stamina );
     const int32   dayBefore     = rig._outlaw->getDay();
-    SW_REQUIRE_TRUE( rig.doDeed( WesternDeedKind::ServeSentence ) );
+    SW_REQUIRE_TRUE( rig.doDeed( WesternInteractionKind::ServeSentence ) );
     SW_EXPECT_EQUAL( dayBefore + 2, rig._outlaw->getDay() );
     SW_EXPECT_EQUAL( 0, rig._outlaw->getSentenceDays() );
 
@@ -289,10 +311,10 @@ SW_TEST_CASE( WesternOutlawTest, SurrenderServeBailAndEscape )
     SW_EXPECT_EQUAL( 2, rig._outlaw->getFrameDayCount() ); // 가게 재입고 · 흔적은 형기의 날을 본다
     SW_EXPECT_NEAR( staminaBefore, rig._outlaw->getSurvival().getCore( WesternCore::Stamina ), MathUtil::kLooseEpsilon ); // 형기 동안 코어는 깎이지 않는다
     commitAndReport();
-    SW_REQUIRE_TRUE( rig.doDeed( WesternDeedKind::Surrender ) );
-    SW_EXPECT_FALSE( rig.doDeed( WesternDeedKind::PayBail ) ); // 돈이 없다
+    SW_REQUIRE_TRUE( rig.doDeed( WesternInteractionKind::Surrender ) );
+    SW_EXPECT_FALSE( rig.doDeed( WesternInteractionKind::PayBail ) ); // 돈이 없다
     (void)rig._wallet.add( hashed_string( "Dollar" ), 40 );
-    SW_REQUIRE_TRUE( rig.doDeed( WesternDeedKind::PayBail ) );
+    SW_REQUIRE_TRUE( rig.doDeed( WesternInteractionKind::PayBail ) );
     SW_EXPECT_EQUAL( int64{ 15 }, rig._outlaw->getMoney() );
 }
 
@@ -301,7 +323,7 @@ SW_TEST_CASE( WesternOutlawTest, LawSightKeepsTheWantedLevel )
 {
     OutlawRig                    rig;
     const vector<LawWitness> listLaw{ OutlawRig::makeWitness( 2, true ) };
-    SW_REQUIRE_TRUE( rig.doDeed( WesternDeedKind::Crime, "theft", listLaw ) );
+    SW_REQUIRE_TRUE( rig.doDeed( WesternInteractionKind::Crime, "theft", listLaw ) );
     rig._outlaw->update( GameSeconds{ 0.0f } );
     SW_REQUIRE_EQUAL( 1, rig._outlaw->getWantedLevel() );
     rig._outlaw->updateSeenByLaw( float3{}, listLaw );
@@ -316,21 +338,21 @@ SW_TEST_CASE( WesternOutlawTest, LawSightKeepsTheWantedLevel )
 SW_TEST_CASE( WesternOutlawTest, HuntSkinSellPaysInTheCatalogCurrency )
 {
     OutlawRig rig;
-    SW_EXPECT_FALSE( rig.doDeed( WesternDeedKind::Skin ) );
-    SW_EXPECT_FALSE( rig.doDeed( WesternDeedKind::SellPelts ) );
-    SW_REQUIRE_TRUE( rig.doDeed( WesternDeedKind::Hunt, "deer" ) );
+    SW_EXPECT_FALSE( rig.doDeed( WesternInteractionKind::Skin ) );
+    SW_EXPECT_FALSE( rig.doDeed( WesternInteractionKind::SellPelts ) );
+    SW_REQUIRE_TRUE( rig.doDeed( WesternInteractionKind::Hunt, "deer" ) );
     SW_EXPECT_EQUAL( 1, rig._outlaw->getCarcassCount() );
-    SW_REQUIRE_TRUE( rig.doDeed( WesternDeedKind::Skin ) );
+    SW_REQUIRE_TRUE( rig.doDeed( WesternInteractionKind::Skin ) );
     SW_EXPECT_EQUAL( 0, rig._outlaw->getCarcassCount() );
     SW_EXPECT_EQUAL( 1, rig._outlaw->getPeltCount() );
-    SW_REQUIRE_TRUE( rig.doDeed( WesternDeedKind::SellPelts ) );
+    SW_REQUIRE_TRUE( rig.doDeed( WesternInteractionKind::SellPelts ) );
     SW_EXPECT_EQUAL( int64{ 30 }, rig._outlaw->getMoney() );
     SW_EXPECT_EQUAL( 0, rig._outlaw->getPeltCount() );
 
-    SW_REQUIRE_TRUE( rig.doDeed( WesternDeedKind::HonorAction, "saint" ) ); // Hero: 할인 0.5 → 값의 1.5 배
-    SW_REQUIRE_TRUE( rig.doDeed( WesternDeedKind::Hunt, "deer" ) );
-    SW_REQUIRE_TRUE( rig.doDeed( WesternDeedKind::Skin ) );
-    SW_REQUIRE_TRUE( rig.doDeed( WesternDeedKind::SellPelts ) );
+    SW_REQUIRE_TRUE( rig.doDeed( WesternInteractionKind::HonorAction, "saint" ) ); // Hero: 할인 0.5 → 값의 1.5 배
+    SW_REQUIRE_TRUE( rig.doDeed( WesternInteractionKind::Hunt, "deer" ) );
+    SW_REQUIRE_TRUE( rig.doDeed( WesternInteractionKind::Skin ) );
+    SW_REQUIRE_TRUE( rig.doDeed( WesternInteractionKind::SellPelts ) );
     SW_EXPECT_EQUAL( int64{ 75 }, rig._outlaw->getMoney() );
 }
 
@@ -339,14 +361,14 @@ SW_TEST_CASE( WesternOutlawTest, RottenCarcassIsDropped )
 {
     OutlawRig rig;
     rig._outlaw->update( GameSeconds{ 0.0f } ); // 시계를 잡는다
-    SW_REQUIRE_TRUE( rig.doDeed( WesternDeedKind::Hunt, "deer" ) );
+    SW_REQUIRE_TRUE( rig.doDeed( WesternInteractionKind::Hunt, "deer" ) );
     rig._clock.advanceMinutes( 47.0f * 60.0f );
     rig._outlaw->update( GameSeconds{ 0.0f } );
     SW_EXPECT_EQUAL( 1, rig._outlaw->getCarcassCount() ); // 사슴은 48 시간에 썩는다
     rig._clock.advanceMinutes( 2.0f * 60.0f );
     rig._outlaw->update( GameSeconds{ 0.0f } );
     SW_EXPECT_EQUAL( 0, rig._outlaw->getCarcassCount() );
-    SW_EXPECT_FALSE( rig.doDeed( WesternDeedKind::Skin ) );
+    SW_EXPECT_FALSE( rig.doDeed( WesternInteractionKind::Skin ) );
 }
 
 /**
@@ -357,19 +379,22 @@ SW_TEST_CASE( WesternOutlawTest, PeltCentsCarryIsNotScaledTwice )
 {
     SW_EXPECT_LOG( "WesternOutlaw.BagFull" ); // 손질마다 고기 둘이 네 칸 가방에 들어 셋째 손질부터 남는다
     OutlawRig rig;
-    SW_REQUIRE_TRUE( rig.doDeed( WesternDeedKind::HonorAction, "saint" ) );
+    SW_REQUIRE_TRUE( rig.doDeed( WesternInteractionKind::HonorAction, "saint" ) );
     for ( int32 sale = 1; sale <= 6; ++sale )
     {
-        WesternDeed hunt;
-        hunt._kind     = WesternDeedKind::Hunt;
+        WesternInteraction hunt;
+        hunt._kind     = WesternInteractionKind::Hunt;
         hunt._id       = hashed_string( "deer" );
         hunt._weapon   = hashed_string( "rifle" );
         hunt._zone     = hashed_string( "head" );
         hunt._hitCount = 3; // 추가 타격 둘이 별 셋을 하나로 깎는다(extraHitPenalty 1)
-        SW_REQUIRE_TRUE( rig._outlaw->commitDeed( hunt, {} ) );
-        SW_REQUIRE_TRUE( rig.doDeed( WesternDeedKind::Skin ) );
-        SW_REQUIRE_TRUE( rig.doDeed( WesternDeedKind::SellPelts ) );
+        SW_REQUIRE_TRUE( rig._outlaw->performInteraction( hunt, {} ) );
+        SW_REQUIRE_TRUE( rig.doDeed( WesternInteractionKind::Skin ) );
+        SW_REQUIRE_TRUE( rig.doDeed( WesternInteractionKind::SellPelts ) );
         SW_EXPECT_EQUAL( int64{ sale * 1350 / 100 }, rig._outlaw->getMoney() );
+        // 때가 쌓이면 별이 깎인다 — 손질 값만큼 넣고 닦아 돈은 그대로 둔다
+        (void)rig._wallet.add( rig._catalog.getCurrency(), rig._catalog.getWeaponCare()._cleanCost );
+        SW_REQUIRE_TRUE( rig.doDeed( WesternInteractionKind::CleanWeapon ) );
     }
 }
 
@@ -377,14 +402,14 @@ SW_TEST_CASE( WesternOutlawTest, PeltCentsCarryIsNotScaledTwice )
 SW_TEST_CASE( WesternOutlawTest, PayBountyNeedsCalmAndMoney )
 {
     OutlawRig rig;
-    SW_REQUIRE_TRUE( rig.doDeed( WesternDeedKind::Crime, "theft", { OutlawRig::makeWitness( 2, true ) } ) );
+    SW_REQUIRE_TRUE( rig.doDeed( WesternInteractionKind::Crime, "theft", { OutlawRig::makeWitness( 2, true ) } ) );
     rig._outlaw->update( GameSeconds{ 0.0f } );
-    SW_EXPECT_FALSE( rig.doDeed( WesternDeedKind::PayBounty ) ); // 쫓기는 중
+    SW_EXPECT_FALSE( rig.doDeed( WesternInteractionKind::PayBounty ) ); // 쫓기는 중
     rig._outlaw->update( GameSeconds{ 2.5f } );
     SW_REQUIRE_EQUAL( 0, rig._outlaw->getWantedLevel() );
-    SW_EXPECT_FALSE( rig.doDeed( WesternDeedKind::PayBounty ) ); // 돈이 없다
+    SW_EXPECT_FALSE( rig.doDeed( WesternInteractionKind::PayBounty ) ); // 돈이 없다
     rig._wallet.add( rig._catalog.getCurrency(), 40 );
-    SW_REQUIRE_TRUE( rig.doDeed( WesternDeedKind::PayBounty ) );
+    SW_REQUIRE_TRUE( rig.doDeed( WesternInteractionKind::PayBounty ) );
     SW_EXPECT_EQUAL( 0, rig._outlaw->getBounty() );
     SW_EXPECT_EQUAL( int64{ 15 }, rig._outlaw->getMoney() );
 }
@@ -393,7 +418,7 @@ SW_TEST_CASE( WesternOutlawTest, PayBountyNeedsCalmAndMoney )
 SW_TEST_CASE( WesternOutlawTest, ClockDrainsCoresAndDecaysBounty )
 {
     OutlawRig rig;
-    SW_REQUIRE_TRUE( rig.doDeed( WesternDeedKind::Crime, "theft", { OutlawRig::makeWitness( 2, true ) } ) );
+    SW_REQUIRE_TRUE( rig.doDeed( WesternInteractionKind::Crime, "theft", { OutlawRig::makeWitness( 2, true ) } ) );
     rig._outlaw->update( GameSeconds{ 0.0f } ); // 시계를 잡는다
     SW_REQUIRE_EQUAL( 25, rig._outlaw->getBounty() );
     const float32 coreBefore = rig._outlaw->getSurvival().getCore( WesternCore::Health );
@@ -403,26 +428,26 @@ SW_TEST_CASE( WesternOutlawTest, ClockDrainsCoresAndDecaysBounty )
     SW_EXPECT_TRUE( coreAfter < coreBefore - 30.0f ); // 시간당 1.5
     SW_EXPECT_EQUAL( 20, rig._outlaw->getBounty() );
 
-    SW_REQUIRE_TRUE( rig.doDeed( WesternDeedKind::Eat, "jerky" ) );
+    SW_REQUIRE_TRUE( rig.doDeed( WesternInteractionKind::Eat, "jerky" ) );
     SW_EXPECT_TRUE( rig._outlaw->getSurvival().getCore( WesternCore::Health ) > coreAfter + 20.0f );
-    SW_EXPECT_FALSE( rig.doDeed( WesternDeedKind::Eat, "dynamite" ) );
+    SW_EXPECT_FALSE( rig.doDeed( WesternInteractionKind::Eat, "dynamite" ) );
 }
 
 /** @brief [WesternOutlawTest] 옷을 갈아입으면 보온이 오르고 변장이 된다 */
 SW_TEST_CASE( WesternOutlawTest, ChangingClothesWarmsAndDisguises )
 {
     OutlawRig rig;
-    SW_REQUIRE_TRUE( rig.doDeed( WesternDeedKind::ChangeClothes, "duster" ) );
+    SW_REQUIRE_TRUE( rig.doDeed( WesternInteractionKind::ChangeClothes, "duster" ) );
     SW_EXPECT_EQUAL( 5.0f, rig._outlaw->getSurvival().computeWarmth() );
     SW_EXPECT_TRUE( isDisguised( *rig._outlaw ) );
-    SW_EXPECT_FALSE( rig.doDeed( WesternDeedKind::ChangeClothes, "kimono" ) );
+    SW_EXPECT_FALSE( rig.doDeed( WesternInteractionKind::ChangeClothes, "kimono" ) );
 }
 
 /** @brief [WesternOutlawTest] 명예 단계에 맞춰 대사 플래그가 켜진다 */
 SW_TEST_CASE( WesternOutlawTest, HonorTierSetsDialogueFlags )
 {
     OutlawRig rig;
-    SW_REQUIRE_TRUE( rig.doDeed( WesternDeedKind::HonorAction, "saint" ) );
+    SW_REQUIRE_TRUE( rig.doDeed( WesternInteractionKind::HonorAction, "saint" ) );
     rig._outlaw->update( GameSeconds{ 0.0f } );
     SW_EXPECT_EQUAL( 1, rig._flags.getFlag( sw::test::declareTestFlag( "honor_high" ) ) );
 }
@@ -431,11 +456,11 @@ SW_TEST_CASE( WesternOutlawTest, HonorTierSetsDialogueFlags )
 SW_TEST_CASE( WesternOutlawTest, StateRoundTrip )
 {
     OutlawRig rig;
-    SW_REQUIRE_TRUE( rig.doDeed( WesternDeedKind::Crime, "theft", { OutlawRig::makeWitness( 2, true ) } ) );
-    SW_REQUIRE_TRUE( rig.doDeed( WesternDeedKind::Hunt, "deer" ) );
-    SW_REQUIRE_TRUE( rig.doDeed( WesternDeedKind::Hunt, "deer" ) );
-    SW_REQUIRE_TRUE( rig.doDeed( WesternDeedKind::Skin ) );
-    SW_REQUIRE_TRUE( rig.doDeed( WesternDeedKind::Hunt, "deer" ) );
+    SW_REQUIRE_TRUE( rig.doDeed( WesternInteractionKind::Crime, "theft", { OutlawRig::makeWitness( 2, true ) } ) );
+    SW_REQUIRE_TRUE( rig.doDeed( WesternInteractionKind::Hunt, "deer" ) );
+    SW_REQUIRE_TRUE( rig.doDeed( WesternInteractionKind::Hunt, "deer" ) );
+    SW_REQUIRE_TRUE( rig.doDeed( WesternInteractionKind::Skin ) );
+    SW_REQUIRE_TRUE( rig.doDeed( WesternInteractionKind::Hunt, "deer" ) );
     Archive written;
     rig._outlaw->writeState( written );
 
@@ -448,7 +473,7 @@ SW_TEST_CASE( WesternOutlawTest, StateRoundTrip )
     SW_EXPECT_EQUAL( 2, other._outlaw->getPeltCount() );
 
     OutlawRig untouched;
-    SW_REQUIRE_TRUE( untouched.doDeed( WesternDeedKind::Hunt, "deer" ) );
+    SW_REQUIRE_TRUE( untouched.doDeed( WesternInteractionKind::Hunt, "deer" ) );
     const uint8 arrBroken[4] = { 1, 2, 3, 4 };
     Archive     broken( arrBroken, sizeof( arrBroken ) );
     SW_EXPECT_FALSE( untouched._outlaw->readState( broken ) );
@@ -459,7 +484,7 @@ SW_TEST_CASE( WesternOutlawTest, StateRoundTrip )
 SW_TEST_CASE( WesternOutlawTest, RebindingTheCatalogAppliesTheNewNumbers )
 {
     OutlawRig rig;
-    SW_REQUIRE_TRUE( rig.doDeed( WesternDeedKind::Crime, "theft", { OutlawRig::makeWitness( 1, false ) } ) );
+    SW_REQUIRE_TRUE( rig.doDeed( WesternInteractionKind::Crime, "theft", { OutlawRig::makeWitness( 1, false ) } ) );
     rig._outlaw->update( GameSeconds{ 1.1f } );
     SW_REQUIRE_EQUAL( 25, rig._outlaw->getBounty() );
     Archive written;
@@ -474,7 +499,7 @@ SW_TEST_CASE( WesternOutlawTest, RebindingTheCatalogAppliesTheNewNumbers )
     Archive reader( written.getData(), written.getSize() );
     SW_REQUIRE_TRUE( rig._outlaw->readState( reader ) );
     SW_EXPECT_EQUAL( 25, rig._outlaw->getBounty() );
-    SW_REQUIRE_TRUE( rig.doDeed( WesternDeedKind::Crime, "theft", { OutlawRig::makeWitness( 3, false ) } ) );
+    SW_REQUIRE_TRUE( rig.doDeed( WesternInteractionKind::Crime, "theft", { OutlawRig::makeWitness( 3, false ) } ) );
     rig._outlaw->update( GameSeconds{ 1.1f } );
     SW_EXPECT_EQUAL( 65, rig._outlaw->getBounty() );
 }
@@ -486,8 +511,8 @@ SW_TEST_CASE( WesternOutlawTest, RebindingTheCatalogAppliesTheNewNumbers )
 SW_TEST_CASE( WesternOutlawTest, SkinningRollsTheLootTableIntoTheBag )
 {
     OutlawRig rig;
-    SW_REQUIRE_TRUE( rig.doDeed( WesternDeedKind::Hunt, "deer" ) );
-    SW_REQUIRE_TRUE( rig.doDeed( WesternDeedKind::Skin ) );
+    SW_REQUIRE_TRUE( rig.doDeed( WesternInteractionKind::Hunt, "deer" ) );
+    SW_REQUIRE_TRUE( rig.doDeed( WesternInteractionKind::Skin ) );
     SW_EXPECT_EQUAL( 1, rig._outlaw->getPeltCount() );
     SW_EXPECT_EQUAL( 2, rig._bag.getItemCount( "meat" ) );
 }
@@ -504,23 +529,23 @@ SW_TEST_CASE( WesternOutlawTest, OutlawDeterminism )
     {
         const vector<LawWitness> listWitness{ OutlawRig::makeWitness( 10 + static_cast<uint64>( stepIndex ), stepIndex % 20 == 1 ) };
         if ( stepIndex % 10 == 1 )
-            (void)rig.doDeed( WesternDeedKind::Crime, "theft", listWitness );
+            (void)rig.doDeed( WesternInteractionKind::Crime, "theft", listWitness );
         if ( stepIndex % 9 == 4 )
             rig._outlaw->updateSeenByLaw( stepIndex % 18 == 4 ? float3{} : float3{ 100.0f, 0.0f, 0.0f }, { OutlawRig::makeWitness( 2, true ) } );
         if ( stepIndex % 7 == 3 )
-            (void)rig.doDeed( WesternDeedKind::Hunt, "deer" );
+            (void)rig.doDeed( WesternInteractionKind::Hunt, "deer" );
         if ( stepIndex % 7 == 5 )
-            (void)rig.doDeed( WesternDeedKind::Skin );
+            (void)rig.doDeed( WesternInteractionKind::Skin );
         if ( stepIndex % 14 == 6 )
-            (void)rig.doDeed( WesternDeedKind::SellPelts );
+            (void)rig.doDeed( WesternInteractionKind::SellPelts );
         if ( stepIndex % 11 == 8 )
-            (void)rig.doDeed( WesternDeedKind::HonorAction, "help" );
+            (void)rig.doDeed( WesternInteractionKind::HonorAction, "help" );
         if ( stepIndex % 25 == 12 )
-            (void)rig.doDeed( WesternDeedKind::Eat, "jerky" );
+            (void)rig.doDeed( WesternInteractionKind::Eat, "jerky" );
         if ( stepIndex == 40 )
-            (void)rig.doDeed( WesternDeedKind::ChangeClothes, "duster" );
+            (void)rig.doDeed( WesternInteractionKind::ChangeClothes, "duster" );
         if ( stepIndex % 30 == 29 )
-            (void)rig.doDeed( WesternDeedKind::PayBounty );
+            (void)rig.doDeed( WesternInteractionKind::PayBounty );
         if ( stepIndex % 2 == 0 )
             rig._clock.advanceMinutes( 45.0f ); // 시계는 `update` 사이에 흐른다 — 저장이 그 사이에 걸려도 읽은 판이 같은 시간을 받는다
         rig._outlaw->update( GameSeconds{ 0.5f } );
@@ -560,16 +585,16 @@ SW_TEST_CASE( WesternOutlawTest, DeadWitnessIsNotCollected )
 SW_TEST_CASE( WesternOutlawTest, MaskedCrimeCarriesTheMaskedBountyScale )
 {
     OutlawRig rig;
-    SW_REQUIRE_TRUE( rig.doDeed( WesternDeedKind::ChangeClothes, "duster" ) );
+    SW_REQUIRE_TRUE( rig.doDeed( WesternInteractionKind::ChangeClothes, "duster" ) );
     SW_EXPECT_FALSE( rig._outlaw->getSurvival().isMasked() );
-    SW_REQUIRE_TRUE( rig.doDeed( WesternDeedKind::ChangeClothes, "bandana" ) );
+    SW_REQUIRE_TRUE( rig.doDeed( WesternInteractionKind::ChangeClothes, "bandana" ) );
     SW_REQUIRE_TRUE( rig._outlaw->getSurvival().isMasked() );
-    SW_REQUIRE_TRUE( rig.doDeed( WesternDeedKind::Crime, "theft", { OutlawRig::makeWitness( 2, true ) } ) ); // 보안관은 그 자리에서 신고한다
+    SW_REQUIRE_TRUE( rig.doDeed( WesternInteractionKind::Crime, "theft", { OutlawRig::makeWitness( 2, true ) } ) ); // 보안관은 그 자리에서 신고한다
     SW_EXPECT_EQUAL( 13, rig._outlaw->getBounty() );
 
     OutlawRig bare;
-    SW_REQUIRE_TRUE( bare.doDeed( WesternDeedKind::ChangeClothes, "duster" ) );
-    SW_REQUIRE_TRUE( bare.doDeed( WesternDeedKind::Crime, "theft", { OutlawRig::makeWitness( 2, true ) } ) );
+    SW_REQUIRE_TRUE( bare.doDeed( WesternInteractionKind::ChangeClothes, "duster" ) );
+    SW_REQUIRE_TRUE( bare.doDeed( WesternInteractionKind::Crime, "theft", { OutlawRig::makeWitness( 2, true ) } ) );
     SW_EXPECT_EQUAL( 25, bare._outlaw->getBounty() );
 }
 
@@ -577,31 +602,31 @@ SW_TEST_CASE( WesternOutlawTest, MaskedCrimeCarriesTheMaskedBountyScale )
 SW_TEST_CASE( WesternOutlawTest, ButcherBuysWholeCarcasses )
 {
     OutlawRig rig;
-    SW_EXPECT_FALSE( rig.doDeed( WesternDeedKind::SellCarcasses ) );
-    SW_REQUIRE_TRUE( rig.doDeed( WesternDeedKind::Hunt, "deer" ) );
-    SW_REQUIRE_TRUE( rig.doDeed( WesternDeedKind::SellCarcasses ) );
+    SW_EXPECT_FALSE( rig.doDeed( WesternInteractionKind::SellCarcasses ) );
+    SW_REQUIRE_TRUE( rig.doDeed( WesternInteractionKind::Hunt, "deer" ) );
+    SW_REQUIRE_TRUE( rig.doDeed( WesternInteractionKind::SellCarcasses ) );
     SW_EXPECT_EQUAL( int64{ 10 }, rig._outlaw->getMoney() );
     SW_EXPECT_EQUAL( 0, rig._outlaw->getCarcassCount() );
 
-    SW_REQUIRE_TRUE( rig.doDeed( WesternDeedKind::Hunt, "deer" ) );
-    SW_REQUIRE_TRUE( rig.doDeed( WesternDeedKind::Skin ) );
-    SW_EXPECT_FALSE( rig.doDeed( WesternDeedKind::SellCarcasses ) );
+    SW_REQUIRE_TRUE( rig.doDeed( WesternInteractionKind::Hunt, "deer" ) );
+    SW_REQUIRE_TRUE( rig.doDeed( WesternInteractionKind::Skin ) );
+    SW_EXPECT_FALSE( rig.doDeed( WesternInteractionKind::SellCarcasses ) );
 }
 
 /** @brief [WesternOutlawTest] 데드아이를 켜면 단계의 시간 배율을 요청하고(월드 배율은 디렉터가 건다) 끄면 1 배이며, 시계 배율은 건드리지 않고, 표시는 단계의 개수까지만 찍는다 */
-SW_TEST_CASE( WesternOutlawTest, DeadEyeAsksTheLevelScaleAndMarksUpToTheLevel )
+SW_TEST_CASE( WesternOutlawTest, SlowAimAsksTheLevelScaleAndMarksUpToTheLevel )
 {
     OutlawRig rig;
     rig._outlaw->update( GameSeconds{ 0.0f } );
     SW_EXPECT_EQUAL( 1.0f, rig._outlaw->getSurvival().getTimeScale() );
-    SW_REQUIRE_TRUE( rig._outlaw->getMutableSurvival().activateDeadEye() );
+    SW_REQUIRE_TRUE( rig._outlaw->getMutableSurvival().activateSlowAim() );
     rig._outlaw->update( GameSeconds{ 0.0f } );
     SW_EXPECT_EQUAL( 0.5f, rig._outlaw->getSurvival().getTimeScale() );
     SW_EXPECT_EQUAL( 1.0f, rig._clock.getTimeScale() ); // 늦추는 것은 월드 전체다 — 시계만 한 번 더 늦추면 0.25 배가 된다
     SW_EXPECT_TRUE( rig._outlaw->getMutableSurvival().markTarget( 7 ) );
     SW_EXPECT_TRUE( rig._outlaw->getMutableSurvival().markTarget( 8 ) );
     SW_EXPECT_FALSE( rig._outlaw->getMutableSurvival().markTarget( 9 ) ); // 1 단계는 둘까지
-    rig._outlaw->getMutableSurvival().deactivateDeadEye();
+    rig._outlaw->getMutableSurvival().deactivateSlowAim();
     SW_EXPECT_EQUAL( 1.0f, rig._outlaw->getSurvival().getTimeScale() );
 }
 
@@ -609,11 +634,11 @@ SW_TEST_CASE( WesternOutlawTest, DeadEyeAsksTheLevelScaleAndMarksUpToTheLevel )
 SW_TEST_CASE( WesternOutlawTest, MountedRiderLetsTheHorseTakeTheShots )
 {
     const vector<LawWitness> listLaw{ OutlawRig::makeWitness( 2, true ) };
-    constexpr float32            kTolerance = 1.0e-3f;
+    constexpr float32            kTolerance = MathUtil::kCoarseEpsilon;
 
     OutlawRig rig;
-    SW_REQUIRE_TRUE( rig.doDeed( WesternDeedKind::Crime, "theft", listLaw ) );
-    SW_REQUIRE_TRUE( rig.doDeed( WesternDeedKind::Crime, "theft", listLaw ) );
+    SW_REQUIRE_TRUE( rig.doDeed( WesternInteractionKind::Crime, "theft", listLaw ) );
+    SW_REQUIRE_TRUE( rig.doDeed( WesternInteractionKind::Crime, "theft", listLaw ) );
     rig._outlaw->update( GameSeconds{ 0.0f } );
     const float32 before = rig._outlaw->getSurvival().getCore( WesternCore::Health );
     rig._outlaw->updateSeenByLaw( float3{}, listLaw );
@@ -635,35 +660,38 @@ SW_TEST_CASE( WesternOutlawTest, MountedRiderLetsTheHorseTakeTheShots )
 SW_TEST_CASE( WesternOutlawTest, SilencingAWitnessErasesItsPendingReport )
 {
     OutlawRig rig;
-    SW_REQUIRE_TRUE( rig.doDeed( WesternDeedKind::Crime, "theft", { OutlawRig::makeWitness( 1, false ) } ) );
+    SW_REQUIRE_TRUE( rig.doDeed( WesternInteractionKind::Crime, "theft", { OutlawRig::makeWitness( 1, false ) } ) );
     SW_REQUIRE_EQUAL( 1, rig._outlaw->countPendingReports() );
     SW_REQUIRE_EQUAL( -20, rig._outlaw->getHonorValue() );
 
-    WesternDeed silence;
-    silence._kind     = WesternDeedKind::SilenceWitness;
+    WesternInteraction silence;
+    silence._kind     = WesternInteractionKind::SilenceWitness;
     silence._id       = hashed_string( "threaten" );
     silence._targetID = 2; // 본 사람이 아니다
-    SW_EXPECT_FALSE( rig._outlaw->commitDeed( silence, {} ) );
+    SW_EXPECT_FALSE( rig._outlaw->performInteraction( silence, {} ) );
     SW_EXPECT_EQUAL( -20, rig._outlaw->getHonorValue() );
     silence._targetID = 1;
-    SW_REQUIRE_TRUE( rig._outlaw->commitDeed( silence, {} ) );
+    SW_REQUIRE_TRUE( rig._outlaw->performInteraction( silence, {} ) );
     SW_EXPECT_EQUAL( -50, rig._outlaw->getHonorValue() );
     SW_EXPECT_EQUAL( 0, rig._outlaw->countPendingReports() );
     rig._outlaw->update( GameSeconds{ 5.0f } );
     SW_EXPECT_EQUAL( 0, rig._outlaw->getBounty() ); // 신고는 닿지 않는다
-    SW_EXPECT_FALSE( rig._outlaw->commitDeed( silence, {} ) ); // 지울 신고가 없다
+    SW_EXPECT_FALSE( rig._outlaw->performInteraction( silence, {} ) ); // 지울 신고가 없다
 }
 
-/** @brief [WesternOutlawTest] 추적 단계가 보낸 보안관 수(`lawmen`)만 수배를 쫓는다 — 개체 번호 앞선 둘이 못 보면 셋째가 보아도 수배가 식고, 앞선 하나가 보면 식지 않는다 */
+/** @brief [WesternOutlawTest] 추적 단계가 보낸 보안관 수(`lawmen`)만 수배를 쫓는다 — 가까운 둘이 못 보면 셋째가 보아도 수배가 식고, 가까운 하나가 보면 식지 않는다 */
 SW_TEST_CASE( WesternOutlawTest, OnlyTheSentLawmenSearch )
 {
     const float3 farAway{ 100.0f, 0.0f, 3.0f }; // 시야 거리 밖
     {
         OutlawRig              rig;
         vector<LawWitness> listLaw{ OutlawRig::makeWitness( 2, true ), OutlawRig::makeWitness( 3, true ), OutlawRig::makeWitness( 4, true ) };
-        listLaw[0]._position = farAway;
-        listLaw[1]._position = farAway;
-        SW_REQUIRE_TRUE( rig.doDeed( WesternDeedKind::Crime, "theft", { OutlawRig::makeWitness( 5, true ) } ) );
+        for ( size_t index = 0; index < 2; ++index ) // 셋째보다 가깝지만 등지고 섰다
+        {
+            listLaw[index]._position = float3{ 0.0f, 0.0f, 2.5f };
+            listLaw[index]._forward  = float3{ 0.0f, 0.0f, 1.0f };
+        }
+        SW_REQUIRE_TRUE( rig.doDeed( WesternInteractionKind::Crime, "theft", { OutlawRig::makeWitness( 5, true ) } ) );
         rig._outlaw->update( GameSeconds{ 0.0f } );
         SW_REQUIRE_EQUAL( 1, rig._outlaw->getWantedLevel() );
         rig._outlaw->updateSeenByLaw( float3{}, listLaw ); // 셋째는 보지만 보낸 둘(`lawmen` 2)에 들지 않는다
@@ -675,7 +703,7 @@ SW_TEST_CASE( WesternOutlawTest, OnlyTheSentLawmenSearch )
         vector<LawWitness> listLaw{ OutlawRig::makeWitness( 2, true ), OutlawRig::makeWitness( 3, true ), OutlawRig::makeWitness( 4, true ) };
         listLaw[1]._position = farAway;
         listLaw[2]._position = farAway;
-        SW_REQUIRE_TRUE( rig.doDeed( WesternDeedKind::Crime, "theft", { OutlawRig::makeWitness( 5, true ) } ) );
+        SW_REQUIRE_TRUE( rig.doDeed( WesternInteractionKind::Crime, "theft", { OutlawRig::makeWitness( 5, true ) } ) );
         rig._outlaw->update( GameSeconds{ 0.0f } );
         rig._outlaw->updateSeenByLaw( float3{}, listLaw ); // 첫째가 본다
         rig._outlaw->update( GameSeconds{ 5.0f } );
@@ -688,11 +716,11 @@ SW_TEST_CASE( WesternOutlawTest, ShootOnSightDrainsHealthWhileSeen )
 {
     const vector<LawWitness> listLaw{ OutlawRig::makeWitness( 2, true ) };
     const float3                 farAway{ 100.0f, 0.0f, 0.0f };
-    constexpr float32            kTolerance = 1.0e-3f;
+    constexpr float32            kTolerance = MathUtil::kCoarseEpsilon;
 
     OutlawRig shotRig;
-    SW_REQUIRE_TRUE( shotRig.doDeed( WesternDeedKind::Crime, "theft", listLaw ) );
-    SW_REQUIRE_TRUE( shotRig.doDeed( WesternDeedKind::Crime, "theft", listLaw ) );
+    SW_REQUIRE_TRUE( shotRig.doDeed( WesternInteractionKind::Crime, "theft", listLaw ) );
+    SW_REQUIRE_TRUE( shotRig.doDeed( WesternInteractionKind::Crime, "theft", listLaw ) );
     SW_REQUIRE_EQUAL( 2, shotRig._outlaw->getWantedLevel() );
     shotRig._outlaw->update( GameSeconds{ 0.0f } ); // 시계를 잡는다
     const float32 before = shotRig._outlaw->getSurvival().getCore( WesternCore::Health );
@@ -706,7 +734,7 @@ SW_TEST_CASE( WesternOutlawTest, ShootOnSightDrainsHealthWhileSeen )
     SW_EXPECT_EQUAL( 2, shotRig._outlaw->getWantedLevel() ); // 보는 동안은 식지도 않는다
 
     OutlawRig search;
-    SW_REQUIRE_TRUE( search.doDeed( WesternDeedKind::Crime, "theft", listLaw ) );
+    SW_REQUIRE_TRUE( search.doDeed( WesternInteractionKind::Crime, "theft", listLaw ) );
     SW_REQUIRE_EQUAL( 1, search._outlaw->getWantedLevel() );
     search._outlaw->update( GameSeconds{ 0.0f } );
     const float32 searchBefore = search._outlaw->getSurvival().getCore( WesternCore::Health );
@@ -721,8 +749,8 @@ SW_TEST_CASE( WesternOutlawTest, BountyHunterStaysUntilThePriceIsPaid )
     const vector<LawWitness> listLaw{ OutlawRig::makeWitness( 2, true ) };
 
     OutlawRig shotRig;
-    SW_REQUIRE_TRUE( shotRig.doDeed( WesternDeedKind::Crime, "theft", listLaw ) );
-    SW_REQUIRE_TRUE( shotRig.doDeed( WesternDeedKind::Crime, "theft", listLaw ) );
+    SW_REQUIRE_TRUE( shotRig.doDeed( WesternInteractionKind::Crime, "theft", listLaw ) );
+    SW_REQUIRE_TRUE( shotRig.doDeed( WesternInteractionKind::Crime, "theft", listLaw ) );
     SW_REQUIRE_EQUAL( 2, shotRig._outlaw->getWantedLevel() );
     shotRig._outlaw->update( GameSeconds{ 5.0f } ); // 식는 시간 2 초 — 두 단계가 내린다
     SW_EXPECT_EQUAL( 0, shotRig._outlaw->getWantedLevel() );
@@ -730,19 +758,131 @@ SW_TEST_CASE( WesternOutlawTest, BountyHunterStaysUntilThePriceIsPaid )
     OutlawRig huntRig;
     for ( int32 index = 0; index < 3; ++index )
     {
-        SW_REQUIRE_TRUE( huntRig.doDeed( WesternDeedKind::Crime, "theft", listLaw ) );
+        SW_REQUIRE_TRUE( huntRig.doDeed( WesternInteractionKind::Crime, "theft", listLaw ) );
     }
     SW_REQUIRE_EQUAL( 3, huntRig._outlaw->getWantedLevel() );
     SW_REQUIRE_EQUAL( 75, huntRig._outlaw->getBounty() );
     huntRig._outlaw->update( GameSeconds{ 30.0f } );
     SW_EXPECT_EQUAL( 3, huntRig._outlaw->getWantedLevel() ); // 숨어도 따라온다
 
-    SW_EXPECT_FALSE( huntRig.doDeed( WesternDeedKind::PayBounty ) ); // 돈이 없다
+    SW_EXPECT_FALSE( huntRig.doDeed( WesternInteractionKind::PayBounty ) ); // 돈이 없다
     huntRig._wallet.add( huntRig._catalog.getCurrency(), 100 );
-    SW_REQUIRE_TRUE( huntRig.doDeed( WesternDeedKind::PayBounty ) );
+    SW_REQUIRE_TRUE( huntRig.doDeed( WesternInteractionKind::PayBounty ) );
     SW_EXPECT_EQUAL( 0, huntRig._outlaw->getBounty() );
     SW_EXPECT_EQUAL( 0, huntRig._outlaw->getWantedLevel() );
     SW_EXPECT_EQUAL( int64{ 25 }, huntRig._outlaw->getMoney() );
+}
+
+/** @brief [WesternOutlawTest] 쏠수록 총이 더러워지고, 더러운 총으로 잡은 사냥감은 등급이 떨어진다. 닦는 값을 치르면 때가 지워지고, 닦을 것이 없으면 돈을 받지 않는다 */
+SW_TEST_CASE( WesternOutlawTest, FouledWeaponLowersTheCarcassUntilCleaned )
+{
+    OutlawRig rig;
+    SW_EXPECT_FALSE( rig.doDeed( WesternInteractionKind::CleanWeapon ) );
+    for ( int32 shot = 0; shot < 4; ++shot )
+    {
+        SW_REQUIRE_TRUE( rig.doDeed( WesternInteractionKind::Hunt, "deer" ) );
+    }
+    SW_EXPECT_EQUAL( 100, rig._outlaw->getFouling( hashed_string( "rifle" ) ) );
+    SW_REQUIRE_TRUE( rig.doDeed( WesternInteractionKind::SellCarcasses ) );
+    SW_EXPECT_EQUAL( 40, rig._outlaw->getMoney() ); // 3 성 네 마리
+
+    SW_REQUIRE_TRUE( rig.doDeed( WesternInteractionKind::Hunt, "deer" ) );
+    SW_REQUIRE_TRUE( rig.doDeed( WesternInteractionKind::SellCarcasses ) );
+    SW_EXPECT_EQUAL( 46, rig._outlaw->getMoney() ); // 2 성 = 10 × 0.6
+
+    SW_REQUIRE_TRUE( rig.doDeed( WesternInteractionKind::CleanWeapon ) );
+    SW_EXPECT_EQUAL( 43, rig._outlaw->getMoney() );
+    SW_EXPECT_EQUAL( 0, rig._outlaw->getWorstFouling() );
+}
+
+/** @brief [WesternOutlawTest] 주인이 정해진 사업은 그 주인공만 사고, 산 뒤 주기마다 한 번씩 수입이 들어온다(여러 날을 건너뛰어도). 수배 중에는 주인공을 바꾸지 못한다 */
+SW_TEST_CASE( WesternOutlawTest, BusinessPaysPerPeriodAndOnlyItsOwnerBuysIt )
+{
+    OutlawRig rig;
+    rig._outlaw->update( GameSeconds{ 0.0f } ); // 시계를 잡는다
+    rig._outlaw->setStartingProtagonist( hashed_string( "gunslinger" ) );
+    (void)rig._wallet.add( rig._catalog.getCurrency(), 20 );
+    SW_EXPECT_FALSE( rig.doDeed( WesternInteractionKind::BuyProperty, "saloon" ) );
+    SW_EXPECT_FALSE( rig._outlaw->switchProtagonist( hashed_string( "gunslinger" ) ) );
+    SW_REQUIRE_TRUE( rig._outlaw->switchProtagonist( hashed_string( "rancher" ) ) );
+    SW_REQUIRE_TRUE( rig.doDeed( WesternInteractionKind::BuyProperty, "saloon" ) );
+    SW_EXPECT_FALSE( rig.doDeed( WesternInteractionKind::BuyProperty, "saloon" ) );
+    SW_EXPECT_EQUAL( 10, rig._outlaw->getMoney() );
+
+    rig._clock.advanceMinutes( 5.0f * 24.0f * 60.0f );
+    rig._outlaw->update( GameSeconds{ 0.0f } );
+    SW_EXPECT_EQUAL( 18, rig._outlaw->getMoney() ); // 5 일 = 두 주기
+    rig._outlaw->update( GameSeconds{ 0.0f } );
+    SW_EXPECT_EQUAL( 18, rig._outlaw->getMoney() );
+
+    SW_REQUIRE_TRUE( rig.doDeed( WesternInteractionKind::Crime, "theft", { OutlawRig::makeWitness( 71, false ) } ) );
+    rig._outlaw->update( GameSeconds{ 1.1f } );
+    SW_REQUIRE_TRUE( rig._outlaw->getWantedLevel() > 0 );
+    SW_EXPECT_FALSE( rig._outlaw->switchProtagonist( hashed_string( "gunslinger" ) ) );
+    SW_EXPECT_EQUAL( hashed_string( "rancher" ), rig._outlaw->getProtagonist() );
+}
+
+/** @brief [WesternOutlawTest] 판을 열 때의 수배는 명예 · 목격 자리 없이 현상금과 수배만 올리고, 현상금 사냥꾼 단계의 수배는 숨어도 식지 않다가 현상금을 내야 0 이 된다 */
+SW_TEST_CASE( WesternOutlawTest, StartingWarrantStaysUntilTheBountyIsPaid )
+{
+    OutlawRig rig{ kHuntedXML };
+    SW_EXPECT_FALSE( rig._outlaw->reportKnownCrime( hashed_string( "arson" ) ) ); // 모르는 범죄
+    SW_REQUIRE_TRUE( rig._outlaw->reportKnownCrime( hashed_string( "warrant" ) ) );
+    SW_EXPECT_EQUAL( 60, rig._outlaw->getBounty() );
+    SW_EXPECT_EQUAL( 1, rig._outlaw->getWantedLevel() );
+    SW_EXPECT_EQUAL( 0, rig._outlaw->getHonorValue() ); // 지난 일이다 — 범죄의 명예 값(-20)을 다시 치르지 않는다
+    SW_EXPECT_FALSE( rig._outlaw->takeSighting().has_value() );
+
+    // 식는 시간(2 초)의 다섯 배를 숨어도 그대로다
+    rig._outlaw->update( GameSeconds{ 10.0f } );
+    SW_EXPECT_EQUAL( 1, rig._outlaw->getWantedLevel() );
+    SW_EXPECT_EQUAL( 60, rig._outlaw->getBounty() );
+
+    SW_EXPECT_FALSE( rig.doDeed( WesternInteractionKind::PayBounty ) ); // 돈이 없다
+    SW_EXPECT_EQUAL( 1, rig._outlaw->getWantedLevel() );
+    rig._wallet.add( hashed_string( "Dollar" ), 75 );
+    SW_REQUIRE_TRUE( rig.doDeed( WesternInteractionKind::PayBounty ) );
+    SW_EXPECT_EQUAL( 0, rig._outlaw->getBounty() );
+    SW_EXPECT_EQUAL( 0, rig._outlaw->getWantedLevel() );
+    SW_EXPECT_EQUAL( int64{ 15 }, rig._outlaw->getMoney() );
+}
+
+/** @brief [WesternOutlawTest] 사체를 들어 옮기는 카탈로그에서 잡은 사체는 땅에 남고, 말에 실어야 가진 것이 되어 팔린다. 말이 차면 더 싣지 못한다 */
+SW_TEST_CASE( WesternOutlawTest, HuntedCarcassCountsOnlyOnceLoaded )
+{
+    OutlawRig rig{ kHuntedXML };
+    SW_REQUIRE_TRUE( rig.doDeed( WesternInteractionKind::Hunt, "deer" ) );
+    SW_EXPECT_EQUAL( 0, rig._outlaw->getCarcassCount() );
+    SW_EXPECT_FALSE( rig.doDeed( WesternInteractionKind::SellCarcasses ) ); // 땅에 있는 것은 팔 것이 아니다
+    const optional<WesternCarcass> dropped = rig._outlaw->takeDroppedCarcass();
+    SW_REQUIRE_TRUE( dropped.has_value() );
+    SW_EXPECT_EQUAL( hashed_string( "deer" ), dropped->_animalID );
+    SW_EXPECT_EQUAL( 3, dropped->_stars );
+    SW_EXPECT_FALSE( rig._outlaw->takeDroppedCarcass().has_value() ); // 한 번만 꺼낸다
+
+    WesternCarcass unknown = *dropped;
+    unknown._animalID      = hashed_string( "moose" );
+    SW_EXPECT_FALSE( rig._outlaw->loadCarcass( unknown ) );
+    SW_REQUIRE_TRUE( rig._outlaw->loadCarcass( *dropped ) );
+    SW_EXPECT_EQUAL( 1, rig._outlaw->getCarcassCount() );
+    SW_EXPECT_FALSE( rig._outlaw->loadCarcass( *dropped ) ); // 말 한 마리에 한 구
+
+    SW_REQUIRE_TRUE( rig.doDeed( WesternInteractionKind::SellCarcasses ) );
+    SW_EXPECT_EQUAL( 0, rig._outlaw->getCarcassCount() );
+    SW_EXPECT_EQUAL( int64{ 40 }, rig._outlaw->getMoney() ); // 3 성 사슴 사체 40 달러, 명예 웃돈 없음
+}
+
+/** @brief [WesternOutlawTest] <Haul> 을 적지 않은 카탈로그는 그대로다: 잡은 사체가 바로 가진 것이 되고 땅에 남는 것이 없으며 싣기는 거절한다 */
+SW_TEST_CASE( WesternOutlawTest, HaulIsOffUnlessTheCatalogWritesIt )
+{
+    OutlawRig rig;
+    SW_REQUIRE_TRUE( rig.doDeed( WesternInteractionKind::Hunt, "deer" ) );
+    SW_EXPECT_EQUAL( 1, rig._outlaw->getCarcassCount() );
+    SW_EXPECT_FALSE( rig._outlaw->takeDroppedCarcass().has_value() );
+    WesternCarcass carcass;
+    carcass._animalID = hashed_string( "deer" );
+    SW_EXPECT_FALSE( rig._outlaw->loadCarcass( carcass ) );
+    SW_EXPECT_EQUAL( 1, rig._outlaw->getCarcassCount() );
 }
 
 SW_TEST_FILE_END()

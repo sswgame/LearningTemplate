@@ -65,22 +65,22 @@ namespace sw::editor
             toastDesc._borderSize     = EditorPx{ 1.5f };
             toastDesc._bgAlpha        = bgColor._a;
             toastDesc._flags          = editor::EditorOverlayFlags::NoDecoration |
-                               editor::EditorOverlayFlags::NoNav | editor::EditorOverlayFlags::AutoResize |
-                               editor::EditorOverlayFlags::NoSavedSettings | editor::EditorOverlayFlags::NoFocusOnAppearing;
+                                        editor::EditorOverlayFlags::NoNav | editor::EditorOverlayFlags::AutoResize |
+                                        editor::EditorOverlayFlags::NoSavedSettings | editor::EditorOverlayFlags::NoFocusOnAppearing;
             // 단추가 있는 토스트만 마우스를 받는다. 나머지는 뒤의 패널로 입력을 통과시킨다.
             if ( item._revealPath.empty() && item._key.empty() )
                 toastDesc._flags = toastDesc._flags | editor::EditorOverlayFlags::NoInputs;
 
             {
-                const EditorStyleScope colors{
+                const ScopedEditorStyle colors{
                     {ImGuiCol_WindowBg,   bgColor},
                     {  ImGuiCol_Border, typeColor}
                 };
 
-                if ( const EditorChromeScope overlay = EditorChrome::beginOverlay( toastDesc ) )
+                if ( const ScopedEditorChrome overlay = EditorChrome::beginOverlay( toastDesc ) )
                 {
                     {
-                        const EditorStyleScope textColor{
+                        const ScopedEditorStyle textColor{
                             { ImGuiCol_Text, typeColor }
                         };
                         ImGui::TextUnformatted( item._title.c_str() );
@@ -88,7 +88,7 @@ namespace sw::editor
 
                     if ( item._message.empty() == false )
                     {
-                        const EditorStyleScope textColor{
+                        const ScopedEditorStyle textColor{
                             { ImGuiCol_Text, SW_THEME_COLOR( "Base", "Text" ).withAlpha( alpha ) }
                         };
                         ImGui::TextWrapped( "%s", item._message.c_str() );
@@ -97,18 +97,18 @@ namespace sw::editor
                     if ( item._revealPath.empty() == false )
                     {
                         // 콘텐츠 브라우저 메뉴와 같은 글이다(그쪽도 지역화 전 글).
-                        if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdText", "ShowInExplorer" ) } ) )
+                        if ( EditorWidgets::drawButton( { EditorButtonKind::SmallText, SW_LOCKEY( "EdText", "ShowInExplorer" ) } ) )
                             revealPath = item._revealPath;
-                        EditorAutomationMarks::record( "notification.showInExplorer" );
+                        EditorAutomationTags::record( "notification.showInExplorer" );
                     }
 
                     if ( item._bReloadShaders != SW_FALSE )
                     {
-                        if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdButton", "Compile" ) } ) )
+                        if ( EditorWidgets::drawButton( { EditorButtonKind::SmallText, SW_LOCKEY( "EdButton", "Compile" ) } ) )
                             bReloadShaders = true;
                         ImGui::SameLine();
                     }
-                    if ( item._key.empty() == false && EditorWidgets::drawButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdText", "Close" ) } ) )
+                    if ( item._key.empty() == false && EditorWidgets::drawButton( { EditorButtonKind::SmallText, SW_LOCKEY( "EdText", "Close" ) } ) )
                         dismissKey = item._key;
 
                     if ( item._progress >= 0.0f )

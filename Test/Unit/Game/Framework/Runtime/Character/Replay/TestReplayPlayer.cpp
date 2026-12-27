@@ -8,7 +8,7 @@
 #include "Core/Math/BitUtil.h"
 #include "Core/Serialization/ByteOrderCodec.h"
 
-#include "Engine/World/Scene/SceneObjectHash.h"
+#include "Engine/World/Scene/GameObjectHash.h"
 
 #include "Game/Framework/Runtime/Character/Control/Intent/IntentRewindSession.h"
 #include "Game/Framework/Runtime/Character/Replay/ReplayPlayer.h"
@@ -28,7 +28,7 @@ namespace
     constexpr uint32 kKeyInterval   = 50;
 
     /** @brief 상태가 값 하나인 세계입니다. @p corruptTick 의 틱을 돌 때 상태를 한 번 흐트린다(재생이 갈라지는 자리). */
-    class CounterReplayWorld final : public IIntentRewindWorld
+    class CounterReplayWorld final : public IIntentRewindTarget
     {
     public:
         explicit CounterReplayWorld( uint32 corruptTick = constant::invalid_index::kUint32 )
@@ -60,14 +60,14 @@ namespace
             advance( deltaSeconds );
             return headHash;
         }
-        const vector<SceneObjectHash>* findTickObjectHashes() const override { return &_listHeadObject; }
+        const vector<GameObjectHash>* findTickObjectHashes() const override { return &_listHeadObject; }
 
         /** @brief 다음 틱 첫머리의 해시(`stepReplayTick` 이 돌려줄 값)입니다. 기록기는 틱을 돌기 전에 지금 틱으로 해시를 적는다. */
         uint64 getHeadHash() const { return _state; }
         /** @brief 다음 틱 첫머리의 오브젝트 목록입니다. 상태를 든 `Counter` 와 늘 같은 `Steady` 둘이다. */
-        vector<SceneObjectHash> makeHeadObjects() const
+        vector<GameObjectHash> makeHeadObjects() const
         {
-            vector<SceneObjectHash> listObject( 2 );
+            vector<GameObjectHash> listObject( 2 );
             listObject[0]._name = "Counter";
             listObject[0]._hash = _state;
             listObject[1]._name = "Steady";
@@ -91,7 +91,7 @@ namespace
         static constexpr float32 kFixedDelta = 1.0f / 60.0f;
 
         vector<float32>         _listDelta{};
-        vector<SceneObjectHash> _listHeadObject{}; ///< 마지막 `stepReplayTick` 의 해시 자리 목록
+        vector<GameObjectHash> _listHeadObject{}; ///< 마지막 `stepReplayTick` 의 해시 자리 목록
         uint64                  _state{ 0x5eedu };
         uint32                  _tick{ 0 };
         uint32                  _corruptTick;

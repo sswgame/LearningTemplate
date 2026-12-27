@@ -19,7 +19,7 @@ namespace sw
     namespace
     {
         /**
-         * @brief `BindingKind` 한 종류에 딸린 값입니다.
+         * @brief `BindingKind` 한 종류에 딸린 값입니다(목록 `SW_BINDING_KIND_LIST` 의 칸).
          * @details 이 테이블에 없는 값은 종류마다 실제로 다른 것(어떤 특성을 읽고 쓰는가, 어떻게 평가하는가)이고,
          *          그것들은 각자의 switch 에 남는다(`default:` 없이 열거자를 다 적어 `-Werror=switch` 가 빠진 종류를 막는다).
          */
@@ -35,21 +35,12 @@ namespace sw
         constexpr uint32          kNoRebind  = constant::invalid_index::kUint32; // 표 칸의 없음 — 밖으로는 `BindingKinds::findRebindSlotIndex` 가 optional 로 낸다
         constexpr InputDeviceKind kAnyDevice = InputDeviceKind::Count;
 
-        // 종류를 추가하면 이 테이블에 한 줄을 더한다. 빠뜨리거나 순서를 틀리면 makeKeyedEnumTable 이 컴파일을 막는다(이름과 충돌 슬롯 수가 여기서 온다).
-        // 키보드 · 마우스 전용 칸은 파일 형식(`<chord>` · `<vector2d>` · `<virtualJoystick>`)이 슬롯을 키 · 마우스 버튼 이름으로만 적어서다.
-        constexpr auto kArrBindingKindInfo = makeKeyedEnumTable<BindingKind, BindingKindInfo>( {
-            {       BindingKind::SingleSlot,                                { "bind", 1, 0, false, kAnyDevice }},
-            {  BindingKind::Axis1DComposite,                      { "axis1d", 2, kNoRebind, false, kAnyDevice }},
-            {BindingKind::Vector2DComposite,     { "vector2d", 4, kNoRebind, false, InputDeviceKind::Keyboard }},
-            {   BindingKind::GamepadStick2D,                       { "stick", 0, kNoRebind, false, kAnyDevice }},
-            {            BindingKind::Chord,                { "chord", 2, 1, false, InputDeviceKind::Keyboard }},
-            {     BindingKind::MouseDelta2D,                   { "mouseDelta", 0, kNoRebind, true, kAnyDevice }},
-            {         BindingKind::Shortcut,                 { "bind", 1, 0, false, InputDeviceKind::Keyboard }},
-            {           BindingKind::AnyKey,                      { "anyKey", 0, kNoRebind, false, kAnyDevice }},
-            {BindingKind::VirtualJoystick2D, { "virtualJoystick", 1, kNoRebind, false, InputDeviceKind::Mouse }},
-            {     BindingKind::MouseWheel1D,                   { "mouseWheel", 0, kNoRebind, true, kAnyDevice }},
-            {    BindingKind::GamepadGyro2D,           { "gyro", 0, kNoRebind, true, InputDeviceKind::Gamepad }},
-        } );
+        // 줄은 열거자와 같은 목록(`SW_BINDING_KIND_LIST`, `ActionBinding.h`)에서 나온다 — 종류를 추가하면 그 목록의 한 줄이다.
+        // clang-format off
+#define SW_BINDING_KIND_INFO( id, xmlName, conflictSlotCount, rebindSlotIndex, bRelative, slotDevice ) { BindingKind::id, { xmlName, conflictSlotCount, rebindSlotIndex, bRelative, slotDevice } },
+        constexpr auto kArrBindingKindInfo = EnumArray<BindingKind, BindingKindInfo>::makeKeyed( { SW_BINDING_KIND_LIST( SW_BINDING_KIND_INFO ) } );
+#undef SW_BINDING_KIND_INFO
+        // clang-format on
 
         /** @brief 테이블에서 종류에 해당하는 줄을 찾습니다. 범위 밖이면 nullptr 입니다. */
         const BindingKindInfo* findBindingKindInfo( BindingKind kind )
@@ -84,7 +75,7 @@ namespace sw
         return pInfo->_rebindSlotIndex;
     }
 
-    bool BindingKinds::canHoldSlot( BindingKind kind, const InputSlot& slot )
+    bool BindingKinds::canHoldSlot( BindingKind kind, const InputKey& slot )
     {
         const BindingKindInfo* pInfo = findBindingKindInfo( kind );
         if ( pInfo == nullptr )

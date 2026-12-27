@@ -27,10 +27,10 @@ namespace sw
              */
             static constexpr float32 kMinHalfExtent = 0.0005f;
             /** @brief 이보다 덜 움직였으면 연속 판정의 쓸기를 하지 않습니다(제자리 겹침은 센서가 측정한다). */
-            static constexpr float32 kMinSweepDistance = 1.0e-4f;
+            static constexpr float32 kMinSweepDistance = MathUtil::kLooseEpsilon;
 
             /** @brief 축 방향이 이보다 짧으면(배율 0) 그 축은 월드 축으로 둔다. */
-            static constexpr float32 kMinAxisLength = 1.0e-6f;
+            static constexpr float32 kMinAxisLength = MathUtil::kEpsilon;
 
             static PhysicsShapeDesc2D makeBox( const float2& halfExtents )
             {
@@ -66,10 +66,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     BoxCollider2DShape BoxCollider2DShape::makeAxisAligned( const float2& minB, const float2& maxB )
     {
         BoxCollider2DShape shape;
@@ -142,10 +139,7 @@ namespace sw
         outFraction = enter;
         return true;
     }
-} // namespace sw
 
-namespace sw
-{
     BoxCollider2DComponent::BoxCollider2DComponent( GameObject& owner )
         : PhysicsComponent{ owner, PhysicsComponentPhase::Body }
         , _body{}
@@ -244,7 +238,7 @@ namespace sw
 
         // 바디(지난 프레임의 상자)가 아니라 지금 상자로 측정한다 — 등록 전후로 답이 갈리지 않는다. 레이어 행렬은 물리 씬의 것 그대로다.
         // 2D 씬이 없으면 거를 행렬이 없다(기본 행렬 `CollisionLayers` 는 모두 부딪힌다). 프로필 이름을 못 풀면 바디도 없는 콜라이더라 닿지 않는다.
-        const ScenePhysicsSubsystem* pPhysics = getScenePhysics() != nullptr ? getScenePhysics() : pOther->getScenePhysics();
+        const ScenePhysicsSubsystem* pPhysics = findScenePhysics() != nullptr ? findScenePhysics() : pOther->findScenePhysics();
         const IPhysicsScene2D*       pScene   = pPhysics != nullptr ? pPhysics->findScene2D() : nullptr;
         const bool                   bOverlap = getWorldShape().overlaps( pOther->getWorldShape() );
         if ( pScene == nullptr || bOverlap == false )
@@ -328,7 +322,7 @@ namespace sw
         _bodyOffsetPosition        = _offsetPosition;
         _bodyHalfExtents           = _halfExtents;
         shape._halfExtents         = float2{ MathUtil::max( shape._halfExtents._x, BoxCollider2DComponentInternal::kMinHalfExtent ),
-                                     MathUtil::max( shape._halfExtents._y, BoxCollider2DComponentInternal::kMinHalfExtent ) };
+                                             MathUtil::max( shape._halfExtents._y, BoxCollider2DComponentInternal::kMinHalfExtent ) };
         const float2& center       = shape._center;
         const float2& halfExtents  = shape._halfExtents;
         const float32 angle        = shape.getAngle();
@@ -433,7 +427,7 @@ namespace sw
             (void)pScene->overlapShape( box, _bodyCenter, angle, filter, listAtEnd );
         for ( const PhysicsCastHit2D& hit : listHit )
         {
-            const bool bMovedBody     = std::binary_search( scratch._listMovedBody.begin(), scratch._listMovedBody.end(), hit._body.packed() );
+            const bool bMovedBody     = std::binary_search( scratch._listMovedBody.begin(), scratch._listMovedBody.end(), hit._body.getPacked() );
             const bool bStartedInside = hit._fraction <= 0.0f;
             const bool bStillInside   = VectorUtil::contains( listAtEnd, hit._body );
             // 출발점 · 도착점의 겹침은 센서가 낸다. 지나친 것만 남는다.

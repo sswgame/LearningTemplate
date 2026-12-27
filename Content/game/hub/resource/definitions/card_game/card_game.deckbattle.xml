@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  덱 전투 미니게임(maps/card_game)의 카드 · 덱 · 상대 — 시작 덱은 공격 카드(비용 1, 피해 6) 여덟 장이라 섞인 순서와 상관없이 같은 판이다(시나리오 automation/card_game 이 기댄다).
+  방어 · 정찰 · 기력 카드는 덱에 없고 개발 명령 cardbattle.givehand 로 쥔다(시나리오 card_effects).
+-->
+<CardBattleCatalog>
+	<Card id="strike" name="Strike" cost="1" effects="Damage:6"/>
+	<Card id="guard" name="Guard" cost="1" effects="Block:6"/>
+	<Card id="scout" name="Scout" cost="1" effects="Draw:2"/>
+	<Card id="surge" name="Surge" cost="0" effects="Energy:2" exhaust="true"/>
+	<Deck id="starter" cards="strike,strike,strike,strike,strike,strike,strike,strike"/>
+	<Enemy id="slime" name="Slime" hp="30" intents="Damage:5,Block:4,Damage:8"/>
+</CardBattleCatalog>

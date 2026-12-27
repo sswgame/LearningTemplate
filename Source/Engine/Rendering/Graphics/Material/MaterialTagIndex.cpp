@@ -8,6 +8,7 @@
 #include "Core/String/StringUtil.h"
 
 #include "Engine/Base/EngineSubsystems.h"
+#include "Engine/Data/Asset/EngineDefaultAssetsSubsystem.h"
 #include "Engine/Data/Content/AssetIO.h"
 #include "Engine/Data/Content/AssetIndex.h"
 #include "Engine/Data/Content/AssetPaths.h"
@@ -15,6 +16,7 @@
 #include "Engine/Data/Serialization/Format/AssetXMLFormat.h"
 #include "Engine/Data/Serialization/Reference/AssetDatabase.h"
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
+#include "Engine/Data/Serialization/XML/XMLFields.h"
 #include "Engine/Rendering/Graphics/Material/Material.h"
 #include "Engine/Rendering/Graphics/Material/MaterialPermutation.h"
 
@@ -24,12 +26,8 @@ namespace sw
     {
         struct MaterialTagIndexInternal
         {
-            static constexpr const utf8* kRootName        = "MaterialIndex";
-            static constexpr const utf8* kEntryName       = "Material";
-            static constexpr const utf8* kAssetAttribute  = "asset";
-            static constexpr const utf8* kShaderAttribute = "shader";
-            static constexpr const utf8* kDefineAttribute = "defines";
-            static constexpr string_view kDefineSeparator = " "; // define 글에는 빈칸이 없다(`NAME` · `NAME=VALUE`)
+            static constexpr const utf8* kRootName  = "MaterialIndex";
+            static constexpr const utf8* kEntryName = "Material";
 
             static void sortByReference( vector<MaterialTagEntry>& inoutList )
             {
@@ -74,10 +72,10 @@ namespace sw
              *          없는 자리를 오류로 남기므로 쓰지 않는다. 에셋 폴더 나열(`AssetIO::collectAssets`)은 바로 아래만 보므로 쓰지 않는다 —
              *          머티리얼은 `materials/<묶음>/…` 처럼 도메인 뿌리 밑에 있어 그 나열로는 늘 비었다. 정체성은 파일이 든 것(`AssetIdentityRules::readIdentity`)이다.
              */
-            [[nodiscard]] static expected<vector<MaterialTagEntry>> makeDomainFromSource( const string& domain )
+            [[nodiscard]] static expected<vector<MaterialTagEntry>> makeDomainEntriesFromSource( const string& domain )
             {
                 // 임포트 산출물 머티리얼(모델 머티리얼)도 같은 도메인 폴더에 있어 팩과 같은 줄이 나온다.
-                const AssetIdentityRules& rules = AssetIdentityRules::getProjectRules(); // 소스 콘텐츠는 개발 실행에만 있다 — 규칙 파일이 곁에 있다
+                const AssetIdentityRules& rules = engine::getSubsystem<EngineDefaultAssetsSubsystem>().getIdentityRules(); // 소스 콘텐츠는 개발 실행에만 있다 — 규칙 파일이 곁에 있다
                 vector<MaterialTagEntry>  listEntry;
                 vector<DiskPath>          listDomainFolder;
                 engine::getSubsystem<AssetPaths>().collectLooseFolders( domain, listDomainFolder ); // 도메인 id 는 폴더가 하나다(없으면 빈 목록)
@@ -126,11 +124,7 @@ namespace sw
         AssetXMLFormat::writeXMLVersion( root, kFormatVersion );
         for ( const MaterialTagEntry& entry : listSorted )
         {
-            const string  defines = StringUtil::join( entry._listDefine, Internal::kDefineSeparator );
-            const XMLNode line    = root.appendChild( Internal::kEntryName );
-            line.setAttribute( Internal::kAssetAttribute, string_view{ entry._reference } );
-            line.setAttribute( Internal::kShaderAttribute, string_view{ entry._shaderPath } );
-            line.setAttribute( Internal::kDefineAttribute, string_view{ defines } );
+            XMLFields::writeEveryField( root.appendChild( Internal::kEntryName ), entry );
         }
         return document.saveToString();
     }
@@ -147,15 +141,12 @@ namespace sw
         MaterialTagIndex index;
         for ( const XMLNode line : root.children() )
         {
-            if ( line.isNamed( Internal::kEntryName ) == false )
+            PropertyReadResult<MaterialTagEntry> entryRead{};
+            if ( line.isNamed( Internal::kEntryName ) )
+                entryRead = XMLFields::readPropertiesAndReport<MaterialTagEntry>( line, sourceName );
+            if ( entryRead._bValid == false )
                 return unexpected( Error{ ErrorKind::InvalidArgument, "a material index line is not <Material asset shader defines>", sourceName } );
-            MaterialTagEntry entry{ string{ line.getAttributeText( Internal::kAssetAttribute ) }, string{ line.getAttributeText( Internal::kShaderAttribute ) }, {} };
-            for ( const string_view define : StringUtil::split( line.getAttributeText( Internal::kDefineAttribute ), Internal::kDefineSeparator ) )
-            {
-                if ( define.empty() == false )
-                    entry._listDefine.emplace_back( define );
-            }
-            index._listEntry.push_back( std::move( entry ) );
+            index._listEntry.push_back( std::move( entryRead._value ) );
         }
         vector<MaterialTagEntry> listSorted = index._listEntry;
         Internal::sortByReference( listSorted );
@@ -175,7 +166,7 @@ namespace sw
         {
             if ( bCooked == false )
             {
-                expected<vector<MaterialTagEntry>> listEntry = Internal::makeDomainFromSource( domain );
+                expected<vector<MaterialTagEntry>> listEntry = Internal::makeDomainEntriesFromSource( domain );
                 if ( listEntry.has_value() == false )
                     return unexpected( listEntry.error() );
                 Internal::mergeEntries( std::move( *listEntry ), index, mapIndex );

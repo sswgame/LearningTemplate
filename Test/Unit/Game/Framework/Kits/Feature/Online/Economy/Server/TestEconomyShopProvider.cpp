@@ -62,7 +62,7 @@ SW_TEST_CASE( EconomyShopProviderTest, RandomOfferAcceptsOnlyADisclosedDrop )
     def._listDrop.push_back( drop );
 
     ShopOffer row{};
-    SW_REQUIRE_TRUE( EconomyShopPurchaseProvider::makeOffer( def, row ) );
+    SW_REQUIRE_TRUE( EconomyShopPurchaseProvider::tryMakeOffer( def, row ) );
     SW_EXPECT_EQUAL( string( "cur.gem x1 50.0%, item.hat x1 50.0%" ), row._oddsText );
     SW_EXPECT_TRUE( EconomyShopPurchaseProvider::evaluateReply( def, 1, makeBefore(), makeReply( { makeBalance( "cur.gold", 150 ), makeBalance( "cur.gem", 1 ) } ) ) == ShopPurchaseStatus::Succeeded );
     SW_EXPECT_TRUE( EconomyShopPurchaseProvider::evaluateReply( def, 1, makeBefore(), makeReply( { makeBalance( "cur.gold", 150 ), makeBalance( "cur.wood", 1 ) } ) ) == ShopPurchaseStatus::Unverified );
@@ -86,6 +86,22 @@ SW_TEST_CASE( EconomyShopProviderTest, SucceededOnlyWhenTheReplyMatchesTheOffer 
                     ShopPurchaseStatus::Unverified );
 }
 
+/** @brief [EconomyShopProviderTest] 장비를 주는 상품은 지급이 개체로 온 답도 Succeeded 이고, 개체 수가 다르거나 상품이 주지 않는 정의면 Unverified 다 */
+SW_TEST_CASE( EconomyShopProviderTest, IssuedEquipmentInstancesMatchTheGrant )
+{
+    OfferDef def = makeGemOffer();
+    def._listGrant.clear();
+    def._listGrant.push_back( LedgerAssetAmount{ LedgerAssetID::parseOrEmpty( "item.hat" ), 1 } );
+    const LedgerBalance gold = makeBalance( "cur.gold", 50 );
+    const LedgerBalance hat  = makeBalance( "item.hat-00000000000000ab", 1 );
+    const LedgerBalance next = makeBalance( "item.hat-00000000000000ac", 1 );
+    const LedgerBalance cape = makeBalance( "item.cape-00000000000000ad", 1 );
+
+    SW_EXPECT_TRUE( EconomyShopPurchaseProvider::evaluateReply( def, 2, makeBefore(), makeReply( { gold, hat, next } ) ) == ShopPurchaseStatus::Succeeded );
+    SW_EXPECT_TRUE( EconomyShopPurchaseProvider::evaluateReply( def, 2, makeBefore(), makeReply( { gold, hat } ) ) == ShopPurchaseStatus::Unverified );
+    SW_EXPECT_TRUE( EconomyShopPurchaseProvider::evaluateReply( def, 2, makeBefore(), makeReply( { gold, hat, cape } ) ) == ShopPurchaseStatus::Unverified );
+}
+
 /** @brief [EconomyShopProviderTest] 업무 결과와 공통 오류는 상태로 옮기고, 클라이언트는 재화를 되돌리지 않는다(답만 옮긴다) */
 SW_TEST_CASE( EconomyShopProviderTest, BusinessResultsAndErrorsMapToStatus )
 {
@@ -107,7 +123,7 @@ SW_TEST_CASE( EconomyShopProviderTest, BusinessResultsAndErrorsMapToStatus )
 SW_TEST_CASE( EconomyShopProviderTest, OnlyOneVirtualPriceOffersAreShown )
 {
     ShopOffer offer{};
-    SW_REQUIRE_TRUE( EconomyShopPurchaseProvider::makeOffer( makeGemOffer(), offer ) );
+    SW_REQUIRE_TRUE( EconomyShopPurchaseProvider::tryMakeOffer( makeGemOffer(), offer ) );
     SW_EXPECT_EQUAL( string( "gem_from_gold" ), offer._offerID );
     SW_EXPECT_EQUAL( int64( 100 ), offer._unitPrice );
     SW_EXPECT_EQUAL( 5, offer._maxCount );
@@ -119,11 +135,11 @@ SW_TEST_CASE( EconomyShopProviderTest, OnlyOneVirtualPriceOffersAreShown )
     product._storeName = "apple";
     product._productID = "com.x.gem";
     realMoney._listProduct.push_back( product );
-    SW_EXPECT_FALSE( EconomyShopPurchaseProvider::makeOffer( realMoney, offer ) );
+    SW_EXPECT_FALSE( EconomyShopPurchaseProvider::tryMakeOffer( realMoney, offer ) );
 
     OfferDef twoPrices = makeGemOffer();
     twoPrices._listPrice.push_back( twoPrices._listPrice[0] );
-    SW_EXPECT_FALSE( EconomyShopPurchaseProvider::makeOffer( twoPrices, offer ) );
+    SW_EXPECT_FALSE( EconomyShopPurchaseProvider::tryMakeOffer( twoPrices, offer ) );
 }
 
 SW_TEST_FILE_END()

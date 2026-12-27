@@ -48,10 +48,7 @@ namespace sw
         TaskSubsystem* _pTaskManager;
         uint32         _serialThreshold;
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class NetParallelScratch
      * @brief 스레드마다 하나씩 쓰는 작업 슬롯(목록 · 쓰기 버퍼)입니다. 틱마다 다시 쓰므로 용량이 남는다.
@@ -89,7 +86,7 @@ namespace sw
         {
             const uint32 slot = parallel.getCurrentSlot();
             if ( _pSlot == nullptr || slot >= _slotCount )
-                ::sw::internal::reportContractViolation( SW_FUNCTION_SIGNATURE );
+                ::sw::internal::LowLevelReportUtil::reportContractViolation( SW_FUNCTION_SIGNATURE );
             return _pSlot[slot];
         }
 

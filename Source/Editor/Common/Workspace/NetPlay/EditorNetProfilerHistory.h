@@ -19,10 +19,7 @@
 namespace sw::editor
 {
     class EditorNetPlaySessionSubsystem;
-} // namespace sw::editor
 
-namespace sw::editor
-{
     /**
      * @class EditorNetProfilerSeries
      * @brief 표본을 정해진 수만큼 보관하는 링 버퍼(`RingBuffer`)와 그 채널 읽기입니다. 가득 차면 가장 오래된 표본을 덮어씁니다.
@@ -47,10 +44,7 @@ namespace sw::editor
     private:
         RingBuffer<EditorNetProfilerSample, kCapacity> _ring;
     };
-} // namespace sw::editor
 
-namespace sw::editor
-{
     /** @brief 프로세스 하나의 시계열과 마지막 보고입니다. */
     struct EditorNetProfilerTrack
     {
@@ -61,10 +55,7 @@ namespace sw::editor
         uint32                       _seenReportCount{ 0 }; ///< 세션이 받은 보고 수 가운데 이미 넣은 것(`EditorNetPlayProcessStatus::_statsReportCount`)
         bool                         _bHasReport{ false };
     };
-} // namespace sw::editor
 
-namespace sw::editor
-{
     /**
      * @class EditorNetProfilerHistory
      * @brief 멀티 프로세스 재생 세션의 프로세스마다 시계열을 듭니다. 게임(UI) 스레드에서만 씁니다.

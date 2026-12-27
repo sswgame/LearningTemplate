@@ -12,6 +12,7 @@
 #include "Game/Framework/Runtime/Gameplay/Ability/AbilityCatalog.h"
 #include "Game/Framework/Runtime/Gameplay/Ability/AbilityEffectDef.h"
 #include "Game/Framework/Runtime/Gameplay/Ability/AbilitySystemComponent.h"
+#include "Game/Framework/Runtime/Gameplay/Appearance/CharacterAppearanceComponent.h"
 
 namespace sw
 {
@@ -63,18 +64,10 @@ namespace sw
 
     void NeedsComponent::setEnvironment( const hashed_string& name, float32 value )
     {
-        for ( NeedInput& input : _listEnvironment )
-        {
-            if ( input._name == name )
-            {
-                input._value = value;
-                return;
-            }
-        }
         NeedInput input{};
         input._name  = name;
         input._value = value;
-        _listEnvironment.push_back( input );
+        VectorUtil::upsertBy<&NeedInput::_name>( _listEnvironment, input );
     }
 
     bool NeedsComponent::applyAction( const hashed_string& actionID, float32 age )
@@ -108,6 +101,31 @@ namespace sw
                 (void)applyAction( pAction->_id );
         }
         refreshStageEffects( *pCatalog );
+        pushBodyChannels( *pCatalog, &context );
+    }
+
+    bool NeedsComponent::setNeedRatio( const hashed_string& needID, float32 ratio )
+    {
+        const NeedCatalog* pCatalog = findUsableCatalog();
+        const NeedDef*     pDef     = pCatalog != nullptr ? pCatalog->findNeed( needID ) : nullptr;
+        if ( pDef == nullptr )
+            return false;
+        _needs.setValue( *pCatalog, needID, pDef->_max * ratio );
+        pushBodyChannels( *pCatalog, nullptr );
+        return true;
+    }
+
+    void NeedsComponent::pushBodyChannels( const NeedCatalog& catalog, TickContext* pContext )
+    {
+        if ( catalog.getBodyChannels().empty() )
+            return;
+        CharacterAppearanceComponent* pAppearance = getOwner().getComponent<CharacterAppearanceComponent>();
+        if ( pAppearance == nullptr )
+            return;
+        for ( const NeedBodyChannelDef& channel : catalog.getBodyChannels() )
+        {
+            pAppearance->setRuntimeBodyChannel( channel._channel, channel.computeValue( _needs.getRatio( catalog, channel._need ) ), pContext );
+        }
     }
 
     void NeedsComponent::catchUpTime( GameSeconds away )
@@ -135,7 +153,7 @@ namespace sw
             _pCheckedEffects = pEffects; // 걸지 못하는 이펙트는 표를 처음 만났을 때 한 번 알린다
             for ( const NeedDef& need : catalog.getNeeds() )
             {
-                for ( const NeedStageDef& stage : need._listStage )
+                for ( const NeedLevelDef& stage : need._listStage )
                 {
                     const shared_ptr<const AbilityEffectDef> pDef      = stage._effect.empty() ? nullptr : pEffects->findEffect( stage._effect );
                     const bool                               bUnusable = stage._effect.empty() == false && ( pDef == nullptr || pDef->_durationPolicy != EffectDurationPolicy::Infinite );
@@ -147,13 +165,13 @@ namespace sw
         vector<hashed_string> listWanted;
         for ( const NeedDef& need : catalog.getNeeds() )
         {
-            const NeedStageDef* pStage = _needs.findStage( catalog, need._id );
+            const NeedLevelDef* pStage = _needs.findStage( catalog, need._id );
             if ( pStage != nullptr && pStage->_effect.empty() == false )
                 listWanted.push_back( pStage->_effect );
         }
         for ( const NeedDef& need : catalog.getNeeds() )
         {
-            for ( const NeedStageDef& stage : need._listStage )
+            for ( const NeedLevelDef& stage : need._listStage )
             {
                 if ( stage._effect.empty() )
                     continue;
@@ -163,7 +181,7 @@ namespace sw
                 {
                     const shared_ptr<const AbilityEffectDef> pDef = pEffects->findEffect( stage._effect );
                     if ( pDef != nullptr && pDef->_durationPolicy == EffectDurationPolicy::Infinite )
-                        (void)pAbility->applyGameplayEffectSpecToSelf( pAbility->makeOutgoingSpec( pDef ) ); // 대상 태그에 막히면 걸지 않는다
+                        (void)pAbility->applyEffectSpecToSelf( pAbility->makeOutgoingSpec( pDef ) ); // 대상 태그에 막히면 걸지 않는다
                 }
                 else if ( bWanted == false && handle.isValid() )
                 {
@@ -177,6 +195,14 @@ namespace sw
     {
         const NeedCatalog* pCatalog = findUsableCatalog();
         return pCatalog != nullptr ? _needs.computeModifier( *pCatalog, name ) : 1.0f;
+    }
+
+    MovementConstraint NeedsComponent::getMovementConstraint() const
+    {
+        static const hashed_string s_moveSpeed( "moveSpeed" );
+        MovementConstraint         constraint{};
+        constraint._speedScale = computeModifier( s_moveSpeed );
+        return constraint;
     }
 
     float32 NeedsComponent::getRatio( const hashed_string& needID ) const

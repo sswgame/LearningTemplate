@@ -15,7 +15,7 @@
 #include "Dev/Engine/System/Console/DebugHUDRegistrySubsystem.h"
 #include "Dev/Engine/System/Console/DebugHUDSectionFormat.h"
 #include "Dev/Engine/System/Console/GameplayDebugTarget.h"
-#include "Dev/Engine/World/Physics/CharacterStepHistorySubsystem.h"
+#include "Dev/Engine/World/Physics/CharacterMoveHistorySubsystem.h"
 
 #include "Engine/World/Navigation/Component/NavMeshAgentComponent.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
@@ -55,7 +55,7 @@ namespace sw
             /** @brief `contacts` — 대상(`debug.target`)이 낀 최근 시작 · 끝, 대상을 정하지 않았으면 전부. */
             static void writeContacts( DebugHUDSectionWriter& writer )
             {
-                const GameObjectManager* const pManager = engine::findActiveObjectManager();
+                const GameObjectManager* const pManager = engine::ActiveSceneUtil::findActiveObjectManager();
                 if ( pManager == nullptr )
                 {
                     writer.addLine( "scene", "none" );
@@ -121,8 +121,8 @@ namespace sw
                 addVectorLine( writer, "ground normal", state._groundNormal );
                 writer.addLineFormat( "carried", "(%#, %#, %#) yaw rate %#", state._carriedVelocity._x, state._carriedVelocity._y, state._carriedVelocity._z, state._groundYawRate );
                 writer.addLineFormat( "capsule", "r %# half %# step %#", controller.getRadius(), controller.getHalfHeight(), controller.getStepHeight() );
-                const CharacterStepHistorySubsystem&              history = game::getSubsystem<CharacterStepHistorySubsystem>();
-                vector<CharacterStepHistorySubsystem::StepRecord> listRecord;
+                const CharacterMoveHistorySubsystem&              history = game::getSubsystem<CharacterMoveHistorySubsystem>();
+                vector<CharacterMoveHistorySubsystem::MoveRecord> listRecord;
                 history.collect( controller, listRecord );
                 if ( listRecord.empty() )
                 {
@@ -157,7 +157,7 @@ namespace sw
             /** @brief `movement` — 대상의 3D 컨트롤러, 없으면 2D 컨트롤러(같은 의미의 줄). */
             static void writeMovement( DebugHUDSectionWriter& writer )
             {
-                const GameObjectManager* const pManager = engine::findActiveObjectManager();
+                const GameObjectManager* const pManager = engine::ActiveSceneUtil::findActiveObjectManager();
                 if ( pManager == nullptr )
                 {
                     writer.addLine( "scene", "none" );

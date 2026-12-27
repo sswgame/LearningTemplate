@@ -120,7 +120,7 @@ namespace
     };
 
     /** @brief 짝수 값 행동만 허락하고 차례를 넘기지 않는 정책입니다. */
-    class EvenOnlyPolicy final : public ITurnPolicy
+    class EvenOnlyPolicy final : public ITurnGame
     {
     public:
         bool isActionAllowed( const TurnRoom& room, int32 seat, const vector<uint8>& actionBuffer ) const override
@@ -289,7 +289,7 @@ SW_TEST_CASE( TurnRelayPolicyTest, PolicyDecidesAndCanChangeDirection )
 // 기본 정책은 방향을 뒤집어도 자리 범위 안에서 돈다.
 SW_TEST_CASE( TurnRelayPolicyTest, DefaultPolicyWrapsBothDirections )
 {
-    const ITurnPolicy policy;
+    const ITurnGame policy;
     TurnRoom          room;
     room._listSeat.resize( 3 );
     policy.applyAction( room, 0, {} );
@@ -327,6 +327,41 @@ SW_TEST_CASE_F( TurnRelayTest, ReturningSeatReceivesMissedActions )
     poll();
     SW_EXPECT_EQUAL( relay( 0 ).getActions().size(), size_t{ 2 } );
     SW_EXPECT_EQUAL( relay( 1 ).getActions().size(), size_t{ 2 } );
+}
+
+// 결함: 다시 접속하는 중에 낸 입장 요청이 보내지지 않고 버려져, 돌아온 클라이언트는 앉은 줄 알지만 서버는 자리를 비워 두었다.
+SW_TEST_CASE_F( TurnRelayTest, JoinWhileConnectingIsSentOnceConnected )
+{
+    startRoom();
+    _server.onConnectionClosed( 1, NetDisconnectReason::Timeout );
+    _listClient[1]->_peers.drop( 0 );
+    relay( 1 ).join( 7 );
+    relay( 1 ).update();
+    poll();
+    SW_EXPECT_EQUAL( _server.findRoom( 7 )->_listSeat[1]._connectionID, -1 );
+
+    _listClient[1]->_peers.connect( 0 );
+    relay( 1 ).update();
+    poll();
+    SW_EXPECT_EQUAL( _server.findRoom( 7 )->_listSeat[1]._connectionID, 1 );
+    SW_EXPECT_EQUAL( relay( 1 ).getSeat(), 1 );
+
+    // 보낸 요청은 되풀이하지 않는다.
+    relay( 1 ).update();
+    SW_EXPECT_TRUE( _listClient[1]->_peers.takeSent().empty() );
+}
+
+// 보류한 입장은 떠나면 사라진다 — 붙은 뒤에 떠난 방으로 들어가지 않는다.
+SW_TEST_CASE_F( TurnRelayTest, LeavingForgetsThePendingJoin )
+{
+    Client& client = addClient();
+    client._peers.drop( 0 );
+    client._relay.join( 7 );
+    client._relay.leave();
+    client._peers.connect( 0 );
+    client._relay.update();
+    poll();
+    SW_EXPECT_TRUE( _server.findRoom( 7 ) == nullptr );
 }
 
 // 토큰이 맞아도 살아 있는 연결의 자리는 뺏지 않는다. 토큰 없는 새 연결은 끊긴 자리를 차지하지 못한다.
@@ -670,7 +705,7 @@ SW_TEST_CASE( TurnRelayWireTest, TypedMessagesCannotTakeACallerChosenChannel )
 namespace
 {
     /** @brief 자리마다 자기 번호와 행동 수만 보이는 정책입니다. */
-    class SeatViewTestPolicy final : public ITurnPolicy
+    class SeatViewTestPolicy final : public ITurnGame
     {
     public:
         bool writeSeatView( const TurnRoom& room, int32 seat, vector<uint8>& outView ) const override
@@ -718,7 +753,7 @@ SW_TEST_CASE( TurnRelayViewTest, EachSeatReceivesOnlyItsOwnView )
 namespace
 {
     /** @brief 행동 하나로 판이 끝나는 정책입니다. */
-    class OneActionPolicy final : public ITurnPolicy
+    class OneActionPolicy final : public ITurnGame
     {
     public:
         bool isRoomFinished( const TurnRoom& room ) const override { return room._listAction.empty() == false; }

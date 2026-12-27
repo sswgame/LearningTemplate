@@ -1,6 +1,6 @@
 /**
  * @file CameraPose.h
- * @brief 카메라 한 장면의 값입니다. 위치, 회전, 렌즈, 카메라별 후처리 값(엔진의 `PostProcessValues`)을 담습니다.
+ * @brief 카메라 한 장면의 값입니다. 위치, 회전, 렌즈, 카메라별 후처리 값(엔진의 `PostProcessSettings`)을 담습니다.
  * @details 렌즈는 시야각, 직교 높이, 투영, 근평면과 원평면, 초점, 조리개, 시프트입니다.
  */
 #pragma once
@@ -8,8 +8,8 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Math/Math.h"
 
-#include "Engine/Rendering/Graphics/View/CameraDepthOfFieldValues.h"
-#include "Engine/Rendering/Graphics/View/PostProcessValues.h"
+#include "Engine/Rendering/Graphics/View/DepthOfFieldSettings.h"
+#include "Engine/Rendering/Graphics/View/PostProcessSettings.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 
@@ -20,10 +20,6 @@ namespace sw
     struct CameraShakeOffset;
     struct Ray;
 
-} // namespace sw
-
-namespace sw
-{
     /**
      * @struct CameraPose
      * @brief 카메라가 놓일 월드 위치, 회전, 렌즈입니다. 프리셋 계산, 블렌드, 감쇠가 이 값 하나를 주고받으며 컴포넌트는 모릅니다.
@@ -45,9 +41,9 @@ namespace sw
         PROPERTY( RuntimeState )
         float3 _position{};
         PROPERTY( RuntimeState )
-        PostProcessValues _postProcess{};
+        PostProcessSettings _postProcess{};
         PROPERTY( RuntimeState )
-        CameraDepthOfFieldValues _depthOfField{}; ///< 초점 거리(m), 조리개 f 값(0 = 없음), 센서 높이(mm)
+        DepthOfFieldSettings _depthOfField{}; ///< 초점 거리(m), 조리개 f 값(0 = 없음), 센서 높이(mm)
         PROPERTY( Transient )
         float4 _occlusionHole{}; ///< 가림 구멍(`CameraComponent::getOcclusionHole` 과 같은 꼴, 반지름 0 이면 없음). 디렉터가 프레임마다 다시 정해 상태 저장에 싣지 않는다
         PROPERTY( RuntimeState )
@@ -109,6 +105,6 @@ namespace sw
          * @brief `computeScreenRay` 의 역입니다. 월드 점 @p point 의 화면 점(왼쪽 위 (0, 0), 오른쪽 아래 (1, 1))을 구합니다. 원근 포즈에서 카메라 뒤의 점이면 false 입니다.
          * @details 렌즈 시프트 · 흔들림은 보지 않는다. 카메라 가림 구멍(`<Occlusion mode="Hole">`)이 대상의 화면 자리를 잡는 데 쓴다.
          */
-        [[nodiscard]] static bool computeScreenPoint( const CameraPose& pose, float32 aspectRatio, const float3& point, float2& outNormalized );
+        [[nodiscard]] static bool tryComputeScreenPoint( const CameraPose& pose, float32 aspectRatio, const float3& point, float2& outNormalized );
     };
 } // namespace sw

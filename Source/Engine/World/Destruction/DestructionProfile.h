@@ -46,6 +46,16 @@ namespace sw
         hashed_string _physicsMaterial{}; ///< 조각 바디의 물리 재질 이름이다.
     };
 
+    /** @brief `<Strain>` 의 칸입니다. 양수인지는 `DestructionProfile::readRoot` 가 본다. */
+    REFLECT()
+    struct SW_API DestructionStrainParams
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Name = "thresholds" )
+        vector<float32> _listThreshold{};
+    };
+
     REFLECT()
     struct SW_API DestructionLinkParams
     {
@@ -105,7 +115,14 @@ namespace sw
     {
         friend struct AssetTypeLoader;
         /** @brief 이 데이터 종류입니다(등록은 `DestructionProfile.cpp` 의 줄이 로더를 더한다). 접미사가 없어 타입 있는 참조 `AssetRef<DestructionProfile>` 는 경로 규칙으로 가른다. */
-        static constexpr AssetTypeDef kAssetType = AssetTypeDef::makeDataFile( "destruction", AssetPathRule{ {}, {}, ".destruction.xml" }, {} );
+        static constexpr AssetTypeDesc kAssetType = AssetTypeDesc::makeDataFile( "destruction", AssetPathRule{ {}, {}, ".destruction.xml" }, {} );
+        /// @brief 파일의 원소 이름입니다. 읽기(`readRoot`)와 프로필을 되쓰는 쪽(에디터의 파괴 미리보기 창)이 같은 이름을 쓴다.
+        static constexpr const utf8* kRootElement    = "DestructionProfile";
+        static constexpr const utf8* kStrainElement  = "Strain";
+        static constexpr const utf8* kLinksElement   = "Links";
+        static constexpr const utf8* kImpactElement  = "Impact";
+        static constexpr const utf8* kDebrisElement  = "Debris";
+        static constexpr const utf8* kNetworkElement = "Network";
 
         vector<float32>          _listStrainThreshold{ 60.0f, 90.0f, 40.0f }; ///< 깊이별 변형 임계값이다. 이만큼 쌓이면 묶음은 자식으로 갈라지고 잎은 떨어져 나간다. 더 깊으면 마지막 값을 쓴다.
         DestructionRootParams    _root;                                       ///< 루트 원소의 속성이다.

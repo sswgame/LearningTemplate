@@ -50,6 +50,9 @@ namespace sw
     class IAccountBlockList;
     class ICacheStore;
     class IStreamTransport;
+    class MetricCounter;
+    class MetricGauge;
+    class MetricRegistry;
     class OnlineServiceHost;
     class RemoteConfig;
     class ServiceStore;
@@ -59,10 +62,10 @@ namespace sw
     enum class AccountLinkResult : uint8
     {
         Linked = 0,
-        ConnectionGone,           ///< 연결이 이미 닫혔다(로그인이 끝나기 전에 끊겼다). 다른 연결을 건드릴 까닭이 없다
-        InvalidAccount,           ///< `kInvalidAccountID`
-        AccountLinkedElsewhere,   ///< 그 계정이 이 프로세스의 다른 연결에 붙어 있다(중복 로그인)
-        ConnectionHasOtherAccount ///< 이 연결에 이미 다른 계정이 붙어 있다(한 연결에 계정 하나)
+        ConnectionGone,            ///< 연결이 이미 닫혔다(로그인이 끝나기 전에 끊겼다). 다른 연결을 건드릴 까닭이 없다
+        InvalidAccount,            ///< `kInvalidAccountID`
+        AccountLinkedElsewhere,    ///< 그 계정이 이 프로세스의 다른 연결에 붙어 있다(중복 로그인)
+        ConnectionHasOtherAccount, ///< 이 연결에 이미 다른 계정이 붙어 있다(한 연결에 계정 하나)
     };
 
     /** @brief 서비스가 요청 하나를 받을 때의 문맥입니다. 콜백 동안만 유효하므로, 나중에 답할 요청은 `_token` 을 복사해 두어야 합니다. */
@@ -77,10 +80,7 @@ namespace sw
         UnixMilliseconds       _now{ 0 };                       ///< 서버 벽시계(마지막 `update` 의 시각)
         uint16                 _method{ 0 };
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 서비스가 어느 리슨의 연결에서 요청을 받는지입니다(노출 면).
      * @details `Admin` 서비스는 GM 리슨(`OnlineServiceHostDesc::_pAdminTransport`)의 연결만 받는다. GM 리슨 없이 `Admin` 서비스를 올리면 `initialize` · `registerServerService` 가
@@ -92,10 +92,7 @@ namespace sw
         Admin,          ///< GM 리슨만(GM 도구)
         PlayerAndAdmin, ///< 두 리슨 모두(계정 — GM 도 로그인한다)
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class IOnlineServerService
      * @brief 메서드 영역 하나를 맡은 서비스입니다. 모든 콜백은 호스트 `update` 스레드에서 불립니다.
@@ -154,10 +151,7 @@ namespace sw
          */
         virtual void onHostShutdown( OnlineServiceHost& /*host*/ ) {}
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 호스트 설정입니다. 저장소, 캐시, 버스, 원격 설정은 빌려 쓰므로 호스트보다 오래 살아야 합니다. */
     struct OnlineServiceHostDesc
     {
@@ -175,6 +169,7 @@ namespace sw
         ICacheStore*         _pCacheStore{ nullptr };         ///< 필수이다(비면 `initialize` 가 거절한다). 요청 도배 제한을 서버 전체로 센다. 서버 한 대 구성은 로컬 메모리 캐시를 준다
         IServerBusTransport* _pServerBusTransport{ nullptr }; ///< 없으면 서버 한 대. 키트에는 호스트가 만든 앞(`getServerBus`)만 간다
         ServerBusReadLog*    _pServerBusReadLog{ nullptr };   ///< 전송이 있으면 필수(비면 `initialize` 가 거절한다). 호스트 앞의 읽기 거절을 센다 — 조립의 다른 앞과 같은 기록이다
+        MetricRegistry*      _pMetricRegistry{ nullptr };     ///< 빌려 쓴다. 호스트의 `shutdown` 까지 살아 있어야 한다(내릴 때 마지막 누계를 올린다). 서비스 스트림의 지표(닫힘 사유마다 `service_stream_disconnects_total` · 전송 누계 · 받지 않은 수락 · 전송이 연 연결 수)를 올린다 — 게임 UDP 의 `net_disconnects_total` 자리. 서버 조립(`OnlineServerRuntime`)은 늘 주고, 호스트만 세우는 테스트는 비우면 세지 않는다
         RemoteConfig*        _pRemoteConfig{ nullptr };
         int32                _requestBurstPerAccount{ 0 };                                          ///< 필수(온라인 서버 설정) — 2 미만이면 `initialize` 가 거절한다(창 한도가 그 절반이다)
         Duration             _requestRefillIntervalPerAccount{ Duration::fromMilliseconds( 100 ) }; ///< 요청 하나가 다시 차는 간격
@@ -192,10 +187,7 @@ namespace sw
         /** @brief 로그인 전 주소의 요청 창입니다. */
         SharedWindowLimit getRemoteRequestLimit() const { return SharedWindowLimit::fromBucket( _requestBurstPerRemote, _requestRefillIntervalPerRemote ); }
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class OnlineServiceHost
      * @brief 서비스 호스트입니다.
@@ -243,7 +235,7 @@ namespace sw
         template <typename TMessages, typename TReply>
         bool respondReply( const NetRequestToken& token, const TReply& reply )
         {
-            return writeAndRespond<TMessages>( token, reply, isOnlineReplyRetryable( reply ) ? NetResponseRetention::Discard : NetResponseRetention::Keep );
+            return writeAndRespond<TMessages>( token, reply, OnlineReplyUtil::isRetryable( reply ) ? NetResponseRetention::Discard : NetResponseRetention::Keep );
         }
         /** @brief 공통 오류로 응답합니다. 다시 시도할 오류(`OnlineError::isRetryable`)는 멱등 키가 있어도 기억하지 않습니다. */
         bool respondError( const NetRequestToken& token, uint16 errorCode, const BitWriter* pDetail = nullptr );
@@ -253,7 +245,7 @@ namespace sw
         [[nodiscard]] AccountLinkResult linkAccount( StreamConnectionHandle connection, AccountID accountID );
         /** @brief 계정의 연결을 닫고 서비스들에 `onAccountLeft` 를 알립니다. */
         void               unlinkAccount( AccountID accountID );
-        [[nodiscard]] bool findConnection( AccountID accountID, StreamConnectionHandle& outConnection ) const;
+        [[nodiscard]] bool tryGetConnection( AccountID accountID, StreamConnectionHandle& outConnection ) const;
         /** @brief 알림을 보냅니다. Message 프레임은 `[종류 u16][몸]` 이며, 종류는 영역에 0x80..0xFF 를 더한 값입니다. 그 계정이 이 프로세스에 없으면 false 입니다. */
         bool sendPush( AccountID accountID, uint16 kind, const BitWriter& body );
         /**
@@ -322,6 +314,15 @@ namespace sw
             vector<uint8>     _body{};
         };
 
+        /** @brief 서비스 스트림의 운영 지표입니다(`OnlineServiceHostDesc::_pMetricRegistry`). 레지스트리가 없으면 모두 비어 세지 않는다. */
+        struct StreamMetrics
+        {
+            EnumArray<StreamCloseReason, MetricCounter*>   _arrDisconnectCounter{}; ///< service_stream_disconnects_total, 사유가 첨자(None 은 비었다)
+            EnumArray<StreamTransportStat, MetricCounter*> _arrTransportCounter{};  ///< 전송 누계 칸마다 지표 하나
+            StreamTransportStats                           _reported{};             ///< 지표에 이미 더한 전송 누계(다음 갱신은 차이만 더한다)
+            MetricGauge*                                   _pOpenGauge{ nullptr };  ///< service_stream_open_connections — 전송이 연 연결(핸드셰이크 중인 것 포함)
+        };
+
         /** @brief `initialize` 가 도중에 실패했을 때와 `shutdown` 이 함께 쓰는 정리입니다 — 전송 · 요청 서버 · 엔드포인트를 해제하고 연결 테이블을 비웁니다. 아직 시작하지 않은 것을 해제해도 안전합니다. */
         void releaseTransportSide();
 
@@ -332,7 +333,7 @@ namespace sw
         /** @brief 요청 하나를 창 @p key 로 세고, 판정이 오면 `dispatchRequest` 로 넘깁니다. */
         void recordRequest( string_view key, const SharedWindowLimit& limit, WaitingRequest&& waiting );
         /** @brief 셈의 판정으로 요청을 거절하거나 서비스에 넘깁니다. 그사이 연결이 닫혔으면 버립니다. 연결 상태(계정 · 리슨)는 지금 값을 본다. */
-        void dispatchRequest( const WaitingRequest& waiting, const SharedWindowReply& windowReply );
+        void dispatchRequest( const WaitingRequest& waiting, const SharedWindowDecision& windowReply );
         /**
          * @brief `[kVersionMismatch u16][서버 스키마 해시 u64]` 로 답합니다. 둘 다 리틀 엔디언 고정 형식입니다.
          * @details `respondError` 는 자세한 몸을 `BitWriter` 로 받아 비트 배치를 그 형식에 맡깁니다. 이 답은 어느 빌드도 바이트로 읽어야 하므로 `ByteOrderCodec` 로 직접 씁니다.
@@ -357,6 +358,10 @@ namespace sw
         bool               sendPushToConnection( StreamConnectionHandle connection, uint16 kind, const BitWriter& body );
         void               dispatchServerBusMessage( const ServerBus& bus, const ServerBusMessage& message );
         void               notifyAccountLeft( AccountID accountID );
+        /** @brief 스트림 지표의 시리즈를 @p registry 에 올립니다. 닫힘 사유는 열거에서 만든다 — 사유를 더하면 손대지 않아도 시리즈가 는다. */
+        void registerStreamMetrics( MetricRegistry& registry );
+        /** @brief 전송 누계가 지난 갱신 뒤로 늘어난 만큼을 지표에 더합니다(`update` 마다, 전송을 내린 뒤 한 번 더). */
+        void recordStreamMetrics();
 
     private:
         OnlineServiceHostDesc                            _settings;
@@ -370,6 +375,7 @@ namespace sw
         vector<uint8>                                    _responseBytes;
         unordered_map<uint64, ConnectionState>           _mapConnection; ///< 연결(packed) → 상태
         unordered_map<AccountID, StreamConnectionHandle> _mapAccountToConnection;
+        StreamMetrics                                    _streamMetrics;     ///< 서비스 스트림의 운영 지표(레지스트리가 없으면 비었다)
         unique_ptr<ServerBus>                            _pServerBus;        ///< `_settings._pServerBusTransport` 의 앞이다
         unique_ptr<ListenerTransport>                    _listenerTransport; ///< 빌린 전송(플레이어 · GM)을 묶은 것. 엔드포인트는 이것 하나를 본다
         const IAccountBlockList*                         _pBlockList;        ///< `sendPushFrom` 의 차단 목록(친구 키트, 빌려 쓴다). 없으면 nullptr

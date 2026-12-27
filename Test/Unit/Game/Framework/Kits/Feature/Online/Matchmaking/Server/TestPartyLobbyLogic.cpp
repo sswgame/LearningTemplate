@@ -1,7 +1,11 @@
 // PartyLobbyLogicTest — 파티 · 로비(메모리 캐시): 파티 만들기 · 초대 · 초대 한도(서버 전체 창, 캐시가 세지 못하면 거절) · 막힌 보낸 사람의 초대 · 수락 · 정원 · 떠나기 · 파티장 넘어감 · 내보내기 · 깨진 티켓, 로비 만들기 · 목록 · 참가 · 팀 나눔 · 준비 · 시작 · 다시 열기,
-// 다른 로비로 옮기면 앞 로비에서 빠지는 것, 계정이 떠날 때. 온라인 키트라 `UnitTests.OnlineKits` 가 돌린다(nogpu).
+// 다른 로비로 옮기면 앞 로비에서 빠지는 것, 계정이 떠날 때. MatchmakingServiceTest — 서비스의 재접속 유예. 온라인 키트라 `UnitTests.OnlineKits` 가 돌린다(nogpu).
 #include "pch.h"
 
+#include "Engine/Diagnostics/Observability/MetricRegistry.h"
+
+#include "Game/Framework/Kits/Feature/Online/Matchmaking/Server/MatchmakingService.h"
+#include "Game/Framework/Kits/Feature/Online/Matchmaking/Server/MatchQueueLogic.h"
 #include "Game/Framework/Kits/Feature/Online/Matchmaking/Server/PartyLobbyLogic.h"
 #include "Game/Framework/Runtime/Online/Cache/Server/CacheStoreRouter.h"
 #include "Game/Framework/Runtime/Online/Cache/Server/MemoryCacheStore.h"
@@ -740,12 +744,12 @@ SW_TEST_CASE( PartyLobbyLogicTest, OwnerKickBlocksRejoinAndHidesTheBanList )
     const PartyLobbyCompletion kicked = rig.kick( kAlice, lobbyID, kBob );
     SW_EXPECT_TRUE( kicked._result == MatchmakingResult::Ok );
     SW_EXPECT_FALSE( kicked._lobby.hasMember( kBob ) );
-    SW_EXPECT_TRUE( kicked._lobby._kickBallot._listBannedID.empty() );
+    SW_EXPECT_TRUE( kicked._lobby._voteKickState._listBannedID.empty() );
 
     bool bToldReason = false;
     for ( const PartyLobbyNotification& notification : rig.takeNotifications() )
     {
-        SW_EXPECT_TRUE( notification._lobby._kickBallot._listBannedID.empty() );
+        SW_EXPECT_TRUE( notification._lobby._voteKickState._listBannedID.empty() );
         if ( notification._lobby._listMember.empty() )
             bToldReason = notification._lobby._removedReason == KickReason::Abuse;
     }
@@ -754,7 +758,7 @@ SW_TEST_CASE( PartyLobbyLogicTest, OwnerKickBlocksRejoinAndHidesTheBanList )
     SW_EXPECT_TRUE( rig.join( kBob, lobbyID )._result == MatchmakingResult::BannedFromLobby );
     const vector<LobbySnapshot> listLobby = rig.list();
     SW_REQUIRE_EQUAL( size_t( 1 ), listLobby.size() );
-    SW_EXPECT_TRUE( listLobby[0]._kickBallot._listBannedID.empty() );
+    SW_EXPECT_TRUE( listLobby[0]._voteKickState._listBannedID.empty() );
 }
 
 /** @brief [PartyLobbyLogicTest] 투표 추방은 과반이고 두 표 이상일 때만 통과한다. 방장과 자신은 대상이 아니다 */
@@ -774,8 +778,49 @@ SW_TEST_CASE( PartyLobbyLogicTest, VoteKickNeedsMajorityAndProtectsTheOwner )
     const PartyLobbyCompletion passed = rig.voteKick( kCarol, lobbyID, kBob );
     SW_EXPECT_TRUE( passed._result == MatchmakingResult::Ok );
     SW_EXPECT_FALSE( passed._lobby.hasMember( kBob ) );
-    SW_EXPECT_TRUE( passed._lobby._kickBallot._listVote.empty() );
+    SW_EXPECT_TRUE( passed._lobby._voteKickState._listVote.empty() );
     SW_EXPECT_TRUE( rig.join( kBob, lobbyID )._result == MatchmakingResult::BannedFromLobby );
+}
+
+/**
+ * @brief [MatchmakingServiceTest] 재접속 유예: 떠난 계정은 제 유예가 끝난 틱에 파티에서 빠지고, 먼저 끝난 계정을 뺀 뒤에도 다음 계정의 유예가 제때 끝난다. 유예 안에 돌아온 계정은 남는다
+ * @details 변이: 돌아온 계정을 유예 큐에서 지우지 않으면 Alice 가 빠져 60 초의 단언이 지고, 유예를 계정마다 적지 않으면 Carol 이 Bob 과 함께 빠진다.
+ */
+SW_TEST_CASE( MatchmakingServiceTest, GraceEndsPerAccount )
+{
+    constexpr Duration kGrace = Duration::fromSeconds( 60 );
+    PartyFixture       rig;
+    const uint64       partyID = rig.makeParty( kAlice );
+    rig.addMember( partyID, kAlice, kBob );
+    rig.addMember( partyID, kAlice, kCarol );
+    (void)rig.takeNotifications(); // 준비 단계의 알림은 이 테스트가 보지 않는다
+
+    MatchQueueLogic    queue; // 줄은 쓰지 않는다. 시작하지 않은 큐의 틱은 아무 일도 하지 않는다
+    MetricRegistry     metricRegistry;
+    OnlineServiceHost  host;
+    MatchmakingService service;
+    service.initialize( &rig._service, &queue, nullptr, nullptr, metricRegistry );
+    service.setReconnectGrace( kGrace );
+
+    const auto tickAndCountMembers = [&rig, &service, &host]( UnixMilliseconds now )
+    {
+        service.onServiceTick( host, now );
+        (void)rig.takeNotifications();
+        return rig.find( kAlice )._party._listMemberID.size();
+    };
+    SW_EXPECT_EQUAL( size_t( 3 ), tickAndCountMembers( kNow ) );
+    service.onAccountLeft( host, kAlice );
+    service.onAccountLeft( host, kBob );
+    service.onAccountJoined( host, kAlice ); // 유예 안에 돌아왔다
+    SW_EXPECT_EQUAL( size_t( 3 ), tickAndCountMembers( kNow + Duration::fromSeconds( 30 ) ) );
+    service.onAccountLeft( host, kCarol );
+
+    SW_EXPECT_EQUAL( size_t( 3 ), tickAndCountMembers( kNow + kGrace - Duration::fromMilliseconds( 1 ) ) );
+    SW_EXPECT_EQUAL( size_t( 2 ), tickAndCountMembers( kNow + kGrace ) );
+    SW_EXPECT_TRUE( rig.find( kBob )._result == MatchmakingResult::NotInParty );
+    SW_EXPECT_EQUAL( size_t( 1 ), tickAndCountMembers( kNow + kGrace + Duration::fromSeconds( 30 ) ) );
+    SW_EXPECT_TRUE( rig.find( kCarol )._result == MatchmakingResult::NotInParty );
+    service.shutdown();
 }
 
 SW_TEST_FILE_END()

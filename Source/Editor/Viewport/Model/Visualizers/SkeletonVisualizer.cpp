@@ -7,6 +7,8 @@
 
 #include "Dev/Engine/World/Scene/DevSceneIterationAccess.h"
 
+#include "Editor/Common/Workspace/EditorSubsystems.h"
+#include "Editor/Common/Workspace/Selection/EditorSelectionSubsystem.h"
 #include "Editor/Viewport/EditorViewportVisualizer.h"
 #include "Editor/Viewport/Model/Visualizers/EditorVisualizerDrawList.h"
 #include "Editor/Viewport/Model/Visualizers/EditorVisualizerGeometryUtil.h"
@@ -88,24 +90,49 @@ namespace sw::editor
                 }
             }
 
+            /** @brief 오브젝트 하나의 소켓입니다. 소켓은 유닛이 없는 오브젝트(문 · 레버)에도 있다. */
+            static void gatherObjectSockets( const EditorViewportVisualizerArgs& args, const GameObject& object, EditorVisualizerDrawList& outDrawList )
+            {
+                const SkeletalMeshComponent* pUnit  = object.getComponent<SkeletalMeshComponent>();
+                const SceneComponent*        pFrame = pUnit != nullptr ? pUnit : object.getPrimarySceneComponent();
+                if ( pFrame != nullptr && EditorVisualizerDrawList::isDebugTarget( args, object ) )
+                    gatherSockets( object, *pFrame, pUnit, args._bSelectedOnly, outDrawList );
+            }
+
+            /** @brief "선택만" 일 때의 모으기 — 고른 오브젝트만 푼다. 씬 전체를 돌며 선택인지 묻지 않는다(기본값이 "선택만" 이라 오브젝트 수만큼 프레임마다 훑었다). */
+            static void gatherSelected( const EditorViewportVisualizerArgs& args, EditorVisualizerDrawList& outDrawList )
+            {
+                for ( const GameObjectHandle handle : editor::EditorFocusUtil::getMainSceneSelection().getSelectedHandles() )
+                {
+                    const GameObject* pObject = EditorSelectionSubsystem::resolveIn( args._pObjectManager, handle );
+                    if ( pObject == nullptr )
+                        continue;
+                    if ( EditorVisualizerDrawList::isDebugTarget( args, *pObject ) )
+                    {
+                        pObject->forEachComponentOfType<SkeletalMeshComponent>( [&outDrawList]( const SkeletalMeshComponent* pUnit )
+                        { gatherBones( *pUnit, outDrawList ); } );
+                    }
+                    gatherObjectSockets( args, *pObject, outDrawList );
+                }
+            }
+
             static void gather( const EditorViewportVisualizerArgs& args, EditorVisualizerDrawList& outDrawList )
             {
                 if ( args._pObjectManager == nullptr )
                     return;
+                if ( args._bSelectedOnly )
+                {
+                    gatherSelected( args, outDrawList );
+                    return;
+                }
                 const GameObjectManager& manager = *args._pObjectManager;
                 manager.forEachComponentOfType<SkeletalMeshComponent>( DevSceneIterationAccess::getKey(), [&]( const SkeletalMeshComponent* pUnit )
                 {
                     if ( EditorVisualizerDrawList::isDebugTarget( args, pUnit->getOwner() ) )
                         gatherBones( *pUnit, outDrawList );
                 } );
-                // 소켓은 유닛이 없는 오브젝트(문 · 레버)에도 있어 오브젝트 단위로 돈다.
                 manager.forEachGameObject( DevSceneIterationAccess::getKey(), [&]( const GameObject* pObject )
-                {
-                    const SkeletalMeshComponent* pUnit  = pObject->getComponent<SkeletalMeshComponent>();
-                    const SceneComponent*        pFrame = pUnit != nullptr ? pUnit : pObject->getPrimarySceneComponent();
-                    if ( pFrame != nullptr && EditorVisualizerDrawList::isDebugTarget( args, *pObject ) )
-                        gatherSockets( *pObject, *pFrame, pUnit, args._bSelectedOnly, outDrawList );
-                } );
+                { gatherObjectSockets( args, *pObject, outDrawList ); } );
             }
         };
     } // namespace

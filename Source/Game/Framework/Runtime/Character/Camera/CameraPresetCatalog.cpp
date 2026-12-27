@@ -5,8 +5,7 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Hash/RandomMix.h"
 #include "Core/Math/MathUtil.h"
-#include "Core/Math/ValueNoise.h"
-#include "Core/String/StringUtil.h"
+#include "Core/Math/Noise.h"
 
 #include "Engine/Data/Content/AssetTypeRegistry.h"
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
@@ -28,10 +27,7 @@ namespace sw
             static constexpr float32 kChannelTimeOffset = 17.31f;
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     namespace
     {
         struct CameraPresetInternal
@@ -216,10 +212,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     float32 CameraLensDef::computeFieldOfViewY() const
     {
         if ( _focalLength <= 0.0f )
@@ -240,11 +233,11 @@ namespace sw
                           _sensorSize._y, fieldOfViewY, CameraFieldOfView::kMinRadians, CameraFieldOfView::kMaxRadians );
     }
 
-    float32 computeDampingAlpha( Duration timeConstant, float32 deltaTime )
+    float32 CameraPresetCatalog::computeDampingAlpha( Duration timeConstant, float32 deltaTime )
     {
         if ( timeConstant <= Duration::zero() || deltaTime <= 0.0f )
             return timeConstant <= Duration::zero() ? 1.0f : 0.0f;
-        return 1.0f - ::expf( -deltaTime / timeConstant.toSecondsFloat32() );
+        return 1.0f - MathUtil::exp( -deltaTime / timeConstant.toSecondsFloat32() );
     }
 
     CameraShakeOffset CameraNoiseDef::computeOffset( float32 time ) const
@@ -259,7 +252,7 @@ namespace sw
         {
             const uint32  seed    = noise._seed + ( channel + 1u ) * CameraShakeInternal::kChannelSeedStride;
             const float32 shifted = position + static_cast<float32>( channel ) * CameraShakeInternal::kChannelTimeOffset;
-            arrValue[channel]     = ValueNoise::samplePerlin1D( shifted, seed );
+            arrValue[channel]     = Noise::samplePerlin1D( shifted, seed );
         }
         offset._position = float3{ arrValue[0] * noise._positionAmplitude._x, arrValue[1] * noise._positionAmplitude._y, arrValue[2] * noise._positionAmplitude._z };
         offset._rotation = float3{ arrValue[3] * noise._rotationAmplitude.getPitch().radians(), arrValue[4] * noise._rotationAmplitude.getYaw().radians(),
@@ -420,23 +413,21 @@ namespace sw
 
     bool CameraPresetCatalog::loadBlendRule( const XMLNode& node, ValidationContext& context )
     {
-        const utf8* pFrom = node.findAttribute( "from" );
-        const utf8* pTo   = node.findAttribute( "to" );
-        if ( StringUtil::isNullOrEmpty( pFrom ) || StringUtil::isNullOrEmpty( pTo ) )
+        CameraBlendRuleParams row;
+        static_cast<BlendCurveDef&>( row ) = _defaultBlend;
+        const bool bRowRead                = CameraPresetInternal::readBlend( node, row, context );
+        if ( row._from.empty() || row._to.empty() )
         {
             context.addError( "CameraPreset.BlendNeedsBothSkipped", "<Blend> needs both from and to - skipped" );
             return false;
         }
-        CameraBlendRuleParams row;
-        static_cast<BlendCurveDef&>( row ) = _defaultBlend;
-        const bool      bRowRead           = CameraPresetInternal::readBlend( node, row, context );
         CameraBlendRule rule;
         rule._from  = row._from;
         rule._to    = row._to;
         rule._blend = row;
         if ( bRowRead == false )
         {
-            context.addError( "CameraPreset.BlendInvalidFieldsSkipped", "<Blend from=\"%#\" to=\"%#\"> has invalid fields - skipped", pFrom, pTo );
+            context.addError( "CameraPreset.BlendInvalidFieldsSkipped", "<Blend from=\"%#\" to=\"%#\"> has invalid fields - skipped", row._from.c_str(), row._to.c_str() );
             return false;
         }
         addBlendRule( rule );
@@ -492,10 +483,7 @@ namespace sw
         }
         return bValid;
     }
-} // namespace sw
 
-namespace sw
-{
     /** @brief `CameraPresetCatalog` 의 데이터 파일 종류입니다(스키마 테스트와 카탈로그 편집기가 이 줄로 어떤 파일을 어떻게 읽는지 압니다). */
     SW_MODULE_SHARED_ASSET_CACHE( CameraPresets, CameraPresetCatalog, SW_GAME_API, CameraPresetCatalog::kAssetType.withLoader( AssetTypeLoader::of<CameraPresetCatalog>( MemoryTag::Game ) ) );
 } // namespace sw

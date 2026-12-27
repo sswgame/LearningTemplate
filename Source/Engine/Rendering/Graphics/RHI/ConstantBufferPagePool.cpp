@@ -4,6 +4,7 @@
 
 #include "Core/Log/LogOnce.h"
 #include "Core/Math/MathUtil.h"
+#include "Core/Memory/Memory.h"
 
 #include "Engine/Rendering/Graphics/RHI/ConstantBufferPoolSlice.h"
 #include "Engine/Rendering/Graphics/RHI/Diagnostics/RHIContractValidator.h"
@@ -96,7 +97,8 @@ namespace sw
 
     void ConstantBufferPagePool::retireSlice( const ConstantBufferPoolSlice& slice )
     {
-        ScopedLock<mutex> lock{ _mutex };
+        const ScopedMemoryTag memoryScope{ kMemoryTag };
+        ScopedLock<mutex>     lock{ _mutex };
         _listRetired.push( slice._record, _frameFenceRing.getReuseKey() );
     }
 
@@ -105,7 +107,7 @@ namespace sw
         const uint64 watermark = _frameFenceRing.getReuseWatermark();
         if ( _listRetired.countReady( watermark ) == 0 )
             return;
-        _listRetired.extractReady( watermark, outListReady );
+        _listRetired.takeReady( watermark, outListReady );
         for ( const RetiredSlice& retired : outListReady )
         {
             const RHIBufferHandle closedPage = retired._slot.isValid() ? releaseSlotLocked( retired._slot ) : RHIBufferHandle{ 0 };
@@ -136,7 +138,7 @@ namespace sw
         vector<RHIBufferHandle> listPage;
         {
             ScopedLock<mutex> lock{ _mutex };
-            _listRetired.extractAll( listRetired );
+            _listRetired.takeAll( listRetired );
             listPage.swap( _listPageBuffer );
             _allocator = ConstantBufferSlotAllocator{};
         }

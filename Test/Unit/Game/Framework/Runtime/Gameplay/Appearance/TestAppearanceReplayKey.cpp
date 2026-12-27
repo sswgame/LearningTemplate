@@ -9,8 +9,9 @@
 #include "Core/Subsystem/SubsystemCollection.h"
 
 #include "Engine/Animation/Component/SkeletalMeshComponent.h"
-#include "Engine/World/Character/Socket/SocketBindingComponent.h"
-#include "Engine/World/Object/GameObject/DerivedKey.h"
+#include "Engine/World/Character/Socket/SocketAttachmentComponent.h"
+#include "Engine/World/Object/Component/SceneComponent.h"
+#include "Engine/World/Object/GameObject/SpawnedChildKey.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 #include "Engine/World/Physics/Component/RigidBodyComponent.h"
@@ -21,7 +22,7 @@
 #include "Game/Framework/Runtime/Base/Save/LocalStoreSubsystem.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Character/Control/ControlSystem.h"
-#include "Game/Framework/Runtime/Character/Control/Controller/ControlSceneRewindWorld.h"
+#include "Game/Framework/Runtime/Character/Control/Controller/ControlSceneRewindTarget.h"
 #include "Game/Framework/Runtime/Gameplay/Ability/AbilityCatalog.h"
 #include "Game/Framework/Runtime/Gameplay/Ability/AbilitySystemComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/AppearanceDatabase.h"
@@ -55,8 +56,9 @@ namespace
             return string( builder.view() );
         }
 
-        /** @brief 칼(MainHand · 부품 Blade)과 방패(OffHand · 부품 Board)를 든 프리셋 Knight 를 싣습니다. @p pBladeAttributes 는 Blade 부품에 더할 속성 글입니다. */
-        static void loadKnight( ItemCatalog& catalog, AppearanceDatabase& database, const string& swordID, const string& shieldID, const utf8* pBladeAttributes )
+        /** @brief 칼(MainHand · 부품 Blade)과 방패(OffHand · 부품 Board)를 든 프리셋 Knight 를 싣습니다. @p pBladeAttributes 는 Blade 부품에 더할 속성 글, @p pPresetChildren 은 프리셋에 더할 원소 글입니다. */
+        static void loadKnight( ItemCatalog& catalog, AppearanceDatabase& database, const string& swordID, const string& shieldID, const utf8* pBladeAttributes,
+                                const utf8* pPresetChildren = "" )
         {
             SW_REQUIRE_TRUE( catalog.loadFromDetachedText( R"(<ItemCatalog>
                 <Item id="sword" category="Armor" slot="MainHand" maxStack="1" weight="1" visual="sword_visual"/>
@@ -72,13 +74,16 @@ namespace
             </ItemVisualCatalog>)",
                                     swordID.c_str(), pBladeAttributes, shieldID.c_str() );
             SW_REQUIRE_TRUE( database.loadSectionFromDetachedText( visualXML.view(), "test" ) );
-            SW_REQUIRE_TRUE( database.loadSectionFromDetachedText( R"(<CharacterAppearanceCatalog>
+            StringBuilder<constant::buffer::kMax1024> presetXML;
+            presetXML.appendFormat( R"(<CharacterAppearanceCatalog>
                 <CharacterAppearance id="Knight" bodyType="Male" bodyShape="Average">
                   <Equip slot="MainHand" item="sword"/>
                   <Equip slot="OffHand" item="shield"/>
+                  %#
                 </CharacterAppearance>
             </CharacterAppearanceCatalog>)",
-                                                                   "test" ) );
+                                    pPresetChildren );
+            SW_REQUIRE_TRUE( database.loadSectionFromDetachedText( presetXML.view(), "test" ) );
             SW_REQUIRE_TRUE( database.finishLoad( catalog ) );
         }
     };
@@ -151,7 +156,7 @@ SW_TEST_CASE( AppearanceReplayKeyTest, ArmedCharacterKeyReplaysExactly )
 
     MemoryLocalStoreBackend store;
     AppearanceKeyTestGame   instance{ store };
-    ControlSceneRewindWorld world{ instance.getStateHost(), manager, kStep };
+    ControlSceneRewindTarget world{ instance.getStateHost(), manager, kStep };
     ControlSystem::getOrCreate( manager ).setTick( 0 );
     vector<uint8> key;
     SW_REQUIRE_TRUE( world.captureKey( key ) );
@@ -233,7 +238,7 @@ SW_TEST_CASE( AppearanceReplayKeyTest, FallenPartKeyReplaysExactly )
         manager.beginPlay();
     manager.update( GameSeconds{ kStep } );
     GameObject* const       pSword        = manager.resolveGameObject( pAppearance->findPartObject( hashed_string( "Blade" ) ) );
-    SocketBindingComponent* pSwordBinding = pSword != nullptr ? pSword->getComponent<SocketBindingComponent>() : nullptr;
+    SocketAttachmentComponent* pSwordBinding = pSword != nullptr ? pSword->getComponent<SocketAttachmentComponent>() : nullptr;
     SW_REQUIRE_NOT_NULL( pSwordBinding );
     SW_REQUIRE_TRUE( pSwordBinding->attachToSocket( pKnight, hashed_string( "Grip" ), float4x4::makeTranslation( 0.6f, 1.0f, 0.0f ) ) );
     const GameObjectHandle capturedSword = pSword->getHandle();
@@ -258,7 +263,7 @@ SW_TEST_CASE( AppearanceReplayKeyTest, FallenPartKeyReplaysExactly )
 
     MemoryLocalStoreBackend store;
     AppearanceKeyTestGame   instance{ store };
-    ControlSceneRewindWorld world{ instance.getStateHost(), manager, kStep };
+    ControlSceneRewindTarget world{ instance.getStateHost(), manager, kStep };
     ControlSystem::getOrCreate( manager ).setTick( 0 );
     vector<uint8> key;
     SW_REQUIRE_TRUE( world.captureKey( key ) );
@@ -279,11 +284,11 @@ SW_TEST_CASE( AppearanceReplayKeyTest, FallenPartKeyReplaysExactly )
     const GameObject* const                   pRestored           = manager.findGameObjectByName( hashed_string( "Knight" ) );
     const CharacterAppearanceComponent* const pRestoredAppearance = pRestored != nullptr ? pRestored->getComponent<CharacterAppearanceComponent>() : nullptr;
     SW_REQUIRE_NOT_NULL( pRestoredAppearance );
-    vector<DerivedSpawnRecord> listDerived;
+    vector<SpawnedChildRecord> listDerived;
     manager.collectDerivedSpawns( listDerived );
-    VectorUtil::removeIf( listDerived, [pRestoredAppearance]( const DerivedSpawnRecord& record )
+    VectorUtil::removeIf( listDerived, [pRestoredAppearance]( const SpawnedChildRecord& record )
     { return record._spawner != pRestoredAppearance->getHandle(); } );
-    VectorUtil::sort( listDerived, []( const DerivedSpawnRecord& lhs, const DerivedSpawnRecord& rhs )
+    VectorUtil::sort( listDerived, []( const SpawnedChildRecord& lhs, const SpawnedChildRecord& rhs )
     { return lhs._key < rhs._key; } );
     SW_REQUIRE_EQUAL( listDerived.size(), size_t{ 2 } ); // 해석 부품(방패) 다음에 놓은 부품(칼)
     const GameObjectHandle restoredShield = listDerived[0]._object;
@@ -291,7 +296,7 @@ SW_TEST_CASE( AppearanceReplayKeyTest, FallenPartKeyReplaysExactly )
     const GameObject*      pRestoredSword = manager.resolveGameObject( restoredSword );
     SW_REQUIRE_NOT_NULL( pRestoredSword ); // 다음 프레임이 아니라 복원 안에서 섰다
     SW_EXPECT_TRUE( restoredSword.objectID() != capturedSword.objectID() );
-    const SocketBindingComponent* pRestoredBinding = pRestoredSword->getComponent<SocketBindingComponent>();
+    const SocketAttachmentComponent* pRestoredBinding = pRestoredSword->getComponent<SocketAttachmentComponent>();
     SW_REQUIRE_NOT_NULL( pRestoredBinding );
     SW_EXPECT_TRUE( pRestoredBinding->getState() == SocketBindingState::ReleasedPhysics );
     for ( uint32 step = 0; step < kStepCount; ++step )
@@ -300,6 +305,66 @@ SW_TEST_CASE( AppearanceReplayKeyTest, FallenPartKeyReplaysExactly )
         SW_EXPECT_TRUE( test::ReplayBodyProbe::isSame( test::ReplayBodyProbe::readPosition( manager.resolveGameObject( restoredSword ) ), listRecordedSword[step] ) );
         SW_EXPECT_TRUE( test::ReplayBodyProbe::isSame( test::ReplayBodyProbe::readPosition( manager.resolveGameObject( restoredShield ) ), listRecordedShield[step] ) );
     }
+    manager.endPlay();
+}
+
+/**
+ * @brief [AppearanceSocketPartTest] 결함: 소켓 부품 갱신을 몸의 본 번호로만 건너뛰어, 주 컴포넌트 아래의 몸 메시만 움직이면(본은 그대로) 부품이 옛 자리에 남았다
+ * @details 몸 유닛의 마무리는 애니메이션 평가의 게이트(`AnimationSubsystem`)처럼 `isFinishNeeded` 가 참일 때만 부른다. 몸 소켓은 프리셋의 덮어쓰기가 만든다(몸 메시 에셋 없음).
+ */
+SW_TEST_CASE( AppearanceSocketPartTest, PartFollowsBodyMeshMovedUnderPrimary )
+{
+    SW_EXPECT_LOG( "CharacterAppearance.AppearanceNoBodyPart" ); // 몸 부품이 없는 차림이다(소켓과 부품만 본다)
+    const test::ScopedScratchDomain domain;
+    const utf8* const               pPartPrefab = R"(<Prefab formatVersion="0" name="Sword"><GameObject _schemaVersion="0" _name="Sword" _bActive="true"><_listComponent>)"
+                                                  R"(<SceneComponent _localID="7001"/></_listComponent></GameObject></Prefab>)";
+    SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "sword.prefab.xml" ), pPartPrefab ).has_value() );
+    const string partID = test::ScopedScratchDomain::makeID( "sword.prefab.xml" ).str();
+
+    ItemCatalog        catalog;
+    AppearanceDatabase database;
+    AppearanceReplayKeyTestUtil::loadKnight( catalog, database, partID, partID, "", R"(<SocketOverride name="Grip" parent="root" offset="0 0 1"/>)" );
+
+    SubsystemCollection scope;
+    SceneSubsystem&     sceneManager = scope.emplaceSubsystem<SceneSubsystem>();
+    SW_REQUIRE_TRUE( sceneManager.initializeSubsystem() == SubsystemInitResult::Succeeded );
+    SW_REQUIRE_TRUE( scope.registerBorrowed( &database ) );
+    const game::ScopedGameScope scoped{ scope };
+    Scene* const                pScene = sceneManager.createEmptyActiveScene( "scenes/appearancesocket.scene" );
+    SW_REQUIRE_NOT_NULL( pScene );
+    GameObjectManager& manager = *pScene->getObjectManager();
+
+    GameObject* const             pKnight     = manager.createGameObject( hashed_string( "Knight" ) );
+    SceneComponent* const         pRoot       = pKnight->addComponent<SceneComponent>(); // 먼저 붙인 씬 컴포넌트가 주 컴포넌트다
+    SkeletalMeshComponent* const  pUnit       = pKnight->addComponent<SkeletalMeshComponent>();
+    CharacterAppearanceComponent* pAppearance = pKnight->addComponent<CharacterAppearanceComponent>();
+    SW_REQUIRE_TRUE( pRoot != nullptr && pUnit != nullptr && pAppearance != nullptr );
+    SW_REQUIRE_TRUE( pUnit->attachToComponent( pRoot, AttachRule::KeepRelative ) );
+    SW_REQUIRE_TRUE( pKnight->getPrimarySceneComponent() == pRoot );
+    pAppearance->setPreset( hashed_string( "Knight" ) );
+    if ( manager.hasBegunPlay() == false )
+        manager.beginPlay();
+    manager.update( GameSeconds{ 1.0f / 60.0f } );
+    GameObject* const     pSword     = manager.resolveGameObject( pAppearance->findPartObject( hashed_string( "Blade" ) ) );
+    SceneComponent* const pPartScene = pSword != nullptr ? pSword->getPrimarySceneComponent() : nullptr;
+    SW_REQUIRE_NOT_NULL( pPartScene );
+
+    const auto finishFrame = [pUnit]
+    {
+        pUnit->captureAnimationResult();
+        if ( pUnit->isFinishNeeded() )
+            pUnit->finishAnimationFrame();
+    };
+    finishFrame(); // 조립이 지운 포즈 번호를 맞춘다
+    SW_EXPECT_NEAR( 1.0f, pPartScene->getLocalPosition()._z, 1e-5f );
+    SW_EXPECT_NEAR( 0.0f, pPartScene->getLocalPosition()._y, 1e-5f );
+    const uint64 revision = pUnit->getModelSpaceRevision();
+
+    pUnit->setLocalPosition( float3{ 0.0f, -0.5f, 0.0f } ); // 모래에 빠짐(`SinkOffsetComponent`)처럼 몸 메시만 움직인다
+    finishFrame();
+    SW_EXPECT_EQUAL( revision, pUnit->getModelSpaceRevision() );
+    SW_EXPECT_NEAR( 1.0f, pPartScene->getLocalPosition()._z, 1e-5f );
+    SW_EXPECT_NEAR( -0.5f, pPartScene->getLocalPosition()._y, 1e-5f );
     manager.endPlay();
 }
 

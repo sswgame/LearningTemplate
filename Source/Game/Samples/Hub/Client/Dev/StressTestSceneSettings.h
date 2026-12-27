@@ -1,6 +1,6 @@
 /**
  * @file StressTestSceneSettings.h
- * @brief 벤치 씬의 배치 값, 튜닝 값, 에셋 경로와 개발 견본 화면의 문서입니다. 값의 원본은 `Content_Dev/automation/testbed/bench_scene.xml` 입니다(자동화 전용 폴더 — 벤치 코드가 개발 전용이라 배포 쿡에 담지 않는다).
+ * @brief 벤치 씬의 배치 값, 튜닝 값, 에셋 경로와 개발 견본 화면의 문서입니다. 값의 원본은 `Content/game/hub/dev/automation/testbed/bench/bench.benchscene.xml` 입니다(자동화 전용 폴더 — 벤치 코드가 개발 전용이라 배포 쿡에 담지 않는다).
  * @details 어떤 벤치를 켤지(`-gv_stressTest*`)는 Test/Load 시나리오와 실행기가 명령줄로 넘기는 인터페이스이므로 그대로 두었습니다.
  *          켠 벤치가 어떻게 배치되는지를 정하는 값만 이 데이터로 옮겼습니다. 간격, 높이, 카메라 여백, 색, 크기, 에셋 경로, 클립 이름이 해당합니다.
  *          생성자가 없고 필드는 빈 값입니다. 코드에는 기본값이 없으므로 파일을 읽지 못하면 벤치를 시작하지 않습니다.
@@ -17,7 +17,7 @@
 
 #include "Engine/Animation/AnimationSet.h"
 #include "Engine/Animation/Facial/FacialRig.h"
-#include "Engine/Animation/Notify/AnimationNotifyTable.h"
+#include "Engine/Animation/Notify/AnimationNotifyCatalog.h"
 #include "Engine/Animation/Rig/RigAsset.h"
 #include "Engine/Animation/Skeletal/Skeleton.h"
 #include "Engine/Audio/AudioClipData.h"
@@ -25,7 +25,7 @@
 #include "Engine/Data/Serialization/Reference/DataPath.h"
 #include "Engine/Rendering/Graphics/Material/Material.h"
 #include "Engine/Rendering/Graphics/Mesh/MeshAssetFormat.h"
-#include "Engine/Rendering/Graphics/Texture/Texture2DAssetKind.h"
+#include "Engine/Rendering/Graphics/Texture/Texture2DAssetType.h"
 #include "Engine/UI/Document/UIDocumentAsset.h"
 #include "Engine/World/Character/Socket/SocketSet.h"
 #include "Engine/World/Physics/Asset/PhysicsAsset.h"
@@ -136,7 +136,7 @@ namespace sw
         PROPERTY( Required, Category = "Assets" )
         AssetRef<AnimationSet> _combatEnemyClips;
         PROPERTY( Required, Category = "Assets", Tooltip = "Animation notify table of the enemy" )
-        AssetRef<AnimationNotifyTable> _combatEnemyNotifies;
+        AssetRef<AnimationNotifyCatalog> _combatEnemyNotifies;
         PROPERTY( Required, Category = "Assets", Tooltip = "Socket table of the enemy" )
         AssetRef<SocketSet> _combatEnemySockets;
         PROPERTY( Required, Category = "Assets", Tooltip = "Ragdoll physics asset of the enemy" )

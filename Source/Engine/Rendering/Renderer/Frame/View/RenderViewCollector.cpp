@@ -53,7 +53,7 @@ namespace sw
              * @brief 카메라 자신의 후처리 값 위에 카메라가 선 자리의 후처리 볼륨들을 우선순위 순으로 섞은 값입니다(`PostProcessVolumeComponent::resolveAt`).
              * @details 언리얼은 볼륨을 섞은 뒤 카메라 값을 덮지만 여기서는 카메라 값이 바탕이다 — 카메라 값은 프리셋 · 포즈 블렌드가 쓰는 샷의 룩이고, 볼륨은 장소의 룩이다.
              */
-            static PostProcessValues resolvePostProcess( const CameraComponent& camera )
+            static PostProcessSettings resolvePostProcess( const CameraComponent& camera )
             {
                 const GameObjectManager* pManager = camera.findManager();
                 if ( pManager == nullptr )
@@ -65,9 +65,9 @@ namespace sw
              * @brief 카메라 하나의 뷰 설정입니다 — 출력 설정, 후처리 값, 피사계 심도 렌즈 값, 컷 표시(읽고 지운다).
              * @details 세 뷰(주 시점 · 추가 뷰 · 호스트 뷰)가 모두 이 함수로 만든다. 카메라에서 뷰로 가는 값이 늘면 여기 한 곳에만 더한다.
              *          해상도 배율(`_resolutionScale`)은 일부러 옮기지 않는다 — Present 가 출력 크기로 업샘플하는 화면 출력 뷰만 `applyScreenRenderScale` 로 넣고,
-             *          업샘플이 없는 뷰(렌더 텍스처 · 호스트 타깃)는 1 이어야 하며 아니면 `hasUnitResolutionScale` 이 거절한다.
+             *          업샘플이 없는 뷰(렌더 텍스처 · 호스트 타깃)는 1 이어야 하며 아니면 `validateUnitResolutionScale` 이 거절한다.
              */
-            static RenderViewSettings makeSettings( CameraComponent& camera )
+            static RenderViewSettings consumeViewSettings( CameraComponent& camera )
             {
                 const CameraRenderOutput& output = camera.getRenderOutput();
                 RenderViewSettings        settings;
@@ -88,7 +88,7 @@ namespace sw
             /**
              * @brief 화면에 나가는 뷰(주 시점 · 화면 사각형)의 풀 배율 — 카메라 내부 해상도에 사용자 렌더 스케일(`gv_renderScale`, 옵션 메뉴 graphics.renderScale)을 곱합니다.
              * @details Present 가 출력 크기로 선형 업샘플한다. 렌더 텍스처 뷰는 자기 크기가 데이터라 곱하지 않고, 정수 업스케일 뷰는 배율을 보지 않는다.
-             *          자동 렌더 배율(`RenderScaleAdjuster`)은 풀이 아니라 그리는 사각형만 줄인다(`RenderViewSettings::_rectScale` — 풀을 다시 만들지 않는다).
+             *          자동 렌더 배율(`DynamicResolutionController`)은 풀이 아니라 그리는 사각형만 줄인다(`RenderViewSettings::_rectScale` — 풀을 다시 만들지 않는다).
              */
             static float32 applyScreenRenderScale( float32 cameraScale )
             {
@@ -99,7 +99,7 @@ namespace sw
              * @brief Present 업샘플이 없는 뷰(렌더 텍스처 · 호스트 타깃)의 카메라 출력 배율이 1 인지 봅니다. 아니면 오류를 남기고 false 를 돌려준다.
              * @details 풀만 작아지고 이미지는 타깃 크기로 늘어나므로 조용히 1 로 바꾸지 않고 그 뷰를 거절한다(데이터 오류를 드러낸다).
              */
-            static bool hasUnitResolutionScale( const CameraComponent& camera, string_view viewKind )
+            static bool validateUnitResolutionScale( const CameraComponent& camera, string_view viewKind )
             {
                 const float32 scale = camera.getRenderOutput()._resolutionScale;
                 if ( MathUtil::abs( scale - 1.0f ) <= MathUtil::kLooseEpsilon )
@@ -167,15 +167,12 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     RenderViewSettings RenderViewCollector::makeMainSettings( CameraComponent* pMainCamera, float32 autoScale )
     {
         if ( pMainCamera == nullptr )
             return RenderViewSettings{};
-        RenderViewSettings settings = RenderViewCollectorInternal::makeSettings( *pMainCamera );
+        RenderViewSettings settings = RenderViewCollectorInternal::consumeViewSettings( *pMainCamera );
         settings._resolutionScale   = RenderViewCollectorInternal::applyScreenRenderScale( pMainCamera->getRenderOutput()._resolutionScale );
         settings._rectScale         = autoScale;
         return settings;
@@ -222,12 +219,12 @@ namespace sw
             if ( output._target == CameraOutputTarget::MainView )
                 continue;
             RenderViewRequest request;
-            request._settings = RenderViewCollectorInternal::makeSettings( *pCamera );
+            request._settings = RenderViewCollectorInternal::consumeViewSettings( *pCamera );
             if ( output._target == CameraOutputTarget::RenderTexture )
             {
                 if ( output._renderTexture.empty() )
                     continue;
-                if ( RenderViewCollectorInternal::hasUnitResolutionScale( *pCamera, "render texture" ) == false )
+                if ( RenderViewCollectorInternal::validateUnitResolutionScale( *pCamera, "render texture" ) == false )
                     continue;
                 request._outputKind            = RenderViewOutputKind::RenderTexture;
                 request._renderTexture         = output._renderTexture;
@@ -255,8 +252,8 @@ namespace sw
             candidate._viewID                         = request._viewID;
             candidate._updateRate                     = MathUtil::max( 0.0f, output._updateRate );
             candidate._pixelCount                     = FrameRendererUtil::computeViewPoolExtent( static_cast<float32>( request._outputWidth ), request._settings._resolutionScale, zoom ) *
-                                    FrameRendererUtil::computeViewPoolExtent( static_cast<float32>( request._outputHeight ), request._settings._resolutionScale, zoom );
-            candidate._bBudgeted = request._outputKind == RenderViewOutputKind::RenderTexture ? SW_TRUE : SW_FALSE;
+                                                        FrameRendererUtil::computeViewPoolExtent( static_cast<float32>( request._outputHeight ), request._settings._resolutionScale, zoom );
+            candidate._bBudgeted                      = request._outputKind == RenderViewOutputKind::RenderTexture ? SW_TRUE : SW_FALSE;
             listCameraOutput.push_back( &output );
             outListView.push_back( std::move( request ) );
         }
@@ -268,7 +265,7 @@ namespace sw
         // 보임을 재는 후보가 없으면(모니터 없는 카메라만) 화면 목록을 짓지 않는다 — 프레임마다 힙을 잡지 않게 한다.
         vector<LODView> listVisibilityView;
         const bool      bAnyVisibilityObject = ContainerUtil::containsIf( listCameraOutput, []( const CameraRenderOutput* pOutput )
-             { return pOutput->_visibilityObject.isValid(); } );
+        { return pOutput->_visibilityObject.isValid(); } );
         if ( bAnyVisibilityObject )
         {
             listVisibilityView.reserve( outListView.size() + 1 );
@@ -296,9 +293,9 @@ namespace sw
         vector<uint8>& listRender = scheduler._listScratchRender;
         listListed.assign( candidateCount, SW_FALSE );
         listRender.assign( candidateCount, SW_FALSE );
-        (void)scheduler.schedule( now, listCandidate.data(), candidateCount, maxExtraViewCount, budget, listListed.data(), listRender.data() );
-        // 자리를 얻지 못한 뷰는 목록에서 뺀다(렌더러는 자리 수만큼만 뷰 자원을 둔다). 남은 순서는 등록 순서 그대로다.
         RenderViewCollectResult result;
+        result._drawnCount = scheduler.schedule( now, listCandidate.data(), candidateCount, maxExtraViewCount, budget, listListed.data(), listRender.data() );
+        // 자리를 얻지 못한 뷰는 목록에서 뺀다(렌더러는 자리 수만큼만 뷰 자원을 둔다). 남은 순서는 등록 순서 그대로다.
         result._hiddenCount = hiddenViewCount;
         uint32 keptCount    = 0;
         for ( uint32 index = 0; index < candidateCount; ++index )
@@ -321,10 +318,10 @@ namespace sw
     {
         if ( target.isValid() == false )
             return;
-        if ( RenderViewCollectorInternal::hasUnitResolutionScale( camera, "host target" ) == false )
+        if ( RenderViewCollectorInternal::validateUnitResolutionScale( camera, "host target" ) == false )
             return;
         RenderViewRequest request;
-        request._settings             = RenderViewCollectorInternal::makeSettings( camera );
+        request._settings             = RenderViewCollectorInternal::consumeViewSettings( camera );
         request._settings._screenRect = float4{ 0.0f, 0.0f, 1.0f, 1.0f };
         request._settings._viewMode   = viewMode;
         request._outputKind           = RenderViewOutputKind::ViewportTarget;

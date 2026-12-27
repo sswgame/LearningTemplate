@@ -25,7 +25,12 @@
 
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
 
+#include "Game/Framework/Kits/Genre/Simulation/ThemePark/ParkExhibit.h"
+#include "Game/Framework/Kits/Genre/Simulation/ThemePark/ParkStaff.h"
 #include "Game/Framework/Runtime/Character/Navigation/GridPathfinder.h"
+#include "Game/Framework/Runtime/Gameplay/Needs/NeedCatalog.h"
+#include "Game/Framework/Runtime/Gameplay/Needs/NeedSet.h"
+#include "Game/Framework/Runtime/Gameplay/Needs/VisitorPatience.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 
@@ -35,7 +40,7 @@ namespace sw
     class LandRegistry;
     struct ParkStepTag;
     /** @brief 테마파크 시뮬레이션의 고정 걸음 수입니다. */
-    using ParkStep = StepCount<ParkStepTag>;
+    using ParkStepCount = StepCount<ParkStepTag>;
 
     class Archive;
     class NavGrid;
@@ -92,13 +97,20 @@ namespace sw
         Countdown _repairTimer{}; ///< 고장 난 놀이기구가 다시 돌기까지 남은 시간(정비 중이 아니면 꺼져 있다)
         PROPERTY()
         uint32 _breakdownCount{ 0 };
+        PROPERTY( Min = 0 )
+        float32 _sinceInspection{ 0.0f }; ///< 마지막 점검(또는 수리) 뒤 지난 시간(s)
+        PROPERTY( Min = 0, Max = 1 )
+        uint8 _bMechanicArrived{ SW_FALSE }; ///< 이번 고장에 정비공이 손을 댔다
+        PROPERTY( Min = 0, Max = 1 )
+        uint8 _bExhibit{ SW_FALSE }; ///< 동물 우리의 관람 줄이다(`ParkExhibit` 가 하나 따른다)
+        PROPERTY( Min = 0, Max = 1 )
+        uint8 _bAnimalLoose{ SW_FALSE }; ///< 우리의 동물이 탈출해 있다
 
         bool isBroken() const { return _repairTimer.isActive(); }
+        /** @brief 손님을 태우지 않는 상태(닫힘 · 고장 · 탈출)입니다. */
+        bool isStopped() const { return _bOpen == SW_FALSE || isBroken() || _bAnimalLoose != SW_FALSE; }
     };
-} // namespace sw
 
-namespace sw
-{
     // ------------------------------------------------------------------------------
     // 2) 손님
     // ------------------------------------------------------------------------------
@@ -110,7 +122,7 @@ namespace sw
         Queuing,     ///< 줄 서 있다
         Riding,      ///< 타고 있다
         Leaving,     ///< 정문으로 걷는다
-        Left         ///< 공원을 떠났다(다음 갱신에 목록에서 빠진다)
+        Left,        ///< 공원을 떠났다(다음 갱신에 목록에서 빠진다)
     };
 
     /** @brief 손님의 마지막 생각입니다. 롤러코스터 타이쿤의 "생각" 말풍선에 해당하며, 게임이 세어서 보여 줍니다. */
@@ -127,7 +139,10 @@ namespace sw
         Tired,         ///< 지쳤다
         OutOfCash,     ///< 돈이 없다
         NothingToRide, ///< 탈 것이 없다
-        Count
+        DirtyPaths,    ///< 길이 더럽다
+        Accident,      ///< 사고를 당했다
+        AnimalLoose,   ///< 동물이 탈출했다
+        Count,
     };
 
     /** @brief 손님 한 명입니다. */
@@ -152,12 +167,9 @@ namespace sw
         int32 _targetRideIndex{ constant::invalid_index::kInt32 }; ///< 걷거나 줄 선 놀이기구이다(없으면 -1)
         PROPERTY()
         uint32 _rideCount{ 0 };
-        PROPERTY( Min = 0, Max = 1 )
-        float32 _happiness{ 0.7f }; ///< 0..1 범위
-        PROPERTY( Min = 0, Max = 1 )
-        float32 _nausea{ 0.0f }; ///< 0..1 범위
-        PROPERTY( Min = 0, Max = 1 )
-        float32 _energy{ 1.0f }; ///< 0..1 범위이며 다 떨어지면 집에 간다
+        /** @brief 기분 · 멀미 · 기력(모두 0..1)입니다. 정의 표는 시뮬레이션이 설정에서 세우며, 기력이 다 떨어지면 집에 간다. */
+        PROPERTY()
+        NeedSet _needs{};
         PROPERTY()
         float32 _minIntensity{ 1.0f }; ///< 이보다 약하면 시시하다고 느낀다
         PROPERTY( Min = "_minIntensity" )
@@ -168,17 +180,33 @@ namespace sw
         Countdown _walkTimer{}; ///< 걷기가 끝나기까지 남은 시간
         PROPERTY( Units = s )
         Duration _walkDuration{ Duration::fromSeconds( 1 ) }; ///< 이번 다리를 걷는 길이(진행률의 분모)
-        PROPERTY( Min = 0 )
-        float32 _queueTime{ 0.0f }; ///< 이번 줄에서 기다린 시간
+        PROPERTY()
+        VisitorPatience _queueWait{}; ///< 이번 줄에서 기다린 시간
         PROPERTY()
         ParkGuestState _state{ ParkGuestState::Walking };
         PROPERTY()
         ParkGuestThought _thought{ ParkGuestThought::None };
-    };
-} // namespace sw
 
-namespace sw
-{
+        static const hashed_string& getHappinessName()
+        {
+            static const hashed_string kName( "happiness" );
+            return kName;
+        }
+        static const hashed_string& getNauseaName()
+        {
+            static const hashed_string kName( "nausea" );
+            return kName;
+        }
+        static const hashed_string& getEnergyName()
+        {
+            static const hashed_string kName( "energy" );
+            return kName;
+        }
+        float32 getHappiness() const { return _needs.getValue( getHappinessName() ); }
+        float32 getNausea() const { return _needs.getValue( getNauseaName() ); }
+        float32 getEnergy() const { return _needs.getValue( getEnergyName() ); }
+    };
+
     // ------------------------------------------------------------------------------
     // 3) 설정과 시뮬레이션
     // ------------------------------------------------------------------------------
@@ -306,11 +334,57 @@ namespace sw
         Duration _rideRepairTime{ Duration::fromSeconds( 60 ) };
         PROPERTY( Min = 0 )
         int32 _rideRepairCost{ 0 }; ///< 고장 한 번에 드는 정비비
+        // ---- 직원 · 청소. 쓰레기 확률 0 은 길이 더러워지지 않는다 ----
+        PROPERTY( Min = 0.0, Max = 1.0 )
+        float32 _litterChance{ 0.0f }; ///< 놀이기구에서 내릴 때 쓰레기를 버릴 확률(멀미 난 손님은 반드시 더럽힌다)
+        PROPERTY( Min = 0.0 )
+        float32 _litterRadius{ 4.0f }; ///< 손님이 쓰레기를 알아채는 거리(m)
+        PROPERTY( Min = 0.0 )
+        float32 _litterUnhappiness{ 0.03f };
+        PROPERTY( Min = 0.0 )
+        float32 _ratingPerLitter{ 2.0f };
+        PROPERTY( Min = 0.01 )
+        float32 _staffSpeed{ 3.0f }; ///< m/s
+        PROPERTY( Min = 0 )
+        int32 _staffWagePerMinute{ 6 };
+        PROPERTY( Min = 0 )
+        int32 _maxStaff{ 16 };
+        PROPERTY( Min = 0.0, Max = 1.0 )
+        float32 _mechanicRepairScale{ 0.25f }; ///< 정비공이 닿으면 남은 수리 시간에 곱한다
+        PROPERTY( Min = 0.0 )
+        float32 _entertainRadius{ 8.0f };
+        PROPERTY( Min = 0.0 )
+        float32 _entertainPerSecond{ 0.004f };
+        // ---- 사고. 점검 주기를 넘긴 놀이기구만 태울 때 사고가 난다(주기 0 은 사고가 없다) ----
+        PROPERTY( Min = 0.0, Units = s )
+        Duration _inspectionInterval{ Duration::zero() };
+        PROPERTY( Min = 0.0, Max = 1.0 )
+        float32 _accidentChance{ 0.0f };
+        PROPERTY( Min = 0 )
+        int32 _accidentRatingPenalty{ 200 };
+        PROPERTY( Min = 0.0 )
+        float32 _accidentPenaltyRecovery{ 1.0f }; ///< 초당 되돌아오는 평가
+        // ---- 동물 우리(번식 · 탈출 시간 0 은 일어나지 않는다) ----
+        PROPERTY( Min = 0.0 )
+        float32 _welfareRate{ 0.02f }; ///< 행복이 적합도로 다가가는 빠르기(1/s)
+        PROPERTY( Min = 0.0, Max = 1.0 )
+        float32 _breedHappiness{ 0.75f };
+        PROPERTY( Min = 0.0, Units = s )
+        Duration _breedTime{ Duration::fromSeconds( 300 ) };
+        PROPERTY( Min = 0.0, Max = 1.0 )
+        float32 _escapeHappiness{ 0.4f };
+        PROPERTY( Min = 0.0, Units = s )
+        Duration _escapeTime{ Duration::fromSeconds( 120 ) };
+        PROPERTY( Min = 0.0, Units = s )
+        Duration _escapeReturnTime{ Duration::fromSeconds( 180 ) }; ///< 사육사가 못 잡아도 돌아오는 시간
+        PROPERTY( Min = 0.0 )
+        float32 _escapeScareRadius{ 30.0f };
+        PROPERTY( Min = 0.0 )
+        float32 _keeperCarePerSecond{ 0.02f };
+        PROPERTY( Min = 0 )
+        int32 _habitatImproveCost{ 200 }; ///< 우리 구성 한 단계 고치는 값
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class ThemeParkSimulation
      * @brief 공원 하나를 시뮬레이션합니다. 놀이기구, 손님, 돈, 평가를 시간에 따라 진행합니다.
@@ -330,6 +404,7 @@ namespace sw
         REFLECT_BODY();
 
         static constexpr int32 kMaxParkRating = 999; ///< 공원 평가의 위 끝(상태 읽기가 검사하는 범위)
+        static constexpr int32 kMaxLitter     = 200; ///< 길에 남는 쓰레기의 상한
 
         ThemeParkSimulation();
 
@@ -362,6 +437,13 @@ namespace sw
         /** @brief 손님 하나를 정문에 바로 들입니다(테스트와 이벤트용). 입장료를 받으며, 정원이 찼으면 false 를 반환합니다. */
         [[nodiscard]] bool admitGuest( int32 cash, float32 minIntensity, float32 maxIntensity, float32 nauseaTolerance );
 
+        /** @brief 직원을 정문에 고용합니다. 급여는 분당 나갑니다. 상한(`_maxStaff`)이면 false 입니다. */
+        [[nodiscard]] bool hireStaff( ParkStaffRole role );
+        /** @brief 동물 우리(관람 줄은 @p ride)를 짓습니다. 실패 조건과 반환 값은 `buildRide` 와 같습니다. 흥분 평가는 동물의 행복 · 수로 정해집니다. */
+        int32 buildExhibit( const ParkRide& ride, const ParkExhibit& exhibit, int32 buildCost );
+        /** @brief 우리 구성에서 좋아하는 값과 가장 먼 것을 한 단계 다가가게 고칩니다. 우리가 아니거나, 이미 맞거나, 돈이 없으면 false 입니다. */
+        [[nodiscard]] bool improveHabitat( int32 rideIndex );
+
         /**
          * @brief 코스터 테스트 운행 결과로 놀이기구를 만듭니다. 한 번 도는 시간은 한 바퀴 시간 + @p loadTimeSeconds 입니다.
          * @details 한 바퀴를 못 도는 코스터(`_bCompleted` 가 아님)는 흥분이 0 이라 아무도 타려 하지 않는다. 타이쿤과 같다.
@@ -370,9 +452,20 @@ namespace sw
         /** @brief 손님이 생각하는 놀이기구 가치(적정 탑승료)를 반환합니다. 흥분 x 2 입니다. */
         static float32 computeRideValue( const ParkRide& ride );
 
-        int32                    getParkRating() const { return _parkRating; }
-        const vector<ParkRide>&  getRides() const { return _listRide; }
-        const vector<ParkGuest>& getGuests() const { return _listGuest; }
+        int32                      getParkRating() const { return _parkRating; }
+        const vector<ParkRide>&    getRides() const { return _listRide; }
+        const vector<ParkGuest>&   getGuests() const { return _listGuest; }
+        const vector<ParkStaff>&   getStaff() const { return _listStaff; }
+        const vector<float3>&      getLitter() const { return _listLitter; }
+        const vector<ParkExhibit>& getExhibits() const { return _listExhibit; }
+        const ParkExhibit*         findExhibit( int32 rideIndex ) const;
+        const ParkGuest*           findGuestByID( uint32 guestID ) const;
+        uint32                     getLitterCleanedCount() const { return _litterCleaned; }
+        uint32                     getAccidentCount() const { return _accidentCount; }
+        uint32                     getEscapeCount() const { return _escapeCount; }
+        uint32                     getBirthCount() const { return _birthCount; }
+        /** @brief 정비공이 닿아 앞당긴 수리 수입니다(시간이 지나 저절로 끝난 수리는 세지 않는다). */
+        uint32 getMechanicRepairCount() const { return _mechanicRepairCount; }
         /** @brief 공원 안의 손님 수를 반환합니다(떠나는 중인 손님은 포함하고, 떠난 손님은 제외합니다). */
         uint32  getGuestCount() const;
         uint32  getTotalVisitorCount() const { return _totalVisitorCount; }
@@ -410,17 +503,61 @@ namespace sw
         ParkGuest* findGuest( uint32 guestID );
         float32    nextRandom() { return _random.nextFloat(); }
 
+        // ---- 운영 ----
+        static float32 computeExhibitExcitement( const ParkExhibit& exhibit );
+        void           updateStaff( float32 deltaTime );
+        /** @brief 같은 일을 하는 다른 직원이 이번 걸음에 맡지 않은 놀이기구인지 봅니다(직원마다 다른 대상으로 간다). */
+        [[nodiscard]] bool isRideFree( size_t rideIndex, ParkStaffRole role ) const;
+        void               claimRide( size_t rideIndex, ParkStaffRole role );
+        void               cleanLitter( ParkStaff& inoutStaff, float32 deltaTime );
+        void               serviceRide( ParkStaff& inoutStaff, float32 deltaTime );
+        void               entertainQueue( ParkStaff& inoutStaff, float32 deltaTime );
+        void               tendExhibit( ParkStaff& inoutStaff, float32 deltaTime );
+        /** @brief @p target 으로 걷습니다. 닿았으면 true 입니다. */
+        [[nodiscard]] bool walkStaff( ParkStaff& inoutStaff, const float3& target, float32 deltaTime );
+        void               updateExhibits( float32 deltaTime );
+        void               releaseAnimal( ParkExhibit& inoutExhibit );
+        void               recaptureAnimal( ParkExhibit& inoutExhibit );
+        void               dropLitter( const float3& position );
+        void               crashRide( ParkRide& inoutRide );
+        /** @brief 줄 선 손님을 줄에서 내보내 다른 것을 고르게 합니다. */
+        void scatterQueue( ParkRide& inoutRide );
+
     private:
         PROPERTY( CustomState )
         ThemeParkRules _settings; ///< `initialize` 가 넣는 설정이다. 손 본문은 바꿀 수 있는 입장료 칸 하나만 싣는다
+        PROPERTY( Transient )
+        NeedCatalog _needCatalog; ///< 손님 수치 정의. `initialize` 가 설정에서 세운다
         PROPERTY( RuntimeState )
         vector<ParkRide> _listRide{};
         PROPERTY( RuntimeState )
         vector<ParkGuest> _listGuest{};
+        PROPERTY( RuntimeState )
+        vector<ParkStaff> _listStaff{};
+        PROPERTY( RuntimeState )
+        vector<float3> _listLitter{};
+        PROPERTY( RuntimeState )
+        vector<ParkExhibit> _listExhibit{};
+        PROPERTY( Transient )
+        vector<uint8> _listLitterClaim{}; ///< `_listLitter` 와 같은 번호 — 이번 걸음에 맡은 청소부가 있으면 SW_TRUE. `updateStaff` 가 걸음마다 비운다
+        PROPERTY( Transient )
+        vector<uint8> _listRideClaim{}; ///< `_listRide` 와 같은 번호 — 이번 걸음에 맡은 직원의 일(`ParkStaffRole`)마다 한 비트. `updateStaff` 가 걸음마다 비운다
+        PROPERTY( RuntimeState, Min = 0 )
+        float32 _accidentPenalty{ 0.0f }; ///< 사고가 깎고 있는 평가(시간이 지나며 돌아온다)
+        PROPERTY( RuntimeState )
+        uint32 _litterCleaned{ 0 };
+        PROPERTY( RuntimeState )
+        uint32 _accidentCount{ 0 };
+        PROPERTY( RuntimeState )
+        uint32 _escapeCount{ 0 };
+        PROPERTY( RuntimeState )
+        uint32 _birthCount{ 0 };
+        PROPERTY( RuntimeState )
+        uint32 _mechanicRepairCount{ 0 };
         PROPERTY( CustomState )
         RateAccumulator _arrival; ///< 손님 도착(명). 공원이 차면 1 위로 쌓여 상태 코덱(1 미만만 받는다) 대신 손 본문이 싣는다
         PROPERTY( RuntimeState )
-        ParkStep       _stepCount{}; ///< 공원을 연 뒤 돈 고정 걸음 수
+        ParkStepCount  _stepCount{}; ///< 공원을 연 뒤 돈 고정 걸음 수
         Wallet*        _pWallet;     ///< 빌린 지갑(공원 돈 — `initialize` 뒤 늘 있다)
         LandRegistry*  _pLand;       ///< 빌린 공유 땅(없으면 단독 동작)
         const NavGrid* _pWalkGrid;   ///< 빌린 걷기 격자(`initialize` 뒤 늘 있다)

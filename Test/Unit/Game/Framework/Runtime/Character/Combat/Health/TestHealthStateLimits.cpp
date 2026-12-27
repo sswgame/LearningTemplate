@@ -8,7 +8,6 @@
 #include "Framework/TestCaseRegistration.h"
 
 #include <cmath>
-#include <cstring>
 #include <limits>
 
 SW_TEST_FILE_BEGIN( TestHealthStateLimits )
@@ -44,6 +43,47 @@ SW_TEST_CASE( HealthStateLimitsTest, VitalityRefusesHealthAboveItsMaximum )
     SW_REQUIRE_TRUE( shieldLowered.initialize( noShield ) );
     sw::Archive readingShield( archive.getData(), archive.getSize() );
     SW_EXPECT_FALSE( shieldLowered.readState( readingShield ) );
+}
+
+// 결함: 설정을 받은 적 없는 체력 · 게이지(목록을 읽으며 새로 만든 원소, 새로 만든 판의 보스 체력)가 기본 설정의 상한으로 읽기를 거절해, 기본값보다 큰 체력을 가진 상태를 읽지 못했다.
+// 상한은 주인이 읽은 뒤 거는 `replaceSettings` 가 본다.
+SW_TEST_CASE( HealthStateLimitsTest, StateReadBeforeSettingsIsCheckedWhenTheSettingsArrive )
+{
+    SW_EXPECT_LOG( "HealthStateMachine.RestoredStateAboveSettings" );
+    SW_EXPECT_LOG( "RegenGauge.RestoredStateAboveSettings" );
+    sw::HealthRules settings;
+    settings._maxHealth = 5000.0f; // 기본 설정보다 크다
+    sw::HealthStateMachine written;
+    SW_REQUIRE_TRUE( written.initialize( settings ) );
+    SW_REQUIRE_TRUE( written.getHealth() > sw::HealthRules{}._maxHealth );
+    sw::Archive archive;
+    written.writeState( archive );
+
+    sw::HealthStateMachine fresh;
+    sw::Archive            reading( archive.getData(), archive.getSize() );
+    SW_REQUIRE_TRUE( fresh.readState( reading ) );
+    sw::HealthRules smaller = settings;
+    smaller._maxHealth      = 50.0f;
+    SW_EXPECT_FALSE( fresh.replaceSettings( smaller ) );
+    SW_EXPECT_TRUE( fresh.replaceSettings( settings ) );
+    SW_EXPECT_EQUAL( fresh.getHealth(), 5000.0f );
+
+    sw::RegenGaugeRules gaugeSettings;
+    gaugeSettings._max = 500.0f;
+    sw::RegenGauge writtenGauge;
+    SW_REQUIRE_TRUE( writtenGauge.initialize( gaugeSettings ) );
+    SW_REQUIRE_TRUE( writtenGauge.getValue() > sw::RegenGaugeRules{}._max );
+    sw::Archive gaugeArchive;
+    writtenGauge.writeState( gaugeArchive );
+
+    sw::RegenGauge freshGauge;
+    sw::Archive    readingGauge( gaugeArchive.getData(), gaugeArchive.getSize() );
+    SW_REQUIRE_TRUE( freshGauge.readState( readingGauge ) );
+    sw::RegenGaugeRules smallerGauge = gaugeSettings;
+    smallerGauge._max                = 50.0f;
+    SW_EXPECT_FALSE( freshGauge.replaceSettings( smallerGauge ) );
+    SW_EXPECT_TRUE( freshGauge.replaceSettings( gaugeSettings ) );
+    SW_EXPECT_EQUAL( freshGauge.getValue(), 500.0f );
 }
 
 // 결함: 음수를 0 으로 자르던 `max( 0, amount )` 가 NaN 을 그대로 넘겨 체력 · 실드가 NaN 이 되고(다시는 죽지 않는다), `heal( NaN )` 은 `amount <= 0` 을 지나 가득 채웠다.
@@ -122,13 +162,13 @@ SW_TEST_CASE( HealthStateLimitsTest, GaugeRefusesNegativeRegenScale )
     sw::vector<uint8> listByte( one.getData(), one.getData() + one.getSize() );
     uint8             arrOne[sizeof( float32 )]; // 상태 바이트끼리 견준다
     uint8             arrNextOne[sizeof( float32 )];
-    std::memcpy( arrOne, &kOne, sizeof( arrOne ) );
-    std::memcpy( arrNextOne, &kNextOne, sizeof( arrNextOne ) );
+    sw::Memory::copy( arrOne, &kOne, sizeof( arrOne ) );
+    sw::Memory::copy( arrNextOne, &kNextOne, sizeof( arrNextOne ) );
     size_t scaleOffset = listByte.size();
     for ( size_t offset = 0; offset + sizeof( float32 ) <= listByte.size(); ++offset )
     {
-        const bool bOne  = std::memcmp( one.getData() + offset, arrOne, sizeof( arrOne ) ) == 0;
-        const bool bNext = std::memcmp( next.getData() + offset, arrNextOne, sizeof( arrNextOne ) ) == 0;
+        const bool bOne  = sw::Memory::compare( one.getData() + offset, arrOne, sizeof( arrOne ) ) == 0;
+        const bool bNext = sw::Memory::compare( next.getData() + offset, arrNextOne, sizeof( arrNextOne ) ) == 0;
         if ( bOne && bNext )
         {
             scaleOffset = offset;
@@ -137,7 +177,7 @@ SW_TEST_CASE( HealthStateLimitsTest, GaugeRefusesNegativeRegenScale )
     }
     SW_REQUIRE_TRUE( scaleOffset < listByte.size() );
     const float32 kNegative = -1.0f;
-    std::memcpy( listByte.data() + scaleOffset, &kNegative, sizeof( float32 ) );
+    sw::Memory::copy( listByte.data() + scaleOffset, &kNegative, sizeof( float32 ) );
 
     gauge.setRegenScale( kOne );
     sw::Archive reading( listByte.data(), listByte.size() );

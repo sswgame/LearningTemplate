@@ -122,13 +122,18 @@ namespace sw
         void flushShaderSlots( RHIBindPoint point );
         /** @brief t 슬롯 하나를 그래픽스 스테이지에 겁니다(nullptr 이면 뗀다). 버퍼 칸은 VS · PS · HS · DS, 텍스처 칸은 PS 와 정점 쪽이 읽는 칸만 VS · HS · DS 다. */
         void setGraphicsShaderResource( uint32 slot, ID3D11ShaderResourceView* pSRV );
-        /** @brief u 슬롯 하나를 픽셀 단계에 겁니다(nullptr 이면 뗀다). */
-        void setGraphicsUnorderedAccess( uint32 slot, ID3D11UnorderedAccessView* pUAV );
+        /**
+         * @brief u 슬롯 하나를 그래픽스 단계(OM)에 겁니다(nullptr 이면 뗀다). @p buffer 는 그 UAV 의 버퍼(텍스처 UAV 면 0)이고, CS 칸에 남아 있으면 먼저 뗀다.
+         * @details 메시지 링은 기능 수준 11_1 이상이면 렌더 타깃 칸 뒤의 레지스터에 건다(`shaderslot::kGPUMessageUAVBehindTargets`).
+         */
+        void setGraphicsUnorderedAccess( uint32 slot, ID3D11UnorderedAccessView* pUAV, RHIBufferHandle buffer );
+        /** @brief @p buffer 가 걸린 CS UAV 칸을 모두 뗍니다. 걸린 채로 적힌 칸은 다음 디스패치가 다시 건다. */
+        void releaseComputeUAV( RHIBufferHandle buffer );
         /**
          * @brief u 슬롯 하나를 컴퓨트 단계에 겁니다(nullptr 이면 뗀다). @p buffer 는 그 UAV 의 버퍼(텍스처 UAV 면 0)입니다.
          * @details 같은 버퍼가 다른 CS 칸에 남아 있으면 먼저 떼고 그림자를 맞춘다. @p pendingMask(이번 flush 가 낼 칸)에 든 칸이면 한 디스패치가 한 버퍼를 두 칸에 건 것이라 오류로 알린다.
          */
-        void setComputeUnorderedAccess( uint32 slot, ID3D11UnorderedAccessView* pUAV, RHIBufferHandle buffer, uint64 pendingMask );
+        void setComputeUnorderedAccess( uint32 slot, ID3D11UnorderedAccessView* pUAV, RHIBufferHandle buffer, const RHIShaderSlots::Mask& pendingMask );
         /** @brief 디스패치 직전에 컴퓨트 PSO · 슬롯 · 루트 상수를 겁니다. 등록된 컴퓨트 PSO 가 없으면 오류로 멈춥니다(드로우의 그래픽스 PSO 와 같은 계약 — 다섯 백엔드가 같습니다). */
         void bindComputePipelineForDispatch();
         /** @brief 즉시 컨텍스트를 바깥 코드가 만졌으면 그림자를 버립니다(`D3D11RHIDevice::_nativeContextSerial`). */

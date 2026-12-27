@@ -62,10 +62,7 @@ namespace sw
         PROPERTY( Required, Min = 0.0 )
         float32 _multiplier{ 1.0f };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 원소 반응(`<Reaction aura trigger id multiplier status/>`)입니다. 붙어 있는 속성에 다른 속성이 닿으면 일어납니다(순서를 가린다 — 증발 2 배와 1.5 배). */
     REFLECT()
     struct SW_GAME_API ElementReactionParams
@@ -83,10 +80,7 @@ namespace sw
         PROPERTY( Min = 0.0 )
         float32 _multiplier{ 1.0f }; ///< 방아쇠 피해에 곱한다
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 속성 피해 한 번의 반응 결과입니다. */
     struct ElementReactionResult
     {
@@ -94,10 +88,7 @@ namespace sw
         hashed_string _status{};
         float32       _multiplier{ 1.0f };
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class ElementChart
      * @brief `<ElementChart><Element id="Fire"/>...<Rule attack="Water" defend="Fire" multiplier="2"/>...<Status element="Fire" status="Burn" chance="0.1"/></ElementChart>`
@@ -113,7 +104,7 @@ namespace sw
             { ".elementchart.xml", AssetSuffixRole::Plain },
         };
         /** @brief 이 에셋 종류입니다(등록은 `ElementChart.cpp` 의 줄이 로더를 더한다). */
-        static constexpr AssetTypeDef kAssetType{ "ElementChart", kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} };
+        static constexpr AssetTypeDesc kAssetType{ "ElementChart", kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} };
 
         ElementChart();
 

@@ -30,7 +30,7 @@ namespace sw::editor
         struct TileMapViewModelInternal
         {
             /** @brief 0..1 틴트를 바이트로 반올림합니다. 내리면 스포이트로 집어 칠할 때마다 값이 한 단계씩 줄어든다. */
-            [[nodiscard]] static bool isSameVisual( const TileMapXMLData::Visual& first, const TileMapXMLData::Visual& second )
+            [[nodiscard]] static bool isSameVisual( const TileMapData::Visual& first, const TileMapData::Visual& second )
             {
                 return first._height == second._height && first._atlasID == second._atlasID && first._tintR == second._tintR && first._tintG == second._tintG && first._tintB == second._tintB;
             }
@@ -109,7 +109,7 @@ namespace sw::editor
         (void)resize( kNewMapSide, kNewMapSide ); // 상한 안이다
     }
 
-    ToolAssetLoadResult TileMapViewModel::readDocument( string_view path, TileMapXMLData& outStaged, string& outStatus ) const
+    ToolAssetLoadResult TileMapViewModel::readDocument( string_view path, TileMapData& outStaged, string& outStatus ) const
     {
         // 경로가 없으면 새 맵(기본 8x8)이다. 패널은 연 문서의 경로를 넘긴다(Load 단추는 경로 칸을 열기 길로 넘긴다).
         if ( path.empty() )
@@ -123,7 +123,7 @@ namespace sw::editor
         return result;
     }
 
-    void TileMapViewModel::applyDocument( string_view path, TileMapXMLData&& staged, ToolAssetLoadResult /*result*/ ) noexcept
+    void TileMapViewModel::applyDocument( string_view path, TileMapData&& staged, ToolAssetLoadResult /*result*/ ) noexcept
     {
         applyMapData( staged );
         _pathBuffer = path; // 없는 파일(`Missing`)도 그 자리가 새 맵의 저장 자리다. 빈 경로의 새 맵은 저장 자리가 없다
@@ -143,7 +143,7 @@ namespace sw::editor
 
     bool TileMapViewModel::applyText( string_view text )
     {
-        TileMapXMLData restored;
+        TileMapData restored;
         if ( text.empty() == false && restored.loadFromDetachedText( text ) == false )
         {
             SW_LOG_WARNING_ID( "TileMapViewModel.TileMapUndoSnapshot", "Tile map undo snapshot could not be read - the map is left as it was" );
@@ -275,15 +275,15 @@ namespace sw::editor
             {
                 for ( size_t cellIndex = 0; cellIndex < cellCount; ++cellIndex )
                 {
-                    const TileMapXMLData::Visual& visual = _map._listVisual[cellIndex];
-                    outListValue[cellIndex]              = ( static_cast<uint64>( visual._height ) << 32 ) | ( static_cast<uint64>( visual._atlasID ) << 24 ) |
-                                              ( static_cast<uint64>( visual._tintR ) << 16 ) | ( static_cast<uint64>( visual._tintG ) << 8 ) | visual._tintB;
+                    const TileMapData::Visual& visual = _map._listVisual[cellIndex];
+                    outListValue[cellIndex]           = ( static_cast<uint64>( visual._height ) << 32 ) | ( static_cast<uint64>( visual._atlasID ) << 24 ) |
+                                                        ( static_cast<uint64>( visual._tintR ) << 16 ) | ( static_cast<uint64>( visual._tintG ) << 8 ) | visual._tintB;
                 }
                 break;
             }
             case PaintLayer::Warp:
             {
-                for ( const TileMapXMLData::Warp& warp : _map._listWarp )
+                for ( const TileMapData::Warp& warp : _map._listWarp )
                 {
                     if ( isInBounds( warp._tileX, warp._tileY ) )
                         outListValue[getIndexOf( warp._tileX, warp._tileY )] = 1;
@@ -329,19 +329,19 @@ namespace sw::editor
         {
             case PaintLayer::Visual:
             {
-                const TileMapXMLData::Visual& visual = _map._listVisual[tileIndex];
-                _paintHeight                         = visual._height;
-                _atlasID                             = visual._atlasID;
-                _arrTint[0]                          = unorm8::fromRaw( visual._tintR ).toFloat();
-                _arrTint[1]                          = unorm8::fromRaw( visual._tintG ).toFloat();
-                _arrTint[2]                          = unorm8::fromRaw( visual._tintB ).toFloat();
-                _bErase                              = SW_FALSE;
+                const TileMapData::Visual& visual = _map._listVisual[tileIndex];
+                _paintHeight                      = visual._height;
+                _atlasID                          = visual._atlasID;
+                _arrTint[0]                       = unorm8::fromRaw( visual._tintR ).toFloat();
+                _arrTint[1]                       = unorm8::fromRaw( visual._tintG ).toFloat();
+                _arrTint[2]                       = unorm8::fromRaw( visual._tintB ).toFloat();
+                _bErase                           = SW_FALSE;
                 break;
             }
             case PaintLayer::Warp:
             {
-                const TileMapXMLData::Warp* pWarp = findWarpAt( x, y );
-                _bErase                           = pWarp == nullptr ? SW_TRUE : SW_FALSE;
+                const TileMapData::Warp* pWarp = findWarpAt( x, y );
+                _bErase                        = pWarp == nullptr ? SW_TRUE : SW_FALSE;
                 if ( pWarp != nullptr )
                 {
                     _warpBrush._target = pWarp->_targetMap.c_str();
@@ -367,7 +367,7 @@ namespace sw::editor
             case PaintLayer::Data:
             {
                 int32 value = 0;
-                if ( _map.getCellData( _dataLayerIndex, x, y, value ) )
+                if ( _map.tryGetCellData( _dataLayerIndex, x, y, value ) )
                 {
                     _paintDataValue = value;
                     _bErase         = SW_FALSE;
@@ -442,7 +442,7 @@ namespace sw::editor
     uint32 TileMapViewModel::countDataCells() const
     {
         uint32 count{ 0 };
-        for ( const TileMapXMLData::DataLayer& dataLayer : _map._listDataLayer )
+        for ( const TileMapData::DataLayer& dataLayer : _map._listDataLayer )
         {
             for ( const int32 value : dataLayer._listValue )
             {
@@ -455,12 +455,12 @@ namespace sw::editor
 
     bool TileMapViewModel::resize( int32 width, int32 height )
     {
-        // 크기는 Width/Height 필드에서 그대로 온다. 상한과 그 이유는 `TileMapXMLData::kMaxTileCount` 에 있다.
-        if ( TileMapXMLData::isSizeSupported( width, height ) == false )
+        // 크기는 Width/Height 필드에서 그대로 온다. 상한과 그 이유는 `TileMapData::kMaxTileCount` 에 있다.
+        if ( TileMapData::isSizeSupported( width, height ) == false )
         {
             _status = SW_LOCKEY( "EditorTileMap", "SizeOutOfRange" );
             SW_LOG_WARNING_ID( "TileMapViewModel.TileMapResizeXBeyond", "TileMap resize %#x%# is beyond the supported tile count (%#)",
-                               width, height, TileMapXMLData::kMaxTileCount );
+                               width, height, TileMapData::kMaxTileCount );
             return false;
         }
         _inputWidth  = width;
@@ -468,7 +468,7 @@ namespace sw::editor
         if ( width == _map._width && height == _map._height )
             return false;
 
-        const TileMapXMLData oldMap = _map;
+        const TileMapData oldMap = _map;
         (void)_map.resetTiles( width, height ); // 크기는 위에서 봤다
         const int32 keptWidth  = MathUtil::min( oldMap._width, width );
         const int32 keptHeight = MathUtil::min( oldMap._height, height );
@@ -491,7 +491,7 @@ namespace sw::editor
                     _map._listTileCell[newIndex] = oldMap._listTileCell[oldIndex];
             }
         }
-        for ( const TileMapXMLData::Warp& warp : oldMap._listWarp )
+        for ( const TileMapData::Warp& warp : oldMap._listWarp )
         {
             if ( isInBounds( warp._tileX, warp._tileY ) )
                 _map._listWarp.push_back( warp );
@@ -506,22 +506,22 @@ namespace sw::editor
         return true;
     }
 
-    TileMapXMLData TileMapViewModel::makeNewMap()
+    TileMapData TileMapViewModel::makeNewMap()
     {
-        TileMapXMLData newMap;
+        TileMapData newMap;
         (void)newMap.resetTiles( kNewMapSide, kNewMapSide ); // 상한 안이다
         newMap._name = "Untitled";
         return newMap;
     }
 
-    TileMapXMLData TileMapViewModel::captureMapData() const
+    TileMapData TileMapViewModel::captureMapData() const
     {
-        TileMapXMLData data = _map;
-        data._name          = _nameBuffer.c_str();
+        TileMapData data = _map;
+        data._name       = _nameBuffer.c_str();
         return data;
     }
 
-    void TileMapViewModel::applyMapData( const TileMapXMLData& data )
+    void TileMapViewModel::applyMapData( const TileMapData& data )
     {
         _map = data;
         ++_warpGeneration;
@@ -588,7 +588,7 @@ namespace sw::editor
             case PaintLayer::Visual:
             {
                 // 지우기는 새 칸의 값으로 되돌린다(데이터 레이어의 지우기와 같다). 칸은 0..255 를 적는다고 알리므로 묶는다 - 그대로 자르면 -1 이 255, 300 이 44 가 됐다.
-                TileMapXMLData::Visual visual{};
+                TileMapData::Visual visual{};
                 if ( _bErase == SW_FALSE )
                 {
                     visual._height  = static_cast<uint8>( MathUtil::clamp( _paintHeight, 0, 255 ) );
@@ -618,7 +618,7 @@ namespace sw::editor
                 // 지우기는 그 레이어의 기본값으로 되돌린다(0 이 아니다 — 기본값은 맵 데이터가 정한다).
                 const int32 value = _bErase == SW_TRUE ? _map._listDataLayer[static_cast<size_t>( _dataLayerIndex )]._defaultValue : _paintDataValue;
                 int32       current{ 0 };
-                if ( _map.getCellData( _dataLayerIndex, x, y, current ) && current == value )
+                if ( _map.tryGetCellData( _dataLayerIndex, x, y, current ) && current == value )
                     return false; // 끌어 칠할 때 같은 셀을 프레임마다 되돌리기 기록에 넣지 않는다
                 (void)_map.setCellData( _dataLayerIndex, x, y, value );
                 break;
@@ -677,12 +677,15 @@ namespace sw::editor
                 if ( isInBounds( cell._x, cell._y ) )
                     uniqueErasedCell.insert( getIndexOf( cell._x, cell._y ) );
             }
-            const bool bRemoved = VectorUtil::removeIf( _map._listWarp, [this, &uniqueErasedCell]( const TileMapXMLData::Warp& warp )
+            const bool bRemoved = VectorUtil::removeIf( _map._listWarp, [this, &uniqueErasedCell]( const TileMapData::Warp& warp )
             { return isInBounds( warp._tileX, warp._tileY ) && uniqueErasedCell.count( getIndexOf( warp._tileX, warp._tileY ) ) > 0; } ) > 0;
             if ( bRemoved )
                 ++_warpGeneration; // 뒤 워프의 번호가 당겨진다
             return bRemoved;
         }
+        AssetRef<TileMapData> targetMap;
+        if ( targetMap.assign( target._target ) == false )
+            return false;     // 타일맵이 아니다(오류는 `assign` 이 남긴다). 빈 대상으로 칠하면 같은 맵 워프가 된다
         (void)getWarpIndex(); // 아래 덧붙이기는 색인을 직접 맞춘다(세대를 올리지 않는다). 고쳐 쓰기는 셀 · 순서를 바꾸지 않는다
         vector<uint8>& listWalkable = _map.getFlagLayer( TileFlagLayer::Walkable );
         bool           bEdited      = false;
@@ -697,10 +700,10 @@ namespace sw::editor
             const auto   found      = _mapCellWarp.find( cellKey );
             if ( found == _mapCellWarp.end() )
             {
-                TileMapXMLData::Warp warpItem{};
+                TileMapData::Warp warpItem{};
                 warpItem._tileX       = cell._x;
                 warpItem._tileY       = cell._y;
-                warpItem._targetMap   = target._target.c_str();
+                warpItem._targetMap   = targetMap;
                 warpItem._targetTileX = target._tileX;
                 warpItem._targetTileY = target._tileY;
                 _mapCellWarp.emplace( cellKey, static_cast<uint32>( _map._listWarp.size() ) );
@@ -708,11 +711,11 @@ namespace sw::editor
                 bEdited = true;
                 continue;
             }
-            TileMapXMLData::Warp& warp        = _map._listWarp[found->second];
-            const bool            bSameTarget = string_view( warp._targetMap ) == string_view( target._target ) && warp._targetTileX == target._tileX && warp._targetTileY == target._tileY;
+            TileMapData::Warp& warp        = _map._listWarp[found->second];
+            const bool         bSameTarget = warp._targetMap == targetMap && warp._targetTileX == target._tileX && warp._targetTileY == target._tileY;
             if ( bSameTarget )
                 continue;
-            warp._targetMap   = target._target.c_str();
+            warp._targetMap   = targetMap;
             warp._targetTileX = target._tileX;
             warp._targetTileY = target._tileY;
             bEdited           = true;
@@ -755,7 +758,7 @@ namespace sw::editor
         {
             outListName.push_back( info._pName );
         }
-        for ( const TileMapXMLData::DataLayer& dataLayer : _map._listDataLayer )
+        for ( const TileMapData::DataLayer& dataLayer : _map._listDataLayer )
         {
             outListName.push_back( dataLayer._name.c_str() );
         }
@@ -786,7 +789,7 @@ namespace sw::editor
             _mapCellWarp.reserve( _map._listWarp.size() );
             for ( size_t warpIndex = 0; warpIndex < _map._listWarp.size(); ++warpIndex )
             {
-                const TileMapXMLData::Warp& warp = _map._listWarp[warpIndex];
+                const TileMapData::Warp& warp = _map._listWarp[warpIndex];
                 _mapCellWarp.emplace( MathUtil::packInt32Pair( warp._tileY, warp._tileX ), static_cast<uint32>( warpIndex ) ); // 같은 셀이 둘이면 앞 것
             }
             _warpIndexGeneration = _warpGeneration;
@@ -794,11 +797,11 @@ namespace sw::editor
         return _mapCellWarp;
     }
 
-    const TileMapXMLData::Warp* TileMapViewModel::findWarpAt( int32 x, int32 y ) const
+    const TileMapData::Warp* TileMapViewModel::findWarpAt( int32 x, int32 y ) const
     {
-        const unordered_map<uint64, uint32>& index = getWarpIndex();
-        const auto                           found = index.find( MathUtil::packInt32Pair( y, x ) );
-        return found != index.end() ? &_map._listWarp[found->second] : nullptr;
+        const unordered_map<uint64, uint32>& mapIndex = getWarpIndex();
+        const auto                           found    = mapIndex.find( MathUtil::packInt32Pair( y, x ) );
+        return found != mapIndex.end() ? &_map._listWarp[found->second] : nullptr;
     }
 
     string TileMapViewModel::describeCell( int32 x, int32 y ) const
@@ -810,18 +813,18 @@ namespace sw::editor
         {
             case PaintLayer::Visual:
             {
-                const TileMapXMLData::Visual&            visual = _map._listVisual[tileIndex];
+                const TileMapData::Visual&               visual = _map._listVisual[tileIndex];
                 StringBuilder<constant::buffer::kMax256> resultBuilder;
                 resultBuilder.appendFormat( "%#, %#: %# / %#", x, y, static_cast<int32>( visual._height ), static_cast<int32>( visual._atlasID ) );
                 return resultBuilder.toString();
             }
             case PaintLayer::Warp:
             {
-                const TileMapXMLData::Warp* pWarp = findWarpAt( x, y );
+                const TileMapData::Warp* pWarp = findWarpAt( x, y );
                 if ( pWarp != nullptr )
                 {
                     StringBuilder<constant::buffer::kMax256> resultBuilder;
-                    resultBuilder.appendFormat( "%#, %#: %# (%#, %#)", x, y, pWarp->_targetMap, pWarp->_targetTileX, pWarp->_targetTileY );
+                    resultBuilder.appendFormat( "%#, %#: %# (%#, %#)", x, y, pWarp->_targetMap.path(), pWarp->_targetTileX, pWarp->_targetTileY );
                     return resultBuilder.toString();
                 }
                 break;
@@ -846,7 +849,7 @@ namespace sw::editor
             case PaintLayer::Data:
             {
                 int32 value = 0;
-                if ( _map.getCellData( _dataLayerIndex, x, y, value ) )
+                if ( _map.tryGetCellData( _dataLayerIndex, x, y, value ) )
                 {
                     StringBuilder<constant::buffer::kMax256> resultBuilder;
                     resultBuilder.appendFormat( "%#, %#: %#", x, y, value );

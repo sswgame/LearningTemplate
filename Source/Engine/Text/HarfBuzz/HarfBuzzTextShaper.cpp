@@ -8,7 +8,7 @@
     #include "Engine/Text/HarfBuzz/ComplexTextShaperUtil.h"
     #include "Engine/Text/IFontRasterizer.h"
 
-    #include <hb.h>
+    #include <hb.h> // 할당을 바꾸는 길이 빌드 매크로(`hb_malloc_impl`)뿐이라 vcpkg 바이너리는 CRT 힙을 쓴다(https://github.com/harfbuzz/harfbuzz/blob/15.1.0/src/hb.hh)
 
 namespace sw
 {
@@ -112,14 +112,14 @@ namespace sw
             const FontEntry* getOrCreateFont( const IFontRasterizer& rasterizer, FontFaceID face ) const
             {
                 const FontFaceBytes* pSource = rasterizer.findFaceBytes( face );
-                if ( pSource == nullptr || pSource->_bytes.empty() )
+                if ( pSource == nullptr || pSource->getBytes().empty() )
                 {
                     SW_LOG_ERROR_ID( "HarfBuzzTextShaper.TextFaceNoFont", "Text face %# has no font bytes to shape with", face.getValue() );
                     return nullptr;
                 }
-                const vector<uint8>* pBytes     = &pSource->_bytes;
-                const auto           it         = _mapFont.find( face );
-                const bool           bSameBytes = it != _mapFont.end() && it->second._pBytes == pBytes->data() && it->second._byteCount == pBytes->size();
+                const span<const uint8> bytes      = pSource->getBytes();
+                const auto              it         = _mapFont.find( face );
+                const bool              bSameBytes = it != _mapFont.end() && it->second._pBytes == bytes.data() && it->second._byteCount == bytes.size();
                 if ( bSameBytes )
                     return &it->second;
                 if ( it != _mapFont.end() )
@@ -128,7 +128,7 @@ namespace sw
                     _mapFont.erase( it );
                 }
                 // 바이트는 래스터라이저가 면이 사는 동안 들고 있다 — 읽기 전용으로 빌린다(복사하지 않는다).
-                hb_blob_t* pBlob = hb_blob_create( reinterpret_cast<const utf8*>( pBytes->data() ), static_cast<uint32>( pBytes->size() ), HB_MEMORY_MODE_READONLY,
+                hb_blob_t* pBlob = hb_blob_create( reinterpret_cast<const utf8*>( bytes.data() ), static_cast<uint32>( bytes.size() ), HB_MEMORY_MODE_READONLY,
                                                    nullptr, nullptr );
                 // 컬렉션(.ttc)이면 래스터라이저가 연 면 번호로 연다 — 면 0 을 열면 글리프 번호가 FreeType 이 그리는 면과 어긋난다. 컬렉션이 아니면 번호는 무시된다.
                 // 출처: https://harfbuzz.github.io/harfbuzz-hb-face.html#hb-face-create
@@ -145,8 +145,8 @@ namespace sw
                     return nullptr;
                 }
                 hb_font_set_scale( entry._pFont, static_cast<int32>( entry._upem ), static_cast<int32>( entry._upem ) );
-                entry._pBytes    = pBytes->data();
-                entry._byteCount = pBytes->size();
+                entry._pBytes    = bytes.data();
+                entry._byteCount = bytes.size();
                 return &_mapFont.emplace( face, entry ).first->second;
             }
 
@@ -154,10 +154,7 @@ namespace sw
             mutable unordered_map<FontFaceID, FontEntry> _mapFont;
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     unique_ptr<ITextShaper> ComplexTextShaperUtil::create()
     {
         return make_unique<HarfBuzzTextShaper>();

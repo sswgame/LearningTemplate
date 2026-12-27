@@ -18,7 +18,7 @@
 
 #include "Editor/Common/GUI/EditorChrome.h"
 #include "Editor/Common/GUI/Panel/EditorPanel.h"
-#include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"
+#include "Editor/Common/GUI/Panel/EditorPanelCollectionSubsystem.h"
 #include "Editor/Common/GUI/Theme/EditorFontSetup.h"
 #include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
 #include "Editor/Common/Input/EditorAutomationInput.h"
@@ -131,11 +131,11 @@ namespace sw::editor
             _bRequested = SW_TRUE;
         }
 
-        if ( const EditorChromeScope toolbar = EditorChrome::beginToolbar() )
+        if ( const ScopedEditorChrome toolbar = EditorChrome::beginToolbar() )
         {
-            if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdVerb", "Refresh" ) } ) )
+            if ( EditorWidgets::drawButton( { EditorButtonKind::Text, SW_LOCKEY( "EdVerb", "Refresh" ) } ) )
                 (void)sourceControl.requestStatus();
-            EditorAutomationMarks::record( "sourceControl.refresh" );
+            EditorAutomationTags::record( "sourceControl.refresh" );
             ImGui::SameLine();
             fixed_string<constant::buffer::kMax256> text;
             formatTruncated( text, "%# - %#", sourceControl.getProvider().getName(), sourceControl.isBusy() ? "working..." : "idle" );
@@ -145,7 +145,7 @@ namespace sw::editor
 
         if ( sourceControl.getProvider().canTrackChanges() == false )
         {
-            EditorWidgets::drawEmptyHint( SW_LOCKEY( "EditorSourceControlSubsystem", "NoGit" ) );
+            drawEmptyState( SW_LOCKEY( "EditorSourceControlSubsystem", "NoGit" ) );
             return;
         }
         if ( sourceControl.getLastError().empty() == false )
@@ -161,22 +161,22 @@ namespace sw::editor
         const vector<SourceControlChange>& listChange = sourceControl.getChanges();
         if ( listChange.empty() )
         {
-            EditorWidgets::drawEmptyHint( SW_LOCKEY( "EditorSourceControlSubsystem", "NoChanges" ) );
+            drawEmptyState( SW_LOCKEY( "EditorSourceControlSubsystem", "NoChanges" ) );
             return;
         }
 
         // 표는 위, 상세는 아래 — 줄은 선과 정렬로만 나눈다(얼룩 줄 없음)
         const float32             tableHeight = ImGui::GetContentRegionAvail().y * 0.45f;
         constexpr ImGuiTableFlags kFlags      = ImGuiTableFlags_BordersInnerH | ImGuiTableFlags_NoBordersInBody | ImGuiTableFlags_Resizable | ImGuiTableFlags_ScrollY | ImGuiTableFlags_SizingStretchProp; // 줄 전체가 고르기다 — 몸의 칸 경계가 누름을 먹지 않게 칸 폭은 머리에서만 끈다
-        if ( const EditorTableScope table = EditorWidgets::beginHeaderTable( "##scc_changes",
-                                                                             {
-                                                                                 EditorTableColumn::fixed( "Status", EditorWidth::px( EditorPx{ 120.0f }
-                                                                                    ) ),
-                                                                                 { "Path", ImGuiTableColumnFlags_WidthStretch },
-                                                                                 EditorTableColumn::fixed( "Staged", EditorWidth::px( EditorPx{ 60.0f }
-                                                                                    ) )
+        if ( const ScopedEditorTable table = EditorWidgets::beginHeaderTable( "##scc_changes",
+                                                                              {
+                                                                                  EditorTableColumn::fixed( "Status", EditorWidth::px( EditorPx{ 120.0f }
+                                                                                     ) ),
+                                                                                  { "Path", ImGuiTableColumnFlags_WidthStretch },
+                                                                                  EditorTableColumn::fixed( "Staged", EditorWidth::px( EditorPx{ 60.0f }
+                                                                                     ) )
         },
-                                                                             kFlags, EditorSize{ EditorWidth::inherit(), EditorHeight::measured( tableHeight ) } ) )
+                                                                              kFlags, EditorSize{ EditorWidth::inherit(), EditorHeight::measured( tableHeight ) } ) )
         {
             EditorVirtualList virtualList( static_cast<int32>( listChange.size() ) ); // 에셋을 한꺼번에 가져오면 바뀐 파일이 수천 줄이다 — 보이는 줄만 그린다
             while ( virtualList.step() )
@@ -185,7 +185,7 @@ namespace sw::editor
                 {
                     const uint32               rowIndex = static_cast<uint32>( rowPosition );
                     const SourceControlChange& change   = listChange[rowIndex];
-                    const EditorIDScope        idScope( rowPosition );
+                    const ScopedEditorID       idScope( rowPosition );
                     ImGui::TableNextRow();
                     ImGui::TableSetColumnIndex( 0 );
                     if ( EditorWidgets::drawSelectable( { LocalizedText::findEnum( change._kind ), change._path == _selectedPath, EditorSelectableFlags::SpanAllColumns } ) )
@@ -193,7 +193,7 @@ namespace sw::editor
                         _selectedPath = change._path;
                         (void)sourceControl.requestDiff( change._path );
                     }
-                    EditorAutomationMarks::recordFormat( "sourceControl.row.%#", rowIndex );
+                    EditorAutomationTags::recordFormat( "sourceControl.row.%#", rowIndex );
                     ImGui::TableSetColumnIndex( 1 );
                     if ( change._originalPath.empty() )
                         ImGui::TextUnformatted( change._path.c_str() );
@@ -217,24 +217,24 @@ namespace sw::editor
             EditorWidgets::drawEmptyHint( SW_LOCKEY( "EditorSourceControlSubsystem", "PickAFile" ) );
             return;
         }
-        if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdButton", "Diff" ) } ) )
+        if ( EditorWidgets::drawButton( { EditorButtonKind::SmallText, SW_LOCKEY( "EdButton", "Diff" ) } ) )
             (void)sourceControl.requestDiff( pSelected->_path );
-        EditorAutomationMarks::record( "sourceControl.diff" );
+        EditorAutomationTags::record( "sourceControl.diff" );
         ImGui::SameLine();
-        if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdButton", "History" ) } ) )
+        if ( EditorWidgets::drawButton( { EditorButtonKind::SmallText, SW_LOCKEY( "EdButton", "History" ) } ) )
             (void)sourceControl.requestHistory( pSelected->_path );
-        EditorAutomationMarks::record( "sourceControl.history" );
+        EditorAutomationTags::record( "sourceControl.history" );
         ImGui::SameLine();
         const bool bCanRevert = GitChangeCommands::canRevert( *pSelected );
         {
-            const EditorChromeScope disabledScope = EditorChrome::beginDisabled( bCanRevert == false );
-            if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdButton", "Revert" ) } ) )
+            const ScopedEditorChrome disabledScope = EditorChrome::beginDisabled( bCanRevert == false );
+            if ( EditorWidgets::drawButton( { EditorButtonKind::SmallText, SW_LOCKEY( "EdButton", "Revert" ) } ) )
             {
                 _revertPath = pSelected->_path;
                 _openRevert.request();
             }
         }
-        EditorAutomationMarks::record( "sourceControl.revert" );
+        EditorAutomationTags::record( "sourceControl.revert" );
         EditorWidgets::drawTooltip( bCanRevert ? SW_LOCKEY( "EditorSourceControlSubsystem", "RevertTooltip" ) : SW_LOCKEY( "EditorSourceControlSubsystem", "CannotRevertTooltip" ) );
         ImGui::Separator();
 
@@ -242,7 +242,7 @@ namespace sw::editor
         editor::EditorSectionDesc detailDesc{};
         detailDesc._pID   = "##scc_detail";
         detailDesc._flags = editor::EditorSectionFlags::FillRemaining;
-        if ( const EditorChildScope detail = EditorChrome::beginSection( detailDesc ) )
+        if ( const ScopedEditorChild detail = EditorChrome::beginSection( detailDesc ) )
         {
             if ( sourceControl.getDetailPath() != pSelected->_path || sourceControl.getDetailLines().empty() )
             {
@@ -251,10 +251,10 @@ namespace sw::editor
             }
             else
             {
-                const EditorStyleScope monoFont( EditorFontSetup::getMonoFont() );
-                const bool             bDiff    = sourceControl.getDetailOperation() == SourceControlOperation::Diff;
-                const vector<string>&  listLine = sourceControl.getDetailLines();
-                EditorVirtualList      virtualList( static_cast<int32>( listLine.size() ) ); // 큰 에셋의 diff 는 수만 줄이다 — 보이는 줄만 그린다(고정폭이라 줄 높이가 같다)
+                const ScopedEditorStyle monoFont( getInEditorScope<const EditorFontSetup>().getMonoFont() );
+                const bool              bDiff    = sourceControl.getDetailOperation() == SourceControlOperation::Diff;
+                const vector<string>&   listLine = sourceControl.getDetailLines();
+                EditorVirtualList       virtualList( static_cast<int32>( listLine.size() ) ); // 큰 에셋의 diff 는 수만 줄이다 — 보이는 줄만 그린다(고정폭이라 줄 높이가 같다)
                 while ( virtualList.step() )
                 {
                     for ( int32 row = virtualList.getBegin(); row < virtualList.getEnd(); ++row )
@@ -277,7 +277,7 @@ namespace sw::editor
     void SourceControlChangesPanel::drawRevertConfirm()
     {
         _openRevert.openIfRequested( kRevertPopupName );
-        const EditorPopupScope popupScope = EditorWidgets::beginCenteredModal( kRevertPopupName );
+        const ScopedEditorPopup popupScope = EditorWidgets::beginCenteredModal( kRevertPopupName );
         if ( popupScope.isOpen() == false )
             return;
         ImGui::TextUnformatted( SW_LOCKEYFORMAT( "EdFormat", "RevertFileToHead", TextArgumentList().addText( "file", _revertPath.c_str() ) ).c_str() );

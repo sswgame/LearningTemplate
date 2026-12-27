@@ -5,7 +5,7 @@
 #include "Engine/World/Object/GameObject/GameObject.h"
 
 #include "Game/Framework/Runtime/Gameplay/Gimmick/GimmickUtil.h"
-#include "Game/Framework/Runtime/Gameplay/Gimmick/Movement/GelSurfaceComponent.h"
+#include "Game/Framework/Runtime/Gameplay/Gimmick/Movement/SurfaceModifierComponent.h"
 
 namespace sw
 {
@@ -18,7 +18,7 @@ namespace sw
     {
         if ( incoming._y >= 0.0f )
             return nullopt;
-        return GelSurfaceComponent::computeVelocity( GelKind::Repulsion, incoming, float3{ 0.0f, 1.0f, 0.0f }, bounceSpeed );
+        return SurfaceModifierComponent::computeVelocity( GelKind::Repulsion, incoming, float3{ 0.0f, 1.0f, 0.0f }, bounceSpeed );
     }
 
     bool StompTargetComponent::onVolumeActivated( const GameObject& activator )

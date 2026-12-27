@@ -73,10 +73,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     DependencyGraph::DependencyGraph( uint32 nodeCount )
         : _listDependency( nodeCount )
     {
@@ -184,7 +181,7 @@ namespace sw
         vector<uint8> listEmitted( nodeCount, SW_FALSE );
 
         // 준비된 노드의 최소 힙 — (순위, 번호)로 줄 세워 순위가 같으면 번호가 작은 쪽이 먼저다.
-        using ReadyNode = std::pair<uint32, uint32>;
+        using ReadyNode = pair<uint32, uint32>;
         vector<ReadyNode> listReady;
         for ( uint32 nodeIndex = 0; nodeIndex < nodeCount; ++nodeIndex )
         {

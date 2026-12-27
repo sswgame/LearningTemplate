@@ -2,10 +2,14 @@
 
 #include "Game/Samples/Hub/Online/HubGuildModel.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Log/Logger.h"
-#include "Core/Time/WallClock.h"
+
+#include "Engine/Base/DeterministicRunSubsystem.h"
 
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
+
+#include <type_traits>
 
 namespace sw
 {
@@ -74,6 +78,11 @@ namespace sw
         return count;
     }
 
+    int32 HubGuildModel::getOfficerCount() const
+    {
+        return static_cast<int32>( VectorUtil::countBy<&GuildMember::_role>( _guild._listMember, GuildRole::Officer ) );
+    }
+
     int32 HubGuildModel::countActiveBuffs() const
     {
         int32 count = 0;
@@ -85,13 +94,18 @@ namespace sw
         return count;
     }
 
+    bool HubGuildModel::isMyWar( const GuildBaseView& base ) const
+    {
+        const bool bMine = base._ownerGuildID == _browse._myGuildID || base._attackerGuildID == _browse._myGuildID;
+        return base._attackerGuildID != 0 && bMine;
+    }
+
     int32 HubGuildModel::countWars() const
     {
         int32 count = 0;
         for ( const GuildBaseView& base : _activity._listBase )
         {
-            const bool bMine = base._ownerGuildID == _browse._myGuildID || base._attackerGuildID == _browse._myGuildID;
-            if ( base._attackerGuildID != 0 && bMine )
+            if ( isMyWar( base ) )
                 ++count;
         }
         return count;
@@ -102,9 +116,7 @@ namespace sw
         int32 count = 0;
         for ( const GuildBaseView& base : _activity._listBase )
         {
-            const bool bMine  = base._ownerGuildID == _browse._myGuildID || base._attackerGuildID == _browse._myGuildID;
-            const bool bMyWar = base._attackerGuildID != 0 && bMine;
-            if ( bMyWar && isWarOver( base ) )
+            if ( isMyWar( base ) && isWarOver( base ) )
                 ++count;
         }
         return count;
@@ -127,7 +139,7 @@ namespace sw
 
     bool HubGuildModel::isWarOver( const GuildBaseView& base )
     {
-        return base._warEnds <= WallClock::nowUnixMilliseconds();
+        return base._warEnds <= DeterministicRunUtil::nowUnixMilliseconds();
     }
 
     template <typename TReply>
@@ -144,8 +156,32 @@ namespace sw
             SW_LOG_INFO_ID( "Hub.OnlineGuildRefused", "[Hub] guild request refused (error %#, result %#)", result._errorCode, static_cast<int32>( result._reply._result ) );
         }
         OnlineSessionSubsystem* const pSession = game::findSubsystem<OnlineSessionSubsystem>();
-        if ( pSession != nullptr )
-            refresh( *pSession );
+        if ( pSession == nullptr )
+            return;
+        // 누름마다 다섯 목록을 다시 읽으면 여덟 번쯤 누르면 계정 요청 창(`_requestBurstPerAccount`)이 찬다. 답이 바뀐 것을 담는 요청은 그 답만 쓴다.
+        if constexpr ( std::is_same_v<TReply, GuildActivityReply> )
+        {
+            if ( result.isOk() )
+            {
+                _activity = result._reply._activity;
+                return;
+            }
+        }
+        if constexpr ( std::is_same_v<TReply, GuildStorageReply> )
+        {
+            if ( result.isOk() )
+            {
+                requestStorage( pSession->get<SocialClient>() );
+                return;
+            }
+        }
+        refresh( *pSession );
+    }
+
+    void HubGuildModel::requestStorage( SocialClient& social )
+    {
+        using Reply = OnlineReplyDelegate<SocialMethod::GuildStorage>;
+        (void)social.call<SocialMethod::GuildStorage>( GuildStoragePageRequest{}, SW_DELEGATE_METHOD( Reply, &HubGuildModel::onStorage, this ) );
     }
 
     void HubGuildModel::onBrowse( const OnlineResult<GuildBrowseReply>& result )
@@ -167,12 +203,11 @@ namespace sw
         using GetReply          = OnlineReplyDelegate<SocialMethod::GuildGet>;
         using ActivityReply     = OnlineReplyDelegate<SocialMethod::GuildActivity>;
         using ApplicationsReply = OnlineReplyDelegate<SocialMethod::GuildApplications>;
-        using StorageReply      = OnlineReplyDelegate<SocialMethod::GuildStorage>;
         SocialClient& social    = pSession->get<SocialClient>();
         (void)social.call<SocialMethod::GuildGet>( OnlineNoBody{}, SW_DELEGATE_METHOD( GetReply, &HubGuildModel::onGuild, this ) );
         (void)social.call<SocialMethod::GuildActivity>( OnlineNoBody{}, SW_DELEGATE_METHOD( ActivityReply, &HubGuildModel::onActivity, this ) );
         (void)social.call<SocialMethod::GuildApplications>( OnlineNoBody{}, SW_DELEGATE_METHOD( ApplicationsReply, &HubGuildModel::onApplications, this ) );
-        (void)social.call<SocialMethod::GuildStorage>( GuildStoragePageRequest{}, SW_DELEGATE_METHOD( StorageReply, &HubGuildModel::onStorage, this ) );
+        requestStorage( social );
     }
 
     void HubGuildModel::onGuild( const OnlineResult<GuildInfoReply>& result )

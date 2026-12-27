@@ -33,8 +33,8 @@ namespace sw
                 if ( debugKeys.has_value() == false )
                     return DevCommandFailure::make( debugKeys.error() );
                 DebugKeyActionsSubsystem* const pDebugKeys = *debugKeys;
-                InputSlot                       slot{};
-                if ( InputSlot::tryParse( listArgument[1], slot ) == false )
+                InputKey                        slot{};
+                if ( InputKey::tryParse( listArgument[1], slot ) == false )
                     return DevCommandFailure::makeFormat( "unknown slot '%#' (e.g. Key.F2, Gamepad.Back)", listArgument[1] );
                 int32 bindIndex = 0;
                 if ( listArgument.size() == 3 && DevCommandRegistrySubsystem::readIntArgument( listArgument[2], 0, MathUtil::kMaxInt32, bindIndex ) == false )
@@ -45,7 +45,7 @@ namespace sw
                 if ( bRebindRejected )
                     return DevCommandFailure::makeFormat( "'%#' has no rebindable binding %#", listArgument[0], bindIndex );
                 const bool bSaved = pDebugKeys->getUserBindingsPath().empty() || pDebugKeys->saveUserBindings();
-                return DevCommandReply::okFormat( "%#[%#] = %#%#", listArgument[0], bindIndex, InputSlot::toText( slot ), bSaved ? "" : " (not saved - see the log)" );
+                return DevCommandReply::okFormat( "%#[%#] = %#%#", listArgument[0], bindIndex, InputKey::toText( slot ), bSaved ? "" : " (not saved - see the log)" );
             }
 
             static DevCommandResult runReset( const vector<string>& listArgument )

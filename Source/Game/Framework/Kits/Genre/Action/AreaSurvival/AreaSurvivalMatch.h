@@ -16,9 +16,12 @@
 #include "Game/Framework/Runtime/Gameplay/Inventory/LootCatalog.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/RecipeCatalog.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
+
 namespace sw
 {
     /** @brief 명령의 종류입니다. */
+    ENUM()
     enum class SurvivalCommandKind : uint8
     {
         Move = 0, ///< `_point` 로 걷는다
@@ -29,7 +32,7 @@ namespace sw
         Craft,    ///< 레시피 `_id`
         Equip,    ///< 장비 `_id`
         Use,      ///< 음식 `_id`
-        SetBot    ///< `_value` 1 이면 이 생존자를 봇이 몬다
+        SetBot,   ///< `_value` 1 이면 이 생존자를 봇이 몬다
     };
 
     /** @brief 생존자 하나가 내는 명령입니다. */
@@ -80,14 +83,14 @@ namespace sw
     };
 
     /** @brief 야생 동물 하나입니다. */
-    struct SurvivalWild
+    struct SurvivalWildlife
     {
-        const SurvivalWildDef* _pDef{ nullptr };
-        float2                 _position{};
-        float32                _health{ 0.0f };
-        Duration               _attackCooldown{};
-        Duration               _respawnLeft{};
-        int32                  _target{ kNoSurvivalIndex };
+        const SurvivalWildlifeDef* _pDef{ nullptr };
+        float2                     _position{};
+        float32                    _health{ 0.0f };
+        Duration                   _attackCooldown{};
+        Duration                   _respawnLeft{};
+        int32                      _target{ kNoSurvivalIndex };
 
         bool isAlive() const { return _health > 0.0f; }
     };
@@ -102,7 +105,7 @@ namespace sw
         static constexpr float32 kStep  = 0.1f;
         static constexpr float32 kReach = 2.0f; ///< 상자를 여는 거리(m)
 
-        /** @brief 판을 엽니다. 지역 · 야생이 가리키는 전리품 표가 없으면 false 입니다. */
+        /** @brief 판을 엽니다. 지역 · 야생이 가리키는 전리품 표가 없거나 레시피가 태그 재료를 쓰면 오류를 남기고 false 입니다. */
         [[nodiscard]] bool initialize( const AreaSurvivalCatalog& catalog, const RecipeCatalog& recipes, const LootCatalog& loot, uint32 seed );
         /** @brief 고정 걸음 하나를 흘립니다. */
         void step();
@@ -112,14 +115,22 @@ namespace sw
         /** @brief 명령을 검사해 적용하고, 받았으면 기록합니다. */
         [[nodiscard]] bool submit( const SurvivalCommand& command );
 
-        const AreaSurvivalCatalog*     getCatalog() const { return _pCatalog; }
-        const vector<Survivor>&        getSurvivors() const { return _listSurvivor; }
-        const vector<SurvivalChest>&   getChests() const { return _listChest; }
-        const vector<SurvivalWild>&    getWilds() const { return _listWild; }
-        const vector<SurvivalCommand>& getCommandLog() const { return _listLog; }
-        uint32                         getStepCount() const { return _stepCount; }
-        uint32                         getSeed() const { return _seed; }
-        bool                           isEnded() const { return _bEnded; }
+        // ---- 시나리오 · 확인용. 명령 기록에 남지 않으므로(서버가 받는 명령도 아니다) 이것을 쓴 판은 `replay` 로 같은 판이 되지 않는다 ----
+        /** @brief 살아 있는 생존자의 가방에 아이템을 넣습니다. */
+        [[nodiscard]] bool giveItem( int32 survivor, const hashed_string& itemID, int32 count );
+        /** @brief 살아 있는 생존자를 @p position 에 세우고 하던 일을 멈춥니다. */
+        [[nodiscard]] bool placeSurvivor( int32 survivor, const float2& position );
+        /** @brief 살아 있는 생존자의 체력을 깎습니다. 0 이 되면 탈락합니다. */
+        [[nodiscard]] bool hurtSurvivor( int32 survivor, float32 damage );
+
+        const AreaSurvivalCatalog*      getCatalog() const { return _pCatalog; }
+        const vector<Survivor>&         getSurvivors() const { return _listSurvivor; }
+        const vector<SurvivalChest>&    getChests() const { return _listChest; }
+        const vector<SurvivalWildlife>& getWildlife() const { return _listWild; }
+        const vector<SurvivalCommand>&  getCommandLog() const { return _listLog; }
+        uint32                          getStepCount() const { return _stepCount; }
+        uint32                          getSeed() const { return _seed; }
+        bool                            isEnded() const { return _bEnded; }
         /** @brief 팀의 최종 순위(1 이 우승)입니다. 아직 남아 있으면 0 입니다. */
         int32 getTeamRank( int32 team ) const;
         int32 countLiving() const;
@@ -139,11 +150,13 @@ namespace sw
 
     private:
         [[nodiscard]] bool apply( const SurvivalCommand& command );
+        /** @brief 도는 판의 살아 있는 생존자입니다. 아니면 nullptr 입니다. */
+        Survivor*          findLiving( int32 survivor );
         void               stepSurvivor( int32 index );
         void               stepWild( int32 index );
         void               stepBot( int32 index );
         void               hitSurvivor( int32 target, float32 amount );
-        void               hitWild( int32 attacker, int32 target );
+        void               hitWildlife( int32 attacker, int32 target );
         void               eliminate( int32 survivor );
         void               moveToward( float2& inoutPosition, const float2& goal ) const;
         float32            computeRange( const Survivor& survivor ) const;
@@ -153,7 +166,7 @@ namespace sw
     private:
         vector<Survivor>           _listSurvivor{};
         vector<SurvivalChest>      _listChest{};
-        vector<SurvivalWild>       _listWild{};
+        vector<SurvivalWildlife>   _listWild{};
         vector<SurvivalCommand>    _listLog{};
         vector<int32>              _listTeamRank{};
         DeterministicRandom32      _random{};

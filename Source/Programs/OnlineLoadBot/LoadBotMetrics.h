@@ -18,7 +18,7 @@
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 
-// 두 구조체는 보고서 JSON(`LoadBotMetrics::formatJSON`)에 리플렉션으로 그대로 나간다 — 칸 이름이 곧 JSON 키다.
+// 아래 구조체는 보고서 JSON(`LoadBotMetrics::formatJSON`)에 리플렉션으로 그대로 나간다 — 칸 이름이 곧 JSON 키다.
 namespace sw
 {
     /** @brief 동작 하나의 요약입니다. */
@@ -41,10 +41,7 @@ namespace sw
         PROPERTY()
         int64 _errorCount{ 0 };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 같은 프로세스 서버에서 읽은 값입니다(`--server` 로 붙으면 서버를 읽을 수 없어 비어 있다 — `_bRead` 거짓). */
     REFLECT()
     struct LoadBotServerStats
@@ -54,6 +51,11 @@ namespace sw
         int64 _commitCount{ 0 }; ///< 저장소 앞의 커밋 수(`ServiceStoreCommitStats`)
         PROPERTY()
         int64 _conflictCount{ 0 }; ///< 그 가운데 버전 충돌 — 서비스가 다시 읽고 다시 했다
+        // 상주 메모리는 프로세스 전체다(봇 로직 · 지표 표본이 같은 프로세스에 산다). 처음은 봇을 만들기 전, 끝은 봇을 지운 뒤에 읽는다. 0 이면 운영체제가 답하지 못했다.
+        PROPERTY()
+        int64 _residentStartBytes{ 0 };
+        PROPERTY()
+        int64 _residentEndBytes{ 0 };
         PROPERTY()
         int32 _assetCount{ 0 }; ///< 감사한 자산 수
         PROPERTY()
@@ -69,10 +71,57 @@ namespace sw
         PROPERTY()
         uint8 _bBalanced{ SW_FALSE }; ///< 원장 감사가 균형이다(`LedgerAuditReport::isBalanced`)
     };
-} // namespace sw
 
-namespace sw
-{
+    /** @brief 연결 사건 수입니다. */
+    REFLECT()
+    struct LoadBotConnectionReport
+    {
+        REFLECT_BODY();
+        PROPERTY()
+        int64 _opened{ 0 };
+        PROPERTY()
+        int64 _failed{ 0 };
+        PROPERTY()
+        int64 _closed{ 0 };
+    };
+
+    /** @brief 보고서 JSON 하나입니다. 예산 대조(`Scripts/verify/load_budget.py`)가 봇 수를 규모로 읽습니다. */
+    REFLECT()
+    struct LoadBotReport
+    {
+        REFLECT_BODY();
+        PROPERTY()
+        string _scenario{};
+        PROPERTY()
+        int32 _botCount{ 0 };
+        PROPERTY()
+        string _pacing{}; ///< `open` · `closed` — 지연이 보내려던 시각 기준인지(열린 루프) 보고서만 보고 안다
+        PROPERTY()
+        int64 _elapsedMs{ 0 };
+        PROPERTY()
+        vector<LoadBotActionSummary> _listAction{};
+        PROPERTY()
+        map<string, int64> _mapError{};
+        PROPERTY()
+        map<string, int64> _mapPush{}; ///< 알림 종류 번호(글) → 받은 수
+        PROPERTY()
+        LoadBotConnectionReport _connection{};
+        PROPERTY()
+        int64 _matchCount{ 0 };
+        PROPERTY()
+        string _executor{}; ///< `constant_arrival_rate` · `per_vu_iterations`
+        PROPERTY()
+        int64 _droppedArrivalCount{ 0 };
+        PROPERTY()
+        int64 _busyCount{ 0 };
+        PROPERTY()
+        int64 _busyBasisPoints{ 0 }; ///< 만분율 — kBusy / 끝낸 동작
+        PROPERTY()
+        int64 _conflictRetryBasisPoints{ 0 }; ///< 만분율 — 저장소 충돌 / 커밋
+        PROPERTY()
+        LoadBotServerStats _server{};
+    };
+
     /**
      * @class LoadBotMetrics
      * @brief 부하 테스트 지표입니다.

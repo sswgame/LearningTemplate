@@ -4,7 +4,7 @@
  */
 #include "pch.h"
 
-#include "Core/Concurrency/atomic.h"
+#include "Core/Base/atomic.h"
 #include "Core/Container/SlotHandleTable.h"
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Delegate.h"
@@ -24,9 +24,8 @@
 #include "Engine/Rendering/Graphics/Shader/Compile/RHIShaderRequest.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Framework/ThreadTestAccess.h"
 #include "Unit/Engine/Rendering/Graphics/RHI/FakeRHIDevice.h"
-
-#include <thread>
 
 SW_TEST_FILE_BEGIN( TestRHIBackendRelease )
 
@@ -138,7 +137,7 @@ SW_TEST_CASE( RHIReleaseQueueTest, ConcurrentTicksRunEachCallbackOnce )
         { calledCount.fetch_add( 1u, std::memory_order_relaxed ); } );
         queue.enqueueGPURelease( releaseDel, index );
     }
-    std::thread otherThread( [&queue]()
+    thread otherThread( ThreadTestAccess::getKey(), "TestWorker", [&queue]()
     {
         for ( uint32 index = 0; index < kCount; ++index )
         {
@@ -187,7 +186,7 @@ SW_TEST_CASE( RHIBindlessRegistryTest, DefersReuseAndRejectsDoubleRelease )
     SW_EXPECT_EQUAL( second, registry.allocate( RHIBufferHandle{ 55 } ) );
 
     uint32 releasedCount{ 0 };
-    registry.releaseBuffer( RHIBindlessReuse::Immediately, RHIBufferHandle{ 55 }, [&releasedCount]( RHIDescriptorIndex )
+    registry.unregisterBuffer( RHIBindlessReuse::Immediately, RHIBufferHandle{ 55 }, [&releasedCount]( RHIDescriptorIndex )
     { ++releasedCount; } );
     SW_EXPECT_EQUAL( 1u, releasedCount );
     SW_EXPECT_FALSE( registry.isLive( second ) );
@@ -223,7 +222,7 @@ SW_TEST_CASE( RHIBindlessRegistryTest, ReleasesOnlyOwnerIndices )
     SW_EXPECT_EQUAL( bufferB, reusedB );
 
     vector<RHIDescriptorIndex> listReleased;
-    registry.releaseBuffer( RHIBindlessReuse::AfterFence, RHIBufferHandle{ 7 }, [&listReleased]( RHIDescriptorIndex index )
+    registry.unregisterBuffer( RHIBindlessReuse::AfterFence, RHIBufferHandle{ 7 }, [&listReleased]( RHIDescriptorIndex index )
     { listReleased.push_back( index ); } );
     SW_EXPECT_EQUAL( static_cast<size_t>( 2 ), listReleased.size() );
     SW_EXPECT_TRUE( ( listReleased[0] == bufferA && listReleased[1] == bufferC ) || ( listReleased[0] == bufferC && listReleased[1] == bufferA ) );
@@ -236,20 +235,20 @@ SW_TEST_CASE( RHIBindlessRegistryTest, ReleasesOnlyOwnerIndices )
     uint32     extraCount{ 0 };
     const auto countExtra = [&extraCount]( RHIDescriptorIndex )
     { ++extraCount; };
-    registry.releaseBuffer( RHIBindlessReuse::AfterFence, RHIBufferHandle{ 7 }, countExtra );
-    registry.releaseBuffer( RHIBindlessReuse::AfterFence, RHIBufferHandle{ 99 }, countExtra );
-    registry.releaseTexture( RHIBindlessReuse::AfterFence, RHITextureHandle{ 0 }, countExtra );
+    registry.unregisterBuffer( RHIBindlessReuse::AfterFence, RHIBufferHandle{ 7 }, countExtra );
+    registry.unregisterBuffer( RHIBindlessReuse::AfterFence, RHIBufferHandle{ 99 }, countExtra );
+    registry.unregisterTexture( RHIBindlessReuse::AfterFence, RHITextureHandle{ 0 }, countExtra );
     SW_EXPECT_EQUAL( 0u, extraCount );
 
     // 펜스 뒤 번호를 다시 낸 새 자원은 옛 주인의 목록에 남지 않는다.
     registry.finishRelease( bufferA );
     const RHIDescriptorIndex reused = registry.allocate( TestBindlessRecord{ RHIBufferHandle{ 8 }, RHITextureHandle{ 0 } } );
     SW_EXPECT_EQUAL( bufferA, reused );
-    registry.releaseBuffer( RHIBindlessReuse::AfterFence, RHIBufferHandle{ 7 }, countExtra );
+    registry.unregisterBuffer( RHIBindlessReuse::AfterFence, RHIBufferHandle{ 7 }, countExtra );
     SW_EXPECT_EQUAL( 0u, extraCount );
     SW_EXPECT_TRUE( registry.isLive( reused ) );
 
-    registry.releaseTexture( RHIBindlessReuse::Immediately, RHITextureHandle{ 7 }, countExtra );
+    registry.unregisterTexture( RHIBindlessReuse::Immediately, RHITextureHandle{ 7 }, countExtra );
     SW_EXPECT_EQUAL( 1u, extraCount );
     SW_EXPECT_FALSE( registry.isLive( textureA ) );
 
@@ -257,7 +256,7 @@ SW_TEST_CASE( RHIBindlessRegistryTest, ReleasesOnlyOwnerIndices )
     registry.clear();
     const RHIDescriptorIndex fresh = registry.allocate( TestBindlessRecord{ RHIBufferHandle{ 11 }, RHITextureHandle{ 0 } } );
     SW_EXPECT_EQUAL( reused, fresh );
-    registry.releaseBuffer( RHIBindlessReuse::AfterFence, RHIBufferHandle{ 8 }, countExtra );
+    registry.unregisterBuffer( RHIBindlessReuse::AfterFence, RHIBufferHandle{ 8 }, countExtra );
     SW_EXPECT_EQUAL( 1u, extraCount );
     SW_EXPECT_TRUE( registry.isLive( fresh ) );
 }
@@ -318,11 +317,11 @@ SW_TEST_CASE( RHIBindlessRegistryTest, DestroyOfPreviousOwnerKeepsReboundIndex )
     const RHIDescriptorIndex                                         index = registry.allocate( RHITextureHandle{ 5 } );
     SW_REQUIRE_TRUE( registry.rebind( index, RHITextureHandle{ 6 } ) );
     uint32 releasedCount{ 0 };
-    registry.releaseTexture( RHIBindlessReuse::AfterFence, RHITextureHandle{ 5 }, [&releasedCount]( RHIDescriptorIndex )
+    registry.unregisterTexture( RHIBindlessReuse::AfterFence, RHITextureHandle{ 5 }, [&releasedCount]( RHIDescriptorIndex )
     { ++releasedCount; } );
     SW_EXPECT_EQUAL( 0u, releasedCount );
     SW_EXPECT_TRUE( registry.isLive( index ) );
-    registry.releaseTexture( RHIBindlessReuse::AfterFence, RHITextureHandle{ 6 }, [&releasedCount]( RHIDescriptorIndex )
+    registry.unregisterTexture( RHIBindlessReuse::AfterFence, RHITextureHandle{ 6 }, [&releasedCount]( RHIDescriptorIndex )
     { ++releasedCount; } );
     SW_EXPECT_EQUAL( 1u, releasedCount );
     SW_EXPECT_FALSE( registry.isLive( index ) );
@@ -338,13 +337,13 @@ SW_TEST_CASE( RHIBindlessRegistryTest, BorrowedIndexSurvivesTargetDestroy )
     const RHIDescriptorIndex                                         index = registry.reserveIndex();
     SW_REQUIRE_TRUE( registry.assign( index, RHITextureHandle{ 5 }, RHIBindlessLink::Borrowed ) );
     uint32 releasedCount{ 0 };
-    registry.releaseTexture( RHIBindlessReuse::AfterFence, RHITextureHandle{ 5 }, [&releasedCount]( RHIDescriptorIndex )
+    registry.unregisterTexture( RHIBindlessReuse::AfterFence, RHITextureHandle{ 5 }, [&releasedCount]( RHIDescriptorIndex )
     { ++releasedCount; } );
     SW_EXPECT_EQUAL( 0u, releasedCount );
     SW_EXPECT_TRUE( registry.isLive( index ) );
 
     SW_REQUIRE_TRUE( registry.rebind( index, RHITextureHandle{ 6 } ) ); // 진짜 텍스처로 옮겨도 빌린 칸이다
-    registry.releaseTexture( RHIBindlessReuse::AfterFence, RHITextureHandle{ 6 }, [&releasedCount]( RHIDescriptorIndex )
+    registry.unregisterTexture( RHIBindlessReuse::AfterFence, RHITextureHandle{ 6 }, [&releasedCount]( RHIDescriptorIndex )
     { ++releasedCount; } );
     SW_EXPECT_EQUAL( 0u, releasedCount );
     SW_EXPECT_TRUE( registry.isLive( index ) );
@@ -367,7 +366,7 @@ SW_TEST_CASE( BindlessReadSlotTest, RetiredIndexIsNotLive )
 
     slot.publish( RHIBindlessReadRegistry::UnorderedAccess, 0x2000u, 0, 0, false );
     SW_EXPECT_FALSE( slot.isLive( RHIBindlessIndexSpace::Buffer ) ); // UAV 표의 번호는 SRV 생존이 아니다
-    SW_EXPECT_TRUE( slot.isIn( RHIBindlessReadRegistry::UnorderedAccess ) );
+    SW_EXPECT_TRUE( slot.isLiveIn( RHIBindlessReadRegistry::UnorderedAccess ) );
 }
 
 /**
@@ -433,7 +432,7 @@ SW_TEST_CASE( RHIBindlessRegistryTest, DestroyDoesNotScanWholeTable )
     const Stopwatch stopwatch;
     for ( uint32 owner = 1; owner <= kOwnerCount; ++owner )
     {
-        registry.releaseTexture( RHIBindlessReuse::Immediately, RHITextureHandle{ owner }, [&releasedCount]( RHIDescriptorIndex )
+        registry.unregisterTexture( RHIBindlessReuse::Immediately, RHITextureHandle{ owner }, [&releasedCount]( RHIDescriptorIndex )
         { ++releasedCount; } );
     }
     const int64 elapsed = stopwatch.getElapsed().toMilliseconds();
@@ -602,7 +601,7 @@ SW_TEST_CASE( RHIShaderRequestTest, ResolvesEntryPointsDefinesAndDepthOnly )
     desc._listShaderDefine = { "SW_FORWARD=1", "FOO" };
 
     // 1) 기본: 진입점 기본값, define 은 두 스테이지에, RT 1.
-    const RHIGraphicsShaderRequest plain = RHIShaderRequest::resolveGraphics( desc, RHIBackend::DirectX12 );
+    const RHIGraphicsShaderRequest plain = RHIShaderRequest::resolveGraphics( desc, RHIBackend::DirectX12, RHICapabilities{} );
     SW_EXPECT_TRUE( plain._bHasPixelShader != SW_FALSE );
     SW_EXPECT_TRUE( plain._bDepthOnly == SW_FALSE );
     SW_EXPECT_EQUAL( 1u, plain._numRenderTargets );
@@ -618,21 +617,21 @@ SW_TEST_CASE( RHIShaderRequestTest, ResolvesEntryPointsDefinesAndDepthOnly )
     // 2) 명시한 진입점은 그대로.
     desc._vertexEntryPoint               = "MyVS";
     desc._pixelEntryPoint                = "MyPS";
-    const RHIGraphicsShaderRequest named = RHIShaderRequest::resolveGraphics( desc, RHIBackend::Vulkan );
+    const RHIGraphicsShaderRequest named = RHIShaderRequest::resolveGraphics( desc, RHIBackend::Vulkan, RHICapabilities{} );
     SW_EXPECT_EQUAL( string( "MyVS" ), named._vertex._entryPoint );
     SW_EXPECT_EQUAL( string( "MyPS" ), named._pixel._entryPoint );
 
     // 3) 뎁스 전용(RT 0 + 뎁스 테스트): RT 0. PS 경로가 있으면 PS 를 둔다(알파 컷오프의 버리기) — 패스 PSO 는 FrameRenderer 가 경로를 비운다.
     desc._numRenderTargets                   = 0;
     desc._renderState._bEnableDepthTest      = SW_TRUE;
-    const RHIGraphicsShaderRequest depthOnly = RHIShaderRequest::resolveGraphics( desc, RHIBackend::DirectX11 );
+    const RHIGraphicsShaderRequest depthOnly = RHIShaderRequest::resolveGraphics( desc, RHIBackend::DirectX11, RHICapabilities{} );
     SW_EXPECT_TRUE( depthOnly._bDepthOnly != SW_FALSE );
     SW_EXPECT_TRUE( depthOnly._bHasPixelShader != SW_FALSE );
     SW_EXPECT_EQUAL( 0u, depthOnly._numRenderTargets );
 
     // 4) RT 0 인데 뎁스 테스트가 없으면 뎁스 전용이 아니다 — RT 는 1 로 올리고 PS 는 붙는다.
     desc._renderState._bEnableDepthTest    = SW_FALSE;
-    const RHIGraphicsShaderRequest noDepth = RHIShaderRequest::resolveGraphics( desc, RHIBackend::OpenGL );
+    const RHIGraphicsShaderRequest noDepth = RHIShaderRequest::resolveGraphics( desc, RHIBackend::OpenGL, RHICapabilities{} );
     SW_EXPECT_TRUE( noDepth._bDepthOnly == SW_FALSE );
     SW_EXPECT_TRUE( noDepth._bHasPixelShader != SW_FALSE );
     SW_EXPECT_EQUAL( 1u, noDepth._numRenderTargets );
@@ -640,7 +639,7 @@ SW_TEST_CASE( RHIShaderRequestTest, ResolvesEntryPointsDefinesAndDepthOnly )
     // 5) PS 경로가 비면 PS 없음 (RT 는 그대로).
     desc._numRenderTargets = 2;
     desc._pixelShaderPath.clear();
-    const RHIGraphicsShaderRequest noPs = RHIShaderRequest::resolveGraphics( desc, RHIBackend::DirectX12 );
+    const RHIGraphicsShaderRequest noPs = RHIShaderRequest::resolveGraphics( desc, RHIBackend::DirectX12, RHICapabilities{} );
     SW_EXPECT_TRUE( noPs._bHasPixelShader == SW_FALSE );
     SW_EXPECT_EQUAL( 2u, noPs._numRenderTargets );
 }
@@ -779,12 +778,12 @@ SW_TEST_CASE( RHIConstantBufferMirrorTest, SlotWriteMustFitSlotAndBuffer )
     constexpr uint64 kSlotBytes  = 256;
     constexpr uint64 kTotalBytes = kSlotBytes * kSlotCount;
     uint64           writeOffset{ 0 };
-    SW_REQUIRE_TRUE( RHIConstantBufferMirror::tryFindSlotWriteOffset( kSlotBytes, kSlotCount - 1u, 192, 64, kTotalBytes, writeOffset ) );
+    SW_REQUIRE_TRUE( RHIConstantBufferMirror::tryGetSlotWriteOffset( kSlotBytes, kSlotCount - 1u, 192, 64, kTotalBytes, writeOffset ) );
     SW_EXPECT_EQUAL( kSlotBytes * ( kSlotCount - 1u ) + 192u, writeOffset );
-    SW_EXPECT_FALSE( RHIConstantBufferMirror::tryFindSlotWriteOffset( kSlotBytes, 0, 196, 64, kTotalBytes, writeOffset ) );
-    SW_EXPECT_FALSE( RHIConstantBufferMirror::tryFindSlotWriteOffset( kSlotBytes, kSlotCount, 0, 4, kTotalBytes * 2u, writeOffset ) );
-    SW_EXPECT_FALSE( RHIConstantBufferMirror::tryFindSlotWriteOffset( kSlotBytes, kSlotCount - 1u, 0, 4, kSlotBytes, writeOffset ) );
-    SW_EXPECT_FALSE( RHIConstantBufferMirror::tryFindSlotWriteOffset( kSlotBytes, 0, 0, 0, kTotalBytes, writeOffset ) );
+    SW_EXPECT_FALSE( RHIConstantBufferMirror::tryGetSlotWriteOffset( kSlotBytes, 0, 196, 64, kTotalBytes, writeOffset ) );
+    SW_EXPECT_FALSE( RHIConstantBufferMirror::tryGetSlotWriteOffset( kSlotBytes, kSlotCount, 0, 4, kTotalBytes * 2u, writeOffset ) );
+    SW_EXPECT_FALSE( RHIConstantBufferMirror::tryGetSlotWriteOffset( kSlotBytes, kSlotCount - 1u, 0, 4, kSlotBytes, writeOffset ) );
+    SW_EXPECT_FALSE( RHIConstantBufferMirror::tryGetSlotWriteOffset( kSlotBytes, 0, 0, 0, kTotalBytes, writeOffset ) );
 }
 
 /**
@@ -860,19 +859,19 @@ SW_TEST_CASE( RHITrackedStateTest, ConcurrentTransitionHasOneWinner )
     constexpr uint32        kWorkerCount = 8;
     RHITrackedState<uint32> state;
     atomic<uint32>          winnerCount{ 0 };
-    vector<std::thread>     listWorker;
+    vector<thread>     listWorker;
     for ( uint32 worker = 0; worker < kWorkerCount; ++worker )
     {
-        listWorker.emplace_back( [&state, &winnerCount]()
+        listWorker.emplace_back( ThreadTestAccess::getKey(), "TestWorker", [&state, &winnerCount]()
         {
             uint32 before{ 0 };
             if ( state.transitionTo( 7u, before ) )
                 winnerCount.fetch_add( 1u );
         } );
     }
-    for ( std::thread& thread : listWorker )
+    for ( thread& worker : listWorker )
     {
-        thread.join();
+        worker.join();
     }
     SW_EXPECT_EQUAL( 1u, winnerCount.load() );
     SW_EXPECT_EQUAL( 7u, state.load() );

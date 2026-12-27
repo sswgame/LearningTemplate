@@ -1,6 +1,7 @@
 #include "pch.h"
 
 #include "Core/Math/DeterministicRandom32.h"
+#include "Core/Math/MathUtil.h"
 
 #include "Engine/World/Object/Component/SceneComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
@@ -76,8 +77,8 @@ namespace
   <Breeding bondLevel="2" maxBreed="1" upChance="1" bonusPerGeneration="0.1"/>
   <BondExperience ride="0.1" brush="15" feed="10" calm="5" brushCooldown="6"/>
   <Survival comfortMin="5" comfortMax="30" coreDrain="1.5" temperatureDrain="0.5" minRegenScale="0.2" staminaRegen="15" deadEyeDrain="20" deadEyeMinimum="10" healthRegenDelay="4" staminaRegenDelay="1" deadEyeRegenDelay="2" exhaustRatio="0.2"/>
-  <DeadEye level="2" timeScale="0.4" marks="3" hunts="2"/>
-  <DeadEye level="1" timeScale="0.5" marks="0"/>
+  <SlowAim level="2" timeScale="0.4" marks="3" hunts="2"/>
+  <SlowAim level="1" timeScale="0.5" marks="0"/>
   <Animal id="deer" size="Medium" quality="3" pelt="1.5" carcass="3" decayHours="48" loot="deer_parts"/>
   <Animal id="rabbit" size="Small" quality="1" pelt="1" carcass="1"/>
   <HitZone id="head" penalty="0"/>
@@ -98,7 +99,7 @@ namespace
   <Item id="rock"/>
 </ItemCatalog>)";
 
-    constexpr float32 kWesternTolerance = 1.0e-3f;
+    constexpr float32 kWesternTolerance = sw::MathUtil::kCoarseEpsilon;
 
     /** @brief 카탈로그만 읽어 둔 판입니다. 스위트마다 이것을 물려받습니다. */
     struct WesternCatalogBase
@@ -122,13 +123,11 @@ namespace
     /** @brief 말의 비공개 규칙 상태를 리플렉션 칸으로 읽습니다(테스트만 부르는 getter 를 두지 않는다). */
     struct WesternHorseTestAccess
     {
-        static constexpr const utf8* kHealthCoreField  = "_healthCore";
-        static constexpr const utf8* kStaminaCoreField = "_staminaCore";
         static constexpr const utf8* kHealthField      = "_health";
         static constexpr const utf8* kDefField         = "_pDef";
 
-        static float32                    getHealthCore( const sw::WesternHorse& horse ) { return sw::test::ReflectedFieldRead::read<float32>( horse, kHealthCoreField ); }
-        static float32                    getStaminaCore( const sw::WesternHorse& horse ) { return sw::test::ReflectedFieldRead::read<float32>( horse, kStaminaCoreField ); }
+        static float32 getHealthCore( const sw::WesternHorse& horse ) { return horse.getHealthCore(); }
+        static float32 getStaminaCore( const sw::WesternHorse& horse ) { return horse.getStaminaCore(); }
         static const sw::RegenGauge&      getHealth( const sw::WesternHorse& horse ) { return sw::test::ReflectedFieldRead::readReference<sw::RegenGauge>( horse, kHealthField ); }
         static const sw::WesternHorseDef& getDef( const sw::WesternHorse& horse ) { return *sw::test::ReflectedFieldRead::readReference<const sw::WesternHorseDef*>( horse, kDefField ); }
     };
@@ -144,10 +143,12 @@ namespace
     {
     public:
         sw::vector<uint64> _listBlind{};
+        mutable int32      _queryCount{ 0 };
 
         bool canWitnessSee( const sw::LawWitness& witness, const sw::float3& crimePosition ) const override
         {
             (void)crimePosition;
+            ++_queryCount;
             for ( const uint64 blindID : _listBlind )
             {
                 if ( blindID == witness._id )
@@ -250,8 +251,9 @@ namespace
             sw::WesternHorse          reflected = requireHorse( _catalog, _items, "steady", 7 );
             sw::test::ReflectedFieldRead::edit<sw::DeterministicRandom32>( reflected, "_random" ).setSeed( 7 );
             sw::test::ReflectedFieldRead::edit<sw::vector<sw::hashed_string>>( reflected, "_listAbility" ) = listAbility;
-            sw::test::ReflectedFieldRead::edit<float32>( reflected, "_healthCore" )                        = healthCore;
-            sw::test::ReflectedFieldRead::edit<float32>( reflected, "_staminaCore" )                       = staminaCore;
+            sw::NeedSet& needs         = sw::test::ReflectedFieldRead::edit<sw::NeedSet>( reflected, "_needs" );
+            needs._listValue[0]._value = healthCore;
+            needs._listValue[1]._value = staminaCore;
             sw::test::ReflectedFieldRead::edit<float32>( reflected, "_hoursSinceBrush" )                   = hoursSinceBrush;
             sw::BondValue bond;
             bond._value                                                                      = static_cast<int32>( _catalog.getBondCurve().computeTotalXP( bondLevel ) );
@@ -270,16 +272,16 @@ namespace
     {
         sw::WesternSurvival _survival{ requireSurvival( _catalog, _items ) };
 
-        bool readFixture( float32 healthCore, uint8 bDeadEyeActive, const sw::vector<uint64>& listMark = {}, int32 deadEyeLevel = 2 )
+        bool readFixture( float32 healthCore, uint8 bSlowAimActive, const sw::vector<uint64>& listMark = {}, int32 deadEyeLevel = 2 )
         {
             // 판 수 칸(옷, 표시, 코어, 단계, 켜짐)은 생존 하나의 칸을 바꿔 리플렉션 코덱으로 쓴다
             sw::WesternSurvival       reflected                                                    = requireSurvival( _catalog, _items );
             sw::test::ReflectedFieldRead::edit<sw::vector<uint64>>( reflected, "_listMark" ) = listMark;
             sw::test::ReflectedFieldRead::edit<sw::NeedSet>( reflected, "_needs" )._listValue.front()._value = healthCore; // 첫 수치가 체력 코어다
             sw::test::ReflectedFieldRead::edit<int32>( reflected, "_deadEyeLevel" )          = deadEyeLevel;
-            sw::test::ReflectedFieldRead::edit<uint8>( reflected, "_bDeadEyeActive" )        = bDeadEyeActive;
+            sw::test::ReflectedFieldRead::edit<uint8>( reflected, "_bSlowAimActive" )        = bSlowAimActive;
             sw::RegenGauge* const pGauge                                                           = &sw::test::ReflectedFieldRead::edit<sw::RegenGauge>( reflected, "_arrGauge" ); // 고정 배열의 첫 칸
-            for ( const sw::WesternCore core : { sw::WesternCore::Health, sw::WesternCore::Stamina, sw::WesternCore::DeadEye } )
+            for ( const sw::WesternCore core : { sw::WesternCore::Health, sw::WesternCore::Stamina, sw::WesternCore::SlowAim } )
             {
                 pGauge[static_cast<size_t>( core )] = _survival.getGauge( core );
             }
@@ -332,6 +334,28 @@ SW_TEST_CASE_F( WesternLawTest, CrimeNumbersAndUnwitnessedCrimes )
     _law.update( sw::GameSeconds{ 100.0f } );
     SW_EXPECT_EQUAL( 0, _law.getBounty( _region ) );
     SW_EXPECT_EQUAL( 0, _law.getWantedLevel( _region ) );
+}
+
+/**
+ * @brief [WesternLawTest] 결함: 무법자가 자리를 남기려고 목격자마다 시야(레이캐스트)를 한 번 더 돌았다. 범죄 하나가 누가 보았는지까지 답하고 후보마다 많아야 한 번 본다
+ */
+SW_TEST_CASE_F( WesternLawTest, CommitCrimeAnswersWhetherAnyoneSawIt )
+{
+    bool bWitnessed = true;
+    _sight._listBlind.push_back( 9 );
+    SW_EXPECT_TRUE( _law.commitCrime( "theft", _region, sw::float3{}, { makeWitness( 9, false ) }, _sight, false, &bWitnessed ) != 0 );
+    SW_EXPECT_FALSE( bWitnessed );
+    SW_EXPECT_EQUAL( 1, _sight._queryCount );
+
+    SW_EXPECT_TRUE( _law.commitCrime( "theft", _region, sw::float3{}, { makeWitness( 9, false ), makeWitness( 1, false ) }, _sight, false, &bWitnessed ) != 0 );
+    SW_EXPECT_TRUE( bWitnessed );
+    SW_EXPECT_EQUAL( 3, _sight._queryCount );
+
+    SW_EXPECT_TRUE( _law.commitCrime( "theft", _region, sw::float3{}, { makeWitness( 2, true ) }, _sight, false, &bWitnessed ) != 0 ); // 보안관은 일찍 끝나는 길이다
+    SW_EXPECT_TRUE( bWitnessed );
+
+    SW_EXPECT_EQUAL( uint32( 0 ), _law.commitCrime( "nothing", _region, sw::float3{}, { makeWitness( 1, false ) }, _sight, false, &bWitnessed ) );
+    SW_EXPECT_FALSE( bWitnessed ); // 죄가 아니면 본 사람도 없다
 }
 
 /**
@@ -663,6 +687,20 @@ SW_TEST_CASE_F( WesternHorseTest, BondSourcesFollowTheirRules )
     SW_EXPECT_FALSE( fed.feed( "nothing" ) );
 }
 
+namespace
+{
+    /** @brief 콘텐츠의 활동 차례(달래기 · 솔질 · 먹이)대로 되는 첫 돌봄 하나를 합니다. 한 것이 없으면 빈 id 입니다. */
+    sw::hashed_string careOnce( sw::WesternHorse& horse, const utf8* pFoodID )
+    {
+        for ( const utf8* pActivity : sw::WesternHorse::kArrCareActivity )
+        {
+            if ( horse.applyCare( sw::hashed_string( pActivity ), sw::hashed_string( pFoodID ) ) )
+                return sw::hashed_string( pActivity );
+        }
+        return {};
+    }
+} // namespace
+
 /**
  * @brief [WesternHorseTest] 돌봄 한 번은 겁이 있으면 달래고, 아니면 솔질하고, 아니면 한 몫이 낭비 없이 들어갈 때만 먹인다 — 키를 계속 눌러도 유대 경험치를 모을 수 없다
  */
@@ -671,28 +709,39 @@ SW_TEST_CASE_F( WesternHorseTest, CareDoesOneThingAndCannotBeFarmed )
     SW_EXPECT_FALSE( _horse.calm() ); // 겁이 없으면 달랠 것이 없다
     SW_EXPECT_NEAR( 0.0f, _horse.getBondExperience(), kWesternTolerance );
 
-    SW_EXPECT_EQUAL( sw::WesternHorseCare::Brush, _horse.care( "apple" ) ); // 코어가 가득 차 먹이지 않고, 첫 손질은 바로 된다
+    SW_EXPECT_TRUE( careOnce( _horse, "apple" ) == sw::hashed_string( sw::WesternHorse::kBrushActivity ) ); // 코어가 가득 차 먹이지 않고, 첫 손질은 바로 된다
     SW_EXPECT_NEAR( 15.0f, _horse.getBondExperience(), kWesternTolerance );
-    SW_EXPECT_EQUAL( sw::WesternHorseCare::None, _horse.care( "apple" ) ); // 손질 대기 중이고 코어도 가득
+    SW_EXPECT_TRUE( careOnce( _horse, "apple" ).empty() ); // 손질 대기 중이고 코어도 가득
     SW_EXPECT_NEAR( 15.0f, _horse.getBondExperience(), kWesternTolerance );
 
     _horse.update( sw::GameSeconds{ 0.0f }, 5.0f );                          // 코어 둘이 2 × 5 줄어 90, 손질은 아직 대기(6 시간)
-    SW_EXPECT_EQUAL( sw::WesternHorseCare::None, _horse.care( "nothing" ) ); // 모르는 먹이는 먹이지 않는다
-    SW_EXPECT_EQUAL( sw::WesternHorseCare::Feed, _horse.care( "apple" ) );
+    SW_EXPECT_TRUE( careOnce( _horse, "nothing" ).empty() ); // 모르는 먹이는 먹이지 않는다
+    SW_EXPECT_TRUE( careOnce( _horse, "apple" ) == sw::hashed_string( sw::WesternHorse::kFeedActivity ) );
     SW_EXPECT_NEAR( 95.0f, WesternHorseTestAccess::getHealthCore( _horse ), kWesternTolerance );
     SW_EXPECT_NEAR( 25.0f, _horse.getBondExperience(), kWesternTolerance );
-    SW_EXPECT_EQUAL( sw::WesternHorseCare::Feed, _horse.care( "apple" ) );
+    SW_EXPECT_TRUE( careOnce( _horse, "apple" ) == sw::hashed_string( sw::WesternHorse::kFeedActivity ) );
     SW_EXPECT_NEAR( 100.0f, WesternHorseTestAccess::getHealthCore( _horse ), kWesternTolerance );
-    SW_EXPECT_EQUAL( sw::WesternHorseCare::None, _horse.care( "apple" ) ); // 한 몫(5)이 남은 칸(0)에 들어가지 않는다
+    SW_EXPECT_TRUE( careOnce( _horse, "apple" ).empty() ); // 한 몫(5)이 남은 칸(0)에 들어가지 않는다
     SW_EXPECT_NEAR( 100.0f, WesternHorseTestAccess::getHealthCore( _horse ), kWesternTolerance );
 
     sw::WesternHorse spooked = requireHorse( _catalog, _items, "steady", 3 );
     SW_EXPECT_EQUAL( sw::WesternHorseReaction::Calm, spooked.frighten( 1.0f ) ); // 용기 0.5 라 겁 0.5
-    SW_EXPECT_EQUAL( sw::WesternHorseCare::Calm, spooked.care( "apple" ) );      // 손질이 되는 말도 겁이 먼저다
+    SW_EXPECT_TRUE( careOnce( spooked, "apple" ) == sw::hashed_string( sw::WesternHorse::kCalmActivity ) );      // 손질이 되는 말도 겁이 먼저다
     SW_EXPECT_NEAR( 0.0f, spooked.getFear(), kWesternTolerance );
     SW_EXPECT_NEAR( 5.0f, spooked.getBondExperience(), kWesternTolerance );
-    SW_EXPECT_EQUAL( sw::WesternHorseCare::Brush, spooked.care( "apple" ) );
+    SW_EXPECT_TRUE( careOnce( spooked, "apple" ) == sw::hashed_string( sw::WesternHorse::kBrushActivity ) );
     SW_EXPECT_NEAR( 20.0f, spooked.getBondExperience(), kWesternTolerance );
+}
+
+/** @brief [WesternHorseTest] 말은 표의 돌봄만 안다 — 씬이 잘못 적은 활동 id 를 가려낸다 */
+SW_TEST_CASE_F( WesternHorseTest, OnlyListedCareActivitiesAreKnown )
+{
+    for ( const utf8* pActivity : sw::WesternHorse::kArrCareActivity )
+    {
+        SW_EXPECT_TRUE( sw::WesternHorse::isCareActivity( sw::hashed_string( pActivity ) ) );
+    }
+    SW_EXPECT_FALSE( sw::WesternHorse::isCareActivity( "brsuh" ) );
+    SW_EXPECT_FALSE( _horse.canCare( "brsuh", "apple" ) );
 }
 
 /**
@@ -884,7 +933,7 @@ SW_TEST_CASE_F( WesternSurvivalTest, TemperatureDrainsTheRightCore )
     SW_EXPECT_NEAR( 97.0f, _survival.getCore( sw::WesternCore::Stamina ), kWesternTolerance );
     _survival.update( sw::GameSeconds{ 0.0f }, 2.0f, 30.0f ); // 위 경계
     SW_EXPECT_NEAR( 94.0f, _survival.getCore( sw::WesternCore::Stamina ), kWesternTolerance );
-    SW_EXPECT_NEAR( 94.0f, _survival.getCore( sw::WesternCore::DeadEye ), kWesternTolerance );
+    SW_EXPECT_NEAR( 94.0f, _survival.getCore( sw::WesternCore::SlowAim ), kWesternTolerance );
 
     _survival.update( sw::GameSeconds{ 0.0f }, 2.0f, 0.0f ); // 5 도 춥다 — 체력만 5 더
     SW_EXPECT_NEAR( 86.0f, _survival.getCore( sw::WesternCore::Health ), kWesternTolerance );
@@ -915,12 +964,12 @@ SW_TEST_CASE_F( WesternSurvivalTest, EatingAndRegenScale )
     SW_EXPECT_FALSE( _survival.eat( "nothing" ) );
     _survival.setCore( sw::WesternCore::Health, 50.0f );
     _survival.setCore( sw::WesternCore::Stamina, 80.0f );
-    _survival.setCore( sw::WesternCore::DeadEye, 0.0f );
+    _survival.setCore( sw::WesternCore::SlowAim, 0.0f );
     (void)_survival.getGauge( sw::WesternCore::Health ).reduce( 30.0f );
     SW_EXPECT_TRUE( _survival.eat( "stew" ) );
     SW_EXPECT_NEAR( 80.0f, _survival.getCore( sw::WesternCore::Health ), kWesternTolerance );
     SW_EXPECT_NEAR( 100.0f, _survival.getCore( sw::WesternCore::Stamina ), kWesternTolerance ); // 120 을 자른다
-    SW_EXPECT_NEAR( 50.0f, _survival.getCore( sw::WesternCore::DeadEye ), kWesternTolerance );
+    SW_EXPECT_NEAR( 50.0f, _survival.getCore( sw::WesternCore::SlowAim ), kWesternTolerance );
     SW_EXPECT_NEAR( 80.0f, _survival.getGauge( sw::WesternCore::Health ).getValue(), kWesternTolerance );
 
     _survival.setCore( sw::WesternCore::Health, -5.0f );
@@ -938,17 +987,17 @@ SW_TEST_CASE_F( WesternSurvivalTest, EatingAndRegenScale )
 /**
  * @brief [WesternSurvivalTest] 데드아이: 최소량(같아도 된다) · 겹쳐 켜기 · 단계의 표시 개수와 시간 배율. 켠 동안은 차지 않고, 바닥나면 저절로 꺼져 표시를 지운다
  */
-SW_TEST_CASE_F( WesternSurvivalTest, DeadEyeLifecycle )
+SW_TEST_CASE_F( WesternSurvivalTest, SlowAimLifecycle )
 {
     SW_EXPECT_NEAR( 1.0f, _survival.getTimeScale(), kWesternTolerance );
     SW_EXPECT_FALSE( _survival.markTarget( 1 ) ); // 꺼져 있다
 
-    SW_REQUIRE_TRUE( _survival.activateDeadEye() );
-    SW_EXPECT_FALSE( _survival.activateDeadEye() );
+    SW_REQUIRE_TRUE( _survival.activateSlowAim() );
+    SW_EXPECT_FALSE( _survival.activateSlowAim() );
     SW_EXPECT_NEAR( 0.5f, _survival.getTimeScale(), kWesternTolerance );
     SW_EXPECT_FALSE( _survival.markTarget( 1 ) ); // 1 단계는 표시가 없다
 
-    _survival.setDeadEyeLevel( 99 ); // 그 단계 이하에서 가장 높은 것
+    _survival.setSlowAimLevel( 99 ); // 그 단계 이하에서 가장 높은 것
     SW_EXPECT_NEAR( 0.4f, _survival.getTimeScale(), kWesternTolerance );
     SW_EXPECT_EQUAL( 3, _survival.getMarkLimit() );
     SW_EXPECT_TRUE( _survival.markTarget( 1 ) );
@@ -957,28 +1006,28 @@ SW_TEST_CASE_F( WesternSurvivalTest, DeadEyeLifecycle )
     SW_EXPECT_FALSE( _survival.markTarget( 3 ) );
 
     _survival.update( sw::GameSeconds{ 1.0f }, 0.0f, 20.0f );
-    SW_EXPECT_NEAR( 80.0f, _survival.getGauge( sw::WesternCore::DeadEye ).getValue(), kWesternTolerance );
-    SW_EXPECT_TRUE( _survival.isDeadEyeActive() );
+    SW_EXPECT_NEAR( 80.0f, _survival.getGauge( sw::WesternCore::SlowAim ).getValue(), kWesternTolerance );
+    SW_EXPECT_TRUE( _survival.isSlowAimActive() );
 
     _survival.update( sw::GameSeconds{ 10.0f }, 0.0f, 20.0f );
-    SW_EXPECT_FALSE( _survival.isDeadEyeActive() );
+    SW_EXPECT_FALSE( _survival.isSlowAimActive() );
     SW_EXPECT_TRUE( _survival.getMarks().empty() );
     SW_EXPECT_NEAR( 1.0f, _survival.getTimeScale(), kWesternTolerance );
 
-    _survival.setDeadEyeLevel( 0 );
+    _survival.setSlowAimLevel( 0 );
     SW_EXPECT_EQUAL( 0, _survival.getMarkLimit() );
 }
 
 /**
  * @brief [WesternSurvivalTest] 게이지가 최소량보다 적으면 켜지 못하고, 최소량과 같으면 켠다
  */
-SW_TEST_CASE_F( WesternSurvivalTest, DeadEyeNeedsMinimum )
+SW_TEST_CASE_F( WesternSurvivalTest, SlowAimNeedsMinimum )
 {
-    sw::RegenGauge& gauge = _survival.getGauge( sw::WesternCore::DeadEye );
+    sw::RegenGauge& gauge = _survival.getGauge( sw::WesternCore::SlowAim );
     (void)gauge.reduce( 95.0f );
-    SW_EXPECT_FALSE( _survival.activateDeadEye() );
+    SW_EXPECT_FALSE( _survival.activateSlowAim() );
     gauge.restore( 5.0f );
-    SW_EXPECT_TRUE( _survival.activateDeadEye() );
+    SW_EXPECT_TRUE( _survival.activateSlowAim() );
 }
 
 /**
@@ -988,7 +1037,7 @@ SW_TEST_CASE_F( WesternSurvivalTest, InitializeAndStateChecks )
 {
     SW_REQUIRE_TRUE( readFixture( 40.0f, SW_TRUE ) ); // 형식은 맞다
     SW_EXPECT_NEAR( 40.0f, _survival.getCore( sw::WesternCore::Health ), kWesternTolerance );
-    SW_EXPECT_TRUE( _survival.isDeadEyeActive() );
+    SW_EXPECT_TRUE( _survival.isSlowAimActive() );
 
     SW_EXPECT_FALSE( readFixture( std::numeric_limits<float32>::quiet_NaN(), SW_FALSE ) );
     SW_EXPECT_FALSE( readFixture( -1.0f, SW_FALSE ) );
@@ -999,7 +1048,7 @@ SW_TEST_CASE_F( WesternSurvivalTest, InitializeAndStateChecks )
     SW_EXPECT_FALSE( readFixture( 50.0f, SW_TRUE, { 1, 2, 3, 4 } ) ); // 2 단계는 셋까지다
     SW_EXPECT_FALSE( readFixture( 50.0f, SW_TRUE, { 1 }, 1 ) );       // 1 단계는 표시가 없다
     SW_EXPECT_NEAR( 40.0f, _survival.getCore( sw::WesternCore::Health ), kWesternTolerance );
-    SW_EXPECT_TRUE( _survival.isDeadEyeActive() );
+    SW_EXPECT_TRUE( _survival.isSlowAimActive() );
     SW_EXPECT_TRUE( _survival.getMarks().empty() );
 
     SW_REQUIRE_TRUE( readFixture( 50.0f, SW_TRUE, { 1, 1, 2 } ) ); // 같은 대상에 또 표시해도 된다
@@ -1118,9 +1167,9 @@ SW_TEST_CASE_F( WesternCatalogBase, LevelTablesAreSorted )
     SW_REQUIRE_TRUE( _catalog.getLawCatalog().findPursuit( 2 ) != nullptr );
     SW_EXPECT_EQUAL( sw::hashed_string( "Search" ), _catalog.getLawCatalog().findPursuit( 2 )->_name );
     SW_EXPECT_EQUAL( sw::hashed_string( "Manhunt" ), _catalog.getLawCatalog().findPursuit( 9 )->_name );
-    SW_EXPECT_TRUE( _catalog.findDeadEyeLevel( 0 ) == nullptr );
-    SW_EXPECT_EQUAL( 1, _catalog.findDeadEyeLevel( 1 )->_level );
-    SW_EXPECT_EQUAL( 2, _catalog.findDeadEyeLevel( 2 )->_level );
+    SW_EXPECT_TRUE( _catalog.findSlowAimLevel( 0 ) == nullptr );
+    SW_EXPECT_EQUAL( 1, _catalog.findSlowAimLevel( 1 )->_level );
+    SW_EXPECT_EQUAL( 2, _catalog.findSlowAimLevel( 2 )->_level );
     SW_EXPECT_NEAR( 0.0f, _catalog.getGradeScale( -1 ), kWesternTolerance );
     SW_EXPECT_NEAR( 1.0f, _catalog.getGradeScale( 9 ), kWesternTolerance );
     SW_EXPECT_EQUAL( 3, _catalog.getBondCurve().getMaxLevel() );
@@ -1192,18 +1241,18 @@ SW_TEST_CASE( WesternCatalogTest, BondExperienceNotRisingFailsTheLoad )
 /**
  * @brief [WesternCatalogTest] 데드아이 단계는 사냥 수가 찰 때 열린다(`hunts`) — 그 수 이하에서 가장 높은 단계 번호이고, 앞 단계보다 적은 사냥 수는 파일째 거절한다
  */
-SW_TEST_CASE( WesternCatalogTest, DeadEyeLevelsOpenByHunts )
+SW_TEST_CASE( WesternCatalogTest, SlowAimLevelsOpenByHunts )
 {
     sw::WesternCatalog catalog;
     SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kWesternXML, "WesternTest" ) );
-    SW_EXPECT_EQUAL( 1, catalog.findDeadEyeLevelForHuntCount( 0 ) );
-    SW_EXPECT_EQUAL( 1, catalog.findDeadEyeLevelForHuntCount( 1 ) );
-    SW_EXPECT_EQUAL( 2, catalog.findDeadEyeLevelForHuntCount( 2 ) );
-    SW_EXPECT_EQUAL( 2, catalog.findDeadEyeLevelForHuntCount( 99 ) );
+    SW_EXPECT_EQUAL( 1, catalog.findSlowAimLevelForHuntCount( 0 ) );
+    SW_EXPECT_EQUAL( 1, catalog.findSlowAimLevelForHuntCount( 1 ) );
+    SW_EXPECT_EQUAL( 2, catalog.findSlowAimLevelForHuntCount( 2 ) );
+    SW_EXPECT_EQUAL( 2, catalog.findSlowAimLevelForHuntCount( 99 ) );
 
-    SW_EXPECT_LOG( "WesternCatalog.DeadEyeHuntsFalling" );
+    SW_EXPECT_LOG( "WesternCatalog.SlowAimHuntsFalling" );
     sw::WesternCatalog falling;
-    SW_EXPECT_FALSE( falling.loadFromDetachedText( R"(<WesternCatalog currency="Dollar"><DeadEye level="1" timeScale="0.5" hunts="3"/><DeadEye level="2" timeScale="0.4" hunts="1"/><Crime id="theft"/></WesternCatalog>)", "WesternTest" ) );
+    SW_EXPECT_FALSE( falling.loadFromDetachedText( R"(<WesternCatalog currency="Dollar"><SlowAim level="1" timeScale="0.5" hunts="3"/><SlowAim level="2" timeScale="0.4" hunts="1"/><Crime id="theft"/></WesternCatalog>)", "WesternTest" ) );
 }
 
 /**
@@ -1238,7 +1287,8 @@ SW_TEST_CASE_F( WesternSurvivalTest, FragmentsDecideFoodClothingAndWeapon )
     SW_EXPECT_NEAR( 15.0f, _survival.computeWarmth(), kWesternTolerance );
     const sw::WesternHuntWeaponFragment* pSmallWeapon = _items.findFragment<sw::WesternHuntWeaponFragment>( "varmint" );
     SW_REQUIRE_TRUE( pSmallWeapon != nullptr );
-    SW_EXPECT_EQUAL( static_cast<uint32>( 1u << static_cast<uint32>( sw::WesternAnimalSize::Small ) ), static_cast<uint32>( pSmallWeapon->_sizeMask ) );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, pSmallWeapon->_listSize.size() );
+    SW_EXPECT_TRUE( pSmallWeapon->_listSize[0] == sw::WesternAnimalSize::Small );
 }
 
 /** @brief [WesternHorseTest] 회복 빠르기와 탈진 문턱은 품종 데이터다 — 느리게 차고 가득 차야 풀리는 품종은 보통 품종이 풀리는 10 초 뒤에도 탈진이다 */
@@ -1267,7 +1317,7 @@ SW_TEST_CASE( WesternAuthorityTest, OnlyTheAuthorityWorldMountsAndThrowsTheRider
         pSeat->setDriverSeat( false ); // 승객석은 조종자 없이 탄다
         sw::WesternHorseComponent* const    pWesternHorse = pHorse->addComponent<sw::WesternHorseComponent>();
         sw::WesternGameModeComponent* const pGameMode     = manager.createGameObject( sw::hashed_string( "Director" ) )->addComponent<sw::WesternGameModeComponent>();
-        sw::test::reflectedField<sw::GameObjectHandle>( *pGameMode, "_player" ) = pRider->getHandle();
+        sw::test::ReflectedFieldRead::edit<sw::GameObjectHandle>( *pGameMode, "_player" ) = pRider->getHandle();
         const bool bServer                                                     = role == sw::NetPeerRole::Server;
 
         // beginPlay 없이 부른다 — 디렉터가 판을 열지 않고(카탈로그가 없다) 좌석 색인은 등록이 만든다.

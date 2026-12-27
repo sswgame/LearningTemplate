@@ -14,7 +14,7 @@
 
 #include "Editor/Common/Workspace/Asset/EditorDocumentModel.h"
 
-#include "Engine/World/TileMap/TileMapXMLData.h"
+#include "Engine/World/TileMap/TileMapData.h"
 #include "Engine/World/TileMap/TileSetAsset.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
@@ -51,7 +51,7 @@ namespace sw::editor
         Rect,      ///< 드래그한 사각형을 놓을 때 칠한다
         Fill,      ///< 누른 셀과 같은 값으로 연결된 셀을 모두 칠한다
         Picker,    ///< 누른 셀의 값을 칠할 값으로 가져오고 Brush 로 돌아간다
-        Line       ///< 끌어 그은 선분을 놓을 때 칠한다(Godot 타일맵의 Line)
+        Line,      ///< 끌어 그은 선분을 놓을 때 칠한다(Godot 타일맵의 Line)
     };
 
     /**
@@ -90,15 +90,12 @@ namespace sw::editor
         float2  _pan;  ///< 캔버스 왼쪽 위에서 격자 왼쪽 위까지의 거리(px)
         float32 _zoom; ///< 칸 크기 배율
     };
-} // namespace sw::editor
 
-namespace sw::editor
-{
     /**
      * @class TileMapViewModel
      * @brief 타일맵 페인터의 상태와 명령입니다. 파일 머리말 참고.
      */
-    class TileMapViewModel : public EditorDocumentModel<TileMapXMLData>
+    class TileMapViewModel : public EditorDocumentModel<TileMapData>
     {
     public:
         /** @brief 작업 공간이 포커스한 에셋 경로입니다(비면 없음). 창이 작업 공간 헤더를 보지 않게 여기서 읽는다(MVVM 계약). 에디터가 서 있을 때만 부른다. */
@@ -114,7 +111,7 @@ namespace sw::editor
             Warp,
             Tile,
             Flag,
-            Data ///< 맵 데이터가 정한 정수 데이터 레이어(`TileMapXMLData::DataLayer`). `getDataLayerIndex` 가 고른다
+            Data, ///< 맵 데이터가 정한 정수 데이터 레이어(`TileMapData::DataLayer`). `getDataLayerIndex` 가 고른다
         };
         /** @brief 레이어 목록에서 플래그 레이어보다 앞에 오는 항목 수입니다. Visual, Warp, Tile 이 해당합니다. */
         static constexpr int32 kFixedPaintLayerCount = 3;
@@ -201,7 +198,7 @@ namespace sw::editor
         // ------------------------------------------------------------------------------
         // 4) 입력칸 · 맵 읽기
         // ------------------------------------------------------------------------------
-        string&     editPath() { return _pathBuffer; }
+        string&     getMutablePath() { return _pathBuffer; }
         const utf8* getPath() const { return _pathBuffer.c_str(); }
         string&     editName() { return _nameBuffer; }
         /** @brief 이름 칸(`editName`)을 다 고쳤습니다. "Edit Tile Map Name" 으로 알립니다(이름은 칸이 문서이고 저장할 때 맵으로 옮긴다). */
@@ -212,15 +209,15 @@ namespace sw::editor
         int32&  editInputSpawnX() { return _inputSpawnX; }
         int32&  editInputSpawnY() { return _inputSpawnY; }
 
-        const TileMapXMLData& getMap() const { return _map; }
-        const TileSetAsset&   getTileSet() const { return _tileSet; }
+        const TileMapData&  getMap() const { return _map; }
+        const TileSetAsset& getTileSet() const { return _tileSet; }
         /** @brief Tile 레이어 셀의 브러시 번호 + 1 을 맵에서 다시 옮깁니다(모르는 브러시는 0). 그리기 전에 부릅니다. */
         const vector<uint16>& refreshBrushIndices();
         /** @brief 마지막 `refreshBrushIndices` 의 셀별 브러시 번호 + 1 입니다. */
         const vector<uint16>& getBrushIndices() const { return _listBrushIndex; }
 
         /** @brief 칸 (@p x, @p y) 의 워프입니다(같은 칸이 둘이면 앞 것). 없으면 nullptr 이고, 반환값은 다음 편집까지만 유효합니다. */
-        const TileMapXMLData::Warp* findWarpAt( int32 x, int32 y ) const;
+        const TileMapData::Warp* findWarpAt( int32 x, int32 y ) const;
         /** @brief 칸의 지금 레이어 값을 한 줄로 만듭니다(캔버스 머리의 커서 정보). 맵 밖이면 빈 글입니다. */
         string describeCell( int32 x, int32 y ) const;
         /** @brief 좌표가 맵 범위 안이면 true 입니다. */
@@ -257,15 +254,15 @@ namespace sw::editor
         static TileCellRange computeVisibleCells( const float2& pan, const float2& canvasSize, float32 cellSize, int32 width, int32 height );
 
     private:
-        ToolAssetLoadResult readDocument( string_view path, TileMapXMLData& outStaged, string& outStatus ) const override;
+        ToolAssetLoadResult readDocument( string_view path, TileMapData& outStaged, string& outStatus ) const override;
         /** @brief 읽은 맵(새 맵이면 빈 맵)을 받고, 읽은 파일이면 경로 칸을 그 경로로 둡니다. */
-        void applyDocument( string_view path, TileMapXMLData&& staged, ToolAssetLoadResult result ) noexcept override;
+        void applyDocument( string_view path, TileMapData&& staged, ToolAssetLoadResult result ) noexcept override;
         /** @brief 맵 크기를 바꿉니다. 겹치는 칸 · 안에 남는 워프를 지키고 스폰을 맵 안으로 옮깁니다(유니티 · Godot 의 맵 크기 바꾸기와 같다). 범위를 넘거나 크기가 그대로면 false 입니다. */
         bool resize( int32 width, int32 height );
         /** @brief 새 맵(`kNewMapSide`, 이름 "Untitled")입니다. */
-        static TileMapXMLData makeNewMap();
-        TileMapXMLData        captureMapData() const;
-        void                  applyMapData( const TileMapXMLData& data );
+        static TileMapData makeNewMap();
+        TileMapData        captureMapData() const;
+        void               applyMapData( const TileMapData& data );
         /** @brief 맵이 가리키는 타일셋을 읽습니다. 이미 그 경로를 읽었으면 다시 읽지 않습니다. 읽지 못하면 상태 줄에 알립니다. */
         void refreshTileSet();
         /** @brief 지정한 셀에 현재 레이어를 페인트합니다. 바꾼 것이 없으면 false 입니다. */
@@ -293,7 +290,7 @@ namespace sw::editor
         string         _nameBuffer; ///< 맵 이름 입력칸. 저장할 때 맵으로 옮긴다
         TileWarpTarget _warpBrush;  ///< 워프 레이어로 칠할 대상
         TileWarpTarget _arrEdgePreset[kEdgeCount];
-        TileMapXMLData _map;            ///< 편집 중인 맵(파일 스키마 그대로). 이름은 `_nameBuffer` 가 보관하고 저장할 때 옮긴다.
+        TileMapData    _map;            ///< 편집 중인 맵(파일 스키마 그대로). 이름은 `_nameBuffer` 가 보관하고 저장할 때 옮긴다.
         string         _tileSetBuffer;  ///< Tile 레이어의 타일셋 경로 입력란
         TileSetAsset   _tileSet;        ///< 읽은 타일셋
         string         _loadedTileSet;  ///< `_tileSet` 을 읽은 경로. 읽기에 실패한 경로도 기록해서 같은 실패를 반복하지 않는다

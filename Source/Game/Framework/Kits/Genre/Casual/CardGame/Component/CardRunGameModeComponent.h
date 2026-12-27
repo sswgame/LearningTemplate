@@ -3,7 +3,7 @@
  * @brief 카드 게임 키트(`Game_CardGame`)의 덱 빌딩 로그라이트 디렉터 — 갈림길 판(`CardRun`) 하나를 전투(`CardBattle`)와 번갈아 진행합니다.
  * @details 화면은 단계마다 "고를 자리" 한 줄이다: 지도는 갈 노드, 전투는 손패, 보상은 보상 카드, 쉼터는 [회복, 덱의 카드 덜기 …], 제단은 덱의 카드(첫째는 바칠 것, 둘째는 새길 것).
  *          명령은 `confirm(자리)` · `skip()` · `toggleTribute(자리)` 셋이라 클라이언트 뷰(`CardRunViewComponent`)가 단계를 몰라도 된다.
- *          보스를 이기면 `win`, 쓰러지면 `lose` 로 미니게임을 끝낸다. 시나리오: `dev/automation/card_game/card_run.scenario.xml`.
+ *          보스를 이기면 `win`, 쓰러지면 `lose` 로 미니게임을 끝낸다. 시나리오: `dev/game/automation/card_game/card_run.scenario.xml`.
  */
 #pragma once
 #include "Core/Base/Duration.h"
@@ -42,7 +42,7 @@ namespace sw
         // ---- 명령(게임 스레드) ----
         /** @brief 지금 단계의 @p slot 번째 자리를 고릅니다. 명령을 받지 않는 때이거나 할 수 없는 자리면 false 입니다. */
         [[nodiscard]] bool confirm( int32 slot );
-        /** @brief 전투는 턴 끝, 보상은 건너뛰기, 쉼터 · 제단은 지나가기입니다. */
+        /** @brief 전투는 턴 끝, 보상은 건너뛰기, 쉼터 · 제단은 지나가기, 첫 노드를 고르기 전의 지도는 다음 여정으로 바꾸기입니다. */
         [[nodiscard]] bool skip();
         /** @brief 전투에서 @p slot 번째 손패를 제물로 표시하거나 지웁니다. */
         [[nodiscard]] bool toggleTribute( int32 slot );
@@ -63,13 +63,19 @@ namespace sw
         bool isSlotMarked( int32 slot ) const;
         /** @brief 지도 단계의 @p slot 번째 노드 종류입니다. 그 밖이면 빈 이름입니다. */
         hashed_string findSlotKind( int32 slot ) const;
+        /** @brief 지도 단계의 @p slot 번째 노드로 가면 열리는 단계입니다. 지도 단계가 아니거나 자리 밖이면 없습니다. */
+        optional<CardRunPhase> findSlotPhase( int32 slot ) const;
         /** @brief @p slot 번째 자리의 이름입니다(노드 종류 · 카드 이름 · 카드 id). 자리 밖이면 빈 글입니다. */
         string findSlotLabel( int32 slot ) const;
 
-        FUNCTION( Watch = "CardRun.Step", Tooltip = "CardRunStep name of the run" )
-        optional<CardRunStep> findStep() const { return _run.transform( &CardRun::getStep ); }
+        FUNCTION( Watch = "CardRun.Step", Tooltip = "CardRunPhase name of the run" )
+        optional<CardRunPhase> findStep() const { return _run.transform( &CardRun::getStep ); }
         FUNCTION( Watch = "CardRun.Floor", Tooltip = "Floor of the current node (-1 before the first pick)" )
         optional<int32> findFloor() const { return _run.transform( &CardRun::getFloor ); }
+        FUNCTION( Watch = "CardRun.Column", Tooltip = "Map column of the current node (-1 before the first pick)" )
+        optional<int32> findColumn() const { return _run.transform( &CardRun::getColumn ); }
+        FUNCTION( Watch = "CardRun.RunID", Tooltip = "Run id of the open run" )
+        optional<hashed_string> findRunID() const { return _run.transform( &CardRun::getRunID ); }
         FUNCTION( Watch = "CardRun.DeckSize", Tooltip = "Cards in the run deck" )
         optional<int32> findDeckSize() const { return _run.transform( &CardRun::getDeckSize ); }
         FUNCTION( Watch = "CardRun.Imprints", Tooltip = "Imprinted effects on the deck" )
@@ -97,6 +103,8 @@ namespace sw
         [[nodiscard]] bool applyConfirmBattle( int32 slot );
         /** @brief 방의 자리를 뒤집니다. 카트리지면 다음 장르의 미니게임을 위에 쌓아 엽니다(끝나면 카드판으로 돌아온다). */
         [[nodiscard]] bool applyConfirmRoom( CardRoomSpot spot );
+        /** @brief 첫 노드를 고르기 전이면 목록의 다음 여정으로 판을 다시 엽니다. 다른 여정이 없거나 이미 길에 올랐으면 false 입니다. */
+        [[nodiscard]] bool switchToNextRun();
         /** @brief 노드를 고른 뒤 전투 단계면 전투를 엽니다. */
         void initializeBattle();
         /** @brief 끝난 전투를 판에 넘기고, 판이 끝났으면 결과를 보이기 시작합니다. */
@@ -108,6 +116,8 @@ namespace sw
     private:
         PROPERTY( Category = "Run", DisplayName = "Run", Required, Tooltip = "Run id in the catalog" )
         CatalogKey<CardRunDef> _runID{};
+        PROPERTY( Category = "Run", DisplayName = "Other Runs", Tooltip = "Runs the player can switch to before the first pick, in this order after the first run" )
+        vector<CatalogKey<CardRunDef>> _listOtherRun{};
         PROPERTY( Required, Category = "Battle", DisplayName = "Rules", Tooltip = "Energy, draw and hand limit; player HP comes from the run" )
         CardBattleRules _battleSettings{};
         PROPERTY( Category = "Run", DisplayName = "Seed" )

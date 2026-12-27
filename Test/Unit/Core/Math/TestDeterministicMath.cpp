@@ -5,7 +5,7 @@
 #include "Core/Math/BitUtil.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Math/MatrixMath.h"
-#include "Core/Math/ValueNoise.h"
+#include "Core/Math/Noise.h"
 
 #include "Framework/TestCaseRegistration.h"
 
@@ -193,10 +193,10 @@ SW_TEST_CASE( DeterministicMathTest, QuaternionProductMatchesRecordedBits )
  */
 SW_TEST_CASE( DeterministicMathTest, ValueNoiseMatchesRecordedBits )
 {
-    SW_EXPECT_EQUAL( 0x3ec5ad92u, BitUtil::floatToBits( ValueNoise::sampleValue( 0.37f, -1.73f, 42u ) ) );
-    SW_EXPECT_EQUAL( 0x3ed34c1fu, BitUtil::floatToBits( ValueNoise::sampleFractal( 0.37f, -1.73f, 42u, 4 ) ) );
-    SW_EXPECT_EQUAL( 0x3f0bab0fu, BitUtil::floatToBits( ValueNoise::sampleFractal( 12.625f, 3.1f, 7u, 5 ) ) );
-    SW_EXPECT_EQUAL( 0x3edd02b0u, BitUtil::floatToBits( ValueNoise::sampleFractal( -5.55f, 8.125f, 123456u, 3 ) ) );
+    SW_EXPECT_EQUAL( 0x3ec5ad92u, BitUtil::floatToBits( Noise::sampleValue( 0.37f, -1.73f, 42u ) ) );
+    SW_EXPECT_EQUAL( 0x3ed34c1fu, BitUtil::floatToBits( Noise::sampleFractal( 0.37f, -1.73f, 42u, 4 ) ) );
+    SW_EXPECT_EQUAL( 0x3f0bab0fu, BitUtil::floatToBits( Noise::sampleFractal( 12.625f, 3.1f, 7u, 5 ) ) );
+    SW_EXPECT_EQUAL( 0x3edd02b0u, BitUtil::floatToBits( Noise::sampleFractal( -5.55f, 8.125f, 123456u, 3 ) ) );
 }
 
 /**

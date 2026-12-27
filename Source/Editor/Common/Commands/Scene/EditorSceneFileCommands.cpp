@@ -92,17 +92,15 @@ namespace sw::editor
                 else if ( action == EditorPendingSceneAction::Quit )
                 {
                     // 선택(②): 창 호스트는 헤드리스 실행에 없다. 닫을 창이 없으면 종료 요청도 할 일이 없다.
-                    GenericWindow* pWindow = MainWindowSubsystem::findMainWindow();
+                    const MainWindowSubsystem* const pWindowHost = editor::findSubsystem<MainWindowSubsystem>();
+                    GenericWindow*                   pWindow     = pWindowHost != nullptr ? pWindowHost->findWindow() : nullptr;
                     if ( pWindow != nullptr )
                         pWindow->forceClose();
                 }
             }
         };
     } // namespace
-} // namespace sw::editor
 
-namespace sw::editor
-{
     bool EditorSceneFileCommands::loadSceneWithoutPrompt( string_view path )
     {
         // 씬을 여는 모든 입구(메뉴 · 콘솔 `scene.open` · 복원 · 미저장 확인 뒤)가 여기로 온다 — 플레이 중에 열면 Stop 이 연 씬을 스냅샷으로 덮는다.
@@ -118,7 +116,7 @@ namespace sw::editor
 
         SceneSubsystem& sceneManager = editor::getSubsystem<SceneSubsystem>(); // 필수
 
-        if ( sceneManager.requestLoadFuture( loadPath, SceneLoadKind::Tool ).isValid() == false )
+        if ( sceneManager.loadSceneAsync( loadPath, SceneLoadKind::Tool ).isValid() == false )
         {
             // 여기서 알린다. 호출하는 쪽이 이 반환값을 읽지 않으므로, 조용히 false 만 반환하면 사용자가 씬을 선택했는데 아무 일도
             // 일어나지 않고 로그에도 남지 않는다.
@@ -184,7 +182,7 @@ namespace sw::editor
             return;
 
         // 저장하지 못했으면(실패 · 저장 대화상자로 넘김) 동작을 남겨 둔다. 대화상자가 고른 자리에 쓰면 `saveSceneAsRequested` 가 이어 한다.
-        const auto save = [&ws]()
+        const auto save = [&ws]
         {
             if ( editor::getSubsystem<IEditorPanelSubsystem>().saveDirtyDocuments( EditorDocumentSaveScope::All ) == EditorDocumentSaveResult::SomeFailed )
             {
@@ -194,7 +192,7 @@ namespace sw::editor
             }
             if ( ws.isSceneUnsaved() == false )
                 return true;
-            const Scene* pScene = editor::getActiveScene();
+            const Scene* pScene = editor::EditorSceneUtil::getActiveScene();
             if ( pScene == nullptr || pScene->getSourcePath().empty() )
             {
                 saveActiveSceneOrPrompt();
@@ -205,12 +203,12 @@ namespace sw::editor
             EditorSceneFileCommandsInternal::notifyScene( SW_LOCKEY( "EdCommon", "NotifySaveFailed" ), NotificationKind::Error );
             return false;
         };
-        const auto discard = [&ws]()
+        const auto discard = [&ws]
         {
             ws.markSceneSaved();
             editor::getSubsystem<IEditorPanelSubsystem>().discardAllDirtyDocuments();
         };
-        const bool bActionRun = EditorSessionPolicy::applyUnsavedChoice( choice, save, discard, []()
+        const bool bActionRun = EditorSessionPolicy::applyUnsavedChoice( choice, save, discard, []
         { EditorSceneFileCommandsInternal::runPendingSceneAction(); } );
         if ( bActionRun == false && choice == EditorUnsavedChoice::Cancel )
             ws.clearPendingSceneAction();
@@ -222,7 +220,7 @@ namespace sw::editor
         EditorWorkspaceSubsystem& workspace = editor::getSubsystem<EditorWorkspaceSubsystem>();
         const bool                bChanged  = workspace.applySceneGeneration( editor::getSubsystem<SceneSubsystem>().getSceneGeneration() );
         if ( bChanged && EditorPlaySessionSubsystem::isStopped() )
-            workspace.captureSceneDiskBaseline();
+            workspace.acceptOpenedScene();
     }
 
     bool EditorSceneFileCommands::tryBeginQuit()
@@ -243,7 +241,8 @@ namespace sw::editor
     void EditorSceneFileCommands::requestExit()
     {
         // 선택(②): 창 호스트는 헤드리스 실행에 없다. 닫을 창이 없으면 할 일이 없다.
-        GenericWindow* pWindow = MainWindowSubsystem::findMainWindow();
+        const MainWindowSubsystem* const pWindowHost = editor::findSubsystem<MainWindowSubsystem>();
+        GenericWindow*                   pWindow     = pWindowHost != nullptr ? pWindowHost->findWindow() : nullptr;
         if ( pWindow != nullptr )
             (void)pWindow->tryBeginClose(); // 닫기를 거절해도(저장 확인 중) 여기서 할 일이 없다
     }
@@ -279,9 +278,9 @@ namespace sw::editor
             return false;
         }
         editor::getSubsystem<EditorWorkspaceSubsystem>().markSceneSaved();
-        editor::getSubsystem<EditorWorkspaceSubsystem>().captureSceneDiskBaseline();
+        editor::getSubsystem<EditorWorkspaceSubsystem>().captureWrittenScene();
         // 정상 저장한 씬의 자동 저장 사본은 지운다 — 남겨 두면 다음 비정상 종료 뒤 이미 저장한 일을 복구하라고 묻는다
-        const Scene* pSavedScene = editor::getActiveScene();
+        const Scene* pSavedScene = editor::EditorSceneUtil::getActiveScene();
         if ( pSavedScene != nullptr )
             EditorAutosaveCommands::onSceneSaved( pSavedScene->getSourcePath() );
         return true;
@@ -291,7 +290,7 @@ namespace sw::editor
     {
         if ( EditorSceneFileCommandsInternal::isPlayStoppedForSceneFile() == false )
             return;
-        Scene* pScene = editor::getActiveScene();
+        Scene* pScene = editor::EditorSceneUtil::getActiveScene();
         if ( pScene != nullptr && pScene->getSourcePath().empty() == false )
         {
             if ( saveActiveScene() )
@@ -311,10 +310,7 @@ namespace sw::editor
         params._initialFolder = EditorPaths::getSceneDialogFolderPath();
         FileDialog::open( params, SW_DELEGATE_FUNCTION( FileDialogDelegate, EditorSceneFileCommandsInternal::onSaveSceneDialogResult ) );
     }
-} // namespace sw::editor
 
-namespace sw::editor
-{
     // 콘솔 명령 — 시나리오 · 콘솔 입력 줄이 부른다(`DevCommandRegistrySubsystem`). 그 기능 옆에 둔다(언리얼 Exec 명령이 그 시스템 파일에 있는 것과 같다).
     namespace
     {
@@ -354,10 +350,7 @@ namespace sw::editor
     SW_DEV_COMMAND( OpenScene, "scene.open", "scene.open <path>",
                     "Open a scene file without the unsaved-changes prompt (an asset id, or a path relative to the working folder)",
                     &EditorSceneFileConsoleInternal::runOpenScene );
-} // namespace sw::editor
 
-namespace sw::editor
-{
     namespace
     {
         struct EditorSceneSessionStepInternal

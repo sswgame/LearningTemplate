@@ -8,9 +8,9 @@
 #include "Core/Delegate/Subscription.h"
 #include "Core/Math/Radians.h"
 
-#include "Engine/Rendering/Graphics/View/CameraDepthOfFieldValues.h"
 #include "Engine/Rendering/Graphics/View/CameraFieldOfView.h"
-#include "Engine/Rendering/Graphics/View/PostProcessValues.h"
+#include "Engine/Rendering/Graphics/View/DepthOfFieldSettings.h"
+#include "Engine/Rendering/Graphics/View/PostProcessSettings.h"
 #include "Engine/World/Object/Component/SceneComponent.h"
 
 #include "Foundation/Object/GameObjectHandle.h"
@@ -44,10 +44,7 @@ namespace sw
         ScreenRect,    ///< 화면의 사각형이다(분할 화면, PiP). 주 시점 위에 겹쳐 그린다
         RenderTexture, ///< 렌더 텍스처(`rendertarget/<이름>`)다. 머티리얼이 텍스처로 읽는다(CCTV 모니터, 백미러, 미니맵)
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 카메라의 출력 설정입니다. 어디로(화면 사각형, 렌더 텍스처), 얼마나 자주(갱신 주기), 얼마나 크게(해상도 배율), 무엇을 끄고(그림자, 후처리),
      *        언제만(모니터가 화면에 충분히 크게 보일 때) 그릴지 정합니다. 언리얼의 SceneCapture2D, 유니티의 `Camera.targetTexture` 와 `Camera.rect` 에 해당합니다.
@@ -98,17 +95,14 @@ namespace sw
         PROPERTY( Tooltip = "Render layers this camera sees (bit n = layer n, layers 0..23); a mesh is drawn, and casts shadows, in this view only when its render layers overlap" )
         uint32 _renderLayerMask{ 0xFFFFFFFFu };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 카메라 컷 표시를 읽는 쪽입니다. 읽는 쪽마다 표시가 따로라 한 쪽이 읽어도 다른 쪽의 표시는 남습니다. */
     ENUM()
     enum class CameraCutReader : uint8
     {
         Render, ///< 렌더 뷰를 만드는 쪽(`RenderViewCollector`) — 시간 누적(TAA 기록)을 버린다
         Follow, ///< 이 카메라를 뷰 타깃으로 따라가는 카메라 매니저 — 자기 화면도 끊는다
-        Count
+        Count,
     };
 
     /**
@@ -132,7 +126,7 @@ namespace sw
 
         /**
          * @brief 그 이름의 오브젝트에 카메라가 있게 하고(없으면 오브젝트와 컴포넌트를 만듭니다) 역할, 위치, 시선, 기본 렌즈를 맞춥니다.
-         * @details 엔진의 기본 게임 카메라(`Scene::pickActiveGameCamera`)와 도구의 뷰포트 카메라가 함께 쓴다(기본 렌즈 값
+         * @details 엔진의 기본 게임 카메라(`Scene::resolveActiveGameCamera`)와 도구의 뷰포트 카메라가 함께 쓴다(기본 렌즈 값
          *          `kDefaultFOVY`, `kDefaultNearZ`, `kDefaultFarZ` 를 리터럴로 다시 적지 않게 하려는 것이다).
          * @return 매니저가 없거나 만들 수 없으면(틱 중에는 `addComponent` 가 지연된다) nullptr 입니다.
          */
@@ -146,7 +140,7 @@ namespace sw
          * @details 카메라 자리는 시뮬레이션 상태(폰 · 이동 컴포넌트)에서 매 프레임 다시 내는 연출이다. 리플레이의 자유 시점 · 사진 모드처럼 시뮬레이션을 건드리지 않고
          *          카메라만 바꾸는 일이 기록과의 갈라짐으로 잡히지 않게 한다(언리얼 데모 재생의 관전 카메라도 재생 상태 밖이다).
          */
-        void foldStateHash( Hasher& inoutBuilder ) const override;
+        void hashCombineState( Hasher& inoutBuilder ) const override;
 
         /** @brief 카메라 역할을 설정합니다. */
         void setRole( CameraRole role );
@@ -217,7 +211,6 @@ namespace sw
          * @details 렌더 뷰를 모으는 쪽(주 시점 `RenderPacketViewSetup`, 추가 뷰 `RenderViewCollector`)이 뷰-투영을 만들 때 쓴 비를 적는다(게임 스레드).
          *          게임 쪽이 같은 비로 투영해야 할 때(대기 뷰의 LOD 미리 보기) 비를 짐작하지 않고 이 값을 읽는다.
          */
-        FUNCTION( Watch = "Camera.DrawnAspect", Tooltip = "Width over height of the view the target object's camera drew last (0 = never drawn)" )
         float32 getDrawnAspect() const { return _drawnAspect; }
         /** @brief 이 카메라로 그린 뷰의 가로세로 비를 적습니다(렌더 뷰 수집만 부른다). */
         void setDrawnAspect( float32 aspect ) { _drawnAspect = aspect; }
@@ -228,14 +221,14 @@ namespace sw
         void setRenderOutput( const CameraRenderOutput& output );
 
         /** @brief 이 카메라의 후처리 값(노출 · 블룸 배율 · 비네트 · 채도 · 대비 · 레터박스)입니다. 렌더 뷰가 이 값을 렌더러로 나릅니다. */
-        const PostProcessValues& getPostProcess() const { return _postProcess; }
+        const PostProcessSettings& getPostProcess() const { return _postProcess; }
         /** @brief 후처리 값을 바꿉니다. 카메라 프리셋 · 블렌드를 쓰는 게임은 포즈가 매 프레임 씁니다(`CameraPose::applyToCamera`). */
-        void setPostProcess( const PostProcessValues& values ) { _postProcess = values; }
+        void setPostProcess( const PostProcessSettings& values ) { _postProcess = values; }
 
         /** @brief 이 카메라의 피사계 심도 렌즈 값(초점 거리 · 조리개)입니다. 렌더 뷰가 이 값을 렌더러로 나릅니다. */
-        const CameraDepthOfFieldValues& getDepthOfField() const { return _depthOfField; }
+        const DepthOfFieldSettings& getDepthOfField() const { return _depthOfField; }
         /** @brief 피사계 심도 렌즈 값을 바꿉니다. 카메라 프리셋 · 블렌드를 쓰는 게임은 포즈가 매 프레임 씁니다(`CameraPose::applyLensToCamera`). */
-        void setDepthOfField( const CameraDepthOfFieldValues& values ) { _depthOfField = values; }
+        void setDepthOfField( const DepthOfFieldSettings& values ) { _depthOfField = values; }
         /**
          * @brief 카메라 가림 구멍입니다(xy 원 중심 — 뷰 UV, 왼쪽 위 원점, z 반지름 · w 가장자리 폭 — 화면 높이 비율). 반지름 0 이면 없습니다. 저장하지 않습니다.
          * @details 카메라 디렉터의 `<Occlusion mode="Hole">` 이 대상의 화면 자리를 포즈(`CameraPose::_occlusionHole`)에 실어 프레임마다 쓰고, 렌더 뷰가 엔진 상수 `g_CameraOcclusionHole` 로 나른다.
@@ -256,7 +249,7 @@ namespace sw
 
         /**
          * @brief 이 카메라의 화면이 이번 프레임에 끊어 바뀌었다고 표시합니다(언리얼의 `bCameraCut`). 렌더러가 시간 누적(TAA 기록)을 버립니다.
-         * @details 블렌드 없는 프리셋과 뷰 타깃 전환이 부른다(게임 스레드, 틱 또는 틱 뒤 큐). 컷은 세운 씬 프레임 번호(`GameObjectManager::getUpdateCount`)와
+         * @details 블렌드 없는 프리셋과 뷰 타깃 전환이 부른다(게임 스레드, 틱 또는 틱 뒤 큐). 컷은 세운 씬 프레임 번호(`GameObjectManager::getFrameNumber`, 배속의 걸음은 한 프레임)와
          *          세운 차례를 갖고, 읽는 쪽(`CameraCutReader`)마다 마지막으로 본 차례를 따로 적는다. 그래서 소비자가 몇이든 각자 한 번씩 이 컷을 보고,
          *          읽는 쪽이 없는 채로 두 프레임이 지난 컷은 저절로 무효가 되어 나중에 이 카메라를 잡는 쪽이 가짜 컷을 보지 않는다(프레임 훅이 필요 없다).
          */
@@ -280,13 +273,13 @@ namespace sw
         void recordSelectionInputChanged() const;
 
     private:
-        PROPERTY( Category = "Projection", DisplayName = "Field Of View", Tooltip = "Vertical FOV", Min = CameraFieldOfView::kMinDegrees, Max = CameraFieldOfView::kMaxDegrees )
+        PROPERTY( InspectorExtension, Category = "Projection", DisplayName = "Field Of View", Tooltip = "Vertical FOV", Min = CameraFieldOfView::kMinDegrees, Max = CameraFieldOfView::kMaxDegrees )
         Radians _fovY{ Radians::fromRadians( kDefaultFOVY ) };
-        PROPERTY( Category = "Clipping", DisplayName = "Near Plane", Tooltip = "Near clipping distance", Min = 0.01, Max = 1000.0, Units = m )
+        PROPERTY( InspectorExtension, Category = "Clipping", DisplayName = "Near Plane", Tooltip = "Near clipping distance", Min = 0.01, Max = 1000.0, Units = m )
         float32 _nearZ{ kDefaultNearZ };
-        PROPERTY( Category = "Clipping", DisplayName = "Far Plane", Tooltip = "Far clipping distance", Min = 1.0, Max = 100000.0, Units = m )
+        PROPERTY( InspectorExtension, Category = "Clipping", DisplayName = "Far Plane", Tooltip = "Far clipping distance", Min = 1.0, Max = 100000.0, Units = m )
         float32 _farZ{ kDefaultFarZ };
-        PROPERTY( Category = "Projection", DisplayName = "Ortho Height", Tooltip = "Orthographic view height", Min = 0.1, Max = 1000.0 )
+        PROPERTY( InspectorExtension, Category = "Projection", DisplayName = "Ortho Height", Tooltip = "Orthographic view height", Min = 0.1, Max = 1000.0 )
         float32 _orthoHeight{ kDefaultOrthoHeight };
         PROPERTY( Transient )
         float3 _viewOffset; ///< 그리기 전용 눈 위치 오프셋(월드). 저장하지 않습니다
@@ -299,14 +292,14 @@ namespace sw
         PROPERTY( Category = "Output", DisplayName = "Render Output", Tooltip = "Render texture / screen rectangle, update rate and feature switches" )
         CameraRenderOutput _renderOutput{};
         PROPERTY( Category = "Post Process", DisplayName = "Post Process", Tooltip = "Per-camera exposure, bloom, vignette, saturation, contrast and letterbox" )
-        PostProcessValues _postProcess{};
+        PostProcessSettings _postProcess{};
         PROPERTY( Category = "Lens", DisplayName = "Depth Of Field", Tooltip = "Focus distance and aperture read by depth of field" )
-        CameraDepthOfFieldValues _depthOfField{};
+        DepthOfFieldSettings _depthOfField{};
         PROPERTY( Category = "Lens", DisplayName = "Lens Shift", Tooltip = "Projection centre shift as a fraction of the screen; +x moves the view right, +y up" )
         float2 _lensShift{ 0.0f, 0.0f };
         PROPERTY( Transient )
         float4 _occlusionHole; ///< 카메라 가림 구멍(저장하지 않는다, `setOcclusionHole`)
-        PROPERTY( Category = "Projection", DisplayName = "Orthographic", Tooltip = "Toggle orthographic projection" )
+        PROPERTY( InspectorExtension, Category = "Projection", DisplayName = "Orthographic", Tooltip = "Toggle orthographic projection" )
         uint8 _bOrthographic : 1;
         PROPERTY( Transient )
         uint64 _cutFrame; ///< 마지막 `markCut` 의 씬 프레임 번호입니다(저장하지 않는다)

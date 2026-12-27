@@ -37,10 +37,7 @@ namespace sw
         uint64 _id{ 0 };
         uint8  _bLawman{ SW_FALSE }; ///< 보안관이다. 보면 그 자리에서 신고된 것과 같다
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class ILawWitnessSight
      * @brief 목격자가 범죄 위치를 보았는지 게임이 답하는 인터페이스입니다(시야각, 가림, 밤, 안개).
@@ -56,10 +53,7 @@ namespace sw
 
         virtual bool canWitnessSee( const LawWitness& witness, const float3& crimePosition ) const = 0;
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class LawPerceptionSight
      * @brief 기반 `AIPerception` 의 시야(거리, 시야각, 격자 가림)로 답하는 기본 시야입니다.
@@ -75,10 +69,7 @@ namespace sw
         AIPerception   _perception;
         const NavGrid* _pGrid;
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 현상금 지불 결과입니다. */
     ENUM()
     enum class LawPayResult : uint8
@@ -87,7 +78,7 @@ namespace sw
         UnknownRegion,
         NoBounty,
         ActivelyWanted, ///< 쫓기는 중에는 우체국에서 낼 수 없다
-        NotEnoughMoney
+        NotEnoughMoney,
     };
 
     /** @brief `LawEvent` 의 종류입니다(`LawEvent::Kind`). 사건별 소리 표(`EnumArray`)의 키라 리플렉션합니다. */
@@ -102,7 +93,7 @@ namespace sw
         WantedLowered,   ///< 법을 따돌렸다(_value 는 수배 단계)
         BountyPaid,      ///< _value 는 낸 돈
         PursuitChanged,  ///< 추적 단계가 바뀌었다(_value 는 수배 단계)
-        Count
+        Count,
     };
 
     /** @brief 법 쪽에서 생긴 일입니다. */
@@ -116,10 +107,7 @@ namespace sw
         int32         _value{ 0 };
         Kind          _kind{ Kind::Witnessed };
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class LawState
      * @brief 플레이어 한 명의 법적 처지입니다. 시간은 `update`(초)와 `advanceDay`(날)로만 흐릅니다(결정적).
@@ -143,10 +131,11 @@ namespace sw
 
         /**
          * @brief 범죄를 저지릅니다. 후보 중 @p sight 가 보았다고 한 사람만 목격자입니다.
+         * @param pOutWitnessed 주면 누가 보았는지를 적습니다(시야 판정은 레이캐스트라 호출자가 다시 하지 않는다).
          * @return 사건 번호(1부터 시작)입니다. 범죄나 지역이 없거나 그 지역에서 죄가 아니면(`LawRegionDef::_listIgnoredCrime`) 0 입니다. 목격자가 없어도 번호는 붙습니다(평판은 게임이 바꿉니다).
          */
         uint32 commitCrime( const hashed_string& crimeID, const hashed_string& regionID, const float3& position, const vector<LawWitness>& listCandidate,
-                            const ILawWitnessSight& sight, bool bMasked );
+                            const ILawWitnessSight& sight, bool bMasked, bool* pOutWitnessed = nullptr );
         /**
          * @brief 목격 없이 법이 바로 아는 범죄입니다(탈옥). 그 자리에서 현상금과 수배가 오릅니다.
          * @return 사건 번호입니다. 범죄나 지역이 없거나 그 지역에서 죄가 아니면 0 입니다.
@@ -158,7 +147,7 @@ namespace sw
         void setSeenByLaw( const hashed_string& regionID, bool bSeen );
         /**
          * @brief 지금 수배를 쫓는 보안관이 @p position 의 플레이어를 보는지 판정해 `setSeenByLaw` 에 넣습니다.
-         * @details 추적 단계의 `_lawmen` 수만큼만 봅니다(수배가 없으면 아무도 찾지 않는다). 후보를 개체 번호 순으로 주면 나서는 보안관이 늘 같습니다.
+         * @details @p position 에 가까운 보안관부터 추적 단계의 `_lawmen` 수만큼만 봅니다(수배가 없으면 아무도 찾지 않는다). 거리가 같으면 개체 번호가 작은 쪽이 먼저라 후보의 차례에 매이지 않습니다.
          */
         void updateSeenByLaw( const hashed_string& regionID, const float3& position, const vector<LawWitness>& listCandidate, const ILawWitnessSight& sight );
         /** @brief 옷을 갈아입었음을 알립니다(변장하면 수배가 빨리 식습니다). 새 범죄가 신고되면 변장이 풀립니다. */

@@ -110,7 +110,7 @@ namespace sw
 
             static void writeGameplay( DebugHUDSectionWriter& writer )
             {
-                const GameObjectManager* const pManager = engine::findActiveObjectManager();
+                const GameObjectManager* const pManager = engine::ActiveSceneUtil::findActiveObjectManager();
                 if ( pManager == nullptr )
                 {
                     writer.addLine( "scene", "none" );
@@ -164,7 +164,7 @@ namespace sw
 
             static void drawGameplay( const DebugHUDSectionDraw& draw )
             {
-                const GameObjectManager* const pManager = engine::findActiveObjectManager();
+                const GameObjectManager* const pManager = engine::ActiveSceneUtil::findActiveObjectManager();
                 if ( pManager == nullptr )
                     return;
                 const SceneIterationKey            key         = DevSceneIterationAccess::getKey();

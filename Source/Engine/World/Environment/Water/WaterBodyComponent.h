@@ -55,10 +55,7 @@ namespace sw
         float32 _baseHeight{ 0.0f }; ///< 파도 없는 기준면 높이
         float32 _turbulence{ 0.0f }; ///< 급류 · 낙수 정도(0..1). 거품 · 잔물결 · 소리가 읽는다
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class IWaterSurfacePreview
      * @brief 구운 수면이 없는 물의 수면 메시를 그 자리에서 짓는 쪽입니다(소스 실행 · 에디터 미리보기). 게임 스레드에서 부릅니다.
@@ -78,18 +75,15 @@ namespace sw
         /** @brief 창구를 걸고 그 걸기를 소유하는 구독을 돌려줍니다(정적 등록자가 든다). 이미 다른 창구가 걸려 있으면 공용 거절 로그를 남기고 빈 구독입니다. */
         [[nodiscard]] static Subscription subscribe( IWaterSurfacePreview* pPreview );
 
-        /** @struct Registrar @brief 개발 전용 소스가 정적 객체로 창구를 겁니다(이미지에 하나). */
-        SW_DEFINE_STATIC_REGISTRAR( Registrar, IWaterSurfacePreview*, &IWaterSurfacePreview::subscribe );
+        /** @struct AutoRegister @brief 개발 전용 소스가 정적 객체로 창구를 겁니다(이미지에 하나). */
+        SW_DEFINE_STATIC_AUTO_REGISTER( AutoRegister, IWaterSurfacePreview*, &IWaterSurfacePreview::subscribe );
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class WaterBodyComponent
      * @brief 수면 메시(격자) 하나를 `MeshInstanceBatch` 로 그리고(반투명 패스), 같은 파도 식으로 CPU 질의에 답합니다.
      * @details 파도는 월드 (x, z) 의 함수라 수면 메시를 어디에 두든 이어지고, CPU 질의(`computeSurfaceHeight`)와 정점 셰이더가 같은 값을 낸다
-     *          (`WaterWaveMath` 가 셰이더와 같은 글 `gerstner.hlsli` 를 컴파일한다). 파도 시간은 이 컴포넌트가 틱마다 쌓아 머티리얼에 싣고,
+     *          (`WaterWaveMath` 가 셰이더와 같은 글 `gerstner_math.hlsli` 를 컴파일한다). 파도 시간은 이 컴포넌트가 틱마다 쌓아 머티리얼에 싣고,
      *          질의도 그 시간을 쓴다.
      *          수면 메시는 쿠킹이 굽는다(`_bakedSurface` 의 구간 `_bakedSection`, 씬마다 파일 하나). 구운 수면이 없으면 미리보기 창구(`IWaterSurfacePreview`, 개발 전용)가 짓고,
      *          둘 다 없으면(배포의 쿠킹하지 않은 물) 오류를 남기고 그리지 않는다. 질의(높이 · 흐름)는 메시가 아니라 저장된 모양(`_size` · `_listRiverPoint`)과 파도 식으로 답한다.
@@ -127,10 +121,10 @@ namespace sw
         void onWorldOriginShifted( const float3& delta ) override;
         void onPostLoad() override;
         /** @brief 셀 나누기가 묻는 이 컴포넌트가 덮는 월드 상자입니다 — 피벗 셀이 아니라 덮는 자리가 로딩 반경에 들면 올라 있다. */
-        bool computeStreamingBounds( AABB& outBox ) const override;
+        bool tryComputeStreamingBounds( AABB& outBox ) const override;
         /** @brief 로드 순서상 지형이 뒤에 서서 깊이를 못 구웠으면 틱 뒤에 수면을 다시 만듭니다. */
         void onBeginPlay() override;
-        void onPropertyChanged( hashed_string propertyName ) override;
+        void onPropertyChanged( PropertyName propertyName ) override;
         void onTick( TickContext& context ) override;
         /** @brief 오너가 움직였다고 표시만 합니다(여러 스레드에서 불린다). 다음 틱이 틱 뒤로 다시 만들기를 미룹니다. */
         void onWorldTransformUpdated() override;

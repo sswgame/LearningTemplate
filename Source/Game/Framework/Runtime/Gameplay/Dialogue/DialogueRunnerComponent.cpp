@@ -25,7 +25,7 @@
 #include "Game/Framework/Runtime/Base/ContentRule/ContentRatingSubsystem.h"
 #include "Game/Framework/Runtime/Base/GameMode/GameSound.h"
 #include "Game/Framework/Runtime/Base/Random/WorldSeed.h"
-#include "Game/Framework/Runtime/Base/Save/StatefulComponentRegistrar.h"
+#include "Game/Framework/Runtime/Base/Save/StatefulComponentAutoRegister.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/CharacterAppearanceComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Interaction/InteractableComponent.h"
@@ -41,7 +41,7 @@ namespace sw
 {
     namespace
     {
-        const StatefulComponentRegistrar<DialogueRunnerComponent> s_dialogueRunnerComponentStateRegistration{ "DialogueRunnerComponent" };
+        const StatefulComponentAutoRegister<DialogueRunnerComponent> s_dialogueRunnerComponentStateRegistration{ "DialogueRunnerComponent" };
 
         struct DialogueRunnerComponentInternal
         {
@@ -52,6 +52,9 @@ namespace sw
             static constexpr float32  kPerceiveSpeed           = 0.25f;                        ///< 집중 중 타자 속도 배율
             static constexpr Duration kShoutTime               = Duration::fromSeconds( 1.2 ); ///< 외침 · 집중선이 남는 시간
             static constexpr float32  kTurnDegrees             = 360.0f;
+
+            /** @brief @p pSpeaker 의 타자 속도(글자/초)입니다. 화자가 없으면 해설 속도입니다. */
+            static float32 getCharsPerSecond( const DialogueSpeaker* pSpeaker ) { return pSpeaker != nullptr ? pSpeaker->_charsPerSecond : kNarrationCharsPerSecond; }
 
             /** @brief 각도를 [-180, 180] 으로 접습니다. */
             static float32 wrapDegrees( float32 degrees ) { return std::remainder( degrees, kTurnDegrees ); }
@@ -90,15 +93,20 @@ namespace sw
         if ( _graph._listNode.empty() )
             loadGraphFromPath();
         (void)_restore.open( *this );
-        _usedSubscription = InteractableComponent::listenCompleted<&DialogueRunnerComponent::handleUsed>( *this ); // 상호작용이 없는 러너는 코드 · 콘솔이 연다
+        _usedSubscription = InteractableComponent::registerCompleted<&DialogueRunnerComponent::handleUsed>( *this ); // 상호작용이 없는 러너는 코드 · 콘솔이 연다
     }
 
     void DialogueRunnerComponent::handleUsed( const GameObject& user )
     {
+        (void)startDialogueWith( user.getHandle() ); // 그래프가 비었으면 startDialogue 가 경고한다
+    }
+
+    bool DialogueRunnerComponent::startDialogueWith( const GameObjectHandle& listener, uint32 startNodeID )
+    {
         if ( isWaiting() )
-            return;
-        setListener( user.getHandle() );
-        (void)startDialogue(); // 그래프가 비었으면 startDialogue 가 경고한다
+            return false;
+        setListener( listener );
+        return startDialogue( startNodeID );
     }
 
     void DialogueRunnerComponent::serializeState( StateIO& io )
@@ -116,7 +124,7 @@ namespace sw
         const bool bLineNode    = pNode != nullptr && ( pNode->_type == DialogueAssetNodeKind::Dialogue || pNode->_type == DialogueAssetNodeKind::Statement );
         const bool bNodeMatches = bChoiceState ? pNode != nullptr && pNode->_type == DialogueAssetNodeKind::Choice : bLineNode;
         const bool bNodeUsable  = bWaiting == false || bNodeMatches;
-        if ( io.check( bNodeUsable ) == false || io.check( _record.isConsistent() ) == false )
+        if ( io.validate( bNodeUsable ) == false || io.validate( _record.isConsistent() ) == false )
             return;
         removePostedSubtitle();
         playVoice( nullptr ); // 되돌리기 전 줄의 음성 · 표정은 남기지 않는다. 음성은 다시 내지 않고 표정은 `showNode` 가 건다
@@ -138,11 +146,10 @@ namespace sw
         loadGraphFromPath();
     }
 
-    void DialogueRunnerComponent::onPropertyChanged( hashed_string propertyName )
+    void DialogueRunnerComponent::onPropertyChanged( PropertyName propertyName )
     {
         Component::onPropertyChanged( propertyName );
-        static const hashed_string s_graphPathName( "_graphPath" );
-        if ( propertyName == s_graphPathName )
+        if ( propertyName == SW_PROPERTY_NAME( DialogueRunnerComponent, _graphPath ) )
             loadGraphFromPath();
     }
 
@@ -210,11 +217,11 @@ namespace sw
         if ( pPlayer != nullptr )
         {
             PlayerConditions::fillForActions( *pPlayer, pManager, world );
-            world.set<ActionTargetSlot>( pPlayer ); // 대화의 동작(`ability.*` · `spell.*`)은 듣는 이에게 한다
+            world.set<ActionTargetContextKey>( pPlayer ); // 대화의 동작(`ability.*` · `spell.*`)은 듣는 이에게 한다
         }
         GameFlags* pFlags = findFlags(); // 러너에 준 플래그(`setFlags`)가 플레이어 문맥의 것을 덮는다
-        world.set<GameFlagsSlot>( pFlags );
-        world.set<GameFlagsWriteSlot>( pFlags );
+        world.set<GameFlagsContextKey>( pFlags );
+        world.set<GameFlagsWriteContextKey>( pFlags );
         world.setSeed( GameConditions::makeSeed( static_cast<int32>( _transitionSerial ), static_cast<int32>( nodeID ) ) );
         return world;
     }
@@ -384,7 +391,7 @@ namespace sw
         const optional<uint32> nextID = findNextNode( _currentNodeID, input );
         if ( nextID.has_value() == false )
             return false;
-        _record.addPress();
+        _record.recordPress();
         executeNode( nextID );
         return true;
     }
@@ -402,10 +409,15 @@ namespace sw
             executeNode( findNextNode( _currentNodeID, input ) );
             return true;
         }
-        _record.addWrongPresent( pNode->_penalty );
+        loseTrust( pNode->_penalty );
+        return false;
+    }
+
+    void DialogueRunnerComponent::loseTrust( int32 penalty )
+    {
+        _record.recordWrongPresent( penalty );
         if ( getTrust() == 0 )
             executeNode( _graph._gameOverNode );
-        return false;
     }
 
     bool DialogueRunnerComponent::mark()
@@ -416,7 +428,7 @@ namespace sw
         return true;
     }
 
-    bool DialogueRunnerComponent::contrast()
+    bool DialogueRunnerComponent::presentContradiction()
     {
         const DialogueAssetNode* pNode  = findCurrentStatement();
         const uint32             marked = _record.getMarkedStatement();
@@ -428,9 +440,7 @@ namespace sw
         const bool               bThere  = pMarked != nullptr && pMarked->_conflictNode == _currentNodeID;
         if ( bHere == false && bThere == false )
         {
-            _record.addWrongPresent( pNode->_penalty );
-            if ( getTrust() == 0 )
-                executeNode( _graph._gameOverNode );
+            loseTrust( pNode->_penalty );
             return false;
         }
         _record.setMarkedStatement( 0 );
@@ -440,10 +450,10 @@ namespace sw
         return true;
     }
 
-    bool DialogueRunnerComponent::grantEvidence( const hashed_string& evidenceID, int32 revision )
+    bool DialogueRunnerComponent::grantRecordItem( const hashed_string& evidenceID, int32 revision )
     {
-        const DialogueEvidence* pEvidence = _graph.findEvidence( evidenceID );
-        const bool              bRevision = pEvidence != nullptr && 0 <= revision && static_cast<size_t>( revision ) < pEvidence->_listDescription.size();
+        const DialogueRecordItem* pEvidence = _graph.findRecordItem( evidenceID );
+        const bool                bRevision = pEvidence != nullptr && 0 <= revision && static_cast<size_t>( revision ) < pEvidence->_listDescription.size();
         if ( bRevision == false )
             return false;
         (void)_record.getEvidence().addClue( evidenceID, revision ); // 이미 가진 개정이면 그대로다
@@ -473,9 +483,7 @@ namespace sw
             executeNode( findNextNode( _currentNodeID, input ) );
             return true;
         }
-        _record.addWrongPresent( pNode->_penalty );
-        if ( getTrust() == 0 )
-            executeNode( _graph._gameOverNode );
+        loseTrust( pNode->_penalty );
         return false;
     }
 
@@ -521,15 +529,15 @@ namespace sw
         return true;
     }
 
-    bool DialogueRunnerComponent::examineEvidence()
+    bool DialogueRunnerComponent::examineRecordItem()
     {
-        const DialogueEvidence* pEvidence = _inspected.empty() ? nullptr : _graph.findEvidence( _inspected );
+        const DialogueRecordItem* pEvidence = _inspected.empty() ? nullptr : _graph.findRecordItem( _inspected );
         if ( pEvidence == nullptr || pEvidence->_detailTolerance <= 0.0f )
             return false;
         const float32 yawOff   = DialogueRunnerComponentInternal::wrapDegrees( _inspectYaw - pEvidence->_detailYaw );
         const float32 pitchOff = DialogueRunnerComponentInternal::wrapDegrees( _inspectPitch - pEvidence->_detailPitch );
         const bool    bFacing  = MathUtil::abs( yawOff ) <= pEvidence->_detailTolerance && MathUtil::abs( pitchOff ) <= pEvidence->_detailTolerance;
-        return bFacing && grantEvidence( _inspected, pEvidence->_detailRevision );
+        return bFacing && grantRecordItem( _inspected, pEvidence->_detailRevision );
     }
 
     bool DialogueRunnerComponent::rewind()
@@ -576,11 +584,9 @@ namespace sw
 
     void DialogueRunnerComponent::restartReveal()
     {
-        const DialogueSpeaker* pSpeaker       = _graph.findSpeaker( _currentSpeakerID );
-        const float32          charsPerSecond = pSpeaker != nullptr ? pSpeaker->_charsPerSecond : DialogueRunnerComponentInternal::kNarrationCharsPerSecond;
-        _revealTotal                          = StringUtil::countCodepoints( LocalizedText::resolveNow( _currentText ) );
-        _revealProgress                       = 0.0f;
-        if ( charsPerSecond <= 0.0f )
+        _revealTotal    = StringUtil::countCodepoints( LocalizedText::resolveNow( _currentText ) );
+        _revealProgress = 0.0f;
+        if ( DialogueRunnerComponentInternal::getCharsPerSecond( _graph.findSpeaker( _currentSpeakerID ) ) <= 0.0f )
             revealAll();
         _autoTimer.start( _autoDelay );
     }
@@ -589,7 +595,7 @@ namespace sw
     {
         using Internal                  = DialogueRunnerComponentInternal;
         const DialogueSpeaker* pSpeaker = _graph.findSpeaker( _currentSpeakerID );
-        const float32          speed    = pSpeaker != nullptr ? pSpeaker->_charsPerSecond : Internal::kNarrationCharsPerSecond;
+        const float32          speed    = Internal::getCharsPerSecond( pSpeaker );
         const uint32           before   = static_cast<uint32>( _revealProgress );
         _revealProgress += deltaTime.count() * speed * ( _bPerceiving ? Internal::kPerceiveSpeed : 1.0f );
         if ( isRevealing() == false )
@@ -630,9 +636,9 @@ namespace sw
             _shoutTimer.start( DialogueRunnerComponentInternal::kShoutTime );
 
         if ( node._music.empty() == false )
-            (void)GameSound::playMusic( node._music.id() );
+            (void)GameSound::playMusic( node._music.getAssetID() );
         if ( node._shoutSound.empty() == false )
-            (void)GameSound::play( node._shoutSound.id() );
+            (void)GameSound::play( node._shoutSound.getAssetID() );
         playVoice( bMasked ? nullptr : &node ); // 가린 줄은 음성도 내지 않는다(입모양은 멈춘다)
         GameObjectManager* pManager = findMutableManager();
         if ( node._shake > 0.0f && pManager != nullptr )
@@ -645,7 +651,7 @@ namespace sw
 
     bool DialogueRunnerComponent::maskLine( string& inoutText )
     {
-        ContentRatingSubsystem* const pRating = ContentRatingSubsystem::find();
+        ContentRatingSubsystem* const pRating = game::findSubsystem<ContentRatingSubsystem>();
         if ( pRating == nullptr )
             return false;
         string shown = LocalizedText::resolveNow( inoutText );
@@ -678,13 +684,13 @@ namespace sw
         pFace                      = pSpeaker != nullptr ? pSpeaker->getComponent<FacialAnimationComponent>() : nullptr;
         if ( pFace != nullptr )
         {
-            if ( pFace->speak( pNode->_voice.id() ) ) // 소리도 얼굴이 낸다. 실패는 얼굴이 로그에 남긴다
+            if ( pFace->speak( pNode->_voice.getAssetID() ) ) // 소리도 얼굴이 낸다. 실패는 얼굴이 로그에 남긴다
                 _voiceObject = pSpeaker->getHandle();
             return;
         }
         ISoundPlayer* const pSound = game::findSubsystem<ISoundPlayer>(); // 얼굴 없는 화자(내레이션)는 소리만
         if ( pSound != nullptr )
-            _narrationPlayingID = pSound->play( pNode->_voice.id(), hashed_string{} );
+            _narrationPlayingID = pSound->play( pNode->_voice.getAssetID(), hashed_string{}, &getOwner() );
     }
 
     void DialogueRunnerComponent::holdExpression( const DialogueAssetNode* pNode )
@@ -725,10 +731,10 @@ namespace sw
                 return false;
         }
         int32 roll = _checkRandom.nextInt( 1, DialogueRunnerComponentInternal::kDieSides );
-        if ( node._checkEdge != DialogueCheckEdge::Normal )
+        if ( node._checkEdge != DialogueRollMode::Normal )
         {
             const int32 other = _checkRandom.nextInt( 1, DialogueRunnerComponentInternal::kDieSides );
-            const bool  bHigh = node._checkEdge == DialogueCheckEdge::Advantage;
+            const bool  bHigh = node._checkEdge == DialogueRollMode::Advantage;
             roll              = ( other > roll ) == bHigh ? other : roll;
         }
         // 자연 20 은 늘 성공, 자연 1 은 늘 실패(발더스 게이트 3)
@@ -759,16 +765,16 @@ namespace sw
         GameObjectManager* const pManager = findMutableManager();
         if ( pManager == nullptr || speakerID == kDialogueNoSpeaker )
             return nullptr;
-        const DialogueSpeakerSlot* pSlot = VectorUtil::findBy<&DialogueSpeakerSlot::_speaker>( _listSpeakerSlot, speakerID );
+        const DialogueSpeakerContextKey* pSlot = VectorUtil::findBy<&DialogueSpeakerContextKey::_speaker>( _listSpeakerSlot, speakerID );
         return pSlot != nullptr && pSlot->_object.isValid() ? pManager->resolveGameObject( pSlot->_object ) : nullptr;
     }
 
     void DialogueRunnerComponent::setSpeakerObject( uint32 speakerID, GameObjectHandle object )
     {
-        VectorUtil::removeIf( _listSpeakerSlot, [speakerID]( const DialogueSpeakerSlot& slot )
+        VectorUtil::removeIf( _listSpeakerSlot, [speakerID]( const DialogueSpeakerContextKey& slot )
         { return slot._speaker == speakerID; } );
         if ( object.isValid() )
-            _listSpeakerSlot.push_back( DialogueSpeakerSlot{ speakerID, object } );
+            _listSpeakerSlot.push_back( DialogueSpeakerContextKey{ speakerID, object } );
     }
 
     void DialogueRunnerComponent::setFlags( GameFlags* pFlags )
@@ -904,7 +910,7 @@ namespace sw
     {
         if ( _onFinished.isBound() == false )
             return;
-        const OnDialogueFinishedDelegate onFinished = _onFinished.get();
+        const DialogueFinishedDelegate onFinished = _onFinished.get();
         onFinished();
     }
 

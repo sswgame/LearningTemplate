@@ -1,13 +1,12 @@
 #include "pch.h"
 
-#include "Core/Serialization/BitWriter.h"
-
 #include "Game/Framework/Kits/Feature/Network/NetClientServer/NetSnapshot.h"
 #include "Game/Framework/Kits/Feature/Network/NetClientServer/ReplicationClient.h"
 #include "Game/Framework/Kits/Feature/Network/NetClientServer/ReplicationServer.h"
 
 #include "Foundation/Network/Connection/NetEndpoint.h"
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Net/Network/NetBodyTestUtil.h"
 #include "Unit/Game/Framework/Kits/Feature/Network/NetClientServer/ReplicationTestRig.h"
 
 #include <type_traits>
@@ -154,10 +153,10 @@ SW_TEST_CASE( NetSnapshotRevisionTest, WriteDeltaSendsOnlyRevisedNetObjects )
     baseline._listNetObject.push_back( NetSentObject{ 90, 9 } ); // 사라진 복제 객체
 
     const NetDeltaSource source{ listWorld, listRelevant, listOrder, ownerState, 6, 0 };
-    BitWriter            writer;
+    NetSnapshotBody      body;
     NetSentSnapshot      written;
     vector<uint8>        listCurrent;
-    NetSnapshot::writeDelta( writer, source, &baseline, 1000, written, listCurrent );
+    NetSnapshot::writeDelta( source, &baseline, 1000, body, written, listCurrent );
     SW_REQUIRE_EQUAL( size_t{ 3 }, listCurrent.size() );
     SW_EXPECT_EQUAL( NetSnapshot::kNetObjectAlreadyCurrent, listCurrent[0] );
     SW_EXPECT_EQUAL( NetSnapshot::kNetObjectWritten, listCurrent[1] );
@@ -174,9 +173,8 @@ SW_TEST_CASE( NetSnapshotRevisionTest, WriteDeltaSendsOnlyRevisedNetObjects )
     clientBaseline._listNetObject.push_back( Internal::makeNetObject( 1, 11, 0 ) );
     clientBaseline._listNetObject.push_back( Internal::makeNetObject( 2, 2, 0 ) );
     clientBaseline._listNetObject.push_back( Internal::makeNetObject( 9, 99, 0 ) );
-    BitReader   reader( writer.getBytes().data(), static_cast<int32>( writer.getBytes().size() ) );
     NetSnapshot restored;
-    SW_REQUIRE_TRUE( NetSnapshot::readDelta( reader, &clientBaseline, test::kReplicationTestTypes, restored ) == NetSnapshot::ReadResult::Ok );
+    SW_REQUIRE_TRUE( NetSnapshot::readDelta( body, &clientBaseline, test::kReplicationTestTypes, restored ) == NetSnapshot::ReadResult::Ok );
     SW_EXPECT_EQUAL( uint32{ 6 }, restored._tick );
     SW_REQUIRE_EQUAL( size_t{ 3 }, restored._listNetObject.size() );
     for ( size_t index = 0; index < listWorld.size(); ++index )
@@ -210,7 +208,7 @@ SW_TEST_CASE( NetSnapshotRevisionTest, AckedBaselineCarriesOnlyChangedChunks )
     bytes[65] = 78; // 마지막 조각(2 바이트)
     send( 3 );
     SW_EXPECT_TRUE( rig._receivedBytes > idleBytes );
-    SW_EXPECT_TRUE( rig._receivedBytes < idleBytes + 16 ); // id + 마스크 17 비트 + 6 바이트 — 통째(66 바이트)가 아니다
+    SW_EXPECT_TRUE( rig._receivedBytes < idleBytes + 16 ); // id + 마스크 17 비트 + 6 바이트와 두 길이 칸 — 통째(66 바이트)가 아니다
 
     // 보내지 않은 틱 사이에 다른 조각 둘이 차례로 바뀌어도 기준 뒤에 바뀐 조각을 모두 싣는다.
     bytes[0] = 1;
@@ -225,39 +223,108 @@ SW_TEST_CASE( NetSnapshotRevisionTest, AckedBaselineCarriesOnlyChangedChunks )
     SW_EXPECT_TRUE( rig._receivedBytes > idleBytes + 60 );
 }
 
-/** @brief [NetSnapshotRevisionTest] 기준에 없는 복제 객체를 가리키는 조각 · 잘린 조각은 깨진 델타다. */
+/** @brief [NetSnapshotRevisionTest] 기준에 없는 복제 객체를 가리키는 조각은 기준을 기다리고, 기준의 크기와 맞지 않는 조각은 깨진 델타다. */
 SW_TEST_CASE( NetSnapshotRevisionTest, ChunkDeltaNeedsItsBaseline )
 {
-    const auto writeChunkMessage = []( BitWriter& writer, uint32 netObjectID, bool bTruncated )
-    {
-        writer.writeVarUint( 6u ); // 틱
-        writer.writeVarUint( 6u ); // 기준 틱 5
-        writer.writeBool( false ); // 소유자 상태 없음
-        writer.writeVarUint( 0u ); // 입력 틱
-        writer.writeVarUint( 0u ); // 사라진 복제 객체 없음
-        writer.writeBool( true );
-        writer.writeVarUint( netObjectID );
-        writer.writeBool( true ); // 조각
-        writer.writeBool( true ); // 첫 조각이 바뀌었다
-        if ( bTruncated == false )
-            writer.writeUint32( 0x04030201u );
-        writer.writeBool( false );
-    };
     NetSnapshot baseline;
     baseline._tick = 5;
-    baseline._listNetObject.push_back( NetSnapshotRevisionTestInternal::makeNetObject( 2, 9, 0 ) );
-    const auto read = [&baseline, &writeChunkMessage]( uint32 netObjectID, bool bTruncated, NetSnapshot& outRestored )
+    baseline._listNetObject.push_back( NetSnapshotRevisionTestInternal::makeNetObject( 2, 9, 0 ) ); // 4 바이트 — 조각 하나
+    const auto read = [&baseline]( uint32 netObjectID, uint32 chunkCount, const vector<uint8>& bytes, NetSnapshot& outRestored )
     {
-        BitWriter writer;
-        writeChunkMessage( writer, netObjectID, bTruncated );
-        BitReader reader( writer.getBytes().data(), static_cast<int32>( writer.getBytes().size() ) );
-        return NetSnapshot::readDelta( reader, &baseline, test::kReplicationTestTypes, outRestored );
+        NetSnapshotBody body;
+        body._tick         = 6;
+        body._bHasBaseline = true;
+        body._baselineTick = 5;
+        NetSnapshotChunkBody chunk;
+        chunk._netObjectID  = netObjectID;
+        chunk._changedChunk = DynamicBitset{ chunkCount };
+        chunk._changedChunk.set();
+        chunk._bytes = bytes;
+        body._listChunk.push_back( chunk );
+        return NetSnapshot::readDelta( body, &baseline, test::kReplicationTestTypes, outRestored );
     };
-    NetSnapshot restored;
-    SW_REQUIRE_TRUE( read( 2, false, restored ) == NetSnapshot::ReadResult::Ok );
-    SW_EXPECT_TRUE( restored.findNetObject( 2 )->_buffer == ( vector<uint8>{ 1, 2, 3, 4 } ) );
-    SW_EXPECT_TRUE( read( 3, false, restored ) == NetSnapshot::ReadResult::BaselineMissing );
-    SW_EXPECT_TRUE( read( 2, true, restored ) == NetSnapshot::ReadResult::Malformed );
+    const vector<uint8> bytes{ 1, 2, 3, 4 };
+    NetSnapshot         restored;
+    SW_REQUIRE_TRUE( read( 2, 1, bytes, restored ) == NetSnapshot::ReadResult::Ok );
+    SW_EXPECT_TRUE( restored.findNetObject( 2 )->_buffer == bytes );
+    SW_EXPECT_TRUE( read( 3, 1, bytes, restored ) == NetSnapshot::ReadResult::BaselineMissing );
+    SW_EXPECT_TRUE( read( 2, 0, vector<uint8>{}, restored ) == NetSnapshot::ReadResult::Malformed );
+    SW_EXPECT_TRUE( read( 2, 2, vector<uint8>( 8, uint8{ 1 } ), restored ) == NetSnapshot::ReadResult::Malformed ); // 조각 수가 기준보다 많다
+    SW_EXPECT_TRUE( read( 2, 1, vector<uint8>( 3, uint8{ 1 } ), restored ) == NetSnapshot::ReadResult::Malformed ); // 바이트가 모자란다
+    SW_EXPECT_TRUE( read( 2, 1, vector<uint8>( 5, uint8{ 1 } ), restored ) == NetSnapshot::ReadResult::Malformed ); // 바이트가 남는다
+}
+
+/** @brief [NetSnapshotRevisionTest] 스냅샷 · 입력 본문은 비어도 가득 차도 그대로 오가고, 상한을 넘으면 쓰지 못하며, 잘림 · 남는 바이트 · 틱이 감기는 입력은 거절한다. */
+SW_TEST_CASE( NetSnapshotRevisionTest, BodiesAreStrict )
+{
+    using Message = NetClientServerMessage;
+    test::NetBodyTestUtil::expectStrict<Message::Snapshot>( NetSnapshotBody{} );
+    test::NetBodyTestUtil::expectStrict<Message::Input>( NetInputBody{} );
+    test::NetBodyTestUtil::expectStrict<Message::SnapshotAck>( NetSnapshotAckBody{ 70000 } );
+    NetSnapshotBody snapshot;
+    snapshot._tick                  = 300;
+    snapshot._bHasBaseline          = true;
+    snapshot._baselineTick          = 299;
+    snapshot._firstMissingInputTick = 1234;
+    snapshot._ownerState            = NetOwnerState{ vector<uint8>( 40, uint8{ 7 } ), 1233, true };
+    snapshot._listRemoved           = vector<uint32>{ 1, 200, 70000 };
+    snapshot._listFull.push_back( NetSnapshotObjectBody{ 5, 2, vector<uint8>( 255, uint8{ 3 } ) } );
+    NetSnapshotChunkBody chunk;
+    chunk._netObjectID  = 9;
+    chunk._changedChunk = DynamicBitset{ static_cast<uint32>( NetSnapshotLimit::kMaxChunkCount ) };
+    chunk._changedChunk.set( 63 );
+    chunk._bytes = vector<uint8>{ 1, 2, 3 };
+    snapshot._listChunk.push_back( chunk );
+    test::NetBodyTestUtil::expectStrict<Message::Snapshot>( snapshot );
+    NetInputBody input;
+    input._firstTick = 42;
+    input._listInput.assign( static_cast<size_t>( NetSnapshotLimit::kMaxInputCount ), NetInputItemBody{ vector<uint8>{ 1, 2 } } );
+    test::NetBodyTestUtil::expectStrict<Message::Input>( input );
+
+    SW_EXPECT_LOG( "Net.MessageBodyOutOfRange" );
+    input._listInput.emplace_back();
+    test::NetBodyTestUtil::expectWriteRefused<Message::Input>( input );
+    input._listInput.assign( 1, NetInputItemBody{ vector<uint8>( 256, uint8{ 0 } ) } );
+    test::NetBodyTestUtil::expectWriteRefused<Message::Input>( input );
+    snapshot._listFull[0]._state.push_back( 0 );
+    test::NetBodyTestUtil::expectWriteRefused<Message::Snapshot>( snapshot );
+    snapshot._listFull.clear();
+    snapshot._listRemoved.assign( static_cast<size_t>( NetSnapshotLimit::kMaxListedObjects ) + 1, 1u );
+    test::NetBodyTestUtil::expectWriteRefused<Message::Snapshot>( snapshot );
+
+    // 마지막 틱이 틱의 범위를 넘는 입력 — 값 하나하나는 범위 안이라 쓰이지만 읽는 쪽 검사가 막는다.
+    NetInputBody wrapped;
+    wrapped._firstTick = 0xFFFFFFFEu;
+    wrapped._listInput.resize( 2 );
+    const vector<uint8> bytes = test::NetBodyTestUtil::write<Message::Input>( wrapped );
+    NetInputBody        received;
+    SW_EXPECT_FALSE( test::NetBodyTestUtil::read<Message::Input>( bytes, bytes.size(), received ) );
+}
+
+/** @brief [NetSnapshotRevisionTest] 입력 묶음은 오래된 것부터 메시지 상한까지 담고, 확인이 오르면 나머지가 이어 실린다. */
+SW_TEST_CASE( NetSnapshotRevisionTest, BundledInputsStartWithTheOldest )
+{
+    NetInputSendWindow window;
+    window.initialize( NetClientServerMessage::kMaxInputCount, NetClientServerMessage::kInputFormat );
+    const vector<uint8> big( 200, uint8{ 3 } );
+    for ( uint32 tick = 0; tick < 10; ++tick )
+    {
+        SW_REQUIRE_TRUE( window.tryAppend( tick, big.data(), static_cast<int32>( big.size() ) ) );
+    }
+    uint32 sentEnd = 0;
+    int32  rounds  = 0;
+    for ( ; rounds < 5 && sentEnd < 10; ++rounds )
+    {
+        const NetInputBody body = NetInputBody::make( window );
+        SW_EXPECT_EQUAL( sentEnd, body._firstTick );
+        SW_REQUIRE_TRUE( 3 <= body._listInput.size() || body._firstTick + body._listInput.size() == 10u );
+        const size_t messageBytes = test::NetBodyTestUtil::write<NetClientServerMessage::Input>( body ).size() + 2; // 종류 · 세대 바이트
+        SW_EXPECT_TRUE( messageBytes <= static_cast<size_t>( NetConnection::kMaxSingleMessageSize ) );
+        sentEnd += static_cast<uint32>( body._listInput.size() );
+        window.acknowledge( sentEnd );
+    }
+    SW_EXPECT_EQUAL( 10u, sentEnd );
+    SW_EXPECT_TRUE( rounds > 1 );
 }
 
 /** @brief [NetSnapshotRevisionTest] 통째로 실린 복제 객체의 타입 번호는 받는 모음을 지나야 한다 — 표에 없는 번호 · 모음에 없는 번호는 오류와 함께 깨진 델타다. */
@@ -265,21 +332,10 @@ SW_TEST_CASE( NetSnapshotRevisionTest, FullNetObjectRejectsUnknownType )
 {
     const auto read = []( uint32 wireTypeID, const NetObjectTypeSet& acceptedTypes, NetSnapshot& outRestored )
     {
-        BitWriter writer;
-        writer.writeVarUint( 1u ); // 틱
-        writer.writeVarUint( 0u ); // 기준 없음
-        writer.writeBool( false ); // 소유자 상태 없음
-        writer.writeVarUint( 0u ); // 입력 틱
-        writer.writeVarUint( 0u ); // 사라진 복제 객체 없음
-        writer.writeBool( true );
-        writer.writeVarUint( 5u ); // 복제 객체 id
-        writer.writeBool( false ); // 통째
-        writer.writeVarUint( wireTypeID );
-        const uint8 arrByte[] = { 1, 2 };
-        writer.writeBlob( arrByte, 2 );
-        writer.writeBool( false );
-        BitReader reader( writer.getBytes().data(), static_cast<int32>( writer.getBytes().size() ) );
-        return NetSnapshot::readDelta( reader, nullptr, acceptedTypes, outRestored );
+        NetSnapshotBody body;
+        body._tick = 1;
+        body._listFull.push_back( NetSnapshotObjectBody{ 5, wireTypeID, vector<uint8>{ 1, 2 } } );
+        return NetSnapshot::readDelta( body, nullptr, acceptedTypes, outRestored );
     };
     constexpr NetObjectTypeID kGimmick = test::ReplicationTestTypes::get<test::ReplicationTestKind::Gimmick>();
     NetSnapshot               restored;
@@ -292,6 +348,10 @@ SW_TEST_CASE( NetSnapshotRevisionTest, FullNetObjectRejectsUnknownType )
     SW_EXPECT_TRUE( read( 5u, test::kReplicationTestTypes, restored ) == NetSnapshot::ReadResult::Malformed ); // 표에 없는 번호
     SW_EXPECT_LOG( "NetSnapshot.UnknownNetObjectType" );
     SW_EXPECT_TRUE( read( static_cast<uint32>( test::ReplicationTestKind::Gimmick ), NetObjectTypeSet{ test::kArrIndexedTestType[0] }, restored ) == NetSnapshot::ReadResult::Malformed ); // 표에는 있지만 받지 않는 번호
+
+    NetSnapshotBody twice; // 새 복제 객체 하나를 두 번 실은 메시지
+    twice._listFull.assign( 2, NetSnapshotObjectBody{ 5, static_cast<uint32>( test::ReplicationTestKind::Gimmick ), vector<uint8>{ 1 } } );
+    SW_EXPECT_TRUE( NetSnapshot::readDelta( twice, nullptr, test::kReplicationTestTypes, restored ) == NetSnapshot::ReadResult::Malformed );
 }
 
 /** @brief [NetSnapshotRevisionTest] 확인을 받은 뒤에는 확인한 틱의 기록이 기준이 되어 바뀐 복제 객체 하나만 싣는다. 아무것도 안 바뀌면 머리만 간다. */
@@ -332,12 +392,12 @@ SW_TEST_CASE( NetSnapshotRevisionTest, OneNetObjectGoesEvenWhenTheOwnerStateFill
     const vector<int32>  listOrder{ 1, 0 }; // 2 가 먼저다
     NetOwnerState        ownerState;
     ownerState._buffer.assign( 200, uint8{ 7 } );
-    ownerState._bPresent = SW_TRUE;
+    ownerState._bPresent = true;
     const NetDeltaSource source{ listWorld, listRelevant, listOrder, ownerState, 6, 0 };
-    BitWriter            writer;
+    NetSnapshotBody      body;
     NetSentSnapshot      written;
     vector<uint8>        listCurrent;
-    NetSnapshot::writeDelta( writer, source, nullptr, 133, written, listCurrent );
+    NetSnapshot::writeDelta( source, nullptr, 133, body, written, listCurrent );
     SW_REQUIRE_EQUAL( size_t{ 1 }, written._listNetObject.size() );
     SW_EXPECT_EQUAL( uint32{ 2 }, written._listNetObject[0]._netObjectID );
 }

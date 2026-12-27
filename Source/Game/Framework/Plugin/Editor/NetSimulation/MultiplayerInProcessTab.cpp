@@ -4,7 +4,7 @@
 #include "Core/String/StringBuilder.h"
 
 #include "Editor/Common/GUI/EditorChrome.h"
-#include "Editor/Common/GUI/Panel/EditorPreviewViewport.h"
+#include "Editor/Common/GUI/Panel/EditorPreviewViewportView.h"
 #include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
 #include "Editor/Common/Input/EditorAutomationInput.h"
 #include "Editor/Common/Input/EditorInputGUI.h"
@@ -21,15 +21,15 @@
 
 namespace sw
 {
-    // NetSimulation 확장의 글(엔진 현지화 폴더의 `editor_plugins/net_simulation/`) — 이 모듈이 올라온 동안 조회 사슬에 든다. 에디터 모듈이라 배포 팩에 담지 않는다(언리얼 플러그인 현지화 타깃)
-    SW_LOCALIZATION_PROJECT( NetSimulationKit, "engine/localization/editor_plugins/net_simulation/net_simulation.locproject.xml" );
+    // NetSimulation 확장의 글(에디터 현지화 폴더의 `plugins/net_simulation/`) — 이 모듈이 올라온 동안 조회 사슬에 든다. 에디터 모듈이라 배포 팩에 담지 않는다(언리얼 플러그인 현지화 타깃)
+    SW_LOCALIZATION_PROJECT( NetSimulationKit, "editor/localization/plugins/net_simulation/net_simulation.locproject.xml" );
 } // namespace sw
 
 namespace sw::editor
 {
     /**
      * @class MultiplayerInProcessTab
-     * @brief Multiplayer 창의 In process 탭 — 한 프로세스 재생(`NetSimEditorSubsystem`)을 시작 · 멈추고 월드마다 뷰포트를 나란히 그립니다(ServerDebug S8).
+     * @brief Multiplayer 창의 In process 탭 — 한 프로세스 재생(`NetSimulationEditorSubsystem`)을 시작 · 멈추고 월드마다 뷰포트를 나란히 그립니다(ServerDebug S8).
      * @details 세션은 에디터 서브시스템이고 탭이 그리는 프레임에 진행하므로 하니스는 탭이 보이는 프레임에만 진행한다(뷰포트도 보일 때만 그린다). 월드 칸을 클릭하면 그 월드가 입력 초점을 받는다.
      *          게임 목록이 비면(키트 세션을 구현한 게임이 없으면) 시작 단추가 꺼진다. 세션은 `MultiplayerInProcessViewModel` 로만 본다(MVVM 계약).
      */
@@ -49,8 +49,8 @@ namespace sw::editor
                 drawStartControls();
                 return;
             }
-            const bool bStopClicked = EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdPlugin", "Stop" ) } );
-            EditorAutomationMarks::record( "multiplayer.inprocess.stop" );
+            const bool bStopClicked = EditorWidgets::drawButton( { EditorButtonKind::Text, SW_LOCKEY( "EdPlugin", "Stop" ) } );
+            EditorAutomationTags::record( "multiplayer.inprocess.stop" );
             if ( bStopClicked )
             {
                 _viewModel.stop();
@@ -72,27 +72,27 @@ namespace sw::editor
             const vector<string>& listGame = _viewState._listGameName;
             if ( listGame.empty() )
             {
-                ImGui::TextUnformatted( SW_LOCKEY( "EdPlugin", "NoInProcessGameIsRegisteredNetSimGameRegistryOnly" ) );
+                ImGui::TextUnformatted( SW_LOCKEY( "EdPlugin", "NoInProcessGameIsRegisteredNetSimulationGameRegistryOnly" ) );
                 return;
             }
             _gameIndex = MathUtil::clamp( _gameIndex, 0, static_cast<int32>( listGame.size() ) - 1 );
             {
-                const EditorMenuScope combo = EditorWidgets::beginCombo( EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdPluginWidget", "Game" ), "Game" ), listGame[static_cast<size_t>( _gameIndex )].c_str() );
-                EditorAutomationMarks::record( "multiplayer.inprocess.game" );
+                const ScopedEditorMenu combo = EditorWidgets::beginCombo( EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdPluginWidget", "Game" ), "Game" ), listGame[static_cast<size_t>( _gameIndex )].c_str() );
+                EditorAutomationTags::record( "multiplayer.inprocess.game" );
                 if ( combo.isOpen() )
                 {
                     for ( size_t index = 0; index < listGame.size(); ++index )
                     {
                         if ( EditorWidgets::drawSelectable( { listGame[index].c_str(), static_cast<int32>( index ) == _gameIndex } ) )
                             _gameIndex = static_cast<int32>( index );
-                        EditorAutomationMarks::recordFormat( "multiplayer.inprocess.game.%#", listGame[index].c_str() );
+                        EditorAutomationTags::recordFormat( "multiplayer.inprocess.game.%#", listGame[index].c_str() );
                     }
                 }
             }
             EditorWidgets::drawPropertyRowLabel( SW_LOCKEY( "EdPluginField", "Clients" ) );
             EditorWidgets::sliderInt( SW_WIDGET_ID( "##Clients" ), &_clientCount, 1, _viewState._maxClientCount );
-            const bool bStartClicked = EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdPlugin", "StartInProcess" ) } );
-            EditorAutomationMarks::record( "multiplayer.inprocess.start" );
+            const bool bStartClicked = EditorWidgets::drawButton( { EditorButtonKind::Text, SW_LOCKEY( "EdPlugin", "StartInProcess" ) } );
+            EditorAutomationTags::record( "multiplayer.inprocess.start" );
             if ( bStartClicked )
                 _viewModel.start( _gameIndex, _clientCount ); // 실패 이유는 다음 프레임에 모은 `_lastError` 로 보인다
             if ( _viewState._lastError.empty() == false )
@@ -110,8 +110,8 @@ namespace sw::editor
                 if ( index > 0 )
                     ImGui::SameLine();
                 {
-                    const EditorChromeScope groupScope = EditorChrome::beginGroup();
-                    const bool              bFocused   = _viewState._inputFocus == worldIndex;
+                    const ScopedEditorChrome groupScope = EditorChrome::beginGroup();
+                    const bool               bFocused   = _viewState._inputFocus == worldIndex;
                     if ( worldIndex == 0 )
                         ImGui::TextUnformatted( SW_LOCKEYFORMAT( "EdPluginFormat", "Server", TextArgumentList().addText( "focused", bFocused ? "* " : "" ) ).c_str() );
                     else
@@ -120,8 +120,8 @@ namespace sw::editor
                     if ( pViewport != nullptr )
                     {
                         // 카메라 끌기는 초점 월드에서만 받는다 — 다른 칸을 클릭하면 먼저 초점이 옮겨 간다.
-                        pViewport->draw( viewSize, bFocused );
-                        EditorAutomationMarks::recordFormat( "multiplayer.inprocess.world%#", worldIndex ); // 자동화가 클릭해 입력 초점을 옮긴다
+                        EditorPreviewViewportView::draw( *pViewport, viewSize, bFocused );
+                        EditorAutomationTags::recordFormat( "multiplayer.inprocess.world%#", worldIndex ); // 자동화가 클릭해 입력 초점을 옮긴다
                         if ( EditorInputGUI::wasItemClicked() && bFocused == false )
                             _viewModel.setInputFocus( worldIndex );
                     }

@@ -3,7 +3,7 @@
  * @brief 모듈 원본을 읽어 검사하고, 세대 이름을 붙인 섀도 복사본 파일을 씁니다. 복사본의 자리 · 이름과 지우기 · 치우기도 여기서 합니다.
  *
  * @note 파일과 라이브러리 바이트만 다룹니다. 복사본을 로드하고 교체하는 순서(정적 등록 헤드 · 라이브러리 검사 콜백)는
- *       `ModuleHotReloadManager` 가 정합니다. 핫 리로드만 쓰고, Shipping 빌드에서 함께 빠집니다(`Source/Host/ModuleManager/CMakeLists.txt` 의 제외 목록).
+ *       `ModuleHotReloadManager` 가 정합니다. 핫 리로드만 쓰고, Shipping 빌드에서 함께 빠집니다(`Source/Host/GameHost/CMakeLists.txt` 의 제외 목록).
  */
 #pragma once
 #include "Core/Base/TypeAliases.h"
@@ -26,10 +26,7 @@ namespace sw
         string _current;
         string _loaded;
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @struct ShadowCopySerials
      * @brief 섀도 복사본의 일련번호 둘입니다. 리로드 매니저(`ModuleHotReloadManager`)가 하나 들고 `writeShadowCopy` 에 넘긴다 — 프로세스 정적 칸이 아니라 번호를 쓰는 주인의 멤버다.
@@ -46,25 +43,20 @@ namespace sw
         string_view                   _moduleName;
         const ShadowLibraryNameState* _pLibraryName{ nullptr };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 섀도 복사본 하나를 쓰는 데 필요한 입력입니다(`ModuleShadowCopy::writeShadowCopy`). */
     struct ShadowCopyParams
     {
         string_view  _moduleName;
         AbsolutePath _originalModulePath;
         bool         _bReplacingLoadedLibrary{ false }; ///< 이미 올라온 라이브러리를 바꾸는 리로드다(거절 로그의 안내 문구만 바뀐다)
-        /** @brief 이 모듈이 의존하는 모듈 가운데 이 매니저가 올린 것입니다. 복사본의 import · NEEDED 를 그 의존의 지금 이름으로 바꿉니다. */
+        bool         _bCopyDebugSymbols{ true };        ///< 디버그 심볼도 복사본 옆에 복사한다. 디버거가 원본 PDB 를 쥐면 다시 링크할 수 없어서다(쥘 디버거가 없으면 끈다)
+        /** @brief 이 모듈이 의존하는 모듈 가운데 이 매니저가 올린 것입니다. Windows 가 복사본의 import 를 그 의존의 지금 이름으로 바꿉니다. */
         vector<ShadowCopyModuleLibrary> _listDependencyLibrary;
-        /** @brief 이 매니저에 등록된 모든 모듈입니다(자기 포함). Windows 에서 의존 목록에 없이 등록된 모듈을 import 하는지 봅니다. */
+        /** @brief 이 매니저에 등록된 모든 모듈입니다(자기 포함). 리눅스는 NEEDED(전이 의존 포함)를 지금 이름으로 바꾸고, Windows 는 의존 목록에 없이 등록된 모듈을 import 하는지 봅니다. */
         vector<ShadowCopyModuleLibrary> _listRegisteredLibrary;
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @struct ModuleShadowCopy
      * @brief 섀도 복사본 파일을 만들고 지웁니다. 복사본은 실행 뿌리 아래 이 프로세스의 폴더(`getCopyFolder`)에 `<모듈>_<번호>` 이름으로 둡니다.
@@ -121,7 +113,7 @@ namespace sw
         [[nodiscard]] static bool validateModuleBytes( string_view moduleName, string_view modulePath, const vector<uint8>& bytes, const utf8* pMismatchHint );
 
         /**
-         * @brief 원본을 읽어 대조하고, 세대 이름을 붙인 섀도 복사본(과 디버그 심볼)을 씁니다. 아직 로드하지 않습니다.
+         * @brief 원본을 읽어 대조하고, 세대 이름을 붙인 섀도 복사본(과 `_bCopyDebugSymbols` 면 디버그 심볼)을 씁니다. 아직 로드하지 않습니다.
          * @param inoutLibraryName 이 모듈의 라이브러리 이름입니다. `_current` 가 세대 이름으로 바뀝니다. 이름을 바꾼 뒤 실패하면 `_loaded` 로 되돌립니다.
          * @param outShadowPath 쓴 복사본 경로입니다. 실패하면 건드리지 않습니다.
          * @return 원본을 못 읽었거나, 엔진 ABI 다이제스트가 다르거나 없거나, 지연 import 가 있거나, 세대 이름을 붙이지 못했거나, 쓰지 못했으면 false 입니다.

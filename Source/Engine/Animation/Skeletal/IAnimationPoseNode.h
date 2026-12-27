@@ -82,10 +82,7 @@ namespace sw
         /** @brief @p playable 의 @p time 커브 값에 @p weight 를 곱해 더합니다. */
         virtual void accumulateCurves( const IAnimationPlayable& playable, float32 time, float32 weight ) = 0;
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @struct AnimationPoseParams
      * @brief 포즈 노드 평가에 넘기는 값 묶음입니다. 샘플러와 파라미터는 반드시 있어야 하고, 스켈레톤 · 미러 본 표는 그것을 읽는 노드(`Mirror`)만 요구합니다.
@@ -97,10 +94,7 @@ namespace sw
         const Skeleton*              _pSkeleton{ nullptr };     ///< 평가하는 스켈레톤(부모 · 레퍼런스 포즈)
         const vector<uint32>*        _pMirroredBone{ nullptr }; ///< 본마다 짝 본 번호(`SkeletonMirrorTable::tryMakeBoneMap`) — 스켈레톤 옆 미러 표에서 만든다
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class IAnimationPoseNode
      * @brief 포즈를 평가해 내는 재생할 것입니다. 길이 · 반복 · 알림은 `IAnimationPlayable` 그대로이고, 샘플 대신 `evaluatePose` 로 포즈를 냅니다.
@@ -124,10 +118,7 @@ namespace sw
         /** @brief @p time 의 커브를 입력마다 그 입력의 시각 · 포즈와 같은 가중치로 @p sink 에 더합니다(@p weight 는 이 노드의 섞임 가중치). 언리얼 포즈 노드의 커브 블렌드와 같다. */
         virtual void accumulateCurves( const AnimationParameterSet& parameter, float32 time, float32 weight, IAnimationCurveSink& sink ) const = 0;
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class BlendPosesNode
      * @brief 입력 클립 둘을 파라미터 가중치로 섞습니다(그래프 XML `<pose_node type="BlendPoses">`). 포즈 노드의 첫 구현이자 테스트용 노드입니다.
@@ -263,10 +254,7 @@ namespace sw
         mutable uint32           _currentSection;  ///< 지금 섹션 번호
         mutable vector<ClipSpan> _listScratchSpan; ///< 루트 모션 구간 임시(인스턴스마다 한 스레드에서 쓴다)
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 포즈 노드 하나를 만드는 함수입니다. @p listInput 은 정의의 입력을 클립 풀이로 푼 것이고, 개수는 종류의 `_inputCount` 와 같습니다. 입력과 정의가 맞지 않으면 오류를 남기고 nullptr 입니다. */
     using AnimationPoseNodeFactory = unique_ptr<IAnimationPoseNode> ( * )( const vector<const IAnimationPlayable*>& listInput, const AnimationGraphPoseNodeDef& def, string_view nodeName );
     /** @brief 종류가 요구하는 칸(weight · 축 · 섹션)을 봅니다. 어긴 까닭을 오류로 남기고 false 입니다. 입력 수는 표가 따로 본다. */
@@ -276,7 +264,7 @@ namespace sw
 
     /**
      * @struct AnimationPoseNodeType
-     * @brief 포즈 노드 종류 하나의 계약입니다 — 입력 수 · 종류가 요구하는 칸의 검사 · 생성 함수. 로드(`AnimationGraphAsset::parsePoseNode`)와 생성(`AnimationPoseNodeSet`)이 같은 계약을 본다.
+     * @brief 포즈 노드 종류 하나의 계약입니다 — 입력 수 · 종류가 요구하는 칸의 검사 · 생성 함수. 로드(`AnimationGraphAsset::assignPoseNode`)와 생성(`AnimationPoseNodeSet`)이 같은 계약을 본다.
      */
     struct AnimationPoseNodeType
     {
@@ -295,8 +283,7 @@ namespace sw
     class SW_API AnimationPoseNodeRegistrySubsystem final : public Subsystem
     {
     public:
-        static constexpr MemoryTag kSubsystemMemoryTag = MemoryTag::Animation; ///< 할당 용도(`Subsystem::getSubsystemMemoryTag`)
-        SW_SUBSYSTEM_NAME( "AnimationPoseNodeRegistrySubsystem" );
+        SW_SUBSYSTEM_NAME( "AnimationPoseNodeRegistrySubsystem", MemoryTag::Animation );
 
         /** @brief 엔진 노드가 든 표를 만듭니다. */
         AnimationPoseNodeRegistrySubsystem();
@@ -323,10 +310,7 @@ namespace sw
 
         SW_SUBSYSTEM_SLOT( AnimationPoseNodeRegistrySubsystem, Required, GameVisible );
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class AnimationPoseNodeSet
      * @brief 그래프 에셋의 "pose_node" 정의로 포즈 노드를 만들어 가지고, 상태 이름을 재생할 것으로 풉니다.

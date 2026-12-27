@@ -9,7 +9,7 @@
 | packs | Emscripten `tools/file_packager.py` | 기동 필수 팩(도메인 폴더의 공용 팩 · 그 게임 팩, 청크 목록은 기본 팩 안에 있다)과 빌드 기록을 `packs.data` 와 로더 `packs.js` 로 — 가상 파일 시스템 `/Packs/<하위 폴더>`(웹의 실행 파일은 `/App`, PosixFileSystem) |
 | chunks | (shutil) | 미룬 청크 팩(`Bin/Packs/chunks` 의 씬 청크 · 공유 청크)은 `Packs/chunks/` 에 낱개 파일로 — 씬을 열 때 엔진이 fetch 한다(`WebPackChunkSource`) |
 | page | (이 스크립트) | `index.html` — `#canvas`(WebWindow::kCanvasSelector) 하나, `Module` → `packs.js` → `App.js` 순서 |
-| copy | (shutil) | `App.js` · `App.wasm` |
+| copy | (shutil) | `App.js` · `App.wasm` · 서드파티 고지(`THIRD_PARTY_NOTICES.txt`) |
 
 `serve` 는 교차 출처 격리 헤더(COOP `same-origin` · COEP `require-corp`)를 주는 정적 서버다 — 엔진이 pthread(SharedArrayBuffer)라 그 헤더가 없으면 기동하지 못한다.
 배포 서버도 같은 두 헤더를 줘야 한다. 유니티 WebGL 의 Build 폴더(.data + 로더 + .wasm)와 같은 모양이다(기억).
@@ -29,7 +29,7 @@ from pathlib import Path
 from common.project_constants import WEB_SHIPPING_PRESET
 from common.script_command import CommandError
 from common.run_process import run_process
-from packaging.pack_files import CHUNK_FOLDER_NAME, PackageError, PACK_FOLDER_NAME, select_staged_packs
+from assets.pack_files import CHUNK_FOLDER_NAME, PackageError, PACK_FOLDER_NAME, require_notice_file, select_staged_packs
 
 PRESET_NAME = WEB_SHIPPING_PRESET
 #: 빌드가 내는 두 파일 — pthread 판 Emscripten 은 작업자 JS 를 따로 두지 않고 App.js 가 작업자도 띄운다.
@@ -40,7 +40,7 @@ PACK_DATA_NAME = "packs.data"
 PACK_LOADER_NAME = "packs.js"
 FILE_PACKAGER_PATH = Path("Tools") / "emsdk" / "upstream" / "emscripten" / "tools" / "file_packager.py"
 DEFAULT_PORT = 8080
-#: WebAssembly SIMD 확인 모듈 — `() -> v128` 함수 하나(i32.const 0 · i8x16.splat · i8x16.popcnt). 빌드가 `-msimd128` 이라(Architecture/WASM32.cmake)
+#: WebAssembly SIMD 확인 모듈 — `() -> v128` 함수 하나(i32.const 0 · i8x16.splat · i8x16.popcnt). 빌드가 `-msimd128` 이라(Architecture.cmake)
 #: SIMD 가 없는 브라우저는 App.wasm 을 컴파일하지 못하고 빈 화면이 된다 — 띄우기 전에 이것을 검증해 안내를 보인다(wasm-feature-detect 의 simd 검사와 같은 바이트).
 SIMD_PROBE_BYTES = "0, 97, 115, 109, 1, 0, 0, 0, 1, 5, 1, 96, 0, 1, 123, 3, 2, 1, 0, 10, 10, 1, 8, 0, 65, 0, 253, 15, 253, 98, 11"
 #: 페이지 틀. `reporter` 는 배포 페이지에서 비고, 확인 페이지(`web-package-check` 의 check.html)만 보고 스크립트를 넣는다 — Module 을 만든 뒤 · App.js 앞.
@@ -98,6 +98,7 @@ def make_web_package(game: str, build_dir: Path, packs_dir: Path, out_dir: Path,
     if list_missing:
         raise WebPackageError(f"{', '.join(list_missing)} not found - build the {PRESET_NAME} preset first")
     try:
+        notice = require_notice_file(build_dir / "Bin")
         list_pack = select_staged_packs(project_root, packs_dir, game, include_automation=include_automation)
     except PackageError as error:
         raise WebPackageError(str(error)) from error
@@ -116,8 +117,8 @@ def make_web_package(game: str, build_dir: Path, packs_dir: Path, out_dir: Path,
     result = run_process(command)
     if not result.succeeded:
         raise WebPackageError(f"file_packager failed ({result.return_code}): {result.stderr.strip() or result.stdout.strip()}")
-    for app_file in list_app_file:
-        shutil.copy2(app_file, out_dir / app_file.name)
+    for file in (*list_app_file, notice):
+        shutil.copy2(file, out_dir / file.name)
     if list_deferred:
         chunk_dir = out_dir / PACK_FOLDER_NAME / CHUNK_FOLDER_NAME
         chunk_dir.mkdir(parents=True)

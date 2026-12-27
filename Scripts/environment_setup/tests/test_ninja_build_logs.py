@@ -14,7 +14,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))   # Scripts
 
-from common.cmake_build import find_cmake  # noqa: E402
+from common.script_command import find_cmake  # noqa: E402
 from common.project_paths import get_project_root  # noqa: E402
 from common.run_process import run_process  # noqa: E402
 
@@ -23,7 +23,7 @@ ROOT = get_project_root()
 MODULE_FILE = ROOT / "cmake/Modules/Build/NinjaBuildLogs.cmake"
 
 
-def restore(binary_dir: Path) -> None:
+def _restore(binary_dir: Path) -> None:
     script = binary_dir / "Probe.cmake"
     script.write_text(f'include("{MODULE_FILE.as_posix()}")\nsw_restore_ninja_build_logs_internal("{binary_dir.as_posix()}")\n', encoding="utf-8")
     result = run_process([find_cmake(), "-P", script])
@@ -45,7 +45,7 @@ class NinjaBuildLogsTest(unittest.TestCase):
     def test_missing_logs_come_back(self) -> None:
         self.write(".ninja_deps.recompact", b"\x00binary;[deps]")
         self.write(".ninja_log.recompact", b"# ninja log v6\n1\t2\t3\ta.obj\tff\n")
-        restore(self.binary_dir)
+        _restore(self.binary_dir)
         self.assertEqual((self.binary_dir / ".ninja_deps").read_bytes(), b"\x00binary;[deps]")
         self.assertTrue((self.binary_dir / ".ninja_log").read_bytes().startswith(b"# ninja log v6"))
         self.assertEqual(list(self.binary_dir.glob("*.recompact")), [])
@@ -53,7 +53,7 @@ class NinjaBuildLogsTest(unittest.TestCase):
     def test_new_log_takes_complete_lines(self) -> None:
         self.write(".ninja_log", b"# ninja log v6\n0\t1\t2\tglobs.stamp\taa\n")
         self.write(".ninja_log.recompact", b"# ninja log v6\n" + b"1\t2\t3\tdir;x/[a].obj\tff\n" * 20)
-        restore(self.binary_dir)
+        _restore(self.binary_dir)
         lines = (self.binary_dir / ".ninja_log").read_text(encoding="utf-8").splitlines()
         self.assertIn("0\t1\t2\tglobs.stamp\taa", lines)
         self.assertEqual(lines.count("1\t2\t3\tdir;x/[a].obj\tff"), 20)
@@ -64,7 +64,7 @@ class NinjaBuildLogsTest(unittest.TestCase):
         self.write(".ninja_deps.recompact", b"old")
         self.write(".ninja_log", b"# ninja log v6\n" + b"1\t2\t3\ta.obj\tff\n" * 5)
         self.write(".ninja_log.recompact", b"# ninja")
-        restore(self.binary_dir)
+        _restore(self.binary_dir)
         self.assertEqual((self.binary_dir / ".ninja_deps").read_bytes(), b"live deps that are longer")
         self.assertEqual((self.binary_dir / ".ninja_log").read_bytes().count(b"a.obj"), 5)
         self.assertEqual(list(self.binary_dir.glob("*.recompact")), [])

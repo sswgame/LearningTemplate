@@ -36,10 +36,7 @@ namespace sw
         uint64 _requestID{ 0 };
         uint32 _step{ 0 };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 짝지은 답 하나입니다. `_bFailed` 가 true 이면 답을 받지 못한 것이며, 연결이 끊겼거나 시한을 넘겼거나 AUTH 가 실패한 경우입니다. */
     struct RESPReplyRecord
     {
@@ -52,12 +49,9 @@ namespace sw
     {
         Closed = 0,
         Connecting,
-        Open
+        Open,
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class RESPConnection
      * @brief RESP 연결 하나입니다. 명령 연결과 구독 연결이 같은 타입입니다.
@@ -68,8 +62,8 @@ namespace sw
         /** @brief AUTH 답에 다는 단계 번호입니다. 요청의 단계 번호와 겹치지 않습니다. */
         static constexpr uint32 kAuthStep = 0xFFFFFFFFu;
 
-        /** @param clock 물러섬을 재는 시계입니다. 빌려 쓰므로 이 객체보다 오래 살아야 합니다. */
-        RESPConnection( bool bPushMode, const IClock& clock );
+        /** @param clock 물러섬을 재는 시계입니다. */
+        RESPConnection( bool bPushMode, ClockReference clock );
         ~RESPConnection();
 
         RESPConnection( const RESPConnection& )            = delete;
@@ -111,7 +105,7 @@ namespace sw
         void holdReconnect();
 
     private:
-        const IClock&                _clock;
+        ClockReference               _clock;
         RESPParser                   _parser;
         deque<RESPCommandTag>        _listAwaitTag;
         EventBuffer<RESPReplyRecord> _replyRecordBuffer;

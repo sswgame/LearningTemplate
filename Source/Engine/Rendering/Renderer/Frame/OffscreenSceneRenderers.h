@@ -9,7 +9,7 @@
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
-#include "Core/Concurrency/atomic.h"
+#include "Core/Base/atomic.h"
 #include "Core/Container/IDAllocator.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
@@ -59,8 +59,8 @@ namespace sw
         void retire( SceneKey sceneKey );
         /** @brief 셰이더 핫 리로드를 렌더러마다 알립니다. 주 렌더러가 PSO 캐시를 다시 채운 뒤에 부른다(함께 쓰는 캐시의 새 PSO 를 집는다). */
         void onShaderRecompiled( const vector<string>& listShaderPath );
-        /** @brief 렌더러마다 뷰 대상을 버립니다(`FrameRenderer::discardViewTargets`, 시나리오 시작 프레임). 렌더러 · 파이프라인은 그대로 둔다. */
-        void discardViewTargets();
+        /** @brief 렌더러마다 뷰 대상을 버립니다(`FrameRenderer::resetViewTargets`, 시나리오 시작 프레임). 렌더러 · 파이프라인은 그대로 둔다. */
+        void resetViewTargets();
         /** @brief 렌더러를 모두 내립니다(디바이스가 살아 있을 때, 주 렌더러보다 먼저 — 주 렌더러의 PSO 캐시를 빌려 쓴다). */
         void shutdown();
         /** @brief 서서 그리는 렌더러 수입니다(자동화 감시 값 `Editor.ScenePreviewRenderers` — 미리보기 창 하나에 하나). 어느 스레드에서 읽어도 된다. */

@@ -18,10 +18,7 @@ namespace sw
     class AnimationClip;
     class Mesh;
     class Skeleton;
-} // namespace sw
 
-namespace sw
-{
     /**
      * @struct MeshVertexAnimationBaker
      * @brief 스킨드 메시 + 스켈레톤 + 클립을 표로 베이크합니다. 런타임이 처음 쓸 때 베이크하고(군중 시스템의 캐시), 같은 함수가 쿠킹의 자리입니다.

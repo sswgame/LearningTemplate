@@ -54,17 +54,14 @@ namespace sw
         /** @brief @p component 를 더 쓰지 않습니다(컴포넌트가 끝나거나 UI 시스템이 내려간다). 호버와 잡기를 알림 없이 버린다. */
         void untrackComponent( const WidgetComponent& component );
         /** @brief 지금 호버 중인 위젯입니다(없으면 nullptr). */
-        const WidgetComponent* getHoveredComponent() const { return _pHovered; }
+        const WidgetComponent* findHoveredComponent() const { return _pHovered; }
 
     private:
         WidgetComponent* _pHovered;  ///< 마지막 광선이 맞힌 위젯입니다.
         WidgetComponent* _pCaptured; ///< 포인터를 잡은 위젯이 든 컴포넌트입니다.
         float2           _lastPoint; ///< `_pHovered` 안의 마지막 위젯 좌표입니다(변화량 계산).
     };
-} // namespace sw
 
-namespace sw
-{
     class UISubsystem;
     class Widget;
     class WidgetComponent;
@@ -88,7 +85,7 @@ namespace sw
 
         // Subsystem — 화면 스택에 의존한다. 종료는 등록한 컴포넌트가 이 서비스를 잊게 하고(컴포넌트가 더 오래 남을 수 있다) 마커 화면을 닫는다.
         /** @brief 서브시스템 이름입니다. */
-        SW_SUBSYSTEM_NAME( "UIWidgetComponents" );
+        SW_SUBSYSTEM_NAME( "UIWidgetComponents", MemoryTag::UI );
         SubsystemInitResult     initializeSubsystem() override;
         void                    shutdownSubsystem() override;
         span<const utf8* const> getSubsystemDependencies() const override;

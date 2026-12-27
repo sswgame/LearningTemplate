@@ -5,15 +5,11 @@
 #include "Core/Algorithm/ContainerUtil.h"
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/Constants.h"
-#include "Core/File/FileUtil.h"
 #include "Core/String/Name/TagRegistry.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/formatString.h"
 
-#include "Editor/Common/Workspace/EditorSubsystems.h"
-
 #include "Engine/Data/Content/AssetIO.h"
-#include "Engine/Data/Content/AssetPaths.h"
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
 #include "Engine/Text/Localization/LocalizedText.h"
 #include "Engine/Text/Localization/TextFormatter.h"
@@ -27,13 +23,13 @@ namespace sw::editor
         struct AbilityCatalogEditModelInternal
         {
             /** @brief 종류마다 원소 이름 · 이름 칸입니다(`AbilityCatalog::loadRoot` 가 읽는 이름). */
-            static constexpr auto kArrElementName   = makeKeyedEnumTable<AbilityEntryKind, const utf8*>( {
-                {      AbilityEntryKind::Effect,       "AbilityEffect"},
-                {     AbilityEntryKind::Ability,             "Ability"},
-                {  AbilityEntryKind::AbilitySet,          "AbilitySet"},
-                {AbilityEntryKind::Presentation, "AbilityPresentation"},
+            static constexpr auto kArrElementName   = EnumArray<AbilityEntryKind, const utf8*>::makeKeyed( {
+                {      AbilityEntryKind::Effect, "AbilityEffect"},
+                {     AbilityEntryKind::Ability,       "Ability"},
+                {  AbilityEntryKind::AbilitySet,    "AbilitySet"},
+                {AbilityEntryKind::Presentation,    "AbilityCue"},
             } );
-            static constexpr auto kArrNameAttribute = makeKeyedEnumTable<AbilityEntryKind, const utf8*>( {
+            static constexpr auto kArrNameAttribute = EnumArray<AbilityEntryKind, const utf8*>::makeKeyed( {
                 {      AbilityEntryKind::Effect,  "id"},
                 {     AbilityEntryKind::Ability,  "id"},
                 {  AbilityEntryKind::AbilitySet,  "id"},
@@ -55,15 +51,15 @@ namespace sw::editor
     {
     }
 
-    AbilityCatalogEditModel::AbilityCatalogEditModel( CommandStack& stack )
-        : _document{ stack }
+    AbilityCatalogEditModel::AbilityCatalogEditModel( CommandStack& stack, DataInheritanceSource* pInheritanceSource )
+        : _session{ stack, pInheritanceSource }
         , _listEntry{}
         , _listReference{}
         , _listIssue{}
         , _arrMapEntryByID{}
     {
-        _document.registerUndoApplied( SW_DELEGATE_LAMBDA( Delegate<void()>, [this]()
-        { rebuild(); } ) ); // Ctrl+Z · History 창 · 단추 어느 입구로 되돌려도 항목 표가 원문을 따라간다
+        // Ctrl+Z · History 창 · 단추 어느 입구로 되돌려도 항목 표가 원문을 따라간다
+        _session.editDocument().setUndoAppliedDelegate( SW_DELEGATE_METHOD( Delegate<void()>, &AbilityCatalogEditModel::rebuild, this ) );
     }
 
     bool AbilityCatalogEditModel::isDocumentPath( string_view assetPath )
@@ -75,32 +71,29 @@ namespace sw::editor
                document.getRoot( AbilityCatalog::kXMLRootName ).isValid();
     }
 
-    bool AbilityCatalogEditModel::load( string_view text, DataInheritanceSource* pInheritanceSource )
+    bool AbilityCatalogEditModel::load( string_view text )
     {
-        _document.setInheritanceSource( pInheritanceSource );
-        const bool bLoaded = _document.load( text );
+        _session.open( AbilityCatalog::kAssetType._name, text );
         rebuild();
-        return bLoaded;
+        return getDocument().isParsed();
     }
 
-    ToolAssetLoadResult AbilityCatalogEditModel::readDocument( string_view path, string& outStaged, string& outStatus ) const
+    ToolAssetLoadResult AbilityCatalogEditModel::loadDocument( string_view path )
     {
-        const optional<DiskPath> diskPath = editor::getSubsystem<AssetPaths>().toDiskPath( path );
-        if ( diskPath.has_value() == false || FileUtil::readTextFile( *diskPath, outStaged ).has_value() == false )
+        const ToolAssetLoadResult result = _session.loadDocument( path );
+        if ( result == ToolAssetLoadResult::Malformed )
         {
-            outStatus = SW_LOCKEYFORMAT( "EdPlugin", "AbilityCatalogReadFailed", TextArgumentList().addText( "path", path ) );
-            return ToolAssetLoadResult::Malformed;
+            _session.setStatus( SW_LOCKEYFORMAT( "EdPlugin", "AbilityCatalogReadFailed", TextArgumentList().addText( "path", path ) ) );
+            return result;
         }
-        return ToolAssetLoadResult::Loaded;
-    }
-
-    void AbilityCatalogEditModel::applyDocument( string_view path, string&& staged, ToolAssetLoadResult /*result*/ ) noexcept
-    {
-        // 잘 짜이지 않은 글도 열린 문서다 — 원문 오류를 보이고 저장은 패널이 막는다. 상속 해석은 앞서 건 곳 그대로다.
-        const bool bParsed = _document.load( staged );
-        _status            = bParsed ? SW_LOCKEYFORMAT( "EdPlugin", "AbilityCatalogOpened", TextArgumentList().addText( "path", path ) )
-                                     : SW_LOCKEYFORMAT( "EdPlugin", "AbilityCatalogNotWellFormed", TextArgumentList().addText( "path", path ).addText( "reason", _document.getError() ) );
+        // 세션은 종류를 경로로 가린다(팩 선언). 이 모델의 종류는 정해져 있어 그것으로 적는다 — 팩이 선언하지 않은 사본도 같은 종류다.
+        _session.setKindLabel( AbilityCatalog::kAssetType._name );
+        // 잘 짜이지 않은 글도 열린 문서다 — 원문 오류를 보이고 저장은 세션이 막는다.
+        const CatalogDocument& document = getDocument();
+        _session.setStatus( document.isParsed() ? SW_LOCKEYFORMAT( "EdPlugin", "AbilityCatalogOpened", TextArgumentList().addText( "path", path ) )
+                                                : SW_LOCKEYFORMAT( "EdPlugin", "AbilityCatalogNotWellFormed", TextArgumentList().addText( "path", path ).addText( "reason", document.getError() ) ) );
         rebuild();
+        return result;
     }
 
     const utf8* AbilityCatalogEditModel::getElementName( AbilityEntryKind kind )
@@ -117,7 +110,7 @@ namespace sw::editor
         {
             mapEntry.clear();
         }
-        if ( _document.isParsed() == false )
+        if ( getDocument().isParsed() == false )
             return;
         collectEntries();
         collectReferences();
@@ -126,7 +119,7 @@ namespace sw::editor
 
     void AbilityCatalogEditModel::collectEntries()
     {
-        const CatalogXMLText& parsed = _document.getParsed();
+        const CatalogXMLText& parsed = getDocument().getParsed();
         for ( const int32 element : parsed.getRowIndices() )
         {
             const CatalogXMLElement& row = parsed.getElement( element );
@@ -142,20 +135,20 @@ namespace sw::editor
         }
     }
 
-    bool AbilityCatalogEditModel::findValue( int32 element, string_view attribute, string& outValue, bool& outInherited ) const
+    bool AbilityCatalogEditModel::tryGetValue( int32 element, string_view attribute, string& outValue, bool& outbInherited ) const
     {
-        const string* pOwn = _document.findCellValue( element, attribute );
-        outInherited       = false;
+        const string* pOwn = getDocument().findCellValue( element, attribute );
+        outbInherited      = false;
         if ( pOwn != nullptr )
         {
             outValue = *pOwn;
             return true;
         }
-        const utf8* pInherited = _document.findInheritedValue( element, attribute );
+        const utf8* pInherited = getDocument().findInheritedValue( element, attribute );
         if ( pInherited == nullptr )
             return false;
-        outValue     = pInherited;
-        outInherited = true;
+        outValue      = pInherited;
+        outbInherited = true;
         return true;
     }
 
@@ -164,7 +157,7 @@ namespace sw::editor
         string value;
         bool   bInherited = false;
         // 빈 값(`cost=""`)은 "없음" 을 적은 것이다 — 부모의 값을 지운다. 참조가 아니다.
-        if ( findValue( element, attribute, value, bInherited ) == false || value.empty() )
+        if ( tryGetValue( element, attribute, value, bInherited ) == false || value.empty() )
             return;
         AbilityCatalogReference reference;
         reference._attribute  = string( attribute );
@@ -181,7 +174,7 @@ namespace sw::editor
 
     void AbilityCatalogEditModel::collectReferences()
     {
-        const CatalogXMLText& parsed = _document.getParsed();
+        const CatalogXMLText& parsed = getDocument().getParsed();
         for ( int32 entryIndex = 0; entryIndex < static_cast<int32>( _listEntry.size() ); ++entryIndex )
         {
             const AbilityCatalogEntry& entry = _listEntry[static_cast<size_t>( entryIndex )];
@@ -312,7 +305,7 @@ namespace sw::editor
         const AbilityCatalogReference& target = _listReference[static_cast<size_t>( reference )];
         if ( string_view( target._targetID ) == targetID )
             return false;
-        const bool bSet = _document.setCell( target._element, target._attribute, targetID );
+        const bool bSet = _session.editDocument().setCell( target._element, target._attribute, targetID );
         rebuild();
         return bSet;
     }
@@ -323,7 +316,7 @@ namespace sw::editor
         const bool bEffectSlot = attribute == kCostAttribute || attribute == kCooldownAttribute;
         if ( bAbility == false || bEffectSlot == false )
             return false;
-        const bool bSet = _document.setCell( _listEntry[static_cast<size_t>( entry )]._element, attribute, effectID );
+        const bool bSet = _session.editDocument().setCell( _listEntry[static_cast<size_t>( entry )]._element, attribute, effectID );
         rebuild();
         return bSet;
     }
@@ -335,9 +328,9 @@ namespace sw::editor
         const bool bValidMember = bSet && bMember && id.empty() == false;
         if ( bValidMember == false )
             return false;
-        const bool bAdded = _document.addChild( _listEntry[static_cast<size_t>( entry )]._element, memberKind == AbilityEntryKind::Ability ? "Ability" : "Effect",
-                                                {
-                                                    CatalogXMLNewAttribute{ "id", string( id ) }
+        const bool bAdded = _session.editDocument().addChild( _listEntry[static_cast<size_t>( entry )]._element, memberKind == AbilityEntryKind::Ability ? "Ability" : "Effect",
+                                                              {
+                                                                  CatalogXMLNewAttribute{ "id", string( id ) }
         } );
         rebuild();
         return bAdded;
@@ -345,7 +338,7 @@ namespace sw::editor
 
     expected<int32> AbilityCatalogEditModel::addEntry( AbilityEntryKind kind )
     {
-        if ( kind == AbilityEntryKind::Count || _document.addRow( getElementName( kind ) ) == false )
+        if ( kind == AbilityEntryKind::Count || _session.editDocument().addRow( getElementName( kind ) ) == false )
             return unexpected( Error{ ErrorKind::InvalidArgument, "the catalog document did not take a new row" } );
         rebuild();
         // 새 행은 그 종류 표의 끝이다.
@@ -362,7 +355,7 @@ namespace sw::editor
         if ( VectorUtil::isValidIndex( _listEntry, entry ) == false )
             return nullopt;
         const AbilityCatalogEntry source = _listEntry[static_cast<size_t>( entry )];
-        if ( _document.duplicateRow( source._element ) == false )
+        if ( _session.editDocument().duplicateRow( source._element ) == false )
             return nullopt;
         rebuild();
         // 복사본은 바로 다음 형제다(`CatalogXMLText::duplicateElement`).
@@ -386,19 +379,23 @@ namespace sw::editor
                 StringBuilder<constant::buffer::kMax256> textBuilder;
                 textBuilder.appendFormat( "'%#' is used by %# '%#' (%#) - change that first", _listEntry[static_cast<size_t>( entry )]._id, getElementName( user._kind ), user._id,
                                           reference._label );
-                _document.setError( textBuilder.toString() );
+                _session.editDocument().setError( textBuilder.toString() );
                 return false;
             }
         }
-        const bool bRemoved = _document.removeRow( _listEntry[static_cast<size_t>( entry )]._element );
+        const bool bRemoved = _session.editDocument().removeRow( _listEntry[static_cast<size_t>( entry )]._element );
         rebuild();
         return bRemoved;
     }
 
-    bool AbilityCatalogEditModel::validateWithRuntimeLoader( string_view assetPath ) const
+    void AbilityCatalogEditModel::validateSavedFile( string_view assetPath )
     {
         // 클래스 이름 · 참조 · 칸의 판정은 로더의 것이고 편집기가 따로 적지 않는다.
         AbilityCatalog catalog;
-        return catalog.loadFromDetachedText( _document.getText(), assetPath );
+        const bool     bLoaded = catalog.loadFromDetachedText( getDocument().getText(), assetPath );
+        vector<string> listWarning;
+        if ( bLoaded == false )
+            listWarning.push_back( SW_LOCKEY( "EdAbilityCatalog", "ValidationFailed" ) );
+        _session.onValidated( bLoaded, std::move( listWarning ) );
     }
 } // namespace sw::editor

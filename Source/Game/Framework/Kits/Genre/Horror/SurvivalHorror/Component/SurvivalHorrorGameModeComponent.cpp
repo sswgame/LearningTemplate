@@ -10,7 +10,7 @@
 #include "Engine/Data/Asset/Cache/SharedAssetCache.h"
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
 
-#include "Game/Framework/Runtime/Base/GameData/DepletingValue.h"
+#include "Game/Framework/Runtime/Base/GameData/DepletionUtil.h"
 #include "Game/Framework/Runtime/Base/GameMode/GameSound.h"
 #include "Game/Framework/Runtime/Base/Minigame/MinigameStack.h"
 #include "Game/Framework/Runtime/Base/Save/SaveGameSubsystem.h"
@@ -22,7 +22,7 @@ namespace sw
     {
         struct SurvivalHorrorGameModeComponentInternal
         {
-            static constexpr FormatDesc kStateFormat{ "SHGM", 4 }; ///< 4: 가방 슬롯에 부옵션 · 강화 실패 누적. 옛 판은 읽지 않는다
+            static constexpr StateFormatDesc kStateFormat{ "SHGM" };
         };
     } // namespace
 
@@ -99,7 +99,7 @@ namespace sw
 
     float32 SurvivalHorrorGameModeComponent::getHealthRatio() const
     {
-        return DepletingValue::ratio( requireSession().getHealth(), _pCatalog->getRules()._maxHealth ); // 세션이 있으면 카탈로그가 묶여 있다
+        return DepletionUtil::ratio( requireSession().getHealth(), _pCatalog->getRules()._maxHealth ); // 세션이 있으면 카탈로그가 묶여 있다
     }
 
     int32 SurvivalHorrorGameModeComponent::countMonsters() const
@@ -107,17 +107,37 @@ namespace sw
         int32 count = 0;
         for ( size_t spot = 0; spot < _stage._listSpot.size(); ++spot )
         {
-            count += _stage._listSpot[spot]._kind == SurvivalHorrorSpotKind::Monster && isSpotUsed( spot ) == false ? 1 : 0;
+            count += _stage._listSpot[spot]._kind == SurvivalHorrorInteractionPointKind::Monster && isSpotUsed( spot ) == false ? 1 : 0;
         }
         return count;
+    }
+
+    int32 SurvivalHorrorGameModeComponent::countBoxItems() const
+    {
+        int32 count = 0;
+        for ( int32 slot = 0; _itemBox.has_value() && slot < _itemBox->getSlotCount(); ++slot )
+        {
+            count += _itemBox->getSlot( slot ).isEmpty() ? 0 : 1;
+        }
+        return count;
+    }
+
+    bool SurvivalHorrorGameModeComponent::hurtPlayer( float32 health, float32 sanity )
+    {
+        const bool bNegative = health < 0.0f || sanity < 0.0f;
+        if ( isAcceptingInput() == false || bNegative )
+            return false;
+        requireSession().applyDamage( health ); // 다했는지는 다음 걸음의 `settle` 이 본다
+        requireSession().loseSanity( sanity, hashed_string( "survivalhorror.hurt" ) );
+        return true;
     }
 
     void SurvivalHorrorGameModeComponent::witnessMonsters()
     {
         for ( size_t spot = 0; spot < _stage._listSpot.size(); ++spot )
         {
-            const SurvivalHorrorSpot& place        = _stage._listSpot[spot];
-            const bool                bMonsterHere = place._kind == SurvivalHorrorSpotKind::Monster && place._area == requireSession().getCurrentArea();
+            const SurvivalHorrorInteractionPoint& place        = _stage._listSpot[spot];
+            const bool                            bMonsterHere = place._kind == SurvivalHorrorInteractionPointKind::Monster && place._area == requireSession().getCurrentArea();
             if ( bMonsterHere && isSpotUsed( spot ) == false )
                 (void)requireSession().witnessMonster( place._id ); // 깎인 양은 이벤트로 온다
         }
@@ -125,7 +145,7 @@ namespace sw
 
     void SurvivalHorrorGameModeComponent::movePlayer( const float2& delta )
     {
-        const AreaWalk walk         = _graph.walk( requireSession().getCurrentArea(), _playerPosition, delta, _flags );
+        const AreaWalkResult walk   = _graph.walk( requireSession().getCurrentArea(), _playerPosition, delta, _flags );
         _playerPosition             = walk._position;
         const LockDef* pBlockedLock = walk._pBlocked != nullptr ? _pCatalog->findLock( walk._pBlocked->_kind ) : nullptr;
         if ( pBlockedLock != nullptr && pBlockedLock->needsKey() )
@@ -140,9 +160,9 @@ namespace sw
         float32 best    = _useRadius;
         for ( size_t spot = 0; spot < _stage._listSpot.size(); ++spot )
         {
-            const SurvivalHorrorSpot& place       = _stage._listSpot[spot];
-            const float32             distance    = ( place._position - _playerPosition ).getLength();
-            const bool                bUsableHere = place._area == requireSession().getCurrentArea() && isSpotUsed( spot ) == false;
+            const SurvivalHorrorInteractionPoint& place       = _stage._listSpot[spot];
+            const float32                         distance    = ( place._position - _playerPosition ).getLength();
+            const bool                            bUsableHere = place._area == requireSession().getCurrentArea() && isSpotUsed( spot ) == false;
             if ( bUsableHere == false || distance > best )
                 continue;
             best    = distance;
@@ -154,10 +174,10 @@ namespace sw
 
     void SurvivalHorrorGameModeComponent::useSpot( size_t spotIndex )
     {
-        const SurvivalHorrorSpot& spot = _stage._listSpot[spotIndex];
+        const SurvivalHorrorInteractionPoint& spot = _stage._listSpot[spotIndex];
         switch ( spot._kind )
         {
-            case SurvivalHorrorSpotKind::Pickup:
+            case SurvivalHorrorInteractionPointKind::Pickup:
             {
                 if ( requireSession().pickUp( spot._item.key(), spot._count ) == false )
                     break;
@@ -165,17 +185,17 @@ namespace sw
                 getSoundQueue().queueEvent( _pickupSound );
                 break;
             }
-            case SurvivalHorrorSpotKind::Document:
+            case SurvivalHorrorInteractionPointKind::Document:
             {
                 (void)requireSession().readDocument( spot._id ); // 이미 읽은 문서는 아무 일도 없다
                 break;
             }
-            case SurvivalHorrorSpotKind::SequenceStep:
+            case SurvivalHorrorInteractionPointKind::SequenceStep:
             {
                 (void)requireSession().pressSequenceStep( spot._id, spot._answer );
                 break;
             }
-            case SurvivalHorrorSpotKind::DialLock:
+            case SurvivalHorrorInteractionPointKind::DialLock:
             {
                 const LockDef* const pLock      = _pCatalog->findLock( spot._id );
                 const bool           bDialLock  = pLock != nullptr && pLock->isDial();
@@ -184,32 +204,35 @@ namespace sw
                     (void)requireSession().enterDialCode( spot._id, pLock->_listDigit ); // 단서가 번호를 알려 준다
                 break;
             }
-            case SurvivalHorrorSpotKind::Deduction:
+            case SurvivalHorrorInteractionPointKind::Deduction:
             {
                 submitDeduction( spot );
                 break;
             }
-            case SurvivalHorrorSpotKind::SavePoint:
+            case SurvivalHorrorInteractionPointKind::SavePoint:
             {
                 // 저장이 막힌 때에는 저장 아이템을 쓰지 않는다
                 SaveGameSubsystem* const pSave = game::findSubsystem<SaveGameSubsystem>();
                 if ( pSave == nullptr || pSave->isSaveBlocked() )
                     break;
-                if ( requireSession().trySave() == SurvivalHorrorSaveResult::Ok && pSave->save() == false )
-                    SW_LOG_ERROR_ID( "SurvivalHorror.SaveFailed", "[SurvivalHorror] the save item was used but the save slot was not written" );
+                // shortcut: 디스크 쓰기는 비동기라 그 실패(`SaveGameSavedEvent`)는 저장 아이템을 돌려주지 않는다. 쓰기 실패를 플레이어에게 알리는 화면을 만들 때 함께 돌려준다.
+                const SurvivalHorrorSaveResult result = requireSession().trySave( SW_DELEGATE_LAMBDA( SurvivalHorrorSession::WriteSaveFunction, [pSave]()
+                { return pSave->save(); } ) );
+                if ( result == SurvivalHorrorSaveResult::WriteFailed )
+                    SW_LOG_ERROR_ID( "SurvivalHorror.SaveFailed", "[SurvivalHorror] 세이브 슬롯에 쓰지 못해 저장 아이템을 되돌립니다" );
                 break;
             }
-            case SurvivalHorrorSpotKind::ItemBox:
+            case SurvivalHorrorInteractionPointKind::ItemBox:
             {
                 useItemBox();
                 break;
             }
-            case SurvivalHorrorSpotKind::Monster:
+            case SurvivalHorrorInteractionPointKind::Monster:
             {
                 startEncounter( spotIndex );
                 break;
             }
-            case SurvivalHorrorSpotKind::Count:
+            case SurvivalHorrorInteractionPointKind::Count:
             {
                 break;
             }
@@ -218,29 +241,31 @@ namespace sw
 
     void SurvivalHorrorGameModeComponent::useItemBox()
     {
-        SurvivalHorrorSession& session = requireSession(); // 세션이 있으면 상자도 있다(`initializeSession`)
+        // shortcut: 버튼 하나라 물건을 고르지 못한다(모두 넣기 · 모두 꺼내기). 상자 화면을 만들면 고른 묶음만 옮긴다.
+        SurvivalHorrorSession& session  = requireSession(); // 세션이 있으면 상자도 있다(`initializeSession`)
+        bool                   bStored  = false;
+        const vector<GridItem> listItem = _bag.getItems(); // 넣으면 가방의 목록이 바뀐다
+        for ( const GridItem& item : listItem )
+        {
+            const SurvivalHorrorItemFragment* const pUse = _pItemCatalog->findFragment<SurvivalHorrorItemFragment>( item._itemID );
+            if ( pUse != nullptr && pUse->_kind == SurvivalHorrorItemKind::Key )
+                continue;                                              // 열쇠는 상자에 넣지 않는다(가방에 든 것은 모두 아이템 카탈로그에 있다 — 모양 조회가 모르는 id 를 받지 않는다)
+            if ( session.storeInBox( item._instanceID, item._count ) ) // 상자에 자리가 없는 묶음은 거절한다
+                bStored = true;
+        }
+        if ( bStored )
+            return;
         for ( int32 slot = 0; slot < _itemBox->getSlotCount(); ++slot )
         {
             const InventorySlot& stored = _itemBox->getSlot( slot );
             if ( stored.isEmpty() )
                 continue;
             const hashed_string itemID = stored._itemID;
-            (void)session.takeFromBox( itemID, stored._count ); // 가방이 차면 남은 것은 상자에 있다
-            return;
-        }
-        for ( const GridItem& item : _bag.getItems() )
-        {
-            const SurvivalHorrorItemFragment* const pUse = _pItemCatalog->findFragment<SurvivalHorrorItemFragment>( item._itemID );
-            if ( pUse != nullptr && pUse->_kind == SurvivalHorrorItemKind::Key )
-                continue; // 열쇠는 상자에 넣지 않는다(가방에 든 것은 모두 아이템 카탈로그에 있다 — 모양 조회가 모르는 id 를 받지 않는다)
-            const uint32 instanceID = item._instanceID;
-            const int32  count      = item._count;
-            (void)requireSession().storeInBox( instanceID, count ); // 상자가 차면 거절한다
-            return;
+            (void)session.takeFromBox( itemID, _itemBox->getItemCount( itemID ) ); // 가방이 차면 남은 것은 상자에 있다
         }
     }
 
-    void SurvivalHorrorGameModeComponent::submitDeduction( const SurvivalHorrorSpot& spot )
+    void SurvivalHorrorGameModeComponent::submitDeduction( const SurvivalHorrorInteractionPoint& spot )
     {
         const SurvivalHorrorDeductionDef* const pDeduction = _pCatalog->findDeduction( spot._id );
         if ( pDeduction == nullptr )
@@ -260,20 +285,21 @@ namespace sw
         {
             listInstance.push_back( item._instanceID );
         }
-        for ( const uint32 instanceID : listInstance )
-        {
-            if ( requireSession().tryUseItem( instanceID ) )
-            {
-                getSoundQueue().queueEvent( _healSound );
-                return;
-            }
-        }
+        // 섞기가 먼저다. 재료(약초)도 회복 아이템이라 쓰기를 먼저 하면 섞을 일이 없다.
         for ( const uint32 firstID : listInstance )
         {
             for ( const uint32 secondID : listInstance )
             {
                 if ( requireSession().combineItems( firstID, secondID ) )
                     return;
+            }
+        }
+        for ( const uint32 instanceID : listInstance )
+        {
+            if ( requireSession().tryUseItem( instanceID ) )
+            {
+                getSoundQueue().queueEvent( _healSound );
+                return;
             }
         }
     }
@@ -311,9 +337,8 @@ namespace sw
 
     void SurvivalHorrorGameModeComponent::updateEncounter( GameSeconds frameTime )
     {
-        if ( _turn.update( frameTime ) == false )
+        if ( _turn.updateRepeat( frameTime, _turnDuration, true ) == false )
             return;
-        _turn.restart( _turnDuration );
         const SurvivalHorrorTurnResult turn = _encounter.playNextTurn();
         requireSession().applyDamage( static_cast<float32>( turn._healthLoss ) * _damagePerPoint );
         if ( turn._healthLoss > 0 )
@@ -366,23 +391,24 @@ namespace sw
             getSoundQueue().queueEvent( _arrEventSound[event._kind] );
             if ( event._kind == Kind::DoorUnlocked )
                 SW_LOG_INFO_ID( "SurvivalHorror.DoorUnlocked", "[SurvivalHorror] unlocked '%#'", event._id.c_str() );
-            else if ( event._kind == Kind::PuzzleSolved )
+            else if ( event._kind == Kind::PuzzleSolved || event._kind == Kind::DeductionSolved )
                 SW_LOG_INFO_ID( "SurvivalHorror.PuzzleSolved", "[SurvivalHorror] solved '%#'", event._id.c_str() );
             else if ( event._kind == Kind::DocumentRead )
                 SW_LOG_INFO_ID( "SurvivalHorror.DocumentRead", "[SurvivalHorror] read '%#'", event._id.c_str() );
             else if ( event._kind == Kind::Saved )
                 SW_LOG_INFO_ID( "SurvivalHorror.Saved", "[SurvivalHorror] save point used %# times", event._value );
         }
-        const bool bLost = requireSession().isDead();
+        // 정신력이 다해도 진다(암네시아 · 초자연 전투의 조사자와 같은 규칙). 없으면 어둠이 정신력을 깎는 것이 뜻을 잃는다.
+        const bool bLost = requireSession().isDead() || getSanity() <= 0.0f;
         if ( bLost == false && requireSession().getCurrentArea() != _stage._goalArea )
             return;
         finishMatch( bLost ? MatchResult::Lose : MatchResult::Win );
-        SW_LOG_INFO_ID( "SurvivalHorror.Ended", "[SurvivalHorror] %# - health %#, sanity %#", bLost ? "died" : "got out", getHealth(), getSanity() );
+        SW_LOG_INFO_ID( "SurvivalHorror.Ended", "[SurvivalHorror] %# - health %#, sanity %#", bLost ? "lost" : "got out", getHealth(), getSanity() );
     }
 
-    bool SurvivalHorrorGameModeComponent::readCameraFocus( GameObjectHandle& outFocusObject, float3& outFocusPosition ) const
+    bool SurvivalHorrorGameModeComponent::tryGetCameraFocus( GameObjectHandle& outFocusObject, float3& outFocusPosition ) const
     {
-        return answerCameraFocus( getPlayerPosition()._value, outFocusObject, outFocusPosition );
+        return tryMakeCameraFocus( getPlayerPosition()._value, outFocusObject, outFocusPosition );
     }
 
     void SurvivalHorrorGameModeComponent::serializeGameState( StateIO& io )
@@ -392,7 +418,7 @@ namespace sw
         if ( io.isOk() == false )
             return;
         // 세션은 그래프 · 깃발 · 가방 · 상자를 빌린다 — 지역 사본에 읽으면 빌린 주소가 사본을 가리킨다. 새로 연 세션에 바로 읽는다(거절되면 베이스가 앞 상태로 되돌린다).
-        if ( io.check( isStarted() ) == false ) // 카탈로그 · 방 그래프는 `startGame` 이 묶는다
+        if ( io.validate( isStarted() ) == false ) // 카탈로그 · 방 그래프는 `startGame` 이 묶는다
             return;
         if ( io.isReading() && initializeSession() == false )
         {
@@ -409,13 +435,13 @@ namespace sw
         progress.serializeLists( io );
         io.value( *_session ); // 자리 · 전투 자리 · 쓴 자리 · 차례 시계 · 결과는 상태 칸이다(`GameModeComponent::serializeState`)
         // 칸 사이 검사 — 쓴 자리는 씬 데이터의 자리마다 하나이고(연 판은 `startGame` 이 맞춘다) 0 · 1 이다.
-        if ( io.check( isStarted() == false || _listUsedSpot.size() == _stage._listSpot.size() ) == false )
+        if ( io.validate( isStarted() == false || _listUsedSpot.size() == _stage._listSpot.size() ) == false )
             return;
         for ( const uint8 bUsed : _listUsedSpot )
         {
-            io.check( bUsed <= SW_TRUE );
+            io.validate( bUsed <= SW_TRUE );
         }
-        if ( io.check( _bArmed == SW_TRUE || _aimStrength == 0 ) == false ) // 탄약을 쓰지 않은 전투에는 탄약의 힘이 없다(씬 데이터가 바뀌어도 읽히도록 상한은 보지 않는다)
+        if ( io.validate( _bArmed == SW_TRUE || _aimStrength == 0 ) == false ) // 탄약을 쓰지 않은 전투에는 탄약의 힘이 없다(씬 데이터가 바뀌어도 읽히도록 상한은 보지 않는다)
             return;
         if ( isFighting() )
         {
@@ -423,11 +449,11 @@ namespace sw
             const bool                            bKnownSpot = static_cast<size_t>( _encounterSpot ) < _stage._listSpot.size();
             const SurvivalHorrorMonsterDef* const pMonster   = bKnownSpot ? _pCatalog->findMonster( _stage._listSpot[static_cast<size_t>( _encounterSpot )]._id ) : nullptr;
             const bool                            bOpened    = pMonster != nullptr && ( io.isWriting() || _encounter.initialize( *pMonster, makeInvestigators(), DeterministicRandom32::deriveSeed( _seed, static_cast<uint32>( _encounterSpot ) ) ) );
-            if ( io.check( bOpened ) == false )
+            if ( io.validate( bOpened ) == false )
                 return;
             io.value( _encounter );
         }
-        io.check( _graph.findArea( requireSession().getCurrentArea() ) != nullptr );
+        io.validate( _graph.findArea( requireSession().getCurrentArea() ) != nullptr );
         io.end();
         if ( io.isWriting() || io.isOk() == false )
             return;

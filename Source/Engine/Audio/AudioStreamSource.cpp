@@ -69,10 +69,7 @@ namespace sw
             uint8                           _bFloat : 1;
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     AudioStreamWindow::AudioStreamWindow() = default;
 
     bool AudioStreamWindow::open( const AudioStreamSource& source )
@@ -181,7 +178,7 @@ namespace sw
     {
         shared_ptr<AudioStreamSource> pSource = make_shared<AudioStreamSource>();
 
-        const AudioFileFormat fileFormat = AudioClipAssetKind::findFileFormat( path ); // 코덱은 접미사 칸이 정한다
+        const AudioFileFormat fileFormat = AudioClipAssetType::findFileFormat( path ); // 코덱은 접미사 칸이 정한다
         if ( fileFormat == AudioFileFormat::Vorbis )
         {
             AudioStreamInfo                 info;
@@ -229,8 +226,7 @@ namespace sw
         const float64 minFrames = minSeconds.toSeconds() * static_cast<float64>( pSource->_info._sampleRate );
         if ( pSource->_info._frameCount == 0 || static_cast<float64>( pSource->_info._frameCount ) < minFrames )
             return nullptr;
-        pSource->_pBytes = make_shared<const vector<uint8>>( std::move( inoutBytes ) );
-        inoutBytes.clear();
+        pSource->_pBytes = make_shared<const vector<uint8>>( std::exchange( inoutBytes, {} ) );
         return pSource;
     }
 

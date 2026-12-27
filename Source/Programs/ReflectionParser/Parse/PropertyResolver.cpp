@@ -49,22 +49,13 @@ namespace sw
                 return clang_Type_getTemplateArgumentAsType( valueType, 0 );
             }
 
-            /** @brief 한 겹 시퀀스(중첩 · 키 없음)이고 집합이 아니면 true 입니다 — 핸들 · 참조 · 키를 원소로 받을 수 있는 모양입니다. */
-            static bool isFlatOrderedSequence( const ParsedPropertyInfo& prop )
-            {
-                // 집합(`set` · `unordered_set`)은 원소의 순서 · 해시가 있어야 컴파일되는데 핸들 · 참조 · 키에는 둘 다 없다 — 생성 단계에서 막아 C++ 오류 대신 이 오류가 뜨게 한다.
-                // 집합은 표에서 State 역할이 없는 시퀀스다(래퍼 형식과 컴파일 때 대조된다) — 철자("Set")로 가르지 않는다.
-                const ParsedContainerNode& tree = prop._container;
-                return tree._bIsContainer == SW_TRUE && tree._containerKind == ContainerKind::Sequence && tree._keyTypeName.empty() && tree._elementNested == nullptr &&
-                       tree._bInPlaceElementWrite == SW_TRUE;
-            }
-
             /** @brief 값 하나면 그 형식, 한 겹 시퀀스면 원소 형식, 그 밖의 모양이면 무효 형식입니다(핸들 · 참조 · 키를 받을 수 있는 자리). */
             static CXType getValueOrElementType( const ParsedPropertyInfo& prop, const CXType valueType )
             {
                 if ( prop._container._bIsContainer == SW_FALSE )
                     return valueType;
-                return isFlatOrderedSequence( prop ) ? getSequenceElementType( valueType ) : CXType{};
+                // 집합(`set` · `unordered_set`)은 원소의 순서 · 해시가 있어야 컴파일되는데 핸들 · 참조 · 키에는 둘 다 없다 — 생성 단계에서 막아 C++ 오류 대신 이 오류가 뜨게 한다.
+                return prop._container.isFlatOrderedSequence() ? getSequenceElementType( valueType ) : CXType{};
             }
 
             /**
@@ -216,11 +207,11 @@ namespace sw
                     bool             _bMax;
                     string_view      _label;
                 };
-                const Side listSide[] = {
+                const Side arrListSide[] = {
                     {&prop._minRangeExpr, false, "Min"},
                     {&prop._maxRangeExpr,  true, "Max"}
                 };
-                for ( const Side& side : listSide )
+                for ( const Side& side : arrListSide )
                 {
                     StringBuilder<constant::buffer::kMax256> resolved;
                     bool                                     bChanged = false;
@@ -291,7 +282,7 @@ namespace sw
              * @brief 타입 선언의 REFLECT_CONTAINER(Kind [, WrapperStem]) 를 조회합니다.
              * @return 어노테이션된 컨테이너 메타를 찾으면 true
              */
-            [[nodiscard]] static bool tryFindReflectContainer( const CXType type, ContainerKind& outKind, string& outWrapperStem )
+            [[nodiscard]] static bool tryGetReflectContainer( const CXType type, ContainerKind& outKind, string& outWrapperStem )
             {
                 const CXCursor declaration = findContainerDeclaration( type );
                 if ( clang_Cursor_isNull( declaration ) )
@@ -397,19 +388,19 @@ namespace sw
                 }
 
                 const string             spelling = CursorReader::takeString( clang_getTypeSpelling( type ) );
-                const ContainerTypeRule* rule     = session._containerTypeMap.match( spelling, session._typeNameMap );
+                const ContainerTypeRule* pRule    = session._containerTypeMap.match( spelling, session._typeNameMap );
 
                 ContainerKind kind = ContainerKind::None;
                 string        wrapperStem;
-                if ( tryFindReflectContainer( type, kind, wrapperStem ) )
+                if ( tryGetReflectContainer( type, kind, wrapperStem ) )
                     markContainer( *node, kind, wrapperStem, session );
-                else if ( rule != nullptr )
-                    markContainer( *node, rule->_kind, rule->_type, session );
+                else if ( pRule != nullptr )
+                    markContainer( *node, pRule->_kind, pRule->_type, session );
                 else
                     return node;
 
-                if ( rule != nullptr )
-                    node->_typeName = rule->_match;
+                if ( pRule != nullptr )
+                    node->_typeName = pRule->_match;
                 fillContainerArgs( *node, type, session );
                 return node;
             }
@@ -541,7 +532,7 @@ namespace sw
         // 컨테이너의 인자만 다시 짠다. 알려진 이름(`string` 은 `basic_string<utf8>`)의 인자를 벗기면 `string<char>` 같은 모르는 이름이 된다.
         ContainerKind kind = ContainerKind::None;
         string        wrapperStem;
-        const bool    bContainer    = session._containerTypeMap.match( outSpelling, session._typeNameMap ) != nullptr || PropertyResolverInternal::tryFindReflectContainer( resolved, kind, wrapperStem );
+        const bool    bContainer    = session._containerTypeMap.match( outSpelling, session._typeNameMap ) != nullptr || PropertyResolverInternal::tryGetReflectContainer( resolved, kind, wrapperStem );
         const int32   argumentCount = clang_Type_getNumTemplateArguments( resolved );
         if ( bContainer == false || argumentCount <= 0 )
             return bChanged;
@@ -576,8 +567,8 @@ namespace sw
             ContainerKind kind     = ContainerKind::None;
             string        wrapperStem;
             const CXType  named         = current.kind == CXType_Elaborated ? clang_Type_getNamedType( current ) : current;
-            const bool    bResolvedType = session._containerTypeMap.match( spelling, session._typeNameMap ) != nullptr || PropertyResolverInternal::tryFindReflectContainer( current, kind, wrapperStem ) ||
-                                       session._typeNameMap.isKnown( spelling ) || named.kind != CXType_Typedef;
+            const bool    bResolvedType = session._containerTypeMap.match( spelling, session._typeNameMap ) != nullptr || PropertyResolverInternal::tryGetReflectContainer( current, kind, wrapperStem ) ||
+                                          session._typeNameMap.isKnown( spelling ) || named.kind != CXType_Typedef;
             if ( bResolvedType )
             {
                 resolved = current;

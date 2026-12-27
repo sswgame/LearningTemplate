@@ -638,7 +638,7 @@ SW_TEST_CASE( CardGameReadStateTest, DeckBattleRefusesImpossibleBattles )
     settings._handLimit     = 1;
     sw::CardBattleEnemy enemy;
     enemy._hp = 10;
-    enemy._listIntent.push_back( sw::CardBattleEffect{ 3, sw::CardBattleEffectKind::Damage } );
+    enemy._listIntent.push_back( sw::CardBattleEffect{ sw::CardBattleEffectKind::Damage, 3 } );
     static_assert( std::is_default_constructible<sw::CardBattle>::value == false, "카탈로그 없는 전투가 형식으로 없어야 한다" );
     SW_EXPECT_LOG( "CardBattle.UnknownCard" );
     SW_EXPECT_FALSE( sw::CardBattle::make( catalog, settings, { "strike", "nope" }, enemy, 51u ).has_value() ); // 모르는 카드를 빼고 열지 않는다

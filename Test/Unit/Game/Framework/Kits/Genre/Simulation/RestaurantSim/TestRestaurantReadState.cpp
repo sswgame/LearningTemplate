@@ -39,6 +39,14 @@ namespace
   <Customer id="student" patience="30"/>
 </RestaurantCatalog>)";
 
+    /** @brief 디렉터가 가게의 통화를 넣는 자리를 대신해 통화를 채운 기본 규칙입니다. */
+    sw::RestaurantRules makeRules()
+    {
+        sw::RestaurantRules rules;
+        rules._currency = "Gold";
+        return rules;
+    }
+
     /** @brief 요리사 하나, 앉아 요리를 기다리는 손님 하나, 조리 중인 주문 하나인 식당을 꾸밉니다. */
     struct RestaurantFixture
     {
@@ -107,7 +115,7 @@ namespace
             sw::ReputationState       reputation{ sw::ReputationCatalog::getEmpty() };
             sw::WorldClock            clock;
             sw::Inventory             pantry{ items, 0 };
-            sw::RestaurantSimulation  reflected{ catalog, recipes, items, shops, wallet, reputation, clock, pantry, sw::RestaurantRules{} };
+            sw::RestaurantSimulation  reflected{ catalog, recipes, items, shops, wallet, reputation, clock, pantry, makeRules() };
             sw::test::ReflectedFieldRead::edit<sw::vector<sw::StaffMember>>( reflected, "_listStaff" )                         = _listStaff;
             sw::test::ReflectedFieldRead::edit<sw::vector<sw::RestaurantCustomer>>( reflected, "_listCustomer" )               = _listCustomer;
             sw::test::ReflectedFieldRead::edit<sw::deque<sw::KitchenOrder>>( reflected, "_listOrder" )                         = sw::deque<sw::KitchenOrder>( _listOrder.begin(), _listOrder.end() );
@@ -146,7 +154,7 @@ namespace
     struct RestaurantRun
     {
         sw::ItemCatalog                        _items{};
-        sw::Inventory                          _pantry{ _items, 0 };
+        sw::Inventory                          _pantry{ _items, 64 }; ///< 빈 아이템 카탈로그는 겹침 수가 1 이라 재료 하나가 한 칸을 쓴다
         sw::Wallet                             _wallet{};
         sw::ReputationState                    _reputation{ sw::ReputationCatalog::getEmpty() };
         sw::optional<sw::RestaurantSimulation> _simulation{}; ///< 식당은 기본 생성자가 없어 `setup` 이 연다
@@ -180,7 +188,7 @@ namespace
 
     struct RestaurantReadStateTest : RestaurantReadStateBase
     {
-        sw::RestaurantSimulation _simulation{ _catalog, _recipes, _items, _shops, _wallet, _reputation, _clock, _pantry, sw::RestaurantRules{} };
+        sw::RestaurantSimulation _simulation{ _catalog, _recipes, _items, _shops, _wallet, _reputation, _clock, _pantry, makeRules() };
 
         bool read( const RestaurantFixture& fixture )
         {
@@ -224,8 +232,8 @@ SW_TEST_CASE_F( RestaurantReadStateTest, RestaurantDeterminism )
     SW_REQUIRE_TRUE( recipes.loadFromDetachedText( kDeterminismRecipeXML, "RestaurantReadStateTest" ) );
     const auto setup = [this, &recipes]( RestaurantRun& run )
     {
-        run._wallet.add( sw::Wallet::getDefaultCurrency(), 1000 );
-        run._simulation.emplace( _catalog, recipes, run._items, _shops, run._wallet, run._reputation, _clock, run._pantry, sw::RestaurantRules{} );
+        run._wallet.add( makeRules()._currency, 1000 );
+        run._simulation.emplace( _catalog, recipes, run._items, _shops, run._wallet, run._reputation, _clock, run._pantry, makeRules() );
         return true;
     };
     const auto step = []( RestaurantRun& run, int32 stepIndex )
@@ -258,6 +266,38 @@ SW_TEST_CASE_F( RestaurantReadStateTest, RestaurantDeterminism )
 }
 
 /**
+ * @brief [RestaurantReadStateTest] 결함: 계산한 손님과 떠난 손님이 하루 끝까지 목록에 남아 걸음 비용이 누적 손님 수를 따랐다. 나간 손님은 그 걸음 끝에 빠지고 결산은 그대로 센다
+ */
+SW_TEST_CASE_F( RestaurantReadStateTest, GoneCustomersLeaveTheList )
+{
+    sw::RecipeCatalog recipes;
+    SW_REQUIRE_TRUE( recipes.loadFromDetachedText( kDeterminismRecipeXML, "RestaurantReadStateTest" ) );
+    RestaurantRun run;
+    run._simulation.emplace( _catalog, recipes, run._items, _shops, run._wallet, run._reputation, _clock, run._pantry, makeRules() );
+    sw::RestaurantSimulation& simulation = *run._simulation;
+    SW_REQUIRE_EQUAL( 1, simulation.addIngredient( "broth", 1, 1 ) ); // 국 하나 몫 — 둘째 손님은 시킬 것이 없어 나간다
+    (void)simulation.hireStaff( "cook", sw::StaffRole::Cook, 10 );
+    (void)simulation.hireStaff( "server", sw::StaffRole::Server, 8 );
+    simulation.openDay( "sunny" );
+    SW_REQUIRE_TRUE( simulation.admitCustomer( "student" ).has_value() );
+    SW_REQUIRE_TRUE( simulation.admitCustomer( "student" ).has_value() );
+
+    simulation.update( sw::GameSeconds{ 1.0f }, 1.0f );
+    SW_EXPECT_EQUAL( 1, simulation.getToday()._noChoice );
+    SW_REQUIRE_EQUAL( size_t( 1 ), simulation.getCustomers().size() );
+    SW_EXPECT_EQUAL( 1u, simulation.getCustomers()[0]._id );
+
+    const int64 ingredientCost = simulation.getToday()._ingredientCost;
+    for ( int32 minute = 0; minute < 120 && simulation.getToday()._served == 0; ++minute )
+    {
+        simulation.update( sw::GameSeconds{ 1.0f }, 1.0f );
+    }
+    SW_EXPECT_EQUAL( 1, simulation.getToday()._served );
+    SW_EXPECT_TRUE( simulation.getCustomers().empty() );
+    SW_EXPECT_EQUAL( ingredientCost, simulation.getToday()._ingredientCost );
+}
+
+/**
  * @brief [RestaurantReadStateTest] 결함: 음수 임금(`trySpend` 가 돈을 만든다), 음수 가격, 음수 시간 · 양, 범위 밖 만족도와 별점을 받았다. 거절하고 식당을 둔다
  */
 SW_TEST_CASE_F( RestaurantReadStateTest, RefusesNegativeValues )
@@ -277,7 +317,7 @@ SW_TEST_CASE_F( RestaurantReadStateTest, RefusesNegativeValues )
     SW_EXPECT_FALSE( read( customerPrice ) );
 
     RestaurantFixture waited;
-    waited._listCustomer[0]._waited = -1.0f;
+    waited._listCustomer[0]._wait._waited = -1.0f;
     SW_EXPECT_FALSE( read( waited ) );
 
     RestaurantFixture patience;
@@ -485,7 +525,7 @@ SW_TEST_CASE( RestaurantReadStateTestShop, ShopStateRefusesNegativePrices )
     const auto readFixture = []( float32 sellFactor, float32 buyModifier, float32 sellModifier, int32 daysSinceRestock, int32 dayCount )
     {
         sw::Archive written;
-        written.writeFormatHead( sw::ShopManager::kStateFormat );
+        written.writeFormatHeader( sw::ShopManager::kStateFormat );
         written << static_cast<uint32>( 1 );
         sw::StateIO::writeName( written, "market" );
         written << static_cast<uint32>( 0 ); // 재고

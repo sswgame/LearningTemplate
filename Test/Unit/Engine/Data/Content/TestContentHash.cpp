@@ -13,7 +13,7 @@ using namespace sw;
 
 /**
  * @file TestContentHash.cpp
- * @brief 쿠킹 판정이 쓰는 내용 해시(`ContentHash::computeBytes`)의 값과 영속 해시 캐시(`ContentHashCacheSubsystem::load` · `save`)를 굳히는 테스트입니다.
+ * @brief 쿠킹 판정이 쓰는 내용 해시(`ContentHash::computeBytesHash`)의 값과 영속 해시 캐시(`ContentHashCacheSubsystem::load` · `save`)를 굳히는 테스트입니다.
  * @details 해시는 원시 바이트의 FNV-1a 64 입니다. 값이 바뀌면 모든 쿠킹 기록(`.cookrec`)이 낡아 한 번에 다시 굽게 되므로 고정 값으로 단언한다.
  *          캐시 테스트는 서비스의 캐시가 아니라 따로 지은 캐시 둘(앞 프로세스 · 뒤 프로세스 자리)로 한다.
  */
@@ -48,19 +48,19 @@ using namespace sw;
 /** @brief [ContentHashTest] 알려진 입력의 해시 값이 변하지 않았는가(원시 바이트 — CR 도 섞인다). */
 SW_TEST_CASE( ContentHashTest, KnownInputsKeepTheirHash )
 {
-    SW_EXPECT_EQUAL( ContentHash::computeBytes( makeBytes( "" ) ), static_cast<uint64>( 0xcbf29ce484222325ull ) );
-    SW_EXPECT_EQUAL( ContentHash::computeBytes( makeBytes( "abc" ) ), static_cast<uint64>( 0xe71fa2190541574bull ) );
-    SW_EXPECT_EQUAL( ContentHash::computeBytes( makeBytes( "line one\r\nline two\r\n\r\nend" ) ), static_cast<uint64>( 0xa3c494099a916911ull ) );
-    SW_EXPECT_EQUAL( ContentHash::computeBytes( makeBytes( "line one\nline two\n\nend" ) ), static_cast<uint64>( 0xd0db6e813abda55cull ) );
-    SW_EXPECT_EQUAL( ContentHash::computeBytes( makeBytes( "\r\r\r" ) ), static_cast<uint64>( 0xf33f44187abe6c26ull ) );
-    SW_EXPECT_EQUAL( ContentHash::computeBytes( makeBytes( "\xED\x95\x9C\xEA\xB8\x80 content\r\n" ) ), static_cast<uint64>( 0x761b05afe4890423ull ) );
+    SW_EXPECT_EQUAL( ContentHash::computeBytesHash( makeBytes( "" ) ), static_cast<uint64>( 0xcbf29ce484222325ull ) );
+    SW_EXPECT_EQUAL( ContentHash::computeBytesHash( makeBytes( "abc" ) ), static_cast<uint64>( 0xe71fa2190541574bull ) );
+    SW_EXPECT_EQUAL( ContentHash::computeBytesHash( makeBytes( "line one\r\nline two\r\n\r\nend" ) ), static_cast<uint64>( 0xa3c494099a916911ull ) );
+    SW_EXPECT_EQUAL( ContentHash::computeBytesHash( makeBytes( "line one\nline two\n\nend" ) ), static_cast<uint64>( 0xd0db6e813abda55cull ) );
+    SW_EXPECT_EQUAL( ContentHash::computeBytesHash( makeBytes( "\r\r\r" ) ), static_cast<uint64>( 0xf33f44187abe6c26ull ) );
+    SW_EXPECT_EQUAL( ContentHash::computeBytesHash( makeBytes( "\xED\x95\x9C\xEA\xB8\x80 content\r\n" ) ), static_cast<uint64>( 0x761b05afe4890423ull ) );
 }
 
 /** @brief [ContentHashTest] 내용 해시는 같은 바이트의 `Hash::compute` 와 같고, 조각으로 이어 센 값도 같다(쿠킹 기록 · 팩 스트림이 디스크에 남긴 값이 그대로다). */
 SW_TEST_CASE( ContentHashTest, MatchesHashCompute )
 {
     const vector<uint8> bytes = makeBytes( "line one\nline two\n" );
-    SW_EXPECT_EQUAL( ContentHash::computeBytes( bytes ), Hash::compute( bytes.data(), bytes.size() ) );
+    SW_EXPECT_EQUAL( ContentHash::computeBytesHash( bytes ), Hash::compute( bytes.data(), bytes.size() ) );
     const uint64 firstPart = ContentHash::appendBytes( ContentHash::kInitialState, bytes.data(), 5 );
     SW_EXPECT_EQUAL( ContentHash::appendBytes( firstPart, bytes.data() + 5, bytes.size() - 5 ), Hash::compute( bytes.data(), bytes.size() ) );
     SW_EXPECT_EQUAL( ContentHash::kInitialState, Hash::kSeed64 );
@@ -71,8 +71,8 @@ SW_TEST_CASE( ContentHashTest, BinaryWithMovedCRHashesDifferently )
 {
     const vector<uint8> first{ 0x01, 0x0D, 0x02, 0x03 };
     const vector<uint8> second{ 0x01, 0x02, 0x0D, 0x03 };
-    SW_EXPECT_NOT_EQUAL( ContentHash::computeBytes( first ), ContentHash::computeBytes( second ) );
-    SW_EXPECT_EQUAL( ContentHash::computeBytes( first ), ContentHash::computeBytes( first.data(), first.size() ) );
+    SW_EXPECT_NOT_EQUAL( ContentHash::computeBytesHash( first ), ContentHash::computeBytesHash( second ) );
+    SW_EXPECT_EQUAL( ContentHash::computeBytesHash( first ), ContentHash::computeBytesHash( first.data(), first.size() ) );
 }
 
 /** @brief [ContentHashCacheTest] 앞 프로세스가 저장한 캐시를 실은 뒤 프로세스는 도장이 같은 파일을 한 바이트도 읽지 않는다. */
@@ -81,7 +81,7 @@ SW_TEST_CASE( ContentHashCacheTest, SecondProcessReadsNoBytes )
     const AbsolutePath path      = test::makeScratchPath( "aged.txt" );
     const AbsolutePath cachePath = makeCachePath();
     writeHourOldFile( path, "aged content" );
-    const uint64 expected = ContentHash::computeBytes( makeBytes( "aged content" ) );
+    const uint64 expected = ContentHash::computeBytesHash( makeBytes( "aged content" ) );
     {
         ContentHashCacheSubsystem first;
         SW_REQUIRE_TRUE( first.load( cachePath ).has_value() ); // 파일이 아직 없다 — 빈 캐시로 성공
@@ -111,7 +111,7 @@ SW_TEST_CASE( ContentHashCacheTest, StampInsideTheWriteWindowIsHashedAgain )
         ContentHashCacheSubsystem first;
         SW_REQUIRE_TRUE( first.load( cachePath ).has_value() );
         first.recordOwnWrite( path );
-        SW_EXPECT_EQUAL( first.computeFile( path ).value(), ContentHash::computeBytes( makeBytes( "aaaa" ) ) );
+        SW_EXPECT_EQUAL( first.computeFile( path ).value(), ContentHash::computeBytesHash( makeBytes( "aaaa" ) ) );
         SW_REQUIRE_TRUE( first.save().has_value() );
     }
     // 바깥 도구가 같은 틱에 같은 크기로 다시 썼다 — 도장이 같다.
@@ -119,7 +119,7 @@ SW_TEST_CASE( ContentHashCacheTest, StampInsideTheWriteWindowIsHashedAgain )
     SW_REQUIRE_TRUE( FileUtil::setFileWriteTime( path, writeTicks ).has_value() );
     ContentHashCacheSubsystem second;
     SW_REQUIRE_TRUE( second.load( cachePath ).has_value() );
-    SW_EXPECT_EQUAL( second.computeFile( path ).value(), ContentHash::computeBytes( makeBytes( "bbbb" ) ) );
+    SW_EXPECT_EQUAL( second.computeFile( path ).value(), ContentHash::computeBytesHash( makeBytes( "bbbb" ) ) );
     SW_EXPECT_EQUAL( second.getHashedByteCount(), uint64( 4 ) );
 }
 
@@ -133,11 +133,11 @@ SW_TEST_CASE( ContentHashCacheTest, ExternalRewriteInTheOwnWriteTickIsSeen )
     const int64               writeTicks = static_cast<int64>( writtenStat._writeTime );
     ContentHashCacheSubsystem cache;
     cache.recordOwnWrite( path );
-    SW_EXPECT_EQUAL( cache.computeFile( path ).value(), ContentHash::computeBytes( makeBytes( "aaaa" ) ) );
+    SW_EXPECT_EQUAL( cache.computeFile( path ).value(), ContentHash::computeBytesHash( makeBytes( "aaaa" ) ) );
     // 바깥 도구가 같은 틱에 같은 크기로 다시 썼다 — 도장이 같고 이 캐시에는 알림이 없다.
     SW_REQUIRE_TRUE( FileUtil::writeFile( path, "bbbb" ).has_value() );
     SW_REQUIRE_TRUE( FileUtil::setFileWriteTime( path, writeTicks ).has_value() );
-    SW_EXPECT_EQUAL( cache.computeFile( path ).value(), ContentHash::computeBytes( makeBytes( "bbbb" ) ) );
+    SW_EXPECT_EQUAL( cache.computeFile( path ).value(), ContentHash::computeBytesHash( makeBytes( "bbbb" ) ) );
 }
 
 /** @brief [ContentHashCacheTest] 다른 판의 캐시 파일은 빈 캐시로 읽는다 — 항목을 믿지 않고 다시 해시한다(오류가 아니다). */
@@ -163,7 +163,7 @@ SW_TEST_CASE( ContentHashCacheTest, CacheFromAnotherVersionIsDropped )
     SW_REQUIRE_TRUE( FileUtil::writeFile( cachePath, bytes.data(), bytes.size() ).has_value() );
     ContentHashCacheSubsystem second;
     SW_REQUIRE_TRUE( second.load( cachePath ).has_value() );
-    SW_EXPECT_EQUAL( second.computeFile( path ).value(), ContentHash::computeBytes( makeBytes( "versioned" ) ) );
+    SW_EXPECT_EQUAL( second.computeFile( path ).value(), ContentHash::computeBytesHash( makeBytes( "versioned" ) ) );
     SW_EXPECT_EQUAL( second.getHashedByteCount(), uint64( 9 ) );
 }
 
@@ -178,7 +178,7 @@ SW_TEST_CASE( ContentHashTest, OwnRewriteOfTheSameSizeIsSeenAtOnce )
     for ( const utf8* pText : { "aaaa", "bbbb", "cccc", "aaaa" } )
     {
         SW_REQUIRE_TRUE( FileUtil::writeFile( path, pText ).has_value() );
-        const uint64 expected = ContentHash::computeBytes( makeBytes( pText ) );
+        const uint64 expected = ContentHash::computeBytesHash( makeBytes( pText ) );
         SW_EXPECT_EQUAL( ContentHash::computeFile( path ).value(), expected );
         SW_EXPECT_EQUAL( ContentHash::computeFile( path ).value(), expected ); // 두 번째는 캐시에서 — 같은 값이어야 한다
     }

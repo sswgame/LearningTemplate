@@ -35,7 +35,7 @@ namespace sw
     {
         static constexpr const utf8* kDefaultBaseURL = "https://api.push.apple.com"; ///< 개발 환경은 `https://api.sandbox.push.apple.com`(설정이 덮어쓴다)
 
-        SecretText _privateKeyPem{};                                        ///< 인증 키(.p8, PKCS#8 PEM). 환경 변수에서 읽고 사라질 때 지워진다
+        SecretText _privateKeyPEM{};                                        ///< 인증 키(.p8, PKCS#8 PEM). 환경 변수에서 읽고 사라질 때 지워진다
         string     _keyID{};                                                ///< 인증 키 id(JWT 헤더 `kid`)
         string     _teamID{};                                               ///< 팀 id(JWT `iss`)
         string     _topic{};                                                ///< 번들 id(`apns-topic`)
@@ -43,10 +43,7 @@ namespace sw
         Duration   _requestTimeout{ HTTPConstant::kDefaultTimeout };
         Duration   _tokenRefreshMin{}; ///< 필수 — 403 뒤 다시 서명하기까지의 최소 간격(제공자 파일 `tokenRefreshMin`). 0 이면 생성자가 멈춘다
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class APNSPushProvider
      * @brief id 가 `kProviderID` 인 APNs 제공자입니다. 서비스 스레드 하나에서 씁니다.

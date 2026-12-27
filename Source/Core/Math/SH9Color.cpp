@@ -10,7 +10,7 @@ namespace sw
     namespace
     {
         /** @brief 실수 SH 기저의 정규화 상수와 코사인 로브 컨볼루션 비율입니다. π 계열은 MathUtil 에서만 가져온다. */
-        struct SphericalHarmonicsInternal
+        struct SH9ColorInternal
         {
             /** @brief 1 / (2√π) — L0 기저입니다. */
             static float32 computeBand0() { return 0.5f / MathUtil::sqrt( MathUtil::kPi ); }
@@ -36,13 +36,10 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     void SH9Color::computeBasis( const float3& direction, float32 ( &outArrBasis )[kBasisCount] )
     {
-        using Internal      = SphericalHarmonicsInternal;
+        using Internal      = SH9ColorInternal;
         const float32 dirX  = direction._x;
         const float32 dirY  = direction._y;
         const float32 dirZ  = direction._z;
@@ -63,7 +60,7 @@ namespace sw
     {
         // 상수 함수는 L0 만 있다 — ∫ c · Y0 dω = c · 4π · Y0 = c · 2√π.
         SH9Color      result{};
-        const float32 scale       = 4.0f * MathUtil::kPi * SphericalHarmonicsInternal::computeBand0();
+        const float32 scale       = 4.0f * MathUtil::kPi * SH9ColorInternal::computeBand0();
         result._arrCoefficient[0] = radiance._x * scale;
         result._arrCoefficient[1] = radiance._y * scale;
         result._arrCoefficient[2] = radiance._z * scale;
@@ -73,7 +70,7 @@ namespace sw
     SH9Color SH9Color::makeDirectional( const float3& toLight, const float3& irradiance )
     {
         SH9Color result{};
-        result.addSample( toLight.normalize(), irradiance, 1.0f );
+        result.addSample( toLight.normalized(), irradiance, 1.0f );
         return result;
     }
 
@@ -122,14 +119,14 @@ namespace sw
         float3 result{ 0.0f, 0.0f, 0.0f };
         for ( uint32 basisIndex = 0; basisIndex < kBasisCount; ++basisIndex )
         {
-            result += SphericalHarmonicsInternal::loadColor( *this, basisIndex ) * arrBasis[basisIndex];
+            result += SH9ColorInternal::loadColor( *this, basisIndex ) * arrBasis[basisIndex];
         }
         return result;
     }
 
     float3 SH9Color::evaluateIrradiance( const float3& normal ) const
     {
-        using Internal = SphericalHarmonicsInternal;
+        using Internal = SH9ColorInternal;
         float32 arrBasis[kBasisCount];
         computeBasis( normal, arrBasis );
         float3 result{ 0.0f, 0.0f, 0.0f };
@@ -146,7 +143,7 @@ namespace sw
         // 조도 / π = Σ (Â_l / π) L_lm Y_lm(n) 를 내적 셋으로 접는다(유니티 ShadeSH9 의 배치):
         //   A · (x, y, z, 1) + B · (xy, yz, z², xz) + C · (x² − y²).
         // (3z² − 1) 의 상수 −1 은 A.w 로, 3z² 은 B.z 로 나뉜다.
-        using Internal          = SphericalHarmonicsInternal;
+        using Internal          = SH9ColorInternal;
         const float32    band0  = Internal::computeBand0() * Internal::kLobe0;
         const float32    band1  = Internal::computeBand1() * Internal::kLobe1;
         const float32    cross  = Internal::computeBand2Cross() * Internal::kLobe2;

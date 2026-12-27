@@ -252,8 +252,7 @@ SW_TEST_CASE( BitStreamTest, BitStreamRangedIntRoundTripsInt64Width )
 
 /**
  * @brief [BitStreamTest] 필요 없는 페이로드는 읽지 않고 넘긴다 — 그 뒤 필드가 제자리에서 읽히고, 모자라면 움직이지 않는다
- * @details 서버는 여러 패킷에 겹쳐 실려 오는 입력(최대 32 개) 가운데 이미 가진 틱을 버린다. 버릴 것까지 버퍼를 잡아 읽으면 입력 패킷마다
- *          할당이 수십 번이다(`ReplicationServer::handleInput`).
+ * @details 버릴 페이로드까지 버퍼를 잡아 읽으면 패킷마다 할당이 는다.
  */
 SW_TEST_CASE( BitStreamTest, SkippedBytesLeaveTheFollowingPropertiesInPlace )
 {
@@ -560,17 +559,17 @@ SW_TEST_CASE( BitStreamTest, HandBodyReadHelpersRejectOutOfRangeAndTrailingBits 
     writer.clear();
     writer.writeVarUint( 5u );
     BitReader exactReader( writer.getBytes().data(), writer.getByteCount() );
-    (void)exactReader.readVarUint();
+    (void)exactReader.readVarUint(); // 읽는 자리만 끝으로 옮긴다
     SW_EXPECT_TRUE( exactReader.readEnd() );
     writer.writeBits( 0xFFu, 8 );
     BitReader trailingReader( writer.getBytes().data(), writer.getByteCount() );
-    (void)trailingReader.readVarUint();
+    (void)trailingReader.readVarUint(); // 읽는 자리만 옮긴다 — 뒤에 한 바이트가 남는다
     SW_EXPECT_FALSE( trailingReader.readEnd() );
     SW_EXPECT_TRUE( trailingReader.hasFailed() );
     writer.clear();
     writer.writeBits( 0x7u, 3 );
     BitReader paddingReader( writer.getBytes().data(), writer.getByteCount() );
-    (void)paddingReader.readBits( 1 );
+    (void)paddingReader.readBits( 1 ); // 읽는 자리만 옮긴다
     SW_EXPECT_FALSE( paddingReader.readEnd() ); // 남은 2 비트가 0 이 아니다
 }
 

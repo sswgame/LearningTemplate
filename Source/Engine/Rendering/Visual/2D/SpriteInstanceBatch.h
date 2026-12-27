@@ -97,7 +97,7 @@ namespace sw
         static float4x4 makeQuadWorld( const float3& center, float32 width, float32 height );
 
     private:
-        MaterialCache::Lease          _materialLease; ///< 배치가 그리는 머티리얼. 배치보다 먼저 선언해 배치가 먼저 사라진다
+        MaterialCache::Handle         _materialHandle; ///< 배치가 그리는 머티리얼. 배치보다 먼저 선언해 배치가 먼저 사라진다
         unique_ptr<MeshInstanceBatch> _batch;
         const Component*              _pOwnerComponent; ///< 든 컴포넌트(빌림). 배치를 다시 만들어도 넘깁니다
         PrimitiveRenderFlags          _renderFlags;     ///< 주인이 넘긴 패스 · 레이어 값. 배치를 다시 만들어도 넘깁니다

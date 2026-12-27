@@ -2,7 +2,7 @@
  * @file OnlineSessionSubsystem.h
  * @brief 게임의 온라인 세션입니다. 서비스 연결 하나와 올라온 키트 클라이언트를 묶어, 게임은 `game::getSubsystem<OnlineSessionSubsystem>().get<MailboxClient>()` 만 부릅니다.
  * @details - 게임 인스턴스가 소유합니다(`GameInstanceSubsystem`). 서버 주소 · 믿을 인증서 · 빌드 글은 팩의 gamesettings 입니다(`GameSettings::_online*`). 온라인을 쓰지 않는 게임은 적지 않고, 그때 세션은 아무 일도 하지 않습니다.
- *          - 키트 클라이언트는 정적 등록(`SW_REGISTER_ONLINE_CLIENT`)에서 초기화 때 만들어 연결에 묶습니다. 등록을 하나 빠뜨려 응답이 오지 않는 조립 실수가 없습니다.
+ *          - 키트 클라이언트는 정적 등록(`SW_GAME_REGISTER_ONLINE_CLIENT`)에서 초기화 때 만들어 연결에 묶습니다. 등록을 하나 빠뜨려 응답이 오지 않는 조립 실수가 없습니다.
  *          - 연결은 게임이 `connect` 로 엽니다(타이틀 · 로그인 화면). 기동에서 자동으로 열지 않습니다 - 언리얼 CommonUser 의 로그인 호출처럼 게임이 시점을 정합니다(기억에 의존).
  *            끊김과 물러남은 `OnlineServiceClient` 가 맡고, 프레임마다 `GameInstance::update` 가 `update` 를 부릅니다. 전송 스레드 없이 게임 스레드에서 돕니다.
  *          - 개발 구성은 `startLocalServer` 로 이 프로세스 안에 서버 조립을 세워 붙을 수 있습니다(평문 루프백). 언리얼 PIE 의 전용 서버, UGS 의 에디터 안 서비스 자리이고,
@@ -17,7 +17,6 @@
 #include "Core/Container/vector.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Subsystem/SubsystemCollection.h"
-#include "Core/Time/IClock.h"
 #include "Core/Time/TimePoint.h"
 
 #include "Game/Framework/Runtime/Base/Subsystem/GameInstanceSubsystem.h"
@@ -47,7 +46,7 @@ namespace sw
         REFLECT_BODY();
 
         static constexpr SubsystemSimulationState kSimulationState = SubsystemSimulationState::presentation(); ///< 키에 싣지 않는다: 온라인 연결(플랫폼)
-        SW_SUBSYSTEM_NAME( "OnlineSessionSubsystem" );
+        SW_SUBSYSTEM_NAME( "OnlineSessionSubsystem", MemoryTag::Game );
 
         /** @param settings 팩 설정입니다. 게임 인스턴스의 칸이라 세션보다 오래 삽니다. */
         explicit OnlineSessionSubsystem( const GameSettings& settings );
@@ -122,7 +121,6 @@ namespace sw
 
     private:
         const GameSettings&            _settings;
-        SystemMonotonicClock           _clock; ///< 안에 세운 서버가 빌린다. 서버보다 먼저 선언한다
         unique_ptr<IOnlineLocalServer> _localServer;
         unique_ptr<ITLSContext>        _tlsContext; ///< 연결이 빌린다. `_client` 보다 먼저 선언해 나중에 지운다
         unique_ptr<IStreamTransport>   _transport;

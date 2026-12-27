@@ -4,13 +4,13 @@
 
 #include "Core/Math/MathUtil.h"
 
-#include "Engine/Rendering/Graphics/View/PostProcessValues.h"
+#include "Engine/Rendering/Graphics/View/PostProcessSettings.h"
 
 namespace sw
 {
     namespace
     {
-        struct FramePostGradeInternal
+        struct PostGradeConstantsInternal
         {
             /// @brief 3x3 행렬(행 셋)입니다. 화이트 밸런스 계산에만 쓴다.
             struct Basis
@@ -131,13 +131,10 @@ namespace sw
             static bool isZero( const float4& value ) { return value._x == 0.0f && value._y == 0.0f && value._z == 0.0f; }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     void PostGradeConstants::computeWhiteBalance( float32 temperature, float32 tint, float4 ( &outArrRow )[3] )
     {
-        using Internal                   = FramePostGradeInternal;
+        using Internal                   = PostGradeConstantsInternal;
         const Internal::Basis bradford   = Internal::makeBasis( Internal::kArrBradford );
         const float3          sourceLms  = Internal::transform( bradford, Internal::computeWhitePoint( temperature, tint ) );
         const float3          neutralLms = Internal::transform( bradford, Internal::computeWhitePoint( Internal::kNeutralTemperature, 0.0f ) );
@@ -154,9 +151,9 @@ namespace sw
         }
     }
 
-    PostGradeConstants PostGradeConstants::make( const PostProcessValues& values, uint32 lutSize, uint32 blendLUTSize, float32 lutWeight )
+    PostGradeConstants PostGradeConstants::make( const PostProcessSettings& values, uint32 lutSize, uint32 blendLUTSize, float32 lutWeight )
     {
-        using Internal = FramePostGradeInternal;
+        using Internal = PostGradeConstantsInternal;
         PostGradeConstants constants{};
         const bool         bWhiteBalance = values._whiteTemperature != Internal::kNeutralTemperature || values._whiteTint != 0.0f;
         if ( bWhiteBalance )
@@ -200,7 +197,7 @@ namespace sw
         const float32 lutIntensity = lutSize > 0 ? MathUtil::saturate( values._colorGradingLUTIntensity ) * ( bBlend ? 1.0f : weight ) : 0.0f;
         const bool    bLUT         = lutIntensity > 0.0f;
         constants._lut             = float4{ bLUT ? static_cast<float32>( lutSize ) : 0.0f, lutIntensity, bLUT && bBlend ? 1.0f - weight : 0.0f,
-                                 bLUT && bBlend ? static_cast<float32>( blendLUTSize ) : 0.0f };
+                                             bLUT && bBlend ? static_cast<float32>( blendLUTSize ) : 0.0f };
         return constants;
     }
 } // namespace sw

@@ -2,6 +2,8 @@
 
 #include "Game/Framework/Kits/Genre/Strategy/CityBuilder/Component/CityBuilderGameModeComponent.h"
 
+#include "Core/Algorithm/VectorUtil.h"
+
 #include "Engine/Data/Asset/Cache/SharedAssetCache.h"
 
 #include "Game/Framework/Runtime/Gameplay/Inventory/Wallet.h"
@@ -13,7 +15,7 @@ namespace sw
         : GameModeComponent{ owner }
         , _pCatalog{}
         , _city{}
-        , _cityEventLease{}
+        , _cityEventToken{}
         , _listStepEvent{}
         , _layoutRevision{ 0 }
         , _buildCount{}
@@ -61,6 +63,53 @@ namespace sw
         return isStarted() && requireCity().stepTrade();
     }
 
+    CityPlaceResult CityBuilderGameModeComponent::submitPlaceZone( const hashed_string& zoneID, const int2& tile )
+    {
+        if ( isStarted() == false )
+            return CityPlaceResult::OutOfBounds;
+        const CityPlaceResult result = requireCity().placeZone( zoneID, tile._x, tile._y );
+        if ( result == CityPlaceResult::Ok )
+            markLayoutChanged(); // 칠한 빈 칸에 구역 표시가 선다
+        return result;
+    }
+
+    bool CityBuilderGameModeComponent::submitDisaster()
+    {
+        if ( isStarted() == false )
+            return false;
+        const int32 count = static_cast<int32>( _pCatalog->getDisasters().size() );
+        return count > 0 && strikeDisaster( requireCity().getDisasterCount() % count );
+    }
+
+    bool CityBuilderGameModeComponent::submitDisaster( const hashed_string& disasterID )
+    {
+        if ( isStarted() == false )
+            return false;
+        const optional<int32> index = VectorUtil::findIndexBy<&CityDisasterDef::_id, int32>( _pCatalog->getDisasters(), disasterID );
+        return index.has_value() && strikeDisaster( *index );
+    }
+
+    bool CityBuilderGameModeComponent::strikeDisaster( int32 index )
+    {
+        if ( requireCity().strikeDisaster( index ) == false )
+            return false;
+        markLayoutChanged();
+        return true;
+    }
+
+    optional<int32> CityBuilderGameModeComponent::findZoneDemand( CityZoneDemand demand ) const
+    {
+        if ( _city.has_value() == false )
+            return nullopt;
+        const vector<CityZoneDef>& listZone = _pCatalog->getZones();
+        for ( size_t index = 0; index < listZone.size(); ++index )
+        {
+            if ( listZone[index]._demand == demand )
+                return _city->computeZoneDemand( static_cast<int32>( index ) );
+        }
+        return nullopt;
+    }
+
     bool CityBuilderGameModeComponent::submitTimeInput( GameSpeedCommand command )
     {
         return _speed.submitCommand( isStarted(), command );
@@ -92,7 +141,7 @@ namespace sw
     bool CityBuilderGameModeComponent::beginCity( CitySimulation&& city )
     {
         _city.emplace( std::move( city ) );
-        if ( _city->acquireEventPoller().claim( _cityEventLease ) == false )
+        if ( _city->makeEventPoller().claim( _cityEventToken ) == false )
             return false; // 이 디렉터의 표뿐이라 일어날 수 없다 — 둘째 소비자가 생기면 게이트가 어서션을 남긴다
         _listStepEvent.clear();
         _buildCount.reset();
@@ -104,7 +153,13 @@ namespace sw
     void CityBuilderGameModeComponent::collectStepEvents()
     {
         _listStepEvent.clear(); // pollEvents 는 뒤에 붙인다
-        requireCity().acquireEventPoller().moveAllTo( _cityEventLease, _listStepEvent );
+        requireCity().makeEventPoller().takeAll( _cityEventToken, _listStepEvent );
+        for ( const CityEvent& event : _listStepEvent )
+        {
+            // 달 결산의 구역 개발 · 재난은 명령 없이 배치를 바꾼다 — 뷰가 다시 세운다.
+            if ( event._kind == CityEvent::Kind::ZoneDeveloped || event._kind == CityEvent::Kind::Disaster )
+                markLayoutChanged();
+        }
     }
 
     void CityBuilderGameModeComponent::settleMonths( CitySimulation& city, const vector<WorldClockEvent>& listClockEvent )

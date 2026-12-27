@@ -3,24 +3,24 @@
 # @brief 전용 서버 실행 파일(Server) — 창 · GPU 없이 게임 모듈을 고정 틱으로 돌린다. Game · Server 타깃에서 짓는다(Client 타깃은 짓지 않는다).
 # ==============================================================================
 
-sw_glob_source_tree(SERVER_SOURCES RECURSE "*.cpp" "*.c" "*.h" "*.hpp")
+sw_glob_source_tree(list_server_source RECURSE "*.cpp" "*.c" "*.h" "*.hpp")
 
 if(SW_TARGET_TYPE STREQUAL "Client")
-	sw_declare_excluded_sources(${SERVER_SOURCES})
+	sw_declare_excluded_sources(${list_server_source})
 	return()
 endif()
 
 # 개발 전용(`Dev/`)은 배포가, 플랫폼 폴더(`Windows/` 의 서비스 호스트)는 다른 플랫폼이 짓지 않는다(다른 타깃과 같은 구성의 표).
 # 서버 개발 조종(`Engine/Base/Module/IServerDebugControl` —구현은 DevTools 의 `Host/`)과 개발 계층은 `ServerApp` 이 `build::kShipping` 이 아닐 때만 만든다.
-sw_filter_configuration_sources(SERVER_SOURCES)
+sw_filter_configuration_sources(list_server_source)
 
-# Windows 는 실행 파일 Server.exe(부트스트랩)와 코드 이미지 `Bin/Modules/ServerMain.dll`(server_code)로 나뉜다. 다른 플랫폼은 server_code 가 Server 자신이다(`sw_add_host_executable`).
-sw_add_host_executable(Server server_code ${SERVER_SOURCES})
+# Windows 개발은 실행 파일 Server.exe(부트스트랩)와 코드 이미지 `Bin/Modules/ServerMain.dll`(server_code)로 나뉜다. Windows 배포와 다른 플랫폼은 server_code 가 Server 자신이다(`sw_add_host_executable`).
+sw_add_host_executable(Server server_code ${list_server_source})
 set_target_properties(Server ${server_code} PROPERTIES FOLDER "Source/Host/Server")
 
 target_link_libraries(${server_code}
 	PRIVATE
-		ModuleManager
+		GameHost
 		Engine
 		sw_global_options
 )

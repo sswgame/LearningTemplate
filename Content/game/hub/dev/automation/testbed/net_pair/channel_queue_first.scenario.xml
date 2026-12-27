@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  채널 대기열(먼저 앉은 쪽) — `py -3 -m Scripts online-service-session channel_queue` 가 정원 1 인 채널 2 를 둔 서버(Config/Server/Online/Hub.dev.json)와 클라이언트 둘(`channel_queue_second` 가 짝)로 돈다.
+  채널 2 에 앉아 있다가, 둘째가 대기열에 선 것을 실행기가 알리면 나간다.
+-->
+<Scenario name="game.testbed.netpair.channel_queue_first" fixedDelta="0.0166667" timeoutFrames="36000" startAfter="ScenePlaying" startTimeoutFrames="900">
+	<Launch variable="gv_firstScene" value="guid:4cd776aa6dd12caa8c73a82f2577c153"/>
+	<DevCommand line="online.connect"/>
+	<WaitUntil watch="Online.SessionState" isOneOf="Ready,VersionMismatch,HandshakeFailed" timeoutWall="30"/>
+	<DevCommand line="hub.online.login 1"/>
+	<WaitUntil watch="Hub.OnlineLoggedIn" equals="1" timeout="30"/>
+	<WaitUntil watch="Hub.Channel" equals="1" timeout="30"/>
+	<DevCommand line="hub.online.channel enter 2"/>
+	<WaitUntil watch="Hub.Channel" equals="2" timeout="30"/>
+	<DevCommand line="hub.online.servicestatus"/>
+	<WaitUntil watch="Log.SimulationCount" key="Hub.OnlineServiceStatus" equals="1" timeout="30"/>
+	<WaitUntil watch="Log.SimulationCount" key="Hub.OnlineServiceStatus" equals="2" timeout="90"/>
+	<DevCommand line="hub.online.channel leave"/>
+	<WaitUntil watch="Hub.Channel" equals="0" timeout="30"/>
+	<DevCommand line="online.disconnect"/>
+	<Pass/>
+</Scenario>

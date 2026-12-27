@@ -1,0 +1,9 @@
+<!--
+	법정 데모의 플래그 표. DeclarationCatalogSubsystem 이 기동 때 이 팩 매니페스트의 flags 줄로 읽는다.
+-->
+<Flags>
+	<Flag name="court.lawSkill" />
+	<!-- 문지기 설득의 호감과 판(persuade.pick) -->
+	<Flag name="court.porterFavor" />
+	<Flag name="court.porterRound" />
+</Flags>

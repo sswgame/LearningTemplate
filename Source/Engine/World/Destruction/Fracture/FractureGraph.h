@@ -39,10 +39,7 @@ namespace sw
         /** @brief 포함한 잎 구간 `[_firstLeaf, getLeafEnd())` 의 끝입니다. */
         uint32 getLeafEnd() const { return _firstLeaf + _leafCount; }
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 맞닿은 두 잎입니다. 작은 번호가 A 입니다. */
     struct FractureLink
     {
@@ -50,10 +47,7 @@ namespace sw
         uint32  _leafB{ 0 };
         float32 _area{ 0.0f }; ///< 맞닿은 면 넓이(2D 는 맞닿은 변 길이)
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 노드 계층과 잎 연결입니다. 파일 머리말을 참고하세요. */
     struct SW_API FractureGraph
     {

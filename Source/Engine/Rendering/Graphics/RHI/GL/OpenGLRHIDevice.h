@@ -6,8 +6,8 @@
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Base/atomic.h"
 #include "Core/Concurrency/Futex.h"
-#include "Core/Concurrency/atomic.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/Container/SlotHandleTable.h"
 #include "Core/Container/unordered_map.h"
@@ -18,6 +18,7 @@
 #include "Engine/Rendering/Graphics/Core/RenderState.h"
 #include "Engine/Rendering/Graphics/RHI/Backend/RHIBindlessState.h"
 #include "Engine/Rendering/Graphics/RHI/Backend/RHIFrameFenceRing.h"
+#include "Engine/Rendering/Graphics/RHI/Backend/RHIPipelineCacheFile.h"
 #include "Engine/Rendering/Graphics/RHI/Backend/RHISwapChainManager.h"
 #include "Engine/Rendering/Graphics/RHI/Backend/RHITimestampRing.h"
 #include "Engine/Rendering/Graphics/RHI/Diagnostics/RHITimestampFrame.h"
@@ -69,10 +70,7 @@ namespace sw
     private:
         void* _pSurface;
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @struct OpenGLRecordingState
      * @brief "지금 GL 컨텍스트에 무엇이 바인딩되어 있나" 를 담는 바인딩 캐시입니다.
@@ -87,7 +85,7 @@ namespace sw
     struct OpenGLRecordingState
     {
         const RHIShaderSlots*  _pLastFlushedSlots{ nullptr };                   ///< 슬롯을 마지막으로 낸 표(스트림 · 바인드 포인트). 비교만 하고 읽지 않는다 — 다르면 이쪽 것을 모두 다시 건다
-        uint64                 _arrBoundSlotMask[RHIShaderSlots::kKindCount]{}; ///< GL 에 지금 걸린 슬롯 비트(종류마다)
+        RHIShaderSlots::Mask   _arrBoundSlotMask[RHIShaderSlots::kKindCount]{}; ///< GL 에 지금 걸린 슬롯 비트(종류마다)
         RHIPipelineStateHandle _boundNativeGraphicsPSO{ 0 };                    ///< 렌더 상태를 건 그래픽스 PSO(0 이면 모름)
         uint32                 _currentVertexArray{ 0 };                        ///< `glBindVertexArray` 로 마지막에 건 VAO(0 이면 없음). 드로우 뒤에 떼지 않는다 — 다음 드로우가 늘 제 VAO 를 건다
         uint32                 _currentProgram{ 0 };                            ///< `glUseProgram` 으로 마지막에 건 프로그램(0 이면 모름). 컨텍스트 하나에 프로그램 하나라 그래픽스 · 컴퓨트가 함께 쓴다
@@ -100,10 +98,7 @@ namespace sw
         /// @brief GL_SCISSOR_TEST 를 켜 두었는지 나타냅니다. 렌더 패스 안에서만 켜지고, blitTexture 는 그동안만 끕니다.
         uint8 _bScissorEnabled{ SW_FALSE };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 모바일 압축 형식의 GL 번호입니다(`GL_KHR_texture_compression_astc_ldr` · GL 4.3 코어). glad 생성 범위에 없을 수 있어 번호로 둡니다. */
     struct OpenGLRHIDeviceFormat
     {
@@ -114,10 +109,7 @@ namespace sw
         static constexpr uint32 kCompressedSRGB8Alpha8ASTC4x4 = 0x93D0; ///< `GL_COMPRESSED_SRGB8_ALPHA8_ASTC_4x4_KHR`(KHR_texture_compression_astc_ldr)
         static constexpr uint32 kCompressedSRGB8Alpha8ETC2EAC = 0x9279; ///< `GL_COMPRESSED_SRGB8_ALPHA8_ETC2_EAC`(GL 4.3 · ES 3.0 코어)
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class OpenGLRHIDevice
      * @brief OpenGL 4.6 그래픽스와 컴퓨트 디바이스 구현입니다(SSBO, UBO 바인딩).
@@ -194,10 +186,10 @@ namespace sw
 
         /** @brief 프레임을 엽니다(컨텍스트 되찾기, 뷰포트, 타임스탬프 수거). 백버퍼 클리어는 beginRenderPass(`kRHIBackBufferTexture`)가 합니다. */
         void beginFrameInternal() override;
-        void collectBindlessOccupancy( RHIBindlessSpaceOccupancy& out ) const override;
+        void collectBindlessOccupancy( RHIBindlessSpaceOccupancy& outValue ) const override;
 
         /** @brief 프레임을 닫고, bPresent 면 플랫폼 컨텍스트로 백버퍼를 내보냅니다(SwapBuffers 등). */
-        void endFrameInternal( bool vsync, bool bPresent ) override;
+        void endFrameInternal( bool bVsync, bool bPresent ) override;
 
         uint32             getTimestampSlotCount() const override;
         [[nodiscard]] bool readGPUClockNanos( int64& outGPUNanos ) override;
@@ -276,8 +268,8 @@ namespace sw
         /// @brief 업로드 · 되읽기 링 구간 시작의 정렬입니다. PBO 오프셋은 픽셀 성분(최대 float 4 바이트)과 BC 블록(16 바이트)의 배수면 되지만, CPU 복사가 캐시 줄 경계에서 시작하도록 넉넉히 둔다.
         static constexpr uint64 kTransferRingAlignmentBytes = 256;
 
-        /// @brief 링보다 큰 전송 한 장(단독 구간, `RHIStagingSpan::isSolo`)이 쓰는 일회성 영속 매핑 버퍼입니다. 링마다 하나다 — 할당기가 단독 구간을 한 번에 하나만 내준다.
-        struct OpenGLSoloTransferBuffer
+        /// @brief 링보다 큰 전송 한 장(단독 구간, `RHIStagingSpan::isDedicated`)이 쓰는 일회성 영속 매핑 버퍼입니다. 링마다 하나다 — 할당기가 단독 구간을 한 번에 하나만 내준다.
+        struct OpenGLDedicatedTransferBuffer
         {
             uint8* _pMapped{ nullptr }; ///< 영속 매핑 주소. 버퍼가 없으면 nullptr
             uint32 _buffer{ 0 };        ///< GL 버퍼 이름. 0 이면 없다
@@ -287,20 +279,20 @@ namespace sw
          * @details 업로드 구간은 전송 시리얼이 워터마크를 지나면, 되읽기 구간은 `takeTextureReadback`(`free`) · `discardTextureReadback`(`markSubmitted`)으로 돌아온다.
          *          구간 할당 · 결과 옮기기는 `RHIStagingAllocator::allocateAndComplete` 한 곳을 DX12 · Vulkan 의 `RHIStagingRing` 과 같이 쓴다. `RHIStagingRing` 을 쓰지 않는 까닭은 단독 버퍼의 잠금뿐이다:
          *          그쪽은 단독 버퍼를 `_soloMutex` 로 지키는데 GL 은 만들 때 컨텍스트를 빌리고 회수는 컨텍스트를 쥔 채 지우므로, 같은 잠금 순서로 묶으면 서로 기다린다.
-         *          GL 은 컨텍스트가 그 잠금을 대신한다(`deleteIdleSoloBuffer` · `attachSoloBuffer` 는 컨텍스트를 쥔 스레드만 부른다). 그래서 컨텍스트를 못 빌리면 `Busy`(링은 단독 버퍼를 못 만들면 `Rejected`)다.
+         *          GL 은 컨텍스트가 그 잠금을 대신한다(`deleteIdleSoloBuffer` · `attachDedicatedBuffer` 는 컨텍스트를 쥔 스레드만 부른다). 그래서 컨텍스트를 못 빌리면 `Busy`(링은 단독 버퍼를 못 만들면 `Rejected`)다.
          */
         struct OpenGLTransferRing
         {
-            RHIStagingAllocator      _allocator;
-            OpenGLSoloTransferBuffer _solo;               ///< 링보다 큰 한 장의 일회성 버퍼. 컨텍스트를 쥔 스레드만 만들고 지운다
-            uint8*                   _pMapped{ nullptr }; ///< 링의 영속 매핑 주소(COHERENT). 링이 없으면 nullptr
-            uint32                   _buffer{ 0 };        ///< 링 PBO 이름. 0 이면 링이 없다(GL 4.4 미만) — 전송은 Rejected 다
-            uint32                   _mapFlags{ 0 };      ///< 링 · 단독 버퍼의 저장소 · 매핑 플래그
+            RHIStagingAllocator           _allocator;
+            OpenGLDedicatedTransferBuffer _solo;               ///< 링보다 큰 한 장의 일회성 버퍼. 컨텍스트를 쥔 스레드만 만들고 지운다
+            uint8*                        _pMapped{ nullptr }; ///< 링의 영속 매핑 주소(COHERENT). 링이 없으면 nullptr
+            uint32                        _buffer{ 0 };        ///< 링 PBO 이름. 0 이면 링이 없다(GL 4.4 미만) — 전송은 Rejected 다
+            uint32                        _mapFlags{ 0 };      ///< 링 · 단독 버퍼의 저장소 · 매핑 플래그
 
             /** @brief 구간 @p span 의 바이트 주소입니다(단독 구간이면 단독 버퍼의 시작). */
-            [[nodiscard]] uint8* getBytes( const RHIStagingSpan& span ) const { return span.isSolo() ? _solo._pMapped : _pMapped + span.getOffsetBytes(); }
+            [[nodiscard]] uint8* getBytes( const RHIStagingSpan& span ) const { return span.isDedicated() ? _solo._pMapped : _pMapped + span.getOffsetBytes(); }
             /** @brief 구간 @p span 을 담은 GL 버퍼 이름입니다(`GL_PIXEL_UNPACK_BUFFER` · `GL_PIXEL_PACK_BUFFER` 로 건다). */
-            [[nodiscard]] uint32 getBuffer( const RHIStagingSpan& span ) const { return span.isSolo() ? _solo._buffer : _buffer; }
+            [[nodiscard]] uint32 getBuffer( const RHIStagingSpan& span ) const { return span.isDedicated() ? _solo._buffer : _buffer; }
         };
 
         /// @brief GLuint 텍스처와 타깃, 포맷입니다.
@@ -313,7 +305,7 @@ namespace sw
             uint32              _mipLevels{ 1 };
             RHIFormat           _format = RHIFormat::R8G8B8A8_UNORM;
             uint32              _internalFormat{ 0 }; ///< GL 내부 포맷. glBindImageTexture 가 쓴다.
-            uint32              _target{ 0x0DE1 };    ///< GL_TEXTURE_2D, GL_TEXTURE_2D_ARRAY, GL_TEXTURE_CUBE_MAP 중 하나
+            uint32              _target{ 0x0DE1 };    ///< GL_TEXTURE_2D, GL_TEXTURE_2D_MULTISAMPLE, GL_TEXTURE_2D_ARRAY, GL_TEXTURE_CUBE_MAP 중 하나
             uint32              _arraySize{ 1 };      ///< 면 수(배열 원소, 큐브 면)
             RHITextureDimension _dimension{ RHITextureDimension::Texture2D };
             RHITextureInfo      _info{}; ///< 만들 때의 서술(`RHITextureInfo::fromDesc`). `describeTextureNative` 가 그대로 돌려준다
@@ -448,7 +440,7 @@ namespace sw
          * @brief 바이트 @p sizeBytes 를 담을 링 구간을 잡습니다. 컨텍스트가 없어도 부를 수 있습니다(복사는 컨텍스트 밖에서 한다).
          * @details 링이 차 있으면 끝난 펜스를 한 번 모아(컨텍스트를 잠깐 빌린다) 다시 시도한다 — 프레임을 돌리지 않는 동기 대기(`submitWhileBusy`)도 링을 비우게 한다(계약 7).
          *          되읽기 구간은 GPU 완료가 아니라 CPU 가 다 읽었을 때 돌아오고, 버린 읽기의 구간만 펜스가 지나면 돌아온다.
-         *          링보다 큰 한 장은 할당기가 단독 구간을 내주면 그 크기의 일회성 영속 매핑 버퍼를 만든다(`attachSoloBuffer`, 컨텍스트를 잠깐 빌린다).
+         *          링보다 큰 한 장은 할당기가 단독 구간을 내주면 그 크기의 일회성 영속 매핑 버퍼를 만든다(`attachDedicatedBuffer`, 컨텍스트를 잠깐 빌린다).
          * @return 잡았으면 `Accepted`, 지금 차 있으면 `Busy`, 링이 없거나 링과 단독 상한을 모두 넘거나 장치를 잃었으면 이유를 로그로 남기고 `Rejected` 입니다
          *         (옮기고 놓고 남기는 일은 `RHIStagingAllocator::completeAllocation` 한 곳).
          */
@@ -463,9 +455,9 @@ namespace sw
          * @details 앞선 단독 구간의 버퍼가 아직 남아 있으면(할당기는 이미 돌려받았다) 먼저 지운다. 만든 버퍼는 메모리 추적기의 Staging 에 올린다.
          * @return 붙였으면 `Accepted`. 컨텍스트를 얻지 못하면 `Busy`, 버퍼를 만들지 못하면 `Rejected` 이고 두 경우 모두 구간을 할당기에 돌려준다.
          */
-        [[nodiscard]] RHISubmitResult attachSoloBuffer( OpenGLTransferRing& ring, RHIStagingSpan& span, const utf8* pCaller );
+        [[nodiscard]] RHISubmitResult attachDedicatedBuffer( OpenGLTransferRing& ring, RHIStagingSpan& span, const utf8* pCaller );
         /** @brief 단독 버퍼를 지우고 메모리 추적기에서 내립니다. 컨텍스트를 쥔 채 부릅니다. 버퍼가 없으면 아무것도 하지 않습니다. */
-        void deleteSoloBuffer( OpenGLSoloTransferBuffer& rSolo );
+        void deleteDedicatedBuffer( OpenGLDedicatedTransferBuffer& rSolo );
         /** @brief 할당기가 단독 구간을 돌려받았으면 그 버퍼를 지웁니다. 컨텍스트를 쥔 채 `retireFinishedTransfers` 가 부릅니다. */
         void deleteIdleSoloBuffer( OpenGLTransferRing& ring, uint64 completedSerial );
 
@@ -541,6 +533,18 @@ namespace sw
         /** @brief 프로그램을 링크하고, 실패하면 로그와 함께 지웁니다. 그래픽스와 컴퓨트가 같은 경로를 씁니다. */
         static bool linkProgram( uint32 program, const utf8* pLabel );
 
+        /**
+         * @brief 프로그램 바이너리 캐시를 엽니다. 컨텍스트를 쥔 채 초기화 끝에 부릅니다.
+         * @details 드라이버가 내는 바이너리 형식이 없으면(`GL_NUM_PROGRAM_BINARY_FORMATS` 0) 캐시 없이 돈다.
+         */
+        void initializeProgramCache( Duration saveInterval );
+        /** @brief 캐시 표를 바이트로 냅니다(`RHIPipelineCacheFile`). GL 을 부르지 않아 워커가 부를 수 있다. */
+        [[nodiscard]] bool serializeProgramCache( vector<uint8>& outBytes );
+        /** @brief @p key 의 바이너리로 만든 프로그램입니다. 없거나 드라이버가 거절하면 0 이고, 거절한 항목은 지웁니다(부르는 쪽이 SPIR-V 에서 다시 만든다). */
+        [[nodiscard]] uint32 loadCachedProgram( uint64 key );
+        /** @brief 링크한 프로그램 @p program 의 바이너리를 @p key 로 담습니다. */
+        void storeProgramBinary( uint64 key, uint32 program );
+
     private:
         /** @brief 플랫폼 GL 컨텍스트(WGL, GLX)입니다. 생성, 바인딩, 프레젠트, VSync 를 모두 여기가 압니다. */
         unique_ptr<IOpenGLPlatformContext> _platformContext;
@@ -564,9 +568,9 @@ namespace sw
         uint32                   _engineSampler;       ///< 엔진 텍스처 유닛(레지스터 번호 그대로 t32..) (선형, 클램프, shaderslot::kEngineTextureSampler)
         uint32                   _defaultTexture;
         /// @brief 지금 컨텍스트를 가진 스레드(없으면 기본값)와 가진 시각입니다. 주인 칸을 비교 교환으로 잡은 스레드만 컨텍스트를 건다(`tryMakeCurrentAndRecordOwner`). 잡기에 실패한 로그가 주인 · 시각을 적는다.
-        atomic<std::thread::id> _contextOwnerThread;
-        atomic<uint64>          _contextOwnedStartNanos;
-        FutexBroadcast          _contextReleased; ///< 주인 칸이 비면 깨운다 — `acquireGraphicsContextBlocking` 이 잠드는 곳
+        atomic<thread::id> _contextOwnerThread;
+        atomic<uint64>     _contextOwnedStartNanos;
+        EventCount         _contextReleased; ///< 주인 칸이 비면 깨운다 — `acquireGraphicsContextBlocking` 이 잠드는 곳
 
         /// @brief GL 버퍼 하나입니다 — 이름과 `glBufferData` 에 준 크기(구간 등록이 버퍼 밖 구간을 거절하는 데 쓴다).
         struct OpenGLBufferRecord
@@ -617,6 +621,15 @@ namespace sw
 
         sw::unique_ptr<OpenGLRHICommandContext> _frameStreamContext;
 
+        RHIProgramBinaryTable _programBinaries;
+        RHIPipelineCacheFile  _programCacheFile;
+        vector<uint32>        _listProgramBinaryFormat; ///< 드라이버가 받는 바이너리 형식. 비면 캐시를 쓰지 않는다
+        uint64                _programDriverHash;       ///< `RHIProgramBinaryTable::computeDriverHash`
+        Duration              _programBuildTime;        ///< SPIR-V 에서 만든(특수화 · 링크) 시간의 합(종료 로그)
+        Duration              _programCachedTime;       ///< 바이너리로 만든 시간의 합(종료 로그 — 드라이버가 바이너리를 다시 컴파일하면 여기서 커진다)
+        uint32                _programCachedCount;      ///< 바이너리로 만든 프로그램 수
+        uint32                _programBuiltCount;       ///< SPIR-V 에서 만든 프로그램 수
+
         // 8바이트보다 작은 필드는 끝에 모은다. 큰 필드 사이에 끼면 필드마다 패딩이 생긴다.
         uint32 _arrRootConstantUbo[RHIRecordingBindings::kBindPointCount];
         int8   _lastVsync; ///< -1이면 아직 정하지 않았고, 0/1은 마지막으로 적용한 값이다.
@@ -624,18 +637,16 @@ namespace sw
         RHIDeviceLimits _deviceLimits{};
         /// @brief 쿼리 묶음을 다 만들었다. 컨텍스트를 쥔 스레드가 만들고(release) 다른 스레드의 `getTimestampSlotCount` 가 읽는다(acquire).
         atomic<uint8>          _bTimestampReady;
-        uint8                  _bInitialized    : 1;
-        uint8                  _bNvxMemoryInfo  : 1; ///< GL_NVX_gpu_memory_info 가 있다(총량과 남은 양).
-        uint8                  _bAtiMemoryInfo  : 1; ///< GL_ATI_meminfo 가 있다(남은 양).
-        uint8                  _bTextureASTC    : 1; ///< 드라이버가 ASTC 4x4 를 받는다(`supportsTextureFormat`).
-        uint8                  _bTextureETC2    : 1; ///< 드라이버가 ETC2 · EAC 를 받는다(GL 4.3 코어지만 소프트웨어 디코드뿐인 드라이버도 있어 묻는다).
-        uint8                  _bWaveOperations : 1; ///< GL_KHR_shader_subgroup 이 컴퓨트 단계에 BASIC + BALLOT 을 준다(`RHICapabilities::_bWaveOperations`).
-        [[maybe_unused]] uint8 _reservedFlags   : 2;
+        uint8                  _bInitialized                : 1;
+        uint8                  _bNvxMemoryInfo              : 1; ///< GL_NVX_gpu_memory_info 가 있다(총량과 남은 양).
+        uint8                  _bAtiMemoryInfo              : 1; ///< GL_ATI_meminfo 가 있다(남은 양).
+        uint8                  _bTextureASTC                : 1; ///< 드라이버가 ASTC 4x4 를 받는다(`supportsTextureFormat`).
+        uint8                  _bTextureETC2                : 1; ///< 드라이버가 ETC2 · EAC 를 받는다(GL 4.3 코어지만 소프트웨어 디코드뿐인 드라이버도 있어 묻는다).
+        uint8                  _bWaveOperations             : 1; ///< GL_KHR_shader_subgroup 이 컴퓨트 단계에 BASIC + BALLOT 을 준다(`RHICapabilities::_bWaveOperations`).
+        uint8                  _bVertexPipelineShaderWrites : 1; ///< 정점 · 헐 · 도메인 · 지오메트리 단계의 SSBO 한도가 모두 넉넉하다(`RHICapabilities::_bVertexPipelineShaderWrites`).
+        [[maybe_unused]] uint8 _reservedFlags               : 1;
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @struct ScopedOpenGLContext
      * @brief 배타적 GL 컨텍스트 바인딩이 필요한 작업 동안 컨텍스트를 가져오고 놓는 RAII 가드입니다.

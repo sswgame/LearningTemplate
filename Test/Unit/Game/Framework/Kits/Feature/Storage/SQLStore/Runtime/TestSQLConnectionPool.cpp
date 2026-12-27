@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#include "Core/Concurrency/atomic.h"
+#include "Core/Base/atomic.h"
 #include "Core/Concurrency/thread.h"
 #include "Core/Container/PagedArray.h"
 
@@ -130,7 +130,7 @@ SW_TEST_CASE( SQLConnectionPoolTest, WaitingCollectsEveryJobBeforeTheStop )
     SW_REQUIRE_TRUE( pool.initialize( &driver, SQLConnectionPoolTestUtil::makeSettings( 1 ) ).has_value() );
     PoolJobResult  arrResult[3];
     PoolJobResult  chained;
-    const Deadline deadline = Deadline::after( SystemMonotonicClock::get(), Duration::fromSeconds( 20 ) );
+    const Deadline deadline = Deadline::after( ClockReference::realTime(), Duration::fromSeconds( 20 ) );
     for ( PoolJobResult& jobResult : arrResult )
     {
         pool.submit( sw::make_unique<PoolTestJob>( jobResult ) );
@@ -369,7 +369,7 @@ SW_TEST_CASE( SQLConnectionPoolTest, RefusedJobWakesAWaitingThread )
     atomic<bool> bWoke{ false };
     sw::thread   waiter{ ThreadTestAccess::getKey(), "TestWorker", [&pool, &bWoke]()
     {
-        (void)pool.waitCompletions( Deadline::after( SystemMonotonicClock::get(), Duration::fromSeconds( 20 ) ) );
+        (void)pool.waitCompletions( Deadline::after( ClockReference::realTime(), Duration::fromSeconds( 20 ) ) );
         bWoke.store( true );
     } };
     SW_REQUIRE_TRUE( test::waitUntil( [&pool]()

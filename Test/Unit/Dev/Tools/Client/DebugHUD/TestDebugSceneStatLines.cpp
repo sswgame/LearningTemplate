@@ -62,7 +62,7 @@ namespace
     sw::shared_ptr<sw::Material> makeReadyMaterial()
     {
         sw::shared_ptr<sw::Material> material = sw::Material::create();
-        SW_EXPECT_TRUE( material->loadFromDetachedText( "<MaterialDef formatVersion=\"0\" name=\"StatWall\" shaderPath=\"engine/shaders/forward_lit.hlsl\" surfaceModel=\"Lit\"/>" ) );
+        SW_EXPECT_TRUE( material->loadFromDetachedText( "<MaterialDef formatVersion=\"0\" name=\"StatWall\" shaderPath=\"engine/shaders/surface/forward_lit.hlsl\" surfaceModel=\"Lit\"/>" ) );
         material->setInitState( sw::AsyncLoadState::Ready );
         return material;
     }
@@ -83,8 +83,8 @@ namespace
 #endif
 } // namespace
 
-/** @brief [DebugStats] 광원 수 · 그림자를 내는 광원 수와 이름에 `Shadow` 가 든 패스의 드로우 합 */
-SW_TEST_CASE( DebugStats, LightLines )
+/** @brief [DebugSceneStatLinesTest] 광원 수 · 그림자를 내는 광원 수와 이름에 `Shadow` 가 든 패스의 드로우 합 */
+SW_TEST_CASE( DebugSceneStatLinesTest, LightLines )
 {
     sw::GameObjectManager manager;
     sw::GameObject* const pObject = manager.createGameObject( sw::hashed_string( "Lamp" ) );
@@ -94,8 +94,8 @@ SW_TEST_CASE( DebugStats, LightLines )
     SW_REQUIRE_NOT_NULL( pPoint );
     SW_REQUIRE_NOT_NULL( pSpot );
     SW_REQUIRE_NOT_NULL( pObject->addComponent<sw::RectLightComponent>() );
-    pPoint->setCastShadow( true );
-    pSpot->setCastShadow( false );
+    pPoint->setCastShadows( true );
+    pSpot->setCastShadows( false );
     manager.mergePendingAdds();
 
     sw::RenderFrameStats stats;
@@ -104,15 +104,17 @@ SW_TEST_CASE( DebugStats, LightLines )
         sw::RenderPassStats{  "CSMShadow",  6, 60},
         sw::RenderPassStats{    "GBuffer", 10, 90}
     };
+    stats._shadowViewCount = 7;
     sw::DebugHUDSectionWriter writer{ sw::SceneIterationTestAccess::getKey() };
     sw::DebugSceneStatLines::writeLights( writer, manager, &stats );
+    SW_EXPECT_EQUAL( sw::string( "7" ), readValue( writer, "shadow views" ) );
     SW_EXPECT_EQUAL( sw::string( "3" ), readValue( writer, "lights" ) );
     SW_EXPECT_EQUAL( sw::string( "1" ), readValue( writer, "shadow casting lights" ) );
     SW_EXPECT_EQUAL( sw::string( "2 (10 draws)" ), readValue( writer, "shadow passes" ) );
 }
 
-/** @brief [DebugStats] 재생 중인 효과 · 방출기 · CPU 입자 수 */
-SW_TEST_CASE( DebugStats, ParticleLines )
+/** @brief [DebugSceneStatLinesTest] 재생 중인 효과 · 방출기 · CPU 입자 수 */
+SW_TEST_CASE( DebugSceneStatLinesTest, ParticleLines )
 {
     sw::GlobalVariableInfo* const pScale = sw::engine::getSubsystem<sw::GlobalVariableManager>().findVariable( "gv_effectsSpawnScale" );
     SW_REQUIRE_NOT_NULL( pScale );
@@ -153,8 +155,8 @@ SW_TEST_CASE( DebugStats, ParticleLines )
     SW_EXPECT_EQUAL( sw::string( particleText.view() ), readValue( writer, "CPU particles" ) );
 }
 
-/** @brief [DebugStats] 네트워크 대역 · 복제 셈과 세션이 없을 때 */
-SW_TEST_CASE( DebugStats, NetworkLines )
+/** @brief [DebugSceneStatLinesTest] 네트워크 대역 · 복제 셈과 세션이 없을 때 */
+SW_TEST_CASE( DebugSceneStatLinesTest, NetworkLines )
 {
     sw::NetStatsReport report;
     report._connectionCount        = 2;
@@ -175,8 +177,8 @@ SW_TEST_CASE( DebugStats, NetworkLines )
     SW_EXPECT_EQUAL( sw::string( "off" ), readValue( writer, "network" ) );
 }
 
-/** @brief [DebugStats] 보이스 · 이벤트 인스턴스 · 버린 이벤트와 오디오가 없을 때 */
-SW_TEST_CASE( DebugStats, AudioLines )
+/** @brief [DebugSceneStatLinesTest] 보이스 · 이벤트 인스턴스 · 버린 이벤트와 오디오가 없을 때 */
+SW_TEST_CASE( DebugSceneStatLinesTest, AudioLines )
 {
     sw::AudioEngineStats stats{};
     stats._voiceCount        = 5;
@@ -195,20 +197,20 @@ SW_TEST_CASE( DebugStats, AudioLines )
     SW_EXPECT_EQUAL( sw::string( "none" ), readValue( writer, "service" ) );
 }
 
-/** @brief [DebugStats] 직전 프레임의 생성 수와 일괄 틱 시간이 긴 타입부터 상한까지 */
-SW_TEST_CASE( DebugStats, TickCostLines )
+/** @brief [DebugSceneStatLinesTest] 직전 프레임의 생성 수와 일괄 틱 시간이 긴 타입부터 상한까지 */
+SW_TEST_CASE( DebugSceneStatLinesTest, TickCostLines )
 {
     sw::FrameProfilerSubsystem                profiler;
     const sw::vector<sw::DebugSceneTypeCount> listType{
-        sw::DebugSceneTypeCount{sw::hashed_string( "FastType" ), 1},
-        sw::DebugSceneTypeCount{sw::hashed_string( "SlowType" ), 4}
+        sw::DebugSceneTypeCount{sw::hashed_string( "FastType" ), 1, 1},
+        sw::DebugSceneTypeCount{sw::hashed_string( "SlowType" ), 5, 4}
     };
     sw::DebugHUDSectionWriter writer{ sw::SceneIterationTestAccess::getKey() };
     sw::DebugSceneStatLines::writeTickCost( writer, profiler, listType, 2 );
     SW_EXPECT_EQUAL( sw::string( "off (profile.trace on)" ), readValue( writer, "profiler" ) );
 
     profiler.enableForProcess();
-    profiler.addCount( profiler.registerScope( "Scene.ObjectsSpawned" ), 3 );
+    profiler.addCount( profiler.registerScope( sw::ProfileKey::kObjectsSpawned.c_str() ), 3 );
     profiler.addSample( profiler.registerScope( "GT.Scene.tickBatch.FastType" ), 500000 );
     profiler.addSample( profiler.registerScope( "GT.Scene.tickBatch.SlowType" ), 2000000 );
     profiler.endFrame();
@@ -219,10 +221,15 @@ SW_TEST_CASE( DebugStats, TickCostLines )
     SW_EXPECT_EQUAL( sw::string( "0" ), readValue( writer, "destroyed last frame" ) );
     SW_EXPECT_EQUAL( sw::string( "2.000 ms (4)" ), readValue( writer, "tick SlowType" ) );
     SW_EXPECT_EQUAL( sw::string( "(missing)" ), readValue( writer, "tick FastType" ) ); // 상한 1
+
+    writer.reset();
+    writer.showAllLines();
+    sw::DebugSceneStatLines::writeTickCost( writer, profiler, listType, 1 );
+    SW_EXPECT_EQUAL( sw::string( "0.500 ms (1)" ), readValue( writer, "tick FastType" ) );
 }
 
-/** @brief [DebugStats] 강체 · 컴포넌트 수와 깨움 · 잠듦 감시 값 */
-SW_TEST_CASE( DebugStats, PhysicsLines )
+/** @brief [DebugSceneStatLinesTest] 강체 · 컴포넌트 수와 깨움 · 잠듦 감시 값 */
+SW_TEST_CASE( DebugSceneStatLinesTest, PhysicsLines )
 {
     sw::GameObjectManager manager;
     SW_REQUIRE_NOT_NULL( sw::test::PhysicsTestBodies::addBox( manager, "Floor", sw::float3{ 0.0f, -1.0f, 0.0f }, sw::float3{ 5.0f, 0.5f, 5.0f }, sw::PhysicsBodyType::Static ) );
@@ -256,8 +263,8 @@ SW_TEST_CASE( DebugStats, PhysicsLines )
 }
 
 #if defined( SW_DO_CHECKS )
-/** @brief [DebugStats] 레벨마다 드로우는 서로 다른 배치 키의 수, 삼각형은 합 */
-SW_TEST_CASE( DebugStats, LevelDrawCostGroupsByBatchKey )
+/** @brief [DebugSceneStatLinesTest] 레벨마다 드로우는 서로 다른 배치 키의 수, 삼각형은 합 */
+SW_TEST_CASE( DebugSceneStatLinesTest, LevelDrawCostGroupsByBatchKey )
 {
     const sw::vector<sw::SceneDrawRecord> listDraw{
         sw::SceneDrawRecord{1, 7, 12},
@@ -275,13 +282,13 @@ SW_TEST_CASE( DebugStats, LevelDrawCostGroupsByBatchKey )
     SW_EXPECT_EQUAL( 0u, listCost[2]._drawCount );
 }
 
-/** @brief [DebugStats] 같은 메시 · 머티리얼은 한 드로우로, 다른 머티리얼은 따로 세고 숨긴 메시는 뺀다 */
-SW_TEST_CASE( DebugStats, LevelLinesCountRendererDraws )
+/** @brief [DebugSceneStatLinesTest] 같은 메시 · 머티리얼은 한 드로우로, 다른 머티리얼은 따로 세고 숨긴 메시는 뺀다 */
+SW_TEST_CASE( DebugSceneStatLinesTest, LevelLinesCountRendererDraws )
 {
     sw::Scene                    scene{ "DebugStats" };
     sw::GameObjectManager* const pManager = scene.getObjectManager();
     SW_REQUIRE_NOT_NULL( pManager );
-    const sw::shared_ptr<sw::Mesh>     pCube  = sw::PrimitiveMeshBuilder::createUnitCube();
+    const sw::shared_ptr<sw::Mesh>     pCube  = sw::PrimitiveMeshBuilder::createBuiltinCube();
     const sw::shared_ptr<sw::Material> pFirst = makeReadyMaterial();
     const sw::shared_ptr<sw::Material> pOther = makeReadyMaterial();
     SW_REQUIRE_TRUE( addCube( *pManager, "A", pCube, pFirst.get(), true ) );
@@ -295,6 +302,7 @@ SW_TEST_CASE( DebugStats, LevelLinesCountRendererDraws )
     SW_EXPECT_EQUAL( sw::string( "2" ), readValue( writer, "persistent draws" ) );
     SW_EXPECT_EQUAL( sw::string( "36" ), readValue( writer, "persistent triangles" ) );
     SW_EXPECT_EQUAL( sw::string( "0" ), readValue( writer, "persistent validation errors" ) );
+    SW_EXPECT_EQUAL( sw::string( "0" ), readValue( writer, "persistent texture KiB" ) ); // 텍스처 프로퍼티가 없는 머티리얼
 }
 #endif
 

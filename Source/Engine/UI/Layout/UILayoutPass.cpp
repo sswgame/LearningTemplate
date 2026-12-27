@@ -71,10 +71,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     uint32 UILayoutPass::update( WidgetTree& tree, const UILayoutContext& context )
     {
         ++tree._layoutSerial;
@@ -129,7 +126,7 @@ namespace sw
         const bool bInsetsChanged = tree._layoutSafeInsets != context._safeInsets;
         tree._layoutSafeInsets    = context._safeInsets;
         const bool bRootPending   = bInsetsChanged || pRoot->_layoutSerial == 0 || pRoot->_lastSlotSize != context._viewportSize ||
-                                  ( pRoot->_dirtyFlags & UILayoutPassInternal::kClearBits ) != 0;
+                                    ( pRoot->_dirtyFlags & UILayoutPassInternal::kClearBits ) != 0;
         if ( bRootPending )
             layoutTreeRoot( *pRoot, context );
 

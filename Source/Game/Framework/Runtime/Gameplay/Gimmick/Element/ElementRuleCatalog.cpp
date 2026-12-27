@@ -6,7 +6,6 @@
 #include "Core/Base/Constants.h"
 #include "Core/Base/ReadResult.h"
 #include "Core/Math/MathUtil.h"
-#include "Core/String/StringUtil.h"
 
 #include "Engine/Data/Content/AssetID.h"
 #include "Engine/Data/Content/AssetTypeRegistry.h"
@@ -33,13 +32,10 @@ namespace sw
     /** 격자가 옛 테이블을 가리키므로 제자리에서 바꾸지 않고 떼어 낸다. 스키마 테스트와 카탈로그 편집기도 이 정의로 파일을 읽는다. */
     SW_MODULE_SHARED_ASSET_CACHE( ElementRules, ElementRuleCatalog, SW_GAME_API,
                                   ElementRuleCatalog::kAssetType.withLoader( AssetTypeLoader::of<ElementRuleCatalog>( MemoryTag::Game ) ) );
-} // namespace sw
 
-namespace sw
-{
     optional<int32> ElementMaterialDef::getParam( const hashed_string& name ) const
     {
-        const Param* pParam = VectorUtil::findBy<&Param::_name>( _listParam, name );
+        const ElementMaterialParam* pParam = VectorUtil::findBy<&ElementMaterialParam::_name>( _listParam, name );
         return pParam != nullptr ? optional<int32>{ pParam->_value } : nullopt;
     }
 
@@ -79,20 +75,6 @@ namespace sw
         }
         _listMaterial.push_back( material );
         return static_cast<int32>( _listMaterial.size() ) - 1;
-    }
-
-    void ElementRuleCatalog::setMaterialParam( int32 material, const hashed_string& name, int32 value )
-    {
-        if ( VectorUtil::isValidIndex( _listMaterial, material ) == false )
-            return;
-        vector<ElementMaterialDef::Param>& listParam = _listMaterial[static_cast<size_t>( material )]._listParam;
-        ElementMaterialDef::Param*         pParam    = VectorUtil::findBy<&ElementMaterialDef::Param::_name>( listParam, name );
-        if ( pParam == nullptr )
-        {
-            pParam        = &listParam.emplace_back();
-            pParam->_name = name;
-        }
-        pParam->_value = value;
     }
 
     optional<int32> ElementRuleCatalog::addStatus( const hashed_string& id, ElementStatusKind kind, int32 steps )
@@ -282,31 +264,14 @@ namespace sw
 
     bool ElementRuleCatalog::loadMaterial( const XMLNode& child, ValidationContext& context )
     {
-        bool bValid = true;
-
-        vector<hashed_string> listFlag;
-        StringUtil::forEachToken( child.getAttributeText( "flags" ), XMLReadUtil::kListSeparators, [&listFlag]( string_view token )
-        { listFlag.push_back( hashed_string( token ) ); } );
-        const optional<int32> material = addMaterial( hashed_string( child.getAttributeText( "id" ) ), listFlag );
+        auto [params, bValid]          = XMLFields::readProperties<ElementMaterialParams>( child, context );
+        const optional<int32> material = addMaterial( params._id, params._flags );
         if ( material.has_value() == false )
         {
-            context.addWarning( "ElementRuleCatalog.MaterialIdDuplicateNames", "<Material id=\"%#\"> is a duplicate or names an undeclared flag", child.getAttributeText( "id" ) );
-            bValid = false;
+            context.addWarning( "ElementRuleCatalog.MaterialIdDuplicateNames", "<Material id=\"%#\"> is a duplicate or names an undeclared flag", params._id.c_str() );
             return false;
         }
-        for ( XMLAttribute attribute = child.getFirstAttribute(); attribute; attribute = attribute.getNext() )
-        {
-            const bool bReserved = attribute.isNamed( "id" ) || attribute.isNamed( "flags" );
-            if ( bReserved )
-                continue;
-            int32 value{ 0 };
-            if ( XMLReadUtil::readAttribute( child, attribute.getName(), Requirement::Required, context, value ) == false )
-            {
-                bValid = false;
-                continue;
-            }
-            setMaterialParam( *material, hashed_string( attribute.getName() ), value );
-        }
+        _listMaterial[static_cast<size_t>( *material )]._listParam = std::move( params._listParam );
         return bValid;
     }
 

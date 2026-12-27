@@ -28,12 +28,9 @@ namespace sw::editor
         LogRow,     ///< 콘솔 로그 행(id 는 행 번호)
         Property,   ///< 속성 행(id 는 속성 경로 해시)
         CurveKey,   ///< 커브 키(id 는 키 번호)
-        Count
+        Count,
     };
-} // namespace sw::editor
 
-namespace sw::editor
-{
     /**
      * @struct EditorCommandTarget
      * @brief 명령 하나가 실행될 때 받는 대상입니다. 값으로 들고 다녀도 된다 — 포인터가 아니라 id 라 프레임을 넘겨도 낡은 주소를 가리키지 않는다.

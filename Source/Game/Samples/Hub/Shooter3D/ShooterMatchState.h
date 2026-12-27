@@ -12,7 +12,7 @@
 namespace sw
 {
     /** @brief 저장한 사람 하나입니다. */
-    struct ShooterMatchSeat
+    struct ShooterMatchPlayerSlot
     {
         uint64  _accountID{ 0 };
         uint64  _matchID{ 0 }; ///< 저장할 때 명단의 경기다. 다시 앉을 때 다른 경기면 버린다
@@ -23,26 +23,20 @@ namespace sw
         uint8   _bScoreReported{ SW_FALSE };
         uint8   _bOut{ SW_FALSE };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 저장 바이트의 형식입니다. */
     struct ShooterMatchState
     {
         static constexpr uint8 kVersion = 0;
 
-        vector<ShooterMatchSeat> _listSeat{};
+        vector<ShooterMatchPlayerSlot> _listSeat{};
 
         /** @brief 바이트로 씁니다(@p outBytes 를 비우고 채운다). */
         void encode( vector<uint8>& outBytes ) const;
         /** @brief 바이트를 읽습니다. 형식 판이 다르거나, 자리 수가 @p maxSeatCount 를 넘거나, 잘렸거나, 유한하지 않은 수가 있으면 false 이고 비웁니다. */
         [[nodiscard]] bool decode( const vector<uint8>& bytes, uint32 maxSeatCount );
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 서버 넷 폰이 드는 저장 · 복구의 진행 상태입니다. */
     struct ShooterMatchSaveState
     {

@@ -1,0 +1,102 @@
+<Scene formatVersion="0" name="Aircraft">
+	<!-- 시나리오 testbed/aircraft 무대. 긴 활주로 위의 고정익(Plane)과 회전익(Helicopter). 둘 다 조종자가 없으면 가만히 있고, 시나리오의 Intent 가 쥔다. -->
+	<SceneSettings _bStreaming="false" _unloadMargin="0" _maxCellLoadsPerFrame="0" _addToWorldBudgetMicroseconds="0">
+		<_cellGrid _cellSize="0" _loadingRadius="0" />
+	</SceneSettings>
+	<gameObjects>
+		<node id="1" name="GameCamera">
+			<GameObject _schemaVersion="0" _name="GameCamera" _bActive="true">
+				<_listComponent>
+					<CameraComponent _localID="17709685451340727998" _localPosition="0,25,-45" _localRotation="0.4,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _fovY="51.5662" _nearZ="0.1" _farZ="1000" _orthoHeight="10" _priority="10" _role="Game" _bOrthographic="false" />
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="2" name="Sun">
+			<GameObject _schemaVersion="0" _name="Sun" _bActive="true">
+				<_listComponent>
+					<DirectionalLightComponent _localID="51927904365891271" _localPosition="0,10,0" _localRotation="0.356582,-2.138715,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _color="1,0.95,0.85,1" _intensity="1.2" _ambient="0.5" _shadowExtent="30" _shadowDistance="60" _bCastShadow="false" />
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="3" name="Ground">
+			<GameObject _schemaVersion="0" _name="Ground" _bActive="true">
+				<_listComponent>
+					<RigidBodyComponent _localID="7198733165449302788" _localPosition="0,-0.5,400" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _bodyType="Static" _layer="Default" _material="Default" _mass="0">
+						<_listShape>
+							<PhysicsShapeDesc3D _type="Box" _halfExtents="60,0.5,600" _radius="0.5" _halfHeight="0.5" _localPosition="0,0,0" _localRotation="0,0,0" _material="Default">
+								<_listPoint />
+								<_listIndex />
+							</PhysicsShapeDesc3D>
+						</_listShape>
+					</RigidBodyComponent>
+					<MeshComponent _localID="163493842152903304" _localPosition="0,0.5,0" _localRotation="0,0,0" _localScale="120,1,1200" _attachOwner="None" _attachComponent="#63e709ac676dd304" _meshID="Plane" _materialPath="guid:51749176fa5a59f663092304d160221f" _boundsRadius="700" />
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="4" name="Plane">
+			<GameObject _schemaVersion="0" _name="Plane" _bActive="true">
+				<_listComponent>
+					<RigidBodyComponent _localID="7198733165449302788" _localPosition="0,0.6,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _bodyType="Dynamic" _layer="Default" _material="Default" _mass="1000" _linearDamping="0">
+						<_listShape>
+							<PhysicsShapeDesc3D _type="Box" _halfExtents="0.6,0.5,2.5" _radius="0.5" _halfHeight="0.5" _localPosition="0,0,0" _localRotation="0,0,0" _material="Default">
+								<_listPoint />
+								<_listIndex />
+							</PhysicsShapeDesc3D>
+						</_listShape>
+					</RigidBodyComponent>
+					<MeshComponent _localID="163493842152903304" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="1.2,1,5" _attachOwner="None" _attachComponent="#63e709ac676dd304" _meshID="Cube" _materialPath="guid:8c9750760f544d393d0405c50debad00" _boundsRadius="3" />
+					<PawnComponent _localID="11149290121538025405" _upAction="Aircraft.Lift" _maxPitch="80.21409" _bLockMouse="false">
+						<_listAnalog>
+							<item>Aircraft.Rudder</item>
+						</_listAnalog>
+						<_listInputLayer>
+							<item>Movement</item>
+							<item>Aircraft</item>
+						</_listInputLayer>
+					</PawnComponent>
+					<VehicleSeatComponent _localID="4011" _seatOffset="0,0.6,0.5" _exitOffset="-2,0,0" />
+					<AircraftComponent _localID="4001" _rudderAnalog="Aircraft.Rudder">
+						<_flight _kind="FixedWing" _thrust="14">
+							<_aero lift="0.025" />
+						</_flight>
+					</AircraftComponent>
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="5" name="PlaneWing">
+			<GameObject _schemaVersion="0" _name="PlaneWing" _bActive="true">
+				<_listComponent>
+					<MeshComponent _localID="163493842152903304" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="8,0.15,1" _attachOwner="Plane" _attachOwnerID="4" _attachComponent="#63e709ac676dd304" _meshID="Cube" _materialPath="guid:386a9fa40afcc411ebf30ea39c8adf0b" _boundsRadius="4" />
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="6" name="Helicopter">
+			<GameObject _schemaVersion="0" _name="Helicopter" _bActive="true">
+				<_listComponent>
+					<RigidBodyComponent _localID="7198733165449302788" _localPosition="15,0.9,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _bodyType="Dynamic" _layer="Default" _material="Default" _mass="1500" _linearDamping="0">
+						<_listShape>
+							<PhysicsShapeDesc3D _type="Box" _halfExtents="0.8,0.8,1.8" _radius="0.5" _halfHeight="0.5" _localPosition="0,0,0" _localRotation="0,0,0" _material="Default">
+								<_listPoint />
+								<_listIndex />
+							</PhysicsShapeDesc3D>
+						</_listShape>
+					</RigidBodyComponent>
+					<MeshComponent _localID="163493842152903304" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="1.6,1.6,3.6" _attachOwner="None" _attachComponent="#63e709ac676dd304" _meshID="Cube" _materialPath="guid:8c9750760f544d393d0405c50debad00" _boundsRadius="3" />
+					<PawnComponent _localID="11149290121538025405" _upAction="Aircraft.Lift" _maxPitch="80.21409" _bLockMouse="false">
+						<_listAnalog>
+							<item>Aircraft.Rudder</item>
+						</_listAnalog>
+						<_listInputLayer>
+							<item>Movement</item>
+							<item>Aircraft</item>
+						</_listInputLayer>
+					</PawnComponent>
+					<VehicleSeatComponent _localID="4012" _seatOffset="0,0.4,0.8" _exitOffset="-2.5,0,0" />
+					<AircraftComponent _localID="4002" _rudderAnalog="Aircraft.Rudder">
+						<_flight _kind="Rotorcraft" />
+					</AircraftComponent>
+				</_listComponent>
+			</GameObject>
+		</node>
+	</gameObjects>
+</Scene>

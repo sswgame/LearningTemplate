@@ -17,7 +17,7 @@ namespace sw
 {
     class RTSCatalog;
     struct SkirmishMap;
-    struct TileMapXMLData;
+    struct TileMapData;
 } // namespace sw
 
 namespace sw::editor
@@ -26,9 +26,9 @@ namespace sw::editor
     enum class RTSMapTool : uint8
     {
         Place = 0, ///< 고른 유닛을 놓는다
-        Erase,     ///< 그 칸의 배치를 지운다
+        Remove,    ///< 그 칸의 배치를 지운다
         Start,     ///< 고른 주인의 시작 지점을 옮긴다
-        Count
+        Count,
     };
 
     /** @brief 편집 한 번의 결과입니다. `Ok` 만 지도를 바꿉니다. */
@@ -42,7 +42,7 @@ namespace sw::editor
         Occupied,     ///< 다른 배치와 겹친다
         NoResource,   ///< 추출기를 놓을 간헐천이 없다
         NoCoast,      ///< 해상 유닛을 뽑는 건물이 물가가 아니다
-        Nothing       ///< 바꿀 것이 없다
+        Nothing,      ///< 바꿀 것이 없다
     };
 
     /** @brief 지도 칸 하나에 그릴 것입니다. `Player` 는 주인 번호를 더한 값이다. */
@@ -52,7 +52,7 @@ namespace sw::editor
         Cliff,
         Water,
         Resource,
-        Player
+        Player,
     };
 
     /** @brief View 가 그리는 값입니다. 교전 지도를 읽지 못하면 `_width` 가 0 입니다. */
@@ -67,10 +67,7 @@ namespace sw::editor
         int32          _owner{ 0 };
         RTSMapTool     _tool{ RTSMapTool::Place };
     };
-} // namespace sw::editor
 
-namespace sw::editor
-{
     /**
      * @class RTSMapViewModel
      * @brief `SkirmishMap` 의 배치 · 시작 지점을 칸 단위로 고칩니다. 지형은 타일맵의 `cliff` · `water` 층이라 Tile Map 창이 칠한다.
@@ -82,7 +79,7 @@ namespace sw::editor
         ~RTSMapViewModel();
 
         /** @brief 지금 붓을 @p cell 에 적용합니다. 바꾸지 않았으면 `Ok` 가 아닌 까닭입니다. */
-        [[nodiscard]] RTSMapEditResult apply( SkirmishMap& map, const RTSCatalog& catalog, const TileMapXMLData& tileMap, const int2& cell ) const;
+        [[nodiscard]] RTSMapEditResult apply( SkirmishMap& map, const RTSCatalog& catalog, const TileMapData& tileMap, const int2& cell ) const;
 
         /** @brief 열린 씬의 교전 지도를 @p outState 에 담습니다. 유닛을 아직 고르지 않았으면 카탈로그의 첫 유닛을 고른다. */
         void gather( RTSMapViewState& outState );
@@ -96,7 +93,7 @@ namespace sw::editor
         void setOwner( int32 owner ) { _owner = owner; }
 
     private:
-        [[nodiscard]] RTSMapEditResult place( SkirmishMap& map, const RTSCatalog& catalog, const TileMapXMLData& tileMap, const int2& cell ) const;
+        [[nodiscard]] RTSMapEditResult place( SkirmishMap& map, const RTSCatalog& catalog, const TileMapData& tileMap, const int2& cell ) const;
         /** @brief 씬이 적은 카탈로그 · 타일맵을 읽어 둡니다(경로와 타일맵 폴더가 그대로면 다시 읽지 않는다). 읽지 못하면 false 입니다. */
         [[nodiscard]] bool refreshAssets( string_view catalogPath, string_view tileMapPath );
         void               watchTileMapFolder();
@@ -104,7 +101,7 @@ namespace sw::editor
 
     private:
         SharedAssetRef<RTSCatalog> _catalog; ///< 다시 읽히면 새 판을 본다
-        unique_ptr<TileMapXMLData> _pTileMap;
+        unique_ptr<TileMapData>    _pTileMap;
         string                     _catalogPath;
         string                     _tileMapPath;
         hashed_string              _unitID; ///< 놓을 유닛

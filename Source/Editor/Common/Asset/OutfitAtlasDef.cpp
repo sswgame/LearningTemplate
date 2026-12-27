@@ -35,7 +35,7 @@ namespace sw::editor
 {
     namespace
     {
-        struct OutfitAtlasBakerInternal
+        struct OutfitAtlasDefInternal
         {
             static OutfitAtlasMapDef readMap( const XMLNode& node, CharacterDataReader& reader )
             {
@@ -76,7 +76,7 @@ namespace sw::editor
             }
 
             /** @brief 맵 이름이 옆 폴더의 파일 이름 하나로 쓸 수 있는 글이면 true 입니다(영숫자 · `_` · `-`). 구분자 · `.` 이 들면 파일이 옆 폴더 밖이나 하위 폴더로 간다. */
-            static bool isMapFileName( string_view name )
+            static bool isValidMapName( string_view name )
             {
                 if ( name.empty() )
                     return false;
@@ -113,7 +113,7 @@ namespace sw::editor
                 for ( size_t mapIndex = 0; mapIndex < def._listMap.size(); ++mapIndex )
                 {
                     const OutfitAtlasMapDef& map = def._listMap[mapIndex];
-                    if ( isMapFileName( map._name.c_str() ) == false )
+                    if ( isValidMapName( map._name.c_str() ) == false )
                         reader.addError( "Outfit.MapNameInvalid", "맵 이름 '%#' 은 영숫자 · '_' · '-' 로만 적습니다(옆 폴더의 파일 이름이 된다)", map._name.c_str() );
                     for ( size_t otherIndex = 0; otherIndex < mapIndex; ++otherIndex )
                     {
@@ -320,7 +320,7 @@ namespace sw::editor
                                                   const vector<vector<RawImageData>>& listMapImage, const vector<OutfitAtlasRect>& listRect, const MeshMergeResult& merged, const AbsolutePath& meshFile,
                                                   OutfitAtlasBakeResult& outResult )
             {
-                AssetWriter writer;
+                AssetWriter writer{ AssetWriteBaseline::None };
                 for ( size_t mapIndex = 0; mapIndex < def._listMap.size(); ++mapIndex )
                 {
                     const OutfitAtlasMapDef& map  = def._listMap[mapIndex];
@@ -339,7 +339,7 @@ namespace sw::editor
                         // 변형이 먼저다 — BC 본 굽기(`importTextureImage`)가 이미지에 스위즐을 얹는다.
                         const AbsolutePath variantFile = FileUtil::toDiskPath( TextureFormatFamily::makeVariantPath( textureFile.str(), family._suffix ) );
                         const bool         bVariant    = saveFile( writer, variantFile, "texture variant", [&]( const AbsolutePath& writable )
-                                   { return FileUtil::ensureParentFolderExists( writable ).has_value() && TextureImporter::cookTextureVariantImage( image, meshFile, writable, rule, family ); } );
+                        { return FileUtil::ensureParentFolderExists( writable ).has_value() && TextureImporter::cookTextureVariantImage( image, meshFile, writable, rule, family ); } );
                         if ( bVariant == false )
                             return false;
                     }
@@ -384,11 +384,11 @@ namespace sw::editor
                 // 이제 옆 폴더의 것은 이번에 쓰는 것뿐이다 — 되돌리기가 그것을 지운다(죽은 뒤 기동의 되돌리기도).
                 bReady            = bReady && transaction.recordFill( meshFile.removeExtension(), {} );
                 const bool bWrote = bReady && writeFiles( textureConfig, listCookFamily, def, atlasSize, padding, listMapImage, listRect, merged, meshFile, outResult );
-                return transaction.finish( bWrote ) == EditorFileTransaction::Finish::Committed; // 되돌리지 못한 것은 finish 가 알린다
+                return transaction.finish( bWrote ) == EditorFileTransaction::FinishResult::Committed; // 되돌리지 못한 것은 finish 가 알린다
             }
 
             /** @brief 정의의 판을 섞은 굽기 단계 값입니다. 규칙 글은 정의 글 그대로다 — 스탬프와 굽기 키가 같은 섞기에서 나온다. */
-            static BakeStageList<OutfitAtlasDef> mixBakeStage( string_view defText, const uint64 hash ) { return BakeStageList<OutfitAtlasDef>::mixVersions( hash, defText ); }
+            static BakeStepList<OutfitAtlasDef> hashCombineBakeStep( string_view defText, const uint64 hash ) { return BakeStepList<OutfitAtlasDef>::mixVersions( hash, defText ); }
 
             /** @brief 정의 파일을 읽습니다. 못 읽으면 까닭을 남기고 false 입니다. */
             [[nodiscard]] static bool readDefFile( const AbsolutePath& defFile, string_view assetPath, string& outText, OutfitAtlasDef& outDef )
@@ -397,15 +397,15 @@ namespace sw::editor
             }
 
             /**
-             * @class OutfitAtlasRawImporter
+             * @class OutfitAtlasSourceImporter
              * @brief 아틀라스 정의가 일괄 임포트에 답하는 것들입니다.
              * @details 결과는 병합 메시와 그 옆 폴더의 맵 DDS 뿐이라 결과 목록이 정의 없이 결과 자리만으로 나온다. 정의를 지우면 일괄 임포트의 고아 거두기(`removeOrphanedResult`)가
              *          메시 · DDS · 빈 옆 폴더를 지운다. 결과 글이 경로를 적지 않아 DDC 키에 에셋 경로를 넣지 않는다(`isImportedPathEmbedded` 기본값).
              */
-            class OutfitAtlasRawImporter final : public IRawAssetImporter
+            class OutfitAtlasSourceImporter final : public IAssetSourceImporter
             {
             public:
-                OutfitAtlasRawImporter( const AssetPaths& assetPaths, const TextureImportConfig& textureConfig, const vector<TextureFormatFamily>& listCookFamily )
+                OutfitAtlasSourceImporter( const AssetPaths& assetPaths, const TextureImportConfig& textureConfig, const vector<TextureFormatFamily>& listCookFamily )
                     : _assetPaths{ assetPaths }
                     , _textureConfig{ textureConfig }
                     , _listCookFamily{ listCookFamily }
@@ -449,7 +449,7 @@ namespace sw::editor
                             if ( inputFile.has_value() == false )
                                 return 0; // 경로 풀기가 까닭을 남겼다
                             // 읽지 못한 입력을 0(없음)으로 섞으면 없던 입력과 같은 해시가 된다 — 원본을 읽지 못한 것(0)으로 돌린다.
-                            const expected<uint64> inputHash = AssetImportDigestUtil::computeFileHash( *inputFile );
+                            const expected<uint64> inputHash = AssetImportPipeline::computeFileHash( *inputFile );
                             if ( inputHash.has_value() == false )
                             {
                                 SW_LOG_ERROR_ID( "OutfitAtlasBaker.MapSourceUnreadable", "옷 아틀라스 '%#': 맵 원본 '%#' 을 읽지 못해 임포트 스탬프를 구하지 못했습니다: %#", assetPath, inputFile->str(), inputHash.error() );
@@ -459,7 +459,7 @@ namespace sw::editor
                             outInput._listFile.push_back( *inputFile );
                         }
                     }
-                    return mixBakeStage( defText, TextureImporter::mixCookFamiliesHash( hasher.finish(), _listCookFamily ) ).getHash();
+                    return hashCombineBakeStep( defText, TextureImporter::mixCookFamiliesHash( hasher.finish(), _listCookFamily ) ).getHash();
                 }
 
                 void collectImportedFiles( const AbsolutePath& importedPath, vector<AbsolutePath>& outListPath ) const override
@@ -479,7 +479,7 @@ namespace sw::editor
                     if ( readDefFile( sourcePath, assetPath, defText, def ) == false )
                         return false;
                     OutfitAtlasBakeResult result;
-                    return OutfitAtlasDef::bake( mixBakeStage( defText, 0 ).makeKey<OutfitAtlasDef>(), _assetPaths, _textureConfig, _listCookFamily, def, importedPath, result );
+                    return OutfitAtlasDef::bake( hashCombineBakeStep( defText, 0 ).makeKey<OutfitAtlasDef>(), _assetPaths, _textureConfig, _listCookFamily, def, importedPath, result );
                 }
 
             private:
@@ -502,12 +502,12 @@ namespace sw::editor
 
     bool OutfitAtlasDef::loadFromDetachedText( string_view xmlText, string_view sourceName, OutfitAtlasDef& outDef )
     {
-        return CharacterDataReader::loadStaged( CharacterDataSource::fromDetachedText( xmlText, sourceName ), "OutfitAtlas", outDef, &OutfitAtlasBakerInternal::readLoaded );
+        return CharacterDataReader::loadStaged( CharacterDataSource::loadFromDetachedText( xmlText, sourceName ), "OutfitAtlas", outDef, &OutfitAtlasDefInternal::readLoaded );
     }
 
     bool OutfitAtlasDef::loadFromAsset( const AssetID& assetID, OutfitAtlasDef& outDef )
     {
-        return CharacterDataReader::loadStaged( CharacterDataSource::fromAsset( assetID ), "OutfitAtlas", outDef, &OutfitAtlasBakerInternal::readLoaded );
+        return CharacterDataReader::loadStaged( CharacterDataSource::loadFromAsset( assetID ), "OutfitAtlas", outDef, &OutfitAtlasDefInternal::readLoaded );
     }
 
     AbsolutePath OutfitAtlasDef::makeImportedPath( const AbsolutePath& contentRoot, const AbsolutePath& defFile )
@@ -515,12 +515,12 @@ namespace sw::editor
         if ( StringUtil::endsWith( defFile.str(), kExtension ) == false )
             return {};
         // 접미사가 두 마디(`.outfitatlas.xml`)라 한 마디를 먼저 뗀다 — 경로 바꾸기는 마지막 마디만 바꾼다.
-        return AssetImportDigestUtil::makeImportedPath( contentRoot, defFile.removeExtension(), kImportFolder, MeshAssetFormat::kExtension );
+        return AssetImportPipeline::makeImportedPath( contentRoot, defFile.removeExtension(), kImportFolder, MeshAssetFormat::kExtension );
     }
 
     bool OutfitAtlasDef::isRawDefPath( string_view path )
     {
-        return StringUtil::endsWith( path, kExtension, TextCase::IgnoreCase ) && AssetImportDigestUtil::isUnderSourceFolder( path, kImportFolder );
+        return StringUtil::endsWith( path, kExtension, TextCase::IgnoreCase ) && AssetImportPipeline::isUnderSourceFolder( path, kImportFolder );
     }
 
     AbsolutePath OutfitAtlasDef::makeMapTexturePath( const AbsolutePath& meshFile, const hashed_string& mapName )
@@ -532,10 +532,10 @@ namespace sw::editor
     {
         TextureImportConfig         textureConfig{};
         vector<TextureFormatFamily> listCookFamily;
-        if ( OutfitAtlasBakerInternal::loadTextureConfig( textureConfig ) == false || TextureFormatFamily::resolveEngineCookFamilies( listCookFamily ) == false )
+        if ( OutfitAtlasDefInternal::loadTextureConfig( textureConfig ) == false || TextureFormatFamily::resolveEngineCookFamilies( listCookFamily ) == false )
             return AssetImportSummary::makeFailed( "OutfitAtlasDef: the texture import rules or the texture format table could not be read (see the log)" );
-        const OutfitAtlasBakerInternal::OutfitAtlasRawImporter importer{ assetPaths, textureConfig, listCookFamily };
-        return AssetImportDigestUtil::importAll( assetPaths.getRootFolderPath(), importer, mode, nullptr );
+        const OutfitAtlasDefInternal::OutfitAtlasSourceImporter importer{ assetPaths, textureConfig, listCookFamily };
+        return AssetImportPipeline::importAll( assetPaths.getRootFolderPath(), importer, mode, nullptr );
     }
 
     void OutfitAtlasDef::importChangedSources( AssetSourceBatch& batch )
@@ -544,17 +544,17 @@ namespace sw::editor
         TextureImportConfig                 textureConfig{};
         vector<TextureFormatFamily>         listCookFamily;
         // 엔진 설정은 프로세스 전역 칸이라 워커에서 읽는다. 없으면 굽지 않는다 — BC 본만 구우면 Android 가 말없이 BC 를 읽는다.
-        const bool bConfigRead = listEntry.empty() == false && OutfitAtlasBakerInternal::loadTextureConfig( textureConfig ) && TextureFormatFamily::resolveEngineCookFamilies( listCookFamily );
+        const bool bConfigRead = listEntry.empty() == false && OutfitAtlasDefInternal::loadTextureConfig( textureConfig ) && TextureFormatFamily::resolveEngineCookFamilies( listCookFamily );
         if ( bConfigRead == false )
             return;
-        const OutfitAtlasBakerInternal::OutfitAtlasRawImporter importer{ batch._assetPaths, textureConfig, listCookFamily };
-        AssetImportDigestUtil::importChangedSources( batch, listEntry, importer );
+        const OutfitAtlasDefInternal::OutfitAtlasSourceImporter importer{ batch._assetPaths, textureConfig, listCookFamily };
+        AssetImportPipeline::importChangedSources( batch, listEntry, importer );
     }
 
-    bool OutfitAtlasDef::bake( const BakeStageKey<OutfitAtlasDef>& /*key*/, const AssetPaths& assetPaths, const TextureImportConfig& textureConfig, const vector<TextureFormatFamily>& listCookFamily,
+    bool OutfitAtlasDef::bake( const BakeStepKey<OutfitAtlasDef>& /*key*/, const AssetPaths& assetPaths, const TextureImportConfig& textureConfig, const vector<TextureFormatFamily>& listCookFamily,
                                const OutfitAtlasDef& def, const AbsolutePath& meshFile, OutfitAtlasBakeResult& outResult )
     {
-        using Internal       = OutfitAtlasBakerInternal;
+        using Internal       = OutfitAtlasDefInternal;
         outResult            = OutfitAtlasBakeResult{};
         const bool bEmptyDef = def._listPart.empty() || def._listMap.empty();
         const bool bBadSize  = def._size <= 0 || def._padding < 0;

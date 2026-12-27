@@ -10,7 +10,11 @@
 #include "Core/Base/Macros.h"
 #include "Core/Base/StdHeaders.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Container/EnumArray.h"
 #include "Core/Container/string.h"
+#include "Core/Container/unordered_map.h"
+
+#include "Editor/Common/EditorSubsystem.h"
 
 namespace sw::editor
 {
@@ -20,13 +24,10 @@ namespace sw::editor
         Asset = 0,  ///< 에셋(id 는 에셋 id)
         GameObject, ///< 씬 오브젝트(id 는 게임 오브젝트 id)
         WidgetType, ///< UI 위젯 타입(id 는 타입 번호)
-        Count
+        Count,
     };
     static_assert( static_cast<uint32>( EditorPayloadKind::Count ) <= 32, "EditorPayloadKindSet 은 uint32 비트 하나에 종류 하나를 담는다" );
-} // namespace sw::editor
 
-namespace sw::editor
-{
     /**
      * @struct EditorDragPayload
      * @brief 끄는 것 하나입니다. 문자열 · 포인터를 담지 않는 POD 라 ImGui 페이로드 버퍼에 그대로 복사된다.
@@ -51,10 +52,25 @@ namespace sw::editor
          */
         [[nodiscard]] SW_EDITOR_API static optional<string_view> findAssetIDView( uint64 id );
     };
-} // namespace sw::editor
 
-namespace sw::editor
-{
+    /**
+     * @class EditorDragPayloadSubsystem
+     * @brief 페이로드 이름 표(종류마다 id → 이름)의 주인입니다. 쓰는 쪽은 `EditorDragPayload` 의 정적 함수다.
+     */
+    class EditorDragPayloadSubsystem final : public EditorSubsystem
+    {
+    public:
+        SW_SUBSYSTEM_NAME( "EditorDragPayloadSubsystem", MemoryTag::Editor );
+        void resetToFreshEditor() override { _arrMapName = NameTable{}; }
+
+        unordered_map<uint64, string>& getNames( EditorPayloadKind kind ) { return _arrMapName[kind]; }
+
+    private:
+        using NameTable = EnumArray<EditorPayloadKind, unordered_map<uint64, string>>;
+
+        NameTable _arrMapName{};
+    };
+
     /**
      * @struct EditorPayloadKindSet
      * @brief 받는 쪽이 받을 페이로드 종류의 집합입니다. 집합 밖 종류는 놓을 자리로 보이지도 않는다.

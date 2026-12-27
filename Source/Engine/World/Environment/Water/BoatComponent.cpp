@@ -11,6 +11,7 @@
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 #include "Engine/World/Object/GameObject/Tick/FixedStepContext.h"
 #include "Engine/World/Physics/Component/RigidBodyComponent.h"
+#include "Engine/World/Physics/Field/ForceFieldSubsystem.h"
 #include "Engine/World/Physics/IPhysicsScene.h"
 #include "Engine/World/Physics/Scene/ScenePhysicsSubsystem.h"
 #include "Engine/World/Physics/Wind/WindComponent.h"
@@ -91,6 +92,8 @@ namespace sw
 
     void BoatComponent::setAnchorDown( bool bDown )
     {
+        if ( isAnchorDown() == bDown )
+            return; // 매 프레임 같은 값을 넣는 호출자가 있다 — 닻 자리를 다시 잡으면 붙들지 못한다
         _bAnchorDown = bDown ? SW_TRUE : SW_FALSE;
         _bAnchorSet  = SW_FALSE;
     }
@@ -233,9 +236,8 @@ namespace sw
         const bool bSailOpen = _sailArea > 0.0f && _input._throttle > 0.0f;
         if ( bSailOpen && _sailEfficiency._listKey.empty() == false )
         {
-            WindSettings wind;
-            (void)WindComponent::findWind( *pManager, wind ); // 바람 컴포넌트가 없으면 식생과 같은 엔진 기본 바람이다(WindSettings)
-            const float3 windVelocity = float3::fromHorizontal( wind._direction ) * wind._speed;
+            // 천과 같은 바람이다 — 바람 컴포넌트가 없는 씬은 바람이 없어 돛은 제 속도의 맞바람만 받는다.
+            const float3 windVelocity = pManager->getSubsystem<ForceFieldSubsystem>().computeWindVelocity( bodyPosition );
             const float3 apparentWind = windVelocity - linearVelocity;
             float32      sailAngle    = 0.0f;
             if ( computeSailAngle( forward, apparentWind, sailAngle ) )

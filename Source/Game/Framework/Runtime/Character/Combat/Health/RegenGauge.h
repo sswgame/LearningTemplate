@@ -50,10 +50,7 @@ namespace sw
         PROPERTY( Min = 0, Max = 1 )
         uint8 _bOverheatMode{ SW_FALSE }; ///< 쓰면 오르고 최대에 닿으면 과열(캡슐파이터 부스트 · 총 과열)
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class RegenGauge
      * @brief 값 하나와 잠금 하나를 가진 게이지입니다. 보통형은 값이 남은 양(가득이 최대)이고, 과열형은 값이 열(0 이 식은 상태)입니다.
@@ -79,6 +76,11 @@ namespace sw
          * @details 범위 밖 값(`_max` 를 넘는 탈진 문턱 · 과열 복귀 수준 포함)은 오류를 남기고 거절하며 false 를 반환한다. 거절하면 상태는 그대로이다. 값을 조용히 맞추지 않는다.
          */
         [[nodiscard]] bool initialize( const RegenGaugeRules& settings );
+        /**
+         * @brief 상태(값 · 잠금 · 경과)를 그대로 두고 설정만 바꿉니다. 읽어 온 상태를 데이터 설정에 다시 이을 때 씁니다(`HealthStateMachine::replaceSettings` 와 같다).
+         * @details 범위 밖 설정이거나 지금 값이 새 최대를 넘으면 오류를 남기고 false 이며 설정은 그대로입니다.
+         */
+        [[nodiscard]] bool replaceSettings( const RegenGaugeRules& settings );
         /** @brief 지금 설정 그대로 처음 상태(가득 찬, 과열형은 식은)로 되돌립니다. 설정을 새로 받지 않으므로 실패하지 않습니다. */
         void reset();
 
@@ -131,7 +133,7 @@ namespace sw
          *        `writeState` 의 바이트로 상태를 바꿉니다. 바이트가 깨졌으면 false 를 반환하고 상태는 그대로입니다.
          */
         SW_DECLARE_STATE_IO();
-        /** @brief 읽기 검사입니다(값은 최대 = 설정 + 보너스 이하). 게이지를 칸으로 든 형식의 상태 읽기도 이 검사를 탄다. */
+        /** @brief 읽기 검사입니다(값은 최대 = 설정 + 보너스 이하). 게이지를 칸으로 든 형식의 상태 읽기도 이 검사를 탄다. 설정을 받은 적 없는 게이지는 통과시키고 `replaceSettings` 가 본다. */
         void validateRead( ValidationContext& context ) const;
 
     private:
@@ -157,5 +159,7 @@ namespace sw
         Countdown _overheatPenalty{};
         PROPERTY( RuntimeState, Min = 0, Max = 1 )
         uint8 _bLocked{ SW_FALSE }; ///< 탈진 · 과열 잠금
+        PROPERTY( Transient )
+        uint8 _bSettingsGiven{ SW_FALSE }; ///< 주인이 설정을 줬다. 아니면 최대를 몰라 읽기 검사를 `replaceSettings` 로 미룬다(`HealthStateMachine` 과 같다)
     };
 } // namespace sw

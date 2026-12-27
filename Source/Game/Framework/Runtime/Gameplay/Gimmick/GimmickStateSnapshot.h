@@ -41,10 +41,7 @@ namespace sw
         PROPERTY()
         GimmickState _checkpoint{}; ///< `GimmickComponent::getCheckpoint`(비었으면 잡은 체크포인트가 없다). 롤백 뒤 `restoreCheckpoint` 가 기록과 같은 자리로 간다
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 씬의 회로 상태 번들입니다. 키 오름차순으로 보관합니다. */
     REFLECT()
     struct SW_GAME_API GimmickStateSnapshot

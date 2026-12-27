@@ -34,7 +34,7 @@ namespace sw
     class AbilitySystemComponent;
     class AppearanceDatabase;
     struct InventoryRules;
-    struct ActiveGameplayEffect;
+    struct ActiveEffect;
     struct ExpandedAppearance;
     class PrefabAsset;
 
@@ -56,7 +56,7 @@ namespace sw
     public:
         REFLECT_BODY();
 
-        static constexpr FormatDesc kStateFormat{ "CEQP", 4 }; ///< 4: 가방 슬롯에 부옵션 · 강화 실패 누적. 옛 판은 읽지 않는다
+        static constexpr StateFormatDesc kStateFormat{ "CEQP" };
 
         explicit CharacterEquipmentComponent( GameObject& owner );
         ~CharacterEquipmentComponent() override;
@@ -87,24 +87,29 @@ namespace sw
          * @details 먼저 `ControlSystem::acceptCommand` 를 거친다. 리플레이를 트는 중이면 아무것도 바꾸지 않고 비어 있다(재생 중 화면은 읽기 전용).
          *          기록 중이면 명령이 리플레이에 실려 재생이 같은 틱에 같은 명령을 낸다. 버리기가 꺼낸 조각은 캐릭터 앞에 줍는 아이템(`PickupComponent::spawn`)으로 놓고,
          *          세우지 못한 조각은 가방에 돌려준다. 시작 전이면 `InvalidSlot` 입니다.
-         *          가방 · 장비를 바꾸는 공개 길은 이것과 증표를 받는 `getMutableBag` 뿐이다(언리얼 GAS 가 상태 변경을 서버 RPC 하나로 모으는 자리). 시뮬레이션 안의 주기(`IItemCollector` — 상자 · 채집 · 제작 결과)만 포트로 따로 간다.
+         *          가방 · 장비를 바꾸는 공개 길은 이것과 증표를 받는 `getMutableBag` 뿐이다(언리얼 GAS 가 상태 변경을 서버 RPC 하나로 모으는 자리). 시뮬레이션 안의 주기(`IItemCollector` — 상자 · 채집 · 제작 결과, `wearFrom`)만 따로 간다.
          *          `SetCustomization` 는 칸에 낀 인스턴스의 값을 스키마로 올린 뒤 넣고(`CustomizationSchemaDef::applyValue`), 스키마가 없거나 모르는 값이면 `Refused` 다.
          *          `PickUp` 은 이 캐릭터의 오브젝트 관리자에서 `_pickupName` 의 `PickupComponent` 를 찾아 통째로 줍는다. 없으면 `InvalidSlot`, 다 들어가지 않으면 `NoRoom` 이다.
          */
         [[nodiscard]] optional<InventoryCommandResult> applyCommand( const InventoryCommand& command );
+        /**
+         * @brief 다른 가방 @p source 의 @p item 하나를 개체 상태(부옵션 · 내구도)째 꺼내 받는 칸에 낍니다. 벗은 것은 @p source 로 돌아갑니다.
+         * @details 행동 `equipment.wear(item)` 의 몸통이다. 시뮬레이션이 낸 일이라 명령 입구(`applyCommand`)를 지나지 않는다 — 입구는 재생 중에 거절해 행동이 실패한다.
+         */
+        [[nodiscard]] bool wearFrom( Inventory& source, const hashed_string& item );
 
         /** @brief 장비입니다. 한 번도 시작하지 않았으면 오류를 남기고 멈춥니다(`isStarted` 로 먼저 본다. 끝난 뒤에는 마지막 장비가 남는다). */
         const Equipment& requireEquipment() const
         {
             if ( _equipment.has_value() == false )
-                ::sw::internal::reportContractViolation( SW_FUNCTION_SIGNATURE );
+                ::sw::internal::LowLevelReportUtil::reportContractViolation( SW_FUNCTION_SIGNATURE );
             return *_equipment;
         }
         /** @brief 가방입니다. 한 번도 시작하지 않았으면 오류를 남기고 멈춥니다(`isStarted` 로 먼저 본다. 끝난 뒤에는 마지막 가방이 남는다). */
         const Inventory& requireBag() const
         {
             if ( _bag.has_value() == false )
-                ::sw::internal::reportContractViolation( SW_FUNCTION_SIGNATURE );
+                ::sw::internal::LowLevelReportUtil::reportContractViolation( SW_FUNCTION_SIGNATURE );
             return *_bag;
         }
         /** @brief 가방에서 아이템이 든 칸 수입니다. 시작 전이면 0 입니다. */
@@ -134,6 +139,9 @@ namespace sw
         /** @brief 장비 칸 @p slot 에 낀 것의 어빌리티 칸 내용을 칸 번호 순서로 쉼표로 이어 씁니다(빈 칸은 `-`). 어빌리티 칸이 없으면 `(none)` 입니다. */
         FUNCTION( Watch = "Equipment.Sockets", Tooltip = "Socketed items of the slot named by key, comma separated ('-' for an empty socket, '(none)' without sockets)" )
         string describeWornSockets( const hashed_string& slot ) const;
+        /** @brief 낀 장비 가운데 태그 @p tag 나 그 하위 태그를 단 것의 수입니다(`Equipment::countWornTag` — 태그 수 효과 `<TagSet>` 의 단계가 보는 값). 태그 표에 없는 이름이거나 장비가 없으면 값이 없습니다. */
+        FUNCTION( Watch = "Equipment.WornTagCount", Tooltip = "Worn items carrying the tag named key or a child tag (suppressed slots excluded) - the count <TagSet> tiers read" )
+        optional<int32> findWornTagCount( string_view tag ) const;
         /** @brief 마지막 강화의 결과 이름입니다(`EnhanceResult` —한 적이 없으면 `None`). */
         FUNCTION( Watch = "Equipment.LastEnhance", Tooltip = "Outcome of the last enhancement: None, Success, Kept, Downgraded or Destroyed" )
         string describeLastEnhance() const;
@@ -147,6 +155,19 @@ namespace sw
          * @details 증표(`AcceptedGameCommand`)는 `ControlSystem` 만 만든다(라이브 `acceptCommand` · 재생 `receiveCommand`). 그래서 입구 밖에서는 가방을 바꿀 수 없다.
          */
         [[nodiscard]] Inventory* getMutableBag( const AcceptedGameCommand& /*accepted*/ ) { return findStartedBag(); }
+        /**
+         * @brief 서버 원장의 장비 개체를 가방 · 장비에 비추게 빌려 줍니다. 시작 전이면 @p mirror 를 부르지 않고 false 입니다.
+         * @details 플레이어 명령이 아니라 바깥 원본을 옮기는 것이라 명령 입구를 지나지 않는다(`Wallet` 에 원장 잔액을 덮는 것과 같다). @p mirror 는 `( Inventory&, Equipment& )` 다.
+         */
+        template <typename TMirror>
+        [[nodiscard]] bool mirrorServerItems( TMirror mirror )
+        {
+            if ( _bStarted == SW_FALSE )
+                return false;
+            mirror( *_bag, *_equipment );
+            handleEquipmentChanged();
+            return true;
+        }
         /** @brief 가방 규칙과 칸 수를 겁니다(`InventoryRulesComponent`). 내용을 바꾸는 명령이 아니라 게임 설정이라 명령 입구를 지나지 않는다. 시작 전이면 false 입니다. */
         [[nodiscard]] bool applyBagRules( const InventoryRules& rules, int32 slotCount );
         /** @brief 데이터에 적은 가방 칸 수입니다. */
@@ -158,6 +179,8 @@ namespace sw
         [[nodiscard]] ItemGrantResult receiveItem( const hashed_string& item, int32 count ) { return IItemCollector::addItemToBag( findStartedBag(), item, count ); }
         /** @brief `IItemCollector` 포트의 몸통입니다 — 조각을 개체 상태째 모두 넣거나 하나도 넣지 않습니다. */
         [[nodiscard]] ItemGrantResult receiveStack( const InventorySlot& stack ) { return IItemCollector::addStackToBag( findStartedBag(), stack ); }
+        /** @brief `IItemCollector` 포트의 몸통입니다 — 받은(주운) @p stack 과 내용이 같은 것을 가방에서 도로 뺍니다. 걸쳤으면 가방에 없어 false 입니다. */
+        [[nodiscard]] bool removeStack( const InventorySlot& stack );
         /** @brief `ICommandable` 포트의 몸통입니다 — 재생이 기록된 가방 명령을 다시 냅니다. 입구 검사(`acceptCommand`)를 거치지 않고 `runCommand` 로 간다. 읽지 못하면 알리고 건너뛴다. */
         void receiveCommand( BitReader& reader, const AcceptedGameCommand& accepted );
         /** @brief 화면(엔진 UI 소유 — 컴포넌트보다 오래 살 수 있다)이 이 컴포넌트를 약하게 빌리는 출처입니다(`WeakRef`). */
@@ -180,10 +203,10 @@ namespace sw
         void syncEquipmentEffects();
         /** @brief 착용 효과를 맞추고 남길 핸들을 @p inoutListKept 에 더합니다. 카탈로그에 없거나 무한 · 쌓지 않는 이펙트가 아니면 알리고 건너뜁니다. */
         void syncWornEffects( AbilitySystemComponent& ability, vector<ActiveEffectHandle>& inoutListKept );
-        /** @brief 낀 장비의 능력치를 어트리뷰트 모디파이어 하나(`GE_EquipmentStats`)로 맞춥니다. 값이 같으면 그대로 둡니다. */
+        /** @brief 낀 장비의 능력치를 어트리뷰트 모디파이어 하나(`_statEffectID`)로 맞춥니다. 값이 같으면 그대로 둡니다. */
         void syncStatEffect( AbilitySystemComponent& ability, vector<ActiveEffectHandle>& inoutListKept );
         /** @brief 걸어 둔 효과가 거둬졌습니다(세이브 불러오기 · 태그로 지우기) — 다음 틱에 다시 건다. */
-        void handleEffectRemoved( const ActiveGameplayEffect& effect );
+        void handleEffectRemoved( const ActiveEffect& effect );
         /** @brief 연령 기록이 바뀌었습니다 — 다음 틱에 낀 것을 다시 봅니다. */
         void handleRatingChanged();
         /** @brief 연령 규칙(`ItemDef::_contentRule`)이 꺼진 낀 장비를 벗겨 가방에 넣습니다. */
@@ -192,7 +215,7 @@ namespace sw
         [[nodiscard]] InventoryCommandResult enhanceItem( const InventoryCommand& command );
         /** @brief `Reroll` 명령의 적용입니다. 돈이 모자라면 `Refused` 이고 아무것도 바뀌지 않습니다. */
         [[nodiscard]] InventoryCommandResult rerollItem( const InventoryCommand& command );
-        /** @brief 기본 화폐 @p gold 를 냅니다(0 이하면 늘 true). 지갑이 없거나 모자라면 false 입니다. */
+        /** @brief 플레이어 지갑의 통화로 @p gold 를 냅니다(0 이하면 늘 true). 지갑이 없거나 모자라면 false 입니다. */
         [[nodiscard]] bool trySpendGold( int32 gold );
         /** @brief 오브젝트의 태그가 바뀌었습니다(`GameObjectEvents::_tagsChanged`). */
         void handleTagsChanged( const TagContainer& tags );
@@ -227,6 +250,8 @@ namespace sw
         int32 _bagSlotCount{ 16 };
         PROPERTY( Category = "Equipment", DisplayName = "Bag Max Weight", Min = 0.0, Tooltip = "Most weight the bag carries (0: no limit)" )
         float32 _bagMaxWeight{ 0.0f };
+        PROPERTY( DefaultName, Category = "Equipment", DisplayName = "Stat Effect", Tooltip = "Infinite, non-stacking AbilityCatalog effect that carries the worn stat modifiers" )
+        hashed_string _statEffectID{ "GE_EquipmentStats" }; ///< 저장한 이펙트는 카탈로그 id 로만 되살아나므로 코드에서 만든 정의를 쓰지 않는다
         PROPERTY( Category = "Equipment", DisplayName = "Pickup Prefab", Tooltip = "Prefab a dropped item is spawned as (needs a PickupComponent; give it an interaction so it can be picked up again)" )
         AssetRef<PrefabAsset> _pickupPrefab;
         PROPERTY( Transient )

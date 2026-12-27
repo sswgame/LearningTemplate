@@ -89,10 +89,7 @@ namespace sw
         }
         return bestJoint;
     }
-} // namespace sw
 
-namespace sw
-{
     bool AppearanceGeometry::isValid() const
     {
         const size_t vertexCount = _listPosition.size();
@@ -153,10 +150,7 @@ namespace sw
         _listTrianglePart.clear();
         _listMorph.clear();
     }
-} // namespace sw
 
-namespace sw
-{
     expected<int32> CharacterBoneArray::addBone( const hashed_string& name, int32 parentIndex, const float4x4& localTransform )
     {
         const int32 boneCount = static_cast<int32>( _listName.size() );
@@ -194,10 +188,7 @@ namespace sw
             _listModel[boneIndex]   = parentIndex < 0 ? _listLocal[boneIndex] : _listLocal[boneIndex] * _listModel[static_cast<size_t>( parentIndex )];
         }
     }
-} // namespace sw
 
-namespace sw
-{
     float3 CharacterGeometryUtil::makeUnitOr( const float3& value, const float3& fallback )
     {
         const float32 lengthSquared = value.getLengthSquared();
@@ -314,10 +305,7 @@ namespace sw
             normal = makeUnitOr( normal, float3::UnitY );
         }
     }
-} // namespace sw
 
-namespace sw
-{
     void AppearanceGeometry::applyMorphs( vector_reference<const BodyMorphWeight> listMorphWeight )
     {
         const uint32 vertexCount     = getVertexCount();
@@ -384,10 +372,7 @@ namespace sw
                 outGeometry._listNormal[vertex] = CharacterGeometryUtil::makeUnitOr( normal, _listNormal[vertex] );
         }
     }
-} // namespace sw
 
-namespace sw
-{
     void AppearanceGeometry::extractTriangles( const AppearanceGeometry& source, vector_reference<const uint8> listTriangleSelected, AppearanceGeometry& outGeometry,
                                                vector<uint32>* pOutListVertexRemap )
     {
@@ -622,32 +607,32 @@ namespace sw
         findBoundaryLoops( geometry, listLoop );
         const bool bHasSkin    = geometry.isSkinned();
         uint32     cappedCount = 0;
-        for ( const vector<uint32>& loop : listLoop )
+        for ( const vector<uint32>& listLoopVertex : listLoop )
         {
-            const bool bOffSeam = pVertexOnSeam != nullptr && ContainerUtil::containsIf( loop, [pVertexOnSeam]( uint32 vertex )
+            const bool bOffSeam = pVertexOnSeam != nullptr && ContainerUtil::containsIf( listLoopVertex, [pVertexOnSeam]( uint32 vertex )
             { return vertex < pVertexOnSeam->size() && ( *pVertexOnSeam )[vertex] != 0; } ) == false;
             if ( bOffSeam )
                 continue;
             ++cappedCount;
             float3 center = float3::Zero;
-            for ( const uint32 vertex : loop )
+            for ( const uint32 vertex : listLoopVertex )
             {
                 center += geometry._listPosition[vertex];
             }
-            center *= 1.0f / static_cast<float32>( loop.size() );
+            center *= 1.0f / static_cast<float32>( listLoopVertex.size() );
             // 뉴웰 법선이다. 경계 감음(원래 면 기준)의 반대가 캡의 바깥쪽이다.
             float3 newell = float3::Zero;
-            for ( size_t corner = 0; corner < loop.size(); ++corner )
+            for ( size_t corner = 0; corner < listLoopVertex.size(); ++corner )
             {
-                const float3& current = geometry._listPosition[loop[corner]];
-                const float3& next    = geometry._listPosition[loop[( corner + 1 ) % loop.size()]];
+                const float3& current = geometry._listPosition[listLoopVertex[corner]];
+                const float3& next    = geometry._listPosition[listLoopVertex[( corner + 1 ) % listLoopVertex.size()]];
                 newell += ( current - center ).cross( next - center );
             }
             const float3 capNormal = CharacterGeometryUtil::makeUnitOr( -newell, float3::UnitY );
-            const float3 tangent   = CharacterGeometryUtil::makeUnitOr( geometry._listPosition[loop.front()] - center, float3::UnitX );
+            const float3 tangent   = CharacterGeometryUtil::makeUnitOr( geometry._listPosition[listLoopVertex.front()] - center, float3::UnitX );
             const float3 bitangent = capNormal.cross( tangent );
             float32      radius    = 0.0f;
-            for ( const uint32 vertex : loop )
+            for ( const uint32 vertex : listLoopVertex )
             {
                 radius = MathUtil::max( radius, float3::getDistance( geometry._listPosition[vertex], center ) );
             }
@@ -657,8 +642,8 @@ namespace sw
             outCap._listNormal.push_back( capNormal );
             outCap._listUV.push_back( float2( 0.5f, 0.5f ) );
             if ( bHasSkin )
-                outCap._listSkin.push_back( geometry._listSkin[loop.front()] );
-            for ( const uint32 vertex : loop )
+                outCap._listSkin.push_back( geometry._listSkin[listLoopVertex.front()] );
+            for ( const uint32 vertex : listLoopVertex )
             {
                 const float3 offset = geometry._listPosition[vertex] - center;
                 outCap._listPosition.push_back( geometry._listPosition[vertex] );
@@ -667,7 +652,7 @@ namespace sw
                 if ( bHasSkin )
                     outCap._listSkin.push_back( geometry._listSkin[vertex] );
             }
-            const uint32 loopCount = static_cast<uint32>( loop.size() );
+            const uint32 loopCount = static_cast<uint32>( listLoopVertex.size() );
             for ( uint32 corner = 0; corner < loopCount; ++corner )
             {
                 // 경계 모서리 (a → b) 를 캡은 (b → a) 로 지나야 원래 면과 맞물려 닫힌다.

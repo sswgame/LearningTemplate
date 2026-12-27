@@ -53,10 +53,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     HTTP2Connection::HTTP2Connection( const HTTP2ConnectionDesc& settings )
         : _decoder{ HPACKDecoder::kDefaultTableSize, settings._maxHeaderListBytes }
         , _settings{ settings }
@@ -596,6 +593,6 @@ namespace sw
 
     int32 HTTP2Connection::takeResponses( vector<HTTPClientResponse>& outListResponse )
     {
-        return static_cast<int32>( _responseBuffer.moveAllTo( outListResponse ) );
+        return static_cast<int32>( _responseBuffer.takeAll( outListResponse ) );
     }
 } // namespace sw

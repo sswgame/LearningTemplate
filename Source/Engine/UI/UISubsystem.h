@@ -48,10 +48,7 @@ namespace sw
     struct TypeInfo;
     struct UILayoutContext;         ///< `makeLayoutContext` 의 반환 형식으로만 쓴다(UILayoutPass.h 를 들이면 헤더 포함 상한을 넘는다)
     enum class UIInputMode : uint8; ///< 정의는 UIInputRouter.h
-} // namespace sw
 
-namespace sw
-{
     /** @brief UI 갱신(`UISubsystem::update`)의 정해진 자리에서 도는 UI 서비스의 함수 칸입니다. 인자는 실제 프레임 시간입니다 — 정지 메뉴 아래서도 흐르며, 게임과 같이 서야 하는 서비스(자막)는 정지 여부를 따로 받습니다. */
     using UIUpdateDelegate = MulticastDelegate<void( RealSeconds unscaledDeltaTime )>;
 
@@ -103,7 +100,7 @@ namespace sw
          * @brief 입력을 연결하고 시작합니다.
          * @param inputManager 액션과 포인터를 읽는 입력입니다(테스트는 자기 것을 넘깁니다).
          * @param pFontSubsystem 텍스트 측정과 그리기가 쓰는 글꼴입니다(레이아웃부터 사용). 없으면 텍스트 위젯의 크기가 0 입니다.
-         * @param uiInputMapPath UI 액션 맵 에셋(`engine/input/ui.input.xml`)입니다. 비우면 UI 액션이 없습니다(포인터만 동작).
+         * @param uiInputMapPath UI 액션 맵 에셋(`engine/input/actions/ui.input.xml`)입니다. 비우면 UI 액션이 없습니다(포인터만 동작).
          * @return 액션 맵을 지정했는데 읽지 못하면 false 입니다.
          */
         [[nodiscard]] bool initialize( InputSubsystem& inputManager, FontSubsystem* pFontSubsystem, const AssetID& assetID = {} );
@@ -113,12 +110,12 @@ namespace sw
 
         // Subsystem — 기동 단계 `UI`. 배율 규칙 · UI 행동 맵을 못 읽으면 데이터 오류라 기동 실패다(테마 목록은 서브시스템 `UIThemes` 가 읽는다).
         /** @brief 서브시스템 이름입니다(다른 선언의 의존 칸이 이 상수를 가리킨다). */
-        SW_SUBSYSTEM_NAME( "UI" );
+        SW_SUBSYSTEM_NAME( "UI", MemoryTag::UI );
 
         SubsystemInitResult initializeSubsystem() override;
         void                shutdownSubsystem() override;
         void                resetGameInstanceState( GameInstanceBoundary boundary ) override;
-        const utf8*         findGameInstanceState() const override;
+        const utf8*         findGameInstanceStateName() const override;
         /** @brief 입력(행동 · 포인터)을 읽고 글꼴로 측정한다. UI 배율 · 글자 크기는 사용자 설정이다. */
         span<const utf8* const> getSubsystemDependencies() const override;
         SubsystemHostMask       getSubsystemHost() const override { return EngineSubsystemHost::kClient; }
@@ -141,7 +138,7 @@ namespace sw
         void completePaint();
 
         // --- 화면 스택 ---------------------------------------------------------------
-        /** @brief 화면을 해당 레이어의 맨 위에 올립니다. 활성 화면이 바뀌면 포커스를 옮깁니다(탐색 방식이면 기본 포커스). */
+        /** @brief 화면을 해당 레이어의 맨 위에 올립니다. 활성 화면이 바뀌면 포커스를 옮깁니다(탐색 방식이면 기본 포커스 — 가상 목록의 줄처럼 배치에서 생기는 위젯은 첫 배치 뒤에). */
         UIScreenHandle pushScreen( unique_ptr<UIScreen> screen );
         /** @brief 화면을 찾습니다. 없거나 이미 지웠으면 nullptr 입니다(닫는 중인 화면은 찾을 수 있습니다). */
         UIScreen* findScreen( UIScreenHandle handle ) const;
@@ -187,7 +184,7 @@ namespace sw
         /**
          * @brief @p ScreenType 화면을 만들고, 올리기 전에 @p prepare( 화면 ) 을 부릅니다 — 코드가 위젯을 짓는 화면(가방 칸 · 상품 줄)은 여기서 짓는다(언리얼 CommonUI `PushWidget` 의 올리기 전 람다 자리).
          * @details 올리는 순간 탐색 방식이면 기본 포커스가 선다 — 그때 기본 포커스 위젯이 아직 없으면 첫 위젯으로 튄다(가방이 `Slot0` 대신 `Sort`). @p prepare 가 false 면 올리지 않고 무효 핸들이다.
-         *          문서 경로 · 바인딩은 @p prepare 앞에 기록한다(짓기 오류 글이 `getDocumentPath` 를 싣는다). 올리기 전이라 @p prepare 안에서 `getUISystem` 은 nullptr 이다.
+         *          문서 경로 · 바인딩은 @p prepare 앞에 기록한다(짓기 오류 글이 `getDocumentPath` 를 싣는다). 올리기 전이라 @p prepare 안에서 `getUISubsystem` 은 nullptr 이다.
          */
         template <typename ScreenType, typename PrepareFunc>
         [[nodiscard]] UIScreenHandle openScreen( string_view documentPath, PrepareFunc&& prepare )
@@ -306,7 +303,7 @@ namespace sw
         /** @brief 입력 방식을 바꿉니다. 탐색으로 바뀌는 순간 활성 화면에 포커스가 없으면 기본 포커스로 옮깁니다. */
         void setInputMode( UIInputMode mode );
 
-        InputSubsystem* getInputManager() const;
+        InputSubsystem* getInputSubsystem() const;
         /** @brief 액션 글리프가 바뀔 때마다 오르는 번호입니다(입력 장치 종류 · 키 재배치). 글리프를 코드로 쓰는 화면이 바뀐 때만 다시 쓰려고 견줍니다. */
         uint32            getGlyphRevision() const { return _glyphRevision; }
         FontSubsystem*    getFontSubsystem() const { return _pFontSubsystem; }

@@ -1,0 +1,25 @@
+<Prefab formatVersion="0" name="ParkGuest">
+	<GameObject _schemaVersion="0" _name="ParkGuest" _bActive="true">
+		<_listComponent>
+			<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
+			               _bActive="true"
+			               _localPosition="0,0,0"
+			               _localRotation="0,0,0"
+			               _localScale="1.2,1.2,1.2"
+			               _attachOwner="None"
+			               _attachOwnerID="0"
+			               _attachComponent="None"
+			               _meshID="guid:3428df7477b8ca4a0f8ebf5867d52682"
+			               _materialPath="guid:dbd65db778768cf619dfcefae9bef66b"
+			               _boundsRadius="0.866"
+			               _gpuSpinSeed="0"
+			               _bVisible="false" />
+			<ParkGuestComponent _localID="7380074213831960577" _componentName="ParkGuestComponent"
+			                    _bActive="true"
+			                    _gameMode="0"
+			                    _guestIndex="-1"
+			                    _heightOffset="0" />
+			<MeshImpostorComponent _localID="7380074213831960578" _componentName="MeshImpostorComponent" _bActive="true" _screenSize="0.03" />
+		</_listComponent>
+	</GameObject>
+</Prefab>

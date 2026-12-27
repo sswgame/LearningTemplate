@@ -10,7 +10,7 @@
 #include "Core/Serialization/BitWriter.h"
 
 #include "Engine/Base/Module/IServerKitLocator.h"
-#include "Engine/Base/Module/ModuleSubsystemRegistrar.h"
+#include "Engine/Base/Module/ModuleSubsystemAutoRegister.h"
 #include "Engine/Data/Serialization/Layout/ReplicatedLayout.h"
 
 #include "Game/Framework/Runtime/Base/GameData/GameSettings.h"
@@ -150,7 +150,7 @@ namespace sw
         if ( _pPeers == nullptr )
             return;
         saveAll();
-        const Deadline deadline = Deadline::after( SystemMonotonicClock::get(), ServiceStore::kStopDrain );
+        const Deadline deadline = Deadline::after( ClockReference::realTime(), ServiceStore::kStopDrain );
         while ( _profiles.getPendingCount() > 0 && deadline.isExpired() == false )
         {
             if ( _profiles.waitCompletions( deadline ) == false )
@@ -244,7 +244,7 @@ namespace sw
         return _pRouter->getWorldClock().getWholeTick() + cooldownTick;
     }
 
-    void HubServerLink::reportAction( HubAvatarAgent& agent, HubActionResult result )
+    void HubServerLink::reportAction( HubPlayerController& agent, HubActionResult result )
     {
         ++_stats._actionCount;
         (void)_remoteCalls.callSession( agent._connectionID, "receiveActionResult", { ReflectedValue::make( result ), ReflectedValue::make( computeAttackReadyTick( agent._avatarID ) ) } );
@@ -289,12 +289,12 @@ namespace sw
         HubProfile profile = load._profile;
         if ( load._bFound == SW_FALSE )
             profile._position = _world.chooseAvatarStart(); // 새 계정은 빈 시작 자리에서 시작한다
-        unique_ptr<HubAvatarAgent> pAgent = make_unique<HubAvatarAgent>();
-        pAgent->_pWorld                   = &_world;
-        pAgent->_onAction                 = SW_DELEGATE_METHOD( decltype( pAgent->_onAction ), &HubServerLink::reportAction, this );
-        pAgent->_connectionID             = connectionID;
-        pAgent->_avatarID                 = _world.addAvatar( load._accountID, profile );
-        Subscription sessionTarget        = _remoteCalls.registerSessionTarget( connectionID, *HubAvatarAgent::StaticType(), pAgent.get() );
+        unique_ptr<HubPlayerController> pAgent = make_unique<HubPlayerController>();
+        pAgent->_pWorld                        = &_world;
+        pAgent->_onAction                      = SW_DELEGATE_METHOD( decltype( pAgent->_onAction ), &HubServerLink::reportAction, this );
+        pAgent->_connectionID                  = connectionID;
+        pAgent->_avatarID                      = _world.addAvatar( load._accountID, profile );
+        Subscription sessionTarget             = _remoteCalls.registerSessionTarget( connectionID, *HubPlayerController::StaticType(), pAgent.get() );
         if ( sessionTarget.isActive() == false )
         {
             _world.removeAvatar( pAgent->_avatarID );
@@ -307,7 +307,7 @@ namespace sw
                         profile._level, load._bFound != SW_FALSE ? "stored progress" : "new account" );
         sendProgress( *pAgent );
         (void)_world.consumeDirtyFlag( pAgent->_avatarID );
-        _mapAgent[connectionID] = AdmittedAgent{ std::move( pAgent ), std::move( sessionTarget ) };
+        _mapAgent[connectionID] = AdmittedPlayer{ std::move( pAgent ), std::move( sessionTarget ) };
     }
 
     int32 HubServerLink::findPendingConnection( uint64 accountID ) const
@@ -346,7 +346,7 @@ namespace sw
         _mapAgent.erase( iter );
     }
 
-    void HubServerLink::sendProgress( const HubAvatarAgent& agent )
+    void HubServerLink::sendProgress( const HubPlayerController& agent )
     {
         const HubAvatar* pAvatar = _world.findAvatar( agent._avatarID );
         if ( pAvatar == nullptr )
@@ -429,7 +429,7 @@ namespace sw
 
         unique_ptr<IHubServer> createServer( INetPeers& peers, NetMessageRouter& router, const HubRules& rules, const StreamingCellGridDef& gridDef ) override
         {
-            const expected<void> verified = HubServerKits::verify( game::findSubsystem<IServerKitLocator>() );
+            const expected<void> verified = HubServerKits::validateRequiredKits( game::findSubsystem<IServerKitLocator>() );
             if ( verified.has_value() == false )
             {
                 SW_LOG_ERROR_ID( "Hub.ServerKitMissing", "[Hub] the server was not started: %#", verified.error() );

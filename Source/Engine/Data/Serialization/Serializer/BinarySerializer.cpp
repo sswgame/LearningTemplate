@@ -118,7 +118,7 @@ namespace sw
                 return true;
             }
 
-            /** @brief 필드 하나의 페이로드를 프로퍼티에 읽어 넣습니다. 기록 타입이 다르면 이관(`tryCoercePropertyBinary`)에 기록 타입 이름을 넘긴다. */
+            /** @brief 필드 하나의 페이로드를 프로퍼티에 읽어 넣습니다. 기록 타입이 다르면 이관(`SchemaReadUtil::tryCoercePropertyBinary`)에 기록 타입 이름을 넘긴다. */
             [[nodiscard]] static FieldReadResult readTaggedPayload( const PropertyInfo& prop, void* pInstance, const uint8* pPayload, uint32 payloadSize, uint32 wireTypeHash,
                                                                     const SerializeContext& context, BinaryWireVersion wireVersion )
             {
@@ -129,7 +129,7 @@ namespace sw
                     return PropertySerializer::applyPropertyBinary( prop, MutableObjectAddress{ pInstance }, pPayload, payloadSize, context, wireVersion );
                 }
                 // 기록 타입을 모르면(지운 enum · 지운 타입) 이관이 칸 실패로 돌려준다. 프로퍼티 단위로 넘긴다(값 주소를 여기서 꺼내면 비트필드는 그 바이트 주소라 이웃 플래그까지 덮는다).
-                return tryCoercePropertyBinary( prop, MutableObjectAddress{ pInstance }, pPayload, payloadSize, context, findWireTypeName( wireTypeHash ), wireVersion );
+                return SchemaReadUtil::tryCoercePropertyBinary( prop, MutableObjectAddress{ pInstance }, pPayload, payloadSize, context, SchemaReadUtil::findWireTypeName( wireTypeHash ), wireVersion );
             }
 
             /**
@@ -149,11 +149,11 @@ namespace sw
 
             /**
              * @brief 태그 하나(태그 해시, 기록 타입 해시, 크기, 페이로드)를 읽어 인스턴스의 프로퍼티에 씁니다.
-             * @param outStop 읽기를 여기서 멈춰야 하면 true 이고 반환값이 `deserializeTagged` 의 결과입니다. false 면 다음 태그로 이어 갑니다.
+             * @param outbStop 읽기를 여기서 멈춰야 하면 true 이고 반환값이 `deserializeTagged` 의 결과입니다. false 면 다음 태그로 이어 갑니다.
              */
-            static FieldReadResult readTaggedField( TaggedReadState& state, ByteReader& reader, bool& outStop )
+            static FieldReadResult readTaggedField( TaggedReadState& state, ByteReader& reader, bool& outbStop )
             {
-                outStop                   = true;
+                outbStop                  = true;
                 const uint32 tagHash      = reader.readPod<uint32>();
                 const uint32 wireTypeHash = reader.readPod<uint32>();
                 FieldPayload payload{};
@@ -181,19 +181,19 @@ namespace sw
                     {
                         warnSkippedFieldOnce( state._typeInfo, tagHash );
                     }
-                    outStop = false;
+                    outbStop = false;
                     return FieldReadResult::Read;
                 }
 
                 state._session.markMatched( *matchedIndex );
-                return readMatchedField( state, *pTargetProp, tagHash, wireTypeHash, payload, outStop );
+                return readMatchedField( state, *pTargetProp, tagHash, wireTypeHash, payload, outbStop );
             }
 
-            /** @brief 프로퍼티가 정해진 필드 하나의 페이로드를 프로퍼티에 읽습니다(태그 스트림 · 배치 스트림 공통). @p outStop 은 `readTaggedField` 와 같다. */
+            /** @brief 프로퍼티가 정해진 필드 하나의 페이로드를 프로퍼티에 읽습니다(태그 스트림 · 배치 스트림 공통). @p outbStop 은 `readTaggedField` 와 같다. */
             static FieldReadResult readMatchedField( TaggedReadState& state, const PropertyInfo& prop, const uint32 tagHash, const uint32 wireTypeHash, const FieldPayload& payload,
-                                                     bool& outStop )
+                                                     bool& outbStop )
             {
-                outStop = true;
+                outbStop = true;
                 // 저작 파일의 런타임 상태는 로드 오류다(XML · JSON 과 같다).
                 // 태그 스트림은 금지된 필드에서 바로 멈춘다(JSON · XML 은 나머지 칸을 끝까지 본다).
                 if ( PropertySerializer::isForbiddenInFile( prop, state._context ) )
@@ -204,7 +204,7 @@ namespace sw
                 // 이 목적이 다루지 않는 필드(옵트인 세이브의 나머지)는 읽지 않는다. 현재 값을 덮지 않는다(쓰기도 적지 않는다).
                 if ( PropertySerializer::shouldSerializeProperty( state._typeInfo, prop, state._context ) == false )
                 {
-                    outStop = false;
+                    outbStop = false;
                     return FieldReadResult::Read;
                 }
 
@@ -215,7 +215,7 @@ namespace sw
                 // 엄격한 읽기도 읽지 못한 필드를 받는 컨텍스트(오브젝트 상태)이면 이 필드만 건너뛴다. 크기를 알아 다음 필드 위치는 맞다. 모르는 열거자 하나가
                 // 컴포넌트를, 그래서 그 뒤 컴포넌트까지 버리던 경로다. 혼합 빌드 사이의 메시지는 받지 않는다(그 필드가 읽기 전 값으로 남는다).
                 // 읽다 만 값은 세션이 읽기 전 값으로 되돌린다. 되돌릴 수 없거나(소유 포인터 목록, 코덱 결함) 안쪽에 금지된 필드가 있으면 객체째 실패다.
-                state._session.finishField( readTaggedPayload( prop, state._pInstance, payload._pBytes, payload._byteCount, wireTypeHash, state._context, state._wireVersion ), [&]()
+                state._session.finishField( readTaggedPayload( prop, state._pInstance, payload._pBytes, payload._byteCount, wireTypeHash, state._context, state._wireVersion ), [&]
                 {
                     if ( state._strictness == ReadStrictness::Soft )
                         return state._session.keepOrphan( SchemaOrphanValue::makeBinary( prop._name, tagHash, wireTypeHash, payload._pBytes, payload._byteCount, state._wireVersion ) );
@@ -227,7 +227,7 @@ namespace sw
                 if ( state._session.hasFieldError() && state._session.shouldContinueAfterUnreadable() == false )
                     return FieldReadResult::FieldFailed;
 
-                outStop = false;
+                outbStop = false;
                 return FieldReadResult::Read;
             }
 
@@ -251,7 +251,7 @@ namespace sw
                 // 쓰기와 같은 걷기다(`ReflectPropertyVisitor`) — 차례가 어긋날 수 없다.
                 const ReflectPropertyVisitor propertyVisitor{ ReflectVisitParams{} };
                 const bool                   bAllRead = propertyVisitor.visitProperties( state._typeInfo, static_cast<const void*>( state._pInstance ), [&]( const ReflectVisitConstField& field )
-                                  {
+                {
                     const PropertyInfo& prop = field._property;
                     if ( PropertySerializer::shouldSerializeProperty( state._typeInfo, prop, state._context ) == false )
                         return ReflectVisitFlow::Continue;
@@ -282,7 +282,7 @@ namespace sw
              *          되돌릴 수 없는 소유 포인터 목록(되돌리면 컴포넌트를 새로 만든다)이 읽다 말면 객체째 실패한다.
              *          두 플래그는 따로다. 혼합 빌드 사이의 메시지는 (1) 만 켜서 새 빌드가 더한 필드는 건너뛰고 모르는 열거자는 거절한다. 중첩 구조체도
              *          같은 컨텍스트로 이 루프를 다시 지나므로(`ValueSerializer::deserializeValueBinary`) 모든 깊이에서 정책이 같다.
-             *          기록 타입이 다르면 둘 다 이관(`tryCoerceBinaryPayload`)으로 간다. 기록 타입을 아는 스칼라는 이관이 값으로
+             *          기록 타입이 다르면 둘 다 이관(`SchemaReadUtil::tryCoerceBinaryPayload`)으로 간다. 기록 타입을 아는 스칼라는 이관이 값으로
              *          옮기고, 나머지는 제 타입으로 끝까지 읽히는지부터 본다. 이관이 안 되면 읽지 못한 프로퍼티다. 제 타입으로 "읽힌 만큼" 받지 않는다
              *          (`int32` 0 을 `vector<int32>` 로 읽으면 원소 수 0 으로 성공해 값이 조용히 빈다).
              *          신뢰할 수 없는 스트림의 경계 검사가 `readTaggedField` 안에 있다. 사본이 하나여야 그 검사가 한쪽에서만 빠지는 일이 없다.
@@ -413,18 +413,18 @@ namespace sw
                     return { readBody( pInstance, typeInfo, pBody, bodySize, ReadStrictness::Strict, nullptr, context ), readVersion };
                 }
 
-                // 절차는 JSON, XML 과 공통이다(`runVersionedDeserialize`). 바이너리만 다른 것은 두 가지다.
+                // 절차는 JSON, XML 과 공통이다(`SchemaReadUtil::runVersionedDeserialize`). 바이너리만 다른 것은 두 가지다.
                 // 버전을 본문 앞에서 이미 읽었고, orphan 이 하나라도 있으면 이관 없이는 거절한다. 바이너리는 손으로 고치는 포맷이 아니라,
                 // 모르는 필드가 있다는 것은 스키마가 바뀌었다는 뜻이기 때문이다. 지운 필드를 버려도 되는 호출부는 컨텍스트로 그렇게 말한다
                 // (`setAllowUnknownProperties`, 오브젝트 상태). 버전이 다르면 그래도 거절한다.
                 // orphan 은 모르는 이름과 읽지 못한 아는 필드를 함께 담으므로 두 깃발이 모두 켜졌을 때만 버린다. 모르는 이름만 버리는 읽기는 `Strict` 다.
                 const bool               bIgnoreOrphan = context.shouldSkipUnknownProperties() && context.shouldSkipUnreadableProperties();
                 const SchemaOrphanPolicy orphanPolicy  = bIgnoreOrphan ? SchemaOrphanPolicy::Ignore : SchemaOrphanPolicy::Reject;
-                const bool               bRead         = runVersionedDeserialize(
+                const bool               bRead         = SchemaReadUtil::runVersionedDeserialize(
                     readVersion, MutableObjectAddress{ pInstance }, typeInfo, params.getExpectedVersion(), SchemaVersionSource::Stream, orphanPolicy,
-                    SW_DELEGATE_LAMBDA( SoftDeserializeFn,
-                                                              [&]( const MutableObjectAddress target, const TypeInfo& targetType, vector<SchemaOrphanValue>& listOrphan, uint32& ) -> bool
-                                      {
+                    SW_DELEGATE_LAMBDA( SoftDeserializeFunction,
+                                        [&]( const MutableObjectAddress target, const TypeInfo& targetType, vector<SchemaOrphanValue>& listOrphan, uint32& ) -> bool
+                {
                     return readSoft( target.get(), targetType, pBody, bodySize, &listOrphan, context ) == SerializeReadResult::Read;
                 } ) );
                 if ( bRead )
@@ -449,7 +449,7 @@ namespace sw
             }
 
             /** @brief 스트림 하나의 바이트 수를 값을 읽지 않고 셉니다. 잘렸거나 구조가 틀리면 false 입니다. */
-            using MeasureStreamFn = bool ( * )( const uint8* pData, size_t dataSize, size_t& outStreamSize );
+            using MeasureStreamFunction = bool ( * )( const uint8* pData, size_t dataSize, size_t& outStreamSize );
 
             /** @brief 태그 스트림입니다. 머리 뒤에 필드마다 이름 해시, 타입 해시, 값 크기, 값이 이어집니다. */
             static bool measureTaggedStream( const uint8* pData, size_t dataSize, size_t& outStreamSize )
@@ -493,7 +493,7 @@ namespace sw
              *          오류 상태이거나 남은 바이트가 없거나 스트림이 잘렸으면 `NotParsed` 이고 위치는 그대로다.
              */
             template <typename DeserializeBytesFunc>
-            [[nodiscard]] static SerializeRead deserializeArchiveStream( Archive& inArchive, MeasureStreamFn measure, DeserializeBytesFunc&& deserializeBytes )
+            [[nodiscard]] static SerializeRead deserializeArchiveStream( Archive& inArchive, MeasureStreamFunction measure, DeserializeBytesFunc&& deserializeBytes )
             {
                 const bool bInvalidArchive = inArchive.isError() || inArchive.getData() == nullptr || inArchive.getOffset() >= inArchive.getSize();
                 if ( bInvalidArchive )
@@ -511,10 +511,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     bool BinarySerializer::serialize( const void* pInstance, const TypeInfo& typeInfo, vector<uint8>& outListBuffer, const SerializeWriteParams& params,
                                       const SerializeContext& context )
     {
@@ -666,8 +663,8 @@ namespace sw
     SerializeRead BinarySerializer::deserialize( void* pInstance, const TypeInfo& typeInfo, Archive& inArchive, const SerializeReadParams& params,
                                                  const SerializeContext& context )
     {
-        const BinarySerializerInternal::MeasureStreamFn measure = params.hasVersionHeader() ? &BinarySerializerInternal::measureVersionedStream
-                                                                                            : &BinarySerializerInternal::measureTaggedStream;
+        const BinarySerializerInternal::MeasureStreamFunction measure = params.hasVersionHeader() ? &BinarySerializerInternal::measureVersionedStream
+                                                                                                  : &BinarySerializerInternal::measureTaggedStream;
         return BinarySerializerInternal::deserializeArchiveStream( inArchive, measure, [&]( const uint8* pData, size_t dataSize )
         {
             return deserialize( pInstance, typeInfo, pData, dataSize, params, context );

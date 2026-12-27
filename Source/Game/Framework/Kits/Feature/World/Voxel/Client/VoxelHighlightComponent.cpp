@@ -18,7 +18,7 @@
 #include "Engine/World/Object/GameObject/Tick/TickContext.h"
 #include "Engine/World/Object/Prefab/PrefabAsset.h"
 
-#include "Game/Framework/Client/View/PrefabViewBatch.h"
+#include "Game/Framework/Client/View/PrefabViewPool.h"
 #include "Game/Framework/Kits/Feature/World/Voxel/Component/VoxelPlayerComponent.h"
 
 #include "Foundation/Object/GameObjectHandle.h"
@@ -75,7 +75,7 @@ namespace sw
         PROPERTY( Transient )
         shared_ptr<MaterialInstance> _arrLevelLook[kLevelCount];
         PROPERTY( Transient )
-        PrefabViewBatch _outlineViews;
+        PrefabViewPool _outlineViews;
         PROPERTY( Transient )
         AbsolutePosition _targetCenter; ///< 이번 틱에 겨눈 블록의 가운데(절대 자리)
         PROPERTY( Transient )
@@ -134,7 +134,7 @@ namespace sw
         if ( pMesh == nullptr )
             return;
         VoxelCoord block{};
-        const bool bHasTarget = pPlayer != nullptr && pPlayer->findTarget( block );
+        const bool bHasTarget = pPlayer != nullptr && pPlayer->tryGetTarget( block );
         pMesh->setVisible( bHasTarget );
         // 블록은 절대 자리다 — 메시도 테두리도 원점으로 옮긴다
         _targetCenter = AbsolutePosition{

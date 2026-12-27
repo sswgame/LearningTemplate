@@ -9,8 +9,8 @@
 #include "Core/Base/BuildConfig.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Base/atomic.h"
 #include "Core/Base/expected.h"
-#include "Core/Concurrency/atomic.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/Container/IDAllocator.h"
 #include "Core/Container/IntrusiveList.h"
@@ -21,14 +21,12 @@
 #include "Core/Delegate/SubscriptionList.h"
 #include "Core/Hash/Hash.h"
 #include "Core/Memory/Memory.h"
-#include "Core/Registry/StaticRegistrar.h"
+#include "Core/Registry/StaticAutoRegister.h"
 #include "Core/String/Name/hashed_string.h"
 #include "Core/String/StringUtil.h"
 
 namespace sw
 {
-    struct SourceLocation;
-
     /**
      * @class RegistrationListBase
      * @brief 살아 있는 `RegistrationList` 를 한곳에서 열거하는 연결 고리입니다(진단 · 테스트용 — 소유 관리자가 아닙니다).
@@ -64,6 +62,15 @@ namespace sw
         /** @brief 목록이 저장소를 키울 때 기준선 때 저장소를 보관하는지입니다. */
         static bool isStorageKeptOnGrowth();
 
+        /** @brief 개발 구성에서 반드시 걸려야 하는 칸(@p pSlotName)이 비었다고 적고 멈춥니다(`RegistrationSlot::getDevRequired`). */
+        [[noreturn]] static void reportDevRegistrationMissing( const utf8* pSlotName );
+
+        /**
+         * @brief 지금까지 겹친 이름으로 거절된 정적 등록의 줄입니다(두 자리 포함, 앞의 몇 줄만 — 나머지는 수만 `(+N more)` 줄로). 비면 겹친 정적 등록이 없다.
+         * @details 시작 단계가 부른다 — 비지 않으면 로드 오류로 시작하지 않는다(`TestRunner::run` · `AutomationSessionSubsystem::begin`).
+         */
+        [[nodiscard]] static vector<string> collectRejectedStaticRegistrations();
+
     protected:
         /** @brief 전역 연결 목록에 오릅니다. */
         explicit RegistrationListBase( const utf8* pListName );
@@ -76,24 +83,13 @@ namespace sw
         const utf8*                             _pListName;
         IntrusiveListLink<RegistrationListBase> _link{ this }; ///< 살아 있는 목록 사슬의 자리(사슬 잠금 안에서만)
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 목록이 항목을 늘어놓는 순서입니다. */
     enum class RegistrationOrder : uint8
     {
         Insertion,       ///< 등록한 순서(빼도 남은 것의 순서는 그대로)
         ByOrderThenName, ///< (순서 값, 이름) 사전순 — 정적 초기화 순서가 번역 단위마다 다른 등록자(에디터 확장)를 위해
     };
-
-    /** @brief 개발 구성에서 반드시 걸려야 하는 칸(@p pSlotName)이 비었다고 적고 멈춥니다(`RegistrationSlot::getDevRequired`). */
-    [[noreturn]] SW_API void reportDevRegistrationMissing( const utf8* pSlotName );
-    /**
-     * @brief 지금까지 겹친 이름으로 거절된 정적 등록의 줄입니다(두 자리 포함, 앞의 몇 줄만 — 나머지는 수만 `(+N more)` 줄로). 비면 겹친 정적 등록이 없다.
-     * @details 시작 단계가 부른다 — 비지 않으면 로드 오류로 시작하지 않는다(`TestRunner::run` · `AutomationSessionSubsystem::begin`).
-     */
-    [[nodiscard]] SW_API vector<string> collectRejectedStaticRegistrations();
 
     namespace internal
     {
@@ -187,6 +183,20 @@ namespace sw
             T*                   _pItem;
             RegistrationEntryKey _key;
         };
+
+        /** @brief `SW_DEFINE_REGISTRATION_LIST` 의 형식 인자를 목록 형식으로 바꿉니다. 항목 형식이면 기본 정책(`Reject`) 목록, 목록 형식이면 그대로다. */
+        template <typename T>
+        struct RegistrationListTypeSelector
+        {
+            using Type = RegistrationList<T>;
+        };
+        template <typename T, DuplicateNamePolicy kDuplicatePolicy>
+        struct RegistrationListTypeSelector<RegistrationList<T, kDuplicatePolicy>>
+        {
+            using Type = RegistrationList<T, kDuplicatePolicy>;
+        };
+        template <typename T>
+        using RegistrationListTypeOf = typename RegistrationListTypeSelector<T>::Type;
     } // namespace internal
 
     /**
@@ -212,12 +222,12 @@ namespace sw
      *          잠금은 들지 않습니다. 여러 스레드가 만지는 레지스트리(카메라 · 빛 · 모듈 언로드 리스너)는 자기 잠금 안에서 부릅니다 — 그 잠금이
      *          "가장 안쪽" 이라는 각자의 규칙을 그대로 지키게 하려는 것입니다.
      *
-     *          구독으로 올리기(`addSubscribed`): 등록을 소유하는 구독을 목록이 낸다(안에 든 `SubscriptionList<T*>`). 구독이 풀리면 생성자로 받은 해제 함수가
+     *          구독으로 올리기(`subscribe`): 등록을 소유하는 구독을 목록이 낸다(안에 든 `SubscriptionList<T*>`). 구독이 풀리면 생성자로 받은 해제 함수가
      *          그 항목으로 불린다 — 목록은 잠금이 없으므로 빼기(`remove`)와 뒷정리(카메라 일련번호 · 컷 카메라, 리로드 함수 표)는 주인이 자기 잠금 안에서 한다.
      *          주인마다 두던 "구독 id → 주소" 되돌리기 · 목록 여럿의 id 를 한 해제 함수로 가르기를 대신한다(언리얼 `FDelegateHandle` 짝 대신 소유 구독 하나).
      *          목록이 사라지거나 비워지면(`clear`) 남은 구독은 무효가 된다. 항목 수가 많고 슬롯 인덱스로 O(1) 빼기를 하는 레지스트리(프리미티브 ·
      *          틱 · 콜라이더)는 이 구조가 아닙니다 — 그 주인은 `SubscriptionList<T*>` 를 직접 든다.
-     * @tparam kDuplicatePolicy 겹친 이름을 `addLogged` · `addSubscribed` 가 어떻게 다루는지입니다. `add` 는 늘 `DuplicateName` 을 돌려준다(부른 쪽이 직접 다룬다).
+     * @tparam kDuplicatePolicy 겹친 이름을 `addOrLogError` · `subscribe` 가 어떻게 다루는지입니다. `add` 는 늘 `DuplicateName` 을 돌려준다(부른 쪽이 직접 다룬다).
      */
     template <typename T, DuplicateNamePolicy kDuplicatePolicy>
     class RegistrationList final : public RegistrationListBase
@@ -225,7 +235,7 @@ namespace sw
     public:
         /** @brief 목록 저장소의 할당 태그입니다 — 올리는 쪽(모듈 · 기능)의 태그가 아니라 엔진 서비스의 몫이다. */
         static constexpr MemoryTag kMemoryTag = MemoryTag::EngineMisc;
-        /** @brief `addSubscribed` 의 구독이 풀렸을 때 부르는 주인의 함수입니다. 주인이 자기 잠금 안에서 `remove` 하고 뒷정리한다. */
+        /** @brief `subscribe` 의 구독이 풀렸을 때 부르는 주인의 함수입니다. 주인이 자기 잠금 안에서 `remove` 하고 뒷정리한다. */
         using ReleaseFunction = typename SubscriptionList<T*>::ReleaseFunction;
 
         /**
@@ -251,7 +261,7 @@ namespace sw
         }
 
         /**
-         * @brief 구독으로 올리는(`addSubscribed`) 등록 순서 · 이름 선택인 빈 목록입니다.
+         * @brief 구독으로 올리는(`subscribe`) 등록 순서 · 이름 선택인 빈 목록입니다.
          * @param pListName 전역 열거에 나오는 목록 이름입니다. 문자열 리터럴이어야 합니다.
          * @param onRelease 구독이 풀리면 그 항목으로 부르는 주인의 함수입니다(주인이 `remove` 하고 뒷정리한다).
          */
@@ -294,26 +304,26 @@ namespace sw
         ~RegistrationList() { unlink(); }
 
         /**
-         * @brief 항목을 올립니다. 이름은 지금 복사합니다. 결과를 버릴 수 없습니다(`[[nodiscard]]`) — 거절을 로그로 남기기만 하려면 `addLogged` 를 씁니다.
+         * @brief 항목을 올립니다. 이름은 지금 복사합니다. 결과를 버릴 수 없습니다(`[[nodiscard]]`) — 거절을 로그로 남기기만 하려면 `addOrLogError` 를 씁니다.
          * @param name 찾기 · 중복 판정 · 정렬에 쓰는 이름입니다. 비어 있으면 이름으로 찾을 수 없고 이름 중복도 보지 않습니다.
          * @param order `ByOrderThenName` 목록에서 앞뒤를 정하는 값입니다(작을수록 앞).
          */
         [[nodiscard]] RegistrationResult add( T* pItem, string_view name = {}, int32 order = 0 ) { return addShadowing( pItem, name, order, false ); }
 
         /**
-         * @brief 항목을 넘겨받아 `addLogged` 합니다. 올렸으면 목록이 소유하고, 빠질 때(`remove` · 구독 해제 · `clear` · 목록 소멸) 지운다. 거절된 항목은 여기서 지운다.
+         * @brief 항목을 넘겨받아 `addOrLogError` 합니다. 올렸으면 목록이 소유하고, 빠질 때(`remove` · 구독 해제 · `clear` · 목록 소멸) 지운다. 거절된 항목은 여기서 지운다.
          * @details 값을 보관하는 표(연산 · 처리기 · 생성 함수)가 주인 쪽에 저장소를 따로 두지 않게 한다. 함수 포인터 · 구조체 값은 `make_unique` 로 감싸 넘긴다.
          */
         RegistrationResult addOwnedLogged( unique_ptr<T> pItem, const utf8* pWhat, string_view name = {}, int32 order = 0 )
         {
-            const RegistrationResult result = addLogged( pItem.get(), pWhat, name, order );
+            const RegistrationResult result = addOrLogError( pItem.get(), pWhat, name, order );
             if ( result == RegistrationResult::Added )
                 keepOwned( std::move( pItem ) );
             return result;
         }
 
         /** @brief `addOwnedLogged` 하고, 올렸으면 그 등록을 소유하는 구독을 돌려줍니다(풀리면 뺀다). 거절이면 빈 구독입니다. */
-        [[nodiscard]] Subscription addOwnedSubscribed( unique_ptr<T> pItem, const utf8* pWhat, string_view name = {}, int32 order = 0 )
+        [[nodiscard]] Subscription subscribeOwned( unique_ptr<T> pItem, const utf8* pWhat, string_view name = {}, int32 order = 0 )
         {
             T* const pRaw = pItem.get();
             if ( addOwnedLogged( std::move( pItem ), pWhat, name, order ) != RegistrationResult::Added )
@@ -331,7 +341,7 @@ namespace sw
         {
             T* const                 pRaw   = pItem.get();
             const RegistrationResult result = addShadowing( pRaw, name, order, true );
-            reportRegistrationRejected( result, pWhat, name, nullptr, kDuplicatePolicy );
+            RegistrationUtil::reportRejected( result, pWhat, name, nullptr, kDuplicatePolicy );
             if ( result != RegistrationResult::Added )
                 return {};
             keepOwned( std::move( pItem ) );
@@ -412,18 +422,18 @@ namespace sw
          * @brief `add` 하고 거절되면(`DuplicateName` · `EmptyName` · `NullItem`) 공용 오류 로그를 남깁니다. 레지스트리는 거절 문구를 따로 쓰지 않습니다.
          * @param pWhat 로그에 나오는 등록 대상의 영문 이름입니다. 문자열 리터럴이어야 합니다.
          */
-        RegistrationResult addLogged( T* pItem, const utf8* pWhat, string_view name = {}, int32 order = 0 )
+        RegistrationResult addOrLogError( T* pItem, const utf8* pWhat, string_view name = {}, int32 order = 0 )
         {
             const RegistrationResult result = add( pItem, name, order );
             // 겹친 이름이면 먼저 오른 항목을 넘긴다 — 두 정적 등록의 자리를 함께 찍는다.
-            // 함수 항목은 정적 등록자도 주소를 적지 않으니(`StaticRegistrar::toAddress`) 넘기지 않는다. 함수 포인터를 void* 로 바꾸는 것은 표준 C++ 가 아니다.
+            // 함수 항목은 정적 등록자도 주소를 적지 않으니(`StaticAutoRegister::toAddress`) 넘기지 않는다. 함수 포인터를 void* 로 바꾸는 것은 표준 C++ 가 아니다.
             const void* pExistingItem = nullptr;
             if constexpr ( std::is_object_v<T> )
             {
                 if ( result == RegistrationResult::DuplicateName )
                     pExistingItem = findByName( name );
             }
-            reportRegistrationRejected( result, pWhat, name, pExistingItem, kDuplicatePolicy );
+            RegistrationUtil::reportRejected( result, pWhat, name, pExistingItem, kDuplicatePolicy );
             return result;
         }
 
@@ -463,19 +473,19 @@ namespace sw
         }
 
         /**
-         * @brief `addLogged` 하고, 올렸으면 그 등록을 소유하는 구독을 돌려줍니다. 거절(`AlreadyPresent` 포함 — 먼저 받은 구독이 쥔다)이면 빈 구독입니다.
+         * @brief `addOrLogError` 하고, 올렸으면 그 등록을 소유하는 구독을 돌려줍니다. 거절(`AlreadyPresent` 포함 — 먼저 받은 구독이 쥔다)이면 빈 구독입니다.
          * @details 구독이 풀리면 생성자로 받은 해제 함수가 그 항목으로 불린다(해제 함수를 받은 생성자로 만든 목록만 쓴다). 올린 뒤의 뒷일(일련번호 · 리로드 함수)은
          *          구독이 살아 있는지(`isActive`)로 갈라 주인이 한다.
          * @param pWhat 로그에 나오는 등록 대상의 영문 이름입니다. 문자열 리터럴이어야 합니다.
          */
-        [[nodiscard]] Subscription addSubscribed( T* pItem, const utf8* pWhat, string_view name = {}, int32 order = 0 )
+        [[nodiscard]] Subscription subscribe( T* pItem, const utf8* pWhat, string_view name = {}, int32 order = 0 )
         {
-            if ( addLogged( pItem, pWhat, name, order ) != RegistrationResult::Added )
+            if ( addOrLogError( pItem, pWhat, name, order ) != RegistrationResult::Added )
                 return {};
             return _subscriptions.issue( pItem );
         }
 
-        /** @brief 모두 제거합니다(그림자도). 저장소와 소유한 항목도 해제합니다. `addSubscribed` 의 구독은 무효가 됩니다(해제 함수는 부르지 않는다). */
+        /** @brief 모두 제거합니다(그림자도). 저장소와 소유한 항목도 해제합니다. `subscribe` 의 구독은 무효가 됩니다(해제 함수는 부르지 않는다). */
         void clear()
         {
             _subscriptions.detachAll();
@@ -635,6 +645,8 @@ namespace sw
         uint32 getCount() const override { return static_cast<uint32>( _listItem.size() ); }
         /** @brief 순서대로 index 번째 항목입니다. */
         T* getAt( uint32 index ) const { return _listItem[index]; }
+        /** @brief 순서의 마지막 항목입니다(없으면 nullptr). 나중에 오른 것이 이기는 표가 쓴다. */
+        T* findLast() const { return _listItem.empty() ? nullptr : _listItem.back(); }
         /** @brief index 번째 항목을 올릴 때 복사한 이름입니다(없으면 빈 글). */
         const string& getNameAt( uint32 index ) const override { return _listKey[index]._name; }
         /** @brief 올라 있는 이름을 순서대로 @p outListName 뒤에 붙입니다. 원소는 `string_view` 로 만드는 이름 형식이다(`string` · `hashed_string`). */
@@ -751,13 +763,10 @@ namespace sw
         atomic<uint32>                          _removalGeneration; ///< `getRemovalGeneration`
         uint8                                   _bRequireName : 1;  ///< 이름 없는 등록을 거절하는지
         vector<internal::RegistrationOwnedItem> _listOwned;         ///< 목록이 소유한 항목(`addOwnedLogged` · `addOverride`). 순서 없음
-        /** @brief `addSubscribed` 가 낸 구독입니다. 맨 끝 멤버라 먼저 사라져 남은 구독을 무효화한다. */
+        /** @brief `subscribe` 가 낸 구독입니다. 맨 끝 멤버라 먼저 사라져 남은 구독을 무효화한다. */
         SubscriptionList<T*> _subscriptions;
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class LockedRegistrationListBase
      * @brief 항목 형식을 모르고 "그 항목이 아직 올라 있는가" 를 묻는 면입니다 — 항목이 만든 값을 쥔 쪽(`RegisteredParams`)이 항목 형식마다의 함수 표 없이 묻는다.
@@ -789,7 +798,7 @@ namespace sw
     class LockedRegistrationList final : public LockedRegistrationListBase
     {
     public:
-        /** @brief `addSubscribed` 의 구독이 풀렸을 때 부르는 함수입니다(이 목록이 잠금을 잡고 뺀다). */
+        /** @brief `subscribe` 의 구독이 풀렸을 때 부르는 함수입니다(이 목록이 잠금을 잡고 뺀다). */
         using ReleaseFunction = typename SubscriptionList<T*>::ReleaseFunction;
 
         /** @brief 인자는 `RegistrationList` 생성자 인자(목록 이름 · 순서 · 대소문자)입니다. */
@@ -824,16 +833,16 @@ namespace sw
         // ---- 잠금을 잡고 목록 함수 하나를 부르는 판 ----
         // 등록 · 찾기가 저마다 "잠금 + 목록 호출 하나" 인 표(동작 · 조건 · 존 모듈 · 드라이버)가 람다를 함수마다 적지 않게 한다. 한 잠금 안에서 여러 단계를
         // 하면 `withLock` 을 쓴다 — `withLock` 의 람다 안에서 이 판을 부르면 같은 잠금을 다시 잡아 멈춘다.
-        // 올리기는 `addSubscribed` 하나다. 손으로 올리고 빼는 판(`addLogged` · `remove`)을 내놓으면 거절된 등록자가 남의 줄을 빼는 짝을 다시 짤 수 있다.
+        // 올리기는 `subscribe` 하나다. 손으로 올리고 빼는 판(`addOrLogError` · `remove`)을 내놓으면 거절된 등록자가 남의 줄을 빼는 짝을 다시 짤 수 있다.
 
         /**
-         * @brief `addLogged` 하고, 올렸으면 그 등록을 소유하는 구독을 돌려줍니다. 구독이 풀리면 잠금을 잡고 뺀다. 거절(`AlreadyPresent` 포함)이면 빈 구독입니다.
+         * @brief `addOrLogError` 하고, 올렸으면 그 등록을 소유하는 구독을 돌려줍니다. 구독이 풀리면 잠금을 잡고 뺀다. 거절(`AlreadyPresent` 포함)이면 빈 구독입니다.
          * @details 구독은 이 목록이 든다(안의 목록 것이 아니다). 그래서 `withLock` 으로 비운 목록(`clear`)은 이 구독을 무효로 만들지 않고, 그 뒤 풀리는 구독의 빼기는 할 일이 없다.
          *          `withLock` 람다 안에서 이 구독을 풀지 않는다(같은 잠금을 다시 잡아 멈춘다).
          */
-        [[nodiscard]] Subscription addSubscribed( T* pItem, const utf8* pWhat, string_view name = {}, int32 order = 0 )
+        [[nodiscard]] Subscription subscribe( T* pItem, const utf8* pWhat, string_view name = {}, int32 order = 0 )
         {
-            if ( addLogged( pItem, pWhat, name, order ) != RegistrationResult::Added )
+            if ( addOrLogError( pItem, pWhat, name, order ) != RegistrationResult::Added )
                 return {};
             return _subscriptions.issue( pItem ); // 잠금 밖이다 — 그 사이 다른 스레드가 뺐으면 이 구독의 빼기는 할 일이 없다
         }
@@ -866,8 +875,8 @@ namespace sw
         bool   containsAddress( const void* pItem ) const override { return contains( static_cast<const T*>( pItem ) ); }
 
     private:
-        /** @brief 잠금을 잡고 `RegistrationList::add` 하고, 거절 로그는 놓은 뒤에 남깁니다(`RegistrationList::addLogged` 와 같은 글). */
-        RegistrationResult addLogged( T* pItem, const utf8* pWhat, string_view name, int32 order )
+        /** @brief 잠금을 잡고 `RegistrationList::add` 하고, 거절 로그는 놓은 뒤에 남깁니다(`RegistrationList::addOrLogError` 와 같은 글). */
+        RegistrationResult addOrLogError( T* pItem, const utf8* pWhat, string_view name, int32 order )
         {
             RegistrationResult result{ RegistrationResult::NullItem };
             const void*        pFirst{ nullptr };
@@ -877,11 +886,11 @@ namespace sw
                 if ( result == RegistrationResult::DuplicateName )
                     pFirst = _list.findByName( name );
             }
-            reportRegistrationRejected( result, pWhat, name, pFirst, kDuplicatePolicy ); // 로그는 잠금 밖이다(잎 잠금)
+            RegistrationUtil::reportRejected( result, pWhat, name, pFirst, kDuplicatePolicy ); // 로그는 잠금 밖이다(잎 잠금)
             return result;
         }
 
-        /** @brief `addSubscribed` 의 구독 해제입니다. 잠금을 잡고 그 항목을 뺀다. */
+        /** @brief `subscribe` 의 구독 해제입니다. 잠금을 잡고 그 항목을 뺀다. */
         void removeReleased( T* pItem )
         {
             ScopedLock<mutex> lock{ _mutex };
@@ -891,7 +900,7 @@ namespace sw
     private:
         mutable mutex                         _mutex;
         RegistrationList<T, kDuplicatePolicy> _list;
-        /** @brief `addSubscribed` 가 낸 구독입니다. 맨 끝 멤버라 먼저 닫혀, 진행 중인 해제가 잠금 · 목록이 사라지기 전에 끝난다. */
+        /** @brief `subscribe` 가 낸 구독입니다. 맨 끝 멤버라 먼저 닫혀, 진행 중인 해제가 잠금 · 목록이 사라지기 전에 끝난다. */
         SubscriptionList<T*> _subscriptions;
     };
 
@@ -900,13 +909,13 @@ namespace sw
      * @brief 본 목록과, 본 목록이 받지 못한 항목을 담는 거절 목록을 한 잠금 · 한 객체에 든 정적 등록 표입니다(`AssetTypeRegistry`).
      * @details 등록자를 내리면 거절 목록의 항목을 본 목록에 다시 올리므로 두 목록의 수명이 엮인다. 두 목록을 따로 함수 정적으로 두면 먼저 선 쪽이 늦게 죽어서,
      *          거절 목록이 나중에 서면 프로세스 끝에 등록자가 죽은 거절 목록을 훑는다(ASan heap-use-after-free). 한 객체의 멤버로 두면 함께 서고 함께 죽는다.
-     *          두 목록은 `withLock` 안에서만 만진다. 올리기는 `addSubscribed` 이고 그 구독이 등록(본 목록이든 거절 목록이든)을 소유한다.
+     *          두 목록은 `withLock` 안에서만 만진다. 올리기는 `subscribe` 이고 그 구독이 등록(본 목록이든 거절 목록이든)을 소유한다.
      */
     template <typename T>
     class LockedRegistrationListWithRejected final
     {
     public:
-        /** @brief `addSubscribed` 의 구독이 풀렸을 때 그 항목으로 부르는 주인의 함수입니다. 잠금은 풀려 있어 주인이 `withLock` 으로 빼고 거절 목록을 다시 올린다. */
+        /** @brief `subscribe` 의 구독이 풀렸을 때 그 항목으로 부르는 주인의 함수입니다. 잠금은 풀려 있어 주인이 `withLock` 으로 빼고 거절 목록을 다시 올린다. */
         using ReleaseFunction = typename SubscriptionList<T*>::ReleaseFunction;
 
         /**
@@ -929,7 +938,7 @@ namespace sw
          *          null 이거나 이미 두 목록 가운데 하나에 있으면 @p add 를 부르지 않고 빈 구독이다. 먼저 받은 구독이 쥐어, 둘째가 놓아도 그 등록이 남는다.
          */
         template <typename TFunction>
-        [[nodiscard]] Subscription addSubscribed( T* pItem, TFunction&& add )
+        [[nodiscard]] Subscription subscribe( T* pItem, TFunction&& add )
         {
             {
                 ScopedLock<mutex> lock{ _mutex };
@@ -971,29 +980,9 @@ namespace sw
         mutable mutex       _mutex;
         RegistrationList<T> _list;
         RegistrationList<T> _listRejected;
-        /** @brief `addSubscribed` 가 낸 구독입니다. 맨 끝 멤버라 먼저 닫혀, 진행 중인 해제가 잠금 · 목록이 사라지기 전에 끝난다. */
+        /** @brief `subscribe` 가 낸 구독입니다. 맨 끝 멤버라 먼저 닫혀, 진행 중인 해제가 잠금 · 목록이 사라지기 전에 끝난다. */
         SubscriptionList<T*> _subscriptions;
     };
-} // namespace sw
-
-namespace sw
-{
-    namespace internal
-    {
-        /** @brief `SW_DEFINE_REGISTRATION_LIST` 의 형식 인자를 목록 형식으로 바꿉니다. 항목 형식이면 기본 정책(`Reject`) 목록, 목록 형식이면 그대로다. */
-        template <typename T>
-        struct RegistrationListTypeSelector
-        {
-            using Type = RegistrationList<T>;
-        };
-        template <typename T, DuplicateNamePolicy kDuplicatePolicy>
-        struct RegistrationListTypeSelector<RegistrationList<T, kDuplicatePolicy>>
-        {
-            using Type = RegistrationList<T, kDuplicatePolicy>;
-        };
-        template <typename T>
-        using RegistrationListTypeOf = typename RegistrationListTypeSelector<T>::Type;
-    } // namespace internal
 } // namespace sw
 
 /**

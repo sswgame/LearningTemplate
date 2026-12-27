@@ -1,6 +1,6 @@
 /**
  * @file FrameFog.cpp
- * @brief 안개 상수와 볼륨 안개(froxel)의 상태 · 상수입니다. 안개 패스와 froxel 패스 둘은 렌더러의 패스 실행이 그린다(`FrameRecorder::executeFogPass` · `executeVolumetricFogPass`).
+ * @brief 안개 상수와 볼륨 안개(froxel)의 상태 · 상수입니다. 안개 패스와 froxel 패스 둘은 렌더러의 패스 실행이 그린다(`executeFogPass`(FogPassExecutor.cpp) · `executeVolumetricFogPass`).
  * @details 안개는 장면 깊이로 시선 위 광학 두께를 구해 이미 칠한 색 위에 블렌드한다(fog.hlsl). 볼륨 안개를 켜면 주 시점의 뷰 그래프에서 그림자 패스 뒤에
  *          froxel 주입(volumetric_fog.hlsl)이 froxel 마다 빛 산란을 구해 지난 기록과 섞고, 누적 패스가 깊이 방향으로 더해 고정 크기 첨부(FogVolume)에 쓴다. 안개 패스가 그것을 읽는다.
  */
@@ -8,7 +8,7 @@
 
 #include "Engine/Rendering/Renderer/Frame/PostProcess/FrameFog.h"
 
-#include "Core/Concurrency/atomic.h"
+#include "Core/Base/atomic.h"
 #include "Core/Log/LogOnce.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Subsystem/Subsystem.h"
@@ -41,7 +41,7 @@ namespace sw
     class FrameFogVolumeSubsystem final : public Subsystem
     {
     public:
-        SW_SUBSYSTEM_NAME( "FrameFogVolumeSubsystem" );
+        SW_SUBSYSTEM_NAME( "FrameFogVolumeSubsystem", MemoryTag::RenderCPU );
 
         FrameFogVolumeSubsystem()
             : _state{ FogVolumeState::NoFog }
@@ -77,7 +77,7 @@ namespace sw
         _frameFog._colorDensity      = float4{ fog._color._x, fog._color._y, fog._color._z, MathUtil::max( fog._density, 0.0f ) };
         _frameFog._heightParams      = float4{ MathUtil::max( fog._heightFalloff, 0.0f ), fog._baseHeight, MathUtil::max( fog._startDistance, 0.0f ), MathUtil::saturate( fog._maxOpacity ) };
         _frameFog._inscatter         = float4{ fog._inscatterColor._x * inscatterScale, fog._inscatterColor._y * inscatterScale, fog._inscatterColor._z * inscatterScale,
-                                       MathUtil::max( fog._inscatterExponent, 1.0f ) };
+                                               MathUtil::max( fog._inscatterExponent, 1.0f ) };
         // 볼륨은 froxel 패스가 돈 뷰에서만 켠다(executeFogPass 가 x 를 정한다). 물속 안개는 볼륨이 없다.
         const bool bVolumetric        = fog._bVolumetric && fog._bUnderwater == false;
         _frameFog._volumeParams       = float4{ 0.0f, MathUtil::max( fog._volumeDistance, 1.0f ), MathUtil::max( fog._scattering, 0.0f ), MathUtil::clamp( fog._anisotropy, -0.95f, 0.95f ) };
@@ -137,10 +137,7 @@ namespace sw
     {
         FrameFogInternal::lastMainVolumeState().store( state, std::memory_order_relaxed );
     }
-} // namespace sw
 
-namespace sw
-{
     SW_ENGINE_SUBSYSTEM_SLOT( FrameFogVolumeSubsystem );
     SW_ENGINE_SUBSYSTEM( FrameFogVolumeSubsystem, Shared, engine::kDefaultSubsystemFactory );
 } // namespace sw

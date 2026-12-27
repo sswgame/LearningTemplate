@@ -17,6 +17,7 @@
 
 #include "Game/Framework/Kits/Feature/Network/NetClientServer/RemoteCallServer.h"
 #include "Game/Framework/Kits/Feature/Network/NetMMO/MMOReplicator.h"
+#include "Game/Samples/Hub/HubNetMessageRange.h"
 #include "Game/Samples/Hub/HubSimulation.h"
 #include "Game/Samples/Hub/IHubServer.h"
 #include "Game/Samples/Hub/Moderation/HubSessionKickServer.h"
@@ -95,8 +96,8 @@ namespace sw
          * @details 연결 열림(`onConnectionOpened`)이 주체로 부른다. 테스트는 주체 없는 루프백 연결에 계정을 직접 넘긴다.
          */
         void acceptConnection( int32 connectionID, uint64 accountID );
-        /** @brief 아바타 행동 하나의 판정을 알립니다(`HubAvatarAgent` 의 `Server` 함수 몸이 부른다). */
-        void reportAction( HubAvatarAgent& agent, HubActionResult result );
+        /** @brief 아바타 행동 하나의 판정을 알립니다(`HubPlayerController` 의 `Server` 함수 몸이 부른다). */
+        void reportAction( HubPlayerController& agent, HubActionResult result );
         /** @brief 아바타의 공격 재사용 대기가 끝나는 월드 서버 틱입니다(대기가 없으면 지금 틱). */
         uint32 computeAttackReadyTick( uint32 avatarID ) const;
 
@@ -121,7 +122,7 @@ namespace sw
                 : _owner{ owner }
             {
             }
-            uint8                   getMessageRangeBase() const override { return NetMessageRange::kGame; }
+            uint8                   getMessageRangeBase() const override { return HubNetMessageRange::kSessionKick; }
             uint16                  getMessageKindMask() const override { return 0; }
             NetMessageDirectionMask getMessageDirectionMask() const override { return NetMessageDirectionMask{}; }
             uint32                  getWireVersion() const override { return kNoMessageTable; } // 연결 사건만 받는다 — 게임 메시지는 키트 표(RemoteCall · MMO)가 싣는다
@@ -136,10 +137,10 @@ namespace sw
         };
 
         /** @brief 들인 접속 하나 — 세션 객체와 그 세션 대상 등록입니다. 등록이 뒤 멤버라 대상보다 먼저 내린다. */
-        struct AdmittedAgent
+        struct AdmittedPlayer
         {
-            unique_ptr<HubAvatarAgent> _pAgent;
-            Subscription               _sessionTarget;
+            unique_ptr<HubPlayerController> _pAgent;
+            Subscription                    _sessionTarget;
         };
 
         /** @brief 읽힌 진행으로 아바타를 세우고 세션 대상으로 등록합니다. 그 사이 연결이 닫혔으면 버립니다. */
@@ -150,7 +151,7 @@ namespace sw
         void rejectAdmission( int32 connectionID, uint64 accountID );
         /** @brief 진행을 쓰고 아바타를 내보냅니다. */
         void releaseAgent( int32 connectionID );
-        void sendProgress( const HubAvatarAgent& agent );
+        void sendProgress( const HubPlayerController& agent );
         void saveAll();
         /** @brief 끝난 저장소 일을 거두고 읽힌 진행의 연결을 들입니다. */
         void pollProfiles();
@@ -169,7 +170,7 @@ namespace sw
         RemoteCallServer                             _remoteCalls; ///< 테스트가 개발 구성 칸으로 호출 통계를 읽는다
         StreamingCellGrid                            _grid;        ///< 복제기보다 먼저 선언한다 — 복제기가 빌려 쓴다
         MMOReplicator                                _replicator;
-        unordered_map<int32, AdmittedAgent>          _mapAgent;          ///< 연결 → 들인 접속
+        unordered_map<int32, AdmittedPlayer>         _mapAgent;          ///< 연결 → 들인 접속
         unordered_map<int32, uint64>                 _mapPendingAccount; ///< 진행을 읽는 중인 연결 → 계정
         vector<HubProfileLoad>                       _listLoadScratch;
         vector<uint8>                                _listStateScratch;

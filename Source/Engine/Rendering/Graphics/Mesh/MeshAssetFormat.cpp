@@ -12,7 +12,7 @@
 
 #include "Engine/Base/FormatDesc.h"
 #include "Engine/Data/Content/AssetIO.h"
-#include "Engine/Data/Content/AssetTypeRegistrar.h"
+#include "Engine/Data/Content/AssetTypeAutoRegister.h"
 
 namespace sw
 {
@@ -473,10 +473,10 @@ namespace sw
                     section._firstIndex        = chunk.readUint32();
                     section._indexCount        = chunk.readUint32();
                     const uint32 visibility    = chunk.readUint32();
-                    const bool   bValidSection = visibility < static_cast<uint32>( MeshPersonVisibility::Count ) && ByteReader::isRangeInside( section._firstIndex, section._indexCount, indexCount );
+                    const bool   bValidSection = visibility < static_cast<uint32>( MeshViewVisibility::Count ) && ByteReader::isRangeInside( section._firstIndex, section._indexCount, indexCount );
                     if ( bValidSection == false )
                         return false;
-                    section._personVisibility = static_cast<MeshPersonVisibility>( visibility );
+                    section._personVisibility = static_cast<MeshViewVisibility>( visibility );
                     return true;
                 } );
                 return bRead && chunk.isFullyRead();
@@ -530,7 +530,7 @@ namespace sw
                 {
                     for ( uint32 element = 0; element < 16; ++element )
                     {
-                        ByteOrderCodec::appendFloat32( outBytes, ( &inverseBind._11 )[element] );
+                        ByteOrderCodec::appendFloat32( outBytes, inverseBind.data()[element] );
                     }
                 }
             }
@@ -543,7 +543,7 @@ namespace sw
                 {
                     for ( uint32 element = 0; element < 16; ++element )
                     {
-                        ( &inverseBind._11 )[element] = reader.readFloat32(); // 유한하지 않은 값은 읽기가 넘침으로 거절한다(`ByteReader::readFloat32`)
+                        inverseBind.data()[element] = reader.readFloat32(); // 유한하지 않은 값은 읽기가 넘침으로 거절한다(`ByteReader::readFloat32`)
                     }
                     return true;
                 } );
@@ -713,13 +713,10 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     bool MeshAssetFormat::isMeshAssetPath( string_view path )
     {
-        return PathText::hasExtension( path, kExtension );
+        return PathUtil::hasExtension( path, kExtension );
     }
 
     void MeshAssetFormat::makeBytes( const MeshAssetData& data, vector<uint8>& outBytes )
@@ -842,9 +839,5 @@ namespace sw
         { return readFromBytes( bytes.data(), bytes.size(), outData ); } );
     }
 
-} // namespace sw
-
-namespace sw
-{
     SW_ASSET_TYPE( MeshAssetFormat, MeshAssetFormat::kAssetType );
 } // namespace sw

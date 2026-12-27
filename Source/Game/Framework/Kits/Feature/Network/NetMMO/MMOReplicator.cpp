@@ -7,7 +7,7 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/Serialization/BitWriter.h"
 
-#include "Engine/Data/Serialization/Layout/ReplicatedLayout.h"
+#include "Engine/Data/Serialization/Layout/LayoutSerializer.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 #include "Engine/World/Scene/Scene.h"
@@ -33,78 +33,46 @@ namespace sw
     {
         struct MMOReplicatorInternal
         {
-            static MMONetObjectEnterHeader makeEnterHeader( const MMONetObject& netObject )
+            /** @brief 복제 객체를 갱신 항목으로 옮깁니다. @p outEntry 의 상태 버퍼 용량을 다시 쓴다. */
+            static void fillUpdate( const MMONetObject& netObject, MMONetObjectUpdateEntry& outEntry )
             {
-                MMONetObjectEnterHeader header;
-                header._header._netObjectID = netObject._netObjectID;
-                header._header._position    = netObject._position._value;
-                header._typeID              = netObject._typeID.getValue();
-                header._staticID            = netObject._staticID;
-                return header;
+                outEntry._netObjectID = netObject._netObjectID;
+                outEntry._position    = netObject._position._value;
+                outEntry._listState   = netObject._listState;
             }
 
-            /** @brief 복제 객체 하나를 씁니다 — 머리는 칸 선언(새로 보임은 `MMONetObjectEnterHeader`, 갱신은 `MMONetObjectUpdateHeader`), 뒤에 상태 덩어리. 머리가 범위 밖이면 false 이고 쓰다 만 비트가 남습니다. */
-            [[nodiscard]] static bool writeNetObject( BitWriter& writer, const MMONetObject& netObject, bool bWithType )
+            static MMONetObjectEnterEntry makeEnter( const MMONetObject& netObject )
             {
-                const MMONetObjectEnterHeader header   = makeEnterHeader( netObject );
-                const bool                    bWritten = bWithType ? ReplicatedLayout::writeFull( header, writer ) : ReplicatedLayout::writeFull( header._header, writer );
-                if ( bWritten == false )
-                    return false;
-                writer.writeBlob( netObject._listState.data(), static_cast<int32>( netObject._listState.size() ) );
-                return true;
+                MMONetObjectEnterEntry entry;
+                fillUpdate( netObject, entry._update );
+                entry._typeID   = netObject._typeID.getValue();
+                entry._staticID = netObject._staticID;
+                return entry;
             }
 
             /**
-             * @brief 새로 보임 하나를 읽습니다. 깨졌거나 타입 번호가 @p acceptedTypes 에 없으면 nullopt 입니다.
+             * @brief 새로 보임 항목을 복제 객체로 바꿉니다. 타입 번호가 @p acceptedTypes 에 없으면 nullopt 입니다.
              * @details 타입 번호를 정수에서 `NetObjectTypeID` 로 바꾸는 자리는 여기 하나다. 모르는 번호는 오류 로그를 남긴다(서버 · 클라이언트의 표가 어긋난 빌드거나 조작이다).
              */
-            [[nodiscard]] static optional<MMONetObject> readEnter( BitReader& reader, const NetObjectTypeSet& acceptedTypes )
+            [[nodiscard]] static optional<MMONetObject> toNetObject( const MMONetObjectEnterEntry& entry, const NetObjectTypeSet& acceptedTypes )
             {
-                MMONetObjectEnterHeader header;
-                if ( ReplicatedLayout::readFull( reader, header, nullptr ) != LayoutReadResult::Ok )
-                    return nullopt;
-                const optional<NetObjectTypeID> typeID = acceptedTypes.tryFromWire( header._typeID );
+                const optional<NetObjectTypeID> typeID = acceptedTypes.tryFromWire( entry._typeID );
                 if ( typeID.has_value() == false )
                 {
                     SW_LOG_ERROR_ID( "MMOClientView.UnknownNetObjectType", "MMOClientView: net object %# has type %# that this client does not accept - the enter message is dropped as malformed",
-                                     header._header._netObjectID, header._typeID );
+                                     entry._update._netObjectID, entry._typeID );
                     return nullopt;
                 }
                 MMONetObject netObject{ *typeID };
-                netObject._netObjectID = header._header._netObjectID;
-                netObject._position    = AbsolutePosition{ header._header._position };
-                netObject._staticID    = header._staticID;
-                if ( reader.readBlob( netObject._listState, NetMMOMessage::kMaxStateBytes ) == false || reader.hasFailed() )
-                    return nullopt;
+                netObject._netObjectID = entry._update._netObjectID;
+                netObject._position    = AbsolutePosition{ entry._update._position };
+                netObject._staticID    = entry._staticID;
+                netObject._listState   = entry._update._listState;
                 return std::move( netObject );
-            }
-
-            [[nodiscard]] static bool readUpdate( BitReader& reader, MMONetObjectUpdateHeader& outHeader, vector<uint8>& outListState )
-            {
-                if ( ReplicatedLayout::readFull( reader, outHeader, nullptr ) != LayoutReadResult::Ok )
-                    return false;
-                return reader.readBlob( outListState, NetMMOMessage::kMaxStateBytes ) && reader.hasFailed() == false;
-            }
-
-            /**
-             * @brief 복제 객체 하나를 메시지에 써 보고 예산 안이면 남깁니다. 넘거나 쓸 수 없으면 쓰기 전 길이로 되돌리고 false 입니다.
-             * @details 크기를 미리 세는 함수를 두지 않는다 — 써 본 길이가 곧 크기라 쓰기와 어긋날 수 없다(언리얼 `FBitWriterMark`).
-             */
-            [[nodiscard]] static bool tryWriteNetObject( BitWriter& writer, NetSendBudget& budget, const MMONetObject& netObject, bool bWithType )
-            {
-                const int32 mark = writer.getBitCount();
-                writer.writeBool( true );
-                if ( writeNetObject( writer, netObject, bWithType ) && budget.tryReserveBits( writer.getBitCount() - mark ) )
-                    return true;
-                writer.truncate( mark );
-                return false;
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     // ------------------------------------------------------------------------------
     // MMOReplicator
     // ------------------------------------------------------------------------------
@@ -120,7 +88,7 @@ namespace sw
         , _sentUpdateCount{ 0 }
         , _oversizedNetObjectCount{ 0 }
         , _outOfRangeNetObjectCount{ 0 }
-        , _headerScratch{}
+        , _rangeScratch{}
         , _parallel{}
         , _observerScratch{}
         , _tickDeltaTime{ 0.0f }
@@ -130,11 +98,11 @@ namespace sw
     {
     }
 
-    bool MMOReplicator::initialize( INetPeers* pHost, const MMOReplicatorDesc& settings, const StreamingCellGrid& cellGrid, const IInterestPolicy* pPolicy )
+    bool MMOReplicator::initialize( INetPeers* pHost, const MMOReplicatorDesc& settings, const StreamingCellGrid& cellGrid, const IMMOInterestPolicy* pPolicy )
     {
         // 실패하면 호스트 없는 복제기로 남기고 지난 설정을 그대로 둔다. 값을 범위 안으로 맞춰 돌지 않는다.
         _pHost = nullptr;
-        if ( ConfigRangeUtil::acceptRanges( settings, "MMOReplicator" ) == false )
+        if ( ConfigRangeUtil::validateRanges( settings, "MMOReplicator" ) == false )
             return false;
         // 기본값 격자(셀 크기 0)는 `StreamingCellGrid::tryCreate` 를 지나지 않은 것이다 — 칸 크기를 대신 정하지 않는다.
         if ( ( cellGrid.getCellSize() > 0.0f ) == false )
@@ -169,19 +137,19 @@ namespace sw
 
     void MMOReplicator::setNetObject( const MMONetObject& netObject )
     {
-        if ( static_cast<int32>( netObject._listState.size() ) > NetMMOMessage::kMaxStateBytes )
+        if ( netObject._listState.size() > NetMMOLimit::kMaxStateBytes )
         {
             if ( _oversizedNetObjectCount == 0 )
             {
                 SW_LOG_ERROR_ID( "MMOReplicator.MMOReplicatorNetObjectStateBytes", "MMOReplicator: entity %# has %# state bytes, more than the limit %# - ignored (a state schema defect: shrink or quantize the state; further ones are only counted)", netObject._netObjectID,
-                                 static_cast<int32>( netObject._listState.size() ), NetMMOMessage::kMaxStateBytes );
+                                 static_cast<int32>( netObject._listState.size() ), NetMMOLimit::kMaxStateBytes );
             }
             ++_oversizedNetObjectCount;
             return;
         }
-        // 머리는 보낼 때 다시 쓴다 — 여기서 받아 두면 보내는 쪽(여러 스레드)이 범위 밖 머리를 만나지 않는다.
-        _headerScratch.clear();
-        if ( ReplicatedLayout::writeFull( MMOReplicatorInternal::makeEnterHeader( netObject ), _headerScratch ) == false )
+        // 항목은 보낼 때 다시 쓴다 — 여기서 거르면 보내는 쪽(여러 스레드)이 범위 밖 값을 만나지 않는다.
+        _rangeScratch.clear();
+        if ( LayoutSerializer::write( MMOReplicatorInternal::makeEnter( netObject ), _rangeScratch ) == false )
         {
             if ( _outOfRangeNetObjectCount == 0 )
             {
@@ -433,20 +401,22 @@ namespace sw
         vector<const MMONetObject*>& listEnter = scratch._listEnter;
         listEnter.clear();
         {
-            BitWriter& writer = scratch._messageWriter.beginMessage<NetMMOMessage::Table, NetMMOMessage::Enter>();
-            writer.writeVarUint( _tick );
-            NetSendBudget budget( NetConnection::kMaxReliableMessageSize, NetConnection::kMaxReliableMessageSize );
-            budget.reserveBits( writer.getBitCount() + 1 ); // 헤더와 끝 표시
+            MMOEnterBody body;
+            body._tick = _tick;
+            NetBodyBudget budget{ NetConnection::kMaxReliableMessageSize, NetConnection::kMaxReliableMessageSize };
+            budget.reserve( body );
             for ( const ObserverScratch::EnterCandidate& ranked : listRank )
             {
                 if ( static_cast<int32>( listEnter.size() ) >= _settings._maxEnterPerTick )
                     break; // 가까운 것부터 처리했으므로 나머지는 다음 틱에 보낸다
-                if ( MMOReplicatorInternal::tryWriteNetObject( writer, budget, *ranked._pNetObject, true ) == false )
-                    break; // 64 KB에 도달했으므로 나머지는 다음 틱에 보낸다(머리 범위는 `setNetObject` 가 받을 때 봤다)
+                MMONetObjectEnterEntry entry = MMOReplicatorInternal::makeEnter( *ranked._pNetObject );
+                if ( budget.tryReserve( entry ) == false )
+                    break; // 64 KB에 도달했으므로 나머지는 다음 틱에 보낸다(값 범위는 `setNetObject` 가 받을 때 봤다)
+                body._listNetObject.push_back( std::move( entry ) );
                 listEnter.push_back( ranked._pNetObject );
             }
-            writer.writeBool( false );
-            if ( listEnter.empty() == false && scratch._messageWriter.send( *_pHost, NetSendTarget::connection( connectionID ), NetSendMode::failOnFull().barrier() ) )
+            const bool bWritten = listEnter.empty() == false && scratch._messageWriter.writeMessage<NetMMOMessage::Table, NetMMOMessage::Enter>( body );
+            if ( bWritten && scratch._messageWriter.send( *_pHost, NetSendTarget::connection( connectionID ), NetSendMode::failOnFull().barrier() ) )
             {
                 for ( const MMONetObject* const pNetObject : listEnter )
                 {
@@ -480,10 +450,10 @@ namespace sw
         }
         vector<uint32>& listOrder = scratch._listOrder;
         prioritizer.collectOrder( listOrder );
-        BitWriter& writer = scratch._messageWriter.beginMessage<NetMMOMessage::Table, NetMMOMessage::Update>();
-        writer.writeVarUint( _tick );
-        NetSendBudget budget( observer._updateBudgetBytes );
-        budget.reserveBits( writer.getBitCount() + 1 ); // 헤더와 끝 표시
+        MMOUpdateBody body;
+        body._tick = _tick;
+        NetBodyBudget budget{ observer._updateBudgetBytes };
+        budget.reserve( body );
         vector<const MMONetObject*>& listSent = scratch._listSent;
         listSent.clear();
         for ( const uint32 netObjectID : listOrder )
@@ -491,12 +461,13 @@ namespace sw
             if ( std::binary_search( listLeave.begin() + static_cast<ptrdiff_t>( pendingLeaveIndex ), listLeave.end(), netObjectID ) )
                 continue;
             const MMONetObject& netObject = getNetObject( netObjectID );
-            if ( MMOReplicatorInternal::tryWriteNetObject( writer, budget, netObject, false ) == false )
+            MMOReplicatorInternal::fillUpdate( netObject, scratch._updateEntry );
+            if ( budget.tryReserve( scratch._updateEntry ) == false )
                 continue;
+            body._listNetObject.push_back( scratch._updateEntry );
             listSent.push_back( &netObject );
         }
-        writer.writeBool( false );
-        if ( listSent.empty() )
+        if ( listSent.empty() || scratch._messageWriter.writeMessage<NetMMOMessage::Table, NetMMOMessage::Update>( body ) == false )
             return;
         // 갱신이 새로 보임(신뢰)을 앞지르면 받는 쪽은 버리는데 패킷은 확인돼 전달로 친다. 갱신마다 골라 달면 붙잡힌 것보다 새 갱신이 먼저 지나가 옛 것이 버려지므로 모두 단다.
         // 기준은 마지막 등장 메시지(`barrier`)라 다른 신뢰 메시지를 잃어도 늦지 않는다.
@@ -544,27 +515,22 @@ namespace sw
         size_t                sentCount = 0;
         while ( sentCount < listLeave.size() )
         {
-            BitWriter&    writer = scratch._messageWriter.beginMessage<NetMMOMessage::Table, NetMMOMessage::Leave>();
-            NetSendBudget budget( NetConnection::kMaxSingleMessageSize );
-            budget.reserveBits( writer.getBitCount() + BitMath::computeVarUintBits( listLeave.size() - sentCount ) );
-            size_t count = 0;
-            while ( sentCount + count < listLeave.size() && budget.tryReserveBits( BitMath::computeVarUintBits( listLeave[sentCount + count] ) ) )
+            MMOLeaveBody  body;
+            NetBodyBudget budget{ NetConnection::kMaxSingleMessageSize };
+            budget.reserve( body );
+            for ( size_t index = sentCount; index < listLeave.size() && budget.tryReserveUint( listLeave[index] ); ++index )
             {
-                ++count;
+                body._listNetObjectID.push_back( listLeave[index] );
             }
-            writer.writeVarUint( count );
-            for ( size_t index = 0; index < count; ++index )
-            {
-                writer.writeVarUint( listLeave[sentCount + index] );
-            }
-            if ( scratch._messageWriter.send( *_pHost, NetSendTarget::connection( connectionID ), NetSendMode::failOnFull() ) == 0 )
+            const bool bWritten = scratch._messageWriter.writeMessage<NetMMOMessage::Table, NetMMOMessage::Leave>( body );
+            if ( bWritten == false || scratch._messageWriter.send( *_pHost, NetSendTarget::connection( connectionID ), NetSendMode::failOnFull() ) == 0 )
                 break; // 신뢰 창이 찼다. 남은 복제 객체는 보이는 채로 두고 다음 틱에 보낸다
-            for ( size_t index = 0; index < count; ++index )
+            for ( const uint32 netObjectID : body._listNetObjectID )
             {
-                observer._mapVisible.erase( listLeave[sentCount + index] );
-                observer._prioritizer.remove( listLeave[sentCount + index] );
+                observer._mapVisible.erase( netObjectID );
+                observer._prioritizer.remove( netObjectID );
             }
-            sentCount += count;
+            sentCount += body._listNetObjectID.size();
         }
         return sentCount;
     }
@@ -603,7 +569,7 @@ namespace sw
 
     bool MMOClientView::setWorld( const INetClientWorld& world, const MMOClientViewDesc& settings )
     {
-        if ( ConfigRangeUtil::acceptRanges( settings, "MMOClientView" ) == false )
+        if ( ConfigRangeUtil::validateRanges( settings, "MMOClientView" ) == false )
             return false;
         _settings = settings;
         _pWorld   = &world;
@@ -704,20 +670,18 @@ namespace sw
         _eventBuffer.push( MMOClientEvent{ netObjectID, staticObjectID != 0 ? MMOClientEvent::Kind::Bound : MMOClientEvent::Kind::Entered, staticObjectID } );
     }
 
-    NetHandleResult MMOClientView::receive( NetMMOMessage::Enter, const NetMessageContext& /*context*/, BitReader& body )
+    NetHandleResult MMOClientView::receive( NetMMOMessage::Enter, const NetMessageContext& /*context*/, const MMOEnterBody& body )
     {
-        BitReader&           reader = body;
-        const uint32         tick   = reader.readVarUint<uint32>();
-        vector<MMONetObject> listEntered; // 끝까지 읽고 남는 비트가 없을 때만 적용한다 — 깨진 메시지의 앞부분이 보이는 목록에 들지 않게
-        while ( reader.hasFailed() == false && reader.readBool() )
+        const uint32         tick = body._tick;
+        vector<MMONetObject> listEntered; // 타입 번호가 모두 맞을 때만 적용한다 — 버리는 메시지의 앞부분이 보이는 목록에 들지 않게
+        listEntered.reserve( body._listNetObject.size() );
+        for ( const MMONetObjectEnterEntry& received : body._listNetObject )
         {
-            optional<MMONetObject> netObject = MMOReplicatorInternal::readEnter( reader, _acceptedTypes );
+            optional<MMONetObject> netObject = MMOReplicatorInternal::toNetObject( received, _acceptedTypes );
             if ( netObject.has_value() == false )
                 return NetHandleResult::Malformed;
             listEntered.push_back( std::move( *netObject ) );
         }
-        if ( reader.readEnd() == false )
-            return NetHandleResult::Malformed;
         for ( MMONetObject& netObject : listEntered )
         {
             const uint32 netObjectID   = netObject._netObjectID;
@@ -754,23 +718,9 @@ namespace sw
         return NetHandleResult::Handled;
     }
 
-    NetHandleResult MMOClientView::receive( NetMMOMessage::Leave, const NetMessageContext& /*context*/, BitReader& body )
+    NetHandleResult MMOClientView::receive( NetMMOMessage::Leave, const NetMessageContext& /*context*/, const MMOLeaveBody& body )
     {
-        BitReader& reader = body;
-        uint32     count  = 0;
-        // 보내는 쪽은 조각나지 않는 크기(`kMaxSingleMessageSize`)로 쪼개고 id 하나가 적어도 1 바이트다 — 그보다 큰 수는 깨진 것이다.
-        count = reader.readCount( static_cast<uint32>( NetConnection::kMaxSingleMessageSize ) );
-        if ( reader.hasFailed() )
-            return NetHandleResult::Malformed;
-        vector<uint32> listLeft;
-        listLeft.reserve( count );
-        for ( uint32 index = 0; index < count && reader.hasFailed() == false; ++index )
-        {
-            listLeft.push_back( reader.readVarUint<uint32>() );
-        }
-        if ( reader.readEnd() == false )
-            return NetHandleResult::Malformed;
-        for ( const uint32 netObjectID : listLeft )
+        for ( const uint32 netObjectID : body._listNetObjectID )
         {
             const auto netObjectIter = _mapNetObject.find( netObjectID );
             if ( netObjectIter == _mapNetObject.end() )
@@ -792,30 +742,13 @@ namespace sw
         return NetHandleResult::Handled;
     }
 
-    NetHandleResult MMOClientView::receive( NetMMOMessage::Update, const NetMessageContext& /*context*/, BitReader& body )
+    NetHandleResult MMOClientView::receive( NetMMOMessage::Update, const NetMessageContext& /*context*/, const MMOUpdateBody& body )
     {
-        BitReader&   reader = body;
-        const uint32 tick   = reader.readVarUint<uint32>();
-        if ( reader.hasFailed() )
-            return NetHandleResult::Malformed;
-        // 끝까지 읽고 남는 비트가 없을 때만 적용한다. 갱신 칸은 메시지 사이에 재사용해 갱신마다 상태 버퍼를 할당하지 않는다.
-        size_t updateCount = 0;
-        while ( reader.hasFailed() == false && reader.readBool() )
+        const uint32 tick = body._tick;
+        for ( const MMONetObjectUpdateEntry& update : body._listNetObject )
         {
-            if ( updateCount == _listScratchUpdate.size() )
-                _listScratchUpdate.emplace_back();
-            ReceivedUpdate& update = _listScratchUpdate[updateCount];
-            if ( MMOReplicatorInternal::readUpdate( reader, update._header, update._listState ) == false )
-                return NetHandleResult::Malformed;
-            ++updateCount;
-        }
-        if ( reader.readEnd() == false )
-            return NetHandleResult::Malformed;
-        for ( size_t updateIndex = 0; updateIndex < updateCount; ++updateIndex )
-        {
-            const ReceivedUpdate& update        = _listScratchUpdate[updateIndex];
-            const uint32          netObjectID   = update._header._netObjectID;
-            const auto            netObjectIter = _mapNetObject.find( netObjectID );
+            const uint32 netObjectID   = update._netObjectID;
+            const auto   netObjectIter = _mapNetObject.find( netObjectID );
             if ( netObjectIter == _mapNetObject.end() )
                 continue; // 새로 보임보다 먼저 왔거나 이미 보이지 않게 된 복제 객체이므로 버린다
             ClientNetObject& entry = netObjectIter->second;
@@ -825,7 +758,7 @@ namespace sw
                 continue;
             }
             entry._tick                 = tick;
-            entry._netObject._position  = AbsolutePosition{ update._header._position };
+            entry._netObject._position  = AbsolutePosition{ update._position };
             entry._netObject._listState = update._listState;     // 복사 대입은 항목의 용량을 재사용한다
             if ( entry._state == ClientNetObjectState::Visible ) // 보류 중이면 놓을 때 마지막 상태로 알린다
                 _eventBuffer.push( MMOClientEvent{ netObjectID, MMOClientEvent::Kind::Updated, entry._staticObjectID } );
@@ -835,7 +768,7 @@ namespace sw
 
     void MMOClientView::pollEvents( vector<MMOClientEvent>& outListEvent )
     {
-        _eventBuffer.moveAllTo( outListEvent );
+        _eventBuffer.takeAll( outListEvent );
     }
 
     const MMONetObject* MMOClientView::findNetObject( uint32 netObjectID ) const

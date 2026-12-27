@@ -1,6 +1,6 @@
 {
     "_render": {
-        "_rainOcclusionResolution": 0,
+        "_rainOcclusionResolution": 256,
         "_bRenderThread": false,
         "_skyClouds": {
             "_bVolumetric": false

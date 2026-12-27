@@ -7,7 +7,7 @@
 
 #include "Engine/Base/FormatDesc.h"
 #include "Engine/Data/Content/AssetIO.h"
-#include "Engine/Data/Content/AssetTypeRegistrar.h"
+#include "Engine/Data/Content/AssetTypeAutoRegister.h"
 
 #include "Foundation/Reflection/ReflectionValidation.h"
 
@@ -24,10 +24,7 @@ namespace sw
             static constexpr size_t kProbeBytes = sizeof( float32 ) * SH9Color::kCoefficientCount;
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     uint32 LightProbeGridLayout::getProbeCount() const
     {
         // 두 축의 곱은 64 비트에 들어가고, 상한 안이면 셋째 축을 곱해도 2^54 아래다.
@@ -55,10 +52,7 @@ namespace sw
         const bool bSameSpacing = ( _spacing - other._spacing ).getLength() <= tolerance;
         return bSameCount && bSameOrigin && bSameSpacing;
     }
-} // namespace sw
 
-namespace sw
-{
     void LightProbeGrid::validate( ValidationContext& context ) const
     {
         const bool bPositiveSpacing   = _layout._spacing._x > 0.0f && _layout._spacing._y > 0.0f && _layout._spacing._z > 0.0f;
@@ -128,7 +122,7 @@ namespace sw
         LightProbeGrid staged{};
         const bool     bCountOk = ByteReader::tryMultiplyCounts( { layout._countX, layout._countY, layout._countZ }, probeCount ) && probeCount <= LightProbeGridLayout::kMaxProbeCount;
         const bool     bRead    = bCountOk && reader.readList( staged._listProbe, probeCount, Internal::kProbeBytes, [&]( SH9Color& probe )
-               {
+        {
             for ( float32& coefficient : probe._arrCoefficient )
             {
                 coefficient = reader.readFloat32();
@@ -156,9 +150,6 @@ namespace sw
         return AssetIO::readWholeBinaryAsset( assetID, "라이트 프로브 격자", [this]( const vector<uint8>& bytes )
         { return readFromBytes( bytes.data(), bytes.size() ); } );
     }
-} // namespace sw
 
-namespace sw
-{
     SW_ASSET_TYPE( LightProbeGrid, LightProbeGrid::kAssetType );
 } // namespace sw

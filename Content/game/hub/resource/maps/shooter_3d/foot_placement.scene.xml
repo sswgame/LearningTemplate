@@ -1,0 +1,122 @@
+<Scene formatVersion="0" _base="guid:12d39350b79eb1e5903098fceef6374f" name="Shooter3DFootPlacement">
+	<!-- 발 디딤 무대(automation/footplacement.scenario.xml) — 아레나를 물려받아 시작 자리(0, -16) 앞 +Z 쪽에 계단 두 칸(윗면 0.12 m · 0.24 m)을 놓는다.
+	     계단은 정적 강체뿐이고 ShooterBlocker 가 아니다 — 슈터 몸 이동은 늘 y = 0 평면이라 몸은 계단을 지나가고, 리그 발 광선(물리 질의)만 윗면을 본다.
+	     그래서 발 높이 보정 = 계단 높이를 그대로 견줄 수 있다. 길을 막는 엄폐물 Cover_10 (0, 1, -12) 은 뺀다.
+	     계단 너머(z -9 ~ -6)는 눈밭(SnowPatch): 몸(Tread.Walker)이 골을 파고 눈가루가 일며 발 · 골반이 눌린 깊이만큼 내려간다. -->
+	<gameObjects>
+		<node id="37" _op="Remove" />
+		<node id="202" name="SnowPatch">
+			<GameObject _schemaVersion="0" _name="SnowPatch" _bActive="true">
+				<_listComponent>
+					<SceneComponent _localID="12574257654564749349" _localPosition="0,0,-7.5" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
+					<DeformableGroundComponent _localID="2938471150467120533" _halfExtents="2,2,1.5" _depth="0.4" _burstEffect="guid:ec621ac7a096485c8dc855a2d40cfe1e">
+						<_footprint _shape="Print" _size="0.6,0.6" _depth="0.15" _rimHeight="0.04" _rimWidth="0.12" _fillSpeed="0.005" />
+						<_targetTags><_listTag><item>Tread.Walker</item></_listTag></_targetTags>
+					</DeformableGroundComponent>
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="200" name="FootStepLow">
+			<GameObject _schemaVersion="0" _name="FootStepLow" _bActive="true">
+				<_listComponent>
+					<RigidBodyComponent _localID="7198733165449302788" _componentName="RigidBodyComponent"
+					                    _bActive="true"
+					                    _localPosition="0,0.06,-13.5"
+					                    _localRotation="0,0,0"
+					                    _localScale="1,1,1"
+					                    _attachOwner="None"
+					                    _attachOwnerID="0"
+					                    _attachComponent="None"
+					                    _bodyType="Static"
+					                    _layer="Static"
+					                    _material="Stone"
+					                    _mass="0"
+					                    _linearDamping="0.05"
+					                    _angularDamping="0.05"
+					                    _gravityFactor="1"
+					                    _bTrigger="false"
+					                    _bContinuous="false"
+					                    _bLockRotation="false"
+					                    _bInterpolate="false">
+						<_listShape>
+							<PhysicsShapeDesc3D _type="Box"
+							                    _halfExtents="0.8,0.06,1.1"
+							                    _radius="0.5"
+							                    _halfHeight="0.5"
+							                    _localPosition="0,0,0"
+							                    _localRotation="0,0,0"
+							                    _material="None">
+								<_listPoint />
+								<_listIndex />
+							</PhysicsShapeDesc3D>
+						</_listShape>
+					</RigidBodyComponent>
+					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
+					               _bActive="true"
+					               _localPosition="0,0,0"
+					               _localRotation="0,0,0"
+					               _localScale="1.6,0.12,2.2"
+					               _attachOwner="None"
+					               _attachOwnerID="0"
+					               _attachComponent="#63e709ac676dd304"
+					               _meshID="Cube"
+					               _materialPath="guid:9e327da44de61e7e84ec2aba599d4825"
+					               _boundsRadius="0.866"
+					               _gpuSpinSeed="0"
+					               _bVisible="true" />
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="201" name="FootStepHigh">
+			<GameObject _schemaVersion="0" _name="FootStepHigh" _bActive="true">
+				<_listComponent>
+					<RigidBodyComponent _localID="7198733165449302788" _componentName="RigidBodyComponent"
+					                    _bActive="true"
+					                    _localPosition="0,0.12,-11.3"
+					                    _localRotation="0,0,0"
+					                    _localScale="1,1,1"
+					                    _attachOwner="None"
+					                    _attachOwnerID="0"
+					                    _attachComponent="None"
+					                    _bodyType="Static"
+					                    _layer="Static"
+					                    _material="Stone"
+					                    _mass="0"
+					                    _linearDamping="0.05"
+					                    _angularDamping="0.05"
+					                    _gravityFactor="1"
+					                    _bTrigger="false"
+					                    _bContinuous="false"
+					                    _bLockRotation="false"
+					                    _bInterpolate="false">
+						<_listShape>
+							<PhysicsShapeDesc3D _type="Box"
+							                    _halfExtents="0.8,0.12,1.1"
+							                    _radius="0.5"
+							                    _halfHeight="0.5"
+							                    _localPosition="0,0,0"
+							                    _localRotation="0,0,0"
+							                    _material="None">
+								<_listPoint />
+								<_listIndex />
+							</PhysicsShapeDesc3D>
+						</_listShape>
+					</RigidBodyComponent>
+					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
+					               _bActive="true"
+					               _localPosition="0,0,0"
+					               _localRotation="0,0,0"
+					               _localScale="1.6,0.24,2.2"
+					               _attachOwner="None"
+					               _attachOwnerID="0"
+					               _attachComponent="#63e709ac676dd304"
+					               _meshID="Cube"
+					               _materialPath="guid:9e327da44de61e7e84ec2aba599d4825"
+					               _boundsRadius="0.866"
+					               _gpuSpinSeed="0"
+					               _bVisible="true" />
+				</_listComponent>
+			</GameObject>
+		</node>
+	</gameObjects>
+</Scene>

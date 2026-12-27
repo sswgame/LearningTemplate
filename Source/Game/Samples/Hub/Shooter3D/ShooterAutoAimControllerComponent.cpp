@@ -26,7 +26,6 @@ namespace sw
             static constexpr BlackboardKey<bool>    kHasEnemyKey{ "HasEnemy" };
             static constexpr BlackboardKey<float3>  kAimPointKey{ "AimPoint" };
             static constexpr BlackboardKey<bool>    kTargetVisibleKey{ "TargetVisible" };
-            static constexpr BlackboardKey<float32> kTargetDistanceKey{ "TargetDistance" };
             static constexpr BlackboardKey<float32> kAimErrorKey{ "AimError" };
             static constexpr BlackboardKey<float32> kAimToleranceKey{ "AimTolerance" };
             static constexpr BlackboardKey<float32> kEngageDistanceKey{ "EngageDistance" };
@@ -41,10 +40,7 @@ namespace sw
             static constexpr float32 kSearchRadius = 1000.0f;
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     bool ShooterAutoPlayParams::isEnemiesOff() const
     {
         return _pEnemiesOff != nullptr && static_cast<int32>( *_pEnemiesOff ) != 0;
@@ -55,6 +51,11 @@ namespace sw
         return _pForceMelee != nullptr && static_cast<int32>( *_pForceMelee ) != 0;
     }
 
+    bool ShooterAutoPlayParams::isRifleForced() const
+    {
+        return _pForceRifle != nullptr && static_cast<int32>( *_pForceRifle ) != 0;
+    }
+
     ShooterAutoAimControllerComponent::ShooterAutoAimControllerComponent( GameObject& owner )
         : AIControllerComponent{ owner }
         , _bMelee{ SW_FALSE }
@@ -63,7 +64,7 @@ namespace sw
         setTurnRate( 3.0f );
         requireBehaviorTree();
         using Internal = ShooterAutoAimControllerComponentInternal;
-        getBlackboard().declare( Internal::kCirclePointKey, Internal::kHasEnemyKey, Internal::kAimPointKey, Internal::kTargetVisibleKey, Internal::kTargetDistanceKey,
+        getBlackboard().declare( Internal::kCirclePointKey, Internal::kHasEnemyKey, Internal::kAimPointKey, Internal::kTargetVisibleKey, kTargetDistanceKey,
                                  Internal::kAimErrorKey, Internal::kAimToleranceKey, Internal::kEngageDistanceKey, Internal::kCloseRangeDistanceKey, Internal::kMeleeReachKey,
                                  Internal::kMeleeKey, Internal::kMeleeOnlyKey, Internal::kWeaponIndexKey, Internal::kRifleAmmoKey, Internal::kShotgunAmmoKey );
     }
@@ -91,7 +92,7 @@ namespace sw
         // 보이는 적 가운데 가장 가까운 가슴. 보이는 적이 없으면 가장 가까운 적을 겨누되 쏘지 않는다(엄폐물에 탄을 버리지 않는다 — 트리가 TargetVisible 을 본다).
         const float3            eye = origin.toAbsolute( pPlayer->getEyePosition() );
         vector<LockOnCandidate> listCandidate;
-        pGameMode->collectAimCandidates( eye, _chestHeight, listCandidate );
+        pGameMode->collectAimCandidates( eye, listCandidate );
         const uint64 bestID = LockOnSelector::findBest( LockOnRules::makeNearest( Internal::kSearchRadius ), eye, float3{ 0.0f, 0.0f, 1.0f }, listCandidate );
         blackboard.set( Internal::kHasEnemyKey, bestID != 0 );
         if ( bestID == 0 )
@@ -105,16 +106,17 @@ namespace sw
         const float32 targetYaw = OrientationUtil::computeYaw( toTarget );
         blackboard.set( Internal::kAimPointKey, origin.toLocal( aimPoint ) );
         blackboard.set( Internal::kTargetVisibleKey, bVisible );
-        blackboard.set( Internal::kTargetDistanceKey, bestDistance );
+        blackboard.set( kTargetDistanceKey, bestDistance );
         blackboard.set( Internal::kAimErrorKey, MathUtil::abs( MathUtil::wrapAngle( targetYaw - getControlYaw() ) ) );
         blackboard.set( Internal::kAimToleranceKey, _aimTolerance.radians() );
         blackboard.set( Internal::kEngageDistanceKey, _engageDistance );
-        blackboard.set( Internal::kCloseRangeDistanceKey, _closeRangeDistance );
         blackboard.set( Internal::kMeleeReachKey, pPlayer->getMeleeReach() );
         // 근접 강제는 쏘지 않는다. 쏘면 적이 닿는 거리까지 살아 오는지가 교전 결과에 달려 근접이 날지가 판마다 갈렸다.
         // 쏘지 않으면 적은 제 공격 자리(멈춤 거리 1.45 m)까지 오고, 그 자리는 근접 거리(2.2 m) 안이라 휘두름이 반드시 난다.
         const ShooterAutoPlayParams* const pParams      = game::findSubsystem<ShooterAutoPlayParams>();
         const bool                         bMeleeForced = pParams != nullptr && pParams->isMeleeForced();
+        const bool                         bRifleForced = pParams != nullptr && pParams->isRifleForced();
+        blackboard.set( Internal::kCloseRangeDistanceKey, bRifleForced ? 0.0f : _closeRangeDistance );
         blackboard.set( Internal::kMeleeKey, _bMelee == SW_TRUE || bMeleeForced );
         blackboard.set( Internal::kMeleeOnlyKey, bMeleeForced );
         // 무기: 0 소총 · 1 산탄총. 탄은 탄창 + 예비 — 트리가 남은 쪽만 고른다.

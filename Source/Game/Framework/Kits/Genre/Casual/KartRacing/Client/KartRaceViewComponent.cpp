@@ -17,7 +17,7 @@
 #include "Engine/World/Object/Prefab/PrefabAsset.h"
 
 #include "Game/Framework/Client/View/GameModeViewComponent.h"
-#include "Game/Framework/Client/View/PrefabViewBatch.h"
+#include "Game/Framework/Client/View/PrefabViewPool.h"
 #include "Game/Framework/Kits/Genre/Casual/KartRacing/Client/KartHUDViewModel.h"
 #include "Game/Framework/Kits/Genre/Casual/KartRacing/Component/KartGameModeComponent.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
@@ -114,11 +114,11 @@ namespace sw
         SRGBColor _waterColor{};
 
         PROPERTY( Transient )
-        PrefabViewBatch _trackViews;
+        PrefabViewPool _trackViews;
         PROPERTY( Transient )
-        PrefabViewBatch _kartViews;
+        PrefabViewPool _kartViews;
         PROPERTY( Transient )
-        PrefabViewBatch _itemViews;
+        PrefabViewPool _itemViews;
         PROPERTY( Transient )
         unique_ptr<KartHUDViewModel> _hudViewModel; ///< HUD 가 보는 값(이 컴포넌트가 소유하고 HUD 는 빌려 쓴다)
         PROPERTY( Transient )

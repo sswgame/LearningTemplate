@@ -24,7 +24,7 @@ namespace sw
     FrameTimeBudget FrameTimeBudget::fromDuration( const Duration budget ) noexcept
     {
         // 결정적 실행은 모든 일을 이번 프레임에 한다. 어디서 끊기느냐가 벽시계(기계 · 부하 · 셰이더 캐시)에 달리면 같은 입력이 다른 프레임을 낸다.
-        return FrameTimeBudget{ engine::getRunPolicy().shouldFinishAssetJobsEachFrame() ? 0 : budget.toNanoseconds() };
+        return FrameTimeBudget{ DeterministicRunUtil::getRunPolicy().shouldFinishAssetJobsEachFrame() ? 0 : budget.toNanoseconds() };
     }
 
     FrameTimeBudget FrameTimeBudget::fromMicroseconds( const int64 microseconds ) noexcept
@@ -35,7 +35,7 @@ namespace sw
     FrameCountLimit FrameCountLimit::fromCount( const uint32 maxCount ) noexcept
     {
         // 상한 안에 무엇이 드느냐가 워커 도착 순서에 달리므로 결정적 실행은 이번 프레임에 모두 한다.
-        return engine::getRunPolicy().shouldFinishAssetJobsEachFrame() ? FrameCountLimit{} : FrameCountLimit{ maxCount };
+        return DeterministicRunUtil::getRunPolicy().shouldFinishAssetJobsEachFrame() ? FrameCountLimit{} : FrameCountLimit{ maxCount };
     }
 
     bool FrameTimeBudget::isExhausted() const noexcept
@@ -61,5 +61,27 @@ namespace sw
         const int64 elapsed = ( MonotonicClock::now() - _runStart ).toNanoseconds();
         _usedNanoseconds += elapsed > 0 ? elapsed : 1;
         _bRunning = SW_FALSE;
+    }
+
+    WindowedTimeBudget::WindowedTimeBudget( const ClockReference clock ) noexcept
+        : _clock{ clock }
+        , _budget{}
+        , _windowStart{}
+        , _bOpened{ SW_FALSE }
+    {
+    }
+
+    FrameTimeBudget& WindowedTimeBudget::refill( const Duration window, const Duration budget ) noexcept
+    {
+        const MonotonicNanoseconds now        = _clock.now();
+        const FrameTimeBudget      fresh      = FrameTimeBudget::fromDuration( budget );
+        const bool                 bNewWindow = _bOpened == SW_FALSE || now - _windowStart >= window;
+        if ( bNewWindow || fresh.isUnlimited() != _budget.isUnlimited() )
+        {
+            _windowStart = now;
+            _budget      = fresh;
+            _bOpened     = SW_TRUE;
+        }
+        return _budget;
     }
 } // namespace sw

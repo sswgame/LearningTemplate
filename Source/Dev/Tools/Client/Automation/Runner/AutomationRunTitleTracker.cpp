@@ -5,7 +5,7 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/CommandLine/CommandLine.h"
 #include "Core/File/FileUtil.h"
-#include "Core/File/PathText.h"
+#include "Core/File/PathUtil.h"
 #include "Core/GlobalVariable/GlobalVariableManager.h"
 #include "Core/Log/Logger.h"
 #include "Core/String/StringBuilder.h"
@@ -17,10 +17,9 @@
 #include "Engine/Base/EngineFrameHooks.h"
 #include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Platform/Window/MainWindowSubsystem.h"
+#include "Engine/Rendering/Graphics/RHI/RHI.h"
 #include "Engine/Rendering/Graphics/RHI/RHIBackendInfo.h"
 #include "Engine/System/Subsystem/EngineDevArguments.h"
-
-#include <algorithm>
 
 namespace sw
 {
@@ -69,7 +68,7 @@ namespace sw
             /** @brief 비밀 값을 대신하는 글입니다(셸에서 따옴표 없이 써도 뜻이 변하지 않는 글자만). */
             static constexpr string_view kRedactedValue = "REDACTED";
             /** @brief 백엔드를 고르는 인자 이름인지입니다(원본에 하나라도 있으면 실행기가 백엔드를 덧붙이지 않는다). 백엔드 플래그는 백엔드 기술자 표의 명령줄 이름이다. */
-            static bool isBackendName( string_view name ) { return name == "gv_rhiBackend" || RHIBackendInfoTable::findByCommandLineName( name ) != nullptr; }
+            static bool isBackendName( string_view name ) { return name == SW_GLOBAL_VARIABLE_NAME( gv_rhiBackend ) || RHIBackendInfoTable::findByCommandLineName( name ) != nullptr; }
 
             static bool isDropped( string_view name )
             {
@@ -142,7 +141,7 @@ namespace sw
         };
         // 실행 파일 이름은 타깃 · 플랫폼마다 다르다(Linux 의 `App`, 서버 타깃). 따옴표는 공백이 있을 때만 — PowerShell 은 따옴표로 시작하는 첫 낱말을 실행하지 않는다.
         const AbsolutePath executablePath = FileUtil::getExecutablePath();
-        const string_view  executableName = PathText::getFileNamePart( executablePath.str() );
+        const string_view  executableName = PathUtil::getFileNamePart( executablePath.str() );
         string             command;
         if ( executableName.find( ' ' ) != string_view::npos )
         {
@@ -165,13 +164,13 @@ namespace sw
         { return Rules::hasName( input._listOriginalArgument, name ); };
         // 경로가 들 수 있어(-scenario=) 잘리지 않게 StringBuilder 로 만든다.
         StringBuilder<constant::buffer::kMax1024> namedArgument;
-        const bool                                bBackendInArgs = std::any_of( input._listOriginalArgument.begin(), input._listOriginalArgument.end(),
-                                                                                [&]( const string& argument )
-                                       { return Rules::isBackendName( CommandLine::getArgumentName( argument ) ); } );
+        const bool                                bBackendInArgs = ContainerUtil::containsIf( input._listOriginalArgument,
+                                                                                              [&]( const string& argument )
+        { return Rules::isBackendName( CommandLine::getArgumentName( argument ) ); } );
         if ( input._backendName.empty() == false && bBackendInArgs == false )
         {
             namedArgument.clear();
-            namedArgument.appendFormat( "-gv_rhiBackend=%#", input._backendName );
+            namedArgument.appendFormat( "-%#=%#", SW_GLOBAL_VARIABLE_NAME( gv_rhiBackend ), input._backendName );
             appendArgument( command, namedArgument.view() );
         }
         if ( input._bEditor && hasInOriginal( "EnableEditor" ) == false )

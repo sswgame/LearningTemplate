@@ -6,7 +6,7 @@
 #include "Core/Base/Macros.h"
 #include "Core/Base/StdHeaders.h"
 #include "Core/Base/TypeAliases.h"
-#include "Core/Concurrency/atomic.h"
+#include "Core/Base/atomic.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/Container/SlotHandleTable.h"
 #include "Core/Container/vector.h"
@@ -35,8 +35,6 @@
 #include "Engine/Rendering/Graphics/RHI/Transfer/RHITransferSerials.h"
 #include "Engine/Rendering/Graphics/Shader/Binding/ShaderBindingSlots.h"
 #include "Engine/System/Config/RHIBackend.h"
-
-#include <shared_mutex>
 
 #if defined( SW_PLATFORM_WINDOWS )
 
@@ -92,7 +90,7 @@ namespace sw
         RHIPipelineStateHandle  _boundNativeGraphicsPSO{ 0 };  ///< 네이티브에 셰이더 · 렌더 상태를 건 그래픽스 PSO(0 이면 모름)
         RHIPipelineStateHandle  _boundNativeComputePSO{ 0 };   ///< 네이티브에 셰이더를 건 컴퓨트 PSO(0 이면 모름)
         RHINativeGeometryShadow _geometry;                     ///< 네이티브에 건 정점 · 인덱스 버퍼(상태가 지워지는 자리에서 `invalidate`)
-        uint64                  _pixelSRVMask{ 0 };            ///< PS 에 무언가 걸린 t 슬롯 비트
+        RHIShaderSlots::Mask    _pixelSRVMask{};               ///< PS 에 무언가 걸린 t 슬롯 비트
         uint32                  _nativeContextSerialSeen{ 0 }; ///< 즉시 컨텍스트 상태가 마지막으로 본 `D3D11RHIDevice::_nativeContextSerial`(바깥 코드가 컨텍스트를 만지면 다시 건다)
         /**
          * @brief CS UAV 슬롯마다 지금 바인딩되어 있는 버퍼입니다(0이면 없음).
@@ -101,22 +99,19 @@ namespace sw
          *          어떤 버퍼가 바인딩되어 있는지 기록해 두고, transitionBuffer 가 읽기 상태로 돌릴 때 해제한다.
          */
         RHIBufferHandle _arrComputeUAVBuffer[D3D11_PS_CS_UAV_REGISTER_COUNT]{};
-        /// @brief 지금 건 렌더 타깃 수입니다(`beginRenderPass`). 픽셀 셰이더 UAV 는 렌더 타깃 칸 뒤에만 걸린다(`bindGraphicsUAV` — UAVStartSlot >= 렌더 타깃 수).
+        /// @brief 지금 건 렌더 타깃 수입니다(`beginRenderPass`). 픽셀 셰이더 UAV 는 렌더 타깃 칸 뒤에만 걸린다(셰이더 메시지 링 — UAVStartSlot >= 렌더 타깃 수).
         uint32 _boundRenderTargetCount{ 0 };
         /**
          * @brief PS SRV 슬롯마다 지금 바인딩되어 있는 텍스처입니다(0이면 없음이거나 버퍼).
          * @details 같은 리소스를 입력(SRV)과 출력(RTV, DSV)에 동시에 바인딩하면 `OMSetRenderTargets` 가 SRV 를 NULL 로 강제하고 경고만 낸다.
-         *          `prepareTextureForRenderTarget` 가 이 테이블을 보고 그 텍스처가 바인딩된 슬롯만 해제한다(언리얼 D3D11 RHI 의
+         *          `transitionTextureToRenderTarget` 가 이 테이블을 보고 그 텍스처가 바인딩된 슬롯만 해제한다(언리얼 D3D11 RHI 의
          *          `ConditionalClearShaderResource` 에 해당한다).
          */
         RHITextureHandle _arrPixelSRVTexture[RHIShaderSlots::kShaderResourceCount]{};
         /// @brief 스테이지 · 슬롯마다 건 상수 버퍼의 그림자입니다(`D3D11ConstantBufferBindings`).
         D3D11ConstantBufferBindings _constantBuffers;
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class D3D11RHIDevice
      * @brief Direct3D 11 그래픽스 디바이스 구현입니다.
@@ -208,12 +203,16 @@ namespace sw
          */
         RHICapabilities getCapabilities() const override
         {
-            RHICapabilities caps            = RHIAvailability::getStaticCapabilities( RHIBackend::DirectX11 );
-            caps._bParallelCommandRecording = _bDriverCommandLists != SW_FALSE ? 1u : 0u;
-            caps._displayOutputSupport      = _swapChain.getDisplayOutputSupport()._mask;
-            caps._displayMaxLuminanceNits   = _swapChain.getDisplayOutputSupport()._maxLuminanceNits;
+            RHICapabilities caps              = RHIAvailability::getStaticCapabilities( RHIBackend::DirectX11 );
+            caps._bParallelCommandRecording   = _bDriverCommandLists != SW_FALSE ? 1u : 0u;
+            caps._bVertexPipelineShaderWrites = supportsFeatureLevel11_1() ? SW_TRUE : SW_FALSE;
+            caps._displayOutputSupport        = _swapChain.getDisplayOutputSupport()._mask;
+            caps._displayMaxLuminanceNits     = _swapChain.getDisplayOutputSupport()._maxLuminanceNits;
             return caps;
         }
+
+        /** @brief 장치의 기능 수준이 11_1 이상인지입니다. UAV 를 모든 단계에서 쓰고 그 자리가 8 이 아니라 64 칸이다. */
+        bool supportsFeatureLevel11_1() const { return _device != nullptr && _device->GetFeatureLevel() >= D3D_FEATURE_LEVEL_11_1; }
 
         /** @brief DXGI 에 대응이 있는 형식은 FL11 이 샘플링을 보장합니다(ASTC · ETC2 는 대응이 없다). */
         bool supportsTextureFormat( RHIFormat format ) const override { return DXGIFormatRow::toNative( format ) != DXGI_FORMAT_UNKNOWN; }
@@ -372,7 +371,7 @@ namespace sw
         /** @brief 즉시 컨텍스트의 임계 구역을 쥔 채 @p visitor 를 부릅니다. 그 안의 여러 호출은 다른 스레드의 전송 · 폴링 묶음과 섞이지 않습니다. */
         void withNativeContextInternal( const RHINativeContextVisitor& visitor ) const override;
         /** @brief 프레임 스트림과 같은 포인터(호출마다 런타임 보호)입니다. `withNativeContextInternal` 을 재정의하므로 밖으로 나가지 않습니다. */
-        void* getNativeContext() const override { return _immediateContext.getPerCallProtected(); }
+        void* getNativeContext() const override { return _immediateContext.getPerCallProtectedContext(); }
 
     private:
         /** @brief 쿼리 묶음을 한 번만 만듭니다. 만들지 못하면 이 백엔드는 타임스탬프를 보고하지 않습니다. */
@@ -404,7 +403,7 @@ namespace sw
         /**
          * @brief 업로드 스테이징 예산에서 @p bytes 를 잡습니다. 모자라면 끝난 전송을 한 번 모은 뒤(즉시 컨텍스트 잠금을 잠깐 잡는다) 다시 잡습니다.
          * @details 예산보다 큰 @p bytes 는 예산 전부를 잡는다 — 복사 중인 다른 업로드가 하나도 없을 때만 들어가고, 들어간 동안 다른 업로드는 `Busy` 다.
-         *          그런 한 장의 상한은 링을 쓰는 백엔드와 같은 `_stagingSoloMaxBytes` 이고 부르는 쪽(`submitStagedUpload`)이 넘는 것을 `Rejected` 로 거른다. 메모리 최고점은 max(예산, 가장 큰 업로드 하나)다.
+         *          그런 한 장의 상한은 링을 쓰는 백엔드와 같은 `_stagingDedicatedMaxBytes` 이고 부르는 쪽(`submitStagedUpload`)이 넘는 것을 `Rejected` 로 거른다. 메모리 최고점은 max(예산, 가장 큰 업로드 하나)다.
          *          못 받은 그런 업로드는 예약을 남겨 작은 업로드가 잠깐 `Busy` 가 되어 굶지 않는다(`RHIStagingBudget::tryReserve`, GL · Vulkan 의 단독 구간과 같은 규칙).
          * @return 그래도 모자라면 빈 값입니다 — 앞선 업로드를 GPU 가 끝내면 생기므로 부르는 쪽은 `Busy` 를 돌려준다.
          */
@@ -496,9 +495,9 @@ namespace sw
         [[nodiscard]] bool           acquireSwapChainImageInternal( IRHISwapChain& swapChain ) override { return useSwapChain( &swapChain ).getBackBufferRTV() != nullptr; }
         /** @brief 프레임을 엽니다(타임스탬프, 백버퍼 RTV 재취득, 정적 샘플러). 백버퍼 클리어는 beginRenderPass(`kRHIBackBufferTexture`)가 합니다. */
         void beginFrameInternal() override;
-        void collectBindlessOccupancy( RHIBindlessSpaceOccupancy& out ) const override;
+        void collectBindlessOccupancy( RHIBindlessSpaceOccupancy& outValue ) const override;
         /** @brief 프레임을 닫고 Present 합니다(bPresent=false 면 Present 를 생략합니다). */
-        void endFrameInternal( bool vsync, bool bPresent ) override;
+        void endFrameInternal( bool bVsync, bool bPresent ) override;
         /** @brief 커맨드 리스트를 즉시 컨텍스트의 현재 위치에서 실행합니다(ExecuteCommandList). */
         void executeCommandListInternal( IRHICommandList* pCmdList ) override;
 
@@ -626,8 +625,8 @@ namespace sw
         /// @brief GPU 가 아직 복사 중인 업로드 스테이징의 바이트 합과 그 예산(`RHIDeviceDesc::_stagingRingBytes`)입니다. `UploadStaging` 이 잡고 놓습니다.
         ///        이보다 큰 업로드 하나는 예산 전부를 잡고 혼자 들어갑니다(`allocateUploadStaging`).
         RHIStagingBudget _uploadStagingBudget;
-        /// @brief 예산보다 큰 업로드 한 장의 상한(바이트, `RHIDeviceDesc::_stagingSoloMaxBytes`)입니다. 넘으면 `Rejected` 다(링 백엔드의 `TooLarge` 와 같다).
-        uint64 _stagingSoloMaxBytes{ 0 };
+        /// @brief 예산보다 큰 업로드 한 장의 상한(바이트, `RHIDeviceDesc::_stagingDedicatedMaxBytes`)입니다. 넘으면 `Rejected` 다(링 백엔드의 `TooLarge` 와 같다).
+        uint64 _stagingDedicatedMaxBytes{ 0 };
         /// @brief 이 크기(바이트, `RHIDeviceDesc::_directUploadMaxBytes`) 이하의 업로드는 스테이징 없이 즉시 컨텍스트의 `UpdateSubresource` 로 올립니다.
         uint64 _directUploadMaxBytes;
 

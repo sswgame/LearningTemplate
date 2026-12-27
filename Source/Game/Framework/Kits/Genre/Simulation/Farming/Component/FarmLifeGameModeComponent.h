@@ -1,6 +1,6 @@
 /**
  * @file FarmLifeGameModeComponent.h
- * @brief 농장 생활 디렉터 — 채집 · 낚시 · 층 광산 · 가공 장치 · 목축 · 마을 복구 · 연애와 가족을 씬의 지점(`FarmSpotComponent`)에 잇는다. 규칙은 `FarmLifeState` 다.
+ * @brief 농장 생활 디렉터 — 채집 · 낚시 · 층 광산 · 가공 장치 · 목축 · 마을 복구 · 연애와 가족 · 과수 · 편지함 · 축제 품평회를 씬의 지점(`FarmInteractionPointComponent`)에 잇는다. 규칙은 `FarmLifeState` 다.
  * @details 농장 디렉터(`FarmGameModeComponent`)와 같은 오브젝트의 뒤에 붙인다. 버튼은 농장 디렉터가 읽어 여기로 넘긴다.
  */
 #pragma once
@@ -27,7 +27,7 @@
 namespace sw
 {
     class FarmGameModeComponent;
-    class FarmSpotComponent;
+    class FarmInteractionPointComponent;
     enum class LifeSkillKind : uint8;
     class Inventory;
 
@@ -41,7 +41,8 @@ namespace sw
     public:
         REFLECT_BODY();
 
-        static constexpr FormatDesc kStateFormat{ "FLIF" };
+        static constexpr StateFormatDesc kStateFormat{ "FLIF" };
+        static constexpr int32           kNoItemQuality = -1; ///< `findItemQuality` 가 가방에 없는 아이템에 내는 값
 
         explicit FarmLifeGameModeComponent( GameObject& owner );
         ~FarmLifeGameModeComponent() override;
@@ -57,8 +58,8 @@ namespace sw
         hashed_string getHeldItem() const { return _state._heldItem; }
         FUNCTION( Watch = "FarmLife.ItemCount", Tooltip = "Count in the bag of the item named by key" )
         int32 findItemCount( const hashed_string& itemID ) const;
-        FUNCTION( Watch = "FarmLife.FishPhase", Tooltip = "FarmFishPhase name of the fishing line" )
-        FarmFishPhase getFishPhase() const { return _state._fishPhase; }
+        FUNCTION( Watch = "FarmLife.FishPhase", Tooltip = "TimedReactionPhase name of the fishing line (Open while a fish bites)" )
+        TimedReactionPhase getFishPhase() const { return _state._fishLine.getPhase(); }
         FUNCTION( Watch = "FarmLife.FishCaught", Tooltip = "Fish caught this game" )
         int32 getFishCaught() const { return _state._fishCaught; }
         FUNCTION( Watch = "FarmLife.Foraged", Tooltip = "Forage picked this game" )
@@ -77,6 +78,12 @@ namespace sw
         hashed_string getSpouse() const { return _state._spouse; }
         FUNCTION( Watch = "FarmLife.Children", Tooltip = "Children in the family" )
         int32 getChildCount() const { return _state._childCount; }
+        FUNCTION( Watch = "FarmLife.ItemQuality", Tooltip = "Highest quality among the bag stacks of the item named by key (-1 without the item)" )
+        int32 findItemQuality( const hashed_string& itemID ) const;
+        FUNCTION( Watch = "FarmLife.TreeProduce", Tooltip = "Produce hanging on the tree at the orchard spot named by key" )
+        int32 findTreeProduceCount( const hashed_string& spotID ) const;
+        FUNCTION( Watch = "FarmLife.UnreadLetters", Tooltip = "Letters that arrived in the mailbox and are not read yet" )
+        int32 getUnreadLetterCount() const;
 
         /** @brief 개발 명령 `farm.give <object> <item> <count>` — 가방에 넣습니다. */
         FUNCTION( DevCommand = "farm.give", Tooltip = "Put items into the bag" )
@@ -98,12 +105,13 @@ namespace sw
 
     private:
         /** @brief @p position 에서 `_spotReach` 안의 가장 가까운 지점입니다. */
-        const FarmSpotComponent* findSpot( const float3& position ) const;
-        Inventory*               findBag();
-        void                     advanceDay( int32 day );
-        bool                     useMine( const hashed_string& spotID, int32 day, Inventory& bag );
-        bool                     buyFromStall( const hashed_string& itemID, Inventory& bag );
-        bool                     eatHeld( Inventory& bag );
+        const FarmInteractionPointComponent* findSpot( const float3& position ) const;
+        Inventory*                           findBag();
+        const Inventory*                     findBag() const;
+        void                                 advanceDay( int32 day, const hashed_string& season );
+        bool                                 useMine( const hashed_string& spotID, int32 day, Inventory& bag );
+        bool                                 buyFromStall( const hashed_string& itemID, Inventory& bag );
+        bool                                 eatHeld( Inventory& bag );
         /** @brief 플레이어 상태에 생활 레벨(`LifeSkillComponent`)이 있으면 @p kind 에 경험치를 더합니다. */
         void gainLifeXP( LifeSkillKind kind );
         /** @brief 한 번 거둘 때 가방에 넣는 개수입니다(생활 레벨이 있으면 `getYieldBonus` 를 더한다). */
@@ -114,7 +122,7 @@ namespace sw
         AssetRef<FarmLifeCatalog> _lifeDataPath;
         PROPERTY( Category = "Data", DisplayName = "Machine Recipes", Tooltip = "Recipes of the processing machines; the station is the machine spot id, the time is in game minutes" )
         AssetRef<RecipeCatalog> _recipeDataPath;
-        PROPERTY( Category = "Scene", DisplayName = "Spots", Tooltip = "Objects with a FarmSpotComponent" )
+        PROPERTY( Category = "Scene", DisplayName = "Spots", Tooltip = "Objects with a FarmInteractionPointComponent" )
         vector<GameObjectHandle> _listSpot{};
         PROPERTY( Category = "Life", DisplayName = "Spot Reach", Tooltip = "Distance that counts as standing at a spot", Min = 0.0, Units = m )
         float32 _spotReach{ 1.2f };

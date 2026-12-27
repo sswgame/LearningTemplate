@@ -17,6 +17,7 @@
 #include "Core/Hash/Hash.h"
 #include "Core/Hash/SecureUtil.h"
 #include "Core/Serialization/BitWriter.h"
+#include "Core/Time/IClock.h"
 #include "Core/Time/TimePoint.h"
 
 #include "Foundation/Network/Message/NetRequestClient.h"
@@ -38,7 +39,7 @@ namespace sw
         /** @brief 요청 시한 · 멱등 기억 수명을 실제 단조 시계로 잽니다. */
         NetRequestServer();
         /** @brief 요청 시한 · 멱등 기억 수명을 @p clock 으로 잽니다(테스트는 `ManualClock` 을 민다). 시계는 빌려 쓰므로 이 객체보다 오래 살아야 합니다. */
-        explicit NetRequestServer( const IClock& clock );
+        explicit NetRequestServer( ClockReference clock );
 
         void initialize( StreamMessageEndpoint* pEndpoint, const NetRequestServerDesc& settings );
         void shutdown();
@@ -146,7 +147,7 @@ namespace sw
                 Dispatch = 0, ///< 처리기를 부른다
                 Reply,        ///< 바로 답한다(모르는 메서드 · 과부하 · 기억한 응답)
                 Wait,         ///< 처리 중인 같은 키 — 첫 응답을 같이 받는다
-                Closed        ///< 꺼진 서버다(`shutdown` 뒤, `initialize` 전). 설정도 끝점도 없어 버린다
+                Closed,       ///< 꺼진 서버다(`shutdown` 뒤, `initialize` 전). 설정도 끝점도 없어 버린다
             };
             NetRequestContext  _context{};
             SecretBuffer       _replyBytes{};
@@ -172,7 +173,7 @@ namespace sw
         ScopeKey makeScopeKey( uint64 owner, const NetIdempotencyKey& key, uint16 method, bool bConnectionScope ) const;
 
     private:
-        const IClock*                                             _pClock;       ///< 시한 · 기억 수명을 재는 시계. 빌려 쓴다
+        ClockReference                                            _clock;        ///< 시한 · 기억 수명을 재는 시계
         SipHashKey                                                _scopeHashKey; ///< 멱등 범위 해시의 비밀 키(서버마다 운영체제 난수). 생성 뒤 바뀌지 않는다
         mutable mutex                                             _mutex;
         unordered_map<uint16, NetRequestFunction> _mapHandler     SW_GUARDED_BY( _mutex );

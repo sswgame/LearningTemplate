@@ -4,7 +4,6 @@
 
 #include "Core/Base/expected.h"
 #include "Core/Log/Logger.h"
-#include "Core/Path/AbsolutePath.h"
 
 #include "Engine/System/Module/ModuleCatalog.h"
 
@@ -13,7 +12,7 @@ namespace sw
     bool ModuleCatalogLoader::loadAndResolve( uint8 targetMask, ModuleCatalog& outCatalog, ModuleResolution& outResolution )
     {
         // 무엇을 어떤 순서로 올릴지는 빌드가 모듈 표에 적어 두었다. 런타임은 이 호스트 대상에 해당하는 줄을 고른다.
-        const expected<void> loaded = outCatalog.loadTable( ModuleCatalog::findTablePath() );
+        const expected<void> loaded = outCatalog.parseTable( ModuleCatalog::getBuildTableText(), "the build's module table" );
         if ( loaded.has_value() == false )
         {
             SW_LOG_ERROR_ID( "ModuleCatalog.ModuleCatalog", "Module catalog: %#", loaded.error() );

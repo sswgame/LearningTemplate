@@ -300,6 +300,41 @@ SW_TEST_CASE( StreamTransportTest, PlatformHandshakeTimeoutClosesAHalfOpenConnec
 }
 
 /**
+ * @brief [StreamTransportTest] 접속이 들어오는 도중에 내려도 플랫폼 전송은 연 연결을 모두 닫고 돌아온다
+ * @details 수락은 멈춤 깃발을 읽은 뒤에 연결을 표에 올린다. `shutdown` 이 그 연결을 세지 못하면 소켓 · 칸이 새며 닫힘 콜백이 빠지고(열린 수와 닫힌 수가 다르다),
+ *          아무도 닫지 않으면 IOCP 는 시한 뒤 Error 로그(`IocpStreamTransportShutdownTimedOut`)를 남겨 지고 epoll 은 합류에서 멈춘다.
+ *          두 스레드의 순서에 달린 틈이라 I/O 스레드 둘로 여러 판을 돌린다(고침 없이도 판마다 지지는 않는다).
+ */
+SW_TEST_CASE( StreamTransportTest, PlatformShutdownDuringAcceptsClosesEveryOpenedConnection )
+{
+    constexpr int32     kRoundCount   = 20;
+    constexpr int32     kConnectCount = 24;
+    StreamTransportDesc settings;
+    settings._ioThreadCount = 2;
+    for ( int32 round = 0; round < kRoundCount; ++round )
+    {
+        test::StreamTestRecorder     serverRecorder; // 전송보다 먼저 선언 — 전송이 먼저 죽으며 닫힘을 알린다
+        test::StreamTestRecorder     clientRecorder;
+        unique_ptr<IStreamTransport> server = StreamTransportFactory::createPlatformTransport();
+        unique_ptr<IStreamTransport> client = StreamTransportFactory::createPlatformTransport();
+        SW_REQUIRE_TRUE( server->initialize( &serverRecorder, settings ) );
+        SW_REQUIRE_TRUE( client->initialize( &clientRecorder, settings ) );
+        SW_REQUIRE_TRUE( server->listen( NetAddress::makeLoopback( 0 ) ) );
+        const NetAddress serverAddress = NetAddress::makeLoopback( server->getListenPort() );
+        for ( int32 index = 0; index < kConnectCount; ++index )
+        {
+            (void)client->connect( serverAddress );
+        }
+        // 첫 연결이 열린 때 내린다 — 나머지 수락이 돌아오는 도중이다.
+        SW_REQUIRE_TRUE( test::waitUntil( [&serverRecorder]()
+        { return serverRecorder.getOpenedCount() > 0; } ) );
+        server->shutdown();
+        SW_EXPECT_EQUAL( serverRecorder.getOpenedCount(), serverRecorder.getClosedCount() );
+        client->shutdown();
+    }
+}
+
+/**
  * @brief [StreamTransportTest] PROXY 장식자 뒤에서는 주소당 상한을 머리가 알려 준 원래 주소로 센다 — 같은 원래 주소의 둘째 연결은 위로 알리지 않고 닫고, 다른 원래 주소는 연다.
  * @details 세 연결 모두 같은 프록시 주소(127.0.0.1)에서 오므로 상한 1 을 프록시 주소로 셌다면 둘째부터 막혔다.
  */
@@ -321,7 +356,7 @@ SW_TEST_CASE( StreamTransportTest, PlatformProxyCountsTheOriginalAddressPerRemot
     auto             connectAs     = [&]( const NetAddress& client )
     {
         vector<uint8> header;
-        ProxyHeader::appendIpv4( header, client, serverAddress );
+        ProxyProtocolHeader::appendIpv4( header, client, serverAddress );
         const StreamConnectionHandle handle = rig._client->connect( serverAddress );
         (void)rig._client->send( handle, header.data(), static_cast<int32>( header.size() ) ); // 연결 중에 쌓은 바이트는 열린 뒤에 나간다
     };
@@ -334,9 +369,108 @@ SW_TEST_CASE( StreamTransportTest, PlatformProxyCountsTheOriginalAddressPerRemot
     { return rig._clientRecorder.getClosedCount() == 1; } ) );
     SW_EXPECT_EQUAL( 1, rig._serverRecorder.getOpenedCount() );
     SW_EXPECT_EQUAL( 0, rig._serverRecorder.getClosedCount() ); // 열지 않은 연결의 닫힘은 위로 알리지 않는다
+    SW_EXPECT_EQUAL( uint64{ 1 }, rig._server->getStats()._arrTotal[StreamTransportStat::RejectedPerRemoteCount] ); // 위로 알리지 않은 연결도 통계에는 남는다
     connectAs( kOtherClient );
     SW_REQUIRE_TRUE( rig.runUntil( [&]()
     { return rig._serverRecorder.getOpenedCount() == 2; } ) );
+    rig.shutdown();
+}
+
+/**
+ * @brief [StreamTransportTest] 느린 상대 — 읽기를 멈춘 상대에게 보내던 플랫폼 전송은 보낼 줄이 멈춤 시한 동안 줄지 않으면 `SendStalled` 로 끊는다. 읽는 다른 연결은 그대로 산다.
+ * @details 받기 쉼 시한은 꺼서(0) 보내기 멈춤만 본다. 줄이 차서 `QueueFull` 이 나와도 계속 보낸다 — 쌓지 않을 뿐이고, 멈춤은 줄에서 나간 바이트로만 잰다.
+ *          고치기 전에는 닫는 것이 없어 이 케이스가 시한에 걸렸다(상한 아래의 보낼 줄이 끝없이 남는다).
+ */
+SW_TEST_CASE( StreamTransportTest, PlatformSendStallClosesAPeerThatStopsReading )
+{
+    StreamTransportDesc settings;
+    settings._ioThreadCount    = 0;
+    settings._idleTimeout      = Duration::zero();
+    settings._sendStallTimeout = Duration::fromMilliseconds( 200 );
+    StreamFixture rig;
+    rig._server = StreamTransportFactory::createPlatformTransport();
+    rig._client = StreamTransportFactory::createPlatformTransport();
+    SW_REQUIRE_TRUE( rig._server->initialize( &rig._serverRecorder, settings ) );
+    SW_REQUIRE_TRUE( rig._client->initialize( &rig._clientRecorder, settings ) );
+    SW_REQUIRE_TRUE( rig._server->listen( NetAddress::makeLoopback( 0 ) ) );
+    const NetAddress             serverAddress = NetAddress::makeLoopback( rig._server->getListenPort() );
+    const StreamConnectionHandle readingClient = rig._client->connect( serverAddress );
+    SW_REQUIRE_TRUE( rig.runUntil( [&]()
+    { return rig._serverRecorder.getOpenedCount() == 1 && rig._clientRecorder.getOpenedCount() == 1; } ) );
+    const StreamConnectionHandle stalledClient = rig._client->connect( serverAddress );
+    SW_REQUIRE_TRUE( rig.runUntil( [&]()
+    { return rig._serverRecorder.getOpenedCount() == 2 && rig._clientRecorder.getOpenedCount() == 2; } ) );
+    SW_REQUIRE_TRUE( readingClient.isValid() );
+    const StreamConnectionHandle readingServer = rig._serverRecorder.getOpened( 0 );
+    const StreamConnectionHandle stalledServer = rig._serverRecorder.getOpened( 1 );
+    rig._client->setReceivePaused( stalledClient, true ); // 이 상대는 더 읽지 않는다
+
+    // 커널 버퍼가 찰 때까지 보낸다. 그 뒤로는 줄에서 한 바이트도 나가지 않아 멈춤 시한이 흐른다.
+    const vector<uint8> chunk   = makePattern( 64 * 1024, 13u );
+    const bool          bClosed = test::waitUntil( [&]()
+    {
+        for ( int32 index = 0; index < 4; ++index )
+        {
+            (void)rig._server->send( stalledServer, chunk.data(), static_cast<int32>( chunk.size() ) );
+        }
+        (void)rig._server->pollIO( 0 );
+        (void)rig._client->pollIO( 0 );
+        return rig._serverRecorder.getClosedCount() == 1;
+    }, Duration::fromSeconds( 30 ) );
+    SW_REQUIRE_TRUE( bClosed );
+    SW_EXPECT_TRUE( rig._serverRecorder.getClosedReason( 0 ) == StreamCloseReason::SendStalled );
+
+    // 읽는 연결은 그대로다 — 끊긴 연결이 닫힘을 볼 때까지 돌린 뒤(멈춘 받기를 풀어야 끊김을 읽는다) 세 바이트를 더 받는다.
+    rig._client->setReceivePaused( stalledClient, false );
+    SW_REQUIRE_TRUE( rig.runUntil( [&]()
+    { return rig._clientRecorder.getClosedCount() == 1; } ) );
+    const int32 receivedBefore = rig._clientRecorder.getReceivedCount();
+    const uint8 arrByte[3]{ 1, 2, 3 };
+    SW_REQUIRE_TRUE( rig._server->send( readingServer, arrByte, 3 ) != StreamSendResult::Closed );
+    SW_REQUIRE_TRUE( rig.runUntil( [&]()
+    { return rig._clientRecorder.getReceivedCount() == receivedBefore + 3; } ) );
+    SW_EXPECT_EQUAL( 1, rig._serverRecorder.getClosedCount() );
+    rig.shutdown();
+}
+
+/**
+ * @brief [StreamTransportTest] 과부하 — 연결 상한을 넘게 몰려온 연결은 위로 알리지 않고 닫되 센다(`RejectedAtCapacityCount`). 열린 연결은 그대로이고, 자리가 나면 다시 받는다.
+ * @details 고치기 전에는 받지 않은 수락이 통계에 없었다(지표로는 서버가 찼는지 알 수 없었다). 상한 판정은 슬롯 표가 잠금 안에서 한다.
+ */
+SW_TEST_CASE( StreamTransportTest, PlatformCountsAcceptsRefusedAtTheConnectionLimit )
+{
+    constexpr int32     kConnectCount = 5;
+    StreamTransportDesc clientSettings;
+    clientSettings._ioThreadCount      = 0;
+    StreamTransportDesc serverSettings = clientSettings;
+    serverSettings._maxConnections     = 2;
+    StreamFixture rig;
+    rig._server = StreamTransportFactory::createPlatformTransport();
+    rig._client = StreamTransportFactory::createPlatformTransport();
+    SW_REQUIRE_TRUE( rig._server->initialize( &rig._serverRecorder, serverSettings ) );
+    SW_REQUIRE_TRUE( rig._client->initialize( &rig._clientRecorder, clientSettings ) );
+    SW_REQUIRE_TRUE( rig._server->listen( NetAddress::makeLoopback( 0 ) ) );
+    const NetAddress serverAddress = NetAddress::makeLoopback( rig._server->getListenPort() );
+    for ( int32 index = 0; index < kConnectCount; ++index )
+    {
+        SW_REQUIRE_TRUE( rig._client->connect( serverAddress ).isValid() );
+    }
+    SW_REQUIRE_TRUE( rig.runUntil( [&]()
+    { return rig._server->getStats()._arrTotal[StreamTransportStat::RejectedAtCapacityCount] == 3 && rig._clientRecorder.getClosedCount() == 3; } ) );
+    const StreamTransportStats stats = rig._server->getStats();
+    SW_EXPECT_EQUAL( uint64{ 2 }, stats._arrTotal[StreamTransportStat::AcceptedCount] );
+    SW_EXPECT_EQUAL( 2, stats._openCount );
+    SW_EXPECT_EQUAL( 2, rig._serverRecorder.getOpenedCount() );
+    SW_EXPECT_EQUAL( 0, rig._serverRecorder.getClosedCount() ); // 받지 않은 연결은 위로 알리지 않는다
+
+    // 자리가 나면 다시 받는다.
+    rig._server->close( rig._serverRecorder.getOpened( 0 ), StreamCloseMode::Abort );
+    SW_REQUIRE_TRUE( rig.runUntil( [&]()
+    { return rig._serverRecorder.getClosedCount() == 1; } ) );
+    SW_REQUIRE_TRUE( rig._client->connect( serverAddress ).isValid() );
+    SW_REQUIRE_TRUE( rig.runUntil( [&]()
+    { return rig._serverRecorder.getOpenedCount() == 3; } ) );
+    SW_EXPECT_EQUAL( uint64{ 3 }, rig._server->getStats()._arrTotal[StreamTransportStat::RejectedAtCapacityCount] );
     rig.shutdown();
 }
 
@@ -346,7 +480,7 @@ SW_TEST_CASE( StreamTransportTest, PlatformProxyCountsTheOriginalAddressPerRemot
 SW_TEST_CASE( StreamTransportTest, SendQueueTracksWatermarksAcrossChunks )
 {
     StreamSendQueue queue;
-    queue.configure( 100000, 20000, 200000 );
+    queue.configure( 100000, 20000, 200000, Duration::zero() );
     const vector<uint8> bytes = makePattern( 70000, 1u );
     SW_EXPECT_TRUE( queue.append( bytes.data(), 70000 ) == StreamSendResult::Queued );
     SW_EXPECT_TRUE( queue.append( bytes.data(), 70000 ) == StreamSendResult::QueuedAboveHighWatermark );

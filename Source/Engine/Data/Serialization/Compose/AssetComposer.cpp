@@ -108,8 +108,8 @@ namespace sw
             }
 
             /** @brief @p element 의 조건 원소를 차례로 풉니다. 틀린 조건 원소는 오류를 남기고 false 입니다. */
-            [[nodiscard]] static bool decide( const XMLNode& element, string_view id, AssetTagTiming resolvedTiming, const AssetTagSet& tags, Decision& outDecision, bool& inoutbChanged,
-                                              vector<string>& inoutListLoadTag )
+            [[nodiscard]] static bool tryResolveElementConditions( const XMLNode& element, string_view id, AssetTagTiming resolvedTiming, const AssetTagSet& tags, Decision& outDecision, bool& inoutbChanged,
+                                                                   vector<string>& inoutListLoadTag )
             {
                 bool bKeepRest = false; // 이 원소에서 남긴 조건 뒤의 조건은 차례를 지키려 함께 남긴다
                 for ( const XMLNode when : element.children( DataInheritance::kWhenElement ) )
@@ -169,34 +169,34 @@ namespace sw
                 return true;
             }
 
-            /** @brief @p sourceNode 의 속성 · 글 · 남긴 조건 · 자식(푼 것)을 @p out 에 씁니다. 자식이 빠지면 쓰지 않습니다. */
-            [[nodiscard]] static bool writeResolved( const XMLNode& sourceNode, const Decision& decision, const XMLNode& out, string_view id, AssetTagTiming resolvedTiming, const AssetTagSet& tags,
+            /** @brief @p sourceNode 의 속성 · 글 · 남긴 조건 · 자식(푼 것)을 @p outValue 에 씁니다. 자식이 빠지면 쓰지 않습니다. */
+            [[nodiscard]] static bool writeResolved( const XMLNode& sourceNode, const Decision& decision, const XMLNode& outValue, string_view id, AssetTagTiming resolvedTiming, const AssetTagSet& tags,
                                                      bool& inoutbChanged, vector<string>& inoutListLoadTag )
             {
                 for ( XMLAttribute attribute = sourceNode.getFirstAttribute(); attribute; attribute = attribute.getNext() )
                 {
-                    out.setAttribute( attribute.getName(), attribute.getValue() );
+                    outValue.setAttribute( attribute.getName(), attribute.getValue() );
                 }
                 for ( const pair<string, string>& entry : decision._listOverride )
                 {
-                    out.setAttribute( entry.first.c_str(), string_view( entry.second ) );
+                    outValue.setAttribute( entry.first.c_str(), string_view( entry.second ) );
                 }
                 if ( StringUtil::isNullOrEmpty( sourceNode.getText() ) == false )
-                    out.setValue( sourceNode.getText() );
+                    outValue.setValue( sourceNode.getText() );
                 for ( const XMLNode& kept : decision._listKept )
                 {
-                    (void)out.appendClone( kept );
+                    (void)outValue.appendClone( kept );
                 }
                 for ( const XMLNode child : sourceNode.children() )
                 {
                     if ( child.isElement() == false || DataInheritance::isWhenElement( child ) )
                         continue;
                     Decision childDecision;
-                    if ( decide( child, id, resolvedTiming, tags, childDecision, inoutbChanged, inoutListLoadTag ) == false )
+                    if ( tryResolveElementConditions( child, id, resolvedTiming, tags, childDecision, inoutbChanged, inoutListLoadTag ) == false )
                         return false;
                     if ( childDecision._bRemoved == SW_TRUE )
                         continue;
-                    if ( writeResolved( child, childDecision, out.appendChild( child.getName() ), id, resolvedTiming, tags, inoutbChanged, inoutListLoadTag ) == false )
+                    if ( writeResolved( child, childDecision, outValue.appendChild( child.getName() ), id, resolvedTiming, tags, inoutbChanged, inoutListLoadTag ) == false )
                         return false;
                 }
                 return true;
@@ -362,7 +362,7 @@ namespace sw
                 const string_view parentName     = sourceParent.getName();
                 const uint32      sameNamed      = sourceParent.children( source.getName() ).count();
                 const bool        bTargetHasSame = ContainerUtil::containsIf( listTarget, [name]( const XMLNode& target )
-                       { return string_view( target.getName() ) == name; } );
+                { return string_view( target.getName() ) == name; } );
                 return sameNamed <= 1u && bTargetHasSame == false && StringUtil::startsWith( parentName, "_list" ) == false;
             }
 
@@ -397,8 +397,8 @@ namespace sw
                 }
             }
 
-            /** @brief 원본 @p source 의 조건을 사본 @p target 에 되돌려 @p out 에 씁니다. @p complete 는 사본의 칸을 빼지 않은 짝입니다(없으면 무효 노드). */
-            [[nodiscard]] static bool writeRestored( const XMLNode& source, const XMLNode& target, const XMLNode& complete, const XMLNode& out, string_view id, const AssetTagSet& tags, bool bDelta )
+            /** @brief 원본 @p source 의 조건을 사본 @p target 에 되돌려 @p outValue 에 씁니다. @p complete 는 사본의 칸을 빼지 않은 짝입니다(없으면 무효 노드). */
+            [[nodiscard]] static bool writeRestored( const XMLNode& source, const XMLNode& target, const XMLNode& complete, const XMLNode& outValue, string_view id, const AssetTagSet& tags, bool bDelta )
             {
                 vector<When> listWhen;
                 if ( readWhenElements( source, id, tags, listWhen ) == false )
@@ -407,19 +407,19 @@ namespace sw
                 for ( XMLAttribute attribute = target.getFirstAttribute(); attribute; attribute = attribute.getNext() )
                 {
                     if ( findWinner( listWhen, attribute.getName() ).has_value() == false )
-                        out.setAttribute( attribute.getName(), attribute.getValue() );
+                        outValue.setAttribute( attribute.getName(), attribute.getValue() );
                 }
                 for ( XMLAttribute attribute = source.getFirstAttribute(); attribute; attribute = attribute.getNext() )
                 {
                     if ( findWinner( listWhen, attribute.getName() ).has_value() )
-                        out.setAttribute( attribute.getName(), attribute.getValue() );
+                        outValue.setAttribute( attribute.getName(), attribute.getValue() );
                 }
                 if ( StringUtil::isNullOrEmpty( target.getText() ) == false )
-                    out.setValue( target.getText() );
+                    outValue.setValue( target.getText() );
                 // 2. 조건: 그대로 남기되, 참인 조건이 정한 칸을 편집했으면 그 값이 조건의 값이다.
                 for ( size_t index = 0; index < listWhen.size(); ++index )
                 {
-                    const XMLNode clone = out.appendClone( listWhen[index]._node );
+                    const XMLNode clone = outValue.appendClone( listWhen[index]._node );
                     for ( XMLAttribute attribute = listWhen[index]._node.getFirstAttribute(); attribute; attribute = attribute.getNext() )
                     {
                         if ( AssetWhenInternal::isConditionAttribute( attribute ) || findWinner( listWhen, attribute.getName() ) != static_cast<uint32>( index ) )
@@ -450,7 +450,7 @@ namespace sw
                     SourceChild& entry = listSource.emplace_back();
                     entry._node        = child;
                     entry._bRemoved    = ContainerUtil::containsIf( listChildWhen, []( const When& when )
-                       { return when._bTrue == SW_TRUE && when._bRemove == SW_TRUE; } )
+                    { return when._bTrue == SW_TRUE && when._bRemove == SW_TRUE; } )
                                            ? SW_TRUE
                                            : SW_FALSE;
                 }
@@ -467,7 +467,7 @@ namespace sw
                             continue;
                         entry._bWritten = SW_TRUE;
                         if ( entry._bRemoved == SW_TRUE || shouldKeepUnpaired( entry._node, source, listTarget, bDelta ) )
-                            (void)out.appendClone( entry._node );
+                            (void)outValue.appendClone( entry._node );
                     }
                 };
                 for ( size_t targetIndex = 0; targetIndex < listTarget.size(); ++targetIndex )
@@ -481,11 +481,11 @@ namespace sw
                     }
                     if ( sourceIndex == listSource.size() )
                     {
-                        (void)out.appendClone( child ); // 편집이 더한 원소
+                        (void)outValue.appendClone( child ); // 편집이 더한 원소
                         continue;
                     }
                     writeUnpairedBefore( sourceIndex );
-                    if ( writeRestored( listSource[sourceIndex]._node, child, listComplete[targetIndex], out.appendChild( child.getName() ), id, tags, bDelta ) == false )
+                    if ( writeRestored( listSource[sourceIndex]._node, child, listComplete[targetIndex], outValue.appendChild( child.getName() ), id, tags, bDelta ) == false )
                         return false;
                 }
                 writeUnpairedBefore( listSource.size() );
@@ -536,7 +536,7 @@ namespace sw
             }
 
             /** @brief 쿠킹본만 읽는 구성에서 `_base` 가 남아 있으면 오류를 남기고 false 입니다 — 런타임은 펼친 결과만 읽는다(`PackCooker`). */
-            [[nodiscard]] static bool canFlattenAtRuntime( string_view id )
+            [[nodiscard]] static bool validateRuntimeFlatten( string_view id )
             {
                 if ( AssetIO::usesSource() )
                     return true;
@@ -547,7 +547,7 @@ namespace sw
             /** @brief 읽는 쪽이 아는 규칙으로 펼칩니다. */
             [[nodiscard]] static bool flattenFromAssets( string_view text, string_view id, const DataInheritanceSchema& schema, string& outText )
             {
-                if ( canFlattenAtRuntime( id ) == false )
+                if ( validateRuntimeFlatten( id ) == false )
                     return false;
                 DataInheritanceAssetSource source;
                 return DataInheritance::flatten( text, id, schema, source, outText );
@@ -604,7 +604,7 @@ namespace sw
                         outbComposed = true;
                         // 쿠커와 같은 규칙을 쓴다 — 리플렉션 형식의 규칙은 문서 표에만 있다(쿠커는 리플렉션을 보지 않는다). 표에 없으면 개발 실행도 쿠킹처럼 멈춰야 쿠킹에서야 드러나지 않는다.
                         // 표가 리플렉션과 같은지는 `AssetComposerTest.DocumentTableMatchesReflection` 이 본다.
-                        if ( canFlattenAtRuntime( id ) == false )
+                        if ( validateRuntimeFlatten( id ) == false )
                             return false;
                         const utf8*                pRootName = context._pTypeInfo->_name.c_str();
                         DataInheritanceAssetSource source;
@@ -621,7 +621,7 @@ namespace sw
                         if ( DataInheritance::findBasePath( text ).empty() )
                             return true;
                         outbComposed = true;
-                        if ( canFlattenAtRuntime( id ) == false )
+                        if ( validateRuntimeFlatten( id ) == false )
                             return false;
                         DataInheritanceAssetSource source;
                         return context._pfnMerge( text, id, source, outText );
@@ -725,10 +725,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     AssetComposeContext AssetComposeContext::withAsset( const AssetID& assetID ) const
     {
         SW_ASSERT( _parentRule != ParentRule::RootName && "the pack cook reads files, not resources - layers are composed at load" );
@@ -895,7 +892,7 @@ namespace sw
             return true;
         Internal::Decision rootDecision;
         bool               bChanged = false;
-        if ( Internal::decide( root, id, resolvedTiming, tags, rootDecision, bChanged, inoutListLoadTag ) == false )
+        if ( Internal::tryResolveElementConditions( root, id, resolvedTiming, tags, rootDecision, bChanged, inoutListLoadTag ) == false )
             return false;
         if ( rootDecision._bRemoved == SW_TRUE )
         {
@@ -966,7 +963,7 @@ namespace sw
             }
             case ReadResult::Missing:
             {
-                return AssetIdentityRules::getProjectRules().writeAssetText( absPath, text.getText() ); // 새 파일은 새 GUID 의 `.meta` 를 받는다
+                return engine::getSubsystem<AssetComposition>().writeAssetText( absPath, text.getText() ); // 새 파일은 새 GUID 의 `.meta` 를 받는다
             }
             case ReadResult::Invalid:
             {
@@ -980,7 +977,7 @@ namespace sw
         const AssetTagSet tags       = pTagOverride != nullptr ? engineTags.captureWith( *pTagOverride ) : engineTags.capture();
         if ( restoreConditions( text, sourceText, absPath.str(), tags, restoredText ) == false )
             return false;
-        return AssetIdentityRules::getProjectRules().writeAssetText( absPath, restoredText );
+        return engine::getSubsystem<AssetComposition>().writeAssetText( absPath, restoredText );
     }
 
     expected<void> AssetComposer::validateDeltaReadsBack( const string& deltaText, const string_view fullText, const string_view baseID, const AssetRereadFunction& reread )

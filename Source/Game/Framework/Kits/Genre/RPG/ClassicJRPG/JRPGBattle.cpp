@@ -11,7 +11,7 @@
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
 
 #include "Game/Framework/Kits/Genre/RPG/ClassicJRPG/JRPGParty.h"
-#include "Game/Framework/Runtime/Base/GameData/DepletingValue.h"
+#include "Game/Framework/Runtime/Base/GameData/DepletionUtil.h"
 #include "Game/Framework/Runtime/Character/Combat/Damage/ElementChart.h"
 #include "Game/Framework/Runtime/Character/Input/TimingJudge.h"
 #include "Game/Framework/Runtime/Gameplay/Defense/DefenseState.h"
@@ -37,10 +37,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     JRPGBattle::JRPGBattle( const JRPGCatalog& catalog, const ElementChart& chart, const TimingJudge& judge, const JRPGBattleRules& settings, uint32 seed )
         : _eventBuffer{}
         , _settings{ settings }
@@ -96,6 +93,11 @@ namespace sw
         _listDefending.assign( static_cast<size_t>( party.getMemberCount() ), 0 );
         _listBoostPoint.assign( static_cast<size_t>( party.getMemberCount() ), _settings._boostMax > 0 ? 1 : 0 );
         _listGauge.assign( static_cast<size_t>( party.getMemberCount() ), 0 );
+        _listResource.assign( static_cast<size_t>( party.getMemberCount() ), 0 );
+        for ( int32 memberIndex = 0; _settings._boostMax > 0 && memberIndex < party.getMemberCount(); ++memberIndex )
+        {
+            addBoostPoint( memberIndex, static_cast<int32>( party.sumPassive( memberIndex, JRPGPassiveEffect::BoostStart ) ) );
+        }
         return _listEnemy.empty() == false;
     }
 
@@ -123,6 +125,8 @@ namespace sw
             if ( bSpellUnusable )
                 return false;
             if ( _settings._bWuxia && member._inner < pSpell->_innerCost )
+                return false;
+            if ( getResource( memberIndex ) < pSpell->_resourceCost )
                 return false;
             // 부스트는 위력이 있는 피해 주문에만 건다 — 회복 · 부활에 걸면 점수만 묶인다.
             const bool bBoostUnusable = command._boost > 0 && pSpell->_kind != JRPGSpellKind::Damage;
@@ -188,9 +192,15 @@ namespace sw
             if ( combatant.has_value() == false || _turnOrder.getRound() != roundBefore + 1 )
                 break; // 이번 라운드의 차례가 다 돌았다(남은 큐는 다음 라운드의 restartRound 가 버린다)
             if ( *combatant >= kEnemyCombatantBase )
+            {
                 executeEnemy( *combatant - kEnemyCombatantBase );
+            }
             else
+            {
+                const vector<int32> listBroken = collectBrokenEnemies();
                 executeMember( *combatant );
+                executeFollowUp( *combatant, listBroken );
+            }
             finishIfDecided();
         }
         for ( size_t memberIndex = 0; memberIndex < _listCommand.size(); ++memberIndex )
@@ -253,7 +263,7 @@ namespace sw
         }
         const float32 averageGap = ( partyCount > 0 ? partyAgility / static_cast<float32>( partyCount ) : 0.0f ) -
                                    ( enemyCount > 0 ? enemyAgility / static_cast<float32>( enemyCount ) : 0.0f );
-        const float32 chance = _settings._fleeBase + averageGap * _settings._fleePerAgility + static_cast<float32>( _fleeAttempts ) * _settings._fleePerAttempt;
+        const float32 chance     = _settings._fleeBase + averageGap * _settings._fleePerAgility + static_cast<float32>( _fleeAttempts ) * _settings._fleePerAttempt;
         return MathUtil::clamp( chance, _settings._fleeChanceMin, _settings._fleeChanceMax );
     }
 
@@ -351,7 +361,10 @@ namespace sw
         const int32 damage = rollAttackDamage( memberIndex, target, listType );
         hitEnemy( memberIndex, target, damage, listType );
         addComboPoints( _settings._comboPerHit );
-        addInner( memberIndex, _settings._innerPerAttack );
+        addInnerEnergy( memberIndex, _settings._innerPerAttack );
+        const JRPGClassDef* pClass = _pCatalog->findClass( _pParty->getMember( memberIndex )._classID );
+        if ( pClass != nullptr )
+            addResource( memberIndex, pClass->_resourceOnAttack );
 
         // 타이밍 공격(씨 오브 스타즈)이다. 맞으면 추가 타격이 하나 들어가고, 추가 타격도 잠금을 깨며 콤보 포인트를 준다.
         if ( isTimed( JRPGTimingKind::Attack, memberIndex ) && _listEnemy[static_cast<size_t>( target )].isAlive() )
@@ -359,7 +372,7 @@ namespace sw
             pushEvent( JRPGBattleEvent::Kind::TimedHit, kJRPGPartyTeam, memberIndex, target );
             hitEnemy( memberIndex, target, MathUtil::max( 1, JRPGBattleInternal::applyReduction( damage, 1.0f - _settings._timedHitBonus ) ), listType );
             addComboPoints( _settings._comboPerHit );
-            addInner( memberIndex, _settings._innerPerAttack );
+            addInnerEnergy( memberIndex, _settings._innerPerAttack );
         }
 
         // 부스트 점수 하나마다 한 타가 더 들어간다.
@@ -385,7 +398,7 @@ namespace sw
         const bool          bAimed  = isTimed( JRPGTimingKind::Aim, memberIndex );
         if ( bAimed && pEnemy != nullptr )
             damage = static_cast<int32>( static_cast<float32>( damage ) * pEnemy->_weakSpotMultiplier );
-        hitEnemy( memberIndex, *target, damage, vector<hashed_string>{ hashed_string{ "Shot" } } );
+        hitEnemy( memberIndex, *target, damage, vector<hashed_string>{ _settings._shotDamageType } );
     }
 
     bool JRPGBattle::useUltimate( int32 memberIndex, int32 enemyIndex )
@@ -404,6 +417,46 @@ namespace sw
         _listGauge[static_cast<size_t>( memberIndex )] = 0; // 궁극기 타격으로는 다시 차지 않는다
         finishIfDecided();
         return true;
+    }
+
+    int32 JRPGBattle::getResource( int32 memberIndex ) const
+    {
+        const int32* const pResource = VectorUtil::findAt( _listResource, memberIndex );
+        return pResource != nullptr ? *pResource : 0;
+    }
+
+    void JRPGBattle::addResource( int32 memberIndex, int32 amount )
+    {
+        const JRPGClassDef* pClass = _pCatalog->findClass( _pParty->getMember( memberIndex )._classID );
+        int32&              value  = _listResource[static_cast<size_t>( memberIndex )];
+        value                      = MathUtil::clamp( value + amount, 0, pClass != nullptr ? pClass->_resourceMax : 0 );
+    }
+
+    vector<int32> JRPGBattle::collectBrokenEnemies() const
+    {
+        vector<int32> listBroken;
+        for ( int32 enemyIndex = 0; enemyIndex < static_cast<int32>( _listEnemy.size() ); ++enemyIndex )
+        {
+            if ( _listEnemy[static_cast<size_t>( enemyIndex )]._brokenTurns > 0 )
+                listBroken.push_back( enemyIndex );
+        }
+        return listBroken;
+    }
+
+    void JRPGBattle::executeFollowUp( int32 memberIndex, const vector<int32>& listBrokenBefore )
+    {
+        const float32 ratio = _pParty->sumPassive( memberIndex, JRPGPassiveEffect::FollowUp );
+        if ( ratio <= 0.0f || _pParty->getMember( memberIndex ).isAlive() == false )
+            return;
+        for ( const int32 enemyIndex : collectBrokenEnemies() )
+        {
+            if ( VectorUtil::contains( listBrokenBefore, enemyIndex ) || _listEnemy[static_cast<size_t>( enemyIndex )].isAlive() == false )
+                continue;
+            pushEvent( JRPGBattleEvent::Kind::Attack, kJRPGPartyTeam, memberIndex, enemyIndex );
+            vector<hashed_string> listType;
+            const int32           damage = rollAttackDamage( memberIndex, enemyIndex, listType );
+            hitEnemy( memberIndex, enemyIndex, static_cast<int32>( static_cast<float32>( damage ) * ratio ), listType );
+        }
     }
 
     int32 JRPGBattle::getBoostPoint( int32 memberIndex ) const
@@ -453,6 +506,11 @@ namespace sw
         const JRPGEnemyDef* pEnemy = _pCatalog->findEnemy( _listEnemy[static_cast<size_t>( enemyIndex )]._enemyID );
         if ( pClass != nullptr && pClass->_attackType.empty() == false )
             outListType.push_back( pClass->_attackType );
+        const hashed_string& subClassID = _pParty->getMember( memberIndex )._subClassID;
+        const JRPGClassDef*  pSubClass  = subClassID.empty() ? nullptr : _pCatalog->findClass( subClassID );
+        const bool           bSubType   = pSubClass != nullptr && pSubClass->_attackType.empty() == false && VectorUtil::contains( outListType, pSubClass->_attackType ) == false;
+        if ( bSubType )
+            outListType.push_back( pSubClass->_attackType ); // 부직업의 무기 유형도 약점 · 잠금을 친다(옥토패스)
         const int32 defense = pEnemy != nullptr ? pEnemy->_stats._vitality / 2 : 0;
         return computePhysicalDamage( _settings, _pParty->computeAttack( memberIndex ), defense, _random );
     }
@@ -477,19 +535,30 @@ namespace sw
             pushEvent( JRPGBattleEvent::Kind::NotEnoughInner, kJRPGPartyTeam, memberIndex, command._target, 0, command._id );
             return;
         }
+        const int32 resource = getResource( memberIndex );
+        if ( resource < pSpell->_resourceCost )
+        {
+            pushEvent( JRPGBattleEvent::Kind::CannotUse, kJRPGPartyTeam, memberIndex, command._target, 0, command._id );
+            return;
+        }
         member._mp -= pSpell->_mpCost;
         if ( bUsesInner )
             member._inner -= pSpell->_innerCost;
+        // 자원 기술은 모은 것을 모두 쓰고, 다른 주문은 자원을 채운다.
+        const int32         spent  = pSpell->_resourceCost > 0 ? resource : 0;
+        const JRPGClassDef* pClass = _pCatalog->findClass( member._classID );
+        addResource( memberIndex, spent > 0 ? -spent : ( pClass != nullptr ? pClass->_resourceOnSpell : 0 ) );
         pushEvent( JRPGBattleEvent::Kind::SpellCast, kJRPGPartyTeam, memberIndex, command._target, 0, command._id );
 
         if ( pSpell->_kind == JRPGSpellKind::Damage )
         {
             // 주문은 지능으로, 초식(비급)은 힘으로 위력이 커진다.
-            const bool  bTechnique = pSpell->_manualID.empty() == false;
-            const int32 scale      = bTechnique ? _pParty->computeAttack( memberIndex ) : member.getStat( JRPGStat::Intellect );
-            const int32 power      = pSpell->_power * ( constant::ratio::kPercent<int32> + scale ) / constant::ratio::kPercent<int32>;
-            const int32 boost      = _listCommand[static_cast<size_t>( memberIndex )]._boost;
-            const int32 base       = static_cast<int32>( static_cast<float32>( power ) * ( 1.0f + static_cast<float32>( boost ) * _settings._boostSpellBonus ) );
+            const bool    bTechnique = pSpell->_manualID.empty() == false;
+            const int32   scale      = bTechnique ? _pParty->computeAttack( memberIndex ) : member.getStat( JRPGStat::Intellect );
+            const int32   power      = pSpell->_power * ( constant::ratio::kPercent<int32> + scale ) / constant::ratio::kPercent<int32>;
+            const int32   boost      = _listCommand[static_cast<size_t>( memberIndex )]._boost;
+            const float32 bonus      = static_cast<float32>( boost ) * _settings._boostSpellBonus + static_cast<float32>( spent ) * pSpell->_resourceBonus;
+            const int32   base       = static_cast<int32>( static_cast<float32>( power ) * ( 1.0f + bonus ) );
             addBoostPoint( memberIndex, -boost );
             vector<hashed_string> listType;
             if ( pSpell->_damageType.empty() == false )
@@ -680,7 +749,7 @@ namespace sw
     {
         JRPGDefenseResponse response = JRPGDefenseResponse::Parry;
         float32             offset   = 0.0f;
-        if ( _pTimingInput == nullptr || _pTimingInput->findHitResponse( hitIndex, response, offset ) == false )
+        if ( _pTimingInput == nullptr || _pTimingInput->tryGetHitResponse( hitIndex, response, offset ) == false )
             return nullopt;
         if ( ( hit._kind == JRPGHitKind::Sweep ) != ( response == JRPGDefenseResponse::Jump ) )
             return nullopt;
@@ -713,7 +782,7 @@ namespace sw
         const bool bWeak = scale > 1.0f;
         if ( enemy._brokenTurns > 0 )
             scale *= _settings._brokenMultiplier;
-        const int32 dealt = DepletingValue::take( enemy._hp, static_cast<int32>( static_cast<float32>( damage ) * scale ) )._taken;
+        const int32 dealt = DepletionUtil::take( enemy._hp, static_cast<int32>( static_cast<float32>( damage ) * scale ) )._taken;
         pushEvent( JRPGBattleEvent::Kind::Damage, kJRPGPartyTeam, memberIndex, enemyIndex, dealt );
         addGauge( memberIndex );
         if ( bWeak )
@@ -774,7 +843,7 @@ namespace sw
         guard.setModifiers( _pParty->computeGuardWindowScale( memberIndex ), 1.0f ); // 장비가 누르는 창을 넓힌다
         float32    offset     = 0.0f;
         const bool bHasTiming = bAllowTimedBlock && _pTimingInput != nullptr;
-        if ( bHasTiming && _pTimingInput->findPressOffset( JRPGTimingKind::Block, memberIndex, offset ) )
+        if ( bHasTiming && _pTimingInput->tryGetPressOffset( JRPGTimingKind::Block, memberIndex, offset ) )
             guard.pressGuard( rules, -offset );
         DefenseAttack attack;
         attack._damage              = static_cast<float32>( damage );
@@ -782,7 +851,7 @@ namespace sw
         if ( defense._kind == DefenseKind::JustBlocked )
             pushEvent( JRPGBattleEvent::Kind::TimedBlock, kJRPGEnemyTeam, enemyIndex, memberIndex );
         const int32 reduced = JRPGBattleInternal::applyReduction( damage, 1.0f - defense._damageScale );
-        const int32 dealt   = DepletingValue::take( member._hp, reduced )._taken;
+        const int32 dealt   = DepletionUtil::take( member._hp, reduced )._taken;
         pushEvent( JRPGBattleEvent::Kind::Damage, kJRPGEnemyTeam, enemyIndex, memberIndex, dealt );
         if ( member.isAlive() == false )
         {
@@ -791,7 +860,7 @@ namespace sw
             return; // 쓰러지는 타격에는 내공 · 게이지가 차지 않는다
         }
         addGauge( memberIndex );
-        addInner( memberIndex, _settings._innerPerHitTaken );
+        addInnerEnergy( memberIndex, _settings._innerPerHitTaken );
     }
 
     void JRPGBattle::addComboPoints( int32 amount )
@@ -802,7 +871,7 @@ namespace sw
         pushEvent( JRPGBattleEvent::Kind::ComboPoints, kJRPGPartyTeam, nullopt, nullopt, _comboPoints );
     }
 
-    void JRPGBattle::addInner( int32 memberIndex, int32 amount )
+    void JRPGBattle::addInnerEnergy( int32 memberIndex, int32 amount )
     {
         if ( _settings._bWuxia == false || amount <= 0 )
             return;
@@ -813,7 +882,7 @@ namespace sw
     bool JRPGBattle::isTimed( JRPGTimingKind kind, int32 memberIndex ) const
     {
         float32    offset       = 0.0f;
-        const bool bNoTimingHit = _pTimingInput == nullptr || _pTimingInput->findPressOffset( kind, memberIndex, offset ) == false;
+        const bool bNoTimingHit = _pTimingInput == nullptr || _pTimingInput->tryGetPressOffset( kind, memberIndex, offset ) == false;
         if ( bNoTimingHit )
             return false;
         return _pJudge->judge( 0.0f, offset ).isHit();
@@ -870,7 +939,7 @@ namespace sw
 
     void JRPGBattle::pollEvents( vector<JRPGBattleEvent>& outListEvent )
     {
-        _eventBuffer.moveAllTo( outListEvent );
+        _eventBuffer.takeAll( outListEvent );
     }
 
     void JRPGBattle::serializeState( StateIO& io )
@@ -881,25 +950,30 @@ namespace sw
         // 카탈로그 · 파티 · 칸 사이 검사만 손으로 — 칸마다의 범위는 `PROPERTY( Min · Max )` 가 지킨다
         const size_t memberCount      = _pParty != nullptr ? static_cast<size_t>( _pParty->getMemberCount() ) : 0;
         const bool   bRoundListsMatch = _listCommand.size() == memberCount && _listDefending.size() == memberCount;
-        const bool   bGaugeListsMatch = _listBoostPoint.size() == memberCount && _listGauge.size() == memberCount;
+        const bool   bGaugeListsMatch = _listBoostPoint.size() == memberCount && _listGauge.size() == memberCount && _listResource.size() == memberCount;
         const bool   bListsMatchParty = bRoundListsMatch && bGaugeListsMatch;
-        if ( io.check( bListsMatchParty && _comboPoints <= _settings._comboMax ) == false )
+        if ( io.validate( bListsMatchParty && _comboPoints <= _settings._comboMax ) == false )
             return;
         for ( const int32 point : _listBoostPoint )
         {
-            io.check( 0 <= point && point <= _settings._boostPointMax );
+            io.validate( 0 <= point && point <= _settings._boostPointMax );
         }
         for ( const int32 gauge : _listGauge )
         {
-            io.check( 0 <= gauge && gauge <= _settings._gaugeMax );
+            io.validate( 0 <= gauge && gauge <= _settings._gaugeMax );
+        }
+        for ( int32 memberIndex = 0; memberIndex < static_cast<int32>( memberCount ); ++memberIndex )
+        {
+            const JRPGClassDef* pClass = _pCatalog->findClass( _pParty->getMember( memberIndex )._classID );
+            io.validate( pClass != nullptr && getResource( memberIndex ) <= pClass->_resourceMax );
         }
         for ( const JRPGEnemyState& enemy : _listEnemy )
         {
-            io.check( isEnemyStateValid( enemy ) ); // 모르는 적도 거절한다
+            io.validate( isEnemyStateValid( enemy ) ); // 모르는 적도 거절한다
         }
         for ( const JRPGCommand& command : _listCommand )
         {
-            io.check( isCommandStateValid( command ) );
+            io.validate( isCommandStateValid( command ) );
         }
         _eventBuffer.clear();
     }
@@ -926,29 +1000,29 @@ namespace sw
         return true;
     }
 
-} // namespace sw
-
-namespace sw
-{
-    JRPGEncounterWalker::JRPGEncounterWalker( const JRPGCatalog& catalog, uint32 seed )
+    JRPGRandomEncounter::JRPGRandomEncounter( const JRPGCatalog& catalog, uint32 seed )
         : _random{}
         , _pCatalog{ &catalog }
+        , _seed{ seed }
         , _counter{}
     {
         _random.setSeed( seed );
     }
 
-    const JRPGEncounterGroup* JRPGEncounterWalker::step( const hashed_string& areaID )
+    const JRPGEncounterGroup* JRPGRandomEncounter::step( const hashed_string& areaID )
     {
         _counter.advance();
         const JRPGAreaDef* pArea = _pCatalog->findArea( areaID );
         if ( pArea == nullptr || pArea->_listGroup.empty() )
             return nullptr;
-        // 판정은 기반 걸음 조우 규칙(확률 + 유예)이다. 걸음마다 난수를 하나 쓰고, 유예 중에는 쓰지 않는다.
+        // 판정은 기반 걸음 조우 규칙이다. 확률 방식은 걸음마다 난수를 하나 쓰고(유예 중에는 쓰지 않는다), 걸은 거리 방식은 난수를 쓰지 않는다.
         StepEncounterRule rule;
-        rule._mode       = StepEncounterMode::Chance;
+        rule._mode       = pArea->_maxSteps > 0 ? StepEncounterMode::Range : StepEncounterMode::Chance;
         rule._rate       = pArea->_rate;
         rule._graceSteps = pArea->_graceSteps;
+        rule._minSteps   = pArea->_minSteps;
+        rule._maxSteps   = pArea->_maxSteps;
+        rule._seed       = _seed;
         if ( _counter.roll( rule, &_random ) == false )
             return nullptr;
 
@@ -960,7 +1034,7 @@ namespace sw
         return pArea->_listGroup.data() + *groupIndex;
     }
 
-    void JRPGEncounterWalker::serializeState( StateIO& io )
+    void JRPGRandomEncounter::serializeState( StateIO& io )
     {
         int32 stepsSinceEncounter = _counter.getStepsSinceEncounter();
         int32 totalSteps          = _counter.getTotalSteps();
@@ -968,7 +1042,7 @@ namespace sw
         io.value( stepsSinceEncounter );
         io.value( totalSteps );
         if ( io.isReading() && io.isOk() )
-            io.check( _counter.restore( stepsSinceEncounter, totalSteps ) );
+            io.validate( _counter.restore( stepsSinceEncounter, totalSteps ) );
     }
 
 } // namespace sw

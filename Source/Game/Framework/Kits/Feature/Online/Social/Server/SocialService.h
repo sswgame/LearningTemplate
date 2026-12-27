@@ -23,7 +23,8 @@ namespace sw
     class MetricRegistry;
     struct OnlineCallContext;
     class OnlineServiceHost;
-    class IExperienceRate;
+    class IBalanceChangedListener;
+    class IExperienceRateSource;
 
     /**
      * @class SocialService
@@ -37,7 +38,9 @@ namespace sw
         /** @brief 넘긴 객체는 빌려 씁니다. @p pPresence 는 서버가 여러 대일 때만 넘기며, 없으면 nullptr 이고 서버가 한 대입니다. */
         void initialize( SocialLogic* pSocialLogic, GuildLogic* pGuildLogic, AccountPresence* pPresence, MetricRegistry& metricRegistry );
         /** @brief 길드 활동 경험치에 곱할 배율입니다. nullptr 이면 100 % 입니다. */
-        void setExperienceRate( const IExperienceRate* pExperienceRate ) { _pExperienceRate = pExperienceRate; }
+        void setExperienceRate( const IExperienceRateSource* pExperienceRate ) { _pExperienceRate = pExperienceRate; }
+        /** @brief 길드 창고 · 납품으로 바뀐 잔액을 알릴 창구(경제 키트)를 겁니다. 빌려 쓰며 없으면 알리지 않는다. */
+        void setBalanceNotification( IBalanceChangedListener* pBalanceNotification ) { _pBalanceNotification = pBalanceNotification; }
         /** @brief 버스 구독을 해제합니다. 로직은 호출하는 쪽이 종료합니다. */
         void shutdown();
 
@@ -101,13 +104,14 @@ namespace sw
         void sendNotifications( OnlineServiceHost& host );
 
     private:
-        vector<SocialCompletion>   _listSocialScratch;
-        vector<GuildCompletion>    _listGuildScratch;
-        vector<SocialNotification> _listNotificationScratch;
-        vector<AccountID>          _listJoinedAccount; ///< 다음 틱에 길드를 붙일 계정이다(붙이기에 시각이 필요하다)
-        SocialLogic*               _pSocialLogic;
-        GuildLogic*                _pGuildLogic;
-        AccountPresence*           _pPresence;
-        const IExperienceRate*     _pExperienceRate;
+        vector<SocialCompletion>     _listSocialScratch;
+        vector<GuildCompletion>      _listGuildScratch;
+        vector<SocialNotification>   _listNotificationScratch;
+        vector<AccountID>            _listJoinedAccount; ///< 다음 틱에 길드를 붙일 계정이다(붙이기에 시각이 필요하다)
+        SocialLogic*                 _pSocialLogic;
+        GuildLogic*                  _pGuildLogic;
+        AccountPresence*             _pPresence;
+        const IExperienceRateSource* _pExperienceRate;
+        IBalanceChangedListener*     _pBalanceNotification; ///< 원장이 바꾼 계정 잔액을 그 계정의 지갑에 알린다(`setBalanceNotification`)
     };
 } // namespace sw

@@ -7,6 +7,7 @@
 
 #include "Engine/Rendering/Graphics/Mesh/Mesh.h"
 #include "Engine/Rendering/Graphics/Mesh/PrimitiveMeshBuilder.h"
+#include "Engine/Rendering/Visual/Component/MeshComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.inl"
 #include "Engine/World/Object/GameObject/Subsystem/SceneEngineSubsystems.h"
@@ -18,6 +19,9 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Data/Content/ScopedScratchDomain.h"
 #include "Unit/Engine/World/Scene/SceneSettingsFixture.h"
+
+#include "Foundation/Reflection/PropertyInfo.h"
+#include "Foundation/Reflection/TypeInfo.h"
 
 SW_TEST_FILE_BEGIN( TestStreamingHLODCook )
 
@@ -31,8 +35,8 @@ namespace
                                 const utf8* pObjectFlags = "" )
         {
             StringBuilder<constant::buffer::kMax1024> builder;
-            builder.appendFormat( "<entity id=\"%#\" name=\"%#\"><GameObject _schemaVersion=\"0\" _name=\"%#\" _bActive=\"true\"%#><_listComponent><MeshComponent _localPosition=\"%#\" _localRotation=\"0,0,0\" "
-                                  "_localScale=\"%#\" _attachOwner=\"None\" _attachComponent=\"None\" _meshID=\"%#\" _bStatic=\"%#\" _bVisible=\"%#\" /></_listComponent></GameObject></entity>",
+            builder.appendFormat( "<node id=\"%#\" name=\"%#\"><GameObject _schemaVersion=\"0\" _name=\"%#\" _bActive=\"true\"%#><_listComponent><MeshComponent _localPosition=\"%#\" _localRotation=\"0,0,0\" "
+                                  "_localScale=\"%#\" _attachOwner=\"None\" _attachComponent=\"None\" _meshID=\"%#\" _bStatic=\"%#\" _bVisible=\"%#\" /></_listComponent></GameObject></node>",
                                   pID, pName, pName, pObjectFlags, pPosition, pScale, pMesh, pStatic, pVisible );
             return string( builder.view() );
         }
@@ -52,7 +56,7 @@ namespace
             settings._cellSize                     = 10;
             settings._loadingRadius                = 10;
             settings._extraAttributes              = mergeAttribute.view();
-            const string scene                     = test::makeSceneObjectsXML( "HLODCook",
+            const string scene                     = test::SceneXMLTestUtil::makeGameObjectsXML( "HLODCook",
                                                                                 { makeMesh( "1", "Rock1", "Cube", "2,0,2", "1,1,1", "true" ), makeMesh( "2", "Rock2", "Cube", "5,0,5", "1,1,1", "true" ),
                                                                                   makeMesh( "3", "Lamp", "Cube", "15,0,5", "1,1,1", "false" ), makeMesh( "4", "Ghost", "Cube", "16,0,5", "1,1,1", "true", "false" ),
                                                                                   makeMesh( "5", "Barrel", "Sphere", "25,0,5", "2,2,2", "true" ),
@@ -86,13 +90,40 @@ namespace
     using Util = StreamingHLODCookTestUtil;
 } // namespace
 
+/** @brief [StreamingHLODCookTest] 씬 쿠킹이 글로 아는 칸 이름(`SceneMeshKeys`)이 메시 형식의 실제 칸이다 — 멤버 이름을 바꾸면 여기서 진다 */
+SW_TEST_CASE( StreamingHLODCookTest, CookKeysArePropertiesOfTheMeshTypes )
+{
+    struct TypeKeys
+    {
+        const TypeInfo*     _pType;
+        vector<const utf8*> _listKey;
+    };
+    const TypeKeys arrTypeKeys[] = {
+        { MeshComponent::StaticType(),
+          { SceneMeshKeys::kMeshID, SceneMeshKeys::kMaterialPath, SceneMeshKeys::kSectionName, SceneMeshKeys::kRenderFlags, SceneMeshKeys::kStatic, SceneMeshKeys::kVisible, SceneMeshKeys::kCustomData0,
+            SceneMeshKeys::kCustomData1, SceneMeshKeys::kLocalPosition, SceneMeshKeys::kLocalRotation, SceneMeshKeys::kLocalScale } },
+        { InstancedMeshComponent::StaticType(),
+          { SceneMeshKeys::kMeshID, SceneMeshKeys::kMaterialPath, SceneMeshKeys::kSectionName, SceneMeshKeys::kRenderFlags, SceneMeshKeys::kInstanceList, SceneMeshKeys::kPartList } },
+        { InstancedMeshTransform::StaticType(), { SceneMeshKeys::kPosition, SceneMeshKeys::kRotation, SceneMeshKeys::kScale } },
+        { HLODMeshPart::StaticType(), { SceneMeshKeys::kMeshID, SceneMeshKeys::kSectionName, SceneMeshKeys::kPosition, SceneMeshKeys::kRotation, SceneMeshKeys::kScale } },
+    };
+    for ( const TypeKeys& typeKeys : arrTypeKeys )
+    {
+        SW_REQUIRE_NOT_NULL( typeKeys._pType );
+        for ( const utf8* pKey : typeKeys._listKey )
+        {
+            SW_EXPECT_TRUE_MSG( typeKeys._pType->findProperty( hashed_string( pKey ) ) != nullptr, pKey );
+        }
+    }
+}
+
 /** @brief [StreamingHLODCookTest] 정적 메시가 있는 조각만 대리를 받고, 대리는 늘 올라 있는 기본 씬 오브젝트이며 조각이 그 파일 id 를 가리킨다 */
 SW_TEST_CASE( StreamingHLODCookTest, SplitBuildsProxyPerFragmentWithStaticMeshes )
 {
     const test::ScopedScratchDomain domain;
     Util::writeScene( domain );
     SceneDocument doc{};
-    SW_REQUIRE_TRUE( doc.loadFromDiskFile( domain.makeDiskPath( "hlod.scene.xml" ) ) );
+    SW_REQUIRE_TRUE( doc.loadFromFile( domain.makeDiskPath( "hlod.scene.xml" ) ) );
     SW_REQUIRE_TRUE( SceneCellSplitter::split( SceneEngineSubsystems::makeFromBoundEngine(), doc, "hlod.scene.xml" ) );
 
     SW_REQUIRE_EQUAL( size_t{ 3 }, doc._listStreamingCell.size() );
@@ -111,14 +142,14 @@ SW_TEST_CASE( StreamingHLODCookTest, SplitBuildsProxyPerFragmentWithStaticMeshes
 
     // 기본 목록: Ground + 대리 둘. 대리의 파일 id 는 씬 오브젝트와 겹치지 않는다.
     uint32 proxyCount = 0;
-    for ( const SceneDocument::SceneObjectNode& node : doc._listSceneObjectNode )
+    for ( const SceneDocument::GameObjectNode& node : doc._listGameObjectNode )
     {
         const bool bProxy = node._fileID == pFirst->_hlodFileID || node._fileID == pScaled->_hlodFileID;
         proxyCount += bProxy ? 1u : 0u;
         SW_EXPECT_TRUE( bProxy == false || node._fileID > 6 );
     }
     SW_EXPECT_EQUAL( 2u, proxyCount );
-    SW_EXPECT_EQUAL( size_t{ 3 }, doc._listSceneObjectNode.size() );
+    SW_EXPECT_EQUAL( size_t{ 3 }, doc._listGameObjectNode.size() );
 }
 
 /** @brief [StreamingHLODCookTest] 대리를 지으면 (메시, 머티리얼, 구간)마다 인스턴스 메시 하나이고 인스턴스 자리 · 스케일은 원본의 월드 값이며, 대리는 늘 올라 있다 */
@@ -127,7 +158,7 @@ SW_TEST_CASE( StreamingHLODCookTest, ProxyInstancesUseWorldPlacement )
     const test::ScopedScratchDomain domain;
     Util::writeScene( domain );
     SceneDocument doc{};
-    SW_REQUIRE_TRUE( doc.loadFromDiskFile( domain.makeDiskPath( "hlod.scene.xml" ) ) );
+    SW_REQUIRE_TRUE( doc.loadFromFile( domain.makeDiskPath( "hlod.scene.xml" ) ) );
     SW_REQUIRE_TRUE( SceneCellSplitter::split( SceneEngineSubsystems::makeFromBoundEngine(), doc, "hlod.scene.xml" ) );
 
     Scene scene{ "HLODCook" };
@@ -163,7 +194,7 @@ SW_TEST_CASE( StreamingHLODCookTest, RareMeshesMergeByMaterial )
     const test::ScopedScratchDomain domain;
     Util::writeScene( domain, 2 );
     SceneDocument doc{};
-    SW_REQUIRE_TRUE( doc.loadFromDiskFile( domain.makeDiskPath( "hlod.scene.xml" ) ) );
+    SW_REQUIRE_TRUE( doc.loadFromFile( domain.makeDiskPath( "hlod.scene.xml" ) ) );
     SW_REQUIRE_TRUE( SceneCellSplitter::split( SceneEngineSubsystems::makeFromBoundEngine(), doc, "hlod.scene.xml" ) );
 
     Scene scene{ "HLODCook" };
@@ -238,20 +269,20 @@ SW_TEST_CASE( StreamingHLODCookTest, InstancedMeshesJoinTheProxy )
 {
     const test::ScopedScratchDomain           domain;
     StringBuilder<constant::buffer::kMax4096> text;
-    text.append( "<entities>" );
+    text.append( "<gameObjects>" );
     text.append( Util::makeMesh( "1", "Rock", "Cube", "2,0,2", "1,1,1", "true" ) );
-    text.append( "<entity id=\"2\" name=\"Props\"><GameObject _schemaVersion=\"0\" _name=\"Props\" _bActive=\"true\"><_listComponent><InstancedMeshComponent _localPosition=\"4,0,4\" "
+    text.append( "<node id=\"2\" name=\"Props\"><GameObject _schemaVersion=\"0\" _name=\"Props\" _bActive=\"true\"><_listComponent><InstancedMeshComponent _localPosition=\"4,0,4\" "
                  "_attachOwner=\"None\" _attachComponent=\"None\" _meshID=\"Cube\"><_listInstance><InstancedMeshTransform _position=\"0,0,0\" /><InstancedMeshTransform _position=\"1,0,0\" _scale=\"2,2,2\" />"
-                 "</_listInstance></InstancedMeshComponent></_listComponent></GameObject></entity></entities>" );
+                 "</_listInstance></InstancedMeshComponent></_listComponent></GameObject></node></gameObjects>" );
     test::SceneSettingsFixture settings{};
     settings._bStreaming                   = true;
     settings._maxCellLoadsPerFrame         = 8;
     settings._addToWorldBudgetMicroseconds = 2000;
     settings._cellSize                     = 10;
     settings._loadingRadius                = 10;
-    SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "hlodinstanced.scene.xml" ), test::makeMinimalSceneXML( "HLODInstanced", text.view(), settings ) ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "hlodinstanced.scene.xml" ), test::SceneXMLTestUtil::makeMinimal( "HLODInstanced", text.view(), settings ) ).has_value() );
     SceneDocument doc{};
-    SW_REQUIRE_TRUE( doc.loadFromDiskFile( domain.makeDiskPath( "hlodinstanced.scene.xml" ) ) );
+    SW_REQUIRE_TRUE( doc.loadFromFile( domain.makeDiskPath( "hlodinstanced.scene.xml" ) ) );
     SW_REQUIRE_TRUE( SceneCellSplitter::split( SceneEngineSubsystems::makeFromBoundEngine(), doc, "hlodinstanced.scene.xml" ) );
 
     Scene scene{ "HLODInstanced" };
@@ -275,8 +306,8 @@ SW_TEST_CASE( StreamingHLODCookTest, ProxyKeepsSourceRenderFlags )
     const auto makeRock = []( const utf8* pID, const utf8* pPosition, bool bNoShadow )
     {
         StringBuilder<constant::buffer::kMax1024> builder;
-        builder.appendFormat( "<entity id=\"%#\" name=\"Rock%#\"><GameObject _schemaVersion=\"0\" _name=\"Rock%#\" _bActive=\"true\"><_listComponent><MeshComponent _localPosition=\"%#\" "
-                              "_attachOwner=\"None\" _attachComponent=\"None\" _meshID=\"Cube\" _bStatic=\"true\">%#</MeshComponent></_listComponent></GameObject></entity>",
+        builder.appendFormat( "<node id=\"%#\" name=\"Rock%#\"><GameObject _schemaVersion=\"0\" _name=\"Rock%#\" _bActive=\"true\"><_listComponent><MeshComponent _localPosition=\"%#\" "
+                              "_attachOwner=\"None\" _attachComponent=\"None\" _meshID=\"Cube\" _bStatic=\"true\">%#</MeshComponent></_listComponent></GameObject></node>",
                               pID, pID, pID, pPosition, bNoShadow ? "<_renderFlags _bCastShadow=\"false\" _renderLayerMask=\"2\" />" : "" );
         return string( builder.view() );
     };
@@ -284,7 +315,7 @@ SW_TEST_CASE( StreamingHLODCookTest, ProxyKeepsSourceRenderFlags )
     {
         const test::ScopedScratchDomain           domain;
         StringBuilder<constant::buffer::kMax4096> text;
-        text.append( "<entities>" ).append( makeRock( "1", "2,0,2", false ) ).append( makeRock( "2", "4,0,4", true ) ).append( makeRock( "3", "6,0,6", true ) ).append( "</entities>" );
+        text.append( "<gameObjects>" ).append( makeRock( "1", "2,0,2", false ) ).append( makeRock( "2", "4,0,4", true ) ).append( makeRock( "3", "6,0,6", true ) ).append( "</gameObjects>" );
         StringBuilder<constant::buffer::kMax64> mergeAttribute;
         mergeAttribute.appendFormat( "_hlodMergeMaxInstanceCount=\"%#\"", mergeMaxInstanceCount );
         test::SceneSettingsFixture settings{};
@@ -294,9 +325,9 @@ SW_TEST_CASE( StreamingHLODCookTest, ProxyKeepsSourceRenderFlags )
         settings._cellSize                     = 10;
         settings._loadingRadius                = 10;
         settings._extraAttributes              = mergeAttribute.view();
-        SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "hlodflags.scene.xml" ), test::makeMinimalSceneXML( "HLODFlags", text.view(), settings ) ).has_value() );
+        SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "hlodflags.scene.xml" ), test::SceneXMLTestUtil::makeMinimal( "HLODFlags", text.view(), settings ) ).has_value() );
         SceneDocument doc{};
-        SW_REQUIRE_TRUE( doc.loadFromDiskFile( domain.makeDiskPath( "hlodflags.scene.xml" ) ) );
+        SW_REQUIRE_TRUE( doc.loadFromFile( domain.makeDiskPath( "hlodflags.scene.xml" ) ) );
         SW_REQUIRE_TRUE( SceneCellSplitter::split( SceneEngineSubsystems::makeFromBoundEngine(), doc, "hlodflags.scene.xml" ) );
 
         Scene scene{ "HLODFlags" };

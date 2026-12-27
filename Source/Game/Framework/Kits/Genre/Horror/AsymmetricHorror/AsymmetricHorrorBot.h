@@ -21,7 +21,7 @@ namespace sw
 
     /** @brief 무대 하나입니다. 생존자 · 발전기 · 탈출구는 하나 이상 있어야 하고, 나머지는 비어 있을 수 있습니다(`populate`). */
     REFLECT()
-    struct SW_KIT_API AsymmetricHorrorStage
+    struct SW_KIT_API AsymmetricHorrorMapLayout
     {
         REFLECT_BODY();
 
@@ -54,10 +54,7 @@ namespace sw
         /** @brief @p position 에서 @p direction 으로 갈 때 무대 밖으로 나가는 축을 뺀 방향입니다. */
         float3 limitMove( const float3& position, const float3& direction ) const;
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 생존자 하나가 한 걸음에 내는 명령입니다. 사람의 입력과 봇이 같은 모양을 쓴다. 디렉터의 상태 칸(받아 둔 입력) 원소로 실린다. */
     REFLECT()
     struct SW_KIT_API AsymmetricHorrorCommand
@@ -80,10 +77,7 @@ namespace sw
 
         bool isIdle() const { return _bUseTriggered == SW_FALSE && _bUseHeld == SW_FALSE && _move._x == 0.0f && _move._y == 0.0f; }
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 봇의 수치입니다(씬 데이터). */
     REFLECT()
     struct SW_KIT_API AsymmetricHorrorBotRules
@@ -99,10 +93,7 @@ namespace sw
         PROPERTY( Tooltip = "Match steps the killer spends on one generator of its patrol", Min = 1 )
         int32 _patrolSteps{ 180 };
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class AsymmetricHorrorBot
      * @brief 봇 하나가 판 하나의 살인마와 사람이 없는 생존자들을 맡습니다. 살인마의 기억은 디렉터 상태에 실린다(`serializeState`).
@@ -115,19 +106,21 @@ namespace sw
         /** @brief 수치를 정하고 살인마의 기억을 비웁니다. */
         void initialize( const AsymmetricHorrorBotRules& settings );
         /** @brief 생존자 @p survivor 의 이번 명령을 정합니다. 움직일 수 없는 생존자는 빈 명령이고, 들렸거나 걸렸으면 몸부림칩니다. */
-        AsymmetricHorrorCommand decideSurvivor( const AsymmetricHorrorMatch& match, const AsymmetricHorrorStage& stage, int32 survivor ) const;
+        AsymmetricHorrorCommand decideSurvivor( const AsymmetricHorrorMatch& match, const AsymmetricHorrorMapLayout& stage, int32 survivor ) const;
         /** @brief 살인마를 한 걸음 움직입니다. */
-        void stepKiller( AsymmetricHorrorMatch& inoutMatch, const AsymmetricHorrorStage& stage, float32 deltaTime );
+        void stepKiller( AsymmetricHorrorMatch& inoutMatch, const AsymmetricHorrorMapLayout& stage, float32 deltaTime );
+        /** @brief 살인마가 지금 기억하는 생존자의 수입니다(보았거나 들은 뒤 잊기 전까지). */
+        int32 getPerceivedCount() const { return static_cast<int32>( _perception.getTargets().size() ); }
         /** @brief 살인마의 기억(감지한 대상)입니다. 다음 걸음의 추격이 읽는다. 수치는 `initialize` 가 넣고, 자극 그릇은 걸음마다 다시 채운다. */
         SW_DECLARE_STATE_IO();
 
     private:
         /** @brief 빈사 생존자 줍기, 갈고리 걸기, 해치 닫기입니다. 이번 걸음을 썼으면 true 입니다. */
-        bool handleDowned( AsymmetricHorrorMatch& inoutMatch, const AsymmetricHorrorStage& stage, float32 deltaTime ) const;
+        bool handleDowned( AsymmetricHorrorMatch& inoutMatch, const AsymmetricHorrorMapLayout& stage, float32 deltaTime ) const;
         /** @brief 감지한 생존자를 쫓고 닿으면 공격합니다. 보이는데 닿지 않으면 능력을 씁니다. 쫓을 것이 없으면 false 입니다. */
-        bool chase( AsymmetricHorrorMatch& inoutMatch, const AsymmetricHorrorStage& stage, float32 deltaTime ) const;
+        bool chase( AsymmetricHorrorMatch& inoutMatch, const AsymmetricHorrorMapLayout& stage, float32 deltaTime ) const;
         /** @brief 발전기를 순서대로 돌며 걷어차고, 곁의 판자를 부숩니다. */
-        void patrol( AsymmetricHorrorMatch& inoutMatch, const AsymmetricHorrorStage& stage, float32 deltaTime ) const;
+        void patrol( AsymmetricHorrorMatch& inoutMatch, const AsymmetricHorrorMapLayout& stage, float32 deltaTime ) const;
 
     private:
         AsymmetricHorrorBotRules _settings;

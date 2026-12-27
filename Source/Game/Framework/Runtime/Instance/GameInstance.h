@@ -23,17 +23,17 @@
 #include "Game/Framework/Runtime/Base/Flow/ScreenTransitionSubsystem.h"
 #include "Game/Framework/Runtime/Base/GameData/GameSettings.h"
 #include "Game/Framework/Runtime/Base/Save/GameStateSnapshot.h"
-#include "Game/Framework/Runtime/Base/Save/SaveLock.h"
+#include "Game/Framework/Runtime/Base/Save/SaveBlockList.h"
 
 namespace sw
 {
-    class ContentPreparationToken;
+    class ContentPreparationKey;
     struct TypeInfo;
 
     class AppearanceDatabase;
     class AppearanceDataWatcher;
     class AutosaveController;
-    class GameFeatureScope;
+    class ScopedGameFeature;
     class LocalStoreSubsystem;
     class IGameDevSubsystem;
     class IGameStateHost;
@@ -123,15 +123,9 @@ namespace sw
         void leaveServerWorld();
 
         /** @brief 세이브 막기 문입니다 — 씬 전환 · 연출 · 깨진 복원이 범위형 막기를 들고, 들린 동안 세이브 목적 캡처가 거절된다. 게임 범위에도 걸려 있다. */
-        SaveLock& getSaveLock() { return _saveLock; }
+        SaveBlockList& getSaveBlockList() { return _saveBlockList; }
         /** @brief 아래 층 서브시스템(세이브 슬롯 · 미니게임 흐름 · 리플레이 · 되감기 세계)에 넘기는 이 인스턴스의 상태 스냅샷 창구입니다. 인스턴스와 수명이 같다. */
         IGameStateHost& getStateHost();
-        /**
-         * @brief 지금 도는 인스턴스입니다(없으면 nullptr). 게임 스레드에서만 부른다.
-         * @details 기동이 이미 도는 인스턴스가 있는지 보는 자리다. 프로세스당 하나라 뜻이 하나다.
-         *          인스턴스는 기동 때 자기 게임 범위에 자신을 걸고, 지금 게임 범위에서 찾는다(정적 칸을 두지 않는다. 언리얼 `UGameInstance` 도 월드 문맥이 든다).
-         */
-        static GameInstance* findRunningInstance();
 
         // --------------------------------------------------------------------------
         // 게임 인스턴스 서브시스템
@@ -164,7 +158,7 @@ namespace sw
          * @details 구성을 정했으면 게임 범위에 `IContentConfiguration` 으로 건다 — 기동이 그 해시를 넷 와이어 버전에 섞고(구성이 다른 상대는 핸드셰이크에서 갈린다)
          *          세이브 봉투 머리에 적는다(`GameStateSnapshot`). 걸지 않으면 구성 없음이다. 구성을 바꾸는 입구는 @p token 을 받는다 — 이 훅 밖에서는 부를 수 없다.
          */
-        [[nodiscard]] virtual bool onPrepareContent( const ContentPreparationToken& /*token*/ )
+        [[nodiscard]] virtual bool onPrepareContent( const ContentPreparationKey& /*token*/ )
         {
             return true;
         }
@@ -202,7 +196,7 @@ namespace sw
 
         /**
          * @brief 상태 스냅샷 직렬화 직전에 부르는 준비 훅입니다.
-         * @details 컴포넌트 상태를 뜨고 세운 것을 걷은 뒤다. PROPERTY 밖의 상태는 컴포넌트가 코덱으로 싣는다(`registerStatefulComponent` · `StatefulComponentRegistrar`) — 여기서 싣지 않는다.
+         * @details 컴포넌트 상태를 뜨고 세운 것을 걷은 뒤다. PROPERTY 밖의 상태는 컴포넌트가 코덱으로 싣는다(`registerStatefulComponent` · `StatefulComponentAutoRegister`) — 여기서 싣지 않는다.
          *          파생이 세운 것 가운데 걷기에 걸리지 않는 것만 걷는다.
          */
         virtual void onBeforeStateSerialize() {}
@@ -213,7 +207,7 @@ namespace sw
         virtual void onAfterStateDeserialize() {}
 
         /**
-         * @brief 상태 스냅샷 봉투입니다. 파생 생성자가 PROPERTY 밖의 상태를 가진 컴포넌트 타입을 올린다(`registerStatefulComponent`. 프레임워크 타입은 정의한 .cpp 의 `StatefulComponentRegistrar`).
+         * @brief 상태 스냅샷 봉투입니다. 파생 생성자가 PROPERTY 밖의 상태를 가진 컴포넌트 타입을 올린다(`registerStatefulComponent`. 프레임워크 타입은 정의한 .cpp 의 `StatefulComponentAutoRegister`).
          */
         GameStateSnapshot& getStateSnapshot() { return _stateSnapshot; }
         /**
@@ -243,7 +237,7 @@ namespace sw
         [[nodiscard]] bool loadRequiredData( string_view kindLabel, TLoad&& load )
         {
             string path;
-            if ( makeRequiredDataPath( kindLabel, path ) == false )
+            if ( tryMakeRequiredDataPath( kindLabel, path ) == false )
                 return false;
             if ( load( static_cast<const string&>( path ) ) )
                 return true;
@@ -321,7 +315,7 @@ namespace sw
          */
         [[nodiscard]] bool startAutosave();
         /**
-         * @brief gamesettings `gameFeatures` 의 게임 기능을 게임 범위 하나(`GameFeatureScope`, 카탈로그는 팩 데이터 규칙)에 켭니다 — `onInitialize` 뒤 · 첫 씬 전의 필수 단계다.
+         * @brief gamesettings `gameFeatures` 의 게임 기능을 게임 범위 하나(`ScopedGameFeature`, 카탈로그는 팩 데이터 규칙)에 켭니다 — `onInitialize` 뒤 · 첫 씬 전의 필수 단계다.
          * @details 언리얼 Game Features 의 늘 켜진 기능 자리다. 미니게임(`MinigameSubsystem`)보다 먼저 켜 미니게임 범위의 해제 검사가 그 몫을 남은 것으로 세지 않게 하고,
          *          서브시스템 종료(미니게임 끄기) 뒤에 끈다. 비었으면 빈 범위다(기능 없는 게임도 같은 길).
          * @return 겹친 이름 · 등록되지 않은 기능 · 켜기가 진 기능이 있으면 알리고 false 입니다(게임 초기화 실패 — 필수 데이터 없이 띄우지 않는다).
@@ -333,7 +327,7 @@ namespace sw
          */
         [[nodiscard]] bool loadDeclaredCharacterData();
         /** @brief `loadRequiredData` 의 경로를 만듭니다. 못 만들면 이유를 오류로 남기고 false 입니다. */
-        [[nodiscard]] bool makeRequiredDataPath( string_view kindLabel, string& outPath ) const;
+        [[nodiscard]] bool tryMakeRequiredDataPath( string_view kindLabel, string& outPath ) const;
         /** @brief 필수 데이터 @p assetID 를 읽지 못했음을 파일과 이유로 알립니다. */
         void reportRequiredDataFailure( string_view kindLabel, const AssetID& assetID ) const;
         /**
@@ -356,7 +350,7 @@ namespace sw
 
     private:
         GameStateSnapshot                 _stateSnapshot;        ///< 상태 스냅샷 봉투와 그 봉투에 오른 컴포넌트 타입
-        SaveLock                          _saveLock;             ///< 세이브 막기 문 — 게임 범위(씬 흐름이 빌린다)보다 먼저 서고 늦게 진다
+        SaveBlockList                     _saveBlockList;        ///< 세이브 막기 문 — 게임 범위(씬 흐름이 빌린다)보다 먼저 서고 늦게 진다
         unique_ptr<StateHostPort>         _pStateHost;           ///< 서브시스템에 넘기는 상태 스냅샷 창구(`getStateHost`) — 그것을 빌리는 게임 범위보다 먼저 서고 늦게 진다
         Subscription                      _netClientSaveBlock;   ///< 서버의 월드에 있는 동안의 세이브 막기(`updateNetSaveBlock`)
         Subscription                      _clientSessionOpening; ///< 클라이언트 세션 열기 알림의 구독(`onClientSessionOpening`)
@@ -365,8 +359,8 @@ namespace sw
         SharedAssetRef<ItemCatalog>       _pItemCatalog;         ///< `<RequiredData kind="items">` 를 적은 게임의 아이템 카탈로그(공유 캐시의 한 벌, 게임 범위 서비스)
         unique_ptr<AppearanceDatabase>    _pAppearanceDatabase;  ///< `<RequiredData kind="appearance">` 를 적은 게임의 외형 데이터(게임 범위 서비스)
         unique_ptr<AppearanceDataWatcher> _pAppearanceWatcher;   ///< 외형 데이터 핫 리로드(`update` 가 돌린다). 감시 창구가 없으면 비었다
-        unique_ptr<AutosaveController>    _pAutosave;            ///< `<autosaveSettings>` 를 적은 게임의 자동 저장(게임 범위 서비스)
-        unique_ptr<GameFeatureScope>      _pGameFeatureScope;    ///< gamesettings `gameFeatures` 의 게임 범위 기능(`activateGameFeatures` 가 켜고 서브시스템 종료 뒤에 끈다)
+        unique_ptr<AutosaveController>    _pAutosave;            ///< `autosaveSettings` 를 적은 게임의 자동 저장(게임 범위 서비스)
+        unique_ptr<ScopedGameFeature>     _pGameFeatureScope;    ///< gamesettings `gameFeatures` 의 게임 범위 기능(`activateGameFeatures` 가 켜고 서브시스템 종료 뒤에 끈다)
         unique_ptr<IGameDevSubsystem>     _pDevSubsystem;        ///< 게임 `Dev/` 의 개발 전용 부분(`IGameDevSubsystemFactory` — 배포 구성에는 공장이 없어 비었다). `onInitialize` 뒤에 서고 `onShutdown` 앞에 진다
         string                            _loadedAudioEvents;    ///< `loadAudioEvents` 가 올린 사운드 이벤트 파일 — `shutdown` 이 내린다(비면 올린 것 없음)
         vector<shared_ptr<const void>>    _listBoundCatalog;     ///< 범위의 칸에 건 카탈로그의 판들(`followScopedSubsystem` — 인스턴스와 함께 놓는다. 다시 읽기는 개발 구성에만 있다)

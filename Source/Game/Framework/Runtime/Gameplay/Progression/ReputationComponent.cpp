@@ -10,7 +10,7 @@
 #include "Engine/World/Object/GameObject/Registry/ComponentRegistry.h"
 #include "Engine/World/Object/GameObject/Tick/TickContext.h"
 
-#include "Game/Framework/Runtime/Base/Save/StatefulComponentRegistrar.h"
+#include "Game/Framework/Runtime/Base/Save/StatefulComponentAutoRegister.h"
 #include "Game/Framework/Runtime/Gameplay/GameState/GameStateComponent.h"
 
 #include "Foundation/Reflection/TypeFqn.h"
@@ -20,7 +20,7 @@ namespace sw
     namespace
     {
         /** @brief 평판을 모든 게임의 상태 스냅샷에 싣습니다(게임마다 올리지 않는다 — 형제 `PlayerStateComponent` 와 같다). */
-        const StatefulComponentRegistrar<ReputationComponent> s_reputationStateRegistration{ "ReputationComponent" };
+        const StatefulComponentAutoRegister<ReputationComponent> s_reputationStateRegistration{ "ReputationComponent" };
     } // namespace
 
     ReputationComponent::ReputationComponent( GameObject& owner )
@@ -94,12 +94,7 @@ namespace sw
 
     void ReputationComponent::serializeState( StateIO& io )
     {
-        if ( _restore.writeBeforeOpen( io ) )
-            return;
-        io.reflected( *this );
-        if ( io.valueMade( _reputation, [this]()
-        { return makeReputation(); } ) == false )
-            return;
-        io.end();
+        _restore.serializeSlot( io, *this, _reputation, [this]
+        { return makeReputation(); } );
     }
 } // namespace sw

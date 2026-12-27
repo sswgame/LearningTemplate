@@ -89,7 +89,7 @@ SW_TEST_CASE( EvolutionRulesTest, PendingWaitsForChoiceOrShowTime )
 {
     sw::vector<sw::EvolutionDef> listEvolution( 1 );
     listEvolution[0]._targetID = sw::hashed_string( "a" );
-    sw::EvolutionPending pending{};
+    sw::PendingEvolution pending{};
     SW_REQUIRE_TRUE( pending.start( listEvolution, sw::EvolutionContext{}, nullptr ) );
     SW_EXPECT_FALSE( pending.advance( 0.5f, sw::Duration::fromSeconds( 1 ) ).has_value() );
     SW_EXPECT_TRUE( pending.advance( 0.5f, sw::Duration::fromSeconds( 1 ) ).value() == sw::hashed_string( "a" ) );

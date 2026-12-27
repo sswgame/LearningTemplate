@@ -1,0 +1,21 @@
+<Prefab formatVersion="0" name="HousingWall">
+	<GameObject _schemaVersion="0" _name="HousingWall" _bActive="true">
+		<_listComponent>
+			<SceneComponent _localID="12574257654564749349" _localPosition="0,0,0"
+			                _localRotation="0,0,0"
+			                _localScale="1,1,1"
+			                _attachOwner="None"
+			                _attachComponent="None" />
+			<MeshComponent _localID="163493842152903304" _localPosition="0,0.1,0"
+			               _localRotation="0,0,0"
+			               _localScale="0.25,0.7,0.4"
+			               _attachOwner="None"
+			               _attachComponent="#ae80bcb72e918025"
+			               _meshID="guid:456dd7a257fcecdbd721828cab07dfb3"
+			               _materialPath="guid:33d4f2fc072ce8277b58c8a812a63f05"
+			               _boundsRadius="4.479"
+			               _gpuSpinSeed="0"
+			               _bVisible="true" />
+		</_listComponent>
+	</GameObject>
+</Prefab>

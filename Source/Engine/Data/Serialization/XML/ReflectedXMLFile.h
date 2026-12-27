@@ -80,7 +80,7 @@ namespace sw
     {
         /**
          * @brief 리플렉션 desc 를 XML 에서 읽습니다.
-         * @param assetID 에셋 id (`engine/pipeline/forward/forward_pipeline.xml` 등).
+         * @param assetID 에셋 id (`engine/pipelines/forward/forward_pipeline.xml` 등).
          * @param outDesc 읽어 채울 desc. 실패하면 부르기 전 값 그대로입니다(새 desc 에 읽고 다 읽었을 때만 옮긴다 — `readStaged`).
          * @return 성공 여부. TypeInfo 가 없거나(리플렉션 생성 누락) 파일을 못 읽으면 false.
          * @details 실패 로그는 이 함수가 남깁니다. 부르는 쪽마다 다른 문장을 적으면 무엇이 실패했는지
@@ -266,7 +266,7 @@ namespace sw
         /** @brief 에셋 id 로 읽습니다. 실패하면 오류를 남기고 에셋은 부르기 전 값 그대로입니다. */
         [[nodiscard]] bool loadFromAsset( const AssetID& assetID ) { return ReflectedXMLFile::loadAsset( assetID, static_cast<TAsset&>( *this ) ); }
         /** @brief 디스크 파일에서 읽습니다(쿠커 · 도구 · 테스트 — `ReflectedXMLFile::loadDescFromDiskFile` 과 같은 자리). */
-        [[nodiscard]] bool loadFromDiskFile( const DiskPath& diskPath ) { return ReflectedXMLFile::loadAssetFromDiskFile( diskPath, static_cast<TAsset&>( *this ) ); }
+        [[nodiscard]] bool loadFromFile( const DiskPath& diskPath ) { return ReflectedXMLFile::loadAssetFromDiskFile( diskPath, static_cast<TAsset&>( *this ) ); }
         /** @brief XML 글에서 읽습니다(테스트 · 에디터 미리 보기). @p sourceName 은 로그에 찍는 이름입니다. */
         [[nodiscard]] bool loadFromDetachedText( string_view xmlText, string_view sourceName = "<text>" )
         {

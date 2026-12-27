@@ -125,7 +125,7 @@ SW_TEST_CASE( PropertyEditRequestTest, MapEntryIsRemovedByKeyText )
     SW_REQUIRE_NOT_NULL( pProp );
 
     sw::editor::PropertyEditRequest remove = Internal::makeRequest( "_mapStat", sw::editor::PropertyEditKind::RemoveMapEntry );
-    SW_REQUIRE_TRUE( sw::editor::PropertyEditRequest::tryFindMapKeyText( *pProp, &data._mapStat, 1, remove._text ) ); // UI 프레임의 1 번째 = "b"
+    SW_REQUIRE_TRUE( sw::editor::PropertyEditRequest::tryGetMapKeyText( *pProp, &data._mapStat, 1, remove._text ) ); // UI 프레임의 1 번째 = "b"
     data._mapStat["0"] = 0;                                                                                           // 적용 전에 앞에 항목이 끼어 순번이 밀린다
 
     const sw::TypeRegistry& registry = sw::editor::PropertyGridViewModel::getTypeRegistry();
@@ -154,7 +154,7 @@ SW_TEST_CASE( PropertyEditRequestTest, MapValuePathIsResolvedByKeyText )
     sw::editor::PropertyEditRequest set = Internal::makeRequest( "_mapStat", sw::editor::PropertyEditKind::SetText );
     sw::editor::PropertyPathNode    node{};
     node._step = sw::editor::PropertyPathStep::MapValue;
-    SW_REQUIRE_TRUE( sw::editor::PropertyEditRequest::tryFindMapKeyText( *pProp, &data._mapStat, 1, node._keyText ) ); // UI 프레임의 1 번째 = "b"
+    SW_REQUIRE_TRUE( sw::editor::PropertyEditRequest::tryGetMapKeyText( *pProp, &data._mapStat, 1, node._keyText ) ); // UI 프레임의 1 번째 = "b"
     set._path._listNode.push_back( node );
     set._text          = "7";
     data._mapStat["0"] = 0; // 적용 전에 앞에 항목이 끼어 순번이 밀린다
@@ -203,9 +203,9 @@ SW_TEST_CASE( PropertyEditRequestTest, DragIsOneUndoStep )
     static constexpr uint64          kKey  = 11;
 
     // 첫 요청 직전에 구간을 연다(`PropertyGridViewModel::ensureEditSpan` 와 같은 차례).
-    sw::editor::PropertyEditSpanSet spans;
-    spans.open( kKey, sw::editor::PropertyEditSpan::captureProperty( *pObject, pScene, *pProp, {}, "Edit Position" ) );
-    sw::vector<sw::editor::PropertyEditSpan> listClosed;
+    sw::editor::PropertyEditTransactionSet spans;
+    spans.open( kKey, sw::editor::PropertyEditTransaction::captureProperty( *pObject, pScene, *pProp, {}, "Edit Position" ) );
+    sw::vector<sw::editor::PropertyEditTransaction> listClosed;
     for ( const float32 x : { 1.0f, 2.0f, 3.0f } )
     {
         sw::editor::PropertyEditRequest drag = Internal::makeRequest( "_localPosition", sw::editor::PropertyEditKind::SetValue );
@@ -220,7 +220,7 @@ SW_TEST_CASE( PropertyEditRequestTest, DragIsOneUndoStep )
     }
     spans.collectClosed( listClosed ); // 놓은 프레임
     SW_REQUIRE_EQUAL( listClosed.size(), size_t{ 1 } );
-    const sw::editor::PropertyEditSpan& span = listClosed[0];
+    const sw::editor::PropertyEditTransaction& span = listClosed[0];
     SW_REQUIRE_EQUAL( span._listTarget.size(), size_t{ 1 } );
 
     const sw::editor::PropertyEditTarget& target = span._listTarget[0];

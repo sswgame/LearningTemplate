@@ -1,7 +1,7 @@
 """
 Scripts/common/verify_config.py
 
-`Config/Dev/Verify.json`(검증 · 테스트 도구의 정책 값) 읽기 한 곳 — preflight · 테스트 기록 · 바뀐 테스트 고르기 · 린트 · 세션 스크립트가 함께 쓴다.
+`Scripts/verify/Verify.json`(검증 · 테스트 도구의 정책 값) 읽기 한 곳 — preflight · 테스트 기록 · 바뀐 테스트 고르기 · 린트 · 세션 스크립트가 함께 쓴다.
 값이 없거나 꼴이 다르면 멈춘다(폴백 없음, `config_file.ConfigError`).
 """
 
@@ -19,13 +19,13 @@ import time
 from pathlib import Path
 from typing import IO, Callable, Iterator, TypeVar
 
-from .condition_wait import wait_until
-from .config_file import ConfigError, require_table, require_value
-from .host_platform import read_available_commit_bytes
-from .project_paths import get_project_root
-from .shared_file_update import try_lock_file, unlock_file
+from common.run_process import wait_until
+from common.config_file import ConfigError, require_table, require_value
+from common.host_platform import read_available_commit_bytes
+from common.project_paths import get_project_root
+from common.file_store import try_lock_file, unlock_file
 
-VERIFY_CONFIG_PATH = Path("Config") / "Dev" / "Verify.json"
+VERIFY_CONFIG_PATH = Path("Scripts/verify/Verify.json")
 MEGABYTE = 1 << 20
 RECHECK_SECONDS = 5.0   # 자리를 기다리는 일이 남은 메모리를 다시 재는 간격(도는 일이 끝나면 곧바로 깬다)
 #: 기계 전체 CPU 토큰 폴더(잠금 파일 하나가 토큰 하나). 작업자 다섯이 저마다 C++ 구문 검사를 동시 8 로 돌리자 컴파일러 40 개가 코어 16 개를 나눠

@@ -46,7 +46,7 @@ namespace sw
              * @brief @p rest 의 끝에서 숫자 @p count 개를 떼어 @p pOutValue 에 앞에서부터 씁니다. 모자라거나 숫자가 아니면 false 이고 @p rest 는 그대로입니다.
              * @details 이름이 공백을 품을 수 있으므로 앞에서가 아니라 뒤에서부터 센다.
              */
-            static bool peelFloats( string_view& rest, float32* pOutValue, int32 count )
+            static bool parseTrailingFloats( string_view& rest, float32* pOutValue, int32 count )
             {
                 string_view job = rest;
                 for ( int32 index = count - 1; index >= 0; --index )
@@ -61,10 +61,10 @@ namespace sw
             }
 
             /** @brief @p rest 의 끝에서 `<keyword> v0 v1 …`(숫자 @p count 개) 묶음을 떼어 @p pOutValue 에 씁니다. 묶음이 없으면 false 이고 @p rest 는 그대로입니다. */
-            static bool peelSection( string_view& rest, string_view keyword, float32* pOutValue, int32 count )
+            static bool parseTrailingSection( string_view& rest, string_view keyword, float32* pOutValue, int32 count )
             {
                 string_view job = rest;
-                if ( peelFloats( job, pOutValue, count ) == false )
+                if ( parseTrailingFloats( job, pOutValue, count ) == false )
                     return false;
                 const size_t keywordSpace = job.rfind( ' ' );
                 if ( keywordSpace == string_view::npos || job.substr( keywordSpace + 1 ) != keyword )
@@ -115,7 +115,7 @@ namespace sw
             static DevCommandResult runPoses( const vector<string>& /*listArgument*/ )
             {
                 string             reply;
-                GameObjectManager* pManager = engine::findActiveObjectManager();
+                GameObjectManager* pManager = engine::ActiveSceneUtil::findActiveObjectManager();
                 if ( pManager == nullptr )
                     return DevCommandFailure::noActiveScene();
                 vector<AuthorityPose> listPose;
@@ -161,8 +161,8 @@ namespace sw
             string_view   rest = line;
             float32       arrBox[6]{};
             float32       arrRotation[4]{};
-            pose._bHasBox      = ServerPoseOverlaySubsystemInternal::peelSection( rest, "box", arrBox, 6 );
-            pose._bHasRotation = ServerPoseOverlaySubsystemInternal::peelSection( rest, "rot", arrRotation, 4 );
+            pose._bHasBox      = ServerPoseOverlaySubsystemInternal::parseTrailingSection( rest, "box", arrBox, 6 );
+            pose._bHasRotation = ServerPoseOverlaySubsystemInternal::parseTrailingSection( rest, "rot", arrRotation, 4 );
             if ( pose._bHasBox )
             {
                 pose._boxCenter = AbsolutePosition{
@@ -173,7 +173,7 @@ namespace sw
             if ( pose._bHasRotation )
                 pose._rotation = float4{ arrRotation[0], arrRotation[1], arrRotation[2], arrRotation[3] };
             float32 arrPosition[3]{};
-            if ( ServerPoseOverlaySubsystemInternal::peelFloats( rest, arrPosition, 3 ) == false || rest.empty() )
+            if ( ServerPoseOverlaySubsystemInternal::parseTrailingFloats( rest, arrPosition, 3 ) == false || rest.empty() )
                 continue;
             pose._position = AbsolutePosition{
                 float3{ arrPosition[0], arrPosition[1], arrPosition[2] }
@@ -284,7 +284,7 @@ namespace sw
         // 잠들며 도는 전용 스레드 대신 때가 된 읽기 하나를 태스크로 낸다(언리얼 HTTP 모듈이 틱에서 요청을 내고 완료를 받는 것과 같은 모양).
         // 읽기는 루프백 요청 하나라 워커를 길어야 요청 시한(`kRequestTimeout`)만 잡고, 낮은 우선순위라 프레임 일을 앞지르지 않는다.
         TaskSubsystem& taskManager = engine::getSubsystem<TaskSubsystem>();
-        if ( taskManager.isStageComplete( _pollStage ) == false )
+        if ( taskManager.isTaskGroupComplete( _pollStage ) == false )
             return; // 앞 읽기가 아직 돈다 — 겹쳐 내지 않는다(연결은 한 태스크만 만진다)
         {
             ScopedLock<mutex> lock{ _mutex };
@@ -293,7 +293,7 @@ namespace sw
         }
         TaskHandle handle = taskManager.emplaceTask( "ServerPosePoll", SW_DELEGATE_METHOD( TaskDelegate, &ServerPoseOverlaySubsystem::pollOnce, this ) );
         handle.setPriority( Priority::Low );
-        taskManager.addToStage( _pollStage, handle, "ServerPosePoll" ); // 제출 전에 넣는다
+        taskManager.addToTaskGroup( _pollStage, handle, "ServerPosePoll" ); // 제출 전에 넣는다
         handle.submit();
     }
 
@@ -322,7 +322,7 @@ namespace sw
     {
         // 도는 읽기는 이미지가 내려가기 전에 끝낸다 — 요청 시한이 있어 길어야 그만큼이다.
         if ( _pollStage.isValid() )
-            engine::getSubsystem<TaskSubsystem>().waitStage( _pollStage, "ServerPoseOverlaySubsystem::shutdown" );
+            engine::getSubsystem<TaskSubsystem>().waitTaskGroup( _pollStage, "ServerPoseOverlaySubsystem::shutdown" );
         if ( _pClient != nullptr )
             _pClient->disconnect();
         _pClient.reset();
@@ -331,7 +331,7 @@ namespace sw
 
     void ServerPoseOverlaySubsystem::update( Scene* pScene, DebugDrawQueueSubsystem& queue )
     {
-        _updateThread.assumeHeld(); // update 는 게임 스레드 하나가 부른다
+        _updateThread.assertHeld(); // update 는 게임 스레드 하나가 부른다
         if ( gv_serverPoseOverlayPort <= 0 )
             return;
         if ( _bStarted == SW_FALSE )

@@ -51,6 +51,8 @@ namespace sw
         }
         /** @brief 마지막으로 메싱을 요청한 청크 판입니다. 아직 요청하지 않았으면 비어 있다. 월드 뷰가 월드의 판과 견준다(월드는 누가 그렸는지 모른다). */
         const optional<uint32>& findRequestedRevision() const { return _requestedRevision; }
+        /** @brief 요청한 메싱이 아직 화면의 메시에 닿지 않았으면 true 입니다. */
+        bool hasPendingMesh() const { return _bRebuildRequested == SW_TRUE || _bApplyScheduled == SW_TRUE; }
 
     private:
         /** @brief 메싱한 정점을 엔진 메시로 옮겨 적용합니다. 틱이 끝난 뒤 게임 스레드에서 부르고, 정점이 없으면 메시를 숨깁니다. */

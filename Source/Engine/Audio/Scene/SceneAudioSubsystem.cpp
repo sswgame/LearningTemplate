@@ -21,6 +21,7 @@
 #include "Engine/World/Object/Component/SceneLinkComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
+#include "Engine/World/Object/GameObject/GameObjectManagerResolve.inl"
 #include "Engine/World/Object/GameObject/Registry/ComponentRegistry.h"
 #include "Engine/World/Object/GameObject/Subsystem/SceneEngineSubsystems.h"
 #include "Engine/World/Object/GameObject/Subsystem/ScenePreviewPolicy.h"
@@ -33,7 +34,7 @@ namespace sw
 {
     namespace
     {
-        struct SceneAudioInternal
+        struct SceneAudioSubsystemInternal
         {
             /** @brief 직교 카메라의 화면 가로세로비 가정입니다(창 크기를 모르는 자리 — 정확한 반폭은 리스너 컴포넌트로). */
             static constexpr float32 kAssumedAspect = 16.0f / 9.0f;
@@ -61,10 +62,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     // 에미터 자리는 그 프레임 안에서 구해 넣는다. 일이 에미터마다 트랜스폼 읽기뿐이라 사본을 떠 다음 프레임에 합류하면 사본 비용이 계산 비용과 같다.
     SW_SCENE_SUBSYSTEM( SceneAudioSubsystem, FlushEnd, SceneFrameAccess::make( SceneDataKindSet{}, SceneDataKindSet{}, SceneDataKindSet{ SceneDataKind::Structure, SceneDataKind::Transform } ) )
 
@@ -76,12 +74,13 @@ namespace sw
         , _listEmitterMotion{}
         , _listZoneValue{}
         , _listZoneCurrent{}
+        , _listFollowedOneShot{}
         , _manager{ manager }
         , _pAudioSubsystem{ findSubsystemFrom<AudioSubsystem>( manager.getSceneEngineSubsystems()._pEngineSubsystems ) }
         , _pEngineOverride{ nullptr }
         , _pOcclusionOverride{ nullptr }
         , _primaryListenerPosition{}
-        , _lastCameraPosition{}
+        , _listCameraPosition{}
         , _mutex{}
         , _pEngineConfig{ findSubsystemFrom<EngineConfig>( manager.getSceneEngineSubsystems()._pEngineSubsystems ) }
         , _occlusionCursor{ 0 }
@@ -111,9 +110,18 @@ namespace sw
             if ( pEngine != nullptr )
                 pEngine->setSnapshotIntensity( value._snapshot, 0.0f );
         }
+        // 남은 한 번 소리는 배속 1 로 마저 낸다.
+        for ( const FollowedOneShot& sound : _listFollowedOneShot )
+        {
+            if ( pEngine == nullptr )
+                break;
+            pEngine->setEmitter( sound._emitterID, sound._position, float3{}, 1.0f );
+            pEngine->removeEmitter( sound._emitterID );
+        }
+        _listFollowedOneShot.clear();
         _activeListenerMask = 0;
         _listZoneValue.clear();
-        _lastCameraPosition.reset();
+        _listCameraPosition.clear();
     }
 
     void SceneAudioSubsystem::onSceneCleared()
@@ -135,14 +143,14 @@ namespace sw
     {
         const ScopedDeferredLog deferredLog;
         ScopedLock<mutex>       lock{ _mutex };
-        return _listener.addSubscribed( pListener, "Audio listener" );
+        return _listener.subscribe( pListener, "Audio listener" );
     }
 
     Subscription SceneAudioSubsystem::addEmitter( AudioEmitterComponent* pEmitter )
     {
         const ScopedDeferredLog deferredLog;
         ScopedLock<mutex>       lock{ _mutex };
-        if ( validateUnnamedRegistration( pEmitter, "Audio emitter" ) == false )
+        if ( RegistrationUtil::validateUnnamed( pEmitter, "Audio emitter" ) == false )
             return {};
         if ( _emitter.insert( pEmitter ).second == false )
             return {}; // 이미 올라 있다 — 먼저 받은 구독이 쥔다
@@ -184,7 +192,7 @@ namespace sw
         if ( _bUpdateEnabled == false )
             return;
         const ScenePhysicsSubsystem& physics = _manager.getSubsystem<ScenePhysicsSubsystem>();
-        update( deltaTime.count(), _manager.getFrameCamera(), physics.findScene3D(), physics.findScene2D() );
+        update( deltaTime.count(), _manager.findFrameCamera(), physics.findScene3D(), physics.findScene2D() );
     }
 
     void SceneAudioSubsystem::update( float32 deltaSeconds, const CameraComponent* pCamera, const IPhysicsScene3D* pScene3D, const IPhysicsScene2D* pScene2D )
@@ -214,7 +222,29 @@ namespace sw
         }
         updateOcclusion( *pEngine, pScene3D, pScene2D );
         ScopedLock<mutex> lock{ _mutex };
+        updateFollowedOneShots( *pEngine );
         updateReverbZones( *pEngine );
+    }
+
+    void SceneAudioSubsystem::followObjectClock( SoundPlayingID playingID, AudioEmitterID emitterID, const float3& position, const GameObject& source )
+    {
+        ScopedLock<mutex> lock{ _mutex };
+        _listFollowedOneShot.push_back( FollowedOneShot{ playingID, emitterID, position, source.getHandle() } );
+    }
+
+    void SceneAudioSubsystem::updateFollowedOneShots( AudioEngine& audioEngine )
+    {
+        VectorUtil::removeIf( _listFollowedOneShot, [this, &audioEngine]( const FollowedOneShot& sound )
+        {
+            const GameObject* const pSource   = _manager.resolveGameObject( sound._source );
+            const bool              bFinished = audioEngine.isPlaying( sound._playingID ) == false;
+            const float32           rate      = pSource != nullptr ? static_cast<const GameObjectManager&>( _manager ).getTimeClocks().computeScale( pSource->getTimeClock() ) : 1.0f;
+            audioEngine.setEmitter( sound._emitterID, sound._position, float3{}, rate );
+            const bool bDrop = bFinished || pSource == nullptr;
+            if ( bDrop )
+                audioEngine.removeEmitter( sound._emitterID );
+            return bDrop;
+        } );
     }
 
     void SceneAudioSubsystem::onWorldOriginShifted( const float3& delta )
@@ -223,8 +253,26 @@ namespace sw
             pEngine->shiftWorldOrigin( delta );
         ScopedLock<mutex> lock{ _mutex };
         _primaryListenerPosition += delta;
-        if ( _lastCameraPosition.has_value() )
-            *_lastCameraPosition += delta;
+        for ( FollowedOneShot& sound : _listFollowedOneShot )
+        {
+            sound._position += delta;
+        }
+        for ( optional<float3>& position : _listCameraPosition )
+        {
+            if ( position.has_value() )
+                *position += delta;
+        }
+    }
+
+    uint32 SceneAudioSubsystem::getActiveListenerCount() const
+    {
+        ScopedLock<mutex> lock{ _mutex };
+        uint32            count = 0;
+        for ( uint32 listenerIndex = 0; listenerIndex < AudioEngine::kMaxListenerCount; ++listenerIndex )
+        {
+            count += ( _activeListenerMask >> listenerIndex ) & 1u;
+        }
+        return count;
     }
 
     float32 SceneAudioSubsystem::getZoneIntensity( const hashed_string& snapshot ) const
@@ -236,12 +284,12 @@ namespace sw
 
     void SceneAudioSubsystem::updateListeners( AudioEngine& audioEngine, float32 deltaSeconds, const CameraComponent* pCamera )
     {
-        // 리스너 — 리스너 컴포넌트가 있으면 그것들, 없으면 게임 카메라(직교면 2D 화면 팬).
+        // 리스너 — 리스너 컴포넌트가 있으면 그것들, 없으면 화면 뷰마다의 카메라(분할 화면의 칸마다 하나).
         uint32 listenerMask = 0;
         bool   bHavePrimary = false;
         for ( AudioListenerComponent* pListener : _listener.getItems() )
         {
-            if ( SceneAudioInternal::isUsable( pListener ) == false )
+            if ( SceneAudioSubsystemInternal::isUsable( pListener ) == false )
                 continue;
             const uint32 listenerIndex = MathUtil::min( pListener->getListenerIndex(), AudioEngine::kMaxListenerCount - 1 );
             // 트랜스폼이 그대로면(월드 변경 번호) 자리 · 앞 · 위를 지난 상태에서 잇는다 — 자리가 같으니 속도는 0 이다. 모드 · 반폭은 세터가 바꾸므로 늘 넣는다.
@@ -249,7 +297,7 @@ namespace sw
             const bool         bPoseUnchanged = pListener->_bHasLastState && version == pListener->_seenTransformVersion;
             AudioListenerState state          = pListener->makeListenerState( bPoseUnchanged );
             if ( bPoseUnchanged == false )
-                state._velocity = SceneAudioInternal::computeVelocity( state._position, pListener->_bHasLastState ? optional<float3>{ pListener->_lastState._position } : nullopt, deltaSeconds );
+                state._velocity = SceneAudioSubsystemInternal::computeVelocity( state._position, pListener->_bHasLastState ? optional<float3>{ pListener->_lastState._position } : nullopt, deltaSeconds );
             pListener->_lastState            = state;
             pListener->_seenTransformVersion = version;
             pListener->_bHasLastState        = true;
@@ -259,21 +307,33 @@ namespace sw
                 _primaryListenerPosition = state._position;
             bHavePrimary = true;
         }
-        if ( listenerMask == 0 && pCamera != nullptr )
+        if ( listenerMask == 0 )
         {
-            AudioListenerState state;
-            state.setPose( pCamera->getWorldMatrix() );
-            state._velocity = SceneAudioInternal::computeVelocity( state._position, _lastCameraPosition, deltaSeconds );
-            if ( pCamera->isOrthographic() )
+            // 씬의 뷰 목록이 없으면(화면을 모으지 않는 테스트 · 서버) 받은 카메라 하나를 쓴다. 곧 볼 카메라(프리롤)는 목록에 없다.
+            const uint32 viewCount   = _manager.getFrameViewCount();
+            const uint32 cameraCount = MathUtil::min( MathUtil::max( viewCount, 1u ), AudioEngine::kMaxListenerCount );
+            _listCameraPosition.resize( cameraCount );
+            for ( uint32 cameraIndex = 0; cameraIndex < cameraCount; ++cameraIndex )
             {
-                state._mode            = AudioSpatialMode::Screen2D;
-                state._screenHalfWidth = pCamera->getOrthoHeight() * SceneAudioInternal::kAssumedAspect * 0.5f;
+                const CameraComponent* const pView = viewCount == 0 ? pCamera : _manager.getFrameView( cameraIndex );
+                if ( pView == nullptr )
+                    continue;
+                AudioListenerState state;
+                state.setPose( pView->getWorldMatrix() );
+                state._velocity = SceneAudioSubsystemInternal::computeVelocity( state._position, _listCameraPosition[cameraIndex], deltaSeconds );
+                if ( pView->isOrthographic() )
+                {
+                    state._mode            = AudioSpatialMode::Screen2D;
+                    state._screenHalfWidth = pView->getOrthoHeight() * SceneAudioSubsystemInternal::kAssumedAspect * 0.5f;
+                }
+                state._bActive                   = SW_TRUE;
+                _listCameraPosition[cameraIndex] = state._position;
+                if ( bHavePrimary == false )
+                    _primaryListenerPosition = state._position;
+                bHavePrimary = true;
+                audioEngine.setListener( cameraIndex, state );
+                listenerMask |= 1u << cameraIndex;
             }
-            state._bActive           = SW_TRUE;
-            _lastCameraPosition      = state._position;
-            _primaryListenerPosition = state._position;
-            audioEngine.setListener( 0, state );
-            listenerMask = 1u;
         }
         // 지난 프레임에 켰는데 이번에 없는 칸은 끈다.
         for ( uint32 listenerIndex = 0; listenerIndex < AudioEngine::kMaxListenerCount; ++listenerIndex )
@@ -305,7 +365,7 @@ namespace sw
         _listEmitterSnapshot.clear();
         for ( AudioEmitterComponent* pEmitter : _listEmitterSorted )
         {
-            if ( SceneAudioInternal::isUsable( pEmitter ) )
+            if ( SceneAudioSubsystemInternal::isUsable( pEmitter ) )
                 _listEmitterSnapshot.push_back( pEmitter );
         }
     }
@@ -319,7 +379,7 @@ namespace sw
         const uint32 version          = emitter.getWorldTransformVersion();
         const bool   bUnmoved         = emitter._lastAudioPosition.has_value() && bListenerMoved == false && version == emitter._seenTransformVersion;
         outMotion._position           = bUnmoved ? *emitter._lastAudioPosition : emitter.computeAudioPosition( _primaryListenerPosition );
-        outMotion._velocity           = bUnmoved ? float3{} : SceneAudioInternal::computeVelocity( outMotion._position, emitter._lastAudioPosition, deltaSeconds );
+        outMotion._velocity           = bUnmoved ? float3{} : SceneAudioSubsystemInternal::computeVelocity( outMotion._position, emitter._lastAudioPosition, deltaSeconds );
         emitter._lastAudioPosition    = outMotion._position;
         emitter._seenTransformVersion = version;
     }

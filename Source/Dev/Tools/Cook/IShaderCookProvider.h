@@ -17,7 +17,7 @@
 #include "Core/Memory/Memory.h"
 #include "Core/Registry/RegistrationList.h"
 
-#include "Dev/Tools/Cook/PackReachableSet.h"
+#include "Dev/Tools/Cook/PackDependencySet.h"
 
 namespace sw
 {
@@ -45,12 +45,14 @@ namespace sw
          * @details 요청은 한 번 모아 모든 형식이 함께 쓴다. 형식마다 따로 부르면 요청 열거(전체 콘텐츠 51 초)를 형식 수만큼 되풀이한다. 팩 쿠킹은 `cookShadersForPack` 이다.
          */
         [[nodiscard]] virtual bool cookAllShaders( const AbsolutePath& cookedDir, const vector<RHIBackend>& listFormat, ShaderCookScope scope ) = 0;
+        /** @brief 개발 실행이 쓰는 셰이더 변형을 이 플랫폼의 모든 검증 백엔드로 셰이더 DDC 에 굽습니다. 쿠킹본은 쓰지 않습니다. 하나라도 지면 오류를 남기고 false 입니다. */
+        [[nodiscard]] virtual bool bakeDevelopmentShaders() = 0;
         /** @brief @p cookedDir 의 @p listFormat 셰이더 바이너리가 소스와 맞는지 보고 문제를 오류로 남깁니다(요청은 한 번 모은다). 맞으면 true 입니다. */
         [[nodiscard]] virtual bool validateCookedShaders( const AbsolutePath& cookedDir, const vector<RHIBackend>& listFormat ) = 0;
         /**
          * @brief 팩에 담을 셰이더를 @p cookedDir 에 @p format 바이너리로 굽고(바뀐 것만) 소스와 맞는지 판정합니다. 요청이 만드는 바이너리의 스테이징 기준 id(`engine/shaders/bin/dx12/<파일>`, 정규화)와
          *        그 원본 · 출처(`PackShaderBinary`)를 @p outMapRequestedBinary 에 모읍니다. 요청을 못 모았거나 굽기 · 판정이 깨끗하지 않으면 오류를 남기고 false 입니다.
-         * @details 팩은 형식 하나만 담는다(`cookPackStage`). 모든 형식을 구우면 팩에 들지 않는 형식에 쿠킹 시간을 쓴다(교차 쿠킹이 3 시간 걸렸다).
+         * @details 팩은 형식 하나만 담는다(`cookPacks`). 모든 형식을 구우면 팩에 들지 않는 형식에 쿠킹 시간을 쓴다(교차 쿠킹이 3 시간 걸렸다).
          *          @p uniqueReachedAsset(팩이 담을 원본, `PackCooker::collectReachedAssets`)에 출처가 하나도 닿지 않은 변형은 굽지 않는다. 바이너리 표는 그런 변형까지 담아,
          *          팩 쿠커가 닿은 출처가 요청했는데 원본이 닿지 않아 버리는 바이너리를 경고로 가른다(런타임이 찾을 셰이더가 팩에 없다 — 첫 배포 굽기의 layer_bake).
          *          굽기 · 판정 · 표는 요청 열거 한 번을 함께 쓴다.
@@ -77,7 +79,7 @@ namespace sw
         /** @brief 창구를 걸고 그 걸기를 소유하는 구독을 돌려줍니다(정적 등록자가 든다). 이미 다른 창구가 걸려 있으면 공용 거절 로그를 남기고 빈 구독입니다(이미지에 하나다). */
         [[nodiscard]] static Subscription subscribe( IShaderCookProvider* pService );
 
-        /** @struct Registrar @brief 렌더러가 정적 객체로 창구를 겁니다(이미지에 하나). 공통 틀 `StaticRegistrar` 라 건 이미지가 내려가면 뗀다. */
-        SW_DEFINE_STATIC_REGISTRAR( Registrar, IShaderCookProvider*, &IShaderCookProvider::subscribe );
+        /** @struct AutoRegister @brief 렌더러가 정적 객체로 창구를 겁니다(이미지에 하나). 공통 틀 `StaticAutoRegister` 라 건 이미지가 내려가면 뗀다. */
+        SW_DEFINE_STATIC_AUTO_REGISTER( AutoRegister, IShaderCookProvider*, &IShaderCookProvider::subscribe );
     };
 } // namespace sw

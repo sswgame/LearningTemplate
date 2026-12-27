@@ -17,7 +17,7 @@ namespace
     struct AudioCommandQueueTestUtil
     {
         /** @brief 워커 스레드 본문 — 이벤트 하나를 내고 재생 id 를 적는다(병렬 틱이 워커에서 소리를 내는 모양). */
-        static void postFromWorker( sw::AudioEngine* pEngine, sw::AudioPlayingID* pOutPlayingID )
+        static void postFromWorker( sw::AudioEngine* pEngine, sw::SoundPlayingID* pOutPlayingID )
         {
             *pOutPlayingID = pEngine->postEvent( sw::hashed_string( sw::test::OfflineAudioEngine::kLoopEvent ) );
         }
@@ -47,7 +47,7 @@ SW_TEST_CASE( AudioCommandQueueTest, WorkerRequestEntersAtFlush )
     using Util = AudioCommandQueueTestUtil;
     sw::test::OfflineAudioEngine offline;
     sw::AudioEngine&             engine = offline.getEngine();
-    sw::AudioPlayingID           playingID;
+    sw::SoundPlayingID           playingID;
     {
         sw::thread worker( sw::ThreadTestAccess::getKey(), "TestWorker", &Util::postFromWorker, &engine, &playingID );
         worker.join();

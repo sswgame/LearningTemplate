@@ -15,6 +15,7 @@
 
 #include "Game/Framework/Runtime/Base/GameData/GameCatalog.h"
 #include "Game/Framework/Runtime/Base/GameData/XMLCatalog.h"
+#include "Game/Framework/Runtime/Gameplay/Defense/DefenseState.h"
 #include "Game/Framework/Runtime/Gameplay/Gimmick/Combat/AreaIndicatorComponent.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
@@ -28,7 +29,7 @@ namespace sw
         Self = 0,  ///< 자기 둘레
         Point,     ///< 지점(사거리 안)
         Direction, ///< 방향
-        Unit       ///< 대상 하나
+        Unit,      ///< 대상 하나
     };
 
     /** @brief 어빌리티가 맞은 곳에 하는 일입니다. */
@@ -38,7 +39,7 @@ namespace sw
         Damage = 0, ///< 적에게 피해
         Heal,       ///< 자기 회복
         Blink,      ///< 겨눈 지점으로 순간 이동
-        Ward        ///< 겨눈 지점에 시야 토템
+        Ward,       ///< 겨눈 지점에 시야 토템
     };
 
     /** @brief 어빌리티 · 소환 주문 하나입니다. */
@@ -153,26 +154,26 @@ namespace sw
 
     /** @brief 배치 한 줄의 종류입니다. */
     ENUM()
-    enum class LanePlaceKind : uint8
+    enum class LanePlacementKind : uint8
     {
         LanePoint = 0, ///< 공격로의 점(`lane` 이름마다 적은 차례, 0 팀 본진에서 1 팀 본진 쪽)
         Turret,
         Nexus,
         Camp,  ///< 야생 몬스터(`unit`)
         Brush, ///< 수풀(중심 x · y, 반지름 `radius`)
-        Spawn  ///< 팀의 부활 자리(상점 · 귀환 자리)
+        Spawn, ///< 팀의 부활 자리(상점 · 귀환 자리)
     };
 
     /** @brief 맵에 놓는 것 하나입니다. */
     REFLECT()
-    struct LanePlaceDef
+    struct LanePlacementDef
     {
         REFLECT_BODY();
 
         PROPERTY( Required )
         hashed_string _id{};
         PROPERTY( Required )
-        LanePlaceKind _kind{ LanePlaceKind::LanePoint };
+        LanePlacementKind _kind{ LanePlacementKind::LanePoint };
         PROPERTY()
         float32 _x{ 0.0f };
         PROPERTY()
@@ -241,6 +242,10 @@ namespace sw
         int32 _maxLevel{ 18 };
         PROPERTY( Min = 0.0 )
         float32 _wardTime{ 60.0f };
+        PROPERTY( Min = 0.0, Units = s )
+        Duration _guardTime{}; ///< 가드를 유지하는 시간. 0 이면 이 판에는 가드 · 패리가 없다
+        PROPERTY( Min = 0.0, Units = s )
+        Duration _guardCooldown{ Duration::fromSeconds( 8 ) };
         PROPERTY( Required )
         hashed_string _spell{}; ///< 소환 주문(모든 챔피언이 든다)
         PROPERTY( Required )
@@ -249,7 +254,7 @@ namespace sw
 
     /**
      * @class LaneBattleCatalog
-     * @brief `<LaneBattleCatalog teamSize="3" …><Champion …/><Ability …/><Item …/><Unit …/><Place …/></LaneBattleCatalog>` 를 읽습니다.
+     * @brief `<LaneBattleCatalog teamSize="3" …><Champion …/><Ability …/><Item …/><Unit …/><Place …/><Defense …/></LaneBattleCatalog>` 를 읽습니다.
      */
     class SW_KIT_API LaneBattleCatalog : public XMLCatalog<LaneBattleCatalog>
     {
@@ -257,12 +262,19 @@ namespace sw
 
     public:
         /** @brief 데이터 종류 이름입니다. */
-        static constexpr const utf8* kDataKind         = "LaneBattleCatalog";
+        static constexpr const utf8* kDataKind         = "lanebattle";
         static constexpr AssetSuffix kArrAssetSuffix[] = {
             { ".lanebattle.xml", AssetSuffixRole::Plain },
         };
-        static constexpr AssetTypeDef kAssetType =
-            AssetTypeDef{ kDataKind, kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} }.withPackDeclaration();
+        /** @name 규칙이 이름으로 만드는 유닛(`<Unit id>`). 읽을 때 모두 있는지 본다 */
+        ///@{
+        static constexpr utf8 kMinionUnit[] = "minion";
+        static constexpr utf8 kTurretUnit[] = "turret";
+        static constexpr utf8 kNexusUnit[]  = "nexus";
+        static constexpr utf8 kWardUnit[]   = "ward";
+        ///@}
+        static constexpr AssetTypeDesc kAssetType =
+            AssetTypeDesc{ kDataKind, kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} }.withPackDeclaration();
 
         LaneBattleCatalog();
 
@@ -271,19 +283,23 @@ namespace sw
         const GameCatalog<LaneAbilityDef>&  getAbilities() const { return _abilityCatalog; }
         const GameCatalog<LaneItemDef>&     getItems() const { return _itemCatalog; }
         const GameCatalog<LaneUnitDef>&     getUnits() const { return _unitCatalog; }
-        const vector<LanePlaceDef>&         getPlaces() const { return _placeCatalog.getAll(); }
+        const vector<LanePlacementDef>&     getPlacements() const { return _placeCatalog.getAll(); }
+        /** @brief 가드 · 패리 규칙(`<Defense>`)입니다. */
+        const DefenseRules& getDefenseRules() const { return _defense; }
 
     private:
         static constexpr const utf8* kXMLRootName = "LaneBattleCatalog"; ///< 루트 원소(`XMLCatalog`)
         XMLElementReadResult         loadRoot( const XMLCatalogRoot& root, ValidationContext& context );
+        [[nodiscard]] bool           loadDefense( const XMLNode& node, ValidationContext& context );
 
     private:
-        LaneRulesDef                 _rules;
-        GameCatalog<LaneChampionDef> _championCatalog;
-        GameCatalog<LaneAbilityDef>  _abilityCatalog;
-        GameCatalog<LaneItemDef>     _itemCatalog;
-        GameCatalog<LaneUnitDef>     _unitCatalog;
-        GameCatalog<LanePlaceDef>    _placeCatalog;
+        LaneRulesDef                  _rules;
+        GameCatalog<LaneChampionDef>  _championCatalog;
+        GameCatalog<LaneAbilityDef>   _abilityCatalog;
+        GameCatalog<LaneItemDef>      _itemCatalog;
+        GameCatalog<LaneUnitDef>      _unitCatalog;
+        GameCatalog<LanePlacementDef> _placeCatalog;
+        DefenseRules                  _defense;
     };
 
     /** @brief 공유 캐시는 이 카탈로그의 .cpp 가 인스턴스화합니다. */

@@ -8,7 +8,7 @@
 
 #include "Game/Framework/Runtime/Online/Audit/Server/ServiceAuditLog.h"
 #include "Game/Framework/Runtime/Online/Identity/Server/IAccountBlockList.h"
-#include "Game/Framework/Runtime/Online/Ledger/Server/Ledger.h"
+#include "Game/Framework/Runtime/Online/Ledger/Server/LedgerStore.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceCommitRunner.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceRecordCodec.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceRecordReader.h"
@@ -34,42 +34,39 @@ namespace sw
         /// 이 빌드가 모르는 칸(배포 중 새 빌드가 더한 칸)이다. PROPERTY 가 아니다 — 영속 읽기가 담고 쓰기가 그대로 싣는다(`ServiceRecordUtil`).
         ServiceRecordUnknownFields _unknownProperties{};
     };
-} // namespace sw
 
-namespace sw
-{
     namespace
     {
         /** @brief 서버별 열린 거래(`trade_owner`) 키 `<서버 16진>/<거래 16진>` 입니다. 서버가 죽으면 `<서버>/` 로 열거해 넘겨받는다. */
-        struct TradeOwnerKeyShape
+        struct TradeOwnerKeyLayout
         {
             static constexpr const utf8* kLayout = "%x/%x";
         };
-        using TradeOwnerKey = ServiceKey<TradeOwnerKeyShape>;
+        using TradeOwnerKey = ServiceKey<TradeOwnerKeyLayout>;
 
         /** @brief 거래(`trade_session`) 키 `<거래 16진>` 입니다. 닫힌 거래의 TTL 색인 줄 끝 칸이기도 하다. */
-        struct TradeSessionKeyShape
+        struct TradeSessionKeyLayout
         {
             static constexpr const utf8* kLayout = "%x";
         };
-        using TradeSessionKey = ServiceKey<TradeSessionKeyShape>;
+        using TradeSessionKey = ServiceKey<TradeSessionKeyLayout>;
 
         /** @brief 계정의 열린 거래 링크(`trade_active`) 키 `<계정 16진>` 입니다. */
-        struct TradeActiveKeyShape
+        struct TradeActiveKeyLayout
         {
             static constexpr const utf8* kLayout = "%x";
         };
-        using TradeActiveKey = ServiceKey<TradeActiveKeyShape>;
+        using TradeActiveKey = ServiceKey<TradeActiveKeyLayout>;
 
         struct TradeStoreLogicInternal
         {
             static constexpr uint64 kSettleAuditUnique = 0x5E771Eull; ///< 정산 감사 기록은 거래당 하나이다. 재시도가 둘을 만들지 않게 한다
             static constexpr int32  kRecoverPageSize   = 256;
             /**
-             * @brief 정산 트랜잭션의 쓰기 상한입니다. 원장: 잔액(두 계정 × 양쪽 항목 자산) + 묘비 조건 2 + 분개 · 분개 TTL 색인 · 내역 2,
+             * @brief 정산 트랜잭션의 쓰기 상한입니다. 원장: 잔액(두 계정 × 양쪽 항목 자산) + 장비 개체 레코드(항목마다 하나) + 묘비 조건 2 + 분개 · 분개 TTL 색인 · 내역 2,
              *        거래: 레코드 · TTL 색인 · 활성 2 · 주인, 감사: 줄 · TTL 색인. 원장 상한 64 를 넘으면 정산이 Invalid 로 진다.
              */
-            static constexpr int32 kMaxSettleWriteCount = 2 * TradeConstant::kMaxLegsOnWire + 2 + 1 + 1 + 2 + 5 + 2;
+            static constexpr int32 kMaxSettleWriteCount = 3 * TradeConstant::kMaxLegsOnWire + 2 + 1 + 1 + 2 + 5 + 2;
             static_assert( kMaxSettleWriteCount <= ServiceTransaction::kMaxWriteCount, "거래 정산 트랜잭션이 쓰기 상한을 넘을 수 있다 - 항목 상한을 줄이거나 쓰기를 나눈다" );
 
             /** @brief 거래 레코드를 써 @p inoutTransaction 에 넣습니다. 못 쓰면 오류 로그를 남기고 false 이며 아무것도 넣지 않습니다. */
@@ -110,7 +107,7 @@ namespace sw
             /** @brief 정산 분개 키를 만듭니다. */
             [[nodiscard]] static bool makeJournalKey( uint64 tradeID, string& outKey )
             {
-                return LedgerJournalKey::makeFromToken( "trade", ServiceKeyUtil::makeHex64( tradeID ), outKey );
+                return LedgerJournalKey::tryMakeFromToken( "trade", ServiceKeyUtil::makeHex64( tradeID ), outKey );
             }
 
             static uint64 mixSeed( uint64 value )
@@ -135,10 +132,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     TradeStoreLogic::TradeStoreLogic( IServiceStoreConnection& connection, const ITradePolicy& policy, const ILedgerPolicy& ledgerPolicy, uint64 serverID,
                                       const TradeLogicDesc& settings )
         : _connection{ connection }
@@ -240,7 +234,7 @@ namespace sw
                 AccountBlockState selfBlock  = AccountBlockState::Unknown;
                 AccountBlockState peerBlock  = AccountBlockState::Unknown;
                 const bool        bBlockRead = pBlockList->readBlockState( attempt, fromID, toID, selfBlock ) == ServiceStoreResult::Ok &&
-                                        pBlockList->readBlockState( attempt, toID, fromID, peerBlock ) == ServiceStoreResult::Ok;
+                                               pBlockList->readBlockState( attempt, toID, fromID, peerBlock ) == ServiceStoreResult::Ok;
                 if ( bBlockRead == false )
                     return TradeServiceResult::fail( OnlineError::kUnavailable );
                 if ( selfBlock == AccountBlockState::Blocked )
@@ -261,7 +255,7 @@ namespace sw
             if ( Internal::stageSession( trade, _serverID, ServiceRecord::kAbsentVersion, transaction ) == false )
                 return TradeServiceResult::fail( OnlineError::kInvalidRequest );
             transaction.put( getOwnerTable(), TradeOwnerKey{ _serverID, tradeID }.view(), ServiceRecord::kAbsentVersion );
-            ServiceCommitResponse    info;
+            ServiceCommitResult      info;
             const ServiceStoreResult committed = ServiceCommitRunner::commitOnce( attempt, transaction, &info );
             if ( committed == ServiceStoreResult::Ok )
             {
@@ -306,19 +300,20 @@ namespace sw
             const TradeServiceResult result = TradeStateMachine::apply( next, command, _policy, now );
             if ( result != TradeResult::Ok )
                 return result;
-            if ( command._kind == TradeCommandKind::Lock )
+            if ( command._kind == TradeCommandKind::SetOffer || command._kind == TradeCommandKind::Lock )
             {
                 // 위에서 당사자를 확인했다 — 그래도 클라이언트 명령 경로라 멈추지 않고 거절한다.
                 const optional<int32> sideIndex = next.findSideIndex( command._instigatorID );
                 if ( sideIndex.has_value() == false )
                     return TradeResult::NotParty;
-                const TradeServiceResult funds = evaluateFunds( attempt, next._arrSide[*sideIndex] );
-                if ( funds != TradeResult::Ok )
-                    return funds;
+                TradeSide&               side    = next._arrSide[*sideIndex];
+                const TradeServiceResult checked = command._kind == TradeCommandKind::SetOffer ? fillOfferedItems( attempt, side ) : evaluateFunds( attempt, side );
+                if ( checked != TradeResult::Ok )
+                    return checked;
             }
 
             ServiceTransaction transaction;
-            SettlementStage    settlement{ LedgerTransferRequest{ _ledgerPolicy } };
+            StagedSettlement   settlement{ LedgerTransferRequest{ _ledgerPolicy } };
             if ( next._state == TradeState::Open && next.isBothConfirmed() )
             {
                 const TradeServiceResult settled = stageSettlement( attempt, tradeID, command, now, next, transaction, settlement, outLedger );
@@ -345,7 +340,7 @@ namespace sw
             if ( committed == ServiceStoreResult::Conflict || committed == ServiceStoreResult::Unavailable )
             {
                 // 다른 서버나 앞선 시도가 같은 분개로 이미 정산했는지 원장이 가려 준다. 응답이 유실된 경우도 포함한다. 분개가 있으면 다음 반복의 읽기가 Settled 이다.
-                if ( settlement._bStaged && Ledger::resolveConflict( _connection, settlement._request, outLedger ) == LedgerResult::Ok )
+                if ( settlement._bStaged && LedgerStore::resolveConflict( _connection, settlement._request, outLedger ) == LedgerResult::Ok )
                     return nullopt;
                 if ( committed == ServiceStoreResult::Unavailable )
                     return TradeServiceResult::fail( OnlineError::kUnavailable );
@@ -402,7 +397,7 @@ namespace sw
         TradeServiceResult       recovered = TradeResult::Ok;
         const ServiceStoreResult listed    = ServiceRecordReader::visitAll( _connection, getOwnerTable(), TradeOwnerKey::makePrefix( _serverID ), Internal::kRecoverPageSize,
                                                                             [&]( const ServiceRecord& owned )
-           {
+        {
             recovered = recoverOne( owned, now, outListClosed );
             return recovered == TradeResult::Ok;
         } );
@@ -466,7 +461,7 @@ namespace sw
     }
 
     TradeServiceResult TradeStoreLogic::stageSettlement( ServiceCommitAttempt& attempt, uint64 tradeID, const TradeCommand& command, UnixMilliseconds now, TradeSnapshot& inoutNext, ServiceTransaction& inoutTransaction,
-                                                         SettlementStage& outStage, LedgerTransferResult& outLedger )
+                                                         StagedSettlement& outStage, LedgerTransferResult& outLedger )
     {
         // 제시 때 본 규칙을 정산 직전에 다시 본다. 레코드는 앞 실행(카탈로그가 바뀌기 전)이 썼을 수 있고, 이전 불가 자산이 하나라도 있으면 아무것도 옮기지 않는다
         for ( const TradeSide& side : inoutNext._arrSide )
@@ -497,7 +492,7 @@ namespace sw
             TradeStateMachine::close( inoutNext, TradeState::Settled, TradeCloseReason::None, now ); // 빈 거래도 닫는다. 원장은 건드리지 않는다
             return TradeResult::Ok;
         }
-        const LedgerResult staged = Ledger::stageTransfer( attempt, request, inoutTransaction, outLedger );
+        const LedgerResult staged = LedgerStore::stageTransfer( attempt, request, inoutTransaction, outLedger );
         if ( staged == LedgerResult::InsufficientFunds || staged == LedgerResult::CapExceeded )
         {
             inoutTransaction.clear(); // 원장 부분은 붙지 않았으므로 거래만 실패로 닫는다
@@ -511,8 +506,27 @@ namespace sw
             TradeStateMachine::close( inoutNext, TradeState::Failed, TradeCloseReason::PartyLeft, now );
             return TradeResult::Ok;
         }
+        if ( staged == LedgerResult::Invalid )
+        {
+            inoutTransaction.clear(); // 올린 뒤 다른 길로 넘긴 장비의 이전 횟수가 바닥났다 — 다시 확정해도 같은 답이라 열어 두지 않고 실패로 닫는다
+            TradeStateMachine::close( inoutNext, TradeState::Failed, TradeCloseReason::NotTradable, now );
+            return TradeResult::Ok;
+        }
         if ( staged != LedgerResult::Ok )
-            return Ledger::toRequestResult<TradeResult>( staged );
+            return LedgerStore::toRequestResult<TradeResult>( staged );
+        if ( outLedger._bReplayed == SW_FALSE )
+        {
+            bool bSame = false;
+            if ( hasSameOfferedItems( attempt, inoutNext, bSame ) == false )
+                return TradeServiceResult::fail( OnlineError::kUnavailable );
+            if ( bSame == false )
+            {
+                inoutTransaction.clear(); // 올린 뒤 작업장에서 닳거나 바뀐 장비다 — 상대가 보고 확정한 것이 아니므로 옮기지 않는다
+                outLedger = LedgerTransferResult{};
+                TradeStateMachine::close( inoutNext, TradeState::Failed, TradeCloseReason::NotTradable, now );
+                return TradeResult::Ok;
+            }
+        }
         outStage._bStaged = outLedger._bReplayed == SW_FALSE;
         TradeStateMachine::close( inoutNext, TradeState::Settled, TradeCloseReason::None, now ); // 분개가 이미 있으면 정산은 끝난 것이다
         return TradeResult::Ok;
@@ -553,10 +567,50 @@ namespace sw
         for ( const LedgerAssetAmount& leg : side._listLeg )
         {
             LedgerBalance balance;
-            if ( Ledger::readBalance( attempt, LedgerHolder::makeAccount( side._accountID ), leg._assetID, balance ) != ServiceStoreResult::Ok )
+            if ( LedgerStore::readBalance( attempt, LedgerHolder::makeAccount( side._accountID ), leg._assetID, balance ) != ServiceStoreResult::Ok )
                 return TradeServiceResult::fail( OnlineError::kUnavailable );
             if ( balance._amount < leg._amount )
                 return TradeServiceResult::fail( OnlineError::kInsufficientFunds );
+        }
+        return TradeResult::Ok;
+    }
+
+    bool TradeStoreLogic::hasSameOfferedItems( ServiceCommitAttempt& attempt, const TradeSnapshot& snapshot, bool& outbSame )
+    {
+        outbSame = true;
+        for ( const TradeSide& side : snapshot._arrSide )
+        {
+            for ( const LedgerItem& offered : side._listItem )
+            {
+                LedgerItemState current;
+                if ( LedgerStore::readItem( attempt, offered._assetID, current ) != ServiceStoreResult::Ok )
+                    return false;
+                outbSame = outbSame && LedgerItemState::isSame( offered._state, current );
+            }
+        }
+        return true;
+    }
+
+    TradeServiceResult TradeStoreLogic::fillOfferedItems( ServiceCommitAttempt& attempt, TradeSide& inoutSide )
+    {
+        inoutSide._listItem.clear();
+        for ( const LedgerAssetAmount& leg : inoutSide._listLeg )
+        {
+            if ( leg._assetID.getKind() != LedgerAssetKind::ItemInstance )
+                continue;
+            // 남의 장비를 올려 상대에게 보이지 못하게, 개체는 잠금을 기다리지 않고 올릴 때 소유를 본다
+            LedgerBalance balance;
+            if ( LedgerStore::readBalance( attempt, LedgerHolder::makeAccount( inoutSide._accountID ), leg._assetID, balance ) != ServiceStoreResult::Ok )
+                return TradeServiceResult::fail( OnlineError::kUnavailable );
+            if ( balance._amount < leg._amount )
+                return TradeServiceResult::fail( OnlineError::kInsufficientFunds );
+            LedgerItem               item{ leg._assetID, {} };
+            const ServiceStoreResult read = LedgerStore::readItem( attempt, leg._assetID, item._state );
+            if ( read != ServiceStoreResult::Ok && read != ServiceStoreResult::NotFound )
+                return TradeServiceResult::fail( OnlineError::kUnavailable );
+            if ( read == ServiceStoreResult::NotFound || item._state.isTransferable() == false )
+                return TradeResult::NotTradable;
+            inoutSide._listItem.push_back( std::move( item ) );
         }
         return TradeResult::Ok;
     }

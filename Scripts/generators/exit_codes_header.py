@@ -1,7 +1,7 @@
 """
 Scripts/generators/exit_codes_header.py
 
-Config/Engine/ProcessExitCodes.json(프로세스 종료 코드 표의 단일 출처)을 읽어 C++ 헤더(sw/config/ProcessExitCodes.gen.h)와
+Config/Build/ProcessExitCodes.json(프로세스 종료 코드 표의 단일 출처)을 읽어 C++ 헤더(sw/config/ProcessExitCodes.gen.h)와
 CMake 표(ProcessExitCodes.cmake — `SW_EXIT_CODE_<name>`)를 생성합니다. 숫자는 JSON 에만 있다.
 
 Usage:
@@ -12,12 +12,12 @@ from __future__ import annotations
 from pathlib import Path
 
 from generators.generator_output import CodeGenerator, GeneratorError, make_generated_cmake_banner, make_generated_header, write_generated_file
-from common.app_exit_codes import read_exit_codes
+from common.key_tables import read_exit_codes
 from common.config_file import ConfigError, require_config
 from common.project_paths import get_project_root
 
 TAG = "ProcessExitCodes"
-CONFIG_RELATIVE = "Config/Engine/ProcessExitCodes.json"
+CONFIG_RELATIVE = "Config/Build/ProcessExitCodes.json"
 
 
 #: 쓸 수 있는 코드 — POSIX 종료 상태(8 비트)에서 셸(126 · 127)과 시그널(128 이상)의 몫을 뺀 것이다.
@@ -85,7 +85,7 @@ def make_cmake_text(list_row: list[tuple[str, int, str]]) -> str:
     return "\n".join(list_line) + "\n"
 
 
-def generate_process_exit_codes(header_path: Path, cmake_path: Path) -> None:
+def _generate_process_exit_codes(header_path: Path, cmake_path: Path) -> None:
     list_row = load_rows(get_project_root() / CONFIG_RELATIVE)
     write_generated_file(header_path, make_header_text(list_row), tag=TAG)
     write_generated_file(cmake_path, make_cmake_text(list_row), tag=TAG)
@@ -93,4 +93,4 @@ def generate_process_exit_codes(header_path: Path, cmake_path: Path) -> None:
 
 class ProcessExitCodesGenerator(CodeGenerator):
     def generate(self, header_dir: Path, table_dir: Path) -> None:
-        generate_process_exit_codes(header_dir / "ProcessExitCodes.gen.h", table_dir / "ProcessExitCodes.cmake")
+        _generate_process_exit_codes(header_dir / "ProcessExitCodes.gen.h", table_dir / "ProcessExitCodes.cmake")

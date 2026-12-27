@@ -29,10 +29,7 @@ namespace sw
         InputMap*              _pInputMap{ nullptr };
         LocalizationSubsystem* _pLocalizationManager{ nullptr };
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 화면 설정(창 방식, 해상도, VSync)이 요청하는 상태입니다.
      * @details 핸들러는 창과 스왑체인을 직접 건드리지 않고 여기에 적기만 한다. 실제 변경은 호스트(App)가 프레임 맨 앞(OS 리사이즈와 같은 위치)에서
@@ -49,14 +46,11 @@ namespace sw
         bool              _bHasMode{ false };
         bool              _bHasVSync{ false };
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class UserSettingsEngineHandlers
      * @brief 엔진 핸들러 모음입니다. `UserSettingsSubsystem` 가 하나 가지고 레지스트리에 등록합니다.
-     * @details 이름(스키마의 `target="handler:…"`):
+     * @details 이름(스키마의 `targetKind="Handler" target="…"`):
      *          - `input.mouseSensitivity`, `input.gamepadSensitivity`, `input.invertX`, `input.invertY`, `input.stickDeadzone`,
      *            `input.toggleMode`(param 은 액션, 값은 `hold`/`toggle`), `input.keyBinding`(키 바인딩 설정의 기본 대상),
      *            `input.gyroAim`(`GyroAimMode` 이름), `input.gyroSensitivity`
@@ -64,7 +58,7 @@ namespace sw
      *          - `display.windowMode`(`windowed`/`borderless`), `display.resolution`(`<너비>x<높이>`), `display.vsync`
      *          - `asset.tag`(param 은 에셋 태그 축 — `graphics.quality` 가 `quality` 축을 켠다. 에셋의 `<_when _if="quality.low">` 가 읽는다)
      *          선택지 공급자: `localization.languages`(읽은 언어 목록), `display.resolutions`(기본 모니터가 내는 해상도 — 못 읽으면 스키마의 고정 선택지).
-     *          기능 폴더의 묶음(`UserSettingsHandlerSetRegistrar` — 오디오의 `audio.busVolume` · `audio.mute` · `audio.speakerMode`)을 이 뒤에 함께 올린다.
+     *          기능 폴더의 묶음(`UserSettingsHandlerSetAutoRegister` — 오디오의 `audio.busVolume` · `audio.mute` · `audio.speakerMode`)을 이 뒤에 함께 올린다.
      */
     class SW_API UserSettingsEngineHandlers
     {

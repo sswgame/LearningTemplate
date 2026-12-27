@@ -6,10 +6,9 @@
  *          유니티 Player Settings(제품 이름) · Graphics(렌더 파이프라인 에셋), 언리얼 `DefaultGame.ini` 의 프로젝트 설정 자리다.
  *
  *          쓰는 법:
- *            <GameSettings>
- *              <Engine _windowTitle="SWEngine" _uiScaleSettings="engine/ui/ui_scale.xml" _uiThemes="engine/ui/ui_themes.xml" _uiOptionsMenu="engine/ui/options.ui.xml"
- *                      _uiPauseMenu="engine/ui/pause.ui.xml" _userSettingsSchema="game/settings/hub/hub.settings.xml" />
- *              <startMap>…</startMap>
+ *            <GameSettings startMap="…" defaultLanguage="ko_kr">
+ *              <Engine _windowTitle="SWEngine" _uiScaleSettings="engine/settings/ui_scale.xml" _uiThemes="engine/settings/ui_themes.xml" _uiOptionsMenu="engine/ui/screens/options.ui.xml"
+ *                      _uiPauseMenu="engine/ui/screens/pause.ui.xml" _userSettingsSchema="game/settings/hub/hub.settings.xml" />
  *            </GameSettings>
  */
 #pragma once
@@ -41,15 +40,34 @@ namespace sw
         ScreenSpaceGI,         ///< 화면 공간 GI(ScreenSpaceGI 패스)
         TAA,                   ///< 시간 안티에일리어싱 · 시간 업스케일(TAA 패스)
         MotionBlur,            ///< 모션 블러(MotionBlurTileMax · MotionBlurNeighborMax · MotionBlur 패스, 사용자 설정 graphics.motionBlur). 카메라가 있는 씬이 쓴다
-        DepthOfField,          ///< 피사계 심도(DepthOfField 패스, 카메라 렌즈 `CameraDepthOfFieldValues` 의 조리개). 씬 쿠킹이 씬의 카메라에서 읽는다
+        DepthOfField,          ///< 피사계 심도(DepthOfField 패스, 카메라 렌즈 `DepthOfFieldSettings` 의 조리개). 씬 쿠킹이 씬의 카메라에서 읽는다
         VolumetricClouds,      ///< 볼륨 구름(VolumetricClouds 패스, `SkyComponent` 구름이 Volumetric). 씬 쿠킹이 씬의 컴포넌트에서 읽는다
         VolumetricFog,         ///< 볼륨 안개(VolumetricFog · VolumetricFogIntegrate 패스, `FogComponent` 의 Volumetric). 씬 쿠킹이 씬의 컴포넌트에서 읽는다
+        PostProcessMaterial,   ///< 후처리 머티리얼(PostProcessMaterial 패스, 카메라 · 볼륨의 `_listBlendable`). 지원하는 파이프라인은 BeforeTonemap 자리를 둔다
         Count,
     };
 
     /**
+     * @struct RequiredDataParams
+     * @brief 팩 `*.gamesettings.xml` 의 필수 데이터 한 줄(`<RequiredData kind pack/>`)입니다 — 종류 하나를 게임 팩 밖의 팩에서 읽는다. 종류 하나에 팩 하나다.
+     * @details 런타임(`GameSettings::readRequiredData`)과 팩 쿠커(`PackDependencySet`)가 이 형식 하나로 읽는다(GameFramework 를 볼 수 없는 쿠커가 요소 · 속성 이름을 따로 적지 않게 여기 둔다).
+     */
+    REFLECT()
+    struct SW_API RequiredDataParams
+    {
+        REFLECT_BODY();
+
+        static constexpr const utf8* kElementName = "RequiredData"; ///< 이 구조체가 읽는 요소
+
+        PROPERTY( Required )
+        string _kind{};
+        PROPERTY( Required )
+        string _pack{};
+    };
+
+    /**
      * @struct PackEngineSettings
-     * @brief 팩 `*.gamesettings.xml` 의 `<Engine>` 요소입니다. 경로 칸은 도메인을 포함한 에셋 id(`game/data/<팩>/…`)입니다.
+     * @brief 팩 `*.gamesettings.xml` 의 `<Engine>` 요소입니다. 경로 칸은 도메인을 포함한 에셋 id(`game/definitions/<팩>/…`)입니다.
      * @details 창 제목과 UI 규칙 파일은 필수다. 나머지 경로 칸은 적지 않으면 `DataPath` 가 "읽지 않음" 으로 남고 그 기능을 쓰지 않는다(엔진 파일로 대신하지 않는다).
      *          비었는지는 `isSet` 으로 묻는다(`get` 은 Debug 에서 어서션이 난다). 모르는 속성 · 자식은 로드 오류다(`ConfigSubsystem::readConfigXMLElement`).
      *          플랫폼별 파일은 팩의 경로 교체 표(`_assetRemap`, `when="platform.android"`)가 읽을 때 바꾼다(언리얼 DefaultEngine.ini → 플랫폼 ini 차례).

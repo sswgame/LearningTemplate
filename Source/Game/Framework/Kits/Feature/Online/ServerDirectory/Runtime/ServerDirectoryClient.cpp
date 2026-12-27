@@ -8,13 +8,5 @@
 
 namespace sw
 {
-    void ServerDirectoryClient::onPush( ServerDirectoryMethod::Status, const ServerDirectoryStatus& /*body*/ )
-    {
-        // 상태는 호출 응답 콜백이 받아 쓴다. 푸시는 보관하지 않는다.
-    }
-} // namespace sw
-
-namespace sw
-{
-    SW_REGISTER_ONLINE_CLIENT( ServerDirectoryClient );
+    SW_GAME_REGISTER_ONLINE_CLIENT( ServerDirectoryClient );
 } // namespace sw

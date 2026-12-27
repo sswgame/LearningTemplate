@@ -35,7 +35,7 @@ namespace sw
     {
         struct SplineRoadBuilderInternal
         {
-            static constexpr float32 kMinLength         = 1.0e-4f;
+            static constexpr float32 kMinLength         = MathUtil::kLooseEpsilon;
             static constexpr uint32  kProfilePointCount = SplineRoadBuilder::kProfilePointCount;
             /** @brief 머티리얼 슬롯의 메시 구간 이름입니다. */
             static constexpr const utf8* kArrSlotName[SplineRoadShape::kMaxMaterialSlotCount] = { "slot0", "slot1", "slot2", "slot3", "slot4", "slot5", "slot6", "slot7" };
@@ -211,18 +211,15 @@ namespace sw
             }
         };
 
-        SplineRoadPreview                   s_splineRoadPreview;
-        const ISplineRoadPreview::Registrar s_splineRoadPreviewRegistrar{ &s_splineRoadPreview };
-        const SceneCookTransformRegistrar   s_splineRoadCookRegistrar{ SplineRoadBuilder::kCookTransform, SplineRoadBuilder::kBakedMeshSuffix, "SplineRoadComponent", &SplineRoadBuilder::bakeObject,
-                                                                     &SplineRoadBuilder::writeBakedMesh };
+        SplineRoadPreview                      s_splineRoadPreview;
+        const ISplineRoadPreview::AutoRegister s_splineRoadPreviewAutoRegister{ &s_splineRoadPreview };
+        const SceneCookProcessorAutoRegister   s_splineRoadCookAutoRegister{ SplineRoadBuilder::kCookTransform, SplineRoadBuilder::kBakedMeshSuffix, "SplineRoadComponent", &SplineRoadBuilder::bakeObject,
+                                                                             &SplineRoadBuilder::writeBakedMesh };
         // 대상 타입이 길인 까닭: 프리팹 부품은 이 이름이 상태 글에 있을 때만 짓는다. 깎는 길이 없는 지형 부품은 바꿀 것이 없다.
-        const SceneCookTransformRegistrar s_terrainLayerCookRegistrar{ SplineRoadBuilder::kTerrainCookTransform, SplineRoadBuilder::kCookedHeightfieldSuffix, "SplineRoadComponent",
-                                                                       &SplineRoadBuilder::bakeTerrainObject, &SplineRoadBuilder::writeCookedHeightfield };
+        const SceneCookProcessorAutoRegister s_terrainLayerCookAutoRegister{ SplineRoadBuilder::kTerrainCookTransform, SplineRoadBuilder::kCookedHeightfieldSuffix, "SplineRoadComponent",
+                                                                             &SplineRoadBuilder::bakeTerrainObject, &SplineRoadBuilder::writeCookedHeightfield };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     bool SplineRoadBuilder::isInSection( const SplineRoadSection& section, float32 fraction )
     {
         if ( section._to - section._from >= 1.0f )
@@ -316,7 +313,7 @@ namespace sw
             const float32      distance  = step * static_cast<float32>( ring );
             const SplineSample sample    = path.sampleAtDistance( distance );
             const float3       flatRight = sample.getFlatRight();
-            const float3       flatUp    = sample._tangent.cross( flatRight ).normalize();
+            const float3       flatUp    = sample._tangent.cross( flatRight ).normalized();
             const float32      angle     = computeBankAngle( shape, distance / length, path.isClosed() );
             const float3       right     = flatRight * MathUtil::cos( angle ) + flatUp * MathUtil::sin( angle );
             const float3       up        = flatUp * MathUtil::cos( angle ) - flatRight * MathUtil::sin( angle );
@@ -447,19 +444,19 @@ namespace sw
         return hashed_string( builder.view() );
     }
 
-    SceneCookTransformResult SplineRoadBuilder::bakeObject( GameObject& object, uint64 key, string_view outputID )
+    SceneCookProcessorResult SplineRoadBuilder::bakeObject( GameObject& object, uint64 key, string_view outputID )
     {
         using Internal                   = SplineRoadBuilderInternal;
         SplineRoadComponent* const pRoad = object.getComponent<SplineRoadComponent>();
         if ( pRoad == nullptr )
-            return SceneCookTransformResult::Unchanged;
+            return SceneCookProcessorResult::Unchanged;
         SplineComponent* const pSpline  = object.getComponent<SplineComponent>();
         const hashed_string    section  = makeBakedSectionName( key );
         const bool             bWritten = pSpline != nullptr && PropertySerializer::applyPropertyText( *pRoad, hashed_string( "_bakedMesh" ), outputID ) && PropertySerializer::applyPropertyText( *pRoad, hashed_string( "_bakedSection" ), section.view() );
         if ( bWritten == false )
         {
             SW_LOG_ERROR_ID( "SplineRoadBuilder.RoadNotTransformed", "Spline road cook: the road on '%#' has no SplineComponent or its baked fields could not be written", object.getName().c_str() );
-            return SceneCookTransformResult::Failed;
+            return SceneCookProcessorResult::Failed;
         }
 
         // 충돌은 구운 메시의 이 길 구간이다. 길 메시는 스플라인 로컬이라 스플라인에 그대로(로컬 0) 붙인다.
@@ -476,14 +473,14 @@ namespace sw
         if ( bOtherBody )
         {
             SW_LOG_ERROR_ID( "SplineRoadBuilder.CollisionBodyExists", "Spline road cook: '%#' already has a RigidBodyComponent - the road collision would be a second body on the object", object.getName().c_str() );
-            return SceneCookTransformResult::Failed;
+            return SceneCookProcessorResult::Failed;
         }
         if ( pBody == nullptr )
             pBody = object.addComponent<RigidBodyComponent>();
         if ( pBody == nullptr )
         {
             SW_LOG_ERROR_ID( "SplineRoadBuilder.CollisionNotAdded", "Spline road cook: the road collision could not be added to '%#'", object.getName().c_str() );
-            return SceneCookTransformResult::Failed;
+            return SceneCookProcessorResult::Failed;
         }
         pBody->setComponentName( hashed_string( Internal::kCollisionComponentName ) );
         pBody->setBodyType( PhysicsBodyType::Static );
@@ -495,9 +492,9 @@ namespace sw
         if ( pBody->attachToComponent( pSpline, AttachRule::KeepRelative ) == false )
         {
             SW_LOG_ERROR_ID( "SplineRoadBuilder.CollisionNotAttached", "Spline road cook: the road collision of '%#' could not be attached to its spline", object.getName().c_str() );
-            return SceneCookTransformResult::Failed;
+            return SceneCookProcessorResult::Failed;
         }
-        return SceneCookTransformResult::Changed;
+        return SceneCookProcessorResult::Changed;
     }
 
     CookOutputResult SplineRoadBuilder::writeBakedMesh( const vector<SceneCookObject>& listObject, const AbsolutePath& outputPath )
@@ -531,20 +528,20 @@ namespace sw
         return CookOutputResult::Written;
     }
 
-    SceneCookTransformResult SplineRoadBuilder::bakeTerrainObject( GameObject& object, uint64 /*key*/, string_view outputID )
+    SceneCookProcessorResult SplineRoadBuilder::bakeTerrainObject( GameObject& object, uint64 /*key*/, string_view outputID )
     {
         using Internal = SplineRoadBuilderInternal;
         // 길 쪽에서 덮는 지형을 고친다. 곁 출력도 같은 대상 오브젝트의 길만 모으므로 두 함수가 같은 길을 본다.
         const SplineRoadComponent* const pRoad    = object.getComponent<SplineRoadComponent>();
         TerrainComponent* const          pTerrain = pRoad != nullptr && pRoad->isTerrainFlattened() ? Internal::findRoadTerrain( *pRoad ) : nullptr;
         if ( pTerrain == nullptr || pTerrain->getHeightfieldPath() == outputID )
-            return SceneCookTransformResult::Unchanged;
+            return SceneCookProcessorResult::Unchanged;
         if ( PropertySerializer::applyPropertyText( *pTerrain, hashed_string( "_heightfieldPath" ), outputID ) == false )
         {
             SW_LOG_ERROR_ID( "SplineRoadBuilder.TerrainNotTransformed", "Terrain layer cook: the terrain under the road on '%#' could not be pointed at '%#'", object.getName().c_str(), outputID );
-            return SceneCookTransformResult::Failed;
+            return SceneCookProcessorResult::Failed;
         }
-        return SceneCookTransformResult::Changed;
+        return SceneCookProcessorResult::Changed;
     }
 
     CookOutputResult SplineRoadBuilder::writeCookedHeightfield( const vector<SceneCookObject>& listObject, const AbsolutePath& outputPath )
@@ -570,7 +567,7 @@ namespace sw
         }
         if ( pTerrain == nullptr )
             return CookOutputResult::Skipped;
-        std::sort( listOrdered.begin(), listOrdered.end(), []( const pair<uint64, const SplineRoadComponent*>& lhs, const pair<uint64, const SplineRoadComponent*>& rhs )
+        VectorUtil::sort( listOrdered, []( const pair<uint64, const SplineRoadComponent*>& lhs, const pair<uint64, const SplineRoadComponent*>& rhs )
         { return lhs.first < rhs.first; } );
 
         // 원본 높이에 모든 길의 레이어를 한 번에 덮는다. 미리보기가 넣은 레이어(로드 순서에 달린다)는 보지 않는다.

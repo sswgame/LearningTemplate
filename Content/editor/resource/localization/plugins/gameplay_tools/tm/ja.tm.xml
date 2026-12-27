@@ -1,0 +1,248 @@
+<TranslationMemory culture="ja">
+	<entries>
+		<entry source="''{path}'' is not well-formed XML: {reason}"
+		       text="''{path}'' は正しい XML ではありません: {reason}" />
+		<entry source="(input)" text="(入力)" />
+		<entry source="(none)" text="(なし)" />
+		<entry source="(output)" text="(出力)" />
+		<entry source="AI" text="AI" />
+		<entry source="Abilities" text="アビリティ" />
+		<entry source="Ability sets" text="アビリティセット" />
+		<entry source="Active" text="持続" />
+		<entry source="Active Effects" text="有効なエフェクト" />
+		<entry source="Activity" text="行動" />
+		<entry source="Add ability" text="アビリティを追加" />
+		<entry source="Add area" text="部屋を追加" />
+		<entry source="Add block" text="ブロックを追加" />
+		<entry source="Add choice..." text="選択肢を追加..." />
+		<entry source="Add effect" text="エフェクトを追加" />
+		<entry source="Add hitbox" text="ヒットボックスを追加" />
+		<entry source="Add move" text="技を追加" />
+		<entry source="Add node" text="ノードを追加" />
+		<entry source="Add prerequisite..." text="前提を追加..." />
+		<entry source="Add set" text="セットを追加" />
+		<entry source="Add skill" text="スキルを追加" />
+		<entry source="Add stage" text="ステージを追加" />
+		<entry source="Always" text="常に個別判定" />
+		<entry source="An entry other entries use is not removed. Change those references first."
+		       text="他の項目が使う項目は削除しません。先にその参照を変えてください。" />
+		<entry source="Attributes" text="アトリビュート" />
+		<entry source="Auto layout" text="自動レイアウト" />
+		<entry source="Base" text="基本値" />
+		<entry source="Bounds of zones, post-process volumes and reverb zones (blend radius included)"
+		       text="ゾーン・ポストプロセス・リバーブの各ボリュームの境界ボックス（ブレンド半径を含む）" />
+		<entry source="Budget / min" text="毎分の予算" />
+		<entry source="Budget per minute at the playhead:" text="再生ヘッド位置の毎分予算:" />
+		<entry source="Cancel" text="キャンセル" />
+		<entry source="Choices" text="選択肢" />
+		<entry source="Clear target" text="ターゲットを解除" />
+		<entry source="Click a block on the timeline to edit it."
+		       text="タイムラインのブロックをクリックすると編集できます。" />
+		<entry source="Click a node to edit it" text="ノードをクリックして編集" />
+		<entry source="Click a skill in the list or the graph to edit it."
+		       text="リストかグラフのスキルをクリックすると編集できます。" />
+		<entry source="Click a stage in the list or the graph to edit it."
+		       text="リストかグラフのステージをクリックすると編集できます。" />
+		<entry source="Click an area on the map to edit it."
+		       text="マップの部屋をクリックすると編集できます。" />
+		<entry source="Click the other area on the map or in the list. Click this area to cancel."
+		       text="マップかリストでつなぐ部屋をクリックしてください。この部屋をクリックするとやめます。" />
+		<entry source="Click the prerequisite skill in the list or the graph. Click this skill in the list to cancel."
+		       text="リストかグラフで前提スキルをクリックしてください。リストでこのスキルをクリックするとやめます。" />
+		<entry source="Click the stage to go to in the list or the graph. Click this stage in the list to cancel."
+		       text="リストかグラフで次のステージをクリックしてください。リストでこのステージをクリックするとやめます。" />
+		<entry source="Connect" text="接続" />
+		<entry source="Cooldown" text="クールダウン" />
+		<entry source="Could not read ''{path}''" text="''{path}'' を読み込めませんでした" />
+		<entry source="Could not read the circuit properties" text="回路のプロパティを読み込めません" />
+		<entry source="Could not write the circuit properties" text="回路のプロパティを書き込めません" />
+		<entry source="Count" text="数" />
+		<entry source="Cue presentations" text="キュー演出" />
+		<entry source="Current" text="現在値" />
+		<entry source="Curve key" text="カーブのキー" />
+		<entry source="Curve of every spline in the scene - drag the control point handles of the selected one (Shapes)"
+		       text="シーンの各スプラインの曲線 - 選択中のスプラインは制御点のハンドルをドラッグ（Shapes）" />
+		<entry source="Default: {hasDefault, select, yes {{value}} other {(none)}}"
+		       text="デフォルト: {hasDefault, select, yes {{value}} other {(なし)}}" />
+		<entry source="Delete" text="削除" />
+		<entry source="Delete node" text="ノードを削除" />
+		<entry source="Down" text="下" />
+		<entry source="Drop this placement override and use the preset again."
+		       text="この配置の上書きを削除してプリセットを再び使います。" />
+		<entry source="Duplicate" text="複製" />
+		<entry source="Effects" text="エフェクト" />
+		<entry source="Enter an ability catalog file (*.abilities.xml) to edit it."
+		       text="編集するアビリティカタログファイル(*.abilities.xml)を入力してください。" />
+		<entry source="Event" text="イベント" />
+		<entry source="File" text="ファイル" />
+		<entry source="Filter by id" text="id で絞り込み" />
+		<entry source="Follow game clock" text="ゲーム時計に合わせる" />
+		<entry source="From" text="送信元" />
+		<entry source="Game time" text="ゲーム時刻" />
+		<entry source="Go" text="移動" />
+		<entry source="Granted Abilities" text="付与されたアビリティ" />
+		<entry source="Hitbox" text="ヒットボックス" />
+		<entry source="Infinite" text="無限" />
+		<entry source="Inherited from the base entry. Picking a value writes it on this entry."
+		       text="親項目から継承した値です。選ぶとこの項目に書き込みます。" />
+		<entry source="Invert" text="反転" />
+		<entry source="Link to..." text="つなぐ..." />
+		<entry source="Links" text="つながり" />
+		<entry source="Links cannot be deleted - delete the node or link it to another parent"
+		       text="リンクは削除できません — ノードを削除するか、別の親につないでください" />
+		<entry source="Live: {liveRunnerName}" text="実行中: {liveRunnerName}" />
+		<entry source="Loaded" text="読み込み済み" />
+		<entry source="NPCs" text="NPC" />
+		<entry source="Name" text="名前" />
+		<entry source="Next stage..." text="次のステージ..." />
+		<entry source="No AbilitySystemComponent in the active scene"
+		       text="アクティブなシーンに AbilitySystemComponent がありません" />
+		<entry source="No effect applied, rejected or removed yet."
+		       text="適用・拒否・削除されたエフェクトはまだありません。" />
+		<entry source="No entry uses this one." text="この項目を使う項目はありません。" />
+		<entry source="No link touches this area." text="この部屋につながりはありません。" />
+		<entry source="No plan for today" text="今日の予定はありません" />
+		<entry source="No schedule system is running. Start play with NPCs that have schedules."
+		       text="スケジュールシステムが動いていません。スケジュールを持つ NPC でプレイを始めてください。" />
+		<entry source="No timed block" text="時刻のあるブロックがありません" />
+		<entry source="Not saved - the file is read-only or changed on disk"
+		       text="保存していません — ファイルが読み取り専用か、ディスク上で変更されています" />
+		<entry source="On block" text="ガード時" />
+		<entry source="On hit" text="ヒット時" />
+		<entry source="Open a behavior tree file (*.bt.xml) with Open..."
+		       text="Open... でビヘイビアツリーファイル(*.bt.xml)を開きます" />
+		<entry source="Open a loot table file (*.loot.xml) with Open... to see and edit its drop chances."
+		       text="Open... で戦利品テーブルファイル(*.loot.xml)を開くと、出る確率を見て編集できます。" />
+		<entry source="Open a move catalog (*.moves.xml) with Open... to edit its frame data."
+		       text="Open... で技カタログ(*.moves.xml)を開くとフレームデータを編集できます。" />
+		<entry source="Open a quest file (*.quests.xml) with Open... to edit its stages."
+		       text="Open... でクエストファイル(*.quests.xml)を開くとステージを編集できます。" />
+		<entry source="Open a schedule catalog (*.schedules.xml) with Open... to edit its day blocks and places."
+		       text="Open... でスケジュールカタログ(*.schedules.xml)を開くと一日のブロックと場所を編集できます。" />
+		<entry source="Open a skill tree file (*.skilltrees.xml) with Open... to edit its skills and prerequisites."
+		       text="Open... でスキルツリーファイル(*.skilltrees.xml)を開くとスキルと前提を編集できます。" />
+		<entry source="Open a spawn table (*.spawns.xml) with Open... to edit its budget curve and start times."
+		       text="Open... でスポーンテーブル(*.spawns.xml)を開くと、予算カーブと開始時刻を編集できます。" />
+		<entry source="Open an area graph (*.areas.xml) with Open... to place its areas and doors."
+		       text="Open... でエリアグラフ(*.areas.xml)を開くと部屋とドアを配置できます。" />
+		<entry source="Opened {path}" text="{path} を開きました" />
+		<entry source="Override zone parameter" text="ゾーンパラメーターを上書き" />
+		<entry source="Owned Tags" text="所有タグ" />
+		<entry source="Phases" text="フェーズ" />
+		<entry source="Pick a move on the left." text="左で技を選んでください。" />
+		<entry source="Pick a table on the left." text="左でテーブルを選んでください。" />
+		<entry source="Pick a zone profile (*.zone.xml) to see its modules."
+		       text="モジュールを見るにはゾーンプロファイル(*.zone.xml)を選んでください。" />
+		<entry source="Pick an NPC, archetype or event on the left."
+		       text="左で NPC・アーキタイプ・イベントを選んでください。" />
+		<entry source="Pick an ability system..." text="アビリティシステムを選択..." />
+		<entry source="Pick an entry on the left to see what it uses and what uses it."
+		       text="左で項目を選ぶと、その項目が使うものと使われている場所が見えます。" />
+		<entry source="Place" text="場所" />
+		<entry source="Places" text="場所" />
+		<entry source="Prerequisites" text="前提スキル" />
+		<entry source="Problems" text="問題" />
+		<entry source="Raw timeline" text="生のタイムライン" />
+		<entry source="Recent effects" text="最近のエフェクト" />
+		<entry source="Recovery" text="硬直" />
+		<entry source="Redo" text="やり直す" />
+		<entry source="Remaining" text="残り" />
+		<entry source="Remove" text="削除" />
+		<entry source="Remove block" text="ブロックを削除" />
+		<entry source="Remove broken wires" text="切れた配線を削除" />
+		<entry source="Remove hitbox" text="ヒットボックスを削除" />
+		<entry source="Revert" text="元に戻す" />
+		<entry source="Revert zone module" text="ゾーンモジュールを元に戻す" />
+		<entry source="Revert zone parameter" text="ゾーンパラメーターを元に戻す" />
+		<entry source="Runtime ability state exists only during play. Press Play to inspect it."
+		       text="実行中のアビリティ状態はプレイ中にのみ存在します。プレイを押して確認してください。" />
+		<entry source="Save" text="保存" />
+		<entry source="Saved" text="保存しました" />
+		<entry source="Saved with problems - the game will not load this tree"
+		       text="問題があるまま保存しました — ゲームはこのツリーを読み込みません" />
+		<entry source="Schedule system" text="スケジュールシステム" />
+		<entry source="Select a node to edit it. Right-click the canvas to add one."
+		       text="ノードを選ぶと編集します。キャンバスを右クリックして追加します。" />
+		<entry source="Select an NPC on the left" text="左で NPC を選択してください" />
+		<entry source="Select an object in the Hierarchy first"
+		       text="先にヒエラルキーでオブジェクトを選んでください" />
+		<entry source="Select an object that has a Gimmick component"
+		       text="ロジック回路コンポーネントを持つオブジェクトを選びます" />
+		<entry source="Select an object with an AbilitySystemComponent, or pick one above."
+		       text="AbilitySystemComponent を持つオブジェクトを選択するか、上で選んでください。" />
+		<entry source="Select the parent node first" text="先に親ノードを選択してください" />
+		<entry source="Shows AI senses, paths and decision states while playing"
+		       text="プレイ中の AI の感覚・経路・判断状態を表示します" />
+		<entry source="Source" text="出典" />
+		<entry source="Splines" text="スプライン" />
+		<entry source="Stacks" text="スタック" />
+		<entry source="Startup" text="発生" />
+		<entry source="Table" text="テーブル" />
+		<entry source="Tag" text="タグ" />
+		<entry source="Target object" text="対象オブジェクト" />
+		<entry source="Task" text="タスク" />
+		<entry source="That link is not allowed (the root cannot move; a leaf or a full decorator cannot take a child; no loops)"
+		       text="このリンクは許可されていません(ルートは移動できず、リーフや子が埋まったデコレーターは子を持てず、ループは不可です)" />
+		<entry source="That node cannot take a child here (a leaf, a decorator that already has one, or the depth limit)"
+		       text="このノードはここで子を持てません(リーフ、すでに子があるデコレーター、または深さの上限)" />
+		<entry source="The catalog file the game reads. Edits keep its comments and layout."
+		       text="ゲームが読むカタログファイルです。編集してもコメントと配置は残ります。" />
+		<entry source="The circuit is valid" text="回路に問題はありません" />
+		<entry source="The file could not be read" text="ファイルを読み込めませんでした" />
+		<entry source="The file could not be written" text="ファイルに書き込めませんでした" />
+		<entry source="The node editor could not be created" text="ノードエディタを作成できませんでした" />
+		<entry source="The overrides do not apply to this profile - see the log for the module name."
+		       text="上書きがこのプロファイルに合いません - モジュール名はログを見てください。" />
+		<entry source="The runtime loader could not read the saved file. See the log for the reason."
+		       text="ランタイムローダーが保存したファイルを読み込めませんでした。理由はログを確認してください。" />
+		<entry source="The runtime loader reads the saved file."
+		       text="ランタイムローダーが保存したファイルを読み込みます。" />
+		<entry source="These two areas do not share an edge, so nobody can walk through this link."
+		       text="二つの部屋が辺を共有していないため、このつながりは歩いて通れません。" />
+		<entry source="This file could not be opened: {statusText}"
+		       text="このファイルを開けません: {statusText}" />
+		<entry source="This file has no place." text="このファイルには場所がありません。" />
+		<entry source="This move has no hitbox. Add one to give it a hit area."
+		       text="この技にはヒットボックスがありません。追加すると当たり判定ができます。" />
+		<entry source="This skill has no prerequisite." text="このスキルに前提はありません。" />
+		<entry source="This table has no entry." text="このテーブルには項目がありません。" />
+		<entry source="This table spawns at intervals - it does not use a budget."
+		       text="このテーブルは一定間隔で出します。予算は使いません。" />
+		<entry source="Time" text="時刻" />
+		<entry source="To" text="宛先" />
+		<entry source="Total" text="全体" />
+		<entry source="Travel" text="移動" />
+		<entry source="Undo" text="元に戻す" />
+		<entry source="Unknown node kind" text="不明なノードの種類" />
+		<entry source="Up" text="上" />
+		<entry source="Use selected object" text="選択中のオブジェクトを使う" />
+		<entry source="Use the preset's value for this parameter again."
+		       text="このパラメーターにプリセットの値を再び使います。" />
+		<entry source="Used by" text="使われている場所" />
+		<entry source="Uses" text="使うもの" />
+		<entry source="Uses no other entry." text="他の項目を使いません。" />
+		<entry source="Volumes" text="ボリューム境界" />
+		<entry source="Weight or chance, then the chance to drop when the table is rolled once, then the share of one pick."
+		       text="重み(または確率)、テーブルを一度振ったときに出る確率、一回の抽選での割合です。" />
+		<entry source="When" text="条件" />
+		<entry source="Why this activity now" text="今この行動をする理由" />
+		<entry source="Wires" text="ワイヤー" />
+		<entry source="Zone modules" text="ゾーンモジュール" />
+		<entry source="added here" text="ここで追加" />
+		<entry source="changed here" text="ここで変更" />
+		<entry source="inherited" text="継承" />
+		<entry source="new choice" text="新しい選択肢" />
+		<entry source="removed here" text="ここで削除" />
+		<entry source="replaced here" text="ここで置換" />
+		<entry source="unreachable" text="到達不可" />
+		<entry source="{issueCount, plural, one {# problem} other {# problems}}" text="問題 {issueCount} 個" />
+		<entry source="{kind} ''{id}'' is listed twice" text="{kind} ''{id}'' が二度あります" />
+		<entry source="{kind} ''{id}'' {label} ''{target}'' is not an {targetKind} in this file"
+		       text="{kind} ''{id}'' の {label} ''{target}'' はこのファイルの {targetKind} ではありません" />
+		<entry source="{kind} has no {attribute}" text="{kind} に {attribute} がありません" />
+		<entry source="{name} - {nodesCount, plural, one {# node} other {# nodes}}, {wiresCount, plural, one {# wire} other {# wires}}, {issueCount, plural, one {# problem} other {# problems}}"
+		       text="{name} - ノード {nodesCount} 個、ワイヤー {wiresCount} 本、問題 {issueCount} 個" />
+		<entry source="{nodeCount, plural, one {# node} other {# nodes}} | {issueCount, plural, one {# problem} other {# problems}}"
+		       text="ノード {nodeCount} 個 | 問題 {issueCount} 個" />
+	</entries>
+</TranslationMemory>

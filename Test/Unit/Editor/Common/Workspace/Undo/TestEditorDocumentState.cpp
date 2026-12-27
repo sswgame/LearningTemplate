@@ -187,7 +187,7 @@ SW_TEST_CASE( EditorDocumentStateTest, TheHistoryIsTheGivenCommandStack )
     SW_REQUIRE_EQUAL( size_t{ 2 }, stack.getCommandCount() );
 
     {
-        const CommandStackInteractionScope interaction = stack.openInteraction();
+        const ScopedCommandStackInteraction interaction = stack.openInteraction();
         SW_EXPECT_FALSE( stack.undo() ); // 끄는 중에는 되돌리지 않는다
     }
     SW_REQUIRE_TRUE( stack.undo() );

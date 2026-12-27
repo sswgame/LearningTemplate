@@ -51,6 +51,11 @@ namespace sw
          * @return 연결 id 가 음수거나 붙이지 못하면 오류를 남기고 nullptr 입니다. 게임 스레드 · 틱 밖에서 부른다.
          */
         [[nodiscard]] static RemoteControllerComponent* attachForConnection( GameObject& object, int32 connectionID );
+        /**
+         * @brief @p object 가 원격 연결 몫으로만 세운 플레이어면 true 입니다(원격 조종자는 있고 로컬 조종자 `PlayerControllerComponent` 는 없다).
+         * @details 넷 서버는 씬의 플레이어 오브젝트에도 원격 조종자를 덧붙이므로(협동 자리) 원격 조종자 유무만으로는 가리지 못한다.
+         */
+        [[nodiscard]] static bool isRemoteOnlyPlayer( const GameObject& object );
         /** @brief 이 조종자를 다른 연결이 맡습니다(조종 연결이 끊겨 다음 클라이언트가 맡음). 음수 id 는 오류를 남기고 거절합니다. */
         void transferToConnection( int32 connectionID ) { setInputConnection( connectionID ); }
         /** @brief 정본 길(`spawnForConnection`)을 지나지 않고 코드가 `addComponent` 로 바로 붙여 연결이 없는 원격 조종자면 오류를 남깁니다(데이터로 놓는 길은 `NotPlaceable` 이 막는다 — 소유가 없으면 그 폰의 연결 대상 기능이 멈춘다). */

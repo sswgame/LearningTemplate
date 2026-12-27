@@ -17,6 +17,8 @@
 #include "Engine/Data/Content/ContentHash.h"
 #include "Engine/Rendering/Graphics/Shader/Compile/ShaderCacheSubsystem.h"
 #include "Engine/Rendering/Graphics/Shader/Compile/ShaderCooker.h"
+#include "Engine/Rendering/Graphics/Shader/Compile/ShaderRequestLog.h"
+#include "Engine/Rendering/Graphics/Shader/Compile/ShaderSourceResolver.h"
 #include "Engine/Rendering/Graphics/Shader/Reflection/ShaderReflectionLibrary.h"
 
 namespace sw
@@ -32,14 +34,14 @@ namespace sw
             }
 
             /** @brief 감시 값 `Shader.HotReload`: 이 실행에 셰이더 재컴파일기(Ctrl+F8)가 섰으면 1 입니다(`gv_shaderHotReload`, `ShaderHotReloadSubsystem`). 셰이더 리로드 시나리오가 켰는지 확인한다. */
-            [[nodiscard]] static bool readLiveCompiler( const GameObjectManager* /*pManager*/, float64& outValue )
+            [[nodiscard]] static bool tryGetHotReloadActive( const GameObjectManager* /*pManager*/, float64& outValue )
             {
                 outValue = findRecompiler() != nullptr ? 1.0 : 0.0;
                 return true;
             }
 
             /** @brief 감시 값 `Shader.RecompilePassCount` — 끝난 재컴파일 묶음 수입니다. 단축키를 누르기 전 값을 `Store` 하고 달라질 때까지 기다리면 그 묶음이 끝났다. */
-            [[nodiscard]] static bool readCompilePassCount( const GameObjectManager* /*pManager*/, float64& outValue )
+            [[nodiscard]] static bool tryGetRecompilePassCount( const GameObjectManager* /*pManager*/, float64& outValue )
             {
                 const ShaderRecompiler* const pRecompiler = findRecompiler();
                 if ( pRecompiler == nullptr )
@@ -51,9 +53,9 @@ namespace sw
     } // namespace
 
     SW_AUTOMATION_WATCH( shaderHotReload, "Shader.HotReload", "1 when this run has the shader hot reload recompiler (Ctrl+F8 - gv_shaderHotReload), else 0",
-                         &ShaderRecompilerInternal::readLiveCompiler, Render );
+                         &ShaderRecompilerInternal::tryGetHotReloadActive, Render );
     SW_AUTOMATION_WATCH( shaderRecompilePassCount, "Shader.RecompilePassCount", "Shader recompile passes (Ctrl+F8) that finished in this run",
-                         &ShaderRecompilerInternal::readCompilePassCount, Render );
+                         &ShaderRecompilerInternal::tryGetRecompilePassCount, Render );
 
     ShaderRecompiler::ShaderRecompiler() = default;
 
@@ -85,6 +87,13 @@ namespace sw
         // (따로 채우는 목록은 채우는 쪽을 빠뜨리면 단축키가 빈 목록을 돈다).
         vector<ShaderCompileDesc> listDesc;
         pShaderCache->collectCompiledDescs( listDesc );
+        // 그 뒤에 지운 소스(본문을 고칠 때마다 새 해시 이름을 쓰는 그래프 생성물, 지운 `<Scratch>` 사본)는 뺀다 — 남기면 매번 진 목록에 남는다.
+        const optional<ShaderSourceResolver> resolver = ShaderSourceResolver::make( *pPaths );
+        if ( resolver.has_value() )
+        {
+            vector<string> listMissing;
+            ShaderRequestLog::removeMissingSources( listDesc, *resolver, listMissing );
+        }
 
         UniqueLock<shared_mutex> lock{ _mutex };
         _listPendingReload = std::move( listDesc );
@@ -110,8 +119,14 @@ namespace sw
             _listPendingReload.clear();
         }
 
-        const Stopwatch                  stopwatch;
-        ShaderCacheSubsystem&            shaderCache = engine::getSubsystem<ShaderCacheSubsystem>();
+        const Stopwatch               stopwatch;
+        ShaderCacheSubsystem&         shaderCache = engine::getSubsystem<ShaderCacheSubsystem>();
+        const ShaderCompileKey* const pKey        = shaderCache.findEditCompileKey();
+        if ( pKey == nullptr )
+        {
+            SW_LOG_ERROR_ID( "ShaderRecompiler.CompileNotAllowed", "Shader reload was requested in a scenario that does not declare compilesShaders=\"true\" - nothing was compiled" );
+            return;
+        }
         vector<string>                   listChangedPath;
         uint32                           changed  = 0;
         uint32                           failed   = 0;
@@ -128,10 +143,10 @@ namespace sw
         listLiveDesc.reserve( listToCompile.size() );
         for ( const ShaderCompileDesc& desc : listToCompile )
         {
-            listLiveDesc.push_back( ShaderCacheSubsystem::makeLiveCompileDesc( desc, shaderCache.isLiveDebugCodegen() ) );
+            listLiveDesc.push_back( ShaderCacheSubsystem::makeLiveCompileDesc( desc, shaderCache.isRuntimeDebugCodegen() ) );
             listLiveDesc.back()._enginePolicy = shaderCache.findEnginePolicy();
         }
-        const vector<ShaderCompileResult> listResult = ShaderCompiler::compileBatch( listLiveDesc, ShaderRecordScope::Request );
+        const vector<ShaderCompileResult> listResult = ShaderCompiler::compileBatch( *pKey, listLiveDesc, ShaderRecordScope::Request );
         vector<ShaderReloadFailure>       listFailure;
         for ( size_t index = 0; index < listToCompile.size(); ++index )
         {

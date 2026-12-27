@@ -1,7 +1,7 @@
 """
 Scripts/common/project_paths.py
 
-프로젝트 루트 디렉터리 탐색, 경로 정규화, 템플릿 치환, 폴더 아래 파일 목록. 호스트 플랫폼 판별은 `host_platform.py` 다.
+프로젝트 루트 디렉터리 탐색, 경로 정규화, 템플릿 치환, 폴더 아래 파일 목록, 깔아 둔 파이썬 패키지 폴더. 호스트 플랫폼 판별은 `host_platform.py` 다.
 """
 
 from __future__ import annotations
@@ -9,7 +9,12 @@ from __future__ import annotations
 import functools
 import os
 import re
-from pathlib import Path
+import sys
+from collections.abc import Iterable
+from pathlib import Path, PurePosixPath
+
+from common.host_platform import HOST
+from common.project_constants import DIR_PYTHON_PACKAGES
 
 
 PathLike = str | Path
@@ -27,6 +32,18 @@ def get_project_root() -> Path:
     return start_dir.parent
 
 
+def get_python_package_dir() -> Path:
+    """이 인터프리터의 서드파티 패키지(지금 numpy 하나) 폴더. `setup --install` 이 고정 휠을 여기에 푼다(`common/tool_download.py`)."""
+    return Path(__file__).resolve().parents[2] / DIR_PYTHON_PACKAGES / f"{sys.implementation.cache_tag}-{HOST.key}"
+
+
+def add_package_path() -> None:
+    """깔린 패키지 폴더를 `sys.path` 앞에 올린다(전역에 깔린 다른 판이 고정 판을 가리지 않게). `common/__init__.py` 가 부르므로 numpy 는 `common` 을 import 한 뒤에 import 한다."""
+    folder = get_python_package_dir()
+    if folder.is_dir():
+        sys.path.insert(0, str(folder))
+
+
 def get_build_dir(preset: str, project_root: Path | None = None) -> Path:
     """빌드 프리셋의 빌드 폴더 — CMakePresets.json 의 `binaryDir`(`${sourceDir}/build/${presetName}`)와 같은 자리."""
     return (project_root or get_project_root()) / "build" / preset
@@ -39,7 +56,6 @@ def get_bin_dir(preset: str, project_root: Path | None = None) -> Path:
 
 # `Bin` 아래 폴더 이름 — CMake `SW_MODULE_FOLDER_NAME` · `SW_THIRD_PARTY_FOLDER_NAME`(cmake/Modules/Build/ModuleOutputs.cmake)과 같다. `Bin` 최상위에는 실행 파일만 둔다.
 BIN_MODULE_FOLDER = "Modules"   # 우리 공유 라이브러리(엔진 계열 · 호스트 코드 이미지 · 모듈). 그 아래 성격 폴더(cmake `SW_MODULE_GROUPS`)에 둔다
-BIN_CODE_IMAGE_FOLDER = f"{BIN_MODULE_FOLDER}/Engine"   # 호스트 코드 이미지의 성격 폴더(cmake `sw_get_module_group`)
 BIN_THIRD_PARTY_FOLDER = "ThirdParty"   # 서드파티 DLL · 쿠킹 도구(tint)
 
 
@@ -68,7 +84,7 @@ SKIP_THIRD_PARTY = frozenset({THIRD_PARTY_FOLDER})   # 린트 규칙의 `skip_pa
 
 def is_test_path(path_string: PathLike) -> bool:
     """저장소 기준 경로가 테스트 소스(`Test/` 아래)인지.
-    CMake `SW_TEST_SOURCE_REGEX`(SourceTree.cmake) · C++ `isTestSourcePath`(Core/Base/DevSourcePath.h)와 같은 자리를 본다."""
+    CMake `SW_TEST_SOURCE_REGEX`(SourceTree.cmake) · C++ `SourcePathUtil::isTestSourcePath`(Core/Base/SourcePathUtil.h)와 같은 자리를 본다."""
     text = normalize_path(path_string)
     return text.startswith("Test/")
 
@@ -111,16 +127,79 @@ def expand_path_template(template: str, extras: dict[str, str] | None = None) ->
     return os.path.expandvars(expanded)
 
 
+def _append_file_entries(directory: str, case_sensitive: bool, list_entry: list[os.DirEntry[str]]) -> None:
+    """`directory` 아래 파일 항목을 `Path` 정렬 순서로 @p list_entry 에 잇는다 — 이름 순으로 돌며 폴더는 그 자리에서 내려간다."""
+    try:
+        with os.scandir(directory) as entries:
+            list_child = sorted(entries, key=(lambda entry: entry.name) if case_sensitive else (lambda entry: entry.name.lower()))
+    except OSError:   # 없는 폴더 · 읽지 못하는 폴더는 `os.walk` 처럼 건너뛴다
+        return
+    for entry in list_child:
+        if not entry.is_dir():
+            list_entry.append(entry)
+        elif not entry.is_symlink():
+            _append_file_entries(entry.path, case_sensitive, list_entry)
+
+
+def scan_file_entries_under(root: Path) -> list[os.DirEntry[str]]:
+    """`root` 아래 모든 파일의 `os.DirEntry` 를 지금 디스크에서 읽는다(캐시 없음, `Path` 정렬 순서 — `sorted(root.rglob("*"))` 의 파일과 같다).
+
+    폴더마다 이름을 정렬해 깊이 우선으로 내려가면 곧 `Path` 정렬 순서다(경로 마디를 차례로 견준다 — Windows 는 소문자로). 모은 뒤 `Path` 를 통째로 정렬하면
+    견줄 때마다 마디를 다시 풀어 파일 7 천 개에 0.2 초가 들었다. 심볼릭 링크 폴더는 `os.walk` 처럼 따라 들어가지 않는다.
+    항목은 크기 · 수정 시각을 함께 든다(`entry.stat()` — Windows 는 폴더를 읽을 때 받은 값이라 파일마다 다시 묻지 않는다).
+    """
+    list_entry: list[os.DirEntry[str]] = []
+    _append_file_entries(str(root), isinstance(root, PurePosixPath), list_entry)
+    return list_entry
+
+
+def _make_child_prefix(folder: str) -> str:
+    """폴더 글 뒤에 구분자를 붙인 것 — 그 아래 항목의 `entry.path` 는 모두 이 글로 시작한다(뿌리 `D:\\` · `/` 는 이미 구분자로 끝난다)."""
+    return folder if folder.endswith(os.sep) else folder + os.sep
+
+
+#: 폴더(글) → 그 아래 파일 항목. `list_file_entries_under` 가 프로세스 동안 쥔다.
+_map_file_entries: dict[str, tuple[os.DirEntry[str], ...]] = {}
+
+
+def list_file_entries_under(root: Path) -> tuple[os.DirEntry[str], ...]:
+    """`scan_file_entries_under` 의 결과를 프로세스 동안 쥔다 — 폴더마다 한 번만 디스크를 훑는다. 이미 훑은 폴더의 하위 폴더는 그 목록에서 잘라 낸다.
+
+    configure 생성기(`Scripts/generators/run_generators.py`)는 한 프로세스에서 소스 표 · 층 표 여럿 · 매니페스트가 같은 `Source/` · `Test/` 를 읽는다. 저마다 훑으면
+    폴더 열기(Windows 에서 폴더마다 0.2 ms)가 생성기 시간의 절반이었다. 잘라 낸 것이 비면 직접 훑는다(빈 폴더이거나 넘긴 경로의 대소문자가 디스크와 다르다).
+    프로세스 안에서 트리가 바뀌지 않는 짧은 도구 전용이다(오래 도는 프로세스 · 트리를 고치는 테스트는 `scan_file_entries_under` 를 쓴다).
+    """
+    key = str(root)
+    if key not in _map_file_entries:
+        prefix = _make_child_prefix(key)
+        list_entry: list[os.DirEntry[str]] = []
+        for cached_root, list_cached in _map_file_entries.items():
+            if key.startswith(_make_child_prefix(cached_root)):
+                list_entry = [entry for entry in list_cached if entry.path.startswith(prefix)]
+                break
+        _map_file_entries[key] = tuple(list_entry or scan_file_entries_under(root))
+    return _map_file_entries[key]
+
+
+def collect_folders(list_path: Iterable[str]) -> frozenset[str]:
+    """@p list_path(posix 상대 경로)의 파일이 든 폴더 모두(뿌리는 뺀다)."""
+    set_folder: set[str] = set()
+    for path in list_path:
+        cut = path.rfind("/")
+        while cut > 0 and (folder := path[:cut]) not in set_folder:   # 이미 든 폴더의 위 폴더는 모두 들어 있다
+            set_folder.add(folder)
+            cut = folder.rfind("/")
+    return frozenset(set_folder)
+
+
 @functools.lru_cache(maxsize=None)
 def list_files_under(root: Path) -> tuple[Path, ...]:
-    """`root` 아래 모든 파일(경로 정렬 — `sorted(root.rglob("*"))` 의 파일과 같은 순서). 한 프로세스에서 폴더마다 한 번만 훑는다.
+    """`root` 아래 모든 파일(경로 정렬 — `sorted(root.rglob("*"))` 의 파일과 같은 순서). 한 프로세스에서 폴더마다 한 번만 훑는다(`list_file_entries_under`)."""
+    return tuple(Path(entry.path) for entry in list_file_entries_under(root))
 
-    configure 생성기(`Scripts/generators/run_generators.py`)는 한 프로세스에서 층 표 여럿 · 매니페스트가 같은 `Source/` 를
-    따로 rglob 하고 항목마다 `is_file()` 을 물어 같은 트리를 네 번 훑었다. 부분 폴더는 그 폴더를 `root` 로 넘긴다 — `Source/` 목록을 `is_relative_to` 로
-    거르면 부분 폴더마다 전체를 pathlib 비교로 다시 돌아 구성 생성기가 초 단위로 걸린다(2026-12-23).
-    프로세스 안에서 트리가 바뀌지 않는 짧은 도구 전용이다(오래 도는 프로세스는 쓰지 않는다).
-    """
-    list_path: list[Path] = []
-    for directory, _, list_file_name in os.walk(root):
-        list_path.extend(Path(directory, name) for name in list_file_name)
-    return tuple(sorted(list_path))
+
+@functools.lru_cache(maxsize=None)
+def list_relative_files_under(root: Path) -> tuple[str, ...]:
+    """`list_files_under` 와 같은 파일 · 같은 차례의 `root` 기준 경로(`/` 구분자). 파일마다 `Path.relative_to` 를 부르면 파일 하나에 30 µs 가 든다 — 글자만 자른다."""
+    prefix_length = len(_make_child_prefix(str(root)))
+    return tuple(entry.path[prefix_length:].replace(os.sep, "/") for entry in list_file_entries_under(root))

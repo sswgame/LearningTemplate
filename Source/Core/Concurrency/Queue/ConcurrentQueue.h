@@ -17,13 +17,13 @@
 #include "Core/Base/Macros.h"
 #include "Core/Base/StdHeaders.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Base/atomic.h"
 #include "Core/Concurrency/ScopedLock.h"
-#include "Core/Concurrency/atomic.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/Container/vector.h"
 #include "Core/Memory/Memory.h"
 
-// `popAll( vector<T>& )` 가 쓴다. 본문에 나오는 `sw::array` 는 주석 속 언급뿐이라 array.h 는 넣지 않는다.
+// `takeAll( vector<T>& )` 가 쓴다. 본문에 나오는 `sw::array` 는 주석 속 언급뿐이라 array.h 는 넣지 않는다.
 // 주의: 토큰만 세고 include 를 지우면 이 헤더가 혼자서는 컴파일되지 않을 수 있다(단독 컴파일로 확인할 것).
 
 namespace sw
@@ -44,6 +44,8 @@ namespace sw
         Fail,     ///< `enqueue` 가 false 를 돌려준다
         Overflow, ///< 잠금 넘침 목록에 쌓는다(넣기가 실패하지 않고 기다리지도 않는다)
     };
+
+    struct ConcurrentQueueTestAccess;
 
     namespace internal
     {
@@ -89,11 +91,11 @@ namespace sw
                 {
                     capacity <<= 1;
                 }
-                _pCells = sw_new_array_func<Cell<T>>( capacity );
+                _pCells = Memory::createArray<Cell<T>>( capacity );
                 _mask   = capacity - 1;
             }
 
-            ~Storage() { sw_delete_array_func( _pCells, static_cast<size_t>( _mask ) + 1 ); }
+            ~Storage() { Memory::destroyArray( _pCells, static_cast<size_t>( _mask ) + 1 ); }
 
             Storage( const Storage& )            = delete;
             Storage& operator=( const Storage& ) = delete;
@@ -144,11 +146,22 @@ namespace sw
                     _listOverflow.clear(); // 저장소는 남겨 다음 넘침이 다시 할당하지 않게 한다
                     _overflowHead = 0;
                 }
+                else if ( _overflowHead >= kMinCompactCount && _overflowHead * 2 >= _listOverflow.size() )
+                {
+                    // 넣는 쪽이 계속 앞서면 목록이 끝내 비지 않아, 꺼낸 앞부분이 자리를 차지한 채 목록만 자란다. 꺼낸 몫이 절반을 넘으면 당긴다
+                    // (옮기는 수가 꺼낸 수를 넘지 않아 꺼내기 하나의 비용은 그대로다).
+                    _listOverflow.erase( _listOverflow.begin(), _listOverflow.begin() + static_cast<ptrdiff_t>( _overflowHead ) );
+                    _overflowHead = 0;
+                }
                 _overflowCount.store( static_cast<uint32>( _listOverflow.size() - _overflowHead ), std::memory_order_release );
                 return true;
             }
 
         private:
+            friend struct ::sw::ConcurrentQueueTestAccess; ///< 테스트만 넘침 저장소의 길이를 본다
+
+            static constexpr size_t kMinCompactCount = 64; ///< 꺼낸 몫이 이보다 적으면 당기지 않는다(짧은 목록은 곧 다 비워진다)
+
             atomic<uint32>          _overflowCount{ 0 };
             mutable mutex           _overflowMutex;
             vector<T> _listOverflow SW_GUARDED_BY( _overflowMutex );
@@ -232,7 +245,7 @@ namespace sw
         }
 
         /** @brief 대기 중인 항목을 모두 꺼내 outList 뒤에 붙이고, 꺼낸 개수를 반환합니다. */
-        uint32 popAll( vector<T>& outList )
+        uint32 takeAll( vector<T>& outList )
         {
             uint32 popCount = 0;
             T      item{};
@@ -245,7 +258,7 @@ namespace sw
         }
 
         /** @brief 대기 중인 항목을 최대 maxCount 개까지 꺼내 버퍼에 담고, 꺼낸 개수를 반환합니다. */
-        uint32 popAll( T* pOutBuffer, uint32 maxCount )
+        uint32 takeAll( T* pOutBuffer, uint32 maxCount )
         {
             if ( pOutBuffer == nullptr || maxCount == 0 )
                 return 0;

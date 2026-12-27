@@ -10,6 +10,7 @@
 #include "Engine/Data/Serialization/Compose/AssetComposer.h"
 #include "Engine/Data/Serialization/Compose/AssetComposition.h"
 #include "Engine/Data/Serialization/Compose/AssetTags.h"
+#include "Engine/Data/Serialization/Reference/AssetDatabase.h"
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
 
 #include "Framework/TestCaseRegistration.h"
@@ -243,6 +244,28 @@ SW_TEST_CASE( AssetSaveConditionTest, TagOverrideVariantIsReloadedWhenItsTagChan
     uint64 digestRevision{ 0 }; // 0 부터 모으면 지금 기록 모두다
     composition.collectTagDependentChanges( digestRevision, listDigest );
     SW_EXPECT_TRUE( listDigest.empty() );
+}
+
+/**
+ * @brief [AssetSaveConditionTest] 정체성 규칙을 받지 못한 합성 상태는 글을 쓰지 않고 오류를 남기며, 규칙을 받으면 쓴다. 기록을 비워도 규칙은 남는다
+ * @details 음성 대조: 규칙 없이 글만 쓰는 폴백을 두면 파일 부재 단언이 지고, `clear` 가 규칙까지 비우면 마지막 저장이 진다.
+ */
+SW_TEST_CASE( AssetSaveConditionTest, TextIsNotWrittenWithoutIdentityRules )
+{
+    const AbsolutePath path = test::makeScratchPath( "doc.xml" );
+    AssetComposition   composition;
+    SW_EXPECT_LOG( "AssetComposition.NoIdentityRules" );
+    SW_EXPECT_FALSE( composition.writeAssetText( path, "<Doc />" ) );
+    SW_EXPECT_FALSE( FileUtil::isRegularFile( path ) );
+
+    AssetIdentityRules rules;
+    rules._listSkipPattern = { "*" }; // 곁 `.meta` 를 만들지 않는 글만 본다
+    composition.setIdentityRules( rules );
+    composition.clear();
+    SW_REQUIRE_TRUE( composition.writeAssetText( path, "<Doc />" ) );
+    string onDisk;
+    SW_REQUIRE_TRUE( FileUtil::readTextFile( path, onDisk ).has_value() );
+    SW_EXPECT_EQUAL( string( "<Doc />" ), onDisk );
 }
 
 SW_TEST_FILE_END()

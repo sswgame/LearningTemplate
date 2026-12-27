@@ -34,11 +34,11 @@ namespace sw
         NoRoom,
         Nothing, ///< 받을 돈 · 물건이 없다
         Bound,   ///< 귀속 아이템이다
-        Count
+        Count,
     };
 
     /** @brief 노점의 규칙입니다. */
-    struct StallDesc
+    struct StallRules
     {
         hashed_string _currency{};
         int32         _maxListings{ 1 };
@@ -63,11 +63,11 @@ namespace sw
     class SW_GAME_API PlayerStall
     {
     public:
-        static constexpr FormatDesc kStateFormat{ "STAL", 3 }; ///< 3: 가방 슬롯에 부옵션 · 강화 실패 누적. 옛 판은 읽지 않는다
+        static constexpr StateFormatDesc kStateFormat{ "STAL" };
         /** @brief 올릴 수 있는 값의 상한입니다(수수료 셈이 int64 를 넘지 않게). */
         static constexpr int64 kMaxAskPrice = 1000000000000;
 
-        PlayerStall( const ItemCatalog& catalog, const StallDesc& desc );
+        PlayerStall( const ItemCatalog& catalog, const StallRules& desc );
 
         StallResult list( Inventory& bag, int32 bagSlot, int32 count, int64 askPrice, int32* pOutListingID = nullptr );
         /** @brief 올린 것을 가방으로 되돌립니다. */
@@ -93,7 +93,7 @@ namespace sw
     private:
         vector<StallListing>  _listListing;
         vector<InventorySlot> _listExpired;
-        StallDesc             _desc;
+        StallRules            _desc;
         const ItemCatalog*    _pCatalog;
         int64                 _earnings;
         int32                 _soldCount;

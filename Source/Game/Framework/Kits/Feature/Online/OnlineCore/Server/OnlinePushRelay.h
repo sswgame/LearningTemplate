@@ -76,11 +76,11 @@ namespace sw
 
         /** @brief 알림 @p pushName 과 본문 @p body 로 봉투를 만듭니다. 열거자에 리플렉션 이름이 없거나 본문을 쓰지 못하면 오류 로그를 남기고 false 입니다. */
         template <typename TPushName, typename TBody>
-        [[nodiscard]] static bool make( const AccountID accountID, const TPushName pushName, const TBody& body, OnlinePushRelay& outRelay )
+        [[nodiscard]] static bool tryMake( const AccountID accountID, const TPushName pushName, const TBody& body, OnlinePushRelay& outRelay )
         {
             static_assert( HasServerBusVersion<TBody>::value, "a relayed push body declares its semantic version as 'static constexpr uint32 kBusVersion'" );
             const hashed_string pushEnum = typeFqn<TPushName>();
-            const utf8*         pName    = findEnumName( pushEnum, static_cast<int64>( pushName ) );
+            const utf8*         pName    = EnumNameCache::findEnumName( pushEnum, static_cast<int64>( pushName ) );
             if ( pName == nullptr )
             {
                 recordMissingPushName( pushEnum, static_cast<int64>( pushName ) );
@@ -102,13 +102,10 @@ namespace sw
     private:
         static void recordMissingPushName( const hashed_string& pushEnum, int64 value );
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class OnlinePushRelayEntry
-     * @brief 중계할 수 있는 알림 하나의 등록 항목입니다. 제 정적 등록자(`StaticRegistrar`)로 오르고 내립니다. 키트 서버 `.cpp` 의 이름 공간 범위에 둡니다.
+     * @brief 중계할 수 있는 알림 하나의 등록 항목입니다. 제 정적 등록자(`StaticAutoRegister`)로 오르고 내립니다. 키트 서버 `.cpp` 의 이름 공간 범위에 둡니다.
      * @details 키트 이미지의 항목은 모듈 등록이 붙이고 떼므로 핫 리로드는 옛 항목을 뗀 뒤 새 항목을 붙인다(겹친 이름에 멈추는 표라 새 이미지가 먼저 오르면 안 된다).
      */
     class SW_ONLINE_CORE_SERVER_API OnlinePushRelayEntry final
@@ -126,7 +123,7 @@ namespace sw
          * 나머지는 알림 서술자(`XxxMethod::NewMail`)와 키트 메시지 목록(`XxxProtocol::MessageTypes`)입니다. 열거자와 본문 타입이 서술자 하나에서 나와 짝이 어긋날 수 없습니다.
          */
         template <typename TPush, typename TMessageTypes>
-        OnlinePushRelayEntry( const utf8* pName, TPush, TMessageTypes, SourceLocation site = SourceLocation::current() )
+        OnlinePushRelayEntry( const utf8* pName, TPush, TMessageTypes, source_location site = source_location::current() )
             : OnlinePushRelayEntry( pName, TPush::kKind, static_cast<int64>( TPush::kName ), &typeFqn<typename TPush::PushType>, &getBodyFqn<typename TPush::Body>,
                                     &convertBody<TMessageTypes, typename TPush::Body>, site )
         {
@@ -153,7 +150,7 @@ namespace sw
         using FqnFunction     = hashed_string ( * )();
         using ConvertFunction = bool ( * )( const vector<uint8>& bodyBytes, BitWriter& outBody );
 
-        OnlinePushRelayEntry( const utf8* pName, uint16 kind, int64 pushValue, FqnFunction pGetPushEnumFqn, FqnFunction pGetBodyFqn, ConvertFunction pConvert, SourceLocation site );
+        OnlinePushRelayEntry( const utf8* pName, uint16 kind, int64 pushValue, FqnFunction pGetPushEnumFqn, FqnFunction pGetBodyFqn, ConvertFunction pConvert, source_location site );
 
         template <typename TBody>
         static hashed_string getBodyFqn()
@@ -175,12 +172,12 @@ namespace sw
         [[nodiscard]] static Subscription subscribeOrStop( const OnlinePushRelayEntry* pEntry );
 
     private:
-        const utf8*                                  _pName;
-        FqnFunction                                  _pGetPushEnumFqn;
-        FqnFunction                                  _pGetBodyFqn;
-        ConvertFunction                              _pConvert;
-        int64                                        _pushValue;
-        uint16                                       _kind;
-        StaticRegistrar<const OnlinePushRelayEntry*> _registrar; ///< 칸을 다 채운 뒤 만들어 먼저 사라진다
+        const utf8*                                     _pName;
+        FqnFunction                                     _pGetPushEnumFqn;
+        FqnFunction                                     _pGetBodyFqn;
+        ConvertFunction                                 _pConvert;
+        int64                                           _pushValue;
+        uint16                                          _kind;
+        StaticAutoRegister<const OnlinePushRelayEntry*> _autoRegister; ///< 칸을 다 채운 뒤 만들어 먼저 사라진다
     };
 } // namespace sw

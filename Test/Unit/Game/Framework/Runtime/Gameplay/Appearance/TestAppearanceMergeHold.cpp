@@ -39,7 +39,7 @@ namespace
     constexpr GameSeconds kAppearanceMergeHoldFrameSeconds{ 1.0f / 60.0f };
 
     /** @brief 외형 컴포넌트의 소켓 캐시를 낡게 하려고 다시 읽는 소켓 세트입니다. */
-    constexpr const utf8* kAppearanceTickSocketSetPath = "common/rigs/gun_pistol.sockets.xml";
+    constexpr const utf8* kAppearanceTickSocketSetPath = "common/rigs/weapons/gun_pistol.sockets.xml";
 
     /** @brief `CharacterAppearanceComponent` 의 조립 횟수 칸 이름입니다. */
     constexpr const utf8* kAppearanceAssembleCountField = "_assembleCount";
@@ -74,15 +74,15 @@ SW_TEST_CASE( AppearanceMergeHoldTest, BodyStaysHiddenUntilMerged )
     SW_REQUIRE_NOT_NULL( pBody );
     Subscription registration = pBody->registerAnimationPhaseTask( kAppearanceMergeHoldTask, task );
 
-    pBody->holdUntilAnimationAssetsReady();
+    pBody->markAnimationAssetsPending();
     PrimitiveRegistry& registry = manager.getPrimitiveRegistry();
     registry.updateAssetWaiters( kAppearanceMergeHoldFrameSeconds );
     registry.updateAssetWaiters( kAppearanceMergeHoldFrameSeconds );
-    SW_EXPECT_TRUE( pBody->getAppearance() <= 0.0f ); // 렌더 후보가 아니다(`GPUSceneBuilder::fillCandidateFromPrimitive`) — 스킨 변형도 하지 않는다
+    SW_EXPECT_TRUE( pBody->getFadeAlpha() <= 0.0f ); // 렌더 후보가 아니다(`GPUSceneBuilder::fillCandidateFromPrimitive`) — 스킨 변형도 하지 않는다
 
     task._bMerged = true;
     registry.updateAssetWaiters( kAppearanceMergeHoldFrameSeconds );
-    SW_EXPECT_TRUE( pBody->getAppearance() > 0.0f ); // 플레이 전 씬은 바로 다 보인다
+    SW_EXPECT_TRUE( pBody->getFadeAlpha() > 0.0f ); // 플레이 전 씬은 바로 다 보인다
     registration.reset();
 }
 
@@ -110,7 +110,7 @@ SW_TEST_CASE( AppearanceTickTest, IdleComponentLeavesTick )
     SW_EXPECT_FALSE( pAppearance->canEverTick() );
 
     // 표면 채널 바꾸기도 다시 켠다.
-    pAppearance->onPropertyChanged( hashed_string( "_surfaceChannelsPath" ) );
+    pAppearance->onPropertyChanged( pAppearance->getTypeInfo()->requireCodeProperty( hashed_string( "_surfaceChannelsPath" ) ).getPropertyName() );
     SW_EXPECT_TRUE( pAppearance->canEverTick() );
     manager.update( kAppearanceMergeHoldFrameSeconds );
     SW_EXPECT_FALSE( pAppearance->canEverTick() );

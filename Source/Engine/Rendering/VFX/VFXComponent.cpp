@@ -2,6 +2,7 @@
 
 #include "Engine/Rendering/VFX/VFXComponent.h"
 
+#include "Core/Algorithm/ContainerUtil.h"
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/GlobalVariable/GlobalVariableManager.h"
 #include "Core/Hash/RandomMix.h"
@@ -27,6 +28,7 @@
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 #include "Engine/World/Object/GameObject/Registry/ComponentRegistry.h"
 #include "Engine/World/Object/GameObject/Registry/PrimitiveRegistry.h"
+#include "Engine/World/Object/GameObject/Tick/SceneTimeClocks.h"
 #include "Engine/World/Object/GameObject/Tick/TickContext.h"
 #include "Engine/World/Physics/Field/ForceFieldSubsystem.h"
 #include "Engine/World/Physics/IPhysicsScene.h"
@@ -59,7 +61,7 @@ namespace sw
             {
             }
 
-            bool castSegment( const float3& from, const float3& to, uint32 layerMask, VFXCollisionHit& outHit ) const override
+            bool raycastSegment( const float3& from, const float3& to, uint32 layerMask, VFXCollisionHit& outHit ) const override
             {
                 const float3  worldFrom = float3::transform( from, _world );
                 const float3  worldTo   = float3::transform( to, _world );
@@ -73,7 +75,7 @@ namespace sw
                 if ( _scene.raycast( worldFrom, segment * ( 1.0f / length ), length, filter, hit ) == false )
                     return false;
                 outHit._point  = float3::transform( hit._point, _inverseWorld );
-                outHit._normal = float3::transformVector( hit._normal, _normalToLocal ).normalize();
+                outHit._normal = float3::transformVector( hit._normal, _normalToLocal ).normalized();
                 return true;
             }
 
@@ -98,7 +100,7 @@ namespace sw
             }
 
             /** @brief 지금 이펙트 품질의 생성 배율(0 이상)입니다. */
-            static float32 readSpawnScale() { return static_cast<float32>( gv_effectsSpawnScale ); }
+            static float32 getQualitySpawnScale() { return static_cast<float32>( gv_effectsSpawnScale ); }
 
             /**
              * @brief 방출기 @p def 의 시뮬레이션 대상입니다. 모듈이 한 곳만 허락하면(`computeSupportedTargets`) 데이터가 정한 그곳이고, 둘 다 허락하면 GPU 입니다
@@ -114,10 +116,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     VFXComponent::VFXComponent( GameObject& owner )
         : SceneComponent{ owner }
         , _listSimulation{}
@@ -126,6 +125,7 @@ namespace sw
         , _listEmitterTexturePath{}
         , _listMeshEmitter{}
         , _listMeshLoad{}
+        , _forceEnvironment{}
         , _listEmitterEnabled{}
         , _pEffect{}
         , _worldSpaceFrame{}
@@ -168,8 +168,15 @@ namespace sw
     void VFXComponent::onTick( TickContext& context )
     {
         SceneComponent::onTick( context );
-        if ( _bPlaying == false )
+        // 객체 시계가 거꾸로 가면 입자를 앞 단계로 다시 만든다. 다 끝난 효과도 되살아나고, 멈춘(`stop`) 효과는 지난 단계가 없어 그대로다.
+        const float32 rewound    = context.getManager().getTimeClocks().getRewindDelta( getOwner().getTimeClock() ).count();
+        const bool    bCanRewind = rewound > 0.0f && hasElapsedSteps();
+        if ( _bPlaying == false && bCanRewind == false )
             return;
+        // 끝나지 않는 효과(비 · 눈 · 횃불)는 다시 재생되지 않아 품질 설정이 닿지 않는다 — 배율이 바뀌면 다시 시작한다(언리얼도 품질이 바뀌면 도는 Niagara 를 다시 세운다).
+        // 한 번 도는 효과는 도중에 되풀이되지 않게 다음 재생부터 따른다.
+        if ( VFXComponentInternal::getQualitySpawnScale() != _spawnScale && isLooping() )
+            play();
 
         // 충돌하는 방출기가 있고 물리 씬(3D)이 있을 때만 질의를 만든다. 물리 씬이 없는 씬에서는 충돌 없이 돈다(닿을 것이 없다).
         bool bAnyCollision  = false;
@@ -184,7 +191,8 @@ namespace sw
         // 월드 공간 방출기는 새 입자만 지금 방출기 자리에서 낸다 — 이미 태어난 입자는 기준 틀에 남는다.
         const float4x4 emitterToFrame = bAnyWorldSpace ? getWorldMatrix() * _worldSpaceFrame.inverse() : float4x4{};
 
-        bool bAllFinished = true;
+        bool bAllFinished     = true;
+        bool bEnvironmentRead = false;
         for ( uint32 emitterIndex = 0; emitterIndex < static_cast<uint32>( _listSimulation.size() ); ++emitterIndex )
         {
             if ( isEmitterEnabled( emitterIndex ) == false )
@@ -195,16 +203,20 @@ namespace sw
             const VFXEmitterDef& def            = getSimulationDef( simulation );
             if ( def._force.needsEnvironment() )
             {
-                const ForceFieldSubsystem& forceField = context.getManager().getSubsystem<ForceFieldSubsystem>();
-                const float3               position   = getWorldPosition();
-                VFXForceEnvironment        environment;
-                if ( def._force._fieldScale > 0.0f )
-                    forceField.collectFieldList( position, environment._listField );
-                environment._windVelocity = forceField.computeWindVelocity( position );
+                // 방출기는 모두 이 컴포넌트 자리에서 잰다 — 컴포넌트마다 한 번 모아 방출기마다 넘긴다(방출기가 든 목록의 용량을 다시 쓴다).
+                if ( bEnvironmentRead == false )
+                {
+                    const ForceFieldSubsystem& forceField = context.getManager().getSubsystem<ForceFieldSubsystem>();
+                    const float3               position   = getWorldPosition();
+                    forceField.collectFieldList( position, _forceEnvironment._listField );
+                    _forceEnvironment._windVelocity = forceField.computeWindVelocity( position );
+                    bEnvironmentRead                = true;
+                }
+                // 필드 배율이 0 인 방출기도 목록은 받는다 — 두 시뮬레이션이 `VFXForceDef::computeFieldCount` 로 하나도 보지 않는다.
                 if ( pCPUSimulation != nullptr )
-                    pCPUSimulation->setForceEnvironment( std::move( environment ), getEmitterWorldMatrix( emitterIndex ) );
+                    pCPUSimulation->setForceEnvironment( _forceEnvironment, getEmitterWorldMatrix( emitterIndex ) );
                 else
-                    pGPUEmitter->setForceEnvironment( std::move( environment ) ); // 월드 행렬은 요청을 그리는 쪽이 이미 든다
+                    pGPUEmitter->setForceEnvironment( _forceEnvironment ); // 월드 행렬은 요청을 그리는 쪽이 이미 든다
             }
             if ( pCPUSimulation != nullptr )
             {
@@ -213,19 +225,31 @@ namespace sw
                 optional<VFXPhysicsCollisionScene> collision;
                 if ( pPhysicsScene != nullptr && def._collision._mode != VFXCollisionMode::None )
                     collision.emplace( *pPhysicsScene, getEmitterWorldMatrix( emitterIndex ) );
-                pCPUSimulation->update( context.getDeltaTime().count(), collision.findValue() );
+                if ( rewound > 0.0f )
+                    pCPUSimulation->rewind( Duration::fromSeconds( rewound ), collision.findValue() );
+                else
+                    pCPUSimulation->update( context.getDeltaTime().count(), collision.findValue() );
                 bAllFinished = bAllFinished && pCPUSimulation->isFinished();
             }
             else
             {
                 if ( def._space == VFXSimulationSpace::World )
                     pGPUEmitter->setEmitterTransform( emitterToFrame );
-                pGPUEmitter->update( context.getDeltaTime().count() );
+                if ( rewound > 0.0f )
+                    pGPUEmitter->rewind( Duration::fromSeconds( rewound ) );
+                else
+                    pGPUEmitter->update( context.getDeltaTime().count() );
                 bAllFinished = bAllFinished && pGPUEmitter->isFinished();
             }
         }
         _bPlaying = bAllFinished == false;
         publishParticles();
+    }
+
+    bool VFXComponent::isLooping() const
+    {
+        return ContainerUtil::containsIf( _listSimulation, []( const EmitterSimulation& simulation )
+        { return getSimulationDef( simulation )._loopMode == LoopMode::Loop; } );
     }
 
     bool VFXComponent::setEmitterEnabled( uint32 emitterIndex, bool bEnabled )
@@ -253,20 +277,16 @@ namespace sw
         loadEffect();
     }
 
-    void VFXComponent::onPropertyChanged( hashed_string propertyName )
+    void VFXComponent::onPropertyChanged( PropertyName propertyName )
     {
         SceneComponent::onPropertyChanged( propertyName );
-        static const hashed_string s_effectPathName( "_effectPath" );
-        static const hashed_string s_seedName( "_seed" );
-        static const hashed_string s_userParameterName( "_listUserParameter" );
-        static const hashed_string s_renderFlagsName( "_renderFlags" );
-        if ( propertyName == s_effectPathName )
+        if ( propertyName == SW_PROPERTY_NAME( VFXComponent, _effectPath ) )
             loadEffect();
-        else if ( propertyName == s_seedName )
+        else if ( propertyName == SW_PROPERTY_NAME( VFXComponent, _seed ) )
             rebuildSimulations();
-        else if ( propertyName == s_userParameterName )
+        else if ( propertyName == SW_PROPERTY_NAME( VFXComponent, _listUserParameter ) )
             applyUserParameters();
-        else if ( propertyName == s_renderFlagsName )
+        else if ( propertyName == SW_PROPERTY_NAME( VFXComponent, _renderFlags ) )
             setRenderFlags( _renderFlags );
     }
 
@@ -284,7 +304,7 @@ namespace sw
     void VFXComponent::play()
     {
         // 이펙트 품질(사용자 설정)이 바뀌었으면 새 배율로 다시 짓고 시작한다 — 풀의 효과(`VFXEffectPoolSubsystem`)는 파일을 다시 읽지 않아 씬이 끝날 때까지 옛 품질이었다.
-        if ( VFXComponentInternal::readSpawnScale() != _spawnScale )
+        if ( VFXComponentInternal::getQualitySpawnScale() != _spawnScale )
         {
             const vector<uint8> listEnabled = _listEmitterEnabled;
             rebuildSimulations();
@@ -304,6 +324,17 @@ namespace sw
         restartSimulations();
         _bPlaying = SW_FALSE;
         publishParticles();
+    }
+
+    bool VFXComponent::hasElapsedSteps() const
+    {
+        for ( const EmitterSimulation& simulation : _listSimulation )
+        {
+            const VFXCPUSimulation* pCPUSimulation = std::get_if<VFXCPUSimulation>( &simulation );
+            if ( ( pCPUSimulation != nullptr ? pCPUSimulation->getStepCount() : std::get<VFXGPUEmitter>( simulation ).getStepCount() ) > 0 )
+                return true;
+        }
+        return false;
     }
 
     void VFXComponent::restartSimulations()
@@ -369,13 +400,7 @@ namespace sw
         const VFXUserParameterDef* pEntry = VectorUtil::findIf( _listUserParameter, [name]( const VFXUserParameterDef& entry )
         { return string_view( entry._name ) == name; } );
         const float4&              value  = pEntry != nullptr ? pEntry->_value : pDefault->_value;
-        outValue                          = AnimatedValue{};
-        outValue._arrChannel[0]           = value._x;
-        outValue._arrChannel[1]           = value._y;
-        outValue._arrChannel[2]           = value._z;
-        outValue._arrChannel[3]           = value._w;
-        outValue._channelCount            = AnimatedValue::kMaxChannelCount;
-        outValue._bUnset                  = pEntry == nullptr;
+        outValue                          = AnimatedValue::makeFromFloat4( value, AnimatedValue::kMaxChannelCount, pEntry == nullptr );
         return true;
     }
 
@@ -395,9 +420,7 @@ namespace sw
         AnimatedValue current{};
         if ( readAnimatedValue( path, current ) == false )
             return false;
-        const float4 vector{ static_cast<float32>( value._arrChannel[0] ), static_cast<float32>( value._arrChannel[1] ), static_cast<float32>( value._arrChannel[2] ),
-                             static_cast<float32>( value._arrChannel[3] ) };
-        return setUserParameter( name, vector );
+        return setUserParameter( name, value.toFloat4() );
     }
 
     void VFXComponent::applyUserParameters()
@@ -546,8 +569,8 @@ namespace sw
             return; // 방출기 없이 아무것도 그리지 않는다
         const VFXEffectDef& effect = *_pEffect;
         _listSimulation.reserve( effect._listEmitter.size() );
-        // 이펙트 품질(사용자 설정 graphics.effectsQuality → 선택지의 targetValue)은 시뮬레이션을 지을 때 정한다 — 바꾸면 다음 재생부터 따른다(`play`).
-        const float32 spawnScale = VFXComponentInternal::readSpawnScale();
+        // 이펙트 품질(사용자 설정 graphics.effectsQuality → 선택지의 targetValue)은 시뮬레이션을 지을 때 정한다 — 바꾸면 다음 재생부터(`play`), 되풀이하는 효과는 다음 틱에 다시 시작해(`onTick`) 따른다.
+        const float32 spawnScale = VFXComponentInternal::getQualitySpawnScale();
         _spawnScale              = spawnScale;
         for ( uint32 emitterIndex = 0; emitterIndex < static_cast<uint32>( effect._listEmitter.size() ); ++emitterIndex )
         {
@@ -581,7 +604,7 @@ namespace sw
         // (언리얼 나이아가라 메시 렌더러도 메시가 스트리밍되기 전에는 그리지 않는다). 항목 바운드가 메시 반지름을 쓰므로 메시 없이 미리 만들지 않는다.
         if ( requestEmitterMeshes() == false )
         {
-            _pPrimitiveRegistry->addAssetWaiter( this, &VFXComponent::updateMeshArrival );
+            _pPrimitiveRegistry->addAssetWaiter( this, &VFXComponent::updateMeshLoadCompletion );
             return;
         }
         _listMeshEmitter.resize( _listSimulation.size() );
@@ -642,11 +665,11 @@ namespace sw
         return bAllArrived;
     }
 
-    bool VFXComponent::updateMeshArrival( Component& component, GameSeconds /*deltaTime*/ )
+    bool VFXComponent::updateMeshLoadCompletion( Component& component, GameSeconds /*deltaTime*/ )
     {
         // 이 함수를 거는 것은 VFX 컴포넌트 자신뿐이다(`rebuildMeshEmitters`).
         VFXComponent& self         = static_cast<VFXComponent&>( component );
-        const auto    isAnyLoading = [&self]()
+        const auto    isAnyLoading = [&self]
         { return ContainerUtil::containsIf( self._listMeshLoad, []( const MeshHandle& load )
           { return load.isLoading(); } ); };
         if ( isAnyLoading() )
@@ -727,10 +750,7 @@ namespace sw
             _listPublished[emitterIndex] = std::move( pListParticle );
         }
     }
-} // namespace sw
 
-namespace sw
-{
     void VFXMeshSlotVisibility::reset( MeshInstanceBatch& batch )
     {
         for ( uint32 entry = 0; entry < batch.getCount(); ++entry )

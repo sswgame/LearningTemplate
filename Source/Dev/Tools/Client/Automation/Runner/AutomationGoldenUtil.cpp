@@ -20,6 +20,7 @@
 #include "Engine/Rendering/Graphics/RHI/RHIBackendInfo.h"
 
 #include "sw/config/AutomationReportKeys.gen.h"
+#include "sw/config/ScriptReadKeys.gen.h"
 
 namespace sw
 {
@@ -32,10 +33,7 @@ namespace sw
             static constexpr int32       kMetaIndent     = 4;
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     GoldenResult AutomationGoldenUtil::evaluate( const AutomationImageDifference& difference, const AutomationGoldenLimits& limits, float64 nearLimitRatio )
     {
         const float64 region    = static_cast<float64>( difference._largestDeepRegionPixels );
@@ -124,7 +122,7 @@ namespace sw
     string AutomationGoldenUtil::makeGoldenFolderID( string_view scenarioSourceID )
     {
         StringBuilder<constant::buffer::kMax1024> id;
-        id.appendFormat( "%#/%#/%#", AssetPaths::getDomainName( AssetDomainRole::ScenarioFixture ), kAutomationGoldenFolder, PathText::getFolderPart( scenarioSourceID ) );
+        id.appendFormat( "%#/%#/%#", AssetPaths::getDomainName( AssetDomainRole::ScenarioFixture ), kAutomationGoldenFolder, PathUtil::getFolderPart( scenarioSourceID ) );
         return id.toString();
     }
 
@@ -163,7 +161,7 @@ namespace sw
         string     text;
         JSONWriter writer( text, AutomationGoldenUtilInternal::kMetaIndent );
         writer.beginObject();
-        writer.key( "scenario" );
+        writer.key( GoldenMetaKey::kScenario );
         writer.valueString( meta._scenarioID );
         writer.key( "backend" );
         writer.valueString( meta._backendTag );

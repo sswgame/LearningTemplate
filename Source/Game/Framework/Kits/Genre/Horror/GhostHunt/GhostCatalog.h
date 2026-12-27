@@ -3,6 +3,7 @@
  * @brief 유령 사냥(루이지 맨션 장르)의 데이터를 담습니다. 손전등과 청소기 수치, 유령 종류, 저택의 방(유령, 열쇠 보상, 불 플래그), 열쇠 문(기반 `LockDef`), 가구, 부(Boo)를 정의합니다.
  */
 #pragma once
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/Duration.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
@@ -42,10 +43,7 @@ namespace sw
         PROPERTY( Name = "strobeCharge", Min = 0.0, Units = s )
         Duration _strobeChargeTime{ Duration::fromSeconds( 1 ) }; ///< 이만큼 모아야 스트로브가 터진다(덜 모으면 헛번쩍한다)
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 청소기 수치입니다. */
     REFLECT()
     struct GhostVacuumDef
@@ -54,6 +52,8 @@ namespace sw
 
         PROPERTY( Name = "stages", Min = 0 )
         vector<float32> _listStagePower{ 10.0f }; ///< 강화 단계마다의 초당 피해이다(0단계부터 · `stages="10 16 24"`)
+        PROPERTY( Name = "stageCosts", Min = 0 )
+        vector<int32> _listStageCost{}; ///< 작업대에서 다음 단계를 사는 값(카탈로그 통화)이다. 0단계에서 1단계로 가는 값부터 적고, 비우면 강화를 팔지 않는다
         PROPERTY( Min = 0.1 )
         float32 _range{ 4.0f }; ///< 기절한 유령을 빨아들이기 시작할 수 있는 거리
         PROPERTY( Min = -1.0, Max = 1.0 )
@@ -69,10 +69,7 @@ namespace sw
         PROPERTY( Min = 0.0, Max = 1.0 )
         float32 _dragReduction{ 0.75f }; ///< 반대로 당기면 끌림이 이 비율만큼 줄어든다
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 유령 한 종류입니다. 시간 단위는 초입니다. */
     REFLECT()
     struct GhostDef
@@ -102,10 +99,7 @@ namespace sw
         PROPERTY()
         bool _bStrobeOnly{ false }; ///< 보통 손전등으로는 기절하지 않는다
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 저택의 방 하나입니다(그래프는 `AreaGraph` 가 가집니다). */
     REFLECT()
     struct GhostRoomDef
@@ -121,16 +115,13 @@ namespace sw
         PROPERTY( Name = "ghosts" )
         vector<hashed_string> _listGhost{};
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 가구를 뒤지는 방법입니다(`<Furniture search="Vacuum,Shake">` 의 이름이기도 하다). */
     ENUM()
     enum class GhostSearchMode : uint8
     {
         Vacuum = 0, ///< 빨아들이기이다(커튼, 식탁보)
-        Shake       ///< 흔들기와 살피기이다(서랍, 옷장)
+        Shake,      ///< 흔들기와 살피기이다(서랍, 옷장)
     };
 
     /** @brief 가구 하나입니다. */
@@ -146,14 +137,13 @@ namespace sw
         PROPERTY( Name = "loot" )
         hashed_string _lootTable{};
         PROPERTY( Name = "search" )
-        vector<GhostSearchMode> _listSearch{}; ///< 적었으면 그 방법만 된다(비면 둘 다). 읽기가 아래 두 깃발을 만든다
-        bool                    _bVacuum{ true };
-        bool                    _bShake{ true };
-    };
-} // namespace sw
+        vector<GhostSearchMode> _listSearch{ GhostSearchMode::Vacuum, GhostSearchMode::Shake }; ///< 뒤질 수 있는 방법이다. 적지 않으면 둘 다 된다
+        PROPERTY( Name = "workbench" )
+        bool _bWorkbench{ false }; ///< 뒤지는 가구가 아니라 청소기 강화를 사는 작업대이다. 부가 숨지 않는다
 
-namespace sw
-{
+        bool allowsSearch( GhostSearchMode mode ) const { return VectorUtil::contains( _listSearch, mode ); }
+    };
+
     /** @brief 부(Boo) 하나입니다. 가구에 숨어 있다가 들키면 `_escapeTime` 안에 잡지 못할 때 다른 방으로 달아납니다. */
     REFLECT()
     struct HidingGhostDef
@@ -171,10 +161,7 @@ namespace sw
         PROPERTY( Min = 0.1, Units = s )
         Duration _escapeTime{ Duration::fromSeconds( 5 ) };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief `<GhostHunt>` 루트 속성의 스키마입니다. */
     REFLECT()
     struct GhostHuntRootDef
@@ -184,10 +171,7 @@ namespace sw
         PROPERTY( DefaultName )
         hashed_string _currency{ "Coins" }; ///< 잡은 유령의 동전을 넣는 지갑 통화
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class GhostCatalog
      * @brief `<GhostHunt><Flashlight range="8" angle="25" strobeRange="10" strobeAngle="40" strobeCharge="1"/>
@@ -201,15 +185,15 @@ namespace sw
         friend class XMLCatalog<GhostCatalog>;
 
     public:
-        /** @brief 데이터 종류 이름입니다. 게임 기능이 팩의 `*.ghosts.xml` 을 게임 범위에 건다(`GameFeatureScope::registerCatalog`). */
-        static constexpr const utf8* kDataKind = "GhostCatalog";
+        /** @brief 데이터 종류 이름입니다. 게임 기능이 팩의 `*.ghosts.xml` 을 게임 범위에 건다(`ScopedGameFeature::registerCatalog`). */
+        static constexpr const utf8* kDataKind = "ghosts";
         /** @brief 이 에셋 종류의 접미사입니다(종류 표 `AssetTypeRegistry`). 타입 있는 참조 `AssetRef<GhostCatalog>` 가 접미사로 가른다. */
         static constexpr AssetSuffix kArrAssetSuffix[] = {
             { ".ghosts.xml", AssetSuffixRole::Plain },
         };
         /** @brief 이 에셋 종류입니다(등록은 `GhostCatalog.cpp` 의 줄이 로더를 더한다). 팩의 `*.ghosts.xml` 은 경로 규칙으로 가른다. */
-        static constexpr AssetTypeDef kAssetType =
-            AssetTypeDef{ kDataKind, kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} }.withPackDeclaration();
+        static constexpr AssetTypeDesc kAssetType =
+            AssetTypeDesc{ kDataKind, kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} }.withPackDeclaration();
 
         GhostCatalog();
 
@@ -223,8 +207,8 @@ namespace sw
         const LockDef*                   findDoor( const hashed_string& id ) const { return _doorCatalog.find( id ); }
         const GhostFurnitureDef*         findFurniture( const hashed_string& id ) const { return _furnitureCatalog.find( id ); }
         const vector<GhostFurnitureDef>& getFurniture() const { return _furnitureCatalog.getAll(); }
-        const vector<HidingGhostDef>&    getBoos() const { return _booCatalog.getAll(); }
-        [[nodiscard]] optional<int32>    findBooIndex( const hashed_string& id ) const { return _booCatalog.findIndex( id ); }
+        const vector<HidingGhostDef>&    getHidingGhosts() const { return _booCatalog.getAll(); }
+        [[nodiscard]] optional<int32>    findHidingGhostIndex( const hashed_string& id ) const { return _booCatalog.findIndex( id ); }
 
     private:
         static constexpr const utf8* kXMLRootName = "GhostHunt"; ///< XML 루트 원소 이름이다(`XMLCatalog` 이 사용한다)

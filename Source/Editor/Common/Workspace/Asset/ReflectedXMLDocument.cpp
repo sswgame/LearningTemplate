@@ -131,10 +131,7 @@ namespace sw::editor
             }
         };
     } // namespace
-} // namespace sw::editor
 
-namespace sw::editor
-{
     ReflectedXMLDocument::ReflectedXMLDocument()
         : _pType{ nullptr }
         , _pSchema{}
@@ -238,7 +235,7 @@ namespace sw::editor
         DataInheritanceAssetSource source;
         ReflectedInstance          fresh       = ReflectedInstance::create( type );
         const bool                 bReadFailed = fresh.isValid() && ( DataInheritance::flatten( text, sourceID, DataInheritanceSchema::makeFromType( type ), source, outFlat ) == false ||
-                                                      XMLSerializer::deserialize( fresh.get(), type, outFlat ).isRead() == false );
+                                                                      XMLSerializer::deserialize( fresh.get(), type, outFlat ).isRead() == false );
         if ( bReadFailed )
             fresh.reset();
         return fresh;
@@ -372,11 +369,7 @@ namespace sw::editor
     bool ReflectedXMLDocument::commitItemProperty( string_view listName, uint32 index, const void* pItem, const TypeInfo& itemType, const PropertyInfo& property )
     {
         using Internal = ReflectedXMLDocumentInternal;
-        // 손 읽기 칸(`PROPERTY( HandRead )`)은 글 꼴이 주인 것이라 반사 글로 고쳐 쓰면 다음 읽기가 못 읽는다.
-        const bool bHandRead = property._metadata->hasFlag( PropertyMetadataFlag::kHandRead );
         if ( isEditable() == false || pItem == nullptr )
-            return false;
-        if ( bHandRead )
             return false;
         const utf8*              pName       = property._name.c_str();
         const string             itemText    = XMLSerializer::serialize( pItem, itemType );

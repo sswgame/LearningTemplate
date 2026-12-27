@@ -1,6 +1,5 @@
 {
     "_name": "Game_Overworld",
-    "_version": "1.0.0",
     "_kind": "Kit",
     "_description": "오버월드 키트 — 타일 맵(워프) · 칸 단위 이동 · 구역 들고 남 추적 · 오버월드 게임 모드",
     "_listDependency": [
@@ -15,6 +14,5 @@
     "_listTarget": [
         "Client",
         "Server"
-    ],
-    "_bEnabledByDefault": true
+    ]
 }

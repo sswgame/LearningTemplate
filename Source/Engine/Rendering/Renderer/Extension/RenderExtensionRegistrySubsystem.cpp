@@ -26,7 +26,7 @@ namespace sw
             }
         }
         // 같은 확장 객체의 둘째 등록이다. 풀기는 첫 구독이 쥐므로 둘째는 빈 구독이고, 놓아도 첫 등록을 풀지 않는다.
-        reportRegistrationRejected( RegistrationResult::DuplicateName, "Module render extension", "(same instance)", nullptr, DuplicateNamePolicy::Reject );
+        RegistrationUtil::reportRejected( RegistrationResult::DuplicateName, "Module render extension", "(same instance)", nullptr, DuplicateNamePolicy::Reject );
         return {};
     }
 
@@ -82,7 +82,7 @@ namespace sw
         listDroppedUpdate.clear();
     }
 
-    bool RenderExtensionRegistrySubsystem::enqueueProxyUpdate( ExtensionSceneProxyID id, ExtensionProxyUpdateFn update )
+    bool RenderExtensionRegistrySubsystem::enqueueProxyUpdate( ExtensionSceneProxyID id, ExtensionProxyUpdateFunction update )
     {
         if ( update.isBound() == false )
             return false;
@@ -98,7 +98,7 @@ namespace sw
 
     void RenderExtensionRegistrySubsystem::applyPendingProxyUpdates()
     {
-        // 렌더 스레드(RenderScope 안)다. 대기열을 통째로 꺼내 잠금 밖에서 적용한다 — 갱신 함수가 모듈 코드라 잠금을 쥔 채 부르지 않는다.
+        // 렌더 스레드(ScopedExtensionRender 안)다. 대기열을 통째로 꺼내 잠금 밖에서 적용한다 — 갱신 함수가 모듈 코드라 잠금을 쥔 채 부르지 않는다.
         vector<PendingUpdate> listUpdate;
         {
             ScopedLock<mutex> lock{ _mutex };
@@ -158,16 +158,13 @@ namespace sw
             _registry.removeProxy( _id );
     }
 
-    bool ExtensionSceneProxyRegistration::update( ExtensionProxyUpdateFn update )
+    bool ExtensionSceneProxyRegistration::update( ExtensionProxyUpdateFunction update )
     {
         if ( _id.isValid() == false )
             return false;
         return _registry.enqueueProxyUpdate( _id, std::move( update ) );
     }
-} // namespace sw
 
-namespace sw
-{
     // 렌더러 폴더와 같이 클라이언트에만 있다(Server 타깃은 이 폴더를 짓지 않아 이 등록도 없다).
     SW_ENGINE_SUBSYSTEM_SLOT( RenderExtensionRegistrySubsystem );
     SW_ENGINE_SUBSYSTEM( RenderExtensionRegistrySubsystem, Shared, engine::kDefaultSubsystemFactory );

@@ -14,7 +14,6 @@
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
 #include "Engine/Data/Serialization/XML/XMLFields.h"
-#include "Engine/Data/Serialization/XML/XMLReadUtil.h"
 #include "Engine/System/Module/ModuleSharedAssetCache.h"
 
 #include "Game/Framework/Runtime/Base/Condition/GameFlags.h"
@@ -28,7 +27,7 @@ namespace sw
 {
     namespace
     {
-        struct ShopInternal
+        struct ShopCatalogInternal
         {
             /** 값 × 배율 × 시세를 [0, int32 최댓값] 의 값으로 반올림한다. 유한하지 않으면(NaN · 무한대) 0 이다. */
             static int32 roundPrice( float32 value )
@@ -70,10 +69,7 @@ namespace sw
             static constexpr uint32 kSaturatedMinBytes = 8;  ///< 시세가 떨어진 아이템 하나 — 이름(4) + 시세(4)
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     // ------------------------------------------------------------------------------
     // ShopDef / ShopCatalog
     // ------------------------------------------------------------------------------
@@ -103,9 +99,7 @@ namespace sw
         if ( def._id.empty() )
             return false;
         const utf8* const pID = def._id.c_str();
-        if ( def._currency.empty() )
-            def._currency = Wallet::getDefaultCurrency();
-        bValid = GameDataXML::readChildrenInto( node, "Stock", def._listStock, [&]( const XMLNode& stockNode ) // item 필수 · 재고 범위는 PROPERTY 가 본다
+        bValid                = GameDataXML::readChildrenInto( node, "Stock", def._listStock, [&]( const XMLNode& stockNode ) // item 필수 · 재고 범위는 PROPERTY 가 본다
         {
             PropertyReadResult<ShopStockDef> read  = XMLFields::readProperties<ShopStockDef>( stockNode, context );
             ShopStockDef&                    stock = read._value;
@@ -119,7 +113,7 @@ namespace sw
             read._bValid = stock._cost.readLines( stockNode, "Cost", context ) && read._bValid;
             return read;
         } ) && bValid;
-        bValid = GameDataXML::readChildrenInto( node, "Discount", def._listDiscount, [&]( const XMLNode& discountNode )
+        bValid                = GameDataXML::readChildrenInto( node, "Discount", def._listDiscount, [&]( const XMLNode& discountNode )
         {
             PropertyReadResult<ShopDiscountDef> read     = XMLFields::readProperties<ShopDiscountDef>( discountNode, context );
             ShopDiscountDef&                    discount = read._value;
@@ -378,7 +372,7 @@ namespace sw
         if ( result != ShopResult::Ok )
             return result;
         const int64 total = computeSellTotal( shopID, itemID, count );
-        if ( ShopInternal::isWalletFull( wallet, getCurrency( shopID ), total ) )
+        if ( ShopCatalogInternal::isWalletFull( wallet, getCurrency( shopID ), total ) )
             return ShopResult::WalletFull;
         vector<InventorySlot> listPiece;
         if ( inventory.takeItem( itemID, count, listPiece ) == false )
@@ -392,6 +386,8 @@ namespace sw
         const InventorySlot* pSlot = inventory.findFilledSlot( slot );
         if ( pSlot == nullptr )
             return ShopResult::NotOwned;
+        if ( pSlot->isServerItem() )
+            return ShopResult::Refused; // 서버 개체는 로컬 가게가 사들이지 않는다
         const hashed_string itemID = pSlot->_itemID;
         const ShopResult    result = evaluateSell( shopID, itemID, count, inventory );
         if ( result != ShopResult::Ok )
@@ -399,7 +395,7 @@ namespace sw
         if ( inventory.getSlot( slot )._count < count )
             return ShopResult::NotOwned;
         const int64 total = computeSellTotal( shopID, itemID, count );
-        if ( ShopInternal::isWalletFull( wallet, getCurrency( shopID ), total ) )
+        if ( ShopCatalogInternal::isWalletFull( wallet, getCurrency( shopID ), total ) )
             return ShopResult::WalletFull;
         vector<InventorySlot> listPiece;
         listPiece.push_back( inventory.takeFromSlot( slot, count ) );
@@ -453,7 +449,7 @@ namespace sw
             return ShopResult::NotEnoughMoney;
         rollback.commit();
         const int64 paid = entry._price;
-        _eventBuffer.push( ShopEvent{ shopID, entry._itemID, paid, ShopInternal::countPieces( entry._listPiece ), ShopEvent::Kind::BoughtBack } );
+        _eventBuffer.push( ShopEvent{ shopID, entry._itemID, paid, ShopCatalogInternal::countPieces( entry._listPiece ), ShopEvent::Kind::BoughtBack } );
         VectorUtil::removeAt( pRuntime->_listBuyback, static_cast<size_t>( buybackIndex ) );
         if ( pOutPaid != nullptr )
             *pOutPaid = paid;
@@ -495,7 +491,7 @@ namespace sw
 
     void ShopManager::pollEvents( vector<ShopEvent>& outListEvent )
     {
-        _eventBuffer.moveAllTo( outListEvent );
+        _eventBuffer.takeAll( outListEvent );
     }
 
     optional<int32> ShopManager::computeBuyPrice( const hashed_string& shopID, const hashed_string& itemID ) const
@@ -507,7 +503,7 @@ namespace sw
         const optional<int32> stockIndex = findStockIndex( *pShop, itemID );
         if ( stockIndex.has_value() == false )
             return nullopt;
-        return ShopInternal::computeBuyUnitPrice( computeBasePrice( pShop->_listStock[static_cast<size_t>( *stockIndex )] ), *pShop, pRuntime->_buyModifier * findDiscount( *pShop ) );
+        return ShopCatalogInternal::computeBuyUnitPrice( computeBasePrice( pShop->_listStock[static_cast<size_t>( *stockIndex )] ), *pShop, pRuntime->_buyModifier * findDiscount( *pShop ) );
     }
 
     float32 ShopManager::findDiscount( const ShopDef& shop ) const
@@ -530,12 +526,12 @@ namespace sw
         const bool       bInvalidSellRequest = pShop == nullptr || pRuntime == nullptr || pItem == nullptr || count <= 0;
         if ( bInvalidSellRequest )
             return 0;
-        const float32 unitValue = ShopInternal::computeSellUnitValue( *pItem, *pShop, pRuntime->_sellModifier );
+        const float32 unitValue = ShopCatalogInternal::computeSellUnitValue( *pItem, *pShop, pRuntime->_sellModifier );
         float32       factor    = getSellFactor( shopID, itemID );
         int64         total     = 0;
         for ( int32 unitIndex = 0; unitIndex < count; ++unitIndex )
         {
-            const int64   unitPrice  = ShopInternal::roundPrice( unitValue * factor );
+            const int64   unitPrice  = ShopCatalogInternal::roundPrice( unitValue * factor );
             const float32 nextFactor = MathUtil::max( pShop->_minSellFactor, factor - pShop->_saturation );
             if ( nextFactor == factor ) // 시세가 더 내려가지 않으면 남은 개수는 같은 값이다. count 번 도는 대신 곱한다(미리보기가 큰 개수를 물어도 멈추지 않게)
                 return total + unitPrice * ( count - unitIndex );
@@ -574,7 +570,7 @@ namespace sw
     hashed_string ShopManager::getCurrency( const hashed_string& shopID ) const
     {
         const ShopDef* pShop = _pShopCatalog->find( shopID );
-        return pShop != nullptr ? pShop->_currency : Wallet::getDefaultCurrency();
+        return pShop != nullptr ? pShop->_currency : hashed_string{};
     }
 
     const ShopState* ShopManager::findRuntime( const hashed_string& shopID ) const
@@ -620,15 +616,15 @@ namespace sw
             const ItemDef* pItem = _pItemCatalog->find( stock._itemID.key() );
             if ( pItem == nullptr || shop.isRefusedCategory( pItem->_category ) )
                 continue; // 되사지 않는 것은 되팔 수 없다
-            int64 buyPrice = ShopInternal::computeBuyUnitPrice( computeBasePrice( stock ), shop, buyModifier * lowestDiscount );
+            int64 buyPrice = ShopCatalogInternal::computeBuyUnitPrice( computeBasePrice( stock ), shop, buyModifier * lowestDiscount );
             // 재료로 치르는 몫은 그 재료를 이 가게에 팔았을 때 받는 돈이다(되사지 않는 분류는 0)
             for ( const ItemStack& cost : stock._cost.getItems() )
             {
                 const ItemDef* pMaterial = _pItemCatalog->find( cost._itemID );
                 if ( pMaterial != nullptr && shop.isRefusedCategory( pMaterial->_category ) == false )
-                    buyPrice += static_cast<int64>( ShopInternal::roundPrice( ShopInternal::computeSellUnitValue( *pMaterial, shop, sellModifier ) ) ) * cost._count;
+                    buyPrice += static_cast<int64>( ShopCatalogInternal::roundPrice( ShopCatalogInternal::computeSellUnitValue( *pMaterial, shop, sellModifier ) ) ) * cost._count;
             }
-            const int32 sellPrice = ShopInternal::roundPrice( ShopInternal::computeSellUnitValue( *pItem, shop, sellModifier ) );
+            const int32 sellPrice = ShopCatalogInternal::roundPrice( ShopCatalogInternal::computeSellUnitValue( *pItem, shop, sellModifier ) );
             if ( buyPrice < sellPrice )
                 return &stock;
         }
@@ -641,11 +637,11 @@ namespace sw
         {
             io.value( shop._shopID );
             io.list( shop._listStockCount );
-            io.list( shop._listSellFactor, ShopInternal::kSaturatedMinBytes, [&io]( ShopSellFactor& factor )
+            io.list( shop._listSellFactor, ShopCatalogInternal::kSaturatedMinBytes, [&io]( ShopSellFactor& factor )
             {
                 io.value( factor._itemID );
                 io.value( factor._factor );
-                io.check( MathUtil::isFinite( factor._factor ) && 0.0f <= factor._factor );
+                io.validate( MathUtil::isFinite( factor._factor ) && 0.0f <= factor._factor );
             } );
             if ( io.isOk() == false )
                 return;
@@ -655,8 +651,8 @@ namespace sw
             io.value( shop._daysSinceRestock );
             io.value( shop._dayCount );
             // `setPriceModifier` 가 음수 배율을 거절한다 — 상태 바이트도 같다. 음수 값은 팔 때 돈을 내게 하고 살 때 돈을 준다.
-            io.check( MathUtil::isFinite( shop._buyModifier ) && MathUtil::isFinite( shop._sellModifier ) && 0.0f <= shop._buyModifier && 0.0f <= shop._sellModifier &&
-                      0 <= shop._daysSinceRestock && 0 <= shop._dayCount );
+            io.validate( MathUtil::isFinite( shop._buyModifier ) && MathUtil::isFinite( shop._sellModifier ) && 0.0f <= shop._buyModifier && 0.0f <= shop._sellModifier &&
+                         0 <= shop._daysSinceRestock && 0 <= shop._dayCount );
             // 되사기 판매마다 이름(4) + 돈(8) + 조각 수(4), 조각마다 슬롯 하나 — 제작 대기열의 꺼낸 재료와 같은 슬롯 형식
             io.list( shop._listBuyback, uint32( sizeof( uint32 ) + sizeof( int64 ) + sizeof( uint32 ) ), [&]( ShopBuybackEntry& entry )
             {
@@ -665,7 +661,7 @@ namespace sw
                 uint32 pieceCount = static_cast<uint32>( entry._listPiece.size() );
                 io.count( Inventory::kSlotStateMinBytes, pieceCount );
                 const bool bEntryValid = entry._itemID.empty() == false && 0 <= entry._price && 0 < pieceCount;
-                if ( io.check( bEntryValid ) == false )
+                if ( io.validate( bEntryValid ) == false )
                     return;
                 if ( io.isReading() )
                     entry._listPiece.assign( pieceCount, InventorySlot{} );
@@ -679,7 +675,7 @@ namespace sw
         };
         io.header( kStateFormat );
         uint32 shopCount = static_cast<uint32>( _listRuntime.size() );
-        io.count( ShopInternal::kShopMinBytes, shopCount );
+        io.count( ShopCatalogInternal::kShopMinBytes, shopCount );
         if ( io.isOk() == false )
             return;
         if ( io.isWriting() )
@@ -701,7 +697,7 @@ namespace sw
             {
                 if ( runtime._shopID != saved._shopID )
                     continue;
-                if ( io.check( runtime._listStockCount.size() == saved._listStockCount.size() ) == false )
+                if ( io.validate( runtime._listStockCount.size() == saved._listStockCount.size() ) == false )
                     return;
                 runtime = std::move( saved );
                 break;
@@ -710,10 +706,6 @@ namespace sw
         _eventBuffer.clear();
     }
 
-} // namespace sw
-
-namespace sw
-{
-    /** 쓰는 쪽은 공유 캐시의 한 벌을 받는다(`SharedAssetCache<ShopCatalog>::acquire`). 경로 규칙 없이 접미사로 가르는 종류라 카탈로그 편집기에는 나오지 않는다. */
-    SW_MODULE_SHARED_ASSET_CACHE( ShopCatalog, ShopCatalog, SW_GAME_API, ShopCatalog::kAssetType.withLoader( AssetTypeLoader::of<ShopCatalog>( MemoryTag::Game ) ) );
+    /** 쓰는 쪽은 공유 캐시의 한 벌을 받는다(`SharedAssetCache<ShopCatalog>::acquire`). */
+    SW_MODULE_SHARED_ASSET_CACHE( ShopCatalog, ShopCatalog, SW_GAME_API, ShopCatalog::kAssetType.withSuffixPathRule().withLoader( AssetTypeLoader::of<ShopCatalog>( MemoryTag::Game ) ) );
 } // namespace sw

@@ -1,6 +1,6 @@
 /**
  * @file EditorAssetTypeRegistry.h
- * @brief 에디터의 애셋 종류입니다. 종류는 닫힌 열거가 아니라 등록 줄(`SW_EDITOR_ASSET_TYPE`)이고, 열쇠는 엔진 에셋 종류 정의(`AssetTypeDef::_name`)입니다.
+ * @brief 에디터의 애셋 종류입니다. 종류는 닫힌 열거가 아니라 등록 줄(`SW_EDITOR_ASSET_TYPE`)이고, 열쇠는 엔진 에셋 종류 정의(`AssetTypeDesc::_name`)입니다.
  * @details 언리얼의 `UAssetDefinition` 과 같다 — 종류 하나의 에디터 쪽 사실(이름 · 아이콘 · 색 · 판정 규칙 · 도구 패널 ·
  *          새 에셋 틀 · 동작)을 그 종류의 파일 한 곳에서 등록한다. 플러그인(GameFramework 에디터 모듈)도 같은 줄로 종류를 더한다.
  */
@@ -50,12 +50,12 @@ namespace sw::editor
      * @brief 소스 파일 하나를 에디터 스레드에서 바로 임포트하는 임포터입니다 — 에디터 서브시스템을 건드리는 짧은 일(테마 토큰 표시 · 머티리얼 그래프)만 여기에 둡니다.
      *        처리했으면 true 를 반환하며, 임포트했거나 임포트하지 않는다고 알린 경우가 모두 해당합니다. 이때는 그 파일의 캐시 리로드를 하지 않습니다.
      */
-    using AssetSourceImporterFunc = bool ( * )( const AssetPaths& assetPaths, string_view relativePath );
+    using AssetSourceImporterFunction = bool ( * )( const AssetPaths& assetPaths, string_view relativePath );
     /**
      * @brief 바뀐 원본들을 백그라운드 잡(`EditorAssetImportJob`)의 워커에서 한 번에 임포트하는 임포터입니다(`AssetSourceBatch`) — 긴 일은 에디터 스레드에서 동기로 돌지 않는다.
-     * @details UI 와 공유 상태를 건드리지 않고 에디터 서비스 범위를 읽지 않습니다. 원본을 나눠 도는 일 · 순서 의존 · 스탬프는 일괄 임포트(`AssetImportDigestUtil`)가 합니다. 결과 적용(캐시 리로드 · 씬 알림)은 에디터 스레드가 합니다.
+     * @details UI 와 공유 상태를 건드리지 않고 에디터 서비스 범위를 읽지 않습니다. 원본을 나눠 도는 일 · 순서 의존 · 스탬프는 일괄 임포트(`AssetImportPipeline`)가 합니다. 결과 적용(캐시 리로드 · 씬 알림)은 에디터 스레드가 합니다.
      */
-    using AssetSourceBatchImporterFunc = void ( * )( AssetSourceBatch& batch );
+    using AssetSourceBatchImporterFunction = void ( * )( AssetSourceBatch& batch );
 
     /**
      * @enum AssetReferenceUse
@@ -81,27 +81,24 @@ namespace sw::editor
          */
         static constexpr const utf8* kAnyCacheHoldingPath = "";
 
-        const utf8*                  _pCacheKindName{ nullptr };                        ///< 다시 읽을 엔진 캐시(`AssetCacheBase::getAssetKindName`). nullptr 이면 핫 리로드 대상이 아니고, 빈 문자열이면 `kAnyCacheHoldingPath` 이다
-        AssetSourceImporterFunc      _pfnImportSource{ nullptr };                       ///< 캐시가 다시 읽기 전에 에디터 스레드에서 실행하는 임포터. 두 임포터가 모두 nullptr 이면 바로 캐시가 다시 읽는다
-        AssetSourceBatchImporterFunc _pfnImportBatch{ nullptr };                        ///< 워커에서 실행하는 임포터(둘 가운데 하나만 채운다)
-        AssetReferenceUse            _referenceUse{ AssetReferenceUse::ResolvedAtUse }; ///< 참조 대상이 바뀌었을 때 이 종류도 다시 읽는지(`AssetReloadCascade`). 캐시가 있는 종류에서만 뜻이 있다
+        const utf8*                      _pCacheKindName{ nullptr };                        ///< 다시 읽을 엔진 캐시(`AssetCacheBase::getAssetKindName`). nullptr 이면 핫 리로드 대상이 아니고, 빈 문자열이면 `kAnyCacheHoldingPath` 이다
+        AssetSourceImporterFunction      _pfnImportSource{ nullptr };                       ///< 캐시가 다시 읽기 전에 에디터 스레드에서 실행하는 임포터. 두 임포터가 모두 nullptr 이면 바로 캐시가 다시 읽는다
+        AssetSourceBatchImporterFunction _pfnImportBatch{ nullptr };                        ///< 워커에서 실행하는 임포터(둘 가운데 하나만 채운다)
+        AssetReferenceUse                _referenceUse{ AssetReferenceUse::ResolvedAtUse }; ///< 참조 대상이 바뀌었을 때 이 종류도 다시 읽는지(`AssetReloadCascade`). 캐시가 있는 종류에서만 뜻이 있다
 
         /**
          * @brief 공유 캐시 종류 @p def 의 캐시가 다시 읽는 길입니다. 캐시의 종류 이름은 정의의 이름(`SW_SHARED_ASSET_CACHE`)을 사용합니다.
          */
-        static AssetReloadRoute sharedCache( const AssetTypeDef& def, AssetReferenceUse referenceUse = AssetReferenceUse::ResolvedAtUse )
+        static AssetReloadRoute sharedCache( const AssetTypeDesc& def, AssetReferenceUse referenceUse = AssetReferenceUse::ResolvedAtUse )
         {
             return AssetReloadRoute{ def.getNameText(), nullptr, nullptr, referenceUse };
         }
     };
-} // namespace sw::editor
 
-namespace sw::editor
-{
     /** @brief 판정 규칙이 경로를 보는 방법입니다. */
     enum class EditorAssetMatchMode : uint8
     {
-        EngineType,     ///< 엔진 에셋 종류 정의(`AssetTypeDef`)의 여는 접미사(`Plain` · `CookSource`)를 그대로 쓴다. 접미사 철자를 에디터가 따로 적지 않는다
+        EngineType,     ///< 엔진 에셋 종류 정의(`AssetTypeDesc`)의 여는 접미사(`Plain` · `CookSource`)를 그대로 쓴다. 접미사 철자를 에디터가 따로 적지 않는다
         CookableSource, ///< 엔진의 쿠킹 규칙(`AssetCookPath::isCookableSource`)을 따른다. 쿠커가 쿠킹하는 저작 소스만 해당한다(씬 · 프리팹)
         EndsWith,       ///< 경로가 접미사 하나로 끝난다(`.theme.xml` 처럼 점이 둘 이상인 이름)
         Extension,      ///< 경로의 확장자가 목록 하나다(`.png`)
@@ -130,7 +127,7 @@ namespace sw::editor
     {
         EditorAssetMatchMode     _mode{ EditorAssetMatchMode::EngineType };
         EditorAssetMatchPriority _priority{ EditorAssetMatchPriority::Suffix };
-        const AssetTypeDef*      _pEngineType{ nullptr }; ///< `EngineType` · `CookableSource` 의 엔진 종류. 그 밖의 방식은 nullptr
+        const AssetTypeDesc*     _pEngineType{ nullptr }; ///< `EngineType` · `CookableSource` 의 엔진 종류. 그 밖의 방식은 nullptr
         const string_view*       _pSuffix{ nullptr };     ///< `EndsWith` · `Extension` 의 접미사. 그 밖의 방식은 nullptr
         uint32                   _suffixCount{ 0 };
         bool ( *_pfnAcceptPath )( string_view path ){ nullptr }; ///< 접미사가 맞은 뒤 더 보는 조건(높이장 원본 위치). nullptr 이면 접미사만 본다
@@ -138,9 +135,9 @@ namespace sw::editor
         AssetReloadRoute _reload{};                              ///< 이 규칙의 파일을 핫 리로드가 다시 읽는 길. 비면 핫 리로드 대상이 아니다
 
         /** @brief 엔진 종류 @p def 의 여는 접미사로 판정합니다. */
-        static EditorAssetMatchRule engineType( const AssetTypeDef& def, const AssetReloadRoute& reload = {} );
+        static EditorAssetMatchRule engineType( const AssetTypeDesc& def, const AssetReloadRoute& reload = {} );
         /** @brief 엔진 종류 @p def 의 쿠킹 소스로 판정합니다(`AssetCookPath`). 쿠커가 쿠킹하는 이름이 곧 에디터가 여는 이름이다. */
-        static EditorAssetMatchRule cookableSource( const AssetTypeDef& def, const AssetReloadRoute& reload = {} );
+        static EditorAssetMatchRule cookableSource( const AssetTypeDesc& def, const AssetReloadRoute& reload = {} );
         /** @brief 접미사 목록(@p pSuffix, @p count)으로 판정합니다. */
         static EditorAssetMatchRule suffixes( EditorAssetMatchMode mode, const string_view* pSuffix, uint32 count, EditorAssetMatchPriority priority, const AssetReloadRoute& reload = {} );
         /** @brief 원본 폴더 @p sourceFolder 의 임포터가 받는 원본 확장자로 판정합니다. @p sourceFolder 는 등록이 살아 있는 동안 있어야 합니다(임포터의 상수). */
@@ -162,10 +159,7 @@ namespace sw::editor
         const utf8* _pText{ nullptr };          ///< 그대로 쓰는 글
         const utf8* _pNameAttribute{ nullptr }; ///< 베낀 글의 이름 속성 전체(`name="DefaultMaterial"`). 새 에셋은 `name="<줄기>"` 로 바꾼다. nullptr 이면 그대로 둔다
     };
-} // namespace sw::editor
 
-namespace sw::editor
-{
     /**
      * @struct EditorAssetTypeRegistration
      * @brief 애셋 종류 하나의 등록 줄입니다. 이름, 아이콘, 색, 패널, 필터, 임포트 여부, 판정 규칙, 새 에셋 틀, 동작을 담습니다.
@@ -191,18 +185,15 @@ namespace sw::editor
         /** @brief 이 종류를 가리키는 값입니다. */
         EditorAssetType getType() const { return EditorAssetType{ string_view{ _pID } }; }
     };
-} // namespace sw::editor
 
-/**
- * @brief 애셋 종류 하나를 등록합니다. 종류의 파일(보통 `Editor/AssetTypeActions/Model/<종류>AssetTypeActions.cpp` — 썸네일 그리기는 View `EditorAssetThumbnailRenderer`, 플러그인은 그 모듈 파일)에 한 줄 둡니다.
- * @param name 파일 안에서 유일한 식별자 조각
- * @param pID 종류의 id. 엔진 포맷이 있으면 `X::kAssetType.getNameText()`, 없으면 `EditorAssetTypeIDs::k…`
- * @details 나머지 인자는 `EditorAssetTypeRegistration` 의 필드 순서다(표시 이름 · 브라우저 라벨 · 패널 제목 · 아이콘 이름 · 색 키 · Other 제외 · 임포트 · 규칙 표 · 새 에셋 틀 · 동작).
- */
+    /**
+     * @brief 애셋 종류 하나를 등록합니다. 종류의 파일(보통 `Editor/AssetTypeActions/Model/<종류>AssetTypeActions.cpp` — 썸네일 그리기는 View `EditorAssetThumbnailRenderer`, 플러그인은 그 모듈 파일)에 한 줄 둡니다.
+     * @param name 파일 안에서 유일한 식별자 조각
+     * @param pID 종류의 id. 엔진 포맷이 있으면 `X::kAssetType.getNameText()`, 없으면 `EditorAssetTypeIDs::k…`
+     * @details 나머지 인자는 `EditorAssetTypeRegistration` 의 필드 순서다(표시 이름 · 브라우저 라벨 · 패널 제목 · 아이콘 이름 · 색 키 · Other 제외 · 임포트 · 규칙 표 · 새 에셋 틀 · 동작).
+     */
 #define SW_EDITOR_ASSET_TYPE( name, pID, order, ... ) SW_EDITOR_REGISTER( ::sw::editor::EditorAssetTypeRegistration, AssetType_##name, { pID, order }, __VA_ARGS__ )
 
-namespace sw::editor
-{
     /** @brief 콘텐츠 브라우저 타입 필터의 항목 하나입니다. */
     struct EditorAssetBrowserFilter
     {
@@ -215,10 +206,7 @@ namespace sw::editor
         EditorAssetType _kind;
         bool            _bOther{};
     };
-} // namespace sw::editor
 
-namespace sw::editor
-{
     /**
      * @class EditorAssetTypeRegistry
      * @brief 등록된 애셋 종류로 경로를 판정하고, 패널 제목과 브라우저 필터를 냅니다. 종류별 분기는 없습니다.

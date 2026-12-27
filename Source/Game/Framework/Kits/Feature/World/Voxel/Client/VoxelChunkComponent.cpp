@@ -35,10 +35,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     VoxelChunkComponent::VoxelChunkComponent( GameObject& owner )
         : GameComponent{ owner }
         , _scratchMesh{}

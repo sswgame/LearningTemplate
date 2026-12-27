@@ -1,0 +1,22 @@
+<TranslationTable culture="ko">
+	<entries>
+		<entry key="EdLeaderboard.Achievements" text="업적" sourceHash="bd007d9e47e04731" />
+		<entry key="EdLeaderboard.AddAchievement" text="업적 더하기" sourceHash="b5fe69e79af3961b" />
+		<entry key="EdLeaderboard.AddBoard" text="보드 더하기" sourceHash="dc8394803cb7ba64" />
+		<entry key="EdLeaderboard.AddReward" text="보상 구간 더하기" sourceHash="6b00c599d44940d5" />
+		<entry key="EdLeaderboard.AddSeason" text="시즌 더하기" sourceHash="8f3ddde51d386251" />
+		<entry key="EdLeaderboard.Boards" text="보드" sourceHash="dd993c0758fd2048" />
+		<entry key="EdLeaderboard.NoFileHint"
+		       text="Open... 으로 순위표 카탈로그(*.leaderboards.xml)를 열면 보드를 고칠 수 있습니다."
+		       sourceHash="fe5f98faeb39a1b6" />
+		<entry key="EdLeaderboard.NoSeasonHint"
+		       text="reset 을 Season 으로 두면 시즌과 보상을 정할 수 있습니다."
+		       sourceHash="23bce3f90555f6c7" />
+		<entry key="EdLeaderboard.PickItemHint"
+		       text="목록에서 보드나 업적을 고르세요."
+		       sourceHash="581e106a6220df3d" />
+		<entry key="EdLeaderboard.RewardRank" text="보상 순위" sourceHash="a1d6e2591ac36efd" />
+		<entry key="EdLeaderboard.Season" text="시즌" sourceHash="67cda8f167d85ed8" />
+		<entry key="EdLeaderboard.Seasons" text="시즌" sourceHash="3ad4bd3374a8dc91" />
+	</entries>
+</TranslationTable>

@@ -6,14 +6,14 @@
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
 
-#include "Engine/Data/Serialization/Serializer/Archive.h"
+#include "Engine/World/Object/Component/ComponentStateCodec.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 #include "Engine/World/Object/GameObject/GameObjectManagerResolve.inl"
 #include "Engine/World/Object/GameObject/Tick/TickContext.h"
 
 #include "Game/Framework/Runtime/Base/Condition/GameFlags.h"
-#include "Game/Framework/Runtime/Base/Save/StatefulComponentRegistrar.h"
+#include "Game/Framework/Runtime/Base/Save/StatefulComponentAutoRegister.h"
 #include "Game/Framework/Runtime/Base/Trigger/GameplayAuthority.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/CharacterEquipmentComponent.h"
 #include "Game/Framework/Runtime/Gameplay/GameState/GameStateComponent.h"
@@ -28,7 +28,7 @@ namespace sw
 {
     namespace
     {
-        const StatefulComponentRegistrar<PartyComponent> s_partyStateRegistration{ "PartyComponent" };
+        const StatefulComponentAutoRegister<PartyComponent> s_partyStateRegistration{ "PartyComponent" };
 
         struct PartyComponentInternal
         {
@@ -46,16 +46,12 @@ namespace sw
                 TComponent* const pPart = body.getComponent<TComponent>();
                 if ( pPart == nullptr || bytes.empty() )
                     return;
-                Archive archive( bytes.data(), bytes.size() );
-                if ( StateIO::readInPlaceOrRevert( *pPart, archive ) == false )
-                    SW_LOG_ERROR_ID( "Party.MemberStateRefused", "'%#' 에 받아 둔 상태를 입히지 못했습니다", body.getName().c_str() );
+                // 새 몸은 아직 시작 전일 수 있다. 세이브 복원과 같은 입구라야 늦은 적용(`DeferredStateRestore`)을 탄다
+                ComponentStateCodec::restoreComponent( *pPart, vector<uint8>( bytes ) );
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     PartyComponent::PartyComponent( GameObject& owner )
         : Component{ owner }
     {
@@ -78,9 +74,14 @@ namespace sw
 
     bool PartyComponent::isCoopReady( const hashed_string& id ) const
     {
-        const PartyMemberDef* pDef      = findDefinition( id );
-        const size_t          ruleIndex = pDef != nullptr ? static_cast<size_t>( pDef - _listDefinition.data() ) : _listRule.size();
-        return ruleIndex < _listRule.size() && _listRule[ruleIndex]._bValid && evaluateRule( _listRule[ruleIndex]._coopCondition );
+        const CompiledRule* const pRule = findRule( id );
+        return pRule != nullptr && pRule->_bValid && evaluateRule( pRule->_coopCondition );
+    }
+
+    const PartyComponent::CompiledRule* PartyComponent::findRule( const hashed_string& id ) const
+    {
+        const PartyMemberDef* const pDef = findDefinition( id );
+        return pDef != nullptr ? VectorUtil::findAt( _listRule, static_cast<int32>( pDef - _listDefinition.data() ) ) : nullptr;
     }
 
     void PartyComponent::onTick( TickContext& context )
@@ -100,7 +101,7 @@ namespace sw
                 {
                     const GameStateComponent* pState = GameStateComponent::findOpen( self.findManager() );
                     if ( pState != nullptr )
-                        self.shareDay( pState->getClock().getDay() );
+                        self.recordSharedActivity( pState->getClock().getDay() );
                 } );
             }
         }
@@ -123,8 +124,8 @@ namespace sw
         }
         if ( findMember( id ) != nullptr )
             return PartyResult::AlreadyMember;
-        const size_t ruleIndex = static_cast<size_t>( pDef - _listDefinition.data() );
-        const bool   bAllowed  = ruleIndex < _listRule.size() && _listRule[ruleIndex]._bValid && evaluateRule( _listRule[ruleIndex]._recruitCondition );
+        const CompiledRule* const pRule    = findRule( id );
+        const bool                bAllowed = pRule != nullptr && pRule->_bValid && evaluateRule( pRule->_recruitCondition );
         if ( bAllowed == false )
             return PartyResult::ConditionFailed;
         if ( pDef->_recruitQuest.empty() == false )
@@ -141,7 +142,7 @@ namespace sw
             }
         }
         // 들자마자 나가는 일원은 받지 않는다(영입 · 이탈 조건이 겹치는 데이터)
-        const ConditionExpr& leave = _listRule[ruleIndex]._leaveCondition;
+        const ConditionExpr& leave = pRule->_leaveCondition;
         if ( leave.isEmpty() == false && evaluateRule( leave ) )
             return PartyResult::ConditionFailed;
         PartyMember member;
@@ -212,12 +213,32 @@ namespace sw
     {
         if ( _listMember.empty() )
             return;
-        const uint32     next  = ( static_cast<uint32>( _listMember.front()._order ) + 1u ) % static_cast<uint32>( PartyOrder::Count );
-        const PartyOrder order = static_cast<PartyOrder>( next );
+        const PartyOrder order = computeNextPartyOrder( _listMember.front()._order );
         for ( PartyMember& member : _listMember )
         {
-            member._order   = order;
-            member._bPosted = false;
+            member._order        = order;
+            member._bPosted      = false;
+            member._attackTarget = GameObjectHandle{};
+        }
+    }
+
+    void PartyComponent::orderAttack( const GameObjectHandle& target )
+    {
+        for ( PartyMember& member : _listMember )
+        {
+            member._order        = PartyOrder::Attack;
+            member._bPosted      = false;
+            member._attackTarget = target;
+        }
+    }
+
+    void PartyComponent::orderFollow()
+    {
+        for ( PartyMember& member : _listMember )
+        {
+            member._order        = PartyOrder::Follow;
+            member._bPosted      = false;
+            member._attackTarget = GameObjectHandle{};
         }
     }
 
@@ -226,9 +247,9 @@ namespace sw
         PartyMember* const pMember = findMutableMember( id );
         if ( pMember == nullptr )
             return false;
-        const uint32 next = ( static_cast<uint32>( pMember->_order ) + 1u ) % static_cast<uint32>( PartyOrder::Count );
-        pMember->_order   = static_cast<PartyOrder>( next );
-        pMember->_bPosted = false;
+        pMember->_order        = computeNextPartyOrder( pMember->_order );
+        pMember->_bPosted      = false;
+        pMember->_attackTarget = GameObjectHandle{};
         return true;
     }
 
@@ -238,9 +259,10 @@ namespace sw
         {
             if ( id.empty() == false && member._id != id )
                 continue;
-            member._order   = PartyOrder::Wait;
-            member._bPosted = true;
-            member._post    = point;
+            member._order        = PartyOrder::Wait;
+            member._bPosted      = true;
+            member._post         = point;
+            member._attackTarget = GameObjectHandle{};
         }
     }
 
@@ -330,7 +352,7 @@ namespace sw
     bool PartyComponent::hasAuthority() const
     {
         const GameObjectManager* const pManager = findManager();
-        return pManager == nullptr || GameplayAuthorityRule::hasAuthority( GameplayAuthority::Server, *pManager );
+        return pManager == nullptr || GameplayAuthorityInfo::hasAuthority( GameplayAuthority::Server, *pManager );
     }
 
     bool PartyComponent::isMemberActive( const hashed_string& id ) const
@@ -370,12 +392,12 @@ namespace sw
         return leftCount;
     }
 
-    void PartyComponent::shareDay( int32 day )
+    void PartyComponent::recordSharedActivity( int32 day )
     {
         ReputationComponent* pReputation = getOwner().getComponent<ReputationComponent>();
         if ( pReputation == nullptr || pReputation->isOpen() == false )
             return;
-        static const hashed_string s_together{ "together" };
+        static const hashed_string s_together{ BondRules::kTogetherActivity };
         for ( const PartyMember& member : _listMember )
         {
             if ( member._bActive )
@@ -385,11 +407,10 @@ namespace sw
 
     bool PartyComponent::isLeaving( const PartyMember& member ) const
     {
-        const PartyMemberDef* pDef      = findDefinition( member._id );
-        const size_t          ruleIndex = pDef != nullptr ? static_cast<size_t>( pDef - _listDefinition.data() ) : _listRule.size();
-        if ( ruleIndex >= _listRule.size() )
+        const CompiledRule* const pRule = findRule( member._id );
+        if ( pRule == nullptr )
             return false;
-        const ConditionExpr& leave = _listRule[ruleIndex]._leaveCondition;
+        const ConditionExpr& leave = pRule->_leaveCondition;
         return leave.isEmpty() == false && evaluateRule( leave );
     }
 
@@ -449,6 +470,16 @@ namespace sw
     void PartyComponent::serializeState( StateIO& io )
     {
         io.reflected( *this );
+        const GameObjectManager* const pManager = findManager();
+        for ( PartyMember& member : _listMember )
+        {
+            uint64 targetID = member._attackTarget.objectID();
+            io.objectID( targetID );
+            if ( io.isWriting() )
+                continue;
+            const GameObject* const pTarget = pManager != nullptr ? pManager->findGameObjectByID( targetID ) : nullptr;
+            member._attackTarget            = pTarget != nullptr ? pTarget->getHandle() : GameObjectHandle{}; // 사라진 대상은 지목 없는 공격이다
+        }
         io.end();
     }
 } // namespace sw

@@ -12,14 +12,16 @@
 #include "Engine/World/Object/GameObject/Tick/TickContext.h"
 
 #include "Game/Framework/Runtime/Character/Control/Pawn/PawnComponent.h"
-#include "Game/Framework/Runtime/Gameplay/Survival/Component/ThreatComponent.h"
+#include "Game/Framework/Runtime/Gameplay/Progression/CharacterGrowthComponent.h"
+#include "Game/Framework/Runtime/Gameplay/Survival/Component/BodyPartAimComponent.h"
+#include "Game/Framework/Runtime/Gameplay/Survival/Component/InfectedComponent.h"
 #include "Game/Framework/Runtime/World/Query/ScenePhysicsRaycastQuery.h"
 
 namespace sw
 {
     namespace
     {
-        struct SurvivorMeleeInternal
+        struct SurvivorMeleeComponentInternal
         {
             static constexpr float32 kHandHeight = 0.8f; ///< 시선을 쏘는 높이(발 자리에서, m) — 바닥에 걸리지 않게
 
@@ -36,9 +38,8 @@ namespace sw
                 float32      nearest  = reach;
                 for ( auto* pThreat : listThreat )
                 {
-                    const SceneComponent* pOther    = pThreat->getOwner().getPrimarySceneComponent();
-                    const bool            bHarmless = pThreat->isDead() || pThreat->isDormant();
-                    if ( pOther == nullptr || bHarmless )
+                    const SceneComponent* pOther = pThreat->getOwner().getPrimarySceneComponent();
+                    if ( pOther == nullptr || pThreat->isHarmless() )
                         continue;
                     const float32 distance = float3::getHorizontalDistance( position, pOther->getWorldPosition() );
                     if ( distance > nearest )
@@ -63,6 +64,8 @@ namespace sw
         Component::onBeginPlay();
         _strikeIndex = PawnComponent::findOwnerButton( *this, _strikeButton );
         _kickIndex   = PawnComponent::findOwnerButton( *this, _kickButton );
+        if ( CharacterGrowthComponent* const pGrowth = getOwner().getComponent<CharacterGrowthComponent>() )
+            (void)pGrowth->validateSkillStatNames( SurvivorMeleeStat::kArrName ); // 틀린 이름은 오류 로그로 남고, 그 특전만 듣지 않는다
     }
 
     void SurvivorMeleeComponent::onTick( TickContext& context )
@@ -89,13 +92,26 @@ namespace sw
     {
         if ( _cooldownLeft > 0.0f )
             return false;
-        ThreatComponent* pTarget = SurvivorMeleeInternal::findTarget( manager, getOwner(), _reach, manager.getComponentRegistry().getAll<ThreatComponent>() );
+        InfectedComponent* pTarget = SurvivorMeleeComponentInternal::findTarget( manager, getOwner(), _reach, manager.getComponentRegistry().getAll<InfectedComponent>() );
         if ( pTarget == nullptr )
             return false;
-        _cooldownLeft = _cooldown.toSecondsFloat32();
-        pTarget->damage( manager, bKick ? 0.0f : _damage, bKick ? _legDamage : 0.0f );
+        _cooldownLeft                           = _cooldown.toSecondsFloat32();
+        CharacterGrowthComponent* const pGrowth = getOwner().getComponent<CharacterGrowthComponent>();
+        StatBlock                       perks;
+        if ( pGrowth != nullptr )
+            pGrowth->computeSkillStats( perks );
+        float32               bodyDamage = bKick ? 0.0f : _damage + perks.getValue( SurvivorMeleeStat::kStrikeDamage );
+        float32               legDamage  = bKick ? _legDamage + perks.getValue( SurvivorMeleeStat::kKickDamage ) : 0.0f;
+        BodyPartAimComponent* pAim       = getOwner().getComponent<BodyPartAimComponent>();
+        if ( pAim != nullptr )
+            (void)pAim->consumeAim( bodyDamage + legDamage, bodyDamage, legDamage ); // 겨누지 않으면 버튼의 값 그대로다
+        pTarget->damage( manager, bodyDamage, legDamage );
         if ( pTarget->isDead() )
+        {
             ++_killCount;
+            if ( pGrowth != nullptr && _killExperience > 0 )
+                (void)pGrowth->addExperience( _killExperience ); // 오른 레벨 수는 쓰지 않는다
+        }
         return true;
     }
 
@@ -104,6 +120,6 @@ namespace sw
         const GameObjectManager* pManager = findManager();
         if ( pManager == nullptr || _cooldownLeft > 0.0f )
             return false;
-        return SurvivorMeleeInternal::findTarget( *pManager, getOwner(), _reach, pManager->getComponentRegistry().getAll<ThreatComponent>() ) != nullptr;
+        return SurvivorMeleeComponentInternal::findTarget( *pManager, getOwner(), _reach, pManager->getComponentRegistry().getAll<InfectedComponent>() ) != nullptr;
     }
 } // namespace sw

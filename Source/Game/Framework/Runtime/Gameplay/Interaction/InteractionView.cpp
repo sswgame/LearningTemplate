@@ -12,7 +12,7 @@ namespace sw
 {
     namespace
     {
-        struct InteractionSelectorInternal
+        struct InteractionViewInternal
         {
             static constexpr float32 kMinLengthSq = 1.0e-10f;
 
@@ -35,13 +35,10 @@ namespace sw
             static float3 flatten( const float3& value, InteractionSpace space ) { return space == InteractionSpace::Space2D ? float3{ value._x, value._y, 0.0f } : value; }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     bool InteractionView::isInReach( const InteractionView& viewer, const InteractionCandidate& candidate, float32& outDistance )
     {
-        using Internal      = InteractionSelectorInternal;
+        using Internal      = InteractionViewInternal;
         const float3 offset = Internal::flatten( candidate._position - viewer._position, viewer._space );
         outDistance         = offset.getLength();
         if ( outDistance > candidate._maxDistance )
@@ -51,13 +48,13 @@ namespace sw
         const float3 forward = Internal::flatten( viewer._forward, viewer._space );
         if ( forward.getLengthSquared() <= Internal::kMinLengthSq )
             return true;
-        const float32 cosine = forward.normalize().dot( offset / outDistance );
+        const float32 cosine = forward.normalized().dot( offset / outDistance );
         return cosine >= MathUtil::cos( candidate._maxAngle );
     }
 
     optional<int32> InteractionView::selectBest( const InteractionView& viewer, const vector<InteractionCandidate>& listCandidate, const GameObjectManager* pLineOfSightScene )
     {
-        using Internal = InteractionSelectorInternal;
+        using Internal = InteractionViewInternal;
         // 플레이어의 상호작용 고르기는 프레임마다 돈다 — 닿는 후보는 몇 개라 인라인 버퍼에 든다(넘치면 힙으로 간다).
         static constexpr size_t                                           kInlineReachableCount = 16;
         small_vector<Internal::ReachableCandidate, kInlineReachableCount> listReachable;
@@ -78,7 +75,7 @@ namespace sw
         {
             const InteractionCandidate& candidate = listCandidate[static_cast<size_t>( reachable._index )];
             const bool                  bVisible  = pLineOfSightScene == nullptr || candidate._bRequiresLineOfSight == SW_FALSE ||
-                                  ScenePhysicsRaycastQuery{ *pLineOfSightScene }.hasLineOfSight( viewer._position, candidate._position, viewer._objectID, candidate._objectID );
+                                                    ScenePhysicsRaycastQuery{ *pLineOfSightScene }.hasLineOfSight( viewer._position, candidate._position, viewer._objectID, candidate._objectID );
             if ( bVisible )
                 return reachable._index;
         }

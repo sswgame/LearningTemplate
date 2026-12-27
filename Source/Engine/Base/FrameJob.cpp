@@ -10,7 +10,7 @@ namespace sw
 {
     struct FrameJob::State
     {
-        TaskStageHandle _stage{};
+        TaskGroupHandle _stage{};
     };
 
     FrameJob::FrameJob( const utf8* pName )
@@ -35,7 +35,7 @@ namespace sw
             TaskHandle     task        = taskManager.emplaceTask( _pName, body );
             if ( task.isValid() )
             {
-                taskManager.addToStage( _state->_stage, task, _pName );
+                taskManager.addToTaskGroup( _state->_stage, task, _pName );
                 _bOnWorkers = SW_TRUE;
                 task.submit();
                 return;
@@ -53,7 +53,7 @@ namespace sw
             TaskHandle     task        = taskManager.emplaceParallelBlock( 0, count, body );
             if ( task.isValid() )
             {
-                taskManager.addToStage( _state->_stage, task, _pName );
+                taskManager.addToTaskGroup( _state->_stage, task, _pName );
                 _bOnWorkers = SW_TRUE;
                 task.submit();
                 return;
@@ -67,8 +67,8 @@ namespace sw
         if ( _bOnWorkers == SW_FALSE )
             return;
         // 기다리는 동안 메인 스레드 태스크가 돌아 다시 들어올 수 있다 — 스테이지 참조를 하나 들고 기다린다.
-        const TaskStageHandle stage = _state->_stage;
-        engine::getSubsystem<TaskSubsystem>().joinStage( stage, _pName );
+        const TaskGroupHandle stage = _state->_stage;
+        engine::getSubsystem<TaskSubsystem>().joinTaskGroup( stage, _pName );
         _bOnWorkers = SW_FALSE;
     }
 

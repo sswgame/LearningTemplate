@@ -9,7 +9,6 @@
 #include "Engine/Data/Content/AssetTypeRegistry.h"
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
 #include "Engine/Data/Serialization/XML/XMLFields.h"
-#include "Engine/Data/Serialization/XML/XMLReadUtil.h"
 #include "Engine/System/Module/ModuleSharedAssetCache.h"
 
 #include "Game/Framework/Runtime/Base/GameData/XMLCatalogElement.h"
@@ -24,16 +23,23 @@ namespace sw
     {
         struct ScheduleCatalogInternal
         {
-            /** @brief 시각 속성을 분으로 읽는다. 속성이 없거나 깨졌으면(깨진 경우 @p inoutbValid 를 내린다) 값이 없다. 없을 때의 값은 호출부가 정한다. */
-            [[nodiscard]] static optional<int32> readClock( const XMLNode& node, const utf8* pName, ValidationContext& context, string_view ownerName, bool& inoutbValid )
+            /** @brief 다른 칸 구조체가 검사한 원소를 다시 읽을 때 넘기는 이름입니다. */
+            static bool acceptAnyName( const utf8* ) { return true; }
+
+            /**
+             * @brief 시각 칸 @p text(@p def 의 PROPERTY)를 분으로 바꾼다. 적지 않았거나 깨졌으면(깨진 경우 @p inoutbValid 를 내린다) 값이 없다.
+             *        없을 때의 값은 호출부가 정한다.
+             */
+            template <typename TDef>
+            [[nodiscard]] static optional<int32> readClock( const TDef& def, const optional<string>& text, ValidationContext& context, string_view ownerName, bool& inoutbValid )
             {
-                const utf8* pText = node.findAttribute( pName );
-                if ( pText == nullptr )
+                if ( text.has_value() == false )
                     return nullopt;
                 int32 minutes = 0;
-                if ( ScheduleCatalog::parseClockMinutes( pText, minutes ) )
+                if ( ScheduleCatalog::parseClockMinutes( *text, minutes ) )
                     return minutes;
-                context.addWarning( "Schedule.TimeInvalid", "'%#' has an invalid %# time '%#' (expected H:MM in 0:00..24:00)", ownerName, pName, pText );
+                context.addWarning( "Schedule.TimeInvalid", "'%#' has an invalid %# time '%#' (expected H:MM in 0:00..24:00)", ownerName,
+                                    XMLFields::getFieldAttributeName( def, text ).c_str(), text->c_str() );
                 inoutbValid = false;
                 return nullopt;
             }
@@ -63,10 +69,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     ScheduleLocation SchedulePlaceDef::getLocation() const
     {
         return ScheduleLocation{ _position, _area };
@@ -172,16 +175,20 @@ namespace sw
             ScheduleCatalog&     _catalog;
             const XMLSourceText& _source; ///< 루틴 · 블록 아래 표가 루트의 원문으로 줄을 센다
 
-            static const utf8* findID( const XMLNode& node ) { return node.getAttributeText( "id" ).data(); }
+            static string findID( const XMLNode& node )
+            {
+                ValidationContext discarded;
+                return XMLFields::readProperties<ScheduleElementIDParams>( node, discarded, &ScheduleCatalogInternal::acceptAnyName )._value._id;
+            }
 
             bool loadCalendar( const XMLNode& node, ValidationContext& context ) { return _catalog.loadCalendar( node, context ); }
-            bool loadPlace( const XMLNode& node, ValidationContext& context ) { return _catalog.loadPlace( node, context, findID( node ) ); }
-            bool loadSpot( const XMLNode& node, ValidationContext& context ) { return _catalog.loadSpot( node, context, findID( node ) ); }
-            bool loadInterrupt( const XMLNode& node, ValidationContext& context ) { return _catalog.loadInterrupt( node, context, findID( node ) ); }
-            bool loadAppointment( const XMLNode& node, ValidationContext& context ) { return _catalog.loadAppointment( node, context, findID( node ) ); }
-            bool loadArchetype( const XMLNode& node, ValidationContext& context ) { return _catalog.loadArchetype( node, _source, context, findID( node ) ); }
-            bool loadNPC( const XMLNode& node, ValidationContext& context ) { return _catalog.loadNPC( node, _source, context, findID( node ) ); }
-            bool loadEvent( const XMLNode& node, ValidationContext& context ) { return _catalog.loadEvent( node, _source, context, findID( node ) ); }
+            bool loadPlace( const XMLNode& node, ValidationContext& context ) { return _catalog.loadPlace( node, context, findID( node ).c_str() ); }
+            bool loadSpot( const XMLNode& node, ValidationContext& context ) { return _catalog.loadSpot( node, context, findID( node ).c_str() ); }
+            bool loadInterrupt( const XMLNode& node, ValidationContext& context ) { return _catalog.loadInterrupt( node, context, findID( node ).c_str() ); }
+            bool loadAppointment( const XMLNode& node, ValidationContext& context ) { return _catalog.loadAppointment( node, context, findID( node ).c_str() ); }
+            bool loadArchetype( const XMLNode& node, ValidationContext& context ) { return _catalog.loadArchetype( node, _source, context, findID( node ).c_str() ); }
+            bool loadNPC( const XMLNode& node, ValidationContext& context ) { return _catalog.loadNPC( node, _source, context, findID( node ).c_str() ); }
+            bool loadEvent( const XMLNode& node, ValidationContext& context ) { return _catalog.loadEvent( node, _source, context, findID( node ).c_str() ); }
         };
         // 가리켜지는 것을 먼저 읽어 파일 안 순서와 상관없이 이름을 검사한다 — 달력 · 장소 · 자리 · 끼어들기 → 약속 → 묶음 → NPC · 행사.
         using Element                          = XMLCatalogElement<ScheduleElementReader>;
@@ -248,11 +255,10 @@ namespace sw
 
     bool ScheduleCatalog::loadAppointment( const XMLNode& node, ValidationContext& context, const utf8* pID )
     {
-        using Internal = ScheduleCatalogInternal;
-        // 시각(H:MM)과 조건 속성은 손으로 읽는다.
-        auto [appointment, bValid] = XMLFields::readProperties<ScheduleAppointmentDef>( node, context, &ScheduleCondition::isConditionAttribute );
-        appointment._startMinute   = Internal::readClock( node, "start", context, pID, bValid ).value_or( -1 );
-        appointment._endMinute     = Internal::readClock( node, "end", context, pID, bValid ).value_or( -1 );
+        using Internal             = ScheduleCatalogInternal;
+        auto [appointment, bValid] = XMLFields::readProperties<ScheduleAppointmentDef>( node, context, &XMLFields::isFieldName<ScheduleConditionParams> );
+        appointment._startMinute   = Internal::readClock( appointment, appointment._startText, context, pID, bValid ).value_or( -1 );
+        appointment._endMinute     = Internal::readClock( appointment, appointment._endText, context, pID, bValid ).value_or( -1 );
         bValid                     = appointment._condition.load( node, _conditionSchema, context, pID ) && bValid;
         const bool bBadSpan        = appointment._startMinute < 0 || appointment._endMinute <= appointment._startMinute;
         if ( bValid && bBadSpan )
@@ -345,7 +351,7 @@ namespace sw
 
     bool ScheduleCatalog::loadEvent( const XMLNode& node, const XMLSourceText& source, ValidationContext& context, const utf8* pID )
     {
-        auto [event, bValid] = XMLFields::readProperties<ScheduleEventDef>( node, context, &ScheduleCondition::isConditionAttribute );
+        auto [event, bValid] = XMLFields::readProperties<ScheduleEventDef>( node, context, &XMLFields::isFieldName<ScheduleConditionParams> );
         bValid               = event._condition.load( node, _conditionSchema, context, pID ) && bValid;
         if ( bValid == false )
         {
@@ -359,7 +365,7 @@ namespace sw
 
     PropertyReadResult<ScheduleRoutineDef> ScheduleCatalog::readRoutine( const XMLNode& node, const XMLSourceText& source, ValidationContext& context, string_view ownerName ) const
     {
-        PropertyReadResult<ScheduleRoutineDef> read    = XMLFields::readProperties<ScheduleRoutineDef>( node, context, &ScheduleCondition::isConditionAttribute );
+        PropertyReadResult<ScheduleRoutineDef> read    = XMLFields::readProperties<ScheduleRoutineDef>( node, context, &XMLFields::isFieldName<ScheduleConditionParams> );
         ScheduleRoutineDef&                    routine = read._value;
         if ( routine._id.empty() )
         {
@@ -396,19 +402,14 @@ namespace sw
     {
         using Internal   = ScheduleCatalogInternal;
         outTailEndMinute = -1;
-        // 시각은 시계 표기이고 자정 넘김은 칸이 아니라 시각을 고치는 표시다.
-        auto [blockDef, bPropertiesValid] = XMLFields::readProperties<ScheduleBlockDef>( node, context, &ScheduleCondition::isConditionAttribute );
+        // 시각은 시계 표기이고 자정 넘김은 칸이 아니라 시각을 고치는 표시다. 이 칸의 판정은 문맥에 적고 칸을 다 본 자리에서 낸다.
+        auto [blockDef, bPropertiesValid] = XMLFields::readProperties<ScheduleBlockDef>( node, context, &XMLFields::isFieldName<ScheduleConditionParams> );
         outBlock                          = std::move( blockDef );
         bPropertiesValid                  = outBlock._condition.load( node, _conditionSchema, context, ownerName ) && bPropertiesValid;
-        const utf8* const pOnStart        = node.findAttribute( "onStart" );
-        if ( pOnStart != nullptr )
-            bPropertiesValid = GameActionCall::compileText( pOnStart, context.getSourceLabel(), outBlock._onStart ) && bPropertiesValid;
-        const utf8* const pOnEnd = node.findAttribute( "onEnd" );
-        if ( pOnEnd != nullptr )
-            bPropertiesValid = GameActionCall::compileText( pOnEnd, context.getSourceLabel(), outBlock._onEnd ) && bPropertiesValid;
-        // 이 칸의 판정은 문맥에 적고 칸을 다 본 자리에서 낸다.
-        bool bOvernight  = false;
-        bPropertiesValid = XMLReadUtil::readAttribute( node, "overnight", Requirement::Optional, context, bOvernight ) && bPropertiesValid;
+        if ( outBlock._onStartText.has_value() )
+            bPropertiesValid = GameActionCall::compileText( *outBlock._onStartText, context.getSourceLabel(), outBlock._onStart ) && bPropertiesValid;
+        if ( outBlock._onEndText.has_value() )
+            bPropertiesValid = GameActionCall::compileText( *outBlock._onEndText, context.getSourceLabel(), outBlock._onEnd ) && bPropertiesValid;
         if ( bPropertiesValid == false )
         {
             context.addError( "ScheduleCatalog.BlockInvalidFieldsSkipped", "'%#' has a block with invalid fields - skipped", ownerName );
@@ -453,7 +454,7 @@ namespace sw
                 const ScheduleAppointmentDef* pAppointment = findAppointment( outBlock._appointment );
                 if ( pAppointment == nullptr )
                     return false; // 모르는 약속은 참조 표가 남기고 로드를 실패시킨다(빈 약속은 Required 가 아니라 여기서 빠진다)
-                if ( node.findAttribute( "start" ) != nullptr || node.findAttribute( "end" ) != nullptr )
+                if ( outBlock._startText.has_value() || outBlock._endText.has_value() )
                     context.addWarning( "ScheduleCatalog.BlockOwnStartEnd", "'%#' has a %# block with its own start/end - the appointment's time is used", ownerName, outBlock._activity.c_str() );
                 outBlock._startMinute = pAppointment->_startMinute;
                 outBlock._endMinute   = pAppointment->_endMinute;
@@ -465,11 +466,11 @@ namespace sw
                 break;
             }
         }
-        outBlock._startMinute = Internal::readClock( node, "start", context, ownerName, bValid ).value_or( -1 );
-        outBlock._endMinute   = Internal::readClock( node, "end", context, ownerName, bValid ).value_or( -1 );
+        outBlock._startMinute = Internal::readClock( outBlock, outBlock._startText, context, ownerName, bValid ).value_or( -1 );
+        outBlock._endMinute   = Internal::readClock( outBlock, outBlock._endText, context, ownerName, bValid ).value_or( -1 );
         // `overnight="true"` 인 칸은 끝이 시작보다 이른 것이 정상이다(22:00–6:00, 자정을 넘는다). 끝이 0:00 이면 24:00 으로 읽는다.
         // 표시가 없는 칸의 start ≥ end 는 실수라서 아래에서 경고하고 뺀다.
-        const bool bWrapsMidnight = bValid && bOvernight && outBlock._startMinute > 0 && 0 <= outBlock._endMinute &&
+        const bool bWrapsMidnight = bValid && outBlock._bOvernight && outBlock._startMinute > 0 && 0 <= outBlock._endMinute &&
                                     outBlock._endMinute < outBlock._startMinute;
         if ( bWrapsMidnight )
         {
@@ -589,18 +590,16 @@ namespace sw
         bool                            bKnown   = true;
         ScheduleCatalogInternal::visitBlocks( root, [&]( const XMLNode& block )
         {
-            const string_view activity = block.getAttributeText( "activity" );
+            ValidationContext discarded;
+            const string      activity = XMLFields::readProperties<ScheduleBlockActivityParams>( block, discarded, &ScheduleCatalogInternal::acceptAnyName )._value._activity;
             if ( activity.empty() == false && registry.findActivity( hashed_string( activity ) ) != nullptr )
                 return;
-            context.addError( "Schedule.BlockActivityUnknown", "a <Block> names an unknown activity '%#' - the catalog does not load", activity );
+            context.addError( "Schedule.BlockActivityUnknown", "a <Block> names an unknown activity '%#' - the catalog does not load", activity.c_str() );
             bKnown = false;
         } );
         return bKnown;
     }
-} // namespace sw
 
-namespace sw
-{
     /** @brief `ScheduleCatalog` 의 데이터 파일 종류입니다(스키마 테스트와 카탈로그 편집기가 이 줄로 어떤 파일을 어떻게 읽는지 압니다). */
     SW_MODULE_SHARED_ASSET_CACHE( Schedules, ScheduleCatalog, SW_GAME_API, ScheduleCatalog::kAssetType.withLoader( AssetTypeLoader::of<ScheduleCatalog>( MemoryTag::Game ) ) );
 } // namespace sw

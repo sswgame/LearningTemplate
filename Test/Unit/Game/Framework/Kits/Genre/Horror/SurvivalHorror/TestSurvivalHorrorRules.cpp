@@ -2,6 +2,7 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Math/DeterministicRandom32.h"
+#include "Core/Math/MathUtil.h"
 
 #include "Engine/Data/Serialization/Serializer/Archive.h"
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
@@ -11,7 +12,7 @@
 #include "Game/Framework/Kits/Genre/Horror/SurvivalHorror/SurvivalHorrorCatalog.h"
 #include "Game/Framework/Kits/Genre/Horror/SurvivalHorror/SurvivalHorrorEncounter.h"
 #include "Game/Framework/Kits/Genre/Horror/SurvivalHorror/SurvivalHorrorSession.h"
-#include "Game/Framework/Kits/Genre/Horror/SurvivalHorror/SurvivalHorrorStage.h"
+#include "Game/Framework/Kits/Genre/Horror/SurvivalHorror/SurvivalHorrorMapLayout.h"
 #include "Game/Framework/Runtime/Base/Condition/GameFlags.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/GridInventory.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Inventory.h"
@@ -59,7 +60,7 @@ namespace
   </Sequence>
   <Document id="diary" title="Diary" clues="knife,gloves"/>
   <Document id="note"/>
-  <Deduction id="culprit" answer="butler" links="knife-gloves" flag="solved" wrongSanity="15"/>
+  <Deduction id="culprit" answer="butler" links="knife:gloves" flag="solved" wrongSanity="15"/>
 </SurvivalHorrorCatalog>)";
 
     /** @brief 규칙 줄 @p rulesXML 과 나머지(`kSurvivalHorrorBodyXML`)로 카탈로그 글을 만듭니다. 규칙은 카탈로그를 읽을 때만 들어오므로 바꾼 규칙은 `<Rules>` 로 써서 새 카탈로그로 읽는다. */
@@ -89,7 +90,7 @@ namespace
     constexpr const utf8* kSurvivalHorrorGraphXML = R"(<AreaGraph><Area id="hall"/><Area id="cellar"/><Area id="attic"/>
   <Link from="hall" to="cellar" requires="redOpen"/></AreaGraph>)";
 
-    constexpr float32 kHorrorTolerance = 1.0e-3f;
+    constexpr float32 kHorrorTolerance = MathUtil::kCoarseEpsilon;
 
     // SurvivalHorrorSession · SurvivalHorrorEncounter 의 PROPERTY( RuntimeState ) 칸 이름
     constexpr const utf8* kClueBoardField             = "_clueBoard";
@@ -105,6 +106,12 @@ namespace
     }
     const NeedSet& readNeeds( const SurvivalHorrorSession& session ) { return test::ReflectedFieldRead::readReference<NeedSet>( session, kNeedsField ); }
     int32 readWrongDeductionCount( const SurvivalHorrorSession& session ) { return test::ReflectedFieldRead::read<int32>( session, kWrongDeductionCountField ); }
+    /** @brief 세이브 쓰기를 대신해 @p bWritten 을 답합니다. */
+    SurvivalHorrorSession::WriteSaveFunction makeWriteSave( bool bWritten )
+    {
+        return SW_DELEGATE_LAMBDA( SurvivalHorrorSession::WriteSaveFunction, [bWritten]()
+        { return bWritten; } );
+    }
     int32 getSaveCount( const SurvivalHorrorSession& session ) { return test::ReflectedFieldRead::read<int32>( session, kSaveCountField ); }
     int32 readMonsterToughness( const SurvivalHorrorEncounter& encounter ) { return test::ReflectedFieldRead::read<int32>( encounter, kMonsterToughnessField ); }
     const vector<SurvivalHorrorInvestigator>& readInvestigators( const SurvivalHorrorEncounter& encounter )
@@ -119,7 +126,7 @@ namespace
         vector<hashed_string>                   _listDocument{};
         vector<hashed_string>                   _listClue{};
         vector<hashed_string>                   _listSolved{};
-        vector<std::pair<hashed_string, int32>> _listDial{};
+        vector<pair<hashed_string, int32>> _listDial{};
         vector<hashed_string>                   _listSequence{}; ///< 순서 퍼즐 id 마다 지금 세션의 bells 회로 상태를 싣는다
         vector<ClueLink>                        _listLink{};
         hashed_string                           _area{ "hall" };
@@ -143,10 +150,10 @@ namespace
             sw::StateBytesTestUtil::appendBody( outArchive, gauge );
         }
 
-        static void writeCounts( Archive& outArchive, const vector<std::pair<hashed_string, int32>>& listEntry )
+        static void writeCounts( Archive& outArchive, const vector<pair<hashed_string, int32>>& listEntry )
         {
             outArchive << static_cast<uint32>( listEntry.size() );
-            for ( const std::pair<hashed_string, int32>& entry : listEntry )
+            for ( const pair<hashed_string, int32>& entry : listEntry )
             {
                 StateIO::writeName( outArchive, entry.first );
                 outArchive << entry.second;
@@ -361,12 +368,12 @@ SW_TEST_CASE( SurvivalHorrorTest, CatalogReadsEveryElement )
     SW_REQUIRE_EQUAL( size_t{ 1 }, catalog.findDeduction( "culprit" )->_listRequiredLink.size() );
     SW_EXPECT_TRUE( catalog.findDeduction( "culprit" )->_listRequiredLink[0].isSame( "gloves", "knife" ) );
 
-    const RecipeDef* pRecipe = catalog.findCombine( "calm", "ammo" );
+    const RecipeDef* pRecipe = catalog.findRecipe( "calm", "ammo" );
     SW_REQUIRE_TRUE( pRecipe != nullptr );
     SW_EXPECT_TRUE( pRecipe->_id == hashed_string( "makeBig" ) );
-    SW_EXPECT_TRUE( catalog.findCombine( "herb", "herb" ) != nullptr );
-    SW_EXPECT_TRUE( catalog.findCombine( "calm", "calm" ) == nullptr );
-    SW_EXPECT_TRUE( catalog.findCombine( "herb", "calm" ) == nullptr );
+    SW_EXPECT_TRUE( catalog.findRecipe( "herb", "herb" ) != nullptr );
+    SW_EXPECT_TRUE( catalog.findRecipe( "calm", "calm" ) == nullptr );
+    SW_EXPECT_TRUE( catalog.findRecipe( "herb", "calm" ) == nullptr );
 
     GridInventory grid;
     SW_REQUIRE_TRUE( grid.initialize( items.makeShapeLookup(), 3, 2 ) );
@@ -444,8 +451,8 @@ SW_TEST_CASE( SurvivalHorrorTest, CatalogRefusesDuplicateCombine )
     SW_EXPECT_LOG( "GameDataXML.DuplicateID" );
     SurvivalHorrorCatalog catalog;
     SW_EXPECT_FALSE( catalog.loadFromDetachedText( R"(<SurvivalHorrorCatalog><Combine id="a" a="x" b="y" out="first"/><Combine id="a" a="p" b="q" out="second"/></SurvivalHorrorCatalog>)", "SurvivalHorrorTest" ) );
-    SW_EXPECT_TRUE( catalog.findCombine( "x", "y" ) == nullptr );
-    SW_EXPECT_TRUE( catalog.findCombine( "p", "q" ) == nullptr );
+    SW_EXPECT_TRUE( catalog.findRecipe( "x", "y" ) == nullptr );
+    SW_EXPECT_TRUE( catalog.findRecipe( "p", "q" ) == nullptr );
 }
 
 /**
@@ -477,7 +484,7 @@ SW_TEST_CASE( SurvivalHorrorTest, ItemRefusesUnknownFragment )
  */
 SW_TEST_CASE( SurvivalHorrorTest, CatalogRefusesBadDialDigit )
 {
-    SW_EXPECT_LOG( "Lock.BadDigit" );
+    SW_EXPECT_LOG( "XMLFields.ValueUnreadable" );
     sw::test::declareTestFlags( { "f" } );
     SurvivalHorrorCatalog catalog;
     SW_EXPECT_FALSE( catalog.loadFromDetachedText( R"(<SurvivalHorrorCatalog><Lock id="a" code="1 x" flag="f"/></SurvivalHorrorCatalog>)", "SurvivalHorrorTest" ) );
@@ -531,7 +538,7 @@ SW_TEST_CASE( SurvivalHorrorTest, CatalogRefusesSequenceWithoutOneOrderNode )
  */
 SW_TEST_CASE( SurvivalHorrorTest, CatalogRefusesMalformedLink )
 {
-    SW_EXPECT_LOG( "SurvivalHorrorCatalog.DeductionBadLinkExpected" );
+    SW_EXPECT_LOG( "XMLFields.ValueUnreadable" );
     SurvivalHorrorCatalog catalog;
     SW_EXPECT_FALSE( catalog.loadFromDetachedText( R"(<SurvivalHorrorCatalog><Deduction id="a" answer="x" links="knife"/></SurvivalHorrorCatalog>)", "SurvivalHorrorTest" ) );
 }
@@ -541,9 +548,9 @@ SW_TEST_CASE( SurvivalHorrorTest, CatalogRefusesMalformedLink )
  */
 SW_TEST_CASE( SurvivalHorrorTest, CatalogRefusesSelfLink )
 {
-    SW_EXPECT_LOG( "SurvivalHorrorCatalog.DeductionBadLinkExpected" );
+    SW_EXPECT_LOG( "SurvivalHorrorCatalog.DeductionSelfLink" );
     SurvivalHorrorCatalog catalog;
-    SW_EXPECT_FALSE( catalog.loadFromDetachedText( R"(<SurvivalHorrorCatalog><Deduction id="a" answer="x" links="knife-knife"/></SurvivalHorrorCatalog>)", "SurvivalHorrorTest" ) );
+    SW_EXPECT_FALSE( catalog.loadFromDetachedText( R"(<SurvivalHorrorCatalog><Deduction id="a" answer="x" links="knife:knife"/></SurvivalHorrorCatalog>)", "SurvivalHorrorTest" ) );
 }
 
 /**
@@ -641,7 +648,7 @@ SW_TEST_CASE_F( SurvivalHorrorRulesTest, InitializeFillsAndResets )
 
     _session->applyDamage( 40.0f );
     _session->addClue( "knife" );
-    (void)_session->trySave();
+    (void)_session->trySave( makeWriteSave( true ) );
     SW_REQUIRE_TRUE( open() );
     SW_EXPECT_NEAR( 100.0f, _session->getHealth(), kHorrorTolerance );
     SW_EXPECT_FALSE( _session->hasClue( "knife" ) );
@@ -880,8 +887,8 @@ SW_TEST_CASE_F( SurvivalHorrorRulesTest, RolledBackCombineKeepsEveryItemInPlace 
  */
 SW_TEST_CASE_F( SurvivalHorrorRulesTest, SaveUnlimited )
 {
-    SW_EXPECT_TRUE( _session->trySave() == SurvivalHorrorSaveResult::Ok );
-    SW_EXPECT_TRUE( _session->trySave() == SurvivalHorrorSaveResult::Ok );
+    SW_EXPECT_TRUE( _session->trySave( makeWriteSave( true ) ) == SurvivalHorrorSaveResult::Ok );
+    SW_EXPECT_TRUE( _session->trySave( makeWriteSave( true ) ) == SurvivalHorrorSaveResult::Ok );
     SW_EXPECT_EQUAL( 2, getSaveCount( *_session ) );
     SW_EXPECT_EQUAL( 2, countEvents( SurvivalHorrorEvent::Kind::Saved ) );
 }
@@ -896,8 +903,8 @@ SW_TEST_CASE_F( SurvivalHorrorRulesTest, SaveLimited )
         rules._saveMode = SurvivalHorrorSaveMode::Limited;
         rules._maxSaves = 1;
     } ) );
-    SW_EXPECT_TRUE( _session->trySave() == SurvivalHorrorSaveResult::Ok );
-    SW_EXPECT_TRUE( _session->trySave() == SurvivalHorrorSaveResult::NoSavesLeft );
+    SW_EXPECT_TRUE( _session->trySave( makeWriteSave( true ) ) == SurvivalHorrorSaveResult::Ok );
+    SW_EXPECT_TRUE( _session->trySave( makeWriteSave( true ) ) == SurvivalHorrorSaveResult::NoSavesLeft );
     SW_EXPECT_EQUAL( 1, getSaveCount( *_session ) );
 }
 
@@ -908,13 +915,36 @@ SW_TEST_CASE_F( SurvivalHorrorRulesTest, SaveInkRibbon )
 {
     SW_REQUIRE_TRUE( reopen( []( SurvivalHorrorRules& rules )
     { rules._saveMode = SurvivalHorrorSaveMode::InkRibbon; } ) );
-    SW_EXPECT_TRUE( _session->trySave() == SurvivalHorrorSaveResult::NoSaveItem );
+    SW_EXPECT_TRUE( _session->trySave( makeWriteSave( true ) ) == SurvivalHorrorSaveResult::NoSaveItem );
     (void)give( "keyRed" );
     (void)give( "ribbon" );
-    SW_EXPECT_TRUE( _session->trySave() == SurvivalHorrorSaveResult::Ok );
+    SW_EXPECT_TRUE( _session->trySave( makeWriteSave( true ) ) == SurvivalHorrorSaveResult::Ok );
     SW_EXPECT_EQUAL( 0, _grid.getItemCount( "ribbon" ) );
     SW_EXPECT_EQUAL( 1, _grid.getItemCount( "keyRed" ) );
-    SW_EXPECT_TRUE( _session->trySave() == SurvivalHorrorSaveResult::NoSaveItem );
+    SW_EXPECT_TRUE( _session->trySave( makeWriteSave( true ) ) == SurvivalHorrorSaveResult::NoSaveItem );
+}
+
+/**
+ * @brief [SurvivalHorrorRulesTest] 쓰기가 실패한 세이브는 리본과 횟수를 돌려주고 알리지 않는다. 쓰는 동안의 상태에는 리본이 이미 없다(세이브를 불러와 되찾지 못한다)
+ */
+SW_TEST_CASE_F( SurvivalHorrorRulesTest, FailedSaveReturnsTheRibbon )
+{
+    SW_REQUIRE_TRUE( reopen( []( SurvivalHorrorRules& rules )
+    { rules._saveMode = SurvivalHorrorSaveMode::InkRibbon; } ) );
+    (void)give( "ribbon" );
+    int32      ribbonCountInSave = -1;
+    const auto refuseWrite         = [this, &ribbonCountInSave]()
+    {
+        ribbonCountInSave = _grid.getItemCount( "ribbon" );
+        return false;
+    };
+    SW_EXPECT_TRUE( _session->trySave( SW_DELEGATE_LAMBDA( SurvivalHorrorSession::WriteSaveFunction, refuseWrite ) ) == SurvivalHorrorSaveResult::WriteFailed );
+    SW_EXPECT_EQUAL( 0, ribbonCountInSave );
+    SW_EXPECT_EQUAL( 1, _grid.getItemCount( "ribbon" ) );
+    SW_EXPECT_EQUAL( 0, getSaveCount( *_session ) );
+    SW_EXPECT_EQUAL( 0, countEvents( SurvivalHorrorEvent::Kind::Saved ) );
+    SW_EXPECT_TRUE( _session->trySave( makeWriteSave( true ) ) == SurvivalHorrorSaveResult::Ok );
+    SW_EXPECT_EQUAL( 0, _grid.getItemCount( "ribbon" ) );
 }
 
 // ── 퍼즐, 지도 ───────────────────────────────────────────────────────
@@ -1093,7 +1123,7 @@ SW_TEST_CASE_F( SurvivalHorrorRulesTest, SessionStateRoundTrip )
     SW_REQUIRE_TRUE( _session->tryMoveTo( "cellar" ) );
     SW_REQUIRE_TRUE( _session->trySetFlashlight( true ) );
     _session->applyDamage( 10.0f );
-    (void)_session->trySave();
+    (void)_session->trySave( makeWriteSave( true ) );
     _session->update( GameSeconds{ 1.0f }, false );
 
     optional<SurvivalHorrorSession> restored = makeSession();
@@ -1602,7 +1632,7 @@ SW_TEST_CASE( SurvivalHorrorTest, NoDarkRegionMeansNoDarkRoom )
     AreaDef plain;
     AreaDef dark;
     dark._region = "Cellar";
-    SurvivalHorrorStage stage;
+    SurvivalHorrorMapLayout stage;
     SW_EXPECT_FALSE( stage.isDarkArea( plain ) );
     SW_EXPECT_FALSE( stage.isDarkArea( dark ) );
     stage._darkRegion = "Cellar";

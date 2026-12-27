@@ -10,13 +10,13 @@
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 #include "Engine/World/Object/GameObject/Subsystem/SceneSubsystemRegistry.h"
-#include "Engine/World/Object/Prefab/PrefabOverrides.h"
+#include "Engine/World/Object/Prefab/Serialization/PrefabOverrides.h"
 
 namespace sw
 {
     namespace
     {
-        struct PrefabInstanceRegistryInternal
+        struct PrefabInstanceRegistrySubsystemInternal
         {
             /** @brief @p bSelect 가 고른 부품의 오브젝트 id 를 스폰(기록) 순서로 돌려줍니다 — 해시 표의 순회 순서는 정해져 있지 않다. */
             template <typename TMap, typename SelectFunction>
@@ -62,13 +62,14 @@ namespace sw
         }
     }
 
-    void PrefabInstanceRegistrySubsystem::registerNestedPart( uint64 objectID, uint64 ownerObjectID, string_view prefabPath, string_view partKey )
+    void PrefabInstanceRegistrySubsystem::registerNestedPart( uint64 objectID, uint64 ownerObjectID, string_view prefabPath, string_view partKey, uint64 sourceHash )
     {
         PrefabNestedPart& part  = _mapNestedPart[objectID];
         part._ownerObjectID     = ownerObjectID;
         part._registrationOrder = _nextRegistration;
         part._prefabPath        = string{ prefabPath };
         part._partKey           = string{ partKey };
+        part._sourceHash        = sourceHash;
         ++_nextRegistration;
     }
 
@@ -125,7 +126,7 @@ namespace sw
 
     void PrefabInstanceRegistrySubsystem::collectNestedPartsOf( uint64 ownerObjectID, vector<uint64>& outListObjectID ) const
     {
-        outListObjectID = PrefabInstanceRegistryInternal::collectInSpawnOrder( _mapNestedPart, [ownerObjectID]( const PrefabNestedPart& part )
+        outListObjectID = PrefabInstanceRegistrySubsystemInternal::collectInSpawnOrder( _mapNestedPart, [ownerObjectID]( const PrefabNestedPart& part )
         { return part._ownerObjectID == ownerObjectID; } );
     }
 
@@ -134,8 +135,8 @@ namespace sw
         outListObjectID.clear();
         // 부품마다 `collectNestedPartsOf` 를 부르면 표를 부품 수만큼 훑고 정렬한다. 한 번 정렬해 소유자별로 나눠 둔다.
         unordered_map<uint64, vector<uint64>> mapOwnerToPart;
-        const vector<uint64>                  listSpawned = PrefabInstanceRegistryInternal::collectInSpawnOrder( _mapNestedPart, []( const PrefabNestedPart& /*part*/ )
-                         { return true; } );
+        const vector<uint64>                  listSpawned = PrefabInstanceRegistrySubsystemInternal::collectInSpawnOrder( _mapNestedPart, []( const PrefabNestedPart& /*part*/ )
+        { return true; } );
         for ( const uint64 objectID : listSpawned )
         {
             mapOwnerToPart[_mapNestedPart.find( objectID )->second._ownerObjectID].push_back( objectID );
@@ -155,7 +156,7 @@ namespace sw
     void PrefabInstanceRegistrySubsystem::collectAttachedPartsOf( unordered_set<uint64>& inoutUniqueObjectID, vector<uint64>& inoutListObjectID ) const
     {
         // 스폰 순서로 돈다 — 부모 부품이 먼저 들어가야 그 부품의 부품을 알아본다.
-        const vector<uint64> listObjectID = PrefabInstanceRegistryInternal::collectInSpawnOrder( _mapNestedPart, []( const PrefabNestedPart& /*part*/ )
+        const vector<uint64> listObjectID = PrefabInstanceRegistrySubsystemInternal::collectInSpawnOrder( _mapNestedPart, []( const PrefabNestedPart& /*part*/ )
         { return true; } );
         for ( const uint64 objectID : listObjectID )
         {

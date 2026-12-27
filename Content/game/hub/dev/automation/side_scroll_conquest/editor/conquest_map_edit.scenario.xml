@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  에디터 시나리오 — 정복 거점 편집 창(conquest_map, SideScrollConquest 키트의 에디터 확장 Game_EditorPlugin_SideScrollConquest): 테스트 전선(conquest_map_edit/front.conquest.xml — 거점 셋)의 실행마다
+  새 사본(scratch/conquestmapedit)을 연다. 지도는 점령 반경까지의 범위(-4..38)에 양쪽 여유를 둬 보이고 격자 걸음은 5 다.
+  ① 전초기지(16) 손잡이를 격자점 20(걸음 5 의 4 번째)으로 끈다 → 자리가 20 이 된다(Editor.ConquestMapSiteX). 끌기 한 번은 되돌리기 한 단계다 — Undo 단추로 16, Redo 단추로 다시 20.
+  ② 왼쪽에서 요새를 고른다 → 34.
+  ③ 저장하면 런타임 로더로 검증한다(Editor.ConquestMapValidation = Passed). 글 붙잡기 → 디스크에서 다시 읽기 → 고친 값 그대로 → 다시 저장 → 같은 바이트.
+  에디터 단계를 쓰므로 게임 체인(Scenario.hub, 에디터 없음)이 줍지 않게 하위 폴더 editor/ 에 둔다(체인 Scenario.editor).
+  실행: App -EnableEditor -scenario=dev/game/automation/side_scroll_conquest/editor/conquest_map_edit.scenario.xml -unattended
+-->
+<Scenario name="game.side_scroll_conquest.conquest_map_edit" fixedDelta="0.0166667" timeoutFrames="1500" startAfter="Immediately" input="exclusive" needsModule="Game_EditorPlugin_SideScrollConquest">
+	<Launch variable="gv_firstScene" value="guid:57d6125ff94a46bfb947271e54e65b52"/>
+	<Scratch from="dev/game/automation/side_scroll_conquest/editor/conquest_map_edit" as="scratch/conquestmapedit"/>
+	<WaitUntil watch="Scene.Transitioning" equals="0" timeoutWall="60"/>
+	<ResizeWindow width="1920" height="1080"/>
+	<Variable name="gv_editorUiScale" value="1"/>
+	<EditorWaitStable/>
+	<DevCommand line="layout.reset"/>
+	<EditorWaitStable/>
+	<DevCommand line="panel.focus conquest_map"/>
+	<EditorWaitStable/>
+	<DevCommand line="asset.openScratch scratch/conquestmapedit/front.conquest.xml"/>
+	<WaitUntil watch="Editor.ConquestMapSiteCount" equals="3" timeoutFrames="120"/>
+	<EditorWaitStable/>
+
+	<Expect watch="Editor.ConquestMapSiteX" near="0" tolerance="0.01"/>
+
+	<!-- ① 거점 끌기 -->
+	<EditorDrag mark="conquestMap.site.outpost" toMark="conquestMap.map.grid.4_0"/>
+	<WaitUntil watch="Editor.ConquestMapSiteX" near="20" tolerance="0.01" timeoutFrames="60"/>
+	<Expect watch="Editor.DirtyDocumentCount" equals="1"/>
+	<EditorClick mark="conquestMap.undo"/>
+	<WaitUntil watch="Editor.ConquestMapSiteX" near="16" tolerance="0.01" timeoutFrames="60"/>
+	<EditorClick mark="conquestMap.redo"/>
+	<WaitUntil watch="Editor.ConquestMapSiteX" near="20" tolerance="0.01" timeoutFrames="60"/>
+
+	<!-- ② 목록에서 고르기 -->
+	<EditorWaitStable/>
+	<EditorClick mark="conquestMap.item.keep"/>
+	<WaitUntil watch="Editor.ConquestMapSiteX" near="34" tolerance="0.01" timeoutFrames="60"/>
+
+	<!-- 저장 왕복 -->
+	<DevCommand line="panel.saveDocument conquest_map"/>
+	<WaitUntil watch="Editor.ConquestMapValidation" is="Passed" timeoutFrames="60"/>
+	<DevCommand line="asset.snapshotScratch scratch/conquestmapedit/front.conquest.xml"/>
+	<DevCommand line="panel.reloadDocument conquest_map"/>
+	<EditorWaitStable/>
+	<EditorClick mark="conquestMap.item.outpost"/>
+	<WaitUntil watch="Editor.ConquestMapSiteX" near="20" tolerance="0.01" timeoutFrames="60"/>
+	<DevCommand line="panel.saveDocument conquest_map"/>
+	<DevCommand line="asset.expectScratchUnchanged scratch/conquestmapedit/front.conquest.xml"/>
+	<Expect watch="Editor.DirtyDocumentCount" equals="0"/>
+	<EditorWaitStable/>
+	<Variable name="gv_editorUiScale" value="0"/>
+	<Pass/>
+</Scenario>

@@ -54,10 +54,7 @@ namespace sw
         /** @brief 소켓에 붙여 두는 부품이면 true 입니다 — 프리팹, 스프라이트, 휘지 않는 스킨드 조각. 몸 수정은 그려지는 것이 없어 아니다. */
         bool isSocketBound() const { return _kind == AppearancePartKind::SocketPrefab || _kind == AppearancePartKind::Sprite || ( _kind == AppearancePartKind::Skinned && _bDeforms == SW_FALSE ); }
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 모프 가중치 하나입니다. 주인이 비어 있으면 몸입니다. */
     struct ResolvedMorph
     {
@@ -65,23 +62,20 @@ namespace sw
         hashed_string _name{};
         float32       _weight{ 0.0f };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 머티리얼 값이 적용되는 대상입니다. */
     enum class ResolvedMaterialTarget : uint8
     {
         Parameter = 0, ///< 머티리얼 매개변수(스칼라이면 x 만 쓴다)
         DyeChannel,    ///< 마스크 염색 채널
-        PaletteSwap    ///< 스프라이트 팔레트 슬롯
+        PaletteSwap,   ///< 스프라이트 팔레트 슬롯
     };
 
     /** @brief 머티리얼 매개변수에 쓰는 값의 모양입니다. 값을 만든 쪽이 정하며, 적용은 이 모양 그대로 쓴다(float4 글로 바꿔 스칼라에 쓰지 않는다). */
     enum class ResolvedMaterialShape : uint8
     {
         Scalar = 0, ///< float 하나(`_value._x`). 머티리얼의 Float · Range 매개변수에 쓴다.
-        Vector      ///< float4. 머티리얼의 Float2 · Float3 · Float4 · Color 매개변수에 쓴다.
+        Vector,     ///< float4. 머티리얼의 Float2 · Float3 · Float4 · Color 매개변수에 쓴다.
     };
 
     /**
@@ -99,10 +93,7 @@ namespace sw
         int32                  _channel{ 0 };
         ResolvedMaterialTarget _target{ ResolvedMaterialTarget::Parameter };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 본 비율 보정 값 하나(`BoneProportion` 대상 이름)입니다. */
     struct ResolvedBoneProportion
     {
@@ -110,10 +101,7 @@ namespace sw
         hashed_string _name{};
         float32       _value{ 0.0f };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 굽기에 넘길 피부 층 하나입니다. 종류의 값(마스크 · 섞기 · 덮어쓰기 · 경계)과 고른 값(전송 정밀도, 견본으로 맞춘 색)을 합친 것입니다. */
     struct ResolvedSkinLayer
     {
@@ -129,10 +117,7 @@ namespace sw
         SkinLayerBlend _blend{ SkinLayerBlend::Normal };
         uint8          _bPlaceable{ SW_FALSE };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 꾸미기 부착물 하나(조준경, 보석, 데칼)입니다. 소켓은 한 이름 공간 안의 이름입니다(`MainHand.Rail`). */
     struct ResolvedAttachment
     {
@@ -142,10 +127,7 @@ namespace sw
         hashed_string       _option{};
         hashed_string       _asset{};
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 소켓 이름 공간의 출처 하나입니다. 이 부품의 소켓 에셋 이름 앞에 `<_owner>.` 를 붙여서 이름 공간에 넣습니다. 주인이 비어 있으면 몸 소켓 이름을 그대로 씁니다. */
     struct ResolvedSocketSource
     {
@@ -153,10 +135,7 @@ namespace sw
         hashed_string _partName{};
         hashed_string _socketSet{};
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 떨어져 나간 부품입니다. 부착을 해제하고 물리로 넘길 대상(소켓 부착 컴포넌트의 ReleasedPhysics)과 충격 힌트를 담습니다. */
     struct ResolvedDetachedPart
     {
@@ -168,10 +147,7 @@ namespace sw
         hashed_string       _asset{};
         uint8               _bFromDamageStage{ SW_FALSE }; ///< 피해 단계 때문에 떨어졌는지 여부(아니면 맞아서 떨어진 것)
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 해석 단계입니다. 설명을 단계별로 분류하는 데 씁니다. */
     ENUM()
     enum class AppearanceTraceStep : uint8
@@ -181,7 +157,7 @@ namespace sw
         SetComplete,
         Damage,
         Rule,
-        Output
+        Output,
     };
 
     /** @brief 설명 한 항목입니다. 무엇(규칙 id, 세트 id, 슬롯)이 무엇을 했는지 담으며, 편집 창의 "왜 이렇게 보이나" 에 씁니다. */
@@ -191,10 +167,7 @@ namespace sw
         hashed_string       _source{};
         AppearanceTraceStep _step{ AppearanceTraceStep::Output };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 규칙이 숨긴 것 하나입니다(`<Hide target part>` — 부품이 비면 그 주인 전체). 같은 것을 여럿이 숨기면 우선순위가 가장 높은 규칙 하나만 남는다. */
     struct ResolvedHiddenPart
     {
@@ -212,10 +185,7 @@ namespace sw
         hashed_string _slot{};
         hashed_string _itemID{};
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 해석 결과입니다. 순서는 결정적이며 몸, 꾸미기 외형, 슬롯 테이블 순서의 장비 순입니다. `_hash` 가 캐시 키입니다.
      * @details `_meshHash` 는 병합 메시에 들어가는 것(스킨드 부품, 몸 수정, 모프, 머티리얼 에셋 · 구간 머티리얼, 숨김 영역)만 본다 — 머티리얼 값(염색)은 인스턴스에 걸려 넣지 않는다. 외형 상태(뽑음, 꽂음)나 부착물만 바뀌면

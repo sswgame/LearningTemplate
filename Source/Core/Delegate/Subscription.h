@@ -17,8 +17,9 @@
 #include "Core/Base/Macros.h"
 #include "Core/Base/StdHeaders.h"
 #include "Core/Base/TypeAliases.h"
-#include "Core/Concurrency/atomic.h"
+#include "Core/Base/atomic.h"
 #include "Core/Container/IntrusiveList.h"
+#include "Core/Memory/MemoryTag.h"
 
 namespace sw
 {
@@ -127,18 +128,18 @@ namespace sw
          * @details 표시는 Core 이미지의 `Subscription.cpp` 에 하나 있다. 헤더 인라인 `thread_local` 이면 DLL 마다 따로 생겨, 엔진에서 방송하는 동안 모듈 쪽 해제가
          *          자기 방송을 못 알아보고 자기를 기다린다(`t_pCurrentRelease` 와 같은 까닭).
          */
-        class BroadcastScope
+        class ScopedBroadcast
         {
         public:
-            SW_API explicit BroadcastScope( const SubscriptionSource& source ) noexcept;
-            SW_API ~BroadcastScope();
-            BroadcastScope( const BroadcastScope& )            = delete;
-            BroadcastScope& operator=( const BroadcastScope& ) = delete;
+            SW_API explicit ScopedBroadcast( const SubscriptionSource& source ) noexcept;
+            SW_API ~ScopedBroadcast();
+            ScopedBroadcast( const ScopedBroadcast& )            = delete;
+            ScopedBroadcast& operator=( const ScopedBroadcast& ) = delete;
 
         private:
             friend class SubscriptionSource;
             const SubscriptionSource* _pSource;
-            const BroadcastScope*     _pOuter;
+            const ScopedBroadcast*    _pOuter;
         };
 
     private:
@@ -150,7 +151,13 @@ namespace sw
         /** @brief 닫혔는지 확인합니다. 래퍼(`SubscriptionSourceOf`)를 거치지 않고 지운 파생이면 멈춥니다. */
         virtual ~SubscriptionSource() { assertClosed(); }
 
-        /** @brief 이 스레드가 지금 이 출처의 `BroadcastScope` 안이면 true 입니다. 방송 안의 해제가 자기 방송을 기다리지 않게 가른다. */
+        /**
+         * @brief 구독자를 부르는 동안 걸 할당 태그입니다 — 구독할 때의 태그 @p subscriberTag, 그것이 `Unknown` 이면 지금 태그입니다.
+         * @details 구독자의 할당은 방송한 쪽이 아니라 구독한 쪽의 용도다. 태그 없이 구독했으면 아는 태그(방송한 쪽)를 `Unknown` 으로 덮지 않는다.
+         */
+        [[nodiscard]] SW_API static MemoryTag resolveSubscriberMemoryTag( MemoryTag subscriberTag ) noexcept;
+
+        /** @brief 이 스레드가 지금 이 출처의 `ScopedBroadcast` 안이면 true 입니다. 방송 안의 해제가 자기 방송을 기다리지 않게 가른다. */
         [[nodiscard]] SW_API bool isInBroadcastOnThisThread() const noexcept;
 
         /** @brief 등록 @p id 를 소유하는 구독을 만들어 목록에 올립니다. 닫힌 출처에서 부르면 결함입니다. */

@@ -10,7 +10,7 @@
 
 namespace sw
 {
-    BankAccount::BankAccount( const BankTerms& terms )
+    BankAccount::BankAccount( const BankRules& terms )
         : _terms{ terms }
         , _savings{ 0 }
         , _debt{ 0 }
@@ -35,7 +35,7 @@ namespace sw
             return BankResult::InvalidAmount;
         if ( amount > _savings )
             return BankResult::NotEnoughSavings;
-        if ( wallet.getBalance( _terms._currency ) > MathUtil::kMaxInt64 - amount || wallet.add( _terms._currency, amount ) == false )
+        if ( wallet.canAdd( _terms._currency, amount ) == false || wallet.add( _terms._currency, amount ) == false )
             return BankResult::Overflow;
         _savings -= amount;
         return BankResult::Ok;
@@ -60,7 +60,7 @@ namespace sw
             return BankResult::InvalidAmount;
         if ( amount > _terms._loanLimit - _debt )
             return BankResult::OverLoanLimit;
-        if ( wallet.getBalance( _terms._currency ) > MathUtil::kMaxInt64 - amount || wallet.add( _terms._currency, amount ) == false )
+        if ( wallet.canAdd( _terms._currency, amount ) == false || wallet.add( _terms._currency, amount ) == false )
             return BankResult::Overflow;
         _debt += amount;
         return BankResult::Ok;
@@ -91,7 +91,7 @@ namespace sw
         int64       interest  = wholePart * rate + remainder / kRateScale;
         if ( bRoundUp && remainder % kRateScale != 0 )
             ++interest;
-        return interest > MathUtil::kMaxInt64 - amount ? MathUtil::kMaxInt64 : amount + interest;
+        return MathUtil::addSaturated( amount, interest );
     }
 
     void BankAccount::advanceDay()
@@ -105,6 +105,6 @@ namespace sw
         io.header( kStateFormat );
         io.value( _savings );
         io.value( _debt );
-        (void)io.check( 0 <= _savings && 0 <= _debt );
+        (void)io.validate( 0 <= _savings && 0 <= _debt );
     }
 } // namespace sw

@@ -3,12 +3,13 @@
 #include "Game/Framework/Runtime/Gameplay/Inventory/InventoryComponent.h"
 
 #include "Engine/Data/Asset/Cache/SharedAssetCache.h"
+#include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManagerResolve.inl"
 #include "Engine/World/Object/GameObject/Registry/ComponentRegistry.h"
 #include "Engine/World/Object/GameObject/Tick/TickContext.h"
 
 #include "Game/Framework/Runtime/Base/GameData/ConfigRangeUtil.h"
-#include "Game/Framework/Runtime/Base/Save/StatefulComponentRegistrar.h"
+#include "Game/Framework/Runtime/Base/Save/StatefulComponentAutoRegister.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Character/Control/Pawn/PawnComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/ItemCatalog.h"
@@ -20,7 +21,7 @@ namespace sw
     namespace
     {
         /** @brief 가방을 모든 게임의 상태 스냅샷에 싣습니다(게임마다 올리지 않는다 — 형제 `PlayerStateComponent` 와 같다). */
-        const StatefulComponentRegistrar<InventoryComponent> s_inventoryStateRegistration{ "InventoryComponent" };
+        const StatefulComponentAutoRegister<InventoryComponent> s_inventoryStateRegistration{ "InventoryComponent" };
     } // namespace
 
     InventoryComponent::InventoryComponent( GameObject& owner )
@@ -55,7 +56,7 @@ namespace sw
     {
         if ( _restore.isOpen() )
             return GameStateInitResult::AlreadyInitialized; // 앞 디렉터가 연 가방을 다시 비우지 않는다
-        if ( ConfigRangeUtil::acceptRanges( settings, "InventoryComponent" ) == false )
+        if ( ConfigRangeUtil::validateRanges( settings, "InventoryComponent" ) == false )
             return GameStateInitResult::Refused;
         _catalog.bindLive( itemCatalog );
         _slotCount = settings._slotCount;
@@ -111,12 +112,7 @@ namespace sw
 
     void InventoryComponent::serializeState( StateIO& io )
     {
-        if ( _restore.writeBeforeOpen( io ) )
-            return;
-        io.reflected( *this );
-        if ( io.valueMade( _inventory, [this]()
-        { return makeInventory(); } ) == false )
-            return;
-        io.end();
+        _restore.serializeSlot( io, *this, _inventory, [this]
+        { return makeInventory(); } );
     }
 } // namespace sw

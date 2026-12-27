@@ -4,9 +4,37 @@
 # ==============================================================================
 
 include("${CMAKE_CURRENT_LIST_DIR}/../Config/Log.cmake")
+include("${CMAKE_CURRENT_LIST_DIR}/../Config/BuildFolders.cmake")
 
-include("${CMAKE_CURRENT_LIST_DIR}/ReflectionMacroScan.cmake")
-include("${CMAKE_CURRENT_LIST_DIR}/../Environment/WriteFileIfChanged.cmake")
+include("${CMAKE_CURRENT_LIST_DIR}/SourceLineScan.cmake")
+include("${CMAKE_CURRENT_LIST_DIR}/UnityBuild.cmake") # 생성 TU 를 유니티 묶음에서 뺀다(sw_exclude_sources_from_unity)
+include("${CMAKE_CURRENT_LIST_DIR}/../Config/CMakeUtility.cmake") # sw_write_lines_if_changed
+
+# 리플렉션 입력은 확장자(`SW_REFLECTION_INPUT_EXTENSIONS`)가 맞고 줄 머리 매크로(`sw_filter_files_with_line( … REFLECTION_MACRO_LINE_PATTERN … )`)가 있는 파일이다.
+# 두 값은 `Scripts/common/project_constants.py` 한 곳에 있고 파이썬 도구(`common.cpp_text.is_reflection_input`)와 빌드 때 후보 검사(cmake/ScriptMode/CheckReflectionCandidates.cmake)도 같은 값을 쓴다.
+if(NOT DEFINED SW_REFLECTION_MACRO_LINE_PATTERN OR NOT DEFINED SW_REFLECTION_INPUT_EXTENSIONS)
+	sw_log(Reflection FATAL_ERROR "ReflectionCodeGen.cmake: 프로젝트 상수(ConfigVars.cmake)를 먼저 include 한다 — 저장소 구성은 LoadConfigConstants.cmake, 따로 서는 작은 프로젝트는 SW_GENERATED_CMAKE_VARS")
+endif()
+
+# 리플렉션 입력의 확장자에 맞는 경로 정규식(`\.(h|hpp|cpp)$`)을 OUT_VAR 에 담는다 — 소스 목록에서 입력 후보를 고를 때 쓴다.
+function(sw_get_reflection_input_regex OUT_VAR)
+	set(list_alternative "")
+	foreach(extension IN LISTS SW_REFLECTION_INPUT_EXTENSIONS)
+		string(SUBSTRING "${extension}" 1 -1 extension_name)
+		list(APPEND list_alternative "${extension_name}")
+	endforeach()
+	list(JOIN list_alternative "|" alternative_text)
+	set(${OUT_VAR} "\\.(${alternative_text})$" PARENT_SCOPE)
+endfunction()
+
+# DIRECTORY 아래(재귀) 리플렉션 입력 확장자의 glob 패턴들을 OUT_VAR 에 담는다(`sw_glob_source_tree` 에 넘긴다).
+function(sw_get_reflection_input_globs OUT_VAR DIRECTORY)
+	set(list_glob "")
+	foreach(extension IN LISTS SW_REFLECTION_INPUT_EXTENSIONS)
+		list(APPEND list_glob "${DIRECTORY}/*${extension}")
+	endforeach()
+	set(${OUT_VAR} ${list_glob} PARENT_SCOPE)
+endfunction()
 
 # ------------------------------------------------------------------------------
 # 0) 파서 타깃이 없으면 구성을 세운다. 리플렉션 없이 지은 엔진은 타입 등록이 비어 로드에서야 깨지므로 건너뛰는 길을 두지 않는다.
@@ -19,13 +47,13 @@ function(sw_require_reflection_parser_internal TARGET_NAME)
 	endif()
 endfunction()
 
-# 현재 소스 폴더를 훑어 반사 매크로가 있는 헤더 · .cpp(OUT_HEADERS)와 없는 것(OUT_OTHERS)으로 가른다.
+# 폴더 SOURCE_DIR 를 훑어 반사 매크로가 있는 헤더 · .cpp(OUT_HEADERS)와 없는 것(OUT_OTHERS)으로 가른다.
 # .cpp 도 입력이다. 다른 파일이 쓰지 않는 형식은 헤더 없이 .cpp 하나에 두고, 그 .cpp 가 끝에서 자기 산출물(`<이름>.cpp.gen.inl`)을 include 한다
 # (언리얼 UHT 는 헤더만 읽어 이런 형식도 헤더에 남는다). 아래 제외 규칙은 헤더와 .cpp 에 똑같이 걸린다.
 # ARGN 은 함께 훑을 다른 소스 폴더다(`SCAN_DIRS`). 그 폴더의 .cpp 는 다른 타깃이 지어 산출물(.cpp.gen.inl)을 이을 수 없으므로 반사 매크로가 있으면 멈춘다.
-function(sw_scan_reflection_inputs_internal OUT_HEADERS OUT_OTHERS TARGET_NAME EXCLUDE_REGEX)
+function(sw_scan_reflection_inputs_internal OUT_HEADERS OUT_OTHERS TARGET_NAME SOURCE_DIR EXCLUDE_REGEX)
 	sw_log(Reflection VERBOSE "No HEADERS specified for target: ${TARGET_NAME}, auto-scanning for REFLECT macros...")
-	sw_get_reflection_input_globs(list_input_glob "${CMAKE_CURRENT_SOURCE_DIR}")
+	sw_get_reflection_input_globs(list_input_glob "${SOURCE_DIR}")
 	sw_glob_source_tree(list_candidate_header RECURSE ${list_input_glob})
 	foreach(scan_dir IN LISTS ARGN)
 		sw_get_reflection_input_globs(list_scan_glob "${scan_dir}")
@@ -64,19 +92,16 @@ function(sw_scan_reflection_inputs_internal OUT_HEADERS OUT_OTHERS TARGET_NAME E
 	set(${OUT_OTHERS} ${list_other} PARENT_SCOPE)
 endfunction()
 
-# 대상의 폴더 둘. 생성 C++(.cpp · .inl · .h)는 `generated/<묶음>/<타깃>`, 빌드 도구만 읽는 것(목록 · 스탬프 · 응답 파일 · depfile)은
-# `intermediate/<묶음>/<타깃>` 이다(언리얼 `Intermediate/Build` 와 `Inc` 의 나눔). 묶음은 부르는 쪽이 정한다 — 타깃 이름으로 추측하지 않는다.
+# 대상의 폴더 둘. 생성 C++(.cpp · .inl · .h)는 `Intermediate/Generated/Reflection/<묶음>/<타깃>`, 빌드 도구만 읽는 것(목록 · 스탬프 · 응답 파일 · depfile)은
+# `Intermediate/Reflection/<묶음>/<타깃>` 이다(언리얼 `Intermediate/Build` 와 `Inc` 의 나눔). 묶음은 부르는 쪽이 정한다 — 타깃 이름으로 추측하지 않는다.
 function(sw_get_reflection_dirs_internal OUT_GENERATED OUT_INTERMEDIATE TARGET_NAME GROUP)
 	if(NOT GROUP MATCHES "^(Engine|Game|Kits|EditorPlugin)$")
 		sw_log(Reflection FATAL_ERROR "${TARGET_NAME}: GROUP must be Engine, Game, Kits or EditorPlugin (got '${GROUP}')")
 	endif()
-	set(${OUT_GENERATED} "${CMAKE_BINARY_DIR}/generated/${GROUP}/${TARGET_NAME}" PARENT_SCOPE)
-	set(${OUT_INTERMEDIATE} "${CMAKE_BINARY_DIR}/intermediate/${GROUP}/${TARGET_NAME}" PARENT_SCOPE)
+	set(${OUT_GENERATED} "${SW_GENERATED_DIR}/Reflection/${GROUP}/${TARGET_NAME}" PARENT_SCOPE)
+	set(${OUT_INTERMEDIATE} "${SW_INTERMEDIATE_DIR}/Reflection/${GROUP}/${TARGET_NAME}" PARENT_SCOPE)
 endfunction()
 
-# 파서 인자(`sw_add_reflection_step` 의 ARG_* 와 경로 변수를 읽는다 — 그 함수에서만 부른다).
-# 파서에 넘길 빌드 대상 인자(`--target-arg`) — 타깃 매크로(플랫폼 · 아키텍처 · 클라이언트/서버 코드)와, 교차 빌드면 트리플 · sysroot · 시스템 헤더.
-# 파서는 호스트에서 지어 대상(웹 · Android)을 읽으므로 자기 매크로로 추측하지 않는다(언리얼 UHT 도 대상 정의를 받는다). 값은 컴파일러가 받는 것과 같은 출처다.
 # 교차 컴파일러의 `#include <...>` 검색 목록을 `-E -v` 로 읽어 내장 헤더(lib/clang/<판>) 앞 · 뒤로 나눈다. 컴파일러 · 판 · 대상 · sysroot 가 같으면 한 번(캐시 변수).
 # 열쇠 없이 한 번만 물으면 NDK · emsdk 를 올려도 옛 판의 헤더 폴더를 파서에 넘겼다.
 function(sw_query_compiler_system_includes_internal OUT_BEFORE OUT_AFTER)
@@ -126,6 +151,8 @@ function(sw_query_compiler_system_includes_internal OUT_BEFORE OUT_AFTER)
 	set(${OUT_AFTER} "${SW_CROSS_SYSTEM_INCLUDES_AFTER}" PARENT_SCOPE)
 endfunction()
 
+# 파서에 넘길 빌드 대상 인자(`--target-arg`) — 타깃 매크로(플랫폼 · 아키텍처 · 클라이언트/서버 코드)와, 교차 빌드면 트리플 · sysroot · 시스템 헤더.
+# 파서는 호스트에서 지어 대상(웹 · Android)을 읽으므로 자기 매크로로 추측하지 않는다(언리얼 UHT 도 대상 정의를 받는다). 값은 컴파일러가 받는 것과 같은 출처다.
 function(sw_collect_reflection_target_args OUT_VAR)
 	set(list_arg "")
 	foreach(flag_lib IN ITEMS sw_global_options ${SW_FLAG_LIBRARIES})
@@ -178,16 +205,15 @@ function(sw_collect_reflection_target_args OUT_VAR)
 	set(${OUT_VAR} ${list_arg} PARENT_SCOPE)
 endfunction()
 
-function(sw_make_reflection_parser_args_internal OUT_VAR TARGET_NAME)
+# 파서 명령줄 인자(입력 헤더 ARGN · 산출 폴더 둘 · 런타임 모듈 이름 · 빌드 대상)를 OUT_VAR 에. MODULE_LOCAL 이 참이면 타입이 모듈 경계를 넘지 않는 타깃이다.
+function(sw_make_reflection_parser_args_internal OUT_VAR TARGET_NAME MODULE MODULE_LOCAL OUT_DIR INTERMEDIATE_DIR)
 	set(parser_args "")
 
-	foreach(header IN LISTS ARG_HEADERS)
+	foreach(header IN LISTS ARGN)
 		list(APPEND parser_args "--input" "${header}")
 	endforeach()
 
-	list(APPEND parser_args "--output" "${out_dir}" "--intermediate" "${intermediate_dir}")
-
-	list(APPEND parser_args "--module" "${ARG_MODULE}")
+	list(APPEND parser_args "--output" "${OUT_DIR}" "--intermediate" "${INTERMEDIATE_DIR}" "--module" "${MODULE}")
 	sw_collect_reflection_target_args(list_target_arg)
 	if(NOT list_target_arg)
 		sw_log(Reflection FATAL_ERROR "no target macros found on sw_global_options / SW_FLAG_LIBRARIES (${TARGET_NAME})")
@@ -201,14 +227,14 @@ function(sw_make_reflection_parser_args_internal OUT_VAR TARGET_NAME)
 	# 실행 파일과 게임 모듈의 타입은 모듈 경계를 넘지 않는다. 그래서 생성기가 서버 버스 본문 타입(`kBusVersion`)에 내보내기 매크로를 요구하지 않게 알린다.
 	# 그 밖의 라이브러리(Base · 키트, STATIC 배포 포함)는 늘 검사한다. 정적 배포에서도 같은 헤더가 DLL 빌드로 쓰이기 때문이다.
 	get_target_property(target_type ${TARGET_NAME} TYPE)
-	if(ARG_MODULE_LOCAL OR target_type STREQUAL "EXECUTABLE")
+	if(MODULE_LOCAL OR target_type STREQUAL "EXECUTABLE")
 		list(APPEND parser_args "--module-local")
 	endif()
 
 	# 리플렉션 대상 헤더가 생성 헤더(sw/config/*.gen.h 등)를 include 할 수 있으므로 항상 넣어준다.
 	# 없으면 libclang 파싱이 "file not found" 로 실패한다.
-	if(EXISTS "${CMAKE_BINARY_DIR}/generated")
-		list(APPEND parser_args "--include" "${CMAKE_BINARY_DIR}/generated")
+	if(EXISTS "${SW_GENERATED_DIR}")
+		list(APPEND parser_args "--include" "${SW_GENERATED_DIR}")
 	endif()
 	# 나머지 include 자리(`Source/` · 셰이더 바인딩 계약 · `pch.h` 진입 폴더 · 서드파티)는 타깃의 INCLUDE_DIRECTORIES 그대로다(아래 ReflectionParser.target.rsp).
 	set(${OUT_VAR} ${parser_args} PARENT_SCOPE)
@@ -304,6 +330,15 @@ function(sw_plan_reflection_outputs_internal OUT_FILES OUT_CPP_FILES OUT_META_FI
 			file(REMOVE "${INTERMEDIATE_DIR}/${stem}${SW_EXT_REFLECTION_GEN_CPP}${SW_EXT_REFLECTION_MANIFEST}")
 		endif()
 	endforeach()
+	# 입력에서 빠진 .cpp 의 옛 산출물을 지운다(출력 폴더는 타깃마다 하나다). 반사 매크로를 지우고 `#include "<이름>.cpp.gen.inl"` 을 남긴 .cpp 가
+	# 빌드 폴더에 남은 낡은 등록을 컴파일하지 않고, 깨끗한 빌드 폴더와 똑같이 "파일 없음" 으로 멈춘다.
+	file(GLOB list_stale_inline "${OUTPUT_DIR}/*.cpp${SW_EXT_REFLECTION_GEN_INLINE}")
+	if(list_stale_inline AND list_file)
+		list(REMOVE_ITEM list_stale_inline ${list_file})
+	endif()
+	if(list_stale_inline)
+		file(REMOVE ${list_stale_inline})
+	endif()
 	sw_write_reflection_bundles_internal(list_cpp_bundle "${OUTPUT_DIR}" "ReflectionBundle." ${list_cpp})
 	sw_write_reflection_bundles_internal(list_meta_bundle "${OUTPUT_DIR}" "ReflectionMetaBundle." ${list_meta})
 	set(${OUT_FILES} ${list_file} PARENT_SCOPE)
@@ -321,9 +356,7 @@ function(sw_add_reflection_candidate_check_internal TARGET_NAME INTERMEDIATE_DIR
 		return()
 	endif()
 	set(reflect_candidate_list "${INTERMEDIATE_DIR}/ReflectionCandidates.list")
-	string(REPLACE ";" "\n" reflect_candidate_text "${ARGN}")
-	sw_write_file_if_changed("${reflect_candidate_list}" "${reflect_candidate_text}
-")
+	sw_write_lines_if_changed("${reflect_candidate_list}" "${ARGN}")
 	set(reflect_scan_stamp "${INTERMEDIATE_DIR}/ReflectionCandidates.stamp")
 	add_custom_command(
 		OUTPUT "${reflect_scan_stamp}"
@@ -365,11 +398,12 @@ endfunction()
 # 루트가 Tools(ReflectionParser) 이후 Engine을 호출해야 이 스텝이 살아 있음
 # MODULE_LOCAL: 이 타깃의 타입을 다른 모듈이 링크하지 않는다(게임 모듈). 실행 파일 타깃은 저절로 이렇게 본다.
 # MODULE(필수): 타입이 오르는 런타임 모듈 이름 — 런타임이 이 이름으로 타입을 올리고 내린다. 경로 글자로 추측하지 않는다(타입 → 모듈 판정은 여기 하나).
+# SOURCE_DIR: 자동 훑기의 폴더(기본 CMAKE_CURRENT_SOURCE_DIR — 모듈 라이브러리는 모듈 폴더를 준다).
 # SCAN_DIRS: 자동 훑기에 더할 다른 소스 폴더다. 그 폴더의 헤더 산출물은 이 타깃이 컴파일한다(Engine 이 Foundation 의 반사 헤더를 맡는다).
 # CONTENT_OWNER: 콘텐츠 모듈 검사(`sw_add_content_module_check`)에서 이 타입들의 주인 — 비우면 모든 호스트가 가진 것(엔진 · 실행 파일), 게임은 `game:<폴더>`.
 # ------------------------------------------------------------------------------
 function(sw_add_reflection_step TARGET_NAME)
-	cmake_parse_arguments(ARG "MODULE_LOCAL" "GROUP;EXCLUDE_REGEX;MODULE;CONTENT_OWNER" "HEADERS;SCAN_DIRS" ${ARGN})
+	cmake_parse_arguments(ARG "MODULE_LOCAL" "GROUP;SOURCE_DIR;EXCLUDE_REGEX;MODULE;CONTENT_OWNER" "HEADERS;SCAN_DIRS" ${ARGN})
 
 	sw_require_reflection_parser_internal(${TARGET_NAME})
 	if(NOT ARG_MODULE)
@@ -378,8 +412,11 @@ function(sw_add_reflection_step TARGET_NAME)
 
 	sw_get_reflection_dirs_internal(out_dir intermediate_dir ${TARGET_NAME} "${ARG_GROUP}")
 
+	if(NOT ARG_SOURCE_DIR)
+		set(ARG_SOURCE_DIR "${CMAKE_CURRENT_SOURCE_DIR}")
+	endif()
 	if(NOT ARG_HEADERS)
-		sw_scan_reflection_inputs_internal(ARG_HEADERS list_non_reflect_header ${TARGET_NAME} "${ARG_EXCLUDE_REGEX}" ${ARG_SCAN_DIRS})
+		sw_scan_reflection_inputs_internal(ARG_HEADERS list_non_reflect_header ${TARGET_NAME} "${ARG_SOURCE_DIR}" "${ARG_EXCLUDE_REGEX}" ${ARG_SCAN_DIRS})
 
 		if(NOT ARG_HEADERS)
 			sw_log(Reflection VERBOSE "Auto-scan found no headers with REFLECT macros for target: ${TARGET_NAME}")
@@ -402,7 +439,7 @@ function(sw_add_reflection_step TARGET_NAME)
 		endif()
 	endif()
 
-	sw_make_reflection_parser_args_internal(parser_args ${TARGET_NAME})
+	sw_make_reflection_parser_args_internal(parser_args ${TARGET_NAME} "${ARG_MODULE}" "${ARG_MODULE_LOCAL}" "${out_dir}" "${intermediate_dir}" ${ARG_HEADERS})
 
 	# ENUM(Flags) 트레이트 우산(`FlagOps.gen.h`)은 그런 열거가 있을 수 있는 타깃에만 둔다. 훑기는 일부러 느슨하다(과하게 잡히면 빈 우산 하나가 남을 뿐이다).
 	# 판정은 파서가 한다 — `--flag-ops` 없이 플래그 열거를 만나면 파서가 오류로 멈추므로 두 판정이 조용히 어긋나지 않는다. 그때는 다시 구성한다.
@@ -437,9 +474,7 @@ function(sw_add_reflection_step TARGET_NAME)
 	# 옛 경로를 #include 한 .gen.cpp 가 그대로 남아 빌드가 깨진다. 입력 경로 목록을
 	# 스탬프로 남겨 의존에 넣는다 — 내용이 같으면 COPYONLY 가 파일을 건드리지 않는다.
 	set(reflect_input_list "${intermediate_dir}/ReflectionInputs.list")
-	string(REPLACE ";" "\n" reflect_input_text "${ARG_HEADERS}")
-	sw_write_file_if_changed("${reflect_input_list}" "${reflect_input_text}
-")
+	sw_write_lines_if_changed("${reflect_input_list}" "${ARG_HEADERS}")
 
 	# 반사된 헤더가 include 한 **반사되지 않은** 헤더(예: `using ScoreList = …`)가 바뀌어도 이 단계가 다시 돌게 한다. 파서가 실행마다
 	# include 목록을 이 파일에 쓰고 ninja 가 읽는다. DEPENDS 가 반사된 헤더뿐이면 생성 코드가 낡은 타입 정보로 남는다.
@@ -448,12 +483,9 @@ function(sw_add_reflection_step TARGET_NAME)
 	# 인자는 응답 파일(줄마다 하나)로 넘긴다 — 입력 헤더가 많고 경로가 길면 명령 줄이 Windows 한도(32767 자)를 넘는다.
 	# 내용이 같으면 COPYONLY 가 파일을 건드리지 않아 불필요하게 다시 돌지 않는다.
 	set(reflect_response_file "${intermediate_dir}/ReflectionParser.rsp")
-	set(reflect_response_args ${parser_args} "--depfile" "${reflect_depfile}")
-	string(REPLACE ";" "\n" reflect_response_text "${reflect_response_args}")
-	sw_write_file_if_changed("${reflect_response_file}" "${reflect_response_text}
-")
+	sw_write_lines_if_changed("${reflect_response_file}" "${parser_args}" "--depfile" "${reflect_depfile}")
 	# 그 타깃의 컴파일 정의와 include 자리 전부(자기 것 + 링크한 타깃의 INTERFACE)를 파서도 컴파일러와 같은 값으로 받는다. .cpp 입력은 그 타깃의 TU 그대로라
-	# 정의(`GlobalVariableManager.h` 가 쓰는 SW_REGISTRAR_MODULE)나 include 자리(서드파티 헤더)가 빠지면 파싱되지 않는다. 하나씩 손으로 적지 않는다.
+	# 정의(`GlobalVariableManager.h` 가 쓰는 SW_GAME_AUTO_REGISTER_MODULE)나 include 자리(서드파티 헤더)가 빠지면 파싱되지 않는다. 하나씩 손으로 적지 않는다.
 	# 둘 다 생성 때 정해지므로 생성기 식으로 둘째 응답 파일에 쓴다(내용이 같으면 file(GENERATE) 가 파일을 건드리지 않는다).
 	set(reflect_target_file "${intermediate_dir}/ReflectionParser.target.rsp")
 	sw_write_reflection_target_args(${TARGET_NAME} "${reflect_target_file}")
@@ -473,13 +505,13 @@ function(sw_add_reflection_step TARGET_NAME)
 	# 입력이 .cpp 뿐이면 묶음이 없다.
 	if(generated_cpp_files)
 		target_sources(${TARGET_NAME} PRIVATE ${generated_cpp_files})
-		set_source_files_properties(${generated_cpp_files} PROPERTIES SKIP_UNITY_BUILD_INCLUSION ON)
+		sw_exclude_sources_from_unity(${TARGET_NAME} ${generated_cpp_files})
 	endif()
 	# 에디터 메타데이터(표시 · 편집 필드)는 개발 전용 단위다 — 배포 구성은 짓지 않아 런타임 메타데이터의 배치가 구성마다 같다(언리얼 WITH_METADATA 자리를 빌드 단위로).
 	# 파서는 구성과 무관하게 같은 산출물을 쓰고, 고르는 것은 여기 한 곳이다(.cpp 입력의 inl 은 `SW_SHIPPING` 으로 가른다 — 따로 지을 단위가 없다).
 	if(NOT SW_SHIPPING_BUILD AND generated_meta_files)
 		target_sources(${TARGET_NAME} PRIVATE ${generated_meta_files})
-		set_source_files_properties(${generated_meta_files} PROPERTIES SKIP_UNITY_BUILD_INCLUSION ON)
+		sw_exclude_sources_from_unity(${TARGET_NAME} ${generated_meta_files})
 	endif()
 	target_include_directories(${TARGET_NAME} PUBLIC "${out_dir}")
 
@@ -504,7 +536,7 @@ function(sw_add_reflection_step TARGET_NAME)
 endfunction()
 
 # ------------------------------------------------------------------------------
-# 2) sw_add_reflect_builtins_step — Core/ReflectionSchema/ReflectBuiltins.xxx → TypeRegistrar .gen.cpp
+# 2) sw_add_reflect_builtins_step — Core/ReflectionSchema/ReflectBuiltins.xxx → TypeAutoRegister .gen.cpp
 # Engine 전용. Unity 배치에서 제외
 # ------------------------------------------------------------------------------
 function(sw_add_reflect_builtins_step TARGET_NAME)
@@ -545,10 +577,10 @@ function(sw_add_reflect_builtins_step TARGET_NAME)
 	endif()
 	add_dependencies(${TARGET_NAME} ${TARGET_NAME}_ReflectBuiltinsGen)
 	set_target_properties(${TARGET_NAME}_ReflectBuiltinsGen PROPERTIES FOLDER "Reflection")
-	set_source_files_properties("${gen_file}" PROPERTIES SKIP_UNITY_BUILD_INCLUSION ON)
+	sw_exclude_sources_from_unity(${TARGET_NAME} "${gen_file}")
 	target_include_directories(${TARGET_NAME} PRIVATE "${out_dir}")
 	add_dependencies(${TARGET_NAME} ReflectionParser)
-	sw_log(Reflection VERBOSE "Builtins TypeRegistrar gen -> ${gen_file}")
+	sw_log(Reflection VERBOSE "Builtins TypeAutoRegister gen -> ${gen_file}")
 endfunction()
 
 # ------------------------------------------------------------------------------
@@ -561,10 +593,10 @@ function(sw_add_content_module_check)
 	sw_add_reflection_list_step_internal(
 		PROPERTY SW_REFLECTED_TYPE_LISTS
 		TARGET ContentModuleCheck
-		INPUT_LIST "${CMAKE_BINARY_DIR}/intermediate/ContentModuleInputs.list"
-		STAMP "${CMAKE_BINARY_DIR}/intermediate/ContentModules.stamp"
+		INPUT_LIST "${SW_INTERMEDIATE_DIR}/Reflection/ContentModuleInputs.list"
+		STAMP "${SW_INTERMEDIATE_DIR}/Reflection/ContentModules.stamp"
 		COMMAND_NAME require-content-modules
-		SCRIPT build_checks/require_content_modules.py
+		SCRIPT assets/require_content_modules.py
 		COMMENT "[Reflection] Checking that content uses only modules its domain has"
 	)
 endfunction()
@@ -590,9 +622,7 @@ function(sw_add_reflection_list_step_internal)
 		list(APPEND list_input_file "${list_file}")
 		list(APPEND list_gen_target "${target}_ReflectionGen")
 	endforeach()
-	string(REPLACE ";" "\n" input_text "${list_input_line}")
-	sw_write_file_if_changed("${ARG_INPUT_LIST}" "${input_text}
-")
+	sw_write_lines_if_changed("${ARG_INPUT_LIST}" "${list_input_line}")
 	set(run_command "${Python3_EXECUTABLE}" -X utf8 "${CMAKE_SOURCE_DIR}/Scripts" ${ARG_COMMAND_NAME} --inputs "${ARG_INPUT_LIST}" ${ARG_EXTRA_ARG} --stamp "${ARG_STAMP}")
 	if(ARG_ALWAYS)
 		add_custom_target(${ARG_TARGET} ALL COMMAND ${run_command} BYPRODUCTS ${ARG_BYPRODUCTS} COMMENT "${ARG_COMMENT}" VERBATIM)
@@ -612,7 +642,7 @@ endfunction()
 
 # ------------------------------------------------------------------------------
 # 4) sw_add_asset_reference_field_list — 파서가 쓴 경로 칸 목록을 경로 칸 표(`SW_FILE_ASSET_REFERENCE_FIELD_TABLE`)로 모은다
-# 표는 생성물이라 커밋하지 않는다. 구성들이 함께 쓰는 build/DerivedData 에 두고 빌드가 주인(이 구성이 짓는 대상)의 줄만 갈아 끼운다. 커밋 전 린트와 `move-asset` 은 마지막 빌드의 표를 읽는다.
+# 표는 생성물이라 커밋하지 않는다. 구성들이 함께 쓰는 build/Cache 에 두고 빌드가 주인(이 구성이 짓는 대상)의 줄만 갈아 끼운다. 커밋 전 린트와 `move-asset` 은 마지막 빌드의 표를 읽는다.
 # 낡음은 `App --check-asset-refs`(ToolCheckAssetRefs)가 리플렉션과 표를 대조해 잡는다.
 # ------------------------------------------------------------------------------
 function(sw_add_asset_reference_field_list)
@@ -631,8 +661,8 @@ function(sw_add_asset_reference_field_list)
 		ALWAYS
 		PROPERTY SW_ASSET_REFERENCE_FIELD_LISTS
 		TARGET AssetReferenceFieldList
-		INPUT_LIST "${CMAKE_BINARY_DIR}/intermediate/AssetReferenceFieldInputs.list"
-		STAMP "${CMAKE_BINARY_DIR}/intermediate/AssetReferenceFieldList.stamp"
+		INPUT_LIST "${SW_INTERMEDIATE_DIR}/Reflection/AssetReferenceFieldInputs.list"
+		STAMP "${SW_INTERMEDIATE_DIR}/Reflection/AssetReferenceFieldList.stamp"
 		COMMAND_NAME asset-reference-field-list
 		SCRIPT generators/asset_reference_field_list.py
 		COMMENT "[Reflection] Collecting asset reference fields"

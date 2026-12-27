@@ -21,7 +21,7 @@ namespace sw
 
     /**
      * @class ContentRuleCatalog
-     * @brief `<ContentRuleCatalog><Rule id="difficulty" minValue="0" maxValue="2" defaultValue="1" listChoice="Easy, Normal, Hard"/></ContentRuleCatalog>` 를 읽습니다.
+     * @brief `<ContentRuleCatalog><Rule id="difficulty" minValue="0" maxValue="2" defaultValue="1" listChoice="Easy, Normal, Hard"/></ContentRuleCatalog>` 를 읽습니다. 연령 제한은 `<Rule>` 의 `<AgeLimit belowAge maxValue/>` 자식입니다.
      */
     class SW_GAME_API ContentRuleCatalog : public GameCatalog<ContentRuleDef, XMLCatalog<ContentRuleCatalog>>
     {
@@ -32,7 +32,7 @@ namespace sw
         static constexpr AssetSuffix kArrAssetSuffix[] = {
             { ".contentrules.xml", AssetSuffixRole::Plain },
         };
-        static constexpr AssetTypeDef kAssetType{ "ContentRuleCatalog", kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} };
+        static constexpr AssetTypeDesc kAssetType{ "ContentRuleCatalog", kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} };
 
         /** @brief 등급 카탈로그의 지역 등급 표 · 나이 구간 · 정책 · 가릴 말입니다. 규칙만 적는 카탈로그는 비어 있습니다. */
         const vector<ContentRegionRating>&  getRatings() const { return _listRating; }
@@ -45,10 +45,6 @@ namespace sw
         XMLElementReadResult         loadRoot( const XMLCatalogRoot& root, ValidationContext& context );
         /** @brief `<Rule>` 한 줄입니다. 기본값이 범위 밖이면 넣지 않고 false 입니다. */
         [[nodiscard]] bool loadRule( const XMLNode& node, ValidationContext& context );
-        [[nodiscard]] bool loadRating( const XMLNode& node, ValidationContext& context );
-        [[nodiscard]] bool loadBand( const XMLNode& node, ValidationContext& context );
-        [[nodiscard]] bool loadPolicy( const XMLNode& node, ValidationContext& context );
-        [[nodiscard]] bool loadProfanity( const XMLNode& node, ValidationContext& context );
 
     private:
         vector<ContentRegionRating>  _listRating{};

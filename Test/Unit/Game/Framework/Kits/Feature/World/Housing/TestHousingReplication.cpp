@@ -12,6 +12,7 @@
 #include "Foundation/Network/Connection/NetConnection.h"
 #include "Foundation/Network/Connection/NetEndpoint.h"
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Net/Network/NetBodyTestUtil.h"
 #include "Unit/Foundation/Network/Message/NetMessageWriterTestAccess.h"
 #include "Unit/Foundation/Network/FakeNetPeers.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
@@ -98,8 +99,8 @@ namespace
             , _listClient{}
         {
             SW_REQUIRE_TRUE( _catalog.loadFromDetachedText( R"(<HousingPartCatalog currency="Gold" cellSize="1" levelHeight="3" socketSnapRadius="0.6">
-                <Part id="floor" name="Floor" prefab="dev/prefabs/housing/floor.prefab.xml" layer="Floor" height="0.1" cost="5" refundRatio="0.5"/>
-                <Part id="wall" name="Wall" prefab="dev/prefabs/housing/wall.prefab.xml" layer="Structure" height="2.8" cost="10" snapTo="wallEnd">
+                <Part id="floor" name="Floor" prefab="dev/editor/prefabs/housing/floor.prefab.xml" layer="Floor" height="0.1" cost="5" refundRatio="0.5"/>
+                <Part id="wall" name="Wall" prefab="dev/editor/prefabs/housing/wall.prefab.xml" layer="Structure" height="2.8" cost="10" snapTo="wallEnd">
                     <Socket kind="wallEnd" position="-0.5,0,0"/><Socket kind="wallEnd" position="0.5,0,0"/>
                 </Part></HousingPartCatalog>)",
                                                             "test" ) );
@@ -382,25 +383,30 @@ SW_TEST_CASE( HousingReplicationTest, ServerChecksReachRateAndRawValues )
     }
     {
         // 범위 밖 자리 · 모르는 종류는 깨진 메시지 — 줄에 들지 않는다.
-        HousingNetRig    rig( 100 );
+        HousingNetRig rig( 100 );
+        const auto    writeEdit = []( BitWriter& body, uint32 op, float32 x )
+        {
+            body.writeVarUint( 1u );
+            body.writeVarUint( static_cast<uint64>( hashed_string( "home" ).getHash() ) );
+            body.writeBits( op, 4 );
+            body.writeVarUint( static_cast<uint64>( hashed_string( "floor" ).getHash() ) );
+            body.writeVarUint( 0u );
+            body.writeFloat( x );
+            body.writeFloat( 0.5f );
+            body.writeVarInt( 0 );
+            body.writeFloat( 0.0f );
+            body.writeBool( false );
+        };
+        BitWriter farPlace;
+        writeEdit( farPlace, static_cast<uint32>( HousingEditOp::Place ), 1.0e9f );
+        test::NetBodyTestUtil::expectReadRefused<NetHousingMessage::Edit>( farPlace );
+        BitWriter unknownOp;
+        writeEdit( unknownOp, static_cast<uint32>( HousingEditOp::Count ), 0.5f );
+        test::NetBodyTestUtil::expectReadRefused<NetHousingMessage::Edit>( unknownOp );
         NetMessageWriter writer;
-        BitWriter&       body = writer.begin( NetHousingMessage::kEdit );
-        body.writeBits( 0, 8 ); // 월드 세대
-        body.writeVarUint( 1u );
-        body.writeVarUint( static_cast<uint64>( hashed_string( "home" ).getHash() ) );
-        body.writeBits( static_cast<uint32>( HousingEditOp::Place ), 4 );
-        body.writeVarUint( static_cast<uint64>( hashed_string( "floor" ).getHash() ) );
-        body.writeFloat( 1.0e9f );
-        body.writeFloat( 0.5f );
-        body.writeVarInt( 0 );
-        body.writeFloat( 0.0f );
-        body.writeBool( false );
-        SW_EXPECT_TRUE( rig._server.handleMessage( 0, NetMessageWriterTestAccess::getBytes( writer ).data(), writer.getByteCount(), NetChannelKind::ReliableOrdered ) == NetHandleResult::Malformed );
-        BitWriter& badOp = writer.begin( NetHousingMessage::kEdit );
-        badOp.writeBits( 0, 8 ); // 월드 세대
-        badOp.writeVarUint( 2u );
-        badOp.writeVarUint( static_cast<uint64>( hashed_string( "home" ).getHash() ) );
-        badOp.writeBits( 15u, 4 );
+        BitWriter&       message = writer.begin( NetHousingMessage::kEdit );
+        message.writeBits( 0, 8 ); // 월드 세대
+        writeEdit( message, static_cast<uint32>( HousingEditOp::Place ), 1.0e9f );
         SW_EXPECT_TRUE( rig._server.handleMessage( 0, NetMessageWriterTestAccess::getBytes( writer ).data(), writer.getByteCount(), NetChannelKind::ReliableOrdered ) == NetHandleResult::Malformed );
         SW_EXPECT_EQUAL( uint64{ 0 }, getStats( rig._server )._editCount );
     }
@@ -682,44 +688,83 @@ SW_TEST_CASE( HousingReplicationTest, BodyMessagesRejectUnknownValuesAndTruncati
 }
 
 /**
- * @brief [HousingReplicationTest] 손 본문 — 종류에 맞지 않는 편집 꼬리(남는 바이트) · 등록 밖 주인 · 상한 넘는 델타 개수 · 델타 뒤 남는 바이트는 깨진 메시지다
+ * @brief [HousingReplicationTest] 편집 · 델타 본문은 빈 것 · 채운 것 모두 그대로 돌아오고 잘림 · 남는 바이트를 거절하며, 상한 · 범위를 넘는 값은 쓰지도 읽지도 않는다
  */
-SW_TEST_CASE( HousingReplicationTest, HandBodiesRejectTrailingTailsAndUnknownOwners )
+SW_TEST_CASE( HousingReplicationTest, BodiesAreStrict )
 {
-    {
-        HousingNetRig    rig( 100 );
-        NetMessageWriter writer;
-        BitWriter&       claim = writer.begin( NetHousingMessage::kEdit );
-        claim.writeBits( 0, 8 ); // 월드 세대
-        claim.writeVarUint( 1u );
-        claim.writeVarUint( static_cast<uint64>( hashed_string( "home" ).getHash() ) );
-        claim.writeBits( static_cast<uint32>( HousingEditOp::Claim ), 4 );
-        claim.writeVarUint( 99u ); // 차지에는 꼬리가 없다
-        SW_EXPECT_TRUE( rig._server.handleMessage( 0, NetMessageWriterTestAccess::getBytes( writer ).data(), writer.getByteCount(), NetChannelKind::ReliableOrdered ) == NetHandleResult::Malformed );
-        SW_EXPECT_EQUAL( uint64{ 0 }, getStats( rig._server )._editCount );
-    }
+    SW_EXPECT_LOG( "Net.MessageBodyOutOfRange" );
+    using Bodies = test::NetBodyTestUtil;
+    const HousingTransformNetState transform{ float2{ 1.5f, -2.0f }, 1, 0.5f };
+    Bodies::expectStrict<NetHousingMessage::Edit>( HousingEditBody{} );
+    Bodies::expectStrict<NetHousingMessage::Edit>( HousingEditBody{ 1u, 7u, HousingEditOp::Visit, 300u, 4u, transform, HousingPlacementMode::Free } );
+    Bodies::expectStrict<NetHousingMessage::PlotDelta>( HousingPlotDeltaBody{} );
+    Bodies::expectStrict<NetHousingMessage::PlotDelta>(
+        HousingPlotDeltaBody{ 7u, HousingPlotOwner::Other, -5, 9u, { 1u, 300u }, { HousingDeltaPlacement{ 2u, 300u, 1, true, transform }, HousingDeltaPlacement{ 3u, 1u, 0, false, transform } } } );
 
-    HousingReplicationClient client;
-    NetMessageWriter         writer;
-    const auto               writeDeltaHead = [&writer]( uint32 owner, uint64 removedCount ) -> BitWriter&
+    HousingPlotDeltaBody tooMany;
+    tooMany._listRemovedID.resize( static_cast<size_t>( NetHousingMessage::kMaxDeltaEntries ) + 1u );
+    Bodies::expectWriteRefused<NetHousingMessage::PlotDelta>( tooMany );
+    HousingEditBody farEdit;
+    farEdit._transform._position = float2{ 0.0f, 100001.0f };
+    Bodies::expectWriteRefused<NetHousingMessage::Edit>( farEdit );
+
+    const auto writeDelta = []( BitWriter& delta, uint32 owner, uint32 removedCount )
     {
-        BitWriter& delta = writer.begin( NetHousingMessage::kPlotDelta );
-        delta.writeBits( 0, 8 );     // 월드 세대
+        const int32 countBits = BitMath::computeBitsRequired( 0, NetHousingMessage::kMaxDeltaEntries );
         delta.writeVarUint( 7u );    // 부지
         delta.writeBits( owner, 2 ); // 주인
         delta.writeVarInt( 0 );      // 잔액
         delta.writeVarUint( 1u );    // 다음 배치 id
-        delta.writeVarUint( removedCount );
-        return delta;
+        delta.writeBits( removedCount, countBits );
+        delta.writeBits( 0u, countBits ); // 새로 · 바뀐 배치 수
     };
-    (void)writeDeltaHead( static_cast<uint32>( HousingPlotOwner::Count ), 0 ).writeVarUint( 0u );
-    SW_EXPECT_TRUE( client.handleMessage( 0, NetMessageWriterTestAccess::getBytes( writer ).data(), writer.getByteCount(), NetChannelKind::ReliableOrdered ) == NetHandleResult::Malformed );
-    (void)writeDeltaHead( static_cast<uint32>( HousingPlotOwner::Self ), uint64{ 1 } << 30 );
-    SW_EXPECT_TRUE( client.handleMessage( 0, NetMessageWriterTestAccess::getBytes( writer ).data(), writer.getByteCount(), NetChannelKind::ReliableOrdered ) == NetHandleResult::Malformed );
-    BitWriter& trailing = writeDeltaHead( static_cast<uint32>( HousingPlotOwner::Self ), 0 );
-    trailing.writeVarUint( 0u );    // 새로 · 바뀐 배치 수
-    trailing.writeBits( 0xFFu, 8 ); // 남는 바이트
-    SW_EXPECT_TRUE( client.handleMessage( 0, NetMessageWriterTestAccess::getBytes( writer ).data(), writer.getByteCount(), NetChannelKind::ReliableOrdered ) == NetHandleResult::Malformed );
+    BitWriter unknownOwner;
+    writeDelta( unknownOwner, static_cast<uint32>( HousingPlotOwner::Count ), 0u );
+    Bodies::expectReadRefused<NetHousingMessage::PlotDelta>( unknownOwner );
+    BitWriter hugeCount;
+    writeDelta( hugeCount, static_cast<uint32>( HousingPlotOwner::Self ), static_cast<uint32>( NetHousingMessage::kMaxDeltaEntries ) + 1u );
+    Bodies::expectReadRefused<NetHousingMessage::PlotDelta>( hugeCount );
+}
+
+/**
+ * @brief [HousingReplicationTest] 클라이언트에 아직 없는 부지의 델타는 상한까지만 들고, 넘으면 버렸다가 부지가 생길 때 상태를 통째로 다시 받는다
+ * @details 옛 구현은 없는 부지의 일을 끝없이 쌓았다.
+ */
+SW_TEST_CASE( HousingReplicationTest, DeltasOfAnAbsentPlotAreDroppedAndResyncedLater )
+{
+    HousingNetRig          rig( 100000, 16, 0.0f, HousingCallerLocator{}, 12 );
+    HousingNetRig::Client& client = rig.connect();
+    // 서버 틱 하나. 클라이언트는 @p bPlotLoaded 일 때만 부지를 갱신에 넘긴다(부지 씬을 아직 읽지 않은 클라이언트).
+    const auto runTick = [&rig, &client]( bool bPlotLoaded )
+    {
+        for ( const FakeNetPeers::Sent& sent : client._peers.takeSent() )
+        {
+            (void)rig._server.handleMessage( 0, sent._bytes.data(), static_cast<int32>( sent._bytes.size() ), NetChannelKind::ReliableOrdered );
+        }
+        rig._server.update( vector<HousingNetPlotRef>{ rig._pServerPlot->makeNetPlot() } );
+        for ( const FakeNetPeers::Sent& sent : rig._serverPeers.takeSent() )
+        {
+            SW_EXPECT_TRUE( client._replication.handleMessage( 0, sent._bytes.data(), static_cast<int32>( sent._bytes.size() ), NetChannelKind::ReliableOrdered ) == NetHandleResult::Handled );
+        }
+        client._listReply.clear();
+        client._replication.update( bPlotLoaded ? vector<HousingNetPlotRef>{ client._pPlot->makeNetPlot() } : vector<HousingNetPlotRef>{}, client._listReply );
+    };
+    for ( int32 index = 0; index < 100; ++index )
+    {
+        HousingNetRig::placeFloor( rig._pServerPlot->_layout, 0.5f + static_cast<float32>( index % 12 ), 0.5f + static_cast<float32>( index / 12 ) );
+        runTick( false );
+    }
+    SW_EXPECT_TRUE( getStats( client._replication )._snapshotRequestCount == 0 ); // 부지가 없는 동안은 청하지 않는다
+    SW_EXPECT_TRUE( client._pPlot->_layout.getPlacements().empty() );
+
+    for ( int32 tick = 0; tick < 16; ++tick )
+    {
+        runTick( true );
+    }
+    SW_EXPECT_TRUE( getStats( client._replication )._snapshotRequestCount >= 1 );
+    SW_REQUIRE_EQUAL( rig._pServerPlot->_layout.getPlacements().size(), client._pPlot->_layout.getPlacements().size() );
+    SW_EXPECT_EQUAL( rig._pServerPlot->_layout.getNextPlacementID(), client._pPlot->_layout.getNextPlacementID() );
+    SW_EXPECT_EQUAL( rig._pServerPlot->getFunds(), client._pPlot->getFunds() );
 }
 
 SW_TEST_FILE_END()

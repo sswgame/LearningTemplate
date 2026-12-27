@@ -28,6 +28,7 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Rendering/Renderer/Scene/GPUTestBatch.h"
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 #include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestGPUSceneBuilderPartition )
@@ -65,8 +66,8 @@ struct GPUSceneBuilderTestAccess
     static bool buildSlots( GPUSceneBuilder& builder, const shared_ptr<Mesh>& pMesh, const shared_ptr<Material>& pMaterial, const vector<uint32>& listSlot, bool bPatch,
                             const vector<uint32>& listEnter = {}, const vector<uint32>& listLeave = {} )
     {
-        auto& listCandidate          = test::reflectedField<vector<GPUSceneBuilder::DrawCandidate>>( builder, kScratchCandidateField );
-        auto& listPrimitiveCandidate = test::reflectedField<vector<uint32>>( builder, kPrimitiveToCandidate );
+        auto& listCandidate          = test::ReflectedFieldRead::edit<vector<GPUSceneBuilder::DrawCandidate>>( builder, kScratchCandidateField );
+        auto& listPrimitiveCandidate = test::ReflectedFieldRead::edit<vector<uint32>>( builder, kPrimitiveToCandidate );
         listCandidate.clear();
         listPrimitiveCandidate.clear();
         for ( uint32 slot = 0; slot < static_cast<uint32>( listSlot.size() ); ++slot )
@@ -83,11 +84,11 @@ struct GPUSceneBuilderTestAccess
             listCandidate.push_back( std::move( candidate ) );
             listPrimitiveCandidate.push_back( bIncluded ? slot : kAbsent );
         }
-        test::reflectedField<vector<uint32>>( builder, kMembershipEnter ) = listEnter;
-        test::reflectedField<vector<uint32>>( builder, kMembershipLeave ) = listLeave;
+        test::ReflectedFieldRead::edit<vector<uint32>>( builder, kMembershipEnter ) = listEnter;
+        test::ReflectedFieldRead::edit<vector<uint32>>( builder, kMembershipLeave ) = listLeave;
         test::ReflectedMethod<void( bool, bool )>::call( builder, kFillPayloads, false, bPatch );
         test::ReflectedMethod<void( const float3&, bool, bool, bool )>::call( builder, kRebuildBatches, float3{}, false, bPatch, bPatch );
-        const bool bHighlightStale = test::reflectedField<uint8>( builder, kHighlightStale ) != SW_FALSE;
+        const bool bHighlightStale = test::ReflectedFieldRead::edit<uint8>( builder, kHighlightStale ) != SW_FALSE;
         test::ReflectedMethod<void()>::call( builder, kPublishInstances );
         return bHighlightStale;
     }
@@ -142,7 +143,7 @@ struct GPUSceneBuilderTestAccess
     static uint64 readStaticShadowGeneration( GPUSceneBuilder& builder, PrimitiveRegistry& registry )
     {
         vector<uint32> listTransformDirty;
-        registry.consumeDirty( test::reflectedField<vector<uint32>>( builder, kDirtyPrimitiveField ), listTransformDirty );
+        registry.consumeDirty( test::ReflectedFieldRead::edit<vector<uint32>>( builder, kDirtyPrimitiveField ), listTransformDirty );
         test::ReflectedMethod<void( const PrimitiveRegistry& )>::call( builder, kUpdateStaticShadow, registry );
         GPUSceneSnapshot snapshot;
         builder.exportCPUSnapshot( snapshot );
@@ -152,8 +153,8 @@ struct GPUSceneBuilderTestAccess
     /** @brief 칸마다 메시 하나인 불투명 후보(머티리얼 없음)를 싣고 나누기를 돌린 뒤, 정렬된 후보 칸 번호를 돌려줍니다. */
     static vector<uint32> partitionOpaque( GPUSceneBuilder& builder, const vector<shared_ptr<Mesh>>& listMeshPerSlot )
     {
-        auto& listCandidate          = test::reflectedField<vector<GPUSceneBuilder::DrawCandidate>>( builder, kScratchCandidateField );
-        auto& listPrimitiveCandidate = test::reflectedField<vector<uint32>>( builder, kPrimitiveToCandidate );
+        auto& listCandidate          = test::ReflectedFieldRead::edit<vector<GPUSceneBuilder::DrawCandidate>>( builder, kScratchCandidateField );
+        auto& listPrimitiveCandidate = test::ReflectedFieldRead::edit<vector<uint32>>( builder, kPrimitiveToCandidate );
         listCandidate.clear();
         listPrimitiveCandidate.clear();
         for ( uint32 slot = 0; slot < static_cast<uint32>( listMeshPerSlot.size() ); ++slot )
@@ -165,20 +166,20 @@ struct GPUSceneBuilderTestAccess
             listPrimitiveCandidate.push_back( slot );
         }
         test::ReflectedMethod<void()>::call( builder, kRebuildPartitionTables );
-        return test::reflectedField<vector<uint32>>( builder, kScratchOpaqueIndexField );
+        return test::ReflectedFieldRead::edit<vector<uint32>>( builder, kScratchOpaqueIndexField );
     }
     /**
      * @brief @p listMeshPerSlot 을 나눈 뒤 정렬 항목 @p entryIndex 의 후보 메시를 @p pNewMesh 로 바꾸고, 메시 바꾸기가 차례를 지킨다고 보는지 돌려줍니다.
-     * @param outFreshKeepsOrder 바꾼 후보로 처음부터 다시 나눈 차례가 바꾸기 전 차례와 같으면 true 입니다.
+     * @param outbFreshKeepsOrder 바꾼 후보로 처음부터 다시 나눈 차례가 바꾸기 전 차례와 같으면 true 입니다.
      */
     static bool canSwapMeshInPlace( GPUSceneBuilder& builder, const vector<shared_ptr<Mesh>>& listMeshPerSlot, uint32 entryIndex, const shared_ptr<Mesh>& pNewMesh,
-                                    bool& outFreshKeepsOrder )
+                                    bool& outbFreshKeepsOrder )
     {
         const vector<uint32> listBefore                                                                                               = partitionOpaque( builder, listMeshPerSlot );
-        test::reflectedField<vector<GPUSceneBuilder::DrawCandidate>>( builder, kScratchCandidateField )[listBefore[entryIndex]]._mesh = pNewMesh;
+        test::ReflectedFieldRead::edit<vector<GPUSceneBuilder::DrawCandidate>>( builder, kScratchCandidateField )[listBefore[entryIndex]]._mesh = pNewMesh;
         const bool bKeeps                                                                                                             = test::ReflectedMethod<bool( uint32 )>::call( builder, kCanSwapMeshInPlace, entryIndex );
         test::ReflectedMethod<void()>::call( builder, kRebuildPartitionTables );
-        outFreshKeepsOrder = test::reflectedField<vector<uint32>>( builder, kScratchOpaqueIndexField ) == listBefore;
+        outbFreshKeepsOrder = test::ReflectedFieldRead::edit<vector<uint32>>( builder, kScratchOpaqueIndexField ) == listBefore;
         return bKeeps;
     }
     /** @brief 지난 나누기에서 순위가 차례를 가른 주소(`_uniqueRankTieAddress`)에 @p pMesh 가 있으면 true 입니다. 구성원 고치기는 이 메시의 칸이 드나들면 다시 나눈다. */

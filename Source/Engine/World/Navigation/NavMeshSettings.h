@@ -1,7 +1,7 @@
 /**
  * @file NavMeshSettings.h
  * @brief 사람이 고치는 내비게이션 테이블입니다. 에이전트 종류(몸 크기, 경사, 계단, 셀 크기, 타일), 영역(이름, 비용), 군중, 재베이크 예산을 담습니다.
- * @details 기본 테이블은 `engine/navigation/navmeshsettings.xml` 이다. 코드는 이름으로만 고른다(`findAgentType`, `findAreaIndex`).
+ * @details 기본 테이블은 `engine/navigation/nav_mesh_settings.xml` 이다. 코드는 이름으로만 고른다(`findAgentType`, `findAreaIndex`).
  *          모르는 키, 겹친 이름, 범위를 벗어난 값(NaN 포함)은 읽을 때 오류다. 영역 · 에이전트 종류가 하나도 없어도 오류다(코드가 채우지 않는다).
  *          에이전트 종류마다 내비메시가 하나씩 따로 베이크된다(언리얼의 `SupportedAgents`, 유니티의 Agent Type 에 해당한다).
  */
@@ -23,6 +23,7 @@
 namespace sw
 {
     struct NavQueryFilter;
+    class EngineDefaultAssetsSubsystem;
     class ValidationContext;
     /** @brief 움직이는 장애물(`NavMeshObstacleComponent`)이 내비메시를 바꾸는 방식입니다. */
     ENUM()
@@ -73,7 +74,11 @@ namespace sw
         float32 _detailSampleDistance{ 6.0f };
         PROPERTY( Min = 0.0, Max = 100.0, Tooltip = "Height detail error in cell heights" )
         float32 _detailSampleMaxError{ 1.0f };
-        PROPERTY( Min = 1, Max = 8192, Tooltip = "Agents one crowd of this type holds" )
+        /**
+         * @brief 이 종류의 군중이 받는 에이전트 수의 상한입니다. 칸은 든 만큼만 잡으므로(`DetourNavCrowd::reserveAgentSlots`) 크게 두어도 메모리가 늘지 않는다.
+         * @details 언리얼 `UCrowdManager::MaxAgents` 자리다. 폭주한 스폰을 막는 값이고, 넘은 에이전트는 경고를 남기고 서 있는다.
+         */
+        PROPERTY( Min = 1, Max = 65536, Tooltip = "Most agents one crowd of this type accepts; memory grows only with the agents in use" )
         uint32 _maxCrowdAgentCount{ 512 };
         /**
          * @brief 군중 갱신 하나가 경로 줄(Detour `dtPathQueue`)에 주는 탐색 반복 수입니다. 남은 탐색은 다음 갱신이 잇는다.
@@ -94,10 +99,7 @@ namespace sw
         PROPERTY( Min = 1, Max = 65535, Tooltip = "Obstacles the tile cache holds at once (TileCache only)" )
         uint32 _maxCacheObstacleCount{ 256 };
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 영역 하나입니다. 이름과 지날 때의 비용 배율을 담습니다. 테이블의 순서가 영역 번호(0..15)이고, 0 번이 보통 땅입니다.
      * @code
@@ -114,10 +116,7 @@ namespace sw
         PROPERTY( Min = 1.0, Max = 10000.0, Tooltip = "Path cost multiplier per metre (1 = plain ground)" )
         float32 _cost{ 1.0f };
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 내비게이션 테이블 하나입니다. 엔진 기본 표는 기동이 읽고(`getDefault`), 씬의 내비게이션(`SceneNavigationSubsystem`)이 덮지 않으면 그것을 쓴다.
      * @details 쿠킹본(`.navmesh`)은 베이크에 들어간 값의 해시(`computeAgentTypeHash`)를 함께 적어 두고, 테이블이 바뀌면 런타임이 다시 베이크한다.
@@ -162,6 +161,6 @@ namespace sw
         /** @brief 에이전트 종류 하나를 베이크하는 값의 해시입니다(쿠킹본이 낡았는지 본다). */
         static uint64 computeAgentTypeHash( const NavAgentTypeDef& agentType );
         /** @brief 기동이 읽어 둔 엔진 기본 표(`EngineDefaultAssets::_navMeshSettings`)입니다. 어느 스레드에서도 부른다. 못 읽으면 기동이 멈춘다(`EngineDefaultSettings`). */
-        static const NavMeshSettings& getDefault();
+        static const NavMeshSettings& getLoaded( const EngineDefaultAssetsSubsystem& startup );
     };
 } // namespace sw

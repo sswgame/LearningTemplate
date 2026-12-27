@@ -8,7 +8,9 @@
 #include "Engine/Base/EngineSubsystemRegistration.h"
 #include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Data/Asset/AssetManager.h"
-#include "Engine/Data/Content/Pack/AssetCookRoot.h"
+#include "Engine/Data/Asset/EngineDefaultAssetsSubsystem.h"
+#include "Engine/Data/Content/AssetID.h"
+#include "Engine/System/Config/EngineDefaultAssets.h"
 #include "Engine/World/Physics/IPhysicsScene.h"
 #include "Engine/World/Scene/SceneSubsystem.h"
 
@@ -27,9 +29,14 @@ namespace sw
         shutdown();
     }
 
+    SubsystemInitResult PhysicsSubsystem::initializeSubsystem()
+    {
+        return initialize( AssetID{ engine::getSubsystem<EngineDefaultAssets>()._physicsSettings.get() } ) ? SubsystemInitResult::Succeeded : SubsystemInitResult::Failed;
+    }
+
     span<const utf8* const> PhysicsSubsystem::getSubsystemDependencies() const
     {
-        static constexpr const utf8* kArrDependency[] = { TaskSubsystem::kSubsystemName, AssetManager::kSubsystemName };
+        static constexpr const utf8* kArrDependency[] = { TaskSubsystem::kSubsystemName, AssetManager::kSubsystemName, EngineDefaultAssetsSubsystem::kSubsystemName };
         return kArrDependency;
     }
 
@@ -56,6 +63,7 @@ namespace sw
 
         if ( PhysicsBackend::initialize3D() == false )
             return false;
+        PhysicsBackend::initialize2D();
         _bInitialized = SW_TRUE;
         SW_LOG_INFO_ID( "PhysicsSubsystem.PhysicsReadyLayersMaterials", "Physics ready: %# collision channels, %# materials, %# sub-steps per fixed step", _settings._listChannel.size(), _settings._listMaterial.size(), _settings._subStepCount );
         return true;
@@ -133,13 +141,7 @@ namespace sw
         _settings = settings;
         return true;
     }
-} // namespace sw
 
-namespace sw
-{
     SW_ENGINE_SUBSYSTEM_SLOT( PhysicsSubsystem );
     SW_ENGINE_SUBSYSTEM( PhysicsSubsystem, Startup, engine::kDefaultSubsystemFactory );
 } // namespace sw
-
-// 물리 설정은 상수로 읽는다(이름 검증은 서비스 없이도) - 쓰는 것만 담는 팩 쿠킹의 뿌리다(`AssetCookRoot.h`).
-SW_ASSET_COOK_ROOT( PhysicsSettings, ::sw::PhysicsSubsystem::kSettingsPath );

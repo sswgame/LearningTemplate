@@ -72,12 +72,12 @@ namespace sw
          * @brief 텍스처, 클립, 프레임, 색 필드를 고치면 다시 맞춥니다.
          * @details 값이 같아도 다시 맞춘다. 에디터 핫 리로드는 클립을 제자리로 다시 읽은 뒤 `_clipPath` 로 이 함수를 부른다.
          */
-        void onPropertyChanged( hashed_string propertyName ) override;
+        void onPropertyChanged( PropertyName propertyName ) override;
         /** @brief 단위 사각형(한 변 1)의 반대각선에 월드 X, Y 스케일 중 큰 쪽을 곱한 구입니다. */
         bool getWorldBounds( float3& outCenter, float32& outRadius ) const override;
 
         /** @brief 스프라이트 텍스처 경로입니다. 비어 있으면 클립의 아틀라스를 쓰고, 그것도 없으면 흰 사각형(머티리얼의 색)입니다. */
-        const string& getTextureName() const { return _textureName.path(); }
+        const string& getTexturePath() const { return _textureName.path(); }
         /** @brief 텍스처를 바꾸고 인스턴스를 다시 맞춥니다. */
         void setTextureName( string_view texture );
 
@@ -139,7 +139,7 @@ namespace sw
 
     protected:
         /** @brief 양면 스프라이트 사각형입니다(내장 도형 "Sprite". 어느 쪽에서 봐도 텍스처가 뒤집히지 않습니다). */
-        string_view getDefaultMeshID() const override { return "Sprite"; }
+        string_view getDefaultMeshID() const override;
 
     private:
         /**

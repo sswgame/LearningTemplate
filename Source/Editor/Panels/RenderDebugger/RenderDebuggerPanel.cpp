@@ -7,7 +7,7 @@
 #include "Core/String/StringBuilder.h"
 
 #include "Editor/Common/GUI/EditorChrome.h"
-#include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"
+#include "Editor/Common/GUI/Panel/EditorPanelCollectionSubsystem.h"
 #include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
 #include "Editor/Common/Input/EditorAutomationInput.h"
 #include "Editor/Common/Widgets/EditorNodeGraphID.h"
@@ -86,8 +86,8 @@ namespace sw::editor
 
     void RenderDebuggerPanel::drawTab( const utf8* pLabel, const utf8* pMark, RenderDebuggerTab tab, void ( RenderDebuggerPanel::*pDrawTab )() )
     {
-        const EditorTabScope tabScope = EditorWidgets::beginTabItem( pLabel );
-        EditorAutomationMarks::record( pMark );
+        const ScopedEditorTab tabScope = EditorWidgets::beginTabItem( pLabel );
+        EditorAutomationTags::record( pMark );
         if ( tabScope.isOpen() == false )
             return;
         if ( _pState->_tab != tab )
@@ -101,16 +101,18 @@ namespace sw::editor
         _pState                             = &_viewModel.gather( sources );
         if ( sources._pRegistry == nullptr )
         {
-            EditorWidgets::drawEmptyHint( SW_LOCKEY( "EditorRenderDebug", "NoRenderer" ) );
+            drawEmptyState( SW_LOCKEY( "EditorRenderDebug", "NoRenderer" ) );
             return;
         }
 
-        if ( const EditorTabScope tabBar = EditorWidgets::beginTabBar( "RenderDebuggerTabs" ) )
+        if ( const ScopedEditorTab tabBar = EditorWidgets::beginTabBar( "RenderDebuggerTabs" ) )
         {
             drawTab( SW_LOCKEY( "EditorRenderDebug", "FrameDebuggerTab" ), "renderDebugger.tab.frame", RenderDebuggerTab::FrameDebugger, &RenderDebuggerPanel::drawFrameDebuggerTab );
             drawTab( SW_LOCKEY( "EditorRenderDebug", "RenderGraphTab" ), "renderDebugger.tab.graph", RenderDebuggerTab::RenderGraph, &RenderDebuggerPanel::drawRenderGraphTab );
             drawTab( SW_LOCKEY( "EditorRenderDebug", "BuffersTab" ), "renderDebugger.tab.buffers", RenderDebuggerTab::Buffers, &RenderDebuggerPanel::drawBuffersTab );
             drawTab( SW_LOCKEY( "EditorRenderDebug", "OcclusionTab" ), "renderDebugger.tab.occlusion", RenderDebuggerTab::Occlusion, &RenderDebuggerPanel::drawOcclusionTab );
+            drawTab( SW_LOCKEY( "EditorRenderDebug", "VisibleSceneTab" ), "renderDebugger.tab.visible", RenderDebuggerTab::VisibleScene, &RenderDebuggerPanel::drawVisibleSceneTab );
+            drawTab( SW_LOCKEY( "EditorRenderDebug", "MaterialChangesTab" ), "renderDebugger.tab.materialChanges", RenderDebuggerTab::MaterialChanges, &RenderDebuggerPanel::drawMaterialChangesTab );
         }
     }
 
@@ -121,20 +123,20 @@ namespace sw::editor
     {
         const RenderDebuggerState& state    = *_pState;
         bool                       bEnabled = state._frameDebugger._bEnabled != SW_FALSE;
-        if ( EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, SW_LOCKEY( "EditorRenderDebug", "Enable" ), &bEnabled } ) )
+        if ( EditorWidgets::drawToggle( { EditorToggleKind::Checkbox, SW_LOCKEY( "EditorRenderDebug", "Enable" ), &bEnabled } ) )
             _viewModel.setFrameDebuggerEnabled( bEnabled );
-        EditorAutomationMarks::record( "renderDebugger.enable" );
+        EditorAutomationTags::record( "renderDebugger.enable" );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorRenderDebug", "EnableTip" ) );
         {
-            const EditorChromeScope disabledScope = EditorChrome::beginDisabled( bEnabled == false || state._listEvent.empty() );
+            const ScopedEditorChrome disabledScope = EditorChrome::beginDisabled( bEnabled == false || state._listEvent.empty() );
             ImGui::SameLine();
-            if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EditorRenderDebug", "Previous" ) } ) )
+            if ( EditorWidgets::drawButton( { EditorButtonKind::Text, SW_LOCKEY( "EditorRenderDebug", "Previous" ) } ) )
                 _viewModel.stepFrameDebugger( RenderDebuggerPanelInternal::kStepBackward );
-            EditorAutomationMarks::record( "renderDebugger.prev" );
+            EditorAutomationTags::record( "renderDebugger.prev" );
             ImGui::SameLine();
-            if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EditorRenderDebug", "Next" ) } ) )
+            if ( EditorWidgets::drawButton( { EditorButtonKind::Text, SW_LOCKEY( "EditorRenderDebug", "Next" ) } ) )
                 _viewModel.stepFrameDebugger( RenderDebuggerPanelInternal::kStepForward );
-            EditorAutomationMarks::record( "renderDebugger.next" );
+            EditorAutomationTags::record( "renderDebugger.next" );
         }
         ImGui::SameLine();
         if ( state._stopEvent.has_value() )
@@ -159,23 +161,23 @@ namespace sw::editor
 
         // 왼쪽: 기록(패스 실행 순서 · 패스 안 번호). 멈춤 뒤 기록은 흐리게 — 그리지 않았다.
         {
-            const EditorChildScope childScope = EditorWidgets::beginChild( "##events", EditorSize{ EditorWidth::columns( RenderDebuggerPanelInternal::kEventListColumns ), EditorHeight::inherit() }, ImGuiChildFlags_Borders );
-            EditorVirtualList      virtualList( static_cast<int32>( state._listEvent.size() ) ); // 장면 드로우는 수천 개다 — 보이는 줄만 그린다
+            const ScopedEditorChild childScope = EditorWidgets::beginChild( "##events", EditorSize{ EditorWidth::columns( RenderDebuggerPanelInternal::kEventListColumns ), EditorHeight::inherit() }, ImGuiChildFlags_Borders );
+            EditorVirtualList       virtualList( static_cast<int32>( state._listEvent.size() ) ); // 장면 드로우는 수천 개다 — 보이는 줄만 그린다
             while ( virtualList.step() )
             {
                 for ( int32 row = virtualList.getBegin(); row < virtualList.getEnd(); ++row )
                 {
                     const uint32               index = static_cast<uint32>( row );
                     const FrameDebugDrawEvent& event = state._listEvent[index];
-                    const EditorIDScope        idScope( row );
+                    const ScopedEditorID       idScope( row );
                     const bool                 bStop         = state._stopEvent.has_value() && *state._stopEvent == index;
-                    const EditorChromeScope    disabledScope = EditorChrome::beginDisabled( event._bSkipped != SW_FALSE );
+                    const ScopedEditorChrome   disabledScope = EditorChrome::beginDisabled( event._bSkipped != SW_FALSE );
                     if ( EditorWidgets::drawSelectable( { event._passName.c_str(), bStop || _selectedEvent.isSelected( row ) } ) )
                     {
                         _selectedEvent.select( row );
                         _viewModel.selectEvent( index );
                     }
-                    EditorAutomationMarks::recordFormat( "renderDebugger.event.%#", index );
+                    EditorAutomationTags::recordFormat( "renderDebugger.event.%#", index );
                     ImGui::SameLine();
                     ImGui::TextDisabled( "#%u  %u idx  x%u", event._drawIndex, event._indexCount, event._groupCount );
                 }
@@ -184,8 +186,8 @@ namespace sw::editor
         ImGui::SameLine();
 
         // 오른쪽: 고른 드로우(없으면 멈춤 지점)의 PSO · 바인딩.
-        const EditorChildScope childScope  = EditorWidgets::beginChild( "##eventDetail", EditorSize::inherit(), ImGuiChildFlags_Borders );
-        const uint32           detailIndex = state._stopEvent.value_or( static_cast<uint32>( _selectedEvent.get() ) );
+        const ScopedEditorChild childScope  = EditorWidgets::beginChild( "##eventDetail", EditorSize::inherit(), ImGuiChildFlags_Borders );
+        const uint32            detailIndex = state._stopEvent.value_or( static_cast<uint32>( _selectedEvent.get() ) );
         if ( detailIndex < state._listEvent.size() )
             drawEventDetail( state._listEvent[detailIndex] );
     }
@@ -223,16 +225,16 @@ namespace sw::editor
     void RenderDebuggerPanel::drawRenderGraphTab()
     {
         const RenderDebuggerState& state = *_pState;
-        if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EditorRenderDebug", "Capture" ) } ) )
+        if ( EditorWidgets::drawButton( { EditorButtonKind::Text, SW_LOCKEY( "EditorRenderDebug", "Capture" ) } ) )
             _viewModel.requestGraphCapture();
-        EditorAutomationMarks::record( "renderDebugger.capture" );
+        EditorAutomationTags::record( "renderDebugger.capture" );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorRenderDebug", "CaptureTip" ) );
         for ( uint32 graphIndex = 0; graphIndex < static_cast<uint32>( state._listGraph.size() ); ++graphIndex )
         {
             ImGui::SameLine();
-            if ( EditorWidgets::drawToggle( { EditorToggleShape::Radio, state._listGraph[graphIndex]._graphName.c_str(), nullptr, state._graphIndex == graphIndex } ) )
+            if ( EditorWidgets::drawToggle( { EditorToggleKind::Radio, state._listGraph[graphIndex]._graphName.c_str(), nullptr, state._graphIndex == graphIndex } ) )
                 _viewModel.selectGraph( graphIndex );
-            EditorAutomationMarks::recordFormat( "renderDebugger.graph.%#", state._listGraph[graphIndex]._graphName );
+            EditorAutomationTags::recordFormat( "renderDebugger.graph.%#", state._listGraph[graphIndex]._graphName );
         }
         if ( state._graphIndex >= state._listGraph.size() )
         {
@@ -267,17 +269,17 @@ namespace sw::editor
             const RenderGraphSnapshotPass& pass = graph._listPass[node._pass];
             _nodeGraph.beginNode( RenderGraphLayout::getNodeID( node._pass ) );
             ImGui::TextUnformatted( pass._name.c_str() );
-            _nodeGraph.beginPin( RenderGraphLayout::getInputPinID( node._pass ), EditorPinKind::Input );
+            _nodeGraph.beginPin( RenderGraphLayout::makeInputPinID( node._pass ), EditorPinKind::Input );
             _nodeGraph.drawPinIcon( 0, true );
             _nodeGraph.endPin();
             ImGui::SameLine();
             const bool bAsync = pass._queue == RHIQueueKind::AsyncCompute;
             if ( bAsync )
-                ImGui::TextDisabled( "L%u  async #%u", pass._level, pass._asyncBatch );
+                ImGui::TextDisabled( "L%u  async", pass._level );
             else
                 ImGui::TextDisabled( "L%u", pass._level );
             ImGui::SameLine();
-            _nodeGraph.beginPin( RenderGraphLayout::getOutputPinID( node._pass ), EditorPinKind::Output );
+            _nodeGraph.beginPin( RenderGraphLayout::makeOutputPinID( node._pass ), EditorPinKind::Output );
             _nodeGraph.drawPinIcon( 0, true );
             _nodeGraph.endPin();
             // 전이 수 · GPU 시간 겹쳐 보기(언리얼 RDG Insights 의 패스 줄) — 재지 않은 패스는 줄을 비운다.
@@ -294,8 +296,8 @@ namespace sw::editor
         for ( uint32 linkIndex = 0; linkIndex < static_cast<uint32>( layout._listLink.size() ); ++linkIndex )
         {
             const RenderGraphLayoutLink& link = layout._listLink[linkIndex];
-            ed::Link( EditorNodeGraphID::toLinkID( RenderGraphLayout::getLinkID( linkIndex ) ), EditorNodeGraphID::toPinID( RenderGraphLayout::getOutputPinID( link._fromPass ) ),
-                      EditorNodeGraphID::toPinID( RenderGraphLayout::getInputPinID( link._toPass ) ) );
+            ed::Link( EditorNodeGraphID::toLinkID( RenderGraphLayout::makeLinkID( linkIndex ) ), EditorNodeGraphID::toPinID( RenderGraphLayout::makeOutputPinID( link._fromPass ) ),
+                      EditorNodeGraphID::toPinID( RenderGraphLayout::makeInputPinID( link._toPass ) ) );
         }
         if ( bPlace )
         {
@@ -312,20 +314,20 @@ namespace sw::editor
     void RenderDebuggerPanel::drawBuffersTab()
     {
         const RenderDebuggerState& state = *_pState;
-        if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EditorRenderDebug", "RefreshList" ) } ) )
+        if ( EditorWidgets::drawButton( { EditorButtonKind::Text, SW_LOCKEY( "EditorRenderDebug", "RefreshList" ) } ) )
             _viewModel.requestBufferList();
-        EditorAutomationMarks::record( "renderDebugger.bufferList" );
+        EditorAutomationTags::record( "renderDebugger.bufferList" );
         ImGui::SameLine();
         {
-            const EditorChromeScope disabledScope = EditorChrome::beginDisabled( state._selectedBuffer.has_value() == false );
-            if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EditorRenderDebug", "ReadBuffer" ) } ) )
+            const ScopedEditorChrome disabledScope = EditorChrome::beginDisabled( state._selectedBuffer.has_value() == false );
+            if ( EditorWidgets::drawButton( { EditorButtonKind::Text, SW_LOCKEY( "EditorRenderDebug", "ReadBuffer" ) } ) )
                 _viewModel.refreshBuffer();
-            EditorAutomationMarks::record( "renderDebugger.readBuffer" );
+            EditorAutomationTags::record( "renderDebugger.readBuffer" );
         }
         for ( const BufferViewScalar scalar : EnumRange<BufferViewScalar>{} )
         {
             ImGui::SameLine();
-            if ( EditorWidgets::drawToggle( { EditorToggleShape::Radio, BufferViewLayout::getScalarLabel( scalar ), nullptr, state._bufferLayout._scalar == scalar } ) )
+            if ( EditorWidgets::drawToggle( { EditorToggleKind::Radio, BufferViewLayout::getScalarLabel( scalar ), nullptr, state._bufferLayout._scalar == scalar } ) )
                 _viewModel.setBufferScalar( scalar );
         }
         if ( state._listBuffer.empty() )
@@ -335,21 +337,21 @@ namespace sw::editor
         }
 
         {
-            const EditorChildScope childScope = EditorWidgets::beginChild( "##buffers", EditorSize{ EditorWidth::columns( RenderDebuggerPanelInternal::kBufferListColumns ), EditorHeight::inherit() }, ImGuiChildFlags_Borders );
+            const ScopedEditorChild childScope = EditorWidgets::beginChild( "##buffers", EditorSize{ EditorWidth::columns( RenderDebuggerPanelInternal::kBufferListColumns ), EditorHeight::inherit() }, ImGuiChildFlags_Borders );
             for ( uint32 index = 0; index < static_cast<uint32>( state._listBuffer.size() ); ++index )
             {
                 const RenderBufferEntry& entry = state._listBuffer[index];
-                const EditorIDScope      idScope( static_cast<int32>( index ) );
+                const ScopedEditorID     idScope( static_cast<int32>( index ) );
                 if ( EditorWidgets::drawSelectable( { entry._name.c_str(), state._selectedBuffer == optional<uint32>{ index } } ) )
                     _viewModel.selectBuffer( index );
-                EditorAutomationMarks::recordFormat( "renderDebugger.buffer.%#.%#", entry._name, entry._slot ); // 이름으로 고른다 — 차례는 렌더 경로가 정한다
+                EditorAutomationTags::recordFormat( "renderDebugger.buffer.%#.%#", entry._name, entry._slot ); // 이름으로 고른다 — 차례는 렌더 경로가 정한다
                 ImGui::SameLine();
                 ImGui::TextDisabled( "[%u]  %u x %u B", entry._slot, entry._elementCount, entry._elementSize );
             }
         }
         ImGui::SameLine();
 
-        const EditorChildScope  childScope = EditorWidgets::beginChild( "##bufferContent", EditorSize::inherit(), ImGuiChildFlags_Borders );
+        const ScopedEditorChild childScope = EditorWidgets::beginChild( "##bufferContent", EditorSize::inherit(), ImGuiChildFlags_Borders );
         const BufferViewLayout& layout     = state._bufferLayout;
         const uint32            rowCount   = layout.getRowCount( state._bufferContent._byte.size() );
         if ( state._bBufferReading != SW_FALSE )
@@ -367,7 +369,7 @@ namespace sw::editor
             {
                 listTableColumn.push_back( EditorTableColumn{ layout._listColumnName[column].c_str() } );
             }
-            if ( const EditorTableScope table = EditorWidgets::beginHeaderTable( "##bufferRows", listTableColumn, RenderDebuggerPanelInternal::kTableFlags, EditorSize::inherit() ) )
+            if ( const ScopedEditorTable table = EditorWidgets::beginHeaderTable( "##bufferRows", listTableColumn, RenderDebuggerPanelInternal::kTableFlags, EditorSize::inherit() ) )
             {
                 EditorVirtualList virtualList( static_cast<int32>( rowCount ) );
                 while ( virtualList.step() )
@@ -458,6 +460,128 @@ namespace sw::editor
             }
         }
         EditorWidgets::dummy( EditorSize::measured( cell * static_cast<float32>( pSnapshot->_columns ), cell * static_cast<float32>( pSnapshot->_rows ) ) );
-        EditorAutomationMarks::record( "renderDebugger.occlusionTiles" );
+        EditorAutomationTags::record( "renderDebugger.occlusionTiles" );
+    }
+
+    // ------------------------------------------------------------------------------
+    // 보이는 것 — 시점마다 컬링 수, 주 시점이 낸 메시 · 머티리얼
+    // ------------------------------------------------------------------------------
+    void RenderDebuggerPanel::drawVisibleSceneTab()
+    {
+        const RenderDebuggerState& state      = *_pState;
+        const auto                 drawNumber = []( uint64 value )
+        {
+            StringBuilder<constant::buffer::kMax32> text;
+            text.appendFormat( "%#", value );
+            ImGui::TableNextColumn();
+            EditorChrome::alignNextRight( ImGui::CalcTextSize( text.c_str() ).x );
+            ImGui::TextUnformatted( text.c_str() );
+        };
+
+        EditorWidgets::drawSectionHeader( SW_LOCKEY( "EditorRenderDebug", "CullViewsHeader" ) );
+        if ( state._listCullView.empty() )
+        {
+            EditorWidgets::drawEmptyHint( SW_LOCKEY( "EditorRenderDebug", "NoCullViews" ) );
+        }
+        else if ( const ScopedEditorTable table = EditorWidgets::beginHeaderTable( "##cullViews",
+                                                                                   { { SW_LOCKEY( "EditorRenderDebug", "ColumnView" ) },
+                                                                                     { SW_LOCKEY( "EditorRenderDebug", "ColumnDrawn" ) },
+                                                                                     { SW_LOCKEY( "EditorRenderDebug", "ColumnFrustum" ) },
+                                                                                     { SW_LOCKEY( "EditorRenderDebug", "ColumnOccluded" ) } },
+                                                                                   ImGuiTableFlags_BordersInnerH | ImGuiTableFlags_SizingFixedFit ) )
+        {
+            for ( const RenderViewCullStats& view : state._listCullView )
+            {
+                ImGui::TableNextRow();
+                ImGui::TableNextColumn();
+                ImGui::Text( "%s %u", getEnumName( view._kind ), view._index );
+                drawNumber( view._visibleInstances );
+                drawNumber( view._frustumCulled );
+                drawNumber( view._occluded );
+            }
+        }
+
+        EditorWidgets::drawSectionHeader( SW_LOCKEY( "EditorRenderDebug", "VisibleBatchesHeader" ) );
+        const vector<RenderBatchStats>& listMesh     = state._stats._listMesh;
+        const vector<RenderBatchStats>& listMaterial = state._stats._listMaterial;
+        if ( listMesh.empty() && listMaterial.empty() )
+        {
+            EditorWidgets::drawEmptyHint( SW_LOCKEY( "EditorRenderDebug", "NoVisibleBatches" ) );
+            return;
+        }
+        if ( const ScopedEditorTable table = EditorWidgets::beginHeaderTable( "##visibleBatches",
+                                                                              { { SW_LOCKEY( "EditorRenderDebug", "ColumnKind" ) },
+                                                                                { SW_LOCKEY( "EditorRenderDebug", "ColumnTriangles" ) },
+                                                                                { SW_LOCKEY( "EditorRenderDebug", "ColumnBatches" ) },
+                                                                                { SW_LOCKEY( "EditorRenderDebug", "ColumnName" ) } },
+                                                                              RenderDebuggerPanelInternal::kTableFlags ) )
+        {
+            const int32       meshCount = static_cast<int32>( listMesh.size() ); // 메시 줄 다음에 머티리얼 줄
+            EditorVirtualList virtualList( meshCount + static_cast<int32>( listMaterial.size() ) );
+            while ( virtualList.step() )
+            {
+                for ( int32 row = virtualList.getBegin(); row < virtualList.getEnd(); ++row )
+                {
+                    const bool              bMesh = row < meshCount;
+                    const RenderBatchStats& batch = bMesh ? listMesh[static_cast<size_t>( row )] : listMaterial[static_cast<size_t>( row - meshCount )];
+                    ImGui::TableNextRow();
+                    ImGui::TableNextColumn();
+                    ImGui::TextDisabled( "%s", bMesh ? SW_LOCKEY( "EditorRenderDebug", "KindMesh" ) : SW_LOCKEY( "EditorRenderDebug", "KindMaterial" ) );
+                    drawNumber( batch._triangleCount );
+                    drawNumber( batch._batchCount );
+                    ImGui::TableNextColumn();
+                    ImGui::TextUnformatted( batch._name.c_str() );
+                }
+            }
+        }
+    }
+
+    // ------------------------------------------------------------------------------
+    // 머티리얼 변경 — 누가 · 앞 값 → 새 값
+    // ------------------------------------------------------------------------------
+    void RenderDebuggerPanel::drawMaterialChangesTab()
+    {
+        const RenderDebuggerState& state      = *_pState;
+        bool                       bRecording = state._bMaterialRecording != SW_FALSE;
+        if ( EditorWidgets::drawToggle( { EditorToggleKind::Checkbox, SW_LOCKEY( "EditorRenderDebug", "RecordMaterialChanges" ), &bRecording } ) )
+            _viewModel.setMaterialRecording( bRecording );
+        EditorAutomationTags::record( "renderDebugger.recordMaterialChanges" );
+        EditorWidgets::drawTooltip( SW_LOCKEY( "EditorRenderDebug", "RecordMaterialChangesTip" ) );
+        ImGui::SameLine();
+        if ( EditorWidgets::drawButton( { EditorButtonKind::Text, SW_LOCKEY( "EditorRenderDebug", "ClearMaterialChanges" ) } ) )
+            _viewModel.clearMaterialChanges();
+        if ( state._listMaterialChange.empty() )
+        {
+            EditorWidgets::drawEmptyHint( SW_LOCKEY( "EditorRenderDebug", "NoMaterialChanges" ) );
+            return;
+        }
+        if ( const ScopedEditorTable table = EditorWidgets::beginHeaderTable( "##materialChanges",
+                                                                              { { SW_LOCKEY( "EditorRenderDebug", "ColumnKind" ) },
+                                                                                { SW_LOCKEY( "EditorRenderDebug", "ColumnTarget" ) },
+                                                                                { SW_LOCKEY( "EditorRenderDebug", "ColumnPrevious" ) },
+                                                                                { SW_LOCKEY( "EditorRenderDebug", "ColumnCurrent" ) },
+                                                                                { SW_LOCKEY( "EditorRenderDebug", "ColumnCount" ) },
+                                                                                { SW_LOCKEY( "EditorRenderDebug", "ColumnCaller" ) } },
+                                                                              RenderDebuggerPanelInternal::kTableFlags ) )
+        {
+            EditorVirtualList virtualList( static_cast<int32>( state._listMaterialChange.size() ) );
+            while ( virtualList.step() )
+            {
+                for ( int32 row = virtualList.getBegin(); row < virtualList.getEnd(); ++row )
+                {
+                    const RenderMaterialChangeRow& change = state._listMaterialChange[static_cast<size_t>( row )];
+                    ImGui::TableNextRow();
+                    for ( const utf8* pText : { change._pKindName, change._target.c_str(), change._previous.c_str(), change._current.c_str() } )
+                    {
+                        ImGui::TableNextColumn();
+                        ImGui::TextUnformatted( pText );
+                    }
+                    ImGui::TableNextColumn();
+                    ImGui::Text( "%u", change._count );
+                    ImGui::TableNextColumn();
+                    ImGui::TextUnformatted( change._caller.c_str() );
+                }
+            }
+        }
     }
 } // namespace sw::editor

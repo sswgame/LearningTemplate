@@ -82,13 +82,13 @@ SW_TEST_CASE( IDAllocatorTest, AtomicIDsAreUniqueAcrossThreads )
         vector<thread> listThread;
         for ( int32 threadIndex = 0; threadIndex < kThreadCount; ++threadIndex )
         {
-            vector<uint32>& listIDs = listThreadIDs[static_cast<size_t>( threadIndex )];
-            listThread.emplace_back( ThreadTestAccess::getKey(), "TestWorker", [&allocator, &listIDs]
+            vector<uint32>& listID = listThreadIDs[static_cast<size_t>( threadIndex )];
+            listThread.emplace_back( ThreadTestAccess::getKey(), "TestWorker", [&allocator, &listID]
             {
-                listIDs.reserve( kIDsPerThread );
+                listID.reserve( kIDsPerThread );
                 for ( int32 index = 0; index < kIDsPerThread; ++index )
                 {
-                    listIDs.push_back( allocator.allocate() );
+                    listID.push_back( allocator.allocate() );
                 }
             } );
         }
@@ -97,9 +97,9 @@ SW_TEST_CASE( IDAllocatorTest, AtomicIDsAreUniqueAcrossThreads )
     constexpr uint32 kTotal = static_cast<uint32>( kThreadCount * kIDsPerThread );
     vector<uint8>    listSeen( kTotal + 1, 0 );
     bool             bAllValid = true;
-    for ( const vector<uint32>& listIDs : listThreadIDs )
+    for ( const vector<uint32>& listID : listThreadIDs )
     {
-        for ( const uint32 id : listIDs )
+        for ( const uint32 id : listID )
         {
             const bool bInRange = id != 0 && id <= kTotal;
             bAllValid           = bAllValid && bInRange && listSeen[bInRange ? id : 0] == 0;

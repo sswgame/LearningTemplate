@@ -1,28 +1,20 @@
 /**
  * @file EditorIconName.h
- * @brief 에디터 아이콘 이름 형(`EditorIconName`)과 `SW_EDITOR_ICON_NAME` 입니다 — 등록 줄 · 상수 표가 아이콘 표(`EditorIconGlyphTable.h`)를 끌어오지 않고 이름을 든다.
+ * @brief 에디터 아이콘 이름 형(`EditorIconName`)과 `SW_EDITOR_ICON_NAME` 입니다. 등록 줄 · 상수 표가 아이콘 표(`EditorIconGlyphTable.h`)를 끌어오지 않고 이름을 든다.
  */
 #pragma once
-#include "Editor/Common/Config/EditorListedName.h"
+#include "Editor/Common/Config/EditorCheckedName.h"
+
+#include "sw/config/EditorIconNames.gen.h"
 
 namespace sw::editor
 {
-    /** @brief 코드가 쓸 수 있는 아이콘 이름입니다. 아이콘을 글꼴과 표(`sw_editor_icons.glyphs.xml`)에 더하면 여기에도 더한다(대조: `EditorIconGlyphTable::loadFromAsset`). */
-    struct EditorIconNameList
-    {
-        static constexpr const utf8* kArrName[] = {
-            "File", "Folder", "FolderOpen", "Save", "Undo", "Redo", "Search", "Terminal", "Exit", "Settings", "Palette", "Layout", "Table", "Hammer",
-            "Wrench", "BuildAll", "Cancel", "Spinner", "Check", "Close", "Success", "Warning", "Error", "Info", "Lock", "Unlock", "Plus", "Minus",
-            "Trash", "Copy", "Refresh", "Filter", "Star", "Link", "Eye", "EyeSlash", "Play", "Pause", "Stop", "StepForward", "Translate", "Rotate",
-            "Scale", "Globe", "Axes", "Magnet", "Grid", "Bookmark", "Align", "Chart", "Camera", "Cube", "Scene", "Prefab", "Texture", "Shader",
-            "Material", "Audio", "AnimationGraph", "Dialogue", "Sprite", "TileMap", "Sequence", "Skeleton", "AnimationClip", "Rig", "Heightfield",
-            "Fracture", "Widget", "Font", "GameObject", "Component", "LightPoint", "LightDirectional", "LightSpot", "LightGlobal", "AudioEmitter",
-            "AudioListener", "AudioZone", "Physics", "Collider", "Character", "Animation", "Controller", "AI", "Navigation", "Trigger", "SpawnPoint",
-            "Spline", "Water", "Foliage", "Wind", "Health", "Ability", "Vehicle", "Tag", "Missing", "Bug", "Map" };
-    };
-
-    /** @brief 아이콘 이름입니다(글리프가 아니다 — 그릴 때 `EditorIconGlyphTable::findGlyphByName` 으로 바꾼다). `SW_EDITOR_ICON_NAME` 만 만든다. */
-    using EditorIconName = EditorListedName<EditorIconNameList>;
+    /**
+     * @brief 아이콘 이름입니다(글리프가 아니다 — 그릴 때 `EditorIconGlyphTable::findGlyphByName` 으로 바꾼다). `SW_EDITOR_ICON_NAME` 만 만든다.
+     * @details 목록 `EditorIconNameList` 는 configure 때 아이콘 표(`sw_editor_icons.glyphs.xml`)에서 만든다(`Scripts/generators/editor_checked_names_header.py`).
+     *          아이콘을 더하는 곳은 그 표 한 줄이다. 실행 때 읽은 표가 목록과 다르면 `EditorIconGlyphTable::loadFromAsset` 이 멈춘다.
+     */
+    using EditorIconName = EditorCheckedName<EditorIconNameList>;
 } // namespace sw::editor
 
 /**

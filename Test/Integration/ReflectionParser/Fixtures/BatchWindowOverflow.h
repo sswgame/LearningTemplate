@@ -1,6 +1,6 @@
 // BATCH-WITH: Batch/BatchOtherHeader.h
-// EXPECT-GEN: struct Registrar<sw::fixture::BatchLongRecord>
-// EXPECT-GEN: makeTypeDesc<Self>( "BatchLongRecord", "sw::fixture::BatchLongRecord", "sw::fixture::BatchOtherBase", "ParserFixture" )
+// EXPECT-GEN: struct DescProvider<sw::fixture::BatchLongRecord>
+// EXPECT-GEN: ::sw::generated::GeneratedTypeUtil::makeTypeDesc<Self>( "BatchLongRecord", "sw::fixture::BatchLongRecord", "sw::fixture::BatchOtherBase", "ParserFixture" )
 // EXPECT-GEN: "_flags"
 // EXPECT-GEN: "sw::fixture::BatchLongFlags", "ParserFixture", kArrEntry, {}, nullptr, nullptr, true, sizeof( E )
 // EXPECT-META: TooltipEnd

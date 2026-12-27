@@ -4,9 +4,10 @@
 
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
-#include "Core/Time/WallClock.h"
 
+#include "Engine/Animation/Component/PlanarSkinComponent.h"
 #include "Engine/Animation/Component/SkeletalMeshComponent.h"
+#include "Engine/Base/DeterministicRunSubsystem.h"
 #include "Engine/Base/FormatDesc.h"
 #include "Engine/Data/Asset/Cache/SharedAssetCache.h"
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
@@ -24,22 +25,27 @@ namespace sw
     {
         struct SquadBattleDemoComponentInternal
         {
-            static constexpr FormatDesc kStateFormat{ "FDSQ" };
-            static constexpr int32      kChoiceCount         = 3;
-            static constexpr float32    kCoverHeight         = 0.55f; ///< 엄폐(뒷모습 웅크림) 때 모형 높이 배율
-            static constexpr float32    kSpringStiffness     = 180.0f;
-            static constexpr float32    kSpringDamping       = 12.0f;
-            static constexpr float32    kShotKick            = 0.6f; ///< 발사 한 번의 반동 속도(m/s)
-            static constexpr float32    kTouchKick           = 1.5f;
-            static constexpr float32    kMillimetersPerMeter = 1000.0f;
-            static constexpr int32      kNoPart              = -1; ///< 감시 값이 "없는 부위" 를 알리는 수
-            static constexpr float32    kPercent             = 0.01f;
+            static constexpr StateFormatDesc kStateFormat{ "FDSQ" };
+            static constexpr int32           kChoiceCount         = 3;
+            static constexpr float32         kCoverHeight         = 0.55f; ///< 엄폐(뒷모습 웅크림) 때 모형 높이 배율
+            static constexpr float32         kSpringStiffness     = 180.0f;
+            static constexpr float32         kSpringDamping       = 12.0f;
+            static constexpr float32         kShotKick            = 0.6f; ///< 발사 한 번의 반동 속도(m/s)
+            static constexpr float32         kTouchKick           = 1.5f;
+            static constexpr float32         kMillimetersPerMeter = 1000.0f;
+            static constexpr int32           kNoPart              = -1; ///< 감시 값이 "없는 부위" 를 알리는 수
+            static constexpr float32         kPercent             = 0.01f;
 
-            static const hashed_string& getGuildAllowanceID()
-            {
-                static const hashed_string s_id{ "GuildBoss" };
-                return s_id;
-            }
+            /** @brief 던전 축복(`_boonPath`)이 주는 능력치의 이름입니다. */
+            static constexpr utf8        kDamageBoon[] = "damage";
+            static constexpr utf8        kCoverBoon[]  = "cover";
+            static constexpr utf8        kBurstBoon[]  = "burst";
+            static constexpr const utf8* kArrBoon[]    = { kDamageBoon, kCoverBoon, kBurstBoon };
+
+            /** @brief 낀 장비가 주는 능력치의 이름입니다(백분율). 여러 게임이 함께 쓰는 아이템 표라 이름에 분대를 붙인다. */
+            static constexpr utf8 kDamageGear[] = "squadDamage";
+            static constexpr utf8 kCoverGear[]  = "squadCover";
+            static constexpr utf8 kBurstGear[]  = "squadBurst";
         };
     } // namespace
 
@@ -55,6 +61,8 @@ namespace sw
         if ( acquireRequired( _weaponPath, _pWeapons ) == false || acquireRequired( _projectilePath, _pProjectiles ) == false )
             return false;
         if ( acquireRequired( _elementPath, _pElements ) == false || acquireRequired( _boonPath, _pBoons ) == false )
+            return false;
+        if ( _pBoons->validateStatNames( SquadBattleDemoComponentInternal::kArrBoon ) == false )
             return false;
 
         _boonRandom.setSeed( _seed );
@@ -104,33 +112,30 @@ namespace sw
         static const hashed_string s_reloadButton{ "Squad.Reload" };
         static const hashed_string s_fireButton{ "Squad.Fire" };
 
-        const auto isPressed = [this, pPawn]( const hashed_string& name )
-        { return pPawn->wasButtonTriggered( PawnComponent::findOwnerButton( *this, name ) ); };
-
-        if ( isPressed( s_modeButton ) )
+        if ( pPawn->wasNamedButtonTriggered( s_modeButton ) )
             changeMode();
-        if ( isPressed( s_startButton ) )
+        if ( pPawn->wasNamedButtonTriggered( s_startButton ) )
             startRound();
-        if ( isPressed( s_pick1Button ) )
+        if ( pPawn->wasNamedButtonTriggered( s_pick1Button ) )
             pick( 0 );
-        if ( isPressed( s_pick2Button ) )
+        if ( pPawn->wasNamedButtonTriggered( s_pick2Button ) )
             pick( 1 );
-        if ( isPressed( s_pick3Button ) )
+        if ( pPawn->wasNamedButtonTriggered( s_pick3Button ) )
             pick( 2 );
-        if ( isPressed( s_touchButton ) )
+        if ( pPawn->wasNamedButtonTriggered( s_touchButton ) )
             touchPortrait();
 
         if ( _bRunning )
         {
-            if ( isPressed( s_switchButton ) )
+            if ( pPawn->wasNamedButtonTriggered( s_switchButton ) )
                 _battle.switchControlled();
-            if ( isPressed( s_aimModeButton ) )
+            if ( pPawn->wasNamedButtonTriggered( s_aimModeButton ) )
                 _battle.toggleAimMode();
-            if ( isPressed( s_aimNextButton ) )
+            if ( pPawn->wasNamedButtonTriggered( s_aimNextButton ) )
                 _battle.cycleAim( _setup );
-            if ( isPressed( s_burstButton ) )
+            if ( pPawn->wasNamedButtonTriggered( s_burstButton ) )
                 (void)_battle.burst( _setup ); // 맡은 분대원이 없으면 아무 일도 없다
-            if ( isPressed( s_reloadButton ) )
+            if ( pPawn->wasNamedButtonTriggered( s_reloadButton ) )
                 _battle.reload();
 
             const bool bFire = pPawn->isButtonDown( PawnComponent::findOwnerButton( *this, s_fireButton ) );
@@ -150,8 +155,8 @@ namespace sw
         if ( _mode == SquadMode::GuildBoss )
         {
             // 상용 서비스처럼 벽시계의 하루 경계(`_resetHour`)에서 입장 횟수가 다시 찬다
-            _guild.advanceDay( _guildRules, LiveProgress::computeDay( WallClock::nowUnixMilliseconds().toSeconds(), _guildRules._resetHour ) );
-            if ( _guild.trySpend( _guildRules, SquadBattleDemoComponentInternal::getGuildAllowanceID(), 1 ) == false )
+            _guild.advanceDay( _guildRules, PeriodicProgress::computeDay( DeterministicRunUtil::nowUnixMilliseconds().toSeconds(), _guildRules._resetHour ) );
+            if ( _guild.trySpend( _guildRules, _guildAllowance, 1 ) == false )
                 return;
         }
 
@@ -169,9 +174,9 @@ namespace sw
                 ++_room;
             StatBlock stats;
             _build.computeStats( *_pBoons, stats );
-            modifiers._damageScale        = 1.0f + stats.getValue( hashed_string( "damage" ) );
-            modifiers._coverScale         = 1.0f + stats.getValue( hashed_string( "cover" ) );
-            modifiers._burstDurationScale = 1.0f + stats.getValue( hashed_string( "burst" ) );
+            modifiers._damageScale        = 1.0f + stats.getValue( hashed_string( SquadBattleDemoComponentInternal::kDamageBoon ) );
+            modifiers._coverScale         = 1.0f + stats.getValue( hashed_string( SquadBattleDemoComponentInternal::kCoverBoon ) );
+            modifiers._burstDurationScale = 1.0f + stats.getValue( hashed_string( SquadBattleDemoComponentInternal::kBurstBoon ) );
         }
         else if ( _mode == SquadMode::GuildBoss )
         {
@@ -201,10 +206,10 @@ namespace sw
             return;
         const auto percent = [pGear]( const utf8* pStat )
         { return pGear->computeEquippedStat( hashed_string( pStat ) ); };
-        const float32 damage = percent( "squadDamage" );
+        const float32 damage = percent( SquadBattleDemoComponentInternal::kDamageGear );
         inoutModifiers._damageScale *= 1.0f + damage * SquadBattleDemoComponentInternal::kPercent;
-        inoutModifiers._coverScale *= 1.0f + percent( "squadCover" ) * SquadBattleDemoComponentInternal::kPercent;
-        inoutModifiers._burstDurationScale *= 1.0f + percent( "squadBurst" ) * SquadBattleDemoComponentInternal::kPercent;
+        inoutModifiers._coverScale *= 1.0f + percent( SquadBattleDemoComponentInternal::kCoverGear ) * SquadBattleDemoComponentInternal::kPercent;
+        inoutModifiers._burstDurationScale *= 1.0f + percent( SquadBattleDemoComponentInternal::kBurstGear ) * SquadBattleDemoComponentInternal::kPercent;
         _gearDamagePercent = static_cast<int32>( damage );
     }
 
@@ -264,6 +269,9 @@ namespace sw
             return;
         if ( _listSpringSpeed.empty() == false )
             _listSpringSpeed.back() += SquadBattleDemoComponentInternal::kTouchKick;
+        PlanarSkinComponent* const pSkin = findOn<PlanarSkinComponent>( _portraitObject );
+        if ( pSkin != nullptr )
+            pSkin->playReaction();
         if ( pRunner->getState() == DialogueRunnerState::ShowingDialogue )
         {
             (void)pRunner->advance();
@@ -353,7 +361,7 @@ namespace sw
 
     int32 SquadBattleDemoComponent::getGuildTries() const
     {
-        return _guild.getRemaining( _guildRules, SquadBattleDemoComponentInternal::getGuildAllowanceID() );
+        return _guild.getRemaining( _guildRules, _guildAllowance );
     }
 
     int32 SquadBattleDemoComponent::getGuildRank() const

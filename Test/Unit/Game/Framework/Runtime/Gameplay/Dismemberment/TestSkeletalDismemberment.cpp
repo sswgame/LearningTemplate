@@ -23,10 +23,10 @@
 #include "Game/Framework/Runtime/Base/Save/LocalStoreSubsystem.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Character/Control/ControlSystem.h"
-#include "Game/Framework/Runtime/Character/Control/Controller/ControlSceneRewindWorld.h"
+#include "Game/Framework/Runtime/Character/Control/Controller/ControlSceneRewindTarget.h"
 #include "Game/Framework/Runtime/Gameplay/Dismemberment/DismemberResult.h"
 #include "Game/Framework/Runtime/Gameplay/Dismemberment/SkeletalDismembermentComponent.h"
-#include "Game/Framework/Runtime/Gameplay/Survival/Component/ThreatComponent.h"
+#include "Game/Framework/Runtime/Gameplay/Survival/Component/InfectedComponent.h"
 #include "Game/Framework/Runtime/Instance/GameInstance.h"
 
 #include "Foundation/Reflection/TypeInfo.h"
@@ -48,9 +48,7 @@ namespace
         /** @brief 필수 칸 `_severedSurfaceChannel` 을 채웁니다 — 시작할 때도 뜬 상태를 되돌릴 때도 본다. */
         static void fillSeveredChannel( SkeletalDismembermentComponent& severing )
         {
-            const PropertyInfo* pChannel = SkeletalDismembermentComponent::StaticType()->findProperty( hashed_string( "_severedSurfaceChannel" ) );
-            SW_REQUIRE_NOT_NULL( pChannel );
-            *pChannel->getValuePointer<hashed_string>( static_cast<void*>( &severing ) ) = hashed_string( "Blood" );
+            test::ReflectedFieldRead::edit<hashed_string>( severing, "_severedSurfaceChannel" ) = hashed_string( "Blood" );
         }
 
         /** @brief 띠 하나입니다 — 정점 0 ~ 3 은 영역 0, 4 · 5 는 영역 1 입니다. 삼각형 넷 중 마지막만 영역 1 의 정점이 둘입니다. */
@@ -365,7 +363,7 @@ SW_TEST_CASE( SkeletalDismembermentTest, SeveredPieceKeyReplaysExactly )
 
     MemoryLocalStoreBackend  database;
     DismembermentKeyTestGame instance{ database };
-    ControlSceneRewindWorld  world{ instance.getStateHost(), manager, kStep };
+    ControlSceneRewindTarget  world{ instance.getStateHost(), manager, kStep };
     ControlSystem::getOrCreate( manager ).setTick( 0 );
     vector<uint8> key;
     SW_REQUIRE_TRUE( world.captureKey( key ) );
@@ -410,7 +408,7 @@ SW_TEST_CASE( SkeletalDismembermentTest, ThreatLegBreakSeversUnlessGoreIsOff )
         GameObject*                     pObject = manager.createGameObject( hashed_string( pName ) );
         SkeletalMeshComponent*          pUnit   = pObject->addComponent<SkeletalMeshComponent>();
         SkeletalDismembermentComponent* pCut    = pObject->addComponent<SkeletalDismembermentComponent>();
-        ThreatComponent*                pThreat = pObject->addComponent<ThreatComponent>();
+        InfectedComponent*                pThreat = pObject->addComponent<InfectedComponent>();
         SkeletalDismembermentTestUtil::fillSeveredChannel( *pCut );
         pCut->setRegionTablePath( test::ScopedScratchDomain::makeID( "body.fit.xml" ).str() );
         test::ReflectedFieldRead::write( *pThreat, "_legHealth", 10.0f );
@@ -423,7 +421,7 @@ SW_TEST_CASE( SkeletalDismembermentTest, ThreatLegBreakSeversUnlessGoreIsOff )
     GameObject* pHidden = makeBody( "Hidden" );
     manager.beginPlay();
 
-    pShown->getComponent<ThreatComponent>()->damage( manager, 0.0f, 10.0f );
+    pShown->getComponent<InfectedComponent>()->damage( manager, 0.0f, 10.0f );
     SW_EXPECT_EQUAL( 1u, pShown->getComponent<SkeletalDismembermentComponent>()->getSeveredCount() );
 
     GlobalVariableManager* pVariables = game::findSubsystem<GlobalVariableManager>();
@@ -433,9 +431,9 @@ SW_TEST_CASE( SkeletalDismembermentTest, ThreatLegBreakSeversUnlessGoreIsOff )
     {
         const test::ScopedGlobalVariableValue gore{ *pGore, "false" };
         SW_REQUIRE_TRUE( gore.isApplied() );
-        pHidden->getComponent<ThreatComponent>()->damage( manager, 0.0f, 10.0f );
+        pHidden->getComponent<InfectedComponent>()->damage( manager, 0.0f, 10.0f );
     }
-    SW_EXPECT_TRUE( pHidden->getComponent<ThreatComponent>()->isCrawling() );
+    SW_EXPECT_TRUE( pHidden->getComponent<InfectedComponent>()->isCrawling() );
     SW_EXPECT_EQUAL( 0u, pHidden->getComponent<SkeletalDismembermentComponent>()->getSeveredCount() );
     manager.endPlay();
 }

@@ -20,7 +20,7 @@ using namespace sw::editor;
 SW_TEST_CASE( EditorToolAssetSaveTest, GoodDocumentIsSaved )
 {
     const AbsolutePath path = test::makeScratchPath( "good.seq.xml" );
-    AssetWriter        writer;
+    AssetWriter        writer{ AssetWriteBaseline::Captured };
     SequenceAsset      asset;
     asset._note = "written";
     SW_REQUIRE_TRUE( EditorToolAssetCommands::saveToolDocument( writer, asset, path.str() ) );
@@ -39,7 +39,7 @@ SW_TEST_CASE( EditorToolAssetSaveTest, DocumentThatCannotBeReadBackKeepsTheSaved
     SW_EXPECT_LOG( "SequenceAsset.SequenceItemField" );
     SW_EXPECT_LOG( "EditorToolAssetCommands.WouldNotReadBack" );
     const AbsolutePath path = test::makeScratchPath( "kept.seq.xml" );
-    AssetWriter        writer;
+    AssetWriter        writer{ AssetWriteBaseline::Captured };
     SequenceAsset      good;
     good._note = "kept";
     SW_REQUIRE_TRUE( EditorToolAssetCommands::saveToolDocument( writer, good, path.str() ) );

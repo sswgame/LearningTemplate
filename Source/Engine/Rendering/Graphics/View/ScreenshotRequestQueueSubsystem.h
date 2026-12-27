@@ -7,7 +7,7 @@
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
-#include "Core/Concurrency/atomic.h"
+#include "Core/Base/atomic.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/Container/KeyedRingBuffer.h"
 #include "Core/Container/deque.h"
@@ -31,12 +31,9 @@ namespace sw
         Pending, ///< 아직 처리하지 않았다
         Written, ///< 파일을 썼다(바이트 요청이면 PNG 바이트를 만들어 표에 두었다 — `takePNGBytes`)
         Failed,  ///< 처리했지만 쓰지 못했다(읽기 · 쓰기 실패, 줄이 넘쳤다)
-        Unknown  ///< 받은 적이 없거나 결과 기록 창(`kResultHistoryCount`)을 벗어났다
+        Unknown, ///< 받은 적이 없거나 결과 기록 창(`kResultHistoryCount`)을 벗어났다
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 요청한 사진을 어디로 내는지입니다. */
     ENUM()
     enum class ScreenshotOutput : uint8
@@ -65,7 +62,7 @@ namespace sw
     {
         AsDrawn, ///< 그 프레임의 노출 그대로다(적응 중이면 적응 중인 그림)
         /// 그 프레임의 측정값으로 바로 맞춘다(노출 기록만 버린다, `RenderViewSettings::_bInstantExposure`). 렌더 정착 사진은 이것이라, 앞서 적응해 온 길(에셋이 언제 왔는지)이 사진에 남지 않는다
-        Instant
+        Instant,
     };
 
     /** @brief 다음 패킷에 맡기는 사진 하나입니다(`ScreenshotRequestQueueSubsystem::requestForNextPacket`). */
@@ -112,10 +109,7 @@ namespace sw
         ScreenshotRequestQueueSubsystem* _pMailbox{ nullptr }; ///< 우편함은 공유 단계(Shared) 서비스라 패킷을 든 렌더러 서비스(Startup)보다 오래 산다
         PacketScreenshotExposure         _exposure{ PacketScreenshotExposure::AsDrawn };
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class ScreenshotRequestQueueSubsystem
      * @brief 스크린샷 요청 줄과 처리 결과(표마다의 결과 · 처리한 수)를 든 서비스입니다.
@@ -126,14 +120,12 @@ namespace sw
     {
     public:
         /** @brief 서브시스템 이름입니다. 초기화하거나 종료할 것이 없고, 수명만 컬렉션이 정합니다. */
-        SW_SUBSYSTEM_NAME( "ScreenshotRequestQueueSubsystem" );
+        SW_SUBSYSTEM_NAME( "ScreenshotRequestQueueSubsystem", MemoryTag::RenderCPU );
 
         ScreenshotRequestQueueSubsystem()                                                    = default;
         ~ScreenshotRequestQueueSubsystem() override                                          = default;
         ScreenshotRequestQueueSubsystem( const ScreenshotRequestQueueSubsystem& )            = delete;
         ScreenshotRequestQueueSubsystem& operator=( const ScreenshotRequestQueueSubsystem& ) = delete;
-
-        static constexpr MemoryTag kSubsystemMemoryTag = MemoryTag::RenderCPU;
 
         /** @brief 처리를 기다릴 수 있는 요청 수입니다. 넘치면 새 요청을 받지 않고 실패로 남긴다(요청을 매 프레임 내는 결함이 메모리를 끝없이 늘리지 않게). */
         static constexpr uint32 kMaxPendingCount = 16;
@@ -196,7 +188,7 @@ namespace sw
         /** @brief 맡긴 패킷 사진이 없으면(다음 것을 받을 수 있으면) true 입니다. */
         [[nodiscard]] bool isPacketSlotFree() const;
         /** @brief 처리한 패킷 사진 수입니다(이 우편함이 선 뒤 누적). */
-        uint32 getCompletedPacketSerial() const { return _completedPacketSerial.load( std::memory_order_acquire ); }
+        uint32 getCompletedPacketCount() const { return _completedPacketSerial.load( std::memory_order_acquire ); }
 
     private:
         friend class PacketScreenshotClaim;

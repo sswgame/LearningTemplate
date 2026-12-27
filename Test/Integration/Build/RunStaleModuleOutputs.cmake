@@ -40,6 +40,8 @@ function(sw_require_stale_outputs_internal PREFIX IMAGE_SUFFIX)
 		"${bin}/OnlineLoadBotCore${IMAGE_SUFFIX}"             # 프로그램 모듈(`SW_PROGRAM_MODULE_NAMES`)의 `Bin` 옛 자리
 		"${bin}/ClientOnlyTypes.json"                         # 옛 자리 파일(`SW_RETIRED_BIN_FILES`)
 		"${bin}/NodeEditor.json"
+		"${bin}/ModuleTable.txt"
+		"${bin}/SourceTree.txt"
 		"${bin}/VkLayer_khronos_validation.json"
 		"${bin}/Game_On${IMAGE_SUFFIX}"                       # 제 폴더(`Bin/Modules/Game`) 밖, 옛 자리
 		"${bin}/Game_On.module.json"                          # 옛 매니페스트 사본
@@ -104,7 +106,34 @@ function(sw_require_stale_outputs_internal PREFIX IMAGE_SUFFIX)
 	endforeach()
 endfunction()
 
+# 배포 구성은 파일이 하나도 없는 `Bin/Modules` · `Bin/ThirdParty` 를 폴더째 지우고 파일이 남은 쪽은 둔다. 개발 구성은 빈 폴더를 그대로 둔다(구성 때 만드는 폴더다 — OutputLayout.cmake).
+function(sw_require_shipping_empty_folders_removed_internal)
+	file(REMOVE_RECURSE "${WORK_DIR}")
+	file(MAKE_DIRECTORY "${bin}/Modules/Engine" "${bin}/Modules/Game" "${bin}/ThirdParty")
+	file(WRITE "${bin}/App" "")
+	sw_remove_stale_binary_outputs("${list_active}")
+	if(NOT IS_DIRECTORY "${bin}/Modules/Engine" OR NOT IS_DIRECTORY "${bin}/ThirdParty")
+		sw_log(Test FATAL_ERROR "RunStaleModuleOutputs: 개발 구성이 빈 Bin/Modules · Bin/ThirdParty 폴더를 지웠다")
+	endif()
+
+	set(SW_SHIPPING_BUILD ON)
+	file(WRITE "${bin}/ThirdParty/libvulkan.so.1" "")
+	sw_remove_stale_binary_outputs("${list_active}")
+	if(EXISTS "${bin}/Modules")
+		sw_log(Test FATAL_ERROR "RunStaleModuleOutputs: 배포 구성에 빈 Bin/Modules 폴더가 남았다")
+	endif()
+	if(NOT EXISTS "${bin}/ThirdParty/libvulkan.so.1" OR NOT EXISTS "${bin}/App")
+		sw_log(Test FATAL_ERROR "RunStaleModuleOutputs: 배포 구성이 빈 폴더를 지우면서 파일을 지웠다")
+	endif()
+	file(REMOVE "${bin}/ThirdParty/libvulkan.so.1")
+	sw_remove_stale_binary_outputs("${list_active}")
+	if(EXISTS "${bin}/ThirdParty")
+		sw_log(Test FATAL_ERROR "RunStaleModuleOutputs: 배포 구성에 빈 Bin/ThirdParty 폴더가 남았다")
+	endif()
+endfunction()
+
 sw_require_stale_outputs_internal("lib" ".so")
 sw_require_stale_outputs_internal("" ".dll")
+sw_require_shipping_empty_folders_removed_internal()
 file(REMOVE_RECURSE "${WORK_DIR}")
 sw_log(Test STATUS "RunStaleModuleOutputs: passed")

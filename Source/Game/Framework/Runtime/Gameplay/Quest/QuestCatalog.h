@@ -28,10 +28,7 @@ namespace sw
 {
     class XMLNode;
     struct ItemDef;
-} // namespace sw
 
-namespace sw
-{
     /** @brief 보상의 `<Action>` 속성 스키마입니다. */
     REFLECT()
     struct QuestRewardActionRowDef
@@ -41,23 +38,17 @@ namespace sw
         PROPERTY( Required )
         string _call{};
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 일지가 스스로 세는 목표 종류입니다(`QuestLogComponent`). 데이터 이름은 열거자 이름이고(`QuestObjective::getCountedKindName`), 대상 꼴은 `isTagTargetKind` 의 표가 정한다. */
     ENUM()
-    enum class QuestCountedKind : uint8
+    enum class QuestTrackedObjectiveKind : uint8
     {
         Defeat = 0, ///< 쓰러뜨린 대상의 태그로 센다(`tag` 를 적는다)
         Interact,   ///< 상호작용 이름으로 센다
         Cue,        ///< 연출 신호 이름으로 센다
-        Count
+        Count,
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 목표 하나입니다. "무엇을(종류) 누구에게(대상) 몇 번" 하는지 담습니다. 종류는 게임이 정하는 이름입니다("Kill", "Collect", "Talk", "Reach").
      * @details 대상은 셋 중 하나만 적는다. 아이템 대상(`item`), 이름 대상(`target` — 상호작용 · 연출 신호 · 서식지 이름), 태그 대상(`tag` — 쓰러뜨린 대상이 단 태그)이다.
@@ -69,8 +60,8 @@ namespace sw
         REFLECT_BODY();
 
         /** @brief 일지가 스스로 세는 종류의 데이터 이름(`<Objective kind="…">`, 열거자 이름)입니다. 리플렉션 이름 표의 이름이라 부를 때마다 이름을 새로 만들지 않는다. */
-        static hashed_string getCountedKindName( QuestCountedKind kind );
-        /** @brief 종류 @p kind 의 목표가 태그 대상이면 true 입니다. `QuestCountedKind` 에 없는 종류(게임이 정한 것)는 이름 대상이다. */
+        static hashed_string getCountedKindName( QuestTrackedObjectiveKind kind );
+        /** @brief 종류 @p kind 의 목표가 태그 대상이면 true 입니다. `QuestTrackedObjectiveKind` 에 없는 종류(게임이 정한 것)는 이름 대상이다. */
         static bool isTagTargetKind( const hashed_string& kind );
 
         PROPERTY( Required )
@@ -96,10 +87,7 @@ namespace sw
         /** @brief 태그로 알린 일(@p kind, @p tag)이 이 목표에 세이는가입니다. */
         bool matchesTag( const hashed_string& kind, TagID tag ) const { return _kind == kind && _tag.isValid() && _tag == tag; }
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 선택지 하나입니다. 고르면 그 단계로 넘어갑니다. */
     REFLECT()
     struct QuestBranch
@@ -111,10 +99,7 @@ namespace sw
         PROPERTY( Required, Name = "next" )
         hashed_string _nextStage{};
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 보상입니다. 아이템은 값 목록(`ItemStackList`)이고, 그 밖의 보상(경험치, 돈, 평판)은 이름과 수치의 쌍입니다. */
     struct QuestReward
     {
@@ -124,13 +109,10 @@ namespace sw
 
         bool isEmpty() const { return _items.isEmpty() && _values.isEmpty() && _listAction.empty(); }
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 단계 하나입니다. */
     REFLECT()
-    struct QuestStage
+    struct QuestStep
     {
         REFLECT_BODY();
 
@@ -152,10 +134,7 @@ namespace sw
         PROPERTY()
         bool _bCheckpoint{ false }; ///< 재도전 정책이 `Checkpoint` 면 실패 뒤 마지막으로 들어선 이 표시의 단계부터 다시 한다
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 실패한 퀘스트를 다시 받는 정책입니다. 실패에만 걸리고 포기(`abandon`)는 언제든 다시 받는다. */
     ENUM()
     enum class QuestRetryPolicy : uint8
@@ -163,7 +142,7 @@ namespace sw
         Immediate = 0, ///< 바로 다시 받는다
         Delayed,       ///< `retryDelay` 가 지난 뒤
         Checkpoint,    ///< 바로 받되 마지막 `checkpoint` 단계부터
-        Never          ///< 다시 받지 못한다
+        Never,         ///< 다시 받지 못한다
     };
 
     /** @brief 퀘스트 하나입니다. 첫 단계에서 시작합니다. */
@@ -178,7 +157,7 @@ namespace sw
         string _name{}; ///< 적지 않으면 id
         PROPERTY( Name = "requires" )
         vector<hashed_string> _listRequiredQuest{}; ///< 끝낸(완료한) 퀘스트
-        vector<QuestStage>    _listStage{};
+        vector<QuestStep>     _listStage{};
         PROPERTY( Name = "requiresFailed" )
         vector<hashed_string> _listRequiredFailedQuest{}; ///< 실패한 적 있는 퀘스트 — 실패 분기 퀘스트가 적는다
         QuestReward           _failure{};                 ///< `<Failure>` — 실패하면 부르는 동작(세계 상태 · 평판 · NPC). 재도전해도 되돌리지 않는다
@@ -191,12 +170,9 @@ namespace sw
         PROPERTY( Min = 0, Units = s )
         Duration _retryDelay{}; ///< `Delayed` 만 쓴다(0 보다 커야 한다)
 
-        const QuestStage* findStage( const hashed_string& stageID ) const;
+        const QuestStep* findStage( const hashed_string& stageID ) const;
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class QuestCatalog
      * @brief XML 형식입니다.
@@ -222,8 +198,13 @@ namespace sw
     public:
         /** @brief 데이터 종류 이름입니다(`SW_ASSET_TYPE` 등록 줄과 팩 경로 `GamePackDataUtil::tryMakeKindPath` 가 이것을 쓴다). */
         static constexpr const utf8* kDataKind = "quests";
-        /** @brief 이 데이터 종류입니다(등록은 `QuestCatalog.cpp` 의 공유 캐시 줄이 로더를 더한다). 접미사가 없어 타입 있는 참조 `AssetRef<QuestCatalog>` 는 경로 규칙으로 가른다. */
-        static constexpr AssetTypeDef kAssetType = AssetTypeDef::makePackData( kDataKind, {} );
+        /** @brief 이 에셋 종류의 접미사입니다. 매니페스트가 선언하지 않은 파일(편집 창이 여는 사본 · 모드 층)도 접미사로 가른다. */
+        static constexpr AssetSuffix kArrAssetSuffix[] = {
+            { ".quests.xml", AssetSuffixRole::Plain },
+        };
+        /** @brief 이 데이터 종류입니다(등록은 `QuestCatalog.cpp` 의 공유 캐시 줄이 로더를 더한다). 자리는 팩 매니페스트가 선언한다. */
+        static constexpr AssetTypeDesc kAssetType =
+            AssetTypeDesc{ kDataKind, kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} }.withPackDeclaration();
 
         /** @brief 퀘스트 정의가 없는 카탈로그입니다. 정의 없이 일지를 여는 판(허브)이 `QuestLog` 에 건넵니다. */
         [[nodiscard]] static const QuestCatalog& getEmpty();

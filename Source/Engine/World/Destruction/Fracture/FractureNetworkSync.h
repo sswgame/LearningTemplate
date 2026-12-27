@@ -36,10 +36,7 @@ namespace sw
         uint8      _bHasBody{ SW_FALSE }; ///< 바디가 있다(충돌한다).
         uint8      _layer{ 0 };           ///< 바디의 물리 레이어다.
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class FractureNetworkSync
      * @brief `FractureBaseComponent` 의 값 멤버입니다. 컴포넌트가 직접(비가상으로) 부릅니다.
@@ -47,8 +44,8 @@ namespace sw
     class SW_API FractureNetworkSync
     {
     public:
-        static constexpr uint32     kRecentHashCount = 64; ///< 받는 쪽이 사건마다 기록해 두는 최근 상태 해시 수다.
-        static constexpr FormatDesc kFormat{ "SWFS" };     ///< 스냅샷 바이트의 머리(표 · 판)다.
+        static constexpr uint32          kRecentHashCount = 64; ///< 받는 쪽이 사건마다 기록해 두는 최근 상태 해시 수다.
+        static constexpr StateFormatDesc kFormat{ "SWFS" };     ///< 스냅샷 바이트의 머리(표 · 판)다.
         /** @brief 받는 스냅샷 바이트의 상한입니다. 조각 수 상한(`FractureSettings::kMaxPieceCount`)의 상태 · 자세는 이보다 한참 작다. */
         static constexpr size_t kMaxSnapshotBytes = size_t{ 4 } * 1024 * 1024;
         /** @brief 한 물리 프레임 동안 쌓아 둘 수 있는 피해 · 스냅샷 수입니다. 넘친 것은 버리고, 어긋난 상태는 해시 대조 뒤의 스냅샷이 바로잡는다. */

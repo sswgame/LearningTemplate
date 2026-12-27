@@ -45,6 +45,7 @@ namespace sw
     class BitWriter;
 
     /** @brief 생존자의 상태입니다. */
+    ENUM()
     enum class SurvivorState : uint8
     {
         Healthy = 0,
@@ -53,7 +54,7 @@ namespace sw
         Carried, ///< 살인마가 들고 있다(몸부림)
         Hooked,  ///< 갈고리에 걸렸다(`_hookStage` 1 은 버티기, 2 는 몸부림)
         Sacrificed,
-        Escaped
+        Escaped,
     };
 
     /** @brief 생존자가 하고 있는 일입니다. */
@@ -65,7 +66,7 @@ namespace sw
         Healing,     ///< `_activityTarget` 은 치료받는 생존자이다
         OpeningGate, ///< `_activityTarget` 은 탈출구이다
         Vaulting,    ///< `_activityTarget` 은 창틀이다
-        InLocker     ///< `_activityTarget` 은 사물함이다
+        InLocker,    ///< `_activityTarget` 은 사물함이다
     };
 
     /** @brief 판자의 상태입니다. */
@@ -73,22 +74,22 @@ namespace sw
     {
         Upright = 0,
         Dropped,
-        Broken
+        Broken,
     };
 
     /** @brief 살인마 공격의 결과입니다. */
     enum class KillerAttackResult : uint8
     {
-        Hit = 0, ///< 건강에서 부상이 되었다
-        Downed,  ///< 부상에서 빈사가 되었다
-        Missed,  ///< 헛방이다(헛방 쿨다운이 걸린다)
-        NotReady ///< 쿨다운, 기절, 다른 일 중, 들고 있는 상태 중 하나라서 공격할 수 없다
+        Hit = 0,  ///< 건강에서 부상이 되었다
+        Downed,   ///< 부상에서 빈사가 되었다
+        Missed,   ///< 헛방이다(헛방 쿨다운이 걸린다)
+        NotReady, ///< 쿨다운, 기절, 다른 일 중, 들고 있는 상태 중 하나라서 공격할 수 없다
     };
 
     /** @brief 생존자 하나입니다. */
     struct AsymmetricHorrorSurvivor
     {
-        HealthStateMachine  _healthMachine{};
+        HealthStateMachine  _healthStateMachine{};
         InteractionProgress _healing{}; ///< 이 생존자를 치료하는 진행이다(치료하는 쪽들이 붙는다)
         StatBlock           _score{};   ///< 블러드포인트 범주별 점수이다
         float3              _position{};
@@ -119,10 +120,7 @@ namespace sw
             _activityTarget = constant::invalid_index::kInt32;
         }
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 살인마입니다. 든 생존자 · 부수는 판자 번호의 범위는 무대 · 생존자를 다시 세운 뒤 `AsymmetricHorrorMatch::serializeState` 가 봅니다. */
     REFLECT()
     struct SW_KIT_API AsymmetricHorrorKiller
@@ -158,10 +156,7 @@ namespace sw
 
         bool canAct() const { return _stunRemaining.isActive() == false && _busyRemaining.isActive() == false; }
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 발전기 하나입니다. */
     struct AsymmetricHorrorGenerator
     {
@@ -170,20 +165,14 @@ namespace sw
         uint8               _bKicked{ SW_FALSE };  ///< 걷어차여서 아무도 없으면 줄고 있다(누가 다시 붙으면 멈춘다)
         uint8               _bBlocked{ SW_FALSE }; ///< 필요한 수가 다 고쳐져서 더는 고칠 수 없다
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 탈출구 하나입니다. */
     struct AsymmetricHorrorGate
     {
         InteractionProgress _progress{};
         float3              _position{};
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 창틀 하나입니다. */
     struct AsymmetricHorrorWindow
     {
@@ -205,10 +194,7 @@ namespace sw
         float3 _position{};
         int32  _occupant{ constant::invalid_index::kInt32 }; ///< 숨은 생존자(없으면 음수)
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief `AsymmetricHorrorEvent` 의 종류입니다(`AsymmetricHorrorEvent::Kind`). 사건별 소리 표(`EnumArray`)의 키라 리플렉션합니다. */
     ENUM()
     enum class AsymmetricHorrorEventKind : uint8
@@ -241,7 +227,7 @@ namespace sw
         WindowBlocked,
         LockerGrab,
         KillerAbilityUsed, ///< `_value` 는 능력이 이어지는 시간이다
-        Count
+        Count,
     };
 
     /** @brief 판에서 일어난 일을 알리는 이벤트입니다. 생존자 번호는 0부터이고 살인마는 -1 로 적습니다. */
@@ -254,10 +240,7 @@ namespace sw
         optional<int32> _target{};
         Kind            _kind{ Kind::Hit };
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @brief 판 하나의 설정입니다.
      * @details 범위는 필드의 `PROPERTY( Min · Max )` 이고, 벗어난 값은 `AsymmetricHorrorMatch::make` 가 오류로 거절한다(`ConfigRangeUtil`). 값을 조용히 맞추지 않는다(폴백 금지 원칙).
@@ -273,10 +256,7 @@ namespace sw
         PROPERTY()
         uint32 _seed{ 0xD8D0u };
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class AsymmetricHorrorMatch
      * @brief 서버가 돌리는 한 판입니다. 규칙 카탈로그는 빌려 쓰므로 판보다 오래 살아야 합니다.
@@ -329,6 +309,12 @@ namespace sw
         // --- 살인마 ---
         void               moveKiller( const float3& direction, float32 deltaTime );
         KillerAttackResult killerAttack();
+        /** @brief 생존자를 한 단계 다치게 합니다(건강 → 부상 → 빈사). 공격의 피해 부분이고 거리 · 방향 · 쿨다운은 보지 않습니다. 서 있지 않으면 `NotReady` 입니다. */
+        KillerAttackResult hitSurvivor( int32 survivor );
+        /** @brief 살인마를 옮기고 @p lookAt 을 보게 합니다(개발 명령의 판 만들기). */
+        void placeKiller( const float3& position, const float3& lookAt );
+        /** @brief 생존자를 옮깁니다(개발 명령의 판 만들기). 하던 일은 그만둡니다. 들렸거나 걸렸거나 판을 떠났으면 false 입니다. */
+        [[nodiscard]] bool placeSurvivor( int32 survivor, const float3& position );
         [[nodiscard]] bool pickUp( int32 survivor );
         [[nodiscard]] bool hookCarried( int32 hook );
         [[nodiscard]] bool kickGenerator( int32 generator );
@@ -378,9 +364,11 @@ namespace sw
         int32 getSurvivorTeam() const { return _survivorTeam; }
         int32 getCompletedGeneratorCount() const { return _completedGeneratorCount; }
         /** @brief 전원까지 남은 발전기 수입니다(전원이 들어왔으면 0). */
-        int32             countRemainingGenerators() const;
-        bool              isEveryGatePowered() const { return _bGatesPowered == SW_TRUE; }
-        bool              isHatchOpen() const { return _bHatchOpen == SW_TRUE; }
+        int32 countRemainingGenerators() const;
+        bool  isEveryGatePowered() const { return _bGatesPowered == SW_TRUE; }
+        bool  isHatchOpen() const { return _bHatchOpen == SW_TRUE; }
+        /** @brief 붕괴까지 남은 시간(초)입니다. 붕괴가 시작되지 않았으면 0 입니다. */
+        float32           getCollapseLeft() const { return _collapseRemaining.getRemaining(); }
         const MatchState& getMatch() const { return _match; }
         bool              isMatchEnded() const { return _match.getPhase() == MatchPhase::Ended; }
         int32             countStandingSurvivors() const;

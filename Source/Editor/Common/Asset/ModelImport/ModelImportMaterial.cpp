@@ -7,32 +7,37 @@
 #include "Editor/Common/Asset/ModelImport/ModelImportMaterial.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Container/EnumArray.h"
+#include "Core/Container/pair.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/unordered_set.h"
 #include "Core/Encoding/Base64Util.h"
 #include "Core/File/FileUtil.h"
 #include "Core/Log/Logger.h"
+#include "Core/Math/MathUtil.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 #include "Core/String/formatString.h"
 
-#include "Editor/Common/Asset/AssetImportDigestUtil.h"
 #include "Editor/Common/Asset/AssetImportPathFilter.h"
+#include "Editor/Common/Asset/AssetImportPipeline.h"
 #include "Editor/Common/Asset/AssetSourceLocator.h"
-#include "Editor/Common/Asset/ImportedAssetStore.h"
 #include "Editor/Common/Asset/ModelImport/ModelImportGeometry.h"
 #include "Editor/Common/Asset/ModelImport/ModelImportUtil.h"
 #include "Editor/Common/Asset/ModelImport/ModelImporter.h"
 #include "Editor/Common/Asset/ModelImport/ToonMaterialDef.h"
+#include "Editor/Common/Asset/Texture/RawImageData.h"
 #include "Editor/Common/Asset/Texture/TextureImportConfig.h"
 #include "Editor/Common/Asset/Texture/TextureImporter.h"
 
+#include "Engine/Data/Asset/Image/ImageFileWriter.h"
 #include "Engine/Data/Content/AssetIO.h"
 #include "Engine/Data/Content/AssetPaths.h"
 #include "Engine/Data/Serialization/Format/AssetXMLFormat.h"
 #include "Engine/Data/Serialization/Inherit/DataInheritance.h"
 #include "Engine/Data/Serialization/JSON/JSONDocument.h"
 #include "Engine/Data/Serialization/Reference/AssetDatabase.h"
+#include "Engine/Data/Serialization/XML/XMLFields.h"
 #include "Engine/Rendering/Graphics/Material/Material.h"
 #include "Engine/Rendering/Graphics/Material/MaterialStandardProperty.h"
 #include "Engine/Rendering/Graphics/Material/MaterialXML.h"
@@ -43,6 +48,280 @@
 
 namespace sw::editor
 {
+    namespace
+    {
+        /**
+         * @struct ModelImportMaterialInternal
+         * @brief glTF PBR 텍스처 칸의 표와, 채널마다 다른 이미지에서 한 장을 묶는 도우미입니다.
+         */
+        struct ModelImportMaterialInternal
+        {
+            /** @brief PBR 텍스처 칸 하나의 원본 자리 · 견본 프로퍼티 · 쓰임입니다. 읽기 · 텍스처 머티리얼 판정 · 쓰기가 이 표 하나를 돈다. */
+            struct PBRTextureSlotInfo
+            {
+                const cgltf_texture_view* ( *_pFindView )( const cgltf_material& material ); ///< 이 칸이 읽는 glTF 텍스처입니다. 값에 영향이 없는 칸이면 nullptr
+                MaterialStandardProperty _property;
+                TextureKind              _kind;
+                string_view              _suffix; ///< 텍스처 파일 이름의 접미사
+            };
+
+            static const cgltf_texture_view* findAlbedoView( const cgltf_material& material ) { return &material.pbr_metallic_roughness.base_color_texture; }
+            static const cgltf_texture_view* findNormalView( const cgltf_material& material ) { return &material.normal_texture; }
+            static const cgltf_texture_view* findORMView( const cgltf_material& material ) { return &material.pbr_metallic_roughness.metallic_roughness_texture; }
+            /** @brief 발광 텍스처는 emissiveFactor 에 곱하므로 factor 가 0(명세 기본값)이면 읽지 않는다. */
+            static const cgltf_texture_view* findEmissiveView( const cgltf_material& material ) { return hasEmissiveFactor( material ) ? &material.emissive_texture : nullptr; }
+
+            static bool hasEmissiveFactor( const cgltf_material& material )
+            {
+                return material.emissive_factor[0] > 0.0f || material.emissive_factor[1] > 0.0f || material.emissive_factor[2] > 0.0f;
+            }
+
+            /** @brief 칸 @p slot 이 읽는 glTF 텍스처입니다. 없으면 nullptr 입니다. */
+            static const cgltf_texture* findTexture( const cgltf_material& material, PBRTextureSlot slot )
+            {
+                const cgltf_texture_view* const pView = getSlotInfo( slot )._pFindView( material );
+                return pView != nullptr ? pView->texture : nullptr;
+            }
+
+            [[nodiscard]] static const PBRTextureSlotInfo& getSlotInfo( PBRTextureSlot slot );
+
+            static const cgltf_image* getImage( const cgltf_texture* pTexture ) { return pTexture != nullptr ? pTexture->image : nullptr; }
+
+            /**
+             * @brief 가림 텍스처가 금속도 · 거칠기 텍스처와 다른 이미지면 true 입니다 — 엔진은 셋을 한 장(ORM)에서 읽으므로 임포터가 묶는다.
+             * @details 출처: glTF 2.0 material.occlusionTexture(가림은 R)과 metallicRoughnessTexture(G · B)는 따로 둘 수 있다(https://github.com/KhronosGroup/glTF).
+             */
+            static bool needsORMPacking( const cgltf_material& material )
+            {
+                const cgltf_image* const pOcclusion = getImage( material.occlusion_texture.texture );
+                return pOcclusion != nullptr && pOcclusion != getImage( material.pbr_metallic_roughness.metallic_roughness_texture.texture );
+            }
+
+            /** @brief 엔진 PBR 머티리얼에 대응이 없는 확장의 텍스처 칸을 알립니다. 그 칸이 말없이 비지 않게 한다. */
+            static void warnUnreadTextures( const cgltf_material& material, const AbsolutePath& sourcePath, string_view materialName )
+            {
+                const pair<string_view, const cgltf_texture_view*> arrUnread[] = {
+                    {           "pbrSpecularGlossiness.diffuseTexture",                 &material.pbr_specular_glossiness.diffuse_texture},
+                    {"pbrSpecularGlossiness.specularGlossinessTexture",     &material.pbr_specular_glossiness.specular_glossiness_texture},
+                    {                               "clearcoatTexture",                             &material.clearcoat.clearcoat_texture},
+                    {                      "clearcoatRoughnessTexture",                   &material.clearcoat.clearcoat_roughness_texture},
+                    {                         "clearcoatNormalTexture",                      &material.clearcoat.clearcoat_normal_texture},
+                    {                            "transmissionTexture",                       &material.transmission.transmission_texture},
+                    {                                "specularTexture",                               &material.specular.specular_texture},
+                    {                           "specularColorTexture",                         &material.specular.specular_color_texture},
+                    {                               "thicknessTexture",                                &material.volume.thickness_texture},
+                    {                              "sheenColorTexture",                               &material.sheen.sheen_color_texture},
+                    {                          "sheenRoughnessTexture",                           &material.sheen.sheen_roughness_texture},
+                    {                             "iridescenceTexture",                         &material.iridescence.iridescence_texture},
+                    {                    "iridescenceThicknessTexture",               &material.iridescence.iridescence_thickness_texture},
+                    {                     "diffuseTransmissionTexture",       &material.diffuse_transmission.diffuse_transmission_texture},
+                    {                "diffuseTransmissionColorTexture", &material.diffuse_transmission.diffuse_transmission_color_texture},
+                    {                              "anisotropyTexture",                           &material.anisotropy.anisotropy_texture},
+                };
+                for ( const pair<string_view, const cgltf_texture_view*>& unread : arrUnread )
+                {
+                    if ( unread.second->texture != nullptr )
+                        SW_LOG_WARNING_ID( "ModelImporter.GlTFTextureSlotNotImported", "glTF '%#': material '%#' uses %#, which the PBR material has no slot for - the texture is not imported", sourcePath.str(), materialName, unread.first );
+                }
+            }
+
+            /** @brief 한 장에 묶는 채널 수(r · g · b)입니다. 툰 마스크와 ORM 이 같다. */
+            static constexpr uint32 kPackedChannelCount = 3;
+            static constexpr uint8  kFullChannel        = 255; ///< 채널 값 1(불투명 알파 · 곱해도 그대로인 거칠기 · 금속도)
+
+            /** @brief 묶을 채널 하나의 원본입니다. 이미지가 없으면(nullptr) 그 채널은 채움 값이다. */
+            struct ChannelSource
+            {
+                const ModelImportTexture* _pTexture;
+                uint32                    _channel;
+            };
+
+            /**
+             * @brief 채널 셋(r · g · b)의 원본을 한 장으로 묶습니다. 원본이 없으면 @p outTexture 는 비어 있습니다. 파일 이름(`_fileStem`)은 부르는 쪽이 정한다.
+             * @details 모든 원본이 같은 이미지의 제자리 채널이면 그 바이트를 그대로 쓴다(다시 압축하지 않는다). 아니면 가장 큰 크기로 맞춰 채널을 옮긴 PNG 를 만든다.
+             * @param fillValue 원본이 없는 채널의 값입니다. 빈 optional 이면 아무도 읽지 않는 채널이라 원본 이미지에 든 값을 둬도 된다.
+             * @return 이미지를 풀지 못하면 오류를 남기고 false 입니다.
+             */
+            [[nodiscard]] static bool packChannels( const ChannelSource ( &arrSource )[kPackedChannelCount], optional<uint8> fillValue, string_view sourcePath, ModelImportTexture& outTexture )
+            {
+                const ModelImportTexture* pFirst = nullptr;
+                bool                      bInPlace{ true };
+                for ( uint32 channel = 0; channel < kPackedChannelCount; ++channel )
+                {
+                    const ChannelSource& source = arrSource[channel];
+                    if ( source._pTexture == nullptr )
+                    {
+                        bInPlace = bInPlace && fillValue.has_value() == false;
+                        continue;
+                    }
+                    if ( pFirst == nullptr )
+                        pFirst = source._pTexture;
+                    bInPlace = bInPlace && source._channel == channel && ( source._pTexture == pFirst || source._pTexture->_bytes == pFirst->_bytes );
+                }
+                if ( pFirst == nullptr )
+                    return true;
+                if ( bInPlace )
+                {
+                    outTexture._extension  = pFirst->_extension;
+                    outTexture._sourcePath = pFirst->_sourcePath;
+                    outTexture._bytes      = pFirst->_bytes;
+                    return true;
+                }
+
+                RawImageData arrImage[kPackedChannelCount];
+                RawImageData packed;
+                for ( uint32 channel = 0; channel < kPackedChannelCount; ++channel )
+                {
+                    const ModelImportTexture* const pTexture = arrSource[channel]._pTexture;
+                    if ( pTexture == nullptr )
+                        continue;
+                    if ( RawImageData::loadImageFromMemory( pTexture->_bytes.data(), pTexture->_bytes.size(), arrImage[channel] ) == false )
+                    {
+                        SW_LOG_ERROR_ID( "ModelImporter.ChannelSourceUnreadable", "glTF '%#': image '%#' cannot be decoded to pack its channel into '%#'", sourcePath, pTexture->_fileStem, outTexture._fileStem );
+                        return false;
+                    }
+                    packed._width  = MathUtil::max( packed._width, arrImage[channel]._width );
+                    packed._height = MathUtil::max( packed._height, arrImage[channel]._height );
+                }
+                packed._sourceChannelCount = RawImageData::kChannelCount;
+                packed._bytes.assign( static_cast<size_t>( packed._width ) * static_cast<size_t>( packed._height ) * RawImageData::kChannelCount, fillValue.value_or( uint8{ 0 } ) );
+                for ( size_t index = RawImageData::kChannelCount - 1; index < packed._bytes.size(); index += RawImageData::kChannelCount )
+                {
+                    packed._bytes[index] = kFullChannel;
+                }
+                for ( uint32 channel = 0; channel < kPackedChannelCount; ++channel )
+                {
+                    const bool bPlaced = arrSource[channel]._pTexture == nullptr || packed.copyChannelFrom( arrImage[channel].makeResized( packed._width, packed._height ), arrSource[channel]._channel, channel );
+                    SW_ASSERT( bPlaced );
+                    if ( bPlaced == false )
+                        return false;
+                }
+                outTexture._extension  = ".png";
+                outTexture._sourcePath = string{};
+                ImageFileWriter::encodePNGRGBA8( packed._bytes, static_cast<uint32>( packed._width ), static_cast<uint32>( packed._height ), outTexture._bytes );
+                if ( outTexture._bytes.empty() )
+                {
+                    SW_LOG_ERROR_ID( "ModelImporter.ChannelPackFailed", "glTF '%#': the packed image '%#' (%#x%#) could not be encoded", sourcePath, outTexture._fileStem, packed._width, packed._height );
+                    return false;
+                }
+                return true;
+            }
+
+            /** @brief 꺼낸 이미지 하나를 쓴 결과입니다(`writeImageSource`). */
+            enum class ImageWrite : uint8
+            {
+                Written,     ///< 이 자리에 이 이미지가 이 쓰임으로 있다
+                KindDiffers, ///< 같은 이미지가 다른 쓰임으로 이미 있다 — 다른 이름에 쓴다
+                Failed,      ///< 이름이 겹쳤거나 쓰지 못했다(까닭은 로그)
+            };
+
+            /**
+             * @brief 꺼낸 이미지 @p bytes 를 원본 @p rawPath 에 쓰고 쓰임 @p kind 를 그 서술에 선언합니다. 임포트가 앞 판을 옮겨 두므로(`ModelImporter::importModel`) 자리에 있는 파일은 이번에 꺼낸 다른 이미지거나 손 텍스처다 — 바이트가 다르면 덮지 않고 진다.
+             * @details 새 서술의 GUID 는 경로에서 만든다(`AssetImportPipeline::isExtractedSource` 의 표지). 있던 서술은 쓰임 칸만 맞추고 산출물 표 · 나머지 임포트 예외를 지킨다.
+             */
+            [[nodiscard]] static ImageWrite writeImageSource( const AbsolutePath& contentRoot, const AbsolutePath& rawPath, const vector<uint8>& bytes, TextureKind kind )
+            {
+                const string       sourceID = AssetPaths::toContentAssetID( contentRoot, rawPath.str() );
+                const AbsolutePath metaPath = AssetMeta::makePath( rawPath );
+                const bool         bExists  = FileUtil::isRegularFile( rawPath );
+                const bool         bHasMeta = FileUtil::isRegularFile( metaPath );
+                if ( AssetImportPipeline::isExtractedSourceTaken( contentRoot, rawPath, string_view{ reinterpret_cast<const utf8*>( bytes.data() ), bytes.size() } ) )
+                {
+                    SW_LOG_ERROR_ID( "ModelImporter.ImageNameTaken", "The embedded image would overwrite '%#', which holds another image - rename one of the images in the source", sourceID.c_str() );
+                    return ImageWrite::Failed;
+                }
+                if ( bExists == false && FileUtil::writeFile( rawPath, bytes.data(), bytes.size() ).has_value() == false )
+                {
+                    SW_LOG_ERROR_ID( "ModelImporter.FailedWriteImage", "Failed to write the embedded image %#", rawPath.c_str() );
+                    return ImageWrite::Failed;
+                }
+
+                // 예외 값은 JSON 값 글이라 쓰임 이름을 따옴표로 두른다(`AssetImportOverride::_value`).
+                StringBuilder<constant::buffer::kMax64> kindValue;
+                kindValue.appendFormat( "\"%#\"", getEnumName( kind ) );
+                AssetImportOverride kindOverride;
+                kindOverride._key   = string( TextureImportConfig::kKindKey );
+                kindOverride._value = kindValue.toString();
+                if ( bHasMeta == false )
+                    return AssetMeta::saveSidecar( rawPath, AssetGUID::fromName( sourceID ), { kindOverride } ) ? ImageWrite::Written : ImageWrite::Failed;
+
+                string    metaText;
+                AssetMeta meta;
+                if ( FileUtil::readTextFile( metaPath, metaText ).has_value() == false || meta.parseXML( metaText, metaPath.str() ).has_value() == false )
+                    return ImageWrite::Failed; // 읽기가 까닭을 남겼다
+                AssetImportOverride* pDeclared = VectorUtil::findIf( meta._listImportOverride, []( const AssetImportOverride& importOverride )
+                { return string_view{ importOverride._key } == TextureImportConfig::kKindKey; } );
+                if ( pDeclared != nullptr && pDeclared->_value == kindOverride._value )
+                    return ImageWrite::Written;
+                if ( bExists )
+                    return ImageWrite::KindDiffers;
+                if ( pDeclared != nullptr )
+                    pDeclared->_value = kindOverride._value;
+                else
+                    meta._listImportOverride.push_back( std::move( kindOverride ) );
+                return FileUtil::writeFile( metaPath, meta.toXML() ).has_value() ? ImageWrite::Written : ImageWrite::Failed;
+            }
+
+            /**
+             * @brief 툰 머티리얼 하나가 읽는 텍스처 원본을 모두 꺼내고 칸마다의 에셋 경로를 @p outArrPath 에 담습니다. 마스크 칸 셋은 한 장으로 묶어 같은 경로를 받습니다.
+             * @details 쓰임(색 공간)은 칸이 정한다.
+             */
+            [[nodiscard]] static bool writeToonTextures( const ToonMaterialDef& toon, const vector<ModelImportTexture>& listTexture, const AbsolutePath& sourcePath,
+                                                         EnumArray<ToonTextureSlot, string>& outArrPath )
+            {
+                const AbsolutePath rawTextureFolder = ModelImportMaterial::makeRawTextureFolder( sourcePath );
+                ChannelSource      arrMask[kPackedChannelCount]{};
+                TextureKind        maskKind{ TextureKind::Data };
+                for ( const ToonTextureSlot slot : EnumRange<ToonTextureSlot>{} )
+                {
+                    const optional<uint32>&         textureIndex = toon._arrTexture[slot];
+                    const ModelImportTexture* const pTexture     = textureIndex.has_value() && *textureIndex < listTexture.size() ? &listTexture[*textureIndex] : nullptr;
+                    if ( pTexture == nullptr || pTexture->_bytes.empty() )
+                        continue; // 읽지 못한 이미지는 모을 때 알렸다(`collectSectionTextures`)
+                    const ToonTextureSlotInfo& info = ToonTextureSlotInfo::get( slot );
+                    if ( info.isMask() )
+                    {
+                        arrMask[info._maskChannel] = ChannelSource{ pTexture, toon._bMaskInRed == SW_TRUE ? 0u : info._maskChannel };
+                        maskKind                   = info._kind;
+                        continue;
+                    }
+                    if ( ModelImportMaterial::writeEmbeddedImage( *pTexture, info._kind, rawTextureFolder, outArrPath[slot] ) == false )
+                        return false;
+                }
+
+                ModelImportTexture mask;
+                mask._fileStem = ModelImportUtil::makeFileStem( toon._name );
+                mask._fileStem.append( "_mask" );
+                if ( packChannels( arrMask, nullopt, sourcePath.str(), mask ) == false )
+                    return false;
+                if ( mask._bytes.empty() )
+                    return true;
+                string maskPath;
+                if ( ModelImportMaterial::writeEmbeddedImage( mask, maskKind, rawTextureFolder, maskPath ) == false )
+                    return false;
+                for ( const ToonTextureSlot slot : EnumRange<ToonTextureSlot>{} )
+                {
+                    const ToonTextureSlotInfo& info = ToonTextureSlotInfo::get( slot );
+                    if ( info.isMask() && arrMask[info._maskChannel]._pTexture != nullptr )
+                        outArrPath[slot] = maskPath;
+                }
+                return true;
+            }
+        };
+
+        constexpr EnumArray<PBRTextureSlot, ModelImportMaterialInternal::PBRTextureSlotInfo> kArrPBRTextureSlot = EnumArray<PBRTextureSlot, ModelImportMaterialInternal::PBRTextureSlotInfo>::makeKeyed( {
+            {  PBRTextureSlot::Albedo,       { &ModelImportMaterialInternal::findAlbedoView, MaterialStandardProperty::AlbedoMap, TextureKind::Color, "_albedo" }},
+            {  PBRTextureSlot::Normal,      { &ModelImportMaterialInternal::findNormalView, MaterialStandardProperty::NormalMap, TextureKind::Normal, "_normal" }},
+            {     PBRTextureSlot::Orm,                  { &ModelImportMaterialInternal::findORMView, MaterialStandardProperty::OrmMap, TextureKind::ORM, "_orm" }},
+            {PBRTextureSlot::Emissive, { &ModelImportMaterialInternal::findEmissiveView, MaterialStandardProperty::EmissiveMap, TextureKind::Color, "_emissive" }},
+        } );
+
+        const ModelImportMaterialInternal::PBRTextureSlotInfo& ModelImportMaterialInternal::getSlotInfo( PBRTextureSlot slot )
+        {
+            return kArrPBRTextureSlot[slot];
+        }
+    } // namespace
+
     bool ModelImportMaterial::readToonMaterials( const cgltf_data& data, string_view sourcePath, vector<ToonMaterialDef>& outListToon,
                                                  vector<string>& outListIgnored )
     {
@@ -129,13 +408,7 @@ namespace sw::editor
     bool ModelImportMaterial::readSectionPBRMaterials( const cgltf_data& data, const AbsolutePath& sourcePath, ModelImportResult& inoutResult )
     {
         inoutResult._listPBRMaterial.clear();
-        bool bAnyTextured = false;
-        for ( cgltf_size materialIndex = 0; materialIndex < data.materials_count; ++materialIndex )
-        {
-            const cgltf_material& material = data.materials[materialIndex];
-            bAnyTextured                   = bAnyTextured || ( material.has_pbr_metallic_roughness != 0 && material.pbr_metallic_roughness.base_color_texture.texture != nullptr );
-        }
-        if ( data.materials_count < 2 || bAnyTextured == false )
+        if ( data.materials_count < 2 || findPBRMaterial( data ) == nullptr )
             return true;
         inoutResult._listPBRMaterial.resize( data.materials_count );
         for ( cgltf_size materialIndex = 0; materialIndex < data.materials_count; ++materialIndex )
@@ -148,7 +421,7 @@ namespace sw::editor
         return true;
     }
 
-    void ModelImportMaterial::populateMaterialSections( ModelImportUtil::ImportMesh& inoutBody, const cgltf_data& data, const vector<string>& listMaterialName, ModelImportResult& inoutResult )
+    bool ModelImportMaterial::populateMaterialSections( ModelImportUtil::ImportMesh& inoutBody, const cgltf_data& data, const vector<string>& listMaterialName, string_view sourcePath, ModelImportResult& inoutResult )
     {
         // 1인칭 본(머리) 아래 본 — Auto 메시는 이 본에 가중치가 있는 꼭짓점을 가진 삼각형을 3인칭 전용으로 나눈다(UniVRM 과 같다).
         const Skeleton& skeleton = inoutResult._skeleton;
@@ -164,7 +437,7 @@ namespace sw::editor
         // 삼각형마다 묶음 열쇠 — (머티리얼 번호, 가시성). 머티리얼이 없는 삼각형은 어느 구간에도 들지 않고 뒤에 남는다(그리는 컴포넌트가 없다).
         const size_t     triangleCount    = inoutBody._listTriangleMaterial.size();
         constexpr uint32 kNoSection       = 0xFFFFFFFFu;
-        constexpr uint32 kVisibilityCount = static_cast<uint32>( MeshPersonVisibility::Count );
+        constexpr uint32 kVisibilityCount = static_cast<uint32>( MeshViewVisibility::Count );
         vector<uint32>   listKey( triangleCount, kNoSection );
         uint32           noMaterialCount{ 0 };
         // 1인칭 가시성은 glTF 메시마다 하나다 — 메시마다 한 번 찾아 둔다(삼각형마다 메시 이름을 짓고 표를 훑으면 삼각형 수 × 표 길이다).
@@ -183,13 +456,13 @@ namespace sw::editor
             }
             const cgltf_mesh* const  pSourceMesh = triangle < inoutBody._listTriangleSourceMesh.size() ? inoutBody._listTriangleSourceMesh[triangle] : nullptr;
             const VrmFirstPersonMode mode        = pSourceMesh != nullptr ? listMeshMode[static_cast<size_t>( pSourceMesh - data.meshes )] : VrmFirstPersonMode::Auto;
-            MeshPersonVisibility     visibility  = MeshPersonVisibility::Both;
+            MeshViewVisibility       visibility  = MeshViewVisibility::Both;
             if ( mode == VrmFirstPersonMode::ThirdPersonOnly )
-                visibility = MeshPersonVisibility::ThirdPersonOnly;
+                visibility = MeshViewVisibility::ThirdPersonOnly;
             else if ( mode == VrmFirstPersonMode::FirstPersonOnly )
-                visibility = MeshPersonVisibility::FirstPersonOnly;
+                visibility = MeshViewVisibility::FirstPersonOnly;
             else if ( mode == VrmFirstPersonMode::Auto && triangleTouchesHead( inoutBody, listHeadBone, triangle ) )
-                visibility = MeshPersonVisibility::ThirdPersonOnly;
+                visibility = MeshViewVisibility::ThirdPersonOnly;
             listKey[triangle] = static_cast<uint32>( pMaterial - data.materials ) * kVisibilityCount + static_cast<uint32>( visibility );
         }
         if ( noMaterialCount > 0 )
@@ -232,19 +505,24 @@ namespace sw::editor
                 ++end;
             }
             ModelImportGeometry::optimizeTriangleRange( inoutBody, begin, end );
-            const uint32               materialIndex = key / kVisibilityCount;
-            const MeshPersonVisibility visibility    = static_cast<MeshPersonVisibility>( key % kVisibilityCount );
-            ModelImportSection         section{};
+            const uint32             materialIndex = key / kVisibilityCount;
+            const MeshViewVisibility visibility    = static_cast<MeshViewVisibility>( key % kVisibilityCount );
+            ModelImportSection       section{};
             section._materialIndex = materialIndex;
             auto stemIt            = mapMaterialStem.find( materialIndex );
             if ( stemIt == mapMaterialStem.end() )
             {
-                const string baseStem = ModelImportUtil::makeFileStem( listMaterialName[materialIndex] );
-                stemIt                = mapMaterialStem.emplace( materialIndex, ModelImportUtil::makeUniqueStem( baseStem, uniqueUsedStem ) ).first;
+                stemIt = mapMaterialStem.emplace( materialIndex, ModelImportUtil::makeFileStem( listMaterialName[materialIndex] ) ).first;
+                if ( uniqueUsedStem.insert( stemIt->second ).second == false )
+                {
+                    SW_LOG_ERROR_ID( "ModelImporter.MaterialNameTaken", "glTF '%#': two materials write the same file name '%#' (material '%#') - rename one of them in the source", sourcePath, stemIt->second.c_str(),
+                                     listMaterialName[materialIndex].c_str() );
+                    return false;
+                }
             }
             section._fileStem    = stemIt->second;
             section._sectionName = section._fileStem;
-            section._sectionName.append( visibility == MeshPersonVisibility::ThirdPersonOnly ? "_tp" : ( visibility == MeshPersonVisibility::FirstPersonOnly ? "_fp" : "" ) );
+            section._sectionName.append( visibility == MeshViewVisibility::ThirdPersonOnly ? "_tp" : ( visibility == MeshViewVisibility::FirstPersonOnly ? "_fp" : "" ) );
             section._firstIndex                  = static_cast<uint32>( begin * 3 );
             section._indexCount                  = static_cast<uint32>( ( end - begin ) * 3 );
             section._personVisibility            = visibility;
@@ -258,6 +536,7 @@ namespace sw::editor
         // 구간 없는 꼬리(머티리얼 없는 삼각형)도 순서만 최적화한다.
         if ( begin < triangleCount )
             ModelImportGeometry::optimizeTriangleRange( inoutBody, begin, triangleCount );
+        return true;
     }
 
     bool ModelImportMaterial::collectSectionTextures( const cgltf_data& data, const AbsolutePath& sourcePath, ModelImportResult& inoutResult )
@@ -266,39 +545,39 @@ namespace sw::editor
         for ( const ModelImportSection& section : inoutResult._listSection )
         {
             const ToonMaterialDef& toon = inoutResult._listToonMaterial[section._materialIndex];
-            for ( const optional<uint32>& textureIndex : { toon._baseColorTexture, toon._shadeTexture, toon._emissiveTexture, toon._matcapTexture } )
+            for ( const optional<uint32>& textureIndex : toon._arrTexture )
             {
-                if ( textureIndex.has_value() && *textureIndex < data.textures_count )
-                    listUsed[*textureIndex] = SW_TRUE;
+                if ( textureIndex.has_value() == false )
+                    continue;
+                if ( *textureIndex >= data.textures_count )
+                {
+                    SW_LOG_ERROR_ID( "ModelImporter.ToonTextureOutOfRange", "glTF '%#': material '%#' uses texture %#, but the file has %# textures", sourcePath.str(), toon._name, *textureIndex, data.textures_count );
+                    return false;
+                }
+                listUsed[*textureIndex] = SW_TRUE;
             }
-        }
-
-        // 이미지 이름 → 파일 이름(이미지 순서로 번호를 매겨 결정적이다).
-        vector<string>        listImageStem( data.images_count );
-        unordered_set<string> uniqueUsedStem;
-        for ( cgltf_size imageIndex = 0; imageIndex < data.images_count; ++imageIndex )
-        {
-            const string baseName     = ModelImportUtil::makeFileStem( ModelImportUtil::makeNameOrNumbered( data.images[imageIndex].name, "image", static_cast<uint64>( imageIndex ) ) );
-            listImageStem[imageIndex] = ModelImportUtil::makeUniqueStem( baseName, uniqueUsedStem );
         }
 
         inoutResult._listTexture.assign( data.textures_count, ModelImportTexture{} );
         for ( cgltf_size textureIndex = 0; textureIndex < data.textures_count; ++textureIndex )
         {
             const cgltf_image* pImage = data.textures[textureIndex].image;
-            if ( listUsed[textureIndex] == SW_FALSE || pImage == nullptr )
+            if ( listUsed[textureIndex] == SW_FALSE )
                 continue;
             ModelImportTexture& texture = inoutResult._listTexture[textureIndex];
-            texture._fileStem           = listImageStem[static_cast<size_t>( pImage - data.images )];
-            if ( readImageBytes( *pImage, sourcePath, texture ) == false )
-                return false;
+            if ( pImage != nullptr )
+            {
+                texture._fileStem = ModelImportUtil::makeFileStem( ModelImportUtil::makeNameOrNumbered( pImage->name, "image", static_cast<uint64>( pImage - data.images ) ) );
+                if ( readImageBytes( *pImage, sourcePath, texture ) == false )
+                    return false;
+            }
             if ( texture._bytes.empty() )
                 SW_LOG_WARNING_ID( "ModelImporter.GlTFTextureNoReadable", "glTF '%#': texture %# has no readable image bytes - the material samples white", sourcePath.str(), textureIndex );
         }
         return true;
     }
 
-    bool ModelImportMaterial::writeMaterialSections( const AssetPaths& assetPaths, const ModelImportResult& result, const AbsolutePath& sourcePath, const AbsolutePath& sideFolder )
+    bool ModelImportMaterial::writeMaterialSections( const ModelImportResult& result, const AbsolutePath& sourcePath, const AbsolutePath& sideFolder )
     {
         if ( result._listSection.empty() )
             return true;
@@ -316,24 +595,12 @@ namespace sw::editor
             {
                 if ( uniqueWrittenStem.insert( section._fileStem ).second == false )
                     continue;
-                if ( writePBRMaterialFile( assetPaths, result._listPBRMaterial[section._materialIndex], section._fileStem, templateText, templatePath, sourceMeta, sourcePath, sideFolder ) == false )
+                if ( writePBRMaterialFile( result._listPBRMaterial[section._materialIndex], section._fileStem, templateText, templatePath, sourceMeta, sourcePath, sideFolder ) == false )
                     return false;
             }
             SW_LOG_INFO_ID( "ModelImporter.GlTFPbrMaterialSections", "glTF '%#': %# material sections, %# PBR materials", sourcePath.str(), result._listSection.size(), uniqueWrittenStem.size() );
             return true;
         }
-        const AbsolutePath rawTextureFolder = makeRawTextureFolder( sourcePath );
-        vector<string>     listTexturePath( result._listTexture.size() );
-        for ( size_t textureIndex = 0; textureIndex < result._listTexture.size(); ++textureIndex )
-        {
-            const ModelImportTexture& texture = result._listTexture[textureIndex];
-            if ( texture._bytes.empty() || rawTextureFolder.empty() )
-                continue;
-            // 툰 머티리얼이 읽는 이미지(기본색 · 그림자 · 발광 · 맷캡)는 모두 색이다(`collectSectionTextures`).
-            if ( writeEmbeddedImage( assetPaths, texture, TextureKind::Color, kToonImageGroup, rawTextureFolder, listTexturePath[textureIndex] ) == false )
-                return false;
-        }
-
         // 툰 머티리얼 견본의 경로는 엔진 기본 에셋 표에 있다. 이 함수는 워커에서도 도므로 서비스를 찾지 않고 데이터에서 표를 읽는다.
         const unique_ptr<EngineDefaultAssets> pDefaultAssets = EngineDefaultAssets::load();
         if ( pDefaultAssets == nullptr )
@@ -354,8 +621,12 @@ namespace sw::editor
             // 같은 머티리얼의 구간(1인칭 가시성이 다른)은 머티리얼 파일 하나를 쓴다.
             if ( uniqueWrittenStem.insert( section._fileStem ).second == false )
                 continue;
-            const string materialText = ToonMaterialDef::makeMaterialXML( result._listToonMaterial[section._materialIndex], listTexturePath, toonTemplateText );
-            if ( materialText.empty() || writeSharedMaterial( assetPaths, materialText, toonTemplateText, pDefaultAssets->_toonMaterialTemplate.get(), section._fileStem, sourceMeta, sourcePath, sideFolder ) == false )
+            const ToonMaterialDef&             toon = result._listToonMaterial[section._materialIndex];
+            EnumArray<ToonTextureSlot, string> arrTexturePath;
+            if ( ModelImportMaterialInternal::writeToonTextures( toon, result._listTexture, sourcePath, arrTexturePath ) == false )
+                return false;
+            const string materialText = ToonMaterialDef::makeMaterialXML( toon, arrTexturePath, toonTemplateText );
+            if ( materialText.empty() || writeSlotMaterial( materialText, toonTemplateText, pDefaultAssets->_toonMaterialTemplate.get(), section._fileStem, sourceMeta, sideFolder ) == false )
             {
                 SW_LOG_ERROR_ID( "ModelImporter.FailedWriteToonMaterial", "Failed to write toon material '%#' of %#", section._fileStem.c_str(), sourcePath.str() );
                 return false;
@@ -403,7 +674,7 @@ namespace sw::editor
         const AbsolutePath imagePath = ModelImportUtil::resolveURI( sourcePath, image.uri );
         if ( imagePath.empty() )
             return false; // 원본 뿌리 밖이거나 풀지 못했다 — resolveURI 가 까닭을 남겼다
-        outTexture._extension  = PathText::getExtension( imagePath.str() );
+        outTexture._extension  = PathUtil::getExtension( imagePath.str() );
         outTexture._sourcePath = imagePath.str();
         if ( AssetSourceLocator::readBytes( imagePath, outTexture._bytes ) == false )
         {
@@ -413,20 +684,39 @@ namespace sw::editor
         return true;
     }
 
-    const cgltf_material* ModelImportMaterial::findTexturedPBRMaterial( const cgltf_data& data )
+    const cgltf_material* ModelImportMaterial::findPBRMaterial( const cgltf_data& data )
     {
+        using Internal = ModelImportMaterialInternal;
         for ( cgltf_size materialIndex = 0; materialIndex < data.materials_count; ++materialIndex )
         {
-            const cgltf_material& material = data.materials[materialIndex];
-            if ( material.has_pbr_metallic_roughness != 0 && material.pbr_metallic_roughness.base_color_texture.texture != nullptr )
+            const cgltf_material& material       = data.materials[materialIndex];
+            bool                  bNeedsMaterial = Internal::hasEmissiveFactor( material ) || material.occlusion_texture.texture != nullptr;
+            for ( const PBRTextureSlot slot : EnumRange<PBRTextureSlot>{} )
+            {
+                bNeedsMaterial = bNeedsMaterial || Internal::findTexture( material, slot ) != nullptr;
+            }
+            if ( bNeedsMaterial )
                 return &material;
         }
         return nullptr;
     }
 
+    bool ModelImportMaterial::isPackedImage( const cgltf_data& data, const cgltf_image& image )
+    {
+        using Internal = ModelImportMaterialInternal;
+        for ( cgltf_size materialIndex = 0; materialIndex < data.materials_count; ++materialIndex )
+        {
+            const cgltf_material& material = data.materials[materialIndex];
+            const bool            bUsed    = Internal::getImage( material.occlusion_texture.texture ) == &image || Internal::getImage( material.pbr_metallic_roughness.metallic_roughness_texture.texture ) == &image;
+            if ( bUsed && Internal::needsORMPacking( material ) )
+                return true;
+        }
+        return false;
+    }
+
     bool ModelImportMaterial::readPBRMaterial( const cgltf_data& data, const AbsolutePath& sourcePath, ModelImportResult& inoutResult )
     {
-        const cgltf_material* pMaterial = findTexturedPBRMaterial( data );
+        const cgltf_material* pMaterial = findPBRMaterial( data );
         if ( pMaterial == nullptr )
             return true;
         const string rawName = pMaterial->name != nullptr && pMaterial->name[0] != '\0' ? string( pMaterial->name ) : string( "material" );
@@ -435,29 +725,58 @@ namespace sw::editor
 
     bool ModelImportMaterial::readPBRMaterialValues( const cgltf_material& material, const string& rawName, const AbsolutePath& sourcePath, ModelImportPBRMaterial& outPBR )
     {
+        using Internal                          = ModelImportMaterialInternal;
         const cgltf_pbr_metallic_roughness& pbr = material.pbr_metallic_roughness;
         outPBR._name                            = ModelImportUtil::makeFileStem( rawName.c_str() );
         outPBR._baseColor                       = float4{ pbr.base_color_factor[0], pbr.base_color_factor[1], pbr.base_color_factor[2], pbr.base_color_factor[3] };
         outPBR._metallic                        = pbr.metallic_factor;
         outPBR._roughness                       = pbr.roughness_factor;
-        auto readTexture                        = [&]( const cgltf_texture* pTexture, ModelImportTexture& outTexture, const utf8* pSuffix )
+        const auto readTexture                  = [&]( const cgltf_texture* pTexture, string_view suffix, ModelImportTexture& outTexture )
         {
-            if ( pTexture == nullptr || pTexture->image == nullptr )
+            if ( pTexture == nullptr )
                 return true;
-            outTexture._fileStem = outPBR._name;
-            outTexture._fileStem.append( pSuffix );
-            return readImageBytes( *pTexture->image, sourcePath, outTexture );
+            // 이미지 이름이 있으면 그 이름이다 — 머티리얼 여럿이 나눠 쓰는 아틀라스를 한 번만 꺼낸다.
+            const bool bNamed    = pTexture->image != nullptr && pTexture->image->name != nullptr && pTexture->image->name[0] != '\0';
+            outTexture._fileStem = bNamed ? ModelImportUtil::makeFileStem( pTexture->image->name ) : outPBR._name;
+            if ( bNamed == false )
+                outTexture._fileStem.append( suffix );
+            if ( pTexture->image != nullptr && readImageBytes( *pTexture->image, sourcePath, outTexture ) == false )
+                return false;
+            if ( outTexture._bytes.empty() )
+                SW_LOG_WARNING_ID( "ModelImporter.GlTFPBRTextureNoReadable", "glTF '%#': texture '%#' has no readable image bytes - the material samples white", sourcePath.str(), outTexture._fileStem );
+            return true;
         };
-        const cgltf_texture* pORM          = pbr.metallic_roughness_texture.texture;
-        const bool           bTexturesRead = readTexture( pbr.base_color_texture.texture, outPBR._albedo, "_albedo" ) && readTexture( material.normal_texture.texture, outPBR._normal, "_normal" ) && readTexture( pORM, outPBR._orm, "_orm" );
-        if ( bTexturesRead == false )
-            return false;
-        outPBR._normalScale           = material.normal_texture.texture != nullptr ? material.normal_texture.scale : 1.0f;
-        const cgltf_texture* pAO      = material.occlusion_texture.texture;
-        const bool           bSameORM = pAO != nullptr && pORM != nullptr && pAO->image == pORM->image;
-        outPBR._occlusionStrength     = bSameORM ? material.occlusion_texture.scale : 0.0f;
-        if ( pAO != nullptr && bSameORM == false )
-            SW_LOG_WARNING_ID( "ModelImporter.GlTFOcclusionTextureNot", "glTF '%#': the occlusion texture is not packed with metallic-roughness (ORM) - occlusion is not imported", sourcePath.str() );
+        for ( const PBRTextureSlot slot : EnumRange<PBRTextureSlot>{} )
+        {
+            if ( readTexture( Internal::findTexture( material, slot ), Internal::getSlotInfo( slot )._suffix, outPBR._arrTexture[slot] ) == false )
+                return false;
+        }
+        Internal::warnUnreadTextures( material, sourcePath, outPBR._name );
+        outPBR._emissiveColor     = float3{ material.emissive_factor[0], material.emissive_factor[1], material.emissive_factor[2] };
+        outPBR._emissiveStrength  = material.has_emissive_strength != 0 ? material.emissive_strength.emissive_strength : 1.0f;
+        outPBR._normalScale       = material.normal_texture.texture != nullptr ? material.normal_texture.scale : 1.0f;
+        outPBR._occlusionStrength = material.occlusion_texture.texture != nullptr ? material.occlusion_texture.scale : 0.0f;
+        if ( Internal::needsORMPacking( material ) )
+        {
+            ModelImportTexture  occlusion;
+            ModelImportTexture& orm = outPBR._arrTexture[PBRTextureSlot::Orm];
+            if ( readTexture( material.occlusion_texture.texture, "_occlusion", occlusion ) == false )
+                return false;
+            const ModelImportTexture* const pMetallicRoughness = orm._bytes.empty() ? nullptr : &orm;
+            const ModelImportTexture* const pOcclusion         = occlusion._bytes.empty() ? nullptr : &occlusion;
+            const Internal::ChannelSource   arrSource[]        = {
+                {        pOcclusion, 0},
+                {pMetallicRoughness, 1},
+                {pMetallicRoughness, 2}
+            };
+            ModelImportTexture packed;
+            packed._fileStem = outPBR._name;
+            packed._fileStem.append( Internal::getSlotInfo( PBRTextureSlot::Orm )._suffix );
+            // 거칠기 · 금속도 텍스처가 없으면 값에 곱해도 그대로인 1 로 채운다.
+            if ( Internal::packChannels( arrSource, pMetallicRoughness == nullptr ? optional<uint8>{ Internal::kFullChannel } : nullopt, sourcePath.str(), packed ) == false )
+                return false;
+            orm = std::move( packed );
+        }
         outPBR._bAlphaCutoff = material.alpha_mode == cgltf_alpha_mode_mask ? SW_TRUE : SW_FALSE;
         outPBR._alphaCutoff  = material.alpha_cutoff;
         outPBR._bTwoSided    = material.double_sided != 0 ? SW_TRUE : SW_FALSE;
@@ -467,7 +786,7 @@ namespace sw::editor
         return true;
     }
 
-    bool ModelImportMaterial::writePBRMaterial( const AssetPaths& assetPaths, const ModelImportResult& result, const AbsolutePath& sourcePath, const AbsolutePath& sideFolder )
+    bool ModelImportMaterial::writePBRMaterial( const ModelImportResult& result, const AbsolutePath& sourcePath, const AbsolutePath& sideFolder )
     {
         const ModelImportPBRMaterial& pbr = result._pbrMaterial;
         if ( pbr._bPresent == SW_FALSE )
@@ -476,7 +795,7 @@ namespace sw::editor
         string    templatePath;
         AssetMeta sourceMeta;
         return AssetImportPathFilter::readSourceMeta( sourcePath, sourceMeta ) && readPBRTemplate( sourcePath, templateText, templatePath ) &&
-               writePBRMaterialFile( assetPaths, pbr, pbr._name, templateText, templatePath, sourceMeta, sourcePath, sideFolder );
+               writePBRMaterialFile( pbr, pbr._name, templateText, templatePath, sourceMeta, sourcePath, sideFolder );
     }
 
     bool ModelImportMaterial::readPBRTemplate( const AbsolutePath& sourcePath, string& outTemplateText, string& outTemplatePath )
@@ -491,7 +810,7 @@ namespace sw::editor
         return true;
     }
 
-    bool ModelImportMaterial::writePBRMaterialFile( const AssetPaths& assetPaths, const ModelImportPBRMaterial& pbr, string_view fileStem, string_view templateText, string_view templatePath,
+    bool ModelImportMaterial::writePBRMaterialFile( const ModelImportPBRMaterial& pbr, string_view fileStem, string_view templateText, string_view templatePath,
                                                     const AssetMeta& sourceMeta, const AbsolutePath& sourcePath, const AbsolutePath& sideFolder )
     {
         const AbsolutePath rawTextureFolder = makeRawTextureFolder( sourcePath );
@@ -506,86 +825,100 @@ namespace sw::editor
         {
             if ( texture._bytes.empty() )
                 return true;
-            // 원본이 이미 텍스처 원본 폴더의 파일이면 그대로 가리킨다. 내려받은 에셋은 이미지를 `Content_Raw/<x>/textures/` 에 두므로 같은 이미지를 두 벌 두지 않는다.
+            // 원본이 이미 텍스처 원본 폴더의 파일이면 그대로 가리킨다. 내려받은 에셋은 이미지를 `Content/<x>/raw/textures/` 에 두므로 같은 이미지를 두 벌 두지 않는다.
             const string importedID = texture._sourcePath.empty() ? string{} : TextureImporter::makeImportedTexturePath( AssetPaths::toContentAssetID( contentRoot, texture._sourcePath ) );
             if ( importedID.empty() == false )
             {
                 outAssetPath = importedID;
                 return true;
             }
-            // 묶음은 쓰임 이름이다 — 같은 바이트를 색과 노멀로 함께 써도 원본이 갈린다.
-            return writeEmbeddedImage( assetPaths, texture, kind, getEnumName( kind ), rawTextureFolder, outAssetPath );
+            return writeEmbeddedImage( texture, kind, rawTextureFolder, outAssetPath );
         };
-        string     albedoPath;
-        string     normalPath;
-        string     ormPath;
-        const bool bSourcesWritten = writeSource( pbr._albedo, TextureKind::Color, albedoPath ) && writeSource( pbr._normal, TextureKind::Normal, normalPath ) &&
-                                     writeSource( pbr._orm, TextureKind::ORM, ormPath );
-        if ( bSourcesWritten == false )
-            return false;
+        EnumArray<PBRTextureSlot, string> arrTexturePath;
+        for ( const PBRTextureSlot slot : EnumRange<PBRTextureSlot>{} )
+        {
+            if ( writeSource( pbr._arrTexture[slot], ModelImportMaterialInternal::getSlotInfo( slot )._kind, arrTexturePath[slot] ) == false )
+                return false;
+        }
 
         XMLDocument            document;
-        MaterialTemplateEditor editor;
+        MaterialTemplateWriter editor;
         if ( editor.parse( document, templateText ) == false )
         {
             SW_LOG_ERROR_ID( "ModelImporter.GlTFPBRMaterialTemplate2", "glTF '%#': the PBR material template is not a material", sourcePath.str() );
             return false;
         }
-        editor._root.setAttribute( "name", fileStem );
-        auto setAttribute = [&]( MaterialStandardProperty property, const utf8* pAttribute, const string& value )
-        { editor.setProperty( MaterialStandardPropertyInfo::getName( property ), pAttribute, value ); };
-        setAttribute( MaterialStandardProperty::Color, "defaultValue", ModelImportUtil::formatMaterialColor( pbr._baseColor ) );
-        setAttribute( MaterialStandardProperty::Roughness, "defaultValue", ModelImportUtil::formatMaterialNumber( pbr._roughness ) );
-        setAttribute( MaterialStandardProperty::Metallic, "defaultValue", ModelImportUtil::formatMaterialNumber( pbr._metallic ) );
-        setAttribute( MaterialStandardProperty::NormalScale, "defaultValue", ModelImportUtil::formatMaterialNumber( pbr._normalScale ) );
-        setAttribute( MaterialStandardProperty::OcclusionStrength, "defaultValue", ModelImportUtil::formatMaterialNumber( pbr._occlusionStrength ) );
-        setAttribute( MaterialStandardProperty::AlphaCutoff, "defaultValue", ModelImportUtil::formatMaterialNumber( pbr._alphaCutoff ) );
+        MaterialXML::writeName( editor._root, fileStem );
+        auto setValue = [&]( MaterialStandardProperty property, const string& value )
+        { editor.setDefaultValue( MaterialStandardPropertyInfo::getName( property ), value ); };
+        auto setTexture = [&]( MaterialStandardProperty property, const string& path )
+        { editor.setAssetPath( MaterialStandardPropertyInfo::getName( property ), path ); };
+        setValue( MaterialStandardProperty::Color, ModelImportUtil::formatMaterialColor( pbr._baseColor ) );
+        setValue( MaterialStandardProperty::Roughness, ModelImportUtil::formatMaterialNumber( pbr._roughness ) );
+        setValue( MaterialStandardProperty::Metallic, ModelImportUtil::formatMaterialNumber( pbr._metallic ) );
+        setValue( MaterialStandardProperty::NormalScale, ModelImportUtil::formatMaterialNumber( pbr._normalScale ) );
+        setValue( MaterialStandardProperty::OcclusionStrength, ModelImportUtil::formatMaterialNumber( pbr._occlusionStrength ) );
+        setValue( MaterialStandardProperty::AlphaCutoff, ModelImportUtil::formatMaterialNumber( pbr._alphaCutoff ) );
         // glTF alphaMode · doubleSided 는 머티리얼의 칸이다(MASK 는 `Mask`, 양면은 컬 없음 + 양면 조명).
-        editor.setRenderState( pbr._bAlphaCutoff == SW_TRUE ? "Mask" : "Opaque", pbr._bTwoSided == SW_TRUE );
-        setAttribute( MaterialStandardProperty::AlbedoMap, "assetPath", albedoPath );
-        setAttribute( MaterialStandardProperty::NormalMap, "assetPath", normalPath );
-        setAttribute( MaterialStandardProperty::OrmMap, "assetPath", ormPath );
+        editor.setRenderState( pbr._bAlphaCutoff == SW_TRUE ? MaterialAlphaMode::Mask : MaterialAlphaMode::Opaque, pbr._bTwoSided == SW_TRUE );
+        if ( pbr.isEmissive() )
+        {
+            const MaterialRootParams rootShape{};
+            XMLFields::writeFieldText( editor._root, rootShape, rootShape._surfaceModel, getEnumName( MaterialSurfaceModel::Emissive ) ); // 이 모델의 변형만 발광 칸을 읽는다(pbr_lit.hlsl)
+            setValue( MaterialStandardProperty::EmissiveColor, ModelImportUtil::formatMaterialColor( float4{ pbr._emissiveColor, 1.0f } ) );
+            setValue( MaterialStandardProperty::EmissiveStrength, ModelImportUtil::formatMaterialNumber( pbr._emissiveStrength ) );
+        }
+        string writtenSlots;
+        for ( const PBRTextureSlot slot : EnumRange<PBRTextureSlot>{} )
+        {
+            const ModelImportMaterialInternal::PBRTextureSlotInfo& info = ModelImportMaterialInternal::getSlotInfo( slot );
+            setTexture( info._property, arrTexturePath[slot] );
+            if ( arrTexturePath[slot].empty() == false )
+                writtenSlots.append( " " ).append( info._suffix );
+        }
         if ( editor._bMissingProperty )
         {
             SW_LOG_ERROR_ID( "ModelImporter.GlTFPBRMaterialTemplate3", "glTF '%#': the PBR material template lacks a property the importer fills", sourcePath.str() );
             return false;
         }
         const AbsolutePath materialPath = makeSlotPath( sideFolder, fileStem );
-        if ( writeSharedMaterial( assetPaths, document.saveToString(), templateText, templatePath, fileStem, sourceMeta, sourcePath, sideFolder ) == false )
+        if ( writeSlotMaterial( document.saveToString(), templateText, templatePath, fileStem, sourceMeta, sideFolder ) == false )
         {
             SW_LOG_ERROR_ID( "ModelImporter.FailedWritePBRMaterial", "Failed to write PBR material %#", materialPath.c_str() );
             return false;
         }
-        SW_LOG_INFO_ID( "ModelImporter.GlTFPBRMaterialAlbedo", "glTF '%#': PBR material %# (albedo%#%#)", sourcePath.str(), materialPath.c_str(), normalPath.empty() ? "" : ", normal", ormPath.empty() ? "" : ", orm" );
+        SW_LOG_INFO_ID( "ModelImporter.GlTFPBRMaterialAlbedo", "glTF '%#': PBR material %# (textures:%#)", sourcePath.str(), materialPath.c_str(), writtenSlots );
         return true;
     }
 
-    bool ModelImportMaterial::writeEmbeddedImage( const AssetPaths& assetPaths, const ModelImportTexture& texture, TextureKind kind, string_view group, const AbsolutePath& rawTextureFolder,
-                                                  string& outAssetPath )
+    bool ModelImportMaterial::writeEmbeddedImage( const ModelImportTexture& texture, TextureKind kind, const AbsolutePath& rawTextureFolder, string& outAssetPath )
     {
-        const AbsolutePath                                logicalPath = rawTextureFolder.join( texture._fileStem ).appendSuffix( texture._extension );
-        const AbsolutePath                                contentRoot = AssetPaths::findContentRootOf( logicalPath ).value_or( AbsolutePath{} );
-        const optional<AssetImportDigestUtil::SourceSite> site        = AssetImportDigestUtil::findSourceSite( contentRoot, logicalPath, TextureImporter::kImportFolder );
-        if ( site.has_value() == false )
+        using Internal                           = ModelImportMaterialInternal;
+        const optional<AbsolutePath> contentRoot = rawTextureFolder.empty() ? nullopt : AssetPaths::findContentRootOf( rawTextureFolder );
+        if ( contentRoot.has_value() == false )
         {
-            SW_LOG_ERROR_ID( "ModelImporter.EmbeddedImageNotUnderTextures", "'%#' is not under %#/ - there is no shared source folder for its embedded image", logicalPath.str(), TextureImporter::kImportFolder.data() );
+            SW_LOG_ERROR_ID( "ModelImporter.EmbeddedImageNotUnderTextures", "The embedded image '%#' has no texture source folder - its model is not under %#/ of a content root", texture._fileStem.c_str(), ModelImporter::kImportFolder.data() );
             return false;
         }
-        const string       key     = ImportedAssetStore::makeKey( texture._bytes.data(), texture._bytes.size(), string_view{} );
-        const AbsolutePath rawPath = TextureImportConfig::makeSharedSourcePath( site->makeSourceDomainFolder(), group, key, texture._extension );
-        // 쓰임은 새 서술에 선언한다. 예외 값은 JSON 값 글이라 쓰임 이름을 따옴표로 두른다(`AssetImportOverride::_value`).
-        StringBuilder<constant::buffer::kMax64> kindValue;
-        kindValue.appendFormat( "\"%#\"", getEnumName( kind ) );
-        AssetImportOverride kindOverride;
-        kindOverride._key   = string( TextureImportConfig::kKindKey );
-        kindOverride._value = kindValue.toString();
-        if ( ImportedAssetStore::writeSourceIfAbsent( assetPaths, rawPath, texture._bytes.data(), texture._bytes.size(), { kindOverride } ) == false )
-            return false;
-        outAssetPath = TextureImporter::makeImportedTexturePath( AssetPaths::toContentAssetID( contentRoot, rawPath.str() ) );
-        return true;
+        // 같은 이미지를 색과 노멀로 함께 쓰면 쓰임을 선언하는 원본이 둘이어야 한다 — 뒤의 쓰임이 이름에 쓰임을 붙인다.
+        string kindStem = texture._fileStem;
+        kindStem.append( "_" ).append( StringUtil::toLower( getEnumName( kind ) ) );
+        for ( const string_view stem : { string_view{ texture._fileStem }, string_view{ kindStem } } )
+        {
+            const AbsolutePath         rawPath = ModelImportUtil::makeSidePath( rawTextureFolder, stem, texture._extension );
+            const Internal::ImageWrite result  = Internal::writeImageSource( *contentRoot, rawPath, texture._bytes, kind );
+            if ( result == Internal::ImageWrite::Failed )
+                return false;
+            if ( result == Internal::ImageWrite::KindDiffers )
+                continue;
+            outAssetPath = TextureImporter::makeImportedTexturePath( AssetPaths::toContentAssetID( *contentRoot, rawPath.str() ) );
+            return true;
+        }
+        SW_LOG_ERROR_ID( "ModelImporter.EmbeddedImageKindTaken", "The embedded image '%#' has no free name for its kind '%#' in %#", texture._fileStem.c_str(), getEnumName( kind ), rawTextureFolder.c_str() );
+        return false;
     }
 
-    bool ModelImportMaterial::makeSharedMaterialText( string_view fullText, string_view templateText, string_view templatePath, SharedMaterialText& outShared )
+    bool ModelImportMaterial::makeMaterialDeltaText( string_view fullText, string_view templateText, string_view templatePath, string_view fileStem, string& outText )
     {
         string deltaText;
         if ( DataInheritance::makeDelta( fullText, templateText, MaterialXML::makeInheritanceSchema(), templatePath, deltaText ) == false )
@@ -596,79 +929,47 @@ namespace sw::editor
         const XMLNode root = document.getRoot( "MaterialDef" );
         if ( root.isValid() == false )
             return false;
-        // 이름은 슬롯의 것이라 키에서 뺀다 — 값이 같으면 이름이 달라도 한 파일이다.
-        root.setAttribute( "name", "" );
-        const string nameless = document.saveToString();
-        // 설정 글에 임포터 판을 섞는다 — 판이 바뀌면 결과 바이트가 바뀌므로 옛 판의 같은 키 파일과 부딪히지 않는다(언리얼 DDC 키의 판 GUID 자리).
-        StringBuilder<constant::buffer::kMax32> paramsText;
-        paramsText.appendFormat( "importer=%#", static_cast<uint64>( ModelImportUtil::kImporterVersion ) );
-        outShared._key = ImportedAssetStore::makeKey( nameless.data(), nameless.size(), paramsText.view() );
-        root.setAttribute( "name", string_view{ outShared._key } );
-        outShared._text = document.saveToString();
+        MaterialXML::writeName( root, fileStem );
+        outText = document.saveToString();
         return true;
     }
 
-    string ModelImportMaterial::makeSlotMaterialText( string_view fileStem, string_view sharedAssetID )
+    string ModelImportMaterial::makeRemapMaterialText( string_view fileStem, string_view materialReference )
     {
         XMLDocument                  document;
         const XMLNode                root           = document.appendRoot( "MaterialDef" );
         constexpr AssetFormatVersion kFormatVersion = Material::kAssetType._formatVersion; // 상수로 읽는다 - 칸을 직접 쓰면 Engine 이 내보내지 않는 접미사 표까지 링크한다
         AssetXMLFormat::writeXMLVersion( root, kFormatVersion );
-        root.setAttribute( "name", fileStem );
-        root.setAttribute( "_base", sharedAssetID );
+        MaterialXML::writeName( root, fileStem );
+        root.setAttribute( DataInheritance::kBaseAttribute, materialReference );
         return document.saveToString();
     }
 
-    bool ModelImportMaterial::writeSharedMaterial( const AssetPaths& assetPaths, string_view fullText, string_view templateText, string_view templatePath, string_view fileStem, const AssetMeta& sourceMeta,
-                                                   const AbsolutePath& sourcePath, const AbsolutePath& sideFolder )
+    bool ModelImportMaterial::writeSlotMaterial( string_view fullText, string_view templateText, string_view templatePath, string_view fileStem, const AssetMeta& sourceMeta, const AbsolutePath& sideFolder )
     {
-        const AbsolutePath slotPath = makeSlotPath( sideFolder, fileStem );
         // 원본 `.meta` 가 이 슬롯을 손 머티리얼로 바꿨으면(`_listMaterialRemap`, 유니티 externalObjects) 슬롯이 그 머티리얼을 가리키고 만든 값은 쓰지 않는다.
         const AssetMaterialRemap* pRemap = VectorUtil::findIf( sourceMeta._listMaterialRemap, [fileStem]( const AssetMaterialRemap& remap )
         { return string_view{ remap._slot } == fileStem; } );
+        string                    text;
         if ( pRemap != nullptr )
-            return ImportedAssetStore::writeResultText( slotPath, makeSlotMaterialText( fileStem, pRemap->_material ) );
-
-        SharedMaterialText shared;
-        if ( makeSharedMaterialText( fullText, templateText, templatePath, shared ) == false )
+            text = makeRemapMaterialText( fileStem, pRemap->_material );
+        else if ( makeMaterialDeltaText( fullText, templateText, templatePath, fileStem, text ) == false )
             return false;
-        const AbsolutePath domain = ImportedAssetStore::findDomainFolder( AssetPaths::findContentRootOf( sourcePath ).value_or( AbsolutePath{} ), sourcePath );
-        if ( domain.empty() )
-        {
-            SW_LOG_ERROR_ID( "ModelImporter.MaterialSourceNotUnderRaw", "'%#' is not under %#/ - there is no shared store for its material", sourcePath.str(), ModelImporter::kImportFolder.data() );
-            return false;
-        }
-        const AbsolutePath sharedPath = ImportedAssetStore::makeStorePath( domain, kSharedMaterialKind, shared._key, ".material" );
-        if ( ImportedAssetStore::writeIfAbsent( sharedPath, shared._text.data(), shared._text.size() ) == false )
-            return false;
-        // 손 데이터(씬 · 프리팹)가 부르는 슬롯 주소는 그대로 둔다 — 값은 공유 파일 한 벌이고 슬롯 파일은 그것을 가리키는 한 줄이다(언리얼 Redirector · 덮어쓰기 없는 Material Instance).
-        return ImportedAssetStore::writeResultText( slotPath, makeSlotMaterialText( fileStem, assetPaths.toAssetID( sharedPath ) ) );
+        return FileUtil::writeFile( makeSlotPath( sideFolder, fileStem ), text ).has_value();
     }
 
     AbsolutePath ModelImportMaterial::makeSlotPath( const AbsolutePath& sideFolder, string_view fileStem )
     {
-        StringBuilder<constant::buffer::kMax256> fileNameBuilder;
-        fileNameBuilder.appendFormat( "%#.material", fileStem );
-        return ModelImporter::makeImportedMaterialFolder( sideFolder ).join( fileNameBuilder.view() );
-    }
-
-    string ModelImportMaterial::findSharedMaterial( const AbsolutePath& sideFolder, string_view fileStem )
-    {
-        const AbsolutePath slotPath = makeSlotPath( sideFolder, fileStem );
-        string             text;
-        XMLDocument        document;
-        if ( FileUtil::readTextFile( slotPath, text ).has_value() == false || document.parse( text ) == false )
-            return {};
-        return string( document.getRoot( "MaterialDef" ).getAttributeText( "_base" ) );
+        return ModelImportUtil::makeSidePath( ModelImporter::makeImportedFormatFolder( sideFolder, ".material" ), fileStem, ".material" );
     }
 
     AbsolutePath ModelImportMaterial::makeRawTextureFolder( const AbsolutePath& sourcePath )
     {
-        // 모델 원본과 같은 도메인의 텍스처 원본 자리다(`Content_Raw/<x>/models/<y>.glb` → `Content_Raw/<x>/textures/<y>`).
-        const optional<AbsolutePath>                      contentRoot = AssetPaths::findContentRootOf( sourcePath );
-        const optional<AssetImportDigestUtil::SourceSite> site        = contentRoot.has_value() ? AssetImportDigestUtil::findSourceSite( *contentRoot, sourcePath, ModelImporter::kImportFolder ) : nullopt;
+        // 모델 원본과 같은 도메인의 텍스처 원본 자리다(`Content/<x>/raw/models/<y>.glb` → `Content/<x>/raw/textures/<y>`).
+        const optional<AbsolutePath>                         contentRoot = AssetPaths::findContentRootOf( sourcePath );
+        const optional<AssetImportPipeline::AssetSourcePath> site        = contentRoot.has_value() ? AssetImportPipeline::findSourcePath( *contentRoot, sourcePath, ModelImporter::kImportFolder ) : nullopt;
         if ( site.has_value() == false )
             return {};
-        return site->makeSourceDomainFolder().join( TextureImporter::kImportFolder ).join( PathText::removeExtension( site->_relativePath ) );
+        return site->makeSourceDomainFolder().join( TextureImporter::kImportFolder ).join( PathUtil::removeExtension( site->_relativePath ) );
     }
 } // namespace sw::editor

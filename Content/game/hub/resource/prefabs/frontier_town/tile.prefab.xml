@@ -1,0 +1,19 @@
+<Prefab formatVersion="0" name="FrontierTile">
+	<GameObject _schemaVersion="0" _name="FrontierTile" _bActive="true">
+		<_listComponent>
+			<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
+			               _bActive="true"
+			               _localPosition="0,0.05,0"
+			               _localRotation="0,0,0"
+			               _localScale="0.96,0.1,0.96"
+			               _attachOwner="None"
+			               _attachOwnerID="0"
+			               _attachComponent="None"
+			               _meshID="guid:007a4fb507afe9f8d5b4c641f3a66179"
+			               _materialPath="guid:0e23c2ee4018be638b51655cf03239d2"
+			               _boundsRadius="0.866"
+			               _gpuSpinSeed="0"
+			               _bVisible="true" />
+		</_listComponent>
+	</GameObject>
+</Prefab>

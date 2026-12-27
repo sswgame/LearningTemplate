@@ -9,7 +9,7 @@
 #include "Core/Math/MatrixMath.h"
 #include "Core/Math/Ray.h"
 #include "Core/Math/SecureRandom.h"
-#include "Core/Math/ValueNoise.h"
+#include "Core/Math/Noise.h"
 #include "Core/Math/VectorMath.h"
 
 #include "Framework/ScopedAssertCapture.h"
@@ -74,25 +74,25 @@ SW_TEST_CASE( MathTest, FloorToIntClampedSaturatesBeforeConverting )
     SW_EXPECT_EQUAL( 0u, MathUtil::floorToIntClamped<uint32>( -0.5f, 0u, 7u ) );
 
     // 값 노이즈는 NaN · 큰 좌표에서도 정해진 값을 낸다(정수 변환이 정의되지 않은 동작이던 자리)
-    const float32 nanValue = ValueNoise::sampleValue( std::numeric_limits<float32>::quiet_NaN(), 0.0f, 7u );
+    const float32 nanValue = Noise::sampleValue( std::numeric_limits<float32>::quiet_NaN(), 0.0f, 7u );
     SW_EXPECT_TRUE( MathUtil::isNan( nanValue ) || ( -1.0f <= nanValue && nanValue <= 1.0f ) );
-    SW_EXPECT_TRUE( MathUtil::isFinite( ValueNoise::sampleValue3D( float3{ 1.0e20f, -1.0e20f, 0.5f }, 7u ) ) );
+    SW_EXPECT_TRUE( MathUtil::isFinite( Noise::sampleValue3D( float3{ 1.0e20f, -1.0e20f, 0.5f }, 7u ) ) );
 }
 
-/** @brief [MathTest] normalizeOr 는 길이가 문턱 이하이거나 유한하지 않으면 대신값을, 아니면 단위 벡터를 낸다 */
+/** @brief [MathTest] normalizedOr 는 길이가 문턱 이하이거나 유한하지 않으면 대신값을, 아니면 단위 벡터를 낸다 */
 SW_TEST_CASE( MathTest, NormalizeOrFallsBackForShortOrNonFiniteVectors )
 {
-    const float3 unit = float3( 3.0f, 0.0f, 4.0f ).normalizeOr( float3::UnitY, MathUtil::kEpsilon );
+    const float3 unit = float3( 3.0f, 0.0f, 4.0f ).normalizedOr( float3::UnitY, MathUtil::kEpsilon );
     SW_EXPECT_NEAR( 0.6f, unit._x, 1e-6 );
     SW_EXPECT_NEAR( 0.8f, unit._z, 1e-6 );
-    const float3 zero      = float3::Zero.normalizeOr( float3::UnitY, MathUtil::kEpsilon );
-    const float3 atLimit   = float3( 0.01f, 0.0f, 0.0f ).normalizeOr( float3::UnitY, 0.01f ); // 문턱과 같으면 방향이 없다
-    const float3 nonFinite = float3( std::numeric_limits<float32>::infinity(), 0.0f, 0.0f ).normalizeOr( float3::UnitY, MathUtil::kEpsilon );
+    const float3 zero      = float3::Zero.normalizedOr( float3::UnitY, MathUtil::kEpsilon );
+    const float3 atLimit   = float3( 0.01f, 0.0f, 0.0f ).normalizedOr( float3::UnitY, 0.01f ); // 문턱과 같으면 방향이 없다
+    const float3 nonFinite = float3( std::numeric_limits<float32>::infinity(), 0.0f, 0.0f ).normalizedOr( float3::UnitY, MathUtil::kEpsilon );
     SW_EXPECT_TRUE( zero == float3::UnitY );
     SW_EXPECT_TRUE( atLimit == float3::UnitY );
     SW_EXPECT_TRUE( nonFinite == float3::UnitY );
-    const float2 flat = float2( 0.0f, -2.0f ).normalizeOr( float2::UnitX, 1.0e-2f );
-    const float2 tiny = float2( 0.001f, 0.0f ).normalizeOr( float2::UnitY, 1.0e-2f );
+    const float2 flat = float2( 0.0f, -2.0f ).normalizedOr( float2::UnitX, 1.0e-2f );
+    const float2 tiny = float2( 0.001f, 0.0f ).normalizedOr( float2::UnitY, 1.0e-2f );
     SW_EXPECT_NEAR( -1.0f, flat._y, 1e-6 );
     SW_EXPECT_TRUE( tiny == float2::UnitY );
 }
@@ -127,12 +127,12 @@ SW_TEST_CASE( MathTest, Float2FullTest )
     SW_EXPECT_NEAR( 25.0f, vComp.getLengthSquared(), 1e-4f );
 
     const sw::float2 constVComp  = vComp;
-    sw::float2       vNormalized = constVComp.normalize();
+    sw::float2       vNormalized = constVComp.normalized();
     SW_EXPECT_NEAR( 0.6f, vNormalized._x, 1e-4f );
     SW_EXPECT_NEAR( 0.8f, vNormalized._y, 1e-4f );
 
     sw::float2 vMutable = vComp;
-    vMutable            = vMutable.normalize();
+    vMutable            = vMutable.normalized();
     SW_EXPECT_NEAR( 1.0f, vMutable.getLength(), 1e-4f );
 
     SW_EXPECT_NEAR( 11.0f, vComp.dot( sw::float2( 1.0f, 2.0f ) ), 1e-4f );
@@ -149,6 +149,11 @@ SW_TEST_CASE( MathTest, Float2FullTest )
     SW_EXPECT_NEAR( 1.0f, sw::float2::getDistanceSquaredToSegment( sw::float2( 5.0f, 0.0f ), sw::float2( 0.0f, 0.0f ), sw::float2( 4.0f, 0.0f ) ), 1e-4f );
     SW_EXPECT_NEAR( 25.0f, sw::float3::getDistanceSquaredToSegment( sw::float3( 3.0f, 4.0f, 0.0f ), sw::float3::Zero, sw::float3::Zero ), 1e-4f );
     SW_EXPECT_NEAR( 1.0f, sw::float2::getClosestPointOnSegment( sw::float2( 1.0f, 2.0f ), sw::float2( 0.0f, 0.0f ), sw::float2( 4.0f, 0.0f ) )._x, 1e-4f );
+    // 두 선분: 엇갈려 지남 · 끝점끼리 · 나란함 · 한쪽이 점
+    SW_EXPECT_NEAR( 4.0f, sw::float3::getDistanceSquaredBetweenSegments( sw::float3( -1.0f, 0.0f, 0.0f ), sw::float3( 1.0f, 0.0f, 0.0f ), sw::float3( 0.0f, -1.0f, 2.0f ), sw::float3( 0.0f, 1.0f, 2.0f ) ), 1e-4f );
+    SW_EXPECT_NEAR( 2.0f, sw::float2::getDistanceSquaredBetweenSegments( sw::float2( 0.0f, 0.0f ), sw::float2( 1.0f, 0.0f ), sw::float2( 2.0f, 1.0f ), sw::float2( 3.0f, 1.0f ) ), 1e-4f );
+    SW_EXPECT_NEAR( 1.0f, sw::float2::getDistanceSquaredBetweenSegments( sw::float2( 0.0f, 0.0f ), sw::float2( 4.0f, 0.0f ), sw::float2( 1.0f, 1.0f ), sw::float2( 3.0f, 1.0f ) ), 1e-4f );
+    SW_EXPECT_NEAR( 4.0f, sw::float2::getDistanceSquaredBetweenSegments( sw::float2( 1.0f, 2.0f ), sw::float2( 1.0f, 2.0f ), sw::float2( 0.0f, 0.0f ), sw::float2( 4.0f, 0.0f ) ), 1e-4f );
 
     sw::float2 minV = sw::float2::min( sw::float2( 1.0f, 5.0f ), sw::float2( 2.0f, 3.0f ) );
     SW_EXPECT_NEAR( 1.0f, minV._x, 1e-4f );
@@ -222,7 +227,7 @@ SW_TEST_CASE( MathTest, Float3FullTest )
     SW_EXPECT_NEAR( 9.0f, v3.getLengthSquared(), 1e-4f );
 
     const sw::float3 constV3 = v3;
-    sw::float3       vNorm   = constV3.normalize();
+    sw::float3       vNorm   = constV3.normalized();
     SW_EXPECT_NEAR( 1.0f / 3.0f, vNorm._x, 1e-4f );
 
     sw::float3 v1( 1.0f, 0.0f, 0.0f );
@@ -290,7 +295,7 @@ SW_TEST_CASE( MathTest, Float4FullTest )
     SW_EXPECT_NEAR( sw::MathUtil::sqrt( 30.0f ), vComp.getLength(), 1e-4f );
 
     const sw::float4 constVComp = vComp;
-    sw::float4       vNorm      = constVComp.normalize();
+    sw::float4       vNorm      = constVComp.normalized();
     SW_EXPECT_NEAR( 1.0f, vNorm.getLength(), 1e-4f );
 
     SW_EXPECT_NEAR( 30.0f, vComp.dot( vComp ), 1e-4f );
@@ -447,7 +452,7 @@ SW_TEST_CASE( MathTest, MathUtilFunctionsFull )
 }
 
 /**
- * @brief [MathTest] min · max · clamp · nearEqual 의 경계: NaN 은 min/max 의 둘째 인자로, clamp 는 그대로 나가고 nearEqual 은 엄격한 `<` 다
+ * @brief [MathTest] min · max · clamp · isNearlyEqual 의 경계: NaN 은 min/max 의 둘째 인자로, clamp 는 그대로 나가고 isNearlyEqual 은 엄격한 `<` 다
  */
 SW_TEST_CASE( MathTest, MathUtilComparisonEdges )
 {
@@ -457,11 +462,11 @@ SW_TEST_CASE( MathTest, MathUtilComparisonEdges )
     SW_EXPECT_EQUAL( 1.0f, sw::MathUtil::min( nan, 1.0f ) );
     SW_EXPECT_TRUE( sw::MathUtil::isNan( sw::MathUtil::clamp( nan, 0.0f, 1.0f ) ) );
 
-    SW_EXPECT_FALSE( sw::MathUtil::nearEqual( 1.0f, 1.5f, 0.5f ) ); // 차이가 꼭 허용치면 같지 않다
-    SW_EXPECT_TRUE( sw::MathUtil::nearEqual( 1.0f, 1.25f, 0.5f ) );
-    SW_EXPECT_FALSE( sw::MathUtil::nearEqual( 1.0f, 1.0f, 0.0f ) );
-    SW_EXPECT_FALSE( sw::MathUtil::nearEqual( nan, nan ) );
-    SW_EXPECT_FALSE( sw::MathUtil::nearZero( 0.5f, 0.5f ) );
+    SW_EXPECT_FALSE( sw::MathUtil::isNearlyEqual( 1.0f, 1.5f, 0.5f ) ); // 차이가 꼭 허용치면 같지 않다
+    SW_EXPECT_TRUE( sw::MathUtil::isNearlyEqual( 1.0f, 1.25f, 0.5f ) );
+    SW_EXPECT_FALSE( sw::MathUtil::isNearlyEqual( 1.0f, 1.0f, 0.0f ) );
+    SW_EXPECT_FALSE( sw::MathUtil::isNearlyEqual( nan, nan ) );
+    SW_EXPECT_FALSE( sw::MathUtil::isNearlyZero( 0.5f, 0.5f ) );
 }
 
 /**
@@ -603,12 +608,12 @@ SW_TEST_CASE( MathTest, VectorTransformIsADirectionTransform )
 
     // 기운 면(법선 (1,1,0)/√2, 면 위의 방향 (1,-1,0))에 비균등 스케일 — 방향 변환으로 옮긴 법선은 옮긴 면 방향과 수직이 아니다.
     const sw::float4x4 nonUniformScale = sw::float4x4::makeScale( sw::float3{ 2.0f, 5.0f, 2.0f } );
-    const sw::float3   normal          = sw::float3{ 1.0f, 1.0f, 0.0f }.normalize();
+    const sw::float3   normal          = sw::float3{ 1.0f, 1.0f, 0.0f }.normalized();
     const sw::float3   tangent         = sw::float3::transformVector( sw::float3{ 1.0f, -1.0f, 0.0f }, nonUniformScale );
-    const sw::float3   wrongNormal     = sw::float3::transformVector( normal, nonUniformScale ).normalize();
-    const sw::float3   rightNormal     = sw::float3::transformVector( normal, nonUniformScale.inverse().transpose() ).normalize();
-    SW_EXPECT_TRUE( sw::MathUtil::abs( wrongNormal.dot( tangent.normalize() ) ) > 0.1f );
-    SW_EXPECT_NEAR( 0.0f, rightNormal.dot( tangent.normalize() ), 1e-4f );
+    const sw::float3   wrongNormal     = sw::float3::transformVector( normal, nonUniformScale ).normalized();
+    const sw::float3   rightNormal     = sw::float3::transformVector( normal, nonUniformScale.inverse().transpose() ).normalized();
+    SW_EXPECT_TRUE( sw::MathUtil::abs( wrongNormal.dot( tangent.normalized() ) ) > 0.1f );
+    SW_EXPECT_NEAR( 0.0f, rightNormal.dot( tangent.normalized() ), 1e-4f );
 }
 
 // ------------------------------------------------------------------------------
@@ -622,7 +627,7 @@ SW_TEST_CASE( MathTest, Double3VectorOperations )
     sw::double3 v1( 3.0, 4.0, 0.0 );
     SW_EXPECT_NEAR( 5.0, v1.getLength(), 1e-6 );
 
-    v1 = v1.normalize();
+    v1 = v1.normalized();
     SW_EXPECT_NEAR( 0.6, v1._x, 1e-6 );
     SW_EXPECT_NEAR( 0.8, v1._y, 1e-6 );
 
@@ -824,7 +829,7 @@ SW_TEST_CASE( MathTest, SmallDeterminantMirrorRefractAndNullConstruct )
     }
 
     // 굴절: 굴절률 1 이면 그대로, 전반사면 영 벡터
-    const sw::float3 incident = sw::float3{ 1.f, -1.f, 0.f }.normalize();
+    const sw::float3 incident = sw::float3{ 1.f, -1.f, 0.f }.normalized();
     const sw::float3 same     = sw::float3::refract( incident, sw::float3{ 0.f, 1.f, 0.f }, 1.f );
     SW_EXPECT_NEAR( incident._x, same._x, 1e-4f );
     SW_EXPECT_NEAR( incident._y, same._y, 1e-4f );
@@ -1039,16 +1044,16 @@ SW_TEST_CASE( MathTest, RemapMapsRangesAndClampedStaysInside )
     SW_EXPECT_EQUAL( 7.0f, MathUtil::remap( 3.0f, 2.0f, 2.0f, 7.0f, 9.0f ) );
 }
 
-/** @brief [MathTest] sign 은 −1 · 0 · 1, nearZero 는 허용치 안, divideAndRoundUp 은 올림 나눗셈이다 */
+/** @brief [MathTest] sign 은 −1 · 0 · 1, isNearlyZero 는 허용치 안, divideAndRoundUp 은 올림 나눗셈이다 */
 SW_TEST_CASE( MathTest, SignNearZeroAndDivideAndRoundUp )
 {
     SW_EXPECT_EQUAL( -1.0f, MathUtil::sign( -2.5f ) );
     SW_EXPECT_EQUAL( 0.0f, MathUtil::sign( 0.0f ) );
     SW_EXPECT_EQUAL( 1, MathUtil::sign( 7 ) );
-    SW_EXPECT_TRUE( MathUtil::nearZero( 1e-7f ) );
-    SW_EXPECT_FALSE( MathUtil::nearZero( 1e-3f ) );
-    SW_EXPECT_TRUE( MathUtil::nearZero( 1e-3f, 1e-2f ) );
-    SW_EXPECT_FALSE( MathUtil::nearZero( std::numeric_limits<float32>::quiet_NaN() ) );
+    SW_EXPECT_TRUE( MathUtil::isNearlyZero( 1e-7f ) );
+    SW_EXPECT_FALSE( MathUtil::isNearlyZero( 1e-3f ) );
+    SW_EXPECT_TRUE( MathUtil::isNearlyZero( 1e-3f, 1e-2f ) );
+    SW_EXPECT_FALSE( MathUtil::isNearlyZero( std::numeric_limits<float32>::quiet_NaN() ) );
     SW_EXPECT_EQUAL( 3u, MathUtil::divideAndRoundUp( 9u, 4u ) );
     SW_EXPECT_EQUAL( 2u, MathUtil::divideAndRoundUp( 8u, 4u ) );
     SW_EXPECT_EQUAL( 0u, MathUtil::divideAndRoundUp( 0u, 4u ) );
@@ -1098,7 +1103,7 @@ SW_TEST_CASE( MathTest, InverseTrigClampsSlightlyOutOfRangeInput )
     SW_EXPECT_FALSE( MathUtil::isFinite( std::numeric_limits<float64>::infinity() ) );
 }
 
-/** @brief [MathTest] 벡터의 isFinite 는 NaN 도 잡는다(isInfinite 는 무한대만), nearEqual 은 주어진 허용치로 비교한다 */
+/** @brief [MathTest] 벡터의 isFinite 는 NaN 도 잡는다(isInfinite 는 무한대만), isNearlyEqual 은 주어진 허용치로 비교한다 */
 SW_TEST_CASE( MathTest, VectorIsFiniteCatchesNanAndNearEqualUsesTolerance )
 {
     const float32 nan = std::numeric_limits<float32>::quiet_NaN();
@@ -1109,10 +1114,10 @@ SW_TEST_CASE( MathTest, VectorIsFiniteCatchesNanAndNearEqualUsesTolerance )
     SW_EXPECT_FALSE( float4( 0.0f, 0.0f, 0.0f, nan ).isFinite() );
     SW_EXPECT_FALSE( double3( 0.0, std::numeric_limits<float64>::quiet_NaN(), 0.0 ).isFinite() );
     SW_EXPECT_TRUE( double3( 1.0, 2.0, 3.0 ).isFinite() );
-    SW_EXPECT_TRUE( float3( 1.0f, 2.0f, 3.0f ).nearEqual( float3( 1.05f, 2.0f, 2.95f ), 0.1f ) );
-    SW_EXPECT_FALSE( float3( 1.0f, 2.0f, 3.0f ).nearEqual( float3( 1.2f, 2.0f, 3.0f ), 0.1f ) );
-    SW_EXPECT_TRUE( float2( 0.0f, 0.0f ).nearEqual( float2( 0.01f, -0.01f ), 0.02f ) );
-    SW_EXPECT_FALSE( float4( 0.0f ).nearEqual( float4( 0.0f, 0.0f, 0.0f, nan ), 1.0f ) );
+    SW_EXPECT_TRUE( float3( 1.0f, 2.0f, 3.0f ).isNearlyEqual( float3( 1.05f, 2.0f, 2.95f ), 0.1f ) );
+    SW_EXPECT_FALSE( float3( 1.0f, 2.0f, 3.0f ).isNearlyEqual( float3( 1.2f, 2.0f, 3.0f ), 0.1f ) );
+    SW_EXPECT_TRUE( float2( 0.0f, 0.0f ).isNearlyEqual( float2( 0.01f, -0.01f ), 0.02f ) );
+    SW_EXPECT_FALSE( float4( 0.0f ).isNearlyEqual( float4( 0.0f, 0.0f, 0.0f, nan ), 1.0f ) );
 }
 
 /** @brief [MathTest] 0 벡터 축의 makeFromAxisAngle 은 단위 쿼터니언이다(예전에는 (0, 0, 0, cos) 라 행렬이 줄었다), slerp 결과는 단위 길이다 */
@@ -1134,13 +1139,13 @@ SW_TEST_CASE( MathTest, QuaternionAxisAngleRoundTripAndShortestArc )
     SW_EXPECT_TRUE( quaternion::Identity.isNormalized() );
     SW_EXPECT_FALSE( quaternion( 0.0f, 0.0f, 0.0f, 2.0f ).isNormalized() );
 
-    const float3     axis = float3( 1.0f, 2.0f, -2.0f ).normalize();
+    const float3     axis = float3( 1.0f, 2.0f, -2.0f ).normalized();
     const quaternion q    = quaternion::makeFromAxisAngle( axis, 1.2f );
     float3           outAxis{};
     float32          outAngle = 0.0f;
     q.toAxisAngle( outAxis, outAngle );
     SW_EXPECT_NEAR( 1.2f, outAngle, 1e-5 );
-    SW_EXPECT_TRUE( outAxis.nearEqual( axis, 1e-5f ) );
+    SW_EXPECT_TRUE( outAxis.isNearlyEqual( axis, 1e-5f ) );
     quaternion::Identity.toAxisAngle( outAxis, outAngle );
     SW_EXPECT_NEAR( 0.0f, outAngle, 1e-6 );
     SW_EXPECT_TRUE( outAxis == float3::UnitX );
@@ -1161,8 +1166,8 @@ SW_TEST_CASE( MathTest, QuaternionSwingTwistRecomposesAndFromToKeepsSmallAngles 
 {
     const float3     axis     = float3::UnitY;
     const quaternion twistIn  = quaternion::makeFromAxisAngle( axis, -0.7f );
-    const quaternion swingIn  = quaternion::makeFromAxisAngle( float3( 1.0f, 0.0f, 1.0f ).normalize(), 0.4f );
-    const quaternion combined = ( swingIn * twistIn ).normalize();
+    const quaternion swingIn  = quaternion::makeFromAxisAngle( float3( 1.0f, 0.0f, 1.0f ).normalized(), 0.4f );
+    const quaternion combined = ( swingIn * twistIn ).normalized();
     quaternion       swing{};
     quaternion       twist{};
     combined.toSwingTwist( axis, swing, twist );
@@ -1179,9 +1184,9 @@ SW_TEST_CASE( MathTest, QuaternionSwingTwistRecomposesAndFromToKeepsSmallAngles 
     SW_EXPECT_TRUE( swing == halfTurn );
 
     const float3     from     = float3::UnitZ;
-    const float3     to       = float3( 0.0005f, 0.0f, 1.0f ).normalize(); // 약 0.03°
+    const float3     to       = float3( 0.0005f, 0.0f, 1.0f ).normalized(); // 약 0.03°
     const quaternion tinyTurn = quaternion::fromToRotation( from, to );     // `small` 은 Windows rpcndr.h 매크로라 묶음에서 앞 TU 가 연 Windows.h 에 걸린다
-    SW_EXPECT_TRUE( float3::transform( from, tinyTurn ).nearEqual( to, 1e-6f ) );
+    SW_EXPECT_TRUE( float3::transform( from, tinyTurn ).isNearlyEqual( to, 1e-6f ) );
     SW_EXPECT_TRUE( tinyTurn._y > 0.0f );
 }
 
@@ -1198,7 +1203,7 @@ SW_TEST_CASE( MathTest, MatrixIsFiniteAndOrthogonalize )
     skewed._21 += 0.2f; // 기울임
     const float4x4 ortho = skewed.orthogonalize();
     SW_EXPECT_NEAR( 1.0f, ortho.determinant(), 1e-4 );
-    SW_EXPECT_TRUE( ortho.getAxisLengths().nearEqual( float3::UnitScale, 1e-5f ) );
+    SW_EXPECT_TRUE( ortho.getAxisLengths().isNearlyEqual( float3::UnitScale, 1e-5f ) );
     SW_EXPECT_TRUE( ortho.getTranslation() == float3( 1.0f, 2.0f, 3.0f ) );
     const float4x4 clean = float4x4::makeTrs( float3::Zero, rotation, float3( 2.0f, 3.0f, 0.5f ) ).orthogonalize();
     SW_EXPECT_TRUE( clean == float4x4::makeFromQuaternion( rotation ) );
@@ -1242,7 +1247,7 @@ SW_TEST_CASE( MathTest, RayGetPointWalksAlongTheDirection )
  */
 SW_TEST_CASE( MathTest, LookRotationTurnsForwardOntoTheDirection )
 {
-    const float3     direction = float3( 1.0f, 0.0f, 1.0f ).normalize();
+    const float3     direction = float3( 1.0f, 0.0f, 1.0f ).normalized();
     const quaternion look      = quaternion::lookRotation( direction, float3::Up );
     SW_EXPECT_NEAR( 1.0f, look.rotateVector( float3::Forward ).dot( direction ), 1e-5 );
 
@@ -1261,6 +1266,146 @@ SW_TEST_CASE( MathTest, MatrixRowAndColumnFollowRowMajorLayout )
     SW_EXPECT_TRUE( matrix.getColumn( 0 ) == float4( 1.0f, 5.0f, 9.0f, 13.0f ) );
     SW_EXPECT_TRUE( matrix.getColumn( 2 ) == float4( 3.0f, 7.0f, 11.0f, 15.0f ) );
     SW_EXPECT_TRUE( matrix.getColumn( 1 ) == matrix.transpose().getRow( 1 ) );
+}
+
+/**
+ * @brief [MathTest] floorDivide 는 음의 무한대 쪽으로 내리고, packInt32Pair 는 음수 · 최솟값도 그대로 풀리고, addSaturated 는 최댓값에서 멈추고,
+ *        countTrailingZeros 는 가장 낮은 켜진 비트의 번호다
+ */
+SW_TEST_CASE( MathTest, IntegerHelpersAtTheirEdges )
+{
+    SW_EXPECT_EQUAL( int64{ -1 }, MathUtil::floorDivide( -1, 8 ) );
+    SW_EXPECT_EQUAL( int64{ -1 }, MathUtil::floorDivide( -8, 8 ) );
+    SW_EXPECT_EQUAL( int64{ -1 }, MathUtil::floorDivide( 7, -8 ) );
+    SW_EXPECT_EQUAL( int64{ 1 }, MathUtil::floorDivide( 8, 8 ) );
+    SW_EXPECT_EQUAL( int64{ -2 }, MathUtil::floorDivide( -9, 8 ) );
+    SW_EXPECT_EQUAL( int64{ 0 }, MathUtil::floorDivide( 7, 8 ) );
+
+    const int32  lowest = std::numeric_limits<int32>::min();
+    const uint64 packed = MathUtil::packInt32Pair( -1, lowest );
+    SW_EXPECT_EQUAL( -1, MathUtil::unpackHighInt32( packed ) );
+    SW_EXPECT_EQUAL( lowest, MathUtil::unpackLowInt32( packed ) );
+    SW_EXPECT_TRUE( MathUtil::packInt32Pair( 0, -1 ) != MathUtil::packInt32Pair( -1, 0 ) ); // 낮은 쪽의 부호가 높은 쪽으로 번지지 않는다
+
+    const int64 highest = std::numeric_limits<int64>::max();
+    SW_EXPECT_EQUAL( highest, MathUtil::addSaturated( highest, 1 ) );
+    SW_EXPECT_EQUAL( highest, MathUtil::addSaturated( highest - 1, 1 ) );
+    SW_EXPECT_EQUAL( int64{ 5 }, MathUtil::addSaturated( 2, 3 ) );
+
+    SW_EXPECT_EQUAL( uint32{ 0 }, MathUtil::countTrailingZeros( uint64{ 1 } ) );
+    SW_EXPECT_EQUAL( uint32{ 63 }, MathUtil::countTrailingZeros( uint64{ 1 } << 63 ) );
+    SW_EXPECT_EQUAL( uint32{ 3 }, MathUtil::countTrailingZeros( uint64{ 0b101000 } ) );
+}
+
+namespace
+{
+    /** @brief 정수 격자 점입니다(`computeOrientation2D` 가 `_x` · `_y` 만 읽는다). */
+    struct GridPoint
+    {
+        int32 _x;
+        int32 _y;
+    };
+} // namespace
+
+/**
+ * @brief [MathTest] computeOrientation2D 는 반시계면 양수 · 시계면 음수 · 한 줄이면 0, lerpAngle 은 ±180 도를 넘는 짧은 쪽으로 가고, lerpDelta 는 무게 0 에서 정확히 시작 값이다
+ */
+SW_TEST_CASE( MathTest, OrientationAndAngleInterpolationPickTheSign )
+{
+    const GridPoint origin{ 0, 0 };
+    const GridPoint right{ 4, 0 };
+    const GridPoint up{ 0, 3 };
+    const GridPoint farRight{ 8, 0 };
+    SW_EXPECT_EQUAL( 12, MathUtil::computeOrientation2D( origin, right, up ) ); // 넓이 × 2
+    SW_EXPECT_EQUAL( -12, MathUtil::computeOrientation2D( origin, up, right ) );
+    SW_EXPECT_EQUAL( 0, MathUtil::computeOrientation2D( origin, right, farRight ) );
+    SW_EXPECT_TRUE( MathUtil::computeOrientation2D( float2( 0.0f, 0.0f ), float2( 1.0f, 0.0f ), float2( 0.0f, 1.0f ) ) > 0.0f );
+
+    // 170 도 → -170 도: 짧은 쪽은 180 도를 지나는 20 도다. 긴 쪽으로 가면 가운데가 0 도다.
+    const float32 from = 170.0f * MathUtil::kDegreeToRadian;
+    const float32 to   = -170.0f * MathUtil::kDegreeToRadian;
+    SW_EXPECT_NEAR( MathUtil::kPi, MathUtil::lerpAngle( from, to, 0.5f ), 1e-5 );
+    SW_EXPECT_NEAR( from, MathUtil::lerpAngle( from, to, 0.0f ), 1e-6 );
+
+    const float32 start = 0.1f;
+    SW_EXPECT_EQUAL( start, MathUtil::lerpDelta( start, 1.0e30f, 0.0f ) ); // 큰 끝값과 섞어도 시작 값의 비트가 그대로다
+    SW_EXPECT_NEAR( 1.5f, MathUtil::lerpDelta( 1.0f, 2.0f, 0.5f ), 1e-6 );
+}
+
+/**
+ * @brief [MathTest] cubicBezier 는 t = 0 · 1 에서 끝 제어점이고, clampedToLength 는 길이 이하면 비트까지 그대로 · 넘으면 방향을 지키며 상한 길이다
+ */
+SW_TEST_CASE( MathTest, CubicBezierEndsAndClampedToLength )
+{
+    const float3 p0( 1.0f, 2.0f, 3.0f );
+    const float3 p1( 9.0f, -4.0f, 0.5f );
+    const float3 p2( -7.0f, 8.0f, 2.0f );
+    const float3 p3( 4.0f, 5.0f, 6.0f );
+    SW_EXPECT_TRUE( float3::cubicBezier( p0, p1, p2, p3, 0.0f ) == p0 );
+    SW_EXPECT_TRUE( float3::cubicBezier( p0, p1, p2, p3, 1.0f ) == p3 );
+    // 제어점이 한 줄에 고르게 놓이면 곡선은 그 선분이고 가운데는 선분의 가운데다.
+    const float3 middle = float3::cubicBezier( float3( 0.0f, 0.0f, 0.0f ), float3( 1.0f, 0.0f, 0.0f ), float3( 2.0f, 0.0f, 0.0f ), float3( 3.0f, 0.0f, 0.0f ), 0.5f );
+    SW_EXPECT_NEAR( 1.5f, middle._x, 1e-6 );
+
+    const float3 shortVector( 0.3f, -0.4f, 0.0f ); // 길이 0.5
+    const float3 kept = shortVector.clampedToLength( 1.0f );
+    SW_EXPECT_EQUAL( shortVector._x, kept._x );
+    SW_EXPECT_EQUAL( shortVector._y, kept._y );
+    SW_EXPECT_EQUAL( shortVector._z, kept._z );
+
+    const float3 longVector( 3.0f, 0.0f, -4.0f ); // 길이 5
+    const float3 clamped = longVector.clampedToLength( 2.0f );
+    SW_EXPECT_NEAR( 2.0f, clamped.getLength(), 1e-5 );
+    SW_EXPECT_NEAR( 1.0f, clamped.normalized().dot( longVector.normalized() ), 1e-5 );
+}
+
+/**
+ * @brief [MathTest] makeTangentBasis 의 세 축은 서로 수직인 단위 벡터이고(tangent × bitangent = normal), 보조 축과 나란한 법선(±Y)과 ±Z 법선에서도 NaN 이 없다
+ */
+SW_TEST_CASE( MathTest, TangentBasisIsOrthonormalForEveryAxisNormal )
+{
+    const float3 arrNormal[] = { float3( 0.0f, 0.0f, 1.0f ), float3( 0.0f, 0.0f, -1.0f ), float3( 0.0f, 1.0f, 0.0f ),
+                                 float3( 0.0f, -1.0f, 0.0f ), float3( 1.0f, 0.0f, 0.0f ), float3( 1.0f, 2.0f, 3.0f ).normalized() };
+    for ( const float3& normal : arrNormal )
+    {
+        float3 tangent;
+        float3 bitangent;
+        float3::makeTangentBasis( normal, tangent, bitangent );
+        SW_EXPECT_TRUE( tangent.isFinite() );
+        SW_EXPECT_TRUE( bitangent.isFinite() );
+        SW_EXPECT_NEAR( 1.0f, tangent.getLength(), 1e-5 );
+        SW_EXPECT_NEAR( 1.0f, bitangent.getLength(), 1e-5 );
+        SW_EXPECT_NEAR( 0.0f, tangent.dot( normal ), 1e-5 );
+        SW_EXPECT_NEAR( 0.0f, bitangent.dot( normal ), 1e-5 );
+        SW_EXPECT_NEAR( 0.0f, tangent.dot( bitangent ), 1e-5 );
+        SW_EXPECT_NEAR( 1.0f, tangent.cross( bitangent ).dot( normal ), 1e-5 );
+    }
+}
+
+/**
+ * @brief [MathTest] AABB::fromPoints 는 점 하나면 그 점, 여럿이면 축마다의 최소 · 최대이고(빈 목록은 무효), getOriginRadius 는 원점에서 가장 먼 모서리까지의 거리다
+ */
+SW_TEST_CASE( MathTest, AABBFromPointsAndOriginRadius )
+{
+    const vector<float3> listNone;
+    SW_EXPECT_FALSE( AABB::fromPoints( listNone ).isValid() );
+
+    const float3 arrSingle[] = { float3( 2.0f, -1.0f, 3.0f ) };
+    const AABB   single      = AABB::fromPoints( arrSingle );
+    SW_EXPECT_TRUE( single.isValid() );
+    SW_EXPECT_TRUE( single._min == arrSingle[0] );
+    SW_EXPECT_TRUE( single._max == arrSingle[0] );
+
+    const float3 arrMany[] = { float3( 1.0f, 5.0f, -2.0f ), float3( -3.0f, 0.0f, 4.0f ), float3( 2.0f, -1.0f, 1.0f ) };
+    const AABB   many      = AABB::fromPoints( arrMany );
+    SW_EXPECT_TRUE( many._min == float3( -3.0f, -1.0f, -2.0f ) );
+    SW_EXPECT_TRUE( many._max == float3( 2.0f, 5.0f, 4.0f ) );
+
+    // 원점 밖 상자: 가장 먼 모서리는 축마다 절댓값이 큰 쪽(4, -5, 6)이다.
+    const AABB away{ float3( 1.0f, -5.0f, 2.0f ), float3( 4.0f, -2.0f, 6.0f ) };
+    SW_EXPECT_NEAR( MathUtil::sqrt( 16.0f + 25.0f + 36.0f ), away.getOriginRadius(), 1e-5 );
+    const AABB around{ float3( -1.0f, -1.0f, -1.0f ), float3( 1.0f, 1.0f, 1.0f ) };
+    SW_EXPECT_NEAR( MathUtil::sqrt( 3.0f ), around.getOriginRadius(), 1e-5 );
 }
 
 SW_TEST_FILE_END()

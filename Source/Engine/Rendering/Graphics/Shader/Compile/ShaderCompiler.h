@@ -4,6 +4,7 @@
  */
 #pragma once
 #include "Core/Base/EnumUtil.h"
+#include "Core/Base/PassKey.h"
 #include "Core/Container/EnumArray.h"
 #include "Core/Container/span.h"
 #include "Core/Math/BitUtil.h"
@@ -13,6 +14,8 @@
 #include "Engine/Data/Asset/Cook/CookRecord.h"
 #include "Engine/Rendering/Graphics/Shader/Compile/ShaderSourceResolver.h"
 #include "Engine/System/Config/RHIBackend.h"
+
+#include "sw/config/ScriptReadKeys.gen.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 
@@ -31,7 +34,7 @@ namespace sw
         Geometry, ///< 지오메트리 셰이더 (GS)
         Hull,     ///< 헐/테셀레이션 제어 셰이더 (HS/TCS)
         Domain,   ///< 도메인/테셀레이션 평가 셰이더 (DS/TES)
-        Count     // 메시 · 앰플리피케이션 단계는 메시 셰이더 PSO 를 들일 때 표와 함께 더한다
+        Count,    // 메시 · 앰플리피케이션 단계는 메시 셰이더 PSO 를 들일 때 표와 함께 더한다
     };
 
     /**
@@ -50,7 +53,7 @@ namespace sw
         Domain   = BitUtil::bit( 5 ),
 
         AllGraphics = Vertex | Pixel | Geometry | Hull | Domain,
-        All         = AllGraphics | Compute
+        All         = AllGraphics | Compute,
     };
 
     /**
@@ -83,13 +86,10 @@ namespace sw
             return entryPoint.empty() ? string_view( find( stage )._pEntryPoint ) : entryPoint;
         }
     };
-} // namespace sw
 
-namespace sw
-{
     inline const ShaderStageInfo& ShaderStageInfo::find( ShaderStage stage ) noexcept
     {
-        static constexpr auto kArrInfo = makeKeyedEnumTable<ShaderStage, ShaderStageInfo>( {
+        static constexpr auto kArrInfo = EnumArray<ShaderStage, ShaderStageInfo>::makeKeyed( {
             {  ShaderStage::Vertex,   { "vs", "VSMain", "vs_5_0", "vs_6_6", "SW_SHADER_STAGE_VERTEX" }},
             // Vertex
             {   ShaderStage::Pixel,    { "ps", "PSMain", "ps_5_0", "ps_6_6", "SW_SHADER_STAGE_PIXEL" }},
@@ -122,15 +122,15 @@ namespace sw
     {
         ShaderCompilerTool _tool;
         const utf8*        _pExtension; ///< 쿠킹 바이너리 확장자. SPIR-V 둘은 같아야 한다
-        uint8              _bSpirv : 1; ///< 리플렉션 · 바인딩 검사가 SPIR-V 를 읽는다(WGSL 꾸러미는 안의 SPIR-V 를 꺼내 읽는다 — `WebGPUShaderContainer::findSpirv`)
-        /// 웨이브 연산이 없는 형식이다. 컴파일러가 `SW_NO_WAVE_OPS=1` 을 늘 넣고, 요청 define 의 같은 이름은 뺀다(`ShaderBackendCall::makeRequestDefines`). SM5.0 · WebGPU 의 subgroups(선택 기능)
+        uint8              _bSPIRV : 1; ///< 리플렉션 · 바인딩 검사가 SPIR-V 를 읽는다(WGSL 꾸러미는 안의 SPIR-V 를 꺼내 읽는다 — `WebGPUShaderContainer::findSPIRV`)
+        /// 웨이브 연산이 없는 형식이다. 컴파일러가 `SW_NO_WAVE_OPS=1` 을 늘 넣고, 요청 define 의 같은 이름은 뺀다(`ShaderBackendParams::makeRequestDefines`). SM5.0 · WebGPU 의 subgroups(선택 기능)
         uint8 _bNoWaveOperations : 1;
     };
 
     /** @brief 형식 표입니다. 새 대상(WebGPU 의 SPIR-V → WGSL)은 여기와 컴파일러 표에 한 줄씩이다(언리얼 `IShaderFormat` 자리, 기억). 행 타입 안에는 자기 타입의 constexpr 배열을 둘 수 없어 표 타입이 따로다. */
     struct ShaderTargetFormatTable
     {
-        static constexpr auto kArrRow = makeKeyedEnumTable<RHIBackend, ShaderTargetFormatInfo>( {
+        static constexpr auto kArrRow = EnumArray<RHIBackend, ShaderTargetFormatInfo>::makeKeyed( {
             {RHIBackend::DirectX11, { ShaderCompilerTool::Fxc, ".dxbc", 0, 1 }}, // DXBC(d3dcompiler)
             {RHIBackend::DirectX12, { ShaderCompilerTool::Dxc, ".dxil", 0, 0 }}, // DXIL
             {   RHIBackend::Vulkan,  { ShaderCompilerTool::Dxc, ".spv", 1, 0 }}, // Vulkan 1.2 SPIR-V(dxc -spirv)
@@ -187,10 +187,7 @@ namespace sw
             return text;
         }
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @struct ShaderEnginePolicy
      * @brief 엔진 설정 중 셰이더 컴파일에 들어가는 값의 사본입니다(`ShaderCompiler::appendEngineDefines` 가 define 으로 펼친다).
@@ -215,7 +212,7 @@ namespace sw
             AutoExposureHighPercent,
             AutoExposureHistogramLogMin,
             AutoExposureHistogramLogMax,
-            Count
+            Count,
         };
 
         EnumArray<Value, float32> _arrValue;
@@ -249,10 +246,7 @@ namespace sw
          */
         optional<ShaderEnginePolicy> _enginePolicy;
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @struct ShaderCompileResult
      * @brief 셰이더 컴파일 결과입니다.
@@ -269,7 +263,8 @@ namespace sw
          *          데우기가 이 키를 기록 때의 키와 견줘 의존 입력이 바뀌었는지 본다(`ShaderRequestLog::isStale`). 입력을 풀기 전에 진 결과는 비어 있다.
          */
         CookRecord _record;
-        bool       _bSuccess{ false }; ///< 컴파일 성공 여부
+        bool       _bSuccess{ false };  ///< 컴파일 성공 여부
+        bool       _bNotBaked{ false }; ///< 구워 둔 것이 없어 진 결과다(컴파일러를 부르지 않았다 — `ShaderCompiler::loadCompiled`)
     };
 
     /** @struct ShaderAllowedWarning @brief 컴파일이 받아 주는 경고 하나입니다. */
@@ -295,7 +290,7 @@ namespace sw
     {
         REFLECT_BODY();
 
-        static constexpr ConfigFileID<ShaderWarningPolicy> kConfigFile{ kDevConfigFile, "_shaderWarning" };
+        static constexpr ConfigFileID<ShaderWarningPolicy> kConfigFile{ kDevConfigFile, DevConfigSection::kShaderWarning };
 
         PROPERTY( Required )
         vector<ShaderAllowedWarning> _listAllowed;
@@ -307,10 +302,9 @@ namespace sw
         /** @brief 빈 글 · 빈 까닭을 오류로 봅니다(`ConfigSubsystem::readConfig` 가 부른다). */
         void validate( ValidationContext& context ) const;
     };
-} // namespace sw
 
-namespace sw
-{
+    struct ShaderMessageText;
+
     class ShaderCompileClaims;
     class ShaderCompileSession;
 
@@ -320,6 +314,22 @@ namespace sw
     {
         Request, ///< 요청마다 파일 하나 — 뒤이은 실행 중 컴파일이 요청 하나로 찾는다(데우기 · 핫 리로드)
         Source,  ///< 소스 · 형식마다 파일 하나(`ShaderSourceRecord`) — 쿠킹이 같은 묶음으로 다시 온다
+    };
+
+    /**
+     * @class ShaderCompileKey
+     * @brief 셰이더를 컴파일해도 된다는 증표입니다. 컴파일하는 함수는 모두 이것을 받는다 — 없는 쪽은 `ShaderCompiler::loadCompiled`(구운 것만)밖에 부르지 못한다.
+     * @details 실행 중 캐시 미스가 조용히 컴파일로 이어지지 않게 한다(사용자 결정 2026-12-27). 컴파일하는 자리는 아래 친구뿐이다: 명시한 굽기(`ShaderRequestLog` · 쿠커)와
+     *          사용자가 에디터에서 고친 셰이더(`ShaderCacheSubsystem::findEditCompileKey`). 언리얼 쿠킹 빌드가 컴파일러 없이 라이브러리만 읽는 것을 개발 실행에도 건다.
+     */
+    class ShaderCompileKey final : public PassKey
+    {
+    private:
+        friend class ShaderCacheSubsystem;            // 에디터에서 고친 셰이더
+        friend class ShaderRequestLog;                // 요청 기록 굽기(`--cook-shaders -shader-request-dir`)
+        friend class PassKeyAccess<ShaderCompileKey>; // 쿠커 · 컴파일을 보는 단위 테스트
+
+        explicit ShaderCompileKey() = default;
     };
 
     /** @brief 묶음 컴파일의 결과 하나를 부른 쪽 값 하나로 바꿉니다 — 요청 번호(목록의 자리)와 결과를 받는다(`ShaderCompiler::compileBatch`). */
@@ -334,6 +344,12 @@ namespace sw
     {
     public:
         /**
+         * @brief 구워 둔 바이트코드를 셰이더 DDC 에서 읽습니다. 컴파일도 전처리도 하지 않습니다. 없거나 낡았으면 `_bNotBaked` 인 실패이고 오류 글이 굽는 방법을 적습니다.
+         * @details 요청마다의 기록(실행 중 읽기 · 데우기가 쓴 것)을 먼저 보고, 없으면 소스마다의 기록(쿠킹이 쓴 것)을 본 뒤 요청 기록으로 적어 둔다 — 다음 실행은 큰 소스 기록을 읽지 않는다.
+         * @param session 한동안 같은 파일을 보는 요청들의 표(공급자가 든다)
+         */
+        [[nodiscard]] static ShaderCompileResult loadCompiled( const ShaderCompileDesc& desc, ShaderCompileSession& session );
+        /**
          * @brief HLSL 셰이더를 컴파일합니다. 셰이더 DDC(`DerivedDataCache` 의 `Shader` 버킷 — 구성이 함께 쓰는 셰이더 디스크 캐시는 이것 하나다)에 맞으면 컴파일하지 않습니다.
          * @param desc 컴파일 디스크립터. `_enginePolicy` 가 없으면 컴파일하지 않고 실패를 돌려준다(엔진 설정을 이 스레드에서 읽지 않는다).
          * @return 컴파일 결과(성공 여부와 바이트코드)
@@ -343,7 +359,7 @@ namespace sw
          * @param pSession 한동안 같은 파일을 보는 요청들의 표(실행 중 컴파일 공급자가 든다). 있으면 DDC 적중을 그 표로 먼저 보고(소스 풀기 · 입력 해시를 요청마다 되풀이하지 않는다),
          *        빗나가면 표 없이 디스크를 새로 보고 컴파일한다. nullptr 이면 늘 디스크를 본다
          */
-        static ShaderCompileResult compileHLSL( const ShaderCompileDesc& desc, ShaderCompileClaims* pClaims = nullptr, ShaderCompileSession* pSession = nullptr );
+        static ShaderCompileResult compileHLSL( const ShaderCompileKey& key, const ShaderCompileDesc& desc, ShaderCompileClaims* pClaims = nullptr, ShaderCompileSession* pSession = nullptr );
         /**
          * @brief 요청 묶음을 병렬로 컴파일하고 결과를 요청 차례대로 돌려줍니다(핫 리로드 · 테스트).
          * @details 요청마다 DDC 를 보고, 없는 것만 한 번 전처리해 닿는 글이 서로 다른 것만 하나씩 컴파일한다 — 글이 같은 변형은 그 결과를 함께 받는다(지면 같은 오류를 받는다).
@@ -352,7 +368,7 @@ namespace sw
          *          언리얼 `FShaderCompilingManager` 의 작업 묶음 · 중복 작업 합치기(`FShaderJobCache`) 자리다.
          * @param recordScope 기록을 요청마다 쓸지 소스마다 한 번 쓸지
          */
-        [[nodiscard]] static vector<ShaderCompileResult> compileBatch( const vector<ShaderCompileDesc>& listDesc, ShaderRecordScope recordScope );
+        [[nodiscard]] static vector<ShaderCompileResult> compileBatch( const ShaderCompileKey& key, const vector<ShaderCompileDesc>& listDesc, ShaderRecordScope recordScope );
 
         /**
          * @brief 위와 같이 컴파일하되 결과마다 @p transform 이 돌려준 값만 요청 차례의 칸에 남깁니다 — 바이트코드를 모두 쥐지 않고 결과마다 일을 하는 묶음(쿠킹 · 데우기)이 쓴다.
@@ -360,10 +376,10 @@ namespace sw
          *          쿠킹 묶음은 변형이 만 단위라(엔진 DX12 약 2 만) 결과를 모두 모으면 바이트코드가 묶음 끝까지 메모리에 남는다.
          */
         template <typename TValue>
-        [[nodiscard]] static vector<TValue> compileBatch( const vector<ShaderCompileDesc>& listDesc, ShaderRecordScope recordScope, const ShaderCompileTransform<TValue>& transform );
+        [[nodiscard]] static vector<TValue> compileBatch( const ShaderCompileKey& key, const vector<ShaderCompileDesc>& listDesc, ShaderRecordScope recordScope, const ShaderCompileTransform<TValue>& transform );
 
         /**
-         * @brief 엔진이 모든 컴파일에 넣는 define(엔진 텍스처 칸 표 `SW_EMU_SLOT_<이름>=<칸>` · `SW_ENGINE_TEXTURE_INDEX_<칸>=g_<이름>Index`, 구조 버퍼 번호 칸 `SW_ENGINE_BUFFER_INDEX_<선언 이름>=<선언 이름>Index`, 머티리얼 채움 칸 앞말 `SW_MATERIAL_PADDING_FIELD`, 렌더 정책 `SW_TAA_*` · `SW_PROBE_*` · `SW_AUTO_EXPOSURE_*`)을 @p inoutList 뒤에 더합니다.
+         * @brief 엔진이 모든 컴파일에 넣는 define(머티리얼 채움 칸 앞말 `SW_MATERIAL_PADDING_FIELD`, 렌더 정책 `SW_TAA_*` · `SW_PROBE_*` · `SW_AUTO_EXPOSURE_*`)을 @p inoutList 뒤에 더합니다.
          * @details 렌더 정책 값은 `EngineConfig::_render`(Config/Engine/EngineConfig.json)가 정본이다 — 셰이더가 읽는 정책 값은 이 한 경로로만 간다(셰이더에 기본값이 없다).
          *          값은 요청이 실어 온 사본 @p enginePolicy 다 — 컴파일 워커에서 불리므로 설정을 직접 읽지 않는다.
          * @details 요청에 없고 엔진 바이너리가 정하는 컴파일 입력이라 작업 키의 설정 해시(동작의 define 목록)에 이 목록이 든다 —
@@ -384,7 +400,7 @@ namespace sw
         [[nodiscard]] static vector<optional<uint64>> findCurrentBytecodeHashes( const vector<ShaderCompileDesc>& listDesc );
         /**
          * @brief 컴파일 결과 @p result 가 요청 @p desc 에 지금도 맞으면 true 입니다(메모리 캐시). 입력을 기록하지 않은 결과는 맞을 수 없습니다.
-         * @details 입력의 지금 해시는 @p session 이 든다 — 메모리 적중마다 기록의 include 를 하나씩 찾고 도장을 보지 않는다. 표가 낡는 때는 `LiveShaderBytecodeProvider` 가 정한다.
+         * @details 입력의 지금 해시는 @p session 이 든다 — 메모리 적중마다 기록의 include 를 하나씩 찾고 도장을 보지 않는다. 표가 낡는 때는 `RuntimeShaderBytecodeProvider` 가 정한다.
          */
         [[nodiscard]] static bool isResultCurrent( const ShaderCompileResult& result, const ShaderCompileDesc& desc, ShaderCompileSession& session );
 
@@ -396,6 +412,12 @@ namespace sw
         static uint64 getToolchainDigest();
         /** @brief 지문 계산의 본체입니다. 입력만으로 정해집니다(테스트가 상수만으로 같은 값이 나오는지 확인합니다). */
         static uint64 makeToolchainDigest( uint64 compilerCodeDigest, uint32 vulkanTargetVersion, string_view compilerVersion );
+
+        /**
+         * @brief 셰이더 메시지 번호 @p id 의 글입니다. 컴파일이 셰이더 DDC 에 적어 둔 것을 읽는다(부를 때마다 디스크를 본다 — 부르는 쪽이 든다). 없으면 빈 값입니다.
+         * @details 지난 실행이 컴파일해 둔 셰이더의 글도 찾는다. 이 실행이 컴파일한 글만 들고 있으면 DDC 적중인 셰이더의 메시지를 읽지 못한다.
+         */
+        [[nodiscard]] static optional<ShaderMessageText> findMessageText( uint32 id );
 
         /**
          * @brief DXC 의 `DxcCreateInstance` 주소입니다(`DxcCreateInstanceProc` 로 바꿔 쓴다). 라이브러리는 처음 부를 때 실행 파일 옆에서 한 번 로드한다. 없으면 nullptr 입니다.
@@ -423,7 +445,7 @@ namespace sw
     };
 
     template <typename TValue>
-    vector<TValue> ShaderCompiler::compileBatch( const vector<ShaderCompileDesc>& listDesc, ShaderRecordScope recordScope, const ShaderCompileTransform<TValue>& transform )
+    vector<TValue> ShaderCompiler::compileBatch( const ShaderCompileKey& /*key*/, const vector<ShaderCompileDesc>& listDesc, ShaderRecordScope recordScope, const ShaderCompileTransform<TValue>& transform )
     {
         static_assert( std::is_same_v<TValue, bool> == false, "vector<bool> packs bits - workers would write the same byte; return uint8" );
         vector<TValue>         listValue( listDesc.size() );

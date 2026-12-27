@@ -38,13 +38,10 @@ namespace sw::editor
         uint32                   _selectedObjectCount{ 0 };   ///< 메인 씬 선택의 오브젝트 수(트랜스폼 바 · 정렬 단추)
         GizmoToolState           _gizmoTool{};                ///< 작업 공간의 기즈모 조작 · 로컬 스페이스(트랜스폼 바)
 
-        /** @brief 작업 공간의 북마크 · 기즈모 도구 · 렌더러의 보기 모드 · 메인 선택 수를 @p outState 에 채웁니다(`Model/EditorViewportOverlayViewState.cpp`). */
+        /** @brief 작업 공간의 북마크 · 기즈모 도구 · 렌더러의 보기 모드 · 메인 선택 수를 @p outState 에 채웁니다. */
         static void gather( EditorViewportOverlayViewState& outState );
     };
-} // namespace sw::editor
 
-namespace sw::editor
-{
     /** @brief 뷰포트 툴바 설정 데이터 */
     struct EditorViewportOverlayBars
     {

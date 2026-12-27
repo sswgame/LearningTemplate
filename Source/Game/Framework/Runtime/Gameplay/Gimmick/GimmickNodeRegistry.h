@@ -17,19 +17,22 @@
 #include "Core/String/Name/hashed_string.h"
 #include "Core/Subsystem/Subsystem.h"
 
+#include "Engine/Data/Content/AssetID.h"
 #include "Engine/Gameplay/Behavior/FlagName.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {
+    struct AssetTypeDesc;
+
     /** @brief 노드가 회로에서 맡는 역할입니다. 트리거는 바깥(씬이나 테스트)이 값을 넣고, 액추에이터는 바깥이 상태를 읽어서 오브젝트에 적용합니다. */
     ENUM()
     enum class GimmickNodeCategory : uint8
     {
         Trigger  ENUMERATOR( Color = "Graph.Trigger" ) = 0,
         Operator ENUMERATOR( Color = "Graph.Operator" ),
-        Actuator ENUMERATOR( Color = "Graph.Actuator" )
+        Actuator ENUMERATOR( Color = "Graph.Actuator" ),
     };
 
     /** @brief 매개변수 값의 형식입니다. */
@@ -37,32 +40,29 @@ namespace sw
     {
         Number = 0, ///< 실수 하나
         Vector,     ///< 실수 1..4 개("0 3 0")
-        Text,       ///< 문자열 그대로(이름, 경로, 목록). 종류의 초기화가 해석한다
-        Flag        ///< 플래그 표에 선언된 게임 플래그 이름(`FlagName`). 회로를 읽을 때 표와 대조한다(비면 빈 플래그)
+        Text,       ///< 문자열 그대로(이름, 목록). 종류의 초기화가 해석한다. 에셋은 `Asset` 이다
+        Flag,       ///< 플래그 표에 선언된 게임 플래그 이름(`FlagName`). 회로를 읽을 때 표와 대조한다(비면 빈 플래그)
+        Asset,      ///< 에셋 참조(`guid:<32자>` 나 경로). 회로를 읽을 때 지금 경로로 풀고 대상 종류를 본다(비면 가리키지 않음)
     };
 
     /** @brief 매개변수 하나의 이름, 형식, 기본값입니다. */
     struct GimmickParamInfo
     {
-        hashed_string    _name{};
-        string           _defaultText{};
-        GimmickParamKind _type{ GimmickParamKind::Number };
+        hashed_string        _name{};
+        string               _defaultText{};
+        const AssetTypeDesc* _pAssetType{ nullptr }; ///< `GimmickParamKind::Asset` 이 가리키는 에셋 종류. 다른 형식이면 nullptr 이다
+        GimmickParamKind     _type{ GimmickParamKind::Number };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 노드 하나의 매개변수를 해석한 값입니다. 인덱스는 종류의 매개변수 테이블 순서와 같습니다. */
     struct GimmickParamValue
     {
         float4   _vector{};
-        string   _text{};
-        FlagName _flag{}; ///< `GimmickParamKind::Flag` 만 채운다
+        string   _text{};  ///< `GimmickParamKind::Asset` 은 비운다(적힌 글이 `guid:` 라 경로로 쓰지 못한다)
+        FlagName _flag{};  ///< `GimmickParamKind::Flag` 만 채운다
+        AssetID  _asset{}; ///< `GimmickParamKind::Asset` 만 채운다
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @struct GimmickNodeContext
      * @brief 스텝 함수와 초기화 함수가 받는 노드 한 개의 뷰입니다. 상태 슬롯은 회로의 저장 대상이고, 나머지는 이번 스텝의 입력입니다.
@@ -99,35 +99,32 @@ namespace sw
         /** @brief 출력 비트 하나를 켜거나 끕니다. */
         void setOutput( uint32 port, bool bValue );
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 노드 종류 하나입니다. */
     struct SW_GAME_API GimmickNodeKind
     {
-        using InitializeFunc = bool ( * )( GimmickNodeContext& context );
-        using StepFunc       = void ( * )( GimmickNodeContext& context );
-        using StateRangeFunc = bool ( * )( const int32* pIntState );
+        using InitializeFunction = bool ( * )( GimmickNodeContext& context );
+        using StepFunction       = void ( * )( GimmickNodeContext& context );
+        using StateRangeFunction = bool ( * )( const int32* pIntState );
 
         hashed_string            _name{};
         vector<hashed_string>    _listInput{};  ///< 입력 포트 이름(포트 번호는 인덱스와 같음, 최대 32)
         vector<hashed_string>    _listOutput{}; ///< 출력 포트 이름(포트 번호는 인덱스와 같음, 최대 32)
         vector<GimmickParamInfo> _listParam{};
-        InitializeFunc           _pInitialize{ nullptr }; ///< 처음 상태를 매개변수로 채운다. 매개변수가 틀렸으면 `_pError` 에 이유를 적고 false 를 반환한다
-        StepFunc                 _pStep{ nullptr };
+        InitializeFunction       _pInitialize{ nullptr }; ///< 처음 상태를 매개변수로 채운다. 매개변수가 틀렸으면 `_pError` 에 이유를 적고 false 를 반환한다
+        StepFunction             _pStep{ nullptr };
         /**
          * @brief 고리를 끊는 노드(지연)만 씁니다. 스텝이 끝날 때 이번 스텝의 입력을 받아 둡니다. 이 노드의 스텝 함수는 입력을 보지 않고 저장된 값으로
          *        출력을 내므로 다른 노드보다 먼저 실행됩니다. 이 노드로 들어가는 배선은 평가 순서를 제약하지 않으므로, 이 노드를 지나는 고리는 허용됩니다.
          */
-        StepFunc _pCommit{ nullptr };
+        StepFunction _pCommit{ nullptr };
         /**
          * @brief 정수 슬롯 값이 스텝 함수가 배열 인덱스 · 비트 시프트 · 열거형으로 쓰는 범위 안인지 봅니다. 그렇게 쓰는 슬롯이 없는 종류는 비워 둡니다.
          * @details 세이브 · 넷 스냅숏의 슬롯은 바깥 입력이라 `Gimmick::loadState` 가 옮기기 전에 부르고, 범위 밖이면 거절한다. 스텝 함수가 잘라 쓰면 깨진 상태로 계속 돈다.
          */
-        StateRangeFunc _pIsStateInRange{ nullptr };
-        uint16         _floatStateCount{ 0 }; ///< 실수 상태 슬롯 수. `GimmickNodeState::kMaxSlotCount` 이하(`registerKind` 가 막는다)
-        uint16         _intStateCount{ 0 };   ///< 정수 상태 슬롯 수. 같은 상한이다
+        StateRangeFunction _pIsStateInRange{ nullptr };
+        uint16             _floatStateCount{ 0 }; ///< 실수 상태 슬롯 수. `GimmickNodeState::kMaxSlotCount` 이하(`registerKind` 가 막는다)
+        uint16             _intStateCount{ 0 };   ///< 정수 상태 슬롯 수. 같은 상한이다
         /**
          * @brief 상태 슬롯의 뜻 버전입니다. 슬롯의 배치나 뜻을 바꾸면 올립니다.
          * @details 저장된 상태(`GimmickNodeState::_stateVersion`)와 다르면 그 노드의 상태는 읽지 않고 컴포넌트가 오류로 멈춘다(`GimmickStateMatch::Mismatch`).
@@ -144,10 +141,7 @@ namespace sw
         optional<uint32> findParam( const hashed_string& name ) const;
         bool             canBreakCycle() const { return _pCommit != nullptr; }
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class GimmickNodeRegistry
      * @brief 종류 이름으로 정의를 찾는 레지스트리입니다. 내장 종류(트리거, 연산자, 액추에이터)를 모두 가진 기본 레지스트리는 `GimmickNodeRegistrySubsystem` 가 가진다.
@@ -165,7 +159,7 @@ namespace sw
 
         /** @brief 종류를 모두 뺍니다(서브시스템이 다시 세울 때). */
         void clear();
-        /** @brief 종류를 추가합니다. 이름이 이미 있거나, 이름의 32 비트 해시가 다른 종류와 같거나(오류 로그), 포트가 32 개를 넘거나, 상태 슬롯이 `GimmickNodeState::kMaxSlotCount` 를 넘으면 false 입니다. */
+        /** @brief 종류를 추가합니다. 이름이 이미 있거나, 이름의 32 비트 해시가 다른 종류와 같거나(오류 로그), 포트가 32 개를 넘거나, 상태 슬롯이 `GimmickNodeState::kMaxSlotCount` 를 넘거나, 에셋 매개변수가 대상 종류를 선언하지 않았으면 false 입니다. */
         [[nodiscard]] bool registerKind( const GimmickNodeKind& kind );
         /** @brief 이름에 해당하는 종류입니다. 없으면 nullptr 입니다. */
         const GimmickNodeKind*          findKind( const hashed_string& name ) const;
@@ -179,10 +173,7 @@ namespace sw
         /// @brief 종류 이름의 32 비트 해시 색인입니다. 회로 상태가 종류를 그 해시로 적어(`GimmickNodeState::_kind`) 같은 해시의 두 종류를 가리지 못한다 — 공용 충돌 검사 색인으로 등록에서 막는다.
         NameHashIndex<uint32> _kindHashIndex;
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class GimmickNodeRegistrySubsystem
      * @brief 내장 종류를 모두 가진 기본 레지스트리를 가진 GameFramework 의 모듈 서브시스템입니다(`game::getSubsystem<GimmickNodeRegistrySubsystem>()`).
@@ -193,7 +184,7 @@ namespace sw
     {
     public:
         /** @brief 서브시스템 이름입니다. */
-        SW_SUBSYSTEM_NAME( "GimmickNodeKinds" );
+        SW_SUBSYSTEM_NAME( "GimmickNodeKinds", MemoryTag::Game );
 
         SubsystemInitResult initializeSubsystem() override;
         void                shutdownSubsystem() override;

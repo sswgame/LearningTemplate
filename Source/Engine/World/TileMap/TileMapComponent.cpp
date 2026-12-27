@@ -20,7 +20,7 @@
 #include "Engine/World/Object/GameObject/GameObjectManagerResolve.inl"
 #include "Engine/World/Physics/IPhysicsScene.h"
 #include "Engine/World/Physics/Scene/ScenePhysicsSubsystem.h"
-#include "Engine/World/TileMap/TileMapXMLData.h"
+#include "Engine/World/TileMap/TileMapData.h"
 
 namespace sw
 {
@@ -28,7 +28,7 @@ namespace sw
     {
         struct TileMapComponentInternal
         {
-            static constexpr FormatDesc kStateFormat{ "TMAP" };
+            static constexpr StateFormatDesc kStateFormat{ "TMAP" };
 
             /** @brief 칠한 칸 하나의 상태입니다. */
             struct PaintedCell
@@ -120,8 +120,8 @@ namespace sw
             shared_ptr<const TileSetAsset> pReloaded = SharedAssetCache<TileSetAsset>::acquire( _map._tileSetPath ).snapshot();
             if ( pReloaded != nullptr && pReloaded != _pTileSet )
             {
-                const TileMapXMLData map         = _map;
-                vector<uint8>        listPainted = std::move( _listPaintedFlag );
+                const TileMapData map         = _map;
+                vector<uint8>     listPainted = std::move( _listPaintedFlag );
                 setTileMapData( map, std::move( pReloaded ) );
                 _listPaintedFlag = std::move( listPainted ); // 같은 맵에 타일셋만 바뀌었다 — 칠한 칸은 그대로다
                 // 청크 배치를 다시 만드는 것은 씬 레지스트리 쓰기라 틱 뒤(같은 프레임)에 한다.
@@ -172,7 +172,7 @@ namespace sw
 
     bool TileMapComponent::loadTileMap()
     {
-        TileMapXMLData map;
+        TileMapData map;
         if ( map.load( AssetID{ _tileMapPath } ) == false )
             return false;
         if ( map._tileSetPath.empty() )
@@ -196,7 +196,7 @@ namespace sw
         return _pTileSet != nullptr ? *_pTileSet : s_noTileSet;
     }
 
-    void TileMapComponent::setTileMapData( const TileMapXMLData& map, shared_ptr<const TileSetAsset> pTileSet )
+    void TileMapComponent::setTileMapData( const TileMapData& map, shared_ptr<const TileSetAsset> pTileSet )
     {
         // 받은 타일셋이 지금 판이다 — 넘겨받는 입구마다 다시 읽기 횟수를 맞춘다. 맵 파일 길(`loadTileMap`)만 적으면 타일셋을 직접 넘긴 쪽(편집기 · 테스트)은
         // 그 전의 다시 읽기를 낡음으로 보고 첫 틱에 경로로 다시 받으려 한다(글로 만든 타일셋은 경로가 없어 실패).
@@ -222,14 +222,9 @@ namespace sw
         _bLoaded = SW_TRUE;
     }
 
-    void TileMapComponent::onPropertyChanged( hashed_string propertyName )
+    void TileMapComponent::onPropertyChanged( PropertyName propertyName )
     {
         SceneComponent::onPropertyChanged( propertyName );
-        static const hashed_string s_tileMapName( "_tileMapPath" );
-        static const hashed_string s_materialName( "_materialPath" );
-        static const hashed_string s_sortingLayerName( "_sortingLayer" );
-        static const hashed_string s_orderName( "_orderInLayer" );
-        static const hashed_string s_renderFlagsName( "_renderFlags" );
         // 켜고 끄기를 빌더가 다시 보게 — 다른 칸은 다음 rebuild 가 맞춘다.
         if ( propertyName == getActivePropertyName() )
         {
@@ -237,14 +232,14 @@ namespace sw
             return;
         }
         // 패스 · 레이어 값은 지금 배치에 다시 싣는다(배치가 값이 바뀐 항목을 더티로 표시한다). 다시 짓지 않는다.
-        if ( propertyName == s_renderFlagsName )
+        if ( propertyName == SW_PROPERTY_NAME( TileMapComponent, _renderFlags ) )
         {
             TileMapComponentInternal::forEachBatch( _listChunkBatch, [this]( SpriteInstanceBatch& batch )
             { batch.setOwnerComponent( this, _renderFlags ); } );
             return;
         }
         // 편집 중 미리보기 — 맵이 바뀌면 다시 읽고, 머티리얼 · 정렬이 바뀌면 배치를 다시 만든다.
-        if ( propertyName == s_tileMapName )
+        if ( propertyName == SW_PROPERTY_NAME( TileMapComponent, _tileMapPath ) )
         {
             _bLoaded = SW_FALSE;
             if ( _tileMapPath.empty() == false && loadTileMap() )
@@ -253,7 +248,7 @@ namespace sw
                 releaseChunks();
             return;
         }
-        const bool bLooksChanged = propertyName == s_materialName || propertyName == s_sortingLayerName || propertyName == s_orderName;
+        const bool bLooksChanged = propertyName == SW_PROPERTY_NAME( TileMapComponent, _materialPath ) || propertyName == SW_PROPERTY_NAME( TileMapComponent, _sortingLayer ) || propertyName == SW_PROPERTY_NAME( TileMapComponent, _orderInLayer );
         if ( bLooksChanged && _bLoaded == SW_TRUE )
             (void)rebuildChunks(); // 관리자가 없으면 그릴 곳이 없다
     }
@@ -432,7 +427,7 @@ namespace sw
         for ( const Internal::PaintedCell& cell : listCell )
         {
             const bool bKnownCell = cell._index < _listPaintedFlag.size() && ( cell._brush.empty() || getTileSet().findBrush( cell._brush ).has_value() );
-            if ( io.check( bKnownCell ) == false )
+            if ( io.validate( bKnownCell ) == false )
                 return;
         }
         if ( io.isOk() == false )
@@ -639,7 +634,7 @@ namespace sw
             PhysicsShapeDesc2D shape;
             shape._type          = PhysicsShapeType2D::Box;
             shape._halfExtents   = float2{ static_cast<float32>( rect._width ) * size * 0.5f * MathUtil::abs( _colliderScale._x ),
-                                         static_cast<float32>( rect._height ) * size * 0.5f * MathUtil::abs( _colliderScale._y ) };
+                                           static_cast<float32>( rect._height ) * size * 0.5f * MathUtil::abs( _colliderScale._y ) };
             shape._localPosition = float2{ ( static_cast<float32>( chunk._x + rect._x ) + static_cast<float32>( rect._width ) * 0.5f ) * size * _colliderScale._x,
                                            -( static_cast<float32>( chunk._y + rect._y ) + static_cast<float32>( rect._height ) * 0.5f ) * size * _colliderScale._y };
             outListShape.push_back( shape );
@@ -712,9 +707,6 @@ namespace sw
         }
         _listChunkBody.clear();
     }
-} // namespace sw
 
-namespace sw
-{
     SW_COMPONENT_STATE_CODEC( TileMapComponent )
 } // namespace sw

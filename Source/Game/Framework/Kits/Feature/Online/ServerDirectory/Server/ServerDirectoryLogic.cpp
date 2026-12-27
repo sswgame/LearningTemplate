@@ -54,9 +54,9 @@ namespace sw
             /** @brief 점검 창 규칙입니다. 운영 쓰기와 저장소에서 읽은 레코드(A 는 상한을 보지 않는다)가 같은 규칙을 지납니다. */
             static bool isValidSpan( const MaintenanceSpan& window )
             {
-                const bool bScopeOk = window._scope == MaintenanceSpan::kScopeAll || ServerRecord::isValidName( window._scope );
-                const bool bSizesOk = static_cast<int32>( window._listAllowedAccount.size() ) <= ServerDirectoryLimit::kMaxAllowedAccountCount &&
-                                      static_cast<int32>( window._messageKey.size() ) <= ServerDirectoryLimit::kMaxMessageKeySize;
+                const bool bScopeOk  = window._scope == MaintenanceSpan::kScopeAll || ServerRecord::isValidName( window._scope );
+                const bool bSizesOk  = static_cast<int32>( window._listAllowedAccount.size() ) <= ServerDirectoryLimit::kMaxAllowedAccountCount &&
+                                       static_cast<int32>( window._messageKey.size() ) <= ServerDirectoryLimit::kMaxMessageKeySize;
                 const bool bWindowOk = window._end.count() == 0 || window._start < window._end;
                 return bScopeOk && bSizesOk && bWindowOk;
             }
@@ -85,10 +85,7 @@ namespace sw
             };
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     /** @brief 점검과 공지 두 테이블을 읽은 값입니다. 둘은 따로 성공한다 — 공지 표가 넘쳐도 점검(막는 규칙 · 기동 대기)은 적용한다. */
     struct ServerDirectoryTables
     {
@@ -98,7 +95,7 @@ namespace sw
     };
 
     /** @brief 점검과 공지 두 테이블을 읽습니다. 손상된 영속 레코드는 건너뛰지 않는다 — 그 표의 읽기를 실패로 두어 이전 값을 지키고 오류 로그를 남긴다. */
-    struct ServerDirectoryStoreRun
+    struct ServerDirectoryStoreJobs
     {
         static ServiceStoreRead<ServerDirectoryTables> readTables( IServiceStoreConnection& connection )
         {
@@ -115,10 +112,7 @@ namespace sw
             return read;
         }
     };
-} // namespace sw
 
-namespace sw
-{
     MaintenanceConnectAdmission::MaintenanceConnectAdmission()
         : _mutex{}
         , _listWindow{}
@@ -156,10 +150,7 @@ namespace sw
         ScopedLock<mutex> lock{ _mutex };
         return _bLoaded == SW_TRUE;
     }
-} // namespace sw
 
-namespace sw
-{
     ServerDirectoryLogic::ServerDirectoryLogic()
         : _listReader{}
         , _listMaintenance{}
@@ -236,7 +227,7 @@ namespace sw
     void ServerDirectoryLogic::startReload( UnixMilliseconds now )
     {
         _store.submit( []( IServiceStoreConnection& connection )
-        { return ServerDirectoryStoreRun::readTables( connection ); },
+        { return ServerDirectoryStoreJobs::readTables( connection ); },
                        [this, now]( ServiceStoreRead<ServerDirectoryTables>& read )
         {
             _reloadJob.finish();
@@ -523,17 +514,14 @@ namespace sw
 
     void ServerDirectoryLogic::submitWrite( ServiceAuditedWrite&& pendingJob, uint64 requestTag )
     {
-        _writeQueue.submit( _store, std::move( pendingJob ), requestTag, [this]()
+        _writeQueue.submit( _store, std::move( pendingJob ), requestTag, [this]
         {
             _reloadJob.request(); // 이 서버는 다음 tick 에 다시 읽고 알린다
             if ( _dependencies._pBus != nullptr )
                 (void)ServerDirectoryBus::kChangedTopic.publish( *_dependencies._pBus, ServerDirectoryChanged{} ); // 실패는 발행이 로그로 남겼다. 다른 서버는 주기로 다시 읽는다
         } );
     }
-} // namespace sw
 
-namespace sw
-{
     const ServiceRecordTable<MaintenanceSpan>& ServerDirectoryLogic::getMaintenanceTable()
     {
         static const ServiceRecordTable<MaintenanceSpan> s_table{ "sd_maintenance" };

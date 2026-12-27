@@ -8,8 +8,10 @@
 #        업스트림 포트가 옵션을 기능으로 내주거나 vcpkg 를 올릴 때 이 오버레이를 다시 본다.
 #        expose-crowd-agent-state.patch 는 군중 에이전트의 링크 건너기 애니메이션과 지역 경계 폴리곤을 읽게 한다.
 #        리플레이 키가 군중 상태를 뜨고 되돌릴 때 쓴다(`DetourNavCrowd::writeAgentState`). 업스트림에는 이 접근자가 없다.
-#        parallel-crowd-velocity-planning.patch 는 `dtCrowd::update` 의 회피 샘플 단계를 부르는 쪽이 여러 스레드로 나눌 수 있게 뗀다(`dtCrowdVelocityPlanner`).
-#        에이전트마다 자기 새 속도만 써 결과는 그대로다.
+#        growable-crowd-capacity.patch 는 군중 칸을 쓰는 중에 늘리고(`dtCrowd::reserveAgents`) 슬롯을 골라 넣게 한다(`addAgent` 의 `slot`). 이웃 격자의 16 비트 번호와
+#        차면 버리던 항목, 8 칸이던 경로 줄이 에이전트 수를 묶던 것을 푼다. 업스트림은 `init` 에 준 수로 고정이다.
+#        parallel-crowd-update.patch 는 `dtCrowd::update` 의 에이전트별 단계를 부르는 쪽이 여러 스레드로 나눌 수 있게 뗀다(`dtCrowdStepRunner`).
+#        단계마다 자기 에이전트만 써 결과는 나누는 방식과 상관없다. 앞 패치 위에 얹는다(PATCHES 차례를 지킨다).
 # ==============================================================================
 vcpkg_check_linkage(ONLY_STATIC_LIBRARY)
 
@@ -22,7 +24,8 @@ vcpkg_from_github(
     PATCHES
         fix-detail-mesh-edge-detection.patch #Upstream fix https://github.com/recastnavigation/recastnavigation/pull/657
         expose-crowd-agent-state.patch
-        parallel-crowd-velocity-planning.patch
+        growable-crowd-capacity.patch
+        parallel-crowd-update.patch
 )
 vcpkg_cmake_configure(
     SOURCE_PATH "${SOURCE_PATH}"

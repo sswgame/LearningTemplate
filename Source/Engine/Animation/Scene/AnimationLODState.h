@@ -41,10 +41,7 @@ namespace sw
         AlwaysTickPose = 0,            ///< 화면 밖에서는 시간만 돌고 본은 갱신하지 않는다(소켓 · 본은 마지막으로 보이던 포즈). 기본
         AlwaysTickPoseAndRefreshBones, ///< 화면 밖에서도 본을 갱신한다 — 주기는 `AnimationLODSettings::_offscreenUpdateRateDivisor`, 가장 가까운 등급 · 모든 본
     };
-} // namespace sw
 
-namespace sw
-{
     struct AnimationLODSettings;
     struct AnimationBudgetItem;
 
@@ -88,10 +85,7 @@ namespace sw
         /** @brief `max_lod` 가 @p maxLODGrade 인 노드가 이 등급에서 켜지는지입니다. 비면 모든 등급에서 켠다(언리얼 LOD Threshold 의 -1). */
         bool isNodeOn( const optional<int32>& maxLODGrade ) const { return maxLODGrade.has_value() == false || static_cast<int32>( _lodGrade ) <= *maxLODGrade; }
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @struct AnimationLODFade
      * @brief 등급으로 꺼지고 켜지는 노드 하나의 LOD 가중치입니다(그래프 레이어 · 블렌드 스페이스 가지 · 리그 노드가 하나씩 든다).
@@ -108,10 +102,7 @@ namespace sw
         /** @brief 끝까지 꺼졌는지입니다(노드를 평가하지 않아도 된다). */
         bool isOff() const { return _weight <= 0.0f; }
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @struct AnimationLODRateLevel
      * @brief 화면 크기 한 구간의 갱신 주기입니다. 화면 크기가 `_minScreenSize` 이상인 첫 단계가 고릅니다.
@@ -128,10 +119,7 @@ namespace sw
         PROPERTY( Tooltip = "Fill skipped frames by blending the last two poses" )
         bool _bInterpolate{ false };
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @struct AnimationLODSettings
      * @brief LOD 표(데이터)입니다(`engine/animation/animation_lod.xml`). 단계는 `_minScreenSize` 가 줄어드는 순이고 마지막 단계는 0 이어야 합니다(`validate`).
@@ -173,10 +161,7 @@ namespace sw
         /** @brief 단계가 없는 기본 표(모든 유닛이 매 프레임)입니다. */
         static AnimationLODSettings makeDefault() { return AnimationLODSettings{}; }
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @struct AnimationBudgetItem
      * @brief 예산 배분에 넣는 클라이언트 하나입니다.

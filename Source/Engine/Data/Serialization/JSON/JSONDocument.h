@@ -183,16 +183,19 @@ namespace sw
         /**
          * @brief 한 줄 글입니다. 실패하지 않습니다 — 잘못된 UTF-8 은 U+FFFD 로 바꿉니다(`JSONWriter` 와 같은 규칙).
          * @details 바꿔 써도 되는 곳(로그 · 오류 세부 · 구조화 로그 줄 · 텔레메트리)만 쓴다. 다시 읽어 값으로 쓰는 저장 · 전송은 `dump` 다.
+         *          크래시 매니페스트의 원문 칸(`context` · `system` · `files`)만 저장에도 쓴다 — 죽은 실행이 남긴 글의 깨진 바이트 하나로 묶음을 잃지 않는다.
          */
         string describe() const;
         /** @brief 다른 핸들의 값을 이 노드에 복사합니다. */
         void assignFrom( const JSONValue& other ) const;
+        /** @brief JSON 값 하나의 원문 @p jsonText 를 이 노드에 넣습니다(`PROPERTY( RawJSON )` 칸의 쓰기). JSON 이 아니면 false 이고 노드는 그대로입니다. */
+        [[nodiscard]] bool assignRawText( string_view jsonText ) const;
 
         // ------------------------------------------------------------------------------
         // 2) 쓰기: 문서는 호출자가 소유한다
         // ------------------------------------------------------------------------------
         /** @brief 불리언으로 만듭니다. */
-        void setBool( bool value ) const;
+        void setBool( bool bValue ) const;
         /** @brief 정수로 만듭니다. */
         void setInt( int64 value ) const;
         /** @brief 부호 없는 정수로 만듭니다. */
@@ -247,10 +250,7 @@ namespace sw
     extern template SW_API_EXTERN_TEMPLATE ReadResult JSONValue::parseMember<Type>( string_view, Type& ) const;
     SW_JSON_READABLE_VALUE_LIST( SW_JSON_EXTERN_READ )
 #undef SW_JSON_EXTERN_READ
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class JSONDocument
      * @brief JSON 트리입니다. TypeInfo 없이 손으로 읽을 때 씁니다.
@@ -304,7 +304,7 @@ namespace sw
          */
         [[nodiscard]] bool tryParse( string_view jsonText );
 
-        /** @brief 디스크의 절대 경로를 그대로 읽고 파싱합니다. 팩을 보지 않습니다(도구 · 설정 · Saved 파일용). */
+        /** @brief 디스크의 절대 경로를 그대로 읽고 파싱합니다. 팩을 보지 않습니다(도구 · 설정 · 산출물 파일용). */
         [[nodiscard]] bool loadFromFile( const DiskPath& absPath );
 
         /**

@@ -10,6 +10,7 @@
 #include "Core/Container/unordered_set.h"
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Delegate.h"
+#include "Core/String/Name/TagID.h"
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Base/FormatDesc.h"
@@ -34,6 +35,20 @@ namespace sw
     struct IItemCollector;
     struct ItemDef;
 
+    /** @brief 아이템 하나를 정하지 않는 재료입니다. 태그와 품질이 맞는 아무 아이템이나 받습니다(`<InTag tag="Produce.Egg" minQuality="1" count="1"/>`). */
+    REFLECT()
+    struct SW_GAME_API RecipeTagInputDef
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Required )
+        TagID _tag{}; ///< 하위 태그의 아이템도 받는다
+        PROPERTY( Min = 0 )
+        int32 _minQuality{ 0 };
+        PROPERTY( Min = 1 )
+        int32 _count{ 1 };
+    };
+
     /** @brief 레시피 하나입니다. */
     REFLECT()
     struct SW_GAME_API RecipeDef
@@ -47,6 +62,9 @@ namespace sw
         ItemStackList _inputs;    ///< 써서 없어지는 재료(`<In item count/>`)
         ItemStackList _tools;     ///< 있어야 하지만 소모되지 않는 것(망치, 절구 — `<Tool …/>`)
         ItemStackList _outputs;   ///< `<Out …/>`
+        // shortcut: 맞는 줄이 적은 아이템부터 쓰는 고르기라 서로 일부만 겹치는 줄(또는 개체 상태가 순위를 가른 칸)은 되는 조합을 놓칠 수 있다, 그런 레시피가 생기면 이분 매칭으로 올린다
+        /** @brief 태그로 받는 재료(`<InTag …/>`)입니다. `_inputs` 다음에 채웁니다. 한 줄이 다른 줄을 포함하면 적은 순서는 상관없다. */
+        vector<RecipeTagInputDef> _listTagInput{};
         PROPERTY( Min = 0.0 )
         float32 _time{ 0.0f }; ///< 대기열에서 걸리는 시간. `Crafter` 는 `update` 에 넘긴 단위(보통 초)를 그대로 쓴다. 게임 시간을 분 단위로 진행하는 키트에서는 분이다
         PROPERTY( Name = "level" )
@@ -59,11 +77,15 @@ namespace sw
         uint8 _bInheritSockets : 1; ///< 재료 개체에 끼운 것을 결과 장비의 맞는 칸에 옮긴다(잇지 않거나 남은 것은 가방에 돌려준다)
 
         RecipeDef();
+        /** @brief @p count 번 치 재료(id · 태그)가 모두 있으면 true 입니다. */
+        bool hasInputs( const Inventory& inventory, int32 count = 1 ) const;
+        /**
+         * @brief 한 번 치 재료를 꺼내 조각으로 @p outListTaken 에 덧붙입니다. 태그 재료는 다른 줄에 맞지 않는 것부터, 그다음 품질이 낮은 것부터 씁니다.
+         * @details 모자라면 꺼내다 만 채로 false 다. 부르는 쪽이 `hasInputs` 로 먼저 본다.
+         */
+        [[nodiscard]] bool takeInputs( Inventory& inoutInventory, vector<InventorySlot>& outListTaken ) const;
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 제작할 수 있는지, 없다면 왜 없는지 나타냅니다. */
     ENUM()
     enum class CraftResult : uint8
@@ -75,14 +97,14 @@ namespace sw
         LevelTooLow,
         MissingInputs,
         MissingTools,
-        NoRoom,      ///< 결과를 넣을 공간이 없다
-        InvalidCount ///< 횟수가 1 ~ `Crafter::kMaxBatch` 밖이거나, 결과 개수 × 횟수가 int32 를 넘는다
+        NoRoom,       ///< 결과를 넣을 공간이 없다
+        InvalidCount, ///< 횟수가 1 ~ `Crafter::kMaxBatch` 밖이거나, 결과 개수 × 횟수가 int32 를 넘는다
     };
 
     /**
      * @class RecipeCatalog
      * @brief `<RecipeCatalog><Recipe id="potion" station="Alchemy" time="2" level="1" known="false"><In item="herb" count="2"/>
-     *        <Tool item="mortar"/><Out item="potion" count="1"/></Recipe></RecipeCatalog>` 를 읽습니다.
+     *        <InTag tag="Produce.Egg" minQuality="1"/><Tool item="mortar"/><Out item="potion" count="1"/></Recipe></RecipeCatalog>` 를 읽습니다.
      * @details 장비를 재료로 새 장비를 만드는 조합도 레시피 하나다. 재료 개체의 강화 단계 · 끼운 것을 이을지는 `inheritEnhance` · `inheritSockets` 로 정한다.
      */
     class SW_GAME_API RecipeCatalog : public GameCatalog<RecipeDef, XMLCatalog<RecipeCatalog>>
@@ -90,15 +112,15 @@ namespace sw
         friend class XMLCatalog<RecipeCatalog>;
 
     public:
-        /** @brief 데이터 종류 이름입니다. 게임 기능이 팩의 `*.recipes.xml` 을 게임 범위에 건다(`GameFeatureScope::registerCatalog`). */
-        static constexpr const utf8* kDataKind = "RecipeCatalog";
+        /** @brief 데이터 종류 이름입니다. 게임 기능이 팩의 `*.recipes.xml` 을 게임 범위에 건다(`ScopedGameFeature::registerCatalog`). */
+        static constexpr const utf8* kDataKind = "recipes";
         /** @brief 이 에셋 종류의 접미사입니다(종류 표 `AssetTypeRegistry`). 타입 있는 참조 `AssetRef<RecipeCatalog>` 가 접미사로 가른다. */
         static constexpr AssetSuffix kArrAssetSuffix[] = {
             { ".recipes.xml", AssetSuffixRole::Plain },
         };
         /** @brief 이 에셋 종류입니다(등록은 `RecipeCatalog.cpp` 의 줄이 로더를 더한다). 팩의 `*.recipes.xml` 은 경로 규칙으로 가른다. */
-        static constexpr AssetTypeDef kAssetType =
-            AssetTypeDef{ kDataKind, kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} }.withPackDeclaration();
+        static constexpr AssetTypeDesc kAssetType =
+            AssetTypeDesc{ kDataKind, kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} }.withPackDeclaration();
 
     private:
         static constexpr const utf8* kXMLRootName = "RecipeCatalog"; ///< 루트 원소(`XMLCatalog`)
@@ -108,10 +130,7 @@ namespace sw
 
     /** @brief 공유 캐시는 이 카탈로그의 .cpp 가 인스턴스화합니다. 쓰는 쪽은 사본을 읽지 않고 `SharedAssetCache<RecipeCatalog>::acquire` 로 한 벌을 받습니다. */
     SW_DECLARE_SHARED_ASSET_CACHE( SW_GAME_API_EXTERN_TEMPLATE, RecipeCatalog );
-} // namespace sw
 
-namespace sw
-{
     /** @brief 대기열에서 만드는 중인 작업 하나입니다. */
     struct CraftJob
     {
@@ -121,10 +140,7 @@ namespace sw
         /** @brief 남은 횟수마다 인벤토리에서 꺼낸 재료 조각(개체 상태째, 앞이 먼저 끝난다). 취소는 이것을 그대로 돌려준다. */
         vector<vector<InventorySlot>> _listUnitInput{};
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class Crafter
      * @brief 한 캐릭터나 작업대의 제작을 담당합니다. 배운 레시피, 즉시 제작, 시간이 걸리는 대기열을 관리합니다.
@@ -134,7 +150,7 @@ namespace sw
     class SW_GAME_API Crafter
     {
     public:
-        static constexpr FormatDesc kStateFormat{ "CRFT", 4 }; ///< 4: 가방 슬롯에 부옵션 · 강화 실패 누적. 옛 판은 읽지 않는다
+        static constexpr StateFormatDesc kStateFormat{ "CRFT" };
         /** @brief 한 번에 만드는 횟수의 상한입니다. 횟수는 명령 바이트로 오므로 재료 곱(int64)과 횟수만큼 도는 재료 꺼내기를 묶는다. */
         static constexpr int32 kMaxBatch = 9999;
 

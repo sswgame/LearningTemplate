@@ -23,5 +23,5 @@ namespace sw
     } // namespace
 } // namespace sw
 
-SW_STATIC_REGISTRATION( propertyNameSource, ::sw::PropertyNameSource, ::sw::PropertyNameSourceRegistrar, SortingLayer, "SortingLayer", "sorting layers (*.render2d.xml)",
+SW_STATIC_REGISTRATION( propertyNameSource, ::sw::PropertyNameSource, ::sw::PropertyNameSourceAutoRegister, SortingLayer, "SortingLayer", "sorting layers (*.render2d.xml)",
                         "it draws in 'Default'", ::sw::PropertyNameEmpty::Error, &::sw::SortingLayerNameSourcesInternal::collectNames );

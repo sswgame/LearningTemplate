@@ -8,7 +8,6 @@
 #include "Engine/World/Scene/Scene.h"
 #include "Engine/World/Scene/SceneDocument.h"
 #include "Engine/World/Scene/SceneStreamingSubsystem.h"
-#include "Engine/Data/Serialization/Layout/ReplicatedLayout.h"
 
 #include "Game/Framework/Kits/Feature/Network/NetMMO/MMOReplicator.h"
 
@@ -42,7 +41,7 @@ namespace
 
 namespace
 {
-    struct NetMMOStreamingTestInternal
+    struct MMOReplicatorStreamingTestInternal
     {
         static constexpr Duration kTimeoutSeconds = Duration::fromSeconds( 5 );
         static constexpr float32  kTickStep       = 1.0f / 20.0f;
@@ -79,52 +78,48 @@ namespace
             return settings;
         }
 
-        /** @brief 새로 보임 하나(복제 객체 하나)를 씁니다 — 머리는 보내는 쪽과 같은 칸 선언(`MMONetObjectEnterHeader`)이다. */
-        static vector<uint8> writeEnter( uint32 tick, uint32 netObjectID, uint64 staticID, const float3& position )
+        /** @brief 메시지 하나를 종류 바이트부터 씁니다(월드 세대 0). */
+        template <typename TMessage>
+        static vector<uint8> writeMessage( const typename TMessage::Body& body )
         {
             BitWriter writer;
-            writer.writeBits( NetMMOMessage::kEnter, 8 );
+            writer.writeBits( NetMMOMessage::Table::getKindOf<TMessage>(), 8 );
             writer.writeBits( 0, 8 ); // 월드 세대
-            writer.writeVarUint( tick );
-            writer.writeBool( true );
-            MMONetObjectEnterHeader header;
-            header._header._netObjectID = netObjectID;
-            header._header._position    = position;
-            header._typeID              = test::kMMOAvatarType.getValue();
-            header._staticID            = staticID;
-            const bool bWritten         = ReplicatedLayout::writeFull( header, writer );
-            SW_EXPECT_TRUE( bWritten );
-            writer.writeVarUint( 0u ); // 상태 길이
-            writer.writeBool( false );
+            SW_EXPECT_TRUE( TMessage::writeBody( body, writer ) );
             return writer.getBytes();
         }
 
-        /** @brief 갱신 하나(복제 객체 하나)를 씁니다 — 머리는 `MMONetObjectUpdateHeader` 다. */
+        /** @brief 새로 보임 하나(복제 객체 하나)입니다. */
+        static vector<uint8> writeEnter( uint32 tick, uint32 netObjectID, uint64 staticID, const float3& position )
+        {
+            MMONetObjectEnterEntry entry;
+            entry._update._netObjectID = netObjectID;
+            entry._update._position    = position;
+            entry._typeID              = test::kMMOAvatarType.getValue();
+            entry._staticID            = staticID;
+            MMOEnterBody body;
+            body._tick = tick;
+            body._listNetObject.push_back( entry );
+            return writeMessage<NetMMOMessage::Enter>( body );
+        }
+
+        /** @brief 갱신 하나(복제 객체 하나)입니다. */
         static vector<uint8> writeUpdate( uint32 tick, uint32 netObjectID, const float3& position )
         {
-            BitWriter writer;
-            writer.writeBits( NetMMOMessage::kUpdate, 8 );
-            writer.writeBits( 0, 8 ); // 월드 세대
-            writer.writeVarUint( tick );
-            writer.writeBool( true );
-            MMONetObjectUpdateHeader header;
-            header._netObjectID = netObjectID;
-            header._position    = position;
-            const bool bWritten = ReplicatedLayout::writeFull( header, writer );
-            SW_EXPECT_TRUE( bWritten );
-            writer.writeVarUint( 0u ); // 상태 길이
-            writer.writeBool( false );
-            return writer.getBytes();
+            MMONetObjectUpdateEntry entry;
+            entry._netObjectID = netObjectID;
+            entry._position    = position;
+            MMOUpdateBody body;
+            body._tick = tick;
+            body._listNetObject.push_back( entry );
+            return writeMessage<NetMMOMessage::Update>( body );
         }
 
         static vector<uint8> writeLeave( uint32 netObjectID )
         {
-            BitWriter writer;
-            writer.writeBits( NetMMOMessage::kLeave, 8 );
-            writer.writeBits( 0, 8 ); // 월드 세대
-            writer.writeVarUint( 1u );
-            writer.writeVarUint( netObjectID );
-            return writer.getBytes();
+            MMOLeaveBody body;
+            body._listNetObjectID.push_back( netObjectID );
+            return writeMessage<NetMMOMessage::Leave>( body );
         }
 
         static int32 countEvents( const vector<MMOClientEvent>& listEvent, MMOClientEvent::Kind kind, uint32 netObjectID )
@@ -158,7 +153,7 @@ namespace
             return count;
         }
     };
-    using Internal = NetMMOStreamingTestInternal;
+    using Internal = MMOReplicatorStreamingTestInternal;
 } // namespace
 
 /** @brief [NetMMOStreamingTest] 셀이 오르지 않은 자리의 새로 보임은 보류되고, 보류 중 갱신은 틱 규칙대로 들었다가 셀이 오르면 마지막 상태로 한 번 보인다 */
@@ -433,7 +428,7 @@ namespace
                 name.appendFormat( "Crate%#", x );
                 sw::StringBuilder<sw::constant::buffer::kMax32> position;
                 position.appendFormat( "%#,0,10", x * 20 + 10 );
-                cell._listSceneObjectNode.push_back( sw::test::SceneTestNode::make( static_cast<uint64>( x ) + 1, name.view(), position.view() ) );
+                cell._listGameObjectNode.push_back( sw::test::SceneTestNode::make( static_cast<uint64>( x ) + 1, name.view(), position.view() ) );
                 doc._listStreamingCell.push_back( std::move( cell ) );
             }
             return doc;
@@ -536,10 +531,10 @@ namespace
                     _server.setNetObject( avatar );
                 }
                 syncStaticNetObjects();
-                _server.update( NetMMOStreamingTestInternal::kTickStep );
+                _server.update( MMOReplicatorStreamingTestInternal::kTickStep );
                 _server.feedStreamingSources( getStreaming( _serverScene ) );
                 getStreaming( _serverScene ).update( GameSeconds{ 0.0f } );
-                _cluster.step( NetMMOStreamingTestInternal::kTickStep );
+                _cluster.step( MMOReplicatorStreamingTestInternal::kTickStep );
                 for ( int32 index = 0; index < kClientCount; ++index )
                 {
                     while ( _cluster.getClient( index ).receiveMessage( connectionID, channel, buffer ) )
@@ -554,7 +549,7 @@ namespace
                         SW_EXPECT_TRUE( clientStreaming.setExternalSources( span<const StreamingSource>( &clientSource, 1 ) ) );
                         clientStreaming.update( GameSeconds{ 0.0f } );
                     }
-                    _arrView[index].update( NetMMOStreamingTestInternal::kTickStep );
+                    _arrView[index].update( MMOReplicatorStreamingTestInternal::kTickStep );
                     _arrView[index].pollEvents( _arrListEvent[index] );
                 }
             }
@@ -584,8 +579,8 @@ SW_TEST_CASE( NetMMOStreamingTest, TwoClientsAcrossCellsReplicateOnlyRelevantWit
     SW_REQUIRE_TRUE( rig.initialize() );
     const MMOSceneClientWorld worldA( rig._clientSceneA );
     const MMOSceneClientWorld worldB( rig._clientSceneB );
-    SW_REQUIRE_TRUE( rig._arrView[0].setWorld( worldA, NetMMOStreamingTestInternal::makeViewConfig() ) );
-    SW_REQUIRE_TRUE( rig._arrView[1].setWorld( worldB, NetMMOStreamingTestInternal::makeViewConfig() ) );
+    SW_REQUIRE_TRUE( rig._arrView[0].setWorld( worldA, MMOReplicatorStreamingTestInternal::makeViewConfig() ) );
+    SW_REQUIRE_TRUE( rig._arrView[1].setWorld( worldB, MMOReplicatorStreamingTestInternal::makeViewConfig() ) );
 
     // 1) A 는 셀 0(x 5), B 는 셀 7(x 150). B 의 클라이언트 씬은 아직 스트리밍하지 않는다(셀이 늦게 오른다).
     rig._arrClientStreams[1] = false;
@@ -598,10 +593,10 @@ SW_TEST_CASE( NetMMOStreamingTest, TwoClientsAcrossCellsReplicateOnlyRelevantWit
     SW_EXPECT_TRUE( rig._arrView[0].findNetObject( Rig::kAvatarB ) == nullptr ); // 다른 셀 — 보이지 않는다
     const MMONetObject* pCrate0 = rig._arrView[0].findNetObject( Rig::kStaticBase + 1 );
     SW_REQUIRE_TRUE( pCrate0 != nullptr );
-    SW_EXPECT_EQUAL( 1, NetMMOStreamingTestInternal::countEvents( rig._arrListEvent[0], MMOClientEvent::Kind::Bound, Rig::kStaticBase + 1 ) );
+    SW_EXPECT_EQUAL( 1, MMOReplicatorStreamingTestInternal::countEvents( rig._arrListEvent[0], MMOClientEvent::Kind::Bound, Rig::kStaticBase + 1 ) );
     // 묶인 것은 클라이언트 A 씬이 셀 0 에서 지은 그 상자다(새 오브젝트가 아니다).
     SW_EXPECT_TRUE( worldA.findStaticObject( 1 ) != 0 );
-    SW_EXPECT_EQUAL( worldA.findStaticObject( 1 ), NetMMOStreamingTestInternal::findBoundObject( rig._arrListEvent[0], Rig::kStaticBase + 1 ) );
+    SW_EXPECT_EQUAL( worldA.findStaticObject( 1 ), MMOReplicatorStreamingTestInternal::findBoundObject( rig._arrListEvent[0], Rig::kStaticBase + 1 ) );
     // B 는 셀 7 이 오르지 않아 자기 아바타 · 셀 7 상자를 보류 중이다.
     SW_EXPECT_EQUAL( 0, rig._arrView[1].getNetObjectCount() );
     SW_EXPECT_EQUAL( 2, getHeldNetObjectCount( rig._arrView[1] ) );
@@ -612,8 +607,8 @@ SW_TEST_CASE( NetMMOStreamingTest, TwoClientsAcrossCellsReplicateOnlyRelevantWit
     SW_EXPECT_EQUAL( 0, getHeldNetObjectCount( rig._arrView[1] ) );
     SW_EXPECT_TRUE( rig._arrView[1].findNetObject( Rig::kAvatarB ) != nullptr );
     SW_EXPECT_TRUE( rig._arrView[1].findNetObject( Rig::kAvatarA ) == nullptr );
-    SW_EXPECT_EQUAL( 1, NetMMOStreamingTestInternal::countEvents( rig._arrListEvent[1], MMOClientEvent::Kind::Entered, Rig::kAvatarB ) );
-    SW_EXPECT_EQUAL( 1, NetMMOStreamingTestInternal::countEvents( rig._arrListEvent[1], MMOClientEvent::Kind::Bound, Rig::kStaticBase + 8 ) );
+    SW_EXPECT_EQUAL( 1, MMOReplicatorStreamingTestInternal::countEvents( rig._arrListEvent[1], MMOClientEvent::Kind::Entered, Rig::kAvatarB ) );
+    SW_EXPECT_EQUAL( 1, MMOReplicatorStreamingTestInternal::countEvents( rig._arrListEvent[1], MMOClientEvent::Kind::Bound, Rig::kStaticBase + 8 ) );
 
     // 3) B 가 경계를 넘어 A 곁(x 14, 셀 0)으로 온다. 서버 셀은 A · B 둘레 합집합(셀 0 · 1)로 줄고, 셀 7 상자는 풀린다.
     rig._arrAvatar[1] = float3{ 14.0f, 0.0f, 10.0f };
@@ -622,17 +617,17 @@ SW_TEST_CASE( NetMMOStreamingTest, TwoClientsAcrossCellsReplicateOnlyRelevantWit
     SW_EXPECT_TRUE( rig._arrView[0].findNetObject( Rig::kAvatarB ) != nullptr );
     SW_EXPECT_TRUE( rig._arrView[1].findNetObject( Rig::kAvatarA ) != nullptr );
     SW_EXPECT_TRUE( rig._arrView[1].findNetObject( Rig::kStaticBase + 8 ) == nullptr );
-    SW_EXPECT_EQUAL( 1, NetMMOStreamingTestInternal::countEvents( rig._arrListEvent[1], MMOClientEvent::Kind::Unbound, Rig::kStaticBase + 8 ) );
-    SW_EXPECT_EQUAL( 1, NetMMOStreamingTestInternal::countEvents( rig._arrListEvent[1], MMOClientEvent::Kind::Bound, Rig::kStaticBase + 1 ) );
-    SW_EXPECT_EQUAL( worldB.findStaticObject( 1 ), NetMMOStreamingTestInternal::findBoundObject( rig._arrListEvent[1], Rig::kStaticBase + 1 ) );
+    SW_EXPECT_EQUAL( 1, MMOReplicatorStreamingTestInternal::countEvents( rig._arrListEvent[1], MMOClientEvent::Kind::Unbound, Rig::kStaticBase + 8 ) );
+    SW_EXPECT_EQUAL( 1, MMOReplicatorStreamingTestInternal::countEvents( rig._arrListEvent[1], MMOClientEvent::Kind::Bound, Rig::kStaticBase + 1 ) );
+    SW_EXPECT_EQUAL( worldB.findStaticObject( 1 ), MMOReplicatorStreamingTestInternal::findBoundObject( rig._arrListEvent[1], Rig::kStaticBase + 1 ) );
     // 중복 스폰 0: 상자는 어느 클라이언트에서도 Entered 가 아니고, A 의 셀 0 상자는 B 가 와도 다시 묶이지 않으며, 아바타는 한 번씩만 들어왔다.
     for ( int32 index = 0; index < Rig::kClientCount; ++index )
     {
         SW_EXPECT_EQUAL( 0, rig.countStaticSpawns( index ) );
-        SW_EXPECT_EQUAL( 1, NetMMOStreamingTestInternal::countEvents( rig._arrListEvent[index], MMOClientEvent::Kind::Entered, Rig::kAvatarA ) );
-        SW_EXPECT_EQUAL( 1, NetMMOStreamingTestInternal::countEvents( rig._arrListEvent[index], MMOClientEvent::Kind::Entered, Rig::kAvatarB ) );
+        SW_EXPECT_EQUAL( 1, MMOReplicatorStreamingTestInternal::countEvents( rig._arrListEvent[index], MMOClientEvent::Kind::Entered, Rig::kAvatarA ) );
+        SW_EXPECT_EQUAL( 1, MMOReplicatorStreamingTestInternal::countEvents( rig._arrListEvent[index], MMOClientEvent::Kind::Entered, Rig::kAvatarB ) );
     }
-    SW_EXPECT_EQUAL( 1, NetMMOStreamingTestInternal::countEvents( rig._arrListEvent[0], MMOClientEvent::Kind::Bound, Rig::kStaticBase + 1 ) );
+    SW_EXPECT_EQUAL( 1, MMOReplicatorStreamingTestInternal::countEvents( rig._arrListEvent[0], MMOClientEvent::Kind::Bound, Rig::kStaticBase + 1 ) );
 }
 
 SW_TEST_FILE_END()

@@ -16,7 +16,7 @@
 #include "Engine/Base/EngineThreadAccess.h"
 #include "Engine/Data/Content/AssetID.h"
 #include "Engine/Data/Content/AssetIO.h"
-#include "Engine/Data/Content/AssetTypeRegistrar.h"
+#include "Engine/Data/Content/AssetTypeAutoRegister.h"
 #include "Engine/Data/Content/AssetTypeRegistry.h"
 #include "Engine/Data/Serialization/XML/ReflectedXMLFile.h"
 #include "Engine/Diagnostics/Profiling/FrameProfilerSubsystem.h"
@@ -63,7 +63,7 @@ namespace sw
             }
 
             /** @brief @p source 의 정점 · 인덱스 · 구간을 옮긴 새 메시입니다(이미 검사한 원본이라 결과는 본다). */
-            static shared_ptr<Mesh> copyGeometry( const Mesh& source )
+            static shared_ptr<Mesh> createGeometryCopy( const Mesh& source )
             {
                 shared_ptr<Mesh> mesh = Mesh::create( MeshCPUAccess::Keep );
                 (void)mesh->setGeometryWithTangents( vector<MeshVertex>( source.getCPUView().getVertices() ), vector<uint32>( source.getIndices() ) );
@@ -72,10 +72,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     bool AnimationCrowdSettings::loadFromDetachedText( string_view xml, string_view sourceLabel )
     {
         return ReflectedXMLFile::loadDescFromDetachedText( xml, sourceLabel, *this );
@@ -108,6 +105,7 @@ namespace sw
         , _memberCount{ 0 }
         , _visibleMemberCount{ 0 }
         , _referenceCount{ 0 }
+        , _poseRevision{ 0 }
     {
         // 오류는 함수가 남겼고 있는 본은 재생한다.
         (void)_clip->makeTrackToBoneMap( *_skeleton, _listTrackToBone );
@@ -154,6 +152,7 @@ namespace sw
             Pose::blend( _localPose, _nextPose, _blendAlpha, _localPose );
         }
         _localPose.computeModelSpace( _skeleton->getParentIndices(), _listModelSpace );
+        ++_poseRevision;
         refreshSkinPalette();
     }
 
@@ -284,7 +283,7 @@ namespace sw
         outbCreated      = found == _mapBucket.end();
         if ( outbCreated == false )
             return found->second;
-        // 묶음은 원본 메시를 그린다 — 결과는 묶음의 스킨 칸 하나라 사본이 필요 없다(AnimationSkinSlot).
+        // 묶음은 원본 메시를 그린다 — 결과는 묶음의 스킨 칸 하나라 사본이 필요 없다(AnimationSkinAllocation).
         unique_ptr<AnimationCrowdBucket> bucket = sw::make_unique<AnimationCrowdBucket>( key, skeleton, clip, nextClip, sourceMesh );
         bucket->_variationSpan                  = static_cast<float64>( clip->getPlayLength() ) / static_cast<float64>( MathUtil::max( _settings._variationsPerClip, 1u ) );
         bucket->_idleStartTime                  = _clock;
@@ -399,10 +398,10 @@ namespace sw
         bake._bAnchorRootMotion   = key._bAnchorRootMotion;
         bake._animation           = make_shared<MeshVertexAnimation>();
         // 원본에서 이미 검사한 정점 · 인덱스 · 스킨이다. 정점 순서가 원본과 같아 VAT 표(정점 번호)와 구간(인덱스 범위)도 그대로다.
-        bake._skinMesh = AnimationCrowdInternal::copyGeometry( *sourceMesh );
+        bake._skinMesh = AnimationCrowdInternal::createGeometryCopy( *sourceMesh );
         (void)bake._skinMesh->setSkin( sourceMesh->getSkinVertices(), sourceMesh->getSkinBinding() );
         // 결정적 실행은 이번 프레임에 끝낸다 — 언제 넘어가느냐가 워커 도착에 달리지 않게. 작업 풀이 없으면(테스트 · 도구) 지금 한다.
-        const bool bRunNow = engine::isEveryEngineSubsystemBound() == false || engine::getRunPolicy().shouldFinishAssetJobsEachFrame();
+        const bool bRunNow = engine::isEveryEngineSubsystemBound() == false || DeterministicRunUtil::getRunPolicy().shouldFinishAssetJobsEachFrame();
         if ( bRunNow )
         {
             bake.run();
@@ -411,7 +410,7 @@ namespace sw
         }
         TaskSubsystem& taskManager = engine::getSubsystem<TaskSubsystem>();
         bake._task                 = taskManager.emplaceTask( "VertexAnimationBake", SW_DELEGATE_METHOD( TaskDelegate, &VertexAnimationBake::run, &bake ) );
-        taskManager.addToStage( _vertexAnimationStage, bake._task, "VertexAnimationBake" );
+        taskManager.addToTaskGroup( _vertexAnimationStage, bake._task, "VertexAnimationBake" );
         bake._task.submit();
         return nullptr;
     }
@@ -425,7 +424,7 @@ namespace sw
             SW_LOG_WARNING_ID( "AnimationCrowd.VertexAnimationUnavailable", "Vertex animation for clip '%#' could not be made - distant units keep the shared pose", inoutEntry._clip->getName().c_str() );
             return;
         }
-        inoutEntry._mesh = AnimationCrowdInternal::copyGeometry( *bake->_skinMesh );
+        inoutEntry._mesh = AnimationCrowdInternal::createGeometryCopy( *bake->_skinMesh );
         inoutEntry._mesh->setVertexAnimation( std::move( bake->_animation ) );
         SW_LOG_INFO_ID( "AnimationCrowd.VertexAnimationReadyFrames", "Vertex animation '%#' ready (%# frames x %# vertices)", inoutEntry._clip->getName().c_str(),
                         inoutEntry._mesh->findVertexAnimation()->_frameCount, inoutEntry._mesh->getVertexCount() );
@@ -434,7 +433,7 @@ namespace sw
     void AnimationCrowd::waitForVertexAnimations()
     {
         if ( engine::isEveryEngineSubsystemBound() )
-            engine::getSubsystem<TaskSubsystem>().waitStage( _vertexAnimationStage, "AnimationCrowd::waitForVertexAnimations" );
+            engine::getSubsystem<TaskSubsystem>().waitTaskGroup( _vertexAnimationStage, "AnimationCrowd::waitForVertexAnimations" );
     }
 
     void AnimationCrowd::clear()
@@ -448,5 +447,5 @@ namespace sw
     }
 
     /** @brief 군중 공유 표 데이터 파일 종류입니다(스키마 테스트와 카탈로그 편집기가 이 줄로 파일을 읽는다). */
-    SW_ASSET_TYPE( AnimationCrowd, AssetTypeDef::makeDataFile( "animationcrowd", AssetPathRule{ {}, {}, "/animation/animation_crowd.xml" }, AssetTypeLoader::of<AnimationCrowdSettings>() ) );
+    SW_ASSET_TYPE( AnimationCrowd, AssetTypeDesc::makeDataFile( "animationcrowd", AssetPathRule{ {}, {}, "/animation/animation_crowd.xml" }, AssetTypeLoader::of<AnimationCrowdSettings>() ) );
 } // namespace sw

@@ -50,26 +50,16 @@ namespace sw
         PROPERTY( MaxCount = LoginConstant::kMaxDisplayNameSize )
         string _displayName{};
     };
-} // namespace sw
 
-namespace sw
-{
     class OnlineServiceHost;
     class ServerBusMessage;
 
-} // namespace sw
-
-namespace sw
-{
     /** @brief 접속 상태의 서버 버스 주제입니다. 내보내는 클래스의 정적 멤버로 두지 않습니다(지연 로드 모듈은 데이터를 가져올 수 없습니다). */
     struct CacheAccountPresenceBus
     {
         static constexpr ServerBusTopicFamily<OnlinePushRelay> kPushTopic{ "push." }; ///< 뒤에 서버 16진. 그 서버에 접속한 계정에게 가는 알림 중계이다
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class CacheAccountPresence
      * @brief 접속 상태를 관리합니다. 호스트 틱 스레드에서 씁니다.

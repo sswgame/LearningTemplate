@@ -1,6 +1,6 @@
 /**
  * @file ControlGroup.h
- * @brief 리눅스 컨트롤 그룹(cgroup v2 · v1)이 이 프로세스에 건 메모리 한도와 CPU 몫을 읽습니다. 사양 조사(`HardwareDetectionResult::probe`)와 워커 수(`Process::getUsableProcessorCount`)가 씁니다.
+ * @brief 리눅스 컨트롤 그룹(cgroup v2 · v1)이 이 프로세스에 건 메모리 한도와 CPU 몫을 읽습니다. 사양 조사(`HardwareDetectionResult::detect`)와 워커 수(`Process::getUsableProcessorCount`)가 씁니다.
  * @details 컨테이너(도커 `--memory` · `--cpus`)와 Android 앱 프로세스는 기계 전체보다 작은 한도 안에서 돈다. `sysconf( _SC_PHYS_PAGES )` · 친화도 마스크는 그 한도를 보지 못한다.
  *          JVM(`UseContainerSupport`) · .NET 이 같은 파일을 같은 차례로 읽는다. 판정(`find*`)은 파일 읽기를 함수로 받아 플랫폼과 무관하고 단위 테스트가 가짜 파일로 부른다.
  *          디스크를 읽는 쪽(`read*`)은 리눅스 · Android 에만 있고, 플랫폼과 무관한 입구는 `Process::readMemoryLimit` · `getUsableProcessorCount` 다.

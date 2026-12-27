@@ -20,7 +20,7 @@ namespace sw
         static constexpr AssetSuffix kArrAssetSuffix[] = {
             { ".reftarget.xml", AssetSuffixRole::Plain }
         };
-        static constexpr AssetTypeDef kAssetType{ "AssetRefSampleTarget", kArrAssetSuffix, 1, {}, 0, {} };
+        static constexpr AssetTypeDesc kAssetType{ "AssetRefSampleTarget", kArrAssetSuffix, 1, {}, 0, {} };
     };
 
     /** @brief 파일 말고 내장 이름도 받는 대상 종류입니다(메시의 `Cube` 와 같은 모양). */
@@ -30,7 +30,7 @@ namespace sw
             { ".refshape", AssetSuffixRole::Plain }
         };
         static constexpr string_view  kArrBuiltinName[] = { "Box", "Ball" };
-        static constexpr AssetTypeDef kAssetType        = AssetTypeDef{ "AssetRefSampleBuiltinTarget", kArrAssetSuffix, 1, {}, 0, {} }.withBuiltinNames( kArrBuiltinName );
+        static constexpr AssetTypeDesc kAssetType        = AssetTypeDesc{ "AssetRefSampleBuiltinTarget", kArrAssetSuffix, 1, {}, 0, {} }.withBuiltinNames( kArrBuiltinName );
     };
 
     /** @brief 파일 말고 실행 중에 만드는 자원의 경로도 받는 대상 종류입니다(텍스처의 `rendertarget/` 과 같은 모양). */
@@ -39,13 +39,13 @@ namespace sw
         static constexpr AssetSuffix kArrAssetSuffix[] = {
             { ".reftexture", AssetSuffixRole::Plain }
         };
-        static constexpr AssetTypeDef kAssetType = AssetTypeDef{ "AssetRefSampleRuntimeTarget", kArrAssetSuffix, 1, {}, 0, {} }.withRuntimePath( AssetPathRule{ "refruntime/", {}, {} } );
+        static constexpr AssetTypeDesc kAssetType = AssetTypeDesc{ "AssetRefSampleRuntimeTarget", kArrAssetSuffix, 1, {}, 0, {} }.withRuntimePath( AssetPathRule{ "refruntime/", {}, {} } );
     };
 
     /** @brief 접미사 없이 경로 규칙으로 가르는 종류입니다(엔진 설정 `ui_scale.xml` 과 같은 모양 — 게임 팩 카탈로그는 팩 매니페스트가 선언한다). */
     struct AssetRefSampleCatalog
     {
-        static constexpr AssetTypeDef kAssetType = AssetTypeDef::makeDataFile( "AssetRefSampleCatalog", AssetPathRule{ "game/", {}, "/data/refsample.xml" }, {} );
+        static constexpr AssetTypeDesc kAssetType = AssetTypeDesc::makeDataFile( "AssetRefSampleCatalog", AssetPathRule{ "game/", {}, "/data/refsample.xml" }, {} );
     };
 
     REFLECT()

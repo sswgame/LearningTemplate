@@ -27,10 +27,6 @@ namespace sw
     class ValidationContext;
     class XMLNode;
 
-} // namespace sw
-
-namespace sw
-{
     /** @brief 비즘이 받는 자음 단서입니다. 모음 비즘과 단서 없는 비즘은 `None` 입니다. */
     ENUM()
     enum class LipSyncConsonant : uint8
@@ -39,10 +35,7 @@ namespace sw
         Plosive,   ///< 파열음 — 무음 프레임 뒤 10 ms 창 에너지가 `_plosiveOnsetRatio` 배 넘게 오르고 그 창이 잡음(영교차 `_fricativeZeroCrossingHz` 이상)인 터짐(입술을 닫는 PP).
         Fricative, ///< 마찰음 — 영교차가 `_fricativeZeroCrossingHz` 이상인 잡음(SS · FF).
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @struct LipSyncViseme
      * @brief 분석이 고르는 비즘 하나와 그 대역 형태(저, 중, 고 에너지 비율)입니다.
@@ -63,10 +56,7 @@ namespace sw
 
         bool isVowel() const { return _formantHz._x > 0.0f && _formantHz._y > 0.0f; }
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @struct LipSyncSettings
      * @brief 분석 표(데이터, `engine/animation/lip_sync.xml`)입니다. 첫 비즘은 무음(sil)으로 씁니다.
@@ -80,7 +70,7 @@ namespace sw
         friend struct AssetTypeLoader;
 
         /** @brief 이 데이터 종류입니다(등록은 `VisemeTrack.cpp` 의 공유 캐시 줄이 로더를 더한다). 공유 캐시의 종류 이름이 이 정의의 이름이다. */
-        static constexpr AssetTypeDef kAssetType = AssetTypeDef::makeDataFile( "lipsync", AssetPathRule{ {}, {}, "/animation/lip_sync.xml" }, {} );
+        static constexpr AssetTypeDesc kAssetType = AssetTypeDesc::makeDataFile( "lipsync", AssetPathRule{ {}, {}, "/animation/lip_sync.xml" }, {} );
 
         PROPERTY( Tooltip = "Visemes the analysis picks from (at least two; the first one is silence)" )
         vector<LipSyncViseme> _listViseme;
@@ -128,22 +118,29 @@ namespace sw
      * @details 얼굴 컴포넌트마다 엔진 기본 표를 다시 읽지 않는다(첫 말하기에서 받는다). 오프라인 임포트(`LipSyncImporter`)도 같은 한 벌을 읽는다.
      */
     SW_DECLARE_SHARED_ASSET_CACHE( SW_API_EXTERN_TEMPLATE, LipSyncSettings );
-} // namespace sw
 
-namespace sw
-{
-    /** @brief 비즘 트랙 파일 루트의 모양입니다. 받는 속성 · 자식 원소를 칸으로 선언한다 — 값은 `VisemeTrack::parse` 가 손으로 읽는다(프레임 줄은 가중치 목록 글이다). */
+    /** @brief 비즘 트랙 파일의 `<Frame>` 한 줄입니다. 칸이 하나라 원소의 글이 그 칸이다(`<Frame>가중치,가중치,…</Frame>`). */
     REFLECT()
-    struct SW_API VisemeTrackFileShape
+    struct SW_API VisemeTrackFrame
     {
         REFLECT_BODY();
 
-        PROPERTY( HandRead, ExternalKey = "_frameRate" )
+        PROPERTY( Required )
+        vector<float32> _listWeight{};
+    };
+
+    /** @brief 비즘 트랙 파일 루트입니다. */
+    REFLECT()
+    struct SW_API VisemeTrackRootParams
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Required, ExternalKey = "_frameRate" )
         float32 _frameRate{ 0.0f };
-        PROPERTY( HandRead, ExternalKey = "_listViseme" )
+        PROPERTY( ChildElement, Required, ExternalKey = "_listViseme" )
         vector<hashed_string> _listViseme{};
-        PROPERTY( HandRead, ExternalKey = "_listFrame" )
-        vector<string> _listFrame{};
+        PROPERTY( ChildElement, Required, ItemElement = "Frame", ExternalKey = "_listFrame" )
+        vector<VisemeTrackFrame> _listFrame{};
     };
 
     /**
@@ -160,7 +157,7 @@ namespace sw
             { kExtension, AssetSuffixRole::Plain },
         };
         /** @brief 이 에셋 종류입니다(등록은 `VisemeTrack.cpp` 의 `SW_ASSET_TYPE`). */
-        static constexpr AssetTypeDef kAssetType{ "VisemeTrack", kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} };
+        static constexpr AssetTypeDesc kAssetType{ "VisemeTrack", kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} };
 
         vector<hashed_string> _listViseme;
         vector<float32>       _listWeight; ///< 프레임 우선(`[frame * visemeCount + viseme]`)

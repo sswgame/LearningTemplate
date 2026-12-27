@@ -10,7 +10,7 @@
 #include "Dev/Engine/Diagnostics/Automation/AutomationWatchRegistration.h"
 
 #include "Editor/Common/GUI/EditorChrome.h"
-#include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"
+#include "Editor/Common/GUI/Panel/EditorPanelCollectionSubsystem.h"
 #include "Editor/Common/GUI/Panel/EditorPanelWatch.h"
 #include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
 #include "Editor/Common/Input/EditorAutomationInput.h"
@@ -42,18 +42,17 @@ namespace sw::editor
             /** @brief 감시 값 `Editor.PairedAnimationRoleCount` — 연 파일의 역할 수입니다(창이 닫혔거나 파일을 읽지 못했으면 실패). */
             [[nodiscard]] static bool readRoleCount( const GameObjectManager* /*pManager*/, float64& outValue )
             {
-                const PairedAnimationPanel* pPanel = EditorPanelWatch::findPanel<PairedAnimationPanel>();
-                if ( pPanel == nullptr || pPanel->getModel().getContent()._listRole.empty() ) // 읽은 파일은 역할이 하나 이상이다(PairedAnimationDef 검사)
-                    return false;
-                outValue = static_cast<float64>( pPanel->getModel().getContent()._listRole.size() );
-                return true;
+                return EditorPanelWatch::readPanel<PairedAnimationPanel>( [&outValue]( const PairedAnimationPanel& panel )
+                {
+                    if ( panel.getModel().getContent()._listRole.empty() ) // 읽은 파일은 역할이 하나 이상이다(PairedAnimationDef 검사)
+                        return false;
+                    outValue = static_cast<float64>( panel.getModel().getContent()._listRole.size() );
+                    return true;
+                } );
             }
         };
     } // namespace
-} // namespace sw::editor
 
-namespace sw::editor
-{
     SW_EDITOR_PANEL( PairedAnimationPanel, PairedAnimationPanel::kPanelID, EditorPanelCategory::Custom, Extension );
     SW_AUTOMATION_WATCH( editorPairedAnimationRoleCount, "Editor.PairedAnimationRoleCount", "Roles in the paired animation file the Paired Animation panel has open (fails while the panel is closed or has no file)",
                          &PairedAnimationPanelInternal::readRoleCount, Simulation );
@@ -96,8 +95,8 @@ namespace sw::editor
             const PairedAnimationContentDef&       content    = _panel._model.getContent();
             const PairedAnimationRoleDef&          role       = content._listRole[static_cast<size_t>( row )];
             const float32                          begin      = role._bAnchor ? 0.0f : role._startSeconds;
-            const vector<PairedAnimationRoleSlot>& slots      = _panel._previewController.editSlots();
-            const Duration                         clipLength = static_cast<size_t>( row ) < slots.size() ? slots[static_cast<size_t>( row )]._clipLength : Duration::zero();
+            const vector<PairedAnimationRoleSlot>& listSlot   = _panel._previewController.getMutableSlots();
+            const Duration                         clipLength = static_cast<size_t>( row ) < listSlot.size() ? listSlot[static_cast<size_t>( row )]._clipLength : Duration::zero();
             const float32                          end        = clipLength > Duration::zero() ? begin + clipLength.toSecondsFloat32() : content._duration.toSecondsFloat32();
             outListSection.emplace_back( static_cast<float64>( begin ), static_cast<float64>( end ), ImGui::GetColorU32( ImGuiCol_Header ), role._clip.c_str(), false );
             for ( size_t notifyIndex = 0; notifyIndex < content._listNotify.size(); ++notifyIndex )
@@ -127,7 +126,7 @@ namespace sw::editor
 
         void recordRowMark( int32 row ) const override
         {
-            EditorAutomationMarks::recordFormat( "pairedanim.track.%#", _panel._model.getContent()._listRole[static_cast<size_t>( row )]._name.c_str() );
+            EditorAutomationTags::recordFormat( "pairedanim.track.%#", _panel._model.getContent()._listRole[static_cast<size_t>( row )]._name.c_str() );
         }
 
         /** @brief 행 @p row 의 @p keyIndex 번째 키(`collectRow` 순서)가 가리키는 알림 번호입니다. */
@@ -165,15 +164,15 @@ namespace sw::editor
 
         if ( getLoadedAssetPath().empty() )
         {
-            EditorWidgets::drawEmptyHint( SW_LOCKEY( "EdPlugin", "OpenAPairedanimXmlToScrubItsRoles" ) );
+            drawEmptyState( SW_LOCKEY( "EdPlugin", "OpenAPairedanimXmlToScrubItsRoles" ) );
             return;
         }
         ImGui::TextDisabled( "%s%s", getLoadedAssetPath().c_str(), _model.isUnsaved() ? "  (modified)" : "" );
         drawHistoryRow();
         drawTimeline();
-        if ( const EditorTreeNodeScope section = EditorWidgets::drawTreeNode( { EditorTreeNodeShape::Header, SW_LOCKEY( "EdPlugin", "Roles" ), EditorTreeNodeFlags::DefaultOpen } ) )
+        if ( const ScopedEditorTreeNode section = EditorWidgets::drawTreeNode( { EditorTreeNodeKind::Header, SW_LOCKEY( "EdPlugin", "Roles" ), EditorTreeNodeFlags::DefaultOpen } ) )
             drawRoleRows();
-        if ( const EditorTreeNodeScope section = EditorWidgets::drawTreeNode( { EditorTreeNodeShape::Header, SW_LOCKEY( "EdPlugin", "SharedNotifies" ), EditorTreeNodeFlags::DefaultOpen } ) )
+        if ( const ScopedEditorTreeNode section = EditorWidgets::drawTreeNode( { EditorTreeNodeKind::Header, SW_LOCKEY( "EdPlugin", "SharedNotifies" ), EditorTreeNodeFlags::DefaultOpen } ) )
             drawNotifyRows();
 
         {
@@ -186,7 +185,7 @@ namespace sw::editor
         const float2 viewSize = computeViewportFillSize();
         drawPreviewViewport( viewSize, _gizmo.hasMouse() );
         _gizmo.draw( *this );
-        EditorAutomationMarks::record( "pairedanim.previewScene" );
+        EditorAutomationTags::record( "pairedanim.previewScene" );
         EditorWidgets::drawPanelStatus( _editError.empty() ? _status.c_str() : _editError.c_str() );
     }
 
@@ -226,7 +225,7 @@ namespace sw::editor
             return result;
         // 역할 수가 바뀌었을 수 있다 — 미리보기 오브젝트를 새로 놓는다(프리팹 경로는 같은 인덱스면 남긴다).
         _previewController.destroySpawned( getPreviewScene() );
-        _previewController.editSlots().resize( _model.getContent()._listRole.size() );
+        _previewController.getMutableSlots().resize( _model.getContent()._listRole.size() );
         _listFiredNotify.clear();
         _previousScrubTime = 0.0f;
         resetDocumentHistory();
@@ -249,9 +248,9 @@ namespace sw::editor
     void PairedAnimationPanel::drawHistoryRow()
     {
         drawUndoRedoButtons( "pairedanim" );
-        if ( EditorWidgets::drawInlineButton( { EditorButtonShape::Text, SW_LOCKEY( "EdPlugin", "Check" ) } ) )
+        if ( EditorWidgets::drawInlineButton( { EditorButtonKind::Text, SW_LOCKEY( "EdPlugin", "Check" ) } ) )
             _status = _model.isValid() ? SW_LOCKEY( "EdPlugin", "PairedAnimRulesPassed" ) : SW_LOCKEY( "EdPlugin", "PairedAnimRulesBroken" );
-        EditorAutomationMarks::record( "pairedanim.check" );
+        EditorAutomationTags::record( "pairedanim.check" );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EdPluginTip", "ReadTheEditedContentWithTheRuntime" ) );
     }
 
@@ -262,7 +261,7 @@ namespace sw::editor
         EditorChrome::setNextItemWidthColumns( 16.0f );
         if ( EditorWidgets::dragFloat( SW_WIDGET_ID( "##Durations" ), &duration, 0.01f, 0.01f, 60.0f, "%.3f" ) )
             reportEdit( _model.setDuration( duration ) );
-        EditorAutomationMarks::record( "pairedanim.duration" );
+        EditorAutomationTags::record( "pairedanim.duration" );
 
         // 공유 시간축의 문지르기는 뷰포트 위 공통 재생 막대가 맡는다(tryGetPreviewTimeline · seekPreviewTimeline).
         // 앞으로 지났으면 울린 알림을 보인다(뒤로 가면 지운다 — 세션은 되감지 않는다).
@@ -278,7 +277,7 @@ namespace sw::editor
             {
                 const PairedAnimationNotifyDef& notify = _model.getContent()._listNotify[notifyIndex];
                 ImGui::SameLine();
-                const EditorStyleScope textColor{
+                const ScopedEditorStyle textColor{
                     { ImGuiCol_Text, SW_THEME_COLOR( "Signal", "Warning" ) }
                 };
                 ImGui::Text( "[%s -> %s]", notify._name.c_str(), notify._role.c_str() );
@@ -307,19 +306,19 @@ namespace sw::editor
     void PairedAnimationPanel::drawRoleRows()
     {
         const vector<PairedAnimationRoleDef>& listRole = _model.getContent()._listRole;
-        _previewController.editSlots().resize( listRole.size() );
+        _previewController.getMutableSlots().resize( listRole.size() );
         for ( uint32 roleIndex = 0; roleIndex < static_cast<uint32>( listRole.size() ); ++roleIndex )
         {
             const PairedAnimationRoleDef&    role    = listRole[roleIndex];
-            const PairedAnimationRolePreview preview = _model.computeRolePreview( roleIndex, _previewController.editSlots()[roleIndex]._clipLength );
-            const utf8*                      pStage  = preview._stage == PairedAnimationRoleStage::Waiting ? "waiting"
-                                                     : preview._stage == PairedAnimationRoleStage::Playing ? "playing"
+            const PairedAnimationRolePreview preview = _model.computeRolePreview( roleIndex, _previewController.getMutableSlots()[roleIndex]._clipLength );
+            const utf8*                      pStage  = preview._phase == PairedAnimationRolePhase::Waiting ? "waiting"
+                                                     : preview._phase == PairedAnimationRolePhase::Playing ? "playing"
                                                                                                            : "exited";
-            const EditorIDScope              idScope( static_cast<int32>( roleIndex ) );
+            const ScopedEditorID             idScope( static_cast<int32>( roleIndex ) );
             ImGui::SeparatorText( role._name.c_str() );
-            ImGui::TextUnformatted( SW_LOCKEYFORMAT( "EdPluginFormat", "ClipS", TextArgumentList().addText( "role", role._bAnchor ? "anchor" : ( role._bRequired ? "required" : "optional" ) ).addText( "clip", role._clip.c_str() ).addText( "stage", pStage ).addDecimal( "clipSeconds", static_cast<float64>( preview._clipTime ), 3 ).addText( "clipLength", _previewController.editSlots()[roleIndex]._clipLength > Duration::zero() ? "known" : "unknown" ) ).c_str() );
+            ImGui::TextUnformatted( SW_LOCKEYFORMAT( "EdPluginFormat", "ClipS", TextArgumentList().addText( "role", role._bAnchor ? "anchor" : ( role._bRequired ? "required" : "optional" ) ).addText( "clip", role._clip.c_str() ).addText( "stage", pStage ).addDecimal( "clipSeconds", static_cast<float64>( preview._clipTime ), 3 ).addText( "clipLength", _previewController.getMutableSlots()[roleIndex]._clipLength > Duration::zero() ? "known" : "unknown" ) ).c_str() );
 
-            PairedAnimationRoleSlot& slot = _previewController.editSlots()[roleIndex];
+            PairedAnimationRoleSlot& slot = _previewController.getMutableSlots()[roleIndex];
             EditorWidth::fill().applyToNextItem();
             StringBuilder<constant::buffer::kMax128> prefabMark;
             prefabMark.appendFormat( "pairedanim.role.%#.prefab", role._name.c_str() );
@@ -355,7 +354,7 @@ namespace sw::editor
                 const bool bYawChanged = EditorWidgets::dragFloat( SW_WIDGET_ID( "##Yawdeg" ), &yawDegrees, 0.5f, -180.0f, 180.0f, "%.1f" );
                 if ( bOffsetChanged || bYawChanged )
                     reportEdit( _model.setRoleOffset( roleIndex, offset, Radians::fromDegrees( yawDegrees ) ) );
-                EditorAutomationMarks::recordFormat( "pairedanim.role.%#.offset", role._name.c_str() );
+                EditorAutomationTags::recordFormat( "pairedanim.role.%#.offset", role._name.c_str() );
                 EditorWidgets::drawTooltip( SW_LOCKEY( "EdPluginTip", "AnchorRelativeRootPositionAndYawAt" ) );
             }
             if ( role._bAnchor == false && role._align == PairedAnimationAlign::Warp )
@@ -376,17 +375,17 @@ namespace sw::editor
         for ( uint32 notifyIndex = 0; notifyIndex < static_cast<uint32>( content._listNotify.size() ); ++notifyIndex )
         {
             const PairedAnimationNotifyDef& notify = content._listNotify[notifyIndex];
-            const EditorIDScope             idScope( static_cast<int32>( notifyIndex ) );
+            const ScopedEditorID            idScope( static_cast<int32>( notifyIndex ) );
             ImGui::Text( "%s", notify._name.c_str() );
             ImGui::SameLine();
             float32 time = notify._time;
             EditorChrome::setNextItemWidthColumns( 27.0f );
             if ( EditorWidgets::dragFloat( SW_WIDGET_ID( "##Time" ), &time, PairedAnimationPanelInternal::kNotifyTimeDrag, 0.0f, content._duration.toSecondsFloat32(), "%.3f s" ) ) // 시간축 위치는 역할 트랙의 키가 맡고 여기는 값 칸이다
                 reportEdit( _model.setNotifyTime( notifyIndex, time ) );
-            EditorAutomationMarks::recordFormat( "pairedanim.notify.%#.time", notify._name.c_str() );
+            EditorAutomationTags::recordFormat( "pairedanim.notify.%#.time", notify._name.c_str() );
             ImGui::SameLine();
             EditorChrome::setNextItemWidthColumns( 19.0f );
-            if ( const EditorMenuScope combo = EditorWidgets::beginCombo( "##Role", notify._role.c_str() ) )
+            if ( const ScopedEditorMenu combo = EditorWidgets::beginCombo( "##Role", notify._role.c_str() ) )
             {
                 for ( const PairedAnimationRoleDef& role : content._listRole )
                 {
@@ -394,7 +393,7 @@ namespace sw::editor
                         reportEdit( _model.setNotifyRole( notifyIndex, role._name ) );
                 }
             }
-            if ( EditorWidgets::drawInlineButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdPlugin", "Remove" ) } ) )
+            if ( EditorWidgets::drawInlineButton( { EditorButtonKind::SmallText, SW_LOCKEY( "EdPlugin", "Remove" ) } ) )
                 removeIndex = notifyIndex;
         }
         if ( removeIndex != constant::invalid_index::kUint32 )
@@ -405,14 +404,14 @@ namespace sw::editor
         ImGui::SameLine();
         const bool bCanAdd = content._listRole.empty() == false;
         {
-            const EditorChromeScope disabledScope = EditorChrome::beginDisabled( bCanAdd == false );
-            if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdPlugin", "AddNotifyAtT" ) } ) )
+            const ScopedEditorChrome disabledScope = EditorChrome::beginDisabled( bCanAdd == false );
+            if ( EditorWidgets::drawButton( { EditorButtonKind::Text, SW_LOCKEY( "EdPlugin", "AddNotifyAtT" ) } ) )
             {
                 // 새 알림은 첫 역할로 받는다 — 역할은 콤보로 바꾼다.
                 reportEdit( _model.addNotify( hashed_string( _newNotifyName.c_str() ), content._listRole[0]._name, _model.getScrubTime() ) );
             }
         }
-        EditorAutomationMarks::record( "pairedanim.addNotify" );
+        EditorAutomationTags::record( "pairedanim.addNotify" );
     }
 
     void PairedAnimationPanel::reportEdit( const expected<void>& result )
@@ -425,7 +424,7 @@ namespace sw::editor
         _editError.clear(); // 미저장은 문서 스택의 판 번호다. 편집이 그 스택에 올라 되돌리면 저장 지점으로 돌아온다
     }
 
-    bool PairedAnimationPanel::findPreviewFrameSphere( float3& outCenter, float32& outRadius ) const
+    bool PairedAnimationPanel::tryGetPreviewFrameSphere( float3& outCenter, float32& outRadius ) const
     {
         outCenter = float3{ 0.0f, 1.0f, 0.5f };
         outRadius = PairedAnimationPanelInternal::kFrameRadius;

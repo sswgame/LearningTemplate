@@ -41,10 +41,7 @@ namespace sw
         bool operator==( const StreamingCellCoord& other ) const { return _x == other._x && _z == other._z; }
         bool operator!=( const StreamingCellCoord& other ) const { return ( *this == other ) == false; }
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @struct StreamingCellBounds
      * @brief 셀 조각이 덮는 XZ 사각형(절대 좌표)입니다 — 셀 사각형에 그 조각 씬 오브젝트의 경계를 더한 것입니다.
@@ -78,10 +75,7 @@ namespace sw
         /** @brief 점이 사각형 안이면 true 입니다(경계 포함). */
         bool contains( const float3& position ) const { return _minX <= position._x && position._x <= _maxX && _minZ <= position._z && position._z <= _maxZ; }
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @struct StreamingCellGridDef
      * @brief 격자 설정입니다(씬의 월드 설정 `SceneSettings::_cellGrid` 로 씬 파일에서 읽습니다). 셀 크기와 로딩 반경의 단위는 월드 단위(미터)입니다.
@@ -96,10 +90,7 @@ namespace sw
         PROPERTY( Min = 0.0, Tooltip = "Cells within this distance of a streaming source are loaded", Units = m )
         float32 _loadingRadius{ 0.0f }; ///< 스트리밍 원점에서 이 거리 안에 닿는 셀을 올린다
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @struct StreamingSource
      * @brief 스트리밍 소스 하나 — 위치와 그 둘레에서 올릴 반경, 읽기 차례입니다(언리얼 World Partition 의 `FWorldPartitionStreamingSource` 자리).
@@ -117,10 +108,7 @@ namespace sw
          */
         [[nodiscard]] bool validate() const;
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @struct StreamingCellObjectRecord
      * @brief 셀을 넘는 참조 검사에 넣는 오브젝트 한 줄입니다.
@@ -132,10 +120,7 @@ namespace sw
         StreamingCellBounds _bounds{};               ///< 그 씬 오브젝트(다른 씬 오브젝트가 아닌 자식까지)의 경계 — 크기가 없으면 빈 경계다
         bool                _bAlwaysLoaded{ false }; ///< 공간 로드를 하지 않는 오브젝트(항상 올라 있다)
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @struct StreamingCellReference
      * @brief 오브젝트 사이의 참조 한 줄입니다(`_fromObjectID` 가 `_toObjectID` 를 가리킨다).
@@ -145,10 +130,7 @@ namespace sw
         uint64 _fromObjectID{ 0 };
         uint64 _toObjectID{ 0 };
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class StreamingCellGrid
      * @brief 셀 크기와 로딩 반경으로 셀을 계산합니다. 상태가 없는 값 타입입니다.

@@ -1,7 +1,7 @@
 /**
  * @file AutomationRunnerParams.h
  * @brief 실행기가 맡는 시나리오 단계(입력 · 변수 · 감시 값 · 로그 · 이미지 · 종료)의 인자 스키마입니다(`AutomationStep::readProperties`).
- * @details 수 비교(`equals` · `near` · `atLeast` · `atMost`)는 어느 속성을 적었는지가 곧 규칙이라 스키마 칸이 아니라 손으로 읽습니다(`AutomationStepArgsUtil::parseNumberComparison`).
+ * @details 이 구조체들이 인자 이름의 정본입니다. 실행기 · 검사 · 시나리오 읽기는 속성 글을 직접 보지 않고 이 칸을 읽습니다.
  *          감시 값 참조(`watch` · `target` · `key`)의 뜻 검사도 등록표를 봐야 해서 단계의 검사 함수가 합니다.
  * @note 실행기 단계만 쓰는 스키마라 배포가 짓지 않는 EngineDev 에 둔다(리플렉션은 `Source/Dev/Engine/CMakeLists.txt` 의 단계가 만든다). 엔진 · 키트가 등록하는 단계의 스키마는 `Dev/Engine/Diagnostics/Automation/AutomationStepParams.h` 다.
  */
@@ -20,14 +20,22 @@
 
 namespace sw
 {
-    /** @brief `Press` · `Release` · `Tap` 의 인자입니다. `hold` 는 `Tap` 에만 씁니다. */
+    /** @brief `Press` · `Release` 의 인자입니다. */
     REFLECT()
-    struct SW_DEV_ENGINE_API AutomationSlotStepParams
+    struct SW_DEV_ENGINE_API AutomationSlotParams
     {
         REFLECT_BODY();
 
         PROPERTY( Required )
         string _slot{};
+    };
+
+    /** @brief `Tap` 의 인자입니다. */
+    REFLECT()
+    struct SW_DEV_ENGINE_API AutomationSlotStepParams : public AutomationSlotParams
+    {
+        REFLECT_BODY();
+
         PROPERTY()
         uint32 _hold{ 1 };
     };
@@ -123,7 +131,7 @@ namespace sw
     };
 
     /**
-     * @brief `Expect` 의 글 칸입니다. 수 비교 속성은 손으로 읽습니다(파일 머리말).
+     * @brief `Expect` 의 칸입니다. 어느 비교를 적었는지가 곧 규칙이라 비교 칸은 모두 `optional` 이다(빈 글도 적은 것이다).
      * @details 값을 읽어 기대와 견주는 단언은 이 단계 하나다(언리얼 Automation Spec 의 `TestEqual( What, Actual, Expected )` — 무엇을 읽을지는 `watch`, 연산은 비교 속성).
      *          전역 변수는 `GlobalVariable.Value`, 활성 씬은 `Scene.ActivePath`, UI 는 `UI.*` 감시 값으로 읽는다.
      */
@@ -133,32 +141,32 @@ namespace sw
         REFLECT_BODY();
 
         PROPERTY( Min = 0 )
-        float32 _tolerance{ 0.0f };
+        optional<float32> _tolerance{};
         PROPERTY()
-        string _is{};
+        optional<string> _is{};
         PROPERTY( Tooltip = "Asset (guid:...) the text value must name - the document of UI.ActiveScreen, the scene of Scene.ActivePath" )
         DataPath _isAsset; ///< 경로 칸이라 참조 검사 · 에셋 옮기기가 따라간다(`is` 에 경로 글을 적으면 옮길 때 낡는다)
         PROPERTY( Tooltip = "Comma-separated texts; the value must be one of them - an enum watch that may settle on any of several enumerators" )
-        string _isOneOf{};
+        optional<string> _isOneOf{};
         PROPERTY()
-        string _sameAs{};
+        optional<string> _sameAs{};
         PROPERTY()
-        string _differsFrom{};
+        optional<string> _differsFrom{};
         PROPERTY( Tooltip = "Remembered number this value must be the negation of (within tolerance) - a mirrored bone's X against the other side's" )
-        string _oppositeOf{};
+        optional<string> _oppositeOf{};
         PROPERTY( Tooltip = "Remembered number (Store as) that increaseBy counts from - the value must be at least that number plus increaseBy" )
-        string _increaseFrom{};
-        // 수 비교 속성은 실패 글에 적힌 글 그대로 실으려고 `AutomationStepArgsUtil::parseNumberComparison` · `matchesIncrease` 가 원문으로 읽는다.
-        PROPERTY( HandRead )
-        string _equals{};
-        PROPERTY( HandRead )
-        string _near{};
-        PROPERTY( HandRead )
-        string _atLeast{};
-        PROPERTY( HandRead )
-        string _atMost{};
-        PROPERTY( HandRead )
-        string _increaseBy{};
+        optional<string> _increaseFrom{};
+        // 수 비교 칸은 글이다 — 실패 글에 적힌 그대로 싣고 float64 로 읽는다(float32 로 읽으면 `equals="0.1"` 이 0.1 과 같지 않다).
+        PROPERTY()
+        optional<string> _equals{};
+        PROPERTY()
+        optional<string> _near{};
+        PROPERTY()
+        optional<string> _atLeast{};
+        PROPERTY()
+        optional<string> _atMost{};
+        PROPERTY()
+        optional<string> _increaseBy{};
     };
 
     /** @brief `WaitUntil` 의 시한 칸(`Expect` 칸에 더해진다)입니다. 셋 중 하나만 적습니다. */
@@ -167,12 +175,12 @@ namespace sw
     {
         REFLECT_BODY();
 
-        PROPERTY()
-        uint32 _timeoutFrames{ 0 };
+        PROPERTY( Min = 0, Max = 2147483647 )
+        optional<uint32> _timeoutFrames{};
         PROPERTY( Min = 0, Units = s )
-        Duration _timeout{};
+        optional<Duration> _timeout{};
         PROPERTY( Min = 0, Units = s )
-        Duration _timeoutWall{};
+        optional<Duration> _timeoutWall{};
     };
 
     /** @brief `ExpectVisited` 의 인자입니다. `is` · `sequence` 중 하나를 적습니다. */
@@ -182,9 +190,9 @@ namespace sw
         REFLECT_BODY();
 
         PROPERTY()
-        string _is{};
+        optional<string> _is{};
         PROPERTY()
-        string _sequence{};
+        optional<string> _sequence{};
         PROPERTY()
         uint32 _since{ 0 };
     };
@@ -255,7 +263,7 @@ namespace sw
         string _golden{};
         PROPERTY()
         string _region{};
-        // 아래 세 상한은 적었을 때만 정책 데이터(`Config/Dev/DevConfig.json:_goldenImage`)의 기본을 덮는다(`AutomationStepArgsUtil::ExpectImageArgs::resolveLimits`).
+        // 아래 세 상한은 적었을 때만 정책 데이터(`Config/Dev/DevConfig.json:_goldenImage`)의 기본을 덮는다(`AutomationStepArgsUtil::ExpectImageParams::resolveLimits`).
         PROPERTY( Min = 0, Max = 1 )
         optional<float32> _tolerance{}; ///< 다른 화소의 비율 상한
         PROPERTY( Min = 0, Max = 1 )
@@ -298,7 +306,7 @@ namespace sw
 
     /**
      * @brief `ExpectExitWithin` 의 인자입니다.
-     * @details `exitCode` 는 엔진이 스스로 끝낼 때 요청한 종료 코드(`QuitRequestSubsystem`, `Config/Engine/ProcessExitCodes.json` 의 수)다 — 장치 분실 정책이 `DeviceLost`(18)로
+     * @details `exitCode` 는 엔진이 스스로 끝낼 때 요청한 종료 코드(`QuitRequestSubsystem`, `Config/Build/ProcessExitCodes.json` 의 수)다 — 장치 분실 정책이 `DeviceLost`(18)로
      *          끝내는지 같은, "정해진 코드로 끝난다" 를 시나리오가 판정한다. 맞으면 시나리오는 통과(0)로 끝난다. 창 닫기로 끝나는 보통의 경우는 0 이다.
      */
     REFLECT()

@@ -13,7 +13,7 @@
 #include "Engine/World/Object/Prefab/PrefabAsset.h"
 
 #include "Game/Framework/Client/View/GameModeViewComponent.h"
-#include "Game/Framework/Client/View/PrefabViewBatch.h"
+#include "Game/Framework/Client/View/PrefabViewPool.h"
 #include "Game/Framework/Kits/Genre/Strategy/SideScrollConquest/Client/ConquestHUDViewModel.h"
 #include "Game/Framework/Kits/Genre/Strategy/SideScrollConquest/Component/ConquestGameModeComponent.h"
 #include "Game/Framework/Kits/Genre/Strategy/SideScrollConquest/ConquestCatalog.h"
@@ -103,11 +103,11 @@ namespace sw
         SRGBColor _enemyColor{};
 
         PROPERTY( Transient )
-        PrefabViewBatch _siteViews;
+        PrefabViewPool _siteViews;
         PROPERTY( Transient )
-        PrefabViewBatch _soldierViews;
+        PrefabViewPool _soldierViews;
         PROPERTY( Transient )
-        PrefabViewBatch _commanderViews;
+        PrefabViewPool _commanderViews;
         PROPERTY( Transient )
         unique_ptr<ConquestHUDViewModel> _hudViewModel; ///< HUD 가 보는 값(이 컴포넌트가 소유하고 HUD 는 빌려 쓴다)
     };
@@ -160,7 +160,7 @@ namespace sw
 
     void ConquestViewComponent::showWorld( GameObjectManager& manager, const ConquestGameModeComponent& director )
     {
-        const ConquestSimulation& world = director.getWorld();
+        const ConquestSimulation& world = director.getSimulation();
         for ( const ConquestSite& site : world.getSites() )
         {
             const ConquestSiteDef& def    = *site._pDef;
@@ -199,7 +199,7 @@ namespace sw
     void ConquestViewComponent::updateHUD( const ConquestGameModeComponent& director )
     {
         (void)ensureHUDViewModel( _hudViewModel );
-        const ConquestSimulation& world     = director.getWorld();
+        const ConquestSimulation& world     = director.getSimulation();
         const float32             maxHealth = director.findCatalog()->getRules()._commanderHealth; // 열린 판은 카탈로그가 있다. 바닥은 카탈로그의 Min
         _hudViewModel->setTerritory( director.getTerritory() );
         _hudViewModel->setSiteCount( static_cast<int32>( world.getSites().size() ) );

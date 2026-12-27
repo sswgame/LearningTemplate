@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  레이드(hub.minigames.xml 의 emberkeep) 의 입력. 걷기와 준비 화면의 칸 이동은 공통 Move 축이다. 레이어 BossRaid 는 꺼져 있고 미니게임의 inputContexts 가 켠다.
+-->
+<InputMap>
+	<layers>
+		<layer name="BossRaid" enabled="0" blockLower="0"/>
+	</layers>
+	<action name="Raid.Confirm" layer="BossRaid" trigger="Pressed">
+		<bind source="Key" code="Space"/>
+		<bind source="Gamepad" code="A"/>
+	</action>
+	<action name="Raid.Skill1" layer="BossRaid" trigger="Pressed">
+		<bind source="Key" code="Q"/>
+		<bind source="Gamepad" code="X"/>
+	</action>
+	<action name="Raid.Skill2" layer="BossRaid" trigger="Pressed">
+		<bind source="Key" code="E"/>
+		<bind source="Gamepad" code="Y"/>
+	</action>
+	<action name="Raid.Skill3" layer="BossRaid" trigger="Pressed">
+		<bind source="Key" code="R"/>
+		<bind source="Gamepad" code="B"/>
+	</action>
+	<action name="Raid.Skill4" layer="BossRaid" trigger="Pressed">
+		<bind source="Key" code="F"/>
+		<bind source="Gamepad" code="RightShoulder"/>
+	</action>
+	<action name="Raid.Identity" layer="BossRaid" trigger="Pressed">
+		<bind source="Key" code="Z"/>
+		<bind source="Gamepad" code="LeftShoulder"/>
+	</action>
+	<action name="Raid.Summon" layer="BossRaid" trigger="Pressed">
+		<bind source="Key" code="T"/>
+	</action>
+	<action name="Raid.Potion" layer="BossRaid" trigger="Pressed">
+		<bind source="Key" code="Digit1"/>
+	</action>
+	<action name="Raid.Grenade" layer="BossRaid" trigger="Pressed">
+		<bind source="Key" code="Digit2"/>
+	</action>
+	<action name="Raid.Bomb" layer="BossRaid" trigger="Pressed">
+		<bind source="Key" code="Digit3"/>
+	</action>
+</InputMap>

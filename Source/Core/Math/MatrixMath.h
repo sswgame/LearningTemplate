@@ -104,9 +104,9 @@ namespace sw
 
         /**
          * @brief 정규화한 사본을 반환합니다. 길이가 0 이면 단위 쿼터니언입니다.
-         * @details 제자리 판을 두지 않는다(`float3::normalize` 와 같은 까닭, 제자리로 쓸 때는 `q = q.normalize()`). 언리얼 `FQuat::GetNormalized` 자리다.
+         * @details 제자리 판을 두지 않는다(`float3::normalized` 와 같은 까닭, 제자리로 쓸 때는 `q = q.normalized()`). 언리얼 `FQuat::GetNormalized` 자리다.
          */
-        [[nodiscard]] quaternion normalize() const noexcept;
+        [[nodiscard]] quaternion normalized() const noexcept;
 
         /**
          * @brief 켤레를 반환합니다(허수부의 부호를 뒤집습니다).
@@ -175,10 +175,7 @@ namespace sw
         /** @brief 모든 성분의 부호를 뒤집습니다(단항 -). 같은 회전을 나타냅니다. */
         quaternion operator-() const noexcept;
     };
-} // namespace sw
 
-namespace sw
-{
     /** @brief 성분별로 더합니다. */
     inline quaternion operator+( const quaternion& lhs, const quaternion& rhs ) noexcept
     {
@@ -224,13 +221,13 @@ namespace sw
 
         /**
          * @brief 16개 성분을 연속된 float 배열(행 우선)로 봅니다.
-         * @details GPU 업로드나 절두체 추출처럼 행렬을 배열로 훑는 코드는 `&m._11` 을 받아 `[0..15]` 로 읽습니다. 형식상으로는
-         *          배열이 아닌 멤버를 배열처럼 읽는 것이라 정적 분석기가 경계 위반으로 짚습니다. 그 가정을 이 함수 한 곳에 모으고,
-         *          아래 static_assert 가 가정(패딩 없음)을 컴파일 타임에 지킵니다.
+         * @details GPU 업로드나 절두체 추출처럼 행렬을 배열로 훑는 코드는 이 포인터를 받아 `[0..15]` 로 읽습니다(`&m._11` 을 직접 쓰지 않는다).
+         *          객체 주소를 돌려준다. 첫 멤버의 주소(`&_11`)를 돌려주면 정적 분석기가 float 한 칸짜리 영역으로 보고 `[1]` 부터 경계 위반으로 짚는다.
+         *          표준 배치 형식이라 두 주소는 같고, 아래 static_assert 가 가정(패딩 없이 16 칸)을 컴파일 타임에 지킵니다.
          */
-        const float32* data() const noexcept { return &_11; }
+        const float32* data() const noexcept { return reinterpret_cast<const float32*>( this ); }
         /** @brief 쓰기 가능한 오버로드입니다. */
-        float32* data() noexcept { return &_11; }
+        float32* data() noexcept { return reinterpret_cast<float32*>( this ); }
 
         /** @brief 단위 행렬로 둡니다. */
         constexpr float4x4() noexcept
@@ -401,7 +398,7 @@ namespace sw
         /** @brief 이동(마지막 행)을 반환합니다. */
         float3 getTranslation() const noexcept;
         /** @brief @p rowIndex 행(0 ~ 3)입니다. 행 넷을 버퍼 원소 넷으로 올리는 자리(셰이더가 `float4x4( 행 넷 )` 으로 되돌린다)가 쓴다. */
-        float4 getRow( uint32 rowIndex ) const noexcept { return float4{ data()[rowIndex * 4u], data()[rowIndex * 4u + 1u], data()[rowIndex * 4u + 2u], data()[rowIndex * 4u + 3u] }; }
+        float4 getRow( uint32 rowIndex ) const noexcept { return float4{ data()[size_t{ rowIndex } * 4u], data()[size_t{ rowIndex } * 4u + 1u], data()[size_t{ rowIndex } * 4u + 2u], data()[size_t{ rowIndex } * 4u + 3u] }; }
         /** @brief @p columnIndex 열(0 ~ 3)입니다. 전치해 3x4 로 올리는 자리(아핀 행렬의 넷째 열은 늘 0 0 0 1)가 쓴다. */
         float4 getColumn( uint32 columnIndex ) const noexcept { return float4{ data()[columnIndex], data()[columnIndex + 4u], data()[columnIndex + 2u * 4u], data()[columnIndex + 3u * 4u] }; }
 
@@ -460,8 +457,8 @@ namespace sw
         float4x4 operator-() const noexcept;
     };
 
-    // data() 로 [0..15] 를 읽을 수 있다는 가정을 여기서 고정한다. 패딩이 끼면 컴파일이 멈춘다.
-    static_assert( sizeof( float4x4 ) == 16 * sizeof( float32 ), "float4x4 must be 16 contiguous floats" );
+    // data() 로 [0..15] 를 읽을 수 있다는 가정을 여기서 고정한다. 패딩이 끼거나 첫 멤버가 객체 주소에서 벗어나면 컴파일이 멈춘다.
+    static_assert( std::is_standard_layout_v<float4x4> && sizeof( float4x4 ) == 16 * sizeof( float32 ), "float4x4 must be 16 contiguous floats" );
 
     /** @brief 성분별로 더합니다. */
     inline float4x4 operator+( const float4x4& lhs, const float4x4& rhs ) noexcept

@@ -5,7 +5,7 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/Constants.h"
 #include "Core/Base/StdHeaders.h"
-#include "Core/Concurrency/DiskIOForbiddenScope.h"
+#include "Core/Concurrency/ThreadRole.h"
 #include "Core/Concurrency/thread.h"
 #include "Core/File/FileUtil.h"
 #include "Core/File/PlatformFileUtil.h"
@@ -20,13 +20,11 @@
 #include "Foundation/File/IAsyncFileIOBackend.h"
 #include "Foundation/Reflection/EnumNameCache.h"
 
-#include <thread>
-
 namespace sw
 {
     namespace
     {
-        struct AsyncFileIOInternal
+        struct AsyncFileIOSubsystemInternal
         {
             /** @brief 우선순위의 큐 슬롯 번호입니다. */
             static uint32 toQueueIndex( Priority priority )
@@ -58,10 +56,7 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-namespace sw
-{
     AsyncOpenFile::AsyncOpenFile( NativeFileHandle handle, uint64 baseOffset, uint64 size, string path )
         : _path{ std::move( path ) }
         , _size{ size }
@@ -112,10 +107,7 @@ namespace sw
         const uint64 remaining = _size - _bytesDone;
         return remaining < constant::file::kMaxFileReadChunkBytes ? remaining : constant::file::kMaxFileReadChunkBytes;
     }
-} // namespace sw
 
-namespace sw
-{
     AsyncFileHandle::AsyncFileHandle()
         : _pOpenFile{}
     {
@@ -127,7 +119,7 @@ namespace sw
         if ( filePath.empty() )
             return handle;
 
-        SW_LOG_ASSERT( DiskIOForbiddenScope::isActive() == false, "Disk IO inside a section that forbids it (render thread packet): %#", filePath.str() );
+        SW_LOG_ASSERT( ScopedDisallowDiskIO::isActive() == false, "Disk IO inside a section that forbids it (render thread packet): %#", filePath.str() );
         const NativeFileHandle nativeHandle = PlatformFileUtil::openNativeFileForRead( filePath );
         if ( nativeHandle == kInvalidNativeFileHandle )
             return handle;
@@ -194,7 +186,7 @@ namespace sw
             Memory::copy( pDestination, _pOpenFile->_pMemoryBytes->data() + offset, size );
             return true;
         }
-        SW_LOG_ASSERT( DiskIOForbiddenScope::isActive() == false, "Disk IO inside a section that forbids it (render thread packet): %#", _pOpenFile->_path );
+        SW_LOG_ASSERT( ScopedDisallowDiskIO::isActive() == false, "Disk IO inside a section that forbids it (render thread packet): %#", _pOpenFile->_path );
         size_t     readBytes{ 0 };
         const bool bRead = PlatformFileUtil::readNativeFileAt( _pOpenFile->_handle, _pOpenFile->_baseOffset + offset, pDestination, size, readBytes );
         return bRead && readBytes == size;
@@ -204,10 +196,7 @@ namespace sw
     {
         _pOpenFile.reset();
     }
-} // namespace sw
 
-namespace sw
-{
     AsyncReadHandle::AsyncReadHandle()
         : _pRequest{}
     {
@@ -253,7 +242,7 @@ namespace sw
             return true;
         // 요청마다 제 신호에서 잠든다 — 큐의 잠금을 다투지 않고 다른 요청의 완료에 깨지 않는다(언리얼 `IAsyncReadRequest::WaitCompletion` 의 요청별 이벤트 자리).
         // 핸들은 큐에 넣은 뒤(`push`)나 바로 끝낸 뒤(`completeDetached`)에만 나가므로, 끝나지 않은 요청은 언젠가 `Done` 을 적고 이 신호를 울린다(`runDelivery` · `completeDetached`).
-        FutexBroadcast& doneSignal = _pRequest->_doneSignal;
+        EventCount&     doneSignal = _pRequest->_doneSignal;
         const Stopwatch stopwatch{};
         while ( isDone() == false )
         {
@@ -283,10 +272,7 @@ namespace sw
         }
         return true;
     }
-} // namespace sw
 
-namespace sw
-{
     AsyncFileIOQueue::AsyncFileIOQueue( const AsyncFileIODesc& settings )
         : _mutex{}
         , _queueCv{}
@@ -299,7 +285,7 @@ namespace sw
         , _outstandingCount{ 0 }
         , _bStopping{ false }
         , _stopStatus{ AsyncIOStatus::ShutDown }
-        , _deliveryStage{ settings._pTaskManager != nullptr ? settings._pTaskManager->createStage( "AsyncIOComplete" ) : TaskStageHandle{} }
+        , _deliveryStage{ settings._pTaskManager != nullptr ? settings._pTaskManager->createTaskGroup( "AsyncIOComplete" ) : TaskGroupHandle{} }
     {
     }
 
@@ -311,7 +297,7 @@ namespace sw
                 return _stopStatus;
             pRequest->_pQueue = this;
             pRequest->_state.store( AsyncReadState::Queued, std::memory_order_release );
-            _arrQueue[AsyncFileIOInternal::toQueueIndex( pRequest->_priority )].push_back( pRequest );
+            _arrQueue[AsyncFileIOSubsystemInternal::toQueueIndex( pRequest->_priority )].push_back( pRequest );
             ++_outstandingCount;
         }
         _queueCv.notify_one(); // 요청 하나에 꺼낼 스레드 하나
@@ -597,14 +583,11 @@ namespace sw
     void AsyncFileIOQueue::waitDeliveriesForShutdown() const
     {
         if ( _pTaskManager != nullptr )
-            _pTaskManager->waitStage( _deliveryStage, "AsyncFileIOSubsystem" );
+            _pTaskManager->waitTaskGroup( _deliveryStage, "AsyncFileIOSubsystem" );
         // 백엔드가 멈췄으니 남은 전달은 이미 끝났거나(그 자리 전달) 위에서 기다린 태스크다 — 여기서는 곧 돌아온다.
         waitIdle();
     }
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class ThreadPoolAsyncFileIOBackend
      * @brief 스레드 몇 개가 큐에서 꺼내 위치 지정 읽기(`readNativeFileAt`)를 막고 기다리는 백엔드입니다. 어느 플랫폼에서나 돌고, io_uring 이
@@ -624,11 +607,10 @@ namespace sw
 
         bool start() override
         {
-            const MemoryTag memoryTag = Memory::getCurrentMemoryTag();
             _listThread.reserve( _threadCount );
             for ( uint32 index = 0; index < _threadCount; ++index )
             {
-                _listThread.emplace_back( FoundationThreadAccess::getKey(), "IO", &ThreadPoolAsyncFileIOBackend::runWorker, this, memoryTag );
+                _listThread.emplace_back( FoundationThreadAccess::getKey(), "IO", &ThreadPoolAsyncFileIOBackend::runWorker, this );
             }
             return true;
         }
@@ -649,9 +631,8 @@ namespace sw
 
     private:
         /** @brief 큐가 멈출 때까지 꺼내 읽습니다. */
-        void runWorker( MemoryTag memoryTag )
+        void runWorker()
         {
-            const ScopedMemoryTag threadMemoryTag{ memoryTag };
             while ( true )
             {
                 const shared_ptr<AsyncReadRequest> pRequest = _pQueue->waitPop();
@@ -674,10 +655,7 @@ namespace sw
         AsyncFileIOQueue*  _pQueue;
         uint32             _threadCount;
     };
-} // namespace sw
 
-namespace sw
-{
     unique_ptr<IAsyncFileIOBackend> IAsyncFileIOBackend::createThreadPool( AsyncFileIOQueue& queue, uint32 threadCount )
     {
         return make_unique<ThreadPoolAsyncFileIOBackend>( queue, threadCount );
@@ -698,10 +676,7 @@ namespace sw
         wake();
         ioThread.join();
     }
-} // namespace sw
 
-namespace sw
-{
     AsyncFileIOSubsystem::AsyncFileIOSubsystem()
         : _queue{}
         , _backend{}
@@ -734,7 +709,7 @@ namespace sw
         {
             backend = IAsyncFileIOBackend::createPlatform( *queue, settings._backendKind, settings._maxInFlightCount );
             if ( backend != nullptr )
-                AsyncFileIOInternal::bindWake( *queue, *backend );
+                AsyncFileIOSubsystemInternal::bindWake( *queue, *backend );
             if ( backend != nullptr && backend->start() == false )
             {
                 queue->resetWakeDelegate(); // 버리는 백엔드를 가리키지 않게
@@ -749,7 +724,7 @@ namespace sw
         if ( backend == nullptr )
         {
             backend = IAsyncFileIOBackend::createThreadPool( *queue, settings._threadPoolThreadCount );
-            AsyncFileIOInternal::bindWake( *queue, *backend );
+            AsyncFileIOSubsystemInternal::bindWake( *queue, *backend );
             if ( backend->start() == false )
                 return false;
         }
@@ -785,7 +760,7 @@ namespace sw
 
     AsyncReadHandle AsyncFileIOSubsystem::read( const DiskPath& filePath, ByteRange range, Priority priority, AsyncReadCompleteDelegate onComplete )
     {
-        const shared_ptr<AsyncReadRequest> pRequest = AsyncFileIOInternal::makeRequest( range, priority, std::move( onComplete ) );
+        const shared_ptr<AsyncReadRequest> pRequest = AsyncFileIOSubsystemInternal::makeRequest( range, priority, std::move( onComplete ) );
         pRequest->_path                             = filePath;
         if ( filePath.empty() )
         {
@@ -797,7 +772,7 @@ namespace sw
 
     AsyncReadHandle AsyncFileIOSubsystem::read( const AsyncFileHandle& file, ByteRange range, Priority priority, AsyncReadCompleteDelegate onComplete )
     {
-        const shared_ptr<AsyncReadRequest> pRequest = AsyncFileIOInternal::makeRequest( range, priority, std::move( onComplete ) );
+        const shared_ptr<AsyncReadRequest> pRequest = AsyncFileIOSubsystemInternal::makeRequest( range, priority, std::move( onComplete ) );
         pRequest->_pFile                            = file.getOpenFile();
         if ( pRequest->_pFile == nullptr )
         {
@@ -809,7 +784,7 @@ namespace sw
 
     AsyncReadHandle AsyncFileIOSubsystem::openAndRead( AsyncFileOpenDelegate onOpen, const DiskPath& filePath, ByteRange range, Priority priority, AsyncReadCompleteDelegate onComplete )
     {
-        const shared_ptr<AsyncReadRequest> pRequest = AsyncFileIOInternal::makeRequest( range, priority, std::move( onComplete ) );
+        const shared_ptr<AsyncReadRequest> pRequest = AsyncFileIOSubsystemInternal::makeRequest( range, priority, std::move( onComplete ) );
         pRequest->_onOpen                           = std::move( onOpen );
         pRequest->_path                             = filePath;
         return submit( pRequest );
@@ -857,10 +832,6 @@ namespace sw
         return priority >= Priority::High ? Priority::Normal : Priority::Low;
     }
 
-} // namespace sw
-
-namespace sw
-{
     SubsystemInitResult AsyncFileIOSubsystem::initializeSubsystem()
     {
         return initialize( _subsystemSettings ) ? SubsystemInitResult::Succeeded : SubsystemInitResult::Failed;

@@ -53,10 +53,7 @@ namespace sw::editor
             outListKey.push_back( static_cast<uint32>( step * ( static_cast<uint64>( index ) + 1 ) ) );
         }
     }
-} // namespace sw::editor
 
-namespace sw::editor
-{
     namespace
     {
         struct EditorSiblingOrderInternal
@@ -209,7 +206,7 @@ namespace sw::editor
             return nullptr;
         }
         (void)EditorSceneCommands::rename( transaction, pFolder, "Folder" ); // 이름이 겹치면 매니저가 번호를 붙인다
-        transaction.modify( pFolder, "Create Folder", [pFolder]()
+        transaction.modify( pFolder, "Create Folder", [pFolder]
         {
             pFolder->addTag( TagRegistry::requireNative( kFolderTagName ) );
             return true;
